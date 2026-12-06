@@ -24,9 +24,11 @@
 
 "use strict";
 
+const fs = require("node:fs");
 const http = require("node:http");
+const path = require("node:path");
 
-const { Session, logger, MESSAGE } = require("./session");
+const { Session, logger, MESSAGE, AUTH_DIR } = require("./session");
 const template = require("./template");
 const { plan, maskCode } = template;
 const { SendQueue } = require("./queue");
@@ -37,8 +39,72 @@ const KEY = String(process.env.WA_GATEWAY_KEY || "").trim();
 // الجسمُ مسقوف: هذا الباب يقبل رقماً ورمزاً، وأيُّ حجمٍ أكبر خطأٌ أو عبث
 const MAX_BODY_BYTES = 4096;
 
-const session = new Session();
+/** **المحرّكات البديلة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢): مكتبتان مفتوحتا
+ *  المصدر وثلاثةُ محرّكات، **ولكلٍّ مجلّدُ مصادقته** — فالتبديلُ لا يمسّ ربطَ
+ *  غيره، ومن عاد إلى محرّكٍ وجد جلسته. والمختارُ يُحفظ على القرص الدائم. */
+const DATA_DIR = path.dirname(path.resolve(AUTH_DIR));
+const ENGINE_FILE = path.join(DATA_DIR, "engine.json");
+// **و`/data/auth` يبقى لـ6.x** — هو مجلّدُ الربط الحيّ يومَ كُتب هذا (مرتبطٌ منذ
+// ٦/١٢ ‏20:21Z)، فالرفعُ لا يكسره، والجديدةُ تبدأ في مجلّدها برمزٍ جديد
+const ENGINES = {
+  baileys: {
+    label: "Baileys 7 (الأحدث)",
+    make: () => new Session({ engine: "baileys", authDir: path.join(DATA_DIR, "auth-v7") }),
+  },
+  "baileys-legacy": {
+    label: "Baileys 6 (القديمة)",
+    make: () => new Session({ engine: "baileys-legacy", authDir: AUTH_DIR }),
+  },
+  wwebjs: {
+    label: "whatsapp-web.js (متصفّح)",
+    make: () => {
+      const { WebJsSession } = require("./wwebjs");
+      return new WebJsSession({ authDir: path.join(DATA_DIR, "wwebjs") });
+    },
+  },
+};
+
+function savedEngine() {
+  try {
+    const name = JSON.parse(fs.readFileSync(ENGINE_FILE, "utf8")).engine;
+    if (ENGINES[name]) return name;
+  } catch {
+    /* لا ملف بعد */
+  }
+  const env = String(process.env.WA_ENGINE || "").trim();
+  if (ENGINES[env]) return env;
+  // **ربطٌ قائمٌ لا يُكسر بالترقية**: مفاتيحُ 6.x موجودةٌ ⇐ تبقى هي المحرّك
+  return fs.existsSync(path.join(path.resolve(AUTH_DIR), "creds.json"))
+    ? "baileys-legacy"
+    : "baileys";
+}
+
+let session = ENGINES[savedEngine()].make();
 const queue = new SendQueue();
+let switching = false;
+
+async function switchEngine(name) {
+  if (!ENGINES[name]) {
+    const error = new Error(`محرّكٌ غيرُ معروف: ${name}`);
+    error.badEngine = true;
+    throw error;
+  }
+  if (switching) throw new Error("تبديلٌ جارٍ — انتظر ثوانيَ");
+  if (session.engine === name) return session.snapshot();
+  switching = true;
+  try {
+    const previous = session;
+    await previous.stop();
+    session = ENGINES[name].make();
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(ENGINE_FILE, JSON.stringify({ engine: name, at: new Date().toISOString() }));
+    logger.warn({ from: previous.engine, to: name }, "بُدِّل محرّكُ واتساب");
+    void session.start();
+    return session.snapshot();
+  } finally {
+    switching = false;
+  }
+}
 
 function send(res, status, body) {
   const payload = JSON.stringify(body);
@@ -142,13 +208,13 @@ async function handleSend(req, res) {
       would_send: wire,
       violations: decision.violations,
       fell_back: decision.fellBack,
-      provider: "baileys",
+      provider: session.engine,
     });
   }
 
   try {
     const reference = await queue.run(() => session.sendCode(to, code, ttl, decision.text));
-    return send(res, 200, { reference, provider: "baileys" });
+    return send(res, 200, { reference, provider: session.engine });
   } catch (error) {
     // **حالُ الجلسة تُعاد مع الخطأ**: الخلفيةُ ترتدّ إلى القناة التالية في
     // الحالتين، لكنّ سجلَّها يجب أن يفرّق بين «الرقم ليس على واتساب» و«جلستُنا
@@ -203,7 +269,7 @@ const server = http.createServer((req, res) => {
     }
     return void session
       .checkNumber(to)
-      .then(() => send(res, 200, { on_whatsapp: true, provider: "baileys" }))
+      .then(() => send(res, 200, { on_whatsapp: true, provider: session.engine }))
       .catch((error) =>
         send(res, error.notOnWhatsApp ? 422 : 503, {
           error: String(error.message || error),
@@ -228,6 +294,22 @@ const server = http.createServer((req, res) => {
     const qr = session.qr();
     if (!qr) return send(res, 404, { error: "لا رمزَ ربطٍ الآن" });
     return send(res, 200, qr);
+  }
+
+  if (route === "GET /engines") {
+    return send(res, 200, {
+      current: session.engine,
+      available: Object.entries(ENGINES).map(([id, e]) => ({ id, label: e.label })),
+    });
+  }
+
+  if (route === "POST /engine") {
+    return void readBody(req)
+      .then((body) => switchEngine(String(body.engine || "")))
+      .then((snapshot) => send(res, 200, snapshot))
+      .catch((error) =>
+        send(res, error.badEngine ? 400 : 409, { error: String(error.message || error) }),
+      );
   }
 
   if (route === "POST /logout") {

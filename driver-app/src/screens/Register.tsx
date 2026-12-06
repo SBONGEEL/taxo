@@ -81,6 +81,7 @@ export function RegisterScreen() {
     return handed && dialCode !== null ? toNational(handed, dialCode) : handed;
   });
   const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("");
   const [confirmation, setConfirmation] = useState("");
   // **رمزُ الدعوة — اختياريّ** (أمرُ المالك ٢٠٢٦-١١-١٠): بلا حقلٍ لا تُسند دعوةُ كبتنٍ لأحد، ومكافأةُ الداعي وعدٌ لا يُستحقّ
   const [invite, setInvite] = useState("");
@@ -102,8 +103,8 @@ export function RegisterScreen() {
   // **والقناةُ تُمرَّر لا تُهمَل**: زرُّ الارتداد يعطي القناةَ التالية، فمُغلَّفٌ
   // يتجاهلها يعيد الإرسال في القناة الفاشلة نفسها — زرٌّ يعمل ولا يفعل شيئاً
   const requestChallenge = useCallback(
-    (channel?: OtpChannel) => startSignupChallenge(e164, country, channel),
-    [e164, country],
+    (channel?: OtpChannel) => startSignupChallenge(e164, country, channel, email),
+    [e164, country, email],
   );
 
   // **الموافقةُ شرطٌ في الزرِّ لا في الرسالة** (البند ١٠): مربّعٌ غيرُ
@@ -299,6 +300,24 @@ export function RegisterScreen() {
             />
             {pick.sheet}
           </AuthBlock>
+
+          {entry?.email_signup ? (
+            /* **البريدُ اختياريّ** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البندان ٣ و٤): يظهر بمفتاح الدولة من اللوحة، وإليه يذهب رمزُ الرقم إن تعذّر واتساب */
+            <AuthBlock label={tr("البريد الإلكتروني (اختياري)")} htmlFor="email" hint={tr("يصلك عليه رمزُ التحقق إن تعذّر واتساب")}>
+              <AuthInput
+                id="email"
+                name="email"
+                type="email"
+                dir="ltr"
+                inputMode="email"
+                autoComplete="email"
+                maxLength={320}
+                value={email}
+                placeholder="name@example.com"
+                onChange={(event) => setEmail(event.target.value.trim())}
+              />
+            </AuthBlock>
+          ) : null}
 
           {/* **القاعدةُ كما تنشرها الخلفية** (٨–١٢٨ وقائمةُ المنع تفحصها هي) — بنودُها من `/config` لا من نصٍّ هنا */}
           <AuthBlock

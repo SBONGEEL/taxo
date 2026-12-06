@@ -211,12 +211,14 @@ async def start_challenge(
         channel=payload.channel,
         purpose=OtpTemplatePurpose.REGISTRATION,
         account_kind=app_scope.account_kind_for(payload.app),
+        email=payload.email,
     )
     return ChallengeResponse(
         sent=challenge.sent,
         expires_in=challenge.expires_in,
         resend_after=challenge.resend_after,
         channel=challenge.channel,
+        sent_to=challenge.sent_to,
     )
 
 
@@ -403,6 +405,7 @@ async def start_email_challenge(
         expires_in=challenge.expires_in,
         resend_after=challenge.resend_after,
         channel=challenge.channel,
+        sent_to=challenge.sent_to,
     )
 
 
@@ -701,12 +704,14 @@ async def start_password_reset(
         channel=payload.channel,
         purpose=OtpTemplatePurpose.PASSWORD_RESET,
         account_kind=app_scope.account_kind_for(payload.app),
+        email=payload.email,
     )
     return ChallengeResponse(
         sent=challenge.sent,
         expires_in=challenge.expires_in,
         resend_after=challenge.resend_after,
         channel=challenge.channel,
+        sent_to=challenge.sent_to,
     )
 
 

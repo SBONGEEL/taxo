@@ -110,3 +110,12 @@ class WhatsAppSessionOut(BaseModel):
     template_rules_loaded: bool = True
     template_rules_error: str | None = None
     last_template_fallback: dict[str, Any] | None = None
+
+    # **المحرّكُ العامل والبدائل** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢): زرٌّ لكلِّ
+    # بديل، والتبديلُ لا يفصل ربطَ غيره
+    engine: str | None = None
+    engines: list[dict[str, Any]] = []
+
+
+class WhatsAppEngineIn(BaseModel):
+    engine: str

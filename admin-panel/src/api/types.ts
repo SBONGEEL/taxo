@@ -389,6 +389,8 @@ export interface DriverExceptional {
   missing_documents: string[];
   /** **ما لم يُرفع بعد** — فارغٌ و`missing_documents` غيرُ فارغ = رفع كلَّ شيءٍ وينتظر قبولَ المشرف */
   awaiting_upload: string[];
+  /** **نهايةُ الاعتماد المؤقّت** — `null` = دائم (أمرُ المالك ٢٠٢٦-١٢-٠٧) */
+  expires_at: string | null;
 }
 
 /** «قبول جميع الوثائق» (أمرُ المالك الحادي عشر) — المقبولةُ وما بقي بأسمائه وسببه */
@@ -1926,6 +1928,9 @@ export interface WhatsAppSession {
     violations?: string[];
     at?: string;
   } | null;
+  /** المحرّكُ العامل والبدائل — زرٌّ لكلِّ بديل (أمرُ المالك ٢٠٢٦-١٢-٠٧). */
+  engine: string | null;
+  engines: { id: string; label: string }[];
 }
 
 /** سقوفُ طلب رمز التحقق لدولة (قرارُ المالك 2026-08-16).

@@ -126,10 +126,11 @@ export const startChallenge = (
   phone: string,
   countryCode: CountryCode,
   channel?: OtpChannel,
+  email?: string,
 ) =>
   api.post<ChallengeResponse>(
     "/auth/challenge",
-    { phone, country_code: countryCode, channel },
+    { phone, country_code: countryCode, channel, email: email || undefined },
     { anonymous: true },
   );
 
@@ -186,10 +187,11 @@ export const startPasswordReset = (
   phone: string,
   countryCode: CountryCode,
   channel?: OtpChannel,
+  email?: string,
 ) =>
   api.post<ChallengeResponse>(
     "/auth/password-reset/challenge",
-    { phone, country_code: countryCode, channel },
+    { phone, country_code: countryCode, channel, email: email || undefined },
     { anonymous: true },
   );
 

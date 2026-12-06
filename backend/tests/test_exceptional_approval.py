@@ -312,3 +312,62 @@ async def test_expiry_notice_days_follow_the_country_setting_and_the_panel_lists
     listed = (await client.get("/admin/documents/expiring?country_code=JO&days=30", headers=admin_headers)).json()
     assert [(row["driver_id"], row["days_left"]) for row in listed] == [(str(driver["driver_id"]), 14)]
     assert (await client.get("/admin/documents/expiring?country_code=JO&days=7", headers=admin_headers)).json() == []
+
+
+# ─────────────────────────── ٥) أيُّ حسابٍ بأيِّ حال، مؤقّتاً أو دائماً (أمرُ المالك ٢٠٢٦-١٢-٠٧)
+
+
+async def test_any_account_is_approved_even_with_an_unverified_phone_and_a_temporary_one_ends_frozen(
+    client: AsyncClient, admin_headers: dict, session_factory
+) -> None:
+    """**أطفأ المالكُ حارسَ التحقّق وبقيت اللوحةُ ترفض** — فالرقمُ غيرُ المُثبَت لا يمنع هذا الباب.
+
+    والمؤقّتُ يُجمَّد آلياً بعد تاريخه بسببٍ مكتوب، والدائمُ لا نهايةَ له ولا مهلة.
+    """
+    manager = await _manager(client, admin_headers, phone="+962790000095")
+    driver = await _pending_driver(client, session_factory)
+    async with session_factory() as session:
+        owner = await session.get(User, driver["user_id"])
+        owner.phone_verified_at = None
+        await session.commit()
+
+    until = (datetime.now(UTC) + timedelta(days=10)).date().isoformat()
+    approved = await client.post(
+        f"/admin/drivers/{driver['driver_id']}/approve-exceptional",
+        json={"reason": "اعتمادٌ مؤقّتٌ للتجربة", "until": until},
+        headers=manager["headers"],
+    )
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "approved"
+    assert approved.json()["expires_at"] is not None
+
+    # مضى التاريخ ⇐ تجميدٌ آليّ
+    assert (await _sweep(session_factory, now=datetime.now(UTC) + timedelta(days=12)))["expired"] == 1
+    async with session_factory() as session:
+        frozen = await session.get(Driver, driver["driver_id"])
+        assert frozen.status is DriverStatus.SUSPENDED
+        assert frozen.approval_expires_at is None
+
+    # **الموقوفُ يُعتمد أيضاً** — دائماً هذه المرّة: لا نهايةَ ولا مهلةَ وثائق
+    permanent = await client.post(
+        f"/admin/drivers/{driver['driver_id']}/approve-exceptional",
+        json={"reason": "اعتمادٌ دائمٌ بقرار المالك", "permanent": True},
+        headers=manager["headers"],
+    )
+    assert permanent.status_code == 200, permanent.text
+    body = permanent.json()
+    assert body["status"] == "approved"
+    assert body["expires_at"] is None and body["deadline_at"] is None
+    assert (await _sweep(session_factory, now=datetime.now(UTC) + timedelta(days=400)))["frozen"] == 0
+
+
+async def test_a_past_end_date_is_refused(client: AsyncClient, admin_headers: dict, session_factory) -> None:
+    manager = await _manager(client, admin_headers, phone="+962790000096")
+    driver = await _pending_driver(client, session_factory)
+    past = (datetime.now(UTC) - timedelta(days=3)).date().isoformat()
+    refused = await client.post(
+        f"/admin/drivers/{driver['driver_id']}/approve-exceptional",
+        json={"reason": "تاريخٌ في الماضي", "until": past},
+        headers=manager["headers"],
+    )
+    assert refused.status_code == 422, refused.text

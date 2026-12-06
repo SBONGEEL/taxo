@@ -186,6 +186,8 @@ export interface ChallengeResponse {
   resend_after: number | null;
   /** القناةُ التي أُرسل فيها الرمز فعلاً — تقولها الشاشة لصاحبها (12-هـ). */
   channel: string | null;
+  /** **العنوانُ مقنَّعاً** حين ذهب الرمزُ إلى البريد لأن واتساب تعذّر (أمرُ المالك ٢٠٢٦-١٢-٠٧) */
+  sent_to?: string | null;
 }
 
 export interface CountryConfig {

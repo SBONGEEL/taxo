@@ -1,0 +1,142 @@
+"""الارتدادُ الدائمُ إلى البريد حين يسقط واتساب (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٣).
+
+أربعُ قواعد، وكلٌّ تفشل بحذف سطرٍ واحد:
+
+1. **فشلُ واتساب + بريدٌ مكتوب ⇐ الرمزُ في البريد** لا خطأ ٥٠٢.
+2. **والرمزُ رمزُ الرقم**: يُقبل في التسجيل بالباب نفسِه — فالذي تغيّر السلكُ وحدَه.
+3. **ساقطٌ معروفٌ لا يُطرق**: الطلبُ التالي يذهب إلى البريد بلا محاولةِ واتساب.
+4. **والعودةُ بلا زرّ**: جلسةٌ مرتبطةٌ تمحو العلامة فيعود الرمزُ إلى واتساب.
+"""
+
+from __future__ import annotations
+
+from httpx import AsyncClient
+
+from app.core.redis_client import get_redis_client
+from tests.helpers import (
+    email_code_of,
+    enable_email_provider,
+    enable_whatsapp_provider,
+    fast_forward_otp_cooldown,
+)
+
+PHONE = "0791234588"
+E164 = "+962791234588"
+ADDRESS = "rider.fallback@taxo.test"
+
+SIGNUP = {
+    "phone": PHONE,
+    "name": "راكب البريد",
+    "password": "SuperSecret123",
+    "country_code": "JO",
+    "role": "rider",
+}
+
+
+async def _whatsapp_on(client: AsyncClient, admin_headers: dict, session_factory) -> None:
+    await enable_whatsapp_provider(session_factory)
+    await enable_email_provider(session_factory)
+    response = await client.put(
+        "/admin/settings/feature-flags",
+        json={"country_code": "JO", "feature_key": "whatsapp_otp_enabled", "enabled": True},
+        headers=admin_headers,
+    )
+    assert response.status_code == 200, response.text
+
+
+async def _clear_marks() -> None:
+    from app.services.verification import WHATSAPP_SEND_DOWN_KEY, WHATSAPP_STATE_KEY
+
+    redis = get_redis_client()
+    await redis.delete(WHATSAPP_SEND_DOWN_KEY, WHATSAPP_STATE_KEY)
+
+
+async def test_a_dead_whatsapp_sends_the_code_to_the_written_email(
+    client: AsyncClient, admin_headers: dict, session_factory, monkeypatch
+) -> None:
+    from app.services.whatsapp import MockWhatsAppProvider
+    from app.services.whatsapp.base import WhatsAppError
+
+    await _clear_marks()
+    await _whatsapp_on(client, admin_headers, session_factory)
+
+    async def _boom(self, to: str, code: str, **_: object) -> str:
+        raise WhatsAppError("تعذّر الوصول إلى بوابة واتساب")
+
+    monkeypatch.setattr(MockWhatsAppProvider, "send_code", _boom)
+
+    sent = await client.post(
+        "/auth/challenge",
+        json={"phone": PHONE, "country_code": "JO", "email": ADDRESS},
+    )
+    assert sent.status_code == 200, sent.text
+    body = sent.json()
+    assert body["channel"] == "email_otp"
+    assert body["sent_to"] == "r***@taxo.test"
+
+    # الرمزُ رمزُ الرقم — يُقبل في التسجيل بلا سؤالٍ عن قناته
+    created = await client.post(
+        "/auth/register",
+        json=SIGNUP | {"verification_token": await email_code_of(ADDRESS)},
+    )
+    assert created.status_code == 201, created.text
+    await _clear_marks()
+
+
+async def test_without_an_email_the_failure_still_carries_its_exit(
+    client: AsyncClient, admin_headers: dict, session_factory, monkeypatch
+) -> None:
+    """لا بريدَ مكتوبٌ ولا حسابٌ بعنوانٍ مُثبَت ⇐ الخطأُ كما كان، لا صمت."""
+    from app.services.whatsapp import MockWhatsAppProvider
+    from app.services.whatsapp.base import WhatsAppError
+
+    await _clear_marks()
+    await _whatsapp_on(client, admin_headers, session_factory)
+
+    async def _boom(self, to: str, code: str, **_: object) -> str:
+        raise WhatsAppError("تعذّر الوصول إلى بوابة واتساب")
+
+    monkeypatch.setattr(MockWhatsAppProvider, "send_code", _boom)
+    failed = await client.post("/auth/challenge", json={"phone": PHONE, "country_code": "JO"})
+    assert failed.status_code == 502
+    assert failed.json()["channel"] == "whatsapp_otp"
+    await _clear_marks()
+
+
+async def test_a_known_down_session_is_not_knocked_and_returns_by_itself(
+    client: AsyncClient, admin_headers: dict, session_factory, monkeypatch
+) -> None:
+    from app.services.verification import WHATSAPP_STATE_KEY
+    from app.services.whatsapp import MockWhatsAppProvider
+
+    await _clear_marks()
+    await _whatsapp_on(client, admin_headers, session_factory)
+    redis = get_redis_client()
+    await redis.set(WHATSAPP_STATE_KEY, "awaiting_qr")
+
+    knocked: list[str] = []
+    original = MockWhatsAppProvider.send_code
+
+    async def _spy(self, to: str, code: str, **kw: object) -> str:
+        knocked.append(to)
+        return await original(self, to, code, **kw)
+
+    monkeypatch.setattr(MockWhatsAppProvider, "send_code", _spy)
+
+    down = await client.post(
+        "/auth/challenge", json={"phone": PHONE, "country_code": "JO", "email": ADDRESS}
+    )
+    assert down.status_code == 200, down.text
+    assert down.json()["channel"] == "email_otp"
+    assert knocked == []
+
+    # **عادت الجلسة** — المهمّةُ الدوريةُ تكتب `linked` فيعود الرمزُ إلى واتساب
+    await redis.set(WHATSAPP_STATE_KEY, "linked")
+    await fast_forward_otp_cooldown(E164)
+    back = await client.post(
+        "/auth/challenge", json={"phone": PHONE, "country_code": "JO", "email": ADDRESS}
+    )
+    assert back.status_code == 200, back.text
+    assert back.json()["channel"] == "whatsapp_otp"
+    assert knocked
+    await _clear_marks()

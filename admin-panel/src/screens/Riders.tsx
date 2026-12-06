@@ -82,6 +82,13 @@ export function RidersScreen() {
   const search = useSearch();
   const [rows, setRows] = useState<User[] | null>(null);
   const [open, setOpen] = useState<User | null>(null);
+  // **الدرجُ المفتوحُ يُحدَّث من القائمة الجديدة** (البند ٦) — بعد كلِّ فعلٍ فيه
+  useEffect(() => {
+    if (rows === null) return;
+    setOpen((current) =>
+      current === null ? current : rows.find((candidate) => candidate.id === current.id) ?? current,
+    );
+  }, [rows]);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   // **الاختيارُ يُمسح كلَّما تغيّرت القائمة** (تحت، في `load`): من اختار
@@ -250,9 +257,9 @@ export function RidersScreen() {
           user={open}
           canDecide={isAdmin}
           onClose={() => setOpen(null)}
+          // **الفعلُ لا يُغلق الدرج** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٦)
           onChanged={(message) => {
             setDone(message);
-            setOpen(null);
             void load();
           }}
         />
@@ -306,6 +313,7 @@ function RiderDrawer({
       onChanged(message);
     } catch (caught) {
       form.capture(caught, "تعذّر التنفيذ");
+    } finally {
       setBusy(false);
     }
   }

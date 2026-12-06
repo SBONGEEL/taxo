@@ -307,3 +307,30 @@ async def test_a_gateway_that_cannot_ask_is_a_channel_fault(monkeypatch) -> None
 
     with pytest.raises(WhatsAppError):
         await provider.check_number("+962790000011")
+
+
+# ------------------------------------------- المحرّكاتُ البديلة (٢٠٢٦-١٢-٠٧)
+
+
+async def test_an_old_gateway_without_engines_reads_as_no_choice(monkeypatch) -> None:
+    """بوابةٌ أقدمُ من باب المحرّكات تُجيب ٤٠٤ — **تُقرأ «لا بدائل» لا خطأً**."""
+    provider = _provider()
+    monkeypatch.setattr(provider, "_call", _Gateway(status=404, body={"error": "x"}))
+    assert await provider.session_engines() == {"current": None, "available": []}
+
+
+async def test_switching_the_engine_names_it_on_the_wire(monkeypatch) -> None:
+    """التبديلُ يحمل اسمَ المحرّك وحدَه — ولا يمرّ بالفصل."""
+    provider = _provider()
+    gateway = _Gateway(body={"engine": "wwebjs", "state": "awaiting_qr"})
+    monkeypatch.setattr(provider, "_call", gateway)
+    await provider.session_set_engine("wwebjs")
+    assert gateway.calls == [("POST", "/engine", {"engine": "wwebjs"})]
+
+
+async def test_a_refused_switch_raises_so_the_panel_says_why(monkeypatch) -> None:
+    provider = _provider()
+    monkeypatch.setattr(provider, "_call", _Gateway(status=400, body={"error": "محرّكٌ غيرُ معروف"}))
+    with pytest.raises(WhatsAppError) as caught:
+        await provider.session_set_engine("nope")
+    assert "غيرُ معروف" in caught.value.message

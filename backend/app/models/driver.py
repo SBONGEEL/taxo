@@ -203,6 +203,8 @@ class Driver(UUIDMixin, TimestampMixin, Base):
     exceptional_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     #: **مهلةُ رفع الوثائق** — بعدها تجميدٌ آليّ ما دام شيءٌ ناقصاً
     documents_deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    #: **نهايةُ الاعتماد المؤقّت** (الترحيلة `0195`، أمرُ المالك ٢٠٢٦-١٢-٠٧) — بعدها تجميدٌ آليّ؛ فارغٌ = دائم
+    approval_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     #: **التذكيرُ يُطفأ لكلِّ شخص** من اللوحة
     document_reminders_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")

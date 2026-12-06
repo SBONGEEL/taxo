@@ -29,6 +29,8 @@ const RECAPTCHA_CONTAINER = "taxo-recaptcha";
 const CHANNEL_LABEL: Record<string, string> = {
   whatsapp_otp: tr("في واتساب"),
   sms_otp: tr("برسالة نصية"),
+  // **ارتدادُ البريد** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٣): واتساب تعذّر فذهب رمزُ الرقم إلى البريد
+  email_otp: tr("على بريدك الإلكتروني"),
 };
 
 const FALLBACK_LABEL: Record<string, string> = {
@@ -85,6 +87,7 @@ export function VerifyCode({
   const [checking, setChecking] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [channel, setChannel] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [fallback, setFallback] = useState<OtpChannel | null>(null);
   const challenge = useRef<PhoneChallenge | null>(null);
 
@@ -116,6 +119,7 @@ export function VerifyCode({
         const response = await requestChallenge(pick);
         // `sent=false` ليست خطأً: مُحقِّقٌ لا يحتاج تحدياً من عندنا
         setChannel(response.channel);
+        setSentTo(response.sent_to ?? null);
         setCooldown(response.resend_after ?? 60);
       } catch (caught) {
         setError(caught instanceof ApiError || caught instanceof Error ? caught.message : tr("تعذّر إرسال رمز التحقق"));
@@ -174,7 +178,7 @@ export function VerifyCode({
             {channel && CHANNEL_LABEL[channel]
               ? tr("أرسلنا رمزاً {0} من {1} أرقام إلى ", { 0: CHANNEL_LABEL[channel], 1: length })
               : tr("أرسلنا رمزاً من {0} أرقام إلى ", { 0: length })}
-            <strong dir="ltr">{phone}</strong> ·{" "}
+            <strong dir="ltr">{channel === "email_otp" && sentTo ? sentTo : phone}</strong> ·{" "}
             <button type="button" className="t2-auth-link" onClick={onBack}>
               {tr("تعديل الرقم")}
             </button>

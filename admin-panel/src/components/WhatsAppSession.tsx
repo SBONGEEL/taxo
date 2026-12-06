@@ -16,7 +16,11 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError } from "@/api/client";
-import { getWhatsAppSession, logoutWhatsAppSession } from "@/api/endpoints";
+import {
+  getWhatsAppSession,
+  logoutWhatsAppSession,
+  setWhatsAppEngine,
+} from "@/api/endpoints";
 import type { WhatsAppSession as SessionRow } from "@/api/types";
 import { QrCode } from "@/components/QrCode";
 import { Badge } from "@/components/ui/Badge";
@@ -142,9 +146,46 @@ export function WhatsAppSession({ onError }: { onError: (m: string) => void }) {
         </div>
       ) : null}
 
+      {/* **المكتبةُ بزرٍّ واحد** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢): إن توقّفت
+          واحدةٌ فالأخرى بلمسة، ولكلٍّ ربطُها فالعودةُ لا تحتاج مسحاً جديداً */}
+      {row.engines?.length ? (
+        <div className="mb-12">
+          <p className="mb-6 text-11.5 font-bold text-ink">المكتبة العاملة</p>
+          <div className="flex flex-wrap gap-6">
+            {row.engines.map((e) => (
+              <Button
+                key={e.id}
+                type="button"
+                size="sm"
+                variant={row.engine === e.id ? "primary" : "secondary"}
+                disabled={busy || row.engine === e.id}
+                onClick={() => {
+                  setBusy(true);
+                  setWhatsAppEngine(e.id)
+                    .then(setRow)
+                    .catch((caught) =>
+                      onError(
+                        caught instanceof ApiError ? caught.message : "تعذّر التبديل",
+                      ),
+                    )
+                    .finally(() => setBusy(false));
+                }}
+              >
+                {e.label}
+              </Button>
+            ))}
+          </div>
+          <p className="mt-6 text-11 leading-note text-muted">
+            إن لم يظهر رمزُ الربط أو سقطت الجلسة فبدّل المكتبة — ولكلٍّ منها
+            ربطُها الخاصّ، فأوّلُ تشغيلٍ لها يطلب مسحَ رمز.
+          </p>
+        </div>
+      ) : null}
+
       {/* **والفصلُ آخرُ ما يُعرض وبتحذيره**: يوقف التسجيلَ حتى يمسح إنسانٌ
           رمزاً جديداً، فليس زرَّ إصلاحٍ بل زرَّ تبديلِ رقم */}
       <Button
+        type="button"
         size="sm"
         variant="secondary"
         loading={busy}

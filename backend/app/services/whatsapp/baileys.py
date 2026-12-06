@@ -288,6 +288,26 @@ class BaileysGatewayProvider:
             raise WhatsAppError(str(body.get("error") or f"HTTP {status}"))
         return body
 
+    async def session_engines(self) -> dict:
+        """المحرّكاتُ البديلة والمختارُ منها (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢).
+
+        **ولا ترمي**: بوابةٌ أقدمُ من هذا الباب تُجيب ٤٠٤، فتُقرأ «لا بدائل».
+        """
+        try:
+            status, body = await self._call("GET", "/engines")
+        except WhatsAppError:
+            return {"current": None, "available": []}
+        if status != 200:
+            return {"current": None, "available": []}
+        return body
+
+    async def session_set_engine(self, engine: str) -> dict:
+        """يبدّل المحرّك — **ولا يفصل ربطَ غيره**: لكلِّ محرّكٍ مجلّدُ مصادقته."""
+        status, body = await self._call("POST", "/engine", json={"engine": engine})
+        if status != 200:
+            raise WhatsAppError(str(body.get("error") or f"HTTP {status}"))
+        return body
+
     async def test_connection(self, test_phone: str | None = None) -> str:
         """اختبارٌ **لا يترك أثراً** ما لم يكتب المشرف رقماً.
 

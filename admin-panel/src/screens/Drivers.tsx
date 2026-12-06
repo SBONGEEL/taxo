@@ -358,6 +358,19 @@ export function DriversScreen() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
+  // **الدرجُ المفتوحُ يُحدَّث من القائمة الجديدة** (أمرُ المالك ٢٠٢٦-١٢-٠٧،
+  // البند ٦): كان كلُّ فعلٍ في الدرج — «اجتاز الفحص»، «ذكر/أنثى»، سقفُ السلفة —
+  // **يُغلقه** فيخرج المشرفُ من الصفحة في منتصف عمله. صار الفعلُ يُبقيه مفتوحاً،
+  // **وصفُّه يُستبدل بنسخته الجديدة** كي لا يرسم حالاً قديماً
+  useEffect(() => {
+    if (rows === null) return;
+    setOpen((current) =>
+      current === null
+        ? current
+        : rows.find((candidate) => candidate.driver_id === current.driver_id) ?? current,
+    );
+  }, [rows]);
+
   const load = useCallback(async () => {
     setRows(null);
     setRows(
@@ -559,7 +572,6 @@ export function DriversScreen() {
           onClose={() => setOpen(null)}
           onChanged={(message) => {
             setDone(message);
-            setOpen(null);
             void load();
           }}
           // **بتّةُ مستندٍ لا تُغلق الدرج** (عطبٌ مقيس 2026-08-25): للكبتن
@@ -620,8 +632,11 @@ function DriverDrawer({
     try {
       await action();
       onChanged(message);
+      await load();
     } catch (caught) {
       form.capture(caught, "تعذّر التنفيذ");
+    } finally {
+      // **الدرجُ يبقى مفتوحاً بعد الفعل** (البند ٦) — فيعود الزرُّ قابلاً للضغط
       setBusy(false);
     }
   }
@@ -960,7 +975,7 @@ function DriverDrawer({
                 {blockers.length > 0 ? (
                   <div className="ad-note warn" role="status">
                     <Icon name="lock" fill />
-                    <span>لا يمكن الاعتماد بعد: {blockers.join(" · ")}</span>
+                    <span>الاعتمادُ العاديُّ ينتظر: {blockers.join(" · ")} — ولاعتماده الآن استعمل «اعتماد الحساب» (مؤقّت أو دائم) في بطاقة الاعتماد الاستثنائي أدناه.</span>
                   </div>
                 ) : null}
                 <Button

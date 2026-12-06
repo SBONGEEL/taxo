@@ -27,6 +27,7 @@ import { useSession } from "@/lib/session";
 import {
   AuthBlock,
   AuthConditions,
+  AuthInput,
   AuthPage,
   AuthPhone,
   AuthSecret,
@@ -54,6 +55,7 @@ export function ForgotPasswordScreen() {
 
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [proof, setProof] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -73,7 +75,7 @@ export function ForgotPasswordScreen() {
   const e164 = dialCode === null ? "" : toE164(phone, dialCode);
   // القناةُ تُمرَّر لا تُهمَل — انظر `Register.tsx`
   const requestChallenge = useCallback(
-    (channel?: OtpChannel) => startPasswordResetChallenge(e164, country, channel),
+    (channel?: OtpChannel) => startPasswordResetChallenge(e164, country, channel, email),
     [e164, country],
   );
 
@@ -276,6 +278,24 @@ export function ForgotPasswordScreen() {
               />
               {pick.sheet}
             </AuthBlock>
+
+            {entry?.email_signup ? (
+              /* **البريدُ اختياريّ** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البندان ٣ و٤): يظهر بمفتاح الدولة من اللوحة، وإليه يذهب رمزُ الرقم إن تعذّر واتساب */
+              <AuthBlock label={tr("البريد الإلكتروني (اختياري)")} htmlFor="email" hint={tr("يصلك عليه رمزُ التحقق إن تعذّر واتساب")}>
+                <AuthInput
+                  id="email"
+                  name="email"
+                  type="email"
+                  dir="ltr"
+                  inputMode="email"
+                  autoComplete="email"
+                  maxLength={320}
+                  value={email}
+                  placeholder="name@example.com"
+                  onChange={(event) => setEmail(event.target.value.trim())}
+                />
+              </AuthBlock>
+            ) : null}
 
             {banner}
 

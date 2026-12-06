@@ -132,6 +132,9 @@ class ChallengeRequest(BaseModel):
     # **لأيِّ نوعِ حسابٍ هذا الرمز** (§D7، 1-أ/5): الرمزُ يُحفظ بالرقم والنوع،
     # فلا يُثبت ملكيةَ حسابٍ من نوعٍ آخر بالرقم نفسِه. والسكوتُ `taxo`
     app: ClientApp | None = None
+    # **بريدٌ يكتبه صاحبُ الرقم** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البندان ٣ و٤): إن سقط
+    # واتساب أُرسل الرمزُ إليه **ويبقى الرمزُ رمزَ الرقم** — فلا بابَ تحقّقٍ ثانٍ
+    email: str | None = Field(default=None, max_length=320)
 
 
 class PhoneCheckRequest(BaseModel):
@@ -165,6 +168,9 @@ class ChallengeResponse(BaseModel):
     # ينتظر رسالةً نصيةً وقد وصله واتساب يفتح تطبيقاً خطأً ثم يطلب إعادة
     # الإرسال، وكلُّ إعادةٍ رسالةٌ مدفوعة
     channel: str | None = None
+    # **العنوانُ مقنَّعاً** حين يذهب الرمزُ إلى البريد بدل واتساب — تقول الشاشةُ
+    # أين تنظر، ولا تكشف العنوانَ كاملاً لمن يملك الرقمَ وحده
+    sent_to: str | None = None
 
 
 class VerifyPhoneRequest(BaseModel):

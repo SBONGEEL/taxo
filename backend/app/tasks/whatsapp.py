@@ -61,6 +61,13 @@ async def _watch() -> str:
     async with SessionLocal() as session:
         state = await whatsapp_session.read(session)
 
+        # **العودةُ إلى واتساب بلا زرّ** (البند ٣): جلسةٌ مرتبطةٌ تمحو علامةَ
+        # «فشل إرسالٌ حيّ»، فالطلبُ التالي يذهب إلى واتساب لا إلى البريد
+        if state.state == "linked":
+            from app.services.verification import clear_whatsapp_send_down
+
+            await clear_whatsapp_send_down(redis)
+
         # القناةُ ليست الذاتية — لا جلسةَ تُراقَب، ويُنسى ما حُفظ
         if state.state == whatsapp_session.STATE_OFF:
             await redis.delete(STATE_KEY, STRIKE_KEY)

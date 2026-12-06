@@ -6,12 +6,19 @@ FROM node:22-alpine
 
 WORKDIR /app
 
+# **متصفّحُ النظام لمحرّك whatsapp-web.js** (البديل، أمرُ المالك ٢٠٢٦-١٢-٠٧):
+# لا يُنزِّل puppeteer متصفّحَه، ويُستعمَل هذا. ولا يعمل إلا حين يُختار المحرّك
+RUN apk add --no-cache chromium nss freetype harfbuzz ca-certificates ttf-freefont
+ENV PUPPETEER_SKIP_DOWNLOAD=true PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+
 # **مستخدمٌ غيرُ الجذر**: هذه الخدمةُ تحمل مفاتيحَ جلسةِ واتساب على قرصٍ
 # دائم، فأقلُّ صلاحيةٍ ممكنة هي الأصل
 RUN mkdir -p /data/auth && chown -R node:node /data
 
 COPY --chown=node:node package.json package-lock.json* ./
-RUN npm ci --omit=dev || npm install --omit=dev
+# **`npm ci` وحدَه** — بلا احتياطٍ إلى `install`: ملفٌّ مقفولٌ لا يُطابق يُسقط
+# البناء بصوتٍ بدل أن تُثبَّت نسخٌ لم تُجرَّب
+RUN npm ci --omit=dev
 
 COPY --chown=node:node src ./src
 COPY --chown=node:node scripts ./scripts

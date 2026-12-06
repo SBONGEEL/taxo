@@ -125,20 +125,45 @@ async def _country_of(session: AsyncSession, driver: Driver) -> CountryCode:
     return owner.country_code
 
 
-async def approve(session: AsyncSession, *, driver: Driver, actor: User, reason: str | None) -> Driver:
+#: سببُ التجميد الآليّ حين ينتهي الاعتمادُ المؤقّت — يصل الكبتنَ نصّاً
+TEMPORARY_ENDED_REASON = "انتهت مدّةُ الاعتماد المؤقّت — تواصل مع الدعم لتجديده"
+
+
+async def approve(
+    session: AsyncSession,
+    *,
+    driver: Driver,
+    actor: User,
+    reason: str | None,
+    until: datetime | None = None,
+    permanent: bool = False,
+) -> Driver:
+    """**اعتمادُ أيِّ حسابٍ بأيِّ حال** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٥).
+
+    كان الرقمُ المُثبَت شرطاً باقياً هنا (`require_verified`)، **فأطفأ المالكُ
+    حارسَ التحقّق وبقيت اللوحةُ تقول «لا يُعتمد»**. فرفعه المالكُ عن هذا البابِ
+    وحدَه — بابٍ بصلاحيّةٍ حسّاسةٍ وسببٍ مكتوبٍ في التدقيق — والاعتمادُ العاديُّ
+    (`drivers.approve`) باقٍ بحارسيه.
+
+    **ومؤقّتٌ أو دائم**: `until` ⇐ يُجمَّد آلياً بعده (`approval_expires_at`)؛
+    `permanent` ⇐ لا نهايةَ ولا مهلةَ وثائقَ تُجمِّده.
+    """
     from app.services import drivers as drivers_service
-    from app.services import verification
 
     text = _reason(reason, "سببُ الاعتماد")
     owner = await session.get(User, driver.user_id)
-    verification.require_verified(owner)
+    now = _now()
+    if until is not None and until <= now:
+        raise InvalidInput("تاريخُ انتهاء الاعتماد في الماضي", field="until")
     await drivers_service.lock(session, driver)
     settings = await settings_for(session, owner.country_code)
-    now = _now()
     driver.exceptional_approved_at = now
     driver.exceptional_approved_by = actor.id
     driver.exceptional_reason = text
-    driver.documents_deadline_at = now + timedelta(days=settings.deadline_days)
+    driver.documents_deadline_at = (
+        None if permanent else now + timedelta(days=settings.deadline_days)
+    )
+    driver.approval_expires_at = None if permanent else until
     driver.document_reminders_enabled = True
     driver.document_reminded_at = None
     driver.deadline_warning_stage = 0
@@ -149,9 +174,40 @@ async def approve(session: AsyncSession, *, driver: Driver, actor: User, reason:
         action=AuditAction.UPDATE,
         entity_type="driver_exceptional_approval",
         entity_id=driver.id,
-        details={"reason": text, "deadline": driver.documents_deadline_at.isoformat()},
+        details={
+            "reason": text,
+            "mode": "permanent" if permanent else ("temporary" if until else "documents_deadline"),
+            "deadline": driver.documents_deadline_at.isoformat() if driver.documents_deadline_at else None,
+            "until": until.isoformat() if until else None,
+        },
     )
     return driver
+
+
+async def expire_temporary(session: AsyncSession, redis: Redis, *, now: datetime | None = None) -> int:
+    """**الاعتمادُ المؤقّتُ ينتهي في موعده** — تجميدٌ آليٌّ بسببٍ مكتوبٍ يصل الكبتن."""
+    from app.services import notifications
+
+    now = now or _now()
+    rows = (
+        await session.scalars(
+            select(Driver).where(
+                Driver.approval_expires_at.is_not(None),
+                Driver.approval_expires_at <= now,
+                Driver.status == DriverStatus.APPROVED,
+            )
+        )
+    ).all()
+    count = 0
+    for driver in rows:
+        driver.approval_expires_at = None
+        await freeze(session, driver=driver, actor=None, reason=TEMPORARY_ENDED_REASON, automatic=True)
+        await session.commit()
+        await notifications.publish_account_frozen(
+            session, redis, user_id=driver.user_id, reason=TEMPORARY_ENDED_REASON, documents=False
+        )
+        count += 1
+    return count
 
 
 def clear(driver: Driver) -> None:
@@ -160,6 +216,7 @@ def clear(driver: Driver) -> None:
     driver.exceptional_approved_by = None
     driver.exceptional_reason = None
     driver.documents_deadline_at = None
+    driver.approval_expires_at = None
     driver.document_reminded_at = None
     driver.deadline_warning_stage = 0
 
@@ -303,6 +360,7 @@ async def sweep(session: AsyncSession, redis: Redis, *, now: datetime | None = N
 
     now = now or _now()
     counts = {"reminded": 0, "warned": 0, "frozen": 0}
+    counts["expired"] = await expire_temporary(session, redis, now=now)
     for driver in await flagged(session):
         if driver.status is not DriverStatus.APPROVED:
             continue

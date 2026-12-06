@@ -25,6 +25,7 @@ import {
 } from "@/api/endpoints";
 import type { CountryCode, DocumentSettings, DriverExceptional, ExpiringDocumentRow } from "@/api/types";
 import { Badge } from "@/components/ui/Badge";
+import { DateField } from "@/taxo2";
 import { Button } from "@/components/ui/Button";
 import { Field, Select, Switch } from "@/components/ui/Field";
 import { ErrorNote, SuccessNote } from "@/components/ui/Feedback";
@@ -84,6 +85,9 @@ export function ExceptionalCard({
   const [data, setData] = useState<DriverExceptional | null>(null);
   const [reason, setReason] = useState("");
   const [extend, setExtend] = useState("7");
+  // **مؤقّتٌ أو دائم** (البند ٥) — والمؤقّتُ بتاريخ انتهاءٍ يُجمَّد بعده آلياً
+  const [mode, setMode] = useState<"temporary" | "permanent">("permanent");
+  const [until, setUntil] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -131,7 +135,7 @@ export function ExceptionalCard({
       </div>
 
       <p className="text-12.5 leading-relaxed text-muted">
-        <b>اعتماد استثنائي</b>: يعتمد السائقَ ولو نقصت وثائقه (الرقمُ المُثبت شرطٌ باقٍ)، بسببٍ مكتوبٍ في سجلّ التدقيق، ويوسم
+        <b>اعتماد استثنائي</b>: يعتمد أيَّ حسابٍ بأيِّ حال — ولو نقصت وثائقه أو لم يُثبَت رقمُه أو كان موقوفاً — مؤقّتاً حتى تاريخٍ أو دائماً، بسببٍ مكتوبٍ في سجلّ التدقيق، ويوسم
         الحساب «معتمد دون وثائق» (يراه المشرفون وحدهم). تبدأ مهلةُ الرفع من إعداد الدولة، ويصله تذكيرٌ دوريّ وتذكيرٌ قبل المهلة
         بثلاثة أيامٍ وبيوم، <b>ثم يُجمَّد آلياً</b> إن لم يرفع. رفعُ الوثائق لا يوقف عمله، والاعتمادُ العاديُّ لها يزيل الوسم.
       </p>
@@ -192,18 +196,51 @@ export function ExceptionalCard({
             maxLength={500}
             onChange={(event) => setReason(event.target.value)}
           />
-          <div className="flex flex-wrap gap-8">
-            {data.status !== "approved" && data.status !== "suspended" ? (
+          {/* **اعتمادُ أيِّ حسابٍ بأيِّ حال** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٥): رقمٌ غيرُ مُثبَتٍ أو وثائقُ ناقصةٌ أو
+              موقوفٌ — يُعتمد بسببٍ مكتوب، **مؤقّتاً حتى تاريخٍ** يُجمَّد بعده آلياً، **أو دائماً** بلا نهاية */}
+          {data.status !== "approved" ? (
+            <div className="flex flex-wrap items-end gap-10">
+              <Select
+                label="نوع الاعتماد"
+                value={mode}
+                onChange={(event) => setMode(event.target.value as "temporary" | "permanent")}
+              >
+                <option value="permanent">دائم</option>
+                <option value="temporary">مؤقّت حتى تاريخ</option>
+              </Select>
+              {mode === "temporary" ? (
+                <DateField
+                  id="approval-until"
+                  value={until}
+                  onChange={setUntil}
+                  label="ينتهي الاعتماد في"
+                  min={new Date().toISOString().slice(0, 10)}
+                />
+              ) : null}
               <Button
+                type="button"
                 size="sm"
-                disabled={busy || !reasonOk}
+                disabled={busy || !reasonOk || (mode === "temporary" && !until)}
                 onClick={() =>
-                  void run(() => approveDriverExceptional(driverId, reason.trim()), "اعتُمد استثنائياً — بدأت مهلة الوثائق", true)
+                  void run(
+                    () =>
+                      approveDriverExceptional(driverId, reason.trim(), {
+                        until: mode === "temporary" ? until : null,
+                        permanent: mode === "permanent",
+                      }),
+                    mode === "temporary" ? `اعتُمد مؤقّتاً حتى ${until}` : "اعتُمد اعتماداً دائماً",
+                    true,
+                  )
                 }
               >
-                اعتماد استثنائي
+                اعتماد الحساب
               </Button>
-            ) : null}
+            </div>
+          ) : null}
+          {data.expires_at ? (
+            <p className="text-12.5 text-warn">اعتمادٌ مؤقّت — يُجمَّد آلياً بعد {day(data.expires_at)}</p>
+          ) : null}
+          <div className="flex flex-wrap gap-8">
             {data.status === "approved" ? (
               <Button
                 size="sm"

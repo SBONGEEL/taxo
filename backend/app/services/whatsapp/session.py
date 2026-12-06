@@ -77,6 +77,10 @@ async def read(session: AsyncSession) -> WhatsAppSessionOut:
         except WhatsAppError:
             qr = None
 
+    engines: dict[str, Any] | None = None
+    if state != "unreachable":
+        engines = await provider.session_engines()
+
     return WhatsAppSessionOut(
         state=state,
         phone=raw.get("phone"),
@@ -92,6 +96,8 @@ async def read(session: AsyncSession) -> WhatsAppSessionOut:
         ),
         template_rules_error=(raw.get("template_rules") or {}).get("error"),
         last_template_fallback=raw.get("last_template_fallback"),
+        engine=raw.get("engine") or (engines or {}).get("current"),
+        engines=list((engines or {}).get("available") or []),
     )
 
 
@@ -108,5 +114,25 @@ async def logout(session: AsyncSession, *, admin: User) -> WhatsAppSessionOut:
         action=AuditAction.UPDATE,
         entity_type="whatsapp_session",
         details={"action": "logout"},
+    )
+    return await read(session)
+
+
+async def set_engine(
+    session: AsyncSession, *, admin: User, engine: str
+) -> WhatsAppSessionOut:
+    """يبدّل محرّكَ البوابة بزرٍّ واحد — **بقيد تدقيق** يسمّي من بدّل وإلى ماذا."""
+    provider = await _provider(session)
+    if provider is None:
+        return _off("العقد ليس على القناة الذاتية")
+
+    before = (await provider.session_engines()).get("current")
+    await provider.session_set_engine(engine)
+    await audit.record(
+        session,
+        actor=admin,
+        action=AuditAction.UPDATE,
+        entity_type="whatsapp_session",
+        details={"action": "engine", "from": before, "to": engine},
     )
     return await read(session)

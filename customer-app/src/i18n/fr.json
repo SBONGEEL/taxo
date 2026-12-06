@@ -1882,5 +1882,8 @@
   "بعد التحويل يؤكّد الكابتنُ الاستلام": "Après le virement, le capitaine confirme la réception",
   "تُغلق الرحلةُ حين يضغط الكابتنُ «تم الاستلام». وإن لم تصله الحوالةُ يتواصل معك فريقُ TAXO.": "La course se clôture quand le capitaine appuie sur « Reçu ». S’il ne reçoit pas le virement, l’équipe TAXO vous contactera.",
   "حوّل المبلغ من تطبيق بنكك عبر كليك — والكابتنُ يؤكّد الاستلام.": "Transférez le montant depuis votre application bancaire via CliQ — le capitaine confirme la réception.",
-  "ادفع للكابتن نقداً — والكابتنُ يؤكّد الاستلام.": "Payez le capitaine en espèces — il confirme la réception."
+  "ادفع للكابتن نقداً — والكابتنُ يؤكّد الاستلام.": "Payez le capitaine en espèces — il confirme la réception.",
+  "البريد الإلكتروني (اختياري)": "E-mail (facultatif)",
+  "يصلك عليه رمزُ التحقق إن تعذّر واتساب": "Le code vous y sera envoyé si WhatsApp est indisponible",
+  "على بريدك الإلكتروني": "sur votre e-mail"
 }

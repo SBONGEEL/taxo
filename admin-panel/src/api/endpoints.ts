@@ -583,8 +583,17 @@ export const suspendDriver = (driverId: string, reason: string) =>
 export const getDriverExceptional = (driverId: string) =>
   api.get<DriverExceptional>(`/admin/drivers/${driverId}/exceptional`);
 
-export const approveDriverExceptional = (driverId: string, reason: string) =>
-  api.post<DriverExceptional>(`/admin/drivers/${driverId}/approve-exceptional`, { reason });
+/** **أيُّ حسابٍ بأيِّ حال** — مؤقّتاً حتى `until` (تاريخ `YYYY-MM-DD`) أو دائماً (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٥) */
+export const approveDriverExceptional = (
+  driverId: string,
+  reason: string,
+  mode: { until?: string | null; permanent?: boolean } = {},
+) =>
+  api.post<DriverExceptional>(`/admin/drivers/${driverId}/approve-exceptional`, {
+    reason,
+    until: mode.until || null,
+    permanent: Boolean(mode.permanent),
+  });
 
 /** **«اعتماد كامل»** (أمرُ المالك الحادي عشر) — يزيل «معتمد دون وثائق» ومهلتَه وتذكيراته؛ يشترط قبولَ المطلوب كلِّه */
 export const completeDriverApproval = (driverId: string) =>
@@ -1269,6 +1278,10 @@ export const getWhatsAppSession = () =>
 /** فصلٌ ومحوٌ لربط رقمٍ آخر — **يوقف الإرسالَ حتى يُمسح رمزٌ جديد**. */
 export const logoutWhatsAppSession = () =>
   api.post<WhatsAppSession>("/admin/providers/whatsapp/session/logout");
+
+/** يبدّل مكتبةَ واتساب — **ولا يفصل ربطَ غيرها**: لكلِّ محرّكٍ جلستُه. */
+export const setWhatsAppEngine = (engine: string) =>
+  api.post<WhatsAppSession>("/admin/providers/whatsapp/session/engine", { engine });
 
 /** سقوفُ طلب رمز التحقق — **لكل القنوات لا لواتساب وحدها**. */
 export const listOtpSettings = () =>

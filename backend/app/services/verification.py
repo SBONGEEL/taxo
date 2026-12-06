@@ -226,6 +226,118 @@ def _next_code_channel(
     return remaining[0] if remaining else None
 
 
+# ------------------------------------- الارتدادُ الدائمُ إلى البريد (البند ٣)
+#
+# **أمرُ المالك ٢٠٢٦-١٢-٠٧**: حين يسقط واتساب يذهب الرمزُ إلى البريد تلقائياً،
+# ويعود إلى واتساب حين يعود. **والرمزُ يبقى رمزَ الرقم** — يُحفظ بمفتاح الرقم
+# ويُتحقَّق منه بالباب نفسِه، فلا بابَ تحقّقٍ ثانٍ ولا شاشةٌ ثانية: الذي تغيّر
+# السلكُ وحدَه.
+#
+# **ومتى «سقط»**: (١) المهمّةُ الدوريةُ تكتب حالَ الجلسة كلَّ دقيقة
+# (`whatsapp:session:last_state`)، وحالٌ غيرُ `linked` = ساقط؛ (٢) **وفشلُ
+# إرسالٍ حيٍّ يعلّمه فوراً** دقيقتين — فلا ينتظر الطلبُ التالي عشرَ ثوانٍ لإقرارٍ
+# لن يأتي. **والعودةُ بلا زرّ**: أوّلُ دورةٍ ترى `linked` تمحو العلامتين.
+
+WHATSAPP_STATE_KEY = "whatsapp:session:last_state"
+WHATSAPP_SEND_DOWN_KEY = "whatsapp:send_down"
+_SEND_DOWN_SECONDS = 120
+
+
+async def whatsapp_known_down(redis: Redis) -> bool:
+    if await redis.get(WHATSAPP_SEND_DOWN_KEY):
+        return True
+    raw = await redis.get(WHATSAPP_STATE_KEY)
+    state = raw.decode() if isinstance(raw, bytes) else raw
+    return state is not None and state != "linked"
+
+
+async def mark_whatsapp_send_down(redis: Redis) -> None:
+    await redis.set(WHATSAPP_SEND_DOWN_KEY, "1", ex=_SEND_DOWN_SECONDS)
+
+
+async def clear_whatsapp_send_down(redis: Redis) -> None:
+    await redis.delete(WHATSAPP_SEND_DOWN_KEY)
+
+
+def mask_email(email: str) -> str:
+    """`a***@gmail.com` — يكفي صاحبَه ليعرف أين ينظر، ولا يكفي غيرَه."""
+    local, _, domain = email.partition("@")
+    return f"{local[:1]}***@{domain}" if domain else "***"
+
+
+async def _fallback_email(
+    session: AsyncSession,
+    phone: str,
+    account_kind: AccountKind,
+    hint: str | None,
+) -> str | None:
+    """العنوانُ الذي يذهب إليه رمزُ الرقم إن سقط واتساب — أو `None`.
+
+    **ما كتبه صاحبُ الرقم أوّلاً** (حقلُ البريد في شاشة التسجيل والدخول)،
+    **ثم بريدُ الحساب المُثبَت** لهذا الرقم — ولا بريدَ غيرَ مُثبَتٍ من الحساب:
+    عنوانٌ كتبه أحدٌ ولم يثبته قد لا يكون لصاحب الرقم.
+    """
+    from sqlalchemy import select
+
+    from app.core.email import normalize_email
+
+    if hint and hint.strip():
+        try:
+            return normalize_email(hint)
+        except AppError:
+            return None
+    row = await session.scalar(
+        select(User.email)
+        .where(
+            User.phone == phone,
+            User.account_kind == account_kind,
+            User.email.is_not(None),
+            User.email_verified_at.is_not(None),
+        )
+        .limit(1)
+    )
+    return row or None
+
+
+async def _send_to_email(
+    session: AsyncSession,
+    redis: Redis,
+    phone: str,
+    address: str,
+    *,
+    market: CountryCode | None,
+    purpose: str,
+    account_kind: AccountKind,
+) -> otp.Challenge | None:
+    """يرسل رمزَ الرقم إلى البريد — و`None` إن لم يكن مُرسِلُ بريدٍ مفعّلاً."""
+    from app.services.email import EmailError, get_email_provider_or_none
+
+    provider = await get_email_provider_or_none(session)
+    if provider is None:
+        return None
+    try:
+        sent = await otp.issue(
+            session,
+            redis,
+            phone,
+            country=market,
+            sender=otp.EmailCodeSender(provider, address=address),
+            purpose=purpose,
+            account_kind=account_kind,
+        )
+    except EmailError as exc:
+        raise VerificationSendFailed(
+            channel=EMAIL_OTP, fallback=None, detail=exc.message
+        ) from exc
+    return otp.Challenge(
+        sent=sent.sent,
+        expires_in=sent.expires_in,
+        resend_after=sent.resend_after,
+        channel=EMAIL_OTP,
+        sent_to=mask_email(address),
+    )
+
+
 async def challenge(
     session: AsyncSession,
     redis: Redis,
@@ -234,6 +346,51 @@ async def challenge(
     channel: str | None = None,
     purpose: str = OtpTemplatePurpose.REGISTRATION,
     account_kind: AccountKind = AccountKind.TAXO,
+    email: str | None = None,
+) -> otp.Challenge:
+    """يبدأ التحدي — **ويرتدّ إلى البريد إن سقط واتساب** (البند ٣)."""
+    try:
+        return await _challenge(
+            session,
+            redis,
+            phone,
+            channel=channel,
+            purpose=purpose,
+            account_kind=account_kind,
+            email=email,
+        )
+    except VerificationSendFailed as exc:
+        # **رقمٌ ليس على واتساب، أو قناةٌ ساقطة** — والبريدُ مخرجٌ لكليهما
+        if exc.extra.get("channel") != WHATSAPP_OTP:
+            raise
+        if exc.extra.get("reason") == "channel_down":
+            await mark_whatsapp_send_down(redis)
+        address = await _fallback_email(session, phone, account_kind, email)
+        if address is None:
+            raise
+        via_email = await _send_to_email(
+            session,
+            redis,
+            phone,
+            address,
+            market=country_for_phone(phone),
+            purpose=purpose,
+            account_kind=account_kind,
+        )
+        if via_email is None:
+            raise
+        return via_email
+
+
+async def _challenge(
+    session: AsyncSession,
+    redis: Redis,
+    phone: str,
+    *,
+    channel: str | None = None,
+    purpose: str = OtpTemplatePurpose.REGISTRATION,
+    account_kind: AccountKind = AccountKind.TAXO,
+    email: str | None = None,
 ) -> otp.Challenge:
     """يبدأ التحدي إن كان المُحقِّق يحتاج ذلك.
 
@@ -252,6 +409,39 @@ async def challenge(
         if channel not in methods:
             raise ChannelUnavailable()
         chosen = channel  # type: ignore[assignment]
+
+    # **ساقطٌ معروف ⇐ لا يُطرق**: انتظارُ إقرارٍ لن يأتي عشرُ ثوانٍ على كلِّ
+    # طلب. ولا يُتخطّى إلا إن وُجد بريدٌ يذهب إليه — وإلا جُرّب كما كان
+    if chosen == WHATSAPP_OTP and channel is None and await whatsapp_known_down(redis):
+        address = await _fallback_email(session, phone, account_kind, email)
+        if address is not None:
+            via_email = await _send_to_email(
+                session,
+                redis,
+                phone,
+                address,
+                market=market,
+                purpose=purpose,
+                account_kind=account_kind,
+            )
+            if via_email is not None:
+                return via_email
+
+    # **لا قناةَ هاتفٍ أصلاً** (عقدُ واتساب مطفأ ولا رسائل): البريدُ إن وُجد
+    if chosen == NONE:
+        address = await _fallback_email(session, phone, account_kind, email)
+        if address is not None:
+            via_email = await _send_to_email(
+                session,
+                redis,
+                phone,
+                address,
+                market=market,
+                purpose=purpose,
+                account_kind=account_kind,
+            )
+            if via_email is not None:
+                return via_email
 
     if chosen == WHATSAPP_OTP:
         from app.services.whatsapp import (

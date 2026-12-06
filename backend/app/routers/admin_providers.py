@@ -20,10 +20,11 @@ from app.schemas.provider import (
     ProviderSpecOut,
     ProviderTestRequest,
     ProviderTestResult,
+    WhatsAppEngineIn,
     WhatsAppSessionOut,
 )
 from app.services.providers import credentials as credentials_service, health
-from app.services.whatsapp import session as whatsapp_session
+from app.services.whatsapp import WhatsAppError, session as whatsapp_session
 from app.services.providers.registry import PROVIDERS, get_spec
 
 # صفحة العقود لـ admin حصراً — support لا يراها إطلاقاً (SPEC القسم 13/8)
@@ -212,5 +213,23 @@ async def logout_whatsapp_session(
     رمزاً جديداً، فهو من أثقل ما يُضغط في هذه الصفحة — ومن فعله يُعرف باسمه.
     """
     result = await whatsapp_session.logout(session, admin=admin)
+    await session.commit()
+    return result
+
+
+@router.post("/whatsapp/session/engine", response_model=WhatsAppSessionOut)
+async def set_whatsapp_engine(
+    payload: WhatsAppEngineIn, admin: ProvidersManager, session: DbSession
+) -> WhatsAppSessionOut:
+    """يبدّل مكتبةَ واتساب (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢) — زرٌّ واحد.
+
+    **ولا يفصل الربط**: لكلِّ محرّكٍ جلستُه، فمن عاد إلى محرّكٍ وجده مرتبطاً.
+    """
+    try:
+        result = await whatsapp_session.set_engine(
+            session, admin=admin, engine=payload.engine
+        )
+    except WhatsAppError as exc:
+        raise Conflict(exc.message) from exc
     await session.commit()
     return result

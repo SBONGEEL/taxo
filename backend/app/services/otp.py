@@ -96,6 +96,7 @@ class Challenge:
     expires_in: int | None = None
     resend_after: int | None = None
     channel: str | None = None
+    sent_to: str | None = None
 
 
 def _digest(code: str) -> str:
@@ -180,9 +181,12 @@ class EmailCodeSender:
 
     provider_name: str
 
-    def __init__(self, provider) -> None:
+    def __init__(self, provider, *, address: str | None = None) -> None:
         self._provider = provider
         self.provider_name = getattr(provider, "provider_name", "email")
+        # **رمزُ الرقم إلى البريد** (البند ٣): المفتاحُ يبقى الرقم، والسلكُ
+        # يحمله إلى العنوان — فالتحقّقُ بابُه هو هو
+        self._address = address
 
     async def send_code(
         self,
@@ -194,7 +198,7 @@ class EmailCodeSender:
         body: str = "",
     ) -> str:
         return await self._provider.send(
-            to,
+            self._address or to,
             subject=EMAIL_SUBJECT_TEMPLATE.format(code=code),
             body=body or MESSAGE_TEMPLATE.format(code=code, minutes=ttl_minutes),
         )

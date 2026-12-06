@@ -62,6 +62,7 @@ export function RegisterScreen() {
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [gender, setGender] = useState<"male" | "female" | null>(null);
@@ -194,7 +195,7 @@ export function RegisterScreen() {
         dialCode={dialCode}
         method={verification}
         otpLength={entry?.otp_length ?? null}
-        requestChallenge={(channel) => startChallenge(phone, country, channel)}
+        requestChallenge={(channel) => startChallenge(phone, country, channel, email)}
         onProven={(token) => void create(token)}
         onBack={() => setStep("details")}
         onLeave={() => setStep("details")}
@@ -261,6 +262,24 @@ export function RegisterScreen() {
           />
           {pick.sheet}
         </AuthBlock>
+
+        {entry?.email_signup ? (
+          /* **البريدُ اختياريّ** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البندان ٣ و٤): يظهر بمفتاح الدولة من اللوحة، وإليه يذهب رمزُ الرقم إن تعذّر واتساب */
+          <AuthBlock label={tr("البريد الإلكتروني (اختياري)")} htmlFor="email" hint={tr("يصلك عليه رمزُ التحقق إن تعذّر واتساب")}>
+            <AuthInput
+              id="email"
+              name="email"
+              type="email"
+              dir="ltr"
+              inputMode="email"
+              autoComplete="email"
+              maxLength={320}
+              value={email}
+              placeholder="name@example.com"
+              onChange={(event) => setEmail(event.target.value.trim())}
+            />
+          </AuthBlock>
+        ) : null}
 
         <AuthBlock label={tr("كلمة المرور")} htmlFor="new-password" error={passwordError(password) ?? errorOf("password")}>
           <AuthSecret

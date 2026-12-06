@@ -24,6 +24,7 @@ import { useSession } from "@/lib/session";
 import {
   AuthBlock,
   AuthConditions,
+  AuthInput,
   AuthPage,
   AuthPhone,
   AuthSecret,
@@ -48,6 +49,7 @@ export function ForgotPasswordScreen() {
   const verification = entry?.verification ?? config?.auth.verification ?? "none";
   const { dialCode, nationalLength } = usePhoneCountry(country);
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [touched, setTouched] = useState(false);
@@ -95,7 +97,7 @@ export function ForgotPasswordScreen() {
         dialCode={dialCode}
         method={verification}
         otpLength={entry?.otp_length ?? null}
-        requestChallenge={(channel) => startPasswordReset(phone, country, channel)}
+        requestChallenge={(channel) => startPasswordReset(phone, country, channel, email)}
         onProven={(token) => void apply(token)}
         onBack={() => setStep("details")}
         onLeave={() => setStep("details")}
@@ -152,6 +154,24 @@ export function ForgotPasswordScreen() {
             />
             {pick.sheet}
           </AuthBlock>
+
+          {entry?.email_signup ? (
+            /* **البريدُ اختياريّ** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البندان ٣ و٤): يظهر بمفتاح الدولة من اللوحة، وإليه يذهب رمزُ الرقم إن تعذّر واتساب */
+            <AuthBlock label={tr("البريد الإلكتروني (اختياري)")} htmlFor="email" hint={tr("يصلك عليه رمزُ التحقق إن تعذّر واتساب")}>
+              <AuthInput
+                id="email"
+                name="email"
+                type="email"
+                dir="ltr"
+                inputMode="email"
+                autoComplete="email"
+                maxLength={320}
+                value={email}
+                placeholder="name@example.com"
+                onChange={(event) => setEmail(event.target.value.trim())}
+              />
+            </AuthBlock>
+          ) : null}
 
           <AuthBlock
             label={tr("كلمة المرور الجديدة")}

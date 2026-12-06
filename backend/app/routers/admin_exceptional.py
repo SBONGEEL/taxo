@@ -28,6 +28,13 @@ class ReasonIn(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
 
 
+class ApproveIn(ReasonIn):
+    """**مؤقّتٌ بتاريخٍ أو دائم** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٥) — وبلا أحدهما مهلةُ الوثائق كما كانت."""
+
+    until: date | None = None
+    permanent: bool = False
+
+
 class FollowupIn(BaseModel):
     reminders: bool | None = None
     extend_days: int | None = None
@@ -53,6 +60,8 @@ class ExceptionalOut(BaseModel):
     missing_documents: list[str]
     #: **ما لم يُرفع بعد** — فارغٌ و`missing_documents` غيرُ فارغ = «رفع كلَّ شيءٍ وينتظر قبولَ المشرف» (أمرُ المالك الحادي عشر)
     awaiting_upload: list[str] = []
+    #: **نهايةُ الاعتماد المؤقّت** — فارغٌ = دائم (البند ٥)
+    expires_at: datetime | None = None
 
 
 class RequestedOut(BaseModel):
@@ -90,6 +99,7 @@ async def _out(session, driver: Driver) -> ExceptionalOut:
         approved_by_name=by.name if by else None,
         reason=driver.exceptional_reason,
         deadline_at=driver.documents_deadline_at,
+        expires_at=driver.approval_expires_at,
         reminders_enabled=driver.document_reminders_enabled,
         reminded_at=driver.document_reminded_at,
         missing_documents=[documents.label_for(item) for item in missing],
@@ -104,12 +114,29 @@ async def read_exceptional(driver_id: uuid.UUID, session: DbSession, _: StaffUse
 
 @router.post("/drivers/{driver_id}/approve-exceptional", response_model=ExceptionalOut)
 async def approve_exceptional(
-    driver_id: uuid.UUID, payload: ReasonIn, session: DbSession, redis: RedisDep, admin: ExceptionalManager
+    driver_id: uuid.UUID, payload: ApproveIn, session: DbSession, redis: RedisDep, admin: ExceptionalManager
 ) -> ExceptionalOut:
-    """**«اعتماد» وُجدت الوثائقُ أو لم توجد** — بسببٍ مكتوب؛ والوسمُ والمهلةُ يبدآن."""
+    """**«اعتماد» أيِّ حسابٍ بأيِّ حال** — بسببٍ مكتوب؛ مؤقّتاً بتاريخ انتهاءٍ أو دائماً."""
     driver = await _driver(session, driver_id)
     was_approved = driver.status is DriverStatus.APPROVED
-    await exceptional_approval.approve(session, driver=driver, actor=admin, reason=payload.reason)
+    until = None
+    if payload.until is not None and not payload.permanent:
+        # **آخرُ ذلك اليوم بتوقيت السوق** — «حتى ١٥» يعني أن يعمل يومَ ١٥ كلَّه
+        from datetime import time, timedelta
+
+        from app.services.stats import _zone
+
+        owner = await session.get(User, driver.user_id)
+        zone = await _zone(session, owner.country_code)
+        until = datetime.combine(payload.until + timedelta(days=1), time(0, 0), tzinfo=zone)
+    await exceptional_approval.approve(
+        session,
+        driver=driver,
+        actor=admin,
+        reason=payload.reason,
+        until=until,
+        permanent=payload.permanent,
+    )
     await session.commit()
     await session.refresh(driver)
     if not was_approved:

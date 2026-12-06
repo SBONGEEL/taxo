@@ -33,15 +33,44 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const makeWASocket = require("@whiskeysockets/baileys").default;
-const {
-  DisconnectReason,
-  useMultiFileAuthState,
-  fetchLatestBaileysVersion,
-  generateMessageIDV2,
-  Browsers,
-} = require("@whiskeysockets/baileys");
 const qrTerminal = require("qrcode-terminal");
+
+/** **مكتبتان لا واحدة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البندان ١ و٢).
+ *
+ * سقطت الجلسةُ لأن Baileys 6.7.24 صارت «legacy»: يغلق واتساب الاتصالَ في
+ * ثانيتين قبل أن يُعرض رمزٌ واحد، فلا رمزَ يُمسح أصلاً (قِيس: ٦٦٣ ألف سطرٍ من
+ * «انتهت دورةُ الرمز» على الإنتاج). فالأصلُ الآن **7.x**، والقديمةُ باقيةٌ
+ * محرّكاً بديلاً، **والمكتبةُ تُحمَّل عند البدء لا عند الاستيراد**: 7.x وحدةُ
+ * ESM لا تُطلب بـ`require`، ومحرّكٌ لا يُختار لا يُحمَّل أصلاً. */
+const LIBRARIES = {
+  baileys: "@whiskeysockets/baileys",
+  "baileys-legacy": "baileys-legacy",
+};
+
+async function loadBaileys(engine) {
+  const name = LIBRARIES[engine];
+  if (!name) throw new Error(`محرّكٌ غيرُ معروف: ${engine}`);
+  const mod = await import(name);
+  // ESM يعطي التصديرات مسمّاةً؛ وCJS عبر `import()` يضعها كلَّها في `default`
+  const lib = mod.useMultiFileAuthState ? mod : mod.default;
+  const make =
+    lib.makeWASocket ||
+    (typeof lib.default === "function" ? lib.default : lib.default?.default);
+  return {
+    makeWASocket: make,
+    DisconnectReason: lib.DisconnectReason,
+    useMultiFileAuthState: lib.useMultiFileAuthState,
+    fetchLatestBaileysVersion: lib.fetchLatestBaileysVersion,
+    generateMessageIDV2: lib.generateMessageIDV2,
+    Browsers: lib.Browsers,
+  };
+}
+
+// **إغلاقٌ قبل أيِّ رمز** خمسَ مرّاتٍ متتالية = واتساب يرفض هذا المحرّك، لا
+// «لم يمسحه أحد». ويُقال ذلك في اللوحة، **وتتباعد المحاولات** بدل حلقةٍ كلَّ
+// ثانيتين تملأ القرص سطوراً (وهو ما وقع)
+const PRE_QR_FAILS_BEFORE_VERDICT = 5;
+const PRE_QR_RETRY_MAX_MS = 60_000;
 const pino = require("pino");
 
 const AUTH_DIR = process.env.WA_AUTH_DIR || "/data/auth";
@@ -91,7 +120,13 @@ const logger = pino({
 });
 
 class Session {
-  constructor() {
+  constructor({ engine = "baileys", authDir = AUTH_DIR } = {}) {
+    this.engine = engine;
+    this._authDir = authDir;
+    this._lib = null;
+    this._stopped = false;
+    this._preQrFails = 0;
+    this._qrSeen = false;
     this._sock = null;
     this._state = "awaiting_qr";
     this._qr = null;
@@ -107,6 +142,7 @@ class Session {
   /** ما تقرؤه اللوحة — **وصفٌ لا يخمّن**: كلُّ حقلٍ فيه واقعةٌ مقيسة. */
   snapshot() {
     return {
+      engine: this.engine,
       state: this._state,
       phone: this._phone,
       since: this._since,
@@ -130,14 +166,46 @@ class Session {
     return this._state === "linked";
   }
 
+  /** يوقف المحرّكَ **بلا فصلٍ ولا محو** — تبديلُ المحرّك لا يمسّ ربطَه، فمن
+   *  عاد إليه وجد جلسته. */
+  async stop() {
+    this._stopped = true;
+    const sock = this._sock;
+    this._sock = null;
+    try {
+      sock?.ev?.removeAllListeners?.();
+      sock?.end?.(undefined);
+    } catch {
+      /* مقبسٌ ساقطٌ أصلاً */
+    }
+    this._state = "stopped";
+    this._qr = null;
+    this._qrAt = null;
+  }
+
   async start() {
     if (this._starting) return;
+    this._stopped = false;
     this._starting = true;
     try {
-      fs.mkdirSync(AUTH_DIR, { recursive: true });
-      const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
-      const { version } = await fetchLatestBaileysVersion();
-      logger.info({ version }, "بدءُ جلسة واتساب");
+      if (!this._lib) this._lib = await loadBaileys(this.engine);
+      const {
+        makeWASocket,
+        useMultiFileAuthState,
+        fetchLatestBaileysVersion,
+        Browsers,
+      } = this._lib;
+      fs.mkdirSync(this._authDir, { recursive: true });
+      const { state, saveCreds } = await useMultiFileAuthState(this._authDir);
+      let version;
+      try {
+        ({ version } = await fetchLatestBaileysVersion());
+      } catch {
+        version = undefined; // المكتبةُ تعرف نسختَها الافتراضية
+      }
+      if (this._stopped) return;
+      logger.info({ engine: this.engine, version }, "بدءُ جلسة واتساب");
+      this._qrSeen = false;
 
       const sock = makeWASocket({
         version,
@@ -180,8 +248,14 @@ class Session {
         logger: pino({ level: BAILEYS_LOG_LEVEL }),
       });
 
+      // **المقبسُ يُعرف فوراً، وأحداثُ مقبسٍ قديمٍ تُهمَل**: الفصلُ يُطلق
+      // `close/loggedOut` من المقبس القديم **بعد** أن بدأ الجديد، فكان يكتب
+      // «انتهت نهائياً» فوق جلسةٍ تنتظر رمزاً جديداً
+      this._sock = sock;
       sock.ev.on("creds.update", saveCreds);
-      sock.ev.on("connection.update", (update) => this._onUpdate(update));
+      sock.ev.on("connection.update", (update) => {
+        if (this._sock === sock && !this._stopped) this._onUpdate(update);
+      });
       // **إقرارُ التسليم** — وهو الحكمُ الوحيد الذي يُصدَّق (قرارُ المالك
       // 2026-08-17). `sendMessage` يعيد مرجعاً بمجرد **قبولِ** الرسالة في
       // مخزن Baileys، ومقبسٌ يسقط بعدها يبتلعها بلا خطأ: نظامُنا يقرأ
@@ -270,7 +344,6 @@ class Session {
         );
       });
 
-      this._sock = sock;
     } catch (error) {
       this._lastError = String(error?.message || error);
       logger.error({ err: this._lastError }, "تعذّر بدءُ الجلسة");
@@ -282,6 +355,8 @@ class Session {
 
   _onUpdate({ connection, lastDisconnect, qr }) {
     if (qr) {
+      this._qrSeen = true;
+      this._preQrFails = 0;
       this._qr = qr;
       this._qrAt = Date.now();
       this._state = "awaiting_qr";
@@ -293,6 +368,7 @@ class Session {
     }
 
     if (connection === "open") {
+      this._preQrFails = 0;
       this._state = "linked";
       this._qr = null;
       this._qrAt = null;
@@ -313,6 +389,7 @@ class Session {
 
     // **قطعٌ نهائيٌّ لا يُعالَج بالمحاولة**: الرقمُ فُصل أو حُظر، والمخرجُ
     // إنسان. وإعادةُ محاولةٍ إلى الأبد هنا تُخفي الحقيقةَ خلف سجلٍّ يتكرر
+    const { DisconnectReason } = this._lib;
     if (status === DisconnectReason.loggedOut || status === DisconnectReason.forbidden) {
       this._fatal = true;
       this._state = "awaiting_qr";
@@ -341,8 +418,30 @@ class Session {
     if (!this._since) {
       this._state = "awaiting_qr";
       this._attempt = 0;
-      logger.info("انتهت دورةُ الرمز ولم يُمسح — يُعرض رمزٌ جديد");
-      setTimeout(() => void this.start(), QR_CYCLE_RESTART_MS);
+      this._qr = null;
+      this._qrAt = null;
+      if (this._qrSeen) {
+        logger.info("انتهت دورةُ الرمز ولم يُمسح — يُعرض رمزٌ جديد");
+        setTimeout(() => void (this._stopped || this.start()), QR_CYCLE_RESTART_MS);
+        return;
+      }
+      // **أُغلق الاتصالُ قبل أن يُعرض رمزٌ واحد** — ليس «لم يمسحه أحد». يُسمّى
+      // بحالته، ويتباعد، ويُقال للمشرف إن المحرّكَ مرفوض بعد خمسٍ متتالية
+      this._preQrFails += 1;
+      const delay = Math.min(
+        PRE_QR_RETRY_MAX_MS,
+        QR_CYCLE_RESTART_MS * 2 ** Math.min(this._preQrFails - 1, 5),
+      );
+      if (this._preQrFails >= PRE_QR_FAILS_BEFORE_VERDICT) {
+        this._lastError =
+          `واتساب يغلق الاتصالَ قبل عرض الرمز (${status ?? "?"}) — ` +
+          "بدّل المحرّكَ من اللوحة أو حدّث المكتبة";
+      }
+      logger.warn(
+        { engine: this.engine, status, err: this._lastError, fails: this._preQrFails, delay },
+        "أُغلق الاتصالُ قبل عرض الرمز",
+      );
+      setTimeout(() => void (this._stopped || this.start()), delay);
       return;
     }
 
@@ -359,7 +458,7 @@ class Session {
       RECONNECT_MIN_MS * 2 ** Math.min(this._attempt - 1, 5),
     );
     logger.info({ attempt: this._attempt, delay }, "إعادةُ الاتصال بعد");
-    setTimeout(() => void this.start(), delay);
+    setTimeout(() => void (this._stopped || this.start()), delay);
   }
 
   /** يرسل الرمز — ويرمي بنصٍّ صريح إن لم تكن الجلسةُ قادرة.
@@ -471,7 +570,7 @@ class Session {
     // إلا بعد كتابة البايتات — فبين عودتها وتسجيلِ المنتظِر فجوةٌ يستطيع
     // الإقرارُ أن يسبقها، فيُقرأ إقرارٌ وصل «إقراراً لم يصل». وهو بالضبط شكلُ
     // العطب الذي نُصلحه اليوم، فلا يُستبدل بشكلٍ منه أضيق.
-    const id = generateMessageIDV2(this._sock.user?.id);
+    const id = this._lib.generateMessageIDV2(this._sock.user?.id);
 
     // والمنتظِرُ **قبل أن يخرج بايتٌ واحد**
     const settled = new Promise((resolve, reject) => {
@@ -543,14 +642,18 @@ class Session {
    * الخادمُ فيقرؤها، ومحوٌ بلا فصلٍ يترك الجهازَ معلّقاً في هاتف المالك.
    */
   async logout() {
+    const sock = this._sock;
+    // **المقبسُ يُفصَل عن الجلسة قبل أن يُفصَل عن واتساب**: حدثُ إغلاقه بعد
+    // الفصل يُهمَل، فلا يكتب «انتهت نهائياً» فوق الجلسة الجديدة
+    this._sock = null;
     try {
-      if (this._sock) await this._sock.logout();
+      if (sock) await sock.logout();
     } catch (error) {
       logger.warn({ err: String(error?.message || error) }, "تعذّر الفصلُ النظيف");
     }
     try {
-      fs.rmSync(AUTH_DIR, { recursive: true, force: true });
-      fs.mkdirSync(AUTH_DIR, { recursive: true });
+      fs.rmSync(this._authDir, { recursive: true, force: true });
+      fs.mkdirSync(this._authDir, { recursive: true });
     } catch (error) {
       logger.error({ err: String(error?.message || error) }, "تعذّر محوُ الحالة");
     }
