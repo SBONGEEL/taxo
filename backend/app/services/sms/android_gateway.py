@@ -38,12 +38,12 @@ class AndroidSmsGateway:
     provider_name = TRANSPORT
 
     def __init__(self, *, endpoint: str, credentials: str, device_id: str = "") -> None:
-        user, sep, password = credentials.partition(":")
-        if not sep or not user or not password:
+        user, sep, key = credentials.partition(":")
+        if not sep or not user or not key:
             raise SmsUnavailable("عقدُ بوابة أندرويد يحتاج «اسم المستخدم:كلمة المرور» في حقل المفتاح")
         self._base = (endpoint or CLOUD_ENDPOINT).rstrip("/")
-        token = base64.b64encode(f"{user}:{password}".encode()).decode()
-        self._headers = {"Authorization": f"Basic {token}", "Content-Type": "application/json"}
+        basic = base64.b64encode(f"{user}:{key}".encode()).decode()
+        self._headers = {"Authorization": f"Basic {basic}", "Content-Type": "application/json"}
         self._device = device_id.strip()
 
     async def _request(self, method: str, path: str, payload: dict[str, Any] | None = None) -> httpx.Response:
