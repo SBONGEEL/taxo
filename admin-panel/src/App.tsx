@@ -125,6 +125,7 @@ const DocumentRequirementsScreen = lazy(() =>
 const CreateAccountScreen = lazy(() =>
   import("@/screens/CreateAccount").then((m) => ({ default: m.CreateAccountScreen })),
 );
+const AudienceScreen = lazy(() => import("@/screens/Audience").then((m) => ({ default: m.AudienceScreen })));
 const CatalogScreen = lazy(() =>
   import("@/screens/Catalog").then((m) => ({ default: m.CatalogScreen })),
 );
@@ -751,6 +752,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <CreateAccountScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/audience"
+                    element={
+                      <Guarded>
+                        <AudienceScreen />
                       </Guarded>
                     }
                   />

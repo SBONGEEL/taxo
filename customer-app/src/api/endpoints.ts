@@ -589,6 +589,8 @@ export const registerDevice = (payload: {
   push_channels?: number;
   /** **غلافٌ يحمل الودجاتِ الجديدة** (أمرُ المالك ٢١/١١ الثالث، البند ٦) — به يصله إشعارُ «جديد: ودجات TAXO لشاشتك» وحدَه. */
   shell_widgets?: boolean;
+  /** **إصدارُ الغلاف** (البند ١١) */
+  app_version?: string;
 }) => api.put<Device>("/me/devices", payload);
 
 export const unregisterDevice = (deviceId: string) =>

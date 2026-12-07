@@ -21,6 +21,8 @@ class DeviceRegisterRequest(BaseModel):
     push_channels: int | None = Field(default=None, ge=1, le=99)
     #: **غلافٌ يحمل الودجاتِ الجديدة** (أمرُ المالك ٢١/١١ الثالث، البند ٦) — يقوله الويبُ من الطرف الأصليّ؛ **وغيابُه غلافٌ أقدم**
     shell_widgets: bool | None = None
+    #: **إصدارُ الغلاف** (البند ١١) — يكتبه التطبيقُ الأصليّ، وغيابُه حزمةٌ أقدم
+    app_version: str | None = Field(default=None, max_length=40)
 
 
 class DeviceOut(BaseModel):

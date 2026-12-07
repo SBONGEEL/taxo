@@ -79,6 +79,8 @@ class DeviceToken(UUIDMixin, TimestampMixin, Base):
     # **غلافٌ يحمل الودجاتِ الجديدة بقوله** (أمرُ المالك ٢١/١١ الثالث، البند ٦، الترحيلة `0185`) — به تصل حملةُ
     # `widgets_only` من حدّث وحدَه؛ **وغلافٌ أقدمُ لا يقوله فيبقى `false`**
     shell_widgets: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    #: **إصدارُ الغلاف المثبَّت** (`App.getInfo().version`، الترحيلة `0199`، البند ١١) — مرشِّحٌ في «الجمهور»؛ وغيابُه حزمةٌ أقدمُ أو الويب
+    app_version: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
     def __repr__(self) -> str:  # pragma: no cover - تشخيصي
         return f"<DeviceToken {self.platform} {self.device_id}>"

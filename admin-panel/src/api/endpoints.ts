@@ -3167,3 +3167,13 @@ export const createUserAccount = (body: {
   api.post<{ user_id: string; driver_id: string | null; temporary_password: string }>("/admin/accounts", body);
 export const uploadDriverDocumentAsAdmin = (driverId: string, docType: import("@/api/types").DocumentType, file: File) =>
   upload<unknown>(`/admin/drivers/${driverId}/documents/${docType}`, file);
+
+// ── **«الجمهور»: مرشِّحاتٌ وإشعارٌ جماعيّ** (البند ١١، SPEC §١٢٧) — الإرسالُ مدقَّقٌ في الخادم
+export const previewAudience = (filter: import("@/api/types").AudienceFilter, limit = 50, offset = 0) =>
+  api.post<{ count: number; rows: import("@/api/types").AudienceRow[] }>("/admin/audience/preview", { filter, limit, offset });
+export const notifyAudience = (body: {
+  filter: import("@/api/types").AudienceFilter;
+  user_ids: string[];
+  title: string;
+  body: string;
+}) => api.post<{ queued: number }>("/admin/audience/notify", body);

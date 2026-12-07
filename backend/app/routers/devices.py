@@ -43,6 +43,7 @@ async def register_device(
         platform=payload.platform,
         push_channels=payload.push_channels,
         shell_widgets=bool(payload.shell_widgets),
+        app_version=payload.app_version,
     )
     await session.commit()
     await session.refresh(device)

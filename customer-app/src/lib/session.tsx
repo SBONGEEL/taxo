@@ -178,12 +178,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const channels = await channelSet();
         // **وأيحمل غلافُه الودجات** (البند ٦) — ليصله إشعارُها وحدَه من حدّث
         const widgets = await shellCarriesWidgets();
+        // **وإصدارُ الغلاف** (البند ١١) — مرشِّحُ «إصدار التطبيق» في «الجمهور»
+        const version = await import("@capacitor/app")
+          .then(({ App }) => App.getInfo())
+          .then((info) => info.version)
+          .catch(() => undefined);
         await registerDevice({
           device_id: deviceId(),
           token,
           platform: platform(),
           ...(channels ? { push_channels: channels } : {}),
           ...(widgets ? { shell_widgets: true } : {}),
+          ...(version ? { app_version: version } : {}),
         });
         markPushReady();
       })().catch((error) => console.warn("تعذّر تسجيل الجهاز للإشعارات", error));

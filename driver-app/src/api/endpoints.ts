@@ -247,6 +247,8 @@ export const registerDevice = (payload: {
   platform: string;
   /** **مجموعةُ القنوات التي على الجهاز فعلاً** (§٦١-ل) — وغيابُها حزمةٌ أقدم. */
   push_channels?: number;
+  /** **إصدارُ الغلاف** (البند ١١) */
+  app_version?: string;
 }) => api.put<void>("/me/devices", payload);
 
 export const unregisterDevice = (deviceId: string) =>

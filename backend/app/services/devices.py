@@ -37,6 +37,7 @@ async def register(
     platform: DevicePlatform,
     push_channels: int | None = None,
     shell_widgets: bool = False,
+    app_version: str | None = None,
 ) -> DeviceToken:
     """يسجّل جهازاً أو يحدّث رمزه. الـ commit مسؤولية المستدعي.
 
@@ -84,6 +85,7 @@ async def register(
     existing.push_channels = push_channels
     # **كـ`push_channels` يُكتب في كلِّ تسجيل** — غلافٌ عاد إلى إصدارٍ أقدمَ لا يبقى موسوماً بما لم يعد فيه
     existing.shell_widgets = shell_widgets
+    existing.app_version = (app_version or "").strip() or None
     await session.flush()
     return existing
 

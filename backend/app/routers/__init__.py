@@ -5,6 +5,7 @@ from app.routers import (
     admin_catalog,
     admin_document_requirements,
     admin_account_create,
+    admin_audience,
     catalog,
     admin_campaigns,
     admin_countries,
@@ -221,6 +222,7 @@ api_router.include_router(admin_catalog.router)
 api_router.include_router(catalog.router)
 api_router.include_router(admin_document_requirements.router)
 api_router.include_router(admin_account_create.router)
+api_router.include_router(admin_audience.router)
 api_router.include_router(admin_heatmap.router)
 api_router.include_router(admin_eta.router)
 api_router.include_router(admin_quality.router)

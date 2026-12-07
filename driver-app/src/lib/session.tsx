@@ -227,11 +227,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           if (outcome.token) {
             // **ومعه ما على الجهاز من قنوات** (§٦١-ل): به يختار الخادمُ القناة
             const channels = await channelSet();
+            // **وإصدارُ الغلاف** (البند ١١) — مرشِّحُ «إصدار التطبيق» في «الجمهور»
+            const version = await import("@capacitor/app")
+              .then(({ App }) => App.getInfo())
+              .then((info) => info.version)
+              .catch(() => undefined);
             await registerDevice({
               device_id: deviceId(),
               token: outcome.token,
               platform: platform(),
               ...(channels ? { push_channels: channels } : {}),
+              ...(version ? { app_version: version } : {}),
             });
             markPushReady();
           }

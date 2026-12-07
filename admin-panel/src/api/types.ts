@@ -4420,3 +4420,32 @@ export interface DocumentRequirements {
   categories: { key: string; name: string }[];
   rows: { category: string; doc_type: DocumentType; mode: RequirementMode }[];
 }
+
+/** **«الجمهور»** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١١، SPEC §١٢٧) — مرآةُ `services/audience.AudienceFilter`. */
+export interface AudienceFilter {
+  role: "rider" | "driver";
+  country_code?: CountryCode | null;
+  city_ids?: string[];
+  driver_status?: DriverStatus[];
+  documents?: "incomplete" | "pending_review" | "complete" | null;
+  blocked?: boolean | null;
+  subscription?: "active" | "none" | null;
+  vehicle_category?: string | null;
+  signed_up_from?: string | null;
+  signed_up_to?: string | null;
+  active_within_days?: number | null;
+  inactive_for_days?: number | null;
+  app_version?: string | null;
+  q?: string | null;
+  include_test?: boolean;
+}
+export interface AudienceRow {
+  user_id: string;
+  name: string;
+  country_code: CountryCode;
+  created_at: string;
+  last_seen_at: string | null;
+  driver_status: DriverStatus | null;
+  city_id: string | null;
+  app_version: string | null;
+}
