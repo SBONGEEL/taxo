@@ -56,6 +56,25 @@ const ACTIVE: ReadonlySet<string> = new Set([
   "at_stop",
 ]);
 
+
+/** **نيّةُ الاتصال على الجهاز** (البند ٢٠) — تُكتب بزرّ «ابدأ» وتُمحى بزرّ «توقّف» أو الخروج من الحساب. والتخزينُ قد يُمنع فيُبلع. */
+const ONLINE_INTENT_KEY = "taxo.driver.online-intent";
+function rememberOnline(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(ONLINE_INTENT_KEY, "1");
+    else localStorage.removeItem(ONLINE_INTENT_KEY);
+  } catch {
+    /* تخزينٌ ممنوع — يبقى الزرُّ كما كان */
+  }
+}
+function wantsOnline(): boolean {
+  try {
+    return localStorage.getItem(ONLINE_INTENT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function isActive(ride: Ride | null): ride is Ride {
   return ride !== null && ACTIVE.has(ride.status);
 }
@@ -256,6 +275,7 @@ export function RideProvider({ children }: { children: ReactNode }) {
 
   const goOnline = useCallback(() => {
     if (socket.current || !user) return;
+    rememberOnline(true);
     setError(null);
     setConnecting(true);
     const client = new DriverSocket({
@@ -320,6 +340,8 @@ export function RideProvider({ children }: { children: ReactNode }) {
   }, [handle, user]);
 
   const goOffline = useCallback(() => {
+    // **خرج بيده** (أو خرج من حسابه) — فلا يُعاد وصلُه عند الفتح التالي (البند ٢٠)
+    rememberOnline(false);
     socket.current?.close();
     socket.current = null;
     onlineService.stop();
@@ -352,6 +374,12 @@ export function RideProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [user]);
+
+  // **يعود متّصلاً عند الفتح إن لم يخرج بيده** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢٠، SPEC §١٣٣): أندرويد يقتل التطبيقَ أو ينقطع
+  // الاتصال فيُخرجه الخادمُ بعد المهلة — **وكان يفتح التطبيقَ فيجده «غير متّصل» ولا يدري**، فيعدّ الصمتَ «لا طلبات»
+  useEffect(() => {
+    if (user && wantsOnline() && !socket.current) goOnline();
+  }, [user, goOnline]);
 
   // الخروج من الحساب يغلق المقبس: مقبسٌ حيٌّ بعد الخروج يبقي الكبتن في
   // التوزيع وقد أغلق تطبيقه

@@ -123,8 +123,15 @@ async def test_driver_location_reaches_the_rider_map(
 
 
 async def test_closing_the_driver_socket_takes_him_off_the_map(
-    client: AsyncClient, jordan_settings: None, session_factory
+    client: AsyncClient, jordan_settings: None, session_factory, monkeypatch
 ) -> None:
+    """**إغلاقٌ ثمّ صمتٌ يُخرجه** (البند ٢٠، §١٣٣): الإغلاقُ وحدَه يبدأ مهلةً بعمر الحضور — وهنا تُقصَّر، وانقضاءُ الحضور يُحاكى بحذف مفتاحه.
+    وما يُبقيه (مقبسٌ أحدث أو موقعٌ يصل) في `test_disconnect_grace.py`."""
+    from app.core.redis_client import get_redis_client
+    from app.services import geo
+    from app.ws import routes
+
+    monkeypatch.setattr(routes, "DISCONNECT_GRACE_SECONDS", 0.3)
     driver = await approved_driver(client, session_factory, plate_number="AMM-1")
     rider = await _rider_session(client)
 
@@ -144,7 +151,8 @@ async def test_closing_the_driver_socket_takes_him_off_the_map(
                 _visible, message="لم يظهر الكابتن على الخريطة بعد بثّ موقعه"
             )
 
-    await wait_until(_gone, message="بقي الكابتن على الخريطة بعد إغلاق مقبسه")
+    await get_redis_client().delete(geo.presence_key(driver["driver_id"]))
+    await wait_until(_gone, message="بقي الكابتن على الخريطة بعد إغلاق مقبسه وصمته")
 
 
 # ------------------------------------------------------------ أحداث الرحلة

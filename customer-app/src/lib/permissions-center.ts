@@ -124,6 +124,16 @@ export function centerAvailable(): boolean {
   return Capacitor.isNativePlatform() && ["android", "ios"].includes(Capacitor.getPlatform()) && Capacitor.isPluginAvailable("Permissions");
 }
 
+/** **صانعُ الهاتف من الجسر** (البند ٢٠) — فارغٌ في المتصفّح أو جسرٍ أقدم */
+export async function readBrand(): Promise<string> {
+  if (!centerAvailable()) return "";
+  try {
+    return (await native.status()).brand ?? "";
+  } catch {
+    return "";
+  }
+}
+
 export async function readPermissions(): Promise<PermissionRow[]> {
   if (!centerAvailable()) return [];
   try {

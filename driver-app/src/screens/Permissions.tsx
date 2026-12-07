@@ -32,7 +32,8 @@ import {
 import { ROWS } from "@/lib/permission-rows";
 import { useFeature } from "@/lib/config";
 import { useDriver } from "@/lib/driver";
-import { PERMISSION_META, openPermission, readPermissions, type OpenedAt } from "@/lib/permissions-center";
+import { PERMISSION_META, openPermission, readBrand, readPermissions, type OpenedAt } from "@/lib/permissions-center";
+import { BRAND_LABEL, BRAND_STEPS, brandOf, type BrandKey } from "@/lib/brand-battery";
 import { useGoBack } from "@/lib/back";
 import { Icon } from "@/taxo2";
 
@@ -52,6 +53,11 @@ const ROW_ICON: Record<string, string> = {
 export function PermissionsScreen() {
   const goBack = useGoBack("/account");
   const [state, setState] = useState<PermissionStatus | null>(null);
+  // **صانعُ الهاتف** (البند ٢٠) — ومنه خطواتُ البطارية، ويختار صاحبُه غيرَه إن أخطأ الجسر
+  const [brand, setBrand] = useState<BrandKey>("other");
+  useEffect(() => {
+    void readBrand().then((raw) => setBrand(brandOf(raw)));
+  }, []);
   const [checked, setChecked] = useState(false);
 
   const read = useCallback(async () => {
@@ -209,6 +215,26 @@ export function PermissionsScreen() {
                 ) : null}
               </div>
             ) : null}
+
+            <div className="t2-perm-maker">
+              <p className="t2-ax-fine">{tr("حتى لا تصير «غير متّصل» والتطبيق في الخلفية — خطوات البطارية لهاتفك:")}</p>
+              <select
+                aria-label={tr("نوع الهاتف")}
+                value={brand}
+                onChange={(event) => setBrand(event.target.value as BrandKey)}
+              >
+                {(Object.keys(BRAND_LABEL) as BrandKey[]).map((key) => (
+                  <option key={key} value={key}>
+                    {tr(BRAND_LABEL[key])}
+                  </option>
+                ))}
+              </select>
+              <ol className="t2-perm-why">
+                {BRAND_STEPS[brand].map((step) => (
+                  <li key={step}>{tr(step)}</li>
+                ))}
+              </ol>
+            </div>
 
             {!state.manufacturerSettingsKnown ? (
               <p className="t2-ax-fine t2-perm-maker">

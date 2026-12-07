@@ -44,6 +44,8 @@ from app.services import (
     broadcast as broadcast_service,
     dispatch,
     drivers as drivers_service,
+    geo as geo_service,
+    notifications as notifications_service,
     presence as socket_presence,
     ride_calls,
     rides as rides_service,
@@ -287,6 +289,8 @@ async def driver_socket(
             await websocket.close(code=WS_FORBIDDEN, reason=exc.message)
             return
         await session.commit()
+        # **جيلُ المقبس** (البند ٢٠): مقبسٌ قديمٌ يُكتشف موتُه بعد أن فتح الكابتنُ مقبساً جديداً لا يُخرجه
+        generation = await _next_generation(redis, driver.id)
 
         # **الجانبُ معلَنٌ بالقناة نفسِها** (٢٠٢٦-١١-٠٦): حسابٌ بالدورين كان يُسقط المقبسَ هنا بـ`AmbiguousRole` قبل `connected`،
         # **فلا يُعرض عليه طلبٌ أبداً** ولا يرى شيئاً — والقناةُ قناةُ كبتنٍ فلا سؤالَ عن جانبها
@@ -328,11 +332,10 @@ async def driver_socket(
         pass
     finally:
         await _clear_presence(redis, user.id, device_id)
-        async with SessionLocal() as session:
-            offline = await session.get(Driver, driver.id)
-            if offline is not None:
-                await drivers_service.go_offline(session, redis, offline)
-                await session.commit()
+        # **انقطاعُ المقبس ليس «غير متّصل»** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢٠، SPEC §١٣٣): أندرويد يوقف الويبَ في الخلفية،
+        # والشبكةُ تتبدّل — **وكان الإغلاقُ يُخرجه فوراً ويُلغي رمزَ الحضور** فتسقط بثّاتُ الخدمة الأصليّة كلُّها بـ401 وهو
+        # يحسب نفسَه متّصلاً. الآن: مهلةٌ بعمر الحضور، ثمّ يخرج **فقط** إن لم يفتح مقبساً أحدث ولم يصل موقعُه في أثنائها
+        _schedule_offline_check(redis, driver.id, user.id, generation)
 
 
 # ------------------------------------------------------------- مقبس الراكب
@@ -523,6 +526,57 @@ def _presence_tasks(presence: _Presence):
     """
     device_id = presence.device_id
     return () if not device_id else (_mark_present(presence, device_id),)
+
+
+#: **مهلةُ الانقطاع** — `None` ⇐ عمرُ الحضور من سياسة البثّ وهامشٌ (`_GRACE_MARGIN`)؛ والاختبارُ يقصّرها
+DISCONNECT_GRACE_SECONDS: float | None = None
+_GRACE_MARGIN = 5
+#: مراجعُ المهامّ المؤجَّلة — لئلّا يجمعها جامعُ القمامة قبل أن تنتهي
+_PENDING: set[asyncio.Task[None]] = set()
+
+
+def _generation_key(driver_id: uuid.UUID) -> str:
+    return f"ws:driver_generation:{driver_id}"
+
+
+async def _next_generation(redis: Redis, driver_id: uuid.UUID) -> int:
+    key = _generation_key(driver_id)
+    value = int(await redis.incr(key))
+    await redis.expire(key, 86400)
+    return value
+
+
+def _schedule_offline_check(redis: Redis, driver_id: uuid.UUID, user_id: uuid.UUID, generation: int) -> None:
+    task = asyncio.create_task(_offline_unless_back(redis, driver_id, user_id, generation))
+    _PENDING.add(task)
+    task.add_done_callback(_PENDING.discard)
+
+
+async def _offline_unless_back(redis: Redis, driver_id: uuid.UUID, user_id: uuid.UUID, generation: int) -> None:
+    """**يخرج الكابتنُ بعد المهلة إلا إن عاد** — مقبسٌ أحدث، أو موقعٌ من خدمته الأصليّة جدّد حضوره. وإن خرج أُشعر."""
+    import logging
+
+    try:
+        delay = DISCONNECT_GRACE_SECONDS
+        if delay is None:
+            delay = (await broadcast_service.current_policy(redis)).presence_ttl + _GRACE_MARGIN
+        await asyncio.sleep(delay)
+        if int(await redis.get(_generation_key(driver_id)) or 0) != generation:
+            return  # مقبسٌ أحدث يحمله
+        if await redis.exists(geo_service.presence_key(driver_id)):
+            return  # موقعُه يصل — الخدمةُ في الخلفية تبثّ
+        async with SessionLocal() as session:
+            # **قفلُ الصفّ قبل فحص الحال** — كلُّ مسارٍ يغيّر حالَ صفٍّ يقفله أوّلاً
+            driver = await session.get(Driver, driver_id, with_for_update=True)
+            if driver is None or not driver.is_online:
+                return
+            await drivers_service.go_offline(session, redis, driver)
+            await session.commit()
+            await notifications_service.publish_presence_lost(session, redis, user_id=user_id)
+    except asyncio.CancelledError:
+        raise
+    except Exception:  # noqa: BLE001 — مهمّةٌ مؤجَّلةٌ لا تُسقط شيئاً؛ والحضورُ ينقضي وحدَه
+        logging.getLogger(__name__).exception("offline check failed")
 
 
 async def _clear_presence(

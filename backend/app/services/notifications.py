@@ -2434,3 +2434,25 @@ async def publish_destination_changed(session: AsyncSession, redis: Redis, *, ri
             },
         ),
     )
+
+
+async def publish_presence_lost(
+    session: AsyncSession,
+    redis: Redis,
+    *,
+    user_id: uuid.UUID,
+) -> None:
+    """**أخرجه الخادمُ لا هو** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢٠، SPEC §١٣٣): انقطع الاتصالُ ولم يصل موقعُه طوال المهلة.
+
+    **ولماذا إشعار؟** لأن الكابتنَ يحسب نفسَه متّصلاً ولا تصله طلبات — وهي شكواه بعينها. والنصُّ يقول ما يفعله: يفتح التطبيقَ فيعود.
+    """
+    await _safe_notify(
+        session,
+        redis,
+        user_id=user_id,
+        message=PushMessage(
+            title="أصبحتَ غيرَ متّصل",
+            body="انقطع اتصالُ التطبيق ولم يصل موقعُك، فتوقّف استقبالُ الطلبات. افتح التطبيق لتعود متّصلاً.",
+            data={"type": "presence_lost"},
+        ),
+    )
