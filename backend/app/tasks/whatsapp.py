@@ -73,6 +73,9 @@ async def _watch() -> str:
             await redis.delete(STATE_KEY, STRIKE_KEY)
             return state.state
 
+        if state.engines:
+            await _watch_engines(session, redis, list(state.engines))
+
         previous_raw = await redis.get(STATE_KEY)
         previous = (
             previous_raw.decode() if isinstance(previous_raw, bytes) else previous_raw
@@ -113,6 +116,43 @@ async def _watch() -> str:
             "whatsapp session %s -> %s (notified)", previous, state.state
         )
         return state.state
+
+
+ENGINE_STATE_KEY = "whatsapp:engine:{}:last_state"
+#: حالاتٌ لا تعود وحدها — تُقال للمالك في الحال (البند ٦)
+ENGINE_URGENT = ("awaiting_qr", "unreachable")
+
+
+async def _watch_engines(session, redis, engines: list[dict]) -> list[str]:
+    """**كلُّ مكتبةٍ مشغَّلةٍ على حدة** (البند ٦): انفصالُ إحداها يُقال للمالك في تطبيق المشرف وبالبريد ولو بقيت غيرُها ترسل —
+    وعلى التحوّل لا على الحال، كالجلسة العامّة فوق."""
+    from app.services import otp_channels
+
+    said: list[str] = []
+    for engine in engines:
+        if not engine.get("enabled"):
+            continue
+        name = str(engine.get("id"))
+        state = str(engine.get("state") or "unreachable")
+        key = ENGINE_STATE_KEY.format(name)
+        raw = await redis.get(key)
+        previous = raw.decode() if isinstance(raw, bytes) else raw
+        await redis.set(key, state, ex=_TTL_SECONDS)
+        if previous is None or previous == state:
+            continue
+        channel = f"{otp_channels.WA_PREFIX}{name}"
+        if state == "linked" and previous in ENGINE_URGENT:
+            await otp_channels.clear_down(redis, channel)
+            await otp_channels.alert(session, "otp_channel_restored", None, f"{otp_channels.label(channel)} عادت مرتبطة")
+            said.append(f"{name}:up")
+        elif state in ENGINE_URGENT and previous == "linked":
+            await otp_channels.mark_down(redis, channel)
+            await otp_channels.alert(
+                session, "whatsapp_engine_down", None,
+                f"{otp_channels.label(channel)} انفصلت ({state}) — امسح رمزَ الربط من «قنوات رمز التحقّق» في اللوحة",
+            )
+            said.append(f"{name}:down")
+    return said
 
 
 @celery_app.task(name="app.tasks.whatsapp.watch_whatsapp_session")

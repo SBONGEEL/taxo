@@ -25,10 +25,14 @@ from app.services.sms.base import (
     SmsProvider,
     SmsUnavailable,
 )
+from app.services.sms.android_gateway import TRANSPORT as ANDROID_TRANSPORT
+from app.services.sms.android_gateway import AndroidSmsGateway
 from app.services.sms.http_sms import HttpSmsProvider
 from app.services.sms.mock import MockSmsProvider, last_message
 
 __all__ = [
+    "ANDROID_TRANSPORT",
+    "AndroidSmsGateway",
     "REQUEST_TIMEOUT_SECONDS",
     "HttpSmsProvider",
     "MockSmsProvider",
@@ -48,6 +52,17 @@ def build_provider(values: Mapping[str, Any]) -> SmsProvider:
 
     endpoint = str(values.get("endpoint") or "").strip()
     api_key = str(values.get("api_key") or "").strip()
+    # **بوابةُ أندرويد** (البند ٣): الحقولُ نفسُها، و`provider_name` يختار السلك
+    if str(values.get("provider_name") or "").strip() == ANDROID_TRANSPORT:
+        if not api_key:
+            raise SmsUnavailable("عقدُ بوابة أندرويد بلا «اسم المستخدم:كلمة المرور»")
+        return AndroidSmsGateway(
+            endpoint=endpoint,
+            credentials=api_key,
+            device_id=str(values.get("sender_id") or "").strip()
+            if str(values.get("sender_id") or "").strip() != "TAXO"
+            else "",
+        )
     if not endpoint or not api_key:
         raise SmsUnavailable("عقد مزود الرسائل ناقص العنوان أو المفتاح")
 

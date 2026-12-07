@@ -206,6 +206,7 @@ const GROUPS: {
       // وحدها للـ`admin` — والشاشةُ تُخفيها بنفسها (SPEC §14.1)
       { label: "الأمان", icon: "shield", to: "/security" },
       // عالميٌّ لا يتبع مبدّلَ الدولة — الرقمُ والعقدُ عالميان
+      { label: "قنوات رمز التحقّق", icon: "sms", to: "/otp-channels", adminOnly: true },
       { label: "قوالب رسائل الرمز", icon: "sms", to: "/otp-templates", adminOnly: true },
       { label: "عقود مزوّدي API", icon: "hub", to: "/providers", adminOnly: true },
       // **إصداراتُ التطبيقات** (البند ٨): إعدادُ منصّةٍ يقرّر من يفتح

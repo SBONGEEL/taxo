@@ -48,6 +48,7 @@ from app.core.phone import country_for_phone
 from app.models.enums import AccountKind, CountryCode, FeatureKey, ProviderKey
 from app.models.user import User
 from app.models.verification_campaign import SUSPENSION_CODE, SUSPENSION_MESSAGE
+from app.services import otp_channels
 from app.services import otp, settings_service
 from app.models.enums import VerificationMethod as VerificationMethodEnum
 from app.models.otp_template import OtpTemplatePurpose
@@ -363,6 +364,16 @@ async def challenge(
         # **رقمٌ ليس على واتساب، أو قناةٌ ساقطة** — والبريدُ مخرجٌ لكليهما
         if exc.extra.get("channel") != WHATSAPP_OTP:
             raise
+        market = country_for_phone(phone)
+        plan = await otp_channels.stored_plan(session, market)
+        if plan is not None:
+            # **الترتيبُ المحفوظ يقرّر ما بعد واتساب** (البند ٥-ب): رسائلُ ثمّ بريد، أو العكس، أو أحدُهما
+            via = await _after_whatsapp(
+                session, redis, phone, plan, market=market, purpose=purpose, account_kind=account_kind, email=email
+            )
+            if via is None:
+                raise
+            return via
         if exc.extra.get("reason") == "channel_down":
             await mark_whatsapp_send_down(redis)
         address = await _fallback_email(session, phone, account_kind, email)
@@ -373,13 +384,162 @@ async def challenge(
             redis,
             phone,
             address,
-            market=country_for_phone(phone),
+            market=market,
             purpose=purpose,
             account_kind=account_kind,
         )
         if via_email is None:
             raise
+        if exc.extra.get("reason") == "channel_down":
+            await otp_channels.note_failure(
+                session, redis, market, WA_AUTO, reason="channel_down", next_channel=otp_channels.EMAIL
+            )
+        await otp_channels.note_success(session, redis, market, otp_channels.EMAIL)
         return via_email
+
+
+#: واتساب بلا ترتيبٍ محفوظ — البوّابةُ تختار مكتبتَها الأولى، فالعدُّ باسمٍ عامّ
+WA_AUTO = "wa:auto"
+
+
+async def _after_whatsapp(
+    session: AsyncSession,
+    redis: Redis,
+    phone: str,
+    plan: list[dict],
+    *,
+    market: CountryCode | None,
+    purpose: str,
+    account_kind: AccountKind,
+    email: str | None,
+) -> otp.Challenge | None:
+    """**ما بعد واتساب بترتيب الدولة** — و`None` إن لم تُوصل قناةٌ رمزاً (فيُرمى خطأُ واتساب كما هو)."""
+    from app.services.providers.credentials import provider_is_active
+    from app.services.sms import SmsError
+
+    chain = otp_channels.after_whatsapp(plan)
+    for index, channel_id in enumerate(chain):
+        following = chain[index + 1] if index + 1 < len(chain) else None
+        if channel_id == otp_channels.SMS:
+            if not await provider_is_active(session, ProviderKey.SMS):
+                continue
+            if not await otp_channels.sms_allowed(redis, market, otp_channels.entry(plan, otp_channels.SMS)):
+                await otp_channels.note_failure(
+                    session, redis, market, otp_channels.SMS, reason="cap", next_channel=following
+                )
+                continue
+            try:
+                sent = await otp.issue(
+                    session, redis, phone, country=market, purpose=purpose, account_kind=account_kind
+                )
+            except SmsError as exc:
+                await otp_channels.note_failure(
+                    session, redis, market, otp_channels.SMS, reason=exc.message, next_channel=following
+                )
+                continue
+            await otp_channels.note_success(session, redis, market, otp_channels.SMS)
+            return otp.Challenge(
+                sent=sent.sent,
+                expires_in=sent.expires_in,
+                resend_after=sent.resend_after,
+                channel=SMS_OTP,
+            )
+        if channel_id == otp_channels.EMAIL:
+            address = await _fallback_email(session, phone, account_kind, email)
+            if address is None:
+                continue
+            via_email = await _send_to_email(
+                session, redis, phone, address, market=market, purpose=purpose, account_kind=account_kind
+            )
+            if via_email is not None:
+                await otp_channels.note_success(session, redis, market, otp_channels.EMAIL)
+                return via_email
+    return None
+
+
+async def _whatsapp_by_plan(
+    session: AsyncSession,
+    redis: Redis,
+    phone: str,
+    provider: object,
+    engines: list[str],
+    methods: list[VerificationMethod],
+    *,
+    market: CountryCode | None,
+    purpose: str,
+    account_kind: AccountKind,
+) -> otp.Challenge:
+    """**مكتباتُ واتساب بترتيب الدولة، واحدةً بعد واحدة** (البندان ٢-ب و٥-ب).
+
+    مكتبةٌ ساقطةٌ معروفةٌ لا تُطرق؛ وما سقطت عند السؤال أو الإرسال تُعلَّم دقيقتين ويُنبَّه المالكُ ويُجرَّب ما بعدها. **و«ليس على
+    واتساب» يقف عند أوّل مكتبةٍ تقوله**: هو خبرٌ عن الرقم لا عن المكتبة، فلا تُسأل أخرى عنه.
+    """
+    from app.services.whatsapp import WhatsAppError, WhatsAppNumberUnanswered, WhatsAppNumberUnknown
+
+    fallback = _next_code_channel(methods, WHATSAPP_OTP)
+    for index, engine in enumerate(engines):
+        channel_id = f"{otp_channels.WA_PREFIX}{engine}"
+        following = (
+            f"{otp_channels.WA_PREFIX}{engines[index + 1]}" if index + 1 < len(engines) else None
+        )
+        if await otp_channels.known_down(redis, channel_id):
+            continue
+        bound = provider.for_engine(engine) if hasattr(provider, "for_engine") else provider
+        try:
+            await bound.check_number(phone)  # type: ignore[attr-defined]
+        except WhatsAppNumberUnknown:
+            raise VerificationSendFailed(
+                channel=WHATSAPP_OTP,
+                fallback=fallback,
+                detail=(
+                    "هذا الرقم غير مسجَّل على واتساب — رمزُ التحقّق يُرسل عبر "
+                    "واتساب. تأكّد من الرقم أو استعمل رقماً عليه واتساب."
+                ),
+                reason="not_on_channel",
+            ) from None
+        except WhatsAppNumberUnanswered as exc:
+            raise VerificationSendFailed(
+                channel=WHATSAPP_OTP,
+                fallback=fallback,
+                detail="لم يُجب واتساب عن حالة هذا الرقم — تأكّد من الرقم أو جرّب رقماً آخر عليه واتساب.",
+                reason="number_unanswered",
+            ) from exc
+        except WhatsAppError as exc:
+            await otp_channels.mark_down(redis, channel_id)
+            await otp_channels.note_failure(
+                session, redis, market, channel_id, reason=exc.message, next_channel=following
+            )
+            continue
+        try:
+            sent = await otp.issue(
+                session, redis, phone, country=market, sender=bound, purpose=purpose, account_kind=account_kind
+            )
+        except WhatsAppNumberUnanswered as exc:
+            raise VerificationSendFailed(
+                channel=WHATSAPP_OTP,
+                fallback=fallback,
+                detail="لم يُجب واتساب عن حالة هذا الرقم — تأكّد من الرقم أو جرّب رقماً آخر عليه واتساب.",
+                reason="number_unanswered",
+            ) from exc
+        except WhatsAppError as exc:
+            await otp_channels.mark_down(redis, channel_id)
+            await otp_channels.note_failure(
+                session, redis, market, channel_id, reason=exc.message, next_channel=following
+            )
+            continue
+        await otp_channels.note_success(session, redis, market, channel_id)
+        return otp.Challenge(
+            sent=sent.sent,
+            expires_in=sent.expires_in,
+            resend_after=sent.resend_after,
+            channel=WHATSAPP_OTP,
+        )
+    raise VerificationSendFailed(
+        channel=WHATSAPP_OTP,
+        fallback=fallback,
+        detail="تعذّر إرسالُ الرمز عبر واتساب الآن — جرّب بعد قليل",
+        reason="channel_down",
+    )
 
 
 async def _challenge(
@@ -409,6 +569,26 @@ async def _challenge(
         if channel not in methods:
             raise ChannelUnavailable()
         chosen = channel  # type: ignore[assignment]
+
+    # **الترتيبُ المحفوظ لهذه الدولة** (البند ٥-ب) يمشي على مكتبات واتساب واحدةً بعد واحدة، وما بعدها تتولّاه
+    # `challenge` — وبلا ترتيبٍ محفوظٍ يسري المسارُ السابقُ حرفاً
+    if chosen == WHATSAPP_OTP and channel is None:
+        plan = await otp_channels.stored_plan(session, market)
+        if plan is not None:
+            from app.services.whatsapp import get_provider_or_none
+
+            provider = await get_provider_or_none(session)
+            engines = otp_channels.wa_engines(plan)
+            if provider is None or not engines:
+                raise VerificationSendFailed(
+                    channel=WHATSAPP_OTP,
+                    fallback=_next_code_channel(methods, WHATSAPP_OTP),
+                    reason="channel_down",
+                )
+            return await _whatsapp_by_plan(
+                session, redis, phone, provider, engines, methods,
+                market=market, purpose=purpose, account_kind=account_kind,
+            )
 
     # **ساقطٌ معروف ⇐ لا يُطرق**: انتظارُ إقرارٍ لن يأتي عشرُ ثوانٍ على كلِّ
     # طلب. ولا يُتخطّى إلا إن وُجد بريدٌ يذهب إليه — وإلا جُرّب كما كان
@@ -536,6 +716,7 @@ async def _challenge(
                 detail=detail,
                 reason="channel_down",
             ) from exc
+        await otp_channels.note_success(session, redis, market, WA_AUTO)
         return otp.Challenge(
             sent=sent.sent,
             expires_in=sent.expires_in,
@@ -544,6 +725,13 @@ async def _challenge(
         )
 
     if chosen == SMS_OTP:
+        sms_plan = await otp_channels.stored_plan(session, market)
+        if not await otp_channels.sms_allowed(redis, market, otp_channels.entry(sms_plan, otp_channels.SMS)):
+            raise VerificationSendFailed(
+                channel=SMS_OTP,
+                fallback=None,
+                detail="بلغت الرسائلُ القصيرةُ حدَّها الآن — جرّب بعد دقيقة",
+            )
         sent = await otp.issue(
             session,
             redis,

@@ -223,6 +223,8 @@ import type {
   Wallet,
   WalletSetting,
   WalletTransaction,
+  OtpChannelRow,
+  OtpChannels,
   WhatsAppSession,
   Withdrawal,
   WithdrawalStatus,
@@ -1320,6 +1322,25 @@ export const logoutWhatsAppSession = () =>
 /** يبدّل مكتبةَ واتساب — **ولا يفصل ربطَ غيرها**: لكلِّ محرّكٍ جلستُه. */
 export const setWhatsAppEngine = (engine: string) =>
   api.post<WhatsAppSession>("/admin/providers/whatsapp/session/engine", { engine });
+
+// ── قنواتُ رمز التحقّق لكلِّ دولة ومكتباتُ واتساب (أمرُ المالك ٢٠٢٦-١٢-٠٧، SPEC §١٣٧)
+export const getOtpChannels = (country: CountryCode) =>
+  api.get<OtpChannels>(`/admin/providers/otp-channels/${country}`);
+
+export const saveOtpChannels = (country: CountryCode, channels: OtpChannelRow[]) =>
+  api.put<OtpChannels>(`/admin/providers/otp-channels/${country}`, { channels });
+
+export const toggleWhatsAppEngine = (engine: string, enabled: boolean) =>
+  api.post<WhatsAppSession>(`/admin/providers/whatsapp/engines/${engine}`, { enabled });
+
+export const getWhatsAppEngineQr = (engine: string) =>
+  api.get<{ engine: string; qr: string | null }>(`/admin/providers/whatsapp/engines/${engine}/qr`);
+
+export const restartWhatsAppEngine = (engine: string) =>
+  api.post<WhatsAppSession>(`/admin/providers/whatsapp/engines/${engine}/restart`);
+
+export const logoutWhatsAppEngine = (engine: string) =>
+  api.post<WhatsAppSession>(`/admin/providers/whatsapp/engines/${engine}/logout`);
 
 /** سقوفُ طلب رمز التحقق — **لكل القنوات لا لواتساب وحدها**. */
 export const listOtpSettings = () =>

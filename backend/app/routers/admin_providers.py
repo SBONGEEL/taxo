@@ -7,9 +7,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import get_cipher
-from app.core.deps import ProvidersManager, DbSession
+from app.core.deps import ProvidersManager, DbSession, RedisDep
 from app.core.exceptions import Conflict, NotFound, PermissionDenied
-from app.models.enums import ProviderKey, UserRole
+from app.models.enums import AuditAction, CountryCode, ProviderKey, UserRole
 from app.models.provider_credential import ProviderCredential
 from app.models.user import User
 from app.schemas.provider import (
@@ -20,9 +20,14 @@ from app.schemas.provider import (
     ProviderSpecOut,
     ProviderTestRequest,
     ProviderTestResult,
+    OtpChannelsIn,
+    OtpChannelsOut,
     WhatsAppEngineIn,
+    WhatsAppEngineQrOut,
+    WhatsAppEngineToggleIn,
     WhatsAppSessionOut,
 )
+from app.services import audit, otp_channels
 from app.services.providers import credentials as credentials_service, health
 from app.services.whatsapp import WhatsAppError, session as whatsapp_session
 from app.services.providers.registry import PROVIDERS, get_spec
@@ -233,3 +238,116 @@ async def set_whatsapp_engine(
         raise Conflict(exc.message) from exc
     await session.commit()
     return result
+
+
+# ------------------------------------------------- قنواتُ رمز التحقّق لكلِّ دولة (البنود ٢-ب و٣ و٥-ب و٦، SPEC §١٣٧)
+
+
+@router.get("/otp-channels/{country_code}", response_model=OtpChannelsOut)
+async def read_otp_channels(
+    country_code: CountryCode, _admin: ProvidersManager, session: DbSession, redis: RedisDep
+) -> OtpChannelsOut:
+    """ترتيبُ القنوات وحالُ كلِّ مكتبةٍ وهاتفِ الرسائل والإحصاء — **في نداءٍ واحد**."""
+    return OtpChannelsOut(**await otp_channels.overview(session, redis, country_code))
+
+
+@router.put("/otp-channels/{country_code}", response_model=OtpChannelsOut)
+async def save_otp_channels(
+    country_code: CountryCode,
+    payload: OtpChannelsIn,
+    admin: ProvidersManager,
+    session: DbSession,
+    redis: RedisDep,
+) -> OtpChannelsOut:
+    """يحفظ الترتيبَ والتشغيلَ والحدود — **بقيد تدقيق** (القديمُ والجديد)."""
+    before, after = await otp_channels.save_plan(
+        session, country_code, [c.model_dump() for c in payload.channels], admin_id=admin.id
+    )
+    await audit.record(
+        session,
+        actor=admin,
+        action=AuditAction.UPDATE,
+        entity_type="otp_channel_settings",
+        details={"country": country_code.value, "before": before, "after": after},
+    )
+    await session.commit()
+    return OtpChannelsOut(**await otp_channels.overview(session, redis, country_code))
+
+
+async def _gateway(session: AsyncSession):
+    provider = await whatsapp_session._provider(session)  # noqa: SLF001
+    if provider is None:
+        raise Conflict("عقدُ واتساب ليس على البوّابة الذاتية")
+    return provider
+
+
+@router.post("/whatsapp/engines/{engine}", response_model=WhatsAppSessionOut)
+async def toggle_whatsapp_engine(
+    engine: str, payload: WhatsAppEngineToggleIn, admin: ProvidersManager, session: DbSession
+) -> WhatsAppSessionOut:
+    """تشغيلُ مكتبةٍ أو إطفاؤها في البوّابة — **والإطفاءُ لا يفصل ربطَها**."""
+    if engine not in otp_channels.KNOWN_ENGINES:
+        raise NotFound("مكتبةٌ غيرُ معروفة")
+    provider = await _gateway(session)
+    try:
+        await provider.session_set_engine(engine, enabled=payload.enabled)
+    except WhatsAppError as exc:
+        raise Conflict(exc.message) from exc
+    await audit.record(
+        session,
+        actor=admin,
+        action=AuditAction.UPDATE,
+        entity_type="whatsapp_session",
+        details={"action": "engine_enabled" if payload.enabled else "engine_disabled", "engine": engine},
+    )
+    await session.commit()
+    return await whatsapp_session.read(session)
+
+
+@router.get("/whatsapp/engines/{engine}/qr", response_model=WhatsAppEngineQrOut)
+async def whatsapp_engine_qr(engine: str, _admin: ProvidersManager, session: DbSession) -> WhatsAppEngineQrOut:
+    """رمزُ ربط مكتبةٍ بعينها — **نصٌّ خامٌّ ترسمه اللوحةُ في المتصفح**."""
+    if engine not in otp_channels.KNOWN_ENGINES:
+        raise NotFound("مكتبةٌ غيرُ معروفة")
+    provider = (await _gateway(session)).for_engine(engine)
+    try:
+        qr = await provider.session_qr()
+    except WhatsAppError:
+        qr = None
+    return WhatsAppEngineQrOut(engine=engine, qr=qr)
+
+
+@router.post("/whatsapp/engines/{engine}/restart", response_model=WhatsAppSessionOut)
+async def restart_whatsapp_engine(engine: str, admin: ProvidersManager, session: DbSession) -> WhatsAppSessionOut:
+    """**رمزُ ربطٍ جديدٌ بلا فصل** (البند ١) — دورةُ الرمز تتوقّف إن لم يُمسح، ومن يقف أمام هاتفه يحتاج رمزاً حيّاً الآن."""
+    if engine not in otp_channels.KNOWN_ENGINES:
+        raise NotFound("مكتبةٌ غيرُ معروفة")
+    provider = (await _gateway(session)).for_engine(engine)
+    try:
+        await provider.session_restart()
+    except WhatsAppError as exc:
+        raise Conflict(exc.message) from exc
+    await audit.record(
+        session, actor=admin, action=AuditAction.UPDATE, entity_type="whatsapp_session",
+        details={"action": "restart", "engine": engine},
+    )
+    await session.commit()
+    return await whatsapp_session.read(session)
+
+
+@router.post("/whatsapp/engines/{engine}/logout", response_model=WhatsAppSessionOut)
+async def logout_whatsapp_engine(engine: str, admin: ProvidersManager, session: DbSession) -> WhatsAppSessionOut:
+    """يفصل مكتبةً واحدةً ويمحو ربطَها — **وغيرُها يبقى يرسل**."""
+    if engine not in otp_channels.KNOWN_ENGINES:
+        raise NotFound("مكتبةٌ غيرُ معروفة")
+    provider = (await _gateway(session)).for_engine(engine)
+    try:
+        await provider.session_logout()
+    except WhatsAppError as exc:
+        raise Conflict(exc.message) from exc
+    await audit.record(
+        session, actor=admin, action=AuditAction.UPDATE, entity_type="whatsapp_session",
+        details={"action": "logout", "engine": engine},
+    )
+    await session.commit()
+    return await whatsapp_session.read(session)

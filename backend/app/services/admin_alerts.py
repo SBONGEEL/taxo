@@ -151,6 +151,11 @@ _KINDS: tuple[AlertKind, ...] = (
     # **خرائطُ Google** (٢٠٢٦-١١-١٥) — فشل فعمل Mapbox مكانَه آليّاً، ثمّ عاد
     AlertKind("maps_fallback", "support", "problem", "خرائطُ Google متوقّفة — يعمل Mapbox", "رجوعاتٌ إلى Mapbox", window=0),
     AlertKind("maps_restored", "support", "account", "خرائطُ Google عادت", "عوداتُ Google", window=0),
+    # **قنواتُ رمز التحقّق** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٦، `services/otp_channels.py`) — مكتبةُ واتساب أو قناةٌ سقطت فتحوّل الرمزُ
+    # إلى ما بعدها، ثمّ عادت. **مرّةً لكلِّ سقوط**، ومعه بريدٌ إلى المالك
+    AlertKind("otp_channel_switch", "support", "problem", "قناةُ رمز التحقّق تعذّرت — تحوّل الرمز", "تحوّلاتُ قنوات الرمز", window=0),
+    AlertKind("otp_channel_restored", "support", "account", "قناةُ رمز التحقّق عادت", "عوداتُ قنوات الرمز", window=0),
+    AlertKind("whatsapp_engine_down", "support", "problem", "مكتبةُ واتساب انفصلت", "انفصالاتُ واتساب", window=0),
 )
 CATALOG: dict[str, AlertKind] = {item.kind: item for item in _KINDS}
 

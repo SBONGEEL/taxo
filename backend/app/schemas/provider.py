@@ -119,3 +119,43 @@ class WhatsAppSessionOut(BaseModel):
 
 class WhatsAppEngineIn(BaseModel):
     engine: str
+
+
+class WhatsAppEngineToggleIn(BaseModel):
+    """تشغيلُ مكتبةٍ أو إطفاؤها في البوّابة (البند ٢-ب) — **والإطفاءُ لا يفصل ولا يمحو ربطَها**."""
+
+    enabled: bool
+
+
+class WhatsAppEngineQrOut(BaseModel):
+    engine: str
+    qr: str | None = None
+
+
+class OtpChannelEntry(BaseModel):
+    """سطرٌ في ترتيب قنوات الرمز لدولة — `wa:<المكتبة>` أو `sms` أو `email`."""
+
+    id: str = Field(max_length=40)
+    enabled: bool = False
+    daily_limit: int | None = None
+    per_minute_limit: int | None = None
+    gateway_phone: str | None = Field(default=None, max_length=20)
+
+
+class OtpChannelsIn(BaseModel):
+    channels: list[OtpChannelEntry] = Field(max_length=10)
+
+
+class OtpChannelsOut(BaseModel):
+    """ما ترسمه صفحةُ «قنوات رمز التحقّق» لدولةٍ واحدة (البنود ٢-ب و٣ و٥-ب و٦، SPEC §١٣٧).
+
+    `saved=false` يعني أنّ الترتيبَ المعروض هو **السلوكُ السابق** ولم يُحفظ بعد. و`engines` حالُ مكتبات البوّابة (عامّةٌ لا لدولة)،
+    و`sms` حالُ هاتف البوّابة إن كان العقدُ عليها، و`stats` المُرسَلُ والفاشلُ لكلِّ قناةٍ (اليوم و٧ أيام و٣٠ يوماً).
+    """
+
+    country_code: str
+    saved: bool
+    channels: list[dict[str, Any]]
+    engines: list[dict[str, Any]] = []
+    sms: dict[str, Any] | None = None
+    stats: dict[str, dict[str, dict[str, int]]] = {}

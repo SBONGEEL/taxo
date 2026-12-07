@@ -1933,6 +1933,46 @@ export interface WhatsAppSession {
   engines: { id: string; label: string }[];
 }
 
+/** مكتبةٌ في بوّابة واتساب (البند ٢-ب) — تعمل مع أخواتها، ولكلٍّ ربطُها. */
+export interface WhatsAppEngineRow {
+  id: string;
+  label: string;
+  enabled: boolean;
+  position: number;
+  state: string;
+  phone: string | null;
+  since: string | null;
+  last_error: string | null;
+  needs_human: boolean;
+  qr_available: boolean;
+  queue_depth: number;
+}
+
+/** سطرٌ في ترتيب قنوات الرمز لدولة: `wa:<المكتبة>` أو `sms` أو `email`. */
+export interface OtpChannelRow {
+  id: string;
+  enabled: boolean;
+  label?: string;
+  daily_limit?: number | null;
+  per_minute_limit?: number | null;
+  gateway_phone?: string | null;
+}
+
+export interface OtpChannelCount {
+  sent: number;
+  failed: number;
+}
+
+/** صفحةُ «قنوات رمز التحقّق» لدولة (SPEC §١٣٧). `saved=false` = السلوكُ السابقُ معروضاً ولم يُحفظ ترتيب. */
+export interface OtpChannels {
+  country_code: string;
+  saved: boolean;
+  channels: OtpChannelRow[];
+  engines: WhatsAppEngineRow[];
+  sms: { online: boolean | null; last_seen?: string | null; battery?: number | null; error?: string | null } | null;
+  stats: Partial<Record<"today" | "week" | "month", Record<string, OtpChannelCount>>>;
+}
+
 /** سقوفُ طلب رمز التحقق لدولة (قرارُ المالك 2026-08-16).
  *
  * **ثلاثةُ سقوفٍ لا واحد**: نافذةٌ قصيرة (رشقٌ آليّ)، ويوميّ (من ينتظر الساعة

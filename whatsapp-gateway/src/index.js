@@ -41,9 +41,19 @@ const MAX_BODY_BYTES = 4096;
 
 /** **المحرّكات البديلة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢): مكتبتان مفتوحتا
  *  المصدر وثلاثةُ محرّكات، **ولكلٍّ مجلّدُ مصادقته** — فالتبديلُ لا يمسّ ربطَ
- *  غيره، ومن عاد إلى محرّكٍ وجد جلسته. والمختارُ يُحفظ على القرص الدائم. */
+ *  غيره، ومن عاد إلى محرّكٍ وجد جلسته.
+ *
+ *  **وتعمل معاً لا واحدةً واحدة** (البند ٢-ب، الأمرُ نفسُه): لكلِّ مكتبةٍ
+ *  تشغيلٌ وإطفاء، وحالُها، ورمزُ ربطها، وطابورُها — **والترتيبُ وحدَه يقول
+ *  أيُّها الأولى**. والخلفيةُ تختار المكتبةَ لكلِّ رسالةٍ بترتيب دولة الرقم
+ *  (`services/otp_channels.py`)، **والبوّابةُ لا تعرف الدول**: تنفّذ ما يُسمّى
+ *  لها، وبلا اسمٍ ترسل بأوّل مكتبةٍ مرتبطةٍ في ترتيبها هي.
+ *
+ *  **ورقمٌ واحدٌ على مكتبتين** جهازان مرتبطان بالحساب نفسِه (واتساب يسمح
+ *  بأربعة)، فلا تتصادمان. */
 const DATA_DIR = path.dirname(path.resolve(AUTH_DIR));
 const ENGINE_FILE = path.join(DATA_DIR, "engine.json");
+const ENABLED_FILE = path.join(DATA_DIR, "engines.json");
 // **و`/data/auth` يبقى لـ6.x** — هو مجلّدُ الربط الحيّ يومَ كُتب هذا (مرتبطٌ منذ
 // ٦/١٢ ‏20:21Z)، فالرفعُ لا يكسره، والجديدةُ تبدأ في مجلّدها برمزٍ جديد
 const ENGINES = {
@@ -79,32 +89,127 @@ function savedEngine() {
     : "baileys";
 }
 
-let session = ENGINES[savedEngine()].make();
-const queue = new SendQueue();
+/** المشغَّلةُ بترتيبها — **والملفُّ القديمُ (محرّكٌ واحد) يُقرأ قائمةً من واحد**،
+ *  فالترقيةُ لا تبدّل ما يعمل اليوم. */
+function savedEnabled() {
+  try {
+    const list = JSON.parse(fs.readFileSync(ENABLED_FILE, "utf8")).enabled;
+    if (Array.isArray(list)) {
+      const clean = [...new Set(list.filter((name) => ENGINES[name]))];
+      if (clean.length) return clean;
+    }
+  } catch {
+    /* لا ملف بعد */
+  }
+  return [savedEngine()];
+}
+
+/** `id → {session, queue}` — **طابورٌ لكلِّ مكتبة**: مكتبةٌ بطيئةٌ لا تحبس رسائلَ
+ *  غيرها، والتباعدُ حمايةُ رقمٍ على سلكٍ واحد. */
+const running = new Map();
+let order = savedEnabled();
 let switching = false;
 
-async function switchEngine(name) {
+function persist() {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(ENABLED_FILE, JSON.stringify({ enabled: order, at: new Date().toISOString() }));
+  // **والقديمُ يبقى صادقاً**: من يقرأ `engine.json` (نسخةٌ أقدمُ عند الرجوع) يجد الأولى
+  if (order.length) {
+    fs.writeFileSync(ENGINE_FILE, JSON.stringify({ engine: order[0], at: new Date().toISOString() }));
+  }
+}
+
+function boot(name) {
+  if (running.has(name)) return running.get(name);
+  const slot = { session: ENGINES[name].make(), queue: new SendQueue() };
+  running.set(name, slot);
+  void slot.session.start();
+  return slot;
+}
+
+/** المكتبةُ لرسالة: **المسمّاةُ إن سُمّيت** (ولا بديلَ صامتاً عنها — الخلفيةُ هي
+ *  التي تبدّل فتعدّ وتنبّه)، **وإلا أوّلُ مرتبطةٍ في الترتيب**، وإلا الأولى. */
+function pick(name) {
+  if (name) {
+    const slot = running.get(name);
+    if (!slot) {
+      const error = new Error(ENGINES[name] ? `المكتبة «${name}» مطفأة` : `محرّكٌ غيرُ معروف: ${name}`);
+      error.engineOff = true;
+      throw error;
+    }
+    return { name, ...slot };
+  }
+  for (const id of order) {
+    const slot = running.get(id);
+    if (slot && slot.session.linked) return { name: id, ...slot };
+  }
+  const first = order.find((id) => running.has(id));
+  if (!first) {
+    const error = new Error("لا مكتبةَ واتساب مشغَّلة");
+    error.engineOff = true;
+    throw error;
+  }
+  return { name: first, ...running.get(first) };
+}
+
+function listEngines() {
+  return Object.entries(ENGINES).map(([id, e]) => {
+    const slot = running.get(id);
+    const snap = slot ? slot.session.snapshot() : null;
+    return {
+      id,
+      label: e.label,
+      enabled: Boolean(slot),
+      position: order.indexOf(id),
+      state: snap ? snap.state : "off",
+      phone: snap?.phone ?? null,
+      since: snap?.since ?? null,
+      last_error: snap?.last_error ?? null,
+      needs_human: snap?.needs_human ?? false,
+      qr_available: snap?.qr_available ?? false,
+      queue_depth: slot ? slot.queue.depth : 0,
+    };
+  });
+}
+
+/** تشغيلٌ أو إطفاءٌ لمكتبةٍ واحدة — **والإطفاءُ لا يفصل ولا يمحو**: من أعاد
+ *  تشغيلَها وجد ربطَها. و`first` يضعها أوّلَ الترتيب (سلوكُ الزرِّ القديم). */
+async function setEngine(name, { enabled = true, first = false } = {}) {
   if (!ENGINES[name]) {
     const error = new Error(`محرّكٌ غيرُ معروف: ${name}`);
     error.badEngine = true;
     throw error;
   }
   if (switching) throw new Error("تبديلٌ جارٍ — انتظر ثوانيَ");
-  if (session.engine === name) return session.snapshot();
   switching = true;
   try {
-    const previous = session;
-    await previous.stop();
-    session = ENGINES[name].make();
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(ENGINE_FILE, JSON.stringify({ engine: name, at: new Date().toISOString() }));
-    logger.warn({ from: previous.engine, to: name }, "بُدِّل محرّكُ واتساب");
-    void session.start();
-    return session.snapshot();
+    if (enabled) {
+      order = first ? [name, ...order.filter((id) => id !== name)] : order.includes(name) ? order : [...order, name];
+      boot(name);
+    } else {
+      const slot = running.get(name);
+      running.delete(name);
+      order = order.filter((id) => id !== name);
+      if (slot) await slot.session.stop();
+    }
+    persist();
+    logger.warn({ engine: name, enabled, first, order }, "تغيّرت مكتباتُ واتساب");
+    return listEngines();
   } finally {
     switching = false;
   }
 }
+
+/** الترتيبُ كاملاً — **ولا يشغّل ولا يطفئ**: ما ليس مشغَّلاً يُتجاهَل. */
+function setOrder(list) {
+  const wanted = [...new Set((list || []).filter((id) => running.has(id)))];
+  order = [...wanted, ...order.filter((id) => !wanted.includes(id))];
+  persist();
+  return listEngines();
+}
+
+const engineParam = (url, body) =>
+  String((body && body.engine) || url.searchParams.get("engine") || "").trim() || null;
 
 function send(res, status, body) {
   const payload = JSON.stringify(body);
@@ -155,6 +260,12 @@ async function handleSend(req, res) {
 
   const to = String(body.to || "").trim();
   const code = String(body.code || "").trim();
+  let slot;
+  try {
+    slot = pick(String(body.engine || "").trim() || null);
+  } catch (error) {
+    return send(res, 503, { error: String(error.message), session: "off", engine_off: true });
+  }
   const ttl = Number(body.ttl_minutes || 5);
   if (!/^\+?[0-9]{6,20}$/.test(to) || !/^[0-9]{4,10}$/.test(code)) {
     return send(res, 400, { error: "رقمٌ أو رمزٌ غير صالح" });
@@ -208,13 +319,13 @@ async function handleSend(req, res) {
       would_send: wire,
       violations: decision.violations,
       fell_back: decision.fellBack,
-      provider: session.engine,
+      provider: slot.name,
     });
   }
 
   try {
-    const reference = await queue.run(() => session.sendCode(to, code, ttl, decision.text));
-    return send(res, 200, { reference, provider: session.engine });
+    const reference = await slot.queue.run(() => slot.session.sendCode(to, code, ttl, decision.text));
+    return send(res, 200, { reference, provider: slot.name });
   } catch (error) {
     // **حالُ الجلسة تُعاد مع الخطأ**: الخلفيةُ ترتدّ إلى القناة التالية في
     // الحالتين، لكنّ سجلَّها يجب أن يفرّق بين «الرقم ليس على واتساب» و«جلستُنا
@@ -228,7 +339,8 @@ async function handleSend(req, res) {
     );
     return send(res, status, {
       error: String(error.message || error),
-      session: session.snapshot().state,
+      session: slot.session.snapshot().state,
+      provider: slot.name,
       not_on_whatsapp: Boolean(error.notOnWhatsApp),
       // **الثالثة**: لم يُجب واتساب عن هذا الرقم — لا هو نفيٌ ولا سقوطُ قناة
       number_unanswered: Boolean(error.numberUnanswered),
@@ -245,7 +357,13 @@ const server = http.createServer((req, res) => {
   const route = `${req.method} ${url.pathname}`;
 
   if (route === "GET /health") {
-    return send(res, 200, { ok: true, state: session.snapshot().state });
+    let state = "off";
+    try {
+      state = pick(null).session.snapshot().state;
+    } catch {
+      /* لا مكتبةَ مشغَّلة */
+    }
+    return send(res, 200, { ok: true, state });
   }
 
   if (!authorized(req)) {
@@ -255,25 +373,27 @@ const server = http.createServer((req, res) => {
   if (route === "POST /send") return void handleSend(req, res);
 
   // **سؤالٌ بلا إرسال** (2026-08-31): «أهذا الرقم على واتساب؟» — **ولا بايتَ
-  // يخرج**. وكان الجوابُ محبوساً داخل `sendCode`: من أراد أن يعرف قبل أن
-  // يرسل **لم يجد إلا أن يرسل**، والتجربةُ الجافّة ترتدّ قبل السؤال فتقول
-  // ماذا كان سيخرج ولا تقول أيصل.
-  //
-  // **والرمزُ يفرّق كما يفرّق `/send`**: ٤٢٢ خبرٌ عن الرقم، و٥٠٣ عطبُ قناة.
-  // **فلا يُخلط «ليس عليه» بـ«لم نستطع السؤال»** — والأولُ يخصّ صاحبَ الرقم،
-  // والثاني يخصّنا.
+  // يخرج**. **والرمزُ يفرّق كما يفرّق `/send`**: ٤٢٢ خبرٌ عن الرقم، و٥٠٣ عطبُ
+  // قناة — والمكتبةُ تُسمّى كما في الإرسال.
   if (route === "GET /check") {
     const to = url.searchParams.get("to") || "";
     if (!/^[0-9+\s-]{6,20}$/.test(to)) {
       return send(res, 400, { error: "رقمٌ غيرُ صالح" });
     }
-    return void session
+    let slot;
+    try {
+      slot = pick(engineParam(url));
+    } catch (error) {
+      return send(res, 503, { error: String(error.message), session: "off", engine_off: true });
+    }
+    return void slot.session
       .checkNumber(to)
-      .then(() => send(res, 200, { on_whatsapp: true, provider: session.engine }))
+      .then(() => send(res, 200, { on_whatsapp: true, provider: slot.name }))
       .catch((error) =>
         send(res, error.notOnWhatsApp ? 422 : 503, {
           error: String(error.message || error),
-          session: session.snapshot().state,
+          session: slot.session.snapshot().state,
+          provider: slot.name,
           not_on_whatsapp: Boolean(error.notOnWhatsApp),
           number_unanswered: Boolean(error.numberUnanswered),
         }),
@@ -281,9 +401,18 @@ const server = http.createServer((req, res) => {
   }
 
   if (route === "GET /status") {
+    let slot = null;
+    try {
+      slot = pick(engineParam(url));
+    } catch {
+      /* لا مكتبةَ مشغَّلة: الحالُ «off» صادقةٌ لا خطأ */
+    }
+    const snap = slot ? slot.session.snapshot() : { engine: null, state: "off", needs_human: true };
     return send(res, 200, {
-      ...session.snapshot(),
-      queue_depth: queue.depth,
+      ...snap,
+      engine: slot ? slot.name : null,
+      queue_depth: slot ? slot.queue.depth : 0,
+      engines: listEngines(),
       // **حالُ الشروط وآخرُ سقوطٍ إلى الاحتياط** — يقرؤهما المشرفُ في اللوحة
       template_rules: template.rulesState(),
       last_template_fallback: lastFallback,
@@ -291,32 +420,78 @@ const server = http.createServer((req, res) => {
   }
 
   if (route === "GET /qr") {
-    const qr = session.qr();
+    let slot;
+    try {
+      slot = pick(engineParam(url));
+    } catch (error) {
+      return send(res, 404, { error: String(error.message) });
+    }
+    const qr = slot.session.qr();
     if (!qr) return send(res, 404, { error: "لا رمزَ ربطٍ الآن" });
-    return send(res, 200, qr);
+    return send(res, 200, { ...qr, engine: slot.name });
   }
 
   if (route === "GET /engines") {
-    return send(res, 200, {
-      current: session.engine,
-      available: Object.entries(ENGINES).map(([id, e]) => ({ id, label: e.label })),
-    });
+    const current = (() => {
+      try {
+        return pick(null).name;
+      } catch {
+        return null;
+      }
+    })();
+    return send(res, 200, { current, order, available: listEngines() });
   }
 
+  // **تشغيلٌ وإطفاءٌ لكلِّ مكتبة** — و`{engine}` وحدَه (اللوحةُ الأقدم) يعني
+  // «اجعلها الأولى وشغّلها»، فلا تنكسر شاشةٌ لم تُحدَّث بعد
   if (route === "POST /engine") {
     return void readBody(req)
-      .then((body) => switchEngine(String(body.engine || "")))
-      .then((snapshot) => send(res, 200, snapshot))
+      .then((body) => {
+        const name = String(body.engine || "");
+        const legacy = body.enabled === undefined;
+        return setEngine(name, {
+          enabled: legacy ? true : Boolean(body.enabled),
+          first: legacy || Boolean(body.first),
+        }).then(() => {
+          const slot = running.get(name);
+          return slot ? { ...slot.session.snapshot(), engine: name, engines: listEngines() } : { engine: name, state: "off", engines: listEngines() };
+        });
+      })
+      .then((payload) => send(res, 200, payload))
       .catch((error) =>
         send(res, error.badEngine ? 400 : 409, { error: String(error.message || error) }),
       );
   }
 
+  if (route === "POST /order") {
+    return void readBody(req)
+      .then((body) => send(res, 200, { order: (setOrder(body.order), order), available: listEngines() }))
+      .catch((error) => send(res, 400, { error: String(error.message || error) }));
+  }
+
+  // **رمزٌ جديدٌ بلا فصل** (البند ١): دورةُ الرمز تتوقّف بعد مدّةٍ بلا مسح، ومن
+  // يقف أمام هاتفه يحتاج رمزاً حيّاً الآن — والإعادةُ لا تمحو ربطاً قائماً
+  if (route === "POST /restart") {
+    return void readBody(req)
+      .then(async (body) => {
+        const slot = pick(engineParam(url, body));
+        await slot.session.stop();
+        void slot.session.start();
+        return { ...slot.session.snapshot(), engine: slot.name, engines: listEngines() };
+      })
+      .then((payload) => send(res, 200, payload))
+      .catch((error) => send(res, error.engineOff ? 409 : 500, { error: String(error.message || error) }));
+  }
+
   if (route === "POST /logout") {
-    return void session
-      .logout()
-      .then(() => send(res, 200, session.snapshot()))
-      .catch((error) => send(res, 500, { error: String(error.message || error) }));
+    return void readBody(req)
+      .then(async (body) => {
+        const slot = pick(engineParam(url, body));
+        await slot.session.logout();
+        return { ...slot.session.snapshot(), engine: slot.name, engines: listEngines() };
+      })
+      .then((payload) => send(res, 200, payload))
+      .catch((error) => send(res, error.engineOff ? 409 : 500, { error: String(error.message || error) }));
   }
 
   return send(res, 404, { error: "لا مسار" });
@@ -343,8 +518,8 @@ if (!KEY) {
 }
 
 server.listen(PORT, "0.0.0.0", () => {
-  logger.info({ port: PORT }, "بوابةُ واتساب تستمع");
-  void session.start();
+  logger.info({ port: PORT, engines: order }, "بوابةُ واتساب تستمع");
+  for (const name of order) boot(name);
 });
 
 for (const signal of ["SIGTERM", "SIGINT"]) {

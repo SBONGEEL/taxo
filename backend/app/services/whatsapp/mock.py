@@ -21,6 +21,13 @@ class MockWhatsAppProvider:
 
     def __init__(self, redis: Redis) -> None:
         self._redis = redis
+        #: المكتبةُ المسمّاة (البند ٢-ب) — **يحملها الوهميُّ كما يحملها مزوّدُ البوّابة**، فتقيس الاختباراتُ التبديلَ بين المكتبات
+        self.engine: str | None = None
+
+    def for_engine(self, engine: str | None) -> "MockWhatsAppProvider":
+        bound = MockWhatsAppProvider(self._redis)
+        bound.engine = engine
+        return bound
 
     async def check_number(self, to: str) -> None:
         """**المزوّدُ الوهميُّ يقبل كلَّ رقم** — ولا يدّعي معرفةً لا يملكها.

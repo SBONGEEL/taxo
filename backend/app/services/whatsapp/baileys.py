@@ -107,6 +107,27 @@ class BaileysGatewayProvider:
         self._redis = redis
         self._per_phone_hourly = max(0, per_phone_hourly)
         self._hourly = max(0, hourly)
+        # **المكتبةُ المسمّاة** (البند ٢-ب): `None` = «أوّلُ مرتبطةٍ في ترتيب
+        # البوّابة» وهو سلوكُ ما قبل تعدّد المكتبات؛ واسمٌ = هذه وحدَها بلا بديلٍ
+        # صامت — التبديلُ قرارُ `verification` لأنه هو من يعدّ وينبّه
+        self.engine: str | None = None
+
+    def for_engine(self, engine: str | None) -> "BaileysGatewayProvider":
+        """نسخةٌ مربوطةٌ بمكتبةٍ واحدة — **السقوفُ نفسُها**: الرقمُ واحدٌ ولو تعدّدت المكتبات."""
+        bound = BaileysGatewayProvider(
+            base_url=self._base,
+            gateway_key=self._key,
+            redis=self._redis,
+            per_phone_hourly=self._per_phone_hourly,
+            hourly=self._hourly,
+        )
+        bound.engine = engine
+        return bound
+
+    def _with_engine(self, payload: dict | None) -> dict | None:
+        if self.engine is None:
+            return payload
+        return {**(payload or {}), "engine": self.engine}
 
     # ------------------------------------------------------------ الأسلاك
 
@@ -221,6 +242,7 @@ class BaileysGatewayProvider:
                 # المشروع الذي يقول «نعم، أوصِلها». وقياسٌ أو استكشافٌ لا يمرّ
                 # من هنا لا يُخرج رسالةً إلى هاتفِ أحد.
                 "deliver": True,
+                **({"engine": self.engine} if self.engine else {}),
             },
         )
         if status == 200:
@@ -242,7 +264,9 @@ class BaileysGatewayProvider:
         **ولا منطقَ هنا**: البوّابةُ تملك المقبسَ وتسأل واتساب، **وهذا نقلُ
         جوابٍ لا حكمٌ ثانٍ**. وحكمٌ ثانٍ يفترق عن الأوّل يوماً.
         """
-        status, response = await self._call("GET", "/check", params={"to": to})
+        status, response = await self._call(
+            "GET", "/check", params=self._with_engine({"to": to})
+        )
         if status == 200:
             return
         detail = str(response.get("error") or f"HTTP {status}")
@@ -259,7 +283,9 @@ class BaileysGatewayProvider:
         يُفشل شاشةً — وهي بعينها الحالُ التي يوجد التنبيهُ ليقولها.
         """
         try:
-            status, body = await self._call("GET", "/status")
+            status, body = await self._call(
+                "GET", "/status", params=self._with_engine(None)
+            )
         except WhatsAppError as exc:
             return {
                 "state": "unreachable",
@@ -276,14 +302,14 @@ class BaileysGatewayProvider:
 
     async def session_qr(self) -> str | None:
         """رمزُ الربط الخام — و`None` حين لا يكون هناك رمزٌ الآن."""
-        status, body = await self._call("GET", "/qr")
+        status, body = await self._call("GET", "/qr", params=self._with_engine(None))
         if status != 200:
             return None
         return str(body.get("qr") or "") or None
 
     async def session_logout(self) -> dict:
         """يفصل الجلسةَ ويمحوها — البابُ الوحيد لربط رقمٍ آخر."""
-        status, body = await self._call("POST", "/logout")
+        status, body = await self._call("POST", "/logout", json=self._with_engine({}))
         if status != 200:
             raise WhatsAppError(str(body.get("error") or f"HTTP {status}"))
         return body
@@ -301,9 +327,30 @@ class BaileysGatewayProvider:
             return {"current": None, "available": []}
         return body
 
-    async def session_set_engine(self, engine: str) -> dict:
-        """يبدّل المحرّك — **ولا يفصل ربطَ غيره**: لكلِّ محرّكٍ مجلّدُ مصادقته."""
-        status, body = await self._call("POST", "/engine", json={"engine": engine})
+    async def session_set_engine(
+        self, engine: str, *, enabled: bool | None = None, first: bool = False
+    ) -> dict:
+        """يشغّل مكتبةً أو يطفئها — **ولا يفصل ربطَ غيرها**: لكلٍّ مجلّدُ مصادقته.
+
+        `enabled=None` هو الزرُّ القديم: «اجعلها الأولى وشغّلها».
+        """
+        payload: dict = {"engine": engine}
+        if enabled is not None:
+            payload.update(enabled=enabled, first=first)
+        status, body = await self._call("POST", "/engine", json=payload)
+        if status != 200:
+            raise WhatsAppError(str(body.get("error") or f"HTTP {status}"))
+        return body
+
+    async def session_restart(self) -> dict:
+        """رمزُ ربطٍ جديدٌ **بلا فصل** — دورةُ الرمز تتوقّف إن لم يُمسح (البند ١)."""
+        status, body = await self._call("POST", "/restart", json=self._with_engine({}))
+        if status != 200:
+            raise WhatsAppError(str(body.get("error") or f"HTTP {status}"))
+        return body
+
+    async def session_order(self, order: list[str]) -> dict:
+        status, body = await self._call("POST", "/order", json={"order": order})
         if status != 200:
             raise WhatsAppError(str(body.get("error") or f"HTTP {status}"))
         return body

@@ -106,6 +106,9 @@ const PaymentSystemScreen = lazy(() =>
 const UnconfirmedPaymentsScreen = lazy(() =>
   import("@/screens/UnconfirmedPayments").then((m) => ({ default: m.UnconfirmedPaymentsScreen })),
 );
+const OtpChannelsScreen = lazy(() =>
+  import("@/screens/OtpChannelsScreen").then((m) => ({ default: m.OtpChannelsScreen })),
+);
 const OtpTemplatesScreen = lazy(() =>
   import("@/screens/OtpTemplatesScreen").then((m) => ({
     default: m.OtpTemplatesScreen,
@@ -659,6 +662,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <FinanceCountryScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/otp-channels"
+                    element={
+                      <Guarded>
+                        <OtpChannelsScreen />
                       </Guarded>
                     }
                   />
