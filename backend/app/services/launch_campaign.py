@@ -458,6 +458,16 @@ async def align(session: AsyncSession, *, country: CountryCode, ends_on: date, a
     from app.models.subscription import DriverSubscription
     from app.services import audit, subscriptions
 
+    # **قفلُ صفِّ الحملة قبل أيِّ قراءة** — محاذاتان متزامنتان بتاريخين لا تقرأ الثانيةُ المِنحَ قبل التزام الأولى، فلا تكتب
+    # نهايتَها الأقربَ فوق الأبعد («لا يُقصَّر أحد»). **وقِيس أن حذفَه وحدَه يبقي الاختبارَ أخضر**: كتابةُ `pre_launch_ends_on`
+    # تُدفع قبل استعلام المِنح فتأخذ قفلَ الصفِّ نفسَه ضمناً — فهذا القفلُ يجعل الضمانَ صريحاً لا معلَّقاً بترتيب الجمل.
+    # يحرس الثابتَ `test_dec07_concurrency.py::test_two_aligns_at_once_never_shorten_a_grant`.
+    await session.scalar(
+        select(LaunchCampaign)
+        .where(LaunchCampaign.country_code == country)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     plan = await align_preview(session, country, ends_on)
     campaign = await get(session, country)
     before = campaign.pre_launch_ends_on
