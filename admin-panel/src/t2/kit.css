@@ -338,6 +338,20 @@ button.ad-check::after { content: ""; position: absolute; inset: -12px; }
   color: var(--t2-text);
   box-shadow: var(--t2-float-shadow);
 }
+.ad-drawer-page {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  background: none;
+}
+.ad-drawer-page .ad-drawer-panel {
+  position: relative;
+  width: 100%;
+  max-width: 960px;
+  margin-inline: auto;
+  border: 1px solid var(--t2-line);
+  border-radius: 16px;
+}
 .ad-drawer-head {
   display: flex;
   flex: none;

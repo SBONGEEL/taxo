@@ -421,6 +421,8 @@ async def list_drivers(
     ),
     q: str | None = Query(default=None, max_length=120, description="اسمٌ أو رقم"),
     exceptional: bool | None = Query(default=None, description="«معتمد دون وثائق» وحدَهم (البند ١)"),
+    #: **كابتنٌ واحد** — لشاشة «مراجعة الكابتن» (أمرُ ٢٠٢٦-١٢-٠٧، البند ٧)
+    driver_id: uuid.UUID | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> list[AdminDriverRow]:
@@ -450,6 +452,8 @@ async def list_drivers(
         stmt = stmt.where(Driver.status == status)
     if country_code is not None:
         stmt = stmt.where(User.country_code == country_code)
+    if driver_id is not None:
+        stmt = stmt.where(Driver.id == driver_id)
     if exceptional is True:
         stmt = stmt.where(Driver.exceptional_approved_at.is_not(None))
     elif exceptional is False:

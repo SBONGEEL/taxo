@@ -17,6 +17,7 @@ export function Drawer({
   badges,
   onClose,
   children,
+  page = false,
 }: {
   /** اسمُ صاحب الملفّ — ومنه الحرفُ الأوّل في الدائرة. */
   name: string;
@@ -25,17 +26,19 @@ export function Drawer({
   badges?: ReactNode;
   onClose: () => void;
   children: ReactNode;
+  /** **صفحةٌ لا درج** (أمرُ ٢٠٢٦-١٢-٠٧، البند ٧ — «مراجعة الكابتن»): المحتوى نفسُه في مجرى الصفحة، بلا ظلٍّ ولا إغلاقٍ بالنقر خارجه */
+  page?: boolean;
 }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !page) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, page]);
 
   return (
-    <div className="ad-drawer" onClick={onClose}>
+    <div className={page ? "ad-drawer ad-drawer-page" : "ad-drawer"} onClick={page ? undefined : onClose}>
       <aside
         className="ad-drawer-panel"
         role="dialog"

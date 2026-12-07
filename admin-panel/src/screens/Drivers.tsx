@@ -33,7 +33,7 @@
 import { DriverPermissions } from "@/components/DriverPermissions";
 import { DeviceSignals } from "@/components/DeviceSignals";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
 import {
@@ -592,18 +592,21 @@ export function DriversScreen() {
 }
 
 /** الدرج — `DESIGN.md` §3.5: 440px من حافة البداية، بوثائقَ ثم قرار. */
-function DriverDrawer({
+export function DriverDrawer({
   row,
   canDecide,
   onClose,
   onChanged,
   onDone,
+  page = false,
 }: {
   row: AdminDriverRow;
   canDecide: boolean;
   onClose: () => void;
   onChanged: (message: string) => void;
   onDone: (message: string) => void;
+  /** **«مراجعة الكابتن» صفحةً** (البند ٧) — الدرجُ نفسُه بلا نسخةٍ ثانية */
+  page?: boolean;
 }) {
   const [docs, setDocs] = useState<DriverDocuments | null>(null);
   const [busy, setBusy] = useState(false);
@@ -712,7 +715,15 @@ function DriverDrawer({
         </>
       }
       onClose={onClose}
+      page={page}
     >
+      {page ? null : (
+        <p className="text-13">
+          <Link className="font-semibold underline" to={`/drivers/${row.driver_id}/review`}>
+            افتح في صفحة المراجعة الكاملة
+          </Link>
+        </p>
+      )}
         {/* **الملفُّ الشخصيُّ الكامل** (§37، البند ١): أقسامٌ تُفتح بطلبٍ
             وتقرأ **من بابِ كلِّ مفهوم** — لا بابٌ جامعٌ يصير مصدراً ثانياً
             (§5-ج: «الصفحةُ تقرأ ولا تحسب من جديد»). **وترتيبُها ترتيبُ

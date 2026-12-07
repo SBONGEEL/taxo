@@ -527,6 +527,8 @@ export const listDrivers = (
     gender_verified?: boolean;
     /** **«معتمد دون وثائق» وحدَهم** (البند ١) */
     exceptional?: boolean;
+    /** **كابتنٌ واحد** — لصفحة «مراجعة الكابتن» (البند ٧) */
+    driver_id?: string;
     q?: string;
     limit?: number;
     offset?: number;

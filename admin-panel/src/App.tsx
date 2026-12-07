@@ -125,6 +125,8 @@ const DocumentRequirementsScreen = lazy(() =>
 const CreateAccountScreen = lazy(() =>
   import("@/screens/CreateAccount").then((m) => ({ default: m.CreateAccountScreen })),
 );
+const DriverReviewScreen = lazy(() => import("@/screens/DriverReview").then((m) => ({ default: m.DriverReviewScreen })));
+const ReviewQueueScreen = lazy(() => import("@/screens/DriverReview").then((m) => ({ default: m.ReviewQueueScreen })));
 const CaptainsMapScreen = lazy(() => import("@/screens/CaptainsMap").then((m) => ({ default: m.CaptainsMapScreen })));
 const AudienceScreen = lazy(() => import("@/screens/Audience").then((m) => ({ default: m.AudienceScreen })));
 const CatalogScreen = lazy(() =>
@@ -753,6 +755,22 @@ export default function App() {
                     element={
                       <Guarded>
                         <CreateAccountScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/drivers/review"
+                    element={
+                      <Guarded>
+                        <ReviewQueueScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/drivers/:id/review"
+                    element={
+                      <Guarded>
+                        <DriverReviewScreen />
                       </Guarded>
                     }
                   />
