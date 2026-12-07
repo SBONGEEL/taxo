@@ -249,6 +249,8 @@ export const GLYPHS: Readonly<Record<string, string>> = {
   bedtime: tp(MOON) + p("M17 3.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z", "a"),
   apartment: tp("M4 21V7l7-3v17") + p("M11 10h7a2 2 0 0 1 2 2v9M3 21h18M7 9h1M7 12h1M7 15h1M14.5 14h2M14.5 17h2"),
   location_city: tp("M4 21V10l5-3v14") + p("M9 21V4h7v17M16 11h4v10M3 21h18M12 8h1M12 11h1M12 14h1"),
+  // **متطلّباتُ الوثائق** (أمرُ ٢٠٢٦-١٢-٠٧، البند ٨) — قائمةُ شروطٍ بعلامتين، أختُ `fact_check`
+  rule: tr(3, 4, 18, 16) + p("M6.5 9.5l1.6 1.6 3-3M6.5 15.5l1.6 1.6 3-3M13.5 10h4M13.5 16h4"),
   hotel: c(7, 11, 2, "t") + c(7, 11, 2) + tp("M11 9h7a3 3 0 0 1 3 3v3H11z") + p("M3 6v13M3 15h18v4"),
   restaurant: p("M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3") + tp("M17 21V3c-2 1-3.5 3.5-3.5 7v4H17"),
   local_hospital: tr(3.5, 3.5, 17, 17, 4) + p("M12 8v8M8 12h8"),
