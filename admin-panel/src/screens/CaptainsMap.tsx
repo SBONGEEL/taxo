@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError } from "@/api/client";
-import { exportCaptainMap, getCaptainMap } from "@/api/endpoints";
-import type { CaptainMap, CountryCode } from "@/api/types";
+import { exportCaptainMap, getCaptainMap, getCaptainMapAreas } from "@/api/endpoints";
+import type { CaptainMap, CaptainMapArea, CaptainMapAreas, CountryCode } from "@/api/types";
 import { LiveCanvas } from "@/components/LiveCanvas";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
-import { useConfig } from "@/lib/config";
+import { useConfig, useCountryConfig } from "@/lib/config";
 import { useCountry } from "@/lib/country";
 import { digits } from "@/lib/utils";
 
@@ -21,6 +21,51 @@ const CENTER: Record<CountryCode, { lat: number; lng: number }> = {
 };
 
 type Layer = "requests" | "online" | "unserved";
+type Approval = "" | "approved" | "pending";
+
+const AREA_COLUMNS: [keyof CaptainMapArea, string][] = [
+  ["registered", "كباتن"],
+  ["approved", "معتمدون"],
+  ["active", "نشِطون في المدّة"],
+  ["online_now", "متّصلون الآن"],
+  ["trips", "رحلات"],
+  ["requests", "طلبات"],
+  ["unserved", "بلا كابتن"],
+];
+
+/** **جدولُ المحافظات أو المناطق** (البند ١٨-ب) — أعدادٌ مجمَّعةٌ في الخادم، والمحافظةُ مجموعُ مناطقها هناك لا هنا. */
+function AreaTable({ rows, byGovernorate }: { rows: CaptainMapArea[]; byGovernorate: boolean }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-13">
+        <thead>
+          <tr>
+            {byGovernorate ? null : <th className="py-4 text-start">المحافظة</th>}
+            <th className="py-4 text-start">{byGovernorate ? "المحافظة" : "المنطقة"}</th>
+            {AREA_COLUMNS.map(([, label]) => (
+              <th key={label} className="py-4 text-start">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={`${row.governorate}|${row.city_id ?? row.name}`} className="border-t">
+              {byGovernorate ? null : <td className="py-4">{row.governorate}</td>}
+              <td className="py-4">{row.name}</td>
+              {AREA_COLUMNS.map(([key]) => (
+                <td key={key} className="py-4">
+                  {digits(String(row[key] ?? 0))}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export function CaptainsMapScreen() {
   const { country } = useCountry();
@@ -31,6 +76,12 @@ export function CaptainsMapScreen() {
   const [data, setData] = useState<CaptainMap | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const categories = useCountryConfig(country)?.vehicle_categories ?? [];
+  const [approval, setApproval] = useState<Approval>("");
+  const [category, setCategory] = useState("");
+  const [areas, setAreas] = useState<CaptainMapAreas | null>(null);
+  const [byGovernorate, setByGovernorate] = useState(true);
+  const filters = { approval: approval || undefined, category: category || undefined };
 
   const load = useCallback(async () => {
     setError(null);
@@ -45,10 +96,21 @@ export function CaptainsMapScreen() {
     void load();
   }, [load]);
 
-  async function download(kind: "cells" | "cities") {
+  // **المحافظاتُ والمناطق** (البند ١٨-ب) — بمرشِّحاتها
+  useEffect(() => {
+    let alive = true;
+    getCaptainMapAreas(country, days, { approval: approval || undefined, category: category || undefined })
+      .then((row) => alive && setAreas(row))
+      .catch((caught) => alive && setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة المناطق"));
+    return () => {
+      alive = false;
+    };
+  }, [country, days, approval, category]);
+
+  async function download(kind: "cells" | "cities" | "areas") {
     setError(null);
     try {
-      const file = await exportCaptainMap(country, kind, days);
+      const file = await exportCaptainMap(country, kind, days, kind === "areas" ? filters : {});
       const url = URL.createObjectURL(new Blob([file.csv], { type: "text/csv;charset=utf-8" }));
       const link = document.createElement("a");
       link.href = url;
@@ -157,6 +219,41 @@ export function CaptainsMapScreen() {
           </aside>
         </div>
       )}
+
+      <section className="ad-card mt-12 grid gap-10" aria-label="المحافظات والمناطق">
+        <div className="flex flex-wrap items-end gap-10">
+          <h3 className="me-auto text-15 font-semibold">المحافظاتُ والمناطق</h3>
+          <Select label="الاعتماد" value={approval} onChange={(event) => setApproval(event.target.value as Approval)}>
+            <option value="">الكلّ</option>
+            <option value="approved">معتمدون</option>
+            <option value="pending">قيد المراجعة</option>
+          </Select>
+          <Select label="فئة المركبة" value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option value="">كلُّ الفئات</option>
+            {categories.map((key) => (
+              <option key={key} value={key}>
+                {key}
+              </option>
+            ))}
+          </Select>
+          <Select label="العرض" value={byGovernorate ? "gov" : "area"} onChange={(event) => setByGovernorate(event.target.value === "gov")}>
+            <option value="gov">بالمحافظة</option>
+            <option value="area">بالمنطقة</option>
+          </Select>
+          <Button variant="secondary" onClick={() => void download("areas")}>
+            صدّر المناطق CSV
+          </Button>
+        </div>
+        {areas === null ? (
+          <Spinner />
+        ) : (
+          <AreaTable rows={byGovernorate ? areas.governorates : areas.areas} byGovernorate={byGovernorate} />
+        )}
+        <p className="ad-tone-muted text-12">
+          المنطقةُ مدينةُ الكتالوج: الكابتنُ بمدينته، والطلبُ بمدينة الراكب. «نشِطون» = أبلغ تطبيقُهم عن أنفسهم خلال المدّة. أعدادٌ وحدَها — لا أسماءَ ولا
+          عناوين، وحساباتُ التجربة خارجها.
+        </p>
+      </section>
     </Shell>
   );
 }

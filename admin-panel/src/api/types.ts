@@ -4525,6 +4525,27 @@ export interface CaptainMap {
   cities: CaptainMapCity[];
 }
 
+/** **منطقةٌ أو محافظة** في «خريطة الكباتن والطلب» (البند ١٨-ب) — أعدادٌ وحدَها */
+export interface CaptainMapArea {
+  governorate: string;
+  city_id: string | null;
+  name: string;
+  registered: number;
+  approved: number;
+  /** أبلغ تطبيقُه عن نفسه خلال المدّة — لا عمودَ «آخرُ اتّصال» في النظام */
+  active: number;
+  online_now: number;
+  trips: number;
+  requests: number;
+  unserved: number;
+}
+
+export interface CaptainMapAreas {
+  days: number;
+  governorates: CaptainMapArea[];
+  areas: CaptainMapArea[];
+}
+
 /** **الاعتمادُ الآليُّ للوثائق** (البند ٨، SPEC §١٣٦) — `*` مفتاحُ الدولة، وما عداه مفتاحُ نوع */
 export interface DocumentAutoRow {
   document_id: string;

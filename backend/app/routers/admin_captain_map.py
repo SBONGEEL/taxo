@@ -39,6 +39,30 @@ class CaptainMapOut(BaseModel):
     cities: list[CityOut]
 
 
+class AreaOut(BaseModel):
+    governorate: str
+    city_id: str | None
+    name: str
+    registered: int
+    approved: int
+    active: int
+    online_now: int
+    trips: int
+    requests: int
+    unserved: int
+
+
+class AreasOut(BaseModel):
+    """**المحافظاتُ ومناطقُها** (البند ١٨-ب) — أعدادٌ وحدَها، والمحافظةُ مجموعُ مناطقها محسوباً هنا."""
+
+    days: int
+    governorates: list[AreaOut]
+    areas: list[AreaOut]
+
+
+Approval = Literal["approved", "pending"]
+
+
 class ExportOut(BaseModel):
     filename: str
     csv: str
@@ -67,17 +91,46 @@ async def read_captain_map(
     )
 
 
+def _area(r: captain_map.AreaRow) -> AreaOut:
+    return AreaOut(
+        governorate=r.governorate, city_id=r.city_id, name=r.name, registered=r.registered, approved=r.approved,
+        active=r.active, online_now=r.online_now, trips=r.trips, requests=r.requests, unserved=r.unserved,
+    )
+
+
+@router.get("/areas", response_model=AreasOut)
+async def read_areas(
+    country_code: CountryCode,
+    _staff: StaffUser,
+    session: DbSession,
+    redis: RedisDep,
+    days: int = Query(default=7, ge=1, le=90),
+    approval: Approval | None = None,
+    category: str | None = Query(default=None, max_length=32),
+) -> AreasOut:
+    rows = await captain_map.areas(
+        session, redis, country=country_code, now=datetime.now(UTC), days=days, approval=approval, category=category
+    )
+    return AreasOut(days=days, governorates=[_area(r) for r in captain_map.governorates(rows)], areas=[_area(r) for r in rows])
+
+
 @router.get("/export", response_model=ExportOut)
 async def export_captain_map(
     country_code: CountryCode,
     staff: StaffUser,
     session: DbSession,
     redis: RedisDep,
-    kind: Literal["cells", "cities"] = "cells",
+    kind: Literal["cells", "cities", "areas"] = "cells",
     days: int = Query(default=7, ge=1, le=90),
+    approval: Approval | None = None,
+    category: str | None = Query(default=None, max_length=32),
 ) -> ExportOut:
-    if kind == "cells":
-        rows: list = await captain_map.cells(session, redis, country=country_code, now=datetime.now(UTC), days=days)
+    if kind == "areas":
+        rows: list = await captain_map.areas(
+            session, redis, country=country_code, now=datetime.now(UTC), days=days, approval=approval, category=category
+        )
+    elif kind == "cells":
+        rows = await captain_map.cells(session, redis, country=country_code, now=datetime.now(UTC), days=days)
     else:
         rows = await captain_map.cities(session, country_code)
     await audit.record(
@@ -86,7 +139,10 @@ async def export_captain_map(
         action=AuditAction.READ,
         entity_type="captains_map_export",
         entity_id=None,
-        details={"country_code": country_code.value, "kind": kind, "days": days, "rows": len(rows)},
+        details={
+            "country_code": country_code.value, "kind": kind, "days": days, "rows": len(rows),
+            "approval": approval, "category": category,
+        },
     )
     await session.commit()
     stamp = datetime.now(UTC).strftime("%Y%m%d")

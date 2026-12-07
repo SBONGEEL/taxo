@@ -3255,9 +3255,23 @@ export const createStaffAccount = (body: {
 // ── **خريطةُ الكباتن والطلب، وتصديرُها CSV** (البند ١٣، SPEC §١٢٩) — التصديرُ مدقَّقٌ في الخادم
 export const getCaptainMap = (country: import("@/api/types").CountryCode, days: number) =>
   api.get<import("@/api/types").CaptainMap>("/admin/captains-map", { query: { country_code: country, days } });
-export const exportCaptainMap = (country: import("@/api/types").CountryCode, kind: "cells" | "cities", days: number) =>
+export const exportCaptainMap = (
+  country: import("@/api/types").CountryCode,
+  kind: "cells" | "cities" | "areas",
+  days: number,
+  filters: { approval?: "approved" | "pending"; category?: string } = {},
+) =>
   api.get<{ filename: string; csv: string; rows: number }>("/admin/captains-map/export", {
-    query: { country_code: country, kind, days },
+    query: { country_code: country, kind, days, ...filters },
+  });
+// **المحافظاتُ ومناطقُها** (البند ١٨-ب) — كباتن ومعتمدون ونشِطون ومتّصلون ورحلات وطلبٌ وطلبٌ بلا كبتن
+export const getCaptainMapAreas = (
+  country: import("@/api/types").CountryCode,
+  days: number,
+  filters: { approval?: "approved" | "pending"; category?: string } = {},
+) =>
+  api.get<import("@/api/types").CaptainMapAreas>("/admin/captains-map/areas", {
+    query: { country_code: country, days, ...filters },
   });
 
 // ── **الاعتمادُ الآليُّ للوثائق** (البند ٨، SPEC §١٣٦) — مدقَّقٌ في الخادم، ويُلغى
