@@ -21,7 +21,7 @@ async def _support_on_phone(session_factory) -> dict[str, str]:
     from app.models.user import User
     from app.services import token_service
 
-    token = client_device._current.set(
+    previous = client_device._current.set(
         client_device.ClientDevice(device_id="dev-note20", app="admin-app", label="Android 14; SM-N986B")
     )
     try:
@@ -37,7 +37,7 @@ async def _support_on_phone(session_factory) -> dict[str, str]:
             await session.commit()
             tokens = await token_service.issue_token_pair(session, user)
     finally:
-        client_device._current.reset(token)
+        client_device._current.reset(previous)
     return {"Authorization": f"Bearer {tokens.access_token}"}
 
 
