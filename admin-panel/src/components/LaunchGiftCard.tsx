@@ -25,6 +25,7 @@ function when(iso: string | null, country: CountryCode | null): string {
     timeZone: ZONE[country ?? "JO"] ?? "Asia/Amman",
     dateStyle: "medium",
     timeStyle: "short",
+    hourCycle: "h23",
   });
 }
 

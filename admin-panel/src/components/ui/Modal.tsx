@@ -6,9 +6,13 @@
  *
  * والنقرُ على الخارج يُغلق، والنقرُ في الداخل لا يصعد (`stopPropagation`) —
  * بغيره يغلق كلُّ نقرٍ على حقلٍ الحوارَ كلَّه.
+ *
+ * **ويُرسم في جذر الصفحة لا مكانَه** (تطبيقُ المشرف ٠٧/١٢، قِيس بلقطة): حوارٌ داخل درج الكبتن — وللدرج `transform` — كان `fixed`
+ * نسبةً إلى الدرج لا الشاشة، فيظهر الظلُّ ويغيب الحوارُ تحت الطيّ. والأحداثُ تبقى في شجرة React كما كانت.
  */
 
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 export function Modal({
   title,
@@ -23,7 +27,7 @@ export function Modal({
    *  والهاتفُ ورقةٌ بعرضه كما كان. وغيابُه يبقي كلَّ حوارٍ قائمٍ كما هو بايتاً. */
   wide?: boolean;
 }) {
-  return (
+  return createPortal(
     <div className="ad-modal" onClick={onClose}>
       <div
         className={wide ? "ad-modal-box wide" : "ad-modal-box"}
@@ -35,6 +39,7 @@ export function Modal({
         <h2 className="ad-modal-title">{title}</h2>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
