@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError } from "@/api/client";
+import { OPEN_MISSING, useFocusParam } from "@/lib/open-param";
 import {
   approvePaymentRequest,
   cancelPaymentRequest,
@@ -119,6 +120,10 @@ function RequestsTab({
 }) {
   const [status, setStatus] = useState<PaymentRequestStatus | "all">("pending");
   const [rows, setRows] = useState<AdminPaymentRequest[] | null>(null);
+  const openMissing = useFocusParam(rows !== null);
+  useEffect(() => {
+    if (openMissing) onError(OPEN_MISSING);
+  }, [openMissing, onError]);
   const [acting, setActing] = useState<{ row: AdminPaymentRequest; action: RequestAction } | null>(null);
   const [receipt, setReceipt] = useState<AdminPaymentRequest | null>(null);
   const search = useSearch();

@@ -313,6 +313,8 @@ export function Table<T>({
         return (
           <div
             key={key}
+            // **`data-open-id`**: مرسى `?open=` لوجهات الإشعارات (`lib/open-param`)
+            data-open-id={key}
             // **صفوفٌ متساويةُ الارتفاع**: ٦٠ هدفُ لمسٍ كامل، وصفٌّ يقصر بمحتواه يجعل المسافاتِ غيرَ منتظمةٍ فتتعب العين
             className="ad-table-row"
             style={{ gridTemplateColumns: grid }}

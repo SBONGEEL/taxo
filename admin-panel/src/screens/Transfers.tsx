@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError } from "@/api/client";
+import { OPEN_MISSING, useOpenParam } from "@/lib/open-param";
 import {
   approveTransfer,
   getTransferSettings,
@@ -57,6 +58,7 @@ export function TransfersScreen() {
   const [filter, setFilter] = useState<PaymentRequestStatus | "all">("pending");
   const [rows, setRows] = useState<AdminTransfer[] | null>(null);
   const [open, setOpen] = useState<AdminTransfer | null>(null);
+  const openMissing = useOpenParam(rows, (row, id) => row.id === id, setOpen);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -86,6 +88,7 @@ export function TransfersScreen() {
         ]}
       />
       <ErrorNote message={error} />
+      <ErrorNote message={openMissing ? OPEN_MISSING : null} />
       <SuccessNote message={done} />
       <div className="mt-12">
         <Table search

@@ -24,6 +24,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError } from "@/api/client";
+import { OPEN_MISSING, useOpenParam } from "@/lib/open-param";
 import { listPayments, resolveDispute } from "@/api/endpoints";
 import type { DisputeResolution, Payment } from "@/api/types";
 import { PaymentParties } from "@/components/profile/PaymentParties";
@@ -55,6 +56,8 @@ export function DisputesScreen() {
   const { country } = useCountry();
   const [rows, setRows] = useState<Payment[] | null>(null);
   const [open, setOpen] = useState<Payment | null>(null);
+  // **الشكوى تصل بمعرّف رحلتها** (`recordPath`) — فالنزاعُ يُطابَق برحلته أو بمعرّف دفعته
+  const openMissing = useOpenParam(rows, (row, id) => row.ride_id === id || row.id === id, setOpen);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -79,6 +82,7 @@ export function DisputesScreen() {
       subtitle="حوالاتُ كليك التي لم تُؤكَّد — بقول الكابتن أو بانقضاء المهلة"
     >
       <ErrorNote message={error} />
+      <ErrorNote message={openMissing ? OPEN_MISSING : null} />
       <SuccessNote message={done} />
 
       <div className={cn("ad-disputes-table", (error || done) && "mt-12")}>

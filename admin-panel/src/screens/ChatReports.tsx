@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { OPEN_MISSING, useOpenParam } from "@/lib/open-param";
 import { useNavigate } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
@@ -40,6 +41,7 @@ export function ChatReportsScreen() {
   const [refused, setRefused] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [open, setOpen] = useState<AdminChatReport | null>(null);
+  const openMissing = useOpenParam(rows, (row, id) => row.id === id, setOpen);
   const allowed = held?.has(TRIP_CHATS_READ) === true;
 
   const load = useCallback(async () => {
@@ -74,6 +76,7 @@ export function ChatReportsScreen() {
             ]}
           />
           <ErrorNote message={error} />
+          <ErrorNote message={openMissing ? OPEN_MISSING : null} />
           <SuccessNote message={done} />
           <Table
             columns={COLUMNS}

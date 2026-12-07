@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { OPEN_MISSING, useFocusParam } from "@/lib/open-param";
 
 import { feedbackScreenshotBlob, listFeedback, markFeedback } from "@/api/endpoints";
 import type { AdminFeedback } from "@/api/types";
@@ -80,6 +81,7 @@ export function FeedbackScreen() {
   const [status, setStatus] = useState<FeedbackStatus>("new");
   const [app, setApp] = useState<AppFilter>("any");
   const [rows, setRows] = useState<AdminFeedback[] | null>(null);
+  const openMissing = useFocusParam(rows !== null);
   const [total, setTotal] = useState(0);
   const [newCount, setNewCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -156,6 +158,7 @@ export function FeedbackScreen() {
     >
       <div className="ad-reports-page">
         <ErrorNote message={error} />
+        <ErrorNote message={openMissing ? OPEN_MISSING : null} />
         <SuccessNote message={done} />
         {rows === null ? (
           <div className="ad-sec-loading">
@@ -170,7 +173,7 @@ export function FeedbackScreen() {
         {rows !== null && rows.length > 0 ? (
           <div className="ad-reports">
             {rows.map((row) => (
-              <article key={row.id} className="ad-report" data-feedback-id={row.id}>
+              <article key={row.id} className="ad-report" data-feedback-id={row.id} data-open-id={row.id}>
                 {row.has_screenshot ? <Screenshot feedbackId={row.id} /> : null}
                 <div className="ad-report-body">
                   {/* **ملاحظةُ ضيف** (SPEC §٧٦-ن/٣) — بلا حسابٍ ولا رقم، موسومةٌ لا مخلوطةٌ بالمختبِرين */}

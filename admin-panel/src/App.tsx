@@ -34,6 +34,7 @@ import { CountriesProvider } from "@/lib/countries";
 import { CountryProvider } from "@/lib/country";
 import { listenToNativeAlertTaps } from "@/lib/alert-push";
 import { AlertFeedProvider, recordPath } from "@/lib/alerts";
+import { clearReturn, peekReturn, rememberReturn } from "@/lib/return-to";
 import { listenToPushTaps } from "@/lib/push";
 import { SessionProvider, useSession } from "@/lib/session";
 import { ThemeProvider, useTheme } from "@/lib/theme";
@@ -332,10 +333,21 @@ export function isSellerOnly(roles: readonly string[] | undefined): boolean {
   return Boolean(roles?.includes("card_seller") && !roles.includes("admin"));
 }
 
+/** **بلا جلسة ⇐ «الدخول»، والصفحةُ المطلوبة تُحفظ** (البند ٢، ٢٠٢٦-١٢-٠٧) — فيكمل الدخولُ إليها لا إلى الافتراضيّ */
+function ToLogin() {
+  const { pathname, search } = useLocation();
+  rememberReturn(pathname + search);
+  return <Navigate to="/login" replace />;
+}
+
 function Guarded({ children }: { children: ReactNode }) {
   const { user, enrollmentRequired, passwordChangeRequired } = useSession();
   const { pathname } = useLocation();
-  if (!user) return <Navigate to="/login" replace />;
+  // **وصل الداخلُ صفحةً محروسة ⇐ الوجهةُ المحفوظةُ استُهلكت** — فلا تعود في دخولٍ لاحق
+  useEffect(() => {
+    if (user) clearReturn();
+  }, [user]);
+  if (!user) return <ToLogin />;
   // **بوابةُ الإلزام** (12-د): الخلفيةُ ردّت `totp_enrollment_required`، فكلُّ
   // مسارٍ إداريٍّ مغلقٌ حتى يُسجّل عاملَه. وقيادتُه إلى الشاشة التي تفتح البابَ
   // أصدقُ من ترك كل شاشةٍ ترسم خطأً أحمر لا مخرجَ منه
@@ -350,7 +362,7 @@ function Guarded({ children }: { children: ReactNode }) {
 /** **شاشةُ تغيير الكلمة لا تخضع لبوّابة الكلمة** — وإلا صارت حلقةً مغلقة؛ **وتخضع لبوّابة العامل** كما يخضع بابُها في الخلفية. */
 function AccountGuarded({ children }: { children: ReactNode }) {
   const { user, enrollmentRequired } = useSession();
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <ToLogin />;
   if (enrollmentRequired) return <Navigate to="/security" replace />;
   return <>{children}</>;
 }
@@ -359,7 +371,7 @@ function AccountGuarded({ children }: { children: ReactNode }) {
  *  «سجّل عاملاً» على بابٍ لا يُفتح قبل تسجيل عامل. */
 function SecurityGuarded({ children }: { children: ReactNode }) {
   const { user, enrollmentRequired, passwordChangeRequired } = useSession();
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <ToLogin />;
   // **من سجّل عاملَه ولم يغيّر كلمتَه** يمضي إلى التغيير — شاشةُ الأمان تبقى له ما دام العاملُ ناقصاً
   if (passwordChangeRequired && !enrollmentRequired) return <Navigate to="/account/password" replace />;
   return <>{children}</>;
@@ -390,7 +402,8 @@ function PushTaps() {
   useEffect(() => {
     let unlisten: (() => void) | null = null;
     let dropped = false;
-    void listenToPushTaps((path) => navigate(path)).then((off) => {
+    // **وعبر `pending` لا `navigate` مباشرةً** (البند ٢): نقرةٌ تُقلع التطبيقَ تصل قبل الجلسة فكان التحويلُ يمحوها — كأختها تحتها
+    void listenToPushTaps((path) => setPending(path)).then((off) => {
       if (dropped) off();
       else unlisten = off;
     });
@@ -433,7 +446,8 @@ function WelcomeGate() {
 
 function Anonymous({ children }: { children: ReactNode }) {
   const { user } = useSession();
-  return user ? <Navigate to="/campaigns" replace /> : <>{children}</>;
+  // **الداخلُ يكمل إلى ما طلبه قبل الدخول** (إشعارٌ فُتح بلا جلسة)، وإلا فالصفحةُ الرئيسيّة
+  return user ? <Navigate to={peekReturn() ?? "/overview"} replace /> : <>{children}</>;
 }
 
 export default function App() {

@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { OPEN_MISSING, useFocusParam } from "@/lib/open-param";
 
 import {
   getQuickReplies,
@@ -242,6 +243,7 @@ function QuickRepliesCard() {
 export function EmergenciesScreen() {
   const [status, setStatus] = useState<EmergencyFilter>("open");
   const [rows, setRows] = useState<EmergencyRow[] | null>(null);
+  const openMissing = useFocusParam(rows !== null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -282,6 +284,7 @@ export function EmergenciesScreen() {
     >
       <div className="ad-reports-page">
         <ErrorNote message={error} />
+        <ErrorNote message={openMissing ? OPEN_MISSING : null} />
         {rows === null ? (
           <div className="ad-sec-loading">
             <Spinner />
@@ -295,7 +298,7 @@ export function EmergenciesScreen() {
         {rows !== null && rows.length > 0 ? (
           <div className="ad-reports">
             {rows.map((row) => (
-              <article key={row.id} className="ad-report" data-emergency-id={row.id} data-status={row.status}>
+              <article key={row.id} className="ad-report" data-emergency-id={row.id} data-open-id={row.id} data-status={row.status}>
                 <div className="ad-report-body">
                   <p className="ad-report-name">
                     {row.status === "open" ? "🔴 " : ""}

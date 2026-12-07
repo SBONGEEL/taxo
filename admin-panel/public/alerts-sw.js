@@ -6,8 +6,8 @@
  *
  * **والإعدادُ وعنوانُ الخادم في رابط التسجيل** (`lib/alert-push.ts`) لا مكتوبان هنا — قيمٌ تعيش في عقد FCM وفي البناء.
  *
- * **والمسارُ يُشتقّ من نوع السجلّ ومعرّفه** كـ`recordPath` في `lib/alerts.tsx` حرفاً — **ولا مسارَ يُقرأ من الإشعار**. وهذه نسخةٌ ثانيةٌ
- * لا مفرَّ منها (العاملُ لا يستورد من الحزمة)، **فمن عدّل إحداهما عدّل الأخرى**.
+ * **والمسارُ يُشتقّ من نوع السجلّ ومعرّفه** كـ`recordPath` في `src/lib/alert-paths.ts` — **ولا مسارَ يُقرأ من الإشعار**. وهذه نسخةٌ ثانيةٌ
+ * لا مفرَّ منها (العاملُ لا يستورد من الحزمة)، **و`check:alert-paths` يقيس أنهما تُعطيان المسارَ نفسَه لكلِّ نوع**.
  *
  * **ولا يخبّئ شيئاً**: لا `respondWith` — كلُّ طلبٍ يمضي إلى الشبكة كما كان، و`/api/` خاصّةً لا يُخبّأ أبداً.
  */
@@ -18,36 +18,91 @@ importScripts("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-com
 const params = new URL(self.location.href).searchParams;
 const API = params.get("api") || "";
 
-function recordPath(data) {
-  const id = encodeURIComponent(data.record_id || "");
-  switch (data.record_type) {
-    case "ride":
-      return `/rides?open=${id}`;
-    case "driver":
-      return `/drivers?open=${id}`;
-    case "rider":
-      return `/riders?open=${id}`;
-    case "withdrawal":
-      return "/finance";
-    case "topup_request":
-      return "/finance?tab=topups";
-    case "payment_request":
-      return "/payment-system";
-    // **تحويلُ BaridiMob** (SPEC §٨٢-ب/٤) — صفحةُ مراجعته
-    case "transfer":
-      return "/transfers";
-    case "feedback":
-      return "/feedback";
-    case "emergency":
-      return "/emergencies";
-    case "chat_report":
-      return "/chat-reports";
-    case "photo_report":
-      return "/photo-reports";
-    default:
-      return `/alerts?kind=${encodeURIComponent(data.kind || "")}`;
-  }
+/* ═══ بدايةُ الجسم المنسوخ من `src/lib/alert-paths.ts` — `check:alert-paths` يقيس تطابقَهما ═══ */
+const ALERT_SIGNAL_PAGE = {
+  otp_channel_switch: "/otp-channels",
+  otp_channel_restored: "/otp-channels",
+  whatsapp_engine_down: "/otp-channels",
+  gateway_down: "/payment-protection",
+  gateway_up: "/payment-protection",
+  payment_method_hidden: "/payment-protection",
+  reconciliation_mismatch: "/payment-protection",
+  maps_fallback: "/providers",
+  maps_restored: "/providers",
+  transfer_duplicate: "/transfers",
+};
+
+/** **صفحةُ المراجعة** — كابتنٌ سجّل أو وثائقُه تحرّكت: «الوثائقُ والمركبةُ والقرار في صفحةٍ واحدة» */
+const ALERT_REVIEW_KINDS = [
+  "captain_signup",
+  "documents_submitted",
+  "documents_completed",
+  "documents_approved",
+  "documents_rejected",
+];
+
+/** **الصفُّ المجموع** — «٣ كباتن جدد» بلا سجلٍّ واحد ⇐ صفحةُ نوعه */
+const ALERT_KIND_PAGE = {
+  rider_signup: "/riders",
+  captain_signup: "/drivers/review",
+  documents_submitted: "/drivers/review",
+  documents_completed: "/drivers/review",
+  documents_approved: "/drivers",
+  documents_rejected: "/drivers",
+  debt_cap_reached: "/drivers",
+  ride_requested: "/rides",
+  ride_accepted: "/rides",
+  ride_completed: "/rides",
+  ride_cancelled: "/rides",
+  low_rating: "/rides",
+  complaint: "/disputes",
+  feedback: "/feedback",
+  emergency: "/emergencies",
+  withdrawal_requested: "/finance",
+  withdrawal_paid: "/finance",
+  withdrawal_rejected: "/finance",
+  topup_requested: "/finance?tab=topups",
+  wallet_topup: "/finance?tab=topups",
+  payment_succeeded: "/payments",
+  payment_failed: "/payments",
+  payment_cancelled: "/payment-system",
+  payment_expired: "/payment-system",
+  payment_stuck: "/payment-system",
+  payment_extra: "/payment-system",
+  payment_unmatched: "/payment-system",
+  transfer_approved: "/transfers",
+  transfer_rejected: "/transfers",
+  subscription_purchased: "/subscriptions",
+  refund: "/payments",
+  manual_adjustment: "/finance",
+};
+
+const ALERT_RECORD_PAGE = {
+  ride: "/rides?open=",
+  driver: "/drivers?open=",
+  rider: "/riders?open=",
+  withdrawal: "/finance?open=",
+  topup_request: "/finance?tab=topups&open=",
+  payment_request: "/payment-system?open=",
+  transfer: "/transfers?open=",
+  feedback: "/feedback?open=",
+  emergency: "/emergencies?open=",
+  chat_report: "/chat-reports?open=",
+  photo_report: "/photo-reports?open=",
+};
+
+function recordPath(alert) {
+  const kind = alert.kind || "";
+  if (ALERT_SIGNAL_PAGE[kind]) return ALERT_SIGNAL_PAGE[kind];
+  const id = alert.record_id ? encodeURIComponent(alert.record_id) : "";
+  if (id && alert.record_type === "driver" && ALERT_REVIEW_KINDS.includes(kind)) return `/drivers/${id}/review`;
+  // **الشكوى سجلُّها رحلتُها** — والنزاعُ يُفتح بمعرّف رحلته (`Disputes → open`)
+  if (id && alert.record_type === "ride" && kind === "complaint") return `/disputes?open=${id}`;
+  if (id && alert.record_type && ALERT_RECORD_PAGE[alert.record_type]) return ALERT_RECORD_PAGE[alert.record_type] + id;
+  if (ALERT_KIND_PAGE[kind]) return ALERT_KIND_PAGE[kind];
+  return `/alerts?kind=${encodeURIComponent(kind)}`;
 }
+/* ═══ نهايةُ الجسم المنسوخ ═══ */
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));

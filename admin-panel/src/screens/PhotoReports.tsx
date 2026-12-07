@@ -18,6 +18,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { OPEN_MISSING, useFocusParam } from "@/lib/open-param";
 
 import { photoReportBlob } from "@/api/endpoints";
 import { listPhotoReports, resolvePhotoReport } from "@/api/endpoints";
@@ -81,6 +82,7 @@ function ReportedPhoto({ reportId }: { reportId: string }) {
 
 export function PhotoReports() {
   const [rows, setRows] = useState<PhotoReport[] | null>(null);
+  const openMissing = useFocusParam(rows !== null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -116,6 +118,7 @@ export function PhotoReports() {
     <Shell title="بلاغات الصور">
       <div className="ad-reports-page">
         <ErrorNote message={error} />
+        <ErrorNote message={openMissing ? OPEN_MISSING : null} />
         <SuccessNote message={done} />
         {rows === null ? (
           <div className="ad-sec-loading">
@@ -130,7 +133,7 @@ export function PhotoReports() {
         {rows !== null && rows.length > 0 ? (
           <div className="ad-reports">
             {rows.map((row) => (
-              <article key={row.id} className="ad-report">
+              <article key={row.id} className="ad-report" data-open-id={row.id}>
                 <ReportedPhoto reportId={row.id} />
                 <div className="ad-report-body">
                   <p className="ad-report-name">{row.subject_name ?? "—"}</p>

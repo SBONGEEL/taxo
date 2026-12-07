@@ -23,6 +23,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
+import { OPEN_MISSING, useFocusParam } from "@/lib/open-param";
 import {
   approveWithdrawal,
   confirmTopup,
@@ -99,6 +100,8 @@ export function FinanceScreen() {
 
   const [withdrawals, setWithdrawals] = useState<Withdrawal[] | null>(null);
   const [topups, setTopups] = useState<TopupRequest[] | null>(null);
+  // **سحبٌ أو شحنٌ جاء به إشعار** — صفوفُ الجدول تحمل `data-open-id`، واللسانُ يُفتح من `tab` قبله
+  const openMissing = useFocusParam(withdrawals !== null && topups !== null);
   const [paying, setPaying] = useState<Withdrawal | null>(null);
   const [confirming, setConfirming] = useState<TopupRequest | null>(null);
   const [credited, setCredited] = useState("");
@@ -191,6 +194,7 @@ export function FinanceScreen() {
       />
 
       <ErrorNote message={error} />
+      <ErrorNote message={openMissing ? OPEN_MISSING : null} />
       <SuccessNote message={done} />
 
       <div className="mt-12">
