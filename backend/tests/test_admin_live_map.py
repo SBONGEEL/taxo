@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import uuid
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import func, select, update
 
@@ -30,9 +31,18 @@ from tests.helpers import (
     SECOND_DRIVER,
     approved_driver,
     bring_online,
+    grant_live_map,
     request_ride,
     rider_session,
 )
+
+
+@pytest.fixture
+async def admin_headers(admin_headers: dict, session_factory) -> dict:
+    """**المشرفُ هنا يملك «الخريطة الحيّة»** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٤): صارت صلاحيّةً حسّاسةً تُمنح بالاسم، فيُمنحها
+    مع افتراض دوره — وما تقيسه هذه الوحدةُ بعدها كما كان. **ومن لا يملكها يُردّ** في `test_live_map_order.py`."""
+    await grant_live_map(session_factory, "+962790000001")
+    return admin_headers
 
 
 async def _map(client: AsyncClient, headers: dict, country: str = "JO"):

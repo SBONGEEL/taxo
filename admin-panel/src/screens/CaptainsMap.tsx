@@ -171,7 +171,7 @@ export function CaptainsMapScreen() {
               token={token}
               center={CENTER[country]}
               drivers={[]}
-              pendingRides={[]}
+              rides={[]}
               selected={null}
               onSelect={() => undefined}
               heat={heat}

@@ -22,6 +22,10 @@ import { Shell, useNavAccess } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { pushWidget } from "@/lib/admin-device";
+import type { LiveSelection } from "@/components/LiveCanvas";
+import { LiveMapView, useLiveHeatState } from "@/components/LiveMapView";
+import { useLiveMapPoll } from "@/lib/live-map";
+import { LIVE_MAP_VIEW, useHolds } from "@/lib/permissions";
 import { useCountry } from "@/lib/country";
 import { digits } from "@/lib/utils";
 import { Icon } from "@/taxo2";
@@ -155,6 +159,8 @@ export function HomeScreen() {
             ))}
           </div>
 
+          <HomeLiveMap />
+
           {shortcuts.length ? (
             <nav className="ad-home-shortcuts" aria-label="اختصارات" data-testid="home-shortcuts">
               {shortcuts.map((item) => (
@@ -222,6 +228,33 @@ function ErrorsCard() {
       <Link to="/errors" className="ad-home-more">
         كلُّ الأعطال
       </Link>
+    </section>
+  );
+}
+
+/** **الخريطةُ الحيّةُ الصغيرة** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٣) — لمن يملك «الخريطة الحيّة» وحدَه، **بزرِّ «ملء الشاشة»** إلى صفحتها.
+ *  **كلَّ عشر ثوانٍ لا خمس**: نظرةٌ عابرةٌ لا مراقبة، **وفتحُها مسجَّلٌ** كالصفحة (البابُ نفسُه يكتب القيد). */
+function HomeLiveMap() {
+  const { country } = useCountry();
+  const allowed = useHolds(LIVE_MAP_VIEW) === true;
+  const { data } = useLiveMapPoll(country, 10_000, allowed);
+  const heat = useLiveHeatState(country);
+  const [selected, setSelected] = useState<LiveSelection | null>(null);
+  if (!allowed) return null;
+  return (
+    <section className="ad-home-box ad-home-live" aria-labelledby="home-live">
+      <h2 id="home-live" className="ad-home-box-title">
+        الخريطة الحيّة
+      </h2>
+      <div className="ad-home-live-map">
+        {data === null ? (
+          <div className="ad-sec-loading">
+            <Spinner />
+          </div>
+        ) : (
+          <LiveMapView country={country} data={data} compact selected={selected} onSelect={setSelected} heat={heat} />
+        )}
+      </div>
     </section>
   );
 }

@@ -1,0 +1,272 @@
+/** **الخريطةُ الحيّة بلوحاتها** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث، `design/OWNER-2026-12-07-NIGHT-LIVE-MAP.md`) — يرسمها البيتان:
+ *  صفحةُ «الخريطة الحيّة» كاملةً، **وبطاقةُ الرئيسيّة الصغيرة** (`compact`) بزرِّ «ملء الشاشة».
+ *
+ *  فوق الخريطة ثلاث: **العدّاد** (متّصلون · رحلاتٌ جارية · طلباتٌ تنتظر — من الخادم)، **وزرُّ الحرارة** بمحدِّديه (الطبقة والمدّة) يُذكر
+ *  لكلِّ مستخدم، **وبطاقةُ المختار** في أسفلها: الكبتنُ باسمه وسيّارته وحاله وزرِّ ملفّه، أو الرحلةُ بحالها وزرِّ فتحها.
+ *  **ولا اسمَ ولا عنوانَ لراكب** — الرحلةُ نقطةٌ وخطٌّ وحال. */
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+
+import { getLiveHeat } from "@/api/endpoints";
+import type { CountryCode, LiveDriver, LiveHeatCell, LiveHeatLayer, LiveHeatPeriod, LiveMap } from "@/api/types";
+import { LiveCanvas, type LiveSelection } from "@/components/LiveCanvas";
+import { useConfig } from "@/lib/config";
+import { countsOf, ridesOf, useHeatPrefs, type HeatPrefs } from "@/lib/live-map";
+import { useSession } from "@/lib/session";
+import { cn, digits } from "@/lib/utils";
+import { Icon } from "@/taxo2";
+
+/** مركزُ البداية قبل أن يظهر أحد — العاصمة، كما في تطبيق الراكب. */
+export const CENTER: Record<CountryCode, { lat: number; lng: number }> = {
+  JO: { lat: 31.9539, lng: 35.9106 },
+  LY: { lat: 32.8872, lng: 13.1913 },
+  DZ: { lat: 36.7538, lng: 3.0588 },
+};
+
+export const STATE_LABEL: Record<LiveDriver["state"], string> = {
+  available: "متاح",
+  to_pickup: "في الطريق إلى الراكب",
+  on_ride: "في رحلة",
+  stale: "بثُّه توقّف",
+};
+
+export const CATEGORY_LABEL: Record<string, string> = {
+  economy: "اقتصادية",
+  comfort: "مريحة",
+};
+
+const RIDE_LABEL: Record<string, string> = {
+  requested: "طلبٌ جديد ينتظر",
+  searching: "يُعرض على كبتن",
+  accepted: "الكبتنُ في الطريق",
+  arrived: "الكبتنُ وصل",
+  in_progress: "رحلةٌ جارية",
+  at_stop: "وقوفٌ عند محطّة",
+};
+
+const LAYER_LABEL: Record<LiveHeatLayer, string> = { requests: "الطلبات", presence: "حضورُ الكباتن" };
+const PERIOD_LABEL: Record<LiveHeatPeriod, string> = { hour: "آخرُ ساعة", today: "اليوم", week: "7 أيّام" };
+
+export interface LiveHeatState {
+  prefs: HeatPrefs;
+  setPrefs: (next: Partial<HeatPrefs>) => void;
+  cells: LiveHeatCell[] | null;
+}
+
+/** **حالُ الحرارة كلُّها في بيتٍ واحد** — التفضيلُ لصاحب الجلسة والخلايا من الخادم؛ فالزرُّ والخريطةُ والقائمةُ يقرأون شيئاً واحداً */
+export function useLiveHeatState(country: CountryCode): LiveHeatState {
+  const { user } = useSession();
+  const [prefs, setPrefs] = useHeatPrefs(user?.id);
+  const cells = useLiveHeat(country, prefs.on, prefs.layer, prefs.period);
+  return { prefs, setPrefs, cells };
+}
+
+function useLiveHeat(country: CountryCode, on: boolean, layer: LiveHeatLayer, period: LiveHeatPeriod) {
+  const [cells, setCells] = useState<LiveHeatCell[] | null>(null);
+  useEffect(() => {
+    setCells(null);
+    if (!on) return;
+    let alive = true;
+    const pull = () => {
+      if (document.visibilityState === "hidden") return;
+      getLiveHeat(country, layer, period)
+        .then((rows) => alive && setCells(rows))
+        .catch(() => undefined);
+    };
+    pull();
+    // **دقيقةٌ لا ثوانٍ**: الحرارةُ صورةُ ساعاتٍ وأيّام، والخادمُ يخبئها دقيقة
+    const every = window.setInterval(pull, 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(every);
+    };
+  }, [country, on, layer, period]);
+  return cells;
+}
+
+export function LiveMapView({
+  country,
+  data,
+  compact = false,
+  selected,
+  onSelect,
+  heat,
+}: {
+  country: CountryCode;
+  data: LiveMap | null;
+  compact?: boolean;
+  selected: LiveSelection | null;
+  onSelect: (selection: LiveSelection | null) => void;
+  heat: LiveHeatState;
+}) {
+  const heatCells = heat.cells;
+  const heatOn = heat.prefs.on;
+  const { config } = useConfig();
+  const navigate = useNavigate();
+  const token = config?.providers.mapbox?.public_token ?? null;
+  const drivers = data?.drivers ?? [];
+  const rides = useMemo(() => ridesOf(data), [data]);
+  const counts = countsOf(data);
+  const peak = heatCells && heatCells.length > 0 ? Math.max(...heatCells.map((cell) => cell.weight)) : 1;
+  const heatPoints = useMemo(
+    () => (heatOn && heatCells ? heatCells.map((cell) => ({ lat: cell.lat, lng: cell.lng, weight: cell.weight / peak })) : null),
+    [heatOn, heatCells, peak],
+  );
+
+  const driver = selected?.kind === "driver" ? drivers.find((row) => row.driver_id === selected.id) ?? null : null;
+  const ride = selected?.kind === "ride" ? rides.find((row) => row.ride_id === selected.id) ?? null : null;
+
+  return (
+    <div className={cn("ad-lmv", compact && "compact")} data-testid={compact ? "home-live-map" : "live-map"}>
+      <LiveCanvas
+        token={token}
+        center={CENTER[country]}
+        drivers={drivers}
+        rides={rides}
+        selected={selected}
+        onSelect={onSelect}
+        heat={heatPoints}
+        compact={compact}
+      />
+
+      {counts ? (
+        <div className="ad-lmv-counts" aria-label="العدّاد">
+          <span className="ad-lmv-count">
+            <b>{digits(String(counts.online_drivers))}</b> متّصلون
+          </span>
+          <span className="ad-lmv-count">
+            <b>{digits(String(counts.active_rides))}</b> رحلاتٌ جارية
+          </span>
+          <span className={cn("ad-lmv-count", counts.waiting_requests > 0 && "warn")}>
+            <b>{digits(String(counts.waiting_requests))}</b> تنتظر
+          </span>
+        </div>
+      ) : null}
+
+      <div className="ad-lmv-tools">
+        <HeatControl heat={heat} compact={compact} />
+        {compact ? (
+          <Link to="/live-map" className="ad-lmv-btn" aria-label="ملء الشاشة" data-testid="live-map-fullscreen">
+            <Icon name="open_in_new" />
+            <span>ملء الشاشة</span>
+          </Link>
+        ) : null}
+      </div>
+
+      {!compact ? (
+        <div className="ad-lmv-legend" aria-hidden="true">
+          <span><i className="dot free" />متاح</span>
+          <span><i className="dot pickup" />إلى الراكب</span>
+          <span><i className="dot ride" />في رحلة</span>
+          <span><i className="dot wait" />طلبٌ ينتظر</span>
+        </div>
+      ) : null}
+
+      {driver ? (
+        <div className="ad-lmv-card" role="dialog" aria-label={driver.name} data-testid="live-driver-card">
+          <div className="ad-lmv-card-top">
+            <span className="ad-lmv-card-name">{driver.is_test ? `تجربة — ${driver.name}` : driver.name}</span>
+            <span className={cn("ad-lmv-state", driver.state)}>{STATE_LABEL[driver.state]}</span>
+            <button type="button" className="ad-round ad-round-sm" aria-label="إغلاق" onClick={() => onSelect(null)}>
+              <Icon name="close" />
+            </button>
+          </div>
+          <span className="ad-lmv-card-line">
+            {[driver.vehicle, CATEGORY_LABEL[driver.vehicle_category] ?? driver.vehicle_category, driver.plate_number]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          <div className="ad-lmv-card-actions">
+            <button
+              type="button"
+              className="ad-lmv-btn primary"
+              onClick={() => navigate(`/drivers?q=${encodeURIComponent(driver.phone)}&open=${driver.driver_id}`)}
+            >
+              <Icon name="person" />
+              <span>ملفُّ الكبتن</span>
+            </button>
+            {driver.ride_id ? (
+              <button type="button" className="ad-lmv-btn" onClick={() => navigate(`/rides?open=${driver.ride_id}`)}>
+                <Icon name="route" />
+                <span>رحلتُه</span>
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : ride ? (
+        <div className="ad-lmv-card" role="dialog" aria-label="رحلة" data-testid="live-ride-card">
+          <div className="ad-lmv-card-top">
+            <span className="ad-lmv-card-name">{RIDE_LABEL[ride.status] ?? ride.status}</span>
+            {ride.is_test ? <span className="ad-lmv-state stale">تجربة</span> : null}
+            <button type="button" className="ad-round ad-round-sm" aria-label="إغلاق" onClick={() => onSelect(null)}>
+              <Icon name="close" />
+            </button>
+          </div>
+          <span className="ad-lmv-card-line">{sinceLabel(ride.created_at)}</span>
+          <div className="ad-lmv-card-actions">
+            <button type="button" className="ad-lmv-btn primary" onClick={() => navigate(`/rides?open=${ride.ride_id}`)}>
+              <Icon name="route" />
+              <span>فتحُ الرحلة</span>
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** **زرُّ الحرارة ومحدِّداه** — التشغيلُ والطبقةُ والمدّةُ تُذكر لصاحب الجلسة (`useHeatPrefs`) */
+function HeatControl({ heat, compact = false }: { heat: LiveHeatState; compact?: boolean }) {
+  const { prefs, setPrefs } = heat;
+  return (
+    <div className="ad-lmv-heat">
+      <button
+        type="button"
+        className={cn("ad-lmv-btn", prefs.on && "on")}
+        aria-pressed={prefs.on}
+        onClick={() => setPrefs({ on: !prefs.on })}
+        data-testid="live-heat-toggle"
+      >
+        <Icon name="local_fire_department" />
+        <span>{prefs.on ? "الحرارة: تعمل" : "الحرارة: مطفأة"}</span>
+      </button>
+      {prefs.on && !compact ? (
+        <div className="ad-lmv-heat-panel">
+          <div className="ad-lmv-seg" role="group" aria-label="الطبقة">
+            {(Object.keys(LAYER_LABEL) as LiveHeatLayer[]).map((layer) => (
+              <button
+                key={layer}
+                type="button"
+                className={cn(prefs.layer === layer && "on")}
+                aria-pressed={prefs.layer === layer}
+                onClick={() => setPrefs({ layer })}
+              >
+                {LAYER_LABEL[layer]}
+              </button>
+            ))}
+          </div>
+          <div className="ad-lmv-seg" role="group" aria-label="المدّة">
+            {(Object.keys(PERIOD_LABEL) as LiveHeatPeriod[]).map((period) => (
+              <button
+                key={period}
+                type="button"
+                className={cn(prefs.period === period && "on")}
+                aria-pressed={prefs.period === period}
+                onClick={() => setPrefs({ period })}
+              >
+                {PERIOD_LABEL[period]}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** «منذ كم» بالدقائق — والرقمُ من فرقٍ زمنيّ لا مالٍ، فتعريبُه عرضٌ لا حساب. */
+export function sinceLabel(iso: string): string {
+  const seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (seconds < 60) return `منذ ${digits(String(Math.floor(seconds)))} ث`;
+  return `منذ ${digits(String(Math.floor(seconds / 60)))} د`;
+}

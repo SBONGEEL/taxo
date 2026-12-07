@@ -1180,12 +1180,45 @@ export interface LiveDriver {
   /** **ثلاثُ حالاتٍ لا اثنتان** — و«شاحبٌ» يعني بثّاً توقّف ولمّا ينقضِ
    * مفتاحُ حضوره. تُحسب في الخلفية لا هنا: لوحةٌ تحسبها بنفسها تفترق عن
    * الخلفية أولَ ما يتغيّر عمرُ الحضور، ولا شيءَ يفشل. */
-  state: "available" | "on_ride" | "stale";
+  state: "available" | "to_pickup" | "on_ride" | "stale";
   /** ثوانٍ منذ آخر بثّ — و`null` تعني أن الختمَ غيرُ موجود (بثٌّ قديمٌ قبل
    * إضافة الختم)، فتُقرأ «غيرُ معلوم» لا «الآن». */
   seconds_since_update: number | null;
   /** **حسابُ تجربة** (SPEC §٧٦-ل) — يُرسم موسوماً، **ولا يُعدّ** في «متصلون» و«متفرّغون»: فرقمُ الخريطة = «متصلٌ الآن» في النظرة العامّة. */
   is_test: boolean;
+  /** «الصنع الطراز · اللون» لبطاقة اللمس (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/١) — غائبٌ من خادمٍ أقدم */
+  vehicle?: string | null;
+}
+
+/** **طلبٌ ينتظر أو رحلةٌ جارية** (الأمرُ الثالث/١) — نقطةُ الالتقاط وخطٌّ إلى الوجهة، **بلا اسمٍ ولا عنوانٍ نصّيٍّ للراكب**. */
+export interface LiveActiveRide {
+  ride_id: string;
+  status: RideStatus;
+  pickup_lat: number;
+  pickup_lng: number;
+  dropoff_lat: number | null;
+  dropoff_lng: number | null;
+  driver_id: string | null;
+  created_at: string;
+  is_test: boolean;
+}
+
+/** **العدّاد** — من الخادم، والتجربةُ لا تُعدّ */
+export interface LiveCounts {
+  online_drivers: number;
+  active_rides: number;
+  waiting_requests: number;
+}
+
+export type LiveHeatLayer = "requests" | "presence";
+export type LiveHeatPeriod = "hour" | "today" | "week";
+
+/** **خليةُ الحرارة** (الأمرُ الثالث/٢) — مركزُ خليةٍ بنحو كيلومتر ووزنُها؛ و`unserved` لطبقة الطلبات */
+export interface LiveHeatCell {
+  lat: number;
+  lng: number;
+  weight: number;
+  unserved: number;
 }
 
 export interface LivePendingRide {
@@ -1221,6 +1254,9 @@ export interface AdminHeatCell {
 export interface LiveMap {
   drivers: LiveDriver[];
   pending_rides: LivePendingRide[];
+  /** غائبان من خادمٍ أقدم — فتُرسم الطلباتُ المنتظرةُ وحدَها ويُعدّ من القوائم */
+  active_rides?: LiveActiveRide[];
+  counts?: LiveCounts | null;
 }
 
 /** موضعُ كبتنٍ بعينه الآن — و**غيابُ الكائن صمتٌ لا موضعٌ عند الصفر**. */

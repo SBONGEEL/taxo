@@ -35,10 +35,12 @@ class LiveDriverOut(BaseModel):
     # **حالةٌ محسوبةٌ في الخلفية لا في اللوحة** — قاعدةُ §14 مطبَّقةً على حكمٍ
     # لا على مبلغ: لوحةٌ تحسب «شاحب» بنفسها تفترق عن الخلفية أولَ ما يتغيّر
     # `PRESENCE_TTL_SECONDS`، ولا شيءَ يفشل
-    state: Literal["available", "on_ride", "stale"]
+    state: Literal["available", "to_pickup", "on_ride", "stale"]
     seconds_since_update: int | None
     #: **حسابُ تجربة** (SPEC §٧٦-ل) — يُرسم موسوماً، **ولا يُعدّ** في «متصلون» و«متفرّغون»
     is_test: bool = False
+    #: **السيّارةُ نصّاً** لبطاقة اللمس (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/١)
+    vehicle: str | None = None
 
 
 class PendingRideOut(BaseModel):
@@ -53,9 +55,44 @@ class PendingRideOut(BaseModel):
     is_test: bool = False
 
 
+class ActiveRideOut(BaseModel):
+    """**طلبٌ ينتظر أو رحلةٌ جارية** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/١) — نقطةٌ وخطٌّ، **ولا اسمَ ولا عنوانَ نصّيّاً للراكب**."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    ride_id: uuid.UUID
+    status: RideStatus
+    pickup_lat: float
+    pickup_lng: float
+    dropoff_lat: float | None
+    dropoff_lng: float | None
+    driver_id: uuid.UUID | None
+    created_at: datetime
+    is_test: bool = False
+
+
+class LiveHeatCellOut(BaseModel):
+    """خليةُ حرارة — مركزُ خليةٍ بنحو كيلومتر ووزنُها، **و`unserved`** لطبقة الطلبات (لم يُوجد كبتن)."""
+
+    lat: float
+    lng: float
+    weight: int
+    unserved: int = 0
+
+
+class LiveCountsOut(BaseModel):
+    """**العدّاد** — يُحسب في الخادم (§14: التجميعُ في الخلفية)، **وحساباتُ التجربة لا تُعدّ** (§٧٦-ل)."""
+
+    online_drivers: int
+    active_rides: int
+    waiting_requests: int
+
+
 class LiveMapOut(BaseModel):
     drivers: list[LiveDriverOut]
     pending_rides: list[PendingRideOut]
+    active_rides: list[ActiveRideOut] = []
+    counts: LiveCountsOut | None = None
 
 
 class DriverLivePositionOut(BaseModel):

@@ -332,6 +332,18 @@ async def support_headers(_clean_state: None) -> dict[str, str]:
 
 
 @pytest.fixture(autouse=True)
+def no_live_map_cache(request, monkeypatch: pytest.MonkeyPatch) -> None:
+    """**خبءُ الخريطة الحيّة وحرارتها مطفأٌ في الاختبارات** (الأمرُ الثالث ٠٧/١٢): اختبارٌ يغيّر العالمَ ثمّ يقرأ الخريطةَ في الثانية
+    نفسِها يقرأ الخبءَ لا العالم. **والوحدةُ التي تقيس الخبءَ نفسَه** تكتب `LIVE_CACHE = True` فيبقى."""
+    if getattr(request.module, "LIVE_CACHE", False):
+        return
+    from app.services import live_heat, live_map
+
+    monkeypatch.setattr(live_map, "MAP_CACHE_SECONDS", 0)
+    monkeypatch.setattr(live_heat, "CACHE_SECONDS", 0)
+
+
+@pytest.fixture(autouse=True)
 def document_storage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """جذر تخزينٍ خاص بكل اختبار (المرحلة 9-ب).
 

@@ -1,5 +1,9 @@
 """الخريطة الحيّة (SPEC القسم 13/1).
 
+> **⚠ صار البابان على صلاحيّة `live_map.view` لا على دور `admin`** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٤، SPEC §١٣٩-ج):
+> «المالكُ ومن له صلاحيّةُ الخريطة الحيّة وحدَهم». **وهي حسّاسةٌ** (`permissions.SENSITIVE`): لا يملكها المشرفُ افتراضاً، والمالكُ يملكها
+> دائماً، وتُمنح بالاسم. **والعلّةُ تحت هذا السطر باقيةٌ كلُّها** — اسمٌ مع موقعٍ آنيّ — **وتغيّر من يقرّر من يراه** لا أكثر.
+
 **`AdminUser` لا `StaffUser`** — وهو الفرق الوحيد عن بقية شاشات القراءة في
 اللوحة. «نظرة عامة» أرقامٌ مجمّعة يقرأها الدعم لأنه يعالج ما تشير إليه؛ وهذه
 أسماءُ أشخاصٍ وأرقامُ هواتفهم ومواقعُهم الآنية، ومعالجةُ نزاعٍ لا تحتاج شيئاً
@@ -25,49 +29,90 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter
+from typing import Literal
 
-from app.core.deps import AdminUser, DbSession, RedisDep
+from fastapi import APIRouter, Query
+
+from app.core.deps import DbSession, LiveMapViewer, RedisDep
 from app.core.exceptions import NotFound
 from app.models.driver import Driver
 from app.models.enums import CountryCode
 from app.models.ride import Ride
 from app.schemas.live_map import (
+    ActiveRideOut,
     DriverLivePositionOut,
+    LiveCountsOut,
+    LiveHeatCellOut,
     DriverLiveRideOut,
     LiveDriverOut,
     LiveMapOut,
     PendingRideOut,
 )
 from app.schemas.admin_ride import RidePointOut
-from app.services import live_map as live_map_service, ride_log
+from app.services import live_heat, live_map as live_map_service, ride_log
 
 router = APIRouter(prefix="/admin/live", tags=["admin"])
 
 
 @router.get("/map", response_model=LiveMapOut)
 async def live_map(
-    admin: AdminUser,
+    admin: LiveMapViewer,
     session: DbSession,
     redis: RedisDep,
     country_code: CountryCode,
 ) -> LiveMapOut:
-    """السائقون الحاضرون بهويّاتهم، والطلبات التي لم يقبلها أحد بعد."""
+    """السائقون الحاضرون بهويّاتهم، والطلبات التي لم يقبلها أحد بعد — **ومعها الرحلاتُ الجارية والعدّاد** (الأمرُ الثالث/١).
+
+    **والجوابُ مخبوءٌ ثلاثَ ثوانٍ لكلِّ دولة** (الأمرُ الثالث/٥): عشرةُ مشرفين على الخريطة كلَّ خمس ثوانٍ يكلّفون الخادمَ قراءةً واحدةً
+    في الثواني الثلاث لا عشراً. **والتدقيقُ لكلِّ فاتحٍ على حدة** قبل الخبء — فالخبءُ يوفّر القراءةَ لا القيد.
+    """
     await live_map_service.record_access(
         session, redis, admin=admin, country=country_code
     )
+    key = f"live:map:{country_code.value}"
+    ttl = live_map_service.MAP_CACHE_SECONDS
+    cached = await redis.get(key) if ttl > 0 else None
+    if cached:
+        return LiveMapOut.model_validate_json(cached)
     drivers = await live_map_service.drivers_now(redis, session, country=country_code)
     pending = await live_map_service.pending_rides(session, country=country_code)
-    return LiveMapOut(
+    active = await live_map_service.active_rides(session, country=country_code)
+    out = LiveMapOut(
         drivers=[LiveDriverOut.model_validate(row) for row in drivers],
         pending_rides=[PendingRideOut.model_validate(row) for row in pending],
+        active_rides=[ActiveRideOut.model_validate(row) for row in active],
+        # **التجربةُ تُرسم ولا تُعدّ** (§٧٦-ل)
+        counts=LiveCountsOut(
+            online_drivers=sum(1 for row in drivers if not row.is_test),
+            active_rides=sum(
+                1 for row in active if not row.is_test and row.status not in live_map_service.PENDING_STATUSES
+            ),
+            waiting_requests=sum(1 for row in pending if not row.is_test),
+        ),
     )
+    if ttl > 0:
+        await redis.set(key, out.model_dump_json(), ex=ttl)
+    return out
+
+
+@router.get("/heat", response_model=list[LiveHeatCellOut])
+async def live_heat_cells(
+    _: LiveMapViewer,
+    session: DbSession,
+    redis: RedisDep,
+    country_code: CountryCode,
+    layer: Literal["requests", "presence"] = Query(default="requests"),
+    period: Literal["hour", "today", "week"] = Query(default="hour"),
+) -> list[LiveHeatCellOut]:
+    """**الخريطةُ الحراريّة** (الأمرُ الثالث/٢) — خلايا بنحو كيلومتر، **لا موضعَ طلبٍ ولا هويّة**؛ مخبوءةٌ دقيقةً في `live_heat`."""
+    found = await live_heat.heat(session, redis, country=country_code, layer=layer, period=period)
+    return [LiveHeatCellOut(lat=c.lat, lng=c.lng, weight=c.weight, unserved=c.unserved) for c in found]
 
 
 @router.get("/drivers/{driver_id}/ride", response_model=DriverLiveRideOut | None)
 async def driver_live_ride(
     driver_id: uuid.UUID,
-    admin: AdminUser,
+    admin: LiveMapViewer,
     session: DbSession,
     redis: RedisDep,
 ) -> DriverLiveRideOut | None:

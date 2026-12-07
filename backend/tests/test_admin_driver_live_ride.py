@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import func, select
 
@@ -24,8 +25,18 @@ from tests.helpers import (
     add_route_points,
     approved_driver,
     bring_online,
+    grant_live_map,
     rider_session,
 )
+
+
+@pytest.fixture
+async def admin_headers(admin_headers: dict, session_factory) -> dict:
+    """**المشرفُ هنا يملك «الخريطة الحيّة»** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٤): صارت صلاحيّةً حسّاسةً تُمنح بالاسم، فيُمنحها
+    مع افتراض دوره — وما تقيسه هذه الوحدةُ بعدها كما كان. **ومن لا يملكها يُردّ** في `test_live_map_order.py`."""
+    await grant_live_map(session_factory, "+962790000001")
+    return admin_headers
+
 
 # مسارٌ معلومُ الشكل — ثلاثُ نقاطٍ تكفي لتقول «خطٌّ لا نقطة»
 _ROUTE = [(31.9539, 35.9106), (31.9600, 35.9150), (31.9660, 35.9200)]

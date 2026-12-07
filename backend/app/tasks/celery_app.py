@@ -124,6 +124,7 @@ celery_app = Celery(
         "app.tasks.site_stats",
         "app.tasks.signup_countries",
         "app.tasks.traffic",
+        "app.tasks.live_heat",
     ],
 )
 
@@ -331,6 +332,11 @@ celery_app.conf.update(
             "schedule": 300.0,
         },
         # **ساعاتُ العمل** (§٦٢-ج/٣٧): دقيقةٌ كلَّ دقيقة — ومفتاحُ الدقيقة يمنع عدَّها مرّتين
+        # **عيّنةُ الحضور للخريطة الحراريّة** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٢) — كلَّ خمس دقائق، من فهرس GEO لا من تيّار المواقع
+        "sample-live-presence": {
+            "task": "app.tasks.live_heat.sample_presence",
+            "schedule": 300.0,
+        },
         "record-activity-minute": {
             "task": "app.tasks.activity.record_activity_minute",
             "schedule": 60.0,

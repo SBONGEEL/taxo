@@ -25,7 +25,7 @@ import { GlobalSearch } from "@/components/GlobalSearch";
 import { ACTIVITY_ALERTS } from "@/lib/alerts";
 import { useCountries } from "@/lib/countries";
 import { useCountry } from "@/lib/country";
-import { SECURITY_MANAGE, TRIP_CHATS_READ, useMyPermissions } from "@/lib/permissions";
+import { LIVE_MAP_VIEW, SECURITY_MANAGE, TRIP_CHATS_READ, useMyPermissions } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import { Icon, Wordmark } from "@/taxo2";
@@ -114,7 +114,8 @@ export const GROUPS: NavGroup[] = [
     label: "الرحلات والتسعير",
     icon: "route",
     items: [
-      { label: "الخريطة الحيّة", icon: "map", to: "/live-map", adminOnly: true },
+      // **بالصلاحيّة لا بالدور** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٤): المالكُ ومن مُنح «الخريطة الحيّة»
+      { label: "الخريطة الحيّة", icon: "map", to: "/live-map", permission: LIVE_MAP_VIEW },
       { label: "سجل الرحلات", icon: "route", to: "/rides" },
       { label: "دقّة وقت الوصول", icon: "timer", to: "/eta-accuracy" },
       { label: "التسعيرة", icon: "sell", to: "/pricing" },

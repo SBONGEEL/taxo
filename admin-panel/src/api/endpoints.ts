@@ -7,7 +7,11 @@
 import type {
   AdminAppInfo,
   LaunchGift,
-  StaffDevice, CommitmentRule, CommitmentReportRow, DutyDayAdmin, LaunchCampaignAdmin, LaunchAlignPlan, LaunchGrantRow, RiderPerks, PartnerCoupon, CaptainDiscounts } from "@/api/types";
+  StaffDevice, CommitmentRule, CommitmentReportRow, DutyDayAdmin, LaunchCampaignAdmin, LaunchAlignPlan, LaunchGrantRow, RiderPerks, PartnerCoupon, CaptainDiscounts,
+  LiveHeatCell,
+  LiveHeatLayer,
+  LiveHeatPeriod,
+} from "@/api/types";
 export type { CommitmentRule, CommitmentReportRow, DutyDayAdmin, LaunchCampaignAdmin, LaunchAlignPlan, LaunchGrantRow, RiderPerks, PartnerCoupon, CaptainDiscounts };
 import { API_URL, api, tokens, upload } from "@/api/client";
 import type { UploadOptions } from "@/api/client";
@@ -948,6 +952,10 @@ export const getAdminHeatmap = (country: CountryCode) =>
 
 export const getLiveMap = (country: CountryCode) =>
   api.get<LiveMap>("/admin/live/map", { query: { country_code: country } });
+
+/** **الخريطةُ الحراريّة في الخريطة الحيّة** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٢) — طبقةٌ ومدّة، ومخبوءةٌ دقيقةً في الخادم */
+export const getLiveHeat = (country: CountryCode, layer: LiveHeatLayer, period: LiveHeatPeriod) =>
+  api.get<LiveHeatCell[]>("/admin/live/heat", { query: { country_code: country, layer, period } });
 
 /** رحلةُ الكبتن الجارية ومسارُها وموضعُه الحيّ — البند ٦ (§39٫٦).
  *

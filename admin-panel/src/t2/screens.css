@@ -484,7 +484,8 @@ button.ad-live-row:focus-visible { outline: 2px solid var(--t2-accent); outline-
 @media (max-width: 639px) {
   .ad-live-note { flex-wrap: wrap; align-items: flex-start; }
   .ad-live-note-time { flex-basis: 100%; padding-inline-start: 30px; }
-  .ad-live-map { height: 320px; border-radius: 20px; }
+  /* **على الهاتف الخريطةُ هي الصفحة** (الأمرُ الثالث ٠٧/١٢) — ما بقي من الشاشة بعد الرأس، لا ٣٢٠ */
+  .ad-live-map { height: calc(100dvh - 240px); min-height: 420px; border-radius: 20px; }
 }
 
 /* ═══ A04 — سجل الرحلات ═══════════════════════════════════════════════════════════════════════════
@@ -862,3 +863,75 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 /* **«صوّر» و«اختيار ملف»** في رفع الوثائق — هدفا لمسٍ ٤٤ على الهاتف */
 .ad-doc-pick { display: inline-flex; gap: 8px; flex-shrink: 0; }
 @media (max-width: 639px) { .ad-doc-pick label { min-height: 44px; display: inline-flex; align-items: center; padding-inline: 14px; } }
+
+/* ═══ الخريطةُ الحيّة — الأمرُ الثالث (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً، `design/OWNER-2026-12-07-NIGHT-LIVE-MAP.md`) ═══════════════════════
+   الخريطةُ تملأ بطاقتَها، وفوقها: **العدّادُ** أعلى البداية، **والأدواتُ** (الحرارةُ وملءُ الشاشة) أعلى النهاية، **والمفتاحُ** أسفل البداية،
+   **وبطاقةُ المختار** في الأسفل — على الهاتف بعرض الخريطة، وأزرارُها ٤٤ ارتفاعاً لإبهام. */
+.ad-lmv { position: absolute; inset: 0; }
+.ad-lmv-counts {
+  position: absolute; top: 10px; inset-inline-start: 10px; z-index: 2;
+  display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 20px);
+}
+.ad-lmv-count {
+  padding: 6px 10px; border-radius: 999px; background: var(--t2-surface); box-shadow: var(--t2-map-car-shadow);
+  font-size: 12.5px; line-height: 1.5; color: var(--t2-muted); white-space: nowrap;
+}
+.ad-lmv-count b { margin-inline-end: 4px; font-size: 14px; color: var(--t2-text); }
+.ad-lmv-count.warn b { color: var(--t2-warning); }
+.ad-lmv-tools {
+  position: absolute; top: 52px; inset-inline-start: 10px; z-index: 2;
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px;
+}
+.ad-lmv-heat { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.ad-lmv-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
+  border: 1px solid var(--t2-line); border-radius: 999px; background: var(--t2-surface); color: var(--t2-text);
+  box-shadow: var(--t2-map-car-shadow); font-size: 13px; font-weight: 600; line-height: 1.5; cursor: pointer; text-decoration: none;
+}
+.ad-lmv-btn .t2-icon { font-size: 18px; }
+.ad-lmv-btn.on, .ad-lmv-btn.primary { border-color: var(--t2-accent); background: var(--t2-accent); color: var(--t2-on-accent, #fff); }
+.ad-lmv-heat-panel { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 16px; background: var(--t2-surface); box-shadow: var(--t2-map-car-shadow); }
+.ad-lmv-seg { display: flex; gap: 4px; }
+.ad-lmv-seg button {
+  min-height: 34px; padding: 0 10px; border: 1px solid var(--t2-line); border-radius: 999px; background: transparent;
+  color: var(--t2-muted); font-size: 12.5px; line-height: 1.5; cursor: pointer; white-space: nowrap;
+}
+.ad-lmv-seg button.on { border-color: var(--t2-accent); background: var(--t2-accent-soft); color: var(--t2-text); font-weight: 700; }
+.ad-lmv-legend {
+  position: absolute; bottom: 10px; inset-inline-start: 10px; z-index: 1;
+  display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 10px; border-radius: 12px; background: var(--t2-surface);
+  font-size: 11.5px; line-height: 1.5; color: var(--t2-muted);
+}
+.ad-lmv-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.ad-lmv-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--t2-text); }
+.ad-lmv-legend .dot.pickup { background: var(--t2-accent); }
+.ad-lmv-legend .dot.ride { background: var(--t2-success); }
+.ad-lmv-legend .dot.wait { background: var(--t2-warning); }
+.ad-lmv-card {
+  position: absolute; bottom: 10px; inset-inline-end: 10px; z-index: 3; width: min(360px, calc(100% - 20px));
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 18px; background: var(--t2-surface);
+  box-shadow: var(--t2-map-car-shadow);
+}
+.ad-lmv-card-top { display: flex; align-items: center; gap: 8px; }
+.ad-lmv-card-name { flex: 1; min-width: 0; overflow: hidden; font-size: 15px; font-weight: 700; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.ad-lmv-card-line { font-size: 12.5px; line-height: 1.6; color: var(--t2-muted); }
+.ad-lmv-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-lmv-state { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--t2-line); font-size: 11.5px; line-height: 1.6; }
+.ad-lmv-state.to_pickup { background: var(--t2-accent-soft); color: var(--t2-text); }
+.ad-lmv-state.on_ride { background: var(--t2-success); color: var(--t2-on-accent, #fff); }
+.ad-lmv-state.stale { background: var(--t2-warning); color: var(--t2-on-accent, #fff); }
+/* **في الطريق إلى الراكب** — جسمُ السيّارة بالجمر، وضوءاها بلون السطح كي لا يذوبا فيه */
+.ad-map-car.pickup { background: var(--t2-accent); }
+.ad-map-car.pickup .ad-map-car-front,
+.ad-map-car.pickup .ad-map-car-back { background: var(--t2-surface); }
+/* **بطاقةُ الرئيسيّة** — خريطةٌ قصيرةٌ بعرض البطاقة */
+.ad-home-live-map { position: relative; height: 300px; overflow: hidden; border-radius: 16px; background: var(--t2-map-land); }
+.ad-home-live-map .ad-sec-loading { padding-top: 120px; }
+.ad-lmv.compact .ad-lmv-tools { top: auto; bottom: 10px; inset-inline-start: 10px; }
+@media (max-width: 639px) {
+  /* **البطاقةُ ثابتةٌ فوق شريط التنقّل** — الخريطةُ أطولُ من الشاشة مع رأسها، فبطاقةٌ في أسفلها تقع تحت الطيّة ولا تُرى */
+  .ad-lmv-card { position: fixed; inset-inline: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); width: auto; z-index: 40; }
+  .ad-lmv-btn { min-height: 44px; }
+  .ad-lmv-legend { display: none; }
+  .ad-home-live-map { height: 240px; }
+}

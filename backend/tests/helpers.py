@@ -1086,3 +1086,19 @@ async def enable_fare_rounding(
     assert response.status_code == 200, response.text
     return response.json()
 
+
+async def grant_live_map(session_factory: Any, phone: str) -> None:
+    """**يمنح «الخريطة الحيّة» مع افتراض الدور** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٤) — صفوفُ المنح تحلّ محلَّ الافتراض كلِّه،
+    فمنحُها وحدَها يضيّق المشرفَ عليها؛ فتُكتب معها صلاحيّاتُ دوره."""
+    from sqlalchemy import select
+
+    from app.models.admin_permission import AdminPermissionGrant
+    from app.models.enums import AdminPermission
+    from app.models.user import User
+    from app.services import permissions
+
+    async with session_factory() as session:
+        user = await session.scalar(select(User).where(User.phone == phone))
+        for permission in permissions.default_for(user) | {AdminPermission.LIVE_MAP_VIEW}:
+            session.add(AdminPermissionGrant(user_id=user.id, permission=permission))
+        await session.commit()

@@ -6,6 +6,7 @@
  * الشجرة (`ARCHITECTURE.md`: «passing the latter silently returns zero»).
  */
 
+import { LIVE_MAP_VIEW, useHolds } from "@/lib/permissions";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -45,7 +46,6 @@ import {
   RIDE_STATUS_TONE,
   SUBSCRIPTION_DURATION_LABEL,
 } from "@/lib/labels";
-import { useSession } from "@/lib/session";
 import { digits } from "@/lib/utils";
 
 const CAP = 5;
@@ -385,7 +385,8 @@ const LIVE_REFRESH_MS = 5_000;
  * يفتحه**. وإخفاؤه هنا **راحةٌ لا حماية** — الخلفيةُ ترفض، كما في كلِّ اللوحة.
  */
 export function ActiveRideSection({ driverId }: { driverId: string }) {
-  const { isAdmin } = useSession();
+  // **بصلاحيّة «الخريطة الحيّة» لا بدور `admin`** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٤) — بابُه وبابُ الخريطة يحملان الشرطَ نفسَه
+  const isAdmin = useHolds(LIVE_MAP_VIEW) === true;
   // **يُلفّ الجوابُ في كائن**: `ProfileSection` تقرأ `null` «لم يصل بعد»
   // وتعرض دوّارة، **و`null` من هذا الباب تعني «لا رحلة»** — وخلطُ الحالتين
   // هو بعينه ما تحذّر منه هي في رأسها

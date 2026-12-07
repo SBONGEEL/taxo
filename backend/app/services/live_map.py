@@ -42,6 +42,14 @@ _AUDIT_DRIVER_KEY = "audit:live_map:driver:{admin_id}:{driver_id}"
 
 # ما تعرضه الخريطة من الطلبات المعلّقة — الرحلة قبل أن يقبلها أحد
 PENDING_STATUSES = (RideStatus.REQUESTED, RideStatus.SEARCHING)
+# **«في الطريق إلى الراكب»** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث، `design/OWNER-2026-12-07-NIGHT-LIVE-MAP.md`): قبلها ولم يركب الراكبُ بعد
+TO_PICKUP_STATUSES = (RideStatus.ACCEPTED, RideStatus.ARRIVED)
+# **ورحلةٌ نشطةٌ** = طلبٌ ينتظر أو رحلةٌ جارية — **وحدَها تُرسم للراكب نقطةً وخطّاً**: «لا تتبّعَ لراكبٍ بلا طلبٍ نشط»
+ACTIVE_STATUSES = (*PENDING_STATUSES, *TO_PICKUP_STATUSES, RideStatus.IN_PROGRESS, RideStatus.AT_STOP)
+#: عمرُ خبء جواب الخريطة لكلِّ دولة — ثلاثُ ثوانٍ تحت دورة الشاشة (خمس)، فلا يرى أحدٌ صورةً أقدمَ من دورة
+MAP_CACHE_SECONDS = 3
+#: سقفُ الرحلات المرسومة — حمايةٌ للصفحة والخادم معاً، لا عددٌ يُتوقّع بلوغُه
+ACTIVE_LIMIT = 500
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +74,23 @@ class LiveDriver:
     state: str
     seconds_since_update: int | None
     # **حسابُ تجربة** (SPEC §٧٦-ل) — يُرسم موسوماً **ولا يُعدّ** في «متصلون» و«متفرّغون»: الخريطةُ تُري ما يجري، والعدُّ يبقى عدَّ الشارع
+    is_test: bool = False
+    #: **السيّارةُ نصّاً** — «الصنع الطراز · اللون» لبطاقة اللمس (الأمرُ الثالث/١)
+    vehicle: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ActiveRide:
+    """**طلبٌ ينتظر أو رحلةٌ جارية** — نقطةُ الالتقاط وخطٌّ إلى الوجهة، **بلا اسمٍ ولا عنوانٍ نصّيّ** للراكب."""
+
+    ride_id: uuid.UUID
+    status: RideStatus
+    pickup_lat: float
+    pickup_lng: float
+    dropoff_lat: float | None
+    dropoff_lng: float | None
+    driver_id: uuid.UUID | None
+    created_at: object
     is_test: bool = False
 
 
@@ -105,11 +130,13 @@ def _contact(data: dict) -> int | None:
     return int(raw) if str(raw).isdigit() else None
 
 
-def _state_of(*, on_ride: bool, age: int | None, limit: int = STALE_AFTER_SECONDS) -> str:
+def _state_of(*, on_ride: bool, age: int | None, limit: int = STALE_AFTER_SECONDS, to_pickup: bool = False) -> str:
     """**«في رحلة» يسبق «شاحب»**: الأولى واقعةٌ في القاعدة، والثاني ظنٌّ من
-    صمتٍ قصير — وكبتنٌ في رحلةٍ صمت دقيقةً في نفقٍ لا يُقرأ «مفقوداً»."""
+    صمتٍ قصير — وكبتنٌ في رحلةٍ صمت دقيقةً في نفقٍ لا يُقرأ «مفقوداً».
+
+    **و«في الطريق إلى الراكب» شطرٌ من «في رحلة»** (الأمرُ الثالث/١): قبلها ولم يركب الراكب — `on_ride` يبقى صادقاً لها كما كان."""
     if on_ride:
-        return "on_ride"
+        return "to_pickup" if to_pickup else "on_ride"
     if age is None or age >= limit:
         return "stale"
     return "available"
@@ -170,6 +197,11 @@ async def drivers_now(
     ).all()
 
     limit = await stale_after(redis)
+    # **حالُ الرحلة باستعلامٍ واحدٍ للكلّ** لا لكلِّ كبتن — «في الطريق إلى الراكب» أم «في رحلة»
+    ride_ids = [driver.current_ride_id for driver in rows if driver.current_ride_id is not None]
+    ride_status: dict[uuid.UUID, RideStatus] = (
+        dict((await session.execute(select(Ride.id, Ride.status).where(Ride.id.in_(ride_ids)))).all()) if ride_ids else {}
+    )
     result: list[LiveDriver] = []
     for driver in rows:
         lat, lng, heading, category, at, seen = live[driver.id]
@@ -193,10 +225,14 @@ async def drivers_now(
                 on_ride=driver.current_ride_id is not None,
                 ride_id=driver.current_ride_id,
                 state=_state_of(
-                    on_ride=driver.current_ride_id is not None, age=silence, limit=limit
+                    on_ride=driver.current_ride_id is not None,
+                    age=silence,
+                    limit=limit,
+                    to_pickup=ride_status.get(driver.current_ride_id) in TO_PICKUP_STATUSES,
                 ),
                 seconds_since_update=age,
                 is_test=bool(driver.user.is_test),
+                vehicle=(f"{vehicle.make} {vehicle.model} · {vehicle.color}" if vehicle else None),
             )
         )
     return result
@@ -224,6 +260,33 @@ async def pending_rides(
             lat=ride.pickup_lat,
             lng=ride.pickup_lng,
             status=ride.status,
+            created_at=ride.created_at,
+            is_test=bool(is_test),
+        )
+        for ride, is_test in rows
+    ]
+
+
+async def active_rides(session: AsyncSession, *, country: CountryCode) -> list[ActiveRide]:
+    """**كلُّ طلبٍ ينتظر ورحلةٍ جارية** — بالفهرس على الحالة والدولة، وبسقف `ACTIVE_LIMIT`."""
+    rows = (
+        await session.execute(
+            select(Ride, User.is_test)
+            .join(User, Ride.rider_id == User.id)
+            .where(Ride.country_code == country, Ride.status.in_(ACTIVE_STATUSES))
+            .order_by(Ride.created_at.desc())
+            .limit(ACTIVE_LIMIT)
+        )
+    ).all()
+    return [
+        ActiveRide(
+            ride_id=ride.id,
+            status=ride.status,
+            pickup_lat=ride.pickup_lat,
+            pickup_lng=ride.pickup_lng,
+            dropoff_lat=ride.dropoff_lat,
+            dropoff_lng=ride.dropoff_lng,
+            driver_id=ride.driver_id,
             created_at=ride.created_at,
             is_test=bool(is_test),
         )

@@ -88,6 +88,8 @@ SENSITIVE: frozenset[AdminPermission] = frozenset(
         AdminPermission.DRIVERS_EXCEPTIONAL,
         # **وهديةُ حملة الإطلاق من حساب الكبتن** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً، الأمرُ الثاني/٢) — «بصلاحيّة»: تُمنح بالاسم
         AdminPermission.LAUNCH_GIFT_GRANT,
+        # **والخريطةُ الحيّة** (الأمرُ الثالث/٤) — أسماءٌ ومواقعُ آنيّة: «المالكُ ومن له الصلاحيّة وحدَهم»
+        AdminPermission.LIVE_MAP_VIEW,
     }
 )
 

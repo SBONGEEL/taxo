@@ -108,6 +108,8 @@ async def test_the_twelve_are_declared_and_admin_holds_them_all() -> None:
         "country.dz",
         # **«منح هدية الحملة»** (الأمرُ الثاني/٢، §١٣٩-ب) — خارجَ افتراض `admin`: «بصلاحيّة»
         "drivers.launch_gift",
+        # **«الخريطة الحيّة»** (الأمرُ الثالث/٤، §١٣٩-ج) — حسّاسة: «المالكُ ومن له الصلاحيّة وحدَهم»
+        "live_map.view",
     }
     assert permissions_service.DEFAULTS[UserRole.ADMIN] == (
         permissions_service.ALL - permissions_service.SENSITIVE
@@ -123,6 +125,7 @@ async def test_the_twelve_are_declared_and_admin_holds_them_all() -> None:
         AdminPermission.STATS_VIEW,
         AdminPermission.DRIVERS_EXCEPTIONAL,
         AdminPermission.LAUNCH_GIFT_GRANT,
+        AdminPermission.LIVE_MAP_VIEW,
     }
     assert permissions_service.DEFAULTS[UserRole.SUPPORT] == {
         AdminPermission.READ_ONLY,

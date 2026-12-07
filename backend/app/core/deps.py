@@ -282,6 +282,8 @@ def _perm(permission: "AdminPermission"):
 
 
 SettingsWriter = Annotated[User, _perm(AdminPermission.SETTINGS_WRITE)]
+# **الخريطةُ الحيّة** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٤): «المالكُ ومن له صلاحيّةُ الخريطة الحيّة وحدَهم» — تحلّ محلَّ `AdminUser` على بابيها
+LiveMapViewer = Annotated[User, _perm(AdminPermission.LIVE_MAP_VIEW)]
 UsersManager = Annotated[User, _perm(AdminPermission.USERS_MANAGE)]
 FinanceManager = Annotated[User, _perm(AdminPermission.FINANCE_MANAGE)]
 GrowthManager = Annotated[User, _perm(AdminPermission.GROWTH_MANAGE)]

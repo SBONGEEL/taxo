@@ -24,9 +24,18 @@
  * **وبلغة «TaxoMap»** (A03): الأرضُ والطرقُ من رموز الهوية (`lib/taxo-map`)، **والكبتنُ سيارةُ الهوية** تدور مع اتجاه سيره —
  * جسمُها بلون حاله (متفرّغٌ بلون النصّ، وفي رحلةٍ بالنجاح، ومَن توقّف بثُّه بالتنبيه خافتاً)، **والمختارُ بهالةِ الجمر**،
  * والطلبُ المنتظرُ حلقةٌ بالتنبيه. **والحالُ والاسمُ في التلميح كما كانا**، والقائمةُ إلى الجانب تقولهما نصّاً.
+ *
+ * **والأمرُ الثالث** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً، `design/OWNER-2026-12-07-NIGHT-LIVE-MAP.md`) أضاف أربعة:
+ * 1. **أربعُ حالاتٍ للكبتن**: متاحٌ بلون النصّ · **في الطريق إلى الراكب بلون الجمر** · في رحلةٍ بالنجاح · توقّف بثُّه بالتنبيه خافتاً.
+ * 2. **تجميعُ العلامات عند التصغير**: مصدرٌ GeoJSON مجمَّعٌ (`cluster`) يرسم دوائرَ بعددها، **وسيّاراتُ DOM للنقاط المنفردة وحدَها** —
+ *    يُسأل المصدرُ بعد كلِّ حركةٍ أيُّ النقاط منفردةٌ الآن (`querySourceFeatures`). ولمسُ دائرةٍ يقرّب إلى حيث تنفكّ.
+ * 3. **الرحلاتُ طبقاتُ GL لا عناصرُ DOM**: نقطةُ الالتقاط (تنتظر بالتنبيه، جاريةٌ بالنجاح) **وخطٌّ متقطّعٌ إلى الوجهة** —
+ *    مئةُ رحلةٍ دائرةٌ وخطٌّ في طبقتين لا مئتا عنصرٍ في الصفحة. ولمسُ النقطة يختار الرحلة.
+ * 4. **اللمسُ يختار ولا يفتح**: الاختيارُ يرفع بطاقةً فوق الخريطة (`LiveMapView`) بالاسم والسيّارة والحال وزرِّ الملفّ.
+ * **وكلُّها تعود مع كلِّ ستايل** (`style.load`) كالحرارة — تبديلُ السمة يمسح المصادرَ والطبقات.
  */
-
 import mapboxgl from "mapbox-gl";
+import type { GeoJSONSource, Map as MapboxMap } from "mapbox-gl";
 import { foldedAttribution } from "@/lib/map-attribution";
 import { useEffect, useRef } from "react";
 
@@ -37,21 +46,35 @@ import "mapbox-gl/dist/mapbox-gl.css";
 // عند أوّل استيرادٍ أياً كانت صيغتُه، فيسبق كلَّ `new mapboxgl.Map` هنا.
 import { MAP_LANGUAGE } from "@/lib/map-rtl";
 
-import type { LiveDriver, LivePendingRide } from "@/api/types";
+import type { LiveActiveRide, LiveDriver } from "@/api/types";
 import { MAP_STYLE_DARK, MAP_STYLE_LIGHT, taxoLook } from "@/lib/taxo-map";
 import { useTheme } from "@/lib/theme";
 import { drawHeat, type HeatPoint } from "@/lib/heat-layer";
+
+export type LiveSelection = { kind: "driver"; id: string } | { kind: "ride"; id: string };
 
 interface Props {
   token: string | null;
   center: { lat: number; lng: number };
   drivers: LiveDriver[];
-  pendingRides: LivePendingRide[];
-  selected: string | null;
-  onSelect: (driverId: string | null) => void;
+  /** **الطلباتُ المنتظرةُ والرحلاتُ الجارية** — نقطةٌ وخطٌّ إلى الوجهة */
+  rides: LiveActiveRide[];
+  selected: LiveSelection | null;
+  onSelect: (selection: LiveSelection | null) => void;
   /** **خريطةُ الطلب** (البند ١٨) — نقاطٌ موزونة، و`null` لا طبقة. */
   heat?: HeatPoint[] | null;
+  /** خريطةُ الرئيسيّة الصغيرة — تقريبٌ أبعد */
+  compact?: boolean;
 }
+
+const DRIVERS = "live-drivers";
+const CLUSTERS = "live-clusters";
+const CLUSTER_COUNT = "live-cluster-count";
+const RIDE_POINTS = "live-ride-points";
+const RIDE_LINES = "live-ride-lines";
+/** فوق هذا التقريب لا تجميع — كلُّ كبتنٍ سيّارتُه */
+const CLUSTER_MAX_ZOOM = 12;
+const WAITING = new Set(["requested", "searching"]);
 
 /** غلافُ العلامة **يملكه mapbox**، والشكلُ في ابنٍ داخله.
  *
@@ -65,15 +88,22 @@ function markerShell(): HTMLElement {
   return shell;
 }
 
+const STATE_CLASS: Record<LiveDriver["state"], string> = {
+  available: "free",
+  to_pickup: "pickup",
+  on_ride: "ride",
+  stale: "stale",
+};
+
 /** يضبط شكلَ علامةٍ قائمة بدل بنائها — انظر ملاحظة «تُحدَّث ولا تُعاد» أعلاه.
  *
- * **ثلاثُ حالاتٍ لا اثنتان**: «شاحبٌ» ليس «متفرّغاً» — بثُّه توقّف ومفتاحُ حضوره على وشك الانقضاء، فيختفي من الخريطة بلا
+ * **أربعُ حالات**: «شاحبٌ» ليس «متفرّغاً» — بثُّه توقّف ومفتاحُ حضوره على وشك الانقضاء، فيختفي من الخريطة بلا
  * أن يتحرك شيء. ومن يقرؤه متفرّغاً يبني عليه قراراً وهو غيرُ موجود. **والاتّجاهُ من بثّه** (`heading`)، وغيابُه شمالٌ لا عطب. */
 function paintDriver(shell: HTMLElement, driver: LiveDriver, selected: boolean) {
   const face = shell.firstElementChild as HTMLElement;
   face.className = [
     "ad-map-car",
-    driver.state === "on_ride" ? "ride" : driver.state === "stale" ? "stale" : "free",
+    STATE_CLASS[driver.state] ?? "free",
     // **حسابُ التجربة يُرسم موسوماً** (SPEC §٧٦-ل) — إطارٌ متقطّعٌ يميّزه عن كبتنٍ في الشارع
     driver.is_test ? "test" : "",
     selected ? "on" : "",
@@ -82,7 +112,6 @@ function paintDriver(shell: HTMLElement, driver: LiveDriver, selected: boolean) 
   if (!face.firstElementChild) {
     face.innerHTML = '<i class="ad-map-car-front"></i><i class="ad-map-car-back"></i>';
   }
-  // الاسمُ كاملاً في التلميح، وفي القائمة الجانبية معه الرقم واللوحة
   const label = driver.is_test ? `تجربة — ${driver.name}` : driver.name;
   face.title =
     driver.state === "stale" && driver.seconds_since_update !== null
@@ -90,36 +119,158 @@ function paintDriver(shell: HTMLElement, driver: LiveDriver, selected: boolean) 
       : label;
 }
 
-function pendingElement(isTest: boolean): HTMLElement {
-  const shell = markerShell();
-  const face = shell.firstElementChild as HTMLElement;
-  face.className = isTest ? "ad-map-wait test" : "ad-map-wait";
-  face.title = isTest ? "تجربة — طلبٌ بانتظار سائق" : "طلبٌ بانتظار سائق";
-  return shell;
+/** لونٌ من رموز الهوية — طبقاتُ GL لا تقرأ متغيّراتِ CSS، فتُقرأ من العنصر وتُمرَّر قيمة */
+function token(host: HTMLElement, name: string, fallback: string): string {
+  return getComputedStyle(host).getPropertyValue(name).trim() || fallback;
 }
 
-export function LiveCanvas({
-  token,
-  center,
-  drivers,
-  pendingRides,
-  selected,
-  onSelect,
-  heat = null,
-}: Props) {
+function driversData(drivers: LiveDriver[]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: drivers.map((driver) => ({
+      type: "Feature",
+      properties: { id: driver.driver_id },
+      geometry: { type: "Point", coordinates: [driver.lng, driver.lat] },
+    })),
+  };
+}
+
+function ridePoints(rides: LiveActiveRide[]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: rides.map((ride) => ({
+      type: "Feature",
+      properties: { id: ride.ride_id, waiting: WAITING.has(ride.status) ? 1 : 0, test: ride.is_test ? 1 : 0 },
+      geometry: { type: "Point", coordinates: [ride.pickup_lng, ride.pickup_lat] },
+    })),
+  };
+}
+
+function rideLines(rides: LiveActiveRide[]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: rides
+      .filter((ride) => ride.dropoff_lat !== null && ride.dropoff_lng !== null)
+      .map((ride) => ({
+        type: "Feature",
+        properties: { id: ride.ride_id, waiting: WAITING.has(ride.status) ? 1 : 0 },
+        geometry: {
+          type: "LineString",
+          coordinates: [
+            [ride.pickup_lng, ride.pickup_lat],
+            [ride.dropoff_lng as number, ride.dropoff_lat as number],
+          ],
+        },
+      })),
+  };
+}
+
+/** **المصادرُ والطبقاتُ مرّةً لكلِّ ستايل** — وتُملأ ببياناتها الحاليّة */
+function ensureLayers(instance: MapboxMap, host: HTMLElement, drivers: LiveDriver[], rides: LiveActiveRide[]) {
+  const accent = token(host, "--t2-accent", "#ff6a2b");
+  const success = token(host, "--t2-success", "#1f9d55");
+  const warning = token(host, "--t2-warning", "#e0a400");
+  const surface = token(host, "--t2-surface", "#ffffff");
+  const onAccent = token(host, "--t2-on-accent", "#ffffff");
+
+  if (!instance.getSource(RIDE_LINES)) {
+    instance.addSource(RIDE_LINES, { type: "geojson", data: rideLines(rides) });
+    instance.addLayer({
+      id: RIDE_LINES,
+      type: "line",
+      source: RIDE_LINES,
+      paint: {
+        "line-color": ["case", ["==", ["get", "waiting"], 1], warning, success],
+        "line-width": 2.5,
+        "line-opacity": 0.85,
+        "line-dasharray": [1.5, 1.5],
+      },
+    });
+  }
+  if (!instance.getSource(RIDE_POINTS)) {
+    instance.addSource(RIDE_POINTS, { type: "geojson", data: ridePoints(rides) });
+    instance.addLayer({
+      id: RIDE_POINTS,
+      type: "circle",
+      source: RIDE_POINTS,
+      paint: {
+        "circle-radius": ["case", ["==", ["get", "waiting"], 1], 8, 6],
+        "circle-color": ["case", ["==", ["get", "waiting"], 1], warning, success],
+        "circle-stroke-color": surface,
+        "circle-stroke-width": 2.5,
+        "circle-opacity": ["case", ["==", ["get", "test"], 1], 0.55, 1],
+      },
+    });
+  }
+  if (!instance.getSource(DRIVERS)) {
+    instance.addSource(DRIVERS, {
+      type: "geojson",
+      data: driversData(drivers),
+      cluster: true,
+      clusterRadius: 46,
+      clusterMaxZoom: CLUSTER_MAX_ZOOM,
+    });
+    instance.addLayer({
+      id: CLUSTERS,
+      type: "circle",
+      source: DRIVERS,
+      filter: ["has", "point_count"],
+      paint: {
+        "circle-color": accent,
+        "circle-opacity": 0.92,
+        "circle-stroke-color": surface,
+        "circle-stroke-width": 3,
+        "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 26],
+      },
+    });
+    instance.addLayer({
+      id: CLUSTER_COUNT,
+      type: "symbol",
+      source: DRIVERS,
+      filter: ["has", "point_count"],
+      layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 13, "text-allow-overlap": true },
+      paint: { "text-color": onAccent },
+    });
+  }
+}
+
+export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, onSelect, heat = null, compact = false }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
-  const driverMarkers = useRef(new Map<string, mapboxgl.Marker>());
-  const rideMarkers = useRef(new Map<string, mapboxgl.Marker>());
+  const driverMarkers = useRef(new Map<string, { marker: mapboxgl.Marker; shown: boolean }>());
   const { dark } = useTheme();
   // **الستايلُ المعروضُ الآن** — يُقارَن به قبل التبديل (تحت)
   const shown = useRef<string | null>(null);
   const heatRef = useRef(heat);
   heatRef.current = heat;
+  const driversRef = useRef(drivers);
+  driversRef.current = drivers;
+  const ridesRef = useRef(rides);
+  ridesRef.current = rides;
+  const selectRef = useRef(onSelect);
+  selectRef.current = onSelect;
+
+  /** **أيُّ الكباتن منفردٌ الآن** — سيّارتُه على الخريطة، والمجمَّعُ داخل دائرته */
+  const syncMarkers = useRef(() => {});
+  syncMarkers.current = () => {
+    const instance = map.current;
+    if (!instance || !instance.getSource(DRIVERS)) return;
+    const loose = new Set(
+      instance
+        .querySourceFeatures(DRIVERS, { filter: ["!", ["has", "point_count"]] })
+        .map((feature) => String(feature.properties?.id ?? "")),
+    );
+    for (const [id, entry] of driverMarkers.current) {
+      const want = loose.has(id);
+      if (want && !entry.shown) entry.marker.addTo(instance);
+      if (!want && entry.shown) entry.marker.remove();
+      entry.shown = want;
+    }
+  };
 
   useEffect(() => {
-    if (!token || !holder.current || map.current) return;
-    mapboxgl.accessToken = token;
+    if (!mapToken || !holder.current || map.current) return;
+    mapboxgl.accessToken = mapToken;
     const host = holder.current;
     const style = dark ? MAP_STYLE_DARK : MAP_STYLE_LIGHT;
     shown.current = style;
@@ -128,7 +279,7 @@ export function LiveCanvas({
       style,
       language: MAP_LANGUAGE,
       center: [center.lng, center.lat],
-      zoom: 11,
+      zoom: compact ? 10 : 11,
       attributionControl: false,
     });
     foldedAttribution(instance, mapboxgl.AttributionControl);
@@ -138,17 +289,39 @@ export function LiveCanvas({
       taxoLook(instance, host);
       // **وخريطةُ الطلب تعود مع كلِّ ستايل** — تبديلُ السمة يمسحها كما يمسح الصبغ
       if (heatRef.current) drawHeat(instance, heatRef.current);
+      ensureLayers(instance, host, driversRef.current, ridesRef.current);
     });
+    instance.on("moveend", () => syncMarkers.current());
+    instance.on("sourcedata", (event) => {
+      if (event.sourceId === DRIVERS && event.isSourceLoaded) syncMarkers.current();
+    });
+    instance.on("click", CLUSTERS, (event) => {
+      const feature = event.features?.[0];
+      const clusterId = feature?.properties?.cluster_id;
+      if (!feature || clusterId === undefined) return;
+      const source = instance.getSource(DRIVERS) as GeoJSONSource | undefined;
+      source?.getClusterExpansionZoom(clusterId, (error, zoom) => {
+        if (error || zoom === null || zoom === undefined) return;
+        instance.easeTo({ center: (feature.geometry as GeoJSON.Point).coordinates as [number, number], zoom });
+      });
+    });
+    instance.on("click", RIDE_POINTS, (event) => {
+      const id = event.features?.[0]?.properties?.id;
+      if (id) selectRef.current({ kind: "ride", id: String(id) });
+    });
+    for (const layer of [CLUSTERS, RIDE_POINTS]) {
+      instance.on("mouseenter", layer, () => (instance.getCanvas().style.cursor = "pointer"));
+      instance.on("mouseleave", layer, () => (instance.getCanvas().style.cursor = ""));
+    }
     return () => {
       map.current?.remove();
       map.current = null;
       driverMarkers.current.clear();
-      rideMarkers.current.clear();
     };
     // التوكن والمركز الأولّيان وحدهما ينشئان الخريطة — وإلا أُعيد بناؤها
     // كلما تحرّك المشرف
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [mapToken]);
 
   // **يُبدَّل الستايلُ حين تتبدّل السمةُ لا عند التركيب** (قِيس في المرحلة الثانية): كان يُنادى بالستايل نفسِه أوّلَ مرّة، **و`setStyle`
   // بالستايل نفسِه «يُفرّق» عليه** — فيعيد ألوانَ Mapbox فوق صبغ «TaxoMap» ولا يطلق `style.load` يعيده (بقيت الخريطةُ الفاتحةُ رماديّة).
@@ -166,84 +339,78 @@ export function LiveCanvas({
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
-    const apply = () => drawHeat(instance, heat);
+    const apply = () => {
+      drawHeat(instance, heat);
+      // **الحرارةُ تحت الرحلات** — طبقةٌ تُضاف بعدها تغطّي نقاطَها
+      if (heat && instance.getLayer(RIDE_LINES)) instance.moveLayer("taxo-heat", RIDE_LINES);
+    };
     if (instance.isStyleLoaded()) apply();
     else instance.once("idle", apply);
   }, [heat]);
 
+  // **الكباتن**: المصدرُ المجمَّعُ يُملأ، والسيّارةُ تُحدَّث ولا تُعاد، **وتظهر حين تنفرد**
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
+    (instance.getSource(DRIVERS) as GeoJSONSource | undefined)?.setData(driversData(drivers));
 
     const seen = new Set<string>();
     for (const driver of drivers) {
       seen.add(driver.driver_id);
-      const marker = driverMarkers.current.get(driver.driver_id);
-      if (marker) {
-        marker.setLngLat([driver.lng, driver.lat]);
-        paintDriver(marker.getElement(), driver, selected === driver.driver_id);
+      const isOn = selected?.kind === "driver" && selected.id === driver.driver_id;
+      const entry = driverMarkers.current.get(driver.driver_id);
+      if (entry) {
+        entry.marker.setLngLat([driver.lng, driver.lat]);
+        paintDriver(entry.marker.getElement(), driver, isOn);
         continue;
       }
       const element = markerShell();
-      element.addEventListener("click", () => onSelect(driver.driver_id));
-      paintDriver(element, driver, selected === driver.driver_id);
-      driverMarkers.current.set(
-        driver.driver_id,
-        // **الموضع قبل `addTo`**: الإضافة ترسم فوراً وتقرأ إحداثياتِ العلامة،
-        // فعلامةٌ بلا موضعٍ تُسقط الشاشة كلَّها — وهو ما وقع فعلاً
-        new mapboxgl.Marker({ element })
-          .setLngLat([driver.lng, driver.lat])
-          .addTo(instance),
-      );
+      element.addEventListener("click", (event) => {
+        event.stopPropagation();
+        selectRef.current({ kind: "driver", id: driver.driver_id });
+      });
+      paintDriver(element, driver, isOn);
+      // **الموضع قبل `addTo`**: الإضافة ترسم فوراً وتقرأ إحداثياتِ العلامة، فعلامةٌ بلا موضعٍ تُسقط الشاشة كلَّها — وهو ما وقع فعلاً.
+      // **ولا `addTo` هنا**: `syncMarkers` يضيفها حين تنفرد
+      driverMarkers.current.set(driver.driver_id, {
+        marker: new mapboxgl.Marker({ element }).setLngLat([driver.lng, driver.lat]),
+        shown: false,
+      });
     }
-    for (const [id, marker] of driverMarkers.current) {
+    for (const [id, entry] of driverMarkers.current) {
       if (!seen.has(id)) {
-        marker.remove();
+        entry.marker.remove();
         driverMarkers.current.delete(id);
       }
     }
-  }, [drivers, selected, onSelect]);
+    syncMarkers.current();
+  }, [drivers, selected]);
 
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
+    (instance.getSource(RIDE_POINTS) as GeoJSONSource | undefined)?.setData(ridePoints(rides));
+    (instance.getSource(RIDE_LINES) as GeoJSONSource | undefined)?.setData(rideLines(rides));
+  }, [rides]);
 
-    const seen = new Set<string>();
-    for (const ride of pendingRides) {
-      seen.add(ride.ride_id);
-      const existing = rideMarkers.current.get(ride.ride_id);
-      if (existing) {
-        existing.setLngLat([ride.lng, ride.lat]);
-        continue;
-      }
-      rideMarkers.current.set(
-        ride.ride_id,
-        new mapboxgl.Marker({ element: pendingElement(ride.is_test) })
-          .setLngLat([ride.lng, ride.lat])
-          .addTo(instance),
-      );
-    }
-    for (const [id, marker] of rideMarkers.current) {
-      if (!seen.has(id)) {
-        marker.remove();
-        rideMarkers.current.delete(id);
-      }
-    }
-  }, [pendingRides]);
-
-  // التوسيطُ على من اختاره المشرف يقع **مرةً عند الاختيار** لا عند كل استعلام:
+  // التوسيطُ على ما اختاره المشرف يقع **مرةً عند الاختيار** لا عند كل استعلام:
   // خريطةٌ تعيد التوسيط كل خمس ثوانٍ تنتزع التحكم من يده وهو ينظر
   const flownTo = useRef<string | null>(null);
   useEffect(() => {
-    if (selected === flownTo.current) return;
-    flownTo.current = selected;
-    const driver = drivers.find((row) => row.driver_id === selected);
-    if (driver) {
-      map.current?.flyTo({ center: [driver.lng, driver.lat], zoom: 14 });
+    const key = selected ? `${selected.kind}:${selected.id}` : null;
+    if (key === flownTo.current) return;
+    flownTo.current = key;
+    if (!selected) return;
+    if (selected.kind === "driver") {
+      const driver = drivers.find((row) => row.driver_id === selected.id);
+      if (driver) map.current?.flyTo({ center: [driver.lng, driver.lat], zoom: Math.max(14, CLUSTER_MAX_ZOOM + 1) });
+    } else {
+      const ride = rides.find((row) => row.ride_id === selected.id);
+      if (ride) map.current?.flyTo({ center: [ride.pickup_lng, ride.pickup_lat], zoom: 14 });
     }
-  }, [selected, drivers]);
+  }, [selected, drivers, rides]);
 
-  if (!token) {
+  if (!mapToken) {
     return (
       <div className="ad-map-off">
         <p>
