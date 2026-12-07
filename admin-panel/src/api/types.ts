@@ -4449,3 +4449,26 @@ export interface AudienceRow {
   city_id: string | null;
   app_version: string | null;
 }
+
+/** **خريطةُ الكباتن والطلب** (البند ١٣، SPEC §١٢٩) — أعدادٌ مجمَّعةٌ في خلايا ومدن، لا موضعَ كبتنٍ ولا اسم. */
+export interface CaptainMapCell {
+  lat: number;
+  lng: number;
+  online: number;
+  requests: number;
+  unserved: number;
+}
+export interface CaptainMapCity {
+  city_id: string | null;
+  name: string;
+  registered: number;
+  approved: number;
+  pending: number;
+}
+export interface CaptainMap {
+  days: number;
+  online_total: number;
+  requests_total: number;
+  cells: CaptainMapCell[];
+  cities: CaptainMapCity[];
+}

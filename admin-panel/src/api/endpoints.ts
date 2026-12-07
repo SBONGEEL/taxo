@@ -3187,3 +3187,11 @@ export const createStaffAccount = (body: {
   permissions: string[];
 }) =>
   api.post<{ user_id: string; username: string; temporary_password: string; permissions: string[] }>("/admin/staff", body);
+
+// ── **خريطةُ الكباتن والطلب، وتصديرُها CSV** (البند ١٣، SPEC §١٢٩) — التصديرُ مدقَّقٌ في الخادم
+export const getCaptainMap = (country: import("@/api/types").CountryCode, days: number) =>
+  api.get<import("@/api/types").CaptainMap>("/admin/captains-map", { query: { country_code: country, days } });
+export const exportCaptainMap = (country: import("@/api/types").CountryCode, kind: "cells" | "cities", days: number) =>
+  api.get<{ filename: string; csv: string; rows: number }>("/admin/captains-map/export", {
+    query: { country_code: country, kind, days },
+  });
