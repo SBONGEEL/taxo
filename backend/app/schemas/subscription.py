@@ -59,6 +59,8 @@ class AdminSubscriptionCreate(BaseModel):
     # **«عدد أيام» و«سفير TAXO»** (SPEC §١١١-د/٤) — واحدٌ منهما أو لا شيء، والمبلغُ معهما يُكتب صراحةً (ما قُبض أو صفر)
     days: int | None = Field(default=None, ge=1, le=365)
     permanent: bool = False
+    #: **«بلا عمولة»** للمنحة المجّانيّة (البند ١٥، §١٣٢)
+    zero_commission: bool = False
 
 
 class AdminSubscriptionPreviewIn(BaseModel):

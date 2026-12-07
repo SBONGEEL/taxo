@@ -7,6 +7,7 @@ from app.routers import (
     admin_account_create,
     admin_audience,
     admin_staff_create,
+    admin_subscription_bulk,
     admin_captain_map,
     catalog,
     admin_campaigns,
@@ -213,6 +214,8 @@ api_router.include_router(admin_stats.router)
 api_router.include_router(admin_finance_summary.router)
 # **«المالية العامة» وأسعارُ الصرف** (SPEC §٧٤-أ/٩) — الدولُ متجاورةً كلٌّ بعملته، والمجموعُ التقريبيُّ الموسوم
 api_router.include_router(admin_finance_overview.router)
+# **قبل `/admin/subscriptions`** — مسارُ `bulk-days` لا يُقرأ معرّفَ اشتراك (البند ١٦)
+api_router.include_router(admin_subscription_bulk.router)
 api_router.include_router(admin_subscriptions.router)
 api_router.include_router(admin_account.router)
 api_router.include_router(admin_campaigns.router)

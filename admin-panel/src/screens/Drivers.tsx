@@ -93,6 +93,7 @@ import {
   RequestAllButton,
 } from "@/components/ExceptionalApproval";
 import { AdminDocumentUpload } from "@/components/AdminDocumentUpload";
+import { BulkDaysCard, GrantSubscriptionCard } from "@/components/SubscriptionGrants";
 import { Deactivations } from "@/components/Deactivations";
 import { PendingDeletions } from "@/components/PendingDeletions";
 import { Shell } from "@/components/Shell";
@@ -323,6 +324,8 @@ export function DriversScreen() {
   // **«معتمد دون وثائق» وحدَهم** (البند ١) — محورٌ ثالثٌ مستقلٌّ كأخيه
   const [exceptionalOnly, setExceptionalOnly] = useState(false);
   const [rows, setRows] = useState<AdminDriverRow[] | null>(null);
+  // **الاختيارُ للأيّام الجماعيّة** (البند ١٦)
+  const [picked, setPicked] = useState<Set<string>>(new Set());
   const search = useSearch();
   const [open, setOpen] = useState<AdminDriverRow | null>(null);
 
@@ -532,6 +535,19 @@ export function DriversScreen() {
               </span>
 
               <span className="ad-row-end">
+                <input
+                  type="checkbox"
+                  aria-label={`اختر ${row.name}`}
+                  checked={picked.has(row.driver_id)}
+                  onChange={(event) =>
+                    setPicked((current) => {
+                      const next = new Set(current);
+                      if (event.target.checked) next.add(row.driver_id);
+                      else next.delete(row.driver_id);
+                      return next;
+                    })
+                  }
+                />
                 <Button
                   size="sm"
                   variant="secondary"
@@ -560,6 +576,15 @@ export function DriversScreen() {
         />
       ) : null}
       {country ? <DocumentSettingsCard country={country} /> : null}
+      {isAdmin ? (
+        <BulkDaysCard
+          country={country}
+          selected={[...picked]}
+          visibleIds={(rows ?? []).map((row) => row.driver_id)}
+          onSelectAll={() => setPicked(new Set((rows ?? []).map((row) => row.driver_id)))}
+          onClear={() => setPicked(new Set())}
+        />
+      ) : null}
       <div className="ad-section-gap" />
       <PendingDeletions onError={setError} />
       <Deactivations onError={setError} />
@@ -970,6 +995,9 @@ export function DriverDrawer({
         </div>
 
         <ExceptionalCard driverId={row.driver_id} onChanged={onDone} />
+
+        {/* **منحُ اشتراكٍ من الملفّ** (البند ١٥) */}
+        {canDecide ? <GrantSubscriptionCard driverId={row.driver_id} country={row.country_code ?? null} onDone={onDone} /> : null}
 
         {/* **رفعُ وثائق عنه** (البند ٩) — تدخل المراجعةَ في هذا الدرج نفسِه */}
         <AdminDocumentUpload driverId={row.driver_id} onUploaded={() => void load()} />

@@ -313,4 +313,5 @@ from app.models.commitment import (  # noqa: F401  — نقاطُ الالتزا
     SubscriptionCreditEntry,
 )
 from app.models.launch_campaign import LaunchCampaign, LaunchCampaignGrant  # noqa: F401  — حملةُ الإطلاق (§١١٤-ج)
+from app.models.subscription_grant_batch import SubscriptionGrantBatch, SubscriptionGrantBatchItem  # noqa: F401  — أيّامٌ جماعيّة (§١٣٢)
 from app.models.rider_offer import PartnerCoupon, RiderOfferEntitlement, RiderPerks  # noqa: F401  — عروضُ الركاب (§١١٤-د)

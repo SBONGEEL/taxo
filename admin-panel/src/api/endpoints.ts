@@ -1097,7 +1097,41 @@ export const recordSubscription = (payload: {
   days?: number | null;
   /** **«سفير TAXO»** — للمالك وحدَه. */
   permanent?: boolean;
+  /** **«بلا عمولة»** للمنحة بمبلغ صفر (البند ١٥، §١٣٢). */
+  zero_commission?: boolean;
 }) => api.post<Subscription>("/admin/subscriptions", payload);
+
+// ── **أيّامٌ مجّانيّةٌ جماعيّة** (البند ١٦، SPEC §١٣٢)
+export interface BulkDaysRow {
+  driver_id: string;
+  name: string;
+  current_until: string | null;
+  new_until: string;
+}
+export interface BulkDaysBatch {
+  id: string;
+  days: number;
+  reason: string;
+  zero_commission: boolean;
+  count: number;
+  created_at: string;
+  undone_at: string | null;
+}
+export const previewBulkDays = (payload: { country_code: CountryCode; driver_ids: string[]; days: number }) =>
+  api.post<{ count: number; rows: BulkDaysRow[] }>("/admin/subscriptions/bulk-days/preview", payload);
+export const grantBulkDays = (payload: {
+  country_code: CountryCode;
+  driver_ids: string[];
+  days: number;
+  plan_id: string;
+  reason: string;
+  zero_commission: boolean;
+  notify: boolean;
+}) => api.post<BulkDaysBatch>("/admin/subscriptions/bulk-days", payload);
+export const listBulkDays = (country: CountryCode) =>
+  api.get<BulkDaysBatch[]>("/admin/subscriptions/bulk-days", { query: { country_code: country } });
+export const undoBulkDays = (batchId: string, reason: string) =>
+  api.post<BulkDaysBatch>(`/admin/subscriptions/bulk-days/${batchId}/undo`, { reason });
 
 /** **ما سيُكتب قبل أن يُكتب** (SPEC §١١١-د/٤): من متى إلى متى، والمقترَحُ تلميحاً — قراءةٌ بلا أثر. */
 export const previewSubscription = (payload: {

@@ -754,8 +754,12 @@ async def record_manual(
     actor: User,
     days: int | None = None,
     permanent: bool = False,
+    zero_commission: bool = False,
 ) -> DriverSubscription:
     """اشتراكٌ قبضته الإدارة كاشاً أو كليكاً فسجّلته (SPEC القسم 8/13.5).
+
+    **و«بلا عمولة» اختياريّاً للمنحة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البندان ١٥ و١٦، SPEC §١٣٢): نسبةٌ مجمَّدةٌ صفراً على الصفّ من مسار حملة
+    الإطلاق نفسِه (`commission_override`) — **للمنحة بمبلغ صفرٍ وحدَها**، لا لاشتراكٍ مدفوع.
 
     يُنشأ مؤكداً لأنه لا يُنشأ إلا بعد وصول المال — كما ينشئ الموظفُ شحنةَ
     الكاش مؤكدةً في `topups.create_confirmed`. `amount_paid` يقبل قيمةً مغايرةً
@@ -769,6 +773,8 @@ async def record_manual(
         raise InvalidInput("هذه القناة لا تُسجَّل من اللوحة")
 
     gift = days is not None or permanent
+    if zero_commission and not (gift and amount_paid is not None and amount_paid == 0):
+        raise InvalidInput("«بلا عمولة» للمنحة المجّانيّة وحدَها (عدد أيامٍ أو دائم بمبلغ صفر)", field="zero_commission")
     if gift:
         _validate_gift(days, permanent)
         if not await gifts_enabled(session, user.country_code):
@@ -832,8 +838,14 @@ async def record_manual(
         price=None if gift else price,
         days=days,
         permanent=permanent,
+        commission_override=Decimal("0") if zero_commission else None,
     )
     details: dict[str, object] = {"driver_id": str(driver.id), "method": method.value}
+    if zero_commission:
+        details["zero_commission"] = True
+    if gift and clean_reference:
+        # **سببُ المنحة** (البند ١٥) — لا مرجعُ إيصالٍ لاشتراكٍ مدفوع (القسم 14: الأسماءُ لا القيم)
+        details["reason"] = clean_reference
     if days is not None:
         details["days"] = days
     if permanent:

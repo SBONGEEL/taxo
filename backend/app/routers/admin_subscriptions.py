@@ -120,6 +120,7 @@ async def record_subscription(
         actor=admin,
         days=payload.days,
         permanent=payload.permanent,
+        zero_commission=payload.zero_commission,
     )
     await session.commit()
     if payload.permanent or payload.days is not None:
