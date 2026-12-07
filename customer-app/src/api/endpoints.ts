@@ -1152,3 +1152,7 @@ export const openPlacesTiles = () => `${API_URL}/map/tiles/places/{z}/{x}/{y}.pb
 
 /** **عروضُ الراكب** (SPEC §١١٤-د) — ما ينطبق عليه بلا رمز، وكوبوناتُ المحلّات الشريكة، وشارةُ «راكب مميّز». والقيمُ كما ضبطها المشرف. */
 export const getMyRiderOffers = () => api.get<MyRiderOffers>("/rider-offers");
+
+/** **تغييرُ كلمة المرور المؤقّتة** (البند ٩، SPEC §١٢٦) */
+export const changeMyPassword = (current_password: string, new_password: string) =>
+  api.put<void>("/account/password", { current_password, new_password });

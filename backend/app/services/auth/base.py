@@ -134,7 +134,10 @@ async def create_account(
 
     if user.role is UserRole.DRIVER:
         # ملف الكبتن يُنشأ فوراً بحالة pending بانتظار مراجعة المستندات
-        session.add(Driver(user_id=user.id))
+        from app.services import catalog
+
+        city = await catalog.city_for(session, data.city_id, data.country_code) if data.city_id else None
+        session.add(Driver(user_id=user.id, city_id=city.id if city else None))
         await session.flush()
 
     # الرمزُ الذي جاء به — إن جاء. **والإسنادُ لا يُفحص استحقاقُه هنا**:

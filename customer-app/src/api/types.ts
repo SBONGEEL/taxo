@@ -142,6 +142,8 @@ export interface User {
   rider_blocked_at?: string | null;
   /** **حسابُ تجربة** (SPEC §٦٥-ج) — به وحدَه يُرسم «سوق التجربة» (§٧٤-أ/١٠). قراءةٌ لا يكتبها التطبيق. */
   is_test?: boolean;
+  /** **كلمةٌ مؤقّتةٌ وضعها المشرف** (البند ٩، SPEC §١٢٦) — `PasswordGate` يطلب تغييرها قبل أيِّ شيء */
+  temporary_login?: boolean;
   phone_verified: boolean;
   /** **الرقمُ محجوزٌ ولا يُملَك** — من سجّل ببريده (قرارُ المالك 2026-08-31).
    *

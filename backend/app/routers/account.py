@@ -13,7 +13,8 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.core.deps import CurrentUser, DbSession, RedisDep
@@ -116,3 +117,33 @@ async def accept_policies(payload: AcceptPoliciesIn, user: CurrentUser, session:
     left = await policies_service.accept_pending(session, user=user, app=payload.app, policy_ids=payload.policy_ids)
     await session.commit()
     return await _pending_out(session, user, left)
+
+
+# ───────────────────────────────── كلمةُ المرور المؤقّتة (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٩، SPEC §١٢٦)
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+@router.put("/password", status_code=status.HTTP_204_NO_CONTENT)
+async def change_my_password(payload: PasswordChangeIn, user: CurrentUser, session: DbSession) -> Response:
+    """**صاحبُ الحساب يغيّر كلمتَه** — وبه تُرفع علامةُ «الكلمةُ مؤقّتة» التي يضعها المشرفُ عند إنشاء الحساب.
+
+    الكلمةُ الحاليّةُ شرط (جهازٌ مفتوحٌ في يد غيره لا يغيّرها)، والجديدةُ بقاعدة الكلمات نفسِها، **ولا تساوي المؤقّتة**.
+    """
+    from app.core import password_policy
+    from app.core.exceptions import InvalidInput
+    from app.core.security import hash_password, verify_password
+
+    if not verify_password(payload.current_password, user.password_hash):
+        # **٤٢٢ لا ٤٠١**: التطبيقُ يقرأ ٤٠١ «انتهت الجلسة» فيُخرج صاحبَه وهو يكتب كلمته
+        raise InvalidInput("كلمةُ المرور الحاليّة غير صحيحة", field="current_password")
+    if payload.new_password == payload.current_password:
+        raise InvalidInput("اختر كلمةً غيرَ المؤقّتة", field="new_password")
+    password_policy.check(payload.new_password, phone=user.phone)
+    user.password_hash = hash_password(payload.new_password)
+    user.must_change_password = False
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

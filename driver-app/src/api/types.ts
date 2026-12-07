@@ -102,6 +102,8 @@ export interface User {
   rider_blocked_at?: string | null;
   /** **حسابُ تجربة** (SPEC §٦٥-ج) — به وحدَه يُرسم «سوق التجربة» (§٧٤-أ/١٠). قراءةٌ لا يكتبها التطبيق. */
   is_test?: boolean;
+  /** **كلمةٌ مؤقّتةٌ وضعها المشرف** (البند ٩، SPEC §١٢٦) — `PasswordGate` يطلب تغييرها قبل أيِّ شيء */
+  temporary_login?: boolean;
   phone_verified: boolean;
   /** **الرقمُ محجوزٌ ولا يُملَك** — من سجّل ببريده (قرارُ المالك 2026-08-31).
    *
@@ -178,6 +180,22 @@ export interface LoginResponse {
 /** جوابُ `POST /auth/phone-check` — `new` ⇒ الرمز · `other_role` ⇒ الدخولُ يضيف الملفّ · `registered` ⇒ الدخولُ وحده. */
 export interface PhoneCheck {
   status: "new" | "other_role" | "registered";
+}
+
+/** **قائمةُ المركبات والمدن** (§١٢٤) — من `/catalog`. */
+export interface CatalogModel {
+  id: string;
+  name_ar: string;
+  name_en: string | null;
+}
+export interface CatalogMake extends CatalogModel {
+  models: CatalogModel[];
+}
+export interface CatalogCity {
+  id: string;
+  governorate: string;
+  name_ar: string;
+  name_en: string | null;
 }
 
 export interface ChallengeResponse {
@@ -388,6 +406,8 @@ export interface Driver {
   current_ride_id: string | null;
   /** **استراحةٌ مؤقّتة** (البند ٤٤، SPEC §١١٠) — لا عروضَ قبلها، و`null` بلا استراحة. */
   break_until: string | null;
+  /** **مدينةُ عمله** (§١٢٤) — فارغةٌ ⇐ يسأله التطبيقُ مرّةً. غائبةٌ من خادمٍ أقدم. */
+  city_id?: string | null;
   /** **فحصُ المركبة** (§61-ط/٥): موعدٌ ومكانٌ يضعهما المشرف ووقتُ اجتيازه — ولا يشترطها الاعتماد. */
   inspection_at: string | null;
   inspection_place: string | null;

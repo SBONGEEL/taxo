@@ -183,6 +183,8 @@ export const registerAccount = (payload: {
   password: string;
   country_code: CountryCode;
   verification_token?: string;
+  /** **مدينةُ عمله** (§١٢٤) — من قائمة دولته. */
+  city_id?: string;
   /** **ما وافق عليه بعينه** — والخلفيةُ ترفض التسجيل إن نقص منها واحدة. */
   accepted_policy_ids?: string[];
   /** رمزُ من دعاه — **اختياريّ** (أمرُ المالك ٢٠٢٦-١١-١٠)، والخلفيةُ ترفض المجهولَ بحقله قبل أن يُحرق رمزُ التحقّق. */
@@ -1229,3 +1231,14 @@ export interface ServesLower {
 export const getServesLower = () => api.get<ServesLower>("/drivers/me/serves-lower");
 export const setServesLower = (key: string, enabled: boolean) =>
   api.put<ServesLower>("/drivers/me/serves-lower", { key, enabled });
+
+/** **قائمةُ الشركات والطُّرز، ومدنُ الدولة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢) — بلا هويّة: تُقرأ في التسجيل. */
+export const vehicleCatalog = () => api.get<import("@/api/types").CatalogMake[]>("/catalog/vehicles", { anonymous: true });
+export const citiesOf = (country: CountryCode) =>
+  api.get<import("@/api/types").CatalogCity[]>(`/catalog/cities?country=${country}`, { anonymous: true });
+/** **مدينةُ العمل** — من سؤال المرّة الواحدة لمن سُجّل قبلها. */
+export const setMyCity = (cityId: string) => api.put<Driver>("/drivers/me/city", { city_id: cityId });
+
+/** **تغييرُ كلمة المرور المؤقّتة** (البند ٩، SPEC §١٢٦) */
+export const changeMyPassword = (current_password: string, new_password: string) =>
+  api.put<void>("/account/password", { current_password, new_password });

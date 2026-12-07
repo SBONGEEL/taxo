@@ -31,10 +31,9 @@ import { rulesFor } from "@/lib/validation";
 import { REQUIRED_DOCUMENTS } from "@/lib/documents";
 import {
   VEHICLE_COLORS,
-  VEHICLE_MAKES,
-  VEHICLE_MODELS,
   vehicleYears,
 } from "@/lib/vehicle-options"; import { tr } from "@/lib/i18n";
+import { useVehicleCatalog } from "@/lib/vehicle-catalog";
 
 export const DOC_LABEL: Record<DocumentType, string> = {
   driving_license: tr("رخصة القيادة"),
@@ -388,6 +387,7 @@ export function VehicleForm({
    * «تويوتا» هناك، **فيصير للمركبة الواحدة اسمان**. وهو الشكلُ الثامن بعينه.
    */
   const { config } = useConfig();
+  const catalog = useVehicleCatalog();
   const yearRule = rulesFor(config?.validation, "vehicle_create").year;
   const yearOptions = vehicleYears(
     typeof yearRule?.min === "number" ? yearRule.min : 1990,
@@ -395,8 +395,8 @@ export function VehicleForm({
   );
 
   function optionsFor(key: keyof typeof form): readonly string[] {
-    if (key === "make") return VEHICLE_MAKES;
-    if (key === "model") return VEHICLE_MODELS[form.make.trim()] ?? [];
+    if (key === "make") return catalog.makes;
+    if (key === "model") return catalog.modelsFor(form.make);
     if (key === "color") return VEHICLE_COLORS;
     if (key === "year") return yearOptions;
     return [];
@@ -424,6 +424,7 @@ export function VehicleForm({
             ))}
           </datalist>
         ) : null}
+        {key === "make" ? <span className="mt-4 block text-11 text-muted">{tr("لم تجد شركتك أو طرازك؟ اكتبه بنفسك — ويُضاف إلى القائمة.")}</span> : null}
       </label>
     );
   }

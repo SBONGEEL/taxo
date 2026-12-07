@@ -3123,3 +3123,47 @@ export const updatePartnerCoupon = (country: CountryCode, id: string, payload: R
   api.patch<PartnerCoupon>(`/admin/rider-offers/coupons/${id}?country_code=${country}`, payload);
 export const getCaptainDiscounts = (driverId: string, month: string) =>
   api.get<CaptainDiscounts>(`/admin/rider-offers/captain-discounts?driver_id=${driverId}&month=${month}`);
+
+// ── **المدنُ وقائمةُ المركبات** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢، SPEC §١٢٤) — كلُّ كتابةٍ مدقَّقةٌ في الخادم
+type CityBody = { governorate?: string; name_ar?: string; name_en?: string | null; sort_order?: number; active?: boolean };
+export const listAdminCities = (country: CountryCode) =>
+  api.get<import("@/api/types").AdminCity[]>("/admin/catalog/cities", { query: { country } });
+export const addAdminCity = (body: CityBody & { country_code: CountryCode; governorate: string; name_ar: string }) =>
+  api.post<import("@/api/types").AdminCity>("/admin/catalog/cities", body);
+export const editAdminCity = (id: string, body: CityBody) =>
+  api.patch<import("@/api/types").AdminCity>(`/admin/catalog/cities/${id}`, body);
+export const deleteAdminCity = (id: string) => api.del<void>(`/admin/catalog/cities/${id}`);
+type NameBody = { name_ar?: string; name_en?: string | null; active?: boolean };
+export const listAdminVehicles = () => api.get<import("@/api/types").AdminVehicleMake[]>("/admin/catalog/vehicles");
+export const addAdminMake = (body: { name_ar: string; name_en?: string | null }) =>
+  api.post<import("@/api/types").AdminVehicleMake>("/admin/catalog/vehicles", body);
+export const editAdminMake = (id: string, body: NameBody) =>
+  api.patch<import("@/api/types").AdminVehicleMake>(`/admin/catalog/vehicles/${id}`, body);
+export const deleteAdminMake = (id: string) => api.del<void>(`/admin/catalog/vehicles/${id}`);
+export const addAdminModel = (makeId: string, body: { name_ar: string; name_en?: string | null }) =>
+  api.post<import("@/api/types").AdminVehicleModel>(`/admin/catalog/vehicles/${makeId}/models`, body);
+export const editAdminModel = (id: string, body: NameBody) =>
+  api.patch<import("@/api/types").AdminVehicleModel>(`/admin/catalog/models/${id}`, body);
+export const deleteAdminModel = (id: string) => api.del<void>(`/admin/catalog/models/${id}`);
+
+// ── **متطلّباتُ الوثائق** (البند ٨، SPEC §١٢٥) — مدقَّقةٌ في الخادم
+export const getDocumentRequirements = (country: CountryCode) =>
+  api.get<import("@/api/types").DocumentRequirements>("/admin/document-requirements", { query: { country } });
+export const setDocumentRequirement = (body: {
+  country_code: CountryCode;
+  category: string;
+  doc_type: import("@/api/types").DocumentType;
+  mode: "required" | "optional" | "default";
+}) => api.put<import("@/api/types").DocumentRequirements>("/admin/document-requirements", body);
+
+// ── **حسابٌ من اللوحة بكلمةٍ مؤقّتة، ووثائقُ يرفعها المشرفُ عن الكابتن** (البند ٩، SPEC §١٢٦) — مدقَّقةٌ في الخادم
+export const createUserAccount = (body: {
+  role: "rider" | "driver";
+  country_code: CountryCode;
+  phone: string;
+  name: string;
+  city_id?: string | null;
+}) =>
+  api.post<{ user_id: string; driver_id: string | null; temporary_password: string }>("/admin/accounts", body);
+export const uploadDriverDocumentAsAdmin = (driverId: string, docType: import("@/api/types").DocumentType, file: File) =>
+  upload<unknown>(`/admin/drivers/${driverId}/documents/${docType}`, file);

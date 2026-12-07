@@ -147,6 +147,10 @@ class User(UUIDMixin, TimestampMixin, Base):
     # لحساباتٍ أُنشئت قبل ذلك بـ OTP وحده، ولحسابٍ يُنشئه مسارٌ إداري ثم يضع
     # صاحبه كلمته — ولا يُفتح حسابٌ بلا كلمة مرور بكلمةٍ يخترعها أحد
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    #: **كلمةٌ مؤقّتةٌ وضعها المشرف** (الترحيلة `0198`، أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٩) — يغيّرها صاحبُها عند أوّل دخول
+    must_change_password: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
 
     # لحظةُ إثبات ملكية الرقم (Firebase أو رمز SMS). **فارغة تعني رقماً غير
     # محقق**: يُنشأ الحساب هكذا فقط حين يُطفئ المشرف مفتاح

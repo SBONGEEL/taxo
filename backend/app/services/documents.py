@@ -196,7 +196,7 @@ async def required_for(
     """
     row = (
         await session.execute(
-            select(User.gender, User.gender_verified_at)
+            select(User.gender, User.gender_verified_at, User.country_code)
             .join(Driver, Driver.user_id == User.id)
             .where(Driver.id == driver_id)
         )
@@ -206,7 +206,15 @@ async def required_for(
         and row[0] is Gender.FEMALE
         and row[1] is not None
     )
-    return required_document_types(gender_verified_female=exempt)
+    base = required_document_types(gender_verified_female=exempt)
+    if row is None:
+        return base
+    # **استثناءاتُ اللوحة لكلِّ دولةٍ وفئة** (§١٢٥) — وغيابُها = الافتراضُ كما كان
+    from app.services import document_requirements
+
+    return await document_requirements.apply(
+        session, base, country=row[2], driver_id=driver_id, female_exempt=exempt
+    )
 
 
 async def missing_required(

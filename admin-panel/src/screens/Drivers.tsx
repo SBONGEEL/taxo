@@ -92,6 +92,7 @@ import {
   ExpiringDocumentsCard,
   RequestAllButton,
 } from "@/components/ExceptionalApproval";
+import { AdminDocumentUpload } from "@/components/AdminDocumentUpload";
 import { Deactivations } from "@/components/Deactivations";
 import { PendingDeletions } from "@/components/PendingDeletions";
 import { Shell } from "@/components/Shell";
@@ -133,7 +134,7 @@ const STATUS_TONE: Record<DriverStatus, Tone> = {
   deactivated: "muted",
 };
 
-const DOC_LABEL: Record<DocumentType, string> = {
+export const DOC_LABEL: Record<DocumentType, string> = {
   driving_license: "رخصة القيادة",
   national_id: "الهوية الشخصية",
   vehicle_registration: "رخصة المركبة",
@@ -944,6 +945,9 @@ function DriverDrawer({
         </div>
 
         <ExceptionalCard driverId={row.driver_id} onChanged={onDone} />
+
+        {/* **رفعُ وثائق عنه** (البند ٩) — تدخل المراجعةَ في هذا الدرج نفسِه */}
+        <AdminDocumentUpload driverId={row.driver_id} onUploaded={() => void load()} />
 
         {canDecide ? (
           <div className="ad-drawer-reason">

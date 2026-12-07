@@ -2122,5 +2122,19 @@
   "أبقِ بريدك في صفحة الدفع كما هو — به يُفعَّل اشتراكك": "Gardez votre e-mail tel quel sur la page de paiement — c'est lui qui active votre abonnement",
   "البريد الإلكتروني (اختياري)": "E-mail (facultatif)",
   "يصلك عليه رمزُ التحقق إن تعذّر واتساب": "Le code vous y sera envoyé si WhatsApp est indisponible",
-  "على بريدك الإلكتروني": "sur votre e-mail"
+  "على بريدك الإلكتروني": "sur votre e-mail",
+  "لم تجد شركتك أو طرازك؟ اكتبه بنفسك — ويُضاف إلى القائمة.": "Vous ne trouvez pas votre marque ou modèle ? Saisissez-le vous-même — il sera ajouté à la liste.",
+  "اختر مدينتك": "Choisissez votre ville",
+  "في أيّ مدينة تعمل؟": "Dans quelle ville travaillez-vous ?",
+  "نسألك مرّةً واحدة — لتصلك الطلباتُ والعروضُ القريبةُ منك.": "Une seule fois — pour recevoir les courses et offres proches de vous.",
+  "المدينة": "Ville",
+  "اختر مدينتك من القائمة.": "Choisissez votre ville dans la liste.",
+  "غيّر كلمة المرور": "Changez votre mot de passe",
+  "أُنشئ حسابُك بكلمة مرورٍ مؤقّتة. اكتبها، ثم اختر كلمتك الخاصّة للمتابعة.": "Votre compte a été créé avec un mot de passe temporaire. Saisissez-le, puis choisissez le vôtre pour continuer.",
+  "كلمة المرور المؤقّتة": "Mot de passe temporaire",
+  "كلمة المرور الجديدة": "Nouveau mot de passe",
+  "8 خاناتٍ على الأقل": "8 caractères minimum",
+  "أعد كتابة الكلمة الجديدة": "Confirmez le nouveau mot de passe",
+  "تعذّر الحفظ — تحقّق من الاتصال وأعد المحاولة.": "Échec de l'enregistrement — vérifiez la connexion et réessayez.",
+  "حفظ والمتابعة": "Enregistrer et continuer"
 }

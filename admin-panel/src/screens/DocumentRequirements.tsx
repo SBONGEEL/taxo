@@ -1,0 +1,103 @@
+/** «متطلّبات الوثائق» (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٨، SPEC §١٢٥) — كلُّ وثيقةٍ **مطلوبةٌ أو اختياريّة** لكلِّ دولةٍ (مبدّلُ الدولة)
+ *  ولكلِّ فئة مركبة. «الافتراض» يعيدها كما كانت. **والأخصُّ يغلب**: عمودُ الفئة فوق «كلّ الفئات».
+ *  **ولا يسري بأثرٍ رجعيّ**: يُقرأ عند الاعتماد وفي «ما ينقص»، ولا يُسقط اعتماداً قائماً. وكلُّ تغييرٍ مدقَّق. */
+import { useCallback, useEffect, useState } from "react";
+
+import { ApiError } from "@/api/client";
+import { getDocumentRequirements, setDocumentRequirement } from "@/api/endpoints";
+import type { DocumentRequirements, DocumentType } from "@/api/types";
+import { Shell } from "@/components/Shell";
+import { ErrorNote, SuccessNote } from "@/components/ui/Feedback";
+import { useCountry } from "@/lib/country";
+import { DOC_LABEL } from "@/screens/Drivers";
+
+type Choice = "default" | "required" | "optional";
+
+export function DocumentRequirementsScreen() {
+  const { country } = useCountry();
+  const [data, setData] = useState<DocumentRequirements | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setData(await getDocumentRequirements(country));
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "تعذّر الاتصال بالخادم");
+    }
+  }, [country]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const modeOf = (category: string, doc: DocumentType): Choice =>
+    data?.rows.find((r) => r.category === category && r.doc_type === doc)?.mode ?? "default";
+
+  async function choose(category: string, doc: DocumentType, mode: Choice) {
+    setBusy(true);
+    setError(null);
+    setDone(null);
+    try {
+      setData(await setDocumentRequirement({ country_code: country, category, doc_type: doc, mode }));
+      setDone(`«${DOC_LABEL[doc]}» — ${mode === "default" ? "عادت إلى الافتراض" : mode === "required" ? "مطلوبة" : "اختياريّة"}`);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "تعذّر الحفظ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const columns = [{ key: "*", name: "كلّ الفئات" }, ...(data?.categories ?? [])];
+  const docs = (data?.doc_types ?? []).filter((d) => d !== "vehicle_photo");
+
+  return (
+    <Shell
+      title="متطلّبات الوثائق"
+      subtitle="ما يُطلب من الكابتن قبل اعتماده في هذه الدولة — لكلِّ فئة مركبة. والتغييرُ يسري على من يُعتمد بعده"
+    >
+      <ErrorNote message={error} />
+      <SuccessNote message={done} />
+      <div className="ad-card overflow-x-auto">
+        <table className="w-full text-13">
+          <thead>
+            <tr>
+              <th className="px-10 py-8 text-start">الوثيقة</th>
+              <th className="px-10 py-8 text-start">الافتراض</th>
+              {columns.map((c) => (
+                <th key={c.key} className="px-10 py-8 text-start">
+                  {c.name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {docs.map((doc) => (
+              <tr key={doc} className="border-t">
+                <td className="px-10 py-6 font-semibold">{DOC_LABEL[doc]}</td>
+                <td className="ad-tone-muted px-10 py-6">
+                  {data?.defaults.includes(doc) ? (doc === "profile_photo" ? "مطلوبة (عدا الكابتنات)" : "مطلوبة") : "اختياريّة"}
+                </td>
+                {columns.map((c) => (
+                  <td key={c.key} className="px-10 py-6">
+                    <select
+                      aria-label={`${DOC_LABEL[doc]} — ${c.name}`}
+                      className="rounded-8 border border-line bg-bg px-6 py-4"
+                      value={modeOf(c.key, doc)}
+                      disabled={busy}
+                      onChange={(event) => void choose(c.key, doc, event.target.value as Choice)}
+                    >
+                      <option value="default">{c.key === "*" ? "الافتراض" : "كما في «كلّ الفئات»"}</option>
+                      <option value="required">مطلوبة</option>
+                      <option value="optional">اختياريّة</option>
+                    </select>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Shell>
+  );
+}

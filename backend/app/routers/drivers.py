@@ -49,6 +49,7 @@ from app.schemas.driver import (
     DriverPointsIn,
     PointsAckOut,
     DriverOut,
+    DriverCityIn,
     DriverDeviceSignalsIn,
     DriverPermissionsIn,
     DriverProfileOut,
@@ -193,6 +194,20 @@ async def update_my_driver_profile(
     return DriverOut.model_validate(driver)
 
 
+@router.put("/me/city", response_model=DriverOut)
+async def set_my_city(payload: DriverCityIn, driver: CurrentDriver, user: CurrentUser, session: DbSession) -> DriverOut:
+    """**مدينةُ عمله** (§١٢٤) — من التسجيل أو من سؤال المرّة الواحدة. **لا يمسّ الاعتمادَ ولا شيئاً غيرها.**"""
+    from app.services import catalog
+
+    city = await catalog.city_for(session, payload.city_id, user.country_code)
+    if city is None:
+        raise InvalidInput("اختر مدينةً من قائمة دولتك", field="city_id")
+    driver.city_id = city.id
+    await session.commit()
+    await session.refresh(driver)
+    return DriverOut.model_validate(driver)
+
+
 @router.get("/me/vehicles", response_model=list[VehicleOut])
 async def list_my_vehicles(driver: CurrentDriver, session: DbSession) -> list[VehicleOut]:
     vehicles = (
@@ -209,10 +224,14 @@ async def list_my_vehicles(driver: CurrentDriver, session: DbSession) -> list[Ve
 async def add_my_vehicle(
     payload: VehicleCreate, driver: CurrentDriver, session: DbSession
 ) -> VehicleOut:
+    from app.services import catalog
+
+    # **القائمةُ تتعلّم** (§١٢٤): اسمٌ مكرَّرٌ بإملاءٍ آخر يُحفظ باسم القائمة، وجديدٌ يُضاف إليها آلياً
+    make, model = await catalog.canonical_vehicle(session, payload.make, payload.model)
     vehicle = Vehicle(
         driver_id=driver.id,
-        make=payload.make.strip(),
-        model=payload.model.strip(),
+        make=make,
+        model=model,
         year=payload.year,
         color=payload.color.strip(),
         plate_number=payload.plate_number.strip().upper(),

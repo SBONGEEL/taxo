@@ -119,6 +119,15 @@ const FacilitiesScreen = lazy(() =>
   import("@/screens/Facilities").then((m) => ({ default: m.FacilitiesScreen })),
 );
 // **الأماكن** (§٧١-د/١٤) — حزمةٌ كسولةٌ كأختها
+const DocumentRequirementsScreen = lazy(() =>
+  import("@/screens/DocumentRequirements").then((m) => ({ default: m.DocumentRequirementsScreen })),
+);
+const CreateAccountScreen = lazy(() =>
+  import("@/screens/CreateAccount").then((m) => ({ default: m.CreateAccountScreen })),
+);
+const CatalogScreen = lazy(() =>
+  import("@/screens/Catalog").then((m) => ({ default: m.CatalogScreen })),
+);
 const MapNamesScreen = lazy(() =>
   import("@/screens/MapNames").then((m) => ({ default: m.MapNamesScreen })),
 );
@@ -726,6 +735,30 @@ export default function App() {
                     element={
                       <Guarded>
                         <PlacesScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/document-requirements"
+                    element={
+                      <Guarded>
+                        <DocumentRequirementsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/accounts/new"
+                    element={
+                      <Guarded>
+                        <CreateAccountScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/catalog"
+                    element={
+                      <Guarded>
+                        <CatalogScreen />
                       </Guarded>
                     }
                   />

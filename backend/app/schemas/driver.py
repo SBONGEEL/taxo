@@ -186,6 +186,12 @@ class DriverOut(BaseModel):
     # **الاستراحةُ المؤقّتة** (البند ٤٤) — تقرؤها الفقاعةُ والرئيسيّةُ لترسما العدَّ وتنبّها قبل نهايتها. **مطلوبٌ بلا افتراض**:
     # عمودٌ يُقرأ من الصفّ في كلِّ باب (`from_attributes`)، فلا بانٍ يتركه (`test_two_doors`)
     break_until: datetime | None
+    # **مدينةُ عمله** (§١٢٤) — فارغةٌ ⇐ يسأله تطبيقُه مرّةً عند الفتح. **مطلوبٌ بلا افتراض** كجاره: عمودٌ يُقرأ من الصفّ
+    city_id: uuid.UUID | None
+
+
+class DriverCityIn(BaseModel):
+    city_id: uuid.UUID
 
 
 class DriverInspectionIn(BaseModel):

@@ -18,6 +18,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "@/api/client";
 import { checkSignupPhone, registerAccount, startSignupChallenge } from "@/api/endpoints";
 import { rememberAddRole } from "@/lib/add-role";
+import { CityPicker, useCities } from "@/components/CityPicker";
 import { deviceId } from "@/lib/device";
 import { riderInstalled } from "@/lib/switch-app";
 import type { OtpChannel } from "@/api/types";
@@ -82,6 +83,8 @@ export function RegisterScreen() {
   });
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
+  // **المدينةُ مطلوبة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢) — حين للدولة قائمة؛ وبلا قائمةٍ (خادمٌ أقدم) لا يُشترط ما لا يُعرض
+  const [city, setCity] = useState("");
   const [confirmation, setConfirmation] = useState("");
   // **رمزُ الدعوة — اختياريّ** (أمرُ المالك ٢٠٢٦-١١-١٠): بلا حقلٍ لا تُسند دعوةُ كبتنٍ لأحد، ومكافأةُ الداعي وعدٌ لا يُستحقّ
   const [invite, setInvite] = useState("");
@@ -93,6 +96,7 @@ export function RegisterScreen() {
   // المُحقِّقُ **وطولُ رمزه** يتبعان الدولةَ المختارة لا الافتراضية (12-هـ) — والطولُ من صفِّ
   // الدولة أوّلاً ثمّ من `auth` كما كان يُقرأ، فلا يتغيّر عددُ الخانات حيث يتّفقان
   const entry = config?.countries.find((item) => item.country_code === country);
+  const cities = useCities(country);
   const method = entry?.verification ?? config?.auth.verification ?? "none";
   const otpLength = entry?.otp_length ?? config?.auth.otp_length ?? null;
   // **ولا رقمَ بلا مفتاحٍ منشور** (`usePhoneCountry`): بمفتاحٍ فارغٍ يُبنى
@@ -118,6 +122,7 @@ export function RegisterScreen() {
   const ready =
     name.trim().length >= 2 &&
     complete &&
+    (cities === null ? false : cities.length === 0 || Boolean(city)) &&
     passwordsReady(password, confirmation) &&
     consentOk;
 
@@ -191,6 +196,7 @@ export function RegisterScreen() {
           // **ما وافق عليه بعينه** — لا `true` تستنتج منها الخلفيةُ شيئاً
           accepted_policy_ids: agreed ? policyIds : [],
           referral_code: invite.trim() ? invite.trim() : undefined,
+          city_id: city || undefined,
         }),
       );
       navigate("/register/documents", { replace: true });
@@ -300,6 +306,16 @@ export function RegisterScreen() {
             />
             {pick.sheet}
           </AuthBlock>
+
+          {cities && cities.length > 0 ? (
+            <AuthBlock
+              label={tr("المدينة")}
+              htmlFor="city"
+              error={touched && !city ? tr("اختر مدينتك من القائمة.") : null}
+            >
+              <CityPicker id="city" cities={cities} value={city} invalid={touched && !city} onChange={setCity} />
+            </AuthBlock>
+          ) : null}
 
           {entry?.email_signup ? (
             /* **البريدُ اختياريّ** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البندان ٣ و٤): يظهر بمفتاح الدولة من اللوحة، وإليه يذهب رمزُ الرقم إن تعذّر واتساب */

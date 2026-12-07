@@ -2,6 +2,10 @@ from fastapi import APIRouter
 
 from app.routers import (
     admin_account,
+    admin_catalog,
+    admin_document_requirements,
+    admin_account_create,
+    catalog,
     admin_campaigns,
     admin_countries,
     admin_exceptional,
@@ -213,6 +217,10 @@ api_router.include_router(admin_countries.router)
 # **«الدول» ومفتاحُ الحدود** (SPEC §٧٤-أ/٢–٣) — بابُ حال السوق الوحيد، والكتابةُ `markets.manage`
 api_router.include_router(admin_markets.router)
 api_router.include_router(admin_exceptional.router)
+api_router.include_router(admin_catalog.router)
+api_router.include_router(catalog.router)
+api_router.include_router(admin_document_requirements.router)
+api_router.include_router(admin_account_create.router)
 api_router.include_router(admin_heatmap.router)
 api_router.include_router(admin_eta.router)
 api_router.include_router(admin_quality.router)

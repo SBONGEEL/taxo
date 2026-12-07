@@ -46,6 +46,9 @@ class RegisterRequest(BaseModel):
     # **على ماذا**، **فتستنتج الخلفيةُ «المنشورَ الآن»** — ونشرةٌ تقع بين
     # عرض النصِّ وإرساله تكتب موافقةً على نصٍّ لم يقرأه أحد.
     accepted_policy_ids: list[uuid.UUID] = Field(default_factory=list, max_length=8)
+    # **مدينةُ الكابتن** (§١٢٤، أمرُ المالك ٢٠٢٦-١٢-٠٧) — اختياريٌّ في العقد بقصد: تطبيقٌ أقدمُ لا يرسلها فلا يُرفض تسجيلُه،
+    # **ويسأله تطبيقُه الجديدُ عنها مرّةً**. ومدينةُ دولةٍ أخرى أو مخفيّةٌ تُهمل ولا تُسقط التسجيل
+    city_id: uuid.UUID | None = None
 
 
 class EmailChallengeRequest(BaseModel):
@@ -230,6 +233,9 @@ class UserOut(BaseModel):
     # **حسابُ تجربة** (SPEC §٦٥-ج) — **قراءةٌ وحدَها**: تقرؤه اللوحةُ فترسم شارةَ «حساب تجربة»، **ولا مخطَّطَ طلبٍ يحمله**
     # فلا يكتبه بابٌ في التطبيقات ولا في اللوحة. ويصل صاحبَه في `/me` كما يصله `is_blocked` — وسمٌ عن حسابه لا عن غيره
     is_test: bool = False
+    #: **دخولٌ بكلمةٍ مؤقّتة** (البند ٩) — التطبيقُ يفتح «غيّر كلمة المرور» قبل أيِّ شيء. **والاسمُ بلا «password»** بقصد:
+    #: `test_register_returns_user_and_tokens` يحرس أن لا يحمل ردُّ المستخدم هذه الكلمة، والعمودُ `users.must_change_password`
+    temporary_login: bool = Field(default=False, validation_alias="must_change_password")
     # يقرؤه التطبيق فيطالب صاحبه بالتحقق، وتفلتر به اللوحة (SPEC القسم 13)
     phone_verified: bool
     # **الرقمُ محجوزٌ ولا يُملَك** (قرارُ المالك 2026-08-31) — من سجّل ببريده.

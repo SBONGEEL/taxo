@@ -205,6 +205,10 @@ class Driver(UUIDMixin, TimestampMixin, Base):
     documents_deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     #: **نهايةُ الاعتماد المؤقّت** (الترحيلة `0195`، أمرُ المالك ٢٠٢٦-١٢-٠٧) — بعدها تجميدٌ آليّ؛ فارغٌ = دائم
     approval_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    #: **مدينةُ عمله** (الترحيلة `0196`، أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢) — يختارها في التسجيل، **والقائمُ بلا مدينةٍ يُسأل مرّةً** في تطبيقه
+    city_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("cities.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     #: **التذكيرُ يُطفأ لكلِّ شخص** من اللوحة
     document_reminders_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")

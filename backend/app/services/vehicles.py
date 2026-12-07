@@ -81,6 +81,19 @@ async def update(
     if vehicle is None:
         raise NotFound("المركبة غير موجودة")
 
+    # **الشركةُ والطرازُ بالقائمة** (§١٢٤) — ولا يُحسب تغييراً ما يطابق المحفوظَ بعد التطبيع: «toyota» محفوظةً
+    # و«Toyota» مرسلةً ليستا تعديلاً يُسقط اعتماداً
+    from app.services import catalog
+
+    for field in ("make", "model"):
+        if field in changes and catalog.normalize(str(changes[field])) == catalog.normalize(getattr(vehicle, field)):
+            changes = {k: v for k, v in changes.items() if k != field}
+    if "make" in changes or "model" in changes:
+        make, model = await catalog.canonical_vehicle(
+            session, str(changes.get("make", vehicle.make)), str(changes.get("model", vehicle.model))
+        )
+        changes = {**changes, **({"make": make} if "make" in changes else {}), **({"model": model} if "model" in changes else {})}
+
     # ما تغيّر **فعلاً**: إرسالُ نفس اللوحة ليس تغييراً، ولا يجوز أن يُسقط
     # اعتماداً — والتطبيقُ يرسل الحقول كلَّها من نموذجٍ ممتلئ
     changed = {

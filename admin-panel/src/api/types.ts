@@ -4387,3 +4387,36 @@ export interface CaptainDiscounts {
   total: string;
   count: number;
 }
+
+/** **المدنُ وقائمةُ المركبات** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢، SPEC §١٢٤). */
+export interface AdminCity {
+  id: string;
+  country_code: CountryCode;
+  governorate: string;
+  name_ar: string;
+  name_en: string | null;
+  sort_order: number;
+  active: boolean;
+  /** كم كابتناً اختارها — عددٌ لا أسماء */
+  drivers: number;
+}
+export interface AdminVehicleModel {
+  id: string;
+  name_ar: string;
+  name_en: string | null;
+  /** `seed` · `captain` · `admin` */
+  source: string;
+  active: boolean;
+}
+export interface AdminVehicleMake extends AdminVehicleModel {
+  models: AdminVehicleModel[];
+}
+
+/** **متطلّباتُ الوثائق لكلِّ دولةٍ وفئة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٨، SPEC §١٢٥). */
+export type RequirementMode = "required" | "optional";
+export interface DocumentRequirements {
+  doc_types: DocumentType[];
+  defaults: DocumentType[];
+  categories: { key: string; name: string }[];
+  rows: { category: string; doc_type: DocumentType; mode: RequirementMode }[];
+}

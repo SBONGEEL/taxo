@@ -52,6 +52,7 @@ import { SessionProvider, useSession } from "@/lib/session";
 import { SecureScreen } from "@/lib/secure-screen";
 import { RestoreAccountScreen } from "@/screens/RestoreAccount";
 import { WelcomeSheet } from "@/components/WelcomeSheet";
+import { CityAskScreen } from "@/screens/CityAsk";
 import { ApiError } from "@/api/client";
 import { startGuest } from "@/api/endpoints";
 import { DemoBanner } from "@/components/DemoBanner";
@@ -81,6 +82,7 @@ function applyDriverTone(tone: string, on: boolean): void {
   setNativeOfferTone(!on ? "default" : tone === "vibrate" ? NEW_DEFAULT : tone);
   setOfferAlways(on);
 }
+import { PasswordGate } from "@/lib/password-gate";
 import { ReconsentGate } from "@/lib/reconsent-gate";
 import { PayReturnLinks, PublicPayReturn, isPublicPayReturn } from "@/lib/pay-return";
 import { AppTour } from "@/lib/app-tour";
@@ -357,9 +359,16 @@ function Guarded({ children }: { children: ReactNode }) {
  * تحتاج نداءَ مستنداتٍ ثانياً لتعرف — والملفُّ محمولٌ أصلاً.
  */
 function DriverHome() {
-  const { profile, loading } = useDriver();
+  const { profile, loading, refresh } = useDriver();
+  const { user } = useSession();
+  // **سؤالُ المدينة مرّةً** (§١٢٤) — ويُتخطّى في هذه الفتحة إن لم تصل القائمة
+  const [cityAsk, setCityAsk] = useState<"ask" | "skip">("ask");
+  const skipCity = useCallback(() => setCityAsk("skip"), []);
 
   if (loading || !profile) return <Loading />;
+  // **مدينةُ من سُجّل قبل حقلها** — `null` صريحةٌ من الخادم (لا `undefined` من خادمٍ أقدم)، **ولا تُسأل وسطَ رحلة**
+  if (profile.driver.city_id === null && !profile.driver.current_ride_id && cityAsk === "ask" && user?.country_code)
+    return <CityAskScreen country={user.country_code} onDone={() => void refresh()} onUnavailable={skipCity} />;
   // **الورقةُ عند نفس النقطة التي تقرّر «معتمد»** — لا شرطٌ ثانٍ في مكوّنٍ آخر
   // يمكن أن يفترق عنه. ومن ليس معتمداً لا يراها أصلاً، وهو المقصود: تُعرض
   // **بعد الاعتماد** لا عند التسجيل (قرارُ المالك)
@@ -1057,6 +1066,7 @@ export default function App() {
                     <PushNotices />
                     {/* **شاشةُ إعادة القبول** (SPEC §٧٦-ع/٧ البند ٣) — داخل الإقلاع وتحت الترحيب، فوق الشاشات */}
                     <ReconsentGate app="driver" />
+                    <PasswordGate />
                     {/* **العودةُ من صفحة البطاقة إلى «نتيجة الدفع» دائماً** (SPEC §٨٤) */}
                     <PayReturnLinks />
                     {/* **جولةُ التطبيق** (أمرُ المالك ٢٠٢٦-١٠-٢٧) — تحت إعادة القبول طبقةً، وتنتظر جولةَ الأذونات والعروض */}

@@ -1885,5 +1885,12 @@
   "ادفع للكابتن نقداً — والكابتنُ يؤكّد الاستلام.": "Payez le capitaine en espèces — il confirme la réception.",
   "البريد الإلكتروني (اختياري)": "E-mail (facultatif)",
   "يصلك عليه رمزُ التحقق إن تعذّر واتساب": "Le code vous y sera envoyé si WhatsApp est indisponible",
-  "على بريدك الإلكتروني": "sur votre e-mail"
+  "على بريدك الإلكتروني": "sur votre e-mail",
+  "غيّر كلمة المرور": "Changez votre mot de passe",
+  "أُنشئ حسابُك بكلمة مرورٍ مؤقّتة. اكتبها، ثم اختر كلمتك الخاصّة للمتابعة.": "Votre compte a été créé avec un mot de passe temporaire. Saisissez-le, puis choisissez le vôtre pour continuer.",
+  "كلمة المرور المؤقّتة": "Mot de passe temporaire",
+  "8 خاناتٍ على الأقل": "8 caractères minimum",
+  "أعد كتابة الكلمة الجديدة": "Confirmez le nouveau mot de passe",
+  "تعذّر الحفظ — تحقّق من الاتصال وأعد المحاولة.": "Échec de l'enregistrement — vérifiez la connexion et réessayez.",
+  "حفظ والمتابعة": "Enregistrer et continuer"
 }

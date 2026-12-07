@@ -34,7 +34,8 @@ import { hasCliqPayout } from "@/lib/payout";
 import { describeShrink, shrinkImage } from "@/lib/shrink";
 import { toLatinDigits } from "@/lib/utils";
 import { checkForm, rulesFor } from "@/lib/validation";
-import { VEHICLE_COLORS, VEHICLE_MAKES, VEHICLE_MODELS, vehicleYears } from "@/lib/vehicle-options";
+import { VEHICLE_COLORS, vehicleYears } from "@/lib/vehicle-options";
+import { useVehicleCatalog } from "@/lib/vehicle-catalog";
 import { AuthBlock, AuthError, AuthInput, AuthPage, DateField, Icon } from "@/taxo2";
 
 import "@/components/t2/captain-auth.css"; import { tr } from "@/lib/i18n";
@@ -128,6 +129,7 @@ export function RegisterDocumentsScreen() {
   const cliqPayout = hasCliqPayout(profile?.user.country_code);
   const page = useRef<HTMLDivElement>(null);
   const listBase = useId();
+  const catalog = useVehicleCatalog();
 
   const [make, setMake] = useState("");
   const [model, setModel] = useState("");
@@ -455,7 +457,7 @@ export function RegisterDocumentsScreen() {
 
   if (stage === "vehicle") {
     const listId = (key: string) => `${listBase}-${key}`;
-    const modelOptions = VEHICLE_MODELS[make.trim()] ?? [];
+    const modelOptions = catalog.modelsFor(make);
     return (
       <div ref={page} className="cap-auth cap-reg scr">
         <AuthPage>
@@ -463,7 +465,7 @@ export function RegisterDocumentsScreen() {
           <RegisterTop step={2} />
 
           <form onSubmit={toDocuments} className="t2-auth-form" noValidate>
-            <AuthBlock label={tr("الشركة")} htmlFor="make" error={errorFor("make")}>
+            <AuthBlock label={tr("الشركة")} htmlFor="make" error={errorFor("make")} hint={tr("لم تجد شركتك أو طرازك؟ اكتبه بنفسك — ويُضاف إلى القائمة.")}>
               <AuthInput
                 id="make"
                 name="make"
@@ -472,7 +474,7 @@ export function RegisterDocumentsScreen() {
                 invalid={Boolean(errorFor("make"))}
                 onChange={(event) => setMake(event.target.value)}
               />
-              <Suggestions id={listId("make")} options={VEHICLE_MAKES} />
+              <Suggestions id={listId("make")} options={catalog.makes} />
             </AuthBlock>
 
             {/* **طُرزُ الشركة المختارة وحدَها** — ومن كتب شركةً ليست في القائمة يجد حقلَ الطراز بلا اقتراحات، **وهو يكتب فيه كما
