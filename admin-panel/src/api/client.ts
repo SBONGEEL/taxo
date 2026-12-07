@@ -15,6 +15,7 @@
  * المضيف في التطوير، وجلسةٌ تدهس جلسةً تُخرج أحدها من حسابه بلا سبب ظاهر.
  */
 
+import { announce, cacheable, offlineEnabled, recall, remember, wipe as wipeOffline } from "@/lib/offline-cache";
 import { clientApp, deviceId, deviceLabel } from "@/lib/device";
 import { noteApi } from "@/lib/breadcrumbs";
 import { captureRequestId } from "@/lib/request-id";
@@ -79,6 +80,8 @@ export const tokens = {
   clear() {
     localStorage.removeItem(ACCESS_KEY);
     localStorage.removeItem(REFRESH_KEY);
+    // **والذاكرةُ دون اتّصال معها** (البند ١، ٠٨/١٢) — جلسةٌ انتهت لا تترك قوائمَها على الهاتف
+    void wipeOffline();
   },
 };
 
@@ -287,6 +290,12 @@ const PANEL_LANGUAGE = "ar"; async function send<T>(
   const access = tokens.access();
   if (!options.anonymous && access) headers.Authorization = `Bearer ${access}`;
 
+  // **ذاكرةُ دون اتّصال** (تطبيقُ المشرف، البند ١، ٠٨/١٢): قراءةٌ تُحفظ إذا نجحت، وتُقرأ محفوظةً **إذا سقطت الشبكةُ وحدَها**
+  const offlineKey =
+    (options.method ?? "GET") === "GET" && (!options.anonymous || path === "/config") && offlineEnabled() && cacheable(path)
+      ? buildUrl(path, options.query).slice(API_URL.length)
+      : null;
+
   let response: Response;
   try {
     response = await fetch(buildUrl(path, options.query), {
@@ -300,6 +309,13 @@ const PANEL_LANGUAGE = "ar"; async function send<T>(
     // إلغاءٌ من المستدعي (تبديلُ شاشة) ليس خطأً يُعرض
     if ((error as Error).name === "AbortError" && options.signal?.aborted) {
       throw error;
+    }
+    if (offlineKey) {
+      const saved = await recall<T>(offlineKey);
+      if (saved) {
+        announce(saved.savedAt);
+        return saved.data;
+      }
     }
     throw networkError(error);
   }
@@ -325,11 +341,15 @@ const PANEL_LANGUAGE = "ar"; async function send<T>(
     throw error;
   }
   if (response.status === 204) return undefined as T;
+  let data: T;
   try {
-    return (await response.json()) as T;
+    data = (await response.json()) as T;
   } catch {
     throw unexpectedResponse();
   }
+  if (offlineEnabled()) announce(null);
+  if (offlineKey) void remember(offlineKey, data);
+  return data;
 }
 
 export function request<T>(

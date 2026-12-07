@@ -456,6 +456,15 @@ export const undoLaunchGift = (driverId: string, body: { reason: string | null }
 
 /** **تطبيقُ المشرف — التنزيلُ المحميّ** (تطبيقُ المشرف ٠٧/١٢، البند ٤): معلوماتُ الحزمة، والحزمةُ نفسُها بالجلسة إلى `blob:` */
 export const getAdminApp = () => api.get<AdminAppInfo>("/admin/admin-app");
+/** **بايتاتُ الحزمة** لتنبيه التحديث داخل التطبيق (البند ١، ٠٨/١٢) — البابُ نفسُه، فالتنزيلُ مدقَّقٌ باسم الموظّف كما هو */
+export async function adminAppApkBytes(): Promise<ArrayBuffer> {
+  const answer = await fetch(`${API_URL}/admin/admin-app/apk`, {
+    headers: { Authorization: `Bearer ${tokens.access() ?? ""}` },
+  });
+  if (!answer.ok) throw new Error("تعذّر تنزيل الحزمة");
+  return answer.arrayBuffer();
+}
+
 export async function adminAppApkBlob(): Promise<string> {
   const answer = await fetch(`${API_URL}/admin/admin-app/apk`, {
     headers: { Authorization: `Bearer ${tokens.access() ?? ""}` },

@@ -26,6 +26,7 @@
  * «إنهاءُ كلِّ الجلسات» (`signOutEverywhere`) لا ساعةٌ تُخرج من يعمل.
  */
 
+import { setOwner as setOfflineOwner } from "@/lib/offline-cache";
 import { Capacitor } from "@capacitor/core";
 import {
   createContext,
@@ -142,6 +143,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       getMe()
         .then(async (me) => {
           if (cancelled) return;
+          setOfflineOwner(me.id);
           setUser(me);
           await refreshFactor();
           if (!cancelled) setLoading(false);
@@ -198,6 +200,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     (response: AuthResponse) => {
       tokens.save(response.tokens);
+      setOfflineOwner(response.user.id);
       setUser(response.user);
       setEnrollmentRequired(false);
       setPasswordChangeRequired(false);

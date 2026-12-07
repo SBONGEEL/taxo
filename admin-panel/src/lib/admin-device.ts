@@ -88,3 +88,26 @@ export async function listenToOpenPath(onPath: (path: string) => void): Promise<
     return () => undefined;
   }
 }
+
+// ── **تنبيهُ التحديث** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ١) — مرآةُ `appVersion`/`installUpdate` في `AdminDevicePlugin.java`
+interface UpdateNative {
+  appVersion(): Promise<{ code: number; name: string }>;
+  installUpdate(options: { base64: string; sha256: string }): Promise<void>;
+}
+
+const updater = Capacitor.isNativePlatform() ? registerPlugin<UpdateNative>("AdminDevice") : null;
+
+/** رقمُ الإصدار المثبَّت (`versionCode`) — **أو `null`** في المتصفّح وفي غلافٍ أقدمَ من هذه الحزمة */
+export async function installedVersion(): Promise<{ code: number; name: string } | null> {
+  try {
+    return updater ? await updater.appVersion() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** **يسلّم الحزمةَ للمثبّت** بعد أن يطابق الغلافُ بصمتَها واسمَها ورقمَها وشهادتَها — والرفضُ برمزٍ يُسمّى (`sha256_mismatch` …) */
+export async function installUpdate(base64: string, sha256: string): Promise<void> {
+  if (!updater) throw new Error("unsupported");
+  await updater.installUpdate({ base64, sha256 });
+}

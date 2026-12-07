@@ -21,6 +21,7 @@ import { NavLink, useLocation, useNavigate, Link } from "react-router-dom";
 
 import { getMyTotp } from "@/api/endpoints";
 import { AlertBell } from "@/components/AlertBell";
+import { AppNotices } from "@/components/AppNotices";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { ACTIVITY_ALERTS } from "@/lib/alerts";
 import { useCountries } from "@/lib/countries";
@@ -665,6 +666,7 @@ export function Shell({
         </header>
 
         <FactorReminder />
+        <AppNotices />
 
         <main ref={page} className="ad-page safe-bottom">
           <div className="ad-page-head">

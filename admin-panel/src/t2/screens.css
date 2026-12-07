@@ -680,6 +680,8 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 }
 @media (max-width: 639px) {
   .ad-fac-note { flex-wrap: wrap; }
+  /* **النصُّ سطرٌ كاملٌ والروابطُ تحته** (البند ٣، ٠٨/١٢) — كان محشوراً في عمودٍ بعرض ٦٧ بين الأيقونة والرابطين */
+  .ad-fac-note-text { flex: 1 1 calc(100% - 40px); }
   .ad-fac-note-link { min-height: 44px; }
   .ad-fac-tools .ad-btn { flex: 1; }
 }
@@ -935,3 +937,40 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
   .ad-lmv-legend { display: none; }
   .ad-home-live-map { height: 240px; }
 }
+
+/* **شريطا تطبيق المشرف** (البند ١، ٠٨/١٢) — «دون اتّصال» و«إصدارٌ جديد»، فوق الصفحة لا داخلها */
+.ad-notice { display: flex; align-items: center; gap: 8px; margin: 0 24px 8px; padding: 8px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.5; }
+.ad-notice-text { flex: 1; min-width: 0; }
+.ad-notice-offline { background: var(--t2-warning-soft); color: var(--t2-text); border: 1px solid var(--t2-warning-line, var(--t2-line)); }
+.ad-notice-update { background: var(--t2-accent-soft); color: var(--t2-text); border: 1px solid var(--t2-accent-line); }
+.ad-notice-act { flex: none; padding: 4px 12px; border-radius: 999px; background: var(--t2-accent); color: var(--t2-on-accent); font-weight: 700; }
+.ad-app-update { display: grid; gap: 10px; margin: 6px 0 4px; }
+.ad-app-update[data-highlight] { padding: 10px; border-radius: 12px; outline: 2px solid var(--t2-accent); }
+@media (max-width: 639px) {
+  .ad-notice { margin: 0 16px 8px; }
+}
+
+/* **ماسحُ الوثائق** (البند ٢، ٠٨/١٢) — ملءُ الشاشة فوق كلِّ شيء، داكنٌ في المظهرين كعدسة */
+.ad-scan { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: #0d0d0f; color: #fff; }
+.ad-scan-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+.ad-scan-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; }
+.ad-scan-count { font-size: 12px; opacity: .7; font-family: var(--t2-font-num); }
+.ad-scan-body { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; overflow: hidden; }
+.ad-scan-stage { position: relative; max-width: 100%; max-height: calc(100% - 40px); touch-action: none; user-select: none; }
+.ad-scan-stage img { display: block; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.ad-scan-stage img.improve { filter: contrast(1.18) brightness(1.04); }
+.ad-scan-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ad-scan-stage polygon { fill: rgba(255, 122, 40, .14); stroke: #ff7a28; stroke-width: 4; vector-effect: non-scaling-stroke; }
+.ad-scan-handle { position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; border: 3px solid #fff; background: #ff7a28; box-shadow: 0 2px 8px rgba(0,0,0,.5); touch-action: none; }
+.ad-scan-hint { margin: 0; font-size: 12px; opacity: .75; text-align: center; }
+.ad-scan-error { margin: 0; font-size: 12.5px; color: #ffb4a8; text-align: center; }
+.ad-scan-empty { display: grid; justify-items: center; gap: 8px; padding: 28px; border: 1px dashed rgba(255,255,255,.4); border-radius: 16px; color: #fff; font-size: 14px; }
+.ad-scan-strip { display: flex; gap: 8px; padding: 6px 16px; overflow-x: auto; }
+.ad-scan-strip button { flex: none; width: 48px; height: 64px; border-radius: 8px; overflow: hidden; border: 2px solid transparent; opacity: .7; }
+.ad-scan-strip button.on { border-color: #ff7a28; opacity: 1; }
+.ad-scan-strip img { width: 100%; height: 100%; object-fit: cover; }
+.ad-scan-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 4px; padding: 10px 12px 14px; border-top: 1px solid rgba(255,255,255,.12); }
+.ad-scan-tool { display: grid; justify-items: center; gap: 2px; min-width: 0; min-height: 52px; padding: 6px 4px; border-radius: 10px; color: #fff; font-size: 11.5px; }
+.ad-scan-tool.on { color: #ff9a55; }
+.ad-scan-tool:disabled { opacity: .35; }
+.ad-scan-tools > :last-child { grid-column: 1 / -1; width: 100%; }

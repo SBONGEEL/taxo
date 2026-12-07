@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ApiError } from "@/api/client";
 import { uploadDriverDocumentAsAdmin } from "@/api/endpoints";
 import type { DocumentType } from "@/api/types";
+import { DocScanner } from "@/components/DocScanner";
 import { ErrorNote } from "@/components/ui/Feedback";
 import { DOC_LABEL } from "@/screens/Drivers";
 
@@ -26,17 +27,23 @@ export function AdminDocumentUpload({ driverId, onUploaded }: { driverId: string
   const [done, setDone] = useState<Partial<Record<DocumentType, boolean>>>({});
   const [busy, setBusy] = useState<DocumentType | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // **الماسح** (البند ٢، ٠٨/١٢) — لأيِّ وثيقةٍ فُتح
+  const [scanning, setScanning] = useState<DocumentType | null>(null);
 
-  async function send(docType: DocumentType, file: File | undefined) {
-    if (!file) return;
+  /** يعيد رسالةَ الخطأ أو `null` — فيعرضها الماسحُ في مكانه دون أن يُغلق */
+  async function send(docType: DocumentType, file: File | undefined): Promise<string | null> {
+    if (!file) return null;
     setBusy(docType);
     setError(null);
     try {
       await uploadDriverDocumentAsAdmin(driverId, docType, file);
       setDone((current) => ({ ...current, [docType]: true }));
       onUploaded?.();
+      return null;
     } catch (caught) {
-      setError(caught instanceof ApiError ? `${DOC_LABEL[docType]}: ${caught.message}` : "تعذّر الرفع");
+      const message = caught instanceof ApiError ? `${DOC_LABEL[docType]}: ${caught.message}` : "تعذّر الرفع";
+      setError(message);
+      return message;
     } finally {
       setBusy(null);
     }
@@ -54,22 +61,15 @@ export function AdminDocumentUpload({ driverId, onUploaded }: { driverId: string
               {DOC_LABEL[docType]} {done[docType] ? <span className="ad-tone-success">· رُفعت</span> : null}
             </span>
             <span className="ad-doc-pick">
-            {/* **«صوّر» بالكاميرا الخلفيّة** (تطبيقُ المشرف ٠٧/١٢ — «ماسحُ الوثائق بالكاميرا»): على الهاتف يفتح الكاميرا مباشرةً والصورةُ
-                تمرّ بالبابِ نفسِه؛ وعلى الحاسوب يفتح اختيارَ ملفٍّ كأخيه */}
-            <label className="cursor-pointer rounded-8 border border-line px-8 py-4 text-12">
-              صوّر
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="hidden"
-                disabled={busy !== null}
-                onChange={(event) => {
-                  void send(docType, event.target.files?.[0]);
-                  event.target.value = "";
-                }}
-              />
-            </label>
+            {/* **«امسح» بالكاميرا الخلفيّة** (البند ٢، ٠٨/١٢): صورةٌ أو أكثر ⇐ زوايا تُسوّى وتحسين ⇐ JPEG أو PDF **إلى البابِ نفسِه** */}
+            <button
+              type="button"
+              className="cursor-pointer rounded-8 border border-line px-8 py-4 text-12"
+              disabled={busy !== null}
+              onClick={() => setScanning(docType)}
+            >
+              امسح
+            </button>
             <label className="cursor-pointer rounded-8 border border-line px-8 py-4 text-12">
               {busy === docType ? "يُرفع…" : done[docType] ? "استبدال" : "اختيار ملف"}
               <input
@@ -87,6 +87,9 @@ export function AdminDocumentUpload({ driverId, onUploaded }: { driverId: string
           </li>
         ))}
       </ul>
+      {scanning ? (
+        <DocScanner label={DOC_LABEL[scanning]} onSend={(file) => send(scanning, file)} onClose={() => setScanning(null)} />
+      ) : null}
     </div>
   );
 }

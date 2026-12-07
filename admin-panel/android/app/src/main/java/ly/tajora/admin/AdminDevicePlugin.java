@@ -3,6 +3,15 @@ package ly.tajora.admin;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import android.util.Base64;
+
+import androidx.core.content.FileProvider;
 
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
@@ -17,7 +26,11 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -29,6 +42,8 @@ import java.util.List;
  *   <li>{@code setShortcuts({items})} — <b>اختصاراتُ الضغط المطوّل</b> من القائمة التي تملكها الجلسة: الموظّفُ لا يرى إلا ما يُسمح له.</li>
  *   <li>{@code setWidget(numbers)} — <b>أرقامُ اليوم للودجة</b> ({@link TodayWidget})، أعدادٌ جامعةٌ لا أسماءَ ولا مال.</li>
  *   <li>حدثُ {@code openPath} — اختصارٌ أو ودجةٌ تفتح صفحتَها.</li>
+ *   <li>{@code appVersion()} / {@code installUpdate({base64, sha256})} — <b>تنبيهُ التحديث</b> (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ١): الحزمةُ تُنزَّل
+ *       بجلسة الموظّف من الصفحة المحميّة، <b>ولا تُسلَّم لمثبّت أندرويد إلا وبصمتُها = المعلنة، واسمُها اسمُنا، ورقمُها أعلى، وشهادتُها شهادتُنا</b>.</li>
  * </ul>
  */
 @CapacitorPlugin(name = "AdminDevice")
@@ -122,6 +137,109 @@ public class AdminDevicePlugin extends Plugin {
                 .putString(WIDGET_JSON, data.toString()).apply();
         TodayWidget.refreshAll(getContext());
         call.resolve();
+    }
+
+    /** <b>الإصدارُ المثبَّت</b> — {@code versionCode} هو ما يقارن به أندرويد، والاسمُ للعرض */
+    @PluginMethod
+    public void appVersion(PluginCall call) {
+        try {
+            PackageInfo info = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            JSObject answer = new JSObject();
+            answer.put("code", Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode);
+            answer.put("name", info.versionName);
+            call.resolve(answer);
+        } catch (Exception e) {
+            call.reject("version_unknown");
+        }
+    }
+
+    /**
+     * <b>تثبيتُ تحديثٍ نزّلته الصفحةُ المحميّة</b>. يرفض قبل المثبّت: بصمةٌ تخالف المعلنةَ ({@code sha256_mismatch})، أو حزمةٌ لغير تطبيقنا
+     * ({@code foreign_package})، أو رقمٌ لا يعلو المثبَّتَ ({@code not_newer})، أو شهادةٌ غيرُ شهادتنا ({@code foreign_signer}) — أندرويد يرفض
+     * الأخيرةَ أيضاً، لكن بعد أن يسأل المستخدمَ ويُسقط. <b>وإذنُ «التثبيت من هذا المصدر» يُطلب مرّةً</b> ({@code install_not_allowed}).
+     */
+    @PluginMethod
+    public void installUpdate(PluginCall call) {
+        String b64 = call.getString("base64");
+        String expected = call.getString("sha256", "");
+        if (b64 == null || b64.isEmpty()) {
+            call.reject("empty");
+            return;
+        }
+        try {
+            byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+            String actual = hex(MessageDigest.getInstance("SHA-256").digest(bytes));
+            if (!actual.equalsIgnoreCase(expected)) {
+                call.reject("sha256_mismatch");
+                return;
+            }
+            File dir = new File(getContext().getCacheDir(), "update");
+            if (!dir.exists() && !dir.mkdirs()) {
+                call.reject("io");
+                return;
+            }
+            File apk = new File(dir, "taxo-admin.apk");
+            try (FileOutputStream out = new FileOutputStream(apk)) {
+                out.write(bytes);
+            }
+            PackageManager pm = getContext().getPackageManager();
+            int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            PackageInfo incoming = pm.getPackageArchiveInfo(apk.getPath(), flags);
+            PackageInfo installed = pm.getPackageInfo(getContext().getPackageName(), flags);
+            if (incoming == null || !getContext().getPackageName().equals(incoming.packageName)) {
+                call.reject("foreign_package");
+                return;
+            }
+            long inCode = Build.VERSION.SDK_INT >= 28 ? incoming.getLongVersionCode() : incoming.versionCode;
+            long myCode = Build.VERSION.SDK_INT >= 28 ? installed.getLongVersionCode() : installed.versionCode;
+            if (inCode <= myCode) {
+                call.reject("not_newer");
+                return;
+            }
+            if (!Arrays.equals(signers(incoming), signers(installed))) {
+                call.reject("foreign_signer");
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= 26 && !pm.canRequestPackageInstalls()) {
+                Intent allow = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getContext().getPackageName()));
+                allow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(allow);
+                call.reject("install_not_allowed");
+                return;
+            }
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", apk);
+            Intent install = new Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(install);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("io");
+        }
+    }
+
+    private static String[] signers(PackageInfo info) throws Exception {
+        Signature[] all;
+        if (Build.VERSION.SDK_INT >= 28 && info.signingInfo != null) {
+            all = info.signingInfo.hasMultipleSigners()
+                    ? info.signingInfo.getApkContentsSigners()
+                    : info.signingInfo.getSigningCertificateHistory();
+        } else {
+            all = info.signatures;
+        }
+        if (all == null) return new String[0];
+        String[] out = new String[all.length];
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        for (int i = 0; i < all.length; i++) out[i] = hex(digest.digest(all[i].toByteArray()));
+        Arrays.sort(out);
+        return out;
+    }
+
+    private static String hex(byte[] bytes) {
+        StringBuilder b = new StringBuilder(bytes.length * 2);
+        for (byte x : bytes) b.append(String.format("%02x", x));
+        return b.toString();
     }
 
     @Override

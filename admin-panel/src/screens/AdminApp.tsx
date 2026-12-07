@@ -4,6 +4,7 @@
  * وتُعرض البصمةُ (SHA-256) ليطابقها من شاء قبل التثبيت. **وموقّعةٌ بمفتاحها الخاصّ** — لا بمفتاح التطبيقين العامّين.
  */
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
 import { adminAppApkBlob, getAdminApp } from "@/api/endpoints";
@@ -11,6 +12,7 @@ import type { AdminAppInfo } from "@/api/types";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
+import { checkForUpdate, downloadAndInstall, type UpdateState } from "@/lib/admin-update";
 import { platform } from "@/lib/device";
 
 function size(bytes: number): string {
@@ -22,12 +24,33 @@ export function AdminAppScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inShell = platform() !== "web";
+  // **داخل التطبيق**: أهذا أحدثُ من المثبَّت؟ (البند ١، ٠٨/١٢) — و`?update=1` من شريط «إصدارٌ جديد»
+  const [update, setUpdate] = useState<UpdateState | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [params] = useSearchParams();
+  const fromBar = params.get("update") === "1";
 
   useEffect(() => {
     getAdminApp()
       .then(setInfo)
       .catch((caught) => setError(caught instanceof ApiError ? caught.message : "تعذّرت القراءة"));
-  }, []);
+    if (inShell) void checkForUpdate(true).then(setUpdate);
+  }, [inShell]);
+
+  const installNow = async () => {
+    if (!update?.latest.sha256) return;
+    setBusy(true);
+    setNote(null);
+    setError(null);
+    try {
+      const problem = await downloadAndInstall(update.latest.sha256);
+      setNote(problem ?? "فُتحت شاشةُ التثبيت — اضغط «تحديث» فيها.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "تعذّر التنزيل");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const download = async () => {
     setBusy(true);
@@ -71,7 +94,19 @@ export function AdminAppScreen() {
             <dd className="ad-app-hash">{info.sha256}</dd>
           </dl>
           {inShell ? (
-            <p className="ad-home-empty">أنت داخل التطبيق الآن — والتحديثُ يُطلب منه حين يصدر. لتثبيته على هاتفٍ آخر افتح اللوحةَ في متصفّحه.</p>
+            update ? (
+              <div className="ad-app-update" data-highlight={fromBar || undefined}>
+                <p className="text-13">
+                  المثبَّتُ على هذا الهاتف {update.installed.name} ({update.installed.code}) — والمنشورُ {info.version_name} ({info.version_code}).
+                </p>
+                <Button onClick={() => void installNow()} loading={busy}>
+                  حدِّث الآن
+                </Button>
+                {note ? <p className="ad-home-empty">{note}</p> : null}
+              </div>
+            ) : (
+              <p className="ad-home-empty">هذا الهاتفُ على أحدث إصدار. لتثبيته على هاتفٍ آخر افتح اللوحةَ في متصفّحه.</p>
+            )
           ) : (
             <Button onClick={() => void download()} loading={busy}>
               نزّل الحزمة
