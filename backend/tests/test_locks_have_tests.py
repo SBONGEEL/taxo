@@ -46,6 +46,8 @@ COVERED_ELSEWHERE: dict[str, str] = {
     "documents": "يحرسه `test_driver_documents_concurrency.py`",
     "drivers": "يحرسه `test_vehicle_update_concurrency.py` — تعليقٌ يُلغى"
     " بتعديلِ مركبة",
+    "launch_gift": "«منح هدية الحملة» (§١٣٩-ب) — يحرسه `test_launch_gift.py`: `test_two_taps_at_once_grant_once`"
+    " (ثلاثُ لمساتٍ معاً ⇐ `Counter({200: 1, 409: 2})` واشتراكٌ واحدٌ وقيدُ تدقيقٍ واحد؛ قِيس أنه يسقط بحذف قفل الكبتن)",
     "offers": "يحرسه `test_subscriptions_concurrency.py` — عرضٌ بحدِّ استعمالٍ"
     " واحدٍ لا يُمنح مرتين",
     "posts": "منشوراتُ فيسبوك (`services/facebook/posts.py`) — يحرسه `test_facebook_channel.py`: موافقتان معاً"
