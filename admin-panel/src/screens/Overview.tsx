@@ -17,12 +17,10 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
 import { getCapacity, getOverview } from "@/api/endpoints";
 import type { Capacity, Overview, StatsPeriod } from "@/api/types";
-import { ErrorsDigest } from "@/components/ErrorsDigest";
 import { Shell } from "@/components/Shell";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { Segmented } from "@/components/ui/Segmented";
@@ -30,7 +28,6 @@ import { useCountryConfig } from "@/lib/config";
 import { useCountry } from "@/lib/country";
 import { currencyLabel } from "@/lib/format";
 import { digits, cn } from "@/lib/utils";
-import { Icon } from "@/taxo2";
 
 /** ألوانُ توزيع طرق الدفع كما في `DESIGN.md` §3.4 — لا اجتهادَ فيها: الكاشُ تنبيه، والمحفظةُ نجاح، والبطاقةُ نصّ، وكليكُ خافت
  *  (`t2/screens.css` — `.ad-mix-fill.ad-pay-*`). */
@@ -49,7 +46,6 @@ const METHOD_LABEL: Record<string, string> = {
 };
 
 export function OverviewScreen() {
-  const navigate = useNavigate();
   const { country } = useCountry();
   const countryConfig = useCountryConfig(country);
   // **من بيت العلامات الواحد** (SPEC §٧٣-ج/١٢) — كانت هنا نسخةٌ خامسةٌ بالسوقين
@@ -74,8 +70,8 @@ export function OverviewScreen() {
 
   return (
     <Shell
-      title="نظرة عامة"
-      subtitle="أرقامُ السوق المعروض — محسوبةً بتوقيته لا بتوقيت الخادم"
+      title="أرقام السوق"
+      subtitle="الرحلاتُ والإيرادُ وطرقُ الدفع وسعةُ الخادم — بتوقيت السوق لا الخادم"
       actions={
         <Segmented
           label="المدى"
@@ -93,8 +89,7 @@ export function OverviewScreen() {
 
       <CapacityCard />
 
-      {/* **سجلُّ الأعطال** (البند ١٧، §١٣٥) */}
-      <ErrorsDigest />
+      {/* **سجلُّ الأعطال انتقل إلى الرئيسيّة** (بطاقةٌ صغيرة) و«الأعطال» — لا موضوعٌ في موضعين (البند ٣-ب، ٢٠٢٦-١٢-٠٧) */}
 
       {data === null ? (
         error ? null : (
@@ -146,30 +141,7 @@ export function OverviewScreen() {
             </section>
           </div>
 
-          <div className="ad-waits">
-            <ActionCard
-              title="وثائق بانتظار الاعتماد"
-              body="سائقون جدد لا يمكنهم العمل قبل المراجعة"
-              icon="description"
-              count={data.pending_documents}
-              onOpen={() => navigate("/drivers")}
-            />
-            <ActionCard
-              title="طلبات سحب معلّقة"
-              body="تحويلات بانتظار موافقة المالية"
-              icon="account_balance_wallet"
-              count={data.pending_withdrawals}
-              onOpen={() => navigate("/finance")}
-            />
-            <ActionCard
-              title="نزاعات مفتوحة"
-              body="حوالاتٌ لم تُؤكَّد بحاجة لقرار"
-              icon="gavel"
-              count={data.open_disputes}
-              onOpen={() => navigate("/disputes")}
-            />
-          </div>
-
+          {/* **بطاقاتُ «ما ينتظر» انتقلت إلى «يحتاج انتباهي» في الرئيسيّة** (البند ٣-ب) — بزرِّ فعلٍ واحدٍ لكلّ */}
           <p className="ad-foot">
             رحلاتٌ جارية الآن: {digits(String(data.active_rides))} ·
             ملغاةٌ في هذه الفترة: {digits(String(data.cancelled_rides))}
@@ -315,34 +287,3 @@ function MethodBars({ mix }: { mix: Record<string, number> }) {
   );
 }
 
-function ActionCard({
-  title,
-  body,
-  icon,
-  count,
-  onOpen,
-}: {
-  title: string;
-  body: string;
-  icon: string;
-  count: number;
-  onOpen: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={count > 0 ? "ad-wait due" : "ad-wait"}
-    >
-      <span className={count > 0 ? "ad-tile warn" : "ad-tile"}>
-        <Icon name={icon} />
-      </span>
-      <span className="ad-wait-text">
-        <span className="ad-wait-title">{title}</span>
-        <span className="ad-wait-body">{body}</span>
-      </span>
-      <span className="ad-num">{digits(String(count))}</span>
-      <Icon name="chevron_left" className="ad-wait-chev" />
-    </button>
-  );
-}

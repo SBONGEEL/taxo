@@ -45,6 +45,25 @@ import { LoginScreen } from "@/screens/Login";
 const OverviewScreen = lazy(() =>
   import("@/screens/Overview").then((m) => ({ default: m.OverviewScreen })),
 );
+const PromoCodesScreen = lazy(() =>
+  import("@/screens/Incentives").then((m) => ({ default: m.PromoCodesScreen })),
+);
+const ReferralsScreen = lazy(() =>
+  import("@/screens/Incentives").then((m) => ({ default: m.ReferralsScreen })),
+);
+const LevelsScreen = lazy(() =>
+  import("@/screens/Incentives").then((m) => ({ default: m.LevelsScreen })),
+);
+const GoalsScreen = lazy(() =>
+  import("@/screens/Incentives").then((m) => ({ default: m.GoalsScreen })),
+);
+const PointsScreen = lazy(() =>
+  import("@/screens/Incentives").then((m) => ({ default: m.PointsScreen })),
+);
+// **الرئيسيّة** (البند ٣-أ، ٢٠٢٦-١٢-٠٧) — على `/overview` نفسِه: الإشاراتُ المحفوظةُ وكلُّ «*» تقع عليها
+const HomeScreen = lazy(() =>
+  import("@/screens/Home").then((m) => ({ default: m.HomeScreen })),
+);
 // **إشعاراتُ المالك** (SPEC §٨١) — القائمةُ والإعدادُ والمعاينة
 const AlertsScreen = lazy(() => import("@/screens/Alerts").then((m) => ({ default: m.AlertsScreen })));
 const AlertSettingsScreen = lazy(() =>
@@ -521,6 +540,46 @@ export default function App() {
                     }
                   />
                   <Route
+                    path="/promo-codes"
+                    element={
+                      <Guarded>
+                        <PromoCodesScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/referrals"
+                    element={
+                      <Guarded>
+                        <ReferralsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/levels"
+                    element={
+                      <Guarded>
+                        <LevelsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/driver-goals"
+                    element={
+                      <Guarded>
+                        <GoalsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/points"
+                    element={
+                      <Guarded>
+                        <PointsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
                     path="/campaigns"
                     element={
                       <Guarded>
@@ -530,6 +589,14 @@ export default function App() {
                   />
                   <Route
                     path="/overview"
+                    element={
+                      <Guarded>
+                        <HomeScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/numbers"
                     element={
                       <Guarded>
                         <OverviewScreen />

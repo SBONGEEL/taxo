@@ -750,3 +750,101 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 /* نتيجةُ «ابحث عن المكان بالاسم» في ورقة المكان — سطرٌ يُنقر فيملأ الموقع */
 .ad-place-hit { display: block; width: 100%; text-align: start; padding: 8px 12px; border: 1px solid var(--t2-line); border-radius: 10px; background: var(--t2-surface); color: var(--t2-ink); cursor: pointer; }
 .ad-place-hit:hover { border-color: var(--t2-accent); }
+
+/* ═══ الرئيسيّة (البند ٣-أ، ٢٠٢٦-١٢-٠٧ — screens/Home.tsx) ═══
+   بطاقاتُ أرقامٍ صغيرةٌ تفتح صفحاتها · اختصاراتٌ كبيرة (شبكةُ أزرارٍ على الهاتف) · «يحتاج انتباهي» · أعطالٌ صغيرة. برموز الهوية وحدَها */
+.ad-home-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.ad-home-kpi {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  min-height: 84px; padding: 12px 14px; box-sizing: border-box;
+  border: 1px solid var(--t2-line); border-radius: 16px; background: var(--t2-surface);
+  color: var(--t2-text); font: inherit; text-align: start; cursor: pointer;
+}
+.ad-home-kpi:hover { background: var(--t2-sunken); }
+.ad-home-kpi:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: 2px; }
+.ad-home-kpi-label { font-size: 12px; color: var(--t2-muted); line-height: 1.4; }
+.ad-home-kpi-value { font-size: 22px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ad-home-kpi.bad .ad-home-kpi-value { color: var(--t2-warning); }
+.ad-home-kpi-hint { font-size: 11px; color: var(--t2-muted); }
+
+.ad-home-shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 16px; }
+.ad-home-shortcut {
+  display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 12px 14px; box-sizing: border-box;
+  border: 1px solid var(--t2-line); border-radius: 16px; background: var(--t2-surface);
+  color: var(--t2-text); font-size: 14px; font-weight: 600; text-decoration: none; line-height: 1.35;
+}
+.ad-home-shortcut .t2-icon { flex: none; font-size: 24px; color: var(--t2-accent-text); }
+.ad-home-shortcut:hover { background: var(--t2-sunken); }
+.ad-home-shortcut:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: 2px; }
+
+.ad-home-box { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--t2-line); border-radius: 18px; background: var(--t2-surface); }
+.ad-home-box-title { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--t2-text); }
+.ad-home-empty { margin: 0; font-size: 13px; color: var(--t2-muted); }
+.ad-home-waits { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ad-home-wait { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--t2-line); }
+.ad-home-wait:last-child { border-bottom: 0; }
+.ad-home-wait-count { flex: none; min-width: 36px; font-size: 18px; font-weight: 700; color: var(--t2-warning); font-variant-numeric: tabular-nums; }
+.ad-home-wait.urgent .ad-home-wait-count { color: var(--t2-danger); }
+.ad-home-wait-title { flex: 1; min-width: 0; font-size: 14px; line-height: 1.45; }
+/* **زرٌّ واحدٌ بقدر نصّه** — `.ad-btn` بعرض حاويته افتراضاً، فكان يأكل السطرَ ويحشر العنوانَ في كلمة */
+.ad-home-wait .ad-btn { flex: none; width: auto; }
+.ad-home-error-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 12.5px; }
+.ad-home-error-list a { color: var(--t2-text); font-weight: 600; }
+.ad-home-more { display: inline-block; margin-top: 8px; font-size: 12.5px; }
+
+@media (max-width: 720px) {
+  .ad-home-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ad-home-kpi { min-height: 76px; }
+  /* **على الهاتف شبكةُ أزرارٍ كبيرة** — عمودان، والأيقونةُ فوق الاسم */
+  .ad-home-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ad-home-shortcut { flex-direction: column; justify-content: center; text-align: center; min-height: 96px; gap: 6px; }
+  .ad-home-shortcut .t2-icon { font-size: 28px; }
+}
+
+/* ═══ القالبُ الموحّد (البند ٣-ب، ٢٠٢٦-١٢-٠٧) ═══
+   صندوقُ «؟» للشرح الطويل (components/ui/Help.tsx) · رأسُ موضوعٍ يلتفّ ولا يحشر النصَّ في عمود · زرُّ أيقونةٍ صغيرٌ للسطر */
+.ad-help { margin-top: 6px; font-size: 12.5px; color: var(--t2-muted); }
+.ad-help > summary {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px 0 6px;
+  border: 1px solid var(--t2-line); border-radius: 999px; cursor: pointer; list-style: none; user-select: none;
+}
+.ad-help > summary::-webkit-details-marker { display: none; }
+.ad-help > summary .t2-icon { font-size: 18px; }
+.ad-help > summary:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: 2px; }
+.ad-help[open] > summary { color: var(--t2-text); }
+.ad-help-body { margin-top: 8px; max-width: 72ch; line-height: 1.7; }
+
+.ad-topic { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.ad-topic > section { margin-top: 0 !important; }
+.ad-topic-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ad-topic-text { flex: 1 1 22rem; min-width: 0; }
+.ad-topic-tools { display: flex; flex: 0 1 auto; align-items: center; gap: 9px; }
+.ad-topic-search { width: 16rem; max-width: 100%; }
+
+.ad-row-line { display: flex; align-items: center; gap: 10px; }
+.ad-round-sm { width: 36px; height: 36px; }
+.ad-round-sm .t2-icon { font-size: 18px; }
+
+@media (max-width: 720px) {
+  /* **على الهاتف: البحثُ والبطاقاتُ بعرض الشاشة** */
+  .ad-topic-tools { width: 100%; }
+  .ad-topic-search { flex: 1; width: auto; }
+}
+
+/* **جدولُ الإحالات بطاقاتٌ على الهاتف** (البند ٣-ب): كان أعرضَ من الشاشة فيُزاح الإطارُ كلُّه جانباً */
+@media (max-width: 720px) {
+  .ad-ref-scroll { overflow: visible; }
+  .ad-ref-table { min-width: 0 !important; }
+  .ad-ref-table thead { display: none; }
+  .ad-ref-table tbody { display: grid; gap: 10px; }
+  .ad-ref-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; border: 1px solid var(--t2-line) !important; border-radius: 14px; }
+  .ad-ref-table td { padding: 0 !important; min-width: 0; }
+  .ad-ref-table td::before { display: block; margin-bottom: 2px; font-size: 11px; color: var(--t2-muted); }
+  .ad-ref-table td:nth-child(1)::before { content: "المُحيل"; }
+  .ad-ref-table td:nth-child(2)::before { content: "المُحال"; }
+  .ad-ref-table td:nth-child(3)::before { content: "الرمز"; }
+  .ad-ref-table td:nth-child(4)::before { content: "البرنامج"; }
+  .ad-ref-table td:nth-child(5)::before { content: "التسجيل"; }
+  .ad-ref-table td:nth-child(6)::before { content: "الحالة"; }
+  .ad-ref-table td:nth-child(7)::before { content: "المدفوع"; }
+}

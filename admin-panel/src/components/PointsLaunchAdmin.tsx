@@ -40,6 +40,7 @@ import { useCountry } from "@/lib/country";
 import { useSession } from "@/lib/session";
 import { currencyOf, money, moment } from "@/lib/format";
 import { digits } from "@/lib/utils";
+import { Icon } from "@/taxo2";
 
 const numeric = (value: string) => value.replace(/[^0-9.]/g, "");
 const thisMonth = () => `${new Date().toISOString().slice(0, 7)}-01`;
@@ -61,7 +62,7 @@ const RULE_FIELDS: { key: keyof CommitmentRule; label: string; clearable: boolea
 
 const STATUS_LABEL: Record<string, string> = { met: "تحقّق", not_met: "لم يتحقّق", disqualified: "أُسقط" };
 
-function CommitmentSection({ onError, isAdmin }: { onError: (message: string) => void; isAdmin: boolean }) {
+export function CommitmentSection({ onError, isAdmin }: { onError: (message: string) => void; isAdmin: boolean }) {
   const { country } = useCountry();
   const [rule, setRule] = useState<CommitmentRule | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -162,34 +163,34 @@ function CommitmentSection({ onError, isAdmin }: { onError: (message: string) =>
       ) : null}
 
       <h3 className="mt-16 text-13 font-bold text-ink">تقرير الشهر لكلّ كابتن</h3>
+      {/* **زرُّ أيقونةٍ صغيرٌ لا زرٌّ بعرض السطر** (البند ٣-ب، ٢٠٢٦-١٢-٠٧) — كان «الأيّام» يتكرّر بعرض الشاشة تحت كلِّ كابتن.
+          **وأيّامُ الكابتن تُفتح تحت سطره** لا آخرَ القائمة، والنقرُ ثانيةً يطويها */}
       <ul className="mt-8 space-y-6">
         {report.map((row) => (
-          <li key={row.driver_id} className="flex flex-wrap items-center justify-between gap-8 border-t border-line pt-6 text-12">
-            <span>
-              <span className="font-semibold text-ink">{row.driver_name ?? row.driver_id.slice(0, 8)}</span>{" "}
-              تحقّق {digits(String(row.met))} · أُسقط {digits(String(row.disqualified))} · لم يتحقّق {digits(String(row.not_met))}
-              {row.flagged ? ` · مُعلَّم ${digits(String(row.flagged))}` : ""} · نقاط {digits(String(row.points_balance))} · رصيد{" "}
-              {money(row.credit_balance, currency)}
-            </span>
-            <Button size="sm" variant="secondary" onClick={() => void openDays(row.driver_id)}>
-              الأيّام
-            </Button>
+          <li key={row.driver_id} className="border-t border-line pt-6 text-12">
+            <div className="ad-row-line">
+              <span className="min-w-0 flex-1">
+                <span className="font-semibold text-ink">{row.driver_name ?? row.driver_id.slice(0, 8)}</span>{" "}
+                تحقّق {digits(String(row.met))} · أُسقط {digits(String(row.disqualified))} · لم يتحقّق {digits(String(row.not_met))}
+                {row.flagged ? ` · مُعلَّم ${digits(String(row.flagged))}` : ""} · نقاط {digits(String(row.points_balance))} · رصيد{" "}
+                {money(row.credit_balance, currency)}
+              </span>
+              <button
+                type="button"
+                className="ad-round ad-round-sm"
+                aria-label={`أيّام ${row.driver_name ?? "الكابتن"}`}
+                aria-expanded={days?.driver === row.driver_id}
+                title="الأيّام"
+                onClick={() => (days?.driver === row.driver_id ? setDays(null) : void openDays(row.driver_id))}
+              >
+                <Icon name="calendar_today" />
+              </button>
+            </div>
+            {days?.driver === row.driver_id ? <DaysList rows={days.rows} /> : null}
           </li>
         ))}
         {report.length === 0 ? <li className="text-12 text-muted">لا أيّامَ هذا الشهر.</li> : null}
       </ul>
-      {days ? (
-        <ul className="mt-8 space-y-4 rounded-card bg-canvas p-10 text-11">
-          {days.rows.map((day) => (
-            <li key={day.id}>
-              {digits(day.day)} · {STATUS_LABEL[day.status] ?? day.status} · {digits(String(day.online_minutes))} دقيقة متّصلاً ·
-              استراحات {digits(String(day.total_break_minutes))} · رحلات {digits(String(day.rides_completed))}
-              {day.reason ? ` · ${day.reason}` : ""}
-              {day.flags.length ? ` · ⚑ ${day.flags.join("، ")}` : ""}
-            </li>
-          ))}
-        </ul>
-      ) : null}
 
       <h3 className="mt-16 text-13 font-bold text-ink">أيّامٌ مُعلَّمة</h3>
       <ul className="mt-8 space-y-4 text-11">
@@ -204,7 +205,7 @@ function CommitmentSection({ onError, isAdmin }: { onError: (message: string) =>
   );
 }
 
-function LaunchSection({ onError, isAdmin }: { onError: (message: string) => void; isAdmin: boolean }) {
+export function LaunchSection({ onError, isAdmin }: { onError: (message: string) => void; isAdmin: boolean }) {
   const { country } = useCountry();
   const [campaign, setCampaign] = useState<LaunchCampaignAdmin | null>(null);
   const [form, setForm] = useState({ date: "", pre: "", post: "" });
@@ -339,7 +340,7 @@ function AlignCard({ onError, onDone }: { onError: (message: string) => void; on
   );
 }
 
-function RiderOffersSection({ onError, isAdmin }: { onError: (message: string) => void; isAdmin: boolean }) {
+export function RiderOffersSection({ onError, isAdmin }: { onError: (message: string) => void; isAdmin: boolean }) {
   const { country } = useCountry();
   const [perks, setPerks] = useState<RiderPerks | null>(null);
   const [perkForm, setPerkForm] = useState({ cancel: "", premium: "" });
@@ -501,12 +502,18 @@ function RiderOffersSection({ onError, isAdmin }: { onError: (message: string) =
   );
 }
 
-export function PointsLaunchAdmin({ onError, isAdmin }: { onError: (message: string) => void; isAdmin: boolean }) {
+/** **أيّامُ كابتنٍ واحد** — تُفتح تحت سطره (البند ٣-ب) */
+function DaysList({ rows }: { rows: DutyDayAdmin[] }) {
   return (
-    <>
-      <CommitmentSection onError={onError} isAdmin={isAdmin} />
-      <LaunchSection onError={onError} isAdmin={isAdmin} />
-      <RiderOffersSection onError={onError} isAdmin={isAdmin} />
-    </>
+    <ul className="mt-8 space-y-4 rounded-card bg-canvas p-10 text-11">
+    {rows.map((day) => (
+      <li key={day.id}>
+        {digits(day.day)} · {STATUS_LABEL[day.status] ?? day.status} · {digits(String(day.online_minutes))} دقيقة متّصلاً ·
+        استراحات {digits(String(day.total_break_minutes))} · رحلات {digits(String(day.rides_completed))}
+        {day.reason ? ` · ${day.reason}` : ""}
+        {day.flags.length ? ` · ⚑ ${day.flags.join("، ")}` : ""}
+      </li>
+    ))}
+    </ul>
   );
 }

@@ -29,6 +29,7 @@ import { TRIP_CHATS_READ, useMyPermissions } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import { Icon, Wordmark } from "@/taxo2";
+import { HelpBox } from "@/components/ui/Help";
 
 /** **صلاحيةُ «الملخّصات المالية»** (SPEC §٦٥-د/٧) — **لا يملكها أحدٌ افتراضاً ولا المشرفُ الكامل**، فبندُها يُرسم لمن مُنحها بالاسم وحدَه
  *  (`useMyPermissions` — بندٌ لا يُرسم قبل الجواب ولا يظهر ثمّ يختفي). **والدورُ لا يقولها**: `adminOnly` يرسم البندَ لكلِّ `admin`، وأكثرُهم يُردّ عنها. */
@@ -62,10 +63,12 @@ type NavGroup = { id: string; label: string; icon: string; items: NavItem[] };
 export const GROUPS: NavGroup[] = [
   {
     id: "home",
-    label: "الرئيسيّة",
+    // **«المتابعة» لا «الرئيسيّة»** (البند ٣-ج): صار «الرئيسيّة» بنداً فيه، واسمان متطابقان في القائمة ومسارِ «أين أنا» يُقرآن تكراراً
+    label: "المتابعة",
     icon: "space_dashboard",
     items: [
-      { label: "نظرة عامة", icon: "space_dashboard", to: "/overview" },
+      { label: "الرئيسيّة", icon: "home", to: "/overview" },
+      { label: "أرقام السوق", icon: "space_dashboard", to: "/numbers" },
       { label: "الأعطال", icon: "bug_report", to: "/errors", adminOnly: true },
       { label: "الإشعارات", icon: "notifications", to: "/alerts", permission: ACTIVITY_ALERTS },
       { label: "إعداد الإشعارات", icon: "tune", to: "/alerts/settings", permission: ACTIVITY_ALERTS },
@@ -165,6 +168,12 @@ export const GROUPS: NavGroup[] = [
     icon: "rocket_launch",
     items: [
       { label: "السفراء والمميّزون والأيّامُ المجّانيّة", icon: "workspace_premium", to: "/subscriptions/gifts" },
+      // **صفحاتُ التحفيز** (البند ٣-ب، ٢٠٢٦-١٢-٠٧) — كانت داخل «الإشعارات الجماعية»؛ وللمشرف العامّ كما كانت
+      { label: "الكوبونات والعروض", icon: "local_offer", to: "/promo-codes", adminOnly: true },
+      { label: "الإحالات", icon: "share", to: "/referrals", adminOnly: true },
+      { label: "المهامّ والمستويات", icon: "military_tech", to: "/levels", adminOnly: true },
+      { label: "أهداف الكباتن", icon: "flag_circle", to: "/driver-goals", adminOnly: true },
+      { label: "النقاط والولاء", icon: "loyalty", to: "/points", adminOnly: true },
       { label: "فيسبوك", icon: "thumb_up", to: "/facebook", permission: FACEBOOK_MANAGE },
       { label: "الموقع", icon: "language", to: "/site", adminOnly: true },
     ],
@@ -197,6 +206,32 @@ export const GROUPS: NavGroup[] = [
     ],
   },
 ];
+
+/** **أيُرسم هذا البندُ لهذا الداخل؟** — بيتُ الشرط الواحد: القائمةُ والرئيسيّةُ (`useNavAccess`) تقرآنه، فلا تعرض الرئيسيّةُ بطاقةً لصفحةٍ
+ *  لا يراها في القائمة (البند ٣-ج، ٢٠٢٦-١٢-٠٧). **والخادمُ يحرس الباب على كلِّ حال** — هذا رسمٌ لا صلاحيّة. */
+function allowed(
+  item: NavItem,
+  { roles, isAdmin, held }: { roles: readonly string[] | undefined; isAdmin: boolean; held: ReadonlySet<string> | null },
+): boolean {
+  const reviewerOnly = Boolean(roles?.includes("payment_reviewer") && !roles?.includes("admin"));
+  const sellerOnly = Boolean(roles?.includes("card_seller") && !roles?.includes("admin"));
+  return (
+    (reviewerOnly ? item.reviewer === true : sellerOnly ? item.seller === true : true) &&
+    (!item.roles || item.roles.some((role) => roles?.includes(role))) &&
+    (!item.adminOnly || isAdmin) &&
+    (!item.permission || held?.has(item.permission) === true)
+  );
+}
+
+/** **ما يفتحه الداخلُ من صفحات القائمة** — `to` مسارُ بندٍ في القائمة (أو صفحةٌ تحته)؛ وما لا بندَ له لا يُعرض */
+export function useNavAccess(): (to: string) => boolean {
+  const { user, isAdmin } = useSession();
+  const held = useMyPermissions();
+  return (to: string) => {
+    const found = locate(to.split("?")[0]);
+    return found !== null && allowed(found.item, { roles: user?.roles, isAdmin, held });
+  };
+}
 
 /** **تطبيعُ البحث**: بلا تشكيلٍ ولا تطويل، والهمزاتُ ألفٌ والتاءُ المربوطةُ هاء — «الاعطال» تجد «الأعطال». */
 function fold(text: string): string {
@@ -369,11 +404,15 @@ function CountrySwitch() {
 export function Shell({
   title,
   subtitle,
+  help,
   actions,
   children,
 }: {
   title: string;
+  /** **سطرُ وصفٍ واحد** (البند ٣-ب) — وما زاد في `help` */
   subtitle?: string;
+  /** **الشرحُ الطويل** — مطويٌّ في صندوق «؟» تحت السطر */
+  help?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
 }) {
@@ -474,10 +513,7 @@ export function Shell({
             const needle = fold(query);
             const items = group.items.filter(
               (item) =>
-                (reviewerOnly ? item.reviewer === true : sellerOnly ? item.seller === true : true) &&
-                (!item.roles || item.roles.some((role) => user?.roles?.includes(role as never))) &&
-                (!item.adminOnly || isAdmin) &&
-                (!item.permission || held?.has(item.permission) === true) &&
+                allowed(item, { roles: user?.roles, isAdmin, held }) &&
                 (!needle || fold(item.label).includes(needle) || fold(group.label).includes(needle)),
             );
             if (items.length === 0) return null;
@@ -616,6 +652,7 @@ export function Shell({
               <Crumbs title={title} />
               <h1 className="ad-page-title">{title}</h1>
               {subtitle ? <p className="ad-page-sub">{subtitle}</p> : null}
+              {help ? <HelpBox>{help}</HelpBox> : null}
             </div>
             {actions ? <div className="ad-page-actions">{actions}</div> : null}
           </div>

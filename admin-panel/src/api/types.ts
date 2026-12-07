@@ -1050,6 +1050,11 @@ export interface Overview {
   pending_withdrawals: number;
   rides_by_hour: number[];
   payment_mix: Record<string, number>;
+  /** **الرئيسيّة** (البند ٣، ٢٠٢٦-١٢-٠٧) — كباتنُ ينتظرون المراجعة · طلباتٌ وشكاوى مفتوحة · حساباتٌ وكباتنُ سُجّلوا في المدى */
+  pending_review: number;
+  open_tickets: number;
+  new_accounts: number;
+  new_drivers: number;
 }
 
 // ------------------------------------------------------------ الخريطة الحيّة

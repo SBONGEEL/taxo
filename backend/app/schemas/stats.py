@@ -32,6 +32,12 @@ class OverviewOut(BaseModel):
     rides_by_hour: list[int]
     payment_mix: dict[str, int]
 
+    # **الرئيسيّة** (البند ٣، ٢٠٢٦-١٢-٠٧): كباتنُ ينتظرون المراجعة · طلباتٌ وشكاوى مفتوحة · حساباتٌ وكباتنُ سُجّلوا في المدى
+    pending_review: int = 0
+    open_tickets: int = 0
+    new_accounts: int = 0
+    new_drivers: int = 0
+
 
 class DayRevenueOut(BaseModel):
     day: str

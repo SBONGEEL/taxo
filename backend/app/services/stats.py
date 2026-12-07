@@ -36,6 +36,7 @@ from app.models.driver import Driver, DriverDocument
 from app.models.enums import (
     CountryCode,
     DocumentReviewStatus,
+    DriverStatus,
     PaymentMethod,
     PaymentStatus,
     RideStatus,
@@ -44,6 +45,7 @@ from app.models.enums import (
 from app.models.payment import PLATFORM_WRITTEN_METHODS, Payment
 from app.models.ride import ACTIVE_RIDER_STATUSES, Ride
 from app.models.subscription import DriverSubscription, SubscriptionPlan
+from app.models.support_ticket import SupportTicket
 from app.models.user import User
 from app.models.wallet import WithdrawalRequest
 from app.core.currency import currency_for_country
@@ -85,6 +87,11 @@ class Overview:
     pending_withdrawals: int
     rides_by_hour: list[int]
     payment_mix: dict[str, int]
+    #: **الرئيسيّة** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً، البند ٣) — من ينتظر المراجعة، والطلباتُ المفتوحة، وتسجيلاتُ المدى. **عدٌّ لا مال**
+    pending_review: int = 0
+    open_tickets: int = 0
+    new_accounts: int = 0
+    new_drivers: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -288,6 +295,45 @@ async def overview(
         )
     )
 
+    # **الرئيسيّة** (البند ٣) — أربعةُ أعدادٍ بلا مال، وحسابا التجربة خارجها كبقيّة الشاشة
+    pending_review = await session.scalar(
+        select(func.count())
+        .select_from(Driver)
+        .join(User, Driver.user_id == User.id)
+        .where(User.country_code == country, User.is_test.is_(False), Driver.status == DriverStatus.PENDING)
+    )
+    open_tickets = await session.scalar(
+        select(func.count())
+        .select_from(SupportTicket)
+        .join(User, SupportTicket.user_id == User.id)
+        .where(
+            SupportTicket.country_code == country,
+            User.is_test.is_(False),
+            SupportTicket.status.in_(("open", "in_review")),
+        )
+    )
+    new_accounts = await session.scalar(
+        select(func.count())
+        .select_from(User)
+        .where(
+            User.country_code == country,
+            User.is_test.is_(False),
+            User.created_at >= from_at,
+            User.created_at <= to_at,
+        )
+    )
+    new_drivers = await session.scalar(
+        select(func.count())
+        .select_from(Driver)
+        .join(User, Driver.user_id == User.id)
+        .where(
+            User.country_code == country,
+            User.is_test.is_(False),
+            Driver.created_at >= from_at,
+            Driver.created_at <= to_at,
+        )
+    )
+
     return Overview(
         period=period,
         from_at=from_at,
@@ -305,6 +351,10 @@ async def overview(
         pending_withdrawals=int(pending_withdrawals or 0),
         rides_by_hour=await _rides_by_hour(session, country, zone, to_at),
         payment_mix=await _payment_mix(session, country, from_at, to_at),
+        pending_review=int(pending_review or 0),
+        open_tickets=int(open_tickets or 0),
+        new_accounts=int(new_accounts or 0),
+        new_drivers=int(new_drivers or 0),
     )
 
 

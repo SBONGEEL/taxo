@@ -17,6 +17,7 @@ import { getReferralSummary, listReferrals } from "@/api/endpoints";
 import type { AdminReferralRow, ReferralSummary } from "@/api/types";
 import { Badge, type Tone } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Feedback";
+import { HelpBox } from "@/components/ui/Help";
 import { TestAccountBadge } from "@/components/ui/TestAccountBadge";
 import { TableSearch } from "@/components/Table";
 import { useCountry } from "@/lib/country";
@@ -83,15 +84,17 @@ export function Referrals({ onError }: { onError: (message: string) => void }) {
 
   return (
     <section className="rounded-16 border border-line bg-surface p-18">
-      <div className="flex items-start justify-between gap-12">
-        <div>
+      {/* **لا عمودَ ضيّقٌ للنصّ على الهاتف** (البند ٣-ب، ٢٠٢٦-١٢-٠٧): كان النصُّ والبحثُ متجاورَين بعرضٍ ثابتٍ للبحث، فانحشر الشرحُ
+          في عمودٍ بكلمتين. الآن يلتفّان، والبحثُ بعرض الشاشة، والشرحُ في «؟» */}
+      <div className="ad-topic-head">
+        <div className="ad-topic-text">
           <h2 className="text-14 font-bold text-ink">إحالات السائقات</h2>
-          <p className="mt-4 max-w-[70ch] text-11 leading-snug text-muted">
+          <HelpBox>
             <b className="text-ink">تتحمّلها الشركة</b> — المكافأةُ قيدٌ دائنٌ في
             محفظة من أحال، بلا خصمٍ من أحد. وتُدفع بعد اعتماد حساب المُحالة{" "}
             <b className="text-ink">وإثبات جنسها</b> وإكمالها الرحلات المطلوبة.
             والمبلغُ والشرطُ في «الإعدادات».
-          </p>
+          </HelpBox>
           {summary ? (
             <p className="mt-8 text-12 text-ink">
               المدفوع كلُّه:{" "}
@@ -103,8 +106,8 @@ export function Referrals({ onError }: { onError: (message: string) => void }) {
             </p>
           ) : null}
         </div>
-        <div className="flex shrink-0 items-center gap-9">
-        <div className="w-[16rem] max-w-full">
+        <div className="ad-topic-tools">
+        <div className="ad-topic-search">
           {/* **حقلُ البحث من الخادم** (`q` يطابق أيَّ الطرفين): والقائمةُ
               مرقَّمةٌ بخمسين، فترشيحٌ في المتصفح يقرأ الصفحةَ المعروضةَ وحدَها */}
           <TableSearch
@@ -141,8 +144,9 @@ export function Referrals({ onError }: { onError: (message: string) => void }) {
               : "لا إحالاتٍ في هذا السوق بعد."}
         </p>
       ) : (
-        <div className="mt-14 overflow-x-auto">
-          <table className="w-full min-w-[52rem] text-12.5">
+        <div className="ad-ref-scroll mt-14 overflow-x-auto">
+          {/* **على الهاتف بطاقاتٌ لا جدولٌ يُمرَّر جانباً** (البند ٣-ب) — `.ad-ref-table` في `t2/screens.css` */}
+          <table className="ad-ref-table w-full min-w-[52rem] text-12.5">
             <thead>
               <tr className="text-11 text-muted">
                 <th className="p-8 text-start font-semibold">المُحيل</th>

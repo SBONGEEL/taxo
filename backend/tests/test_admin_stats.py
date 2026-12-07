@@ -65,6 +65,11 @@ async def test_overview_counts_and_sums_completed_rides(
     # والمشاركة تدفعهما الشركةُ ولا يختارهما راكب، فشريحةٌ لهما في «بأي شيء
     # يدفع الناس» تقرأ قرارَ شركةٍ سلوكَ ركّاب
     assert set(body["payment_mix"]) == {"cash", "cliq", "card", "wallet"}
+    # **أعدادُ الرئيسيّة** (البند ٣): راكبٌ وكابتنٌ سُجّلا اليوم، والكابتنُ معتمَدٌ فلا ينتظر مراجعة، ولا طلبَ دعمٍ مفتوح
+    assert body["new_accounts"] >= 2
+    assert body["new_drivers"] == 1
+    assert body["pending_review"] == 0
+    assert body["open_tickets"] == 0
 
 
 async def test_overview_is_scoped_to_the_requested_country(

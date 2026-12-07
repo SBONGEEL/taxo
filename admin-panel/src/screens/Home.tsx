@@ -1,0 +1,221 @@
+/** **الرئيسيّة** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً، البند ٣-أ — `design/OWNER-2026-12-07-NIGHT-PHONE-DEEPLINKS-PANEL.md`).
+ *
+ * **أربعةُ أشياءَ ولا شيءَ غيرها**، بنصِّ المالك:
+ *   ١. **بطاقاتُ أرقامٍ صغيرة، كلُّ بطاقةٍ تفتح صفحتَها** — متّصلون الآن · رحلاتٌ جارية · اكتملت اليوم · تسجيلاتُ اليوم · ينتظرون المراجعة ·
+ *      وثائقُ تنتظر · طلباتٌ وشكاوى مفتوحة · قنواتُ الرمز.
+ *   ٢. **اختصاراتٌ كبيرة** — على الهاتف شبكةُ أزرارٍ كبيرة.
+ *   ٣. **«يحتاج انتباهي»** — ما ينتظر وحدَه، ولكلِّ بندٍ زرُّ فعلٍ واحد. **وفارغاً يقول «لا شيءَ ينتظرك»** لا يختفي: غيابُه لا يُقرأ.
+ *   ٤. **بطاقةُ أعطالٍ صغيرة.**
+ *
+ * **وما كان هنا انتقل ولم يُحذف**: الإيرادُ والرسمان وتوزيعُ الدفع وسعةُ الخادم في «أرقام السوق» (`/numbers`) — صفحةٌ لموضوعٍ واحد.
+ *
+ * **وكلُّ رقمٍ يصل جاهزاً** (§14): العدُّ في `services/stats.py` (`overview`)، ولا يُجمع هنا رقمان. **ولا يُرسم ما لا يملكه الداخل**: كلُّ بطاقةٍ
+ * واختصارٍ وبندِ انتباهٍ يمرّ بـ`useNavAccess` — الشرطُ نفسُه الذي يرسم القائمة (البند ٣-ج).
+ */
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+
+import { ApiError } from "@/api/client";
+import { getOtpChannels, getOverview, listEmergencies, listErrorGroups } from "@/api/endpoints";
+import type { ErrorGroupRow, OtpChannels, Overview } from "@/api/types";
+import { Shell, useNavAccess } from "@/components/Shell";
+import { Button } from "@/components/ui/Button";
+import { ErrorNote, Spinner } from "@/components/ui/Feedback";
+import { useCountry } from "@/lib/country";
+import { digits } from "@/lib/utils";
+import { Icon } from "@/taxo2";
+
+/** **حالُ قنوات الرمز في كلمة** — مكتبةُ واتساب مشغَّلةٌ غيرُ مرتبطة، أو بوّابةُ SMS لا تُجيب ⇐ «تحتاج نظرة» */
+function channelState(channels: OtpChannels | null): { text: string; bad: boolean } | null {
+  if (!channels) return null;
+  const engines = channels.engines.filter((engine) => engine.enabled);
+  const down = engines.filter((engine) => engine.state !== "linked" || engine.needs_human);
+  const smsDown = channels.sms !== null && channels.sms.online === false;
+  if (down.length === 0 && !smsDown) return { text: "تعمل", bad: false };
+  const parts = [down.length ? `واتساب ${digits(String(down.length))}` : null, smsDown ? "SMS" : null].filter(Boolean);
+  return { text: `متوقّفة: ${parts.join(" · ")}`, bad: true };
+}
+
+interface Card {
+  label: string;
+  value: string;
+  to: string;
+  hint?: string;
+  bad?: boolean;
+}
+
+interface Shortcut {
+  label: string;
+  icon: string;
+  to: string;
+}
+
+const SHORTCUTS: Shortcut[] = [
+  { label: "مراجعة الكباتن", icon: "fact_check", to: "/drivers/review" },
+  { label: "وثائق تنتظر", icon: "description", to: "/drivers/review" },
+  { label: "قائمة الكباتن", icon: "badge", to: "/drivers" },
+  { label: "قائمة الركّاب", icon: "group", to: "/riders" },
+  { label: "الرحلات الحيّة", icon: "map", to: "/live-map" },
+  { label: "الإشعارات الجماعية", icon: "campaign", to: "/campaigns" },
+  { label: "إضافة أيّامٍ مجّانيّة", icon: "workspace_premium", to: "/subscriptions/gifts" },
+  { label: "حسابٌ جديد", icon: "person_add", to: "/accounts/new" },
+  { label: "الشكاوى والطلبات", icon: "support_agent", to: "/support" },
+  { label: "قنوات رمز التحقّق", icon: "sms", to: "/otp-channels" },
+];
+
+export function HomeScreen() {
+  const navigate = useNavigate();
+  const can = useNavAccess();
+  const { country } = useCountry();
+  const [data, setData] = useState<Overview | null>(null);
+  const [channels, setChannels] = useState<OtpChannels | null>(null);
+  const [emergencies, setEmergencies] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setData(null);
+    setError(null);
+    getOverview(country, "today")
+      .then((value) => alive && setData(value))
+      .catch((caught) => alive && setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة الأرقام"));
+    // **ما لا يملكه الداخلُ لا يُسأل عنه** — والخادمُ يردّه على كلِّ حال، فالخطأُ هنا صمتٌ لا سطرٌ أحمر
+    if (can("/otp-channels")) getOtpChannels(country).then((value) => alive && setChannels(value)).catch(() => undefined);
+    if (can("/emergencies")) listEmergencies("open").then((rows) => alive && setEmergencies(rows.length)).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [country]);
+
+  const otp = channelState(channels);
+  const n = (value: number) => digits(String(value));
+  const cards: Card[] = data
+    ? [
+        { label: "كباتن متّصلون الآن", value: n(data.online_drivers), to: can("/captains-map") ? "/captains-map" : "/drivers" },
+        { label: "رحلاتٌ جارية", value: n(data.active_rides), to: can("/live-map") ? "/live-map" : "/rides" },
+        { label: "رحلاتٌ اكتملت اليوم", value: n(data.completed_rides), to: "/rides" },
+        {
+          label: "تسجيلاتُ اليوم",
+          value: n(data.new_accounts),
+          hint: `منهم ${n(data.new_drivers)} كابتن`,
+          to: "/riders",
+        },
+        { label: "ينتظرون المراجعة", value: n(data.pending_review), to: "/drivers/review", bad: data.pending_review > 0 },
+        { label: "وثائقُ تنتظر", value: n(data.pending_documents), to: "/drivers/review", bad: data.pending_documents > 0 },
+        { label: "طلباتٌ وشكاوى مفتوحة", value: n(data.open_tickets), to: "/support", bad: data.open_tickets > 0 },
+        ...(otp ? [{ label: "قنواتُ الرمز", value: otp.text, to: "/otp-channels", bad: otp.bad }] : []),
+      ].filter((card) => can(card.to))
+    : [];
+
+  /** **ما ينتظر وحدَه** — بندٌ بعددٍ صفرٍ لا يُرسم، ولكلِّ بندٍ زرٌّ واحد */
+  const waiting = data
+    ? [
+        { count: emergencies ?? 0, title: "حالاتُ طوارئ مفتوحة", action: "افتح", to: "/emergencies", urgent: true },
+        { count: otp?.bad ? 1 : 0, title: `قنواتُ الرمز: ${otp?.text ?? ""}`, action: "أصلِح", to: "/otp-channels", urgent: true },
+        { count: data.pending_review, title: "كباتنُ ينتظرون المراجعة", action: "راجِع", to: "/drivers/review" },
+        { count: data.pending_documents, title: "وثائقُ تنتظر القرار", action: "افتح الوثائق", to: "/drivers/review" },
+        { count: data.open_disputes, title: "نزاعاتٌ مفتوحة", action: "افصل", to: "/disputes" },
+        { count: data.open_tickets, title: "طلباتٌ وشكاوى مفتوحة", action: "ردّ", to: "/support" },
+        { count: data.pending_withdrawals, title: "طلباتُ سحبٍ تنتظر", action: "راجِع", to: "/finance" },
+      ].filter((item) => item.count > 0 && can(item.to))
+    : [];
+
+  const shortcuts = SHORTCUTS.filter((item) => can(item.to));
+
+  return (
+    <Shell title="الرئيسيّة" subtitle="ما يجري الآن، وما ينتظرك، والطريقُ إلى كلِّ شيء">
+      <ErrorNote message={error} />
+      {data === null ? (
+        error ? null : (
+          <div className="ad-sec-loading">
+            <Spinner />
+          </div>
+        )
+      ) : (
+        <>
+          <div className="ad-home-kpis" data-testid="home-kpis">
+            {cards.map((card) => (
+              <button
+                key={card.label}
+                type="button"
+                className={card.bad ? "ad-home-kpi bad" : "ad-home-kpi"}
+                onClick={() => navigate(card.to)}
+              >
+                <span className="ad-home-kpi-label">{card.label}</span>
+                <span className="ad-home-kpi-value">{card.value}</span>
+                {card.hint ? <span className="ad-home-kpi-hint">{card.hint}</span> : null}
+              </button>
+            ))}
+          </div>
+
+          {shortcuts.length ? (
+            <nav className="ad-home-shortcuts" aria-label="اختصارات" data-testid="home-shortcuts">
+              {shortcuts.map((item) => (
+                <Link key={item.label} to={item.to} className="ad-home-shortcut">
+                  <Icon name={item.icon} />
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+
+          <section className="ad-home-box" aria-labelledby="home-attention" data-testid="home-attention">
+            <h2 id="home-attention" className="ad-home-box-title">
+              يحتاج انتباهي
+            </h2>
+            {waiting.length === 0 ? (
+              <p className="ad-home-empty">لا شيءَ ينتظرك الآن.</p>
+            ) : (
+              <ul className="ad-home-waits">
+                {waiting.map((item) => (
+                  <li key={item.title} className={item.urgent ? "ad-home-wait urgent" : "ad-home-wait"}>
+                    <span className="ad-home-wait-count">{n(item.count)}</span>
+                    <span className="ad-home-wait-title">{item.title}</span>
+                    <Button size="sm" variant={item.urgent ? "primary" : "secondary"} onClick={() => navigate(item.to)}>
+                      {item.action}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {can("/errors") ? <ErrorsCard /> : null}
+        </>
+      )}
+    </Shell>
+  );
+}
+
+/** **بطاقةُ الأعطال الصغيرة** — عددُ المفتوح وأثقلُ ثلاثة، والباقي في «الأعطال» */
+function ErrorsCard() {
+  const [rows, setRows] = useState<ErrorGroupRow[] | null>(null);
+  useEffect(() => {
+    listErrorGroups({ status: "open", sort: "users", hours: 24 * 7, limit: 3 })
+      .then(setRows)
+      .catch(() => setRows(null));
+  }, []);
+  if (rows === null) return null;
+  return (
+    <section className="ad-home-box ad-home-errors" aria-labelledby="home-errors" data-testid="home-errors">
+      <h2 id="home-errors" className="ad-home-box-title">
+        الأعطال المفتوحة — آخر 7 أيّام
+      </h2>
+      {rows.length === 0 ? (
+        <p className="ad-home-empty">لا أعطالَ مفتوحة.</p>
+      ) : (
+        <ul className="ad-home-error-list">
+          {rows.map((row) => (
+            <li key={row.id}>
+              <Link to="/errors">{row.title.slice(0, 90)}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link to="/errors" className="ad-home-more">
+        كلُّ الأعطال
+      </Link>
+    </section>
+  );
+}

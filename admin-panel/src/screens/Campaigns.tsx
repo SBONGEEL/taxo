@@ -44,14 +44,8 @@ import type {
   Delivery,
   PricingZone,
 } from "@/api/types";
-import { PromoCodes } from "@/components/PromoCodes";
-import { MissionsLevels } from "@/components/MissionsLevels";
-import { DriverGoals } from "@/components/DriverGoals";
-import { PointsLaunchAdmin } from "@/components/PointsLaunchAdmin";
-import { LoyaltyRules } from "@/components/LoyaltyRules";
 import { useSession } from "@/lib/session";
 import { FormErrors, useFormError } from "@/lib/form-errors";
-import { Referrals } from "@/components/Referrals";
 import { Modal } from "@/components/ui/Modal";
 import { QuietHours } from "@/components/QuietHours";
 import { Shell } from "@/components/Shell";
@@ -290,21 +284,8 @@ export function CampaignsScreen() {
         />
       ) : null}
 
-      <PromoCodes onError={setError} />
-
-      {/* الإحالاتُ هنا لا في «السائقين»: هي وحملاتُ الخصم شيءٌ واحد — عرضٌ
-          تتحمّله الشركة، ومجموعُ كلفته يُقرأ في مكانٍ واحد */}
-      <Referrals onError={setError} />
-
-      {/* المهامُّ والمستوياتُ هنا لا في «السائقين»: هي — كالإحالة والكوبون —
-          **أداةُ تحفيزٍ تتحمّلها الشركة**، وقراءتُها بجانب كلفتها في مكانٍ
-          واحد. والفرقُ أن ثمنَها ليس مالاً بل **أمتاراً في ترتيب التوزيع** */}
-      <MissionsLevels onError={setError} isAdmin={isAdmin} />
-      {/* **أهدافُ الكبتن بمكافأة** (البند ١٦) — مالٌ من TAXO بسقف، بجانب أدوات التحفيز الأخرى */}
-      <DriverGoals onError={setError} isAdmin={isAdmin} />
-      <PointsLaunchAdmin onError={setError} isAdmin={isAdmin} />
-      {/* **نقاطُ الولاء** (البند ١٤) */}
-      <LoyaltyRules onError={setError} isAdmin={isAdmin} />
+      {/* **الكوبوناتُ والإحالاتُ والمستوياتُ والأهدافُ والنقاطُ صارت صفحاتٍ** (البند ٣-ب، ٢٠٢٦-١٢-٠٧، `screens/Incentives.tsx`) —
+          كانت ستّةُ مواضيعَ هنا، والمالكُ: «لكلِّ صفحةٍ موضوعٌ واحد». هذه للحملات وساعات هدوئها وحدَها */}
     </Shell>
   );
 }
