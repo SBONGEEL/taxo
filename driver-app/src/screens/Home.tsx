@@ -265,7 +265,7 @@ export function useHomeScreen() {
     let cancelled = false;
     getApproach(approachingId)
       .then((route) => {
-        if (!cancelled) setApproach(route.points.length >= 2 ? route : null);
+        if (!cancelled) setApproach((route.points ?? []).length >= 2 ? route : null);
       })
       // **و٤٠٤ حالٌ صحيحة** (المفتاحُ مطفأ): الرأسُ يقول المسافةَ المستقيمةَ كما كان
       .catch(() => undefined);
@@ -273,7 +273,9 @@ export function useHomeScreen() {
       cancelled = true;
     };
   }, [approachingId]);
-  const activeSteps = approachingId && approach ? approach.steps : steps;
+  // **مسارُ اقترابٍ بلا خطوات** (أخطاءُ ٢٠٢٦-١٢-٠٧ #٧، مقيسٌ بإعادة بناء 1573 بايتاً: `HomeT2-BidVWzvP.js:7571:129055` = `activeSteps.length`)
+  // — الردُّ يصل بنقاطه ولا خطواتَ معه فتسقط الرئيسيّةُ كلُّها إلى شاشة الخطأ. **فغيابُها «لا خطوات»** لا سقوط
+  const activeSteps = approachingId && approach ? (approach.steps ?? []) : steps;
   // **ومسارُ العرض** (C05 «4 د حتى الراكب») — يُطلب بعد أن يصل العرضُ فلا ينتظره، ويصير اقترابَه إن قَبِل وهو طازج
   const offerId = offer?.ride.id ?? null;
   const [offerMinutes, setOfferMinutes] = useState<number | null>(null);
