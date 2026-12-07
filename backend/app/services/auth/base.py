@@ -132,11 +132,13 @@ async def create_account(
     session.add(user)
     await session.flush()
 
-    if user.role is not UserRole.DRIVER and data.city_id:
+    # `getattr`: **التسجيلُ بالبريد بلا مدينة** (`EmailRegisterRequest`) — وقراءتُها مباشرةً أسقطت ستّةَ اختباراتٍ في CI (٢٠٢٦-١٢-٠٧)
+    rider_city_id = getattr(data, "city_id", None)
+    if user.role is not UserRole.DRIVER and rider_city_id:
         # **مدينةُ الراكب** (§١٣١) — من التسجيل إن أُرسلت؛ والقائمُ يُسأل مرّةً
         from app.services import catalog
 
-        rider_city = await catalog.city_for(session, data.city_id, data.country_code)
+        rider_city = await catalog.city_for(session, rider_city_id, data.country_code)
         user.city_id = rider_city.id if rider_city else None
 
     if user.role is UserRole.DRIVER:
