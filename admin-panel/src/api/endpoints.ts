@@ -3177,3 +3177,13 @@ export const notifyAudience = (body: {
   title: string;
   body: string;
 }) => api.post<{ queued: number }>("/admin/audience/notify", body);
+
+// ── **حسابُ موظّفٍ من اللوحة** (البند ١٠، SPEC §١٢٨) — الكلمةُ المؤقّتةُ تُعرض مرّةً، ويغيّرها الموظّفُ عند أوّل دخول
+export const createStaffAccount = (body: {
+  name: string;
+  username: string;
+  role: "admin" | "support" | "payment_reviewer";
+  country_code: import("@/api/types").CountryCode;
+  permissions: string[];
+}) =>
+  api.post<{ user_id: string; username: string; temporary_password: string; permissions: string[] }>("/admin/staff", body);

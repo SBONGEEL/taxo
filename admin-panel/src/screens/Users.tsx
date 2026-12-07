@@ -11,14 +11,13 @@
  * **والأربعَ عشرةَ مشتقّةٌ من الموجّهات لا مخترعة** (اثنتا عشرةَ بالدور، **واثنتان بالاسم وحدَه** — §٦٦)، **والغيابُ يُقرأ «افتراضُ
  * الدور»** لا «لا يملك شيئاً» — ولذلك يُعرض `explicit` صراحةً.
  *
- * **ولا زرَّ «دعوة مستخدم»**: الحساب يُنشأ بإثبات ملكية رقمٍ من التطبيق (القسم
- * 15/أ)، ولا مسارَ في المشروع يفتح حساباً بلا ذلك الإثبات. ورفعُ حسابٍ قائم
- * إلى `support` تغييرُ دورٍ لا يصفه هذا المستند — فالشاشة تقول أين يقع ذلك
- * اليوم (في القاعدة، بيد من يملكها) بدل أن تخترع له باباً.
+ * **وصار لها زرُّ «موظّفٌ جديد»** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٠، SPEC §١٢٨) — **نقضٌ صريحٌ** لسطرٍ كان هنا يقول «ولا زرَّ دعوة
+ * مستخدم»: حسابٌ للّوحة وتطبيقِ المشرف باسم مستخدمٍ ودورٍ وصلاحيّات، **بلا هاتف**، وكلمتُه المؤقّتةُ تُعرض مرّةً ويغيّرها عند أوّل دخول.
  */
 
 import { useCallback, useEffect, useState } from "react";
 
+import { StaffCreateCard } from "@/components/StaffCreateCard";
 import { ApiError } from "@/api/client";
 import {
   listAdminPermissions,
@@ -160,6 +159,8 @@ export function UsersScreen() {
         )}
       />
 
+      {/* **موظّفٌ جديد** (البند ١٠) — والخادمُ يحرسه (`permissions.manage`) */}
+      <StaffCreateCard labels={PERMISSION_LABEL} onDone={(message) => { setDone(message); void load(); }} />
       <PermissionsMatrix onError={setError} onDone={setDone} owner={owner} />
       {/* **حسابُ المراجع ينشئه المالكُ بيده** (SPEC §٨٢-ب/٥) — والخادمُ يحرسه (`OwnerUser`) */}
       {owner ? <ReviewersCard onDone={setDone} /> : null}
