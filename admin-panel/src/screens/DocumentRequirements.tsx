@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/api/client";
 import { getDocumentRequirements, setDocumentRequirement } from "@/api/endpoints";
 import type { DocumentRequirements, DocumentType } from "@/api/types";
+import { DocumentAutoCard } from "@/components/DocumentAutoCard";
 import { Shell } from "@/components/Shell";
 import { ErrorNote, SuccessNote } from "@/components/ui/Feedback";
 import { useCountry } from "@/lib/country";
@@ -98,6 +99,7 @@ export function DocumentRequirementsScreen() {
           </tbody>
         </table>
       </div>
+      <DocumentAutoCard country={country} />
     </Shell>
   );
 }

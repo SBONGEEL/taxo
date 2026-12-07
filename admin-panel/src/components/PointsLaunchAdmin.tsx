@@ -19,6 +19,8 @@ import {
   listPartnerCoupons,
   updateCommitmentRule,
   updateLaunchCampaign,
+  previewLaunchAlign,
+  applyLaunchAlign,
   updatePartnerCoupon,
   updateRiderPerks,
   type CaptainDiscounts,
@@ -26,6 +28,7 @@ import {
   type CommitmentRule,
   type DutyDayAdmin,
   type LaunchCampaignAdmin,
+  type LaunchAlignPlan,
   type LaunchGrantRow,
   type PartnerCoupon,
   type RiderPerks,
@@ -34,6 +37,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { useCountry } from "@/lib/country";
+import { useSession } from "@/lib/session";
 import { currencyOf, money, moment } from "@/lib/format";
 import { digits } from "@/lib/utils";
 
@@ -251,6 +255,12 @@ function LaunchSection({ onError, isAdmin }: { onError: (message: string) => voi
               onChange={(e) => setForm({ ...form, post: numeric(e.target.value) })} />
           </div>
           <p className="mt-8 text-12 text-ink">«{campaign.banner}»</p>
+          {campaign.ends_on ? (
+            <p className="mt-4 text-11 text-muted">
+              نهايةُ الحملة: {digits(campaign.ends_on)} — الأيّامُ الباقية: {digits(String(campaign.days_left ?? 0))}
+            </p>
+          ) : null}
+          <AlignCard onError={onError} onDone={load} />
           {isAdmin ? (
             <div className="mt-10 flex flex-wrap gap-8">
               <Button size="sm" loading={busy} onClick={() => save()}>
@@ -283,6 +293,49 @@ function LaunchSection({ onError, isAdmin }: { onError: (message: string) => voi
         {grants.length === 0 ? <li className="text-muted">لا منحَ بعد.</li> : null}
       </ul>
     </section>
+  );
+}
+
+/** **نهايةُ الحملة بتاريخ** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢١، SPEC §١٣٤) — **للمالك وحدَه**: معاينةٌ تعدّ ولا تكتب، ثمّ تأكيد.
+ *  ما ينتهي قبل التاريخ يُمدّ إليه، وما بعده يبقى — **لا يُقصَّر أحد**. */
+function AlignCard({ onError, onDone }: { onError: (message: string) => void; onDone: () => void }) {
+  const { country } = useCountry();
+  const { user } = useSession();
+  const [endsOn, setEndsOn] = useState("2027-01-31");
+  const [plan, setPlan] = useState<LaunchAlignPlan | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!user?.roles?.includes("owner")) return null;
+  const run = (apply: boolean) => {
+    setBusy(true);
+    (apply ? applyLaunchAlign : previewLaunchAlign)(country, endsOn)
+      .then((row) => {
+        setPlan(apply ? null : row);
+        if (apply) onDone();
+      })
+      .catch((caught: Error) => onError(caught.message))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <div className="mt-12 rounded-card border border-line p-12" data-testid="launch-align">
+      <h3 className="text-13 font-bold text-ink">نهايةُ الحملة بتاريخ (للمالك)</h3>
+      <p className="mt-4 text-11 text-muted">
+        من اعتُمد قبل الإطلاق مجّانيٌّ حتى آخر دقيقةٍ من هذا اليوم بتوقيت الدولة. المعاينةُ لا تكتب شيئاً، ولا يُقصَّر أحد.
+      </p>
+      <div className="mt-8 flex flex-wrap items-end gap-8">
+        <Field name="lc_end" label="آخرُ يومٍ مجّاني" dir="ltr" type="date" value={endsOn}
+          onChange={(e) => { setEndsOn(e.target.value); setPlan(null); }} />
+        <Button size="sm" variant="secondary" loading={busy} onClick={() => run(false)}>معاينة</Button>
+      </div>
+      {plan ? (
+        <div className="mt-8 text-12 text-ink">
+          <p>
+            معتمَدون قبل الإطلاق: {digits(String(plan.approved_before_launch))} · منحٌ تُمدّ: {digits(String(plan.to_extend))} · تبقى كما
+            هي: {digits(String(plan.kept))}
+          </p>
+          <Button size="sm" className="mt-8" loading={busy} onClick={() => run(true)}>تأكيدُ المحاذاة</Button>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

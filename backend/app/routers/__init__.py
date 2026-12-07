@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.routers import (
     admin_account,
     admin_catalog,
+    admin_document_auto,
     admin_document_requirements,
     admin_account_create,
     admin_audience,
@@ -226,6 +227,7 @@ api_router.include_router(admin_exceptional.router)
 api_router.include_router(admin_catalog.router)
 api_router.include_router(catalog.router)
 api_router.include_router(admin_document_requirements.router)
+api_router.include_router(admin_document_auto.router)
 api_router.include_router(admin_account_create.router)
 api_router.include_router(admin_audience.router)
 api_router.include_router(admin_staff_create.router)

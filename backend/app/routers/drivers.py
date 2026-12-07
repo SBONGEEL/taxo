@@ -581,6 +581,10 @@ async def upload_my_document(
         reader=file,
         expires_on=expires_on,
     )
+    # **الاعتمادُ الآليّ** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٨، §١٣٦) — مطفأً لا يفعل شيئاً، والشكُّ يُبقيها للمراجعة بسببه
+    from app.services import document_auto_review
+
+    auto = await document_auto_review.try_auto(session, driver=driver, document=result.document)
     # **«أكمل وثائقه ويحتاج مراجعة»** (أمرُ المالك الحادي عشر ٢٠٢٦-١١-٢٥) — إشعارُ المشرفين في اللوحة حين لا يبقى على الكبتن ما يرفعه.
     # **يُسلَّم بعد الالتزام وحدَه** (`ship_after_commit`): رفعٌ رُجع عنه لا يُشعِر بشيء
     if doc_type in await documents_service.required_for(session, driver.id) and not await documents_service.awaiting_upload(session, driver.id):
@@ -594,6 +598,10 @@ async def upload_my_document(
     # **بعد** الـ commit: ملفٌّ يتيم نفايةٌ تُنظَّف، وصفٌّ بلا ملفٍ عطلٌ يُرى
     if result.superseded_path is not None:
         await storage.delete(result.superseded_path)
+    if auto is not None and auto.retired_path is not None:
+        await storage.delete(auto.retired_path)
+    if auto is not None and auto.approved:
+        await notifications.publish_document_review(session, redis, driver_user_id=driver.user_id, document=result.document)
 
     return DocumentUploadOut(
         document=DriverDocumentOut.model_validate(result.document),

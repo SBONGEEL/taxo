@@ -40,6 +40,9 @@ class LaunchCampaign(UUIDMixin, TimestampMixin, Base):
     pre_launch_free_days: Mapped[int] = mapped_column(Integer, nullable=False, default=60, server_default=text("60"))
     post_launch_free_days: Mapped[int] = mapped_column(Integer, nullable=False, default=7, server_default=text("7"))
     zero_commission: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
+    #: **نهايةُ الحملة بتاريخٍ لا بعدد أيّام** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢١، SPEC §١٣٤) — من سبق الإطلاقَ مجّانيٌّ بلا عمولةٍ حتى
+    #: آخر دقيقةٍ من هذا اليوم بتوقيت الدولة. فارغٌ ⇐ `pre_launch_free_days` كما كان. **ويضبطه المالكُ وحدَه** بمعاينةٍ (`align`)
+    pre_launch_ends_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     show_banner: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
 
 

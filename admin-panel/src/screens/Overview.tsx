@@ -22,6 +22,7 @@ import { useNavigate } from "react-router-dom";
 import { ApiError } from "@/api/client";
 import { getCapacity, getOverview } from "@/api/endpoints";
 import type { Capacity, Overview, StatsPeriod } from "@/api/types";
+import { ErrorsDigest } from "@/components/ErrorsDigest";
 import { Shell } from "@/components/Shell";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { Segmented } from "@/components/ui/Segmented";
@@ -91,6 +92,9 @@ export function OverviewScreen() {
       <ErrorNote message={error} />
 
       <CapacityCard />
+
+      {/* **سجلُّ الأعطال** (البند ١٧، §١٣٥) */}
+      <ErrorsDigest />
 
       {data === null ? (
         error ? null : (

@@ -320,6 +320,8 @@ class DriverDocument(UUIDMixin, TimestampMixin, Base):
     reviewed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    #: **اعتُمدت آليّاً** (البند ٨، §١٣٦) — ومتى؛ فارغٌ لما راجعه مشرف. وبه تُلغى من اللوحة
+    auto_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     driver: Mapped["Driver"] = relationship(back_populates="documents")
 

@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, Query, status
 
-from app.core.deps import DbSession, RedisDep, SettingsWriter, StaffUser
+from app.core.deps import DbSession, OwnerUser, RedisDep, SettingsWriter, StaffUser
 from app.models.enums import CountryCode
 from app.schemas.points_launch import (
     CaptainDiscountsOut,
@@ -18,6 +18,8 @@ from app.schemas.points_launch import (
     CommitmentRuleOut,
     CommitmentRulePatch,
     DutyDayAdminOut,
+    LaunchAlignIn,
+    LaunchAlignOut,
     LaunchCampaignOut,
     LaunchCampaignPatch,
     LaunchGrantRow,
@@ -108,6 +110,25 @@ async def update_launch_campaign(
     view = await launch_campaign.view(session, country_code)
     await session.commit()
     return LaunchCampaignOut.model_validate(view, from_attributes=True)
+
+
+@router.post("/launch-campaign/align/preview", response_model=LaunchAlignOut)
+async def preview_launch_alignment(
+    payload: LaunchAlignIn, _owner: OwnerUser, session: DbSession, country_code: CountryCode = Query()
+) -> LaunchAlignOut:
+    """**التجربةُ الجافّة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢١): كم كابتناً، وكم منحةً تُمدّ، وكم تبقى — بلا كتابة."""
+    plan = await launch_campaign.align_preview(session, country_code, payload.ends_on)
+    return LaunchAlignOut.model_validate(plan, from_attributes=True)
+
+
+@router.post("/launch-campaign/align", response_model=LaunchAlignOut)
+async def apply_launch_alignment(
+    payload: LaunchAlignIn, owner: OwnerUser, session: DbSession, country_code: CountryCode = Query()
+) -> LaunchAlignOut:
+    """**الكتابةُ للمالك وحدَه بعد المعاينة** (المطلقةُ الثانية): نهايةٌ بتاريخ، ويُمدّ القائمُ إليها ولا يُقصَّر أحد."""
+    plan = await launch_campaign.align(session, country=country_code, ends_on=payload.ends_on, actor=owner)
+    await session.commit()
+    return LaunchAlignOut.model_validate(plan, from_attributes=True)
 
 
 @router.get("/launch-campaign/grants", response_model=list[LaunchGrantRow])

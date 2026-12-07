@@ -160,6 +160,24 @@ class LaunchCampaignOut(BaseModel):
     grant_starts_at: str | None = None
     grant_ends_at: str | None = None
     ack_required: bool = False
+    #: **نهايةُ المجّانيّة لمن سبق الإطلاق والأيّامُ الباقية** (§١٣٤)
+    free_until: str | None = None
+    days_left: int | None = None
+    ends_on: str | None = None
+
+
+class LaunchAlignIn(BaseModel):
+    """**تاريخُ نهاية الحملة** (البند ٢١) — آخرُ يومٍ مجّانيٍّ بتوقيت الدولة."""
+
+    ends_on: date
+
+
+class LaunchAlignOut(BaseModel):
+    ends_on: date
+    target: datetime
+    approved_before_launch: int
+    to_extend: int
+    kept: int
 
 
 class LaunchCampaignPatch(BaseModel):

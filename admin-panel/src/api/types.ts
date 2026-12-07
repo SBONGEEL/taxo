@@ -4349,6 +4349,18 @@ export interface LaunchCampaignAdmin {
   zero_commission: boolean;
   banner: string;
   partner_notice: string;
+  /** **نهايةُ الحملة بتاريخ** (البند ٢١، §١٣٤) — فارغةٌ ⇐ بالأيّام */
+  ends_on?: string | null;
+  days_left?: number | null;
+}
+
+/** **التجربةُ الجافّة لمحاذاة نهاية الحملة** (البند ٢١) */
+export interface LaunchAlignPlan {
+  ends_on: string;
+  target: string;
+  approved_before_launch: number;
+  to_extend: number;
+  kept: number;
 }
 
 export interface LaunchGrantRow {
@@ -4471,4 +4483,19 @@ export interface CaptainMap {
   requests_total: number;
   cells: CaptainMapCell[];
   cities: CaptainMapCity[];
+}
+
+/** **الاعتمادُ الآليُّ للوثائق** (البند ٨، SPEC §١٣٦) — `*` مفتاحُ الدولة، وما عداه مفتاحُ نوع */
+export interface DocumentAutoRow {
+  document_id: string;
+  driver_id: string;
+  driver_name: string | null;
+  doc_type: DocumentType;
+  review_status: DocumentReviewStatus;
+  auto_reviewed_at: string;
+}
+export interface DocumentAutoRules {
+  rules: Record<string, boolean>;
+  doc_types: DocumentType[];
+  recent: DocumentAutoRow[];
 }

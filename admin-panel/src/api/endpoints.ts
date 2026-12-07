@@ -4,8 +4,8 @@
  * يستدعيها أحد تُصدّق نفسها ثم تُكتشف خاطئةً حين تُستعمل أول مرة.
  */
 
-import type { CommitmentRule, CommitmentReportRow, DutyDayAdmin, LaunchCampaignAdmin, LaunchGrantRow, RiderPerks, PartnerCoupon, CaptainDiscounts } from "@/api/types";
-export type { CommitmentRule, CommitmentReportRow, DutyDayAdmin, LaunchCampaignAdmin, LaunchGrantRow, RiderPerks, PartnerCoupon, CaptainDiscounts };
+import type { CommitmentRule, CommitmentReportRow, DutyDayAdmin, LaunchCampaignAdmin, LaunchAlignPlan, LaunchGrantRow, RiderPerks, PartnerCoupon, CaptainDiscounts } from "@/api/types";
+export type { CommitmentRule, CommitmentReportRow, DutyDayAdmin, LaunchCampaignAdmin, LaunchAlignPlan, LaunchGrantRow, RiderPerks, PartnerCoupon, CaptainDiscounts };
 import { API_URL, api, tokens, upload } from "@/api/client";
 import type { UploadOptions } from "@/api/client";
 import type {
@@ -3148,6 +3148,11 @@ export const updateLaunchCampaign = (country: CountryCode, payload: Record<strin
   api.patch<LaunchCampaignAdmin>(`/admin/launch-campaign?country_code=${country}`, payload);
 export const getLaunchGrants = (country: CountryCode) =>
   api.get<LaunchGrantRow[]>(`/admin/launch-campaign/grants?country_code=${country}`);
+/** **معاينةُ نهاية الحملة ومحاذاتُها** — للمالك وحدَه (البند ٢١، §١٣٤) */
+export const previewLaunchAlign = (country: CountryCode, endsOn: string) =>
+  api.post<LaunchAlignPlan>(`/admin/launch-campaign/align/preview?country_code=${country}`, { ends_on: endsOn });
+export const applyLaunchAlign = (country: CountryCode, endsOn: string) =>
+  api.post<LaunchAlignPlan>(`/admin/launch-campaign/align?country_code=${country}`, { ends_on: endsOn });
 
 export const getRiderPerks = (country: CountryCode) =>
   api.get<RiderPerks>(`/admin/rider-offers/perks?country_code=${country}`);
@@ -3233,3 +3238,11 @@ export const exportCaptainMap = (country: import("@/api/types").CountryCode, kin
   api.get<{ filename: string; csv: string; rows: number }>("/admin/captains-map/export", {
     query: { country_code: country, kind, days },
   });
+
+// ── **الاعتمادُ الآليُّ للوثائق** (البند ٨، SPEC §١٣٦) — مدقَّقٌ في الخادم، ويُلغى
+export const getDocumentAuto = (country: CountryCode) =>
+  api.get<import("@/api/types").DocumentAutoRules>("/admin/document-auto", { query: { country } });
+export const setDocumentAuto = (body: { country_code: CountryCode; doc_type: string; enabled: boolean }) =>
+  api.put<import("@/api/types").DocumentAutoRules>("/admin/document-auto", body);
+export const revokeDocumentAuto = (documentId: string, reason?: string) =>
+  api.post<import("@/api/types").DocumentAutoRow>(`/admin/document-auto/${documentId}/revoke`, reason ? { reason } : {});

@@ -30,6 +30,8 @@ from app.models.user import User
 
 #: **نصُّ اللافتة كما كتبه المالك** — والأرقامُ منها تُقرأ من الحملة لا تُكتب هنا
 BANNER = "سجّل قبل الإطلاق واحصل على {pre} مجاناً بدون عمولة — بعد الإطلاق {post} فقط"
+#: **بتاريخ النهاية** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢١) — لا «٦٠ يوماً»
+BANNER_UNTIL = "سجّل قبل الإطلاق: اشتراكٌ مجانيٌّ بدون عمولة حتى {until} — بعد الإطلاق {post} فقط"
 #: **إشعارُ «شريك الإطلاق» بنصّ المالك** — يُقرّ به الكبتنُ مرّةً
 PARTNER_NOTICE = "خلال فترة الخدمة المجانية تتحمّل خصومات عروض الركاب كشريك TAXO للإطلاق"
 REFERENCE = "حملةُ الإطلاق — اشتراكٌ مجّانيٌّ بلا عمولة"
@@ -63,6 +65,23 @@ async def launch_at(session: AsyncSession, campaign: LaunchCampaign) -> datetime
 
     zone: ZoneInfo = await stats._zone(session, campaign.country_code)
     return datetime.combine(campaign.launch_date, time(0, 0), zone).astimezone(UTC)
+
+
+async def pre_ends_at(session: AsyncSession, campaign: LaunchCampaign) -> datetime:
+    """**نهايةُ فترة من سبق الإطلاق** (§١٣٤) — بتاريخ الحملة إن ضُبط (منتصفُ ليلِ ما بعده بتوقيت الدولة = آخرُ دقيقةٍ منه)، وإلا بالأيّام."""
+    from app.services import stats
+
+    if campaign.pre_launch_ends_on is not None:
+        zone: ZoneInfo = await stats._zone(session, campaign.country_code)
+        return datetime.combine(campaign.pre_launch_ends_on + timedelta(days=1), time(0, 0), zone).astimezone(UTC)
+    return await launch_at(session, campaign) + timedelta(days=campaign.pre_launch_free_days)
+
+
+def pre_days(campaign: LaunchCampaign) -> int:
+    """**أيّامُ المنحة لمن سبق الإطلاق** — من يوم الإطلاق حتى نهاية الحملة إن ضُبطت."""
+    if campaign.pre_launch_ends_on is not None:
+        return max(0, (campaign.pre_launch_ends_on - campaign.launch_date).days + 1)
+    return campaign.pre_launch_free_days
 
 
 async def update(session: AsyncSession, *, country: CountryCode, changes: dict, actor: User) -> LaunchCampaign:
@@ -146,7 +165,7 @@ async def commission_free(session: AsyncSession, driver: Driver, now: datetime |
     if not campaign.is_enabled or driver.first_approved_at is None:
         return False
     if driver.first_approved_at < start:
-        return moment < start + timedelta(days=campaign.pre_launch_free_days)
+        return moment < await pre_ends_at(session, campaign)
     return moment < driver.first_approved_at + timedelta(days=campaign.post_launch_free_days)
 
 
@@ -256,7 +275,7 @@ async def sweep(session: AsyncSession, now: datetime | None = None, *, batch: in
             assert driver.first_approved_at is not None
             if driver.first_approved_at < start:
                 made = await _grant(
-                    session, campaign=campaign, driver=driver, kind=GRANT_PRE, days=campaign.pre_launch_free_days,
+                    session, campaign=campaign, driver=driver, kind=GRANT_PRE, days=pre_days(campaign),
                     not_before=start,
                 )
             else:
@@ -286,6 +305,10 @@ class CampaignView:
     grant_starts_at: str | None = None
     grant_ends_at: str | None = None
     ack_required: bool = False
+    #: **نهايةُ الفترة المجّانيّة لمن سبق الإطلاق** (§١٣٤) — والعدُّ التنازليُّ إليها؛ وتاريخُها نصّاً
+    free_until: str | None = None
+    days_left: int | None = None
+    ends_on: str | None = None
 
 
 async def view(session: AsyncSession, country: CountryCode, driver: Driver | None = None) -> CampaignView:
@@ -311,6 +334,13 @@ async def view(session: AsyncSession, country: CountryCode, driver: Driver | Non
         else:
             status = "waiting"
         ack = bears and driver.launch_partner_ack_at is None
+    free_end = await pre_ends_at(session, campaign)
+    left = max(0, -(-int((free_end - _now()).total_seconds()) // 86400))
+    if campaign.pre_launch_ends_on is not None:
+        when = campaign.pre_launch_ends_on
+        banner = BANNER_UNTIL.format(until=f"{when.day}/{when.month}/{when.year}", post=count_of(campaign.post_launch_free_days, "day"))
+    else:
+        banner = BANNER.format(pre=count_of(campaign.pre_launch_free_days, "day", after=True), post=count_of(campaign.post_launch_free_days, "day"))
     return CampaignView(
         enabled=bool(campaign.is_enabled),
         show_banner=bool(campaign.show_banner),
@@ -319,12 +349,15 @@ async def view(session: AsyncSession, country: CountryCode, driver: Driver | Non
         pre_launch_free_days=campaign.pre_launch_free_days,
         post_launch_free_days=campaign.post_launch_free_days,
         zero_commission=bool(campaign.zero_commission),
-        banner=BANNER.format(pre=count_of(campaign.pre_launch_free_days, "day", after=True), post=count_of(campaign.post_launch_free_days, "day")),
+        banner=banner,
         partner_notice=PARTNER_NOTICE if bears else "",
         status=status,
         grant_starts_at=starts,
         grant_ends_at=ends,
         ack_required=ack,
+        free_until=free_end.isoformat(),
+        days_left=left,
+        ends_on=campaign.pre_launch_ends_on.isoformat() if campaign.pre_launch_ends_on else None,
     )
 
 
@@ -370,4 +403,87 @@ async def grants(session: AsyncSession, country: CountryCode, limit: int = 500) 
     ]
 
 
-__all__ = ["acknowledge", "in_free_period", "sweep", "view", "date"]
+@dataclass(frozen=True, slots=True)
+class AlignPlan:
+    """**التجربةُ الجافّة** (البند ٢١): ما سيقع قبل أن يقع — ولا يُكتب شيء."""
+
+    ends_on: date
+    target: datetime
+    #: معتمَدون قبل الإطلاق — ينالون المجّانيّةَ حتى النهاية آليّاً
+    approved_before_launch: int
+    #: منحُ «قبل الإطلاق» القائمةُ التي تنتهي قبل النهاية — تُمدَّد
+    to_extend: int
+    #: والتي تنتهي بعدها أو عندها — **تبقى كما هي، لا يُقصَّر أحد**
+    kept: int
+
+
+async def _pre_grants(session: AsyncSession, country: CountryCode, *, lock: bool = False) -> list[LaunchCampaignGrant]:
+    query = select(LaunchCampaignGrant).where(
+        LaunchCampaignGrant.country_code == country, LaunchCampaignGrant.kind == GRANT_PRE
+    ).order_by(LaunchCampaignGrant.driver_id)
+    return list((await session.scalars(query)).all())
+
+
+async def align_preview(session: AsyncSession, country: CountryCode, ends_on: date) -> AlignPlan:
+    from app.services import stats
+
+    campaign = await get(session, country)
+    if ends_on < campaign.launch_date:
+        raise InvalidInput("نهايةُ الحملة لا تسبق يومَ الإطلاق", field="ends_on")
+    zone: ZoneInfo = await stats._zone(session, country)
+    target = datetime.combine(ends_on + timedelta(days=1), time(0, 0), zone).astimezone(UTC)
+    start = await launch_at(session, campaign)
+    from sqlalchemy import func
+
+    before = await session.scalar(
+        select(func.count())
+        .select_from(Driver)
+        .join(User, User.id == Driver.user_id)
+        .where(
+            User.country_code == country,
+            Driver.status == DriverStatus.APPROVED,
+            Driver.first_approved_at.is_not(None),
+            Driver.first_approved_at < start,
+        )
+    )
+    grants_ = await _pre_grants(session, country)
+    extend = sum(1 for g in grants_ if g.ends_at < target)
+    return AlignPlan(
+        ends_on=ends_on, target=target, approved_before_launch=int(before or 0), to_extend=extend, kept=len(grants_) - extend
+    )
+
+
+async def align(session: AsyncSession, *, country: CountryCode, ends_on: date, actor: User) -> AlignPlan:
+    """**يضبط النهايةَ ويُمدّ القائمَ إليها ولا يقصّر أحداً** — للمالك وحدَه (يحرسه الراوتر). كلُّ تمديدٍ بقفل الكبتن ثمّ صفّه، وقيدُ تدقيق."""
+    from app.models.subscription import DriverSubscription
+    from app.services import audit, subscriptions
+
+    plan = await align_preview(session, country, ends_on)
+    campaign = await get(session, country)
+    before = campaign.pre_launch_ends_on
+    campaign.pre_launch_ends_on = ends_on
+    extended = 0
+    for grant in await _pre_grants(session, country):
+        if grant.ends_at >= plan.target:
+            continue  # **لا يُقصَّر أحد**
+        await subscriptions._locked_driver(session, grant.driver_id)
+        if grant.subscription_id is not None:
+            row = await session.get(DriverSubscription, grant.subscription_id, with_for_update=True)
+            if row is not None and row.expires_at < plan.target:
+                row.expires_at = plan.target
+        grant.ends_at = plan.target
+        extended += 1
+    await audit.record(
+        session,
+        actor=actor,
+        action=AuditAction.UPDATE,
+        entity_type="launch_campaign",
+        entity_id=campaign.id,
+        details={"country_code": country.value, "aligned": True, "extended": extended, "kept": plan.kept},
+        changes={"pre_launch_ends_on": {"from": str(before) if before else None, "to": ends_on.isoformat()}},
+    )
+    await session.flush()
+    return plan
+
+
+__all__ = ["acknowledge", "align", "align_preview", "in_free_period", "sweep", "view", "date"]

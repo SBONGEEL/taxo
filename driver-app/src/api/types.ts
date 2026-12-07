@@ -1984,6 +1984,10 @@ export interface MyLaunchCampaign {
   grant_starts_at: string | null;
   grant_ends_at: string | null;
   ack_required: boolean;
+  /** **نهايةُ المجّانيّة لمن سبق الإطلاق والأيّامُ الباقية** (البند ٢١، §١٣٤) */
+  free_until?: string | null;
+  days_left?: number | null;
+  ends_on?: string | null;
 }
 
 export interface MyOfferDiscounts {

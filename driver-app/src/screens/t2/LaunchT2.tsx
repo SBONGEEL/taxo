@@ -79,6 +79,11 @@ export function LaunchCampaignT2() {
               {tr("الإطلاق بعد {0}", { 0: left(launch, now) })}
             </p>
           ) : null}
+          {data.ends_on && typeof data.days_left === "number" && data.days_left > 0 && data.status !== "ended" ? (
+            <p className="t2-wal-hint" data-testid="launch-days-left">
+              {tr("الباقي على نهاية الحملة: {0}", { 0: countOf(data.days_left, DAYS) })}
+            </p>
+          ) : null}
           {data.status === "granted" && data.grant_ends_at ? (
             <p className="t2-wal-hint">
               {tr("فترتك المجّانية حتى {0}", {
