@@ -30,6 +30,7 @@
  *   `users`، فلا يحمله الردُّ ولا تخمّنه الشاشة.
  */
 
+import { CityEditor } from "@/components/profile/CityEditor";
 import { DriverPermissions } from "@/components/DriverPermissions";
 import { DeviceSignals } from "@/components/DeviceSignals";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -757,6 +758,7 @@ export function DriverDrawer({
             القرار**: من هو، ثمّ بمَ يعمل، ثمّ ماذا عليه — والوثائقُ تحتها
             لأنها سببُ فتح هذا الدرج في أكثر الأحيان. */}
         <AccountSection userId={row.user_id} fallbackName={row.name} />
+        <CityEditor scope="driver" id={row.driver_id} country={row.country_code} current={row.city_id} canEdit={canDecide} />
         {/* **الرحلةُ الجارية ثانيةً** (البند ٦، §39٫٦): هي أسرعُ ما يبلى في
             هذا الدرج — رصيدٌ ووثيقةٌ يبقيان إلى الغد، وموضعُه بعد دقيقةٍ خبرٌ
             آخر. **ولـ`admin` وحدَه**، فالقسمُ يختفي عن الدعم بنفسه */}

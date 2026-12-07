@@ -1,14 +1,17 @@
 /** **«في أيِّ مدينةٍ تعمل؟» مرّةً واحدة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢، SPEC §١٢٤).
  *
  * لمن سُجّل قبل حقل المدينة: يُسأل عند أوّل فتحٍ بعد التحديث، **ولا يتغيّر في حسابه شيءٌ غيرُها** (`PUT /drivers/me/city`).
- * **ولا يحبس صاحبَه** إن لم تصل القائمة (خادمٌ أقدمُ أو شبكة): يمضي إلى رئيسيّته ويُسأل في الفتح التالي.
+ *
+ * **وأعطالُ البند ١٩** (`design/OWNER-2026-12-07-CITY-BUGS.md`): كان زرُّ الحفظ **خلف شريط التنقّل العائم** — فالنافذةُ الآن صفحةٌ ثابتةٌ
+ * فوق الشريط، **والأزرارُ ملتصقةٌ بأسفلها فوق المنطقة الآمنة**؛ والحقلُ مكوّنُ المدينة الواحد. **وقائمةٌ غائبةٌ لا تُخفى**: رسالةٌ
+ * وإعادةٌ و«لاحقاً» لهذه الفتحة.
  */
-import { type FormEvent, useEffect, useState } from "react";
+import { useState } from "react";
 
 import { ApiError } from "@/api/client";
 import { setMyCity } from "@/api/endpoints";
 import type { CountryCode } from "@/api/types";
-import { CityPicker, useCities } from "@/components/CityPicker";
+import { CityField, useCities } from "@/components/city/CityField";
 import { tr } from "@/lib/i18n";
 import { AuthBlock, AuthPage, AuthTitle } from "@/taxo2";
 
@@ -21,17 +24,12 @@ export function CityAskScreen({
   onDone: () => void;
   onUnavailable: () => void;
 }) {
-  const cities = useCities(country);
+  const state = useCities(country);
   const [city, setCity] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (cities !== null && cities.length === 0) onUnavailable();
-  }, [cities, onUnavailable]);
-
-  async function save(event: FormEvent) {
-    event.preventDefault();
+  async function save() {
     if (!city || busy) return;
     setBusy(true);
     setError(null);
@@ -45,23 +43,29 @@ export function CityAskScreen({
     }
   }
 
-  if (!cities || cities.length === 0) return null;
   return (
-    <div className="cap-auth scr">
-      <AuthPage>
-        <AuthTitle title={tr("في أيّ مدينة تعمل؟")} sub={tr("نسألك مرّةً واحدة — لتصلك الطلباتُ والعروضُ القريبةُ منك.")} />
-        <form onSubmit={(event) => void save(event)} className="t2-auth-form" noValidate>
+    <div className="t2 t2-city-ask cap-auth" role="dialog" aria-modal="true" aria-labelledby="city-ask-title">
+      <div className="t2-city-ask-body">
+        <AuthPage>
+          <AuthTitle title={tr("في أيّ مدينة تعمل؟")} sub={tr("نسألك مرّةً واحدة — لتصلك الطلباتُ والعروضُ القريبةُ منك.")} />
+          <span id="city-ask-title" hidden>
+            {tr("في أيّ مدينة تعمل؟")}
+          </span>
           <AuthBlock label={tr("المدينة")} htmlFor="city" error={error}>
-            <CityPicker id="city" cities={cities} value={city} onChange={setCity} invalid={Boolean(error)} />
+            <CityField id="city" state={state} value={city || null} onChange={setCity} invalid={Boolean(error)} />
           </AuthBlock>
-          <div className="t2-auth-push" />
-          <div className="t2-auth-actions">
-            <button type="submit" className="t2-button primary" disabled={busy || !city}>
-              {busy ? tr("لحظة…") : tr("حفظ")}
-            </button>
-          </div>
-        </form>
-      </AuthPage>
+        </AuthPage>
+      </div>
+      <div className="t2-city-ask-actions">
+        <button type="button" className="t2-button primary" disabled={busy || !city} onClick={() => void save()}>
+          {busy ? tr("لحظة…") : tr("حفظ")}
+        </button>
+        {state.failed ? (
+          <button type="button" className="t2-button secondary" onClick={onUnavailable}>
+            {tr("لاحقاً")}
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -44,7 +44,9 @@ import { WomenModeRowT2 } from "./WomenModeT2";
 import { BubbleSettingsT2 } from "@/components/t2/BubbleSettingsT2";
 import "@/taxo2";
 import "./t2.css"; import { LANGUAGE_NAME, language, setLanguage, tr } from "@/lib/i18n";
-import { getServesLower, setServesLower, updateMyLanguage, type ServesLower } from "@/api/endpoints";
+import { getServesLower, setMyCity, setServesLower, updateMyLanguage, type ServesLower } from "@/api/endpoints";
+import { CitySetting } from "@/components/city/CityField";
+import { useDriver } from "@/lib/driver";
 import { useShellAllows } from "@/lib/shell-features";
 import { Icon } from "@/taxo2";
 import { useFeature } from "@/lib/config";
@@ -199,6 +201,7 @@ function applyDriverTone(tone: string, on: boolean): void {
 
 export function SettingsT2Screen() {
   const [shareMessage, setShareMessage] = useState<string | null>(null);
+  const { refresh: refreshDriver } = useDriver();
   const {
     goBack,
     profile,
@@ -483,6 +486,22 @@ export function SettingsT2Screen() {
           </span>
           <span className="t2-srow-value">{LANGUAGE_NAME[language]}</span>
         </button>
+        {/* **مدينةُ العمل** (أعطالُ البند ١٩، ٥): تُعرض وتُغيَّر من قائمة دولته وتُحفظ — مكوّنُ المدينة الواحد */}
+        {profile?.user.country_code ? (
+          <div className="t2-srow tall">
+            <Icon name="location_city" className="t2-srow-icon" />
+            <span className="t2-srow-main">
+              <CitySetting
+                country={profile.user.country_code}
+                current={profile.driver.city_id}
+                save={async (cityId) => {
+                  await setMyCity(cityId);
+                  await refreshDriver();
+                }}
+              />
+            </span>
+          </div>
+        ) : null}
         {/* السِمةُ الوردية — **إقرارُها وحده يكفي**، ومن ليست كذلك لا ترى مفتاحاً معطّلاً */}
         {available ? (
           <Toggle

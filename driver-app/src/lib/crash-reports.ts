@@ -367,6 +367,15 @@ export function reportNetworkFailure(code: string): void {
   capture("error", error, null);
 }
 
+/** **قائمةُ المدن غائبة** (أعطالُ البند ١٩، ٢٠٢٦-١٢-٠٧) — فارغةٌ من الخادم أو لم تُحمَّل؛ تُعدّ في «الأعطال» مجموعةً لكلِّ سببٍ ودولة.
+ *  **لا هويّةَ ولا عنوان**: السببُ والدولةُ وحدَهما. */
+export function reportCitiesProblem(reason: "empty" | "error", country: string): void {
+  const error = new Error(`cities ${reason} ${country}`.slice(0, 60));
+  error.name = "CitiesUnavailable";
+  error.stack = undefined;
+  capture("error", error, null);
+}
+
 /** يُفرِغ الطابورَ من خارج الوحدة — بعد أن ينجح أوّلُ نداء. */
 export function flushCrashReports(): void {
   void flush();

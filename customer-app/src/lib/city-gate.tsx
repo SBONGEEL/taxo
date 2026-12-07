@@ -1,38 +1,34 @@
 /** **«في أيِّ مدينةٍ تسكن؟» مرّةً واحدة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٩، SPEC §١٣١) — لكلِّ راكبٍ قائمٍ بلا مدينة.
- *  **لا يحبس صاحبَه** إن لم تصل القائمة (خادمٌ أقدمُ أو شبكة): تُتخطّى في هذه الفتحة ويُسأل في التالية. ومخرجٌ صادق: «لاحقاً» لهذه الفتحة. */
-import { useEffect, useState } from "react";
+ *
+ * **وأعطالُه** (`design/OWNER-2026-12-07-CITY-BUGS.md`): رآها المالكُ على هاتفه **صندوقاً أبيضَ فارغاً** — `<select>` أصليٌّ ترسمه
+ * WebView بألوان النظام. فالحقلُ الآن مكوّنُ المدينة الواحد (زرٌّ برموز الهوية وقائمةٌ ببحث)، **وقائمةٌ غائبةٌ رسالةٌ وإعادةٌ لا صندوق**،
+ * والأزرارُ ملتصقةٌ بأسفل الصفحة فوق المنطقة الآمنة. ومخرجٌ صادق: «لاحقاً» لهذه الفتحة. */
+import { useState } from "react";
 
 import { ApiError } from "@/api/client";
-import { citiesOf, setMyAccountCity } from "@/api/endpoints";
-import type { CatalogCity } from "@/api/types";
-import { language, tr } from "@/lib/i18n";
+import { setMyAccountCity } from "@/api/endpoints";
+import { CityField, useCities } from "@/components/city/CityField";
+import { tr } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { AuthBlock, AuthError, AuthPage, AuthTitle } from "@/taxo2";
 
-const nameOf = (city: CatalogCity) => (language === "fr" ? city.name_en ?? city.name_ar : city.name_ar);
-
 export function CityGate() {
-  const { user, refreshUser } = useSession();
-  const [cities, setCities] = useState<CatalogCity[] | null>(null);
+  const { user } = useSession();
+  // **`null` صريحةٌ من الخادم** لا `undefined` من خادمٍ أقدم
+  const asking = Boolean(user && user.city_id === null && !user.temporary_login);
+  if (!asking || !user) return null;
+  return <CityAsk country={user.country_code} />;
+}
+
+function CityAsk({ country }: { country: import("@/api/types").CountryCode }) {
+  const { refreshUser } = useSession();
+  const state = useCities(country);
   const [city, setCity] = useState("");
   const [later, setLater] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // **`null` صريحةٌ من الخادم** لا `undefined` من خادمٍ أقدم
-  const asking = Boolean(user && user.city_id === null && !user.temporary_login && !later);
 
-  useEffect(() => {
-    if (!asking || !user) return;
-    let alive = true;
-    citiesOf(user.country_code)
-      .then((rows) => alive && setCities(rows))
-      .catch(() => alive && setCities([]));
-    return () => {
-      alive = false;
-    };
-  }, [asking, user]);
-
-  if (!asking || !cities || cities.length === 0) return null;
+  if (later) return null;
 
   async function save() {
     setBusy(true);
@@ -48,33 +44,27 @@ export function CityGate() {
   }
 
   return (
-    <div className="t2-password-gate" role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 1000, overflowY: "auto" }}>
-      <AuthPage>
-        <AuthTitle title={tr("في أيّ مدينة تسكن؟")} sub={tr("نسألك مرّةً واحدة — لتصلك العروضُ والكباتنُ الأقربُ إليك.")} />
-        <AuthBlock label={tr("المدينة")} htmlFor="rider-city">
-          <div className="t2-auth-field">
-            <select id="rider-city" name="city" value={city} onChange={(event) => setCity(event.target.value)}>
-              <option value="" disabled>
-                {tr("اختر مدينتك")}
-              </option>
-              {cities.map((row) => (
-                <option key={row.id} value={row.id}>
-                  {nameOf(row)}
-                </option>
-              ))}
-            </select>
-          </div>
-        </AuthBlock>
-        <AuthError message={error} />
-        <div className="t2-auth-actions">
-          <button type="button" className="t2-button primary" disabled={busy || !city} onClick={() => void save()}>
-            {busy ? tr("لحظة…") : tr("حفظ")}
-          </button>
-          <button type="button" className="t2-button secondary" disabled={busy} onClick={() => setLater(true)}>
-            {tr("لاحقاً")}
-          </button>
-        </div>
-      </AuthPage>
+    <div className="t2 t2-city-ask" role="dialog" aria-modal="true" aria-labelledby="rider-city-title">
+      <div className="t2-city-ask-body">
+        <AuthPage>
+          <AuthTitle title={tr("في أيّ مدينة تسكن؟")} sub={tr("نسألك مرّةً واحدة — لتصلك العروضُ والكباتنُ الأقربُ إليك.")} />
+          <span id="rider-city-title" hidden>
+            {tr("في أيّ مدينة تسكن؟")}
+          </span>
+          <AuthBlock label={tr("المدينة")} htmlFor="rider-city">
+            <CityField id="rider-city" state={state} value={city || null} onChange={setCity} />
+          </AuthBlock>
+          <AuthError message={error} />
+        </AuthPage>
+      </div>
+      <div className="t2-city-ask-actions">
+        <button type="button" className="t2-button primary" disabled={busy || !city} onClick={() => void save()}>
+          {busy ? tr("لحظة…") : tr("حفظ")}
+        </button>
+        <button type="button" className="t2-button secondary" disabled={busy} onClick={() => setLater(true)}>
+          {tr("لاحقاً")}
+        </button>
+      </div>
     </div>
   );
 }

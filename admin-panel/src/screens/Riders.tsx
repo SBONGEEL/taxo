@@ -58,6 +58,7 @@ import { NO_RESULTS, useSearch } from "@/lib/search";
 import { useSession } from "@/lib/session";
 import { WALLET_TX_LABEL } from "@/lib/labels";
 import { OPEN_PROFILE_LABEL } from "@/components/profile/OpenProfile";
+import { CityEditor } from "@/components/profile/CityEditor";
 import { digits, cn } from "@/lib/utils";
 
 /** فلترةُ عرضٍ خالصة لا مرآةَ تعدادٍ في الخلفية — ولا قيمةَ فيها تساوي قيمةَ
@@ -374,6 +375,7 @@ function RiderDrawer({
         {/* **والصفُّ يُمرَّر لأن الشاشةَ تملكه**: `GET /admin/users` يردّ
             `UserOut` نفسَه — فنداءٌ ثانٍ يعرض دوّارةً لِما هو مرسومٌ فوقه */}
         <AccountSection userId={user.id} known={user} fallbackName={user.name} />
+        <CityEditor scope="rider" id={user.id} country={user.country_code} current={user.city_id} canEdit={canDecide} />
         <RidesSection side="rider" id={user.id} />
         <ChargesSection userId={user.id} country={user.country_code} />
         {/* **البند ١١** (§39٫١١، §46) — **وبلا زرِّ حظرٍ هنا**: الدرجُ يحمله

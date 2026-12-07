@@ -410,6 +410,10 @@ html.dark .t2:not(.t2-day) .t2-button.primary,
   min-height: 0;
   background: none;
 }
+/* **ولا نافذةَ ولا ورقةَ تحت الشريط العائم** (أعطالُ البند ١٩، ٧ — ٢٠٢٦-١٢-٠٧): زرُّ «حفظ» في سؤال المدينة كان خلفه. **فأيُّ حوارٍ
+   مشروطٍ مفتوحٍ** (`aria-modal="true"`) يُخفي الشريطَ ما دام مفتوحاً — قاعدةٌ لا رقم، فلا تصطدم إزاحةٌ بشاشةٍ ما ولا يغلبها سياقُ تكديسٍ
+   (`transform` في سلفٍ يجعل `z-index` الورقة محليّاً). وتُخفي ولا تُزيل: يعود الشريطُ لحظةَ تُغلق */
+body:has([aria-modal="true"]) .t2.t2-tabs { display: none; }
 .t2-tabs-bar {
   display: flex;
   align-items: center;

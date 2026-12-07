@@ -55,6 +55,8 @@ export interface User {
   email: string | null;
   marketing_push_enabled: boolean;
   created_at: string;
+  /** **مدينةُ السكن** (§١٣١) — `null` لم تُحدَّد */
+  city_id?: string | null;
 }
 
 export interface TokenPair {
@@ -373,6 +375,8 @@ export interface AdminDriverRow {
   device_signals?: { mock_location?: boolean; rooted?: boolean } | null;
   device_signals_at?: string | null;
   created_at: string;
+  /** **مدينةُ العمل** (§١٢٤) — تُعرض وتُعدَّل في الدرج (أعطالُ البند ١٩) */
+  city_id?: string | null;
 }
 
 /** **الاعتمادُ الاستثنائيُّ ومتابعةُ الوثائق** (أمرُ المالك ٢٠٢٦-١١-١٠، البند ١) — `GET /admin/drivers/{id}/exceptional`. */

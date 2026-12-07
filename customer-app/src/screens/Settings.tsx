@@ -26,6 +26,8 @@ import { useBrand } from "@/lib/brand";
 import { useConfig, useFeature } from "@/lib/config";
 import { AddWidgetCard } from "@/components/t2/AddWidgetCard";
 import { biometryLabel } from "@/lib/biometric";
+import { CitySetting } from "@/components/city/CityField";
+import { setMyAccountCity } from "@/api/endpoints";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import {
@@ -65,7 +67,7 @@ function changeLanguage(next: Language) {
 
 export function SettingsScreen() {
   const goBack = useGoBack("/account");
-  const { user, biometry, setBiometric } = useSession();
+  const { user, biometry, setBiometric, refreshUser } = useSession();
   const widgetsPlus = useFeature(user?.country_code, "rider_widgets_plus");
   const [bioError, setBioError] = useState<string | null>(null);
   const { config } = useConfig();
@@ -170,6 +172,22 @@ export function SettingsScreen() {
             <AuthChoice label={tr("اللغة")} value={language} options={LANGUAGE_OPTIONS} onChange={changeLanguage} />
           </span>
         </div>
+        {/* **المدينة** (أعطالُ البند ١٩، ٥): تُعرض وتُغيَّر من قائمة دولته وتُحفظ — مكوّنُ المدينة الواحد */}
+        {user ? (
+          <div className="t2-srow tall">
+            <Icon name="location_city" className="t2-srow-icon" />
+            <span className="t2-srow-main">
+              <CitySetting
+                country={user.country_code}
+                current={user.city_id}
+                save={async (cityId) => {
+                  await setMyAccountCity(cityId);
+                  await refreshUser();
+                }}
+              />
+            </span>
+          </div>
+        ) : null}
         {/* السِمة الوردية — **إقرارُها وحده يكفي** (البند 6): عرضٌ بصريٌّ لا
             يَعِد بخدمة، فلا يُعلَّق على مفتاحٍ قُطريٍّ ولا على ختمِ الإدارة.
             ومن ليست كذلك لا ترى مفتاحاً معطّلاً ولا رسالةَ اعتذار.

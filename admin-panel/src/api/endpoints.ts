@@ -3190,6 +3190,11 @@ export const getCaptainDiscounts = (driverId: string, month: string) =>
 
 // ── **المدنُ وقائمةُ المركبات** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢، SPEC §١٢٤) — كلُّ كتابةٍ مدقَّقةٌ في الخادم
 type CityBody = { governorate?: string; name_ar?: string; name_en?: string | null; sort_order?: number; active?: boolean };
+// **مدينةُ المستخدم من ملفّه** (أعطالُ البند ١٩، ٦) — مدقَّقةٌ في الخادم بالقديم والجديد
+export const setUserCity = (userId: string, cityId: string) =>
+  api.put<User>(`/admin/users/${userId}/city`, { city_id: cityId });
+export const setDriverCity = (driverId: string, cityId: string) =>
+  api.put<unknown>(`/admin/drivers/${driverId}/city`, { city_id: cityId });
 export const listAdminCities = (country: CountryCode) =>
   api.get<import("@/api/types").AdminCity[]>("/admin/catalog/cities", { query: { country } });
 export const addAdminCity = (body: CityBody & { country_code: CountryCode; governorate: string; name_ar: string }) =>

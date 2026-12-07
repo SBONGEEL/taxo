@@ -18,7 +18,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "@/api/client";
 import { checkSignupPhone, registerAccount, startSignupChallenge } from "@/api/endpoints";
 import { rememberAddRole } from "@/lib/add-role";
-import { CityPicker, useCities } from "@/components/CityPicker";
+import { CityField, useCities } from "@/components/city/CityField";
 import { deviceId } from "@/lib/device";
 import { riderInstalled } from "@/lib/switch-app";
 import type { OtpChannel } from "@/api/types";
@@ -96,7 +96,8 @@ export function RegisterScreen() {
   // المُحقِّقُ **وطولُ رمزه** يتبعان الدولةَ المختارة لا الافتراضية (12-هـ) — والطولُ من صفِّ
   // الدولة أوّلاً ثمّ من `auth` كما كان يُقرأ، فلا يتغيّر عددُ الخانات حيث يتّفقان
   const entry = config?.countries.find((item) => item.country_code === country);
-  const cities = useCities(country);
+  const cityState = useCities(country);
+  const cities = cityState.cities;
   const method = entry?.verification ?? config?.auth.verification ?? "none";
   const otpLength = entry?.otp_length ?? config?.auth.otp_length ?? null;
   // **ولا رقمَ بلا مفتاحٍ منشور** (`usePhoneCountry`): بمفتاحٍ فارغٍ يُبنى
@@ -307,15 +308,14 @@ export function RegisterScreen() {
             {pick.sheet}
           </AuthBlock>
 
-          {cities && cities.length > 0 ? (
-            <AuthBlock
-              label={tr("المدينة")}
-              htmlFor="city"
-              error={touched && !city ? tr("اختر مدينتك من القائمة.") : null}
-            >
-              <CityPicker id="city" cities={cities} value={city} invalid={touched && !city} onChange={setCity} />
-            </AuthBlock>
-          ) : null}
+          {/* **مكوّنُ المدينة الواحد** (أعطالُ البند ١٩) — وقائمةٌ غائبةٌ تُعرض رسالةً وإعادةً، **ولا تمنع التسجيل** (سؤالُ المرّة الواحدة يلحقه) */}
+          <AuthBlock
+            label={tr("المدينة")}
+            htmlFor="city"
+            error={touched && !city && !cityState.failed ? tr("اختر مدينتك من القائمة.") : null}
+          >
+            <CityField id="city" state={cityState} value={city || null} invalid={touched && !city && !cityState.failed} onChange={setCity} />
+          </AuthBlock>
 
           {entry?.email_signup ? (
             /* **البريدُ اختياريّ** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البندان ٣ و٤): يظهر بمفتاح الدولة من اللوحة، وإليه يذهب رمزُ الرقم إن تعذّر واتساب */

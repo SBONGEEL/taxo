@@ -1,0 +1,149 @@
+/* **مكوّنُ المدينة** (أعطالُ البند ١٩، ٢٠٢٦-١٢-٠٧) — **برموز الهوية وحدَها** فيصحّ في الفاتح والداكن والنسائيّ؛ ولا لونَ مكتوب.
+   والقائمةُ صفحةٌ ثابتةٌ **فوق شريط التنقّل العائم** (z ٣٠) وفوق نوافذ السؤال (z ١٠٠٠)، وأسفلُها يحترم المنطقةَ الآمنة. */
+.t2-city-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--t2-line);
+  border-radius: 16px;
+  background: var(--t2-field, var(--t2-surface));
+  color: var(--t2-text);
+  font: inherit;
+  font-size: 16px;
+  text-align: start;
+  cursor: pointer;
+}
+.t2-city-field:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: 2px; }
+.t2-city-field.error { border-color: var(--t2-danger); }
+.t2-city-field:disabled { opacity: 0.6; cursor: default; }
+.t2-city-field .t2-icon { flex: none; font-size: 20px; color: var(--t2-muted); }
+.t2-city-value { flex: 1; min-width: 0; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--t2-text); }
+.t2-city-value.placeholder { color: var(--t2-muted); }
+
+.t2-city-problem {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--t2-line);
+  border-radius: 16px;
+  background: var(--t2-surface);
+  color: var(--t2-text);
+}
+.t2-city-problem p { margin: 0; font-size: 14px; line-height: 22px; }
+.t2-city-problem .t2-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+.t2.t2-city-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-width: 512px;
+  margin-inline: auto;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+  background: var(--t2-bg);
+  color: var(--t2-text);
+}
+.t2-city-head { display: flex; align-items: center; gap: 12px; padding: 4px 16px 12px; }
+.t2-city-head h2 { flex: 1; margin: 0; font-size: 18px; font-weight: 700; line-height: 26px; color: var(--t2-text); }
+.t2-city-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--t2-line);
+  border-radius: 20px;
+  background: var(--t2-surface);
+  color: var(--t2-text);
+  cursor: pointer;
+}
+.t2-city-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  margin: 0 16px 8px;
+  padding: 0 14px;
+  border: 1px solid var(--t2-line);
+  border-radius: 14px;
+  background: var(--t2-surface);
+  color: var(--t2-muted);
+}
+.t2-city-search:focus-within { border-color: var(--t2-accent); }
+.t2-city-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--t2-text);
+  font: inherit;
+  font-size: 16px;
+  caret-color: var(--t2-accent);
+}
+.t2-city-search input::placeholder { color: var(--t2-muted); }
+.t2-city-rows {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 24px;
+}
+.t2-city-rows h3 { margin: 14px 4px 6px; font-size: 12.5px; font-weight: 600; color: var(--t2-muted); }
+.t2-city-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--t2-line);
+  background: transparent;
+  color: var(--t2-text);
+  font: inherit;
+  font-size: 16px;
+  text-align: start;
+  cursor: pointer;
+}
+.t2-city-row.on { color: var(--t2-accent-text); font-weight: 600; }
+.t2-city-row .t2-icon { font-size: 20px; color: var(--t2-accent-text); }
+.t2-city-none { margin: 24px 4px; text-align: center; color: var(--t2-muted); }
+
+.t2-city-setting { display: grid; gap: 8px; }
+.t2-city-setting > label { font-size: 13px; font-weight: 600; color: var(--t2-text); }
+.t2-city-note { margin: 0; font-size: 13px; color: var(--t2-danger); }
+.t2-city-note.ok { color: var(--t2-muted); }
+
+/* **نافذةُ السؤال مرّةً** — صفحةٌ ثابتةٌ فوق الشريط العائم، **وزرُّ الحفظ ملتصقٌ بأسفلها فوق المنطقة الآمنة** (العطبُ ١: كان الحفظُ
+   خلف الشريط). تمريرٌ في الوسط، والأزرارُ لا تتحرّك ولو صغرت الشاشةُ أو فُتحت لوحةُ المفاتيح */
+.t2-city-ask {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: var(--t2-bg);
+}
+.t2-city-ask-body { flex: 1; min-height: 0; overflow-y: auto; }
+.t2-city-ask-actions {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 512px;
+  margin-inline: auto;
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  border-top: 1px solid var(--t2-line);
+  background: var(--t2-bg);
+}

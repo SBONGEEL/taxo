@@ -240,6 +240,49 @@ async def update_user_profile(
     return UserOut.model_validate(user)
 
 
+class AdminCityIn(BaseModel):
+    city_id: uuid.UUID
+
+
+async def _city_names(session, *ids: uuid.UUID | None) -> list[str | None]:
+    from app.models.catalog import City
+
+    names = []
+    for city_id in ids:
+        city = await session.get(City, city_id) if city_id else None
+        names.append(city.name_ar if city else None)
+    return names
+
+
+@router.put("/users/{user_id}/city", response_model=UserOut)
+async def set_user_city(user_id: uuid.UUID, payload: AdminCityIn, admin: UsersManager, session: DbSession) -> UserOut:
+    """**مدينةُ الراكب من ملفّه في اللوحة** (أعطالُ البند ١٩، ٦، §١٣١) — من قائمة دولته وحدَها، **والقديمُ والجديدُ في التدقيق**."""
+    from app.services import catalog
+
+    user = await session.get(User, user_id)
+    if user is None:
+        raise NotFound("الحساب غير موجود")
+    city = await catalog.city_for(session, payload.city_id, user.country_code)
+    if city is None:
+        raise InvalidInput("اختر مدينةً من قائمة دولته", field="city_id")
+    before = user.city_id
+    if before != city.id:
+        user.city_id = city.id
+        before_name, = await _city_names(session, before)
+        await audit.record(
+            session,
+            actor=admin,
+            action=AuditAction.UPDATE,
+            entity_type="user",
+            entity_id=user.id,
+            changes={"city_id": {"before": str(before) if before else None, "after": str(city.id)}},
+            details={"city": {"before": before_name, "after": city.name_ar}, "scope": "rider"},
+        )
+        await session.commit()
+        await session.refresh(user)
+    return UserOut.model_validate(user)
+
+
 @router.post("/users/{user_id}/notify", status_code=status.HTTP_204_NO_CONTENT)
 async def notify_one_user(
     user_id: uuid.UUID,
@@ -496,6 +539,7 @@ async def list_drivers(
             permissions_reported_at=driver.permissions_reported_at,
             device_signals=driver.device_signals,
             device_signals_at=driver.device_signals_at,
+            city_id=driver.city_id,
             documents_pending=pending_count,
             documents_rejected=rejected_count,
             # الناقصُ من المطلوب: ما لم يُقبل بعد — وهو ما يمنع الاعتماد.
@@ -641,6 +685,36 @@ async def set_driver_gender(
         await notifications.publish_women_mode_revoked(
             session, redis, user_id=user.id
         )
+    return DriverOut.model_validate(driver)
+
+
+@router.put("/drivers/{driver_id}/city", response_model=DriverOut)
+async def set_driver_city(driver_id: uuid.UUID, payload: AdminCityIn, admin: UsersManager, session: DbSession) -> DriverOut:
+    """**مدينةُ عمل الكبتن من درجه في اللوحة** (أعطالُ البند ١٩، ٦، §١٢٤) — من قائمة دولته، **لا يمسّ الاعتمادَ**، والقديمُ والجديدُ في التدقيق."""
+    from app.services import catalog
+
+    driver = await _driver(session, driver_id)
+    user = await session.get(User, driver.user_id)
+    if user is None:  # pragma: no cover - حسابٌ محذوف تحت كبتن قائم
+        raise NotFound()
+    city = await catalog.city_for(session, payload.city_id, user.country_code)
+    if city is None:
+        raise InvalidInput("اختر مدينةً من قائمة دولته", field="city_id")
+    before = driver.city_id
+    if before != city.id:
+        driver.city_id = city.id
+        before_name, = await _city_names(session, before)
+        await audit.record(
+            session,
+            actor=admin,
+            action=AuditAction.UPDATE,
+            entity_type="driver",
+            entity_id=driver.id,
+            changes={"city_id": {"before": str(before) if before else None, "after": str(city.id)}},
+            details={"city": {"before": before_name, "after": city.name_ar}, "scope": "driver"},
+        )
+        await session.commit()
+        await session.refresh(driver)
     return DriverOut.model_validate(driver)
 
 

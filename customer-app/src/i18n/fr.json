@@ -1892,5 +1892,16 @@
   "8 خاناتٍ على الأقل": "8 caractères minimum",
   "أعد كتابة الكلمة الجديدة": "Confirmez le nouveau mot de passe",
   "تعذّر الحفظ — تحقّق من الاتصال وأعد المحاولة.": "Échec de l'enregistrement — vérifiez la connexion et réessayez.",
-  "حفظ والمتابعة": "Enregistrer et continuer"
+  "حفظ والمتابعة": "Enregistrer et continuer",
+  "ابحث عن مدينتك": "Rechercher votre ville",
+  "اختر مدينتك": "Choisissez votre ville",
+  "المدينة": "Ville",
+  "تعذّر الحفظ — أعد المحاولة": "Échec de l'enregistrement — réessayez",
+  "تعذّر تحميل قائمة المدن — تحقّق من الاتصال.": "Impossible de charger la liste des villes — vérifiez votre connexion.",
+  "جارٍ تحميل المدن…": "Chargement des villes…",
+  "حُفظت المدينة": "Ville enregistrée",
+  "في أيّ مدينة تسكن؟": "Dans quelle ville habitez-vous ?",
+  "لا مدنَ متاحةً لدولتك الآن — أعد المحاولة بعد قليل.": "Aucune ville disponible pour votre pays pour le moment — réessayez dans un instant.",
+  "لا مدينةَ بهذا الاسم": "Aucune ville de ce nom",
+  "نسألك مرّةً واحدة — لتصلك العروضُ والكباتنُ الأقربُ إليك.": "Nous vous le demandons une seule fois — pour recevoir les offres et les chauffeurs les plus proches."
 }

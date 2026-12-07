@@ -450,6 +450,8 @@ class AdminDriverRow(BaseModel):
     # **إشاراتُ الجهاز** (SPEC §١٠٣ B/17 و25) — المقيسُ وحدَه، ومفتاحٌ غائبٌ «لم يُقس». بلاغٌ لا قرار
     device_signals: dict[str, bool] | None = None
     device_signals_at: datetime | None = None
+    #: **مدينةُ عمله** (أعطالُ البند ١٩، ٦) — تعرضها اللوحةُ في درجه وتعدّلها مدقَّقةً
+    city_id: uuid.UUID | None = None
     created_at: datetime
 
 
