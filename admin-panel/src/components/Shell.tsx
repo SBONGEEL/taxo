@@ -1,4 +1,4 @@
-/** إطارُ اللوحة (A00، TAXO 2.0) — **عمودٌ جانبيٌّ عائمٌ بخمس مجموعات، وترويسةٌ فيها البحثُ العامّ ومبدّلُ السوق وحسابُ المشرف**.
+/** إطارُ اللوحة (A00، TAXO 2.0) — **عمودٌ جانبيٌّ عائمٌ بتسعة أقسامٍ تُطوى وبحثٍ فيها، ومسارُ تنقّلٍ فوق كلِّ عنوان، وترويسةٌ فيها البحثُ العامّ ومبدّلُ السوق وحسابُ المشرف**.
  *
  * **والمنطقُ كما كان حرفاً** — المجموعاتُ ومساراتُها، و`adminOnly`، ومبدّلُ السوق، والمظهرُ، والخروجُ، وسطرُ التحقّق الثنائيّ —
  * **والتغييرُ في الشكل وحدَه** (`design/t2-new/admin/A00-frame.dc.html`): كانت المجموعاتُ قوائمَ منسدلةً في رأسٍ من صفّين، **فصارت
@@ -38,189 +38,241 @@ const FACEBOOK_MANAGE = "facebook.manage";
 /** «الإحصاءات» — زياراتُ الموقع وتحميلاتُه وPlay، صلاحيّةٌ حسّاسةٌ تُعطى بالاسم */
 const STATS_VIEW = "stats.view";
 
-/** المجموعاتُ كما في `DESIGN.md` §3.1 — و`to` غائبةً تعني «لم تُبنَ بعد». **والأيقونةُ من الهوية** (Material Symbols Rounded). */
-const GROUPS: {
+/** **أقسامُ اللوحة التسعة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٣، `design/OWNER-2026-12-07-PANEL-REORG.md`، SPEC §١٣٨) — **لكلِّ قسمٍ
+ *  أيقونتُه**، وكلُّ صفحةٍ في قسمٍ واحدٍ لا اثنين، و`to` غائبةً تعني «لم تُبنَ بعد». **والأيقونةُ من الهوية** (Material Symbols Rounded).
+ *
+ *  **والجردُ مكتوبٌ لا مسكوتٌ عنه**: كلُّ مسارٍ في `App.tsx` إمّا بندٌ هنا، أو صفحةٌ فرعيّةٌ تُبلغ من بندها (`/drivers/:id/review` من
+ *  «مراجعة الكباتن»، `/finance/country/:code` من «مالية الدولة»، `/account/password` من زرِّ الحساب)، أو `/m/payments` بتخطيط الهاتف بلا غلاف. */
+type NavItem = {
   label: string;
+  icon: string;
+  to?: string;
+  adminOnly?: boolean;
   /** **و`permission` لما لا يأتي بالدور**: صلاحيةٌ تُمنح بالاسم (§٦٦) — لا تُرسم لمن لا يملكها، والخادمُ يحرسها */
-  /** **و`roles` لبندٍ يملكه دورٌ بعينه** (المالكُ والمراجع، §٨٢-ب)، **و`reviewer` لما يراه مراجعُ التحويلات** — وهو وحدَه ما يرى */
-  items: {
-    label: string;
-    icon: string;
-    to?: string;
-    adminOnly?: boolean;
-    permission?: string;
-    roles?: string[];
-    reviewer?: boolean;
-    /** **ما يراه بائعُ البطاقات** (§١٠٠-ب/٥) — وهو وحدَه ما يرى */
-    seller?: boolean;
-  }[];
-}[] = [
+  permission?: string;
+  /** **و`roles` لبندٍ يملكه دورٌ بعينه** (المالكُ والمراجع، §٨٢-ب) */
+  roles?: string[];
+  /** **ما يراه مراجعُ التحويلات** — وهو وحدَه ما يرى */
+  reviewer?: boolean;
+  /** **ما يراه بائعُ البطاقات** (§١٠٠-ب/٥) — وهو وحدَه ما يرى */
+  seller?: boolean;
+};
+type NavGroup = { id: string; label: string; icon: string; items: NavItem[] };
+
+export const GROUPS: NavGroup[] = [
   {
-    label: "الرئيسية والعمليات",
+    id: "home",
+    label: "الرئيسيّة",
+    icon: "space_dashboard",
     items: [
       { label: "نظرة عامة", icon: "space_dashboard", to: "/overview" },
-      // **الميزاتُ الجديدة** (البند ٢٠، ٢٠٢٦-١١-١٠) — العشرون في مكانٍ واحد: ما تفعله، وأين إعدادُها، وما ينتظر مبالغَ المالك
-      { label: "الميزات الجديدة", icon: "info", to: "/new-features" },
-      { label: "الخريطة الحيّة", icon: "map", to: "/live-map", adminOnly: true },
-      // **خريطةُ الكباتن والطلب** (البند ١٣) — أعدادٌ مجمَّعةٌ وتصديرٌ مدقَّق
-      { label: "خريطة الكباتن والطلب", icon: "local_fire_department", to: "/captains-map", adminOnly: true },
-      { label: "سجل الرحلات", icon: "route", to: "/rides" },
-      // **ملاحظاتُ «أرسل ملاحظة»** (SPEC §٧٦/٤) — للطاقم كلِّه كالأعطال: الدعمُ يقرأ ما يكتبه الناس
-      // **الطوارئ** (البند ٧، ٢٠٢٦-١١-١٠) — للطاقم كلِّه: من يرى الحالةَ أوّلاً يتّصل
-      { label: "الطوارئ", icon: "warning", to: "/emergencies" },
-      // **دقّةُ وقت الوصول** (البند ١٢، ٢٠٢٦-١١-١٠) — المتوقَّعُ مقابل الفعليّ، بلا بياناتٍ شخصيّة
-      { label: "دقّة وقت الوصول", icon: "insights", to: "/eta-accuracy" },
-      // **إشعاراتُ النشاط** (SPEC §٨١) — للمالك ومن مُنحها بالاسم
+      { label: "الأعطال", icon: "bug_report", to: "/errors", adminOnly: true },
       { label: "الإشعارات", icon: "notifications", to: "/alerts", permission: ACTIVITY_ALERTS },
       { label: "إعداد الإشعارات", icon: "tune", to: "/alerts/settings", permission: ACTIVITY_ALERTS },
       { label: "معاينة الإشعارات", icon: "visibility", to: "/alerts/preview", permission: ACTIVITY_ALERTS },
+      { label: "الطوارئ", icon: "warning", to: "/emergencies" },
+      { label: "التقارير والإحصاءات", icon: "bar_chart", to: "/reports" },
+      { label: "إحصاءات الموقع والمتجر", icon: "query_stats", to: "/stats", permission: STATS_VIEW },
+      { label: "الميزات الجديدة", icon: "new_releases", to: "/new-features" },
     ],
   },
   {
+    id: "captains",
     label: "الكباتن",
+    icon: "badge",
     items: [
-      { label: "السائقون والوثائق", icon: "badge", to: "/drivers" },
-      // **«مراجعة الكباتن»** (أمرُ ٢٠٢٦-١٢-٠٧، البند ٧) — قائمةُ من ينتظر، وصفحةٌ كاملةٌ لكلِّ كابتنٍ بالتالي والسابق
-      { label: "مراجعة الكباتن", icon: "fact_check", to: "/drivers/review" },
+      { label: "الكباتن والوثائق", icon: "badge", to: "/drivers" },
+      { label: "مراجعة الكباتن واعتمادهم", icon: "fact_check", to: "/drivers/review" },
       { label: "حسابٌ جديد", icon: "person_add", to: "/accounts/new" },
-      // **متطلّباتُ الوثائق** (البند ٨) — مطلوبةٌ أو اختياريّةٌ لكلِّ دولةٍ وفئة؛ والكتابةُ يحرسها الخادم (`SettingsWriter`)
-      { label: "متطلّبات الوثائق", icon: "rule", to: "/document-requirements" },
-      { label: "المدن وقائمة السيارات", icon: "location_city", to: "/catalog" },
-      { label: "بلاغات الصور", icon: "hide_image", to: "/photo-reports", adminOnly: true },
-    ],
-  },
-  {
-    label: "الركّاب والدعم",
-    items: [
-      { label: "الركّاب", icon: "group", to: "/riders" },
-      { label: "النزاعات والدعم", icon: "gavel", to: "/disputes" },
-      // **الطلباتُ والشكاوى** (البندان ٨ و٩) — محادثاتُ الدعم والمفقوداتُ والشكاوى؛ للطاقم كلِّه
-      { label: "الطلبات والشكاوى", icon: "support_agent", to: "/support" },
-      { label: "ملاحظات المستخدمين", icon: "rate_review", to: "/feedback" },
-      // **الرسائلُ المبلَّغُ عنها** (A30، §٦٦-ب/١٣) — جوارَ بلاغات الصور: كلاهما بلاغٌ ينتظر قراراً. **وبصلاحيتها لا بالدور**:
-      // `trip_chats.read` لا يملكها أحدٌ افتراضاً ولا المشرفُ الكامل، **وفتحُ القائمة نفسُه يُدقَّق** (فيها نصوصُ محادثات)
-      { label: "غرف المحادثة", icon: "sms", to: "/chat-rooms", permission: TRIP_CHATS_READ },
-      { label: "الرسائل المبلَّغ عنها", icon: "flag", to: "/chat-reports", permission: TRIP_CHATS_READ },
-    ],
-  },
-  {
-    label: "التواصل والنمو",
-    items: [
-      // **المدنُ وقائمةُ السيارات** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢) — ما يختاره الكابتنُ في التسجيل؛ والكتابةُ يحرسها الخادم (`SettingsWriter`)
-      // **حسابٌ من اللوحة بكلمةٍ مؤقّتة** (البند ٩) — والكتابةُ يحرسها الخادم (`USERS_MANAGE`)
-      // **«الجمهور»** (البند ١١) — مرشِّحاتٌ وإشعارٌ جماعيّ؛ والإرسالُ يحرسه الخادم (`USERS_MANAGE`)
-      { label: "الجمهور والإشعارات", icon: "campaign", to: "/audience" },
-      { label: "الإشعارات الجماعية", icon: "campaign", to: "/campaigns", adminOnly: true },
-      { label: "فيسبوك", icon: "campaign", to: "/facebook", permission: FACEBOOK_MANAGE },
-    ],
-  },
-  {
-    label: "المالية",
-    items: [
-      { label: "المحافظ والسحب", icon: "account_balance_wallet", to: "/finance" },
-      // **نظامُ الدفع الجديد** (SPEC §٧٣-هـ) — طلباتُ الدفع بإيصالاتها وطرقُ الدفع لكلِّ دولة. **وبلا `adminOnly`**: القراءةُ لطاقم
-      // اللوحة، والاعتمادُ يحرسه الخادم (`finance.manage`) وتحريرُ الطرق (`settings.write`)
-      { label: "نظام الدفع", icon: "account_balance", to: "/payment-system" },
-      // **الدفعُ بالبطاقة المصرفية** (NOWPayments، ٢٠٢٦-١١-١١) — مفتاحُ الأردن والحدودُ والدفعات؛ القراءةُ للطاقم والكتابةُ يحرسها الخادم
-      { label: "الدفع بالبطاقة المصرفية", icon: "credit_card", to: "/card-pay" },
-      // **الدفعُ بالبطاقة عبر Whop** (٢٠٢٦-١١-١٣) — مفاتيحُ الأردن الثلاثة والحدودُ والدفعات
-      { label: "الدفع بالبطاقة عبر Whop", icon: "payments", to: "/whop-pay" },
-      // **حمايةُ الدفع** (SPEC §٨٧) — صحّةُ الطرق والمطابقةُ اليوميّة ودفترُ SofizPay؛ القراءةُ لطاقم اللوحة والأفعالُ للمالك يحرسها الخادم
-      { label: "حماية الدفع", icon: "verified_user", to: "/payment-protection" },
-      // **تحويلاتُ BaridiMob بمراجعة** (SPEC §٨٢-ب) — للمالك ومراجعه
-      {
-        label: "تحويلات BaridiMob",
-        icon: "receipt_long",
-        to: "/transfers",
-        roles: ["owner", "payment_reviewer"],
-        reviewer: true,
-      },
-      // **بطاقاتُ TAXO** (SPEC §٧٣-هـ المرحلة ٢) — جوارَ نظام الدفع: البطاقةُ طريقةٌ فيه («رمز شراء»)
-      { label: "بطاقات TAXO", icon: "confirmation_number", to: "/taxo-cards" },
-      // **«التحويل بين الدول»** (أمرُ المالك ٢٠٢٦-١١-٢٢) — أسعارُ الصرف والرسومُ والحدود؛ والمفتاحُ في «الإعدادات»
-      { label: "التحويل بين الدول", icon: "public", to: "/cross-transfer" },
-      // **صفحةُ بائع البطاقات** (SPEC §١٠٠-ب/٥) — له وحدَه
-      { label: "بيع البطاقات", icon: "point_of_sale", to: "/sell", roles: ["card_seller"], seller: true },
-      // **«دفعات البطاقات»** (أمرُ المالك ٢٠٢٦-١١-١٣) — الدفعاتُ بعدِّها وبطاقاتُ كلِّ دفعةٍ بلا رمز
-      { label: "دفعات البطاقات", icon: "receipt_long", to: "/card-batches" },
-      // **الملخّصاتُ المالية** (A37–A39، SPEC §٦٥-د) — أوّلَ ما تحت المحافظ: مجاميعُ المال كلِّه قبل صفوفه. **ولمن مُنحها وحدَه**
-      // **الماليةُ بمستويين** (SPEC §٧٤-أ/٩) — العامّةُ كلُّ الدول متجاورةً كلٌّ بعملته، ومالية الدولة هي الملخّصاتُ نفسُها بدولة المبدّل
-      { label: "المالية العامة", icon: "account_balance", to: "/finance/overview", permission: FINANCE_SUMMARY },
-      { label: "مالية الدولة", icon: "receipt_long", to: "/finance/summary", permission: FINANCE_SUMMARY },
-      { label: "الدفعات", icon: "payments", to: "/payments" },
-      // **المدفوعاتُ غيرُ المؤكَّدة** (A10، `design/PAYMENTS-UNCONFIRMED.md` §٥) — جوارَ «الدفعات»: صفوفُها هي هي، وهذه ما ينتظر
-      // أحداً منها. **وبلا `adminOnly`**: القراءةُ لـ`support` والأفعالُ يحرسها الخادم (`DisputeResolver`) كالنزاعات
-      { label: "المدفوعات غير المؤكدة", icon: "request_quote", to: "/payments/unconfirmed" },
+      { label: "خريطة الكباتن والطلب", icon: "local_fire_department", to: "/captains-map", adminOnly: true },
       { label: "الاشتراكات والباقات", icon: "card_membership", to: "/subscriptions" },
-      // **«السفراء والمميّزون»** (SPEC §١١١-د/٤) — جوارَ الاشتراكات: الدائمُ و«عدد أيام»، بحثاً ونزعاً بسبب
-      { label: "السفراء والمميّزون", icon: "workspace_premium", to: "/subscriptions/gifts" },
       { label: "عروض الاشتراكات", icon: "redeem", to: "/offers", adminOnly: true },
-    ],
-  },
-  {
-    label: "التسعير والرحلات",
-    items: [
-      { label: "التسعيرة", icon: "sell", to: "/pricing" },
-      // **«مناطق التسعير»** (SPEC §٧٤-أ/٥) — جوارَ «التسعيرة»: السعرُ الموحَّدُ هناك، والولاياتُ الوعرةُ ونسبتُها هنا. وتتبع مبدّلَ الدولة
-      { label: "مناطق التسعير", icon: "map", to: "/pricing-zones" },
-      // **فئاتُ الرحلة** (A40، SPEC §٦٧) — جوارَ «التسعيرة»: أسعارُ الفئة هناك، والفئةُ وشروطُها ومن يأخذها هنا
-      { label: "فئات الرحلة", icon: "directions_car", to: "/ride-categories" },
-      // **تقريبُ الأسعار وعرضُها جوارَ الإعدادات** (أمرُ المالك ٢٠٢٦-١١-١٩) — يتبع مبدّلَ الدولة، والكتابةُ يحرسها الخادم (`SettingsWriter`)
-      { label: "تقريب الأسعار وعرضها", icon: "request_quote", to: "/fare-rounding" },
-      // **مساراتُ بين المدن جوارَ المرافق** (§٦٣-ج/٧): مفتاحُها ومهلتُها في الإعدادات، والمساراتُ وسعراها هنا — **وتتبع مبدّلَ
-      // الدولة**. وبلا `adminOnly` كأختها: القراءةُ لطاقم اللوحة، والكتابةُ يحرسها الخادم (`SettingsWriter`)
-      { label: "مسارات بين المدن", icon: "alt_route", to: "/intercity" },
-      // **تحت «المالية» لا «النظام»**: المركبةُ منتَجٌ له سعرٌ وكميّةٌ وإيراد،
-      // ومن يبحث عن «كم بعنا منها» يبحث حيث تُقرأ الأرقام
-      { label: "مركبات المتجر", icon: "directions_car", to: "/vehicle-skins", adminOnly: true },
+      { label: "بلاغات الصور", icon: "hide_image", to: "/photo-reports", adminOnly: true },
+      { label: "مركبات المتجر", icon: "garage", to: "/vehicle-skins", adminOnly: true },
       { label: "مشتريات المركبات", icon: "shopping_bag", to: "/vehicle-skins/purchases", adminOnly: true },
     ],
   },
   {
-    label: "التقارير",
+    id: "riders",
+    label: "الركّاب والدعم",
+    icon: "group",
     items: [
-      { label: "التقارير والإحصاءات", icon: "bar_chart", to: "/reports" },
-      { label: "الإحصاءات", icon: "insights", to: "/stats", permission: STATS_VIEW },
+      { label: "الركّاب", icon: "group", to: "/riders" },
+      { label: "الطلبات والشكاوى", icon: "support_agent", to: "/support" },
+      { label: "النزاعات", icon: "gavel", to: "/disputes" },
+      { label: "ملاحظات المستخدمين", icon: "rate_review", to: "/feedback" },
+      { label: "غرف المحادثة", icon: "forum", to: "/chat-rooms", permission: TRIP_CHATS_READ },
+      { label: "الرسائل المبلَّغ عنها", icon: "flag", to: "/chat-reports", permission: TRIP_CHATS_READ },
     ],
   },
   {
-    label: "النظام",
+    id: "rides",
+    label: "الرحلات والتسعير",
+    icon: "route",
     items: [
-      // **«الدول»** (SPEC §٧٤-أ/٢–٣) — أوّلَ «النظام»: فتحُ الأسواق وإغلاقُها والحدود. **وبلا `adminOnly`**: القراءةُ لطاقم اللوحة،
-      // والأفعالُ `markets.manage` يحرسها الخادم — «بصلاحية المالك»
-      { label: "الدول", icon: "public", to: "/markets" },
-      { label: "المستخدمون والصلاحيات", icon: "manage_accounts", to: "/users" },
-      { label: "سجل التدقيق", icon: "fact_check", to: "/audit" },
-      // **الأعطالُ جوارَ التدقيق**: كلاهما «ما جرى» لا «ما يُضبَط»
-      { label: "الأعطال", icon: "bug_report", to: "/errors", adminOnly: true },
-      { label: "الإعدادات", icon: "settings", to: "/settings" },
-      // **المرافقُ الحيويّة جوارَ الإعدادات** (§٦٣-ج/٢): مفتاحُ «المطار» هناك ومناطقُه ورسمُه هنا — **وكلاهما يتبع مبدّلَ
-      // الدولة**. وبلا `adminOnly` كالإعدادات: القراءةُ لطاقم اللوحة، والكتابةُ يحرسها الخادم (`SettingsWriter`)
-      // **وصارت «الأماكن»** (§٧١-د/١٤): أماكنُ المالك على الخرائط، **والمطاراتُ برسومها صفحتُها كما هي** يقود إليها رابطٌ في رأسها
-      { label: "الأماكن", icon: "local_airport", to: "/places" },
-      // **مراجعةُ الخريطة** (أمرُ المالك ١٨/١١ السابع): اقتراحاتُ الركّاب وبلاغاتُ الكباتن — بلا `adminOnly` كأختها، والكتابةُ يحرسها الخادم
-      { label: "مراجعة الخريطة", icon: "rate_review", to: "/map-review" },
-      // **أماكنُ بلا اسمٍ عربيّ** (أمرُ المالك ٢٠/١١، SPEC §١٠٩-ب) — من بناء الخريطة، والمشرفُ يكتب الاسم؛ والكتابةُ يحرسها الخادم
-      { label: "أماكن بلا اسم عربي", icon: "translate", to: "/map-names" },
-      // بلا `adminOnly`: بطاقةُ «عاملي» لكل من يدخل اللوحة، وبطاقةُ السياسة
-      // وحدها للـ`admin` — والشاشةُ تُخفيها بنفسها (SPEC §14.1)
-      { label: "الأمان", icon: "shield", to: "/security" },
-      // عالميٌّ لا يتبع مبدّلَ الدولة — الرقمُ والعقدُ عالميان
-      { label: "قنوات رمز التحقّق", icon: "sms", to: "/otp-channels", adminOnly: true },
-      { label: "قوالب رسائل الرمز", icon: "sms", to: "/otp-templates", adminOnly: true },
+      { label: "الخريطة الحيّة", icon: "map", to: "/live-map", adminOnly: true },
+      { label: "سجل الرحلات", icon: "route", to: "/rides" },
+      { label: "دقّة وقت الوصول", icon: "timer", to: "/eta-accuracy" },
+      { label: "التسعيرة", icon: "sell", to: "/pricing" },
+      { label: "مناطق التسعير", icon: "pin_drop", to: "/pricing-zones" },
+      { label: "فئات الرحلة", icon: "directions_car", to: "/ride-categories" },
+      { label: "تقريب الأسعار وعرضها", icon: "price_change", to: "/fare-rounding" },
+      { label: "مسارات بين المدن", icon: "alt_route", to: "/intercity" },
+    ],
+  },
+  {
+    id: "money",
+    label: "المال",
+    icon: "account_balance_wallet",
+    items: [
+      { label: "المحافظ والسحب", icon: "account_balance_wallet", to: "/finance" },
+      { label: "الدفعات", icon: "payments", to: "/payments" },
+      { label: "المدفوعات غير المؤكدة", icon: "pending_actions", to: "/payments/unconfirmed" },
+      { label: "المالية العامة", icon: "monitoring", to: "/finance/overview", permission: FINANCE_SUMMARY },
+      { label: "مالية الدولة", icon: "receipt_long", to: "/finance/summary", permission: FINANCE_SUMMARY },
+      { label: "نظام الدفع", icon: "account_balance", to: "/payment-system" },
+      { label: "الدفع بالبطاقة المصرفية", icon: "credit_card", to: "/card-pay" },
+      { label: "الدفع بالبطاقة عبر Whop", icon: "add_card", to: "/whop-pay" },
+      { label: "حماية الدفع", icon: "verified_user", to: "/payment-protection" },
+      {
+        label: "تحويلات BaridiMob",
+        icon: "swap_horiz",
+        to: "/transfers",
+        roles: ["owner", "payment_reviewer"],
+        reviewer: true,
+      },
+      { label: "التحويل بين الدول", icon: "currency_exchange", to: "/cross-transfer" },
+      { label: "بطاقات TAXO", icon: "confirmation_number", to: "/taxo-cards" },
+      { label: "دفعات البطاقات", icon: "inventory_2", to: "/card-batches" },
+      { label: "بيع البطاقات", icon: "point_of_sale", to: "/sell", roles: ["card_seller"], seller: true },
+    ],
+  },
+  {
+    id: "messages",
+    label: "الإشعاراتُ والرسائل",
+    icon: "forward_to_inbox",
+    items: [
+      { label: "الإشعارات الجماعية", icon: "campaign", to: "/campaigns", adminOnly: true },
+      { label: "الجمهور والإشعارات", icon: "groups", to: "/audience" },
+      { label: "قنوات رمز التحقّق (واتساب · SMS · البريد)", icon: "sms", to: "/otp-channels", adminOnly: true },
+      { label: "قوالب رسائل الرمز", icon: "edit_note", to: "/otp-templates", adminOnly: true },
       { label: "عقود مزوّدي API", icon: "hub", to: "/providers", adminOnly: true },
-      // **إصداراتُ التطبيقات** (البند ٨): إعدادُ منصّةٍ يقرّر من يفتح
-      // التطبيق — لا إدارةَ أسطول، ولا يتبع مبدّلَ الدولة
+    ],
+  },
+  {
+    id: "growth",
+    label: "الحملاتُ والتسويق",
+    icon: "rocket_launch",
+    items: [
+      { label: "السفراء والمميّزون والأيّامُ المجّانيّة", icon: "workspace_premium", to: "/subscriptions/gifts" },
+      { label: "فيسبوك", icon: "thumb_up", to: "/facebook", permission: FACEBOOK_MANAGE },
+      { label: "الموقع", icon: "language", to: "/site", adminOnly: true },
+    ],
+  },
+  {
+    id: "staff",
+    label: "الموظّفون والصلاحيّات",
+    icon: "manage_accounts",
+    items: [
+      { label: "المستخدمون والصلاحيات", icon: "manage_accounts", to: "/users" },
+      { label: "سجل التدقيق", icon: "history", to: "/audit" },
+      { label: "الأمان", icon: "shield", to: "/security" },
+    ],
+  },
+  {
+    id: "settings",
+    label: "الإعدادات",
+    icon: "settings",
+    items: [
+      { label: "الإعدادات العامّة", icon: "settings", to: "/settings" },
+      { label: "الدول والحدود", icon: "public", to: "/markets" },
+      { label: "المدن وصانعو السيارات وطرازاتها", icon: "location_city", to: "/catalog" },
+      { label: "متطلّبات الوثائق", icon: "rule", to: "/document-requirements" },
       { label: "إصدارات التطبيقات", icon: "system_update", to: "/releases", adminOnly: true },
-      // **السياساتُ والشروط** (البند ١٠): نصٌّ قانونيٌّ في القاعدة لا في
-      // الحزمة — وتعديلُه لا يكون نشراً
       { label: "السياسات والشروط", icon: "policy", to: "/policies", adminOnly: true },
-      // **الموقع** (البند ٤٩): ما يعرضه `taxo.tajora.ly` — نصوصٌ وروابطُ
-      // ومفتاحُ التوزيع. **إعدادُ منصّةٍ لا إدارةُ أسطول**، ولا يتبع مبدّلَ الدولة
-      { label: "الموقع", icon: "public", to: "/site", adminOnly: true },
+      { label: "الأماكن", icon: "local_airport", to: "/places" },
+      { label: "المرافق", icon: "local_parking", to: "/facilities" },
+      { label: "مراجعة الخريطة", icon: "edit_location_alt", to: "/map-review" },
+      { label: "أماكن بلا اسم عربي", icon: "translate", to: "/map-names" },
     ],
   },
 ];
+
+/** **تطبيعُ البحث**: بلا تشكيلٍ ولا تطويل، والهمزاتُ ألفٌ والتاءُ المربوطةُ هاء — «الاعطال» تجد «الأعطال». */
+function fold(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .trim();
+}
+
+/** **أين أنا** — البندُ الأطولُ مطابقةً للمسار (`/drivers/abc/review` تحت «مراجعة الكباتن واعتمادهم»، `/finance/country/JO` تحت «المال»). */
+export function locate(pathname: string): { group: NavGroup; item: NavItem } | null {
+  let best: { group: NavGroup; item: NavItem } | null = null;
+  let length = -1;
+  for (const group of GROUPS) {
+    for (const item of group.items) {
+      if (!item.to) continue;
+      const hit = pathname === item.to || pathname.startsWith(`${item.to}/`);
+      if (hit && item.to.length > length) {
+        best = { group, item };
+        length = item.to.length;
+      }
+    }
+  }
+  if (best) return best;
+  // صفحاتٌ فرعيّةٌ لا يبدأ مسارُها ببندها
+  if (/^\/drivers\/[^/]+\/review/.test(pathname)) {
+    const group = GROUPS.find((g) => g.id === "captains")!;
+    return { group, item: group.items.find((i) => i.to === "/drivers/review")! };
+  }
+  return null;
+}
+
+const FOLD_KEY = "taxo.panel.nav-folded";
+
+function readFolded(): Set<string> {
+  try {
+    return new Set<string>(JSON.parse(localStorage.getItem(FOLD_KEY) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+function writeFolded(folded: Set<string>): void {
+  try {
+    localStorage.setItem(FOLD_KEY, JSON.stringify([...folded]));
+  } catch {
+    // **تخزينٌ محجوب**: الطيُّ يبقى لهذه الجلسة وحدَها
+  }
+}
+
+/** **مسارُ التنقّل** — «القسم › الصفحة»، وللصفحة الفرعيّة «القسم › بندُها › عنوانُها». القسمُ يفتح أوّلَ صفحةٍ فيه. */
+function Crumbs({ title }: { title: string }) {
+  const { pathname } = useLocation();
+  const here = locate(pathname);
+  if (!here) return null;
+  const first = here.group.items.find((item) => item.to)?.to;
+  const deeper = here.item.to !== pathname && here.item.label !== title;
+  return (
+    <nav aria-label="مسار التنقّل" className="ad-crumbs">
+      {first ? <NavLink to={first}>{here.group.label}</NavLink> : <span>{here.group.label}</span>}
+      <span aria-hidden="true" className="ad-crumbs-sep">‹</span>
+      {deeper && here.item.to ? (
+        <>
+          <NavLink to={here.item.to}>{here.item.label}</NavLink>
+          <span aria-hidden="true" className="ad-crumbs-sep">‹</span>
+          <span aria-current="page">{title}</span>
+        </>
+      ) : (
+        <span aria-current="page">{here.item.label}</span>
+      )}
+    </nav>
+  );
+}
 
 const ROLE_LABEL: Record<string, string> = {
   owner: "المالك · كلُّ الصلاحيات",
@@ -333,6 +385,19 @@ export function Shell({
   // **درجُ القائمة على الهاتف** — يُغلق بالتنقّل، وبالنقر خارجه، وبـEsc
   const [menu, setMenu] = useState(false);
   const nav = useRef<HTMLElement | null>(null);
+  // **مربّعُ البحث في القائمة** (البند ١٣/٢) — يُصفّي البنودَ باسمها، ويفتح كلَّ قسمٍ فيه نتيجة
+  const [query, setQuery] = useState("");
+  // **الأقسامُ تُطوى** (البند ١٣/٣) — وما فيه الصفحةُ المفتوحةُ مفتوحٌ دائماً
+  const [folded, setFolded] = useState<Set<string>>(readFolded);
+  const active = locate(pathname)?.group.id ?? null;
+  const toggleGroup = (id: string) =>
+    setFolded((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      writeFolded(next);
+      return next;
+    });
 
   useEffect(() => {
     setMenu(false);
@@ -391,19 +456,47 @@ export function Shell({
           </button>
         </div>
 
+        {reviewerOnly || sellerOnly ? null : (
+          <div className="ad-nav-search">
+            <Icon name="search" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="ابحث في القائمة"
+              aria-label="ابحث في أقسام اللوحة"
+            />
+          </div>
+        )}
+
         <nav ref={nav} className="ad-nav scr">
           {GROUPS.map((group) => {
+            const needle = fold(query);
             const items = group.items.filter(
               (item) =>
                 (reviewerOnly ? item.reviewer === true : sellerOnly ? item.seller === true : true) &&
                 (!item.roles || item.roles.some((role) => user?.roles?.includes(role as never))) &&
                 (!item.adminOnly || isAdmin) &&
-                (!item.permission || held?.has(item.permission) === true),
+                (!item.permission || held?.has(item.permission) === true) &&
+                (!needle || fold(item.label).includes(needle) || fold(group.label).includes(needle)),
             );
             if (items.length === 0) return null;
+            const open = Boolean(needle) || group.id === active || !folded.has(group.id);
             return (
-              <div key={group.label} className="ad-nav-group">
-                <p className="ad-nav-label">{group.label}</p>
+              <div key={group.id} className="ad-nav-group">
+                <button
+                  type="button"
+                  className="ad-nav-label"
+                  aria-expanded={open}
+                  aria-controls={`ad-nav-${group.id}`}
+                  onClick={() => toggleGroup(group.id)}
+                  disabled={group.id === active && !needle}
+                >
+                  <Icon name={group.icon} />
+                  <span>{group.label}</span>
+                  <Icon name={open ? "expand_less" : "expand_more"} className="ad-nav-chev" />
+                </button>
+                <div id={`ad-nav-${group.id}`} hidden={!open}>
                 {items.map((item) =>
                   item.to ? (
                     <NavLink
@@ -430,9 +523,13 @@ export function Shell({
                     </span>
                   ),
                 )}
+                </div>
               </div>
             );
           })}
+          {fold(query) && !GROUPS.some((g) => g.items.some((i) => fold(i.label).includes(fold(query)))) ? (
+            <p className="ad-nav-empty">لا صفحةَ بهذا الاسم</p>
+          ) : null}
         </nav>
 
         {/* **على الهاتف وحدَه**: الحسابُ والمظهرُ والخروجُ في أسفل الدرج — والترويسةُ تحملها على الحاسوب */}
@@ -516,6 +613,7 @@ export function Shell({
         <main className="ad-page safe-bottom">
           <div className="ad-page-head">
             <div className="ad-page-titles">
+              <Crumbs title={title} />
               <h1 className="ad-page-title">{title}</h1>
               {subtitle ? <p className="ad-page-sub">{subtitle}</p> : null}
             </div>

@@ -56,11 +56,70 @@ html.dark .ad-side { border: 1px solid var(--t2-line); }
 }
 .ad-nav-group + .ad-nav-group { margin-top: 12px; }
 .ad-nav-label {
-  margin: 4px 10px 6px;
-  font-size: 11.5px;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 4px 0 4px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--t2-muted);
+  cursor: pointer;
+  text-align: start;
+}
+.ad-nav-label .t2-icon { font-size: 18px; }
+.ad-nav-label .ad-nav-chev { margin-inline-start: auto; font-size: 18px; }
+.ad-nav-label:disabled { cursor: default; color: var(--t2-text); }
+.ad-nav-label:disabled .ad-nav-chev { visibility: hidden; }
+.ad-nav-label:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: -2px; }
+@media (hover: hover) {
+  .ad-nav-label:not(:disabled):hover { background: var(--t2-sunken); }
+}
+.ad-nav-empty { margin: 10px; font-size: 12.5px; color: var(--t2-muted); }
+/* **بحثُ القائمة** — فوق الأقسام، ولا يُمرَّر معها */
+.ad-nav-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0 14px 10px;
+  padding: 0 12px;
+  height: 38px;
+  border: 1px solid var(--t2-line);
+  border-radius: 12px;
+  background: var(--t2-sunken);
   color: var(--t2-muted);
 }
+.ad-nav-search .t2-icon { font-size: 18px; }
+.ad-nav-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--t2-text);
+  outline: none;
+}
+/* **مسارُ التنقّل** فوق عنوان كلِّ صفحة */
+.ad-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--t2-muted);
+}
+.ad-crumbs a { color: var(--t2-muted); text-decoration: none; }
+.ad-crumbs a:hover { color: var(--t2-text); text-decoration: underline; }
+.ad-crumbs [aria-current="page"] { color: var(--t2-text); font-weight: 600; }
+.ad-crumbs-sep { opacity: 0.6; }
 .ad-nav-item {
   display: flex;
   align-items: center;
