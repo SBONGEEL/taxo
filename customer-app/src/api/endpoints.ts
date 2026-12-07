@@ -1158,3 +1158,8 @@ export const getMyRiderOffers = () => api.get<MyRiderOffers>("/rider-offers");
 /** **تغييرُ كلمة المرور المؤقّتة** (البند ٩، SPEC §١٢٦) */
 export const changeMyPassword = (current_password: string, new_password: string) =>
   api.put<void>("/account/password", { current_password, new_password });
+
+// ── **مدينةُ الراكب** (البند ١٩، SPEC §١٣١) — سؤالُ المرّة الواحدة
+export const citiesOf = (country: import("@/api/types").CountryCode) =>
+  api.get<import("@/api/types").CatalogCity[]>(`/catalog/cities?country=${country}`, { anonymous: true });
+export const setMyAccountCity = (cityId: string) => api.put<void>("/account/city", { city_id: cityId });

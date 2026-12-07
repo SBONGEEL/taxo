@@ -144,6 +144,8 @@ export interface User {
   is_test?: boolean;
   /** **كلمةٌ مؤقّتةٌ وضعها المشرف** (البند ٩، SPEC §١٢٦) — `PasswordGate` يطلب تغييرها قبل أيِّ شيء */
   temporary_login?: boolean;
+  /** **مدينةُ الراكب** (§١٣١) — `null` صريحةٌ ⇐ يُسأل مرّةً؛ وغيابُها (خادمٌ أقدم) لا يسأل */
+  city_id?: string | null;
   phone_verified: boolean;
   /** **الرقمُ محجوزٌ ولا يُملَك** — من سجّل ببريده (قرارُ المالك 2026-08-31).
    *
@@ -1749,4 +1751,12 @@ export interface MyRiderOffers {
     coupon_code: string | null;
     valid_until: string | null;
   }[];
+}
+
+/** مدينةٌ من قائمة الدولة (§١٢٤) — يديرها المشرف */
+export interface CatalogCity {
+  id: string;
+  governorate: string;
+  name_ar: string;
+  name_en: string | null;
 }

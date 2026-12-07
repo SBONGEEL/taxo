@@ -13,6 +13,8 @@
 
 from __future__ import annotations
 
+import uuid
+
 from fastapi import APIRouter, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -125,6 +127,24 @@ async def accept_policies(payload: AcceptPoliciesIn, user: CurrentUser, session:
 class PasswordChangeIn(BaseModel):
     current_password: str = Field(min_length=1, max_length=128)
     new_password: str = Field(min_length=8, max_length=128)
+
+
+class AccountCityIn(BaseModel):
+    city_id: uuid.UUID
+
+
+@router.put("/city", status_code=status.HTTP_204_NO_CONTENT)
+async def set_account_city(payload: AccountCityIn, user: CurrentUser, session: DbSession) -> Response:
+    """**مدينةُ الراكب** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٩، SPEC §١٣١) — من سؤال المرّة الواحدة؛ لا يمسّ غيرها."""
+    from app.core.exceptions import InvalidInput
+    from app.services import catalog
+
+    city = await catalog.city_for(session, payload.city_id, user.country_code)
+    if city is None:
+        raise InvalidInput("اختر مدينةً من قائمة دولتك", field="city_id")
+    user.city_id = city.id
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.put("/password", status_code=status.HTTP_204_NO_CONTENT)

@@ -236,6 +236,8 @@ class UserOut(BaseModel):
     #: **دخولٌ بكلمةٍ مؤقّتة** (البند ٩) — التطبيقُ يفتح «غيّر كلمة المرور» قبل أيِّ شيء. **والاسمُ بلا «password»** بقصد:
     #: `test_register_returns_user_and_tokens` يحرس أن لا يحمل ردُّ المستخدم هذه الكلمة، والعمودُ `users.must_change_password`
     temporary_login: bool = Field(default=False, validation_alias="must_change_password")
+    #: **مدينةُ الراكب** (§١٣١) — `null` ⇐ يسأله تطبيقُه مرّةً
+    city_id: uuid.UUID | None = None
     # يقرؤه التطبيق فيطالب صاحبه بالتحقق، وتفلتر به اللوحة (SPEC القسم 13)
     phone_verified: bool
     # **الرقمُ محجوزٌ ولا يُملَك** (قرارُ المالك 2026-08-31) — من سجّل ببريده.

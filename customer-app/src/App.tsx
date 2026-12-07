@@ -62,6 +62,7 @@ import { tr } from "@/lib/i18n";
 import { UpdateGate } from "@/lib/update-gate";
 import { IconSetSwitch } from "@/lib/icon-set";
 import { ToneSync } from "@/components/NotificationTones";
+import { CityGate } from "@/lib/city-gate";
 import { PasswordGate } from "@/lib/password-gate";
 import { ReconsentGate } from "@/lib/reconsent-gate";
 import { PayReturnLinks, PublicPayReturn, isPublicPayReturn } from "@/lib/pay-return";
@@ -916,6 +917,8 @@ export default function App() {
                   {/* **شاشةُ إعادة القبول** (SPEC §٧٦-ع/٧ البند ٣) — داخل الإقلاع وتحت الترحيب، فوق الشاشات */}
                   <ReconsentGate app="rider" />
                   <PasswordGate />
+                  {/* **مدينةُ الراكب مرّةً** (البند ١٩، §١٣١) */}
+                  <CityGate />
                   {/* **العودةُ من صفحة البطاقة إلى «نتيجة الدفع» دائماً** (SPEC §٨٤) */}
                   <PayReturnLinks />
                   {/* **جولةُ التطبيق** (أمرُ المالك ٢٠٢٦-١٠-٢٧) — أوّلَ فتحةٍ بعد الدخول أو الضيافة، وتحت إعادة القبول طبقةً */}

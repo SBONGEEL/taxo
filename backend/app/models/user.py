@@ -148,6 +148,10 @@ class User(UUIDMixin, TimestampMixin, Base):
     # صاحبه كلمته — ولا يُفتح حسابٌ بلا كلمة مرور بكلمةٍ يخترعها أحد
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     #: **كلمةٌ مؤقّتةٌ وضعها المشرف** (الترحيلة `0198`، أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٩) — يغيّرها صاحبُها عند أوّل دخول
+    #: **مدينةُ الراكب** (§١٣١) — تُسأل مرّةً لمن لا مدينةَ له؛ ومدينةُ الكابتن في صفّه (`drivers.city_id`، §١٢٤)
+    city_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("cities.id", ondelete="SET NULL", name="fk_users_city_id"), nullable=True
+    )
     must_change_password: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
