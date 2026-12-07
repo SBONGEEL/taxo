@@ -262,6 +262,28 @@ async function flush(): Promise<void> {
   writeQueue(remaining);
 }
 
+// -------------------------------------------------------------- ما ليس عطلاً
+
+/** **ما ليس عطلاً لا يُسجَّل عطلاً** (أمرُ المالك ٢٠٢٦-١٢-٠٧، أخطاءُ #٨ و#١٣).
+ *
+ * - **إضافاتُ المتصفّح** (محفظةُ MetaMask وأخواتُها): شيفرةٌ ليست منّا تُحقن في الصفحة وترمي فيها؛ يُعرف أثرُها من عنوان الإضافة
+ *   في المكدَّس أو من اسمها في الرسالة. **يُرشَّح في كلِّ الأبواب** — شيءٌ لا نملك إصلاحه لا يُعدّ علينا.
+ * - **ردودُ الخادم المتوقّعة** (٤٠٠/٤٠١/٤٠٣/٤٠٤/٤٠٩/٤٢٢/٤٢٩): رسالةُ تحقّقٍ عاديّة («اسمٌ مكرّر») رُميت ولم تُلتقط فسُجّلت عطلاً.
+ *   **ولا يُرشَّح من حدِّ الخطأ**: ردٌّ متوقَّعٌ أسقط شاشةً كاملةً عطلٌ حقيقيٌّ في الشاشة.
+ */
+const EXPECTED_STATUS = new Set([400, 401, 403, 404, 409, 422, 429]);
+const EXTENSION = /chrome-extension:\/\/|moz-extension:\/\/|safari-web-extension:\/\/|metamask/i;
+
+function fromExtension(error: unknown): boolean {
+  const e = error as { message?: unknown; stack?: unknown } | null;
+  return EXTENSION.test(`${String(e?.message ?? error ?? "")} ${String(e?.stack ?? "")}`);
+}
+
+function expectedApiAnswer(error: unknown): boolean {
+  const e = error as { name?: unknown; status?: unknown } | null;
+  return e?.name === "ApiError" && typeof e.status === "number" && EXPECTED_STATUS.has(e.status);
+}
+
 // -------------------------------------------------------------- الأبواب
 
 function capture(
@@ -271,6 +293,8 @@ function capture(
 ): void {
   if (!currentApp || halted || !crashReportsEnabled()) return;
   if (sessionSends >= SESSION_SEND_CAP) return;
+  if (fromExtension(error)) return;
+  if (kind !== "boundary" && expectedApiAnswer(error)) return;
 
   void (async () => {
     const report = await build(kind, error, componentStack);
@@ -334,6 +358,9 @@ export function reportNetworkFailure(code: string): void {
   // **ثلاثةُ أصنافٍ في «الأعطال» لا أربعةُ رموز** (البند ٥، ٢٠٢٦-١١-٠٦): لا اتصال · اتصالٌ ضعيف · الخادمُ متوقّف —
   // التجميعُ بنصِّ الرسالة، فرمزان لمعنىً واحدٍ («انتهت المهلة» و«سقط في الطريق») كانا صفّين لشيءٍ واحد
   const kind = code === "network_offline" ? "network_offline" : code === "server_down" ? "server_down" : "network_weak";
+  // **الشبكةُ الضعيفةُ ليست عطلاً** (أمرُ المالك ٢٠٢٦-١٢-٠٧، أخطاءُ #١ و#٢): هاتفٌ لم يبلغ الخادمَ بسرعةٍ عند الفتح — لا يُعدّ
+  // في «الأعطال». **والخادمُ المتوقّفُ يبقى يُعدّ**: ذاك عطلٌ عندنا
+  if (kind === "network_weak") return;
   const error = new Error(`boot ${kind}`.slice(0, 60));
   error.name = "NetworkError";
   error.stack = undefined;

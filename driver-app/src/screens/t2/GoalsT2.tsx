@@ -18,7 +18,7 @@ export function GoalsT2() {
       .catch(() => undefined);
   }, []);
 
-  if (data === null || !data.enabled || data.goals.length === 0) return null;
+  if (data === null || !data.enabled || (data.goals ?? []).length === 0) return null;
 
   return (
     <section className="t2-wal-break" id="my-goals" aria-labelledby="my-goals-title">

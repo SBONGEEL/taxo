@@ -254,7 +254,7 @@ export function ReferralsScreen() {
 
             <section>
               <h2 className="t2-section">{tr("من سجّل برمزك")}</h2>
-              {data.referrals.length === 0 ? (
+              {(data.referrals ?? []).length === 0 ? (
                 <p className="t2-empty">{tr("لم يسجّل أحدٌ برمزك بعد.")}</p>
               ) : (
                 <Stagger className="t2-ref-rows">

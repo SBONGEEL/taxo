@@ -265,7 +265,7 @@ function OfferTags({ offer, currencyLabel }: { offer: Offer; currencyLabel: stri
   if (
     !shared &&
     !ride.scheduled_for &&
-    ride.stops.length === 0 &&
+    (ride.stops ?? []).length === 0 &&
     !carried &&
     !ride.for_other &&
     !ride.airport &&
@@ -292,11 +292,11 @@ function OfferTags({ offer, currencyLabel }: { offer: Offer; currencyLabel: stri
       {ride.scheduled_for ? (
         <span className="t2-of-tag">{tr("محجوزة —")}{" "}{bookedTime(ride.scheduled_for)}</span>
       ) : null}
-      {ride.stops.length > 0 ? (
+      {(ride.stops ?? []).length > 0 ? (
         <span className="t2-of-tag">
-          {ride.stops.length === 1
+          {(ride.stops ?? []).length === 1
             ? tr("محطة وسيطة واحدة")
-            : tr("{0} محطات وسيطة", { 0: digits(String(ride.stops.length)) })}
+            : tr("{0} محطات وسيطة", { 0: digits(String((ride.stops ?? []).length)) })}
         </span>
       ) : null}
       {carried ? (

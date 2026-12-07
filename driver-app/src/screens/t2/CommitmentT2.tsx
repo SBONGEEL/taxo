@@ -144,7 +144,7 @@ export function CommitmentCardT2({ data, onChanged }: { data: MyCommitment | nul
           <li>{tr("تُحتسب من هاتفٍ حقيقيّ داخل منطقة الخدمة، بلا محاكٍ ولا موقعٍ وهميّ، ولحسابٍ واحدٍ في الجهاز.")}</li>
         </ul>
       ) : null}
-      {data.recent.length > 0 ? (
+      {(data.recent ?? []).length > 0 ? (
         <div data-testid="commitment-recent">
           {data.recent.slice(0, 7).map((day) => (
             <div key={day.day} className="t2-wal-line">

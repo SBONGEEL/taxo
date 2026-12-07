@@ -54,7 +54,7 @@ const PREFIX = "taxo.chunk-retry:";
  * **ومن أمسك واحداً فقط ترك ثلثَي المستخدمين بلا علاج.**
  */
 const CHUNK_ERROR =
-  /failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed/i;
+  /failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|unable to preload css/i;
 
 function isChunkError(error: unknown): boolean {
   return CHUNK_ERROR.test(String((error as Error | null)?.message ?? ""));
@@ -117,4 +117,21 @@ export function lazyChunk<T extends ComponentType<any>>(
       throw error;
     }),
   );
+}
+
+/** **ملفُّ تنسيقٍ أو وحدةٌ من إصدارٍ استُبدل** (أخطاءُ ٢٠٢٦-١٢-٠٧ #٦ و#١١ و#١٢: «Unable to preload CSS»).
+ *
+ * التطبيقُ مفتوحٌ أثناء رفعٍ جديد، فيطلب ملفّاً من الإصدار السابق وقد حُذف. Vite يطلق `vite:preloadError` قبل أن يرمي؛
+ * **يُعاد تحميلُ الصفحة مرّةً** بالراية نفسِها التي يحملها `lazyChunk` (عشرُ ثوانٍ)، وإن سقطت بعدها يمضي الخطأُ كما هو —
+ * **وإعادةٌ بلا راية هي الحلقةُ بعينها**.
+ */
+export function installPreloadReload(): void {
+  window.addEventListener("vite:preloadError", (event) => {
+    const key = PREFIX + "preload";
+    const now = Date.now();
+    if (now - readStamp(key) > RETRY_WINDOW_MS && writeStamp(key, now)) {
+      event.preventDefault();
+      window.location.reload();
+    }
+  });
 }

@@ -10,6 +10,7 @@ import "@/t2/screens.css";
 import "@/index.css";
 
 import App from "@/App";
+import { installPreloadReload } from "@/lib/chunk-retry";
 import { installCrashReports } from "@/lib/crash-reports";
 
 createRoot(document.getElementById("root")!).render(
@@ -20,4 +21,5 @@ createRoot(document.getElementById("root")!).render(
 
 // **قبل أيِّ شاشة**: عطبٌ في الإقلاع نفسِه يقع قبل أن تُرسم أولُ ورقة،
 // وتركيبٌ داخل مكوّنٍ يفوته ما سقط قبله.
+installPreloadReload();
 installCrashReports("panel");

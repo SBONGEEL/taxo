@@ -112,7 +112,7 @@ export function MissionsT2Screen() {
           {data.enabled ? (
             <section>
               <div className="t2-section">{tr("مهامُّ هذا الشهر")}</div>
-              {data.missions.length === 0 ? (
+              {(data.missions ?? []).length === 0 ? (
                 <p className="t2-empty">{tr("لا مهامَّ هذا الشهر بعد.")}</p>
               ) : (
                 <div className="t2-missions-list">
@@ -149,7 +149,7 @@ export function MissionsT2Screen() {
           {/* **الشاراتُ تُعرض ولو كان المفتاحُ مطفأً** — تقديرٌ نالَه صاحبُه (الشاشةُ القائمة) */}
           <section>
             <div className="t2-section">{tr("شاراتي")}</div>
-            {data.badges.length === 0 ? (
+            {(data.badges ?? []).length === 0 ? (
               <p className="t2-empty">{tr("لم تُمنح شاراتٍ بعد.")}</p>
             ) : (
               <div className="t2-list">

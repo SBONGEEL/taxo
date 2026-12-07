@@ -261,7 +261,7 @@ export function RideDetailsScreen() {
                 نقصاً ولا يسأل الدعم. **قيمٌ تُقرأ لا تُحسب** (§14)، **وصفرٌ لا يُرسم** */}
             {Number(ride.stops_charge) > 0 ? (
               <Row
-                label={tr("رسم المحطات ({0})", { 0: digits(String(ride.stops.length)) })}
+                label={tr("رسم المحطات ({0})", { 0: digits(String((ride.stops ?? []).length)) })}
                 value={formatAmount(ride.stops_charge, ride.currency)}
               />
             ) : null}

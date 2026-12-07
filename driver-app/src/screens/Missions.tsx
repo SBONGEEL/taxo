@@ -112,7 +112,7 @@ export function MissionsScreen() {
                 <Target size={16} />
                 {tr("مهامُّ هذا الشهر")}
               </h2>
-              {data.missions.length === 0 ? (
+              {(data.missions ?? []).length === 0 ? (
                 <p className="card p-16 text-center text-12.5 text-muted">
                   {tr("لا مهامَّ هذا الشهر بعد.")}
                 </p>
@@ -170,7 +170,7 @@ export function MissionsScreen() {
               <Award size={16} />
               {tr("شاراتي")}
             </h2>
-            {data.badges.length === 0 ? (
+            {(data.badges ?? []).length === 0 ? (
               <p className="card p-16 text-center text-12.5 text-muted">
                 {tr("لم تُمنح شاراتٍ بعد.")}
               </p>

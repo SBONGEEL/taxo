@@ -239,7 +239,7 @@ export function WalletT2Screen() {
             </div>
 
             {/* ── أيّامُ النافذة كما رُسمت — و«اليوم» يومٌ واحدٌ هو الرقمُ فوقه فلا رسمَ له ── */}
-            {data.days.length > 1 ? (
+            {(data.days ?? []).length > 1 ? (
               <EarningsDays days={data.days} currency={CURRENCY_LABEL[data.currency]} code={data.currency} />
             ) : null}
 

@@ -161,7 +161,7 @@ export function DeleteAccountScreen() {
         {header}
 
         {/* **الموانعُ قائمةٌ لا أوّلُ سبب** — بلاغُ النظام (`t2-callout warn`) والفعلُ معطَّلٌ تحته */}
-        {state.blockers.length > 0 ? (
+        {(state.blockers ?? []).length > 0 ? (
           <section className="t2-callout warn" role="alert">
             <Icon name="info" fill />
             <div className="t2-callout-main">
@@ -252,7 +252,7 @@ export function DeleteAccountScreen() {
           <button
             type="button"
             className="t2-ax-danger"
-            disabled={state.blockers.length > 0}
+            disabled={(state.blockers ?? []).length > 0}
             onClick={() => setStep(hasBalance ? "balance" : "confirm")}
           >
             {T.next}

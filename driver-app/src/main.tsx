@@ -6,6 +6,7 @@ import { installDemoGeolocation } from "@/demo/geolocation";
 import { demoActive } from "@/demo/mode";
 import "@/index.css";
 import { listenForHandoff } from "@/lib/handoff-listener";
+import { installPreloadReload } from "@/lib/chunk-retry";
 import { installCrashReports } from "@/lib/crash-reports";
 
 // **يوقف نبضَ الخريطة حين يغيب التطبيق** (`index.css`: `html.is-hidden`).
@@ -38,4 +39,5 @@ listenForHandoff();
 
 // **قبل أيِّ شاشة**: عطبٌ في الإقلاع نفسِه يقع قبل أن تُرسم أولُ ورقة،
 // وتركيبٌ داخل مكوّنٍ يفوته ما سقط قبله.
+installPreloadReload();
 installCrashReports("driver");

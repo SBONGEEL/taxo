@@ -69,7 +69,7 @@ export function WeeklyDigestT2() {
           <span>{weekday(data.best_day)}</span>
         </div>
       ) : null}
-      {data.best_hours.length > 0 ? (
+      {(data.best_hours ?? []).length > 0 ? (
         <div className="t2-wal-line">
           <span>{tr("أكثر ساعاتك رحلات")}</span>
           <span dir="ltr">{data.best_hours.map((item) => hourLabel(item.hour)).join(" · ")}</span>

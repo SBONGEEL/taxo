@@ -1,6 +1,7 @@
 /** **طبقةُ خريطة الطلب** (البند ١٨، ٢٠٢٦-١١-١٠) — `heatmap` من نقاطٍ موزونة (مراكزُ خلايا لا مواضعُ ركّاب)، **و`null` تزيلها**.
  *  وتُعاد مع كلِّ ستايلٍ يُحمَّل كطبقة الزحام: التبديلُ يمسح الطبقات. */
 import type { GeoJSONSource, Map as MapboxMap } from "mapbox-gl";
+import { hasLayer } from "@/lib/map-guard";
 
 export interface HeatPoint {
   lat: number;
@@ -13,7 +14,7 @@ const HEAT = "taxo-heat";
 
 export function drawHeat(instance: MapboxMap, points: HeatPoint[] | null): void {
   if (points === null) {
-    if (instance.getLayer(HEAT)) instance.removeLayer(HEAT);
+    if (hasLayer(instance, HEAT)) instance.removeLayer(HEAT);
     if (instance.getSource(HEAT)) instance.removeSource(HEAT);
     return;
   }

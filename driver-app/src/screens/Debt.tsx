@@ -387,7 +387,7 @@ export function DebtScreen() {
             </>
           ) : null}
 
-          {state.rows.length > 0 ? (
+          {(state.rows ?? []).length > 0 ? (
             <>
               <h2 className="t2-section">{tr("ممّ نشأت")}</h2>
               <div className="t2-debt-list">

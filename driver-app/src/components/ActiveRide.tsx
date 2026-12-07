@@ -523,7 +523,7 @@ function StopStrip({
   // **قبل الخروج المبكر**: خطّافٌ بعد `return` يكسر ترتيبَ الخطّافات
   const waitedMinutes = useElapsedMinutes(waiting?.arrived_at ?? null);
 
-  if (ride.stops.length === 0) return null;
+  if ((ride.stops ?? []).length === 0) return null;
 
   return (
     <div className="mb-13 rounded-13 border border-line bg-surface-2 px-13 py-11">

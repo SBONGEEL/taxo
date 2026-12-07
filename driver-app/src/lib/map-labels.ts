@@ -22,6 +22,7 @@ import type { MapPlaceSpot } from "@/api/types";
 import { addPinImages, NO_PIN, PIN_PREFIX } from "@/lib/map-pin-icons";
 import { useFeature } from "@/lib/config";
 import { useSession } from "@/lib/session";
+import { hasLayer } from "@/lib/map-guard";
 
 export const PLACES_FLAG = "map_places_enabled";
 
@@ -119,10 +120,10 @@ export function drawOwnPlaces(instance: MapboxMap, host: HTMLElement, places: Ma
   const colors = palette(host);
   if (!colors) return;
   instance.addSource(SOURCE, { type: "geojson", data });
-  const before = ABOVE.find((id) => instance.getLayer(id));
+  const before = ABOVE.find((id) => hasLayer(instance, id));
   // **الحيُّ والشارعُ اسمٌ بلا نقطة** — ودبّوسُ الأيقونة يُضاف فوق النقطة حين تُرسم صورُه (أدناه)
   // **خطُّ المزوّد نفسُه** — فالعربيّةُ تُرسم بحروف الخريطة لا بخطٍّ لا يحمل الحروف
-  const font = (instance.getLayer("poi-label") && instance.getLayoutProperty("poi-label", "text-font")) as string[] | undefined;
+  const font = (hasLayer(instance, "poi-label") && instance.getLayoutProperty("poi-label", "text-font")) as string[] | undefined;
   instance.addLayer(
     {
       id: DOT,
@@ -163,7 +164,7 @@ export function drawOwnPlaces(instance: MapboxMap, host: HTMLElement, places: Ma
   );
   // **الأيقونةُ من ١٤ فما فوق** — بعيداً تكفي النقطة، وقريباً تُعرف الفئةُ بلا قراءة
   void addPinImages(instance as never, places.map((place) => place.category), colors.own, colors.halo, colors.halo).then(() => {
-    if (!instance.getSource(SOURCE) || instance.getLayer(ICON)) return;
+    if (!instance.getSource(SOURCE) || hasLayer(instance, ICON)) return;
     instance.addLayer(
       {
         id: ICON,
@@ -177,7 +178,7 @@ export function drawOwnPlaces(instance: MapboxMap, host: HTMLElement, places: Ma
           "icon-allow-overlap": true,
         },
       },
-      instance.getLayer(LABEL) ? LABEL : before,
+      hasLayer(instance, LABEL) ? LABEL : before,
     );
   });
 }
@@ -223,7 +224,7 @@ export function bindPlaceTap(instance: MapboxMap, handler: (place: { name: strin
   if (tapBound.has(instance)) return;
   tapBound.add(instance);
   instance.on("click", (event) => {
-    const layers = [ICON, LABEL, DOT].filter((id) => instance.getLayer(id));
+    const layers = [ICON, LABEL, DOT].filter((id) => hasLayer(instance, id));
     if (layers.length === 0) return;
     const { x, y } = event.point;
     const hit = instance.queryRenderedFeatures(

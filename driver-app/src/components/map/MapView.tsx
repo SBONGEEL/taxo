@@ -56,6 +56,7 @@ import { useMapboxMissing } from "@/lib/config";
 import { useTheme } from "@/lib/theme";
 import { Icon } from "@/taxo2";
 import { digits, cn } from "@/lib/utils"; import { tr } from "@/lib/i18n";
+import { hasLayer } from "@/lib/map-guard";
 
 const STYLE_LIGHT = "mapbox://styles/mapbox/streets-v12";
 const STYLE_DARK = "mapbox://styles/mapbox/dark-v11";
@@ -120,7 +121,7 @@ const TRAFFIC = "taxo-traffic";
 const ROUTE_LAYERS = ["taxo-route-line-done", "taxo-route-line-casing", "taxo-route-line"];
 
 function addTraffic(instance: mapboxgl.Map, host: HTMLElement) {
-  if (instance.getLayer(TRAFFIC)) return;
+  if (hasLayer(instance, TRAFFIC)) return;
   const css = getComputedStyle(host);
   const warning = css.getPropertyValue("--t2-warning").trim();
   const danger = css.getPropertyValue("--t2-danger").trim();
@@ -128,7 +129,7 @@ function addTraffic(instance: mapboxgl.Map, host: HTMLElement) {
   if (!instance.getSource(TRAFFIC)) {
     instance.addSource(TRAFFIC, { type: "vector", url: "mapbox://mapbox.mapbox-traffic-v1" });
   }
-  const before = ROUTE_LAYERS.find((id) => instance.getLayer(id));
+  const before = ROUTE_LAYERS.find((id) => hasLayer(instance, id));
   instance.addLayer(
     {
       id: TRAFFIC,
@@ -152,7 +153,7 @@ function addTraffic(instance: mapboxgl.Map, host: HTMLElement) {
 }
 
 function removeTraffic(instance: mapboxgl.Map) {
-  if (instance.getLayer(TRAFFIC)) instance.removeLayer(TRAFFIC);
+  if (hasLayer(instance, TRAFFIC)) instance.removeLayer(TRAFFIC);
   if (instance.getSource(TRAFFIC)) instance.removeSource(TRAFFIC);
 }
 

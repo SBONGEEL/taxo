@@ -564,7 +564,7 @@ function StopsT2({ ride, currencyLabel }: { ride: Ride; currencyLabel: string })
   const waiting = ride.stops.find((stop) => stop.arrived_at !== null && stop.resumed_at === null);
   // **قبل الخروج المبكر**: خطّافٌ بعد `return` يكسر ترتيبَ الخطّافات
   const waitedMinutes = useElapsedMinutes(waiting?.arrived_at ?? null);
-  if (ride.stops.length === 0) return null;
+  if ((ride.stops ?? []).length === 0) return null;
   return (
     <div className="t2-rd-strip">
       <div className="t2-rd-stops">

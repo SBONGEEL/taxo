@@ -17,6 +17,7 @@ import { arabicOnlyExpression } from "@/lib/arabic-name";
 import { addPinImages } from "@/lib/map-pin-icons";
 import { useFeature } from "@/lib/config";
 import { useSession } from "@/lib/session";
+import { hasLayer } from "@/lib/map-guard";
 
 export const OPEN_PLACES_FLAG = "map_open_places";
 export const TRAFFIC_FLAG = "map_live_traffic";
@@ -61,7 +62,7 @@ function tokens(host: HTMLElement) {
 }
 
 function firstPresent(instance: MapboxMap, ids: string[]): string | undefined {
-  return ids.find((id) => instance.getLayer(id));
+  return ids.find((id) => hasLayer(instance, id));
 }
 
 function firstSymbol(instance: MapboxMap): string | undefined {
@@ -105,16 +106,16 @@ function placeLabel(): unknown {
 
 /** **الأماكنُ والمباني والصيانة** — `on=false` يزيلها ويعيد محلّاتِ المزوّد كما كانت. يُنادى مع كلِّ ستايلٍ يُحمَّل. */
 export function drawOpenPlaces(instance: MapboxMap, host: HTMLElement, on: boolean) {
-  const provider = instance.getLayer("poi-label") ? "poi-label" : null;
+  const provider = hasLayer(instance, "poi-label") ? "poi-label" : null;
   if (!on) {
-    for (const id of [PLACES, WORKS, BUILDINGS]) if (instance.getLayer(id)) instance.removeLayer(id);
+    for (const id of [PLACES, WORKS, BUILDINGS]) if (hasLayer(instance, id)) instance.removeLayer(id);
     if (instance.getSource(SOURCE)) instance.removeSource(SOURCE);
     return;
   }
   // **المكانُ لا يُكتب مرّتين** — محلّاتُ المزوّد من OSM نفسِه، وطبقتُنا تحملها ومعها Overture
   if (provider) instance.setLayoutProperty(provider, "visibility", "none");
   void loadNameFixes().then(() => {
-    if (instance.getLayer(PLACES)) instance.setLayoutProperty(PLACES, "text-field", placeLabel() as never);
+    if (hasLayer(instance, PLACES)) instance.setLayoutProperty(PLACES, "text-field", placeLabel() as never);
   });
   if (instance.getSource(SOURCE)) return;
   const colors = tokens(host);
@@ -148,7 +149,7 @@ export function drawOpenPlaces(instance: MapboxMap, host: HTMLElement, on: boole
     "text-optional": true,
   });
   void addPinImages(instance as never, OPEN_CATEGORIES, colors.pin, colors.halo, colors.halo, OPEN_PREFIX).then(() => {
-    if (!instance.getSource(SOURCE) || instance.getLayer(PLACES)) return;
+    if (!instance.getSource(SOURCE) || hasLayer(instance, PLACES)) return;
     instance.addLayer(
       {
         id: PLACES,
@@ -194,7 +195,7 @@ export function bindOpenTap(instance: MapboxMap, handler: (place: { name: string
   if (tapBound.has(instance)) return;
   tapBound.add(instance);
   instance.on("click", (event) => {
-    if (!instance.getLayer(PLACES)) return;
+    if (!hasLayer(instance, PLACES)) return;
     const { x, y } = event.point;
     const hit = instance.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]] as never, { layers: [PLACES] })[0];
     if (!hit || hit.geometry.type !== "Point") return;
@@ -214,7 +215,7 @@ const EMPTY: Collection = { type: "FeatureCollection", features: [] };
 export function drawTraffic(instance: MapboxMap, data: Collection | null) {
   const source = instance.getSource(TRAFFIC_SOURCE) as GeoJSONSource | undefined;
   if (!data) {
-    if (instance.getLayer(TRAFFIC)) instance.removeLayer(TRAFFIC);
+    if (hasLayer(instance, TRAFFIC)) instance.removeLayer(TRAFFIC);
     if (source) instance.removeSource(TRAFFIC_SOURCE);
     return;
   }
@@ -258,7 +259,7 @@ export function drawReports(instance: MapboxMap, host: HTMLElement, reports: Roa
   };
   const source = instance.getSource(REPORTS_SOURCE) as GeoJSONSource | undefined;
   if (!reports) {
-    if (instance.getLayer(REPORTS)) instance.removeLayer(REPORTS);
+    if (hasLayer(instance, REPORTS)) instance.removeLayer(REPORTS);
     if (source) instance.removeSource(REPORTS_SOURCE);
     return;
   }
@@ -269,8 +270,8 @@ export function drawReports(instance: MapboxMap, host: HTMLElement, reports: Roa
   const colors = tokens(host);
   instance.addSource(REPORTS_SOURCE, { type: "geojson", data });
   void addPinImages(instance as never, ["works", "closed", "accident", "jam"], colors.accent, colors.halo, colors.halo, OPEN_PREFIX).then(() => {
-    if (!instance.getSource(REPORTS_SOURCE) || instance.getLayer(REPORTS)) return;
-    const font = (instance.getLayer("poi-label") && instance.getLayoutProperty("poi-label", "text-font")) as string[] | undefined;
+    if (!instance.getSource(REPORTS_SOURCE) || hasLayer(instance, REPORTS)) return;
+    const font = (hasLayer(instance, "poi-label") && instance.getLayoutProperty("poi-label", "text-font")) as string[] | undefined;
     instance.addLayer(
       {
         id: REPORTS,

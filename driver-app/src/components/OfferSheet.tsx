@@ -150,11 +150,11 @@ export function OfferSheet({
                 تصل في `ride.stops` ولا يقرؤها أحد — بابٌ بلا قارئ.
                 **والعددُ لا الأسماء**: البطاقةُ تُقرأ في ثوانٍ قبل انتهاء
                 العرض، والعناوينُ الثلاثةُ فيها تُقرأ فلا يُقرأ السعر */}
-            {offer.ride.stops.length > 0 ? (
+            {(offer.ride.stops ?? []).length > 0 ? (
               <span className="mb-4 me-4 inline-block rounded-full border border-line bg-surface-2 px-9 py-3 text-10 font-bold text-ink">
-                {offer.ride.stops.length === 1
+                {(offer.ride.stops ?? []).length === 1
                   ? tr("محطة وسيطة واحدة")
-                  : tr("{0} محطات وسيطة", { 0: digits(String(offer.ride.stops.length)) })}
+                  : tr("{0} محطات وسيطة", { 0: digits(String((offer.ride.stops ?? []).length)) })}
               </span>
             ) : null}
             {/* مبلغٌ مستوفى لكبتنٍ آخر (`CANCELLATION-FEE.md` §6-أ) —

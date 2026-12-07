@@ -103,7 +103,7 @@ export function UnconfirmedT2Screen() {
 
   // **حُسم كلُّ شيءٍ ⇒ الرئيسية** — ولا صفحةَ بلا شيءٍ ينتظر
   useEffect(() => {
-    if (data !== null && data.items.length === 0) navigate("/", { replace: true });
+    if (data !== null && (data.items ?? []).length === 0) navigate("/", { replace: true });
   }, [data, navigate]);
 
   const leave = () => navigate("/", { replace: true });
@@ -461,7 +461,7 @@ export function UnconfirmedHomeNoteT2({
   data: CaptainUnconfirmed | null;
   onOpen: () => void;
 }) {
-  if (!data || data.items.length === 0) return null;
+  if (!data || (data.items ?? []).length === 0) return null;
   if (data.blocked) {
     return (
       <div className="t2-callout danger t2-ucd-home" role="alert">

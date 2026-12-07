@@ -140,10 +140,10 @@ export function RegisterDocumentsScreen() {
 
   // **أمسجَّلةٌ له مركبةٌ قبل أن يفتح الشاشة؟** — يُقرأ مرّةً حين يُعرف الملف، ولا يتبدّل بعد إنشاء المركبة هنا
   const [returning, setReturning] = useState<boolean | null>(() =>
-    profile ? profile.vehicles.length > 0 : null,
+    profile ? (profile.vehicles ?? []).length > 0 : null,
   );
   useEffect(() => {
-    if (returning === null && profile) setReturning(profile.vehicles.length > 0);
+    if (returning === null && profile) setReturning((profile.vehicles ?? []).length > 0);
   }, [profile, returning]);
   const [chosen, setChosen] = useState<Stage | null>(null);
   const stage: Stage = chosen ?? (returning ? "documents" : "vehicle");

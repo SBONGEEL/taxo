@@ -46,6 +46,7 @@ import { skinImageUrl, skinSizePx } from "@/lib/skin";
 import { useMapboxMissing } from "@/lib/config";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils"; import { tr } from "@/lib/i18n";
+import { hasLayer } from "@/lib/map-guard";
 
 /** **خريطةُ TAXO 2.0 هادئةٌ في المظهرين** (§٦١-د: «بلا معالمَ ولا ازدحامِ شوارع»): قاعدةُ Mapbox الأهدأ لكلِّ مظهر، ثمّ تُصبغ
  *  بلغة «TaxoMap» من رموز الهوية عند كلِّ تحميلٍ للستايل (`calmLook`) — **وفي الليل برموزه الداكنة كخريطة الكبتن**. كان الليلُ
@@ -999,7 +1000,7 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
       : null;
 
     const source = instance.getSource(id) as mapboxgl.GeoJSONSource | undefined;
-    if (instance.getLayer(`${id}-glow`)) {
+    if (hasLayer(instance, `${id}-glow`)) {
       instance.setLayoutProperty(`${id}-glow`, "visibility", routeGlow && drawn ? "visible" : "none");
     }
     if (!line) {

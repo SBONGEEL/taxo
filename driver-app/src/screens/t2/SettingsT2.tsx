@@ -103,7 +103,7 @@ function ServesLowerRows() {
       .then(setState)
       .catch(() => setState(null));
   }, []);
-  if (state === null || state.mode !== "choice" || state.choices.length === 0) return null;
+  if (state === null || state.mode !== "choice" || (state.choices ?? []).length === 0) return null;
   return (
     <>
       {state.choices.map((choice) => (
