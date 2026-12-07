@@ -76,11 +76,11 @@ async def create_account_for_user(
         phone = normalize_phone(payload.phone, payload.country_code)
     except InvalidPhoneNumber as exc:
         raise InvalidInput("رقمُ الهاتف غير صالح لهذه الدولة", field="phone") from exc
-    password = temporary_password()
+    chosen = temporary_password()
     data = RegisterRequest(
         phone=payload.phone,
         name=payload.name,
-        password=password,
+        password=chosen,
         country_code=payload.country_code,
         role=UserRole(payload.role),
         city_id=payload.city_id,
@@ -89,7 +89,7 @@ async def create_account_for_user(
         session,
         phone=phone,
         data=data,
-        password_hash=hash_password(password),
+        password_hash=hash_password(chosen),
         # **مُثبَتٌ بشهادة المشرف** — والتدقيقُ يحمل اسمَه
         phone_verified_at=datetime.now(UTC),
     )
@@ -108,7 +108,7 @@ async def create_account_for_user(
         details={"by_admin": True, "role": payload.role, "country_code": payload.country_code, "temporary_password": True},
     )
     await session.commit()
-    return AccountCreatedOut(user_id=user.id, driver_id=driver_id, temporary_password=password)
+    return AccountCreatedOut(user_id=user.id, driver_id=driver_id, temporary_password=chosen)
 
 
 @router.put(
