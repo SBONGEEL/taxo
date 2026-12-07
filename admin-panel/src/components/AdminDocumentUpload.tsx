@@ -53,6 +53,23 @@ export function AdminDocumentUpload({ driverId, onUploaded }: { driverId: string
             <span className="text-13">
               {DOC_LABEL[docType]} {done[docType] ? <span className="ad-tone-success">· رُفعت</span> : null}
             </span>
+            <span className="ad-doc-pick">
+            {/* **«صوّر» بالكاميرا الخلفيّة** (تطبيقُ المشرف ٠٧/١٢ — «ماسحُ الوثائق بالكاميرا»): على الهاتف يفتح الكاميرا مباشرةً والصورةُ
+                تمرّ بالبابِ نفسِه؛ وعلى الحاسوب يفتح اختيارَ ملفٍّ كأخيه */}
+            <label className="cursor-pointer rounded-8 border border-line px-8 py-4 text-12">
+              صوّر
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                disabled={busy !== null}
+                onChange={(event) => {
+                  void send(docType, event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+            </label>
             <label className="cursor-pointer rounded-8 border border-line px-8 py-4 text-12">
               {busy === docType ? "يُرفع…" : done[docType] ? "استبدال" : "اختيار ملف"}
               <input
@@ -66,6 +83,7 @@ export function AdminDocumentUpload({ driverId, onUploaded }: { driverId: string
                 }}
               />
             </label>
+            </span>
           </li>
         ))}
       </ul>

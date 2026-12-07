@@ -86,8 +86,24 @@ SENSITIVE: frozenset[AdminPermission] = frozenset(
         AdminPermission.STATS_VIEW,
         # **والاعتمادُ الاستثنائيُّ والتجميد** (أمرُ المالك ٢٠٢٦-١١-١٠) — «للمالك ومن يمنحه، مطفأةٌ افتراضاً لغيره»
         AdminPermission.DRIVERS_EXCEPTIONAL,
+        # **وهديةُ حملة الإطلاق من حساب الكبتن** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً، الأمرُ الثاني/٢) — «بصلاحيّة»: تُمنح بالاسم
+        AdminPermission.LAUNCH_GIFT_GRANT,
     }
 )
+
+#: **صلاحيّاتُ نطاق الدولة** (الأمرُ الثاني/١) — **ليست حسّاسة**: المشرفُ الكاملُ يملك الثلاثَ بافتراضه فيرى الكلّ، والدعمُ لا يملك أيّاً
+#: منها فيرى الكلَّ أيضاً — **فلا يتغيّر جوابٌ يومَ النشر**. والحصرُ يقع بمنحٍ صريحٍ من المصفوفة.
+COUNTRY_SCOPE: dict[str, AdminPermission] = {
+    "JO": AdminPermission.COUNTRY_JO,
+    "LY": AdminPermission.COUNTRY_LY,
+    "DZ": AdminPermission.COUNTRY_DZ,
+}
+
+
+def allowed_countries(held: frozenset[AdminPermission]) -> frozenset[str] | None:
+    """**الدولُ التي يراها الموظّف** — `None` = كلُّها (لا يملك صلاحيّةَ دولةٍ واحدة)."""
+    scoped = frozenset(code for code, permission in COUNTRY_SCOPE.items() if permission in held)
+    return scoped or None
 
 #: **ما يقع اليومَ حرفاً**، لا ما نتمنّاه: `support` يقرأ ويحسم النزاعات.
 SUPPORT_DEFAULT: frozenset[AdminPermission] = frozenset(

@@ -357,8 +357,10 @@ html.dark .ad-side { border: 1px solid var(--t2-line); }
   .ad-reminder { flex-wrap: wrap; }
   .ad-reminder-link { min-height: 44px; }
   /* **هدفُ لمسٍ ٤٤ كاملاً**: الحبّةُ تملأ الوعاءَ بلا حشوة — والحبّتان معاً عرضُ «الأردن · ليبيا» لا أكثر */
-  .ad-country { padding: 0; }
-  .ad-country .ad-seg-opt { height: 44px; padding: 0 13px; font-size: 12.5px; }
+  /* **مبدّلُ الدولة صفٌّ كاملٌ أعلى الصفحة** (تطبيقُ المشرف ٠٧/١٢، الأمرُ الثاني/١: «زرٌّ واضحٌ أعلى التطبيق») — حبّاتٌ متساويةٌ ٤٨
+     تملأ العرض، فلا تُعصر بين الأيقونات ولا تُخفى */
+  .ad-country { order: 9; flex: 1 1 100%; width: 100%; padding: 3px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .ad-country .ad-seg-opt { height: 44px; padding: 0 10px; font-size: 14px; font-weight: 700; justify-content: center; }
 }
 @media (prefers-reduced-motion: no-preference) and (max-width: 1023px) {
   .ad-side.open { animation: ad-side-in var(--t2-med) var(--t2-ease-out) both; }
@@ -366,3 +368,68 @@ html.dark .ad-side { border: 1px solid var(--t2-line); }
 }
 @keyframes ad-side-in { from { transform: translateX(105%); } }
 @keyframes ad-scrim-in { from { opacity: 0; } }
+
+/* ── شريطُ التنقّل السفليّ (تطبيقُ المشرف، أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً، البند ١) ──────────────────────────────────
+   **تحت ١٠٢٤ وحدَه**: أربعُ صفحاتٍ يوميّةٍ و«القائمة»، كلُّ لسانٍ ٥٦ ارتفاعاً على الأقلّ، والمنطقةُ الآمنةُ تحته.
+   والصفحةُ تُحشى بقدره فلا يقع آخرُ سطرٍ تحته. */
+.ad-tabbar { display: none; }
+@media (max-width: 1023px) {
+  .ad-tabbar {
+    position: fixed;
+    z-index: 40;
+    inset-inline: 0;
+    bottom: 0;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding: 6px 8px max(6px, env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--t2-line);
+    background: var(--t2-surface);
+  }
+  .ad-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: none;
+    color: var(--t2-muted);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ad-tab .t2-icon { font-size: 24px; }
+  .ad-tab.on { color: var(--t2-accent-text); }
+  .ad-tab:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: -2px; }
+  .ad-main:has(> .ad-tabbar) > .ad-page { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ── كلُّ جدولٍ خامٍ بطاقاتٌ على الهاتف (تطبيقُ المشرف، البند ٢) ─────────────────────────────────────────────────
+   والأسماءُ من `data-label` يكتبها `lib/card-tables.ts` من رأس الجدول. **لا تمريرَ أفقيّ**: عرضٌ أدنى كتبته الشاشةُ للحاسوب يُلغى هنا. */
+@media (max-width: 639px) {
+  .ad-page table { display: block; width: 100% !important; min-width: 0 !important; }
+  .ad-page table thead { display: none; }
+  .ad-page table tbody { display: grid; gap: 10px; }
+  .ad-page table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px;
+    border: 1px solid var(--t2-line) !important;
+    border-radius: 14px;
+    background: var(--t2-surface);
+  }
+  .ad-page table td { display: block; min-width: 0; padding: 0 !important; overflow-wrap: anywhere; }
+  .ad-page table td::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 11px; color: var(--t2-muted); }
+  .ad-page table td[data-label=""]::before { content: none; }
+  /* خليّةُ الأفعال (بلا عنوان) بعرض البطاقة */
+  .ad-page table td[data-label=""] { grid-column: 1 / -1; }
+  .ad-page .overflow-x-auto:has(> table) { overflow: visible; }
+}

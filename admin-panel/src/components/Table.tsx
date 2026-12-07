@@ -47,6 +47,7 @@ import {
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 import { EmptyNote, Spinner } from "@/components/ui/Feedback";
+import { Sheet, SheetRow, useNarrow } from "@/components/ui/Sheet";
 import { foldSearch, rowText } from "@/lib/table-search";
 import { cn, digits } from "@/lib/utils";
 import { Icon } from "@/taxo2";
@@ -472,11 +473,47 @@ export function Pills<T extends string>({
   value,
   options,
   onPick,
+  label = "تصفية",
 }: {
   value: T | "all";
   options: { key: T | "all"; label: string }[];
   onPick: (key: T | "all") => void;
+  /** **اسمُ المرشِّح** في زرِّه ولوحه على الهاتف */
+  label?: string;
 }) {
+  const narrow = useNarrow();
+  const [sheet, setSheet] = useState(false);
+  // **على الهاتف، وأكثرُ من ثلاثة خيارات ⇐ زرٌّ ولوحٌ سفليّ** (تطبيقُ المشرف، البند ٢): صفُّ حبّاتٍ يُمرَّر جانباً يُخفي نصفَه، والأمرُ «لا تمريرَ أفقيّ»
+  if (narrow && options.length > 3) {
+    const current = options.find((option) => option.key === value)?.label ?? "";
+    return (
+      <>
+        <button type="button" className="ad-filter-btn" aria-haspopup="dialog" onClick={() => setSheet(true)}>
+          <Icon name="tune" />
+          <span className="ad-filter-btn-text">
+            {label}: <b>{current}</b>
+          </span>
+          <Icon name="expand_more" />
+        </button>
+        {sheet ? (
+          <Sheet title={label} onClose={() => setSheet(false)}>
+            {options.map((option) => (
+              <SheetRow
+                key={option.key}
+                on={value === option.key}
+                onClick={() => {
+                  setSheet(false);
+                  onPick(option.key);
+                }}
+              >
+                {option.label}
+              </SheetRow>
+            ))}
+          </Sheet>
+        ) : null}
+      </>
+    );
+  }
   return (
     // **حبّاتُ الهوية** («الكل · مكتملة» في R12): المختارةُ ممتلئةٌ بلون النصّ، والباقي بحافّة. **و`aria-pressed`** يقول أيّها قائمٌ
     // لقارئ الشاشة لا اللونُ وحدَه (قرارُ المالك 2026-08-28). **وعلى الهاتف صفٌّ واحدٌ يُمرَّر** لا يلتفّ فيدفع الجدولَ إلى أسفل

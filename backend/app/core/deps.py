@@ -109,7 +109,7 @@ def require_roles(
     صفٍّ واحد، ولا يُسأل عن العامل أصلاً.
     """
 
-    async def _dependency(user: CurrentUser, session: DbSession) -> User:
+    async def _dependency(user: CurrentUser, session: DbSession, request: Request) -> User:
         # **«يملك الدور» لا «دورُه هو»** (نموذجُ الأدوار، 2026-08-19). والقراءةُ
         # تبقى من قاعدة البيانات في كل طلب — لا من مطالبةٍ في التوكن: مطالبةٌ
         # تُوقّع مرةً تبقى صادقةً بعد سحب الدور حتى تنتهي صلاحيتُها.
@@ -128,9 +128,33 @@ def require_roles(
             from app.services import admin_credentials
 
             await admin_credentials.ensure_password_fresh(session, user)
+        # **نطاقُ الدولة** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً — تطبيقُ المشرف، الأمرُ الثاني/١): كلُّ بابٍ للطاقم يحمل الدولةَ في عنوانه
+        # (`country`/`country_code` استعلاماً أو مساراً) يُردّ لمن حُصر في غيرها. **في موضعٍ واحدٍ لا في كلِّ موجّه** — بابٌ يُضاف غداً
+        # يُحرس يومَ يُضاف. **ولا يقرأ الجسم**: الكتابةُ بدولةٍ في جسمها يحرسها الموجّهُ إن احتاج (مكتوبٌ في SPEC §١٣٩).
+        if user.has_role(*_STAFF_ROLES) and not user.has_role(UserRole.OWNER):
+            asked = _asked_country(request)
+            if asked is not None:
+                from app.services import permissions
+
+                allowed = permissions.allowed_countries(await permissions.for_user(session, user))
+                if allowed is not None and asked not in allowed:
+                    raise PermissionDenied("هذه الدولةُ خارج نطاق صلاحيّاتك")
         return user
 
     return _dependency
+
+
+def _asked_country(request: Request) -> str | None:
+    """**الدولةُ التي يسأل عنها الطلب** — من الاستعلام أو المسار، وقيمةٌ ليست رمزَ دولةٍ لا تُحسب."""
+    from app.models.enums import CountryCode
+
+    codes = {code.value for code in CountryCode}
+    for source in (request.query_params, request.path_params):
+        for key in ("country", "country_code"):
+            value = source.get(key)
+            if isinstance(value, str) and value.upper() in codes:
+                return value.upper()
+    return None
 
 
 # **ومراجعُ التحويلات طاقمٌ في الحراسة** (SPEC §٨٢-ب/٥): العاملُ الثاني وتغييرُ الكلمة يُفرضان عليه كما يُفرضان على المشرف —

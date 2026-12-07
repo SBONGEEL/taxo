@@ -831,20 +831,34 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
   .ad-topic-search { flex: 1; width: auto; }
 }
 
-/* **جدولُ الإحالات بطاقاتٌ على الهاتف** (البند ٣-ب): كان أعرضَ من الشاشة فيُزاح الإطارُ كلُّه جانباً */
-@media (max-width: 720px) {
-  .ad-ref-scroll { overflow: visible; }
-  .ad-ref-table { min-width: 0 !important; }
-  .ad-ref-table thead { display: none; }
-  .ad-ref-table tbody { display: grid; gap: 10px; }
-  .ad-ref-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; border: 1px solid var(--t2-line) !important; border-radius: 14px; }
-  .ad-ref-table td { padding: 0 !important; min-width: 0; }
-  .ad-ref-table td::before { display: block; margin-bottom: 2px; font-size: 11px; color: var(--t2-muted); }
-  .ad-ref-table td:nth-child(1)::before { content: "المُحيل"; }
-  .ad-ref-table td:nth-child(2)::before { content: "المُحال"; }
-  .ad-ref-table td:nth-child(3)::before { content: "الرمز"; }
-  .ad-ref-table td:nth-child(4)::before { content: "البرنامج"; }
-  .ad-ref-table td:nth-child(5)::before { content: "التسجيل"; }
-  .ad-ref-table td:nth-child(6)::before { content: "الحالة"; }
-  .ad-ref-table td:nth-child(7)::before { content: "المدفوع"; }
-}
+/* **أجهزةُ الموظّفين** (تطبيقُ المشرف ٠٧/١٢، البند ٥) — بطاقةٌ لكلِّ جلسة، والزرُّ لا يمتدّ */
+.ad-devices { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ad-device { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--t2-surface); border: 1px solid var(--t2-line); }
+.ad-device-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--t2-sunken); }
+.ad-device-text { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 13px; color: var(--t2-muted); }
+.ad-device-text b { font-size: 15px; color: var(--t2-text); overflow-wrap: anywhere; }
+.ad-device-text span { overflow-wrap: anywhere; }
+.ad-device-me { color: var(--t2-accent); font-weight: 600; }
+.ad-device .ad-btn.ad-device-revoke { flex: none; width: auto; }
+.ad-device-confirm { margin: 0 0 16px; line-height: 1.7; }
+.ad-device-actions { display: flex; gap: 10px; }
+
+/* **تطبيقُ المشرف — التنزيل** (البند ٤) */
+.ad-app-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 8px 0 16px; font-size: 13px; }
+.ad-app-facts dt { color: var(--t2-muted); }
+.ad-app-facts dd { margin: 0; color: var(--t2-text); }
+.ad-app-hash { font-family: ui-monospace, monospace; font-size: 11px; overflow-wrap: anywhere; direction: ltr; text-align: start; }
+.ad-app-note { margin: 14px 0 0; font-size: 12px; color: var(--t2-muted); line-height: 1.7; }
+
+/* **هديةُ حملة الإطلاق** (الأمرُ الثاني/٢) */
+.ad-gift { margin-top: 16px; padding: 14px; border: 1px solid var(--t2-line); border-radius: 16px; background: var(--t2-surface); }
+.ad-gift-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--t2-text); }
+.ad-gift-note { margin: 4px 0 12px; font-size: 12.5px; color: var(--t2-muted); line-height: 1.6; }
+.ad-gift-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.ad-gift-actions .ad-btn { width: auto; flex: 1 1 auto; min-height: 48px; }
+.ad-gift-reason { display: grid; gap: 6px; margin: 4px 0 16px; font-size: 13px; color: var(--t2-muted); }
+.ad-gift-reason input { min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--t2-line); background: var(--t2-sunken); color: var(--t2-text); font: inherit; }
+
+/* **«صوّر» و«اختيار ملف»** في رفع الوثائق — هدفا لمسٍ ٤٤ على الهاتف */
+.ad-doc-pick { display: inline-flex; gap: 8px; flex-shrink: 0; }
+@media (max-width: 639px) { .ad-doc-pick label { min-height: 44px; display: inline-flex; align-items: center; padding-inline: 14px; } }

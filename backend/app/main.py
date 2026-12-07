@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.db import engine
 from app.core.exceptions import register_exception_handlers
+from app.core.client_device import ClientDeviceMiddleware
 from app.core.i18n import LanguageMiddleware
 from app.core.log_redaction import install as install_log_redaction
 from app.core.money_wire import MoneyWireMiddleware
@@ -52,6 +53,8 @@ app = FastAPI(
 app.add_middleware(MoneyWireMiddleware)
 # **لغةُ الطلب في سياقه** (SPEC §٧٣-هـ المرحلة ٥) — من `Accept-Language`؛ والعربيّةُ ما لم يُطلب غيرُها
 app.add_middleware(LanguageMiddleware)
+# **جهازُ الطلب** (تطبيقُ المشرف ٠٧/١٢، البند ٥) — يُكتب على صفِّ الجلسة حين تُفتح، لإلغائه من «أجهزة الموظّفين»
+app.add_middleware(ClientDeviceMiddleware)
 
 app.add_middleware(
     CORSMiddleware,

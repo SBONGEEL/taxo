@@ -144,9 +144,9 @@ export function Referrals({ onError }: { onError: (message: string) => void }) {
               : "لا إحالاتٍ في هذا السوق بعد."}
         </p>
       ) : (
-        <div className="ad-ref-scroll mt-14 overflow-x-auto">
-          {/* **على الهاتف بطاقاتٌ لا جدولٌ يُمرَّر جانباً** (البند ٣-ب) — `.ad-ref-table` في `t2/screens.css` */}
-          <table className="ad-ref-table w-full min-w-[52rem] text-12.5">
+        <div className="mt-14 overflow-x-auto">
+          {/* **على الهاتف بطاقات** — القاعدةُ العامّةُ لكلِّ جدولٍ خام (`lib/card-tables.ts`) */}
+          <table className="w-full min-w-[52rem] text-12.5">
             <thead>
               <tr className="text-11 text-muted">
                 <th className="p-8 text-start font-semibold">المُحيل</th>

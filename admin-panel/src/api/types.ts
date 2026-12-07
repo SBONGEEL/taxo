@@ -4569,3 +4569,36 @@ export interface DocumentAutoRules {
   doc_types: DocumentType[];
   recent: DocumentAutoRow[];
 }
+
+/** **جلسةُ موظّفٍ بجهازها** — `GET /admin/staff-devices` (تطبيقُ المشرف ٠٧/١٢، البند ٥) */
+export interface StaffDevice {
+  id: string;
+  user_id: string;
+  user_name: string;
+  roles: string[];
+  client_app: string | null;
+  device_label: string | null;
+  created_at: string;
+  last_used_at: string;
+  is_current: boolean;
+}
+
+/** **حزمةُ تطبيق المشرف** — `GET /admin/admin-app` (تطبيقُ المشرف ٠٧/١٢، البند ٤) */
+export interface AdminAppInfo {
+  available: boolean;
+  version_name: string | null;
+  version_code: number | null;
+  size: number | null;
+  sha256: string | null;
+  published_at: string | null;
+}
+
+/** **هديةُ حملة الإطلاق** — `GET /admin/drivers/{id}/launch-gift` (الأمرُ الثاني/٢) */
+export interface LaunchGift {
+  status: "grantable" | "held" | "unavailable";
+  current_end: string | null;
+  new_end: string | null;
+  undoable: boolean;
+  /** **عمولتُها مجمَّدةٌ صفراً؟** — من الحملة في الخادم */
+  zero_commission: boolean;
+}

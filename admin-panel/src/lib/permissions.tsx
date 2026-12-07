@@ -19,6 +19,12 @@ import { useSession } from "@/lib/session";
 
 /** **قراءةُ محادثات الرحلات وبلاغاتها** — مرآةُ `AdminPermission.TRIP_CHATS_READ`. */
 export const TRIP_CHATS_READ = "trip_chats.read";
+/** **الأمان** — مرآةُ `AdminPermission.SECURITY_MANAGE`: سياسةُ الدخول، **وأجهزةُ الموظّفين** (تطبيقُ المشرف ٠٧/١٢، البند ٥). */
+export const SECURITY_MANAGE = "security.manage";
+/** **«منح هدية الحملة»** — مرآةُ `AdminPermission.LAUNCH_GIFT_GRANT` (الأمرُ الثاني/٢) */
+export const LAUNCH_GIFT_GRANT = "drivers.launch_gift";
+/** **نطاقُ الدولة** — مرآةُ `AdminPermission.COUNTRY_*` (الأمرُ الثاني/١): لا شيءَ منها = كلُّ الدول */
+export const COUNTRY_SCOPE: Record<string, string> = { JO: "country.jo", LY: "country.ly", DZ: "country.dz" };
 /** **الاستماعُ إلى تسجيلات المكالمات** — مرآةُ `AdminPermission.CALL_RECORDINGS_LISTEN`. */
 export const CALL_RECORDINGS_LISTEN = "call_recordings.listen";
 

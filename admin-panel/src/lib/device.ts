@@ -36,3 +36,22 @@ export function platform(): "ios" | "android" | "web" {
   const name = Capacitor.getPlatform();
   return name === "android" || name === "ios" ? name : "web";
 }
+
+/** **اسمُ الجهاز للجلسة** (تطبيقُ المشرف ٠٧/١٢، البند ٥ — «أجهزةُ الموظّفين»): ما بين قوسَي User-Agent الأوّلين بلا `Build/…` —
+ *  «Android 14; SM-N986B» على الهاتف، «Windows NT 10.0; Win64; x64 · Chrome» على الحاسوب. **وصفٌ يقرؤه المشرف لا هويّة**. */
+export function deviceLabel(): string {
+  const agent = navigator.userAgent || "";
+  const inner = /\(([^)]*)\)/.exec(agent)?.[1] ?? "";
+  const parts = inner
+    .split(";")
+    .map((part) => part.trim().replace(/\s*Build\/.*$/, ""))
+    .filter((part) => part && part !== "Linux" && part !== "U" && part !== "wv" && part !== "K");
+  const browser = /Edg\//.test(agent) ? "Edge" : /Firefox\//.test(agent) ? "Firefox" : /Chrome\//.test(agent) ? "Chrome" : /Safari\//.test(agent) ? "Safari" : "";
+  const label = [parts.join("; "), platform() === "web" ? browser : ""].filter(Boolean).join(" · ");
+  return label.replace(/[^\x20-\x7e]/g, "").slice(0, 120);
+}
+
+/** **أيُّ بابٍ فتح الجلسة** — الغلافُ أم المتصفّح (رأسُ `X-Client-App`) */
+export function clientApp(): "admin-app" | "admin-web" {
+  return platform() === "web" ? "admin-web" : "admin-app";
+}

@@ -61,7 +61,8 @@ final class AdminAlertNotifier {
 
         String title = value(data, "title", "TAXO");
         String body = value(data, "body", "");
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, AdminChannels.id(tone))
+        boolean urgent = AdminChannels.urgent(value(data, "kind", ""));
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, urgent ? AdminChannels.URGENT : AdminChannels.id(tone))
                 .setSmallIcon(R.drawable.ic_stat_taxo)
                 .setColor(0xFFF05A28)
                 .setLargeIcon(largeIcon(context, tone))
@@ -70,7 +71,7 @@ final class AdminAlertNotifier {
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
                 .setContentIntent(openIntent)
                 .setAutoCancel(true)
-                .setCategory(NotificationCompat.CATEGORY_EVENT)
+                .setCategory(urgent ? NotificationCompat.CATEGORY_ALARM : NotificationCompat.CATEGORY_EVENT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setOnlyAlertOnce("1".equals(data.get("bumped")))
                 .setShowWhen(true)
@@ -92,7 +93,10 @@ final class AdminAlertNotifier {
         }
 
         try {
-            NotificationManagerCompat.from(context).notify(tag, id, builder.build());
+            android.app.Notification notification = builder.build();
+            // **العاجلُ يتكرّر حتى يُلمس** (تطبيقُ المشرف ٠٧/١٢، البند ٣) — صوتٌ لا يفوت من وضع الهاتف في جيبه
+            if (urgent) notification.flags |= android.app.Notification.FLAG_INSISTENT;
+            NotificationManagerCompat.from(context).notify(tag, id, notification);
         } catch (SecurityException denied) {
             // **لا إذنَ إشعاراتٍ بعد** (أندرويد ١٣) — الجرسُ في اللوحة يبقى، ولا يُسقط ذلك شيئاً
         }

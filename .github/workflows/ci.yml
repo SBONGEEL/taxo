@@ -536,15 +536,24 @@ jobs:
       # مستبعَدة** — `admin-panel/android/app/build.gradle` يرمي
       # `GradleException` بلا الملفّ (قِيس بالنفي). فالمتخطَّى **بناءٌ لم يقع**،
       # لا بناءٌ وقع ناقصاً.
+      # **ومفتاحُه مفتاحُه** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً — تطبيقُ المشرف، البند ٤، SPEC §١٣٩): التطبيقُ لا يذهب إلى Play، فلا يحمل
+      # مفتاحَ التطبيقين العامّين — **مفتاحٌ مسروقٌ من جهازِ موظّفٍ لا يوقّع حزمةَ راكب**. المخزنُ في `ADMIN_KEYSTORE_B64` وأصلُه في
+      # `.taxo-secrets/admin-app-signing` والخزنة. **وغيابُه يُسقط الخطوةَ باسمه** — لا رجوعَ صامتٌ إلى المفتاح العامّ.
       - name: غلافُ المشرف — بحزمتيه، إن كان السرُّ يحملهما
         env:
           GS_B64: ${{ secrets.GOOGLE_SERVICES_B64 }}
-          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/taxo-release.jks
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ADMIN_KS_B64: ${{ secrets.ADMIN_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/taxo-admin.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ADMIN_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ADMIN_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ADMIN_KEY_ALIAS }}
         run: |
           set -euo pipefail
+          for v in ADMIN_KS_B64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS; do
+            [ -n "$(eval echo \"\$$v\")" ] || { echo "SECRET_MISSING $v — مفتاحُ تطبيق المشرف"; exit 1; }
+          done
+          printf '%s' "$ADMIN_KS_B64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          [ -s "$ANDROID_KEYSTORE_PATH" ] || { echo "✗ مخزنُ المشرف فارغٌ بعد فكِّ الترميز."; exit 1; }
           printf '%s' "$GS_B64" | base64 -d > admin-panel/android/app/google-services.json
           if ! python3 - admin-panel/android/app/google-services.json <<'PY'
           import json, sys

@@ -28,6 +28,7 @@ from redis.asyncio import Redis
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.client_device import current_device
 from app.core.config import settings
 from app.core.exceptions import InvalidToken
 from app.core.i18n import current_language
@@ -113,12 +114,17 @@ async def issue_token_pair(session: AsyncSession, user: User) -> TokenPair:
     language = current_language()
     if user.language != language:
         user.language = language
+    device = current_device()
     auth = AuthSession(
         id=uuid.uuid4(),
         user_id=user.id,
         current_jti=uuid.uuid4().hex,
         current_issued_at=now,
         last_used_at=now,
+        # **جهازُ الجلسة** (تطبيقُ المشرف ٠٧/١٢، البند ٥) — من رؤوس الطلب، ولا شيءَ إن غابت
+        device_id=device.device_id,
+        client_app=device.app,
+        device_label=device.label,
     )
     session.add(auth)
     await session.commit()

@@ -4,6 +4,7 @@
  * ينقلك إليه النقرُ. **والصفُّ المجموعُ** («١٢ طلبَ رحلة») يفتح القائمةَ مرشَّحةً بنوعه.
  */
 
+import { useCountry } from "@/lib/country";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -30,7 +31,10 @@ export function AlertsScreen() {
   const [catalog, setCatalog] = useState<AlertCatalog | null>(null);
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const [country, setCountry] = useState<CountryCode | "">("");
+  // **تبدأ بدولة المبدّل وتتبعه** (تطبيقُ المشرف ٠٧/١٢، الأمرُ الثاني/١) — و«كلُّ الأسواق» يبقى خياراً في المرشِّح
+  const { country: chosenCountry } = useCountry();
+  const [country, setCountry] = useState<CountryCode | "">(chosenCountry);
+  useEffect(() => setCountry(chosenCountry), [chosenCountry]);
   const [since, setSince] = useState("");
   const [until, setUntil] = useState("");
   const [items, setItems] = useState<AdminAlert[] | null>(null);

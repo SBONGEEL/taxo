@@ -67,6 +67,11 @@ class AuthSession(UUIDMixin, Base):
     # سببٌ نصّيٌّ قصير (`token_service.REVOKE_*`) — لا تعدادٌ في القاعدة: سببٌ جديدٌ
     # لا يستحقّ ترحيلةً تضيف قيمةً لا تُحذف
     revoked_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # **جهازُ الجلسة** (الترحيلة 0205 — تطبيقُ المشرف ٠٧/١٢، البند ٥): من رؤوس الطلب الذي فتحها (`core/client_device.py`)، **وصفٌ
+    # لا هويّة** — اسمٌ يقرؤه المشرفُ في «أجهزة الموظّفين» ليعرف أيَّ جلسةٍ يُلغي، ولا يُبنى عليه إذن. والقديمةُ بلا جهاز
+    device_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    client_app: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    device_label: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
     def __repr__(self) -> str:  # pragma: no cover - للتشخيص
         state = f"revoked:{self.revoked_reason}" if self.revoked_at else "live"

@@ -33,6 +33,8 @@ import { ConfigProvider, useConfig } from "@/lib/config";
 import { CountriesProvider } from "@/lib/countries";
 import { CountryProvider } from "@/lib/country";
 import { listenToNativeAlertTaps } from "@/lib/alert-push";
+import { DAILY_SHORTCUTS, listenToOpenPath, syncDeviceSession } from "@/lib/admin-device";
+import { useNavAccess } from "@/components/Shell";
 import { AlertFeedProvider, recordPath } from "@/lib/alerts";
 import { clearReturn, peekReturn, rememberReturn } from "@/lib/return-to";
 import { listenToPushTaps } from "@/lib/push";
@@ -259,6 +261,12 @@ const ReportsScreen = lazy(() =>
 const UsersScreen = lazy(() =>
   import("@/screens/Users").then((m) => ({ default: m.UsersScreen })),
 );
+const AdminAppScreen = lazy(() =>
+  import("@/screens/AdminApp").then((m) => ({ default: m.AdminAppScreen })),
+);
+const StaffDevicesScreen = lazy(() =>
+  import("@/screens/StaffDevices").then((m) => ({ default: m.StaffDevicesScreen })),
+);
 const AuditScreen = lazy(() =>
   import("@/screens/Audit").then((m) => ({ default: m.AuditScreen })),
 );
@@ -432,6 +440,12 @@ function PushTaps() {
       if (dropped) off();
       else unlistenNative = off;
     });
+    // **واختصارُ الضغط المطوّل والودجة** (تطبيقُ المشرف ٠٧/١٢، البند ٣) — كالإشعار: عبر `pending` فلا يمحوه تحويلُ البداية
+    let unlistenPath: (() => void) | null = null;
+    void listenToOpenPath((path) => setPending(path)).then((off) => {
+      if (dropped) off();
+      else unlistenPath = off;
+    });
     // **ومن عامل المتصفّح** (`public/alerts-sw.js`): «افتح» واللوحةُ مفتوحةٌ في لسانٍ آخر — تنتقل بلا إعادة تحميل
     const onWorker = (event: MessageEvent) => {
       const message = event.data as { type?: string; target?: string } | null;
@@ -444,9 +458,24 @@ function PushTaps() {
       dropped = true;
       unlisten?.();
       unlistenNative?.();
+      unlistenPath?.();
       navigator.serviceWorker?.removeEventListener("message", onWorker);
     };
   }, [navigate]);
+  return null;
+}
+
+/** **الجلسةُ على الهاتف** (تطبيقُ المشرف ٠٧/١٢، البند ٣): دخولٌ يُسلِّح قفلَ البصمة ويضع اختصاراتِ ما تملكه الجلسةُ وحدَه،
+ *  وخروجٌ يمحوهما مع الودجة. لا يُرسم شيئاً، وفي المتصفّح لا يفعل شيئاً. */
+function DeviceSession() {
+  const { user } = useSession();
+  const can = useNavAccess();
+  const allowed = DAILY_SHORTCUTS.filter((item) => can(item.path));
+  const key = user ? `${user.id}:${allowed.map((item) => item.path).join(",")}` : "";
+  useEffect(() => {
+    void syncDeviceSession(Boolean(user), allowed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   return null;
 }
 
@@ -481,6 +510,7 @@ export default function App() {
           <Boot>
             <Router>
               <PushTaps />
+              <DeviceSession />
               <Suspense
                 fallback={
                   <Centered>
@@ -1087,6 +1117,22 @@ export default function App() {
                     element={
                       <Guarded>
                         <UsersScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/admin-app"
+                    element={
+                      <Guarded>
+                        <AdminAppScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/staff-devices"
+                    element={
+                      <Guarded>
+                        <StaffDevicesScreen />
                       </Guarded>
                     }
                   />

@@ -56,6 +56,8 @@ export const GLYPHS: Readonly<Record<string, string>> = {
   expand_more: p("M6 9.5l6 6 6-6"),
   south_west: p("M18 6L6 18M6 9v9h9"),
   menu: p("M4 7h16M4 12h16M4 17h10"),
+  // **قائمةُ «⋮» للسطر** (تطبيقُ المشرف ٠٧/١٢) — ثلاثُ نقاطٍ ممتلئة
+  more_vert: c(12, 5.5, 1.6, "f") + c(12, 12, 1.6, "f") + c(12, 18.5, 1.6, "f"),
   open_in_new: p("M11 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4M14 4h6v6M20 4l-8 8"),
   open_in_full: p("M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"),
   swap_horiz: p("M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"),

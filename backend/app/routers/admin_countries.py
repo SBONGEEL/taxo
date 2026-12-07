@@ -22,8 +22,15 @@ router = APIRouter(prefix="/admin/countries", tags=["admin"])
 
 
 @router.get("", response_model=CountriesOut)
-async def list_countries(session: DbSession, _: StaffUser) -> CountriesOut:
-    """كلُّ الأسواق بحالها — و`StaffUser` لأن رؤيتها سياقٌ لا قرار."""
+async def list_countries(session: DbSession, user: StaffUser) -> CountriesOut:
+    """كلُّ الأسواق بحالها — و`StaffUser` لأن رؤيتها سياقٌ لا قرار.
+
+    **إلا ما خرج من نطاق الموظّف** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً — تطبيقُ المشرف، الأمرُ الثاني/١): من حُصر في دولٍ لا يرى غيرَها في
+    المبدّل — والخادمُ يردّ أبوابَها على كلِّ حال (`deps._asked_country`)."""
+    from app.models.enums import UserRole
+    from app.services import permissions
+
+    allowed = None if user.has_role(UserRole.OWNER) else permissions.allowed_countries(await permissions.for_user(session, user))
     return CountriesOut(
         countries=[
             CountryRow(
@@ -33,5 +40,6 @@ async def list_countries(session: DbSession, _: StaffUser) -> CountriesOut:
                 config=await country_config.build(session, country),
             )
             for country in CountryCode
+            if allowed is None or country.value in allowed
         ]
     )

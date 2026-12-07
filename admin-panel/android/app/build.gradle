@@ -134,6 +134,8 @@ dependencies {
     // **لخدمة إشعارات المالك** (`AdminAlertService`، SPEC §٨١): ترث خدمةَ ملحق الإشعارات وتقرأ `RemoteMessage`، **والملحقُ يجلب
     // المكتبةَ بـ`implementation`** فلا تبلغ ترجمةَ التطبيق. **بنسخة الملحق نفسِها** (`variables.gradle`) — نمطُ تطبيق الراكب
     implementation "com.google.firebase:firebase-messaging:$firebaseMessagingVersion"
+    // **قفلُ البصمة** (تطبيقُ المشرف ٠٧/١٢، البند ٣ — `AppLock`)
+    implementation "androidx.biometric:biometric:1.1.0"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

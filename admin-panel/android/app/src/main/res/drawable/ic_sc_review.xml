@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- أيقونةُ اختصار (تطبيقُ المشرف ٠٧/١٢) — دائرةٌ برتقاليّةٌ ورمزٌ أبيض -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#F05A28" android:pathData="M24,0a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M15,14L33,14L33,34L15,34Z M19,21L22,24L28,18 M19,29L29,29" />
+</vector>

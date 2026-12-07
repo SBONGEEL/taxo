@@ -4,4 +4,5 @@
     <string name="title_activity_main">TAXO المشرف</string>
     <string name="package_name">ly.tajora.admin</string>
     <string name="custom_url_scheme">ly.tajora.admin</string>
+    <string name="widget_today_description">أرقامُ اليوم: المتّصلون والرحلات وما ينتظر المراجعة</string>
 </resources>

@@ -52,6 +52,9 @@ from app.routers import (
     admin_search,
     admin_otp_templates,
     admin_security,
+    admin_staff_devices,
+    admin_app,
+    admin_launch_gift,
     admin_categories,
     admin_settings,
     admin_facilities,
@@ -246,6 +249,9 @@ api_router.include_router(admin_users.router)
 api_router.include_router(admin_rides.router)
 api_router.include_router(admin_otp_templates.router)
 api_router.include_router(admin_security.router)
+api_router.include_router(admin_staff_devices.router)
+api_router.include_router(admin_app.router)
+api_router.include_router(admin_launch_gift.router)
 api_router.include_router(admin_cancellations.router)
 api_router.include_router(admin_photo_reports.router)
 api_router.include_router(admin_feedback.router)

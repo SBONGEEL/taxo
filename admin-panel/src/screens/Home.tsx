@@ -21,6 +21,7 @@ import type { ErrorGroupRow, OtpChannels, Overview } from "@/api/types";
 import { Shell, useNavAccess } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
+import { pushWidget } from "@/lib/admin-device";
 import { useCountry } from "@/lib/country";
 import { digits } from "@/lib/utils";
 import { Icon } from "@/taxo2";
@@ -77,7 +78,12 @@ export function HomeScreen() {
     setData(null);
     setError(null);
     getOverview(country, "today")
-      .then((value) => alive && setData(value))
+      .then((value) => {
+        if (!alive) return;
+        setData(value);
+        // **ودجةُ «اليوم»** (تطبيقُ المشرف ٠٧/١٢، البند ٣) — ما قرأته الرئيسيّةُ للتوّ
+        pushWidget(value);
+      })
       .catch((caught) => alive && setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة الأرقام"));
     // **ما لا يملكه الداخلُ لا يُسأل عنه** — والخادمُ يردّه على كلِّ حال، فالخطأُ هنا صمتٌ لا سطرٌ أحمر
     if (can("/otp-channels")) getOtpChannels(country).then((value) => alive && setChannels(value)).catch(() => undefined);

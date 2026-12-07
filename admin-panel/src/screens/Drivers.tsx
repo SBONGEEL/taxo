@@ -95,6 +95,7 @@ import {
 } from "@/components/ExceptionalApproval";
 import { AdminDocumentUpload } from "@/components/AdminDocumentUpload";
 import { BulkDaysCard, GrantSubscriptionCard } from "@/components/SubscriptionGrants";
+import { LaunchGiftCard } from "@/components/LaunchGiftCard";
 import { Deactivations } from "@/components/Deactivations";
 import { PendingDeletions } from "@/components/PendingDeletions";
 import { Shell } from "@/components/Shell";
@@ -997,6 +998,9 @@ export function DriverDrawer({
         </div>
 
         <ExceptionalCard driverId={row.driver_id} onChanged={onDone} />
+
+        {/* **«منح هدية الحملة»** (تطبيقُ المشرف ٠٧/١٢، الأمرُ الثاني/٢) — بصلاحيّتها، والخادمُ يحرسها */}
+        <LaunchGiftCard driverId={row.driver_id} country={row.country_code ?? null} onDone={onDone} />
 
         {/* **منحُ اشتراكٍ من الملفّ** (البند ١٥) */}
         {canDecide ? <GrantSubscriptionCard driverId={row.driver_id} country={row.country_code ?? null} onDone={onDone} /> : null}

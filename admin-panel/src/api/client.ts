@@ -15,6 +15,7 @@
  * المضيف في التطوير، وجلسةٌ تدهس جلسةً تُخرج أحدها من حسابه بلا سبب ظاهر.
  */
 
+import { clientApp, deviceId, deviceLabel } from "@/lib/device";
 import { noteApi } from "@/lib/breadcrumbs";
 import { captureRequestId } from "@/lib/request-id";
 
@@ -274,7 +275,13 @@ const PANEL_LANGUAGE = "ar"; async function send<T>(
   options: RequestOptions,
   retry: boolean,
 ): Promise<T> {
-  const headers: Record<string, string> = { "Accept-Language": PANEL_LANGUAGE };
+  // **جهازُ الطلب** (تطبيقُ المشرف ٠٧/١٢، البند ٥): يُكتب على الجلسة حين تُفتح، فتعرضها «أجهزةُ الموظّفين» باسمها وتُلغى من هناك
+  const headers: Record<string, string> = {
+    "Accept-Language": PANEL_LANGUAGE,
+    "X-Device-Id": deviceId(),
+    "X-Client-App": clientApp(),
+    "X-Device-Label": deviceLabel(),
+  };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
 
   const access = tokens.access();

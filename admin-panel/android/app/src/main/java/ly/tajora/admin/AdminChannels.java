@@ -24,6 +24,15 @@ final class AdminChannels {
     static final String GROUP = "taxo.admin.activity";
     /** <b>قناةُ الافتراض</b> — ما يرسمه النظامُ من إشعارات اللوحة القائمة (تأكيدُ تحويل كليك) يقع فيها لا في احتياطيّة FCM. */
     static final String GENERAL = "taxo.admin.general";
+    /** <b>العاجلُ الصاخب</b> (تطبيقُ المشرف ٠٧/١٢، البند ٣): دفعٌ فشل · وسيطٌ توقّف · طوارئ · خدمةٌ سقطت · قناةُ الرمز —
+     *  بصوت المنبّه (يتبع مستوى المنبّه لا الإشعار) ويتكرّر حتى يُلمس. <b>يُختار بنوع الإشعار هنا</b>، فلا تغييرَ في الخادم. */
+    static final String URGENT = "taxo.admin.urgent";
+    private static final java.util.Set<String> URGENT_KINDS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "payment_failed", "gateway_down", "emergency", "service_down", "otp_channel_switch", "whatsapp_engine_down"));
+
+    static boolean urgent(String kind) {
+        return kind != null && URGENT_KINDS.contains(kind);
+    }
 
     /** الفئة · اسمُها في إعدادات أندرويد · {@code true} إن كانت تنبثق فوق الشاشة · نمطُ الاهتزاز ({@code null} بلا اهتزاز). */
     private static final Object[][] TONES = {
@@ -70,6 +79,19 @@ final class AdminChannels {
             if (pattern != null) channel.setVibrationPattern(pattern);
             channel.enableLights(true);
             channel.setLightColor(0xFFF05A28);
+            manager.createNotificationChannel(channel);
+        }
+        if (manager.getNotificationChannel(URGENT) == null) {
+            NotificationChannel channel = new NotificationChannel(URGENT, "عاجل — دفعٌ فشل وقنواتٌ توقّفت وطوارئ", NotificationManager.IMPORTANCE_HIGH);
+            channel.setGroup(GROUP);
+            channel.setSound(sound(context, "problem"), new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build());
+            channel.enableVibration(true);
+            channel.setVibrationPattern(new long[] {0, 500, 200, 500, 200, 500});
+            channel.enableLights(true);
+            channel.setLightColor(0xFFE5484D);
             manager.createNotificationChannel(channel);
         }
         if (manager.getNotificationChannel(GENERAL) == null) {

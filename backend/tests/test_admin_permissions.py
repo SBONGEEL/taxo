@@ -101,6 +101,13 @@ async def test_the_twelve_are_declared_and_admin_holds_them_all() -> None:
         "stats.view",
         # **الاعتمادُ الاستثنائيّ** (أمرُ المالك ٢٠٢٦-١١-١٠، البند ١) — خارجَ افتراض `admin`: «صلاحيةٌ منفصلة، مطفأةٌ افتراضاً لغيره»
         "drivers.exceptional",
+        # **نطاقُ الدولة** (تطبيقُ المشرف ٢٠٢٦-١٢-٠٧، الأمرُ الثاني/١، SPEC §١٣٩-أ) — **ليست حسّاسة**: المشرفُ بافتراضه يملك الثلاثَ فيرى
+        # الكلّ كما كان، والحصرُ بمنحٍ صريح
+        "country.jo",
+        "country.ly",
+        "country.dz",
+        # **«منح هدية الحملة»** (الأمرُ الثاني/٢، §١٣٩-ب) — خارجَ افتراض `admin`: «بصلاحيّة»
+        "drivers.launch_gift",
     }
     assert permissions_service.DEFAULTS[UserRole.ADMIN] == (
         permissions_service.ALL - permissions_service.SENSITIVE
@@ -115,6 +122,7 @@ async def test_the_twelve_are_declared_and_admin_holds_them_all() -> None:
         AdminPermission.FACEBOOK_MANAGE,
         AdminPermission.STATS_VIEW,
         AdminPermission.DRIVERS_EXCEPTIONAL,
+        AdminPermission.LAUNCH_GIFT_GRANT,
     }
     assert permissions_service.DEFAULTS[UserRole.SUPPORT] == {
         AdminPermission.READ_ONLY,

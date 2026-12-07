@@ -14,6 +14,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // **الملحقُ قبل الجسر** — Capacitor يسجّل ملحقاتِ الحزمة عند الإنشاء، وما يُسجَّل بعده لا تراه الصفحة
         registerPlugin(AdminAlertsPlugin.class);
+        // **ما يخصّ الهاتف** (تطبيقُ المشرف ٠٧/١٢، البند ٣): القفلُ والاختصاراتُ والودجة
+        registerPlugin(AdminDevicePlugin.class);
         // **قنواتُ الفئات قبل أوّل إشعار** (SPEC §٨١/١١): قناةٌ لم تُنشأ تُسقط الإشعارَ إلى الاحتياطية بلا صوتها
         AdminChannels.ensure(this);
         super.onCreate(savedInstanceState);
@@ -24,18 +26,25 @@ public class MainActivity extends BridgeActivity {
         // **والأيقوناتُ فاتحةٌ دائماً** (قِيس على المحاكي ٢٠٢٦-١٠-٢٩): التطبيقُ ليليٌّ افتراضاً، والنمطُ التلقائيُّ يتبع وضعَ الهاتف —
         // فهاتفٌ بالوضع الفاتح يرسم أيقوناتٍ داكنةً فوق خلفيةٍ داكنةٍ فلا تُرى الساعةُ ولا البطارية
         EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));
+        // **قفلُ البصمة** (تطبيقُ المشرف ٠٧/١٢، البند ٣) — بعد الجسر، فغطاؤه فوق الصفحة لا تحتها
+        lock = new AppLock(this);
+        AdminDevicePlugin.lock = lock;
     }
+
+    private AppLock lock;
 
     /** <b>التطبيقُ أمامَ صاحبه</b> — الجرسُ يعرض ما يصل ويعزف صوتَه، فلا يرسمه {@link AdminAlertService} مرّةً ثانية. */
     @Override
     public void onResume() {
         super.onResume();
         AdminAlertsPlugin.inFront = true;
+        if (lock != null) lock.onResume();
     }
 
     @Override
     public void onPause() {
         super.onPause();
         AdminAlertsPlugin.inFront = false;
+        if (lock != null) lock.onPause();
     }
 }

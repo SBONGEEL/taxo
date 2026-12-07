@@ -17,7 +17,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate, Link } from "react-router-dom";
 
 import { getMyTotp } from "@/api/endpoints";
 import { AlertBell } from "@/components/AlertBell";
@@ -25,11 +25,12 @@ import { GlobalSearch } from "@/components/GlobalSearch";
 import { ACTIVITY_ALERTS } from "@/lib/alerts";
 import { useCountries } from "@/lib/countries";
 import { useCountry } from "@/lib/country";
-import { TRIP_CHATS_READ, useMyPermissions } from "@/lib/permissions";
+import { SECURITY_MANAGE, TRIP_CHATS_READ, useMyPermissions } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import { Icon, Wordmark } from "@/taxo2";
 import { HelpBox } from "@/components/ui/Help";
+import { watchCardTables } from "@/lib/card-tables";
 
 /** **صلاحيةُ «الملخّصات المالية»** (SPEC §٦٥-د/٧) — **لا يملكها أحدٌ افتراضاً ولا المشرفُ الكامل**، فبندُها يُرسم لمن مُنحها بالاسم وحدَه
  *  (`useMyPermissions` — بندٌ لا يُرسم قبل الجواب ولا يظهر ثمّ يختفي). **والدورُ لا يقولها**: `adminOnly` يرسم البندَ لكلِّ `admin`، وأكثرُهم يُردّ عنها. */
@@ -186,6 +187,8 @@ export const GROUPS: NavGroup[] = [
       { label: "المستخدمون والصلاحيات", icon: "manage_accounts", to: "/users" },
       { label: "سجل التدقيق", icon: "history", to: "/audit" },
       { label: "الأمان", icon: "shield", to: "/security" },
+      { label: "أجهزة الموظّفين", icon: "smartphone", to: "/staff-devices", permission: SECURITY_MANAGE },
+      { label: "تطبيق المشرف", icon: "download", to: "/admin-app" },
     ],
   },
   {
@@ -232,6 +235,15 @@ export function useNavAccess(): (to: string) => boolean {
     return found !== null && allowed(found.item, { roles: user?.roles, isAdmin, held });
   };
 }
+
+/** **شريطُ التنقّل السفليّ على الهاتف** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً — تطبيقُ المشرف، البند ١): الصفحاتُ اليوميّةُ بإبهامٍ واحد،
+ *  و«القائمة» تفتح الدرج. **كلُّ لسانٍ يمرّ بشرط القائمة نفسِه** (`allowed`) — فلا يرى الموظّفُ لساناً لصفحةٍ لا يملكها. */
+const TABS: { label: string; icon: string; to: string }[] = [
+  { label: "الرئيسيّة", icon: "home", to: "/overview" },
+  { label: "المراجعة", icon: "fact_check", to: "/drivers/review" },
+  { label: "الإشعارات", icon: "notifications", to: "/alerts" },
+  { label: "الرحلات", icon: "map", to: "/live-map" },
+];
 
 /** **تطبيعُ البحث**: بلا تشكيلٍ ولا تطويل، والهمزاتُ ألفٌ والتاءُ المربوطةُ هاء — «الاعطال» تجد «الأعطال». */
 function fold(text: string): string {
@@ -424,11 +436,18 @@ export function Shell({
   // **درجُ القائمة على الهاتف** — يُغلق بالتنقّل، وبالنقر خارجه، وبـEsc
   const [menu, setMenu] = useState(false);
   const nav = useRef<HTMLElement | null>(null);
+  // **الجداولُ الخامُ بطاقاتٌ على الهاتف** (`lib/card-tables.ts`) — يكتب اسمَ العمود على كلِّ خليّة
+  const page = useRef<HTMLElement | null>(null);
+  useEffect(() => (page.current ? watchCardTables(page.current) : undefined), []);
   // **مربّعُ البحث في القائمة** (البند ١٣/٢) — يُصفّي البنودَ باسمها، ويفتح كلَّ قسمٍ فيه نتيجة
   const [query, setQuery] = useState("");
   // **الأقسامُ تُطوى** (البند ١٣/٣) — وما فيه الصفحةُ المفتوحةُ مفتوحٌ دائماً
   const [folded, setFolded] = useState<Set<string>>(readFolded);
   const active = locate(pathname)?.group.id ?? null;
+  const tabs = TABS.filter((tab) => {
+    const found = locate(tab.to);
+    return found !== null && allowed(found.item, { roles: user?.roles, isAdmin, held });
+  });
   const toggleGroup = (id: string) =>
     setFolded((current) => {
       const next = new Set(current);
@@ -646,7 +665,7 @@ export function Shell({
 
         <FactorReminder />
 
-        <main className="ad-page safe-bottom">
+        <main ref={page} className="ad-page safe-bottom">
           <div className="ad-page-head">
             <div className="ad-page-titles">
               <Crumbs title={title} />
@@ -658,6 +677,23 @@ export function Shell({
           </div>
           {children}
         </main>
+        {tabs.length ? (
+          <nav className="ad-tabbar safe-bottom" aria-label="التنقّل السريع" data-testid="tabbar">
+            {tabs.map((tab) => {
+              const on = pathname === tab.to || pathname.startsWith(`${tab.to}/`);
+              return (
+                <Link key={tab.to} to={tab.to} className={on ? "ad-tab on" : "ad-tab"} aria-current={on ? "page" : undefined}>
+                  <Icon name={tab.icon} fill={on} />
+                  <span>{tab.label}</span>
+                </Link>
+              );
+            })}
+            <button type="button" className="ad-tab" onClick={() => setMenu(true)} aria-expanded={menu} aria-controls="ad-side">
+              <Icon name="menu" />
+              <span>القائمة</span>
+            </button>
+          </nav>
+        ) : null}
       </div>
     </div>
   );

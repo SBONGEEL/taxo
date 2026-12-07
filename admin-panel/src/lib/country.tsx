@@ -69,7 +69,11 @@ export function CountryProvider({
   const { rows } = useCountries();
   // **سوقٌ محفوظٌ لم يعد موجوداً يعود إلى الافتراض** — حين يُعرف الموجودُ من الخلفية لا قبلها
   useEffect(() => {
-    if (rows && !rows.some((row) => row.country_code === country)) setStored(fallback);
+    // **ولا إلى دولةٍ خارج نطاق الموظّف** (تطبيقُ المشرف ٠٧/١٢، الأمرُ الثاني/١): القائمةُ تصل مقصورةً على ما يملك، فإن لم يكن
+    // الافتراضُ فيها فأوّلُها
+    if (rows && rows.length && !rows.some((row) => row.country_code === country)) {
+      setStored(rows.some((row) => row.country_code === fallback) ? fallback : rows[0].country_code);
+    }
   }, [rows, country, fallback]);
 
   const setCountry = useCallback((next: CountryCode) => {

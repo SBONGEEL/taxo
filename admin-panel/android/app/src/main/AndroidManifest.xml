@@ -49,6 +49,19 @@
             </intent-filter>
         </service>
 
+        <!-- **ودجةُ «اليوم»** (تطبيقُ المشرف ٠٧/١٢، البند ٣) — أرقامُ الرئيسيّة على الشاشة الرئيسيّة -->
+        <receiver
+            android:name=".TodayWidget"
+            android:exported="false"
+            android:label="TAXO · اليوم">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today_info" />
+        </receiver>
+
         <!-- **«مقروء» على الإشعار** — يطويه ويرسل رمزَه، ولا يفتح شيئاً -->
         <receiver
             android:name=".AdminAlertReadReceiver"

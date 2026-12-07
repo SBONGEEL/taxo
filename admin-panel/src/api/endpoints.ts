@@ -4,7 +4,10 @@
  * يستدعيها أحد تُصدّق نفسها ثم تُكتشف خاطئةً حين تُستعمل أول مرة.
  */
 
-import type { CommitmentRule, CommitmentReportRow, DutyDayAdmin, LaunchCampaignAdmin, LaunchAlignPlan, LaunchGrantRow, RiderPerks, PartnerCoupon, CaptainDiscounts } from "@/api/types";
+import type {
+  AdminAppInfo,
+  LaunchGift,
+  StaffDevice, CommitmentRule, CommitmentReportRow, DutyDayAdmin, LaunchCampaignAdmin, LaunchAlignPlan, LaunchGrantRow, RiderPerks, PartnerCoupon, CaptainDiscounts } from "@/api/types";
 export type { CommitmentRule, CommitmentReportRow, DutyDayAdmin, LaunchCampaignAdmin, LaunchAlignPlan, LaunchGrantRow, RiderPerks, PartnerCoupon, CaptainDiscounts };
 import { API_URL, api, tokens, upload } from "@/api/client";
 import type { UploadOptions } from "@/api/client";
@@ -439,6 +442,27 @@ export const verifyRecoveryCode = (recovery_code: string) =>
 
 export const disableTotp = (proof: { password: string; code?: string; recovery_code?: string }) =>
   api.del<void>("/auth/me/totp", { body: proof });
+
+/** **هديةُ حملة الإطلاق من حساب الكبتن** (تطبيقُ المشرف ٠٧/١٢، الأمرُ الثاني/٢) */
+export const readLaunchGift = (driverId: string) => api.get<LaunchGift>(`/admin/drivers/${driverId}/launch-gift`);
+export const grantLaunchGift = (driverId: string, body: { reason: string | null }) =>
+  api.post<LaunchGift>(`/admin/drivers/${driverId}/launch-gift`, body);
+export const undoLaunchGift = (driverId: string, body: { reason: string | null }) =>
+  api.post<LaunchGift>(`/admin/drivers/${driverId}/launch-gift/undo`, body);
+
+/** **تطبيقُ المشرف — التنزيلُ المحميّ** (تطبيقُ المشرف ٠٧/١٢، البند ٤): معلوماتُ الحزمة، والحزمةُ نفسُها بالجلسة إلى `blob:` */
+export const getAdminApp = () => api.get<AdminAppInfo>("/admin/admin-app");
+export async function adminAppApkBlob(): Promise<string> {
+  const answer = await fetch(`${API_URL}/admin/admin-app/apk`, {
+    headers: { Authorization: `Bearer ${tokens.access() ?? ""}` },
+  });
+  if (!answer.ok) throw new Error("تعذّر تنزيل الحزمة");
+  return URL.createObjectURL(await answer.blob());
+}
+
+/** **أجهزةُ الموظّفين** (تطبيقُ المشرف ٠٧/١٢، البند ٥) — الجلساتُ الحيّةُ للطاقم، وإلغاءُ واحدةٍ يُخرج جهازَها في لحظته */
+export const listStaffDevices = () => api.get<StaffDevice[]>("/admin/staff-devices");
+export const revokeStaffDevice = (id: string) => api.post<void>(`/admin/staff-devices/${id}/revoke`);
 
 export const getSecurityPolicy = () => api.get<SecurityPolicy>("/admin/security");
 
