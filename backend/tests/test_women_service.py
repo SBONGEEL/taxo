@@ -499,9 +499,9 @@ async def test_admin_stamps_the_gender_and_it_is_audited(
 
     assert user.gender is Gender.FEMALE
     assert user.gender_verified_at is not None
-    # القيدُ يحمل أسماء الحقول لا قيمها، كبقية كتابات اللوحة
-    assert entry.details == {"fields": ["gender", "gender_verified_at"]}
-    assert "female" not in str(entry.details)
+    # **القيدُ يحمل القديمَ والجديد** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢ — «من، متى، القديم، الجديد») — نقضٌ صريحٌ لـ«الأسماءُ لا القيم» هنا
+    assert entry.details["fields"] == ["gender", "gender_verified_at"]
+    assert entry.details["changes"] == {"gender": {"from": None, "to": "female"}}
 
 
 async def test_support_cannot_stamp_a_gender(

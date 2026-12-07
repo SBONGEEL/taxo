@@ -159,8 +159,8 @@ export function UsersScreen() {
         )}
       />
 
-      {/* **موظّفٌ جديد** (البند ١٠) — والخادمُ يحرسه (`permissions.manage`) */}
-      <StaffCreateCard labels={PERMISSION_LABEL} onDone={(message) => { setDone(message); void load(); }} />
+      {/* **موظّفٌ جديد** (البند ١٠) — للمالك وحدَه، والخادمُ يحرسه (`OwnerUser`) */}
+      {owner ? <StaffCreateCard labels={PERMISSION_LABEL} onDone={(message) => { setDone(message); void load(); }} /> : null}
       <PermissionsMatrix onError={setError} onDone={setDone} owner={owner} />
       {/* **حسابُ المراجع ينشئه المالكُ بيده** (SPEC §٨٢-ب/٥) — والخادمُ يحرسه (`OwnerUser`) */}
       {owner ? <ReviewersCard onDone={setDone} /> : null}

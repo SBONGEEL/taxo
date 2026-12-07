@@ -335,8 +335,11 @@ async def test_no_route_grants_a_role(client, admin_headers) -> None:
     # الدورَ المقابل ويثبت كلمتَه — وصفُّ الكبتن `pending` يمرّ بموافقته القائمة
     # **وبابٌ رابعٌ بأمر المالك** (٢٠٢٦-١١-١٢، SPEC §١٠٠-ب/٥): حسابُ بائع البطاقات **ينشئه المالكُ من اللوحة** (`OwnerUser`)،
     # **بدور `card_seller` وحدَه** ومربوطاً بمحلّ — لا يمنح دوراً لحسابٍ قائم ولا دوراً غيرَه
+    # **وبابٌ خامسٌ بأمر المالك** (٢٠٢٦-١٢-٠٧، SPEC §١٢٨): حسابُ موظّفٍ **ينشئه المالكُ من اللوحة** (`OwnerUser`)، **بدور مشرفٍ أو دعمٍ أو
+    # مراجعِ تحويلات** — حسابٌ جديدٌ لا دورٌ لحسابٍ قائم، ولا مالكَ منه
     assert sorted(writers) == [
-        "services/auth/base.py", "services/card_sellers.py", "services/role_enrollment.py", "services/transfers.py",
+        "services/auth/base.py", "services/card_sellers.py", "services/role_enrollment.py", "services/staff_accounts.py",
+        "services/transfers.py",
     ], writers
 
 

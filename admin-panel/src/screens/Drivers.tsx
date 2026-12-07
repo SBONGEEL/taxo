@@ -614,6 +614,8 @@ export function DriverDrawer({
   const error = form.message;
   const setError = form.setMessage;
   const [reason, setReason] = useState("");
+  // **سببُ إعادة الجنس من «أنثى»** (البند ١٢) — يظهر حقلُه حين يلزم، ويُرسَل مع النقرة
+  const [genderReason, setGenderReason] = useState("");
   // **تاريخُ كلِّ مستندٍ على حدة** (البند ب) — يُبتدأ ممّا أقرّه الكبتن ويُرسَل
   // مع البتّة. ومفتاحُه معرّفُ المستند لا نوعُه: الدرجُ يعرض المستنداتِ كلَّها.
   const [expiry, setExpiry] = useState<Record<string, string>>({});
@@ -924,13 +926,18 @@ export function DriverDrawer({
                   <button
                     key={value}
                     type="button"
-                    disabled={busy}
+                    disabled={busy || (row.gender === "female" && value !== "female" && genderReason.trim().length < 3)}
                     aria-pressed={row.gender_verified && row.gender === value}
                     onClick={() =>
                       void run(
-                        () => setDriverGender(row.driver_id, value),
+                        () =>
+                          setDriverGender(
+                            row.driver_id,
+                            value,
+                            row.gender === "female" && value !== "female" ? genderReason.trim() : undefined,
+                          ),
                         `ثُبّت الجنس: ${GENDER_LABEL[value]}`,
-                      )
+                      ).then(() => setGenderReason(""))
                     }
                     className={cn(
                       "ad-btn ad-btn-sm ad-btn-secondary",
@@ -941,6 +948,13 @@ export function DriverDrawer({
                   </button>
                 ))}
               </div>
+              {row.gender === "female" ? (
+                <Field
+                  label="سببُ الإعادة إلى «ذكر» (يُلغي وضعَ السائقة للنساء — مطلوبٌ لزرّ «ذكر»)"
+                  value={genderReason}
+                  onChange={(event) => setGenderReason(event.target.value)}
+                />
+              ) : null}
               <p className="ad-box-hint">
                 يُقرأ من الهوية المرفوعة أعلاه، لا من قول صاحبه: بلا ختمِ مشرفٍ
                 يصير بلوغُ صفة «سائقة للنساء» كتابةَ كلمةٍ في حقل. والضبطُ لا

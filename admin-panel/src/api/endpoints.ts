@@ -648,10 +648,12 @@ export const passDriverInspection = (driverId: string) =>
 export const clearDriverInspection = (driverId: string) =>
   api.del<{ id: string }>(`/admin/drivers/${driverId}/inspection`);
 
-export const setDriverGender = (driverId: string, gender: Gender) =>
+/** **و`reason` حين يعود الجنسُ من «أنثى»** — الخادمُ يشترطه (قرارُ ٢٠٢٦-٠٨-١٣، إلغاءُ الوضع النسائيّ)، **وكانت اللوحةُ لا ترسله
+ *  فيُردّ الطلبُ ولا يعود «ذكر»** (أمرُ ٢٠٢٦-١٢-٠٧، البند ١٢). */
+export const setDriverGender = (driverId: string, gender: Gender, reason?: string) =>
   api.put<{ id: string; status: DriverStatus }>(
     `/admin/drivers/${driverId}/gender`,
-    { gender },
+    reason ? { gender, reason } : { gender },
   );
 
 // ------------------------------------------------------------ المالية

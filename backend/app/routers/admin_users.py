@@ -609,6 +609,7 @@ async def set_driver_gender(
             "سببُ المخالفة مطلوب — فهو ما يُقرأ في سجل التدقيق بعد شهر"
         )
 
+    before = user.gender
     user.gender = payload.gender
     user.gender_verified_at = datetime.now(UTC)
     await audit.record(
@@ -617,6 +618,8 @@ async def set_driver_gender(
         action=AuditAction.UPDATE,
         entity_type="user",
         entity_id=user.id,
+        # **القديمُ والجديد** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢: «من، متى، القديم، الجديد») — ينقض «الأسماءُ لا القيم» هنا بأمره
+        changes={"gender": {"from": before.value if before else None, "to": payload.gender.value}},
         # **والسببُ يُكتب حيث يُلغى وضعٌ لا حيث يُثبَّت حقل**: قاعدةُ «الأسماءُ
         # لا القيم» تُستثنى للسببِ المكتوب وحده (الإيقاف، الحظر، إطفاءُ حارس)
         details=(
