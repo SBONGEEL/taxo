@@ -40,7 +40,8 @@ async def test_admin_sets_rider_city_from_his_country_and_it_is_audited(
                 select(AdminAuditLog).where(AdminAuditLog.entity_type == "user", AdminAuditLog.entity_id == user_id)
             )
         ).all()
-        assert any((entry.changes or {}).get("city_id", {}).get("after") == amman for entry in row)
+        # `audit.record` يدمج `changes` في `details["changes"]` — لا عمودَ لها
+        assert any(((entry.details or {}).get("changes") or {}).get("city_id", {}).get("after") == amman for entry in row)
 
     # **ولا يكتبها الراكبُ في غيره**
     assert (await client.put(f"/admin/users/{user_id}/city", json={"city_id": amman}, headers=auth(rider))).status_code == 403
