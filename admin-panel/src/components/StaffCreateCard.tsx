@@ -22,7 +22,7 @@ export function StaffCreateCard({ onDone, labels }: { onDone: (message: string) 
   const [granted, setGranted] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [made, setMade] = useState<{ username: string; secret: string } | null>(null);
+  const [made, setMade] = useState<{ username: string; once: string } | null>(null);
 
   async function submit() {
     setBusy(true);
@@ -35,7 +35,7 @@ export function StaffCreateCard({ onDone, labels }: { onDone: (message: string) 
         country_code: market,
         permissions: [...granted],
       });
-      setMade({ username: answer.username, secret: answer.temporary_password });
+      setMade({ username: answer.username, once: answer.temporary_password });
       setName("");
       setUsername("");
       setGranted(new Set());
@@ -68,10 +68,10 @@ export function StaffCreateCard({ onDone, labels }: { onDone: (message: string) 
             اسمُ المستخدم: <b dir="ltr">{made.username}</b>
           </span>
           <span className="text-13">
-            الكلمةُ المؤقّتة (تُعرض مرّةً واحدة — سلّمها له، ويغيّرها عند أوّل دخول): <b dir="ltr">{made.secret}</b>
+            الكلمةُ المؤقّتة (تُعرض مرّةً واحدة — سلّمها له، ويغيّرها عند أوّل دخول): <b dir="ltr">{made.once}</b>
           </span>
           <div>
-            <Button variant="secondary" onClick={() => void navigator.clipboard?.writeText(made.secret)}>
+            <Button variant="secondary" onClick={() => void navigator.clipboard?.writeText(made.once)}>
               انسخ الكلمة
             </Button>
           </div>
