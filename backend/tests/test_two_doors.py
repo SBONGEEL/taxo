@@ -152,6 +152,11 @@ def test_every_multi_door_computed_payload_is_classified() -> None:
 
 #: التصنيفُ بعلّته — والعلّةُ نصٌّ يُقرأ لا مجرّد وجودٍ في قائمة.
 CLASSIFIED: dict[str, str] = {
+    # ✅ بانٍ واحد — قنواتُ رمز التحقّق (SPEC §١٣٧)
+    "OtpChannelsOut": (
+        "بانٍ واحد: `otp_channels.overview` يخدم بابَي القراءة والحفظ (`GET`/`PUT /admin/providers/otp-channels/{country}`). "
+        "**و`sms` حالُ هاتف البوّابة تُقرأ لحظتَها** لا تُحسب، **وفراغُه حال**: لا عقدَ رسائل."
+    ),
     # ✅ مصدرٌ واحد — بطاقةُ الاعتماد الاستثنائيّ (SPEC §١٢٣/٤)
     "ExceptionalOut": (
         "بانٍ واحد: `admin_exceptional._out` يخدم أبوابَه الستّة (القراءة والاعتماد والإكمال والتجميد وفكُّه والمتابعة). "

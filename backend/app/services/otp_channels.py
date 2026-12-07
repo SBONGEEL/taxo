@@ -129,13 +129,22 @@ async def save_plan(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """يحفظ الترتيب ويعيد (القديم، الجديد) للتدقيق — والـcommit للراوتر."""
     clean = clean_plan(entries)
-    row = await session.get(OtpChannelSetting, country, with_for_update=True)
-    before: list[dict[str, Any]] = list(row.channels) if row is not None else []
-    if row is None:
-        session.add(OtpChannelSetting(country_code=country, channels=clean, updated_by=admin_id))
-    else:
-        row.channels = clean
-        row.updated_by = admin_id
+    # **صفٌّ غائبٌ لا يُقفل**: حفظان أوّلان معاً كلاهما يرى «لا صفّ» فيُدرجان ويسقط أحدُهما بخطأ تفرّد. فيُكتب الصفُّ فارغاً بلا تعارض
+    # أوّلاً، **ثمّ يُقفل** — فيرى الثاني ما كتبه الأوّلُ قيمةً «قبلاً» في التدقيق، لا القيمةَ التي قرأها قبل أن يُكتب فوقها
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    await session.execute(
+        pg_insert(OtpChannelSetting)
+        .values(country_code=country, channels=[], updated_by=admin_id)
+        .on_conflict_do_nothing(index_elements=["country_code"])
+    )
+    row = await session.get(
+        OtpChannelSetting, country, with_for_update=True, populate_existing=True
+    )
+    assert row is not None
+    before: list[dict[str, Any]] = list(row.channels or [])
+    row.channels = clean
+    row.updated_by = admin_id
     await session.flush()
     return before, clean
 
