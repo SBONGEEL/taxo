@@ -169,11 +169,11 @@ export const GROUPS: NavGroup[] = [
     items: [
       { label: "السفراء والمميّزون والأيّامُ المجّانيّة", icon: "workspace_premium", to: "/subscriptions/gifts" },
       // **صفحاتُ التحفيز** (البند ٣-ب، ٢٠٢٦-١٢-٠٧) — كانت داخل «الإشعارات الجماعية»؛ وللمشرف العامّ كما كانت
-      { label: "الكوبونات والعروض", icon: "local_offer", to: "/promo-codes", adminOnly: true },
+      { label: "الكوبونات والعروض", icon: "confirmation_number", to: "/promo-codes", adminOnly: true },
       { label: "الإحالات", icon: "share", to: "/referrals", adminOnly: true },
-      { label: "المهامّ والمستويات", icon: "military_tech", to: "/levels", adminOnly: true },
-      { label: "أهداف الكباتن", icon: "flag_circle", to: "/driver-goals", adminOnly: true },
-      { label: "النقاط والولاء", icon: "loyalty", to: "/points", adminOnly: true },
+      { label: "المهامّ والمستويات", icon: "star", to: "/levels", adminOnly: true },
+      { label: "أهداف الكباتن", icon: "trophy", to: "/driver-goals", adminOnly: true },
+      { label: "النقاط والولاء", icon: "card_membership", to: "/points", adminOnly: true },
       { label: "فيسبوك", icon: "thumb_up", to: "/facebook", permission: FACEBOOK_MANAGE },
       { label: "الموقع", icon: "language", to: "/site", adminOnly: true },
     ],
