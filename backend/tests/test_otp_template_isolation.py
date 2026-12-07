@@ -110,12 +110,29 @@ async def test_the_code_on_the_wire_is_the_code_that_was_stored(
 
 async def test_challenge_passes_the_purpose_and_never_decides_it() -> None:
     """**الطبقةُ الوسطى تمرّر ولا تقرّر** — وإلا صار للغرض مصدران."""
+    import ast
     import inspect
+    import textwrap
 
-    source = inspect.getsource(verification.challenge)
-    # كلُّ استدعاءٍ لـ issue داخلها يمرّر الغرضَ الذي وصلها
-    assert source.count("otp.issue(") == source.count("purpose=purpose")
-    assert "purpose=OtpTemplatePurpose" not in source
+    # **بابُ التحدّي ثلاثُ دوالّ** منذ ارتداد البريد (أمرُ المالك ٢٠٢٦-١٢-٠٧): الغلافُ، ومنطقُ القنوات، والإرسالُ إلى البريد.
+    # **والقاعدةُ لكلِّ `otp.issue(` في أيٍّ منها**: يمرّر الغرضَ الذي وصله (`purpose=purpose`) — بالشجرة لا بعدِّ النصّ،
+    # فالعدُّ كسرته الدالّةُ الثالثةُ وهي سليمة (تُمرَّر إليها `purpose=purpose` ولا تُصدر رمزاً بنفسها هناك).
+    issues = 0
+    for fn in (verification.challenge, verification._challenge, verification._send_to_email):
+        source = textwrap.dedent(inspect.getsource(fn))
+        assert "purpose=OtpTemplatePurpose" not in source, fn.__name__
+        for node in ast.walk(ast.parse(source)):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "issue"
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "otp"
+            ):
+                issues += 1
+                passed = {k.arg: k.value for k in node.keywords}
+                assert isinstance(passed.get("purpose"), ast.Name) and passed["purpose"].id == "purpose", fn.__name__
+    assert issues >= 3
 
 
 def _purposes_by_endpoint() -> dict[str, list[str]]:

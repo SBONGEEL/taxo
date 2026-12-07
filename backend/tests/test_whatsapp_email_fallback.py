@@ -133,6 +133,10 @@ async def test_a_known_down_session_is_not_knocked_and_returns_by_itself(
     # **عادت الجلسة** — المهمّةُ الدوريةُ تكتب `linked` فيعود الرمزُ إلى واتساب
     await redis.set(WHATSAPP_STATE_KEY, "linked")
     await fast_forward_otp_cooldown(E164)
+    # **والمهلةُ الحقيقيةُ في `otp_limits.RESEND_KEY`** (انظر `fast_forward_email_cooldown`) — والمساعدُ يمسح صداها وحدَه
+    from app.services import otp_limits
+
+    await redis.delete(otp_limits.RESEND_KEY.format(phone=E164))
     back = await client.post(
         "/auth/challenge", json={"phone": PHONE, "country_code": "JO", "email": ADDRESS}
     )

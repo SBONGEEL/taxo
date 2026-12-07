@@ -152,6 +152,11 @@ def test_every_multi_door_computed_payload_is_classified() -> None:
 
 #: التصنيفُ بعلّته — والعلّةُ نصٌّ يُقرأ لا مجرّد وجودٍ في قائمة.
 CLASSIFIED: dict[str, str] = {
+    # ✅ مصدرٌ واحد — بطاقةُ الاعتماد الاستثنائيّ (SPEC §١٢٣/٤)
+    "ExceptionalOut": (
+        "بانٍ واحد: `admin_exceptional._out` يخدم أبوابَه الستّة (القراءة والاعتماد والإكمال والتجميد وفكُّه والمتابعة). "
+        "**و`expires_at` يُقرأ من `drivers.approval_expires_at`** لا يُحسب، **وفراغُه حال**: اعتمادٌ دائمٌ أو لا اعتمادَ استثنائيّ."
+    ),
     # ✅ مصدرٌ واحد — خصمُ الكباتن (SPEC §١١٣-ب)
     "CaptainDiscountOut": (
         "بانٍ واحد: `GET` و`PUT /admin/taxo-cards/captain-discount` يقرأ `captain_cards.state` والكتابةُ تردّ القيمةَ التي حفظها `captain_cards.save_discount` نفسَها — حقلٌ واحد. "

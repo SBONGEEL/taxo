@@ -200,8 +200,9 @@ async def expire_temporary(session: AsyncSession, redis: Redis, *, now: datetime
     ).all()
     count = 0
     for driver in rows:
-        driver.approval_expires_at = None
         await freeze(session, driver=driver, actor=None, reason=TEMPORARY_ENDED_REASON, automatic=True)
+        # **بعد التجميد لا قبله**: `freeze` يقفل الصفَّ ويعيد قراءتَه (`populate_existing`) فيمحو ما كُتب قبله
+        driver.approval_expires_at = None
         await session.commit()
         await notifications.publish_account_frozen(
             session, redis, user_id=driver.user_id, reason=TEMPORARY_ENDED_REASON, documents=False
