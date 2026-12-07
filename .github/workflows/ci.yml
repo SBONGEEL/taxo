@@ -687,3 +687,58 @@ jobs:
               --title "${{ github.ref_name }}" \
               --notes "التجريبيّتان من ${{ github.sha }} (\`.test\`). **وحزمتا صفحة التحميل تُرفقان هنا من Google Play بتوقيعه** (§٧٩)."
           fi
+
+  # **حزمةُ تطبيق المشرف بلا وسم** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً — تطبيقُ المشرف، البند ٤، SPEC §١٣٩): الوسمُ إصدارٌ لحزم الناس الأربع،
+  # وتطبيقُ المشرف خاصٌّ لا يذهب إلى Play ويُوزَّع من صفحةٍ محميّةٍ في اللوحة — **فلا يُعلَّق بإصدارٍ عامّ، ولا يُبنى على جهاز أحد**
+  # («ما يُنشر = ما بناه CI»). يجري **بالتشغيل اليدويّ وحدَه** ويرفع الحزمةَ أثراً خاصّاً ليومٍ واحد، ثمّ
+  # `scripts/publish-admin-apk.sh` يتحقّق من بصمة الشهادة قبل نشرها.
+  admin-apk:
+    name: حزمةُ تطبيق المشرف (يدويّاً)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: البناءُ والتوقيعُ بمفتاح المشرف
+        env:
+          GS_B64: ${{ secrets.GOOGLE_SERVICES_B64 }}
+          ADMIN_KS_B64: ${{ secrets.ADMIN_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/taxo-admin.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ADMIN_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ADMIN_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ADMIN_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          for v in GS_B64 ADMIN_KS_B64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS; do
+            [ -n "$(eval echo \"\$$v\")" ] || { echo "SECRET_MISSING $v — حزمةُ المشرف"; exit 1; }
+          done
+          printf '%s' "$ADMIN_KS_B64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+          [ -s "$ANDROID_KEYSTORE_PATH" ] || { echo "✗ مخزنُ المشرف فارغٌ بعد فكِّ الترميز."; exit 1; }
+          printf '%s' "$GS_B64" | base64 -d > admin-panel/android/app/google-services.json
+          ( cd admin-panel && npm ci --silent )
+          flavor="$(node -e "import('./tools/channels.mjs').then(m=>process.stdout.write(m.TABLE.channels['public'].gradleFlavor))")"
+          task="assemble$(printf '%s' "$flavor" | sed 's/^./\U&/')Release"
+          TAXO_CHANNEL=public node tools/build-channel.mjs admin-panel
+          ( cd admin-panel && TAXO_CHANNEL=public npx cap sync android )
+          ( cd admin-panel/android && TAXO_CHANNEL=public sh gradlew "$task" --no-daemon -q )
+          f="admin-panel/android/app/build/outputs/apk/$flavor/release/app-$flavor-release.apk"
+          [ -f "$f" ] || { echo "APK_MISSING $f"; exit 1; }
+          APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort | tail -1)"
+          "$APKSIGNER" verify --print-certs "$f" | grep -Ei 'SHA-256 digest|Signer #1 certificate DN'
+          mkdir -p out && cp "$f" out/taxo-admin.apk
+          "$ANDROID_HOME"/build-tools/*/aapt2 dump badging out/taxo-admin.apk 2>/dev/null | head -1 || true
+          rm -f "$ANDROID_KEYSTORE_PATH"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taxo-admin-apk
+          path: out/taxo-admin.apk
+          retention-days: 1
