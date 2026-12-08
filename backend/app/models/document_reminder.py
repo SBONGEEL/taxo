@@ -52,6 +52,9 @@ class DocumentReminderSetting(Base):
     max_days: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("7"))
     skip_if_manual: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     last_run_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    #: **حساباتُ التجربة مشمولةٌ حتى هذا اليوم** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثاني، البند ٣): يُكتب في أوّل تشغيلٍ آليّ = يومُه + يومان
+    #: — ثلاثةُ أيّامٍ يراها المالك — **ثم تُستثنى آليّاً**. والفارغُ = لم يجرِ بعد
+    test_accounts_until: Mapped[date | None] = mapped_column(Date, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )

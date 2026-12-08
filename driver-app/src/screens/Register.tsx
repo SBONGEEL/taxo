@@ -17,6 +17,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
 import { checkSignupPhone, registerAccount, startSignupChallenge } from "@/api/endpoints";
+import { forgetSource, pendingSource } from "@/lib/source";
 import { rememberAddRole } from "@/lib/add-role";
 import { CityField, useCities } from "@/components/city/CityField";
 import { deviceId } from "@/lib/device";
@@ -198,8 +199,10 @@ export function RegisterScreen() {
           accepted_policy_ids: agreed ? policyIds : [],
           referral_code: invite.trim() ? invite.trim() : undefined,
           city_id: city || undefined,
+          source: pendingSource(),
         }),
       );
+      forgetSource();
       navigate("/register/documents", { replace: true });
     } catch (caught) {
       // **رقمٌ له حسابُ راكب** (أمرُ المالك ٢٠٢٦-١١-٠٢): لا حسابَ ثانٍ — يُقاد إلى الدخول ورقمُه مكتوب، وكلمةُ مروره تضيف ملفَّ الكبتن (§21.6)

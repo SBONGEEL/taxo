@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
 from redis.asyncio import Redis
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import InvalidInput
@@ -30,6 +30,8 @@ from app.models.user import User
 #: «لا ليلاً أبداً» — حدودُ الساعة التي يقبلها الإعداد
 EARLIEST_HOUR = 9
 LATEST_HOUR = 20
+#: **أيّامُ حسابات التجربة في التذكير الآليّ** (أمرُ ٠٨/١٢ الثاني، البند ٣) — ثم تُستثنى
+TEST_ACCOUNT_DAYS = 3
 MAX_MANUAL = 2000
 
 
@@ -79,6 +81,7 @@ class Settings:
     max_days: int
     skip_if_manual: bool
     last_run_on: date | None
+    test_accounts_until: date | None = None
 
 
 DEFAULT = dict(enabled=True, hour=11, minute=0, max_days=7, skip_if_manual=True)
@@ -96,6 +99,7 @@ async def settings_for(session: AsyncSession, country: CountryCode) -> Settings:
         max_days=row.max_days,
         skip_if_manual=row.skip_if_manual,
         last_run_on=row.last_run_on,
+        test_accounts_until=row.test_accounts_until,
     )
 
 
@@ -230,6 +234,10 @@ async def run_daily(session: AsyncSession, redis: Redis | None, country: Country
         await session.commit()
         return 0
     row.last_run_on = local.date()
+    # **حساباتُ التجربة ثلاثةَ أيّامٍ ثم تُستثنى** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثاني، البند ٣): أوّلُ تشغيلٍ يكتب حدَّها، وما بعده يقرؤه
+    if row.test_accounts_until is None:
+        row.test_accounts_until = local.date() + timedelta(days=TEST_ACCOUNT_DAYS - 1)
+    include_tests = local.date() <= row.test_accounts_until
     day_start = local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
 
     candidates = (
@@ -242,6 +250,7 @@ async def run_daily(session: AsyncSession, redis: Redis | None, country: Country
                 Driver.exceptional_approved_at.is_(None),
                 User.deletion_due_at.is_(None),
                 User.is_blocked.is_(False),
+                true() if include_tests else User.is_test.is_(False),
             )
         )
     ).all()

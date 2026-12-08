@@ -96,16 +96,55 @@ async function readInstallReferrer(): Promise<void> {
   }
   try {
     const { referrer } = await installReferrer.get();
-    const code = clean(new URLSearchParams(referrer ?? "").get("taxo_ref"));
+    const params = new URLSearchParams(referrer ?? "");
+    const code = clean(params.get("taxo_ref"));
     if (code && !pendingInvite()) store(code);
+    // **رمزُ رابط التتبّع** (§١٤١) — في المُحيل نفسِه، ويُقرأ في السؤال الواحد نفسِه
+    rememberSource(params.get("taxo_src"));
     localStorage.setItem(REFERRER_READ, "1");
   } catch {
     /* خدمةُ المتجر لم تُجب — يُعاد السؤالُ في الفتح التالي */
   }
 }
 
+/** **رمزُ رابط التتبّع** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثاني، SPEC §١٤١): من أين جاء — يُرسل مع التسجيل مرّةً ثم يُنسى.
+ *  **ولا يُعرض ولا يُكتب باليد**: هو للنتائج لا لصاحب الحساب، والخلفيّةُ تُهمل ما لا تعرفه ولا ترفض التسجيل. */
+const SOURCE_KEY = "taxo.source";
+
+function rememberSource(raw: string | null | undefined): void {
+  const code = clean(raw);
+  if (!code) return;
+  try {
+    if (!localStorage.getItem(SOURCE_KEY)) localStorage.setItem(SOURCE_KEY, code);
+  } catch {
+    /* مخزنٌ مقفل — يضيع المصدرُ ولا يضيع التسجيل */
+  }
+}
+
+export function pendingSource(): string | undefined {
+  try {
+    return clean(localStorage.getItem(SOURCE_KEY)) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function forgetSource(): void {
+  try {
+    localStorage.removeItem(SOURCE_KEY);
+  } catch {
+    /* لا شيء */
+  }
+}
+
 /** **يُسجَّل مرّةً عند الإقلاع** قبل أيِّ شاشة — كـ`listenForHandoff`. */
 export function listenForInvite(): void {
+  // ومن فتح التطبيقَ على الويب برابطٍ فيه `?src=` — كالمُحيل تماماً
+  try {
+    rememberSource(new URLSearchParams(window.location.search).get("src"));
+  } catch {
+    /* لا شيء */
+  }
   void App.addListener("appUrlOpen", ({ url }) => adoptUrl(url)).catch(() => undefined);
   void App.getLaunchUrl()
     .then((launch) => {

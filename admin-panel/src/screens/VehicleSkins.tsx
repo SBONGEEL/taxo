@@ -325,10 +325,10 @@ export function VehicleSkinsScreen() {
         ) : null}
 
         {isAdmin ? (
-          <section className="mb-18 grid grid-cols-2 gap-18 rounded-16 border border-line bg-surface p-18">
+          <section className="mb-18 grid grid-cols-1 gap-18 rounded-16 border border-line bg-surface p-18 lg:grid-cols-2">
             <div>
               <h2 className="mb-14 text-16 font-bold text-ink">مركبةٌ جديدة</h2>
-              <div className="grid grid-cols-2 gap-12">
+              <div className="grid grid-cols-1 gap-12 sm:grid-cols-2">
                 <Field
                   label="الاسم"
                   name="name"

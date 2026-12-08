@@ -86,6 +86,7 @@ from app.schemas.security import (
 from app.services import markets, test_markets
 from app.services import verification_campaign
 from app.services import rider_photo
+from app.services import acquisition
 from app.services import (
     admin_credentials,
     device_logins,
@@ -357,6 +358,8 @@ async def register(
     # **في المعاملة نفسِها**: حسابٌ يولد وموافقتُه معه، **أو لا يولد** —
     # وصفٌّ بلا موافقةٍ لا يُعرف بعد شهرٍ أوافق صاحبُه أم أفلت من البوّابة.
     await policies_service.record_consent(session, user=user, policies=accepted)
+    # **من أين جاء** (§١٤١) — في المعاملة نفسِها، ورمزٌ مجهولٌ لا يُسقط التسجيل
+    await acquisition.attach_source(session, user, payload.source)
     await session.commit()
     await session.refresh(user)
 
@@ -457,6 +460,7 @@ async def register_with_email(
     user = await password_strategy.register_with_email(
         session, payload, phone=phone, email=email
     )
+    await acquisition.attach_source(session, user, payload.source)
     await session.commit()
     await session.refresh(user)
 

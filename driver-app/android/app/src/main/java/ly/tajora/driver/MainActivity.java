@@ -50,6 +50,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PermissionsPlugin.class);
         // **المُطلِق** (SPEC §١٠٣ المرحلة A/4–6، 10) — الاختصاراتُ والبلاطةُ والأداةُ تحمل فعلاً ينفّذه الويب
         registerPlugin(LauncherPlugin.class);
+        // **مُحيلُ التثبيت** — رمزُ رابط التتبّع `/k/<الرمز>` (§١٤١)
+        registerPlugin(InstallReferrerPlugin.class);
         // **القنواتُ قبل أوّل إشعار** (§٦١-ل/٣): ما يصل والتطبيقُ مغلقٌ يرسمه النظامُ
         // بقناته، **وقناةٌ لم تُنشأ تُسقطه إلى الاحتياطية بلا صوتها**
         TaxoChannels.ensure(this);

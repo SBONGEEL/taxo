@@ -143,7 +143,7 @@ async def test_manual_reminder_names_whats_missing_and_skips_the_complete(
 async def test_daily_reminder_once_per_day_after_its_hour_and_stops(
     client: AsyncClient, admin_headers: dict, session_factory
 ) -> None:
-    first, second, _ = await _three(client, session_factory)
+    first, second, third = await _three(client, session_factory)
     redis = get_redis_client()
 
     async with session_factory() as session:
@@ -191,6 +191,21 @@ async def test_daily_reminder_once_per_day_after_its_hour_and_stops(
 
     summary = (await client.get("/admin/document-reminders/JO/summary", headers=admin_headers)).json()
     assert summary["sent_auto"] == 4 and summary["sent_manual"] == 1 and summary["drivers_reminded"] == 3
+
+    # **حساباتُ التجربة ثلاثةَ أيّامٍ ثم تُستثنى** (أمرُ ٠٨/١٢ الثاني، البند ٣): أوّلُ تشغيلٍ (٨/١٢) كتب الحدَّ ١٠/١٢
+    settings = (await client.get("/admin/document-reminders/JO", headers=admin_headers)).json()
+    assert settings["test_accounts_until"] == "2026-12-10"
+    async with session_factory() as session:
+        # اليومُ الرابع: الأوّلُ وحدَه — وحسابُ التجربة خرج
+        assert await document_reminders.run_daily(session, redis, CountryCode.JO, now=NOON_AMMAN.replace(day=11)) == 1
+        third_driver = await session.scalar(select(Driver.id).where(Driver.user_id == third["user"]["id"]))
+        # يومان ذُكِّر فيهما (٨ و١٠؛ والتاسعُ بلغ حدَّ اليوم الواحد) — ولا ثالثَ في الرابع
+        autos = await session.scalar(
+            select(func.count()).select_from(DocumentReminder).where(
+                DocumentReminder.driver_id == third_driver, DocumentReminder.kind == "auto"
+            )
+        )
+        assert autos == 2
     assert summary["completed_after"] == 0
 
 

@@ -30,6 +30,12 @@
 .ad-btn-md { min-height: 48px; padding: 0 18px; border-radius: 16px; font-size: 14px; }
 .ad-btn-sm { min-height: 40px; padding: 0 14px; border-radius: 13px; font-size: 13.5px; }
 .ad-btn-auto { width: auto; }
+/* **الزرُّ الصغيرُ فعلٌ في سطرٍ لا شريطٌ بعرض الصفحة** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثاني، البند ١ — «لا أزرارَ بعرض الصفحة تتكرّر»):
+   كان كلُّ `.ad-btn` بعرض حاويته، **فصار «تعديل · إخفاء · حذف» في كلِّ صفٍّ من ستّين ثلاثةَ أشرطةٍ** على الهاتف. والزرُّ داخل صفٍّ مرن
+   بعرض نصّه كذلك؛ **والكبيرُ في تدفّقِ نموذجٍ يبقى بعرضه** — هو فعلُ الصفحة الواحد */
+.ad-btn-sm { width: auto; }
+:where(.flex, .inline-flex, .ad-row, .ad-modal-actions, .ad-cell) > .ad-btn { width: auto; flex: none; }
+:where(.flex-col) > .ad-btn { width: 100%; }
 .ad-btn-primary { background: var(--acc); color: var(--inv); font-weight: 700; }
 .ad-btn-secondary { background: none; border-color: var(--t2-line); color: var(--t2-text); }
 /* **الخطرُ بحافّته وخافتِه** — نصُّه بلون الخطأ على خافته (٤٫٦:١ في المظهرين) */
@@ -706,14 +712,20 @@ html:not(.dark) .ad-drawer-avatar { background: var(--t2-surface); box-shadow: 0
   .ad-table-head > span:not(.ad-table-pickcell) { display: none; }
   .ad-table-head:not(:has(.ad-table-pickcell)) { display: none; }
   .ad-table-body { max-height: none !important; overflow: visible !important; }
+  /* **بطاقةٌ مضغوطة** (أمرُ ٠٨/١٢ الثاني، البند ١): الحقولُ عمودان — التسميةُ فوق قيمتها — لا سطرٌ بحدٍّ لكلِّ حقل؛
+     **فقِيست الصفوفُ ٢٥٠–٣٩٠ نقطةً على الهاتف** (الكباتن · الرحلات · المدفوعات · الاشتراكات · الركّاب · أسماءُ الخريطة …) */
   .ad-table-row {
     position: relative;
-    display: block;
+    display: grid;
+    /* `!important` يغلب شبكةَ الحاسوب المكتوبةَ على الصفّ نفسِه (`style` من `columns`) */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    column-gap: 14px;
+    row-gap: 8px;
     min-width: 0;
-    margin-bottom: 10px;
-    padding: 12px 14px 14px;
+    margin-bottom: 8px;
+    padding: 12px 14px;
     border: 0;
-    border-radius: 20px;
+    border-radius: 18px;
     background: var(--t2-surface);
   }
   .ad-table-row:hover { background: var(--t2-surface); }
@@ -721,32 +733,48 @@ html:not(.dark) .ad-drawer-avatar { background: var(--t2-surface); box-shadow: 0
   .ad-table-row:has(> .ad-table-pickcell) .ad-cell-title { padding-inline-end: 36px; }
   .ad-cell {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 40px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    min-height: 0;
     box-sizing: border-box;
-    padding: 6px 0;
-    border-top: 1px solid var(--t2-divider);
+    padding: 0;
+    border-top: 0;
     font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
   }
   .ad-cell::before {
     content: attr(data-label);
-    flex: none;
-    max-width: 42%;
-    font-size: 12px;
+    font-size: 11.5px;
+    line-height: 1.5;
     color: var(--t2-muted);
   }
-  .ad-cell > * { min-width: 0; }
-  .ad-cell-title { display: block; min-height: 0; padding: 0 0 10px; border-top: 0; font-size: 14.5px; }
+  .ad-cell > * { min-width: 0; max-width: 100%; }
+  .ad-cell-title { display: block; grid-column: 1 / -1; padding: 0 0 2px; font-size: 14.5px; }
   .ad-cell-title::before,
   .ad-cell[data-label=""]::before { content: none; }
-  .ad-cell[data-label=""]:not(.ad-cell-title) { display: block; padding-top: 10px; }
-  .ad-cell button:not(.ad-check) { min-height: 44px; }
+  /* **الأفعالُ سطرٌ واحدٌ بأزرارٍ بعرض نصّها** — لا زرٌّ بعرض البطاقة في كلِّ صفّ */
+  .ad-cell[data-label=""]:not(.ad-cell-title) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  /* **فعلان فأكثر سطرٌ كامل**، وفعلٌ واحدٌ يأخذ نصفاً فارغاً بجوار حقلٍ لا سطراً وحدَه */
+  .ad-cell[data-label=""]:not(.ad-cell-title):has(:is(button, a) ~ :is(button, a)),
+  .ad-cell[data-label=""]:not(.ad-cell-title):has(> * > :is(button, a) ~ :is(button, a)) {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding-top: 4px;
+  }
+  .ad-cell button:not(.ad-check) { min-height: 40px; }
   /* **خليّةُ الأفعال (بلا عنوان) أزرارٌ تُرى أزراراً**: زرٌّ نصّيٌّ في جدول الحاسوب يصير على الهاتف حبّةً بحافّةٍ تملأ سطرَها
      (AM02 — «موافقة · رفض») — ولونُ نصِّه كما كتبته شاشتُه */
   .ad-cell[data-label=""]:not(.ad-cell-title) button:not(.ad-check):not(.ad-btn) {
-    flex: 1;
+    flex: none;
     padding: 0 14px;
     border: 1.5px solid var(--t2-line);
     border-radius: 13px;

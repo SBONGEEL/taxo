@@ -13,7 +13,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ApiError } from "@/api/client";
 import { checkSignupPhone, register, startChallenge } from "@/api/endpoints";
 import { rememberAddRole } from "@/lib/add-role";
-import { forgetInvite, INVITE_EVENT, pendingInvite } from "@/lib/invite";
+import { forgetInvite, forgetSource, INVITE_EVENT, pendingInvite, pendingSource } from "@/lib/invite";
 import { deviceId } from "@/lib/device";
 import { driverInstalled } from "@/lib/switch-app";
 import { PolicyConsentT2 } from "@/components/t2/PolicyConsentT2";
@@ -126,9 +126,11 @@ export function RegisterScreen() {
           // **ما وافق عليه بعينه** — لا `true` تستنتج منها الخلفيةُ شيئاً
           accepted_policy_ids: agreed ? policyIds : [],
           referral_code: invite.trim() ? invite.trim() : undefined,
+          source: pendingSource(),
         }),
       );
       forgetInvite();
+      forgetSource();
       navigate("/", { replace: true });
     } catch (caught) {
       // **رقمٌ له حسابُ كبتن** (أمرُ المالك ٢٠٢٦-١١-٠٢): لا حسابَ ثانٍ — يُقاد إلى الدخول ورقمُه مكتوب، وكلمةُ مروره تضيف ملفَّ الراكب (§21.6)

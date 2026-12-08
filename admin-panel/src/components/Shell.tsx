@@ -21,6 +21,7 @@ import { NavLink, useLocation, useNavigate, Link } from "react-router-dom";
 
 import { getMyTotp } from "@/api/endpoints";
 import { AlertBell } from "@/components/AlertBell";
+import { Topics } from "@/components/Topics";
 import { AppNotices } from "@/components/AppNotices";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { ACTIVITY_ALERTS } from "@/lib/alerts";
@@ -749,7 +750,7 @@ export function Shell({
             {actions ? <div className="ad-page-actions">{actions}</div> : null}
           </div>
           <HubTabs />
-          {children}
+          <Topics>{children}</Topics>
         </main>
         {tabs.length ? (
           <nav className="ad-tabbar safe-bottom" aria-label="التنقّل السريع" data-testid="tabbar">

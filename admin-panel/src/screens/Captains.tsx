@@ -627,6 +627,11 @@ function ReminderCard({ country }: { country: CountryCode }) {
           احفظ
         </Button>
       ) : null}
+      <p className="ad-box-hint">
+        {settings.test_accounts_until
+          ? `حساباتُ التجربة مشمولةٌ في التذكير الآليّ حتى ${settings.test_accounts_until}، ثم تُستثنى.`
+          : "حساباتُ التجربة تُشمل أوّلَ ثلاثة أيّامٍ من أوّل تشغيلٍ آليّ، ثم تُستثنى."}
+      </p>
       {summary ? (
         <dl className="ad-cap-reminder-stats">
           <div>

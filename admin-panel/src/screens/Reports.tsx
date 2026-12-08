@@ -223,8 +223,10 @@ function RevenueBars({ data }: { data: Reports }) {
 
   // بلا ارتفاعٍ ثابت للحاوية: أطولُ عمودٍ 140px وفوقه قيمةٌ وتحته يوم، فيخرج
   // الارتفاعُ الطبيعي ١٩٠ كما في §3.4 — ورقمٌ ثابتٌ معها يقصّ التسميات
+  // **ثلاثون عموداً لا تتّسع لها شاشةُ هاتف** (أمرُ ٠٨/١٢ الثاني، البند ١) — يُمرَّر الرسمُ داخل بطاقته، لا الصفحةُ كلُّها
   return (
-    <div className="flex items-end gap-7">
+    <div className="overflow-x-auto">
+    <div className="flex min-w-max items-end gap-7">
       {days.map((row, index) => (
         <div key={row.day} className="flex flex-1 flex-col items-center gap-6">
           {/* **قيمةُ اليوم الصفري لا تُكتب**: نافذةُ الشهر ثلاثون عموداً،
@@ -244,6 +246,7 @@ function RevenueBars({ data }: { data: Reports }) {
           <span className="text-9 text-muted">{shortDay(row.day)}</span>
         </div>
       ))}
+    </div>
     </div>
   );
 }

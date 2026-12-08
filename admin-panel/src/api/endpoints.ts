@@ -584,6 +584,18 @@ export const saveReminderSettings = (
   country: CountryCode,
   body: Omit<import("@/api/types").ReminderSettings, "country_code" | "last_run_on">,
 ) => api.put<import("@/api/types").ReminderSettings>(`/admin/document-reminders/${country}`, body);
+/** **روابطُ التتبّع ونتائجُ كلِّ مصدر** (§١٤١) — بصلاحيّة «التسويق» */
+export const getAttribution = (country?: CountryCode | null) =>
+  api.get<import("@/api/types").Attribution>("/admin/marketing/attribution", { query: { country_code: country ?? undefined } });
+
+export const createTrackingLink = (payload: {
+  label?: string;
+  app?: "rider" | "captain";
+  country_code?: CountryCode | null;
+  campaign_id?: string;
+  promo_code_id?: string;
+}) => api.post<import("@/api/types").TrackingLink>("/admin/marketing/links", payload);
+
 export const getReminderSummary = (country: CountryCode) =>
   api.get<import("@/api/types").ReminderSummary>(`/admin/document-reminders/${country}/summary`);
 

@@ -1009,10 +1009,46 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 .ad-cap-reminder-stats dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; }
 .ad-mk-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ad-mk-table th, .ad-mk-table td { padding: 8px 10px; border-top: 1px solid var(--t2-line); text-align: start; }
-.ad-mk-table th { color: var(--t2-muted); font-weight: 600; border-top: 0; }
+.ad-mk-table th { color: var(--t2-muted); font-weight: 600; border-top: 0; white-space: nowrap; }
+.ad-mk-scroll { overflow-x: auto; }
+.ad-mk-sub { display: block; color: var(--t2-muted); font-size: 12px; line-height: 1.5; }
+.ad-mk-new { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 10px 0 14px; }
+.ad-mk-new > div { min-width: 180px; }
 @media (max-width: 639px) {
   .ad-cap-filters > div { flex: 1 1 calc(50% - 8px); min-width: 0; }
   .ad-cap-filters .ad-filter-btn { flex: 1 1 100%; }
   .ad-cap-reminder-field .fld { width: 100%; }
   .ad-cap-reminder-field { flex: 1 1 calc(50% - 18px); }
+}
+
+/* ═══ موضوعٌ واحدٌ في الشاشة (أمرُ ٠٨/١٢ الثاني، البند ١) — `components/Topics.tsx` */
+.ad-topics-body { display: contents; }
+.ad-topics { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.ad-topics button {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid var(--t2-line);
+  border-radius: 99px;
+  background: var(--t2-surface);
+  color: var(--t2-muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ad-topics button.on { border-color: var(--acc); background: var(--acc); color: var(--inv); }
+.ad-topics button:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: 2px; }
+@media (max-width: 639px) {
+  /* على الهاتف شريطٌ واحدٌ يُمرَّر أفقيّاً — لا خمسةُ أسطرٍ من الحبّات فوق القسم */
+  .ad-topics { flex-wrap: nowrap; margin-inline: -16px; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; }
+}
+/* **عنصرُ الشبكة لا يتّسع بمحتواه** (أمرُ ٠٨/١٢ الثاني، البند ١): `min-width: auto` يجعل سطراً لا ينكسر يمدّ عمودَ الشبكة
+   فوق الشاشة — **فقِيست «الإعدادات» تفيض ٤٨ نقطةً على الهاتف ومفاتيحُها مقصوصةٌ عند الحافّة** */
+.ad-page :where(.grid) > * { min-width: 0; }
+.ad-page :where(.flex) > :where(.flex-1) { min-width: 0; }
+@media (max-width: 639px) {
+  /* **علاماتُ الوثائق السبع سطرٌ واحد** — في نصف البطاقة تنكسر سطرين */
+  .ad-cell:has(.ad-cap-docs) { grid-column: 1 / -1; }
 }

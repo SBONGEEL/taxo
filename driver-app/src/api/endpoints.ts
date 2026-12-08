@@ -189,6 +189,8 @@ export const registerAccount = (payload: {
   accepted_policy_ids?: string[];
   /** رمزُ من دعاه — **اختياريّ** (أمرُ المالك ٢٠٢٦-١١-١٠)، والخلفيةُ ترفض المجهولَ بحقله قبل أن يُحرق رمزُ التحقّق. */
   referral_code?: string;
+  /** **رمزُ رابط التتبّع** (§١٤١) — من أين جاء، والخلفيّةُ تُهمل المجهول. */
+  source?: string;
 }) =>
   api.post<AuthResponse>(
     "/auth/register",

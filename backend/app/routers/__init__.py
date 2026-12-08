@@ -81,6 +81,7 @@ from app.routers import (
     admin_stats,
     admin_subscriptions,
     admin_users,
+    admin_marketing,
     admin_verification_campaigns,
     admin_wallets,
     admin_payment_protection,
@@ -246,6 +247,7 @@ api_router.include_router(admin_pricing_zones.router)
 # **حساباتُ التجربة** (SPEC §٧٤-أ/١٠) — قائمتُها وإعادةُ ملء رصيدها للمالك
 api_router.include_router(admin_test_accounts.router)
 api_router.include_router(admin_users.router)
+api_router.include_router(admin_marketing.router)
 api_router.include_router(admin_rides.router)
 api_router.include_router(admin_otp_templates.router)
 api_router.include_router(admin_security.router)

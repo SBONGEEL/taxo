@@ -788,6 +788,8 @@ class ReminderSettingsIn(BaseModel):
 class ReminderSettingsOut(ReminderSettingsIn):
     country_code: CountryCode
     last_run_on: date | None
+    #: حساباتُ التجربة مشمولةٌ حتى هذا اليوم ثم تُستثنى (أمرُ ٠٨/١٢ الثاني، البند ٣) — فارغٌ قبل أوّل تشغيل
+    test_accounts_until: date | None = None
 
 
 class ReminderSummaryOut(BaseModel):

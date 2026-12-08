@@ -6,6 +6,7 @@ import { installDemoGeolocation } from "@/demo/geolocation";
 import { demoActive } from "@/demo/mode";
 import "@/index.css";
 import { listenForHandoff } from "@/lib/handoff-listener";
+import { listenForSource } from "@/lib/source";
 import { installPreloadReload } from "@/lib/chunk-retry";
 import { installCrashReports } from "@/lib/crash-reports";
 
@@ -36,6 +37,8 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
 
 // **يُسجَّل مرةً عند الإقلاع** — قبل أي شاشة، فالنيّةُ قد تسبق الرسم
 listenForHandoff();
+// **من أين جاء** (§١٤١) — قبل أيِّ شاشة، فيصل «أنشئ حسابك» مكتوباً
+listenForSource();
 
 // **قبل أيِّ شاشة**: عطبٌ في الإقلاع نفسِه يقع قبل أن تُرسم أولُ ورقة،
 // وتركيبٌ داخل مكوّنٍ يفوته ما سقط قبله.

@@ -1,0 +1,123 @@
+/** **موضوعٌ واحدٌ في الشاشة** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثاني، البند ١ — SPEC §١٤١).
+ *
+ * صفحاتٌ تراكمت أقسامُها حتى صارت «الإعداداتُ» ثمانيةَ عشرَ قسماً في عمودٍ واحدٍ يبلغ ٣٥ ألفَ نقطةٍ على الهاتف، و«الموقعُ» عشرة.
+ * **فالقسمُ الواحدُ يُعرض وحدَه، وفوقه شريطُ أقسامٍ** يُنتقل به — والمختارُ في الرابط (`?topic=`) فيُشارك ويُعاد إليه.
+ *
+ * ## ولمَ يُقرأ من الشجرة المرسومة لا من خاصّيّةٍ تكتبها كلُّ شاشة
+ *
+ * **الأقسامُ مكتوبةٌ في الشاشات قائمةً سلفاً** (`<section>` بعنوانه، أو بطاقةٌ بعنوانها)، وإعادةُ كتابة كلِّ شاشةٍ لتسرد أقسامَها
+ * **قائمةٌ ثانيةٌ تُنسى أوّلَ قسمٍ يُضاف** — وهو الشكلُ الثامن بعينه. فيُقرأ ما رُسم: حاويةٌ فيها **خمسةُ أقسامٍ فأكثر** لكلٍّ عنوانُه.
+ *
+ * ## والقسمُ المخفيُّ **يبقى مركَّباً** (`hidden` لا إزالة)
+ *
+ * ما كُتب في قسمٍ ثم انتُقل عنه **لا يضيع**، وزرُّ «احفظ» المشتركُ خارج الأقسام يحفظ الكلَّ كما كان. **فلا يتغيّر منطقُ أيِّ شاشة**:
+ * هذا عرضٌ لا بنية.
+ */
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
+
+/** أقلُّ عددٍ يُجعل به الأقسامُ موضوعات — **أربعةٌ تُقرأ في الصفحة بلا عناء** */
+const MIN_TOPICS = 5;
+/** **بطاقةٌ بعنوان**: `<section>` أو بطاقةٌ بصنفها أو بزواياها المدوّرة — **وعنوانُها أوّلُ عنوانٍ فيها** (لا عنوانُ قسمٍ داخليٍّ فيها) */
+function isTopic(node: Element): HTMLElement | null {
+  if (!(node instanceof HTMLElement)) return null;
+  const cardLike =
+    node.tagName === "SECTION" ||
+    /\b(card|ad-card)\b/.test(node.className) ||
+    parseFloat(getComputedStyle(node).borderTopLeftRadius) >= 10;
+  if (!cardLike) return null;
+  const heading = node.querySelector<HTMLElement>("h2, h3");
+  return heading && !heading.closest(".ad-table") ? heading : null;
+}
+
+/** الحاويةُ التي فيها أكثرُ الأقسام — **ولا يُنظر داخل جدولٍ ولا نموذجٍ ولا حوار** (صفوفُها ليست أقساماً) */
+function findTopics(root: HTMLElement): { sections: HTMLElement[]; labels: string[] } | null {
+  let best: { sections: HTMLElement[]; labels: string[] } | null = null;
+  const candidates = [root, ...root.querySelectorAll<HTMLElement>("div, main")];
+  for (const box of candidates) {
+    if (box.childElementCount < MIN_TOPICS) continue;
+    if (box.closest(".ad-table, form, dialog, .ad-modal, .ad-sheet")) continue;
+    const sections: HTMLElement[] = [];
+    const labels: string[] = [];
+    for (const child of box.children) {
+      const heading = isTopic(child);
+      if (!heading) continue;
+      sections.push(child as HTMLElement);
+      // **العنوانُ وحدَه** — لا الشارةُ الملصقةُ به («مشتعل» · «٣ تنتظر»)
+      const first = [...heading.childNodes].find((n) => n.textContent?.trim());
+      labels.push((first?.textContent ?? heading.textContent ?? "").trim().slice(0, 40));
+    }
+    // **عناوينُ مكرّرةٌ تعني أن القراءةَ أخطأت** (بطاقاتُ سجلّاتٍ بعنوانٍ واحد) — فلا تُجعل موضوعات
+    if (new Set(labels).size !== labels.length) continue;
+    if (sections.length >= MIN_TOPICS && (!best || sections.length > best.sections.length)) best = { sections, labels };
+  }
+  return best;
+}
+
+export function Topics({ children }: { children: ReactNode }) {
+  const body = useRef<HTMLDivElement | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [labels, setLabels] = useState<string[]>([]);
+  const raw = Number(params.get("topic") ?? "0");
+  const active = Number.isInteger(raw) && raw >= 0 && raw < labels.length ? raw : 0;
+
+  const apply = useCallback(() => {
+    const root = body.current;
+    if (!root) return;
+    const found = findTopics(root);
+    const next = found?.labels ?? [];
+    setLabels((prev) => (prev.join("\u0001") === next.join("\u0001") ? prev : next));
+    found?.sections.forEach((section, index) => {
+      section.hidden = index !== active;
+    });
+  }, [active]);
+
+  useLayoutEffect(apply, [apply]);
+  useEffect(() => {
+    const root = body.current;
+    if (!root) return;
+    let frame = 0;
+    // **الأقسامُ تصل متأخّرةً** (بياناتٌ تُحمَّل، شاشةٌ كسولة) — فيُعاد القراءةُ عند تغيّر الأبناء لا مرّةً عند التركيب
+    const observer = new MutationObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(apply);
+    });
+    observer.observe(root, { childList: true, subtree: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [apply]);
+
+  const choose = (index: number) => {
+    const next = new URLSearchParams(params);
+    if (index === 0) next.delete("topic");
+    else next.set("topic", String(index));
+    setParams(next, { replace: true });
+    window.scrollTo({ top: 0 });
+  };
+
+  return (
+    <>
+      {labels.length >= MIN_TOPICS ? (
+        <nav className="ad-topics" aria-label="أقسام الصفحة">
+          {labels.map((label, index) => (
+            <button
+              key={`${index}-${label}`}
+              type="button"
+              className={index === active ? "on" : undefined}
+              aria-current={index === active ? "true" : undefined}
+              onClick={() => choose(index)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      ) : null}
+      <div ref={body} className="ad-topics-body">
+        {children}
+      </div>
+    </>
+  );
+}

@@ -319,3 +319,4 @@ from app.models.subscription_grant_batch import SubscriptionGrantBatch, Subscrip
 from app.models.rider_offer import PartnerCoupon, RiderOfferEntitlement, RiderPerks  # noqa: F401  — عروضُ الركاب (§١١٤-د)
 from app.models.live_heat import LivePresenceCell  # noqa: E402,F401 — الأمرُ الثالث ٠٧/١٢
 from app.models.document_reminder import DocumentReminder, DocumentReminderSetting  # noqa: E402,F401 — أمرُ ٠٨/١٢
+from app.models.tracking_link import TrackingLink  # noqa: E402,F401 — أمرُ ٠٨/١٢ الثاني

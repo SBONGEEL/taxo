@@ -419,6 +419,43 @@ export interface ReminderSettings {
   max_days: number;
   skip_if_manual: boolean;
   last_run_on: string | null;
+  /** حساباتُ التجربة مشمولةٌ حتى هذا اليوم ثم تُستثنى (أمرُ ٠٨/١٢ الثاني) — فارغٌ قبل أوّل تشغيل */
+  test_accounts_until?: string | null;
+}
+
+/** **نسبةُ النتائج إلى مصدرها** (§١٤١) — أعدادٌ من الخادم لا أسماء */
+export interface AttributionCounts {
+  signups: number;
+  verified_captains: number;
+  rides: number;
+}
+
+export interface TrackingLink extends AttributionCounts {
+  id: string;
+  code: string;
+  url: string;
+  label: string;
+  app: "rider" | "captain";
+  country_code: CountryCode | null;
+  campaign_id: string | null;
+  promo_code_id: string | null;
+  created_at: string;
+}
+
+export interface Attribution {
+  links: TrackingLink[];
+  campaigns: (AttributionCounts & {
+    id: string;
+    title: string;
+    status: string;
+    audience: string;
+    sent_count: number;
+    opened: number;
+    links: string[];
+    rides_after_open: number;
+  })[];
+  promos: (AttributionCounts & { id: string; code: string; is_active: boolean; riders: number })[];
+  referrals: AttributionCounts;
 }
 
 export interface ReminderSummary {

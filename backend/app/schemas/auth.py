@@ -49,6 +49,8 @@ class RegisterRequest(BaseModel):
     # **مدينةُ الكابتن** (§١٢٤، أمرُ المالك ٢٠٢٦-١٢-٠٧) — اختياريٌّ في العقد بقصد: تطبيقٌ أقدمُ لا يرسلها فلا يُرفض تسجيلُه،
     # **ويسأله تطبيقُه الجديدُ عنها مرّةً**. ومدينةُ دولةٍ أخرى أو مخفيّةٌ تُهمل ولا تُسقط التسجيل
     city_id: uuid.UUID | None = None
+    #: **رمزُ رابط التتبّع** (§١٤١، أمرُ ٠٨/١٢ الثاني) — يلتقطه التطبيقُ من الرابط أو مُحيل التثبيت. **ومجهولٌ يُهمَل لا يُرفض**
+    source: str | None = Field(default=None, max_length=24)
 
 
 class EmailChallengeRequest(BaseModel):
@@ -84,6 +86,8 @@ class EmailRegisterRequest(BaseModel):
     gender: Gender | None = None
     referral_code: str | None = Field(default=None, min_length=4, max_length=16)
     app: ClientApp | None = None
+    #: رمزُ رابط التتبّع — كما في `RegisterRequest`
+    source: str | None = Field(default=None, max_length=24)
 
 
 class ProfileUpdate(BaseModel):
