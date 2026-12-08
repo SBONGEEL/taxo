@@ -88,6 +88,7 @@ celery_app = Celery(
         "app.tasks.notifications",
         "app.tasks.weekly_digest",
         "app.tasks.quality",
+        "app.tasks.founders",
         "app.tasks.pickup_spots",
         "app.tasks.driver_goals",
         "app.tasks.points_launch",
@@ -190,6 +191,11 @@ celery_app.conf.update(
         # **ساعةٌ ثابتةٌ لا فترةُ ٢٤ ساعة** (قِيس ٢٠٢٦-١٠-٢٩): الفترةُ تبدأ من إقلاع beat وكلُّ رفعٍ يعيده — فثلاثُ رفعاتٍ في يومٍ
         # تركت الجدولَ فارغاً ولم تجرِ مطابقةٌ واحدة. 00:17 UTC = 01:17 في الجزائر، بعد منتصف ليل الأسواق الثلاثة
         # **درجةُ الجودة** (البند ٣) — يوميّاً 01:30 UTC، بعد منتصف ليل السوقين
+        # **ذكرى المؤسِّس** (§١٤٤/٩) — 21:10 UTC = 00:10 عمّان؛ والخدمةُ ترسل يومَ ١/١ وحدَه ومرّةً في السنة
+        "founder-anniversary": {
+            "task": "app.tasks.founders.anniversary",
+            "schedule": crontab(hour=21, minute=10),
+        },
         "score-drivers-daily": {
             "task": "app.tasks.quality.score_drivers",
             "schedule": crontab(hour=1, minute=30),

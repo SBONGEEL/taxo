@@ -368,6 +368,8 @@ class RideDriverOut(BaseModel):
     #: **أللكبتن عنوانُ كليك؟** (أمرُ المالك ٢٣/١١ البند ٢) — منطقيٌّ لا العنوان: العنوانُ يُجمَّد على الدفعة حين تُختار كليك
     #: ويظهر في `cliq_charge` وحدَه كما كان. فيُظهر الراكبُ «ادفع بكليك» حيث تصل، ويُخفيها حيث يردّها `_require_cliq_alias`.
     accepts_cliq: bool = False
+    #: **«كابتن مؤسِّس #N»** (§١٤٤/١٠) — شارةٌ بإطارٍ ذهبيٍّ على بطاقته عند الراكب؛ `None` لغير المؤسِّس. يُقرأ بالضمّ (`Driver.founder_number`)
+    founder_number: int | None = None
 
     @classmethod
     def from_ride(cls, ride: "Ride") -> "RideDriverOut | None":
@@ -388,6 +390,7 @@ class RideDriverOut(BaseModel):
             skin=MapSkinOut.for_skin(skin),
             ambassador=bool(getattr(ride.driver, "is_ambassador", False)),
             accepts_cliq=bool((ride.driver.cliq_alias or "").strip()),
+            founder_number=getattr(ride.driver, "founder_number", None),
         )
 
 

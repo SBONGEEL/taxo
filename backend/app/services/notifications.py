@@ -972,6 +972,20 @@ async def publish_subscription_gift(
     )
 
 
+async def publish_founder_anniversary(session: AsyncSession, redis: Redis, *, driver_user_id: uuid.UUID, year: int) -> None:
+    """**ذكرى المؤسِّس يومَ ١/١** (SPEC §١٤٤/٩) — صندوقُ الوارد ثمّ Push، والسنةُ رقمٌ خامٌ في `data`."""
+    await _safe_notify(
+        session,
+        redis,
+        user_id=driver_user_id,
+        message=PushMessage(
+            title="كل عام وأنت مؤسِّس 🎉",
+            body=f"شارتُك اليوم «مؤسِّس · سنة {year}» — شكراً لأنك من أوائل كباتن TAXO.",
+            data={"type": "founder_anniversary", "year": str(year)},
+        ),
+    )
+
+
 async def publish_taxo_card_topup(
     session: AsyncSession, redis: Redis, *, user_id: uuid.UUID, amount: str, currency: str
 ) -> None:

@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.routers import (
+    founders,
     admin_account,
     admin_catalog,
     admin_document_auto,
@@ -273,6 +274,10 @@ api_router.include_router(reseller.router)
 # **«الإحصاءات»** — عدٌّ عامٌّ بلا IP وتقريرٌ بصلاحيّة `stats.view` (أمرُ المالك ٢٠٢٦-١١-٠٤)
 api_router.include_router(site_stats.public)
 api_router.include_router(site_stats.router)
+# **«كابتن مؤسِّس»** (§١٤٤) — العامّ (المقاعد · الجدار · السفير) وبابُ الكابتن وبابُ اللوحة
+api_router.include_router(founders.public)
+api_router.include_router(founders.mine)
+api_router.include_router(founders.admin)
 # مقابس التتبع تحت نفس بادئة الإصدار: /api/v1/ws/...
 api_router.include_router(ws_router)
 

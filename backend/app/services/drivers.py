@@ -486,6 +486,11 @@ async def set_status(
         from datetime import datetime as _datetime
 
         driver.first_approved_at = _datetime.now(_UTC)
+    # **«كابتن مؤسِّس»** (§١٤٤/٣) — الرقمُ التالي الحرّ **لحظةَ الاعتماد** لا قبلها؛ ولا شيءَ لمن له رقمٌ أو لحساب تجربة
+    if status is DriverStatus.APPROVED:
+        from app.services import founders
+
+        await founders.assign_on_approval(session, driver=driver, actor=actor)
     details: dict[str, str] = {"status": status.value}
     if reason is not None:
         details["reason"] = reason
