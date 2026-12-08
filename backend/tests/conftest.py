@@ -338,6 +338,10 @@ async def _owner_headers(phone: str, name: str) -> dict[str, str]:
     from app.models.enums import CountryCode, UserRole
     from app.models.user import User
     from app.models.user_role_grant import UserRoleGrant
+    from datetime import UTC, datetime
+
+    from app.core.crypto import get_cipher
+    from app.models.totp import UserTotp
     from app.services import token_service
 
     async with async_sessionmaker(bind=engine, expire_on_commit=False)() as session:
@@ -350,6 +354,15 @@ async def _owner_headers(phone: str, name: str) -> dict[str, str]:
             role_grants=[UserRoleGrant(role=UserRole.ADMIN), UserRoleGrant(role=UserRole.OWNER)],
         )
         session.add(user)
+        await session.flush()
+        # **والمالكُ مُلزَمٌ بالعامل الثاني** — فيُسجَّل له مؤكَّداً كما في `test_launch_gift`
+        session.add(
+            UserTotp(
+                user_id=user.id,
+                secret_encrypted=get_cipher().encrypt({"secret": "JBSWY3DPEHPK3PXP"}),
+                confirmed_at=datetime.now(UTC),
+            )
+        )
         await session.commit()
         tokens = await token_service.issue_token_pair(session, user)
     return {"Authorization": f"Bearer {tokens.access_token}"}

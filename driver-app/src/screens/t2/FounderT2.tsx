@@ -33,7 +33,7 @@ const DOWNLOAD_URL = "https://taxo.tajora.ly/download";
 /** **ما يُعرض للكابتن** — بطاقةُ الملفّ تُرسم أعلى الشاشة فلا تُكرَّر في القائمة */
 const ROWS: { key: TemplateKey; title: string; sub: string; icon: string }[] = [
   { key: "card_story", title: "بطاقة الحالة", sub: "1080×1920 — لحالة واتساب، ومعها رابط تحميل TAXO Driver", icon: "smartphone" },
-  { key: "card_post", title: "بطاقة المنشور", sub: "1080×1350 — لفيسبوك وإنستغرام", icon: "crop_portrait" },
+  { key: "card_post", title: "بطاقة المنشور", sub: "1080×1350 — لفيسبوك وإنستغرام", icon: "image" },
   { key: "certificate_pdf", title: "الشهادة — PDF", sub: "A4 أفقيّة للطباعة، برقمٍ تسلسليٍّ ورمز تحقّق", icon: "picture_as_pdf" },
   { key: "certificate_png", title: "الشهادة — صورة", sub: "بدقّةٍ عالية", icon: "workspace_premium" },
   { key: "sticker_large_pdf", title: "ملصق الزجاج 50×17 سم", sub: "PDF جاهزٌ للمطبعة بهامش القصّ", icon: "directions_car" },

@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
 from app.models.driver import DriverDocument
+from app.models.founder import BrandAsset
 from app.models.feedback import AppFeedback
 from app.models.payment_request import PayMethod, PaymentRequest
 from app.models.payment_setting import PaymentSetting
@@ -33,6 +34,8 @@ STORED_FILE_COLUMNS: tuple[InstrumentedAttribute, ...] = (
     RideCall.recording_path,
     User.photo_path,
     VehicleSkin.store_image_path,
+    # **«توقيع المالك»** (§١٤٩) — بلا تسجيله يمحوه الكنسُ فتعود القوالبُ إلى الخربشة؛ والقديمُ بعد الاستبدال يمحوه الكنسُ بقصد
+    BrandAsset.file_path,
     VehicleSkin.map_image_path,
     PromoBanner.image_path,
     PayMethod.qr_image_path,

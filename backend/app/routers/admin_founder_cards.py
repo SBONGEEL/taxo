@@ -110,10 +110,6 @@ async def upload_signature(
     owner: OwnerUser, session: DbSession, file: Annotated[UploadFile, File(description="PNG شفّاف")]
 ) -> SignatureOut:
     """**«توقيع المالك»** (الإعدادات ← العلامة) — للمالك وحدَه."""
-    from app.core import storage
-
-    row, old = await founder_cards.save_signature(session, upload=file, actor=owner)
+    row = await founder_cards.save_signature(session, upload=file, actor=owner)
     await session.commit()
-    if old is not None and old != row.file_path:
-        await storage.delete(old)
     return SignatureOut(has_signature=True, updated_at=row.updated_at)

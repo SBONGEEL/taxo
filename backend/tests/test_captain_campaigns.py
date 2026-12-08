@@ -224,7 +224,7 @@ async def test_builder_drafts_permissions_grant_without_shortening_and_copy(
     # **القيمُ والتفعيلُ ليست للتسويق**
     assert (await client.patch(f"/admin/captain-campaigns/{row['id']}", json={"free_days": 10}, headers=marketer)).status_code == 403
     assert (await client.post(f"/admin/captain-campaigns/{row['id']}/status", json={"status": "active"}, headers=marketer)).status_code == 403
-    assert (await client.patch(f"/admin/captain-campaigns/{row['id']}", json={"name": "عودةُ الشتاء ٢"}, headers=marketer)).status_code == 200
+    assert (await client.patch(f"/admin/captain-campaigns/{row['id']}", json={"name": "عودةُ الشتاء 2"}, headers=marketer)).status_code == 200
 
     # **المالكُ يضع الميزةَ ويفعّل**
     set_ = await client.patch(

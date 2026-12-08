@@ -156,8 +156,12 @@ class _Head:
         return await self._rest.read(size)
 
 
-async def save_signature(session: AsyncSession, *, upload, actor: User) -> tuple[BrandAsset, str | None]:
-    """**المالكُ يرفع توقيعَه** — PNG شفّافٌ حتى ٢ ميغابايت؛ والقديمُ يُحذف ملفُّه بعد الحفظ."""
+async def save_signature(session: AsyncSession, *, upload, actor: User) -> BrandAsset:
+    """**المالكُ يرفع توقيعَه** — PNG شفّافٌ حتى ٢ ميغابايت. **كتابةٌ واحدةٌ ذرّيّة** (`INSERT … ON CONFLICT DO UPDATE`) بلا قفل صفّ:
+    رفعان معاً ينتهي آخرُهما توقيعاً، **والملفُّ القديمُ يمحوه الكنسُ الأسبوعيّ** (`brand_assets.file_path` في `STORED_FILE_COLUMNS`)."""
+    from sqlalchemy import func as sa_func
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
     from app.core import storage
     from app.services import audit
 
@@ -165,19 +169,21 @@ async def save_signature(session: AsyncSession, *, upload, actor: User) -> tuple
     if not _transparent_png(head):
         raise InvalidInput("التوقيعُ صورةُ PNG بخلفيّةٍ شفّافة", field="file")
     stored = await storage.save(_Head(head, upload), folder=BRAND_FOLDER, max_bytes=SIGNATURE_MAX_BYTES)
-    row = await session.get(BrandAsset, SIGNATURE, with_for_update=True)
-    old = row.file_path if row is not None else None
-    if row is None:
-        row = BrandAsset(key=SIGNATURE, file_path=stored.relative_path, content_type="image/png", updated_by=actor.id)
-        session.add(row)
-    else:
-        row.file_path, row.content_type, row.updated_by = stored.relative_path, "image/png", actor.id
-    await session.flush()
+    values = {"key": SIGNATURE, "file_path": stored.relative_path, "content_type": "image/png", "updated_by": actor.id}
+    statement = pg_insert(BrandAsset).values(**values)
+    await session.execute(
+        statement.on_conflict_do_update(
+            index_elements=[BrandAsset.key],
+            set_={"file_path": statement.excluded.file_path, "content_type": statement.excluded.content_type,
+                  "updated_by": statement.excluded.updated_by, "updated_at": sa_func.now()},
+        )
+    )
+    row = await session.get(BrandAsset, SIGNATURE, populate_existing=True)
     await audit.record(
         session, actor=actor, action=AuditAction.UPDATE, entity_type="brand_asset", entity_id=None,
         details={"key": SIGNATURE, "bytes": stored.size_bytes},
     )
-    return row, old
+    return row
 
 
 async def signature_path(session: AsyncSession) -> str | None:

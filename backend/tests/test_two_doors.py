@@ -152,6 +152,9 @@ def test_every_multi_door_computed_payload_is_classified() -> None:
 
 #: التصنيفُ بعلّته — والعلّةُ نصٌّ يُقرأ لا مجرّد وجودٍ في قائمة.
 CLASSIFIED: dict[str, str] = {
+    "SignatureOut": (
+        "«توقيع المالك» (§١٤٩): بابُ القراءة وبابُ الرفع يقرآن الصفَّ نفسَه بلا حساب — `updated_at` عمودٌ لا حقلٌ محسوب"
+    ),
     # ✅ بانٍ واحد — إعدادُ التذكير بالوثائق (SPEC §١٤٠ و§١٤١-ب)
     "ReminderSettingsOut": (
         "بانٍ واحد: `document_reminders.settings_for` يخدم بابَي القراءة والحفظ (`GET`/`PUT /admin/document-reminders/{country}`) — "
