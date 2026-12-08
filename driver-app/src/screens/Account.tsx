@@ -102,8 +102,12 @@ export function AccountScreen() {
   }, []);
   useEffect(() => {
     getMyFounder().then(setFounder).catch(() => setFounder(null));
-    getFounderSeats().then(setSeats).catch(() => setSeats(null));
   }, []);
+  const founderCountry = profile?.user.country_code ?? null;
+  useEffect(() => {
+    if (!founderCountry) return;
+    getFounderSeats(founderCountry).then(setSeats).catch(() => setSeats(null));
+  }, [founderCountry]);
 
   useEffect(() => {
     getMySubscription()

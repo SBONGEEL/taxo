@@ -80,9 +80,14 @@ export function FounderScreen() {
 
   useEffect(() => {
     getMyFounder().then(setMine).catch(() => setMine({ founder: false, wall_opt_in: false, ambassador: false }));
-    getFounderSeats().then(setSeats).catch(() => setSeats(null));
-    getFounderWall().then(setWall).catch(() => setWall([]));
   }, []);
+  // **مقاعدُ دولته وجدارُها** (§١٤٤-ب) — لكلِّ دولةٍ ترقيمُها
+  const country = profile?.user.country_code ?? null;
+  useEffect(() => {
+    if (!country) return;
+    getFounderSeats(country).then(setSeats).catch(() => setSeats(null));
+    getFounderWall(country).then(setWall).catch(() => setWall([]));
+  }, [country]);
 
   if (!profile || mine === null) {
     return (

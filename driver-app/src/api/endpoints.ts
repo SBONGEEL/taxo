@@ -1250,9 +1250,11 @@ export const changeMyPassword = (current_password: string, new_password: string)
 // ═══════════════════ «كابتن مؤسِّس» (SPEC §١٤٤)
 
 /** **المقاعدُ الباقية** — عامّ بلا جلسة (شاشةُ التسجيل) */
-export const getFounderSeats = () => api.get<import("@/api/types").FounderSeats>("/public/founders/seats", { anonymous: true });
+export const getFounderSeats = (country?: import("@/api/types").CountryCode | null) =>
+  api.get<import("@/api/types").FounderSeats>("/public/founders/seats", { anonymous: true, query: country ? { country } : undefined });
 /** **جدارُ المؤسّسين** — من اختار وحدَه (والموقعُ يقرأ البابَ نفسَه) */
-export const getFounderWall = () => api.get<import("@/api/types").FounderWallRow[]>("/public/founders/wall", { anonymous: true });
+export const getFounderWall = (country?: import("@/api/types").CountryCode | null) =>
+  api.get<import("@/api/types").FounderWallRow[]>("/public/founders/wall", { anonymous: true, query: country ? { country } : undefined });
 /** **بطاقتي** — `founder: false` لغير المؤسِّس */
 export const getMyFounder = () => api.get<import("@/api/types").MyFounder>("/drivers/me/founder");
 /** **جدارُ المؤسّسين باختياري** — يردّ ما تغيّر وحدَه */

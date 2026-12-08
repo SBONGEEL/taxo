@@ -4769,13 +4769,18 @@ export interface FounderRow {
   driver_status: string;
 }
 export interface FounderSettings {
+  country_code: CountryCode;
   max_founders: number | null;
   ends_on: string;
-  next_number: number;
   initial_done: boolean;
   taken: number;
   remaining: number | null;
   open: boolean;
+}
+export interface FounderCandidate {
+  driver_id: string;
+  name: string;
+  city: string | null;
 }
 export interface FounderAmbassadorRow {
   week_start: string;

@@ -79,8 +79,8 @@ export function RegisterScreen() {
   // **«باقي X مقعد مؤسِّس»** (§١٤٤/٨) — من الإعداد، ولا يُرسم بلا حدٍّ مضبوط
   const [founderSeats, setFounderSeats] = useState<FounderSeats | null>(null);
   useEffect(() => {
-    getFounderSeats().then(setFounderSeats).catch(() => setFounderSeats(null));
-  }, []);
+    getFounderSeats(country).then(setFounderSeats).catch(() => setFounderSeats(null));
+  }, [country]);
   const [name, setName] = useState("");
   // **الرقمُ الذي كُتب في بطاقة «سجّل كشريك»** (TAXO 2.0) — يصل مع التنقّل فلا
   // يُكتب مرّتين، **ويُطبَّع كما يُطبَّع ما يُكتب في الحقل** (الصفرُ البادئ والبادئةُ المكرَّرة)

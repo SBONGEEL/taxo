@@ -1,8 +1,8 @@
 """**«كابتن مؤسِّس»** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثالث/أ — SPEC §١٤٤).
 
-* `founders` — **رقمٌ دائمٌ لكلِّ مؤسِّس**: لا يتغيّر ولا يُعاد استعمالُه (العدّادُ في `founder_settings.next_number` لا ينقص أبداً،
-  فرقمٌ صُحّح عنه يتقاعد ولا يُعطى ثانيةً). يُعطى **لحظةَ الاعتماد** لا قبلها، ولا يُعطى لحساب تجربة.
-* `founder_settings` — صفٌّ واحد: **أقصى عددٍ للمؤسّسين وتاريخُ النهاية** (للمالك وحده)، والعدّاد. **لا مالَ هنا ولا اشتراك.**
+* `founders` — **رقمُ المؤسِّس داخل دولته** (فريدٌ مع الدولة: للأردن #1 ولليبيا #1 وللجزائر #1 — أمرُ المالك ٢٠٢٦-١٢-٠٨ الخامس/ج).
+  يُعطى **لحظةَ الاعتماد** آخرَ الدولة، ولا يُعطى لحساب تجربة؛ **والمالكُ يرتّب يدويّاً** فيُعاد الترقيمُ متّصلاً (١..ن) بعد كلِّ تغيير.
+* `founder_settings` — **صفٌّ لكلِّ دولة**: أقصى عددٍ للمؤسّسين وتاريخُ النهاية (للمالك وحده). **لا مالَ هنا ولا اشتراك.**
 """
 
 from __future__ import annotations
@@ -10,11 +10,12 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base
+from app.models.base import Base, pg_enum
+from app.models.enums import CountryCode
 
 #: **«اعتُمد قبل ١/١/٢٠٢٧»** — الافتراضُ بنصِّ المالك
 DEFAULT_ENDS_ON = date(2027, 1, 1)
@@ -22,12 +23,15 @@ DEFAULT_ENDS_ON = date(2027, 1, 1)
 
 class Founder(Base):
     __tablename__ = "founders"
+    __table_args__ = (UniqueConstraint("country_code", "number"),)
 
     driver_id: Mapped[uuid.UUID] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("drivers.id", ondelete="CASCADE"), primary_key=True
     )
-    #: **الرقمُ الدائم** — فريدٌ، ولا يُعاد
-    number: Mapped[int] = mapped_column(Integer, nullable=False, unique=True)
+    #: **دولةُ الكابتن** — ولكلِّ دولةٍ ترقيمُها
+    country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=False, index=True)
+    #: **الرقمُ داخل الدولة** — متّصلٌ ١..ن، فريدٌ مع الدولة
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
     #: **تاريخُ الانضمام** على البطاقة والشهادة — لحظةُ أوّل اعتماد
     founded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     #: **جدارُ المؤسّسين** — باختياره وحدَه، ومطفأٌ افتراضاً
@@ -38,14 +42,13 @@ class Founder(Base):
 class FounderSettings(Base):
     __tablename__ = "founder_settings"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    #: **صفٌّ لكلِّ دولة**
+    country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), primary_key=True)
     #: فارغ = بلا حدّ (وعدّادُ المقاعد لا يُرسم)
     max_founders: Mapped[int | None] = mapped_column(Integer, nullable=True)
     #: **لا رقمَ جديدٌ لمن يُعتمد في هذا اليوم أو بعده** (منتصفُ ليل عمّان)
     ends_on: Mapped[date] = mapped_column(Date, nullable=False, default=DEFAULT_ENDS_ON, server_default="2027-01-01")
-    #: **العدّاد** — لا ينقص؛ فلا رقمَ يُعاد
-    next_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
-    #: **الترقيمُ الأوّليّ** مرّةً واحدة
+    #: **الترقيمُ الأوّليّ** مرّةً للدولة
     initial_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()

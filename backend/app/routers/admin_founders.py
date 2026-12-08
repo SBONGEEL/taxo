@@ -1,4 +1,5 @@
-"""**«كابتن مؤسِّس» — بابُ اللوحة** (SPEC §١٤٤): القائمةُ والسفراء للقارئ؛ **والإعداداتُ والترقيمُ الأوّليُّ وتصحيحُ الرقم للمالك وحده** — مدقَّقة."""
+"""**«كابتن مؤسِّس» — بابُ اللوحة** (SPEC §١٤٤ و§١٤٤-ب): القائمةُ والسفراء للقارئ؛ **والإعداداتُ والترقيمُ الأوّليُّ والترتيبُ اليدويُّ
+(نقلٌ · إزالةٌ · إضافة) للمالك وحده** — مدقَّقةٌ كلُّها، **ولكلِّ دولةٍ ترقيمُها وإعدادُها** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الخامس/ج)."""
 
 from __future__ import annotations
 
@@ -9,11 +10,10 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 
-from app.core.deps import CurrentDriver, DbSession, ListReader, OwnerUser
-from app.core.exceptions import InvalidInput, NotFound
+from app.core.deps import DbSession, ListReader, OwnerUser
 from app.models.catalog import City
 from app.models.driver import Driver
-from app.models.enums import AuditAction, CountryCode
+from app.models.enums import AuditAction, CountryCode, DriverStatus
 from app.models.founder import Founder
 from app.models.user import User
 from app.services import audit, founders
@@ -36,9 +36,9 @@ class FounderRowOut(BaseModel):
 
 
 class SettingsOut(BaseModel):
+    country_code: CountryCode
     max_founders: int | None
     ends_on: date
-    next_number: int
     initial_done: bool
     taken: int
     remaining: int | None
@@ -54,9 +54,26 @@ class InitialIn(BaseModel):
     first_driver_id: uuid.UUID
 
 
-class FixIn(BaseModel):
-    number: int = Field(ge=1, le=1_000_000)
+class PositionIn(BaseModel):
+    #: **الموضعُ في دولته** — ١ أوّلُها، وما فوق عددِها يُقرأ «آخرَها»
+    position: int = Field(ge=1, le=1_000_000)
+
+
+class RemoveIn(BaseModel):
     reason: str = Field(min_length=3, max_length=300)
+
+
+class AddIn(BaseModel):
+    driver_id: uuid.UUID
+    #: فارغ = آخرَ دولته
+    position: int | None = Field(default=None, ge=1, le=1_000_000)
+    reason: str | None = Field(default=None, max_length=300)
+
+
+class CandidateOut(BaseModel):
+    driver_id: uuid.UUID
+    name: str
+    city: str | None
 
 
 class AmbassadorRowOut(BaseModel):
@@ -76,42 +93,42 @@ async def list_founders(
     wall: bool | None = None,
 ) -> list[FounderRowOut]:
     stmt = (
-        select(Founder, User.name, User.country_code, City.name_ar, Driver.status)
+        select(Founder, User.name, City.name_ar, Driver.status)
         .join(Driver, Driver.id == Founder.driver_id)
         .join(User, User.id == Driver.user_id)
         .outerjoin(City, City.id == Driver.city_id)
-        .order_by(Founder.number)
+        .order_by(Founder.country_code, Founder.number)
     )
     if country is not None:
-        stmt = stmt.where(User.country_code == country)
+        stmt = stmt.where(Founder.country_code == country)
     if wall is not None:
         stmt = stmt.where(Founder.wall_opt_in.is_(wall))
     if q and q.strip():
         text = q.strip().lstrip("#")
-        stmt = stmt.where(or_(User.name.ilike(f"%{text}%"), *( [Founder.number == int(text)] if text.isdigit() else [] )))
+        stmt = stmt.where(or_(User.name.ilike(f"%{text}%"), *([Founder.number == int(text)] if text.isdigit() else [])))
     rows = (await session.execute(stmt.limit(5000))).all()
     return [
         FounderRowOut(
             driver_id=row[0].driver_id,
             number=row[0].number,
             name=row[1],
-            country_code=row[2],
-            city=row[3],
+            country_code=row[0].country_code,
+            city=row[2],
             founded_at=row[0].founded_at,
             wall_opt_in=row[0].wall_opt_in,
-            driver_status=row[4].value,
+            driver_status=row[3].value,
         )
         for row in rows
     ]
 
 
-async def _settings_out(session) -> SettingsOut:
-    setting = await founders.get_settings(session)
-    value = await founders.seats(session)
+async def _settings_out(session, country: CountryCode) -> SettingsOut:
+    setting = await founders.get_settings(session, country)
+    value = await founders.seats(session, country)
     return SettingsOut(
+        country_code=country,
         max_founders=setting.max_founders,
         ends_on=setting.ends_on,
-        next_number=setting.next_number,
         initial_done=setting.initial_done_at is not None,
         taken=value.taken,
         remaining=value.remaining,
@@ -120,15 +137,15 @@ async def _settings_out(session) -> SettingsOut:
 
 
 @router.get("/settings", response_model=SettingsOut)
-async def get_founder_settings(_reader: ListReader, session: DbSession) -> SettingsOut:
-    out = await _settings_out(session)
+async def get_founder_settings(_reader: ListReader, session: DbSession, country: CountryCode = CountryCode.JO) -> SettingsOut:
+    out = await _settings_out(session, country)
     await session.commit()
     return out
 
 
 @router.put("/settings", response_model=SettingsOut)
-async def put_founder_settings(payload: SettingsIn, owner: OwnerUser, session: DbSession) -> SettingsOut:
-    setting = await founders.get_settings(session, for_update=True)
+async def put_founder_settings(payload: SettingsIn, owner: OwnerUser, session: DbSession, country: CountryCode = CountryCode.JO) -> SettingsOut:
+    setting = await founders.get_settings(session, country, for_update=True)
     changes = {}
     if setting.max_founders != payload.max_founders:
         changes["max_founders"] = {"before": setting.max_founders, "after": payload.max_founders}
@@ -138,28 +155,89 @@ async def put_founder_settings(payload: SettingsIn, owner: OwnerUser, session: D
         setting.max_founders = payload.max_founders
         setting.ends_on = payload.ends_on
         await audit.record(
-            session, actor=owner, action=AuditAction.UPDATE, entity_type="founder_settings", entity_id=None, details={}, changes=changes
+            session,
+            actor=owner,
+            action=AuditAction.UPDATE,
+            entity_type="founder_settings",
+            entity_id=None,
+            details={"country": country.value},
+            changes=changes,
         )
     await session.commit()
-    return await _settings_out(session)
+    return await _settings_out(session, country)
 
 
 @router.post("/initial", response_model=SettingsOut)
 async def run_initial(payload: InitialIn, owner: OwnerUser, session: DbSession) -> SettingsOut:
     await founders.initial_numbering(session, actor=owner, first_driver_id=payload.first_driver_id)
+    country = await session.scalar(select(Founder.country_code).where(Founder.driver_id == payload.first_driver_id))
     await session.commit()
-    return await _settings_out(session)
+    return await _settings_out(session, country or CountryCode.JO)
 
 
-@router.put("/{driver_id}/number", response_model=FounderRowOut)
-async def fix_founder_number(driver_id: uuid.UUID, payload: FixIn, owner: OwnerUser, session: DbSession) -> FounderRowOut:
-    await founders.fix_number(session, actor=owner, driver_id=driver_id, number=payload.number, reason=payload.reason.strip())
+async def _country_list(owner: User, session, country: CountryCode) -> list[FounderRowOut]:
+    return await list_founders(owner, session, country, None, None)
+
+
+# ═══════════════════ الترتيبُ اليدويّ (للمالك) — كلُّ بابٍ يعيد قائمةَ الدولة بعد التغيير
+
+
+@router.put("/{driver_id}/position", response_model=list[FounderRowOut])
+async def move_founder(driver_id: uuid.UUID, payload: PositionIn, owner: OwnerUser, session: DbSession) -> list[FounderRowOut]:
+    """**نقلٌ إلى الموضع N** (فوق/تحت = ±١، والسحبُ موضعُ الإفلات) — وما بينهما يتزحزح موضعاً."""
+    row = await founders.move(session, actor=owner, driver_id=driver_id, position=payload.position)
+    country = row.country_code
     await session.commit()
-    rows = await list_founders(owner, session, None, str(payload.number), None)
-    match = [row for row in rows if row.driver_id == driver_id]
-    if not match:
-        raise InvalidInput("تعذّرت القراءة بعد التصحيح")
-    return match[0]
+    return await _country_list(owner, session, country)
+
+
+@router.post("/{driver_id}/remove", response_model=list[FounderRowOut])
+async def remove_founder(driver_id: uuid.UUID, payload: RemoveIn, owner: OwnerUser, session: DbSession) -> list[FounderRowOut]:
+    """**إزالةٌ من المؤسّسين بسبب** — ومن بعده يصعد موضعاً. الكابتنُ نفسُه لا يُمسّ."""
+    country = await session.scalar(select(Founder.country_code).where(Founder.driver_id == driver_id))
+    await founders.remove(session, actor=owner, driver_id=driver_id, reason=payload.reason.strip())
+    await session.commit()
+    return await _country_list(owner, session, country or CountryCode.JO)
+
+
+@router.post("", response_model=list[FounderRowOut])
+async def add_founder(payload: AddIn, owner: OwnerUser, session: DbSession) -> list[FounderRowOut]:
+    """**إضافةُ كابتنٍ معتمدٍ في موضعٍ يختاره المالك** — ومن عند موضعه ينزل موضعاً."""
+    row = await founders.add(
+        session, actor=owner, driver_id=payload.driver_id, position=payload.position, reason=(payload.reason or "").strip() or None
+    )
+    country = row.country_code
+    await session.commit()
+    return await _country_list(owner, session, country)
+
+
+@router.get("/candidates", response_model=list[CandidateOut])
+async def founder_candidates(
+    _owner: OwnerUser,
+    session: DbSession,
+    country: CountryCode,
+    q: str = Query(min_length=2, max_length=80),
+) -> list[CandidateOut]:
+    """**من يُضاف**: كباتنُ الدولة المعتمدون الحقيقيّون غيرُ المؤسّسين — بالاسم أو الرقم."""
+    text = q.strip()
+    rows = (
+        await session.execute(
+            select(Driver.id, User.name, City.name_ar)
+            .join(User, User.id == Driver.user_id)
+            .outerjoin(City, City.id == Driver.city_id)
+            .where(
+                Driver.status == DriverStatus.APPROVED,
+                User.country_code == country,
+                User.is_test.is_(False),
+                User.deletion_due_at.is_(None),
+                ~select(Founder.driver_id).where(Founder.driver_id == Driver.id).exists(),
+                or_(User.name.ilike(f"%{text}%"), User.phone.ilike(f"%{text}%")),
+            )
+            .order_by(User.name)
+            .limit(20)
+        )
+    ).all()
+    return [CandidateOut(driver_id=row[0], name=row[1], city=row[2]) for row in rows]
 
 
 @router.get("/ambassadors", response_model=list[AmbassadorRowOut])

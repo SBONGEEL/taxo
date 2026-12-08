@@ -2,7 +2,7 @@
 
 - **الرقمُ لحظةَ الاعتماد** متتالياً، ومرّةً واحدة، **ولا لحساب تجربة**، ولا بعد الحدِّ أو التاريخ.
 - **الترقيمُ الأوّليّ**: من سمّاه المالكُ أوّلاً ثم بترتيب التسجيل، مرّةً واحدة، **وقيدُ تدقيقٍ لكلِّ رقم**.
-- **التصحيحُ للمالك وحده، والقديمُ لا يُعاد.**
+- **لكلِّ دولةٍ ترقيمُها**، والترتيبُ اليدويُّ (نقلٌ · إزالةٌ · إضافة) للمالك وحده، **والترقيمُ متّصلٌ بعده** ومدقَّق.
 - **اعتمادان معاً ⇒ رقمان مختلفان** (قفلُ الإعداد).
 - **الجدارُ باختياره وحدَه**، والمقاعدُ من الإعداد، وسفيرُ الأسبوع من الإحالات المعتمدة.
 """
@@ -18,7 +18,7 @@ from sqlalchemy import select
 
 from app.models.audit import AdminAuditLog
 from app.models.driver import Driver
-from app.models.enums import DriverStatus
+from app.models.enums import CountryCode, DriverStatus
 from app.models.founder import Founder
 from app.models.user import User
 from app.services import drivers as drivers_service
@@ -45,7 +45,7 @@ async def _approve(session_factory, driver_id: uuid.UUID) -> None:
 
 async def _set(session_factory, **values) -> None:
     async with session_factory() as session:
-        setting = await founders.get_settings(session, for_update=True)
+        setting = await founders.get_settings(session, CountryCode.JO, for_update=True)
         for key, value in values.items():
             setattr(setting, key, value)
         await session.commit()
@@ -131,28 +131,91 @@ async def test_initial_numbering_puts_the_named_captain_first_then_signup_order(
     assert len(audits) == 3 and all(row.details["source"] == "initial" for row in audits)
 
 
-async def test_fix_is_owner_only_and_the_old_number_is_never_reused(
+async def _ordered(session_factory, country: CountryCode = CountryCode.JO) -> list[uuid.UUID]:
+    async with session_factory() as session:
+        rows = (await session.scalars(select(Founder).where(Founder.country_code == country).order_by(Founder.number))).all()
+        numbers = [row.number for row in rows]
+        assert numbers == list(range(1, len(rows) + 1)), f"فجوةٌ أو تكرار: {numbers}"
+        return [row.driver_id for row in rows]
+
+
+async def test_each_country_numbers_its_own_founders(client: AsyncClient, session_factory) -> None:
+    """**للأردن #1 ولليبيا #1** — والحدُّ والتاريخُ لكلِّ دولة."""
+    await _set(session_factory, ends_on=date(2099, 1, 1))
+    jordan, _ = await _pending(client, session_factory, DRIVER)
+    libya, headers = await _pending(client, session_factory, SECOND_DRIVER)
+    async with session_factory() as session:
+        user = await session.scalar(select(User).join(Driver, Driver.user_id == User.id).where(Driver.id == libya))
+        user.country_code = CountryCode.LY
+        setting = await founders.get_settings(session, CountryCode.LY, for_update=True)
+        setting.ends_on = date(2099, 1, 1)
+        await session.commit()
+    await _approve(session_factory, jordan)
+    await _approve(session_factory, libya)
+    assert await _numbers(session_factory) == {jordan: 1, libya: 1}
+    mine = (await client.get("/drivers/me/founder", headers=headers)).json()
+    assert mine["number"] == 1
+
+    async with session_factory() as session:
+        setting = await founders.get_settings(session, CountryCode.LY, for_update=True)
+        setting.max_founders = 1
+        await session.commit()
+    assert (await client.get("/public/founders/seats", params={"country": "LY"})).json()["open"] is False
+    assert (await client.get("/public/founders/seats", params={"country": "JO"})).json()["open"] is True
+
+
+async def test_owner_reorders_removes_and_adds_and_numbering_stays_dense(
     client: AsyncClient, session_factory, admin_headers: dict
 ) -> None:
     await _set(session_factory, ends_on=date(2099, 1, 1))
-    first, _ = await _pending(client, session_factory, DRIVER)
-    await _approve(session_factory, first)
-    url = f"/admin/founders/{first}/number"
-    assert (await client.put(url, json={"number": 7, "reason": "تصحيحٌ استثنائيّ"}, headers=admin_headers)).status_code == 403
-    owner = await _owner_headers(session_factory)
-    fixed = await client.put(url, json={"number": 7, "reason": "تصحيحٌ استثنائيّ"}, headers=owner)
-    assert fixed.status_code == 200, fixed.text
-    assert fixed.json()["number"] == 7
+    a, _ = await _pending(client, session_factory, DRIVER)
+    b, _ = await _pending(client, session_factory, SECOND_DRIVER)
+    c, c_headers = await _pending(client, session_factory, THIRD_DRIVER)
+    for driver_id in (a, b):
+        await _approve(session_factory, driver_id)
+    assert await _ordered(session_factory) == [a, b]
 
-    second, _ = await _pending(client, session_factory, SECOND_DRIVER)
-    await _approve(session_factory, second)
-    # **الرقمُ ١ تقاعد، والعدّادُ بعد ٧** — لا يُعطى ١ ثانيةً
-    assert (await _numbers(session_factory))[second] == 8
+    # **للمالك وحده**
+    assert (await client.put(f"/admin/founders/{b}/position", json={"position": 1}, headers=admin_headers)).status_code == 403
+    owner = await _owner_headers(session_factory)
+
+    moved = await client.put(f"/admin/founders/{b}/position", json={"position": 1}, headers=owner)
+    assert moved.status_code == 200, moved.text
+    assert [row["driver_id"] for row in moved.json()] == [str(b), str(a)]
+    assert [row["number"] for row in moved.json()] == [1, 2]
+
+    # **معتمدٌ بعد إطفاء التاريخ لا يُرقَّم آليّاً — والمالكُ يضيفه في الموضع الذي يختاره**
+    await _set(session_factory, ends_on=date(2020, 1, 1))
+    await _approve(session_factory, c)
+    assert c not in await _numbers(session_factory)
+    found = await client.get("/admin/founders/candidates", params={"country": "JO", "q": THIRD_DRIVER["name"][:4]}, headers=owner)
+    assert [row["driver_id"] for row in found.json()] == [str(c)]
+    added = await client.post("/admin/founders", json={"driver_id": str(c), "position": 2, "reason": "قرارُ المالك"}, headers=owner)
+    assert added.status_code == 200, added.text
+    assert await _ordered(session_factory) == [b, c, a]
+    assert (await client.post("/admin/founders", json={"driver_id": str(c)}, headers=owner)).status_code == 409
+    mine = (await client.get("/drivers/me/founder", headers=c_headers)).json()
+    assert mine["founder"] is True and mine["number"] == 2  # **البطاقةُ تتبع الترتيبَ بلا خطوة**
+
+    # **الموضعُ فوق العدد = آخرُها**، والإزالةُ يصعد بعدها من بعده
+    assert (await client.put(f"/admin/founders/{b}/position", json={"position": 99}, headers=owner)).status_code == 200
+    assert await _ordered(session_factory) == [c, a, b]
+    removed = await client.post(f"/admin/founders/{c}/remove", json={"reason": "طلبُ المالك"}, headers=owner)
+    assert removed.status_code == 200, removed.text
+    assert await _ordered(session_factory) == [a, b]
+    assert (await client.get("/drivers/me/founder", headers=c_headers)).json()["founder"] is False
+
     async with session_factory() as session:
-        row = await session.scalar(
-            select(AdminAuditLog).where(AdminAuditLog.entity_type == "founder", AdminAuditLog.action == "update")
-        )
-    assert row.details["changes"]["number"] == {"before": 1, "after": 7}
+        audits = (
+            await session.scalars(
+                select(AdminAuditLog).where(AdminAuditLog.entity_type == "founder").order_by(AdminAuditLog.created_at)
+            )
+        ).all()
+    sources = [row.details["source"] for row in audits]
+    assert sources == ["approval", "approval", "move", "manual", "move", "remove"]
+    assert audits[2].details["changes"]["number"] == {"before": 2, "after": 1}
+    assert audits[2].details["renumbered"] == {str(a): {"before": 1, "after": 2}}
+    assert audits[-1].details["reason"] == "طلبُ المالك" and audits[-1].action == "delete"
 
 
 async def test_wall_is_opt_in_and_ambassador_counts_approved_referrals(client: AsyncClient, session_factory) -> None:

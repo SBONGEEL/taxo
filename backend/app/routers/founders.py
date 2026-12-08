@@ -45,21 +45,27 @@ class AmbassadorOut(BaseModel):
 
 
 @router.get("/seats", response_model=SeatsOut)
-async def get_seats(session: DbSession) -> SeatsOut:
-    value = await founders.seats(session)
+async def get_seats(session: DbSession, country: CountryCode = CountryCode.JO) -> SeatsOut:
+    """**مقاعدُ الدولة** — والأردنُّ افتراضاً لما يرسله تطبيقٌ أقدمُ بلا دولة."""
+    value = await founders.seats(session, country)
     return SeatsOut(open=value.open, remaining=value.remaining, max_founders=value.max_founders, ends_on=value.ends_on)
 
 
 @router.get("/wall", response_model=list[WallRowOut])
-async def get_wall(session: DbSession) -> list[WallRowOut]:
+async def get_wall(session: DbSession, country: CountryCode | None = None) -> list[WallRowOut]:
+    """**جدارُ الدولة** (بلا دولة: الكلُّ بترتيب الدولة ثمّ الرقم — والرقمُ داخل دولته)."""
     rows = (
         await session.execute(
             select(Founder.number, User.name, City.name_ar, Founder.founded_at)
             .join(Driver, Driver.id == Founder.driver_id)
             .join(User, User.id == Driver.user_id)
             .outerjoin(City, City.id == Driver.city_id)
-            .where(Founder.wall_opt_in.is_(True), User.deletion_due_at.is_(None))
-            .order_by(Founder.number)
+            .where(
+                Founder.wall_opt_in.is_(True),
+                User.deletion_due_at.is_(None),
+                *([Founder.country_code == country] if country is not None else []),
+            )
+            .order_by(Founder.country_code, Founder.number)
             .limit(1000)
         )
     ).all()

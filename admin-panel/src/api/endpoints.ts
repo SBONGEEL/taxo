@@ -3382,16 +3382,24 @@ export const revokeDocumentAuto = (documentId: string, reason?: string) =>
 
 export const listFounders = (query: { country?: CountryCode; q?: string; wall?: boolean }) =>
   api.get<import("@/api/types").FounderRow[]>("/admin/founders", { query });
-export const getFounderSettings = () => api.get<import("@/api/types").FounderSettings>("/admin/founders/settings");
-/** **للمالك وحده** — مدقَّق */
-export const saveFounderSettings = (body: { max_founders: number | null; ends_on: string }) =>
-  api.put<import("@/api/types").FounderSettings>("/admin/founders/settings", body);
-/** **الترقيمُ الأوّليّ** (للمالك، مرّةً واحدة) — الأوّلُ من يختاره */
+export const getFounderSettings = (country: CountryCode) =>
+  api.get<import("@/api/types").FounderSettings>("/admin/founders/settings", { query: { country } });
+/** **إعداداتُ دولةٍ واحدة** (§١٤٤-ب) — للمالك وحده */
+export const saveFounderSettings = (country: CountryCode, body: { max_founders: number | null; ends_on: string }) =>
+  api.put<import("@/api/types").FounderSettings>("/admin/founders/settings", body, { query: { country } });
+
 export const runFounderInitial = (firstDriverId: string) =>
   api.post<import("@/api/types").FounderSettings>("/admin/founders/initial", { first_driver_id: firstDriverId });
-/** **تصحيحُ رقم** (للمالك) — والقديمُ لا يُعاد */
-export const fixFounderNumber = (driverId: string, number: number, reason: string) =>
-  api.put<import("@/api/types").FounderRow>(`/admin/founders/${driverId}/number`, { number, reason });
+
+/** **الترتيبُ اليدويّ** (§١٤٤-ب، للمالك) — كلٌّ يعيد قائمةَ الدولة مرقّمةً متّصلة */
+export const moveFounder = (driverId: string, position: number) =>
+  api.put<import("@/api/types").FounderRow[]>(`/admin/founders/${driverId}/position`, { position });
+export const removeFounder = (driverId: string, reason: string) =>
+  api.post<import("@/api/types").FounderRow[]>(`/admin/founders/${driverId}/remove`, { reason });
+export const addFounder = (body: { driver_id: string; position: number | null; reason: string | null }) =>
+  api.post<import("@/api/types").FounderRow[]>("/admin/founders", body);
+export const listFounderCandidates = (country: CountryCode, q: string) =>
+  api.get<import("@/api/types").FounderCandidate[]>("/admin/founders/candidates", { query: { country, q } });
 export const listFounderAmbassadors = () => api.get<import("@/api/types").FounderAmbassadorRow[]>("/admin/founders/ambassadors");
 
 // ═══════════════════ «التسعير الإضافيّ وجداول المدن» (SPEC §١٤٥) — الكتابةُ للمالك وحده
