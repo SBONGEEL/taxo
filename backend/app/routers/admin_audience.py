@@ -12,7 +12,9 @@ from datetime import datetime
 from fastapi import APIRouter, BackgroundTasks, status
 from pydantic import BaseModel, Field
 
-from app.core.deps import DbSession, ListReader, UsersManager
+from app.core.deps import AudienceReader, AudienceSender, DbSession
+from app.models.enums import AdminPermission
+from app.services import permissions as permissions_service
 from app.core.exceptions import InvalidInput
 from app.models.enums import AuditAction, CountryCode, DriverStatus
 from app.services import audience, audit
@@ -55,17 +57,18 @@ class NotifyOut(BaseModel):
 
 
 @router.post("/preview", response_model=PreviewOut)
-async def preview_audience(payload: PreviewIn, _reader: ListReader, session: DbSession) -> PreviewOut:
+async def preview_audience(payload: PreviewIn, reader: AudienceReader, session: DbSession) -> PreviewOut:
+    count = await audience.count(session, payload.filter)
+    # **«التسويق» وحدَه يرى العددَ لا الأسماء** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ١٣: «لا بياناتٍ شخصيّة إلا ما تحتاجه مرشّحاتُ الجمهور»)
+    if not await permissions_service.holds(session, reader, AdminPermission.READ_ONLY):
+        return PreviewOut(count=count, rows=[])
     rows = await audience.sample(session, payload.filter, limit=payload.limit, offset=payload.offset)
-    return PreviewOut(
-        count=await audience.count(session, payload.filter),
-        rows=[AudienceRowOut(**row.__dict__) for row in rows],
-    )
+    return PreviewOut(count=count, rows=[AudienceRowOut(**row.__dict__) for row in rows])
 
 
 @router.post("/notify", response_model=NotifyOut, status_code=status.HTTP_202_ACCEPTED)
 async def notify_audience(
-    payload: NotifyIn, admin: UsersManager, session: DbSession, background: BackgroundTasks
+    payload: NotifyIn, admin: AudienceSender, session: DbSession, background: BackgroundTasks
 ) -> NotifyOut:
     ids = await audience.recipients(session, payload.filter, payload.user_ids or None)
     if not ids:

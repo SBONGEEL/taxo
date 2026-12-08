@@ -1248,7 +1248,7 @@ export function SettingsScreen() {
 
           {/* بلاطاتُ الخدمات واللافتات (الترحيلة `0063`) — **صفوفٌ لا
               شيفرة**: إضافةُ خدمةٍ أو لافتةٍ **بلا نشر** */}
-          <Storefront country={country} onError={setError} />
+          <Storefront country={country} onError={setError} part="tiles" />
           <VerificationCampaign country={country} onError={setError} />
 
           {/* **بثُّ موقع الكبتن** (§٧٥-ج) — عامٌّ لكلِّ الدول، فلا يتبدّل باختيار الدولة أعلاه */}

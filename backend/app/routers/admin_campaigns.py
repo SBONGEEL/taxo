@@ -13,7 +13,7 @@ from datetime import time
 
 from fastapi import APIRouter, Query
 
-from app.core.deps import GrowthManager, DbSession
+from app.core.deps import GrowthManager, DbSession, MarketingManager
 from app.core.exceptions import InvalidInput
 from app.models.enums import AuditAction, CampaignStatus, CountryCode
 from app.schemas.notification import (
@@ -35,7 +35,7 @@ router = APIRouter(prefix="/admin/campaigns", tags=["admin"])
 
 @router.get("", response_model=list[CampaignOut])
 async def list_campaigns(
-    _admin: GrowthManager,
+    _admin: MarketingManager,
     session: DbSession,
     status_filter: CampaignStatus | None = Query(default=None, alias="status"),
     q: str | None = Query(default=None, max_length=120, description="عنوانٌ أو نصّ"),
@@ -50,7 +50,7 @@ async def list_campaigns(
 
 @router.post("", response_model=CampaignOut, status_code=201)
 async def create_campaign(
-    payload: CampaignCreate, admin: GrowthManager, session: DbSession
+    payload: CampaignCreate, admin: MarketingManager, session: DbSession
 ) -> CampaignOut:
     campaign = await campaigns_service.create(
         session,
@@ -72,7 +72,7 @@ async def create_campaign(
 async def update_campaign(
     campaign_id: uuid.UUID,
     payload: CampaignUpdate,
-    admin: GrowthManager,
+    admin: MarketingManager,
     session: DbSession,
 ) -> CampaignOut:
     """تعديلٌ أو جدولة — إرسالُ `scheduled_at` وحده يجدول الحملة."""
@@ -98,7 +98,7 @@ async def update_campaign(
 
 @router.post("/{campaign_id}/cancel", response_model=CampaignOut)
 async def cancel_campaign(
-    campaign_id: uuid.UUID, admin: GrowthManager, session: DbSession
+    campaign_id: uuid.UUID, admin: MarketingManager, session: DbSession
 ) -> CampaignOut:
     campaign = await campaigns_service.get_campaign(
         session, campaign_id, for_update=True
@@ -114,7 +114,7 @@ async def cancel_campaign(
 @router.get("/{campaign_id}/deliveries", response_model=list[DeliveryOut])
 async def list_deliveries(
     campaign_id: uuid.UUID,
-    _admin: GrowthManager,
+    _admin: MarketingManager,
     session: DbSession,
     q: str | None = Query(default=None, max_length=120, description="اسمُ المستلم أو رقمُه"),
     limit: int = Query(default=100, ge=1, le=500),
@@ -131,7 +131,7 @@ async def list_deliveries(
 
 
 @router.get("/{campaign_id}/stats", response_model=CampaignStatsOut)
-async def campaign_stats(campaign_id: uuid.UUID, _staff: GrowthManager, session: DbSession) -> CampaignStatsOut:
+async def campaign_stats(campaign_id: uuid.UUID, _staff: MarketingManager, session: DbSession) -> CampaignStatsOut:
     """**إحصاءُ الحملة** (البند ١٩): وصل · فشل · تُخطّي بسببه · فُتح."""
     campaign = await campaigns_service.get_campaign(session, campaign_id)
     return CampaignStatsOut(**await campaigns_service.stats(session, campaign))
@@ -139,7 +139,7 @@ async def campaign_stats(campaign_id: uuid.UUID, _staff: GrowthManager, session:
 
 @router.post("/test-push", response_model=TestPushResult)
 async def send_test_push(
-    payload: TestPushRequest, admin: GrowthManager, session: DbSession
+    payload: TestPushRequest, admin: MarketingManager, session: DbSession
 ) -> TestPushResult:
     """يرسل إشعاراً إلى **رمز جهازٍ يكتبه المشرف** — تحقّقٌ من العقد الحقيقي.
 

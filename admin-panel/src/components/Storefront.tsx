@@ -110,9 +110,12 @@ function localValue(iso: string): string {
 export function Storefront({
   country,
   onError,
+  part = "all",
 }: {
   country: CountryCode;
   onError: (message: string) => void;
+  /** **أيُّ الجزأين** — البلاطاتُ في الإعدادات، واللافتاتُ في «التسويق» (البند ١٢) */
+  part?: "all" | "tiles" | "banners";
 }) {
   const [tiles, setTiles] = useState<ServiceTileRow[]>([]);
   const [banners, setBanners] = useState<PromoBannerRow[]>([]);
@@ -204,6 +207,8 @@ export function Storefront({
 
   return (
     <section className="card mt-16 p-16">
+      {part !== "banners" ? (
+        <>
       <h2 className="mb-4 text-15 font-bold text-ink">خدمات الشاشة الرئيسة</h2>
       <p className="mb-12 text-12 text-muted">
         بلاطاتُ الرئيسية للراكب والكابتن — تُضاف وتُشعل وتُخفى من هنا بلا نشر.
@@ -373,6 +378,12 @@ export function Storefront({
         </p>
       </div>
 
+        </>
+      ) : null}
+
+      {/* **اللافتاتُ في «التسويق»** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ١٢) — `part="banners"` هناك، و`part="tiles"` في الإعدادات */}
+      {part !== "tiles" ? (
+        <>
       {/* ───────────────────────────────── اللافتات */}
       <h3 className="mb-6 mt-20 text-13 font-bold text-ink">لافتات المحتوى</h3>
       <p className="mb-10 text-11 leading-snug text-muted">
@@ -468,6 +479,9 @@ export function Storefront({
       >
         أضف لافتة
       </Button>
+
+        </>
+      ) : null}
 
       {deleting ? (
         <ConfirmDelete

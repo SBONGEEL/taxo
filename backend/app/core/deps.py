@@ -287,6 +287,22 @@ LiveMapViewer = Annotated[User, _perm(AdminPermission.LIVE_MAP_VIEW)]
 UsersManager = Annotated[User, _perm(AdminPermission.USERS_MANAGE)]
 FinanceManager = Annotated[User, _perm(AdminPermission.FINANCE_MANAGE)]
 GrowthManager = Annotated[User, _perm(AdminPermission.GROWTH_MANAGE)]
+
+
+def _any_perm(*permissions: "AdminPermission"):
+    from app.services.permissions import require_any_permission
+
+    return Depends(require_any_permission(*permissions))
+
+
+# **«التسويق»** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ١٣) — بابٌ يملكه موظّفُ التسويق **ومن يملك `growth.manage`** كما كان. **ولا يُوضع على
+# بابٍ يكتب قيمةَ مال** (مبلغُ كوبون، قيمةُ عرض، مكافأةُ إحالة): تلك تبقى `GrowthManager` وحدَه
+MarketingManager = Annotated[User, _any_perm(AdminPermission.MARKETING_MANAGE, AdminPermission.GROWTH_MANAGE)]
+#: البانراتُ في إعدادات المتجر كانت `settings.write` — ويملكها التسويقُ معها
+MarketingOrSettings = Annotated[User, _any_perm(AdminPermission.MARKETING_MANAGE, AdminPermission.SETTINGS_WRITE)]
+#: **قراءةُ الجمهور**: قارئُ القوائم كما كان، **أو التسويق** — ويُعطى التسويقُ وحدَه العددَ بلا صفوف (البند ١٣: «لا بياناتٍ شخصيّة»)
+AudienceReader = Annotated[User, _any_perm(AdminPermission.READ_ONLY, AdminPermission.MARKETING_MANAGE)]
+AudienceSender = Annotated[User, _any_perm(AdminPermission.USERS_MANAGE, AdminPermission.MARKETING_MANAGE)]
 FleetManager = Annotated[User, _perm(AdminPermission.FLEET_MANAGE)]
 ProvidersManager = Annotated[User, _perm(AdminPermission.PROVIDERS_MANAGE)]
 BackupsManager = Annotated[User, _perm(AdminPermission.BACKUPS_MANAGE)]

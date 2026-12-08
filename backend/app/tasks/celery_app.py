@@ -125,6 +125,7 @@ celery_app = Celery(
         "app.tasks.signup_countries",
         "app.tasks.traffic",
         "app.tasks.live_heat",
+        "app.tasks.document_reminders",
     ],
 )
 
@@ -336,6 +337,11 @@ celery_app.conf.update(
         "sample-live-presence": {
             "task": "app.tasks.live_heat.sample_presence",
             "schedule": 300.0,
+        },
+        # **التذكيرُ اليوميُّ بالوثائق الناقصة** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ٩) — كلَّ ربع ساعة يسأل «أحان وقتُ الدولة؟»، ويُرسل مرّةً في يومها
+        "daily-missing-documents": {
+            "task": "app.tasks.document_reminders.daily_missing_documents",
+            "schedule": 900.0,
         },
         "record-activity-minute": {
             "task": "app.tasks.activity.record_activity_minute",

@@ -45,7 +45,7 @@ export async function setLock(options: { enabled?: boolean; minutes?: number }):
 
 /** **الصفحاتُ اليوميّة للضغط المطوّل** — بترتيبها، ويُرشَّح منها ما تملكه الجلسة */
 export const DAILY_SHORTCUTS = [
-  { path: "/drivers/review", label: "مراجعة الكباتن" },
+  { path: "/drivers?tab=review", label: "الكباتن" },
   { path: "/alerts", label: "الإشعارات" },
   { path: "/support", label: "الشكاوى" },
   { path: "/live-map", label: "الرحلات الحيّة" },

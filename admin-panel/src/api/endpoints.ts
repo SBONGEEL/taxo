@@ -559,20 +559,33 @@ export const globalSearch = (q: string) =>
 // ------------------------------------------------------------ الكباتن
 
 export const listDrivers = (
-  params: {
-    status?: DriverStatus;
-    country_code?: CountryCode;
-    /** `false` هو **قائمةُ عملٍ** لا فلترةَ عرض: من يعمل بلا جنسٍ مثبت. */
-    gender_verified?: boolean;
-    /** **«معتمد دون وثائق» وحدَهم** (البند ١) */
-    exceptional?: boolean;
+  params: import("@/api/types").DriverListFilter & {
     /** **كابتنٌ واحد** — لصفحة «مراجعة الكابتن» (البند ٧) */
     driver_id?: string;
-    q?: string;
     limit?: number;
     offset?: number;
   } = {},
 ) => api.get<AdminDriverRow[]>("/admin/drivers", { query: params });
+
+/** **أعدادُ ألسنة «الكباتن»** (أمرُ ٢٠٢٦-١٢-٠٨، البند ٤) */
+export const driverTabCounts = (params: import("@/api/types").DriverListFilter) =>
+  api.get<import("@/api/types").DriverTabCounts>("/admin/drivers/counts", { query: params });
+
+/** **«تذكير بالوثائق الناقصة»** (البند ٨) — للمحدَّدين أو `all_matching` لكلِّ نتائج الترشيح */
+export const remindMissingDocuments = (payload: {
+  driver_ids?: string[];
+  all_matching?: boolean;
+  filter?: import("@/api/types").DriverListFilter;
+}) => api.post<{ sent: number; skipped: number }>("/admin/drivers/document-reminders", payload);
+
+export const getReminderSettings = (country: CountryCode) =>
+  api.get<import("@/api/types").ReminderSettings>(`/admin/document-reminders/${country}`);
+export const saveReminderSettings = (
+  country: CountryCode,
+  body: Omit<import("@/api/types").ReminderSettings, "country_code" | "last_run_on">,
+) => api.put<import("@/api/types").ReminderSettings>(`/admin/document-reminders/${country}`, body);
+export const getReminderSummary = (country: CountryCode) =>
+  api.get<import("@/api/types").ReminderSummary>(`/admin/document-reminders/${country}/summary`);
 
 /** مركباتُ الكبتن — **قسمُ المركبة في الملفِّ الشخصيّ** (§37).
  *

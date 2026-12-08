@@ -104,6 +104,8 @@ class DocumentEvent(StrEnum):
     DOCUMENTS_REQUESTED = "document_upload_requested"
     #: **جُمِّد لانقضاء المهلة** — ومعه طريقُ الخروج: ارفعها
     DOCUMENTS_DEADLINE_FROZEN = "document_deadline_frozen"
+    #: **«وثائقُك الناقصة»** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البندان ٨ و٩) — تذكيرٌ يدويٌّ أو يوميٌّ يسمّي الناقصَ بعينه؛ والبادئةُ تفتح شاشةَ الرفع
+    DOCUMENTS_MISSING_REMINDER = "document_missing_reminder"
 
 
 class SubscriptionEvent(StrEnum):

@@ -59,7 +59,32 @@ type NavItem = {
   reviewer?: boolean;
   /** **ما يراه بائعُ البطاقات** (§١٠٠-ب/٥) — وهو وحدَه ما يرى */
   seller?: boolean;
+  /** **مجموعةُ ألسنة** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ١٠): بنودٌ تؤدّي عملاً واحداً تُرسم في القائمة **بندًا واحداً** باسم المجموعة، وتصير
+   *  ألسنةً في رأس كلِّ صفحةٍ منها. **ومساراتُها القديمةُ هي الألسنةُ نفسُها** — فلا رابطَ قديمٌ ينكسر. */
+  hub?: keyof typeof HUBS;
+  /** **من «التسويق»** (البند ١٣) — وحدَها ما يراه موظّفٌ لا يملك إلا صلاحيّةَ التسويق */
+  marketing?: boolean;
 };
+
+const MARKETING = "marketing.manage";
+
+/** **المجموعاتُ** — اسمُها وأيقونتُها في القائمة، وألسنتُها بنودُها بترتيبها */
+export const HUBS = {
+  alerts: { label: "الإشعارات", icon: "notifications" },
+  numbers: { label: "الأرقام والتقارير", icon: "bar_chart" },
+  subscriptions: { label: "الاشتراكات", icon: "card_membership" },
+  skins: { label: "متجر المركبات", icon: "garage" },
+  chats: { label: "المحادثات", icon: "forum" },
+  pricing: { label: "التسعير", icon: "sell" },
+  payments: { label: "الدفعات", icon: "payments" },
+  finance: { label: "المالية", icon: "monitoring" },
+  gateways: { label: "نظامُ الدفع والبطاقات المصرفيّة", icon: "account_balance" },
+  cards: { label: "بطاقات TAXO", icon: "confirmation_number" },
+  otp: { label: "رمز التحقّق", icon: "sms" },
+  marketing: { label: "التسويق", icon: "campaign" },
+  loyalty: { label: "المهامّ والمكافآت", icon: "trophy" },
+  map: { label: "الخريطة والأماكن", icon: "local_airport" },
+} as const;
 type NavGroup = { id: string; label: string; icon: string; items: NavItem[] };
 
 export const GROUPS: NavGroup[] = [
@@ -70,14 +95,14 @@ export const GROUPS: NavGroup[] = [
     icon: "space_dashboard",
     items: [
       { label: "الرئيسيّة", icon: "home", to: "/overview" },
-      { label: "أرقام السوق", icon: "space_dashboard", to: "/numbers" },
+      { label: "أرقام السوق", icon: "space_dashboard", to: "/numbers", hub: "numbers" },
       { label: "الأعطال", icon: "bug_report", to: "/errors", adminOnly: true },
-      { label: "الإشعارات", icon: "notifications", to: "/alerts", permission: ACTIVITY_ALERTS },
-      { label: "إعداد الإشعارات", icon: "tune", to: "/alerts/settings", permission: ACTIVITY_ALERTS },
-      { label: "معاينة الإشعارات", icon: "visibility", to: "/alerts/preview", permission: ACTIVITY_ALERTS },
+      { label: "الإشعارات", icon: "notifications", to: "/alerts", permission: ACTIVITY_ALERTS, hub: "alerts" },
+      { label: "إعداد الإشعارات", icon: "tune", to: "/alerts/settings", permission: ACTIVITY_ALERTS, hub: "alerts" },
+      { label: "معاينة الإشعارات", icon: "visibility", to: "/alerts/preview", permission: ACTIVITY_ALERTS, hub: "alerts" },
       { label: "الطوارئ", icon: "warning", to: "/emergencies" },
-      { label: "التقارير والإحصاءات", icon: "bar_chart", to: "/reports" },
-      { label: "إحصاءات الموقع والمتجر", icon: "query_stats", to: "/stats", permission: STATS_VIEW },
+      { label: "التقارير والإحصاءات", icon: "bar_chart", to: "/reports", hub: "numbers" },
+      { label: "إحصاءات الموقع والمتجر", icon: "query_stats", to: "/stats", permission: STATS_VIEW, hub: "numbers" },
       { label: "الميزات الجديدة", icon: "new_releases", to: "/new-features" },
     ],
   },
@@ -86,15 +111,16 @@ export const GROUPS: NavGroup[] = [
     label: "الكباتن",
     icon: "badge",
     items: [
-      { label: "الكباتن والوثائق", icon: "badge", to: "/drivers" },
-      { label: "مراجعة الكباتن واعتمادهم", icon: "fact_check", to: "/drivers/review" },
+      // **«الكباتن» صفحةٌ واحدة** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ٤) — كانت «الكباتن والوثائق» و«مراجعة الكباتن» بندين لعملٍ واحد
+      { label: "الكباتن ووثائقهم", icon: "badge", to: "/drivers" },
       { label: "حسابٌ جديد", icon: "person_add", to: "/accounts/new" },
       { label: "خريطة الكباتن والطلب", icon: "local_fire_department", to: "/captains-map", adminOnly: true },
-      { label: "الاشتراكات والباقات", icon: "card_membership", to: "/subscriptions" },
-      { label: "عروض الاشتراكات", icon: "redeem", to: "/offers", adminOnly: true },
+      { label: "الاشتراكات والباقات", icon: "card_membership", to: "/subscriptions", hub: "subscriptions" },
+      { label: "عروض الاشتراكات", icon: "redeem", to: "/offers", adminOnly: true, hub: "subscriptions" },
+      { label: "السفراء والأيّامُ المجّانيّة", icon: "workspace_premium", to: "/subscriptions/gifts", hub: "subscriptions" },
       { label: "بلاغات الصور", icon: "hide_image", to: "/photo-reports", adminOnly: true },
-      { label: "مركبات المتجر", icon: "garage", to: "/vehicle-skins", adminOnly: true },
-      { label: "مشتريات المركبات", icon: "shopping_bag", to: "/vehicle-skins/purchases", adminOnly: true },
+      { label: "مركبات المتجر", icon: "garage", to: "/vehicle-skins", adminOnly: true, hub: "skins" },
+      { label: "مشتريات المركبات", icon: "shopping_bag", to: "/vehicle-skins/purchases", adminOnly: true, hub: "skins" },
     ],
   },
   {
@@ -106,8 +132,8 @@ export const GROUPS: NavGroup[] = [
       { label: "الطلبات والشكاوى", icon: "support_agent", to: "/support" },
       { label: "النزاعات", icon: "gavel", to: "/disputes" },
       { label: "ملاحظات المستخدمين", icon: "rate_review", to: "/feedback" },
-      { label: "غرف المحادثة", icon: "forum", to: "/chat-rooms", permission: TRIP_CHATS_READ },
-      { label: "الرسائل المبلَّغ عنها", icon: "flag", to: "/chat-reports", permission: TRIP_CHATS_READ },
+      { label: "غرف المحادثة", icon: "forum", to: "/chat-rooms", permission: TRIP_CHATS_READ, hub: "chats" },
+      { label: "الرسائل المبلَّغ عنها", icon: "flag", to: "/chat-reports", permission: TRIP_CHATS_READ, hub: "chats" },
     ],
   },
   {
@@ -119,10 +145,10 @@ export const GROUPS: NavGroup[] = [
       { label: "الخريطة الحيّة", icon: "map", to: "/live-map", permission: LIVE_MAP_VIEW },
       { label: "سجل الرحلات", icon: "route", to: "/rides" },
       { label: "دقّة وقت الوصول", icon: "timer", to: "/eta-accuracy" },
-      { label: "التسعيرة", icon: "sell", to: "/pricing" },
-      { label: "مناطق التسعير", icon: "pin_drop", to: "/pricing-zones" },
+      { label: "التسعيرة", icon: "sell", to: "/pricing", hub: "pricing" },
+      { label: "مناطق التسعير", icon: "pin_drop", to: "/pricing-zones", hub: "pricing" },
       { label: "فئات الرحلة", icon: "directions_car", to: "/ride-categories" },
-      { label: "تقريب الأسعار وعرضها", icon: "price_change", to: "/fare-rounding" },
+      { label: "تقريب الأسعار وعرضها", icon: "price_change", to: "/fare-rounding", hub: "pricing" },
       { label: "مسارات بين المدن", icon: "alt_route", to: "/intercity" },
     ],
   },
@@ -132,14 +158,14 @@ export const GROUPS: NavGroup[] = [
     icon: "account_balance_wallet",
     items: [
       { label: "المحافظ والسحب", icon: "account_balance_wallet", to: "/finance" },
-      { label: "الدفعات", icon: "payments", to: "/payments" },
-      { label: "المدفوعات غير المؤكدة", icon: "pending_actions", to: "/payments/unconfirmed" },
-      { label: "المالية العامة", icon: "monitoring", to: "/finance/overview", permission: FINANCE_SUMMARY },
-      { label: "مالية الدولة", icon: "receipt_long", to: "/finance/summary", permission: FINANCE_SUMMARY },
-      { label: "نظام الدفع", icon: "account_balance", to: "/payment-system" },
-      { label: "الدفع بالبطاقة المصرفية", icon: "credit_card", to: "/card-pay" },
-      { label: "الدفع بالبطاقة عبر Whop", icon: "add_card", to: "/whop-pay" },
-      { label: "حماية الدفع", icon: "verified_user", to: "/payment-protection" },
+      { label: "الدفعات", icon: "payments", to: "/payments", hub: "payments" },
+      { label: "المدفوعات غير المؤكدة", icon: "pending_actions", to: "/payments/unconfirmed", hub: "payments" },
+      { label: "المالية العامة", icon: "monitoring", to: "/finance/overview", permission: FINANCE_SUMMARY, hub: "finance" },
+      { label: "مالية الدولة", icon: "receipt_long", to: "/finance/summary", permission: FINANCE_SUMMARY, hub: "finance" },
+      { label: "نظام الدفع", icon: "account_balance", to: "/payment-system", hub: "gateways" },
+      { label: "الدفع بالبطاقة المصرفية", icon: "credit_card", to: "/card-pay", hub: "gateways" },
+      { label: "الدفع بالبطاقة عبر Whop", icon: "add_card", to: "/whop-pay", hub: "gateways" },
+      { label: "حماية الدفع", icon: "verified_user", to: "/payment-protection", hub: "gateways" },
       {
         label: "تحويلات BaridiMob",
         icon: "swap_horiz",
@@ -148,8 +174,8 @@ export const GROUPS: NavGroup[] = [
         reviewer: true,
       },
       { label: "التحويل بين الدول", icon: "currency_exchange", to: "/cross-transfer" },
-      { label: "بطاقات TAXO", icon: "confirmation_number", to: "/taxo-cards" },
-      { label: "دفعات البطاقات", icon: "inventory_2", to: "/card-batches" },
+      { label: "بطاقات TAXO", icon: "confirmation_number", to: "/taxo-cards", hub: "cards" },
+      { label: "دفعات البطاقات", icon: "inventory_2", to: "/card-batches", hub: "cards" },
       { label: "بيع البطاقات", icon: "point_of_sale", to: "/sell", roles: ["card_seller"], seller: true },
     ],
   },
@@ -158,25 +184,27 @@ export const GROUPS: NavGroup[] = [
     label: "الإشعاراتُ والرسائل",
     icon: "forward_to_inbox",
     items: [
-      { label: "الإشعارات الجماعية", icon: "campaign", to: "/campaigns", adminOnly: true },
-      { label: "الجمهور والإشعارات", icon: "groups", to: "/audience" },
-      { label: "قنوات رمز التحقّق (واتساب · SMS · البريد)", icon: "sms", to: "/otp-channels", adminOnly: true },
-      { label: "قوالب رسائل الرمز", icon: "edit_note", to: "/otp-templates", adminOnly: true },
+      { label: "قنوات رمز التحقّق (واتساب · SMS · البريد)", icon: "sms", to: "/otp-channels", adminOnly: true, hub: "otp" },
+      { label: "قوالب رسائل الرمز", icon: "edit_note", to: "/otp-templates", adminOnly: true, hub: "otp" },
       { label: "عقود مزوّدي API", icon: "hub", to: "/providers", adminOnly: true },
     ],
   },
   {
     id: "growth",
-    label: "الحملاتُ والتسويق",
+    label: "التسويقُ والنموّ",
     icon: "rocket_launch",
     items: [
-      { label: "السفراء والمميّزون والأيّامُ المجّانيّة", icon: "workspace_premium", to: "/subscriptions/gifts" },
       // **صفحاتُ التحفيز** (البند ٣-ب، ٢٠٢٦-١٢-٠٧) — كانت داخل «الإشعارات الجماعية»؛ وللمشرف العامّ كما كانت
-      { label: "الكوبونات والعروض", icon: "confirmation_number", to: "/promo-codes", adminOnly: true },
-      { label: "الإحالات", icon: "share", to: "/referrals", adminOnly: true },
-      { label: "المهامّ والمستويات", icon: "star", to: "/levels", adminOnly: true },
-      { label: "أهداف الكباتن", icon: "trophy", to: "/driver-goals", adminOnly: true },
-      { label: "النقاط والولاء", icon: "card_membership", to: "/points", adminOnly: true },
+      // **«التسويق» مجموعةٌ واحدة** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ١٢) — بصلاحيّة «التسويق» لا بالدور (البند ١٣)
+      { label: "الحملات والإشعارات الجماعيّة", icon: "campaign", to: "/campaigns", permission: MARKETING, marketing: true, hub: "marketing" },
+      { label: "الجمهور", icon: "groups", to: "/audience", permission: MARKETING, marketing: true, hub: "marketing" },
+      { label: "العروض والكوبونات", icon: "confirmation_number", to: "/promo-codes", permission: MARKETING, marketing: true, hub: "marketing" },
+      { label: "الإحالات", icon: "share", to: "/referrals", permission: MARKETING, marketing: true, hub: "marketing" },
+      { label: "اللافتات", icon: "image", to: "/marketing/banners", permission: MARKETING, marketing: true, hub: "marketing" },
+      { label: "النتائج", icon: "insights", to: "/marketing/results", permission: MARKETING, marketing: true, hub: "marketing" },
+      { label: "المهامّ والمستويات", icon: "star", to: "/levels", adminOnly: true, hub: "loyalty" },
+      { label: "أهداف الكباتن", icon: "trophy", to: "/driver-goals", adminOnly: true, hub: "loyalty" },
+      { label: "النقاط والولاء", icon: "card_membership", to: "/points", adminOnly: true, hub: "loyalty" },
       { label: "فيسبوك", icon: "thumb_up", to: "/facebook", permission: FACEBOOK_MANAGE },
       { label: "الموقع", icon: "language", to: "/site", adminOnly: true },
     ],
@@ -204,10 +232,10 @@ export const GROUPS: NavGroup[] = [
       { label: "متطلّبات الوثائق", icon: "rule", to: "/document-requirements" },
       { label: "إصدارات التطبيقات", icon: "system_update", to: "/releases", adminOnly: true },
       { label: "السياسات والشروط", icon: "policy", to: "/policies", adminOnly: true },
-      { label: "الأماكن", icon: "local_airport", to: "/places" },
-      { label: "المرافق", icon: "local_parking", to: "/facilities" },
-      { label: "مراجعة الخريطة", icon: "edit_location_alt", to: "/map-review" },
-      { label: "أماكن بلا اسم عربي", icon: "translate", to: "/map-names" },
+      { label: "الأماكن", icon: "local_airport", to: "/places", hub: "map" },
+      { label: "المرافق", icon: "local_parking", to: "/facilities", hub: "map" },
+      { label: "مراجعة الخريطة", icon: "edit_location_alt", to: "/map-review", hub: "map" },
+      { label: "أماكن بلا اسم عربي", icon: "translate", to: "/map-names", hub: "map" },
     ],
   },
 ];
@@ -220,6 +248,9 @@ function allowed(
 ): boolean {
   const reviewerOnly = Boolean(roles?.includes("payment_reviewer") && !roles?.includes("admin"));
   const sellerOnly = Boolean(roles?.includes("card_seller") && !roles?.includes("admin"));
+  // **موظّفُ التسويق وحدَه** (البند ١٣): لا يملك قراءةَ القوائم ويملك التسويق ⇐ لا يرى إلا قسمَه والرئيسيّة
+  const marketingOnly = Boolean(held && !held.has("read.only") && held.has(MARKETING) && !roles?.includes("owner"));
+  if (marketingOnly && !(item.marketing || item.to === "/overview")) return false;
   return (
     (reviewerOnly ? item.reviewer === true : sellerOnly ? item.seller === true : true) &&
     (!item.roles || item.roles.some((role) => roles?.includes(role))) &&
@@ -242,7 +273,7 @@ export function useNavAccess(): (to: string) => boolean {
  *  و«القائمة» تفتح الدرج. **كلُّ لسانٍ يمرّ بشرط القائمة نفسِه** (`allowed`) — فلا يرى الموظّفُ لساناً لصفحةٍ لا يملكها. */
 const TABS: { label: string; icon: string; to: string }[] = [
   { label: "الرئيسيّة", icon: "home", to: "/overview" },
-  { label: "المراجعة", icon: "fact_check", to: "/drivers/review" },
+  { label: "الكباتن", icon: "badge", to: "/drivers" },
   { label: "الإشعارات", icon: "notifications", to: "/alerts" },
   { label: "الرحلات", icon: "map", to: "/live-map" },
 ];
@@ -276,7 +307,7 @@ export function locate(pathname: string): { group: NavGroup; item: NavItem } | n
   // صفحاتٌ فرعيّةٌ لا يبدأ مسارُها ببندها
   if (/^\/drivers\/[^/]+\/review/.test(pathname)) {
     const group = GROUPS.find((g) => g.id === "captains")!;
-    return { group, item: group.items.find((i) => i.to === "/drivers/review")! };
+    return { group, item: group.items.find((i) => i.to === "/drivers")! };
   }
   return null;
 }
@@ -297,6 +328,30 @@ function writeFolded(folded: Set<string>): void {
   } catch {
     // **تخزينٌ محجوب**: الطيُّ يبقى لهذه الجلسة وحدَها
   }
+}
+
+/** **ألسنةُ المجموعة** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ١٠) — في رأس كلِّ صفحةٍ من مجموعة: بنودُها المسموحةُ ألسنةً، والمفتوحُ منها قائم.
+ *  **والمسارُ القديمُ هو اللسانُ نفسُه** — فالروابطُ والإشعاراتُ القديمةُ تفتح اللسانَ الصحيح بلا تحويل. */
+function HubTabs() {
+  const { pathname } = useLocation();
+  const { user, isAdmin } = useSession();
+  const held = useMyPermissions();
+  const here = locate(pathname);
+  const hub = here?.item.hub;
+  if (!hub) return null;
+  const members = GROUPS.flatMap((group) => group.items).filter(
+    (item) => item.hub === hub && item.to && allowed(item, { roles: user?.roles, isAdmin, held }),
+  );
+  if (members.length < 2) return null;
+  return (
+    <nav className="ad-hub-tabs" aria-label={HUBS[hub].label}>
+      {members.map((item) => (
+        <NavLink key={item.to} to={item.to!} end className={({ isActive }) => (isActive ? "on" : undefined)}>
+          {item.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
 }
 
 /** **مسارُ التنقّل** — «القسم › الصفحة»، وللصفحة الفرعيّة «القسم › بندُها › عنوانُها». القسمُ يفتح أوّلَ صفحةٍ فيه. */
@@ -446,6 +501,7 @@ export function Shell({
   // **الأقسامُ تُطوى** (البند ١٣/٣) — وما فيه الصفحةُ المفتوحةُ مفتوحٌ دائماً
   const [folded, setFolded] = useState<Set<string>>(readFolded);
   const active = locate(pathname)?.group.id ?? null;
+  const activeHub = locate(pathname)?.item.hub ?? null;
   const tabs = TABS.filter((tab) => {
     const found = locate(tab.to);
     return found !== null && allowed(found.item, { roles: user?.roles, isAdmin, held });
@@ -532,11 +588,25 @@ export function Shell({
         <nav ref={nav} className="ad-nav scr">
           {GROUPS.map((group) => {
             const needle = fold(query);
-            const items = group.items.filter(
+            const matched = group.items.filter(
               (item) =>
                 allowed(item, { roles: user?.roles, isAdmin, held }) &&
-                (!needle || fold(item.label).includes(needle) || fold(group.label).includes(needle)),
+                (!needle ||
+                  fold(item.label).includes(needle) ||
+                  fold(group.label).includes(needle) ||
+                  (item.hub !== undefined && fold(HUBS[item.hub].label).includes(needle))),
             );
+            // **المجموعةُ بندٌ واحد** (البند ١٠) — باسمها وأيقونتها، ويقود إلى أوّلِ ألسنتها المسموحة
+            const seen = new Set<string>();
+            const items: NavItem[] = [];
+            for (const item of matched) {
+              if (!item.hub) {
+                items.push(item);
+              } else if (!seen.has(item.hub)) {
+                seen.add(item.hub);
+                items.push({ ...item, label: HUBS[item.hub].label, icon: HUBS[item.hub].icon });
+              }
+            }
             if (items.length === 0) return null;
             const open = Boolean(needle) || group.id === active || !folded.has(group.id);
             return (
@@ -562,12 +632,12 @@ export function Shell({
                       // `end` — «مركبات المتجر» لا تبقى نشطةً تحت «مشتريات المركبات»
                       end
                       className={({ isActive }) =>
-                        isActive ? "ad-nav-item on" : "ad-nav-item"
+                        isActive || (item.hub !== undefined && item.hub === activeHub) ? "ad-nav-item on" : "ad-nav-item"
                       }
                     >
                       {({ isActive }) => (
                         <>
-                          <Icon name={item.icon} fill={isActive} />
+                          <Icon name={item.icon} fill={isActive || (item.hub !== undefined && item.hub === activeHub)} />
                           <span>{item.label}</span>
                         </>
                       )}
@@ -678,6 +748,7 @@ export function Shell({
             </div>
             {actions ? <div className="ad-page-actions">{actions}</div> : null}
           </div>
+          <HubTabs />
           {children}
         </main>
         {tabs.length ? (

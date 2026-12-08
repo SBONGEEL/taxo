@@ -122,7 +122,7 @@ public class AdminDevicePlugin extends Plugin {
     }
 
     private static int iconFor(String path) {
-        if (path.startsWith("/drivers/review")) return R.drawable.ic_sc_review;
+        if (path.startsWith("/drivers")) return R.drawable.ic_sc_review;
         if (path.startsWith("/alerts")) return R.drawable.ic_sc_alerts;
         if (path.startsWith("/support")) return R.drawable.ic_sc_support;
         if (path.startsWith("/live-map")) return R.drawable.ic_sc_map;

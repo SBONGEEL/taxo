@@ -263,6 +263,27 @@ async def set_for_user(
 # ═════════════════════════ الحارسُ على الأبواب
 
 
+def require_any_permission(*permissions: AdminPermission):
+    """حارسُ بابٍ يكفيه **إحدى** الصلاحيّات — لبابٍ يملكه «التسويق» و`growth.manage` معاً (أمرُ ٠٨/١٢، البند ١٣)."""
+    from app.core.db import get_session
+    from app.core.deps import require_roles
+
+    staff_guard = require_roles(UserRole.ADMIN, UserRole.SUPPORT)
+
+    async def guard(
+        user: User = Depends(staff_guard),
+        session: AsyncSession = Depends(get_session),
+    ) -> User:
+        held = await for_user(session, user)
+        if not any(permission in held for permission in permissions):
+            raise PermissionDenied(
+                "هذا الإجراء يحتاج إحدى الصلاحيات: " + "، ".join(f"«{p.value}»" for p in permissions)
+            )
+        return user
+
+    return guard
+
+
 def require_permission(permission: AdminPermission):
     """حارسُ بابٍ بصلاحيةٍ مسمّاة — **بديلُ `AdminUser` لا إضافةٌ فوقه**.
 

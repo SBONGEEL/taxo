@@ -377,6 +377,56 @@ export interface AdminDriverRow {
   created_at: string;
   /** **مدينةُ العمل** (§١٢٤) — تُعرض وتُعدَّل في الدرج (أعطالُ البند ١٩) */
   city_id?: string | null;
+  /** **صفحةُ «الكباتن» الواحدة** (أمرُ ٢٠٢٦-١٢-٠٨، البند ٥) — كلُّ مطلوبٍ بحاله، من الخادم لا من حسابٍ هنا */
+  documents?: { doc_type: DocumentType; state: "approved" | "pending" | "rejected" | "missing" }[];
+  photo_document_id?: string | null;
+  vehicle_label?: string | null;
+  vehicle_category?: string | null;
+  last_seen_at?: string | null;
+}
+
+/** أعدادُ ألسنة «الكباتن» (البند ٤) — بمرشّحات القائمة ما عدا اللسان */
+export interface DriverTabCounts {
+  all: number;
+  review: number;
+  docs_pending: number;
+  docs_missing: number;
+  approved: number;
+  rejected: number;
+  suspended: number;
+}
+
+/** مرشّحاتُ «الكباتن» — بيتٌ واحدٌ للقائمة والأعداد و«تذكير الكلّ» */
+export type DriverListFilter = {
+  status?: DriverStatus;
+  docs?: "pending" | "missing";
+  country_code?: CountryCode;
+  city_id?: string;
+  category?: string;
+  signed_up_from?: string;
+  signed_up_to?: string;
+  gender_verified?: boolean;
+  exceptional?: boolean;
+  q?: string;
+  include_test?: boolean;
+};
+
+export interface ReminderSettings {
+  country_code: CountryCode;
+  enabled: boolean;
+  hour: number;
+  minute: number;
+  max_days: number;
+  skip_if_manual: boolean;
+  last_run_on: string | null;
+}
+
+export interface ReminderSummary {
+  days: number;
+  sent_manual: number;
+  sent_auto: number;
+  drivers_reminded: number;
+  completed_after: number;
 }
 
 /** **الاعتمادُ الاستثنائيُّ ومتابعةُ الوثائق** (أمرُ المالك ٢٠٢٦-١١-١٠، البند ١) — `GET /admin/drivers/{id}/exceptional`. */

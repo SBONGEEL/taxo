@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -452,7 +452,31 @@ class AdminDriverRow(BaseModel):
     device_signals_at: datetime | None = None
     #: **مدينةُ عمله** (أعطالُ البند ١٩، ٦) — تعرضها اللوحةُ في درجه وتعدّلها مدقَّقةً
     city_id: uuid.UUID | None = None
+    #: **صفحةُ «الكباتن» الواحدة** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ٥) — كلُّ مطلوبٍ بحاله (`approved`/`pending`/`rejected`/`missing`)،
+    #: والمركبةُ وفئتُها، وآخرُ ظهورٍ لجهازه، وهل له صورةٌ شخصيّة. **قراءةٌ لا قرار**
+    documents: list["RequiredDocumentState"] = Field(default_factory=list)
+    photo_document_id: uuid.UUID | None = None
+    vehicle_label: str | None = None
+    vehicle_category: str | None = None
+    last_seen_at: datetime | None = None
     created_at: datetime
+
+
+class RequiredDocumentState(BaseModel):
+    doc_type: DocumentType
+    state: Literal["approved", "pending", "rejected", "missing"]
+
+
+class DriverTabCounts(BaseModel):
+    """أعدادُ ألسنة صفحة «الكباتن» (البند ٤) — بمرشّحاتها ما عدا اللسان."""
+
+    all: int
+    review: int
+    docs_pending: int
+    docs_missing: int
+    approved: int
+    rejected: int
+    suspended: int
 
 
 class DriverStatusUpdate(BaseModel):
@@ -670,3 +694,6 @@ class DriverPermissionsIn(BaseModel):
         if unknown:
             raise ValueError(f"إذنٌ غيرُ معروف: {unknown[0]}")
         return sorted(set(value))
+
+
+AdminDriverRow.model_rebuild()

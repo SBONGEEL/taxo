@@ -80,8 +80,14 @@ const LiveMapScreen = lazy(() =>
 const CampaignsScreen = lazy(() =>
   import("@/screens/Campaigns").then((m) => ({ default: m.CampaignsScreen })),
 );
-const DriversScreen = lazy(() =>
-  import("@/screens/Drivers").then((m) => ({ default: m.DriversScreen })),
+const CaptainsScreen = lazy(() =>
+  import("@/screens/Captains").then((m) => ({ default: m.CaptainsScreen })),
+);
+const MarketingBannersScreen = lazy(() =>
+  import("@/screens/Marketing").then((m) => ({ default: m.MarketingBannersScreen })),
+);
+const MarketingResultsScreen = lazy(() =>
+  import("@/screens/Marketing").then((m) => ({ default: m.MarketingResultsScreen })),
 );
 const MobilePaymentsScreen = lazy(() =>
   import("@/screens/MobilePayments").then((m) => ({
@@ -151,7 +157,6 @@ const CreateAccountScreen = lazy(() =>
   import("@/screens/CreateAccount").then((m) => ({ default: m.CreateAccountScreen })),
 );
 const DriverReviewScreen = lazy(() => import("@/screens/DriverReview").then((m) => ({ default: m.DriverReviewScreen })));
-const ReviewQueueScreen = lazy(() => import("@/screens/DriverReview").then((m) => ({ default: m.ReviewQueueScreen })));
 const CaptainsMapScreen = lazy(() => import("@/screens/CaptainsMap").then((m) => ({ default: m.CaptainsMapScreen })));
 const AudienceScreen = lazy(() => import("@/screens/Audience").then((m) => ({ default: m.AudienceScreen })));
 const CatalogScreen = lazy(() =>
@@ -645,7 +650,7 @@ export default function App() {
                     path="/drivers"
                     element={
                       <Guarded>
-                        <DriversScreen />
+                        <CaptainsScreen />
                       </Guarded>
                     }
                   />
@@ -880,11 +885,23 @@ export default function App() {
                       </Guarded>
                     }
                   />
+                  {/* **«مراجعة الكباتن» صارت لساناً** في صفحة «الكباتن» الواحدة (أمرُ ٢٠٢٦-١٢-٠٨، البند ٧) — والروابطُ القديمةُ تصل إليه */}
+                  <Route path="/drivers/review" element={<Navigate to="/drivers?tab=review" replace />} />
+                  {/* **قسمُ «التسويق»** (البند ١٢) — يبدأ بلسانه الأوّل */}
+                  <Route path="/marketing" element={<Navigate to="/campaigns" replace />} />
                   <Route
-                    path="/drivers/review"
+                    path="/marketing/banners"
                     element={
                       <Guarded>
-                        <ReviewQueueScreen />
+                        <MarketingBannersScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/marketing/results"
+                    element={
+                      <Guarded>
+                        <MarketingResultsScreen />
                       </Guarded>
                     }
                   />

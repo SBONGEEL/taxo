@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency import currency_for_country, decimals_of
-from app.core.deps import SettingsWriter, DbSession, StaffUser
+from app.core.deps import MarketingOrSettings, SettingsWriter, DbSession, StaffUser
 from app.core.exceptions import Conflict, InvalidInput, NotFound
 from app.models.audit import AdminAuditLog
 from app.models.cancellation import CancellationSetting
@@ -1329,7 +1329,7 @@ async def list_promo_banners(
 
 @router.post("/promo-banners", response_model=AdminPromoBannerOut, status_code=201)
 async def create_promo_banner(
-    payload: PromoBannerIn, admin: SettingsWriter, session: DbSession
+    payload: PromoBannerIn, admin: MarketingOrSettings, session: DbSession
 ) -> AdminPromoBannerOut:
     """**ولافتةٌ مقصدُها غير مبنيٍّ لا تُقبل** — والنافذةُ إلزاميّةٌ بالعقد."""
     storefront.require_icon(payload.icon)
@@ -1354,7 +1354,7 @@ async def create_promo_banner(
 async def update_promo_banner(
     banner_id: uuid.UUID,
     payload: PromoBannerPatch,
-    admin: SettingsWriter,
+    admin: MarketingOrSettings,
     session: DbSession,
 ) -> AdminPromoBannerOut:
     banner = await storefront.get_banner(session, banner_id)
@@ -1396,7 +1396,7 @@ async def list_service_icons(_staff: StaffUser) -> list[str]:
 
 @router.delete("/service-tiles/{tile_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_service_tile(
-    tile_id: uuid.UUID, admin: SettingsWriter, session: DbSession
+    tile_id: uuid.UUID, admin: MarketingOrSettings, session: DbSession
 ) -> None:
     """**المسوّدةُ وحدَها تُحذف** — وما عُرض مرّةً يُخفى (قرارُ المالك 2026-08-31).
 
@@ -1421,7 +1421,7 @@ async def delete_service_tile(
 
 @router.delete("/promo-banners/{banner_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_promo_banner(
-    banner_id: uuid.UUID, admin: SettingsWriter, session: DbSession
+    banner_id: uuid.UUID, admin: MarketingOrSettings, session: DbSession
 ) -> None:
     """**المسوّدةُ وحدَها** — ومعها ملفُّ صورتها إن رُفع.
 
@@ -1448,7 +1448,7 @@ async def delete_promo_banner(
 @router.put("/promo-banners/{banner_id}/image", response_model=AdminPromoBannerOut)
 async def upload_banner_image(
     banner_id: uuid.UUID,
-    admin: SettingsWriter,
+    admin: MarketingOrSettings,
     session: DbSession,
     file: UploadFile = File(...),
 ) -> AdminPromoBannerOut:
@@ -1484,7 +1484,7 @@ async def upload_banner_image(
 
 @router.delete("/promo-banners/{banner_id}/image", response_model=AdminPromoBannerOut)
 async def delete_banner_image(
-    banner_id: uuid.UUID, admin: SettingsWriter, session: DbSession
+    banner_id: uuid.UUID, admin: MarketingOrSettings, session: DbSession
 ) -> AdminPromoBannerOut:
     """**نزعُ الصورة وحدَها** — واللافتةُ تبقى.
 

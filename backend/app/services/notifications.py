@@ -1312,6 +1312,33 @@ async def publish_documents_requested(
     )
 
 
+async def publish_documents_missing(
+    session: AsyncSession,
+    redis: Redis,
+    *,
+    user_id: uuid.UUID,
+    missing: list,
+) -> None:
+    """**«وثائقُك الناقصة»** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البندان ٨ و٩) — قصيرٌ يسمّي الناقصَ بعينه، **والزرُّ يفتح شاشةَ الرفع**
+    (البادئةُ `document_` في `notification-route.ts`). **والأسماءُ في النصّ لا في `data`**: `data` يحمل النوعَ وحدَه، وشاشةُ الرفع تقرأ ما ينقص من الحساب."""
+    from app.services.documents import DOCUMENT_TYPE_LABEL
+
+    names = "، ".join(DOCUMENT_TYPE_LABEL.get(doc_type, str(doc_type)) for doc_type in missing)
+    await _safe_notify(
+        session,
+        redis,
+        user_id=user_id,
+        message=PushMessage(
+            title="أكمل وثائقك لتبدأ العمل",
+            body=f"ينقص حسابك: {names}. ارفعها من «حسابي ← المركبة والوثائق».",
+            data={
+                "type": DocumentEvent.DOCUMENTS_MISSING_REMINDER.value,
+                # **لا قائمةَ مؤلَّفةً هنا** (`test_notification_data`): الأسماءُ في `body` للدرج، وشاشةُ الرفع تعرف ما ينقص من حسابها
+            },
+        ),
+    )
+
+
 async def publish_account_frozen(
     session: AsyncSession,
     redis: Redis,

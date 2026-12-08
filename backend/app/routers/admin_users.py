@@ -17,12 +17,14 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select
+from sqlalchemy.orm import aliased
+from sqlalchemy import and_, exists, func, or_, select
 
 from app.core.deps import (
     DbSession,
@@ -47,6 +49,7 @@ from app.models.enums import (
     CountryCode,
     DriverDebtStatus,
     DocumentReviewStatus,
+    DocumentType,
     DriverStatus,
     Gender,
     UserRole,
@@ -73,6 +76,8 @@ from app.schemas.driver import (
     DeactivationDecisionIn,
     DeactivationRequestOut,
     AdminDriverRow,
+    DriverTabCounts,
+    RequiredDocumentState,
     DocumentReviewIn,
     DriverDocumentOut,
     DriverDocumentsOut,
@@ -99,6 +104,7 @@ from app.services import (
     audit,
     cliq_debts,
     debts as debts_service,
+    document_reminders,
     documents as documents_service,
     drivers as drivers_service,
     notifications,
@@ -451,28 +457,122 @@ async def _set_blocked(
     return UserOut.model_validate(user)
 
 
+class DriverListFilter(BaseModel):
+    """**مرشّحاتُ صفحة «الكباتن» الواحدة** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ٤) — بيتٌ واحدٌ للقائمة والأعداد والتذكير الجماعيّ،
+    **فلا يعدّ اللسانُ غيرَ ما تعرضه القائمة**، ولا يذهب «تذكيرُ الكلّ» إلى غير ما رآه المشرف (الشكلُ الثامن)."""
+
+    status: DriverStatus | None = None
+    #: `pending` وثائقُ تنتظر البتّ · `missing` وثائقُ مطلوبةٌ لم تُرفع أو رُفضت
+    docs: Literal["pending", "missing"] | None = None
+    country_code: CountryCode | None = None
+    city_id: uuid.UUID | None = None
+    category: str | None = Field(default=None, max_length=32)
+    signed_up_from: date | None = None
+    signed_up_to: date | None = None
+    gender_verified: bool | None = Field(
+        default=None, description="فرزُ من يعمل بلا جنسٍ مثبت — متراكمُ ما قبل الخدمة النسائية"
+    )
+    q: str | None = Field(default=None, max_length=120, description="اسمٌ أو رقم")
+    exceptional: bool | None = Field(default=None, description="«معتمد دون وثائق» وحدَهم (البند ١)")
+    #: **حساباتُ التجربة** (البند ٧) — مخفيّةٌ افتراضاً، **ولا يُظهرها إلا المالك**؛ وغيرُه يُتجاهَل طلبُه
+    include_test: bool = False
+
+
+def _female_verified_clause():
+    return and_(User.gender == Gender.FEMALE, User.gender_verified_at.is_not(None))
+
+
+def _missing_clause():
+    """«تنقصه وثيقةٌ مطلوبة» في SQL — **قاعدةُ `required_document_types` نفسُها**: المطلوبُ للجميع، والصورةُ الشخصيّة إلا لمن خُتمت أنثى؛
+    و«الموجود» ما قُبل أو ينتظر (`document_reminders.missing_of`)."""
+    from app.models.driver import REQUIRED_DOCUMENT_TYPES
+
+    present = (DocumentReviewStatus.APPROVED, DocumentReviewStatus.PENDING)
+    # **اسمٌ مستعارٌ للوثيقة**: القائمةُ نفسُها تصل `driver_documents` لتعدّ، فبلا اسمٍ مستقلٍّ يرتبط الاستعلامُ الفرعيُّ بها لا بالكابتن
+    doc = aliased(DriverDocument)
+    have = (
+        select(func.count(func.distinct(doc.doc_type)))
+        .where(
+            doc.driver_id == Driver.id,
+            doc.doc_type.in_(REQUIRED_DOCUMENT_TYPES),
+            doc.review_status.in_(present),
+        )
+        .scalar_subquery()
+    )
+    photo = exists().where(
+        doc.driver_id == Driver.id,
+        doc.doc_type == DocumentType.PROFILE_PHOTO,
+        doc.review_status.in_(present),
+    )
+    return or_(have < len(REQUIRED_DOCUMENT_TYPES), and_(~_female_verified_clause(), ~photo))
+
+
+def _pending_docs_clause():
+    doc = aliased(DriverDocument)
+    return exists().where(
+        doc.driver_id == Driver.id, doc.review_status == DocumentReviewStatus.PENDING
+    )
+
+
+def _filtered(stmt, f: DriverListFilter, viewer: User, *, with_tabs: bool = True):
+    """يضيّق استعلاماً على `Driver` ⋈ `User` بالمرشّحات — **والحالُ ولسانُ الوثائق خارجَه حين يُعدّ كلُّ لسان**."""
+    if not (f.include_test and viewer.has_role(UserRole.OWNER)):
+        stmt = stmt.where(User.is_test.is_(False))
+    if f.country_code is not None:
+        stmt = stmt.where(User.country_code == f.country_code)
+    if f.city_id is not None:
+        stmt = stmt.where(Driver.city_id == f.city_id)
+    if f.category:
+        stmt = stmt.where(exists().where(Vehicle.driver_id == Driver.id, Vehicle.category == f.category))
+    if f.signed_up_from:
+        stmt = stmt.where(Driver.created_at >= datetime.combine(f.signed_up_from, datetime.min.time(), tzinfo=UTC))
+    if f.signed_up_to:
+        stmt = stmt.where(
+            Driver.created_at < datetime.combine(f.signed_up_to, datetime.min.time(), tzinfo=UTC) + timedelta(days=1)
+        )
+    if f.exceptional is True:
+        stmt = stmt.where(Driver.exceptional_approved_at.is_not(None))
+    elif f.exceptional is False:
+        stmt = stmt.where(Driver.exceptional_approved_at.is_(None))
+    if f.gender_verified is True:
+        stmt = stmt.where(User.gender_verified_at.is_not(None))
+    elif f.gender_verified is False:
+        stmt = stmt.where(User.gender_verified_at.is_(None))
+    if (f.q or "").strip():
+        # **حروفُ `LIKE` تُهرَّب** (عطبٌ قِيس 2026-09-02) — والبيتُ الواحد `services/admin_search.py`
+        stmt = stmt.where(admin_search.person_clause(f.q.strip()))
+    if with_tabs:
+        if f.status is not None:
+            stmt = stmt.where(Driver.status == f.status)
+        if f.docs == "pending":
+            stmt = stmt.where(_pending_docs_clause())
+        elif f.docs == "missing":
+            stmt = stmt.where(_missing_clause())
+    return stmt
+
+
+async def matching_driver_ids(session, f: DriverListFilter, viewer: User, *, limit: int) -> list[uuid.UUID]:
+    """**«الكلّ» = كلُّ نتائج الترشيح** لا الصفحةُ المعروضة (البند ٨)."""
+    stmt = _filtered(select(Driver.id).join(User, Driver.user_id == User.id), f, viewer).limit(limit)
+    return list(await session.scalars(stmt))
+
+
 @router.get("/drivers", response_model=list[AdminDriverRow])
 async def list_drivers(
     # **`read.only` كأختِها** (§٤٧٫١٠) — والقوائمُ الأربعُ بحارسٍ واحد
     _reader: ListReader,
     session: DbSession,
-    status: DriverStatus | None = None,
-    country_code: CountryCode | None = None,
-    gender_verified: bool | None = Query(
-        default=None,
-        description="فرزُ من يعمل بلا جنسٍ مثبت — متراكمُ ما قبل الخدمة النسائية",
-    ),
-    q: str | None = Query(default=None, max_length=120, description="اسمٌ أو رقم"),
-    exceptional: bool | None = Query(default=None, description="«معتمد دون وثائق» وحدَهم (البند ١)"),
-    #: **كابتنٌ واحد** — لشاشة «مراجعة الكابتن» (أمرُ ٢٠٢٦-١٢-٠٧، البند ٧)
+    f: Annotated[DriverListFilter, Depends()],
+    #: **كابتنٌ واحد** — لشاشة «مراجعة الكابتن» (أمرُ ٢٠٢٦-١٢-٠٧، البند ٧). **ويُقرأ ولو كان حسابَ تجربة**: من فتحه برابطه طلبه بعينه
     driver_id: uuid.UUID | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> list[AdminDriverRow]:
-    """قائمة الكباتن بحالها وعدّ مستنداتها (SPEC القسم 13/2).
+    """قائمة الكباتن بحالها وعدّ مستنداتها (SPEC القسم 13/2، وصفحةُ «الكباتن» الواحدة — أمرُ ٢٠٢٦-١٢-٠٨).
 
     **العدّ في الاستعلام لا في نداءٍ لكل صف**: القرار «من أراجع الآن» يُتخذ من
-    القائمة، وصفحةٌ من خمسين كبتناً لا يجوز أن تصير خمسين نداءً.
+    القائمة، وصفحةٌ من خمسين كبتناً لا يجوز أن تصير خمسين نداءً. **وما أُضيف للصفحة الواحدة** — حالُ كلِّ وثيقةٍ مطلوبة، والمركبة،
+    وآخرُ نشاط — **ثلاثةُ نداءاتٍ للصفحة كلِّها** لا لكلِّ صف.
     """
     pending = func.count(DriverDocument.id).filter(
         DriverDocument.review_status == DocumentReviewStatus.PENDING
@@ -491,74 +591,244 @@ async def list_drivers(
         .group_by(Driver.id, User.id)
         .order_by(Driver.created_at.desc())
     )
-    if status is not None:
-        stmt = stmt.where(Driver.status == status)
-    if country_code is not None:
-        stmt = stmt.where(User.country_code == country_code)
     if driver_id is not None:
         stmt = stmt.where(Driver.id == driver_id)
-    if exceptional is True:
-        stmt = stmt.where(Driver.exceptional_approved_at.is_not(None))
-    elif exceptional is False:
-        stmt = stmt.where(Driver.exceptional_approved_at.is_(None))
-    if gender_verified is True:
-        stmt = stmt.where(User.gender_verified_at.is_not(None))
-    elif gender_verified is False:
-        stmt = stmt.where(User.gender_verified_at.is_(None))
-    if (q or "").strip():
-        # **حروفُ `LIKE` تُهرَّب** (عطبٌ قِيس 2026-09-02): كان النمطُ
-        # `f"%{q}%"` عارياً — **فمن كتب `%` رأى الجدولَ كلَّه وظنّه نتيجةَ
-        # بحثه**، ومن كتب `_` طابق أيَّ حرف. والبيتُ الواحد
-        # `services/admin_search.py`.
-        stmt = stmt.where(admin_search.person_clause(q.strip()))
+        stmt = _filtered(stmt, f.model_copy(update={"include_test": True}), _OWNER_VIEW)
+    else:
+        stmt = _filtered(stmt, f, _reader)
 
     rows = (await session.execute(stmt.limit(limit).offset(offset))).all()
-    return [
-        AdminDriverRow(
-            driver_id=driver.id,
-            user_id=user.id,
-            name=user.name,
-            phone=user.phone,
-            country_code=user.country_code,
-            status=driver.status,
-            is_test=user.is_test,
-            phone_verified=user.phone_verified_at is not None,
-            rating_avg=driver.rating_avg,
-            is_online=driver.is_online,
-            gender=user.gender,
-            gender_verified=user.gender_verified_at is not None,
-            gender_preference=driver.gender_preference,
-            advance_cap_override=driver.advance_cap_override,
-            inspection_at=driver.inspection_at,
-            inspection_place=driver.inspection_place,
-            inspection_passed_at=driver.inspection_passed_at,
-            exceptional=driver.exceptional_approved_at is not None,
-            ambassador=bool(driver.is_ambassador),
-            documents_deadline_at=driver.documents_deadline_at,
-            permissions_off=driver.permissions_off,
-            permissions_reported_at=driver.permissions_reported_at,
-            device_signals=driver.device_signals,
-            device_signals_at=driver.device_signals_at,
-            city_id=driver.city_id,
-            documents_pending=pending_count,
-            documents_rejected=rejected_count,
-            # الناقصُ من المطلوب: ما لم يُقبل بعد — وهو ما يمنع الاعتماد.
-            # **والمطلوبُ لكل كبتنٍ على حدة** (البند ٥٢)، ويُحسب هنا **بلا
-            # استعلامٍ إضافي**: جنسُ صاحبه وختمُه في الصفِّ المقروء أصلاً
-            missing_required=[
-                doc_type
-                for doc_type in required_document_types(
-                    gender_verified_female=(
-                        user.gender is Gender.FEMALE
-                        and user.gender_verified_at is not None
+    ids = [driver.id for driver, *_ in rows]
+    statuses = await document_reminders.statuses_for(session, ids)
+    vehicles: dict[uuid.UUID, Vehicle] = {}
+    last_seen: dict[uuid.UUID, datetime] = {}
+    photos: dict[uuid.UUID, uuid.UUID] = {}
+    if ids:
+        photos = dict(
+            (
+                await session.execute(
+                    select(DriverDocument.driver_id, DriverDocument.id).where(
+                        DriverDocument.driver_id.in_(ids), DriverDocument.doc_type == DocumentType.PROFILE_PHOTO
                     )
                 )
-                if doc_type.value not in (approved or [])
-            ],
-            created_at=driver.created_at,
+            ).all()
         )
-        for driver, user, pending_count, rejected_count, approved in rows
-    ]
+        for vehicle in await session.scalars(
+            select(Vehicle).where(Vehicle.driver_id.in_(ids)).order_by(Vehicle.created_at.asc())
+        ):
+            vehicles[vehicle.driver_id] = vehicle
+        from app.models.device import DeviceToken
+
+        last_seen = dict(
+            (
+                await session.execute(
+                    select(DeviceToken.user_id, func.max(DeviceToken.last_seen_at))
+                    .where(DeviceToken.user_id.in_([user.id for _, user, *_ in rows]))
+                    .group_by(DeviceToken.user_id)
+                )
+            ).all()
+        )
+
+    def _state(status: DocumentReviewStatus | None) -> str:
+        return status.value if status is not None else "missing"
+
+    out: list[AdminDriverRow] = []
+    for driver, user, pending_count, rejected_count, approved in rows:
+        required = required_document_types(
+            gender_verified_female=(user.gender is Gender.FEMALE and user.gender_verified_at is not None)
+        )
+        mine = statuses.get(driver.id, {})
+        vehicle = vehicles.get(driver.id)
+        out.append(
+            AdminDriverRow(
+                driver_id=driver.id,
+                user_id=user.id,
+                name=user.name,
+                phone=user.phone,
+                country_code=user.country_code,
+                status=driver.status,
+                is_test=user.is_test,
+                phone_verified=user.phone_verified_at is not None,
+                rating_avg=driver.rating_avg,
+                is_online=driver.is_online,
+                gender=user.gender,
+                gender_verified=user.gender_verified_at is not None,
+                gender_preference=driver.gender_preference,
+                advance_cap_override=driver.advance_cap_override,
+                inspection_at=driver.inspection_at,
+                inspection_place=driver.inspection_place,
+                inspection_passed_at=driver.inspection_passed_at,
+                exceptional=driver.exceptional_approved_at is not None,
+                ambassador=bool(driver.is_ambassador),
+                documents_deadline_at=driver.documents_deadline_at,
+                permissions_off=driver.permissions_off,
+                permissions_reported_at=driver.permissions_reported_at,
+                device_signals=driver.device_signals,
+                device_signals_at=driver.device_signals_at,
+                city_id=driver.city_id,
+                documents_pending=pending_count,
+                documents_rejected=rejected_count,
+                # الناقصُ من المطلوب: ما لم يُقبل بعد — وهو ما يمنع الاعتماد.
+                # **والمطلوبُ لكل كبتنٍ على حدة** (البند ٥٢)، ويُحسب هنا **بلا
+                # استعلامٍ إضافي**: جنسُ صاحبه وختمُه في الصفِّ المقروء أصلاً
+                missing_required=[
+                    doc_type for doc_type in required if doc_type.value not in (approved or [])
+                ],
+                # **تقدّمُ الوثائق** (البند ٥): كلُّ مطلوبٍ بحاله — «٤/٦» وأيقوناتُه من هنا لا من حسابٍ في الواجهة
+                documents=[
+                    RequiredDocumentState(doc_type=doc_type, state=_state(mine.get(doc_type))) for doc_type in required
+                ],
+                photo_document_id=photos.get(driver.id),
+                vehicle_label=(
+                    f"{vehicle.make} {vehicle.model} · {vehicle.color}" if vehicle is not None else None
+                ),
+                vehicle_category=vehicle.category if vehicle is not None else None,
+                last_seen_at=last_seen.get(user.id),
+                created_at=driver.created_at,
+            )
+        )
+    return out
+
+
+class _OwnerView:
+    """قارئٌ وهميٌّ بدور المالك — لمرشّح كابتنٍ واحدٍ بمعرّفه، فلا يُخفى حسابُ تجربةٍ طُلب بعينه."""
+
+    @staticmethod
+    def has_role(*roles: UserRole) -> bool:
+        return UserRole.OWNER in roles
+
+
+_OWNER_VIEW = _OwnerView()
+
+
+@router.get("/drivers/counts", response_model=DriverTabCounts)
+async def driver_tab_counts(
+    _reader: ListReader,
+    session: DbSession,
+    f: Annotated[DriverListFilter, Depends()],
+) -> DriverTabCounts:
+    """**أعدادُ الألسنة** (البند ٤) — بمرشّحات القائمة نفسِها **ما عدا اللسان**، في استعلامٍ واحد."""
+    base = _filtered(
+        select(
+            Driver.status.label("status"),
+            _pending_docs_clause().label("has_pending"),
+            _missing_clause().label("has_missing"),
+        ).join(User, Driver.user_id == User.id),
+        f,
+        _reader,
+        with_tabs=False,
+    ).subquery()
+    row = (
+        await session.execute(
+            select(
+                func.count(),
+                func.count().filter(base.c.status == DriverStatus.PENDING),
+                func.count().filter(base.c.has_pending),
+                func.count().filter(base.c.has_missing),
+                func.count().filter(base.c.status == DriverStatus.APPROVED),
+                func.count().filter(base.c.status == DriverStatus.REJECTED),
+                func.count().filter(base.c.status == DriverStatus.SUSPENDED),
+            ).select_from(base)
+        )
+    ).one()
+    return DriverTabCounts(
+        all=row[0], review=row[1], docs_pending=row[2], docs_missing=row[3],
+        approved=row[4], rejected=row[5], suspended=row[6],
+    )
+
+
+class DocumentReminderIn(BaseModel):
+    #: المحدَّدون؛ أو `all_matching` = **كلُّ نتائج الترشيح** بمرشّحات `filter`
+    driver_ids: list[uuid.UUID] = Field(default_factory=list, max_length=document_reminders.MAX_MANUAL)
+    all_matching: bool = False
+    filter: DriverListFilter = Field(default_factory=DriverListFilter)
+
+
+class DocumentReminderOut(BaseModel):
+    sent: int
+    skipped: int
+
+
+@router.post("/drivers/document-reminders", response_model=DocumentReminderOut)
+async def remind_missing_documents(
+    payload: DocumentReminderIn,
+    admin: UsersManager,
+    session: DbSession,
+    redis: RedisDep,
+) -> DocumentReminderOut:
+    """**«تذكير بالوثائق الناقصة»** (البند ٨) — لواحدٍ أو للمحدَّدين أو لكلِّ نتائج الترشيح. **يُتخطّى من اكتملت وثائقه**، وقيدُ تدقيقٍ واحد."""
+    if payload.all_matching:
+        ids = await matching_driver_ids(session, payload.filter, admin, limit=document_reminders.MAX_MANUAL + 1)
+    else:
+        ids = list(dict.fromkeys(payload.driver_ids))
+    await audit.record(
+        session,
+        actor=admin,
+        action=AuditAction.CREATE,
+        entity_type="document_reminder",
+        entity_id=None,
+        details={
+            "selected": len(ids),
+            "all_matching": payload.all_matching,
+            "filter": payload.filter.model_dump(mode="json", exclude_defaults=True) if payload.all_matching else None,
+        },
+    )
+    sent, skipped = await document_reminders.send(session, redis, driver_ids=ids, actor=admin)
+    return DocumentReminderOut(sent=sent, skipped=skipped)
+
+
+class ReminderSettingsIn(BaseModel):
+    enabled: bool
+    hour: int = Field(ge=0, le=23)
+    minute: int = Field(ge=0, le=59)
+    max_days: int = Field(ge=1, le=60)
+    skip_if_manual: bool
+
+
+class ReminderSettingsOut(ReminderSettingsIn):
+    country_code: CountryCode
+    last_run_on: date | None
+
+
+class ReminderSummaryOut(BaseModel):
+    days: int
+    sent_manual: int
+    sent_auto: int
+    drivers_reminded: int
+    completed_after: int
+
+
+@router.get("/document-reminders/{country_code}", response_model=ReminderSettingsOut)
+async def reminder_settings(country_code: CountryCode, _reader: ListReader, session: DbSession) -> ReminderSettingsOut:
+    return ReminderSettingsOut(**(await document_reminders.settings_for(session, country_code)).__dict__)
+
+
+@router.put("/document-reminders/{country_code}", response_model=ReminderSettingsOut)
+async def save_reminder_settings(
+    country_code: CountryCode, payload: ReminderSettingsIn, admin: UsersManager, session: DbSession
+) -> ReminderSettingsOut:
+    """**إعدادُ التذكير اليوميّ لكلِّ دولة** (البند ٩) — مدقَّق، والساعةُ بين ٩ و٢٠ وحدَها."""
+    saved, changes = await document_reminders.save_settings(session, country_code, **payload.model_dump())
+    if changes:
+        await audit.record(
+            session,
+            actor=admin,
+            action=AuditAction.UPDATE,
+            entity_type="document_reminder_settings",
+            entity_id=None,
+            details={"country_code": country_code.value},
+            changes=changes,
+        )
+    await session.commit()
+    return ReminderSettingsOut(**saved.__dict__)
+
+
+@router.get("/document-reminders/{country_code}/summary", response_model=ReminderSummaryOut)
+async def reminder_summary(
+    country_code: CountryCode, _reader: ListReader, session: DbSession, days: int = Query(default=30, ge=1, le=365)
+) -> ReminderSummaryOut:
+    """**كم أُرسل وكم أكمل وثائقه بعده** (البند ٩)."""
+    return ReminderSummaryOut(**(await document_reminders.summary(session, country_code, days=days)).__dict__)
 
 
 @router.post("/drivers/{driver_id}/suspend", response_model=DriverOut)

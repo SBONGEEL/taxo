@@ -56,12 +56,11 @@ interface Shortcut {
 }
 
 const SHORTCUTS: Shortcut[] = [
-  { label: "مراجعة الكباتن", icon: "fact_check", to: "/drivers/review" },
-  { label: "وثائق تنتظر", icon: "description", to: "/drivers/review" },
-  { label: "قائمة الكباتن", icon: "badge", to: "/drivers" },
+  // **«الكباتن» اختصارٌ واحد** (أمرُ ٢٠٢٦-١٢-٠٨، البند ٧) — كانت ثلاثةً لصفحةٍ واحدة
+  { label: "الكباتن", icon: "badge", to: "/drivers" },
   { label: "قائمة الركّاب", icon: "group", to: "/riders" },
   { label: "الرحلات الحيّة", icon: "map", to: "/live-map" },
-  { label: "الإشعارات الجماعية", icon: "campaign", to: "/campaigns" },
+  { label: "التسويق", icon: "campaign", to: "/campaigns" },
   { label: "إضافة أيّامٍ مجّانيّة", icon: "workspace_premium", to: "/subscriptions/gifts" },
   { label: "حسابٌ جديد", icon: "person_add", to: "/accounts/new" },
   { label: "الشكاوى والطلبات", icon: "support_agent", to: "/support" },
@@ -111,8 +110,8 @@ export function HomeScreen() {
           hint: `منهم ${n(data.new_drivers)} كابتن`,
           to: "/riders",
         },
-        { label: "ينتظرون المراجعة", value: n(data.pending_review), to: "/drivers/review", bad: data.pending_review > 0 },
-        { label: "وثائقُ تنتظر", value: n(data.pending_documents), to: "/drivers/review", bad: data.pending_documents > 0 },
+        { label: "ينتظرون المراجعة", value: n(data.pending_review), to: "/drivers?tab=review", bad: data.pending_review > 0 },
+        { label: "وثائقُ تنتظر", value: n(data.pending_documents), to: "/drivers?tab=docs_pending", bad: data.pending_documents > 0 },
         { label: "طلباتٌ وشكاوى مفتوحة", value: n(data.open_tickets), to: "/support", bad: data.open_tickets > 0 },
         ...(otp ? [{ label: "قنواتُ الرمز", value: otp.text, to: "/otp-channels", bad: otp.bad }] : []),
       ].filter((card) => can(card.to))
@@ -123,8 +122,8 @@ export function HomeScreen() {
     ? [
         { count: emergencies ?? 0, title: "حالاتُ طوارئ مفتوحة", action: "افتح", to: "/emergencies", urgent: true },
         { count: otp?.bad ? 1 : 0, title: `قنواتُ الرمز: ${otp?.text ?? ""}`, action: "أصلِح", to: "/otp-channels", urgent: true },
-        { count: data.pending_review, title: "كباتنُ ينتظرون المراجعة", action: "راجِع", to: "/drivers/review" },
-        { count: data.pending_documents, title: "وثائقُ تنتظر القرار", action: "افتح الوثائق", to: "/drivers/review" },
+        { count: data.pending_review, title: "كباتنُ ينتظرون المراجعة", action: "راجِع", to: "/drivers?tab=review" },
+        { count: data.pending_documents, title: "وثائقُ تنتظر القرار", action: "افتح الوثائق", to: "/drivers?tab=docs_pending" },
         { count: data.open_disputes, title: "نزاعاتٌ مفتوحة", action: "افصل", to: "/disputes" },
         { count: data.open_tickets, title: "طلباتٌ وشكاوى مفتوحة", action: "ردّ", to: "/support" },
         { count: data.pending_withdrawals, title: "طلباتُ سحبٍ تنتظر", action: "راجِع", to: "/finance" },

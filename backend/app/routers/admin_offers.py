@@ -14,7 +14,7 @@ import uuid
 
 from fastapi import APIRouter, status
 
-from app.core.deps import GrowthManager, DbSession
+from app.core.deps import GrowthManager, DbSession, MarketingManager
 from app.core.exceptions import NotFound
 from app.models.enums import AuditAction, CountryCode
 from app.models.subscription_offer import SubscriptionOffer
@@ -32,7 +32,7 @@ router = APIRouter(prefix="/admin/subscription-offers", tags=["admin"])
 
 @router.get("", response_model=list[OfferOut])
 async def list_offers(
-    country_code: CountryCode, _: GrowthManager, session: DbSession
+    country_code: CountryCode, _: MarketingManager, session: DbSession
 ) -> list[OfferOut]:
     """العروضُ ومعها جدولُ التنازل — والمجاميعُ من القاعدة لا من المتصفح."""
     rows = await offers_service.list_offers(session, country_code)

@@ -318,3 +318,4 @@ from app.models.launch_campaign import LaunchCampaign, LaunchCampaignGrant  # no
 from app.models.subscription_grant_batch import SubscriptionGrantBatch, SubscriptionGrantBatchItem  # noqa: F401  — أيّامٌ جماعيّة (§١٣٢)
 from app.models.rider_offer import PartnerCoupon, RiderOfferEntitlement, RiderPerks  # noqa: F401  — عروضُ الركاب (§١١٤-د)
 from app.models.live_heat import LivePresenceCell  # noqa: E402,F401 — الأمرُ الثالث ٠٧/١٢
+from app.models.document_reminder import DocumentReminder, DocumentReminderSetting  # noqa: E402,F401 — أمرُ ٠٨/١٢

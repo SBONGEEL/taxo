@@ -110,6 +110,8 @@ async def test_the_twelve_are_declared_and_admin_holds_them_all() -> None:
         "drivers.launch_gift",
         # **«الخريطة الحيّة»** (الأمرُ الثالث/٤، §١٣٩-ج) — حسّاسة: «المالكُ ومن له الصلاحيّة وحدَهم»
         "live_map.view",
+        # **«التسويق»** (أمرُ ٢٠٢٦-١٢-٠٨، البند ١٣) — تُمنح وحدَها أو مع غيرها، ولا تكتب قيمةَ مال
+        "marketing.manage",
     }
     assert permissions_service.DEFAULTS[UserRole.ADMIN] == (
         permissions_service.ALL - permissions_service.SENSITIVE

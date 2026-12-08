@@ -34,7 +34,7 @@ import { CityEditor } from "@/components/profile/CityEditor";
 import { DriverPermissions } from "@/components/DriverPermissions";
 import { DeviceSignals } from "@/components/DeviceSignals";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
 import {
@@ -47,7 +47,6 @@ import {
   getDriverDocuments,
   grantIntercityPermit,
   listDriverVehicles,
-  listDrivers,
   listIntercityPermits,
   passDriverInspection,
   rejectDriver,
@@ -71,7 +70,6 @@ import type {
   IntercityPermit,
   Vehicle,
 } from "@/api/types";
-import { Advances } from "@/components/Advances";
 import {
   AccountSection,
   ChargesSection,
@@ -85,38 +83,24 @@ import {
   SubscriptionSection,
   VehiclesSection,
 } from "@/components/profile/DriverSections";
-import { DriverDebts } from "@/components/DriverDebts";
-import {
-  DocumentSettingsCard,
-  ExceptionalBadge,
-  ExceptionalCard,
-  ExpiringDocumentsCard,
-  RequestAllButton,
-} from "@/components/ExceptionalApproval";
+import { ExceptionalCard } from "@/components/ExceptionalApproval";
 import { AdminDocumentUpload } from "@/components/AdminDocumentUpload";
-import { BulkDaysCard, GrantSubscriptionCard } from "@/components/SubscriptionGrants";
+import { GrantSubscriptionCard } from "@/components/SubscriptionGrants";
 import { LaunchGiftCard } from "@/components/LaunchGiftCard";
-import { Deactivations } from "@/components/Deactivations";
-import { PendingDeletions } from "@/components/PendingDeletions";
-import { Shell } from "@/components/Shell";
-import { Pills, Table, TableSearch } from "@/components/Table";
 import { Badge } from "@/components/ui/Badge";
 import type { Tone } from "@/components/ui/Badge";
 import { TestAccountBadge } from "@/components/ui/TestAccountBadge";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
-import { Checkbox, DateInput, Field, FieldError, Select } from "@/components/ui/Field";
+import { DateInput, Field, FieldError, Select } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { MediaThumb, MediaViewer, useMediaCache } from "@/components/ui/MediaViewer";
 import type { MediaCache, MediaItem } from "@/components/ui/MediaViewer";
-import { useCountry } from "@/lib/country";
 import { FormErrors, useFormError } from "@/lib/form-errors";
-import { NO_RESULTS, useSearch } from "@/lib/search";
-import { useSession } from "@/lib/session";
 import { DISPLAY_LOCALE, digits, cn } from "@/lib/utils";
 import { DateField, Icon } from "@/taxo2";
 
-const STATUS_LABEL: Record<DriverStatus, string> = {
+export const STATUS_LABEL: Record<DriverStatus, string> = {
   pending: "بانتظار الاعتماد",
   approved: "معتمد",
   rejected: "مرفوض",
@@ -128,7 +112,7 @@ const STATUS_LABEL: Record<DriverStatus, string> = {
 };
 
 /** **الحالُ شارةٌ بنغمتها** (A05) — كانت نصّاً ملوَّناً. */
-const STATUS_TONE: Record<DriverStatus, Tone> = {
+export const STATUS_TONE: Record<DriverStatus, Tone> = {
   pending: "warn",
   approved: "ok",
   rejected: "danger",
@@ -164,7 +148,6 @@ const PREFERENCE_LABEL: Record<GenderPreference, string> = {
   female: "لا تقلّ إلا النساء",
 };
 
-const COLUMNS = "1.6fr 1.1fr 0.9fr 1fr 0.8fr 0.6fr 1.2fr";
 
 /** **مصغَّرةُ الوثيقة تُفتح في العارض** (البند ٠، ٢٠٢٦-١١-٠٦) — كانت زرّاً «اعرض الوثيقة» يرسم صورةً بارتفاع ١٧٠ داخل الدرج.
  *
@@ -315,310 +298,6 @@ function AdvanceCap({
   );
 }
 
-export function DriversScreen() {
-  const { country } = useCountry();
-  const { isAdmin } = useSession();
-
-  const [filter, setFilter] = useState<DriverStatus | "all">("pending");
-  // محورٌ ثانٍ مستقل عن الحالة — لا حبّةٌ سادسة بينها: «معتمدون» و«بلا جنسٍ
-  // مثبت» سؤالان يُسألان معاً، وحبّةٌ واحدة تجعلهما بديلين
-  const [unverifiedGender, setUnverifiedGender] = useState(false);
-  // **«معتمد دون وثائق» وحدَهم** (البند ١) — محورٌ ثالثٌ مستقلٌّ كأخيه
-  const [exceptionalOnly, setExceptionalOnly] = useState(false);
-  const [rows, setRows] = useState<AdminDriverRow[] | null>(null);
-  // **الاختيارُ للأيّام الجماعيّة** (البند ١٦)
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-  const search = useSearch();
-  const [open, setOpen] = useState<AdminDriverRow | null>(null);
-
-  // **يفتح ما يقوله العنوان** — وجهةُ البحث العامّ (§39٫١٢٫٤).
-  //
-  // **ولا بابَ يقرأ كبتناً واحداً**: `AdminDriverRow` يُبنى في القائمة بعدِّ
-  // مستنداتٍ ومطلوبٍ ناقص، **ونسخُ ذلك في بابٍ ثانٍ يجعل صفَّين لشيءٍ واحد**
-  // يفترقان أوّلَ تعديل (الشكلُ الثامن). **فيُضيَّق البحثُ برقمه** — يأتي به
-  // البحثُ العامُّ في `q` — **ثمّ يُفتح صفُّه بمعرّفه**.
-  const [params, setParams] = useSearchParams();
-  const wanted = params.get("open");
-  const seeded = params.get("q");
-  useEffect(() => {
-    // **واللسانُ يُفتح على «الكلّ» حين تأتي وجهة** (عطبٌ أمسكته جولةُ متصفّح
-    // ٢٠٢٦-٠٩-٠٤): الشاشةُ تفتح على «بانتظار الاعتماد»، **فكبتنٌ معتمَدٌ
-    // يُقفز إليه لا يظهر في القائمة ولا يُفتح درجُه** — والعنوانُ يقول «افتح»
-    // والشاشةُ تقول «لا نتائج لبحثك». **ولا يُقاس هذا من الشيفرة**: كلُّ سطرٍ
-    // فيها صحيحٌ منفرداً.
-    if (wanted !== null) setFilter("all");
-    if (seeded) search.setText(seeded);
-    // **مرّةً واحدةً عند الوصول**: إعادةُ الزرع في كلِّ رسمٍ تمحو ما يكتبه
-    // المشرفُ بعدها تحت إصبعه
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seeded, wanted]);
-
-  useEffect(() => {
-    if (wanted === null || rows === null) return;
-    const row = rows.find((candidate) => candidate.driver_id === wanted);
-    if (row === undefined) return;
-    setOpen(row);
-    params.delete("open");
-    setParams(params, { replace: true });
-  }, [wanted, rows, params, setParams]);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
-
-  // **الدرجُ المفتوحُ يُحدَّث من القائمة الجديدة** (أمرُ المالك ٢٠٢٦-١٢-٠٧،
-  // البند ٦): كان كلُّ فعلٍ في الدرج — «اجتاز الفحص»، «ذكر/أنثى»، سقفُ السلفة —
-  // **يُغلقه** فيخرج المشرفُ من الصفحة في منتصف عمله. صار الفعلُ يُبقيه مفتوحاً،
-  // **وصفُّه يُستبدل بنسخته الجديدة** كي لا يرسم حالاً قديماً
-  useEffect(() => {
-    if (rows === null) return;
-    setOpen((current) =>
-      current === null
-        ? current
-        : rows.find((candidate) => candidate.driver_id === current.driver_id) ?? current,
-    );
-  }, [rows]);
-
-  const load = useCallback(async () => {
-    setRows(null);
-    setRows(
-      await listDrivers({
-        country_code: country,
-        status: filter === "all" ? undefined : filter,
-        gender_verified: unverifiedGender ? false : undefined,
-        exceptional: exceptionalOnly ? true : undefined,
-        // **من الخادم لا في المتصفح**: القائمةُ مرقَّمةٌ بخمسين، وبحثٌ محلّيٌّ
-        // يقرأ الصفحةَ المعروضةَ وحدَها فيبدو معطوباً لمن يعرف أن الصفَّ موجود
-        q: search.term,
-      }),
-    );
-  }, [country, filter, unverifiedGender, exceptionalOnly, search.term]);
-
-  useEffect(() => {
-    load().catch((caught) =>
-      setError(
-        caught instanceof ApiError ? caught.message : "تعذّر قراءة القائمة",
-      ),
-    );
-  }, [load]);
-
-  return (
-    <Shell
-      title="السائقون واعتماد الوثائق"
-      subtitle="لا يعمل كابتنٌ قبل المراجعة — والاعتماد يشترط رقماً مُثبتاً ومستنداتٍ مقبولة"
-    >
-      <div className="ad-filters">
-        <Pills
-          value={filter}
-          onPick={(key) => setFilter(key)}
-          options={[
-            { key: "pending", label: "بانتظار الاعتماد" },
-            { key: "approved", label: "معتمدون" },
-            { key: "suspended", label: "موقوفون" },
-            { key: "rejected", label: "مرفوضون" },
-            { key: "all", label: "الكل" },
-          ]}
-        />
-
-        <div className="ad-toggle-card">
-          <Checkbox checked={unverifiedGender} onChange={setUnverifiedGender}>
-            <span className="ad-toggle-title">من لم يُثبَّت جنسُه بعد</span>
-            <span className="ad-toggle-hint">
-              المتراكمُ الذي تبقى الخدمة النسائية مطفأةً حتى يُفرَّغ — تشغيلُها
-              قبله يعني خدمةً بلا سائقاتٍ يمكن ترشيحُهنّ.
-            </span>
-          </Checkbox>
-        </div>
-
-        <div className="ad-toggle-card">
-          <Checkbox checked={exceptionalOnly} onChange={setExceptionalOnly}>
-            <span className="ad-toggle-title">معتمد دون وثائق</span>
-            <span className="ad-toggle-hint">
-              من اعتُمد استثنائياً وما زالت وثائقه ناقصة — بمهلته، ويُجمَّد آلياً بعدها.
-            </span>
-          </Checkbox>
-          {exceptionalOnly ? <RequestAllButton country={country} onDone={setDone} /> : null}
-        </div>
-      </div>
-
-      <ErrorNote message={error} />
-      <SuccessNote message={done} />
-
-      <div className={error || done ? "mt-12" : undefined}>
-        <Table
-          toolbar={
-            <TableSearch
-              value={search.text}
-              onChange={search.setText}
-              placeholder="ابحث باسم الكابتن أو رقمه…"
-            />
-          }
-          searching={search.searching}
-          noResults={NO_RESULTS}
-          columns={COLUMNS}
-          headers={[
-            "السائق",
-            "الهاتف",
-            "الحالة",
-            "الوثائق",
-            "الجنس",
-            "التقييم",
-            "",
-          ]}
-          rows={rows}
-          keyOf={(row) => row.driver_id}
-          empty={{
-            title: "لا سائقين في هذه الحال",
-            hint: "بدّل الفلترة أو الدولة من الرأس.",
-          }}
-          render={(row) => (
-            <>
-              <span className="ad-person">
-                <span className="ad-person-avatar" aria-hidden="true">
-                  {row.name.trim().slice(0, 1)}
-                </span>
-                <span className="ad-person-text">
-                  <span className="ad-person-name">{row.name}</span>
-                  {!row.phone_verified ? (
-                    <span className="ad-person-note">
-                      رقمٌ غير مُثبت — لا يُعتمد
-                    </span>
-                  ) : null}
-                </span>
-              </span>
-
-              <span dir="ltr" className="ad-ltr ad-tone-muted">
-                {row.phone}
-              </span>
-
-              <span className="ad-chips">
-                <Badge tone={STATUS_TONE[row.status]}>
-                  {STATUS_LABEL[row.status]}
-                </Badge>
-                {/* **كبتنُ تجربة** (SPEC §٦٥-ج) — بجانب حاله لا بدلاً منها */}
-                <TestAccountBadge isTest={row.is_test} />
-                <ExceptionalBadge exceptional={row.exceptional} deadline={row.documents_deadline_at} />
-                {/* **«سفير TAXO»** (SPEC §١١١-د/٤) — اشتراكُه دائم */}
-                {row.ambassador ? <Badge tone="ink">سفير TAXO</Badge> : null}
-              </span>
-
-              <span>
-                {row.documents_pending > 0 ? (
-                  <span className="ad-tone-warn">
-                    {digits(String(row.documents_pending))} بانتظار
-                    المراجعة
-                  </span>
-                ) : row.missing_required.length > 0 ? (
-                  <span className="ad-tone-danger">
-                    ينقص {digits(String(row.missing_required.length))}
-                  </span>
-                ) : (
-                  <span className="ad-tone-ok">مكتملة</span>
-                )}
-              </span>
-
-              {/* المطابقةُ تقرأ المختوم وحده، فغيرُ المختوم «لم يُثبَّت» لا
-                  «ذكر» — عرضُ قيمةٍ بلا ختمٍ يجعلها تبدو معتبَرة وهي ليست */}
-              <span>
-                {row.gender_verified && row.gender ? (
-                  <span>{GENDER_LABEL[row.gender]}</span>
-                ) : (
-                  <span className="ad-tone-warn">لم يُثبَّت</span>
-                )}
-              </span>
-
-              <span className="ad-tone-muted">
-                {row.rating_avg === "0.00" ? (
-                  "—"
-                ) : (
-                  <span className="ad-rating">
-                    <Icon name="star" fill />
-                    {digits(row.rating_avg)}
-                  </span>
-                )}
-              </span>
-
-              <span className="ad-row-end">
-                <input
-                  type="checkbox"
-                  aria-label={`اختر ${row.name}`}
-                  checked={picked.has(row.driver_id)}
-                  onChange={(event) =>
-                    setPicked((current) => {
-                      const next = new Set(current);
-                      if (event.target.checked) next.add(row.driver_id);
-                      else next.delete(row.driver_id);
-                      return next;
-                    })
-                  }
-                />
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setOpen(row)}
-                >
-                  الوثائق والقرار
-                </Button>
-              </span>
-            </>
-          )}
-        />
-      </div>
-
-      {/* **طلباتُ إلغاء التفعيل تحت قائمة الكباتن** (البند ١٣): هنا يُقرأ حالُ
-          الكبتن أصلاً، وقرارٌ يُخرجه من التوزيع يسكن حيث تُقرأ حالتُه — لا في
-          «المالية» رغم أنه يُطلق مالاً محتجَزاً */}
-      {country ? (
-        <ExpiringDocumentsCard
-          country={country}
-          onOpen={(driverId, name) => {
-            params.set("q", name);
-            params.set("open", driverId);
-            setFilter("all");
-            setParams(params, { replace: true });
-          }}
-        />
-      ) : null}
-      {country ? <DocumentSettingsCard country={country} /> : null}
-      {isAdmin ? (
-        <BulkDaysCard
-          country={country}
-          selected={[...picked]}
-          visibleIds={(rows ?? []).map((row) => row.driver_id)}
-          onSelectAll={() => setPicked(new Set((rows ?? []).map((row) => row.driver_id)))}
-          onClear={() => setPicked(new Set())}
-        />
-      ) : null}
-      <div className="ad-section-gap" />
-      <PendingDeletions onError={setError} />
-      <Deactivations onError={setError} />
-      <Advances onError={setError} />
-      <DriverDebts onError={setError} />
-
-      {open ? (
-        <DriverDrawer
-          row={open}
-          canDecide={isAdmin}
-          onClose={() => setOpen(null)}
-          onChanged={(message) => {
-            setDone(message);
-            void load();
-          }}
-          // **بتّةُ مستندٍ لا تُغلق الدرج** (عطبٌ مقيس 2026-08-25): للكبتن
-          // ثلاثةُ مستنداتٍ مطلوبةٍ فأكثر، وإغلاقُ الدرج بعد كلِّ اعتمادٍ
-          // يُجبر المشرفَ على فتحه ثلاثَ مرّاتٍ لكبتنٍ واحد. **وهو شكلُ سجلِّ
-          // الرحلات نفسُه**: فعلٌ داخل سطحٍ يهدم السطحَ الذي يقف عليه فاعلُه.
-          // والدرجُ يحمل تحميلَه الخاصّ (`getDriverDocuments`) فيُحدِّث نفسَه،
-          // **والقائمةُ خلفَه تُحدَّث أيضاً** لأن حالَ الكبتن قد تتغيّر ببتّة.
-          onDone={(message) => {
-            setDone(message);
-            void load();
-          }}
-        />
-      ) : null}
-    </Shell>
-  );
-}
-
-/** الدرج — `DESIGN.md` §3.5: 440px من حافة البداية، بوثائقَ ثم قرار. */
 export function DriverDrawer({
   row,
   canDecide,
@@ -791,7 +470,7 @@ export function DriverDrawer({
           onChanged={(message) => onDone(message)}
         />
 
-        <h3 className="ad-dh">الوثائق</h3>
+        <h3 className="ad-dh" id="documents">الوثائق</h3>
         <AcceptAll
           docs={docs}
           items={mediaItems}
@@ -1000,10 +679,14 @@ export function DriverDrawer({
         <ExceptionalCard driverId={row.driver_id} onChanged={onDone} />
 
         {/* **«منح هدية الحملة»** (تطبيقُ المشرف ٠٧/١٢، الأمرُ الثاني/٢) — بصلاحيّتها، والخادمُ يحرسها */}
-        <LaunchGiftCard driverId={row.driver_id} country={row.country_code ?? null} onDone={onDone} />
+        <div id="gift">
+          <LaunchGiftCard driverId={row.driver_id} country={row.country_code ?? null} onDone={onDone} />
+        </div>
 
-        {/* **منحُ اشتراكٍ من الملفّ** (البند ١٥) */}
-        {canDecide ? <GrantSubscriptionCard driverId={row.driver_id} country={row.country_code ?? null} onDone={onDone} /> : null}
+        {/* **منحُ اشتراكٍ من الملفّ** (البند ١٥) — و`#days` تقصده قائمةُ «⋮» في صفحة «الكباتن» */}
+        <div id="days">
+          {canDecide ? <GrantSubscriptionCard driverId={row.driver_id} country={row.country_code ?? null} onDone={onDone} /> : null}
+        </div>
 
         {/* **رفعُ وثائق عنه** (البند ٩) — تدخل المراجعةَ في هذا الدرج نفسِه */}
         <AdminDocumentUpload driverId={row.driver_id} onUploaded={() => void load()} />

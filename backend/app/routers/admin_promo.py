@@ -16,7 +16,7 @@ from fastapi import APIRouter, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.core.deps import GrowthManager, DbSession
+from app.core.deps import GrowthManager, DbSession, MarketingManager
 from app.core.exceptions import Conflict, InvalidInput, NotFound
 from app.models.enums import AuditAction, CountryCode
 from app.models.promo import PromoCode
@@ -63,7 +63,7 @@ async def _out(session, row: PromoCode) -> PromoCodeOut:
 
 @router.get("", response_model=list[PromoCodeOut])
 async def list_promo_codes(
-    _admin: GrowthManager,
+    _admin: MarketingManager,
     session: DbSession,
     country_code: CountryCode | None = Query(default=None),
 ) -> list[PromoCodeOut]:
