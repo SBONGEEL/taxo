@@ -1052,3 +1052,15 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
   /* **علاماتُ الوثائق السبع سطرٌ واحد** — في نصف البطاقة تنكسر سطرين */
   .ad-cell:has(.ad-cap-docs) { grid-column: 1 / -1; }
 }
+/* **مفاتيحُ الميزات على الهاتف** (أمرُ ٠٨/١٢ الثاني، البند ١): ١٣٢ مفتاحاً وشرحُ بعضها خمسةَ عشرَ سطراً — **قِيس الموضوعُ ٢٠٬٨٦٢ نقطة**.
+   الشرحُ سطران، ويُفتح كاملاً باللمس (`:hover` يقع باللمس على أندرويد) أو بالتركيز داخل البند */
+@media (max-width: 639px) {
+  .ad-flag-list > li .ad-flag-hint {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ad-flag-list > li:is(:hover, :focus-within, :active) .ad-flag-hint { display: block; -webkit-line-clamp: unset; }
+}

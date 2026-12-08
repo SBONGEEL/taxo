@@ -265,7 +265,7 @@ export function SiteStatsScreen() {
 }
 
 const CSS = `
-.st-wrap{display:grid;gap:12px;margin-top:12px}
+.st-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
 .st-panel{display:flex;flex-direction:column;gap:10px;padding:14px}
 .st-table{display:grid;gap:6px;overflow-x:auto}
 .st-tr{display:grid;grid-template-columns:minmax(110px,1.2fr) repeat(4,minmax(78px,1fr));gap:8px;align-items:start}

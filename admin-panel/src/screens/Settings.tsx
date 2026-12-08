@@ -1000,7 +1000,7 @@ export function SettingsScreen() {
         <div className="mt-12 grid gap-14 lg:grid-cols-2">
           <section className="rounded-16 border border-line bg-surface p-18">
             <h2 className="mb-12 text-14 font-bold text-ink">مفاتيح الميزات</h2>
-            <ul className="flex flex-col gap-12">
+            <ul className="ad-flag-list flex flex-col gap-12">
               {FLAGS.map((key) => {
                 const on = current?.flags[key] === true;
                 const isGuard = (GUARDED_FLAGS as readonly FeatureKey[]).includes(key);
@@ -1011,7 +1011,7 @@ export function SettingsScreen() {
                     <li key={key} className="flex items-start gap-12">
                       <span className="flex-1">
                         <span className="block text-13 font-semibold text-ink">{FLAG_LABEL[key].title}</span>
-                        <span className="block text-11 leading-snug text-muted">{FLAG_LABEL[key].hint}</span>
+                        <span className="ad-flag-hint block text-11 leading-snug text-muted">{FLAG_LABEL[key].hint}</span>
                       </span>
                       <Link to="/markets" className="ad-btn ad-btn-sm ad-btn-secondary">
                         {on ? "مفتوحة" : "مغلقة"} — «الدول»
@@ -1036,7 +1036,7 @@ export function SettingsScreen() {
                     <li key={key} className="flex flex-col gap-8" data-card-gateway={gate}>
                       <span>
                         <span className="block text-13 font-semibold text-ink">{CARD_GATEWAY_LABEL.title}</span>
-                        <span className="block text-11 leading-snug text-muted">{CARD_GATEWAY_LABEL.hint}</span>
+                        <span className="ad-flag-hint block text-11 leading-snug text-muted">{CARD_GATEWAY_LABEL.hint}</span>
                       </span>
                       <span className="flex flex-wrap gap-6" role="radiogroup" aria-label={CARD_GATEWAY_LABEL.title}>
                         {CARD_GATEWAY_OPTIONS.map(([value, label]) => (
@@ -1067,7 +1067,7 @@ export function SettingsScreen() {
                           </span>
                         ) : null}
                       </span>
-                      <span className="block text-11 leading-snug text-muted">
+                      <span className="ad-flag-hint block text-11 leading-snug text-muted">
                         {FLAG_LABEL[key].hint}
                       </span>
                     </span>
