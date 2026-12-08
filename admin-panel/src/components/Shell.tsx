@@ -30,6 +30,7 @@ import { useCountry } from "@/lib/country";
 import { LIVE_MAP_VIEW, SECURITY_MANAGE, TRIP_CHATS_READ, useMyPermissions } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
+import { useBackLayer } from "@/lib/back-layers";
 import { Icon, Wordmark } from "@/taxo2";
 import { HelpBox } from "@/components/ui/Help";
 import { watchCardTables } from "@/lib/card-tables";
@@ -526,6 +527,10 @@ export function Shell({
   useEffect(() => {
     setMenu(false);
   }, [pathname]);
+
+  // **والدرجُ طبقةُ رجوع** (قِيس على S21 بتطبيق المشرف ٠٩/١٢): بغيرها كان زرُّ الجهاز يرجع في التاريخ والدرجُ مفتوح — فتُفتح
+  // الصفحةُ السابقةُ ويُغلق الدرجُ بالتنقّل، بدل أن يُغلق الدرجُ وحدَه والصفحةُ في مكانها
+  useBackLayer(menu, () => setMenu(false));
 
   // **النشطُ في مرمى العين**: كلُّ شاشةٍ ترسم إطارَها فيُبنى العمودُ من جديد — وعمودٌ أطولُ من الشاشة (٢٦ قسماً للمالك)
   // كان سيعود إلى أوّله فيخفي «الموقع» تحت الطيّ وهو المفتوح. **يُمرَّر العمودُ وحدَه لا الصفحة** — عند كلِّ رسمٍ له،

@@ -18,7 +18,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const app = basename(join(here, ".."));
 const src = join(here, "../src");
 
-const OVERLAY = /createPortal\(|fixed inset-0|from "vaul"|role="dialog"|role="alertdialog"/;
+// **والظلُّ المرسومُ بصنفٍ طبقةٌ أيضاً** (`ad-scrim` · `pp-scrim` · `t2-country-scrim`…): درجُ قائمة المشرف رُسم بصنف CSS فلم
+// يطابق شيئاً ممّا فوقه، **فلم يُسجَّل وفاته المسح** — والرجوعُ يرجع في التاريخ والدرجُ مفتوح (قِيس على S21 ٠٩/١٢)
+const OVERLAY = /createPortal\(|fixed inset-0|from "vaul"|role="dialog"|role="alertdialog"|className="[^"]*-scrim[\s"]/;
 const USES = /useBackLayer\(|<(Modal|Sheet|Drawer|MediaViewer|SheetModalT2)[\s>]/;
 
 /** **اللبنات** — كلٌّ منها يسجّل طبقتَه بنفسه. */
