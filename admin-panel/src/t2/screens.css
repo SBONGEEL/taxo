@@ -1074,3 +1074,30 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
   .ad-veh-edit-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .ad-veh-edit-grid > :last-child { grid-column: 1 / -1; }
 }
+
+/* **«إرسال إشعار» من الرئيسيّة** (§١٤٣) — بطاقةٌ بسطرٍ واحدٍ وزرّ، والحوارُ عمودٌ واحدٌ على الهاتف */
+.ad-qn-head { display: flex; align-items: center; gap: 12px; }
+.ad-qn-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--brand-soft, #fff1e6); color: var(--brand, #f26b1d); flex: none; }
+.ad-qn-copy { flex: 1 1 auto; min-width: 0; }
+.ad-qn-copy .ad-home-box-title { margin: 0; }
+.ad-qn-hint { margin: 2px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-3, #6b7280); }
+.ad-qn-done { margin: 10px 0 0; font-size: 13px; line-height: 1.6; color: var(--ok-ink, #0f7a3d); }
+.ad-qn-form, .ad-qn-confirm { display: flex; flex-direction: column; gap: 10px; }
+.ad-qn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ad-qn-chip { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line, #e5e7eb); background: transparent; font: inherit; font-size: 13px; line-height: 1.4; color: inherit; cursor: pointer; }
+.ad-qn-chip.on { border-color: var(--brand, #f26b1d); background: var(--brand-soft, #fff1e6); color: var(--brand-ink, #b3470c); font-weight: 600; }
+.ad-qn-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.ad-qn-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.ad-qn-count { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-2, #f6f7f9); font-size: 14px; line-height: 1.5; font-weight: 600; }
+.ad-qn-phone { padding: 12px; border-radius: 18px; background: #1f2430; }
+.ad-qn-push { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: #fff; color: #111827; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.ad-qn-app { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; line-height: 1.4; color: #6b7280; }
+.ad-qn-appicon { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; background: #f26b1d; color: #fff; font-size: 10px; font-weight: 700; }
+.ad-qn-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-3, #6b7280); }
+.ad-qn-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ad-qn-adv { font-size: 13px; line-height: 1.5; color: var(--brand-ink, #b3470c); text-decoration: underline; }
+@media (max-width: 639px) {
+  .ad-qn-head { flex-wrap: wrap; }
+  .ad-qn-head > button { width: 100%; }
+  .ad-qn-grid { grid-template-columns: minmax(0, 1fr); }
+}

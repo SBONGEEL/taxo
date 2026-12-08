@@ -39,7 +39,9 @@ self.addEventListener("notificationclick", (event) => {
       ? `/rides/${data.ride_id}`
       : data.booking_id
         ? "/account/bookings"
-        : "/";
+        : data.type === "campaign" && typeof data.link === "string" && data.link.charAt(0) === "/" && data.link.charAt(1) !== "/"
+          ? data.link
+          : "/";
   const payload = {};
   for (const key of ["type", "ride_id", "call_id", "caller_role", "recording"]) {
     if (typeof data[key] === "string") payload[key] = data[key];

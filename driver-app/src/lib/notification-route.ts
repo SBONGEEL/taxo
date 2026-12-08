@@ -24,6 +24,11 @@ export function destinationFor(
   data: Record<string, string> | null | undefined,
 ): string | null {
   if (!kind) return null;
+  // **حملةٌ برابط شاشة** (§١٤٣، «إرسال إشعار» من الرئيسيّة) — مسارٌ داخليٌّ وحدَه؛ وبلا رابطٍ لا وجهة (الرئيسيّة كما كانت)
+  if (kind === "campaign") {
+    const link = data?.link;
+    return link && link.startsWith("/") && !link.startsWith("//") ? link : null;
+  }
   if (kind === "ride_offer") {
     return data?.ride_id ? `${HOME}?offer=${data.ride_id}` : HOME;
   }

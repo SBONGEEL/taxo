@@ -267,6 +267,16 @@ export interface Campaign {
   /** **المدينة/الولاية** (البند ١٩) — منطقةُ تسعير، و`null` الدولةُ كلُّها */
   zone_id: string | null;
   activity: CampaignActivity | null;
+  /** **مرشِّحُ «إرسال إشعار»** (§١٤٣) */
+  audience_filter?: QuickFilter | null;
+  /** **شاشةٌ تفتحها النقرة** (§١٤٣) */
+  link?: string | null;
+}
+
+/** **المرشِّحُ الجاهز** (§١٤٣) — `Literal` في الخلفية؛ والقيمُ الأربعُ في `components/QuickNotify.tsx` (`PRESETS`) والخادمُ يرفض غيرَها */
+export interface QuickFilter {
+  preset: string | null;
+  city_ids: string[];
 }
 
 /** **الحال** (البند ١٩): رحلةٌ في ٣٠ يوماً · رحلاتٌ أقدمُ وحدها · لا رحلة — `Literal` في الخلفية لا تعداد. */

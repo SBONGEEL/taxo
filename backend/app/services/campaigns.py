@@ -66,6 +66,87 @@ BATCH_SIZE = 200
 # يفتحه الضغط على الإشعار عمّا يفتحه الضغط على صفّه في الصندوق
 CAMPAIGN_KIND = "campaign"
 
+# ═══════════════════ «إرسال إشعار» من الرئيسيّة (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثالث/٣ — SPEC §١٤٣)
+
+#: **الشاشاتُ التي تفتحها النقرة** — قائمةٌ مغلقة: لكلِّ مسارٍ اسمُه والتطبيقان اللذان فيهما. مسارٌ ليس هنا يُرفض
+LINKS: dict[str, tuple[str, frozenset[str]]] = {
+    "/wallet": ("المحفظة", frozenset({"rider", "captain"})),
+    "/account/referrals": ("ادعُ صديقاً", frozenset({"rider", "captain"})),
+    "/offers": ("العروض", frozenset({"rider"})),
+    "/loyalty": ("النقاط", frozenset({"rider"})),
+    "/subscription": ("الاشتراك", frozenset({"captain"})),
+    "/register/documents": ("الوثائق", frozenset({"captain"})),
+    "/account/vehicle": ("المركبة", frozenset({"captain"})),
+}
+#: **المرشِّحاتُ الجاهزة** — كلُّها للكباتن إلا الغياب
+PRESETS = ("missing_documents", "waiting_review", "approved", "inactive_7d")
+CAPTAIN_PRESETS = ("missing_documents", "waiting_review", "approved")
+
+
+def roles_of(audience: CampaignAudience) -> tuple[str, ...]:
+    if audience is CampaignAudience.ALL_DRIVERS:
+        return ("captain",)
+    if audience is CampaignAudience.ALL_RIDERS:
+        return ("rider",)
+    return ("rider", "captain")
+
+
+def quick_clause(audience: CampaignAudience, raw: dict):
+    """**شرطُ المرشِّح الجاهز على `users`** — من استعلام «الجمهور» (`audience.statement`) لكلِّ دور، والمدينةُ للكباتن وحدَهم."""
+    from sqlalchemy import or_
+
+    from app.models.enums import DriverStatus
+    from app.services import audience as audience_service
+
+    preset = raw.get("preset")
+    city_ids = [uuid.UUID(str(value)) for value in raw.get("city_ids") or []]
+    clauses = []
+    for role in roles_of(audience):
+        if role == "rider" and (preset in CAPTAIN_PRESETS or city_ids):
+            # **الراكبُ لا وثائقَ له ولا مدينة** — فالجاهزُ الخاصُّ بالكباتن يُخرجه من الجمهور «الكلّ» لا يُدخله كلَّه
+            continue
+        f = audience_service.AudienceFilter(
+            role="driver" if role == "captain" else "rider",
+            city_ids=city_ids if role == "captain" else [],
+            documents={"missing_documents": "incomplete", "waiting_review": "pending_review"}.get(preset),
+            driver_status=[DriverStatus.APPROVED] if preset == "approved" else [],
+            inactive_for_days=7 if preset == "inactive_7d" else None,
+        )
+        clauses.append(User.id.in_(audience_service.statement(f)))
+    if not clauses:
+        return User.id.is_(None)
+    return or_(*clauses)
+
+
+def check_quick(audience: CampaignAudience, raw: dict | None, link: str | None) -> tuple[dict | None, str | None]:
+    """**يُطهَّر المرشِّحُ والرابط قبل الحفظ**: الجاهزُ الخاصُّ بالكباتن لا يُرسل إلى «الركّاب» وحدَهم (جمهورٌ فارغٌ بصمت)، والرابطُ من
+    القائمة المغلقة **وفي تطبيقٍ من تطبيقات الجمهور**."""
+    roles = roles_of(audience)
+    cleaned: dict | None = None
+    if raw:
+        preset = raw.get("preset")
+        city_ids = [str(value) for value in raw.get("city_ids") or []]
+        if preset is not None and preset not in PRESETS:
+            raise InvalidInput("مرشِّحٌ غيرُ معروف")
+        if "captain" not in roles and (preset in CAPTAIN_PRESETS or city_ids):
+            raise InvalidInput("هذا المرشِّحُ للكباتن — اختر «الكباتن» أو «الكلّ»")
+        cleaned = {key: value for key, value in (("preset", preset), ("city_ids", city_ids)) if value} or None
+    if link:
+        entry = LINKS.get(link)
+        if entry is None:
+            raise InvalidInput("شاشةٌ غيرُ معروفة")
+        if not entry[1] & set(roles):
+            raise InvalidInput("هذه الشاشةُ ليست في تطبيق هذا الجمهور")
+    return cleaned, (link or None)
+
+
+async def count_audience(session: AsyncSession, campaign: NotificationCampaign) -> int:
+    """**عددُ من ستصلهم** — بشروط الإرسال نفسِها (`_audience_filters`)، **عددٌ لا أسماء**. لا يُحسب سقفُ الأسبوع ولا الساعاتُ الهادئة:
+    تلك تؤخّر أو تحجب عند الإرسال، وتظهر في «النتائج» (أُرسل)."""
+    from sqlalchemy import func
+
+    return int(await session.scalar(select(func.count(User.id)).where(*_audience_filters(campaign))) or 0)
+
 # نافذة الهدوء الافتراضية، بتوقيت الدولة لا بـ UTC
 DEFAULT_QUIET_START = time(22, 0)
 DEFAULT_QUIET_END = time(8, 0)
@@ -260,8 +341,11 @@ async def create(
     scheduled_at: datetime | None,
     zone_id: uuid.UUID | None = None,
     activity: str | None = None,
+    audience_filter: dict | None = None,
+    link: str | None = None,
 ) -> NotificationCampaign:
     """حملة جديدة — مسودّةٌ أو مجدولة. الـ commit مسؤولية الراوتر."""
+    audience_filter, link = check_quick(audience, audience_filter, link)
     status = (
         CampaignStatus.SCHEDULED if scheduled_at is not None else CampaignStatus.DRAFT
     )
@@ -282,6 +366,8 @@ async def create(
         created_by=actor.id,
         zone_id=zone_id,
         activity=activity,
+        audience_filter=audience_filter,
+        link=link,
     )
     session.add(campaign)
     await session.flush()
@@ -292,7 +378,12 @@ async def create(
         action=AuditAction.CREATE,
         entity_type="notification_campaign",
         entity_id=campaign.id,
-        details={"status": campaign.status.value, "audience": audience.value},
+        details={
+            "status": campaign.status.value,
+            "audience": audience.value,
+            **({"filter": audience_filter} if audience_filter else {}),
+            **({"link": link} if link else {}),
+        },
     )
     return campaign
 
@@ -411,6 +502,9 @@ def _audience_filters(campaign: NotificationCampaign) -> list:
         filters.append(_last_ride_in_zone(campaign.zone_id))
     if campaign.activity is not None:
         filters.append(_activity_clause(campaign.activity))
+    # **مرشِّحاتُ «إرسال إشعار» الجاهزة** (§١٤٣) — بمرشِّح «الجمهور» نفسِه، لكلِّ دورٍ في الجمهور
+    if campaign.audience_filter:
+        filters.append(quick_clause(campaign.audience, campaign.audience_filter))
     # **من حدّث وحدَه** (`widgets_only`، البند ٦) — جهازٌ نشطٌ غلافُه يحمل الودجات؛ ومن لا جهازَ كذلك له خارجُ الجمهور لا «تخطٍّ»
     if campaign.widgets_only:
         filters.append(
@@ -553,7 +647,7 @@ async def _send_batch(
     message = PushMessage(
         title=campaign.title,
         body=campaign.body,
-        data={"type": CAMPAIGN_KIND, "campaign_id": str(campaign.id)},
+        data={"type": CAMPAIGN_KIND, "campaign_id": str(campaign.id), **({"link": campaign.link} if campaign.link else {})},
     )
     now = _now()
 

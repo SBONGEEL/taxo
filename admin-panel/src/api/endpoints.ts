@@ -502,7 +502,17 @@ export const createCampaign = (payload: {
   scheduled_at?: string | null;
   zone_id?: string | null;
   activity?: CampaignActivity | null;
+  /** **من «إرسال إشعار» في الرئيسيّة** (§١٤٣) */
+  audience_filter?: import("@/api/types").QuickFilter | null;
+  link?: string | null;
 }) => api.post<Campaign>("/admin/campaigns", payload);
+
+/** **كم ستصل؟** (§١٤٣) — عددٌ لا أسماء، بشروط الإرسال نفسِها */
+export const audienceCount = (payload: {
+  audience: CampaignAudience;
+  country_code: CountryCode | null;
+  audience_filter: import("@/api/types").QuickFilter | null;
+}) => api.post<{ count: number }>("/admin/campaigns/audience-count", payload);
 
 export const updateCampaign = (
   id: string,

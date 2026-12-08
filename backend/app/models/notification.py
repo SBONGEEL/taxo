@@ -108,6 +108,11 @@ class NotificationCampaign(UUIDMixin, TimestampMixin, Base):
     )
     #: **الحال** (البند ١٩): `active` رحلةٌ في ٣٠ يوماً · `dormant` رحلاتٌ أقدمُ وحدها · `never` لا رحلة؛ و`None` الكلّ
     activity: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    #: **مرشِّحاتُ «إرسال إشعار» الجاهزة** (§١٤٣، الترحيلة `0210`): `{"city_ids": [...], "preset": "missing_documents"|"waiting_review"|
+    #: "approved"|"inactive_7d"}` — **تُقرأ بمرشِّح «الجمهور» نفسِه** (`services/audience.py`)، فما يُعدّ في المعاينة هو ما يُرسل
+    audience_filter: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    #: **شاشةٌ في التطبيق تفتحها النقرة** (§١٤٣) — من قائمةٍ مغلقة (`campaigns.LINKS`)؛ فارغٌ: الرئيسيّة
+    link: Mapped[str | None] = mapped_column(String(48), nullable=True)
     #: **لا تصل إلا أجهزةً غلافُها يحمل الودجاتِ الجديدة** (`device_tokens.shell_widgets`، الترحيلة `0185`) — حملةُ
     #: «جديد: ودجات TAXO لشاشتك» وحدَها اليوم، ويُنشئها مفتاحُ `widgets_announce`
     widgets_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")

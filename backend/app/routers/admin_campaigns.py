@@ -17,6 +17,8 @@ from app.core.deps import GrowthManager, DbSession, MarketingManager
 from app.core.exceptions import InvalidInput
 from app.models.enums import AuditAction, CampaignStatus, CountryCode
 from app.schemas.notification import (
+    AudienceCountIn,
+    AudienceCountOut,
     CampaignStatsOut,
     CampaignCreate,
     CampaignOut,
@@ -62,10 +64,25 @@ async def create_campaign(
         scheduled_at=payload.scheduled_at,
         zone_id=payload.zone_id,
         activity=payload.activity,
+        audience_filter=payload.audience_filter.model_dump(mode="json") if payload.audience_filter else None,
+        link=payload.link,
     )
     await session.commit()
     await session.refresh(campaign)
     return CampaignOut.model_validate(campaign)
+
+
+@router.post("/audience-count", response_model=AudienceCountOut)
+async def audience_count(payload: AudienceCountIn, _admin: MarketingManager, session: DbSession) -> AudienceCountOut:
+    """**«سيصل إلى N»** قبل الإرسال (§١٤٣) — بشروط الإرسال نفسِها، **عددٌ لا أسماء**. لا يكتب شيئاً."""
+    from app.models.notification import NotificationCampaign
+
+    raw = payload.audience_filter.model_dump(mode="json") if payload.audience_filter else None
+    cleaned, _link = campaigns_service.check_quick(payload.audience, raw, None)
+    probe = NotificationCampaign(
+        title="-", body="-", audience=payload.audience, country_code=payload.country_code, audience_filter=cleaned, widgets_only=False
+    )
+    return AudienceCountOut(count=await campaigns_service.count_audience(session, probe))
 
 
 @router.patch("/{campaign_id}", response_model=CampaignOut)

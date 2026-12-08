@@ -26,6 +26,7 @@ import type { LiveSelection } from "@/components/LiveCanvas";
 import { LiveMapView, useLiveHeatState } from "@/components/LiveMapView";
 import { useLiveMapPoll } from "@/lib/live-map";
 import { LIVE_MAP_VIEW, useHolds } from "@/lib/permissions";
+import { QuickNotifyCard } from "@/components/QuickNotify";
 import { useCountry } from "@/lib/country";
 import { digits } from "@/lib/utils";
 import { Icon } from "@/taxo2";
@@ -170,6 +171,9 @@ export function HomeScreen() {
               ))}
             </nav>
           ) : null}
+
+          {/* **«إرسال إشعار»** (أمرُ ٠٨/١٢ الثالث/٣) — لمن يرى الحملات وحدَه، والبابُ بابُها */}
+          {can("/campaigns") ? <QuickNotifyCard /> : null}
 
           <section className="ad-home-box" aria-labelledby="home-attention" data-testid="home-attention">
             <h2 id="home-attention" className="ad-home-box-title">

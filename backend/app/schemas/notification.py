@@ -14,6 +14,13 @@ from app.models.enums import (
 )
 
 
+class QuickFilter(BaseModel):
+    """**مرشِّحاتُ «إرسال إشعار» الجاهزة** (§١٤٣) — المدينةُ للكباتن، وواحدٌ من أربعةٍ جاهزة."""
+
+    city_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
+    preset: Literal["missing_documents", "waiting_review", "approved", "inactive_7d"] | None = None
+
+
 class CampaignCreate(BaseModel):
     title: str = Field(min_length=2, max_length=120)
     body: str = Field(min_length=2, max_length=500)
@@ -24,6 +31,21 @@ class CampaignCreate(BaseModel):
     #: **المدينة/الولاية والحال** (البند ١٩) — مُضيِّقان اختياريّان
     zone_id: uuid.UUID | None = None
     activity: Literal["active", "dormant", "never"] | None = None
+    #: **من «إرسال إشعار» في الرئيسيّة** (§١٤٣)
+    audience_filter: QuickFilter | None = None
+    link: str | None = Field(default=None, max_length=48)
+
+
+class AudienceCountIn(BaseModel):
+    """**كم ستصل؟** — الجمهورُ والمرشِّحاتُ وحدَها، بلا نصّ."""
+
+    audience: CampaignAudience
+    country_code: CountryCode | None = None
+    audience_filter: QuickFilter | None = None
+
+
+class AudienceCountOut(BaseModel):
+    count: int
 
 
 class CampaignUpdate(BaseModel):
@@ -51,6 +73,8 @@ class CampaignOut(BaseModel):
     created_at: datetime
     zone_id: uuid.UUID | None = None
     activity: str | None = None
+    audience_filter: dict | None = None
+    link: str | None = None
 
 
 class DeliveryOut(BaseModel):

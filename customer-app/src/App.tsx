@@ -46,6 +46,8 @@ import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { RouteTransition } from "@/components/ui/Motion";
 import { BrandProvider } from "@/lib/brand";
 import { ConfigProvider, useConfig, useFeature } from "@/lib/config";
+import { Capacitor } from "@capacitor/core";
+import { PushNotifications } from "@capacitor/push-notifications";
 import { onNotificationTap } from "@/lib/firebase";
 import { routeCommsPush } from "@/lib/trip-comms";
 import { UNCONFIRMED_FLAG, claimLaunchOpening, needsRider, refreshUnconfirmed } from "@/lib/payment";
@@ -485,6 +487,21 @@ function NotificationTaps() {
       }),
     [navigate],
   );
+  // **ونقرةُ حملةٍ برابط شاشة في الغلاف** (§١٤٣) — المستمعُ في الرحلة (`RideComms`) للمحادثة والمكالمة وحدَهما
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable("PushNotifications")) return;
+    let handle: { remove: () => Promise<void> } | null = null;
+    void PushNotifications.addListener("pushNotificationActionPerformed", (item) => {
+      const data = (item.notification.data ?? {}) as Record<string, string>;
+      const link = data.type === "campaign" ? data.link : undefined;
+      if (link && link.startsWith("/") && !link.startsWith("//")) navigate(link);
+    })
+      .then((listener) => {
+        handle = listener;
+      })
+      .catch(() => undefined);
+    return () => void handle?.remove();
+  }, [navigate]);
   return null;
 }
 
