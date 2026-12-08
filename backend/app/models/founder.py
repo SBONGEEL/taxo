@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, UniqueConstraint, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -50,6 +50,40 @@ class FounderSettings(Base):
     ends_on: Mapped[date] = mapped_column(Date, nullable=False, default=DEFAULT_ENDS_ON, server_default="2027-01-01")
     #: **الترقيمُ الأوّليّ** مرّةً للدولة
     initial_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class FounderCertificate(Base):
+    """**شهادةُ المؤسِّس ورمزُها** (الأمرُ السابع ٢٠٢٦-١٢-٠٨، §١٤٩) — رقمٌ تسلسليٌّ فريدٌ على الشهادة ورمزُ QR إلى صفحة التحقّق العامّة.
+    **لكلِّ (كابتن، دولة، رقم) رمزٌ واحد**: إن تغيّر الرقمُ بترتيب المالك صدرت شهادةٌ جديدة، **والقديمةُ تُقرأ «ملغاة»**. ولا يُحفظ من
+    الاسم إلا الأوّلُ — فصفحةُ التحقّق لا تعرض غيرَه (نصُّ المالك)."""
+
+    __tablename__ = "founder_certificates"
+    __table_args__ = (UniqueConstraint("driver_id", "country_code", "number"),)
+
+    code: Mapped[str] = mapped_column(String(12), primary_key=True)
+    driver_id: Mapped[uuid.UUID] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("drivers.id", ondelete="CASCADE"), nullable=False
+    )
+    country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=False)
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    first_name: Mapped[str] = mapped_column(String(60), nullable=False)
+    issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class BrandAsset(Base):
+    """**ملفّاتُ العلامة** — `owner_signature`: توقيعُ المالك PNG شفّاف يرفعه من «الإعدادات ← العلامة» (§١٤٩/٤)."""
+
+    __tablename__ = "brand_assets"
+
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    file_path: Mapped[str] = mapped_column(String(255), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )

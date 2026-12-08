@@ -329,7 +329,30 @@ async def admin_headers(_clean_state: None) -> dict[str, str]:
 @pytest.fixture
 async def owner_headers(_clean_state: None) -> dict[str, str]:
     """**المالك** — يملك كلَّ صلاحيّةٍ ومعها الحسّاسة (`campaigns.money` لقيم الحملات، §١٤٨/٩)."""
-    return await _staff_headers("owner", "+962790000078", "مالك الاختبار")
+    return await _owner_headers("+962790000078", "مالك الاختبار")
+
+
+async def _owner_headers(phone: str, name: str) -> dict[str, str]:
+    """**المالكُ كما هو على الإنتاج**: مشرفٌ ومعه دورُ المالك — فيعبر حارسَ الطاقم (`admin`/`support`) ويملك كلَّ صلاحيّة (`ALL`)."""
+    from app.core.security import hash_password
+    from app.models.enums import CountryCode, UserRole
+    from app.models.user import User
+    from app.models.user_role_grant import UserRoleGrant
+    from app.services import token_service
+
+    async with async_sessionmaker(bind=engine, expire_on_commit=False)() as session:
+        user = User(
+            phone=phone,
+            name=name,
+            role=UserRole.ADMIN,
+            country_code=CountryCode.JO,
+            password_hash=hash_password("StaffSecret123"),
+            role_grants=[UserRoleGrant(role=UserRole.ADMIN), UserRoleGrant(role=UserRole.OWNER)],
+        )
+        session.add(user)
+        await session.commit()
+        tokens = await token_service.issue_token_pair(session, user)
+    return {"Authorization": f"Bearer {tokens.access_token}"}
 
 
 @pytest.fixture

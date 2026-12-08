@@ -1257,6 +1257,8 @@ export const getFounderWall = (country?: import("@/api/types").CountryCode | nul
   api.get<import("@/api/types").FounderWallRow[]>("/public/founders/wall", { anonymous: true, query: country ? { country } : undefined });
 /** **بطاقتي** — `founder: false` لغير المؤسِّس */
 export const getMyFounder = () => api.get<import("@/api/types").MyFounder>("/drivers/me/founder");
+/** **توقيعُ المالك على القوالب** (§١٤٩) — PNG شفّاف؛ و٤٠٤ ⇐ الخربشة */
+export const getFounderSignature = () => api.blob("/drivers/me/founder/signature");
 /** **جدارُ المؤسّسين باختياري** — يردّ ما تغيّر وحدَه */
 export const setMyFounderWall = (optIn: boolean) =>
   api.put<{ wall_opt_in: boolean }>("/drivers/me/founder/wall", { opt_in: optIn });

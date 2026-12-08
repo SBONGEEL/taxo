@@ -3471,3 +3471,24 @@ export const saveSavingsSettings = (country: CountryCode, body: import("@/api/ty
   api.put<import("@/api/types").SavingsSettings>(`/admin/savings/settings/${country}`, body);
 export const getSavingsTotals = (country: CountryCode) =>
   api.get<import("@/api/types").SavingsTotals>("/admin/savings/totals", { query: { country_code: country } });
+
+// ------------------------------------------- «بطاقات المؤسس» وتوقيعُ المالك (الأمرُ السابع، §١٤٩)
+
+export const getFounderCard = (driverId: string) => api.get<import("@/api/types").FounderCard>(`/admin/drivers/${driverId}/founder-card`);
+/** **قيدُ التنزيل قبل الملفّ** — من، وأيُّ كابتن، وأيُّ قالب */
+export const recordFounderExport = (driverId: string, template: string) =>
+  api.post<void>(`/admin/drivers/${driverId}/founder-card/exports`, { template });
+
+async function sessionBlob(path: string): Promise<Blob | null> {
+  const answer = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${tokens.access() ?? ""}` } });
+  if (answer.status === 404) return null;
+  if (!answer.ok) throw new Error("تعذّر التحميل");
+  return answer.blob();
+}
+
+/** **الصورةُ المعتمدةُ للكابتن** — و`null` ⇐ الحرف */
+export const founderCardPhoto = (driverId: string) => sessionBlob(`/admin/drivers/${driverId}/founder-card/photo`);
+export const getOwnerSignatureMeta = () => api.get<import("@/api/types").OwnerSignature>("/admin/brand/owner-signature/meta");
+/** **ملفُّ التوقيع** — و`null` ⇐ الخربشة */
+export const ownerSignatureBlob = () => sessionBlob("/admin/brand/owner-signature");
+export const uploadOwnerSignature = (file: File) => upload<import("@/api/types").OwnerSignature>("/admin/brand/owner-signature", file);

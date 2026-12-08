@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.routers import (
     admin_founders,
+    admin_founder_cards,
     admin_savings,
     admin_surcharges,
     savings,
@@ -285,6 +286,7 @@ api_router.include_router(site_stats.router)
 api_router.include_router(founders.router)
 api_router.include_router(founder_me.router)
 api_router.include_router(admin_founders.router)
+api_router.include_router(admin_founder_cards.router)
 api_router.include_router(admin_surcharges.router)
 api_router.include_router(savings.router)
 api_router.include_router(admin_savings.router)

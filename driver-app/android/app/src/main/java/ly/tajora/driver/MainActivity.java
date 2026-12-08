@@ -52,6 +52,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LauncherPlugin.class);
         // **مُحيلُ التثبيت** — رمزُ رابط التتبّع `/k/<الرمز>` (§١٤١)
         registerPlugin(InstallReferrerPlugin.class);
+        // **«حفظ في المعرض» و«مشاركة» بالملفّ** (§١٤٩) — بطاقاتُ المؤسِّس وشهادتُه بدقّتها
+        registerPlugin(MediaSavePlugin.class);
         // **القنواتُ قبل أوّل إشعار** (§٦١-ل/٣): ما يصل والتطبيقُ مغلقٌ يرسمه النظامُ
         // بقناته، **وقناةٌ لم تُنشأ تُسقطه إلى الاحتياطية بلا صوتها**
         TaxoChannels.ensure(this);

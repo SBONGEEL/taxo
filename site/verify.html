@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>التحقّق من شهادة كابتن مؤسِّس — TAXO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F0F12">
+<link rel="icon" href="/assets/favicon.png">
+<!--
+  صفحةُ التحقّق من شهادة «كابتن مؤسِّس» (أمرُ المالك ٢٠٢٦-١٢-٠٨ السابع/ب، SPEC §١٤٩) — يصلها رمزُ QR على الشهادة:
+  /verify/<الرمز> ⇐ /api/founders/verify/<الرمز> (⇐ /api/v1/public/founders/verify/<الرمز>).
+  **تعرض أربعةً لا غير**: الاسمَ الأوّل، ورقمَ المؤسِّس، والدولة، وسارية/ملغاة — ولا شيءَ آخر عن الكابتن.
+-->
+<style>
+@font-face{font-family:"Plex";src:url(/fonts/IBMPlexSansArabic-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex";src:url(/fonts/IBMPlexSansArabic-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--charcoal:#0F0F12;--gold:#E7CF8F;--gold2:#B48D3F;--ivory:#F6F0E1;--muted:#B9B2A2;--orange:#F05A28;--ok:#7FD69B;--bad:#FF8A80}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:"Plex",system-ui,sans-serif;background:var(--charcoal);color:var(--ivory);padding:32px 16px 48px;line-height:1.6}
+main{max-width:520px;margin:0 auto;text-align:center}
+.brand{font-weight:700;letter-spacing:.12em;font-size:15px;color:var(--gold)}
+.brand i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--orange);margin-inline-start:4px;vertical-align:middle}
+h1{font-size:22px;margin:12px 0 22px;color:var(--ivory)}
+.card{border:1px solid rgba(231,207,143,.45);border-radius:20px;padding:24px 18px;background:linear-gradient(160deg,#17171c,#0f0f12)}
+.status{display:inline-block;padding:6px 16px;border-radius:999px;font-weight:700;margin-bottom:16px}
+.status.valid{background:rgba(127,214,155,.12);color:var(--ok);border:1px solid rgba(127,214,155,.5)}
+.status.revoked{background:rgba(255,138,128,.12);color:var(--bad);border:1px solid rgba(255,138,128,.5)}
+.number{font-size:52px;font-weight:700;line-height:1.1;background:linear-gradient(135deg,var(--gold2),var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:20px 0 0;text-align:start}
+dt{color:var(--muted)}
+dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.code{direction:ltr;font-family:ui-monospace,monospace;letter-spacing:.06em}
+.note{color:var(--muted);font-size:13px;margin-top:18px}
+.empty{color:var(--muted)}
+a.dl{display:inline-block;margin-top:26px;color:var(--gold);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">TAXO<i></i></div>
+  <h1>التحقّق من شهادة كابتن مؤسِّس</h1>
+  <div class="card" id="result" aria-live="polite"><p class="empty">جارٍ التحقّق…</p></div>
+  <p class="note">تعرض هذه الصفحةُ الاسمَ الأوّلَ ورقمَ المؤسِّس والدولةَ وحالةَ الشهادة فقط.</p>
+  <a class="dl" href="/download">حمّل TAXO</a>
+</main>
+<script>
+(function () {
+  var box = document.getElementById("result");
+  var countries = { JO: "الأردن", LY: "ليبيا", DZ: "الجزائر" };
+  var match = location.pathname.match(/^\/verify\/([A-Za-z0-9]{6,16})\/?$/);
+  var code = match ? match[1].toUpperCase() : "";
+  function row(dl, label, value, cls) {
+    var dt = document.createElement("dt"); dt.textContent = label;
+    var dd = document.createElement("dd"); dd.textContent = value; if (cls) dd.className = cls;
+    dl.appendChild(dt); dl.appendChild(dd);
+  }
+  function missing() {
+    box.textContent = "";
+    var p = document.createElement("p"); p.className = "empty";
+    p.textContent = "لا شهادةَ بهذا الرمز. تأكّد من مسح الرمز كاملاً.";
+    box.appendChild(p);
+  }
+  if (!code) { missing(); return; }
+  fetch("/api/founders/verify/" + encodeURIComponent(code), { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (data) {
+      if (!data) { missing(); return; }
+      box.textContent = "";
+      var status = document.createElement("span");
+      status.className = "status " + (data.status === "valid" ? "valid" : "revoked");
+      status.textContent = data.status === "valid" ? "✓ شهادةٌ سارية" : "✕ شهادةٌ ملغاة";
+      var number = document.createElement("div"); number.className = "number"; number.textContent = "#" + String(data.number);
+      var dl = document.createElement("dl");
+      row(dl, "الاسم", data.first_name);
+      row(dl, "الدولة", countries[data.country_code] || data.country_code);
+      row(dl, "رمز الشهادة", code, "code");
+      box.appendChild(status); box.appendChild(number); box.appendChild(dl);
+    })
+    .catch(missing);
+})();
+</script>
+</body>
+</html>

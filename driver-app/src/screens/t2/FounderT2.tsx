@@ -3,40 +3,43 @@
  * **المؤسِّسُ يرى**: بطاقتَه كما تُشارَك (حفظٌ ومشاركةٌ لحالة واتساب مع رابط التحميل)، والشهادةَ، وملصقَ الزجاج، واختيارَ الجدار (مطفأٌ افتراضاً).
  * **وغيرُ المؤسِّس يرى** عدّادَ المقاعد الباقية — ولا شارةَ تُخترع له. **والصورُ تُرسم في الجهاز** (`lib/founder-art.ts`) فلا يُرفع شيء.
  *
- * **والحفظُ في الغلاف**: لا إضافةَ ملفّاتٍ في غلاف اليوم — فالمشاركةُ بورقة النظام حيث تقبل الصور (المتصفّح)، **وإلا تُعرض الصورةُ كاملةً
- * ليحفظها بلقطة شاشة** ويُشارك النصُّ والرابطُ بورقة النظام. (إضافةُ الملفّات مع الغلاف القادم — `STATE.md`.)
+ * **والقوالبُ من `lib/founder-art.ts`** (§١٤٩ — نسختُه في اللوحة بايتاً): البطاقتان والشهادةُ PDF/PNG والملصقُ بمقاسيه، **وكلُّ قالبٍ
+ * «حفظ في المعرض» و«مشاركة» بالملفّ نفسِه** (`lib/media-save.ts`) — لا «لقطة شاشة».
  */
-import { Capacitor } from "@capacitor/core";
-import { Share } from "@capacitor/share";
 import { useEffect, useState } from "react";
 
-import { getFounderSeats, getFounderWall, getMyFounder, getMyLivePhoto, setMyFounderWall } from "@/api/endpoints";
+import { getFounderSeats, getFounderSignature, getFounderWall, getMyFounder, getMyLivePhoto, setMyFounderWall } from "@/api/endpoints";
 import type { FounderSeats, FounderWallRow, MyFounder } from "@/api/types";
 import { useDriver } from "@/lib/driver";
-import { drawCertificate, drawFounderCard, drawSticker, pngBlob, type FounderArt } from "@/lib/founder-art";
+import {
+  drawProfileCard,
+  fileName,
+  loadImageBlob,
+  renderTemplate,
+  TEMPLATES,
+  type FounderArt,
+  type TemplateKey,
+} from "@/lib/founder-art";
 import { tr } from "@/lib/i18n";
-import { DISPLAY_LOCALE, digits } from "@/lib/utils";
+import { saveFile, shareFile } from "@/lib/media-save";
+import { digits } from "@/lib/utils";
 import { Icon } from "@/taxo2";
 
 import "@/screens/t2/t2.css";
 import "@/screens/t2/account.css";
-import { useBackLayer } from "@/lib/back-layers";
 
 const DOWNLOAD_URL = "https://taxo.tajora.ly/download";
 
-function loadImage(blob: Blob | null): Promise<HTMLImageElement | null> {
-  if (!blob) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => resolve(null);
-    image.src = URL.createObjectURL(blob);
-  });
-}
-
-export function joinedText(iso: string): string {
-  return digits(new Date(iso).toLocaleDateString(DISPLAY_LOCALE, { year: "numeric", month: "long", day: "numeric" }));
-}
+/** **ما يُعرض للكابتن** — بطاقةُ الملفّ تُرسم أعلى الشاشة فلا تُكرَّر في القائمة */
+const ROWS: { key: TemplateKey; title: string; sub: string; icon: string }[] = [
+  { key: "card_story", title: "بطاقة الحالة", sub: "1080×1920 — لحالة واتساب، ومعها رابط تحميل TAXO Driver", icon: "smartphone" },
+  { key: "card_post", title: "بطاقة المنشور", sub: "1080×1350 — لفيسبوك وإنستغرام", icon: "crop_portrait" },
+  { key: "certificate_pdf", title: "الشهادة — PDF", sub: "A4 أفقيّة للطباعة، برقمٍ تسلسليٍّ ورمز تحقّق", icon: "picture_as_pdf" },
+  { key: "certificate_png", title: "الشهادة — صورة", sub: "بدقّةٍ عالية", icon: "workspace_premium" },
+  { key: "sticker_large_pdf", title: "ملصق الزجاج 50×17 سم", sub: "PDF جاهزٌ للمطبعة بهامش القصّ", icon: "directions_car" },
+  { key: "sticker_small_pdf", title: "ملصق صغير 30×10 سم", sub: "PDF جاهزٌ للمطبعة بهامش القصّ", icon: "directions_car" },
+  { key: "sticker_png", title: "الملصق — صورة", sub: "PNG بلا هامش", icon: "image" },
+];
 
 /** **جدارُ المؤسّسين** (§١٤٤/١١) — من اختار وحدَه: أوّلُ كلمتين من الاسم والمدينةُ والرقم */
 function FounderWall({ rows }: { rows: FounderWallRow[] }) {
@@ -72,11 +75,11 @@ export function FounderScreen() {
   const { profile } = useDriver();
   const [mine, setMine] = useState<MyFounder | null>(null);
   const [seats, setSeats] = useState<FounderSeats | null>(null);
-  const [shown, setShown] = useState<{ url: string; name: string } | null>(null);
-  useBackLayer(shown !== null, () => setShown(null));
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [wall, setWall] = useState<FounderWallRow[]>([]);
+  const [art, setArt] = useState<FounderArt | null>(null);
+  const [card, setCard] = useState<string | null>(null);
 
   useEffect(() => {
     getMyFounder().then(setMine).catch(() => setMine({ founder: false, wall_opt_in: false, ambassador: false }));
@@ -88,6 +91,34 @@ export function FounderScreen() {
     getFounderSeats(country).then(setSeats).catch(() => setSeats(null));
     getFounderWall(country).then(setWall).catch(() => setWall([]));
   }, [country]);
+
+  // **بياناتُ القوالب مرّةً واحدة** — الصورةُ المعتمدةُ وحدَها، والتوقيعُ إن رُفع
+  useEffect(() => {
+    if (!profile || !mine?.founder || mine.number == null || !mine.founded_at) return;
+    let alive = true;
+    void (async () => {
+      const [photo, signature] = await Promise.all([
+        loadImageBlob(await getMyLivePhoto().catch(() => null)),
+        mine.has_signature ? loadImageBlob(await getFounderSignature().catch(() => null)) : Promise.resolve(null),
+      ]);
+      const next: FounderArt = {
+        name: profile.user.name,
+        number: mine.number!,
+        country: mine.country_code ?? profile.user.country_code,
+        foundedAt: mine.founded_at!,
+        photo,
+        signature,
+        code: mine.certificate_code ?? null,
+      };
+      if (!alive) return;
+      setArt(next);
+      const canvas = await drawProfileCard(next);
+      if (alive) setCard(canvas.toDataURL("image/png"));
+    })().catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [profile, mine]);
 
   if (!profile || mine === null) {
     return (
@@ -108,47 +139,24 @@ export function FounderScreen() {
     );
   }
 
-  const art = async (): Promise<FounderArt> => ({
-    name: profile.user.name,
-    number: mine.number!,
-    joined: joinedText(mine.founded_at!),
-    photo: await loadImage(await getMyLivePhoto().catch(() => null)),
-    year: mine.year ?? 1,
-  });
-
-  const deliver = async (canvas: HTMLCanvasElement, name: string, text: string) => {
-    const blob = await pngBlob(canvas);
-    const file = new File([blob], name, { type: "image/png" });
-    const nav = navigator as Navigator & { canShare?: (data: { files: File[] }) => boolean };
-    if (nav.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], text: `${text}\n${DOWNLOAD_URL}` });
-        return;
-      } catch {
-        // أُغلقت الورقة — تُعرض الصورة
-      }
-    }
-    // **الغلاف**: الصورةُ كاملةً للحفظ بلقطة شاشة، والنصُّ والرابطُ بورقة النظام
-    setShown({ url: URL.createObjectURL(blob), name });
-    setNote(tr("احفظ الصورة بلقطة شاشة، ثم شاركها في حالة واتساب."));
-    if (Capacitor.isPluginAvailable("Share")) {
-      await Share.share({ text, url: DOWNLOAD_URL, dialogTitle: tr("شارك") }).catch(() => undefined);
-    }
-  };
-
-  const run = async (kind: "card" | "certificate" | "sticker") => {
-    setBusy(true);
+  const act = async (key: TemplateKey, how: "save" | "share") => {
+    if (!art) return;
+    setBusy(`${key}:${how}`);
     setNote(null);
     try {
-      if (kind === "card") {
-        await deliver(await drawFounderCard(await art()), `taxo-founder-${mine.number}.png`, tr("أنا كابتن مؤسِّس #{0} في TAXO 🚖", { 0: digits(String(mine.number)) }));
-      } else if (kind === "certificate") {
-        await deliver(await drawCertificate(await art()), `taxo-founder-certificate-${mine.number}.png`, tr("شهادة كابتن مؤسِّس في TAXO"));
+      const meta = TEMPLATES.find((item) => item.key === key)!;
+      const blob = await renderTemplate(art, key);
+      const name = fileName(key, art.number, meta.ext);
+      if (how === "save") {
+        const folder = await saveFile(blob, name);
+        setNote(folder ? tr("حُفظ في {0}", { 0: folder }) : tr("نُزّل الملفّ"));
       } else {
-        await deliver(await drawSticker(mine.number!), `taxo-founder-sticker-${mine.number}.png`, tr("ملصق كابتن مؤسِّس"));
+        await shareFile(blob, name, `${tr("أنا كابتن مؤسِّس #{0} في TAXO", { 0: digits(String(art.number)) })}\n${DOWNLOAD_URL}`);
       }
+    } catch {
+      setNote(how === "save" ? tr("تعذّر الحفظ — حاول مرّةً أخرى") : null);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -159,54 +167,62 @@ export function FounderScreen() {
   };
 
   return (
-    <div className="t2 t2-acc">
-      <div className="t2-fd-card" data-testid="founder-card">
-        <span className="t2-fd-brand">TAXO</span>
-        <span className="t2-fd-name">{profile.user.name}</span>
-        <span className="t2-fd-badge">
-          {tr("كابتن مؤسِّس #{0}", { 0: digits(String(mine.number)) })}
-          {(mine.year ?? 1) >= 2 ? ` · ${tr("سنة {0}", { 0: digits(String(mine.year)) })}` : ""}
-        </span>
-        <span className="t2-fd-joined">{tr("انضمّ {0}", { 0: joinedText(mine.founded_at) })}</span>
-        <span className="t2-fd-seal">
-          <Icon name="verified" fill /> {tr("معتمد من TAXO")}
-        </span>
-        <span className="t2-fd-sign">{tr("محمد السعيدات · مؤسِّس TAXO")}</span>
-      </div>
+    <div className="t2 t2-acc t2-fd">
+      <figure className="t2-fd-card" data-testid="founder-card">
+        {card ? (
+          <img src={card} alt={tr("كابتن مؤسِّس #{0}", { 0: digits(String(mine.number)) })} />
+        ) : (
+          <span className="t2-ax-spin" role="status" aria-label={tr("جارٍ التحميل")} />
+        )}
+      </figure>
       {mine.ambassador ? (
         <p className="t2-fd-amb">
           <Icon name="badge" fill /> {tr("أنت سفيرُ المؤسّسين هذا الأسبوع — جئتَ بأكثر كباتن اعتُمدوا.")}
         </p>
       ) : null}
 
+      <ul className="t2-fd-files" aria-label={tr("ملفّاتي")}>
+        {ROWS.map((row) => (
+          <li key={row.key} className="t2-fd-file">
+            <span className="t2-fd-file-icon" aria-hidden="true">
+              <Icon name={row.icon} />
+            </span>
+            <span className="t2-fd-file-main">
+              <span className="t2-fd-file-title">{tr(row.title)}</span>
+              <span className="t2-fd-file-sub">{tr(row.sub)}</span>
+            </span>
+            <span className="t2-fd-file-acts">
+              <button
+                type="button"
+                className="t2-fd-act"
+                disabled={!art || busy !== null}
+                aria-busy={busy === `${row.key}:save`}
+                onClick={() => void act(row.key, "save")}
+              >
+                <Icon name="download" />
+                {tr("حفظ في المعرض")}
+              </button>
+              <button
+                type="button"
+                className="t2-fd-act ghost"
+                disabled={!art || busy !== null}
+                aria-busy={busy === `${row.key}:share`}
+                onClick={() => void act(row.key, "share")}
+              >
+                <Icon name="share" />
+                {tr("مشاركة")}
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {note ? (
+        <p className="t2-fd-text" role="status">
+          {note}
+        </p>
+      ) : null}
+
       <div className="t2-list">
-        <button type="button" className="t2-acc-state" disabled={busy} onClick={() => void run("card")}>
-          <span className="t2-ax-tile ok" aria-hidden="true">
-            <Icon name="share" />
-          </span>
-          <span className="t2-acc-state-main">
-            <span className="t2-acc-state-title">{tr("احفظ بطاقتي وشاركها")}</span>
-            <span className="t2-acc-state-sub">{tr("لحالة واتساب وغيرها — ومعها رابط تحميل TAXO Driver")}</span>
-          </span>
-        </button>
-        <button type="button" className="t2-acc-state" disabled={busy} onClick={() => void run("certificate")}>
-          <span className="t2-ax-tile" aria-hidden="true">
-            <Icon name="workspace_premium" />
-          </span>
-          <span className="t2-acc-state-main">
-            <span className="t2-acc-state-title">{tr("شهادة المؤسِّس")}</span>
-            <span className="t2-acc-state-sub">{tr("صورةٌ بدقّةٍ عالية تُطبع أو تُحفظ")}</span>
-          </span>
-        </button>
-        <button type="button" className="t2-acc-state" disabled={busy} onClick={() => void run("sticker")}>
-          <span className="t2-ax-tile" aria-hidden="true">
-            <Icon name="directions_car" />
-          </span>
-          <span className="t2-acc-state-main">
-            <span className="t2-acc-state-title">{tr("ملصق الزجاج الخلفيّ")}</span>
-            <span className="t2-acc-state-sub">{tr("ملفٌّ جاهزٌ للطباعة برقمك")}</span>
-          </span>
-        </button>
         <button type="button" className="t2-acc-state" onClick={() => void toggleWall()} aria-pressed={mine.wall_opt_in}>
           <span className={mine.wall_opt_in ? "t2-ax-tile ok" : "t2-ax-tile"} aria-hidden="true">
             <Icon name="visibility" />
@@ -219,15 +235,7 @@ export function FounderScreen() {
           </span>
         </button>
       </div>
-      {note ? <p className="t2-fd-text">{note}</p> : null}
       <FounderWall rows={wall} />
-
-      {shown ? (
-        <div className="t2-fd-shown" role="dialog" aria-label={tr("الصورة")} onClick={() => setShown(null)}>
-          <img src={shown.url} alt={shown.name} />
-          <span>{tr("المس للإغلاق")}</span>
-        </div>
-      ) : null}
     </div>
   );
 }

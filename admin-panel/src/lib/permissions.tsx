@@ -23,6 +23,8 @@ export const TRIP_CHATS_READ = "trip_chats.read";
 export const SECURITY_MANAGE = "security.manage";
 /** **«منح هدية الحملة»** — مرآةُ `AdminPermission.LAUNCH_GIFT_GRANT` (الأمرُ الثاني/٢) */
 export const LAUNCH_GIFT_GRANT = "drivers.launch_gift";
+/** **«بطاقات المؤسس»** — مرآةُ `AdminPermission.FOUNDERS_EXPORT` (الأمرُ السابع/د، §١٤٩): معاينةٌ وتنزيلٌ مُسجَّل */
+export const FOUNDERS_EXPORT = "founders.export";
 /** **«الخريطة الحيّة»** — مرآةُ `AdminPermission.LIVE_MAP_VIEW` (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٤): المالكُ ومن مُنحها وحدَهم */
 export const LIVE_MAP_VIEW = "live_map.view";
 /** **إدارةُ المستخدمين** — مرآةُ `AdminPermission.USERS_MANAGE`: ومعها تصحيحُ هويّة مركبة الكابتن (SPEC §١٤٢) */

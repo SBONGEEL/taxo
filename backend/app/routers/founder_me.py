@@ -6,6 +6,7 @@ import uuid
 from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Query
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 
@@ -31,6 +32,11 @@ class MyFounderOut(BaseModel):
     wall_opt_in: bool = False
     #: **سفيرُ المؤسّسين هذا الأسبوع**
     ambassador: bool = False
+    #: **رمزُ الشهادة ورقمُها التسلسليّ** (§١٤٩) — وQR إلى `taxo.tajora.ly/verify/<الرمز>`
+    certificate_code: str | None = None
+    country_code: CountryCode | None = None
+    #: **توقيعُ المالك مرفوع؟** — وإلا تُرسم الخربشة
+    has_signature: bool = False
 
 
 @router.get("", response_model=MyFounderOut)
@@ -39,6 +45,11 @@ async def my_founder(driver: CurrentDriver, session: DbSession) -> MyFounderOut:
     if row is None:
         return MyFounderOut(founder=False)
     current = await founders.current_ambassador(session)
+    from app.services import founder_cards
+
+    certificate = await founder_cards.certificate_for(session, row)
+    signature = await founder_cards.signature_path(session)
+    await session.commit()
     return MyFounderOut(
         founder=True,
         number=row.number,
@@ -46,7 +57,26 @@ async def my_founder(driver: CurrentDriver, session: DbSession) -> MyFounderOut:
         year=founders.year_of(row.founded_at),
         wall_opt_in=row.wall_opt_in,
         ambassador=current is not None and current.driver_id == driver.id,
+        certificate_code=certificate.code,
+        country_code=row.country_code,
+        has_signature=signature is not None,
     )
+
+
+@router.get("/signature")
+async def my_founder_signature(_driver: CurrentDriver, session: DbSession) -> FileResponse:
+    """**توقيعُ المالك على القوالب** — PNG شفّاف، و٤٠٤ ⇐ الخربشة."""
+    return await _signature_response(session)
+
+
+async def _signature_response(session) -> FileResponse:
+    from app.core import storage
+    from app.services import founder_cards
+
+    path = await founder_cards.signature_path(session)
+    if path is None:
+        raise NotFound("لا توقيعَ مرفوعاً — تُرسم الخربشة")
+    return FileResponse(storage.resolve(path), media_type="image/png", headers={"Cache-Control": "private, no-cache", "X-Content-Type-Options": "nosniff"})
 
 
 class WallIn(BaseModel):

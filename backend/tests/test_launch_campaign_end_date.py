@@ -18,7 +18,7 @@ from app.models.enums import CountryCode
 from app.models.launch_campaign import LaunchCampaignGrant
 from app.models.subscription import DriverSubscription
 from app.services import launch_campaign
-from tests.conftest import _staff_headers
+from tests.conftest import _owner_headers
 from tests.helpers import DRIVER, approved_driver, ensure_plan
 
 #: الحملةُ بإعداداتها المبدئيّة — لا يُثبَّت يومُ إطلاقٍ في الماضي
@@ -28,7 +28,7 @@ END = date(2027, 1, 31)
 
 
 async def _owner() -> dict:
-    return await _staff_headers("owner", "+962790000077", "المالك")
+    return await _owner_headers("+962790000077", "المالك")
 
 
 async def test_preview_writes_nothing_align_extends_and_never_shortens(

@@ -99,20 +99,20 @@ def _validate(row: CaptainCampaign) -> None:
     if row.free_days is not None and row.free_until is not None:
         raise InvalidInput("الميزةُ أيّامٌ **أو** حتى تاريخ — لا الاثنان", field="free_until")
     if row.free_days is not None and not 1 <= row.free_days <= 365:
-        raise InvalidInput("الأيّامُ بين ١ و٣٦٥", field="free_days")
+        raise InvalidInput("الأيّامُ بين 1 و365", field="free_days")
     if row.free_until is not None and row.free_until < row.starts_on:
         raise InvalidInput("«حتى تاريخ» لا يسبق البداية", field="free_until")
     if row.commission_mode == "reduced":
         if row.commission_percent is None or not Decimal("0") <= row.commission_percent < Decimal("100"):
-            raise InvalidInput("نسبةُ العمولة المخفّضة بين ٠ و١٠٠", field="commission_percent")
+            raise InvalidInput("نسبةُ العمولة المخفّضة بين 0 و100", field="commission_percent")
     elif row.commission_percent is not None:
         row.commission_percent = None
     if row.audience == "approved_between" and (row.approved_from is None or row.approved_to is None or row.approved_to < row.approved_from):
         raise InvalidInput("«معتمدٌ بين تاريخين» يحتاج التاريخين", field="approved_from")
     if row.audience == "inactive" and (row.inactive_days is None or not 1 <= row.inactive_days <= 365):
-        raise InvalidInput("«غيرُ نشط» يحتاج عددَ الأيّام (١–٣٦٥)", field="inactive_days")
+        raise InvalidInput("«غيرُ نشط» يحتاج عددَ الأيّام (1–365)", field="inactive_days")
     if not isinstance(row.texts, dict) or any(k not in TEXT_KEYS or not isinstance(v, str) or len(v) > 300 for k, v in row.texts.items()):
-        raise InvalidInput("النصوصُ: الشريطُ والعدّادُ والإشعارُ بالعربيّة والفرنسيّة، ٣٠٠ حرفٍ لكلٍّ", field="texts")
+        raise InvalidInput("النصوصُ: الشريطُ والعدّادُ والإشعارُ بالعربيّة والفرنسيّة، 300 حرفٍ لكلٍّ", field="texts")
     for key in ("city_ids", "selected_driver_ids"):
         values = getattr(row, key) or []
         try:
@@ -246,6 +246,7 @@ async def update(session: AsyncSession, *, actor: User, campaign_id: uuid.UUID, 
     if diff:
         await audit.record(session, actor=actor, action=AuditAction.UPDATE, entity_type=ENTITY, entity_id=row.id, changes=diff)
     await session.flush()
+    await session.refresh(row)
     return row
 
 
@@ -267,6 +268,7 @@ async def set_status(session: AsyncSession, *, actor: User, campaign_id: uuid.UU
         changes={"status": {"from": before, "to": status}},
     )
     await session.flush()
+    await session.refresh(row)
     return row
 
 

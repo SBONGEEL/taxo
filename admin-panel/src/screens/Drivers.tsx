@@ -87,6 +87,7 @@ import { ExceptionalCard } from "@/components/ExceptionalApproval";
 import { AdminDocumentUpload } from "@/components/AdminDocumentUpload";
 import { GrantSubscriptionCard } from "@/components/SubscriptionGrants";
 import { LaunchGiftCard } from "@/components/LaunchGiftCard";
+import { FounderCardsCard } from "@/components/FounderCardsCard";
 import { Badge } from "@/components/ui/Badge";
 import type { Tone } from "@/components/ui/Badge";
 import { TestAccountBadge } from "@/components/ui/TestAccountBadge";
@@ -685,6 +686,9 @@ export function DriverDrawer({
         <div id="gift">
           <LaunchGiftCard driverId={row.driver_id} country={row.country_code ?? null} onDone={onDone} />
         </div>
+
+        {/* **«بطاقات المؤسس»** (الأمرُ السابع/د، §١٤٩) — بصلاحيّتها، وكلُّ تنزيلٍ مُسجَّل */}
+        <FounderCardsCard driverId={row.driver_id} />
 
         {/* **منحُ اشتراكٍ من الملفّ** (البند ١٥) — و`#days` تقصده قائمةُ «⋮» في صفحة «الكباتن» */}
         <div id="days">

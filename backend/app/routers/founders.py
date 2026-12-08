@@ -44,6 +44,24 @@ class AmbassadorOut(BaseModel):
     week_start: datetime
 
 
+class VerifyOut(BaseModel):
+    """**أربعةٌ لا غير** (نصُّ المالك): الاسمُ الأوّل، ورقمُ المؤسِّس، والدولة، وسارية/ملغاة."""
+
+    first_name: str
+    number: int
+    country_code: CountryCode
+    status: str
+
+
+@router.get("/verify/{code}", response_model=VerifyOut)
+async def verify_certificate(code: str, session: DbSession) -> VerifyOut:
+    """**صفحةُ التحقّق العامّة** (`taxo.tajora.ly/verify/<الرمز>`، §١٤٩/٨) — بلا دخول، وبلا أيِّ بيانٍ غير الأربعة."""
+    from app.services import founder_cards
+
+    found = await founder_cards.verify(session, code)
+    return VerifyOut(first_name=found.first_name, number=found.number, country_code=found.country_code, status=found.status)
+
+
 @router.get("/seats", response_model=SeatsOut)
 async def get_seats(session: DbSession, country: CountryCode = CountryCode.JO) -> SeatsOut:
     """**مقاعدُ الدولة** — والأردنُّ افتراضاً لما يرسله تطبيقٌ أقدمُ بلا دولة."""

@@ -4,6 +4,8 @@
   **`texts`** (الشريطُ والعدّادُ والإشعارُ بالعربيّة والفرنسيّة؛ الفارغُ ⇐ النصُّ المبنيّ) · **`max_stacked`** (أقصى حملاتٍ ساريةٍ معاً لكابتن).
 * `captain_campaigns` و`captain_campaign_grants` — **مُنشئُ الحملات**: تُنشأ مسوّدةً، والمنحةُ اشتراكٌ من البابِ الواحد بصفر مال.
 * `admin_permission` += `campaigns.money` — **القيمُ للمالك ولهذه الصلاحيّة وحدَها** (التسويقُ يكتب النصوصَ والجماهير).
+* **الأمرُ السابع** (§١٤٩): `founder_certificates` (رمزُ الشهادة وصفحةُ التحقّق العامّة)، و`brand_assets` («توقيعُ المالك»)،
+  و`admin_permission` += `founders.export` (تنزيلُ بطاقات المؤسّس من اللوحة، مُسجَّلاً).
 
 **ولا يمسّ مالاً قائماً**: لا صفَّ اشتراكٍ ولا دفتر — أعمدةٌ وجداولُ جديدة، وتاريخُ بدايةٍ واحدٌ لحملة الأردن.
 والرجوع (`downgrade`) ينزع ما أُضيف؛ وقيمةُ التعداد تبقى (Postgres لا ينزعها) **ويُحذف ما مُنح بها**.
@@ -25,6 +27,30 @@ COUNTRY = postgresql.ENUM(name="country_code", create_type=False)
 
 def upgrade() -> None:
     op.execute("ALTER TYPE admin_permission ADD VALUE IF NOT EXISTS 'campaigns.money'")
+    op.execute("ALTER TYPE admin_permission ADD VALUE IF NOT EXISTS 'founders.export'")
+
+    op.create_table(
+        "founder_certificates",
+        sa.Column("code", sa.String(12), nullable=False),
+        sa.Column("driver_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("country_code", COUNTRY, nullable=False),
+        sa.Column("number", sa.Integer(), nullable=False),
+        sa.Column("first_name", sa.String(60), nullable=False),
+        sa.Column("issued_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.ForeignKeyConstraint(["driver_id"], ["drivers.id"], name=op.f("fk_founder_certificates_driver_id_drivers"), ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("code", name=op.f("pk_founder_certificates")),
+        sa.UniqueConstraint("driver_id", "country_code", "number", name=op.f("uq_founder_certificates_driver_id_country_code_number")),
+    )
+    op.create_table(
+        "brand_assets",
+        sa.Column("key", sa.String(40), nullable=False),
+        sa.Column("file_path", sa.String(255), nullable=False),
+        sa.Column("content_type", sa.String(40), nullable=False),
+        sa.Column("updated_by", postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.ForeignKeyConstraint(["updated_by"], ["users.id"], name=op.f("fk_brand_assets_updated_by_users"), ondelete="SET NULL"),
+        sa.PrimaryKeyConstraint("key", name=op.f("pk_brand_assets")),
+    )
 
     op.add_column("launch_campaigns", sa.Column("name", sa.String(120), nullable=False, server_default="حملة الإطلاق"))
     op.add_column("launch_campaigns", sa.Column("grants_from", sa.Date(), nullable=True))
@@ -102,6 +128,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_table("brand_assets")
+    op.drop_table("founder_certificates")
+    op.execute("DELETE FROM admin_permissions WHERE permission::text = 'founders.export'")
     op.drop_index(op.f("ix_captain_campaign_grants_driver_id"), table_name="captain_campaign_grants")
     op.drop_table("captain_campaign_grants")
     op.drop_index(op.f("ix_captain_campaigns_country_code"), table_name="captain_campaigns")

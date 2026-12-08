@@ -109,11 +109,11 @@ async def update(session: AsyncSession, *, country: CountryCode, changes: dict, 
             diff[key] = {"from": str(old), "to": str(value)}
             setattr(row, key, value)
     if not (0 <= row.pre_launch_free_days <= 365 and 0 <= row.post_launch_free_days <= 365):
-        raise InvalidInput("الأيّامُ بين ٠ و٣٦٥", field="pre_launch_free_days")
+        raise InvalidInput("الأيّامُ بين 0 و365", field="pre_launch_free_days")
     if not 1 <= int(row.max_stacked or 1) <= 5:
-        raise InvalidInput("أقصى الحملات المتراكبة بين ١ و٥", field="max_stacked")
+        raise InvalidInput("أقصى الحملات المتراكبة بين 1 و5", field="max_stacked")
     if not isinstance(row.texts, dict) or any(key not in TEXT_KEYS or not isinstance(val, str) or len(val) > 300 for key, val in row.texts.items()):
-        raise InvalidInput("النصوصُ: الشريطُ والعدّادُ والإشعارُ بالعربيّة والفرنسيّة، ٣٠٠ حرفٍ لكلٍّ", field="texts")
+        raise InvalidInput("النصوصُ: الشريطُ والعدّادُ والإشعارُ بالعربيّة والفرنسيّة، 300 حرفٍ لكلٍّ", field="texts")
     if diff:
         await audit.record(
             session,

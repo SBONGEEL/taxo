@@ -27,6 +27,7 @@
  * متصفح: `tsc` لا يرى حالةً قديمة.
  */
 
+import { BrandSignatureSection } from "@/components/BrandSignatureSection";
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -1633,6 +1634,9 @@ export function SettingsScreen() {
               <p className="text-12.5 text-muted">لا إعداد مشاركةٍ لهذه الدولة.</p>
             )}
           </section>
+
+          {/* **العلامة ← «توقيع المالك»** (الأمرُ السابع/أ/٤، §١٤٩) — على كلِّ قوالب «كابتن مؤسِّس»، وبغيره خربشةٌ لا تُقرأ */}
+          <BrandSignatureSection />
         </div>
       )}
 

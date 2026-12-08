@@ -4967,3 +4967,21 @@ export interface SavingsTotals {
   captains: number;
   rows: SavingsTotalRow[];
 }
+
+/** **«بطاقات المؤسس»** (§١٤٩) — مرآةُ `FounderCardOut`: ما ترسمه القوالبُ لكابتنٍ واحد */
+export interface FounderCard {
+  founder: boolean;
+  name: string;
+  number: number | null;
+  country_code: CountryCode;
+  founded_at: string | null;
+  year: number | null;
+  certificate_code: string | null;
+  has_photo: boolean;
+  has_signature: boolean;
+}
+/** **«توقيع المالك»** — مرآةُ `SignatureOut` */
+export interface OwnerSignature {
+  has_signature: boolean;
+  updated_at?: string | null;
+}

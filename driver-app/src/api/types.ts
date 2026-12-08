@@ -2023,6 +2023,11 @@ export interface MyFounder {
   year?: number | null;
   wall_opt_in: boolean;
   ambassador: boolean;
+  /** **رمزُ الشهادة** (§١٤٩) — رقمُها التسلسليّ وQR صفحة التحقّق */
+  certificate_code?: string | null;
+  country_code?: CountryCode | null;
+  /** **توقيعُ المالك مرفوع؟** — وإلا تُرسم الخربشة */
+  has_signature?: boolean;
 }
 export interface FounderWallRow {
   number: number;

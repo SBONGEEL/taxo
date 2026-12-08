@@ -26,7 +26,7 @@ CAMPAIGN_DEFAULTS = True
 
 
 async def _campaign(client: AsyncClient, admin_headers: dict, **body) -> dict:
-    response = await client.patch("/admin/launch-campaign", params={"country_code": "JO"}, json=body, headers=owner_headers)
+    response = await client.patch("/admin/launch-campaign", params={"country_code": "JO"}, json=body, headers=admin_headers)
     assert response.status_code == 200, response.text
     return response.json()
 
