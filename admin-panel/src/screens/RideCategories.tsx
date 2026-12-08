@@ -20,6 +20,7 @@ import {
   listRideCategories,
   setCategoryAccess,
   setVehicleCategory,
+  driverDocumentBlob,
   updateRideCategory,
 } from "@/api/endpoints";
 import type {
@@ -576,9 +577,112 @@ function ReviewPanel({ onError }: { onError: (caught: unknown) => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
   if (rows === null) return null;
+  // **«مركبات تنتظر قرار الفئة»** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثامن/أ، §١٥٠): ما لا اقتراحَ له قسمٌ وحدَه في الأعلى — **قرارُ المالك لا
+  // اقتراحُ القاعدة**؛ وما له اقتراحٌ يبقى تحته كما كان
+  const pending = rows.filter((row) => row.suggested === null);
+  const rest = rows.filter((row) => row.suggested !== null);
+  const decide = (row: CategoryReviewRow, key: VehicleCategory, applyToModel: boolean) => {
+    setBusy(`${row.vehicle_id}:${key}`);
+    setVehicleCategory(row.driver_id, row.vehicle_id, { category: key, reason: null, apply_to_model: applyToModel })
+      .then(load)
+      .catch(onError)
+      .finally(() => setBusy(null));
+  };
   if (rows.length === 0) {
     return <p className="mt-12 text-12 text-muted">«بحاجة لمراجعة الفئة»: لا مركبةَ تنتظر — كلُّ فئةٍ في هذه الدولة مؤكَّدة.</p>;
   }
+  return (
+    <>
+      {pending.length > 0 ? (
+        <div className="mt-12 rounded-16 border border-warn bg-surface p-18">
+          <h2 className="text-16 font-bold text-ink">مركبات تنتظر قرار الفئة · {digits(String(pending.length))}</h2>
+          <p className="mt-3 text-11.5 leading-note text-muted">
+            لا اقتراحَ لها — فئتُها الحاليّةُ تعمل كما هي حتى تختار. لمسةٌ واحدةٌ تؤكّد الفئة، و«أضِف الطراز» يجعل مثلَها يُقترح «مريح» من بعد.
+          </p>
+          <div className="mt-10 grid gap-10 md:grid-cols-2">
+            {pending.map((row) => (
+              <PendingVehicle key={row.vehicle_id} row={row} busy={busy} onDecide={decide} />
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {rest.length > 0 ? <ReviewList rows={rest} busy={busy} onDecide={decide} /> : null}
+    </>
+  );
+}
+
+/** **مركبةٌ تنتظر قرار الفئة** (§١٥٠) — صورتُها، وطرازُها وسنتُها وعلامةُ السنة، وفئتُها الآن، **ولمسةٌ لكلِّ فئة** */
+function PendingVehicle({
+  row,
+  busy,
+  onDecide,
+}: {
+  row: CategoryReviewRow;
+  busy: string | null;
+  onDecide: (row: CategoryReviewRow, key: VehicleCategory, applyToModel: boolean) => void;
+}) {
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [applyToModel, setApplyToModel] = useState(false);
+  useEffect(() => {
+    if (!row.photo_document_id) return;
+    let url: string | null = null;
+    driverDocumentBlob(row.driver_id, row.photo_document_id)
+      .then((file) => {
+        url = file.url;
+        setPhoto(file.url);
+      })
+      .catch(() => setPhoto(null));
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [row.driver_id, row.photo_document_id]);
+  return (
+    <div className="flex gap-10 rounded-13 border border-line p-10">
+      <div className="h-[84px] w-[112px] flex-none overflow-hidden rounded-10 bg-sunken">
+        {photo ? <img src={photo} alt="" className="h-full w-full object-cover" /> : null}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-13 font-bold text-ink">
+          {row.make} {row.model} · {digits(String(row.year))}
+        </p>
+        {row.year_check ? (
+          <p className="mt-2 inline-block rounded-6 border border-warn px-6 text-11 font-semibold text-warn">تحقّق من سنة الصنع</p>
+        ) : null}
+        <p className="mt-2 text-11.5 text-muted">
+          الآن: {CATEGORY_NAME[row.category]} · {row.driver_name ?? "—"}
+        </p>
+        <div className="mt-6 flex flex-wrap gap-6">
+          {(Object.keys(CATEGORY_NAME) as VehicleCategory[]).map((key) => (
+            <Button
+              key={key}
+              size="sm"
+              variant={key === row.category ? "primary" : "secondary"}
+              loading={busy === `${row.vehicle_id}:${key}`}
+              onClick={() => onDecide(row, key, applyToModel && key !== "economy")}
+            >
+              {CATEGORY_NAME[key]}
+            </Button>
+          ))}
+        </div>
+        <label className="mt-6 flex items-center gap-6 text-11.5 text-muted">
+          <input type="checkbox" checked={applyToModel} onChange={(event) => setApplyToModel(event.target.checked)} />
+          وأضِف «{row.make} {row.model}» إلى طُرز «مريح» إن اخترتها
+        </label>
+      </div>
+    </div>
+  );
+}
+
+/** **ما له اقتراح** — كما كان قبل §١٥٠، ومعه علامةُ السنة */
+function ReviewList({
+  rows,
+  busy,
+  onDecide,
+}: {
+  rows: CategoryReviewRow[];
+  busy: string | null;
+  onDecide: (row: CategoryReviewRow, key: VehicleCategory, applyToModel: boolean) => void;
+}) {
   return (
     <div className="mt-12 rounded-16 border border-warn bg-surface p-18">
       <h2 className="text-16 font-bold text-ink">بحاجة لمراجعة الفئة · {digits(String(rows.length))}</h2>
@@ -599,6 +703,7 @@ function ReviewPanel({ onError }: { onError: (caught: unknown) => void }) {
                 {row.make} {row.model} · {digits(String(row.year))} · <span dir="ltr">{row.plate_number}</span> · الآن:{" "}
                 {CATEGORY_NAME[row.category]}
                 {row.suggested ? ` · المقترحة: ${CATEGORY_NAME[row.suggested]}` : ""} — {row.reason}
+                {row.year_check ? <span className="ms-6 font-semibold text-warn">· تحقّق من سنة الصنع</span> : null}
               </p>
             </div>
             {(Object.keys(CATEGORY_NAME) as VehicleCategory[]).map((key) => (
@@ -607,13 +712,7 @@ function ReviewPanel({ onError }: { onError: (caught: unknown) => void }) {
                 size="sm"
                 variant={key === (row.suggested ?? row.category) ? "primary" : "secondary"}
                 loading={busy === `${row.vehicle_id}:${key}`}
-                onClick={() => {
-                  setBusy(`${row.vehicle_id}:${key}`);
-                  setVehicleCategory(row.driver_id, row.vehicle_id, { category: key, reason: null })
-                    .then(load)
-                    .catch(onError)
-                    .finally(() => setBusy(null));
-                }}
+                onClick={() => onDecide(row, key, false)}
               >
                 تأكيدُها {CATEGORY_NAME[key]}
               </Button>

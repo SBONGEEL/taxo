@@ -29,10 +29,22 @@ import {
   permissionStatus,
   type PermissionStatus,
 } from "@/lib/offer-alert";
-import { ROWS } from "@/lib/permission-rows";
+import { REPORT_KEY, ROWS } from "@/lib/permission-rows";
 import { useFeature } from "@/lib/config";
 import { useDriver } from "@/lib/driver";
-import { PERMISSION_META, openPermission, readBrand, readPermissions, type OpenedAt } from "@/lib/permissions-center";
+import {
+  PERMISSION_META,
+  centerAvailable,
+  openPermission,
+  readBrand,
+  readLocationSignals,
+  readPermissions,
+  type OpenedAt,
+  type PermissionKey,
+  type PermissionState,
+} from "@/lib/permissions-center";
+import { PermissionHint, ReadinessBar } from "@/components/PermissionHint";
+import { enableLocationServices, enablePermission, hintFor, type Hint } from "@/lib/permission-enable";
 import { BRAND_LABEL, BRAND_STEPS, brandOf, type BrandKey } from "@/lib/brand-battery";
 import { useGoBack } from "@/lib/back";
 import { Icon } from "@/taxo2";
@@ -55,13 +67,21 @@ export function PermissionsScreen() {
   const [state, setState] = useState<PermissionStatus | null>(null);
   // **صانعُ الهاتف** (البند ٢٠) — ومنه خطواتُ البطارية، ويختار صاحبُه غيرَه إن أخطأ الجسر
   const [brand, setBrand] = useState<BrandKey>("other");
+  const [brandRaw, setBrandRaw] = useState("");
   useEffect(() => {
-    void readBrand().then((raw) => setBrand(brandOf(raw)));
+    void readBrand().then((raw) => {
+      setBrandRaw(raw);
+      setBrand(brandOf(raw));
+    });
   }, []);
+  // **زرُّ الموقع في الهاتف** (GPS) — ليس إذناً، فصفُّه يظهر حين يُعرف أنه مطفأ وحدَه (§١٥٠)
+  const [gps, setGps] = useState<PermissionState>("unknown");
+  const [pending, setPending] = useState<{ hint: Hint; key: PermissionKey } | null>(null);
   const [checked, setChecked] = useState(false);
 
   const read = useCallback(async () => {
     setState(await permissionStatus());
+    setGps((await readLocationSignals()).services);
     setChecked(true);
   }, []);
 
@@ -87,6 +107,30 @@ export function PermissionsScreen() {
     void readPermissions().then((rows) => setAutostart(rows.some((row) => row.key === "autostart")));
   }, [centerOn]);
 
+  /** **«تفعيل»** (§١٥٠): تلميحٌ مرئيٌّ إن احتاجت صفحةُ النظام اختياراً، ثمّ حوارُ النظام أو الصفحةُ بعينها؛ والغلافُ الأقدمُ كما كان */
+  async function activate(rowKey: string, fallback?: () => Promise<void>) {
+    const key = REPORT_KEY[rowKey];
+    if (!key || !centerAvailable()) {
+      await fallback?.();
+      return;
+    }
+    const hint = hintFor(key, brandRaw);
+    if (hint) {
+      setPending({ hint, key });
+      return;
+    }
+    await enablePermission(key);
+    void read();
+  }
+
+  function go() {
+    const target = pending;
+    setPending(null);
+    if (!target) return;
+    if (target.key === "autostart") void openPermission("autostart").then(setOpenedAt);
+    else void enablePermission(target.key).then(() => read());
+  }
+
   const missing = state
     ? ROWS.filter((row) => !row.read(state) && row.severity === "blocking")
     : [];
@@ -98,7 +142,7 @@ export function PermissionsScreen() {
           <button type="button" className="t2-back" aria-label={tr("رجوع")} onClick={() => goBack()}>
             <Icon name="arrow_forward" />
           </button>
-          <h1 className="t2-title">{tr("أذونات الجهاز")}</h1>
+          <h1 className="t2-title">{tr("جاهزية التطبيق")}</h1>
         </div>
 
         {!alertsAvailable() ? (
@@ -125,6 +169,25 @@ export function PermissionsScreen() {
           <>
             {/* **المانعُ في الأعلى ومنفصلٌ** — ورتبةٌ واحدةٌ للكلِّ تجعل الحرجَ
                 يُقرأ اقتراحاً */}
+            <ReadinessBar
+              done={ROWS.filter((row) => row.read(state)).length + (gps === "on" ? 1 : 0)}
+              total={ROWS.length + (gps === "unknown" ? 0 : 1)}
+            />
+            {gps === "off" ? (
+              <div className="t2-perm-row blocking">
+                <div className="t2-perm-top">
+                  <span className="t2-ax-tile danger" aria-hidden="true">
+                    <Icon name="location_on" />
+                  </span>
+                  <span className="t2-perm-label">{tr("الموقع في الهاتف مطفأ")}</span>
+                  <span className="t2-chip danger">{tr("مطلوب")}</span>
+                </div>
+                <p className="t2-perm-why">{tr("زرّ الموقع (GPS) في الهاتف مطفأ، فلا يُعرف مكانك ولو مُنح الإذن.")}</p>
+                <button type="button" className="t2-perm-open" onClick={() => void enableLocationServices().then(() => read())}>
+                  {tr("تفعيل")}
+                </button>
+              </div>
+            ) : null}
             {missing.length > 0 ? (
               <section className="t2-callout danger" role="alert">
                 <Icon name="error" fill />
@@ -174,10 +237,10 @@ export function PermissionsScreen() {
                     {!on && row.open ? (
                       <button
                         type="button"
-                        onClick={() => void row.open?.()}
+                        onClick={() => void activate(row.key, row.open)}
                         className="t2-perm-open"
                       >
-                        {tr("افتح موضع المنح")}
+                        {tr("تفعيل")}
                       </button>
                     ) : null}
                   </div>
@@ -202,7 +265,11 @@ export function PermissionsScreen() {
                 <button
                   type="button"
                   className="t2-perm-open"
-                  onClick={() => void openPermission("autostart").then(setOpenedAt)}
+                  onClick={() => {
+                    const hint = hintFor("autostart", brandRaw);
+                    if (hint) setPending({ hint, key: "autostart" });
+                    else void openPermission("autostart").then(setOpenedAt);
+                  }}
                 >
                   {tr("افتح صفحة التشغيل التلقائي")}
                 </button>
@@ -250,6 +317,7 @@ export function PermissionsScreen() {
           </>
         ) : null}
       </div>
+      <PermissionHint hint={pending?.hint ?? null} onGo={go} onClose={() => setPending(null)} />
     </div>
   );
 }

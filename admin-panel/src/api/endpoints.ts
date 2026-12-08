@@ -2561,7 +2561,7 @@ export const getCategorySuggestion = (driverId: string, vehicleId: string) =>
 export const setVehicleCategory = (
   driverId: string,
   vehicleId: string,
-  payload: { category: VehicleCategory; reason: string | null },
+  payload: { category: VehicleCategory; reason: string | null; apply_to_model?: boolean },
 ) => api.put<Vehicle>(`/admin/drivers/${driverId}/vehicles/${vehicleId}/category`, payload);
 
 /** **«بحاجة لمراجعة الفئة»** — كلُّ مركبةٍ فئتُها مؤقّتة في السوق. */

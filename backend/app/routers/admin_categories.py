@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.deps import DbSession, SettingsWriter, StaffUser
 from app.core.exceptions import Conflict, InvalidInput, NotFound
 from app.models.driver import Driver, DriverDocument
-from app.models.enums import AuditAction, CountryCode, DocumentReviewStatus, DocumentType
+from app.models.enums import AuditAction, CountryCode, DocumentReviewStatus, DocumentType, VehicleCategory
 from app.models.ride_category import DriverCategoryAccess, RideCategory
 from app.models.user import User
 from app.models.vehicle import Vehicle
@@ -234,6 +234,8 @@ async def set_vehicle_category(
     await drivers_service.lock(session, driver)
     vehicle, _country = await _driver_vehicle(session, driver_id, vehicle_id)
     before = {"category": vehicle.category, "confirmed": vehicle.category_confirmed_at is not None}
+    if payload.apply_to_model and payload.category == VehicleCategory.ECONOMY:
+        raise InvalidInput("«اقتصادي» هي الأدنى — لا قائمةَ طُرزٍ تُقرأ لها؛ اختر «مريح» لتُضيف الطراز")
     vehicle.category = payload.category.value
     vehicle.category_confirmed_at = datetime.now(UTC)
     vehicle.category_confirmed_by = admin.id
@@ -245,6 +247,14 @@ async def set_vehicle_category(
             "confirmed": {"before": before["confirmed"], "after": True},
         },
     )
+    if payload.apply_to_model:
+        label = f"{vehicle.make} {vehicle.model}".strip()[:60]
+        if await categories.add_model(session, _country, payload.category.value, label):
+            await audit.record(
+                session, actor=admin, action=AuditAction.UPDATE, entity_type="ride_category_models", entity_id=vehicle.id,
+                details={"country_code": _country.value, "category": payload.category.value, "added_model": label,
+                         "from_vehicle": str(vehicle.id)},
+            )
     await session.commit()
     await session.refresh(vehicle)
     return VehicleOut.model_validate(vehicle)
@@ -263,14 +273,31 @@ async def category_review(
         .where(User.country_code == country_code, Vehicle.category_confirmed_at.is_(None))
         .order_by(Vehicle.created_at)
     )
+    listed = rows.all()
+    # **صورةُ المركبة من الأمام** (§١٥٠) — أحدثُ وثيقةٍ غيرِ مرفوضةٍ لكلِّ كابتن، باستعلامٍ واحد
+    photos: dict[uuid.UUID, uuid.UUID] = {}
+    driver_ids = {vehicle.driver_id for vehicle, *_ in listed}
+    if driver_ids:
+        documents = await session.execute(
+            select(DriverDocument.driver_id, DriverDocument.id)
+            .where(
+                DriverDocument.driver_id.in_(driver_ids),
+                DriverDocument.doc_type == DocumentType.VEHICLE_FRONT,
+                DriverDocument.review_status != DocumentReviewStatus.REJECTED,
+            )
+            .order_by(DriverDocument.created_at)
+        )
+        for driver_id, document_id in documents.all():
+            photos[driver_id] = document_id
     out: list[CategoryReviewOut] = []
-    for vehicle, driver_status, name, phone in rows.all():
+    for vehicle, driver_status, name, phone in listed:
         suggested, reason = await categories.suggest(session, country_code, vehicle)
         out.append(
             CategoryReviewOut(
                 driver_id=vehicle.driver_id, driver_name=name, driver_phone=phone, driver_status=driver_status,
                 vehicle_id=vehicle.id, make=vehicle.make, model=vehicle.model, year=vehicle.year,
                 plate_number=vehicle.plate_number, category=vehicle.category, suggested=suggested, reason=reason,
+                year_check=categories.year_needs_check(vehicle.year), photo_document_id=photos.get(vehicle.driver_id),
             )
         )
     return out

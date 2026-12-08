@@ -63,6 +63,7 @@ import {
   useDocumentsAttention,
 } from "@/lib/attention";
 import { useFeature } from "@/lib/config";
+import { essentialsOff, readPermissions, type PermissionKey } from "@/lib/permissions-center";
 import { AddWidgetCard } from "@/components/t2/AddWidgetCard";
 import { CliqAliasCard } from "@/components/t2/CliqAliasCard";
 import { useDriver } from "@/lib/driver";
@@ -118,6 +119,10 @@ import { useBubbleBridge } from "@/lib/bubble-bridge";
 import { useComms } from "@/lib/comms";
 import { openEmergency } from "@/components/ride/EmergencyT2";
 import { maybeAskForReview, noteCompletedRide } from "@/lib/in-app-review";
+
+
+/** **الإذنان الحرجان للاتصال** (§١٥٠) */
+const CRITICAL_ONLINE: readonly PermissionKey[] = ["location", "notifications"];
 
 export function HomeT2Screen() {
   const { holdOffer } = useRide();
@@ -284,6 +289,19 @@ export function HomeT2Screen() {
   // **لا استقبالَ بلا موقع** (§١٠٩-ج) — يُسأل الجهازُ قبل الاتصال، وما لم يُوجد يُقال سببُه فوق الزرّ ويُعاد السؤالُ عند العودة
   // من الإعدادات؛ وُجد ⇐ يكتمل الاتصالُ الذي طلبه
   const locationGate = useLocationGate(goOnline);
+  // **ولا اتصالَ وإذنٌ حرجٌ مطفأ** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثامن/ج ٨، §١٥٠): الموقعُ والإشعاراتُ — بغيرهما لا يصل طلب؛ **فالزرُّ يأخذه
+  // إلى «جاهزية التطبيق» مباشرةً**. خلف `permissions_center` لدولته، **والغلافُ الأقدمُ لا يقرأ فلا يُمنع** (`readPermissions` فارغة)
+  const permissionsGateOn = useFeature(user?.country_code, "permissions_center");
+  const attemptOnline = async () => {
+    if (permissionsGateOn) {
+      const off = essentialsOff(await readPermissions(), "driver").filter((key) => CRITICAL_ONLINE.includes(key));
+      if (off.length > 0) {
+        navigate("/account/permissions");
+        return;
+      }
+    }
+    void locationGate.attempt();
+  };
   // **زرُّ الاستقبال نفسُه** — سطرُ `onToggleOnline` في الشاشة القائمة بحرفه، **والاتصالُ يمرّ ببوّابة الموقع**
   const toggleOnline = () => {
     clearError();
@@ -291,7 +309,7 @@ export function HomeT2Screen() {
     else if (online) {
       goOffline();
       maybeAskForReview();
-    } else void locationGate.attempt();
+    } else void attemptOnline();
   };
   // **المُطلِق** (SPEC §١٠٣ المرحلة A/4–6، 10): البلاطةُ والأداةُ والاختصاراتُ وإشعارُ ما بعد الإقلاع تحمل فعلاً — **وهنا يُنفَّذ بزرِّ
   // الاستقبال نفسِه** (`toggleOnline`)، فلا بابَ ثانياً يتجاوز الاشتراكَ والأذونات. ونصُّ الأداة نصُّ «أرباح اليوم» أدناه بحرفه

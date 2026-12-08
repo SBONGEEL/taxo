@@ -23,6 +23,14 @@ interface AdminDeviceNative {
   setShortcuts(options: { items: { path: string; label: string }[] }): Promise<void>;
   setWidget(numbers: Record<string, number>): Promise<void>;
   addListener(event: "openPath", listener: (data: { path: string }) => void): Promise<PluginListenerHandle>;
+  permissions(): Promise<{ rows: DevicePermission[] }>;
+  openPermission(options: { key: DevicePermission["key"] }): Promise<void>;
+}
+
+/** **«جاهزية التطبيق»** (§١٥٠) — ما يعلنه بيانُ تطبيق المشرف وحدَه */
+export interface DevicePermission {
+  key: "notifications" | "install_updates";
+  on: boolean;
 }
 
 const native = Capacitor.isNativePlatform() ? registerPlugin<AdminDeviceNative>("AdminDevice") : null;
@@ -110,4 +118,33 @@ export async function installedVersion(): Promise<{ code: number; name: string }
 export async function installUpdate(base64: string, sha256: string): Promise<void> {
   if (!updater) throw new Error("unsupported");
   await updater.installUpdate({ base64, sha256 });
+}
+
+/** **أذوناتُ الجهاز** (§١٥٠) — فارغةٌ في المتصفّح وفي غلافٍ أقدمَ لا يعرف الباب */
+export async function devicePermissions(): Promise<DevicePermission[]> {
+  try {
+    return native ? ((await native.permissions()).rows ?? []) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** **الصفحةُ بعينها**: إشعاراتُ التطبيق، أو «التثبيت من هذا المصدر» */
+export async function openDevicePermission(key: DevicePermission["key"]): Promise<void> {
+  try {
+    if (native) await native.openPermission({ key });
+  } catch {
+    // غلافٌ أقدم — لا بابَ يُفتح
+  }
+}
+
+/** **حوارُ النظام للإشعارات أوّلاً** — `true` إن مُنحت؛ والرفضُ (أو الرفضُ النهائيُّ بلا حوار) يقع على الصفحة */
+export async function requestNotifications(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return false;
+  try {
+    const { PushNotifications } = await import("@capacitor/push-notifications");
+    return (await PushNotifications.requestPermissions()).receive === "granted";
+  } catch {
+    return false;
+  }
 }

@@ -1209,6 +1209,10 @@ export interface CategoryReviewRow {
   category: VehicleCategory;
   suggested: VehicleCategory | null;
   reason: string;
+  /** **«تحقّق من سنة الصنع»** (§١٥٠) — علامةٌ لا تغيير */
+  year_check: boolean;
+  /** صورةُ المركبة من الأمام — تُفتح بـ`driverDocumentBlob` */
+  photo_document_id: string | null;
 }
 
 /** **منحُ فئةٍ لكبتنٍ أو نزعُها** (`CategoryAccessOut`). */

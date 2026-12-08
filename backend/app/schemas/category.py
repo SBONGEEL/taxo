@@ -122,6 +122,8 @@ class VehicleCategoryIn(BaseModel):
 
     category: VehicleCategory
     reason: str | None = Field(default=None, max_length=280)
+    #: **«طبّق على هذا الطراز»** (§١٥٠) — ويُضاف «الشركة الطراز» إلى قائمة طُرز الفئة المختارة (لا للأدنى: لا قائمةَ تُقرأ لها)
+    apply_to_model: bool = False
 
 
 class CategorySuggestionOut(BaseModel):
@@ -146,3 +148,7 @@ class CategoryReviewOut(BaseModel):
     category: VehicleCategory
     suggested: VehicleCategory | None
     reason: str
+    #: **«تحقّق من سنة الصنع»** (§١٥٠) — علامةٌ لا تغيير
+    year_check: bool = False
+    #: **صورةُ المركبة من الأمام** — أحدثُ وثيقةٍ غيرِ مرفوضة، تُفتح من بابها (`/admin/drivers/{id}/documents/{doc}/file`)
+    photo_document_id: uuid.UUID | None = None

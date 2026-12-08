@@ -1,0 +1,242 @@
+/* **التلميحُ المرئيُّ وشريطُ «جاهزية التطبيق»** (§١٥٠) — نسختان بايتاً في التطبيقين؛ رموزُ النظام وحدَها */
+
+.ph-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--t2-scrim, rgba(0, 0, 0, 0.45));
+}
+.ph-sheet {
+  width: 100%;
+  max-width: 480px;
+  background: var(--t2-surface);
+  color: var(--t2-text);
+  border-radius: 22px 22px 0 0;
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.ph-title {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.ph-mock {
+  border: 1px solid var(--t2-line);
+  border-radius: 16px;
+  background: var(--t2-sunken);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ph-mock-bar {
+  display: flex;
+  align-items: center;
+  padding: 2px 6px 8px;
+  border-bottom: 1px solid var(--t2-divider, var(--t2-line));
+}
+.ph-app {
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-size: 13px;
+  color: var(--t2-muted);
+}
+.ph-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--t2-muted);
+}
+.ph-opt.on {
+  color: var(--t2-text);
+  font-weight: 700;
+  background: var(--t2-accent-soft);
+  outline: 2px solid var(--t2-accent);
+}
+.ph-radio {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--t2-muted);
+  box-sizing: border-box;
+}
+.ph-opt.on .ph-radio {
+  border-color: var(--t2-accent);
+  background: radial-gradient(circle, var(--t2-accent) 0 4px, transparent 5px);
+}
+.ph-toggle .ph-opt {
+  justify-content: space-between;
+}
+.ph-switch {
+  flex: none;
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--t2-line);
+  animation: ph-switch 2.4s ease-in-out infinite;
+}
+.ph-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--t2-surface);
+  animation: ph-knob 2.4s ease-in-out infinite;
+}
+.ph-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 6px 4px 2px;
+}
+.ph-btn {
+  position: relative;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--t2-muted);
+}
+.ph-btn.on {
+  color: var(--t2-on-accent);
+  background: var(--t2-accent);
+  font-weight: 700;
+}
+/* **الإصبع**: دائرةٌ تنبض فوق ما يُلمس */
+.ph-finger {
+  position: absolute;
+  inset-inline-end: 14px;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin-top: -13px;
+  border-radius: 50%;
+  background: var(--t2-accent);
+  opacity: 0.55;
+  pointer-events: none;
+  animation: ph-tap 1.2s ease-out infinite;
+}
+.ph-note {
+  margin: 12px 2px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--t2-muted);
+}
+.ph-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+.ph-go,
+.ph-later {
+  min-height: 48px;
+  border-radius: 14px;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+}
+.ph-go {
+  background: var(--t2-accent);
+  color: var(--t2-on-accent);
+}
+.ph-later {
+  background: transparent;
+  color: var(--t2-muted);
+}
+
+.ph-ready {
+  margin: 0 0 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--t2-warning-soft, var(--t2-sunken));
+  border: 1px solid var(--t2-line);
+}
+.ph-ready.ok {
+  background: var(--t2-success-soft, var(--t2-sunken));
+}
+.ph-ready-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.ph-ready-top .ph-ready-title {
+  flex: 1;
+}
+.ph-ready-count {
+  font-family: var(--t2-font-num, inherit);
+  direction: ltr;
+}
+.ph-track {
+  margin-top: 10px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--t2-line);
+  overflow: hidden;
+}
+.ph-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--t2-warning);
+  transition: width 0.3s ease;
+}
+.ph-ready.ok .ph-fill {
+  background: var(--t2-success);
+}
+
+@keyframes ph-tap {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@keyframes ph-switch {
+  0%,
+  35% {
+    background: var(--t2-line);
+  }
+  55%,
+  100% {
+    background: var(--t2-accent);
+  }
+}
+@keyframes ph-knob {
+  0%,
+  35% {
+    transform: translateX(0);
+  }
+  55%,
+  100% {
+    transform: translateX(calc(18px * var(--ph-dir, -1)));
+  }
+}
+[dir="ltr"] .ph-switch::after {
+  --ph-dir: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ph-finger,
+  .ph-switch,
+  .ph-switch::after {
+    animation: none;
+  }
+}

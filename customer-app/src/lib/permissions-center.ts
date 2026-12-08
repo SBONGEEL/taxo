@@ -154,6 +154,22 @@ export async function askPermission(key: PermissionKey): Promise<OpenedAt | null
   }
 }
 
+/** **جوابُ الطلب كاملاً** (§١٥٠): الصفوفُ بعده، و`permanent` — **رفضٌ نهائيٌّ لا حوارَ بعده** (الغلافُ الأقدمُ لا يقوله) */
+export interface RequestAnswer {
+  opened?: OpenedAt;
+  permanent?: boolean;
+  rows?: PermissionRow[];
+}
+
+export async function requestPermission(key: PermissionKey): Promise<RequestAnswer | null> {
+  if (!centerAvailable()) return null;
+  try {
+    return ((await native.request({ key })) as RequestAnswer | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function openPermission(key: PermissionKey): Promise<OpenedAt> {
   if (!centerAvailable()) return "none";
   try {

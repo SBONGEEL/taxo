@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 
 import { alertCatalog, saveAlertSettings } from "@/api/endpoints";
 import type { AlertCatalog, AlertChannel, AlertSettings, AlertTone } from "@/api/types";
+import { AppReadiness } from "@/components/AppReadiness";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
@@ -100,6 +101,7 @@ export function AlertSettingsScreen() {
       }
     >
       <div className="ad-alert-page">
+        <AppReadiness />
         <ErrorNote message={error} />
         <SuccessNote message={done} />
         {!ready ? (

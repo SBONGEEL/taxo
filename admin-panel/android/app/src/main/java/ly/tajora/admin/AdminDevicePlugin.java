@@ -11,6 +11,7 @@ import android.os.Build;
 import android.provider.Settings;
 import android.util.Base64;
 
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.FileProvider;
 
 import androidx.core.content.pm.ShortcutInfoCompat;
@@ -137,6 +138,48 @@ public class AdminDevicePlugin extends Plugin {
                 .putString(WIDGET_JSON, data.toString()).apply();
         TodayWidget.refreshAll(getContext());
         call.resolve();
+    }
+
+    /** <b>«جاهزية التطبيق»</b> (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثامن/ج، SPEC §١٥٠) — الإشعاراتُ، وإذنُ «التثبيت من هذا المصدر» لتحديثات الصفحة المحميّة */
+    @PluginMethod
+    public void permissions(PluginCall call) {
+        Context ctx = getContext();
+        JSArray rows = new JSArray();
+        rows.put(permissionRow("notifications", NotificationManagerCompat.from(ctx).areNotificationsEnabled()));
+        if (Build.VERSION.SDK_INT >= 26) {
+            rows.put(permissionRow("install_updates", ctx.getPackageManager().canRequestPackageInstalls()));
+        }
+        JSObject answer = new JSObject();
+        answer.put("rows", rows);
+        call.resolve(answer);
+    }
+
+    private static JSObject permissionRow(String key, boolean on) {
+        JSObject row = new JSObject();
+        row.put("key", key);
+        row.put("on", on);
+        return row;
+    }
+
+    /** <b>الصفحةُ بعينها</b> لا الإعداداتُ العامّة — وما لا صفحةَ له في هذا الإصدار يقع على تفاصيل التطبيق */
+    @PluginMethod
+    public void openPermission(PluginCall call) {
+        String key = call.getString("key", "");
+        String pkg = getContext().getPackageName();
+        Intent intent = null;
+        if ("notifications".equals(key) && Build.VERSION.SDK_INT >= 26) {
+            intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg);
+        } else if ("install_updates".equals(key) && Build.VERSION.SDK_INT >= 26) {
+            intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + pkg));
+        }
+        if (intent == null) intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg));
+        try {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("open_failed");
+        }
     }
 
     /** <b>الإصدارُ المثبَّت</b> — {@code versionCode} هو ما يقارن به أندرويد، والاسمُ للعرض */

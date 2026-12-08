@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
 
+import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.location.LocationManagerCompat;
@@ -108,6 +109,10 @@ public class PermissionsPlugin extends Plugin {
 
     @PluginMethod
     public void status(PluginCall call) {
+        call.resolve(snapshot());
+    }
+
+    private JSObject snapshot() {
         Context ctx = getContext();
         JSArray rows = new JSArray();
         if (declared(Manifest.permission.ACCESS_FINE_LOCATION)) {
@@ -147,7 +152,7 @@ public class PermissionsPlugin extends Plugin {
         ret.put("rows", rows);
         ret.put("brand", brand());
         ret.put("sdk", Build.VERSION.SDK_INT);
-        call.resolve(ret);
+        return ret;
     }
 
     /** إذنُ وقت التشغيل من داخل التطبيق — وما ليس كذلك (الفقاعة، البطارية، ملءُ الشاشة) يُفتح بصفحته. */
@@ -166,9 +171,31 @@ public class PermissionsPlugin extends Plugin {
         open(call);
     }
 
+    /** **بعد حوار النظام**: الصفوفُ، و`permanent` — **مرفوضٌ ولا حوارَ بعده** (لا «سببَ يُشرح» والإذنُ غيرُ ممنوح)، فيفتح
+     *  الجسرُ صفحةَ أذونات التطبيق بدلَ حوارٍ لا يظهر (§١٥٠) */
     @PermissionCallback
     private void requested(PluginCall call) {
-        status(call);
+        JSObject ret = snapshot();
+        String perm = runtimePermission(call.getString("key", ""));
+        if (perm != null && getActivity() != null) {
+            ret.put("permanent", !granted(perm) && !ActivityCompat.shouldShowRequestPermissionRationale(getActivity(), perm));
+        }
+        call.resolve(ret);
+    }
+
+    private static String runtimePermission(String key) {
+        switch (key) {
+            case "location":
+                return Manifest.permission.ACCESS_FINE_LOCATION;
+            case "location_background":
+                return Build.VERSION.SDK_INT >= 29 ? "android.permission.ACCESS_BACKGROUND_LOCATION" : null;
+            case "notifications":
+                return Build.VERSION.SDK_INT >= 33 ? "android.permission.POST_NOTIFICATIONS" : null;
+            case "microphone":
+                return Manifest.permission.RECORD_AUDIO;
+            default:
+                return null;
+        }
     }
 
     @PluginMethod
@@ -195,7 +222,11 @@ public class PermissionsPlugin extends Plugin {
                 }
                 break;
             case "location_services":
-                // **صفحةُ «الموقع» في إعدادات الهاتف** — حيث زرُّ GPS نفسُه، لا أذوناتُ التطبيق
+                // **حوارُ «شغّل الموقع» من النظام أوّلاً** (§١٥٠، `GpsDialog` — خدماتُ Google)، وإلا **صفحةُ «الموقع»** حيث زرُّ GPS نفسُه
+                if (GpsDialog.show(getActivity(), () -> start(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)))) {
+                    resolveOpened(call, "dialog");
+                    return;
+                }
                 exact = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
                 break;
             case "autostart":

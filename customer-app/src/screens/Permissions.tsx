@@ -10,14 +10,18 @@ import { useCallback, useEffect, useState } from "react";
 import { useGoBack } from "@/lib/back";
 import {
   PERMISSION_META,
-  askPermission,
   centerAvailable,
   ordered,
+  readBrand,
+  readLocationSignals,
   readPermissions,
   type OpenedAt,
   type PermissionKey,
   type PermissionRow,
+  type PermissionState,
 } from "@/lib/permissions-center";
+import { PermissionHint, ReadinessBar } from "@/components/PermissionHint";
+import { enableLocationServices, enablePermission, hintFor, type Hint } from "@/lib/permission-enable";
 import { Icon } from "@/taxo2";
 import { SubHeadT2 } from "@/screens/t2/KitT2";
 
@@ -38,8 +42,16 @@ export function PermissionsScreen() {
   const [rows, setRows] = useState<PermissionRow[] | null>(null);
   const [openedAt, setOpenedAt] = useState<Partial<Record<PermissionKey, OpenedAt | null>>>({});
 
+  const [gps, setGps] = useState<PermissionState>("unknown");
+  const [brandRaw, setBrandRaw] = useState("");
+  const [pending, setPending] = useState<{ hint: Hint; key: PermissionKey } | null>(null);
+  useEffect(() => {
+    void readBrand().then(setBrandRaw);
+  }, []);
+
   const read = useCallback(async () => {
     setRows(ordered(await readPermissions(), "rider"));
+    setGps((await readLocationSignals()).services);
   }, []);
 
   useEffect(() => {
@@ -51,11 +63,22 @@ export function PermissionsScreen() {
     return () => document.removeEventListener("visibilitychange", onShow);
   }, [read]);
 
-  async function grant(key: PermissionKey) {
-    const where = await askPermission(key);
-    setOpenedAt((current) => ({ ...current, [key]: where }));
+  /** **«تفعيل»** (§١٥٠): حوارُ النظام أوّلاً، والرفضُ النهائيُّ يفتح صفحةَ التطبيق؛ وما يحتاج اختياراً على صفحة النظام يسبقه تلميح */
+  async function grant(key: PermissionKey, skipHint = false) {
+    const hint = skipHint ? null : hintFor(key, brandRaw);
+    if (hint) {
+      setPending({ hint, key });
+      return;
+    }
+    const where = await enablePermission(key);
+    const opened: OpenedAt | null = where === "granted" || where === "denied" || where === "dialog" ? null : where;
+    setOpenedAt((current) => ({ ...current, [key]: opened }));
     void read();
   }
+
+  const list = rows ?? [];
+  const done = list.filter((row) => row.state === "on").length + (gps === "on" ? 1 : 0);
+  const total = list.length + (gps === "unknown" ? 0 : 1);
 
   return (
     <div className="t2 t2-page pb-nav">
@@ -65,6 +88,23 @@ export function PermissionsScreen() {
         <p className="t2-srow-hint" role="status">
           {tr("هذه الصفحة تقرأ أذونات الهاتف من التطبيق المثبَّت بإصداره الأحدث — حدّث التطبيق من المتجر ثم افتحها.")}
         </p>
+      ) : null}
+
+      {centerAvailable() && rows ? <ReadinessBar done={done} total={total} /> : null}
+
+      {gps === "off" ? (
+        <div className="t2-list t2-sgroup">
+          <div className="t2-srow">
+            <Icon name="location_on" className="t2-srow-icon" />
+            <span className="t2-srow-main">
+              <span className="t2-srow-title">{tr("الموقع في الهاتف مطفأ")}</span>
+              <span className="t2-srow-hint">{tr("زرّ الموقع (GPS) في الهاتف مطفأ، فلا نعرف نقطة انطلاقك ولو مُنح الإذن.")}</span>
+            </span>
+            <button type="button" className="t2-chip danger" onClick={() => void enableLocationServices().then(() => read())}>
+              {tr("تفعيل")}
+            </button>
+          </div>
+        </div>
       ) : null}
 
       <div className="t2-list t2-sgroup">
@@ -89,14 +129,24 @@ export function PermissionsScreen() {
               {on ? (
                 <span className="t2-chip ok">{tr("مفعّل")}</span>
               ) : (
-                <button type="button" className="t2-chip warn" onClick={() => void grant(row.key)}>
-                  {row.state === "unknown" ? tr("تحقّق") : tr("فعّل")}
+                <button type="button" className="t2-chip danger" onClick={() => void grant(row.key)}>
+                  {row.state === "unknown" ? tr("تحقّق") : tr("تفعيل")}
                 </button>
               )}
             </div>
           );
         })}
       </div>
+
+      <PermissionHint
+        hint={pending?.hint ?? null}
+        onGo={() => {
+          const target = pending;
+          setPending(null);
+          if (target) void grant(target.key, true);
+        }}
+        onClose={() => setPending(null)}
+      />
     </div>
   );
 }

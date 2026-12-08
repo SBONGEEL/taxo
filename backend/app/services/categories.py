@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import and_, exists, false, func, or_, select, true
@@ -300,6 +301,32 @@ async def suggest(session: AsyncSession, country: CountryCode, vehicle: Vehicle)
     if not guided:
         return None, "لا إرشادَ مكتوبٌ للفئتين — اكتبه في «الفئات» (أدنى سنة · الطُّرز)"
     return VehicleCategory.ECONOMY.value, "؛ ".join(below) or "لا تستوفي إرشادَ فئةٍ أعلى"
+
+
+def year_needs_check(year: int) -> bool:
+    """**«تحقّق من سنة الصنع»** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثامن/أ/٢، §١٥٠) — سنةُ طرازٍ بعد السنة الجارية (مثل Dongfeng Mage 2027 في ٢٠٢٦):
+    **علامةٌ في المراجعة لا تغيير** — قد تكون سنةَ طرازٍ صحيحةً، وقد تكون خطأً في الإدخال؛ والحكمُ للمشرف."""
+    return year > datetime.now(UTC).year
+
+
+async def add_model(session: AsyncSession, country: CountryCode, key: str, label: str) -> bool:
+    """**«طبّق على هذا الطراز»** (§١٥٠): يُضاف الطرازُ إلى قائمة طُرز الفئة **بكتابةٍ واحدةٍ ذرّيّة** — لا قراءةَ ثمّ كتابة فيضيع
+    إضافتان متزامنتان، **ولا تكرار** (`ANY`)، **وسقفُ الأربعين** كما في بابها. يعيد `False` إن كان فيها أو امتلأت."""
+    from sqlalchemy import func as sa_func
+    from sqlalchemy import update
+
+    result = await session.execute(
+        update(RideCategory)
+        .where(
+            RideCategory.country_code == country,
+            RideCategory.key == key,
+            ~sa_func.coalesce(RideCategory.suggest_models.any(label), False),
+            sa_func.cardinality(RideCategory.suggest_models) < 40,
+        )
+        .values(suggest_models=sa_func.array_append(RideCategory.suggest_models, label))
+        .execution_options(synchronize_session=False)
+    )
+    return (result.rowcount or 0) > 0
 
 
 #: **الأسعارُ التي لا تُشغَّل فئةٌ بصفرٍ في أيٍّ منها** (§٦٧-ب/٣)
