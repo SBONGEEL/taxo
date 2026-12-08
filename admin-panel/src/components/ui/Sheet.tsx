@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/taxo2";
+import { useBackLayer } from "@/lib/back-layers";
 
 const NARROW = "(max-width: 639px)";
 
@@ -20,6 +21,7 @@ export function useNarrow(): boolean {
 }
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useBackLayer(true, onClose);
   const box = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

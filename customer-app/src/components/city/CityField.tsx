@@ -17,6 +17,7 @@ import { language, tr } from "@/lib/i18n";
 import { Icon } from "@/taxo2";
 
 import "./city-field.css";
+import { useBackLayer } from "@/lib/back-layers";
 
 export interface CitiesState {
   /** `null` ⇐ تُقرأ بعد */
@@ -153,6 +154,7 @@ function CityList({
   onClose: () => void;
   onPick: (cityId: string) => void;
 }) {
+  useBackLayer(true, onClose);
   const [query, setQuery] = useState("");
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();

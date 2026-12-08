@@ -15,6 +15,7 @@ import { countsOf, ridesOf, useHeatPrefs, type HeatPrefs } from "@/lib/live-map"
 import { useSession } from "@/lib/session";
 import { cn, digits } from "@/lib/utils";
 import { Icon } from "@/taxo2";
+import { useBackLayer } from "@/lib/back-layers";
 
 /** مركزُ البداية قبل أن يظهر أحد — العاصمة، كما في تطبيق الراكب. */
 export const CENTER: Record<CountryCode, { lat: number; lng: number }> = {
@@ -115,6 +116,7 @@ export function LiveMapView({
 
   const driver = selected?.kind === "driver" ? drivers.find((row) => row.driver_id === selected.id) ?? null : null;
   const ride = selected?.kind === "ride" ? rides.find((row) => row.ride_id === selected.id) ?? null : null;
+  useBackLayer(Boolean(driver || ride), () => onSelect(null));
 
   return (
     <div className={cn("ad-lmv", compact && "compact")} data-testid={compact ? "home-live-map" : "live-map"}>

@@ -33,6 +33,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/api/client";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/taxo2";
+import { useBackLayer } from "@/lib/back-layers";
 
 /** ما يعرضه سطرُ نتيجةٍ واحدة — **معرّفٌ للآلة، واسمٌ ووصفٌ للإنسان**. */
 export interface PickerOption {
@@ -76,6 +77,7 @@ export function Picker({
   const inputId = useId();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  useBackLayer(open, () => setOpen(false));
   const [rows, setRows] = useState<PickerOption[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const box = useRef<HTMLDivElement | null>(null);

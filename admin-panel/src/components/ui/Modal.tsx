@@ -13,6 +13,7 @@
 
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useBackLayer } from "@/lib/back-layers";
 
 export function Modal({
   title,
@@ -27,6 +28,7 @@ export function Modal({
    *  والهاتفُ ورقةٌ بعرضه كما كان. وغيابُه يبقي كلَّ حوارٍ قائمٍ كما هو بايتاً. */
   wide?: boolean;
 }) {
+  useBackLayer(true, onClose);
   return createPortal(
     <div className="ad-modal" onClick={onClose}>
       <div

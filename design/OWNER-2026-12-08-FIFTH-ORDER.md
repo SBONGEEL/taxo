@@ -1,0 +1,26 @@
+# أمرُ المالك الخامس — ٢٠٢٦-١٢-٠٨
+
+> **نصُّه بلا تحرير** (بالإنجليزيّة كما أُرسل)، ثمّ القراراتُ التقنيّةُ بتاريخها تحته.
+
+Do all of this without stopping and without asking me anything, under my standing approval. One release if possible. One short report in Arabic at the end.
+
+A. Register a vehicle for a captain (panel and supervisor app)
+1. A "تسجيل المركبة" section on the captain's profile showing his car photos and vehicle documents side by side, with zoom, and a form: make, model, manufacture year (same car list as sign-up, with search and "other"), color, plate number, category.
+2. "حفظ" saves the vehicle; "حفظ واعتماد" saves and approves the vehicle (and the captain if all his other documents are approved) in one click. Works for captains who never added a vehicle. Every save and approval logged with audit. Permission-restricted.
+3. After it is live: register vehicles for all real captains with no registered vehicle, from their photos and documents. Read them on the server only; no names, plates or document details in reports (captain IDs only). Fill only what is clearly visible; register as pending (not approved); do not set or change any category; I review and approve from the new screen. Captains with missing or unclear photos/documents get a notification asking for clear car photos and the vehicle license, with a button opening the upload screen.
+
+B. Category suggestions and unclear documents
+4. The rule suggested "اقتصادي" instead of "مريح" for all 14 captains, including cars like ID.4 and Destroyer. Review the rule itself, fix it if wrong, re-run it, and give me a per-captain list (captain ID, car, current category, suggested category, reason). Do not change any category; I decide.
+5. The 11 unclear documents: each captain gets a notification asking for a clear photo of the exact missing or unreadable document, with a button opening the upload screen.
+
+C. Founders per country, with manual ordering
+6. Founders are numbered separately per country (Jordan, Libya, Algeria each with its own #1, #2, …) and its own settings (maximum founders, end date). Re-number the existing 40 per country, keeping their current order.
+7. In the panel founders page: tap any founder to move him up or down (drag, or up / down / to position N), remove him from the founders, or add an approved captain as a founder at a chosen position.
+8. After any change the numbering re-orders automatically with no gaps or duplicates. Every change logged with audit; the captain's card, certificate and badge update automatically. Owner only.
+
+D. Back button bug (everywhere)
+9. When I open a document image and press back (button, gesture, or browser back), it exits the whole profile/page instead of closing only the image; the same happens on several screens. Fix it in the panel, the supervisor app and both apps: back closes only the top layer first (image viewer, popup, bottom sheet, dialog, menu), then the previous page. Use one shared mechanism for all overlays so new screens get it automatically, with tests on the main screens.
+
+Conditions: no change to prices, commission or subscriptions; tests must pass; five-gate deploy (low memory allowed, rollback if interrupted at gate 4 or 5); never print secrets or personal data. If the usage limit is reached, write HANDOFF and resume from the same point. Screenshots in the report.
+
+## القرارات (تُكتب لحظتَها)

@@ -48,6 +48,7 @@ import { FormErrors, useFormError } from "@/lib/form-errors";
 import { moment } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { digits } from "@/lib/utils";
+import { useBackLayer } from "@/lib/back-layers";
 
 const APP_LABEL: Record<ClientApp, string> = {
   rider: "تطبيق الراكب",
@@ -124,6 +125,7 @@ export function ReleasesScreen() {
   const [editing, setEditing] = useState<AppRelease | null>(null);
   const [removing, setRemoving] = useState<AppRelease | null>(null);
   const [confirming, setConfirming] = useState(false);
+  useBackLayer(confirming, () => setConfirming(false));
   const [typed, setTyped] = useState("");
   const [typedCountries, setTypedCountries] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);

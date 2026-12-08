@@ -47,6 +47,7 @@ import { cn,
   DISPLAY_LOCALE,
   digits,
 } from "@/lib/utils";
+import { useBackLayer } from "@/lib/back-layers";
 
 /** المزودُ الذي يقبل رقماً للاختبار — إرسالٌ مدفوع لا يقع بالصدفة. */
 const TESTS_WITH_PHONE = "sms";
@@ -297,6 +298,7 @@ function CredentialModal({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
+  useBackLayer(true, onClose);
   const [values, setValues] = useState<Record<string, string | boolean>>(() =>
     Object.fromEntries(
       spec.fields.map((field) => [

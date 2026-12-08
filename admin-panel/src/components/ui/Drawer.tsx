@@ -10,6 +10,7 @@ import { useEffect } from "react";
 import type { ReactNode } from "react";
 
 import { Icon } from "@/taxo2";
+import { useBackLayer } from "@/lib/back-layers";
 
 export function Drawer({
   name,
@@ -29,6 +30,8 @@ export function Drawer({
   /** **صفحةٌ لا درج** (أمرُ ٢٠٢٦-١٢-٠٧، البند ٧ — «مراجعة الكابتن»): المحتوى نفسُه في مجرى الصفحة، بلا ظلٍّ ولا إغلاقٍ بالنقر خارجه */
   page?: boolean;
 }) {
+  // **درجٌ طبقة، وصفحةٌ ليست طبقة** — الرجوعُ من الصفحة يعود في التاريخ كأيِّ صفحة
+  useBackLayer(!page, onClose);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !page) onClose();

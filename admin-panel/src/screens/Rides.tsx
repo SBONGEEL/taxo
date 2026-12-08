@@ -72,6 +72,7 @@ import {
 } from "@/lib/labels";
 import { digits, cn } from "@/lib/utils";
 import { Icon } from "@/taxo2";
+import { useBackLayer } from "@/lib/back-layers";
 
 // **الأسماءُ والنغماتُ من `lib/labels.ts`** — بيتٌ واحدٌ منذ 2026-09-02:
 // كُتبت هنا وفي المدفوعات والاشتراكات، **وافترقت فعلاً** («كوبون» مقابل
@@ -292,6 +293,7 @@ function RideModal({
   rideId: string;
   onClose: () => void;
 }) {
+  useBackLayer(true, onClose);
   const [ride, setRide] = useState<AdminRideDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   // **A29 — تبويبُ المحادثة لمن يملك `trip_chats.read` وحدَه** (§٦٦-ب/١٠)، ولا يُطلب إلا حين يُختار: كلُّ فتحٍ سطرٌ في التدقيق

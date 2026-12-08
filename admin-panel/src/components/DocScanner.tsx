@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { Button } from "@/components/ui/Button";
 import { enhance, jpeg, loadCanvas, rotate, toPdf, warp, type Point } from "@/lib/scan-image";
 import { Icon } from "@/taxo2";
+import { useBackLayer } from "@/lib/back-layers";
 
 interface Page {
   id: number;
@@ -42,6 +43,7 @@ export function DocScanner({
   onSend: (file: File) => Promise<string | null>;
   onClose: () => void;
 }) {
+  useBackLayer(true, onClose);
   const [pages, setPages] = useState<Page[]>([]);
   const [current, setCurrent] = useState(0);
   const [busy, setBusy] = useState(false);

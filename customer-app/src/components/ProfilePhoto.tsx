@@ -12,6 +12,7 @@ import { tr } from "@/lib/i18n";
 import { Icon } from "@/taxo2";
 
 import "./profile-photo.css";
+import { useBackLayer } from "@/lib/back-layers";
 
 const VIEW = 260;
 
@@ -39,6 +40,13 @@ export function ProfilePhoto({ name, load, upload, remove, deleteNote, note, onC
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  useBackLayer(sheet, () => setSheet(false));
+  useBackLayer(editing !== null, () =>
+    setEditing((now) => {
+      if (now) URL.revokeObjectURL(now.src);
+      return null;
+    }),
+  );
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);

@@ -103,7 +103,7 @@ import { FormErrors, useFormError } from "@/lib/form-errors";
 import { currencyDecimals, currencyLabel, currencyOf, moment, money } from "@/lib/format";
 import { ROUNDING_MODE_LABEL } from "@/lib/labels";
 import { useSession } from "@/lib/session";
-import { digits, cn } from "@/lib/utils";
+import { digits, cn } from "@/lib/utils"; import { useBackLayer } from "@/lib/back-layers";
 
 const FLAG_LABEL: Record<FeatureKey, { title: string; hint: string }> = {
   cliq_enabled: {
@@ -2693,6 +2693,7 @@ function GuardModal({
   onClose: () => void;
   onConfirm: (reason: string) => void;
 }) {
+  useBackLayer(true, onClose);
   const [reason, setReason] = useState("");
 
   return (

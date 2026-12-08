@@ -20,6 +20,7 @@ import { Icon } from "@/taxo2";
 
 import "@/screens/t2/t2.css";
 import "@/screens/t2/account.css";
+import { useBackLayer } from "@/lib/back-layers";
 
 const DOWNLOAD_URL = "https://taxo.tajora.ly/download";
 
@@ -72,6 +73,7 @@ export function FounderScreen() {
   const [mine, setMine] = useState<MyFounder | null>(null);
   const [seats, setSeats] = useState<FounderSeats | null>(null);
   const [shown, setShown] = useState<{ url: string; name: string } | null>(null);
+  useBackLayer(shown !== null, () => setShown(null));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [wall, setWall] = useState<FounderWallRow[]>([]);

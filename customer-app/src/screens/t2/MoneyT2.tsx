@@ -13,6 +13,7 @@ import { Icon } from "@/taxo2";
 import { SheetT2 } from "./SheetT2";
 import "./t2.css";
 import "./money.css"; import { tr } from "@/lib/i18n";
+import { useBackLayer } from "@/lib/back-layers";
 
 /** رأسُ الشاشة الداخلية — رجوعٌ دائريٌّ والعنوان (R13 · R14). وبلا `onBack` عنوانٌ وحدَه (نتيجةُ الدفع: لا رجوعَ منها). */
 export function HeadT2({ title, onBack }: { title: string; onBack?: () => void }) {
@@ -65,6 +66,7 @@ export function SheetModalT2({
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  useBackLayer(onClose !== null, () => onClose?.());
   return createPortal(
     <>
       <button

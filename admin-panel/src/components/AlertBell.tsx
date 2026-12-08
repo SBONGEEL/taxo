@@ -12,6 +12,7 @@ import { ACTIVITY_ALERTS, AlertGlyph, recordPath, useAlertFeed } from "@/lib/ale
 import { sinceNow } from "@/lib/format";
 import { useHolds } from "@/lib/permissions";
 import { Icon } from "@/taxo2";
+import { useBackLayer } from "@/lib/back-layers";
 
 export function AlertRow({
   alert,
@@ -49,6 +50,7 @@ export function AlertBell() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement | null>(null);
+  useBackLayer(open, () => setOpen(false));
 
   useEffect(() => setOpen(false), [pathname]);
 

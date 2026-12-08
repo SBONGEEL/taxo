@@ -22,6 +22,7 @@ import type {
 import { createPortal } from "react-dom";
 
 import { Icon } from "@/taxo2";
+import { useBackLayer } from "@/lib/back-layers";
 
 export type LoadedMedia = { url: string; type: string };
 
@@ -169,6 +170,8 @@ export function MediaViewer({
   /** **يقع حين يصل الملفُّ مفتوحاً لا حين يُضغط** — نداءٌ فشل ليس معاينة (الاعتمادُ الجماعيُّ يقرؤه). */
   onShown?: (key: string) => void;
 }) {
+  // **الرجوعُ يغلق العارضَ وحدَه** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الخامس/د) — لا الملفَّ الذي فُتح منه
+  useBackLayer(true, onClose);
   const item = items[index];
   const loaded = useLoaded(cache, item);
   const [view, setView] = useState<View>(RESET);

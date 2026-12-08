@@ -62,6 +62,7 @@ import { FormErrors, useFormError } from "@/lib/form-errors";
 import { digits, cn,
   DISPLAY_LOCALE,
 } from "@/lib/utils";
+import { useBackLayer } from "@/lib/back-layers";
 
 const WITHDRAWAL_LABEL: Record<WithdrawalStatus, string> = {
   pending: "معلّق",
@@ -523,6 +524,7 @@ function ConfirmClaimModal({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  useBackLayer(true, onClose);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const short = amount.trim() !== "" && Number(amount) < Number(claim.amount);
@@ -633,6 +635,7 @@ function ConfirmTopupModal({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  useBackLayer(true, onClose);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const differs = amount.trim() !== "" && amount.trim() !== request.amount;
@@ -725,6 +728,7 @@ function PayoutModal({
   onClose: () => void;
   onPaid: (message: string) => void;
 }) {
+  useBackLayer(true, onClose);
   const [reference, setReference] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

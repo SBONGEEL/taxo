@@ -20,6 +20,7 @@ import { SheetT2 } from "@/screens/t2/SheetT2";
 import "@/screens/t2/t2.css";
 import { Icon } from "@/taxo2";
 import "@/screens/t2/money.css"; import { tr } from "@/lib/i18n";
+import { useBackLayer } from "@/lib/back-layers";
 
 /** رموزُ الهوية لقنوات الدفع. */
 export const PAY_ICON_T2: Record<PayableMethod, string> = {
@@ -44,6 +45,7 @@ export function PaymentPicker({
   onClose: () => void;
   walletHint?: string | null;
 }) {
+  useBackLayer(true, onClose);
   return createPortal(
     <>
       {/* **الظلُّ بلون الهوية** (`--t2-scrim`) — كان صنفَ اللغة السابقة (`bg-dim`) تحت ورقةٍ بلغة TAXO 2.0 */}
