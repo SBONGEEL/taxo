@@ -53,6 +53,7 @@ from app.models.enums import (
     DriverStatus,
     Gender,
     UserRole,
+    VehicleCategory,
 )
 from app.models.admin_permission import AdminPermissionGrant
 from app.models.user import User

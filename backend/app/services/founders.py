@@ -82,12 +82,17 @@ async def _ordered(session: AsyncSession, country: CountryCode) -> list[Founder]
     )
 
 
+#: **موقفُ الإعادة** — أبعدُ من أيِّ مؤقّتٍ آخر
+_PARKED = 1_000_000
+
+
 async def _renumber(session: AsyncSession, rows: list[Founder]) -> dict[uuid.UUID, tuple[int, int]]:
-    """**١..ن بترتيب القائمة** — على مرحلتين (سالبٌ ثمّ موجب) كي لا يصطدم رقمٌ بآخرَ لم يتحرّك بعد على الفريد (الدولة، الرقم).
+    """**١..ن بترتيب القائمة** — على مرحلتين (سالبٌ بعيدٌ ثمّ موجب) كي لا يصطدم رقمٌ بآخرَ لم يتحرّك بعد على الفريد (الدولة، الرقم).
+    **والسالبُ بعيدٌ عن مؤقّتِ الإضافة** (`-(ن+1)`): كان `-index` فاصطدم به حين يُدرج الجديدُ وسطَ القائمة (أمسكه CI).
     يعيد ما تغيّر: `{driver_id: (قبل, بعد)}`."""
     before = {row.driver_id: row.number for row in rows}
     for index, row in enumerate(rows, start=1):
-        row.number = -index
+        row.number = -(_PARKED + index)
     await session.flush()
     for index, row in enumerate(rows, start=1):
         row.number = index
