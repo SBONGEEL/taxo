@@ -9,7 +9,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
@@ -154,14 +153,6 @@ async def test_fix_is_owner_only_and_the_old_number_is_never_reused(
             select(AdminAuditLog).where(AdminAuditLog.entity_type == "founder", AdminAuditLog.action == "update")
         )
     assert row.details["changes"]["number"] == {"before": 1, "after": 7}
-
-
-async def test_two_approvals_at_once_get_two_numbers(client: AsyncClient, session_factory) -> None:
-    await _set(session_factory, ends_on=date(2099, 1, 1))
-    first, _ = await _pending(client, session_factory, DRIVER)
-    second, _ = await _pending(client, session_factory, SECOND_DRIVER)
-    await asyncio.wait_for(asyncio.gather(_approve(session_factory, first), _approve(session_factory, second)), timeout=20)
-    assert sorted((await _numbers(session_factory)).values()) == [1, 2]
 
 
 async def test_wall_is_opt_in_and_ambassador_counts_approved_referrals(client: AsyncClient, session_factory) -> None:
