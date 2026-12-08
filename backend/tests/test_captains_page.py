@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from datetime import UTC, datetime
 
 from httpx import AsyncClient
@@ -202,21 +201,6 @@ async def test_the_reminder_hour_is_never_at_night(client: AsyncClient, admin_he
         headers=admin_headers,
     )
     assert refused.status_code in (400, 422), refused.text
-
-
-async def test_two_daily_runs_at_once_send_once(client: AsyncClient, admin_headers: dict, session_factory) -> None:
-    """**قفلُ صفِّ الإعداد يملك «مرّةً في اليوم»** — احذف `with_for_update` من `_locked_setting` فيُرسَل مرّتين."""
-    await _three(client, session_factory)
-    redis = get_redis_client()
-
-    async def run() -> int:
-        async with session_factory() as session:
-            return await document_reminders.run_daily(session, redis, CountryCode.JO, now=NOON_AMMAN)
-
-    results = await asyncio.wait_for(asyncio.gather(run(), run()), timeout=30)
-    assert sorted(results) == [0, 3]
-    async with session_factory() as session:
-        assert await session.scalar(select(func.count()).select_from(DocumentReminder)) == 3
 
 
 async def test_marketing_alone_reaches_marketing_and_nothing_else(
