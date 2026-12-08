@@ -133,12 +133,14 @@ function Cities() {
       </p>
       <div className="ad-card divide-y">
         {(rows ?? []).map((city) => (
-          <div key={city.id} className="flex flex-wrap items-center gap-10 px-12 py-8">
-            <span className="min-w-[140px] font-semibold">{city.name_ar}</span>
-            <span className="ad-tone-muted min-w-[120px]">{city.governorate}</span>
-            <span className="ad-tone-muted min-w-[90px]">{digits(String(city.drivers))} كابتن</span>
-            {!city.active ? <span className="ad-tone-muted">مخفيّة</span> : null}
-            <span className="flex-1" />
+          <div key={city.id} className="ad-cat-city flex flex-wrap items-center gap-10 px-12 py-8">
+            <span className="ad-cat-city-info">
+              <span className="min-w-[140px] font-semibold">{city.name_ar}</span>
+              <span className="ad-tone-muted min-w-[120px]">{city.governorate}</span>
+              <span className="ad-tone-muted min-w-[90px]">{digits(String(city.drivers))} كابتن</span>
+              {!city.active ? <span className="ad-tone-muted">مخفيّة</span> : null}
+            </span>
+            <span className="ad-cat-city-acts">
             <Button
               type="button"
               variant="ghost"
@@ -168,6 +170,7 @@ function Cities() {
             >
               حذف
             </Button>
+            </span>
           </div>
         ))}
       </div>

@@ -1144,10 +1144,16 @@ say "  ✓ الحافّة: وكيلُ /api/ يجيب من الأصل نفسِه"
 # **ومراقبةُ السجلِّ دقائق: صفرُ أخطاءٍ أو ما ظهر** — ويُطبع ما ظهر ولا يُبتلع
 say "  · السجلّ (٩٠ ثانية)…"
 sleep 90
-ERRS="$(_ssh "cd $REMOTE && docker compose $COMPOSE_FILES logs --since 3m backend 2>&1 | grep -icE 'traceback|ERROR|CRITICAL' || true" | tr -d '\r ')"
+# **والعدُّ بـ`scripts/log-errors.sh` لا بـ`grep` على السطر كلِّه** (قرارُ المالك ٢٠٢٦-١٢-٠٨): المسارُ داخل سطر الطلب
+# (`/telemetry/errors`) لا يُقرأ خطأً، **وردُّ 5xx يُعدّ وإن لم يحمل الكلمة** — مقيسٌ في الاتجاهين `scripts/tests/log-errors.test.sh`.
+# **والسجلُّ يُجلب مرّةً ويُفحص محلّياً**، فما يُعدّ هو ما يُطبع بعينه. **وجلبٌ فارغٌ تماماً لا يُقرأ سلامة**.
+_LOGS="$(_ssh "cd $REMOTE && docker compose $COMPOSE_FILES logs --since 3m backend 2>&1" || true)"
+[ -n "$_LOGS" ] || die "تعذّر جلبُ سجلِّ الخلفيّة — **ولا يُقرأ صمتُه سلامة**. والنسخةُ في $SRV على الخادم"
+_ERRLINES="$(printf '%s\n' "$_LOGS" | tr -d '\r' | bash "$(dirname "${BASH_SOURCE[0]}")/log-errors.sh" || true)"
+ERRS="$(printf '%s' "$_ERRLINES" | grep -c . || true)"
 if [ "${ERRS:-0}" != "0" ]; then
   say "  ⚠ السجلُّ فيه $ERRS سطرَ خطأ — تُقرأ قبل أن يُعلَن التمام:"
-  _ssh "cd $REMOTE && docker compose $COMPOSE_FILES logs --since 3m backend 2>&1 | grep -iE 'traceback|ERROR|CRITICAL' | head -10"
+  printf '%s\n' "$_ERRLINES" | head -10
   die "لا يُعلَن تمامٌ وفي السجلِّ أخطاء — الرجوع: git -C $REMOTE checkout ${REMOTE_SHA:-<مجهول>} والنسخةُ في $SRV على الخادم"
 fi
 say "  ✓ السجلّ: صفرُ أخطاءٍ في ثلاث دقائق"
