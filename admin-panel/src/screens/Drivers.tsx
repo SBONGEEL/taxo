@@ -95,6 +95,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { DateInput, Field, FieldError, Select } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { MediaThumb, MediaViewer, useMediaCache } from "@/components/ui/MediaViewer";
+import { VehicleRegistrationSection } from "@/components/profile/VehicleRegistration";
 import type { MediaCache, MediaItem } from "@/components/ui/MediaViewer";
 import { FormErrors, useFormError } from "@/lib/form-errors";
 import { DISPLAY_LOCALE, digits, cn } from "@/lib/utils";
@@ -444,6 +445,8 @@ export function DriverDrawer({
             آخر. **ولـ`admin` وحدَه**، فالقسمُ يختفي عن الدعم بنفسه */}
         <ActiveRideSection driverId={row.driver_id} />
         <VehiclesSection driverId={row.driver_id} />
+        {/* **تسجيلُ المركبة من صورها ووثائقها** (أمرُ المالك ٠٨/١٢ الخامس/أ) */}
+        <VehicleRegistrationSection driverId={row.driver_id} />
         {/* **أذوناتُ هاتفه** (SPEC §١٠٣/٢٨) — قراءةٌ لا قرار */}
         <DriverPermissions off={row.permissions_off} reportedAt={row.permissions_reported_at} />
         <DeviceSignals signals={row.device_signals} reportedAt={row.device_signals_at} />

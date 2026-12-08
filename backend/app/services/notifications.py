@@ -1354,6 +1354,30 @@ async def publish_documents_missing(
     )
 
 
+async def publish_documents_unclear(
+    session: AsyncSession,
+    redis: Redis,
+    *,
+    user_id: uuid.UUID,
+    doc_types: list,
+) -> None:
+    """**«صورةٌ أوضح لهذه الوثيقة»** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الخامس/ب/٥) — يسمّي الوثيقةَ بعينها، **والزرُّ يفتح شاشةَ الرفع**
+    (البادئةُ `document_`). والأسماءُ في النصّ لا في `data` (`test_notification_data`)."""
+    from app.services.documents import DOCUMENT_TYPE_LABEL
+
+    names = "، ".join(DOCUMENT_TYPE_LABEL.get(doc_type, str(doc_type)) for doc_type in doc_types)
+    await _safe_notify(
+        session,
+        redis,
+        user_id=user_id,
+        message=PushMessage(
+            title="نحتاج صورةً أوضح",
+            body=f"ارفع صورةً واضحةً كاملةً لـ: {names} — من «حسابي ← المركبة والوثائق». الصورةُ الحاليّةُ ناقصةٌ أو غيرُ مقروءة.",
+            data={"type": DocumentEvent.DOCUMENTS_CLEAR_REQUESTED.value},
+        ),
+    )
+
+
 async def publish_car_reminder(
     session: AsyncSession,
     redis: Redis,

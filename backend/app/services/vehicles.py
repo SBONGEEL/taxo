@@ -235,3 +235,143 @@ async def staff_correct_identity(
             },
         )
     return IdentityResult(vehicle, changes, vehicle.category, suggested, why)
+
+
+# ═══════════════════ تسجيلُ المركبة من الملفّ (أمرُ المالك ٢٠٢٦-١٢-٠٨ الخامس/أ، SPEC §١٤٢-أ)
+
+
+@dataclass(frozen=True, slots=True)
+class RegisterResult:
+    vehicle: Vehicle
+    created: bool
+    changes: dict
+    approved_documents: list[str]
+    driver_approved: bool
+    #: **ما بقي دون اعتماد الكابتن** بأسمائه — فارغٌ إن اعتُمد أو كان معتمداً
+    remaining: list[str]
+
+
+async def staff_register(
+    session: AsyncSession,
+    *,
+    actor,
+    driver: Driver,
+    vehicle_id: uuid.UUID | None,
+    make: str,
+    model: str,
+    year: int,
+    color: str,
+    plate_number: str,
+    category: str | None,
+    approve: bool,
+    reason: str | None = None,
+) -> RegisterResult:
+    """**المشرفُ يسجّل مركبةَ الكابتن من صوره ووثائقه** — تُنشأ لمن لا مركبةَ له، أو تُكتب فوق القائمة.
+
+    * **«حفظ»** يكتب ما في النموذج **ولا يمسّ الفئة إلا إن اختارها المشرف** (`category`)؛ والجديدةُ تولد «اقتصادي» مؤقّتةً تنتظر تأكيدَه.
+      **ولا يُسقط اعتماداً** — هذا المشرفُ يطابق الورقةَ، لا الكابتنُ يغيّر ما شهدت عليه.
+    * **«حفظ واعتماد»** (`approve`) يشترط الفئة ويؤكّدها، ويقبل **وثائقَ المركبة المنتظرة** (الرخصة والصور) بمسار المراجعة نفسِه،
+      **ثم يعتمد الكابتن إن لم ينقصه بعدها شيء** (`drivers.approve` بحارسَيه) — وإلا يعيد ما بقي بأسمائه ولا يعتمد.
+    * **ترتيبُ الأقفال**: صفوفُ الوثائق أوّلاً (كما يأخذها رفعُ الكابتن قبل صفّه)، ثم صفُّ الكابتن، ثم المركبة.
+    * **قيدُ تدقيقٍ واحدٌ** (`vehicle_registration`) بالقبل والبعد لكلِّ حقل، ومعه ما اعتُمد.
+    """
+    from app.models.driver import DriverDocument
+    from app.models.enums import AuditAction, DocumentReviewStatus, DocumentType
+    from app.models.user import User
+    from app.services import audit, catalog, documents
+
+    approved_documents: list[str] = []
+    if approve:
+        if category is None:
+            from app.core.exceptions import InvalidInput
+
+            raise InvalidInput("اختر فئةَ المركبة قبل الاعتماد", field="category")
+        vehicle_docs = {t for t in DocumentType if t.value.startswith("vehicle_")}
+        pending = (
+            await session.scalars(
+                select(DriverDocument.id).where(
+                    DriverDocument.driver_id == driver.id,
+                    DriverDocument.doc_type.in_(vehicle_docs),
+                    DriverDocument.review_status == DocumentReviewStatus.PENDING,
+                )
+            )
+        ).all()
+        for document_id in pending:
+            row = await documents.review(session, driver_id=driver.id, document_id=document_id, actor=actor, approved=True)
+            approved_documents.append(row.doc_type.value)
+
+    driver = await drivers_service.lock(session, driver)
+    make_c, model_c = await catalog.canonical_vehicle(session, make, model)
+    plate = plate_number.strip().upper()
+    taken = await session.scalar(
+        select(Vehicle.id).where(Vehicle.plate_number == plate, *([Vehicle.id != vehicle_id] if vehicle_id else []))
+    )
+    if taken is not None:
+        raise Conflict("رقمُ اللوحة مسجَّلٌ لمركبةٍ أخرى")
+
+    created = vehicle_id is None
+    if created:
+        vehicle = Vehicle(driver_id=driver.id, make=make_c, model=model_c, year=year, color=color.strip(), plate_number=plate)
+        session.add(vehicle)
+        before: dict = {}
+    else:
+        vehicle = await session.scalar(
+            select(Vehicle)
+            .where(Vehicle.id == vehicle_id, Vehicle.driver_id == driver.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if vehicle is None:
+            raise NotFound("لا مركبةَ بهذا المعرّف لهذا الكابتن")
+        before = {
+            "make": vehicle.make, "model": vehicle.model, "year": vehicle.year, "color": vehicle.color,
+            "plate_number": vehicle.plate_number, "category": vehicle.category,
+        }
+        vehicle.make, vehicle.model, vehicle.year = make_c, model_c, year
+        vehicle.color, vehicle.plate_number = color.strip(), plate
+    if category is not None:
+        from datetime import UTC, datetime
+
+        vehicle.category = category
+        vehicle.category_confirmed_at = datetime.now(UTC)
+        vehicle.category_confirmed_by = actor.id
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        raise Conflict("رقمُ اللوحة مسجَّلٌ لمركبةٍ أخرى") from exc
+    after = {
+        "make": vehicle.make, "model": vehicle.model, "year": vehicle.year, "color": vehicle.color,
+        "plate_number": vehicle.plate_number, "category": vehicle.category,
+    }
+    changes = {key: {"before": before.get(key), "after": after[key]} for key in after if before.get(key) != after[key]}
+
+    driver_approved = False
+    remaining: list[str] = []
+    if approve and driver.status is not DriverStatus.APPROVED:
+        missing = await documents.missing_required(session, driver.id)
+        owner = await session.get(User, driver.user_id)
+        if missing:
+            remaining = [documents.label_for(item) for item in missing]
+        elif owner is None or owner.phone_verified_at is None:
+            remaining = ["رقمُ الهاتف غيرُ مُثبَت"]
+        else:
+            await drivers_service.approve(session, driver=driver, actor=actor)
+            driver_approved = True
+
+    await audit.record(
+        session,
+        actor=actor,
+        action=AuditAction.CREATE if created else AuditAction.UPDATE,
+        entity_type="vehicle_registration",
+        entity_id=vehicle.id,
+        changes=changes,
+        details={
+            "driver_id": str(driver.id),
+            "approve": approve,
+            "approved_documents": approved_documents,
+            "driver_approved": driver_approved,
+            "reason": (reason or "").strip()[:300] or None,
+        },
+    )
+    await session.flush()
+    return RegisterResult(vehicle, created, changes, approved_documents, driver_approved, remaining)

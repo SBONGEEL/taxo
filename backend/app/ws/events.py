@@ -106,6 +106,8 @@ class DocumentEvent(StrEnum):
     DOCUMENTS_DEADLINE_FROZEN = "document_deadline_frozen"
     #: **«وثائقُك الناقصة»** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البندان ٨ و٩) — تذكيرٌ يدويٌّ أو يوميٌّ يسمّي الناقصَ بعينه؛ والبادئةُ تفتح شاشةَ الرفع
     DOCUMENTS_MISSING_REMINDER = "document_missing_reminder"
+    #: **«صورةٌ أوضح»** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الخامس/ب/٥) — وثيقةٌ مرفوعةٌ غيرُ مقروءة أو ناقصة، بعينها؛ والبادئةُ تفتح شاشةَ الرفع
+    DOCUMENTS_CLEAR_REQUESTED = "document_clear_requested"
 
 
 class SavingsEvent(StrEnum):

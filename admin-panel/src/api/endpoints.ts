@@ -2531,6 +2531,28 @@ export const correctVehicleIdentity = (
     payload,
   );
 
+/** **«تسجيل المركبة»** (SPEC §١٤٢-أ) — «حفظ» أو «حفظ واعتماد» (`approve`)؛ `vehicle_id` فارغٌ ينشئ مركبة، و`category` فارغةٌ لا تمسّها. */
+export const registerDriverVehicle = (
+  driverId: string,
+  payload: {
+    vehicle_id: string | null;
+    make: string;
+    model: string;
+    year: number;
+    color: string;
+    plate_number: string;
+    category: import("@/api/types").VehicleCategory | null;
+    approve: boolean;
+    reason?: string | null;
+  },
+) => api.put<import("@/api/types").VehicleRegistrationResult>(`/admin/drivers/${driverId}/vehicle-registration`, payload);
+
+/** **«اطلب صورةً أوضح»** — إشعارٌ يسمّي الوثائقَ وزرُّه يفتح شاشةَ الرفع؛ لا يغيّر حالَ وثيقة. */
+export const requestClearDocuments = (driverId: string, docTypes: import("@/api/types").DocumentType[]) =>
+  api.post<{ sent: boolean; doc_types: import("@/api/types").DocumentType[] }>(`/admin/drivers/${driverId}/documents/request-clear`, {
+    doc_types: docTypes,
+  });
+
 /** **الفئةُ المقترحة** من الطراز والسنة وإرشادِ الفئتين (§٩١-ب/٥) — اقتراحٌ يؤكّده المشرف. */
 export const getCategorySuggestion = (driverId: string, vehicleId: string) =>
   api.get<CategorySuggestion>(`/admin/drivers/${driverId}/vehicles/${vehicleId}/category-suggestion`);

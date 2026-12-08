@@ -37,7 +37,7 @@ from app.core.deps import (
 )
 from app.core import storage
 from app.core.email import normalize_email
-from app.core.exceptions import InvalidInput, NotFound
+from app.core.exceptions import InvalidInput, NotFound, PermissionDenied
 from app.models.deactivation import DeactivationRequest
 from app.models.driver import Driver, DriverDocument, required_document_types
 from app.models.advance import DriverAdvance
@@ -1082,6 +1082,111 @@ async def correct_vehicle_identity(
         suggestion_reason=result.suggestion_reason,
         category_warning=result.suggested_category is not None and result.suggested_category != result.current_category,
     )
+
+
+class VehicleRegistrationIn(BaseModel):
+    """**«تسجيل المركبة»** من الملفّ (أمرُ المالك ٢٠٢٦-١٢-٠٨ الخامس/أ، SPEC §١٤٢-أ). `vehicle_id` فارغٌ ⇐ مركبةٌ جديدة."""
+
+    vehicle_id: uuid.UUID | None = None
+    make: str = Field(min_length=1, max_length=60)
+    model: str = Field(min_length=1, max_length=60)
+    year: int = Field(ge=1990, le=2100)
+    color: str = Field(min_length=1, max_length=40)
+    plate_number: str = Field(min_length=2, max_length=32)
+    #: فارغة ⇐ لا تُمسّ (والجديدةُ «اقتصادي» مؤقّتة) — **وشرطٌ لـ«حفظ واعتماد»**
+    category: VehicleCategory | None = None
+    approve: bool = False
+    reason: str | None = Field(default=None, max_length=300)
+
+
+class VehicleRegistrationOut(BaseModel):
+    vehicle: VehicleOut
+    created: bool
+    changes: dict
+    approved_documents: list[str]
+    driver_approved: bool
+    remaining: list[str]
+
+
+@router.put("/drivers/{driver_id}/vehicle-registration", response_model=VehicleRegistrationOut)
+async def register_driver_vehicle(
+    driver_id: uuid.UUID,
+    payload: VehicleRegistrationIn,
+    admin: UsersManager,
+    session: DbSession,
+    redis: RedisDep,
+) -> VehicleRegistrationOut:
+    """**«حفظ» و«حفظ واعتماد»** — بصلاحيّة مراجعة الكباتن (`users.manage`)، **والفئةُ بصلاحيّتها هي** (`settings.write`) كما في «الفئة».
+
+    يعمل لمن لا مركبةَ له. **وكلُّ حفظٍ واعتمادٍ قيدُ تدقيق** (`vehicle_registration`) بالقبل والبعد — والقواعدُ في `vehicles.staff_register`.
+    """
+    if payload.category is not None and not await permissions_service.holds(session, admin, AdminPermission.SETTINGS_WRITE):
+        raise PermissionDenied("تعيينُ الفئة يحتاج صلاحيّة «الإعدادات»")
+    driver = await _driver(session, driver_id)
+    was_approved = driver.status is DriverStatus.APPROVED
+    result = await vehicles_service.staff_register(
+        session,
+        actor=admin,
+        driver=driver,
+        vehicle_id=payload.vehicle_id,
+        make=payload.make,
+        model=payload.model,
+        year=payload.year,
+        color=payload.color,
+        plate_number=payload.plate_number,
+        category=payload.category.value if payload.category is not None else None,
+        approve=payload.approve,
+        reason=payload.reason,
+    )
+    await session.commit()
+    await session.refresh(result.vehicle)
+    # **إشعارٌ واحدٌ لا سبعة**: اعتمادُ الحساب يقول كلَّ شيء — وقبولُ صور المركبة وحدَه يُرى في شاشة الوثائق بلا جرس
+    if result.driver_approved and not was_approved:
+        await notifications.publish_driver_approved(session, redis, user_id=driver.user_id)
+    return VehicleRegistrationOut(
+        vehicle=VehicleOut.model_validate(result.vehicle),
+        created=result.created,
+        changes=result.changes,
+        approved_documents=result.approved_documents,
+        driver_approved=result.driver_approved,
+        remaining=result.remaining,
+    )
+
+
+class ClearDocumentsIn(BaseModel):
+    """**«أعد رفعَ هذه بوضوح»** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الخامس/ب/٥ وأ/٣) — الوثائقُ بعينها، ناقصةً أو غيرَ مقروءة."""
+
+    doc_types: list[DocumentType] = Field(min_length=1, max_length=12)
+
+
+class ClearDocumentsOut(BaseModel):
+    sent: bool
+    doc_types: list[DocumentType]
+
+
+@router.post("/drivers/{driver_id}/documents/request-clear", response_model=ClearDocumentsOut)
+async def request_clear_documents(
+    driver_id: uuid.UUID,
+    payload: ClearDocumentsIn,
+    admin: UsersManager,
+    session: DbSession,
+    redis: RedisDep,
+) -> ClearDocumentsOut:
+    """**إشعارٌ يسمّي الوثيقةَ بعينها** وزرُّه يفتح شاشةَ الرفع — **ولا يغيّر حالَ وثيقةٍ ولا حساب**: طلبٌ لا قرار.
+    ومدقَّقٌ بالأنواع وحدَها (`details` لا تحمل نصّاً يكتبه بشر)."""
+    driver = await _driver(session, driver_id)
+    kinds = list(dict.fromkeys(payload.doc_types))
+    await audit.record(
+        session,
+        actor=admin,
+        action=AuditAction.UPDATE,
+        entity_type="driver_documents_clear_request",
+        entity_id=driver.id,
+        details={"doc_types": [kind.value for kind in kinds]},
+    )
+    await session.commit()
+    await notifications.publish_documents_unclear(session, redis, user_id=driver.user_id, doc_types=kinds)
+    return ClearDocumentsOut(sent=True, doc_types=kinds)
 
 
 @router.get("/drivers/{driver_id}/documents", response_model=DriverDocumentsOut)

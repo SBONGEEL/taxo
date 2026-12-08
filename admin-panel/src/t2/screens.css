@@ -1171,3 +1171,17 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
   .ad-rides-table .ad-table-row > .ad-cell:nth-child(8) { grid-column: 5 / 7; align-items: flex-end; }
   .ad-rides-table .ad-table-row > .ad-cell:is(:nth-child(2), :nth-child(5), :nth-child(6), :nth-child(7), :nth-child(8))::before { content: none; }
 }
+
+/* **«تسجيل المركبة»** (أمرُ المالك ٠٨/١٢ الخامس/أ) — الصورُ بجانب النموذج على الحاسوب، وفوقه على الهاتف */
+.ad-vreg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.ad-vreg-media, .ad-vreg-form { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ad-vreg-thumbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ad-vreg-thumb { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.ad-vreg-thumb figcaption { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--ink-3, #6b7280); }
+.ad-vreg-clear summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.ad-vreg-clear { display: flex; flex-direction: column; gap: 8px; }
+.ad-vreg-clear-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0; font-size: 13px; }
+.ad-vreg-clear-list label { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 767px) {
+  .ad-vreg { grid-template-columns: minmax(0, 1fr); }
+}

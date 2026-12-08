@@ -4746,6 +4746,16 @@ export interface CatalogMake {
   models: { id: string; name_ar: string; name_en: string | null }[];
 }
 
+/** **نتيجةُ «تسجيل المركبة»** (SPEC §١٤٢-أ) — `remaining` ما بقي دون اعتماد الكابتن بأسمائه. */
+export interface VehicleRegistrationResult {
+  vehicle: Vehicle;
+  created: boolean;
+  changes: Record<string, { before: string | number | null; after: string | number }>;
+  approved_documents: string[];
+  driver_approved: boolean;
+  remaining: string[];
+}
+
 /** **نتيجةُ تصحيح هويّة المركبة** (SPEC §١٤٢). */
 export interface VehicleIdentityResult {
   vehicle: Vehicle;
