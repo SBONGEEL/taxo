@@ -121,6 +121,8 @@ export const GROUPS: NavGroup[] = [
       { label: "السفراء والأيّامُ المجّانيّة", icon: "workspace_premium", to: "/subscriptions/gifts", hub: "subscriptions" },
       // **«الكباتن المؤسِّسون»** (أمرُ ٠٨/١٢ الثالث/أ/١٤ — SPEC §١٤٤): القائمةُ للقارئ، والإعداداتُ والأرقامُ للمالك
       { label: "الكباتن المؤسِّسون", icon: "workspace_premium", to: "/founders" },
+      // **«حصّالة الكابتن»** (§١٤٦) — المفتاحُ والحدودُ والمجاميعُ للمالك وحدَه، والصفحةُ تقول ذلك لغيره
+      { label: "حصّالة الكابتن", icon: "account_balance_wallet", to: "/savings", adminOnly: true },
       { label: "بلاغات الصور", icon: "hide_image", to: "/photo-reports", adminOnly: true },
       { label: "مركبات المتجر", icon: "garage", to: "/vehicle-skins", adminOnly: true, hub: "skins" },
       { label: "مشتريات المركبات", icon: "shopping_bag", to: "/vehicle-skins/purchases", adminOnly: true, hub: "skins" },

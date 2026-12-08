@@ -1133,3 +1133,8 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 @media (max-width: 639px) {
   .ad-sc-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+
+/* «حصّالة الكابتن» (§١٤٦) */
+.ad-sv-row { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+.ad-sv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 8px 0 12px; }
+.ad-sv-id { font-family: ui-monospace, monospace; }

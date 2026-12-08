@@ -910,6 +910,9 @@ LEDGER_LABEL: dict[str, str] = {
     "refund": "استرداد",
     "subscription_payment": "اشتراك",
     "rider_offer_share": "حصّةُ الكابتن من خصم عرض الراكب",
+    # **حصّالةُ الكابتن** (§١٤٦) — زوجٌ داخل ماله: لا يدخل الأرباحَ ولا العمولة
+    "savings_freeze": "تجميد في الحصّالة",
+    "savings_release": "فكّ من الحصّالة",
     "adjustment": "تسوية",
     "tip": "بقشيش مقبوض",
     "tip_payment": "بقشيش مدفوع",

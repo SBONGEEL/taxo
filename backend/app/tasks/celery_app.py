@@ -90,6 +90,7 @@ celery_app = Celery(
         "app.tasks.quality",
         "app.tasks.founders",
         "app.tasks.surcharges",
+        "app.tasks.savings",
         "app.tasks.pickup_spots",
         "app.tasks.driver_goals",
         "app.tasks.points_launch",
@@ -201,6 +202,11 @@ celery_app.conf.update(
         "surcharge-weather": {
             "task": "app.tasks.surcharges.weather",
             "schedule": 900.0,
+        },
+        # **تذكيراتُ السيّارة** (§١٤٦) — كلَّ ساعة، وكلُّ تذكيرٍ مرّةً واحدة
+        "savings-car-reminders": {
+            "task": "app.tasks.savings.car_reminders",
+            "schedule": 3600.0,
         },
         "founder-anniversary": {
             "task": "app.tasks.founders.anniversary",

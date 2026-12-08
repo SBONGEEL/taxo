@@ -183,6 +183,8 @@ export const WALLET_TX_LABEL: Record<WalletTransactionType, string> = {
   cross_transfer_fee: "رسم تحويل بين الدول",
   card_purchase: "شراء بطاقات TAXO للبيع (كابتن)",
   rider_offer_share: "خصم عرض راكب (كابتن)",
+  savings_freeze: "تجميد في حصّالة الكابتن",
+  savings_release: "فكّ من حصّالة الكابتن",
 };
 
 /** **اتجاهُ التقريب** (SPEC §٧٠-ج/٢) — بنصّ المالك: «الأقرب» نصفُه للأعلى (`2.250 ⇐ 2.500`)، و«للأعلى» سقفٌ، و«للأدنى» أرضيّة. */

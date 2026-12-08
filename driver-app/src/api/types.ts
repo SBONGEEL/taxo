@@ -764,7 +764,9 @@ export type WalletTransactionType =
   // **ثمنُ بطاقات TAXO يشتريها الكبتنُ ليبيعها** (الترحيلة `0189`) — مدينٌ من محفظة الكبتن
   | "card_purchase"
   // **حصّةُ الكبتن من خصم عرض راكب** (SPEC §١١٤-د)
-  | "rider_offer_share";
+  | "rider_offer_share"
+  | "savings_freeze"
+  | "savings_release";
 
 export interface WalletTransaction {
   id: string;
@@ -2027,4 +2029,58 @@ export interface FounderWallRow {
   name: string;
   city: string | null;
   founded_at: string;
+}
+
+/** **«حصّالة الكابتن»** (SPEC §١٤٦) — المالُ في محفظته، والحسابُ كلُّه من الخلفية */
+export interface SavingsGoal {
+  id: string;
+  name: string;
+  icon: string;
+  target_amount: string;
+  saved: string;
+  remaining: string;
+  /** **فيه مالٌ مجمَّد** — من الخلفيّة، فلا مقارنةَ مبالغ هنا */
+  held: boolean;
+  /** ٠–١٠٠ */
+  progress: number;
+  achieved_at: string | null;
+}
+export interface SavingsReminder {
+  id: string;
+  kind: SavingsReminderKind;
+  due_on: string;
+  note: string | null;
+}
+export const SAVINGS_REMINDER_KINDS = ["oil", "inspection", "license"] as const;
+export type SavingsReminderKind = (typeof SAVINGS_REMINDER_KINDS)[number];
+export interface SavingsSuggestion {
+  amount: string;
+  goal_id: string;
+  rides: number;
+}
+export interface MySavings {
+  enabled: boolean;
+  currency: Currency;
+  reassure: string;
+  wallet: string;
+  owed: string;
+  /** **عليه مستحقٌّ قائم** */
+  owes: boolean;
+  free: string;
+  frozen: string;
+  week_saved: string;
+  streak_weeks: number;
+  badge: SavingsBadge | null;
+  goals: SavingsGoal[];
+  reminders: SavingsReminder[];
+  suggestion: SavingsSuggestion | null;
+  suggest_off: boolean;
+  max_goals: number | null;
+  max_per_goal: string | null;
+  max_per_captain: string | null;
+}
+export type SavingsBadge = "bronze" | "silver" | "gold";
+export interface SavingsMove {
+  goal: SavingsGoal;
+  achieved_now: boolean;
 }

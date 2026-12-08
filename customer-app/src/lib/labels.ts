@@ -147,6 +147,8 @@ export const TRANSACTION_LABEL: Record<WalletTransactionType, string> = {
   cross_transfer_fee: tr("رسم تحويل بين الدول"),
   card_purchase: tr("شراء بطاقات TAXO للبيع"),
   rider_offer_share: tr("خصم عرض راكب"),
+  savings_freeze: tr("تجميد في الحصّالة"),
+  savings_release: tr("فكّ من الحصّالة"),
 };
 
 export const TOPUP_STATUS_LABEL: Record<string, string> = {

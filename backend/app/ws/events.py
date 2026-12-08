@@ -108,6 +108,13 @@ class DocumentEvent(StrEnum):
     DOCUMENTS_MISSING_REMINDER = "document_missing_reminder"
 
 
+class SavingsEvent(StrEnum):
+    """**«حصّالة الكابتن»** (SPEC §١٤٦) — والبادئةُ `savings_` تفتح شاشةَ الحصّالة (`notification-route.ts`)."""
+
+    #: موعدُ الزيت أو الفحص أو الترخيص خلال أسبوع
+    CAR_REMINDER = "savings_car_reminder"
+
+
 class SubscriptionEvent(StrEnum):
     """أحداث اشتراك الكبتن (SPEC القسم 8).
 

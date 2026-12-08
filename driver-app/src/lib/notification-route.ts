@@ -58,5 +58,7 @@ export function destinationFor(
   if (kind.startsWith("document_")) return "/account/vehicle";
   // **ذكرى المؤسِّس** (§١٤٤/٩) — إلى بطاقته
   if (kind === "founder_anniversary") return "/account/founder";
+  // **«حصّالة الكابتن»** (§١٤٦) — تذكيراتُ السيّارة إلى الحصّالة
+  if (kind.startsWith("savings_")) return "/account/savings";
   return null;
 }

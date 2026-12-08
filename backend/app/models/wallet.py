@@ -77,6 +77,8 @@ CREDIT_TYPES: tuple[WalletTransactionType, ...] = (
     WalletTransactionType.LOYALTY_REWARD,
     # **ما يصل المستلمَ من تحويلٍ بين دولتين** (الترحيلة `0187`) — بعملته، والسعرُ في `cross_transfers`
     WalletTransactionType.CROSS_TRANSFER_IN,
+    # **فكُّ الحصّالة** (§١٤٦) — يعود مالُه إلى القابل للإنفاق
+    WalletTransactionType.SAVINGS_RELEASE,
 )
 
 DEBIT_TYPES: tuple[WalletTransactionType, ...] = (
@@ -111,6 +113,8 @@ DEBIT_TYPES: tuple[WalletTransactionType, ...] = (
     WalletTransactionType.CARD_PURCHASE,
     # **حصّةُ الكبتن من خصمٍ يتحمّله** (§١١٤-د) — يردّ ما وصله صافياً من دفعة الخصم
     WalletTransactionType.RIDER_OFFER_SHARE,
+    # **تجميدٌ في الحصّالة** (§١٤٦) — يبقى ماله، ويخرج من القابل للإنفاق إلى `savings_entries`
+    WalletTransactionType.SAVINGS_FREEZE,
 )
 
 # `adjustment` يقبل الاتجاهين — تصحيح الإدارة قد يزيد أو ينقص. **و`rounding` معه** (SPEC §٧٠-ج/٦، الترحيلة `0104`):

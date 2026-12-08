@@ -104,6 +104,9 @@ const ForgotPasswordScreen = lazy(() =>
 const FounderScreen = lazy(() =>
   import("@/screens/t2/FounderT2").then((m) => ({ default: m.FounderScreen })),
 );
+const SavingsScreen = lazy(() =>
+  import("@/screens/t2/SavingsT2").then((m) => ({ default: m.SavingsScreen })),
+);
 const RegisterScreen = lazy(() =>
   import("@/screens/Register").then((m) => ({ default: m.RegisterScreen })),
 );
@@ -884,6 +887,14 @@ export default function App() {
                           element={
                             <Guarded>
                               <FounderScreen />
+                            </Guarded>
+                          }
+                        />
+                        <Route
+                          path="/account/savings"
+                          element={
+                            <Guarded>
+                              <SavingsScreen />
                             </Guarded>
                           }
                         />

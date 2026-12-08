@@ -1328,6 +1328,10 @@ class WalletTransactionType(StrEnum):
     #: **فرقُ تقريبٍ قيداً صريحاً** (SPEC §٧٠-ج/٦) — **بالإشارتين** كالتصحيح: الزائدُ من «ادفع الدَّين كلَّه» مقرَّباً للأعلى يُردّ
     #: إلى محفظة الكبتن به **ولا يُبتلع**. **ولا تكتبه الرحلة**: فرقُها سطرُ أجرةٍ وصفٌّ في `money_roundings`
     ROUNDING = "rounding"
+    #: **«حصّالة الكابتن»** (SPEC §١٤٦، الترحيلة `0213`) — **زوجٌ داخلَ مال الكابتن نفسِه**: `savings_freeze` مدينٌ يُخرج المبلغَ من القابل
+    #: للإنفاق إلى دفتر الحصّالة (`savings_entries`)، و`savings_release` دائنٌ يعيده. **لا يدخل الأرباحَ ولا العمولة ولا يمسّه أحدٌ غيرُه**
+    SAVINGS_FREEZE = "savings_freeze"
+    SAVINGS_RELEASE = "savings_release"
 
 
 class CancellationChargeStatus(StrEnum):

@@ -106,6 +106,8 @@ const TX_ICON: Record<WalletTransactionType, string> = {
   cross_transfer_fee: "swap_horiz",
   card_purchase: "confirmation_number",
   rider_offer_share: "percent",
+  savings_freeze: "lock",
+  savings_release: "account_balance_wallet",
 };
 
 export function WalletT2Screen() {

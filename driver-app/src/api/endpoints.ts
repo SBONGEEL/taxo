@@ -1258,3 +1258,23 @@ export const getMyFounder = () => api.get<import("@/api/types").MyFounder>("/dri
 /** **جدارُ المؤسّسين باختياري** — يردّ ما تغيّر وحدَه */
 export const setMyFounderWall = (optIn: boolean) =>
   api.put<{ wall_opt_in: boolean }>("/drivers/me/founder/wall", { opt_in: optIn });
+
+// ── «حصّالة الكابتن» (SPEC §١٤٦) ──
+export const getMySavings = () => api.get<import("@/api/types").MySavings>("/drivers/me/savings");
+export const createSavingsGoal = (body: { name: string; icon: string; target_amount: string }) =>
+  api.post<import("@/api/types").SavingsGoal>("/drivers/me/savings/goals", body);
+/** **`key` مفتاحُ الضغطة** — يولَّد مرّةً لكلِّ ضغطة، فإعادةُ الإرسال قيدٌ واحد */
+export const freezeSavings = (id: string, amount: string, key: string) =>
+  api.post<import("@/api/types").SavingsMove>(`/drivers/me/savings/goals/${id}/freeze`, { amount, key });
+/** **`amount` فارغٌ = فكُّ الهدف كلِّه** */
+export const releaseSavings = (id: string, amount: string | null, key: string) =>
+  api.post<import("@/api/types").SavingsMove>(`/drivers/me/savings/goals/${id}/release`, amount ? { amount, key } : { key });
+export const archiveSavingsGoal = (id: string, key: string) =>
+  api.post<import("@/api/types").SavingsGoal>(`/drivers/me/savings/goals/${id}/archive`, { key });
+export const setSavingsSuggestOff = (off: boolean) =>
+  api.put<{ suggest_off: boolean }>("/drivers/me/savings/suggestion", { off });
+export const markSavingsSuggestionSeen = (rides: number) => api.post<void>("/drivers/me/savings/suggestion/seen", { rides });
+export const addCarReminder = (body: { kind: string; due_on: string; note?: string | null }) =>
+  api.post<import("@/api/types").SavingsReminder>("/drivers/me/savings/reminders", body);
+export const doneCarReminder = (id: string) =>
+  api.post<import("@/api/types").SavingsReminder>(`/drivers/me/savings/reminders/${id}/done`, {});

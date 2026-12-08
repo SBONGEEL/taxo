@@ -1354,6 +1354,30 @@ async def publish_documents_missing(
     )
 
 
+async def publish_car_reminder(
+    session: AsyncSession,
+    redis: Redis,
+    *,
+    user_id: uuid.UUID,
+    kind: str,
+    due_on,
+) -> None:
+    """**تذكيرُ السيّارة** (SPEC §١٤٦) — الزيتُ أو الفحصُ أو الترخيص خلال أسبوع؛ والتاريخُ في النصّ لا في `data`."""
+    from app.ws.events import SavingsEvent
+
+    names = {"oil": "تغيير الزيت", "inspection": "الفحص الدوري", "license": "تجديد الترخيص"}
+    await _safe_notify(
+        session,
+        redis,
+        user_id=user_id,
+        message=PushMessage(
+            title=f"تذكير: {names.get(kind, kind)}",
+            body=f"موعده {due_on.isoformat()}. جهّز له من حصّالتك.",
+            data={"type": SavingsEvent.CAR_REMINDER.value},
+        ),
+    )
+
+
 async def publish_account_frozen(
     session: AsyncSession,
     redis: Redis,

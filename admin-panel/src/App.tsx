@@ -92,6 +92,9 @@ const SurchargesScreen = lazy(() =>
 const FoundersScreen = lazy(() =>
   import("@/screens/Founders").then((m) => ({ default: m.FoundersScreen })),
 );
+const SavingsScreen = lazy(() =>
+  import("@/screens/Savings").then((m) => ({ default: m.SavingsScreen })),
+);
 const MarketingResultsScreen = lazy(() =>
   import("@/screens/Marketing").then((m) => ({ default: m.MarketingResultsScreen })),
 );
@@ -916,6 +919,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <FoundersScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/savings"
+                    element={
+                      <Guarded>
+                        <SavingsScreen />
                       </Guarded>
                     }
                   />

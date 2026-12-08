@@ -3414,3 +3414,11 @@ export const saveCityPrices = (
 ) => api.put<import("@/api/types").Surcharges>(`/admin/surcharges/cities/${cityId}/prices/${category}`, body);
 export const previewSurcharge = (body: import("@/api/types").SurchargePreviewIn) =>
   api.post<import("@/api/types").SurchargePreview>("/admin/surcharges/preview", body);
+
+// ── «حصّالة الكابتن» (SPEC §١٤٦) — للمالك وحدَه ──
+export const getSavingsSettings = (country: CountryCode) =>
+  api.get<import("@/api/types").SavingsSettings>(`/admin/savings/settings/${country}`);
+export const saveSavingsSettings = (country: CountryCode, body: import("@/api/types").SavingsSettingsIn) =>
+  api.put<import("@/api/types").SavingsSettings>(`/admin/savings/settings/${country}`, body);
+export const getSavingsTotals = (country: CountryCode) =>
+  api.get<import("@/api/types").SavingsTotals>("/admin/savings/totals", { query: { country_code: country } });

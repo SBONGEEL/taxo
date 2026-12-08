@@ -18,9 +18,9 @@ import { countOf, DAYS } from "@/lib/arabic-count";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { deleteMyPhoto, getFounderSeats, getMyFounder, getMyLivePhoto, getMySubscription, listDocuments, uploadDocument } from "@/api/endpoints";
+import { deleteMyPhoto, getFounderSeats, getMyFounder, getMyLivePhoto, getMySavings, getMySubscription, listDocuments, uploadDocument } from "@/api/endpoints";
 import { ProfilePhoto } from "@/components/ProfilePhoto";
-import type { DriverStatus, FounderSeats, MyFounder, MySubscription } from "@/api/types";
+import type { DriverStatus, FounderSeats, MyFounder, MySavings, MySubscription } from "@/api/types";
 import { FounderSeatsLine } from "@/screens/t2/FounderT2";
 import { useCountryConfig, useFeature } from "@/lib/config";
 import { useDriver } from "@/lib/driver";
@@ -95,6 +95,11 @@ export function AccountScreen() {
   // **«كابتن مؤسِّس»** (§١٤٤/٥) — الشارةُ في رأس البطاقة لمن يحملها، **وبطاقةٌ نظيفةٌ بلا شارةٍ لغيره**
   const [founder, setFounder] = useState<MyFounder | null>(null);
   const [seats, setSeats] = useState<FounderSeats | null>(null);
+  // **«حصّالة الكابتن»** (§١٤٦) — صفُّها حيث فُعّلت، أو بقي فيها مالٌ يُفكّ
+  const [savings, setSavings] = useState<MySavings | null>(null);
+  useEffect(() => {
+    getMySavings().then(setSavings).catch(() => setSavings(null));
+  }, []);
   useEffect(() => {
     getMyFounder().then(setFounder).catch(() => setFounder(null));
     getFounderSeats().then(setSeats).catch(() => setSeats(null));
@@ -339,6 +344,14 @@ export function AccountScreen() {
           }
           onClick={() => navigate("/account/vehicle")}
         />
+        {savings && (savings.enabled || savings.goals.length > 0) ? (
+          <Row
+            icon="account_balance_wallet"
+            label={tr("حصّالتي")}
+            sub={tr("أهدافك ومالك المجمّد — تفكّه بأي وقت")}
+            onClick={() => navigate("/account/savings")}
+          />
+        ) : null}
         <Row
           icon="credit_card"
           label={tr("البطاقات المحفوظة")}

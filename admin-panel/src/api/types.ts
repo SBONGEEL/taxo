@@ -1582,7 +1582,9 @@ export type WalletTransactionType =
   // **ثمنُ بطاقات TAXO يشتريها الكبتنُ ليبيعها** (الترحيلة `0189`) — مدينٌ من محفظة الكبتن
   | "card_purchase"
   // **حصّةُ الكبتن من خصم عرض راكب** (SPEC §١١٤-د)
-  | "rider_offer_share";
+  | "rider_offer_share"
+  | "savings_freeze"
+  | "savings_release";
 
 /** الرصيد **مجموعُ الدفتر** لا عمودٌ — لا كاش له في الواجهة كذلك. */
 export interface Wallet {
@@ -4869,4 +4871,36 @@ export interface SurchargePreview {
   commission_percent: string;
   captain_net: string;
   city_table: boolean;
+}
+
+/** **«حصّالة الكابتن»** (SPEC §١٤٦) — إعدادُ الدولة، **للمالك وحدَه** */
+export interface SavingsSettings {
+  country_code: CountryCode;
+  enabled: boolean;
+  max_per_captain: string | null;
+  max_per_goal: string | null;
+  max_goals: number | null;
+  suggest_enabled: boolean;
+  suggest_amount: string | null;
+  suggest_every: number | null;
+}
+export interface SavingsSettingsIn {
+  enabled: boolean;
+  max_per_captain: string | null;
+  max_per_goal: string | null;
+  max_goals: number | null;
+  suggest_enabled: boolean;
+  suggest_amount: string | null;
+  suggest_every: number | null;
+}
+export interface SavingsTotalRow {
+  driver_id: string;
+  country_code: CountryCode;
+  frozen: string;
+  goals: number;
+}
+export interface SavingsTotals {
+  total: string;
+  captains: number;
+  rows: SavingsTotalRow[];
 }

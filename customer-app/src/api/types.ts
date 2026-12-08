@@ -858,7 +858,9 @@ export type WalletTransactionType =
   // **ثمنُ بطاقات TAXO يشتريها الكبتنُ ليبيعها** (الترحيلة `0189`) — مدينٌ من محفظة الكبتن
   | "card_purchase"
   // **حصّةُ الكبتن من خصم عرض راكب** (SPEC §١١٤-د)
-  | "rider_offer_share";
+  | "rider_offer_share"
+  | "savings_freeze"
+  | "savings_release";
 
 export interface WalletTransaction {
   id: string;

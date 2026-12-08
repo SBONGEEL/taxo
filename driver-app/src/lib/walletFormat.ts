@@ -76,6 +76,9 @@ export const TRANSACTION_LABEL: Record<WalletTransactionType, string> = {
   cross_transfer_fee: tr("رسم تحويل بين الدول"),
   card_purchase: tr("شراء بطاقات TAXO للبيع"),
   rider_offer_share: tr("خصم عرض راكب"),
+  // **«حصّالة الكابتن»** (§١٤٦) — مالُه باقٍ في محفظته
+  savings_freeze: tr("تجميد في الحصّالة"),
+  savings_release: tr("فكّ من الحصّالة"),
 };
 
 /** أيقونةُ كل نوع — lucide لا محرفاً يونيكودياً (قرار `DESIGN-DECISIONS` 19).
@@ -131,6 +134,8 @@ export const TRANSACTION_ICON: Record<WalletTransactionType, LucideIcon> = {
   cross_transfer_fee: ArrowLeftRight,
   card_purchase: TicketCheck,
   rider_offer_share: Percent,
+  savings_freeze: Wallet,
+  savings_release: Wallet,
 };
 
 export const WITHDRAWAL_STATUS_LABEL: Record<WithdrawalStatus, string> = {
