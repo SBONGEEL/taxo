@@ -98,3 +98,18 @@
 - **(ج) «حصّالة الكابتن» — مبنيّةٌ مطفأة** (SPEC §١٤٦، ترحيلة 0213): تجميدٌ بقيدين داخل المحفظة · قاعدةُ الدَّين · فكٌّ فوريٌّ ولو أُطفئت · حدودُ اللوحة والمجاميعُ للمالك · أهدافٌ بشريط · اقتراحٌ بعد الرحلة · سلسلةٌ وشارات · بطاقةُ الأسبوع والاحتفالُ وبطاقةُ الحالة · تذكيراتُ الزيت والفحص والترخيص. **عشرةُ اختباراتٍ خضر** (توازنُ الدفترين، الفكّ، الدَّين، الضغطةُ المزدوجة، تزامنان، الحدود).
 - **(ب) التسعير — مبنيٌّ مطفأً** (SPEC §١٤٥، ترحيلة 0212): ليليّ · ذروة آليّة بخطوةٍ وسقف · طقس Open-Meteo ويدويّ · جداولُ المدن · سقفٌ مجمَّع · السببُ للراكب وصافي الكبتن قبل القبول · حاسبةُ معاينة · تدقيقٌ لكلِّ تغيير. **عشرةُ اختباراتٍ خضر** (السقف والتقريب بخاصّيّةٍ على مئتي حالة، والخطوة، والتجميد، والتزامن).
 - **(أ) «كابتن مؤسِّس» — مبنيٌّ** (SPEC §١٤٤): الخلفيّةُ وسبعةُ اختبارات، وتطبيقُ الكابتن (الرأس، البطاقة، الشهادة، الملصق، المقاعد، الجدار)، وشارةُ الراكب، وصفحةُ اللوحة، وصفحةُ الموقع. **الترقيمُ الأوّليُّ بعد الرفع** من صفحة اللوحة.
+
+## الأمرُ الرابع ٠٨/١٢ — بقيّتان وبلاغُ البوّابة ٦، ثم الرفعُ الواحد
+
+> Continue without stopping:
+> 1. Fix the two leftovers: the "حذف" button dropping to a second line in "المدن والسيارات" on the phone, and the long "سجل الرحلات" row.
+> 2. Gate 6 false alarm: this is a technical decision, decide it yourself. Fix the log check so it counts real errors only (not the word
+>    "errors" in paths like telemetry/errors), without weakening the gate, with a test.
+> 3. Then build all my queued orders and deploy them in one release under my standing approval: vehicle make/model/year edit and the
+>    documents review; the home "إرسال إشعار" shortcut; the founders program; pricing (night, peak, weather, per city, all OFF); captain
+>    savings freeze (OFF). Same conditions as before. One short report in Arabic at the end.
+
+**ما فُعل** (`e1afe7178`): (١) صفُّ المدينة كتلتان لا تنكسر أفعالُها — ١٦٦ ← ١٠٠ نقطة وسطرُ أزرارٍ واحد؛ وصفُّ الرحلة خمسةُ أسطر — ٣١٥ ← ١٩٠
+(قِيسا على ٣٩٠ في الإنتاج بالأسلوب الجديد حقناً في المتصفّح قبل الإيداع). (٢) `scripts/log-errors.sh`: سطرُ الطلب المقتبَس يُمحى من نسخة المطابقة
+فلا يُقرأ مسارٌ خطأً، **وردُّ 5xx يُعدّ جديداً** (البوّابةُ أشدّ)، وجلبُ سجلٍّ فارغٍ يوقف؛ `scripts/tests/log-errors.test.sh` ‏13/13 في `guards.sh`.
+(٣) الخمسةُ مبنيّةٌ سلفاً — والرفعُ الأوّلُ لها أُوقف عند البوّابة ٢ قبل أيِّ مساسٍ بالإنتاج ليُضمّ إليه (١) و(٢)، ثمّ رفعٌ واحد: `deploy-20261208T085653Z`.
