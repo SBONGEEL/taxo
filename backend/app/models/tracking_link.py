@@ -31,9 +31,10 @@ class TrackingLink(UUIDMixin, Base):
     campaign_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("notification_campaigns.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    promo_code_id: Mapped[uuid.UUID | None] = mapped_column(
-        PgUUID(as_uuid=True), ForeignKey("promo_codes.id", ondelete="SET NULL"), nullable=True, index=True
-    )
+    #: **الكوبونُ بمعرّفه بلا قيدٍ مفتاحيّ — بقصد** (SPEC §١٤١-أ): القيدُ يعلّق مُشغِّلاتٍ على جدول الكوبونات ويقفله لحظةَ إنشائه،
+    #: **وهو جدولُ مال** — فالترحيلةُ كانت ستمسّه وهي لا تغيّر فيه شيئاً. والوجودُ يُفحص عند الإنشاء (`acquisition.create_link`)،
+    #: وكوبونٌ حُذف بعدها يُترك رابطُه بلا كوبونٍ في «النتائج» لا خطأً
+    promo_code_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True, index=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
