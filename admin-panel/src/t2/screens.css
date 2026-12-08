@@ -1101,3 +1101,18 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
   .ad-qn-head > button { width: 100%; }
   .ad-qn-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* **«الكباتن المؤسِّسون»** (§١٤٤) */
+.ad-fd-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.ad-fd-num { font-weight: 800; color: #8a6400; white-space: nowrap; }
+.ad-fd-initial { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 12px; border-radius: 12px; background: #fbf1d3; }
+.ad-fd-initial .ad-box-hint { margin: 0; color: #5c4300; }
+.ad-fd-amb { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ad-fd-amb li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2, #f6f7f9); font-size: 13px; line-height: 1.5; }
+.ad-fd-pick { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ad-fd-pick button { width: 100%; padding: 8px 10px; border: 1px solid var(--line, #e5e7eb); border-radius: 10px; background: transparent; font: inherit; line-height: 1.5; text-align: start; color: inherit; cursor: pointer; }
+.ad-fd-pick button.on { border-color: #c99a1c; background: #fbf1d3; color: #3d2a00; }
+@media (max-width: 639px) {
+  .ad-fd-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ad-fd-filters > :first-child { grid-column: 1 / -1; }
+}

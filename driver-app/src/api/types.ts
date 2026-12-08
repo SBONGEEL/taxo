@@ -1996,3 +1996,27 @@ export interface MyOfferDiscounts {
   total: string;
   count: number;
 }
+
+/** **«كابتن مؤسِّس»** (SPEC §١٤٤) */
+export interface FounderSeats {
+  open: boolean;
+  /** فارغٌ بلا حدّ — فلا يُرسم العدّاد */
+  remaining: number | null;
+  max_founders: number | null;
+  ends_on: string;
+}
+export interface MyFounder {
+  founder: boolean;
+  number?: number | null;
+  founded_at?: string | null;
+  /** «مؤسِّس · سنة N» */
+  year?: number | null;
+  wall_opt_in: boolean;
+  ambassador: boolean;
+}
+export interface FounderWallRow {
+  number: number;
+  name: string;
+  city: string | null;
+  founded_at: string;
+}

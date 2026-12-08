@@ -741,3 +741,34 @@ button.t2-acc-state { cursor: pointer; }
    فيأخذ هنا الخافتَ (٤٫٩:١) — والإسفلتُ كما رُسم */
 html.light .t2-gar-grid .t2-store-tag:not(.ok) { color: var(--t2-muted); }
 .t2-gar-fine { margin: 14px 2px 0; font-size: 11.5px; line-height: 1.6; color: var(--t2-muted); }
+
+/* ═══ «كابتن مؤسِّس» (SPEC §١٤٤) — رأسُ الملفّ بخلفيّة العلامة، والشارةُ ذهبيّة؛ وغيرُ المؤسِّس بطاقةٌ نظيفةٌ بلا شارة */
+.t2-acc-hero { padding: 16px; border-radius: 22px; background: linear-gradient(135deg, var(--t2-accent), #c8401a); color: var(--t2-on-accent); }
+.t2-acc-hero .t2-acc-name, .t2-acc-hero .t2-acc-phone { color: var(--t2-on-accent); }
+.t2-acc-hero .t2-acc-phone { opacity: 0.85; }
+.t2-acc-hero .t2-acc-rate { background: #ffffff; color: #8a3410; }
+.t2-acc-hero.founder .t2-acc-avatar, .t2-acc-hero.founder img { box-shadow: 0 0 0 3px #d4a21a; }
+.t2-acc-check { margin-inline-start: 6px; font-size: 18px; vertical-align: -3px; color: var(--t2-on-accent); }
+.t2-acc-founder { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 4px 10px; border: 0; border-radius: 999px; background: #e9bc3f; color: #3d2a00; font: inherit; font-size: 13px; font-weight: 700; line-height: 1.5; cursor: pointer; }
+.t2-acc-founder .t2-icon, .t2-acc-founder span[aria-hidden] { font-size: 16px; }
+.t2-ax-tile.gold { background: #fbf1d3; color: #6b4f00; }
+.t2-fd-seats { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0 12px; padding: 8px 12px; border-radius: 12px; background: #fbf1d3; color: #7a5a04; font-size: 14px; font-weight: 700; line-height: 1.5; }
+.t2-fd-title { margin: 4px 0 8px; font-size: 22px; line-height: 1.4; }
+.t2-fd-text { margin: 8px 0; font-size: 14px; line-height: 1.7; color: var(--t2-ink-2, inherit); }
+.t2-fd-card { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 16px; padding: 22px 16px; border-radius: 24px; background: linear-gradient(160deg, #ff7a45, #c8401a); color: #fff; text-align: center; }
+.t2-fd-brand { font-size: 22px; font-weight: 800; letter-spacing: 1px; }
+.t2-fd-name { font-size: 20px; font-weight: 700; line-height: 1.4; }
+.t2-fd-badge { padding: 6px 14px; border-radius: 999px; background: #e9bc3f; color: #3d2a00; font-weight: 800; font-size: 15px; line-height: 1.5; }
+.t2-fd-joined { font-size: 13px; line-height: 1.5; opacity: 0.9; }
+.t2-fd-seal { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; line-height: 1.5; }
+.t2-fd-sign { font-size: 12px; font-style: italic; line-height: 1.5; opacity: 0.85; border-top: 1px solid rgba(255, 255, 255, 0.4); padding-top: 6px; }
+.t2-fd-amb { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; background: #fbf1d3; color: #7a5a04; font-size: 13.5px; line-height: 1.6; }
+.t2-fd-shown { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; background: rgba(0, 0, 0, 0.88); color: #fff; font-size: 13px; line-height: 1.5; }
+.t2-fd-shown img { max-width: 100%; max-height: 85vh; border-radius: 12px; }
+.t2-fd-wall { margin-top: 18px; }
+.t2-fd-wall h2 { margin: 0 0 8px; font-size: 16px; line-height: 1.5; }
+.t2-fd-wall ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.t2-fd-wall li { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 14px; border: 1px solid var(--t2-line, #e7ddd3); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.t2-fd-wall-n { font-weight: 800; color: #6b4f00; }
+.t2-fd-wall-name { font-weight: 700; }
+.t2-fd-wall-city { opacity: 0.75; }

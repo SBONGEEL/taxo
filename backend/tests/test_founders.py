@@ -95,7 +95,7 @@ async def test_limit_and_end_date_stop_new_numbers(client: AsyncClient, session_
     first, _ = await _pending(client, session_factory, DRIVER)
     second, _ = await _pending(client, session_factory, SECOND_DRIVER)
     await _approve(session_factory, first)
-    seats = (await client.get("/founders/seats")).json()
+    seats = (await client.get("/public/founders/seats")).json()
     assert seats == {"open": False, "remaining": 0, "max_founders": 1, "ends_on": "2099-01-01"}
     await _approve(session_factory, second)
     assert await _numbers(session_factory) == {first: 1}
@@ -104,7 +104,7 @@ async def test_limit_and_end_date_stop_new_numbers(client: AsyncClient, session_
     third, _ = await _pending(client, session_factory, THIRD_DRIVER)
     await _approve(session_factory, third)
     assert third not in await _numbers(session_factory)
-    assert (await client.get("/founders/seats")).json()["open"] is False
+    assert (await client.get("/public/founders/seats")).json()["open"] is False
 
 
 async def test_initial_numbering_puts_the_named_captain_first_then_signup_order(client: AsyncClient, session_factory) -> None:
@@ -170,9 +170,9 @@ async def test_wall_is_opt_in_and_ambassador_counts_approved_referrals(client: A
     await _set(session_factory, ends_on=date(2099, 1, 1))
     first, headers = await _pending(client, session_factory, DRIVER)
     await _approve(session_factory, first)
-    assert (await client.get("/founders/wall")).json() == []
+    assert (await client.get("/public/founders/wall")).json() == []
     assert (await client.put("/drivers/me/founder/wall", json={"opt_in": True}, headers=headers)).json()["wall_opt_in"] is True
-    wall = (await client.get("/founders/wall")).json()
+    wall = (await client.get("/public/founders/wall")).json()
     assert [row["number"] for row in wall] == [1]
     assert set(wall[0]) == {"number", "name", "city", "founded_at"}  # **لا رقمَ هاتفٍ ولا معرّف**
 
@@ -185,7 +185,7 @@ async def test_wall_is_opt_in_and_ambassador_counts_approved_referrals(client: A
         child.status = DriverStatus.APPROVED
         child.first_approved_at = last_week
         await session.commit()
-    ambassador = (await client.get("/founders/ambassador")).json()
+    ambassador = (await client.get("/public/founders/ambassador")).json()
     assert ambassador["number"] == 1 and ambassador["approved_referrals"] == 1 and ambassador["name"]
     assert (await client.get("/drivers/me/founder", headers=headers)).json()["ambassador"] is True
 

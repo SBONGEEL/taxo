@@ -43,6 +43,9 @@ import {
 } from "@/taxo2";
 
 import "@/components/t2/captain-auth.css"; import { tr } from "@/lib/i18n";
+import { getFounderSeats } from "@/api/endpoints";
+import type { FounderSeats } from "@/api/types";
+import { FounderSeatsLine } from "@/screens/t2/FounderT2";
 
 type Field = "name" | "phone" | "password" | "referral_code";
 type Failure = { field: Field | null; message: string };
@@ -73,6 +76,11 @@ export function RegisterScreen() {
   const { dialCode, nationalLength } = usePhoneCountry(country);
 
   const [step, setStep] = useState<"details" | "verify">("details");
+  // **«باقي X مقعد مؤسِّس»** (§١٤٤/٨) — من الإعداد، ولا يُرسم بلا حدٍّ مضبوط
+  const [founderSeats, setFounderSeats] = useState<FounderSeats | null>(null);
+  useEffect(() => {
+    getFounderSeats().then(setFounderSeats).catch(() => setFounderSeats(null));
+  }, []);
   const [name, setName] = useState("");
   // **الرقمُ الذي كُتب في بطاقة «سجّل كشريك»** (TAXO 2.0) — يصل مع التنقّل فلا
   // يُكتب مرّتين، **ويُطبَّع كما يُطبَّع ما يُكتب في الحقل** (الصفرُ البادئ والبادئةُ المكرَّرة)
@@ -255,6 +263,7 @@ export function RegisterScreen() {
         {/* **الرجوعُ إلى الترحيب** — كالدخول: لا تاريخَ قبل التسجيل في التطبيق، فيُطلب الترحيبُ ولا يُرجَع في التاريخ */}
         <RegisterTop step={1} onBack={() => reopenWelcome()} />
 
+        <FounderSeatsLine seats={founderSeats} />
         <form onSubmit={(event) => void next(event)} className="t2-auth-form" noValidate>
           {/* **تطبيقُ الراكب على هذا الهاتف** (أمرُ المالك ٢٠٢٦-١١-٠٢): صاحبُه غالباً له حسابٌ فيه — فيُدلّ على الدخول قبل أن يملأ
               نموذجاً. **وإن ملأه** فـ«التالي» يسأل الخادمَ عن الرقم قبل الرمز (`checkSignupPhone`) بحدودٍ تمنع المسح */}

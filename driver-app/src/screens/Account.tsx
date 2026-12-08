@@ -18,9 +18,10 @@ import { countOf, DAYS } from "@/lib/arabic-count";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { deleteMyPhoto, getMyLivePhoto, getMySubscription, listDocuments, uploadDocument } from "@/api/endpoints";
+import { deleteMyPhoto, getFounderSeats, getMyFounder, getMyLivePhoto, getMySubscription, listDocuments, uploadDocument } from "@/api/endpoints";
 import { ProfilePhoto } from "@/components/ProfilePhoto";
-import type { DriverStatus, MySubscription } from "@/api/types";
+import type { DriverStatus, FounderSeats, MyFounder, MySubscription } from "@/api/types";
+import { FounderSeatsLine } from "@/screens/t2/FounderT2";
 import { useCountryConfig, useFeature } from "@/lib/config";
 import { useDriver } from "@/lib/driver";
 import { useGarage } from "@/lib/garage";
@@ -91,6 +92,13 @@ export function AccountScreen() {
   // باباً يغلقه المزوّدُ نفسُه
   const { enabled: skinsOn } = useGarage();
   const [subscription, setSubscription] = useState<MySubscription | null>(null);
+  // **«كابتن مؤسِّس»** (§١٤٤/٥) — الشارةُ في رأس البطاقة لمن يحملها، **وبطاقةٌ نظيفةٌ بلا شارةٍ لغيره**
+  const [founder, setFounder] = useState<MyFounder | null>(null);
+  const [seats, setSeats] = useState<FounderSeats | null>(null);
+  useEffect(() => {
+    getMyFounder().then(setFounder).catch(() => setFounder(null));
+    getFounderSeats().then(setSeats).catch(() => setSeats(null));
+  }, []);
 
   useEffect(() => {
     getMySubscription()
@@ -173,7 +181,7 @@ export function AccountScreen() {
 
   return (
     <div className="t2 t2-acc">
-      <div className="t2-acc-prof">
+      <div className={founder?.founder ? "t2-acc-prof t2-acc-hero founder" : "t2-acc-prof t2-acc-hero"} data-testid="profile-hero">
         {/* **صورةُ الملفّ** (§١٠٩-هـ) — ما يراه الركّابُ الآن، وتغييرُها ينتظر المراجعةَ والسابقةُ باقيةٌ حتى تُعتمد */}
         <ProfilePhoto
           name={user.name}
@@ -189,7 +197,17 @@ export function AccountScreen() {
           onChanged={() => void refresh()}
         />
         <div className="t2-acc-main">
-          <div className="t2-acc-name">{user.name}</div>
+          <div className="t2-acc-name">
+            {user.name}
+            {driver.status === "approved" ? <Icon name="verified" fill className="t2-acc-check" aria-label={tr("معتمد")} /> : null}
+          </div>
+          {founder?.founder && founder.number != null ? (
+            <button type="button" className="t2-acc-founder" onClick={() => navigate("/account/founder")}>
+              <Icon name="workspace_premium" fill />
+              {tr("كابتن مؤسِّس #{0}", { 0: digits(String(founder.number)) })}
+              {(founder.year ?? 1) >= 2 ? ` · ${tr("سنة {0}", { 0: digits(String(founder.year)) })}` : ""}
+            </button>
+          ) : null}
           {/* الرقم كما هو: معرّفٌ يُقارَن ويُملى، لا كمّيةٌ تُقرأ — نفس
               قاعدة `Cards.tsx` و`Vehicle.tsx` (`CLAUDE.md`) */}
           <div dir="ltr" className="t2-acc-phone">
@@ -212,6 +230,24 @@ export function AccountScreen() {
           </span>
         ) : null}
       </div>
+
+      {/* **«كابتن مؤسِّس»** — بطاقتُه وشهادتُه وملصقُه، أو المقاعدُ الباقيةُ لغيره */}
+      {founder?.founder ? (
+        <div className="t2-list">
+          <button type="button" onClick={() => navigate("/account/founder")} className="t2-acc-state">
+            <span className="t2-ax-tile gold" aria-hidden="true">
+              <Icon name="workspace_premium" fill />
+            </span>
+            <span className="t2-acc-state-main">
+              <span className="t2-acc-state-title">{tr("بطاقة المؤسِّس")}</span>
+              <span className="t2-acc-state-sub">{tr("البطاقة والشهادة وملصق السيارة")}</span>
+            </span>
+            <Icon name="chevron_left" className="t2-ax-chev" />
+          </button>
+        </div>
+      ) : (
+        <FounderSeatsLine seats={seats} />
+      )}
 
       {/* **«كن راكباً» أعلى الصفحة تحت الاسم** (أمرُ المالك ٢٠٢٦-١١-٠٢) — حلّ محلَّ صفِّ التبديل الذي كان قبل الخروج (§23.2) */}
       <BecomeRiderButton />

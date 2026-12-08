@@ -1296,6 +1296,9 @@ html.is-hidden .t2-map-radar > i { animation-play-state: paused; }
 .t2-trk-dname.lg { font-size: 15.5px; }
 /* **شارةُ «سفير TAXO»** بجانب الاسم (SPEC §١١١-د/٤) */
 .t2-trk-amb { margin-inline-start: 8px; vertical-align: middle; font-size: 11px; }
+/* **«كابتن مؤسِّس»** (§١٤٤/١٠) — شارةٌ ذهبيّةٌ وإطارٌ ذهبيٌّ حول الصورة */
+.t2-trk-founder { margin-inline-start: 8px; vertical-align: middle; font-size: 11px; background: #e9bc3f; color: #3d2a00; border-color: #c99a1c; }
+.t2-trk-driver.founder .t2-trk-avatar { box-shadow: 0 0 0 3px #e9bc3f; border-radius: 50%; }
 .t2-trk-dmeta { font-size: 12.5px; color: var(--t2-muted); }
 .t2-trk-rating { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 12.5px; color: var(--t2-muted); }
 .t2-trk-rating .t2-icon { font-size: 15px; color: var(--t2-accent); }

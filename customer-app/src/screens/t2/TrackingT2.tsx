@@ -58,7 +58,7 @@ import { CATEGORY_ICON, PAYMENT_METHOD_LABEL, VEHICLE_LABEL } from "@/lib/labels
 import { isGenericPlace, shortPlace } from "@/lib/place-name";
 import { distanceKm, lengthKm, trimRoute, type LatLng } from "@/lib/route-line";
 import { skinImageUrl } from "@/lib/skin";
-import { currencyLabel, DISPLAY_LOCALE, formatAmount, formatDistance, ratedAverage } from "@/lib/utils";
+import { currencyLabel, digits, DISPLAY_LOCALE, formatAmount, formatDistance, ratedAverage } from "@/lib/utils";
 
 import { CommsButtonsT2 } from "./CommsT2";
 import { ForOtherTrackT2 } from "./ForOtherT2";
@@ -641,13 +641,17 @@ export function TrackingSheetT2({
       {/* **رمزُ الرحلة تحت بطاقتها** (RW4، §٦٢-ج/٥) — لرحلةٍ تطلبه وحدَها */}
       {driver && womenRide ? <RideCodeCardT2 ride={ride} /> : null}
       {driver && !womenRide ? (
-        <div className="t2-trk-driver">
+        <div className={driver.founder_number ? "t2-trk-driver founder" : "t2-trk-driver"}>
           <DriverAvatar rideId={ride.id} name={driver.name} className="t2-trk-avatar" />
           <div className="t2-trk-dmain">
             <div className="t2-trk-dname lg">
               {driver.name}
               {/* **«سفير TAXO»** (SPEC §١١١-د/٤) — شارةٌ بجانب الاسم لا بدلَه */}
               {driver.ambassador ? <span className="t2-chip ok t2-trk-amb">{tr("سفير TAXO")}</span> : null}
+              {/* **«كابتن مؤسِّس»** (SPEC §١٤٤/١٠) — شارةٌ ذهبيّةٌ والصورةُ بإطارٍ ذهبيّ */}
+              {driver.founder_number ? (
+                <span className="t2-chip t2-trk-founder">{tr("كابتن مؤسِّس #{0}", { 0: digits(String(driver.founder_number)) })}</span>
+              ) : null}
             </div>
             {/* **ولا «★ 0.00» لكبتنٍ لم يُقيَّم بعد** (`ratedAverage`، §٦٢-ب/٤٩) — والسطرُ كلُّه يغيب إن لم يبقَ فيه شيء */}
             {ratedAverage(driver.rating_avg) || driverRides ? (

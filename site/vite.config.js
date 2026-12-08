@@ -43,6 +43,7 @@ export default defineConfig({
         index: resolve(__dirname, "index.html"),
         // **صفحةُ بطاقة الهدية** (SPEC §١٠٠-أ/٣): الرابطُ الخاصُّ بعد ، والرمزُ يُجلب عند الكشط وحدَه
         gift: resolve(__dirname, "gift.html"),
+        founders: resolve(__dirname, "founders.html"),
         privacy: resolve(__dirname, "privacy.html"),
         terms: resolve(__dirname, "terms.html"),
         // **ولكلِّ تطبيقٍ رابطُه** (قرارُ المالك ٢٠٢٦-٠٩-٠٧): Google Play

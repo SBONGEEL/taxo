@@ -119,6 +119,8 @@ export const GROUPS: NavGroup[] = [
       { label: "الاشتراكات والباقات", icon: "card_membership", to: "/subscriptions", hub: "subscriptions" },
       { label: "عروض الاشتراكات", icon: "redeem", to: "/offers", adminOnly: true, hub: "subscriptions" },
       { label: "السفراء والأيّامُ المجّانيّة", icon: "workspace_premium", to: "/subscriptions/gifts", hub: "subscriptions" },
+      // **«الكباتن المؤسِّسون»** (أمرُ ٠٨/١٢ الثالث/أ/١٤ — SPEC §١٤٤): القائمةُ للقارئ، والإعداداتُ والأرقامُ للمالك
+      { label: "الكباتن المؤسِّسون", icon: "workspace_premium", to: "/founders" },
       { label: "بلاغات الصور", icon: "hide_image", to: "/photo-reports", adminOnly: true },
       { label: "مركبات المتجر", icon: "garage", to: "/vehicle-skins", adminOnly: true, hub: "skins" },
       { label: "مشتريات المركبات", icon: "shopping_bag", to: "/vehicle-skins/purchases", adminOnly: true, hub: "skins" },

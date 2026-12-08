@@ -3377,3 +3377,19 @@ export const setDocumentAuto = (body: { country_code: CountryCode; doc_type: str
   api.put<import("@/api/types").DocumentAutoRules>("/admin/document-auto", body);
 export const revokeDocumentAuto = (documentId: string, reason?: string) =>
   api.post<import("@/api/types").DocumentAutoRow>(`/admin/document-auto/${documentId}/revoke`, reason ? { reason } : {});
+
+// ═══════════════════ «الكباتن المؤسِّسون» (SPEC §١٤٤)
+
+export const listFounders = (query: { country?: CountryCode; q?: string; wall?: boolean }) =>
+  api.get<import("@/api/types").FounderRow[]>("/admin/founders", { query });
+export const getFounderSettings = () => api.get<import("@/api/types").FounderSettings>("/admin/founders/settings");
+/** **للمالك وحده** — مدقَّق */
+export const saveFounderSettings = (body: { max_founders: number | null; ends_on: string }) =>
+  api.put<import("@/api/types").FounderSettings>("/admin/founders/settings", body);
+/** **الترقيمُ الأوّليّ** (للمالك، مرّةً واحدة) — الأوّلُ من يختاره */
+export const runFounderInitial = (firstDriverId: string) =>
+  api.post<import("@/api/types").FounderSettings>("/admin/founders/initial", { first_driver_id: firstDriverId });
+/** **تصحيحُ رقم** (للمالك) — والقديمُ لا يُعاد */
+export const fixFounderNumber = (driverId: string, number: number, reason: string) =>
+  api.put<import("@/api/types").FounderRow>(`/admin/founders/${driverId}/number`, { number, reason });
+export const listFounderAmbassadors = () => api.get<import("@/api/types").FounderAmbassadorRow[]>("/admin/founders/ambassadors");

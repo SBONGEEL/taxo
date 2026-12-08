@@ -1246,3 +1246,15 @@ export const setMyCity = (cityId: string) => api.put<Driver>("/drivers/me/city",
 /** **تغييرُ كلمة المرور المؤقّتة** (البند ٩، SPEC §١٢٦) */
 export const changeMyPassword = (current_password: string, new_password: string) =>
   api.put<void>("/account/password", { current_password, new_password });
+
+// ═══════════════════ «كابتن مؤسِّس» (SPEC §١٤٤)
+
+/** **المقاعدُ الباقية** — عامّ بلا جلسة (شاشةُ التسجيل) */
+export const getFounderSeats = () => api.get<import("@/api/types").FounderSeats>("/public/founders/seats", { anonymous: true });
+/** **جدارُ المؤسّسين** — من اختار وحدَه (والموقعُ يقرأ البابَ نفسَه) */
+export const getFounderWall = () => api.get<import("@/api/types").FounderWallRow[]>("/public/founders/wall", { anonymous: true });
+/** **بطاقتي** — `founder: false` لغير المؤسِّس */
+export const getMyFounder = () => api.get<import("@/api/types").MyFounder>("/drivers/me/founder");
+/** **جدارُ المؤسّسين باختياري** — يردّ ما تغيّر وحدَه */
+export const setMyFounderWall = (optIn: boolean) =>
+  api.put<{ wall_opt_in: boolean }>("/drivers/me/founder/wall", { opt_in: optIn });

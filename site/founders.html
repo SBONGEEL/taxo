@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>جدار الكباتن المؤسِّسين — TAXO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="أوائلُ كباتن TAXO المعتمَدين — من اختار منهم أن يظهر.">
+<meta name="theme-color" content="#14181d">
+<link rel="icon" href="/assets/favicon.png">
+<!--
+  جدارُ المؤسّسين (SPEC §١٤٤/١١). **لا يظهر هنا إلا من اختار ذلك من تطبيقه** (مطفأٌ افتراضاً)، وبأوّل كلمتين من اسمه ومدينتِه ورقمِه وحدَها.
+  القائمةُ من الخلفيّة (/api/founders/wall ⇐ /api/v1/public/founders/wall) لا مكتوبةً هنا.
+-->
+<style>
+@font-face{font-family:"Plex";src:url(/fonts/IBMPlexSansArabic-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex";src:url(/fonts/IBMPlexSansArabic-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--orange:#F26B21;--gold:#e9bc3f;--ink:#14181d;--muted:#8b949e}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:"Plex",system-ui,sans-serif;background:#0d1014;color:#fff;padding:28px 16px 48px;line-height:1.6}
+main{max-width:920px;margin:0 auto}
+.brand{font-weight:700;letter-spacing:.08em;font-size:15px;color:var(--muted)}
+.brand b{color:var(--orange)}
+h1{font-size:28px;margin:10px 0 6px}
+p.lead{color:#c9d1d9;margin:0 0 22px}
+.seats{display:inline-block;margin:0 0 18px;padding:6px 14px;border-radius:999px;background:var(--gold);color:#3d2a00;font-weight:700}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+li{padding:14px;border-radius:16px;background:#161b22;border:1px solid #2b3138;display:flex;flex-direction:column;gap:4px}
+li .n{color:var(--gold);font-weight:700;font-size:18px}
+li .name{font-weight:700}
+li .meta{color:var(--muted);font-size:13px}
+.empty{color:var(--muted)}
+a.dl{display:inline-block;margin-top:26px;padding:12px 18px;border-radius:14px;background:var(--orange);color:#fff;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><b>TAXO</b> · كباتن مؤسِّسون</div>
+  <h1>جدار الكباتن المؤسِّسين</h1>
+  <p class="lead">أوائلُ كباتن TAXO المعتمَدين يحملون رقماً دائماً لا يتكرّر. يظهر هنا من اختار ذلك من تطبيقه.</p>
+  <div id="seats"></div>
+  <ul id="wall"><li class="empty">جارٍ التحميل…</li></ul>
+  <a class="dl" href="/download">انضمّ كابتناً — حمّل TAXO Driver</a>
+</main>
+<script>
+(function () {
+  var wall = document.getElementById("wall");
+  var latin = function (value) { return String(value); };
+  var joined = function (iso) {
+    try { return new Date(iso).toLocaleDateString("ar-JO-u-nu-latn", { year: "numeric", month: "long" }); } catch (e) { return ""; }
+  };
+  fetch("/api/founders/seats", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
+    if (s && s.open && s.remaining !== null) {
+      var el = document.createElement("span");
+      el.className = "seats";
+      el.textContent = "باقي " + latin(s.remaining) + " مقعد مؤسِّس";
+      document.getElementById("seats").appendChild(el);
+    }
+  }).catch(function () {});
+  fetch("/api/founders/wall", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+    wall.textContent = "";
+    if (!rows.length) {
+      var empty = document.createElement("li");
+      empty.className = "empty";
+      empty.textContent = "لم يختر أحدٌ الظهورَ بعد.";
+      wall.appendChild(empty);
+      return;
+    }
+    rows.forEach(function (row) {
+      var li = document.createElement("li");
+      var n = document.createElement("span"); n.className = "n"; n.textContent = "#" + latin(row.number);
+      var name = document.createElement("span"); name.className = "name"; name.textContent = row.name;
+      var meta = document.createElement("span"); meta.className = "meta";
+      meta.textContent = [row.city, joined(row.founded_at)].filter(Boolean).join(" · ");
+      li.appendChild(n); li.appendChild(name); li.appendChild(meta);
+      wall.appendChild(li);
+    });
+  }).catch(function () { wall.textContent = ""; });
+})();
+</script>
+</body>
+</html>

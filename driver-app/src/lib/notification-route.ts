@@ -56,5 +56,7 @@ export function destinationFor(
   // **أهدافُ الكبتن** (البند ١٦) — «اقتربت» و«وصلت المكافأة»
   if (kind === "goal_update") return "/wallet/earnings";
   if (kind.startsWith("document_")) return "/account/vehicle";
+  // **ذكرى المؤسِّس** (§١٤٤/٩) — إلى بطاقته
+  if (kind === "founder_anniversary") return "/account/founder";
   return null;
 }

@@ -4754,3 +4754,31 @@ export interface VehicleIdentityResult {
   suggestion_reason: string;
   category_warning: boolean;
 }
+
+/** **«الكباتن المؤسِّسون»** (SPEC §١٤٤) */
+export interface FounderRow {
+  driver_id: string;
+  number: number;
+  name: string;
+  country_code: CountryCode;
+  city: string | null;
+  founded_at: string;
+  wall_opt_in: boolean;
+  driver_status: string;
+}
+export interface FounderSettings {
+  max_founders: number | null;
+  ends_on: string;
+  next_number: number;
+  initial_done: boolean;
+  taken: number;
+  remaining: number | null;
+  open: boolean;
+}
+export interface FounderAmbassadorRow {
+  week_start: string;
+  driver_id: string;
+  number: number;
+  name: string;
+  approved_referrals: number;
+}
