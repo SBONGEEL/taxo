@@ -27,7 +27,8 @@ class TrackingLink(UUIDMixin, Base):
     label: Mapped[str] = mapped_column(String(120), nullable=False)
     #: **أيُّ تطبيق** — `rider` أو `captain`: الرابطُ يحوّل إلى متجره
     app: Mapped[str] = mapped_column(String(8), nullable=False)
-    country_code: Mapped[CountryCode | None] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=True)
+    #: **سوقُ الرابط إلزاميّ** (`test_market_marking`): رابطٌ بلا سوقٍ لا يُنسب إلى دولةٍ في «النتائج» ولا يُنقل بلا تخمين
+    country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=False)
     campaign_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("notification_campaigns.id", ondelete="SET NULL"), nullable=True, index=True
     )

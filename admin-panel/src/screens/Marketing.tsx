@@ -149,7 +149,7 @@ export function MarketingResultsScreen() {
                             {link ? (
                               <CopyLink url={link.url} />
                             ) : (
-                              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void linkFor({ campaign_id: row.id })}>
+                              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void linkFor({ campaign_id: row.id, country_code: country })}>
                                 أنشئ رابطاً
                               </Button>
                             )}
@@ -195,7 +195,7 @@ export function MarketingResultsScreen() {
                             {link ? (
                               <CopyLink url={link.url} />
                             ) : (
-                              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void linkFor({ promo_code_id: row.id })}>
+                              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void linkFor({ promo_code_id: row.id, country_code: country })}>
                                 أنشئ رابطاً
                               </Button>
                             )}

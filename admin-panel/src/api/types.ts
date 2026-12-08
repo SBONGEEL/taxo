@@ -436,7 +436,7 @@ export interface TrackingLink extends AttributionCounts {
   url: string;
   label: string;
   app: "rider" | "captain";
-  country_code: CountryCode | null;
+  country_code: CountryCode;
   campaign_id: string | null;
   promo_code_id: string | null;
   created_at: string;

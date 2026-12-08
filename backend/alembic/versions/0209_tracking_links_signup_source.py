@@ -33,7 +33,7 @@ def upgrade() -> None:
         sa.Column(
             "country_code",
             postgresql.ENUM(name="country_code", create_type=False),
-            nullable=True,
+            nullable=False,
         ),
         sa.Column("campaign_id", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column("promo_code_id", postgresql.UUID(as_uuid=True), nullable=True),

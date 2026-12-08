@@ -152,6 +152,11 @@ def test_every_multi_door_computed_payload_is_classified() -> None:
 
 #: التصنيفُ بعلّته — والعلّةُ نصٌّ يُقرأ لا مجرّد وجودٍ في قائمة.
 CLASSIFIED: dict[str, str] = {
+    # ✅ بانٍ واحد — إعدادُ التذكير بالوثائق (SPEC §١٤٠ و§١٤١-ب)
+    "ReminderSettingsOut": (
+        "بانٍ واحد: `document_reminders.settings_for` يخدم بابَي القراءة والحفظ (`GET`/`PUT /admin/document-reminders/{country}`) — "
+        "والحفظُ يعيد قراءةَ الصفّ بعد الكتابة. **و`test_accounts_until` عمودٌ مخزَّن** يكتبه أوّلُ تشغيلٍ آليّ، لا يُحسب في أيٍّ منهما."
+    ),
     # ✅ بانٍ واحد — قنواتُ رمز التحقّق (SPEC §١٣٧)
     "OtpChannelsOut": (
         "بانٍ واحد: `otp_channels.overview` يخدم بابَي القراءة والحفظ (`GET`/`PUT /admin/providers/otp-channels/{country}`). "

@@ -94,6 +94,8 @@ async def create_link(
         label = label or promo.code
     if app not in APPS:
         raise InvalidInput("التطبيقُ راكبٌ أو كابتن")
+    if country is None:
+        raise InvalidInput("اختر دولةَ الرابط")
     if not (label or "").strip():
         raise InvalidInput("اسمُ الرابط مطلوب")
     if campaign_id is not None or promo_code_id is not None:
@@ -122,7 +124,7 @@ async def create_link(
 async def links_for(session: AsyncSession, country: CountryCode | None) -> list[TrackingLink]:
     stmt = select(TrackingLink).order_by(TrackingLink.created_at.desc())
     if country is not None:
-        stmt = stmt.where(or_(TrackingLink.country_code == country, TrackingLink.country_code.is_(None)))
+        stmt = stmt.where(TrackingLink.country_code == country)
     return list((await session.scalars(stmt)).all())
 
 

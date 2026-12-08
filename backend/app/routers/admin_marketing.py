@@ -39,7 +39,7 @@ class TrackingLinkOut(Counts):
     url: str
     label: str
     app: str
-    country_code: CountryCode | None
+    country_code: CountryCode
     campaign_id: uuid.UUID | None
     promo_code_id: uuid.UUID | None
     created_at: datetime
