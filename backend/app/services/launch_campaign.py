@@ -5,7 +5,11 @@
 * **والمنحةُ اشتراكٌ حقيقيٌّ** في `driver_subscriptions` من البابِ الواحد (`subscriptions._create`): مبلغٌ صفر، عمولةٌ مجمَّدةٌ صفراً، مرجعٌ يقول
   لماذا، **وقيدُ تدقيق** — ومنحةٌ واحدةٌ لكلِّ كبتن (`launch_campaign_grants.driver_id` فريد). **ولا مالَ يتحرّك** فلا قيدَ في الدفتر.
 * **«الفترةُ المجّانيّة»** (قاعدةُ «يدفعها الكبتن» §١١٤-د): الحملةُ مشتعلةٌ **و**(قبل الإطلاق والكبتنُ معتمد، **أو** منحتُه ساريةٌ الآن).
-* **كلُّ التواريخ والمدد من اللوحة، والمفتاحُ مطفأٌ حتى يؤكّد المالك.** ولا تُنشأ منحةٌ قبل يوم الإطلاق.
+* **كلُّ التواريخ والمدد من اللوحة، والمفتاحُ مطفأٌ حتى يؤكّد المالك.**
+* **قرارُ المالك «ب»** (٢٠٢٦-١٢-٠٨ السادس/أ، SPEC §١٤٨-أ) — حين تُضبط نهايةُ الحملة بتاريخ (`pre_launch_ends_on`) **وأقدمُ بداية**
+  (`grants_from`): **من اعتُمد قبل الإطلاق تُنشأ منحتُه لحظةَ اعتماده** (`on_approval`) — تبدأ يومَ اعتماده ولا أقدمَ من `grants_from`،
+  وتنتهي بنهاية الحملة؛ **والمعتمدون قبله يلحقهم المسح** (`sweep`) بالقاعدة نفسِها. **ولا يُقصَّر أحد**: اشتراكٌ جديدٌ يبدأ بعد تغطيته،
+  ونافذةٌ قائمةٌ تُمدّ ولا تُقصَّر، ومن تبلغ تغطيتُه النهايةَ لا يُكتب له اشتراك.
 """
 
 from __future__ import annotations
@@ -25,7 +29,7 @@ from app.core.exceptions import AppError, InvalidInput
 from app.models.driver import Driver
 from app.models.enums import AuditAction, CountryCode, DriverStatus, PaymentMethod, SubscriptionDurationType
 from app.models.launch_campaign import GRANT_POST, GRANT_PRE, LaunchCampaign, LaunchCampaignGrant
-from app.models.subscription import SubscriptionPlan
+from app.models.subscription import DriverSubscription, SubscriptionPlan
 from app.models.user import User
 
 #: **نصُّ اللافتة كما كتبه المالك** — والأرقامُ منها تُقرأ من الحملة لا تُكتب هنا
@@ -35,7 +39,15 @@ BANNER_UNTIL = "سجّل قبل الإطلاق: اشتراكٌ مجانيٌّ ب
 #: **إشعارُ «شريك الإطلاق» بنصّ المالك** — يُقرّ به الكبتنُ مرّةً
 PARTNER_NOTICE = "خلال فترة الخدمة المجانية تتحمّل خصومات عروض الركاب كشريك TAXO للإطلاق"
 REFERENCE = "حملةُ الإطلاق — اشتراكٌ مجّانيٌّ بلا عمولة"
-EDITABLE = ("is_enabled", "launch_date", "pre_launch_free_days", "post_launch_free_days", "zero_commission", "show_banner")
+EDITABLE = (
+    "is_enabled", "launch_date", "pre_launch_free_days", "post_launch_free_days", "zero_commission", "show_banner",
+    "name", "grants_from", "texts", "max_stacked",
+)
+#: **القيمُ** (الأيّام، العمولة، التواريخ، الإشعال، الحدّ) — للمالك أو لصلاحيّة «مال الحملات» وحدَها (§١٤٨/٩)؛ والباقي نصوصٌ للتسويق
+MONEY_FIELDS = frozenset(
+    {"is_enabled", "launch_date", "pre_launch_free_days", "post_launch_free_days", "zero_commission", "grants_from", "max_stacked"}
+)
+TEXT_KEYS = ("banner_ar", "banner_fr", "countdown_ar", "countdown_fr", "notification_ar", "notification_fr")
 
 
 def _now() -> datetime:
@@ -98,6 +110,10 @@ async def update(session: AsyncSession, *, country: CountryCode, changes: dict, 
             setattr(row, key, value)
     if not (0 <= row.pre_launch_free_days <= 365 and 0 <= row.post_launch_free_days <= 365):
         raise InvalidInput("الأيّامُ بين ٠ و٣٦٥", field="pre_launch_free_days")
+    if not 1 <= int(row.max_stacked or 1) <= 5:
+        raise InvalidInput("أقصى الحملات المتراكبة بين ١ و٥", field="max_stacked")
+    if not isinstance(row.texts, dict) or any(key not in TEXT_KEYS or not isinstance(val, str) or len(val) > 300 for key, val in row.texts.items()):
+        raise InvalidInput("النصوصُ: الشريطُ والعدّادُ والإشعارُ بالعربيّة والفرنسيّة، ٣٠٠ حرفٍ لكلٍّ", field="texts")
     if diff:
         await audit.record(
             session,
@@ -244,6 +260,215 @@ async def _grant(
     return grant
 
 
+async def _floor_at(session: AsyncSession, campaign: LaunchCampaign) -> datetime | None:
+    """**أقدمُ بدايةٍ لمنحة ما قبل الإطلاق** (`grants_from`، منتصفُ ليله بتوقيت الدولة) — فارغٌ ⇐ لا منحةَ قبل الإطلاق (السلوكُ الأوّل)."""
+    from app.services import stats
+
+    if campaign.grants_from is None:
+        return None
+    zone: ZoneInfo = await stats._zone(session, campaign.country_code)
+    return datetime.combine(campaign.grants_from, time(0, 0), zone).astimezone(UTC)
+
+
+async def cover_until(
+    session: AsyncSession,
+    *,
+    driver: Driver,
+    plan: SubscriptionPlan,
+    target: datetime,
+    commission_override: Decimal | None,
+    reference: str,
+) -> DriverSubscription | None:
+    """**اشتراكٌ بصفر مالٍ حتى `target` لا يقصّر أحداً** — يبدأ بعد تغطية الكابتن القائمة (أو الآن) وينتهي عند `target` تماماً.
+
+    **لا شيءَ يُكتب** إن كانت تغطيتُه تبلغ `target` أو كان دائماً. **ويُستدعى وصفُّ الكابتن مقفول** (`subscriptions._locked_driver`).
+    والنسبةُ المجمَّدةُ تتبع الاشتراكَ الساري كما في «منح هدية الحملة».
+    """
+    import math
+
+    from app.models.enums import SubscriptionStatus
+    from app.services import subscriptions
+
+    coverage = await subscriptions.coverage_until(session, driver.id)
+    permanent = await session.scalar(
+        select(DriverSubscription.id).where(
+            DriverSubscription.driver_id == driver.id,
+            DriverSubscription.status == SubscriptionStatus.ACTIVE,
+            DriverSubscription.is_permanent.is_(True),
+        )
+    )
+    if permanent is not None or (coverage is not None and coverage >= target):
+        return None
+    moment = _now()
+    start = max(coverage or moment, moment)
+    if start >= target:
+        return None
+    days = max(1, math.ceil((target - start).total_seconds() / 86400))
+    created = await subscriptions._create(
+        session,
+        driver=driver,
+        plan=plan,
+        method=PaymentMethod.PROMO,
+        amount_paid=Decimal("0.000"),
+        reference=reference,
+        days=days,
+        commission_override=commission_override,
+    )
+    created.expires_at = target
+    await session.flush()
+    current = await subscriptions.current_subscription(session, driver.id)
+    driver.commission_percent_from_subscription = current.commission_percent_at_purchase if current is not None else None
+    return created
+
+
+async def grant_until_end(
+    session: AsyncSession, *, campaign: LaunchCampaign, driver: Driver, source: str
+) -> LaunchCampaignGrant | None:
+    """**قرارُ المالك «ب»**: منحةُ من اعتُمد قبل الإطلاق **من يوم اعتماده (لا أقدمَ من `grants_from`) حتى نهاية الحملة**.
+
+    تُعاد بلا كتابةٍ إن لم يتغيّر شيء — فالمسحُ يستدعيها كلَّ دورةٍ بأمان. **ولا يُقصَّر أحد**: النافذةُ القائمةُ تُبكَّر بدايتُها وتُمدّ
+    نهايتُها ولا تُقصَّر، والاشتراكُ يُكتب فقط إن كانت تغطيتُه دون النهاية. **ترتيبُ الأقفال**: الكابتن ← اشتراكُه ← صفُّ المنحة.
+    """
+    from app.services import audit, subscriptions
+
+    if not campaign.is_enabled or campaign.pre_launch_ends_on is None or driver.first_approved_at is None:
+        return None
+    floor = await _floor_at(session, campaign)
+    if floor is None or driver.first_approved_at >= await launch_at(session, campaign):
+        return None
+    target = await pre_ends_at(session, campaign)
+    if target <= _now():
+        return None
+    plan = await _plan_for(session, campaign.country_code)
+    if plan is None:
+        return None
+    locked = await subscriptions._locked_driver(session, driver.id)
+    if locked.status is not DriverStatus.APPROVED or locked.first_approved_at is None:
+        return None
+    desired = max(locked.first_approved_at, floor)
+    grant = await session.scalar(
+        select(LaunchCampaignGrant).where(LaunchCampaignGrant.driver_id == locked.id).with_for_update()
+    )
+    before = (
+        {"starts_at": grant.starts_at.isoformat(), "ends_at": grant.ends_at.isoformat(), "subscription_id": str(grant.subscription_id)}
+        if grant is not None
+        else None
+    )
+    try:
+        async with session.begin_nested():
+            created = await cover_until(
+                session,
+                driver=locked,
+                plan=plan,
+                target=target,
+                commission_override=Decimal("0") if campaign.zero_commission else None,
+                reference=REFERENCE,
+            )
+    except AppError:
+        created = None  # **مانعٌ في الاشتراك** — تُكتب النافذةُ وحدَها فلا يُعاد كلَّ دورة، ويراها المشرف
+    if grant is None:
+        grant = LaunchCampaignGrant(
+            driver_id=locked.id,
+            country_code=campaign.country_code,
+            kind=GRANT_PRE,
+            subscription_id=created.id if created is not None else None,
+            starts_at=desired,
+            ends_at=target,
+        )
+        session.add(grant)
+        action = AuditAction.CREATE
+    else:
+        changed = created is not None
+        if grant.starts_at > desired:
+            grant.starts_at = desired
+            changed = True
+        if grant.ends_at < target:
+            grant.ends_at = target
+            changed = True
+        if grant.subscription_id is None and created is not None:
+            grant.subscription_id = created.id
+        if not changed:
+            return None
+        action = AuditAction.UPDATE
+    try:
+        async with session.begin_nested():
+            await session.flush()
+    except IntegrityError:
+        return None
+    await audit.record(
+        session,
+        actor=None,
+        action=action,
+        entity_type="launch_campaign_grant",
+        entity_id=grant.id,
+        details={
+            "driver_id": str(locked.id),
+            "kind": GRANT_PRE,
+            "source": source,
+            "starts_at": grant.starts_at.isoformat(),
+            "ends_at": grant.ends_at.isoformat(),
+            "subscription_id": str(created.id) if created is not None else None,
+            "before": before,
+            "reason": REFERENCE,
+        },
+    )
+    return grant
+
+
+async def on_approval(session: AsyncSession, *, driver: Driver) -> None:
+    """**اعتمادُ الكابتن قبل الإطلاق يمنحه آليّاً حتى نهاية الحملة** (قرارُ المالك «ب») — **ولا يُسقط الاعتمادَ خطأٌ هنا**: نقطةُ حفظٍ
+    تبتلعه، والمسحُ يعيد المحاولة. **وما بعد الإطلاق «بلا تغيير»** (البند ٣): أيّامُه السبعةُ يكتبها المسحُ كما كان."""
+    country = await session.scalar(select(User.country_code).where(User.id == driver.user_id))
+    if country is None or driver.first_approved_at is None:
+        return
+    try:
+        async with session.begin_nested():
+            campaign = await get(session, country)
+            if not campaign.is_enabled:
+                return
+            if driver.first_approved_at < await launch_at(session, campaign):
+                await grant_until_end(session, campaign=campaign, driver=driver, source="approval")
+    except (AppError, IntegrityError):
+        return
+
+
+async def _sweep_until_end(session: AsyncSession, campaign: LaunchCampaign, *, batch: int) -> int:
+    """**من اعتُمد قبل الإطلاق ولم تبلغ نافذتُه ما قرّره المالك** — بلا منحة، أو بدايتُها بعد يوم اعتماده، أو نهايتُها قبل النهاية."""
+    from sqlalchemy import and_, func, or_
+
+    floor = await _floor_at(session, campaign)
+    start = await launch_at(session, campaign)
+    target = await pre_ends_at(session, campaign)
+    if floor is None or campaign.pre_launch_ends_on is None or target <= _now():
+        return 0
+    desired = func.greatest(Driver.first_approved_at, floor)
+    drivers = (
+        await session.execute(
+            select(Driver)
+            .join(User, User.id == Driver.user_id)
+            .outerjoin(LaunchCampaignGrant, LaunchCampaignGrant.driver_id == Driver.id)
+            .where(
+                User.country_code == campaign.country_code,
+                Driver.status == DriverStatus.APPROVED,
+                Driver.first_approved_at.is_not(None),
+                Driver.first_approved_at < start,
+                or_(
+                    LaunchCampaignGrant.id.is_(None),
+                    and_(LaunchCampaignGrant.kind == GRANT_PRE, LaunchCampaignGrant.starts_at > desired),
+                    and_(LaunchCampaignGrant.kind == GRANT_PRE, LaunchCampaignGrant.ends_at < target),
+                ),
+            )
+            .order_by(Driver.first_approved_at)
+            .limit(batch)
+        )
+    ).scalars().all()
+    count = 0
+    for driver in drivers:
+        if await grant_until_end(session, campaign=campaign, driver=driver, source="sweep") is not None:
+            count += 1
+    return count
+
+
 async def sweep(session: AsyncSession, now: datetime | None = None, *, batch: int = 200) -> dict[str, int]:
     """**المجدول**: بعد منتصف ليل الإطلاق يمنح من سبقه، ثمّ كلَّ من يُعتمد بعده. **مطفأً أو قبل الإطلاق لا يكتب شيئاً.**"""
     moment = now or _now()
@@ -253,7 +478,12 @@ async def sweep(session: AsyncSession, now: datetime | None = None, *, batch: in
         if not campaign.is_enabled:
             continue
         start = await launch_at(session, campaign)
+        # **قرارُ المالك «ب»**: من سبق الإطلاقَ يُمنح حتى النهاية **قبل الإطلاق وبعده** — ثمّ لا يمرّ عليه المسحُ القديم
+        until_end = campaign.grants_from is not None and campaign.pre_launch_ends_on is not None
+        early = await _sweep_until_end(session, campaign, batch=batch) if until_end else 0
         if moment < start:
+            if early:
+                done[country.value] = early
             continue
         granted = select(LaunchCampaignGrant.driver_id)
         drivers = (
@@ -265,6 +495,7 @@ async def sweep(session: AsyncSession, now: datetime | None = None, *, batch: in
                     Driver.status == DriverStatus.APPROVED,
                     Driver.first_approved_at.is_not(None),
                     Driver.id.not_in(granted),
+                    *([Driver.first_approved_at >= start] if until_end else []),
                 )
                 .order_by(Driver.first_approved_at)
                 .limit(batch)
@@ -285,7 +516,7 @@ async def sweep(session: AsyncSession, now: datetime | None = None, *, batch: in
                 )
             if made is not None:
                 count += 1
-        done[country.value] = count
+        done[country.value] = count + early
     return done
 
 
@@ -300,6 +531,12 @@ class CampaignView:
     zero_commission: bool
     banner: str
     partner_notice: str
+    name: str = "حملة الإطلاق"
+    grants_from: str | None = None
+    max_stacked: int = 1
+    #: **النصوصُ كما حُرّرت** (الفارغُ ⇐ المبنيّ): `banner_ar` · `banner_fr` · `countdown_ar` · `countdown_fr` · `notification_ar` · `notification_fr`
+    texts: dict | None = None
+    countdown: str = ""
     #: `pre_launch` · `granted` · `ended` · `waiting` — حالُ هذا الكبتن (فارغٌ للزائر)
     status: str | None = None
     grant_starts_at: str | None = None
@@ -341,7 +578,16 @@ async def view(session: AsyncSession, country: CountryCode, driver: Driver | Non
         banner = BANNER_UNTIL.format(until=f"{when.day}/{when.month}/{when.year}", post=count_of(campaign.post_launch_free_days, "day"))
     else:
         banner = BANNER.format(pre=count_of(campaign.pre_launch_free_days, "day", after=True), post=count_of(campaign.post_launch_free_days, "day"))
+    texts = {key: str(val) for key, val in (campaign.texts or {}).items() if key in TEXT_KEYS and str(val).strip()}
+    if texts.get("banner_ar"):
+        banner = texts["banner_ar"]
+    countdown = texts.get("countdown_ar") or "باقي {days} يوماً من اشتراكك المجانيّ"
     return CampaignView(
+        name=campaign.name,
+        grants_from=campaign.grants_from.isoformat() if campaign.grants_from else None,
+        max_stacked=int(campaign.max_stacked or 1),
+        texts=texts,
+        countdown=countdown.replace("{days}", str(left)),
         enabled=bool(campaign.is_enabled),
         show_banner=bool(campaign.show_banner),
         launch_date=campaign.launch_date.isoformat(),

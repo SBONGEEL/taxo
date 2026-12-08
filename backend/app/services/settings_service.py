@@ -174,8 +174,16 @@ async def commission_percent_of_driver(
     if await launch_campaign.commission_free(session, driver):
         return Decimal("0.00")
     if driver.commission_percent_from_subscription is not None:
-        return driver.commission_percent_from_subscription
-    return await commission_percent_for(session, country_code)
+        normal = driver.commission_percent_from_subscription
+    else:
+        normal = await commission_percent_for(session, country_code)
+    # **عمولةُ حملةٍ ساريةٍ بلا اشتراك** (مُنشئُ الحملات §١٤٨-ب: «عمولةٌ صفرٌ أو مخفّضةٌ للمدّة») — **الأدنى وحدَه**، فلا ترفع حملةٌ نسبةً أبداً
+    from app.services import captain_campaigns
+
+    override = await captain_campaigns.commission_override_now(session, driver)
+    if override is not None and override < normal:
+        return override.quantize(Decimal("0.01"))
+    return normal
 
 
 async def commission_percent_for(

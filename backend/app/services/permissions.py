@@ -90,6 +90,8 @@ SENSITIVE: frozenset[AdminPermission] = frozenset(
         AdminPermission.LAUNCH_GIFT_GRANT,
         # **والخريطةُ الحيّة** (الأمرُ الثالث/٤) — أسماءٌ ومواقعُ آنيّة: «المالكُ ومن له الصلاحيّة وحدَهم»
         AdminPermission.LIVE_MAP_VIEW,
+        # **و«مال الحملات»** (أمرُ المالك ٢٠٢٦-١٢-٠٨ السادس/ب/٩) — «للمالك أو لطاقمٍ بصلاحيّةٍ منفصلة»: قيمُ الحملات وتفعيلُها
+        AdminPermission.CAMPAIGNS_MONEY,
     }
 )
 

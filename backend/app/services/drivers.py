@@ -491,6 +491,12 @@ async def set_status(
         from app.services import founders
 
         await founders.assign_on_approval(session, driver=driver, actor=actor)
+        # **حملةُ الإطلاق تبدأ يومَ الاعتماد آليّاً** (قرارُ المالك «ب» ٢٠٢٦-١٢-٠٨، §١٤٨-أ) **وحملاتُ «عند الاعتماد»** (§١٤٨-ب) —
+        # بلا زرٍّ لكلِّ كابتن؛ وخطأٌ فيهما لا يُسقط الاعتماد (نقطةُ حفظٍ تبتلعه، والمسحُ يعيد)
+        from app.services import captain_campaigns, launch_campaign
+
+        await launch_campaign.on_approval(session, driver=driver)
+        await captain_campaigns.on_approval(session, driver=driver)
     details: dict[str, str] = {"status": status.value}
     if reason is not None:
         details["reason"] = reason

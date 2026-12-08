@@ -26,7 +26,7 @@ CAMPAIGN_DEFAULTS = True
 
 
 async def _campaign(client: AsyncClient, admin_headers: dict, **body) -> dict:
-    response = await client.patch("/admin/launch-campaign", params={"country_code": "JO"}, json=body, headers=admin_headers)
+    response = await client.patch("/admin/launch-campaign", params={"country_code": "JO"}, json=body, headers=owner_headers)
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -55,11 +55,11 @@ async def test_the_campaign_is_off_and_writes_nothing(
 
 
 async def test_before_and_after_launch_grant_sixty_and_seven_days_with_zero_commission(
-    client: AsyncClient, admin_headers: dict, jordan_settings: None, session_factory
+    client: AsyncClient, admin_headers: dict, owner_headers: dict, jordan_settings: None, session_factory
 ) -> None:
     await ensure_plan(session_factory)
     launch = date.today() - timedelta(days=1)
-    await _campaign(client, admin_headers, is_enabled=True, launch_date=launch.isoformat())
+    await _campaign(client, owner_headers, is_enabled=True, launch_date=launch.isoformat())
     # **بلا اشتراكٍ مدفوع** — فالمنحةُ تبدأ من يومها لا بعد اشتراكٍ قائم
     early = await approved_driver(client, session_factory, subscribed=False)
     late = await approved_driver(
@@ -107,11 +107,11 @@ async def test_before_and_after_launch_grant_sixty_and_seven_days_with_zero_comm
 
 
 async def test_two_concurrent_sweeps_grant_once(
-    client: AsyncClient, admin_headers: dict, jordan_settings: None, session_factory
+    client: AsyncClient, admin_headers: dict, owner_headers: dict, jordan_settings: None, session_factory
 ) -> None:
     await ensure_plan(session_factory)
     launch = date.today() - timedelta(days=1)
-    await _campaign(client, admin_headers, is_enabled=True, launch_date=launch.isoformat())
+    await _campaign(client, owner_headers, is_enabled=True, launch_date=launch.isoformat())
     driver = await approved_driver(client, session_factory, subscribed=False)
     async with session_factory() as session:
         start = await launch_campaign.launch_at(session, await launch_campaign.get(session, CountryCode.JO))

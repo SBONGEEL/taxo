@@ -4536,6 +4536,54 @@ export interface LaunchCampaignAdmin {
   /** **نهايةُ الحملة بتاريخ** (البند ٢١، §١٣٤) — فارغةٌ ⇐ بالأيّام */
   ends_on?: string | null;
   days_left?: number | null;
+  /** **ما صار يُحرَّر** (§١٤٨-أ) */
+  name?: string;
+  grants_from?: string | null;
+  max_stacked?: number;
+  texts?: Record<string, string>;
+  countdown?: string;
+  free_until?: string | null;
+}
+
+/** **حملةٌ من مُنشئ حملات الكباتن** (أمرُ المالك ٢٠٢٦-١٢-٠٨ السادس/ب، §١٤٨-ب) */
+export type CaptainCampaignAudience = "approved_between" | "all_approved" | "founders" | "inactive" | "selected";
+export type CaptainCampaignStatus = "draft" | "active" | "paused" | "ended";
+export interface CaptainCampaign {
+  id: string;
+  name: string;
+  country_code: CountryCode;
+  city_ids: string[];
+  vehicle_categories: string[];
+  starts_on: string;
+  ends_on: string;
+  audience: CaptainCampaignAudience;
+  approved_from: string | null;
+  approved_to: string | null;
+  inactive_days: number | null;
+  selected_driver_ids: string[];
+  free_days: number | null;
+  free_until: string | null;
+  commission_mode: "none" | "zero" | "reduced";
+  commission_percent: string | null;
+  delivery: "on_approval" | "at_start" | "manual";
+  texts: Record<string, string>;
+  status: CaptainCampaignStatus;
+  tracking_code: string;
+  copied_from: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export interface CaptainCampaignPreview {
+  eligible: number;
+  already_granted: number;
+  over_stack_limit: number;
+  would_grant: number;
+}
+export interface CaptainCampaignResults {
+  granted: number;
+  by_source: Record<string, number>;
+  active_now: number;
+  tracking_code: string;
 }
 
 /** **التجربةُ الجافّة لمحاذاة نهاية الحملة** (البند ٢١) */

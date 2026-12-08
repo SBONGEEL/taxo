@@ -112,6 +112,8 @@ async def test_the_twelve_are_declared_and_admin_holds_them_all() -> None:
         "live_map.view",
         # **«التسويق»** (أمرُ ٢٠٢٦-١٢-٠٨، البند ١٣) — تُمنح وحدَها أو مع غيرها، ولا تكتب قيمةَ مال
         "marketing.manage",
+        # **«مال الحملات»** (الأمرُ السادس/ب/٩، §١٤٨) — حسّاسة: قيمُ الحملات وتفعيلُها «للمالك أو لطاقمٍ بصلاحيّةٍ منفصلة»
+        "campaigns.money",
     }
     assert permissions_service.DEFAULTS[UserRole.ADMIN] == (
         permissions_service.ALL - permissions_service.SENSITIVE
@@ -128,6 +130,7 @@ async def test_the_twelve_are_declared_and_admin_holds_them_all() -> None:
         AdminPermission.DRIVERS_EXCEPTIONAL,
         AdminPermission.LAUNCH_GIFT_GRANT,
         AdminPermission.LIVE_MAP_VIEW,
+        AdminPermission.CAMPAIGNS_MONEY,
     }
     assert permissions_service.DEFAULTS[UserRole.SUPPORT] == {
         AdminPermission.READ_ONLY,

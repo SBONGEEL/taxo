@@ -987,6 +987,18 @@ async def publish_founder_anniversary(session: AsyncSession, redis: Redis, *, dr
     )
 
 
+async def publish_captain_campaign(
+    session: AsyncSession, redis: Redis, *, driver_user_id: uuid.UUID, title: str, body: str, campaign_id: uuid.UUID
+) -> None:
+    """**«مُنحت حملة»** (مُنشئُ حملات الكباتن §١٤٨-ب) — نصُّ الإشعار كتبه التسويقُ في الحملة نفسِها؛ و`data` معرّفٌ لا جملة."""
+    await _safe_notify(
+        session,
+        redis,
+        user_id=driver_user_id,
+        message=PushMessage(title=title, body=body, data={"type": "captain_campaign", "campaign_id": str(campaign_id)}),
+    )
+
+
 async def publish_taxo_card_topup(
     session: AsyncSession, redis: Redis, *, user_id: uuid.UUID, amount: str, currency: str
 ) -> None:

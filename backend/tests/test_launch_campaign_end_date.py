@@ -32,13 +32,13 @@ async def _owner() -> dict:
 
 
 async def test_preview_writes_nothing_align_extends_and_never_shortens(
-    client: AsyncClient, admin_headers: dict, jordan_settings: None, session_factory
+    client: AsyncClient, admin_headers: dict, owner_headers: dict, jordan_settings: None, session_factory
 ) -> None:
     await ensure_plan(session_factory)
     launch = date.today() - timedelta(days=1)
     made = await client.patch(
         "/admin/launch-campaign", params={"country_code": "JO"},
-        json={"is_enabled": True, "launch_date": launch.isoformat(), "pre_launch_free_days": 10}, headers=admin_headers,
+        json={"is_enabled": True, "launch_date": launch.isoformat(), "pre_launch_free_days": 10}, headers=owner_headers,
     )
     assert made.status_code == 200, made.text
     short = await approved_driver(client, session_factory, subscribed=False)

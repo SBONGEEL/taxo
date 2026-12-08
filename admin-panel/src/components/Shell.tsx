@@ -209,6 +209,7 @@ export const GROUPS: NavGroup[] = [
       { label: "الإحالات", icon: "share", to: "/referrals", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "اللافتات", icon: "image", to: "/marketing/banners", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "النتائج", icon: "insights", to: "/marketing/results", permission: MARKETING, marketing: true, hub: "marketing" },
+      { label: "حملات الكباتن", icon: "workspace_premium", to: "/marketing/captain-campaigns", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "المهامّ والمستويات", icon: "star", to: "/levels", adminOnly: true, hub: "loyalty" },
       { label: "أهداف الكباتن", icon: "trophy", to: "/driver-goals", adminOnly: true, hub: "loyalty" },
       { label: "النقاط والولاء", icon: "card_membership", to: "/points", adminOnly: true, hub: "loyalty" },

@@ -10,7 +10,10 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
+from typing import Any
+
 from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -29,6 +32,7 @@ class LaunchCampaign(UUIDMixin, TimestampMixin, Base):
             "pre_launch_free_days BETWEEN 0 AND 365 AND post_launch_free_days BETWEEN 0 AND 365",
             name="launch_campaign_days",
         ),
+        CheckConstraint("max_stacked BETWEEN 1 AND 5", name="launch_campaign_max_stacked"),
     )
 
     country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=False)
@@ -44,6 +48,15 @@ class LaunchCampaign(UUIDMixin, TimestampMixin, Base):
     #: آخر دقيقةٍ من هذا اليوم بتوقيت الدولة. فارغٌ ⇐ `pre_launch_free_days` كما كان. **ويضبطه المالكُ وحدَه** بمعاينةٍ (`align`)
     pre_launch_ends_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     show_banner: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
+    #: **اسمُ الحملة** يُحرَّر من اللوحة (أمرُ المالك ٢٠٢٦-١٢-٠٨ السادس/ب/٦، SPEC §١٤٨)
+    name: Mapped[str] = mapped_column(String(120), nullable=False, default="حملة الإطلاق", server_default="حملة الإطلاق")
+    #: **أقدمُ بدايةٍ لمنحة من اعتُمد قبل الإطلاق** (قرارُ المالك «ب» ٢٠٢٦-١٢-٠٨): المنحةُ تبدأ يومَ اعتماده ولا أقدمَ من هذا اليوم،
+    #: وتنتهي بنهاية الحملة. **فارغٌ ⇐ السلوكُ الأوّل** (المنحةُ تبدأ يومَ الإطلاق ويمنحها المسحُ بعده)
+    grants_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    #: **نصوصُ الشريط والعدّاد والإشعار** بالعربيّة والفرنسيّة (`banner_ar` · `banner_fr` · `countdown_ar` …) — الفارغُ ⇐ النصُّ المبنيّ
+    texts: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    #: **أقصى حملاتٍ ساريةٍ معاً لكابتنٍ واحد** في هذه الدولة (البند ٨) — يضبطه المالك؛ وحملةُ الإطلاق تُحسب منها
+    max_stacked: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default=text("1"))
 
 
 class LaunchCampaignGrant(UUIDMixin, TimestampMixin, Base):

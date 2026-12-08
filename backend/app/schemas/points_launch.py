@@ -164,6 +164,12 @@ class LaunchCampaignOut(BaseModel):
     free_until: str | None = None
     days_left: int | None = None
     ends_on: str | None = None
+    #: **ما صار يُحرَّر** (§١٤٨-أ): الاسم، أقدمُ بداية، الحدّ، النصوص — **والعدّادُ بنصّه بعد التعويض**
+    name: str = "حملة الإطلاق"
+    grants_from: str | None = None
+    max_stacked: int = 1
+    texts: dict[str, str] = Field(default_factory=dict)
+    countdown: str = ""
 
 
 class LaunchAlignIn(BaseModel):
@@ -189,6 +195,10 @@ class LaunchCampaignPatch(BaseModel):
     post_launch_free_days: int | None = Field(default=None, ge=0, le=365)
     zero_commission: bool | None = None
     show_banner: bool | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    grants_from: date | None = None
+    max_stacked: int | None = Field(default=None, ge=1, le=5)
+    texts: dict[str, str] | None = None
 
 
 class LaunchGrantRow(BaseModel):

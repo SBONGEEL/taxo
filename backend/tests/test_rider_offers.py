@@ -79,7 +79,7 @@ async def test_after_the_free_period_the_company_bears_the_first_ride_discount(
 
 
 async def test_in_the_free_period_the_captain_bears_it_and_the_fare_itself_drops(
-    client: AsyncClient, jordan_settings: None, admin_headers: dict, session_factory
+    client: AsyncClient, jordan_settings: None, admin_headers: dict, owner_headers: dict, session_factory
 ) -> None:
     # **والقاعدةُ بمفتاحها** (أمرُ المالك الحادي عشر ٢٠٢٦-١١-٢٥) — منفصلةٌ عن إشعال الحملة
     await enable_features(session_factory, "promo_codes_enabled", "launch_captain_bears_discounts")
@@ -89,7 +89,7 @@ async def test_in_the_free_period_the_captain_bears_it_and_the_fare_itself_drops
         "/admin/launch-campaign",
         params={"country_code": "JO"},
         json={"is_enabled": True, "launch_date": (date.today() + timedelta(days=30)).isoformat()},
-        headers=admin_headers,
+        headers=owner_headers,
     )
     assert campaign.status_code == 200, campaign.text
     driver = await approved_driver(client, session_factory, DRIVER)
@@ -123,7 +123,7 @@ async def test_a_second_ride_gets_no_first_ride_offer(client: AsyncClient, jorda
 
 
 async def test_the_campaign_on_and_the_captain_rule_off_leaves_the_discount_on_the_company(
-    client: AsyncClient, jordan_settings: None, admin_headers: dict, session_factory
+    client: AsyncClient, jordan_settings: None, admin_headers: dict, owner_headers: dict, session_factory
 ) -> None:
     """**أمرُ المالك الحادي عشر (٢٠٢٦-١١-٢٥)**: الحملةُ تُشعَل **وقاعدةُ «يتحمّل الكبتنُ الخصم» مطفأةٌ حتى ينشر الشروط** — فإشعالُ الحملة
     وحدَه لا يُحمِّل كبتناً في فترته المجّانية خصماً: الدافعُ ما اختاره العرض، والأجرةُ لا سطرَ «خصم عرض» فيها."""
@@ -133,7 +133,7 @@ async def test_the_campaign_on_and_the_captain_rule_off_leaves_the_discount_on_t
         "/admin/launch-campaign",
         params={"country_code": "JO"},
         json={"is_enabled": True, "launch_date": (date.today() + timedelta(days=30)).isoformat()},
-        headers=admin_headers,
+        headers=owner_headers,
     )
     assert campaign.status_code == 200, campaign.text
     driver = await approved_driver(client, session_factory, DRIVER)

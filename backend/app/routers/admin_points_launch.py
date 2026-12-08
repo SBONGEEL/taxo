@@ -10,7 +10,8 @@ from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, Query, status
 
-from app.core.deps import DbSession, OwnerUser, RedisDep, SettingsWriter, StaffUser
+from app.core.deps import CampaignEditor, CampaignMoney, DbSession, RedisDep, SettingsWriter, StaffUser
+from app.core.exceptions import PermissionDenied
 from app.models.enums import CountryCode
 from app.schemas.points_launch import (
     CaptainDiscountsOut,
@@ -104,9 +105,18 @@ async def get_launch_campaign(_staff: StaffUser, session: DbSession, country_cod
 
 @router.patch("/launch-campaign", response_model=LaunchCampaignOut)
 async def update_launch_campaign(
-    payload: LaunchCampaignPatch, admin: SettingsWriter, session: DbSession, country_code: CountryCode = Query()
+    payload: LaunchCampaignPatch, admin: CampaignEditor, session: DbSession, country_code: CountryCode = Query()
 ) -> LaunchCampaignOut:
-    await launch_campaign.update(session, country=country_code, changes=payload.model_dump(exclude_none=True), actor=admin)
+    """**النصوصُ والاسمُ للتسويق، والقيمُ** (الأيّام، العمولة، التواريخ، الإشعال، الحدّ) **لـ«مال الحملات» وحدَها** (§١٤٨/٩).
+    **ويسري التعديلُ على المنح القادمة وحدَها** — ما مُنح لا يُمسّ، ولا يُقصَّر أحد."""
+    from app.services import captain_campaigns
+
+    changes = payload.model_dump(exclude_none=True)
+    current = await launch_campaign.get(session, country_code)
+    touched = {key for key, value in changes.items() if key in launch_campaign.MONEY_FIELDS and getattr(current, key) != value}
+    if touched and not await captain_campaigns.can_money(session, admin):
+        raise PermissionDenied("قيمُ الحملة (الأيّام والعمولة والتواريخ والإشعال) لصلاحيّة «مال الحملات» وحدَها")
+    await launch_campaign.update(session, country=country_code, changes=changes, actor=admin)
     view = await launch_campaign.view(session, country_code)
     await session.commit()
     return LaunchCampaignOut.model_validate(view, from_attributes=True)
@@ -114,7 +124,7 @@ async def update_launch_campaign(
 
 @router.post("/launch-campaign/align/preview", response_model=LaunchAlignOut)
 async def preview_launch_alignment(
-    payload: LaunchAlignIn, _owner: OwnerUser, session: DbSession, country_code: CountryCode = Query()
+    payload: LaunchAlignIn, _owner: CampaignMoney, session: DbSession, country_code: CountryCode = Query()
 ) -> LaunchAlignOut:
     """**التجربةُ الجافّة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢١): كم كابتناً، وكم منحةً تُمدّ، وكم تبقى — بلا كتابة."""
     plan = await launch_campaign.align_preview(session, country_code, payload.ends_on)
@@ -123,9 +133,9 @@ async def preview_launch_alignment(
 
 @router.post("/launch-campaign/align", response_model=LaunchAlignOut)
 async def apply_launch_alignment(
-    payload: LaunchAlignIn, owner: OwnerUser, session: DbSession, country_code: CountryCode = Query()
+    payload: LaunchAlignIn, owner: CampaignMoney, session: DbSession, country_code: CountryCode = Query()
 ) -> LaunchAlignOut:
-    """**الكتابةُ للمالك وحدَه بعد المعاينة** (المطلقةُ الثانية): نهايةٌ بتاريخ، ويُمدّ القائمُ إليها ولا يُقصَّر أحد."""
+    """**الكتابةُ للمالك ولـ«مال الحملات» بعد المعاينة** (§١٤٨/٩) (المطلقةُ الثانية): نهايةٌ بتاريخ، ويُمدّ القائمُ إليها ولا يُقصَّر أحد."""
     plan = await launch_campaign.align(session, country=country_code, ends_on=payload.ends_on, actor=owner)
     await session.commit()
     return LaunchAlignOut.model_validate(plan, from_attributes=True)

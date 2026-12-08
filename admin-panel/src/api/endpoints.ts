@@ -3288,6 +3288,25 @@ export const previewLaunchAlign = (country: CountryCode, endsOn: string) =>
 export const applyLaunchAlign = (country: CountryCode, endsOn: string) =>
   api.post<LaunchAlignPlan>(`/admin/launch-campaign/align?country_code=${country}`, { ends_on: endsOn });
 
+// ------------------------------------------------------------ مُنشئُ حملات الكباتن (أمرُ المالك ٢٠٢٦-١٢-٠٨ السادس/ب، §١٤٨-ب)
+
+type CC = import("@/api/types").CaptainCampaign;
+export const getCampaignAccess = () => api.get<{ money: boolean }>("/admin/captain-campaigns/access");
+export const listCaptainCampaigns = (country: CountryCode) =>
+  api.get<CC[]>("/admin/captain-campaigns", { query: { country_code: country } });
+export const createCaptainCampaign = (body: Record<string, unknown>) => api.post<CC>("/admin/captain-campaigns", body);
+export const copyCaptainCampaign = (id: string) => api.post<CC>(`/admin/captain-campaigns/${id}/copy`);
+export const updateCaptainCampaign = (id: string, body: Record<string, unknown>) =>
+  api.patch<CC>(`/admin/captain-campaigns/${id}`, body);
+export const setCaptainCampaignStatus = (id: string, status: string) =>
+  api.post<CC>(`/admin/captain-campaigns/${id}/status`, { status });
+export const previewCaptainCampaign = (id: string) =>
+  api.get<import("@/api/types").CaptainCampaignPreview>(`/admin/captain-campaigns/${id}/preview`);
+export const grantCaptainCampaign = (id: string, driverId: string) =>
+  api.post<unknown>(`/admin/captain-campaigns/${id}/grants`, { driver_id: driverId });
+export const captainCampaignResults = (id: string) =>
+  api.get<import("@/api/types").CaptainCampaignResults>(`/admin/captain-campaigns/${id}/results`);
+
 export const getRiderPerks = (country: CountryCode) =>
   api.get<RiderPerks>(`/admin/rider-offers/perks?country_code=${country}`);
 export const updateRiderPerks = (country: CountryCode, payload: Record<string, unknown>) =>

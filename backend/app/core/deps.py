@@ -300,6 +300,19 @@ def _any_perm(*permissions: "AdminPermission"):
 MarketingManager = Annotated[User, _any_perm(AdminPermission.MARKETING_MANAGE, AdminPermission.GROWTH_MANAGE)]
 #: البانراتُ في إعدادات المتجر كانت `settings.write` — ويملكها التسويقُ معها
 MarketingOrSettings = Annotated[User, _any_perm(AdminPermission.MARKETING_MANAGE, AdminPermission.SETTINGS_WRITE)]
+# **الحملات** (أمرُ المالك ٢٠٢٦-١٢-٠٨ السادس/ب/٩، §١٤٨): **يدخل** من يملك التسويقَ أو النموَّ أو الإعداداتِ أو «مال الحملات»، **والقيمُ
+# والتفعيلُ داخل الخدمة لـ«مال الحملات» وحدَها** (`captain_campaigns.can_money`) — فالبابُ واحدٌ والفرزُ حقلاً حقلاً
+CampaignEditor = Annotated[
+    User,
+    _any_perm(
+        AdminPermission.MARKETING_MANAGE,
+        AdminPermission.GROWTH_MANAGE,
+        AdminPermission.SETTINGS_WRITE,
+        AdminPermission.CAMPAIGNS_MONEY,
+    ),
+]
+#: **«مال الحملات»** — والمالكُ يملكها بـ`ALL`
+CampaignMoney = Annotated[User, _perm(AdminPermission.CAMPAIGNS_MONEY)]
 #: **قراءةُ الجمهور**: قارئُ القوائم كما كان، **أو التسويق** — ويُعطى التسويقُ وحدَه العددَ بلا صفوف (البند ١٣: «لا بياناتٍ شخصيّة»)
 AudienceReader = Annotated[User, _any_perm(AdminPermission.READ_ONLY, AdminPermission.MARKETING_MANAGE)]
 AudienceSender = Annotated[User, _any_perm(AdminPermission.USERS_MANAGE, AdminPermission.MARKETING_MANAGE)]

@@ -327,6 +327,12 @@ async def admin_headers(_clean_state: None) -> dict[str, str]:
 
 
 @pytest.fixture
+async def owner_headers(_clean_state: None) -> dict[str, str]:
+    """**المالك** — يملك كلَّ صلاحيّةٍ ومعها الحسّاسة (`campaigns.money` لقيم الحملات، §١٤٨/٩)."""
+    return await _staff_headers("owner", "+962790000078", "مالك الاختبار")
+
+
+@pytest.fixture
 async def support_headers(_clean_state: None) -> dict[str, str]:
     return await _staff_headers("support", "+962790000002", "دعم الاختبار")
 

@@ -107,7 +107,7 @@ async def test_two_undos_of_one_batch_cancel_it_once(
 
 @pytest.mark.usefixtures("jordan_settings")
 async def test_two_aligns_at_once_never_shorten_a_grant(
-    client: AsyncClient, admin_headers: dict, session_factory
+    client: AsyncClient, admin_headers: dict, owner_headers: dict, session_factory
 ) -> None:
     from tests.helpers import ensure_plan
 
@@ -115,7 +115,7 @@ async def test_two_aligns_at_once_never_shorten_a_grant(
     launch = date.today() - timedelta(days=1)
     made = await client.patch(
         "/admin/launch-campaign", params={"country_code": "JO"},
-        json={"is_enabled": True, "launch_date": launch.isoformat(), "pre_launch_free_days": 10}, headers=admin_headers,
+        json={"is_enabled": True, "launch_date": launch.isoformat(), "pre_launch_free_days": 10}, headers=owner_headers,
     )
     assert made.status_code == 200, made.text
     captain = await approved_driver(client, session_factory, subscribed=False)
