@@ -143,3 +143,95 @@ async def update(
     return VehicleUpdateResult(
         vehicle=vehicle, approval_reverted=reverts, driver_status=driver.status
     )
+
+
+# ═══════════════════ تصحيحُ المشرف لهويّة المركبة (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثالث/١ — SPEC §١٤٢)
+#
+# **بابٌ ثانٍ إلى حقول الهويّة، وليس طريقاً ثانياً إلى سقوط الاعتماد**: الكابتنُ يغيّر ما شهدت عليه الورقةُ فيُراجَع، **والمشرفُ يصحّح
+# المركبةَ لتطابق الورقة** — فلا يُسقط اعتماداً ولا يمسّ الفئة. **والفئةُ قرارٌ منفصل** (أمرُه بحرفه): إن دلّ الجديدُ على فئةٍ غيرِ فئتها
+# **يُقال ذلك تحذيراً** ولا تُغيَّر هي ولا تأكيدُها.
+#
+# **وقفلُ صفِّ المركبة وحدَه** قبل القراءة: لا صفَّ قبله ولا بعده، فلا يدخل ترتيبَ الأقفال — وتعديلُ الكابتن (قفلُ صفِّه ثم كتابةُ المركبة)
+# ينتظره أو ينتظر هو ذاك، ولا دورة.
+
+#: **مصدرُ التصحيح** — يُكتب في التدقيق: يدويٌّ من الملفّ، أو «صُحّح من الوثائق» (الأمرُ الثاني)
+IDENTITY_SOURCES = ("manual", "documents")
+
+
+@dataclass
+class IdentityResult:
+    vehicle: Vehicle
+    changes: dict
+    current_category: str
+    suggested_category: str | None
+    suggestion_reason: str
+
+
+async def staff_correct_identity(
+    session: AsyncSession,
+    *,
+    actor,
+    driver_id: uuid.UUID,
+    vehicle_id: uuid.UUID,
+    make: str,
+    model: str,
+    year: int,
+    source: str = "manual",
+    reason: str | None = None,
+    dry_run: bool = False,
+) -> IdentityResult:
+    """يصحّح الشركةَ والطرازَ والسنة، ويعيد الفئةَ المقترحةَ للجديد **تحذيراً لا تعييناً**. `dry_run`: يحسب ولا يكتب."""
+    from app.models.enums import AuditAction
+    from app.models.user import User
+    from app.services import audit, catalog, categories
+
+    if source not in IDENTITY_SOURCES:
+        raise ValueError(source)
+    row = (
+        await session.execute(
+            select(Vehicle, User.country_code)
+            .join(Driver, Driver.id == Vehicle.driver_id)
+            .join(User, User.id == Driver.user_id)
+            .where(Vehicle.id == vehicle_id, Vehicle.driver_id == driver_id)
+            .with_for_update(of=Vehicle)
+            .execution_options(populate_existing=True)
+        )
+    ).first()
+    if row is None:
+        raise NotFound("لا مركبةَ بهذا المعرّف لهذا الكابتن")
+    vehicle, country = row[0], row[1]
+    # **«أخرى» تمرّ بفحص التكرار** (أمرُه): اسمٌ مكرَّرٌ بإملاءٍ آخر يُحفظ باسم القائمة — والبابُ نفسُه الذي يمرّ به التسجيل
+    if dry_run:
+        make_c, model_c = make.strip(), model.strip()
+        found_make = await catalog.find_make(session, make_c)
+        if found_make is not None:
+            make_c = catalog.display_name(found_make, make_c)
+            found_model = await catalog.find_model(session, found_make, model_c)
+            if found_model is not None:
+                model_c = catalog.display_name(found_model, model_c)
+    else:
+        make_c, model_c = await catalog.canonical_vehicle(session, make, model)
+    before = {"make": vehicle.make, "model": vehicle.model, "year": vehicle.year}
+    after = {"make": make_c, "model": model_c, "year": year}
+    changes = {key: {"before": before[key], "after": after[key]} for key in before if before[key] != after[key]}
+    # **الاقتراحُ على المركبة بعد التصحيح** — تُبنى نسخةٌ عابرةٌ لا تلمس الصفّ
+    probe = Vehicle(make=make_c, model=model_c, year=year, category=vehicle.category)
+    suggested, why = await categories.suggest(session, country, probe)
+    if changes and not dry_run:
+        vehicle.make, vehicle.model, vehicle.year = make_c, model_c, year
+        await audit.record(
+            session,
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity_type="vehicle_identity",
+            entity_id=vehicle.id,
+            changes=changes,
+            details={
+                "driver_id": str(driver_id),
+                "source": "صُحّح من الوثائق" if source == "documents" else "تعديلٌ من الملفّ",
+                "reason": (reason or "").strip()[:300] or None,
+                "category": vehicle.category,
+                "suggested_category": suggested,
+            },
+        )
+    return IdentityResult(vehicle, changes, vehicle.category, suggested, why)

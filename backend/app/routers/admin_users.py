@@ -97,6 +97,7 @@ from app.schemas.debt import (
 )
 from app.schemas.account import PendingDeletionRow
 from app.services import account_deletion, deactivation
+from app.services import vehicles as vehicles_service
 from app.services import permissions as permissions_service
 from app.services import (
     admin_search,
@@ -1015,6 +1016,72 @@ async def list_driver_vehicles(
         .order_by(Vehicle.created_at.desc())
     )
     return [VehicleOut.model_validate(row) for row in rows]
+
+
+class VehicleIdentityIn(BaseModel):
+    """**تصحيحُ هويّة المركبة** (SPEC §١٤٢) — الشركةُ والطرازُ من قائمة التسجيل أو «أخرى» بنصٍّ حرّ، والسنة."""
+
+    make: str = Field(min_length=1, max_length=60)
+    model: str = Field(min_length=1, max_length=60)
+    year: int = Field(ge=1990, le=2100)
+    reason: str | None = Field(default=None, max_length=300)
+
+
+class VehicleIdentityOut(BaseModel):
+    vehicle: VehicleOut
+    #: ما تغيّر فعلاً — `{"model": {"before": …, "after": …}}`؛ فارغٌ: لا شيء
+    changes: dict
+    saved: bool
+    current_category: str
+    #: **الفئةُ التي يدلّ عليها الجديد** — فارغٌ: لا إرشادَ مكتوب. **تحذيرٌ لا تعيين**: الفئةُ لا تتغيّر من هنا
+    suggested_category: str | None
+    suggestion_reason: str
+    category_warning: bool
+
+
+@router.put("/drivers/{driver_id}/vehicles/{vehicle_id}/identity", response_model=VehicleIdentityOut)
+async def correct_vehicle_identity(
+    driver_id: uuid.UUID,
+    vehicle_id: uuid.UUID,
+    payload: VehicleIdentityIn,
+    admin: UsersManager,
+    session: DbSession,
+    dry_run: bool = Query(False),
+) -> VehicleIdentityOut:
+    """**المشرفُ يصحّح شركةَ المركبة وطرازَها وسنتَها** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثالث/١).
+
+    **لا يُسقط اعتماداً ولا يغيّر الفئة**: تصحيحٌ لتطابق الورقة، لا تغييرٌ لما شهدت عليه. **والفئةُ قرارٌ منفصل** — يُعاد اقتراحُها للجديد
+    تحذيراً (`category_warning`)، ويُعيَّن من «الفئة» في الملفّ نفسِه. `dry_run=true` يعاين ولا يكتب (التحذيرُ قبل الحفظ).
+    """
+    result = await vehicles_service.staff_correct_identity(
+        session,
+        actor=admin,
+        driver_id=driver_id,
+        vehicle_id=vehicle_id,
+        make=payload.make,
+        model=payload.model,
+        year=payload.year,
+        reason=payload.reason,
+        dry_run=dry_run,
+    )
+    saved = bool(result.changes) and not dry_run
+    # **المعاينةُ تُقرأ قبل التراجع** — والتراجعُ يحرّر قفلَ الصفّ ويُسقط ما أضافته المعاينة (لا شيء)
+    vehicle_out = VehicleOut.model_validate(result.vehicle)
+    if saved:
+        await session.commit()
+        await session.refresh(result.vehicle)
+        vehicle_out = VehicleOut.model_validate(result.vehicle)
+    else:
+        await session.rollback()
+    return VehicleIdentityOut(
+        vehicle=vehicle_out,
+        changes=result.changes,
+        saved=saved,
+        current_category=result.current_category,
+        suggested_category=result.suggested_category,
+        suggestion_reason=result.suggestion_reason,
+        category_warning=result.suggested_category is not None and result.suggested_category != result.current_category,
+    )
 
 
 @router.get("/drivers/{driver_id}/documents", response_model=DriverDocumentsOut)

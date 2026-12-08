@@ -184,6 +184,10 @@ def _display(row: VehicleMake | VehicleModel, typed: str) -> str:
     return (row.name_en or row.name_ar) if is_latin else row.name_ar
 
 
+#: **الاسمُ كما يُحفظ** — لبابٍ يعاين قبل أن يكتب (تصحيحُ المشرف، `vehicles.staff_correct_identity`)
+display_name = _display
+
+
 async def canonical_vehicle(session: AsyncSession, make_typed: str, model_typed: str) -> tuple[str, str]:
     """**يوحّد ما كتبه الكابتن مع القائمة، ويضيف إليها ما ليس فيها** — ويعيد (الشركة، الطراز) كما تُحفظ في المركبة.
 

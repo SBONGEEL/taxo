@@ -2506,6 +2506,21 @@ export const setVehicleAttributes = (
   payload: { body_type: VehicleBodyType | null; fuel: VehicleFuel | null; seats: number | null },
 ) => api.patch<Vehicle>(`/admin/drivers/${driverId}/vehicles/${vehicleId}/attributes`, payload);
 
+/** **قائمةُ السيّارات كما يراها التسجيل** — الظاهرةُ وحدَها (SPEC §١٤٢: «نفسُ قائمة التسجيل»). */
+export const signupVehicleCatalog = () => api.get<import("@/api/types").CatalogMake[]>("/catalog/vehicles", { anonymous: true });
+
+/** **تصحيحُ هويّة المركبة** (SPEC §١٤٢) — `dryRun` يعاين ولا يكتب؛ **والفئةُ لا تتغيّر من هنا** (تحذيرٌ وحدَه). */
+export const correctVehicleIdentity = (
+  driverId: string,
+  vehicleId: string,
+  payload: { make: string; model: string; year: number; reason?: string | null },
+  dryRun = false,
+) =>
+  api.put<import("@/api/types").VehicleIdentityResult>(
+    `/admin/drivers/${driverId}/vehicles/${vehicleId}/identity${dryRun ? "?dry_run=true" : ""}`,
+    payload,
+  );
+
 /** **الفئةُ المقترحة** من الطراز والسنة وإرشادِ الفئتين (§٩١-ب/٥) — اقتراحٌ يؤكّده المشرف. */
 export const getCategorySuggestion = (driverId: string, vehicleId: string) =>
   api.get<CategorySuggestion>(`/admin/drivers/${driverId}/vehicles/${vehicleId}/category-suggestion`);

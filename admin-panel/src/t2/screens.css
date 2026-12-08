@@ -1064,3 +1064,13 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
   }
   .ad-flag-list > li:is(:hover, :focus-within, :active) .ad-flag-hint { display: block; -webkit-line-clamp: unset; }
 }
+
+/* **تصحيحُ هويّة المركبة** (SPEC §١٤٢) — ثلاثةُ حقولٍ في سطرٍ على الحاسوب وعمودان على الهاتف، والتحذيرُ بلون التنبيه */
+.ad-veh-edit { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.ad-veh-edit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ad-veh-preview ul { margin: 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.6; }
+.ad-veh-warn { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--warn-bg, #fff4e0); color: var(--warn-ink, #8a4b00); font-size: 12.5px; line-height: 1.6; }
+@media (max-width: 639px) {
+  .ad-veh-edit-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ad-veh-edit-grid > :last-child { grid-column: 1 / -1; }
+}

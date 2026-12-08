@@ -4725,3 +4725,22 @@ export interface LaunchGift {
   /** **عمولتُها مجمَّدةٌ صفراً؟** — من الحملة في الخادم */
   zero_commission: boolean;
 }
+
+/** **قائمةُ السيّارات العامّة** (`GET /catalog/vehicles`) — ما يختار منه الكابتنُ في التسجيل. */
+export interface CatalogMake {
+  id: string;
+  name_ar: string;
+  name_en: string | null;
+  models: { id: string; name_ar: string; name_en: string | null }[];
+}
+
+/** **نتيجةُ تصحيح هويّة المركبة** (SPEC §١٤٢). */
+export interface VehicleIdentityResult {
+  vehicle: Vehicle;
+  changes: Record<string, { before: string | number; after: string | number }>;
+  saved: boolean;
+  current_category: string;
+  suggested_category: string | null;
+  suggestion_reason: string;
+  category_warning: boolean;
+}

@@ -6,10 +6,11 @@
  * الشجرة (`ARCHITECTURE.md`: «passing the latter silently returns zero»).
  */
 
-import { LIVE_MAP_VIEW, useHolds } from "@/lib/permissions";
+import { LIVE_MAP_VIEW, USERS_MANAGE, useHolds } from "@/lib/permissions";
 import { useEffect, useRef, useState } from "react";
 
 import {
+  correctVehicleIdentity,
   getCategorySuggestion,
   getDriverLiveRide,
   listAdvances,
@@ -18,8 +19,18 @@ import {
   listSubscriptions,
   setVehicleAttributes,
   setVehicleCategory,
+  signupVehicleCatalog,
 } from "@/api/endpoints";
-import type { CategorySuggestion, DriverLiveRide, Vehicle, VehicleBodyType, VehicleCategory, VehicleFuel } from "@/api/types";
+import type {
+  CatalogMake,
+  CategorySuggestion,
+  DriverLiveRide,
+  Vehicle,
+  VehicleBodyType,
+  VehicleCategory,
+  VehicleFuel,
+  VehicleIdentityResult,
+} from "@/api/types";
 import { Button } from "@/components/ui/Button";
 import { Field, Select } from "@/components/ui/Field";
 import { ErrorNote } from "@/components/ui/Feedback";
@@ -70,10 +81,10 @@ export function VehiclesSection({ driverId }: { driverId: string }) {
     <ProfileSection
       title="المركبة"
       icon="directions_car"
-      hint="يكتبها صاحبُها من تطبيقه، وتحريرُ هوّيتها يُسقط اعتمادَه إلى «بانتظار المراجعة» — فلا تُحرَّر من هنا."
+      hint="يكتبها صاحبُها من تطبيقه، وتحريرُه هوّيتَها يُسقط اعتمادَه. والمشرفُ يصحّح الصنعَ والطرازَ والسنةَ لتطابق الوثيقة — بلا إسقاطٍ ولا تغييرِ فئة."
       load={load}
     >
-      {(rows) => (
+      {(rows, reload) => (
         <>
           {rows.length === 0 ? (
             <p className="ad-mini-empty">
@@ -108,6 +119,9 @@ export function VehiclesSection({ driverId }: { driverId: string }) {
                 />
               ))}
               {rows.map((vehicle) => (
+                <VehicleIdentityEdit key={`id-${vehicle.id}`} driverId={driverId} vehicle={vehicle} onSaved={reload} />
+              ))}
+              {rows.map((vehicle) => (
                 <VehicleCategoryControl key={`cat-${vehicle.id}`} driverId={driverId} vehicle={vehicle} />
               ))}
               {rows.map((vehicle) => (
@@ -118,6 +132,129 @@ export function VehiclesSection({ driverId }: { driverId: string }) {
         </>
       )}
     </ProfileSection>
+  );
+}
+
+const FIELD_LABEL: Record<string, string> = { make: "الصنع", model: "الطراز", year: "السنة" };
+
+/** **تصحيحُ الصنع والطراز والسنة** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثالث/١ — SPEC §١٤٢). من قائمة التسجيل نفسِها بالبحث، **أو اسمٌ غيرُ موجودٍ
+ *  («أخرى») يمرّ بفحص التكرار في الخادم**. يُعايَن أوّلاً: ما يتغيّر، **وتحذيرٌ إن دلّ الجديدُ على فئةٍ أخرى — والفئةُ لا تتغيّر من هنا**.
+ *  لا يُسقط الاعتماد، ويُدقَّق (من، ومتى، والقديمُ والجديد). */
+function VehicleIdentityEdit({ driverId, vehicle, onSaved }: { driverId: string; vehicle: Vehicle; onSaved: () => void }) {
+  const allowed = useHolds(USERS_MANAGE);
+  const [open, setOpen] = useState(false);
+  const [catalog, setCatalog] = useState<CatalogMake[]>([]);
+  const [make, setMake] = useState(vehicle.make);
+  const [model, setModel] = useState(vehicle.model);
+  const [year, setYear] = useState(String(vehicle.year));
+  const [reason, setReason] = useState("");
+  const [preview, setPreview] = useState<VehicleIdentityResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open && catalog.length === 0) void signupVehicleCatalog().then(setCatalog).catch(() => undefined);
+  }, [open, catalog.length]);
+  useEffect(() => setPreview(null), [make, model, year]);
+
+  if (!allowed) return null;
+  const chosen = catalog.find((row) => [row.name_ar, row.name_en].some((name) => name && name.trim().toLowerCase() === make.trim().toLowerCase()));
+  const yearNumber = Number(year);
+  const valid = make.trim() && model.trim() && Number.isInteger(yearNumber) && yearNumber >= 1990 && yearNumber <= new Date().getFullYear() + 1;
+  const body = { make: make.trim(), model: model.trim(), year: yearNumber, reason: reason.trim() || null };
+  const listId = `mk-${vehicle.id}`;
+  const modelListId = `md-${vehicle.id}`;
+
+  const run = async (dry: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await correctVehicleIdentity(driverId, vehicle.id, body, dry);
+      if (dry) setPreview(result);
+      else {
+        setOpen(false);
+        setPreview(null);
+        onSaved();
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "تعذّر الحفظ");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <div className="flex">
+        <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
+          تعديل الصنع والطراز والسنة
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="ad-veh-edit">
+      <p className="ad-box-hint">
+        اختر من قائمة التسجيل بالبحث، أو اكتب اسماً غيرَ موجود («أخرى») فيُفحص عن التكرار. لا يُسقط الاعتمادَ ولا يغيّر الفئة.
+      </p>
+      <div className="ad-veh-edit-grid">
+        <Field label="الصنع" value={make} list={listId} maxLength={60} onChange={(event) => setMake(event.target.value)} />
+        <datalist id={listId}>
+          {catalog.map((row) => (
+            <option key={row.id} value={row.name_en ?? row.name_ar}>
+              {row.name_ar}
+            </option>
+          ))}
+        </datalist>
+        <Field label="الطراز" value={model} list={modelListId} maxLength={60} onChange={(event) => setModel(event.target.value)} />
+        <datalist id={modelListId}>
+          {(chosen?.models ?? []).map((row) => (
+            <option key={row.id} value={row.name_en ?? row.name_ar}>
+              {row.name_ar}
+            </option>
+          ))}
+        </datalist>
+        <Field label="سنة الصنع" value={year} inputMode="numeric" dir="ltr" maxLength={4} onChange={(event) => setYear(event.target.value.replace(/[^0-9]/g, ""))} />
+      </div>
+      <Field label="السبب (اختياريّ)" value={reason} maxLength={300} onChange={(event) => setReason(event.target.value)} />
+      {preview ? (
+        <div className="ad-veh-preview">
+          {Object.keys(preview.changes).length === 0 ? (
+            <p className="ad-box-hint">لا تغيير — القيمُ كما هي.</p>
+          ) : (
+            <ul>
+              {Object.entries(preview.changes).map(([key, change]) => (
+                <li key={key}>
+                  <strong>{FIELD_LABEL[key] ?? key}</strong>: <span dir="auto">{digits(String(change.before))}</span> ←{" "}
+                  <span dir="auto">{digits(String(change.after))}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {preview.category_warning ? (
+            <p className="ad-veh-warn" role="alert">
+              تنبيه: الجديدُ يدلّ على فئة «{CATEGORY_LABEL[preview.suggested_category ?? ""] ?? preview.suggested_category}» والكابتنُ في «
+              {CATEGORY_LABEL[preview.current_category] ?? preview.current_category}». <strong>الفئةُ لن تتغيّر</strong> — قرارُها منفصلٌ من «الفئة» تحت.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      <ErrorNote message={error} />
+      <div className="ad-modal-actions">
+        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+          إلغاء
+        </Button>
+        {preview && Object.keys(preview.changes).length > 0 ? (
+          <Button size="sm" disabled={busy} onClick={() => void run(false)}>
+            احفظ التصحيح
+          </Button>
+        ) : (
+          <Button size="sm" variant="secondary" disabled={busy || !valid} onClick={() => void run(true)}>
+            معاينة
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }
 

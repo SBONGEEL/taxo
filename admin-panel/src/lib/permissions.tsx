@@ -25,6 +25,8 @@ export const SECURITY_MANAGE = "security.manage";
 export const LAUNCH_GIFT_GRANT = "drivers.launch_gift";
 /** **«الخريطة الحيّة»** — مرآةُ `AdminPermission.LIVE_MAP_VIEW` (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٤): المالكُ ومن مُنحها وحدَهم */
 export const LIVE_MAP_VIEW = "live_map.view";
+/** **إدارةُ المستخدمين** — مرآةُ `AdminPermission.USERS_MANAGE`: ومعها تصحيحُ هويّة مركبة الكابتن (SPEC §١٤٢) */
+export const USERS_MANAGE = "users.manage";
 /** **نطاقُ الدولة** — مرآةُ `AdminPermission.COUNTRY_*` (الأمرُ الثاني/١): لا شيءَ منها = كلُّ الدول */
 export const COUNTRY_SCOPE: Record<string, string> = { JO: "country.jo", LY: "country.ly", DZ: "country.dz" };
 /** **الاستماعُ إلى تسجيلات المكالمات** — مرآةُ `AdminPermission.CALL_RECORDINGS_LISTEN`. */
