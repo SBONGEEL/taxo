@@ -58,5 +58,5 @@ async def test_a_second_save_waits_and_its_audit_starts_where_the_first_ended(cl
             if "night_percent" in ((row.details or {}).get("changes") or {})
         ]
     assert len(trail) == 2, trail
-    assert trail[1]["before"] == trail[0]["after"], trail
+    assert Decimal(str(trail[1]["before"])) == Decimal(str(trail[0]["after"])), trail
     assert Decimal(str(trail[1]["after"])) == Decimal("20")

@@ -19,6 +19,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -337,6 +338,13 @@ class Moved:
     achieved_now: bool
 
 
+def _ledger_key(full_key: str) -> str:
+    """**مفتاحُ قيد المحفظة بطولٍ ثابت** — عمودُ الدفتر ٦٤ حرفاً، ومفتاحُ الحصّالة `<الكابتن>:<مفتاحُ العميل>` يبلغ ١٠١:
+    `randomUUID` من التطبيق كان يجعله ٨١ فيسقط كلُّ تجميدٍ بخطأ قاعدة (أمسكه `test_savings_concurrency.py`). والتجزئةُ ثابتةٌ
+    فالضغطةُ المكرّرةُ تبقى قيداً واحداً — نمطُ `driver_goals`."""
+    return "savings:" + hashlib.sha256(full_key.encode()).hexdigest()[:48]
+
+
 async def _existing(session: AsyncSession, key: str) -> SavingsEntry | None:
     return await session.scalar(select(SavingsEntry).where(SavingsEntry.idempotency_key == key))
 
@@ -374,7 +382,7 @@ async def freeze(
         tx_type=WalletTransactionType.SAVINGS_FREEZE,
         amount=-amount,
         reference=f"savings:{goal.id}",
-        idempotency_key=f"savings:{full_key}",
+        idempotency_key=_ledger_key(full_key),
     )
     entry = SavingsEntry(driver_id=driver.id, goal_id=goal.id, amount=amount, kind="freeze", idempotency_key=full_key)
     session.add(entry)
@@ -417,7 +425,7 @@ async def release(
         tx_type=WalletTransactionType.SAVINGS_RELEASE,
         amount=amount,
         reference=f"savings:{goal.id}",
-        idempotency_key=f"savings:{full_key}",
+        idempotency_key=_ledger_key(full_key),
     )
     entry = SavingsEntry(driver_id=driver.id, goal_id=goal.id, amount=-amount, kind="release", idempotency_key=full_key)
     session.add(entry)

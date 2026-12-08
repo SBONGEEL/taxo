@@ -180,6 +180,21 @@ async def test_double_press_is_one_entry(client: AsyncClient, session_factory) -
         assert await session.scalar(select(func.count()).select_from(SavingsEntry)) == 1
 
 
+async def test_keys_the_app_really_sends_fit_the_ledger(client: AsyncClient, session_factory) -> None:
+    """**التطبيقُ يرسل `randomUUID`** (٣٦ حرفاً) والبابُ يقبل حتى ٦٤ — وكلاهما كان يُطيل مفتاحَ قيد المحفظة فوق عموده (٦٤)."""
+    await _enable(session_factory)
+    headers, user_id, driver_id = await _captain(client, session_factory, "30.000")
+    goal = await _goal(client, headers)
+    frozen = await client.post(f"{BASE}/goals/{goal}/freeze", json={"amount": "10.000", "key": str(uuid.uuid4())}, headers=headers)
+    assert frozen.status_code == 200, frozen.text
+    released = await client.post(f"{BASE}/goals/{goal}/release", json={"amount": "4.000", "key": "r" * 64}, headers=headers)
+    assert released.status_code == 200, released.text
+    archived = await client.post(f"{BASE}/goals/{goal}/archive", json={"key": "a" * 64}, headers=headers)
+    assert archived.status_code == 200, archived.text
+    balance, held, moved = await _ledger(session_factory, user_id, driver_id)
+    assert (balance, held, moved) == (Decimal("30.000"), Decimal("0.000"), Decimal("0.000"))
+
+
 async def test_concurrent_freezes_never_pass_the_free_balance(client: AsyncClient, session_factory) -> None:
     """**ثلاثُ ضغطاتٍ بمفاتيحَ مختلفةٍ معاً، والحرُّ يكفي اثنتين** — تنجح اثنتان بالضبط، ولا رصيدَ سالب."""
     await _enable(session_factory)
