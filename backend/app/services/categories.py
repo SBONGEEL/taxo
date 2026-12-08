@@ -235,33 +235,71 @@ async def _own_clause(session: AsyncSession, country: CountryCode | None, key: s
     return and_(or_(qualifies, override(True)), ~override(False))
 
 
-def _model_matches(patterns: list[str], vehicle: Vehicle) -> bool:
-    """**طرازٌ في القائمة** — بلا حالةِ أحرف، وجزءٌ من «الشركة الطراز» يكفي («Camry» يطابق «Toyota Camry»)."""
-    label = f"{vehicle.make} {vehicle.model}".casefold()
-    return any(pattern.strip().casefold() in label for pattern in patterns if pattern.strip())
+async def _vehicle_labels(session: AsyncSession, vehicle: Vehicle) -> list[str]:
+    """**أسماءُ المركبة بكلِّ ما تُعرف به** مطبَّعةً (بلا حالةِ حرفٍ ولا فواصل، والألفاتُ موحَّدة — `catalog.normalize`):
+    المحفوظُ كما كُتب، **واسما القائمة العربيُّ والإنجليزيّ** للشركة والطراز. فـ«ID.4» و«id-4» و«ID4» اسمٌ واحد،
+    و«بي واي دي / ديستروير» يطابق «BYD Destroyer» إن كان في القائمة بالاسمين."""
+    from app.services import catalog
+
+    makes = [vehicle.make]
+    models = [vehicle.model]
+    found_make = await catalog.find_make(session, vehicle.make)
+    if found_make is not None:
+        makes += [name for name in (found_make.name_ar, found_make.name_en) if name]
+        found_model = await catalog.find_model(session, found_make, vehicle.model)
+        if found_model is not None:
+            models += [name for name in (found_model.name_ar, found_model.name_en) if name]
+    labels = {catalog.normalize(f"{make} {model}") for make in makes for model in models}
+    labels |= {catalog.normalize(model) for model in models}
+    return [label for label in labels if label]
+
+
+def _model_matches(patterns: list[str], labels: list[str]) -> bool:
+    """**طرازٌ في القائمة** — بالاسم المطبَّع، وجزءٌ من «الشركة الطراز» يكفي («Camry» يطابق «Toyota Camry»)."""
+    from app.services import catalog
+
+    keys = [catalog.normalize(pattern) for pattern in patterns]
+    return any(key and key in label for key in keys for label in labels)
 
 
 async def suggest(session: AsyncSession, country: CountryCode, vehicle: Vehicle) -> tuple[str | None, str]:
     """**الفئةُ المقترحةُ لمركبة** في شاشة الاعتماد (§٩١-ب/٥) — **اقتراحٌ يؤكّده المشرف لا تعيين**، ومعه علّتُه في سطر.
 
-    تُفحص المدمجتان **من الأعلى ترتيباً**: أوّلُ واحدةٍ لها إرشادٌ مكتوب (`min_year` أو `suggest_models`) تستوفيه المركبةُ هي المقترحة،
-    وإلا «اقتصادي». **ولا إرشادَ مكتوباً لأيٍّ منهما ⇒ لا اقتراح** — اقتراحٌ بلا قاعدةٍ تخمينٌ يُقرأ قراراً.
+    تُفحص المدمجتان **من الأعلى ترتيباً**، ولكلِّ واحدةٍ لها إرشادٌ مكتوب (`min_year` · `suggest_models`):
+    * **تستوفيه كلَّه** ⇒ هي المقترحة.
+    * **سنتُها أقدمُ من أدنى سنة** ⇒ دليلٌ على أنها دونها، فيُنزل إلى التي تحتها (وآخرُها «اقتصادي»).
+    * **سنتُها تستوفي وطرازُها ليس في القائمة** ⇒ **لا اقتراح** (`None`) والعلّةُ تقول ذلك. **القائمةُ أمثلةٌ لا حصر** — وغيابُ طرازٍ منها
+      ليس دليلاً على أنه أدنى (أمرُ المالك ٢٠٢٦-١٢-٠٨ الخامس/ب/٤: اقترحت القاعدةُ «اقتصادي» لأربعةَ عشرَ «مريحاً» منها ID.4 والديستروير
+      لأن طُرزها ليست في قائمة «مريح»). **اقتراحٌ بلا دليلٍ تخمينٌ يُقرأ قراراً.**
+    * **ولا إرشادَ مكتوباً لأيٍّ منهما ⇒ لا اقتراح**.
     """
     rows = {row.key: row for row in await for_country(session, country)}
     guided = False
+    below: list[str] = []
+    labels: list[str] | None = None
     ordered = sorted(BUILTIN_KEYS, key=lambda key: (rows[key].sort_order if key in rows else _BUILTIN_RANK[key]), reverse=True)
     for key in ordered:
         row = rows.get(key)
         if row is None or (row.min_year is None and not row.suggest_models):
             continue
         guided = True
-        year_ok = row.min_year is None or vehicle.year >= row.min_year
-        model_ok = not row.suggest_models or _model_matches(row.suggest_models, vehicle)
-        if year_ok and model_ok:
-            return key, f"تستوفي إرشادَ «{row.name}»" + (f" — سنةُ الصنع {vehicle.year} ≥ {row.min_year}" if row.min_year else "")
+        if row.min_year is not None and vehicle.year < row.min_year:
+            below.append(f"سنةُ الصنع {vehicle.year} أقدمُ من أدنى سنةٍ لـ«{row.name}» ({row.min_year})")
+            continue
+        if row.suggest_models:
+            if labels is None:
+                labels = await _vehicle_labels(session, vehicle)
+            if not _model_matches(row.suggest_models, labels):
+                return None, (
+                    f"«{vehicle.make} {vehicle.model}» ليس في قائمة طُرز «{row.name}» وسنتُه تستوفيها — لا دليلَ على فئةٍ أدنى؛ "
+                    f"يقرّره المشرف (وإن كان منها فأضِفه إلى طُرز «{row.name}» في «الفئات»)"
+                )
+        return key, f"تستوفي إرشادَ «{row.name}»" + (f" — سنةُ الصنع {vehicle.year} ≥ {row.min_year}" if row.min_year else "") + (
+            " والطرازُ في قائمتها" if row.suggest_models else ""
+        )
     if not guided:
         return None, "لا إرشادَ مكتوبٌ للفئتين — اكتبه في «الفئات» (أدنى سنة · الطُّرز)"
-    return VehicleCategory.ECONOMY.value, "لا تستوفي إرشادَ فئةٍ أعلى"
+    return VehicleCategory.ECONOMY.value, "؛ ".join(below) or "لا تستوفي إرشادَ فئةٍ أعلى"
 
 
 #: **الأسعارُ التي لا تُشغَّل فئةٌ بصفرٍ في أيٍّ منها** (§٦٧-ب/٣)

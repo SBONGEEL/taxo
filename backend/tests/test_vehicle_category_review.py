@@ -106,6 +106,34 @@ async def test_review_list_suggestion_and_confirmation(
     assert await _review(client, admin_headers) == []
 
 
+async def test_an_unlisted_model_gets_no_suggestion_and_only_an_old_year_suggests_lower(
+    client: AsyncClient, session_factory, admin_headers: dict
+) -> None:
+    """**القائمةُ أمثلةٌ لا حصر** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الخامس/ب/٤): ID.4 بسنةٍ تستوفي وليس في القائمة ⇒ **لا اقتراح** بعلّته — لا «اقتصادي».
+    **والسنةُ الأقدمُ من الحدِّ وحدَها دليلٌ على الأدنى.** والمطابقةُ بالاسم المطبَّع: «id-4» في القائمة تطابق «ID.4»."""
+    driver = await approved_driver(client, session_factory, DRIVER)
+    driver_id = str(driver["driver_id"])
+    vehicle_id = (await client.get(f"/admin/drivers/{driver_id}/vehicles", headers=admin_headers)).json()[0]["id"]
+    base = f"/admin/drivers/{driver_id}/vehicles/{vehicle_id}"
+    await _comfort_row(session_factory, min_year=2018, suggest_models=["camry"])
+
+    edited = await client.patch(f"/drivers/me/vehicles/{vehicle_id}", json={"make": "Volkswagen", "model": "ID.4", "year": 2021}, headers=driver["headers"])
+    assert edited.status_code == 200, edited.text
+    unlisted = (await client.get(f"{base}/category-suggestion", headers=admin_headers)).json()
+    assert unlisted["suggested"] is None and "ليس في قائمة" in unlisted["reason"], unlisted
+
+    async with session_factory() as session:
+        row = await session.scalar(select(RideCategory).where(RideCategory.country_code == CountryCode.JO, RideCategory.key == "comfort"))
+        row.suggest_models = ["camry", "id-4"]
+        await session.commit()
+    listed = (await client.get(f"{base}/category-suggestion", headers=admin_headers)).json()
+    assert listed["suggested"] == "comfort", listed
+
+    await client.patch(f"/drivers/me/vehicles/{vehicle_id}", json={"year": 2015}, headers=driver["headers"])
+    old = (await client.get(f"{base}/category-suggestion", headers=admin_headers)).json()
+    assert old["suggested"] == "economy" and "2015" in old["reason"], old
+
+
 async def test_higher_takes_lower_is_off_by_default_and_never_the_reverse(
     client: AsyncClient, session_factory, admin_headers: dict
 ) -> None:
