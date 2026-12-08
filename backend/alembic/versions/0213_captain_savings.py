@@ -50,6 +50,9 @@ def _rebuild(credits: tuple[str, ...], debits: tuple[str, ...]) -> None:
 def upgrade() -> None:
     op.execute("ALTER TYPE wallet_transaction_type ADD VALUE IF NOT EXISTS 'savings_freeze'")
     op.execute("ALTER TYPE wallet_transaction_type ADD VALUE IF NOT EXISTS 'savings_release'")
+    # **تُلتزم القيمتان قبل أن يُستعملا** (نمطُ 0190): على نوعٍ قائمٍ يرفض Postgres القيمةَ الجديدةَ في معاملتها
+    # («unsafe use of new value») — **وأسقط ذلك رفعَ ٢٠٢٦-١٢-٠٨ على الإنتاج** ولم يره CI لأنه يبني النوعَ من الصفر في المعاملة نفسِها.
+    op.execute("COMMIT")
     _rebuild((*_CREDITS_BEFORE, "savings_release"), (*_DEBITS_BEFORE, "savings_freeze"))
     country = postgresql.ENUM(name="country_code", create_type=False)
     op.create_table(
