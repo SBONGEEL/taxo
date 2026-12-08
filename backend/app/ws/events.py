@@ -254,6 +254,7 @@ async def publish_ride_offer(
     distance_to_pickup_km: float,
     expires_in_seconds: int,
     offer_discount: dict | None = None,
+    offer_net: dict | None = None,
 ) -> None:
     """بطاقة الطلب الواردة للكبتن المعروض عليه وحده (SPEC القسم 12.3).
 
@@ -268,6 +269,9 @@ async def publish_ride_offer(
     }
     if offer_discount is not None:
         frame["offer_discount"] = offer_discount
+    # **صافي الكبتن وأسبابُ الإضافة قبل القبول** (§١٤٥/٥)
+    if offer_net is not None:
+        frame["offer_net"] = offer_net
     await publish(redis, user_channel(driver_user_id), frame)
 
 

@@ -55,6 +55,13 @@ function fareLineLabel(line: FareLine): string {
     // **تجربةُ الأسعار** (SPEC §٩٧/٤) — نسبةٌ على أجرة الطريق، زيادةٌ أو خصم، **كتبتها الخلفيةُ سطراً** كما رآه الراكبُ قبل الطلب
     case "experiment":
       return tr("تسعيرة تجريبية");
+    // **الليليُّ والذروةُ والطقس** (SPEC §١٤٥) — اسمُ السبب كما قيل للراكب قبل الطلب
+    case "night_rate":
+      return tr("تسعيرة ليلية");
+    case "peak_rate":
+      return tr("وقت ذروة");
+    case "weather_rate":
+      return tr("طقس");
     // **خصمُ اشتراك الراكب** حين يتحمّله الكبتن (SPEC §٩٧/١٣) — سالبٌ كما كتبته الخلفية
     case "plan_discount":
       return tr("خصم الاشتراك");

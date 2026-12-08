@@ -127,6 +127,7 @@ async def _price(session: AsyncSession, redis: Redis, ride: Ride, target: Coordi
             pickup=pickup,
             dropoff=target,
             rider_id=ride.rider_id,
+            frozen=ride,
         )
         return _Priced(estimate, None)
 
@@ -157,6 +158,7 @@ async def _price(session: AsyncSession, redis: Redis, ride: Ride, target: Coordi
         dropoff=target,
         rider_id=ride.rider_id,
         route=combined,
+        frozen=ride,
     )
     return _Priced(estimate, traveled)
 

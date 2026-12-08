@@ -89,6 +89,7 @@ celery_app = Celery(
         "app.tasks.weekly_digest",
         "app.tasks.quality",
         "app.tasks.founders",
+        "app.tasks.surcharges",
         "app.tasks.pickup_spots",
         "app.tasks.driver_goals",
         "app.tasks.points_launch",
@@ -192,6 +193,15 @@ celery_app.conf.update(
         # تركت الجدولَ فارغاً ولم تجرِ مطابقةٌ واحدة. 00:17 UTC = 01:17 في الجزائر، بعد منتصف ليل الأسواق الثلاثة
         # **درجةُ الجودة** (البند ٣) — يوميّاً 01:30 UTC، بعد منتصف ليل السوقين
         # **ذكرى المؤسِّس** (§١٤٤/٩) — 21:10 UTC = 00:10 عمّان؛ والخدمةُ ترسل يومَ ١/١ وحدَه ومرّةً في السنة
+        # **الذروةُ كلَّ دقيقة والطقسُ كلَّ ربع ساعة** (§١٤٥) — لا يفعلان شيئاً والمفاتيحُ مطفأة
+        "surcharge-peak": {
+            "task": "app.tasks.surcharges.peak",
+            "schedule": 60.0,
+        },
+        "surcharge-weather": {
+            "task": "app.tasks.surcharges.weather",
+            "schedule": 900.0,
+        },
         "founder-anniversary": {
             "task": "app.tasks.founders.anniversary",
             "schedule": crontab(hour=21, minute=10),

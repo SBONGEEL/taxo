@@ -551,6 +551,10 @@ class FareLineKind(StrEnum):
     PLAN_DISCOUNT = "plan_discount"
     #: **خصمُ عرض راكبٍ تحمّله الكبتن** (§١١٤-د) — سطرٌ سالبٌ كخصم الاشتراك
     OFFER_DISCOUNT = "offer_discount"
+    #: **الليليُّ والذروةُ والطقس** (SPEC §١٤٥) — نسبٌ على أجرة الطريق بعد سقوفها، سطرٌ لكلِّ سبب، مجمَّدةٌ على الرحلة
+    NIGHT_RATE = "night_rate"
+    PEAK_RATE = "peak_rate"
+    WEATHER_RATE = "weather_rate"
 
 
 class PaymentOrderKey(StrEnum):

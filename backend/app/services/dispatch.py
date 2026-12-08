@@ -860,6 +860,12 @@ async def pending_offer_frame(
     card = await rider_offers.offer_card(session, ride=ride, driver_id=driver.id)
     if card is not None:
         frame["offer_discount"] = card
+    # **وصافي الكبتن كما في المبثوث** (§١٤٥/٥)
+    from app.services import surcharges
+
+    net = await surcharges.offer_net(session, ride=ride, driver_user_id=driver.user_id)
+    if net is not None:
+        frame["offer_net"] = net
     return frame
 
 

@@ -30,7 +30,7 @@ from app.services.directions import Coordinates, Route, route_between
 
 if TYPE_CHECKING:
     from app.services.hourly import HourlyTerms
-    from app.models.ride import RideStop
+    from app.models.ride import Ride, RideStop
 
 # دقة الأعمدة المالية نفسها — التقريب مرة واحدة في النهاية لا في كل حد.
 # **وخاناتُ كلِّ عملةٍ بيتُها `core/currency.py`** (SPEC §٧٣-ج/٢)؛ وهذه دقّةُ التخزين وحدَها
@@ -67,6 +67,9 @@ class FareEstimate:
     # **تجربةُ الأسعار وذراعُ الراكب** (SPEC §٩٧/٤) — تُجمَّدان على الرحلة، و`None` خارج كلِّ تجربة
     price_experiment_id: "uuid.UUID | None" = None
     price_experiment_arm: str | None = None
+    # **مدينةُ التسعير ونسبُ الإضافة** (SPEC §١٤٥) — تُجمَّدان على الرحلة، و`None` بلا مدينةٍ أو بلا إضافة
+    pricing_city_id: "uuid.UUID | None" = None
+    surcharges: dict[str, str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,6 +198,8 @@ async def estimate(
     rider_id: "uuid.UUID | None" = None,
     with_geometry: bool = False,
     route: Route | None = None,
+    live_surcharges: bool = True,
+    frozen: "Ride | None" = None,
 ) -> FareEstimate:
     """تسعيرة الدولة + مسار Mapbox → سعر مقدّر.
 
@@ -206,6 +211,18 @@ async def estimate(
     """
     rule = await get_rule(session, country_code, vehicle_category)
     currency = currency_for_country(country_code)
+    # **مدينةُ الانطلاق وجدولُها** (SPEC §١٤٥): جدولُ المدينة لفئته إن فُعِّل وإلا تسعيرةُ الدولة. **والرحلةُ السائرةُ بمدينتها المجمَّدة**
+    # (`frozen` — تعديلُ الوجهة) لا بمدينة اللحظة. وبالساعة سعرُها ساعاتُها فلا جدولَ ولا إضافة
+    from app.services import surcharges as surcharge_service
+
+    city_id = None
+    if hourly is None:
+        city_id = (
+            frozen.pricing_city_id
+            if frozen is not None
+            else await surcharge_service.pricing_city_id(session, CountryCode(country_code), pickup.lat, pickup.lng, rider_id)
+        )
+        rule = await surcharge_service.city_rule(session, rule, city_id)
     # **بالساعة سعرُها ساعاتٌ لا طريق** (§٦٣-ج/٥) — فلا نداءَ مسارٍ يُدفع ثمنُه، والمدّةُ ساعاتُها
     if hourly is not None:
         from app.services import hourly as hourly_service
@@ -255,6 +272,24 @@ async def estimate(
                 fare = round_money(fare + extra, currency)
                 lines = [*lines, FareLine("experiment", extra)]
 
+    # **الليليُّ والذروةُ والطقس** (SPEC §١٤٥): **بعد التجربة وقبل رسوم الكبتن** — نسبٌ على أجرة الطريق بعد سقوفها، سطرٌ لكلِّ سبب.
+    # **والرحلةُ السائرةُ بنسبها المجمَّدة** (للطلبات الجديدة وحدها)، **والمشوارُ الثابتُ بلا إضافة** (`live_surcharges=False`)
+    applied: dict[str, str] | None = None
+    if hourly is None and (frozen is not None or live_surcharges):
+        if frozen is not None:
+            shares = frozen.surcharges_at_ride or None
+        else:
+            from app.core.redis_client import get_redis_client
+
+            shares = await surcharge_service.percents(
+                session, get_redis_client(), country=CountryCode(country_code), city_id=city_id
+            ) or None
+        if shares:
+            fare, extra_lines = surcharge_service.apply(fare, shares, currency)
+            if extra_lines:
+                lines = [*lines, *extra_lines]
+                applied = {kind: str(value) for kind, value in shares.items()}
+
     # **رسمُ المطار يُحسب هنا وحدَه** (§٦٣-ج/٢) — بابُ التقدير هو بابُ الطلب، فما يُعرض هو ما يُطلب. **وبعد الحدّ الأدنى**:
     # الحدُّ حدُّ أجرة طريق، ورسمٌ يُبتلع فيه رسمٌ لا يصل صاحبَه
     from app.services import facilities
@@ -302,6 +337,8 @@ async def estimate(
         pricing_zone_id=effect.zone_id if effect is not None else None,
         price_experiment_id=experiment.experiment_id if experiment is not None else None,
         price_experiment_arm=experiment.arm if experiment is not None else None,
+        pricing_city_id=city_id,
+        surcharges=applied,
     )
 
 

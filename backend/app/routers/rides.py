@@ -52,7 +52,7 @@ from app.schemas.ride import (
 )
 from app.services import approach, avatar, cancellation, rider_photo
 from app.services import destination_change
-from app.services import eta, markets, negotiation
+from app.services import eta, markets, negotiation, surcharges
 from app.services import (
     categories,
     dispatch,
@@ -249,6 +249,10 @@ async def estimate_ride(
         airport_fee=next((line.amount for line in quote.lines if line.kind == "airport_fee"), None),
         parcel_fee=next((line.amount for line in quote.lines if line.kind == "parcel_fee"), None),
         rugged_fee=next((line.amount for line in quote.lines if line.kind == "rugged"), None),
+        surcharge_fee=(
+            sum((line.amount for line in quote.lines if line.kind in surcharges.LINE_LABEL), Decimal(0)) if quote.surcharges else None
+        ),
+        surcharge_labels=[surcharges.LINE_LABEL[line.kind] for line in quote.lines if line.kind in surcharges.LINE_LABEL] or None,
         parcel_terms=list(parcels.TERMS) if payload.is_parcel else None,
         **(await _hourly_terms(session, rider.country_code)),
         **(

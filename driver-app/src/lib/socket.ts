@@ -23,7 +23,7 @@
 import { WS_URL, tokens } from "@/api/client";
 import { reportLocationOverRest, reportPointsOverRest } from "@/api/endpoints";
 import { onlineService } from "@/lib/online-service";
-import type { OfferDiscount, Ride } from "@/api/types";
+import type { OfferDiscount, OfferNet, Ride } from "@/api/types";
 import { deviceId } from "@/lib/device";
 import { demoSubscribe } from "@/demo/engine";
 import { demoActive } from "@/demo/mode";
@@ -38,6 +38,8 @@ export type DriverSocketEvent =
       expires_in_seconds: number;
       /** **خصمُ عرض الراكب قبل القبول** (§١١٤-د) — مقدارُه ومن يتحمّله وصافيك؛ وغائبٌ بلا عرض */
       offer_discount?: OfferDiscount;
+      /** **صافيك وأسبابُ الإضافة قبل القبول** (§١٤٥/٥) — وغائبٌ حيث لا عمولةَ ولا إضافة */
+      offer_net?: OfferNet;
     }
   | { type: "offer_expired"; ride_id: string }
   | {

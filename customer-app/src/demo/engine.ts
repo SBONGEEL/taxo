@@ -632,6 +632,8 @@ export function demoRequest(
       airport_fee: null,
       parcel_fee: b.is_parcel ? "0.500" : null,
       rugged_fee: null,
+      surcharge_fee: null,
+      surcharge_labels: null,
       parcel_terms: b.is_parcel ? [tr("الطردُ في العرض محاكاة — لا شيءَ يُنقل.")] : null,
       hourly_rate: "8.000",
       hourly_km_per_hour: 20,

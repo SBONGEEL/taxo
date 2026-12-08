@@ -162,7 +162,13 @@ export function OfferT2({
           {offer.discount ? (
             <div className="t2-of-tags">
               <span className="t2-of-tag" data-testid="offer-discount">
-                {offer.discount.captain_bears
+                {offer.discount.captain_bears && offer.net
+                  ? tr("{0}: خصم {1} {2} تتحمّله", {
+                      0: offer.discount.label,
+                      1: formatAmount(offer.discount.discount, ride.currency),
+                      2: currencyLabel,
+                    })
+                  : offer.discount.captain_bears
                   ? tr("{0}: خصم {1} {2} تتحمّله — صافيك تقريباً {3} {2}", {
                       0: offer.discount.label,
                       1: formatAmount(offer.discount.discount, ride.currency),
@@ -174,6 +180,24 @@ export function OfferT2({
                       1: formatAmount(offer.discount.discount, ride.currency),
                       2: currencyLabel,
                     })}
+              </span>
+            </div>
+          ) : null}
+          {/* **صافيك وأسبابُ الإضافة — قبل القبول** (SPEC §١٤٥/٥): «تسعيرة ليلية · وقت ذروة · طقس» بمبلغها، وصافيك بعد عمولتك وخصمٍ
+              تتحمّله — **من الخلفية لا حسابَ هنا** */}
+          {offer.net ? (
+            <div className="t2-of-tags">
+              {offer.net.labels.length > 0 && offer.net.surcharge ? (
+                <span className="t2-of-tag" data-testid="offer-surcharge">
+                  {tr("{0}: +{1} {2}", { 0: offer.net.labels.join(" · "), 1: formatAmount(offer.net.surcharge, ride.currency), 2: currencyLabel })}
+                </span>
+              ) : null}
+              <span className="t2-of-tag" data-testid="offer-net">
+                {tr("صافيك تقريباً {0} {1} بعد عمولة {2}٪", {
+                  0: formatAmount(offer.net.net_estimate, ride.currency),
+                  1: currencyLabel,
+                  2: digits(offer.net.commission_percent),
+                })}
               </span>
             </div>
           ) : null}

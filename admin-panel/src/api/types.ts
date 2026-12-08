@@ -4782,3 +4782,91 @@ export interface FounderAmbassadorRow {
   name: string;
   approved_referrals: number;
 }
+
+/** **«التسعير الإضافيّ وجداول المدن»** (SPEC §١٤٥) */
+export interface SurchargeRule {
+  night_enabled: boolean;
+  night_start: string | null;
+  night_end: string | null;
+  night_percent: string | null;
+  peak_enabled: boolean;
+  peak_levels: { ratio?: string; percent?: string }[] | null;
+  peak_hours: { from?: string; to?: string; percent?: string; days?: number[] | null }[] | null;
+  peak_cap_percent: string | null;
+  peak_step_percent: string | null;
+  weather_enabled: boolean;
+  weather_auto: boolean;
+  weather_manual: boolean;
+  weather_rain_mm: string | null;
+  weather_wind_kmh: string | null;
+  weather_temp_high: string | null;
+  weather_temp_low: string | null;
+  weather_percent: string | null;
+  weather_cap_percent: string | null;
+  combine_mode: string;
+  combined_cap_percent: string | null;
+}
+export interface CitySurcharge {
+  city_id: string;
+  name_ar: string;
+  center_lat: string | null;
+  center_lng: string | null;
+  radius_km: string | null;
+  rule: SurchargeRule | null;
+  prices: { vehicle_category: string; base_fare: string; price_per_km: string; price_per_min: string; minimum_fare: string; enabled: boolean }[];
+  live: { night: string | null; peak: string | null; weather: string | null };
+}
+export interface Surcharges {
+  country_code: CountryCode;
+  country: SurchargeRule | null;
+  cities: CitySurcharge[];
+  events: { city_id: string; kind: string; peak_percent: string; started_at: string; ended_at: string | null }[];
+}
+export interface CountrySurchargeIn {
+  night_enabled: boolean;
+  night_start: string | null;
+  night_end: string | null;
+  night_percent: string | null;
+  peak_enabled: boolean;
+  weather_enabled: boolean;
+  combine_mode: string;
+  combined_cap_percent: string | null;
+}
+export interface CitySurchargeIn {
+  night_enabled: boolean;
+  night_start: string | null;
+  night_end: string | null;
+  night_percent: string | null;
+  peak_enabled: boolean;
+  peak_levels: { ratio: string; percent: string }[] | null;
+  peak_hours: { from: string; to: string; percent: string }[] | null;
+  peak_cap_percent: string | null;
+  peak_step_percent: string | null;
+  weather_enabled: boolean;
+  weather_auto: boolean;
+  weather_rain_mm: string | null;
+  weather_wind_kmh: string | null;
+  weather_temp_high: string | null;
+  weather_temp_low: string | null;
+  weather_percent: string | null;
+  weather_cap_percent: string | null;
+}
+export interface SurchargePreviewIn {
+  country_code: CountryCode;
+  city_id: string | null;
+  vehicle_category: string;
+  distance_km: string;
+  duration_min: string;
+  night_percent: string | null;
+  peak_percent: string | null;
+  weather_percent: string | null;
+}
+export interface SurchargePreview {
+  lines: { kind: string; amount: string }[];
+  fare: string;
+  rounded_fare: string;
+  applied: Record<string, string>;
+  commission_percent: string;
+  captain_net: string;
+  city_table: boolean;
+}

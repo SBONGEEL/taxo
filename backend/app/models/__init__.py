@@ -316,6 +316,7 @@ from app.models.commitment import (  # noqa: F401  — نقاطُ الالتزا
 )
 from app.models.launch_campaign import LaunchCampaign, LaunchCampaignGrant  # noqa: F401  — حملةُ الإطلاق (§١١٤-ج)
 from app.models.founder import Founder, FounderSettings  # noqa: F401  — «كابتن مؤسِّس» (§١٤٤)
+from app.models.surcharge import CityPricingRule, SurchargeEvent, SurchargeRule  # noqa: F401  — التسعيرُ الإضافيّ (§١٤٥)
 from app.models.subscription_grant_batch import SubscriptionGrantBatch, SubscriptionGrantBatchItem  # noqa: F401  — أيّامٌ جماعيّة (§١٣٢)
 from app.models.rider_offer import PartnerCoupon, RiderOfferEntitlement, RiderPerks  # noqa: F401  — عروضُ الركاب (§١١٤-د)
 from app.models.live_heat import LivePresenceCell  # noqa: E402,F401 — الأمرُ الثالث ٠٧/١٢

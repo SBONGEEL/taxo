@@ -501,6 +501,14 @@ export interface OfferDiscount {
   net_estimate: string;
 }
 
+/** **صافيك قبل القبول وأسبابُ الإضافة** (SPEC §١٤٥/٥) — من الخلفية: السعرُ المعروضُ ناقصَ عمولتك بنسبة اشتراكك ناقصَ خصمٍ تتحمّله */
+export interface OfferNet {
+  net_estimate: string;
+  commission_percent: string;
+  surcharge: string | null;
+  labels: string[];
+}
+
 export interface Ride {
   id: string;
   rider_id: string;

@@ -128,6 +128,8 @@ async def quote(session: AsyncSession, *, rider: User, plan: Plan) -> Quote:
         vehicle_category=VehicleCategory.ECONOMY,
         pickup=plan.pickup,
         dropoff=plan.dropoff,
+        # **سعرُ المشوار يُجمَّد يومَ الاشتراك بلا ليليٍّ ولا ذروةٍ ولا طقس** (§١٤٥)
+        live_surcharges=False,
     )
     base = pricing.discountable(estimate.fare, estimate.captain_fees)
     currency = estimate.currency

@@ -101,6 +101,10 @@ class RideEstimateOut(BaseModel):
     parcel_fee: Decimal | None = None
     #: **«تسعيرة المناطق الوعرة»** (SPEC §٧٤-أ/٥) — داخل السعر المعروض، ويُسمّى للراكب قبل الطلب. و`null` = سعرٌ موحَّد
     rugged_fee: Decimal | None = None
+    #: **الليليُّ والذروةُ والطقس** (SPEC §١٤٥) — مجموعُ أسطرها داخل السعر المعروض، **وأسماءُ أسبابها** («تسعيرة ليلية» · «وقت ذروة» ·
+    #: «طقس») يقرؤها الراكبُ قبل الطلب. و`null` بلا إضافة
+    surcharge_fee: Decimal | None = None
+    surcharge_labels: list[str] | None = None
     parcel_terms: list[str] | None = None
     # **بالساعة** (§٦٣-ج/٥) — سعرُ الساعة وكيلومتراتُها وأقصى الساعات، لتقول الشاشةُ «8.000 للساعة شاملةً 15 كم». و`null` حيث لا خدمة
     hourly_rate: Decimal | None = None

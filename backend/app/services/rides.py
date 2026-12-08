@@ -638,6 +638,9 @@ async def request_ride(
         carried_cancellation_fee=await cancellation.debt_of(session, rider.id),
         # **رسمُ المطار مجمَّداً** (§٦٣-ج/٢) — داخل `estimated_fare` وسطرُه في `fare_lines`، والمرفقُ للتوزيع والشارة
         captain_fees_at_ride=quote.captain_fees,
+        # **مدينةُ التسعير ونسبُ الإضافة مجمَّدتين** (§١٤٥) — للطلبات الجديدة وحدها، ويُعاد بهما حسابُ الانحراف
+        pricing_city_id=quote.pricing_city_id,
+        surcharges_at_ride=quote.surcharges,
         facility_id=quote.facility_id,
         pricing_zone_id=quote.pricing_zone_id,
         # **تجربةُ الأسعار وذراعُها** (§٩٧/٤) — `getattr` لتقديرٍ محفوظٍ قبل الرفع (قفلُ السعر عشرُ دقائق) لا يحمل الحقلين
@@ -1167,6 +1170,10 @@ async def _final_fare(
         rule = await pricing.get_rule(
             session, ride.country_code, ride.vehicle_category
         )
+        # **وجدولُ مدينتها المجمَّدة** (§١٤٥) — لا مدينةُ اللحظة
+        from app.services import surcharges as surcharge_service
+
+        rule = await surcharge_service.city_rule(session, rule, ride.pricing_city_id)
         base, _, recomputed = pricing.fare_breakdown(
             rule,
             Route(distance_km=actual_km, duration_min=ride.duration_min),
@@ -1191,6 +1198,9 @@ async def _final_fare(
         if extra:
             base = pricing.round_money(base + extra, ride.currency)
             base_lines += [pricing.FareLine("experiment", extra).as_json()]
+        # **والليليُّ والذروةُ والطقسُ بنسبها المجمَّدة** (§١٤٥) — بعد التجربة وقبل رسوم الكبتن كما في التقدير
+        base, extra_lines = surcharge_service.apply(base, ride.surcharges_at_ride, ride.currency)
+        base_lines += pricing.lines_json(extra_lines)
         # **ورسومُ الكبتن لا يمسّها انحرافُ الطريق** (§٦٣-ج/٢): مجمَّدةٌ لحظةَ الطلب، فتُضاف إلى أجرة الطريق المعادة بسطرها
         if ride.captain_fees_at_ride > 0:
             base = pricing.round_money(base + ride.captain_fees_at_ride, ride.currency)

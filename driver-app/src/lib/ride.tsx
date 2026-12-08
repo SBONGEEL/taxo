@@ -40,7 +40,7 @@ import { dispatchTripComms } from "@/lib/trip-comms";
 import { presentNotice } from "@/components/PushNotices";
 
 import { getActiveRide, goOfflineOverRest, goOnlineOverRest } from "@/api/endpoints";
-import type { Coordinates, OfferDiscount, Ride } from "@/api/types";
+import type { Coordinates, OfferDiscount, OfferNet, Ride } from "@/api/types";
 import type { CliqTransfer } from "@/components/CliqTransferSheet";
 import { useRideActivity } from "@/lib/native-ios";
 import { type BroadcastMode, DriverSocket, type DriverSocketEvent } from "@/lib/socket";
@@ -89,6 +89,8 @@ export interface Offer {
   countered?: string;
   /** **خصمُ عرض الراكب** (§١١٤-د) — يُقرأ قبل القبول */
   discount?: OfferDiscount;
+  /** **صافيك وأسبابُ الإضافة** (§١٤٥/٥) — يُقرأ قبل القبول */
+  net?: OfferNet;
 }
 
 interface RideState {
@@ -153,6 +155,7 @@ export function RideProvider({ children }: { children: ReactNode }) {
           expiresAt: Date.now() + event.expires_in_seconds * 1_000,
           totalSeconds: event.expires_in_seconds,
           discount: event.offer_discount,
+          net: event.offer_net,
         });
         // **النغمةُ تُكرَّر حتى ينتهي العدّاد** (§9.1) — **ولم تكن تُنادى من
         // أيِّ موضع** (قِيس 2026-08-30): الجدولُ مبنيٌّ منذ المرحلة ١٠

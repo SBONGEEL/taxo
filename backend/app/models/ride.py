@@ -445,6 +445,10 @@ class Ride(UUIDMixin, TimestampMixin, Base):
         ForeignKey("price_experiments.id"), nullable=True, index=True
     )
     price_experiment_arm: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    #: **مدينةُ التسعير ونسبُ الإضافة مجمَّدةً** (SPEC §١٤٥) — جدولُ المدينة لإعادة حساب الانحراف، و`{"night": "10.00", …}` بعد السقوف.
+    #: **ومعرّفٌ بلا قيد** كمنطقة التسعير: المدينةُ إعدادٌ لا يُمسّ به سجلُّ رحلة
+    pricing_city_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)
+    surcharges_at_ride: Mapped[dict[str, str] | None] = mapped_column(JSONB, nullable=True)
     # ---------------------------------------------- الطرد (§٦٣-ج/٤)
     #: **نوعُ الرحلة** — `standard` لكلِّ ما سبق، و`parcel` للطرد. نصٌّ بقيدٍ لا `ENUM`: «بالساعة» يضيف قيمةً بتعديل القيد
     ride_type: Mapped[str] = mapped_column(

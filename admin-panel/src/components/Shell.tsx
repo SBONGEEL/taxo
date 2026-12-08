@@ -150,6 +150,8 @@ export const GROUPS: NavGroup[] = [
       { label: "دقّة وقت الوصول", icon: "timer", to: "/eta-accuracy" },
       { label: "التسعيرة", icon: "sell", to: "/pricing", hub: "pricing" },
       { label: "مناطق التسعير", icon: "pin_drop", to: "/pricing-zones", hub: "pricing" },
+      // **ليليّ · ذروة · طقس · جداولُ المدن** (أمرُ ٠٨/١٢ الرابع — SPEC §١٤٥): مطفأةٌ حتى يضبطها المالك
+      { label: "التسعير الإضافيّ والمدن", icon: "price_change", to: "/pricing/surcharges", hub: "pricing" },
       { label: "فئات الرحلة", icon: "directions_car", to: "/ride-categories" },
       { label: "تقريب الأسعار وعرضها", icon: "price_change", to: "/fare-rounding", hub: "pricing" },
       { label: "مسارات بين المدن", icon: "alt_route", to: "/intercity" },

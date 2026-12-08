@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import Boolean, ForeignKey, Integer, String, UniqueConstraint
+from decimal import Decimal
+
+from sqlalchemy import Boolean, ForeignKey, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -33,6 +35,10 @@ class City(UUIDMixin, TimestampMixin, Base):
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     #: مخفيّةٌ = لا تُعرض للاختيار، **ويبقى من اختارها عليها**
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    #: **مركزُ المدينة ونصفُ قطرها** (§١٤٥) — بهما تُعرف مدينةُ الانطلاق لجدولها وإضافاتها، وبالمركز يُسأل عن طقسها. فارغةٌ حتى تُرسم
+    center_lat: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    center_lng: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    radius_km: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
 
 
 class VehicleMake(UUIDMixin, TimestampMixin, Base):

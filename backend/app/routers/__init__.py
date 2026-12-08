@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.routers import (
     admin_founders,
+    admin_surcharges,
     founder_me,
     founders,
     admin_account,
@@ -280,6 +281,7 @@ api_router.include_router(site_stats.router)
 api_router.include_router(founders.router)
 api_router.include_router(founder_me.router)
 api_router.include_router(admin_founders.router)
+api_router.include_router(admin_surcharges.router)
 # مقابس التتبع تحت نفس بادئة الإصدار: /api/v1/ws/...
 api_router.include_router(ws_router)
 

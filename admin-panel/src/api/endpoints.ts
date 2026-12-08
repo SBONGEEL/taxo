@@ -3393,3 +3393,24 @@ export const runFounderInitial = (firstDriverId: string) =>
 export const fixFounderNumber = (driverId: string, number: number, reason: string) =>
   api.put<import("@/api/types").FounderRow>(`/admin/founders/${driverId}/number`, { number, reason });
 export const listFounderAmbassadors = () => api.get<import("@/api/types").FounderAmbassadorRow[]>("/admin/founders/ambassadors");
+
+// ═══════════════════ «التسعير الإضافيّ وجداول المدن» (SPEC §١٤٥) — الكتابةُ للمالك وحده
+
+export const getSurcharges = (country: CountryCode) =>
+  api.get<import("@/api/types").Surcharges>("/admin/surcharges", { query: { country_code: country } });
+export const saveCountrySurcharge = (country: CountryCode, body: import("@/api/types").CountrySurchargeIn) =>
+  api.put<import("@/api/types").Surcharges>(`/admin/surcharges/countries/${country}`, body);
+export const saveCitySurcharge = (cityId: string, body: import("@/api/types").CitySurchargeIn) =>
+  api.put<import("@/api/types").Surcharges>(`/admin/surcharges/cities/${cityId}`, body);
+/** **مفتاحُ الطقس اليدويّ للمدينة** */
+export const setCityWeather = (cityId: string, on: boolean) =>
+  api.put<import("@/api/types").Surcharges>(`/admin/surcharges/cities/${cityId}/weather`, { on });
+export const saveCityGeo = (cityId: string, body: { center_lat: string | null; center_lng: string | null; radius_km: string | null }) =>
+  api.put<import("@/api/types").Surcharges>(`/admin/surcharges/cities/${cityId}/geo`, body);
+export const saveCityPrices = (
+  cityId: string,
+  category: string,
+  body: { base_fare: string; price_per_km: string; price_per_min: string; minimum_fare: string; enabled: boolean },
+) => api.put<import("@/api/types").Surcharges>(`/admin/surcharges/cities/${cityId}/prices/${category}`, body);
+export const previewSurcharge = (body: import("@/api/types").SurchargePreviewIn) =>
+  api.post<import("@/api/types").SurchargePreview>("/admin/surcharges/preview", body);

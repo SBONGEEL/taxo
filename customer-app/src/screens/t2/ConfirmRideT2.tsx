@@ -774,6 +774,12 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
           {tr("يشمل تسعيرة المناطق الوعرة")}{" "}{formatMoney(c.estimate.rugged_fee, c.estimate.currency)}
         </p>
       ) : null}
+      {/* **الليليُّ والذروةُ والطقس** (SPEC §١٤٥) — **داخلَ السعر أعلاه**، بسببه ومبلغه قبل الطلب، ولا يُجمع إليه شيء (§14) */}
+      {c.estimate?.surcharge_fee && c.estimate.surcharge_labels?.length && !c.loading ? (
+        <p className="t2-sheet-fine" data-testid="estimate-surcharge">
+          {tr("يشمل")}{" "}{c.estimate.surcharge_labels.join(" · ")}{" "}{formatMoney(c.estimate.surcharge_fee, c.estimate.currency)}
+        </p>
+      ) : null}
       {/* **ورسمُ الطرد بالطريقة نفسِها** (§٦٣-ج/٤) — داخلَ السعر أعلاه، للكبتن، **ومن التقدير لا من ثابت** (§14) */}
       {c.parcelMode && c.estimate?.parcel_fee && !c.loading ? (
         <p className="t2-sheet-fine">
