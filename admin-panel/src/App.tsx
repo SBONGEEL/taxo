@@ -42,6 +42,7 @@ import { SessionProvider, useSession } from "@/lib/session";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 import { UpdateGate } from "@/lib/update-gate";
 import { IconSetSwitch } from "@/lib/icon-set";
+import { bindHardwareBack } from "@/lib/hardware-back";
 import { LoginScreen } from "@/screens/Login";
 
 const OverviewScreen = lazy(() =>
@@ -516,6 +517,8 @@ function Anonymous({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  // **زرُّ الجهاز** (§١٥٠، قِيس على S21): الطبقةُ العليا ثمّ التاريخ ثمّ الخروجُ بضغطتين
+  useEffect(() => bindHardwareBack(), []);
   return (
     <ThemeProvider>
       {/* **بوّابةُ التحديث فوق كلِّ شيءٍ إلا السِمة** (البند ٨، §43). **ولا

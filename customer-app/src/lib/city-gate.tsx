@@ -8,6 +8,7 @@ import { useState } from "react";
 import { ApiError } from "@/api/client";
 import { setMyAccountCity } from "@/api/endpoints";
 import { CityField, useCities } from "@/components/city/CityField";
+import { useBackLayer } from "@/lib/back-layers";
 import { tr } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { AuthBlock, AuthError, AuthPage, AuthTitle } from "@/taxo2";
@@ -27,6 +28,9 @@ function CityAsk({ country }: { country: import("@/api/types").CountryCode }) {
   const [later, setLater] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // **زرُّ الرجوع يغلقها وحدَها كـ«لاحقاً»** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثامن/ب ٣، قِيس على S21): كانت تُترك فيقول الرجوعُ «اضغط مرّةً
+  // أخرى للخروج» فوقها
+  useBackLayer(!later, () => setLater(true));
 
   if (later) return null;
 
