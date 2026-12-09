@@ -60,11 +60,17 @@ button[aria-busy="true"] .spin{display:inline-block}
   var button = document.getElementById("retry");
   var status = document.getElementById("status");
   var busy = false;
-  var timer = null;
+  // **عنوانُ النطاق يأتي من `errorPath`** (`offline.html?to=<shellUrl>`): Capacitor يخدم هذه الصفحةَ من `https://localhost`
+  // لا من النطاق — فـ`fetch("/")` يسأل الحزمةَ لا الخادم (قِيس على S21 ٠٩/١٢: «Failed to fetch» والشبكةُ عائدة). ولا يُقبل إلا https على tajora.ly
+  var target = null;
+  try {
+    var to = new URL(new URLSearchParams(window.location.search).get("to") || "");
+    if (to.protocol === "https:" && /(^|\.)tajora\.ly$/.test(to.hostname)) target = to.origin + "/";
+  } catch (e) { target = null; }
 
   function open() {
     // **من أوّل التطبيق** — الجلسةُ محفوظةٌ في الجهاز، فيعود الكابتنُ أو الراكبُ أو المشرفُ إلى حيث كان
-    window.location.replace("/");
+    window.location.replace(target || "/");
   }
 
   function probe(manual) {
@@ -86,8 +92,9 @@ button[aria-busy="true"] .spin{display:inline-block}
       if (manual) status.textContent = "ما زال الاتصالُ مقطوعاً — سنحاول تلقائيًّا.";
     }
     try {
-      fetch("/?online=" + Date.now(), { method: "GET", cache: "no-store", credentials: "omit" })
-        .then(function (r) { finish(r.ok); })
+      // `no-cors`: الجوابُ معتمٌ (opaque) لأنّ الأصلَ غيرُه — ووصولُه وحدَه هو السؤال؛ وانقطاعُ الشبكة يرفض الوعد
+      fetch((target || "/") + "?online=" + Date.now(), { mode: "no-cors", cache: "no-store", credentials: "omit" })
+        .then(function () { finish(true); })
         .catch(function () { finish(false); });
     } catch (e) { finish(false); }
   }
@@ -95,7 +102,7 @@ button[aria-busy="true"] .spin{display:inline-block}
   button.addEventListener("click", function () { probe(true); });
   window.addEventListener("online", function () { probe(false); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) probe(false); });
-  timer = setInterval(function () { probe(false); }, 5000);
+  setInterval(function () { probe(false); }, 5000);
 })();
 </script>
 </body>

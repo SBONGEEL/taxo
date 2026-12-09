@@ -41,7 +41,8 @@ const config: CapacitorConfig = {
     cleartext: false,
     // **شاشةُ «لا اتصال» بهويّة TAXO** (أمرُ المالك ٢٠٢٦-١٢-٠٩ الحادي عشر §٣): إن لم يُبلَغ النطاقُ عند الفتح رسم Capacitor
     // `public/offline.html` من داخل الحزمة بدل صفحة Chromium الإنجليزيّة الخامّة، وهي تعيد المحاولةَ وحدَها حين يعود الاتصال
-    errorPath: "offline.html",
+    // وعنوانُ النطاق في الاستعلام: الصفحةُ تُخدَم من `https://localhost` فلا تعرف إلى أين تعود إلا منه (قِيس على S21 ٠٩/١٢)
+    errorPath: `offline.html?to=${encodeURIComponent(ch.shellUrl)}`,
   },
 };
 
