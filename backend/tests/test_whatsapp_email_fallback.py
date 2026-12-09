@@ -242,3 +242,37 @@ async def test_with_the_backup_switch_off_no_code_goes_to_any_email(
     assert failed.status_code == 502, failed.text
     assert await _inbox(ADDRESS) is None
     await _clear_marks()
+
+
+async def test_a_dead_whatsapp_with_no_exit_is_still_counted_and_alerted(
+    client: AsyncClient, admin_headers: dict, session_factory, monkeypatch
+) -> None:
+    """**حادثةُ ٢٠٢٦-١٢-٠٩** (SPEC §١٦٠): واتساب يرفض والرمزُ لا مخرجَ له (لا بريد) ⇐ **يُعدّ الفشلُ ويُنبَّه المالك**.
+
+    كان العدُّ بعد نجاح البريد وحدَه، فرفضت البوّابةُ عشرين رمزاً بصفرِ عدٍّ وصفرِ تنبيه — والفحصُ الحيُّ بعد الرفع يقرأ هذا العدّاد.
+    ونقلُ `note_failure` إلى ما بعد نجاح البريد ثانيةً يُسقط هذا الاختبار.
+    """
+    from app.models.enums import CountryCode
+    from app.services import otp_channels
+    from app.services.whatsapp import MockWhatsAppProvider
+    from app.services.whatsapp.base import WhatsAppError
+
+    await _clear_marks()
+    await _whatsapp_on(client, admin_headers, session_factory)
+    redis = get_redis_client()
+    await redis.delete(otp_channels._switch_key(CountryCode.JO, "wa:auto"))
+    before = (await otp_channels.stats(redis, CountryCode.JO, 1)).get("wa:auto", {}).get("failed", 0)
+
+    async def _boom(self, to: str, code: str, **_: object) -> str:
+        raise WhatsAppError("bad-request")
+
+    monkeypatch.setattr(MockWhatsAppProvider, "send_code", _boom)
+    answer = await client.post("/auth/challenge", json={"phone": "0791234577", "country_code": "JO"})
+    assert answer.status_code == 502, answer.text
+
+    after = (await otp_channels.stats(redis, CountryCode.JO, 1)).get("wa:auto", {}).get("failed", 0)
+    assert after == before + 1
+    # **والتنبيهُ مرّةً لكلِّ سقوط** — مفتاحُ الانتقال مكتوبٌ فلا يُعاد في العشر دقائق
+    assert await redis.exists(otp_channels._switch_key(CountryCode.JO, "wa:auto"))
+    await redis.delete(otp_channels._switch_key(CountryCode.JO, "wa:auto"))
+    await _clear_marks()

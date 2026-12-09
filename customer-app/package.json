@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run test:unit && npm run check:rtl && npm run check:outcome && npm run check:arabic && npm run check:money-math && npm run check:scale && npm run check:contrast && npm run check:enums && npm run check:update-gate && npm run check:digits && npm run check:slot && npm run check:sheet && npm run check:config && npm run check:target && npm run check:contract && npm run check:destinations && npm run check:service-tiles && npm run check:client-doors && npm run check:money && npm run check:market-literals && npm run check:money-format && npm run check:readers && tsc -b && vite build && npm run check:dist && npm run check:served",
+    "build": "npm run test:unit && npm run check:rtl && npm run check:outcome && npm run check:arabic && npm run check:money-math && npm run check:scale && npm run check:contrast && npm run check:enums && npm run check:update-gate && npm run check:digits && npm run check:slot && npm run check:sheet && npm run check:config && npm run check:target && npm run check:contract && npm run check:destinations && npm run check:service-tiles && npm run check:client-doors && npm run check:otp-timeout && npm run check:money && npm run check:market-literals && npm run check:money-format && npm run check:readers && tsc -b && vite build && npm run check:dist && npm run check:served",
     "preview": "vite preview",
     "lint": "tsc -b --noEmit",
     "check:scale": "node scripts/check-scale.mjs",
@@ -28,6 +28,7 @@
     "check:money-format": "node ../tools/check-money-format.mjs customer-app",
     "check:readers": "node ../tools/check-readers.mjs customer-app",
     "check:client-doors": "node ../tools/check-client-doors.mjs customer-app",
+    "check:otp-timeout": "node ../tools/check-otp-timeout.mjs",
     "check:money-math": "node ../tools/check-money-math.mjs",
     "test:unit": "node --experimental-strip-types --no-warnings --test tests/back-layers.test.ts tests/overlays-back.test.ts tests/order-sheet.test.ts tests/place-search.test.ts tests/sheet-snap.test.ts tests/glyphs.test.ts tests/city-field.test.ts tests/permissions-center.test.ts tests/smart-destination.test.ts tests/native-call.test.ts tests/open-map-glyphs.test.ts tests/native-ios.test.ts tests/shell-features.test.ts tests/map-attribution.test.ts tests/pickup-confirm.test.ts tests/money-one-arg.test.ts tests/place-name.test.ts tests/ride-found.test.ts tests/destination-change.test.ts tests/location-help.test.ts tests/photo-crop.test.ts tests/rider-bubble.test.ts tests/widget-core.test.ts tests/home-cars.test.ts",
     "check:rtl": "node scripts/check-rtl-plugin.mjs",

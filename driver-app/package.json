@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "test:unit": "node --experimental-strip-types --no-warnings --test tests/back-layers.test.ts tests/overlays-back.test.ts tests/service-usage.test.ts tests/bubble-core.test.ts tests/car-paint.test.ts",
-    "build": "npm run test:unit && npm run check:rtl && npm run check:navbar && npm run check:arabic && npm run check:money-math && npm run check:scale && npm run check:contrast && npm run check:enums && npm run check:update-gate && npm run check:digits && npm run check:slot && npm run check:config && npm run check:target && npm run check:contract && npm run check:destinations && npm run check:service-tiles && npm run check:client-doors && npm run check:money && npm run check:market-literals && npm run check:money-format && npm run check:readers && tsc -b && vite build && npm run check:dist && npm run check:served",
+    "build": "npm run test:unit && npm run check:rtl && npm run check:navbar && npm run check:arabic && npm run check:money-math && npm run check:scale && npm run check:contrast && npm run check:enums && npm run check:update-gate && npm run check:digits && npm run check:slot && npm run check:config && npm run check:target && npm run check:contract && npm run check:destinations && npm run check:service-tiles && npm run check:client-doors && npm run check:otp-timeout && npm run check:money && npm run check:market-literals && npm run check:money-format && npm run check:readers && tsc -b && vite build && npm run check:dist && npm run check:served",
     "preview": "vite preview",
     "lint": "tsc -b --noEmit",
     "check:scale": "node scripts/check-scale.mjs",
@@ -28,6 +28,7 @@
     "check:money-format": "node ../tools/check-money-format.mjs driver-app",
     "check:readers": "node ../tools/check-readers.mjs driver-app",
     "check:client-doors": "node ../tools/check-client-doors.mjs driver-app",
+    "check:otp-timeout": "node ../tools/check-otp-timeout.mjs",
     "check:money-math": "node ../tools/check-money-math.mjs",
     "check:rtl": "node scripts/check-rtl-plugin.mjs",
     "check:navbar": "node scripts/test-navbar.mjs"

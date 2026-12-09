@@ -268,7 +268,9 @@ const TIMEOUT_OTP_MS = 50_000;
 
 /** المساراتُ التي تخرج عن صنف التفاعل اللحظي — وما عداها لحظيّ. */
 function timeoutFor(path: string): number {
-  if (path === "/auth/challenge" || path === "/auth/password-reset/challenge") {
+  // **كلُّ بابٍ ينتهي بـ`/challenge` يُرسل رمزاً** (حادثةُ ٠٩/١٢): `/auth/login/otp/challenge` بقي على مهلة الـ١٥ث فقرأ
+  // التطبيقُ انتظارَ واتساب «اتصالاً ضعيفاً» — والقاعدةُ باللاحقة لا بقائمةٍ تُنسى أوّلَ بابٍ يُضاف (`tools/check-otp-timeout.mjs`)
+  if (path.endsWith("/challenge")) {
     return TIMEOUT_OTP_MS;
   }
   if (path === "/rides/estimate" || path.endsWith("/reroute")) {

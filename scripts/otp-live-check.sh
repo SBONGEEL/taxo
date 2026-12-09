@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# الفحصُ الحيُّ لإرسال الرمز بعد كلِّ رفع — **حادثةُ ٢٠٢٦-١٢-٠٩** (SPEC §١٦٠).
+#
+# **ما وقع**: بوّابةُ واتساب (Baileys 6.7.24) رفضت كلَّ رمزٍ بـ`bad-request` منذ ٠٨/١٢ — **عشرون من عشرين** — وخضّرت ثلاثةُ
+# رفوعٍ بعدها البوّاباتِ كلَّها: الصحّةُ `ok`، والحاويةُ `healthy`، والجلسةُ «مرتبطة». **فكلُّ ما قِيس كان صحيحاً، وما لم يُقَس
+# (أيخرج رمزٌ؟) هو ما سقط** — وهي علّةُ سطر الحافّة في `deploy.sh` بعينها مطبَّقةً على الرمز.
+#
+# **يُشغَّل على الخادم** (`deploy.sh` يمرّره بـ`bash -s`)، ويطبع **أعداداً وحالاتٍ وحدَها** — لا رقمَ ولا رمز.
+# **ويسقط (خروجٌ ١) في ثلاث:**
+#   ١) لا محرّكَ واتساب `linked` — الرمزُ لا يخرج أصلاً.
+#   ٢) عدّادُ القناة في ٤٨ ساعة: **فشلٌ ≥ ٣ ونجاحٌ = ٠** في قنوات واتساب — البوّابةُ ترفض كلَّ رمز (هذا ما كان سيمسك الحادثة).
+#   ٣) **الكناري** — إن ضُبط رقمٌ في `/home/taxo/secrets/otp-canary.txt` (رقمُ تجربةٍ للمالك): رسالةُ فحصٍ حقيقيّةٌ تخرج
+#      ويُقرّ بها خادمُ واتساب، وإلا سقط. **وبلا ملفٍّ يُقال «لم يُقَس» ولا يُقرأ سلامة.**
+set -euo pipefail
+
+FAIL=0
+
+# ── ١) المحرّكات
+ENG="$(docker exec -i taxo-whatsapp-gateway node - <<'JS' 2>/dev/null || true
+const port = Number(process.env.WA_PORT || 8080), k = String(process.env.WA_GATEWAY_KEY || "").trim();
+fetch(`http://127.0.0.1:${port}/engines`, { headers: { "x-gateway-key": k } })
+  .then(r => r.json())
+  .then(e => console.log((e.available || []).filter(a => a.enabled).map(a => `${a.id || a.name}=${a.state}`).join(" ")))
+  .catch(err => console.log("ERR " + String(err)));
+JS
+)"
+echo "  · محرّكاتُ واتساب: ${ENG:-<لا جواب>}"
+if ! printf '%s' "$ENG" | grep -q '=linked'; then
+  echo "  ✗ لا محرّكَ واتساب مرتبطٌ — الرمزُ لا يخرج"
+  FAIL=1
+fi
+
+# ── ٢) عدّادُ القنوات (٤٨ ساعة)
+STATS="$(docker exec -i -w /app taxo-backend python - <<'PY' 2>/dev/null || true
+import asyncio
+from datetime import UTC, datetime, timedelta
+from app.core.redis_client import get_redis_client
+async def main():
+    r = get_redis_client(); sent = failed = 0; other = 0
+    for d in (datetime.now(UTC), datetime.now(UTC) - timedelta(days=1)):
+        for field, n in (await r.hgetall(f"otp:stats:{d:%Y-%m-%d}")).items():
+            _, channel, outcome = field.split("|", 2)
+            if channel.startswith("wa"):
+                if outcome == "sent": sent += int(n)
+                else: failed += int(n)
+            elif outcome == "sent":
+                other += int(n)
+    print(f"{sent} {failed} {other}")
+asyncio.run(main())
+PY
+)"
+read -r WA_SENT WA_FAILED OTHER_SENT <<<"${STATS:-x x x}"
+if [ "$WA_SENT" = "x" ]; then
+  echo "  ✗ تعذّر قراءةُ عدّاد القنوات — **ولا يُقرأ صمتُه سلامة**"
+  FAIL=1
+else
+  echo "  · واتساب في ٤٨ ساعة: نجح $WA_SENT · فشل $WA_FAILED · وقنواتٌ أخرى نجحت $OTHER_SENT"
+  if [ "$WA_FAILED" -ge 3 ] && [ "$WA_SENT" -eq 0 ]; then
+    echo "  ✗ واتساب يرفض كلَّ رمز ($WA_FAILED فشلاً بلا نجاحٍ واحد) — التسجيلُ والدخولُ واقفان"
+    FAIL=1
+  fi
+fi
+
+# ── ٣) الكناري
+CANARY_FILE=/home/taxo/secrets/otp-canary.txt
+if [ -s "$CANARY_FILE" ]; then
+  RES="$(docker exec -i -e CANARY="$(tr -cd '0-9+' < "$CANARY_FILE")" taxo-whatsapp-gateway node - <<'JS' 2>/dev/null || true
+const port = Number(process.env.WA_PORT || 8080), k = String(process.env.WA_GATEWAY_KEY || "").trim();
+const code = String(Math.floor(100000 + Math.random() * 900000));
+fetch(`http://127.0.0.1:${port}/send`, {
+  method: "POST",
+  headers: { "x-gateway-key": k, "content-type": "application/json" },
+  body: JSON.stringify({ to: process.env.CANARY, code, ttl_minutes: 1, purpose: "login", deliver: true }),
+}).then(async r => { const j = await r.json(); console.log(r.status, j.provider || "-", r.ok ? "ok" : String(j.error || "").slice(0, 60)); })
+  .catch(err => console.log("ERR", String(err)));
+JS
+)"
+  echo "  · الكناري: ${RES:-<لا جواب>}"
+  printf '%s' "$RES" | grep -q '^200 ' || { echo "  ✗ رسالةُ الفحص لم يُقرّ بها واتساب"; FAIL=1; }
+else
+  echo "  · الكناري: **لم يُقَس** — لا رقمَ في $CANARY_FILE (رقمُ تجربةٍ للمالك يُوضع هناك 600)"
+fi
+
+exit "$FAIL"

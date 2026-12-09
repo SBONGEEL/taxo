@@ -386,26 +386,31 @@ async def challenge(
             if via is None:
                 raise
             return via
-        if exc.extra.get("reason") == "channel_down":
+        down = exc.extra.get("reason") == "channel_down"
+        if down:
             await mark_whatsapp_send_down(redis)
         address = await _fallback_email(session, phone, account_kind, email)
-        if address is None:
-            raise
-        via_email = await _send_to_email(
-            session,
-            redis,
-            phone,
-            address,
-            market=market,
-            purpose=purpose,
-            account_kind=account_kind,
-        )
+        via_email = None
+        if address is not None:
+            via_email = await _send_to_email(
+                session,
+                redis,
+                phone,
+                address,
+                market=market,
+                purpose=purpose,
+                account_kind=account_kind,
+            )
+        # **سقوطُ واتساب يُعدّ ويُنبَّه به وإن لم يجد الرمزُ مخرجاً** (حادثةُ ٢٠٢٦-١٢-٠٩، SPEC §١٦٠): كان العدُّ والتنبيهُ هنا
+        # **بعد** نجاح البريد وحدَه — فرفضت البوّابةُ عشرين رمزاً في ٣٤ ساعةً **بصفرِ عدٍّ وصفرِ تنبيه**، ولم يعلم المالكُ حتى
+        # اشتكى الناس. والعدُّ نفسُه ما يقرؤه الفحصُ الحيُّ بعد الرفع (`scripts/otp-live-check.sh`).
+        if down:
+            await otp_channels.note_failure(
+                session, redis, market, WA_AUTO, reason="channel_down",
+                next_channel=otp_channels.EMAIL if via_email is not None else None,
+            )
         if via_email is None:
             raise
-        if exc.extra.get("reason") == "channel_down":
-            await otp_channels.note_failure(
-                session, redis, market, WA_AUTO, reason="channel_down", next_channel=otp_channels.EMAIL
-            )
         await otp_channels.note_success(session, redis, market, otp_channels.EMAIL)
         return via_email
 
