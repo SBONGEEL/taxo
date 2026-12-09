@@ -9,7 +9,8 @@
 #   wal/    ← يكتبه Postgres (`archive-wal.sh`) — مالكُه uid الحاوية (999)
 #   base/   ← <STAMP>/{base.tar.gz,pg_wal.tar.gz,backup_manifest,SHA256SUMS,ok} — يكتبه pg_basebackup داخل الحاوية
 #   docs/   ← مرآةٌ تزايديّة لـ/app/var/documents: الجديدُ والمتغيّرُ وحدَه، **ولا حذف**
-#   extras/ ← <STAMP>/ صغيرةٌ تُنسخ كاملة
+#   extras/ ← <STAMP>/ .env وجلسةُ واتساب وما خارج الشجرة الصغير — لقطةٌ كلَّ تشغيل
+#   outside/← مرآةٌ تزايديّة لما خارج الشجرة الكبير (فوق 50 MB: /home/taxo/places)
 #
 # **الاحتفاظ** (١٤ يوماً، وWAL بقدر ما يغطّي أقدمَ أساسٍ باقٍ) **لا يعمل إلا وعلامةُ `RETENTION_ON` موجودة** —
 # تُكتب يومَ يمرّ اختبارُ الاستعادة وأسبوعٌ بلا مشكلة (الأمرُ ٦)، لا قبله.
@@ -22,6 +23,7 @@ STAMP="${TAXO_PITR_STAMP:-$(date -u +%Y%m%dT%H%M%SZ)}"
 KEEP_DAYS="${TAXO_PITR_KEEP_DAYS:-14}"
 PGUSER_="${TAXO_PG_USER:-taxo}"
 mkdir -p "$ROOT/docs" "$ROOT/extras" "$ROOT/logs"
+exec < /dev/null   # لا يقرأ من stdin أحد: compose run/exec كانا يأكلان ما بعده حين يُمرَّر السكربتُ بـ«bash -s» (قِيس ٠٩/١٢)
 exec > >(tee -a "$ROOT/logs/$MODE-$STAMP.log") 2>&1
 cd "$APP"
 # **الملفّاتُ صراحةً** كما في كلِّ أمر compose (CLAUDE.md البوّابة ٤).
@@ -94,8 +96,20 @@ extras() {
            find . -maxdepth 2 -type l -exec readlink -f {} \; 2>/dev/null; } \
         | grep '^/' | grep -v "^$here" | grep -v "^${TAXO_SERVER_BACKUPS:-/home/taxo/backups}" | grep -v "^$ROOT" \
         | while read -r q; do if [ -d "$q" ]; then echo "$q"; else dirname "$q"; fi; done | sort -u | tr '\n' ' ')"
-  # shellcheck disable=SC2086
-  if [ -n "${out// /}" ]; then tar -czhf "$d/outside.tar.gz" $out 2>/dev/null || die "تعذّر نسخُ ما خارج الشجرة"; else : > "$d/outside.absent"; fi
+  # **الكبيرُ مرآةٌ تزايديّة والصغيرُ لقطةٌ مؤرَّخة** (قِيس على الإنتاج ٢٠٢٦-١٢-٠٩): `/home/taxo/places` ‏576 MB يتغيّر نادراً — ضغطُه
+  # كاملاً في كلِّ تشغيلٍ كان 262 MB لكلِّ رفعٍ وليلة. فما فوق 50 MB يُنسخ بـrsync إلى `outside/` (ما تغيّر وحدَه، ولا حذف)،
+  # وما دونه (الأسرار: 184 KB) لقطةٌ في كلِّ تشغيل — تاريخُه هو ما يُحتاج يومَ يُكسر سرّ.
+  local small=() big=() q
+  for q in $out; do
+    if [ "$(du -smL "$q" 2>/dev/null | cut -f1)" -gt "${TAXO_PITR_MIRROR_MB:-50}" ]; then big+=("$q"); else small+=("$q"); fi
+  done
+  if [ "${#big[@]}" -gt 0 ]; then
+    mkdir -p "$ROOT/outside"
+    rsync -aL --relative "${big[@]}" "$ROOT/outside/" || die "تعذّرت مرآةُ ما خارج الشجرة: ${big[*]}"
+    echo "outside_mirrored=${big[*]}"
+  fi
+  if [ "${#small[@]}" -gt 0 ]; then tar -czhf "$d/outside.tar.gz" "${small[@]}" 2>/dev/null || die "تعذّر نسخُ ما خارج الشجرة"
+  else : > "$d/outside.absent"; fi
   "${COMPOSE[@]}" exec -T whatsapp-gateway tar -czf - -C /data . > "$d/wa_auth.tar.gz" 2>/dev/null || rm -f "$d/wa_auth.tar.gz"
   for f in "$d"/*.tar.gz; do gzip -t "$f" || die "أرشيفٌ لا يُفتح: $(basename "$f")"; done
   ( cd "$d" && sha256sum ./*.tar.gz > SHA256SUMS )

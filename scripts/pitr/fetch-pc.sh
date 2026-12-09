@@ -37,6 +37,7 @@ pull wal    || fail "تعذّر جلبُ WAL"
 pull base   || fail "تعذّر جلبُ الأساس"
 pull extras || fail "تعذّر جلبُ extras"
 pull docs   || fail "تعذّر جلبُ الوثائق"
+pull outside || echo "  · لا مرآةَ لما خارج الشجرة بعد (outside/)"
 
 bad=0
 # WAL: كلُّ مقطعٍ لم يُفحص قبلُ يُفتح (gzip -t)، وقائمةُ المفحوص في ملفّ.
