@@ -3368,8 +3368,12 @@ export const createUserAccount = (body: {
   phone: string;
   name: string;
   city_id?: string | null;
+  email?: string | null;
 }) =>
-  api.post<{ user_id: string; driver_id: string | null; temporary_password: string }>("/admin/accounts", body);
+  api.post<{ user_id: string; driver_id: string | null; invite_sent: boolean }>("/admin/accounts", body);
+/** «إعادة إرسال الدعوة» (التاسع/H، SPEC §١٥٥) — رسالةٌ قصيرةٌ برابط التنزيل، **بلا رمزٍ ولا سرّ** */
+export const resendAccountInvite = (userId: string) =>
+  api.post<{ invite_sent: boolean }>(`/admin/accounts/${userId}/invite`);
 export const uploadDriverDocumentAsAdmin = (driverId: string, docType: import("@/api/types").DocumentType, file: File) =>
   upload<unknown>(`/admin/drivers/${driverId}/documents/${docType}`, file);
 
