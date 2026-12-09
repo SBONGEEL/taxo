@@ -42,7 +42,19 @@ echo "restore_seconds=$(( $(date +%s) - t0 )) base=$BASE target='$TARGET'"
 echo "migration=$rev"
 echo "stopped: $stop"
 echo "counts(users drivers documents wallet founders sessions)=$got"
+# **وبصمةُ المحتوى لا العددُ وحدَه**: md5 لكلِّ جدولٍ من صفوفه كاملةً مرتّبة — تطابقُها تطابقُ المحتوى، ولا يُطبع منها صفّ.
+HASHQ="select $(for t in users drivers driver_documents wallet_transactions founders auth_sessions; do
+  printf "(select md5(coalesce(string_agg(t::text, '|' order by t::text), '')) from %s t)," "$t"; done | sed 's/,$//')"
+hashes="$(docker exec "$NAME" psql -U taxo -d taxo -At -F' ' -c "$HASHQ")"
+echo "hashes=$(echo "$hashes" | awk '{for(i=1;i<=NF;i++) printf "%s ", substr($i,1,8)}')"
 if [ -n "$EXPECT" ]; then
+  # ملفُّ الإنتاج: إمّا سطرُ أعدادٍ وحدَها، وإمّا «<تاريخ> <وقت> <ستّة أعداد> <ستُّ بصمات>» كما يطبعه استعلامُ الهدف.
   want="$(grep -vE '^#' "$EXPECT" | tail -1)"
-  [ "$got" = "$want" ] && echo "✓ الأعدادُ تطابق الإنتاجَ عند الهدف: $want" || { echo "✗ الأعدادُ تخالف: الإنتاج «$want» والمستعاد «$got»"; exit 1; }
+  if [ "$(echo "$want" | wc -w)" -ge 14 ]; then
+    wc_="$(echo "$want" | cut -d' ' -f3-8)"; wh="$(echo "$want" | cut -d' ' -f9-14)"
+    [ "$got" = "$wc_" ] && echo "✓ الأعدادُ تطابق: $wc_" || { echo "✗ الأعدادُ تخالف: الإنتاج «$wc_» والمستعاد «$got»"; exit 1; }
+    [ "$hashes" = "$wh" ] && echo "✓ بصماتُ المحتوى الستُّ تطابق" || { echo "✗ بصمةُ محتوى تخالف"; exit 1; }
+  else
+    [ "$got" = "$want" ] && echo "✓ الأعدادُ تطابق الإنتاجَ عند الهدف: $want" || { echo "✗ الأعدادُ تخالف: الإنتاج «$want» والمستعاد «$got»"; exit 1; }
+  fi
 fi

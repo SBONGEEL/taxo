@@ -22,11 +22,14 @@ flock -n 9 || { echo "· جالبٌ آخرُ يعمل — لا جالبَ ثان
 
 # مفتاحُ ويندوز بمسار ويندوز (ssh.exe لا يقرأ /mnt/c). وفاصلُ ستّ ثوانٍ بين الاتصالات (حدُّ ufw على الخادم).
 KEY_WIN="$(wslpath -w "$KEY")"
+# ⚠ **rsync مع ssh.exe من WSL يحتاج `--blocking-io`** (قِيس ٠٩/١٢ بعد الرفع ٢٧): بدونه يدور على «write failed 11: Resource
+# temporarily unavailable» بلا نهاية، **وغلافُ cat لم يكفِ** (انكسر الأنبوبُ في الأساس). وبه: 14 MB في ٦ ث والبصمةُ تطابق.
+# والمفتاحُ يبقى في موضعه على ويندوز (لا نسخةَ ثانيةً منه في WSL).
 RSH="$SSH_EXE -i $KEY_WIN -o BatchMode=yes -o ServerAliveInterval=20"
 fail() { echo "✗ $*"; exit 1; }
 pull() {  # pull <جزء>
   local tries=0
-  until rsync -rt --partial --info=stats1 -e "$RSH" "$HOST:$SRC/$1/" "$DEST/$1/"; do
+  until rsync -rt --partial --blocking-io --info=stats1 -e "$RSH" "$HOST:$SRC/$1/" "$DEST/$1/"; do
     tries=$((tries + 1)); [ "$tries" -ge 4 ] && return 1
     echo "  · انقطع جلبُ $1 — إعادةٌ بعد ٤٠ ث ($tries/4)"; sleep 40
   done
