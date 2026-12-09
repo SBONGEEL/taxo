@@ -219,49 +219,36 @@ export function AccountScreen() {
           ) : null}
           {/* الرقم كما هو: معرّفٌ يُقارَن ويُملى، لا كمّيةٌ تُقرأ — نفس
               قاعدة `Cards.tsx` و`Vehicle.tsx` (`CLAUDE.md`) */}
-          <div dir="ltr" className="t2-acc-phone">
-            {/* `null` نظرياً (المشرف) ولا مشرفَ هنا — و«—» أصدقُ من
-                فراغٍ يُقرأ عطباً في الرسم */}
-            {user.phone
-              ? country
-                ? forDisplay(user.phone, country.dial_code)
-                : user.phone
-              : "—"}
+          {/* **الرقمُ والتقييمُ سطرٌ واحدٌ تحت الاسم** (الأمرُ السادسَ عشر/B٧): كانت حبّةُ التقييم ثابتةَ العرض في طرف الرأس فتدفع شارةَ المؤسِّس خارج الشاشة على 360 */}
+          <div className="t2-acc-meta">
+            <div dir="ltr" className="t2-acc-phone">
+              {/* `null` نظرياً (المشرف) ولا مشرفَ هنا — و«—» أصدقُ من
+                  فراغٍ يُقرأ عطباً في الرسم */}
+              {user.phone
+                ? country
+                  ? forDisplay(user.phone, country.dial_code)
+                  : user.phone
+                : "—"}
+            </div>
+          {/* **ولا «★ 0.00» لمن لم يُقيَّم بعد** (§٦٢-ب/٤٩) */}
+          {ratedAverage(driver.rating_avg) ? (
+            <span className="t2-acc-rate" aria-label={tr("تقييمك {0}", { 0: digits(driver.rating_avg) })}>
+              <Icon name="star" fill />
+              <span className="t2-acc-rate-num" dir="ltr">
+                {digits(driver.rating_avg)}
+              </span>
+            </span>
+          ) : null}
           </div>
         </div>
-        {/* **ولا «★ 0.00» لمن لم يُقيَّم بعد** (§٦٢-ب/٤٩) */}
-        {ratedAverage(driver.rating_avg) ? (
-          <span className="t2-acc-rate" aria-label={tr("تقييمك {0}", { 0: digits(driver.rating_avg) })}>
-            <Icon name="star" fill />
-            <span className="t2-acc-rate-num" dir="ltr">
-              {digits(driver.rating_avg)}
-            </span>
-          </span>
-        ) : null}
       </div>
-
-      {/* **«كابتن مؤسِّس»** — بطاقتُه وشهادتُه وملصقُه، أو المقاعدُ الباقيةُ لغيره */}
-      {founder?.founder ? (
-        <div className="t2-list">
-          <button type="button" onClick={() => navigate("/account/founder")} className="t2-acc-state">
-            <span className="t2-ax-tile gold" aria-hidden="true">
-              <Icon name="workspace_premium" fill />
-            </span>
-            <span className="t2-acc-state-main">
-              <span className="t2-acc-state-title">{tr("بطاقة المؤسِّس")}</span>
-              <span className="t2-acc-state-sub">{tr("البطاقة والشهادة وملصق السيارة")}</span>
-            </span>
-            <Icon name="chevron_left" className="t2-ax-chev" />
-          </button>
-        </div>
-      ) : (
-        <FounderSeatsLine seats={seats} />
-      )}
 
       {/* **«كن راكباً» أعلى الصفحة تحت الاسم** (أمرُ المالك ٢٠٢٦-١١-٠٢) — حلّ محلَّ صفِّ التبديل الذي كان قبل الخروج (§23.2) */}
       <BecomeRiderButton />
 
-      {/* **بطاقةُ الحال**: حالُ الحساب ومستنداته، ثمّ الاشتراكُ بنبرته — بابُه إلى «الاشتراك» */}
+      {/* **صفوفٌ مجمَّعةٌ بعناوين** (الأمرُ السادسَ عشر/B٧): الحساب · المركبةُ والوثائق · الاشتراك · بطاقاتُ المؤسِّس · البطاقاتُ والمدفوعات ·
+          الإعدادات · الدعم — ثمّ حذفُ الحساب والخروج. **الصفوفُ نفسُها بمفاتيحها وأبوابها**، تغيّر ترتيبُها وحدَه */}
+      <h2 className="t2-acc-group">{tr("الحساب")}</h2>
       <div className="t2-list">
         <div className="t2-acc-state">
           <span className={`t2-ax-tile ${status.tone}`} aria-hidden="true">
@@ -274,20 +261,20 @@ export function AccountScreen() {
             </span>
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate("/subscription")}
-          className="t2-acc-state"
-        >
-          <span className={subTone ? `t2-ax-tile ${subTone}` : "t2-ax-tile"} aria-hidden="true">
-            <Icon name="card_membership" />
-          </span>
-          <span className="t2-acc-state-main">
-            <span className="t2-acc-state-title">{tr("الاشتراك")}</span>
-            <span className="t2-acc-state-sub">{subLine}</span>
-          </span>
-          <Icon name="chevron_left" className="t2-ax-chev" />
-        </button>
+        {levelsOn ? (
+          <Row
+            icon="flag"
+            label={tr("مهامّي ومستواي")}
+            sub={tr("مهامُّ الشهر وشاراتي")}
+            onClick={() => navigate("/account/missions")}
+          />
+        ) : null}
+        <Row
+          icon="redeem"
+          label={tr("أَحِلْ صديقك")}
+          sub={tr("رمزك ومن سجّل به")}
+          onClick={() => navigate("/account/referrals")}
+        />
       </div>
 
       {/* توثيقُ الجنس (المرحلة 10-ج): تقرؤه الكبتنة لتعرف أنه **مثبَّتٌ من
@@ -337,6 +324,7 @@ export function AccountScreen() {
         </div>
       ) : null}
 
+      <h2 className="t2-acc-group">{tr("المركبة والوثائق")}</h2>
       <div className="t2-list">
         <Row
           icon="directions_car"
@@ -348,27 +336,64 @@ export function AccountScreen() {
           }
           onClick={() => navigate("/account/vehicle")}
         />
-        {savings && (savings.enabled || savings.goals.length > 0) ? (
+        {/* **مركباتي قبل المهام**: كلاهما يُفتح عن قصد، وهذه يُفتح بابُها
+            في كلِّ فتحةٍ للتطبيق (المفعَّلةُ على الخريطة أمام عينه).
+            **وخلف مفتاحها**: صفٌّ يَعِد بمتجرٍ في سوقٍ لا متجرَ فيه أسوأُ
+            من غيابه — والخلفيةُ ترفض على كلِّ حال */}
+        {skinsOn ? (
           <Row
-            icon="account_balance_wallet"
-            label={tr("حصّالتي")}
-            sub={tr("أهدافك ومالك المجمّد — تفكّه بأي وقت")}
-            onClick={() => navigate("/account/savings")}
+            icon="garage"
+            label={tr("مركباتي")}
+            sub={tr("مركبتك على الخريطة والمتجر")}
+            onClick={() => navigate("/account/garage")}
           />
         ) : null}
+      </div>
+
+      <h2 className="t2-acc-group">{tr("الاشتراك")}</h2>
+      <div className="t2-list">
+        <button
+          type="button"
+          onClick={() => navigate("/subscription")}
+          className="t2-acc-state"
+        >
+          <span className={subTone ? `t2-ax-tile ${subTone}` : "t2-ax-tile"} aria-hidden="true">
+            <Icon name="card_membership" />
+          </span>
+          <span className="t2-acc-state-main">
+            <span className="t2-acc-state-title">{tr("الاشتراك")}</span>
+            <span className="t2-acc-state-sub">{subLine}</span>
+          </span>
+          <Icon name="chevron_left" className="t2-ax-chev" />
+        </button>
+      </div>
+
+      {founder?.founder ? <h2 className="t2-acc-group">{tr("بطاقات المؤسِّس")}</h2> : null}
+      {/* **«كابتن مؤسِّس»** — بطاقتُه وشهادتُه وملصقُه، أو المقاعدُ الباقيةُ لغيره */}
+      {founder?.founder ? (
+        <div className="t2-list">
+          <button type="button" onClick={() => navigate("/account/founder")} className="t2-acc-state">
+            <span className="t2-ax-tile gold" aria-hidden="true">
+              <Icon name="workspace_premium" fill />
+            </span>
+            <span className="t2-acc-state-main">
+              <span className="t2-acc-state-title">{tr("بطاقة المؤسِّس")}</span>
+              <span className="t2-acc-state-sub">{tr("البطاقة والشهادة وملصق السيارة")}</span>
+            </span>
+            <Icon name="chevron_left" className="t2-ax-chev" />
+          </button>
+        </div>
+      ) : (
+        <FounderSeatsLine seats={seats} />
+      )}
+
+      <h2 className="t2-acc-group">{tr("البطاقات والمدفوعات")}</h2>
+      <div className="t2-list">
         <Row
           icon="credit_card"
           label={tr("البطاقات المحفوظة")}
           sub={tr("بطاقاتُ الدفع التي حفظتَها")}
           onClick={() => navigate("/account/cards")}
-        />
-        {/* **بلا مفتاح ولا شرط**: شاشةُ حالٍ تُقرأ في أيِّ وقت — ومن
-            سُحب إذنُه من إعدادات الهاتف لا يمرّ بنا ليُعرض له بابُها */}
-        <Row
-          icon="verified_user"
-          label={tr("أذونات الجهاز")}
-          sub={tr("ما يمنع وصول الطلبات إليك، وما يُضعفه")}
-          onClick={() => navigate("/account/permissions")}
         />
         {/* **بلا مفتاح**: الدَّينُ ينشأ من العمل نفسِه لا من ميزةٍ تُشغَّل،
             **ومن عليه مستحقٌّ يُمنع** — فبابٌ يظهر بشرطٍ يجعل الممنوعَ لا
@@ -379,6 +404,14 @@ export function AccountScreen() {
           sub={tr("ما عليك من عمولة رحلات قبضتَ أجرتها نقداً")}
           onClick={() => navigate("/account/debt")}
         />
+        {savings && (savings.enabled || savings.goals.length > 0) ? (
+          <Row
+            icon="account_balance_wallet"
+            label={tr("حصّالتي")}
+            sub={tr("أهدافك ومالك المجمّد — تفكّه بأي وقت")}
+            onClick={() => navigate("/account/savings")}
+          />
+        ) : null}
         {sellCardsOn ? (
           <Row
             icon="confirmation_number"
@@ -395,55 +428,23 @@ export function AccountScreen() {
             onClick={() => navigate("/account/advances")}
           />
         ) : null}
-        {/* **مركباتي قبل المهام**: كلاهما يُفتح عن قصد، وهذه يُفتح بابُها
-            في كلِّ فتحةٍ للتطبيق (المفعَّلةُ على الخريطة أمام عينه).
-            **وخلف مفتاحها**: صفٌّ يَعِد بمتجرٍ في سوقٍ لا متجرَ فيه أسوأُ
-            من غيابه — والخلفيةُ ترفض على كلِّ حال */}
-        {skinsOn ? (
-          <Row
-            icon="garage"
-            label={tr("مركباتي")}
-            sub={tr("مركبتك على الخريطة والمتجر")}
-            onClick={() => navigate("/account/garage")}
-          />
-        ) : null}
-        {levelsOn ? (
-          <Row
-            icon="flag"
-            label={tr("مهامّي ومستواي")}
-            sub={tr("مهامُّ الشهر وشاراتي")}
-            onClick={() => navigate("/account/missions")}
-          />
-        ) : null}
-        <Row
-          icon="redeem"
-          label={tr("أَحِلْ صديقك")}
-          sub={tr("رمزك ومن سجّل به")}
-          onClick={() => navigate("/account/referrals")}
-        />
-        {/* **طلباتي** (البندان ٨ و٩) — محادثةٌ مع فريق الدعم داخل التطبيق، ومعها خيوطُ المفقودات والشكاوى */}
-        <Row icon="chat" label={tr("طلباتي")} sub={tr("محادثاتك مع الدعم والمفقودات والشكاوى")} onClick={() => navigate("/support")} />
-        {/* **«تواصل معنا» على واتساب** (البند ٨، ٢٠٢٦-١١-١٠) — رقمُ دولتك من اللوحة، وبلا رقمٍ لا صفّ */}
-        {whatsapp ? (
-          <Row
-            icon="chat"
-            label={tr("تواصل معنا على واتساب")}
-            sub={tr("فريقُ الدعم يردّ عليك هناك")}
-            onClick={() => void AppLauncher.openUrl({ url: whatsapp }).catch(() => undefined)}
-          />
-        ) : null}
-        {/* **«أرسل ملاحظة»** (SPEC §٧٦/٤) — رأيٌ أو خللٌ يصل الفريقَ مباشرةً، ومعه إصدارُ التطبيق */}
-        <Row
-          icon="rate_review"
-          label={tr("أرسل ملاحظة")}
-          sub={tr("رأيُك أو خللٌ رأيتَه — يصل فريقَ TAXO مباشرة")}
-          onClick={() => navigate("/account/feedback")}
-        />
+      </div>
+
+      <h2 className="t2-acc-group">{tr("الإعدادات")}</h2>
+      <div className="t2-list">
         <Row
           icon="settings"
           label={tr("الإعدادات")}
           sub={tr("الإشعارات · المظهر · اسم كليك المستعار")}
           onClick={() => navigate("/account/settings")}
+        />
+        {/* **بلا مفتاح ولا شرط**: شاشةُ حالٍ تُقرأ في أيِّ وقت — ومن
+            سُحب إذنُه من إعدادات الهاتف لا يمرّ بنا ليُعرض له بابُها */}
+        <Row
+          icon="verified_user"
+          label={tr("أذونات الجهاز")}
+          sub={tr("ما يمنع وصول الطلبات إليك، وما يُضعفه")}
+          onClick={() => navigate("/account/permissions")}
         />
         {/* **آخرُ الصفوف وأشدُّها أثراً** (البند ١٣): ما يخصّ الحساب يسكن هنا
             لا في «الإعدادات» — تلك للجهاز. ولا يُخفى خلف تحذير: من يريد
@@ -464,6 +465,31 @@ export function AccountScreen() {
           sub={tr("نسبةُ بيانات الخرائط ورخصُها")}
           onClick={() => navigate("/account/licenses")}
         />
+      </div>
+
+      <h2 className="t2-acc-group">{tr("الدعم")}</h2>
+      <div className="t2-list">
+        {/* **طلباتي** (البندان ٨ و٩) — محادثةٌ مع فريق الدعم داخل التطبيق، ومعها خيوطُ المفقودات والشكاوى */}
+        <Row icon="chat" label={tr("طلباتي")} sub={tr("محادثاتك مع الدعم والمفقودات والشكاوى")} onClick={() => navigate("/support")} />
+        {/* **«تواصل معنا» على واتساب** (البند ٨، ٢٠٢٦-١١-١٠) — رقمُ دولتك من اللوحة، وبلا رقمٍ لا صفّ */}
+        {whatsapp ? (
+          <Row
+            icon="chat"
+            label={tr("تواصل معنا على واتساب")}
+            sub={tr("فريقُ الدعم يردّ عليك هناك")}
+            onClick={() => void AppLauncher.openUrl({ url: whatsapp }).catch(() => undefined)}
+          />
+        ) : null}
+        {/* **«أرسل ملاحظة»** (SPEC §٧٦/٤) — رأيٌ أو خللٌ يصل الفريقَ مباشرةً، ومعه إصدارُ التطبيق */}
+        <Row
+          icon="rate_review"
+          label={tr("أرسل ملاحظة")}
+          sub={tr("رأيُك أو خللٌ رأيتَه — يصل فريقَ TAXO مباشرة")}
+          onClick={() => navigate("/account/feedback")}
+        />
+      </div>
+
+      <div className="t2-list">
         <Row
           icon="delete"
           label={tr("حذف الحساب")}

@@ -39,21 +39,24 @@ import type { User, Wallet, WalletTransaction } from "@/api/types";
 import {
   AccountSection,
   ChargesSection,
-  ControlsSection,
-  RidesSection,
+  ControlsPart,
+  RidesTab,
+  type ControlPart,
 } from "@/components/profile/Sections";
+import { ProfileShell, TabColumns, type ProfileAction, type ProfileTab } from "@/components/profile/ProfileShell";
+import { AuditHistory, OverviewStats, RecentActivity, useAccount, useCityName } from "@/components/profile/ProfileData";
+import { countryName } from "@/lib/founder-art";
 import { BulkNotify } from "@/components/BulkNotify";
 import { Shell } from "@/components/Shell";
 import { Pills, Table, TableSearch } from "@/components/Table";
 import { Badge } from "@/components/ui/Badge";
 import { TestAccountBadge } from "@/components/ui/TestAccountBadge";
 import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
 import { Field } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { useCountry } from "@/lib/country";
 import { FormErrors, useFormError } from "@/lib/form-errors";
-import { currencyLabel, moment } from "@/lib/format";
+import { currencyLabel, moment, day } from "@/lib/format";
 import { NO_RESULTS, useSearch } from "@/lib/search";
 import { useSession } from "@/lib/session";
 import { WALLET_TX_LABEL } from "@/lib/labels";
@@ -343,51 +346,111 @@ function RiderDrawer({
     setBusy(false);
   }
 
-  return (
-    <FormErrors value={form.field}>
-    <Drawer
-      name={user.name}
-      phone={user.phone}
-      badges={
-        <>
-          {user.is_blocked ? (
-            <Badge tone="danger">محظور</Badge>
-          ) : (
-            <Badge tone="ok">نشط</Badge>
-          )}
-          {user.phone_verified ? null : (
-            <Badge tone="warn">رقمٌ غير مُثبت</Badge>
-          )}
-          {wallet?.frozen ? (
-            <Badge tone="warn">محفظةُ الراكب مجمّدة</Badge>
-          ) : null}
-          <TestAccountBadge isTest={user.is_test} />
-        </>
-      }
-      onClose={onClose}
-    >
-        {/* **الملفُّ الشخصيُّ الكامل** (§37، البند ١) — **ومقابلُ درج الكبتن
-            لا نسخةٌ منه**: ما يخصّ الكيان (مركبةٌ واشتراكٌ وسلفة) لا وجودَ له
-            للراكب، وما يخصّ الشخصَ مشتركٌ في `profile/Sections.tsx`.
-            **والمحفظةُ تبقى مرسومةً هنا لا في القسم المشترك**: هي حاملةُ زرِّ
-            التجميد وسببِه، **وقسمٌ ثانٍ يعرض الرصيدَ نفسَه** يجعل الرقمَ
-            مكتوباً مرّتين في شاشةٍ واحدةٍ ويفترق أوّلَ ما يُحدَّث أحدُهما. */}
-        {/* **والصفُّ يُمرَّر لأن الشاشةَ تملكه**: `GET /admin/users` يردّ
-            `UserOut` نفسَه — فنداءٌ ثانٍ يعرض دوّارةً لِما هو مرسومٌ فوقه */}
-        <AccountSection userId={user.id} known={user} fallbackName={user.name} />
-        <CityEditor scope="rider" id={user.id} country={user.country_code} current={user.city_id} canEdit={canDecide} />
-        <RidesSection side="rider" id={user.id} />
-        <ChargesSection userId={user.id} country={user.country_code} />
-        {/* **البند ١١** (§39٫١١، §46) — **وبلا زرِّ حظرٍ هنا**: الدرجُ يحمله
-            أسفلَه ومعه حقلُ سببٍ يشترك فيه مع تجميد المحفظة، **وزرٌّ ثانٍ
-            للفعل نفسِه في الدرج نفسِه يجعل نصفَ الحظور بلا سبب** */}
-        <ControlsSection
-          userId={user.id}
-          known={user}
-          onChanged={(message) => setNote(message)}
-        />
+  const [round, setRound] = useState(0);
+  const account = useAccount(user.id, undefined, round);
+  const live = account ?? user;
+  const city = useCityName(user.country_code, user.city_id);
+  const acted = (message: string, close?: () => void) => {
+    setNote(message);
+    setRound((value) => value + 1);
+    onChanged(message);
+    close?.();
+  };
+  const part = (which: ControlPart) => (close: () => void) => (
+    <ControlsPart userId={user.id} part={which} onChanged={(message) => acted(message, close)} />
+  );
+  const reasonField = (
+    <Field
+      label="السبب"
+      name="reason"
+      placeholder="يدخل سجل التدقيق ولا يصل صاحب الحساب — ويصحب الحظر والتجميد معاً"
+      value={reason}
+      maxLength={255}
+      onChange={(event) => setReason(event.target.value)}
+    />
+  );
 
-        <h3 className="ad-dh">المحفظة</h3>
+  // **الأفعالُ نفسُها بحرّاسها** (الأمرُ السادسَ عشر/A٢): الحظرُ والتجميدُ لـ`admin` وحدَه كما كانا، والرسالةُ والتعديلُ كما في «التحكّم والتواصل»
+  const actions: ProfileAction[] = [
+    { key: "message", label: "رسالة", icon: "forward_to_inbox", title: "رسالةٌ إلى الراكب", sheet: part("message") },
+    ...(canDecide
+      ? [
+          {
+            key: "block",
+            label: live.is_blocked ? "رفع الحظر" : "حظر",
+            icon: "lock",
+            danger: !live.is_blocked,
+            title: "حظرُ الحساب",
+            sheet: () => (
+              <div className="ad-drawer-reason">
+                {reasonField}
+                <ErrorNote message={error} />
+            <div className="ad-decide">
+              {user.is_blocked ? (
+                <Button
+                  size="md"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(
+                      () => unblockUser(user.id, reason.trim() || undefined),
+                      "رُفع الحظر عن الحساب",
+                    )
+                  }
+                >
+                  رفع الحظر
+                </Button>
+              ) : (
+                <Button
+                  size="md"
+                  variant="danger"
+                  disabled={busy || reason.trim().length < 3}
+                  onClick={() =>
+                    void run(
+                      () => blockUser(user.id, reason.trim()),
+                      "حُظر الحساب — لا يدخل ولا يطلب رحلة",
+                    )
+                  }
+                >
+                  حظر الحساب
+                </Button>
+              )}
+            </div>
+                <p className="ad-hint">الحظرُ يسري على الجلسة القائمة فوراً: العمود يُقرأ في كل طلب، فلا ينتظر انتهاء التوكن.</p>
+              </div>
+            ),
+          },
+          { key: "signout", label: "إخراج", icon: "logout", danger: true, title: "الإخراجُ من كلِّ الأجهزة", sheet: part("signout") },
+        ]
+      : []),
+    { key: "edit", label: "تعديل", icon: "edit_note", title: "تعديلُ البيانات", sheet: part("edit") },
+  ];
+
+  const tabs: ProfileTab[] = [
+    {
+      key: "overview",
+      label: "نظرة عامة",
+      content: (
+        <TabColumns>
+          <div className="ad-pf-span">
+            <OverviewStats side="rider" userId={user.id} />
+          </div>
+          <RecentActivity ids={[user.id]} />
+          <div>
+            {/* **والصفُّ يُمرَّر لأن الشاشةَ تملكه**: `GET /admin/users` يردّ `UserOut` نفسَه */}
+            <AccountSection userId={user.id} known={live} fallbackName={user.name} />
+            <CityEditor scope="rider" id={user.id} country={user.country_code} current={user.city_id} canEdit={canDecide} />
+          </div>
+        </TabColumns>
+      ),
+    },
+    {
+      key: "finance",
+      label: "المالية",
+      content: (
+        <TabColumns>
+          <section>
+            <h3 className="ad-dh">المحفظة</h3>
         {wallet === null ? (
           <div className="ad-sec-loading">
             <Spinner />
@@ -456,67 +519,47 @@ function RiderDrawer({
             </div>
           </>
         ) : null}
+            {canDecide ? <div className="ad-drawer-reason">{reasonField}</div> : (
+              <p className="ad-drawer-note">الحظرُ والتجميد لـ admin وحده — القسم 13/8 يعطي الدعمَ قراءةً ومعالجةَ نزاعات.</p>
+            )}
+          </section>
+          <ChargesSection userId={user.id} country={user.country_code} />
+        </TabColumns>
+      ),
+    },
+    { key: "rides", label: "الرحلات", content: <RidesTab side="rider" id={user.id} /> },
+    { key: "log", label: "السجل", content: <AuditHistory ids={[user.id]} /> },
+  ];
 
-        {error || note ? (
-          <div className="ad-stack mt-12">
-            <ErrorNote message={error} />
-            <SuccessNote message={note} />
-          </div>
-        ) : null}
-
-        {canDecide ? (
-          <div className="ad-drawer-reason">
-            <Field
-              label="السبب"
-              name="reason"
-              placeholder="يدخل سجل التدقيق ولا يصل صاحب الحساب — ويصحب الحظر والتجميد معاً"
-              value={reason}
-              maxLength={255}
-              onChange={(event) => setReason(event.target.value)}
-            />
-            <div className="ad-decide">
-              {user.is_blocked ? (
-                <Button
-                  size="md"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(
-                      () => unblockUser(user.id, reason.trim() || undefined),
-                      "رُفع الحظر عن الحساب",
-                    )
-                  }
-                >
-                  رفع الحظر
-                </Button>
-              ) : (
-                <Button
-                  size="md"
-                  variant="danger"
-                  disabled={busy || reason.trim().length < 3}
-                  onClick={() =>
-                    void run(
-                      () => blockUser(user.id, reason.trim()),
-                      "حُظر الحساب — لا يدخل ولا يطلب رحلة",
-                    )
-                  }
-                >
-                  حظر الحساب
-                </Button>
-              )}
+  return (
+    <FormErrors value={form.field}>
+      <ProfileShell
+        name={user.name}
+        onClose={onClose}
+        phone={user.phone}
+        badges={
+          <>
+            {live.is_blocked ? <Badge tone="danger">محظور</Badge> : <Badge tone="ok">نشط</Badge>}
+            {live.phone_verified ? <Badge tone="ok">موثَّق</Badge> : <Badge tone="warn">رقمٌ غير مُثبت</Badge>}
+            {wallet?.frozen ? <Badge tone="warn">محفظةُ الراكب مجمّدة</Badge> : null}
+            <TestAccountBadge isTest={user.is_test} />
+          </>
+        }
+        facts={[
+          { icon: "pin_drop", label: "الدولة والمدينة", text: city ? `${countryName(user.country_code)} · ${city}` : countryName(user.country_code) },
+          { icon: "event", label: "الانضمام", text: `انضمّ ${day(user.created_at)}` },
+        ]}
+        actions={actions}
+        tabs={tabs}
+        notice={
+          error || note ? (
+            <div className="ad-stack mb-12">
+              <ErrorNote message={error} />
+              <SuccessNote message={note} />
             </div>
-            <p className="ad-hint">
-              الحظرُ يسري على الجلسة القائمة فوراً: العمود يُقرأ في كل طلب، فلا
-              ينتظر انتهاء التوكن.
-            </p>
-          </div>
-        ) : (
-          <p className="ad-drawer-note">
-            الحظرُ والتجميد لـ admin وحده — القسم 13/8 يعطي الدعمَ قراءةً
-            ومعالجةَ نزاعات.
-          </p>
-        )}
-    </Drawer>
+          ) : null
+        }
+      />
     </FormErrors>
   );
 }

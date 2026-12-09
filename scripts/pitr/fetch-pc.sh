@@ -70,9 +70,18 @@ if [ -f "$DEST/config/SHA256SUMS" ]; then
   done < "$DEST/config/SHA256SUMS"
 fi
 # الوثائق: rsync بالمحتوى في الاتّجاه نفسِه وبلا كتابة — ما يختلف يُسرد، والفراغُ هو التطابق.
-diffs="$(rsync -rnc --blocking-io --out-format='%n' -e "$RSH" "$HOST:$SRC/docs/" "$DEST/docs/" 2>/dev/null | grep -v '/$' | wc -l)" || diffs=x
+# ⚠ **وانقطاعُ القياس ليس اختلافاً** (قِيس ٠٩/١٢ بعد الرفع ٢٩): كان فشلُ rsync يكتب «x ملفّاً تختلف» — دعوى اختلافٍ لم يُقَس.
+# فالقياسُ يُعاد كالجلب، وما لم يُقَس يُقال «لم يُقَس» ولا يُكتب في المحقَّق.
+tries=0; diffs=""
+until listing="$(rsync -rnc --blocking-io --out-format='%n' -e "$RSH" "$HOST:$SRC/docs/" "$DEST/docs/" 2>/dev/null)"; do
+  tries=$((tries + 1)); [ "$tries" -ge 4 ] && { diffs=unmeasured; break; }
+  echo "  · انقطع قياسُ الوثائق — إعادةٌ بعد ٤٠ ث ($tries/4)"; sleep 40
+done
+[ -z "$diffs" ] && diffs="$(printf '%s
+' "$listing" | grep -v '/$' | grep -c . || true)"
 sleep 7
 if [ "$diffs" = 0 ]; then echo "✓ docs بصماتُها تطابق ($(find "$DEST/docs" -type f | wc -l) ملفّاً)"; echo "docs" >> "$DEST/.pcv.new"
+elif [ "$diffs" = unmeasured ]; then echo "✗ docs: لم تُقَس (انقطع rsync أربعاً) — لا تُعدّ محقَّقة"; bad=1
 else echo "✗ docs: $diffs ملفّاً تختلف بالمحتوى عن الخادم"; bad=1; fi
 # ما طابق يُكتب على الخادم — وهو وحدَه ما يأذن لاحتفاظ الخادم بالحذف.
 sort -u "$DEST/.pcv.new" | $RSH "$HOST" "cat > $SRC/.pcv.tmp && mv $SRC/.pcv.tmp $SRC/pc-verified.list" \

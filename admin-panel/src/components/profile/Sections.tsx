@@ -6,7 +6,7 @@
  * الأسماء قبل أن تُجمع في `lib/labels.ts`.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ApiError } from "@/api/client";
 import {
@@ -25,7 +25,7 @@ import {
   unfreezeWallet,
   updateUserProfile,
 } from "@/api/endpoints";
-import type { CountryCode, User, WalletOwnerType } from "@/api/types";
+import type { AdminRideRow, CountryCode, RideStatus, User, WalletOwnerType } from "@/api/types";
 import {
   CappedNote,
   Facts,
@@ -38,7 +38,8 @@ import { Badge } from "@/components/ui/Badge";
 import { TestAccountBadge } from "@/components/ui/TestAccountBadge";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { ErrorNote, SuccessNote } from "@/components/ui/Feedback";
+import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
+import { Segmented } from "@/components/ui/Segmented";
 import { currencyLabel, day, moment, money } from "@/lib/format";
 import {
   CHARGE_STATUS_LABEL,
@@ -338,6 +339,72 @@ export function RidesSection({
   );
 }
 
+/** **تبويبُ «الرحلات»** (الأمرُ السادسَ عشر/A٣): القائمةُ نفسُها والبابُ نفسُه (`GET /admin/rides`) **بمرشِّح الحال** وخمسين صفّاً —
+ *  والمرشِّحُ يُرسَل إلى الخادم (`ride_status`) فلا تُفرز صفحةٌ مبتورةٌ هنا. والتفصيلُ في شاشة «الرحلات». */
+const RIDE_FILTERS: { key: "all" | RideStatus; label: string }[] = [
+  { key: "all", label: "الكل" },
+  { key: "completed", label: "مكتملة" },
+  { key: "in_progress", label: "جارية" },
+  { key: "cancelled_by_rider", label: "ألغاها الراكب" },
+  { key: "cancelled_by_driver", label: "ألغاها السائق" },
+  { key: "no_driver_found", label: "بلا سائق" },
+];
+const RIDES_TAB_CAP = 50;
+
+export function RidesTab({ side, id }: { side: "rider" | "driver"; id: string }) {
+  const [filter, setFilter] = useState<"all" | RideStatus>("all");
+  const [rows, setRows] = useState<AdminRideRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setRows(null);
+    setError(null);
+    const status = filter === "all" ? undefined : filter;
+    listRides(side === "rider" ? { rider_id: id, ride_status: status, limit: RIDES_TAB_CAP } : { driver_id: id, ride_status: status, limit: RIDES_TAB_CAP })
+      .then((found) => alive && setRows(found))
+      .catch((caught) => alive && setError(caught instanceof ApiError ? caught.message : "تعذّرت قراءة الرحلات"));
+    return () => {
+      alive = false;
+    };
+  }, [side, id, filter]);
+  return (
+    <section className="ad-pf-card ad-pf-span">
+      <div className="ad-pf-card-head">
+        <h3 className="ad-pf-card-title">{side === "rider" ? "رحلاته راكباً" : "رحلاته كابتناً"}</h3>
+        <Segmented label="الحال" value={filter} options={RIDE_FILTERS} onPick={setFilter} />
+      </div>
+      <ErrorNote message={error} />
+      {rows === null ? (
+        error ? null : <Spinner />
+      ) : (
+        <>
+          <MiniList
+            rows={rows}
+            keyOf={(ride) => ride.id}
+            empty="لا رحلةَ بهذا المرشِّح."
+            render={(ride) => (
+              <MiniRow
+                title={ride.dropoff_address ?? "بلا عنوانِ وجهة"}
+                at={ride.created_at}
+                value={RIDE_STATUS_LABEL[ride.status]}
+                tone={RIDE_STATUS_TONE[ride.status]}
+                note={
+                  <>
+                    {money(ride.final_fare ?? ride.estimated_fare, ride.currency)}
+                    {ride.payment_methods.length > 0 ? ` · ${ride.payment_methods.map((method) => PAYMENT_METHOD_LABEL[method]).join("، ")}` : null}
+                    {ride.has_open_dispute ? " · نزاعٌ مفتوح" : null}
+                  </>
+                }
+              />
+            )}
+          />
+          <CappedNote shown={rows.length} cap={RIDES_TAB_CAP} />
+        </>
+      )}
+    </section>
+  );
+}
+
 /** قسمُ «رسومُ الإلغاء» — **الطرفان معاً بمعرِّف الشخص**.
  *
  * **وهي أوّلُ دَينٍ بين مستخدمَين** (`services/cancellation.py`): الشخصُ قد
@@ -453,17 +520,52 @@ export function ControlsSection({
   );
 }
 
+export type ControlPart = "edit" | "message" | "block" | "signout" | "rider-role";
+
+/** **جزءٌ من «التحكّم والتواصل» في لوحٍ** (الأمرُ السادسَ عشر/A٢): الأزرارُ نفسُها والأبوابُ نفسُها والتدقيقُ نفسُه —
+ *  **ما تغيّر موضعُها**: من قسمٍ طويلٍ في الملفّ إلى لوحٍ يفتحه زرُّه في شريط الأفعال، فلا يظهر الفعلُ مرّتين. */
+export function ControlsPart({
+  userId,
+  known,
+  part,
+  onChanged,
+}: {
+  userId: string;
+  known?: User;
+  part: ControlPart;
+  onChanged: (message: string) => void;
+}) {
+  const [user, setUser] = useState<User | null>(known ?? null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (known) return;
+    let alive = true;
+    getUser(userId)
+      .then((found) => alive && setUser(found))
+      .catch((caught) => alive && setError(caught instanceof ApiError ? caught.message : "تعذّرت قراءة الحساب"));
+    return () => {
+      alive = false;
+    };
+  }, [userId, known]);
+  if (user === null) return <ErrorNote message={error} />;
+  return <Controls user={user} showBlock={false} part={part} onChanged={onChanged} />;
+}
+
 /** جسدُ القسم — **مفصولٌ لأن الحالةَ تُبتدأ من صفٍّ وصل**، ومكوّنٌ يبتدئ
  *  حالتَه من خاصيّةٍ تصل متأخّرةً يبقى على القيمة الأولى. */
 function Controls({
   user,
   onChanged,
   showBlock,
+  part,
 }: {
   user: User;
   onChanged: (message: string) => void;
   showBlock: boolean;
+  /** **جزءٌ واحدٌ في لوح شريط الأفعال** (الأمرُ السادسَ عشر/A٢) — وبلا جزءٍ القسمُ كلُّه كما كان */
+  part?: ControlPart;
 }) {
+  const show = (wanted: ControlPart) => part === undefined || part === wanted;
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email ?? "");
   const [title, setTitle] = useState("");
@@ -497,6 +599,7 @@ function Controls({
       <ErrorNote message={error} />
       <SuccessNote message={note} />
 
+      {show("edit") ? (
       <div className="ad-controls-block">
         <div className="ad-controls">
           <Field
@@ -539,6 +642,9 @@ function Controls({
         </Button>
       </div>
 
+      ) : null}
+
+      {show("message") ? (
       <div className="ad-controls-block">
         <h4 className="ad-controls-title">رسالةٌ إلى صاحب الحساب</h4>
         <Field
@@ -585,9 +691,11 @@ function Controls({
         </Button>
       </div>
 
-      {showBlock ? (
+      ) : null}
+
+      {showBlock || (part !== undefined && part !== "edit" && part !== "message") ? (
         <div className="ad-controls-block">
-          <h4 className="ad-controls-title">حالُ الحساب</h4>
+          {part === undefined ? <h4 className="ad-controls-title">حالُ الحساب</h4> : null}
           <Field
             label="السبب"
             name="block_reason"
@@ -596,7 +704,7 @@ function Controls({
             maxLength={255}
             onChange={(event) => setReason(event.target.value)}
           />
-          {user.is_blocked ? (
+          {!show("block") ? null : user.is_blocked ? (
             <Button
               size="sm"
               variant="secondary"
@@ -626,7 +734,7 @@ function Controls({
             </Button>
           )}
           {/* **الإخراجُ من كلِّ الأجهزة** (التاسع/C ١١، SPEC §١٥٣) — الجلساتُ لا تخرج وحدَها، فهذا بابُ المشرف إليه؛ إخراجٌ لا حظر */}
-          {!user.roles.includes("admin") && !user.roles.includes("support") ? (
+          {show("signout") && !user.roles.includes("admin") && !user.roles.includes("support") ? (
             <Button
               size="sm"
               variant="secondary"
@@ -642,7 +750,7 @@ function Controls({
             </Button>
           ) : null}
           {/* **حسابٌ بالدورين: حظرُ الراكب وحدَه** (أمرُ المالك ٢٠٢٦-١٠-٢٩، SPEC §21.6) — والكبتنُ يُوقف من صفحته، والشخصُ كلُّه بالزرّ فوق */}
-          {user.roles.includes("rider") && user.roles.includes("driver") && !user.is_blocked ? (
+          {show("rider-role") && user.roles.includes("rider") && user.roles.includes("driver") && !user.is_blocked ? (
             user.rider_blocked_at ? (
               <Button size="sm" variant="secondary" disabled={busy}
                 onClick={() => void run(() => unblockRiderRole(user.id), "رُفع الإيقاف عن الراكب.")}>
@@ -656,11 +764,11 @@ function Controls({
             )
           ) : null}
           {/* **كانت النجمتان تُطبعان حرفاً** («**وهو غيرُ…**» نصٌّ في JSX لا Markdown) — صارتا وسماً */}
-          <p className="ad-hint">
+          {show("block") ? <p className="ad-hint">
             الحظرُ يسري على الجلسة القائمة فوراً — العمودُ يُقرأ في كلِّ طلب.{" "}
             <b>وهو غيرُ إيقاف حملة تأكيد الأرقام</b>: ذاك يُفكّ بتأكيد الرقم
             وحدَه، بلا مشرف.
-          </p>
+          </p> : null}
         </div>
       ) : null}
     </div>

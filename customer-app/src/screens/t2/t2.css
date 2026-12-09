@@ -1827,3 +1827,11 @@ html.t2-calm .t2-srch-pulse > i:nth-child(2) { opacity: 0; }
 .t2-location-refresh[aria-busy="true"] .t2-icon { animation: t2-loc-spin 0.9s linear infinite; }
 @keyframes t2-loc-spin { to { transform: rotate(360deg); } }
 
+
+/* ═══ «حسابي» (الأمرُ السادسَ عشر/B٧، ٢٠٢٦-١٢-٠٩): الاسمُ يُقطع بنقاطٍ لا يدفع، وشارةُ التوثيق بعده، والصفوفُ مجمَّعةٌ تحت عناوين */
+.t2-account { overflow-x: hidden; }
+.t2-prof-name { display: flex; align-items: center; min-width: 0; }
+.t2-prof-name-text { line-height: 1.5; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t2-prof-check { flex: none; margin-inline-start: 6px; font-size: 18px; color: var(--t2-accent); }
+.t2-acc-block { min-width: 0; }
+.t2-acc-group { margin: 18px 4px 8px; font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--t2-muted); }

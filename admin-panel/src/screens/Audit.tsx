@@ -32,7 +32,7 @@ import { ErrorNote } from "@/components/ui/Feedback";
 import { moment } from "@/lib/format";
 import { NO_RESULTS, useSearch } from "@/lib/search";
 
-const ACTION_LABEL: Record<AuditAction, string> = {
+export const ACTION_LABEL: Record<AuditAction, string> = {
   create: "إنشاء",
   update: "تعديل",
   delete: "حذف",
@@ -58,7 +58,7 @@ const ACTION_TONE: Record<AuditAction, Tone> = {
  * بلا اسمٍ أصلاً — فظهرا في الشاشة بمفاتيحهما الإنجليزية. والسقوطُ إلى المفتاح
  * الخام مقصودٌ ويبقى: نوعٌ جديد في الخلفية يُقرأ باسمه البرمجي ولا يختفي.
  */
-const ENTITY_LABEL: Record<string, string> = {
+export const ENTITY_LABEL: Record<string, string> = {
   user: "حساب",
   driver: "سائق",
   driver_document: "وثيقة سائق",

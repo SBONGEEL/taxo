@@ -73,10 +73,17 @@ import type {
 import {
   AccountSection,
   ChargesSection,
-  ControlsSection,
-  RidesSection,
+  ControlsPart,
+  RidesTab,
   WalletSection,
+  type ControlPart,
 } from "@/components/profile/Sections";
+import { ProfileShell, TabColumns, type ProfileAction, type ProfileTab } from "@/components/profile/ProfileShell";
+import { AuditHistory, OverviewStats, RecentActivity, useAccount, useCityName, useDriverPhoto, useFounderNumber } from "@/components/profile/ProfileData";
+import { countryName } from "@/lib/founder-art";
+import { day } from "@/lib/format";
+import { FOUNDERS_EXPORT, useMyPermissions } from "@/lib/permissions";
+import { useSession } from "@/lib/session";
 import {
   ActiveRideSection,
   MoneyOwedSection,
@@ -92,7 +99,6 @@ import { Badge } from "@/components/ui/Badge";
 import type { Tone } from "@/components/ui/Badge";
 import { TestAccountBadge } from "@/components/ui/TestAccountBadge";
 import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
 import { DateInput, Field, FieldError, Select } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { MediaThumb, MediaViewer, useMediaCache } from "@/components/ui/MediaViewer";
@@ -413,68 +419,151 @@ export function DriverDrawer({
       : null,
   ].filter(Boolean) as string[];
 
-  return (
-    <FormErrors value={form.field}>
-    <Drawer
-      name={row.name}
-      phone={row.phone}
-      badges={
-        <>
-          <Badge tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</Badge>
-          <TestAccountBadge isTest={row.is_test} />
-        </>
-      }
-      onClose={onClose}
-      page={page}
-    >
-      {page ? null : (
-        <p className="text-13">
-          <Link className="font-semibold underline" to={`/drivers/${row.driver_id}/review`}>
-            افتح في صفحة المراجعة الكاملة
-          </Link>
-        </p>
-      )}
-        {/* **الملفُّ الشخصيُّ الكامل** (§37، البند ١): أقسامٌ تُفتح بطلبٍ
-            وتقرأ **من بابِ كلِّ مفهوم** — لا بابٌ جامعٌ يصير مصدراً ثانياً
-            (§5-ج: «الصفحةُ تقرأ ولا تحسب من جديد»). **وترتيبُها ترتيبُ
-            القرار**: من هو، ثمّ بمَ يعمل، ثمّ ماذا عليه — والوثائقُ تحتها
-            لأنها سببُ فتح هذا الدرج في أكثر الأحيان. */}
-        <AccountSection userId={row.user_id} fallbackName={row.name} />
-        <CityEditor scope="driver" id={row.driver_id} country={row.country_code} current={row.city_id} canEdit={canDecide} />
-        {/* **الرحلةُ الجارية ثانيةً** (البند ٦، §39٫٦): هي أسرعُ ما يبلى في
-            هذا الدرج — رصيدٌ ووثيقةٌ يبقيان إلى الغد، وموضعُه بعد دقيقةٍ خبرٌ
-            آخر. **ولـ`admin` وحدَه**، فالقسمُ يختفي عن الدعم بنفسه */}
-        <ActiveRideSection driverId={row.driver_id} />
-        <VehiclesSection driverId={row.driver_id} />
-        {/* **تسجيلُ المركبة من صورها ووثائقها** (أمرُ المالك ٠٨/١٢ الخامس/أ) */}
-        <VehicleRegistrationSection driverId={row.driver_id} />
-        {/* **أذوناتُ هاتفه** (SPEC §١٠٣/٢٨) — قراءةٌ لا قرار */}
-        <DriverPermissions off={row.permissions_off} reportedAt={row.permissions_reported_at} />
-        <DeviceSignals signals={row.device_signals} reportedAt={row.device_signals_at} />
-        <SubscriptionSection driverId={row.driver_id} />
-        {/* **وزرُّ التجميد هنا** (1-أ/6): التجميدُ صار صفةَ محفظةٍ، وزرُّ
-            درج الراكب يجمّد محفظةَ الراكب وحدَها — فبغير هذا لا طريقَ في
-            اللوحة إلى محفظة الكبتن. **ولـ`admin` وحدَه** كبقيّة قرارات المال */}
-        <WalletSection
-          userId={row.user_id}
-          side="driver"
-          canDecide={canDecide}
-        />
-        <MoneyOwedSection driverId={row.driver_id} />
-        <RidesSection side="driver" id={row.driver_id} />
-        <ChargesSection userId={row.user_id} country={row.country_code} />
-        {/* **البند ١١** (§39٫١١، §46): تصحيحُ البيانات ورسالةٌ فرديّة —
-            **ومعها الحظرُ هنا وحدَه**: `POST /admin/users/{id}/block` بابٌ لم
-            يكن يبلغه أحدٌ من درج الكبتن، فحسابُ كبتنٍ لا يُحظر من اللوحة
-            البتّة (شاشةُ الركّاب تفرز `role=rider`، والمستخدمون يفرزون
-            الموظّفين). ودرجُ الراكب يحمل زرَّه سلفاً فلا يُرسم له ثانٍ */}
-        <ControlsSection
-          userId={row.user_id}
-          showBlock
-          onChanged={(message) => onDone(message)}
-        />
+  // **الرأسُ والشريط** (الأمرُ السادسَ عشر/A١–٢): ما يُقرأ للرأس وحدَه — والأفعالُ نفسُها في ألواحها
+  const held = useMyPermissions();
+  const { user: me } = useSession();
+  const [round, setRound] = useState(0);
+  const [note, setNote] = useState<string | null>(null);
+  const account = useAccount(row.user_id, undefined, round);
+  const photo = useDriverPhoto(row.driver_id, row.photo_document_id);
+  const founderNo = useFounderNumber(row.driver_id, Boolean(me?.roles?.includes("owner")) || held?.has(FOUNDERS_EXPORT) === true);
+  const city = useCityName(row.country_code, row.city_id);
+  const acted = (message: string, close?: () => void) => {
+    setNote(message);
+    setRound((value) => value + 1);
+    onDone(message);
+    close?.();
+  };
+  const part = (which: ControlPart) => (close: () => void) => (
+    <ControlsPart userId={row.user_id} part={which} onChanged={(message) => acted(message, close)} />
+  );
 
-        <h3 className="ad-dh" id="documents">الوثائق</h3>
+  const actions: ProfileAction[] = [
+    ...(canDecide
+      ? [
+          {
+            key: "decide",
+            label: row.status === "approved" ? "إيقاف" : row.status === "pending" ? "مراجعة" : row.status === "suspended" ? "إعادة التفعيل" : "اعتماد",
+            icon: row.status === "approved" ? "cancel" : "check_circle",
+            danger: row.status === "approved",
+            title: row.status === "approved" ? "إيقاف الكابتن" : "قرارُ الحساب",
+            sheet: () => (
+              <>
+<div className="ad-drawer-reason">
+            <Field
+              label="سبب الرفض أو الإيقاف"
+              name="reason"
+              placeholder="يصل نصُّه إلى السائق"
+              value={reason}
+              maxLength={255}
+              onChange={(event) => setReason(event.target.value)}
+            />
+            <p className="ad-hint">
+              الرفضُ بلا سببٍ يجعل السائق يعيد رفع الصورة نفسها وينتظر بلا
+              نهاية.
+            </p>
+          </div>
+                {error ? <ErrorNote message={error} /> : null}
+<div className="ad-decide">
+            {row.status !== "approved" ? (
+              <>
+                {blockers.length > 0 ? (
+                  <div className="ad-note warn" role="status">
+                    <Icon name="lock" fill />
+                    <span>الاعتمادُ العاديُّ ينتظر: {blockers.join(" · ")} — ولاعتماده الآن استعمل «اعتماد الحساب» (مؤقّت أو دائم) في بطاقة الاعتماد الاستثنائي في تبويب «الوثائق».</span>
+                  </div>
+                ) : null}
+                <Button
+                  size="md"
+                  disabled={busy || blockers.length > 0}
+                  onClick={() =>
+                    void run(
+                      () =>
+                        row.status === "suspended"
+                          ? activateDriver(row.driver_id)
+                          : approveDriver(row.driver_id),
+                      "اعتُمد السائق — صار يستقبل الطلبات",
+                    )
+                  }
+                >
+                  {row.status === "suspended" ? "إعادة التفعيل" : "اعتماد"}
+                </Button>
+              </>
+            ) : null}
+
+            {row.status === "approved" || row.status === "pending" ? (
+              <Button
+                size="md"
+                variant="danger"
+                disabled={busy || reason.trim().length < 3}
+                onClick={() =>
+                  void run(
+                    () =>
+                      row.status === "approved"
+                        ? suspendDriver(row.driver_id, reason.trim())
+                        : rejectDriver(row.driver_id),
+                    row.status === "approved"
+                      ? "أُوقف السائق"
+                      : "رُفض طلب الانضمام",
+                  )
+                }
+              >
+                {row.status === "approved" ? "إيقاف" : "رفض الطلب"}
+              </Button>
+            ) : null}
+          </div>
+              </>
+            ),
+          },
+        ]
+      : []),
+    { key: "message", label: "رسالة", icon: "forward_to_inbox", title: "رسالةٌ إلى الكابتن", sheet: part("message") },
+    { key: "block", label: account?.is_blocked ? "رفع الحظر" : "حظر", icon: "lock", danger: !account?.is_blocked, title: "حظرُ الحساب", sheet: part("block") },
+    { key: "signout", label: "إخراج", icon: "logout", danger: true, title: "الإخراجُ من كلِّ الأجهزة", sheet: part("signout") },
+    { key: "edit", label: "تعديل", icon: "edit_note", title: "تعديلُ البيانات", sheet: part("edit") },
+    ...(account && account.roles.includes("rider") && !account.is_blocked
+      ? [{ key: "rider-role", label: account.rider_blocked_at ? "رفعُ إيقاف الراكب" : "إيقافُ الراكب وحدَه", icon: "person", title: "دورُ الراكب", sheet: part("rider-role") }]
+      : []),
+  ];
+
+  const tabs: ProfileTab[] = [
+    {
+      key: "overview",
+      label: "نظرة عامة",
+      content: (
+        <TabColumns>
+          <div className="ad-pf-span">
+            <OverviewStats side="driver" userId={row.user_id} driverId={row.driver_id} />
+          </div>
+          <RecentActivity ids={[row.user_id, row.driver_id]} />
+          <div>
+            <AccountSection userId={row.user_id} fallbackName={row.name} />
+            <CityEditor scope="driver" id={row.driver_id} country={row.country_code} current={row.city_id} canEdit={canDecide} />
+          </div>
+          <ActiveRideSection driverId={row.driver_id} />
+          <div>
+            <DriverPermissions off={row.permissions_off} reportedAt={row.permissions_reported_at} />
+            <DeviceSignals signals={row.device_signals} reportedAt={row.device_signals_at} />
+          </div>
+          <WorkHoursCard driverId={row.driver_id} />
+          <QualityCard driverId={row.driver_id} />
+          {page ? null : (
+            <p className="text-13 ad-pf-span">
+              <Link className="font-semibold underline" to={`/drivers/${row.driver_id}/review`}>
+                افتح في صفحة المراجعة الكاملة
+              </Link>
+            </p>
+          )}
+        </TabColumns>
+      ),
+    },
+    {
+      key: "documents",
+      label: "الوثائق",
+      anchors: ["documents"],
+      content: (
+        <>
+          <div id="documents" />
         <AcceptAll
           docs={docs}
           items={mediaItems}
@@ -503,7 +592,7 @@ export function DriverDrawer({
         ) : docs.documents.length === 0 ? (
           <p className="ad-mini-empty">لم يرفع أيّ مستند بعد.</p>
         ) : (
-          <ul className="ad-mini-reset">
+          <ul className="ad-mini-reset ad-pf-docs">
             {docs.documents.map((document, index) => (
               <li key={document.id} className="ad-doc">
                 <div className="ad-doc-top">
@@ -598,20 +687,22 @@ export function DriverDrawer({
             ))}
           </ul>
         )}
-
-        <AdvanceCap row={row} canDecide={canDecide} onChanged={onChanged} />
-
-        <Inspection row={row} canDecide={canDecide} onChanged={onChanged} />
-
-        {/* **تصريحُ «بين المدن»** (§٦٣-ج/٧) — بعد الفحص لأنه نتيجتُه: يُمنح لمركبةٍ فُحصت، **ويبقى الدرجُ مفتوحاً** بعد المنح والسحب */}
-        <IntercityPermitCard driverId={row.driver_id} canDecide={canDecide} />
-
-        {/* **ساعاتُ العمل** (§٦٢-ج/٣٧، «يراها الكبتنُ والإدارة») — قراءةٌ وحدَها: لا فعلَ فيها */}
-        <WorkHoursCard driverId={row.driver_id} />
-
-        {/* **درجةُ الجودة** (البند ٣) — قراءةٌ وحدَها: الأوزانُ في «الإعدادات» */}
-        <QualityCard driverId={row.driver_id} />
-
+          {canDecide ? (
+            <div className="ad-drawer-reason">
+              <Field
+                label="سبب رفض الوثيقة"
+                name="reason"
+                placeholder="يصل نصُّه إلى السائق"
+                value={reason}
+                maxLength={255}
+                onChange={(event) => setReason(event.target.value)}
+              />
+              <p className="ad-hint">الرفضُ بلا سببٍ يجعل السائق يعيد رفع الصورة نفسها وينتظر بلا نهاية.</p>
+            </div>
+          ) : null}
+          <TabColumns>
+            <AdminDocumentUpload driverId={row.driver_id} onUploaded={() => void load()} />
+            <div>
         <h3 className="ad-dh">توثيق الجنس</h3>
         <div className="ad-box">
           <div className="ad-box-row">
@@ -679,104 +770,92 @@ export function DriverDrawer({
             </p>
           )}
         </div>
-
-        <ExceptionalCard driverId={row.driver_id} onChanged={onDone} />
-
-        {/* **«منح هدية الحملة»** (تطبيقُ المشرف ٠٧/١٢، الأمرُ الثاني/٢) — بصلاحيّتها، والخادمُ يحرسها */}
-        <div id="gift">
-          <LaunchGiftCard driverId={row.driver_id} country={row.country_code ?? null} onDone={onDone} />
-        </div>
-
-        {/* **«بطاقات المؤسس»** (الأمرُ السابع/د، §١٤٩) — بصلاحيّتها، وكلُّ تنزيلٍ مُسجَّل */}
-        <FounderCardsCard driverId={row.driver_id} />
-
-        {/* **منحُ اشتراكٍ من الملفّ** (البند ١٥) — و`#days` تقصده قائمةُ «⋮» في صفحة «الكباتن» */}
-        <div id="days">
-          {canDecide ? <GrantSubscriptionCard driverId={row.driver_id} country={row.country_code ?? null} onDone={onDone} /> : null}
-        </div>
-
-        {/* **رفعُ وثائق عنه** (البند ٩) — تدخل المراجعةَ في هذا الدرج نفسِه */}
-        <AdminDocumentUpload driverId={row.driver_id} onUploaded={() => void load()} />
-
-        {canDecide ? (
-          <div className="ad-drawer-reason">
-            <Field
-              label="سبب الرفض أو الإيقاف"
-              name="reason"
-              placeholder="يصل نصُّه إلى السائق"
-              value={reason}
-              maxLength={255}
-              onChange={(event) => setReason(event.target.value)}
-            />
-            <p className="ad-hint">
-              الرفضُ بلا سببٍ يجعل السائق يعيد رفع الصورة نفسها وينتظر بلا
-              نهاية.
-            </p>
+            </div>
+            <div className="ad-pf-span">
+              <ExceptionalCard driverId={row.driver_id} onChanged={onDone} />
+            </div>
+          </TabColumns>
+        </>
+      ),
+    },
+    {
+      key: "vehicle",
+      label: "المركبة",
+      content: (
+        <TabColumns>
+          <VehiclesSection driverId={row.driver_id} />
+          {/* **تسجيلُ المركبة من صورها ووثائقها** (أمرُ المالك ٠٨/١٢ الخامس/أ) */}
+          <VehicleRegistrationSection driverId={row.driver_id} />
+          <Inspection row={row} canDecide={canDecide} onChanged={onChanged} />
+          {/* **تصريحُ «بين المدن»** (§٦٣-ج/٧) — بعد الفحص لأنه نتيجتُه */}
+          <IntercityPermitCard driverId={row.driver_id} canDecide={canDecide} />
+        </TabColumns>
+      ),
+    },
+    {
+      key: "finance",
+      label: "المالية",
+      anchors: ["gift", "days"],
+      content: (
+        <TabColumns>
+          {/* **قراءةٌ وحدَها إلا لمن يملك المال** (البند ٣): الأزرارُ في الأقسام نفسِها وبحرّاسها كما كانت (`canDecide` والخادم) */}
+          <WalletSection userId={row.user_id} side="driver" canDecide={canDecide} />
+          <MoneyOwedSection driverId={row.driver_id} />
+          <SubscriptionSection driverId={row.driver_id} />
+          <ChargesSection userId={row.user_id} country={row.country_code} />
+          <AdvanceCap row={row} canDecide={canDecide} onChanged={onChanged} />
+          {/* **منحُ اشتراكٍ من الملفّ** (البند ١٥) — و`#days` تقصده قائمةُ «⋮» في صفحة «الكباتن» */}
+          <div id="days">
+            {canDecide ? <GrantSubscriptionCard driverId={row.driver_id} country={row.country_code ?? null} onDone={onDone} /> : null}
           </div>
-        ) : null}
-
-        {error ? (
-          <div className="mt-12">
-            <ErrorNote message={error} />
+          {/* **«منح هدية الحملة»** — بصلاحيّتها، والخادمُ يحرسها */}
+          <div id="gift">
+            <LaunchGiftCard driverId={row.driver_id} country={row.country_code ?? null} onDone={onDone} />
           </div>
-        ) : null}
+        </TabColumns>
+      ),
+    },
+    { key: "rides", label: "الرحلات", content: <RidesTab side="driver" id={row.driver_id} /> },
+    ...(founderNo !== null
+      ? [{ key: "founder", label: "بطاقات المؤسس", content: <FounderCardsCard driverId={row.driver_id} /> }]
+      : []),
+    { key: "log", label: "السجل", content: <AuditHistory ids={[row.user_id, row.driver_id]} /> },
+  ];
 
-        {canDecide ? (
-          <div className="ad-decide">
-            {row.status !== "approved" ? (
-              <>
-                {blockers.length > 0 ? (
-                  <div className="ad-note warn" role="status">
-                    <Icon name="lock" fill />
-                    <span>الاعتمادُ العاديُّ ينتظر: {blockers.join(" · ")} — ولاعتماده الآن استعمل «اعتماد الحساب» (مؤقّت أو دائم) في بطاقة الاعتماد الاستثنائي أدناه.</span>
-                  </div>
-                ) : null}
-                <Button
-                  size="md"
-                  disabled={busy || blockers.length > 0}
-                  onClick={() =>
-                    void run(
-                      () =>
-                        row.status === "suspended"
-                          ? activateDriver(row.driver_id)
-                          : approveDriver(row.driver_id),
-                      "اعتُمد السائق — صار يستقبل الطلبات",
-                    )
-                  }
-                >
-                  {row.status === "suspended" ? "إعادة التفعيل" : "اعتماد"}
-                </Button>
-              </>
-            ) : null}
-
-            {row.status === "approved" || row.status === "pending" ? (
-              <Button
-                size="md"
-                variant="danger"
-                disabled={busy || reason.trim().length < 3}
-                onClick={() =>
-                  void run(
-                    () =>
-                      row.status === "approved"
-                        ? suspendDriver(row.driver_id, reason.trim())
-                        : rejectDriver(row.driver_id),
-                    row.status === "approved"
-                      ? "أُوقف السائق"
-                      : "رُفض طلب الانضمام",
-                  )
-                }
-              >
-                {row.status === "approved" ? "إيقاف" : "رفض الطلب"}
-              </Button>
-            ) : null}
-          </div>
-        ) : (
-          <p className="ad-drawer-note">
-            القرارُ لـ admin وحده — مراجعةٌ تفتح باب العمل على المنصة ليست إجراء
-            دعمٍ فني (القسم 13/8).
-          </p>
-        )}
-      {viewing !== null && mediaItems[viewing] ? (
+  return (
+    <FormErrors value={form.field}>
+      <ProfileShell
+        name={row.name}
+        photo={photo}
+        page={page}
+        onClose={onClose}
+        phone={row.phone}
+        chips={founderNo !== null ? <span className="ad-pf-chip">مؤسس #{digits(String(founderNo))}</span> : null}
+        badges={
+          <>
+            <Badge tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</Badge>
+            {account?.is_blocked ? <Badge tone="danger">محظور</Badge> : null}
+            <Badge tone={row.is_online ? "ok" : "muted"}>{row.is_online ? "متّصل" : "غيرُ متّصل"}</Badge>
+            <TestAccountBadge isTest={row.is_test} />
+          </>
+        }
+        facts={[
+          { icon: "pin_drop", label: "الدولة والمدينة", text: city ? `${countryName(row.country_code)} · ${city}` : countryName(row.country_code) },
+          { icon: "star", label: "التقييم", text: digits(row.rating_avg) },
+          { icon: "event", label: "الانضمام", text: `انضمّ ${day(row.created_at)}` },
+        ]}
+        actions={actions}
+        tabs={tabs}
+        notice={
+          note || error ? (
+            <div className="ad-stack mb-12">
+              <SuccessNote message={note} />
+              <ErrorNote message={error} />
+            </div>
+          ) : null
+        }
+        overlay={
+          viewing !== null && mediaItems[viewing] ? (
         <MediaViewer
           cache={media}
           items={mediaItems}
@@ -785,8 +864,9 @@ export function DriverDrawer({
           onClose={() => setViewing(null)}
           onShown={(key) => setSeen((current) => (current.has(key) ? current : new Set(current).add(key)))}
         />
-      ) : null}
-    </Drawer>
+      ) : null
+        }
+      />
     </FormErrors>
   );
 }

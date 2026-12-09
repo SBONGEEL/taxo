@@ -16,6 +16,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AdminAlertsPlugin.class);
         // **ما يخصّ الهاتف** (تطبيقُ المشرف ٠٧/١٢، البند ٣): القفلُ والاختصاراتُ والودجة
         registerPlugin(AdminDevicePlugin.class);
+        // حفظُ بطاقات المؤسِّس ومشاركتُها وفتحُها (الأمرُ الخامسَ عشر/١) — WebView لا ينفّذ رابطَ download.
+        registerPlugin(MediaSavePlugin.class);
         // **قنواتُ الفئات قبل أوّل إشعار** (SPEC §٨١/١١): قناةٌ لم تُنشأ تُسقط الإشعارَ إلى الاحتياطية بلا صوتها
         AdminChannels.ensure(this);
         super.onCreate(savedInstanceState);

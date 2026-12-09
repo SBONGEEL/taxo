@@ -52,7 +52,18 @@ interface Row {
   label: string;
   /** ما يُكتب في طرف الصفّ — **ممّا في الذاكرة لا من طلب**. */
   trailing?: string;
+  /** **مجموعتُه** (الأمرُ السادسَ عشر/B٧) — الصفوفُ نفسُها تحت عناوين، والترتيبُ داخلها كما كان */
+  group?: AccountRowGroup;
 }
+
+type AccountRowGroup = "account" | "rides" | "payments" | "settings" | "support";
+const GROUPS: { key: AccountRowGroup; title: string }[] = [
+  { key: "account", title: tr("الحساب") },
+  { key: "rides", title: tr("رحلاتي") },
+  { key: "payments", title: tr("البطاقات والمدفوعات") },
+  { key: "settings", title: tr("الإعدادات") },
+  { key: "support", title: tr("الدعم") },
+];
 
 export function AccountT2Screen() {
   const navigate = useNavigate();
@@ -83,33 +94,33 @@ export function AccountT2Screen() {
 
   const rows: Row[] = [
     {
-      to: "/account/places",
+      to: "/account/places", group: "account" as AccountRowGroup,
       icon: "bookmark",
       label: tr("الأماكن المحفوظة"),
       trailing: places.length > 0 ? String(places.length) : undefined,
     },
-    { to: "/account/cards", icon: "credit_card", label: tr("طرق الدفع") },
+    { to: "/account/cards", group: "payments" as AccountRowGroup, icon: "credit_card", label: tr("طرق الدفع") },
     // **خلف مفتاحه** (12-ط) كما في الشاشة القائمة: صفٌّ يفتح شاشةً فارغةً في سوقٍ مطفأٍ يُقرأ عطباً
-    ...(scheduled ? [{ to: "/account/bookings", icon: "event_upcoming", label: tr("رحلاتي المجدولة") }] : []),
+    ...(scheduled ? [{ to: "/account/bookings", group: "rides" as AccountRowGroup, icon: "event_upcoming", label: tr("رحلاتي المجدولة") }] : []),
     // **المشوارُ الثابت** (§٦٣-ج/٦) — لا بلاطةَ له في الرئيسية (بلاطاتُها كما رُسمت، ومقاصدُ المتجر مسجَّلةٌ في الخلفية)، **فبيتُه هنا
     // بجوار أخيه المجدول**: بابُ الجديد خلف مفتاحه، **و«اشتراكاتي» لمن له اشتراكٌ ولو أُطفئ المفتاح** — مالُه مدفوعٌ ويُرى
-    ...(commuteService ? [{ to: "/account/commute", icon: "event_repeat", label: tr("مشوارٌ ثابت") }] : []),
-    ...(hasCommutes ? [{ to: "/account/commutes", icon: "card_membership", label: tr("اشتراكاتي") }] : []),
+    ...(commuteService ? [{ to: "/account/commute", group: "rides" as AccountRowGroup, icon: "event_repeat", label: tr("مشوارٌ ثابت") }] : []),
+    ...(hasCommutes ? [{ to: "/account/commutes", group: "rides" as AccountRowGroup, icon: "card_membership", label: tr("اشتراكاتي") }] : []),
     // **بين المدن** (§٦٣-ج/٧) — بجوار أخويه وبحكمهما: التصفّحُ والحجزُ خلف مفتاحه (المالكُ يراجع القانونَ قبل إشعاله)، **و«حجوزاتي
     // بين المدن» لمن له حجزٌ ولو أُطفئ** — مقعدٌ دُفع ثمنُه لا يختفي بمفتاح
-    ...(intercity ? [{ to: "/account/intercity", icon: "route", label: tr("بين المدن") }] : []),
-    ...(hasIntercity ? [{ to: "/account/intercity/bookings", icon: "event_upcoming", label: tr("حجوزاتي بين المدن") }] : []),
-    { to: "/account/referrals", icon: "redeem", label: tr("ادعُ صديقك") },
-    { to: "/account/notifications", icon: "notifications", label: tr("الإشعارات") },
-    { to: "/account/settings", icon: "settings", label: tr("الإعدادات") },
-    ...(permissionsOn ? [{ to: "/account/permissions", icon: "verified_user", label: tr("الأذونات") }] : []),
+    ...(intercity ? [{ to: "/account/intercity", group: "rides" as AccountRowGroup, icon: "route", label: tr("بين المدن") }] : []),
+    ...(hasIntercity ? [{ to: "/account/intercity/bookings", group: "rides" as AccountRowGroup, icon: "event_upcoming", label: tr("حجوزاتي بين المدن") }] : []),
+    { to: "/account/referrals", group: "account" as AccountRowGroup, icon: "redeem", label: tr("ادعُ صديقك") },
+    { to: "/account/notifications", group: "settings" as AccountRowGroup, icon: "notifications", label: tr("الإشعارات") },
+    { to: "/account/settings", group: "settings" as AccountRowGroup, icon: "settings", label: tr("الإعدادات") },
+    ...(permissionsOn ? [{ to: "/account/permissions", group: "settings" as AccountRowGroup, icon: "verified_user", label: tr("الأذونات") }] : []),
     // **«المساعدة والدعم» قبل «الشروط والخصوصية» كما رُسمتا في R15** (§٦٢-ج/١٦) — الأسئلةُ وبريدُ الدعم من إعدادات الموقع
     // **«أرسل ملاحظة»** (SPEC §٧٦/٤) — قبل المساعدة: رأيٌ أو خللٌ يصل الفريقَ مباشرةً، ومعه الإصدار
-    { to: "/account/feedback", icon: "rate_review", label: tr("أرسل ملاحظة") },
-    { to: "/account/help", icon: "help", label: tr("المساعدة والدعم") },
+    { to: "/account/feedback", group: "support" as AccountRowGroup, icon: "rate_review", label: tr("أرسل ملاحظة") },
+    { to: "/account/help", group: "support" as AccountRowGroup, icon: "help", label: tr("المساعدة والدعم") },
     // **قوقل تشترط بلوغَ السياسات من داخل التطبيق** (§٦١-و/٦) — قبل الحذف الذي يبقى آخرَ القائمة
-    { to: "/account/legal", icon: "gavel", label: tr("الشروط والخصوصية") },
-    { to: "/account/licenses", icon: "info", label: tr("حول التطبيق والتراخيص") },
+    { to: "/account/legal", group: "settings" as AccountRowGroup, icon: "gavel", label: tr("الشروط والخصوصية") },
+    { to: "/account/licenses", group: "settings" as AccountRowGroup, icon: "info", label: tr("حول التطبيق والتراخيص") },
     // **حذفُ الحساب آخرَ القائمة بقصد** (٢٠٢٦-٠٩-٠٧) — **وظاهرٌ لا مخفيّ**: شرطُ المتجر «an in-app path»
     { to: "/account/delete", icon: "delete", label: tr("حذف الحساب") },
   ];
@@ -119,7 +130,11 @@ export function AccountT2Screen() {
       <div className="t2-prof">
         <span className="t2-avatar">{user?.name.slice(0, 1) ?? tr("؟")}</span>
         <div className="t2-prof-main">
-          <div className="t2-prof-name">{user?.name}</div>
+          <div className="t2-prof-name">
+            <span className="t2-prof-name-text">{user?.name}</span>
+            {/* **شارةُ التوثيق** (الأمرُ السادسَ عشر/B٧) — رقمٌ مُثبَت */}
+            {user?.phone_verified ? <Icon name="verified" fill className="t2-prof-check" aria-label={tr("موثَّق")} /> : null}
+          </div>
           {/* **الرقمُ لا يُحرَّر ولا يُعرَّب** — معرَّفٌ يُقارَن ويُملى (الشاشةُ القائمة) */}
           <div dir="ltr" className="t2-prof-phone">
             {user?.phone}
@@ -159,16 +174,24 @@ export function AccountT2Screen() {
       {/* **بطاقةُ الخدمة النسائية بين الأرقام والصفوف كما رُسمت** (R15، §٦٢-ج/٢٣) — وبشرطها من `lib/women.ts` */}
       <WomenServiceCardT2 />
 
-      <div className="t2-list t2-arows">
-        {rows.map((row) => (
-          <button key={row.to} type="button" className="t2-arow" onClick={() => navigate(row.to)}>
-            <Icon name={row.icon} />
-            <span className="t2-arow-label">{row.label}</span>
-            {row.trailing ? <span className="t2-arow-trail">{row.trailing}</span> : null}
-            <Icon name="chevron_left" className="t2-chev" />
-          </button>
+      {/* **صفوفٌ مجمَّعةٌ بعناوين** (الأمرُ السادسَ عشر/B٧) — والصفُّ بلا مجموعةٍ (حذفُ الحساب) آخرَها وحدَه كما كان */}
+      {[...GROUPS.map((group) => ({ title: group.title, rows: rows.filter((row) => row.group === group.key) })), { title: null, rows: rows.filter((row) => !row.group) }]
+        .filter((block) => block.rows.length > 0)
+        .map((block) => (
+          <section key={block.title ?? "rest"} className="t2-acc-block">
+            {block.title ? <h2 className="t2-acc-group">{block.title}</h2> : null}
+            <div className="t2-list t2-arows">
+              {block.rows.map((row) => (
+                <button key={row.to} type="button" className="t2-arow" onClick={() => navigate(row.to)}>
+                  <Icon name={row.icon} />
+                  <span className="t2-arow-label">{row.label}</span>
+                  {row.trailing ? <span className="t2-arow-trail">{row.trailing}</span> : null}
+                  <Icon name="chevron_left" className="t2-chev" />
+                </button>
+              ))}
+            </div>
+          </section>
         ))}
-      </div>
 
       {/* **«شارك التطبيق» و«جولة في التطبيق»** (اقتراحُ Testers Community وأمرُ المالك ٢٠٢٦-١٠-٢٧) — فعلان لا صفحتان، فصفّاهما
           خارج قائمة المسارات: المشاركةُ تفتح ورقةَ النظام، والجولةُ تُفتح فوق هذه الشاشة */}
