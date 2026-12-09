@@ -144,3 +144,68 @@ async def test_a_known_down_session_is_not_knocked_and_returns_by_itself(
     assert back.json()["channel"] == "whatsapp_otp"
     assert knocked
     await _clear_marks()
+
+
+async def test_a_typed_email_never_receives_the_code_of_a_number_that_has_an_account(
+    client: AsyncClient, admin_headers: dict, session_factory, monkeypatch
+) -> None:
+    """**⚠ قاعدةُ أمن** (التاسع/D ١٣، SPEC §١٥٦): لرقمٍ عليه حساب، الرمزُ إلى بريده المُثبَت وحدَه — **لا إلى ما يُكتب في الشاشة**.
+
+    والرمزُ رمزُ الرقم: يفتح الدخولَ بالرمز والاستعادة — فبريدُ من كتب رقمَ غيره لا يتلقّاه من أيِّ باب.
+    وحذفُ شرط «ألهذا الرقم حساب؟» من `verification._fallback_email` يُسقط هذا الاختبار.
+    """
+    from sqlalchemy import update
+
+    from app.models.user import User
+    from app.services.whatsapp import MockWhatsAppProvider
+    from app.services.whatsapp.base import WhatsAppError
+    from tests.helpers import register
+
+    await _clear_marks()
+    await register(client, SIGNUP)
+    await _whatsapp_on(client, admin_headers, session_factory)
+
+    async def _boom(self, to: str, code: str, **_: object) -> str:
+        raise WhatsAppError("تعذّر الوصول إلى بوابة واتساب")
+
+    monkeypatch.setattr(MockWhatsAppProvider, "send_code", _boom)
+    stranger = "someone.else@taxo.test"
+
+    # **بلا بريدٍ مُثبَتٍ على الحساب**: لا رمزَ يُرسل إلى أيِّ بريد — من الأبواب الثلاثة
+    for door, body in (
+        ("/auth/challenge", {"phone": PHONE, "country_code": "JO", "email": stranger}),
+        ("/auth/login/otp/challenge", {"phone": PHONE, "country_code": "JO", "app": "rider", "email": stranger}),
+        ("/auth/password-reset/challenge", {"phone": PHONE, "country_code": "JO", "email": stranger}),
+    ):
+        await fast_forward_otp_cooldown(E164)
+        answer = await client.post(door, json=body)
+        assert answer.json().get("channel") != "email_otp", (door, answer.text)
+        assert await _inbox(stranger) is None, door
+
+    # **وبريدٌ مُثبَتٌ على الحساب**: الرمزُ إليه هو، مقنَّعاً — ولا يُقرأ ما كُتب
+    async with session_factory() as session:
+        await session.execute(
+            update(User).where(User.phone == E164).values(email="owner.mail@taxo.test", email_verified_at=func_now())
+        )
+        await session.commit()
+    await fast_forward_otp_cooldown(E164)
+    answer = await client.post(
+        "/auth/login/otp/challenge", json={"phone": PHONE, "country_code": "JO", "app": "rider", "email": stranger}
+    )
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["channel"] == "email_otp" and answer.json()["sent_to"] == "o***@taxo.test"
+    assert await _inbox(stranger) is None
+    assert await email_code_of("owner.mail@taxo.test")
+    await _clear_marks()
+
+
+async def _inbox(address: str) -> str | None:
+    from app.services.email import last_message
+
+    return await last_message(get_redis_client(), address)
+
+
+def func_now():
+    from datetime import UTC, datetime
+
+    return datetime.now(UTC)

@@ -274,19 +274,25 @@ async def _fallback_email(
 ) -> str | None:
     """العنوانُ الذي يذهب إليه رمزُ الرقم إن سقط واتساب — أو `None`.
 
-    **ما كتبه صاحبُ الرقم أوّلاً** (حقلُ البريد في شاشة التسجيل والدخول)،
-    **ثم بريدُ الحساب المُثبَت** لهذا الرقم — ولا بريدَ غيرَ مُثبَتٍ من الحساب:
-    عنوانٌ كتبه أحدٌ ولم يثبته قد لا يكون لصاحب الرقم.
+    **⚠ لرقمٍ عليه حسابٌ: بريدُه المُثبَتُ وحدَه، ولا يُقرأ ما كُتب في الشاشة أبداً** (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/D ١٣، SPEC §١٥٦).
+    **ووقع مقيساً قبل الرفع**: كان ما كُتب يُقدَّم على كلِّ شيء، **والرمزُ رمزُ الرقم** — يفتح الدخولَ بالرمز (§١٥٤) والاستعادة (§٦١-أ)
+    ويُصرف في بابٍ غيرِ الذي طُلب منه. فمن كتب رقمَ غيره وبريدَه هو، وواتساب ساقط، **أخذ رمزاً يدخل به حسابَ غيره**.
+    **والبريدُ المكتوبُ لرقمٍ لا حسابَ عليه وحدَه** — تسجيلٌ جديد، ولا شيءَ يُفتح به غيرُ الحساب الذي يولد.
+    ولا بريدَ غيرَ مُثبَتٍ من الحساب: عنوانٌ كتبه أحدٌ ولم يثبته قد لا يكون لصاحب الرقم.
     """
-    from sqlalchemy import select
+    from sqlalchemy import exists, select
 
     from app.core.email import normalize_email
 
     if hint and hint.strip():
-        try:
-            return normalize_email(hint)
-        except AppError:
-            return None
+        has_account = await session.scalar(
+            select(exists().where(User.phone == phone, User.account_kind == account_kind))
+        )
+        if not has_account:
+            try:
+                return normalize_email(hint)
+            except AppError:
+                return None
     row = await session.scalar(
         select(User.email)
         .where(
