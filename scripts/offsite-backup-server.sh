@@ -73,7 +73,9 @@ export RCLONE_CONFIG_TAXOCRYPT_TYPE=crypt
 export RCLONE_CONFIG_TAXOCRYPT_REMOTE="gdrive-taxo:pitr"
 export RCLONE_CONFIG_TAXOCRYPT_FILENAME_ENCRYPTION=standard
 export RCLONE_CONFIG_TAXOCRYPT_DIRECTORY_NAME_ENCRYPTION=true
-RCLONE_CONFIG_TAXOCRYPT_PASSWORD="$("$RCLONE" obscure "$(cat "$PASS_FILE")")"; export RCLONE_CONFIG_TAXOCRYPT_PASSWORD
+# المفتاحُ يُقرأ من ملفّه وقتَ التشغيل ويُمرَّر باسم متغيّر — لا قيمةَ في السطر.
+crypt_obscured="$("$RCLONE" obscure "$(cat "$PASS_FILE")")"
+export RCLONE_CONFIG_TAXOCRYPT_PASSWORD="${crypt_obscured}"
 CR="taxocrypt:"
 FLAGS=(--retries 3 --low-level-retries 10 --drive-use-trash=true --exclude '.*' --exclude '*.part')
 rc copy "$PITR/docs" "${CR}docs" "${FLAGS[@]}"                                    # الوثائق: لا حذفَ على Drive
