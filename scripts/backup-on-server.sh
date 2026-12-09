@@ -48,12 +48,12 @@ docker compose $COMPOSE_FILES exec -T db pg_dump -U taxo -d taxo --no-owner | gz
   || fail "تعذّر تفريغُ القاعدة"
 tar -czhf "$P/env.tar.gz" .env || fail "تعذّر نسخُ .env"
 
-# **ما خارج الشجرة يُحسب ولا يُكتب بيد** (CLAUDE.md، القاعدةُ الأولى/١) — ولا يدخل فيه جذرُ النسخ نفسُه
+# **ما خارج الشجرة يُحسب ولا يُكتب بيد** (CLAUDE.md، القاعدةُ الأولى/١) — ولا يدخل فيه جذرُ النسخ نفسُه ولا جذرُ النسخ المستمرّ (`/home/taxo/pitr`، الأمرُ ١٤ — مئاتُ الميغابايتات لا تُضغط في كلِّ رفع)
 HERE=$(pwd)
 # shellcheck disable=SC2086
 OUT=$({ docker compose $COMPOSE_FILES config 2>/dev/null | sed -n 's/^ *source: \(\/.*\)/\1/p'
         find . -maxdepth 2 -type l -exec readlink -f {} \; 2>/dev/null; } \
-      | grep '^/' | grep -v "^$HERE" | grep -v "^$ROOT" \
+      | grep '^/' | grep -v "^$HERE" | grep -v "^$ROOT" | grep -v "^${TAXO_PITR_ROOT:-/home/taxo/pitr}" \
       | while read -r q; do if [ -d "$q" ]; then echo "$q"; else dirname "$q"; fi; done | sort -u | tr '\n' ' ')
 if [ -n "${OUT// /}" ]; then
   # shellcheck disable=SC2086

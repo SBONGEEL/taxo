@@ -7,6 +7,25 @@
 # واحدٍ يتقاسمان الطلبات.**
 
 services:
+  # **النسخُ المستمرّ** (الأمرُ الرابعَ عشر، `design/OWNER-2026-12-09-FOURTEENTH-ORDER.md`): أرشفةُ WAL إلى
+  # `/home/taxo/pitr/wal` فتُستعاد أيُّ دقيقة فوق النسخة الأساس الليليّة (`scripts/pitr/base-backup.sh`).
+  # **والصورةُ نفسُها** — الأرشفةُ وpg_basebackup في postgis/postgis بلا حزمةٍ جديدة. و`archive_timeout` ٣٠٠:
+  # أقصى ما يتأخّر مقطعٌ عن الأرشيف خمسُ دقائق. **وتغيّرُ `archive_mode` يحتاج إعادةَ القاعدة** — فيُرفع بالبوّابات لا بيد.
+  # والمجلّدُ يُهيَّأ قبل `up` (`base-backup.sh setup` من deploy.sh): مجلّدٌ لا يكتبه Postgres يُفشل الأرشفةَ ولا يُسقط القاعدة،
+  # لكنّ `pg_wal` يكبر حتى يُصلَح — ولذا يُقرأ `pg_stat_archiver` في البوّابة السادسة.
+  db:
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=/bin/sh /pitr-bin/archive-wal.sh %p %f
+      - -c
+      - archive_timeout=300
+    volumes:
+      - ${TAXO_PITR_ROOT:-/home/taxo/pitr}:/pitr
+      - ./scripts/pitr:/pitr-bin:ro
+
   # **العلّةُ التي أنشأت هذا الملف** (قِيس 2026-08-20): الخلفيةُ كانت تعمل بلا
   # `CORS_ORIGINS`، فتقع على افتراض الكود — **ثمانيةُ عناوينَ محلّية**. فأولُ
   # متصفحٍ على `stg-app` يخاطب `stg-api` **يُردّ**، ويقف على «الشبكة ضعيفة»

@@ -548,6 +548,24 @@ mkdir -p "$LOCAL" || die "تعذّر إنشاءُ مجلد النسخة: $LOCAL"
 
 say "══ ٣) النسخةُ قبل الرفع — $STAMP"
 
+# ═══ ٣-أ) **النسخُ المستمرّ** (الأمرُ الرابعَ عشر/٣، `design/OWNER-2026-12-09-FOURTEENTH-ORDER.md`) — ثوانٍ لا دقائق:
+# نقطةُ استعادةٍ باسم الرفع ⇐ مقطعُ WAL الجاري يُقطع ويُقاس أنه **وصل الأرشيف** ⇐ الوثائقُ تزايديّاً ⇐ `.env` وما خارج الشجرة.
+# **ويُقرأ من نسخة الخادم الحاليّة** (السحبُ في البوّابة الخامسة) — فقبل أن يصل `scripts/pitr` الخادمَ، أو و`archive_mode` مطفأ،
+# يُقال «لم يُفعَّل بعد» ولا يُخضَّر شيءٌ باسمه. **وإن فُعِّل وسقط: يقف الرفع** — أرشيفٌ معطوبٌ لا يُكتشف يومَ الحاجة إليه.
+# **والنسخةُ الكاملةُ تحته باقيةٌ كما هي حتى يمرّ اختبارُ الاستعادة** (الأمرُ ١٤/٥) — ثمّ تُنزع بنصّ قرارٍ في الإيداع نفسِه.
+PITR_STATE="$(_ssh "cd $REMOTE && [ -x scripts/pitr/base-backup.sh ] && docker compose $COMPOSE_FILES exec -T db psql -U taxo -d postgres -Atc 'show archive_mode' 2>/dev/null" | tr -d '\r ' || true)"
+if [ "$PITR_STATE" = on ]; then
+  sleep "$_SSH_GAP"
+  PITR_OUT="$(_ssh "cd $REMOTE && TAXO_PITR_STAMP=$STAMP TAXO_COMPOSE_FILES='$COMPOSE_FILES' bash scripts/pitr/base-backup.sh gate 2>&1 | tail -12" | tr -d '\r' || true)"
+  printf '%s\n' "$PITR_OUT" | grep -qE "^✓ gate $STAMP" \
+    || die "النسخُ المستمرّ مُفعَّلٌ ولم يمرّ: $(printf '%s' "$PITR_OUT" | grep -E '^✗' | head -1)" \
+           "لم يُمسّ الخادم. السجلّ: ~/pitr/logs/gate-$STAMP.log"
+  say "  ✓ النسخُ المستمرّ: $(printf '%s' "$PITR_OUT" | grep -oE 'restore_point=[^ ]+|wal_current=[^ ]+|newest_base=[^ ]+|docs_files=[0-9]+ docs_new=[0-9]+' | tr '\n' ' ')"
+else
+  say "  · النسخُ المستمرّ لم يُفعَّل على الخادم بعد (archive_mode=${PITR_STATE:-?}) — النسخةُ الكاملةُ وحدَها"
+fi
+sleep "$_SSH_GAP"
+
 # **النسخةُ كلُّها في اتصالٍ واحد — لأن الاتصالَ نفسَه محدود** (قرارُ القياس
 # 2026-08-22). `ufw` على الخادم يحمل `22/tcp LIMIT IN`، **وحدُّه ستُّ محاولاتٍ
 # في ثلاثين ثانية**؛ وهذا السكربتُ كان يفتح أكثرَ من عشرين، **و`ssh_try`
@@ -1027,6 +1045,7 @@ CONF_MOUNTED='cloudflared landing customer-app driver-app admin-panel'
 say "  الترحيلةُ والحاوياتُ في اتصالٍ واحد…"
 RESULT="$(_ssh "cd $REMOTE && \
   { [ '${PENDING:-x}' = '${TREE_HEAD:-y}' ] || docker compose $COMPOSE_FILES run --rm --no-deps -T backend alembic upgrade head >/dev/null 2>&1; } && \
+  { case '$COMPOSE_FILES' in *prod-tunnel*) bash scripts/pitr/base-backup.sh setup >/dev/null 2>&1 ;; esac; } && \
   docker compose $COMPOSE_FILES up -d --build >/dev/null 2>&1 &&   { docker compose $COMPOSE_FILES restart $CONF_MOUNTED >/dev/null 2>&1 || true; } && \
   echo \"SHA=\$(git rev-parse HEAD)\" && \
   echo \"DB=\$(docker compose $COMPOSE_FILES exec -T db psql -U taxo -d taxo -tAc 'SELECT version_num FROM alembic_version;' | tr -d '\r ')\" && \
@@ -1072,6 +1091,18 @@ done
 printf '%s' "$HEALTH" | grep -q '"ok"'   || die "الصحّةُ لا تجيب بـok عبر النفق ($HEALTH_URL) — يُوقَف. الردّ: ${HEALTH:-<لا شيء>}"
 printf '%s' "$HEALTH" | grep -q "\"environment\":\"$EXPECT_ENV\""   || die "الصحّةُ تجيب من بيئةٍ غيرِ المنتظَرة — **هذا ليس الخادم**. المنتظَر: $EXPECT_ENV · العنوان: $HEALTH_URL · الردّ: ${HEALTH:-<لا شيء>}"
 say "  ✓ الصحّةُ عبر النفق ($HEALTH_URL · $EXPECT_ENV): $HEALTH"
+
+# ═══ والأرشفةُ تُقاس بعد إعادة القاعدة (الأمرُ ١٤) — `archive_mode` يُقرأ ومقطعٌ يُقطع ويُرى في الأرشيف ═══
+case "$COMPOSE_FILES" in
+  *prod-tunnel*)
+    sleep "$_SSH_GAP"
+    _V="$(_ssh "cd $REMOTE && TAXO_COMPOSE_FILES='$COMPOSE_FILES' bash scripts/pitr/base-backup.sh verify 2>&1 | tail -4" | tr -d '\r' || true)"
+    printf '%s\n' "$_V" | grep -q '^✓ verify' \
+      || die "أرشفةُ WAL لا تعمل بعد الرفع: $(printf '%s' "$_V" | grep -E '^✗' | head -1)" \
+             "القاعدةُ تعمل ولا يضيع شيء (Postgres يُبقي المقاطعَ حتى تُؤرشف) — لكنّ pg_wal يكبر حتى يُصلَح."
+    say "  ✓ الأرشفة: $(printf '%s' "$_V" | grep -oE 'wal_current=[^ ]+ failed_count=[0-9]+')"
+    ;;
+esac
 
 # ═══ والحافّةُ تُسأل عمّا وعدت به، لا عن حياتها ═══
 #
@@ -1192,4 +1223,14 @@ if TAXO_SSH="$SSH" TAXO_DEPLOY_HOST="$HOST" TAXO_SERVER_BACKUPS="$SRV_ROOT" bash
   say "  ✓ النسخةُ على الحاسوب أيضاً: $LOCAL"
 else
   say "  ⚠ **لم تكتمل نسخةُ الحاسوب** — والرفعُ تمّ ونسخةُ الخادم المحقَّقة باقيةٌ في $SRV. الإكمال: bash scripts/backup-fetch.sh $STAMP"
+fi
+
+# **والنسخُ المستمرّةُ إلى الحاسوب في الخلفيّة** (الأمرُ ١٤/٤): تُطلق ولا تُنتظر — فشلُها في سجلّها (`D:\taxo-backups\pitr\logs`)
+# ويرصده رقيبُ القرص على الخادم بتقادم قراءة الحاسوب. ومن WSL لأنّ rsync هناك.
+if [ "${PITR_STATE:-}" = on ] || case "$COMPOSE_FILES" in *prod-tunnel*) true ;; *) false ;; esac; then
+  if command -v powershell.exe >/dev/null 2>&1; then
+    powershell.exe -NoProfile -NonInteractive -Command "Start-Process -FilePath 'wsl.exe' -ArgumentList '-d','Ubuntu-24.04','--','bash','-lc','cd ~/prj/TAXO && bash scripts/pitr/fetch-pc.sh' -WindowStyle Hidden" >/dev/null 2>&1 \
+      && say "  · جلبُ النسخ المستمرّة إلى الحاسوب أُطلق في الخلفيّة (D:\\taxo-backups\\pitr)" \
+      || say "  ⚠ تعذّر إطلاقُ جلب النسخ المستمرّة — يجلبها الموعدُ الليليّ"
+  fi
 fi
