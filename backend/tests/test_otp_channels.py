@@ -56,6 +56,13 @@ async def _whatsapp_on(client: AsyncClient, admin_headers: dict, session_factory
         headers=admin_headers,
     )
     assert response.status_code == 200, response.text
+    # **«قناةُ البريد الاحتياطيّة» مشتعلة** — البريدُ في الخطّة لا يُستعمل بدونها (SPEC §١٥٦)
+    lit = await client.put(
+        "/admin/settings/feature-flags",
+        json={"country_code": "JO", "feature_key": "email_otp_enabled", "enabled": True},
+        headers=admin_headers,
+    )
+    assert lit.status_code == 200, lit.text
 
 
 async def _plan(client: AsyncClient, admin_headers: dict, channels: list[dict]) -> dict:

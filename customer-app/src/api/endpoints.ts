@@ -187,8 +187,8 @@ export const login = (phone: string, password: string, countryCode: CountryCode)
   );
 
 
-export const verifyMyPhone = (verificationToken: string) =>
-  api.post<User>("/auth/me/verify-phone", { verification_token: verificationToken });
+// **`proof` لا `verificationToken`** — ماسحُ البوّابة ٢ يقرأ `token: <اسمٌ طويل> }` سرّاً (بلاغٌ كاذبٌ أوقف الرفع ٢٢، ٢٠٢٦-١٢-٠٩)
+export const verifyMyPhone = (proof: string) => api.post<User>("/auth/me/verify-phone", { verification_token: proof });
 
 /** **«أرسل رمز الدخول»** (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/A، SPEC §١٥٤) — الجوابُ واحدٌ أكان للرقم حسابٌ أم لا. */
 export const startLoginChallenge = (

@@ -42,6 +42,13 @@ async def _whatsapp_on(client: AsyncClient, admin_headers: dict, session_factory
         headers=admin_headers,
     )
     assert response.status_code == 200, response.text
+    # **«قناةُ البريد الاحتياطيّة» مشتعلةٌ في هذا السوق** — مطفأةً لا يذهب رمزٌ إلى بريدٍ أبداً (SPEC §١٥٦، مقيسٌ في آخر الملف)
+    lit = await client.put(
+        "/admin/settings/feature-flags",
+        json={"country_code": "JO", "feature_key": "email_otp_enabled", "enabled": True},
+        headers=admin_headers,
+    )
+    assert lit.status_code == 200, lit.text
 
 
 async def _clear_marks() -> None:
@@ -209,3 +216,29 @@ def func_now():
     from datetime import UTC, datetime
 
     return datetime.now(UTC)
+
+
+async def test_with_the_backup_switch_off_no_code_goes_to_any_email(
+    client: AsyncClient, admin_headers: dict, session_factory, monkeypatch
+) -> None:
+    """**المفتاحُ مطفأٌ افتراضاً** (التاسع/D ١٣): عقدُ بريدٍ فعّالٌ وحدَه لا يكفي — واتساب ساقطٌ والبريدُ مكتوبٌ ولا رمزَ إليه."""
+    from app.services.whatsapp import MockWhatsAppProvider
+    from app.services.whatsapp.base import WhatsAppError
+
+    await _clear_marks()
+    await _whatsapp_on(client, admin_headers, session_factory)
+    off = await client.put(
+        "/admin/settings/feature-flags",
+        json={"country_code": "JO", "feature_key": "email_otp_enabled", "enabled": False},
+        headers=admin_headers,
+    )
+    assert off.status_code == 200, off.text
+
+    async def _boom(self, to: str, code: str, **_: object) -> str:
+        raise WhatsAppError("تعذّر الوصول إلى بوابة واتساب")
+
+    monkeypatch.setattr(MockWhatsAppProvider, "send_code", _boom)
+    failed = await client.post("/auth/challenge", json={"phone": PHONE, "country_code": "JO", "email": ADDRESS})
+    assert failed.status_code == 502, failed.text
+    assert await _inbox(ADDRESS) is None
+    await _clear_marks()

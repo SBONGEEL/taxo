@@ -316,9 +316,15 @@ async def _send_to_email(
     purpose: str,
     account_kind: AccountKind,
 ) -> otp.Challenge | None:
-    """يرسل رمزَ الرقم إلى البريد — و`None` إن لم يكن مُرسِلُ بريدٍ مفعّلاً."""
+    """يرسل رمزَ الرقم إلى البريد — و`None` إن لم يكن مُرسِلُ بريدٍ مفعّلاً **أو كانت «قناةُ البريد الاحتياطيّة» مطفأةً في سوق الرقم**.
+
+    **ممرُّ كلِّ رمزٍ إلى بريد** (الارتدادُ القديم وخطّةُ القنوات §١٣٧ معاً)، فالمفتاحُ يُقرأ هنا مرّةً لا في كلِّ نداء (التاسع/D ١٣، SPEC §١٥٦):
+    `email_otp_enabled` per-country، **مطفأٌ افتراضاً**، ولا يُشعَل بلا مُرسِل. وبلا سوقٍ معروفٍ لا بريد — مفتاحٌ لا يُقرأ بلا دولة.
+    """
     from app.services.email import EmailError, get_email_provider_or_none
 
+    if not await email_signup_available(session, market):
+        return None
     provider = await get_email_provider_or_none(session)
     if provider is None:
         return None
