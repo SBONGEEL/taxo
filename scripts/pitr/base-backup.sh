@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
 # **النسخةُ الأساسُ الليليّة + مزامنةُ الوثائق** (الأمرُ الرابعَ عشر ١ و٢، `design/OWNER-2026-12-09-FOURTEENTH-ORDER.md`) — على الخادم.
 #   bash ~/taxo/scripts/pitr/base-backup.sh setup      # مرّةً، ويُعاد بلا ضرر (deploy.sh يستدعيه قبل compose up)
-#   bash ~/taxo/scripts/pitr/base-backup.sh nightly    # crontab: أساسٌ + وثائق + ما خارج الشجرة + احتفاظ
+#   bash ~/taxo/scripts/pitr/base-backup.sh nightly    # crontab: أساسٌ + وثائق + الإعدادُ المشفَّر + احتفاظ
 #   bash ~/taxo/scripts/pitr/base-backup.sh docs       # الوثائقُ وحدَها (البوّابةُ الثالثة)
-#   bash ~/taxo/scripts/pitr/base-backup.sh extras     # .env وما خارج الشجرة وجلسةُ واتساب وحدَها (البوّابةُ الثالثة)
+#   bash ~/taxo/scripts/pitr/base-backup.sh config     # الإعدادُ الصغيرُ المشفَّر وحدَه (البوّابةُ الثالثة)
+#
+# **محتوى النسخة — قرارُ المالك الثالث (٢٠٢٦-١٢-٠٩)، ولا شيءَ غيرُه**: (١) القاعدةُ كلُّها نسخاً مستمرّاً، (٢) الوثائقُ والصورُ تزايديّاً،
+# (٣) الإعدادُ الصغيرُ مشفَّراً: `.env` و`~/secrets` (وفيه ملفّاتُ النفق) وجلسةُ واتساب. **وما يُعاد بناؤه لا يُنسخ** — الأماكنُ والسجلّاتُ
+# وملفّاتُ البناء والصور؛ وطريقُ إعادته في `RESTORE.md`.
 #
 # الجذر `/home/taxo/pitr` (مثبَّتٌ في حاوية القاعدة على `/pitr`):
 #   wal/    ← يكتبه Postgres (`archive-wal.sh`) — مالكُه uid الحاوية (999)
 #   base/   ← <STAMP>/{base.tar.gz,pg_wal.tar.gz,backup_manifest,SHA256SUMS,ok} — يكتبه pg_basebackup داخل الحاوية
 #   docs/   ← مرآةٌ تزايديّة لـ/app/var/documents: الجديدُ والمتغيّرُ وحدَه، **ولا حذف**
-#   extras/ ← <STAMP>/ .env وجلسةُ واتساب وما خارج الشجرة الصغير — لقطةٌ كلَّ تشغيل
-#   outside/← مرآةٌ تزايديّة لما خارج الشجرة الكبير (فوق 50 MB: /home/taxo/places)
+#   config/ ← <STAMP>.tar.gz.gpg + SHA256SUMS — الإعدادُ الصغير مشفَّراً (gpg AES256 بعبارة `~/secrets/offsite-backup.passphrase`،
+#             ونسختُها الثانية في `.taxo-secrets` على الحاسوب — **لا تُوضع العبارةُ في ما تفكّه**)
+#   pc-verified.list ← يكتبه جالبُ الحاسوب: ما طابقت بصمتُه هناك. **والاحتفاظُ لا يحذف إلا ما فيه.**
 #
-# **الاحتفاظ** (١٤ يوماً، وWAL بقدر ما يغطّي أقدمَ أساسٍ باقٍ) **لا يعمل إلا وعلامةُ `RETENTION_ON` موجودة** —
-# تُكتب يومَ يمرّ اختبارُ الاستعادة وأسبوعٌ بلا مشكلة (الأمرُ ٦)، لا قبله.
+# **الاحتفاظ** (١٤ يوماً، وWAL بقدر ما يغطّي أقدمَ أساسٍ باقٍ) **لا يعمل إلا وعلامةُ `RETENTION_ON` موجودة** — تُكتب يومَ يمرّ
+# اختبارُ الاستعادة من الإنتاج (قرارُ المالك الثالث/٦). **ولا يُحذف أساسٌ ولا إعدادٌ لم تطابق بصمتُه على الحاسوب** (`pc-verified.list`).
 # **ولا يمسّ إلا ما تحت جذره** — لا القاعدةَ الحيّة ولا الوثائقَ الحيّة.
 set -Eeuo pipefail
 ROOT="${TAXO_PITR_ROOT:-/home/taxo/pitr}"
@@ -22,7 +27,7 @@ MODE="${1:-nightly}"
 STAMP="${TAXO_PITR_STAMP:-$(date -u +%Y%m%dT%H%M%SZ)}"
 KEEP_DAYS="${TAXO_PITR_KEEP_DAYS:-14}"
 PGUSER_="${TAXO_PG_USER:-taxo}"
-mkdir -p "$ROOT/docs" "$ROOT/extras" "$ROOT/logs"
+mkdir -p "$ROOT/docs" "$ROOT/config" "$ROOT/logs"; chmod 700 "$ROOT/config"
 exec < /dev/null   # لا يقرأ من stdin أحد: compose run/exec كانا يأكلان ما بعده حين يُمرَّر السكربتُ بـ«bash -s» (قِيس ٠٩/١٢)
 exec > >(tee -a "$ROOT/logs/$MODE-$STAMP.log") 2>&1
 cd "$APP"
@@ -72,7 +77,7 @@ gate() {
   ls -1d "$ROOT"/base/*/ok >/dev/null 2>&1 || die "لا نسخةَ أساسٍ سليمةَ تحت $ROOT/base — نقطةُ الاستعادة بلا ما تُستعاد إليه"
   echo "newest_base=$(ls -1d "$ROOT"/base/*/ok | sort | tail -1 | xargs dirname | xargs basename)"
   docs_sync
-  extras
+  config
 }
 
 docs_sync() {
@@ -85,35 +90,35 @@ docs_sync() {
   echo "docs_files=$after docs_new=$((after - before))"
 }
 
-extras() {
-  local d="$ROOT/extras/$STAMP"; mkdir -p "$d"; chmod 700 "$d"
-  tar -czhf "$d/env.tar.gz" .env || die "تعذّر نسخُ .env"
-  [ "$(tar -xzOf "$d/env.tar.gz" | grep -c '=')" -gt 0 ] || die ".env في النسخة بلا أسطر إعداد (وصلةٌ بلا -h؟)"
-  # ما خارج الشجرة: مساراتُ المضيف المثبَّتةُ خارج المشروع (كما يحسبها backup-on-server.sh)، عدا جذرِ النسخ نفسِه.
-  # **المسارُ نفسُه في `backup-on-server.sh`** حرفاً بحرف: مصادرُ compose + الوصلاتُ الرمزيّة، عدا الشجرة وجذرَي النسخ.
-  local out here; here="$(pwd)"
-  out="$({ "${COMPOSE[@]}" config 2>/dev/null | sed -n 's/^ *source: \(\/.*\)/\1/p'
-           find . -maxdepth 2 -type l -exec readlink -f {} \; 2>/dev/null; } \
-        | grep '^/' | grep -v "^$here" | grep -v "^${TAXO_SERVER_BACKUPS:-/home/taxo/backups}" | grep -v "^$ROOT" \
-        | while read -r q; do if [ -d "$q" ]; then echo "$q"; else dirname "$q"; fi; done | sort -u | tr '\n' ' ')"
-  # **الكبيرُ مرآةٌ تزايديّة والصغيرُ لقطةٌ مؤرَّخة** (قِيس على الإنتاج ٢٠٢٦-١٢-٠٩): `/home/taxo/places` ‏576 MB يتغيّر نادراً — ضغطُه
-  # كاملاً في كلِّ تشغيلٍ كان 262 MB لكلِّ رفعٍ وليلة. فما فوق 50 MB يُنسخ بـrsync إلى `outside/` (ما تغيّر وحدَه، ولا حذف)،
-  # وما دونه (الأسرار: 184 KB) لقطةٌ في كلِّ تشغيل — تاريخُه هو ما يُحتاج يومَ يُكسر سرّ.
-  local small=() big=() q
-  for q in $out; do
-    if [ "$(du -smL "$q" 2>/dev/null | cut -f1)" -gt "${TAXO_PITR_MIRROR_MB:-50}" ]; then big+=("$q"); else small+=("$q"); fi
+config() {
+  # **الإعدادُ الصغيرُ مشفَّراً** (قرارُ المالك الثالث/٣): `.env` (بـ-h: الوصلةُ لا تُنسخ فارغة) · `~/secrets` عدا عبارةِ الفكّ وإذنِ Drive
+  # (وفيه `cloudflared/` و`tunnel-id` — ملفّاتُ النفق) · جلسةُ واتساب (`/data` في البوّابة، عدا ذاكرةِ متصفّح wwebjs المؤقّتة: تُعاد وحدَها).
+  # **ويُفكّ للتحقّق قبل أن يُسمّى** — ملفٌّ مشفَّرٌ لا يُفكّ ليس نسخة.
+  local pass="${TAXO_BACKUP_PASS:-$HOME/secrets/offsite-backup.passphrase}" d="$ROOT/config" w
+  [ -s "$pass" ] || die "لا عبارةَ تشفير ($pass) — الإعدادُ لا يُنسخ صريحاً"
+  w="$(mktemp -d "$ROOT/.cfg.XXXXXX")"; chmod 700 "$w"
+  tar -chf "$w/env.tar" .env || { rm -rf "$w"; die "تعذّر نسخُ .env"; }
+  [ "$(tar -xOf "$w/env.tar" | grep -c '=')" -gt 0 ] || { rm -rf "$w"; die ".env في النسخة بلا أسطر إعداد (وصلةٌ بلا -h؟)"; }
+  tar -cf "$w/secrets.tar" -C "$HOME" --exclude='secrets/offsite-backup.passphrase' --exclude='secrets/rclone*' secrets \
+    || { rm -rf "$w"; die "تعذّر نسخُ الأسرار"; }
+  # الجلسةُ تُكتب وهي تُقرأ — فخروجُ tar بغير الصفر لا يُحكم به، ويُحكم بأنّ ملفَّ الاعتماد في الأرشيف.
+  "${COMPOSE[@]}" exec -T whatsapp-gateway tar -cf - -C /data \
+      --exclude='*/Cache' --exclude='*/Code Cache' --exclude='*/GPUCache' --exclude='*/CacheStorage' \
+      --exclude='*/ScriptCache' --exclude='*/Crashpad' --exclude='*/component_crx_cache' . > "$w/whatsapp.tar" 2>/dev/null || true
+  tar -tf "$w/whatsapp.tar" > "$w/wa.list" 2>/dev/null || : > "$w/wa.list"
+  grep -q 'creds.json$' "$w/wa.list" || echo "  ⚠ جلسةُ واتساب بلا creds.json في النسخة"
+  ( cd "$w" && tar -cf - env.tar secrets.tar whatsapp.tar ) | gzip -6 \
+    | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$pass" --symmetric --cipher-algo AES256 \
+          --compress-algo none -o "$d/.$STAMP.part" || { rm -rf "$w"; die "تعذّر التشفير"; }
+  gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$pass" -d "$d/.$STAMP.part" 2>/dev/null | gzip -dc \
+    | tar -tf - > "$w/check.list" 2>/dev/null || true
+  for m in env.tar secrets.tar whatsapp.tar; do
+    grep -qx "$m" "$w/check.list" || { rm -rf "$w" "$d/.$STAMP.part"; die "المشفَّرُ لا يُفكّ إلى $m"; }
   done
-  if [ "${#big[@]}" -gt 0 ]; then
-    mkdir -p "$ROOT/outside"
-    rsync -aL --relative "${big[@]}" "$ROOT/outside/" || die "تعذّرت مرآةُ ما خارج الشجرة: ${big[*]}"
-    echo "outside_mirrored=${big[*]}"
-  fi
-  if [ "${#small[@]}" -gt 0 ]; then tar -czhf "$d/outside.tar.gz" "${small[@]}" 2>/dev/null || die "تعذّر نسخُ ما خارج الشجرة"
-  else : > "$d/outside.absent"; fi
-  "${COMPOSE[@]}" exec -T whatsapp-gateway tar -czf - -C /data . > "$d/wa_auth.tar.gz" 2>/dev/null || rm -f "$d/wa_auth.tar.gz"
-  for f in "$d"/*.tar.gz; do gzip -t "$f" || die "أرشيفٌ لا يُفتح: $(basename "$f")"; done
-  ( cd "$d" && sha256sum ./*.tar.gz > SHA256SUMS )
-  echo "extras=$STAMP files=$(ls "$d" | wc -l)"
+  rm -rf "$w"
+  mv "$d/.$STAMP.part" "$d/$STAMP.tar.gz.gpg"; chmod 600 "$d/$STAMP.tar.gz.gpg"
+  ( cd "$d" && sha256sum "$STAMP.tar.gz.gpg" >> SHA256SUMS )
+  echo "config=$STAMP bytes=$(stat -c %s "$d/$STAMP.tar.gz.gpg")"
 }
 
 base() {
@@ -137,17 +142,20 @@ wal_status() {
 }
 
 retention() {
-  [ -f "$ROOT/RETENTION_ON" ] || { echo "retention=off (الأمرُ ٦ لم يحن)"; return 0; }
-  local newest oldest lbl
+  [ -f "$ROOT/RETENTION_ON" ] || { echo "retention=off (اختبارُ الاستعادة لم يمرّ بعد)"; return 0; }
+  local newest oldest lbl pcv="$ROOT/pc-verified.list"
+  touch "$pcv"
   newest="$(ls -1d "$ROOT"/base/*/ok 2>/dev/null | sort | tail -1 | xargs -r dirname | xargs -r basename)"
   # الأساسُ الأقدمُ من KEEP_DAYS يُحذف — **ويبقى أحدثُ أساسٍ سليمٍ مهما كان عمرُه**. وكلُّ محذوفٍ سطرٌ باسمه وحجمه.
   for b in $(find "$ROOT/base" -mindepth 1 -maxdepth 1 -type d -mtime +"$KEEP_DAYS" -printf '%f\n' | sort); do
     [ "$b" = "$newest" ] && continue
+    grep -qx "base/$b" "$pcv" || { echo "kept base/$b (لا بصمةَ مطابقةً على الحاسوب)"; continue; }
     echo "deleted base/$b $(du -sb "$ROOT/base/$b" | cut -f1)"
     in_db "rm -rf -- /pitr/base/$b"
   done
-  for e in $(find "$ROOT/extras" -mindepth 1 -maxdepth 1 -type d -mtime +"$KEEP_DAYS" -printf '%f\n'); do
-    echo "deleted extras/$e $(du -sb "$ROOT/extras/$e" | cut -f1)"; rm -rf -- "$ROOT/extras/$e"
+  for e in $(find "$ROOT/config" -mindepth 1 -maxdepth 1 -type f -name '20*Z.tar.gz.gpg' -mtime +"$KEEP_DAYS" -printf '%f\n' | sort); do
+    grep -qx "config/$e" "$pcv" || { echo "kept config/$e (لا بصمةَ مطابقةً على الحاسوب)"; continue; }
+    echo "deleted config/$e $(stat -c %s "$ROOT/config/$e")"; rm -f -- "$ROOT/config/$e"
   done
   oldest="$(ls -1d "$ROOT"/base/*/ok 2>/dev/null | sort | head -1 | xargs -r dirname)"
   [ -n "$oldest" ] || return 0
@@ -159,13 +167,13 @@ retention() {
 case "$MODE" in
   setup)   setup ;;
   docs)    docs_sync ;;
-  extras)  extras ;;
+  config)  config ;;
   status)  wal_status ;;
   gate)    gate ;;
   verify)  switch_and_wait ;;
   base)    base ;;
-  nightly) base; docs_sync; extras; retention; echo "wal: $(wal_status)" ;;
-  *) die "الوضع: setup | nightly | gate | verify | base | docs | extras | status" ;;
+  nightly) base; docs_sync; config; retention; echo "wal: $(wal_status)" ;;
+  *) die "الوضع: setup | nightly | gate | verify | base | docs | config | status" ;;
 esac
 df -P "$ROOT" | awk 'NR==2{printf "disk_free_pct=%d\n", 100-$5}'
 echo "✓ $MODE $STAMP"

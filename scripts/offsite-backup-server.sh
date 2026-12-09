@@ -2,16 +2,18 @@
 # **النسخُ خارج الموقع من الخادم نفسِه** (أمرُ المالك ٢٠٢٦-١١-٢٣، الجزء ١) — فلا تتوقّف النسخةُ اليوميّةُ على حاسوب المالك.
 # يُشغَّل من crontab المستخدم taxo يوميّاً، **ونسخةُ الحاسوب (`scripts/offsite-backup.sh`) باقيةٌ نسخةً ثانية**.
 #
-# ما يفعله، بترتيبه:
-#   ١) تفريغُ القاعدة + `.env` (بـ`-h`: الوصلةُ لا تُنسخ فارغة) + الوثائق + مجلّدُ الأسرار **عدا عبارةِ المرور وإذنِ Drive**
-#      (لا يوضع مفتاحُ الفكّ بجوار ما يفكّه، ولا إذنُ الرفع في ما يُرفع).
-#   ٢) **يشفّرها قبل أن تغادر** (gpg متناظر AES256، العبارةُ `~/secrets/offsite-backup.passphrase` 600) ويفكّها للتحقّق قبل الرفع.
-#   ٣) يرفعها إلى `TAXO-backups/server/` — **إذنُ Drive مشفَّرٌ على القرص** (`~/secrets/rclone.conf.gpg`، ومفتاحُه `~/secrets/rclone-conf.key` 600)
-#      ويُفكّ إلى ذاكرةٍ (`/dev/shm`) وقتَ التشغيل وحدَه، ثم يُعاد تشفيرُه (Google يجدّد الرمز). والجذرُ مجلّدُ TAXO-backups وحدَه
-#      (`root_folder_id`، ونطاقُ `drive.file`): لا يرى rclone شيئاً غيرَه.
-#   ٤) يقيس الحجمَ على Drive = المحلّيّ · ٥) يُبقي آخرَ ١٤ في `server/` والأقدمُ إلى سلّة Drive.
-#   ٦) **الفشلُ بريدٌ فوريٌّ للمالك** عبر مُرسِل البريد في الخلفيّة (Resend) — والعنوانُ في `~/secrets/offsite.env` لا في المستودع.
-#      **وغيابُ نسخة الخادم ٢٦ ساعةً** يرصده الحاسوب (`offsite-backup.sh`) فيبرق رقيبُ التوفّر.
+# **ما يرفعه هو محتوى النسخة وحدَه** (قرارُ المالك الثالث ٢٠٢٦-١٢-٠٩، `RESTORE.md`) — من `/home/taxo/pitr` لا تفريغاً جديداً:
+#   القاعدة (`base/` الأساسُ الليليّ + `wal/`) · الوثائق (`docs/`) · الإعدادُ المشفَّر (`config/`). **لا أماكنَ ولا ما يُعاد بناؤه.**
+#
+#   ١) **مشفَّرٌ قبل أن يغادر**: طبقةُ rclone «crypt» فوق مجلّد Drive (`pitr/`)، أسماءً ومحتوى، **ومفتاحُها من عبارة النسخ نفسِها**
+#      (`~/secrets/offsite-backup.passphrase`) — في متغيّرات بيئةٍ لهذا التشغيل وحدَه، لا في ملفّ.
+#   ٢) **تزايديّ**: `rclone copy` يرفع الجديدَ والمتغيّرَ وحدَه؛ والوثائقُ **لا يُحذف منها شيءٌ على Drive**؛ والأساسُ والـWAL والإعدادُ
+#      يتبعون احتفاظَ الخادم (١٤ يوماً) بـ`sync` — وما يُحذف يذهب إلى سلّة Drive لا إلى العدم.
+#   ٣) **يُتحقَّق بالبصمة** (`rclone cryptcheck`): كلُّ ملفٍّ محلّيٍّ يُشفَّر ويُقارن بما على Drive.
+#   ٤) **إذنُ Drive مشفَّرٌ على القرص** (`~/secrets/rclone.conf.gpg`، ومفتاحُه `~/secrets/rclone-conf.key` 600) ويُفكّ إلى `/dev/shm` وقتَ التشغيل
+#      وحدَه؛ والجذرُ مجلّدُ TAXO-backups وحدَه (`root_folder_id`، نطاقُ `drive.file`).
+#   ٥) **الفشلُ بريدٌ فوريٌّ للمالك** (Resend عبر الخلفيّة)، والعنوانُ في `~/secrets/offsite.env` لا في المستودع.
+# **ويُشغَّل من crontab** (`offsite-server-install.sh` يكتب سطرَه، و`base-backup.sh setup` يُبقيه) بعد الأساس الليليّ.
 set -Eeuo pipefail
 SEC="${HOME}/secrets"
 PASS_FILE="${SEC}/offsite-backup.passphrase"
@@ -19,7 +21,6 @@ CONF_GPG="${SEC}/rclone.conf.gpg"
 CONF_KEY="${SEC}/rclone-conf.key"
 RCLONE="${HOME}/bin/rclone"
 REMOTE="gdrive-taxo:server"
-KEEP="${TAXO_OFFSITE_KEEP:-14}"
 APP="${HOME}/taxo"
 COMPOSE=(docker compose --env-file .env -f docker-compose.yml -f docker-compose.prod-tunnel.yml)
 LOGDIR="${HOME}/offsite-logs"; mkdir -p "$LOGDIR"
@@ -64,39 +65,27 @@ reseal() { # الرمزُ المجدَّد يعود مشفَّراً إلى ال
     && chmod 600 "$CONF_GPG.new" && mv "$CONF_GPG.new" "$CONF_GPG"
 }
 
-STEP="التفريغ"
-NAME="taxo-server-$STAMP"; DIR="$WORK/$NAME"; mkdir -p "$DIR"
-cd "$APP"
-"${COMPOSE[@]}" exec -T db pg_dump -U taxo -d taxo --no-owner | gzip -9 > "$DIR/taxo.sql.gz"
-zcat "$DIR/taxo.sql.gz" | tail -5 | grep -q "PostgreSQL database dump complete" || { say "✗ التفريغُ ناقص"; false; }
-tar -czhf "$DIR/env.tar.gz" .env
-[ "$(tar -xzOf "$DIR/env.tar.gz" .env | grep -c '=')" -ge 3 ] || { say "✗ .env بلا قيم"; false; }
-"${COMPOSE[@]}" run --rm --no-deps -T --entrypoint tar backend -czf - -C /app/var/documents . 2>/dev/null > "$DIR/documents.tar.gz"
-gzip -t "$DIR/documents.tar.gz"
-tar -czf "$DIR/secrets.tar.gz" -C "$HOME" --exclude='secrets/offsite-backup.passphrase' --exclude='secrets/rclone*' secrets
-say "مُفرَّغة: القاعدة $(du -h "$DIR/taxo.sql.gz" | cut -f1) · الوثائق $(du -h "$DIR/documents.tar.gz" | cut -f1)"
-
-STEP="التشفير"
-OBJ="$NAME.tar.gpg"
-tar -C "$WORK" -cf - "$NAME" | gpg --batch --yes --pinentry-mode loopback --passphrase-file "$PASS_FILE" \
-  --symmetric --cipher-algo AES256 --compress-algo none -o "$WORK/$OBJ"
-gpg --batch --pinentry-mode loopback --passphrase-file "$PASS_FILE" -d "$WORK/$OBJ" 2>/dev/null | tar -tf - >/dev/null
-LOCAL_SIZE="$(stat -c %s "$WORK/$OBJ")"
-say "مشفَّرة وتُفكّ ✓ ($((LOCAL_SIZE / 1048576)) MB)"
-
-STEP="الرفع"
-rc copyto "$WORK/$OBJ" "$REMOTE/$OBJ" --retries 3 --low-level-retries 10
-STEP="قياسُ ما رُفع"
-REMOTE_SIZE="$(rc lsjson "$REMOTE/$OBJ" | python3 -c 'import json,sys;print(json.load(sys.stdin)[0]["Size"])')"
-[ "$REMOTE_SIZE" = "$LOCAL_SIZE" ] || { say "✗ الحجمُ على Drive $REMOTE_SIZE ≠ $LOCAL_SIZE"; false; }
-say "✓ رُفعت وقِيست: $REMOTE/$OBJ"
-
-STEP="الاحتفاظ"
-mapfile -t ALL < <(rc lsf "$REMOTE" --files-only | grep -E '^taxo-server-.*\.tar\.gpg$' | sort)
-if [ "${#ALL[@]}" -gt "$KEEP" ]; then
-  for old in "${ALL[@]:0:${#ALL[@]}-KEEP}"; do rc deletefile "$REMOTE/$old" --drive-use-trash=true && say "  إلى السلّة: $old"; done
-fi
-say "على Drive (server/): $(rc lsf "$REMOTE" --files-only | grep -c '\.tar\.gpg$') نسخة (الحدّ $KEEP)"
+STEP="التشفير والرفع"
+PITR="${TAXO_PITR_ROOT:-$HOME/pitr}"
+[ -d "$PITR/base" ] || { say "✗ لا نسخَ مستمرّاً تحت $PITR"; false; }
+# طبقةُ التشفير — في البيئة لهذا التشغيل وحدَه (rclone يقرأ RCLONE_CONFIG_<اسم>_<مفتاح>)
+export RCLONE_CONFIG_TAXOCRYPT_TYPE=crypt
+export RCLONE_CONFIG_TAXOCRYPT_REMOTE="gdrive-taxo:pitr"
+export RCLONE_CONFIG_TAXOCRYPT_FILENAME_ENCRYPTION=standard
+export RCLONE_CONFIG_TAXOCRYPT_DIRECTORY_NAME_ENCRYPTION=true
+RCLONE_CONFIG_TAXOCRYPT_PASSWORD="$("$RCLONE" obscure "$(cat "$PASS_FILE")")"; export RCLONE_CONFIG_TAXOCRYPT_PASSWORD
+CR="taxocrypt:"
+FLAGS=(--retries 3 --low-level-retries 10 --drive-use-trash=true --exclude '.*' --exclude '*.part')
+rc copy "$PITR/docs" "${CR}docs" "${FLAGS[@]}"                                    # الوثائق: لا حذفَ على Drive
+for part in base wal config; do rc sync "$PITR/$part" "${CR}$part" "${FLAGS[@]}"; done   # يتبع احتفاظَ الخادم
+STEP="التحقّق بالبصمة"
+for part in base wal config docs; do
+  rc cryptcheck "$PITR/$part" "${CR}$part" --one-way --exclude '.*' --exclude '*.part' 2>&1 | tail -1 | sed "s/^/  $part: /"
+  rc cryptcheck "$PITR/$part" "${CR}$part" --one-way --exclude '.*' --exclude '*.part' >/dev/null 2>&1 \
+    || { say "✗ $part على Drive لا يطابق المحلّيّ"; false; }
+done
+say "✓ رُفعت وقِيست: الأساس $(ls "$PITR/base" | wc -l) · WAL $(ls "$PITR/wal" | wc -l) · الإعداد $(ls "$PITR/config" | grep -c gpg) · الوثائق $(find "$PITR/docs" -type f | wc -l)"
+date -u +%FT%TZ > "$PITR/offsite-ok"
 reseal
 find "$LOGDIR" -name 'offsite-*.log' -mtime +30 -delete
 trap - ERR

@@ -549,18 +549,21 @@ mkdir -p "$LOCAL" || die "تعذّر إنشاءُ مجلد النسخة: $LOCAL"
 say "══ ٣) النسخةُ قبل الرفع — $STAMP"
 
 # ═══ ٣-أ) **النسخُ المستمرّ** (الأمرُ الرابعَ عشر/٣، `design/OWNER-2026-12-09-FOURTEENTH-ORDER.md`) — ثوانٍ لا دقائق:
-# نقطةُ استعادةٍ باسم الرفع ⇐ مقطعُ WAL الجاري يُقطع ويُقاس أنه **وصل الأرشيف** ⇐ الوثائقُ تزايديّاً ⇐ `.env` وما خارج الشجرة.
+# نقطةُ استعادةٍ باسم الرفع ⇐ مقطعُ WAL الجاري يُقطع ويُقاس أنه **وصل الأرشيف** ⇐ الوثائقُ تزايديّاً ⇐ الإعدادُ الصغيرُ مشفَّراً
+# (`.env` والأسرار والنفق وجلسةُ واتساب — قرارُ المالك الثالث؛ ولا أماكنَ ولا ما يُعاد بناؤه، `RESTORE.md`).
 # **ويُقرأ من نسخة الخادم الحاليّة** (السحبُ في البوّابة الخامسة) — فقبل أن يصل `scripts/pitr` الخادمَ، أو و`archive_mode` مطفأ،
 # يُقال «لم يُفعَّل بعد» ولا يُخضَّر شيءٌ باسمه. **وإن فُعِّل وسقط: يقف الرفع** — أرشيفٌ معطوبٌ لا يُكتشف يومَ الحاجة إليه.
 # **والنسخةُ الكاملةُ تحته باقيةٌ كما هي حتى يمرّ اختبارُ الاستعادة** (الأمرُ ١٤/٥) — ثمّ تُنزع بنصّ قرارٍ في الإيداع نفسِه.
 PITR_STATE="$(_ssh "cd $REMOTE && [ -x scripts/pitr/base-backup.sh ] && docker compose $COMPOSE_FILES exec -T db psql -U taxo -d postgres -Atc 'show archive_mode' 2>/dev/null" | tr -d '\r ' || true)"
 if [ "$PITR_STATE" = on ]; then
   sleep "$_SSH_GAP"
+  _pitr_t0=$(date +%s)
   PITR_OUT="$(_ssh "cd $REMOTE && TAXO_PITR_STAMP=$STAMP TAXO_COMPOSE_FILES='$COMPOSE_FILES' bash scripts/pitr/base-backup.sh gate 2>&1 | tail -12" | tr -d '\r' || true)"
+  _pitr_secs=$(( $(date +%s) - _pitr_t0 ))
   printf '%s\n' "$PITR_OUT" | grep -qE "^✓ gate $STAMP" \
     || die "النسخُ المستمرّ مُفعَّلٌ ولم يمرّ: $(printf '%s' "$PITR_OUT" | grep -E '^✗' | head -1)" \
            "لم يُمسّ الخادم. السجلّ: ~/pitr/logs/gate-$STAMP.log"
-  say "  ✓ النسخُ المستمرّ: $(printf '%s' "$PITR_OUT" | grep -oE 'restore_point=[^ ]+|wal_current=[^ ]+|newest_base=[^ ]+|docs_files=[0-9]+ docs_new=[0-9]+' | tr '\n' ' ')"
+  say "  ✓ النسخُ المستمرّ (${_pitr_secs} ث): $(printf '%s' "$PITR_OUT" | grep -oE 'restore_point=[^ ]+|wal_current=[^ ]+|newest_base=[^ ]+|docs_files=[0-9]+ docs_new=[0-9]+|config=[^ ]+ bytes=[0-9]+' | tr '\n' ' ')"
 else
   say "  · النسخُ المستمرّ لم يُفعَّل على الخادم بعد (archive_mode=${PITR_STATE:-?}) — النسخةُ الكاملةُ وحدَها"
 fi

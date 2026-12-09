@@ -50,7 +50,23 @@ if [ -s "$ROOT/pc-disk.txt" ]; then
   echo "pc_free_pct=$pfree age_h=$age_h"
   [ "$pfree" -lt "$THRESH" ] && once pc "⚠ TAXO: قرصُ الحاسوب (D:) تحت ${THRESH}٪" \
     "المساحةُ الحرّةُ على قرص النسخ في الحاسوب ${pfree}٪ (${pavail} GB من ${psize} GB)، مقيسةٌ قبل ${age_h} ساعة."
+  # **وتحت ٨٪ فوراً** (قرارُ المالك ٢٠٢٦-١٢-٠٩/٦): بريدٌ بمفتاحٍ مستقلٍّ فلا يحجبه تنبيهُ الـ١٥٪ في اليوم نفسِه — **ولا يُحذف هناك شيء**.
+  [ "$pfree" -lt "${TAXO_PC_CRITICAL_PCT:-8}" ] && once pc-critical "🚨 TAXO: قرصُ الحاسوب (D:) تحت ${TAXO_PC_CRITICAL_PCT:-8}٪ — الآن" \
+    "المساحةُ الحرّةُ على D: ${pfree}٪ (${pavail} GB). لا يُحذف من الحاسوب شيءٌ بقرارك؛ النسخُ الجديدة قد لا تجد مكاناً."
   [ "$age_h" -gt 36 ] && once pc-stale "⚠ TAXO: نسخةُ الحاسوب لم تُجلب منذ ${age_h} ساعة" \
     "آخرُ جلبٍ ناجحٍ للنسخ المستمرّة إلى الحاسوب قبل ${age_h} ساعة. النسخةُ على الخادم باقية."
+fi
+
+# **النسخةُ الخارجيّة** — لم تعمل يوماً حتى ٢٠٢٦-١٢-٠٩ ولم يعلم أحد: كانت تخرج بصمتٍ حين لا يكون Drive مربوطاً.
+# فغيابُ علامتها (`offsite-ok`) أو تقادمُها فوق ٣٦ ساعة تنبيهٌ مرّةً في اليوم.
+if [ ! -f "$ROOT/offsite-ok" ]; then
+  echo "offsite=never"
+  once offsite-never "⚠ TAXO: النسخةُ الخارجيّةُ لم تُرفع بعد" \
+    "لم تصل نسخةٌ مشفَّرةٌ إلى Google Drive قطّ: Drive لم يُربط على الخادم (scripts/offsite-connect.sh ثمّ offsite-server-install.sh)."
+else
+  oage=$(( ( $(date +%s) - $(date -d "$(cat "$ROOT/offsite-ok")" +%s 2>/dev/null || echo 0) ) / 3600 ))
+  echo "offsite_age_h=$oage"
+  [ "$oage" -gt 36 ] && once offsite-stale "⚠ TAXO: النسخةُ الخارجيّةُ متوقّفةٌ منذ ${oage} ساعة" \
+    "آخرُ رفعٍ مشفَّرٍ ناجحٍ إلى Google Drive قبل ${oage} ساعة. السجلّ على الخادم: ~/offsite-logs"
 fi
 exit 0
