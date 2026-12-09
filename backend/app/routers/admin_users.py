@@ -24,7 +24,7 @@ from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import aliased
-from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy import and_, delete, exists, func, or_, select
 
 from app.core.deps import (
     DbSession,
@@ -55,6 +55,7 @@ from app.models.enums import (
     UserRole,
 )
 from app.models.admin_permission import AdminPermissionGrant
+from app.models.device import DeviceToken
 from app.models.user import User
 from app.models.vehicle import Vehicle
 from app.routers.drivers import document_response
@@ -384,6 +385,44 @@ async def unblock_user(
     return await _set_blocked(
         session, user_id=user_id, blocked=False, admin=admin, reason=payload.reason
     )
+
+
+class SignOutEverywhereOut(BaseModel):
+    sessions_revoked: int
+
+
+@router.post("/users/{user_id}/sign-out-everywhere", response_model=SignOutEverywhereOut)
+async def sign_out_everywhere(
+    user_id: uuid.UUID,
+    payload: UserBlockUpdate,
+    admin: UsersManager,
+    session: DbSession,
+    redis: RedisDep,
+) -> SignOutEverywhereOut:
+    """**إخراجُ راكبٍ أو كابتنٍ من كلِّ أجهزته** (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/C ١١) — الجلساتُ لا تخرج وحدَها، **فهذا أحدُ الأبواب
+    الثلاثة التي تُخرجها** (مع «خروج» صاحبها والحظر).
+
+    كـ«إنهاء كلِّ الجلسات» الذي يملكه صاحبُ الحساب (`token_service.end_all_sessions`): الجلساتُ وبياناتُ البصمة **ورموزُ الإشعار**
+    — هاتفٌ أُخرج ويبقى يتلقّى طلباتِ الحساب ليس هاتفاً أُخرج — ثمّ رمزُ الحضور والمقابس **بعد الالتزام**. **والقيدُ في المعاملة نفسِها**،
+    والسببُ اختياريٌّ يدخله. **والموظّفون لا** — أجهزتُهم صفحتُها «أجهزة الموظّفين» (`admin_staff_devices`)."""
+    from app.services import presence_token, token_service
+
+    user = await session.get(User, user_id, with_for_update=True)
+    if user is None:
+        raise NotFound("الحساب غير موجود")
+    if user.has_role(UserRole.ADMIN, UserRole.SUPPORT):
+        raise InvalidInput("أجهزةُ الموظّفين تُدار من صفحة «أجهزة الموظّفين»")
+    count = await token_service.revoke_all_for_user(session, redis, user.id, reason=token_service.REVOKE_ADMIN)
+    await session.execute(delete(DeviceToken).where(DeviceToken.user_id == user.id))
+    reason = (payload.reason or "").strip()[:500]
+    await audit.record(
+        session, actor=admin, action=AuditAction.UPDATE, entity_type="user", entity_id=user.id,
+        details={"signed_out_everywhere": True, "sessions": count, **({"reason": reason} if reason else {})},
+    )
+    await session.commit()
+    await presence_token.revoke(redis, user_id=str(user.id))
+    await token_service.kick(redis, user.id)
+    return SignOutEverywhereOut(sessions_revoked=count)
 
 
 @router.post("/users/{user_id}/rider-block", response_model=UserOut)

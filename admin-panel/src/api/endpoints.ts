@@ -1095,6 +1095,10 @@ export const blockUser = (userId: string, reason: string) =>
 export const unblockUser = (userId: string, reason?: string) =>
   api.post<User>(`/admin/users/${userId}/unblock`, { reason: reason ?? null });
 
+/** **«أخرِجه من كلِّ أجهزته»** (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/C ١١، SPEC §١٥٣) — جلساتُه ورموزُ إشعاره، بقيد تدقيق؛ ويدخل من جديدٍ بعدها. */
+export const signOutEverywhere = (userId: string, reason?: string) =>
+  api.post<{ sessions_revoked: number }>(`/admin/users/${userId}/sign-out-everywhere`, { reason: reason ?? null });
+
 /** **حظرُ دور الراكب وحدَه** (SPEC §21.6، `0134`) — لمن يحمل الدورين: يبقى كبتناً يعمل. وحظرُ الكبتن وحدَه إيقافُ صفِّه، وحظرُ الشخص كلِّه `blockUser`. */
 export const blockRiderRole = (userId: string, reason: string) =>
   api.post<User>(`/admin/users/${userId}/rider-block`, { reason });

@@ -67,6 +67,8 @@ REVOKE_PASSWORD_RESET = "password_reset"
 REVOKE_DELETION = "account_deletion"
 REVOKE_TWO_FACTOR_OFF = "two_factor_disabled"
 REVOKE_TOTP_RESET = "totp_reset"
+#: **إخراجٌ من اللوحة من كلِّ الأجهزة** (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/C ١١) — بقيد تدقيق، للركّاب والكباتن
+REVOKE_ADMIN = "admin_signed_out"
 
 # **مفاتيحُ ما قبل §60** — رموزٌ صدرت وجلستُها مفتاحٌ في Redis. تُقبل مرّةً عند
 # أوّل تجديدٍ وتصير صفّاً (`_adopt_legacy`)، **فالتحويلُ لا يُخرج أحداً**.

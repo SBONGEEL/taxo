@@ -21,6 +21,7 @@ import {
   notifyUser,
   unblockRiderRole,
   unblockUser,
+  signOutEverywhere,
   unfreezeWallet,
   updateUserProfile,
 } from "@/api/endpoints";
@@ -624,6 +625,22 @@ function Controls({
               احظر الحساب
             </Button>
           )}
+          {/* **الإخراجُ من كلِّ الأجهزة** (التاسع/C ١١، SPEC §١٥٣) — الجلساتُ لا تخرج وحدَها، فهذا بابُ المشرف إليه؛ إخراجٌ لا حظر */}
+          {!user.roles.includes("admin") && !user.roles.includes("support") ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={() =>
+                void run(
+                  () => signOutEverywhere(user.id, reason.trim() || undefined),
+                  "أُخرج من كلِّ أجهزته — ويدخل من جديدٍ برقمه.",
+                )
+              }
+            >
+              أخرِجه من كلِّ أجهزته
+            </Button>
+          ) : null}
           {/* **حسابٌ بالدورين: حظرُ الراكب وحدَه** (أمرُ المالك ٢٠٢٦-١٠-٢٩، SPEC §21.6) — والكبتنُ يُوقف من صفحته، والشخصُ كلُّه بالزرّ فوق */}
           {user.roles.includes("rider") && user.roles.includes("driver") && !user.is_blocked ? (
             user.rider_blocked_at ? (
