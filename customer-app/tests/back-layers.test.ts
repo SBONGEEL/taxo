@@ -22,11 +22,17 @@ const nav = {
     this.entries.push({ state });
     this.index += 1;
   },
+  pending: 0,
   back(): void {
+    this.pending += 1;
     setTimeout(() => {
-      if (this.index === 0) return;
-      this.index -= 1;
-      listeners.forEach((listener) => listener());
+      try {
+        if (this.index === 0) return;
+        this.index -= 1;
+        listeners.forEach((listener) => listener());
+      } finally {
+        this.pending -= 1;
+      }
     }, 0);
   },
 };
@@ -39,7 +45,14 @@ const nav = {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const layers = await import(join(here, "../src/lib/back-layers.ts"));
-const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+/** **ينتظر حتى لا يبقى رجوعٌ معلّق** — لا زمناً ثابتاً: مدخلٌ ميّتٌ يُتخطّى برجوعين متتاليين، وعشرُ ميلي ثانيةٍ ثابتةٌ سقطت على الخادم
+ *  حين بُنيت الواجهاتُ الأربعُ معاً (الرفع ٢٤، ٢٠٢٦-١٢-٠٩) فسبق مؤقّتُها الرجوعَ الثاني. والسلوكُ المقيسُ نفسُه لم يتغيّر. */
+async function settle(): Promise<void> {
+  do {
+    await new Promise((resolve) => setTimeout(resolve, 1));
+  } while (nav.pending > 0);
+  await new Promise((resolve) => setTimeout(resolve, 1));
+}
 
 /** يبدأ كلُّ اختبارٍ على صفحةٍ واحدةٍ بلا طبقة. */
 function fresh(): void {
