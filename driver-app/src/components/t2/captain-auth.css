@@ -521,3 +521,50 @@ html.dark .cap-auth .t2-auth-actions .t2-button.secondary { border: 1.5px solid 
 .cap-login .t2-auth-mood .t2-auth-title { margin-top: var(--t2-space-7); }
 /* **والمعطَّلُ برتقاليٌّ باهتٌ في النظام** — القاعدةُ أعلاه (الداكن: سطحٌ غائر) أخصُّ من `auth.css`، فتُغلب هنا لا تُحذف */
 html .cap-auth .t2-auth-mood .t2-button.primary:disabled { opacity: 0.45; background: var(--t2-accent); color: var(--t2-on-accent); }
+
+/* ═══ شبكةُ الوثائق (الأمرُ الثاني عشر/B ٨، SPEC §١٥٩) — بطاقتان في السطر لا صفوف، **عرضٌ وحدَه**: الزرُّ نفسُه والحالُ نفسُها ═══
+ * البطاقة: بئرُ أيقونةٍ ٤٤ أعلاها، والاسمُ ووسمُه وتلميحُه، والحالُ في أسفلها. **وما تحت البطاقة** (سببُ رفضٍ، رفعٌ جارٍ، تاريخُ انتهاء)
+ * يجعلها بعرض السطر كلِّه فلا يضيق — `:has` (WebView ≥ 105)، وبدونه تبقى في عمودها. */
+.t2-auth-mood .cap-docs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--t2-space-3);
+}
+.t2-auth-mood .cap-doc-item:has(> :nth-child(2)) { grid-column: 1 / -1; }
+.t2-auth-mood .cap-doc {
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--t2-space-2);
+  height: 100%;
+  min-height: 132px;
+  padding: var(--t2-space-4) var(--t2-space-3) var(--t2-space-3);
+  border: var(--t2-hairline) solid var(--t2-line);
+  border-radius: var(--t2-radius-card);
+  transition: transform var(--t2-dur-1) ease, border-color var(--t2-dur-2) ease;
+}
+.t2-auth-mood .cap-doc:active:not(:disabled) { transform: scale(var(--t2-press-scale)); }
+.t2-auth-mood .cap-doc.missing { border: 1.5px dashed var(--t2-dash); background: none; }
+.t2-auth-mood .cap-doc.refused { border: 1.5px solid var(--t2-danger); }
+.t2-auth-mood .cap-doc.uploaded { border-color: var(--t2-success-line, var(--t2-line)); }
+.t2-auth-mood .cap-doc-up,
+.t2-auth-mood .cap-doc-thumb { width: 44px; height: 44px; border-radius: 12px; }
+.t2-auth-mood .cap-doc-up { background: var(--t2-accent-soft); color: var(--t2-accent-text); }
+.t2-auth-mood .cap-doc-main { flex: 1 1 auto; }
+.t2-auth-mood .cap-doc-title { font: var(--t2-type-label); }
+.t2-auth-mood .cap-doc-tag { display: block; font-size: 12px; }
+/* الحالُ في أسفل البطاقة — و«مرفوعة ✓» علامةُ تحقّقٍ في زاويتها */
+.t2-auth-mood .cap-doc-done,
+.t2-auth-mood .cap-doc-redo,
+.t2-auth-mood .cap-doc-pct { margin-top: auto; }
+.t2-auth-mood .cap-doc-done {
+  position: absolute;
+  inset-block-start: var(--t2-space-3);
+  inset-inline-end: var(--t2-space-3);
+  margin: 0;
+}
+.t2-auth-mood .cap-doc-done .t2-icon { font-size: 22px; }
+.t2-auth-mood .cap-doc-redo { height: 32px; border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .t2-auth-mood .cap-doc:active:not(:disabled) { transform: none; }
+}
