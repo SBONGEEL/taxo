@@ -285,3 +285,50 @@ html .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:focus-visible,
 html .mapboxgl-ctrl-attrib .mapboxgl-ctrl-attrib-button:focus-visible {
   box-shadow: 0 0 0 2px var(--t2-accent);
 }
+
+/* ─────────────────────────────────────── **إحساسُ التطبيق الأصليّ** (أمرُ المالك ٢٠٢٦-١٢-١٠ السابعَ عشر/أ١–٣)
+ *
+ * **في الجذر لا في كلِّ شاشة** — فشاشةٌ تُضاف غداً ترثه، و`check:native` (`tools/check-native/`) يقيسه في كلِّ مسارٍ بعرض ٣٦٠ و٤١٢:
+ *   · لا شريطَ تمريرٍ ظاهراً في أيِّ صندوق، والتمريرُ نفسُه باقٍ؛
+ *   · لا انزياحَ أفقيّاً للصفحة (`overflow-x: clip` لا `hidden`: لا يصنع صندوقَ تمريرٍ فيبقى `sticky` يعمل)؛
+ *   · لا ارتدادَ ولا سحبَ للتحديث (`overscroll-behavior: none`)، ولا تكبيرَ بالنقر المزدوج (`touch-action: manipulation`، ومعه
+ *     `user-scalable=no` في رأس الصفحة للقرص)؛
+ *   · لا تحديدَ ولا قائمةَ ضغطٍ مطوَّلٍ ولا وميضَ على الأزرار والتسميات — **وحقولُ الإدخال وحدَها تُحدَّد**؛ وما صُرّح بنسخه
+ *     (`user-select: all` على اسم CliQ) أخصُّ من هذه القاعدة فيبقى.
+ */
+@layer base {
+  html {
+    overflow-x: clip;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    overflow-x: clip;
+    overscroll-behavior: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  *,
+  *::before,
+  *::after {
+    scrollbar-width: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  input,
+  textarea,
+  select,
+  [contenteditable]:not([contenteditable="false"]) {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+}

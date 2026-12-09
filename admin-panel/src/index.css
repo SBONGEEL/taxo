@@ -128,3 +128,51 @@ html .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button:focus-visible,
 html .mapboxgl-ctrl-attrib .mapboxgl-ctrl-attrib-button:focus-visible {
   box-shadow: 0 0 0 2px var(--t2-accent);
 }
+
+/* ─────────────────────────────────────── **إحساسُ التطبيق الأصليّ** (أمرُ المالك ٢٠٢٦-١٢-١٠ السابعَ عشر/أ١–٣ — «واللوحةُ على الهاتف»)
+ *
+ * **ما يصحّ في كلِّ شاشة**: لا انزياحَ أفقيّاً (`overflow-x: clip` — لا يصنع صندوقَ تمريرٍ فيبقى `sticky` يعمل)، ولا ارتدادَ ولا
+ * سحبَ للتحديث، ولا تكبيرَ بالنقر المزدوج.
+ * **وما يخصّ اللمسَ وحدَه** (`hover: none` و`pointer: coarse`): إخفاءُ الشريط ومنعُ التحديد. على الحاسوب **يبقى الشريطُ** دليلَ
+ * الفأرة إلى ما تحت، **ويبقى النسخُ** — المشرفُ ينسخ أرقاماً ومعرّفاتٍ من الجداول، ومنعُه هناك يكسر عملاً لا يحسّن شكلاً.
+ */
+@layer base {
+  html {
+    overflow-x: clip;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    overflow-x: clip;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    body {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    *,
+    *::before,
+    *::after {
+      scrollbar-width: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    *::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+    input,
+    textarea,
+    select,
+    [contenteditable]:not([contenteditable="false"]) {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
+  }
+}

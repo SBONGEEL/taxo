@@ -4,15 +4,34 @@
  * بعده هو التسجيلُ المعتاد بالتحقّق من الرقم.
  */
 
+import { useEffect } from "react";
+
 import { tokens } from "@/api/client";
 import { demoReset } from "@/demo/engine";
 import { demoActive, leaveDemo } from "@/demo/mode";
+import { useConfig } from "@/lib/config";
 import { tr } from "@/lib/i18n";
 
 import "./demo-banner.css";
 
+function exitDemo() {
+  leaveDemo();
+  demoReset();
+  tokens.clear();
+  window.location.replace("/");
+}
+
 export function DemoBanner() {
-  if (!demoActive()) return null;
+  const { config } = useConfig();
+  // **المفتاحُ يسري على من دخل قبل إطفائه** (أمرُ المالك ٢٠٢٦-١٢-١٠): العرضُ حالٌ على الجهاز (`taxo.demo`)، فكان من بدأه قبل أن
+  // يُطفئ المالكُ «الوضع التجريبي» يبقى فيه ويرى «وضع تجريبي / خروج» والمفتاحُ مطفأ. **فالإعدادُ الحيُّ يحكم**: مطفأٌ ⇐ خروجٌ
+  // كالخروج بالزرّ نفسِه (يمحو العرضَ ويعيد الترحيب). **وغيابُ الإعداد ليس إطفاءً** — لا يُخرج أحداً قبل أن يصل الجواب.
+  const off = config !== null && config !== undefined && !config.guest_mode?.driver;
+  const active = demoActive();
+  useEffect(() => {
+    if (off && active) exitDemo();
+  }, [off, active]);
+  if (!active || off) return null;
   return (
     <div className="demo-banner" role="status" data-demo-banner>
       <span className="demo-banner-dot" aria-hidden="true" />
@@ -20,12 +39,7 @@ export function DemoBanner() {
       <button
         type="button"
         className="demo-banner-exit"
-        onClick={() => {
-          leaveDemo();
-          demoReset();
-          tokens.clear();
-          window.location.replace("/");
-        }}
+        onClick={exitDemo}
       >
         {tr("خروج")}
       </button>

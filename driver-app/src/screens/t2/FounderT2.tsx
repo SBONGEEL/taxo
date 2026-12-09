@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { getFounderSeats, getFounderSignature, getFounderWall, getMyFounder, getMyLivePhoto, setMyFounderWall } from "@/api/endpoints";
 import type { FounderSeats, FounderWallRow, MyFounder } from "@/api/types";
+import { useGoBack } from "@/lib/back";
 import { useDriver } from "@/lib/driver";
 import { drawTemplate, fileName, loadImageBlob, renderTemplate, TEMPLATES, type FounderArt, type TemplateKey } from "@/lib/founder-art";
 import { tr } from "@/lib/i18n";
@@ -82,6 +83,18 @@ export function FounderSeatsLine({ seats }: { seats: FounderSeats | null }) {
   );
 }
 
+/** **سهمُ الرجوع** (أمرُ المالك السابعَ عشر/أ٤): كانت الشاشةُ بلا رجوعٍ في أعلاها إلا زرَّ النظام — قاسه `check:native`. */
+function FounderBack() {
+  const goBack = useGoBack("/account");
+  return (
+    <div className="t2-head">
+      <button type="button" className="t2-back" aria-label={tr("رجوع")} onClick={goBack}>
+        <Icon name="arrow_forward" />
+      </button>
+    </div>
+  );
+}
+
 export function FounderScreen() {
   const { profile } = useDriver();
   const [mine, setMine] = useState<MyFounder | null>(null);
@@ -139,6 +152,7 @@ export function FounderScreen() {
   if (!profile || mine === null) {
     return (
       <div className="t2 t2-acc t2-acc-loading">
+        <FounderBack />
         <span className="t2-ax-spin" role="status" aria-label={tr("جارٍ التحميل")} />
       </div>
     );
@@ -147,6 +161,7 @@ export function FounderScreen() {
   if (!mine.founder || mine.number == null || !mine.founded_at) {
     return (
       <div className="t2 t2-acc">
+        <FounderBack />
         <h1 className="t2-fd-title">{tr("كابتن مؤسِّس")}</h1>
         <p className="t2-fd-text">{tr("أوائلُ كباتن TAXO المعتمَدين يحملون رقماً دائماً وشارةً خاصّة — يُعطى الرقمُ لحظةَ اعتماد الحساب.")}</p>
         <FounderSeatsLine seats={seats} />
@@ -208,6 +223,7 @@ export function FounderScreen() {
 
   return (
     <div className="t2 t2-acc t2-fd">
+      <FounderBack />
       <section className="t2-fd-stage" aria-label={tr("كابتن مؤسِّس #{0}", { 0: digits(String(mine.number)) })}>
         <div className="t2-fd-track" ref={track} onScroll={onScroll} data-testid="founder-card">
           {SLIDES.map((item) => (

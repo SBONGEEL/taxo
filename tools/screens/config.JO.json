@@ -384,7 +384,7 @@
  "network_country": "LY",
  "network_region": "LY",
  "guest_mode": {
-  "rider": false,
+  "rider": true,
   "driver": true
  },
  "validation": {

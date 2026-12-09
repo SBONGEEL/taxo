@@ -1,0 +1,7 @@
+{
+  "name": "taxo-check-native",
+  "private": true,
+  "type": "module",
+  "description": "check:native — كلُّ شاشةٍ بعرض ٣٦٠ و٤١٢ في وضع العرض: لا انزياحَ ولا شريطَ تمريرٍ ولا شاشةَ بلا رجوع (أمرُ المالك ٢٠٢٦-١٢-١٠)",
+  "dependencies": { "playwright": "1.56.0" }
+}
