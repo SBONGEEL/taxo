@@ -175,8 +175,14 @@ async def test_the_reset_route_holds_the_reset_purpose() -> None:
 
 
 async def test_no_third_route_quietly_declares_a_purpose() -> None:
-    """بابٌ ثالثٌ يصرّح بغرضٍ يعني مساراً جديداً لم يفكّر فيه أحد."""
-    assert set(_purposes_by_endpoint()) == {"start_challenge", "start_password_reset"}
+    """بابٌ ثالثٌ يصرّح بغرضٍ يعني مساراً جديداً لم يفكّر فيه أحد.
+
+    **والثالثُ فُكِّر فيه** (التاسع/A، SPEC §١٥٤): `start_otp_login` — رمزُ الدخول **بقالب التسجيل** («رمز تأكيد رقمك»)، نصٌّ يصلح للدخول حرفاً،
+    ولا غرضَ ثالثَ بلا قالبٍ في اللوحة. وغرضُه مقيسٌ تحت.
+    """
+    purposes = _purposes_by_endpoint()
+    assert set(purposes) == {"start_challenge", "start_password_reset", "start_otp_login"}
+    assert purposes["start_otp_login"] == purposes["start_challenge"]
 
 
 async def test_every_challenge_call_declares_a_purpose() -> None:

@@ -152,6 +152,11 @@ def test_every_multi_door_computed_payload_is_classified() -> None:
 
 #: التصنيفُ بعلّته — والعلّةُ نصٌّ يُقرأ لا مجرّد وجودٍ في قائمة.
 CLASSIFIED: dict[str, str] = {
+    # ✅ بانٍ واحد — بابا الدخول (التاسع/A، SPEC §١٥٤)
+    "LoginResponse": (
+        "بابا الدخول بالكلمة (`/auth/login`) وبالرمز (`/auth/login/otp`) يبنيان الجوابَ بالطريق نفسِه حرفاً: `UserOut.model_validate(user)` "
+        "و`_issue` (`token_service.issue_token_pair`) للجلسة، أو `totp.start_challenge` للعامل الثاني — **لا حقلَ يُحسب في أحدهما دون الآخر**."
+    ),
     "SignatureOut": (
         "«توقيع المالك» (§١٤٩): بابُ القراءة وبابُ الرفع يقرآن الصفَّ نفسَه بلا حساب — `updated_at` عمودٌ لا حقلٌ محسوب"
     ),
