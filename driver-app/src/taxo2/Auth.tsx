@@ -14,9 +14,37 @@ import { useBackLayer } from "@/lib/back-layers";
 /** الصفحة — **من الحافة إلى الحافة، والمحتوى داخل المنطقة الآمنة** (§٦٢/٩). */
 export function AuthPage({ children }: { children: ReactNode }) {
   return (
-    <div className="t2 t2-auth">
+    <div className="t2 t2-night t2-auth t2-auth-mood">
+      <AuthBackdrop />
       <div className="t2-auth-body">{children}</div>
     </div>
+  );
+}
+
+/** **مزاجُ الصورة المرجعيّة بهويّتنا** (أمرُ المالك التاسع/F ١٥، SPEC §١٥٨): إسفلتٌ عميقٌ بخطوط خريطةٍ خافتة، ومسارٌ يضيء ببرتقاليّ TAXO
+ *  بين نقطتين — **زينةٌ لا تُقرأ** (`aria-hidden`)، ولا تلتقط لمسة، وخلف كلِّ شيء. **ولا مدينةَ ولا اسمَ شارع** (SPEC §٩٥). */
+function AuthBackdrop() {
+  return (
+    <svg className="t2-auth-backdrop" viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <g className="t2-auth-streets">
+        <path d="M-20 120 L180 170 L420 110" />
+        <path d="M-20 300 L140 330 L260 300 L420 350" />
+        <path d="M-20 520 L120 500 L300 560 L420 540" />
+        <path d="M-20 700 L200 680 L420 740" />
+        <path d="M60 -20 L90 300 L70 620 L110 880" />
+        <path d="M220 -20 L200 260 L250 560 L230 880" />
+        <path d="M350 -20 L330 340 L370 880" />
+        <path className="minor" d="M-20 210 L420 240" />
+        <path className="minor" d="M-20 420 L420 430" />
+        <path className="minor" d="M-20 610 L420 640" />
+        <path className="minor" d="M150 -20 L160 880" />
+        <path className="minor" d="M290 -20 L300 880" />
+      </g>
+      <path className="t2-auth-route-glow" d="M70 820 L110 790 L120 720 L250 760 L270 670 L330 610 L340 540" />
+      <path className="t2-auth-route" d="M70 820 L110 790 L120 720 L250 760 L270 670 L330 610 L340 540" />
+      <circle className="t2-auth-pin from" cx="70" cy="820" r="7" />
+      <circle className="t2-auth-pin to" cx="340" cy="540" r="9" />
+    </svg>
   );
 }
 
