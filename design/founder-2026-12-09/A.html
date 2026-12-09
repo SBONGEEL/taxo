@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>A — Black Metal</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root { --cross: #C9CCD3; }
+body { background: #0E0E10; color: #E7E8EC; }
+.board { background: radial-gradient(1200px 700px at 70% 30%, #1A1A1E 0%, #0E0E10 70%); }
+.head .tag { color: #D9DBE0; } .head h1 { color: #F2F3F5; } .lbl { color: #C4C6CC; }
+
+/* المعدن: أسودُ مطفأ بخطوط صقلٍ أفقيّة */
+.metal { background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px),
+    linear-gradient(135deg, #1E1E22 0%, #0C0C0E 48%, #18181B 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), inset 0 -1px 0 rgba(0,0,0,.6), 0 30px 60px rgba(0,0,0,.55); }
+.silver { background: linear-gradient(180deg, #FAFAFB 0%, #B9BCC3 42%, #EDEEF1 52%, #868A93 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.engr { text-shadow: 0 1px 0 rgba(255,255,255,.05); }
+.hair { border: 1px solid rgba(220,222,228,.28); }
+.guil { position: absolute; inset: 0; pointer-events: none; opacity: .14; }
+
+/* ── البطاقة ── */
+.card { position: absolute; top: 170px; left: 60px; width: 810px; height: 480px; border-radius: 34px; overflow: hidden; }
+.card .wm { position: absolute; top: 44px; right: 48px; font-size: 34px; color: #D7D9DE; }
+.card .kind { position: absolute; top: 52px; left: 48px; font: 600 15px "Inter"; letter-spacing: 4px; direction: ltr; color: #9A9DA5; }
+.card .no { position: absolute; top: 150px; right: 46px; font: 600 132px/1 "Unbounded"; letter-spacing: -2px; direction: ltr; }
+.card .mono-ph { position: absolute; top: 160px; left: 52px; width: 108px; height: 108px; border-radius: 50%; display: grid; place-items: center;
+  font: 600 44px "IBM Plex Sans Arabic"; color: #D9DBE0; border: 1.5px solid rgba(220,222,228,.45); box-shadow: inset 0 0 0 6px rgba(255,255,255,.03); }
+.card .name { position: absolute; bottom: 92px; right: 48px; font: 700 40px "IBM Plex Sans Arabic"; }
+.card .meta { position: absolute; bottom: 48px; right: 48px; left: 48px; display: flex; justify-content: space-between; font: 500 19px "IBM Plex Sans Arabic"; color: #A3A6AE; }
+.card .meta .num { font: 600 17px "Inter"; letter-spacing: 3px; color: #A3A6AE; }
+
+/* ── الشهادة ── */
+.cert { position: absolute; top: 170px; right: 60px; width: 1020px; height: 720px; border-radius: 10px; overflow: hidden; }
+.cert .frame { position: absolute; inset: 26px; border: 1px solid rgba(220,222,228,.4); }
+.cert .frame::after { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(220,222,228,.16); }
+.cert .wm { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); font-size: 30px; color: #D7D9DE; }
+.cert h2 { position: absolute; top: 120px; width: 100%; text-align: center; font: 700 52px "Reem Kufi"; }
+.cert .en { position: absolute; top: 212px; width: 100%; text-align: center; font: 600 14px "Inter"; letter-spacing: 7px; color: #8E919A; direction: ltr; }
+.cert .lead { position: absolute; top: 262px; width: 100%; text-align: center; font-size: 22px; color: #B2B5BC; }
+.cert .who { position: absolute; top: 302px; width: 100%; text-align: center; font: 700 62px "IBM Plex Sans Arabic"; }
+.cert .what { position: absolute; top: 402px; width: 100%; text-align: center; font-size: 24px; color: #C8CAD0; }
+.cert .what b { font: 600 26px "Unbounded"; color: #F0F1F3; }
+.cert .row { position: absolute; bottom: 66px; right: 70px; left: 70px; display: flex; justify-content: space-between; align-items: flex-end; }
+.cert .sig { color: #9EA1A9; text-align: center; }
+.cert .facts { font-size: 17px; color: #A6A9B0; line-height: 1.9; }
+.cert .facts .mono { font-size: 15px; color: #C9CBD1; letter-spacing: 1px; }
+.cert .qrbox { width: 118px; height: 118px; padding: 8px; border-radius: 10px; background: linear-gradient(180deg,#EDEEF1,#B9BCC3); }
+.cert .qrbox div { width: 102px; height: 102px; }
+.cert .seal-s { position: absolute; bottom: 150px; left: 92px; }
+
+/* ── الختم: ميداليّةٌ فضّيّة بحلقاتٍ منقوشة ── */
+.seal { position: absolute; top: 960px; left: 940px; width: 300px; height: 300px; }
+
+/* ── الملصق ── */
+.sticker { position: absolute; top: 960px; left: 60px; width: 820px; height: 279px; border-radius: 22px; overflow: hidden; }
+.sticker .ar { position: absolute; right: 46px; top: 50px; font: 700 60px "Reem Kufi"; }
+.sticker .sub { position: absolute; right: 50px; top: 140px; font: 600 15px "Inter"; letter-spacing: 6px; color: #8E919A; direction: ltr; }
+.sticker .no { position: absolute; left: 46px; top: 48px; font: 600 120px/1 "Unbounded"; direction: ltr; letter-spacing: -2px; }
+.sticker .wm { position: absolute; right: 50px; bottom: 40px; font-size: 28px; color: #D7D9DE; }
+.sticker .rule { position: absolute; right: 50px; left: 300px; top: 190px; height: 1px; background: linear-gradient(90deg, transparent, rgba(220,222,228,.5)); }
+
+/* ── الشارة ── */
+.chip { position: absolute; top: 1010px; left: 1320px; display: inline-flex; align-items: center; gap: 12px; padding: 12px 22px 12px 18px; border-radius: 999px; }
+.chip .dot { width: 10px; height: 10px; transform: rotate(45deg); background: linear-gradient(135deg,#F4F5F7,#8C9099); }
+.chip span { font: 600 22px "IBM Plex Sans Arabic"; }
+.chip .num { font: 600 20px "Unbounded"; }
+
+/* ── صفحةُ التطبيق ── */
+.phone { top: 600px; right: 1200px; transform: scale(.98); transform-origin: top right; }
+.phone { top: 330px; right: auto; left: 1360px; }
+.screen { background: #0B0B0D; color: #E7E8EC; }
+.app-h { display: flex; align-items: center; gap: 14px; padding: 18px 22px 6px; }
+.app-h .back { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #2A2B30; display: grid; place-items: center; color: #CFD1D6; font-size: 20px; }
+.app-h h3 { font-size: 22px; font-weight: 700; }
+.mini { margin: 14px 20px 0; height: 214px; border-radius: 22px; position: relative; overflow: hidden; }
+.mini .wm { position: absolute; top: 20px; right: 22px; font-size: 18px; color: #D7D9DE; }
+.mini .no { position: absolute; top: 70px; right: 20px; font: 600 70px/1 "Unbounded"; direction: ltr; }
+.mini .nm { position: absolute; bottom: 44px; right: 22px; font: 700 20px "IBM Plex Sans Arabic"; }
+.mini .mt { position: absolute; bottom: 20px; right: 22px; font: 500 13px "IBM Plex Sans Arabic"; color: #9A9DA5; }
+.mini .ph { position: absolute; top: 76px; left: 22px; width: 62px; height: 62px; border-radius: 50%; border: 1.5px solid rgba(220,222,228,.45); display: grid; place-items: center; font: 600 26px "IBM Plex Sans Arabic"; color: #D9DBE0; }
+.line { margin: 18px 22px 0; font-size: 15px; color: #A6A9B0; line-height: 1.7; }
+.line b { color: #ECEDF0; }
+.tpl { margin: 14px 20px 0; padding: 14px 16px; border-radius: 18px; background: #141417; border: 1px solid #222328; display: flex; align-items: center; gap: 12px; }
+.tpl .t { flex: 1; min-width: 0; } .tpl .t b { display: block; font-size: 16px; } .tpl .t small { color: #8E919A; font-size: 12.5px; }
+.tpl .ic { width: 42px; height: 42px; border-radius: 12px; background: #1E1F23; display: grid; place-items: center; color: #CFD1D6; font-size: 18px; }
+.btn { height: 36px; padding: 0 14px; border-radius: 999px; display: inline-grid; place-items: center; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.btn.p { background: linear-gradient(180deg,#F2F3F5,#B4B7BE); color: #101012; } .btn.s { border: 1px solid #3A3B41; color: #DADCE0; }
+.verify { margin: 16px 22px 0; font-size: 12.5px; color: #7F828B; text-align: center; }
+.verify .mono { color: #B9BCC3; font-size: 12px; }
+</style></head><body>
+<div class="board">
+  <div class="head"><span class="tag">A</span><h1>البطاقةُ المعدنيّة السوداء</h1><p>أسودُ مطفأٌ مصقول · نقشٌ فضّيٌّ بلاتينيّ · نصٌّ قليل</p></div>
+
+  <!-- البطاقة -->
+  <div class="lbl L-card">بطاقة الملف · 1080×640</div>
+  <div class="card metal">
+    <svg class="guil" viewBox="0 0 810 480"><g fill="none" stroke="#fff" stroke-width=".6">
+      <ellipse cx="640" cy="560" rx="420" ry="300"/><ellipse cx="640" cy="560" rx="400" ry="282"/><ellipse cx="640" cy="560" rx="380" ry="264"/>
+      <ellipse cx="640" cy="560" rx="360" ry="246"/><ellipse cx="640" cy="560" rx="340" ry="228"/><ellipse cx="640" cy="560" rx="320" ry="210"/></g></svg>
+    <span class="wm">TA<span class="x"><i></i><i></i></span>O</span>
+    <span class="kind">FOUNDING CAPTAIN</span>
+    <span class="no silver">#12</span>
+    <span class="mono-ph engr">ي</span>
+    <span class="name silver">يزن العمري</span>
+    <div class="meta"><span>الأردن · عمّان</span><span class="num">SINCE 12 · 2026</span></div>
+  </div>
+
+  <!-- الشهادة -->
+  <div class="lbl L-cert">الشهادة · A4 أفقيّة · PDF وPNG</div>
+  <div class="cert metal">
+    <svg class="guil" viewBox="0 0 1020 720" style="opacity:.10"><g fill="none" stroke="#fff" stroke-width=".7">
+      <circle cx="510" cy="360" r="330"/><circle cx="510" cy="360" r="310"/><circle cx="510" cy="360" r="290"/><circle cx="510" cy="360" r="270"/></g></svg>
+    <div class="frame"></div>
+    <span class="wm">TA<span class="x"><i></i><i></i></span>O</span>
+    <h2 class="silver">شهادةُ كابتنٍ مؤسِّس</h2>
+    <div class="en">FOUNDING CAPTAIN CERTIFICATE</div>
+    <div class="lead">تشهد TAXO بأنّ</div>
+    <div class="who silver">يزن العمري</div>
+    <div class="what">هو الكابتنُ المؤسِّسُ رقم <b class="num">#12</b> في الأردن</div>
+    <div class="row">
+      <div class="qrbox"><div data-qr="#101012,#E4E5E8"></div></div>
+      <div class="facts">اعتُمد في <span class="num">01/12/2026</span> · عمّان<br>الرقمُ التسلسليّ <span class="mono">TX-JO-12-K7M2Q9XW3A</span><br><span style="font-size:14px;color:#7F828B">تحقّق: taxo.tajora.ly/verify</span></div>
+      <div class="sig" data-sig="#C9CCD3" data-w="170"><small>مالك TAXO</small></div>
+    </div>
+  </div>
+
+  <!-- الملصق -->
+  <div class="lbl L-sticker">ملصق السيارة · 50×17 سم و30×10 سم · PDF بهامش قصّ</div>
+  <div class="sticker metal">
+    <span class="ar silver">كابتن مؤسِّس</span>
+    <span class="sub">FOUNDING CAPTAIN</span>
+    <div class="rule"></div>
+    <span class="wm">TA<span class="x"><i></i><i></i></span>O</span>
+    <span class="no silver">#12</span>
+  </div>
+
+  <!-- الختم -->
+  <div class="lbl L-seal">الختم</div>
+  <svg class="seal" viewBox="0 0 300 300" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <defs>
+      <linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7F8F9"/><stop offset=".45" stop-color="#A9ACB3"/><stop offset=".55" stop-color="#E4E5E8"/><stop offset="1" stop-color="#7A7E87"/></linearGradient>
+      <radialGradient id="ad" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#25252A"/><stop offset="1" stop-color="#0C0C0E"/></radialGradient>
+      <path id="ring" d="M150,150 m-104,0 a104,104 0 1,1 208,0 a104,104 0 1,1 -208,0"/>
+    </defs>
+    <circle cx="150" cy="150" r="146" fill="url(#ag)"/>
+    <circle cx="150" cy="150" r="138" fill="url(#ad)"/>
+    <g fill="none" stroke="url(#ag)" stroke-width=".7" opacity=".55">
+      <circle cx="150" cy="150" r="132"/><circle cx="150" cy="150" r="80"/><circle cx="150" cy="150" r="76"/></g>
+    <g opacity=".22" stroke="url(#ag)" stroke-width=".5" fill="none">
+      <circle cx="150" cy="150" r="70"/><circle cx="150" cy="150" r="64"/><circle cx="150" cy="150" r="58"/><circle cx="150" cy="150" r="52"/><circle cx="150" cy="150" r="46"/></g>
+    <text direction="ltr" style="direction:ltr;unicode-bidi:normal" font-family="Inter" font-weight="600" font-size="15" letter-spacing="4.6" fill="#D4D6DB"><textPath href="#ring" xlink:href="#ring" startOffset="0">TAXO • FOUNDING CAPTAIN • JORDAN • 2026 •</textPath></text>
+    <g transform="translate(150 132)"><rect x="-26" y="-6" width="52" height="12" rx="6" fill="url(#ag)" transform="rotate(-50)"/><rect x="-26" y="-6" width="52" height="12" rx="6" fill="url(#ag)" transform="rotate(50)"/></g>
+    <text x="150" y="196" text-anchor="middle" font-family="Reem Kufi" font-weight="700" font-size="24" fill="url(#ag)">مؤسِّس</text>
+  </svg>
+
+  <!-- الشارة -->
+  <div class="lbl L-chips">شارة الملف</div>
+  <div class="chips"><div class="chip metal hair"><i class="dot"></i><span class="silver">كابتن مؤسِّس</span><span class="num silver">#12</span></div><div class="chip hair" style="background:#0B0B0D"><i class="dot"></i><span class="silver">مؤسِّس</span><span class="num silver">#12</span></div></div>
+
+  <div class="lbl L-spec">الألوان والخطوط</div>
+  <div class="spec">
+    <div class="sw"><div><i style="background:#0B0B0D;border:1px solid #2A2B30"></i><b>أسودُ مطفأ</b><code>#0B0B0D</code></div>
+      <div><i style="background:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(135deg,#1E1E22,#0C0C0E)"></i><b>معدنٌ مصقول</b><code>#1E1E22</code></div>
+      <div><i style="background:linear-gradient(180deg,#FAFAFB,#B9BCC3 42%,#EDEEF1 52%,#868A93)"></i><b>نقشٌ بلاتينيّ</b><code>#B9BCC3</code></div>
+      <div><i style="background:#9A9DA5"></i><b>رماديٌّ ثانويّ</b><code>#9A9DA5</code></div></div>
+    <div class="ty"><div class="s silver" style="font-family:'Reem Kufi';font-weight:700">كابتن مؤسِّس</div><div class="s silver" style="font-family:Unbounded;font-weight:600;direction:ltr;text-align:right">#12</div>
+      <div>العناوين: Reem Kufi — كوفيٌّ هندسيٌّ يليق بالنقش</div><div>الأرقام: Unbounded — عائلةُ شعار TAXO</div>
+      <div>النصّ: IBM Plex Sans Arabic</div><div>اللاتينيّة الصغيرة: Inter بتباعد ٤–٧</div></div>
+  </div>
+  <!-- صفحة التطبيق -->
+    <div class="phone"><div class="screen">
+    <div class="island"></div><div class="sbar"><span>9:41</span><span>●●● 100</span></div>
+    <div class="app-h"><span class="back">→</span><h3>كابتن مؤسِّس</h3></div>
+    <div class="mini metal">
+      <span class="wm">TA<span class="x"><i></i><i></i></span>O</span>
+      <span class="no silver">#12</span><span class="ph">ي</span>
+      <span class="nm silver">يزن العمري</span><span class="mt">الأردن · منذ <span class="num">01/12/2026</span></span>
+    </div>
+    <p class="line">أنت المؤسِّسُ <b class="num">#12</b> في الأردن — من أوائل من بنوا TAXO. احفظ قوالبك أو شاركها.</p>
+    <div class="tpl"><span class="ic">▭</span><div class="t"><b>البطاقة</b><small>صورة PNG</small></div><span class="btn s">مشاركة</span><span class="btn p">حفظ</span></div>
+    <div class="tpl"><span class="ic">▤</span><div class="t"><b>الشهادة</b><small>PDF وصورة</small></div><span class="btn s">مشاركة</span><span class="btn p">حفظ</span></div>
+    <div class="tpl"><span class="ic">▬</span><div class="t"><b>ملصق السيارة</b><small>PDF للطباعة</small></div><span class="btn s">مشاركة</span><span class="btn p">حفظ</span></div>
+    <p class="verify">رمزُ التحقّق <span class="mono">K7M2Q9XW3A</span></p>
+  </div></div>
+  <div class="lbl L-phone">صفحة المؤسِّس في التطبيق</div>
+</div>
+<script src="common.js"></script>
+</body></html>

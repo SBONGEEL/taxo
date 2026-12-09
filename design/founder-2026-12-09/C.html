@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>C — Modern TAXO</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root { --or: #FF6A2F; --or2: #FF8A4C; --dk: #14161A; --wh: #FFFFFF; --mut: #6B6F78; --cross: #FF6A2F; }
+body { background: #F4F3F1; color: var(--dk); font-family: "Readex Pro", sans-serif; }
+.board { background: #F4F3F1; }
+.head .tag { color: var(--or); } .head h1 { font: 700 46px "Readex Pro"; } .lbl { color: #3C3F45; }
+.or { background: var(--or); color: #fff; }
+.dk { background: var(--dk); color: #fff; }
+.wh { background: #fff; box-shadow: 0 18px 40px rgba(20,22,26,.10), 0 1px 2px rgba(20,22,26,.08); }
+.wm { color: var(--dk); }
+.dk .wm, .or .wm { color: #fff; }
+.or .wm { --cross: var(--dk); }
+
+/* ── البطاقة: برتقاليٌّ بطلاً، شرائحُ هندسيّة ── */
+.card { width: 810px; height: 480px; border-radius: 36px; overflow: hidden; }
+.card .geo { position: absolute; inset: 0; }
+.card .wm { position: absolute; top: 44px; right: 48px; font-size: 32px; }
+.card .pill { position: absolute; top: 46px; left: 48px; padding: 8px 18px; border-radius: 999px; background: var(--dk); color: #fff; font: 600 18px "Readex Pro"; }
+.card .no { position: absolute; top: 118px; right: 40px; font: 800 190px/1 "Unbounded"; direction: ltr; letter-spacing: -6px; color: #fff; }
+.card .ph { position: absolute; bottom: 44px; left: 48px; width: 112px; height: 112px; border-radius: 30px; background: #fff; color: var(--or); display: grid; place-items: center; font: 700 52px "Readex Pro"; }
+.card .name { position: absolute; bottom: 82px; right: 48px; font: 700 42px "Readex Pro"; }
+.card .meta { position: absolute; bottom: 46px; right: 48px; font: 400 19px "Readex Pro"; opacity: .9; }
+
+/* ── الشهادة: بيضاءُ نظيفة بعمودٍ برتقاليّ ── */
+.cert { width: 1020px; height: 720px; border-radius: 28px; overflow: hidden; }
+.cert .side { position: absolute; top: 0; bottom: 0; right: 0; width: 300px; }
+.cert .side .wm { position: absolute; top: 48px; right: 42px; font-size: 30px; }
+.cert .side .no { position: absolute; top: 210px; right: 34px; font: 800 112px/1 "Unbounded"; direction: ltr; letter-spacing: -5px; }
+.cert .side .lab { position: absolute; top: 160px; right: 44px; font: 600 20px "Readex Pro"; opacity: .9; }
+.cert .side .seal-in { position: absolute; bottom: 40px; right: 50%; transform: translateX(50%); width: 170px; height: 170px; }
+.cert .body { position: absolute; top: 0; bottom: 0; left: 0; right: 300px; padding: 64px 64px 56px 60px; }
+.cert .k { font: 600 17px "Readex Pro"; color: var(--or); letter-spacing: .3px; }
+.cert h2 { margin-top: 10px; font: 700 54px/1.15 "Readex Pro"; }
+.cert .en { margin-top: 10px; font: 600 14px "Inter"; letter-spacing: 6px; color: #9A9EA6; direction: ltr; text-align: right; }
+.cert .lead { margin-top: 44px; font: 400 22px "Readex Pro"; color: var(--mut); }
+.cert .who { margin-top: 6px; font: 700 64px/1.2 "Readex Pro"; }
+.cert .bar { margin-top: 18px; width: 90px; height: 8px; border-radius: 4px; background: var(--or); }
+.cert .what { margin-top: 22px; font: 400 22px/1.6 "Readex Pro"; color: #33363C; }
+.cert .what b { font: 800 22px "Unbounded"; color: var(--or); }
+.cert .row { position: absolute; bottom: 52px; right: 64px; left: 60px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.cert .sig { text-align: right; color: var(--dk); }
+.cert .sig small { color: var(--mut); font-size: 15px; }
+.cert .facts { font: 400 15px "Readex Pro"; color: var(--mut); line-height: 1.8; }
+.cert .facts .mono { font-size: 13px; color: var(--dk); }
+.cert .qrbox { width: 100px; height: 100px; border-radius: 14px; overflow: hidden; }
+.cert .qrbox div { width: 100px; height: 100px; }
+
+/* ── الملصق ── */
+.sticker { width: 820px; height: 279px; border-radius: 26px; overflow: hidden; }
+.sticker .blk { position: absolute; top: 0; bottom: 0; left: 0; width: 330px; }
+.sticker .no { position: absolute; left: 34px; top: 76px; font: 800 116px/1 "Unbounded"; direction: ltr; letter-spacing: -5px; color: #fff; }
+.sticker .ar { position: absolute; right: 48px; top: 54px; font: 700 64px "Readex Pro"; }
+.sticker .wm { position: absolute; right: 50px; bottom: 44px; font-size: 30px; }
+.sticker .sub { position: absolute; right: 230px; bottom: 50px; font: 600 14px "Inter"; letter-spacing: 5px; color: #9A9EA6; direction: ltr; }
+
+/* ── الختم: هندسيٌّ مسطّح ── */
+.seal { width: 300px; height: 300px; }
+
+/* ── الشارة ── */
+.chip { display: inline-flex; align-items: center; gap: 10px; padding: 10px 20px 10px 10px; border-radius: 999px; }
+.chip .b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
+.chip span { font: 600 22px "Readex Pro"; } .chip .num { font: 800 19px "Unbounded"; }
+
+/* ── التطبيق ── */
+.screen { background: #F6F5F3; color: var(--dk); font-family: "Readex Pro"; }
+.app-h { display: flex; align-items: center; gap: 14px; padding: 18px 22px 6px; }
+.app-h .back { width: 40px; height: 40px; border-radius: 14px; background: #fff; display: grid; place-items: center; font-size: 20px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.app-h h3 { font: 700 22px "Readex Pro"; }
+.mini { margin: 12px 20px 0; height: 214px; border-radius: 26px; position: relative; overflow: hidden; }
+.mini .wm { position: absolute; top: 20px; right: 22px; font-size: 18px; }
+.mini .no { position: absolute; top: 54px; right: 16px; font: 800 96px/1 "Unbounded"; direction: ltr; letter-spacing: -3px; }
+.mini .nm { position: absolute; bottom: 42px; right: 22px; font: 700 21px "Readex Pro"; }
+.mini .mt { position: absolute; bottom: 18px; right: 22px; font: 400 13px "Readex Pro"; opacity: .9; }
+.mini .ph { position: absolute; bottom: 20px; left: 20px; width: 64px; height: 64px; border-radius: 20px; background: #fff; color: var(--or); display: grid; place-items: center; font: 700 30px "Readex Pro"; }
+.line { margin: 16px 22px 0; font: 400 15px/1.7 "Readex Pro"; color: #4A4E56; }
+.line b { color: var(--or); font-family: "Unbounded"; font-weight: 800; }
+.tpl { margin: 12px 20px 0; padding: 13px 14px; border-radius: 20px; background: #fff; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.tpl .t { flex: 1; min-width: 0; } .tpl .t b { display: block; font: 600 16px "Readex Pro"; } .tpl .t small { color: var(--mut); font-size: 12.5px; }
+.tpl .ic { width: 42px; height: 42px; border-radius: 14px; background: #FFF0E9; display: grid; place-items: center; color: var(--or); font-size: 18px; }
+.btn { height: 36px; padding: 0 14px; border-radius: 12px; display: inline-grid; place-items: center; font: 600 13.5px "Readex Pro"; white-space: nowrap; }
+.btn.p { background: var(--or); color: #fff; } .btn.s { background: #F1F1F0; color: var(--dk); }
+.verify { margin: 16px 22px 0; font-size: 12.5px; color: var(--mut); text-align: center; }
+.verify .mono { color: var(--dk); font-size: 12px; }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <!-- الختمُ الهندسيّ: نجمةٌ ذاتُ ١٦ رأساً، ودائرتان، وX الشعار -->
+  <g id="sealC">
+    <polygon points="150,6 168,40 204,20 207,60 247,56 233,94 271,108 243,138 274,164 236,180 252,218 212,218 206,258 172,242 150,276 128,242 94,258 88,218 48,218 64,180 26,164 57,138 29,108 67,94 53,56 93,60 96,20 132,40" fill="#FF6A2F"/>
+    <circle cx="150" cy="141" r="92" fill="#14161A"/>
+    <circle cx="150" cy="141" r="80" fill="none" stroke="#FF6A2F" stroke-width="3"/>
+    <g transform="translate(150 118)"><rect x="-26" y="-6.5" width="52" height="13" rx="6.5" fill="#fff" transform="rotate(-50)"/><rect x="-26" y="-6.5" width="52" height="13" rx="6.5" fill="#FF6A2F" transform="rotate(50)"/></g>
+    <text x="150" y="170" text-anchor="middle" font-family="Readex Pro" font-weight="700" font-size="24" fill="#fff">مؤسِّس</text>
+    <text x="150" y="190" text-anchor="middle" font-family="Inter" font-weight="600" font-size="10" letter-spacing="2" fill="#FF8A4C" style="direction:ltr">JORDAN · 2026</text>
+  </g>
+</defs></svg>
+<div class="board">
+  <div class="head"><span class="tag">C</span><h1>TAXO الحديثة</h1><p>برتقاليٌّ بطلاً · أبيضُ وداكنٌ واحد · خطٌّ عريضٌ حديث · ختمٌ هندسيّ</p></div>
+
+  <div class="lbl L-card">بطاقة الملف · 1080×640</div>
+  <div class="card or">
+    <svg class="geo" viewBox="0 0 810 480"><circle cx="40" cy="40" r="260" fill="#FF7A40"/><circle cx="40" cy="40" r="170" fill="#FF8A4C"/>
+      <rect x="560" y="330" width="320" height="320" rx="60" fill="#E85A22" transform="rotate(20 720 490)"/></svg>
+    <span class="wm">TA<span class="x"><i></i><i></i></span>O</span>
+    <span class="pill">كابتن مؤسِّس</span>
+    <span class="no">#12</span>
+    <span class="ph">ي</span>
+    <span class="name">يزن العمري</span>
+    <span class="meta">الأردن · عمّان · منذ <span class="num">2026</span></span>
+  </div>
+
+  <div class="lbl L-cert">الشهادة · A4 أفقيّة · PDF وPNG</div>
+  <div class="cert wh">
+    <div class="side or">
+      <svg style="position:absolute;inset:0" viewBox="0 0 300 720"><circle cx="300" cy="720" r="240" fill="#FF7A40"/><circle cx="300" cy="720" r="150" fill="#FF8A4C"/></svg>
+      <span class="wm">TA<span class="x"><i></i><i></i></span>O</span>
+      <span class="lab">المؤسِّس رقم</span>
+      <span class="no">#12</span>
+      <svg class="seal-in" viewBox="0 0 300 280"><use href="#sealC"/></svg>
+    </div>
+    <div class="body">
+      <div class="k">شهادة</div>
+      <h2>كابتن مؤسِّس</h2>
+      <div class="en">FOUNDING CAPTAIN CERTIFICATE</div>
+      <div class="lead">تُمنح هذه الشهادة إلى</div>
+      <div class="who">يزن العمري</div>
+      <div class="bar"></div>
+      <div class="what">تقديراً لانضمامه إلى أوائل كباتن TAXO في الأردن،<br>بالرقم المؤسِّس <b class="num">#12</b></div>
+      <div class="row">
+        <div class="sig" data-sig="#14161A" data-w="160"><small>مالك TAXO</small></div>
+        <div class="facts"><span class="num">01/12/2026</span> · عمّان<br><span class="mono">TX-JO-12-K7M2Q9XW3A</span></div>
+        <div class="qrbox"><div data-qr="#14161A,#F1F1F0"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lbl L-sticker">ملصق السيارة · 50×17 سم و30×10 سم · PDF بهامش قصّ</div>
+  <div class="sticker dk">
+    <div class="blk or"></div>
+    <span class="no">#12</span>
+    <span class="ar">كابتن مؤسِّس</span>
+    <span class="sub">FOUNDING CAPTAIN</span>
+    <span class="wm">TA<span class="x"><i></i><i></i></span>O</span>
+  </div>
+
+  <div class="lbl L-seal">الختم — هندسيٌّ مسطّح</div>
+  <svg class="seal" viewBox="0 0 300 280"><use href="#sealC"/></svg>
+
+  <div class="lbl L-chips">شارة الملف</div>
+  <div class="chips">
+    <div class="chip or"><span class="b dk" style="font:800 15px Unbounded">X</span><span>كابتن مؤسِّس</span><span class="num">#12</span></div>
+    <div class="chip wh"><span class="b or" style="font:800 15px Unbounded;color:#fff">X</span><span>مؤسِّس</span><span class="num" style="color:#FF6A2F">#12</span></div>
+  </div>
+
+  <div class="lbl L-spec">الألوان والخطوط</div>
+  <div class="spec">
+    <div class="sw"><div><i style="background:#FF6A2F"></i><b>برتقاليُّ TAXO</b><code>#FF6A2F</code></div>
+      <div><i style="background:#14161A"></i><b>داكن</b><code>#14161A</code></div>
+      <div><i style="background:#fff;border:1px solid #E2E1DE"></i><b>أبيض</b><code>#FFFFFF</code></div>
+      <div><i style="background:#FF8A4C"></i><b>برتقاليٌّ فاتح</b><code>#FF8A4C</code></div></div>
+    <div class="ty"><div class="s" style="font-family:'Readex Pro';font-weight:700">كابتن مؤسِّس</div><div class="s" style="font-family:Unbounded;font-weight:800;direction:ltr;text-align:right;color:#FF6A2F">#12</div>
+      <div>العربيّة: Readex Pro — حديثٌ عريض</div><div>الأرقام: Unbounded 800 — خطُّ الشعار</div>
+      <div>الزوايا: 26–36 بكسل، بلا ظلالٍ ثقيلة</div><div>الختم: نجمةٌ مسطّحةٌ بـX الشعار</div></div>
+  </div>
+
+  <div class="lbl L-phone">صفحة المؤسِّس في التطبيق</div>
+  <div class="phone"><div class="screen">
+    <div class="island"></div><div class="sbar"><span>9:41</span><span>●●● 100</span></div>
+    <div class="app-h"><span class="back">→</span><h3>كابتن مؤسِّس</h3></div>
+    <div class="mini or">
+      <svg style="position:absolute;inset:0" viewBox="0 0 390 214"><circle cx="20" cy="20" r="130" fill="#FF7A40"/><circle cx="20" cy="20" r="80" fill="#FF8A4C"/></svg>
+      <span class="wm">TA<span class="x"><i></i><i></i></span>O</span><span class="no">#12</span>
+      <span class="ph">ي</span><span class="nm">يزن العمري</span><span class="mt">الأردن · منذ <span class="num">01/12/2026</span></span></div>
+    <p class="line">أنت الكابتنُ المؤسِّسُ <b class="num" style="font-family:Unbounded">#12</b> في الأردن. احفظ قوالبك أو شاركها.</p>
+    <div class="tpl"><span class="ic">▭</span><div class="t"><b>البطاقة</b><small>صورة PNG</small></div><span class="btn s">مشاركة</span><span class="btn p">حفظ</span></div>
+    <div class="tpl"><span class="ic">▤</span><div class="t"><b>الشهادة</b><small>PDF وصورة</small></div><span class="btn s">مشاركة</span><span class="btn p">حفظ</span></div>
+    <div class="tpl"><span class="ic">▬</span><div class="t"><b>ملصق السيارة</b><small>PDF للطباعة</small></div><span class="btn s">مشاركة</span><span class="btn p">حفظ</span></div>
+    <p class="verify">رمزُ التحقّق <span class="mono">K7M2Q9XW3A</span></p>
+  </div></div>
+</div>
+<script src="common.js"></script>
+</body></html>

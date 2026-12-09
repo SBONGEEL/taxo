@@ -1,0 +1,57 @@
+@import url("https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Readex+Pro:wght@400;600;700&family=Reem+Kufi:wght@500;700&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=block");
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 2400px; }
+body { font-family: "IBM Plex Sans Arabic", sans-serif; direction: rtl; -webkit-font-smoothing: antialiased; }
+.num { font-family: "Inter", sans-serif; direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.mono { font-family: "JetBrains Mono", monospace; direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+/* ── اللوحة ── */
+.board { position: relative; width: 2400px; height: 1560px; overflow: hidden; }
+.head { position: absolute; top: 40px; right: 60px; left: 60px; display: flex; align-items: baseline; gap: 28px; }
+.head .tag { font: 800 64px/1 "Unbounded", sans-serif; direction: ltr; }
+.head h1 { font-size: 44px; font-weight: 700; }
+.head p { font-size: 22px; opacity: .7; margin-inline-start: auto; }
+.lbl { position: absolute; font-size: 19px; font-weight: 600; letter-spacing: .2px; opacity: .62; }
+
+/* ── الشعار (من Wordmark.tsx: TA · X بقضيبين · O) ── */
+.wm { direction: ltr; display: inline-flex; align-items: center; font-family: "Unbounded", sans-serif; font-weight: 800; line-height: 1; letter-spacing: -.01em; }
+.wm .x { position: relative; display: inline-block; width: .806em; height: .774em; margin: 0 .065em; }
+.wm .x i { position: absolute; left: 50%; top: 50%; width: 1em; height: .226em; border-radius: .13em; background: currentColor; }
+.wm .x i:first-child { transform: translate(-50%, -50%) rotate(-50deg); }
+.wm .x i:last-child { transform: translate(-50%, -50%) rotate(50deg); background: var(--cross, #FF6A2F); }
+
+/* ── الهاتف ── */
+.phone { position: absolute; width: 430px; height: 900px; border-radius: 56px; padding: 12px; background: #050506;
+  box-shadow: 0 40px 80px rgba(0,0,0,.35), inset 0 0 0 2px #2a2a2e; }
+.screen { position: relative; width: 100%; height: 100%; border-radius: 46px; overflow: hidden; }
+.sbar { height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 0 30px; font: 600 15px "Inter"; direction: ltr; }
+.island { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: 110px; height: 30px; border-radius: 20px; background: #000; }
+
+/* ── التوقيع: خربشةٌ لا تُقرأ ── */
+.sig svg { display: block; }
+.sig small { display: block; font-size: 15px; margin-top: 2px; }
+
+/* ── التخطيطُ الواحدُ للوحات الثلاث ── */
+.board .card    { position: absolute; top: 190px; left: 60px;   right: auto; }
+.board .sticker { position: absolute; top: 760px; left: 60px;   right: auto; }
+.board .seal    { position: absolute; top: 1130px; left: 60px;  right: auto; }
+.board .cert    { position: absolute; top: 190px; left: 930px;  right: auto; }
+.board .phone   { position: absolute; top: 190px; left: 1990px; right: auto; transform: scale(.86); transform-origin: top left; }
+.board .chips   { position: absolute; top: 1160px; left: 420px; display: flex; flex-direction: column; gap: 22px; align-items: flex-start; }
+.board .chips .chip { position: static; }
+.board .spec    { position: absolute; top: 980px; left: 930px; width: 1020px; height: 470px; }
+.L-card    { top: 156px;  left: 62px; }
+.L-sticker { top: 726px;  left: 62px; }
+.L-seal    { top: 1096px; left: 62px; }
+.L-chips   { top: 1126px; left: 422px; }
+.L-cert    { top: 156px;  left: 932px; }
+.L-phone   { top: 156px;  left: 1992px; }
+.L-spec    { top: 946px;  left: 932px; }
+.spec .sw { display: flex; gap: 18px; margin-top: 18px; }
+.spec .sw div { width: 150px; }
+.spec .sw i { display: block; height: 92px; border-radius: 16px; margin-bottom: 10px; }
+.spec .sw b { display: block; font-size: 17px; } .spec .sw code { font: 500 14px "JetBrains Mono"; direction: ltr; display: inline-block; opacity: .7; }
+.spec .ty { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 40px; }
+.spec .ty div { font-size: 16px; opacity: .85; } .spec .ty .s { font-size: 40px; line-height: 1.25; opacity: 1; }
+.spec h4 { font-size: 20px; font-weight: 700; }
