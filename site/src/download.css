@@ -66,11 +66,11 @@
 /* ── المظهرُ الداكن — ليلُ الكبتن (وما لم يُعَد هنا يبقى بقيمة الفاتح، كما في العائلة) ── */
 @media (prefers-color-scheme: dark) {
   :root {
-    --t2-bg: #0e1013;
-    --t2-surface: #171a1f;
-    --t2-sunken: #20242b;
+    --t2-bg: #0e0f12;
+    --t2-surface: #16181d;
+    --t2-sunken: #1d2026;
     --t2-text: #f2efe8;
-    --t2-muted: #9097a1;
+    --t2-muted: #b3b5b9;
     --t2-line: #2b3038;
     --t2-divider: #20242b;
     --t2-accent: #ff6a33;

@@ -48,7 +48,7 @@ function CityAsk({ country }: { country: import("@/api/types").CountryCode }) {
   }
 
   return (
-    <div className="t2 t2-city-ask" role="dialog" aria-modal="true" aria-labelledby="rider-city-title">
+    <div className="t2 t2-night t2-city-ask" role="dialog" aria-modal="true" aria-labelledby="rider-city-title">
       <div className="t2-city-ask-body">
         <AuthPage>
           <AuthTitle title={tr("في أيّ مدينة تسكن؟")} sub={tr("نسألك مرّةً واحدة — لتصلك العروضُ والكباتنُ الأقربُ إليك.")} />

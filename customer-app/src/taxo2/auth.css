@@ -613,47 +613,63 @@ html.pink .t2-country-on { color: var(--t2-women); }
 .t2-country-notify .t2-country-search { flex: 1 1 140px; margin: 0; }
 .t2-country-notify .t2-button { flex: 1 1 100%; }
 
-/* ═══ مزاجُ الصورة المرجعيّة (أمرُ المالك التاسع/F ١٥–١٧، SPEC §١٥٨) — **تغييرٌ بصريٌّ وحدَه** ═════════════════════════
- * كلُّ شاشات الدخول والتسجيل والرمز في التطبيقين تمرّ بـ`AuthPage` فتلبسه كلُّها معاً: **إسفلتٌ ثابتٌ في المظهرين** (`t2-night`)
- * بخطوط خريطةٍ خافتةٍ ومسارٍ يضيء بالجمر، وتدرّجٌ دافئٌ ناعمٌ من الأسفل، وعناوينُ أكبرُ وأعرض، وزرٌّ رئيسيٌّ بسهمه.
- * **والحقولُ والتحقّقُ والقنواتُ كما هي** — لا سطرَ منطقٍ هنا. */
+/* ═══ شاشاتُ الدخول والتسجيل بنظام التصميم (الأمرُ الثاني عشر/B، SPEC §١٥٩ — وقبله §١٥٨) — **تغييرٌ بصريٌّ وحدَه** ════════════
+ * كلُّ شاشات الدخول والتسجيل والرمز في التطبيقين واللوحة تمرّ بـ`AuthPage` فتلبسه معاً. **والقواعدُ بالرموز** (`tokens.css`).
+ *  ١. **الزرُّ تحت الحقول مباشرةً** (البند ٥): الفاصلُ `t2-auth-push` يصير ٨ لا «كلَّ ما بقي»، والنموذجُ لا يتمدّد —
+ *     فما بقي من الشاشة يأخذه **المنظر** بعد آخر زرّ (البند ٤)، ولا شيءَ يُرسم تحت محتوى.
+ *  ٢. **ولوحةُ المفاتيح لا تُخفي شيئاً** (A ٣): لا شيءَ مثبَّتٌ في أسفل الشاشة؛ الصفحةُ تتمرّر وحدَها (`.cap-auth`/الحاوية).
+ *  ٣. أهدافُ اللمس ≥ ٤٨، والعنوانُ بسلّم `display`، والحقلُ ٥٦ بزاوية ١٦، والزرُّ ٥٦ بزاوية ١٦ وسهمه. */
 .t2-auth-mood {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   color-scheme: dark;
   background:
-    radial-gradient(120% 55% at 85% 108%, rgba(255, 106, 51, 0.2), rgba(255, 106, 51, 0) 62%),
-    radial-gradient(90% 40% at 0% 0%, rgba(255, 106, 51, 0.07), rgba(255, 106, 51, 0) 70%),
+    radial-gradient(120% 45% at 90% 112%, rgba(255, 106, 51, 0.16), rgba(255, 106, 51, 0) 60%),
     var(--t2-bg);
 }
-.t2-auth-mood > .t2-auth-body { position: relative; z-index: 1; }
-.t2-auth-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
+.t2-auth-mood .t2-auth-form { flex: 0 0 auto; }
+.t2-auth-mood .t2-auth-push { flex: 0 0 var(--t2-space-2); min-height: var(--t2-space-2); }
+.t2-auth-mood .t2-auth-actions { margin-top: var(--t2-space-4); }
+
+/* المنظر: ما بقي من الشاشة بعد آخر زرّ — وإن لم يبقَ شيءٌ فلا يُرى */
+.t2-auth-scenery {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin: var(--t2-space-4) -24px calc(-1 * (env(safe-area-inset-bottom, 0px) + 24px));
+  overflow: hidden;
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 38%);
+  mask-image: linear-gradient(to bottom, transparent, #000 38%);
 }
+.t2-auth-scenery svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .t2-auth-streets path { fill: none; stroke: var(--t2-text); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.05; }
 .t2-auth-streets path.minor { stroke-width: 2.5; opacity: 0.04; }
-.t2-auth-route-glow { fill: none; stroke: var(--t2-accent); stroke-width: 16; stroke-linecap: round; stroke-linejoin: round; opacity: 0.14; filter: blur(6px); }
-.t2-auth-route { fill: none; stroke: var(--t2-accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.45; }
-.t2-auth-pin { fill: var(--t2-bg); stroke: var(--t2-accent); stroke-width: 3; opacity: 0.7; }
-.t2-auth-pin.to { fill: var(--t2-accent); opacity: 0.6; }
+.t2-auth-route-glow { fill: none; stroke: var(--t2-accent); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; opacity: 0.12; filter: blur(5px); }
+.t2-auth-route { fill: none; stroke: var(--t2-accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.4; }
+.t2-auth-pin { fill: var(--t2-bg); stroke: var(--t2-accent); stroke-width: 3; opacity: 0.6; }
+.t2-auth-pin.to { fill: var(--t2-accent); opacity: 0.5; }
 
-/* العنوانُ أكبرُ وأعرض، وسطرُه رماديٌّ قصير */
-.t2-auth-mood .t2-auth-title { font-size: 32px; line-height: 42px; font-weight: 800; letter-spacing: -0.01em; }
-.t2-auth-mood .t2-auth-title.step { font-size: 29px; line-height: 38px; }
-.t2-auth-mood .t2-auth-sub { max-width: 34ch; }
+/* العنوانُ بسلّم display وتباعدٍ مشدود، وسطرُه ثانويٌّ قصير */
+.t2-auth-mood .t2-auth-title { font: var(--t2-type-display); letter-spacing: var(--t2-tracking-tight); margin-top: var(--t2-space-5); }
+.t2-auth-mood .t2-auth-title.step { font: var(--t2-type-title); letter-spacing: var(--t2-tracking-tight); }
+.t2-auth-mood .t2-auth-sub { font: var(--t2-type-body); color: var(--t2-muted); max-width: 34ch; }
+.t2-auth-mood .t2-auth-title.step + .t2-auth-sub { font-size: 14.5px; }
+.t2-auth-mood .t2-auth-form { margin-top: var(--t2-space-5); }
 
-/* حقولٌ داكنةٌ مدوّرة — جوفٌ أعمقُ قليلاً من الصفحة فيُرى على الخطوط */
-.t2-auth-mood { --t2-field: rgba(23, 26, 31, 0.92); }
-.t2-auth-mood .t2-auth-field { border-radius: 18px; }
+/* الحقل: ٥٦ بزاوية ١٦، جوفٌ أعلى من الصفحة، وعنوانُه بسلّم label */
+.t2-auth-mood { --t2-field: var(--t2-surface); }
+.t2-auth-mood .t2-auth-label { font: var(--t2-type-label); margin-bottom: var(--t2-space-2); }
+.t2-auth-mood .t2-auth-field { height: 56px; border-radius: var(--t2-radius-field); border-color: var(--t2-line); transition: border-color var(--t2-dur-1) ease, box-shadow var(--t2-dur-1) ease; }
+.t2-auth-mood .t2-auth-field:focus-within { border-color: var(--t2-accent); box-shadow: 0 0 0 3px rgba(255, 106, 51, 0.18); }
+.t2-auth-mood .t2-auth-field.error, .t2-auth-mood .t2-auth-field.error:focus-within { box-shadow: 0 0 0 3px rgba(240, 88, 76, 0.16); }
+.t2-auth-mood .t2-auth-block + .t2-auth-block { margin-top: var(--t2-space-4); }
 
-/* الزرُّ الرئيسيُّ بعرض الشاشة مدوّرٌ بسهم — **سهمٌ برسمٍ لا بخطّ الأيقونات** (لا يحتاج المقتطَع)، ويتّجه مع اللغة */
-.t2-auth-mood .t2-button.primary { width: 100%; border-radius: 20px; box-shadow: 0 10px 26px rgba(255, 106, 51, 0.28); }
+/* الزرّ: بعرض الشاشة، ٥٦ بزاوية ١٦، وسهمٌ مرسومٌ (قناعُ SVG لا خطُّ الأيقونات) يتّجه مع اللغة، واستجابةُ ضغط */
+.t2-auth-mood .t2-auth-actions .t2-button { min-height: 56px; border-radius: var(--t2-radius-button); }
+.t2-auth-mood .t2-button { transition: transform var(--t2-dur-1) ease, opacity var(--t2-dur-2) ease, background-color var(--t2-dur-2) ease; }
+.t2-auth-mood .t2-button:active:not(:disabled) { transform: scale(var(--t2-press-scale)); }
+.t2-auth-mood .t2-button.primary { width: 100%; box-shadow: 0 10px 24px rgba(255, 106, 51, 0.24); }
 .t2-auth-mood .t2-button.primary::after {
   content: "";
   flex: none;
@@ -664,10 +680,11 @@ html.pink .t2-country-on { color: var(--t2-women); }
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 11H8.8l4.6-4.6L12 5l-7 7 7 7 1.4-1.4L8.8 13H19z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 [dir="ltr"] .t2-auth-mood .t2-button.primary::after { transform: scaleX(-1); }
-.t2-auth-mood .t2-button.primary:disabled { opacity: 1; background: var(--t2-sunken); color: var(--t2-muted); box-shadow: none; }
+/* المعطَّلُ يبقى برتقاليّاً مرئيّاً (البند ٥ «ظاهرٌ دائماً») — باهتاً لا رماديّاً يختفي في الإسفلت */
+.t2-auth-mood .t2-button.primary:disabled { opacity: 0.45; background: var(--t2-accent); color: var(--t2-on-accent); box-shadow: none; }
 .t2-auth-mood .t2-button.primary[aria-busy="true"]::after { display: none; }
 
-@media (prefers-reduced-transparency: reduce) {
-  .t2-auth-route-glow { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .t2-auth-mood .t2-button:active:not(:disabled) { transform: none; }
 }
-html.hc .t2-auth-backdrop { display: none; }
+html.hc .t2-auth-scenery { display: none; }

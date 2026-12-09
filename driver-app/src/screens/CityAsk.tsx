@@ -44,7 +44,7 @@ export function CityAskScreen({
   }
 
   return (
-    <div className="t2 t2-city-ask cap-auth" role="dialog" aria-modal="true" aria-labelledby="city-ask-title">
+    <div className="t2 t2-night t2-city-ask cap-auth" role="dialog" aria-modal="true" aria-labelledby="city-ask-title">
       <div className="t2-city-ask-body">
         <AuthPage>
           <AuthTitle title={tr("في أيّ مدينة تعمل؟")} sub={tr("نسألك مرّةً واحدة — لتصلك الطلباتُ والعروضُ القريبةُ منك.")} />
