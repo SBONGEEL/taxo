@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0D">
+<title>TAXO — لا يوجد اتصال</title>
+<!--
+  **شاشةُ «لا اتصال» في الغلاف** (أمرُ المالك ٢٠٢٦-١٢-٠٩ الحادي عشر §٣) — ملفٌّ واحدٌ بثلاث نسخٍ متطابقة:
+  `driver-app/public/offline.html` و`customer-app/public/offline.html` و`admin-panel/public/offline.html`.
+
+  الغلافُ يحمّل الشاشاتِ من النطاق (`server.url`)، فإن لم يبلغه عند الفتح رسم Chromium صفحتَه الإنجليزيّةَ الخامّة «Webpage not available».
+  **`server.errorPath: "offline.html"`** في `capacitor.config.ts` يجعل Capacitor يرسم هذا الملفَّ من داخل الحزمة بدلها
+  (`BridgeWebViewClient.onReceivedError` ⇐ `WebViewLocalServer.isErrorUrl` ⇐ الملفُّ المحلّيّ).
+
+  **لا شيءَ من الشبكة هنا**: لا خطوطَ ولا صورَ ولا نصوصَ برمجيّةً خارجيّة — خطُّ النظام العربيّ وحدَه، والشعارُ مرسومٌ بـCSS.
+  **وإعادةُ المحاولة**: الزرّ، وحدثُ `online`، وفحصٌ كلَّ ٥ ثوانٍ — وحين يجيب النطاقُ يُفتح التطبيقُ من أوّله (`/`) فتعود الجلسةُ كما هي.
+-->
+<style>
+:root{--bg:#0B0B0D;--ink:#ECEDF0;--muted:#9A9DA5;--orange:#FF6A2F;--on-orange:#14161A}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink)}
+body{font-family:"Noto Sans Arabic","Noto Naskh Arabic","Segoe UI",Tahoma,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;
+  padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  background:radial-gradient(120% 70% at 100% 100%,rgba(255,106,47,.14),rgba(255,106,47,0) 60%),linear-gradient(160deg,#18181B,#0B0B0D 55%,#141416)}
+main{width:100%;max-width:380px;text-align:center}
+.mark{direction:ltr;display:inline-flex;align-items:center;font:800 30px/1 system-ui,sans-serif;letter-spacing:.02em;color:var(--ink);margin-bottom:36px}
+.mark .x{position:relative;display:inline-block;width:.8em;height:.8em;margin:0 .07em}
+.mark .x i{position:absolute;left:50%;top:50%;width:1em;height:.22em;border-radius:.12em;background:var(--ink);transform:translate(-50%,-50%) rotate(-50deg)}
+.mark .x i+i{background:var(--orange);transform:translate(-50%,-50%) rotate(50deg)}
+.icon{width:88px;height:88px;margin:0 auto 22px;border-radius:50%;display:grid;place-items:center;background:rgba(255,106,47,.12);box-shadow:inset 0 0 0 1px rgba(255,106,47,.4)}
+.icon svg{width:46px;height:46px}
+h1{margin:0 0 10px;font-size:24px;line-height:1.45;font-weight:700}
+p{margin:0 0 28px;font-size:15.5px;line-height:1.75;color:var(--muted)}
+button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border:0;border-radius:16px;background:var(--orange);
+  color:var(--on-orange);font:inherit;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 8px 22px rgba(255,106,47,.3)}
+button:disabled{opacity:.7}
+.status{margin-top:16px;min-height:24px;font-size:14px;color:var(--muted)}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(20,22,26,.35);border-top-color:var(--on-orange);animation:r .8s linear infinite;display:none}
+button[aria-busy="true"] .spin{display:inline-block}
+@keyframes r{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main>
+  <div class="mark" aria-label="TAXO">TA<span class="x"><i></i><i></i></span>O</div>
+  <div class="icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#FF6A2F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 8.8a15 15 0 0 1 4.2-2.6M9.4 5.2A15 15 0 0 1 22 8.8"/><path d="M5 12.6a10 10 0 0 1 3.4-2M13.6 10.3A10 10 0 0 1 19 12.6"/>
+      <path d="M8.5 16.4a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r=".9" fill="#FF6A2F"/><path d="M3 3l18 18"/>
+    </svg>
+  </div>
+  <h1>لا يوجد اتصال بالإنترنت</h1>
+  <p>تأكّد من تشغيل بيانات الهاتف أو الواي فاي. سنعيد المحاولة تلقائيًّا حين يعود الاتصال.</p>
+  <button id="retry" type="button"><span class="spin" aria-hidden="true"></span><span>إعادة المحاولة</span></button>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</main>
+<script>
+(function () {
+  var button = document.getElementById("retry");
+  var status = document.getElementById("status");
+  var busy = false;
+  var timer = null;
+
+  function open() {
+    // **من أوّل التطبيق** — الجلسةُ محفوظةٌ في الجهاز، فيعود الكابتنُ أو الراكبُ أو المشرفُ إلى حيث كان
+    window.location.replace("/");
+  }
+
+  function probe(manual) {
+    if (busy) return;
+    busy = true;
+    button.setAttribute("aria-busy", "true");
+    button.disabled = true;
+    if (manual) status.textContent = "جارٍ المحاولة…";
+    var done = false;
+    var stop = setTimeout(function () { finish(false); }, 8000);
+    function finish(ok) {
+      if (done) return;
+      done = true;
+      clearTimeout(stop);
+      busy = false;
+      button.removeAttribute("aria-busy");
+      button.disabled = false;
+      if (ok) { status.textContent = "عاد الاتصال — جارٍ الفتح…"; open(); return; }
+      if (manual) status.textContent = "ما زال الاتصالُ مقطوعاً — سنحاول تلقائيًّا.";
+    }
+    try {
+      fetch("/?online=" + Date.now(), { method: "GET", cache: "no-store", credentials: "omit" })
+        .then(function (r) { finish(r.ok); })
+        .catch(function () { finish(false); });
+    } catch (e) { finish(false); }
+  }
+
+  button.addEventListener("click", function () { probe(true); });
+  window.addEventListener("online", function () { probe(false); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) probe(false); });
+  timer = setInterval(function () { probe(false); }, 5000);
+})();
+</script>
+</body>
+</html>
