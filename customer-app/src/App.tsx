@@ -65,7 +65,6 @@ import { UpdateGate } from "@/lib/update-gate";
 import { IconSetSwitch } from "@/lib/icon-set";
 import { ToneSync } from "@/components/NotificationTones";
 import { CityGate } from "@/lib/city-gate";
-import { PasswordGate } from "@/lib/password-gate";
 import { ReconsentGate } from "@/lib/reconsent-gate";
 import { PayReturnLinks, PublicPayReturn, isPublicPayReturn } from "@/lib/pay-return";
 import { AppTour } from "@/lib/app-tour";
@@ -83,11 +82,6 @@ const HomeScreen = lazy(() =>
 );
 const RegisterScreen = lazy(() =>
   import("@/screens/Register").then((m) => ({ default: m.RegisterScreen })),
-);
-const ForgotPasswordScreen = lazy(() =>
-  import("@/screens/ForgotPassword").then((m) => ({
-    default: m.ForgotPasswordScreen,
-  })),
 );
 const LicensesT2Screen = lazy(() =>
   import("@/screens/t2/LicensesT2").then((m) => ({ default: m.LicensesT2Screen })),
@@ -572,14 +566,6 @@ export default function App() {
                           </Anonymous>
                         }
                       />
-                      <Route
-                        path="/forgot-password"
-                        element={
-                          <Anonymous>
-                            <ForgotPasswordScreen />
-                          </Anonymous>
-                        }
-                      />
 
                       {/* العودة من صفحة الدفع المستضافة — عنوانٌ يعرفه المزود
                       (`settings.card_return_url`)، فلا يتغير */}
@@ -933,7 +919,7 @@ export default function App() {
                   <UnconfirmedOpening />
                   {/* **شاشةُ إعادة القبول** (SPEC §٧٦-ع/٧ البند ٣) — داخل الإقلاع وتحت الترحيب، فوق الشاشات */}
                   <ReconsentGate app="rider" />
-                  <PasswordGate />
+                  {/* **لا بوّابةَ «كلمةٍ مؤقّتة»** منذ التاسع/A (SPEC §١٥٤): الدخولُ بالرمز، فلا كلمةَ تُغيَّر */}
                   {/* **مدينةُ الراكب مرّةً** (البند ١٩، §١٣١) */}
                   <CityGate />
                   {/* **العودةُ من صفحة البطاقة إلى «نتيجة الدفع» دائماً** (SPEC §٨٤) */}

@@ -34,6 +34,8 @@ from app.core.deps import (
     SecuritySelfUser,
 )
 from app.core.exceptions import (
+    AccountBlocked,
+    AccountClosed,
     HandoffBlockedByActiveWork,
     InvalidCredentials,
     InvalidInput,
@@ -64,6 +66,7 @@ from app.schemas.auth import (
     ChallengeResponse,
     LoginRequest,
     LoginResponse,
+    OtpLoginRequest,
     PasswordResetRequest,
     PhoneCheckOut,
     PhoneCheckRequest,
@@ -132,6 +135,8 @@ OTP_WINDOW_SECONDS = 3600
 # والرقمُ سخيٌّ لمن نسي كلمته فعلاً ويكفي لتعثّرٍ أو تعثّرين
 PASSWORD_RESET_DAILY_LIMIT = 5
 PASSWORD_RESET_WINDOW_SECONDS = 86_400
+#: **الدخولُ بالرمز** (التاسع/A): عشرةٌ في اليوم لكلِّ رقمٍ ونوع — الجلسةُ لا تخرج وحدَها (§١٥٣)، فالدخولُ نادر، وما فوقه تخمين
+OTP_LOGIN_DAILY_LIMIT = 10
 
 
 async def _resolve(phone: str, country_code=None) -> str:
@@ -561,6 +566,115 @@ async def login(
     if payload.username:
         await admin_credentials.note_login(session, user, redis=redis)
         await session.commit()
+
+    if await totp.has_confirmed_factor(session, user.id):
+        challenge = await totp.start_challenge(redis, user)
+        return LoginResponse(
+            totp_required=True,
+            challenge_token=challenge.token,
+            expires_in=challenge.expires_in,
+        )
+
+    tokens = await _issue(session, redis, user)
+    return LoginResponse(user=UserOut.model_validate(user), tokens=tokens)
+
+
+@router.post("/login/otp/challenge", response_model=ChallengeResponse)
+async def start_otp_login(
+    payload: ChallengeRequest,
+    session: DbSession,
+    redis: RedisDep,
+    ip: ClientIP,
+) -> ChallengeResponse:
+    """«أرسل رمز الدخول» (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/A، SPEC §١٥٤).
+
+    **لا يكشف وجودَ الحساب** — كالاستعادة: الجوابُ واحدٌ أكان الرقمُ مسجّلاً أم لا، والكشفُ بعد إثبات الرقم وحدَه.
+    **والقالبُ قالبُ التسجيل** («رمز تأكيد رقمك») — نصٌّ يصلح للدخول حرفاً، **ولا غرضَ ثالثَ بلا قالبٍ في اللوحة**.
+    وسقفا الرقم واليوم في `otp.issue` كما هما لكلِّ رمز، وفوقهما سقفُ هذا الباب وسقفُ الـIP.
+    """
+    phone = await _resolve(payload.phone, payload.country_code)
+    kind = app_scope.account_kind_for(payload.app)
+    await _guard(
+        redis,
+        (f"otp-login:phone:{kind.value}:{phone}", OTP_LOGIN_DAILY_LIMIT, PASSWORD_RESET_WINDOW_SECONDS),
+        (f"otp:ip:{ip}", OTP_IP_LIMIT, OTP_WINDOW_SECONDS),
+    )
+    challenge = await verification.challenge(
+        session,
+        redis,
+        phone,
+        channel=payload.channel,
+        purpose=OtpTemplatePurpose.REGISTRATION,
+        account_kind=kind,
+        email=payload.email,
+    )
+    return ChallengeResponse(
+        sent=challenge.sent,
+        expires_in=challenge.expires_in,
+        resend_after=challenge.resend_after,
+        channel=challenge.channel,
+        sent_to=challenge.sent_to,
+    )
+
+
+@router.post("/login/otp", response_model=LoginResponse)
+async def login_with_otp(
+    payload: OtpLoginRequest,
+    session: DbSession,
+    redis: RedisDep,
+    ip: ClientIP,
+) -> LoginResponse:
+    """**الدخولُ بالرقم والرمز وحدَهما** (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/A ١–٢، SPEC §١٥٤).
+
+    **الرمزُ يُصرف قبل أيِّ سؤالٍ عن الحساب** (`verification.verify` يستهلكه): من لا يملك الرقمَ لا يعرف أله حساب.
+    ومن كانت له كلمةُ مرورٍ يدخل من هنا كالجميع — **وكلمتُه باقيةٌ في القاعدة لا تُقرأ ولا تُمحى** (البند ٦).
+    والباقي كبابِ الكلمة حرفاً: نطاقُ التطبيق، وعرضُ إضافة الدور، والدورُ المفتوح، والعاملُ الثاني إن كان، ثمّ الجلسة.
+    """
+    if payload.app == ClientApp.PANEL:
+        # **الموظّفون يبقون بكلماتهم وأمنهم** (البند ٤) — هذا البابُ للراكب والكبتن وحدَهما
+        raise InvalidInput("دخولُ اللوحة باسم المستخدم وكلمة المرور")
+    phone = await _resolve(payload.phone, payload.country_code)
+    kind = app_scope.account_kind_for(payload.app)
+    identity = f"login:phone:{kind.value}:{phone}"
+    await _guard(
+        redis,
+        (identity, settings.login_rate_limit_attempts, settings.login_rate_limit_window_seconds),
+        (f"login:ip:{ip}", settings.login_rate_limit_attempts, settings.login_rate_limit_window_seconds),
+    )
+    await verification.verify(
+        session,
+        redis,
+        phone=phone,
+        proof=payload.verification_token,
+        account_kind=kind,
+    )
+    user = await session.scalar(
+        select(User).where(User.phone == phone, User.account_kind == kind)
+    )
+    if user is None:
+        # **بعد إثبات الرقم** لم يعد الكشفُ تعداداً — صاحبُ الطلب يملك الرقم (قاعدةُ الاستعادة نفسُها)
+        raise NotFound("لا حسابَ بهذا الرقم — سجّل حساباً جديداً")
+    # **المحظورُ والمُغلَقُ بردِّ بابِ الكلمة نفسِه** (`_check`) — بعد إثبات الرقم لا قبله
+    if user.is_blocked:
+        raise AccountBlocked()
+    if user.deactivated_at is not None:
+        raise AccountClosed()
+
+    try:
+        app_scope.guard(user.roles, payload.app)
+    except app_scope.WrongAppForRole:
+        if not role_enrollment.can_enroll(user, payload.app) or await totp.has_confirmed_factor(session, user.id):
+            raise
+        await rate_limit.reset(redis, identity)
+        token = await role_enrollment.issue(redis, user_id=user.id, app=payload.app)
+        raise RoleCanBeAdded(enroll_token=token, name=user.name) from None
+    role_enrollment.require_role_open(user, payload.app)
+    await rate_limit.reset(redis, identity)
+
+    # **دخولٌ بالرمز يُثبت الرقم** — أُثبت للتوّ (كالاستعادة)
+    verification.mark_verified(user)
+    await session.commit()
+    await session.refresh(user)
 
     if await totp.has_confirmed_factor(session, user.id):
         challenge = await totp.start_challenge(redis, user)

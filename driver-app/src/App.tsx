@@ -82,7 +82,6 @@ function applyDriverTone(tone: string, on: boolean): void {
   setNativeOfferTone(!on ? "default" : tone === "vibrate" ? NEW_DEFAULT : tone);
   setOfferAlways(on);
 }
-import { PasswordGate } from "@/lib/password-gate";
 import { ReconsentGate } from "@/lib/reconsent-gate";
 import { PayReturnLinks, PublicPayReturn, isPublicPayReturn } from "@/lib/pay-return";
 import { AppTour } from "@/lib/app-tour";
@@ -96,11 +95,6 @@ import { PushNotices, presentNotice } from "@/components/PushNotices";
 import { useNavCovered } from "@/lib/navCover";
 import { LoginScreen } from "@/screens/Login";
 
-const ForgotPasswordScreen = lazy(() =>
-  import("@/screens/ForgotPassword").then((m) => ({
-    default: m.ForgotPasswordScreen,
-  })),
-);
 const FounderScreen = lazy(() =>
   import("@/screens/t2/FounderT2").then((m) => ({ default: m.FounderScreen })),
 );
@@ -668,14 +662,6 @@ export default function App() {
                           }
                         />
                         <Route
-                          path="/forgot-password"
-                          element={
-                            <Anonymous>
-                              <ForgotPasswordScreen />
-                            </Anonymous>
-                          }
-                        />
-                        <Route
                           path="/register"
                           element={
                             <Anonymous>
@@ -1088,7 +1074,7 @@ export default function App() {
                     <PushNotices />
                     {/* **شاشةُ إعادة القبول** (SPEC §٧٦-ع/٧ البند ٣) — داخل الإقلاع وتحت الترحيب، فوق الشاشات */}
                     <ReconsentGate app="driver" />
-                    <PasswordGate />
+                    {/* **لا بوّابةَ «كلمةٍ مؤقّتة»** منذ التاسع/A (SPEC §١٥٤): الدخولُ بالرمز، فلا كلمةَ تُغيَّر */}
                     {/* **العودةُ من صفحة البطاقة إلى «نتيجة الدفع» دائماً** (SPEC §٨٤) */}
                     <PayReturnLinks />
                     {/* **جولةُ التطبيق** (أمرُ المالك ٢٠٢٦-١٠-٢٧) — تحت إعادة القبول طبقةً، وتنتظر جولةَ الأذونات والعروض */}

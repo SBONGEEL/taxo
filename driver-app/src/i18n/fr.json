@@ -2160,5 +2160,12 @@
   "الشهادة": "Le certificat",
   "ملصق السيارة": "L’autocollant de voiture",
   "بطاقة المؤسِّس": "Carte de fondateur",
-  "البطاقة والشهادة وملصق السيارة": "La carte, le certificat et l’autocollant"
+  "البطاقة والشهادة وملصق السيارة": "La carte, le certificat et l’autocollant",
+  "الدخولُ برمز التحقق غير متاح الآن — حاول بعد قليل أو تواصل مع الدعم.": "La connexion par code n’est pas disponible pour le moment — réessayez dans un instant ou contactez l’assistance.",
+  "أرسل رمز الدخول": "Envoyer le code de connexion",
+  "يفتح جلستك المحفوظة على هذا الجهاز. ويبقى بعد تسجيل الخروج، ويُمحى بـ«الدخول بحساب آخر».": "Ouvre votre session enregistrée sur cet appareil. Elle reste après la déconnexion et s’efface avec « Se connecter avec un autre compte ».",
+  "انتهى الدخولُ بالبصمة على هذا الجهاز — ادخل برمزٍ يصل رقمك مرّةً، ويعود بعدها.": "La connexion par empreinte a expiré sur cet appareil — connectez-vous une fois avec le code envoyé à votre numéro, puis elle revient.",
+  "رمزٌ لمرّةٍ واحدة — وتبقى داخلاً حتى تخرج بنفسك.": "Un code à usage unique — et vous restez connecté jusqu’à ce que vous vous déconnectiez.",
+  "هذا الرقمُ مسجّلٌ لديك في تطبيق الكابتن. ادخل برمزٍ يصل رقمك.": "Ce numéro est déjà inscrit dans l’application Capitaine. Connectez-vous avec le code envoyé à votre numéro.",
+  "لك حسابٌ بهذا الرقم في تطبيق Taxo. ادخل برمزٍ يصل رقمك لتضيف ملفّ الكابتن إلى حسابك نفسِه.": "Vous avez un compte avec ce numéro dans l’application Taxo. Connectez-vous avec le code envoyé à votre numéro pour ajouter le profil Capitaine à ce même compte."
 }

@@ -78,8 +78,11 @@ class PasswordAuthStrategy:
             session,
             phone=phone,
             data=data,
-            password_hash=hash_password(
-                validate_password(data.password, phone=phone)
+            # **بلا كلمةٍ منذ التاسع/A** (SPEC §١٥٤): حسابٌ يدخل بالرمز وحدَه — `password_hash` فارغ، ودخولُ الكلمة يرفضه
+            password_hash=(
+                hash_password(validate_password(data.password, phone=phone))
+                if data.password
+                else None
             ),
             phone_verified_at=verified_at,
             account_kind=account_kind_for(data.app),

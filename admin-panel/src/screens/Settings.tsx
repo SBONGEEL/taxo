@@ -3833,8 +3833,8 @@ function OtpForm({
   const [perDay, setPerDay] = useState(String(row.max_per_day));
   const [perSignup, setPerSignup] = useState(String(row.max_per_registration));
   const [lockout, setLockout] = useState(row.lockout_minutes);
-  const [resendBase, setResendBase] = useState(row.resend_base_seconds);
-  const [resendMax, setResendMax] = useState(row.resend_max_seconds);
+  const resendBase = row.resend_base_seconds;
+  const resendMax = row.resend_max_seconds;
   const [busy, setBusy] = useState(false);
 
   const digits = (value: string) => value.replace(/[^0-9]/g, "");
@@ -3885,26 +3885,12 @@ function OtpForm({
           disabled={disabled}
           onChange={setLockout}
         />
-        <DurationField
-          name="resend_base_seconds"
-          label="مهلة الإعادة الأولى"
-          value={resendBase}
-          disabled={disabled}
-          onChange={setResendBase}
-        />
-        <DurationField
-          name="resend_max_seconds"
-          label="سقف مهلة الإعادة"
-          value={resendMax}
-          disabled={disabled}
-          onChange={setResendMax}
-        />
       </div>
+      {/* **مهلةُ الإعادة ستّون ثانيةً ثابتة** (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/E ١٤، SPEC §١٥٤) — حقلاها أُزيلا لأن الخلفيّةَ لم تعد
+          تقرؤهما: حقلٌ يُحفظ ولا يغيّر شيئاً يُرى عاملاً وهو ليس كذلك. وقيمتاهما في الصفّ تُرسلان كما قُرئتا (لا هدم) */}
       <p className="mt-6 text-11 leading-note text-muted">
-        مهلةُ الإعادة <b className="text-ink">تتضاعف بالتكرار</b> من الأولى حتى
-        سقفها — الضغطةُ المكرّرة تُعالَج بثوانٍ، والآلةُ بدقائق. والسقفُ عليها
-        ليس تجميلاً: مهلةٌ تتضاعف بلا حدٍّ تبلغ ساعاتٍ فتصير منعاً دائماً لم
-        يقرّره أحد. ويرى المستخدم عدّاداً بالثواني، لا زرّاً يُضغط بلا أثر.
+        مهلةُ إعادة الرمز <b className="text-ink">60 ثانية في كلِّ مرّة</b>، في التطبيقين وكلِّ القنوات، وصلاحيّةُ الرمز 5 دقائق.
+        وما فوقها من حدودٍ (النافذة واليوم والتسجيل والانتظار بعد الاستنفاد) يُضبط هنا لكلِّ دولة.
       </p>
       <Button
         className="mt-14"

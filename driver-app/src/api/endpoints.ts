@@ -134,6 +134,27 @@ export const login = (
     { anonymous: true },
   );
 
+/** **«أرسل رمز الدخول»** (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/A، SPEC §١٥٤) — الجوابُ واحدٌ أكان للرقم حسابٌ أم لا. */
+export const startLoginChallenge = (
+  phone: string,
+  country_code: CountryCode,
+  channel?: OtpChannel,
+  email?: string,
+) =>
+  api.post<ChallengeResponse>(
+    "/auth/login/otp/challenge",
+    { phone, country_code, channel, email: email || undefined, app: CLIENT_APP },
+    { anonymous: true },
+  );
+
+/** **الدخولُ بالرقم والرمز وحدَهما** — لا كلمةَ مرور (التاسع/A ١–٢). وجوابُه جوابُ `login` نفسُه: جلسةٌ، أو عاملٌ ثانٍ، أو عرضُ إضافة الدور. */
+export const loginWithCode = (phone: string, verification_token: string, country_code: CountryCode) =>
+  api.post<LoginResponse>(
+    "/auth/login/otp",
+    { phone, verification_token, country_code, app: CLIENT_APP },
+    { anonymous: true },
+  );
+
 export const getMe = () => api.get<User>("/auth/me");
 
 /** **«ألهذا الرقم حسابٌ؟» قبل الرمز** (قرارُ المالك ٢٠٢٦-١١-٠٢، SPEC §٢٣.٢-أ) — رقمٌ له حسابٌ يُقاد إلى الدخول بلا رمز تحقّق. */
@@ -180,7 +201,8 @@ export const acceptPolicies = (app: "rider" | "driver", policy_ids: string[]) =>
 export const registerAccount = (payload: {
   phone: string;
   name: string;
-  password: string;
+  /** **لا تُرسل منذ التاسع/A** (SPEC §١٥٤) — يبقى الحقلُ في النوع لأن الخلفيّةَ تقبله من النسخ القديمة. */
+  password?: string;
   country_code: CountryCode;
   verification_token?: string;
   /** **مدينةُ عمله** (§١٢٤) — من قائمة دولته. */
@@ -219,27 +241,6 @@ export const forgetDeviceLogin = (deviceId: string, secret: string) =>
 export const logout = (refresh_token: string) =>
   api.post<void>("/auth/logout", { refresh_token });
 
-/** تحدّي إثبات الرقم عند **استعادة كلمة المرور** — مسارٌ غير مسار التسجيل. */
-export const startPasswordResetChallenge = (
-  phone: string,
-  country_code?: CountryCode,
-  channel?: OtpChannel,
-  email?: string,
-) =>
-  api.post<ChallengeResponse>(
-    "/auth/password-reset/challenge",
-    { phone, country_code, channel, email: email || undefined },
-    { anonymous: true },
-  );
-
-/** لا جلسةَ تُفتح بمجرد الإثبات: التوكن يُصدر بعد كتابة الكلمة الجديدة. */
-export const resetPassword = (payload: {
-  phone: string;
-  country_code?: CountryCode;
-  verification_token: string;
-  new_password: string;
-}) =>
-  api.post<AuthResponse>("/auth/password-reset", payload, { anonymous: true });
 
 // ------------------------------------------------------------ الأجهزة
 
@@ -1243,9 +1244,6 @@ export const citiesOf = (country: CountryCode) =>
 /** **مدينةُ العمل** — من سؤال المرّة الواحدة لمن سُجّل قبلها. */
 export const setMyCity = (cityId: string) => api.put<Driver>("/drivers/me/city", { city_id: cityId });
 
-/** **تغييرُ كلمة المرور المؤقّتة** (البند ٩، SPEC §١٢٦) */
-export const changeMyPassword = (current_password: string, new_password: string) =>
-  api.put<void>("/account/password", { current_password, new_password });
 
 // ═══════════════════ «كابتن مؤسِّس» (SPEC §١٤٤)
 

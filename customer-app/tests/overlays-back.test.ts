@@ -31,19 +31,17 @@ const PRIMITIVES: Record<string, string[]> = {
 };
 
 /** **ما لا يُغلق بالرجوع بقصد** — فعلٌ يُقصد أو بوّابةٌ لا تُتخطّى. */
-const GATES = "بوّابةٌ لا تُتخطّى بالرجوع (§٩٣-ب): التحديثُ الإلزاميّ · كلمةُ المرور · إعادةُ الموافقة · المدينة";
+const GATES = "بوّابةٌ لا تُتخطّى بالرجوع (§٩٣-ب): التحديثُ الإلزاميّ · إعادةُ الموافقة · المدينة";
 const EXEMPT: Record<string, Record<string, string>> = {
   "admin-panel": { "lib/update-gate.tsx": GATES },
   "driver-app": {
     "lib/update-gate.tsx": GATES,
-    "lib/password-gate.tsx": GATES,
     "lib/reconsent-gate.tsx": GATES,
     "screens/CityAsk.tsx": GATES,
     "screens/t2/OfferT2.tsx": "عرضُ الطلب على الكابتن: رفضُه فعلٌ يُقصد لا رجوعٌ يقع",
   },
   "customer-app": {
     "lib/update-gate.tsx": GATES,
-    "lib/password-gate.tsx": GATES,
     "lib/reconsent-gate.tsx": GATES,
     "lib/city-gate.tsx": GATES,
     "components/ride/DestinationChangeT2.tsx": "وجهةٌ جديدةٌ يقترحها الكابتن: قبولُها أو رفضُها فعلٌ يُقصد",

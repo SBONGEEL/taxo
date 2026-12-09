@@ -1903,5 +1903,12 @@
   "في أيّ مدينة تسكن؟": "Dans quelle ville habitez-vous ?",
   "لا مدنَ متاحةً لدولتك الآن — أعد المحاولة بعد قليل.": "Aucune ville disponible pour votre pays pour le moment — réessayez dans un instant.",
   "لا مدينةَ بهذا الاسم": "Aucune ville de ce nom",
-  "نسألك مرّةً واحدة — لتصلك العروضُ والكباتنُ الأقربُ إليك.": "Nous vous le demandons une seule fois — pour recevoir les offres et les chauffeurs les plus proches."
+  "نسألك مرّةً واحدة — لتصلك العروضُ والكباتنُ الأقربُ إليك.": "Nous vous le demandons une seule fois — pour recevoir les offres et les chauffeurs les plus proches.",
+  "الدخولُ برمز التحقق غير متاح الآن — حاول بعد قليل أو تواصل مع الدعم.": "La connexion par code n’est pas disponible pour le moment — réessayez dans un instant ou contactez l’assistance.",
+  "أرسل رمز الدخول": "Envoyer le code de connexion",
+  "يفتح جلستك المحفوظة على هذا الجهاز. ويبقى بعد تسجيل الخروج، ويُمحى بـ«الدخول بحساب آخر».": "Ouvre votre session enregistrée sur cet appareil. Elle reste après la déconnexion et s’efface avec « Se connecter avec un autre compte ».",
+  "انتهى الدخولُ بالبصمة على هذا الجهاز — ادخل برمزٍ يصل رقمك مرّةً، ويعود بعدها.": "La connexion par empreinte a expiré sur cet appareil — connectez-vous une fois avec le code envoyé à votre numéro, puis elle revient.",
+  "ادخل برقم هاتفك — يصلك رمزٌ لمرّةٍ واحدة.": "Connectez-vous avec votre numéro — vous recevrez un code à usage unique.",
+  "هذا الرقمُ مسجّلٌ لديك في Taxo. ادخل برمزٍ يصل رقمك.": "Ce numéro est déjà inscrit dans Taxo. Connectez-vous avec le code envoyé à votre numéro.",
+  "لك حسابٌ بهذا الرقم في تطبيق TAXO Driver. ادخل برمزٍ يصل رقمك لتضيف ملفّ الراكب إلى حسابك نفسِه.": "Vous avez un compte avec ce numéro dans l’application TAXO Driver. Connectez-vous avec le code envoyé à votre numéro pour ajouter le profil passager à ce même compte."
 }

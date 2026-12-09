@@ -50,6 +50,8 @@ DAY_KEY = "otp:req:day:{phone}"
 REGISTRATION_KEY = "otp:req:signup:{phone}"
 RESEND_KEY = "otp:resend:{phone}"
 RESEND_STEP_KEY = "otp:resend:step:{phone}"
+#: **مهلةُ الإعادة** — ستّون ثانيةً لكلِّ إعادةٍ في كلِّ قناة (التاسع/E ١٤)
+RESEND_SECONDS = 60
 LOCK_KEY = "otp:locked:{phone}"
 
 # مجموعةُ من استنفد اليوم — يقرؤها المشرف. **مفتاحٌ لكل يوم** بعمرِ يومين:
@@ -216,13 +218,11 @@ async def record(
         redis, REGISTRATION_KEY.format(phone=phone), REGISTRATION_TTL_SECONDS
     )
 
-    step = await _bump(redis, RESEND_STEP_KEY.format(phone=phone), window_seconds)
-    delay = min(
-        policy.resend_max_seconds,
-        policy.resend_base_seconds * 2 ** max(0, step - 1),
-    )
-    await redis.set(RESEND_KEY.format(phone=phone), "1", ex=delay)
-    return delay
+    # **٦٠ ثانيةً في كلِّ مكان** (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/E ١٤، SPEC §١٥٤): كلُّ إعادةٍ في التطبيقين وكلِّ القنوات بالمهلة نفسِها،
+    # **والتضاعفُ أُسقط** — والمعدّلُ يبقى في الثلاثة فوق (النافذة واليوم والتسجيل) والانتظارِ بعد الاستنفاد، كما قال الأمر.
+    # وعمودا `resend_base_seconds`/`resend_max_seconds` باقيان في القاعدة (لا هدم)، **ولا يُقرآن** ولا يُعرضان في اللوحة
+    await redis.set(RESEND_KEY.format(phone=phone), "1", ex=RESEND_SECONDS)
+    return RESEND_SECONDS
 
 
 async def _bump(redis: Redis, key: str, ttl: int) -> int:

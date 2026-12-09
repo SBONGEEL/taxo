@@ -21,17 +21,14 @@ import { VerifyCode } from "@/components/t2/VerifyCode";
 import { reopenWelcome } from "@/components/welcome/gate";
 import { useCountryPick } from "@/components/t2/CountryPick";
 import { useAuthCountry, useConfig, useFeature, usePhoneCountry } from "@/lib/config";
-import { confirmError, passwordConditions, passwordError, passwordsReady } from "@/lib/password";
 import { looksComplete, toNational } from "@/lib/phone";
 import { useSession } from "@/lib/session";
 import {
   AuthBlock,
   AuthChoice,
-  AuthConditions,
   AuthInput,
   AuthPage,
   AuthPhone,
-  AuthSecret,
   AuthTitle,
   AuthTop,
   AuthWomenNote,
@@ -63,8 +60,6 @@ export function RegisterScreen() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [gender, setGender] = useState<"male" | "female" | null>(null);
   // **رمزُ الدعوة يُملأ ممّا جاء به** (رابطُ الدعوة أو مُحيلُ التثبيت، `lib/invite.ts`) — ويبقى حقلاً يُمحى ويُغيَّر باليد
   const [invite, setInvite] = useState(() => pendingInvite() ?? "");
@@ -102,8 +97,8 @@ export function RegisterScreen() {
 
   const complete = looksComplete(phone, nationalLength);
   const ready = useMemo(
-    () => complete && name.trim().length >= 2 && passwordsReady(password, confirm) && consentOk,
-    [complete, name, password, confirm, consentOk],
+    () => complete && name.trim().length >= 2 && consentOk,
+    [complete, name, consentOk],
   );
 
   const errorOf = (field: Field) => (failure?.field === field ? failure.message : null);
@@ -119,7 +114,6 @@ export function RegisterScreen() {
         await register({
           phone,
           name: name.trim(),
-          password,
           country_code: country,
           verification_token: verificationToken,
           gender: gender ?? undefined,
@@ -282,29 +276,6 @@ export function RegisterScreen() {
             />
           </AuthBlock>
         ) : null}
-
-        <AuthBlock label={tr("كلمة المرور")} htmlFor="new-password" error={passwordError(password) ?? errorOf("password")}>
-          <AuthSecret
-            id="new-password"
-            name="new-password"
-            autoComplete="new-password"
-            value={password}
-            invalid={Boolean(passwordError(password) ?? errorOf("password"))}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-          <AuthConditions items={passwordConditions(password)} />
-        </AuthBlock>
-
-        <AuthBlock label={tr("تأكيد كلمة المرور")} htmlFor="confirm" error={confirmError(password, confirm)}>
-          <AuthSecret
-            id="confirm"
-            name="confirm"
-            autoComplete="new-password"
-            value={confirm}
-            invalid={Boolean(confirmError(password, confirm))}
-            onChange={(event) => setConfirm(event.target.value)}
-          />
-        </AuthBlock>
 
         {/* **رمزُ الدعوة — اختياريّ** (أمرُ المالك ٢٠٢٦-١١-٠٨): مملوءٌ إن جاء من رابط صديق، ويُكتب باليد إن قيل في مكالمة */}
         <AuthBlock label={tr("رمز الدعوة (اختياري)")} htmlFor="referral-code" error={errorOf("referral_code")}>

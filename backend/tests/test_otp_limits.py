@@ -213,13 +213,13 @@ async def test_exhausting_one_market_does_not_touch_the_other(
 # ------------------------------------------------------------ المهلة والرؤية
 
 
-async def test_the_resend_delay_grows_with_repetition_and_is_capped(
+async def test_the_resend_delay_is_sixty_seconds_every_time(
     session_factory,
 ) -> None:
-    """٣٠ث ← دقيقة ← دقيقتان… ثم تقف عند سقفها.
+    """**ستّون ثانيةً في كلِّ إعادة** (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/E ١٤، SPEC §١٥٤) — والتضاعفُ أُسقط.
 
-    **والسقفُ ليس تجميلاً**: مهلةٌ تتضاعف بلا حدٍّ تبلغ ساعاتٍ فتصير منعاً
-    دائماً **لم يقرّره أحد** — وهو أسوأُ من سقفٍ مكتوب، لأنه لا يُرى في إعداد.
+    **وسياسةٌ قديمةٌ مكتوبةٌ في الصفّ لا تغيّرها**: عمودا الأساس والسقف باقيان في القاعدة (لا هدم) ولا يُقرآن — فيُكتبان هنا
+    بقيمٍ أخرى ويبقى الجوابُ ستّين، وإلا عاد التضاعفُ من صفٍّ لم يلمسه أحد.
     """
     await _policy(
         session_factory,
@@ -238,8 +238,7 @@ async def test_the_resend_delay_grows_with_repetition_and_is_capped(
                 await otp_limits.record(session, redis, JO_PHONE, CountryCode.JO)
             )
 
-    assert seen[:3] == [30, 60, 120]
-    assert all(value <= 120 for value in seen)
+    assert seen == [60] * 5
 
 
 async def test_a_refusal_always_carries_when_to_try_again(session_factory) -> None:

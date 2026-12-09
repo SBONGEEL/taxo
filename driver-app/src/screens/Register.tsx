@@ -29,16 +29,13 @@ import { VerifyCode } from "@/components/t2/VerifyCode";
 import { reopenWelcome } from "@/components/welcome/gate";
 import { useCountryPick } from "@/components/t2/CountryPick";
 import { useAuthCountry, useConfig, usePhoneCountry } from "@/lib/config";
-import { confirmError, passwordConditions, passwordError, passwordsReady } from "@/lib/password";
 import { looksComplete, toE164, toNational } from "@/lib/phone";
 import { useSession } from "@/lib/session";
 import {
   AuthBlock,
-  AuthConditions,
   AuthInput,
   AuthPage,
   AuthPhone,
-  AuthSecret,
   Icon,
 } from "@/taxo2";
 
@@ -90,11 +87,9 @@ export function RegisterScreen() {
     const handed = (location.state as { phone?: string } | null)?.phone ?? "";
     return handed && dialCode !== null ? toNational(handed, dialCode) : handed;
   });
-  const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
   // **المدينةُ مطلوبة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢) — حين للدولة قائمة؛ وبلا قائمةٍ (خادمٌ أقدم) لا يُشترط ما لا يُعرض
   const [city, setCity] = useState("");
-  const [confirmation, setConfirmation] = useState("");
   // **رمزُ الدعوة — اختياريّ** (أمرُ المالك ٢٠٢٦-١١-١٠): بلا حقلٍ لا تُسند دعوةُ كبتنٍ لأحد، ومكافأةُ الداعي وعدٌ لا يُستحقّ
   const [invite, setInvite] = useState("");
   const [touched, setTouched] = useState(false);
@@ -133,7 +128,6 @@ export function RegisterScreen() {
     name.trim().length >= 2 &&
     complete &&
     (cities === null ? false : cities.length === 0 || Boolean(city)) &&
-    passwordsReady(password, confirmation) &&
     consentOk;
 
   const errorOf = (field: Field) => (failure?.field === field ? failure.message : null);
@@ -200,7 +194,6 @@ export function RegisterScreen() {
         await registerAccount({
           phone: e164,
           name: name.trim(),
-          password,
           country_code: country,
           verification_token: verificationToken,
           // **ما وافق عليه بعينه** — لا `true` تستنتج منها الخلفيةُ شيئاً
@@ -346,38 +339,6 @@ export function RegisterScreen() {
               />
             </AuthBlock>
           ) : null}
-
-          {/* **القاعدةُ كما تنشرها الخلفية** (٨–١٢٨ وقائمةُ المنع تفحصها هي) — بنودُها من `/config` لا من نصٍّ هنا */}
-          <AuthBlock
-            label={tr("كلمة المرور")}
-            htmlFor="new-password"
-            error={passwordError(password) ?? errorOf("password")}
-          >
-            <AuthSecret
-              id="new-password"
-              name="new-password"
-              autoComplete="new-password"
-              value={password}
-              invalid={Boolean(passwordError(password) ?? errorOf("password"))}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-            <AuthConditions items={passwordConditions(password)} />
-          </AuthBlock>
-
-          <AuthBlock
-            label={tr("تأكيد كلمة المرور")}
-            htmlFor="confirm-password"
-            error={confirmError(password, confirmation)}
-          >
-            <AuthSecret
-              id="confirm-password"
-              name="confirm-password"
-              autoComplete="new-password"
-              value={confirmation}
-              invalid={Boolean(confirmError(password, confirmation))}
-              onChange={(event) => setConfirmation(event.target.value)}
-            />
-          </AuthBlock>
 
           {/* **رمزُ الدعوة — اختياريّ**: من دعاه زميلٌ يكتب رمزَه، فتُسند الدعوةُ وتُستحقّ مكافأتُها */}
           <AuthBlock label={tr("رمز الدعوة (اختياري)")} htmlFor="referral-code" error={errorOf("referral_code")}>

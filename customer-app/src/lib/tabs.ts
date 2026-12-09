@@ -38,7 +38,6 @@ const COVERING = [
   "/wallet/pay/frame",
   "/login",
   "/register",
-  "/forgot-password",
   "/payments/card/return",
   // **«رحلةٌ لم يكتمل دفعها»** (`design/PAYMENTS-UNCONFIRMED.md` §٦) — صفحةٌ كاملةٌ بين الترحيب والرئيسية، **ومخرجُها «لاحقاً»**
   // في قاعها حيث يطفو الشريط

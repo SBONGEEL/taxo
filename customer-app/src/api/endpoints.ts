@@ -156,7 +156,8 @@ export const acceptPolicies = (app: "rider" | "driver", policy_ids: string[]) =>
 export const register = (payload: {
   phone: string;
   name: string;
-  password: string;
+  /** **لا تُرسل منذ التاسع/A** (SPEC §١٥٤) — يبقى الحقلُ في النوع لأن الخلفيّةَ تقبله من النسخ القديمة. */
+  password?: string;
   country_code: CountryCode;
   verification_token?: string;
   /** إقرارٌ ذاتيّ اختياري (المرحلة 10-ج) — ولا يُخمَّن عمّن تركه. */
@@ -185,27 +186,30 @@ export const login = (phone: string, password: string, countryCode: CountryCode)
     { anonymous: true },
   );
 
-export const startPasswordReset = (
+
+export const verifyMyPhone = (verificationToken: string) =>
+  api.post<User>("/auth/me/verify-phone", { verification_token: verificationToken });
+
+/** **«أرسل رمز الدخول»** (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/A، SPEC §١٥٤) — الجوابُ واحدٌ أكان للرقم حسابٌ أم لا. */
+export const startLoginChallenge = (
   phone: string,
-  countryCode: CountryCode,
+  country_code: CountryCode,
   channel?: OtpChannel,
   email?: string,
 ) =>
   api.post<ChallengeResponse>(
-    "/auth/password-reset/challenge",
-    { phone, country_code: countryCode, channel, email: email || undefined },
+    "/auth/login/otp/challenge",
+    { phone, country_code, channel, email: email || undefined, app: CLIENT_APP },
     { anonymous: true },
   );
 
-export const resetPassword = (payload: {
-  phone: string;
-  country_code: CountryCode;
-  verification_token: string;
-  new_password: string;
-}) => api.post<AuthResponse>("/auth/password-reset", payload, { anonymous: true });
-
-export const verifyMyPhone = (verificationToken: string) =>
-  api.post<User>("/auth/me/verify-phone", { verification_token: verificationToken });
+/** **الدخولُ بالرقم والرمز وحدَهما** — لا كلمةَ مرور (التاسع/A ١–٢). وجوابُه جوابُ `login` نفسُه: جلسةٌ، أو عاملٌ ثانٍ، أو عرضُ إضافة الدور. */
+export const loginWithCode = (phone: string, verification_token: string, country_code: CountryCode) =>
+  api.post<LoginResponse>(
+    "/auth/login/otp",
+    { phone, verification_token, country_code, app: CLIENT_APP },
+    { anonymous: true },
+  );
 
 export const getMe = () => api.get<User>("/auth/me");
 
@@ -1157,9 +1161,6 @@ export const openPlacesTiles = () => `${API_URL}/map/tiles/places/{z}/{x}/{y}.pb
 /** **عروضُ الراكب** (SPEC §١١٤-د) — ما ينطبق عليه بلا رمز، وكوبوناتُ المحلّات الشريكة، وشارةُ «راكب مميّز». والقيمُ كما ضبطها المشرف. */
 export const getMyRiderOffers = () => api.get<MyRiderOffers>("/rider-offers");
 
-/** **تغييرُ كلمة المرور المؤقّتة** (البند ٩، SPEC §١٢٦) */
-export const changeMyPassword = (current_password: string, new_password: string) =>
-  api.put<void>("/account/password", { current_password, new_password });
 
 // ── **مدينةُ الراكب** (البند ١٩، SPEC §١٣١) — سؤالُ المرّة الواحدة
 export const citiesOf = (country: import("@/api/types").CountryCode) =>

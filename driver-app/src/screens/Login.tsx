@@ -1,9 +1,9 @@
-/** الدخول — **C01 «جاهز للطريق؟»** بلغة TAXO 2.0 (Claude Design «TAXO 2.0 - Captain»)، **وكلمةُ مرورٍ دائماً ولا شيء غيرها**.
+/** الدخول — **C01 «جاهز للطريق؟»** بلغة TAXO 2.0 (Claude Design «TAXO 2.0 - Captain»)، **بالرقم والرمز وحدَهما**.
  *
- * «الدخول كلمة مرور دائماً، والـOTP تحقُّقٌ لا دخول» (SPEC القسم 11/1 و12/1، و`DESIGN-DECISIONS.md` بند 1) — **ولا «دخولَ برمزٍ
- * لمرّةٍ واحدة» أينما رُسم** (§٦١-أ): مكانُه يحمل الدخولَ بالبصمة حيث تتاح، وهو الطريقُ الثاني الذي يملكه التطبيقُ فعلاً.
+ * **لا كلمةَ مرور منذ التاسع/A** (أمرُ المالك ٢٠٢٦-١٢-٠٩، SPEC §١٥٤، ويُسقط «الدخولُ كلمةُ مرورٍ دائماً» من §11/1 و§٦١-أ):
+ * الرقمُ ⇐ «أرسل الرمز» ⇐ `VerifyCode` (القناةُ وارتدادُها وعدّادُ الستّين ثانية) ⇐ `POST /auth/login/otp`. والبصمةُ باقيةٌ طريقاً ثانياً.
  *
- * **والمنطقُ كما كان حرفاً**: `POST /auth/login` بالرقم بصيغة E.164 والدولةِ صراحةً، **ولا دخولَ برقمٍ بُني بمفتاحٍ غيرِ منشور**،
+ * **والمنطقُ حول الكلمة كما كان حرفاً**: الرقمُ بصيغة E.164 والدولةِ صراحةً، **ولا دخولَ برقمٍ بُني بمفتاحٍ غيرِ منشور**،
  * وجوابُ «عاملٍ ثانٍ» يُقال لصاحبه ولا تُفتح به جلسة، والبصمةُ بشروطها الثلاثة، ومنتقي الدولة حيث سوقان. **وما تغيّر طبقةُ
  * العرض**: الـX الكبير وعلامةُ TAXO بشارة «كبتن»، **والسببُ تحت حقله** (§٦٢/٢٠) — خطأٌ يسمّي حقلاً يُكتب تحته ويُنقل إليه
  * التركيز، وما لا حقلَ له (حسابٌ موقوف، شبكة) سطرٌ فوق الزرّ.
@@ -14,19 +14,20 @@
  * - **زرُّ الرجوع** ليس في اللوحة: الدخولُ يعود إلى الترحيب (R02 ← R01 في الراكب) — فيقع في سطر العلامة بلغة رأس C02.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
-import type { CountryCode } from "@/api/types";
+import type { CountryCode, LoginResponse, OtpChannel } from "@/api/types";
 import { clearAddRole, pendingAddRole } from "@/lib/add-role";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
-import { enrollRole, login } from "@/api/endpoints";
+import { enrollRole, loginWithCode, startLoginChallenge } from "@/api/endpoints";
+import { VerifyCode } from "@/components/t2/VerifyCode";
 import { reopenWelcome } from "@/components/welcome/gate";
 import { biometryLabel } from "@/lib/biometric";
 import { useCountryPick } from "@/components/t2/CountryPick";
-import { useAuthCountry, usePhoneCountry } from "@/lib/config";
+import { useAuthCountry, useConfig, usePhoneCountry } from "@/lib/config";
 import { looksComplete, toE164, toNational } from "@/lib/phone";
 import { rememberedLogin } from "@/lib/remembered";
 import { useSession } from "@/lib/session";
@@ -35,7 +36,6 @@ import {
   AuthOr,
   AuthPage,
   AuthPhone,
-  AuthSecret,
   AuthTitle,
   Icon,
   Wordmark,
@@ -43,7 +43,7 @@ import {
 
 import "@/components/t2/captain-auth.css"; import { tr } from "@/lib/i18n";
 
-type Failure = { field: "phone" | "password" | null; message: string };
+type Failure = { field: "phone" | null; message: string };
 
 export function LoginScreen() {
   const navigate = useNavigate();
@@ -75,7 +75,17 @@ export function LoginScreen() {
     pendingApplied.current = true;
     setPhone((held) => held || toNational(pending.phone, dialCode));
   }, [pending, country, countries, dialCode, setCountry]);
-  const [password, setPassword] = useState("");
+  // **خطوتان**: الرقمُ ثمّ الرمز — كالتسجيل حرفاً (`VerifyCode`)
+  const [step, setStep] = useState<"phone" | "verify">("phone");
+  const { config } = useConfig();
+  const entry = config?.countries.find((item) => item.country_code === country);
+  const method = entry?.verification ?? config?.auth.verification ?? "none";
+  const otpLength = entry?.otp_length ?? config?.auth.otp_length ?? null;
+  const e164 = dialCode === null ? "" : toE164(phone, dialCode);
+  const requestChallenge = useCallback(
+    (channel?: OtpChannel) => startLoginChallenge(e164, country, channel),
+    [e164, country],
+  );
   const [touched, setTouched] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
   // **الرقمُ نفسُه في التطبيق الآخر** (SPEC §21.6): كلمةُ المرور صحيحة، والخلفيةُ تعرض إضافةَ هذا الملفّ إلى الحساب نفسِه برمز
@@ -104,7 +114,7 @@ export function LoginScreen() {
     void signInAsAnother().then(() => {
       setRemembered(null);
       setPhone("");
-      setPassword("");
+      setStep("phone");
     });
   }
 
@@ -114,20 +124,27 @@ export function LoginScreen() {
       ? tr("الرقم ناقص — {0} أرقام بعد +{1}.", { 0: nationalLength, 1: dialCode })
       : null;
 
-  async function submit(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || !complete || !password) {
+    if (busy || !complete) {
       setTouched(true);
       return;
     }
+    setFailure(null);
+    // **بلا مُحقِّقٍ لا دخول** — الخلفيّةُ ترفض أيضاً (`VerificationUnavailable`)، والسببُ يُقال هنا قبل أن يُضغط شيء
+    if (dialCode === null || method === "none") {
+      setFailure({ field: null, message: tr("الدخولُ برمز التحقق غير متاح الآن — حاول بعد قليل أو تواصل مع الدعم.") });
+      return;
+    }
+    setStep("verify");
+  }
+
+  async function signInWithCode(verificationToken: string) {
     setBusy(true);
     setFailure(null);
     try {
       // يُرسل E.164 ومعه الدولة صراحةً: لا استنتاجَ ولا التباس
-      // **ولا دخولَ برقمٍ بُني بمفتاحٍ غيرِ منشور**: يرتدّ «رقمٌ غير
-      // مسجَّل» عن حسابٍ قائم، فيُقرأ الحسابُ محذوفاً ويُنشأ ثانٍ عليه
-      if (dialCode === null) throw new Error(tr("مفتاح الدولة غير متاح"));
-      const response = await login(toE164(phone, dialCode), password, country);
+      const response: LoginResponse = await loginWithCode(e164, verificationToken, country);
       // **جوابان لا جواب**: حسابٌ يحمل عاملاً ثانياً يعود بلا توكن (12-د).
       // ولا يُسجَّل عاملٌ إلا لحسابات اللوحة (`SecuritySelfUser`)، فهذا الجواب
       // هنا يعني حساب طاقمٍ يحاول الدخول من تطبيقٍ ليس له — ويُقال له ذلك
@@ -152,10 +169,10 @@ export function LoginScreen() {
         return;
       }
       if (caught instanceof ApiError) {
-        const field = caught.field("field");
-        const at = field === "phone" || field === "password" ? field : null;
-        setFailure({ field: at, message: caught.message });
-        if (at) document.getElementById(at)?.focus();
+        // **رمزٌ مرفوضٌ يبقى في خطوة الرمز** ويُقال فوق الخانات؛ وما عداه (لا حساب، موقوف) يعود إلى الرقم ويُقال تحته
+        const codeError = caught.code === "invalid_otp" || caught.code === "rate_limited" || caught.field("field") === "verification_token";
+        if (!codeError) setStep("phone");
+        setFailure({ field: codeError ? null : caught.field("field") === "phone" ? "phone" : null, message: caught.message });
       } else {
         setFailure({ field: null, message: tr("تعذّر تسجيل الدخول — أعد المحاولة") });
       }
@@ -178,6 +195,44 @@ export function LoginScreen() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (step === "verify") {
+    return (
+      <div className="cap-auth cap-login scr">
+        <AuthPage>
+          <VerifyCode
+            top={
+              <div className="cap-brand">
+                <button type="button" className="t2-auth-back" onClick={() => setStep("phone")} aria-label={tr("رجوع")}>
+                  <Icon name="arrow_forward" />
+                </button>
+                <Wordmark size={26} />
+                <span className="cap-pill">{tr("كابتن")}</span>
+              </div>
+            }
+            phone={e164}
+            method={method}
+            otpLength={otpLength}
+            requestChallenge={requestChallenge}
+            onProven={(token) => void signInWithCode(token)}
+            onBack={() => setStep("phone")}
+            note={tr("رمزٌ لمرّةٍ واحدة — وتبقى داخلاً حتى تخرج بنفسك.")}
+            outerError={failure?.field === null ? failure.message : null}
+            busy={busy}
+          />
+          {offer ? (
+            <div className="t2-auth-banner t2-auth-banner--info" role="status">
+              <Icon name="info" />
+              <span>{tr("رقمُك مسجّلٌ في التطبيق الآخر. أضِف هذا الملفّ إلى حسابك نفسِه — رقمٌ واحد، ومحفظةٌ منفصلةٌ لكلِّ ملفّ.")}</span>
+              <button type="button" className="t2-tlink accent" onClick={() => void addProfile()} disabled={busy}>
+                {tr("أضف ملفّ الكابتن إلى حسابي")}
+              </button>
+            </div>
+          ) : null}
+        </AuthPage>
+      </div>
+    );
   }
 
   return (
@@ -233,29 +288,10 @@ export function LoginScreen() {
             {pick.sheet}
           </AuthBlock>
 
-          <AuthBlock
-            label={tr("كلمة المرور")}
-            htmlFor="password"
-            error={failure?.field === "password" ? failure.message : null}
-          >
-            <AuthSecret
-              id="password"
-              name="password"
-              autoComplete="current-password"
-              value={password}
-              invalid={failure?.field === "password"}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </AuthBlock>
-
-          <Link to="/forgot-password" className="t2-auth-link t2-auth-forgot">
-            {tr("نسيت كلمة المرور؟")}
-          </Link>
-
           {pending && !offer ? (
             <div className="t2-auth-banner t2-auth-banner--info" role="status">
               <Icon name="info" />
-              <span>{pending.reason === "registered" ? tr("هذا الرقمُ مسجّلٌ لديك في تطبيق الكابتن. أدخل كلمة مرورك — بلا رمز تحقّق.") : tr("لك حسابٌ بهذا الرقم في تطبيق Taxo. أدخل كلمة مرورك لتضيف ملفّ الكابتن إلى حسابك نفسِه — بلا رمز تحقّق.")}</span>
+              <span>{pending.reason === "registered" ? tr("هذا الرقمُ مسجّلٌ لديك في تطبيق الكابتن. ادخل برمزٍ يصل رقمك.") : tr("لك حسابٌ بهذا الرقم في تطبيق Taxo. ادخل برمزٍ يصل رقمك لتضيف ملفّ الكابتن إلى حسابك نفسِه.")}</span>
             </div>
           ) : null}
 
@@ -279,8 +315,8 @@ export function LoginScreen() {
           <div className="t2-auth-push" />
 
           <div className="t2-auth-actions">
-            <button type="submit" className="t2-button primary" disabled={busy || !complete || !password}>
-              {busy ? tr("لحظة…") : tr("دخول")}
+            <button type="submit" className="t2-button primary" disabled={busy || !complete}>
+              {busy ? tr("لحظة…") : tr("أرسل رمز الدخول")}
             </button>
 
             {/* **الزرُّ لا يُرسم إلا بثلاثة مجتمعة** (قرارُ المالك): جهازٌ أصليّ ·
@@ -301,7 +337,7 @@ export function LoginScreen() {
                     void signInWithBiometry()
                       .catch((caught: unknown) => {
                         // **يُقال ما وقع لا «تعذّر الدخول»**: بصمةٌ مرفوضةٌ غيرُ
-                        // جلسةٍ منتهية، والثاني يعني «اكتب كلمتك» والأول «أعد إصبعك»
+                        // جلسةٍ منتهية، والثاني يعني «ادخل برمز» والأول «أعد إصبعك»
                         setFailure({
                           field: null,
                           message: caught instanceof Error ? caught.message : tr("تعذّر الدخول بالبصمة"),

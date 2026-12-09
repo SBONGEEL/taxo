@@ -72,12 +72,11 @@ async def test_validation_error_names_the_field(client: AsyncClient) -> None:
     assert_contract(body)
     assert body["code"] == "validation_error"
     assert body["field"] == "phone"
-    # وبقيةُ الحقول تُرسل معاً ليُعلَّم كلُّها في دفعةٍ واحدة
-    assert {item["field"] for item in body["errors"]} >= {
-        "name",
-        "password",
-        "country_code",
-    }
+    # وبقيةُ الحقول تُرسل معاً ليُعلَّم كلُّها في دفعةٍ واحدة — **وكلمةُ المرور ليست منها منذ التاسع/A** (SPEC §١٥٤): اختياريّةٌ
+    # في التسجيل، فلا تُعلَّم ناقصةً ولو غابت
+    fields = {item["field"] for item in body["errors"]}
+    assert fields >= {"name", "country_code"}
+    assert "password" not in fields
 
 
 async def test_unknown_route_is_arabic_and_shaped(client: AsyncClient) -> None:

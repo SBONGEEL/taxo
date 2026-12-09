@@ -21,7 +21,9 @@ Password = Field(min_length=8, max_length=128)
 class RegisterRequest(BaseModel):
     phone: str = Field(min_length=6, max_length=20, examples=["0791234567"])
     name: str = Field(min_length=2, max_length=120)
-    password: str = Password
+    # **اختياريّةٌ منذ التاسع/A** (أمرُ المالك ٢٠٢٦-١٢-٠٩، SPEC §١٥٤): التطبيقان الجديدان يسجّلان بالرقم والرمز وحدَهما فلا تُرسل،
+    # **والنسخُ القائمةُ في المتاجر ما زالت ترسلها** فتُقبل وتُفحص بسياستها كما كانت
+    password: str | None = Field(default=None, min_length=8, max_length=128)
     country_code: CountryCode
     # التسجيل الذاتي للركاب والكباتن فقط — حسابات admin/support تُنشأ من اللوحة
     role: Literal[UserRole.RIDER, UserRole.DRIVER] = UserRole.RIDER
@@ -123,6 +125,19 @@ class LoginRequest(BaseModel):
     # **أيُّ تطبيقٍ يطلب** (`core/app_scope.py`، قرارُ المالك 2026-08-15):
     # كلُّ تطبيقٍ لدوره وحدَه. وغيابُه يمرّ — دعوى تضييقٍ لا توسيع
     app: ClientApp | None = None
+
+
+class OtpLoginRequest(BaseModel):
+    """**الدخولُ بالرقم والرمز وحدَهما** (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/A ١–٢، SPEC §١٥٤) — للراكب والكبتن.
+
+    الرمزُ يُطلب من `POST /auth/login/otp/challenge` ويُثبَت كما يُثبَت في التسجيل والاستعادة (`verification.verify`
+    بالرقم ونوعِ الحساب)، **ولا كلمةَ مرورٍ في هذا الباب**. والموظّفون لا يدخلون منه (`app_scope.guard`).
+    """
+
+    phone: str = Field(min_length=6, max_length=20)
+    country_code: CountryCode | None = None
+    verification_token: str = VerificationToken
+    app: ClientApp
 
 
 class ChallengeRequest(BaseModel):

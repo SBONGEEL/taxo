@@ -271,7 +271,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (caught instanceof ApiError && caught.status === 401) {
         await forgetDeviceSecret();
         await refreshBiometry();
-        throw new Error(tr("انتهى الدخولُ بالبصمة على هذا الجهاز — ادخل بكلمة المرور مرّةً، ويعود بعدها."));
+        throw new Error(tr("انتهى الدخولُ بالبصمة على هذا الجهاز — ادخل برمزٍ يصل رقمك مرّةً، ويعود بعدها."));
       }
       throw caught;
     }
