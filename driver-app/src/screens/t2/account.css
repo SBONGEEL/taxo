@@ -775,7 +775,7 @@ html.light .t2-gar-grid .t2-store-tag:not(.ok) { color: var(--t2-muted); }
 .t2-fd-slide.card img { border-radius: 0; }
 .t2-fd-dots { display: flex; justify-content: center; gap: 6px; margin-top: 12px; padding: 0 12px; flex-wrap: wrap; }
 .t2-fd-dots button { min-height: 32px; padding: 4px 12px; border: 1px solid rgba(220, 222, 228, 0.22); border-radius: 999px; background: transparent; color: #b9bcc3; font: inherit; font-size: 13px; font-weight: 600; line-height: 1.4; cursor: pointer; }
-.t2-fd-dots button.on { border-color: #ff6a2f; color: #f2f3f5; background: rgba(255, 106, 47, 0.14); }
+.t2-fd-dots button.on { border-color: #ff6a2f; color: #f2f3f5; background: #2d1812; }
 .t2-fd-actions { display: flex; flex-direction: column; gap: 10px; margin: 0 0 8px; }
 .t2-fd-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 16px; border-radius: 16px; font: inherit; font-size: 16px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; }
 .t2-fd-btn.primary { border: 0; background: var(--t2-accent); color: var(--t2-on-accent); box-shadow: 0 6px 18px rgba(255, 106, 47, 0.32); }
