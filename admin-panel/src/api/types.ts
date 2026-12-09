@@ -3692,6 +3692,8 @@ export interface MarketRow {
   active_rides: number;
   currency: Currency;
   currency_label: string;
+  /** **الحدُّ الأدنى لعمر الكبتن الجديد** (SPEC §١٦١) — `null` = لا حدّ (الافتراض) */
+  min_captain_age?: number | null;
 }
 
 export interface BorderAllowanceRow {

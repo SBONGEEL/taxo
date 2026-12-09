@@ -7,6 +7,8 @@ import "./tokens.css";
 import "./primitives.css";
 
 export {
+  AuthAvatar,
+  AuthBirth,
   AuthBlock,
   AuthChoice,
   AuthCode,
@@ -15,12 +17,15 @@ export {
   AuthCountrySheet,
   AuthError,
   AuthInput,
+  AuthKeypad,
   AuthOr,
   AuthPage,
   AuthPhone,
+  AuthPlate,
   AuthSecret,
   AuthTitle,
   AuthTop,
+  AuthWelcome,
   AuthWomenNote,
 } from "./Auth";
 export type { AuthCountryOption } from "./Auth";

@@ -168,6 +168,8 @@ export const register = (payload: {
   referral_code?: string;
   /** **رمزُ رابط التتبّع** (§١٤١) — من أين جاء، والخلفيّةُ تُهمل المجهول. */
   source?: string;
+  /** **تاريخُ الميلاد** «YYYY-MM-DD» (الأمرُ الثالثَ عشر، SPEC §١٦١) — للكبتن إلزاميٌّ في الشاشة، وللراكب اختياريّ. */
+  date_of_birth?: string;
 }) => api.post<AuthResponse>("/auth/register", { ...payload, role: "rider", app: CLIENT_APP }, { anonymous: true });
 
 /** **التطبيقُ يُعلن نفسَه في كل بابٍ يُصدر جلسة** (`core/app_scope.py`).

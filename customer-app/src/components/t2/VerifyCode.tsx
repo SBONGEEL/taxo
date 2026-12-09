@@ -15,7 +15,7 @@ import { firebaseConfigOf, useConfig } from "@/lib/config";
 import { startPhoneVerification, type PhoneChallenge } from "@/lib/firebase";
 import { toE164 } from "@/lib/phone";
 import { smsAutofillFor, useSmsConsent } from "@/lib/sms-consent";
-import { AuthCode, AuthError, AuthPage, AuthTitle, AuthTop, Icon } from "@/taxo2"; import { tr } from "@/lib/i18n";
+import { AuthCode, AuthError, AuthKeypad, AuthPage, AuthTitle, AuthTop, Icon } from "@/taxo2"; import { tr } from "@/lib/i18n";
 
 const RECAPTCHA_CONTAINER = "taxo-recaptcha";
 
@@ -35,7 +35,7 @@ const FALLBACK_LABEL: Record<string, string> = {
 function clock(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
-  return `${m}:${String(s).padStart(2, "0")}`;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
 interface Props {
@@ -51,8 +51,8 @@ interface Props {
   onBack: () => void;
   /** السهمُ أعلى الشاشة — **يغادر المصادقةَ** (مخرجان مختلفان، كما في `PhoneVerification`). */
   onLeave?: () => void;
-  step: number;
-  total: number;
+  step?: number;
+  total?: number;
   /** الزرُّ في آخرها — «تحقق» في التسجيل، و«تغيير كلمة المرور» في الاستعادة. */
   submitLabel?: string;
   /** خطأُ الخطوة التالية (الإنشاء أو التغيير) — يُعرض هنا لأنها هي التي تُرى. */
@@ -139,8 +139,19 @@ export function VerifyCode({
     return () => window.clearTimeout(timer);
   }, [cooldown]);
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
+  // **يُرسل وحدَه حين يكتمل** (الأمرُ الثالثَ عشر: لا زرَّ تحت لوحة الأرقام في المرجع) — مرّةً لكلِّ رمزٍ مكتمل، فخطأٌ لا يعيد الإرسالَ نفسَه
+  const autoSent = useRef("");
+  useEffect(() => {
+    if (code.length < digits) autoSent.current = "";
+    if (code.length === digits && code !== autoSent.current && !sending && !checking && !busy) {
+      autoSent.current = code;
+      void submit();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, digits, sending, checking, busy]);
+
+  async function submit(event?: React.FormEvent) {
+    event?.preventDefault();
     if (code.length < digits || sending || checking || busy) return;
     setChecking(true);
     setError(null);
@@ -165,7 +176,7 @@ export function VerifyCode({
       <AuthTop onBack={onLeave ?? onBack} step={step} total={total} />
       <AuthTitle
         step
-        title={tr("أدخل رمز التحقق")}
+        title={tr("رمز التحقق")}
         sub={
           <>
             {channel && CHANNEL_LABEL[channel] ? tr("أرسلنا رمزاً {0} من {1} أرقام إلى ", { 0: CHANNEL_LABEL[channel], 1: digits }) : tr("أرسلنا رمزاً من {0} أرقام إلى ", { 0: digits })}
@@ -177,14 +188,16 @@ export function VerifyCode({
         }
       />
       <form onSubmit={submit} className="t2-auth-form step code" noValidate>
-        <AuthCode length={digits} value={code} onChange={setCode} invalid={Boolean(shown)} disabled={sending} />
+        <AuthCode length={digits} value={code} onChange={setCode} invalid={Boolean(shown)} disabled={sending} keypad />
         <AuthError message={shown} />
 
         <div className="t2-auth-resend">
-          <Icon name="schedule" />
-          {cooldown > 0 ? (
+          <Icon name="refresh" />
+          {sending ? (
+            <span>{tr("جارٍ إرسال الرمز…")}</span>
+          ) : cooldown > 0 ? (
             <span>
-              {tr("إعادة الإرسال بعد")}{" "}<strong>{clock(cooldown)}</strong>
+              {tr("إعادة الإرسال خلال")}{" "}<strong>{clock(cooldown)}</strong>
             </span>
           ) : (
             <button type="button" onClick={() => void send()} disabled={sending}>
@@ -196,8 +209,21 @@ export function VerifyCode({
         {/* عنصرٌ فارغ يعلّق عليه reCAPTCHA نفسه — غير مرئي ولازم للحزمة */}
         <div id={RECAPTCHA_CONTAINER} />
 
+        {/* **لوحةُ الأرقام داخل التطبيق** (الأمرُ الثالثَ عشر) — والملءُ الآليُّ باقٍ في `AuthCode` */}
+        <AuthKeypad
+          onDigit={(digit) => setCode((current) => (current + digit).slice(0, digits))}
+          onDelete={() => setCode((current) => current.slice(0, -1))}
+          disabled={sending || checking || busy}
+        />
+        {checking || busy ? (
+          <p className="t2-auth-hint t2-auth-checking" role="status">
+            {tr("لحظة…")}
+          </p>
+        ) : null}
+
         <div className="t2-auth-actions">
-          <button type="submit" className="t2-button primary" disabled={code.length < digits || sending || checking || busy}>
+          {/* **الإرسالُ وحدَه عند الاكتمال** — والزرُّ باقٍ لقارئ الشاشة ولـEnter، مخفيٌّ بصريّاً كالمرجع */}
+          <button type="submit" className="t2-button primary t2-auth-sr" disabled={code.length < digits || sending || checking || busy}>
             {checking || busy ? tr("لحظة…") : submitLabel}
           </button>
           {fallback ? (

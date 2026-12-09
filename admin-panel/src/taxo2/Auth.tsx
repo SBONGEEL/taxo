@@ -8,6 +8,7 @@ import type { InputHTMLAttributes, ReactNode } from "react";
 
 import { Flag } from "./Flag";
 import { Icon } from "./Icon";
+import { Wordmark } from "./Wordmark";
 import "./auth.css"; import { tr } from "@/lib/i18n";
 import { useBackLayer } from "@/lib/back-layers";
 
@@ -57,7 +58,8 @@ export function AuthTop({ onBack, step, total }: { onBack?: () => void; step?: n
     <div className="t2-auth-top">
       {onBack ? (
         <button type="button" className="t2-auth-back" onClick={onBack} aria-label={tr("رجوع")}>
-          <Icon name="arrow_forward" />
+          {/* **شيفرونٌ كالمرجع** (الأمرُ الثالثَ عشر) — ويتّجه مع اللغة: يميناً في العربيّة */}
+          <Icon name="chevron_right" className="t2-icon-dir" />
         </button>
       ) : null}
       {step && total ? (
@@ -104,16 +106,19 @@ export function AuthBlock({
   error,
   hint,
   children,
+  inside = false,
 }: {
   label: string;
   htmlFor?: string;
   error?: string | null;
   hint?: ReactNode;
   children: ReactNode;
+  /** **التسميةُ داخل الحقل** (الأمرُ الثالثَ عشر): تبقى لقارئ الشاشة وتُخفى بصريّاً، والنائبُ يقولها */
+  inside?: boolean;
 }) {
   return (
     <div className="t2-auth-block">
-      <label className="t2-auth-label" htmlFor={htmlFor}>
+      <label className={inside ? "t2-auth-label t2-auth-sr" : "t2-auth-label"} htmlFor={htmlFor}>
         {label}
       </label>
       {children}
@@ -125,13 +130,17 @@ export function AuthBlock({
 type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className"> & { invalid?: boolean };
 
 /** جوفٌ نصيّ. */
-export function AuthInput({ invalid, ...input }: InputProps) {
+export function AuthInput({ invalid, icon, ...input }: InputProps & { icon?: string }) {
   return (
     <div className={invalid ? "t2-auth-field error" : "t2-auth-field"}>
+      {icon ? <Icon name={icon} className="t2-auth-lead" /> : null}
       <input aria-invalid={invalid || undefined} {...input} />
     </div>
   );
 }
+
+/** **نائبُ حقل الرقم** (الأمرُ الثالثَ عشر — المرجعُ يُظهر رقماً مثالاً): شكلُ الرقم الوطنيّ لكلِّ مفتاحٍ منشور. */
+const SAMPLE_NUMBER: Record<string, string> = { "962": "791234567", "218": "912345678", "213": "551234567" };
 
 /** الهاتف: «+962 | 79 555 01» من اليسار كما رُسم، **وعلامةُ صحّةٍ حين يكتمل** (R03).
  *
@@ -176,7 +185,14 @@ export function AuthPhone({
         <span className="t2-auth-dial">+{dial ?? ""}</span>
       )}
       <span className="t2-auth-sep" aria-hidden="true" />
-      <input inputMode="tel" autoComplete="tel-national" aria-invalid={invalid || undefined} {...input} />
+      {/* **رقمٌ مثالٌ نائباً** كالمرجع — بطول الدولة وشكلها، ولا يُرسل شيئاً؛ ومن مرّر نائبَه غلب */}
+      <input
+        inputMode="tel"
+        autoComplete="tel-national"
+        aria-invalid={invalid || undefined}
+        placeholder={dial ? SAMPLE_NUMBER[dial] : undefined}
+        {...input}
+      />
       {valid ? <Icon name="check_circle" fill className="t2-auth-ok" /> : null}
     </div>
   );
@@ -468,6 +484,7 @@ export function AuthCode({
   invalid,
   disabled,
   autoFocus = true,
+  keypad = false,
 }: {
   length: number;
   value: string;
@@ -475,12 +492,29 @@ export function AuthCode({
   invalid?: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
+  /** **مع لوحة الأرقام داخل التطبيق** (`AuthKeypad`، الأمرُ الثالثَ عشر): لا تركيزَ آليّ — فلا تُغطّي لوحةُ النظام لوحتَنا. **والملءُ الآليُّ باقٍ**:
+   *  الحقلُ نفسُه `one-time-code` ولمسةٌ على الخانات تفتح لوحةَ النظام باقتراحها، و**WebOTP** يملأ رسالةَ SMS حيث يدعمه المتصفّح */
+  keypad?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
   useEffect(() => {
-    if (autoFocus) input.current?.focus();
-  }, [autoFocus]);
+    if (autoFocus && !keypad) input.current?.focus();
+  }, [autoFocus, keypad]);
+  useEffect(() => {
+    if (!keypad || disabled || typeof window === "undefined" || !("OTPCredential" in window)) return;
+    const abort = new AbortController();
+    const otp = { transport: ["sms"] };
+    (navigator.credentials.get({ otp, signal: abort.signal } as CredentialRequestOptions) as Promise<(Credential & { code?: string }) | null>)
+      .then((found) => {
+        const digits = (found?.code ?? "").replace(/\D/g, "").slice(0, length);
+        if (digits) onChange(digits);
+      })
+      .catch(() => undefined);
+    return () => abort.abort();
+    // `onChange` يتغيّر مع كلِّ رسم — والطلبُ واحدٌ ما دامت الشاشة
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keypad, disabled, length]);
   const classes = ["t2-auth-code", length <= 4 ? "four" : null, invalid ? "error" : null].filter(Boolean).join(" ");
   return (
     <div className={classes} onClick={() => input.current?.focus()}>
@@ -509,4 +543,279 @@ export function AuthCode({
 /** «أو» بين خطّين (R02). */
 export function AuthOr() {
   return <div className="t2-auth-or">{tr("أو")}</div>;
+}
+
+/** **لوحةُ الأرقام داخل التطبيق** (الأمرُ الثالثَ عشر، شاشةُ «رمز التحقق» في المرجع): بلاطاتٌ مستديرةٌ ٣×٤ والحذفُ في آخرها.
+ *  **من اليسار كالأرقام** (`dir=ltr`)، وكلُّ بلاطةٍ زرٌّ بهدف لمسٍ ≥ ٤٨. */
+export function AuthKeypad({
+  onDigit,
+  onDelete,
+  disabled,
+}: {
+  onDigit: (digit: string) => void;
+  onDelete: () => void;
+  disabled?: boolean;
+}) {
+  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"];
+  return (
+    <div className="t2-auth-keypad" dir="ltr" role="group" aria-label={tr("لوحة الأرقام")}>
+      {keys.map((key, index) =>
+        key === "" ? (
+          <span key={index} aria-hidden="true" />
+        ) : key === "del" ? (
+          <button key={index} type="button" className="del" onClick={onDelete} disabled={disabled} aria-label={tr("حذف")}>
+            <Icon name="backspace" />
+          </button>
+        ) : (
+          <button key={index} type="button" onClick={() => onDigit(key)} disabled={disabled}>
+            {key}
+          </button>
+        ),
+      )}
+    </div>
+  );
+}
+
+/** **دائرةُ الصورة الشخصيّة** (الأمرُ الثالثَ عشر، «بياناتك الشخصية»): حلقةٌ برتقاليّةٌ وشارةُ كاميرا، والملفُّ يُختار هنا ويُرفع بعد فتح الحساب
+ *  (الشاشةُ تملك الرفع). **`required`** للكبتن (وثيقةُ `profile_photo`)، واختياريّةٌ للراكب — والوسمُ تحتها يقول أيَّهما. */
+export function AuthAvatar({
+  file,
+  onPick,
+  required,
+  invalid,
+}: {
+  file: File | null;
+  onPick: (file: File | null) => void;
+  required: boolean;
+  invalid?: boolean;
+}) {
+  const picker = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return (
+    <div className={invalid ? "t2-auth-avatar error" : "t2-auth-avatar"}>
+      <button
+        type="button"
+        className="t2-auth-avatar-ring"
+        onClick={() => picker.current?.click()}
+        aria-label={file ? tr("غيّر الصورة الشخصية") : tr("أضف صورتك الشخصية")}
+      >
+        <span className="t2-auth-avatar-face">
+          {preview ? <img src={preview} alt="" /> : <Icon name="person" fill />}
+        </span>
+        <span className="t2-auth-avatar-cam" aria-hidden="true">
+          <Icon name="photo_camera" fill />
+        </span>
+      </button>
+      <span className="t2-auth-avatar-tag">{required ? tr("الصورة الشخصية · مطلوبة") : tr("الصورة الشخصية · اختياري")}</span>
+      <input
+        ref={picker}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(event) => {
+          onPick(event.target.files?.[0] ?? null);
+          event.target.value = "";
+        }}
+      />
+    </div>
+  );
+}
+
+/** «2001-05-14» ← «14/05/2001» — أرقامٌ لاتينيّةٌ من اليسار (§٦٢/٢٠). */
+function birthFace(value: string): string {
+  const [y, m, d] = value.split("-");
+  return y && m && d ? `${d}/${m}/${y}` : value;
+}
+
+/** **تاريخُ الميلاد** (الأمرُ الثالثَ عشر): حقلٌ بأيقونة تقويمٍ وتسميةٍ داخله وسهمٍ، **ومنتقي النظام نفسُه** (`showPicker`) — والحقلُ الأصليُّ
+ *  مخفيٌّ بصريّاً لا مُزال، كـ`DateField` (لا «ةنس/رهش/موي» معكوسة). */
+export function AuthBirth({
+  id,
+  value,
+  onChange,
+  optional,
+  invalid,
+}: {
+  id: string;
+  value: string;
+  onChange: (next: string) => void;
+  optional: boolean;
+  invalid?: boolean;
+}) {
+  const native = useRef<HTMLInputElement>(null);
+  const today = new Date();
+  const max = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const label = optional ? tr("تاريخ الميلاد (اختياري)") : tr("تاريخ الميلاد");
+  function open() {
+    const input = native.current;
+    if (!input) return;
+    try {
+      input.showPicker();
+    } catch {
+      input.focus();
+      input.click();
+    }
+  }
+  return (
+    <div className={invalid ? "t2-auth-field t2-auth-pick error" : "t2-auth-field t2-auth-pick"}>
+      <button
+        type="button"
+        id={id}
+        className="t2-auth-pick-btn"
+        onClick={open}
+        aria-label={value ? `${label}: ${birthFace(value)}` : label}
+      >
+        <Icon name="calendar_month" className="t2-auth-lead" />
+        <span className="t2-auth-pick-main">
+          <span className="t2-auth-pick-label">{label}</span>
+          <span className={value ? "t2-auth-pick-value" : "t2-auth-pick-value empty"} dir={value ? "ltr" : undefined}>
+            {value ? birthFace(value) : tr("اختر التاريخ")}
+          </span>
+        </span>
+        <Icon name="expand_more" className="t2-auth-pick-chev" />
+      </button>
+      <input
+        ref={native}
+        className="t2-auth-native"
+        type="date"
+        tabIndex={-1}
+        aria-hidden="true"
+        min="1900-01-01"
+        max={max}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
+  );
+}
+
+/** **حقلُ اللوحة مقسوماً بعلم الدولة** (الأمرُ الثالثَ عشر، «بيانات المركبة»): أجزاءٌ قصيرةٌ من اليسار بينها «-»، والعلمُ في أوّلها.
+ *  **ويُحفظ نصّاً واحداً** («5-12345») كما كان — لا عقدَ يتغيّر؛ وقيمةٌ قديمةٌ بلا «-» تُقرأ في الجزء الأخير كاملةً فلا يضيع منها حرف. */
+export function AuthPlate({
+  id,
+  value,
+  onChange,
+  parts,
+  country,
+  invalid,
+}: {
+  id: string;
+  value: string;
+  onChange: (next: string) => void;
+  /** أطوالُ الأجزاء من اليسار — مثلاً `[2, 6]` */
+  parts: number[];
+  country: { code: string; name: string };
+  invalid?: boolean;
+}) {
+  const raw = value.split("-");
+  const pieces =
+    raw.length === parts.length ? raw : [...Array(Math.max(0, parts.length - 1)).fill(""), value.replace(/-/g, "")];
+  function set(index: number, next: string) {
+    const copy = [...pieces];
+    copy[index] = next.replace(/[^0-9A-Za-z\u0600-\u06FF]/g, "").slice(0, parts[index] + 2);
+    onChange(copy.every((piece) => piece === "") ? "" : copy.join("-"));
+  }
+  return (
+    <div className={invalid ? "t2-auth-field t2-auth-plate error" : "t2-auth-field t2-auth-plate"} dir="ltr">
+      {parts.map((width, index) => (
+        <span key={index} className="t2-auth-plate-part" style={{ flex: `${width} 1 0` }}>
+          {index > 0 ? <span className="t2-auth-plate-dash" aria-hidden="true">-</span> : null}
+          <input
+            id={index === 0 ? id : undefined}
+            name={index === 0 ? id : undefined}
+            inputMode="text"
+            autoCapitalize="characters"
+            aria-label={tr("رقم اللوحة — الجزء {0} من {1}", { 0: index + 1, 1: parts.length })}
+            aria-invalid={invalid || undefined}
+            value={pieces[index] ?? ""}
+            onChange={(event) => set(index, event.target.value)}
+          />
+        </span>
+      ))}
+      <Flag code={country.code} label={country.name} size={24} />
+    </div>
+  );
+}
+
+/** **الترحيب** (الأمرُ الثالثَ عشر، الشاشةُ الأولى في المرجع): الشعارُ أعلى، طريقٌ منحنٍ مضيءٌ بدبّوس، «انطلق مع» و**TAXO** كبيراً، سطران،
+ *  حبّةُ «ابدأ التسجيل» ورابطُ «لدي حساب بالفعل» — **وقوسٌ في الركن**. عرضٌ وحدَه: الشاشةُ تملك الوجهات. */
+export function AuthWelcome({
+  sub,
+  onStart,
+  onLogin,
+  extra,
+}: {
+  sub: [string, string];
+  onStart: () => void;
+  onLogin: () => void;
+  /** ما يبقى من الشاشة السابقة ولا يُحذف (تجربةُ الضيف) — سطرٌ صغيرٌ تحت الرابط */
+  extra?: ReactNode;
+}) {
+  return (
+    <div className="t2 t2-night t2-auth t2-auth-mood t2-auth-welcome">
+      <svg className="t2-auth-welcome-swoosh" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="t2wsw" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ffb547" />
+            <stop offset="1" stopColor="#ff6a33" />
+          </linearGradient>
+        </defs>
+        <path d="M60 200 C 110 170 160 120 200 60 L 200 200 Z" fill="url(#t2wsw)" opacity="0.92" />
+        <path d="M20 200 C 90 175 150 130 200 30" fill="none" stroke="#ffb547" strokeWidth="5" strokeLinecap="round" opacity="0.55" />
+      </svg>
+      <div className="t2-auth-body">
+        <div className="t2-auth-welcome-logo">
+          <Wordmark size={30} />
+        </div>
+        <svg className="t2-auth-welcome-road" viewBox="0 0 320 260" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="t2wrd" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stopColor="#ffb547" stopOpacity="0.15" />
+              <stop offset="0.55" stopColor="#ff8a3d" stopOpacity="0.85" />
+              <stop offset="1" stopColor="#ff6a33" />
+            </linearGradient>
+          </defs>
+          <g className="t2-auth-welcome-grid">
+            <path d="M0 70 L320 40" /><path d="M0 150 L320 120" /><path d="M0 230 L320 200" />
+            <path d="M60 0 L40 260" /><path d="M170 0 L150 260" /><path d="M270 0 L255 260" />
+          </g>
+          <path className="glow" d="M40 260 C 60 200 150 210 130 160 C 110 110 180 110 230 80 L 262 62" />
+          <path className="road" d="M40 260 C 60 200 150 210 130 160 C 110 110 180 110 230 80 L 262 62" stroke="url(#t2wrd)" />
+          <path className="lane" d="M40 260 C 60 200 150 210 130 160 C 110 110 180 110 230 80 L 262 62" />
+          <g transform="translate(262 30)">
+            <path className="pin" d="M0 34 C -4 26 -13 19 -13 9 A 13 13 0 0 1 13 9 C 13 19 4 26 0 34 Z" />
+            <circle className="pin-dot" cx="0" cy="9" r="5" />
+          </g>
+        </svg>
+        <h1 className="t2-auth-welcome-title">
+          <span>{tr("انطلق مع")}</span>
+          <span className="brand" dir="ltr">TAXO</span>
+        </h1>
+        <p className="t2-auth-welcome-sub">
+          {sub[0]}
+          <br />
+          {sub[1]}
+        </p>
+        <div className="t2-auth-actions">
+          <button type="button" className="t2-button primary" onClick={onStart}>
+            {tr("ابدأ التسجيل")}
+          </button>
+          <button type="button" className="t2-auth-welcome-login" onClick={onLogin}>
+            {tr("لدي حساب بالفعل")}
+            <Icon name="chevron_left" className="t2-icon-dir" />
+          </button>
+          {extra}
+        </div>
+      </div>
+    </div>
+  );
 }

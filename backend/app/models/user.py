@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
@@ -9,6 +9,7 @@ import uuid
 from sqlalchemy import (
     CheckConstraint,
     Boolean,
+    Date,
     ForeignKey,
     DateTime,
     Index,
@@ -259,6 +260,10 @@ class User(UUIDMixin, TimestampMixin, Base):
     # **والمسارُ نسبيٌّ لجذر التخزين** كبقية الملفات — `core/storage` وحدَه
     # يعرف الجذر، فلا يخرج مسارٌ مطلقٌ في صفّ.
     photo_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    #: **تاريخُ الميلاد** (أمرُ المالك ٢٠٢٦-١٢-٠٩ الثالثَ عشر، SPEC §١٦١) — يُسأل في «بياناتك الشخصيّة»: **للكبتن الجديد إلزاميٌّ في
+    #: تطبيقه، وللراكب اختياريّ**. والعقدُ يقبله غائباً بقصد: تطبيقٌ أقدمُ لا يرسله فلا يُرفض تسجيلُه، **ولا يُحجب كبتنٌ قائمٌ بغيابه أبداً**.
+    #: ولا يُعاد في أيِّ ردٍّ عامّ — بيانٌ شخصيّ، والحدُّ الأدنى للعمر (`country_markets.min_captain_age`) يُقرأ عند الإنشاء وحدَه
+    date_of_birth: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     # **الحجبُ لحظيٌّ وقرارُه لاحق** (بلاغُ الكبتن): وقتُ الحجب لا رايةٌ
     # ثنائية — **فمن يقرأ الصفَّ يعرف متى حُجبت**، والفرقُ بين «لم تُحجب»

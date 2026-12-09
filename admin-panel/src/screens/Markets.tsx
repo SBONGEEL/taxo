@@ -22,6 +22,7 @@ import {
   setMarketStatus,
   listSignupCountries,
   setSignupCountry,
+  setMinCaptainAge,
   setSignupDisplay,
 } from "@/api/endpoints";
 import type { CountryCode, MarketRow, Markets, SignupCountryRow, SignupDisplay, SignupState, TestAccounts } from "@/api/types";
@@ -116,6 +117,47 @@ function VisibleMessage({
       <Button size="sm" variant="secondary" disabled={disabled || draft === (value ?? "")} onClick={() => onSave(draft)}>
         حفظ الرسالة
       </Button>
+    </div>
+  );
+}
+
+/** **الحدُّ الأدنى لعمر الكبتن الجديد** (أمرُ المالك ٢٠٢٦-١٢-٠٩ الثالثَ عشر، SPEC §١٦١) — فارغٌ = لا حدّ؛ يُقرأ عند التسجيل وحدَه */
+function MinCaptainAge({
+  name,
+  value,
+  disabled,
+  onSave,
+}: {
+  name: string;
+  value: number | null | undefined;
+  disabled: boolean;
+  onSave: (age: number | null) => void;
+}) {
+  const [draft, setDraft] = useState(value == null ? "" : String(value));
+  useEffect(() => setDraft(value == null ? "" : String(value)), [value]);
+  const parsed = draft.trim() === "" ? null : Number(draft);
+  const valid = parsed === null || (Number.isInteger(parsed) && parsed >= 16 && parsed <= 80);
+  return (
+    <div className="flex w-full flex-wrap items-center gap-8">
+      <span className="text-12.5 font-semibold text-ink">الحدُّ الأدنى لعمر الكابتن الجديد</span>
+      <input
+        className="fld num w-[6rem]"
+        aria-label={`الحد الأدنى لعمر الكابتن في ${name}`}
+        inputMode="numeric"
+        dir="ltr"
+        placeholder="بلا حد"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value.replace(/\D/g, "").slice(0, 2))}
+      />
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={disabled || !valid || parsed === (value ?? null)}
+        onClick={() => onSave(parsed)}
+      >
+        حفظ
+      </Button>
+      <span className="text-12 text-muted">فارغٌ = بلا حدّ · بين 16 و80 · لا يمسّ كابتناً مسجَّلاً</span>
     </div>
   );
 }
@@ -278,6 +320,18 @@ export function MarketsScreen() {
                       />
                     ) : null}
                   </div>
+
+                  <MinCaptainAge
+                    name={row.name}
+                    value={row.min_captain_age}
+                    disabled={!canManage || Boolean(busy)}
+                    onSave={(age) =>
+                      void run(
+                        () => setMinCaptainAge(row.country_code, age),
+                        age === null ? `عمرُ الكابتن في ${row.name}: بلا حدّ` : `عمرُ الكابتن في ${row.name}: ${age} سنة على الأقل`,
+                      )
+                    }
+                  />
 
                   <nav aria-label={`اختصارات ${row.name}`} className="flex flex-wrap gap-6">
                     {SHORTCUTS.map((shortcut) => (

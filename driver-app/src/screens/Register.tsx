@@ -16,7 +16,7 @@ import type { FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
-import { checkSignupPhone, registerAccount, startSignupChallenge } from "@/api/endpoints";
+import { checkSignupPhone, registerAccount, startSignupChallenge, uploadDocument } from "@/api/endpoints";
 import { forgetSource, pendingSource } from "@/lib/source";
 import { rememberAddRole } from "@/lib/add-role";
 import { CityField, useCities } from "@/components/city/CityField";
@@ -32,10 +32,13 @@ import { useAuthCountry, useConfig, usePhoneCountry } from "@/lib/config";
 import { looksComplete, toE164, toNational } from "@/lib/phone";
 import { useSession } from "@/lib/session";
 import {
+  AuthAvatar,
+  AuthBirth,
   AuthBlock,
   AuthInput,
   AuthPage,
   AuthPhone,
+  AuthTitle,
   Icon,
 } from "@/taxo2";
 
@@ -44,7 +47,7 @@ import { getFounderSeats } from "@/api/endpoints";
 import type { FounderSeats } from "@/api/types";
 import { FounderSeatsLine } from "@/screens/t2/FounderT2";
 
-type Field = "name" | "phone" | "password" | "referral_code";
+type Field = "name" | "phone" | "password" | "referral_code" | "date_of_birth";
 type Failure = { field: Field | null; message: string };
 
 /** يوجّه خطأَ حقلٍ من الخلفية إلى حقله في الشاشة (SPEC ١٧.٧).
@@ -57,6 +60,7 @@ const INPUT_ID: Record<Field, string> = {
   phone: "phone",
   password: "new-password",
   referral_code: "referral-code",
+  date_of_birth: "birth",
 };
 
 export function RegisterScreen() {
@@ -72,7 +76,20 @@ export function RegisterScreen() {
   const pick = useCountryPick(auth, "signup");
   const { dialCode, nationalLength } = usePhoneCountry(country);
 
-  const [step, setStep] = useState<"details" | "verify">("details");
+  // **ترتيبُ الصورة المرجعيّة** (الأمرُ الثالثَ عشر، SPEC §١٦١): الرقمُ ⇐ الرمزُ ⇐ البياناتُ الشخصيّة ⇐ (المركبةُ والوثائق بعد فتح الحساب).
+  // **والإثباتُ يُحمل إلى «البيانات»** ويُرسل معها في الطلب الواحد كما كان (`POST /auth/register`) — لا حسابَ يُفتح بنصف بيانات
+  const [step, setStep] = useState<"phone" | "verify" | "details">("phone");
+  const [token, setToken] = useState<string | undefined>(undefined);
+  // **الصورةُ الشخصيّةُ وثيقةُ `profile_photo`** (§١٠٩) — تُختار هنا وتُرفع لحظةَ فتح الحساب، وإن تعذّر رفعُها بقيت في شبكة الوثائق
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [birth, setBirth] = useState("");
+  // **مَن ضغط «التالي» في البيانات** — الرمزُ يُفحص عند فتح الحساب وحده (لا بابَ يفحصه دون أن يستهلكه)، فإن رُفض عاد إلى شاشة الرمز
+  // **وبياناتُه محفوظة**، والرمزُ الصحيحُ بعدها يفتح الحسابَ فوراً
+  const submitted = useRef(false);
+  // **«لُمس» لكلِّ خطوةٍ وحدَها** — لمسُ حقل الرقم لا يجعل حقولَ «البيانات» حمراءَ قبل أن تُرى
+  useEffect(() => {
+    if (step === "details" && !submitted.current) setTouched(false);
+  }, [step]);
   // **«باقي X مقعد مؤسِّس»** (§١٤٤/٨) — من الإعداد، ولا يُرسم بلا حدٍّ مضبوط
   const [founderSeats, setFounderSeats] = useState<FounderSeats | null>(null);
   useEffect(() => {
@@ -124,9 +141,11 @@ export function RegisterScreen() {
   const consentOk = policyIds.length === 0 || agreed;
 
   const complete = looksComplete(phone, nationalLength);
+  const phoneReady = complete && dialCode !== null;
   const ready =
     name.trim().length >= 2 &&
-    complete &&
+    Boolean(photo) &&
+    Boolean(birth) &&
     (cities === null ? false : cities.length === 0 || Boolean(city)) &&
     consentOk;
 
@@ -157,7 +176,7 @@ export function RegisterScreen() {
   async function next(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    if (!ready) {
+    if (!phoneReady) {
       setTouched(true);
       return;
     }
@@ -180,10 +199,21 @@ export function RegisterScreen() {
     // مُحقِّقٌ مطفأ للطوارئ: الخلفية تقبل التسجيل بلا إثبات وتَسِم الحساب
     // (SPEC القسم 4)، فلا خطوةَ إثباتٍ تُعرض على أحد
     if (method === "none") {
-      void create();
+      setStep("details");
       return;
     }
     setStep("verify");
+  }
+
+  function finish(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    if (!ready) {
+      setTouched(true);
+      return;
+    }
+    submitted.current = true;
+    void create(token);
   }
 
   async function create(verificationToken?: string) {
@@ -201,9 +231,18 @@ export function RegisterScreen() {
           referral_code: invite.trim() ? invite.trim() : undefined,
           city_id: city || undefined,
           source: pendingSource(),
+          date_of_birth: birth || undefined,
         }),
       );
       forgetSource();
+      // **الصورةُ بعد فتح الحساب** — وثيقةٌ كغيرها تُراجَع؛ وفشلُ رفعها لا يُسقط التسجيل: تبقى «مطلوبة» في شبكة الوثائق
+      if (photo) {
+        try {
+          await uploadDocument("profile_photo", photo);
+        } catch {
+          /* تُرفع من شبكة الوثائق */
+        }
+      }
       navigate("/register/documents", { replace: true });
     } catch (caught) {
       // **رقمٌ له حسابُ راكب** (أمرُ المالك ٢٠٢٦-١١-٠٢): لا حسابَ ثانٍ — يُقاد إلى الدخول ورقمُه مكتوب، وكلمةُ مروره تضيف ملفَّ الكبتن (§21.6)
@@ -215,11 +254,23 @@ export function RegisterScreen() {
       if (caught instanceof ApiError) {
         const field = caught.field("field");
         const at: Field | null =
-          field === "name" || field === "phone" || field === "password" || field === "referral_code" ? field : null;
+          field === "name" ||
+          field === "phone" ||
+          field === "password" ||
+          field === "referral_code" ||
+          field === "date_of_birth"
+            ? field
+            : null;
         setFailure({ field: at, message: caught.message });
-        // **الحقلُ المرفوض يُعلَّم ويُنتقل إليه** — وهو في نموذج «الحساب»، فيُعاد إليه.
-        // **وإثباتٌ استُهلك لا يُعاد استعماله** (401): بدايةٌ نظيفةٌ من النموذج كما كان
-        if (at || caught.status === 401) setStep("details");
+        // **الحقلُ المرفوض يُعلَّم ويُنتقل إليه** — الرقمُ في خطوته، وما عداه في «البيانات».
+        // **وإثباتٌ استُهلك أو انتهى لا يُعاد استعماله** (401): من الرقم من جديد
+        if (caught.code === "invalid_otp") {
+          setToken(undefined);
+          setStep("verify");
+        } else if (at === "phone" || caught.status === 401) {
+          setToken(undefined);
+          setStep("phone");
+        } else if (at) setStep("details");
         if (at) window.setTimeout(() => document.getElementById(INPUT_ID[at])?.focus(), 0);
       } else {
         setFailure({ field: null, message: tr("تعذّر الاتصال بالخادم — أعد المحاولة") });
@@ -234,13 +285,18 @@ export function RegisterScreen() {
       <div ref={page} className="cap-auth cap-reg scr">
         <AuthPage>
           <VerifyCode
-            top={<RegisterTop step={1} onBack={() => setStep("details")} />}
+            top={<RegisterTop onBack={() => setStep("phone")} />}
             phone={e164}
             method={method}
             otpLength={otpLength}
             requestChallenge={requestChallenge}
-            onProven={(token) => void create(token)}
-            onBack={() => setStep("details")}
+            onProven={(proof) => {
+              setToken(proof);
+              setFailure(null);
+              if (submitted.current) void create(proof);
+              else setStep("details");
+            }}
+            onBack={() => setStep("phone")}
             note={tr("التحقق من الرقم مرة واحدة عند التسجيل.")}
             outerError={failure?.field === null ? failure.message : null}
             busy={busy}
@@ -250,16 +306,116 @@ export function RegisterScreen() {
     );
   }
 
+  if (step === "details") {
+    const birthMissing = touched && !birth;
+    return (
+      <div ref={page} className="cap-auth cap-reg scr">
+        <AuthPage>
+          <RegisterTop onBack={() => setStep(method === "none" ? "phone" : "verify")} />
+          <AuthTitle title={tr("بياناتك الشخصية")} sub={tr("أدخل معلوماتك الشخصية")} />
+
+          <form onSubmit={finish} className="t2-auth-form" noValidate>
+            {/* **الصورةُ إلزاميّةٌ للكبتن** (الأمرُ الثالثَ عشر) — يراها الراكبُ قبل الرحلة، وتُراجَع كوثيقة */}
+            <AuthAvatar file={photo} onPick={setPhoto} required invalid={touched && !photo} />
+
+            <AuthBlock inside label={tr("الاسم الكامل")} htmlFor="name" error={nameShort ?? errorOf("name")}>
+              <AuthInput
+                id="name"
+                name="name"
+                icon="person"
+                autoComplete="name"
+                placeholder={tr("الاسم الكامل")}
+                value={name}
+                invalid={Boolean(nameShort ?? errorOf("name"))}
+                onBlur={() => setTouched(true)}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </AuthBlock>
+
+            {/* **البريدُ اختياريٌّ بعد إثبات الرقم** (التاسع/D ١٢) — يُتخطّى ولا يُطلب أبداً */}
+            <AuthBlock inside label={tr("البريد الإلكتروني (اختياري)")} htmlFor="email">
+              <AuthInput
+                id="email"
+                name="email"
+                type="email"
+                icon="mail"
+                inputMode="email"
+                autoComplete="email"
+                maxLength={320}
+                value={email}
+                placeholder={tr("البريد الإلكتروني (اختياري)")}
+                onChange={(event) => setEmail(event.target.value.trim())}
+              />
+            </AuthBlock>
+
+            {/* **تاريخُ الميلاد إلزاميٌّ للكبتن الجديد** — والحدُّ الأدنى للعمر من دولته (فارغٌ افتراضاً)، تقوله الخلفيّةُ بحقله */}
+            <AuthBlock
+              inside
+              label={tr("تاريخ الميلاد")}
+              htmlFor="birth"
+              error={errorOf("date_of_birth") ?? (birthMissing ? tr("اختر تاريخ ميلادك.") : null)}
+            >
+              <AuthBirth id="birth" value={birth} onChange={setBirth} optional={false} invalid={Boolean(errorOf("date_of_birth")) || birthMissing} />
+            </AuthBlock>
+
+            {/* **مكوّنُ المدينة الواحد** (أعطالُ البند ١٩) — وقائمةٌ غائبةٌ تُعرض رسالةً وإعادةً، **ولا تمنع التسجيل** */}
+            <AuthBlock
+              inside
+              label={tr("المدينة")}
+              htmlFor="city"
+              error={touched && !city && !cityState.failed ? tr("اختر مدينتك من القائمة.") : null}
+            >
+              <CityField id="city" state={cityState} value={city || null} invalid={touched && !city && !cityState.failed} onChange={setCity} />
+            </AuthBlock>
+
+            {/* **رمزُ الدعوة — اختياريّ**: من دعاه زميلٌ يكتب رمزَه، فتُسند الدعوةُ وتُستحقّ مكافأتُها */}
+            <AuthBlock inside label={tr("رمز الدعوة (اختياري)")} htmlFor="referral-code" error={errorOf("referral_code")}>
+              <AuthInput
+                id="referral-code"
+                name="referral-code"
+                icon="redeem"
+                autoComplete="off"
+                autoCapitalize="characters"
+                maxLength={16}
+                value={invite}
+                placeholder={tr("رمز الدعوة (اختياري)")}
+                invalid={Boolean(errorOf("referral_code"))}
+                onChange={(event) => setInvite(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+              />
+            </AuthBlock>
+
+            {/* **مربّعٌ يُضغط لا جملةٌ تفترض** (البند ١٠) — **ونصُّ الكبتن غيرُ نصِّ الراكب** (§34-٢) */}
+            <PolicyConsentT2 country={country} checked={agreed} onChange={setAgreed} onLoaded={setPolicyIds} />
+
+            {failure && failure.field === null ? (
+              <div className="t2-auth-banner" role="alert">
+                <Icon name="error" />
+                <span>{failure.message}</span>
+              </div>
+            ) : null}
+
+            <div className="t2-auth-push" />
+            <div className="t2-auth-actions">
+              <button type="submit" className="t2-button primary" disabled={busy || !ready} aria-busy={busy || undefined}>
+                {busy ? tr("لحظة…") : tr("التالي")}
+              </button>
+            </div>
+          </form>
+        </AuthPage>
+      </div>
+    );
+  }
+
   return (
     <div ref={page} className="cap-auth cap-reg scr">
       <AuthPage>
         {/* **الرجوعُ إلى الترحيب** — كالدخول: لا تاريخَ قبل التسجيل في التطبيق، فيُطلب الترحيبُ ولا يُرجَع في التاريخ */}
-        <RegisterTop step={1} onBack={() => reopenWelcome()} />
+        <RegisterTop onBack={() => reopenWelcome()} />
+        <AuthTitle title={tr("رقم الهاتف")} sub={tr("أدخل رقم هاتفك للبدء بالتسجيل")} />
 
         <FounderSeatsLine seats={founderSeats} />
         <form onSubmit={(event) => void next(event)} className="t2-auth-form" noValidate>
-          {/* **تطبيقُ الراكب على هذا الهاتف** (أمرُ المالك ٢٠٢٦-١١-٠٢): صاحبُه غالباً له حسابٌ فيه — فيُدلّ على الدخول قبل أن يملأ
-              نموذجاً. **وإن ملأه** فـ«التالي» يسأل الخادمَ عن الرقم قبل الرمز (`checkSignupPhone`) بحدودٍ تمنع المسح */}
+          {/* **تطبيقُ الراكب على هذا الهاتف** (أمرُ المالك ٢٠٢٦-١١-٠٢): صاحبُه غالباً له حسابٌ فيه — فيُدلّ على الدخول قبل الرمز */}
           {riderHere ? (
             <div className="t2-auth-banner t2-auth-banner--info" role="status">
               <Icon name="info" />
@@ -270,20 +426,8 @@ export function RegisterScreen() {
             </div>
           ) : null}
 
-          <AuthBlock label={tr("الاسم الكامل")} htmlFor="name" error={nameShort ?? errorOf("name")}>
-            <AuthInput
-              id="name"
-              name="name"
-              autoComplete="name"
-              placeholder={tr("مثال: أبو محمد الزعبي")}
-              value={name}
-              invalid={Boolean(nameShort ?? errorOf("name"))}
-              onBlur={() => setTouched(true)}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </AuthBlock>
-
           <AuthBlock
+            inside
             label={tr("رقم الهاتف")}
             htmlFor="phone"
             error={
@@ -291,7 +435,6 @@ export function RegisterScreen() {
                 ? tr("مفتاحُ هذه الدولة غير متاح الآن — اختر دولةً أخرى أو أعد المحاولة.")
                 : phoneShort ?? errorOf("phone")
             }
-            hint={tr("الرقم هو مُعرّف دخولك، ويُخزَّن بصيغة دولية.")}
           >
             <AuthPhone
               id="phone"
@@ -313,58 +456,6 @@ export function RegisterScreen() {
             {pick.sheet}
           </AuthBlock>
 
-          {/* **مكوّنُ المدينة الواحد** (أعطالُ البند ١٩) — وقائمةٌ غائبةٌ تُعرض رسالةً وإعادةً، **ولا تمنع التسجيل** (سؤالُ المرّة الواحدة يلحقه) */}
-          <AuthBlock
-            label={tr("المدينة")}
-            htmlFor="city"
-            error={touched && !city && !cityState.failed ? tr("اختر مدينتك من القائمة.") : null}
-          >
-            <CityField id="city" state={cityState} value={city || null} invalid={touched && !city && !cityState.failed} onChange={setCity} />
-          </AuthBlock>
-
-          {entry?.email_signup ? (
-            /* **البريدُ اختياريّ** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البندان ٣ و٤): يظهر بمفتاح الدولة من اللوحة، وإليه يذهب رمزُ الرقم إن تعذّر واتساب */
-            <AuthBlock label={tr("البريد الإلكتروني (اختياري)")} htmlFor="email" hint={tr("يصلك عليه رمزُ التحقق إن تعذّر واتساب")}>
-              <AuthInput
-                id="email"
-                name="email"
-                type="email"
-                dir="ltr"
-                inputMode="email"
-                autoComplete="email"
-                maxLength={320}
-                value={email}
-                placeholder="name@example.com"
-                onChange={(event) => setEmail(event.target.value.trim())}
-              />
-            </AuthBlock>
-          ) : null}
-
-          {/* **رمزُ الدعوة — اختياريّ**: من دعاه زميلٌ يكتب رمزَه، فتُسند الدعوةُ وتُستحقّ مكافأتُها */}
-          <AuthBlock label={tr("رمز الدعوة (اختياري)")} htmlFor="referral-code" error={errorOf("referral_code")}>
-            <AuthInput
-              id="referral-code"
-              name="referral-code"
-              dir="ltr"
-              autoComplete="off"
-              autoCapitalize="characters"
-              maxLength={16}
-              value={invite}
-              placeholder={tr("إن دعاك صديق")}
-              invalid={Boolean(errorOf("referral_code"))}
-              onChange={(event) => setInvite(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-            />
-          </AuthBlock>
-
-          {/* **مربّعٌ يُضغط لا جملةٌ تفترض** (البند ١٠، ٢٠٢٦-٠٩-٠٥) — **ونصُّ الكبتن غيرُ نصِّ الراكب** (§34-٢):
-              فيه رفعُ رخصةٍ وبياناتُ مركبةٍ وحسابُ صرف */}
-          <PolicyConsentT2
-            country={country}
-            checked={agreed}
-            onChange={setAgreed}
-            onLoaded={setPolicyIds}
-          />
-
           {failure && failure.field === null ? (
             <div className="t2-auth-banner" role="alert">
               <Icon name="error" />
@@ -374,11 +465,10 @@ export function RegisterScreen() {
 
           <div className="t2-auth-push" />
           <div className="t2-auth-actions">
-            <button type="submit" className="t2-button primary" disabled={busy || !ready}>
-              {busy ? tr("لحظة…") : tr("التالي")}
+            <button type="submit" className="t2-button primary" disabled={busy || !phoneReady} aria-busy={busy || undefined}>
+              {busy ? tr("لحظة…") : tr("متابعة")}
             </button>
           </div>
-          {method !== "none" ? <p className="cap-after">{tr("الرقم يُثبت بالتحقق مرة واحدة.")}</p> : null}
         </form>
 
         <p className="t2-auth-foot">

@@ -373,6 +373,37 @@ async def set_display_decimals(
     return decimals
 
 
+# ------------------------------------------------------------------ عمرُ الكبتن (§١٦١)
+async def min_captain_age(session: AsyncSession, country: CountryCode) -> int | None:
+    """الحدُّ الأدنى لعمر الكبتن الجديد في الدولة — **`None` = لا حدّ** (الافتراض، أمرُ المالك ٢٠٢٦-١٢-٠٩ الثالثَ عشر)."""
+    row = await session.get(CountryMarket, country)
+    return row.min_captain_age if row is not None else None
+
+
+async def set_min_captain_age(session: AsyncSession, *, country: CountryCode, age: int | None, actor: User) -> int | None:
+    """يضبطه المشرفُ أو يفرّغه — **بين ١٦ و٨٠، والفراغُ يرفع الحدّ**. ولا يمسّ حساباً قائماً: يُقرأ عند الإنشاء وحدَه."""
+    if age is not None and not 16 <= age <= 80:
+        raise InvalidInput("الحدُّ الأدنى للعمر بين 16 و80 سنة — أو فارغٌ بلا حدّ", field="age")
+    row = await session.get(CountryMarket, country)
+    before = row.min_captain_age if row is not None else None
+    if row is None:
+        row = CountryMarket(country_code=country, min_captain_age=age, updated_by=actor.id)
+        session.add(row)
+    else:
+        row.min_captain_age = age
+        row.updated_by = actor.id
+    if before != age:
+        await audit.record(
+            session,
+            actor=actor,
+            action=AuditAction.UPDATE,
+            entity_type="market_min_captain_age",
+            details={"country_code": country.value, "changes": {"min_captain_age": {"from": before, "to": age}}},
+        )
+    await session.flush()
+    return age
+
+
 # ------------------------------------------------------------------ الحدود
 
 

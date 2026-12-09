@@ -37,6 +37,7 @@ import {
   AuthPage,
   AuthPhone,
   AuthTitle,
+  AuthTop,
   Icon,
   Wordmark,
 } from "@/taxo2";
@@ -246,20 +247,16 @@ export function LoginScreen() {
           <span className="cap-x-paper" />
         </div>
 
-        <div className="cap-brand">
-          {/* **الرجوعُ إلى الترحيب** — شاشةُ دخولٍ لا تاريخَ قبلها في التطبيق، فيُطلب الترحيبُ ولا يُرجَع في التاريخ */}
-          <button type="button" className="t2-auth-back" onClick={() => reopenWelcome()} aria-label={tr("رجوع")}>
-            <Icon name="arrow_forward" />
-          </button>
-          <Wordmark size={26} />
-          <span className="cap-pill">{tr("كابتن")}</span>
-        </div>
+        {/* **الرجوعُ إلى الترحيب** — شاشةُ دخولٍ لا تاريخَ قبلها في التطبيق، فيُطلب الترحيبُ ولا يُرجَع في التاريخ.
+            **وكالصورة المرجعيّة** (الأمرُ الثالثَ عشر): شيفرونٌ وعنوانٌ وسطر، والحقلُ يقول تسميتَه */}
+        <AuthTop onBack={() => reopenWelcome()} />
 
-        <AuthTitle title={tr("جاهز للطريق؟")} sub={tr("ادخل لتبدأ استقبال الطلبات.")} />
+        <AuthTitle title={tr("رقم الهاتف")} sub={tr("أدخل رقم هاتفك لتسجيل الدخول")} />
 
         <form onSubmit={submit} className="t2-auth-form" noValidate>
 
           <AuthBlock
+            inside
             label={tr("رقم الهاتف")}
             htmlFor="phone"
             error={

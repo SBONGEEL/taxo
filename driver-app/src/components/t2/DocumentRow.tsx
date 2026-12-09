@@ -13,6 +13,7 @@ import { Icon } from "@/taxo2"; import { tr } from "@/lib/i18n";
 export type DocumentState = "uploaded" | "refused" | "missing";
 
 export function DocumentRow({
+  icon,
   label,
   tag,
   sub,
@@ -23,6 +24,8 @@ export function DocumentRow({
   onOpen,
   children,
 }: {
+  /** **أيقونةُ البطاقة** (الأمرُ الثالثَ عشر — شبكةُ المرجع): برتقاليّةٌ مفرّغةٌ كبيرة؛ وبلاها بئرُ الرفع كما كان */
+  icon?: string;
   label: string;
   /** « · اختياري» أو « · مطلوب» — **من قائمة الخلفية لا من نسخةٍ هنا**. */
   tag?: string | null;
@@ -41,7 +44,11 @@ export function DocumentRow({
   return (
     <div className="cap-doc-item">
       <button type="button" className={classes} disabled={disabled} onClick={onOpen}>
-        {state === "missing" ? (
+        {icon ? (
+          <span className="cap-doc-icon" aria-hidden="true">
+            <Icon name={icon} />
+          </span>
+        ) : state === "missing" ? (
           <span className="cap-doc-up" aria-hidden="true">
             <Icon name="upload" />
           </span>

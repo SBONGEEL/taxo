@@ -24,6 +24,13 @@ class MarketRow(BaseModel):
     active_rides: int
     currency: str
     currency_label: str
+    #: **الحدُّ الأدنى لعمر الكبتن الجديد** (SPEC §١٦١) — `None` = لا حدّ (الافتراض)
+    min_captain_age: int | None = None
+
+
+class MinCaptainAgeIn(BaseModel):
+    #: فارغٌ يرفع الحدّ؛ وبين ١٦ و٨٠ يضبطه (الخدمةُ تقول السببَ بالعربيّة)
+    age: int | None = None
 
 
 class AllowanceRow(BaseModel):

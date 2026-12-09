@@ -36,7 +36,7 @@ import { checkForm, rulesFor } from "@/lib/validation";
 import { VEHICLE_COLORS, vehicleYears } from "@/lib/vehicle-options";
 import { useVehicleCatalog } from "@/lib/vehicle-catalog";
 import { VehicleMakeField, VehicleModelField, VehicleYearField } from "@/components/vehicle/VehiclePickers";
-import { AuthBlock, AuthError, AuthInput, AuthPage, DateField, Icon } from "@/taxo2";
+import { AuthBlock, AuthError, AuthInput, AuthPage, AuthPlate, AuthTitle, DateField, Icon } from "@/taxo2";
 
 import "@/components/t2/captain-auth.css"; import { tr } from "@/lib/i18n";
 
@@ -103,6 +103,25 @@ const ORDER: DocumentType[] = [...PAPERS, ...VEHICLE_PHOTOS];
  * ليمرّ النموذج**. والثلاثةُ هنا تحمل تاريخاً مطبوعاً على الورقة نفسِها.
  */
 const EXPIRING: DocumentType[] = ["driving_license", "national_id", "vehicle_registration"];
+
+/** **أيقونةُ كلِّ وثيقةٍ في الشبكة** (الأمرُ الثالثَ عشر — بطاقاتُ المرجع): مفرّغةٌ برتقاليّة، وما لم يُسمَّ هنا بأيقونةٍ عامّة */
+const DOC_ICON: Partial<Record<DocumentType, string>> = {
+  profile_photo: "person",
+  driving_license: "id_card",
+  national_id: "badge",
+  vehicle_registration: "directions_car",
+  taxi_licence: "local_taxi",
+  vehicle_photo: "photo_camera",
+  vehicle_front: "photo_camera",
+  vehicle_back: "photo_camera",
+  vehicle_side_right: "photo_camera",
+  vehicle_side_left: "photo_camera",
+  vehicle_interior: "photo_camera",
+  vehicle_plate: "photo_camera",
+};
+
+/** **أجزاءُ اللوحة لكلِّ دولة** (الأمرُ الثالثَ عشر — «رقم اللوحة» مقسوماً بعلم الدولة): أطوالٌ من اليسار، والنصُّ يُحفظ واحداً بـ«-» */
+const PLATE_PARTS: Record<string, number[]> = { JO: [2, 5], LY: [2, 6], DZ: [6, 3, 2] };
 
 /** حقولُ المركبة كما تسمّيها الخلفية — خطأٌ يسمّي واحداً منها يُعرض تحته في «المركبة». */
 const VEHICLE_FIELDS = ["make", "model", "year", "color", "plate_number"];
@@ -261,7 +280,8 @@ export function RegisterDocumentsScreen() {
   }
 
   const missing = ORDER.filter((doc) => required.includes(doc) && !uploaded.has(doc));
-  const vehicleReady = make.trim() && model.trim() && year.trim() && color.trim() && plate.trim();
+  const missingAll = requiredAll.filter((doc) => !uploaded.has(doc) || doc in rejections).length;
+  const vehicleReady = make.trim() && model.trim() && year.trim() && color.trim() && plate.replace(/-/g, "").trim();
 
   /** **تحقّقٌ فوريٌّ بالقواعد المنشورة قبل رحلة الشبكة** (SPEC ١٧.٣) — ونصُّه نصُّ الخلفية بعينه، فلا يقرأ المستخدمُ رسالتين
    *  لشرطٍ واحد. */
@@ -271,7 +291,7 @@ export function RegisterDocumentsScreen() {
       model,
       year,
       color,
-      plate_number: plate,
+      plate_number: plate.replace(/^-+|-+$/g, "").trim(),
     });
   }
 
@@ -312,7 +332,7 @@ export function RegisterDocumentsScreen() {
         model: model.trim(),
         year: Number(year),
         color: color.trim(),
-        plate_number: plate.trim(),
+        plate_number: plate.replace(/^-+|-+$/g, "").trim(),
       });
       if (cliqPayout && alias.trim()) await updateDriver({ cliq_alias: alias.trim() });
       await refresh();
@@ -358,14 +378,15 @@ export function RegisterDocumentsScreen() {
     // يحبسه. والقائمةُ من الخلفية لا من نسخةٍ هنا
     const tag =
       requiredAll.length > 0 && !requiredAll.includes(doc)
-        ? tr(" · اختياري")
+        ? tr("اختياري")
         : required.includes(doc) && !uploaded.has(doc)
-          ? tr(" · مطلوب")
+          ? tr("مطلوب")
           : null;
     const note = rejections[doc];
     return (
       <DocumentRow
         key={doc}
+        icon={DOC_ICON[doc] ?? "description"}
         label={DOC_LABEL[doc]}
         tag={tag}
         sub={DOC_HINT[doc] ?? (state === "missing" ? tr("صورة أو PDF") : null)}
@@ -440,20 +461,8 @@ export function RegisterDocumentsScreen() {
     );
   }
 
-  function section(title: string, docs: DocumentType[]) {
-    const done = docs.filter((doc) => stateOf(doc) === "uploaded").length;
-    return (
-      <section className="cap-sec-wrap">
-        <div className="cap-sec">
-          <h2 className="cap-sec-title">{title}</h2>
-          <span className="cap-sec-count">
-            {done}{" "}{tr("من")}{" "}{docs.length}
-          </span>
-        </div>
-        <div className="cap-docs">{docs.map(renderRow)}</div>
-      </section>
-    );
-  }
+  const plateCountry = profile?.user.country_code ?? "JO";
+  const plateCountryName = config?.countries.find((entry) => entry.country_code === plateCountry)?.name ?? plateCountry;
 
   if (stage === "vehicle") {
     const listId = (key: string) => `${listBase}-${key}`;
@@ -462,10 +471,12 @@ export function RegisterDocumentsScreen() {
         <AuthPage>
           {/* **بلا رجوع**: الحسابُ فُتح ولا خطوةَ قبل هذه تُعاد */}
           <RegisterTop step={2} />
+          <AuthTitle title={tr("بيانات المركبة")} sub={tr("أدخل بيانات مركبتك")} />
 
+          {/* **التسمياتُ فوق الحقول** كالمرجع — و**لا مفتاحَ تاكسي/خاصّة** (قرارُ المالك B): الفئةُ يعيّنها الفريق */}
           <form onSubmit={toDocuments} className="t2-auth-form" noValidate>
             {/* **منتقياتٌ لا حقولٌ عارية** (التاسع/G، SPEC §١٥٧): ورقةٌ كاملةٌ بالبحث والأكثر شيوعاً، و«لم تجد؟ اكتبه» داخلها */}
-            <AuthBlock label={tr("الشركة")} htmlFor="make" error={errorFor("make")}>
+            <AuthBlock label={tr("الصانع")} htmlFor="make" error={errorFor("make")}>
               <VehicleMakeField
                 id="make"
                 makes={catalog.rows}
@@ -504,6 +515,8 @@ export function RegisterDocumentsScreen() {
               <AuthInput
                 id="color"
                 name="color"
+                icon="palette"
+                placeholder={tr("مثال: أبيض")}
                 list={listId("color")}
                 value={color}
                 invalid={Boolean(errorFor("color"))}
@@ -513,13 +526,13 @@ export function RegisterDocumentsScreen() {
             </AuthBlock>
 
             <AuthBlock label={tr("رقم اللوحة")} htmlFor="plate_number" error={errorFor("plate_number")}>
-              <AuthInput
+              <AuthPlate
                 id="plate_number"
-                name="plate_number"
-                dir="ltr"
                 value={plate}
+                parts={PLATE_PARTS[plateCountry] ?? [2, 6]}
+                country={{ code: plateCountry, name: plateCountryName }}
                 invalid={Boolean(errorFor("plate_number"))}
-                onChange={(event) => setPlate(event.target.value)}
+                onChange={setPlate}
               />
             </AuthBlock>
 
@@ -538,48 +551,28 @@ export function RegisterDocumentsScreen() {
     );
   }
 
-  // بطاقةُ المركبة: ما كُتب في «المركبة» — **أو المسجَّلةُ لمن جاء ليكمل وثائقه**
-  const registered = returning ? profile?.vehicles[0] ?? null : null;
-  const car = vehicleReady
-    ? { make: make.trim(), model: model.trim(), year: year.trim(), color: color.trim(), plate: plate.trim() }
-    : registered
-      ? {
-          make: registered.make,
-          model: registered.model,
-          year: String(registered.year),
-          color: registered.color,
-          plate: registered.plate_number,
-        }
-      : null;
-
   return (
     <div ref={page} className="cap-auth cap-reg scr">
       <AuthPage>
         {/* الرجوعُ إلى «المركبة» — ومن جاء ليكمل وثائقه يعود إلى حيث جاء */}
         <RegisterTop step={3} onBack={returning ? goBack : () => setChosen("vehicle")} />
+        <AuthTitle title={tr("رفع الوثائق")} sub={tr("قم برفع المستندات المطلوبة لإكمال عملية التحقق")} />
+        {/* **التقدّمُ أعلى** (المرجع: 3/7) — المطلوبُ المرفوعُ من المطلوب كلِّه، والقائمةُ من الخلفية */}
+        {requiredAll.length > 0 ? (
+          <div className="cap-docs-progress" role="status">
+            <span className="cap-docs-progress-bar" aria-hidden="true">
+              <span style={{ width: `${Math.round(((requiredAll.length - missingAll) / requiredAll.length) * 100)}%` }} />
+            </span>
+            <span dir="ltr">
+              {requiredAll.length - missingAll}/{requiredAll.length}
+            </span>
+          </div>
+        ) : null}
 
         <div className="t2-auth-form">
-          {car ? (
-            <div className="cap-car">
-              <Icon name="directions_car" className="cap-car-icon" />
-              <div className="cap-car-main">
-                <div className="cap-car-name">
-                  {car.make} {car.model} <span dir="ltr">{car.year}</span> · {car.color}
-                </div>
-                <div className="cap-car-plate" dir="ltr">
-                  {car.plate}
-                </div>
-              </div>
-              {returning ? null : (
-                <button type="button" className="cap-car-edit" onClick={() => setChosen("vehicle")}>
-                  {tr("تعديل")}
-                </button>
-              )}
-            </div>
-          ) : null}
 
-          {section(tr("الوثائق المطلوبة"), PAPERS)}
-          {section(tr("صور المركبة"), VEHICLE_PHOTOS)}
+          {/* **شبكةٌ واحدةٌ بكلِّ ما يطلبه النظام** (الأمرُ الثالثَ عشر): بطاقتان في السطر بقدر ما يلزم — الأوراقُ ثمّ صورُ المركبة */}
+          <div className="cap-docs">{[...PAPERS, ...VEHICLE_PHOTOS].map(renderRow)}</div>
 
           {returning || !cliqPayout ? null : (
             <div className="cap-alias">
@@ -612,7 +605,8 @@ export function RegisterDocumentsScreen() {
 
           {returning ? null : (
             <>
-              <div className="t2-auth-actions">
+              {/* **ثابتةٌ أسفلاً ظاهرةٌ دائماً** (الأمرُ الثالثَ عشر) — ولا تُفعَّل إلا وكلُّ المطلوب مرفوع */}
+              <div className="t2-auth-actions cap-docs-submit">
                 <button
                   type="button"
                   className="t2-button primary"

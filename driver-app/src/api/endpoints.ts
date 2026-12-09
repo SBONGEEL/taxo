@@ -213,6 +213,8 @@ export const registerAccount = (payload: {
   referral_code?: string;
   /** **رمزُ رابط التتبّع** (§١٤١) — من أين جاء، والخلفيّةُ تُهمل المجهول. */
   source?: string;
+  /** **تاريخُ الميلاد** «YYYY-MM-DD» (الأمرُ الثالثَ عشر، SPEC §١٦١) — للكبتن إلزاميٌّ في الشاشة، وللراكب اختياريّ. */
+  date_of_birth?: string;
 }) =>
   api.post<AuthResponse>(
     "/auth/register",

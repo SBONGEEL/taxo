@@ -20,7 +20,7 @@ import type { ChallengeResponse, OtpChannel, VerificationMethod } from "@/api/ty
 import { firebaseConfigOf, useConfig } from "@/lib/config";
 import { startPhoneVerification, type PhoneChallenge } from "@/lib/firebase";
 import { smsAutofillFor, useSmsConsent } from "@/lib/sms-consent";
-import { AuthCode, AuthError, AuthTitle, Icon } from "@/taxo2"; import { tr } from "@/lib/i18n";
+import { AuthCode, AuthError, AuthKeypad, AuthTitle, Icon } from "@/taxo2"; import { tr } from "@/lib/i18n";
 
 const RECAPTCHA_CONTAINER = "taxo-recaptcha";
 
@@ -41,7 +41,7 @@ const FALLBACK_LABEL: Record<string, string> = {
 /** «0:42» — بخاناتٍ لاتينية، **والدقائقُ تُحسب** فلا يُكتب «0:120» لمهلةٍ أطولَ من دقيقة. */
 function clock(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
-  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 interface Props {
@@ -145,8 +145,19 @@ export function VerifyCode({
     return () => window.clearTimeout(timer);
   }, [cooldown]);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  // **يُرسل وحدَه حين يكتمل** (الأمرُ الثالثَ عشر: لا زرَّ تحت لوحة الأرقام في المرجع) — مرّةً لكلِّ رمزٍ مكتمل، فخطأٌ لا يعيد الإرسالَ نفسَه
+  const autoSent = useRef("");
+  useEffect(() => {
+    if (code.length < length) autoSent.current = "";
+    if (code.length === length && code !== autoSent.current && !sending && !checking && !busy) {
+      autoSent.current = code;
+      void submit();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, length, sending, checking, busy]);
+
+  async function submit(event?: FormEvent) {
+    event?.preventDefault();
     if (code.length < length || sending || checking || busy) return;
     setChecking(true);
     setError(null);
@@ -172,7 +183,7 @@ export function VerifyCode({
       {top}
       <AuthTitle
         step
-        title={tr("أدخل رمز التحقق")}
+        title={tr("رمز التحقق")}
         sub={
           <>
             {channel && CHANNEL_LABEL[channel]
@@ -194,14 +205,17 @@ export function VerifyCode({
           invalid={Boolean(shown)}
           disabled={sending}
           autoFocus={!sending}
+          keypad
         />
         <AuthError message={shown} />
 
         <div className="t2-auth-resend">
-          <Icon name="schedule" />
-          {cooldown > 0 ? (
+          <Icon name="refresh" />
+          {sending ? (
+            <span>{tr("جارٍ إرسال الرمز…")}</span>
+          ) : cooldown > 0 ? (
             <span>
-              {tr("إعادة الإرسال بعد")}{" "}<strong>{clock(cooldown)}</strong>
+              {tr("إعادة الإرسال خلال")}{" "}<strong>{clock(cooldown)}</strong>
             </span>
           ) : (
             <button type="button" onClick={() => void send()} disabled={sending}>
@@ -214,10 +228,23 @@ export function VerifyCode({
         {/* عنصرٌ فارغٌ يعلّق عليه reCAPTCHA نفسه — غيرُ مرئيٍّ ولازمٌ للحزمة */}
         <div id={RECAPTCHA_CONTAINER} />
 
+        {/* **لوحةُ الأرقام داخل التطبيق** (الأمرُ الثالثَ عشر) — والملءُ الآليُّ باقٍ في `AuthCode` */}
+        <AuthKeypad
+          onDigit={(digit) => setCode((current) => (current + digit).slice(0, length))}
+          onDelete={() => setCode((current) => current.slice(0, -1))}
+          disabled={sending || checking || busy}
+        />
+        {checking || busy ? (
+          <p className="t2-auth-hint t2-auth-checking" role="status">
+            {tr("لحظة…")}
+          </p>
+        ) : null}
+
         <div className="t2-auth-actions">
+          {/* **الإرسالُ وحدَه عند الاكتمال** — والزرُّ باقٍ لقارئ الشاشة ولـEnter، مخفيٌّ بصريّاً كالمرجع */}
           <button
             type="submit"
-            className="t2-button primary"
+            className="t2-button primary t2-auth-sr"
             disabled={code.length < length || sending || checking || busy}
           >
             {checking || busy ? tr("لحظة…") : submitLabel}

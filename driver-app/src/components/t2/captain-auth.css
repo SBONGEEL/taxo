@@ -568,3 +568,95 @@ html .cap-auth .t2-auth-mood .t2-button.primary:disabled { opacity: 0.45; backgr
 @media (prefers-reduced-motion: reduce) {
   .t2-auth-mood .cap-doc:active:not(:disabled) { transform: none; }
 }
+
+/* ═══ الأمرُ الثالثَ عشر — بطاقاتُ الوثائق كالمرجع (SPEC §١٦١) ═══
+ * أيقونةٌ برتقاليّةٌ مفرّغةٌ كبيرة في أعلى البطاقة، الاسمُ تحتها، ووسمُ «مطلوب/اختياري» حبّةً صغيرة، وشارةُ التحقّق في الزاوية.
+ * **والتقدّمُ أعلى الشبكة** (3/7)، **وحبّةُ «إرسال للمراجعة» ثابتةٌ أسفلاً** ظاهرةٌ دائماً فوق ما يمرّ تحتها. */
+.t2-auth-mood .cap-doc { align-items: center; text-align: center; min-height: 148px; background: var(--t2-field, var(--t2-surface)); }
+.t2-auth-mood .cap-doc.missing { background: var(--t2-field, var(--t2-surface)); border: 1px solid var(--t2-line); }
+.t2-auth-mood .cap-doc-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: rgba(255, 140, 26, 0.1);
+  color: var(--t2-accent);
+}
+.t2-auth-mood .cap-doc-icon .t2-icon { font-size: 36px; font-variation-settings: "FILL" 0, "wght" 300; }
+.t2-auth-mood .cap-doc-main { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+.t2-auth-mood .cap-doc-title { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.t2-auth-mood .cap-doc-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(160, 182, 214, 0.12);
+  color: var(--t2-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.t2-auth-mood .cap-doc.missing .cap-doc-tag { background: rgba(255, 140, 26, 0.14); color: var(--t2-accent); }
+.t2-auth-mood .cap-doc-sub {
+  display: -webkit-box;
+  line-height: 1.45;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 11.5px;
+  color: var(--t2-muted);
+}
+/* شارةُ التحقّق: دائرةٌ في الزاوية، والكلمةُ لقارئ الشاشة */
+.t2-auth-mood .cap-doc-done {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--t2-accent);
+  color: var(--t2-on-accent);
+  font-size: 0;
+}
+.t2-auth-mood .cap-doc-done .t2-icon { font-size: 18px; color: inherit; }
+.t2-auth-mood .cap-doc-redo { margin-top: 2px; padding: 0 12px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--t2-danger); border: 1px solid var(--t2-danger); }
+
+.cap-docs-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 20px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--t2-accent);
+}
+.cap-docs-progress-bar { flex: 1 1 auto; height: 6px; border-radius: 999px; background: rgba(160, 182, 214, 0.15); overflow: hidden; }
+.cap-docs-progress-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffb347, var(--t2-accent)); transition: width 300ms ease; }
+html[dir="rtl"] .cap-docs-progress-bar > span { margin-inline-start: 0; }
+
+/* الحبّةُ ثابتةٌ أسفلاً — تلتصق بقاع الشاشة فوق تدرّجٍ يخفي ما يمرّ تحتها */
+.t2-auth-mood .cap-docs-submit {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-inline: -24px;
+  padding: 16px 24px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, var(--t2-bg) 70%, transparent);
+}
+
+/* العنوانُ وسطرُه ثمّ النموذج بفسحة المرجع — لا تلتصق تسميةُ الحقل الأوّل بالسطر الرماديّ */
+.cap-auth .t2-auth-mood .t2-auth-sub + .t2-auth-form { margin-top: 28px; }
+
+/* **اثنتان في السطر حقّاً** (فحصُ المقارنة): خانةُ الملفّ المخفيّةُ وتاريخُ الانتهاء ابنان دائمان، فكانت قاعدةُ «ما تحت البطاقة يوسّعها»
+ * تجعل كلَّ بطاقةٍ بعرض السطر — فالتوسيعُ للخطأ والإعادة والرفع الجاري وحدَها، وتاريخُ الانتهاء يُرصّ تحت بطاقته في عمودها */
+.t2-auth-mood .cap-doc-item { display: flex; flex-direction: column; gap: 8px; grid-column: auto; min-width: 0; }
+.t2-auth-mood .cap-doc-item:has(> :nth-child(2)) { grid-column: auto; }
+.t2-auth-mood .cap-doc-item:has(> .t2-auth-error, > .cap-doc-retry, > .cap-doc-progress) { grid-column: 1 / -1; }
+.t2-auth-mood .cap-doc { flex: 1 1 auto; height: auto; width: 100%; }
+.t2-auth-mood .cap-doc-expiry { flex-direction: column; align-items: stretch; gap: 4px; margin: 0; padding: 0; font-size: 12px; }
+.t2-auth-mood .cap-doc-expiry > span { padding-inline-start: 4px; }
+/* شارةُ التحقّق: دائرةٌ برتقاليّةٌ ممتلئةٌ بعلامتها — لا دائرةٌ داخل دائرة */
+.t2-auth-mood .cap-doc-done { background: none; color: var(--t2-accent); width: auto; height: auto; }
+.t2-auth-mood .cap-doc-done .t2-icon { font-size: 26px; }
+/* كالمرجع: الأيقونةُ مفرّغةٌ بلا بلاطةٍ خلفها، وشارةُ التحقّق في ركن البداية (يمين البطاقة بالعربية) */
+.t2-auth-mood .cap-doc-icon { background: none; width: 56px; height: 52px; }
+.t2-auth-mood .cap-doc-icon .t2-icon { font-size: 44px; }
+.t2-auth-mood .cap-doc-done { inset-inline-end: auto; inset-inline-start: var(--t2-space-3); }

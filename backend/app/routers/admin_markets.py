@@ -31,6 +31,7 @@ from app.schemas.markets import (
     MarketRow,
     MarketsOut,
     MarketStatusIn,
+    MinCaptainAgeIn,
     SignupDisplayIn,
 )
 from app.services import markets
@@ -63,6 +64,7 @@ async def _row(session, country: CountryCode) -> MarketRow:
         active_rides=int(running or 0),
         currency=currency.value,
         currency_label=CURRENCY_LABEL[currency],
+        min_captain_age=await markets.min_captain_age(session, country),
     )
 
 
@@ -115,6 +117,16 @@ async def set_signup_display(
     await markets.set_signup_display(
         session, country=country_code, display=payload.display, actor=admin, message=payload.message
     )
+    await session.commit()
+    return await _out(session)
+
+
+@router.put("/{country_code}/min-captain-age", response_model=MarketsOut)
+async def set_min_captain_age(
+    country_code: CountryCode, payload: MinCaptainAgeIn, session: DbSession, admin: MarketsManager
+) -> MarketsOut:
+    """**الحدُّ الأدنى لعمر الكبتن الجديد** (أمرُ المالك ٢٠٢٦-١٢-٠٩ الثالثَ عشر، SPEC §١٦١) — فارغٌ = لا حدّ؛ لا يمسّ كبتناً قائماً."""
+    await markets.set_min_captain_age(session, country=country_code, age=payload.age, actor=admin)
     await session.commit()
     return await _out(session)
 

@@ -23,7 +23,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { removeBootFrame, retrySplash, splashText, useSplashStatus } from "@/lib/splash";
 import { useTheme } from "@/lib/theme";
 
-import "@/taxo2";
+import { AuthWelcome } from "@/taxo2";
 import "./welcome.css"; import { tr as i18nTr } from "@/lib/i18n";
 
 // ── من اللوحة حرفاً ─────────────────────────────────────────────────────────
@@ -453,7 +453,7 @@ export function Welcome({
           </span>
         </div>
 
-        {onPages ? (
+        {onPages && outside ? (
           <>
             <div className={["cw-copy", "centered", page === 0 ? "" : "off-next"].join(" ")}>
               {outside ? (
@@ -483,7 +483,7 @@ export function Welcome({
         ) : null}
       </div>
 
-      {onPages ? (
+      {onPages && outside ? (
         <div className="cw-top">
           <span className="cw-mini" dir="ltr">
             TA
@@ -523,7 +523,7 @@ export function Welcome({
 
       {phase === "intro" ? <span className="cw-skip">{i18nTr("المس الشاشة للتخطّي")}</span> : null}
 
-      {onPages && page < 2 ? (
+      {onPages && outside && page < 2 ? (
         <div className="cw-actions">
           {page === 0 ? (
             <div className="cw-pager" aria-hidden="true"><span className="on" /><span /><span /></div>
@@ -548,7 +548,7 @@ export function Welcome({
         </div>
       ) : null}
 
-      {onPages && page === 2 ? (
+      {onPages && outside && page === 2 ? (
         <>
           {/* **«سجّل كشريك» إلى خطوات التسجيل** (§٦٢/١١) — والرقمُ يُكتب هناك مرّةً، لا في بطاقةٍ هنا ثمّ ثانيةً هناك */}
           <button type="button" className="cw-ember cw-join" onClick={() => leave("/register")}>
@@ -568,6 +568,26 @@ export function Welcome({
             </div>
           ) : null}
         </>
+      ) : null}
+      {/* **الترحيبُ كالصورة المرجعيّة** (الأمرُ الثالثَ عشر، SPEC §١٦١) — مكانَ الشاشات الثلاث بعد المقدّمة؛ **و«تجربة كضيف» باقية** (§٧٦-ن/١) */}
+      {onPages && !outside ? (
+        <div className="t2-auth-welcome-layer">
+          <AuthWelcome
+            sub={[i18nTr("كن جزءاً من فريقنا"), i18nTr("وقُد نحو نجاحٍ أكبر")]}
+            onStart={() => leave("/register")}
+            onLogin={() => leave("/login")}
+            extra={
+              guest?.available ? (
+                <>
+                  <button type="button" className="t2-button secondary" onClick={tryAsGuest} disabled={guestBusy} data-guest-start>
+                    {guestBusy ? "…" : i18nTr("تجربة كضيف — بلا رقمٍ ولا حساب")}
+                  </button>
+                  {guestError ? <p className="cw-guest-error" role="alert">{guestError}</p> : null}
+                </>
+              ) : null
+            }
+          />
+        </div>
       ) : null}
     </div>
   );

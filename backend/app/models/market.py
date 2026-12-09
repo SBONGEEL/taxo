@@ -36,6 +36,10 @@ class CountryMarket(TimestampMixin, Base):
             "display_decimals IS NULL OR display_decimals BETWEEN 0 AND 3",
             name="country_markets_display_decimals_range",
         ),
+        CheckConstraint(
+            "min_captain_age IS NULL OR min_captain_age BETWEEN 16 AND 80",
+            name="country_markets_min_captain_age_range",
+        ),
     )
 
     country_code: Mapped[CountryCode] = mapped_column(
@@ -56,6 +60,9 @@ class CountryMarket(TimestampMixin, Base):
     #: **المبلغُ الصحيحُ بلا كسور** (أمرُ المالك ٢٠٢٦-١١-١٩، الترحيلة `0177`): «8 د.ل» لا «8.000»، وبكسرٍ يُرسم بـ`display_decimals`
     #: («8.50»). **عرضٌ وحدَه** — ولا تُخفى خانةٌ غيرُ صفريّة أبداً
     display_trim_whole: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    #: **الحدُّ الأدنى لعمر الكبتن الجديد** (أمرُ المالك ٢٠٢٦-١٢-٠٩ الثالثَ عشر، SPEC §١٦١) — **فارغٌ افتراضاً = لا حدّ**، ويضبطه المشرفُ
+    #: من صفحة «الدول». **يُقرأ عند إنشاء حساب كبتنٍ بتاريخ ميلادٍ وحدَه** — لا يحجب كبتناً قائماً ولا يُسأل في الدخول ولا التوزيع
+    min_captain_age: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     updated_by: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

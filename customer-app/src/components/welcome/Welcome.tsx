@@ -20,7 +20,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { removeBootFrame, retrySplash, splashText, useSplashStatus } from "@/lib/splash";
 import { useTheme } from "@/lib/theme";
 
-import "@/taxo2";
+import { AuthWelcome } from "@/taxo2";
 import "./welcome.css"; import { tr } from "@/lib/i18n";
 
 // ── من اللوحة حرفاً ─────────────────────────────────────────────────────────
@@ -276,12 +276,6 @@ export function Welcome({
               {tr("نتوسّع قريباً — وتستطيع أن تجرّب التطبيقَ كاملاً الآن كضيف، بلا رقمٍ ولا حساب.")}
             </p>
           </div>
-        ) : settled ? (
-          <div className="rw-copy">
-            <h1 className="rw-rise d1">{tr("أهلاً وسهلاً")}</h1>
-            <p className="rw-origin rw-rise d2">{tr("حللتَ أهلاً، ووطئتَ سهلاً.")}</p>
-            <p className="rw-explain rw-rise d3">{tr("جئتَ بين أهلك، وطريقك سهل — هكذا نريد أن تكون كل رحلة.")}</p>
-          </div>
         ) : null}
       </div>
 
@@ -319,23 +313,23 @@ export function Welcome({
           {guestError ? <p className="rw-guest-error" role="alert">{guestError}</p> : null}
         </div>
       ) : settled ? (
-        <div className="rw-actions rw-rise">
-          <button type="button" className="rw-btn primary" onClick={() => go("/register")}>
-            <span>{tr("حساب جديد")}</span>
-            <ArrowBack />
-          </button>
-          <button type="button" className="rw-btn secondary" onClick={() => go("/login")}>
-            {tr("دخول")}
-          </button>
-          {/* **«تجربة كضيف»** (SPEC §٧٦-ن/١) — بلا رقمٍ ولا SMS، حيث المفتاحُ مشتعلٌ في اللوحة */}
-          {guest?.available ? (
-            // **بارزٌ بقرار المالك** (٢٠٢٦-١٠-١٦): زرٌّ كاملُ العرض بلون الهوية، وسطرٌ يقول إنه بلا رقم
-            <button type="button" className="rw-btn rw-guest" onClick={tryAsGuest} disabled={guestBusy} data-guest-start>
-              <span>{guestBusy ? "…" : tr("تجربة كضيف")}</span>
-              <span className="rw-guest-sub">{tr("بلا رقمٍ ولا حساب")}</span>
-            </button>
-          ) : null}
-          {guestError ? <p className="rw-guest-error" role="alert">{guestError}</p> : null}
+        // **الترحيبُ كالصورة المرجعيّة** (الأمرُ الثالثَ عشر، SPEC §١٦١) — بعد المقدّمة نفسِها؛ **و«تجربة كضيف» باقيةٌ بارزةً** (قرارُ ٢٠٢٦-١٠-١٦)
+        <div className="t2-auth-welcome-layer">
+          <AuthWelcome
+            sub={[tr("مشوارك أقرب ممّا تظن —"), tr("اطلب، وانطلق في دقائق")]}
+            onStart={() => go("/register")}
+            onLogin={() => go("/login")}
+            extra={
+              guest?.available ? (
+                <>
+                  <button type="button" className="t2-button secondary" onClick={tryAsGuest} disabled={guestBusy} data-guest-start>
+                    {guestBusy ? "…" : tr("تجربة كضيف — بلا رقمٍ ولا حساب")}
+                  </button>
+                  {guestError ? <p className="rw-guest-error" role="alert">{guestError}</p> : null}
+                </>
+              ) : null
+            }
+          />
         </div>
       ) : null}
     </div>

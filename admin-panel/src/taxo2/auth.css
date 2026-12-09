@@ -623,9 +623,6 @@ html.pink .t2-country-on { color: var(--t2-women); }
   position: relative;
   isolation: isolate;
   color-scheme: dark;
-  background:
-    radial-gradient(120% 45% at 90% 112%, rgba(255, 106, 51, 0.16), rgba(255, 106, 51, 0) 60%),
-    var(--t2-bg);
 }
 .t2-auth-mood .t2-auth-form { flex: 0 0 auto; }
 .t2-auth-mood .t2-auth-push { flex: 0 0 var(--t2-space-2); min-height: var(--t2-space-2); }
@@ -655,15 +652,12 @@ html.pink .t2-country-on { color: var(--t2-women); }
 .t2-auth-mood .t2-auth-title.step { font: var(--t2-type-title); letter-spacing: var(--t2-tracking-tight); }
 .t2-auth-mood .t2-auth-sub { font: var(--t2-type-body); color: var(--t2-muted); max-width: 34ch; }
 .t2-auth-mood .t2-auth-title.step + .t2-auth-sub { font-size: 14.5px; }
-.t2-auth-mood .t2-auth-form { margin-top: var(--t2-space-5); }
 
 /* الحقل: ٥٦ بزاوية ١٦، جوفٌ أعلى من الصفحة، وعنوانُه بسلّم label */
-.t2-auth-mood { --t2-field: var(--t2-surface); }
 .t2-auth-mood .t2-auth-label { font: var(--t2-type-label); margin-bottom: var(--t2-space-2); }
-.t2-auth-mood .t2-auth-field { height: 56px; border-radius: var(--t2-radius-field); border-color: var(--t2-line); transition: border-color var(--t2-dur-1) ease, box-shadow var(--t2-dur-1) ease; }
+.t2-auth-mood .t2-auth-field { height: 56px; border-color: var(--t2-line); transition: border-color var(--t2-dur-1) ease, box-shadow var(--t2-dur-1) ease; }
 .t2-auth-mood .t2-auth-field:focus-within { border-color: var(--t2-accent); box-shadow: 0 0 0 3px rgba(255, 106, 51, 0.18); }
 .t2-auth-mood .t2-auth-field.error, .t2-auth-mood .t2-auth-field.error:focus-within { box-shadow: 0 0 0 3px rgba(240, 88, 76, 0.16); }
-.t2-auth-mood .t2-auth-block + .t2-auth-block { margin-top: var(--t2-space-4); }
 
 /* الزرّ: بعرض الشاشة، ٥٦ بزاوية ١٦، وسهمٌ مرسومٌ (قناعُ SVG لا خطُّ الأيقونات) يتّجه مع اللغة، واستجابةُ ضغط */
 .t2-auth-mood .t2-auth-actions .t2-button { min-height: 56px; border-radius: var(--t2-radius-button); }
@@ -673,11 +667,7 @@ html.pink .t2-country-on { color: var(--t2-women); }
 .t2-auth-mood .t2-button.primary::after {
   content: "";
   flex: none;
-  width: 20px;
-  height: 20px;
   background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 11H8.8l4.6-4.6L12 5l-7 7 7 7 1.4-1.4L8.8 13H19z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M19 11H8.8l4.6-4.6L12 5l-7 7 7 7 1.4-1.4L8.8 13H19z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 [dir="ltr"] .t2-auth-mood .t2-button.primary::after { transform: scaleX(-1); }
 /* المعطَّلُ يبقى برتقاليّاً مرئيّاً (البند ٥ «ظاهرٌ دائماً») — باهتاً لا رماديّاً يختفي في الإسفلت */
@@ -688,3 +678,319 @@ html.pink .t2-country-on { color: var(--t2-women); }
   .t2-auth-mood .t2-button:active:not(:disabled) { transform: none; }
 }
 html.hc .t2-auth-scenery { display: none; }
+
+/* ═══ الأمرُ الثالثَ عشر — مطابقةُ الصورة المرجعيّة شاشةً شاشة (أمرُ المالك ٢٠٢٦-١٢-٠٩، SPEC §١٦١، `design/reference/signup-reference.png`) ═══
+ * **اللونُ وحدَه يختلف**: الليمونيُّ ⇐ جمرُ TAXO، والفيروزيُّ ⇐ تدرّجٌ برتقاليٌّ كهرمانيّ. وما عداه من المرجع: كحليٌّ فحميٌّ مائلٌ إلى الزرقة
+ * بخطوط خريطةٍ خافتة، عناوينُ عريضةٌ ٢٨ إلى اليمين، حقولٌ داكنةٌ مستديرةٌ بأيقونةٍ برتقاليّةٍ مفرّغة، وحبّاتٌ مستديرةٌ كلّيّاً ٥٦ بشيفرون.
+ * **ويأتي آخرَ الملفّ فيغلب ما قبله بالترتيب لا بالتخصيص** — فلا `!important`. */
+.t2-auth-mood {
+  --t2-bg: #0b1320;
+  --t2-surface: #131d2c;
+  --t2-field: #111a28;
+  --t2-line: rgba(160, 182, 214, 0.17);
+  --t2-muted: rgba(226, 232, 244, 0.64);
+  --t2-faint: rgba(226, 232, 244, 0.42);
+  background:
+    radial-gradient(95% 42% at 88% 110%, rgba(255, 138, 61, 0.13), rgba(255, 138, 61, 0) 62%),
+    radial-gradient(80% 38% at 8% -6%, rgba(70, 104, 160, 0.22), rgba(70, 104, 160, 0) 66%),
+    linear-gradient(180deg, #0e1727 0%, #0a111c 100%);
+}
+/* خطوطُ الخريطة على الشاشة كلِّها — خافتةً لا تُقرأ، وخلف كلِّ شيء */
+.t2-auth-mood::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='900' viewBox='0 0 420 900'%3E%3Cg fill='none' stroke='%2393a9cc' stroke-opacity='.09' stroke-width='1.2'%3E%3Cpath d='M-10 120 L180 160 L430 90'/%3E%3Cpath d='M-10 330 L140 300 L300 350 L430 320'/%3E%3Cpath d='M-10 560 L220 520 L430 580'/%3E%3Cpath d='M-10 780 L160 820 L430 760'/%3E%3Cpath d='M80 -10 L110 300 L70 600 L100 910'/%3E%3Cpath d='M250 -10 L230 260 L280 560 L250 910'/%3E%3Cpath d='M370 -10 L390 420 L360 910'/%3E%3C/g%3E%3C/svg%3E") center top / 100% auto repeat-y;
+}
+
+/* الرأس: شيفرونٌ بلا دائرة كالمرجع، وهدفُ اللمس ٤٤ باقٍ */
+.t2-auth-mood .t2-auth-back {
+  width: 44px;
+  height: 44px;
+  margin-inline-start: -10px;
+  border: 0;
+  background: none;
+  color: var(--t2-text);
+}
+.t2-auth-mood .t2-auth-back .t2-icon { font-size: 30px; }
+/* **مخفيٌّ بصريّاً يغلب كلَّ نمطٍ أخصّ** (زرُّ «تحقّق» ظهر حبّةً لأن نمطَ الحبّة أخصُّ منه) — أداةٌ لقارئ الشاشة، فـ`!important` حدُّها */
+.t2-auth-sr {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+}
+
+/* العناوين: ٢٨ عريضةٌ إلى اليمين، وسطرُها رماديٌّ قصير */
+.t2-auth-mood .t2-auth-title,
+.t2-auth-mood .t2-auth-title.step {
+  margin-top: 18px;
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.t2-auth-mood .t2-auth-sub,
+.t2-auth-mood .t2-auth-title.step + .t2-auth-sub {
+  margin-top: 8px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--t2-muted);
+}
+.t2-auth-mood .t2-auth-form { margin-top: 28px; }
+
+/* الحقول: داكنةٌ مستديرة ١٦ بحدٍّ رفيع، والأيقونةُ برتقاليّةٌ مفرّغةٌ في أوّلها */
+.t2-auth-mood .t2-auth-field { height: 56px; border-radius: 16px; background: var(--t2-field); border-color: var(--t2-line); }
+.t2-auth-mood .t2-auth-lead { flex: none; font-size: 22px; color: var(--t2-accent); }
+.t2-auth-mood .t2-auth-block + .t2-auth-block { margin-top: 14px; }
+
+/* الأزرار: حبّةٌ مستديرةٌ كلّيّاً ٥٦ بعرض الشاشة، والنصُّ في الوسط والشيفرونُ في آخرها (يتّجه إلى الأمام) */
+.t2-auth-mood .t2-button.primary,
+.t2-auth-mood .t2-auth-actions .t2-button {
+  position: relative;
+  min-height: 56px;
+  height: 56px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.t2-auth-mood .t2-button.primary::after {
+  position: absolute;
+  inset-inline-end: 20px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.t2-auth-mood .t2-button.secondary { border-color: var(--t2-line); background: var(--t2-field); }
+
+/* ── الهاتف: حقلٌ مستديرٌ واحد — العلمُ والمفتاحُ بسهمٍ صغيرٍ والرقم ── */
+.t2-auth-mood .t2-auth-field.phone .t2-auth-country .t2-icon { font-size: 18px; color: var(--t2-muted); }
+.t2-auth-mood .t2-auth-field.phone .t2-auth-country { margin-inline-start: 0; padding: 0 2px; border-radius: 0; background: none; gap: 8px; }
+.t2-auth-mood .t2-auth-field.phone .t2-auth-dial { font-size: 16px; }
+.t2-auth-mood .t2-auth-field.phone .t2-auth-sep { display: none; }
+.t2-auth-mood .t2-auth-field.phone input { padding-inline-start: 6px; }
+
+/* ── الرمز: ستُّ خاناتٍ مستديرة، وسطرُ الإعادة، ولوحةُ أرقامٍ من بلاطاتٍ مستديرة ── */
+.t2-auth-mood .t2-auth-code > span { height: 60px; border-radius: 14px; border-color: var(--t2-line); background: var(--t2-field); font-size: 24px; }
+.t2-auth-mood .t2-auth-code > span.at { border-color: var(--t2-accent); box-shadow: 0 0 0 3px rgba(255, 106, 51, 0.16); }
+.t2-auth-mood .t2-auth-resend { justify-content: center; margin-top: 22px; font-size: 14px; }
+.t2-auth-mood .t2-auth-resend .t2-icon { color: var(--t2-accent); font-size: 20px; }
+.t2-auth-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 26px;
+}
+.t2-auth-keypad > button {
+  height: 54px;
+  border: 1px solid var(--t2-line);
+  border-radius: 14px;
+  background: var(--t2-surface);
+  color: var(--t2-text);
+  font-family: var(--t2-font-num);
+  font-size: 24px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--t2-dur-1, 150ms) ease, background-color var(--t2-dur-1, 150ms) ease;
+}
+.t2-auth-keypad > button:active:enabled { transform: scale(0.96); background: var(--t2-field); }
+.t2-auth-keypad > button.del { border-color: transparent; background: none; }
+.t2-auth-keypad > button.del .t2-icon { font-size: 26px; }
+.t2-auth-keypad > button:disabled { opacity: 0.5; cursor: default; }
+@media (max-height: 700px) {
+  .t2-auth-keypad { gap: 8px; margin-top: 18px; }
+  .t2-auth-keypad > button { height: 46px; font-size: 21px; }
+}
+
+/* ── البياناتُ الشخصيّة: دائرةُ صورةٍ بحلقةٍ برتقاليّةٍ وشارةِ كاميرا ── */
+.t2-auth-avatar { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 4px 0 22px; }
+.t2-auth-avatar-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #ffb547, #ff6a33);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.t2-auth-avatar.error .t2-auth-avatar-ring { background: var(--t2-danger); }
+.t2-auth-avatar-face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 3px solid var(--t2-bg);
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: var(--t2-surface);
+  color: var(--t2-muted);
+}
+.t2-auth-avatar-face .t2-icon { font-size: 72px; }
+.t2-auth-avatar-face img { width: 100%; height: 100%; object-fit: cover; }
+.t2-auth-avatar-cam {
+  position: absolute;
+  inset-inline-start: -2px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 3px solid var(--t2-bg);
+  border-radius: 50%;
+  background: var(--t2-accent);
+  color: var(--t2-on-accent);
+}
+.t2-auth-avatar-cam .t2-icon { font-size: 18px; }
+.t2-auth-avatar-tag { font-size: 12.5px; color: var(--t2-muted); }
+
+/* ── تاريخُ الميلاد: تسميةٌ داخل الحقل وقيمتُها، وأيقونةُ تقويمٍ وسهم ── */
+.t2-auth-pick { position: relative; height: 62px; padding: 0; }
+.t2-auth-mood .t2-auth-pick { height: 62px; }
+.t2-auth-pick-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.t2-auth-pick-main { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.t2-auth-pick-label { font-size: 12.5px; color: var(--t2-muted); }
+.t2-auth-pick-value { font-size: 15.5px; font-weight: 600; color: var(--t2-text); text-align: start; }
+.t2-auth-pick-value.empty { font-weight: 400; color: var(--t2-faint); }
+.t2-auth-pick-chev { flex: none; font-size: 22px; color: var(--t2-muted); }
+.t2-auth-native { position: absolute; inset-inline-start: 16px; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* ── اللوحة: أجزاءٌ بينها «-» والعلمُ في آخرها ── */
+.t2-auth-plate { gap: 8px; padding: 0 12px; }
+.t2-auth-plate-part { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.t2-auth-plate-part input {
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--t2-line);
+  border-radius: 10px;
+  background: var(--t2-surface);
+  text-align: center;
+  font-family: var(--t2-font-num);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+}
+.t2-auth-plate-dash { flex: none; color: var(--t2-muted); }
+
+/* ── الترحيب ── */
+.t2-auth-welcome { position: relative; overflow: hidden; }
+.t2-auth-welcome .t2-auth-body { position: relative; z-index: 1; }
+.t2-auth-welcome-logo { display: flex; align-items: center; height: 44px; margin-top: 8px; color: var(--t2-text); }
+.t2-auth-welcome-road {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 170px;
+  max-height: 46vh;
+  margin: 4px 0 6px;
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 22%);
+  mask-image: linear-gradient(to top, transparent 0, #000 22%);
+}
+.t2-auth-welcome-grid path { fill: none; stroke: #93a9cc; stroke-opacity: 0.12; stroke-width: 1.2; }
+.t2-auth-welcome-road .glow { fill: none; stroke: #ff8a3d; stroke-width: 22; stroke-linecap: round; opacity: 0.16; filter: blur(6px); }
+.t2-auth-welcome-road .road { fill: none; stroke-width: 12; stroke-linecap: round; }
+.t2-auth-welcome-road .lane { fill: none; stroke: #ffe1b8; stroke-width: 1.6; stroke-dasharray: 6 8; stroke-linecap: round; opacity: 0.7; }
+.t2-auth-welcome-road .pin { fill: var(--t2-accent); filter: drop-shadow(0 4px 10px rgba(255, 106, 51, 0.5)); }
+.t2-auth-welcome-road .pin-dot { fill: #0b1320; }
+.t2-auth-welcome-title { display: flex; flex-direction: column; margin: 0; line-height: 1.05; }
+.t2-auth-welcome-title > span:first-child { font-size: 34px; font-weight: 800; }
+.t2-auth-welcome-title .brand {
+  align-self: flex-start;
+  margin-top: 4px;
+  font-family: var(--t2-font-brand, inherit);
+  font-size: 58px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  background: linear-gradient(100deg, #ff6a33 0%, #ff8a3d 55%, #ffb547 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[dir="rtl"] .t2-auth-welcome-title .brand { align-self: flex-start; }
+.t2-auth-welcome-sub { margin: 14px 0 0; font-size: 16.5px; line-height: 1.6; color: var(--t2-muted); }
+.t2-auth-welcome .t2-auth-actions { position: relative; z-index: 1; margin-top: 26px; gap: 12px; }
+.t2-auth-welcome-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--t2-muted);
+  font: inherit;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+.t2-auth-welcome-login .t2-icon { font-size: 20px; }
+.t2-auth-welcome-swoosh {
+  position: absolute;
+  inset-inline-start: auto;
+  left: 0;
+  bottom: 0;
+  z-index: 0;
+  width: 30%;
+  max-width: 140px;
+  height: auto;
+  transform: scaleX(-1);
+  pointer-events: none;
+}
+[dir="ltr"] .t2-auth-welcome-swoosh { left: auto; right: 0; transform: none; }
+html.hc .t2-auth-mood::before,
+html.hc .t2-auth-welcome-swoosh { display: none; }
+/* طبقةُ الترحيب فوق شاشة الإقلاع — تغطّيها كلَّها وتتمرّر وحدَها إن قصُرت الشاشة */
+.t2-auth-welcome-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow-y: auto;
+  animation: t2-auth-welcome-in 260ms ease both;
+}
+.t2-auth-welcome-layer > .t2-auth { min-height: 100%; }
+@keyframes t2-auth-welcome-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .t2-auth-welcome-layer { animation: none; } }
+
+/* **الزرُّ لا تخفيه لوحةُ المفاتيح أبداً** (الأمرُ الثالثَ عشر — فحصُ ٣٦٠): شريطُ الأفعال لاصقٌ بقاع ما يُرى — في نموذجٍ قصيرٍ يبقى مكانَه
+ * تحت الحقل كالمرجع، وفي الطويل أو حين تُصغّر اللوحةُ الشاشةَ يلتصق بقاعها — **بلا خلفيّة**: خلفيّةٌ كانت ترسم شريطاً داكناً فوق المنظر
+ * في النماذج القصيرة (الدخول)، فالتدرّجُ لشبكة الوثائق وحدَها حيث الشريطُ لاصقٌ دائماً (`cap-docs-submit`) */
+.t2-auth-mood .t2-auth-form > .t2-auth-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-inline: -24px;
+  padding: 12px 24px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+/* **والحقلُ المركَّزُ لا يختفي تحت الشريط اللاصق** (فحصُ لوحة المفاتيح): التمريرُ إلى الحقل يترك قاعاً بقدر الشريط */
+html:has(.t2-auth-mood),
+#root:has(.t2-auth-mood),
+.scr:has(.t2-auth-mood),
+.t2-auth-welcome-layer:has(.t2-auth-mood) { scroll-padding-bottom: 108px; }

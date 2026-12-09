@@ -2863,6 +2863,9 @@ export const setMarketStatus = (country: CountryCode, body: { open: boolean; for
 
 export const setSignupDisplay = (country: CountryCode, display: SignupDisplay, message?: string) =>
   api.put<Markets>(`/admin/markets/${country}/signup-display`, { display, message });
+/** **الحدُّ الأدنى لعمر الكبتن الجديد** (SPEC §١٦١) — `null` يرفع الحدّ، ولا يمسّ كبتناً قائماً */
+export const setMinCaptainAge = (country: CountryCode, age: number | null) =>
+  api.put<Markets>(`/admin/markets/${country}/min-captain-age`, { age });
 
 /** **دولُ مُنتقي الهاتف** (البند ٥) — كلُّها بحالها ومحاولاتها؛ **وغيرُ السوق وحدَه يُضبط من هنا** (السوقُ من بطاقته أعلاه). */
 export const listSignupCountries = () => api.get<SignupCountryRow[]>("/admin/markets/signup-countries");

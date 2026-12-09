@@ -95,6 +95,21 @@ async def create_account(
     # نفسِها. وموضعُه هذا البابُ وحدَه لأنه بابُ الإنشاء الوحيد
     await otp_limits.clear_for_registration(get_redis_client(), phone)
 
+    # **تاريخُ الميلاد والحدُّ الأدنى لعمر الكبتن** (أمرُ المالك ٢٠٢٦-١٢-٠٩ الثالثَ عشر، SPEC §١٦١): الحدُّ من دولته، **فارغٌ افتراضاً**،
+    # ويُقرأ هنا وحدَه — **بابُ الإنشاء** — فلا يحجب كبتناً قائماً أبداً، ولا يُسأل عنه من لم يرسل تاريخاً (تطبيقٌ أقدم)
+    birth = getattr(data, "date_of_birth", None)
+    if birth is not None and UserRole(data.role) is UserRole.DRIVER:
+        from datetime import date as _date
+
+        from app.services import markets
+
+        floor = await markets.min_captain_age(session, data.country_code)
+        if floor is not None:
+            today = _date.today()
+            age = today.year - birth.year - ((today.month, today.day) < (birth.month, birth.day))
+            if age < floor:
+                raise InvalidInput("عمرك أقلُّ من الحدِّ الأدنى لعمر الكابتن في هذه الدولة", field="date_of_birth")
+
     user = User(
         phone=phone,
         account_kind=account_kind,
@@ -118,6 +133,7 @@ async def create_account(
         # `drivers` لأن الراكبَ لا صفَّ له هناك. وتوليدٌ متأخرٌ عند أول قراءةٍ
         # يحتاج قفلاً على صفٍّ لا يُكتب فيه شيءٌ آخر، وبغيره تُنتج ضغطتان رمزين
         referral_code=referrals.generate_code(),
+        date_of_birth=birth,
     )
     # **الدورُ يُبنى مع الحساب لا يُضاف بعد الدفع** (نموذجُ الأدوار 2026-08-19):
     # العمودُ باقٍ، والمجموعةُ هي ما يقرؤه التخويل — وكتابتُهما معاً في معاملةٍ

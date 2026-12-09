@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.app_scope import ClientApp
 from app.models.enums import CountryCode, Gender, GenderPreference, UserRole
@@ -53,6 +53,18 @@ class RegisterRequest(BaseModel):
     city_id: uuid.UUID | None = None
     #: **رمزُ رابط التتبّع** (§١٤١، أمرُ ٠٨/١٢ الثاني) — يلتقطه التطبيقُ من الرابط أو مُحيل التثبيت. **ومجهولٌ يُهمَل لا يُرفض**
     source: str | None = Field(default=None, max_length=24)
+    #: **تاريخُ الميلاد** (SPEC §١٦١) — اختياريٌّ في العقد بقصد (تطبيقٌ أقدمُ لا يرسله)، **وإلزاميٌّ في تطبيق الكبتن الجديد**.
+    #: والمعقوليّةُ هنا (لا مستقبلَ ولا قبل ١٩٠٠)، **والحدُّ الأدنى لعمر الكبتن من دولته** في `services/auth/base.py`
+    date_of_birth: date | None = None
+
+    @field_validator("date_of_birth")
+    @classmethod
+    def _plausible_birth(cls, value: date | None) -> date | None:
+        if value is None:
+            return None
+        if value > date.today() or value.year < 1900:
+            raise ValueError("تاريخُ الميلاد غيرُ صحيح")
+        return value
 
 
 class EmailChallengeRequest(BaseModel):
