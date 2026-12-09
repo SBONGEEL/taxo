@@ -1,13 +1,17 @@
-/** **قوالبُ «كابتن مؤسِّس»** (أمرُ المالك ٢٠٢٦-١٢-٠٨ السابع، SPEC §١٤٩) — **نسختان بايتاً**: `driver-app/src/lib/founder-art.ts`
- *  و`admin-panel/src/lib/founder-art.ts` (`check:storefront-card`)، **فما يحفظه الكابتنُ هو ما تنزّله اللوحةُ حرفاً** — بلا علامةٍ مائيّة.
+/** **قوالبُ «كابتن مؤسِّس»** (أمرُ المالك ٢٠٢٦-١٢-٠٩ الحادي عشر §٢ — دمجُ A وC، SPEC §١٤٩) — **نسختان بايتاً**:
+ *  `driver-app/src/lib/founder-art.ts` و`admin-panel/src/lib/founder-art.ts` (`check:storefront-card`)، **فما يحفظه الكابتنُ هو ما تنزّله
+ *  اللوحةُ حرفاً** — بلا علامةٍ مائيّة.
  *
- *  * **نظامٌ واحد**: فحميٌّ عميق `#0F0F12` أو ورقٌ عاجيّ، **وذهبٌ شمبانيا بتدرّجٍ ناعم** للإطار والختم والرقم، وبرتقاليُّ TAXO لمسةً صغيرةً
- *    وحدَها. خطُّ العناوين **Amiri** وخطُّ النصّ **IBM Plex Sans Arabic** (رخصةُ SIL المفتوحة — تجاريّةٌ بلا قيد). خاناتٌ لاتينيّة.
- *  * **الختمُ الرسميّ واحدٌ في كلِّ قالب** (`drawSeal`، وملفُّه `sealSvg`): دائرةٌ بزخرفةٍ «غيوش»، وحلقةُ نصّ «TAXO • كابتن مؤسس •
- *    FOUNDING CAPTAIN»، ومِقودٌ في الوسط، وسنةُ 2026، وبريقُ ذهبٍ بارز.
- *  * **التوقيع**: صورةُ «توقيع المالك» إن رُفعت، وإلا **خربشةٌ لا تُقرأ** — وتحتها «مالك TAXO» — **ولا اسمَ مطبوعاً أبداً**.
- *  * **الصورة**: المعتمدةُ وحدَها في حلقةٍ ذهبيّة، وإلا **حرفٌ أوّلُ أنيق**.
- *  * **والرسمُ حتميّ**: ملمسُ الورق من مولّدٍ بذرتُه ثابتة، فالقالبُ نفسُه بالبيانات نفسِها يخرج نفسَه في الجهازين.
+ *  * **الأساسُ A**: معدنٌ أسودُ مطفأٌ بخطوط صقلٍ دقيقة، **ونقشٌ بلاتينيّ** بتدرّجٍ ناعم، ونصٌّ قليل. العناوين **Reem Kufi**، والمتن
+ *    **IBM Plex Sans Arabic**، والأرقام **Unbounded** (عائلةُ الشعار) — خاناتٌ لاتينيّة.
+ *  * **ولمساتُ برتقاليّ TAXO من C وحدَها**: الـX في الشعار، وخطٌّ رفيعٌ تحت الاسم والعنوان، و«#» رقمِ المؤسِّس، وحافّةٌ متوهّجةٌ خفيفة.
+ *    **الأسودُ والبلاتينيُّ غالبان.**
+ *  * **الختمُ النجميُّ من C في كلِّ قالب** (`drawSeal`، وملفُّه `sealSvg`): نجمةٌ برتقاليّة، دائرةٌ سوداء، X الشعار، «مؤسّس»،
+ *    والدولةُ · السنةُ من بيانات الكبتن.
+ *  * **التوقيع**: صورةُ «توقيع المالك» إن رُفعت (تُصبغ بلاتينيّاً لتُقرأ على الأسود)، وإلا **خربشةٌ لا تُقرأ** — وتحتها «مالك TAXO» —
+ *    **ولا اسمَ مطبوعاً أبداً**.
+ *  * **الصورة**: المعتمدةُ وحدَها في حلقةٍ بلاتينيّة، وإلا **حرفٌ أوّل**.
+ *  * **والرسمُ حتميّ**: لا عشوائيّةَ بلا بذرةٍ ثابتة، فالقالبُ نفسُه بالبيانات نفسِها يخرج نفسَه في الجهازين.
  */
 import QRCode from "qrcode";
 
@@ -26,30 +30,44 @@ export type FounderArt = {
   code: string | null;
 };
 
-export const CHARCOAL = "#0F0F12";
-export const IVORY = "#F6F0E1";
-const INK = "#16161B";
-const MUTED_DARK = "#B9B2A2";
-const MUTED_LIGHT = "#6E675A";
-export const ACCENT = "#F05A28";
-const DISPLAY = '"Amiri", "IBM Plex Sans Arabic", serif';
+/** أسودُ مطفأ — الأساس */
+export const CHARCOAL = "#0B0B0D";
+/** بلاتينيٌّ فاتح — النصُّ على الأسود */
+export const IVORY = "#ECEDF0";
+/** برتقاليُّ TAXO — لمسةٌ لا بطل */
+export const ACCENT = "#FF6A2F";
+const ACCENT_LIGHT = "#FF8A4C";
+const MUTED = "#9A9DA5";
+const HAIR = "rgba(220,222,228,0.30)";
+const TITLE = '"Reem Kufi", "IBM Plex Sans Arabic", sans-serif';
 const BODY = '"IBM Plex Sans Arabic", system-ui, sans-serif';
 const BRAND = '"Unbounded", "IBM Plex Sans Arabic", sans-serif';
+const LATIN = '"Inter", "IBM Plex Sans Arabic", system-ui, sans-serif';
 export const DOWNLOAD = "taxo.tajora.ly/download";
 export const VERIFY_BASE = "https://taxo.tajora.ly/verify/";
 const COUNTRY: Record<string, string> = { JO: "الأردن", LY: "ليبيا", DZ: "الجزائر" };
+const COUNTRY_EN: Record<string, string> = { JO: "JORDAN", LY: "LIBYA", DZ: "ALGERIA" };
 const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
 export function countryName(code: string): string {
   return COUNTRY[code] ?? code;
 }
 
-/** **تاريخُ الاعتماد بتوقيت عمّان** — «8 ديسمبر 2026» بخاناتٍ لاتينيّة، والحسابُ نفسُه في الجهازين. */
-export function joinedText(iso: string): string {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Amman", day: "numeric", month: "numeric", year: "numeric" })
+function ammanParts(iso: string): Record<string, string> {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Amman", day: "numeric", month: "numeric", year: "numeric" })
     .formatToParts(new Date(iso))
     .reduce<Record<string, string>>((acc, part) => ({ ...acc, [part.type]: part.value }), {});
+}
+
+/** **تاريخُ الاعتماد بتوقيت عمّان** — «8 ديسمبر 2026» بخاناتٍ لاتينيّة، والحسابُ نفسُه في الجهازين. */
+export function joinedText(iso: string): string {
+  const parts = ammanParts(iso);
   return `${digits(String(Number(parts.day)))} ${MONTHS[Number(parts.month) - 1]} ${digits(parts.year)}`;
+}
+
+/** **سنةُ الاعتماد** — لختم «الدولة · السنة» */
+function joinedYear(iso: string): string {
+  return digits(ammanParts(iso).year);
 }
 
 /** **«#7» معزولاً من اليسار** (`LRI … PDI`) — وإلا قلبه السطرُ العربيُّ «7#» */
@@ -57,11 +75,18 @@ export function numberText(number: number): string {
   return `⁦#${digits(String(number))}⁩`;
 }
 
-/** **الخطوطُ قبل الرسم** — Amiri وPlex وUnbounded؛ وما تعذّر يُرسم بالبديل ولا يُسقط الرسم. */
+/** **الخطوطُ قبل الرسم** — Reem Kufi وPlex وUnbounded؛ وما تعذّر يُرسم بالبديل ولا يُسقط الرسم. */
 export async function fontsReady(): Promise<void> {
-  const wanted = ['700 64px "Amiri"', '400 64px "Amiri"', '600 40px "IBM Plex Sans Arabic"', '400 40px "IBM Plex Sans Arabic"', '800 40px "Unbounded"'];
+  const wanted = [
+    '700 64px "Reem Kufi"',
+    '500 64px "Reem Kufi"',
+    '700 40px "IBM Plex Sans Arabic"',
+    '500 40px "IBM Plex Sans Arabic"',
+    '600 40px "Unbounded"',
+    '800 40px "Unbounded"',
+  ];
   try {
-    await Promise.all(wanted.map((font) => document.fonts.load(font, "كابتن مؤسس TAXO 2026")));
+    await Promise.all(wanted.map((font) => document.fonts.load(font, "كابتن مؤسس TAXO 2026 #")));
     await document.fonts.ready;
   } catch {
     // يُرسم بالبديل
@@ -79,288 +104,271 @@ function canvasOf(width: number, height: number): [HTMLCanvasElement, CanvasRend
   return [canvas, context];
 }
 
-/** **مولّدٌ ببذرةٍ ثابتة** — ملمسٌ واحدٌ في كلِّ جهاز */
-function seeded(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-
-/** **ذهبُ الشمبانيا** — تدرّجٌ قُطريٌّ ناعمٌ لا أصفرُ مسطّح */
-function gold(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number): CanvasGradient {
-  const g = c.createLinearGradient(x0, y0, x1, y1);
-  g.addColorStop(0, "#8A6A2E");
-  g.addColorStop(0.22, "#E7CF8F");
-  g.addColorStop(0.45, "#B48D3F");
-  g.addColorStop(0.62, "#F3E3AE");
-  g.addColorStop(0.82, "#A27C33");
-  g.addColorStop(1, "#D9BC72");
+/** **البلاتين** — تدرّجٌ عموديٌّ بلمعةٍ في الوسط (نقشُ A) */
+function platinum(c: CanvasRenderingContext2D, y0: number, y1: number): CanvasGradient {
+  const g = c.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, "#FAFAFB");
+  g.addColorStop(0.42, "#B9BCC3");
+  g.addColorStop(0.52, "#EDEEF1");
+  g.addColorStop(1, "#868A93");
   return g;
 }
 
-/** **ذهبٌ أعمق للورق العاجيّ** — الشمبانيا الفاتحةُ تذوب في العاج، فالعناوينُ هنا بتدرّجٍ داكنٍ يبلغ التباينَ */
-function goldDeep(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number): CanvasGradient {
-  const g = c.createLinearGradient(x0, y0, x1, y1);
-  g.addColorStop(0, "#6B4E1A");
-  g.addColorStop(0.35, "#9A7428");
-  g.addColorStop(0.55, "#7A5A1E");
-  g.addColorStop(0.8, "#A57D2E");
-  g.addColorStop(1, "#6B4E1A");
-  return g;
+function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
 }
 
-function charcoalBase(c: CanvasRenderingContext2D, w: number, h: number) {
-  c.fillStyle = CHARCOAL;
+/** **المعدنُ الأسود** — تدرّجٌ قُطريٌّ مطفأ، وخطوطُ صقلٍ عموديّةٌ دقيقة، وتوهّجٌ برتقاليٌّ خافتٌ في الزاوية، وحافّةٌ برتقاليّةٌ رفيعة.
+ *  `radius` > 0 ⇐ زوايا مدوّرةٌ شفّافة (بطاقةُ الملف). */
+function metal(c: CanvasRenderingContext2D, w: number, h: number, radius = 0, edge = true) {
+  c.save();
+  if (radius > 0) {
+    roundRect(c, 0, 0, w, h, radius);
+    c.clip();
+  }
+  const base = c.createLinearGradient(0, 0, w, h);
+  base.addColorStop(0, "#1E1E22");
+  base.addColorStop(0.48, "#0C0C0E");
+  base.addColorStop(1, "#18181B");
+  c.fillStyle = base;
   c.fillRect(0, 0, w, h);
-  const glow = c.createRadialGradient(w / 2, h * 0.32, 0, w / 2, h * 0.32, Math.max(w, h) * 0.75);
-  glow.addColorStop(0, "rgba(200,170,105,0.16)");
-  glow.addColorStop(1, "rgba(0,0,0,0)");
+  // خطوطُ الصقل — كلَّ ثلاث نقاطٍ خطٌّ بشفافيّةٍ تكاد لا تُرى
+  const step = Math.max(3, Math.round(w / 900));
+  c.fillStyle = "rgba(255,255,255,0.022)";
+  for (let x = 0; x < w; x += step) c.fillRect(x, 0, 1, h);
+  // لمعةٌ علويّة
+  const sheen = c.createLinearGradient(0, 0, 0, h);
+  sheen.addColorStop(0, "rgba(255,255,255,0.05)");
+  sheen.addColorStop(0.35, "rgba(255,255,255,0)");
+  c.fillStyle = sheen;
+  c.fillRect(0, 0, w, h);
+  // التوهّجُ البرتقاليّ — زاويةٌ واحدة، خافت
+  const glow = c.createRadialGradient(w, h, 0, w, h, Math.max(w, h) * 0.55);
+  glow.addColorStop(0, "rgba(255,106,47,0.16)");
+  glow.addColorStop(1, "rgba(255,106,47,0)");
   c.fillStyle = glow;
   c.fillRect(0, 0, w, h);
-}
-
-function ivoryPaper(c: CanvasRenderingContext2D, w: number, h: number, seed: number) {
-  c.fillStyle = IVORY;
-  c.fillRect(0, 0, w, h);
-  const random = seeded(seed);
-  const specks = Math.round((w * h) / 900);
-  for (let i = 0; i < specks; i += 1) {
-    const shade = random() < 0.5 ? "120,100,60" : "255,255,245";
-    c.fillStyle = `rgba(${shade},${(0.035 + random() * 0.05).toFixed(3)})`;
-    c.fillRect(random() * w, random() * h, 1 + random() * 2, 1 + random() * 2);
-  }
-  const vignette = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.72);
-  vignette.addColorStop(0, "rgba(0,0,0,0)");
-  vignette.addColorStop(1, "rgba(120,95,45,0.16)");
-  c.fillStyle = vignette;
-  c.fillRect(0, 0, w, h);
-}
-
-/** **إطارٌ ذهبيٌّ رفيعٌ مزدوج بزوايا مزخرفة** */
-function goldFrame(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, scale: number) {
-  c.save();
-  c.strokeStyle = gold(c, x, y, x + w, y + h);
-  c.lineWidth = 3 * scale;
-  c.strokeRect(x, y, w, h);
-  c.lineWidth = 1.2 * scale;
-  const inset = 14 * scale;
-  c.strokeRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
-  for (const [cx, cy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) {
-    c.beginPath();
-    c.arc(cx, cy, 22 * scale, 0, Math.PI * 2);
-    c.fillStyle = CHARCOAL;
-    c.fill();
-    c.lineWidth = 1.5 * scale;
-    c.stroke();
-    c.beginPath();
-    c.arc(cx, cy, 8 * scale, 0, Math.PI * 2);
-    c.fillStyle = gold(c, cx - 8 * scale, cy - 8 * scale, cx + 8 * scale, cy + 8 * scale);
-    c.fill();
-  }
   c.restore();
-}
-
-/** **حدُّ «غيوش»** — موجاتٌ متعاكسةٌ على طول الإطار، كورق الشهادات المصرفيّة */
-function guillocheBorder(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, band: number) {
-  c.save();
-  c.strokeStyle = gold(c, x, y, x + w, y + h);
-  c.lineWidth = Math.max(1, band / 40);
-  const edges: [number, number, number, number][] = [
-    [x, y + band / 2, x + w, y + band / 2],
-    [x, y + h - band / 2, x + w, y + h - band / 2],
-    [x + band / 2, y, x + band / 2, y + h],
-    [x + w - band / 2, y, x + w - band / 2, y + h],
-  ];
-  for (const [ax, ay, bx, by] of edges) {
-    const length = Math.hypot(bx - ax, by - ay);
-    const ux = (bx - ax) / length;
-    const uy = (by - ay) / length;
-    for (let wave = 0; wave < 4; wave += 1) {
+  if (edge) {
+    const lw = Math.max(2, Math.min(w, h) / 320);
+    c.save();
+    c.strokeStyle = "rgba(255,106,47,0.55)";
+    c.shadowColor = "rgba(255,106,47,0.55)";
+    c.shadowBlur = lw * 5;
+    c.lineWidth = lw;
+    if (radius > 0) roundRect(c, lw / 2, lw / 2, w - lw, h - lw, radius - lw / 2);
+    else {
       c.beginPath();
-      for (let s = 0; s <= length; s += 3) {
-        const offset = Math.sin((s / (band * 0.9)) * Math.PI * 2 + (wave * Math.PI) / 2) * band * 0.34;
-        const px = ax + ux * s - uy * offset;
-        const py = ay + uy * s + ux * offset;
-        if (s === 0) c.moveTo(px, py);
-        else c.lineTo(px, py);
-      }
-      c.stroke();
+      c.rect(lw / 2, lw / 2, w - lw, h - lw);
     }
+    c.stroke();
+    c.restore();
   }
-  c.lineWidth = Math.max(1.5, band / 22);
+}
+
+/** **زخرفةُ «غيوش» خافتة** — قطوعٌ ناقصةٌ متّحدةُ المركز، كنقش البطاقات المعدنيّة */
+function guilloche(c: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number, rings: number, gap: number, alpha = 0.12) {
+  c.save();
+  c.strokeStyle = `rgba(255,255,255,${alpha})`;
+  c.lineWidth = Math.max(0.8, rx / 700);
+  for (let i = 0; i < rings; i += 1) {
+    c.beginPath();
+    c.ellipse(cx, cy, Math.max(1, rx - i * gap), Math.max(1, ry - i * gap * (ry / rx)), 0, 0, Math.PI * 2);
+    c.stroke();
+  }
+  c.restore();
+}
+
+/** **إطارُ الشهادة** — خطّان بلاتينيّان رفيعان متداخلان */
+function hairFrame(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, gap: number) {
+  c.save();
+  c.strokeStyle = "rgba(220,222,228,0.42)";
+  c.lineWidth = Math.max(1.5, gap / 6);
   c.strokeRect(x, y, w, h);
-  c.strokeRect(x + band, y + band, w - band * 2, h - band * 2);
+  c.strokeStyle = "rgba(220,222,228,0.18)";
+  c.strokeRect(x + gap, y + gap, w - gap * 2, h - gap * 2);
   c.restore();
 }
 
-/** **نصٌّ لاتينيٌّ على القوس الأعلى** — حرفاً حرفاً في اتجاه عقارب الساعة، متمركزاً على القمّة */
-function arcTop(c: CanvasRenderingContext2D, text: string, cx: number, cy: number, radius: number, size: number) {
+/** **خطٌّ برتقاليٌّ رفيع** تحت العنوان والاسم — يتلاشى عند طرفيه */
+function orangeRule(c: CanvasRenderingContext2D, x0: number, x1: number, y: number, thick: number) {
+  const g = c.createLinearGradient(x0, 0, x1, 0);
+  g.addColorStop(0, "rgba(255,106,47,0)");
+  g.addColorStop(0.2, ACCENT);
+  g.addColorStop(0.8, ACCENT);
+  g.addColorStop(1, "rgba(255,106,47,0)");
+  c.fillStyle = g;
+  c.fillRect(Math.min(x0, x1), y - thick / 2, Math.abs(x1 - x0), thick);
+}
+
+/** **نصٌّ بلاتينيّ** — `align` يحدّد نقطةَ الارتكاز، ويعيد العرضَ المرسوم */
+function plat(
+  c: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  font: string,
+  size: number,
+  align: CanvasTextAlign = "center",
+  maxWidth?: number,
+): number {
   c.save();
-  c.font = `700 ${size}px ${BODY}`;
+  c.font = font;
+  c.textAlign = align;
+  c.fillStyle = platinum(c, y - size * 0.55, y + size * 0.55);
+  c.fillText(text, x, y, maxWidth);
+  const w = Math.min(c.measureText(text).width, maxWidth ?? Infinity);
+  c.restore();
+  return w;
+}
+
+function plain(c: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = "center", maxWidth?: number, ltr = false) {
+  c.save();
+  c.font = font;
+  c.textAlign = align;
+  c.fillStyle = color;
+  if (ltr) c.direction = "ltr";
+  c.fillText(text, x, y, maxWidth);
+  c.restore();
+}
+
+/** **رقمُ المؤسِّس** — «#» برتقاليّ والخاناتُ بلاتينيّة، Unbounded. `align` = طرفُ الارتكاز. يعيد العرضَ الكلّيّ. */
+function founderNumber(c: CanvasRenderingContext2D, number: number, x: number, y: number, size: number, align: "left" | "right" | "center"): number {
+  const text = digits(String(number));
+  c.save();
   c.direction = "ltr";
-  const track = size * 0.12;
-  const widths = [...text].map((ch) => c.measureText(ch).width + track);
-  const total = widths.reduce((sum, width) => sum + width, 0);
-  let angle = -Math.PI / 2 - total / radius / 2;
-  [...text].forEach((ch, index) => {
-    const mid = angle + widths[index] / radius / 2;
-    c.save();
-    c.translate(cx + Math.cos(mid) * radius, cy + Math.sin(mid) * radius);
-    c.rotate(mid + Math.PI / 2);
-    c.fillText(ch, 0, 0);
-    c.restore();
-    angle += widths[index] / radius;
-  });
+  c.textAlign = "left";
+  c.font = `600 ${size}px ${BRAND}`;
+  const wd = c.measureText(text).width;
+  c.font = `600 ${size * 0.62}px ${BRAND}`;
+  const wh = c.measureText("#").width;
+  const gap = size * 0.06;
+  const total = wh + gap + wd;
+  const left = align === "left" ? x : align === "right" ? x - total : x - total / 2;
+  c.fillStyle = ACCENT;
+  c.shadowColor = "rgba(255,106,47,0.45)";
+  c.shadowBlur = size * 0.08;
+  c.fillText("#", left, y - size * 0.12);
+  c.shadowBlur = 0;
+  c.font = `600 ${size}px ${BRAND}`;
+  c.fillStyle = platinum(c, y - size * 0.5, y + size * 0.5);
+  c.fillText(text, left + wh + gap, y);
   c.restore();
+  return total;
 }
 
-/** **نصٌّ عربيٌّ قائمٌ على القوس الأسفل** — كلمةً كلمة (فالحروفُ العربيّةُ متّصلةٌ لا تُفصل)، والأولى يميناً كما تُقرأ */
-function arcBottom(c: CanvasRenderingContext2D, words: string[], cx: number, cy: number, radius: number, size: number) {
+/** **شعارُ TAXO** — «TA» و«O» بلاتينيّان، والـX قضيبان: بلاتينيٌّ وبرتقاليّ (من `Wordmark.tsx`). `x` = المركز. */
+function wordmark(c: CanvasRenderingContext2D, x: number, y: number, size: number, align: "center" | "right" | "left" = "center") {
   c.save();
-  c.font = `700 ${size}px ${BODY}`;
-  c.direction = "rtl";
-  const gap = size * 0.32;
-  const widths = words.map((word) => c.measureText(word).width);
-  const total = widths.reduce((sum, width) => sum + width, 0) + gap * (words.length - 1);
-  // من اليمين (زاويةٌ أصغر) إلى اليسار (أكبر) مروراً بالقاع (π/2)
-  let angle = Math.PI / 2 - total / radius / 2;
-  words.forEach((word, index) => {
-    const mid = angle + widths[index] / radius / 2;
+  c.direction = "ltr";
+  c.textAlign = "left";
+  c.font = `800 ${size}px ${BRAND}`;
+  const wTA = c.measureText("TA").width;
+  const wO = c.measureText("O").width;
+  const xw = size * 0.806;
+  const m = size * 0.065;
+  const total = wTA + m + xw + m + wO;
+  const left = align === "left" ? x : align === "right" ? x - total : x - total / 2;
+  const fill = platinum(c, y - size * 0.45, y + size * 0.45);
+  c.fillStyle = fill;
+  c.fillText("TA", left, y);
+  c.fillText("O", left + wTA + m + xw + m, y);
+  const cx = left + wTA + m + xw / 2;
+  const cy = y - size * 0.02;
+  const bar = (angle: number, color: string | CanvasGradient) => {
     c.save();
-    c.translate(cx + Math.cos(mid) * radius, cy + Math.sin(mid) * radius);
-    c.rotate(mid - Math.PI / 2);
-    c.fillText(word, 0, 0);
-    c.restore();
-    angle += (widths[index] + gap) / radius;
-  });
-  c.restore();
-}
-
-/** **الختمُ الرسميّ** — واحدٌ في كلِّ قالب */
-export function drawSeal(c: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
-  c.save();
-  c.shadowColor = "rgba(0,0,0,0.35)";
-  c.shadowBlur = r * 0.08;
-  c.shadowOffsetY = r * 0.03;
-  // حافّةٌ مسنّنة (وردة)
-  c.beginPath();
-  const teeth = 72;
-  for (let i = 0; i <= teeth * 2; i += 1) {
-    const a = (i / (teeth * 2)) * Math.PI * 2;
-    const rr = i % 2 === 0 ? r : r * 0.965;
-    c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
-  }
-  c.closePath();
-  c.fillStyle = gold(c, cx - r, cy - r, cx + r, cy + r);
-  c.fill();
-  c.shadowColor = "transparent";
-  // حلقةُ النصّ — فحميّةٌ بخطٍّ ذهبيّ
-  c.beginPath();
-  c.arc(cx, cy, r * 0.9, 0, Math.PI * 2);
-  c.fillStyle = CHARCOAL;
-  c.fill();
-  c.lineWidth = r * 0.012;
-  c.strokeStyle = gold(c, cx - r, cy - r, cx + r, cy + r);
-  c.beginPath();
-  c.arc(cx, cy, r * 0.88, 0, Math.PI * 2);
-  c.stroke();
-  c.beginPath();
-  c.arc(cx, cy, r * 0.69, 0, Math.PI * 2);
-  c.stroke();
-  c.fillStyle = gold(c, cx - r, cy - r, cx + r, cy + r);
-  arcTop(c, "TAXO • FOUNDING CAPTAIN", cx, cy, r * 0.785, r * 0.1);
-  arcBottom(c, ["كابتن", "مؤسس"], cx, cy, r * 0.785, r * 0.115);
-  for (const side of [-1, 1]) {
-    c.beginPath();
-    c.arc(cx + side * r * 0.785, cy, r * 0.022, 0, Math.PI * 2);
-    c.fill();
-  }
-  // القرصُ الداخليّ — ذهبٌ بارزٌ بزخرفة «غيوش»
-  c.beginPath();
-  c.arc(cx, cy, r * 0.66, 0, Math.PI * 2);
-  const disc = c.createRadialGradient(cx - r * 0.2, cy - r * 0.25, r * 0.05, cx, cy, r * 0.7);
-  disc.addColorStop(0, "#F6E8B8");
-  disc.addColorStop(0.55, "#C9A355");
-  disc.addColorStop(1, "#86652A");
-  c.fillStyle = disc;
-  c.fill();
-  c.save();
-  c.clip();
-  c.strokeStyle = "rgba(95,70,25,0.38)";
-  c.lineWidth = Math.max(0.6, r * 0.004);
-  for (let k = 0; k < 36; k += 1) {
-    c.beginPath();
-    c.ellipse(cx, cy, r * 0.6, r * 0.24, (k * Math.PI) / 36, 0, Math.PI * 2);
-    c.stroke();
-  }
-  c.strokeStyle = "rgba(255,245,210,0.28)";
-  for (let k = 0; k < 24; k += 1) {
-    c.beginPath();
-    c.ellipse(cx, cy, r * 0.42, r * 0.15, (k * Math.PI) / 24 + 0.05, 0, Math.PI * 2);
-    c.stroke();
-  }
-  c.restore();
-  // المِقودُ البارز — ظلٌّ ثمّ ضوءٌ ثمّ الجسم
-  const wheel = (dx: number, dy: number, color: string | CanvasGradient) => {
-    const x = cx + dx;
-    const y = cy - r * 0.08 + dy;
-    const rw = r * 0.27;
-    c.strokeStyle = color;
+    c.translate(cx, cy);
+    c.rotate(angle);
     c.fillStyle = color;
-    c.lineWidth = r * 0.05;
-    c.beginPath();
-    c.arc(x, y, rw, 0, Math.PI * 2);
-    c.stroke();
-    c.lineWidth = r * 0.04;
-    for (const a of [Math.PI / 2, Math.PI / 2 + (2 * Math.PI) / 3, Math.PI / 2 - (2 * Math.PI) / 3]) {
-      c.beginPath();
-      c.moveTo(x, y);
-      c.lineTo(x + Math.cos(a) * rw, y + Math.sin(a) * rw);
-      c.stroke();
-    }
-    c.beginPath();
-    c.arc(x, y, r * 0.075, 0, Math.PI * 2);
+    roundRect(c, -size / 2, -size * 0.113, size, size * 0.226, size * 0.11);
     c.fill();
+    c.restore();
   };
-  wheel(r * 0.012, r * 0.014, "rgba(70,50,15,0.6)");
-  wheel(-r * 0.01, -r * 0.012, "rgba(255,248,220,0.75)");
-  wheel(0, 0, gold(c, cx - r * 0.3, cy - r * 0.35, cx + r * 0.3, cy + r * 0.2));
-  c.fillStyle = CHARCOAL;
-  c.font = `700 ${r * 0.15}px ${DISPLAY}`;
-  c.direction = "ltr";
-  c.fillText("2026", cx, cy + r * 0.4);
+  bar((-50 * Math.PI) / 180, fill);
+  bar((50 * Math.PI) / 180, ACCENT);
   c.restore();
 }
 
-/** **ملفُّ الختم SVG** — الرسمُ نفسُه بالأشكال؛ ونصُّ الحلقة بخطّ العلامة */
-export function sealSvg(size = 512): string {
-  const r = size / 2;
-  const R = r * 0.785;
-  const teeth = Array.from({ length: 145 }, (_, i) => {
-    const a = (i / 144) * Math.PI * 2;
-    const rr = i % 2 === 0 ? r : r * 0.965;
-    return `${(r + Math.cos(a) * rr).toFixed(2)},${(r + Math.sin(a) * rr).toFixed(2)}`;
-  }).join(" ");
-  const ellipses = Array.from(
-    { length: 36 },
-    (_, k) => `<ellipse cx="${r}" cy="${r}" rx="${(r * 0.6).toFixed(2)}" ry="${(r * 0.24).toFixed(2)}" transform="rotate(${(k * 5).toFixed(2)} ${r} ${r})"/>`,
-  ).join("");
-  const hub = r - r * 0.08;
-  const spoke = (a: number) => `M ${r},${hub.toFixed(2)} l ${(r * 0.27 * Math.cos(a)).toFixed(2)},${(r * 0.27 * Math.sin(a)).toFixed(2)}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A6A2E"/><stop offset=".22" stop-color="#E7CF8F"/><stop offset=".45" stop-color="#B48D3F"/><stop offset=".62" stop-color="#F3E3AE"/><stop offset=".82" stop-color="#A27C33"/><stop offset="1" stop-color="#D9BC72"/></linearGradient>
-<radialGradient id="d" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#F6E8B8"/><stop offset=".55" stop-color="#C9A355"/><stop offset="1" stop-color="#86652A"/></radialGradient>
-<path id="top" d="M ${(r - R).toFixed(2)},${r} A ${R.toFixed(2)},${R.toFixed(2)} 0 0,1 ${(r + R).toFixed(2)},${r}"/><path id="bottom" d="M ${(r - R).toFixed(2)},${r} A ${R.toFixed(2)},${R.toFixed(2)} 0 0,0 ${(r + R).toFixed(2)},${r}"/></defs>
-<polygon points="${teeth}" fill="url(#g)"/><circle cx="${r}" cy="${r}" r="${r * 0.9}" fill="${CHARCOAL}"/>
-<circle cx="${r}" cy="${r}" r="${r * 0.88}" fill="none" stroke="url(#g)" stroke-width="${r * 0.012}"/><circle cx="${r}" cy="${r}" r="${r * 0.69}" fill="none" stroke="url(#g)" stroke-width="${r * 0.012}"/>
-<g font-family="IBM Plex Sans Arabic, sans-serif" font-weight="700" fill="url(#g)" text-anchor="middle" dominant-baseline="middle"><text font-size="${r * 0.1}"><textPath href="#top" startOffset="50%">TAXO • FOUNDING CAPTAIN</textPath></text><text font-size="${r * 0.115}" direction="rtl"><textPath href="#bottom" startOffset="50%">كابتن مؤسس</textPath></text></g><circle cx="${(r - R).toFixed(2)}" cy="${r}" r="${r * 0.022}" fill="url(#g)"/><circle cx="${(r + R).toFixed(2)}" cy="${r}" r="${r * 0.022}" fill="url(#g)"/>
-<circle cx="${r}" cy="${r}" r="${r * 0.66}" fill="url(#d)"/><g fill="none" stroke="rgba(95,70,25,.38)" stroke-width="${Math.max(0.6, r * 0.004)}">${ellipses}</g>
-<g stroke="url(#g)" fill="url(#g)"><circle cx="${r}" cy="${hub.toFixed(2)}" r="${r * 0.27}" fill="none" stroke-width="${r * 0.05}"/>
-<path d="${spoke(Math.PI / 2)} ${spoke(Math.PI / 2 + (2 * Math.PI) / 3)} ${spoke(Math.PI / 2 - (2 * Math.PI) / 3)}" stroke-width="${r * 0.04}"/>
-<circle cx="${r}" cy="${hub.toFixed(2)}" r="${r * 0.075}"/></g>
-<text x="${r}" y="${(r + r * 0.45).toFixed(2)}" font-family="Amiri, serif" font-weight="700" font-size="${r * 0.15}" fill="${CHARCOAL}" text-anchor="middle">2026</text></svg>`;
+/** **رؤوسُ النجمة** — ستّةَ عشرَ رأساً (مضلّعُ C)، مقيسةً إلى نصف القطر */
+const STAR: [number, number][] = [
+  [150, 6], [168, 40], [204, 20], [207, 60], [247, 56], [233, 94], [271, 108], [243, 138], [274, 164], [236, 180], [252, 218], [212, 218],
+  [206, 258], [172, 242], [150, 276], [128, 242], [94, 258], [88, 218], [48, 218], [64, 180], [26, 164], [57, 138], [29, 108], [67, 94],
+  [53, 56], [93, 60], [96, 20], [132, 40],
+];
+
+/** **الختمُ النجميّ** (من C) — نجمةٌ برتقاليّة، دائرةٌ سوداء بحلقةٍ برتقاليّة، X الشعار، «مؤسّس»، والدولةُ · السنة. `r` ≈ نصفُ عرض النجمة. */
+export function drawSeal(c: CanvasRenderingContext2D, cx: number, cy: number, r: number, country = "JO", year = "2026") {
+  const k = r / 134;
+  const ox = cx - 150 * k;
+  const oy = cy - 141 * k;
+  c.save();
+  c.shadowColor = "rgba(0,0,0,0.45)";
+  c.shadowBlur = 14 * k;
+  c.shadowOffsetY = 4 * k;
+  c.beginPath();
+  STAR.forEach(([px, py], i) => (i === 0 ? c.moveTo(ox + px * k, oy + py * k) : c.lineTo(ox + px * k, oy + py * k)));
+  c.closePath();
+  const fill = c.createLinearGradient(cx, cy - r, cx, cy + r);
+  fill.addColorStop(0, ACCENT_LIGHT);
+  fill.addColorStop(1, ACCENT);
+  c.fillStyle = fill;
+  c.fill();
+  c.restore();
+  c.save();
+  c.beginPath();
+  c.arc(cx, cy, 92 * k, 0, Math.PI * 2);
+  c.fillStyle = "#0E0F12";
+  c.fill();
+  c.beginPath();
+  c.arc(cx, cy, 80 * k, 0, Math.PI * 2);
+  c.strokeStyle = ACCENT;
+  c.lineWidth = 3 * k;
+  c.stroke();
+  const bar = (angle: number, color: string | CanvasGradient) => {
+    c.save();
+    c.translate(cx, cy - 23 * k);
+    c.rotate(angle);
+    c.fillStyle = color;
+    roundRect(c, -26 * k, -6.5 * k, 52 * k, 13 * k, 6.5 * k);
+    c.fill();
+    c.restore();
+  };
+  bar((-50 * Math.PI) / 180, platinum(c, cy - 50 * k, cy));
+  bar((50 * Math.PI) / 180, ACCENT);
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.direction = "rtl";
+  c.font = `700 ${24 * k}px ${TITLE}`;
+  c.fillStyle = "#F4F5F7";
+  c.fillText("مؤسِّس", cx, cy + 22 * k);
+  c.direction = "ltr";
+  c.font = `600 ${10 * k}px ${LATIN}`;
+  c.fillStyle = ACCENT_LIGHT;
+  const label = `${COUNTRY_EN[country] ?? country} · ${year}`.split("").join(String.fromCharCode(8202));
+  c.fillText(label, cx, cy + 47 * k);
+  c.restore();
+}
+
+/** **ملفُّ الختم** SVG — الشكلُ نفسُه لمن يحتاجه خارج اللوحة */
+export function sealSvg(size = 512, country = "JO", year = "2026"): string {
+  const points = STAR.map(([x, y]) => `${x},${y}`).join(" ");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${Math.round((size * 280) / 300)}" viewBox="0 0 300 280">
+<polygon points="${points}" fill="${ACCENT}"/><circle cx="150" cy="141" r="92" fill="#0E0F12"/>
+<circle cx="150" cy="141" r="80" fill="none" stroke="${ACCENT}" stroke-width="3"/>
+<g transform="translate(150 118)"><rect x="-26" y="-6.5" width="52" height="13" rx="6.5" fill="#E4E5E8" transform="rotate(-50)"/>
+<rect x="-26" y="-6.5" width="52" height="13" rx="6.5" fill="${ACCENT}" transform="rotate(50)"/></g>
+<text x="150" y="170" text-anchor="middle" font-family="Reem Kufi, sans-serif" font-weight="700" font-size="24" fill="#F4F5F7">مؤسِّس</text>
+<text x="150" y="192" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="10" letter-spacing="2" fill="${ACCENT_LIGHT}">${COUNTRY_EN[country] ?? country} · ${year}</text></svg>`;
+}
+
+function sealFor(c: CanvasRenderingContext2D, art: FounderArt, cx: number, cy: number, r: number) {
+  drawSeal(c, cx, cy, r, art.country, joinedYear(art.foundedAt));
 }
 
 /** **خربشةٌ لا تُقرأ** — مسارٌ ثابتٌ بخطِّ يدٍ واحد */
@@ -391,36 +399,43 @@ function scribble(c: CanvasRenderingContext2D, x: number, y: number, w: number, 
   c.restore();
 }
 
+/** **صورةُ التوقيع مصبوغةً بلاتينيّاً** — الحبرُ الداكنُ لا يُقرأ على المعدن الأسود */
+function tintedSignature(image: HTMLImageElement, w: number, h: number): HTMLCanvasElement {
+  const [canvas, c] = canvasOf(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+  c.drawImage(image, 0, 0, canvas.width, canvas.height);
+  c.globalCompositeOperation = "source-in";
+  c.fillStyle = "#D7D9DE";
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 /** **التوقيعُ وتحتَه «مالك TAXO»** */
-function signatureBlock(c: CanvasRenderingContext2D, art: FounderArt, x: number, y: number, w: number, ink: string, caption: string) {
+function signatureBlock(c: CanvasRenderingContext2D, art: FounderArt, x: number, y: number, w: number) {
   if (art.signature) {
     const ratio = art.signature.naturalHeight / Math.max(1, art.signature.naturalWidth);
     const h = Math.min(w * ratio, w * 0.45);
     const sw = h / ratio;
-    c.drawImage(art.signature, x - sw / 2, y - h / 2, sw, h);
+    c.drawImage(tintedSignature(art.signature, sw, h), x - sw / 2, y - h / 2, sw, h);
   } else {
-    scribble(c, x, y, w, ink);
+    scribble(c, x, y, w, "#C9CCD3");
   }
   c.save();
-  c.strokeStyle = caption;
-  c.globalAlpha = 0.6;
-  c.lineWidth = 1.5;
+  c.strokeStyle = HAIR;
+  c.lineWidth = Math.max(1.5, w / 250);
   c.beginPath();
   c.moveTo(x - w * 0.5, y + w * 0.22);
   c.lineTo(x + w * 0.5, y + w * 0.22);
   c.stroke();
   c.restore();
-  c.fillStyle = caption;
-  c.font = `500 ${w * 0.1}px ${BODY}`;
-  c.fillText("مالك TAXO", x, y + w * 0.33);
+  plain(c, "مالك TAXO", x, y + w * 0.33, `500 ${w * 0.1}px ${BODY}`, MUTED);
 }
 
-/** **الصورةُ في حلقةٍ ذهبيّة، أو الحرفُ الأوّل** */
+/** **الصورةُ في حلقةٍ بلاتينيّة، أو الحرفُ الأوّل منقوشاً** */
 function portrait(c: CanvasRenderingContext2D, art: FounderArt, cx: number, cy: number, r: number) {
   c.save();
   c.beginPath();
-  c.arc(cx, cy, r * 1.07, 0, Math.PI * 2);
-  c.fillStyle = gold(c, cx - r, cy - r, cx + r, cy + r);
+  c.arc(cx, cy, r * 1.06, 0, Math.PI * 2);
+  c.fillStyle = platinum(c, cy - r, cy + r);
   c.fill();
   c.beginPath();
   c.arc(cx, cy, r * 1.015, 0, Math.PI * 2);
@@ -434,47 +449,25 @@ function portrait(c: CanvasRenderingContext2D, art: FounderArt, cx: number, cy: 
     c.drawImage(art.photo, (art.photo.naturalWidth - side) / 2, (art.photo.naturalHeight - side) / 2, side, side, cx - r, cy - r, r * 2, r * 2);
   } else {
     const bg = c.createRadialGradient(cx, cy - r * 0.3, r * 0.1, cx, cy, r);
-    bg.addColorStop(0, "#26262D");
-    bg.addColorStop(1, "#141418");
+    bg.addColorStop(0, "#26262B");
+    bg.addColorStop(1, "#111114");
     c.fillStyle = bg;
     c.fillRect(cx - r, cy - r, r * 2, r * 2);
-    c.fillStyle = gold(c, cx - r * 0.5, cy - r * 0.5, cx + r * 0.5, cy + r * 0.5);
-    c.font = `700 ${r * 1.05}px ${DISPLAY}`;
-    c.fillText(art.name.trim().charAt(0) || "T", cx, cy + r * 0.08);
+    c.font = `600 ${r * 0.95}px ${BODY}`;
+    c.textAlign = "center";
+    c.fillStyle = platinum(c, cy - r * 0.5, cy + r * 0.5);
+    c.fillText(art.name.trim().charAt(0) || "T", cx, cy + r * 0.04);
   }
-  c.restore();
-}
-
-function wordmark(c: CanvasRenderingContext2D, x: number, y: number, size: number, color: string | CanvasGradient) {
-  c.save();
-  c.direction = "ltr";
-  c.font = `800 ${size}px ${BRAND}`;
-  c.fillStyle = color;
-  c.fillText("TAXO", x, y);
-  const w = c.measureText("TAXO").width;
-  c.beginPath();
-  c.arc(x + w / 2 + size * 0.22, y + size * 0.28, size * 0.09, 0, Math.PI * 2);
-  c.fillStyle = ACCENT;
-  c.fill();
-  c.restore();
-}
-
-function goldText(c: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, maxWidth?: number, deep = false) {
-  c.font = font;
-  const w = Math.min(c.measureText(text).width, maxWidth ?? Infinity);
-  c.fillStyle = (deep ? goldDeep : gold)(c, x - w / 2, y - 60, x + w / 2, y + 60);
-  c.fillText(text, x, y, maxWidth);
-}
-
-function ltr(c: CanvasRenderingContext2D, text: string, x: number, y: number) {
-  c.save();
-  c.direction = "ltr";
-  c.fillText(text, x, y);
   c.restore();
 }
 
 function metaLine(art: FounderArt): string {
   return `${countryName(art.country)} · ${joinedText(art.foundedAt)}`;
+}
+
+/** **حروفٌ لاتينيّةٌ متباعدة** — «FOUNDING CAPTAIN» */
+function spaced(text: string): string {
+  return text.split("").join(String.fromCharCode(8202, 8202));
 }
 
 /** **بطاقةُ المشاركة** — ١٠٨٠×١٩٢٠ (الحالة) أو ١٠٨٠×١٣٥٠ (منشور) */
@@ -484,72 +477,75 @@ export async function drawShareCard(art: FounderArt, format: "story" | "post"): 
   const W = 1080;
   const H = story ? 1920 : 1350;
   const [canvas, c] = canvasOf(W, H);
-  charcoalBase(c, W, H);
-  goldFrame(c, 44, 44, W - 88, H - 88, 1.4);
+  metal(c, W, H);
+  guilloche(c, W * 0.85, H * 1.02, 980, 700, 9, 26, 0.09);
+  hairFrame(c, 44, 44, W - 88, H - 88, 12);
   const y = story
-    ? { mark: 190, photo: 520, title: 810, number: 975, name: 1135, meta: 1210, seal: 1440, line: 1670, cta: 1740, url: 1800 }
-    : { mark: 135, photo: 340, title: 545, number: 665, name: 785, meta: 845, seal: 1035, line: 1180, cta: 1225, url: 1272 };
+    ? { mark: 190, kind: 262, photo: 520, title: 800, number: 960, name: 1120, meta: 1205, seal: 1450, line: 1660, cta: 1730, url: 1795 }
+    : { mark: 132, kind: 186, photo: 345, title: 540, number: 660, name: 780, meta: 845, seal: 1035, line: 1170, cta: 1215, url: 1265 };
   const k = story ? 1 : 0.72;
-  wordmark(c, W / 2, y.mark, Math.round(64 * k + 6), gold(c, 400, y.mark - 40, 680, y.mark + 40));
-  portrait(c, art, W / 2, y.photo, Math.round(185 * k));
-  goldText(c, "كابتن مؤسِّس", W / 2, y.title, `700 ${Math.round(92 * k + 6)}px ${DISPLAY}`);
-  goldText(c, numberText(art.number), W / 2, y.number, `700 ${Math.round(190 * k + 20)}px ${DISPLAY}`);
-  c.fillStyle = IVORY;
-  c.font = `600 ${Math.round(60 * k + 6)}px ${BODY}`;
-  c.fillText(art.name, W / 2, y.name, 880);
-  c.fillStyle = MUTED_DARK;
-  c.font = `400 ${Math.round(36 * k + 4)}px ${BODY}`;
-  c.fillText(metaLine(art), W / 2, y.meta, 880);
-  drawSeal(c, 310, y.seal, story ? 150 : 105);
-  signatureBlock(c, art, 780, y.seal - 20, story ? 300 : 230, IVORY, MUTED_DARK);
-  c.strokeStyle = gold(c, 200, 0, 880, 0);
-  c.lineWidth = 1.5;
-  c.beginPath();
-  c.moveTo(220, y.line);
-  c.lineTo(860, y.line);
-  c.stroke();
-  c.fillStyle = IVORY;
-  c.font = `600 ${story ? 44 : 32}px ${BODY}`;
-  c.fillText("حمّل TAXO Driver", W / 2, y.cta);
-  c.fillStyle = gold(c, 300, 0, 780, 0);
-  c.font = `500 ${story ? 36 : 28}px ${BODY}`;
-  ltr(c, DOWNLOAD, W / 2, y.url);
+  wordmark(c, W / 2, y.mark, Math.round(64 * k + 6));
+  plain(c, spaced("FOUNDING CAPTAIN"), W / 2, y.kind, `600 ${Math.round(22 * k + 4)}px ${LATIN}`, MUTED, "center", undefined, true);
+  portrait(c, art, W / 2, y.photo, Math.round(180 * k));
+  const tw = plat(c, "كابتن مؤسِّس", W / 2, y.title, `700 ${Math.round(92 * k + 6)}px ${TITLE}`, Math.round(92 * k + 6));
+  orangeRule(c, W / 2 - tw / 2 - 20, W / 2 + tw / 2 + 20, y.title + Math.round(62 * k + 6), Math.max(3, 4 * k));
+  founderNumber(c, art.number, W / 2, y.number + 10, Math.round(170 * k + 16), "center");
+  const nw = plat(c, art.name, W / 2, y.name, `700 ${Math.round(62 * k + 6)}px ${BODY}`, Math.round(62 * k + 6), "center", 880);
+  orangeRule(c, W / 2 - nw / 2, W / 2 + nw / 2, y.name + Math.round(48 * k + 4), Math.max(2, 3 * k));
+  plain(c, metaLine(art), W / 2, y.meta, `500 ${Math.round(36 * k + 4)}px ${BODY}`, MUTED, "center", 880);
+  sealFor(c, art, 300, y.seal, story ? 150 : 108);
+  signatureBlock(c, art, 780, y.seal - 20, story ? 300 : 230);
+  c.fillStyle = HAIR;
+  c.fillRect(220, y.line, 640, 1.5);
+  plat(c, "حمّل TAXO Driver", W / 2, y.cta, `600 ${story ? 44 : 32}px ${BODY}`, story ? 44 : 32);
+  plain(c, DOWNLOAD, W / 2, y.url, `500 ${story ? 34 : 26}px ${LATIN}`, ACCENT_LIGHT, "center", undefined, true);
   return canvas;
 }
 
-/** **بطاقةُ الملفّ داخل التطبيق** — ١٠٨٠×٦٤٠، تُعرض بعرض الشاشة */
+/** **بطاقةُ الملفّ** — ١٠٨٠×٦٤٠ بزوايا مدوّرة: تخطيطُ A (الشعارُ أعلى اليمين، الرقمُ كبيراً، الاسمُ أسفلاً، الصورةُ والختمُ يساراً) */
 export async function drawProfileCard(art: FounderArt): Promise<HTMLCanvasElement> {
   await fontsReady();
-  const [canvas, c] = canvasOf(1080, 640);
-  charcoalBase(c, 1080, 640);
-  goldFrame(c, 26, 26, 1028, 588, 1);
-  portrait(c, art, 875, 285, 130);
-  drawSeal(c, 200, 320, 125);
-  goldText(c, "كابتن مؤسِّس", 540, 165, `700 60px ${DISPLAY}`);
-  goldText(c, numberText(art.number), 540, 305, `700 150px ${DISPLAY}`, 360);
-  c.fillStyle = IVORY;
-  c.font = `600 40px ${BODY}`;
-  c.fillText(art.name, 540, 445, 380);
-  c.fillStyle = MUTED_DARK;
-  c.font = `400 28px ${BODY}`;
-  c.fillText(metaLine(art), 540, 505, 380);
-  wordmark(c, 875, 505, 34, gold(c, 800, 480, 960, 530));
+  const W = 1080;
+  const H = 640;
+  const [canvas, c] = canvasOf(W, H);
+  metal(c, W, H, 46);
+  c.save();
+  roundRect(c, 0, 0, W, H, 46);
+  c.clip();
+  guilloche(c, 850, 750, 560, 400, 7, 26, 0.13);
+  c.restore();
+  const R = W - 64;
+  wordmark(c, R, 86, 44, "right");
+  plat(c, "كابتن مؤسِّس", R, 172, `700 46px ${TITLE}`, 46, "right");
+  orangeRule(c, R - 150, R + 4, 214, 4);
+  founderNumber(c, art.number, R, 330, 150, "right");
+  const nw = plat(c, art.name, R, 470, `700 48px ${BODY}`, 48, "right", 560);
+  orangeRule(c, R - nw - 10, R + 4, 510, 3);
+  plain(c, metaLine(art), R, 562, `500 28px ${BODY}`, MUTED, "right", 600);
+  portrait(c, art, 210, 205, 104);
+  plain(c, spaced("FOUNDING CAPTAIN"), 210, 352, `600 17px ${LATIN}`, MUTED, "center", undefined, true);
+  sealFor(c, art, 210, 490, 104);
   return canvas;
 }
 
-function qrInto(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, ink: string) {
+function qrInto(c: CanvasRenderingContext2D, text: string, x: number, y: number, size: number) {
   const qr = QRCode.create(text, { errorCorrectionLevel: "M" });
   const n = qr.modules.size;
   const quiet = 2;
   const cell = size / (n + quiet * 2);
-  c.fillStyle = "#FFFDF7";
+  c.save();
+  roundRect(c, x - size * 0.04, y - size * 0.04, size * 1.08, size * 1.08, size * 0.07);
+  c.fillStyle = platinum(c, y, y + size);
+  c.fill();
+  c.fillStyle = "#F4F5F7";
   c.fillRect(x, y, size, size);
-  c.fillStyle = ink;
+  c.fillStyle = "#101012";
   for (let row = 0; row < n; row += 1) {
     for (let col = 0; col < n; col += 1) {
       if (qr.modules.get(row, col)) c.fillRect(x + (col + quiet) * cell, y + (row + quiet) * cell, Math.ceil(cell), Math.ceil(cell));
     }
   }
+  c.restore();
 }
 
 /** **الرقمُ التسلسليّ** — الدولةُ والرقمُ ورمزُ الشهادة */
@@ -557,51 +553,54 @@ export function serialText(art: FounderArt): string {
   return `TX-${art.country}-${String(art.number).padStart(4, "0")}-${art.code ?? ""}`;
 }
 
-/** **الشهادة** — A4 أفقيّة (٢٤٨٠×١٧٥٤ ≈ ٢١٢ نقطة/بوصة)، ورقٌ عاجيٌّ بحدِّ «غيوش»، ورقمٌ تسلسليّ وQR إلى صفحة التحقّق */
+/** **الشهادة** — A4 أفقيّة (٢٤٨٠×١٧٥٤ ≈ ٢١٢ نقطة/بوصة)، معدنٌ أسودُ بإطارٍ بلاتينيٍّ مزدوج، ورقمٌ تسلسليّ وQR إلى صفحة التحقّق */
 export async function drawCertificate(art: FounderArt): Promise<HTMLCanvasElement> {
   await fontsReady();
   const W = 2480;
   const H = 1754;
   const [canvas, c] = canvasOf(W, H);
-  ivoryPaper(c, W, H, 2026 + art.number);
-  guillocheBorder(c, 70, 70, W - 140, H - 140, 64);
-  wordmark(c, W / 2, 290, 78, INK);
-  goldText(c, "شهادة كابتن مؤسِّس", W / 2, 445, `700 150px ${DISPLAY}`, undefined, true);
-  c.fillStyle = MUTED_LIGHT;
-  c.font = `400 52px ${BODY}`;
-  c.fillText("تشهد TAXO بأنّ", W / 2, 580);
-  c.fillStyle = INK;
-  c.font = `700 132px ${DISPLAY}`;
-  c.fillText(art.name, W / 2, 725, 1800);
-  c.strokeStyle = gold(c, 800, 0, 1680, 0);
-  c.lineWidth = 2.5;
-  c.beginPath();
-  c.moveTo(860, 820);
-  c.lineTo(1620, 820);
-  c.stroke();
-  goldText(c, `كابتن مؤسِّس ${numberText(art.number)}`, W / 2, 910, `700 104px ${DISPLAY}`, undefined, true);
-  c.fillStyle = INK;
-  c.font = `500 50px ${BODY}`;
-  c.fillText(`الدولة: ${countryName(art.country)}     ·     تاريخ الاعتماد: ${joinedText(art.foundedAt)}`, W / 2, 1040, 1900);
-  c.fillStyle = MUTED_LIGHT;
-  c.font = `400 44px ${BODY}`;
-  c.fillText("من أوائل الكباتن الذين بُنيت عليهم TAXO", W / 2, 1120, 1900);
+  metal(c, W, H);
+  guilloche(c, W / 2, H / 2, 820, 820, 5, 50, 0.07);
+  hairFrame(c, 64, 64, W - 128, H - 128, 22);
+  wordmark(c, W / 2, 230, 74);
+  const tw = plat(c, "شهادةُ كابتنٍ مؤسِّس", W / 2, 400, `700 128px ${TITLE}`, 128);
+  orangeRule(c, W / 2 - tw / 2 - 30, W / 2 + tw / 2 + 30, 492, 5);
+  plain(c, spaced("FOUNDING CAPTAIN CERTIFICATE"), W / 2, 556, `600 34px ${LATIN}`, MUTED, "center", undefined, true);
+  plain(c, "تشهد TAXO بأنّ", W / 2, 660, `500 52px ${BODY}`, "#B2B5BC");
+  const nw = plat(c, art.name, W / 2, 790, `700 140px ${BODY}`, 140, "center", 1800);
+  orangeRule(c, W / 2 - nw / 2, W / 2 + nw / 2, 890, 4);
+  // «هو الكابتنُ المؤسِّسُ رقم #12 في الأردن» — الرقمُ بخطّه و«#» برتقاليّ
+  c.save();
+  c.font = `500 58px ${BODY}`;
+  const before = "هو الكابتنُ المؤسِّسُ رقم";
+  const after = `في ${countryName(art.country)}`;
+  const wb = c.measureText(before).width;
+  const wa = c.measureText(after).width;
+  c.font = `600 66px ${BRAND}`;
+  const wn = c.measureText(`#${digits(String(art.number))}`).width + 66 * 0.06;
+  const gap = 28;
+  const total = wb + gap + wn + gap + wa;
+  const right = W / 2 + total / 2;
+  plain(c, before, right, 1000, `500 58px ${BODY}`, "#C8CAD0", "right");
+  founderNumber(c, art.number, right - wb - gap, 1004, 66, "right");
+  plain(c, after, right - wb - gap - wn - gap, 1000, `500 58px ${BODY}`, "#C8CAD0", "right");
+  c.restore();
+  plain(c, `اعتُمد في ${joinedText(art.foundedAt)} · من أوائل الكباتن الذين بُنيت عليهم TAXO`, W / 2, 1098, `400 42px ${BODY}`, MUTED, "center", 1900);
 
-  drawSeal(c, W / 2, 1370, 200);
-  signatureBlock(c, art, 1930, 1350, 380, INK, MUTED_LIGHT);
+  sealFor(c, art, W / 2, 1360, 190);
+  signatureBlock(c, art, 600, 1340, 400);
   if (art.code) {
-    qrInto(c, VERIFY_BASE + art.code, 450, 1200, 250, INK);
-    c.fillStyle = MUTED_LIGHT;
-    c.font = `500 32px ${BODY}`;
-    c.fillText("تحقّق من الشهادة", 575, 1490);
-    c.font = `400 24px ${BODY}`;
-    ltr(c, `taxo.tajora.ly/verify/${art.code}`, 575, 1532);
-    c.fillStyle = MUTED_LIGHT;
-    c.font = `500 30px ${BODY}`;
-    c.fillText("الرقم التسلسلي", W / 2, 1608);
-    c.fillStyle = INK;
-    c.font = `700 32px ${BODY}`;
-    ltr(c, serialText(art), W / 2, 1650);
+    qrInto(c, VERIFY_BASE + art.code, 1770, 1200, 250);
+    plain(c, "تحقّق من الشهادة", 1895, 1500, `500 32px ${BODY}`, MUTED);
+    plain(c, `taxo.tajora.ly/verify/${art.code}`, 1895, 1544, `400 24px ${LATIN}`, MUTED, "center", undefined, true);
+    plain(c, "الرقم التسلسلي", W / 2, 1600, `500 30px ${BODY}`, MUTED);
+    c.save();
+    c.font = `600 34px ${LATIN}`;
+    c.direction = "ltr";
+    c.textAlign = "center";
+    c.fillStyle = platinum(c, 1625, 1665);
+    c.fillText(serialText(art), W / 2, 1645);
+    c.restore();
   }
   return canvas;
 }
@@ -610,7 +609,7 @@ export async function drawCertificate(art: FounderArt): Promise<HTMLCanvasElemen
 export const STICKER_SIZES = { large: { w: 50, h: 17, ppcm: 60 }, small: { w: 30, h: 10, ppcm: 80 } } as const;
 export const BLEED_MM = 3;
 
-/** **ملصقُ الزجاج** — بالهامش الخارجيّ للطباعة (`bleed`) أو بلا هامش (PNG) */
+/** **ملصقُ الزجاج** — تخطيطُ A: العنوانُ يميناً والرقمُ يساراً والختمُ بينهما؛ بالهامش الخارجيّ للطباعة (`bleed`) أو بلا هامش (PNG) */
 export async function drawSticker(art: FounderArt, size: keyof typeof STICKER_SIZES, bleed: boolean): Promise<HTMLCanvasElement> {
   await fontsReady();
   const spec = STICKER_SIZES[size];
@@ -618,17 +617,30 @@ export async function drawSticker(art: FounderArt, size: keyof typeof STICKER_SI
   const W = Math.round(spec.w * spec.ppcm);
   const H = Math.round(spec.h * spec.ppcm);
   const [canvas, c] = canvasOf(W + b * 2, H + b * 2);
-  charcoalBase(c, W + b * 2, H + b * 2);
+  metal(c, W + b * 2, H + b * 2, 0, false);
   c.translate(b, b);
-  const safe = H * 0.08;
-  goldFrame(c, safe, safe, W - safe * 2, H - safe * 2, H / 400);
-  drawSeal(c, W * 0.14, H / 2, H * 0.33);
-  goldText(c, "كابتن مؤسِّس", W * 0.5, H * 0.36, `700 ${Math.round(H * 0.22)}px ${DISPLAY}`, W * 0.46);
-  goldText(c, numberText(art.number), W * 0.5, H * 0.69, `700 ${Math.round(H * 0.3)}px ${DISPLAY}`, W * 0.46);
-  wordmark(c, W * 0.85, H * 0.45, H * 0.16, IVORY);
-  c.fillStyle = MUTED_DARK;
-  c.font = `500 ${Math.round(H * 0.075)}px ${BODY}`;
-  c.fillText(countryName(art.country), W * 0.85, H * 0.67);
+  const safe = H * 0.07;
+  // الحافّةُ البرتقاليّةُ داخل خطِّ القصّ — لا تُقطع
+  c.save();
+  c.strokeStyle = "rgba(255,106,47,0.55)";
+  c.shadowColor = "rgba(255,106,47,0.5)";
+  c.shadowBlur = H * 0.02;
+  c.lineWidth = Math.max(2, H / 260);
+  roundRect(c, safe * 0.5, safe * 0.5, W - safe, H - safe, H * 0.06);
+  c.stroke();
+  c.restore();
+  guilloche(c, W * 0.85, H * 1.25, W * 0.45, H * 1.05, 6, H * 0.05, 0.1);
+  const R = W - safe * 2.2;
+  const tw = plat(c, "كابتن مؤسِّس", R, H * 0.3, `700 ${Math.round(H * 0.2)}px ${TITLE}`, H * 0.2, "right", W * 0.36);
+  plain(c, spaced("FOUNDING CAPTAIN"), R, H * 0.5, `600 ${Math.round(H * 0.052)}px ${LATIN}`, MUTED, "right", undefined, true);
+  orangeRule(c, R - Math.max(tw, W * 0.2), R + 4, H * 0.6, Math.max(3, H * 0.008));
+  wordmark(c, R, H * 0.76, H * 0.11, "right");
+  sealFor(c, art, W * 0.47, H / 2, H * 0.28);
+  // الرقمُ يُصغَّر حتى يسعه ثلثُ العرض — فلا يبلغ الختمَ رقمٌ من ثلاث خانات
+  c.font = `600 ${Math.round(H * 0.4)}px ${BRAND}`;
+  const probe = c.measureText(`#${digits(String(art.number))}`).width;
+  const numberSize = Math.round(H * 0.4 * Math.min(1, (W * 0.3) / Math.max(1, probe)));
+  founderNumber(c, art.number, safe * 2.4, H * 0.54, numberSize, "left");
   return canvas;
 }
 

@@ -21,7 +21,7 @@ import { useNavigate } from "react-router-dom";
 import { deleteMyPhoto, getFounderSeats, getMyFounder, getMyLivePhoto, getMySavings, getMySubscription, listDocuments, uploadDocument } from "@/api/endpoints";
 import { ProfilePhoto } from "@/components/ProfilePhoto";
 import type { DriverStatus, FounderSeats, MyFounder, MySavings, MySubscription } from "@/api/types";
-import { FounderSeatsLine } from "@/screens/t2/FounderT2";
+import { FounderMark, FounderSeatsLine } from "@/screens/t2/FounderT2";
 import { useCountryConfig, useFeature } from "@/lib/config";
 import { useDriver } from "@/lib/driver";
 import { useGarage } from "@/lib/garage";
@@ -212,8 +212,8 @@ export function AccountScreen() {
           </div>
           {founder?.founder && founder.number != null ? (
             <button type="button" className="t2-acc-founder" onClick={() => navigate("/account/founder")}>
-              <Icon name="workspace_premium" fill />
-              {tr("كابتن مؤسِّس #{0}", { 0: digits(String(founder.number)) })}
+              <FounderMark />
+              {tr("كابتن مؤسِّس")} <bdi dir="ltr">#{digits(String(founder.number))}</bdi>
               {(founder.year ?? 1) >= 2 ? ` · ${tr("سنة {0}", { 0: digits(String(founder.year)) })}` : ""}
             </button>
           ) : null}

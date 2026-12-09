@@ -2143,5 +2143,22 @@
   "جارٍ تحميل المدن…": "Chargement des villes…",
   "حُفظت المدينة": "Ville enregistrée",
   "لا مدنَ متاحةً لدولتك الآن — أعد المحاولة بعد قليل.": "Aucune ville disponible pour votre pays pour le moment — réessayez dans un instant.",
-  "لا مدينةَ بهذا الاسم": "Aucune ville de ce nom"
+  "لا مدينةَ بهذا الاسم": "Aucune ville de ce nom",
+  "جدار المؤسّسين": "Mur des fondateurs",
+  "باقي {0} مقعد مؤسِّس": "Encore {0} places de fondateur",
+  "كابتن مؤسِّس": "Capitaine fondateur",
+  "أوائلُ كباتن TAXO المعتمَدين يحملون رقماً دائماً وشارةً خاصّة — يُعطى الرقمُ لحظةَ اعتماد الحساب.": "Les premiers capitaines TAXO approuvés portent un numéro permanent et un badge spécial — le numéro est attribué dès l’approbation du compte.",
+  "حُفظ في {0}": "Enregistré dans {0}",
+  "نُزّل الملفّ": "Fichier téléchargé",
+  "أنا كابتن مؤسِّس #{0} في TAXO": "Je suis le capitaine fondateur #{0} chez TAXO",
+  "تعذّر الحفظ — حاول مرّةً أخرى": "Échec de l’enregistrement — réessayez",
+  "كابتن مؤسِّس #{0}": "Capitaine fondateur #{0}",
+  "أنت سفيرُ المؤسّسين هذا الأسبوع — جئتَ بأكثر كباتن اعتُمدوا.": "Vous êtes l’ambassadeur des fondateurs cette semaine — vous avez amené le plus de capitaines approuvés.",
+  "مشاركة": "Partager",
+  "اظهر في جدار المؤسّسين": "Apparaître sur le mur des fondateurs",
+  "البطاقة": "La carte",
+  "الشهادة": "Le certificat",
+  "ملصق السيارة": "L’autocollant de voiture",
+  "بطاقة المؤسِّس": "Carte de fondateur",
+  "البطاقة والشهادة وملصق السيارة": "La carte, le certificat et l’autocollant"
 }

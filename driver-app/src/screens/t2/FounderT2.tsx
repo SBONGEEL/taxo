@@ -1,25 +1,19 @@
-/** **«كابتن مؤسِّس»** — بطاقتي وشهادتي وملصقي وجدارُ المؤسّسين (أمرُ المالك ٢٠٢٦-١٢-٠٨ الثالث/أ — SPEC §١٤٤).
+/** **«كابتن مؤسِّس»** — بطاقتي وشهادتي وملصقي وجدارُ المؤسّسين (SPEC §١٤٤ و§١٤٩؛ الشكلُ من أمر المالك ٢٠٢٦-١٢-٠٩ الحادي عشر §٢).
  *
- * **المؤسِّسُ يرى**: بطاقتَه كما تُشارَك (حفظٌ ومشاركةٌ لحالة واتساب مع رابط التحميل)، والشهادةَ، وملصقَ الزجاج، واختيارَ الجدار (مطفأٌ افتراضاً).
- * **وغيرُ المؤسِّس يرى** عدّادَ المقاعد الباقية — ولا شارةَ تُخترع له. **والصورُ تُرسم في الجهاز** (`lib/founder-art.ts`) فلا يُرفع شيء.
+ * **الصفحةُ معاينةٌ كبيرةٌ واحدةٌ تُسحب** (البطاقة · الشهادة · الملصق) **وتحتها زرّان بعرض الشاشة**: «حفظ» برتقاليّ و«مشاركة» محدَّد —
+ * لا صفوفَ مكرّرة. ومفتاحُ «جدار المؤسّسين» صفٌّ صغيرٌ واحدٌ في الأسفل.
  *
- * **والقوالبُ من `lib/founder-art.ts`** (§١٤٩ — نسختُه في اللوحة بايتاً): البطاقتان والشهادةُ PDF/PNG والملصقُ بمقاسيه، **وكلُّ قالبٍ
- * «حفظ في المعرض» و«مشاركة» بالملفّ نفسِه** (`lib/media-save.ts`) — لا «لقطة شاشة».
+ * **والحفظ** (`lib/media-save.ts`): البطاقةُ صورةٌ إلى المعرض؛ والشهادةُ **PDF إلى التنزيلات** وصورتُها إلى المعرض؛ والملصقُ PDF المطبعة
+ * (50×17 سم بهامش القصّ) إلى التنزيلات وصورتُه إلى المعرض. **والمشاركةُ** صورةُ الشريحة نفسُها بورقة النظام ومعها رابطُ التحميل.
+ * **والقوالبُ من `lib/founder-art.ts`** — نسختُه في اللوحة بايتاً، فما يحفظه الكابتنُ هو ما تنزّله اللوحة.
+ * **وغيرُ المؤسِّس يرى** عدّادَ المقاعد الباقية — ولا شارةَ تُخترع له.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { getFounderSeats, getFounderSignature, getFounderWall, getMyFounder, getMyLivePhoto, setMyFounderWall } from "@/api/endpoints";
 import type { FounderSeats, FounderWallRow, MyFounder } from "@/api/types";
 import { useDriver } from "@/lib/driver";
-import {
-  drawProfileCard,
-  fileName,
-  loadImageBlob,
-  renderTemplate,
-  TEMPLATES,
-  type FounderArt,
-  type TemplateKey,
-} from "@/lib/founder-art";
+import { drawTemplate, fileName, loadImageBlob, renderTemplate, TEMPLATES, type FounderArt, type TemplateKey } from "@/lib/founder-art";
 import { tr } from "@/lib/i18n";
 import { saveFile, shareFile } from "@/lib/media-save";
 import { digits } from "@/lib/utils";
@@ -30,16 +24,23 @@ import "@/screens/t2/account.css";
 
 const DOWNLOAD_URL = "https://taxo.tajora.ly/download";
 
-/** **ما يُعرض للكابتن** — بطاقةُ الملفّ تُرسم أعلى الشاشة فلا تُكرَّر في القائمة */
-const ROWS: { key: TemplateKey; title: string; sub: string; icon: string }[] = [
-  { key: "card_story", title: "بطاقة الحالة", sub: "1080×1920 — لحالة واتساب، ومعها رابط تحميل TAXO Driver", icon: "smartphone" },
-  { key: "card_post", title: "بطاقة المنشور", sub: "1080×1350 — لفيسبوك وإنستغرام", icon: "image" },
-  { key: "certificate_pdf", title: "الشهادة — PDF", sub: "A4 أفقيّة للطباعة، برقمٍ تسلسليٍّ ورمز تحقّق", icon: "picture_as_pdf" },
-  { key: "certificate_png", title: "الشهادة — صورة", sub: "بدقّةٍ عالية", icon: "workspace_premium" },
-  { key: "sticker_large_pdf", title: "ملصق الزجاج 50×17 سم", sub: "PDF جاهزٌ للمطبعة بهامش القصّ", icon: "directions_car" },
-  { key: "sticker_small_pdf", title: "ملصق صغير 30×10 سم", sub: "PDF جاهزٌ للمطبعة بهامش القصّ", icon: "directions_car" },
-  { key: "sticker_png", title: "الملصق — صورة", sub: "PNG بلا هامش", icon: "image" },
+/** **الشرائحُ الثلاث** — ما يُرى، وما يُحفظ (بترتيبه)، وما يُشارك */
+const SLIDES: { id: string; title: string; preview: TemplateKey; save: TemplateKey[]; share: TemplateKey }[] = [
+  { id: "card", title: "البطاقة", preview: "profile_card", save: ["profile_card"], share: "profile_card" },
+  { id: "certificate", title: "الشهادة", preview: "certificate_png", save: ["certificate_pdf", "certificate_png"], share: "certificate_png" },
+  { id: "sticker", title: "ملصق السيارة", preview: "sticker_png", save: ["sticker_large_pdf", "sticker_png"], share: "sticker_png" },
 ];
+
+/** **معاينةٌ بعرضٍ معقول** — الشهادةُ ٢٤٨٠ نقطةً تُصغَّر للعرض وحدَه؛ الملفُّ المحفوظُ بدقّته كاملة */
+function previewOf(canvas: HTMLCanvasElement): string {
+  const width = Math.min(1200, canvas.width);
+  if (width === canvas.width) return canvas.toDataURL("image/png");
+  const small = document.createElement("canvas");
+  small.width = width;
+  small.height = Math.round((canvas.height * width) / canvas.width);
+  small.getContext("2d")!.drawImage(canvas, 0, 0, small.width, small.height);
+  return small.toDataURL("image/png");
+}
 
 /** **جدارُ المؤسّسين** (§١٤٤/١١) — من اختار وحدَه: أوّلُ كلمتين من الاسم والمدينةُ والرقم */
 function FounderWall({ rows }: { rows: FounderWallRow[] }) {
@@ -60,6 +61,16 @@ function FounderWall({ rows }: { rows: FounderWallRow[] }) {
   );
 }
 
+/** **X الشعار** — قضيبٌ بلاتينيٌّ وقضيبٌ برتقاليّ (شارةُ الملف) */
+export function FounderMark() {
+  return (
+    <span className="t2-fd-x" aria-hidden="true">
+      <i />
+      <i />
+    </span>
+  );
+}
+
 /** **«باقي X مقعد مؤسس»** — من الإعداد وحدَه؛ ولا يُرسم بلا حدٍّ مضبوط أو بعد إغلاق البرنامج */
 export function FounderSeatsLine({ seats }: { seats: FounderSeats | null }) {
   if (!seats || !seats.open || seats.remaining === null) return null;
@@ -75,11 +86,13 @@ export function FounderScreen() {
   const { profile } = useDriver();
   const [mine, setMine] = useState<MyFounder | null>(null);
   const [seats, setSeats] = useState<FounderSeats | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"save" | "share" | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [wall, setWall] = useState<FounderWallRow[]>([]);
   const [art, setArt] = useState<FounderArt | null>(null);
-  const [card, setCard] = useState<string | null>(null);
+  const [previews, setPreviews] = useState<Record<string, string>>({});
+  const [index, setIndex] = useState(0);
+  const track = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     getMyFounder().then(setMine).catch(() => setMine({ founder: false, wall_opt_in: false, ambassador: false }));
@@ -92,7 +105,7 @@ export function FounderScreen() {
     getFounderWall(country).then(setWall).catch(() => setWall([]));
   }, [country]);
 
-  // **بياناتُ القوالب مرّةً واحدة** — الصورةُ المعتمدةُ وحدَها، والتوقيعُ إن رُفع
+  // **بياناتُ القوالب مرّةً واحدة** — الصورةُ المعتمدةُ وحدَها، والتوقيعُ إن رُفع؛ ثم المعايناتُ الثلاث بالترتيب
   useEffect(() => {
     if (!profile || !mine?.founder || mine.number == null || !mine.founded_at) return;
     let alive = true;
@@ -112,8 +125,11 @@ export function FounderScreen() {
       };
       if (!alive) return;
       setArt(next);
-      const canvas = await drawProfileCard(next);
-      if (alive) setCard(canvas.toDataURL("image/png"));
+      for (const slide of SLIDES) {
+        const url = previewOf(await drawTemplate(next, slide.preview));
+        if (!alive) return;
+        setPreviews((current) => ({ ...current, [slide.id]: url }));
+      }
     })().catch(() => undefined);
     return () => {
       alive = false;
@@ -132,26 +148,50 @@ export function FounderScreen() {
     return (
       <div className="t2 t2-acc">
         <h1 className="t2-fd-title">{tr("كابتن مؤسِّس")}</h1>
-        <p className="t2-fd-text">{tr("أوائلُ كباتن TAXO المعتمَدين يحملون رقماً دائماً وشارةً ذهبيّة — يُعطى الرقمُ لحظةَ اعتماد الحساب.")}</p>
+        <p className="t2-fd-text">{tr("أوائلُ كباتن TAXO المعتمَدين يحملون رقماً دائماً وشارةً خاصّة — يُعطى الرقمُ لحظةَ اعتماد الحساب.")}</p>
         <FounderSeatsLine seats={seats} />
         <FounderWall rows={wall} />
       </div>
     );
   }
 
-  const act = async (key: TemplateKey, how: "save" | "share") => {
+  const slide = SLIDES[index];
+
+  /** **الشريحةُ الظاهرة** من موضع التمرير — RTL يعطي `scrollLeft` سالباً في Chromium، فالقيمةُ المطلقة */
+  const onScroll = () => {
+    const el = track.current;
+    if (!el || el.clientWidth === 0) return;
+    const next = Math.max(0, Math.min(SLIDES.length - 1, Math.round(Math.abs(el.scrollLeft) / el.clientWidth)));
+    if (next !== index) setIndex(next);
+  };
+
+  const goTo = (target: number) => {
+    const el = track.current;
+    if (!el) return;
+    const child = el.children[target] as HTMLElement | undefined;
+    child?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  };
+
+  const act = async (how: "save" | "share") => {
     if (!art) return;
-    setBusy(`${key}:${how}`);
+    setBusy(how);
     setNote(null);
     try {
-      const meta = TEMPLATES.find((item) => item.key === key)!;
-      const blob = await renderTemplate(art, key);
-      const name = fileName(key, art.number, meta.ext);
       if (how === "save") {
-        const folder = await saveFile(blob, name);
-        setNote(folder ? tr("حُفظ في {0}", { 0: folder }) : tr("نُزّل الملفّ"));
+        const folders: string[] = [];
+        for (const key of slide.save) {
+          const meta = TEMPLATES.find((item) => item.key === key)!;
+          const folder = await saveFile(await renderTemplate(art, key), fileName(key, art.number, meta.ext));
+          if (folder && !folders.includes(folder)) folders.push(folder);
+        }
+        setNote(folders.length > 0 ? tr("حُفظ في {0}", { 0: folders.join(" · ") }) : tr("نُزّل الملفّ"));
       } else {
-        await shareFile(blob, name, `${tr("أنا كابتن مؤسِّس #{0} في TAXO", { 0: digits(String(art.number)) })}\n${DOWNLOAD_URL}`);
+        const meta = TEMPLATES.find((item) => item.key === slide.share)!;
+        await shareFile(
+          await renderTemplate(art, slide.share),
+          fileName(slide.share, art.number, meta.ext),
+          `${tr("أنا كابتن مؤسِّس #{0} في TAXO", { 0: digits(String(art.number)) })}\n${DOWNLOAD_URL}`,
+        );
       }
     } catch {
       setNote(how === "save" ? tr("تعذّر الحفظ — حاول مرّةً أخرى") : null);
@@ -168,73 +208,74 @@ export function FounderScreen() {
 
   return (
     <div className="t2 t2-acc t2-fd">
-      <figure className="t2-fd-card" data-testid="founder-card">
-        {card ? (
-          <img src={card} alt={tr("كابتن مؤسِّس #{0}", { 0: digits(String(mine.number)) })} />
-        ) : (
-          <span className="t2-ax-spin" role="status" aria-label={tr("جارٍ التحميل")} />
-        )}
-      </figure>
+      <section className="t2-fd-stage" aria-label={tr("كابتن مؤسِّس #{0}", { 0: digits(String(mine.number)) })}>
+        <div className="t2-fd-track" ref={track} onScroll={onScroll} data-testid="founder-card">
+          {SLIDES.map((item) => (
+            <figure key={item.id} className={`t2-fd-slide ${item.id}`}>
+              {previews[item.id] ? (
+                <img src={previews[item.id]} alt={tr(item.title)} />
+              ) : (
+                <span className="t2-ax-spin" role="status" aria-label={tr("جارٍ التحميل")} />
+              )}
+            </figure>
+          ))}
+        </div>
+        <div className="t2-fd-dots" role="tablist">
+          {SLIDES.map((item, i) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={i === index}
+              className={i === index ? "on" : ""}
+              onClick={() => goTo(i)}
+            >
+              {tr(item.title)}
+            </button>
+          ))}
+        </div>
+      </section>
+
       {mine.ambassador ? (
         <p className="t2-fd-amb">
           <Icon name="badge" fill /> {tr("أنت سفيرُ المؤسّسين هذا الأسبوع — جئتَ بأكثر كباتن اعتُمدوا.")}
         </p>
       ) : null}
 
-      <ul className="t2-fd-files" aria-label={tr("ملفّاتي")}>
-        {ROWS.map((row) => (
-          <li key={row.key} className="t2-fd-file">
-            <span className="t2-fd-file-icon" aria-hidden="true">
-              <Icon name={row.icon} />
-            </span>
-            <span className="t2-fd-file-main">
-              <span className="t2-fd-file-title">{tr(row.title)}</span>
-              <span className="t2-fd-file-sub">{tr(row.sub)}</span>
-            </span>
-            <span className="t2-fd-file-acts">
-              <button
-                type="button"
-                className="t2-fd-act"
-                disabled={!art || busy !== null}
-                aria-busy={busy === `${row.key}:save`}
-                onClick={() => void act(row.key, "save")}
-              >
-                <Icon name="download" />
-                {tr("حفظ في المعرض")}
-              </button>
-              <button
-                type="button"
-                className="t2-fd-act ghost"
-                disabled={!art || busy !== null}
-                aria-busy={busy === `${row.key}:share`}
-                onClick={() => void act(row.key, "share")}
-              >
-                <Icon name="share" />
-                {tr("مشاركة")}
-              </button>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div className="t2-fd-actions">
+        <button
+          type="button"
+          className="t2-fd-btn primary"
+          disabled={!art || busy !== null}
+          aria-busy={busy === "save"}
+          onClick={() => void act("save")}
+        >
+          <Icon name="download" />
+          {tr("حفظ")}
+        </button>
+        <button
+          type="button"
+          className="t2-fd-btn is-outline"
+          disabled={!art || busy !== null}
+          aria-busy={busy === "share"}
+          onClick={() => void act("share")}
+        >
+          <Icon name="share" />
+          {tr("مشاركة")}
+        </button>
+      </div>
       {note ? (
-        <p className="t2-fd-text" role="status">
+        <p className="t2-fd-note" role="status">
           {note}
         </p>
       ) : null}
 
-      <div className="t2-list">
-        <button type="button" className="t2-acc-state" onClick={() => void toggleWall()} aria-pressed={mine.wall_opt_in}>
-          <span className={mine.wall_opt_in ? "t2-ax-tile ok" : "t2-ax-tile"} aria-hidden="true">
-            <Icon name="visibility" />
-          </span>
-          <span className="t2-acc-state-main">
-            <span className="t2-acc-state-title">{tr("اظهر في جدار المؤسّسين")}</span>
-            <span className="t2-acc-state-sub">
-              {mine.wall_opt_in ? tr("ظاهر: اسمُك الأوّل ومدينتُك ورقمُك") : tr("مخفيّ — لا يظهر شيءٌ عنك حتى تختار")}
-            </span>
-          </span>
-        </button>
-      </div>
+      <button type="button" className="t2-fd-wallrow" onClick={() => void toggleWall()} aria-pressed={mine.wall_opt_in}>
+        <span>{tr("اظهر في جدار المؤسّسين")}</span>
+        <span className={mine.wall_opt_in ? "t2-fd-switch on" : "t2-fd-switch"} aria-hidden="true">
+          <i />
+        </span>
+      </button>
       <FounderWall rows={wall} />
     </div>
   );
