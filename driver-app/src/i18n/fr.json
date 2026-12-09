@@ -2167,5 +2167,21 @@
   "انتهى الدخولُ بالبصمة على هذا الجهاز — ادخل برمزٍ يصل رقمك مرّةً، ويعود بعدها.": "La connexion par empreinte a expiré sur cet appareil — connectez-vous une fois avec le code envoyé à votre numéro, puis elle revient.",
   "رمزٌ لمرّةٍ واحدة — وتبقى داخلاً حتى تخرج بنفسك.": "Un code à usage unique — et vous restez connecté jusqu’à ce que vous vous déconnectiez.",
   "هذا الرقمُ مسجّلٌ لديك في تطبيق الكابتن. ادخل برمزٍ يصل رقمك.": "Ce numéro est déjà inscrit dans l’application Capitaine. Connectez-vous avec le code envoyé à votre numéro.",
-  "لك حسابٌ بهذا الرقم في تطبيق Taxo. ادخل برمزٍ يصل رقمك لتضيف ملفّ الكابتن إلى حسابك نفسِه.": "Vous avez un compte avec ce numéro dans l’application Taxo. Connectez-vous avec le code envoyé à votre numéro pour ajouter le profil Capitaine à ce même compte."
+  "لك حسابٌ بهذا الرقم في تطبيق Taxo. ادخل برمزٍ يصل رقمك لتضيف ملفّ الكابتن إلى حسابك نفسِه.": "Vous avez un compte avec ce numéro dans l’application Taxo. Connectez-vous avec le code envoyé à votre numéro pour ajouter le profil Capitaine à ce même compte.",
+  "اختر الشركة": "Choisir la marque",
+  "ابحث عن الشركة": "Rechercher une marque",
+  "الفهرس": "Index",
+  "الأكثر شيوعاً": "Les plus courantes",
+  "لا شركةَ بهذا الاسم": "Aucune marque de ce nom",
+  "لم تجد شركتك؟ اكتبها": "Vous ne trouvez pas votre marque ? Écrivez-la",
+  "اختر الطراز": "Choisir le modèle",
+  "اختر الشركة أوّلاً": "Choisissez d’abord la marque",
+  "ابحث عن الطراز": "Rechercher un modèle",
+  "الأكثر استخداماً": "Les plus utilisés",
+  "كلُّ الطُّرز": "Tous les modèles",
+  "لا طرازَ بهذا الاسم": "Aucun modèle de ce nom",
+  "لم تجد طرازك؟ اكتبه": "Vous ne trouvez pas votre modèle ? Écrivez-le",
+  "اختر سنة الصنع": "Choisir l’année",
+  "استعمل «{name}»": "Utiliser « {name} »",
+  "اكتب الاسمَ في البحث أعلاه ثمّ اختره.": "Écrivez le nom dans la recherche ci-dessus, puis choisissez-le."
 }

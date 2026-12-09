@@ -32,10 +32,10 @@ import { useConfig } from "@/lib/config";
 import { useDriver } from "@/lib/driver";
 import { hasCliqPayout } from "@/lib/payout";
 import { describeShrink, shrinkImage } from "@/lib/shrink";
-import { toLatinDigits } from "@/lib/utils";
 import { checkForm, rulesFor } from "@/lib/validation";
 import { VEHICLE_COLORS, vehicleYears } from "@/lib/vehicle-options";
 import { useVehicleCatalog } from "@/lib/vehicle-catalog";
+import { VehicleMakeField, VehicleModelField, VehicleYearField } from "@/components/vehicle/VehiclePickers";
 import { AuthBlock, AuthError, AuthInput, AuthPage, DateField, Icon } from "@/taxo2";
 
 import "@/components/t2/captain-auth.css"; import { tr } from "@/lib/i18n";
@@ -129,7 +129,7 @@ export function RegisterDocumentsScreen() {
   const cliqPayout = hasCliqPayout(profile?.user.country_code);
   const page = useRef<HTMLDivElement>(null);
   const listBase = useId();
-  const catalog = useVehicleCatalog();
+  const catalog = useVehicleCatalog(profile?.user.country_code);
 
   const [make, setMake] = useState("");
   const [model, setModel] = useState("");
@@ -457,7 +457,6 @@ export function RegisterDocumentsScreen() {
 
   if (stage === "vehicle") {
     const listId = (key: string) => `${listBase}-${key}`;
-    const modelOptions = catalog.modelsFor(make);
     return (
       <div ref={page} className="cap-auth cap-reg scr">
         <AuthPage>
@@ -465,46 +464,40 @@ export function RegisterDocumentsScreen() {
           <RegisterTop step={2} />
 
           <form onSubmit={toDocuments} className="t2-auth-form" noValidate>
-            <AuthBlock label={tr("الشركة")} htmlFor="make" error={errorFor("make")} hint={tr("لم تجد شركتك أو طرازك؟ اكتبه بنفسك — ويُضاف إلى القائمة.")}>
-              <AuthInput
+            {/* **منتقياتٌ لا حقولٌ عارية** (التاسع/G، SPEC §١٥٧): ورقةٌ كاملةٌ بالبحث والأكثر شيوعاً، و«لم تجد؟ اكتبه» داخلها */}
+            <AuthBlock label={tr("الشركة")} htmlFor="make" error={errorFor("make")}>
+              <VehicleMakeField
                 id="make"
-                name="make"
-                list={listId("make")}
+                makes={catalog.rows}
                 value={make}
                 invalid={Boolean(errorFor("make"))}
-                onChange={(event) => setMake(event.target.value)}
+                onChange={(next) => {
+                  // **طرازُ شركةٍ أخرى لا يبقى** — كان يُرسل «كيا كامري»
+                  if (next !== make) setModel("");
+                  setMake(next);
+                }}
               />
-              <Suggestions id={listId("make")} options={catalog.makes} />
             </AuthBlock>
 
-            {/* **طُرزُ الشركة المختارة وحدَها** — ومن كتب شركةً ليست في القائمة يجد حقلَ الطراز بلا اقتراحات، **وهو يكتب فيه كما
-                يكتب اليوم**. */}
             <AuthBlock label={tr("الطراز")} htmlFor="model" error={errorFor("model")}>
-              <AuthInput
+              <VehicleModelField
                 id="model"
-                name="model"
-                list={modelOptions.length > 0 ? listId("model") : undefined}
+                makes={catalog.rows}
+                make={make}
                 value={model}
                 invalid={Boolean(errorFor("model"))}
-                onChange={(event) => setModel(event.target.value)}
+                onChange={setModel}
               />
-              <Suggestions id={listId("model")} options={modelOptions} />
             </AuthBlock>
 
             <AuthBlock label={tr("سنة الصنع")} htmlFor="year" error={errorFor("year")}>
-              <AuthInput
+              <VehicleYearField
                 id="year"
-                name="year"
-                inputMode="numeric"
-                list={listId("year")}
+                years={yearOptions}
                 value={year}
                 invalid={Boolean(errorFor("year"))}
-                // **يقبل ٠١٢٣ كما يقبل 0123.** كان `\D` يمحو الأرقامَ العربية
-                // كلَّها لأنها ليست `[0-9]` — فيبقى الحقلُ فارغاً وزرُّ الإرسال
-                // معطَّلاً **بلا سبب مكتوب**، في تطبيقٍ كلُّ أرقامه عربية.
-                onChange={(event) => setYear(toLatinDigits(event.target.value))}
+                onChange={setYear}
               />
-              <Suggestions id={listId("year")} options={yearOptions} />
             </AuthBlock>
 
             <AuthBlock label={tr("اللون")} htmlFor="color" error={errorFor("color")}>

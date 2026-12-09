@@ -187,6 +187,8 @@ export interface CatalogModel {
   id: string;
   name_ar: string;
   name_en: string | null;
+  /** **رتبةُ الشيوع** بين كباتن الدولة (التاسع/G، SPEC §١٥٧) — ١ الأكثر، ولا عدد؛ والفارغُ ليس من الأوائل */
+  popular_rank?: number | null;
 }
 export interface CatalogMake extends CatalogModel {
   models: CatalogModel[];

@@ -34,6 +34,7 @@ import {
   vehicleYears,
 } from "@/lib/vehicle-options"; import { tr } from "@/lib/i18n";
 import { useVehicleCatalog } from "@/lib/vehicle-catalog";
+import { VehicleMakeField, VehicleModelField, VehicleYearField } from "@/components/vehicle/VehiclePickers";
 
 export const DOC_LABEL: Record<DocumentType, string> = {
   driving_license: tr("رخصة القيادة"),
@@ -387,7 +388,8 @@ export function VehicleForm({
    * «تويوتا» هناك، **فيصير للمركبة الواحدة اسمان**. وهو الشكلُ الثامن بعينه.
    */
   const { config } = useConfig();
-  const catalog = useVehicleCatalog();
+  // دولةُ الكبتن لرتب الشيوع (التاسع/G)
+  const catalog = useVehicleCatalog(useDriver().profile?.user.country_code);
   const yearRule = rulesFor(config?.validation, "vehicle_create").year;
   const yearOptions = vehicleYears(
     typeof yearRule?.min === "number" ? yearRule.min : 1990,
@@ -395,10 +397,7 @@ export function VehicleForm({
   );
 
   function optionsFor(key: keyof typeof form): readonly string[] {
-    if (key === "make") return catalog.makes;
-    if (key === "model") return catalog.modelsFor(form.make);
     if (key === "color") return VEHICLE_COLORS;
-    if (key === "year") return yearOptions;
     return [];
   }
 
@@ -424,16 +423,41 @@ export function VehicleForm({
             ))}
           </datalist>
         ) : null}
-        {key === "make" ? <span className="mt-4 block text-11 text-muted">{tr("لم تجد شركتك أو طرازك؟ اكتبه بنفسك — ويُضاف إلى القائمة.")}</span> : null}
       </label>
     );
   }
 
   return (
     <div>
-      {field("make", tr("الصنع"))}
-      {field("model", tr("الطراز"))}
-      {field("year", tr("سنة الصنع"), true)}
+      {/* **منتقياتُ التسجيل نفسُها** (التاسع/G، SPEC §١٥٧) — ملفٌّ واحدٌ للبابين فلا يصير للمركبة اسمان */}
+      <div className="mb-9 block">
+        <span className="mb-4 block text-11 text-muted">{tr("الصنع")}</span>
+        <VehicleMakeField
+          id="veh-make"
+          makes={catalog.rows}
+          value={form.make}
+          onChange={(next) => setForm((current) => ({ ...current, make: next, model: next === current.make ? current.model : "" }))}
+        />
+      </div>
+      <div className="mb-9 block">
+        <span className="mb-4 block text-11 text-muted">{tr("الطراز")}</span>
+        <VehicleModelField
+          id="veh-model"
+          makes={catalog.rows}
+          make={form.make}
+          value={form.model}
+          onChange={(next) => setForm((current) => ({ ...current, model: next }))}
+        />
+      </div>
+      <div className="mb-9 block">
+        <span className="mb-4 block text-11 text-muted">{tr("سنة الصنع")}</span>
+        <VehicleYearField
+          id="veh-year"
+          years={yearOptions}
+          value={form.year}
+          onChange={(next) => setForm((current) => ({ ...current, year: next }))}
+        />
+      </div>
       {field("color", tr("اللون"))}
       {field("plate_number", tr("رقم اللوحة"), true)}
 

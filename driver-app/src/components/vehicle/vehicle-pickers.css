@@ -1,0 +1,70 @@
+/* **منتقياتُ المركبة** (التاسع/G) — فوق أنماط `city-field.css` نفسِها، **برموز الهوية وحدَها** فتصحّ في الفاتح والداكن والنسائيّ. */
+.t2-vp-body { position: relative; flex: 1; min-height: 0; display: flex; }
+.t2-vp-body > .t2-city-rows { flex: 1; }
+.t2-vp-row { gap: 12px; justify-content: flex-start; min-height: 56px; }
+.t2-vp-row > .t2-icon { margin-inline-start: auto; }
+.t2-vp-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--t2-surface);
+  border: 1px solid var(--t2-line);
+  color: var(--t2-accent-text);
+  font-weight: 700;
+  font-size: 16px;
+}
+.t2-vp-names { display: grid; min-width: 0; line-height: 1.35; text-align: start; }
+.t2-vp-names > span { line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t2-vp-names small { line-height: 1.5; font-size: 12.5px; color: var(--t2-muted); font-weight: 400; }
+/* الفهرسُ الجانبيّ — عمودٌ رفيعٌ لا يغطّي الصفوف، وكلُّ حرفٍ هدفُ لمسٍ ٢٨×٢٢ على الأقلّ */
+.t2-vp-index {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: 28px;
+  padding: 8px 2px;
+  overflow-y: auto;
+}
+.t2-vp-index button {
+  min-height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--t2-accent-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.t2-vp-write {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 8px;
+  padding: 14px 16px;
+  border: 1px dashed var(--t2-line);
+  border-radius: 16px;
+  color: var(--t2-text);
+}
+.t2-vp-write p { margin: 0; font-size: 14px; line-height: 22px; }
+.t2-vp-write .t2-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+.t2-vp-write .t2-vp-hint { color: var(--t2-muted); font-size: 13px; }
+/* السنواتُ شبكةٌ — أربعةُ أعمدةٍ ثابتة، وكلُّ خليّةٍ ٥٢ ارتفاعاً */
+.t2-vp-years { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding-top: 8px; }
+.t2-vp-years button {
+  min-height: 52px;
+  border: 1px solid var(--t2-line);
+  border-radius: 14px;
+  background: var(--t2-surface);
+  color: var(--t2-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.t2-vp-years button.on { border-color: var(--t2-accent); background: var(--t2-accent); color: var(--t2-on-accent, #14161a); }

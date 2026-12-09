@@ -28,12 +28,16 @@ class ModelOut(BaseModel):
     id: uuid.UUID
     name_ar: str
     name_en: str | None
+    #: **ترتيبُ الشيوع في الدولة** (التاسع/G ٢٠، SPEC §١٥٧): ١ الأكثرُ استعمالاً بين كباتنها — **ترتيبٌ لا عدد**، والفارغُ ليس من الأوائل
+    popular_rank: int | None = None
 
 
 class MakeOut(BaseModel):
     id: uuid.UUID
     name_ar: str
     name_en: str | None
+    #: كالطراز — أوّلُ ثمانيةٍ بعدد كباتن الدولة (التاسع/G ١٩)
+    popular_rank: int | None = None
     models: list[ModelOut]
 
 
@@ -45,15 +49,24 @@ async def list_cities(country: CountryCode, session: DbSession) -> list[CityOut]
 
 
 @router.get("/vehicles", response_model=list[MakeOut])
-async def list_vehicles(session: DbSession) -> list[MakeOut]:
+async def list_vehicles(session: DbSession, country: CountryCode | None = None) -> list[MakeOut]:
+    """القائمة — **ومع `country` ترتيبُ الشيوع** بين كباتن تلك الدولة (التاسع/G ١٩–٢٠).
+
+    **ترتيبٌ لا عدد**: البابُ بلا هويّة، وعددُ كباتن كلِّ صانعٍ في دولةٍ رقمٌ تجاريٌّ لا يُنشر — فالجوابُ «الأوّل، الثاني…» وحده.
+    """
     rows = await catalog.vehicles(session)
+    make_rank, model_rank = await catalog.popularity(session, country) if country else ({}, {})
     await session.commit()
     return [
         MakeOut(
             id=row.make.id,
             name_ar=row.make.name_ar,
             name_en=row.make.name_en,
-            models=[ModelOut(id=m.id, name_ar=m.name_ar, name_en=m.name_en) for m in row.models],
+            popular_rank=make_rank.get(row.make.id),
+            models=[
+                ModelOut(id=m.id, name_ar=m.name_ar, name_en=m.name_en, popular_rank=model_rank.get(m.id))
+                for m in row.models
+            ],
         )
         for row in rows
     ]

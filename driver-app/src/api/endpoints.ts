@@ -1238,7 +1238,10 @@ export const setServesLower = (key: string, enabled: boolean) =>
   api.put<ServesLower>("/drivers/me/serves-lower", { key, enabled });
 
 /** **قائمةُ الشركات والطُّرز، ومدنُ الدولة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢) — بلا هويّة: تُقرأ في التسجيل. */
-export const vehicleCatalog = () => api.get<import("@/api/types").CatalogMake[]>("/catalog/vehicles", { anonymous: true });
+export const vehicleCatalog = (country?: CountryCode | null) =>
+  country
+    ? api.get<import("@/api/types").CatalogMake[]>(`/catalog/vehicles?country=${country}`, { anonymous: true })
+    : api.get<import("@/api/types").CatalogMake[]>("/catalog/vehicles", { anonymous: true });
 export const citiesOf = (country: CountryCode) =>
   api.get<import("@/api/types").CatalogCity[]>(`/catalog/cities?country=${country}`, { anonymous: true });
 /** **مدينةُ العمل** — من سؤال المرّة الواحدة لمن سُجّل قبلها. */

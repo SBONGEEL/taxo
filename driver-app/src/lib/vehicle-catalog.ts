@@ -6,52 +6,50 @@
 import { useEffect, useState } from "react";
 
 import { vehicleCatalog } from "@/api/endpoints";
-import type { CatalogMake } from "@/api/types";
-import { language } from "@/lib/i18n";
+import type { CatalogMake, CountryCode } from "@/api/types";
 import { VEHICLE_MAKES, VEHICLE_MODELS } from "@/lib/vehicle-options";
 
-let cached: Promise<CatalogMake[] | null> | null = null;
+/** **ذاكرةٌ لكلِّ دولة** — الرتبُ تخصّ كباتنَ الدولة (التاسع/G)، والقائمةُ نفسُها واحدة */
+const cached = new Map<string, Promise<CatalogMake[] | null>>();
 
-function load(): Promise<CatalogMake[] | null> {
-  cached ??= vehicleCatalog().catch(() => {
-    cached = null;
-    return null;
-  });
-  return cached;
+function load(country: CountryCode | null | undefined): Promise<CatalogMake[] | null> {
+  const key = country ?? "";
+  let found = cached.get(key);
+  if (!found) {
+    found = vehicleCatalog(country).catch(() => {
+      cached.delete(key);
+      return null;
+    });
+    cached.set(key, found);
+  }
+  return found;
 }
-
-const label = (row: { name_ar: string; name_en: string | null }) =>
-  language === "fr" ? row.name_en ?? row.name_ar : row.name_ar;
 
 export interface VehicleSuggestions {
-  makes: readonly string[];
-  modelsFor: (make: string) => readonly string[];
+  /** **صفوفُ المنتقيات** (`components/vehicle/VehiclePickers`) — من الخادم، أو من القائمة الثابتة إن تعذّرت القراءة فلا يُرى منتقٍ فارغ */
+  rows: CatalogMake[];
 }
 
+/** القائمةُ الثابتةُ صفوفاً — بلا رتب، ومعرّفُها اسمُها */
 const FALLBACK: VehicleSuggestions = {
-  makes: VEHICLE_MAKES,
-  modelsFor: (make) => VEHICLE_MODELS[make.trim()] ?? [],
+  rows: VEHICLE_MAKES.map((make) => ({
+    id: `static-${make}`,
+    name_ar: make,
+    name_en: null,
+    models: (VEHICLE_MODELS[make] ?? []).map((model) => ({ id: `static-${make}-${model}`, name_ar: model, name_en: null })),
+  })),
 };
 
-export function useVehicleCatalog(): VehicleSuggestions {
+export function useVehicleCatalog(country?: CountryCode | null): VehicleSuggestions {
   const [rows, setRows] = useState<CatalogMake[] | null>(null);
   useEffect(() => {
     let alive = true;
-    void load().then((found) => {
+    void load(country).then((found) => {
       if (alive) setRows(found);
     });
     return () => {
       alive = false;
     };
-  }, []);
-  if (!rows || rows.length === 0) return FALLBACK;
-  const fold = (text: string) => text.trim().toLowerCase();
-  return {
-    makes: rows.map(label),
-    modelsFor: (make) => {
-      const key = fold(make);
-      const found = rows.find((row) => fold(row.name_ar) === key || fold(row.name_en ?? "") === key);
-      return found ? found.models.map(label) : [];
-    },
-  };
+  }, [country]);
+  return !rows || rows.length === 0 ? FALLBACK : { rows };
 }

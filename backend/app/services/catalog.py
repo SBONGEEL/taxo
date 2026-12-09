@@ -151,6 +151,70 @@ async def vehicles(session: AsyncSession, *, include_hidden: bool = False) -> li
     return [CatalogMake(make=m, models=by_make.get(m.id, [])) for m in makes]
 
 
+#: كم صانعاً وطرازاً يُعلَّم «الأكثر شيوعاً» (التاسع/G ١٩–٢٠)
+POPULAR_MAKES = 8
+POPULAR_MODELS = 5
+
+
+async def popularity(
+    session: AsyncSession, country: CountryCode
+) -> tuple[dict[uuid.UUID, int], dict[uuid.UUID, int]]:
+    """**ترتيبُ الشيوع** بين مركبات كباتن الدولة: `{make_id: رتبة}` و`{model_id: رتبة}` — ١ الأكثر، ولا أرقامَ تخرج.
+
+    المركبةُ تحمل الاسمَ نصّاً (`canonical_vehicle` يوحّده عند الكتابة)، فيُطابَق بمفتاح القائمة نفسِه (`_key`) عربيّاً وإنجليزيّاً.
+    """
+    from sqlalchemy import func
+
+    from app.models.driver import Driver
+    from app.models.user import User
+    from app.models.vehicle import Vehicle
+
+    counted = (
+        await session.execute(
+            select(Vehicle.make, Vehicle.model, func.count())
+            .join(Driver, Driver.id == Vehicle.driver_id)
+            .join(User, User.id == Driver.user_id)
+            .where(User.country_code == country)
+            .group_by(Vehicle.make, Vehicle.model)
+        )
+    ).all()
+    if not counted:
+        return {}, {}
+    makes = (await session.scalars(select(VehicleMake).where(VehicleMake.active.is_(True)))).all()
+    make_by_key: dict[str, VehicleMake] = {}
+    for make in makes:
+        for key in (make.key, make.key_en):
+            if key:
+                make_by_key[key] = make
+    models = (await session.scalars(select(VehicleModel).where(VehicleModel.active.is_(True)))).all()
+    model_by_key: dict[tuple[uuid.UUID, str], VehicleModel] = {}
+    for model in models:
+        for key in (model.key, model.key_en):
+            if key:
+                model_by_key[(model.make_id, key)] = model
+
+    make_counts: dict[uuid.UUID, int] = {}
+    model_counts: dict[uuid.UUID, dict[uuid.UUID, int]] = {}
+    for make_text, model_text, n in counted:
+        make = make_by_key.get(normalize(make_text or ""))
+        if make is None:
+            continue
+        make_counts[make.id] = make_counts.get(make.id, 0) + n
+        model = model_by_key.get((make.id, normalize(model_text or "")))
+        if model is not None:
+            per = model_counts.setdefault(make.id, {})
+            per[model.id] = per.get(model.id, 0) + n
+
+    def ranks(counts: dict[uuid.UUID, int], limit: int) -> dict[uuid.UUID, int]:
+        ordered = sorted(counts.items(), key=lambda item: -item[1])[:limit]
+        return {key: rank for rank, (key, _) in enumerate(ordered, start=1)}
+
+    model_rank: dict[uuid.UUID, int] = {}
+    for per in model_counts.values():
+        model_rank |= ranks(per, POPULAR_MODELS)
+    return ranks(make_counts, POPULAR_MAKES), model_rank
+
+
 # ─────────────────────────────────────────────── ما يكتبه الكابتن
 
 

@@ -156,3 +156,32 @@ async def test_the_panel_edits_and_removes_a_captain_added_make(client: AsyncCli
     removed = await client.delete(f"/admin/catalog/vehicles/{zeekr['id']}", headers=admin_headers)
     assert removed.status_code == 204
     assert all(m["id"] != zeekr["id"] for m in (await client.get("/catalog/vehicles")).json())
+
+
+async def test_the_most_common_makes_and_models_come_first_by_rank_not_count(client: AsyncClient) -> None:
+    """**الأكثرُ شيوعاً أوّلاً** بين كباتن الدولة (التاسع/G ١٩–٢٠، SPEC §١٥٧) — **رتبةٌ لا عدد**، وبلا دولةٍ لا رتبة.
+
+    كيا مرّتان وتويوتا مرّة ⇐ كيا الأولى؛ والطرازُ في الصانع كذلك. والإملاءُ اللاتينيُّ والعربيُّ اسمٌ واحد.
+    """
+    captain = await register(client, DRIVER)
+    headers = auth(captain)
+    for make, model, plate in (("Kia", "Rio", "10-50001"), ("كيا", "ريو", "10-50002"), ("Kia", "Cerato", "10-50003"), ("Toyota", "Corolla", "10-50004")):
+        made = await client.post(
+            "/drivers/me/vehicles",
+            json={"make": make, "model": model, "year": 2019, "color": "أبيض", "plate_number": plate},
+            headers=headers,
+        )
+        assert made.status_code == 201, made.text
+
+    listed = (await client.get("/catalog/vehicles?country=JO")).json()
+    ranked = sorted((m for m in listed if m["popular_rank"]), key=lambda m: m["popular_rank"])
+    assert [m["name_en"] for m in ranked] == ["Kia", "Toyota"]
+    kia = ranked[0]
+    models = sorted((m for m in kia["models"] if m["popular_rank"]), key=lambda m: m["popular_rank"])
+    assert [m["name_en"] for m in models][:2] == ["Rio", "Cerato"]
+    # **ولا رقمَ يخرج** — الجوابُ رتبةٌ وحدها
+    assert all(set(m) == {"id", "name_ar", "name_en", "popular_rank", "models"} for m in listed)
+
+    # **دولةٌ بلا كباتن، أو بلا دولة** ⇐ لا رتبة
+    assert all(m["popular_rank"] is None for m in (await client.get("/catalog/vehicles?country=DZ")).json())
+    assert all(m["popular_rank"] is None for m in (await client.get("/catalog/vehicles")).json())
