@@ -2,11 +2,14 @@ import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+import { taxoSplash } from "./src/taxo2/splash/plugin";
+
 // خادم التطوير على 5173 — وهو أحد أصول CORS المسموح بها في الخلفية
 // (`settings.cors_origins`)، وعنوانُ العودة من صفحة الدفع المستضافة
 // (`settings.card_return_url`) يشير إلى `/payments/card/return` عليه.
 export default defineConfig({
-  plugins: [react()],
+  // **الافتتاحيّةُ في أوّل إطار** (`taxo2/splash/plugin.ts`، قرارُ المالك ٢٠٢٦-١٢-١٠)
+  plugins: [react(), taxoSplash()],
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
   },

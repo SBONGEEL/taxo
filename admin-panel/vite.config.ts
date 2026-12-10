@@ -2,10 +2,13 @@ import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+import { taxoSplash } from "./src/taxo2/splash/plugin";
+
 // 5175 — الثالث في `settings.cors_origins` بعد 5173 للراكب و5174 للكبتن.
 // تبديلُه يقطع كل نداء من اللوحة.
 export default defineConfig({
-  plugins: [react()],
+  // **الافتتاحيّةُ في أوّل إطار** (`taxo2/splash/plugin.ts`، قرارُ المالك ٢٠٢٦-١٢-١٠)
+  plugins: [react(), taxoSplash()],
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
   },

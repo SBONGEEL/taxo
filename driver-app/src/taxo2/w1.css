@@ -1,0 +1,185 @@
+/* ═══ الترحيب W1 «التقاطع» — لوحةُ Claude Design (v43، معتمَد) حرفاً: إطارُها ٣٩٠×٨٤٤ ═══════════════════════════════
+ * الفنُّ (الـX العملاق والعلامة و«الكابتن») في صندوقٍ بقياس اللوحة يُكبَّر بعرض الشاشة (`--w1-s`)، والنصُّ والأزرارُ بحجمها الحقيقيّ:
+ * النصُّ يبدأ حيث يبدأ في اللوحة (٤٨٦ × المقياس)، والأزرارُ على ٢٦ من الأسفل فوق حافّة الأمان. خطُّ التسجيل IBM Plex Sans Arabic. */
+.t2.t2-w1 {
+  --w1-ink: #14161a;
+  --w1-acc: #f05a28;
+  --w1-btn: #14161a;
+  --w1-btn-text: #ffffff;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--t2-bg);
+  color: var(--t2-text);
+  font-family: "IBM Plex Sans Arabic", var(--t2-font);
+}
+html.dark .t2.t2-w1:not(.t2-day) {
+  --w1-ink: #f2efe8;
+  --w1-acc: #ff6a33;
+  --w1-btn: #f2efe8;
+  --w1-btn-text: #14161a;
+}
+.t2-w1-art {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 390px;
+  height: 844px;
+  transform: scale(var(--w1-s, 1));
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.t2-w1-bar {
+  position: absolute;
+  left: 19px;
+  top: 146px;
+  width: 522px;
+  height: 118px;
+  border-radius: 59px;
+}
+.t2-w1-bar.ink {
+  background: var(--w1-ink);
+  transform: rotate(-50deg);
+}
+.t2-w1-bar.acc {
+  background: var(--w1-acc);
+  transform: rotate(50deg);
+}
+.t2-w1-logo {
+  position: absolute;
+  left: 231.26px;
+  top: 430.16px;
+  width: 135.375px;
+  height: 31.625px;
+  overflow: visible;
+}
+.t2-w1-tag {
+  position: absolute;
+  right: 170.7px;
+  top: 434px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--t2-accent-text);
+}
+.t2-w1-tag-line {
+  width: 1.5px;
+  height: 22px;
+  background: var(--t2-line);
+}
+.t2-w1-copy {
+  position: absolute;
+  right: 24px;
+  left: 24px;
+  top: calc(486px * var(--w1-s, 1));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.t2-w1-copy h1 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+.t2-w1-copy p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--t2-muted);
+}
+.t2-w1-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 4px;
+}
+.t2-w1-facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--t2-text);
+}
+.t2-w1-actions {
+  position: absolute;
+  right: 24px;
+  left: 24px;
+  bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.t2-w1-btn {
+  height: 56px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.t2-w1-btn.primary {
+  border: none;
+  background: var(--w1-btn);
+  color: var(--w1-btn-text);
+}
+.t2-w1-btn.secondary {
+  border: 1.5px solid var(--t2-line);
+  background: transparent;
+  color: var(--t2-text);
+}
+.t2-w1-terms {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--t2-muted);
+}
+.t2-w1-terms button {
+  border: none;
+  padding: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--t2-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+@keyframes t2-w1-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes t2-w1-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes t2-w1-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t2-w1 * {
+    animation: none !important;
+  }
+}

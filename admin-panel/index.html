@@ -36,10 +36,21 @@
     />
 
     <title>TAXO — لوحة التحكم</title>
+    <!-- **مظهرُ المشرف قبل أوّل رسم** — الافتتاحيّةُ بلونه (`lib/theme.ts` يقرأ المفتاحَ نفسَه؛ الداكنُ افتراض) -->
+    <script>
+      try {
+        if (localStorage.getItem("taxo.admin.theme") === "light") {
+          document.documentElement.classList.remove("dark");
+          document.documentElement.classList.add("light");
+        }
+      } catch (e) {}
+    </script>
   </head>
   <!-- **`t2` على الجسد**: رموزُ TAXO 2.0 تُعرَّف على `.t2`، **وجسورُ الأصناف القائمة** (`index.css`) تُحلّ حيث تُعرَّف — فالجسدُ
        جذرُها، والحوارُ والدرجُ تحته. **و`html.dark` يبدّلها** (`lib/theme`) -->
   <body class="t2">
+    <!-- **الافتتاحيّةُ B4 «القطرة» من أوّل رسم** — يحقنها `taxo2/splash/plugin.ts` (قرارُ المالك ٢٠٢٦-١٢-١٠)، ويفتح بابَها `SplashDoor` -->
+    <!--taxo-splash-->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

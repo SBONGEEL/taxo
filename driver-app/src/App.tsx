@@ -571,8 +571,6 @@ function WelcomeGate() {
   const guest = { available: Boolean(config?.guest_mode?.driver), outside, start: startGuestDemo };
   const booted = useBooted();
   const navigate = useNavigate();
-  // **ما يُعرف قبل الإقلاع** يختار الطورَ الأوّلَ وحدَه: رمزٌ محفوظٌ يعني عائداً — والفرعُ الأخيرُ من الجلسة بعد الإقلاع
-  const heldToken = useRef(Boolean(tokens.access())).current;
   // **وصاحبُ البصمة عائدٌ لا جديد**: جلستُه محفوظةٌ خلف بصمته، وشاشةُ الدخول تحمل زرَّها — فيرى ما يراه الداخلُ ويمضي إليها
   const armed = Boolean(biometry?.available && biometry.armed);
   const signedIn = Boolean(user);
@@ -608,7 +606,6 @@ function WelcomeGate() {
       key={reopened ? `again-${requests}` : "boot"}
       booted={booted}
       signedIn={signedIn || armed}
-      returning={heldToken || armed}
       reopened={reopened}
       guest={guest}
       onDone={done}
