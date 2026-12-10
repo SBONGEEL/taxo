@@ -637,3 +637,134 @@ html.dark .t2-nav-dot { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
   .t2-switch-knob { transition: inset-inline-start 160ms var(--t2-ease), background-color 160ms var(--t2-ease); }
   .t2-button { transition: transform var(--t2-fast) var(--t2-ease); }
 }
+
+/* ── لوحةُ الإعلانات «لك اليوم» (لوحةُ v43، `AdBoard`) — جلدُ `PromoBanners` في الرئيسيّتين ─────────────────────────────── */
+.t2-ad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-top: 4px;
+}
+.t2-ad-head-title { font-size: 16px; font-weight: 600; color: var(--t2-text); }
+.t2-ad-segs { display: flex; gap: 2px; }
+.t2-ad-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.t2-ad-seg::before {
+  content: "";
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 8px;
+  background: var(--t2-line);
+  transition: width 240ms ease, background-color 240ms ease;
+}
+.t2-ad-seg.on::before { width: 28px; background: var(--t2-text); }
+.t2-ad {
+  margin-bottom: 12px;
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--t2-surface);
+  color: var(--t2-text);
+  box-shadow: 0 10px 26px rgba(20, 22, 26, 0.09);
+}
+html.dark .t2-ad { box-shadow: none; border: 1px solid var(--t2-line); }
+.t2-ad-body {
+  display: flex;
+  gap: 14px;
+  min-height: 158px;
+  padding: 18px 18px 0;
+  box-sizing: border-box;
+}
+.t2-ad-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 104px;
+  height: 124px;
+  overflow: hidden;
+  border-radius: 20px;
+}
+.t2-ad-tile.accent { background: var(--t2-accent); color: var(--t2-on-accent); }
+.t2-ad-tile.ink { background: var(--t2-text); color: var(--t2-surface); }
+html.dark .t2-ad-tile.ink { background: var(--t2-sunken); color: var(--t2-text); }
+.t2-ad-tile.soft { background: var(--t2-accent-soft); color: var(--t2-accent-text); }
+.t2-ad-tile-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.t2-ad-tile-big {
+  font-family: var(--t2-font-num);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+.t2-ad-tile .t2-icon.t2-ad-tile-ico { font-size: 52px; }
+.t2-ad-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 4px;
+}
+.t2-ad-kicker { font-size: 12px; font-weight: 600; color: var(--t2-accent-text); }
+.t2-ad-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.t2-ad-sub {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--t2-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.t2-ad-price s { color: var(--t2-muted); }
+.t2-ad-price b { font-weight: 700; color: var(--t2-text); }
+.t2-ad-foot { display: flex; align-items: stretch; height: 52px; }
+.t2-ad-end { height: 18px; }
+.t2-ad-count {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  padding: 0 18px;
+  font-size: 13px;
+  color: var(--t2-muted);
+}
+/* «التفاصيل»: لسانٌ برتقاليٌّ في الزاوية **بنصٍّ داكنٍ أبداً** (قرارُ المالك: لا أبيضَ على البرتقاليّ) */
+.t2-ad-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 150px;
+  background: var(--t2-accent);
+  color: var(--t2-on-accent);
+  font-size: 15px;
+  font-weight: 600;
+  border-start-start-radius: 22px;
+}
+.t2-ad-cta .t2-icon { font-size: 18px; }

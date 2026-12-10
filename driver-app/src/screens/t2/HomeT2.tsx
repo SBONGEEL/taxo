@@ -49,7 +49,8 @@ import {
 import type { Coordinates, Currency, MyProgress, MySubscription, ServiceTile } from "@/api/types";
 import { CliqTransferSheet } from "@/components/CliqTransferSheet";
 import { useMapExpand } from "@/components/home/MapCard";
-import { BannerImage, OfferCard, PromoBanners, type PromoSkin } from "@/components/home/PromoBanners";
+import { PromoBanners } from "@/components/home/PromoBanners";
+import { AD_BOARD_SKIN } from "@/components/home/AdBoard";
 import { MapView } from "@/components/map/MapView";
 import { PermissionNotice } from "@/components/PermissionNotice";
 import { LocationHelpNotice } from "@/components/LocationHelpNotice";
@@ -689,7 +690,7 @@ export function HomeT2Screen() {
           <AddWidgetCard kind="status" enabled={widgetsPlus} body={tr("حالتك واشتراكك على الشاشة الرئيسيّة بلمسة.")} variant="card" />
           <BecomeRiderButton compact />
           <div className="t2-legacy">
-            <PromoBanners banners={storefront?.banners ?? []} offer={storefront?.offer ?? null} skin={PROMO_SKIN} />
+            <PromoBanners banners={storefront?.banners ?? []} offer={storefront?.offer ?? null} skin={AD_BOARD_SKIN} />
           </div>
           {subscriptionLine ? (
             <button type="button" className="t2-hm-row" onClick={() => navigate("/subscription")}>
@@ -1090,36 +1091,3 @@ function Services({
   );
 }
 
-/** **لافتاتُ اللوحة بجلد الهوية** — بطاقةُ الجمر بشريطها كما رُسمت للراكب (R05)، **والدورانُ والسحبُ والنقرُ والصورُ من
- *  `PromoBanners`** (جلدٌ لا صندوقٌ ثانٍ). **وعرضُ الاشتراك** بوجهه القائم. */
-const PROMO_SKIN: PromoSkin = {
-  frame: "t2-hm-promo",
-  face: (slide, loadImage) => {
-    if (slide.kind === "offer") return <OfferCard offer={slide.offer} />;
-    const { banner } = slide;
-    const opens = banner.link_kind !== "none" && banner.link !== null;
-    return (
-      <>
-        {loadImage ? <BannerImage bannerId={banner.id} /> : null}
-        <div className="t2-hm-promo-row">
-          <span className="t2-hm-promo-stripe" aria-hidden="true" />
-          {/* **«30%» الكبيرة** (§٦٢-ج/٢٦) — من حقلها في صفِّ اللافتة، كوجه الراكب */}
-          {banner.headline ? (
-            <span className="t2-hm-promo-big" dir="ltr">
-              {banner.headline}
-            </span>
-          ) : null}
-          <div className="t2-hm-promo-text">
-            <div className="t2-hm-promo-title">{banner.title}</div>
-            {banner.body ? <div className="t2-hm-promo-body">{banner.body}</div> : null}
-          </div>
-          {opens ? (
-            <Icon name="arrow_back" className="t2-hm-promo-go" />
-          ) : null}
-        </div>
-      </>
-    );
-  },
-  dots: "t2-hm-promo-dots",
-  dot: (on) => (on ? "t2-hm-promo-dot on" : "t2-hm-promo-dot"),
-};

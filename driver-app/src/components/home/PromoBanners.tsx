@@ -75,7 +75,7 @@ function Glyph({ name, className }: { name: string; className: string }) {
  * **ولا `<img src>` مباشرة**: البابُ يسأل عن الجلسة والسوق، **و`<img>` لا
  * يحمل ترويسة** — فتُجلب بالمفتاح وتُعرض من `blob:`.
  */
-export function BannerImage({ bannerId }: { bannerId: string }) {
+export function BannerImage({ bannerId, className = "block w-full object-cover" }: { bannerId: string; className?: string }) {
   const [src, setSrc] = useState<string | null>(null);
 
   useEffect(() => {
@@ -102,7 +102,7 @@ export function BannerImage({ bannerId }: { bannerId: string }) {
   if (!src) return null;
   // **وصفٌ فارغٌ بقصد**: العنوانُ مكتوبٌ تحتها، ووصفٌ يكرّره يجعل قارئَ
   // الشاشة يقوله مرتين
-  return <img src={src} alt="" className="block w-full object-cover" />;
+  return <img src={src} alt="" className={className} />;
 }
 
 /** بطاقةُ عرض الاشتراك — **السعرُ المشطوب بجانب المخفَّض** كما في شاشة
@@ -205,7 +205,11 @@ export function isOpenable(slide: Slide): boolean {
 export interface PromoSkin {
   /** إطارُ الصندوق — ويُضاف إليه ما يخصّ النقرَ أو السحب. */
   frame: string;
-  face: (slide: Slide, loadImage: boolean) => ReactNode;
+  /** **موضعُ الشريحة** (`index` من `count`) — لعدّاد «١ من ٣» في لوحة الإعلانات (v43)، والجلودُ الأخرى تتركه. */
+  face: (slide: Slide, loadImage: boolean, at: { index: number; count: number }) => ReactNode;
+  /** **رأسٌ فوق الإطار يحمل النقاط** (لوحةُ الإعلانات v43: «لك اليوم» والشرطاتُ بجانبه) — وبلا رأسٍ تبقى النقاطُ تحته كما كانت.
+   *  و`dots` `null` حين تكون الشريحةُ واحدة. */
+  head?: (dots: ReactNode | null) => ReactNode;
   /** صفُّ النقاط، ونقطةٌ بحالها. */
   dots: string;
   dot: (on: boolean) => string;
@@ -321,12 +325,15 @@ export function PromoBanners({
     const only = slides[0];
     const openable = isOpenable(only);
     return (
-      <div
-        onClick={openable ? () => open(only) : undefined}
-        className={`${frame} ${openable ? "pressable cursor-pointer" : ""}`}
-      >
-        {skin.face(only, true)}
-      </div>
+      <>
+        {skin.head ? skin.head(null) : null}
+        <div
+          onClick={openable ? () => open(only) : undefined}
+          className={`${frame} ${openable ? "pressable cursor-pointer" : ""}`}
+        >
+          {skin.face(only, true, { index: 0, count: 1 })}
+        </div>
+      </>
     );
   }
 
@@ -400,8 +407,24 @@ export function PromoBanners({
       ? "none"
       : "transform 450ms cubic-bezier(0.22, 0.61, 0.36, 1)";
 
+  const dots = (
+    <div className={skin.dots}>
+      {slides.map((item, index) => (
+        <button
+          key={item.key}
+          type="button"
+          aria-label={tr("لافتة {0}", { 0: index + 1 })}
+          aria-current={index === current ? "true" : undefined}
+          onClick={() => setAt(index)}
+          className={skin.dot(index === current)}
+        />
+      ))}
+    </div>
+  );
+
   return (
     <>
+      {skin.head ? skin.head(dots) : null}
       <div
         ref={viewport}
         onPointerDown={onPointerDown}
@@ -435,24 +458,14 @@ export function PromoBanners({
                 onClick={openable ? () => open(slide) : undefined}
                 className={`w-full shrink-0 ${openable ? "pressable cursor-pointer" : ""}`}
               >
-                {skin.face(slide, index <= reach)}
+                {skin.face(slide, index <= reach, { index, count })}
               </div>
             );
           })}
         </div>
       </div>
 
-      <div className={skin.dots}>
-        {slides.map((item, index) => (
-          <button
-            key={item.key}
-            type="button"
-            aria-label={tr("لافتة {0}", { 0: index + 1 })}
-            onClick={() => setAt(index)}
-            className={skin.dot(index === current)}
-          />
-        ))}
-      </div>
+      {skin.head ? null : dots}
     </>
   );
 }
