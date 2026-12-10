@@ -2092,6 +2092,8 @@ export interface WhatsAppEngineRow {
   since: string | null;
   last_error: string | null;
   needs_human: boolean;
+  /** **متوقّف** (البند ٠، ٢٠٢٦-١٢-١٠): ينتظر رمزاً ولا رمزَ منذ ثلاث دقائق، أو يسقط قبل عرضه مراراً — بوّابةٌ أقدمُ لا ترسله */
+  stalled?: boolean;
   qr_available: boolean;
   queue_depth: number;
 }

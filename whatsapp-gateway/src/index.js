@@ -166,6 +166,7 @@ function listEngines() {
       since: snap?.since ?? null,
       last_error: snap?.last_error ?? null,
       needs_human: snap?.needs_human ?? false,
+      stalled: snap?.stalled ?? false,
       qr_available: snap?.qr_available ?? false,
       queue_depth: slot ? slot.queue.depth : 0,
     };

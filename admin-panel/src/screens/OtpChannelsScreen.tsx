@@ -102,12 +102,21 @@ function EngineCard({
             )}
           </p>
         </div>
-        <Badge tone={STATE_TONE[row.state] ?? "muted"}>{STATE_LABEL[row.state] ?? row.state}</Badge>
+        {row.enabled && row.stalled ? (
+          <Badge tone="danger">متوقّفة — لا رمز</Badge>
+        ) : (
+          <Badge tone={STATE_TONE[row.state] ?? "muted"}>{STATE_LABEL[row.state] ?? row.state}</Badge>
+        )}
         <Switch checked={row.enabled} onChange={onToggle} label={`تشغيل ${row.label}`} disabled={busy} />
       </div>
 
       {row.last_error && row.state !== "linked" ? (
         <p className="mt-8 text-11 text-danger">{row.last_error}</p>
+      ) : null}
+      {row.enabled && row.stalled ? (
+        <p className="mt-6 text-11 text-danger">
+          المكتبةُ لا تولّد رمزاً منذ دقائق. اضغط «رمزٌ جديد»؛ وإن بقيت هكذا فالبوّابةُ تنقل جلستَها العالقةَ جانباً وتبدأ نظيفةً وحدَها.
+        </p>
       ) : null}
 
       {waiting ? (

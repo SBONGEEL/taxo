@@ -120,7 +120,7 @@ async def _watch() -> str:
 
 ENGINE_STATE_KEY = "whatsapp:engine:{}:last_state"
 #: حالاتٌ لا تعود وحدها — تُقال للمالك في الحال (البند ٦)
-ENGINE_URGENT = ("awaiting_qr", "unreachable")
+ENGINE_URGENT = ("awaiting_qr", "unreachable", "stalled")
 
 
 async def _watch_engines(session, redis, engines: list[dict]) -> list[str]:
@@ -134,6 +134,10 @@ async def _watch_engines(session, redis, engines: list[dict]) -> list[str]:
             continue
         name = str(engine.get("id"))
         state = str(engine.get("state") or "unreachable")
+        # **«متوقّف» حالٌ تُنبَّه لا تفصيل** (البند ٠، ٢٠٢٦-١٢-١٠): Baileys 7 بقيت `awaiting_qr` ثلاثةَ أيامٍ بلا رمز، والتنبيهُ
+        # لا يُطلق إلا عند الخروج من `linked` — فلم يعرف أحد. والبوّابةُ تقول `stalled` بنفسها
+        if engine.get("stalled") and state != "linked":
+            state = "stalled"
         key = ENGINE_STATE_KEY.format(name)
         raw = await redis.get(key)
         previous = raw.decode() if isinstance(raw, bytes) else raw
@@ -145,7 +149,7 @@ async def _watch_engines(session, redis, engines: list[dict]) -> list[str]:
             await otp_channels.clear_down(redis, channel)
             await otp_channels.alert(session, "otp_channel_restored", None, f"{otp_channels.label(channel)} عادت مرتبطة")
             said.append(f"{name}:up")
-        elif state in ENGINE_URGENT and previous == "linked":
+        elif state in ENGINE_URGENT and (previous == "linked" or (state == "stalled" and previous != "stalled")):
             await otp_channels.mark_down(redis, channel)
             await otp_channels.alert(
                 session, "whatsapp_engine_down", None,
