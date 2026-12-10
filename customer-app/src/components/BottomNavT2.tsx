@@ -1,44 +1,70 @@
-/** شريطُ التبويب — TAXO 2.0 «TaxoTabs» للراكب (Claude Design)، **في المظهرين** — رُسم نهاريّاً، **والليليُّ برموز إسفلت الهوية نفسِها** (§٦٢/٣).
+/** **الشريطُ العائم للراكب** (لوحةُ «الشريطُ العائم v3»، أمرُ المالك ٢٠٢٦-١٢-١٠، البندان ٦ و٧) — **في المظهرين**.
  *
- * **الوجهاتُ هي هي** (`lib/tabs.ts` — بيتٌ واحدٌ للتبويبات وترتيبها): الرئيسية · رحلاتي · المحفظة ·
- * حسابي، **ومطابقةٌ لتبويبات اللوحة حرفاً** — فالتغييرُ طبقةُ عرضٍ وحدَها: النشطُ حبّةٌ أعرضُ
- * بالحبر فيها الأيقونةُ ممتلئةً واسمُها جنباً إلى جنب، والخاملُ أيقونةٌ فوق اسمٍ صغير.
- * **والموضعُ موضعُ الشريط القائم** (`pb-float`) — فالمساحةُ التي تحجزها الشاشاتُ له لم تتغيّر.
- * **وكان الليليُّ يرسم الشريطَ القديم** (§61-ب) — **ونسخه §٦٢/٣**: لا شاشةَ قديمةَ في أيِّ مظهر.
+ * يرسمه `taxo2/FloatBar.tsx` (نسخةٌ واحدةٌ في التطبيقات الثلاثة)؛ وهذا الملفُّ **يختار الأزرارَ ويتنقّل**: الأزرارُ من `/config`
+ * (`nav_bars.rider` لدولة الراكب — يضبطها المشرفُ من اللوحة) عبر `lib/nav-bar.ts`، والافتراضيُّ إن غابت. **بلا اهتزاز، والشارةُ عددُ
+ * الإشعارات غيرِ المقروءة على «حسابي»** باسمٍ يقرؤه قارئُ الشاشة.
  */
 
-import { NavLink } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { matchPath, useLocation, useNavigate } from "react-router-dom";
 
-import { TABS } from "@/lib/tabs";
+import { unreadCount } from "@/api/endpoints";
+import { useCountryConfig } from "@/lib/config";
+import { tr } from "@/lib/i18n";
+import { barOf, endFor, setCurrentBar } from "@/lib/nav-bar";
+import { useSession } from "@/lib/session";
 
 import "@/taxo2";
-import { Icon } from "@/taxo2";
-
-/** أيقونةُ كلِّ وجهةٍ في اللوحة (Material Symbols) — بالمسار لا بالترتيب. */
-const TAB_ICON: Record<string, string> = {
-  "/": "home",
-  "/rides": "receipt_long",
-  "/wallet": "account_balance_wallet",
-  "/account": "person",
-};
+import { FloatBar } from "@/taxo2/FloatBar";
 
 export function BottomNavT2() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { user } = useSession();
+  const keys = useCountryConfig(user?.country_code)?.nav_bars?.rider;
+  const bar = useMemo(() => barOf(keys), [keys]);
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => setCurrentBar(bar), [bar]);
+
+  // **قراءةٌ عند كلِّ تنقّلٍ بين الجذور** لا استفتاءٌ دوريّ — ما يُقرأ في «الإشعارات» ينقص العددَ حين يعود إلى الشريط
+  useEffect(() => {
+    let live = true;
+    unreadCount()
+      .then((body) => live && setUnread(Math.max(0, body.unread)))
+      .catch(() => undefined); // شريطٌ بلا شارةٍ أهونُ من خطأ
+    return () => {
+      live = false;
+    };
+  }, [pathname]);
+
+  // **أطولُ وجهةٍ تطابق** — «الإشعارات» (`/account/notifications`) لا «حسابي» حين يكون كلاهما في الشريط
+  let active = -1;
+  bar.forEach((dest, i) => {
+    if (matchPath({ path: dest.to, end: endFor(dest.to) }, pathname) === null) return;
+    if (active < 0 || dest.to.length > bar[active].to.length) active = i;
+  });
+  const badge = unread > 99 ? "99+" : String(unread);
+
   return (
-    // **الحاويةُ لا تلتقط اللمس** كي تمرّ إيماءاتُ الخريطة من حولها — كالشريط القائم
-    <nav className="t2 t2-tabs pointer-events-none absolute inset-x-0 bottom-0 z-30 px-16 pb-float">
-      <div className="t2-tabs-bar pointer-events-auto mx-auto max-w-lg">
-        {TABS.map((tab) => (
-          <NavLink
-            key={tab.to}
-            to={tab.to}
-            end={tab.to === "/"}
-            className={({ isActive }) => (isActive ? "t2-tab on" : "t2-tab")}
-          >
-            <Icon name={TAB_ICON[tab.to] ?? "circle"} />
-            <span className="t2-tab-label">{tab.label}</span>
-          </NavLink>
-        ))}
-      </div>
-    </nav>
+    <FloatBar
+      label={tr("التنقّل الرئيسيّ")}
+      active={active}
+      onPick={(i) => {
+        const to = bar[i].to;
+        if (to !== pathname) navigate(to);
+      }}
+      items={bar.map((dest) => {
+        const withBadge = dest.key === "account" && unread > 0;
+        return {
+          key: dest.key,
+          label: dest.label,
+          icon: dest.icon,
+          fx: dest.fx,
+          badge: withBadge ? badge : null,
+          ariaLabel: withBadge ? `${dest.label}، ${tr("إشعارات غير مقروءة")}: ${badge}` : dest.label,
+        };
+      })}
+    />
   );
 }

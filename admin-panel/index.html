@@ -31,15 +31,26 @@
          و`block` لا `swap`: نصُّ الاسم لا يُرى لحظةَ التحميل. **ومن سمّى أيقونةً في شيفرة اللوحة أضاف اسمَها هنا** —
          و`check:taxo2` يقيس الجهتين: كلُّ اسمٍ مسمّىً في المقتطَع، والمقتطَعُ مرتَّبٌ بلا تكرار -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=account_balance,account_balance_wallet,add_card,alt_route,arrow_forward,backspace,badge,bar_chart,bug_report,calendar_month,calendar_today,campaign,cancel,card_membership,check,check_circle,chevron_left,chevron_right,close,cloud_off,confirmation_number,credit_card,currency_exchange,dark_mode,delete,description,directions_car,download,edit_location_alt,edit_note,error,event,expand_less,expand_more,fact_check,flag,folder_shared,forum,forward_to_inbox,garage,gavel,group,groups,headphones,help,hide_image,history,home,hub,image,info,insights,inventory_2,language,light_mode,local_airport,local_fire_department,local_parking,location_city,lock,logout,manage_accounts,map,menu,monitoring,more_vert,navigation,new_releases,notifications,notifications_off,open_in_new,payments,pending_actions,person,person_add,photo_camera,picture_as_pdf,pin_drop,point_of_sale,policy,price_change,public,query_stats,radio_button_unchecked,rate_review,receipt_long,redeem,remove,request_quote,rocket_launch,rotate_right,route,rule,search,sell,settings,share,shield,shopping_bag,smartphone,sms,south_west,space_dashboard,star,support_agent,swap_horiz,system_update,thumb_up,timer,translate,trophy,tune,verified_user,visibility,visibility_off,warning,woman,workspace_premium,zoom_in,zoom_out&display=block"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=account_balance,account_balance_wallet,add_card,alt_route,arrow_forward,backspace,badge,bar_chart,bug_report,calendar_month,calendar_today,campaign,cancel,card_membership,check,check_circle,chevron_left,chevron_right,close,cloud_off,confirmation_number,credit_card,currency_exchange,dark_mode,delete,description,directions_car,download,edit_location_alt,edit_note,error,event,expand_less,expand_more,fact_check,flag,folder_shared,forum,forward_to_inbox,garage,gavel,group,groups,headphones,help,hide_image,history,home,hub,image,info,insights,inventory_2,language,light_mode,local_airport,local_fire_department,local_parking,location_city,location_on,lock,logout,manage_accounts,map,menu,monitoring,more_vert,navigation,new_releases,notifications,notifications_off,open_in_new,palette,payments,pending_actions,person,person_add,photo_camera,picture_as_pdf,pin_drop,point_of_sale,policy,price_change,public,query_stats,radio_button_unchecked,rate_review,receipt_long,redeem,remove,request_quote,rocket_launch,rotate_right,route,rule,search,sell,settings,share,shield,shopping_bag,smartphone,sms,south_west,space_dashboard,star,support,support_agent,swap_horiz,system_update,thumb_up,timer,translate,trophy,tune,verified_user,visibility,visibility_off,warning,woman,workspace_premium,zoom_in,zoom_out&display=block"
       rel="stylesheet"
     />
 
     <title>TAXO — لوحة التحكم</title>
+    <!-- **مظهرُ المشرف قبل أوّل رسم** — الافتتاحيّةُ بلونه (`lib/theme.ts` يقرأ المفتاحَ نفسَه؛ الداكنُ افتراض) -->
+    <script>
+      try {
+        if (localStorage.getItem("taxo.admin.theme") === "light") {
+          document.documentElement.classList.remove("dark");
+          document.documentElement.classList.add("light");
+        }
+      } catch (e) {}
+    </script>
   </head>
   <!-- **`t2` على الجسد**: رموزُ TAXO 2.0 تُعرَّف على `.t2`، **وجسورُ الأصناف القائمة** (`index.css`) تُحلّ حيث تُعرَّف — فالجسدُ
        جذرُها، والحوارُ والدرجُ تحته. **و`html.dark` يبدّلها** (`lib/theme`) -->
   <body class="t2">
+    <!-- **الافتتاحيّةُ B4 «القطرة» من أوّل رسم** — يحقنها `taxo2/splash/plugin.ts` (قرارُ المالك ٢٠٢٦-١٢-١٠)، ويفتح بابَها `SplashDoor` -->
+    <!--taxo-splash-->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

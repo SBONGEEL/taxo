@@ -11,7 +11,7 @@ import { CityField, useCities } from "@/components/city/CityField";
 import { useBackLayer } from "@/lib/back-layers";
 import { tr } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
-import { AuthBlock, AuthError, AuthPage, AuthTitle } from "@/taxo2";
+import { AuthBlock, AuthError, AuthPage, AuthTitle, AuthTop } from "@/taxo2";
 
 export function CityGate() {
   const { user } = useSession();
@@ -48,9 +48,11 @@ function CityAsk({ country }: { country: import("@/api/types").CountryCode }) {
   }
 
   return (
-    <div className="t2 t2-night t2-city-ask" role="dialog" aria-modal="true" aria-labelledby="rider-city-title">
+    <div className="t2 t2-city-ask v43" role="dialog" aria-modal="true" aria-labelledby="rider-city-title">
       <div className="t2-city-ask-body">
+        {/* **بطراز شاشات التسجيل المعتمدة** (v43 — البند ٥ من أمر المالك ٢٠٢٦-١٢-١٠): الرأسُ البرتقاليُّ والورقةُ، والزرّان فيها بعد الحقل */}
         <AuthPage>
+          <AuthTop />
           <AuthTitle title={tr("في أيّ مدينة تسكن؟")} sub={tr("نسألك مرّةً واحدة — لتصلك العروضُ والكباتنُ الأقربُ إليك.")} />
           <span id="rider-city-title" hidden>
             {tr("في أيّ مدينة تسكن؟")}
@@ -59,15 +61,15 @@ function CityAsk({ country }: { country: import("@/api/types").CountryCode }) {
             <CityField id="rider-city" state={state} value={city || null} onChange={setCity} />
           </AuthBlock>
           <AuthError message={error} />
+          <div className="t2-auth-actions">
+            <button type="button" className="t2-button primary" disabled={busy || !city} onClick={() => void save()}>
+              {busy ? tr("لحظة…") : tr("حفظ")}
+            </button>
+            <button type="button" className="t2-button secondary" disabled={busy} onClick={() => setLater(true)}>
+              {tr("لاحقاً")}
+            </button>
+          </div>
         </AuthPage>
-      </div>
-      <div className="t2-city-ask-actions">
-        <button type="button" className="t2-button primary" disabled={busy || !city} onClick={() => void save()}>
-          {busy ? tr("لحظة…") : tr("حفظ")}
-        </button>
-        <button type="button" className="t2-button secondary" disabled={busy} onClick={() => setLater(true)}>
-          {tr("لاحقاً")}
-        </button>
       </div>
     </div>
   );

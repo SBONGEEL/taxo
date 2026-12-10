@@ -26,6 +26,7 @@ import { useEffect, useState } from "react";
 import { bannerImageBlob } from "@/api/endpoints";
 import type { PromoBannerRow, ServiceTileRow } from "@/api/types";
 import { Glyph } from "@/components/storefront/IconPicker";
+import { Icon, Wordmark } from "@/taxo2";
 
 /** **بصمةُ بطاقتَي التطبيقين** — يقرؤها `check:storefront-card` ويقارن.
  *
@@ -48,8 +49,12 @@ import { Glyph } from "@/components/storefront/IconPicker";
  *
  * **وتغيّرت في ٢٠٢٦-١١-٢٠ (أمرُ المالك الثاني، البند ٣) ولم يتغيّر وجهُ المعاينة**: سعرُ العرض في بطاقة التطبيق صار يُرسم
  * بـ`formatAmount(…, عملته)` (خاناتُ عرض الدولة) لا كما وصل — في التطبيقين معاً. **والمعاينةُ لا ترسم سعراً أصلاً** — فلم يُنقل إليها شيء.
+ *
+ * **وتغيّرت في ٢٠٢٦-١٢-١٠ (لوحةُ v43، «لك اليوم») وتغيّر وجهُ المعاينة معها**: صار للجلد رأسٌ اختياريٌّ وموضعُ الشريحة، ولبست
+ * الرئيسيّتان جلدَ لوحة الإعلانات (`components/home/AdBoard.tsx`) — **فنُقل وجهُه إلى `BannerPreview` أدناه** (البلاطةُ والعنوانُ والنصُّ
+ * و«التفاصيل»)، بأصناف `taxo2` نفسِها المنسوخة في اللوحة.
  */
-export const CARD_FINGERPRINT = "512eeca01db1fc19";
+export const CARD_FINGERPRINT = "23e3e797e114b271";
 
 /** ## ولمَ لا معاينةَ لشريحة عرض الاشتراك (2026-09-07)
  *
@@ -127,33 +132,44 @@ export function BannerPreview({ banner }: { banner: PromoBannerRow }) {
     };
   }, [banner.id]);
 
+  const opens = banner.link_kind !== "none" && banner.link !== null;
+  // **وجهُ «لك اليوم»** (لوحةُ v43) كما يرسمه `components/home/AdBoard.tsx` لشريحةٍ واحدة: البلاطةُ برتقاليّةٌ برقمها،
+  // أو حبريّةٌ بشعار TAXO، **وصورةُ المشرف تملؤها**؛ و«التفاصيل» لساناً حين تُفتح
   return (
-    <div className="mb-8 overflow-hidden rounded-16 border border-line bg-surface-2">
-      {image ? (
-        <img src={image} alt="" className="block w-full object-cover" />
-      ) : null}
-      <div className="p-14">
-        <div className="flex items-start gap-10">
-          {banner.icon ? (
-            <Glyph name={banner.icon} className="size-44 shrink-0 text-line" />
-          ) : null}
-          {/* **الرقمُ الكبير** (§٦٢-ج/٢٦) — يُرى في المعاينة كما يُرسم في وجه التطبيقين */}
-          {banner.headline ? (
-            <span dir="ltr" className="shrink-0 text-30 font-bold leading-none text-ink">
-              {banner.headline}
-            </span>
-          ) : null}
-          <div className="min-w-0 flex-1">
-            <div className="text-14 font-bold text-ink">{banner.title}</div>
-            {banner.body ? (
-              <div className="mt-3 text-11.5 leading-note text-muted">
-                {banner.body}
-              </div>
-            ) : null}
+    <>
+      <div className="t2-ad-head">
+        <span className="t2-ad-head-title">لك اليوم</span>
+      </div>
+      <div className="t2-ad">
+        <div className="t2-ad-body">
+          <div className={`t2-ad-tile ${banner.headline ? "accent" : "ink"}`} aria-hidden="true">
+            {banner.headline ? (
+              <span className="t2-ad-tile-big" dir="ltr">
+                {banner.headline}
+              </span>
+            ) : (
+              <Wordmark size={26} cross="var(--t2-accent)" />
+            )}
+            {image ? <img src={image} alt="" className="t2-ad-tile-img" /> : null}
+          </div>
+          <div className="t2-ad-text">
+            <span className="t2-ad-title">{banner.title}</span>
+            {banner.body ? <span className="t2-ad-sub">{banner.body}</span> : null}
           </div>
         </div>
+        {opens ? (
+          <div className="t2-ad-foot">
+            <span className="t2-ad-count" />
+            <span className="t2-ad-cta">
+              التفاصيل
+              <Icon name="chevron_left" />
+            </span>
+          </div>
+        ) : (
+          <div className="t2-ad-end" />
+        )}
       </div>
-    </div>
+    </>
   );
 }
 

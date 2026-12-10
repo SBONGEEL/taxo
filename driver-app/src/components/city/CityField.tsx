@@ -142,7 +142,8 @@ export function CityField({
   );
 }
 
-/** **القائمة**: صفحةٌ كاملةٌ فوق كلِّ شيء — بحثٌ ومحافظاتٌ والمختارةُ معلَّمة. */
+/** **القائمة**: صفحةٌ كاملةٌ فوق كلِّ شيء — بحثٌ ومحافظاتٌ والمختارةُ معلَّمة. **وبطراز اللوحة المعتمدة** (v43، البند ٥ من أمر المالك
+ *  ٢٠٢٦-١٢-١٠): رأسٌ برتقاليٌّ بنصٍّ داكنٍ وإغلاقٍ في دائرةٍ فاتحة، وورقةٌ تحته بزاويتين ٣٤ فيها البحثُ حبّةً والمدن — أينما فُتحت. */
 function CityList({
   cities,
   value,
@@ -173,13 +174,15 @@ function CityList({
   // **محافظةٌ مدينتُها واحدةٌ باسمها** (ليبيا والجزائر) ⇐ قائمةٌ بلا عناوينَ تكرّر الاسم
   const flat = groups.every(([gov, rows]) => rows.length === 1 && rows[0].name_ar === gov);
   return (
-    <div className="t2 t2-city-sheet" role="dialog" aria-modal="true" aria-label={tr("اختر مدينتك")}>
+    <div className="t2 t2-city-sheet t2-city-v43" role="dialog" aria-modal="true" aria-label={tr("اختر مدينتك")}>
+      <div className="t2-ico-head t2-city-headico" aria-hidden="true" />
       <div className="t2-city-head">
-        <h2>{tr("اختر مدينتك")}</h2>
         <button type="button" className="t2-city-close" aria-label={tr("إغلاق")} onClick={onClose}>
           <Icon name="close" />
         </button>
+        <h2>{tr("اختر مدينتك")}</h2>
       </div>
+      <div className="t2-city-paper">
       <label className="t2-city-search">
         <Icon name="search" />
         <input
@@ -210,6 +213,7 @@ function CityList({
             ))}
           </section>
         ))}
+      </div>
       </div>
     </div>
   );

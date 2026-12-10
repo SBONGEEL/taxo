@@ -48,7 +48,7 @@ import { getServesLower, setMyCity, setServesLower, updateMyLanguage, type Serve
 import { CitySetting } from "@/components/city/CityField";
 import { useDriver } from "@/lib/driver";
 import { useShellAllows } from "@/lib/shell-features";
-import { Icon } from "@/taxo2";
+import { Icon, ThemePicker } from "@/taxo2";
 import { useFeature } from "@/lib/config";
 import { AddWidgetCard } from "@/components/t2/AddWidgetCard";
 
@@ -206,7 +206,6 @@ export function SettingsT2Screen() {
     goBack,
     profile,
     choice,
-    toggle,
     pink,
     available,
     setPink,
@@ -453,22 +452,20 @@ export function SettingsT2Screen() {
             <span className="t2-srow-title">{tr("جولة في التطبيق")}</span>
           </span>
         </button>
-        {/* **«تلقائي» خيارٌ ثالث** (§١٠٣ B/16) حين يشتعل مفتاحُ السوق: ليلي ← نهاري ← تلقائي */}
-        <button
-          type="button"
-          className="t2-srow"
-          onClick={() =>
-            autoNight ? theme.setChoice(choice === "dark" ? "light" : choice === "light" ? "auto" : "dark") : toggle()
-          }
-        >
-          <Icon name="dark_mode" className="t2-srow-icon" />
-          <span className="t2-srow-main">
-            <span className="t2-srow-title">{tr("المظهر")}</span>
-          </span>
-          <span className="t2-srow-value">
-            {choice === "auto" ? tr("تلقائي") : choice === "dark" ? tr("ليلي") : tr("نهاري")}
-          </span>
-        </button>
+        {/* **منتقي المظهر** (U7، لوحةُ v43 المعتمدة) — **و«تلقائي» خيارٌ ثالث** (§١٠٣ B/16) حين يشتعل مفتاحُ السوق وحدَه: ليليٌّ ليلاً */}
+        <ThemePicker
+          bare
+          title={tr("المظهر")}
+          value={choice}
+          options={[
+            ...(autoNight || choice === "auto"
+              ? [{ value: "auto" as const, label: tr("تلقائي"), icon: "contrast", caption: tr("داكنٌ من السادسة مساءً إلى السادسة صباحاً") }]
+              : []),
+            { value: "light" as const, label: tr("فاتح"), icon: "light_mode", caption: tr("فاتح دائماً") },
+            { value: "dark" as const, label: tr("داكن"), icon: "dark_mode", caption: tr("داكن دائماً") },
+          ]}
+          onChange={theme.setChoice}
+        />
         {/* **اللغة** (SPEC §٧٣-هـ المرحلة ٥) — لغتان، فالضغطُ يقلب بينهما كالمظهر؛ وتُحفظ في الحساب ثمّ يُعاد تحميلُ التطبيق */}
         <button
           type="button"

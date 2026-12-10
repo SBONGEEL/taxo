@@ -53,7 +53,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       .querySelector('meta[name="theme-color"]')
       // **أرضُ TAXO 2.0** (`taxo2/tokens.css`: `--t2-bg`) — شريطُ النظام يجب أن يكون خلفيةَ الشاشة نفسها،
       // ولونٌ من لوحةٍ سابقة يترك خطاً غريباً أعلى الهاتف (كان `#14181d`/`#f2f0eb` من الهوية القديمة)
-      ?.setAttribute("content", dark ? "#0e1013" : "#f4f1ea");
+      ?.setAttribute("content", dark ? "#191b20" : "#f4f1ea");
     syncSystemBars(dark);
   }, [dark]);
 

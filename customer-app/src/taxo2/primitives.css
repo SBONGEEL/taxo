@@ -407,64 +407,124 @@ html.dark .t2:not(.t2-day) .t2-button.primary,
 .t2-button.primary:disabled { opacity: 1; background: rgba(140, 150, 165, 0.22); color: var(--t2-text); box-shadow: none; }
 .t2-button:active:enabled { transform: scale(0.98); }
 
-/* ── شريطُ التبويب (TaxoTabs): عائمٌ فوق الخريطة، والنشطُ حبّةٌ أعرض ── */
-.t2.t2-tabs {
+/* ── الشريطُ السفليُّ المتحرّك (لوحةُ v43، أمرُ المالك التاسعَ عشر/ب ٥–٦) ───────────────────────────────────────────── *
+ * شريطٌ بعرض الشاشة (٩٢) فيه تجويفٌ منحنٍ فوق النشط، ودائرةٌ برتقاليّةٌ (٥٨) فيها أيقونتُه مرفوعة؛ ينزلقان نابضيّاً ٣٢٠ م.ث
+ * (`transform` وحدَه — ناعمٌ على أندرويد الضعيف). **والحاويةُ لا تلتقط اللمس**، والصفُّ وحدَه يلتقط (أهدافٌ ٧٢ ارتفاعاً). */
+.t2.t2-nav {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 30;
+  height: calc(120px + env(safe-area-inset-bottom, 0px));
   min-height: 0;
   background: none;
+  pointer-events: none;
 }
-/* **ولا نافذةَ ولا ورقةَ تحت الشريط العائم** (أعطالُ البند ١٩، ٧ — ٢٠٢٦-١٢-٠٧): زرُّ «حفظ» في سؤال المدينة كان خلفه. **فأيُّ حوارٍ
-   مشروطٍ مفتوحٍ** (`aria-modal="true"`) يُخفي الشريطَ ما دام مفتوحاً — قاعدةٌ لا رقم، فلا تصطدم إزاحةٌ بشاشةٍ ما ولا يغلبها سياقُ تكديسٍ
-   (`transform` في سلفٍ يجعل `z-index` الورقة محليّاً). وتُخفي ولا تُزيل: يعود الشريطُ لحظةَ تُغلق */
-body:has([aria-modal="true"]) .t2.t2-tabs { display: none; }
-.t2-tabs-bar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 62px;
-  padding: 0 7px;
-  border-radius: 31px;
+/* **ولا نافذةَ ولا ورقةَ تحت الشريط** (أعطالُ البند ١٩، ٧ — ٢٠٢٦-١٢-٠٧): أيُّ حوارٍ مشروطٍ مفتوحٍ (`aria-modal="true"`) يُخفيه ما دام
+   مفتوحاً، ويعود لحظةَ يُغلق */
+body:has([aria-modal="true"]) .t2.t2-nav { display: none; }
+.t2-nav-band {
+  position: absolute;
+  inset-inline: 0;
+  bottom: env(safe-area-inset-bottom, 0px);
+  height: 92px;
+  overflow: hidden;
+  filter: drop-shadow(0 -6px 16px rgba(20, 22, 26, 0.08));
+}
+html.dark .t2-nav-band { filter: drop-shadow(0 -6px 16px rgba(0, 0, 0, 0.3)); }
+.t2-nav-band svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  fill: var(--t2-float-bg);
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* ما تحت الشريط حتى حافّة الهاتف بلونه — فلا يُرى المحتوى في حيّز الإيماءة */
+.t2-nav-safe {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: env(safe-area-inset-bottom, 0px);
   background: var(--t2-float-bg);
-  box-shadow: var(--t2-float-shadow);
 }
-/* الكبتن: حافّةٌ وظلٌّ أعمق (TaxoTabs «captain») */
-html.dark .t2-tabs-bar {
-  box-sizing: border-box;
-  padding: 0 6px;
-  border: 1px solid var(--t2-line);
+.t2-nav-dot {
+  position: absolute;
+  left: 0;
+  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--t2-accent);
+  box-shadow: 0 6px 16px rgba(240, 90, 40, 0.35);
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.t2-tab {
+html.dark .t2-nav-dot { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
+.t2-nav-row {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  height: 72px;
+  display: flex;
+  pointer-events: auto;
+}
+.t2-nav-tab {
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
-  height: 48px;
-  border-radius: 24px;
+  height: 72px;
+  padding-top: 12px;
+  box-sizing: border-box;
   color: var(--t2-muted);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
-.t2-tab .t2-icon { font-size: 22px; }
-.t2-tab-label {
-  font-size: 10px;
+.t2-nav-ico {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), color 200ms ease;
+}
+.t2-nav-ico .t2-icon { font-size: 24px; }
+.t2-nav-tab.on .t2-nav-ico {
+  transform: translateY(-21px);
+  color: var(--t2-on-accent);
+}
+.t2-nav-tab.on .t2-icon { font-variation-settings: "FILL" 1; }
+.t2-nav-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
   white-space: nowrap;
 }
-.t2-tab.on {
-  flex: 1.5;
-  flex-direction: row;
-  gap: 6px;
-  background: var(--t2-tab-on);
-  color: var(--t2-on-tab-on);
-}
-.t2-tab.on .t2-icon { font-variation-settings: "FILL" 1; }
-.t2-tab.on .t2-tab-label {
-  font-size: 13px;
+.t2-nav-tab.on .t2-nav-label {
   font-weight: 600;
+  color: var(--t2-text);
 }
-html.dark .t2-tab.on .t2-tab-label { font-weight: 700; }
-.t2-tab:active { transform: scale(0.98); }
+/* الشارة: عددُ الإشعارات غيرِ المقروءة على «حسابي» — حبرٌ بنصِّ البطاقة فاتحاً، وكريمٌ بنصِّ البطاقة داكناً، بحافّةٍ بلون الشريط */
+.t2-nav-badge {
+  position: absolute;
+  top: -6px;
+  left: -8px;
+  min-width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 2px solid var(--t2-float-bg);
+  background: var(--t2-text);
+  color: var(--t2-surface);
+  font-family: var(--t2-font-num);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  text-align: center;
+}
 
 /* ── التنبيهاتُ داخل التطبيق (§٦٢/١ و/٨) — كانت بلغةٍ سابقةٍ في المظهرين: بطاقةٌ بيضاءُ في الداكن ──────────────── *
  * **`t2-notice`**: ما يصل والتطبيقُ مفتوح (الخلفيةُ لا ترسل إشعاراً لجهازٍ مقبسُه حيّ) — بطاقةُ سطحٍ أعلى الشاشة بحافّةٍ وظلٍّ
@@ -577,3 +637,134 @@ html.dark .t2-tab.on .t2-tab-label { font-weight: 700; }
   .t2-switch-knob { transition: inset-inline-start 160ms var(--t2-ease), background-color 160ms var(--t2-ease); }
   .t2-button { transition: transform var(--t2-fast) var(--t2-ease); }
 }
+
+/* ── لوحةُ الإعلانات «لك اليوم» (لوحةُ v43، `AdBoard`) — جلدُ `PromoBanners` في الرئيسيّتين ─────────────────────────────── */
+.t2-ad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-top: 4px;
+}
+.t2-ad-head-title { font-size: 16px; font-weight: 600; color: var(--t2-text); }
+.t2-ad-segs { display: flex; gap: 2px; }
+.t2-ad-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.t2-ad-seg::before {
+  content: "";
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 8px;
+  background: var(--t2-line);
+  transition: width 240ms ease, background-color 240ms ease;
+}
+.t2-ad-seg.on::before { width: 28px; background: var(--t2-text); }
+.t2-ad {
+  margin-bottom: 12px;
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--t2-surface);
+  color: var(--t2-text);
+  box-shadow: 0 10px 26px rgba(20, 22, 26, 0.09);
+}
+html.dark .t2-ad { box-shadow: none; border: 1px solid var(--t2-line); }
+.t2-ad-body {
+  display: flex;
+  gap: 14px;
+  min-height: 158px;
+  padding: 18px 18px 0;
+  box-sizing: border-box;
+}
+.t2-ad-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 104px;
+  height: 124px;
+  overflow: hidden;
+  border-radius: 20px;
+}
+.t2-ad-tile.accent { background: var(--t2-accent); color: var(--t2-on-accent); }
+.t2-ad-tile.ink { background: var(--t2-text); color: var(--t2-surface); }
+html.dark .t2-ad-tile.ink { background: var(--t2-sunken); color: var(--t2-text); }
+.t2-ad-tile.soft { background: var(--t2-accent-soft); color: var(--t2-accent-text); }
+.t2-ad-tile-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.t2-ad-tile-big {
+  font-family: var(--t2-font-num);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+.t2-ad-tile .t2-icon.t2-ad-tile-ico { font-size: 52px; }
+.t2-ad-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 4px;
+}
+.t2-ad-kicker { font-size: 12px; font-weight: 600; color: var(--t2-accent-text); }
+.t2-ad-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.t2-ad-sub {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--t2-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.t2-ad-price s { color: var(--t2-muted); }
+.t2-ad-price b { font-weight: 700; color: var(--t2-text); }
+.t2-ad-foot { display: flex; align-items: stretch; height: 52px; }
+.t2-ad-end { height: 18px; }
+.t2-ad-count {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  padding: 0 18px;
+  font-size: 13px;
+  color: var(--t2-muted);
+}
+/* «التفاصيل»: لسانٌ برتقاليٌّ في الزاوية **بنصٍّ داكنٍ أبداً** (قرارُ المالك: لا أبيضَ على البرتقاليّ) */
+.t2-ad-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 150px;
+  background: var(--t2-accent);
+  color: var(--t2-on-accent);
+  font-size: 15px;
+  font-weight: 600;
+  border-start-start-radius: 22px;
+}
+.t2-ad-cta .t2-icon { font-size: 18px; }

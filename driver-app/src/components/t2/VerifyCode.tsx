@@ -244,7 +244,7 @@ export function VerifyCode({
           {/* **الإرسالُ وحدَه عند الاكتمال** — والزرُّ باقٍ لقارئ الشاشة ولـEnter، مخفيٌّ بصريّاً كالمرجع */}
           <button
             type="submit"
-            className="t2-button primary t2-auth-sr"
+            className="t2-button primary"
             disabled={code.length < length || sending || checking || busy}
           >
             {checking || busy ? tr("لحظة…") : submitLabel}

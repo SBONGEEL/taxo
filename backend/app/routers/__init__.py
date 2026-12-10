@@ -28,6 +28,7 @@ from app.routers import (
     support_tickets,
     emergency,
     admin_markets,
+    admin_nav_bars,
     admin_pricing_zones,
     admin_finance_overview,
     admin_test_accounts,
@@ -236,6 +237,8 @@ api_router.include_router(admin_campaigns.router)
 api_router.include_router(admin_countries.router)
 # **«الدول» ومفتاحُ الحدود** (SPEC §٧٤-أ/٢–٣) — بابُ حال السوق الوحيد، والكتابةُ `markets.manage`
 api_router.include_router(admin_markets.router)
+# **أزرارُ الشريط العائم لكلِّ تطبيقٍ ودولة** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٧) — `settings.write` وبقيد تدقيق
+api_router.include_router(admin_nav_bars.router)
 api_router.include_router(admin_exceptional.router)
 api_router.include_router(admin_catalog.router)
 api_router.include_router(catalog.router)

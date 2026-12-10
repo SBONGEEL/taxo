@@ -38,6 +38,7 @@ import { useNavigate } from "react-router-dom";
 import { PhonePendingNotice } from "@/components/PhonePendingNotice";
 import { BecomeDriverButton } from "@/components/t2/BecomeButton";
 import { PromoBanners } from "@/components/home/PromoBanners";
+import { AD_BOARD_SKIN } from "@/components/home/AdBoard";
 import { useExpandable } from "@/components/home/MapCard";
 import { fastestMinutes, type CategoryMinutes } from "@/lib/arrival";
 import { cashbackDaysText, useIntercityService, useScheduledRides, useWeeklyCashback } from "@/lib/bookings";
@@ -57,7 +58,6 @@ import { AddWidgetCard } from "@/components/t2/AddWidgetCard";
 
 import { DrawerT2 } from "./DrawerT2";
 import { HomeCategoriesT2, HomeSearchT2, type QuickChip } from "./HomeCarsT2";
-import { PROMO_SKIN_T2 } from "./StorefrontT2";
 import { DeclareGenderSheetT2 } from "./WomenServiceT2";
 import { UnconfirmedStripT2 } from "./UnconfirmedT2";
 import "@/taxo2";
@@ -595,7 +595,8 @@ export function RiderHomeT2({
 
       {/* **الحسابُ المحدود يُقال في كلِّ فتحة** (قرارُ المالك ٢٠٢٦-٠٨-٣١) — ويظهر بشرطه وحدَه */}
       <PhonePendingNotice variant="t2" />
-      <PromoBanners banners={banners} skin={PROMO_SKIN_T2} />
+      {/* **لوحةُ الإعلانات «لك اليوم»** (v43) — جلدُ `PromoBanners`، والصفوفُ والدورانُ كما كانت */}
+      <PromoBanners banners={banners} skin={AD_BOARD_SKIN} />
 
       {notice ? (
         <div className="t2-toast" role="status" aria-live="polite">

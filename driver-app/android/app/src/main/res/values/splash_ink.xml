@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- لونُ نقاط الافتتاحيّة الأصليّة (`SplashDots`) — حبرُ الافتتاحيّة نفسُه (متغيّرُ sp-ink في `taxo2/splash/plugin.ts`) — الكابتنُ ليليٌّ افتراضاً -->
+<resources>
+    <color name="splash_ink">#f2efe8</color>
+</resources>

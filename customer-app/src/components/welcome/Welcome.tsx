@@ -1,58 +1,34 @@
-/** «نقطة اللقاء» — ترحيبُ الراكب عند كلِّ فتحة، **وهو شاشةُ الإقلاع نفسُها** (TAXO 2.0، قرارُ المالك ٢٠٢٦-١٠-٠٤ و§٦٢/١ و/١٠).
+/** **الافتتاحيّةُ ثمّ W1 «التقاطع»** — ترحيبُ الراكب عند كلِّ فتحة (قرارُ المالك ٢٠٢٦-١٢-١٠: B4 «القطرة» ~4 ث والقصيرةُ 1.54 ث، وW1 المعتمَد).
  *
- * **من التصميم لا من الذوق**: Claude Design «TAXO 2.0 - Welcome» (R0 · R1) — مسارُ الكبتن الحقيقيُّ من العبدلي إلى شارع الرينبو،
- * والكاميرا، والتوقيتُ ومنحنياتُه منقولةٌ من شيفرة اللوحة نفسِها (`welcome.css` يقول كيف).
+ * - **الافتتاحيّةُ شاشةُ الإقلاع نفسُها**: تُرسم من أوّل إطار في `index.html` (`taxo2/splash/plugin.ts`)، **ويبقى المكوّنُ هنا فارغاً
+ *   تحتها** حتى يجوز الباب (`splashWaitMs`) ويكتمل الإقلاع (`/config` والجلسة).
+ * - **داخلٌ ⇒ البابُ إلى الرئيسيّة**: يتّسع الـX في مكانه فيكشف ما تحته، ثمّ يمضي.
+ * - **غيرُ داخلٍ ⇒ البابُ إلى W1**: يُركَّب W1 تحت الافتتاحيّة، ويُقاس الـX العملاقُ وعلامتُه، فيكبر الـX-البابُ إليهما وتنتقل العلامةُ
+ *   إلى مكانها وتسلّمها، ويصعد النصُّ والأزرارُ بتوقيت اللوحة. ثمّ «إنشاء حساب» إلى التسجيل و«تسجيل الدخول» إلى الدخول.
+ * - **عودةٌ بسهم الرجوع** (`reopened`) ⇒ W1 مباشرة بلا حركة.
+ * - **«تقليلُ الحركة»**: العلامةُ ساكنةً ثمّ تذوب الافتتاحيّة — بلا باب.
  *
- * **ثلاثةُ أطوارٍ ثمّ فرعان:**
- * - **أوّلَ فتحةٍ على الجهاز لمن لم يدخل**: المقدّمةُ كاملة (٤٫٢ث).
- * - **وما بعدها**: تكوُّنُ الـX وتجمّعُ الحروف **بإيقاع المقدّمة نفسِه** (١٫٤ث) **ثمّ وقفةٌ على الشعار مكتملاً** — **كان ٠٫٨ث ثمّ يذوب
- *   فلا تُرى الحركة** (عطبُ §٦٢/٥)، فصار حدّاً أدنى يُرى فيه.
- * - **ثمّ ينتظر الإقلاع** إن لم يكتمل — وحالُ الشبكة مرسومةٌ عليه (`lib/splash.ts`): **هو شاشةُ الإقلاع**، فلا شاشةَ قبله ولا بعده.
- * - **داخلٌ ⇒ يذوب وحدَه** · **غيرُ داخل ⇒ «أهلاً وسهلاً» وزرّان: «حساب جديد» و«دخول»** (§٦١/٤ و§٦٢/١١) إلى شاشتيهما.
- * - **«تقليلُ الحركة»**: الإطارُ الأخيرُ مباشرة (`welcome.css`) — **والوقفةُ نفسُها باقية** فيُرى ولا يومض.
- *
- * **ويتبع مظهرَ التطبيق** (§٦٢/٨): رُسم بالحجر للراكب، **وفي الداكن يُرسم بإسفلت الهوية وخريطة الليل** — لا شاشةَ بمظهرٍ غير مظهر
- * صاحبها. **و«كلُّ فتحة» إقلاعٌ لا عودةٌ من الخلفية**: رجوعٌ من واتساب في منتصف رحلةٍ لا يُقابَل بشاشةٍ تحجبها.
+ * **وحالاتُ الإقلاع الإضافيّة** (انتظارُ الشبكة بنصوصه الثلاثة، «تجربة كضيف»، «خارج أسواقنا»، «المس للتخطّي») **كما في اللوحة v53**
+ * (BootStates، أمرُ المالك ١٠/١٢ البند ٨: «ضعها في اللوحة وابنها»).
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { removeBootFrame, retrySplash, splashText, useSplashStatus } from "@/lib/splash";
-import { useTheme } from "@/lib/theme";
+import { language, tr } from "@/lib/i18n";
+import { legalPages, openLegal } from "@/lib/legal";
+import { retrySplash, splashText, useSplashStatus } from "@/lib/splash";
 
-import { AuthWelcome } from "@/taxo2";
-import "./welcome.css"; import { tr } from "@/lib/i18n";
+import { WelcomeW1, type W1Copy } from "@/taxo2/W1";
+import { onSplashSkip, openSplashDoor, splashDoorSpan, splashInfo, splashWaitMs, type SplashWelcomeTarget } from "@/taxo2/splash/door";
+import "./welcome.css";
 
-// ── من اللوحة حرفاً ─────────────────────────────────────────────────────────
-// مسارُ الكبتن الفعليّ من العبدلي إلى شارع الرينبو — إحداثياتُ إطار 390×844
-const HD =
-  "M122.45 359.03L125.67 360.81L128.9 361.99L131.89 362.64L135.69 363.12L139.24 363.01L142.71 362.72L151.83 361.28L158.27 360.5L171.72 357.17L173.79 357.47L178.99 358.79L194.4 365.45L198.93 366.7L201.02 366.77L204.74 365.92L212.49 366.66L224.24 368.04L227.26 368.56L231.95 370.45L249.95 387.94L250.76 389.26L257.01 395.46L258.46 397.41L260.38 402.18L262.55 426.13L265.9 438.02L265.79 438.96L266.16 442.18L259.24 443.04L256.35 442.96L252.97 441.81L245.82 437.59L243.91 436.94L241.62 436.89L238.83 437.75L236.97 438.86L233.32 441.72L230.71 444.54L225.56 449.11L222.84 450.66L219.23 451.48L215.27 451.97L211.71 451.21L202.86 449.98L201.51 449.85L199.49 449.98L196.49 451.25L189.74 454.89L186.59 456.23L182.49 457.71L178.01 458.92L177.82 459.94L178.02 461.13L190.48 467.45L199.96 471.14";
-// **لا أسماءَ أحياءٍ فوق الخريطة** — الخريطةُ محايدةٌ لا مدينةَ فيها (حادثُ ٢٠٢٦-١١-٠٤، SPEC §٩٥)
-/** طولُ المقدّمة حتى إطارها الأخير — ما بعده في اللوحة رجوعٌ إلى أوّل الحلقة. */
-const INTRO_MS = 4200;
-/** **تكوُّنُ الـX وتجمّعُ الحروف بإيقاع المقدّمة** (٢٫٧ث ← ٤٫١ث فيها) — كان ٠٫٨ث فيمضي قبل أن يُرى (§٦٢/٥). */
-const BRIEF_MS = 800;
-/** **حدُّ العرض الأدنى من أوّل رسم** (بلاغُ المالك ٢٠٢٦-١٠-٠٦): الـ٠٫٨ث ثمّ الشعارُ مكتملاً حتى ثانيتين — **لا مدّةٌ تُضاف بعد الحركة**،
- *  فمن تأخّرت حزمتُه لا يطول ترحيبُه، ومن سبقت لا يختفي ترحيبُه سريعاً (§٦٢/٥). */
-const MIN_SHOW_MS = 2000;
-
-/** **ما بدأه إطارُ الإقلاع** (`index.html`): للعائد تتكوّن الـX هناك من أوّل رسم — **والترحيبُ يكمل من حيث وصلت لا من أوّلها**. */
-function bootBrief(): { start: number; reduced: boolean } | null {
-  const info = (window as unknown as { __taxoBoot?: { start: number; brief: boolean; reduced: boolean } }).__taxoBoot;
-  return info?.brief ? info : null;
-}
-/** **الوقفةُ على الشعار مكتملاً** قبل أن يمضي — حدُّ العرض الأدنى بعد الحركة، **وهي نفسُها مع «تقليل الحركة»**. */
-const HOLD_MS = 600;
-/** الذوبانُ — `welcome.css` (`.rw.is-leaving`). */
+/** الذوبانُ إلى «التسجيل» أو «الدخول» — `welcome.css` (`.rw-host.is-leaving`). */
 const LEAVE_MS = 350;
-/** «اللقاء: نبضتان واهتزازةٌ خفيفةٌ واحدة» — 2.6ث في اللوحة. */
-const MEET_MS = 2600;
-const SEEN_KEY = "taxo.welcome.seen";
 
-type Phase = "intro" | "brief" | "hold" | "welcome" | "leaving";
+type Phase = "splash" | "door" | "welcome" | "leaving";
 export type WelcomeNext = "/login" | "/register";
 
-/** **وضعُ الضيف في الترحيب** (SPEC §٧٦-ن/١ و/٦) — الزرُّ حيث المفتاحُ مشتعل، **و«خارج أسواقنا» لمن جاء من بلدٍ لم تُفتح فيه TAXO**. */
+/** **وضعُ الضيف في الترحيب** (SPEC §٧٦-ن/١ و/٦) — «تجربة كضيف» و«خارج أسواقنا» في W1 كما في اللوحة v53 (أمرُ المالك ١٠/١٢، البند ٨). */
 export interface WelcomeGuest {
   available: boolean;
   outside: boolean;
@@ -60,136 +36,88 @@ export interface WelcomeGuest {
   start: () => Promise<string | null>;
 }
 
-/** سهمُ `arrow_back` من Material Symbols Rounded — شكلُه نفسُه بلا خطٍّ كامل. وفي الواجهة العربية يشير يساراً: «إلى الأمام». */
-function ArrowBack() {
-  return (
-    <svg viewBox="0 -960 960 960" aria-hidden="true">
-      <path d="M313-440l196 196q12 12 11.5 28T508-188q-12 11-28 11.5T452-188L188-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l264-264q11-11 27.5-11t28.5 11q12 12 12 28.5T508-715L313-520h447q17 0 28.5 11.5T800-480q0 17-11.5 28.5T760-440H313Z" />
-    </svg>
-  );
+/** نصُّ W1 — من اللوحة حرفاً (`COPY.Rider`). */
+function copy(): W1Copy {
+  return {
+    title: tr("إلى أين اليوم؟"),
+    sub: tr("اطلب مشوارك، وتابع الكابتن على الخريطة حتى يصل إليك."),
+    facts: [tr("تتبّعُ الكابتن حيّاً"), tr("السعرُ قبل أن تطلب")],
+    create: tr("إنشاء حساب"),
+  };
 }
 
-function seenBefore(): boolean {
-  try {
-    return localStorage.getItem(SEEN_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function markSeen(): void {
-  try {
-    localStorage.setItem(SEEN_KEY, "1");
-  } catch {
-    /* تخزينٌ محجوب: تُعاد المقدّمةُ كاملةً في الفتحة التالية — لا عطب */
-  }
-}
-
-function reducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-/** قياسُ المسرح: إطارُ اللوحة 390×844 **يُغطّي** الشاشة كما تُغطّيها الخريطة. */
-function useStageScale(): number {
-  const [scale, setScale] = useState(() => Math.max(window.innerWidth / 390, window.innerHeight / 844));
-  useEffect(() => {
-    const measure = () => setScale(Math.max(window.innerWidth / 390, window.innerHeight / 844));
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
-  return scale;
+/** هندسةُ W1 على الشاشة كما يحتاجها الباب: الـX العملاقُ (المركز ٢٨٠، ٢٠٥، الذراعُ ٢٦١×٥٩ في إطار اللوحة) والعلامة. */
+function measure(art: HTMLElement, logo: SVGSVGElement): SplashWelcomeTarget {
+  const a = art.getBoundingClientRect();
+  const k = a.width / 390;
+  const l = logo.getBoundingClientRect();
+  return {
+    hero: { cx: a.left + 280 * k, cy: a.top + 205 * k, a: 261 * k, w: 59 * k },
+    logo: { cx: l.left + l.width / 2, cy: l.top + l.height / 2, k: l.width / 108.3 },
+  };
 }
 
 export function Welcome({
   booted,
   signedIn,
-  returning,
   reopened = false,
   guest,
   onDone,
 }: {
-  /** `/config` والجلسةُ وصلا — **وقبله يبقى الترحيبُ شاشةَ الإقلاع**. */
+  /** `/config` والجلسةُ وصلا — **وقبله تبقى الافتتاحيّةُ شاشةَ الإقلاع**. */
   booted: boolean;
-  /** داخلٌ بعد الإقلاع ⇒ يمضي بنفسه. */
+  /** داخلٌ بعد الإقلاع ⇒ البابُ إلى الرئيسيّة. */
   signedIn: boolean;
-  /** **ما يُعرف قبل الإقلاع**: رمزٌ محفوظٌ أو بصمةٌ مسلَّحة — يختار الطورَ الأوّل وحدَه (المقدّمةُ لمن لم يدخل قطّ). */
-  returning: boolean;
-  /** عودةٌ من «الدخول» أو «التسجيل» بسهم الرجوع ⇒ «أهلاً وسهلاً» مباشرة بلا حركة. */
+  /** عودةٌ من «الدخول» أو «التسجيل» بسهم الرجوع ⇒ W1 مباشرة بلا حركة. */
   reopened?: boolean;
   guest?: WelcomeGuest;
   onDone: (next?: WelcomeNext) => void;
 }) {
+  const [phase, setPhase] = useState<Phase>(() => (reopened || !splashInfo() ? "welcome" : "splash"));
+  const [ready, setReady] = useState(() => splashWaitMs() === 0);
+  const [next, setNext] = useState<WelcomeNext | undefined>();
+  const wait = useSplashStatus();
   const [guestBusy, setGuestBusy] = useState(false);
   const [guestError, setGuestError] = useState<string | null>(null);
-  const tryAsGuest = () => {
-    if (!guest || guestBusy) return;
-    setGuestBusy(true);
-    setGuestError(null);
-    void guest.start().then((error) => {
-      if (error) {
-        setGuestError(error);
-        setGuestBusy(false);
-      }
-    });
-  };
-  const outside = Boolean(guest?.outside);
-  const scale = useStageScale();
-  const { dark } = useTheme();
-  // **من حيث وصل إطارُ الإقلاع** — ومن بدأ قبله يُقاس منه حدُّ العرض الأدنى
-  const boot = useRef(bootBrief()).current;
-  const startedAt = useRef(boot?.start ?? performance.now()).current;
-  const briefOffset = useRef(boot ? Math.min(BRIEF_MS, performance.now() - boot.start) : 0).current;
-  const [phase, setPhase] = useState<Phase>(() =>
-    reopened
-      ? "welcome"
-      : !returning && !seenBefore()
-        ? "intro"
-        : boot && (boot.reduced || briefOffset >= BRIEF_MS)
-          ? "hold"
-          : "brief",
-  );
-  const [next, setNext] = useState<WelcomeNext | undefined>();
-  const splash = useSplashStatus();
+  const artRef = useRef<HTMLDivElement>(null);
+  const logoRef = useRef<SVGSVGElement>(null);
+  const opened = useRef(false);
 
-  // **يحلّ محلَّ إطار الإقلاع في الإطار نفسِه** — قبل الرسم لا بعده، فلا ومضةَ بينهما
-  useLayoutEffect(() => removeBootFrame(), []);
-
-  // **المقدّمةُ والـX يمضيان بأنفسهما** — والمدّةُ نفسُها مكتوبةٌ هنا وفي CSS؛ و`animationend` لا يُعتمد عليه مع «تقليل الحركة»
+  // **الحركةُ تكتمل قبل الباب** — ولو اكتمل الإقلاعُ قبلها
   useEffect(() => {
-    if (phase !== "intro" && phase !== "brief") return;
-    const reduced = reducedMotion();
-    const span = reduced ? 0 : phase === "intro" ? INTRO_MS : Math.max(0, BRIEF_MS - (performance.now() - startedAt));
-    const timers: number[] = [];
-    if (phase === "intro" && !reduced) {
-      // اهتزازةٌ خفيفةٌ واحدة لحظةَ اللقاء — حيث يتيحها الجهاز، وبلا شكوى حيث لا
-      timers.push(window.setTimeout(() => navigator.vibrate?.(12), MEET_MS));
+    if (phase !== "splash" || ready) return;
+    const id = window.setTimeout(() => setReady(true), splashWaitMs());
+    // **«المس للتخطّي»** في الكاملة: الموعدُ صار الآن — فلا انتظارَ لبقيّة الحركة
+    const off = onSplashSkip(() => setReady(true));
+    return () => {
+      window.clearTimeout(id);
+      off();
+    };
+  }, [phase, ready]);
+
+  // **الفرعُ بعد الإقلاع وحدَه**: داخلٌ ⇒ البابُ إلى ما تحته؛ وإلا يُركَّب W1 تحت الافتتاحيّة
+  useEffect(() => {
+    if (phase !== "splash" || !ready || !booted || opened.current) return;
+    if (signedIn) {
+      opened.current = true;
+      openSplashDoor(null, () => onDone());
+    } else setPhase("door");
+  }, [phase, ready, booted, signedIn, onDone]);
+
+  // **البابُ إلى W1** بعد أن يُرسم فيُقاس — مرّةً واحدة
+  useLayoutEffect(() => {
+    if (phase !== "door" || opened.current || !artRef.current || !logoRef.current) return;
+    opened.current = true;
+    openSplashDoor(measure(artRef.current, logoRef.current), () => setPhase("welcome"));
+  }, [phase]);
+
+  // **بلا افتتاحيّة** (أُزيلت قبله، أو عودةٌ): الداخلُ يمضي، وغيرُه يرى W1 ساكناً
+  useEffect(() => {
+    if (phase === "welcome" && !reopened && booted && signedIn && !opened.current) {
+      opened.current = true;
+      onDone();
     }
-    timers.push(
-      window.setTimeout(() => {
-        if (phase === "intro") markSeen();
-        setPhase("hold");
-      }, span),
-    );
-    return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [phase]);
-
-  // **الوقفةُ ثمّ الفرع — ولا فرعَ قبل الإقلاع**: الترحيبُ باقٍ على الشعار وحالُ الشبكة تحته حتى يصل `/config` والجلسة
-  const [held, setHeld] = useState(false);
-  useEffect(() => {
-    if (phase !== "hold") return;
-    // **الوقفةُ على الشعار مكتملاً**: لا تقلّ عن `HOLD_MS`، **ولا يقلّ العرضُ كلُّه عن `MIN_SHOW_MS` من أوّل رسم**
-    const id = window.setTimeout(() => setHeld(true), Math.max(HOLD_MS, MIN_SHOW_MS - (performance.now() - startedAt)));
-    return () => window.clearTimeout(id);
-  }, [phase]);
-  useEffect(() => {
-    if (phase !== "hold" || !held || !booted) return;
-    setPhase(signedIn ? "leaving" : "welcome");
-  }, [phase, held, booted, signedIn]);
-
-  // **صاحبُ البصمة يُعرف بعد الإقلاع بلحظة** — فإن عُرف والترحيبُ على «أهلاً وسهلاً» قبل أن يلمس شيئاً، يمضي كما يمضي الداخل
-  useEffect(() => {
-    if (signedIn && phase === "welcome" && !reopened) setPhase("leaving");
-  }, [signedIn, phase, reopened]);
+  }, [phase, reopened, booted, signedIn, onDone]);
 
   useEffect(() => {
     if (phase !== "leaving") return;
@@ -197,140 +125,69 @@ export function Welcome({
     return () => window.clearTimeout(id);
   }, [phase, onDone, next]);
 
-  const skip = () => {
-    if (phase !== "intro") return;
-    markSeen();
-    setPhase("hold");
-  };
-  const go = (to: WelcomeNext) => {
-    if (phase !== "welcome") return;
-    setNext(to);
-    setPhase("leaving");
+  const go = useCallback(
+    (to: WelcomeNext) => {
+      if (phase !== "welcome") return;
+      setNext(to);
+      setPhase("leaving");
+    },
+    [phase],
+  );
+  const tryGuest = useCallback(async () => {
+    if (!guest || guestBusy || phase !== "welcome") return;
+    setGuestBusy(true);
+    setGuestError(null);
+    const error = await guest.start();
+    // نجاحُه يعيد تحميلَ التطبيق — فلا يُرى ما بعده؛ وفشلُه يُكتب تحت الزرّ
+    if (error) {
+      setGuestError(error);
+      setGuestBusy(false);
+    }
+  }, [guest, guestBusy, phase]);
+  const legal = (key: "terms" | "privacy") => {
+    const page = legalPages(undefined, language).find((p) => p.key === key);
+    if (page) openLegal(page.url);
   };
 
-  const animating = phase === "intro" ? "rw-intro" : phase === "brief" ? "rw-brief" : "";
-  const settled = phase === "welcome" || (phase === "leaving" && next !== undefined);
-  const waiting = phase === "hold" && held && !booted && splash.status;
-
+  // تحت الافتتاحيّة لا شيء حتى يُعرف الفرع — والداخلُ لا يرى W1 أبداً. **إلا انتظارَ الشبكة** (اللوحة v53، BootStates ١–٣): انتهت
+  // الحركةُ والإقلاعُ لم يكتمل ⇒ العلامةُ تبقى كاملةً في مكانها، والحالُ تحتها بنصوصها الثلاثة، والبابُ يُفتح حين يكتمل
+  if (phase === "splash" || (!reopened && phase === "welcome" && (!booted || signedIn))) {
+    return !booted && ready && wait.status ? <BootWait status={wait.status} code={wait.code} /> : null;
+  }
   return (
-    <div
-      className={["t2", "rw", animating, settled ? "is-settled" : "", phase === "leaving" ? "is-leaving" : ""]
-        .filter(Boolean)
-        .join(" ")}
-      onClick={phase === "intro" ? skip : undefined}
-      role="presentation"
-      style={{ ["--rw-brief-delay" as string]: `-${Math.round(briefOffset)}ms` }}
-    >
-      <div className="rw-stage" style={{ ["--rw-scale" as string]: String(scale) }}>
-        <div className="rw-cam">
-          <img src={dark ? "/welcome/map-night.svg" : "/welcome/map-day.svg"} alt="" />
-          {phase === "intro" ? (
-            <>
-              <svg className="rw-trail" width="390" height="844" viewBox="0 0 390 844" aria-hidden="true">
-                <path d={HD} fill="none" stroke="var(--rw-trail)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
-                <path d={HD} fill="none" stroke="var(--t2-accent)" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
-              </svg>
-              <div className="rw-car" style={{ offsetPath: `path('${HD}')` }}>
-                <span />
-                <span />
-              </div>
-            </>
-          ) : null}
-        </div>
+    <div className={["rw-host", phase === "leaving" ? "is-leaving" : ""].filter(Boolean).join(" ")}>
+      <WelcomeW1
+        copy={copy()}
+        captain={false}
+        onCreate={() => go("/register")}
+        onLogin={() => go("/login")}
+        onTerms={() => legal("terms")}
+        onPrivacy={() => legal("privacy")}
+        entrance={phase === "door" ? splashDoorSpan() : null}
+        artRef={artRef}
+        logoRef={logoRef}
+        guest={guest?.available ? { onPress: () => void tryGuest(), busy: guestBusy, error: guestError } : null}
+        outside={Boolean(guest?.outside)}
+      />
+    </div>
+  );
+}
 
-        {/* **صنفٌ واحدٌ لا «static» معه**: كان `rw-veil static` — و`.static` صنفُ Tailwind (`position: static`) يغلب
-            `position: absolute` فينهار الغطاءُ إلى صفرٍ وتظهر الخريطةُ بكامل حدّتها بعد المقدّمة (قِيس بالأنماط المحسوبة، ٢٠٢٦-١٠-٠٥) */}
-        <div className="rw-veil" />
-
-        {phase === "intro" ? (
-          <>
-            <span className="rw-halo" />
-            <span className="rw-dot" />
-            <span className="rw-ping p1" />
-            <span className="rw-ping p2" />
-          </>
-        ) : null}
-
-        <div className="rw-logo-layer">
-          {phase === "intro" || phase === "brief" ? (
-            <div className="rw-xmark" aria-hidden="true">
-              <span><i /></span>
-              <span><i /></span>
-            </div>
-          ) : null}
-          <div className="rw-word" dir="ltr" aria-label="TAXO">
-            TA
-            <span className="rw-xb" aria-hidden="true">
-              <span />
-              <span />
-            </span>
-            O
-          </div>
-        </div>
-
-        {settled && outside ? (
-          // **خارج أسواقنا** (SPEC §٧٦-ن/٦) — جملةٌ لطيفةٌ بلغته وزرُّ الضيف، **لا انهيارَ ولا شاشةً فارغة**
-          <div className="rw-copy" data-outside-markets>
-            <h1 className="rw-rise d1">{tr("TAXO غيرُ متاحٍ في منطقتك بعد")}</h1>
-            <p className="rw-explain rw-rise d3">
-              {tr("نتوسّع قريباً — وتستطيع أن تجرّب التطبيقَ كاملاً الآن كضيف، بلا رقمٍ ولا حساب.")}
-            </p>
-          </div>
-        ) : null}
-      </div>
-
-      {/* **حالُ الإقلاع على الترحيب نفسِه** — ثلاثةُ نصوصٍ لثلاثةِ أشياءَ تُعرف، والرمزُ لما لا يُعرف سببُه */}
-      {waiting && splash.status ? (
-        <div className="rw-status" role="status">
-          <p>{splashText(splash.status)}</p>
-          {splash.code ? <p className="rw-status-code" dir="ltr">{splash.code}</p> : null}
-          {splash.status !== "slow" ? (
-            <button type="button" onClick={retrySplash}>
-              {tr("إعادة المحاولة")}
-            </button>
-          ) : null}
-        </div>
+/** **انتظارُ الشبكة تحت العلامة** (اللوحة v53، BootStates ١–٣) — «ضعيف» وحدَه بلا زرّ (يُعاد تلقائياً)، و«لا اتصال» و«متوقّفة» بـ«إعادة المحاولة»،
+ *  والرمزُ الفنّيُّ القصيرُ مع «متوقّفة» وحدَها (`lib/splash.ts`). **فوق الافتتاحيّة** (`#boot` في ١٠٠) فلا يُغطّى، وبلا خلفيّة فتبقى العلامةُ ظاهرة. */
+function BootWait({ status, code }: { status: "slow" | "offline" | "unreachable"; code?: string }) {
+  return (
+    <div className="t2 rw-wait" dir="rtl" role="status" aria-live="polite">
+      <p className="rw-wait-text">{splashText(status)}</p>
+      {code ? (
+        <p className="rw-wait-code" dir="ltr">
+          {code}
+        </p>
       ) : null}
-
-      {/* **ذكرُ الخريطة ما دامت معروضة** — شرطُ الرخصة لا زينة (§61-أ، `welcome.css`) */}
-      <span className="rw-credit" dir="ltr">
-        © OpenStreetMap · Copernicus DEM · Open-Meteo
-      </span>
-
-      {phase === "intro" ? <span className="rw-skip">{tr("المس الشاشة للتخطّي")}</span> : null}
-
-      {settled && outside ? (
-        <div className="rw-actions rw-rise">
-          {guest?.available ? (
-            <button type="button" className="rw-btn primary" onClick={tryAsGuest} disabled={guestBusy} data-guest-start>
-              <span>{guestBusy ? "…" : tr("تجربة كضيف")}</span>
-              <ArrowBack />
-            </button>
-          ) : null}
-          <button type="button" className="rw-btn secondary" onClick={() => go("/login")}>
-            {tr("لديّ حساب — دخول")}
-          </button>
-          {guestError ? <p className="rw-guest-error" role="alert">{guestError}</p> : null}
-        </div>
-      ) : settled ? (
-        // **الترحيبُ كالصورة المرجعيّة** (الأمرُ الثالثَ عشر، SPEC §١٦١) — بعد المقدّمة نفسِها؛ **و«تجربة كضيف» باقيةٌ بارزةً** (قرارُ ٢٠٢٦-١٠-١٦)
-        <div className="t2-auth-welcome-layer">
-          <AuthWelcome
-            sub={[tr("مشوارك أقرب ممّا تظن —"), tr("اطلب، وانطلق في دقائق")]}
-            onStart={() => go("/register")}
-            onLogin={() => go("/login")}
-            extra={
-              guest?.available ? (
-                <>
-                  <button type="button" className="t2-button secondary" onClick={tryAsGuest} disabled={guestBusy} data-guest-start>
-                    {guestBusy ? "…" : tr("تجربة كضيف — بلا رقمٍ ولا حساب")}
-                  </button>
-                  {guestError ? <p className="rw-guest-error" role="alert">{guestError}</p> : null}
-                </>
-              ) : null
-            }
-          />
-        </div>
+      {status !== "slow" ? (
+        <button type="button" className="rw-wait-retry" onClick={retrySplash}>
+          {tr("إعادة المحاولة")}
+        </button>
       ) : null}
     </div>
   );

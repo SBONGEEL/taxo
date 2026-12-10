@@ -480,7 +480,7 @@ export function RegisterDocumentsScreen() {
         <AuthPage>
           {/* **سهمُ رجوعٍ كبقيّة الشاشات** (أمرُ المالك السابعَ عشر/أ٤ — «شاشةُ المركبة بلا سهم»): الحسابُ فُتح فلا خطوةَ قبلها تُعاد،
               **فالرجوعُ رجوعُ المكان** (`useGoBack("/")` كخطوة الوثائق لمن عاد) — وزرُّ النظام يفعل الشيءَ نفسَه */}
-          <RegisterTop step={2} onBack={goBack} />
+          <RegisterTop step={2} n={4} onBack={goBack} />
           <AuthTitle title={tr("بيانات المركبة")} sub={tr("أدخل بيانات مركبتك")} />
 
           {/* **التسمياتُ فوق الحقول** كالمرجع — و**لا مفتاحَ تاكسي/خاصّة** (قرارُ المالك B): الفئةُ يعيّنها الفريق */}
@@ -565,7 +565,7 @@ export function RegisterDocumentsScreen() {
     <div ref={page} className="cap-auth cap-reg scr">
       <AuthPage>
         {/* الرجوعُ إلى «المركبة» — ومن جاء ليكمل وثائقه يعود إلى حيث جاء */}
-        <RegisterTop step={3} onBack={returning ? goBack : () => setChosen("vehicle")} />
+        <RegisterTop step={3} n={5} onBack={returning ? goBack : () => setChosen("vehicle")} />
         <AuthTitle title={tr("رفع الوثائق")} sub={tr("قم برفع المستندات المطلوبة لإكمال عملية التحقق")} />
         {/* **التقدّمُ أعلى** (المرجع: 3/7) — المطلوبُ المرفوعُ من المطلوب كلِّه، والقائمةُ من الخلفية */}
         {requiredAll.length > 0 ? (

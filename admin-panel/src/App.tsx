@@ -44,6 +44,7 @@ import { UpdateGate } from "@/lib/update-gate";
 import { IconSetSwitch } from "@/lib/icon-set";
 import { bindHardwareBack } from "@/lib/hardware-back";
 import { LoginScreen } from "@/screens/Login";
+import { SplashDoor } from "@/components/SplashDoor";
 
 const OverviewScreen = lazy(() =>
   import("@/screens/Overview").then((m) => ({ default: m.OverviewScreen })),
@@ -146,6 +147,9 @@ const PaymentSystemScreen = lazy(() =>
 );
 const UnconfirmedPaymentsScreen = lazy(() =>
   import("@/screens/UnconfirmedPayments").then((m) => ({ default: m.UnconfirmedPaymentsScreen })),
+);
+const NavBarsScreen = lazy(() =>
+  import("@/screens/NavBarsScreen").then((m) => ({ default: m.NavBarsScreen })),
 );
 const OtpChannelsScreen = lazy(() =>
   import("@/screens/OtpChannelsScreen").then((m) => ({ default: m.OtpChannelsScreen })),
@@ -332,6 +336,7 @@ function Boot({ children }: { children: ReactNode }) {
       <Centered>
         <div className="text-30 font-bold tracking-wordmark text-ink">TAXO</div>
         <ErrorNote message={error} />
+        <SplashDoor />
         <button
           type="button"
           onClick={reload}
@@ -361,6 +366,8 @@ function Boot({ children }: { children: ReactNode }) {
       enabled={Boolean(user) && !enrollmentRequired && !passwordChangeRequired && !isReviewerOnly(user?.roles) && !isSellerOnly(user?.roles)}
     >
       <CountryProvider fallback={config.default_country_code}>
+        {/* **بابُ الافتتاحيّة** حين يكتمل الإقلاع (قرارُ المالك ٢٠٢٦-١٢-١٠) */}
+        <SplashDoor />
         <IconSetSwitch />
         {children}
       </CountryProvider>
@@ -793,6 +800,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <FinanceCountryScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/nav-bars"
+                    element={
+                      <Guarded>
+                        <NavBarsScreen />
                       </Guarded>
                     }
                   />

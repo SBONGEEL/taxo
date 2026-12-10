@@ -1,0 +1,282 @@
+/* **الشريطُ العائم v3** (لوحةُ Claude Design، أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٦) — يرسمه `FloatBar.tsx`، نسخةٌ واحدةٌ في التطبيقات الثلاثة.
+ * الكبسولةُ ٦٤ على حافّة الأمان + ٤، والقرصُ ٤٦ برتقاليٌّ وأيقونتُه حبرٌ داكنٌ عليه في المظهرين (النصُّ على البرتقاليّ داكنٌ دائماً). */
+.t2.t2-fb {
+  --fb-glass: rgba(255, 255, 255, 0.78);
+  --fb-edge: rgba(20, 22, 26, 0.07);
+  --fb-sh1: rgba(20, 22, 26, 0.16);
+  --fb-sh2: rgba(20, 22, 26, 0.08);
+  --fb-glow: rgba(240, 90, 40, 0.16);
+  --fb-acc: #f05a28;
+  --fb-disc-sh: 0 6px 14px rgba(240, 90, 40, 0.36), 0 1px 2px rgba(20, 22, 26, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --fb-muted: #6a6862;
+  --fb-text: #14161a;
+  --fb-bdg-edge: #ffffff;
+  --fb-bottom: calc(max(env(safe-area-inset-bottom, 0px), 6px) + 4px);
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 30;
+  height: calc(116px + env(safe-area-inset-bottom, 0px));
+  min-height: 0;
+  background: none;
+  pointer-events: none;
+  direction: inherit;
+}
+html.dark .t2.t2-fb {
+  --fb-glass: rgba(39, 42, 49, 0.8);
+  --fb-edge: rgba(255, 255, 255, 0.09);
+  --fb-sh1: rgba(0, 0, 0, 0.55);
+  --fb-sh2: rgba(0, 0, 0, 0.35);
+  --fb-glow: rgba(255, 106, 51, 0.18);
+  --fb-acc: #ff6a33;
+  --fb-disc-sh: 0 6px 16px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --fb-muted: #b9bbbf;
+  --fb-text: #f2efe8;
+  --fb-bdg-edge: #272a31;
+}
+/* **ولا نافذةَ ولا ورقةَ تحت الشريط** — أيُّ حوارٍ مشروطٍ مفتوحٍ يُخفيه ويعود لحظةَ يُغلق (كالشريط السابق) */
+body:has([aria-modal="true"]) .t2.t2-fb { display: none; }
+.t2-fb-shadow,
+.t2-fb-edge,
+.t2-fb-glass {
+  position: absolute;
+  left: var(--fb-l);
+  bottom: var(--fb-bottom);
+  width: var(--fb-w);
+  height: 64px;
+  overflow: visible;
+}
+.t2-fb-sh1 { fill: var(--fb-sh1); transform: translateY(10px); filter: blur(14px); }
+.t2-fb-sh2 { fill: var(--fb-sh2); transform: translateY(2px); filter: blur(3px); }
+.t2-fb-edge path { fill: none; stroke: var(--fb-edge); stroke-width: 1; }
+.t2-fb-glass {
+  overflow: hidden;
+  /* **التمويهُ لا يتقيّد بـclip-path في Chromium** فيظهر صندوقُه مستطيلاً خلف الطرفين — ونصفُ القطر بنصف الارتفاع يقيّده، والفرضةُ تحت القرص */
+  border-radius: 32px;
+  background: var(--fb-glass);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+}
+.t2-fb-glow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 150px;
+  height: 64px;
+  background: radial-gradient(closest-side, var(--fb-glow), rgba(0, 0, 0, 0));
+}
+/* **النابضُ المرن** يتجاوز قليلاً ويرتدّ — `linear()` حيث يُفهم، وقبله منحنًى نابضيٌّ لما لا يفهمه */
+.t2-fb-morph { transition-property: d, clip-path; transition-duration: 460ms; transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
+.t2-fb-slide { transition-property: transform; transition-duration: 460ms; transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
+@supports (transition-timing-function: linear(0, 1)) {
+  .t2-fb-morph,
+  .t2-fb-slide {
+    transition-timing-function: linear(0, 0.06 4%, 0.24 10%, 0.52 18%, 0.82 28%, 1.02 38%, 1.09 46%, 1.08 54%, 1.03 63%, 0.99 74%, 0.985 84%, 1);
+  }
+}
+.t2-fb-disc {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--fb-bottom) + 37px);
+  width: 46px;
+  height: 46px;
+  transition-property: transform, opacity;
+}
+.t2-fb-wave { position: absolute; inset: 0; }
+.t2-fb-core {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--fb-acc);
+  box-shadow: var(--fb-disc-sh);
+  transform-origin: 50% 100%;
+}
+/* **«X» TAXO تلمع حين يستقرّ القرص** */
+.t2-fb-spark { position: absolute; left: -14px; top: -14px; width: 74px; height: 74px; opacity: 0; }
+.t2-fb-spark span {
+  position: absolute;
+  left: 0;
+  top: 35.5px;
+  width: 74px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--fb-acc);
+  transform: rotate(-50deg);
+}
+.t2-fb-spark span + span { transform: rotate(50deg); }
+.t2-fb-tab {
+  position: absolute;
+  bottom: var(--fb-bottom);
+  height: 64px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+  color: var(--fb-muted);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.t2-fb-tab:focus-visible { outline: 2px solid var(--fb-text); outline-offset: -4px; border-radius: 18px; }
+.t2-fb-ico {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  display: block;
+  transition: transform 240ms cubic-bezier(0.4, 0, 0.2, 1), color 160ms ease;
+}
+.t2-fb-tab.on .t2-fb-ico {
+  /* **الأيقونةُ على القرص البرتقاليّ حبرٌ داكنٌ في المظهرين** */
+  color: #14161a;
+  transform: translateY(-18px);
+  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1), color 200ms ease;
+}
+.t2-fb-press { position: absolute; inset: 0; display: block; transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.t2-fb-tab:active .t2-fb-press { transform: scale(0.86); transition: transform 90ms ease; }
+.t2-fb-glyph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transform-origin: 50% 50%; }
+.t2-fb-glyph .t2-icon { font-size: 24px; }
+.t2-fb-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 36px;
+  text-align: center;
+  font-size: 11px;
+  /* ١٫٤٥ من الخطّ — والتسميةُ مقصوصةٌ بـoverflow فسطرٌ أقصرُ يقصّ نقطتي الياء (`check:clip-dots`) */
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 200ms ease;
+}
+.t2-fb-tab.on .t2-fb-label { font-weight: 600; color: var(--fb-text); }
+.t2-fb-badge {
+  /* **الشارةُ في طرف الأيقونة لا فوقها** — تبدأ قربَ حافّتها وتمتدّ نحو نهاية السطر، فيبقى رأسُ «حسابي» ظاهراً في الاتّجاهين */
+  position: absolute;
+  top: -10px;
+  inset-inline-start: 15px;
+  z-index: 2;
+  min-width: 19px;
+  height: 19px;
+  box-sizing: border-box;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 2px solid var(--fb-bdg-edge);
+  background: var(--fb-text);
+  color: var(--fb-bdg-edge);
+  font-family: var(--t2-font-num, "Unbounded", sans-serif);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 15px;
+  text-align: center;
+  transition: border-color 200ms ease;
+}
+html:not(.dark) .t2-fb-badge { background: #14161a; color: #ffffff; }
+.t2-fb-tab.on .t2-fb-badge { border-color: var(--fb-acc); }
+/* **أيقوناتُ TAXO الملوّنة في الشريط** (`icons_v2`): غيرُ النشطة خافتةٌ كما كان الخطّ، والنشطةُ على القرص البرتقاليّ أحاديّةٌ بحبرٍ داكن — وإلا ذابت فيه */
+.t2-fb-tab:not(.on) svg.ixc { filter: grayscale(1); opacity: 0.72; }
+.t2-fb-tab.on svg.ixc {
+  --ixc-body: currentColor;
+  --ixc-back: transparent;
+  --ixc-detail: currentColor;
+  --ixc-cut: var(--fb-acc);
+  --ixc-ground: transparent;
+}
+/* ── الأثر: شرطاتٌ وعملاتٌ وقصاصاتٌ ونجومٌ تتناثر، وحلقاتٌ وموجتا صوتٍ وتموّجُ أرضٍ ولمعة ── */
+.t2-fb-fx { position: absolute; inset: 0; pointer-events: none; }
+.t2-fb-fx i { position: absolute; display: block; opacity: 0; font-style: normal; }
+.t2-fb-dash i, .t2-fb-coin i, .t2-fb-confetti i, .t2-fb-star i {
+  left: 50%;
+  top: 50%;
+  background: var(--fb-acc);
+  animation: t2fb-part 620ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--fb-d, 40ms) both;
+}
+.t2-fb-dash i { width: 2.5px; height: 7px; margin: -3.5px 0 0 -1.25px; border-radius: 2px; }
+.t2-fb-coin i { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.12); }
+.t2-fb-confetti i { width: 5px; height: 3px; margin: -1.5px 0 0 -2.5px; border-radius: 1px; }
+.t2-fb-confetti i:nth-child(even) { background: var(--fb-text); }
+.t2-fb-star i {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.t2-fb-ring i, .t2-fb-ring2 i {
+  left: -8px;
+  top: -8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--fb-acc);
+  box-sizing: border-box;
+  animation: t2fb-ring 620ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--fb-d, 30ms) both;
+}
+.t2-fb-ring2 i.r2 { animation-duration: 560ms; animation-delay: calc(var(--fb-d, 30ms) + 120ms); }
+.t2-fb-arc i {
+  top: 2px;
+  width: 10px;
+  height: 20px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.t2-fb-arc i.al { left: -9px; border-left-color: var(--fb-acc); animation: t2fb-arcL 520ms ease-out var(--fb-d, 20ms) both; }
+.t2-fb-arc i.ar { right: -9px; border-right-color: var(--fb-acc); animation: t2fb-arcR 520ms ease-out var(--fb-d, 20ms) both; }
+.t2-fb-ground i {
+  left: -6px;
+  top: 22px;
+  width: 36px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--fb-acc);
+  box-sizing: border-box;
+  animation: t2fb-ground 560ms ease-out calc(var(--fb-d, 40ms) + 190ms) both;
+}
+.t2-fb-shine { overflow: hidden; border-radius: 4px; }
+.t2-fb-shine i {
+  left: 9px;
+  top: -4px;
+  width: 5px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.75);
+  animation: t2fb-shine 520ms ease-in-out calc(var(--fb-d, 40ms) + 40ms) both;
+}
+@keyframes t2fb-part { 0% { opacity: 0; transform: rotate(var(--a)) translateY(-10px) scale(0.6) } 18% { opacity: 1 } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-30px) scale(1) } }
+@keyframes t2fb-ring { 0% { opacity: 0.55; transform: scale(0.5) } 100% { opacity: 0; transform: scale(1.9) } }
+@keyframes t2fb-arcL { 0% { opacity: 0; transform: translateX(0) } 30% { opacity: 1 } 100% { opacity: 0; transform: translateX(-9px) } }
+@keyframes t2fb-arcR { 0% { opacity: 0; transform: translateX(0) } 30% { opacity: 1 } 100% { opacity: 0; transform: translateX(9px) } }
+@keyframes t2fb-ground { 0% { opacity: 0.6; transform: scale(0.3, 0.3) } 100% { opacity: 0; transform: scale(1.6, 1) } }
+@keyframes t2fb-shine { 0% { opacity: 0; transform: translateX(-22px) rotate(20deg) } 30% { opacity: 0.8 } 100% { opacity: 0; transform: translateX(22px) rotate(20deg) } }
+/* **حركةُ كلِّ أيقونة** — نسختان (٠ و١) تتبادلان في كلِّ نقرةٍ فتُعاد الحركةُ بلا إعادة رسم */
+@keyframes t2fb-home0 { 0% { transform: none } 24% { transform: translateY(-6px) scale(0.94, 1.08) } 52% { transform: translateY(1px) scale(1.14, 0.86) } 76% { transform: translateY(-1px) scale(0.97, 1.03) } 100% { transform: none } }
+@keyframes t2fb-home1 { 0% { transform: none } 24% { transform: translateY(-6px) scale(0.94, 1.08) } 52% { transform: translateY(1px) scale(1.14, 0.86) } 76% { transform: translateY(-1px) scale(0.97, 1.03) } 100% { transform: none } }
+@keyframes t2fb-route0 { 0% { transform: none } 22% { transform: translateX(3px) rotate(9deg) } 46% { transform: translateX(-3px) rotate(-7deg) } 70% { transform: translateX(1.5px) rotate(3deg) } 100% { transform: none } }
+@keyframes t2fb-route1 { 0% { transform: none } 22% { transform: translateX(3px) rotate(9deg) } 46% { transform: translateX(-3px) rotate(-7deg) } 70% { transform: translateX(1.5px) rotate(3deg) } 100% { transform: none } }
+@keyframes t2fb-wallet0 { 0% { transform: none } 30% { transform: rotate(-15deg) scale(1.08) } 58% { transform: rotate(6deg) } 80% { transform: rotate(-2deg) } 100% { transform: none } }
+@keyframes t2fb-wallet1 { 0% { transform: none } 30% { transform: rotate(-15deg) scale(1.08) } 58% { transform: rotate(6deg) } 80% { transform: rotate(-2deg) } 100% { transform: none } }
+@keyframes t2fb-cash0 { 0% { transform: perspective(80px) rotateY(0deg) } 62% { transform: perspective(80px) rotateY(360deg) scale(1.12) } 100% { transform: perspective(80px) rotateY(360deg) } }
+@keyframes t2fb-cash1 { 0% { transform: perspective(80px) rotateY(0deg) } 62% { transform: perspective(80px) rotateY(360deg) scale(1.12) } 100% { transform: perspective(80px) rotateY(360deg) } }
+@keyframes t2fb-medal0 { 0% { transform: none } 18% { transform: rotate(20deg) } 42% { transform: rotate(-14deg) } 62% { transform: rotate(8deg) } 82% { transform: rotate(-3deg) } 100% { transform: none } }
+@keyframes t2fb-medal1 { 0% { transform: none } 18% { transform: rotate(20deg) } 42% { transform: rotate(-14deg) } 62% { transform: rotate(8deg) } 82% { transform: rotate(-3deg) } 100% { transform: none } }
+@keyframes t2fb-person0 { 0% { transform: none } 28% { transform: translateY(-4px) scale(1.06) } 54% { transform: scale(1.12, 0.88) } 76% { transform: scale(0.96, 1.04) } 100% { transform: none } }
+@keyframes t2fb-person1 { 0% { transform: none } 28% { transform: translateY(-4px) scale(1.06) } 54% { transform: scale(1.12, 0.88) } 76% { transform: scale(0.96, 1.04) } 100% { transform: none } }
+@keyframes t2fb-tag0 { 0% { transform: none } 14% { transform: rotate(-15deg) } 34% { transform: rotate(12deg) } 54% { transform: rotate(-8deg) } 74% { transform: rotate(4deg) } 100% { transform: none } }
+@keyframes t2fb-tag1 { 0% { transform: none } 14% { transform: rotate(-15deg) } 34% { transform: rotate(12deg) } 54% { transform: rotate(-8deg) } 74% { transform: rotate(4deg) } 100% { transform: none } }
+@keyframes t2fb-bell0 { 0% { transform: none } 10% { transform: rotate(17deg) } 24% { transform: rotate(-15deg) } 38% { transform: rotate(11deg) } 52% { transform: rotate(-8deg) } 68% { transform: rotate(4deg) } 84% { transform: rotate(-2deg) } 100% { transform: none } }
+@keyframes t2fb-bell1 { 0% { transform: none } 10% { transform: rotate(17deg) } 24% { transform: rotate(-15deg) } 38% { transform: rotate(11deg) } 52% { transform: rotate(-8deg) } 68% { transform: rotate(4deg) } 84% { transform: rotate(-2deg) } 100% { transform: none } }
+@keyframes t2fb-pin0 { 0% { transform: translateY(-10px) scale(0.9, 1.1) } 40% { transform: translateY(0) scale(1.16, 0.82) } 60% { transform: translateY(-3px) scale(0.96, 1.04) } 80% { transform: translateY(0) scale(1.03, 0.97) } 100% { transform: none } }
+@keyframes t2fb-pin1 { 0% { transform: translateY(-10px) scale(0.9, 1.1) } 40% { transform: translateY(0) scale(1.16, 0.82) } 60% { transform: translateY(-3px) scale(0.96, 1.04) } 80% { transform: translateY(0) scale(1.03, 0.97) } 100% { transform: none } }
+@keyframes t2fb-idcard0 { 0% { transform: none } 34% { transform: perspective(70px) rotateX(38deg) translateY(-2px) } 68% { transform: perspective(70px) rotateX(-10deg) } 100% { transform: none } }
+@keyframes t2fb-idcard1 { 0% { transform: none } 34% { transform: perspective(70px) rotateX(38deg) translateY(-2px) } 68% { transform: perspective(70px) rotateX(-10deg) } 100% { transform: none } }
+@keyframes t2fb-menu0 { 0% { transform: none } 28% { transform: scaleX(1.28) } 54% { transform: scaleX(0.84) } 78% { transform: scaleX(1.06) } 100% { transform: none } }
+@keyframes t2fb-menu1 { 0% { transform: none } 28% { transform: scaleX(1.28) } 54% { transform: scaleX(0.84) } 78% { transform: scaleX(1.06) } 100% { transform: none } }
+/* **تقليلُ الحركة = تلاشٍ في المكان** — بلا موجةٍ ولا أثرٍ ولا نابض */
+@media (prefers-reduced-motion: reduce) {
+  .t2-fb-morph, .t2-fb-slide, .t2-fb-ico, .t2-fb-tab.on .t2-fb-ico, .t2-fb-press { transition-duration: 0ms !important; }
+  .t2-fb-fx { display: none; }
+}

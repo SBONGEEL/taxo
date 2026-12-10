@@ -16,7 +16,7 @@ from app.core.i18n import translate
 from app.core.phone import dial_code_for, mobile_prefixes_for, national_length_for
 from app.models.enums import CountryCode, FeatureKey
 from app.schemas.config import CountryConfigOut
-from app.services import campaigns, categories, markets, otp, settings_service, verification
+from app.services import campaigns, categories, markets, nav_bars, otp, settings_service, verification
 
 
 def _area(country: CountryCode) -> list[float]:
@@ -98,6 +98,7 @@ async def build(session, country: CountryCode) -> CountryConfigOut:
         # فالقائمةُ هي هي بلا «crypto»، **وموضعُه حقلٌ مستقلٌّ** تقرؤه النسخُ الجديدةُ وحدَها
         payment_method_order=[key for key in (pay.payment_method_order or []) if key != "crypto"] if pay is not None else [],
         crypto_first=bool(pay is not None and (pay.payment_method_order or [])[:1] == ["crypto"]),
+        nav_bars=await nav_bars.for_country(session, country),
     )
 
 

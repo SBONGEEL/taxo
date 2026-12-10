@@ -17,6 +17,7 @@ from app.models.catalog import City, VehicleMake, VehicleModel  # noqa: F401
 from app.models.document_requirement import DocumentRequirement  # noqa: F401
 from app.models.document_auto_rule import DocumentAutoRule  # noqa: F401
 from app.models.otp_channel_setting import OtpChannelSetting  # noqa: F401  — قنواتُ الرمز لكلِّ دولة (§١٣٧)
+from app.models.nav_bar_setting import NavBarSetting  # noqa: F401  — أزرارُ الشريط العائم لكلِّ تطبيقٍ ودولة (البند ٧، ٢٠٢٦-١٢-١٠)
 from app.models.map_community import PlaceSuggestion, RoadReport, RoadReportVote  # noqa: F401
 from app.models.service_setting import ServiceSetting  # noqa: F401
 from app.models.trip_chat import RideMessage, RideMessageReport  # noqa: F401

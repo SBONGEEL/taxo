@@ -2,10 +2,13 @@ import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+import { taxoSplash } from "./src/taxo2/splash/plugin";
+
 // 5174 — وهو أحد أصول CORS المسموح بها في الخلفية (`settings.cors_origins`)،
 // و5173 محجوزٌ لتطبيق الراكب. تبديلُه يقطع كل نداء من هذا التطبيق.
 export default defineConfig({
-  plugins: [react()],
+  // **الافتتاحيّةُ في أوّل إطار** (`taxo2/splash/plugin.ts`، قرارُ المالك ٢٠٢٦-١٢-١٠)
+  plugins: [react(), taxoSplash()],
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
   },

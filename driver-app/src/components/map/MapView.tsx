@@ -870,6 +870,9 @@ function MapViewEngine({
     <div className={cn("relative h-full w-full", className)}>
       <div ref={host} className="h-full w-full" />
 
+      {/* **خلفيّةُ أيقونات TAXO فوق الخريطة** (أمرُ المالك العشرون/٣، لوحةُ v43: ٣٪ فاتحاً و٤٪ داكناً) — صورةُ خلفيّةٍ لا تلتقط لمساً */}
+      {t2 ? <div aria-hidden="true" className="t2 t2-ico t2-ico-map t2-ico-layer" /> : null}
+
       {/* **زرُّ التموضع بلغة اللوحة** (C04 · C06): دائرةٌ بأيقونة الطور — **والأطوارُ الثلاثةُ نفسُها** (`cycle`) واسمُ الزرّ
           يقول الطورَ الحاليّ. **وموضعُه من صنف الحاوية** في `screens/t2/ride.css` (البطاقةُ أو الخريطةُ الكاملة) */}
       {t2 ? (

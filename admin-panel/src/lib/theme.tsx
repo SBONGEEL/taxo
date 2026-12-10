@@ -52,7 +52,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document
       .querySelector('meta[name="theme-color"]')
       // **لونُ شريط النظام لونُ الصفحة** — الإسفلتُ والحجرُ من رموز TAXO 2.0 (`--t2-bg`)، لا لوحةُ `DESIGN.md` القديمة
-      ?.setAttribute("content", dark ? "#0e1013" : "#f4f1ea");
+      ?.setAttribute("content", dark ? "#191b20" : "#f4f1ea");
   }, [dark]);
 
   const setChoice = useCallback((next: ThemeChoice) => {

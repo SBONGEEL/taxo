@@ -147,3 +147,101 @@
   border-top: 1px solid var(--t2-line);
   background: var(--t2-bg);
 }
+
+/* ═══ طرازُ اللوحة المعتمدة (v43) — البند ٥ من أمر المالك ٢٠٢٦-١٢-١٠: «اختيارُ المدينة بطراز شاشات التسجيل المعتمدة» ═══════════════════
+ * **الرموزُ من `taxo2/auth.css` حرفاً** (`.t2-auth-v43`): الرأسُ برتقاليٌّ والنصُّ عليه داكنٌ دائماً، والورقةُ أبيضُ فاتحاً و#212329 داكناً،
+ * والحقولُ حبّاتٌ ٥٦ بلا حدود. وتُعرَّف هنا على القائمة نفسِها لأنها تُفتح من الإعدادات أيضاً — خارج أيِّ صفحة v43. */
+.t2.t2-city-v43 {
+  --cv-head: #f05a28;
+  --cv-on: #14161a;
+  --cv-backbg: #ffffff;
+  --cv-paper: #ffffff;
+  --t2-field: #f4f1ea;
+  --t2-text: #14161a;
+  --t2-muted: #6a6862;
+  --t2-line: #ece7de;
+  padding-top: 0;
+  padding-bottom: 0;
+  background: var(--cv-head);
+  color: var(--t2-text);
+  font-family: "IBM Plex Sans Arabic", var(--t2-font);
+  color-scheme: light;
+  overflow: hidden;
+  isolation: isolate;
+}
+html.dark .t2.t2-city-v43:not(.t2-day) {
+  --cv-head: #ff6a33;
+  --cv-backbg: #f2efe8;
+  --cv-paper: #212329;
+  --t2-field: #2e3139;
+  --t2-text: #f2efe8;
+  --t2-muted: #b9bbbf;
+  --t2-line: #33363e;
+  color-scheme: dark;
+}
+.t2-city-v43 > .t2-city-headico {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 200px;
+  background-image: var(--t2-ico);
+  background-size: 456px 377px;
+  pointer-events: none;
+  z-index: -1;
+}
+.t2-city-v43 .t2-city-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 24px 24px;
+}
+.t2-city-v43 .t2-city-head h2 { font-size: 28px; line-height: 1.25; font-weight: 700; color: var(--cv-on); }
+.t2-city-v43 .t2-city-close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cv-backbg);
+  color: #14161a;
+}
+.t2-city-v43 .t2-city-close .t2-icon { font-size: 22px; color: #14161a; }
+.t2-city-v43 > .t2-city-paper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 24px 0 env(safe-area-inset-bottom, 0px);
+  border-radius: 34px 34px 0 0;
+  background-color: var(--cv-paper);
+  background-image: var(--t2-ico);
+  background-size: 456px 377px;
+}
+.t2-city-v43 .t2-city-search {
+  height: 56px;
+  margin: 0 24px 10px;
+  padding: 0 18px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--t2-field);
+}
+.t2-city-v43 .t2-city-search:focus-within { border-color: var(--t2-text); }
+.t2-city-v43 .t2-city-search input { caret-color: var(--cv-head); }
+.t2-city-v43 .t2-city-rows { padding: 0 24px 24px; }
+.t2-city-v43 .t2-city-rows h3 { margin: 18px 4px 4px; font-size: 13px; }
+.t2-city-v43 .t2-city-row { min-height: 56px; padding: 0 6px; border-bottom-color: var(--t2-line); }
+.t2-city-v43 .t2-city-row.on { color: var(--t2-text); font-weight: 700; }
+.t2-city-v43 .t2-city-row .t2-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--cv-head); color: #14161a; font-size: 18px; }
+
+/* **الحقلُ في صفحةٍ بطراز اللوحة** حبّةٌ ٥٦ بلا حدود كحقولها (التسجيل، وسؤالُ المدينة) */
+.t2-auth-v43 .t2-city-field {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--t2-field);
+  padding: 0 18px;
+}
+.t2-auth-v43 .t2-city-field.error { border-color: var(--t2-danger); }
+
+/* **سؤالُ المدينة مرّةً بطراز اللوحة**: الصفحةُ v43 كلُّها تتمرّر داخل النافذة، والزرّان في ورقتها بعد الحقل كما في التسجيل */
+.t2-city-ask.v43 { background: #f05a28; }
+html.dark .t2-city-ask.v43 { background: #ff6a33; }
+.t2-city-ask.v43 .t2-city-ask-body { display: flex; flex-direction: column; }
+.t2-city-ask.v43 .t2-city-ask-body > .t2-auth-v43 { flex: 1 0 auto; }
