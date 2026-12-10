@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -78,6 +79,28 @@ LINKS: dict[str, tuple[str, frozenset[str]]] = {
     "/register/documents": ("الوثائق", frozenset({"captain"})),
     "/account/vehicle": ("المركبة", frozenset({"captain"})),
 }
+#: **موضعٌ فارغٌ في قالب** (`{نسبة الخصم}`) — **لا يُرسل إشعارٌ وفيه موضعٌ لم يُملأ** (أمرُ المالك ١٠/١٢ الثالث/ب/٥)
+PLACEHOLDER = re.compile(r"\{[^{}\n]{1,40}\}")
+
+
+def reject_placeholders(*texts: str | None) -> None:
+    for text in texts:
+        found = PLACEHOLDER.search(text or "")
+        if found:
+            raise InvalidInput(f"املأ الموضعَ {found.group(0)} قبل الإرسال")
+
+
+def check_image(image_id: uuid.UUID | None) -> uuid.UUID | None:
+    """**صورةٌ رُفعت فعلاً** — معرّفٌ بلا ملفٍّ يُرفض قبل أن يُرسَل إشعارٌ بصورةٍ مكسورة (ب/٦)."""
+    if image_id is None:
+        return None
+    from app.services import notification_images
+
+    if not notification_images.exists(image_id):
+        raise InvalidInput("الصورةُ غيرُ موجودة — ارفعها ثانيةً")
+    return image_id
+
+
 #: **المرشِّحاتُ الجاهزة** — كلُّها للكباتن إلا الغياب
 PRESETS = ("missing_documents", "waiting_review", "approved", "inactive_7d")
 CAPTAIN_PRESETS = ("missing_documents", "waiting_review", "approved")
@@ -92,7 +115,8 @@ def roles_of(audience: CampaignAudience) -> tuple[str, ...]:
 
 
 def quick_clause(audience: CampaignAudience, raw: dict):
-    """**شرطُ المرشِّح الجاهز على `users`** — من استعلام «الجمهور» (`audience.statement`) لكلِّ دور، والمدينةُ للكباتن وحدَهم."""
+    """**شرطُ المرشِّح الجاهز على `users`** — من استعلام «الجمهور» (`audience.statement`) لكلِّ دور، **والمدينةُ للدورين** (أ/٢-د): مدينةُ
+    الكابتن في صفّه ومدينةُ الراكب في حسابه."""
     from sqlalchemy import or_
 
     from app.models.enums import DriverStatus
@@ -102,12 +126,12 @@ def quick_clause(audience: CampaignAudience, raw: dict):
     city_ids = [uuid.UUID(str(value)) for value in raw.get("city_ids") or []]
     clauses = []
     for role in roles_of(audience):
-        if role == "rider" and (preset in CAPTAIN_PRESETS or city_ids):
-            # **الراكبُ لا وثائقَ له ولا مدينة** — فالجاهزُ الخاصُّ بالكباتن يُخرجه من الجمهور «الكلّ» لا يُدخله كلَّه
+        if role == "rider" and preset in CAPTAIN_PRESETS:
+            # **الراكبُ لا وثائقَ له** — فالجاهزُ الخاصُّ بالكباتن يُخرجه من الجمهور «الكلّ» لا يُدخله كلَّه
             continue
         f = audience_service.AudienceFilter(
             role="driver" if role == "captain" else "rider",
-            city_ids=city_ids if role == "captain" else [],
+            city_ids=city_ids,
             documents={"missing_documents": "incomplete", "waiting_review": "pending_review"}.get(preset),
             driver_status=[DriverStatus.APPROVED] if preset == "approved" else [],
             inactive_for_days=7 if preset == "inactive_7d" else None,
@@ -128,7 +152,7 @@ def check_quick(audience: CampaignAudience, raw: dict | None, link: str | None) 
         city_ids = [str(value) for value in raw.get("city_ids") or []]
         if preset is not None and preset not in PRESETS:
             raise InvalidInput("مرشِّحٌ غيرُ معروف")
-        if "captain" not in roles and (preset in CAPTAIN_PRESETS or city_ids):
+        if "captain" not in roles and preset in CAPTAIN_PRESETS:
             raise InvalidInput("هذا المرشِّحُ للكباتن — اختر «الكباتن» أو «الكلّ»")
         cleaned = {key: value for key, value in (("preset", preset), ("city_ids", city_ids)) if value} or None
     if link:
@@ -343,9 +367,12 @@ async def create(
     activity: str | None = None,
     audience_filter: dict | None = None,
     link: str | None = None,
+    image_id: uuid.UUID | None = None,
 ) -> NotificationCampaign:
     """حملة جديدة — مسودّةٌ أو مجدولة. الـ commit مسؤولية الراوتر."""
     audience_filter, link = check_quick(audience, audience_filter, link)
+    reject_placeholders(title, body)
+    image_id = check_image(image_id)
     status = (
         CampaignStatus.SCHEDULED if scheduled_at is not None else CampaignStatus.DRAFT
     )
@@ -368,6 +395,7 @@ async def create(
         activity=activity,
         audience_filter=audience_filter,
         link=link,
+        image_id=image_id,
     )
     session.add(campaign)
     await session.flush()
@@ -383,6 +411,7 @@ async def create(
             "audience": audience.value,
             **({"filter": audience_filter} if audience_filter else {}),
             **({"link": link} if link else {}),
+            **({"image_id": str(image_id)} if image_id else {}),
         },
     )
     return campaign
@@ -404,6 +433,7 @@ async def update(
     """تعديلٌ قبل الإرسال وحده — ما أُرسل لا يُعدَّل نصُّه بعد وصوله."""
     if campaign.status not in OPEN_CAMPAIGN_STATUSES:
         raise Conflict("لا تُعدَّل حملة أُرسلت أو أُلغيت")
+    reject_placeholders(title, body)
 
     if title is not None:
         campaign.title = title.strip()
@@ -644,10 +674,22 @@ async def _send_batch(
         [user_id for user_id in user_ids if user_id not in opted_out and user_id not in capped],
         widgets_only=campaign.widgets_only,
     )
+    # **الصورةُ الكبيرة** (ب/٦): رابطٌ عامٌّ يجلبه النظام، **ونفسُه في صندوق الوارد** (`data.image`) فيُرسم الصفُّ بصورته
+    image_url = None
+    if campaign.image_id is not None:
+        from app.services import notification_images
+
+        image_url = notification_images.public_url(campaign.image_id)
     message = PushMessage(
         title=campaign.title,
         body=campaign.body,
-        data={"type": CAMPAIGN_KIND, "campaign_id": str(campaign.id), **({"link": campaign.link} if campaign.link else {})},
+        data={
+            "type": CAMPAIGN_KIND,
+            "campaign_id": str(campaign.id),
+            **({"link": campaign.link} if campaign.link else {}),
+            **({"image": image_url} if image_url else {}),
+        },
+        image_url=image_url,
     )
     now = _now()
 

@@ -245,3 +245,5 @@ html.dark .t2.t2-city-v43:not(.t2-day) {
 html.dark .t2-city-ask.v43 { background: #ff6a33; }
 .t2-city-ask.v43 .t2-city-ask-body { display: flex; flex-direction: column; }
 .t2-city-ask.v43 .t2-city-ask-body > .t2-auth-v43 { flex: 1 0 auto; }
+/* **النصُّ على البرتقاليّ داكنٌ دائماً** (قاعدةُ المالك): تسميةُ «المدينة» تقع على الرأس البرتقاليّ في هذه النافذة — وكانت فاتحةً في الداكن */
+.t2-city-ask.v43 .t2-auth-label { color: #14161a; }

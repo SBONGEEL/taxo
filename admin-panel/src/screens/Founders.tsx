@@ -19,11 +19,12 @@ import {
   removeFounder,
   runFounderInitial,
   saveFounderSettings,
+  setFoundersEnabled,
 } from "@/api/endpoints";
 import type { AdminDriverRow, CountryCode, FounderAmbassadorRow, FounderCandidate, FounderRow, FounderSettings } from "@/api/types";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
-import { DateInput, Field, Select } from "@/components/ui/Field";
+import { DateInput, Field, Select, Switch } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { Modal } from "@/components/ui/Modal";
 import { useCountry } from "@/lib/country";
@@ -262,6 +263,20 @@ function FounderSettingsCard({
   const [busy, setBusy] = useState(false);
   const [picker, setPicker] = useState(false);
 
+  const enabled = settings.enabled !== false;
+  const toggle = async (next: boolean) => {
+    setBusy(true);
+    onError(null);
+    try {
+      const value = await setFoundersEnabled(settings.country_code, next);
+      onSaved(value, next ? `شُغِّل «كباتن المؤسِّسين» في ${settings.country_code}.` : `أُطفئ «كباتن المؤسِّسين» في ${settings.country_code}.`);
+    } catch (caught) {
+      onError(failed(caught, "تعذّر التغيير"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const save = async () => {
     setBusy(true);
     onError(null);
@@ -278,6 +293,19 @@ function FounderSettingsCard({
   return (
     <section className="card mt-16 p-16">
       <h3 className="ad-dh">مؤسِّسو {settings.country_code} — ترقيمُها وإعدادُها</h3>
+      {/* **مفتاحُ «كباتن المؤسِّسين»** (أمرُ المالك ١٠/١٢ الثالث/أ/٣): مشغَّلٌ افتراضاً — يُظهر للمؤسِّسين الشارةَ والبطاقةَ والشهادةَ والملصقَ
+          وسطرَ المقاعد. **لا يمسّ مالاً ولا اشتراكاً ولا عمولة ولا رقماً**، وكلُّ تغييرٍ في سجلّ التدقيق */}
+      <div className="ad-fd-switch" data-testid="founders-enabled">
+        <div className="ad-fd-switch-copy">
+          <strong>كباتن المؤسِّسين</strong>
+          <span>
+            {enabled
+              ? "مشغَّل — المؤسِّسون يرون الشارةَ والبطاقةَ والشهادةَ وملصقَ السيارة في التطبيق."
+              : "مطفأ — تختفي أزرارُ المؤسِّس من تطبيق الكابتن، والأرقامُ والترتيبُ محفوظان."}
+          </span>
+        </div>
+        <Switch checked={enabled} label="كباتن المؤسِّسين" disabled={!isOwner || busy} onChange={(next) => void toggle(next)} />
+      </div>
       <dl className="ad-cap-reminder-stats">
         <div>
           <dt>المؤسِّسون</dt>

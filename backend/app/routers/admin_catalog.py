@@ -16,7 +16,8 @@ from app.core.deps import DbSession, SettingsWriter, StaffUser
 from app.core.exceptions import Conflict, NotFound
 from app.models.catalog import City, VehicleMake, VehicleModel
 from app.models.driver import Driver
-from app.models.enums import AuditAction, CountryCode
+from app.models.enums import AuditAction, CountryCode, UserRole
+from app.models.user import User
 from app.services import audit, catalog
 
 router = APIRouter(prefix="/admin/catalog", tags=["admin-catalog"])
@@ -35,6 +36,18 @@ class AdminCityOut(BaseModel):
     active: bool
     #: كم كابتناً اختارها — **عددٌ لا أسماء**
     drivers: int
+    #: **وكم راكباً** (أمرُ المالك ١٠/١٢ الثالث/أ/٢-د) — المدينةُ للإحصاء والحملات لا لنطاق العمل
+    riders: int = 0
+
+
+class CitySummaryOut(BaseModel):
+    """**المستخدمون حسب المدينة — الملخّص** (أ/٢-د): كم راكباً وكابتناً بمدينةٍ وبلا مدينة في الدولة. أعدادٌ لا أسماء، وبلا حسابات التجربة."""
+
+    country_code: CountryCode
+    riders_with_city: int
+    riders_without_city: int
+    captains_with_city: int
+    captains_without_city: int
 
 
 class CityIn(BaseModel):
@@ -62,10 +75,22 @@ async def _city_counts(session, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
     return {cid: n for cid, n in rows.all()}
 
 
-def _city_out(city: City, count: int) -> AdminCityOut:
+async def _rider_counts(session, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """**ركّابُ كلِّ مدينة** — `users.city_id` لمن دورُه راكبٌ وحدَه (مدينةُ الكابتن في صفّه)، بلا حسابات التجربة ولا المحذوفين."""
+    if not ids:
+        return {}
+    rows = await session.execute(
+        select(User.city_id, func.count())
+        .where(User.city_id.in_(ids), User.role == UserRole.RIDER, User.is_test.is_(False), User.deletion_due_at.is_(None))
+        .group_by(User.city_id)
+    )
+    return {cid: n for cid, n in rows.all()}
+
+
+def _city_out(city: City, count: int, riders: int = 0) -> AdminCityOut:
     return AdminCityOut(
         id=city.id, country_code=city.country_code, governorate=city.governorate, name_ar=city.name_ar,
-        name_en=city.name_en, sort_order=city.sort_order, active=city.active, drivers=count,
+        name_en=city.name_en, sort_order=city.sort_order, active=city.active, drivers=count, riders=riders,
     )
 
 
@@ -86,8 +111,38 @@ async def _duplicate_city(session, country: CountryCode, name: str, *, skip: uui
 async def admin_cities(country: CountryCode, _staff: StaffUser, session: DbSession) -> list[AdminCityOut]:
     rows = await catalog.cities(session, country, include_hidden=True)
     counts = await _city_counts(session, [r.id for r in rows])
+    riders = await _rider_counts(session, [r.id for r in rows])
     await session.commit()
-    return [_city_out(r, counts.get(r.id, 0)) for r in rows]
+    return [_city_out(r, counts.get(r.id, 0), riders.get(r.id, 0)) for r in rows]
+
+
+@router.get("/cities/summary", response_model=CitySummaryOut)
+async def admin_cities_summary(country: CountryCode, _staff: StaffUser, session: DbSession) -> CitySummaryOut:
+    """**ملخّصُ المدن** (أ/٢-د) — من اختار مدينةً ومن لم يختر بعد، للركّاب والكباتن."""
+    live = (User.country_code == country, User.is_test.is_(False), User.deletion_due_at.is_(None))
+    riders = (
+        await session.execute(
+            select(func.count().filter(User.city_id.is_not(None)), func.count().filter(User.city_id.is_(None))).where(
+                User.role == UserRole.RIDER, *live
+            )
+        )
+    ).one()
+    captains = (
+        await session.execute(
+            select(func.count().filter(Driver.city_id.is_not(None)), func.count().filter(Driver.city_id.is_(None)))
+            .select_from(Driver)
+            .join(User, User.id == Driver.user_id)
+            .where(*live)
+        )
+    ).one()
+    await session.commit()
+    return CitySummaryOut(
+        country_code=country,
+        riders_with_city=int(riders[0] or 0),
+        riders_without_city=int(riders[1] or 0),
+        captains_with_city=int(captains[0] or 0),
+        captains_without_city=int(captains[1] or 0),
+    )
 
 
 @router.post("/cities", response_model=AdminCityOut, status_code=201)
@@ -143,6 +198,10 @@ async def delete_city(city_id: uuid.UUID, admin: SettingsWriter, session: DbSess
     used = (await _city_counts(session, [city.id])).get(city.id, 0)
     if used:
         raise Conflict(f"اختارها {used} كابتناً — أخفِها بدل حذفها فيبقون عليها")
+    # **ومدينةُ الراكب لا تُمحى بحذفٍ** (أ/٢-هـ): `users.city_id` يصير فارغاً بالحذف — فالإخفاءُ يُبقيها له
+    riders = (await _rider_counts(session, [city.id])).get(city.id, 0)
+    if riders:
+        raise Conflict(f"اختارها {riders} راكباً — أخفِها بدل حذفها فيبقون عليها")
     await audit.record(session, actor=admin, action=AuditAction.DELETE, entity_type="city", entity_id=city.id,
                        details={"country_code": city.country_code, **_city_snapshot(city)})
     await session.delete(city)

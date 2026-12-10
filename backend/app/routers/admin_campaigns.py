@@ -11,7 +11,11 @@ from __future__ import annotations
 import uuid
 from datetime import time
 
-from fastapi import APIRouter, Query
+from typing import Annotated
+
+import anyio
+from fastapi import APIRouter, File, Query, UploadFile
+from pydantic import BaseModel
 
 from app.core.deps import GrowthManager, DbSession, MarketingManager
 from app.core.exceptions import InvalidInput
@@ -66,10 +70,46 @@ async def create_campaign(
         activity=payload.activity,
         audience_filter=payload.audience_filter.model_dump(mode="json") if payload.audience_filter else None,
         link=payload.link,
+        image_id=payload.image_id,
     )
     await session.commit()
     await session.refresh(campaign)
     return CampaignOut.model_validate(campaign)
+
+
+class NotificationImageOut(BaseModel):
+    id: uuid.UUID
+    url: str
+    width: int
+    height: int
+    bytes: int
+
+
+@router.put("/images", response_model=NotificationImageOut, status_code=201)
+async def upload_image(
+    admin: MarketingManager,
+    session: DbSession,
+    file: Annotated[UploadFile, File(description="JPEG أو PNG أو WebP حتى ٨ م.ب")],
+) -> NotificationImageOut:
+    """**صورةُ الإشعار** (أمرُ المالك ١٠/١٢ الثالث/ب/٦) — تُضغط وتُحفظ وتُعاد برابطها العامّ؛ تُربط بالحملة عند إنشائها (`image_id`).
+
+    `PUT` كرفع الوثائق ورسوم المركبات — بابُ الرفع في اللوحة (`client.upload`) واحدٌ لكلِّ ملفّ."""
+    from app.services import notification_images
+
+    data = await file.read(notification_images.MAX_UPLOAD_BYTES + 1)
+    stored = await anyio.to_thread.run_sync(notification_images.ingest, data)
+    await audit.record(
+        session,
+        actor=admin,
+        action=AuditAction.CREATE,
+        entity_type="notification_image",
+        entity_id=stored.id,
+        details={"width": stored.width, "height": stored.height, "bytes": stored.size},
+    )
+    await session.commit()
+    return NotificationImageOut(
+        id=stored.id, url=notification_images.public_url(stored.id), width=stored.width, height=stored.height, bytes=stored.size
+    )
 
 
 @router.post("/audience-count", response_model=AudienceCountOut)

@@ -505,7 +505,40 @@ export const createCampaign = (payload: {
   /** **من «إرسال إشعار» في الرئيسيّة** (§١٤٣) */
   audience_filter?: import("@/api/types").QuickFilter | null;
   link?: string | null;
+  /** **صورةُ الإشعار** (ب/٦) — من `uploadNotificationImage` */
+  image_id?: string | null;
 }) => api.post<Campaign>("/admin/campaigns", payload);
+
+/** **صورةُ الإشعار** (أمرُ المالك ١٠/١٢ الثالث/ب/٦) — تُضغط في الخادم (JPEG ≤ ٣٠٠ ك.ب، ≤ ١٢٠٠ بكسل) وتعود برابطها العامّ */
+export const uploadNotificationImage = (file: File, options?: UploadOptions) =>
+  upload<import("@/api/types").NotificationImage>("/admin/campaigns/images", file, options);
+
+// ── **قوالبُ الإشعارات** (أمرُ المالك ١٠/١٢ الثالث/ب/٥) — وكلُّ تغييرٍ مُدقَّقٌ في الخادم
+type TemplateTopic = import("@/api/types").NotificationTemplateTopic;
+type TemplateRow = import("@/api/types").NotificationTemplate;
+export const listNotificationTemplates = (country: CountryCode) =>
+  api.get<TemplateTopic[]>("/admin/notification-templates", { query: { country } });
+export const addTemplateTopic = (country: CountryCode, nameAr: string) =>
+  api.post<TemplateTopic>("/admin/notification-templates/topics", { country_code: country, name_ar: nameAr });
+export const editTemplateTopic = (id: string, patch: { name_ar?: string; hidden?: boolean }) =>
+  api.patch<TemplateTopic>(`/admin/notification-templates/topics/${id}`, patch);
+export const removeTemplateTopic = (id: string) => api.del<void>(`/admin/notification-templates/topics/${id}`);
+export const orderTemplateTopics = (country: CountryCode, ids: string[]) =>
+  api.put<void>("/admin/notification-templates/topics/order", { country_code: country, ids });
+export const addNotificationTemplate = (payload: {
+  topic_id: string;
+  role: import("@/api/types").TemplateRole;
+  title: string;
+  body: string;
+  link?: string | null;
+}) => api.post<TemplateRow>("/admin/notification-templates", payload);
+export const editNotificationTemplate = (
+  id: string,
+  patch: Partial<Pick<TemplateRow, "topic_id" | "role" | "title" | "body" | "link" | "hidden">>,
+) => api.patch<TemplateRow>(`/admin/notification-templates/${id}`, patch);
+export const removeNotificationTemplate = (id: string) => api.del<void>(`/admin/notification-templates/${id}`);
+export const orderNotificationTemplates = (topicId: string, ids: string[]) =>
+  api.put<void>("/admin/notification-templates/order", { topic_id: topicId, ids });
 
 /** **كم ستصل؟** (§١٤٣) — عددٌ لا أسماء، بشروط الإرسال نفسِها */
 export const audienceCount = (payload: {
@@ -3336,6 +3369,9 @@ export const setDriverCity = (driverId: string, cityId: string) =>
   api.put<unknown>(`/admin/drivers/${driverId}/city`, { city_id: cityId });
 export const listAdminCities = (country: CountryCode) =>
   api.get<import("@/api/types").AdminCity[]>("/admin/catalog/cities", { query: { country } });
+/** **ملخّصُ المدن** (أ/٢-د) — كم راكباً وكابتناً بمدينةٍ وبلا مدينة */
+export const adminCitiesSummary = (country: CountryCode) =>
+  api.get<import("@/api/types").AdminCitySummary>("/admin/catalog/cities/summary", { query: { country } });
 export const addAdminCity = (body: CityBody & { country_code: CountryCode; governorate: string; name_ar: string }) =>
   api.post<import("@/api/types").AdminCity>("/admin/catalog/cities", body);
 export const editAdminCity = (id: string, body: CityBody) =>
@@ -3437,6 +3473,9 @@ export const listFounders = (query: { country?: CountryCode; q?: string; wall?: 
 export const getFounderSettings = (country: CountryCode) =>
   api.get<import("@/api/types").FounderSettings>("/admin/founders/settings", { query: { country } });
 /** **إعداداتُ دولةٍ واحدة** (§١٤٤-ب) — للمالك وحده */
+/** **مفتاحُ «كباتن المؤسِّسين»** — يُظهر أزرارَ المؤسِّس في تطبيق الكابتن أو يخفيها؛ لا مالَ فيه، ومُدقَّق */
+export const setFoundersEnabled = (country: CountryCode, enabled: boolean) =>
+  api.put<import("@/api/types").FounderSettings>("/admin/founders/settings/enabled", { enabled }, { query: { country } });
 export const saveFounderSettings = (country: CountryCode, body: { max_founders: number | null; ends_on: string }) =>
   api.put<import("@/api/types").FounderSettings>("/admin/founders/settings", body, { query: { country } });
 

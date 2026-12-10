@@ -123,6 +123,33 @@ async def cities(session: AsyncSession, country: CountryCode, *, include_hidden:
     return list((await session.scalars(query.order_by(City.sort_order, City.name_ar))).all())
 
 
+async def city_from_point(session: AsyncSession, country: CountryCode, lat: float, lng: float) -> City | None:
+    """**مدينةُ نقطةٍ في دولةٍ** (أمرُ المالك ١٠/١٢ الثالث/أ/٢-ب) — لملء حقل المدينة من موقع الجهاز، **والنقطةُ لا تُحفظ** (لا صفَّ ولا سجلّ):
+    أوّلاً دائرةُ المدينة المرسومة إن وُجدت (`surcharges.city_at`)، وإلا عنوانُ النقطة (`maps.reverse`) يُطابَق بأسماء مدن الدولة الظاهرة —
+    **أطولُ اسمٍ يقع في مقطعٍ من العنوان** (فـ«عين الباشا» لا تُقرأ «الباشا»). ولا تطابقَ ⇐ `None` فيختار المستخدمُ بيده."""
+    from app.services import maps, surcharges
+
+    city, _drawn = await surcharges.city_at(session, country, lat, lng)
+    if city is not None:
+        return city
+    try:
+        address, _provider = await maps.reverse(session, country, lat, lng)
+    except Exception:  # noqa: BLE001 — مزوّدٌ غائب ⇐ اختيارٌ يدويّ لا خطأ
+        return None
+    if not address:
+        return None
+    parts = [normalize(part) for part in re.split(r"[،,]", address) if part.strip()]
+    best: City | None = None
+    best_len = 0
+    for row in await cities(session, country):
+        for name in {normalize(row.name_ar), normalize(row.name_en or "")}:
+            if len(name) < 3 or len(name) <= best_len:
+                continue
+            if any(part == name or name in part for part in parts):
+                best, best_len = row, len(name)
+    return best
+
+
 async def city_for(session: AsyncSession, city_id: uuid.UUID, country: CountryCode) -> City | None:
     """مدينةٌ ظاهرةٌ **في دولة صاحبها** — وإلا `None` (مدينةُ دولةٍ أخرى لا تُختار)."""
     city = await session.get(City, city_id)

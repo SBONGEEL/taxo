@@ -113,6 +113,9 @@ class NotificationCampaign(UUIDMixin, TimestampMixin, Base):
     audience_filter: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     #: **شاشةٌ في التطبيق تفتحها النقرة** (§١٤٣) — من قائمةٍ مغلقة (`campaigns.LINKS`)؛ فارغٌ: الرئيسيّة
     link: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    #: **صورةُ الإشعار** (أمرُ المالك ١٠/١٢ الثالث/ب/٦) — معرّفُ صورةٍ مضغوطةٍ رُفعت من اللوحة (`notification_images.ingest`)؛ تُرسم
+    #: صورةً كبيرةً في إشعار أندرويد وفي صفّ صندوق الوارد. **ولا شيءَ فيها سرّ**: إعلانٌ يصل آلافاً، وبابُها عامٌّ ليجلبها النظام
+    image_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)
     #: **لا تصل إلا أجهزةً غلافُها يحمل الودجاتِ الجديدة** (`device_tokens.shell_widgets`، الترحيلة `0185`) — حملةُ
     #: «جديد: ودجات TAXO لشاشتك» وحدَها اليوم، ويُنشئها مفتاحُ `widgets_announce`
     widgets_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")

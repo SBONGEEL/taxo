@@ -34,6 +34,8 @@ class CampaignCreate(BaseModel):
     #: **من «إرسال إشعار» في الرئيسيّة** (§١٤٣)
     audience_filter: QuickFilter | None = None
     link: str | None = Field(default=None, max_length=48)
+    #: **صورةُ الإشعار** (ب/٦) — معرّفُ ما رُفع بـ`POST /admin/campaigns/images`
+    image_id: uuid.UUID | None = None
 
 
 class AudienceCountIn(BaseModel):
@@ -75,6 +77,7 @@ class CampaignOut(BaseModel):
     activity: str | None = None
     audience_filter: dict | None = None
     link: str | None = None
+    image_id: uuid.UUID | None = None
 
 
 class DeliveryOut(BaseModel):

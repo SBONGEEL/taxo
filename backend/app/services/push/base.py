@@ -70,6 +70,9 @@ class PushMessage:
     #: **ما يُضاف إلى `data` حين تُرسل بياناتٍ وحدَها** — عمرُ الرنين مثلاً: **الأقدمُ يصله ما يصله اليومَ حرفاً**،
     #: والجهازُ الذي يرسم بنفسه يحتاج ما يرسم به.
     native_data: dict[str, str] = field(default_factory=dict)
+    #: **صورةٌ كبيرةٌ في الإشعار** (أمرُ المالك ١٠/١٢ الثالث/ب/٦) — رابطٌ عامٌّ يجلبه النظامُ بلا جلسة (`notification_images.public_url`)؛
+    #: أندرويد يرسمه BigPicture، وiOS يحتاج امتدادَ خدمة الإشعارات ليرسمه
+    image_url: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

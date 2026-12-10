@@ -208,6 +208,8 @@ export const GROUPS: NavGroup[] = [
       // **صفحاتُ التحفيز** (البند ٣-ب، ٢٠٢٦-١٢-٠٧) — كانت داخل «الإشعارات الجماعية»؛ وللمشرف العامّ كما كانت
       // **«التسويق» مجموعةٌ واحدة** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ١٢) — بصلاحيّة «التسويق» لا بالدور (البند ١٣)
       { label: "الحملات والإشعارات الجماعيّة", icon: "campaign", to: "/campaigns", permission: MARKETING, marketing: true, hub: "marketing" },
+      // **قوالبُ الإشعارات** (أمرُ المالك ١٠/١٢ الثالث/ب/٥) — بصلاحيّة «إرسال إشعار» نفسِها
+      { label: "قوالب الإشعارات", icon: "edit_note", to: "/notification-templates", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "الجمهور", icon: "groups", to: "/audience", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "العروض والكوبونات", icon: "confirmation_number", to: "/promo-codes", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "الإحالات", icon: "share", to: "/referrals", permission: MARKETING, marketing: true, hub: "marketing" },

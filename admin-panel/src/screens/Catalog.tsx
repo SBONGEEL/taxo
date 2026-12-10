@@ -18,10 +18,11 @@ import {
   editAdminCity,
   editAdminMake,
   editAdminModel,
+  adminCitiesSummary,
   listAdminCities,
   listAdminVehicles,
 } from "@/api/endpoints";
-import type { AdminCity, AdminVehicleMake, AdminVehicleModel } from "@/api/types";
+import type { AdminCity, AdminCitySummary, AdminVehicleMake, AdminVehicleModel } from "@/api/types";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, SuccessNote } from "@/components/ui/Feedback";
@@ -55,6 +56,8 @@ export function CatalogScreen() {
 function Cities() {
   const { country } = useCountry();
   const [rows, setRows] = useState<AdminCity[] | null>(null);
+  // **المستخدمون حسب المدينة** (أمرُ المالك ١٠/١٢ الثالث/أ/٢-د) — المدينةُ للإحصاء والحملات لا لنطاق العمل
+  const [summary, setSummary] = useState<AdminCitySummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,6 +68,7 @@ function Cities() {
   const load = useCallback(async () => {
     try {
       setRows(await listAdminCities(country));
+      adminCitiesSummary(country).then(setSummary).catch(() => setSummary(null));
     } catch (caught) {
       setError(message(caught));
       setRows([]);
@@ -128,8 +132,30 @@ function Cities() {
         </Button>
       </form>
 
+      {summary ? (
+        <dl className="ad-cap-reminder-stats mb-12" data-testid="city-summary">
+          <div>
+            <dt>ركّابٌ اختاروا مدينة</dt>
+            <dd>{digits(String(summary.riders_with_city))}</dd>
+          </div>
+          <div>
+            <dt>ركّابٌ بلا مدينة بعد</dt>
+            <dd>{digits(String(summary.riders_without_city))}</dd>
+          </div>
+          <div>
+            <dt>كباتنُ اختاروا مدينة</dt>
+            <dd>{digits(String(summary.captains_with_city))}</dd>
+          </div>
+          <div>
+            <dt>كباتنُ بلا مدينة بعد</dt>
+            <dd>{digits(String(summary.captains_without_city))}</dd>
+          </div>
+        </dl>
+      ) : null}
       <p className="ad-tone-muted mb-8">
-        {rows === null ? "…" : `${digits(String(rows.length))} مدينة — والمخفيّةُ لا تُعرض للاختيار ويبقى من اختارها عليها`}
+        {rows === null
+          ? "…"
+          : `${digits(String(rows.length))} مدينة — للإحصاء واستهداف الإشعارات والحملات، لا لنطاق العمل. والمخفيّةُ لا تُعرض للاختيار ويبقى من اختارها عليها`}
       </p>
       <div className="ad-card divide-y">
         {(rows ?? []).map((city) => (
@@ -138,6 +164,7 @@ function Cities() {
               <span className="min-w-[140px] font-semibold">{city.name_ar}</span>
               <span className="ad-tone-muted min-w-[120px]">{city.governorate}</span>
               <span className="ad-tone-muted min-w-[90px]">{digits(String(city.drivers))} كابتن</span>
+              <span className="ad-tone-muted min-w-[90px]">{digits(String(city.riders ?? 0))} راكب</span>
               {!city.active ? <span className="ad-tone-muted">مخفيّة</span> : null}
             </span>
             <span className="ad-cat-city-acts">
@@ -164,8 +191,8 @@ function Cities() {
             <Button
               type="button"
               variant="danger"
-              disabled={busy || city.drivers > 0}
-              title={city.drivers > 0 ? "عليها كباتن — أخفِها بدل حذفها" : undefined}
+              disabled={busy || city.drivers > 0 || (city.riders ?? 0) > 0}
+              title={city.drivers > 0 || (city.riders ?? 0) > 0 ? "اختارها مستخدمون — أخفِها بدل حذفها" : undefined}
               onClick={() => void run(() => deleteAdminCity(city.id), `حُذفت «${city.name_ar}»`)}
             >
               حذف

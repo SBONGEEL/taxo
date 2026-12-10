@@ -7,10 +7,12 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel
 
-from app.core.deps import DbSession
+from app.core import rate_limit
+from app.core.deps import DbSession, RedisDep, client_ip
+from app.core.exceptions import RateLimited
 from app.models.enums import CountryCode
 from app.services import catalog
 
@@ -70,3 +72,31 @@ async def list_vehicles(session: DbSession, country: CountryCode | None = None) 
         )
         for row in rows
     ]
+
+
+class LocatedCityOut(BaseModel):
+    city_id: uuid.UUID
+    name_ar: str
+    name_en: str | None
+
+
+@router.get("/cities/locate", response_model=LocatedCityOut | None)
+async def locate_city(
+    request: Request,
+    session: DbSession,
+    redis: RedisDep,
+    country: CountryCode,
+    lat: float = Query(ge=-90, le=90),
+    lng: float = Query(ge=-180, le=180),
+) -> LocatedCityOut | None:
+    """**أيُّ مدينةٍ هنا؟** (أمرُ المالك ١٠/١٢ الثالث/أ/٢-ب) — تقترح على الحقل مدينةً من الدولة المطلوبة وحدَها، **ولا يُحفظ شيء**: لا
+    النقطةُ ولا المدينة؛ الحفظُ بيد المستخدم بعدها (`PUT /account/city` أو `/drivers/me/city` أو التسجيل). ولا مدينةَ تطابق ⇐ `null`.
+    **بلا هويّة كبقيّة الكتالوج** (التسجيلُ يسأل قبل الحساب) — **وبسقفٍ لكلِّ عنوان IP** فلا يصير بابَ عناوينَ مجّانيّاً."""
+    limit = await rate_limit.hit(redis, f"city-locate:{client_ip(request)}", limit=20, window_seconds=3600)
+    if not limit.allowed:
+        raise RateLimited(retry_after=limit.retry_after)
+    city = await catalog.city_from_point(session, country, lat, lng)
+    await session.commit()
+    if city is None:
+        return None
+    return LocatedCityOut(city_id=city.id, name_ar=city.name_ar, name_en=city.name_en)

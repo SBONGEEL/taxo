@@ -19,7 +19,7 @@ import { ApiError } from "@/api/client";
 import { checkSignupPhone, registerAccount, startSignupChallenge, uploadDocument } from "@/api/endpoints";
 import { forgetSource, pendingSource } from "@/lib/source";
 import { rememberAddRole } from "@/lib/add-role";
-import { CityField, useCities } from "@/components/city/CityField";
+import { CityField, useCities, useDetectedCity } from "@/components/city/CityField";
 import { deviceId } from "@/lib/device";
 import { riderInstalled } from "@/lib/switch-app";
 import type { OtpChannel } from "@/api/types";
@@ -119,6 +119,8 @@ export function RegisterScreen() {
   const entry = config?.countries.find((item) => item.country_code === country);
   const cityState = useCities(country);
   const cities = cityState.cities;
+  // **من موقع الجهاز إن كان الإذنُ ممنوحاً** (أ/٢-ب) — يملأ الفارغَ وحدَه ويبقى يُغيَّر باليد
+  const cityLocating = useDetectedCity(country, cityState, !city, setCity);
   const method = entry?.verification ?? config?.auth.verification ?? "none";
   const otpLength = entry?.otp_length ?? config?.auth.otp_length ?? null;
   // **ولا رقمَ بلا مفتاحٍ منشور** (`usePhoneCountry`): بمفتاحٍ فارغٍ يُبنى
@@ -365,7 +367,7 @@ export function RegisterScreen() {
               htmlFor="city"
               error={touched && !city && !cityState.failed ? tr("اختر مدينتك من القائمة.") : null}
             >
-              <CityField id="city" state={cityState} value={city || null} invalid={touched && !city && !cityState.failed} onChange={setCity} />
+              <CityField id="city" state={cityState} value={city || null} locating={cityLocating} invalid={touched && !city && !cityState.failed} onChange={setCity} />
             </AuthBlock>
 
             {/* **رمزُ الدعوة — اختياريّ**: من دعاه زميلٌ يكتب رمزَه، فتُسند الدعوةُ وتُستحقّ مكافأتُها */}

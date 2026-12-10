@@ -19,7 +19,7 @@ import type { UserNotification } from "@/api/types";
 import { EmptyNote, ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { useGoBack } from "@/lib/back";
 import { destinationFor } from "@/lib/notification-route";
-import { composeBody } from "@/lib/notification-text";
+import { composeBody, notificationImage } from "@/lib/notification-text";
 import { DISPLAY_LOCALE } from "@/lib/utils";
 
 import "@/taxo2";
@@ -213,6 +213,9 @@ export function NotificationsT2Screen() {
                       </span>
                     </span>
                     <span className="t2-row-body">{composeBody(entry) ?? entry.body}</span>
+                    {notificationImage(entry) ? (
+                      <img className="t2-row-image" src={notificationImage(entry)!} alt="" loading="lazy" decoding="async" />
+                    ) : null}
                   </span>
                 </button>
               );

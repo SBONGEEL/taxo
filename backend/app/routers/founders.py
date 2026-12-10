@@ -66,6 +66,10 @@ async def verify_certificate(code: str, session: DbSession) -> VerifyOut:
 async def get_seats(session: DbSession, country: CountryCode = CountryCode.JO) -> SeatsOut:
     """**مقاعدُ الدولة** — والأردنُّ افتراضاً لما يرسله تطبيقٌ أقدمُ بلا دولة."""
     value = await founders.seats(session, country)
+    # **المفتاحُ مطفأ** (أ/٣): سطرُ المقاعد لا يُرسم في تطبيق الكابتن — والترقيمُ نفسُه لا يتوقّف
+    if not (await founders.get_settings(session, country)).enabled:
+        await session.commit()
+        return SeatsOut(open=False, remaining=value.remaining, max_founders=value.max_founders, ends_on=value.ends_on)
     return SeatsOut(open=value.open, remaining=value.remaining, max_founders=value.max_founders, ends_on=value.ends_on)
 
 
