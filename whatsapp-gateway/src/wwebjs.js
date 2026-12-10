@@ -16,6 +16,7 @@
 "use strict";
 
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 
 const { logger, MESSAGE } = require("./session");
@@ -24,6 +25,52 @@ const ACK_TIMEOUT_MS = 15_000;
 const QR_TTL_SECONDS = 60;
 // مهلةُ ما بين سقوطٍ وإعادة — المتصفّحُ ثقيل، فلا يُعاد في ثانيتين
 const RESTART_DELAY_MS = 15_000;
+
+/** **أقفالُ Chromium البائتة** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٣): المتصفّحُ يكتب في جذر الملفّ الشخصيّ ثلاثةَ روابطَ رمزيّة
+ *  (`SingletonLock` = «المضيف-الرقم»، و`SingletonCookie`، و`SingletonSocket`) ويحذفها حين يُغلق **بسلام**. حاويةٌ أُعيد إنشاؤها
+ *  أو متصفّحٌ قُتل يتركها، **فيرفض Chromium التالي البدءَ** («Code 21 … profile appears to be in use by another Chromium process on
+ *  another computer») — وقع على الإنتاج والمحرّكُ لا يعمل.
+ *
+ *  **فتُزال الثلاثةُ وحدَها قبل كلِّ بدء** — لا الجلسةُ ولا ملفّاتُ الاعتماد (`Default/`، `Local State`… لا تُمسّ) — **إلا إذا
+ *  أشار القفلُ إلى متصفّحٍ حيٍّ على هذا المضيف نفسِه**: حينها لا يُمسّ شيء. وهي روابطُ لا بيانات: حذفُها لا يُفقد ربطاً. */
+const CHROMIUM_LOCKS = ["SingletonLock", "SingletonCookie", "SingletonSocket"];
+
+function processAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error?.code === "EPERM";
+  }
+}
+
+/** يعيد أسماءَ ما أُزيل — `[]` إن لم يكن شيءٌ أو كان القفلُ لمتصفّحٍ حيّ. */
+function clearStaleChromiumLocks(profileDir, { hostname = os.hostname(), alive = processAlive } = {}) {
+  let owner = null;
+  try {
+    owner = fs.readlinkSync(path.join(profileDir, "SingletonLock"));
+  } catch {
+    owner = null;
+  }
+  const match = owner ? /^(.*)-(\d+)$/.exec(owner) : null;
+  if (match && match[1] === hostname && alive(Number(match[2]))) return [];
+  const removed = [];
+  for (const name of CHROMIUM_LOCKS) {
+    const file = path.join(profileDir, name);
+    try {
+      fs.lstatSync(file);
+    } catch {
+      continue;
+    }
+    try {
+      fs.unlinkSync(file);
+      removed.push(name);
+    } catch {
+      // لا صلاحيةَ أو سباق — يبقى، ويقول Chromium ما يقول
+    }
+  }
+  return removed;
+}
 
 class WebJsSession {
   constructor({ authDir }) {
@@ -72,6 +119,9 @@ class WebJsSession {
     try {
       const { Client, LocalAuth } = require("whatsapp-web.js");
       fs.mkdirSync(this._authDir, { recursive: true });
+      // **لا متصفّحَ لنا الآن** (`_client` فارغ) — فما بقي من أقفالٍ بائتةٌ إلا أن يكون لمتصفّحٍ حيٍّ على هذا المضيف
+      const removed = clearStaleChromiumLocks(path.join(this._authDir, "session-taxo"));
+      if (removed.length) logger.warn({ engine: this.engine, removed }, "أُزيلت أقفالُ Chromium بائتةٌ قبل البدء — الجلسةُ لم تُمسّ");
       const client = new Client({
         authStrategy: new LocalAuth({ dataPath: this._authDir, clientId: "taxo" }),
         puppeteer: {
@@ -95,6 +145,8 @@ class WebJsSession {
         this._qr = qr;
         this._qrAt = Date.now();
         this._state = "awaiting_qr";
+        // **رمزٌ جديد = المتصفّحُ بدأ وواتساب ويب أجاب** — فخطأُ بدءٍ سابقٍ لم يعد حالاً، وكانت اللوحةُ تعرضه بجانب رمزٍ صالح (١٠/١٢)
+        this._lastError = null;
         logger.warn({ engine: this.engine }, "امسح رمزَ الربط من واتساب › الأجهزة المرتبطة");
       }));
       client.on("ready", mine(() => {
@@ -265,4 +317,4 @@ class WebJsSession {
   }
 }
 
-module.exports = { WebJsSession };
+module.exports = { WebJsSession, clearStaleChromiumLocks };

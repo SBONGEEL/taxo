@@ -54,7 +54,7 @@ import { Icon, Wordmark } from "@/taxo2";
  * الرئيسيّتان جلدَ لوحة الإعلانات (`components/home/AdBoard.tsx`) — **فنُقل وجهُه إلى `BannerPreview` أدناه** (البلاطةُ والعنوانُ والنصُّ
  * و«التفاصيل»)، بأصناف `taxo2` نفسِها المنسوخة في اللوحة.
  */
-export const CARD_FINGERPRINT = "23e3e797e114b271";
+export const CARD_FINGERPRINT = "fdc6884a1f8a0a0b";
 
 /** ## ولمَ لا معاينةَ لشريحة عرض الاشتراك (2026-09-07)
  *
@@ -110,6 +110,7 @@ export function TilesPreview({ tiles }: { tiles: ServiceTileRow[] }) {
 
 export function BannerPreview({ banner }: { banner: PromoBannerRow }) {
   const [image, setImage] = useState<string | null>(null);
+  const [ratio, setRatio] = useState(2.69);
 
   useEffect(() => {
     let cancelled = false;
@@ -141,17 +142,32 @@ export function BannerPreview({ banner }: { banner: PromoBannerRow }) {
         <span className="t2-ad-head-title">لك اليوم</span>
       </div>
       <div className="t2-ad">
-        <div className="t2-ad-body">
-          <div className={`t2-ad-tile ${banner.headline ? "accent" : "ink"}`} aria-hidden="true">
-            {banner.headline ? (
-              <span className="t2-ad-tile-big" dir="ltr">
-                {banner.headline}
-              </span>
-            ) : (
-              <Wordmark size={26} cross="var(--t2-accent)" />
-            )}
-            {image ? <img src={image} alt="" className="t2-ad-tile-img" /> : null}
-          </div>
+        {/* **وبصورةٍ: إطارٌ بعرض البطاقة بنسبتها الحقيقيّة** (أمرُ المالك ١٠/١٢، البند ٥) — كما في التطبيقين، لا بلاطةٌ تقصّها */}
+        <div className={image ? "t2-ad-body media" : "t2-ad-body"}>
+          {image ? (
+            <div className="t2-ad-media" style={{ aspectRatio: String(Math.min(Math.max(ratio, 1.2), 3.2)) }}>
+              <img src={image} alt="" aria-hidden="true" className="t2-ad-media-bg" />
+              <img
+                src={image}
+                alt=""
+                className="t2-ad-media-img"
+                onLoad={(event) => {
+                  const { naturalWidth: w, naturalHeight: h } = event.currentTarget;
+                  if (w > 0 && h > 0) setRatio(w / h);
+                }}
+              />
+            </div>
+          ) : (
+            <div className={`t2-ad-tile ${banner.headline ? "accent" : "ink"}`} aria-hidden="true">
+              {banner.headline ? (
+                <span className="t2-ad-tile-big" dir="ltr">
+                  {banner.headline}
+                </span>
+              ) : (
+                <Wordmark size={26} cross="var(--t2-accent)" />
+              )}
+            </div>
+          )}
           <div className="t2-ad-text">
             <span className="t2-ad-title">{banner.title}</span>
             {banner.body ? <span className="t2-ad-sub">{banner.body}</span> : null}

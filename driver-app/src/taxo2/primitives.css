@@ -639,20 +639,24 @@ html.dark .t2-nav-dot { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
 }
 
 /* ── لوحةُ الإعلانات «لك اليوم» (لوحةُ v43، `AdBoard`) — جلدُ `PromoBanners` في الرئيسيّتين ─────────────────────────────── */
+/* **«لك اليوم» سطرٌ واحدٌ والشرطاتُ تنكمش لا هو** (البند ٥): كانت كلُّ شرطةٍ ٤٤ بكسلاً — خمسَ عشرةَ لافتةً = ٦٦٠ على شاشةٍ ٣٦٠،
+ * فانكسر العنوانُ سطرين واصطدم بها. والعدّادُ «٣ من ١٥» في ذيل البطاقة كما كان. */
 .t2-ad-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   min-height: 44px;
   margin-top: 4px;
 }
-.t2-ad-head-title { font-size: 16px; font-weight: 600; color: var(--t2-text); }
-.t2-ad-segs { display: flex; gap: 2px; }
+.t2-ad-head-title { flex-shrink: 0; font-size: 16px; font-weight: 600; color: var(--t2-text); white-space: nowrap; }
+.t2-ad-segs { display: flex; flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .t2-ad-seg {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 44px;
+  width: 16px;
   height: 44px;
   padding: 0;
   border: none;
@@ -663,13 +667,18 @@ html.dark .t2-nav-dot { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
 .t2-ad-seg::before {
   content: "";
   display: block;
-  width: 8px;
-  height: 8px;
-  border-radius: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 7px;
   background: var(--t2-line);
   transition: width 240ms ease, background-color 240ms ease;
 }
-.t2-ad-seg.on::before { width: 28px; background: var(--t2-text); }
+.t2-ad-seg.on { width: 30px; }
+.t2-ad-seg.on::before { width: 22px; background: var(--t2-text); }
+/* **وأكثرُ من عشر**: أضيقُ — خمسَ عشرةَ تبقى سطراً بجانب العنوان على ٣٦٠ */
+.t2-ad-segs:has(> :nth-child(11)) .t2-ad-seg:not(.on) { width: 11px; }
+.t2-ad-segs:has(> :nth-child(11)) .t2-ad-seg::before { width: 6px; height: 6px; }
+.t2-ad-segs:has(> :nth-child(11)) .t2-ad-seg.on::before { width: 20px; }
 .t2-ad {
   margin-bottom: 12px;
   overflow: hidden;
@@ -702,13 +711,38 @@ html.dark .t2-ad { box-shadow: none; border: 1px solid var(--t2-line); }
 .t2-ad-tile.ink { background: var(--t2-text); color: var(--t2-surface); }
 html.dark .t2-ad-tile.ink { background: var(--t2-sunken); color: var(--t2-text); }
 .t2-ad-tile.soft { background: var(--t2-accent-soft); color: var(--t2-accent-text); }
-.t2-ad-tile-img {
+/* **صورةُ الإعلان إطارٌ بنسبتها** (البند ٥) — فوق العنوان بعرض البطاقة، و`contain` فلا مطَّ ولا قصّ */
+.t2-ad-body.media { flex-direction: column; gap: 12px; min-height: 0; }
+.t2-ad-media {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--t2-sunken);
+}
+.t2-ad-media-bg {
   position: absolute;
-  inset: 0;
+  inset: -16px;
+  width: calc(100% + 32px);
+  height: calc(100% + 32px);
+  object-fit: cover;
+  filter: blur(16px) saturate(1.15);
+  opacity: 0.5;
+}
+.t2-ad-media-img {
+  position: relative;
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
+.t2-ad-body.media .t2-ad-text { gap: 4px; padding-top: 0; }
+.t2-ad-body.media .t2-ad-title { font-size: 18px; }
+.t2-ad-body.media .t2-ad-sub { line-height: 1.5; -webkit-line-clamp: 2; }
+/* **الشرائحُ بطولٍ واحد والذيلُ في القاع** — كانت كلُّ شريحةٍ بطول محتواها فيعلو ذيلُ القصيرة ويبقى تحته فراغ */
+.t2-ad > .flex { align-items: stretch; }
+.t2-ad > .flex > div { display: flex; flex-direction: column; }
+.t2-ad > .flex > div > .t2-ad-body { flex: 1 0 auto; }
 .t2-ad-tile-big {
   font-family: var(--t2-font-num);
   font-size: 30px;

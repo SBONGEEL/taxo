@@ -9,7 +9,9 @@
  * **ونسخةٌ واحدةٌ في التطبيقين** (`components/home/AdBoard.tsx`)، **والرسمُ في `taxo2/primitives.css`** (`t2-ad`).
  */
 
-import { BannerImage, isOpenable, type PromoSkin, type Slide } from "@/components/home/PromoBanners";
+import { useState } from "react";
+
+import { isOpenable, useBannerImage, type PromoSkin, type Slide } from "@/components/home/PromoBanners";
 import { tr } from "@/lib/i18n";
 import { currencyLabel, formatAmount } from "@/lib/utils";
 
@@ -18,12 +20,21 @@ import { Icon, Wordmark } from "@/taxo2";
 /** ألوانُ البلاطة بالتناوب كما في اللوحة: برتقاليّ · حبريّ · برتقاليٌّ خفيف */
 const TONES = ["accent", "ink", "soft"] as const;
 
+/** **نسبةُ إطار الصورة** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٥): صورُ الإعلانات الحيّة كلُّها عريضةٌ ٢٫٦٩:١ (٢٠٥٦×٧٦٥ و١٢٨٠×٤٧٦، قِيس على
+ *  الإنتاج) **وكانت تُقصّ في بلاطةٍ طوليّة ١٠٤×١٢٤** فلا يظهر منها إلا سُدسُها. فالصورةُ إطارٌ بعرض البطاقة **بنسبتها الحقيقيّة**
+ *  (تُقرأ عند التحميل، وهذه قبلها)، و`contain` داخله فلا مطَّ ولا قصّ — وما خرج عن الحدّين (طوليّةٌ أو شريطٌ رفيع) يُحاط بخلفيّته. */
+const MEDIA_RATIO = 2.69;
+const MEDIA_MIN = 1.2;
+const MEDIA_MAX = 3.2;
+
 function AdFace({ slide, loadImage, at }: { slide: Slide; loadImage: boolean; at: { index: number; count: number } }) {
   // **الشعارُ على البلاطة الحبريّة** كما في اللوحة — على البرتقاليّ يغيب خطُّ الـX البرتقاليّ
   const logo = slide.kind === "banner" && !slide.banner.headline;
   const tone = logo ? "ink" : TONES[at.index % TONES.length];
   const opens = isOpenable(slide);
   const counted = at.count > 1;
+  const src = useBannerImage(slide.kind === "banner" ? slide.banner.id : "", loadImage && slide.kind === "banner");
+  const [ratio, setRatio] = useState(MEDIA_RATIO);
   let tile, kicker, title, sub;
   if (slide.kind === "offer") {
     const { offer } = slide;
@@ -58,8 +69,6 @@ function AdFace({ slide, loadImage, at }: { slide: Slide; loadImage: boolean; at
         ) : (
           <Wordmark size={26} cross="var(--t2-accent)" />
         )}
-        {/* **صورةُ المشرف تملأ البلاطة** إن كانت — وتحتها الرقمُ أو الشعارُ حتى تُجلب */}
-        {loadImage ? <BannerImage bannerId={banner.id} className="t2-ad-tile-img" /> : null}
       </>
     );
     kicker = null;
@@ -68,10 +77,27 @@ function AdFace({ slide, loadImage, at }: { slide: Slide; loadImage: boolean; at
   }
   return (
     <>
-      <div className="t2-ad-body">
-        <div className={`t2-ad-tile ${tone}`} aria-hidden="true">
-          {tile}
-        </div>
+      <div className={src ? "t2-ad-body media" : "t2-ad-body"}>
+        {src ? (
+          <div className="t2-ad-media" style={{ aspectRatio: String(Math.min(Math.max(ratio, MEDIA_MIN), MEDIA_MAX)) }}>
+            {/* **الخلفيّةُ الصورةُ نفسُها مموّهةً** — تملأ ما تركه `contain` إن خرجت النسبةُ عن الحدّين */}
+            <img src={src} alt="" aria-hidden="true" className="t2-ad-media-bg" />
+            <img
+              src={src}
+              alt=""
+              className="t2-ad-media-img"
+              onLoad={(event) => {
+                const { naturalWidth: w, naturalHeight: h } = event.currentTarget;
+                if (w > 0 && h > 0) setRatio(w / h);
+              }}
+            />
+          </div>
+        ) : (
+          // **وبلا صورة: البلاطةُ برقمها أو شعارها** كما في اللوحة
+          <div className={`t2-ad-tile ${tone}`} aria-hidden="true">
+            {tile}
+          </div>
+        )}
         <div className="t2-ad-text">
           {kicker ? <span className="t2-ad-kicker">{kicker}</span> : null}
           <span className="t2-ad-title">{title}</span>

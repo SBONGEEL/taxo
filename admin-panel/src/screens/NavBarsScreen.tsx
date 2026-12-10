@@ -13,6 +13,7 @@ import { getNavBars, saveNavBar } from "@/api/endpoints";
 import type { NavBarApp, NavBarAppRow, NavBars, NavDestination } from "@/api/types";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Shell } from "@/components/Shell";
 import { useCountry } from "@/lib/country";
 import { moment } from "@/lib/format";
 import { Icon } from "@/taxo2";
@@ -126,14 +127,9 @@ export function NavBarsScreen() {
     data?.apps.find((a) => a.app === which)?.destinations.find((d) => d.key === key)?.label ?? key;
 
   return (
-    <div className="flex flex-col gap-16">
-      <header>
-        <h1 className="text-20 font-bold text-ink">أزرار الشريط العائم</h1>
-        <p className="mt-4 text-12 leading-note text-muted">
-          لكلِّ تطبيقٍ أزرارُه في هذه الدولة: أضف وبدّل واحذف ورتّب من شاشات التطبيق الحقيقيّة وحدَها. الرئيسيّةُ في الوسط دائماً، والعددُ {min}{" "}
-          أو {max}. الدولة: <b>{country}</b> (من المبدّل أعلى اللوحة).
-        </p>
-      </header>
+    <Shell title="أزرار الشريط العائم" subtitle={`لكلِّ تطبيقٍ أزرارُه في هذه الدولة: أضف وبدّل واحذف ورتّب من شاشات التطبيق الحقيقيّة وحدَها. الرئيسيّةُ في الوسط دائماً، والعددُ ${min} أو ${max}. الدولة: ${country} (من المبدّل أعلى اللوحة).`}>
+      <div className="flex flex-col gap-16">
+      {/* **داخل إطار اللوحة** (أمرُ المالك ١٠/١٢، البند ٢): كانت الشاشةُ تُرسم بلا `Shell` — بلا هوامشَ ولا قائمة، فالتصقت بالحوافّ وقُصّ ما فاض يساراً */}
 
       {error ? <p role="alert" className="rounded-12 border border-danger p-10 text-12 text-danger">{error}</p> : null}
       {notice ? <p className="rounded-12 border border-ok p-10 text-12 text-ok">{notice}</p> : null}
@@ -282,6 +278,7 @@ export function NavBarsScreen() {
           ))}
         </ul>
       </section>
-    </div>
+      </div>
+    </Shell>
   );
 }

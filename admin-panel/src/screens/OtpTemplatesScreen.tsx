@@ -5,15 +5,13 @@
  */
 
 import { OtpTemplates } from "@/components/OtpTemplates";
+import { Shell } from "@/components/Shell";
 
+/** **داخل إطار اللوحة** (أمرُ المالك ١٠/١٢، البند ٢) — كانت تُرسم بلا `Shell`: بلا قائمةٍ ولا ترويسة. */
 export function OtpTemplatesScreen() {
   return (
-    <div className="mx-auto max-w-3xl px-16 py-16">
-      <h1 className="mb-4 text-20 font-bold text-ink">قوالب رسائل الرمز</h1>
-      <p className="mb-14 text-11.5 leading-note text-muted">
-        نصٌّ واحدٌ لكل غرض، ويُطبَّق على السوقين معاً — الرقمُ والعقدُ عالميان.
-      </p>
+    <Shell title="قوالب رسائل الرمز" subtitle="نصٌّ واحدٌ لكل غرض، ويُطبَّق على السوقين معاً — الرقمُ والعقدُ عالميان.">
       <OtpTemplates />
-    </div>
+    </Shell>
   );
 }

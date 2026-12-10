@@ -22,6 +22,10 @@ import { WelcomeW1, type W1Copy } from "@/taxo2/W1";
 import { onSplashSkip, openSplashDoor, splashDoorSpan, splashInfo, splashWaitMs, type SplashWelcomeTarget } from "@/taxo2/splash/door";
 import "./welcome.css";
 
+/** بعد انتهاء حركة الافتتاحيّة: حالُ الشبكة يظهر بعد هذا ولو لم يُبلَّغ عنه، و«إعادة المحاولة» بعد الثاني (البند ١-هـ). */
+const SPLASH_GRACE_MS = 2_500;
+const SPLASH_STUCK_MS = 8_000;
+
 /** الذوبانُ إلى «التسجيل» أو «الدخول» — `welcome.css` (`.rw-host.is-leaving`). */
 const LEAVE_MS = 350;
 
@@ -75,6 +79,11 @@ export function Welcome({
 }) {
   const [phase, setPhase] = useState<Phase>(() => (reopened || !splashInfo() ? "welcome" : "splash"));
   const [ready, setReady] = useState(() => splashWaitMs() === 0);
+  // **سقفٌ صلبٌ للافتتاحيّة** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ١-هـ: «لا تحجب الافتتاحيّةُ التطبيقَ أبداً»): انتهت حركتُها والإقلاعُ لم يكتمل
+  // ⇒ **لا تبقى صامتةً** — حالُ الشبكة يظهر ولو لم يُبلِّغ عنه أحدٌ بعد (`late`)، و«إعادة المحاولة» بعد مهلةٍ أطول (`stuck`). قِيس على S21:
+  // حزمةٌ بلا خادمٍ بقيت على الافتتاحيّة بلا كلمةٍ ولا زرٍّ دقائق.
+  const [late, setLate] = useState(false);
+  const [stuck, setStuck] = useState(false);
   const [next, setNext] = useState<WelcomeNext | undefined>();
   const wait = useSplashStatus();
   const [guestBusy, setGuestBusy] = useState(false);
@@ -82,6 +91,16 @@ export function Welcome({
   const artRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<SVGSVGElement>(null);
   const opened = useRef(false);
+
+  useEffect(() => {
+    if (booted) return;
+    const lateId = window.setTimeout(() => setLate(true), splashWaitMs() + SPLASH_GRACE_MS);
+    const stuckId = window.setTimeout(() => setStuck(true), splashWaitMs() + SPLASH_STUCK_MS);
+    return () => {
+      window.clearTimeout(lateId);
+      window.clearTimeout(stuckId);
+    };
+  }, [booted]);
 
   // **الحركةُ تكتمل قبل الباب** — ولو اكتمل الإقلاعُ قبلها
   useEffect(() => {
@@ -152,7 +171,10 @@ export function Welcome({
   // تحت الافتتاحيّة لا شيء حتى يُعرف الفرع — والداخلُ لا يرى W1 أبداً. **إلا انتظارَ الشبكة** (اللوحة v53، BootStates ١–٣): انتهت
   // الحركةُ والإقلاعُ لم يكتمل ⇒ العلامةُ تبقى كاملةً في مكانها، والحالُ تحتها بنصوصها الثلاثة، والبابُ يُفتح حين يكتمل
   if (phase === "splash" || (!reopened && phase === "welcome" && (!booted || signedIn))) {
-    return !booted && ready && wait.status ? <BootWait status={wait.status} code={wait.code} /> : null;
+    const status = wait.status ?? (late ? "slow" : null);
+    return !booted && (ready || late) && status ? (
+      <BootWait status={status} code={wait.code} retry={status !== "slow" || stuck} />
+    ) : null;
   }
   return (
     <div className={["rw-host", phase === "leaving" ? "is-leaving" : ""].filter(Boolean).join(" ")}>
@@ -175,7 +197,13 @@ export function Welcome({
 
 /** **انتظارُ الشبكة تحت العلامة** (اللوحة v53، BootStates ١–٣) — «ضعيف» وحدَه بلا زرّ (يُعاد تلقائياً)، و«لا اتصال» و«متوقّفة» بـ«إعادة المحاولة»،
  *  والرمزُ الفنّيُّ القصيرُ مع «متوقّفة» وحدَها (`lib/splash.ts`). **فوق الافتتاحيّة** (`#boot` في ١٠٠) فلا يُغطّى، وبلا خلفيّة فتبقى العلامةُ ظاهرة. */
-function BootWait({ status, code }: { status: "slow" | "offline" | "unreachable"; code?: string }) {
+function BootWait({ status, code, retry }: { status: "slow" | "offline" | "unreachable"; code?: string; retry: boolean }) {
+  // **«المس للتخطّي» لا معنى له والحركةُ انتهت** — يُخفى ما دام حالُ الشبكة ظاهراً (`#boot.sp-failed`، `plugin.ts`)
+  useEffect(() => {
+    const boot = document.getElementById("boot");
+    boot?.classList.add("sp-failed");
+    return () => boot?.classList.remove("sp-failed");
+  }, []);
   return (
     <div className="t2 rw-wait" dir="rtl" role="status" aria-live="polite">
       <p className="rw-wait-text">{splashText(status)}</p>
@@ -184,7 +212,7 @@ function BootWait({ status, code }: { status: "slow" | "offline" | "unreachable"
           {code}
         </p>
       ) : null}
-      {status !== "slow" ? (
+      {retry ? (
         <button type="button" className="rw-wait-retry" onClick={retrySplash}>
           {tr("إعادة المحاولة")}
         </button>
