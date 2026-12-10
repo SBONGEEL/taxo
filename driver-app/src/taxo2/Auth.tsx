@@ -3,7 +3,7 @@
  * **عرضٌ وحدَه** (§٦٢/١٦): لا نداءَ ولا إعدادَ ولا جلسةَ هنا — الشاشةُ تملك المنطق، وهذه تملك الشكل. **فتُنسخ في التطبيقين
  * بايتاً** (`check:taxo2`) ولا تستورد شيئاً من تطبيقٍ بعينه. والمقاساتُ من اللوحة في `auth.css`.
  */
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { InputHTMLAttributes, ReactNode } from "react";
 
 import { Flag } from "./Flag";
@@ -12,15 +12,58 @@ import { Wordmark } from "./Wordmark";
 import "./auth.css"; import { tr } from "@/lib/i18n";
 import { useBackLayer } from "@/lib/back-layers";
 
-/** الصفحة — **من الحافة إلى الحافة، والمحتوى داخل المنطقة الآمنة** (§٦٢/٩). */
-export function AuthPage({ children }: { children: ReactNode }) {
+/** **أيُّ شكلٍ تلبسه الصفحة** — `v43` (لوحةُ Claude Design v43 المعتمدة: رأسٌ برتقاليٌّ وورقةٌ تحته) أو القديم. يقرؤه ما في داخلها. */
+const AuthLook = createContext<"v43" | "legacy" | null>(null);
+
+/** هل هذه الشاشةُ بشكل اللوحة المعتمدة (v43)؟ — لمن يرسم داخل `AuthPage` شيئاً يختلف بين الشكلين. */
+export function useAuthV43(): boolean {
+  return useContext(AuthLook) === "v43";
+}
+
+/** الصفحة — **من الحافة إلى الحافة، والمحتوى داخل المنطقة الآمنة** (§٦٢/٩).
+ *
+ * **شكلُ اللوحة المعتمدة** (v43، U5 — أمرُ المالك ٢٠٢٦-١٢-١٠): **رأسٌ برتقاليٌّ** (الرجوعُ والخطوةُ والعنوانُ وسطرُه، ودائرةٌ وأيقوناتُ TAXO
+ * خافتة) **وورقةٌ تحته** بزاويتين ٣٤ فيها الحقولُ والأزرار، فاتحاً وداكناً. **والورقةُ تبدأ حيث ينتهي آخرُ ما في الرأس** — يُقاس بعد الرسم
+ * ومع كلِّ تغيّرٍ في الحجم، فتصحّ كلُّ شاشةٍ أيّاً كان من يرسم عنوانها (الشاشةُ أو `VerifyCode`) بلا تغييرٍ في ترتيبها.
+ * **`legacy`**: ما ليس في اللوحة بعدُ (اختيارُ المدينة، مقدّمةُ الأذونات) يبقى بشكله حتى يُرسم ويُعتمد. **وصفحةٌ داخل صفحة** تصير محتواها وحدَه. */
+export function AuthPage({ children, legacy = false }: { children: ReactNode; legacy?: boolean }) {
+  const outer = useContext(AuthLook);
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (outer || legacy || !el) return;
+    const place = () => {
+      const heads = el.querySelectorAll<HTMLElement>(".t2-auth-top, .t2-auth-title, .t2-auth-sub");
+      const last = heads.length ? heads[heads.length - 1] : null;
+      const top = last ? last.getBoundingClientRect().bottom - el.getBoundingClientRect().top : 0;
+      el.style.setProperty("--t2-auth-sheet", `${Math.round(top)}px`);
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [outer, legacy]);
+  if (outer) return <>{children}</>;
+  if (legacy) {
+    return (
+      <AuthLook.Provider value="legacy">
+        <div className="t2 t2-night t2-auth t2-auth-mood">
+          <div className="t2-auth-body">
+            {children}
+            <AuthScenery />
+          </div>
+        </div>
+      </AuthLook.Provider>
+    );
+  }
   return (
-    <div className="t2 t2-night t2-auth t2-auth-mood">
-      <div className="t2-auth-body">
-        {children}
-        <AuthScenery />
+    <AuthLook.Provider value="v43">
+      <div ref={root} className="t2 t2-auth t2-auth-v43">
+        <div className="t2-ico-head t2-auth-headico" aria-hidden="true" />
+        <div className="t2 t2-ico t2-auth-sheet" aria-hidden="true" />
+        <div className="t2-auth-body">{children}</div>
       </div>
-    </div>
+    </AuthLook.Provider>
   );
 }
 
@@ -52,8 +95,39 @@ function AuthScenery() {
   );
 }
 
-/** الرأس: رجوعٌ دائريّ — **و«١ / ٢» ومسارُه** حين تكون الشاشةُ خطوةً من خطوات (R03 · R04). */
-export function AuthTop({ onBack, step, total }: { onBack?: () => void; step?: number; total?: number }) {
+/** **رأسُ اللوحة المعتمدة** (v43): رجوعٌ في دائرةٍ فاتحة، و«٢ من ٣» في الطرف الآخر — **وفي الخطوة الأولى نقاطٌ تحته** و`aside`
+ *  (رابطُ «تسجيل الدخول») مكانَ العدد، كما في اللوحة حرفاً. */
+export function AuthTopV43({ onBack, step, total, aside }: { onBack?: () => void; step?: number; total?: number; aside?: ReactNode }) {
+  const first = step === 1 && total;
+  return (
+    <div className="t2-auth-top">
+      {onBack ? (
+        <button type="button" className="t2-auth-back" onClick={onBack} aria-label={tr("رجوع")}>
+          <Icon name="arrow_forward" className="t2-icon-dir" />
+        </button>
+      ) : (
+        <span />
+      )}
+      {aside ? (
+        aside
+      ) : step && total && !first ? (
+        <span className="t2-auth-count">{tr("{0} من {1}", { 0: step, 1: total })}</span>
+      ) : null}
+      {first ? (
+        <div className="t2-auth-track" role="img" aria-label={tr("الخطوة {0} من {1}", { 0: step, 1: total })}>
+          {Array.from({ length: total }, (_, index) => (
+            <span key={index} className={index === 0 ? "on" : undefined} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** الرأس: رجوعٌ دائريّ — **و«١ / ٢» ومسارُه** حين تكون الشاشةُ خطوةً من خطوات (R03 · R04). وفي شكل اللوحة المعتمدة رأسُها (`AuthTopV43`). */
+export function AuthTop({ onBack, step, total, aside }: { onBack?: () => void; step?: number; total?: number; aside?: ReactNode }) {
+  const v43 = useAuthV43();
+  if (v43) return <AuthTopV43 onBack={onBack} step={step} total={total} aside={aside} />;
   return (
     <div className="t2-auth-top">
       {onBack ? (
@@ -116,10 +190,19 @@ export function AuthBlock({
   /** **التسميةُ داخل الحقل** (الأمرُ الثالثَ عشر): تبقى لقارئ الشاشة وتُخفى بصريّاً، والنائبُ يقولها */
   inside?: boolean;
 }) {
+  // **في شكل اللوحة المعتمدة التسميةُ فوق الحقل دائماً**، و«(اختياري)» بلونٍ أخفت كما هناك
+  const v43 = useAuthV43();
+  const optional = v43 ? /^(.*?)\s*(\(.+\))$/.exec(label) : null;
   return (
     <div className="t2-auth-block">
-      <label className={inside ? "t2-auth-label t2-auth-sr" : "t2-auth-label"} htmlFor={htmlFor}>
-        {label}
+      <label className={inside && !v43 ? "t2-auth-label t2-auth-sr" : "t2-auth-label"} htmlFor={htmlFor}>
+        {optional ? (
+          <>
+            {optional[1]} <span className="t2-auth-opt">{optional[2]}</span>
+          </>
+        ) : (
+          label
+        )}
       </label>
       {children}
       {error ? <AuthError message={error} /> : hint ? <p className="t2-auth-hint">{hint}</p> : null}

@@ -223,7 +223,7 @@ export function VerifyCode({
 
         <div className="t2-auth-actions">
           {/* **الإرسالُ وحدَه عند الاكتمال** — والزرُّ باقٍ لقارئ الشاشة ولـEnter، مخفيٌّ بصريّاً كالمرجع */}
-          <button type="submit" className="t2-button primary t2-auth-sr" disabled={code.length < digits || sending || checking || busy}>
+          <button type="submit" className="t2-button primary" disabled={code.length < digits || sending || checking || busy}>
             {checking || busy ? tr("لحظة…") : submitLabel}
           </button>
           {fallback ? (

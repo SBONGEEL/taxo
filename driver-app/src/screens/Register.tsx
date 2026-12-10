@@ -285,7 +285,7 @@ export function RegisterScreen() {
       <div ref={page} className="cap-auth cap-reg scr">
         <AuthPage>
           <VerifyCode
-            top={<RegisterTop onBack={() => setStep("phone")} />}
+            top={<RegisterTop n={2} onBack={() => setStep("phone")} />}
             phone={e164}
             method={method}
             otpLength={otpLength}
@@ -311,7 +311,7 @@ export function RegisterScreen() {
     return (
       <div ref={page} className="cap-auth cap-reg scr">
         <AuthPage>
-          <RegisterTop onBack={() => setStep(method === "none" ? "phone" : "verify")} />
+          <RegisterTop n={3} onBack={() => setStep(method === "none" ? "phone" : "verify")} />
           <AuthTitle title={tr("بياناتك الشخصية")} sub={tr("أدخل معلوماتك الشخصية")} />
 
           <form onSubmit={finish} className="t2-auth-form" noValidate>
@@ -410,7 +410,15 @@ export function RegisterScreen() {
     <div ref={page} className="cap-auth cap-reg scr">
       <AuthPage>
         {/* **الرجوعُ إلى الترحيب** — كالدخول: لا تاريخَ قبل التسجيل في التطبيق، فيُطلب الترحيبُ ولا يُرجَع في التاريخ */}
-        <RegisterTop onBack={() => reopenWelcome()} />
+        <RegisterTop
+          n={1}
+          onBack={() => reopenWelcome()}
+          aside={
+            <button type="button" className="t2-auth-aside" onClick={() => navigate("/login", { replace: true })}>
+              {tr("تسجيل الدخول")}
+            </button>
+          }
+        />
         <AuthTitle title={tr("رقم الهاتف")} sub={tr("أدخل رقم هاتفك للبدء بالتسجيل")} />
 
         <FounderSeatsLine seats={founderSeats} />

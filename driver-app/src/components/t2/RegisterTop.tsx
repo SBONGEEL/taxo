@@ -4,11 +4,17 @@
  *
  * **والرجوعُ يُرسم حيث له وجهةٌ وحدَها**: «المركبة» بعد فتح الحساب لا خطوةَ قبلها تُعاد — وزرٌّ لا يفعل شيئاً أسوأُ من غيابه.
  */
-import { Icon } from "@/taxo2"; import { tr } from "@/lib/i18n";
+import type { ReactNode } from "react";
+
+import { AuthTop, Icon } from "@/taxo2";
+import { useAuthV43 } from "@/taxo2/Auth"; import { tr } from "@/lib/i18n";
 
 const STEPS = ["الحساب", "المركبة", "الوثائق"] as const;
 
-export function RegisterTop({ step, onBack }: { step?: 1 | 2 | 3; onBack?: () => void }) {
+export function RegisterTop({ step, onBack, n, aside }: { step?: 1 | 2 | 3; onBack?: () => void; n?: number; aside?: ReactNode }) {
+  // **في شكل اللوحة المعتمدة (v43، U5)**: رأسُها — «٢ من ٥» بخطوات اللوحة (الهاتف، الرمز، بياناتك، سيارتك، الوثائق)، ونقاطٌ في الأولى
+  const v43 = useAuthV43();
+  if (v43) return <AuthTop onBack={onBack} step={n} total={n ? 5 : undefined} aside={aside} />;
   // **كالصورة المرجعيّة** (الأمرُ الثالثَ عشر، SPEC §١٦١): شيفرونُ الرجوع وحدَه أعلى الشاشة — والعنوانُ يقوله `AuthTitle` تحته.
   // **والخطوةُ تُقال لقارئ الشاشة** لا تُرسم: المرجعُ بلا مسار خطوات
   return (

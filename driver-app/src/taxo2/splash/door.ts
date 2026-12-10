@@ -109,7 +109,12 @@ export function openSplashDoor(target: SplashWelcomeTarget | null, done: () => v
   boot.style.pointerEvents = "none";
   let raf = 0;
   let timer = 0;
+  let ended = false;
   const finish = () => {
+    if (ended) return;
+    ended = true;
+    window.cancelAnimationFrame(raf);
+    window.clearTimeout(timer);
     removeSplash();
     done();
   };
@@ -171,9 +176,13 @@ export function openSplashDoor(target: SplashWelcomeTarget | null, done: () => v
     raf = window.requestAnimationFrame(step);
   };
   raf = window.requestAnimationFrame(step);
+  // **والإطاراتُ قد تتوقّف** (الشاشةُ مخفيّة، التطبيقُ في الخلفيّة) — فيُختم البابُ بموعده ولا تبقى الافتتاحيّةُ فوق التطبيق تبتلع اللمس
+  timer = window.setTimeout(finish, D + 150);
   // **ولا تبقى افتتاحيّةٌ نصفُ مفتوحة** فوق التطبيق إن أُلغي الباب
   return () => {
+    ended = true;
     window.cancelAnimationFrame(raf);
+    window.clearTimeout(timer);
     removeSplash();
   };
 }

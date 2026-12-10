@@ -224,6 +224,8 @@ export function RegisterScreen() {
   if (step === "verify") {
     return (
       <VerifyCode
+        step={2}
+        total={3}
         phone={phone}
         dialCode={dialCode}
         method={verification}
@@ -246,7 +248,7 @@ export function RegisterScreen() {
   if (step === "details") {
     return (
       <AuthPage>
-        <AuthTop onBack={() => setStep(verification === "none" ? "phone" : "verify")} />
+        <AuthTop onBack={() => setStep(verification === "none" ? "phone" : "verify")} step={3} total={3} />
         <AuthTitle title={tr("بياناتك الشخصية")} sub={tr("أدخل معلوماتك الشخصية")} />
 
         <form onSubmit={finish} className="t2-auth-form" noValidate>
@@ -265,6 +267,24 @@ export function RegisterScreen() {
               onChange={(event) => setName(event.target.value)}
             />
           </AuthBlock>
+
+          {/* إقرارٌ ذاتيٌّ بلا وثيقة (المرحلة 10-ج) — **«الجنس: ذكر / أنثى» بعد الاسم** كما في اللوحة المعتمدة (U5) — **اختياريّ**، ويظهر حيث الخدمةُ مفتوحةٌ في الدولة وحدها */}
+          {womenService ? (
+            <AuthBlock label={tr("الجنس (اختياري)")} hint={tr("إقرارٌ ذاتيٌّ بلا وثيقة، لمطابقة تفضيلات الرحلات وحدها، ولا يظهر لأحد.")}>
+              <AuthChoice
+                label={tr("الجنس")}
+                value={gender}
+                options={[
+                  { value: "male", label: tr("ذكر") },
+                  { value: "female", label: tr("أنثى"), women: true },
+                ]}
+                onChange={(value) => setGender(gender === value ? null : value)}
+              />
+              {gender === "female" ? (
+                <AuthWomenNote>{tr("يتيح لكِ هذا طلب كابتنة عبر الخدمة النسائية، ويمكن تغييره من الحساب.")}</AuthWomenNote>
+              ) : null}
+            </AuthBlock>
+          ) : null}
 
           {/* **البريدُ اختياريٌّ بعد إثبات الرقم** (التاسع/D ١٢) — يُتخطّى ولا يُطلب أبداً */}
           <AuthBlock inside label={tr("البريد الإلكتروني (اختياري)")} htmlFor="email">
@@ -302,23 +322,6 @@ export function RegisterScreen() {
             />
           </AuthBlock>
 
-          {/* إقرارٌ ذاتيٌّ بلا وثيقة (المرحلة 10-ج) — **اختياريّ**، ويظهر حيث الخدمةُ مفتوحةٌ في الدولة وحدها */}
-          {womenService ? (
-            <AuthBlock label={tr("نخاطبك بصيغة")} hint={tr("اختياريّ — إقرارٌ ذاتيٌّ بلا وثيقة، لمطابقة تفضيلات الرحلات وحدها، ولا يظهر لأحد.")}>
-              <AuthChoice
-                label={tr("نخاطبك بصيغة")}
-                value={gender}
-                options={[
-                  { value: "male", label: tr("راكب") },
-                  { value: "female", label: tr("راكبة"), women: true },
-                ]}
-                onChange={(value) => setGender(gender === value ? null : value)}
-              />
-              {gender === "female" ? (
-                <AuthWomenNote>{tr("يتيح لكِ هذا طلب كابتنة عبر الخدمة النسائية، ويمكن تغييره من الحساب.")}</AuthWomenNote>
-              ) : null}
-            </AuthBlock>
-          ) : null}
 
           {/* **مربّعٌ يُضغط لا جملةٌ تفترض** (البند ١٠، ٢٠٢٦-٠٩-٠٥) */}
           <PolicyConsentT2 country={country} checked={agreed} onChange={setAgreed} onLoaded={onPolicies} />
@@ -343,7 +346,16 @@ export function RegisterScreen() {
 
   return (
     <AuthPage>
-      <AuthTop onBack={reopenWelcome} />
+      <AuthTop
+        onBack={reopenWelcome}
+        step={1}
+        total={3}
+        aside={
+          <button type="button" className="t2-auth-aside" onClick={() => navigate("/login", { replace: true })}>
+            {tr("تسجيل الدخول")}
+          </button>
+        }
+      />
       <AuthTitle title={tr("رقم الهاتف")} sub={tr("أدخل رقم هاتفك للبدء بالتسجيل")} />
 
       <form onSubmit={(event) => void next(event)} className="t2-auth-form" noValidate>

@@ -133,7 +133,8 @@ export function PermissionsIntroScreen() {
 
   return (
     <div className="cap-auth cap-perm">
-      <AuthPage>
+      {/* **بشكله حتى يُرسم في اللوحة ويُعتمد** (U5) */}
+<AuthPage legacy>
         <AuthTop step={index + 1} total={steps.length} />
         <span className="cap-perm-icon" aria-hidden="true">
           <Icon name={STEP_ICON[step.key] ?? "verified_user"} />
