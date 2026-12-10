@@ -28,6 +28,7 @@ import { onSplashRetry, setSplashStatus } from "@/lib/splash";
 import { flushCrashReports, reportNetworkFailure } from "@/lib/crash-reports";
 import { useShellAllows } from "@/lib/shell-features";
 import type { FirebaseWebConfig } from "@/lib/firebase"; import { tr } from "@/lib/i18n";
+import { rememberSnow } from "@/taxo2/splash/snow";
 
 interface ConfigState {
   config: AppConfig | null;
@@ -106,6 +107,8 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
         // **والعملاتُ كذلك** (SPEC §٧٣-ج/١٢) — علامتُها وخاناتُها من الخلفية قبل أن يُرسم مبلغ
         registerCurrencies(value.countries);
         setConfig(value);
+        // **وضعُ الثلج يُحفظ لفتحة الافتتاحيّة التالية** (٢٠٢٦-١٢-١٠) — لا ينتظره شيء
+        rememberSnow(value.seasonal?.snow);
         // آخرُ نسخةٍ من القواعد تُخزَّن لحظةَ وصولها (SPEC ١٧.٣)
         cacheRules(value.validation);
         setError(null);

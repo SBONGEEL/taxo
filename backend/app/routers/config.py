@@ -10,10 +10,10 @@ from app.models.enums import CountryCode
 from app.schemas.auth import AuthMethodResponse
 from app.core.i18n import current_language
 from app.models.enums import SignupState
-from app.schemas.config import AppLinksOut, ConfigOut, DispatchOut, SignupCountryOut
+from app.schemas.config import AppLinksOut, ConfigOut, DispatchOut, SeasonalOut, SignupCountryOut, SnowOut
 from app.services import signup_countries
 from app.schemas.guest import GuestModeOut
-from app.services import country_config, geo, guest, otp, verification
+from app.services import country_config, geo, guest, otp, seasonal, verification
 from app.services import site as site_service
 from app.services.providers import credentials as credentials_service
 from app.services.providers.registry import PROVIDERS
@@ -94,6 +94,8 @@ async def get_public_config(
         network_country=_network_country(request),
         network_region=_network_region(request),
         guest_mode=GuestModeOut(**await guest.enabled(session)),
+        # **وضعُ الثلج** (٢٠٢٦-١٢-١٠) — مطفأٌ افتراضاً، ويتبدّل من اللوحة بلا إصدار
+        seasonal=SeasonalOut(snow=SnowOut(**await seasonal.snow(session))),
         # مُشتقّةٌ من المخططات عند كل نداء — لا جدولَ حدودٍ يُكتب بجانبها ويبرد
         # **وبلغة الطلب** — النصُّ نفسُه الذي يُجاب به الـ422 مترجَماً (`i18n.translate_tree`)
         validation=translate_tree(validation_rules.published_rules()),

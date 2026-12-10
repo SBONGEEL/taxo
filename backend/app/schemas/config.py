@@ -142,6 +142,19 @@ class SignupCountryOut(BaseModel):
     state: SignupState
 
 
+class SnowOut(BaseModel):
+    """**وضعُ الثلج في الافتتاحيّة** (قرارُ المالك ٢٠٢٦-١٢-١٠ مساءً) — مطفأٌ افتراضاً؛ والتطبيقُ يحفظه ويرسمه في فتحته التالية
+    إن كان مشتعلاً واليومُ بين التاريخين (شاملاً الطرفين). والتاريخان `YYYY-MM-DD` أو `None`."""
+
+    enabled: bool = False
+    starts_on: str | None = None
+    ends_on: str | None = None
+
+
+class SeasonalOut(BaseModel):
+    snow: SnowOut = SnowOut()
+
+
 class ConfigOut(BaseModel):
     """إعدادات عامة للواجهات (SPEC القسم 2).
 
@@ -174,3 +187,5 @@ class ConfigOut(BaseModel):
     dispatch: DispatchOut
     #: **رابطا تنزيل التطبيقين** — يقرؤهما زرُّ «كن سائقاً / كن راكباً» حين لا يكون التطبيقُ الآخرُ مثبَّتاً
     app_links: AppLinksOut
+    #: **المظهرُ الموسميّ** — عامٌّ لا لدولة (`services/seasonal.py`)؛ والنسخُ القديمةُ لا تقرؤه
+    seasonal: SeasonalOut = SeasonalOut()

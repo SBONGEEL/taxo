@@ -154,6 +154,9 @@ const UnconfirmedPaymentsScreen = lazy(() =>
 const NavBarsScreen = lazy(() =>
   import("@/screens/NavBarsScreen").then((m) => ({ default: m.NavBarsScreen })),
 );
+const SeasonalScreen = lazy(() =>
+  import("@/screens/SeasonalScreen").then((m) => ({ default: m.SeasonalScreen })),
+);
 const OtpChannelsScreen = lazy(() =>
   import("@/screens/OtpChannelsScreen").then((m) => ({ default: m.OtpChannelsScreen })),
 );
@@ -819,6 +822,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <NavBarsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/seasonal"
+                    element={
+                      <Guarded>
+                        <SeasonalScreen />
                       </Guarded>
                     }
                   />

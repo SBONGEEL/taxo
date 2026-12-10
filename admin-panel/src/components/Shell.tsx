@@ -247,6 +247,8 @@ export const GROUPS: NavGroup[] = [
       { label: "إصدارات التطبيقات", icon: "system_update", to: "/releases", adminOnly: true },
       // **أزرارُ الشريط العائم لكلِّ تطبيقٍ ودولة** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٧) — والخادمُ يحرسه بـ`settings.write`
       { label: "أزرار الشريط العائم", icon: "smartphone", to: "/nav-bars", adminOnly: true },
+      // **وضعُ الثلج في الافتتاحيّة** (قرارُ المالك ٢٠٢٦-١٢-١٠ مساءً) — مطفأٌ افتراضاً، والخادمُ يحرسه بـ`settings.write`
+      { label: "المظهر الموسميّ", icon: "palette", to: "/seasonal", adminOnly: true },
       { label: "السياسات والشروط", icon: "policy", to: "/policies", adminOnly: true },
       { label: "الأماكن", icon: "local_airport", to: "/places", hub: "map" },
       { label: "المرافق", icon: "local_parking", to: "/facilities", hub: "map" },
