@@ -2228,5 +2228,11 @@
   "تصلك الطلباتُ القريبة منك، وتتّصل أو تتوقّف متى شئت، وأرباحُك أمامك في التطبيق.": "Recevez les courses proches de vous, connectez-vous ou arrêtez quand vous voulez, et suivez vos gains dans l'application.",
   "الاتّصالُ بيدك": "Vous choisissez quand vous connecter",
   "أرباحُك في التطبيق": "Vos gains dans l'application",
-  "انضمّ كابتناً": "Devenir capitaine"
+  "انضمّ كابتناً": "Devenir capitaine",
+  "تلقائي": "Automatique",
+  "فاتح": "Clair",
+  "داكن": "Sombre",
+  "فاتح دائماً": "Toujours clair",
+  "داكن دائماً": "Toujours sombre",
+  "داكنٌ من السادسة مساءً إلى السادسة صباحاً": "Sombre de 18 h à 6 h"
 }

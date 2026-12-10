@@ -1,0 +1,77 @@
+/* ═══ منتقي المظهر (U7) — لوحةُ Claude Design v43 المعتمدة حرفاً: بطاقةٌ ٢٢ وحشوةُ ١٨، بلاطةٌ ٤٠، مقطعٌ ٢٢ وخياراتٌ ٦٤ بزاوية ١٨ ═══ */
+.t2-theme {
+  --t2-theme-card: #ffffff;
+  --t2-theme-border: 0;
+  --t2-theme-shadow: 0 8px 22px rgba(20, 22, 26, 0.08);
+  --t2-theme-tile: #fde6db;
+  --t2-theme-seg: #f4f1ea;
+  --t2-theme-on: #ffffff;
+  --t2-theme-on-shadow: 0 2px 8px rgba(20, 22, 26, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: var(--t2-theme-border);
+  border-radius: 22px;
+  background: var(--t2-theme-card);
+  box-shadow: var(--t2-theme-shadow);
+  color: var(--t2-text);
+}
+html.dark .t2:not(.t2-day) .t2-theme,
+.t2.t2-night .t2-theme {
+  --t2-theme-card: #2a2d34;
+  --t2-theme-border: 1px solid #363a42;
+  --t2-theme-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  --t2-theme-tile: #3d2719;
+  --t2-theme-seg: #2e3139;
+  --t2-theme-on: #454a54;
+  --t2-theme-on-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+.t2-theme.bare { padding: 14px 16px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.t2-theme-head { display: flex; align-items: center; gap: 12px; }
+.t2-theme-tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--t2-theme-tile);
+  color: var(--t2-text);
+}
+.t2-theme-tile .t2-icon { font-size: 22px; }
+.t2-theme-text { display: flex; flex-direction: column; min-width: 0; }
+.t2-theme-title { font-size: 16px; font-weight: 600; }
+.t2-theme-caption { font-size: 13px; color: var(--t2-muted); }
+.t2-theme-seg {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 22px;
+  background: var(--t2-theme-seg);
+}
+.t2-theme-seg button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  height: 64px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--t2-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+.t2-theme-seg button .t2-icon { font-size: 22px; }
+.t2-theme-seg button.on { background: var(--t2-theme-on); box-shadow: var(--t2-theme-on-shadow); }
+@media (prefers-reduced-motion: reduce) {
+  .t2-theme-seg button { transition: none; }
+}

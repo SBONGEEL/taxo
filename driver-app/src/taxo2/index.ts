@@ -39,4 +39,6 @@ export { GLYPHS_C, MARKER_C, VEHICLES_C, smoothBearing } from "./glyphsC";
 export { ICONS_V2_FLAG, motionAllowed, setIconSetV2, useIconSetV2 } from "./iconSet";
 export { SERVICE_ICON, serviceIcon } from "./serviceIcon";
 export { Switch } from "./Switch";
+export { ThemePicker } from "./ThemePicker";
+export type { ThemeOption } from "./ThemePicker";
 export { Wordmark } from "./Wordmark";

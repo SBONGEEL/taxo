@@ -1958,5 +1958,12 @@
   "السعرُ قبل أن تطلب": "Le prix avant de commander",
   "إنشاء حساب": "Créer un compte",
   "الجنس (اختياري)": "Sexe (facultatif)",
-  "إقرارٌ ذاتيٌّ بلا وثيقة، لمطابقة تفضيلات الرحلات وحدها، ولا يظهر لأحد.": "Déclaration personnelle sans justificatif, utilisée uniquement pour vos préférences de course et visible par personne."
+  "إقرارٌ ذاتيٌّ بلا وثيقة، لمطابقة تفضيلات الرحلات وحدها، ولا يظهر لأحد.": "Déclaration personnelle sans justificatif, utilisée uniquement pour vos préférences de course et visible par personne.",
+  "تلقائي": "Automatique",
+  "فاتح": "Clair",
+  "داكن": "Sombre",
+  "يتبع إعداد هاتفك تلقائياً": "Suit automatiquement le réglage de votre téléphone",
+  "فاتح دائماً": "Toujours clair",
+  "داكن دائماً": "Toujours sombre",
+  "المظهر": "Apparence"
 }

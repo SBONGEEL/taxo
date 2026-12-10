@@ -41,17 +41,18 @@ import { crashReportsEnabled, setCrashReportsEnabled } from "@/lib/crash-reports
 import { VolumeEmergencySetting } from "@/components/VolumeEmergencySetting";
 import { RiderBubbleSetting } from "@/components/RiderBubbleSetting";
 import { DisplaySettings } from "@/components/DisplaySettings";
-import { AuthChoice, Icon, Switch } from "@/taxo2";
+import { AuthChoice, Icon, Switch, ThemePicker } from "@/taxo2";
 import { SubHeadT2 } from "@/screens/t2/KitT2";
 
 import "@/screens/t2/t2.css";
 import "@/screens/t2/account.css"; import { LANGUAGE_NAME, LANGUAGES, language, setLanguage, tr, type Language } from "@/lib/i18n";
 
 /** المظاهرُ الثلاثة بترتيبها — **النظامُ أوّلاً** كما كانت. */
+/** **المظهر** (U7، لوحةُ v43 المعتمدة): «تلقائي» هو النظامُ نفسُه — يتبع إعدادَ الهاتف */
 const THEMES = [
-  { value: "system" as const, label: tr("النظام") },
-  { value: "light" as const, label: tr("نهاري") },
-  { value: "dark" as const, label: tr("ليلي") },
+  { value: "system" as const, label: tr("تلقائي"), icon: "contrast", caption: tr("يتبع إعداد هاتفك تلقائياً") },
+  { value: "light" as const, label: tr("فاتح"), icon: "light_mode", caption: tr("فاتح دائماً") },
+  { value: "dark" as const, label: tr("داكن"), icon: "dark_mode", caption: tr("داكن دائماً") },
 ];
 
 /** **اللغة** (SPEC §٧٣-هـ المرحلة ٥) — اسمُ كلٍّ بلغته، فيعرفها من لا يقرأ الأخرى */
@@ -158,13 +159,7 @@ export function SettingsScreen() {
 
       <Group label={tr("التطبيق")}>
         <AddWidgetCard kind="request" enabled={widgetsPlus} body={tr("اطلب رحلتك من الشاشة الرئيسيّة بلمسة.")} variant="row" />
-        <div className="t2-srow tall">
-          <Icon name="dark_mode" className="t2-srow-icon" />
-          <span className="t2-srow-main">
-            <span className="t2-srow-title">{tr("مظهر التطبيق")}</span>
-            <AuthChoice label={tr("مظهر التطبيق")} value={choice} options={THEMES} onChange={setChoice} />
-          </span>
-        </div>
+        <ThemePicker bare title={tr("المظهر")} value={choice} options={THEMES} onChange={setChoice} />
         <div className="t2-srow tall">
           <Icon name="translate" className="t2-srow-icon" />
           <span className="t2-srow-main">
