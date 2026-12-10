@@ -43,7 +43,7 @@ async def ensure_seeded(session: AsyncSession, country: CountryCode) -> None:
         for index, (role, title, body, link) in enumerate(items):
             session.add(
                 NotificationTemplate(
-                    topic_id=topic.id, role=role, title=title, body=body, link=link, sort_order=(index + 1) * STEP
+                    topic_id=topic.id, audience=role, title=title, body=body, link=link, sort_order=(index + 1) * STEP
                 )
             )
     await session.flush()
@@ -200,7 +200,7 @@ async def _template(session: AsyncSession, template_id: uuid.UUID) -> Notificati
 
 
 def _snapshot(row: NotificationTemplate) -> dict:
-    return {"topic_id": str(row.topic_id), "role": row.role, "title": row.title, "body": row.body, "link": row.link, "hidden": row.hidden}
+    return {"topic_id": str(row.topic_id), "role": row.audience, "title": row.title, "body": row.body, "link": row.link, "hidden": row.hidden}
 
 
 async def add_template(
@@ -210,7 +210,7 @@ async def add_template(
     title, body, link = _check(role, title, body, link)
     last = await session.scalar(select(func.max(NotificationTemplate.sort_order)).where(NotificationTemplate.topic_id == topic.id))
     row = NotificationTemplate(
-        topic_id=topic.id, role=role, title=title, body=body, link=link, sort_order=(last or 0) + STEP, updated_by=actor.id
+        topic_id=topic.id, audience=role, title=title, body=body, link=link, sort_order=(last or 0) + STEP, updated_by=actor.id
     )
     session.add(row)
     await session.flush()
@@ -236,12 +236,12 @@ async def edit_template(
         if target.country_code != topic.country_code:
             raise InvalidInput("الموضوعُ من دولةٍ أخرى")
         row.topic_id = target.id
-    role = fields.get("role") or row.role
+    role = fields.get("role") or row.audience
     title = fields["title"] if fields.get("title") is not None else row.title
     body = fields["body"] if fields.get("body") is not None else row.body
     link = (fields.get("link") or None) if "link" in fields else row.link
     row.title, row.body, row.link = _check(role, title, body, link)
-    row.role = role
+    row.audience = role
     if fields.get("hidden") is not None:
         row.hidden = bool(fields["hidden"])
     after = _snapshot(row)

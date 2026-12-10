@@ -8,7 +8,7 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Response
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 from app.core.deps import DbSession, MarketingManager
 from app.models.enums import CountryCode
@@ -22,7 +22,8 @@ class TemplateOut(BaseModel):
 
     id: uuid.UUID
     topic_id: uuid.UUID
-    role: str
+    # الصفُّ يحمله باسم  (العمودُ )، والواجهةُ تبقى 
+    role: str = Field(validation_alias=AliasChoices("audience", "role"))
     title: str
     body: str
     link: str | None

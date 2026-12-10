@@ -13,7 +13,6 @@ from datetime import time
 
 from typing import Annotated
 
-import anyio
 from fastapi import APIRouter, File, Query, UploadFile
 from pydantic import BaseModel
 
@@ -97,7 +96,7 @@ async def upload_image(
     from app.services import notification_images
 
     data = await file.read(notification_images.MAX_UPLOAD_BYTES + 1)
-    stored = await anyio.to_thread.run_sync(notification_images.ingest, data)
+    stored = await notification_images.sanitise_upload(data)
     await audit.record(
         session,
         actor=admin,

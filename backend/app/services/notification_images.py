@@ -96,6 +96,13 @@ def compress(data: bytes) -> tuple[bytes, int, int]:
     return out, image.width, image.height
 
 
+async def sanitise_upload(data: bytes) -> StoredImage:
+    """**المعقِّم** (حارسُ `test_upload_doors`): يفحص التوقيعَ والحجم ويعيد ترميزَ الصورة JPEG بلا بياناتٍ وصفيّة، في خيطٍ لا في الحلقة."""
+    import anyio
+
+    return await anyio.to_thread.run_sync(ingest, data)
+
+
 def ingest(data: bytes) -> StoredImage:
     """يضغطها ويحفظها باسمٍ مؤقّتٍ ثمّ ينقلها — فلا يبقى ملفٌّ بنصف محتوى."""
     out, width, height = compress(data)
