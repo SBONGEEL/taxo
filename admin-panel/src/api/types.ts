@@ -171,6 +171,9 @@ export interface CountryConfig {
   /** **الدفعُ بالعملات الرقميّة أوّلاً** (MoonPay Commerce، ٢٠٢٦-١١-١٤) — حقلٌ مستقلٌّ: القائمةُ أعلاه بلا «crypto» فلا يتغيّر ما ترسمه
    *  النسخُ المثبَّتة */
   crypto_first?: boolean;
+  /** **أزرارُ الشريط العائم لكلِّ تطبيق** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٧) — مفاتيحُ وجهاتٍ مرتّبةٌ من اليمين والرئيسيّةُ في الوسط؛ وغيابُه
+   *  = الشريطُ الافتراضيّ (`lib/nav-bar.ts`) */
+  nav_bars?: { rider?: string[]; captain?: string[]; supervisor?: string[] };
 }
 
 /** **اتجاهُ التقريب** — مرآةُ `RoundingMode` في الخلفية (`check:enums`)، واسمُه بالعربية في `ROUNDING_MODE_LABEL`. */
@@ -4990,4 +4993,42 @@ export interface FounderCard {
 export interface OwnerSignature {
   has_signature: boolean;
   updated_at?: string | null;
+}
+
+// ── أزرارُ الشريط العائم لكلِّ تطبيقٍ ودولة (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٧) — `backend/app/routers/admin_nav_bars.py`
+export type NavBarApp = "rider" | "captain" | "supervisor";
+
+export interface NavDestination {
+  key: string;
+  label: string;
+  icon: string;
+  to: string;
+  /** الرئيسيّةُ (و«القائمة» في تطبيق المشرف) — لا تُحذف */
+  required: boolean;
+}
+
+export interface NavBarAppRow {
+  app: NavBarApp;
+  items: string[];
+  is_default: boolean;
+  updated_at: string | null;
+  updated_by: string | null;
+  defaults: string[];
+  destinations: NavDestination[];
+}
+
+export interface NavBarChange {
+  at: string;
+  by: string | null;
+  app: NavBarApp | null;
+  before: string[];
+  after: string[];
+}
+
+export interface NavBars {
+  country_code: CountryCode;
+  min_items: number;
+  max_items: number;
+  apps: NavBarAppRow[];
+  history: NavBarChange[];
 }

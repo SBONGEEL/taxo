@@ -3503,3 +3503,9 @@ export const getOwnerSignatureMeta = () => api.get<import("@/api/types").OwnerSi
 /** **ملفُّ التوقيع** — و`null` ⇐ الخربشة */
 export const ownerSignatureBlob = () => sessionBlob("/admin/brand/owner-signature");
 export const uploadOwnerSignature = (file: File) => upload<import("@/api/types").OwnerSignature>("/admin/brand/owner-signature", file);
+
+// ── أزرارُ الشريط العائم لكلِّ تطبيقٍ ودولة (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٧)
+export const getNavBars = (country: CountryCode) => api.get<import("@/api/types").NavBars>(`/admin/nav-bars/${country}`);
+
+export const saveNavBar = (country: CountryCode, app: import("@/api/types").NavBarApp, items: string[]) =>
+  api.put<import("@/api/types").NavBars>(`/admin/nav-bars/${country}/${app}`, { items });

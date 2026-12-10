@@ -13,7 +13,7 @@ import { setMyCity } from "@/api/endpoints";
 import type { CountryCode } from "@/api/types";
 import { CityField, useCities } from "@/components/city/CityField";
 import { tr } from "@/lib/i18n";
-import { AuthBlock, AuthPage, AuthTitle } from "@/taxo2";
+import { AuthBlock, AuthPage, AuthTitle, AuthTop } from "@/taxo2";
 
 export function CityAskScreen({
   country,
@@ -44,10 +44,11 @@ export function CityAskScreen({
   }
 
   return (
-    <div className="t2 t2-night t2-city-ask cap-auth" role="dialog" aria-modal="true" aria-labelledby="city-ask-title">
+    <div className="t2 t2-city-ask v43 cap-auth" role="dialog" aria-modal="true" aria-labelledby="city-ask-title">
       <div className="t2-city-ask-body">
-        {/* **بشكله حتى يُرسم في اللوحة ويُعتمد** (U5) */}
-<AuthPage legacy>
+        {/* **بطراز شاشات التسجيل المعتمدة** (v43 — البند ٥ من أمر المالك ٢٠٢٦-١٢-١٠): الرأسُ البرتقاليُّ والورقةُ، والزرّان فيها بعد الحقل */}
+        <AuthPage>
+          <AuthTop />
           <AuthTitle title={tr("في أيّ مدينة تعمل؟")} sub={tr("نسألك مرّةً واحدة — لتصلك الطلباتُ والعروضُ القريبةُ منك.")} />
           <span id="city-ask-title" hidden>
             {tr("في أيّ مدينة تعمل؟")}
@@ -55,17 +56,17 @@ export function CityAskScreen({
           <AuthBlock label={tr("المدينة")} htmlFor="city" error={error}>
             <CityField id="city" state={state} value={city || null} onChange={setCity} invalid={Boolean(error)} />
           </AuthBlock>
+          <div className="t2-auth-actions">
+            <button type="button" className="t2-button primary" disabled={busy || !city} onClick={() => void save()}>
+              {busy ? tr("لحظة…") : tr("حفظ")}
+            </button>
+            {state.failed ? (
+              <button type="button" className="t2-button secondary" onClick={onUnavailable}>
+                {tr("لاحقاً")}
+              </button>
+            ) : null}
+          </div>
         </AuthPage>
-      </div>
-      <div className="t2-city-ask-actions">
-        <button type="button" className="t2-button primary" disabled={busy || !city} onClick={() => void save()}>
-          {busy ? tr("لحظة…") : tr("حفظ")}
-        </button>
-        {state.failed ? (
-          <button type="button" className="t2-button secondary" onClick={onUnavailable}>
-            {tr("لاحقاً")}
-          </button>
-        ) : null}
       </div>
     </div>
   );

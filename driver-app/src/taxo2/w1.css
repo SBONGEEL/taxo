@@ -135,6 +135,34 @@ html.dark .t2.t2-w1:not(.t2-day) {
   background: transparent;
   color: var(--t2-text);
 }
+/* **«تجربة كضيف»** (اللوحة v53، حالة ٤): زرٌّ نصّيٌّ ثالثٌ بهدف لمسٍ ٤٤، والأزرارُ أقربُ إلى الحافّة قليلاً ليتّسع */
+.t2-w1.has-guest .t2-w1-actions { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.t2-w1.has-guest .t2-w1-terms { margin-top: 0; }
+.t2-w1-guest {
+  height: 44px;
+  border: none;
+  padding: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--t2-accent-text, var(--t2-accent));
+  cursor: pointer;
+}
+.t2-w1-guest:disabled,
+.t2-w1-btn:disabled { opacity: 0.6; cursor: default; }
+.t2-w1-guest-error {
+  margin: 0;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--t2-danger, #d93025);
+}
+/* **خارج أسواقنا** (حالة ٥): عنوانٌ أصغر — والحقائقُ لا تُرسم */
+.t2-w1.is-outside .t2-w1-copy h1 { font-size: 30px; line-height: 1.3; }
 .t2-w1-terms {
   margin: 6px 0 0;
   text-align: center;

@@ -74,6 +74,8 @@ public class MainActivity extends BridgeActivity {
         // الإقلاع في الصفحة على اللون نفسِه** — فلا يُرى انتقالٌ حتى تبدأ الحركة.
         // ولا خطّافَ في Capacitor 7 لـ«أوّل رسم» يُبقي النافذةَ إلى حينه، **فاللونُ هو ما يُملك هنا**
         getBridge().getWebView().setBackgroundColor(ContextCompat.getColor(this, R.color.launch_background));
+        // **وما بقي من الانتظار يملؤه افتتاحُ الافتتاحيّة نفسِها** لا لونٌ فارغ (البند ٢، ٢٠٢٦-١٢-١٠) — `SplashDots`
+        SplashDots.attach(this, getBridge().getWebView());
     }
 
     /**

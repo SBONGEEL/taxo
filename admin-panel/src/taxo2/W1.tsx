@@ -26,6 +26,13 @@ const GLYPH_D =
   "7Q108.128 60.140 106.051 60.140L106.051 60.140Q103.974 60.140 102.470 60.837Q100.967 61.535 100.161 62.822Q99.355 64.108" +
   " 99.355 65.875L99.355 65.875Q99.355 67.642 100.161 68.928Q100.967 70.215 102.470 70.912Q103.974 71.610 106.051 71.610Z";
 
+export interface W1Guest {
+  onPress: () => void;
+  busy?: boolean;
+  /** رسالةُ الخادم إن فشل البدء — تُعرض تحت الزرّ بالأحمر */
+  error?: string | null;
+}
+
 export interface W1Copy {
   title: string;
   sub: string;
@@ -73,6 +80,8 @@ export function WelcomeW1({
   artRef,
   logoRef,
   extra,
+  guest = null,
+  outside = false,
 }: {
   copy: W1Copy;
   /** «الكابتن» بجانب العلامة */
@@ -86,13 +95,22 @@ export function WelcomeW1({
   artRef?: Ref<HTMLDivElement>;
   logoRef?: Ref<SVGSVGElement>;
   extra?: ReactNode;
+  /** **«تجربة كضيف»** (اللوحة v53، حالة ٤) — حين يفتح المشرفُ وضعَ الضيف في البلد: زرٌّ نصّيٌّ ثالثٌ تحت «تسجيل الدخول»، وخطؤه تحته */
+  guest?: W1Guest | null;
+  /** **خارج أسواقنا** (حالة ٥) — عنوانٌ أصغر وجملةٌ واحدة بلا الحقائق، و«تجربة كضيف» أوّلاً ثمّ «لديّ حساب — دخول». لا يُرسم بلا ضيف */
+  outside?: boolean;
 }) {
   const s = useArtScale();
+  const away = Boolean(outside && guest);
   const at = entrance ? entrance.d1 - 120 : null;
   const up = (delay: number): CSSProperties | undefined =>
     at === null ? undefined : { animation: `t2-w1-up 560ms cubic-bezier(.2,.8,.2,1) ${Math.max(0, Math.round(delay))}ms both` };
   return (
-    <div className="t2 t2-w1 t2-ico" dir="rtl" style={{ ["--w1-s" as string]: String(s) }}>
+    <div
+      className={["t2 t2-w1 t2-ico", guest && !away ? "has-guest" : null, away ? "is-outside" : null].filter(Boolean).join(" ")}
+      dir="rtl"
+      style={{ ["--w1-s" as string]: String(s) }}
+    >
       <div className="t2-w1-art" ref={artRef} aria-hidden="true">
         <span className="t2-w1-bar ink" />
         <span className="t2-w1-bar acc" />
@@ -113,8 +131,9 @@ export function WelcomeW1({
         ) : null}
       </div>
       <div className="t2-w1-copy" style={up((at ?? 0) + 220)}>
-        <h1>{copy.title}</h1>
-        <p>{copy.sub}</p>
+        <h1>{away ? tr("TAXO غيرُ متاحٍ في منطقتك بعد") : copy.title}</h1>
+        <p>{away ? tr("نتوسّع قريباً — وتستطيع أن تجرّب التطبيقَ كاملاً الآن كضيف، بلا رقمٍ ولا حساب.") : copy.sub}</p>
+        {away ? null : (
         <div className="t2-w1-facts">
           {copy.facts.map((fact) => (
             <span key={fact}>
@@ -126,14 +145,38 @@ export function WelcomeW1({
             </span>
           ))}
         </div>
+        )}
       </div>
       <div className="t2-w1-actions" style={up((at ?? 0) + 320)}>
-        <button type="button" className="t2-w1-btn primary" onClick={onCreate}>
-          {copy.create}
-        </button>
-        <button type="button" className="t2-w1-btn secondary" onClick={onLogin}>
-          {tr("تسجيل الدخول")}
-        </button>
+        {away && guest ? (
+          <>
+            <button type="button" className="t2-w1-btn primary" onClick={guest.onPress} disabled={guest.busy} aria-busy={guest.busy || undefined}>
+              {tr("تجربة كضيف")}
+            </button>
+            <button type="button" className="t2-w1-btn secondary" onClick={onLogin}>
+              {tr("لديّ حساب — دخول")}
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="t2-w1-btn primary" onClick={onCreate}>
+              {copy.create}
+            </button>
+            <button type="button" className="t2-w1-btn secondary" onClick={onLogin}>
+              {tr("تسجيل الدخول")}
+            </button>
+            {guest ? (
+              <button type="button" className="t2-w1-guest" onClick={guest.onPress} disabled={guest.busy} aria-busy={guest.busy || undefined}>
+                {tr("تجربة كضيف — بلا رقمٍ ولا حساب")}
+              </button>
+            ) : null}
+          </>
+        )}
+        {guest?.error ? (
+          <p className="t2-w1-guest-error" role="alert">
+            {guest.error}
+          </p>
+        ) : null}
         {extra}
         <p className="t2-w1-terms">
           {tr("بالمتابعة توافق على")}{" "}

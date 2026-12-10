@@ -483,7 +483,17 @@ html.dark .cap-auth .t2-auth-actions .t2-button.secondary { border: 1.5px solid 
   color: var(--t2-accent-text);
 }
 .cap-perm-icon .t2-icon { font-size: 28px; }
-.cap-perm .t2-auth-title.step { margin-top: 18px; }
+.cap-perm .t2-auth-mood .t2-auth-title.step { margin-top: 18px; }
+/* **وبطراز اللوحة المعتمدة** (v43، البند ٥ ٢٠٢٦-١٢-١٠): البلاطةُ في الورقة تحت الرأس، أكبرُ قليلاً، والتأجيلُ رابطٌ بلون النصّ */
+.cap-perm .t2-auth-v43 .cap-perm-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  background: var(--t2-auth-soft);
+  color: var(--t2-text);
+}
+.cap-perm .t2-auth-v43 .cap-perm-icon .t2-icon { font-size: 34px; }
+.cap-perm .t2-auth-v43 .cap-perm-later { color: var(--t2-text); text-decoration: underline; text-underline-offset: 3px; }
 .cap-perm-warn {
   display: flex;
   align-items: flex-start;

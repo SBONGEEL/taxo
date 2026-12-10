@@ -17,7 +17,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { NavLink, useLocation, useNavigate, Link } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import { getMyTotp } from "@/api/endpoints";
 import { AlertBell } from "@/components/AlertBell";
@@ -26,12 +26,15 @@ import { AppNotices } from "@/components/AppNotices";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { ACTIVITY_ALERTS } from "@/lib/alerts";
 import { useCountries } from "@/lib/countries";
+import { useCountryConfig } from "@/lib/config";
 import { useCountry } from "@/lib/country";
+import { barOf } from "@/lib/nav-bar";
 import { LIVE_MAP_VIEW, SECURITY_MANAGE, TRIP_CHATS_READ, useMyPermissions } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import { useBackLayer } from "@/lib/back-layers";
 import { Icon, Wordmark } from "@/taxo2";
+import { FloatBar } from "@/taxo2/FloatBar";
 import { HelpBox } from "@/components/ui/Help";
 import { watchCardTables } from "@/lib/card-tables";
 
@@ -240,6 +243,8 @@ export const GROUPS: NavGroup[] = [
       { label: "المدن وصانعو السيارات وطرازاتها", icon: "location_city", to: "/catalog" },
       { label: "متطلّبات الوثائق", icon: "rule", to: "/document-requirements" },
       { label: "إصدارات التطبيقات", icon: "system_update", to: "/releases", adminOnly: true },
+      // **أزرارُ الشريط العائم لكلِّ تطبيقٍ ودولة** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٧) — والخادمُ يحرسه بـ`settings.write`
+      { label: "أزرار الشريط العائم", icon: "smartphone", to: "/nav-bars", adminOnly: true },
       { label: "السياسات والشروط", icon: "policy", to: "/policies", adminOnly: true },
       { label: "الأماكن", icon: "local_airport", to: "/places", hub: "map" },
       { label: "المرافق", icon: "local_parking", to: "/facilities", hub: "map" },
@@ -277,15 +282,6 @@ export function useNavAccess(): (to: string) => boolean {
     return found !== null && allowed(found.item, { roles: user?.roles, isAdmin, held });
   };
 }
-
-/** **شريطُ التنقّل السفليّ على الهاتف** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً — تطبيقُ المشرف، البند ١): الصفحاتُ اليوميّةُ بإبهامٍ واحد،
- *  و«القائمة» تفتح الدرج. **كلُّ لسانٍ يمرّ بشرط القائمة نفسِه** (`allowed`) — فلا يرى الموظّفُ لساناً لصفحةٍ لا يملكها. */
-const TABS: { label: string; icon: string; to: string }[] = [
-  { label: "الرئيسيّة", icon: "home", to: "/overview" },
-  { label: "الكباتن", icon: "badge", to: "/drivers" },
-  { label: "الإشعارات", icon: "notifications", to: "/alerts" },
-  { label: "الرحلات", icon: "map", to: "/live-map" },
-];
 
 /** **تطبيعُ البحث**: بلا تشكيلٍ ولا تطويل، والهمزاتُ ألفٌ والتاءُ المربوطةُ هاء — «الاعطال» تجد «الأعطال». */
 function fold(text: string): string {
@@ -511,8 +507,10 @@ export function Shell({
   const [folded, setFolded] = useState<Set<string>>(readFolded);
   const active = locate(pathname)?.group.id ?? null;
   const activeHub = locate(pathname)?.item.hub ?? null;
-  const tabs = TABS.filter((tab) => {
-    const found = locate(tab.to);
+  const { country } = useCountry();
+  const barKeys = useCountryConfig(country)?.nav_bars?.supervisor;
+  const bar = barOf(barKeys, (to) => {
+    const found = locate(to);
     return found !== null && allowed(found.item, { roles: user?.roles, isAdmin, held });
   });
   const toggleGroup = (id: string) =>
@@ -765,23 +763,20 @@ export function Shell({
           <HubTabs />
           <Topics>{children}</Topics>
         </main>
-        {tabs.length ? (
-          <nav className="ad-tabbar safe-bottom" aria-label="التنقّل السريع" data-testid="tabbar">
-            {tabs.map((tab) => {
-              const on = pathname === tab.to || pathname.startsWith(`${tab.to}/`);
-              return (
-                <Link key={tab.to} to={tab.to} className={on ? "ad-tab on" : "ad-tab"} aria-current={on ? "page" : undefined}>
-                  <Icon name={tab.icon} fill={on} />
-                  <span>{tab.label}</span>
-                </Link>
-              );
-            })}
-            <button type="button" className="ad-tab" onClick={() => setMenu(true)} aria-expanded={menu} aria-controls="ad-side">
-              <Icon name="menu" />
-              <span>القائمة</span>
-            </button>
-          </nav>
-        ) : null}
+        {/* **الشريطُ العائم v3** (أمرُ المالك ٢٠٢٦-١٢-١٠، البندان ٦ و٧) — أزرارُه من اللوحة لدولتها (`nav_bars.supervisor`)، وما لا يفتحه
+            الموظّفُ يُسقط (`lib/nav-bar.ts`)، و«القائمة» تفتح الدرج كما كانت */}
+        <div className="ad-tabbar ad-tabbar-float" data-testid="tabbar">
+          <FloatBar
+            label="التنقّل السريع"
+            active={bar.findIndex((dest) => dest.to !== "" && (pathname === dest.to || pathname.startsWith(`${dest.to}/`)))}
+            onPick={(i) => {
+              const dest = bar[i];
+              if (dest.key === "menu") setMenu(true);
+              else if (dest.to !== pathname) navigate(dest.to);
+            }}
+            items={bar.map((dest) => ({ key: dest.key, label: dest.label, icon: dest.icon, fx: dest.fx }))}
+          />
+        </div>
       </div>
     </div>
   );

@@ -53,6 +53,9 @@
             (theme === "system" &&
               window.matchMedia("(prefers-color-scheme: dark)").matches);
           if (dark) root.classList.add("dark");
+          // **والورديّةُ قبل أوّل رسمٍ أيضاً** (قرارُ المالك ٢٠٢٦-١٢-١٠، البند ٣): بغيرها يُرسم X الافتتاحيّة برتقاليّاً لمن فعّلت
+          // الخدمةَ النسائيّة — الجمرُ البرقوقيّ (`html.pink #boot` في `taxo2/splash/plugin.ts`) كما كان إطارُ الإقلاع قبلها
+          if (localStorage.getItem("taxo.pink.active") === "1") root.classList.add("pink");
         } catch (e) {
           /* تخزينٌ محجوب: تبقى الافتراضاتُ كما هي — ولا تُمنع الشاشة */
         }

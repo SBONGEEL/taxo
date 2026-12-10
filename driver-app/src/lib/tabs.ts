@@ -33,6 +33,8 @@ export const TABS: Tab[] = [
  */
 const WITH_NAV = ["/", "/wallet", "/account/missions", "/account", "/subscription"];
 
-export function showsNav(pathname: string): boolean {
-  return WITH_NAV.includes(pathname);
+/** **ووجهاتُ الشريط الحيّ معها** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٧): زرٌّ يضيفه المشرفُ من اللوحة يُظهر الشريطَ على صفحته — وإلا
+ *  ضغطه الكابتنُ فاختفى الشريطُ الذي ضغطه */
+export function showsNav(pathname: string, bar: readonly { to: string }[] = []): boolean {
+  return WITH_NAV.includes(pathname) || bar.some((dest) => dest.to === pathname);
 }

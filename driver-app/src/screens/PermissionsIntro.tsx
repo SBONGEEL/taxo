@@ -10,6 +10,9 @@
  * **بلغة TAXO 2.0** (§٦٢/١ و/٦): كانت أوّلَ ما يراه الكبتنُ بعد الدخول **بطرازٍ قديم** (قِيس على S21 ٢٠٢٦-١٠-٠٥). لا لوحةَ
  * لها، **فرُسمت من خطوات C02**: مسارُ «١ / ٤» وعنوانُ الخطوة وسطرُها (`taxo2/Auth`)، وأيقونةُ الإذن في مربّع الجمر الخافت،
  * والفعلُ جمرٌ والتأجيلُ رابطٌ هادئ. **والمنطقُ حرفاً.**
+ *
+ * **وبطراز شاشات التسجيل المعتمدة** (v43 — البند ٥ من أمر المالك ٢٠٢٦-١٢-١٠): الخطوةُ وعنوانُها وسطرُها في الرأس البرتقاليّ،
+ * **وأيقونةُ الإذن في الورقة** بلاطةً ٧٢ — والتنبيهُ والزرّان تحتها.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -133,13 +136,12 @@ export function PermissionsIntroScreen() {
 
   return (
     <div className="cap-auth cap-perm">
-      {/* **بشكله حتى يُرسم في اللوحة ويُعتمد** (U5) */}
-<AuthPage legacy>
+      <AuthPage>
         <AuthTop step={index + 1} total={steps.length} />
+        <AuthTitle step title={step.title} sub={step.body} />
         <span className="cap-perm-icon" aria-hidden="true">
           <Icon name={STEP_ICON[step.key] ?? "verified_user"} />
         </span>
-        <AuthTitle step title={step.title} sub={step.body} />
 
         {blockedStep || exhausted ? (
           <p className="cap-perm-warn" role="status">

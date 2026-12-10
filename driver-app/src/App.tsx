@@ -65,7 +65,7 @@ import { tokens } from "@/api/client";
 import { pendingAddRole } from "@/lib/add-role";
 import { removeBootFrame } from "@/lib/splash";
 import { CelebrationSheet } from "@/components/skins/CelebrationSheet";
-import { BottomNavT2 } from "@/components/BottomNavT2";
+import { BottomNavT2, useCaptainBar } from "@/components/BottomNavT2";
 import { RideComms } from "@/components/ride/RideComms";
 import { showsNav } from "@/lib/tabs";
 import { ThemeProvider } from "@/lib/theme";
@@ -484,6 +484,7 @@ const T2_COVERING = ["/subscription"];
 
 function NavBar() {
   const { pathname } = useLocation();
+  const bar = useCaptainBar();
   // **ولا يظهر ورحلةٌ أو عرضٌ يملأ الشاشة** — وهذا سلوكٌ كان قائماً وكاد يضيع
   // حين رُفع الشريطُ من الشاشات إلى `App`: كان يُرسم في فرع «لا رحلة» وحدَه.
   // وضياعُه ليس تشويشاً بصرياً: قِيس أن `elementFromPoint` في منتصف زرِّ
@@ -517,7 +518,7 @@ function NavBar() {
       <StaleShellNotice />
       <ConnectionBanner />
       {/* **TaxoTabs في المظهرين** (§٦٢/٣) — كان الشريطُ القديمُ يُرسم حتى في الداكن */}
-      {showsNav(pathname) && !T2_COVERING.includes(pathname) ? <BottomNavT2 /> : null}
+      {showsNav(pathname, bar) && !T2_COVERING.includes(pathname) ? <BottomNavT2 /> : null}
     </>
   );
 }

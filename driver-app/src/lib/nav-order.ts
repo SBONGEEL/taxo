@@ -13,11 +13,12 @@
  * تفترقان أوّلَ ما يُضاف تبويب — وهي القاعدةُ التي بُني عليها `BottomNav`.
  */
 
-import { TABS } from "@/lib/tabs";
+import { currentBar } from "@/lib/nav-bar";
 
 /** رتبةُ المسار: التبويبُ في المئات والعمقُ في الآحاد. */
 export function routeRank(pathname: string): number {
-  const tab = TABS.findIndex(
+  // **الأزرارُ الحيّةُ** (البند ٧) — يكتبها الشريطُ حين تصل الإعدادات
+  const tab = currentBar().findIndex(
     (entry) => entry.to !== "/" && pathname.startsWith(entry.to),
   );
   const depth = pathname.split("/").filter(Boolean).length;

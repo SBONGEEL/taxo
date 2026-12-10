@@ -363,7 +363,7 @@ export function RegisterScreen() {
         {driverHere ? (
           <div className="t2-auth-banner t2-auth-banner--info" role="status">
             <Icon name="info" />
-            <span>{tr("لك حسابٌ في تطبيق TAXO Driver؟ ادخل برقمه وكلمة مروره، ويُضاف ملفّ الراكب إلى حسابك نفسِه — بلا رمز تحقّق.")}</span>
+            <span>{tr("لك حسابٌ في تطبيق TAXO Driver؟ ادخل برقم هاتفك ورمزٍ يصلك، ويُضاف ملفّ الراكب إلى حسابك نفسِه.")}</span>
             <button type="button" className="t2-tlink accent" onClick={() => navigate("/login", { replace: true })}>
               {tr("ادخل بحسابي")}
             </button>

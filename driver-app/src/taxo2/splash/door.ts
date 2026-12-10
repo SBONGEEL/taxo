@@ -37,6 +37,12 @@ export function splashWaitMs(): number {
   return info ? Math.max(0, info.start + info.door[0] - performance.now()) : 0;
 }
 
+/** **لمسةُ «للتخطّي»** (`plugin.ts`) — تقدّم موعدَ الباب إلى الآن، فيُعاد حسابُ الانتظار. يعيد إلغاءَ الاستماع. */
+export function onSplashSkip(listener: () => void): () => void {
+  window.addEventListener("taxo-splash-skip", listener);
+  return () => window.removeEventListener("taxo-splash-skip", listener);
+}
+
 /** مدّتا الباب من بدئه: إلى مطابقة X W1، وإلى الاكتمال — يرتّب بهما W1 دخولَ نصّه وأزراره. */
 export function splashDoorSpan(): { d1: number; d: number } {
   const info = splashInfo();
