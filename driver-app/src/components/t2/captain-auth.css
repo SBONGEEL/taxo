@@ -670,3 +670,18 @@ html[dir="rtl"] .cap-docs-progress-bar > span { margin-inline-start: 0; }
 .t2-auth-mood .cap-doc-icon { background: none; width: 56px; height: 52px; }
 .t2-auth-mood .cap-doc-icon .t2-icon { font-size: 44px; }
 .t2-auth-mood .cap-doc-done { inset-inline-end: auto; inset-inline-start: var(--t2-space-3); }
+
+/* ═══ v43 — وسمُ «مطلوب/اختياري» في صفّ الوثيقة (فحصُ S21 ٢٠٢٦-١٢-١٠: كان ملتصقاً بالاسم «رخصة القيادةمطلوب») ═══
+ * الاسمُ والوسمُ في سطرٍ يلتفّ بفجوة، والوسمُ حبّةٌ صغيرة كبطاقات المرجع؛ وللناقص لونُ العلامة على خلفيّتها الخفيفة. */
+.t2-auth-v43 .cap-doc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.t2-auth-v43 .cap-doc-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(160, 182, 214, 0.12);
+  color: var(--t2-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.t2-auth-v43 .cap-doc.missing .cap-doc-tag:not(.muted) { background: rgba(255, 140, 26, 0.14); color: var(--t2-accent-text, var(--t2-accent)); }

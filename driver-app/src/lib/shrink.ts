@@ -137,7 +137,9 @@ export function describeShrink(result: ShrinkResult): string | null {
   }
 }
 
-/** ميجابايت بخانةٍ عشريةٍ واحدة — ودقّةٌ أعلى لا يقرؤها أحد. */
+/** ميجابايت بخانةٍ عشريةٍ واحدة — ودقّةٌ أعلى لا يقرؤها أحد. **وما دون عُشر الميجا بالكيلوبايت** (فحصُ S21 ٢٠٢٦-١٢-١٠:
+ *  ملفٌّ صغيرٌ قيل عنه «0.0 م.ب»). */
 function megabytes(bytes: number): string {
+  if (bytes < 0.1 * 1024 * 1024) return tr("{0} ك.ب", { 0: digits(String(Math.max(1, Math.round(bytes / 1024)))) });
   return tr("{0} م.ب", { 0: digits((bytes / (1024 * 1024)).toFixed(1)) });
 }

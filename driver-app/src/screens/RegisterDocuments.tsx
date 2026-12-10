@@ -385,8 +385,9 @@ export function RegisterDocumentsScreen() {
     const state = stateOf(doc);
     // **«اختياري» تُقال، و«مطلوب» تُقال للناقص وحدَه**: من رأى صورةً بلا وسمٍ ظنّها مطلوبةً فانتظر اعتماداً يحبسه شيءٌ لا
     // يحبسه. والقائمةُ من الخلفية لا من نسخةٍ هنا
+    const optional = requiredAll.length > 0 && !requiredAll.includes(doc);
     const tag =
-      requiredAll.length > 0 && !requiredAll.includes(doc)
+      optional
         ? tr("اختياري")
         : required.includes(doc) && !uploaded.has(doc)
           ? tr("مطلوب")
@@ -398,6 +399,7 @@ export function RegisterDocumentsScreen() {
         icon={DOC_ICON[doc] ?? "description"}
         label={DOC_LABEL[doc]}
         tag={tag}
+        tagMuted={optional}
         sub={DOC_HINT[doc] ?? (state === "missing" ? tr("صورة أو PDF") : null)}
         shrunk={shrunkNote[doc] ?? null}
         state={state}
