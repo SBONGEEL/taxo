@@ -66,3 +66,21 @@ export function splashText(status: Exclude<SplashStatus, null>): string {
 export function removeBootFrame(): void {
   document.getElementById("boot")?.remove();
 }
+
+/** **أرُفعت الافتتاحيّة؟** — ما يُرسم فوق كلِّ شيءٍ (طبقةٌ أعلى من `#boot`) ينتظرها، وإلا غطّاها وسط حركتها.
+ *  قِيس على S21 (أمرُ المالك ١٠/١٢ مساءً): «في أيِّ مدينةٍ تسكن؟» (طبقةُ ١٠٠٠) ظهرت فوق الافتتاحيّة حين وصلت الجلسة، فلم يُرَ منها إلا ثانيتان.
+ *  مراقبٌ واحدٌ على أبناء `body` حتى تُزال العقدة — ولا افتتاحيّةَ أصلاً ⇐ `true` من أوّل رسم. */
+function subscribeBoot(listener: () => void): () => void {
+  if (!document.getElementById("boot")) return () => undefined;
+  const watch = new MutationObserver(() => {
+    if (document.getElementById("boot")) return;
+    watch.disconnect();
+    listener();
+  });
+  watch.observe(document.body, { childList: true });
+  return () => watch.disconnect();
+}
+
+export function useBootGone(): boolean {
+  return useSyncExternalStore(subscribeBoot, () => !document.getElementById("boot"), () => true);
+}
