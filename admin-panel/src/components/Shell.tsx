@@ -751,7 +751,8 @@ export function Shell({
         <FactorReminder />
         <AppNotices />
 
-        <main ref={page} className="ad-page safe-bottom">
+        {/* خلفيّةُ أيقونات TAXO بشفافيّة القوائم (أمرُ المالك العشرون/٣، لوحةُ v43: ٣٫٥٪ فاتحاً و٤٫٥٪ داكناً) */}
+        <main ref={page} className="ad-page safe-bottom t2-ico t2-ico-list">
           <div className="ad-page-head">
             <div className="ad-page-titles">
               <Crumbs title={title} />

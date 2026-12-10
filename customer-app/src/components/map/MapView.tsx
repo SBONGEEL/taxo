@@ -1138,12 +1138,15 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
   }
 
   // **الحاويةُ تحمل رموزَ الهوية نهاراً** (`t2 t2-map`): منها تُقرأ ألوانُ الصبغ والخطّ، وبها تُرسم السيارةُ والدبابيسُ بأصناف CSS
+  // **وخلفيّةُ أيقونات TAXO فوقها** (أمرُ المالك العشرون/٣، لوحةُ v43: ٣٪ فاتحاً و٤٪ داكناً) — أختٌ للحاوية لا ابنتُها: الحاويةُ تملكها
+  // Mapbox، فيلفّهما أبٌ يحمل صنفَ الموضع الذي يمرّره المستدعي
+  const inset = controlsInset > 0 ? ({ "--t2-map-inset": `${controlsInset}px` } as CSSProperties) : undefined;
+  if (!t2) return <div ref={container} className={cn("h-full w-full", className)} style={inset} />;
   return (
-    <div
-      ref={container}
-      className={cn("h-full w-full", t2 && "t2 t2-map", className)}
-      style={controlsInset > 0 ? ({ "--t2-map-inset": `${controlsInset}px` } as CSSProperties) : undefined}
-    />
+    <div className={cn("relative h-full w-full", className)}>
+      <div ref={container} className="t2 t2-map h-full w-full" style={inset} />
+      <div aria-hidden="true" className="t2 t2-ico t2-ico-map t2-ico-layer" />
+    </div>
   );
 });
 

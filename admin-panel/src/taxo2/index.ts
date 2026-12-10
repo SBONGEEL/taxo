@@ -5,6 +5,7 @@
  */
 import "./tokens.css";
 import "./primitives.css";
+import "./icobg.css"; // خلفيّةُ أيقونات TAXO الشفّافة (أمرُ المالك العشرون/1ج و٣)
 
 export {
   AuthAvatar,
