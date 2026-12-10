@@ -13,10 +13,10 @@ const button = cva(
   {
     variants: {
       variant: {
-        primary: "bg-brand text-brand-ink hover:brightness-95",
+        primary: "bg-brand text-brand-ink hover:brightness-95 disabled:bg-surface-2 disabled:text-muted disabled:opacity-100",
         secondary: "bg-surface text-ink border border-line hover:bg-surface-2",
         ghost: "text-ink hover:bg-surface-2",
-        danger: "bg-danger text-white hover:brightness-95",
+        danger: "bg-danger text-white hover:brightness-95 disabled:bg-surface-2 disabled:text-muted disabled:opacity-100",
       },
       size: {
         // نصفُ القطر يتبع المقاس (§10.3) — سلّمٌ واحدٌ في التطبيقين

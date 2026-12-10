@@ -23,9 +23,9 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-brand text-brand-ink font-bold",
+  primary: "bg-brand text-brand-ink font-bold disabled:bg-surface-2 disabled:text-muted disabled:opacity-100",
   secondary: "border border-line text-ink font-semibold",
-  danger: "bg-danger text-white font-bold",
+  danger: "bg-danger text-white font-bold disabled:bg-surface-2 disabled:text-muted disabled:opacity-100",
   ghost: "text-muted font-semibold",
 };
 

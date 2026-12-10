@@ -403,6 +403,8 @@ html.dark .t2:not(.t2-day) .t2-button.primary,
   font-weight: 700;
 }
 .t2-button:disabled { opacity: 0.45; cursor: default; }
+/* **المعطَّلُ رماديٌّ خافتٌ واضح لا برتقاليٌّ باهت** (أمرُ المالك ١٧/أ٥ — البرتقاليُّ بشفافيّةٍ يُقرأ بنّيّاً على الداكن) */
+.t2-button.primary:disabled { opacity: 1; background: rgba(140, 150, 165, 0.22); color: var(--t2-muted); box-shadow: none; }
 .t2-button:active:enabled { transform: scale(0.98); }
 
 /* ── شريطُ التبويب (TaxoTabs): عائمٌ فوق الخريطة، والنشطُ حبّةٌ أعرض ── */

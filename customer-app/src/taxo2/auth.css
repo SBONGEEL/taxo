@@ -627,6 +627,17 @@ html.pink .t2-country-on { color: var(--t2-women); }
 .t2-auth-mood .t2-auth-form { flex: 0 0 auto; }
 .t2-auth-mood .t2-auth-push { flex: 0 0 var(--t2-space-2); min-height: var(--t2-space-2); }
 .t2-auth-mood .t2-auth-actions { margin-top: var(--t2-space-4); }
+/* **منطقةُ الأزرار السفليّة** (أمرُ المالك ٢٠٢٦-١٢-١٠، ١٧/أ٥ — يعلو على «لا شيءَ مثبَّتٌ في أسفل الشاشة» أعلاه): الأزرارُ تحت الحقول
+ * ما دام المحتوى قصيراً، **وإن طال التصقت بأسفل ما يُرى** (`sticky` لا `fixed` — فلا تُرسم فوق حقلٍ ولا تتركها لوحةُ المفاتيح خلفها:
+ * الصفحةُ تنكمش فوقها فتنكمش المنطقةُ معها)، فوق شريط التنقّل بالمنطقة الآمنة، ولا تلمس الحافّة، وتدرّجٌ من لون الصفحة يُخفي ما يمرّ تحتها. */
+.t2-auth-mood .t2-auth-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-top: var(--t2-space-3, 12px);
+  padding-bottom: calc(var(--t2-space-3, 12px) + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, var(--t2-bg) 78%, transparent);
+}
 
 /* المنظر: ما بقي من الشاشة بعد آخر زرّ — وإن لم يبقَ شيءٌ فلا يُرى */
 .t2-auth-scenery {
@@ -671,7 +682,7 @@ html.pink .t2-country-on { color: var(--t2-women); }
 }
 [dir="ltr"] .t2-auth-mood .t2-button.primary::after { transform: scaleX(-1); }
 /* المعطَّلُ يبقى برتقاليّاً مرئيّاً (البند ٥ «ظاهرٌ دائماً») — باهتاً لا رماديّاً يختفي في الإسفلت */
-.t2-auth-mood .t2-button.primary:disabled { opacity: 0.45; background: var(--t2-accent); color: var(--t2-on-accent); box-shadow: none; }
+.t2-auth-mood .t2-button.primary:disabled { opacity: 1; background: rgba(140, 150, 165, 0.22); color: var(--t2-muted); box-shadow: none; }
 .t2-auth-mood .t2-button.primary[aria-busy="true"]::after { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
