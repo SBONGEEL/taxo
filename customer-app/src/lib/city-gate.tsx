@@ -9,6 +9,7 @@ import { ApiError } from "@/api/client";
 import { setMyAccountCity } from "@/api/endpoints";
 import { CityField, useCities } from "@/components/city/CityField";
 import { useBackLayer } from "@/lib/back-layers";
+import { useBootGone } from "@/lib/splash";
 import { tr } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { AuthBlock, AuthError, AuthPage, AuthTitle, AuthTop } from "@/taxo2";
@@ -17,7 +18,9 @@ export function CityGate() {
   const { user } = useSession();
   // **`null` صريحةٌ من الخادم** لا `undefined` من خادمٍ أقدم
   const asking = Boolean(user && user.city_id === null && !user.temporary_login);
-  if (!asking || !user) return null;
+  // **بعد الافتتاحيّة لا فوقها** — طبقتُها ١٠٠٠ و`#boot` ١٠٠، فكانت تقطع الحركةَ حين تصل الجلسة (S21، ١٠/١٢)
+  const bootGone = useBootGone();
+  if (!asking || !user || !bootGone) return null;
   return <CityAsk country={user.country_code} />;
 }
 
