@@ -94,7 +94,7 @@ export function FeedbackT2Screen() {
   };
 
   return (
-    <div className="t2 t2-fb">
+    <div className="t2 t2-feedback">
       <div className="t2-head">
         <button type="button" className="t2-back" aria-label={tr("رجوع")} onClick={goBack}>
           <Icon name="arrow_forward" />
@@ -103,22 +103,22 @@ export function FeedbackT2Screen() {
       </div>
 
       {sent ? (
-        <div className="t2-fb-done" role="status">
+        <div className="t2-feedback-done" role="status">
           <Icon name="check_circle" />
-          <p className="t2-fb-done-title">{tr("وصلت ملاحظتك — شكراً لك")}</p>
-          <p className="t2-fb-lede">{tr("يقرؤها فريقُ TAXO ويعمل بها. يمكنك إرسالُ غيرها متى شئت.")}</p>
-          <button type="button" className="t2-button secondary t2-fb-send" onClick={() => setSent(false)}>
+          <p className="t2-feedback-done-title">{tr("وصلت ملاحظتك — شكراً لك")}</p>
+          <p className="t2-feedback-lede">{tr("يقرؤها فريقُ TAXO ويعمل بها. يمكنك إرسالُ غيرها متى شئت.")}</p>
+          <button type="button" className="t2-button secondary t2-feedback-send" onClick={() => setSent(false)}>
             {tr("أرسل ملاحظةً أخرى")}
           </button>
         </div>
       ) : (
         <>
-          <p className="t2-fb-lede">
+          <p className="t2-feedback-lede">
             {tr("رأيُك أو خللٌ رأيتَه أو فكرةٌ تريدها — اكتبها هنا وتصل فريقَ TAXO مباشرة، ومعها إصدارُ التطبيق ليُعرف ما كنتَ تستعمل.")}
           </p>
 
           <textarea
-            className="t2-input t2-fb-text"
+            className="t2-input t2-feedback-text"
             maxLength={MAX_CHARS}
             value={message}
             disabled={busy}
@@ -126,11 +126,11 @@ export function FeedbackT2Screen() {
             placeholder={tr("ما الذي حدث؟ ما الذي توقّعتَه؟")}
             aria-label={tr("ملاحظتك")}
           />
-          <p className="t2-fb-count" dir="ltr">
+          <p className="t2-feedback-count" dir="ltr">
             {message.length}/{MAX_CHARS}
           </p>
 
-          <div className="t2-fb-shot">
+          <div className="t2-feedback-shot">
             <input
               ref={picker}
               type="file"
@@ -143,13 +143,13 @@ export function FeedbackT2Screen() {
             />
             {preview ? (
               <>
-                <img className="t2-fb-thumb" src={preview} alt={tr("صورة الشاشة المرفقة")} />
-                <button type="button" className="t2-button secondary t2-fb-pick" disabled={busy} onClick={() => setShot(null)}>
+                <img className="t2-feedback-thumb" src={preview} alt={tr("صورة الشاشة المرفقة")} />
+                <button type="button" className="t2-button secondary t2-feedback-pick" disabled={busy} onClick={() => setShot(null)}>
                   {tr("أزل الصورة")}
                 </button>
               </>
             ) : (
-              <button type="button" className="t2-button secondary t2-fb-pick" disabled={busy} onClick={() => picker.current?.click()}>
+              <button type="button" className="t2-button secondary t2-feedback-pick" disabled={busy} onClick={() => picker.current?.click()}>
                 <Icon name="add_photo_alternate" />
                 {tr("أرفق صورة شاشة (اختياري)")}
               </button>
@@ -163,7 +163,7 @@ export function FeedbackT2Screen() {
             </p>
           ) : null}
 
-          <button type="button" className="t2-button primary t2-fb-send" disabled={!ready} onClick={() => void send()}>
+          <button type="button" className="t2-button primary t2-feedback-send" disabled={!ready} onClick={() => void send()}>
             {busy ? tr("يُرسل… {0}٪", { 0: progress ?? 0 }) : tr("أرسل")}
           </button>
         </>
