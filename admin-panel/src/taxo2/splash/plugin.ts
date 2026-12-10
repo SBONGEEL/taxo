@@ -1,4 +1,5 @@
-/** **الافتتاحيّةُ B4 «القطرة» في أوّل إطار** (قرارُ المالك ٢٠٢٦-١٢-١٠: نسخةُ ~4 ث والقصيرةُ 1.54 ث معتمدتان، لوحةُ Claude Design v53).
+/** **الافتتاحيّةُ B4 «القطرة» في أوّل إطار** (قرارُ المالك ٢٠٢٦-١٢-١٠: نسخةُ ~4 ث معتمدة، لوحةُ Claude Design v53؛
+ *  **والقصيرةُ 3.40 ث لا 1.54** — قرارُ المالك ١٠/١٢ مساءً: «سريعةٌ جداً؛ الحركةُ نفسُها أبطأ وناعمة» ⇐ `slowShort` أدناه).
  *
  * تُحقن في `index.html` عند البناء (`<!--taxo-splash-->`) **فتبدأ مع أوّل رسمٍ للصفحة** لا بعد أن تُحمَّل حزمةُ React — فلا شاشةَ فارغةَ
  * قبلها، **وخلفيّتُها لونُ الصفحة نفسُه** (`--sp-bg` = `--t2-bg`، ومثلُه `launch_background` في أندرويد) **فلا ومضةَ بيضاء**.
@@ -81,6 +82,30 @@ export function moveStylesAfterSplash(html: string): string {
   return next;
 }
 
+/** **القصيرةُ أبطأ بالحركة نفسِها** (قرارُ المالك ٢٠٢٦-١٢-١٠ مساءً): مولّدُ اللوحة يُخرجها 1.54 ث، والمعتمدُ 3.40 ث.
+ *  فيُمدّ زمنُها هنا لا في `art.json` (يبقى إخراجَ المولّد حرفاً): **كلُّ إطارٍ مفتاحيٍّ في مكانه من حركته** ويتغيّر الزمنُ وحده — المذنّبُ
+ *  والقطرةُ والحروفُ والبابُ بترتيبها ومنحنياتها، أبطأ لا مقطوعة.
+ *
+ *  **وأوّلُ ٢٢٠ م.ث لا تُمدّ**: فيها تظهر نقاطُ المسار الأربع وتبلغ شفافيّتَها (٠٫٣٢) — **وهي لحظةُ تسليم النقاط الأصليّة** في أندرويد
+ *  (`SplashDots.HANDOFF_AT_MS` = ٢٩٦ م.ث، في حزمة Play لا هنا). مدُّها كان يُبقي نقاطَ الصفحة أخفتَ من الأصليّة لحظةَ التسليم فتومض.
+ *  فالزمنُ t يصير t قبل ٢٢٠ و`220 + (t − 220) × k` بعدها، ويُحسب لكلِّ حركةٍ بدؤها ونهايتُها بهذا ويُعاد طولُها منهما. */
+const SHORT_MS = 3_400;
+const SHORT_KEEP_MS = 220;
+function slowShort(a: Art): Art {
+  const end = a.door[2];
+  if (!(end > SHORT_KEEP_MS) || end >= SHORT_MS) return a;
+  const k = (SHORT_MS - SHORT_KEEP_MS) / (end - SHORT_KEEP_MS);
+  const at = (t: number) => (t <= SHORT_KEEP_MS ? t : SHORT_KEEP_MS + (t - SHORT_KEEP_MS) * k);
+  // `tsps12 96ms linear 1025ms` — الاسمُ والطولُ والمنحنى والتأخير، كما يكتبها المولّد في `style` كلِّ عنصر
+  const time = (html: string) =>
+    html.replace(/(\btsp\w+) (\d+(?:\.\d+)?)ms (\w+) (\d+(?:\.\d+)?)ms/g, (_m, name: string, dur: string, ease: string, delay: string) => {
+      const from = at(Number(delay));
+      const to = at(Number(delay) + Number(dur));
+      return `${name} ${Math.round(to - from)}ms ${ease} ${Math.round(from)}ms`;
+    });
+  return { ...a, mark: time(a.mark), fx: time(a.fx), css: time(a.css), door: a.door.map((t) => Math.round(at(t))) };
+}
+
 export function taxoSplash(): {
   name: string;
   transformIndexHtml: { order: "post"; handler: (html: string) => string };
@@ -89,7 +114,7 @@ export function taxoSplash(): {
   // **رقمُ البناء = «تحديث»**: كلُّ حزمةٍ جديدة (APK أو نشرُ الموقع) تُرى كاملتُها مرّةً واحدة
   const build = String(Date.now());
   const pack = (a: Art) => ({ fx: `<style>${a.css}</style>${a.fx}`, mark: a.mark, door: a.door, xc: a.xc });
-  const data = JSON.stringify({ full: pack(art.full), short: pack(art.short), still: art.still, rmDoor: art.rmDoor }).replace(/</g, "\\u003c");
+  const data = JSON.stringify({ full: pack(art.full), short: pack(slowShort(art.short)), still: art.still, rmDoor: art.rmDoor }).replace(/</g, "\\u003c");
   const block =
     `<style>${STYLE}</style>` +
     `<div id="boot" aria-hidden="true"><div class="sp-under"><div class="sp-bg"></div><div class="sp-stage sp-fx"></div></div>` +
