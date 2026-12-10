@@ -5,6 +5,13 @@
  * الكاش هنا للأصول الساكنة فقط، فتظهر الشاشة الأولى بلا شبكة بدل بياض.
  */
 const CACHE = "taxo-driver-shell-v1";
+
+/** **ما يُحفظ تحت `/assets` حزمةٌ لا صفحة** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ١): خادمٌ يعيد `index.html` بـ`200` لأصلٍ غائب (خادمٌ محلّيٌّ،
+ *  نفقٌ، حافّةٌ خاطئة) **كان يُحفظ مكانَ الحزمة ويُخدَم منها أبداً** — فلا تُنفَّذ الحزمةُ وتبقى الافتتاحيّة (قِيس على S21: «MIME type text/html»).
+ *  فلا يُحفظ HTML هنا، **ومحفوظٌ HTML يُرمى ويُطلب من الشبكة** — فيشفى المخزنُ وحدَه بلا مسح بيانات. */
+function isPage(response) {
+  return /text\/html/i.test(response.headers.get("content-type") || "");
+}
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/taxo.svg"];
 
 self.addEventListener("install", (event) => {
@@ -45,17 +52,17 @@ self.addEventListener("fetch", (event) => {
   // تُعرض في مهلتها ثمّ تنتظر حزمَها من الشبكة نفسِها التي لم تُجب. (كقاعدة تطبيق الراكب.)
   if (url.pathname.startsWith("/assets/")) {
     event.respondWith(
-      caches.match(event.request).then(
-        (hit) =>
-          hit ??
-          fetch(event.request).then((response) => {
-            if (response.ok) {
+      caches.match(event.request).then((hit) => {
+        if (hit && !isPage(hit)) return hit;
+        if (hit) event.waitUntil(caches.open(CACHE).then((cache) => cache.delete(event.request)));
+        return fetch(event.request).then((response) => {
+            if (response.ok && !isPage(response)) {
               const copy = response.clone();
               caches.open(CACHE).then((cache) => cache.put(event.request, copy));
             }
             return response;
-          }),
-      ),
+          });
+      }),
     );
     return;
   }

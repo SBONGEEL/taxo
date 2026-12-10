@@ -50,16 +50,35 @@ export interface FloatBarItem {
 }
 
 const BAR_H = 64;
-const EDGE = 68;
+/** **موضعُ زرَّي الطرفين** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٤ — «الأزرارُ مزدحمة»): كانا على ٦٨ من الطرف (حيث يبدأ كتفُ التجويف)
+ *  فضاق ما بين الثلاثة الداخليّة — ٤٩ بكسلاً على عرض S21 (٣٦٠). فصارا على ٥٤ واتّسع الداخلُ إلى ٥٨، والقرصُ يتبعهما والتجويفُ يدخل
+ *  القوسَ (`shape`). */
+const REST = 54;
+/** هامشُ الكبسولة من حافّتي الشاشة — كان ١٤ */
+const SIDE = 10;
 const DISC = 46;
 const SPRING_MS = 460;
 
-/** مسارُ الكبسولة والتجويفُ فوق `c` — **أوامرُه هي هي في كلِّ موضع** فيُستكمل بين موضعين (`d` و`clip-path`) */
+/** مسارُ الكبسولة والتجويفُ فوق `c` — **أوامرُه هي هي في كلِّ موضع** فيُستكمل بين موضعين (`d` و`clip-path`).
+ *
+ *  **والتجويفُ قرب الطرف يدخل نصفَ دائرته** (البند ٤): زرّا الطرفين صارا على `REST` (٥٤) لا ٦٨، فكتفُ التجويف (±٣٦) يقع داخل
+ *  القوس — فيبدأ المسارُ (أو ينتهي) **على القوس نفسِه** عند كتفه، و`H` بينهما صفرُ الطول. الأوامرُ لا تتغيّر (M H C C H A H A Z)،
+ *  فالانتقالُ بين وسطٍ وطرفٍ ناعمٌ كما كان. */
 function shape(c: number, w: number): string {
   const f = (n: number) => n.toFixed(1);
+  // ارتفاعُ القوس عند `x` — صفرٌ على الحافّة المستقيمة
+  const arcY = (x: number) => {
+    const d = x < 32 ? 32 - x : x > w - 32 ? x - (w - 32) : 0;
+    return d ? 32 - Math.sqrt(Math.max(0, 32 * 32 - d * d)) : 0;
+  };
+  const l = c - 36;
+  const r = c + 36;
+  const sx = Math.min(32, l);
+  const sy = arcY(sx);
+  const ey = arcY(r);
   return (
-    `M32 0 H${f(c - 36)} C${f(c - 21)} 0 ${f(c - 25)} 30 ${f(c)} 30 C${f(c + 25)} 30 ${f(c + 21)} 0 ${f(c + 36)} 0 ` +
-    `H${f(w - 32)} A32 32 0 0 1 ${f(w - 32)} 64 H32 A32 32 0 0 1 32 0 Z`
+    `M${f(sx)} ${f(sy)} H${f(l)} C${f(c - 21)} 0 ${f(c - 25)} 30 ${f(c)} 30 C${f(c + 25)} 30 ${f(c + 21)} 0 ${f(r)} ${f(ey)} ` +
+    `H${f(Math.max(r, w - 32))} A32 32 0 0 1 ${f(w - 32)} 64 H32 A32 32 0 0 1 ${f(sx)} ${f(sy)} Z`
   );
 }
 
@@ -117,12 +136,12 @@ export function FloatBar({
   }, []);
 
   const n = items.length;
-  const w = Math.min(Math.max(box.w - 28, 200), 520);
+  const w = Math.min(Math.max(box.w - 2 * SIDE, 200), 560);
   const left = (box.w - w) / 2;
-  const step = n > 1 ? (w - 2 * EDGE) / (n - 1) : 0;
+  const step = n > 1 ? (w - 2 * REST) / (n - 1) : 0;
   const centre = (i: number) => {
     const v = box.rtl ? n - 1 - i : i;
-    return EDGE + v * step;
+    return n > 1 ? REST + v * step : w / 2;
   };
   const on = active >= 0 && active < n;
   const c = on ? centre(active) : centre(Math.floor(n / 2));
@@ -215,7 +234,7 @@ export function FloatBar({
         const [anim, ms, kind] = FX[item.fx] ?? FX.home;
         const delay = isOn && lag.at === i ? lag.ms : 0;
         const x = left + centre(i);
-        const bw = i === 0 || i === n - 1 ? EDGE : step;
+        const bw = n > 1 ? Math.min(step, 2 * REST) : w;
         const iconStyle: CSSProperties = { transitionDelay: rm ? "0ms" : `${delay}ms` };
         const fxStyle: CSSProperties = play ? { animation: `t2fb-${anim}${q} ${ms}ms cubic-bezier(.3,.7,.3,1) ${delay}ms both` } : {};
         const partDelay = (base: number, sel: number) => `${isOn && lag.at === i ? lag.ms + sel : base}ms`;

@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 
 import App from "@/App";
@@ -21,9 +21,19 @@ document.addEventListener("visibilitychange", () => {
 // **وضعُ الضيف**: موقعُ العرض بدل GPS قبل أن يسأل أحد (SPEC §٧٦-ن/٢)
 if (demoActive()) installDemoGeolocation();
 
+/** **«التطبيقُ ركّب»** — يقرؤه صمّامُ الافتتاحيّة في `index.html` (`taxo2/splash/plugin.ts`): بلا هذه العلامة بعد تسع ثوانٍ
+ *  (خطأٌ قبل أوّل رسم، حزمةٌ لم تصل) تُعرض «إعادة المحاولة» على الافتتاحيّة نفسِها بدل أن تبقى (البند ١-هـ، ٢٠٢٦-١٢-١٠). */
+function Mounted() {
+  useEffect(() => {
+    (window as unknown as { __taxoUp?: boolean }).__taxoUp = true;
+  }, []);
+  return null;
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
+    <Mounted />
   </StrictMode>,
 );
 

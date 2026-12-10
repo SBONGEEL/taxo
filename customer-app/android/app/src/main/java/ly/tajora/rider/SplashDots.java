@@ -35,7 +35,7 @@ final class SplashDots extends View {
   private static final long POLL_MS = 50;
   private static final long HANDOFF_AT_MS = 296;
   private static final long FADE_OUT_MS = 180;
-  private static final long GIVE_UP_MS = 20_000;
+  private static final long GIVE_UP_MS = 6_000;
   private static final String PROBE =
       "(function(){var s=window.__taxoSplash;if(s&&document.getElementById('boot'))return s.reduced?-2:Math.round(performance.now()-s.start);"
           + "return (document.readyState==='complete'&&location.href!=='about:blank')?-3:-1})()";
@@ -65,7 +65,7 @@ final class SplashDots extends View {
     SplashDots view = new SplashDots(activity, web);
     root.addView(view, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     view.main.postDelayed(view::poll, POLL_MS);
-    // **ولا تبقى أبداً**: صفحةٌ لم تُجب في عشرين ثانيةً تُترك لصفحة «بلا اتصال»
+    // **ولا تبقى أبداً**: صفحةٌ لم تُجب في ستّ ثوانٍ تُترك لما ترسمه هي (حالُ الشبكة أو «إعادة المحاولة») — كانت عشرين (البند ١-هـ، ٢٠٢٦-١٢-١٠)
     view.main.postDelayed(view::fadeOut, GIVE_UP_MS);
   }
 

@@ -19,6 +19,7 @@ import {
 } from "@/api/endpoints";
 import type { OtpChannelRow, OtpChannels, WhatsAppEngineRow } from "@/api/types";
 import { QrCode } from "@/components/QrCode";
+import { Shell } from "@/components/Shell";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Field";
@@ -85,9 +86,9 @@ function EngineCard({
   }, [waiting, row.id, onError]);
 
   return (
-    <article className="rounded-16 border border-line bg-surface p-16">
-      <div className="flex items-start gap-10">
-        <div className="flex-1">
+    <article className="min-w-0 rounded-16 border border-line bg-surface p-16">
+      <div className="flex flex-wrap items-start gap-10">
+        <div className="min-w-0 flex-1 basis-[10rem]">
           <h3 className="text-13 font-bold text-ink">{row.label}</h3>
           <p className="mt-3 text-11 text-muted">
             {row.phone ? (
@@ -111,7 +112,10 @@ function EngineCard({
       </div>
 
       {row.last_error && row.state !== "linked" ? (
-        <p className="mt-8 text-11 text-danger">{row.last_error}</p>
+        // **نصُّ الخطأ يُلفّ داخل البطاقة ولا يخرج** (أمرُ المالك ١٠/١٢، البند ٢): سطرُ Chromium الطويلُ بلا مسافاتٍ كان يدفع البطاقةَ يساراً
+        <p dir="auto" className="mt-8 max-h-[9rem] overflow-y-auto whitespace-pre-wrap text-11 text-danger [overflow-wrap:anywhere]">
+          {row.last_error}
+        </p>
       ) : null}
       {row.enabled && row.stalled ? (
         <p className="mt-6 text-11 text-danger">
@@ -121,7 +125,7 @@ function EngineCard({
 
       {waiting ? (
         <div className="mt-12 flex flex-col items-center gap-8">
-          {qr ? <QrCode payload={qr} size={200} /> : <p className="text-11 text-muted">يُجهَّز رمزُ الربط…</p>}
+          {qr ? <QrCode payload={qr} size={200} className="h-auto max-w-full" /> : <p className="text-11 text-muted">يُجهَّز رمزُ الربط…</p>}
           <p className="text-center text-11 leading-note text-muted">
             من هاتف الرقم المخصّص: واتساب › الإعدادات › الأجهزة المرتبطة › ربط جهاز، ثمّ امسح الرمز. يتجدّد من نفسه؛
             وإن توقّف فاضغط «رمزٌ جديد».
@@ -217,14 +221,9 @@ export function OtpChannelsScreen() {
   const statRow = (id: string, span: "today" | "week" | "month") => stats[span]?.[id] ?? { sent: 0, failed: 0 };
 
   return (
-    <div className="flex flex-col gap-16">
-      <header>
-        <h1 className="text-20 font-bold text-ink">قنوات رمز التحقّق</h1>
-        <p className="mt-4 text-12 leading-note text-muted">
-          إن تعذّرت قناةٌ ذهب الرمزُ آليّاً إلى التي بعدها في ترتيب الدولة، ويصلك إشعارٌ في تطبيق المشرف وبريد. الدولة:{" "}
-          <b>{country}</b> (من المبدّل أعلى اللوحة).
-        </p>
-      </header>
+    <Shell title="قنوات رمز التحقّق" subtitle={`إن تعذّرت قناةٌ ذهب الرمزُ آليّاً إلى التي بعدها في ترتيب الدولة، ويصلك إشعارٌ في تطبيق المشرف وبريد. الدولة: ${country} (من المبدّل أعلى اللوحة).`}>
+      <div className="flex flex-col gap-16">
+      {/* **داخل إطار اللوحة** (أمرُ المالك ١٠/١٢، البند ٢): كانت الشاشةُ تُرسم بلا `Shell` — بلا هوامشَ ولا قائمة، فالتصقت بالحوافّ وقُصّ ما فاض يساراً */}
 
       {error ? <p role="alert" className="rounded-12 border border-danger p-10 text-12 text-danger">{error}</p> : null}
       {notice ? <p className="rounded-12 border border-ok p-10 text-12 text-ok">{notice}</p> : null}
@@ -237,7 +236,7 @@ export function OtpChannelsScreen() {
         {data && data.engines.length === 0 ? (
           <p className="text-12 text-muted">عقدُ واتساب ليس على البوّابة الذاتية — لا مكتبات تُدار هنا.</p>
         ) : null}
-        <div className="grid gap-10 md:grid-cols-3">
+        <div className="grid gap-10 [grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))]">
           {(data?.engines ?? []).map((row) => (
             <EngineCard
               key={row.id}
@@ -264,7 +263,7 @@ export function OtpChannelsScreen() {
             <li key={row.id} className="rounded-12 border border-line p-10">
               <div className="flex items-center gap-8">
                 <span className="w-24 text-center text-13 font-bold text-muted">{index + 1}</span>
-                <span className="flex-1 text-13 text-ink">{row.label ?? row.id}</span>
+                <span className="min-w-0 flex-1 text-13 text-ink [overflow-wrap:anywhere]">{row.label ?? row.id}</span>
                 <Button type="button" size="sm" variant="secondary" aria-label="أعلى" disabled={index === 0}
                   onClick={() => setDraft((d) => move(d, index, index - 1))}>
                   ▲
@@ -383,6 +382,7 @@ export function OtpChannelsScreen() {
           </p>
         </details>
       </section>
-    </div>
+      </div>
+    </Shell>
   );
 }

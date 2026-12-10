@@ -76,9 +76,20 @@ function Glyph({ name, className }: { name: string; className: string }) {
  * يحمل ترويسة** — فتُجلب بالمفتاح وتُعرض من `blob:`.
  */
 export function BannerImage({ bannerId, className = "block w-full object-cover" }: { bannerId: string; className?: string }) {
+  const src = useBannerImage(bannerId);
+  if (!src) return null;
+  // **وصفٌ فارغٌ بقصد**: العنوانُ مكتوبٌ تحتها، ووصفٌ يكرّره يجعل قارئَ
+  // الشاشة يقوله مرتين
+  return <img src={src} alt="" className={className} />;
+}
+
+/** **عنوانُ صورة اللافتة (`blob:`) أو `null`** — الجلبُ بالمفتاح كما في `BannerImage`، **ولمن يرسمها بنفسه** (`AdBoard`: إطارٌ بنسبتها
+ *  الحقيقيّة). `enabled=false` لا يجلب شيئاً (شريحةٌ لم يبلغها الدوران، أو عرضُ اشتراكٍ بلا لافتة). */
+export function useBannerImage(bannerId: string, enabled = true): string | null {
   const [src, setSrc] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!enabled || !bannerId) return;
     let cancelled = false;
     let objectUrl: string | null = null;
 
@@ -97,12 +108,9 @@ export function BannerImage({ bannerId, className = "block w-full object-cover" 
       // **ويُحرَّر العنوان** — وإلا حجزت كلُّ فتحةٍ نسخةً في الذاكرة
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [bannerId]);
+  }, [bannerId, enabled]);
 
-  if (!src) return null;
-  // **وصفٌ فارغٌ بقصد**: العنوانُ مكتوبٌ تحتها، ووصفٌ يكرّره يجعل قارئَ
-  // الشاشة يقوله مرتين
-  return <img src={src} alt="" className={className} />;
+  return src;
 }
 
 /** بطاقةُ عرض الاشتراك — **السعرُ المشطوب بجانب المخفَّض** كما في شاشة

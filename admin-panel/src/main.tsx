@@ -18,6 +18,8 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
+// **الحزمةُ تعمل** — فلا تعرض شبكةُ أمان الافتتاحيّة «تعذّر فتحُ اللوحة» (`taxo2/splash/plugin.ts`، أمرُ المالك ١٠/١٢ البند ١-هـ)
+(window as unknown as { __taxoUp?: boolean }).__taxoUp = true;
 
 // **قبل أيِّ شاشة**: عطبٌ في الإقلاع نفسِه يقع قبل أن تُرسم أولُ ورقة،
 // وتركيبٌ داخل مكوّنٍ يفوته ما سقط قبله.

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- **حزمةُ التطوير لا تُشبه حزمةَ Play أبداً** (أمرُ المالك ٢٠٢٦-١٢-١٠): اسمٌ وأيقونةٌ مختلفان، فلا يفتح المالكُ نسخةَ التطوير
+     ظانّاً أنّها التطبيق — وهي تحمّل صفحاتِها من خادمٍ محلّيٍّ قد يكون مطفأً. يقرؤه بناءُ `debug` وحدَه (`.dev`). -->
+<resources>
+    <string name="app_name">TAXO DEV Driver</string>
+    <string name="title_activity_main">TAXO DEV Driver</string>
+</resources>

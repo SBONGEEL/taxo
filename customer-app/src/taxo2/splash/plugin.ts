@@ -44,6 +44,10 @@ const STYLE = [
   "#boot .sp-skip{position:absolute;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom,0px));text-align:center;font:12.5px/1.4 system-ui,sans-serif;color:var(--sp-ink);opacity:0;animation:sp-skip 400ms ease 700ms forwards;pointer-events:none}",
   "@keyframes sp-skip{to{opacity:.55}}",
   "#boot.sp-skipped .sp-skip{animation:none;opacity:0;transition:opacity 160ms ease}",
+  // **صمّامُ الافتتاحيّة** (البند ١-هـ) — رسالةٌ وزرٌّ تحت العلامة إن لم يركّب التطبيقُ في تسع ثوانٍ؛ النصُّ على البرتقاليّ داكن
+  "#boot .sp-fail{position:absolute;left:24px;right:24px;bottom:calc(72px + env(safe-area-inset-bottom,0px));text-align:center;font:14px/1.5 system-ui,sans-serif;color:var(--sp-ink)}",
+  "#boot.sp-failed .sp-skip{display:none}",
+  "#boot .sp-fail button{display:inline-block;margin-top:12px;min-height:44px;padding:0 24px;border:0;border-radius:999px;background:var(--sp-acc);color:#14161a;font:600 15px/44px system-ui,sans-serif}",
 ].join("");
 
 /** يُشغَّل قبل React: يختار النسخةَ ويضعها في المسرح ويكتب `window.__taxoSplash` (يقرؤه `door.ts`). ES5 لأنه يسبق كلَّ شيء. */
@@ -57,6 +61,10 @@ if(r){mk.innerHTML=A.still;b.className="sp-rm";I.door=A.rmDoor}else{fx.innerHTML
 if(v==="full"){var fr=false;try{fr=localStorage.getItem("taxo.lang")==="fr"}catch(e){}var k=document.createElement("span");k.className="sp-skip";k.textContent=fr?"Touchez l’écran pour passer":"المس الشاشة للتخطّي";b.appendChild(k);
 var go=function(){b.removeEventListener("pointerdown",go);b.className+=" sp-skipped";try{b.getAnimations({subtree:true}).forEach(function(x){x.finish()})}catch(e){}
 I.start=Math.min(I.start,performance.now()-I.door[0]);I.skipped=true;try{window.dispatchEvent(new Event("taxo-splash-skip"))}catch(e){}};b.addEventListener("pointerdown",go)}}}catch(e){}
+setTimeout(function(){if(window.__taxoUp||!document.getElementById("boot")||b.querySelector(".sp-fail"))return;var fr=false;try{fr=localStorage.getItem("taxo.lang")==="fr"}catch(e){}
+var w=document.createElement("div"),p=document.createElement("p"),u=document.createElement("button");w.className="sp-fail";w.setAttribute("role","alert");
+p.textContent=fr?"L’application n’a pas pu s’ouvrir.":"تعذّر فتحُ التطبيق.";u.type="button";u.textContent=fr?"Réessayer":"إعادة المحاولة";
+u.addEventListener("click",function(){location.reload()});w.appendChild(p);w.appendChild(u);b.appendChild(w);b.className+=" sp-failed"},9000);
 window.__taxoSplash=I})();`;
 }
 

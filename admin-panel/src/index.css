@@ -183,3 +183,15 @@ html .mapboxgl-ctrl-attrib .mapboxgl-ctrl-attrib-button:focus-visible {
   .ad-req-cards { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
   .ad-req-table { display: none; }
 }
+
+/* **ولا شيءَ يُقصّ بذلك الحدّ** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٢ — «قنوات رمز التحقق» قُصّت بطاقاتُها وأزرارُها من اليسار): `overflow-x: clip`
+ * يخفي ما فاض ولا يمنعه — **وفي RTL يفيض يساراً**. فالعلّةُ أبناءُ شبكةٍ وصفٍّ مرنٍ عرضُهم الأدنى عرضُ أطولِ كلمة (سطرُ خطأٍ بلا مسافات،
+ * زرٌّ بنصٍّ طويل لا ينكمش). فيصحّ في كلِّ صفحات اللوحة: **ابنُ الشبكة و`flex-1` ينكمشان**، والنصُّ يُلفّ ولو داخل كلمة، **والزرُّ لا
+ * يتجاوز حاويته** (يُلفّ نصُّه سطرين بدل أن يخرج). والجداولُ خارجَ هذا: لها تمريرُها الأفقيُّ داخل `overflow-x-auto`. */
+@layer components {
+  .ad-page .grid > *,
+  .ad-page .flex-1 { min-width: 0; }
+  .ad-page :is(p, h1, h2, h3, h4, li, dd, label) { overflow-wrap: anywhere; }
+  .ad-page .ad-btn { max-width: 100%; }
+  .ad-page img, .ad-page canvas, .ad-page svg:not(.t2-icon) { max-width: 100%; }
+}

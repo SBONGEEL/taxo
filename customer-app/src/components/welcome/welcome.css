@@ -24,6 +24,9 @@
   gap: 8px;
   text-align: center;
   background: none;
+  /* **لا يرث `min-height: 100%` من `.t2`** (فحصُ S21 ٢٠٢٦-١٢-١٠): عنصرٌ مثبَّتٌ بأسفله يمتدّ بها إلى طول الشاشة كلِّه **فيبدأ نصُّه وزرُّه
+     فوق أعلاها (-79px)** — فحالُ الشبكة و«إعادة المحاولة» لم يُريا قطّ، وبقيت الافتتاحيّةُ صامتة. */
+  min-height: 0;
 }
 .rw-wait-text { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--t2-muted); }
 .rw-wait-code { margin: 0; font: 11px/1.4 ui-monospace, monospace; color: var(--t2-muted); opacity: 0.7; }

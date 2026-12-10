@@ -57,6 +57,13 @@ const LEGACY = "legacy";
 /** أسماءُ الأصول في نصٍّ — `assets/index-BRR6X1M8.js` ونحوُها. */
 const ASSET_NAME = /assets\/[A-Za-z0-9_.-]+\.(?:js|css|woff2?|png|svg|webp|jpg)/g;
 
+/** **ما يُحفظ تحت `/assets` حزمةٌ لا صفحة** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ١): خادمٌ يعيد `index.html` بـ`200` لأصلٍ غائب (خادمٌ محلّيٌّ،
+ *  نفقٌ، حافّةٌ خاطئة) **كان يُحفظ مكانَ الحزمة ويُخدَم منها أبداً** — فلا تُنفَّذ الحزمةُ وتبقى الافتتاحيّة (قِيس على S21: «MIME type text/html»).
+ *  فلا يُحفظ HTML هنا، **ومحفوظٌ HTML يُرمى ويُطلب من الشبكة** — فيشفى المخزنُ وحدَه بلا مسح بيانات. */
+function isPage(response) {
+  return /text\/html/i.test(response.headers.get("content-type") || "");
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()),
@@ -92,7 +99,12 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request).then((hit) => {
+      let cached = hit;
+      if (cached && url.pathname.startsWith("/assets/") && isPage(cached)) {
+        event.waitUntil(caches.open(CACHE).then((cache) => cache.delete(request)));
+        cached = undefined;
+      }
       if (cached) {
         if (url.pathname.startsWith("/assets/")) {
           event.waitUntil(noteAsset(url.pathname, cached.clone()));
@@ -100,7 +112,7 @@ self.addEventListener("fetch", (event) => {
         return cached;
       }
       return fetch(request).then((response) => {
-        if (response.ok && url.pathname.startsWith("/assets/")) {
+        if (response.ok && url.pathname.startsWith("/assets/") && !isPage(response)) {
           const copy = response.clone();
           const note = response.clone();
           event.waitUntil(
