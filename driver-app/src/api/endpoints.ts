@@ -1246,7 +1246,13 @@ export const vehicleCatalog = (country?: CountryCode | null) =>
     : api.get<import("@/api/types").CatalogMake[]>("/catalog/vehicles", { anonymous: true });
 export const citiesOf = (country: CountryCode) =>
   api.get<import("@/api/types").CatalogCity[]>(`/catalog/cities?country=${country}`, { anonymous: true });
-/** **مدينةُ العمل** — من سؤال المرّة الواحدة لمن سُجّل قبلها. */
+/** **أيُّ مدينةٍ هنا؟** (أمرُ المالك ١٠/١٢ الثالث/أ/٢-ب) — اقتراحٌ لحقل المدينة من موقع الجهاز، **ولا يُحفظ شيء** حتى يحفظ صاحبُه */
+export const locateCity = (country: import("@/api/types").CountryCode, lat: number, lng: number) =>
+  api.get<{ city_id: string; name_ar: string; name_en: string | null } | null>(
+    `/catalog/cities/locate?country=${country}&lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}`,
+    { anonymous: true },
+  );
+/** **مدينةُ الكابتن** — من سؤال المرّة الواحدة لمن سُجّل قبلها؛ للإحصاء والحملات لا لنطاق العمل (أ/٢). */
 export const setMyCity = (cityId: string) => api.put<Driver>("/drivers/me/city", { city_id: cityId });
 
 

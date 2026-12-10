@@ -44,6 +44,10 @@ async def my_founder(driver: CurrentDriver, session: DbSession) -> MyFounderOut:
     row = await session.get(Founder, driver.id)
     if row is None:
         return MyFounderOut(founder=False)
+    # **المفتاحُ مطفأٌ لدولته** (أ/٣): تطبيقُ الكابتن يرسم كمن ليس مؤسِّساً — لا شارةَ ولا بطاقةَ ولا شهادةَ ولا ملصق؛ والرقمُ محفوظٌ لا يُمسّ
+    if not (await founders.get_settings(session, row.country_code)).enabled:
+        await session.commit()
+        return MyFounderOut(founder=False)
     current = await founders.current_ambassador(session)
     from app.services import founder_cards
 

@@ -24,12 +24,15 @@
   font-variant-numeric: tabular-nums;
 }
 /* الخمولُ (C04): وهجُ الجمر في الزاوية كما رُسم — `radial-gradient(110% 45% at 85% 0%, …13%, … 62%)` */
+/* **وأيقوناتُ TAXO الشفّافةُ خلفيّتُها كلُّها** (أمرُ المالك ٢٠٢٦-١٢-١٠، لوحةُ v28): خلف البطاقات والرأس والشريط، تتمرّر مع المحتوى
+   (`local`) كحاملات `icobg.css`، **وبشفافيّتها نفسِها** (`--t2-ico`: ٥٪ فاتحاً و٦٪ داكناً) — **ولا تُرسم فوق خريطةٍ ولا بطاقة** */
 .t2.t2-hm.home {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
   background:
     radial-gradient(110% 45% at 85% 0%, color-mix(in srgb, var(--t2-accent) 13%, transparent), transparent 62%),
+    var(--t2-ico) 0 0 / 456px 377px repeat local,
     var(--t2-bg);
   /* شريطُ التبويب القائمُ عائمٌ فوق القاع (`BottomNav`) — **وحيّزُه من نظام الرئيسيّة المشترك** (`--hm-nav-room`، أمرُ المالك ٢١/١١ الثاني):
      ٦٢ للشريط فوق حافّة الأمان ونَفَسٌ فوقه، فلا شيءَ تحته في الهاتفين */

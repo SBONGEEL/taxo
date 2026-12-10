@@ -172,7 +172,7 @@ function PostCard({ post, onChanged }: { post: FacebookPost; onChanged: (p: Face
         </div>
         {open === "note" && (
           <div className="fb-panel">
-            <textarea className="ad-input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="ما الذي تريد تغييرَه؟" />
+            <textarea className="fld" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="ما الذي تريد تغييرَه؟" />
             <div className="fb-actions">
               <Button size="sm" variant="secondary" loading={busy}
                 onClick={() => act(() => decideFacebookPost(post.id, "changes_requested", note), "أُرسل طلبُ التعديل")}>
@@ -187,7 +187,7 @@ function PostCard({ post, onChanged }: { post: FacebookPost; onChanged: (p: Face
         )}
         {open === "time" && (
           <div className="fb-panel">
-            <input className="ad-input" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
+            <input className="fld" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
             <Button size="sm" loading={busy}
               onClick={() => act(() => rescheduleFacebookPost(post.id, fromLocalInput(at)), "تغيّر الموعد")}>
               احفظ الموعد
@@ -229,9 +229,9 @@ function Requests() {
     <div className="fb-requests">
       <div className="ad-card fb-panel">
         <strong>اطلب منشوراتٍ جديدة</strong>
-        <textarea className="ad-input" rows={4} value={body} onChange={(e) => setBody(e.target.value)}
+        <textarea className="fld" rows={4} value={body} onChange={(e) => setBody(e.target.value)}
           placeholder="مثلاً: ثلاثةُ منشوراتٍ عن رحلات المطار، بالفصحى والدارجة" />
-        <input className="ad-input" inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))}
+        <input className="fld" inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))}
           placeholder="العدد (اختياريّ)" />
         {form.message && <ErrorNote message={form.message} />}
         <Button size="sm" loading={busy} disabled={!body.trim()} onClick={send}>أرسل الطلب</Button>

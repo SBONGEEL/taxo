@@ -1066,10 +1066,10 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 }
 
 /* **تصحيحُ هويّة المركبة** (SPEC §١٤٢) — ثلاثةُ حقولٍ في سطرٍ على الحاسوب وعمودان على الهاتف، والتحذيرُ بلون التنبيه */
-.ad-veh-edit { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.ad-veh-edit { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--t2-line); border-radius: 14px; }
 .ad-veh-edit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .ad-veh-preview ul { margin: 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.6; }
-.ad-veh-warn { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--warn-bg, #fff4e0); color: var(--warn-ink, #8a4b00); font-size: 12.5px; line-height: 1.6; }
+.ad-veh-warn { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--t2-warning-soft); color: var(--t2-text); border: 1px solid var(--t2-warning-line, var(--t2-line)); font-size: 12.5px; line-height: 1.6; }
 @media (max-width: 639px) {
   .ad-veh-edit-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .ad-veh-edit-grid > :last-child { grid-column: 1 / -1; }
@@ -1077,25 +1077,79 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 
 /* **«إرسال إشعار» من الرئيسيّة** (§١٤٣) — بطاقةٌ بسطرٍ واحدٍ وزرّ، والحوارُ عمودٌ واحدٌ على الهاتف */
 .ad-qn-head { display: flex; align-items: center; gap: 12px; }
-.ad-qn-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--brand-soft, #fff1e6); color: var(--brand, #f26b1d); flex: none; }
+.ad-qn-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--t2-accent-soft); color: var(--t2-accent-text); flex: none; }
 .ad-qn-copy { flex: 1 1 auto; min-width: 0; }
 .ad-qn-copy .ad-home-box-title { margin: 0; }
-.ad-qn-hint { margin: 2px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-3, #6b7280); }
+.ad-qn-hint { margin: 2px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--t2-muted); }
 .ad-qn-done { margin: 10px 0 0; font-size: 13px; line-height: 1.6; color: var(--ok-ink, #0f7a3d); }
 .ad-qn-form, .ad-qn-confirm { display: flex; flex-direction: column; gap: 10px; }
 .ad-qn-row { display: flex; flex-wrap: wrap; gap: 6px; }
-.ad-qn-chip { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line, #e5e7eb); background: transparent; font: inherit; font-size: 13px; line-height: 1.4; color: inherit; cursor: pointer; }
-.ad-qn-chip.on { border-color: var(--brand, #f26b1d); background: var(--brand-soft, #fff1e6); color: var(--brand-ink, #b3470c); font-weight: 600; }
+.ad-qn-chip { min-height: 36px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--t2-line); background: var(--t2-surface); font: inherit; font-size: 13px; line-height: 1.4; color: var(--t2-text); cursor: pointer; }
+/* **المختارُ ظاهرٌ لا باهت** (أمرُ ١٠/١٢ الثالث/أ/١): كان نصُّه لونَ الأرض على الغائر — حبرٌ على الفاتح، وجمرٌ بنصٍّ داكنٍ على الداكن */
+.ad-qn-chip.on { border-color: var(--acc); background: var(--acc); color: var(--inv); font-weight: 700; }
+.ad-qn-chip:not(:disabled):not(.on):hover { border-color: var(--t2-text); }
 .ad-qn-chip:disabled { opacity: 0.45; cursor: not-allowed; }
 .ad-qn-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-.ad-qn-count { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-2, #f6f7f9); font-size: 14px; line-height: 1.5; font-weight: 600; }
+/* **شريطُ العدد بنصٍّ يُقرأ** (أ/١): كان أرضُه احتياطيّاً أبيضَ (`--surface-2` غيرُ معرَّف) تحت نصٍّ فاتحٍ في الداكن */
+.ad-qn-count { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--t2-accent-soft); border: 1px solid var(--t2-accent-line); color: var(--t2-text); font-size: 14px; line-height: 1.5; font-weight: 700; }
 .ad-qn-phone { padding: 12px; border-radius: 18px; background: #1f2430; }
 .ad-qn-push { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: #fff; color: #111827; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .ad-qn-app { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; line-height: 1.4; color: #6b7280; }
-.ad-qn-appicon { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; background: #f26b1d; color: #fff; font-size: 10px; font-weight: 700; }
-.ad-qn-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-3, #6b7280); }
+.ad-qn-appicon { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; background: #f26b1d; color: #14161a; font-size: 10px; font-weight: 700; }
+.ad-qn-note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--t2-muted); }
 .ad-qn-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.ad-qn-adv { font-size: 13px; line-height: 1.5; color: var(--brand-ink, #b3470c); text-decoration: underline; }
+.ad-qn-adv { font-size: 13px; line-height: 1.5; color: var(--t2-accent-text); text-decoration: underline; }
+/* **قوالبُ جاهزة** (أمرُ المالك ١٠/١٢ الثالث/ب/٥) — المواضيعُ والقوالبُ شريطان أفقيّان يُسحبان */
+.ad-qn-tpls { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--t2-line); background: var(--t2-sunken); min-width: 0; }
+.ad-qn-tpls-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ad-qn-tpls-head .lbl { margin: 0; }
+.ad-qn-topics, .ad-qn-tpl-list { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 4px; scrollbar-width: thin; }
+.ad-qn-topics .ad-qn-chip { flex: none; scroll-snap-align: start; white-space: nowrap; }
+.ad-qn-tpl { flex: 0 0 236px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--t2-line); background: var(--t2-surface); color: var(--t2-text); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.ad-qn-tpl strong { font-size: 13.5px; }
+.ad-qn-tpl p { margin: 0; color: var(--t2-muted); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ad-qn-tpl-role { align-self: flex-start; padding: 1px 8px; border-radius: 999px; background: var(--t2-accent-soft); color: var(--t2-accent-text); font-size: 11.5px; font-weight: 700; }
+.ad-qn-tpl-acts { display: flex; gap: 6px; margin-top: auto; padding-top: 6px; }
+.ad-qn-tpl-acts > * { flex: 1 1 auto; white-space: nowrap; } /* «عدّل ثمّ أرسل» سطرٌ واحد */
+.ad-qn-tpl-empty { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--t2-muted); }
+.ad-qn-tpl-empty a { color: var(--t2-accent-text); text-decoration: underline; }
+/* **موضعٌ فارغٌ لا يُرسل** — تنبيهٌ بلون التحذير ونصٍّ داكن */
+.ad-qn-holes { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--t2-warning-soft); border: 1px solid var(--t2-warning-line, var(--t2-line)); color: var(--t2-text); font-size: 13px; line-height: 1.6; font-weight: 600; }
+.ad-qn-holes code { margin-inline-start: 6px; padding: 1px 6px; border-radius: 6px; background: var(--t2-surface); font-family: inherit; font-weight: 700; }
+/* **صورةُ الإشعار** (ب/٦) */
+.ad-qn-image { display: flex; flex-direction: column; gap: 6px; }
+.ad-qn-image .lbl { margin: 0; }
+.ad-qn-image-pick { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--t2-line); background: var(--t2-surface); color: var(--t2-text); font-size: 13px; line-height: 1.5; cursor: pointer; }
+.ad-qn-image-pick:hover { border-color: var(--t2-text); }
+.ad-qn-image-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ad-qn-image-pick:focus-within { outline: 2px solid var(--t2-accent-line); outline-offset: 2px; }
+.ad-qn-image-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ad-qn-image-row img { width: 96px; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--t2-line); }
+.ad-qn-image-meta { flex: 1 1 auto; font-size: 12.5px; line-height: 1.5; color: var(--t2-muted); }
+.ad-qn-push-img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 10px; margin-top: 6px; background: #e5e7eb; }
+/* **صفحةُ «قوالب الإشعارات»** (ب/٥) */
+.ad-nt-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.ad-nt-add .ad-btn { width: auto; white-space: nowrap; } /* الزرُّ بجانب الحقل لا بعرض الصفحة */
+.ad-nt-topics { display: flex; flex-direction: column; gap: 12px; }
+.ad-nt-topic { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.ad-nt-topic.is-hidden, .ad-nt-row.is-hidden { opacity: 0.72; }
+.ad-nt-topic-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ad-nt-topic-title { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 700; color: var(--t2-text); }
+.ad-nt-rename { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ad-nt-rename .fld { width: 220px; max-width: 100%; }
+.ad-nt-acts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ad-nt-badge { margin-inline-start: 8px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--t2-line); background: var(--t2-sunken); color: var(--t2-text); font-size: 11.5px; font-weight: 600; }
+.ad-nt-rows { display: flex; flex-direction: column; gap: 8px; }
+.ad-nt-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--t2-line); background: var(--t2-surface); }
+.ad-nt-row-main { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.55; color: var(--t2-text); overflow-wrap: anywhere; }
+.ad-nt-row-main p { margin: 0; color: var(--t2-muted); }
+.ad-nt-role { align-self: flex-start; padding: 1px 8px; border-radius: 999px; background: var(--t2-accent-soft); color: var(--t2-accent-text); font-size: 11.5px; font-weight: 700; }
+.ad-nt-editor { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--t2-accent-line); background: var(--t2-sunken); }
+.ad-nt-editor-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 640px) {
+  .ad-nt-editor-grid { grid-template-columns: minmax(0, 1fr); }
+  .ad-nt-acts { width: 100%; }
+}
 @media (max-width: 639px) {
   .ad-qn-head { flex-wrap: wrap; }
   .ad-qn-head > button { width: 100%; }
@@ -1105,12 +1159,14 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 /* **«الكباتن المؤسِّسون»** (§١٤٤) */
 .ad-fd-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end; }
 .ad-fd-num { font-weight: 800; color: #8a6400; white-space: nowrap; }
+/* الذهبيُّ الداكنُ على الإسفلت ٢٫٥:١ (فحصُ التباين ١٠/١٢) ⇒ ذهبيٌّ فاتحٌ في الداكن */
+.dark .ad-fd-num { color: #e8c15a; }
 .ad-fd-initial { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 12px; border-radius: 12px; background: #fbf1d3; }
 .ad-fd-initial .ad-box-hint { margin: 0; color: #5c4300; }
 .ad-fd-amb { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.ad-fd-amb li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2, #f6f7f9); font-size: 13px; line-height: 1.5; }
+.ad-fd-amb li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--t2-sunken); font-size: 13px; line-height: 1.5; }
 .ad-fd-pick { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.ad-fd-pick button { width: 100%; padding: 8px 10px; border: 1px solid var(--line, #e5e7eb); border-radius: 10px; background: transparent; font: inherit; line-height: 1.5; text-align: start; color: inherit; cursor: pointer; }
+.ad-fd-pick button { width: 100%; padding: 8px 10px; border: 1px solid var(--t2-line); border-radius: 10px; background: transparent; font: inherit; line-height: 1.5; text-align: start; color: inherit; cursor: pointer; }
 .ad-fd-pick button.on { border-color: #c99a1c; background: #fbf1d3; color: #3d2a00; }
 @media (max-width: 639px) {
   .ad-fd-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -1123,13 +1179,13 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 .ad-sc-sub { margin: 18px 0 8px; font-size: 14px; line-height: 1.5; }
 .ad-sc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end; margin-bottom: 8px; }
 .ad-sc-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
-.ad-sc-city { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--line, #e5e7eb); }
-.ad-sc-price { margin: 10px 0; padding: 10px; border-radius: 12px; background: var(--surface-2, #f6f7f9); }
+.ad-sc-city { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--t2-line); }
+.ad-sc-price { margin: 10px 0; padding: 10px; border-radius: 12px; background: var(--t2-sunken); }
 .ad-sc-live { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.ad-sc-live li { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2, #f6f7f9); font-size: 13px; line-height: 1.5; }
+.ad-sc-live li { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 10px; border-radius: 10px; background: var(--t2-sunken); font-size: 13px; line-height: 1.5; }
 .ad-sc-result { margin-top: 14px; }
 .ad-sc-result ul { list-style: none; margin: 0 0 8px; padding: 0; }
-.ad-sc-result li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px dashed var(--line, #e5e7eb); font-size: 13px; line-height: 1.5; }
+.ad-sc-result li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px dashed var(--t2-line); font-size: 13px; line-height: 1.5; }
 @media (max-width: 639px) {
   .ad-sc-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
@@ -1177,7 +1233,7 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 .ad-vreg-media, .ad-vreg-form { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .ad-vreg-thumbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ad-vreg-thumb { margin: 0; display: flex; flex-direction: column; gap: 4px; }
-.ad-vreg-thumb figcaption { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--ink-3, #6b7280); }
+.ad-vreg-thumb figcaption { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--t2-muted); }
 .ad-vreg-clear summary { cursor: pointer; font-size: 13px; font-weight: 600; }
 .ad-vreg-clear { display: flex; flex-direction: column; gap: 8px; }
 .ad-vreg-clear-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0; font-size: 13px; }
@@ -1305,3 +1361,9 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 /* **صفحةُ الملفّ لا تنزلق** — حركةُ دخول الدرج (`ad-drawer-in`، fill both) تبقى ساريةً فتصنع سياقَ تراكب، فتُحبس أوراقُ الأقسام (z-80)
    تحت شريط التنقّل السفليّ (z-40) — قِيس في لقطة ٣٦٠: ورقةُ بطاقات المؤسِّس غائبةٌ والستارُ ظاهر. */
 .ad-pf-page .ad-drawer-panel { animation: none; }
+
+/* **مفتاحُ «كباتن المؤسِّسين»** (أمرُ ١٠/١٢ الثالث/أ/٣) */
+.ad-fd-switch { display: flex; align-items: center; gap: 14px; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--t2-line); border-radius: 14px; background: var(--t2-sunken); }
+.ad-fd-switch-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ad-fd-switch-copy strong { font-size: 14.5px; line-height: 1.5; color: var(--t2-text); }
+.ad-fd-switch-copy span { font-size: 12.5px; line-height: 1.6; color: var(--t2-muted); }

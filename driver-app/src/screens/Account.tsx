@@ -246,8 +246,46 @@ export function AccountScreen() {
       {/* **«كن راكباً» أعلى الصفحة تحت الاسم** (أمرُ المالك ٢٠٢٦-١١-٠٢) — حلّ محلَّ صفِّ التبديل الذي كان قبل الخروج (§23.2) */}
       <BecomeRiderButton />
 
-      {/* **صفوفٌ مجمَّعةٌ بعناوين** (الأمرُ السادسَ عشر/B٧): الحساب · المركبةُ والوثائق · الاشتراك · بطاقاتُ المؤسِّس · البطاقاتُ والمدفوعات ·
-          الإعدادات · الدعم — ثمّ حذفُ الحساب والخروج. **الصفوفُ نفسُها بمفاتيحها وأبوابها**، تغيّر ترتيبُها وحدَه */}
+      {/* **صفوفٌ مجمَّعةٌ بعناوين** (الأمرُ السادسَ عشر/B٧): بطاقاتُ المؤسِّس · الاشتراك · الحساب · المركبةُ والوثائق · البطاقاتُ والمدفوعات ·
+          الإعدادات · الدعم — ثمّ حذفُ الحساب والخروج. **الصفوفُ نفسُها بمفاتيحها وأبوابها**، تغيّر ترتيبُها وحدَه.
+          **وبطاقةُ المؤسِّس ثمّ الاشتراكُ أوّلاً** (أمرُ المالك ١٠/١٢ الثالث/أ/٤): قبل الجنس والمركبة والوثائق */}
+      {founder?.founder ? <h2 className="t2-acc-group">{tr("بطاقات المؤسِّس")}</h2> : null}
+      {/* **«كابتن مؤسِّس»** — بطاقتُه وشهادتُه وملصقُه، أو المقاعدُ الباقيةُ لغيره */}
+      {founder?.founder ? (
+        <div className="t2-list">
+          <button type="button" onClick={() => navigate("/account/founder")} className="t2-acc-state">
+            <span className="t2-ax-tile gold" aria-hidden="true">
+              <Icon name="workspace_premium" fill />
+            </span>
+            <span className="t2-acc-state-main">
+              <span className="t2-acc-state-title">{tr("بطاقة المؤسِّس")}</span>
+              <span className="t2-acc-state-sub">{tr("البطاقة والشهادة وملصق السيارة")}</span>
+            </span>
+            <Icon name="chevron_left" className="t2-ax-chev" />
+          </button>
+        </div>
+      ) : (
+        <FounderSeatsLine seats={seats} />
+      )}
+
+      <h2 className="t2-acc-group">{tr("الاشتراك")}</h2>
+      <div className="t2-list">
+        <button
+          type="button"
+          onClick={() => navigate("/subscription")}
+          className="t2-acc-state"
+        >
+          <span className={subTone ? `t2-ax-tile ${subTone}` : "t2-ax-tile"} aria-hidden="true">
+            <Icon name="card_membership" />
+          </span>
+          <span className="t2-acc-state-main">
+            <span className="t2-acc-state-title">{tr("الاشتراك")}</span>
+            <span className="t2-acc-state-sub">{subLine}</span>
+          </span>
+          <Icon name="chevron_left" className="t2-ax-chev" />
+        </button>
+      </div>
+
       <h2 className="t2-acc-group">{tr("الحساب")}</h2>
       <div className="t2-list">
         <div className="t2-acc-state">
@@ -349,43 +387,6 @@ export function AccountScreen() {
           />
         ) : null}
       </div>
-
-      <h2 className="t2-acc-group">{tr("الاشتراك")}</h2>
-      <div className="t2-list">
-        <button
-          type="button"
-          onClick={() => navigate("/subscription")}
-          className="t2-acc-state"
-        >
-          <span className={subTone ? `t2-ax-tile ${subTone}` : "t2-ax-tile"} aria-hidden="true">
-            <Icon name="card_membership" />
-          </span>
-          <span className="t2-acc-state-main">
-            <span className="t2-acc-state-title">{tr("الاشتراك")}</span>
-            <span className="t2-acc-state-sub">{subLine}</span>
-          </span>
-          <Icon name="chevron_left" className="t2-ax-chev" />
-        </button>
-      </div>
-
-      {founder?.founder ? <h2 className="t2-acc-group">{tr("بطاقات المؤسِّس")}</h2> : null}
-      {/* **«كابتن مؤسِّس»** — بطاقتُه وشهادتُه وملصقُه، أو المقاعدُ الباقيةُ لغيره */}
-      {founder?.founder ? (
-        <div className="t2-list">
-          <button type="button" onClick={() => navigate("/account/founder")} className="t2-acc-state">
-            <span className="t2-ax-tile gold" aria-hidden="true">
-              <Icon name="workspace_premium" fill />
-            </span>
-            <span className="t2-acc-state-main">
-              <span className="t2-acc-state-title">{tr("بطاقة المؤسِّس")}</span>
-              <span className="t2-acc-state-sub">{tr("البطاقة والشهادة وملصق السيارة")}</span>
-            </span>
-            <Icon name="chevron_left" className="t2-ax-chev" />
-          </button>
-        </div>
-      ) : (
-        <FounderSeatsLine seats={seats} />
-      )}
 
       <h2 className="t2-acc-group">{tr("البطاقات والمدفوعات")}</h2>
       <div className="t2-list">

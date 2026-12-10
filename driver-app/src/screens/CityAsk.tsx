@@ -1,4 +1,4 @@
-/** **«في أيِّ مدينةٍ تعمل؟» مرّةً واحدة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢، SPEC §١٢٤).
+/** **«مدينتك» مرّةً واحدة** (كانت «في أيِّ مدينةٍ تعمل؟»؛ النصُّ أ/٢-أ من أمر ١٠/١٢ الثالث — للإحصاء والعروض لا لنطاق العمل) (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٢، SPEC §١٢٤).
  *
  * لمن سُجّل قبل حقل المدينة: يُسأل عند أوّل فتحٍ بعد التحديث، **ولا يتغيّر في حسابه شيءٌ غيرُها** (`PUT /drivers/me/city`).
  *
@@ -11,7 +11,7 @@ import { useState } from "react";
 import { ApiError } from "@/api/client";
 import { setMyCity } from "@/api/endpoints";
 import type { CountryCode } from "@/api/types";
-import { CityField, useCities } from "@/components/city/CityField";
+import { CityField, useCities, useDetectedCity } from "@/components/city/CityField";
 import { tr } from "@/lib/i18n";
 import { AuthBlock, AuthPage, AuthTitle, AuthTop } from "@/taxo2";
 
@@ -26,6 +26,8 @@ export function CityAskScreen({
 }) {
   const state = useCities(country);
   const [city, setCity] = useState("");
+  // **من موقع الجهاز إن كان الإذنُ ممنوحاً** (أ/٢-ب) — يملأ الفارغَ وحدَه، والحفظُ بيد الكابتن
+  const locating = useDetectedCity(country, state, !city, setCity);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,12 +51,14 @@ export function CityAskScreen({
         {/* **بطراز شاشات التسجيل المعتمدة** (v43 — البند ٥ من أمر المالك ٢٠٢٦-١٢-١٠): الرأسُ البرتقاليُّ والورقةُ، والزرّان فيها بعد الحقل */}
         <AuthPage>
           <AuthTop />
-          <AuthTitle title={tr("في أيّ مدينة تعمل؟")} sub={tr("نسألك مرّةً واحدة — لتصلك الطلباتُ والعروضُ القريبةُ منك.")} />
+          {/* **المدينةُ للإحصاء والعروض لا لنطاق العمل** (أمرُ المالك ١٠/١٢ الثالث/أ/٢-أ): كانت «في أيّ مدينة تعمل؟ … لتصلك الطلباتُ القريبة»
+              — والخلفيةُ لا تقرؤها في التوزيع أصلاً */}
+          <AuthTitle title={tr("مدينتك")} sub={tr("لنخدمك أفضل ونرسل لك العروضَ التي تهمّك — لا تحدّد أين تعمل، وتغيّرها متى شئت من حسابك.")} />
           <span id="city-ask-title" hidden>
-            {tr("في أيّ مدينة تعمل؟")}
+            {tr("مدينتك")}
           </span>
           <AuthBlock label={tr("المدينة")} htmlFor="city" error={error}>
-            <CityField id="city" state={state} value={city || null} onChange={setCity} invalid={Boolean(error)} />
+            <CityField id="city" state={state} value={city || null} locating={locating} onChange={setCity} invalid={Boolean(error)} />
           </AuthBlock>
           <div className="t2-auth-actions">
             <button type="button" className="t2-button primary" disabled={busy || !city} onClick={() => void save()}>

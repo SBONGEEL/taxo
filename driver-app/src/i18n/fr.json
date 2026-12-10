@@ -2235,5 +2235,9 @@
   "داكن": "Sombre",
   "فاتح دائماً": "Toujours clair",
   "داكن دائماً": "Toujours sombre",
-  "داكنٌ من السادسة مساءً إلى السادسة صباحاً": "Sombre de 18 h à 6 h"
+  "داكنٌ من السادسة مساءً إلى السادسة صباحاً": "Sombre de 18 h à 6 h",
+  "مدينتك": "Votre ville",
+  "لنخدمك أفضل ونرسل لك العروضَ التي تهمّك في مدينتك — وتغيّرها متى شئت من حسابك.": "Pour mieux vous servir et vous envoyer les offres qui vous intéressent dans votre ville — modifiable à tout moment depuis votre compte.",
+  "لنخدمك أفضل ونرسل لك العروضَ التي تهمّك — لا تحدّد أين تعمل، وتغيّرها متى شئت من حسابك.": "Pour mieux vous servir et vous envoyer les offres qui vous intéressent — elle ne limite pas où vous travaillez, et se modifie à tout moment depuis votre compte.",
+  "نحدّد مدينتك من موقعك…": "Nous détectons votre ville…"
 }

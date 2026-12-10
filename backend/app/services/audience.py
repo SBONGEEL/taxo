@@ -33,7 +33,7 @@ MAX_RECIPIENTS = 20000
 class AudienceFilter(BaseModel):
     role: Literal["rider", "driver"]
     country_code: CountryCode | None = None
-    #: مدينةُ الكابتن (§١٢٤)
+    #: المدينة — **مدينةُ الكابتن في صفّه (§١٢٤) ومدينةُ الراكب في حسابه (§١٣١)** (أمرُ المالك ١٠/١٢ الثالث/أ/٢-د)
     city_ids: list[uuid.UUID] = Field(default_factory=list, max_length=200)
     #: حالُ الاعتماد
     driver_status: list[DriverStatus] = Field(default_factory=list)
@@ -107,12 +107,15 @@ def statement(f: AudienceFilter):
             exists().where(DeviceToken.user_id == User.id, DeviceToken.app_version.startswith(f.app_version.strip()))
         )
 
+    # **الراكبُ بمدينة حسابه** — لا ينضمّ إلى صفِّ كابتنٍ ليس له
+    if role is UserRole.RIDER and f.city_ids:
+        stmt = stmt.where(User.city_id.in_(f.city_ids))
     driver_filters = (
-        f.city_ids or f.driver_status or f.documents or f.subscription or f.vehicle_category
+        (f.city_ids if role is UserRole.DRIVER else None) or f.driver_status or f.documents or f.subscription or f.vehicle_category
     )
     if role is UserRole.DRIVER or driver_filters:
         stmt = stmt.join(Driver, Driver.user_id == User.id)
-        if f.city_ids:
+        if f.city_ids and role is UserRole.DRIVER:
             stmt = stmt.where(Driver.city_id.in_(f.city_ids))
         if f.driver_status:
             stmt = stmt.where(Driver.status.in_(f.driver_status))

@@ -274,6 +274,37 @@ export interface Campaign {
   audience_filter?: QuickFilter | null;
   /** **شاشةٌ تفتحها النقرة** (§١٤٣) */
   link?: string | null;
+  /** **صورةُ الإشعار** (أمرُ المالك ١٠/١٢ الثالث/ب/٦) */
+  image_id?: string | null;
+}
+
+/** **قوالبُ الإشعارات** (أمرُ المالك ١٠/١٢ الثالث/ب/٥) — قوالبُ الكابتن غيرُ قوالب الراكب */
+export type TemplateRole = "captain" | "rider";
+export interface NotificationTemplate {
+  id: string;
+  topic_id: string;
+  role: TemplateRole;
+  title: string;
+  body: string;
+  link: string | null;
+  sort_order: number;
+  hidden: boolean;
+}
+export interface NotificationTemplateTopic {
+  id: string;
+  country_code: CountryCode;
+  name_ar: string;
+  sort_order: number;
+  hidden: boolean;
+  templates: NotificationTemplate[];
+}
+/** **صورةُ الإشعار بعد الضغط** (ب/٦) */
+export interface NotificationImage {
+  id: string;
+  url: string;
+  width: number;
+  height: number;
+  bytes: number;
 }
 
 /** **المرشِّحُ الجاهز** (§١٤٣) — `Literal` في الخلفية؛ والقيمُ الأربعُ في `components/QuickNotify.tsx` (`PRESETS`) والخادمُ يرفض غيرَها */
@@ -4652,6 +4683,15 @@ export interface AdminCity {
   active: boolean;
   /** كم كابتناً اختارها — عددٌ لا أسماء */
   drivers: number;
+  /** **وكم راكباً** (أمرُ المالك ١٠/١٢ الثالث/أ/٢-د) — المدينةُ للإحصاء والحملات */
+  riders?: number;
+}
+export interface AdminCitySummary {
+  country_code: CountryCode;
+  riders_with_city: number;
+  riders_without_city: number;
+  captains_with_city: number;
+  captains_without_city: number;
 }
 export interface AdminVehicleModel {
   id: string;
@@ -4843,6 +4883,8 @@ export interface FounderSettings {
   taken: number;
   remaining: number | null;
   open: boolean;
+  /** **مفتاحُ «كباتن المؤسِّسين»** (أمرُ المالك ١٠/١٢ الثالث/أ/٣) — مشغَّلٌ افتراضاً */
+  enabled?: boolean;
 }
 export interface FounderCandidate {
   driver_id: string;

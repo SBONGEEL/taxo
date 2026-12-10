@@ -45,3 +45,12 @@ export function composeBody(entry: UserNotification): string | null {
       return null;
   }
 }
+
+
+/** **صورةُ الإشعار** (أمرُ المالك ١٠/١٢ الثالث/ب/٦) — رابطُ `data.image` **من بابنا العامّ وحدَه** (`/public/notification-images/<id>.jpg`)؛
+ *  وما سواه لا يُرسم: صفُّ الصندوق لا يجلب صورةً من مكانٍ آخر ولو وصلت في الحمولة. */
+export function notificationImage(entry: { data?: Record<string, unknown> | null }): string | null {
+  const raw = entry.data?.image;
+  if (typeof raw !== "string") return null;
+  return /^https?:\/\/[^\s/]+(?:\/[^\s]*)?\/public\/notification-images\/[0-9a-f-]{36}\.jpg$/.test(raw) ? raw : null;
+}

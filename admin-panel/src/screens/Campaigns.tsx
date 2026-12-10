@@ -245,7 +245,7 @@ export function CampaignsScreen() {
                     <button
                       type="button"
                       onClick={() => setComposing(campaign)}
-                      className="text-11.5 font-semibold text-accent-ink"
+                      className="text-11.5 font-semibold text-ink underline"
                     >
                       تعديل
                     </button>

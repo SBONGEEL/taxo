@@ -1,4 +1,4 @@
-/** **«في أيِّ مدينةٍ تسكن؟» مرّةً واحدة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٩، SPEC §١٣١) — لكلِّ راكبٍ قائمٍ بلا مدينة.
+/** **«مدينتك» مرّةً واحدة** (كانت «في أيِّ مدينةٍ تسكن؟»؛ النصُّ أ/٢-أ من أمر ١٠/١٢ الثالث) (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ١٩، SPEC §١٣١) — لكلِّ راكبٍ قائمٍ بلا مدينة.
  *
  * **وأعطالُه** (`design/OWNER-2026-12-07-CITY-BUGS.md`): رآها المالكُ على هاتفه **صندوقاً أبيضَ فارغاً** — `<select>` أصليٌّ ترسمه
  * WebView بألوان النظام. فالحقلُ الآن مكوّنُ المدينة الواحد (زرٌّ برموز الهوية وقائمةٌ ببحث)، **وقائمةٌ غائبةٌ رسالةٌ وإعادةٌ لا صندوق**،
@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import { ApiError } from "@/api/client";
 import { setMyAccountCity } from "@/api/endpoints";
-import { CityField, useCities } from "@/components/city/CityField";
+import { CityField, useCities, useDetectedCity } from "@/components/city/CityField";
 import { useBackLayer } from "@/lib/back-layers";
 import { useBootGone } from "@/lib/splash";
 import { tr } from "@/lib/i18n";
@@ -28,6 +28,8 @@ function CityAsk({ country }: { country: import("@/api/types").CountryCode }) {
   const { refreshUser } = useSession();
   const state = useCities(country);
   const [city, setCity] = useState("");
+  // **من موقع الجهاز إن كان الإذنُ ممنوحاً** (أ/٢-ب) — يملأ الفارغَ وحدَه، والحفظُ بيد الراكب
+  const locating = useDetectedCity(country, state, !city, setCity);
   const [later, setLater] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,12 +58,13 @@ function CityAsk({ country }: { country: import("@/api/types").CountryCode }) {
         {/* **بطراز شاشات التسجيل المعتمدة** (v43 — البند ٥ من أمر المالك ٢٠٢٦-١٢-١٠): الرأسُ البرتقاليُّ والورقةُ، والزرّان فيها بعد الحقل */}
         <AuthPage>
           <AuthTop />
-          <AuthTitle title={tr("في أيّ مدينة تسكن؟")} sub={tr("نسألك مرّةً واحدة — لتصلك العروضُ والكباتنُ الأقربُ إليك.")} />
+          {/* **المدينةُ للخدمة والعروض لا لنطاق العمل** (أمرُ المالك ١٠/١٢ الثالث/أ/٢-أ): كانت «لتصلك … الكباتنُ الأقربُ إليك» */}
+          <AuthTitle title={tr("مدينتك")} sub={tr("لنخدمك أفضل ونرسل لك العروضَ التي تهمّك في مدينتك — وتغيّرها متى شئت من حسابك.")} />
           <span id="rider-city-title" hidden>
-            {tr("في أيّ مدينة تسكن؟")}
+            {tr("مدينتك")}
           </span>
           <AuthBlock label={tr("المدينة")} htmlFor="rider-city">
-            <CityField id="rider-city" state={state} value={city || null} onChange={setCity} />
+            <CityField id="rider-city" state={state} value={city || null} locating={locating} onChange={setCity} />
           </AuthBlock>
           <AuthError message={error} />
           <div className="t2-auth-actions">

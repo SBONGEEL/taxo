@@ -222,11 +222,11 @@ function QuickRepliesCard() {
       <div className="grid gap-10 sm:grid-cols-2">
         <label className="flex flex-col gap-4 text-12 text-muted">
           ردود الكابتن
-          <textarea className="ad-input" rows={4} value={driver} onChange={(event) => setDriver(event.target.value)} />
+          <textarea className="fld" rows={4} value={driver} onChange={(event) => setDriver(event.target.value)} />
         </label>
         <label className="flex flex-col gap-4 text-12 text-muted">
           ردود الراكب
-          <textarea className="ad-input" rows={4} value={rider} onChange={(event) => setRider(event.target.value)} />
+          <textarea className="fld" rows={4} value={rider} onChange={(event) => setRider(event.target.value)} />
         </label>
       </div>
       <ErrorNote message={error} />

@@ -43,6 +43,12 @@ class SettingsOut(BaseModel):
     taken: int
     remaining: int | None
     open: bool
+    #: **مفتاحُ «كباتن المؤسِّسين»** (أ/٣) — مشغَّلٌ افتراضاً
+    enabled: bool = True
+
+
+class EnabledIn(BaseModel):
+    enabled: bool
 
 
 class SettingsIn(BaseModel):
@@ -133,6 +139,7 @@ async def _settings_out(session, country: CountryCode) -> SettingsOut:
         taken=value.taken,
         remaining=value.remaining,
         open=value.open,
+        enabled=setting.enabled,
     )
 
 
@@ -162,6 +169,27 @@ async def put_founder_settings(payload: SettingsIn, owner: OwnerUser, session: D
             entity_id=None,
             details={"country": country.value},
             changes=changes,
+        )
+    await session.commit()
+    return await _settings_out(session, country)
+
+
+@router.put("/settings/enabled", response_model=SettingsOut)
+async def put_founders_enabled(payload: EnabledIn, owner: OwnerUser, session: DbSession, country: CountryCode = CountryCode.JO) -> SettingsOut:
+    """**مفتاحُ «كباتن المؤسِّسين»** (أمرُ المالك ١٠/١٢ الثالث/أ/٣): يُظهر أزرارَ المؤسِّس في تطبيق الكابتن أو يخفيها — **لا مالَ ولا اشتراكَ
+    ولا عمولة**، ولا رقمَ يُمسّ. وكلُّ تغييرٍ مُدقَّق: من ومتى وماذا."""
+    setting = await founders.get_settings(session, country, for_update=True)
+    if setting.enabled != payload.enabled:
+        before = setting.enabled
+        setting.enabled = payload.enabled
+        await audit.record(
+            session,
+            actor=owner,
+            action=AuditAction.UPDATE,
+            entity_type="founder_settings",
+            entity_id=None,
+            details={"country": country.value, "field": "enabled"},
+            changes={"enabled": {"before": before, "after": payload.enabled}},
         )
     await session.commit()
     return await _settings_out(session, country)

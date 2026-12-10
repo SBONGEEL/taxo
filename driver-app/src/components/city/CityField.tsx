@@ -8,9 +8,9 @@
  * (فوق شريط التنقّل العائم) ببحثٍ ومحافظات.
  *
  * **ولا صندوقَ فارغاً أبداً**: قائمةٌ فارغةٌ من الخادم أو خطأُ تحميلٍ ⇐ رسالةٌ وزرُّ «أعد المحاولة»، **ويُسجَّل في «الأعطال»**. */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { citiesOf } from "@/api/endpoints";
+import { citiesOf, locateCity } from "@/api/endpoints";
 import type { CatalogCity, CountryCode } from "@/api/types";
 import { reportCitiesProblem } from "@/lib/crash-reports";
 import { language, tr } from "@/lib/i18n";
@@ -59,6 +59,51 @@ export function useCities(country: CountryCode | null | undefined): CitiesState 
   return { cities, failed, retry };
 }
 
+/** **المدينةُ من موقع الجهاز** (أمرُ المالك ١٠/١٢ الثالث/أ/٢-ب): **بإذن الموقع الممنوح سلفاً وحدَه** — لا سؤالَ إذنٍ جديد (كـ`locatedCountry`)؛
+ *  تُقرأ النقطةُ مرّةً وتُرسل لتُقابَل بمدن الدولة **ولا تُحفظ**، والمدينةُ المقترحةُ تملأ الحقلَ الفارغ وحدَه — **فما اختاره المستخدمُ أو حفظه
+ *  من قبلُ لا يُمسّ** (أ/٢-هـ)، ويبقى يغيّرها بيده. إذنٌ مرفوضٌ أو موقعٌ لم يأتِ أو مدينةٌ لم تطابق ⇐ لا شيء: يختار بيده.
+ *  ويعود `true` ما دام يبحث، فيقول الحقلُ «نحدّد مدينتك…». */
+export function useDetectedCity(
+  country: CountryCode | null | undefined,
+  state: CitiesState,
+  empty: boolean,
+  fill: (cityId: string) => void,
+): boolean {
+  const [locating, setLocating] = useState(false);
+  const fillRef = useRef(fill);
+  fillRef.current = fill;
+  const emptyRef = useRef(empty);
+  emptyRef.current = empty;
+  const tried = useRef(false);
+  const ready = Boolean(country && state.cities && state.cities.length > 0);
+  useEffect(() => {
+    if (!ready || !emptyRef.current || tried.current || !country) return;
+    tried.current = true;
+    let alive = true;
+    void (async () => {
+      try {
+        const permission = await navigator.permissions?.query({ name: "geolocation" as PermissionName });
+        if (permission?.state !== "granted" || !("geolocation" in navigator)) return;
+        if (alive) setLocating(true);
+        const position = await new Promise<GeolocationPosition>((resolve, reject) =>
+          navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600_000 }),
+        );
+        const found = await locateCity(country, position.coords.latitude, position.coords.longitude);
+        // **الحقلُ ما زال فارغاً؟** — مستخدمٌ اختار أثناء البحث لا يُغلب
+        if (alive && found && emptyRef.current && state.cities?.some((city) => city.id === found.city_id)) fillRef.current(found.city_id);
+      } catch {
+        // إذنٌ أو موقعٌ أو شبكة ⇐ اختيارٌ يدويّ كما كان
+      } finally {
+        if (alive) setLocating(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [ready, country, state.cities]);
+  return locating;
+}
+
 export const cityName = (city: CatalogCity) => (language === "ar" ? city.name_ar : city.name_en || city.name_ar);
 
 /** حرفٌ للبحث بلا تشكيلٍ ولا همزاتٍ ولا تاءٍ مربوطة — «الزرقاء» تُوجد بـ«زرقا» */
@@ -97,6 +142,7 @@ export function CityField({
   value,
   invalid,
   disabled,
+  locating,
   onChange,
 }: {
   id: string;
@@ -104,6 +150,8 @@ export function CityField({
   value: string | null;
   invalid?: boolean;
   disabled?: boolean;
+  /** **يبحث عن المدينة من الموقع** — الحقلُ يقول «نحدّد مدينتك…» ويبقى يُفتح باليد */
+  locating?: boolean;
   onChange: (cityId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -123,7 +171,7 @@ export function CityField({
       >
         <Icon name="location_city" />
         <span className={chosen ? "t2-city-value" : "t2-city-value placeholder"}>
-          {loading ? tr("جارٍ تحميل المدن…") : chosen ? cityName(chosen) : tr("اختر مدينتك")}
+          {loading ? tr("جارٍ تحميل المدن…") : chosen ? cityName(chosen) : locating ? tr("نحدّد مدينتك من موقعك…") : tr("اختر مدينتك")}
         </span>
         <Icon name="expand_more" />
       </button>

@@ -168,6 +168,17 @@ button.t2-row:enabled { cursor: pointer; }
   line-height: 1.55;
   color: var(--t2-muted);
 }
+/* **صورةُ الإشعار في الصندوق** (أمرُ المالك ١٠/١٢ الثالث/ب/٦) — بنسبة إشعار أندرويد الكبير ٢:١ */
+.t2-row-image {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: var(--t2-sunken, rgba(127, 127, 127, 0.12));
+}
 /* نقطةُ غير المقروء بالجمر بجانب الوقت */
 .t2-unread {
   width: 8px;

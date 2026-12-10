@@ -363,7 +363,7 @@ export function OffersScreen() {
                         {isAdmin ? (
                           <button
                             type="button"
-                            className="text-11.5 font-bold text-accent-ink"
+                            className="text-11.5 font-bold text-ink underline"
                             onClick={() => void toggle(offer)}
                           >
                             {offer.is_active ? "أطفئ" : "شغّل"}
@@ -376,7 +376,7 @@ export function OffersScreen() {
                         {isAdmin && offer.audience === "manual" ? (
                           <button
                             type="button"
-                            className="text-11.5 font-bold text-accent-ink"
+                            className="text-11.5 font-bold text-ink underline"
                             onClick={() => setGranting(offer)}
                           >
                             امنح

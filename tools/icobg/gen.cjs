@@ -29,11 +29,12 @@ function tile(c) {
 }
 const url = (c) => `url("data:image/svg+xml,${tile(c).replace(/"/g, "'").replace(/%/g, "%25").replace(/#/g, "%23").replace(/</g, "%3C").replace(/>/g, "%3E")}")`;
 const INK = "20,22,26", CREAM = "242,239,232";
-const V = { page: [0.05, 0.06], list: [0.035, 0.045], map: [0.03, 0.04], head: [0.09, 0.09] };
+// **لا أيقوناتِ فوق الخرائط** (أمرُ المالك ٢٠٢٦-١٢-١٠): سقطت درجةُ `map` وطبقتُها — الأيقوناتُ خلفيّةُ الصفحة وحدَها، تحت البطاقات والخرائط
+const V = { page: [0.05, 0.06], list: [0.035, 0.045], head: [0.09, 0.09] };
 const css = [`/* ═══ خلفيّةُ أيقونات TAXO الشفّافة — أمرُ المالك العشرون/1ج و٣، معتمدةٌ في لوحة v28/v43 ═══════════════════════════════
  * **مولَّدٌ** من \`tools/icobg/gen.cjs\` (لا يُحرَّر باليد) — بلاطةٌ ${W}×${H} من X والسيّارة والدبّوس والمسار، ساكنةٌ، **والشفافيّةُ مخبوزةٌ في اللون**
  * فلا طبقةَ ولا \`opacity\` ولا كلفةَ رسم: صورةُ خلفيّةٍ واحدةٌ تتمرّر مع المحتوى (\`background-attachment: local\`).
- * الشفافيّةُ كما اعتُمدت: الصفحاتُ والتسجيل ٥٪ فاتحاً و٦٪ داكناً · القوائمُ الطويلة ولوحةُ المشرف ٣٫٥/٤٫٥٪ · فوق الخرائط ٣/٤٪ · الرأسُ البرتقاليّ ٩٪.
+ * الشفافيّةُ كما اعتُمدت: الصفحاتُ والتسجيل ٥٪ فاتحاً و٦٪ داكناً · القوائمُ الطويلة ولوحةُ المشرف ٣٫٥/٤٫٥٪ · **ولا شيءَ فوق الخرائط** (١٠/١٢)
  * **نسخةٌ واحدةٌ في كلِّ تطبيق، متطابقةٌ بايتاً** كأخواتها في \`taxo2/\`. */`];
 // جذورُ الشاشات الحاملة (صفحاتُ التطبيقين)، وجذورُ القوائم الطويلة بشفافيّة القوائم
 const PAGES = ["t2-page", "t2-m-page", "t2-restore", "t2-r10", "t2-ax", "t2-clq-page", "t2-acc", "t2-sub", "t2-gu", "t2-wal", "t2-svc", "t2-store", "t2-settings", "t2-rdt", "t2-dsp", "t2-co", "t2-cardpay", "t2-wds", "t2-wdl", "t2-vdocs", "t2-ucd", "t2-rst", "t2-pending", "t2-missions", "t2-fb", "t2-ern", "t2-debt", "t2-cts"];
@@ -48,22 +49,13 @@ for (const [v, [l, d]] of Object.entries(V)) {
   css.push(`${sel} {\n  --t2-ico: ${url(`rgba(${INK},${l})`)};\n}`);
   if (!ink) css.push(`${dsel} {\n  --t2-ico: ${url(`rgba(${CREAM},${d})`)};\n}`);
 }
-css.push(`/* الحاملات: جذورُ الصفحات (تتمرّر الخلفيّةُ مع محتواها)، وكلُّ ما وُسم \`t2-ico\` صراحةً (ورقةٌ، رأسٌ، طبقةٌ فوق الخريطة) */
+css.push(`/* الحاملات: جذورُ الصفحات (تتمرّر الخلفيّةُ مع محتواها)، وكلُّ ما وُسم \`t2-ico\` صراحةً (ورقةٌ، رأسٌ) */
 ${[...PAGES, ...LISTS].map((c) => `.t2.${c}`).join(",\n")},
 .t2 .t2-ico,
 .t2.t2-ico {
   background-image: var(--t2-ico);
   background-size: ${W}px ${H}px;
   background-attachment: local;
-}
-/* طبقةٌ فوق الخريطة (\`MapView\` في التطبيقين): شفّافةٌ إلا أيقوناتِها، لا تلتقط لمساً ولا تُقرأ */
-.t2.t2-ico-layer {
-  position: absolute;
-  inset: 0;
-  min-height: 0;
-  background-color: transparent;
-  background-attachment: scroll;
-  pointer-events: none;
 }`);
 fs.writeFileSync(process.argv[2], css.join("\n") + "\n");
 console.log(fs.statSync(process.argv[2]).size);

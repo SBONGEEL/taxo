@@ -53,6 +53,8 @@ class MockPushProvider:
                         "android_channel_id": message.android_channel_id,
                         # **ومن يرسمه** (§٦٦-ج/١٧): النظامُ، أم خدمةُ التطبيق من بياناتٍ وحدَها
                         "data_only": message.data_only,
+                        # **والصورةُ الكبيرة** (ب/٦)
+                        "image_url": message.image_url,
                     },
                     ensure_ascii=False,
                 ),

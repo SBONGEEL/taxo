@@ -244,6 +244,49 @@ async def test_wall_is_opt_in_and_ambassador_counts_approved_referrals(client: A
     assert (await client.get("/drivers/me/founder", headers=headers)).json()["ambassador"] is True
 
 
+async def test_founders_switch_is_on_by_default_hides_buttons_when_off_and_keeps_numbers(client: AsyncClient, session_factory) -> None:
+    """**مفتاحُ «كباتن المؤسِّسين»** (أمرُ المالك ١٠/١٢ الثالث/أ/٣): مشغَّلٌ افتراضاً؛ مطفأً تختفي البطاقةُ وسطرُ المقاعد من تطبيق الكابتن
+    **والرقمُ محفوظٌ والترقيمُ لا يتوقّف**؛ وللمالك وحده، وكلُّ تغييرٍ مُدقَّق."""
+    await _set(session_factory, ends_on=date(2099, 1, 1), max_founders=10)
+    first, headers = await _pending(client, session_factory, DRIVER)
+    await _approve(session_factory, first)
+    owner = await _owner_headers(session_factory)
+
+    settings = (await client.get("/admin/founders/settings", headers=owner)).json()
+    assert settings["enabled"] is True
+    assert (await client.get("/drivers/me/founder", headers=headers)).json()["founder"] is True
+
+    # **الكابتنُ لا يطفئه**
+    assert (await client.put("/admin/founders/settings/enabled", json={"enabled": False}, headers=headers)).status_code in (401, 403)
+
+    off = await client.put("/admin/founders/settings/enabled", json={"enabled": False}, headers=owner)
+    assert off.status_code == 200 and off.json()["enabled"] is False
+    assert (await client.get("/drivers/me/founder", headers=headers)).json()["founder"] is False
+    assert (await client.get("/public/founders/seats")).json()["open"] is False
+    assert off.json()["open"] is True  # **حالُ الترقيم في اللوحة لا يتغيّر بالمفتاح**
+
+    # **والترقيمُ يستمرّ مطفأً** — والرقمُ الأوّلُ لم يُمسّ
+    second, _ = await _pending(client, session_factory, SECOND_DRIVER)
+    await _approve(session_factory, second)
+    assert await _numbers(session_factory) == {first: 1, second: 2}
+
+    on = await client.put("/admin/founders/settings/enabled", json={"enabled": True}, headers=owner)
+    assert on.json()["enabled"] is True
+    mine = (await client.get("/drivers/me/founder", headers=headers)).json()
+    assert mine["founder"] is True and mine["number"] == 1
+    assert (await client.get("/public/founders/seats")).json()["open"] is True
+
+    async with session_factory() as session:
+        audits = (
+            await session.scalars(
+                select(AdminAuditLog).where(AdminAuditLog.entity_type == "founder_settings").order_by(AdminAuditLog.created_at)
+            )
+        ).all()
+    changes = [row.details["changes"]["enabled"] for row in audits if "enabled" in (row.details or {}).get("changes", {})]
+    assert changes == [{"before": True, "after": False}, {"before": False, "after": True}]
+    assert all(row.actor_id is not None for row in audits)
+
+
 def test_year_counts_from_the_join_year_in_amman() -> None:
     joined = datetime(2026, 12, 20, tzinfo=UTC)
     assert founders.year_of(joined, datetime(2026, 12, 31, 12, tzinfo=UTC)) == 1

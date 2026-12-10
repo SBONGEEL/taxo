@@ -82,6 +82,9 @@ const LiveMapScreen = lazy(() =>
 const CampaignsScreen = lazy(() =>
   import("@/screens/Campaigns").then((m) => ({ default: m.CampaignsScreen })),
 );
+const NotificationTemplatesScreen = lazy(() =>
+  import("@/screens/NotificationTemplates").then((m) => ({ default: m.NotificationTemplatesScreen })),
+);
 const CaptainsScreen = lazy(() =>
   import("@/screens/Captains").then((m) => ({ default: m.CaptainsScreen })),
 );
@@ -641,6 +644,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <CampaignsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/notification-templates"
+                    element={
+                      <Guarded>
+                        <NotificationTemplatesScreen />
                       </Guarded>
                     }
                   />

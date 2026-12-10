@@ -81,9 +81,14 @@ _APNS_EVENTS: dict[str, dict[str, str]] = {
 }
 
 
-def _aps(message: PushMessage) -> dict[str, str]:
+def _aps(message: PushMessage) -> dict[str, object]:
     """`aps` لحدث الرسالة — **صوتُه وفئتُه** إن كان له ما يخصّه، وإلا الصوتُ العامّ وحدَه."""
-    return {"sound": "default", **_APNS_EVENTS.get(str(message.data.get("type", "")), {})}
+    return {
+        "sound": "default",
+        **_APNS_EVENTS.get(str(message.data.get("type", "")), {}),
+        # **الصورةُ على iOS** تحتاج امتدادَ خدمةٍ يعدّلها قبل الرسم (ب/٦)
+        **({"mutable-content": 1} if message.image_url else {}),
+    }
 
 
 def _apns_expiration(message: PushMessage) -> dict[str, str]:
@@ -123,6 +128,9 @@ def _android(message: PushMessage) -> dict[str, Any]:
     # يجعلها إشعاراً يرسمه النظامُ فلا تبلغ `onMessageReceived` — **والخدمةُ تعرف قناتَها بنفسها**
     if message.android_channel_id is not None and not message.data_only:
         android["notification"] = {"channel_id": message.android_channel_id}
+    # **الصورةُ الكبيرة** (ب/٦) — أندرويد يرسمها BigPicture حين يرسم النظامُ الإشعار
+    if message.image_url and not message.data_only:
+        android.setdefault("notification", {})["image"] = message.image_url
     return android
 
 
@@ -204,7 +212,11 @@ class FcmPushProvider:
         return {
             "message": {
                 "token": token,
-                "notification": {"title": message.title, "body": message.body},
+                "notification": {
+                    "title": message.title,
+                    "body": message.body,
+                    **({"image": message.image_url} if message.image_url else {}),
+                },
                 "data": {k: str(v) for k, v in message.data.items()},
                 "android": _android(message),
                 # **iOS — ثلاثةٌ أُضيفت مع الطريق الأصليّ للتطبيقين** (٢٠٢٦-٠٩-٢٩):
@@ -223,6 +235,7 @@ class FcmPushProvider:
                         **_apns_expiration(message),
                     },
                     "payload": {"aps": _aps(message)},
+                    **({"fcm_options": {"image": message.image_url}} if message.image_url else {}),
                 },
                 "webpush": {
                     "headers": {"Urgency": "high" if message.high_priority else "normal"}

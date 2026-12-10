@@ -18,7 +18,7 @@ import { ApiError } from "@/api/client";
 import { listNotifications, markNotificationsRead } from "@/api/endpoints";
 import type { UserNotification } from "@/api/types";
 import { EmptyState, ErrorNote, Spinner } from "@/components/ui/Feedback";
-import { composeBody, destinationOf } from "@/lib/notification-text";
+import { composeBody, destinationOf, notificationImage } from "@/lib/notification-text";
 import { DISPLAY_LOCALE } from "@/lib/utils";
 
 import "@/taxo2";
@@ -194,6 +194,9 @@ export function NotificationsT2Screen() {
                     <span className="t2-row-body">
                       {composeBody(entry) ?? entry.body}
                     </span>
+                    {notificationImage(entry) ? (
+                      <img className="t2-row-image" src={notificationImage(entry)!} alt="" loading="lazy" decoding="async" />
+                    ) : null}
                   </span>
                 </button>
               );

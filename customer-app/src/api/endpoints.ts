@@ -1167,4 +1167,10 @@ export const getMyRiderOffers = () => api.get<MyRiderOffers>("/rider-offers");
 // ── **مدينةُ الراكب** (البند ١٩، SPEC §١٣١) — سؤالُ المرّة الواحدة
 export const citiesOf = (country: import("@/api/types").CountryCode) =>
   api.get<import("@/api/types").CatalogCity[]>(`/catalog/cities?country=${country}`, { anonymous: true });
+/** **أيُّ مدينةٍ هنا؟** (أمرُ المالك ١٠/١٢ الثالث/أ/٢-ب) — اقتراحٌ لحقل المدينة من موقع الجهاز، **ولا يُحفظ شيء** حتى يحفظ صاحبُه */
+export const locateCity = (country: import("@/api/types").CountryCode, lat: number, lng: number) =>
+  api.get<{ city_id: string; name_ar: string; name_en: string | null } | null>(
+    `/catalog/cities/locate?country=${country}&lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}`,
+    { anonymous: true },
+  );
 export const setMyAccountCity = (cityId: string) => api.put<void>("/account/city", { city_id: cityId });

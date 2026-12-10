@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, func, true
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -48,6 +48,9 @@ class FounderSettings(Base):
     max_founders: Mapped[int | None] = mapped_column(Integer, nullable=True)
     #: **لا رقمَ جديدٌ لمن يُعتمد في هذا اليوم أو بعده** (منتصفُ ليل عمّان)
     ends_on: Mapped[date] = mapped_column(Date, nullable=False, default=DEFAULT_ENDS_ON, server_default="2027-01-01")
+    #: **مفتاحُ «كباتن المؤسِّسين»** (أمرُ المالك ١٠/١٢ الثالث/أ/٣) — مشغَّلٌ افتراضاً؛ مطفأً تختفي من تطبيق الكابتن الشارةُ والبطاقةُ
+    #: والشهادةُ والملصقُ وسطرُ المقاعد، **والأرقامُ والترتيبُ والشهاداتُ الصادرةُ تبقى كما هي** (وصفحةُ التحقّق العامّة تعمل). لا مالَ فيه.
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
     #: **الترقيمُ الأوّليّ** مرّةً للدولة
     initial_done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
