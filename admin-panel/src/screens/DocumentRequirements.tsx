@@ -51,6 +51,21 @@ export function DocumentRequirementsScreen() {
 
   const columns = [{ key: "*", name: "كلّ الفئات" }, ...(data?.categories ?? [])];
   const docs = (data?.doc_types ?? []).filter((d) => d !== "vehicle_photo");
+  const defaultText = (doc: DocumentType) =>
+    data?.defaults.includes(doc) ? (doc === "profile_photo" ? "مطلوبة (عدا الكابتنات)" : "مطلوبة") : "اختياريّة";
+  const picker = (c: { key: string; name: string }, doc: DocumentType) => (
+    <select
+      aria-label={`${DOC_LABEL[doc]} — ${c.name}`}
+      className="rounded-8 border border-line bg-bg px-6 py-4"
+      value={modeOf(c.key, doc)}
+      disabled={busy}
+      onChange={(event) => void choose(c.key, doc, event.target.value as Choice)}
+    >
+      <option value="default">{c.key === "*" ? "الافتراض" : "كما في «كلّ الفئات»"}</option>
+      <option value="required">مطلوبة</option>
+      <option value="optional">اختياريّة</option>
+    </select>
+  );
 
   return (
     <Shell
@@ -59,7 +74,25 @@ export function DocumentRequirementsScreen() {
     >
       <ErrorNote message={error} />
       <SuccessNote message={done} />
-      <div className="ad-card overflow-x-auto">
+      {/* **على الهاتف بطاقاتٌ لا جدولٌ يُمرَّر أفقيّاً** (أمرُ المالك ١٨ مع ١٧/أ٢ — «تُرقّى لا تُكرَّر»): وثيقةٌ في كلِّ بطاقة، وتحتها
+          مبدّلٌ لكلِّ فئة بعرض السطر. والخادمُ يفرض المطلوبَ نفسَه في «ما ينقص» وفي الاعتماد (`services/document_requirements.apply`) */}
+      <div className="ad-req-cards">
+        {docs.map((doc) => (
+          <section key={doc} className="ad-card flex flex-col gap-8 p-12">
+            <div className="flex flex-wrap items-baseline justify-between gap-6">
+              <h3 className="text-14 font-bold text-ink">{DOC_LABEL[doc]}</h3>
+              <span className="ad-tone-muted text-12">الافتراض: {defaultText(doc)}</span>
+            </div>
+            {columns.map((c) => (
+              <label key={c.key} className="flex items-center justify-between gap-8 text-13">
+                <span className="min-w-0 text-ink">{c.name}</span>
+                {picker(c, doc)}
+              </label>
+            ))}
+          </section>
+        ))}
+      </div>
+      <div className="ad-card ad-req-table overflow-x-auto">
         <table className="w-full text-13">
           <thead>
             <tr>
@@ -76,22 +109,10 @@ export function DocumentRequirementsScreen() {
             {docs.map((doc) => (
               <tr key={doc} className="border-t">
                 <td className="px-10 py-6 font-semibold">{DOC_LABEL[doc]}</td>
-                <td className="ad-tone-muted px-10 py-6">
-                  {data?.defaults.includes(doc) ? (doc === "profile_photo" ? "مطلوبة (عدا الكابتنات)" : "مطلوبة") : "اختياريّة"}
-                </td>
+                <td className="ad-tone-muted px-10 py-6">{defaultText(doc)}</td>
                 {columns.map((c) => (
                   <td key={c.key} className="px-10 py-6">
-                    <select
-                      aria-label={`${DOC_LABEL[doc]} — ${c.name}`}
-                      className="rounded-8 border border-line bg-bg px-6 py-4"
-                      value={modeOf(c.key, doc)}
-                      disabled={busy}
-                      onChange={(event) => void choose(c.key, doc, event.target.value as Choice)}
-                    >
-                      <option value="default">{c.key === "*" ? "الافتراض" : "كما في «كلّ الفئات»"}</option>
-                      <option value="required">مطلوبة</option>
-                      <option value="optional">اختياريّة</option>
-                    </select>
+                    {picker(c, doc)}
                   </td>
                 ))}
               </tr>

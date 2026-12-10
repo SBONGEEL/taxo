@@ -9,10 +9,11 @@
  * بمحاذاةِ بدايةٍ لا توسيط.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { listDocuments } from "@/api/endpoints";
+import { useLiveRefresh } from "@/lib/live-refresh";
 import { Button } from "@/components/ui/Button";
 import { Stagger, StaggerItem } from "@/components/ui/Motion";
 import type { DocumentType, DriverDocument } from "@/api/types";
@@ -43,21 +44,29 @@ export const STATUS = {
 
 export function PendingScreen() {
   const { signOut } = useSession();
-  const { profile } = useDriver();
+  const { profile, refresh } = useDriver();
   const navigate = useNavigate();
   const [documents, setDocuments] = useState<DriverDocument[]>([]);
   // **ما ينقص للاعتماد** — من الخلفية لا من قائمةٍ في الشاشة: القائمةُ تغيّرت
   // مرةً (البند ١١) ونسخةٌ ثانيةٌ لها هنا تفترق عن الأولى
   const [missing, setMissing] = useState<DocumentType[]>([]);
 
+  const loadDocuments = useCallback(
+    () =>
+      listDocuments()
+        .then((response) => {
+          setDocuments(response.documents);
+          setMissing(response.awaiting_upload);
+        })
+        .catch(() => undefined),
+    [],
+  );
   useEffect(() => {
-    listDocuments()
-      .then((response) => {
-        setDocuments(response.documents);
-        setMissing(response.awaiting_upload);
-      })
-      .catch(() => undefined);
-  }, []);
+    void loadDocuments();
+  }, [loadDocuments]);
+  // **حيٌّ لا لقطة** (أمرُ المالك ١٨): قبولُ وثيقةٍ أو اعتمادُ الحساب يظهر هنا بلا إغلاق التطبيق — والملفُّ يُعاد معه،
+  // فاعتمادُه يُخرجه من هذه الشاشة إلى الرئيسيّة كما يفعل الدخولُ من جديد
+  useLiveRefresh(() => Promise.all([loadDocuments(), refresh().catch(() => undefined)]));
 
   const rejected = profile?.driver.status === "rejected";
 

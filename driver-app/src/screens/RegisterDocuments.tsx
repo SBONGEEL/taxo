@@ -17,7 +17,7 @@
  * في `models/driver.py` لا يترك شاشةً تسأل غيره. والباقي يُوسم «اختياري».
  */
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -30,6 +30,7 @@ import { RegisterTop } from "@/components/t2/RegisterTop";
 import { useGoBack } from "@/lib/back";
 import { useConfig } from "@/lib/config";
 import { useDriver } from "@/lib/driver";
+import { useLiveRefresh } from "@/lib/live-refresh";
 import { hasCliqPayout } from "@/lib/payout";
 import { describeShrink, shrinkImage } from "@/lib/shrink";
 import { checkForm, rulesFor } from "@/lib/validation";
@@ -203,22 +204,30 @@ export function RegisterDocumentsScreen() {
 
   // ما رُفع فعلاً وما بقي مطلوباً — من الخلفية، فإعادةُ فتح الشاشة لا تبدأ
   // من الصفر ولا تطلب ما رُفع
+  const loadDocuments = useCallback(
+    () =>
+      listDocuments()
+        .then((response) => {
+          setUploaded(new Set(response.documents.map((item) => item.doc_type)));
+          // **ما عليه هو** لا ما ينقص الحارس: المرفوعُ المنتظِرُ مراجعةً
+          // لا يُوسم «مطلوب»، وإلا رفعه صاحبُه مرةً ثانية
+          setRequired(response.awaiting_upload);
+          setRequiredAll(response.required);
+          const notes: Partial<Record<DocumentType, string | null>> = {};
+          for (const item of response.documents) {
+            if (item.review_status === "rejected") notes[item.doc_type] = item.review_note;
+          }
+          setRejections(notes);
+        })
+        .catch(() => undefined),
+    [],
+  );
   useEffect(() => {
-    listDocuments()
-      .then((response) => {
-        setUploaded(new Set(response.documents.map((item) => item.doc_type)));
-        // **ما عليه هو** لا ما ينقص الحارس: المرفوعُ المنتظِرُ مراجعةً
-        // لا يُوسم «مطلوب»، وإلا رفعه صاحبُه مرةً ثانية
-        setRequired(response.awaiting_upload);
-        setRequiredAll(response.required);
-        const notes: Partial<Record<DocumentType, string | null>> = {};
-        for (const item of response.documents) {
-          if (item.review_status === "rejected") notes[item.doc_type] = item.review_note;
-        }
-        setRejections(notes);
-      })
-      .catch(() => undefined);
-  }, []);
+    void loadDocuments();
+  }, [loadDocuments]);
+  // **حيٌّ لا لقطة** (أمرُ المالك ١٨): رفضُ وثيقةٍ وسببُه، أو تغيّرُ المطلوب، يظهر بلا إعادة فتح — **ولا يُقرأ أثناء رفعٍ جارٍ**
+  // فلا تقفز الحالُ تحت يدِه
+  useLiveRefresh(loadDocuments, uploading === null);
 
   // الخطوةُ الجديدةُ تُفتح من أعلاها لا من حيث توقّف التمرير
   useEffect(() => {

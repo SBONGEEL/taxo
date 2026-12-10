@@ -92,6 +92,7 @@ import { destinationFor } from "@/lib/notification-route";
 import { routeCommsPush } from "@/lib/trip-comms";
 import { listenToPush } from "@/lib/push";
 import { PushNotices, presentNotice } from "@/components/PushNotices";
+import { announceAccountChanged } from "@/lib/live-refresh";
 import { useNavCovered } from "@/lib/navCover";
 import { LoginScreen } from "@/screens/Login";
 
@@ -456,7 +457,11 @@ function PushRouter() {
       // **والتطبيقُ مفتوح: النظامُ لا يرسم شيئاً** — فيُرسم هنا بلاغٌ بصوته
       // (§٦١-ل/٣)، **من البابِ نفسِه الذي يرسم بلاغَ المقبس** (`presentNotice`)
       // — فلا يُرسم حدثٌ واحدٌ مرّتين إن وصل من الطريقين معاً.
-      received: (data, { title, body }) => presentNotice({ title, body, data }),
+      // **وكلُّ إشعارٍ يُعيد قراءةَ حال الحساب والوثائق** (أمرُ المالك ١٨) — قبولٌ أو اعتمادٌ يظهر في الشاشة الظاهرة فوراً
+      received: (data, { title, body }) => {
+        presentNotice({ title, body, data });
+        announceAccountChanged();
+      },
       tapped: (data) => {
         // **نقرةُ رسالةٍ أو مكالمة** (§٦٦) تفتح المحادثةَ أو شاشةَ الرنين فوق ما هو أمامه — لا صفحةَ الرحلة
         if (routeCommsPush(data, "tap")) return;

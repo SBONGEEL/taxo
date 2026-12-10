@@ -520,7 +520,7 @@ html.dark .cap-auth .t2-auth-actions .t2-button.secondary { border: 1.5px solid 
 /* **مكانُ الـX صار للمحتوى**: العنوانُ كان ١٤٤ تحت سطر العلامة ليتّسع للـX — وبإخفائه يصير ٤٠ (شبكةُ ٨) فلا فراغَ أعلى الشاشة */
 .cap-login .t2-auth-mood .t2-auth-title { margin-top: var(--t2-space-7); }
 /* **والمعطَّلُ رماديٌّ خافتٌ في النظام كلِّه (١٧/أ٥)** — القاعدةُ أعلاه (الداكن: سطحٌ غائر) أخصُّ من `auth.css`، فتُغلب هنا لا تُحذف */
-html .cap-auth .t2-auth-mood .t2-button.primary:disabled { opacity: 1; background: rgba(140, 150, 165, 0.22); color: var(--t2-muted); box-shadow: none; }
+html .cap-auth .t2-auth-mood .t2-button.primary:disabled { opacity: 1; background: rgba(140, 150, 165, 0.22); color: var(--t2-text); box-shadow: none; }
 
 /* ═══ شبكةُ الوثائق (الأمرُ الثاني عشر/B ٨، SPEC §١٥٩) — بطاقتان في السطر لا صفوف، **عرضٌ وحدَه**: الزرُّ نفسُه والحالُ نفسُها ═══
  * البطاقة: بئرُ أيقونةٍ ٤٤ أعلاها، والاسمُ ووسمُه وتلميحُه، والحالُ في أسفلها. **وما تحت البطاقة** (سببُ رفضٍ، رفعٌ جارٍ، تاريخُ انتهاء)

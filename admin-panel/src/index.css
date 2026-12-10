@@ -176,3 +176,10 @@ html .mapboxgl-ctrl-attrib .mapboxgl-ctrl-attrib-button:focus-visible {
     }
   }
 }
+
+/* **«متطلّبات الوثائق» على الهاتف** (أمرُ المالك ١٨): بطاقةٌ لكلِّ وثيقةٍ بدل جدولٍ يُمرَّر أفقيّاً — والجدولُ نفسُه على الشاشة العريضة */
+.ad-req-cards { display: none; }
+@media (max-width: 639px) {
+  .ad-req-cards { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+  .ad-req-table { display: none; }
+}

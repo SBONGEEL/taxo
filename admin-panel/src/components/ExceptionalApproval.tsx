@@ -75,10 +75,14 @@ export function ExceptionalBadge({ exceptional, deadline }: { exceptional: boole
 export function ExceptionalCard({
   driverId,
   onChanged,
+  refreshKey,
 }: {
   driverId: string;
   /** **حالُ الكبتن تغيّرت** — فتُحدَّث القائمةُ خلف الدرج */
   onChanged: (message: string) => void;
+  /** **يتغيّر بعد كلِّ فعلٍ في الملفّ** (أمرُ المالك ١٨، ٢٠٢٦-١٢-١٠) — قبولُ وثيقةٍ في تبويب «الوثائق» يُعيد قراءةَ هذه البطاقة،
+   *  فيتفعّل «اعتماد كامل» فوراً بدل أن يبقى معطَّلاً على حالٍ قُرئت عند فتح الصفحة */
+  refreshKey?: string;
 }) {
   const canAct = useCanExceptional();
   const canApprove = useCanApprove();
@@ -98,7 +102,7 @@ export function ExceptionalCard({
 
   useEffect(() => {
     load().catch((caught) => setError(messageOf(caught, "تعذّر قراءة حال الوثائق")));
-  }, [load]);
+  }, [load, refreshKey]);
 
   async function run(action: () => Promise<DriverExceptional | unknown>, message: string, statusChanges: boolean) {
     setBusy(true);

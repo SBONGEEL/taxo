@@ -404,6 +404,8 @@ export function DriverDrawer({
     try {
       await action();
       onDone(message);
+      // **الملفُّ يُعاد قراءتُه بعد كلِّ فعل** (أمرُ المالك ١٨): الوثائقُ هنا، والصفُّ عند الأب (`onDone`)، وبطاقةُ الاعتماد بـ`refreshKey`
+      await load();
     } catch (caught) {
       form.capture(caught, "تعذّر التنفيذ");
     } finally {
@@ -772,7 +774,11 @@ export function DriverDrawer({
         </div>
             </div>
             <div className="ad-pf-span">
-              <ExceptionalCard driverId={row.driver_id} onChanged={onDone} />
+              <ExceptionalCard
+                driverId={row.driver_id}
+                onChanged={onDone}
+                refreshKey={`${row.status}|${row.phone_verified}|${row.missing_required.join(",")}|${(docs?.documents ?? []).map((d) => `${d.id}:${d.review_status}`).join(",")}`}
+              />
             </div>
           </TabColumns>
         </>
