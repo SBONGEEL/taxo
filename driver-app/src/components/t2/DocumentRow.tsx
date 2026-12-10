@@ -22,6 +22,7 @@ export function DocumentRow({
   percent,
   disabled,
   onOpen,
+  tagMuted,
   children,
 }: {
   /** **أيقونةُ البطاقة** (الأمرُ الثالثَ عشر — شبكةُ المرجع): برتقاليّةٌ مفرّغةٌ كبيرة؛ وبلاها بئرُ الرفع كما كان */
@@ -38,6 +39,8 @@ export function DocumentRow({
   percent: number | null;
   disabled: boolean;
   onOpen: () => void;
+  /** **«اختياري» بلونٍ خافت** لا بلون «مطلوب» — كي لا يُظنّ الاختياريُّ حابساً (فحصُ S21 ٢٠٢٦-١٢-١٠). */
+  tagMuted?: boolean;
   children?: ReactNode;
 }) {
   const classes = ["cap-doc", state, percent !== null ? "busy" : null].filter(Boolean).join(" ");
@@ -58,7 +61,7 @@ export function DocumentRow({
         <span className="cap-doc-main">
           <span className="cap-doc-title">
             {label}
-            {tag ? <span className="cap-doc-tag">{tag}</span> : null}
+            {tag ? <span className={tagMuted ? "cap-doc-tag muted" : "cap-doc-tag"}>{tag}</span> : null}
           </span>
           {sub ? <span className="cap-doc-sub">{sub}</span> : null}
           {shrunk ? <span className="cap-doc-sub ok">{shrunk}</span> : null}
