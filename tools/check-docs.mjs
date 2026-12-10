@@ -75,8 +75,17 @@ const MOVED = [
   "GUARDS.md",
   "STATE.md",
   "COMMANDS.md",
+  // **وثلاثةٌ في `docs/rules/` منذ ٢٠٢٦-١٢-١٠** (قرارُ المالك: CLAUDE.md قصيرٌ يحمل
+  // الجوهرَ ويُشير، والموضوعاتُ في ملفّاتها). نُقلت أسطرُها حرفاً فلم تتغيّر البصمة.
+  "docs/rules/STOPPING.md",
+  "docs/rules/CODE-RULES.md",
+  "docs/rules/WORKTREE-DEVICES.md",
 ];
-const ALL = [MAIN, ...MOVED];
+// **والفهرسُ نفسُه صار ملفّاً** (٢٠٢٦-١٢-١٠): سطورُه تُقرأ منه ومن CLAUDE.md معاً، ولا
+// تُلزَم عناوينُه بسطرِ فهرس — هو جزءٌ من «الرئيس» لا منقولٌ إليه. **وCLAUDE.md يجب أن
+// يذكره** (القاعدةُ السابعة أدناه)، وإلا صار فهرساً لا يبلغه أحد.
+const INDEX_FILE = "docs/rules/INDEX.md";
+const ALL = [MAIN, INDEX_FILE, ...MOVED];
 
 // النصُّ المكتوبُ حديثاً — لا المنقول — محصورٌ بين هاتين العلامتين. وهو الوحيدُ
 // الذي يُطرح من المجموع، فيُقاس النقلُ وحدَه.
@@ -137,7 +146,7 @@ for (const f of MOVED) {
 // ── سطورُ الفهرس في CLAUDE.md ──
 const mainText = read(MAIN);
 const indexRows = [];
-for (const line of mainText.split("\n")) {
+for (const line of (mainText + "\n" + read(INDEX_FILE)).split("\n")) {
   if (!line.startsWith("- ") || !line.endsWith("`")) continue;
   const i = line.lastIndexOf(ARROW);
   if (i < 0) continue;
@@ -205,6 +214,10 @@ for (const f of MOVED) {
   if (!row) fail.push(`منقولٌ بلا طريق: ${f} لا شرطَ يوجب فتحه في CLAUDE.md`);
 }
 
+// ٧ — الفهرسُ ملفٌّ يبلغه CLAUDE.md: سطرٌ يذكر مسارَه، وإلا فهو بابٌ بلا زرّ.
+if (!mainText.includes("`" + INDEX_FILE + "`"))
+  fail.push(`فهرسٌ بلا طريق: CLAUDE.md لا يذكر ${INDEX_FILE}`);
+
 // ── التقرير ──
 say("");
 say(`  الأصلُ قبل النقل   ${ORIGIN.toLocaleString("en")}`);
@@ -225,7 +238,7 @@ say("");
 // يكتب النتيجةَ في النثر**. فيُطبع الطرحُ نفسُه، **فلا يبقى ما يُكتب**.
 for (const f of ALL)
   say(
-    `  ${f.padEnd(18)} ${String(sizes[f].toLocaleString("en")).padStart(9)}` +
+    `  ${f.padEnd(32)} ${String(sizes[f].toLocaleString("en")).padStart(9)}` +
       (f === MAIN
         ? `   (السقف ${CEILING.toLocaleString("en")} — وتبقّى ${(CEILING - sizes[f]).toLocaleString("en")})`
         : ""),
