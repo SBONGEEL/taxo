@@ -174,7 +174,7 @@ html.dark .t2:not(.t2-day) .t2-button.primary svg.ixc,
 .t2.t2-night .t2-button.primary svg.ixc,
 html.dark .t2:not(.t2-day) .t2-cbtn.ink svg.ixc,
 .t2.t2-night .t2-cbtn.ink svg.ixc,
-html.dark .t2-tab.on svg.ixc {
+.t2-nav-tab.on svg.ixc {
   --ixc-body: currentColor;
   --ixc-back: transparent;
   --ixc-detail: currentColor;
@@ -182,4 +182,4 @@ html.dark .t2-tab.on svg.ixc {
   --ixc-ground: transparent;
 }
 /* **التبويبُ غيرُ النشط خافتٌ** كما كان الخطّ: لونُ الفئة للنشط وحدَه */
-.t2-tab:not(.on) svg.ixc { filter: grayscale(1); opacity: .7; }
+.t2-nav-tab:not(.on) svg.ixc { filter: grayscale(1); opacity: .7; }
