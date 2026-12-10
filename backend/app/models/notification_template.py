@@ -38,7 +38,8 @@ class NotificationTemplate(UUIDMixin, TimestampMixin, Base):
         PgUUID(as_uuid=True), ForeignKey("notification_template_topics.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     #: `captain` · `rider` — قوالبُ الكابتن غيرُ قوالب الراكب
-    role: Mapped[str] = mapped_column(String(8), nullable=False)
+    # جمهورُ القالب (captain | rider) — العمودُ `role` في القاعدة، والاسمُ في بايثون `audience` فلا يلتبس بـ `users.role`
+    audience: Mapped[str] = mapped_column("role", String(8), nullable=False)
     title: Mapped[str] = mapped_column(String(120), nullable=False)
     body: Mapped[str] = mapped_column(String(500), nullable=False)
     #: **من قائمة الحملات المغلقة** (`campaigns.LINKS`) — لا رابطَ حرّ

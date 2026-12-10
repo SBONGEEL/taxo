@@ -38,6 +38,9 @@ SANITISERS = (
     "storage.save",
     "skin_artwork.ingest",
     "skin_artwork.read_capped",
+    # صورةُ الإشعار (أمرُ المالك ١٠/١٢): توقيعُ الملفّ وسقفُ ٨ م.ب ثمّ إعادةُ ترميزٍ كاملة بـ Pillow إلى JPEG
+    # بلا EXIF ولا بياناتٍ وصفيّة، وكتابةٌ مؤقّتةٌ ثمّ نقل — أشدُّ من `storage.save` لأنها لا تحفظ البايتاتِ المرفوعةَ نفسَها
+    "notification_images.sanitise_upload",
 )
 
 #: عمقُ التتبّع: مسارٌ ← خدمةٌ ← مساعدٌ داخلها. وثلاثةٌ تكفي كلَّ ما في الشجرة
