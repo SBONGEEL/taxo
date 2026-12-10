@@ -138,6 +138,12 @@ export function Storefront({
     [onError],
   );
 
+  const [showExpired, setShowExpired] = useState(false);
+  const nowMs = Date.now();
+  const isExpired = (row: { ends_at: string }) => new Date(row.ends_at).getTime() <= nowMs;
+  const expiredCount = (banners ?? []).filter(isExpired).length;
+  const visibleBanners = showExpired ? banners : (banners ?? []).filter((row) => !isExpired(row));
+
   const load = useCallback(() => {
     Promise.all([listServiceTiles(country), listPromoBanners(country)])
       .then(([t, b]) => {
@@ -390,11 +396,20 @@ export function Storefront({
         بطاقةٌ في الرئيسية بنافذةِ عرضٍ إلزاميّة — تختفي بانقضائها بلا نشر.
         والنافذةُ تُقاس في الخادم لا في الجهاز.
       </p>
+      {/* **المنتهيةُ مخفيّةٌ من القائمة افتراضاً** (أمرُ المالك ٢٠٢٦-١٢-١٠ — «إخفاءٌ لا حذف»): لا تصل التطبيقَ أصلاً (الخادمُ يقيس النافذة)،
+          ولا تُزاحم الحيّةَ هنا؛ وزرٌّ يُظهرها بعددها. لا يُكتب شيءٌ في قاعدة البيانات */}
+      {expiredCount > 0 ? (
+        <div className="mb-8">
+          <Button size="sm" variant="secondary" onClick={() => setShowExpired((v) => !v)}>
+            {showExpired ? "إخفاء المنتهية" : `عرض المنتهية (${expiredCount})`}
+          </Button>
+        </div>
+      ) : null}
       <Table search
         height="compact"
         columns="1.2fr 0.7fr 0.9fr 0.9fr 1.6fr"
         headers={["العنوان", "الجمهور", "من", "إلى", ""]}
-        rows={banners}
+        rows={visibleBanners}
         keyOf={(row) => row.id}
         empty={{ title: "لا لافتات", hint: "لم تُضف لافتةٌ لهذا السوق بعد." }}
         render={(row) => (
