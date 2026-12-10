@@ -1214,6 +1214,9 @@ html .t2.t2-auth.t2-auth-v43 .t2-auth-title + :not(.t2-auth-sub) { margin-top: 5
 .t2-auth-v43 .t2-auth-field.phone input { direction: ltr; text-align: right; font-size: 17px; letter-spacing: 1px; }
 .t2-auth-v43 .t2-auth-sep { display: none; }
 .t2-auth-v43 .t2-auth-country {
+  /* داخل الحقل بحاشيته (٥) لا فوق حافّته: القاعدةُ الأساسُ تسحبه -١٧ وتمدّه بطوله */
+  align-self: center;
+  margin-inline-start: 0;
   height: 46px;
   padding: 0 12px;
   gap: 8px;
