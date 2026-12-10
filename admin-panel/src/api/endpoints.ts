@@ -3548,3 +3548,9 @@ export const getNavBars = (country: CountryCode) => api.get<import("@/api/types"
 
 export const saveNavBar = (country: CountryCode, app: import("@/api/types").NavBarApp, items: string[]) =>
   api.put<import("@/api/types").NavBars>(`/admin/nav-bars/${country}/${app}`, { items });
+
+// ── وضعُ الثلج في الافتتاحيّة (قرارُ المالك ٢٠٢٦-١٢-١٠ مساءً) — مطفأٌ افتراضاً، والكتابةُ `settings.write` وبقيد تدقيق
+export const getSnow = () => api.get<import("@/api/types").SnowSetting>("/admin/seasonal/snow");
+
+export const saveSnow = (body: { enabled: boolean; starts_on: string | null; ends_on: string | null }) =>
+  api.put<import("@/api/types").SnowSetting>("/admin/seasonal/snow", body);

@@ -13,6 +13,7 @@ import { getConfig } from "@/api/endpoints";
 import { useCountries } from "@/lib/countries";
 import { registerCountryCurrencies, registerCurrencies } from "@/lib/format";
 import type { AppConfig, CountryCode, CountryConfig } from "@/api/types";
+import { rememberSnow } from "@/taxo2/splash/snow";
 
 interface ConfigState {
   config: AppConfig | null;
@@ -40,6 +41,8 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
         registerCurrencies(value.countries);
         registerCountryCurrencies(value.countries);
         setConfig(value);
+        // **وضعُ الثلج يُحفظ لفتحة الافتتاحيّة التالية** (٢٠٢٦-١٢-١٠) — لا ينتظره شيء
+        rememberSnow(value.seasonal?.snow);
         setError(null);
       })
       .catch((err: Error) => !cancelled && setError(err.message));

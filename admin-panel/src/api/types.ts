@@ -237,6 +237,8 @@ export interface AppConfig {
   network_region: string | null;
   /** **رابطا تنزيل التطبيقين** — للتطبيقين؛ ويُحرَّران من «الموقع» حقلَي المتجر */
   app_links: AppLinks;
+  /** **المظهرُ الموسميّ** (٢٠٢٦-١٢-١٠) — وضعُ الثلج في الافتتاحيّة، عامٌّ لا لدولة؛ وغيابُه = خادمٌ أقدم (لا يتغيّر المحفوظ) */
+  seasonal?: SeasonalConfig;
   /** **وضعُ الضيف لكلِّ تطبيق** (SPEC §٧٦-ن/٤) — ويُدار من بطاقة «وضع الضيف» في الإصدارات */
   guest_mode?: GuestModeConfig;
   /** قواعدُ التحقق مُشتقّةً من مخططات الخلفية (SPEC ١٧.٣) — لا نسخةَ منها هنا. */
@@ -5073,4 +5075,32 @@ export interface NavBars {
   max_items: number;
   apps: NavBarAppRow[];
   history: NavBarChange[];
+}
+
+/** **وضعُ الثلج في الافتتاحيّة** (قرارُ المالك ٢٠٢٦-١٢-١٠ مساءً) — `GET/PUT /admin/seasonal/snow`؛ والتاريخان `YYYY-MM-DD` أو `null` */
+export interface SnowSettingState {
+  enabled?: boolean;
+  starts_on?: string | null;
+  ends_on?: string | null;
+}
+
+export interface SnowSettingChange {
+  at: string;
+  by: string | null;
+  before: SnowSettingState;
+  after: SnowSettingState;
+}
+
+export interface SnowSetting {
+  enabled: boolean;
+  starts_on: string | null;
+  ends_on: string | null;
+  updated_at: string | null;
+  history: SnowSettingChange[];
+}
+
+/** **المظهرُ الموسميّ في `/config`** (٢٠٢٦-١٢-١٠) — مرآةُ `SeasonalOut` في الخلفية؛ واجهةٌ مسمّاةٌ لا كائنٌ في السطر: `check:config` يقرأ كلَّ
+ *  `اسم?: { … }` بعد `providers:` مزوّداً */
+export interface SeasonalConfig {
+  snow?: import("@/taxo2/splash/snow").SnowState;
 }

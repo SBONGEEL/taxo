@@ -394,6 +394,8 @@ export interface AppConfig {
   network_region: string | null;
   /** **رابطا تنزيل التطبيقين وحزمتاهما** (زرُّ «كن سائقاً»، أمرُ المالك ٢٠٢٦-١١-٠٢) — من إعدادات «الموقع» في اللوحة لا ثابتٌ هنا */
   app_links: AppLinks;
+  /** **المظهرُ الموسميّ** (٢٠٢٦-١٢-١٠) — وضعُ الثلج في الافتتاحيّة، عامٌّ لا لدولة؛ وغيابُه = خادمٌ أقدم (لا يتغيّر المحفوظ) */
+  seasonal?: SeasonalConfig;
   guest_mode?: GuestModeConfig;
   /** قواعدُ التحقق مُشتقّةً من مخططات الخلفية (SPEC ١٧.٣).
    *
@@ -1773,4 +1775,10 @@ export interface CatalogCity {
   governorate: string;
   name_ar: string;
   name_en: string | null;
+}
+
+/** **المظهرُ الموسميّ في `/config`** (٢٠٢٦-١٢-١٠) — مرآةُ `SeasonalOut` في الخلفية؛ واجهةٌ مسمّاةٌ لا كائنٌ في السطر: `check:config` يقرأ كلَّ
+ *  `اسم?: { … }` بعد `providers:` مزوّداً */
+export interface SeasonalConfig {
+  snow?: import("@/taxo2/splash/snow").SnowState;
 }
