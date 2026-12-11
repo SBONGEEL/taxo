@@ -32,6 +32,8 @@ from app.routers import (
     admin_markets,
     admin_nav_bars,
     admin_seasonal,
+    admin_app_rating,
+    app_rating,
     admin_pricing_zones,
     admin_finance_overview,
     admin_test_accounts,
@@ -170,6 +172,8 @@ api_router.include_router(wallet.router)
 api_router.include_router(subscriptions.router)
 api_router.include_router(telemetry.router)
 api_router.include_router(feedback.router)
+# **«تقييمك يهمّنا» داخل التطبيق** (SPEC §١٦٢، ١١/١٢)
+api_router.include_router(app_rating.router)
 api_router.include_router(admin_errors.router)
 api_router.include_router(admin_settings.router)
 # **فئاتُ الرحلة** (SPEC §٦٧) — صفحتُها في اللوحة وصفاتُ المركبة
@@ -243,6 +247,7 @@ api_router.include_router(admin_markets.router)
 # **أزرارُ الشريط العائم لكلِّ تطبيقٍ ودولة** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٧) — `settings.write` وبقيد تدقيق
 api_router.include_router(admin_nav_bars.router)
 api_router.include_router(admin_seasonal.router)
+api_router.include_router(admin_app_rating.router)
 api_router.include_router(admin_exceptional.router)
 api_router.include_router(admin_catalog.router)
 api_router.include_router(catalog.router)

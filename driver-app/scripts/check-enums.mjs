@@ -22,6 +22,10 @@ const SRC = join(process.cwd(), "src");
 /** اتحاداتُ واجهةٍ خالصة تشترك في أسماءٍ مع تعدادات الخلفية بالمصادفة.
  *  كلُّ إعفاءٍ هنا يذكر لماذا هو اتحادُ عرضٍ لا مرآةُ عقد. */
 const UI_UNIONS = new Set([
+  // **«ملاحظاتي» و«تقييمك يهمّنا»** (SPEC §١٦٢) — الحالُ (`feedback.state_of`) والمصدرُ (`app_rating.SOURCES`) في الخلفيّة
+  // `Literal`/ثوابتُ لا تعداد، فلا تعدادَ يُقارَن به؛ والخلفيّةُ ترفض ما سواهما (422)
+  "FeedbackState",
+  "RatePromptSource",
   // **صانعُ الهاتف لخطوات البطارية** (`lib/brand-battery.ts`، البند ٢٠) — من `Build.MANUFACTURER` على الجهاز لا من الخلفيّة
   "BrandKey",
   // **حالُ إشارةٍ أو إذنٍ على الجهاز** (`lib/location-help.ts` · `lib/permissions-center.ts`) — من النظام لا من الخلفيّة؛ وصار في الخلفيّة

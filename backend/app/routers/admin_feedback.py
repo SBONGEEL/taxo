@@ -17,7 +17,7 @@ from app.core.deps import DbSession, StaffUser
 from app.core.exceptions import NotFound
 from app.models.enums import AuditAction
 from app.models.user import User
-from app.schemas.feedback import AdminFeedbackOut, AdminFeedbackPage, FeedbackHandledIn
+from app.schemas.feedback import AdminFeedbackOut, AdminFeedbackPage, FeedbackHandledIn, FeedbackReplyIn
 from app.services import audit
 from app.services import feedback as feedback_service
 
@@ -41,6 +41,12 @@ def _out(row: feedback_service.FeedbackRow) -> AdminFeedbackOut:
         has_screenshot=item.screenshot_path is not None,
         created_at=item.created_at,
         handled_at=item.handled_at,
+        kind=item.kind,
+        device_model=item.device_model,
+        state=feedback_service.state_of(item),
+        reply=item.reply,
+        in_progress_at=item.in_progress_at,
+        replied_at=item.replied_at,
     )
 
 
@@ -48,7 +54,7 @@ def _out(row: feedback_service.FeedbackRow) -> AdminFeedbackOut:
 async def list_feedback(
     _staff: StaffUser,
     session: DbSession,
-    status: Literal["all", "new", "handled"] = "all",
+    status: Literal["all", "new", "handled", "in_progress", "replied"] = "all",
     app: Literal["rider", "driver"] | None = None,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -93,3 +99,41 @@ async def mark_feedback(
     sender = await session.get(User, row.user_id) if row.user_id else None
     await session.commit()
     return _out(feedback_service.FeedbackRow(row, sender.name if sender else None, sender.phone if sender else None))
+
+
+async def _answer(session: DbSession, row) -> AdminFeedbackOut:
+    sender = await session.get(User, row.user_id) if row.user_id else None
+    await session.commit()
+    return _out(feedback_service.FeedbackRow(row, sender.name if sender else None, sender.phone if sender else None))
+
+
+@router.post("/{feedback_id}/in-progress", response_model=AdminFeedbackOut)
+async def feedback_in_progress(feedback_id: uuid.UUID, staff: StaffUser, session: DbSession) -> AdminFeedbackOut:
+    """«قيد المتابعة» (SPEC §١٦٢/٦) — يراها المرسلُ في «ملاحظاتي»، **وبقيد تدقيق**."""
+    row = await feedback_service.mark_in_progress(session, feedback_id)
+    await audit.record(
+        session,
+        actor=staff,
+        action=AuditAction.UPDATE,
+        entity_type="app_feedback",
+        entity_id=row.id,
+        changes={"state": {"after": "in_progress"}},
+    )
+    return await _answer(session, row)
+
+
+@router.post("/{feedback_id}/reply", response_model=AdminFeedbackOut)
+async def feedback_reply(
+    feedback_id: uuid.UUID, payload: FeedbackReplyIn, staff: StaffUser, session: DbSession
+) -> AdminFeedbackOut:
+    """**ردُّ الدعم** — يراه المرسلُ وحدَه في «ملاحظاتي» بحال «تمّ الرد». **والتدقيقُ يحفظ أنّ ردّاً كُتب لا نصَّه.**"""
+    row = await feedback_service.reply(session, feedback_id, admin=staff, text=payload.reply)
+    await audit.record(
+        session,
+        actor=staff,
+        action=AuditAction.UPDATE,
+        entity_type="app_feedback",
+        entity_id=row.id,
+        changes={"state": {"after": "replied"}},
+    )
+    return await _answer(session, row)

@@ -78,6 +78,8 @@ LINKS: dict[str, tuple[str, frozenset[str]]] = {
     "/subscription": ("الاشتراك", frozenset({"captain"})),
     "/register/documents": ("الوثائق", frozenset({"captain"})),
     "/account/vehicle": ("المركبة", frozenset({"captain"})),
+    # **«تقييمك يهمّنا»** (SPEC §١٦٢/٧): النقرُ يفتح التطبيقَ وبطاقةَ تقييم Google داخلَه — لا صفحةَ متجر، ولا شيءَ إن كان مطفأً
+    "/rate": ("قيّم التطبيق", frozenset({"rider", "captain"})),
 }
 #: **موضعٌ فارغٌ في قالب** (`{نسبة الخصم}`) — **لا يُرسل إشعارٌ وفيه موضعٌ لم يُملأ** (أمرُ المالك ١٠/١٢ الثالث/ب/٥)
 PLACEHOLDER = re.compile(r"\{[^{}\n]{1,40}\}")

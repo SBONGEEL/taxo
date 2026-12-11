@@ -92,9 +92,14 @@ const LegalT2Screen = lazy(() =>
 const HelpT2Screen = lazy(() =>
   import("@/screens/t2/HelpT2").then((m) => ({ default: m.HelpT2Screen })),
 );
-const FeedbackT2Screen = lazy(() =>
-  import("@/screens/t2/FeedbackT2").then((m) => ({ default: m.FeedbackT2Screen })),
+// **«شاركنا ملاحظاتك» خلف مفتاح التقييم، و«أرسل ملاحظة» القديمةُ مطفأً** (SPEC §١٦٢/٦)
+const FeedbackRouteT2 = lazy(() =>
+  import("@/screens/t2/ShareFeedbackT2").then((m) => ({ default: m.FeedbackRouteT2 })),
 );
+const MyFeedbackT2Screen = lazy(() =>
+  import("@/screens/t2/ShareFeedbackT2").then((m) => ({ default: m.MyFeedbackT2Screen })),
+);
+const RateRoute = lazy(() => import("@/screens/RateRoute").then((m) => ({ default: m.RateRoute })));
 const RideDetailsScreen = lazy(() =>
   import("@/screens/RideDetails").then((m) => ({
     default: m.RideDetailsScreen,
@@ -884,7 +889,24 @@ export default function App() {
                         path="/account/feedback"
                         element={
                           <Guarded>
-                            <FeedbackT2Screen />
+                            <FeedbackRouteT2 />
+                          </Guarded>
+                        }
+                      />
+                      <Route
+                        path="/account/feedback/mine"
+                        element={
+                          <Guarded>
+                            <MyFeedbackT2Screen />
+                          </Guarded>
+                        }
+                      />
+                      {/* **رابطُ إشعار «تقييمك يهمّنا»** (SPEC §١٦٢/٧) — بطاقةُ Google داخل التطبيق ثمّ الرئيسيّة */}
+                      <Route
+                        path="/rate"
+                        element={
+                          <Guarded>
+                            <RateRoute />
                           </Guarded>
                         }
                       />

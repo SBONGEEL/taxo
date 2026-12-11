@@ -937,6 +937,8 @@ export function sendFeedback(
     web_build?: string;
     platform?: string;
     route?: string;
+    kind?: FeedbackKind;
+    device_model?: string;
   },
   screenshot: File | null,
   options: UploadOptions = {},
@@ -948,6 +950,41 @@ export function sendFeedback(
   if (screenshot) form.append("screenshot", screenshot);
   return sendForm<{ id: string; created_at: string }>("POST", "/feedback", form, options);
 }
+
+// ------------------------------------------------------------ «تقييمك يهمّنا» و«ملاحظاتي» (SPEC §١٦٢)
+
+export type FeedbackKind = "suggestion" | "problem" | "thanks";
+export type FeedbackState = "new" | "in_progress" | "replied";
+
+export interface MyFeedback {
+  id: string;
+  kind: FeedbackKind | null;
+  message: string;
+  state: FeedbackState;
+  reply: string | null;
+  created_at: string;
+  replied_at: string | null;
+}
+
+/** **«ملاحظاتي»** — ملاحظاتُ هذا الحساب من هذا التطبيق بحالها وردِّ الدعم. */
+export const listMyFeedback = (app: "rider" | "driver") =>
+  api.get<MyFeedback[]>("/feedback/mine", { query: { app } });
+
+export interface RatePromptStatus {
+  enabled: boolean;
+  due: boolean;
+  offer_never: boolean;
+}
+
+export type RatePromptEvent = "shown" | "rate_now" | "later" | "never";
+export type RatePromptSource = "card" | "account" | "push";
+
+/** **أتظهر البطاقةُ الآن؟** — يُسأل في اللحظة الهادئة وحدَها، والقرارُ في الخلفية. */
+export const getRatePrompt = (app: "rider" | "driver") =>
+  api.get<RatePromptStatus>("/rating-prompt/me", { query: { app } });
+
+export const sendRatePromptEvent = (app: "rider" | "driver", event: RatePromptEvent, source: RatePromptSource) =>
+  api.post<{ ended: boolean }>("/rating-prompt/me/events", { app, event, source });
 
 // ------------------------------------------------------------ نظامُ الدفع الجديد (SPEC §٧٣-هـ المرحلة ١)
 

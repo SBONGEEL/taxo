@@ -1,0 +1,83 @@
+/* **بطاقةُ «تقييمك يهمّنا»** (لوحةُ W4M9 المعتمدة) — برموز الهوية وحدَها، فتتبع الفاتحَ والداكنَ بلا قاعدةٍ ثانية */
+.t2-rate-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 6px 0 4px;
+  text-align: center;
+}
+
+.t2-rate-badge {
+  align-self: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-text);
+  margin-top: 6px;
+}
+
+.t2-rate-title {
+  margin: 0;
+  font: 700 22px/1.4 var(--t2-font);
+  color: var(--t2-text);
+}
+
+.t2-rate-body {
+  margin: 0;
+  font: 400 15px/1.7 var(--t2-font);
+  color: var(--t2-muted);
+}
+
+.t2-rate-btn {
+  width: 100%;
+  min-height: 52px;
+}
+
+.t2-rate-never {
+  align-self: center;
+  min-height: 44px;
+  margin-top: -6px;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: var(--t2-muted);
+  font: 500 14px var(--t2-font);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* **«ساعدنا نتحسّن» في «حسابي»** — أيقونةٌ على خلفيّة الجمر الخافتة وسطرٌ ثانٍ تحت الاسم */
+.t2-help-row {
+  align-items: center;
+}
+
+.t2-help-ico {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-text);
+}
+
+.t2-help-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: start;
+}
+
+.t2-help-sub {
+  font: 400 12.5px/1.5 var(--t2-font);
+  color: var(--t2-muted);
+}

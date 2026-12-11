@@ -40,6 +40,8 @@ import { BecomeDriverButton } from "@/components/t2/BecomeButton";
 import { openAppTour } from "@/lib/app-tour";
 import { shareApp, shareNote } from "@/lib/share-app";
 import { SignOutEverywhereRow } from "@/components/account/SignOutEverywhere";
+import { HelpImproveSection } from "@/components/HelpImprove";
+import { RATE_FLAG } from "@/lib/rate-prompt";
 
 import { WomenServiceCardT2 } from "./WomenServiceT2";
 import "@/taxo2";
@@ -76,6 +78,8 @@ export function AccountT2Screen() {
   // **«الأذونات»** (SPEC §١٠٣/٢٨) — خلف مفتاحه **وفي غلافٍ يحمل الملحق**: صفٌّ يفتح صفحةً لا تقرأ شيئاً يُقرأ عطباً
   const permissionsOn = useFeature(user?.country_code, "permissions_center") && centerAvailable();
   const hasIntercity = useHasIntercityBookings();
+  // **«ساعدنا نتحسّن»** (SPEC §١٦٢) — مشتعلاً يحلّ القسمُ محلَّ «أرسل ملاحظة»، ومطفأً تبقى الصفحةُ كما كانت حرفاً
+  const rateOn = useFeature(user?.country_code, RATE_FLAG);
   const [shareMessage, setShareMessage] = useState<string | null>(null);
   // **الأرقامُ من الخلفية** (§٦١-ط/٢) — وحتى تصل، أو إن تعثّرت، «—» لا صفرٌ يُقرأ خبراً
   const [summary, setSummary] = useState<RiderSummary | null>(null);
@@ -116,7 +120,7 @@ export function AccountT2Screen() {
     ...(permissionsOn ? [{ to: "/account/permissions", group: "settings" as AccountRowGroup, icon: "verified_user", label: tr("الأذونات") }] : []),
     // **«المساعدة والدعم» قبل «الشروط والخصوصية» كما رُسمتا في R15** (§٦٢-ج/١٦) — الأسئلةُ وبريدُ الدعم من إعدادات الموقع
     // **«أرسل ملاحظة»** (SPEC §٧٦/٤) — قبل المساعدة: رأيٌ أو خللٌ يصل الفريقَ مباشرةً، ومعه الإصدار
-    { to: "/account/feedback", group: "support" as AccountRowGroup, icon: "rate_review", label: tr("أرسل ملاحظة") },
+    ...(rateOn ? [] : [{ to: "/account/feedback", group: "support" as AccountRowGroup, icon: "rate_review", label: tr("أرسل ملاحظة") }]),
     { to: "/account/help", group: "support" as AccountRowGroup, icon: "help", label: tr("المساعدة والدعم") },
     // **قوقل تشترط بلوغَ السياسات من داخل التطبيق** (§٦١-و/٦) — قبل الحذف الذي يبقى آخرَ القائمة
     { to: "/account/legal", group: "settings" as AccountRowGroup, icon: "gavel", label: tr("الشروط والخصوصية") },
@@ -192,6 +196,8 @@ export function AccountT2Screen() {
             </div>
           </section>
         ))}
+
+      {rateOn ? <HelpImproveSection /> : null}
 
       {/* **«شارك التطبيق» و«جولة في التطبيق»** (اقتراحُ Testers Community وأمرُ المالك ٢٠٢٦-١٠-٢٧) — فعلان لا صفحتان، فصفّاهما
           خارج قائمة المسارات: المشاركةُ تفتح ورقةَ النظام، والجولةُ تُفتح فوق هذه الشاشة */}

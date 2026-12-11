@@ -1086,6 +1086,10 @@ class FeatureKey(StrEnum):
     NATIVE_LOCATION = "native_location"
     IN_APP_UPDATE = "in_app_update"
     IN_APP_REVIEW = "in_app_review"
+    # **«تقييمك يهمّنا» داخل التطبيق** (أمرُ المالك ٢٠٢٦-١٢-١١، SPEC §١٦٢) — مفتاحٌ لكلِّ تطبيقٍ ودولة: البطاقةُ ومدخلا «ساعدنا نتحسّن»
+    # في «حسابي» ورابطُ الإشعار `/rate`. **مطفأٌ لكلِّ دولة حتى يشعله المالك**، والتقييمُ ببطاقة Google داخل التطبيق وحدَها
+    RATE_PROMPT_RIDER = "rate_prompt_rider"
+    RATE_PROMPT_CAPTAIN = "rate_prompt_captain"
     # **الإشعاراتُ الغنيّة للراكب** (SPEC §١٠٣/12): صورةُ الكبتن ولوحتُه وزرّا «اتصال» و«دردشة» — للحزمة الخامسة وحدَها
     RICH_NOTIFICATIONS = "rich_notifications"
     # **النصُّ الكبير والتباينُ العالي** (SPEC §١٠٣/40) — اختيارٌ على الجهاز في الإعدادات، التطبيقان

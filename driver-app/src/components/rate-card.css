@@ -1,0 +1,94 @@
+/* **بطاقةُ «تقييمك يهمّنا»** (لوحةُ W4M9 المعتمدة) — برموز الهوية وحدَها، فتتبع الفاتحَ والداكنَ بلا قاعدةٍ ثانية */
+.t2-rate-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 6px 0 4px;
+  text-align: center;
+}
+
+.t2-rate-badge {
+  align-self: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-text);
+  margin-top: 6px;
+}
+
+.t2-rate-title {
+  margin: 0;
+  font: 700 22px/1.4 var(--t2-font);
+  color: var(--t2-text);
+}
+
+.t2-rate-body {
+  margin: 0;
+  font: 400 15px/1.7 var(--t2-font);
+  color: var(--t2-muted);
+}
+
+.t2-rate-btn {
+  width: 100%;
+  min-height: 52px;
+}
+
+.t2-rate-never {
+  align-self: center;
+  min-height: 44px;
+  margin-top: -6px;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: var(--t2-muted);
+  font: 500 14px var(--t2-font);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* **الورقةُ نفسُها** — ظلٌّ ومقبضٌ وسطحٌ بحافّةٍ علويّة، كورقة الترحيب (welcome-sheet.css) لكنها تُغلق بالظلّ: «لاحقاً» */
+.t2-rate-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.t2-rate-scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: var(--t2-scrim);
+}
+
+.t2-rate-panel {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  padding: 12px 22px calc(24px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--t2-line);
+  border-radius: 28px 28px 0 0;
+  background: var(--t2-surface);
+  color: var(--t2-text);
+}
+
+.t2-rate-grab {
+  width: 40px;
+  height: 5px;
+  margin: 0 auto 8px;
+  border-radius: 3px;
+  background: var(--t2-dash);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .t2-rate-scrim { animation: t2-rate-fade 0.2s ease-out both; }
+  .t2-rate-panel { animation: t2-rate-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+}
+@keyframes t2-rate-fade { from { opacity: 0; } }
+@keyframes t2-rate-up { from { transform: translateY(100%); } }

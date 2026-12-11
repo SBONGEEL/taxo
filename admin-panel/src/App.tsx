@@ -157,6 +157,9 @@ const NavBarsScreen = lazy(() =>
 const SeasonalScreen = lazy(() =>
   import("@/screens/SeasonalScreen").then((m) => ({ default: m.SeasonalScreen })),
 );
+const AppRatingScreen = lazy(() =>
+  import("@/screens/AppRating").then((m) => ({ default: m.AppRatingScreen })),
+);
 const OtpChannelsScreen = lazy(() =>
   import("@/screens/OtpChannelsScreen").then((m) => ({ default: m.OtpChannelsScreen })),
 );
@@ -830,6 +833,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <SeasonalScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/app-rating"
+                    element={
+                      <Guarded>
+                        <AppRatingScreen />
                       </Guarded>
                     }
                   />
