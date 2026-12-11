@@ -1329,17 +1329,16 @@ picture {
   width: 18px;
   height: 18px;
 }
+/* سطرٌ نصّيٌّ يلتفّ كالنصّ لا صفٌّ مرن — والرابطُ لا ينكسر، وارتفاعُ السطر يعطي اللمسةَ مساحتَها */
 .foot-follow-line {
-  min-height: 44px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+  margin: 0;
   font-size: 15px;
+  line-height: 2.6;
   color: var(--t2-muted);
 }
 .foot-follow-line a {
   color: var(--t2-text);
+  white-space: nowrap;
 }
 .foot-base {
   margin-top: 28px;
@@ -1948,9 +1947,6 @@ picture {
   .foot-follow a {
     width: 40px;
     height: 40px;
-  }
-  .foot-follow-line {
-    min-height: 40px;
   }
   .foot-base {
     margin-top: 40px;
