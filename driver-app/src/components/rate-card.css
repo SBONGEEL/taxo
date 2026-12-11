@@ -33,9 +33,19 @@
   color: var(--t2-muted);
 }
 
+/* **كما على اللوحة**: «قيّم الآن» جمرٌ ونصُّه داكنٌ في الوضعين (`action`، لا `primary` الذي يصير حبراً على الفاتح)،
+   و«لاحقاً» سطحٌ غائرٌ بلا إطار؛ ٥٢ ارتفاعاً وزاويةُ ١٦ */
 .t2-rate-btn {
   width: 100%;
+  height: 52px;
   min-height: 52px;
+  border-radius: 16px;
+}
+
+.t2-rate-later {
+  background: var(--t2-sunken);
+  color: var(--t2-text);
+  border: 0;
 }
 
 .t2-rate-never {
@@ -52,10 +62,14 @@
 }
 
 /* **الورقةُ نفسُها** — ظلٌّ ومقبضٌ وسطحٌ بحافّةٍ علويّة، كورقة الترحيب (welcome-sheet.css) لكنها تُغلق بالظلّ: «لاحقاً» */
-.t2-rate-sheet {
+/* `.t2.t2-rate-sheet` لا `.t2-rate-sheet`: قاعدةُ `.t2 { background }` بالوزن نفسِه وتُحمَّل بعدها فتغلب (قِيس بـCDP) */
+.t2.t2-rate-sheet {
   position: fixed;
   inset: 0;
   z-index: 60;
+  /* صنفُ `.t2` يرسم خلفيّةَ الشاشة — فكانت الرئيسيّةُ تُحجب كلُّها خلف الورقة (قِيس على S21 ١١/١٢: rgb(25,27,32) معتمة)؛
+     والظلُّ وحدَه يُعتم كما في اللوحة */
+  background: transparent;
 }
 
 .t2-rate-scrim {

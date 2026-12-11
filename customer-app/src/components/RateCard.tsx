@@ -47,10 +47,10 @@ export function RateCard({
             ? tr("رأيك بـ TAXO بفرق معنا وبساعدنا نتحسّن. قيّمنا على Google Play من هون، بثواني وبدون ما تطلع من التطبيق.")
             : tr("يا كابتن، رأيك بـ TAXO بفرق معنا وبساعدنا نتحسّن. قيّمنا على Google Play من هون، بثواني وبدون ما تطلع من التطبيق.")}
         </p>
-        <button type="button" className="t2-button primary t2-rate-btn" onClick={onRate}>
+        <button type="button" className="t2-button action t2-rate-btn" onClick={onRate}>
           {tr("قيّم الآن")}
         </button>
-        <button type="button" className="t2-button secondary t2-rate-btn" onClick={onLater}>
+        <button type="button" className="t2-button t2-rate-btn t2-rate-later" onClick={onLater}>
           {tr("لاحقاً")}
         </button>
         {offerNever ? (

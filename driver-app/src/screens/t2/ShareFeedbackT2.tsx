@@ -94,7 +94,7 @@ export function ShareFeedbackT2Screen() {
   };
 
   return (
-    <div className="t2 t2-share-fb">
+    <div className="t2 t2-page t2-share-fb">
       <div className="t2-head">
         <button type="button" className="t2-back" aria-label={tr("رجوع")} onClick={goBack}>
           <Icon name="arrow_forward" />
@@ -180,7 +180,7 @@ export function MyFeedbackT2Screen() {
   }, []);
 
   return (
-    <div className="t2 t2-share-fb">
+    <div className="t2 t2-page t2-share-fb">
       <div className="t2-head">
         <button type="button" className="t2-back" aria-label={tr("رجوع")} onClick={goBack}>
           <Icon name="arrow_forward" />

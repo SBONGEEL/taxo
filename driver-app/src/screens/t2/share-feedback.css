@@ -3,6 +3,10 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  /* هوامشُ الصفحة ومنطقةُ الأمان كـ`.t2-notifs` — بدونها لصق المحتوى حافّتَي الشاشة وجلس العنوانُ تحت شريط الحالة (قِيس على S21 ١١/١٢) */
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 18px calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
 .t2-sfb-lede {

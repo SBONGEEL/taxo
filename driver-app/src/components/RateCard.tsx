@@ -15,6 +15,7 @@ import { useFeature } from "@/lib/config";
 import { useDriver } from "@/lib/driver";
 import { tr } from "@/lib/i18n";
 import { RATE_APP, RATE_FLAG, googleReviewAvailable, rateNow, reportRateEvent, takeLaunchAsk } from "@/lib/rate-prompt";
+import { WELCOME_SEEN_KEY } from "@/lib/welcome";
 
 import "./rate-card.css";
 
@@ -50,10 +51,10 @@ export function RateCard({
           <p className="t2-rate-body">
             {tr("يا كابتن، رأيك بـ TAXO بفرق معنا وبساعدنا نتحسّن. قيّمنا على Google Play من هون، بثواني وبدون ما تطلع من التطبيق.")}
           </p>
-          <button type="button" className="t2-button primary t2-rate-btn" onClick={onRate}>
+          <button type="button" className="t2-button action t2-rate-btn" onClick={onRate}>
             {tr("قيّم الآن")}
           </button>
-          <button type="button" className="t2-button secondary t2-rate-btn" onClick={onLater}>
+          <button type="button" className="t2-button t2-rate-btn t2-rate-later" onClick={onLater}>
             {tr("لاحقاً")}
           </button>
           {offerNever ? (
@@ -67,6 +68,15 @@ export function RateCard({
   );
 }
 
+/** ورقةُ الترحيب أُغلقت على هذا الجهاز؟ — والتخزينُ الممنوعُ يُقرأ «لا» فلا بطاقة (الأسلمُ ألّا تُعرض) */
+function welcomeSeen(): boolean {
+  try {
+    return localStorage.getItem(WELCOME_SEEN_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function RateCardHost({ calm }: { calm: boolean }) {
   const { profile } = useDriver();
   const country = profile?.user.country_code;
@@ -76,6 +86,9 @@ export function RateCardHost({ calm }: { calm: boolean }) {
   useEffect(() => {
     if (!on || !calm || !country || !googleReviewAvailable()) return;
     const timer = window.setTimeout(() => {
+      // **ولا فوق ورقة الترحيب** (§١٦٢/٢ «لا فوق شاشةٍ مهمّة»): أوّلُ فتحٍ بعد الاعتماد لها وحدَها — قِيس على S21 ١١/١٢ أن البطاقةَ
+      // سبقتها فتتابعت ورقتان. **ولا تُستهلك فرصةُ هذا الإقلاع**: تُسأل في إقلاعٍ لاحقٍ بعد أن تُغلق الترحيب
+      if (!welcomeSeen()) return;
       if (!takeLaunchAsk()) return;
       getRatePrompt(RATE_APP)
         .then((status) => {
