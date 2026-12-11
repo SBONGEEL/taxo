@@ -496,10 +496,12 @@ def universal(version_code: str, outdir: str) -> int:
             "package": pkg, "version_name": badge["version_name"], "version_code": str(pkg_vc),
             "signed_by": "google-play", "signer_sha256": got_cert,
         })
-    # **النسبُ إيداعٌ ووسم** كما في `tools/apk-manifest.mjs`: الإيداعُ الذي عددُ إيداعاته = الرمز (هكذا يُشتقّ الرمز)، والوسمُ من البيئة
+    # **النسبُ إيداعٌ ووسم** كما في `tools/apk-manifest.mjs`: الإيداعُ الذي عددُ إيداعاته = الرمز (هكذا يُشتقّ الرمز)، والوسمُ من البيئة.
+    # **ويُعدّ على `origin/master` لا `HEAD`** — كما يعدّه `site-apks.sh`: قِيس ١١/١٢ أن التشغيلَ من شجرة فرع العمل كتب في البيان
+    # `2c773445` (الإيداعَ 1801 على الفرع) بدل `d8730ab1` (الإيداعِ 1801 على master الذي بُني منه الوسم).
     commit = None
     try:
-        revs = subprocess.run(["git", "rev-list", "--reverse", "HEAD"], capture_output=True, text=True, check=True).stdout.split()
+        revs = subprocess.run(["git", "rev-list", "--reverse", "origin/master"], capture_output=True, text=True, check=True).stdout.split()
         commit = revs[vc - 1] if len(revs) >= vc else None
     except (subprocess.CalledProcessError, FileNotFoundError):
         pass
