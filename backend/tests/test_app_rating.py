@@ -2,18 +2,17 @@
 
 ما يُمسك: **مطفأٌ لكلِّ تطبيقٍ ودولة** حتى يُشعل (ولا يُقبل فعلٌ وهو مطفأ) · بعد التسجيل مباشرةً ثمّ كلَّ ٧ أيام · «قيّم الآن» مرّةً =
 لا تظهر أبداً (من البطاقة أو «حسابي» أو الإشعار) · «لا تُظهرها مجدداً» بعد «لاحقاً» مرّتين لا قبلهما · الإعداداتُ بقيد تدقيق ·
-والإحصاءاتُ أعدادٌ بلا معرّفِ حساب · ونقرتان معاً على «لاحقاً» تُعدّان اثنتين (القفل).
+والإحصاءاتُ أعدادٌ بلا معرّفِ حساب. **والقفلُ** (نقرتان معاً على «لاحقاً» تُعدّان اثنتين) في `test_app_rating_concurrency.py`.
 """
 
 from __future__ import annotations
 
-import asyncio
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, select, update
 
 from app.models.app_rating import AppRatingEvent, AppRatingSetting, AppRatingState
 from app.models.audit import AdminAuditLog
@@ -184,16 +183,3 @@ async def test_stats_count_events_without_account_ids(
     assert (await client.get("/admin/app-rating/stats", headers=rider)).status_code == 403
     # **العدُّ بلا معرّفِ حساب** — لا عمودَ له في جدول الأحداث
     assert "user_id" not in AppRatingEvent.__table__.columns
-
-
-async def test_two_laters_at_once_count_twice(client: AsyncClient, admin_headers: dict, session_factory) -> None:
-    await _clear(session_factory)
-    await _flag(client, admin_headers, "rate_prompt_rider", True)
-    rider = auth(await register(client, RIDER))
-    results = await asyncio.wait_for(
-        asyncio.gather(_event(client, rider, "later"), _event(client, rider, "later")), timeout=20
-    )
-    assert [result.status_code for result in results] == [200, 200]
-    async with session_factory() as session:
-        assert await session.scalar(select(AppRatingState.later_count)) == 2
-        assert await session.scalar(select(func.count()).select_from(AppRatingEvent)) == 2

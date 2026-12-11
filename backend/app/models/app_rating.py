@@ -63,7 +63,8 @@ class AppRatingEvent(UUIDMixin, Base):
     )
 
     app: Mapped[str] = mapped_column(String(8), nullable=False)
-    country_code: Mapped[CountryCode | None] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=True)
+    #: **إلزاميّة** — الحدثُ لا يُكتب إلا لحسابٍ له دولة (بلا دولةٍ ⇐ مطفأ ⇐ 409)، فيُنقل مع سوقه بلا تخمين
+    country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=False)
     event: Mapped[str] = mapped_column(String(12), nullable=False)
     source: Mapped[str] = mapped_column(String(12), nullable=False)
     created_at: Mapped[datetime] = mapped_column(

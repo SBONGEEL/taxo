@@ -75,7 +75,7 @@ def upgrade() -> None:
         "app_rating_events",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
         sa.Column("app", sa.String(8), nullable=False),
-        sa.Column("country_code", country, nullable=True),
+        sa.Column("country_code", country, nullable=False),
         sa.Column("event", sa.String(12), nullable=False),
         sa.Column("source", sa.String(12), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
