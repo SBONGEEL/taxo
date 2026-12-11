@@ -18,7 +18,6 @@ from app.models.social_link import SocialLink
 from app.services import social_links
 from tests.helpers import RIDER, auth, register
 
-pytestmark = pytest.mark.asyncio
 
 ADMIN = "/admin/social-links"
 
