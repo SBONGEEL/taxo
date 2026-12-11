@@ -37,6 +37,7 @@ import "@/screens/t2/t2.css";
 import "@/screens/t2/account.css"; import { language, tr } from "@/lib/i18n";
 import { useBackLayer } from "@/lib/back-layers";
 import { legalPages, openLegal } from "@/lib/legal";
+import { RATE_FLAG, googleReviewAvailable, rateNow } from "@/lib/rate-prompt";
 
 type Tone = "ok" | "warn" | "danger";
 
@@ -88,6 +89,8 @@ export function AccountScreen() {
   );
   // **بيعُ بطاقات TAXO** (أمرُ المالك ٢٠٢٦-١١-٢٣) — خلف مفتاحه، والخادمُ يُغلقه أيضاً ما لم يُضبط خصمُ الكباتن
   const sellCardsOn = useFeature(profile?.user.country_code, "taxo_cards_captain_sales");
+  // **«ساعدنا نتحسّن»** (SPEC §١٦٢) — مشتعلاً يحلّ القسمُ محلَّ «أرسل ملاحظة»، ومطفأً تبقى الصفحةُ كما كانت حرفاً
+  const rateOn = useFeature(profile?.user.country_code, RATE_FLAG);
   // **من الكراج لا من `useFeature` هنا**: بيتٌ واحدٌ للسؤال، فلا يفتح صفٌّ
   // باباً يغلقه المزوّدُ نفسُه
   const { enabled: skinsOn } = useGarage();
@@ -482,13 +485,39 @@ export function AccountScreen() {
           />
         ) : null}
         {/* **«أرسل ملاحظة»** (SPEC §٧٦/٤) — رأيٌ أو خللٌ يصل الفريقَ مباشرةً، ومعه إصدارُ التطبيق */}
-        <Row
-          icon="rate_review"
-          label={tr("أرسل ملاحظة")}
-          sub={tr("رأيُك أو خللٌ رأيتَه — يصل فريقَ TAXO مباشرة")}
-          onClick={() => navigate("/account/feedback")}
-        />
+        {rateOn ? null : (
+          <Row
+            icon="rate_review"
+            label={tr("أرسل ملاحظة")}
+            sub={tr("رأيُك أو خللٌ رأيتَه — يصل فريقَ TAXO مباشرة")}
+            onClick={() => navigate("/account/feedback")}
+          />
+        )}
       </div>
+
+      {/* **«ساعدنا نتحسّن»** (لوحةُ W4M9، SPEC §١٦٢/٦–٧) — «قيّم التطبيق» يفتح بطاقةَ Google داخل التطبيق (لا المتجر) حيث تُمكن،
+          و«شاركنا ملاحظاتك» النموذجُ الخاصّ إلى الدعم */}
+      {rateOn ? (
+        <>
+          <h2 className="t2-acc-group">{tr("ساعدنا نتحسّن")}</h2>
+          <div className="t2-list">
+            {googleReviewAvailable() ? (
+              <Row
+                icon="star"
+                label={tr("قيّم التطبيق")}
+                sub={tr("بطاقة Google داخل التطبيق، بدون ما تطلع منه")}
+                onClick={() => void rateNow("account")}
+              />
+            ) : null}
+            <Row
+              icon="rate_review"
+              label={tr("شاركنا ملاحظاتك")}
+              sub={tr("بتوصل للدعم مباشرة وبخصوصيّة")}
+              onClick={() => navigate("/account/feedback")}
+            />
+          </div>
+        </>
+      ) : null}
 
       <div className="t2-list">
         <Row

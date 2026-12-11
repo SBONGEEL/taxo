@@ -27,6 +27,7 @@ class AppFeedback(UUIDMixin, TimestampMixin, Base):
         CheckConstraint("char_length(message) BETWEEN 1 AND 2000", name="app_feedback_message_length"),
         # **حسابٌ أو ضيفٌ — واحدٌ لا اثنان ولا صفر** (SPEC §٧٦-ن/٣)
         CheckConstraint("num_nonnulls(user_id, guest_session_id) = 1", name="app_feedback_sender"),
+        CheckConstraint("kind IS NULL OR kind IN ('suggestion', 'problem', 'thanks')", name="app_feedback_kind"),
     )
 
     user_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -54,3 +55,13 @@ class AppFeedback(UUIDMixin, TimestampMixin, Base):
     handled_by: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # ── «شاركنا ملاحظاتك» (أمرُ المالك ٢٠٢٦-١٢-١١، SPEC §١٦٢/٦) — **أعمدةٌ مضافةٌ فارغة**، والملاحظاتُ القديمةُ كما هي
+    #: `suggestion` · `problem` · `thanks` — و`NULL` لما أُرسل من النموذج القديم
+    kind: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    #: **طرازُ الجهاز** وحدَه (من سطر المتصفّح) — لا معرّفَ جهازٍ ولا شيءَ يعرّف صاحبه
+    device_model: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    #: «قيد المتابعة» — يضعه المشرف ويراه المرسلُ في «ملاحظاتي»
+    in_progress_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    #: **ردُّ الدعم** — يراه المرسلُ وحدَه في «ملاحظاتي» (حالُها «تمّ الرد»)
+    reply: Mapped[str | None] = mapped_column(Text, nullable=True)
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -1,0 +1,166 @@
+/* **«شاركنا ملاحظاتك» و«ملاحظاتي»** (لوحةُ W4M9 المعتمدة) — برموز الهوية وحدَها، فتتبع الفاتحَ والداكن */
+.t2-share-fb {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  /* هوامشُ الصفحة ومنطقةُ الأمان كـ`.t2-notifs` — بدونها لصق المحتوى حافّتَي الشاشة وجلس العنوانُ تحت شريط الحالة (قِيس على S21 ١١/١٢) */
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 18px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+.t2-sfb-lede {
+  margin: 0;
+  font: 400 14.5px/1.7 var(--t2-font);
+  color: var(--t2-muted);
+}
+
+.t2-sfb-kinds {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.t2-sfb-chip {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--t2-line);
+  background: var(--t2-surface);
+  color: var(--t2-text);
+  font: 500 14px var(--t2-font);
+  cursor: pointer;
+}
+
+.t2-sfb-chip.on {
+  background: var(--t2-text);
+  border-color: var(--t2-text);
+  color: var(--t2-bg);
+}
+
+.t2-sfb-label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font: 600 13.5px var(--t2-font);
+  color: var(--t2-text);
+}
+
+.t2-sfb-text {
+  resize: none;
+  min-height: 150px;
+  font: 400 15px/1.6 var(--t2-font);
+}
+
+.t2-sfb-count {
+  margin: -8px 0 0;
+  font: 400 12px var(--t2-font-num);
+  color: var(--t2-faint);
+}
+
+.t2-sfb-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--t2-sunken);
+  border-radius: 16px;
+  padding: 12px 14px;
+  font: 400 13px/1.65 var(--t2-font);
+  color: var(--t2-muted);
+}
+
+.t2-sfb-note > svg,
+.t2-sfb-note > .t2-icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.t2-sfb-send {
+  width: 100%;
+  min-height: 52px;
+}
+
+.t2-sfb-mine {
+  align-self: center;
+  min-height: 44px;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: var(--t2-muted);
+  font: 500 14px var(--t2-font);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.t2-sfb-sent {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-text);
+  border-radius: 16px;
+  padding: 14px 16px;
+  font: 600 15px var(--t2-font);
+}
+
+.t2-sfb-empty {
+  margin: 0;
+  font: 400 14px/1.7 var(--t2-font);
+  color: var(--t2-muted);
+}
+
+.t2-sfb-item {
+  background: var(--t2-surface);
+  border: 1px solid var(--t2-line);
+  border-radius: 20px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.t2-sfb-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.t2-sfb-kind {
+  font: 600 14px var(--t2-font);
+  color: var(--t2-text);
+}
+
+.t2-sfb-state {
+  font: 600 12px var(--t2-font);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--t2-sunken);
+  color: var(--t2-muted);
+}
+
+.t2-sfb-state.in_progress {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-text);
+}
+
+.t2-sfb-state.replied {
+  color: var(--t2-text);
+}
+
+.t2-sfb-msg {
+  margin: 0;
+  font: 400 14px/1.6 var(--t2-font);
+  color: var(--t2-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.t2-sfb-reply {
+  margin: 0;
+  font: 400 13px/1.6 var(--t2-font);
+  color: var(--t2-muted);
+  background: var(--t2-sunken);
+  border-radius: 12px;
+  padding: 10px 12px;
+  white-space: pre-wrap;
+}

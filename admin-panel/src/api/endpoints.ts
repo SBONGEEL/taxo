@@ -1728,7 +1728,7 @@ export const resolvePhotoReport = (reportId: string, remove: boolean) =>
 
 /** «أرسل ملاحظة» — الأحدثُ أوّلاً، ومعها عددُ الجديدة. */
 export const listFeedback = (filters: {
-  status?: "all" | "new" | "handled";
+  status?: "all" | "new" | "handled" | "in_progress" | "replied";
   app?: "rider" | "driver";
   limit?: number;
   offset?: number;
@@ -1737,6 +1737,25 @@ export const listFeedback = (filters: {
 /** «عولجت» أو إعادتُها جديدة — **ويُدقَّق** كأيِّ قرارِ موظّف. */
 export const markFeedback = (feedbackId: string, handled: boolean) =>
   api.patch<AdminFeedback>(`/admin/feedback/${feedbackId}`, { handled });
+
+/** «قيد المتابعة» (SPEC §١٦٢/٦) — يراها المرسلُ في «ملاحظاتي». */
+export const feedbackInProgress = (feedbackId: string) =>
+  api.post<AdminFeedback>(`/admin/feedback/${feedbackId}/in-progress`);
+
+/** **ردُّ الدعم** — يراه المرسلُ وحدَه في «ملاحظاتي» بحال «تمّ الرد». */
+export const replyFeedback = (feedbackId: string, reply: string) =>
+  api.post<AdminFeedback>(`/admin/feedback/${feedbackId}/reply`, { reply });
+
+// ---------------------------------------------- «التقييم داخل التطبيق» (SPEC §١٦٢/٨)
+
+export const getAppRatingSettings = () =>
+  api.get<import("@/api/types").AppRatingSettings>("/admin/app-rating/settings");
+
+export const saveAppRatingSettings = (body: { interval_days: number; after_signup: boolean }) =>
+  api.put<import("@/api/types").AppRatingSettings>("/admin/app-rating/settings", body);
+
+export const getAppRatingStats = (filters: { app?: "rider" | "driver"; days?: number }) =>
+  api.get<import("@/api/types").AppRatingStats>("/admin/app-rating/stats", { query: filters });
 
 /** صورةُ شاشةِ ملاحظة — **بابٌ مُعلَنٌ لا مسارٌ تكتبه شاشة** (درسُ `photoReportBlob`): `<img src>` لا يحمل تفويضاً، فتُجلب إلى
  *  `blob:` بالجلسة. **ومن يفتحها يغلقها.** */

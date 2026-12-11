@@ -832,6 +832,8 @@ export type FeatureKey =
   | "native_location"
   | "in_app_update"
   | "in_app_review"
+  | "rate_prompt_rider"
+  | "rate_prompt_captain"
   | "rich_notifications"
   | "display_accessibility"
   | "native_crash_reports"
@@ -2320,6 +2322,29 @@ export type AdminFeedback = {
   has_screenshot: boolean;
   created_at: string;
   handled_at: string | null;
+  /** **«شاركنا ملاحظاتك»** (SPEC §١٦٢/٦): النوعُ وطرازُ الجهاز والحالُ كما يراها المرسل وردُّ الدعم */
+  kind: "suggestion" | "problem" | "thanks" | null;
+  device_model: string | null;
+  state: "new" | "in_progress" | "replied";
+  reply: string | null;
+  in_progress_at: string | null;
+  replied_at: string | null;
+};
+
+/** **«التقييم داخل التطبيق»** (SPEC §١٦٢/٨) — التكرارُ و«بعد التسجيل»؛ والتشغيلُ مفتاحا ميزةٍ لكلِّ دولة */
+export type AppRatingSettings = {
+  interval_days: number;
+  after_signup: boolean;
+  updated_at: string | null;
+};
+
+/** **«قيّم الآن» نقراتٌ لا تقييمات** — Google لا يخبر من قيّم؛ التقييماتُ نفسُها في Play Console */
+export type AppRatingStats = {
+  shown: number;
+  rate_now: number;
+  later: number;
+  never: number;
+  feedback: number;
 };
 
 export type AdminFeedbackPage = {

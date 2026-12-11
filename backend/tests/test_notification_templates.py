@@ -31,7 +31,7 @@ async def _jo(client: AsyncClient, headers: dict) -> list[dict]:
 async def test_jordan_is_seeded_once_with_separate_roles_and_no_ya_captain(client: AsyncClient, admin_headers: dict) -> None:
     topics = await _jo(client, admin_headers)
     names = [topic["name_ar"] for topic in topics]
-    assert names[:3] == ["الترحيب", "تجنيد الكباتن", "المؤسِّسون"] and "العروض" in names and len(names) == 10
+    assert names[:3] == ["الترحيب", "تجنيد الكباتن", "المؤسِّسون"] and "العروض" in names and "تقييم التطبيق" in names and len(names) == 11
     templates = [row for topic in topics for row in topic["templates"]]
     assert {row["role"] for row in templates} == {"captain", "rider"}
     assert not any("يا كبتن" in row["title"] + row["body"] or "يا كابتن" in row["title"] + row["body"] for row in templates)
@@ -46,7 +46,7 @@ async def test_jordan_is_seeded_once_with_separate_roles_and_no_ya_captain(clien
         assert (await client.delete(f"/admin/notification-templates/{row['id']}", headers=admin_headers)).status_code == 204
     assert (await client.delete(f"/admin/notification-templates/topics/{support['id']}", headers=admin_headers)).status_code == 204
     again = await _jo(client, admin_headers)
-    assert "الدعم" not in [topic["name_ar"] for topic in again] and len(again) == 9
+    assert "الدعم" not in [topic["name_ar"] for topic in again] and len(again) == 10
 
 
 async def test_admin_manages_topics_and_templates_and_every_change_is_audited(

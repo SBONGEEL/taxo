@@ -32,6 +32,7 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { RateCardHost } from "@/components/RateCard";
 import { countryCenter } from "@/lib/country-center";
 import type { NavigateFunction } from "react-router-dom";
 
@@ -712,6 +713,9 @@ export function HomeT2Screen() {
           ) : null}
         </div>
       ) : null}
+
+      {/* **«تقييمك يهمّنا»** (SPEC §١٦٢) — في الرئيسيّة بلا رحلةٍ ولا عرض، وتُغلق فوراً إن وصل عرض */}
+      <RateCardHost calm={mode === "home"} />
 
       {offer ? (
         <OfferT2

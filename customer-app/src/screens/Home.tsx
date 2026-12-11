@@ -51,6 +51,7 @@ import type {
   RidePayments,
 } from "@/api/types";
 import { DestinationSearch } from "@/components/home/DestinationSearch";
+import { RateCardHost } from "@/components/RateCard";
 import type { RiderHomeProps } from "@/screens/t2/RiderHomeT2";
 import type { ConfirmRideProps } from "@/components/home/useConfirmRide";
 import { MapView, type MapHandle } from "@/components/map/MapView";
@@ -1586,6 +1587,8 @@ export function HomeScreen() {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-bg">
+      {/* **«تقييمك يهمّنا»** (SPEC §١٦٢) — في اللحظة الهادئة وحدَها: لا رحلة ولا نتيجة ولا طلبٌ يُرسم ولا ورقةٌ مفتوحة */}
+      <RateCardHost calm={browsing && !searchOpen && !suggestTarget && !tappedPlace} />
       {suggestTarget ? <PlaceSuggestSheet target={suggestTarget} onClose={() => setSuggestTarget(null)} /> : null}
       {tappedPlace ? (
         <SheetModalT2 onClose={() => setTappedPlace(null)}>

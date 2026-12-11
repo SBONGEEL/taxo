@@ -26,6 +26,12 @@ from app.models.user import User
 logger = logging.getLogger(__name__)
 
 APPS = ("rider", "driver")
+#: «شاركنا ملاحظاتك» (SPEC §١٦٢/٦) — اقتراح · مشكلة · شكر
+KINDS = ("suggestion", "problem", "thanks")
+#: ما يراه المرسلُ في «ملاحظاتي» — **ثلاثُ حالاتٍ تُشتقّ ولا تُخزَّن**: وصلت · قيد المتابعة · تمّ الرد
+STATES = ("new", "in_progress", "replied")
+REPLY_MAX = 1000
+MINE_LIMIT = 30
 PER_HOUR = 10
 SCREENSHOT_MAX_BYTES = 5 * 1024 * 1024
 RETENTION_DAYS = 365
@@ -50,10 +56,14 @@ async def create(
     platform: str | None = None,
     route: str | None = None,
     screenshot=None,
+    kind: str | None = None,
+    device_model: str | None = None,
 ) -> AppFeedback:
     """يكتب ملاحظةً — **والحدُّ قبل الملفّ**: من تجاوز نصيبَه لا يُكتب له شيءٌ على القرص."""
     if app not in APPS:
         raise InvalidInput("التطبيقُ راكبٌ أو كابتن", field="app")
+    if kind is not None and kind not in KINDS:
+        raise InvalidInput("نوعُ الملاحظة اقتراحٌ أو مشكلةٌ أو شكر", field="kind")
     text = (message or "").strip()
     if not text:
         raise InvalidInput("اكتب ملاحظتك", field="message")
@@ -87,6 +97,8 @@ async def create(
         route=_clip(route, 120),
         screenshot_path=stored.relative_path if stored else None,
         screenshot_type=stored.content_type if stored else None,
+        kind=kind,
+        device_model=_clip(device_model, 60),
     )
     session.add(row)
     await session.flush()
@@ -118,6 +130,13 @@ async def page(
     elif status == "handled":
         query = query.where(AppFeedback.handled_at.is_not(None))
         count = count.where(AppFeedback.handled_at.is_not(None))
+    elif status == "in_progress":
+        where = (AppFeedback.in_progress_at.is_not(None), AppFeedback.replied_at.is_(None))
+        query = query.where(*where)
+        count = count.where(*where)
+    elif status == "replied":
+        query = query.where(AppFeedback.replied_at.is_not(None))
+        count = count.where(AppFeedback.replied_at.is_not(None))
     if app in APPS:
         query = query.where(AppFeedback.app == app)
         count = count.where(AppFeedback.app == app)
@@ -152,6 +171,59 @@ async def set_handled(session: AsyncSession, feedback_id: uuid.UUID, *, admin: U
     elif not handled:
         row.handled_at = None
         row.handled_by = None
+    await session.flush()
+    return row
+
+
+def state_of(row: AppFeedback) -> str:
+    """**حالُ الملاحظة كما يراها مرسلُها** (SPEC §١٦٢/٦): «تمّ الرد» إن ردّ الدعم، و«قيد المتابعة» إن وضعها المشرفُ هناك، وإلا «وصلت».
+    و«عولجت» (`handled_at`) علامةُ اللوحة الداخليّة — لا تغيّر ما يراه المرسل."""
+    if row.replied_at is not None:
+        return "replied"
+    if row.in_progress_at is not None:
+        return "in_progress"
+    return "new"
+
+
+async def mine(session: AsyncSession, user: User, *, app: str) -> list[AppFeedback]:
+    """**«ملاحظاتي»** — ملاحظاتُ هذا الحساب من هذا التطبيق، الأحدثُ أوّلاً. **ملكُه وحدَه** (لا معرّفَ يُمرَّر من التطبيق)."""
+    if app not in APPS:
+        raise InvalidInput("التطبيقُ راكبٌ أو كابتن", field="app")
+    return list(
+        await session.scalars(
+            select(AppFeedback)
+            .where(AppFeedback.user_id == user.id, AppFeedback.app == app)
+            .order_by(AppFeedback.created_at.desc(), AppFeedback.id.desc())
+            .limit(MINE_LIMIT)
+        )
+    )
+
+
+async def mark_in_progress(session: AsyncSession, feedback_id: uuid.UUID) -> AppFeedback:
+    """«قيد المتابعة» — **يُقفل الصفُّ قبل أن يُقرأ حالُه**، ولا يعود ما رُدّ عليه إلى المتابعة."""
+    row = await get(session, feedback_id, for_update=True)
+    if row.replied_at is None and row.in_progress_at is None:
+        row.in_progress_at = datetime.now(UTC)
+    await session.flush()
+    return row
+
+
+async def reply(session: AsyncSession, feedback_id: uuid.UUID, *, admin: User, text: str) -> AppFeedback:
+    """**ردُّ الدعم** — يراه المرسلُ في «ملاحظاتي» بحال «تمّ الرد»، وتُعلَّم الملاحظةُ معالَجة. ردٌّ ثانٍ يحلّ محلّ الأوّل."""
+    body = (text or "").strip()
+    if not body:
+        raise InvalidInput("اكتب الردّ", field="reply")
+    if len(body) > REPLY_MAX:
+        raise InvalidInput("الردُّ أطولُ من ١٠٠٠ حرف", field="reply")
+    row = await get(session, feedback_id, for_update=True)
+    if row.user_id is None:
+        raise InvalidInput("ملاحظةُ ضيفٍ بلا حساب — لا أحدَ يقرأ الردّ")
+    now = datetime.now(UTC)
+    row.reply = body
+    row.replied_at = now
+    if row.handled_at is None:
+        row.handled_at = now
+        row.handled_by = admin.id
     await session.flush()
     return row
 

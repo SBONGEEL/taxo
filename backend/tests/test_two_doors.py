@@ -377,4 +377,13 @@ CLASSIFIED: dict[str, str] = {
     "GrantOut": "من صفِّ المنح كلِّه",
     "MissionOut": "يبنيه `levels.missions_for` وحدَه",
     "ReferralSettingsOut": "من صفِّ `referral_settings` كلِّه",
+    # ✅ بانٍ واحد — «تقييمك يهمّنا» (SPEC §١٦٢)
+    "AppRatingSettingsOut": (
+        "بانٍ واحد: `admin_app_rating._settings` يخدم بابَي القراءة والحفظ (`GET`/`PUT /admin/app-rating/settings`)، والحفظُ يعيد "
+        "قراءةَ الصفّ بعد الكتابة — **و`updated_at` عمودٌ مخزَّن** لا حقلٌ يُحسب."
+    ),
+    "AdminFeedbackOut": (
+        "بانٍ واحد: `admin_feedback._out(FeedbackRow)` يخدم القائمةَ و«عولجت» و«قيد المعالجة» و«الردّ» — والأبوابُ الثلاثةُ للصفِّ الواحد "
+        "تبني `FeedbackRow` بالطريق نفسِه (الصفُّ واسمُ مرسله ورقمُه من `users`)، **و`app_version` عمودٌ مخزَّن** من الهاتف لا يُحسب."
+    ),
 }

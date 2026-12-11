@@ -1,0 +1,109 @@
+/** **بطاقةُ «تقييمك يهمّنا»** (لوحةُ W4M9 المعتمدة، SPEC §١٦٢/٢) — ورقةٌ سفليّة: نجمةٌ زخرفيّةٌ واحدة، وعنوان، ورسالةٌ دافئةٌ قصيرة،
+ * و«قيّم الآن» (برتقاليٌّ ونصُّه داكن) و«لاحقاً» — **و«لا تُظهرها مجدداً» بعد «لاحقاً» مرّتين**.
+ *
+ * **ولا نجومَ للاختيار هنا ولا سؤالَ عن الرأي** (سياسةُ Google Play): النجمةُ زينة، والتقييمُ في بطاقة Google وحدَها.
+ *
+ * `RateCardHost` يضعها في اللحظة الهادئة التي تمرّرها الشاشة (`calm`) — **وتُغلق فوراً إن انقطعت** (بدأ طلبٌ أو رحلة) بلا عدّ.
+ */
+
+import { useEffect, useState } from "react";
+
+import { getRatePrompt } from "@/api/endpoints";
+import { useFeature } from "@/lib/config";
+import { tr } from "@/lib/i18n";
+import { RATE_APP, RATE_FLAG, googleReviewAvailable, rateNow, reportRateEvent, takeLaunchAsk } from "@/lib/rate-prompt";
+import { useSession } from "@/lib/session";
+import { SheetModalT2 } from "@/screens/t2/MoneyT2";
+
+import "./rate-card.css";
+
+/** ثانيتان ونصفٌ بعد أن تهدأ الشاشة — لا فوق شاشةٍ تُرسم */
+const SETTLE_MS = 2500;
+
+export function RateCard({
+  offerNever,
+  onRate,
+  onLater,
+  onNever,
+}: {
+  offerNever: boolean;
+  onRate: () => void;
+  onLater: () => void;
+  onNever: () => void;
+}) {
+  return (
+    <SheetModalT2 onClose={onLater}>
+      <div className="t2-rate-card" role="dialog" aria-labelledby="t2-rate-title">
+        <span className="t2-rate-badge" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+            <path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
+          </svg>
+        </span>
+        <h2 id="t2-rate-title" className="t2-rate-title">
+          {tr("تقييمك يهمّنا")}
+        </h2>
+        <p className="t2-rate-body">
+          {RATE_APP === "rider"
+            ? tr("رأيك بـ TAXO بفرق معنا وبساعدنا نتحسّن. قيّمنا على Google Play من هون، بثواني وبدون ما تطلع من التطبيق.")
+            : tr("يا كابتن، رأيك بـ TAXO بفرق معنا وبساعدنا نتحسّن. قيّمنا على Google Play من هون، بثواني وبدون ما تطلع من التطبيق.")}
+        </p>
+        <button type="button" className="t2-button action t2-rate-btn" onClick={onRate}>
+          {tr("قيّم الآن")}
+        </button>
+        <button type="button" className="t2-button t2-rate-btn t2-rate-later" onClick={onLater}>
+          {tr("لاحقاً")}
+        </button>
+        {offerNever ? (
+          <button type="button" className="t2-rate-never" onClick={onNever}>
+            {tr("لا تُظهرها مجدداً")}
+          </button>
+        ) : null}
+      </div>
+    </SheetModalT2>
+  );
+}
+
+export function RateCardHost({ calm }: { calm: boolean }) {
+  const { user } = useSession();
+  const on = useFeature(user?.country_code, RATE_FLAG);
+  const [card, setCard] = useState<{ offerNever: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!on || !calm || !user || !googleReviewAvailable()) return;
+    const timer = window.setTimeout(() => {
+      if (!takeLaunchAsk()) return;
+      getRatePrompt(RATE_APP)
+        .then((status) => {
+          if (!status.due) return;
+          setCard({ offerNever: status.offer_never });
+          reportRateEvent("shown");
+        })
+        .catch(() => undefined);
+    }, SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [on, calm, user]);
+
+  // **انقطعت اللحظةُ الهادئة** (طلبٌ أو رحلةٌ أو ورقة) — تُغلق بلا عدّ
+  useEffect(() => {
+    if (!calm) setCard(null);
+  }, [calm]);
+
+  if (!card || !calm) return null;
+  return (
+    <RateCard
+      offerNever={card.offerNever}
+      onRate={() => {
+        setCard(null);
+        void rateNow("card");
+      }}
+      onLater={() => {
+        setCard(null);
+        reportRateEvent("later");
+      }}
+      onNever={() => {
+        setCard(null);
+        reportRateEvent("never");
+      }}
+    />
+  );
+}
