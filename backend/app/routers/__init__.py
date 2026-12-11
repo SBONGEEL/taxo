@@ -33,6 +33,8 @@ from app.routers import (
     admin_nav_bars,
     admin_seasonal,
     admin_app_rating,
+    admin_social_links,
+    social_links,
     app_rating,
     admin_pricing_zones,
     admin_finance_overview,
@@ -248,6 +250,9 @@ api_router.include_router(admin_markets.router)
 api_router.include_router(admin_nav_bars.router)
 api_router.include_router(admin_seasonal.router)
 api_router.include_router(admin_app_rating.router)
+# **«تابعنا» — حساباتُ TAXO الرسميّة لكلِّ دولة** (SPEC §١٦٣، ١١/١٢)
+api_router.include_router(social_links.router)
+api_router.include_router(admin_social_links.router)
 api_router.include_router(admin_exceptional.router)
 api_router.include_router(admin_catalog.router)
 api_router.include_router(catalog.router)

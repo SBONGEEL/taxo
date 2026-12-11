@@ -52,7 +52,9 @@ async def test_public_door_publishes_the_allowlist_and_nothing_else(
     # أعمدة الجدول**، فقائمةُ السماح تحرس الأعمدةَ وحدَها. **وكان معها
     # `commission_percent` و`driver_keeps_per_100`** — نُزعا من الباب (§٦٩-ب)،
     # **فلو عادا لسقط هذا الاختبارُ بأنهما «خارج القائمة»** لا بصمت.
-    published = set(body) - {"features"}
+    # **و`social_links` محسوبةٌ كذلك** (SPEC §١٦٣): تُقرأ من جدول `social_links` لسوق النسخة لا من أعمدة `site_settings`،
+    # ويحرسها `test_social_links.py` (لكلِّ دولةٍ حساباتُها، والمخفيُّ لا يخرج، والحقولُ القديمةُ فارغة).
+    published = set(body) - {"features", "social_links"}
     allowed = set(site_service.PUBLIC_FIELDS)
 
     assert published - allowed == set(), "خرج حقلٌ خارج قائمة السماح"

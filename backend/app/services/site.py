@@ -40,7 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.models.enums import CountryCode
 from app.models.site import NEW_CARDS_DEFAULT, SiteSettings
-from app.services import settings_service
+from app.services import settings_service, social_links
 
 #: **سوقُ الصفحة** — سوقُ هذه النسخة (`default_country_code`): الأردنُ في نسخة الأردن كما كان بقرار المالك، والجزائرُ في نسختها
 #: (SPEC §٧٣-هـ المرحلة ٦). ومنه تُقرأ المفاتيح.
@@ -221,6 +221,11 @@ async def public_payload(session: AsyncSession) -> dict[str, Any]:
         payload["faq"] = []
 
     payload["features"] = await settings_service.get_flags(session, SITE_COUNTRY)
+    # **«تابعنا» لسوق هذه النسخة** (SPEC §١٦٣، أمرُ المالك ١١/١٢): من `social_links` لا من الحقول القديمة —
+    # **وتلك لا تُنشر بعد اليوم** (فيها رابطُ مجموعة واتساب الذي أزاله المالك)، وتبقى في الجدول بلا مساس (إضافةٌ فقط)
+    for field in ("social_facebook", "social_instagram", "social_tiktok", "social_x", "social_whatsapp"):
+        payload[field] = ""
+    payload["social_links"] = await social_links.public_links(session, SITE_COUNTRY, "site")
     return payload
 
 

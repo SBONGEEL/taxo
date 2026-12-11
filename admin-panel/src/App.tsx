@@ -160,6 +160,9 @@ const SeasonalScreen = lazy(() =>
 const AppRatingScreen = lazy(() =>
   import("@/screens/AppRating").then((m) => ({ default: m.AppRatingScreen })),
 );
+const SocialLinksScreen = lazy(() =>
+  import("@/screens/SocialLinks").then((m) => ({ default: m.SocialLinksScreen })),
+);
 const OtpChannelsScreen = lazy(() =>
   import("@/screens/OtpChannelsScreen").then((m) => ({ default: m.OtpChannelsScreen })),
 );
@@ -841,6 +844,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <AppRatingScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/social-links"
+                    element={
+                      <Guarded>
+                        <SocialLinksScreen />
                       </Guarded>
                     }
                   />

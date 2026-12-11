@@ -38,6 +38,7 @@ import "@/screens/t2/account.css"; import { language, tr } from "@/lib/i18n";
 import { useBackLayer } from "@/lib/back-layers";
 import { legalPages, openLegal } from "@/lib/legal";
 import { RATE_FLAG, googleReviewAvailable, rateNow } from "@/lib/rate-prompt";
+import { FollowUs } from "@/components/FollowUs";
 
 type Tone = "ok" | "warn" | "danger";
 
@@ -527,6 +528,9 @@ export function AccountScreen() {
           onClick={() => navigate("/account/delete")}
         />
       </div>
+
+      {/* **«تابعنا»** (SPEC §١٦٣، لوحةُ UU7a) — حساباتُ دولة الكابتن وحدَها، ولا قسمَ في دولةٍ بلا حساب */}
+      <FollowUs country={profile?.user.country_code} app="captain" />
 
       <button
         type="button"

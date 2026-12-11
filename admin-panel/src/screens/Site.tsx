@@ -21,6 +21,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { readSite, updateSite } from "@/api/endpoints";
 import type { SiteSettings, SiteUpdate } from "@/api/types";
@@ -62,14 +63,6 @@ const CARDS: { key: string; label: string }[] = [
   { key: "hourly", label: "بالساعة" },
   { key: "intercity", label: "بين المدن" },
   { key: "ride_for_other", label: "لغيرك" },
-];
-
-const SOCIALS: { key: keyof SiteUpdate; label: string }[] = [
-  { key: "social_facebook", label: "فيسبوك" },
-  { key: "social_instagram", label: "إنستغرام" },
-  { key: "social_tiktok", label: "تيك توك" },
-  { key: "social_x", label: "إكس" },
-  { key: "social_whatsapp", label: "واتساب" },
 ];
 
 interface FaqRow {
@@ -318,17 +311,14 @@ export function SiteScreen() {
               onChange={(event) => edit("privacy_email", event.target.value)}
             />
           </div>
-          {SOCIALS.map((row) => (
-            <div className="mt-8" key={String(row.key)}>
-              <Field
-                label={row.label}
-                name={String(row.key)}
-                value={valueOf(row.key as never)}
-                maxLength={300}
-                onChange={(event) => edit(row.key, event.target.value as never)}
-              />
-            </div>
-          ))}
+          {/* **«تابعنا» انتقل إلى صفحته** (SPEC §١٦٣، ١١/١٢): لكلِّ دولةٍ حساباتُها — والحقولُ القديمةُ لا تُنشر بعد اليوم */}
+          <p className="mt-12 text-12 leading-relaxed text-muted">
+            حساباتُ التواصل («تابعنا») صارت لكلِّ دولةٍ في صفحتها:{" "}
+            <Link to="/social-links" className="text-accent underline">
+              تابعنا — حسابات التواصل
+            </Link>
+            . ولا مجموعةَ واتساب في الموقع.
+          </p>
         </section>
 
         {/* ── إظهار وإخفاء ────────────────────────────────────────── */}

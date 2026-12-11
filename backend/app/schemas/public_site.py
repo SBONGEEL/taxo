@@ -67,6 +67,9 @@ class SiteOut(BaseModel):
     social_tiktok: str
     social_x: str
     social_whatsapp: str
+    #: **«تابعنا» لسوق هذه النسخة** (SPEC §١٦٣) — `network` · `label` · `url` بترتيب اللوحة؛ **فارغةٌ ⇐ لا قسم**.
+    #: والحقولُ الخمسةُ التي فوقها **فارغةٌ دائماً بعد ١١/١٢** — تبقى في الشكل لأنّ نسخاً قديمةً من الصفحة تقرؤها
+    social_links: list[dict[str, str]] = []
 
     # ── إظهارٌ وإخفاء ──────────────────────────────────────────────────────
     hidden_sections: list[str]

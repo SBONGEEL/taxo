@@ -1,0 +1,40 @@
+/* «تابعنا» (SPEC §١٦٣، لوحةُ UU7a) — صفٌّ هادئٌ أسفل «حسابي»: عنوانٌ صغيرٌ خافت وأيقوناتٌ ٤٤ في دوائرَ بحافّة؛ فاتحاً وداكناً من رموز المظهر */
+.t2-follow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+.t2-follow-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--t2-muted);
+}
+.t2-follow-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+.t2-follow-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--t2-line);
+  background: var(--t2-surface);
+  color: var(--t2-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+.t2-follow-btn:active {
+  transform: scale(0.96);
+}
+.t2-follow-btn svg {
+  width: 20px;
+  height: 20px;
+}
