@@ -3573,3 +3573,24 @@ export const getSnow = () => api.get<import("@/api/types").SnowSetting>("/admin/
 
 export const saveSnow = (body: { enabled: boolean; starts_on: string | null; ends_on: string | null }) =>
   api.put<import("@/api/types").SnowSetting>("/admin/seasonal/snow", body);
+
+// ------------------------------------------------------------ «تابعنا» (SPEC §١٦٣) — لكلِّ دولةٍ حساباتُها، وكلُّ كتابةٍ بقيد تدقيق
+
+type SocialLinkBody = Partial<
+  Pick<import("@/api/types").SocialLink, "network" | "label" | "url" | "show_rider" | "show_captain" | "show_site" | "hidden">
+>;
+
+export const listSocialLinks = (country: import("@/api/types").CountryCode) =>
+  api.get<{ links: import("@/api/types").SocialLink[] }>("/admin/social-links", { query: { country_code: country } });
+
+export const createSocialLink = (body: SocialLinkBody & { country_code: import("@/api/types").CountryCode }) =>
+  api.post<import("@/api/types").SocialLink>("/admin/social-links", body);
+
+export const updateSocialLink = (id: string, body: SocialLinkBody) =>
+  api.patch<import("@/api/types").SocialLink>(`/admin/social-links/${id}`, body);
+
+export const reorderSocialLinks = (body: { country_code: import("@/api/types").CountryCode; ids: string[] }) =>
+  api.put<{ links: import("@/api/types").SocialLink[] }>("/admin/social-links/order", body);
+
+export const listSocialLinkLog = () =>
+  api.get<{ entries: import("@/api/types").SocialLinkLogEntry[] }>("/admin/social-links/log");

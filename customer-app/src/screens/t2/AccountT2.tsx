@@ -47,6 +47,7 @@ import { WomenServiceCardT2 } from "./WomenServiceT2";
 import "@/taxo2";
 import { Icon } from "@/taxo2";
 import "./t2.css"; import { tr } from "@/lib/i18n";
+import { FollowUs } from "@/components/FollowUs";
 
 interface Row {
   to: string;
@@ -221,6 +222,9 @@ export function AccountT2Screen() {
           <Icon name="chevron_left" className="t2-chev" />
         </button>
       </div>
+
+      {/* **«تابعنا»** (SPEC §١٦٣، لوحةُ UU7a) — حساباتُ دولة المستخدم وحدَها، ولا قسمَ في دولةٍ بلا حساب */}
+      <FollowUs country={user?.country_code} app="rider" />
 
       <button type="button" className="t2-logout" onClick={() => void signOut()}>
         {tr("تسجيل الخروج")}

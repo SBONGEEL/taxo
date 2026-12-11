@@ -221,6 +221,8 @@ export const GROUPS: NavGroup[] = [
       { label: "النقاط والولاء", icon: "card_membership", to: "/points", adminOnly: true, hub: "loyalty" },
       { label: "فيسبوك", icon: "thumb_up", to: "/facebook", permission: FACEBOOK_MANAGE },
       { label: "الموقع", icon: "language", to: "/site", adminOnly: true },
+      // **«تابعنا» — حساباتُ TAXO الرسميّة لكلِّ دولة** (أمرُ المالك ١١/١٢، SPEC §١٦٣) — الخادمُ يحرس الكتابةَ بالتسويق أو الإعدادات
+      { label: "تابعنا — حسابات التواصل", icon: "share", to: "/social-links", permission: MARKETING, marketing: true, hub: "marketing" },
     ],
   },
   {

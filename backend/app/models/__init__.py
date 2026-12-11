@@ -328,3 +328,4 @@ from app.models.rider_offer import PartnerCoupon, RiderOfferEntitlement, RiderPe
 from app.models.live_heat import LivePresenceCell  # noqa: E402,F401 — الأمرُ الثالث ٠٧/١٢
 from app.models.document_reminder import DocumentReminder, DocumentReminderSetting  # noqa: E402,F401 — أمرُ ٠٨/١٢
 from app.models.tracking_link import TrackingLink  # noqa: E402,F401 — أمرُ ٠٨/١٢ الثاني
+from app.models.social_link import SocialLink  # noqa: E402,F401 — «تابعنا» (§١٦٣، ١١/١٢)

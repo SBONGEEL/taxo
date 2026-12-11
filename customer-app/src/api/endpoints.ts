@@ -1211,3 +1211,17 @@ export const locateCity = (country: import("@/api/types").CountryCode, lat: numb
     { anonymous: true },
   );
 export const setMyAccountCity = (cityId: string) => api.put<void>("/account/city", { city_id: cityId });
+
+// ------------------------------------------------------------ «تابعنا» (SPEC §١٦٣) — حساباتُ TAXO الرسميّة لدولة المستخدم
+
+/** المنصّاتُ الخمس — `Literal` في الخلفيّة لا تعداد؛ **ولا واتساب** */
+export type SocialNetwork = "facebook" | "instagram" | "tiktok" | "x" | "youtube";
+export interface PublicSocialLink {
+  network: SocialNetwork;
+  label: string;
+  url: string;
+}
+
+/** **فارغةٌ ⇐ لا قسمَ «تابعنا»** — بابٌ عامٌّ بلا جلسة، فكلُّ ما فيه منشورٌ أصلاً */
+export const socialLinks = (country: CountryCode, app: "rider" | "captain") =>
+  api.get<{ links: PublicSocialLink[] }>("/social-links", { query: { country_code: country, app }, anonymous: true });

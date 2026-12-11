@@ -1304,15 +1304,42 @@ picture {
 .foot-contact {
   flex-direction: column;
 }
-.foot-social {
-  margin-top: 8px;
-  gap: 8px;
+/* «تابعنا» (SPEC §١٦٣) — صفُّ أيقوناتٍ صغيرٌ تحت الشعار، وسطرٌ في «تواصل»؛ ٤٤ هدفَ لمسٍ على الهاتف و٤٠ على الحاسوب */
+.foot-follow {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
-.foot-social a {
-  padding: 0 14px;
-  border-radius: 999px;
+.foot-follow a {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   border: 1px solid var(--t2-line);
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--t2-muted);
+}
+.foot-follow a:hover,
+.foot-follow a:focus-visible {
+  color: var(--t2-text);
+}
+.foot-follow svg {
+  width: 18px;
+  height: 18px;
+}
+.foot-follow-line {
+  min-height: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  color: var(--t2-muted);
+}
+.foot-follow-line a {
+  color: var(--t2-text);
 }
 .foot-base {
   margin-top: 28px;
@@ -1918,14 +1945,12 @@ picture {
   .foot-links a {
     min-height: 40px;
   }
-  .foot-social {
-    gap: 0;
+  .foot-follow a {
+    width: 40px;
+    height: 40px;
   }
-  .foot-social a {
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    font-size: 15px;
+  .foot-follow-line {
+    min-height: 40px;
   }
   .foot-base {
     margin-top: 40px;

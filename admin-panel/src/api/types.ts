@@ -5131,3 +5131,29 @@ export interface SnowSetting {
 export interface SeasonalConfig {
   snow?: import("@/taxo2/splash/snow").SnowState;
 }
+
+// ------------------------------------------------------------ «تابعنا» — حساباتُ TAXO الرسميّة لكلِّ دولة (SPEC §١٦٣، ١١/١٢)
+
+/** المنصّاتُ الخمس — `Literal` في الخلفيّة (`routers/social_links.Network`) لا تعداد؛ **ولا واتساب** */
+export type SocialNetwork = "facebook" | "instagram" | "tiktok" | "x" | "youtube";
+
+export interface SocialLink {
+  id: string;
+  country_code: CountryCode;
+  network: SocialNetwork;
+  label: string;
+  url: string;
+  show_rider: boolean;
+  show_captain: boolean;
+  show_site: boolean;
+  hidden: boolean;
+  position: number;
+  updated_at: string | null;
+}
+
+export interface SocialLinkLogEntry {
+  at: string;
+  actor: string | null;
+  action: string;
+  details: Record<string, unknown>;
+}
