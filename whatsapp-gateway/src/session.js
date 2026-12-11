@@ -107,6 +107,27 @@ const QR_TTL_SECONDS = 60;
 // التي يراها من يقف أمام هاتفه، ولا داعيَ لأن تطول — فما ينتظره إنسانٌ لا شبكة
 const QR_CYCLE_RESTART_MS = 2_000;
 
+// **«ينتظر رمزاً» بلا رمزٍ أكثرَ من هذا = متوقّف** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٠): كانت Baileys 7 تقرأ `awaiting_qr` ثلاثةَ أيامٍ
+// بلا رمزٍ واحد، واللوحةُ تقول «امسح الرمز» ولا رمز. فالحالُ تُسمّى بما هي، وتُنبَّه
+const STALL_AFTER_MS = 180_000;
+
+/** **الجلسةُ الميّتة تُنقل ولا تُمحى** (البند ٠: «انسخ قبل أيِّ إعادة ضبط، ولا تحذف»): مجلّدُها يُعاد تسميتُه بختمٍ زمنيّ في الحجم نفسِه
+ *  (فيبقى في النسخ الاحتياطي)، ويُنشأ مجلّدٌ فارغٌ مكانه فيولّد المحرّكُ رمزاً جديداً. */
+function retireAuthDir(dir, why) {
+  try {
+    if (!fs.existsSync(dir) || fs.readdirSync(dir).length === 0) return null;
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+    const dest = `${dir}.retired-${stamp}`;
+    fs.renameSync(dir, dest);
+    fs.mkdirSync(dir, { recursive: true });
+    logger.warn({ dir: path.basename(dir), to: path.basename(dest), why }, "نُقلت جلسةٌ ميّتةٌ جانباً — يُعرض رمزٌ جديد");
+    return dest;
+  } catch (error) {
+    logger.error({ err: String(error?.message || error) }, "تعذّر نقلُ الجلسة الميّتة");
+    return null;
+  }
+}
+
 // **مستوى سجلّ Baileys — ولم يعد `silent`.** كان إخراسُها كاملاً يبتلع السطرَ
 // الوحيد الذي يقول إن واتساب **رفض** رسالةً بعينها
 // (`'received error in ack'`)، فيصير رفضُ الخادم ومهلةُ الإقرار حادثةً واحدةً
@@ -150,6 +171,7 @@ class Session {
       // **يفرّق بين «لم يُربط بعد» و«سقط ولا يعود»**: الثاني يحتاج قراراً
       // (إعادة ربطٍ أو تبديلَ قناة)، والأولُ يحتاج مسحَ رمزٍ لا أكثر
       needs_human: this._fatal || this._state === "awaiting_qr",
+      stalled: this.stalled,
       qr_available: Boolean(this._qr),
       qr_age_seconds:
         this._qrAt === null ? null : Math.round((Date.now() - this._qrAt) / 1000),
@@ -160,6 +182,18 @@ class Session {
   qr() {
     if (!this._qr) return null;
     return { qr: this._qr, ttl_seconds: QR_TTL_SECONDS };
+  }
+
+  /** **متوقّف**: ينتظر رمزاً ولا رمزَ منذ `STALL_AFTER_MS`، أو يسقط قبل عرض الرمز مراراً. */
+  get stalled() {
+    if (this._state === "linked" || this._state === "stopped") return false;
+    if (this._preQrFails >= PRE_QR_FAILS_BEFORE_VERDICT) return true;
+    if (this._state !== "awaiting_qr" || this._qr) {
+      this._noQrSince = null;
+      return false;
+    }
+    if (!this._noQrSince) this._noQrSince = Date.now();
+    return Date.now() - this._noQrSince > STALL_AFTER_MS;
   }
 
   get linked() {
@@ -396,9 +430,16 @@ class Session {
       this._phone = null;
       this._since = null;
       logger.error(
-        { status, err: this._lastError },
+        { engine: this.engine, status, err: this._lastError },
         "الجلسةُ انتهت نهائياً — يلزم ربطٌ جديد أو تبديلُ قناة",
       );
+      // **وكان هنا `return` وحدَه** (عطبُ ٢٠٢٦-١٢-١٠): فصلُ الجهاز من الهاتف (`401 device_removed`) يترك مفاتيحَ ميّتةً
+      // تُقرأ عند كلِّ بدءٍ فتُرفض، فبقي المحرّكُ «ينتظر رمزاً» ولا يولّده أبداً. فالمفاتيحُ تُنقل جانباً (لا تُمحى)
+      // ويُبدأ من جديد فيظهر رمزٌ يمسحه المالك — ويبقى `needs_human` حتى يُمسح
+      this._lastError = `فُصل هذا الجهازُ من واتساب (${status}) — امسح الرمزَ الجديد`;
+      this._sock = null;
+      retireAuthDir(this._authDir, `closed ${status}`);
+      setTimeout(() => void (this._stopped || this.start()), QR_CYCLE_RESTART_MS);
       return;
     }
 

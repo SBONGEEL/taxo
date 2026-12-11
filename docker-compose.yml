@@ -130,6 +130,9 @@ services:
       context: ./whatsapp-gateway
     container_name: taxo-whatsapp-gateway
     restart: unless-stopped
+    # **`init` يحصد العمليّاتِ اليتيمة** (عطبُ ٢٠٢٦-١٢-١٠): Node هو PID 1 ولا يحصد، فكلُّ بدءٍ فاشلٍ لمحرّك المتصفّح ترك
+    # عمليّاتِ Chromium ميّتةً (664 «زومبي» و798 عمليّةً في الحاوية بعد ثلاثة أيام) — حتى يبلغ حدَّ العمليّات فلا يبدأ شيء
+    init: true
     # **المفتاحُ من `.env.local` كبقية أسرار البنية** (DB وRedis وFernet):
     # compose يفسّر `${VAR}` من `.env` وحدَه لا من `.env.local`، فالإحالةُ
     # بالتفسير كانت تُمرّر فراغاً والبوابةُ ترفض الإقلاع بحقّ.

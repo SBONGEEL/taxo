@@ -103,7 +103,11 @@ function EngineCard({
             )}
           </p>
         </div>
-        <Badge tone={STATE_TONE[row.state] ?? "muted"}>{STATE_LABEL[row.state] ?? row.state}</Badge>
+        {row.enabled && row.stalled ? (
+          <Badge tone="danger">متوقّفة — لا رمز</Badge>
+        ) : (
+          <Badge tone={STATE_TONE[row.state] ?? "muted"}>{STATE_LABEL[row.state] ?? row.state}</Badge>
+        )}
         <Switch checked={row.enabled} onChange={onToggle} label={`تشغيل ${row.label}`} disabled={busy} />
       </div>
 
@@ -111,6 +115,11 @@ function EngineCard({
         // **نصُّ الخطأ يُلفّ داخل البطاقة ولا يخرج** (أمرُ المالك ١٠/١٢، البند ٢): سطرُ Chromium الطويلُ بلا مسافاتٍ كان يدفع البطاقةَ يساراً
         <p dir="auto" className="mt-8 max-h-[9rem] overflow-y-auto whitespace-pre-wrap text-11 text-danger [overflow-wrap:anywhere]">
           {row.last_error}
+        </p>
+      ) : null}
+      {row.enabled && row.stalled ? (
+        <p className="mt-6 text-11 text-danger">
+          المكتبةُ لا تولّد رمزاً منذ دقائق. اضغط «رمزٌ جديد»؛ وإن بقيت هكذا فالبوّابةُ تنقل جلستَها العالقةَ جانباً وتبدأ نظيفةً وحدَها.
         </p>
       ) : null}
 

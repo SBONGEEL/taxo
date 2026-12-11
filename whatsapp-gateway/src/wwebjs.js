@@ -26,6 +26,12 @@ const QR_TTL_SECONDS = 60;
 // مهلةُ ما بين سقوطٍ وإعادة — المتصفّحُ ثقيل، فلا يُعاد في ثانيتين
 const RESTART_DELAY_MS = 15_000;
 
+// **ملفُّ متصفّحٍ عالق** (عطبُ ٢٠٢٦-١٢-١٠): بعد فصل الجهاز بقي الملفُّ في «يفتح/يقترن» فلا تصل الصفحةُ إلى «غيرُ مقترن» ولا تعرض رمزاً،
+// وسقط `initialize` بمهلته كلَّ ٤٥ ثانيةً ثلاثةَ أيام. فبعد هذا العدد المتتالي يُنقل الملفُّ جانباً (لا يُمحى) ويُبدأ نظيفاً
+const FAILS_BEFORE_FRESH_PROFILE = 3;
+// مهلةُ انتظار الصفحة: ٣٠ ث افتراضُ المكتبة، وخادمٌ مشغولٌ يتجاوزها في الإقلاع الأوّل
+const AUTH_TIMEOUT_MS = 90_000;
+const STALL_AFTER_MS = 180_000;
 /** **أقفالُ Chromium البائتة** (أمرُ المالك ٢٠٢٦-١٢-١٠، البند ٣): المتصفّحُ يكتب في جذر الملفّ الشخصيّ ثلاثةَ روابطَ رمزيّة
  *  (`SingletonLock` = «المضيف-الرقم»، و`SingletonCookie`، و`SingletonSocket`) ويحذفها حين يُغلق **بسلام**. حاويةٌ أُعيد إنشاؤها
  *  أو متصفّحٌ قُتل يتركها، **فيرفض Chromium التالي البدءَ** («Code 21 … profile appears to be in use by another Chromium process on
@@ -87,6 +93,33 @@ class WebJsSession {
     this._stopped = false;
     this._starting = false;
     this._acks = new Map();
+    this._fails = 0;
+    this._noQrSince = null;
+  }
+
+  /** **متوقّف**: سقوطٌ متتالٍ في البدء، أو «ينتظر رمزاً» بلا رمزٍ منذ ثلاث دقائق. */
+  get stalled() {
+    if (this._state === "linked" || this._state === "stopped") return false;
+    if (this._fails >= FAILS_BEFORE_FRESH_PROFILE) return true;
+    if (this._qr) {
+      this._noQrSince = null;
+      return false;
+    }
+    if (!this._noQrSince) this._noQrSince = Date.now();
+    return Date.now() - this._noQrSince > STALL_AFTER_MS;
+  }
+
+  /** ينقل ملفَّ المتصفّح العالق جانباً بختمٍ زمنيّ في الحجم نفسِه — نقلٌ لا محو. */
+  _retireProfile() {
+    const dir = path.join(path.resolve(this._authDir), "session-taxo");
+    try {
+      if (!fs.existsSync(dir)) return;
+      const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+      fs.renameSync(dir, `${dir}.retired-${stamp}`);
+      logger.warn({ engine: this.engine, to: `session-taxo.retired-${stamp}` }, "نُقل ملفُّ المتصفّح العالق جانباً — يُبدأ نظيفاً");
+    } catch (error) {
+      logger.error({ engine: this.engine, err: String(error?.message || error) }, "تعذّر نقلُ ملفّ المتصفّح");
+    }
   }
 
   snapshot() {
@@ -97,6 +130,7 @@ class WebJsSession {
       since: this._since,
       last_error: this._lastError,
       needs_human: this._fatal || this._state === "awaiting_qr",
+      stalled: this.stalled,
       qr_available: Boolean(this._qr),
       qr_age_seconds:
         this._qrAt === null ? null : Math.round((Date.now() - this._qrAt) / 1000),
@@ -124,6 +158,7 @@ class WebJsSession {
       if (removed.length) logger.warn({ engine: this.engine, removed }, "أُزيلت أقفالُ Chromium بائتةٌ قبل البدء — الجلسةُ لم تُمسّ");
       const client = new Client({
         authStrategy: new LocalAuth({ dataPath: this._authDir, clientId: "taxo" }),
+        authTimeoutMs: AUTH_TIMEOUT_MS,
         puppeteer: {
           headless: true,
           executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined,
@@ -142,6 +177,7 @@ class WebJsSession {
       };
 
       client.on("qr", mine((qr) => {
+        this._fails = 0;
         this._qr = qr;
         this._qrAt = Date.now();
         this._state = "awaiting_qr";
@@ -150,6 +186,7 @@ class WebJsSession {
         logger.warn({ engine: this.engine }, "امسح رمزَ الربط من واتساب › الأجهزة المرتبطة");
       }));
       client.on("ready", mine(() => {
+        this._fails = 0;
         this._state = "linked";
         this._qr = null;
         this._qrAt = null;
@@ -191,8 +228,9 @@ class WebJsSession {
         if (this._client !== client) return;
         this._lastError = String(error?.message || error);
         this._state = "disconnected";
-        logger.error({ engine: this.engine, err: this._lastError }, "تعذّر بدءُ الجلسة");
-        void this._restartLater();
+        this._fails += 1;
+        logger.error({ engine: this.engine, err: this._lastError, fails: this._fails }, "تعذّر بدءُ الجلسة");
+        void this._restartLater(this._fails % FAILS_BEFORE_FRESH_PROFILE === 0);
       });
     } catch (error) {
       this._lastError = String(error?.message || error);
@@ -203,7 +241,7 @@ class WebJsSession {
     }
   }
 
-  async _restartLater() {
+  async _restartLater(freshProfile = false) {
     const client = this._client;
     this._client = null;
     try {
@@ -212,6 +250,8 @@ class WebJsSession {
       /* متصفّحٌ ساقطٌ أصلاً */
     }
     if (this._stopped) return;
+    // **بعد إغلاق المتصفّح لا قبله**: الملفُّ مقفولٌ ما دام يعمل
+    if (freshProfile) this._retireProfile();
     setTimeout(() => void (this._stopped || this.start()), RESTART_DELAY_MS);
   }
 
