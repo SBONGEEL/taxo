@@ -127,11 +127,14 @@ export function lazyChunk<T extends ComponentType<any>>(
  */
 export function installPreloadReload(): void {
   window.addEventListener("vite:preloadError", (event) => {
+    // **لا `preventDefault()` بعد اليوم** (عطبٌ مقيسٌ ٢٠٢٦-١٢-٠٨ و١٢-١٢، أمرُ المالك ١٢/١٢ البند ٥أ): إلغاءُ الحدث يجعل Vite **يحلّ الاستيرادَ
+    // بـ`undefined` بدل أن يرمي** — فيقرأ `then((m) => m.AdminAppScreen)` خاصّيّةً من لا شيء وتسقط صفحةُ «تطبيق المشرف» نفسُها، وهي باب
+    // التحديث الوحيد: غلافُ 1638 على Note 20 سقط فيها ثلاثَ مرّاتٍ ولم يتحدّث قطّ، **والخطأُ الأصليُّ ضاع خلف «undefined»**.
+    // فالحدثُ يمضي ويُرمى الخطأُ: عطبُ حزمةٍ يلتقطه `lazyChunk` فيعيد مرّةً بلا وميض، وغيرُه يصل حدَّ الخطأ وسجلَّ الأعطال **باسمه الحقيقيّ**.
+    const payload = (event as Event & { payload?: unknown }).payload;
+    if (!isChunkError(payload)) return;
     const key = PREFIX + "preload";
     const now = Date.now();
-    if (now - readStamp(key) > RETRY_WINDOW_MS && writeStamp(key, now)) {
-      event.preventDefault();
-      window.location.reload();
-    }
+    if (now - readStamp(key) > RETRY_WINDOW_MS && writeStamp(key, now)) window.location.reload();
   });
 }
