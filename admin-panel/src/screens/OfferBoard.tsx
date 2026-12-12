@@ -31,7 +31,7 @@ import { Button } from "@/components/ui/Button";
 import { DateInput, Field, Switch } from "@/components/ui/Field";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { useCountry } from "@/lib/country";
-import { money, moment } from "@/lib/format";
+import { days, money, moment } from "@/lib/format";
 import { useBackLayer } from "@/lib/back-layers";
 import { useSession } from "@/lib/session";
 import { digits } from "@/lib/utils";
@@ -81,7 +81,7 @@ const fromHHMM = (text: string) => {
 
 function valueText(offer: BoardOffer, currency: string) {
   if (offer.value_type === "badge") return "شارة · بلا خصم";
-  if (offer.value_type === "days") return `${digits(String(Number(offer.value ?? 0)))} يوماً مجّاناً`;
+  if (offer.value_type === "days") return `${days(Number(offer.value ?? 0))} مجّاناً`;
   if (offer.value_type === "percent") {
     const cap = offer.max_discount ? ` · سقفُه ${money(offer.max_discount, currency)}` : "";
     return `${digits(String(Number(offer.value ?? 0)))}%${cap}`;
@@ -102,7 +102,7 @@ function limitsText(offer: BoardOffer) {
 function statsText(offer: BoardOffer, currency: string) {
   const s = offer.stats;
   if (offer.key === "women_interest") return `${digits(String(s.interests))} مسجَّلة`;
-  if (offer.audience === "captains") return s.grants ? `${digits(String(s.grants))} منحة · ${digits(String(s.days))} يوماً` : "—";
+  if (offer.audience === "captains") return s.grants ? `${digits(String(s.grants))} منحة · ${days(Number(s.days))}` : "—";
   if (!s.uses) return "—";
   return `${digits(String(s.uses))} استعمالاً · ${money(s.captain_carried, currency)}`;
 }

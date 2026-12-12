@@ -277,23 +277,31 @@ async def test_the_switch_off_means_no_matching_at_all(
     await wait_for_offer(ride["id"], driver["driver_id"])
 
 
-async def test_a_gendered_request_is_refused_while_the_switch_is_off(
+async def test_a_saved_preference_never_blocks_a_request_while_the_service_is_not_on(
     client: AsyncClient, jordan_settings: None, session_factory
 ) -> None:
-    """التطبيق لا يعرض المفتاح أصلاً، فما يصل هنا طلبٌ مصنوع — ولا يُبتلع."""
+    """**التفضيلُ يُتجاهَل ولا يمنع الطلب** (قرارُ المالك ٢٠٢٦-١٢-١٢) — كان يُرفض بـ`women_service_unavailable`، فراكبةٌ حفظت «كابتنة»
+    حين كانت الخدمةُ تعمل لا تطلب رحلةً البتّة إن صارت «قريباً». الآن: الطلبُ يُنشأ لأيِّ كابتن، والتفضيلُ المحفوظُ باقٍ كما هو.
+    """
     rider = await _rider(client, gender="female")
-    response = await client.post(
-        "/rides",
-        headers=rider["headers"],
-        json={
-            "pickup": PICKUP,
-            "dropoff": {"lat": 31.9800, "lng": 35.8600},
-            "vehicle_category": "economy",
-            "gender_preference": "female",
-        },
-    )
-    assert response.status_code == 409, response.text
-    assert response.json()["code"] == "women_service_unavailable"
+    async with session_factory() as session:
+        user = await session.get(User, uuid.UUID(rider["user_id"]))
+        user.ride_gender_preference = GenderPreference.FEMALE
+        await session.commit()
+    # بلا تفضيلٍ في الطلب (يُقرأ المحفوظ)، ثمّ بتفضيلٍ صريحٍ كما يرسله التطبيقُ من ملفّها
+    for extra in ({}, {"gender_preference": "female"}):
+        response = await client.post(
+            "/rides",
+            headers=rider["headers"],
+            json={"pickup": PICKUP, "dropoff": {"lat": 31.9800, "lng": 35.8600}, "vehicle_category": "economy"} | extra,
+        )
+        assert response.status_code == 201, response.text
+        assert response.json()["gender_preference"] == "any"
+        cancel = await client.post(f"/rides/{response.json()['id']}/cancel", headers=rider["headers"], json={})
+        assert cancel.status_code == 200, cancel.text
+    async with session_factory() as session:
+        user = await session.get(User, uuid.UUID(rider["user_id"]))
+        assert user.ride_gender_preference is GenderPreference.FEMALE
 
 
 async def test_the_flag_is_published_and_defaults_off(client: AsyncClient) -> None:

@@ -33,7 +33,6 @@ from app.core.exceptions import (
     RideAlreadyActive,
     StartCodeLocked,
     StartCodeMismatch,
-    WomenServiceUnavailable,
 )
 from app.models.driver import Driver
 from app.models.enums import (
@@ -496,11 +495,10 @@ async def request_ride(
             session, rider.country_code, FeatureKey.WOMEN_SERVICE_ENABLED
         )
     ):
-        # الخدمة مطفأة في هذه الدولة، والتطبيقُ لا يعرض المفتاح أصلاً — فما
-        # يصل هنا طلبٌ مصنوع باليد أو تفضيلٌ في ملفٍ بقي من سوقٍ آخر. ولا
-        # يُبتلع صامتاً: طلبٌ يُسنَد لأيّ كبتنٍ بعد أن طُلب فيه غيرُه أسوأ من
-        # طلبٍ يُرفض بسببه
-        raise WomenServiceUnavailable()
+        # **الخدمةُ ليست «تعمل» ⇐ التفضيلُ يُتجاهَل ولا يمنع الطلب** (قرارُ المالك ٢٠٢٦-١٢-١٢): كان يُرفض بـ`WomenServiceUnavailable`
+        # فراكبةٌ حفظت «كابتنة» حين كانت الخدمةُ تعمل **لا تستطيع طلبَ رحلةٍ البتّة** إن صارت «قريباً». الآن يذهب طلبُها لأيِّ كابتن
+        # كالعادة، **وتفضيلُها المحفوظُ لا يُمسّ** (`users.ride_gender_preference`) فيعود حين تُشعَل الخدمة.
+        preference = GenderPreference.ANY
     # **«انتظري، نوسّع البحث» بين الكبتنات وحدهنّ** (§٦٤-ج/٤-٣): على طلبٍ بلا تفضيلٍ لا معنى له — دائرتُه السبعةُ مفتوحةٌ لكلِّ كبتن
     if widen_search and preference is GenderPreference.ANY:
         raise InvalidInput("توسيعُ البحث للطلب النسائيّ وحدَه")
