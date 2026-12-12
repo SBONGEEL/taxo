@@ -64,6 +64,7 @@ function EngineCard({
   onError: (m: string) => void;
 }) {
   const [qr, setQr] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<"restart" | "logout" | null>(null);
   const waiting = row.enabled && row.state === "awaiting_qr";
 
   // **خمسُ ثوانٍ ما دام ينتظر رمزاً** — من يقف أمام هاتفه يحتاج الرمزَ الحيَّ لا رمزاً انتهى
@@ -133,14 +134,42 @@ function EngineCard({
         </div>
       ) : null}
 
-      {row.enabled ? (
+      {row.enabled && confirming === null ? (
         <div className="mt-10 flex flex-wrap gap-6">
-          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onRestart}>
+          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => setConfirming("restart")}>
             رمزٌ جديد / إعادة اتصال
           </Button>
-          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onLogout}>
+          <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => setConfirming("logout")}>
             افصِل هذه المكتبة لربط رقمٍ آخر
           </Button>
+        </div>
+      ) : null}
+      {row.enabled && confirming !== null ? (
+        // **تأكيدٌ قبل الإعادة والفصل** (أمرُ المالك ١٢/١٢ بعد حادثة رموز ليبيا): إعادةٌ ضُغطت 17:23Z أخرجت جلسةَ wwebjs فاحتاجت رمزَ ربطٍ من الهاتف
+        <div data-testid="engine-confirm" className="mt-10 rounded-12 border border-danger p-12">
+          <p className="text-11.5 leading-note text-danger">
+            {confirming === "restart"
+              ? `إعادةُ ${row.label} قد تُخرج جلسةَ واتساب، فتحتاج مسحَ رمز الربط من الهاتف المخصّص — وحتى يُمسح لا ترسل هذه المكتبةُ رموزاً. أتعيدها الآن؟`
+              : `فصلُ ${row.label} يمحو ربطَها، ولا ترسل رموزاً حتى يُمسح رمزُ ربطٍ جديد من الهاتف. أتفصلها؟`}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-6">
+            <Button
+              type="button"
+              size="sm"
+              variant="danger"
+              disabled={busy}
+              onClick={() => {
+                const action = confirming === "restart" ? onRestart : onLogout;
+                setConfirming(null);
+                action();
+              }}
+            >
+              {confirming === "restart" ? "نعم، أعِدها" : "نعم، افصِلها"}
+            </Button>
+            <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>
+              إلغاء
+            </Button>
+          </div>
         </div>
       ) : null}
     </article>

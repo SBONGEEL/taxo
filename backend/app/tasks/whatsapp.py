@@ -185,6 +185,8 @@ RESTART_MIN_FAILURES = 3
 RESTART_COOLDOWN_SECONDS = 600
 DELIVERY_ALERT_KEY = "otp:delivery:alerted:{}"
 RESTART_KEY = "otp:delivery:restarted:{}"
+REJECTING_KEY = "otp:delivery:rejecting:{}"
+REJECTING_ALERT_SECONDS = 3600
 #: حالاتُ مكتبةٍ تنتظر إنساناً — لا تُعاد آليّاً
 _HUMAN_STATES = ("awaiting_qr",)
 
@@ -219,7 +221,7 @@ async def _watch_delivery(now=None) -> dict[str, list[str]]:
         {ch for _, buckets in series for per in buckets.values() for ch in per if ch.startswith(otp_channels.WA_PREFIX)}
         - {"wa:auto"}
     )
-    out: dict[str, list[str]] = {"alerted": [], "restored": [], "restarted": []}
+    out: dict[str, list[str]] = {"alerted": [], "restored": [], "restarted": [], "rejecting": []}
     async with SessionLocal() as session:
         for code in countries:
             def pick(buckets, code=code):
@@ -266,9 +268,22 @@ async def _watch_delivery(now=None) -> dict[str, list[str]]:
                     return sent, lost
 
                 failing = _failing_since(series, pick_engine)
-                if provider is None or failing is None or failing[1] < RESTART_MIN_FAILURES:
+                if failing is None or failing[1] < RESTART_MIN_FAILURES:
                     continue
                 engine = states.get(name) or {}
+                # **«مرتبطة» وترفض الإرسال** (أمرُ المالك ١٢/١٢، البند ٣): الحكمُ بنتائج الإرسال لا بالحال — تُخرَج من الدور (علامةُ السقوط
+                # تُجدَّد ما دامت تفشل، فلا يُطرق بها رمزٌ) ويُقال للمالك مرّةً في الساعة
+                await otp_channels.mark_down(redis, channel)
+                if engine.get("state") == "linked" and await redis.set(
+                    REJECTING_KEY.format(name), "1", nx=True, ex=REJECTING_ALERT_SECONDS
+                ):
+                    await otp_channels.alert(
+                        session, "whatsapp_engine_down", None,
+                        f"{otp_channels.label(channel)} «مرتبطة» لكنها ترفض الإرسال ({failing[1]} فشل بلا نجاح) — أُخرجت من الدور وتُعاد آليّاً",
+                    )
+                    out["rejecting"].append(name)
+                if provider is None:
+                    continue
                 if not engine.get("enabled", True) or engine.get("state") in _HUMAN_STATES or engine.get("needs_human"):
                     continue
                 if not await redis.set(RESTART_KEY.format(name), "1", nx=True, ex=RESTART_COOLDOWN_SECONDS):

@@ -27,6 +27,7 @@ import { ApiError } from "@/api/client";
 import {
   createPromoBanner,
   createServiceTile,
+  getOffersBoard,
   deleteBannerImage,
   deletePromoBanner,
   deleteServiceTile,
@@ -38,6 +39,7 @@ import {
   uploadBannerImage,
 } from "@/api/endpoints";
 import type {
+  BoardOffer,
   CampaignAudience,
   CountryCode,
   PromoBannerRow,
@@ -414,7 +416,15 @@ export function Storefront({
         empty={{ title: "لا لافتات", hint: "لم تُضف لافتةٌ لهذا السوق بعد." }}
         render={(row) => (
           <>
-            <span className="text-12 text-ink">{row.title}</span>
+            <span className="text-12 text-ink">
+              {row.title}
+              {/* **سببُ الحجب من الخادم** — مشتعلةٌ لا تبلغ أحداً (بلا نصّ، أو عرضُها ليس فعّالاً) يُقال ذلك هنا */}
+              {row.blocked_reason ? (
+                <span className="mt-2 block text-11 leading-snug text-warn" data-testid="banner-blocked">
+                  {row.blocked_reason}
+                </span>
+              ) : null}
+            </span>
             <span className="text-11.5 text-muted">
               {AUDIENCE_LABEL[row.audience] ?? row.audience}
             </span>
@@ -735,9 +745,17 @@ function BannerEditor({
     link_kind: banner.link_kind,
     link: banner.link ?? "",
     cta_label: banner.cta_label ?? "",
+    offer_key: banner.offer_key ?? "",
   });
   const [saving, setSaving] = useState(false);
   const [imageAt, setImageAt] = useState(0);
+  // **عروضُ دولة اللافتة من لوحة العروض** — لربط الإعلان بعرضه فيختفي وحدَه حين لا يكون فعّالاً (0225)
+  const [offers, setOffers] = useState<BoardOffer[]>([]);
+  useEffect(() => {
+    getOffersBoard(banner.country_code)
+      .then((board) => setOffers(board.offers))
+      .catch(() => setOffers([]));
+  }, [banner.country_code]);
 
   const preview: PromoBannerRow = {
     ...banner,
@@ -871,6 +889,22 @@ function BannerEditor({
             onChange={(e) => setForm((f) => ({ ...f, cta_label: e.target.value }))}
           />
         ) : null}
+        <Select
+          name="offer_key"
+          label="تتبع عرضاً (اختياريّ)"
+          value={form.offer_key}
+          onChange={(e) => setForm((f) => ({ ...f, offer_key: e.target.value }))}
+        >
+          <option value="">— لا تتبع عرضاً —</option>
+          {offers.map((offer) => (
+            <option key={offer.key} value={offer.key}>
+              {offer.title} ({offer.status_label})
+            </option>
+          ))}
+        </Select>
+        <p className="text-12 text-ink-3" style={{ alignSelf: "center" }}>
+          مربوطةً بعرضٍ لا تظهر إلا وهو «فعّال» في لوحة العروض — فإعلانُ «سجّلي اهتمامكِ» يختفي وحدَه حين تعمل خدمةُ الكابتنة، ويعود إن رجعت «قريباً».
+        </p>
       </div>
 
       <div className="mt-12">
@@ -948,6 +982,7 @@ function BannerEditor({
               link_kind: form.link_kind,
               link: form.link || null,
               cta_label: form.cta_label.trim() || null,
+              offer_key: form.offer_key || null,
             })
               .then(onSaved)
               .catch((caught) =>
