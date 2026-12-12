@@ -13,7 +13,7 @@ import { Field, Switch } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { useCountry } from "@/lib/country";
 import { currencyOf, money } from "@/lib/format";
-import { useSession } from "@/lib/session";
+import { useActsAsOwner } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
 
 const clean = (value: string) => value.replace(/[^0-9.]/g, "");
@@ -21,8 +21,7 @@ const orNull = (value: string) => (value.trim() ? value.trim() : null);
 
 export function SavingsScreen() {
   const { country } = useCountry();
-  const { user } = useSession();
-  const isOwner = Boolean(user?.roles?.includes("owner"));
+  const isOwner = useActsAsOwner();
   const [settings, setSettings] = useState<SavingsSettings | null>(null);
   const [totals, setTotals] = useState<SavingsTotals | null>(null);
   const [enabled, setEnabled] = useState(false);

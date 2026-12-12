@@ -34,20 +34,65 @@ export const COUNTRY_SCOPE: Record<string, string> = { JO: "country.jo", LY: "co
 /** **الاستماعُ إلى تسجيلات المكالمات** — مرآةُ `AdminPermission.CALL_RECORDINGS_LISTEN`. */
 export const CALL_RECORDINGS_LISTEN = "call_recordings.listen";
 
-let cached: { userId: string; answer: Promise<ReadonlySet<string>> } | null = null;
+interface Mine {
+  held: ReadonlySet<string>;
+  ownerLike: boolean;
+}
+
+let cached: { userId: string; answer: Promise<Mine> } | null = null;
 const listeners = new Set<() => void>();
 
-function load(userId: string): Promise<ReadonlySet<string>> {
+function loadMine(userId: string): Promise<Mine> {
   if (cached?.userId !== userId) {
     cached = {
       userId,
       answer: listAdminPermissions()
-        .then((rows) => new Set(rows.find((row) => row.user_id === userId)?.permissions ?? []))
+        .then((rows) => {
+          const row = rows.find((item) => item.user_id === userId);
+          return { held: new Set(row?.permissions ?? []), ownerLike: row?.owner_like === true };
+        })
         // **تعذّرُ القراءة لا يَعِد بشيء** — بلا جوابٍ لا تُرسم أبوابُ الحسّاس، والخادمُ يحكم على ما سواها
-        .catch(() => new Set<string>()),
+        .catch(() => ({ held: new Set<string>(), ownerLike: false })),
     };
   }
   return cached.answer;
+}
+
+function load(userId: string): Promise<ReadonlySet<string>> {
+  return loadMine(userId).then((mine) => mine.held);
+}
+
+/** **أيُرسم له ما يُرسم للمالك؟** (أمرُ المالك ٢٠٢٦-١٢-١٢) — المالكُ بدوره فوراً، **وكاملُ الصلاحيّات** بجواب الخادم (`owner_like`).
+ *  **بيتُ السؤال الواحد في اللوحة وتطبيق المشرف** — كلُّ شاشةٍ كانت تسأل `roles.includes("owner")` تسأل هذا؛ والخادمُ يحرس الباب. */
+export function useActsAsOwner(): boolean {
+  const { user } = useSession();
+  const owner = Boolean(user?.roles?.includes("owner"));
+  const [ownerLike, setOwnerLike] = useState(false);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    const bump = () => setVersion((value) => value + 1);
+    listeners.add(bump);
+    return () => {
+      listeners.delete(bump);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!user || owner) {
+      setOwnerLike(false);
+      return;
+    }
+    let live = true;
+    void loadMine(user.id).then((mine) => {
+      if (live) setOwnerLike(mine.ownerLike);
+    });
+    return () => {
+      live = false;
+    };
+  }, [user, owner, version]);
+
+  return owner || ownerLike;
 }
 
 /** يُنادى بعد تعديل المصفوفة — فيُقرأ ما يملكه صاحبُ الجلسة من جديد. */

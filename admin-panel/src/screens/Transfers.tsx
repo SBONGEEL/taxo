@@ -31,7 +31,7 @@ import { Field, Switch } from "@/components/ui/Field";
 import { MoneyField } from "@/components/ui/Inputs";
 import { Modal } from "@/components/ui/Modal";
 import { PAYMENT_REQUEST_PURPOSE_LABEL, PAYMENT_REQUEST_STATUS_LABEL, PAYMENT_REQUEST_STATUS_TONE } from "@/lib/labels";
-import { useSession } from "@/lib/session";
+import { useActsAsOwner } from "@/lib/permissions";
 import { DISPLAY_LOCALE, cn, digits } from "@/lib/utils";
 
 const MARKET_NAME: Record<string, string> = { DZ: "الجزائر", JO: "الأردن", LY: "ليبيا" };
@@ -53,8 +53,7 @@ function day(value: string | null): string {
 const DECIDED_BY: Record<string, string> = { reviewer: "المراجع", owner: "المالك", staff: "الماليّة" };
 
 export function TransfersScreen() {
-  const { user } = useSession();
-  const owner = Boolean(user?.roles?.includes("owner"));
+  const owner = useActsAsOwner();
   const [filter, setFilter] = useState<PaymentRequestStatus | "all">("pending");
   const [rows, setRows] = useState<AdminTransfer[] | null>(null);
   const [open, setOpen] = useState<AdminTransfer | null>(null);

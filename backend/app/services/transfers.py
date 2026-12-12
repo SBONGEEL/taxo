@@ -47,9 +47,11 @@ NAME = "BaridiMob / CCP"
 RIP = re.compile(r"^\d{20}$")
 
 
-def require_owner_for(provider: PayMethod, actor: User) -> None:
+async def require_owner_for(session, provider: PayMethod, actor: User) -> None:
     """**طريقةُ BaridiMob للمالك وحدَه** — الإعدادُ من بطاقته، ولا يبدّلها الباب العامّ لمن يملك `settings.write`."""
-    if provider.code == CODE and provider.country_code is COUNTRY and not actor.has_role(UserRole.OWNER):
+    from app.services.permissions import acts_as_owner
+
+    if provider.code == CODE and provider.country_code is COUNTRY and not await acts_as_owner(session, actor):
         raise PermissionDenied("حسابُ BaridiMob يضبطه المالكُ وحدَه")
 
 

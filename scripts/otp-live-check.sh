@@ -61,22 +61,44 @@ else
   fi
 fi
 
-# ── ٣) الكناري
+# ── ٣) الكناري — **عبر ترتيب دولة الرقم نفسِه** (قرارُ المالك ٢٠٢٦-١٢-١٢): بابُ طلب الرمز العامّ كما يطلبه الناس، لا البوّابةُ مباشرة؛
+#     **ثمّ إيصالُ التسليم** (`status 3`) من سجلّ المحرّك. ولا يُطبع الرقمُ ولا الرمز.
 CANARY_FILE=/home/taxo/secrets/otp-canary.txt
 if [ -s "$CANARY_FILE" ]; then
-  RES="$(docker exec -i -e CANARY="$(tr -cd '0-9+' < "$CANARY_FILE")" taxo-whatsapp-gateway node - <<'JS' 2>/dev/null || true
-const port = Number(process.env.WA_PORT || 8080), k = String(process.env.WA_GATEWAY_KEY || "").trim();
-const code = String(Math.floor(100000 + Math.random() * 900000));
-fetch(`http://127.0.0.1:${port}/send`, {
-  method: "POST",
-  headers: { "x-gateway-key": k, "content-type": "application/json" },
-  body: JSON.stringify({ to: process.env.CANARY, code, ttl_minutes: 1, purpose: "login", deliver: true }),
-}).then(async r => { const j = await r.json(); console.log(r.status, j.provider || "-", r.ok ? "ok" : String(j.error || "").slice(0, 60)); })
-  .catch(err => console.log("ERR", String(err)));
-JS
+  SINCE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  RES="$(docker exec -i -w /app -e PYTHONPATH=/app -e CANARY="$(tr -cd '0-9+' < "$CANARY_FILE")" taxo-backend python - <<'PY' 2>/dev/null || true
+import asyncio, os
+import httpx
+
+PREFIX = {"+218": "LY", "+962": "JO", "+213": "DZ"}
+
+
+async def main() -> None:
+    phone = os.environ["CANARY"]
+    country = next((code for prefix, code in PREFIX.items() if phone.startswith(prefix)), "LY")
+    async with httpx.AsyncClient(base_url="http://localhost:8000", timeout=60) as client:
+        r = await client.post("/api/v1/auth/challenge", json={"phone": phone, "country_code": country},
+                              headers={"User-Agent": "taxo-canary"})
+    try:
+        body = r.json()
+    except Exception:
+        body = {}
+    print(r.status_code, country, body.get("channel", "-"), "sent" if body.get("sent") else str(body.get("detail", ""))[:60])
+
+
+asyncio.run(main())
+PY
 )"
-  echo "  · الكناري: ${RES:-<لا جواب>}"
-  printf '%s' "$RES" | grep -q '^200 ' || { echo "  ✗ رسالةُ الفحص لم يُقرّ بها واتساب"; FAIL=1; }
+  DELIVERED=0
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 2
+    LOG="$(docker logs --since "$SINCE" taxo-whatsapp-gateway 2>&1)"
+    ID="$(printf '%s\n' "$LOG" | grep -m1 '"msg":"CB:ack"' | sed -nE 's/.*"id":"([A-Za-z0-9]+)".*/\1/p')"
+    if [ -n "$ID" ] && printf '%s\n' "$LOG" | grep "\"id\":\"$ID\"" | grep -q '"status":3'; then DELIVERED=1; break; fi
+  done
+  echo "  · الكناري (الرقمُ الكناري، عبر ترتيب دولته): ${RES:-<لا جواب>} · التسليم: $([ "$DELIVERED" = 1 ] && echo 'وصل (status 3)' || echo 'لم يُرَ إيصال')"
+  printf '%s' "$RES" | grep -qE '^200 .* sent$' || { echo "  ✗ رمزُ الكناري لم يُرسَل عبر ترتيب الدولة"; FAIL=1; }
+  [ "$DELIVERED" = 1 ] || { echo "  ✗ رمزُ الكناري أُرسل ولم يصل إيصالُ تسليمه في ٢٠ ثانية"; FAIL=1; }
 else
   echo "  · الكناري: **لم يُقَس** — لا رقمَ في $CANARY_FILE (رقمُ تجربةٍ للمالك يُوضع هناك 600)"
 fi

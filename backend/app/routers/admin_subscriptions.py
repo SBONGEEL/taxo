@@ -68,9 +68,11 @@ async def _driver_and_user(session, driver_id: uuid.UUID) -> tuple[Driver, User]
     return driver, user
 
 
-def _require_owner_for_permanent(permanent: bool, admin: User) -> None:
+async def _require_owner_for_permanent(session, permanent: bool, admin: User) -> None:
     """**منحُ «سفير TAXO» ونزعُه للمالك وحدَه** (SPEC §١١١-د/٤)."""
-    if permanent and not admin.has_role(UserRole.OWNER):
+    from app.services.permissions import acts_as_owner
+
+    if permanent and not await acts_as_owner(session, admin):
         raise PermissionDenied("منحُ الاشتراك الدائم ونزعُه للمالك وحدَه")
 
 
@@ -79,7 +81,7 @@ async def preview_subscription(
     payload: AdminSubscriptionPreviewIn, admin: FinanceManager, session: DbSession
 ) -> AdminSubscriptionPreviewOut:
     """**ورقةُ التأكيد قبل «تسجيل اشتراك»** — من متى إلى متى، والمقترَحُ تلميحاً. قراءةٌ بلا أثر (SPEC §١١١-د/٤)."""
-    _require_owner_for_permanent(payload.permanent, admin)
+    await _require_owner_for_permanent(session, payload.permanent, admin)
     driver, user = await _driver_and_user(session, payload.driver_id)
     preview = await subscriptions.preview_manual(
         session,
@@ -106,7 +108,7 @@ async def record_subscription(
 
     **ومعه «عدد أيام» و«سفير TAXO»** (SPEC §١١١-د/٤): الدائمُ للمالك وحدَه، والكبتنُ يُشعَر بعد الـ commit.
     """
-    _require_owner_for_permanent(payload.permanent, admin)
+    await _require_owner_for_permanent(session, payload.permanent, admin)
     driver, user = await _driver_and_user(session, payload.driver_id)
 
     subscription = await subscriptions.record_manual(

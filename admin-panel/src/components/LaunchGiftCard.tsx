@@ -12,8 +12,7 @@ import type { CountryCode, LaunchGift } from "@/api/types";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote } from "@/components/ui/Feedback";
 import { Modal } from "@/components/ui/Modal";
-import { LAUNCH_GIFT_GRANT, useMyPermissions } from "@/lib/permissions";
-import { useSession } from "@/lib/session";
+import { LAUNCH_GIFT_GRANT, useActsAsOwner, useMyPermissions } from "@/lib/permissions";
 
 const ZONE: Record<string, string> = { JO: "Asia/Amman", LY: "Africa/Tripoli", DZ: "Africa/Algiers" };
 
@@ -31,8 +30,7 @@ function when(iso: string | null, country: CountryCode | null): string {
 
 export function LaunchGiftCard({ driverId, country, onDone }: { driverId: string; country: CountryCode | null; onDone: (message: string) => void }) {
   const held = useMyPermissions();
-  const { user } = useSession();
-  const owner = Boolean(user?.roles?.includes("owner"));
+  const owner = useActsAsOwner();
   const allowed = owner || held?.has(LAUNCH_GIFT_GRANT) === true;
   const [view, setView] = useState<LaunchGift | null>(null);
   const [confirming, setConfirming] = useState<"grant" | "undo" | null>(null);

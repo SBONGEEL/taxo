@@ -102,7 +102,9 @@ async def after_failure(session: AsyncSession, request: PaymentRequest, *, test_
 
 async def hide(session: AsyncSession, *, provider: PayMethod, actor: User, reason: str) -> PayMethod:
     """**المالكُ يُخفي طريقةً بسببٍ مكتوب** — فلا يعيدها غيرُه (كإخفاء Chargily في الجزائر، §٨٦)."""
-    if not actor.has_role(UserRole.OWNER):
+    from app.services.permissions import acts_as_owner
+
+    if not await acts_as_owner(session, actor):
         raise PermissionDenied("إخفاءُ طريقة دفعٍ بسببٍ قرارُ المالك")
     text = (reason or "").strip()
     if not text:
@@ -120,7 +122,9 @@ async def hide(session: AsyncSession, *, provider: PayMethod, actor: User, reaso
 
 async def restore(session: AsyncSession, *, provider: PayMethod, actor: User, reason: str) -> PayMethod:
     """**إعادةُ طريقةٍ مخفيّة — المالكُ وحدَه، بسببٍ ووقت** (نصُّه: «owner-only turn back on with reason and time»)."""
-    if not actor.has_role(UserRole.OWNER):
+    from app.services.permissions import acts_as_owner
+
+    if not await acts_as_owner(session, actor):
         raise PermissionDenied("إعادةُ طريقةٍ مخفيّةٍ للمالك وحدَه")
     text = (reason or "").strip()
     if not text:

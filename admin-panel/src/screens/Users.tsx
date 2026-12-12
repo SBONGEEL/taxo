@@ -33,8 +33,7 @@ import { Table } from "@/components/Table";
 import { Badge } from "@/components/ui/Badge";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { moment } from "@/lib/format";
-import { CALL_RECORDINGS_LISTEN, TRIP_CHATS_READ, refreshMyPermissions } from "@/lib/permissions";
-import { useSession } from "@/lib/session";
+import { CALL_RECORDINGS_LISTEN, FOUNDERS_EXPORT, TRIP_CHATS_READ, refreshMyPermissions, useActsAsOwner } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 const ROLE_LABEL: Record<UserRole, string> = {
@@ -91,6 +90,8 @@ const PERMISSION_LABEL: Record<string, string> = {
   "country.dz": "دولة: الجزائر — من مُنح دولاً لا يرى غيرَها، ومن لم يُمنح أيّاً يرى الكلّ",
   "gateway_ledger.read": "دفتر SofizPay — معاملاتُ حساب التاجر من Stellar وتصديرُها (لا تُعطى افتراضاً)",
   [CALL_RECORDINGS_LISTEN]: "الاستماع إلى تسجيلات المكالمات",
+  // **كانت غائبةً عن المصفوفة** (أمرُ المالك ٢٠٢٦-١٢-١٢): فمن مُنح كلَّ ما فيها حمل ٢٨ من ٢٩ ولم يرَ بطاقةَ المؤسس ولا رقمَه ولا شارتَه
+  [FOUNDERS_EXPORT]: "بطاقات المؤسس — رقمُ المؤسس وشارتُه وبطاقاتُه في ملفّ الكابتن، ومعاينتُها وتنزيلُها مُسجَّلاً (لا تُعطى افتراضاً)",
 };
 
 /** **ما لا يُعطى افتراضاً لأحد** — ولا للمشرف الكامل: يُرسم تحت اسمه سطرٌ يقول ذلك. */
@@ -99,8 +100,8 @@ const NAMED_ONLY: ReadonlySet<string> = new Set([TRIP_CHATS_READ, CALL_RECORDING
 const COLUMNS = "1.6fr 1.2fr 1.2fr 1fr";
 
 export function UsersScreen() {
-  const { user } = useSession();
-  const owner = Boolean(user?.roles?.includes("owner"));
+  // **المالكُ ونظيرُه الكامل** (أمرُ المالك ٢٠٢٦-١٢-١٢) — وحسابُ المالك نفسُه يبقى محميّاً في كلِّ صفّ (`row.roles.includes("owner")`)
+  const owner = useActsAsOwner();
   const [rows, setRows] = useState<User[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -274,6 +275,11 @@ function PermissionsMatrix({
                       {row.explicit ? "صفوفٌ ممنوحة" : "افتراضُ الدور"}
                     </span>
                     {row.blocked ? <span className="block text-10.5 font-bold text-danger">موقوف</span> : null}
+                    {row.owner_like && !row.roles.includes("owner") ? (
+                      <span className="block text-10.5 font-semibold text-ink" title="يحمل الصلاحيّاتِ كلَّها فيرى ما يراه المالك ويفعل ما يفعل؛ ولتضييقه انزع واحدةً منها">
+                        نظيرُ المالك
+                      </span>
+                    ) : null}
                     {owner && !row.roles.includes("owner") ? (
                       <button
                         type="button"

@@ -88,6 +88,7 @@ import {
   TAXO_CARD_STATUS_LABEL,
 } from "@/lib/labels";
 import { useSearch } from "@/lib/search";
+import { useActsAsOwner } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { DISPLAY_LOCALE, cn, digits } from "@/lib/utils";
 
@@ -1458,8 +1459,7 @@ function GiftCreatedModal({ created, onSent, onClose }: { created: GiftCreated; 
 
 /** **البائعون في المحلّات** — حساباتٌ ينشئها المالك، ومبيعاتُ كلٍّ منهم، **ومفتاحُ البيع للمالك وحدَه**. */
 function SellersTab({ country, onError, onDone }: TabProps) {
-  const { user } = useSession();
-  const isOwner = Boolean(user?.roles?.includes("owner"));
+  const isOwner = useActsAsOwner();
   const [rows, setRows] = useState<CardSeller[] | null>(null);
   const [pos, setPos] = useState<PosSettings | null>(null);
   const [creating, setCreating] = useState(false);
@@ -1979,8 +1979,7 @@ function InvoiceSellerCard({
   onError: (message: string | null) => void;
   onDone: (message: string) => void;
 }) {
-  const { user } = useSession();
-  const isOwner = Boolean(user?.roles?.includes("owner"));
+  const isOwner = useActsAsOwner();
   const [row, setRow] = useState<InvoiceSettings | null>(null);
   const [name, setName] = useState("");
   const [tax, setTax] = useState("");

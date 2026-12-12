@@ -21,7 +21,7 @@ import { Modal } from "@/components/ui/Modal";
 import { useCountry } from "@/lib/country";
 import { day, money } from "@/lib/format";
 import { NO_RESULTS, useSearch } from "@/lib/search";
-import { useSession } from "@/lib/session";
+import { useActsAsOwner } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
 
 const COLUMNS = "1.4fr 1fr 1fr 0.9fr 0.9fr 0.8fr";
@@ -33,8 +33,7 @@ function kindLabel(row: GiftRow): string {
 
 export function AmbassadorsScreen() {
   const { country } = useCountry();
-  const { user } = useSession();
-  const isOwner = Boolean(user?.roles?.includes("owner"));
+  const isOwner = useActsAsOwner();
   const search = useSearch();
   const [rows, setRows] = useState<GiftRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);

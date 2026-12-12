@@ -166,9 +166,23 @@ AdminUser = Annotated[User, Depends(require_roles(UserRole.ADMIN))]
 StaffUser = Annotated[User, Depends(require_roles(UserRole.ADMIN, UserRole.SUPPORT))]
 RiderUser = Annotated[User, Depends(require_roles(UserRole.RIDER))]
 # **المالكُ وحدَه** (SPEC §٨٢-ب/١ و٥): حسابُ BaridiMob الذي يستقبل، وحسابُ مراجعه — لا تملكهما صلاحيةٌ تُمنح من المصفوفة
-OwnerUser = Annotated[User, Depends(require_roles(UserRole.OWNER))]
-# **مراجعةُ تحويلات BaridiMob** (§٨٢-ب/٤–٥): المراجعُ والمالك، واعتمادُ أحدهما يكفي
-TransferReviewer = Annotated[User, Depends(require_roles(UserRole.OWNER, UserRole.PAYMENT_REVIEWER))]
+#: **ومعه كاملُ الصلاحيّات** (أمرُ المالك ٢٠٢٦-١٢-١٢، `permissions.acts_as_owner`): «يرى كلَّ ما يراه المالك… وكلَّ إجراء» —
+#: والاسمُ باقٍ كي لا تتبدّل خمسةٌ وأربعون باباً؛ وما يبقى للمالك بالدور يُفحص في بابه (`target.has_role(OWNER)`).
+def _owner_equivalent():
+    from app.services.permissions import require_owner_equivalent
+
+    return Depends(require_owner_equivalent())
+
+
+def _transfer_reviewer():
+    from app.services.permissions import require_owner_equivalent
+
+    return Depends(require_owner_equivalent(UserRole.PAYMENT_REVIEWER))
+
+
+OwnerUser = Annotated[User, _owner_equivalent()]
+# **مراجعةُ تحويلات BaridiMob** (§٨٢-ب/٤–٥): المراجعُ والمالكُ (ونظيرُه الكامل)، واعتمادُ أحدهم يكفي
+TransferReviewer = Annotated[User, _transfer_reviewer()]
 # **بائعُ البطاقات** (SPEC §١٠٠-ب/٥): دورُه وحدَه — والمحلُّ من ربطه لا من الطلب
 CardSeller = Annotated[User, Depends(require_roles(UserRole.CARD_SELLER))]
 

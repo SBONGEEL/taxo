@@ -433,6 +433,9 @@ class AdminPermissionsOut(BaseModel):
     explicit: bool
     #: **موقوفٌ بيد المالك** (`is_blocked`) — لا يدخل اللوحةَ ولا يمرّ له طلب، وصلاحيّاتُه محفوظةٌ كما هي لإعادته
     blocked: bool = False
+    #: **نظيرُ المالك** (أمرُ المالك ٢٠٢٦-١٢-١٢، `permissions.acts_as_owner`): المالكُ أو كاملُ الصلاحيّات — **فترسم اللوحةُ وتطبيقُ المشرف
+    #: له كلَّ ما ترسمه للمالك**؛ والخادمُ يحرس كلَّ بابٍ بالسؤال نفسِه
+    owner_like: bool = False
 
 
 class StaffSuspendIn(BaseModel):

@@ -84,8 +84,7 @@ import { ProfileShell, TabColumns, type ProfileAction, type ProfileTab } from "@
 import { AuditHistory, OverviewStats, RecentActivity, useAccount, useCityName, useDriverPhoto, useFounderNumber } from "@/components/profile/ProfileData";
 import { countryName } from "@/lib/founder-art";
 import { day } from "@/lib/format";
-import { FOUNDERS_EXPORT, useMyPermissions } from "@/lib/permissions";
-import { useSession } from "@/lib/session";
+import { FOUNDERS_EXPORT, useActsAsOwner, useMyPermissions } from "@/lib/permissions";
 import {
   ActiveRideSection,
   MoneyOwedSection,
@@ -454,12 +453,13 @@ export function DriverDrawer({
 
   // **الرأسُ والشريط** (الأمرُ السادسَ عشر/A١–٢): ما يُقرأ للرأس وحدَه — والأفعالُ نفسُها في ألواحها
   const held = useMyPermissions();
-  const { user: me } = useSession();
   const [round, setRound] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const account = useAccount(row.user_id, undefined, round);
   const photo = useDriverPhoto(row.driver_id, row.photo_document_id);
-  const founderNo = useFounderNumber(row.driver_id, Boolean(me?.roles?.includes("owner")) || held?.has(FOUNDERS_EXPORT) === true);
+  // **المالكُ ونظيرُه الكامل** (أمرُ المالك ٢٠٢٦-١٢-١٢): بطاقةُ المؤسس ورقمُه وشارتُه لكلِّ من يملك الصلاحيّاتِ كلَّها
+  const ownerLike = useActsAsOwner();
+  const founderNo = useFounderNumber(row.driver_id, ownerLike || held?.has(FOUNDERS_EXPORT) === true);
   const city = useCityName(row.country_code, row.city_id);
   const acted = (message: string, close?: () => void) => {
     setNote(message);

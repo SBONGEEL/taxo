@@ -37,7 +37,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { useCountry } from "@/lib/country";
-import { useSession } from "@/lib/session";
+import { useActsAsOwner } from "@/lib/permissions";
 import { currencyOf, money, moment } from "@/lib/format";
 import { digits } from "@/lib/utils";
 import { Icon } from "@/taxo2";
@@ -301,11 +301,12 @@ export function LaunchSection({ onError, isAdmin }: { onError: (message: string)
  *  ما ينتهي قبل التاريخ يُمدّ إليه، وما بعده يبقى — **لا يُقصَّر أحد**. */
 function AlignCard({ onError, onDone }: { onError: (message: string) => void; onDone: () => void }) {
   const { country } = useCountry();
-  const { user } = useSession();
+  // **المالكُ ونظيرُه الكامل** (أمرُ المالك ٢٠٢٦-١٢-١٢)
+  const ownerLike = useActsAsOwner();
   const [endsOn, setEndsOn] = useState("2027-01-31");
   const [plan, setPlan] = useState<LaunchAlignPlan | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!user?.roles?.includes("owner")) return null;
+  if (!ownerLike) return null;
   const run = (apply: boolean) => {
     setBusy(true);
     (apply ? applyLaunchAlign : previewLaunchAlign)(country, endsOn)

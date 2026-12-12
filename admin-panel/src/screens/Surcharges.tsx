@@ -24,7 +24,7 @@ import { Field, Select, Switch } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { useCountry } from "@/lib/country";
 import { day } from "@/lib/format";
-import { useSession } from "@/lib/session";
+import { useActsAsOwner } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
 
 const KIND_LABEL: Record<string, string> = {
@@ -55,8 +55,7 @@ function useFail() {
 
 export function SurchargesScreen() {
   const { country } = useCountry();
-  const { user } = useSession();
-  const isOwner = Boolean(user?.roles?.includes("owner"));
+  const isOwner = useActsAsOwner();
   const [data, setData] = useState<Surcharges | null>(null);
   const [rules, setRules] = useState<PricingRule[]>([]);
   const [cityId, setCityId] = useState<string>("");

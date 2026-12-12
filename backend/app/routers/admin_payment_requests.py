@@ -117,7 +117,7 @@ async def create_method(
     payload: AdminPaymentMethodCreate, admin: SettingsWriter, session: DbSession
 ) -> AdminPaymentMethodOut:
     provider = PayMethod(**payload.model_dump(mode="python"))
-    transfers.require_owner_for(provider, admin)
+    await transfers.require_owner_for(session, provider, admin)
     provider.fee_bearer = payload.fee_bearer.value
     _require_destination(provider)
     await _require_gateway_ready(session, provider)
@@ -146,7 +146,7 @@ async def update_method(
 ) -> AdminPaymentMethodOut:
     """**يُدقَّق كلُّ تغييرٍ بقبله وبعده** — ورقمُ الحساب أوّلُها."""
     provider = await payment_requests.get_provider(session, provider_id, for_update=True)
-    transfers.require_owner_for(provider, admin)
+    await transfers.require_owner_for(session, provider, admin)
     fields = payload.model_dump(exclude_unset=True)
     # **مخفيّةٌ بسببٍ مكتوب لا تُفعَّل من هنا** (SPEC §٨٧/١) — زرُّ «إعادة التشغيل» للمالك وحدَه
     payment_breaker.require_not_hidden(provider, enabling=bool(fields.get("enabled")) and not provider.enabled)
@@ -204,7 +204,7 @@ async def upload_method_qr(
 ) -> AdminPaymentMethodOut:
     """**يرفع صورةَ رمز QR للطريقة** — `PUT` لأنها إحلال، والقديمةُ تُحذف بعد الـcommit لا قبله (قاعدةُ رفع الوثائق)."""
     provider = await payment_requests.get_provider(session, provider_id, for_update=True)
-    transfers.require_owner_for(provider, admin)
+    await transfers.require_owner_for(session, provider, admin)
     stored = await storage.save(file, folder=str(provider.id))
     if stored.content_type not in _QR_TYPES:
         await storage.delete(stored.relative_path)
