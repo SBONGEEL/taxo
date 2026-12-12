@@ -40,7 +40,6 @@ from app.core.exceptions import (
     NotFound,
     RideAlreadyActive,
     UnconfirmedPaymentBlocked,
-    WomenServiceUnavailable,
 )
 from app.models.booking import RideBooking
 from app.models.enums import (
@@ -205,7 +204,8 @@ async def create(
             session, rider.country_code, FeatureKey.WOMEN_SERVICE_ENABLED
         )
     ):
-        raise WomenServiceUnavailable()
+        # **كالطلب الفوريّ** (قرارُ المالك ٢٠٢٦-١٢-١٢): الخدمةُ ليست «تعمل» ⇐ يُحجز لأيِّ كابتن، والتفضيلُ المحفوظُ باقٍ كما هو
+        preference = GenderPreference.ANY
 
     # تقديرٌ للعرض — **وفشلُه لا يمنع الحجز**: الأجرةُ تُحسب عند التنفيذ، وحجزٌ
     # يُرفض لأن مزوّدَ المسارات تعثّر لحظتَها رفضٌ لا سببَ له عند صاحبه

@@ -155,19 +155,19 @@ async def test_open_bookings_are_capped_per_rider(
     assert body["code"] == "booking_not_allowed"
 
 
-async def test_a_gendered_booking_is_refused_where_the_service_is_off(
+async def test_a_gendered_booking_goes_to_any_captain_where_the_service_is_not_on(
     client: AsyncClient, session_factory, jordan_settings
 ):
-    """**الرفضُ عند الحجز لا عند التنفيذ**: وعدٌ بكبتنةٍ في سوقٍ بلا خدمةٍ يُخلف
-    بعد أسبوع، والرفضُ الآن مفهومٌ ويترك لصاحبته خياراً.
+    """**كالطلب الفوريّ** (قرارُ المالك ٢٠٢٦-١٢-١٢): الخدمةُ ليست «تعمل» ⇐ يُحجز لأيِّ كابتن ولا يُرفض — كان الرفضُ يمنع
+    من حفظت «كابتنة» من الحجز البتّة. ولا وعدَ بكبتنةٍ: الحجزُ يُكتب «أيّ كابتن».
     """
     await enable_features(session_factory, "scheduled_rides_enabled")
     rider = await rider_session(client)
     status, body = await _book(
         client, rider["headers"], gender_preference="female"
     )
-    assert status == 409, body
-    assert body["code"] == "women_service_unavailable"
+    assert status == 201, body
+    assert body["gender_preference"] == "any"
 
 
 # ------------------------------------------------------------------ الإلغاء
