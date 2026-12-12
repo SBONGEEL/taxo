@@ -431,6 +431,11 @@ celery_app.conf.update(
             "task": "app.tasks.whatsapp.watch_whatsapp_session",
             "schedule": WHATSAPP_WATCH_INTERVAL_SECONDS,
         },
+        # **وصولُ الرموز نفسُه كلَّ دقيقة** (حادثةُ ٢٠٢٦-١٢-١٢): فشلٌ بلا نجاحٍ أكثرَ من خمس دقائق ⇐ تنبيهُ المالك، ومكتبةٌ تفشل ⇐ تُعاد
+        "watch-otp-delivery": {
+            "task": "app.tasks.whatsapp.watch_otp_delivery",
+            "schedule": WHATSAPP_WATCH_INTERVAL_SECONDS,
+        },
         # **محادثةُ الرحلة ومكالمتُها** (SPEC §٦٦): الحذفُ في موعده **يوميّاً** («بمهمّةٍ يوميّة» — التصميمُ المُقَرّ §١)، بعد كنس
         # الراكب الفعليّ بنصف ساعة فلا يتزاحمان. **والرنينُ الفائتُ كلَّ دقيقة**: المهلةُ ثلاثون ثانية، والحكمُ الكسولُ يسبق المهمّة
         "sweep-trip-comms": {
