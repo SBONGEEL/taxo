@@ -254,6 +254,50 @@ async def test_rider_offers_page_lists_board_offers_without_a_false_promise(
     assert item["on_accept"] is True and item["badge"] is False
 
 
+async def test_a_banner_tied_to_women_interest_hides_itself_when_the_service_turns_on(
+    client: AsyncClient, jordan_settings: None, admin_headers: dict
+) -> None:
+    """**إعلانُ «سجّلي اهتمامكِ» يتبع عرضَه** (طلبُ وكيل التسويق ١٢/١٢ وقرارُ المالك): يظهر والخدمةُ «قريباً»، **ويختفي وحدَه حين تعمل**،
+    ويعود إن رجعت «قريباً» — بلا كتابةٍ في القاعدة؛ واللوحةُ تقول لمَ هو محجوب. واللافتةُ غيرُ الموسومة لا تتأثّر، ومفتاحٌ مجهولٌ يُرفض."""
+    women = "/admin/offer-board/women-service"
+    banners = "/admin/settings/promo-banners"
+
+    async def set_state(state: str) -> None:
+        put = await client.put(women, params={"country_code": "JO"}, json={"state": state}, headers=admin_headers)
+        assert put.status_code == 200, put.text
+
+    await set_state("soon")
+    interest = _offer(await _board(client, admin_headers), board.WOMEN_INTEREST)
+    assert (await _patch(client, admin_headers, interest["id"], {"is_enabled": True})).status_code == 200
+
+    now = datetime.now(UTC)
+    window = {"starts_at": (now - timedelta(hours=1)).isoformat(), "ends_at": (now + timedelta(days=7)).isoformat()}
+    base = {"country_code": "JO", "audience": "all_riders", "link_kind": "internal", "link": "/offers", "is_active": True} | window
+    unknown = await client.post(banners, json=base | {"title": "x", "offer_key": "no_such_offer"}, headers=admin_headers)
+    assert unknown.status_code == 422, unknown.text
+    tied = await client.post(banners, json=base | {"title": "سجّلي اهتمامكِ", "offer_key": f" {board.WOMEN_INTEREST} "}, headers=admin_headers)
+    assert tied.status_code == 201, tied.text
+    assert tied.json()["offer_key"] == board.WOMEN_INTEREST
+    assert (await client.post(banners, json=base | {"title": "عاديّة"}, headers=admin_headers)).status_code == 201
+
+    rider = await rider_session(client)
+
+    async def titles() -> list[str]:
+        return sorted(row["title"] for row in (await client.get("/storefront", headers=rider["headers"])).json()["banners"])
+
+    async def reason() -> str | None:
+        rows = (await client.get(banners, params={"country": "JO"}, headers=admin_headers)).json()
+        return next(row for row in rows if row["id"] == tied.json()["id"])["blocked_reason"]
+
+    assert await titles() == sorted(["سجّلي اهتمامكِ", "عاديّة"])
+    assert await reason() is None
+    await set_state("on")
+    assert await titles() == ["عاديّة"]  # الخدمةُ تعمل ⇐ الإعلانُ يختفي وحدَه
+    assert "ليس «فعّالاً»" in (await reason() or "")
+    await set_state("soon")
+    assert await titles() == sorted(["سجّلي اهتمامكِ", "عاديّة"])  # رجعت «قريباً» ⇐ يعود
+
+
 # ===================================================================== مكافآتُ الكباتن
 
 

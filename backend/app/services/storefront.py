@@ -319,11 +319,34 @@ async def banners_for(
         )
         .order_by(PromoBanner.sort_order, PromoBanner.starts_at)
     )
-    return [
-        row
-        for row in rows
-        if _audience_matches(row.audience, role) and banner_is_ready(row)
-    ]
+    rows = [row for row in rows if _audience_matches(row.audience, role) and banner_is_ready(row)]
+    if not any(row.offer_key for row in rows):
+        return rows
+    live = await live_offer_keys(session, country)
+    return [row for row in rows if row.offer_key is None or row.offer_key in live]
+
+
+async def live_offer_keys(session: AsyncSession, country: CountryCode) -> set[str]:
+    """**عروضُ الدولة «الفعّالة» الآن** — من `offer_board.status_of` نفسِها، فلا شرطَ ثانٍ يفترق عن لوحة العروض.
+
+    عليها تُقاس اللافتةُ الموسومةُ بعرض (`PromoBanner.offer_key`، 0225): «سجّلي اهتمامكِ» فعّالٌ والخدمةُ «قريباً» وحدَها،
+    فإعلانُه يختفي وحدَه حين تعمل الخدمة (طلبُ وكيل التسويق ١٢/١٢ وقرارُ المالك) — ويعود إن رجعت «قريباً»، بلا كتابةٍ في القاعدة."""
+    from app.models.offer import Offer
+    from app.services import offer_board as board
+
+    women = await board.women_state(session, country)
+    rows = await session.scalars(select(Offer).where(Offer.country_code == country))
+    return {row.key for row in rows if board.status_of(row, women=women) == board.STATUS_ACTIVE}
+
+
+def require_offer_key(key: str | None) -> str | None:
+    """**مفتاحٌ من لوحة العروض أو لا شيء** — ومفتاحٌ مجهولٌ يُرفض، فلافتةٌ تتبع عرضاً لا وجودَ له لا تظهر أبداً ولا يعرف المشرفُ لمَ."""
+    from app.services import offer_board as board
+
+    key = (key or "").strip() or None
+    if key is not None and key not in board.DEFAULTS:
+        raise InvalidInput(f"العرض «{key}» ليس في لوحة العروض")
+    return key
 
 
 #: العنوانُ الذي تكتبه اللوحةُ عند «لافتة جديدة» — **مصدرُه واحد**

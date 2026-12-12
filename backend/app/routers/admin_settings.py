@@ -1317,12 +1317,19 @@ async def list_promo_banners(
     الصفّ، **ومصدرُه `banner_is_ready` نفسُها** — لا شرطٌ ثانٍ يفترق عنها.
     """
     out: list[AdminPromoBannerOut] = []
+    live: dict[CountryCode, set[str]] = {}
     for row in await storefront.list_banners(session, country=country):
         item = AdminPromoBannerOut.model_validate(row)
         if not storefront.banner_is_ready(row):
             item.blocked_reason = (
                 "لا تُعرض لأحد — لا عنوانَ ولا نصّ. اكتب لها عنواناً أو نصّاً."
             )
+        elif row.offer_key:
+            # **ومصدرُه `banners_for` نفسُها**: الموسومةُ بعرضٍ غيرِ فعّالٍ محجوبة — ويُقال لمَ، كي لا يظنّها المشرفُ تعمل
+            if row.country_code not in live:
+                live[row.country_code] = await storefront.live_offer_keys(session, row.country_code)
+            if row.offer_key not in live[row.country_code]:
+                item.blocked_reason = "محجوبةٌ الآن — العرضُ الذي تتبعه ليس «فعّالاً» في لوحة العروض، وتظهر وحدَها حين يصير فعّالاً."
         out.append(item)
     return out
 
@@ -1335,6 +1342,7 @@ async def create_promo_banner(
     storefront.require_icon(payload.icon)
     payload.link = storefront.require_banner_link(payload.link_kind, payload.link)
     payload.cta_label = (payload.cta_label or "").strip() or None
+    payload.offer_key = storefront.require_offer_key(payload.offer_key)
     banner = PromoBanner(**payload.model_dump())
     storefront.stamp_if_shown(banner)
     session.add(banner)
@@ -1369,6 +1377,8 @@ async def update_promo_banner(
         changes["link"] = link
     if "cta_label" in changes:
         changes["cta_label"] = (changes["cta_label"] or "").strip() or None
+    if "offer_key" in changes:
+        changes["offer_key"] = storefront.require_offer_key(changes["offer_key"])
     changed = _apply_updates(banner, changes)
     # **بعد التطبيق** — فإشعالُ لافتةٍ داخل نافذتها هو ما يُختم
     storefront.stamp_if_shown(banner)

@@ -192,6 +192,8 @@ class PromoBannerIn(BaseModel):
     link_kind: BannerLinkKind = BannerLinkKind.NONE
     link: str | None = Field(default=None, max_length=300)
     cta_label: str | None = Field(default=None, max_length=14)
+    #: العرضُ الذي تتبعه (مفتاحُ لوحة العروض) — فارغاً بلا ربط
+    offer_key: str | None = Field(default=None, max_length=40)
     is_active: bool = True
 
     _clean_headline = field_validator("headline")(_headline)
@@ -211,6 +213,7 @@ class PromoBannerPatch(BaseModel):
     link_kind: BannerLinkKind | None = None
     link: str | None = Field(default=None, max_length=300)
     cta_label: str | None = Field(default=None, max_length=14)
+    offer_key: str | None = Field(default=None, max_length=40)
     is_active: bool | None = None
 
     _clean_headline = field_validator("headline")(_headline)
@@ -238,6 +241,7 @@ class AdminPromoBannerOut(BaseModel):
     link_kind: BannerLinkKind
     link: str | None = None
     cta_label: str | None = None
+    offer_key: str | None = None
     is_active: bool
     #: **أوّلُ إشعالٍ داخل نافذتها** — و`null` مسوّدةٌ تُحذف
     first_shown_at: datetime | None = None

@@ -2682,6 +2682,10 @@ export interface PromoBannerRow {
   link: string | null;
   /** نصُّ لسان الزرّ (≤١٤) — و`null` «التفاصيل» (أو «قيّم الآن» لإعلان التقييم) */
   cta_label?: string | null;
+  /** **العرضُ الذي تتبعه** (مفتاحُ لوحة العروض، 0225): لا تظهر إلا والعرضُ «فعّال» — و`null` بلا ربط. */
+  offer_key?: string | null;
+  /** سببُ حجبها عن الناس — و`null` إن كانت تبلغهم. */
+  blocked_reason?: string | null;
   is_active: boolean;
   /** **أوّلُ إشعالٍ داخل نافذتها** — و`null` مسوّدةٌ تُحذف. */
   first_shown_at: string | null;
