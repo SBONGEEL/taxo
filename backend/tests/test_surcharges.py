@@ -150,7 +150,9 @@ async def test_peak_moves_by_its_step_to_its_cap_and_back(client: AsyncClient, s
     owner = await _owner_headers(session_factory)
     city = await _city(session_factory)
     await _country(client, owner, peak_enabled=True)
-    hours = [{"from": "00:00", "to": "23:59", "percent": "30"}]
+    # **اليومُ كلُّه نافذتين** (عطبُ CI 48873598661): «٠٠:٠٠ ⇐ ٢٣:٥٩» نهايتُها مستثناة، فتشغيلٌ يقع في الدقيقة الأخيرة من يوم المدينة
+    # (٢٠:٥٩Z في عمّان) يقرأ «لا ذروة» ويسقط — والثانيةُ تعبر منتصفَ الليل فلا دقيقةَ خارجهما
+    hours = [{"from": "00:00", "to": "12:00", "percent": "30"}, {"from": "12:00", "to": "00:00", "percent": "30"}]
     saved = await client.put(
         f"/admin/surcharges/cities/{city}",
         json={"peak_enabled": True, "peak_hours": hours, "peak_cap_percent": "20", "peak_step_percent": "5"},
@@ -167,7 +169,8 @@ async def test_peak_moves_by_its_step_to_its_cap_and_back(client: AsyncClient, s
     # **خطوةٌ خطوة، ثمّ السقفُ لا الثلاثون**
     assert seen == [Decimal(v) for v in ("5.00", "10.00", "15.00", "20.00", "20.00", "20.00")]
 
-    hours[0]["percent"] = "0"
+    for window in hours:
+        window["percent"] = "0"
     await client.put(
         f"/admin/surcharges/cities/{city}",
         json={"peak_enabled": True, "peak_hours": hours, "peak_cap_percent": "20", "peak_step_percent": "5"},
