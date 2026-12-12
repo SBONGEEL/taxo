@@ -73,13 +73,18 @@ async def test_codes_failing_over_five_minutes_alert_once_restart_the_library_an
     out = await wa_tasks._watch_delivery(NOW)
     assert out["alerted"] == ["LY"]
     assert out["restarted"] == ["baileys-legacy"]
-    assert [(k, c) for k, c, _ in alerts] == [("otp_channel_switch", "LY")]
+    # **«مرتبطة» وترفض** (أمرُ المالك ١٢/١٢، البند ٣): يُحكم بالإرسال لا بالحال — تُقال وتُخرَج من الدور
+    assert out["rejecting"] == ["baileys-legacy"]
+    assert await otp_channels.known_down(get_redis_client(), "wa:baileys-legacy")
+    assert [(k, c) for k, c, _ in alerts] == [("otp_channel_switch", "LY"), ("whatsapp_engine_down", None)]
     assert "7 دقيقة" in alerts[0][2] and "3 فشل" in alerts[0][2]
+    assert "ترفض الإرسال" in alerts[1][2]
 
     # **مرّةً لا كلَّ دقيقة**: لا تنبيهَ ثانٍ ولا إعادةَ ثانية داخل مهلتها
     again = await wa_tasks._watch_delivery(NOW + timedelta(seconds=30))
-    assert again == {"alerted": [], "restored": [], "restarted": []}
+    assert again == {"alerted": [], "restored": [], "restarted": [], "rejecting": []}
     assert gateway.restarted == ["baileys-legacy"]
+    assert len(alerts) == 2
 
     # أوّلُ رمزٍ يصل ⇐ «عادت تصل»
     await _at(0, "LY", "wa:baileys", sent=1)
@@ -96,7 +101,7 @@ async def test_a_short_blip_or_a_single_retry_is_not_an_outage(monkeypatch) -> N
     await _at(3, "LY", "wa:baileys", failed=2)  # ثلاثُ دقائق فقط
     await _at(9, "JO", "wa:baileys-legacy", failed=1)  # فشلٌ واحدٌ قديمٌ في دولةٍ أخرى ومكتبةٍ أخرى
     out = await wa_tasks._watch_delivery(NOW)
-    assert out == {"alerted": [], "restored": [], "restarted": []}
+    assert out == {"alerted": [], "restored": [], "restarted": [], "rejecting": []}
     assert alerts == [] and gateway.restarted == []
     await _flush()
 
@@ -111,6 +116,9 @@ async def test_a_library_waiting_for_a_qr_scan_is_not_restarted(monkeypatch) -> 
     out = await wa_tasks._watch_delivery(NOW)
     assert out["alerted"] == ["JO"]
     assert out["restarted"] == [] and gateway.restarted == []
+    # ليست «مرتبطة» فلا يُقال «ترفض» — `_watch_engines` قال «تنتظر رمزاً»؛ لكنها تُخرَج من الدور
+    assert out["rejecting"] == []
+    assert await otp_channels.known_down(get_redis_client(), "wa:wwebjs")
     assert alerts and alerts[0][0] == "otp_channel_switch"
     await _flush()
 
