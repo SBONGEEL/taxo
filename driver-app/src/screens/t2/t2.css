@@ -1218,3 +1218,14 @@ div.t2-srow { cursor: default; }
   color: var(--t2-text);
   cursor: pointer;
 }
+
+/* «المهامُّ والمكافآت» — لوحةُ العروض (١٢/١٢): رصيدُ الأيّام على البرتقاليّ والنصُّ داكنٌ دائماً */
+.t2-offers-days { display: flex; align-items: center; gap: 12px; background: var(--t2-accent, #f05a28); color: #14161a; border-radius: 18px; padding: 14px 16px; margin: 0 16px 12px; }
+.t2-offers-days > div { flex: 1; }
+.t2-offers-days .t2-icon { font-size: 36px; color: #14161a; }
+.t2-offers-k { font-size: 12px; font-weight: 600; color: #14161a; }
+.t2-offers-v { font-size: 26px; font-weight: 700; line-height: 1.2; color: #14161a; }
+.t2-offers-chip { margin-inline-start: 8px; font-size: 11px; }
+.t2-offers-earned { font-weight: 600; margin-top: 6px; }
+.t2-offers-consent { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; margin-top: 8px; }
+.t2-offers-consent span { flex: 1; }

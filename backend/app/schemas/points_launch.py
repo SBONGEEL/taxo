@@ -271,6 +271,15 @@ class RiderOfferItem(BaseModel):
     discount_type: str
     discount_value: str
     max_discount: str | None
+    # **لوحةُ العروض** (أمرُ المالك ١٢/١٢) — حقولٌ مضافةٌ لا تكسر تطبيقاً قديماً
+    key: str | None = None
+    subtitle: str | None = None
+    rules: str | None = None
+    ends_at: str | None = None
+    #: «الخصم يُطبَّق عند قبول كابتنٍ مشارك» — لا وعدَ قبل القبول (البند ٤)
+    on_accept: bool = False
+    #: عرضٌ بلا خصم (شارة، «سجّلي اهتمامكِ»)
+    badge: bool = False
 
 
 class RiderCouponItem(BaseModel):
@@ -290,6 +299,10 @@ class RiderOffersOut(BaseModel):
     free_cancel_seconds: int | None
     offers: list[RiderOfferItem]
     coupons: list[RiderCouponItem]
+    #: خدمةُ الكابتنة: `off` · `soon` · `on` — و«سجّلي اهتمامكِ» حين `soon`
+    women_service: str = "off"
+    women_interest_open: bool = False
+    women_interest_registered: bool = False
 
 
 class CaptainDiscountRow(BaseModel):

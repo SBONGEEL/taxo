@@ -40,6 +40,7 @@ import type { Ride } from "@/api/types";
 import { PaymentPicker, PAY_ICON_T2 } from "@/components/payment/PaymentPicker";
 import { DriverAvatar } from "@/components/ride/DriverAvatar";
 import { PauseNotice } from "@/components/ride/PauseNotice";
+import { RideOfferNoteT2, useRideOfferNote } from "@/components/ride/RideOfferNoteT2";
 import { StopProgress } from "@/components/ride/StopProgress";
 import { CANCELLABLE, shareRide, useTrackingSheet } from "@/components/ride/useTrackingSheet";
 import { useBubbleAction } from "@/lib/bubble-actions";
@@ -210,6 +211,9 @@ export function TrackingSheetT2({
   const hourly = ride.ride_type === "hourly";
   const clock = useHourlyClock(hourly ? ride.started_at : null, ride.hourly_hours);
   const prepaySwitch = useHourlyPrepaySwitch(ride, onChanged);
+  // **خصمُ العرض** (لوحةُ العروض ١٢/١٢، البند ٤) — معلَّقٌ حتى يقبل كابتنٌ مشارك، ويُقرأ ثانيةً مع كلِّ حال
+  const offerNote = useRideOfferNote(ride.id, ride.status);
+  const estimateShown = offerNote?.pending_until_accept && offerNote.fare_without ? offerNote.fare_without : ride.rider_estimate;
   // **المشوارُ الثابت** (§٦٣-ج/٦) — مدفوعةٌ من الاشتراك: **لا قناةَ تُعرض ولا تُبدَّل**، بل «مدفوعة من اشتراكك». ومن الصفّ
   const commute = ride.commute;
   const [pickingPay, setPickingPay] = useState(false);
@@ -328,7 +332,7 @@ export function TrackingSheetT2({
   // **وما يُقال حيّاً من بياناتٍ أو لا يُقال**: عددُ ما ترسمه الخريطةُ من سيارات، ودقائقُ أقرب كبتنٍ من `/rides/eta` حين تُحسب
   if (t.searching) {
     const nearestMinutes = searchEta.minutes?.[ride.vehicle_category] ?? null;
-    const price = ride.negotiation_offer ?? ride.rider_estimate;
+    const price = ride.negotiation_offer ?? estimateShown;
     const fromFull = pickupName.full ?? tr("نقطة الانطلاق");
     const toFull = hourly && noDestination(ride) ? tr("بلا وجهة — تقولها للكابتن") : (dropoffName.full ?? tr("الوجهة"));
     const stop = (which: "from" | "to", label: string, full: string, short: string | null) => (
@@ -386,6 +390,8 @@ export function TrackingSheetT2({
             </div>
           </div>
           {badges}
+          {/* **خصمُ العرض بلا وعد** (لوحةُ العروض ١٢/١٢، البند ٤) — يُطبَّق عند قبول كابتنٍ مشارك */}
+          <RideOfferNoteT2 note={offerNote} />
           {/* **ما يُقال حيّاً — من بياناتٍ أو لا يُقال** (§٦١-د/د): عددُ السيارات التي ترسمها الخريطةُ نفسُها، ودقائقُ أقرب كبتنٍ من فئتك
               حين يحسبها `/rides/eta`؛ وبلاهما «قد يستغرق دقيقتين» كما كانت الورقة تقول */}
           <div className="t2-srch-live" aria-live="polite">
@@ -525,7 +531,10 @@ export function TrackingSheetT2({
             {/* **التقديرُ كما سيدفعه** (`rider_estimate`، مراجعةُ المال البند ٨): **مطفأً `estimated_fare` حرفاً** — ما عرضه العدّادُ قبل
                 §٧٠، فلا انتظارَ ولا وقفاتٍ تدخله بلا إذن المالك؛ **ومشتعلاً المقدَّرةُ بعد الخصم المجمَّد مقرَّبةً** (SPEC §٧٠-ج/٤).
                 **والمشوارُ الثابتُ بسعره المجمَّد** — لا يُقرَّب (مدفوعٌ مع الاشتراك) */}
-            <div dir="ltr" className="t2-trk-stat-value">{formatAmount(ride.rider_estimate, ride.currency)}</div>
+            {/* **وخصمُ العرض المعلَّقُ لا يدخل التقدير** (لوحةُ العروض ١٢/١٢، البند ٤) — الرقمُ بلا خصمه من الخادم حتى يقبل كابتنٌ مشارك */}
+            <div dir="ltr" className="t2-trk-stat-value">
+              {formatAmount(estimateShown, ride.currency)}
+            </div>
             {/* **سعرُ المشوار مجمَّدٌ لا تقدير** (§٦٣-ج/٦) — دُفع مع الاشتراك */}
             <div className="t2-trk-stat-label">
               {currencyLabel(ride.currency)} {commute ? tr("من اشتراكك") : tr("تقديرياً")}

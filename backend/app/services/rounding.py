@@ -538,18 +538,18 @@ def ride_display_fare(ride: Ride, fare: Decimal) -> Decimal:
     return ride_fare_with_rounding(fare, _frozen_discounts(ride, fare), policy)
 
 
-def _frozen_discounts(ride: Ride, fare: Decimal) -> Decimal:
+def _frozen_discounts(ride: Ride, fare: Decimal, *, with_promo: bool = True) -> Decimal:
     """الخصمان (القسيمةُ والمشاركة) على أجرةٍ ما **بقاعدتيهما المجمَّدتين** — الدالّتان نفسُهما اللتان يُحسبان بهما عند الإنهاء."""
     from app.services import pricing, promo, sharing
 
     base = pricing.discountable(fare, ride.captain_fees_at_ride)
-    discounts = promo.discount_on_ride(ride, base)
+    discounts = promo.discount_on_ride(ride, base) if with_promo else Decimal("0.000")
     if ride.share_discount_percent_at_ride > 0:
         discounts += sharing.discount_on(base, ride.share_discount_percent_at_ride, ride.currency)
     return discounts
 
 
-def rider_estimate(ride: Ride) -> Decimal:
+def rider_estimate(ride: Ride, *, with_promo: bool = True) -> Decimal:
     """**ما يعرضه عدّادُ الراكب قبل الأجرة النهائيّة** (`RideOut.rider_estimate`) — مراجعةُ المال ٢٠٢٦-١٠-٠٩، البند ٨.
 
     - **مطفأً هو `estimated_fare` حرفاً** — ما عرضه العدّادُ قبل §٧٠، **فلا يتغيّر سلوكٌ بلا إذن المالك** (لا انتظارَ ولا وقفاتٍ
@@ -558,13 +558,15 @@ def rider_estimate(ride: Ride) -> Decimal:
       — مضاعفٌ للوحدة، وهو الرقمُ الذي سيدفعه نقداً أو من محفظته إن لم يتراكم انتظار. **ولا تُضاف الوقفاتُ والانتظارُ هنا**: العدّادُ
       لم يعرضها قبل §٧٠، وإضافتُها تغييرٌ في معناه لم يُقرّه المالك (مكتوبٌ في التقرير).
     - **ورحلةُ المشوار الثابت** سياستُها مطفأةٌ بالبناء (`frozen_policy`) فتُعرض بسعرها المجمَّد كما كانت.
+    - **و`with_promo=False`** (لوحةُ العروض ١٢/١٢، البند ٤): التقديرُ بلا خصم العرض — **ما يُعرض قبل قبول كابتنٍ مشارك**، فلا يرى
+      الراكبُ رقماً بعد خصمٍ قد يُرفع إن قبل كابتنٌ يدفع اشتراكَه (`offer_apply.rider_note`).
 
     **يُبنى حيث لا جلسة** (بثُّ المقبس) — فمن الرحلة وحدَها.
     """
     policy = frozen_policy(ride)
     if not policy.enabled:
         return ride.estimated_fare
-    rider = as_money(ride.estimated_fare - _frozen_discounts(ride, ride.estimated_fare))
+    rider = as_money(ride.estimated_fare - _frozen_discounts(ride, ride.estimated_fare, with_promo=with_promo))
     if rider <= 0:
         return ZERO
     return rounded(rider, policy)

@@ -116,6 +116,7 @@ const SettingsT2Screen = lazy(() =>
 const WomenModeT2Screen = lazy(() =>
   import("@/screens/t2/WomenModeT2").then((m) => ({ default: m.WomenModeT2Screen })),
 );
+const OffersT2Screen = lazy(() => import("@/screens/t2/OffersT2").then((m) => ({ default: m.OffersT2Screen })));
 const MissionsT2Screen = lazy(() =>
   import("@/screens/t2/MissionsT2").then((m) => ({ default: m.MissionsT2Screen })),
 );
@@ -997,6 +998,15 @@ export default function App() {
                           element={
                             <Guarded>
                               <SkinStoreT2Screen />
+                            </Guarded>
+                          }
+                        />
+                        {/* **«المهامُّ والمكافآت»** — عروضُ الكابتن من لوحة العروض (أمرُ المالك ١٢/١٢ الثالث) */}
+                        <Route
+                          path="/account/offers"
+                          element={
+                            <Guarded>
+                              <OffersT2Screen />
                             </Guarded>
                           }
                         />

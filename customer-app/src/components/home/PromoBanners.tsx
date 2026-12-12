@@ -30,6 +30,7 @@
  * واحدة — **ونقطةٌ واحدةٌ تحت لافتةٍ واحدةٍ تَعِد بثانيةٍ لا وجودَ لها**.
  */
 
+import { AppLauncher } from "@capacitor/app-launcher";
 import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
@@ -336,8 +337,10 @@ export function PromoBanners({
       void rateNow("board");
       return;
     }
-    // **الخارجيُّ يفتح في لسانٍ جديد** — ولا يُخرج الكبتنَ من شاشته
-    window.open(slide.banner.link!, "_blank", "noopener,noreferrer");
+    // **الخارجيُّ يخرج إلى النظام** (تطبيقُ الوجهة أو منتقي أندرويد) — من باب «تابعنا» نفسِه (`FollowUs`): `window.open("_blank")`
+    // داخل غلاف Capacitor لا يضمن الخروجَ إلى النظام. والويبُ (لا غلاف) يرجع إلى لسانٍ جديدٍ كما كان، فلا يُخرج أحداً من شاشته
+    const url = slide.banner.link!;
+    void AppLauncher.openUrl({ url }).catch(() => window.open(url, "_blank", "noopener,noreferrer"));
   };
 
   const frame = skin.frame;

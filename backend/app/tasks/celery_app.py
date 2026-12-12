@@ -89,6 +89,7 @@ celery_app = Celery(
         "app.tasks.weekly_digest",
         "app.tasks.quality",
         "app.tasks.founders",
+        "app.tasks.offers",
         "app.tasks.surcharges",
         "app.tasks.savings",
         "app.tasks.pickup_spots",
@@ -244,6 +245,11 @@ celery_app.conf.update(
         "send-weekly-digest": {
             "task": "app.tasks.weekly_digest.send_weekly_digest",
             "schedule": crontab(day_of_week="sat", hour=6, minute=0),
+        },
+        # **كابتنُ الأسبوع** (لوحةُ العروض ١٢/١٢) — الأحد 05:30 UTC = 08:30 عمّان، بعد أسبوعٍ (الأحد–السبت) انتهى
+        "offers-captain-of-week": {
+            "task": "app.tasks.offers.captain_of_week",
+            "schedule": crontab(day_of_week="sun", hour=5, minute=30),
         },
         "reconcile-gateways-daily": {
             "task": "app.tasks.payments.reconcile_gateways_daily",

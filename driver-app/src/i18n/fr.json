@@ -60,7 +60,6 @@
   "{0} مقعداً": "{0} places",
   "{0} نجوم": "{0} étoiles",
   "{0} ينتظرون تأكيدك": "{0} attendent votre confirmation",
-  "{0} يوماً": "{0} jours",
   "{0} — تفصل فيها الإدارة الآن.": "{0} — l’administration va trancher.",
   "{0} — قريباً": "{0} — bientôt",
   "{0} — مرجع الحوالة {1}": "{0} — référence du virement {1}",
@@ -2266,5 +2265,15 @@
   "قيد المتابعة": "En cours de suivi",
   "تمّ الرد": "Répondu",
   "ردّ الدعم:": "Réponse du support :",
-  "تابعنا": "Suivez-nous"
+  "تابعنا": "Suivez-nous",
+  "المهامُّ والمكافآت": "Missions et récompenses",
+  "تعذّر قراءة العروض": "Impossible de lire les offres",
+  "رصيدُ أيّامك المجّانيّة": "Vos jours gratuits",
+  "تُضاف إلى اشتراكك بعد {0}": "Ajoutés à votre abonnement après le {0}",
+  "لا عروضَ الآن.": "Aucune offre pour le moment.",
+  "أوافق أن أُعرض في «لك اليوم» إن اختِرت": "J'accepte d'apparaître dans « Pour vous » si je suis choisi",
+  "أوافق على الظهور في لك اليوم": "J'accepte d'apparaître dans Pour vous",
+  "أيّامٌ مجّانيّةٌ من عروض TAXO": "Jours gratuits grâce aux offres TAXO",
+  "نلتَ من هذا العرض: {0}": "Gagnés avec cette offre : {0}",
+  "لا أيّامَ بعد": "Aucun jour pour l'instant"
 }

@@ -88,6 +88,7 @@ const NotificationTemplatesScreen = lazy(() =>
 const CaptainsScreen = lazy(() =>
   import("@/screens/Captains").then((m) => ({ default: m.CaptainsScreen })),
 );
+const OfferBoardScreen = lazy(() => import("@/screens/OfferBoard").then((m) => ({ default: m.OfferBoardScreen })));
 const MarketingBannersScreen = lazy(() =>
   import("@/screens/Marketing").then((m) => ({ default: m.MarketingBannersScreen })),
 );
@@ -971,6 +972,15 @@ export default function App() {
                   <Route path="/drivers/review" element={<Navigate to="/drivers?tab=review" replace />} />
                   {/* **قسمُ «التسويق»** (البند ١٢) — يبدأ بلسانه الأوّل */}
                   <Route path="/marketing" element={<Navigate to="/campaigns" replace />} />
+                  {/* **«العروض»** — لوحةُ عروض الركّاب والكباتن (أمرُ المالك ٢٠٢٦-١٢-١٢ الثالث) */}
+                  <Route
+                    path="/marketing/offers"
+                    element={
+                      <Guarded>
+                        <OfferBoardScreen />
+                      </Guarded>
+                    }
+                  />
                   <Route
                     path="/marketing/banners"
                     element={

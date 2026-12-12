@@ -4,7 +4,7 @@
  * يستدعيها أحد تُصدّق نفسها ثم تُكتشف خاطئةً حين تُستعمل أول مرة.
  */
 
-import type { MyCommitment, MyLaunchCampaign, MyOfferDiscounts } from "@/api/types";
+import type { CaptainOffers, MyCommitment, MyLaunchCampaign, MyOfferDiscounts } from "@/api/types";
 export type { MyCommitment, MyLaunchCampaign, MyOfferDiscounts };
 import type { RouteStep } from "@/lib/next-instruction";
 import type { WeeklyDigest } from "@/api/types";
@@ -1342,3 +1342,11 @@ export interface PublicSocialLink {
 /** **فارغةٌ ⇐ لا قسمَ «تابعنا»** — بابٌ عامٌّ بلا جلسة، فكلُّ ما فيه منشورٌ أصلاً */
 export const socialLinks = (country: CountryCode, app: "rider" | "captain") =>
   api.get<{ links: PublicSocialLink[] }>("/social-links", { query: { country_code: country, app }, anonymous: true });
+
+// ===================================================================== لوحةُ العروض (أمرُ المالك ٢٠٢٦-١٢-١٢ الثالث)
+
+/** **عروضُ الكابتن وتقدّمُه** والأيّامُ المستحقّة (تُضاف إلى اشتراكه بعد ٣١/١/٢٠٢٧) */
+export const getMyCaptainOffers = () => api.get<CaptainOffers>("/drivers/me/offers");
+/** **موافقتُه على الظهور «كابتنَ الأسبوع»** في «لك اليوم» */
+export const setSpotlightConsent = (consent: boolean) =>
+  api.put<{ spotlight_consent: boolean }>(`/drivers/me/offers/spotlight?consent=${consent}`, {});

@@ -7,6 +7,7 @@
 import type {
   AdminAppInfo,
   LaunchGift,
+  BoardOffer, CaptainInvitesRow, OfferLogRow, OffersBoard, WomenServiceState,
   StaffDevice, CommitmentRule, CommitmentReportRow, DutyDayAdmin, LaunchCampaignAdmin, LaunchAlignPlan, LaunchGrantRow, RiderPerks, PartnerCoupon, CaptainDiscounts,
   LiveHeatCell,
   LiveHeatLayer,
@@ -3614,3 +3615,15 @@ export const reorderSocialLinks = (body: { country_code: import("@/api/types").C
 
 export const listSocialLinkLog = () =>
   api.get<{ entries: import("@/api/types").SocialLinkLogEntry[] }>("/admin/social-links/log");
+
+// ===================================================================== لوحةُ العروض (أمرُ المالك ٢٠٢٦-١٢-١٢ الثالث)
+
+export const getOffersBoard = (country: CountryCode) =>
+  api.get<OffersBoard>(`/admin/offer-board?country_code=${country}`);
+export const updateBoardOffer = (id: string, payload: Record<string, unknown>) =>
+  api.patch<BoardOffer>(`/admin/offer-board/${id}`, payload);
+export const getBoardOfferLog = (id: string) => api.get<OfferLogRow[]>(`/admin/offer-board/${id}/log`);
+export const setWomenServiceState = (country: CountryCode, state: WomenServiceState) =>
+  api.put<{ state: WomenServiceState }>(`/admin/offer-board/women-service?country_code=${country}`, { state });
+export const getCaptainInvites = (country: CountryCode) =>
+  api.get<CaptainInvitesRow[]>(`/admin/offer-board/captain-invites?country_code=${country}`);

@@ -115,6 +115,8 @@ async def auto_apply(session: AsyncSession, *, ride: Ride, rider: User) -> Promo
             RiderOfferEntitlement.rider_id == rider.id,
             RiderOfferEntitlement.used_ride_id.is_(None),
             PromoCode.is_active.is_(True),
+            # استحقاقاتُ لوحة العروض (رموزُها `code`) يقرؤها `offer_apply` بشروطها ومن يتحمّلها — لا هذا الباب
+            PromoCode.kind != KIND_CODE,
         )
         .order_by(RiderOfferEntitlement.created_at)
         .limit(1)
@@ -159,7 +161,11 @@ async def bearer_for(session: AsyncSession, *, ride: Ride, driver: Driver) -> st
 
 
 async def freeze_bearer(session: AsyncSession, *, ride: Ride, driver: Driver) -> None:
-    """**يُجمَّد عند القبول تحت قفل صفِّ الرحلة** (`rides._take`)."""
+    """**يُجمَّد عند القبول تحت قفل صفِّ الرحلة** (`rides._take`) — وعرضُ لوحة العروض بقاعدته (`offer_apply`)."""
+    from app.services import offer_apply
+
+    if await offer_apply.freeze_bearer(session, ride=ride, driver=driver):
+        return
     ride.discount_bearer = await bearer_for(session, ride=ride, driver=driver)
 
 
@@ -173,6 +179,11 @@ async def offer_card(session: AsyncSession, *, ride: Ride, driver_id: uuid.UUID)
     driver = await session.get(Driver, driver_id)
     if driver is None:
         return None
+    from app.services import offer_apply
+
+    card = await offer_apply.offer_card(session, ride=ride, driver=driver)
+    if card is not False:
+        return card
     promo = await session.get(PromoCode, ride.promo_code_id)
     base = pricing.discountable(ride.estimated_fare, ride.captain_fees_at_ride)
     discount = promo_service.discount_on_ride(ride, base)
@@ -202,7 +213,11 @@ async def on_completed(session: AsyncSession, ride: Ride) -> None:
     """**نقاطُ خصم الافتتاح للكبتن، واستحقاقُ الداعي عند أوّل رحلةٍ للصديق** — لا مال."""
     from app.models.referral import Referral
 
-    from app.services import commitment
+    from app.services import commitment, offer_apply, offer_rewards
+
+    # **لوحةُ العروض**: استحقاقُ الداعي، ومكافآتُ الكباتن (أيّامٌ تُسجَّل منحاً — لا مال)
+    await offer_apply.on_referral_completed(session, ride)
+    await offer_rewards.on_ride_completed(session, ride)
 
     if ride.promo_code_id is not None:
         promo = await session.get(PromoCode, ride.promo_code_id)
@@ -317,7 +332,12 @@ async def free_cancel_applies(session: AsyncSession, ride: Ride, now: datetime |
 
 
 async def is_premium(session: AsyncSession, rider: User) -> bool:
-    """**«راكب مميز»** بعد عددِ رحلاتٍ مكتملةٍ يضعه المالك — فارغٌ = مطفأ."""
+    """**«راكب مميز»** بعد عددِ رحلاتٍ مكتملةٍ يضعه المالك — فارغٌ = مطفأ. **وعرضُ لوحة العروض يعلو حين يشتعل** (N مشواراً بلا إلغاء)."""
+    from app.services import offer_view
+
+    board_says = await offer_view.is_distinguished(session, rider)
+    if board_says is not None:
+        return board_says
     row = await perks(session, rider.country_code)
     if row.premium_after_rides is None:
         return False
@@ -407,6 +427,9 @@ class RiderOffersView:
     free_cancel_seconds: int | None
     offers: list[dict]
     coupons: list[dict]
+    women_service: str = "off"
+    women_interest_open: bool = False
+    women_interest_registered: bool = False
 
 
 async def rider_view(session: AsyncSession, rider: User) -> RiderOffersView:
@@ -441,8 +464,15 @@ async def rider_view(session: AsyncSession, rider: User) -> RiderOffersView:
         }
         for row in await list_coupons(session, rider.country_code, live_only=True)
     ]
+    from app.services import offer_view
+
+    board_offers, women = await offer_view.rider_items(session, rider, completed=completed)
+    offers.extend(board_offers)
     return RiderOffersView(
-        premium=perk.premium_after_rides is not None and completed >= perk.premium_after_rides,
+        women_service=women["state"],
+        women_interest_open=women["open"],
+        women_interest_registered=women["registered"],
+        premium=await is_premium(session, rider),
         premium_after_rides=perk.premium_after_rides,
         completed_rides=completed,
         free_cancel_seconds=perk.free_cancel_seconds,
