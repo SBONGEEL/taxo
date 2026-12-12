@@ -227,14 +227,49 @@ def _stats_key(day: datetime) -> str:
     return f"otp:stats:{day:%Y-%m-%d}"
 
 
+def _minute_key(moment: datetime) -> str:
+    return f"otp:min:{moment:%Y%m%d%H%M}"
+
+
+#: عمرُ عدّاد الدقيقة — يكفي نافذةَ المراقبة (`tasks/whatsapp.watch_otp_delivery`) وما يزيد
+_MINUTE_TTL = 2 * 3600
+
+
 async def count(redis: Redis, country: CountryCode | None, channel: str, *, ok: bool) -> None:
     field = f"{country.value if country else 'XX'}|{channel}|{'sent' if ok else 'failed'}"
-    key = _stats_key(datetime.now(UTC))
+    now = datetime.now(UTC)
+    key = _stats_key(now)
     try:
         await redis.hincrby(key, field, 1)
         await redis.expire(key, _STATS_TTL)
+        # **وعدّادُ الدقيقة** (حادثةُ ٢٠٢٦-١٢-١٢): اليوميُّ لا يقول «منذ متى لا يصل رمز» — وعليه تقيس المراقبةُ ما بعد الخمس دقائق
+        minute = _minute_key(now)
+        await redis.hincrby(minute, field, 1)
+        await redis.expire(minute, _MINUTE_TTL)
     except Exception:  # pragma: no cover - عدٌّ فاشلٌ لا يُسقط رمزاً
         logger.warning("تعذّر عدُّ قناة الرمز %s", field)
+
+
+async def by_minute(
+    redis: Redis, *, minutes: int, now: datetime | None = None
+) -> list[tuple[datetime, dict[str, dict[str, dict[str, int]]]]]:
+    """آخرُ `minutes` دقيقةً من الأقدم إلى الأحدث: `[(الدقيقة، {الدولة: {القناة: {"sent", "failed"}}})]` — **عددٌ لا محتوى**."""
+    moment = (now or datetime.now(UTC)).replace(second=0, microsecond=0)
+    out: list[tuple[datetime, dict[str, dict[str, dict[str, int]]]]] = []
+    for back in range(minutes - 1, -1, -1):
+        at = moment - timedelta(minutes=back)
+        buckets: dict[str, dict[str, dict[str, int]]] = {}
+        try:
+            raw = await redis.hgetall(_minute_key(at))
+        except Exception:  # pragma: no cover
+            raw = {}
+        for key, value in (raw or {}).items():
+            field = key.decode() if isinstance(key, bytes) else str(key)
+            country, channel, kind = field.split("|", 2)
+            bucket = buckets.setdefault(country, {}).setdefault(channel, {"sent": 0, "failed": 0})
+            bucket[kind] = bucket.get(kind, 0) + int(value)
+        out.append((at, buckets))
+    return out
 
 
 async def stats(redis: Redis, country: CountryCode, days: int) -> dict[str, dict[str, int]]:

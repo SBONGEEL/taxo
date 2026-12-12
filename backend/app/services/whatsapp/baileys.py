@@ -349,6 +349,14 @@ class BaileysGatewayProvider:
             raise WhatsAppError(str(body.get("error") or f"HTTP {status}"))
         return body
 
+    async def session_restart_engine(self, engine: str) -> dict:
+        """**إيقافُ مكتبةٍ بعينها وتشغيلُها** (`POST /restart` بمحرّكها) — لا فصلَ ولا مسحَ لجلستها ولا حذف؛ تبدأ من ملفّات ربطها نفسِها.
+        تطلبه مراقبةُ الرموز (`tasks/whatsapp.watch_otp_delivery`) لمكتبةٍ مرتبطةٍ تفشل في الإرسال (حادثةُ ٢٠٢٦-١٢-١٢)."""
+        status, body = await self._call("POST", "/restart", json={"engine": engine})
+        if status != 200:
+            raise WhatsAppError(str(body.get("error") or f"HTTP {status}"))
+        return body
+
     async def session_order(self, order: list[str]) -> dict:
         status, body = await self._call("POST", "/order", json={"order": order})
         if status != 200:

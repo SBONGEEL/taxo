@@ -162,3 +162,128 @@ async def _watch_engines(session, redis, engines: list[dict]) -> list[str]:
 @celery_app.task(name="app.tasks.whatsapp.watch_whatsapp_session")
 def watch_whatsapp_session() -> str:
     return run_async(_watch())
+
+
+# ═════════════════════════════════════════ مراقبةُ وصول الرموز (حادثةُ ٢٠٢٦-١٢-١٢)
+#
+# **المكتبةُ قالت «مرتبطة» والرموزُ لا تخرج**: Baileys 6 ردّت `bad-request` على كلِّ رمزٍ في ليبيا ثماني ساعات، والجلسةُ عند المراقبة
+# فوق `linked` فلم يُقَل شيء — الحالُ ليست الوصول. فهذه تقيس **الوصولَ نفسَه** من عدّادات الدقيقة (`otp_channels.by_minute`):
+#
+# - **دولةٌ تفشل رموزُها أكثرَ من خمس دقائق بلا نجاحٍ واحد** ⇐ تنبيهُ المالك (تطبيقُ المشرف على هاتفه بقناته العاجلة، والبريد) مرّةً،
+#   **وعودتُها تُقال** بأوّل رمزٍ يصل.
+# - **مكتبةٌ تفشل مراراً بلا نجاح** ⇐ تُوقَف وتُشغَّل (`POST /restart` بمحرّكها، لا فصلَ ولا مسح) مرّةً كلَّ عشر دقائق — **إلا** ما ينتظر
+#   إنساناً (رمزَ ربط): إعادتُه لا تُصلحه، و`_watch_engines` قالها للمالك.
+# - **وأقفالُ Chromium العالقة** تمسحها البوّابةُ نفسُها عند كلِّ بدءٍ للمكتبة (`whatsapp-gateway/src/wwebjs.js`) — فالإعادةُ هنا تمسحها أيضاً.
+
+DELIVERY_WINDOW_MINUTES = 15
+#: «أكثرُ من خمس دقائق»: أقدمُ فشلٍ بلا نجاحٍ بعده عمرُه خمسُ دقائقَ فأكثر
+DELIVERY_FAILING_MINUTES = 5
+#: ومعه فشلان على الأقلّ — رقمٌ واحدٌ يعيد المحاولةَ مرّةً ليس انقطاعاً
+DELIVERY_MIN_FAILURES = 2
+#: مكتبةٌ تُعاد بعد ثلاث إخفاقاتٍ بلا نجاحٍ في النافذة
+RESTART_MIN_FAILURES = 3
+RESTART_COOLDOWN_SECONDS = 600
+DELIVERY_ALERT_KEY = "otp:delivery:alerted:{}"
+RESTART_KEY = "otp:delivery:restarted:{}"
+#: حالاتُ مكتبةٍ تنتظر إنساناً — لا تُعاد آليّاً
+_HUMAN_STATES = ("awaiting_qr",)
+
+
+def _failing_since(series: list[tuple], pick) -> tuple[object, int] | None:
+    """أقدمُ دقيقةِ فشلٍ **لا نجاحَ بعدها**، وعددُ الإخفاقات منذها — و`None` إن نجح شيءٌ بعد آخر فشل أو لم يفشل شيء."""
+    start = None
+    failed = 0
+    for at, buckets in series:
+        sent, lost = pick(buckets)
+        if sent:
+            start, failed = None, 0
+            continue
+        if lost:
+            if start is None:
+                start = at
+            failed += lost
+    return (start, failed) if start is not None else None
+
+
+async def _watch_delivery(now=None) -> dict[str, list[str]]:
+    from datetime import UTC, datetime, timedelta
+
+    from app.models.enums import CountryCode
+    from app.services import otp_channels
+
+    moment = now or datetime.now(UTC)
+    redis = get_redis_client()
+    series = await otp_channels.by_minute(redis, minutes=DELIVERY_WINDOW_MINUTES, now=moment)
+    countries = sorted({c for _, buckets in series for c in buckets})
+    engines = sorted(
+        {ch for _, buckets in series for per in buckets.values() for ch in per if ch.startswith(otp_channels.WA_PREFIX)}
+        - {"wa:auto"}
+    )
+    out: dict[str, list[str]] = {"alerted": [], "restored": [], "restarted": []}
+    async with SessionLocal() as session:
+        for code in countries:
+            def pick(buckets, code=code):
+                per = buckets.get(code, {})
+                return sum(v["sent"] for v in per.values()), sum(v["failed"] for v in per.values())
+
+            failing = _failing_since(series, pick)
+            last_sent = any(pick(buckets)[0] for _, buckets in series)
+            try:
+                country = CountryCode(code)
+            except ValueError:
+                country = None
+            key = DELIVERY_ALERT_KEY.format(code)
+            if failing is not None:
+                start, failed = failing
+                if failed >= DELIVERY_MIN_FAILURES and moment - start >= timedelta(minutes=DELIVERY_FAILING_MINUTES):
+                    if await redis.set(key, start.isoformat(), nx=True, ex=24 * 3600):
+                        minutes = int((moment - start).total_seconds() // 60)
+                        await otp_channels.alert(
+                            session, "otp_channel_switch", country,
+                            f"رموزُ التحقّق لا تصل في {code} منذ {minutes} دقيقة ({failed} فشل، صفرُ نجاح) — افتح «قنوات رمز التحقّق»",
+                        )
+                        out["alerted"].append(code)
+            elif last_sent and await redis.delete(key):
+                await otp_channels.alert(session, "otp_channel_restored", country, f"رموزُ التحقّق عادت تصل في {code}")
+                out["restored"].append(code)
+
+        if engines:
+            from app.services.whatsapp import session as whatsapp_session
+
+            provider = await whatsapp_session._provider(session)  # noqa: SLF001 - القارئُ الوحيدُ لعقد البوّابة
+            states: dict[str, dict] = {}
+            if provider is not None:
+                try:
+                    states = {str(e.get("id")): e for e in (await provider.session_engines()).get("available") or []}
+                except Exception:  # pragma: no cover - بوّابةٌ لا تُبلغ: `_watch` يقولها
+                    states = {}
+            for channel in engines:
+                name = channel[len(otp_channels.WA_PREFIX):]
+
+                def pick_engine(buckets, channel=channel):
+                    sent = sum(per.get(channel, {}).get("sent", 0) for per in buckets.values())
+                    lost = sum(per.get(channel, {}).get("failed", 0) for per in buckets.values())
+                    return sent, lost
+
+                failing = _failing_since(series, pick_engine)
+                if provider is None or failing is None or failing[1] < RESTART_MIN_FAILURES:
+                    continue
+                engine = states.get(name) or {}
+                if not engine.get("enabled", True) or engine.get("state") in _HUMAN_STATES or engine.get("needs_human"):
+                    continue
+                if not await redis.set(RESTART_KEY.format(name), "1", nx=True, ex=RESTART_COOLDOWN_SECONDS):
+                    continue
+                try:
+                    await provider.session_restart_engine(name)
+                except Exception:
+                    logger.warning("تعذّرت إعادةُ مكتبة واتساب %s", name, exc_info=True)
+                    continue
+                logger.warning("أُعيدت مكتبةُ واتساب %s بعد %s إخفاقاتٍ بلا نجاح", name, failing[1])
+                out["restarted"].append(name)
+        await session.commit()
+    return out
+
+
+@celery_app.task(name="app.tasks.whatsapp.watch_otp_delivery")
+def watch_otp_delivery() -> dict[str, list[str]]:
+    return run_async(_watch_delivery())
