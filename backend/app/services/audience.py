@@ -64,18 +64,12 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _required_ok_count():
-    from app.models.driver import REQUIRED_DOCUMENT_TYPES
+def _documents_missing():
+    """«وثائقُه ناقصة» — **من إعداد «متطلّبات الوثائق» لكلِّ دولةٍ وفئة** (عطبُ ١٢/١٢: كان يعدّ القائمةَ الثابتة)، وتعريفُ «الموجود»
+    نفسُه في اللوحة والتذكير: ما قُبل أو ينتظر."""
+    from app.services import document_requirements
 
-    return (
-        select(func.count(func.distinct(DriverDocument.doc_type)))
-        .where(
-            DriverDocument.driver_id == Driver.id,
-            DriverDocument.doc_type.in_(REQUIRED_DOCUMENT_TYPES),
-            DriverDocument.review_status != DocumentReviewStatus.REJECTED,
-        )
-        .scalar_subquery()
-    ), len(REQUIRED_DOCUMENT_TYPES)
+    return document_requirements.missing_sql()
 
 
 def statement(f: AudienceFilter):
@@ -129,8 +123,8 @@ def statement(f: AudienceFilter):
                 )
             )
         elif f.documents in ("incomplete", "complete"):
-            have, need = _required_ok_count()
-            stmt = stmt.where(have < need if f.documents == "incomplete" else have >= need)
+            missing = _documents_missing()
+            stmt = stmt.where(missing if f.documents == "incomplete" else ~missing)
         if f.subscription:
             now = _now()
             live = exists().where(

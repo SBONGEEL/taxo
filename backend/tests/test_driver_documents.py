@@ -700,3 +700,54 @@ def test_every_document_type_has_an_arabic_label() -> None:
     missing = [doc for doc in DocumentType if doc not in DOCUMENT_TYPE_LABEL]
     assert not missing, f"أنواعٌ بلا تسمية عربية: {[d.value for d in missing]}"
     assert all(label_for(doc) != doc.value for doc in DocumentType)
+
+
+async def test_every_view_and_download_is_logged_and_download_is_for_reviewers(
+    client: AsyncClient, admin_headers: dict, support_headers: dict, session_factory
+) -> None:
+    """**أمرُ المالك ١٢/١٢، البند ٧**: التنزيلُ يحفظ ملفّاً باسمٍ يُعرف به وبجودته الأصليّة، **لمن يراجع الوثائق وحدَه**، وكلُّ عرضٍ
+    وتنزيلٍ قيدٌ في السجلّ — من ومتى وأيُّ وثيقة."""
+    import uuid
+
+    from sqlalchemy import func
+
+    from app.models.audit import AdminAuditLog
+
+    body = await register(client, DRIVER)
+    driver = await _driver_row(session_factory, "+962792222222")
+    document = await upload_document(client, auth(body))
+    base = f"/admin/drivers/{driver.id}/documents/{document['id']}"
+
+    thumb = await client.get(f"{base}/file", params={"purpose": "thumb"}, headers=support_headers)
+    assert thumb.status_code == 200 and thumb.headers["content-disposition"].startswith("inline")
+
+    opened = await client.post(f"{base}/viewed", headers=support_headers)
+    assert opened.status_code == 204, opened.text
+
+    saved = await client.get(f"{base}/download", headers=admin_headers)
+    assert saved.status_code == 200, saved.text
+    assert saved.content == PNG_BYTES
+    assert saved.headers["content-disposition"] == (
+        f'attachment; filename="TAXO-captain-{str(driver.id)[:8]}-driving-license.png"'
+    )
+    assert saved.headers["cache-control"] == "private, no-store"
+
+    # **الدعمُ يعرض ولا يحفظ**
+    assert (await client.get(f"{base}/download", headers=support_headers)).status_code == 403
+
+    async with session_factory() as session:
+        modes = sorted(
+            (row.details["mode"], row.details["doc_type"])
+            for row in await session.scalars(
+                select(AdminAuditLog).where(
+                    AdminAuditLog.entity_type == "driver_document_file",
+                    AdminAuditLog.entity_id == uuid.UUID(document["id"]),
+                )
+            )
+        )
+        assert modes == [("download", "driving_license"), ("thumb", "driving_license"), ("view", "driving_license")]
+        assert await session.scalar(
+            select(func.count()).select_from(AdminAuditLog).where(
+                AdminAuditLog.entity_type == "driver_document_file", AdminAuditLog.actor_id.is_(None)
+            )
+        ) == 0

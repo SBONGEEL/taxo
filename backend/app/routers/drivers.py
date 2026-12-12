@@ -536,7 +536,19 @@ async def list_my_documents(
         # **المطلوبُ لهذا الكبتن لا للجميع** (البند ٥٢): المُعفاةُ من
         # الصورة الشخصية لا تُعرض لها في قائمة ما يلزمها
         required=list(await documents_service.required_for(session, driver.id)),
+        hidden=await _hidden_documents(session, driver),
     )
+
+
+async def _hidden_documents(session, driver) -> list:
+    """ما أخفاه المالكُ في دولة الكابتن (أمرُ ١٢/١٢) — `document_requirements.hidden_for`."""
+    from sqlalchemy import select as _select
+
+    from app.models.user import User as _User
+    from app.services import document_requirements
+
+    country = await session.scalar(_select(_User.country_code).where(_User.id == driver.user_id))
+    return await document_requirements.hidden_for(session, country=country, driver_id=driver.id)
 
 
 @router.put(
@@ -645,20 +657,24 @@ async def delete_my_photo(driver: CurrentDriver, session: DbSession) -> Response
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-def document_response(document: DriverDocument) -> FileResponse:
+def document_response(document: DriverDocument, *, attachment_name: str | None = None) -> FileResponse:
     """ردٌّ واحد لمسارَي التحميل — الكبتن واللوحة — بنفس الترويسات.
 
     `nosniff` لأننا نخدم ملفاً رفعه مستخدم: بغيره قد يخمّن متصفحٌ نوعاً
     أخطر مما استنتجناه. و`no-store` لأن المستند وثيقةُ هوية لا صفحةُ عرض.
+    و`attachment_name` **للتنزيل من اللوحة وحدَه** (أمرُ المالك ١٢/١٢، البند ٧): ملفٌّ يُحفظ باسمٍ يُعرف به، بجودته الأصليّة.
     """
     path = storage.resolve(document.file_path)
+    disposition = (
+        f'attachment; filename="{attachment_name}{path.suffix}"'
+        if attachment_name
+        else f'inline; filename="{document.doc_type.value}{path.suffix}"'
+    )
     return FileResponse(
         path,
         media_type=document.content_type,
         headers={
-            "Content-Disposition": (
-                f'inline; filename="{document.doc_type.value}{path.suffix}"'
-            ),
+            "Content-Disposition": disposition,
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
         },

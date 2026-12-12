@@ -765,8 +765,9 @@ async def publish_document_review(
     if approved:
         title, body = "اعتُمد مستندك", f"{label}: مقبولة"
     else:
-        title = "رُفض مستندك"
-        body = f"{label}: {document.review_note or 'أعد رفعها بصورة أوضح'}"
+        # **كما في اللوحة المعتمدة** (أمرُ ١٢/١٢، البند ٤): العنوانُ يسمّي الوثيقة، والنصُّ سببُها كما كتبه المشرف ثمّ طريقُ إعادتها
+        title = f"رُفضت {label}"
+        body = f"{document.review_note or 'الصورةُ غيرُ واضحة'} — أعد رفعها من «وثائقي»"
 
     await _safe_notify(
         session,

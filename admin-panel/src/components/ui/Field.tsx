@@ -204,6 +204,42 @@ export function Switch({
   );
 }
 
+/** **مفتاحٌ مسمّى** (أمرُ المالك ٢٠٢٦-١٢-١٢، البند ٨ — اللوحةُ المعتمدة): **الاسمُ مرئيٌّ، وما يتحكّم فيه مكتوب، والحالُ نصّاً**
+ *  («يعمل» بالجمر · «مطفأ»)، والمفتاحُ نفسُه بجانبها. **العطبُ الذي أنشأه**: صفحةُ «متطلّبات الوثائق» على الهاتف عمودُ مفاتيحَ بلا كلمة —
+ *  `Switch` يرسم المقبضَ وحدَه واسمُه في `aria-label`. **فما يحتاج اسماً على الشاشة يُكتب بهذا لا بـ`Switch` عارياً.** */
+export function SwitchRow({
+  label,
+  hint,
+  checked,
+  onChange,
+  disabled,
+  compact,
+  ariaLabel,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  disabled?: boolean;
+  /** سطرٌ واحدٌ داخل بطاقة — بلا شرح */
+  compact?: boolean;
+  /** ما يُنطق إن كان الاسمُ المرئيُّ أقصرَ من أن يُفهم وحدَه */
+  ariaLabel?: string;
+}) {
+  return (
+    <div className={["ad-swrow", compact ? "compact" : null].filter(Boolean).join(" ")}>
+      <span className="ad-swrow-text">
+        <span className="ad-swrow-label">{label}</span>
+        {hint ? <span className="ad-swrow-hint">{hint}</span> : null}
+      </span>
+      <span className={["ad-swrow-state", checked ? "on" : null].filter(Boolean).join(" ")} aria-hidden="true">
+        {checked ? "يعمل" : "مطفأ"}
+      </span>
+      <Switch label={ariaLabel ?? label} checked={checked} onChange={onChange} disabled={disabled} />
+    </div>
+  );
+}
+
 export function Checkbox({
   checked,
   onChange,

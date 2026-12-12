@@ -33,7 +33,7 @@ class CategoryOption(BaseModel):
 class RequirementRow(BaseModel):
     category: str
     doc_type: DocumentType
-    mode: Literal["required", "optional"]
+    mode: Literal["required", "optional", "hidden"]
 
 
 class RequirementsOut(BaseModel):
@@ -50,7 +50,7 @@ class RequirementIn(BaseModel):
     category: str = ALL_CATEGORIES
     doc_type: DocumentType
     #: `default` يحذف الاستثناء
-    mode: Literal["required", "optional", "default"]
+    mode: Literal["required", "optional", "hidden", "default"]
 
 
 async def _out(session, country: CountryCode) -> RequirementsOut:

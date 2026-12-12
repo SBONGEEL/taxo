@@ -43,13 +43,28 @@ def female_verified(user: User) -> bool:
     return user.gender is Gender.FEMALE and user.gender_verified_at is not None
 
 
-def missing_of(user: User, statuses: dict[DocumentType, DocumentReviewStatus]) -> list[DocumentType]:
-    """الناقصُ لهذا الكابتن: المطلوبُ ممّا لم يُرفع أو رُفض — بترتيب المطلوب."""
+def missing_of(
+    user: User,
+    statuses: dict[DocumentType, DocumentReviewStatus],
+    required: tuple[DocumentType, ...] | None = None,
+) -> list[DocumentType]:
+    """الناقصُ لهذا الكابتن: المطلوبُ ممّا لم يُرفع أو رُفض — بترتيب المطلوب.
+
+    `required` **من إعداد اللوحة** (`document_requirements.required_map`) — وغيابُه = الافتراضُ وحدَه. **والمساراتُ هنا كلُّها تمرّره**:
+    تذكيرٌ يطلب «لوحةَ المركبة» وقد جعلها المالكُ اختياريّةً يطلب ما لا يُطلب (عطبُ ١٢/١٢)."""
+    if required is None:
+        required = required_document_types(gender_verified_female=female_verified(user))
     return [
         doc_type
-        for doc_type in required_document_types(gender_verified_female=female_verified(user))
+        for doc_type in required
         if statuses.get(doc_type) not in (DocumentReviewStatus.APPROVED, DocumentReviewStatus.PENDING)
     ]
+
+
+async def _required(session: AsyncSession, pairs) -> dict[uuid.UUID, tuple[DocumentType, ...]]:
+    from app.services import document_requirements
+
+    return await document_requirements.required_map(session, pairs)
 
 
 async def statuses_for(
@@ -194,9 +209,10 @@ async def send(
         )
     ).all()
     statuses = await statuses_for(session, [driver.id for driver, _ in rows])
+    required = await _required(session, rows)
     sent = skipped = 0
     for driver, user in rows:
-        missing = missing_of(user, statuses.get(driver.id, {}))
+        missing = missing_of(user, statuses.get(driver.id, {}), required[driver.id])
         if not missing or user.deletion_due_at is not None:
             skipped += 1
             continue
@@ -208,7 +224,7 @@ async def send(
         from app.services import notifications
 
         for driver, user in rows:
-            missing = missing_of(user, statuses.get(driver.id, {}))
+            missing = missing_of(user, statuses.get(driver.id, {}), required[driver.id])
             if missing and user.deletion_due_at is None:
                 await notifications.publish_documents_missing(session, redis, user_id=user.id, missing=missing)
     return sent, skipped + (len(driver_ids) - len(rows))
@@ -256,6 +272,7 @@ async def run_daily(session: AsyncSession, redis: Redis | None, country: Country
     ).all()
     ids = [driver.id for driver, _ in candidates]
     statuses = await statuses_for(session, ids)
+    required = await _required(session, candidates)
     auto_days: dict[uuid.UUID, int] = {}
     manual_today: set[uuid.UUID] = set()
     if ids:
@@ -280,7 +297,7 @@ async def run_daily(session: AsyncSession, redis: Redis | None, country: Country
             )
     targets: list[tuple[User, list[DocumentType]]] = []
     for driver, user in candidates:
-        missing = missing_of(user, statuses.get(driver.id, {}))
+        missing = missing_of(user, statuses.get(driver.id, {}), required[driver.id])
         if not missing or driver.id in manual_today or auto_days.get(driver.id, 0) >= row.max_days:
             continue
         await _send_one(session, None, driver=driver, user=user, missing=missing, kind="auto", actor=None)
@@ -320,7 +337,10 @@ async def summary(session: AsyncSession, country: CountryCode, *, days: int = 30
             await session.execute(select(Driver, User).join(User, Driver.user_id == User.id).where(Driver.id.in_(reminded)))
         ).all()
         statuses = await statuses_for(session, [driver.id for driver, _ in rows])
-        completed = sum(1 for driver, user in rows if not missing_of(user, statuses.get(driver.id, {})))
+        required = await _required(session, rows)
+        completed = sum(
+            1 for driver, user in rows if not missing_of(user, statuses.get(driver.id, {}), required[driver.id])
+        )
     return Summary(
         days=days,
         sent_manual=int(counts.get("manual", 0)),

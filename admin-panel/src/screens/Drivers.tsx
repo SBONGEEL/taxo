@@ -42,15 +42,17 @@ import {
   approveDriver,
   clearDriverInspection,
   driverDocumentBlob,
+  driverDocumentDownload,
+  markDocumentViewed,
   getDriverActivity,
   getDriverQuality,
   getDriverDocuments,
+  listFeatureFlags,
   grantIntercityPermit,
   listDriverVehicles,
   listIntercityPermits,
   passDriverInspection,
   rejectDriver,
-  reviewDocument,
   acceptAllDriverDocuments,
   revokeIntercityPermit,
   scheduleDriverInspection,
@@ -103,6 +105,7 @@ import { DateInput, Field, FieldError, Select } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { MediaThumb, MediaViewer, useMediaCache } from "@/components/ui/MediaViewer";
 import { VehicleRegistrationSection } from "@/components/profile/VehicleRegistration";
+import { DocumentDecision, DocumentGrid } from "@/components/profile/DocumentGrid";
 import type { MediaCache, MediaItem } from "@/components/ui/MediaViewer";
 import { FormErrors, useFormError } from "@/lib/form-errors";
 import { DISPLAY_LOCALE, digits, cn } from "@/lib/utils";
@@ -156,39 +159,6 @@ const PREFERENCE_LABEL: Record<GenderPreference, string> = {
   female: "لا تقلّ إلا النساء",
 };
 
-
-/** **مصغَّرةُ الوثيقة تُفتح في العارض** (البند ٠، ٢٠٢٦-١١-٠٦) — كانت زرّاً «اعرض الوثيقة» يرسم صورةً بارتفاع ١٧٠ داخل الدرج.
- *
- * **والمصغَّراتُ تُجلب حين يُفتح الدرج** — كان المبدأُ «لا تُفتح إلا بطلب» كي لا تُحمَّل تسعُ صورٍ لا يُنظر إلى أكثرها،
- * **وأمرُ المالك أن تُرى الوثيقةُ بنقرةٍ واحدة** فصار الطلبُ هو فتحَ الدرج نفسِه. والجلبُ بالمفتاح إلى `blob:`
- * (`<img src>` لا يحمل ترويسة التفويض)، **ومن فتح يُحرِّر**: خبيئةُ الدرج تُلغيها كلَّها حين يُغلق.
- *
- * **و«رآها» يقع في العارض لا في المصغَّرة**: الاعتمادُ الجماعيُّ يقبل ما رآه المشرفُ وحدَه، ومصغَّرةٌ بعرض الدرج
- * ليست قراءةً لرقمٍ على رخصة — فـ`onSeen` يقع حين تصل الورقةُ مفتوحةً في العارض، لا حين تُرسم صغيرة.
- *
- * **وحقلُ التاريخ تحت المصغَّرة وفي أسفل العارض معاً**: المشرفُ يقارن رقماً على الورقة برقمٍ في خانة،
- * وفي العارض يقرأ الورقةَ مكبَّرةً والخانةُ تحتها في نظرةٍ واحدة.
- */
-function DocumentPreview({
-  cache,
-  item,
-  expiry,
-  onExpiryChange,
-  onOpen,
-}: {
-  cache: MediaCache;
-  item: MediaItem;
-  expiry: string;
-  onExpiryChange: (value: string) => void;
-  onOpen: () => void;
-}) {
-  return (
-    <div className="ad-doc-preview">
-      <MediaThumb cache={cache} item={item} onOpen={onOpen} />
-      <ExpiryField value={expiry} onChange={onExpiryChange} />
-    </div>
-  );
-}
 
 function ExpiryField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
@@ -381,21 +351,82 @@ export function DriverDrawer({
     (id: string, value: string) => setExpiry((current) => ({ ...current, [id]: value })),
     [],
   );
+  const [decidedHere, setDecidedHere] = useState<string[]>([]);
+
   const mediaItems = useMemo<MediaItem[]>(
     () =>
       (docs?.documents ?? []).map((document) => ({
         key: document.id,
         label: DOC_LABEL[document.doc_type],
         load: () => driverDocumentBlob(row.driver_id, document.id),
+        save: () => driverDocumentDownload(row.driver_id, document.id),
+        viewed: () => void markDocumentViewed(row.driver_id, document.id),
         extra: (
-          <ExpiryField
-            value={expiry[document.id] ?? document.expires_on ?? ""}
-            onChange={(value) => setDocExpiry(document.id, value)}
-          />
+          <>
+            <ExpiryField
+              value={expiry[document.id] ?? document.expires_on ?? ""}
+              onChange={(value) => setDocExpiry(document.id, value)}
+            />
+            {/* **القرارُ في العارض** (أمرُ ١٢/١٢، البند ٣): للمنتظِرة ولمن يملك المراجعة — والحالُ ظاهرٌ لا لونُ زرٍّ وحده */}
+            {canDecide && (document.review_status === "pending" || decidedHere.includes(document.id)) ? (
+              <DocumentDecision
+                key={document.id}
+                driverId={row.driver_id}
+                document={document}
+                label={DOC_LABEL[document.doc_type]}
+                expiry={expiry[document.id] ?? document.expires_on ?? ""}
+                onDecided={(message) => void decided(document.id, message)}
+              />
+            ) : null}
+          </>
         ),
       })),
-    [docs, expiry, row.driver_id, setDocExpiry],
+    // `decided` يُبنى في كلِّ رسمٍ ويقرأ `docs` الحاضرة — والمفاتيحُ هنا هي ما يغيّر البنود
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [docs, expiry, row.driver_id, setDocExpiry, canDecide, decidedHere],
   );
+
+  /** **بعد كلِّ قرارٍ في العارض**: تُعاد قراءةُ الوثائق والصفّ (فيتغيّر زرُّ «اعتماد» الحساب وشارةُ المصغّرة فوراً)، ثمّ يُنتقل بعد لحظةٍ إلى
+   *  المنتظِرة التالية — فتُراجَع الوثائقُ واحدةً بعد أخرى بلا إغلاقٍ وفتح. وبلا رسالةٍ (٤٠٩) تُقرأ الوثائقُ وحدَها. */
+  async function decided(documentId: string, message: string) {
+    // **النتيجةُ تبقى ظاهرةً على الوثيقة نفسِها** — وإلا اختفى الشريطُ لحظةَ صارت «مقبولة» قبل أن يُرى «اعتُمدت»
+    if (message) setDecidedHere((current) => [...current, documentId]);
+    if (message) onDone(message);
+    const fresh = await getDriverDocuments(row.driver_id).catch(() => null);
+    if (!fresh) return;
+    setDocs(fresh);
+    if (!message) return;
+    const at = fresh.documents.findIndex((document) => document.id === documentId);
+    const next = fresh.documents.findIndex((document, index) => index !== at && document.review_status === "pending");
+    window.setTimeout(() => setViewing((current) => (current === null ? null : next >= 0 ? next : current)), 900);
+  }
+
+  // «فحصُ المركبة» في دولة الكابتن — يُعرض حتى يُقرأ المفتاح، فلا تختفي البطاقةُ لبطءٍ في الشبكة
+  const [inspectionOn, setInspectionOn] = useState(true);
+  useEffect(() => {
+    listFeatureFlags()
+      .then((rows) => setInspectionOn(rows.find((r) => r.country_code === row.country_code)?.flags.vehicle_inspection !== false))
+      .catch(() => undefined);
+  }, [row.country_code]);
+
+  // **حالٌ حيٌّ لمن يفتح الملفّ** (أمرُ ١٢/١٢، البند ٣): مشرفٌ آخر يعتمد أو يرفض ⇐ تتبدّل الشارةُ هنا خلال ثوانٍ، والصفحةُ ظاهرة وحدَها تسأل
+  useEffect(() => {
+    const every = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      getDriverDocuments(row.driver_id)
+        .then((fresh) =>
+          setDocs((current) => {
+            const sig = (value: DriverDocuments | null) =>
+              JSON.stringify(value?.documents.map((d) => [d.id, d.review_status, d.review_note, d.expires_on]) ?? []);
+            return sig(current) === sig(fresh) && JSON.stringify(current?.missing_required) === JSON.stringify(fresh.missing_required)
+              ? current
+              : fresh;
+          }),
+        )
+        .catch(() => undefined);
+    }, 10_000);
+    return () => window.clearInterval(every);
+  }, [row.driver_id]);
 
   /** كـ`run` **ولا يُغلق الدرج** — لبتّةِ مستندٍ من عدّة مستندات. */
   async function runStay(action: () => Promise<unknown>, message: string) {
@@ -416,8 +447,9 @@ export function DriverDrawer({
   // الحارسان كما تفرضهما الخلفية — يُقرآن هنا ليُعرض سببُ التعطيل لا ليُستبدلا
   const blockers = [
     !row.phone_verified ? "رقمه غير مُثبت" : null,
-    row.missing_required.length > 0
-      ? `مستندات لم تُقبل: ${row.missing_required.map((type) => DOC_LABEL[type]).join("، ")}`
+    // **من وثائق الملفّ الحيّة لا من صفِّ القائمة** (أمرُ ١٢/١٢، البند ٣): الصفُّ يُقرأ مرّةً، والوثائقُ تتجدّد بعد كلِّ قرارٍ وكلِّ عشر ثوانٍ
+    (docs?.missing_required ?? row.missing_required).length > 0
+      ? `مستندات لم تُقبل: ${(docs?.missing_required ?? row.missing_required).map((type) => DOC_LABEL[type]).join("، ")}`
       : null,
   ].filter(Boolean) as string[];
 
@@ -591,117 +623,12 @@ export function DriverDrawer({
           <div className="ad-sec-loading">
             <Spinner />
           </div>
-        ) : docs.documents.length === 0 ? (
+        ) : docs.documents.length === 0 && (docs.awaiting_upload ?? []).length === 0 ? (
           <p className="ad-mini-empty">لم يرفع أيّ مستند بعد.</p>
         ) : (
-          <ul className="ad-mini-reset ad-pf-docs">
-            {docs.documents.map((document, index) => (
-              <li key={document.id} className="ad-doc">
-                <div className="ad-doc-top">
-                  <span className="ad-tile">
-                    <Icon name="description" />
-                  </span>
-                  <span className="ad-doc-title">
-                    {DOC_LABEL[document.doc_type]}
-                  </span>
-                  <Badge
-                    tone={
-                      document.review_status === "approved"
-                        ? "ok"
-                        : document.review_status === "rejected"
-                          ? "danger"
-                          : "warn"
-                    }
-                  >
-                    {document.review_status === "approved"
-                      ? "مقبولة"
-                      : document.review_status === "rejected"
-                        ? "مرفوضة"
-                        : "بانتظار المراجعة"}
-                  </Badge>
-                </div>
-                {document.review_note ? (
-                  <p className="ad-doc-note">{document.review_note}</p>
-                ) : null}
-
-                {/* **ولا يُعتمد ما لا يُرى**: كان القرارُ يُتَّخذ على نوعِ
-                    الوثيقة وحالها — رخصةٌ تُقبل ولا يراها أحد. والمسارُ مبنيٌّ
-                    منذ 9-ب ولم يصل إليه زرٌّ قط. */}
-                <DocumentPreview
-                  cache={media}
-                  item={mediaItems[index]}
-                  expiry={expiry[document.id] ?? document.expires_on ?? ""}
-                  onExpiryChange={(value) => setDocExpiry(document.id, value)}
-                  onOpen={() => setViewing(index)}
-                />
-
-                {/* **الأزرارُ للمنتظِر وحدَه**: `documents.review` يرفض ما بُتّ
-                    فيه بـ409، فزرٌّ باقٍ على مستندٍ مقبولٍ زرٌّ يعمل ثم يرتدّ —
-                    وهو ما يعلّم المشرفَ إعادةَ المحاولة بدل أن يقول له إن
-                    القرار وقع. **وتغييرُ القرار بابُه رفعُ الكبتن من جديد**، لا
-                    ضغطةٌ ثانيةٌ هنا. (وجدته المرحلةُ ١٣: تسعُ ضغطاتٍ على تسعة
-                    مستندات أرسلت تسعَ مراجعاتٍ لمعرّفٍ واحدٍ كلُّها ٤٠٩) */}
-                {canDecide && document.review_status === "pending" ? (
-                  <div className="ad-doc-actions">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        void runStay(
-                          () =>
-                            reviewDocument(
-                              row.driver_id,
-                              document.id,
-                              true,
-                              undefined,
-                              expiry[document.id] ?? document.expires_on ?? undefined,
-                            ).then(load),
-                          "اعتُمدت الوثيقة ✓",
-                        )
-                      }
-                      className="ad-btn ad-btn-sm ad-btn-ok"
-                    >
-                      اعتماد
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy || reason.trim().length < 3}
-                      onClick={() =>
-                        void runStay(
-                          () =>
-                            reviewDocument(
-                              row.driver_id,
-                              document.id,
-                              false,
-                              reason.trim(),
-                              expiry[document.id] ?? document.expires_on ?? undefined,
-                            ).then(load),
-                          "رُفضت الوثيقة — أُبلغ السائق",
-                        )
-                      }
-                      className="ad-btn ad-btn-sm ad-btn-danger"
-                    >
-                      رفض
-                    </button>
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          // **شبكةُ مصغّراتٍ لا قائمةٌ طويلة** (أمرُ ١٢/١٢، البند ٥ — اللوحةُ المعتمدة)؛ والقرارُ والتاريخُ والتنزيلُ في العارض
+          <DocumentGrid docs={docs} items={mediaItems} cache={media} labels={DOC_LABEL} onOpen={setViewing} />
         )}
-          {canDecide ? (
-            <div className="ad-drawer-reason">
-              <Field
-                label="سبب رفض الوثيقة"
-                name="reason"
-                placeholder="يصل نصُّه إلى السائق"
-                value={reason}
-                maxLength={255}
-                onChange={(event) => setReason(event.target.value)}
-              />
-              <p className="ad-hint">الرفضُ بلا سببٍ يجعل السائق يعيد رفع الصورة نفسها وينتظر بلا نهاية.</p>
-            </div>
-          ) : null}
           <TabColumns>
             <AdminDocumentUpload driverId={row.driver_id} onUploaded={() => void load()} />
             <div>
@@ -792,7 +719,8 @@ export function DriverDrawer({
           <VehiclesSection driverId={row.driver_id} />
           {/* **تسجيلُ المركبة من صورها ووثائقها** (أمرُ المالك ٠٨/١٢ الخامس/أ) */}
           <VehicleRegistrationSection driverId={row.driver_id} />
-          <Inspection row={row} canDecide={canDecide} onChanged={onChanged} />
+          {/* **مفتاحُ الدولة** (أمرُ ١٢/١٢، البند ٢): مطفأٌ ⇐ لا بطاقةَ فحص — والموعدُ المسجَّل باقٍ في القاعدة ويعود بالتشغيل */}
+          {inspectionOn ? <Inspection row={row} canDecide={canDecide} onChanged={onChanged} /> : null}
           {/* **تصريحُ «بين المدن»** (§٦٣-ج/٧) — بعد الفحص لأنه نتيجتُه */}
           <IntercityPermitCard driverId={row.driver_id} canDecide={canDecide} />
         </TabColumns>

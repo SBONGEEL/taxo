@@ -173,6 +173,8 @@ export function RegisterDocumentsScreen() {
   // **القائمةُ الكاملة من الخلفية** (البند ١١): بها وحدها يُعرف الاختياريُّ من
   // المرفوع — والناقصُ لا يفرّق بينهما
   const [requiredAll, setRequiredAll] = useState<DocumentType[]>([]);
+  // **«مخفيّة» من اللوحة** (أمرُ ١٢/١٢): لا تُعرض — إلا ما رُفع منها فرُفض، فذاك ينتظر من الكابتن شيئاً
+  const [hidden, setHidden] = useState<Set<DocumentType>>(new Set());
   // **ما رُفض وسببُه** (C02: «أعد الرفع» وسطرُ السبب) — من القراءة نفسِها، ويزول برفعه من جديد.
   // **ولا يغيّر شرطَ الزرّ**: المرفوضُ له صفٌّ فلا يُعدّ ناقصاً، كما كان
   const [rejections, setRejections] = useState<Partial<Record<DocumentType, string | null>>>({});
@@ -213,6 +215,7 @@ export function RegisterDocumentsScreen() {
           // لا يُوسم «مطلوب»، وإلا رفعه صاحبُه مرةً ثانية
           setRequired(response.awaiting_upload);
           setRequiredAll(response.required);
+          setHidden(new Set(response.hidden ?? []));
           const notes: Partial<Record<DocumentType, string | null>> = {};
           for (const item of response.documents) {
             if (item.review_status === "rejected") notes[item.doc_type] = item.review_note;
@@ -584,7 +587,7 @@ export function RegisterDocumentsScreen() {
         <div className="t2-auth-form">
 
           {/* **شبكةٌ واحدةٌ بكلِّ ما يطلبه النظام** (الأمرُ الثالثَ عشر): بطاقتان في السطر بقدر ما يلزم — الأوراقُ ثمّ صورُ المركبة */}
-          <div className="cap-docs">{[...PAPERS, ...VEHICLE_PHOTOS].map(renderRow)}</div>
+          <div className="cap-docs">{[...PAPERS, ...VEHICLE_PHOTOS].filter((doc) => !hidden.has(doc) || doc in rejections).map(renderRow)}</div>
 
           {returning || !cliqPayout ? null : (
             <div className="cap-alias">

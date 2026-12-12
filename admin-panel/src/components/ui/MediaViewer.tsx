@@ -23,6 +23,7 @@ import { createPortal } from "react-dom";
 
 import { Icon } from "@/taxo2";
 import { useBackLayer } from "@/lib/back-layers";
+import { saveFile } from "@/lib/media-save";
 
 export type LoadedMedia = { url: string; type: string };
 
@@ -33,6 +34,10 @@ export type MediaItem = {
   load: () => Promise<LoadedMedia>;
   /** ما يُرسم تحت الملفّ في العارض — حقلُ تاريخ الانتهاء للوثيقة: يُقرأ الرقمُ ويُكتب في نظرةٍ واحدة. */
   extra?: ReactNode;
+  /** **التنزيلُ من مصدره** (أمرُ ١٢/١٢، البند ٧): الوثيقةُ من بابها المسجَّل باسمها وجودتها — وبغيره يُحفظ الملفُّ المعروض. */
+  save?: () => Promise<{ blob: Blob; fileName: string }>;
+  /** يقع مرّةً حين يُفتح الملفُّ في العارض — لقيد «عُرضت» في السجلّ. */
+  viewed?: () => void;
 };
 
 export type MediaCache = { get: (item: MediaItem) => Promise<LoadedMedia> };
@@ -355,6 +360,29 @@ export function MediaViewer({
   };
   const pdfInline = typeof navigator !== "undefined" && (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled !== false;
   const fileName = item ? `${item.label}${ready ? EXTENSION[ready.type] ?? "" : ""}` : "";
+  // **التنزيلُ حفظٌ حقيقيّ** (أمرُ ١٢/١٢، البند ٧): رابطُ `download` على `blob:` لا أثرَ له في WebView تطبيق المشرف — فيُحفظ بـ`media-save`
+  // (أصليٌّ في التطبيق، وتنزيلٌ في المتصفّح)، **وتظهر النتيجةُ أو الخطأُ نصّاً** لا ضغطةً بلا أثر
+  const [saving, setSaving] = useState<{ key: string; state: "busy" | "done" | "failed"; text: string } | null>(null);
+  const savingHere = saving && item && saving.key === item.key ? saving : null;
+  const viewedKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (item && ready && viewedKey.current !== item.key) {
+      viewedKey.current = item.key;
+      item.viewed?.();
+    }
+  }, [item, ready]);
+  const onSave = async () => {
+    if (!item || !ready || savingHere?.state === "busy") return;
+    const key = item.key;
+    setSaving({ key, state: "busy", text: "يُنزَّل…" });
+    try {
+      const file = item.save ? await item.save() : { blob: await (await fetch(ready.url)).blob(), fileName };
+      const saved = await saveFile(file.blob, file.fileName);
+      setSaving({ key, state: "done", text: saved.folder ? `حُفظ في ${saved.folder}` : `نُزِّل: ${file.fileName}` });
+    } catch (caught) {
+      setSaving({ key, state: "failed", text: caught instanceof Error ? caught.message : "تعذّر التنزيل" });
+    }
+  };
 
   return createPortal(
     <div className="ad-mv" role="dialog" aria-modal="true" aria-label={item?.label ?? "عارض الملفات"}
@@ -373,6 +401,11 @@ export function MediaViewer({
           {count > 1 ? (
             <span className="ad-mv-count">
               {index + 1} من {count}
+            </span>
+          ) : null}
+          {savingHere ? (
+            <span className={["ad-mv-count", savingHere.state === "failed" ? "danger" : null].filter(Boolean).join(" ")} role="status">
+              {savingHere.text}
             </span>
           ) : null}
         </div>
@@ -398,9 +431,16 @@ export function MediaViewer({
               <a className="ad-mv-btn" href={ready.url} target="_blank" rel="noopener" aria-label="افتح الأصل في تبويبٍ جديد" title="افتح الأصل في تبويبٍ جديد">
                 <Icon name="open_in_new" />
               </a>
-              <a className="ad-mv-btn" href={ready.url} download={fileName} aria-label="تنزيل" title="تنزيل">
+              <button
+                type="button"
+                className="ad-mv-btn"
+                onClick={() => void onSave()}
+                disabled={savingHere?.state === "busy"}
+                aria-label="تنزيل"
+                title="تنزيل"
+              >
                 <Icon name="download" />
-              </a>
+              </button>
             </>
           ) : null}
         </div>
@@ -438,9 +478,9 @@ export function MediaViewer({
               <a className="ad-mv-open" href={ready.url} target="_blank" rel="noopener">
                 افتح الملف
               </a>
-              <a className="ad-mv-open ghost" href={ready.url} download={fileName}>
+              <button type="button" className="ad-mv-open ghost" onClick={() => void onSave()}>
                 نزّل الملف
-              </a>
+              </button>
             </div>
           )
         ) : null}
