@@ -582,7 +582,7 @@ def _filtered(stmt, f: DriverListFilter, viewer: User, *, with_tabs: bool = True
 
 async def matching_driver_ids(session, f: DriverListFilter, viewer: User, *, limit: int) -> list[uuid.UUID]:
     """**«الكلّ» = كلُّ نتائج الترشيح** لا الصفحةُ المعروضة (البند ٨)."""
-    stmt = _filtered(select(Driver.id).join(User, Driver.user_id == User.id), f, viewer).limit(limit)
+    stmt = _filtered(select(Driver.id).join(User, Driver.user_id == User.id), f, await _viewer(session, viewer)).limit(limit)
     return list(await session.scalars(stmt))
 
 
@@ -624,9 +624,9 @@ async def list_drivers(
         stmt = stmt.where(Driver.id == driver_id)
         stmt = _filtered(stmt, f.model_copy(update={"include_test": True}), _OWNER_VIEW)
     else:
-        stmt = _filtered(stmt, f, _reader)
+        stmt = _filtered(stmt, f, await _viewer(session, _reader))
 
-    rows = (await session.execute(stmt.limit(limit).offset(offset))).all()
+    rows =(await session.execute(stmt.limit(limit).offset(offset))).all()
     ids = [driver.id for driver, *_ in rows]
     statuses = await document_reminders.statuses_for(session, ids)
     vehicles: dict[uuid.UUID, Vehicle] = {}
@@ -732,6 +732,11 @@ class _OwnerView:
 _OWNER_VIEW = _OwnerView()
 
 
+async def _viewer(session, user: User):
+    """**من يقرأ القائمةَ بعين المالك** (حساباتُ التجربة إن طلبها) — المالكُ ونظيرُه الكامل (أمرُ المالك ٢٠٢٦-١٢-١٢)."""
+    return _OWNER_VIEW if await permissions_service.acts_as_owner(session, user) else user
+
+
 @router.get("/drivers/counts", response_model=DriverTabCounts)
 async def driver_tab_counts(
     _reader: ListReader,
@@ -746,7 +751,7 @@ async def driver_tab_counts(
             _missing_clause().label("has_missing"),
         ).join(User, Driver.user_id == User.id),
         f,
-        _reader,
+        await _viewer(session, _reader),
         with_tabs=False,
     ).subquery()
     row = (
@@ -1837,6 +1842,7 @@ async def list_admin_permissions(
                 ),
                 explicit=bool(explicit),
                 blocked=member.is_blocked,
+                owner_like=await permissions_service.acts_as_owner(session, member),
             )
         )
     return rows
@@ -1881,13 +1887,16 @@ async def set_admin_permissions(
         },
     )
     await session.commit()
+    # **المجموعةُ الفعّالةُ لا المكتوبة** — من حمل الحدَّ كلَّه يُقرأ الكلَّ (`FULL_CORE`)، فتُرسم الخلايا كما يحكم الخادم
+    effective = await permissions_service.for_user(session, target)
     return AdminPermissionsOut(
         user_id=target.id,
         name=target.name,
         roles=list(target.roles),
-        permissions=sorted(p.value for p in after),
+        permissions=sorted(p.value for p in effective),
         explicit=True,
         blocked=target.is_blocked,
+        owner_like=await permissions_service.acts_as_owner(session, target),
     )
 
 

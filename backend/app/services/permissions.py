@@ -126,6 +126,52 @@ DEFAULTS: dict[UserRole, frozenset[AdminPermission]] = {
 }
 
 
+#: **«كاملُ الصلاحيّات» — نظيرُ المالك** (أمرُ المالك ٢٠٢٦-١٢-١٢: «أيُّ حساب طاقمٍ بصلاحيّاتٍ كاملةٍ يرى كلَّ ما يراه المالك، في اللوحة
+#: وتطبيق المشرف: كلَّ قسمٍ وكلَّ صفحةٍ وكلَّ إجراء»).
+#:
+#: **العطبُ المقيس**: مصفوفةُ اللوحة (`Users.tsx`) لم تعرض «بطاقات المؤسس» قطّ، فمن مُنح كلَّ ما فيها حمل ٢٨ من ٢٩ — **وبطاقةُ المؤسس
+#: ورقمُه وشارتُه خلف التاسعة والعشرين**؛ وخمسةٌ وأربعون باباً وتسعةُ فحوصٍ تسأل «أهو المالك؟» بالدور لا بالصلاحيّة.
+#:
+#: **فالحدُّ مكتوبٌ بيدٍ لا مشتقٌّ من التعداد — بقصد**: هو ما عرضته المصفوفةُ كاملاً (سوى الدول) يومَ هذا الأمر. ولو اشتُقّ لَأسقطت كلُّ
+#: صلاحيّةٍ تُضاف غداً كلَّ حسابٍ كاملٍ من كماله يومَ تُضاف. **ومن حمله كلَّه قُرئ `ALL` كالمالك** — فالتاسعةُ والعشرون، وما يُضاف غداً،
+#: تصله كما تصل المالك. **ولا يوسّع غيرَه**: من نقص واحدةً منه يبقى على ما يملك حرفاً. وتضييقُ الكامل بنزع واحدةٍ من هذه.
+FULL_CORE: frozenset[AdminPermission] = frozenset(
+    {
+        AdminPermission.SETTINGS_WRITE,
+        AdminPermission.USERS_MANAGE,
+        AdminPermission.FINANCE_MANAGE,
+        AdminPermission.GROWTH_MANAGE,
+        AdminPermission.FLEET_MANAGE,
+        AdminPermission.PROVIDERS_MANAGE,
+        AdminPermission.BACKUPS_MANAGE,
+        AdminPermission.PAYMENTS_RESOLVE,
+        AdminPermission.READ_ONLY,
+        AdminPermission.SECURITY_MANAGE,
+        AdminPermission.PERMISSIONS_MANAGE,
+        AdminPermission.ERRORS_READ,
+        AdminPermission.TRIP_CHATS_READ,
+        AdminPermission.CALL_RECORDINGS_LISTEN,
+        AdminPermission.FINANCE_SUMMARY_READ,
+        AdminPermission.MARKETS_MANAGE,
+        AdminPermission.ACTIVITY_ALERTS_RECEIVE,
+        AdminPermission.GATEWAY_LEDGER_READ,
+        AdminPermission.FACEBOOK_MANAGE,
+        AdminPermission.STATS_VIEW,
+        AdminPermission.DRIVERS_EXCEPTIONAL,
+        AdminPermission.LAUNCH_GIFT_GRANT,
+        AdminPermission.LIVE_MAP_VIEW,
+        AdminPermission.MARKETING_MANAGE,
+        AdminPermission.CAMPAIGNS_MONEY,
+    }
+)
+
+
+def is_full(held: frozenset[AdminPermission]) -> bool:
+    """**أيحمل الحدَّ كلَّه بلا حصرٍ في دولة؟** — والدولُ الثلاثُ كلُّها كغيابها: كلاهما «كلُّ الدول»."""
+    countries = allowed_countries(held)
+    return FULL_CORE <= held and (countries is None or countries == frozenset(COUNTRY_SCOPE))
+
+
 def default_for(user: User) -> frozenset[AdminPermission]:
     """افتراضُ الدور — **وأوسعُ دورٍ يملكه يغلب**.
 
@@ -154,9 +200,42 @@ async def for_user(session: AsyncSession, user: User) -> frozenset[AdminPermissi
             )
         )
     )
-    if rows:
-        return frozenset(rows)
-    return default_for(user)
+    held = frozenset(rows) if rows else default_for(user)
+    # **الكاملُ نظيرُ المالك** (`FULL_CORE`) — مشرفٌ لا دعم، فدعمٌ مُنح كلَّ شيءٍ يبقى على صفوفه
+    if user.has_role(UserRole.ADMIN) and is_full(held):
+        return ALL
+    return held
+
+
+async def acts_as_owner(session: AsyncSession, user: User) -> bool:
+    """**أيرى ما يراه المالك ويفعل ما يفعل؟** — المالكُ، أو مشرفٌ كاملُ الصلاحيّات (`FULL_CORE`).
+
+    **بيتُ السؤال الواحد**: كلُّ بابٍ كان يسأل `has_role(OWNER)` يسأل هذا. **وما يبقى للمالك بالدور وحدَه حمايةُ حساب المالك نفسِه**
+    (لا يُوقَف ولا تُعدَّل صلاحيّاتُه) **وإلزامُه بالعامل الثاني** — تلك على حسابه لا على ما يراه.
+    """
+    if user.has_role(UserRole.OWNER):
+        return True
+    return user.has_role(UserRole.ADMIN) and await for_user(session, user) == ALL
+
+
+def require_owner_equivalent(*also: UserRole):
+    """حارسُ «المالكُ أو الكامل» — **بديلُ `require_roles(OWNER)`**؛ و`also` أدوارٌ تمرّ بنفسها (مراجعُ التحويلات)."""
+    from app.core.db import get_session
+    from app.core.deps import require_roles
+
+    role_guard = require_roles(UserRole.OWNER, UserRole.ADMIN, *also)
+
+    async def guard(
+        user: User = Depends(role_guard),
+        session: AsyncSession = Depends(get_session),
+    ) -> User:
+        if also and user.has_role(*also):
+            return user
+        if not await acts_as_owner(session, user):
+            raise PermissionDenied("هذا للمالك ولمن يملك الصلاحيّاتِ كلَّها")
+        return user
+
+    return guard
 
 
 async def holds(

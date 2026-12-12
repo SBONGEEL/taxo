@@ -29,7 +29,7 @@ import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { Modal } from "@/components/ui/Modal";
 import { useCountry } from "@/lib/country";
 import { day } from "@/lib/format";
-import { useSession } from "@/lib/session";
+import { useActsAsOwner } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
 
 const n = (value: number) => digits(String(value));
@@ -51,8 +51,7 @@ function exportCsv(rows: FounderRow[]) {
 
 export function FoundersScreen() {
   const { country } = useCountry();
-  const { user } = useSession();
-  const isOwner = Boolean(user?.roles?.includes("owner"));
+  const isOwner = useActsAsOwner();
   const [rows, setRows] = useState<FounderRow[] | null>(null);
   const [settings, setSettings] = useState<FounderSettings | null>(null);
   const [ambassadors, setAmbassadors] = useState<FounderAmbassadorRow[]>([]);

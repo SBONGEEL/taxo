@@ -56,6 +56,7 @@ import { useCountryConfig } from "@/lib/config";
 import { useCountry } from "@/lib/country";
 import { FormErrors, useFormError } from "@/lib/form-errors";
 import { currencyLabel, currencyOf, day, days, daysUntil, money } from "@/lib/format";
+import { useActsAsOwner } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { PAYMENT_METHOD_LABEL } from "@/lib/labels";
 import { NO_RESULTS, useSearch } from "@/lib/search";
@@ -558,8 +559,7 @@ function RecordModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // **«عدد أيام» و«سفير TAXO»** (SPEC §١١١-د/٤): خلف مفتاح الدولة، والدائمُ للمالك وحدَه
-  const { user } = useSession();
-  const isOwner = Boolean(user?.roles?.includes("owner"));
+  const isOwner = useActsAsOwner();
   const giftsOn = useCountryConfig(country)?.features.subscription_gifts === true;
   const [mode, setMode] = useState<"plan" | "days" | "permanent">("plan");
   const [daysText, setDaysText] = useState("");

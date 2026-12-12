@@ -33,7 +33,7 @@ import { ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { useCountry } from "@/lib/country";
 import { days, money, moment } from "@/lib/format";
 import { useBackLayer } from "@/lib/back-layers";
-import { useSession } from "@/lib/session";
+import { useActsAsOwner } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
 
 import "@/screens/offer-board.css";
@@ -109,8 +109,7 @@ function statsText(offer: BoardOffer, currency: string) {
 
 export function OfferBoardScreen() {
   const { country } = useCountry();
-  const { user } = useSession();
-  const owner = Boolean(user?.roles?.includes("owner"));
+  const owner = useActsAsOwner();
   const [board, setBoard] = useState<OffersBoard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");

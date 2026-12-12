@@ -10,11 +10,10 @@ import { getOwnerSignatureMeta, ownerSignatureBlob, uploadOwnerSignature } from 
 import type { OwnerSignature } from "@/api/types";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, SuccessNote } from "@/components/ui/Feedback";
-import { useSession } from "@/lib/session";
+import { useActsAsOwner } from "@/lib/permissions";
 
 export function BrandSignatureSection() {
-  const { user } = useSession();
-  const owner = Boolean(user?.roles?.includes("owner"));
+  const owner = useActsAsOwner();
   const [meta, setMeta] = useState<OwnerSignature | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

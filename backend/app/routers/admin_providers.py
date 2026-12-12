@@ -28,6 +28,7 @@ from app.schemas.provider import (
     WhatsAppSessionOut,
 )
 from app.services import audit, otp_channels
+from app.services import permissions as permissions_service
 from app.services.providers import credentials as credentials_service, health
 from app.services.whatsapp import WhatsAppError, session as whatsapp_session
 from app.services.providers.registry import PROVIDERS, get_spec
@@ -82,8 +83,8 @@ async def list_providers(_admin: ProvidersManager, session: DbSession) -> Provid
 OWNER_ONLY_PROVIDERS = frozenset({ProviderKey.SOFIZPAY})
 
 
-def _owner_only(provider_key: ProviderKey | str, admin: User) -> None:
-    if ProviderKey(provider_key) in OWNER_ONLY_PROVIDERS and not admin.has_role(UserRole.OWNER):
+async def _owner_only(session: AsyncSession, provider_key: ProviderKey | str, admin: User) -> None:
+    if ProviderKey(provider_key) in OWNER_ONLY_PROVIDERS and not await permissions_service.acts_as_owner(session, admin):
         raise PermissionDenied("عقدُ SofizPay للمالك وحدَه")
 
 
@@ -98,7 +99,7 @@ async def upsert_provider_credential(
 
     تفعيل العقد يفعّل ميزته تلقائياً بلا نشر كود (SPEC القسم 15).
     """
-    _owner_only(provider_key, admin)
+    await _owner_only(session, provider_key, admin)
     try:
         credential = await credentials_service.upsert(
             session,
@@ -126,7 +127,7 @@ async def _set_active(
     credential = await session.get(ProviderCredential, credential_id)
     if credential is None:
         raise NotFound("العقد غير موجود")
-    _owner_only(credential.provider_key, admin)
+    await _owner_only(session, credential.provider_key, admin)
 
     await credentials_service.set_active(
         session, credential, is_active=is_active, actor=admin
@@ -151,7 +152,7 @@ async def test_provider_credential(
     credential = await session.get(ProviderCredential, credential_id)
     if credential is None:
         raise NotFound("العقد غير موجود")
-    _owner_only(credential.provider_key, admin)
+    await _owner_only(session, credential.provider_key, admin)
 
     result = await health.test_credential(
         session, credential, actor=admin, test_phone=payload.test_phone
@@ -184,7 +185,7 @@ async def delete_provider_credential(
     credential = await session.get(ProviderCredential, credential_id)
     if credential is None:
         raise NotFound("العقد غير موجود")
-    _owner_only(credential.provider_key, admin)
+    await _owner_only(session, credential.provider_key, admin)
 
     await credentials_service.delete(session, credential, actor=admin)
     await session.commit()

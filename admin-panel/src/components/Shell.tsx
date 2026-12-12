@@ -29,7 +29,7 @@ import { useCountries } from "@/lib/countries";
 import { useCountryConfig } from "@/lib/config";
 import { useCountry } from "@/lib/country";
 import { barOf } from "@/lib/nav-bar";
-import { LIVE_MAP_VIEW, SECURITY_MANAGE, TRIP_CHATS_READ, useMyPermissions } from "@/lib/permissions";
+import { LIVE_MAP_VIEW, SECURITY_MANAGE, TRIP_CHATS_READ, useActsAsOwner, useMyPermissions } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import { useBackLayer } from "@/lib/back-layers";
@@ -283,13 +283,22 @@ function allowed(
   );
 }
 
+/** **أدوارُ الداخل كما تقرؤها القائمة** — ونظيرُ المالك (كاملُ الصلاحيّات، أمرُ المالك ٢٠٢٦-١٢-١٢) يُقرأ معه «owner»، فيرى كلَّ بندٍ للمالك. */
+function useSeenRoles(): readonly string[] | undefined {
+  const { user } = useSession();
+  const ownerLike = useActsAsOwner();
+  if (!ownerLike || user?.roles?.includes("owner")) return user?.roles;
+  return [...(user?.roles ?? []), "owner"];
+}
+
 /** **ما يفتحه الداخلُ من صفحات القائمة** — `to` مسارُ بندٍ في القائمة (أو صفحةٌ تحته)؛ وما لا بندَ له لا يُعرض */
 export function useNavAccess(): (to: string) => boolean {
-  const { user, isAdmin } = useSession();
+  const { isAdmin } = useSession();
+  const roles = useSeenRoles();
   const held = useMyPermissions();
   return (to: string) => {
     const found = locate(to.split("?")[0]);
-    return found !== null && allowed(found.item, { roles: user?.roles, isAdmin, held });
+    return found !== null && allowed(found.item, { roles, isAdmin, held });
   };
 }
 
@@ -349,13 +358,14 @@ function writeFolded(folded: Set<string>): void {
  *  **والمسارُ القديمُ هو اللسانُ نفسُه** — فالروابطُ والإشعاراتُ القديمةُ تفتح اللسانَ الصحيح بلا تحويل. */
 function HubTabs() {
   const { pathname } = useLocation();
-  const { user, isAdmin } = useSession();
+  const { isAdmin } = useSession();
+  const roles = useSeenRoles();
   const held = useMyPermissions();
   const here = locate(pathname);
   const hub = here?.item.hub;
   if (!hub) return null;
   const members = GROUPS.flatMap((group) => group.items).filter(
-    (item) => item.hub === hub && item.to && allowed(item, { roles: user?.roles, isAdmin, held }),
+    (item) => item.hub === hub && item.to && allowed(item, { roles, isAdmin, held }),
   );
   if (members.length < 2) return null;
   return (
@@ -503,6 +513,7 @@ export function Shell({
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user, isAdmin, signOut } = useSession();
+  const seenRoles = useSeenRoles();
   const held = useMyPermissions();
   const { dark, toggle } = useTheme();
   // **درجُ القائمة على الهاتف** — يُغلق بالتنقّل، وبالنقر خارجه، وبـEsc
@@ -521,7 +532,7 @@ export function Shell({
   const barKeys = useCountryConfig(country)?.nav_bars?.supervisor;
   const bar = barOf(barKeys, (to) => {
     const found = locate(to);
-    return found !== null && allowed(found.item, { roles: user?.roles, isAdmin, held });
+    return found !== null && allowed(found.item, { roles: seenRoles, isAdmin, held });
   });
   const toggleGroup = (id: string) =>
     setFolded((current) => {
@@ -611,7 +622,7 @@ export function Shell({
             const needle = fold(query);
             const matched = group.items.filter(
               (item) =>
-                allowed(item, { roles: user?.roles, isAdmin, held }) &&
+                allowed(item, { roles: seenRoles, isAdmin, held }) &&
                 (!needle ||
                   fold(item.label).includes(needle) ||
                   fold(group.label).includes(needle) ||

@@ -19,8 +19,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { Sheet } from "@/components/ui/Sheet";
 import { drawTemplate, fileName, loadImageBlob, renderTemplate, TEMPLATES, type FounderArt, type TemplateKey } from "@/lib/founder-art";
 import { openSaved, saveFile, shareFile, type Saved } from "@/lib/media-save";
-import { FOUNDERS_EXPORT, useMyPermissions } from "@/lib/permissions";
-import { useSession } from "@/lib/session";
+import { FOUNDERS_EXPORT, useActsAsOwner, useMyPermissions } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
 import { zipFiles } from "@/lib/zip";
 import { Icon } from "@/taxo2";
@@ -63,8 +62,8 @@ function failMessage(caught: unknown, fallback: string): string {
 
 export function FounderCardsCard({ driverId }: { driverId: string }) {
   const held = useMyPermissions();
-  const { user } = useSession();
-  const allowed = Boolean(user?.roles?.includes("owner")) || held?.has(FOUNDERS_EXPORT) === true;
+  const ownerLike = useActsAsOwner();
+  const allowed = ownerLike || held?.has(FOUNDERS_EXPORT) === true;
   const [card, setCard] = useState<FounderCard | null>(null);
   const [art, setArt] = useState<FounderArt | null>(null);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});

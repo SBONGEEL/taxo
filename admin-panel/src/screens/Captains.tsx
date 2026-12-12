@@ -55,6 +55,7 @@ import { TestAccountBadge } from "@/components/ui/TestAccountBadge";
 import { useCountry } from "@/lib/country";
 import { sinceNow } from "@/lib/format";
 import { NO_RESULTS, useSearch } from "@/lib/search";
+import { useActsAsOwner } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { digits } from "@/lib/utils";
 import { DOC_LABEL, STATUS_LABEL, STATUS_TONE } from "@/screens/Drivers";
@@ -175,8 +176,8 @@ function DocsProgress({ row }: { row: AdminDriverRow }) {
 
 export function CaptainsScreen() {
   const { country } = useCountry();
-  const { isAdmin, user } = useSession();
-  const owner = Boolean(user?.roles?.includes("owner"));
+  const { isAdmin } = useSession();
+  const owner = useActsAsOwner();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab = (TABS.some((t) => t.key === params.get("tab")) ? params.get("tab") : "all") as CaptainTab;

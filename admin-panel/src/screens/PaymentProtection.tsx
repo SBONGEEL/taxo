@@ -37,7 +37,7 @@ import { ErrorNote, SuccessNote } from "@/components/ui/Feedback";
 import { DateInput, Field, Select } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { useCountry } from "@/lib/country";
-import { useSession } from "@/lib/session";
+import { useActsAsOwner } from "@/lib/permissions";
 import { DISPLAY_LOCALE, cn, digits } from "@/lib/utils";
 
 type ProtectionTab = "health" | "reconcile" | "ledger";
@@ -68,8 +68,7 @@ function message(caught: unknown, fallback: string): string {
 }
 
 export function PaymentProtectionScreen() {
-  const { user } = useSession();
-  const owner = Boolean(user?.roles?.includes("owner"));
+  const owner = useActsAsOwner();
   const { country } = useCountry();
   const [tab, setTab] = useState<ProtectionTab>("health");
   const [error, setError] = useState<string | null>(null);

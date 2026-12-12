@@ -79,7 +79,9 @@ async def update_offer(offer_id: uuid.UUID, payload: OfferPatch, editor: Campaig
     current = await session.get(Offer, offer_id)
     if current is None:
         raise NotFound("العرض غير موجود")
-    owner = editor.has_role(UserRole.OWNER)
+    from app.services.permissions import acts_as_owner
+
+    owner = await acts_as_owner(session, editor)
     if data.get("bearer_mode") == BEARER_COMPANY and current.bearer_mode != BEARER_COMPANY and not owner:
         raise PermissionDenied("«TAXO تتحمّل الخصم» يختاره المالكُ وحدَه")
     if current.bearer_mode == BEARER_COMPANY and "company_budget" in data and not owner:
