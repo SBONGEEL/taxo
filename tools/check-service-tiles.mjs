@@ -80,6 +80,9 @@ const ALLOWED = new Map([
   // **«قريباً» على دولةٍ مغلقةٍ في ورقة التسجيل** (SPEC §٧٤-أ/٤) — من `signup` في `/config`: حالُ السوق تحسبه الخلفيةُ من «الدول»
   ["customer-app/src/taxo2/Auth.tsx", "دولةٌ «قريباً» في ورقة الدول — من `signup` الذي تحسبه الخلفيةُ من حال السوق"],
   ["driver-app/src/taxo2/Auth.tsx", "دولةٌ «قريباً» في ورقة الدول — من `signup` الذي تحسبه الخلفيةُ من حال السوق"],
+  // **«كابتنة — قريباً» في «حسابي»** (أمرُ المالك ١٢/١٢، البند ٣) — تُرسم حين `women_service === "soon"` من `GET /rider-offers` وحدَه،
+  // والخلفيةُ تحسبه من مفتاحَي السوق (`offer_board.women_state`)؛ فإشعالُ الخدمة يُخفيها بلا إصدار
+  ["customer-app/src/screens/t2/WomenServiceT2.tsx", "بطاقةُ «كابتنة — قريباً» — من `women_service` الذي تحسبه الخلفيةُ من مفتاحَي السوق"],
 ]);
 const strip = (text) => text.replace(/\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\/|(^|[^:])\/\/[^\n]*/g, "$1");
 function walk(dir, out = []) {

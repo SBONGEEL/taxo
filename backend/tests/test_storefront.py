@@ -713,3 +713,14 @@ async def test_help_pages_are_internal_destinations(client: AsyncClient, admin_h
     """«محتاج مساعدة؟» (طلبُ وكيل التسويق ٢٠٢٦-١٢-١٢): `/support` في التطبيقين و`/account/help` للراكب."""
     await _create_banner(client, admin_headers, title="مساعدة", link_kind="internal", link="/support", audience="by_country")
     await _create_banner(client, admin_headers, title="مساعدة الراكب", link_kind="internal", link="/account/help")
+
+
+async def test_rider_offers_screen_is_a_rider_destination(client: AsyncClient, admin_headers: dict) -> None:
+    """**«عروضي» للراكب مقصدٌ** (طلبُ وكيل التسويق ١٢/١٢ — إعلاناتُ العروض المعتمدة): `/offers` كان يُرفض بـ422 والشاشةُ مبنيّةٌ في الراكب.
+    ودورُه الراكبُ وحدَه في الجدول — عروضُ الكابتن مقصدُها `/account/offers`."""
+    from app.models.enums import UserRole
+    from app.services import storefront
+
+    assert storefront.SERVICE_DESTINATIONS["/offers"] == (UserRole.RIDER,)
+    banner = await _create_banner(client, admin_headers, title="عروضي", link_kind="internal", link="/offers", is_active=True)
+    assert banner["link"] == "/offers"
