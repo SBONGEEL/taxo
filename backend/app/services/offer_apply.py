@@ -260,12 +260,17 @@ async def rider_note(session: AsyncSession, ride: Ride) -> dict | None:
     promo = await session.get(PromoCode, ride.promo_code_id)
     if promo is None:
         return None
+    from app.services import rounding
+
     confirmed = ride.discount_bearer in (BEARER_CAPTAIN, BEARER_COMPANY)
+    pending = not confirmed and offer.bearer_mode == BEARER_FREE_CAPTAINS
     return {
         "title": offer.title,
         "estimate": str(_discount(promo, ride)),
         "confirmed": confirmed,
-        "pending_until_accept": not confirmed and offer.bearer_mode == BEARER_FREE_CAPTAINS,
+        "pending_until_accept": pending,
+        # **التقديرُ بلا خصم العرض** — يعرضه التطبيقُ مكانَ «تقديرياً» ما دام الخصمُ معلَّقاً (لا وعدَ قبل القبول)
+        "fare_without": str(rounding.rider_estimate(ride, with_promo=False)) if pending else None,
     }
 
 

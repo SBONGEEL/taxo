@@ -416,6 +416,7 @@ async def stats(session: AsyncSession, row: Offer) -> dict:
     from app.models.enums import PaymentMethod, PaymentStatus
     from app.models.payment import Payment
     from app.models.ride import Ride
+    from app.services.pricing import as_money
     from app.services.promo import COUNTED_STATUSES
 
     out: dict = {"uses": 0, "riders": 0, "captain_carried": "0.000", "company_carried": "0.000", "grants": 0, "days": 0,
@@ -449,8 +450,8 @@ async def stats(session: AsyncSession, row: Offer) -> dict:
                 Payment.status == PaymentStatus.CONFIRMED,
             )
         )
-        out.update(uses=uses, riders=len(riders), captain_carried=str(captain.quantize(Decimal("0.001"))),
-                   company_carried=str(Decimal(company or 0).quantize(Decimal("0.001"))))
+        out.update(uses=uses, riders=len(riders), captain_carried=str(as_money(captain)),
+                   company_carried=str(as_money(Decimal(company or 0))))
         out["company_budget_used"] = out["company_carried"]
     if row.audience == "captains":
         grants = (

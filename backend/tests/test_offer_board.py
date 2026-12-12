@@ -161,6 +161,9 @@ async def test_a_paying_captain_gets_the_full_fare_and_taxo_pays_nothing(
     ride_id = await _request(client, rider["headers"], driver)
     note = (await client.get(f"/rider-offers/ride/{ride_id}", headers=rider["headers"])).json()["note"]
     assert note["confirmed"] is False and note["pending_until_accept"] is True
+    # **ولا وعدَ في الرقم**: التقديرُ المعروضُ قبل القبول بلا خصم العرض — الأجرةُ المقدَّرةُ كاملةً (والتقريبُ مطفأٌ هنا)
+    ride_out = (await client.get(f"/rides/{ride_id}", headers=rider["headers"])).json()
+    assert Decimal(note["fare_without"]) == Decimal(ride_out["estimated_fare"]) > Decimal(note["estimate"])
     done = await _finish(client, ride_id, driver)
     async with session_factory() as session:
         row = await session.get(Ride, ride_id)
@@ -219,7 +222,7 @@ async def test_taxo_mode_pays_from_the_offer_budget(
 
     ride_id = await _request(client, rider["headers"], driver)
     note = (await client.get(f"/rider-offers/ride/{ride_id}", headers=rider["headers"])).json()["note"]
-    assert note["pending_until_accept"] is False
+    assert note["pending_until_accept"] is False and note["fare_without"] is None
     done = await _finish(client, ride_id, driver)
     payment = await _promo_payment(session_factory, ride_id)
     assert payment is not None and payment.amount <= Decimal("1.000")

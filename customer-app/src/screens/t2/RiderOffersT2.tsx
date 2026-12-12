@@ -11,7 +11,9 @@ import { useNavigate } from "react-router-dom";
 import { getMyRiderOffers, registerWomenInterest, type MyRiderOffers } from "@/api/endpoints";
 import { useGoBack } from "@/lib/back";
 import { tr } from "@/lib/i18n";
-import { DISPLAY_LOCALE, digits, formatAmount } from "@/lib/utils";
+import { useCountryConfig } from "@/lib/config";
+import { useSession } from "@/lib/session";
+import { DISPLAY_LOCALE, digits, formatMoney } from "@/lib/utils";
 import "./support.css";
 import { Icon } from "@/taxo2";
 
@@ -74,9 +76,17 @@ export function RiderOffersButton() {
   );
 }
 
+/** **النسبةُ كما يقرؤها الناس** — «20» لا «20.000» (القيمةُ تصل `NUMERIC` بثلاث خانات). */
+function percentText(value: string): string {
+  return digits(String(Number(value)));
+}
+
 export function RiderOffersT2() {
   const goBack = useGoBack();
   const data = useRiderOffers();
+  const { user } = useSession();
+  // **عملةُ السوق** لسقف الخصم («حتى 1 د.أ») — بخانات عرض الدولة كما في المحفظة
+  const currency = useCountryConfig(user?.country_code)?.currency;
 
   return (
     <div className="sp-page">
@@ -116,7 +126,10 @@ export function RiderOffersT2() {
               </div>
             ) : null}
             {data.women_interest_open ? <WomenInterest registered={Boolean(data.women_interest_registered)} /> : null}
-            {data.offers.map((offer) =>
+            {data.offers
+              // **بطاقةُ الاهتمام بالكابتنة تُرسم مرّةً واحدة** — بزرّها أعلاه، لا سطراً ثانياً من اللوحة
+              .filter((offer) => offer.key !== "women_interest")
+              .map((offer) =>
               offer.badge ? (
                 <div key={offer.key ?? offer.kind} className="sp-card">
                   <span className="sp-label">{offer.label}</span>
@@ -128,9 +141,9 @@ export function RiderOffersT2() {
                   <span className="sp-label">{offer.label}</span>
                   <p className="sp-hint">
                     {offer.discount_type === "percent"
-                      ? tr("خصم {0}٪", { 0: digits(offer.discount_value) })
-                      : tr("خصم {0}", { 0: formatAmount(offer.discount_value, null) })}
-                    {offer.max_discount ? ` · ${tr("حتى {0}", { 0: formatAmount(offer.max_discount, null) })}` : ""}
+                      ? tr("خصم {0}٪", { 0: percentText(offer.discount_value) })
+                      : tr("خصم {0}", { 0: formatMoney(offer.discount_value, currency ?? undefined) })}
+                    {offer.max_discount ? ` · ${tr("حتى {0}", { 0: formatMoney(offer.max_discount, currency ?? undefined) })}` : ""}
                     {" · "}
                     {/* **لا وعدَ قبل القبول** (البند ٤): خصمُ اللوحة يُطبَّق حين يقبل كابتنٌ مشارك */}
                     {offer.on_accept ? tr("يُطبَّق عند قبول كابتنٍ مشارك — خصمٌ واحدٌ في المشوار") : tr("يُطبَّق تلقائيّاً — ولا يجتمع مع رمزٍ آخر")}

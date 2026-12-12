@@ -1808,4 +1808,6 @@ export interface RideOfferNote {
   estimate: string;
   confirmed: boolean;
   pending_until_accept: boolean;
+  /** **التقديرُ بلا خصم العرض** ما دام معلَّقاً — يُعرض مكانَ التقدير بعد الخصم (لا وعدَ قبل القبول) */
+  fare_without?: string | null;
 }

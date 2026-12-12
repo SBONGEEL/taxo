@@ -51,7 +51,7 @@ export function OffersT2Screen() {
           <section className="t2-offers-days">
             <div>
               <div className="t2-offers-k">{tr("رصيدُ أيّامك المجّانيّة")}</div>
-              <div className="t2-offers-v">{countOf(data.pending_days, DAYS, true)}</div>
+              <div className="t2-offers-v">{data.pending_days > 0 ? countOf(data.pending_days, DAYS, true) : tr("لا أيّامَ بعد")}</div>
               <div className="t2-offers-k">{tr("تُضاف إلى اشتراكك بعد {0}", { 0: digits("31/1/2027") })}</div>
             </div>
             <Icon name="calendar_month" />
@@ -91,16 +91,20 @@ export function OffersT2Screen() {
                     </div>
                   ) : null}
                   {offer.key === "captain_of_week" ? (
-                    <label className="t2-offers-consent">
+                    <div className="t2-offers-consent">
                       <span>{tr("أوافق أن أُعرض في «لك اليوم» إن اختِرت")}</span>
-                      <input
-                        type="checkbox"
+                      {/* **مفتاحُ اللوحة** (`t2-switch` كإعدادات الكابتن) — لا مربّعُ اختيار */}
+                      <button
+                        type="button"
                         role="switch"
-                        checked={data.spotlight_consent}
+                        aria-checked={data.spotlight_consent}
                         aria-label={tr("أوافق على الظهور في لك اليوم")}
-                        onChange={(e) => consent(e.target.checked)}
-                      />
-                    </label>
+                        className={data.spotlight_consent ? "t2-switch on" : "t2-switch"}
+                        onClick={() => consent(!data.spotlight_consent)}
+                      >
+                        <span className="t2-switch-knob" />
+                      </button>
+                    </div>
                   ) : null}
                 </div>
               );
