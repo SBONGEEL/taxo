@@ -12,6 +12,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import {
   driverDocumentBlob,
+  driverDocumentDownload,
+  markDocumentViewed,
   getDriverDocuments,
   listDriverVehicles,
   registerDriverVehicle,
@@ -105,7 +107,7 @@ function Registration({
     [documents],
   );
   const items = useMemo<MediaItem[]>(
-    () => shown.map(({ document, label }) => ({ key: document.id, label, load: () => driverDocumentBlob(driverId, document.id) })),
+    () => shown.map(({ document, label }) => ({ key: document.id, label, load: () => driverDocumentBlob(driverId, document.id), save: () => driverDocumentDownload(driverId, document.id), viewed: () => void markDocumentViewed(driverId, document.id) })),
     [shown, driverId],
   );
   const absent = VEHICLE_DOCS.filter(({ type }) => !documents.some((row) => row.doc_type === type));

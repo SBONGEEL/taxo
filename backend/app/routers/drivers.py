@@ -645,20 +645,24 @@ async def delete_my_photo(driver: CurrentDriver, session: DbSession) -> Response
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-def document_response(document: DriverDocument) -> FileResponse:
+def document_response(document: DriverDocument, *, attachment_name: str | None = None) -> FileResponse:
     """ردٌّ واحد لمسارَي التحميل — الكبتن واللوحة — بنفس الترويسات.
 
     `nosniff` لأننا نخدم ملفاً رفعه مستخدم: بغيره قد يخمّن متصفحٌ نوعاً
     أخطر مما استنتجناه. و`no-store` لأن المستند وثيقةُ هوية لا صفحةُ عرض.
+    و`attachment_name` **للتنزيل من اللوحة وحدَه** (أمرُ المالك ١٢/١٢، البند ٧): ملفٌّ يُحفظ باسمٍ يُعرف به، بجودته الأصليّة.
     """
     path = storage.resolve(document.file_path)
+    disposition = (
+        f'attachment; filename="{attachment_name}{path.suffix}"'
+        if attachment_name
+        else f'inline; filename="{document.doc_type.value}{path.suffix}"'
+    )
     return FileResponse(
         path,
         media_type=document.content_type,
         headers={
-            "Content-Disposition": (
-                f'inline; filename="{document.doc_type.value}{path.suffix}"'
-            ),
+            "Content-Disposition": disposition,
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
         },

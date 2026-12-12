@@ -529,28 +529,11 @@ def _female_verified_clause():
 
 
 def _missing_clause():
-    """«تنقصه وثيقةٌ مطلوبة» في SQL — **قاعدةُ `required_document_types` نفسُها**: المطلوبُ للجميع، والصورةُ الشخصيّة إلا لمن خُتمت أنثى؛
-    و«الموجود» ما قُبل أو ينتظر (`document_reminders.missing_of`)."""
-    from app.models.driver import REQUIRED_DOCUMENT_TYPES
+    """«تنقصه وثيقةٌ مطلوبة» في SQL — **من إعداد «متطلّبات الوثائق» لكلِّ دولةٍ وفئة** (`document_requirements.missing_sql`)، لا من
+    القائمة الثابتة: كانت «لوحةُ المركبة» الاختياريّةُ في الأردن تُعدّ ناقصةً هنا وحدَه (عطبُ ١٢/١٢). و«الموجود» ما قُبل أو ينتظر."""
+    from app.services import document_requirements
 
-    present = (DocumentReviewStatus.APPROVED, DocumentReviewStatus.PENDING)
-    # **اسمٌ مستعارٌ للوثيقة**: القائمةُ نفسُها تصل `driver_documents` لتعدّ، فبلا اسمٍ مستقلٍّ يرتبط الاستعلامُ الفرعيُّ بها لا بالكابتن
-    doc = aliased(DriverDocument)
-    have = (
-        select(func.count(func.distinct(doc.doc_type)))
-        .where(
-            doc.driver_id == Driver.id,
-            doc.doc_type.in_(REQUIRED_DOCUMENT_TYPES),
-            doc.review_status.in_(present),
-        )
-        .scalar_subquery()
-    )
-    photo = exists().where(
-        doc.driver_id == Driver.id,
-        doc.doc_type == DocumentType.PROFILE_PHOTO,
-        doc.review_status.in_(present),
-    )
-    return or_(have < len(REQUIRED_DOCUMENT_TYPES), and_(~_female_verified_clause(), ~photo))
+    return document_requirements.missing_sql()
 
 
 def _pending_docs_clause():
@@ -678,11 +661,13 @@ async def list_drivers(
     def _state(status: DocumentReviewStatus | None) -> str:
         return status.value if status is not None else "missing"
 
+    # **المطلوبُ من إعداد اللوحة لكلِّ دولةٍ وفئة** (عطبُ ١٢/١٢) — نداءان للصفحة كلِّها
+    from app.services import document_requirements
+
+    required_by = await document_requirements.required_map(session, [(driver, user) for driver, user, *_ in rows])
     out: list[AdminDriverRow] = []
     for driver, user, pending_count, rejected_count, approved in rows:
-        required = required_document_types(
-            gender_verified_female=(user.gender is Gender.FEMALE and user.gender_verified_at is not None)
-        )
+        required = required_by[driver.id]
         mine = statuses.get(driver.id, {})
         vehicle = vehicles.get(driver.id)
         out.append(
@@ -1220,18 +1205,66 @@ async def list_driver_documents(
     )
 
 
+async def _log_document_access(session, *, actor: User, document: DriverDocument, mode: str) -> None:
+    """**كلُّ عرضٍ وتنزيلٍ لوثيقةٍ قيدٌ** (أمرُ المالك ١٢/١٢، البند ٧): من، ومتى، وأيُّ وثيقة، وكيف (`thumb` مصغّرة · `view` العارض ·
+    `download` تنزيل). **وثيقةُ هويّةٍ تُفتح فعلٌ يُسأل عنه** كفتح خريطة المواقع (`AuditAction.READ`)."""
+    await audit.record(
+        session,
+        actor=actor,
+        action=AuditAction.READ,
+        entity_type="driver_document_file",
+        entity_id=document.id,
+        details={"driver_id": str(document.driver_id), "doc_type": document.doc_type.value, "mode": mode},
+    )
+    await session.commit()
+
+
 @router.get("/drivers/{driver_id}/documents/{document_id}/file")
 async def download_driver_document(
     driver_id: uuid.UUID,
     document_id: uuid.UUID,
-    _staff: StaffUser,
+    staff: StaffUser,
     session: DbSession,
+    purpose: Literal["thumb", "view"] = Query(default="view"),
 ) -> FileResponse:
-    """معاينة المستند في اللوحة — بنفس ترويسات مسار الكبتن."""
+    """معاينة المستند في اللوحة — بنفس ترويسات مسار الكبتن، **وكلُّ فتحٍ مسجَّل**."""
     document = await documents_service.get_for_review(
         session, driver_id=driver_id, document_id=document_id
     )
+    await _log_document_access(session, actor=staff, document=document, mode=purpose)
     return document_response(document)
+
+
+@router.post("/drivers/{driver_id}/documents/{document_id}/viewed", status_code=status.HTTP_204_NO_CONTENT)
+async def mark_driver_document_viewed(
+    driver_id: uuid.UUID,
+    document_id: uuid.UUID,
+    staff: StaffUser,
+    session: DbSession,
+) -> None:
+    """**فتحُ الوثيقة في العارض قيدٌ** (البند ٧) — العارضُ يقرأ الملفَّ من خبيئة المصغّرة فلا يُجلب ثانيةً، فيُعلَن الفتحُ هنا."""
+    document = await documents_service.get_for_review(
+        session, driver_id=driver_id, document_id=document_id
+    )
+    await _log_document_access(session, actor=staff, document=document, mode="view")
+
+
+@router.get("/drivers/{driver_id}/documents/{document_id}/download")
+async def save_driver_document(
+    driver_id: uuid.UUID,
+    document_id: uuid.UUID,
+    admin: UsersManager,
+    session: DbSession,
+) -> FileResponse:
+    """**تنزيلُ الوثيقة إلى الجهاز** (أمرُ المالك ١٢/١٢، البند ٧) — `attachment` باسمٍ يُعرف به: «TAXO-كابتن-<أوّلُ ثمانيةٍ من معرّفه>-<النوع>»،
+    بالملفّ الأصليّ لا بنسخةٍ مصغّرة. **لمن يملك مراجعةَ الوثائق وحدَه** (`users.manage`) — الدعمُ يعرض ولا يحفظ — **ولا رابطَ عامّ**:
+    المسارُ نفسُه يطلب جلسةَ المشرف في كلِّ مرّة، والتنزيلُ قيدٌ في السجلّ."""
+    document = await documents_service.get_for_review(
+        session, driver_id=driver_id, document_id=document_id
+    )
+    await _log_document_access(session, actor=admin, document=document, mode="download")
+    name = f"TAXO-captain-{str(driver_id)[:8]}-{document.doc_type.value.replace('_', '-')}"
+    return document_response(document, attachment_name=name)
 
 
 @router.post(
@@ -1370,6 +1403,13 @@ async def schedule_inspection(
 ) -> DriverOut:
     """يضع موعدَ الفحص ومكانَه — **وموعدٌ جديدٌ يُسقط اجتيازاً سابقاً**: فحصٌ يُعاد يُقرأ من جديد. ويُخبَر الكبتن."""
     driver = await drivers_service.lock(session, await _driver(session, driver_id))
+    # **مفتاحُ «فحص المركبة» لكلِّ دولة** (أمرُ ١٢/١٢، البند ٢): مطفأً لا موعدَ جديد ولا إشعارَ به — وما سُجّل قبله يبقى كما هو
+    from app.models.enums import FeatureKey
+    from app.services import settings_service
+
+    country = await session.scalar(select(User.country_code).where(User.id == driver.user_id))
+    if not await settings_service.is_feature_enabled(session, country, FeatureKey.VEHICLE_INSPECTION):
+        raise InvalidInput("«فحصُ المركبة» مطفأٌ في هذه الدولة — أشعِله من «متطلّبات الوثائق» أوّلاً")
     driver.inspection_at = payload.at
     driver.inspection_place = payload.place.strip()
     driver.inspection_passed_at = None

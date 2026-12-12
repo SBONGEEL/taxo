@@ -42,6 +42,8 @@ import {
   approveDriver,
   clearDriverInspection,
   driverDocumentBlob,
+  driverDocumentDownload,
+  markDocumentViewed,
   getDriverActivity,
   getDriverQuality,
   getDriverDocuments,
@@ -387,6 +389,8 @@ export function DriverDrawer({
         key: document.id,
         label: DOC_LABEL[document.doc_type],
         load: () => driverDocumentBlob(row.driver_id, document.id),
+        save: () => driverDocumentDownload(row.driver_id, document.id),
+        viewed: () => void markDocumentViewed(row.driver_id, document.id),
         extra: (
           <ExpiryField
             value={expiry[document.id] ?? document.expires_on ?? ""}

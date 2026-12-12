@@ -1678,14 +1678,34 @@ export async function driverDocumentBlob(
   driverId: string,
   documentId: string,
 ): Promise<{ url: string; type: string }> {
-  // **ومعها نوعُها** (البند ٠): العارضُ يرسم الصورةَ صورةً والـPDF ملفّاً — والرابطُ وحدَه لا يقول أيّهما
+  // **ومعها نوعُها** (البند ٠): العارضُ يرسم الصورةَ صورةً والـPDF ملفّاً — والرابطُ وحدَه لا يقول أيّهما.
+  // **و`purpose=thumb`** (أمرُ ١٢/١٢، البند ٧): الجلبُ يُسجَّل في السجلّ مصغّرةً، **وفتحُ العارض يُسجَّل وحدَه** (`markDocumentViewed`)
   const answer = await fetch(
-    `${API_URL}/admin/drivers/${driverId}/documents/${documentId}/file`,
+    `${API_URL}/admin/drivers/${driverId}/documents/${documentId}/file?purpose=thumb`,
     { headers: { Authorization: `Bearer ${tokens.access() ?? ""}` } },
   );
   if (!answer.ok) throw new Error("تعذّر فتح الوثيقة");
   const blob = await answer.blob();
   return { url: URL.createObjectURL(blob), type: blob.type };
+}
+
+/** **فتحُ الوثيقة في العارض قيدٌ في السجلّ** (أمرُ ١٢/١٢، البند ٧) — ولا يوقف العرضَ إن تعذّر. */
+export async function markDocumentViewed(driverId: string, documentId: string): Promise<void> {
+  await api.post<void>(`/admin/drivers/${driverId}/documents/${documentId}/viewed`).catch(() => undefined);
+}
+
+/** **تنزيلُ الوثيقة بملفّها الأصليّ واسمِها** (أمرُ ١٢/١٢، البند ٧) — من الخادم مسجَّلاً، لا من نسخة العرض. */
+export async function driverDocumentDownload(
+  driverId: string,
+  documentId: string,
+): Promise<{ blob: Blob; fileName: string }> {
+  const answer = await fetch(`${API_URL}/admin/drivers/${driverId}/documents/${documentId}/download`, {
+    headers: { Authorization: `Bearer ${tokens.access() ?? ""}` },
+  });
+  if (answer.status === 403) throw new Error("التنزيلُ لمن يراجع الوثائق وحدَه");
+  if (!answer.ok) throw new Error("تعذّر تنزيل الوثيقة");
+  const named = /filename="([^"]+)"/.exec(answer.headers.get("content-disposition") ?? "");
+  return { blob: await answer.blob(), fileName: named?.[1] ?? `TAXO-${documentId.slice(0, 8)}` };
 }
 
 // ------------------------------------------- حسابُ المشرف نفسِه (SPEC §25.9)

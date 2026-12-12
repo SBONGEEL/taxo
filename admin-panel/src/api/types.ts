@@ -871,6 +871,7 @@ export type FeatureKey =
   | "bubble_sos"
   | "voice_offer_answer"
   | "rider_bubble"
+  | "vehicle_inspection"
   | "driver_widgets_plus"
   | "rider_widgets_plus"
   | "home_cars"

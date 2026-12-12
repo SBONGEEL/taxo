@@ -117,3 +117,41 @@ async def test_approval_does_not_wait_for_an_inspection(
     profile = (await client.get("/drivers/me", headers=driver["headers"])).json()["driver"]
     assert profile["status"] == "approved"
     assert (profile["inspection_at"], profile["inspection_passed_at"]) == (None, None)
+
+
+async def test_the_country_switch_hides_it_and_keeps_every_appointment(
+    client: AsyncClient, jordan_settings: None, session_factory, admin_headers: dict
+) -> None:
+    """**أمرُ المالك ١٢/١٢، البند ٢**: «فحصُ المركبة» مفتاحٌ لكلِّ دولة — مشتعلٌ افتراضاً كما كان، **ومطفأً لا موعدَ جديد**، ولا يُحذف
+    موعدٌ قائمٌ ولا مكانُه، ويعود كما هو بالإشعال."""
+    driver = await approved_driver(client, session_factory)
+    async def jordan_flag() -> bool:
+        countries = (await client.get("/config")).json()["countries"]
+        return next(c for c in countries if c["country_code"] == "JO")["features"]["vehicle_inspection"]
+
+    assert await jordan_flag() is True
+    await _schedule(client, admin_headers, driver["driver_id"])
+
+    off = await client.put(
+        "/admin/settings/feature-flags",
+        json={"country_code": "JO", "feature_key": "vehicle_inspection", "enabled": False},
+        headers=admin_headers,
+    )
+    assert off.status_code == 200, off.text
+    assert await jordan_flag() is False
+
+    refused = await client.put(
+        f"/admin/drivers/{driver['driver_id']}/inspection", json={"at": AT, "place": "مكانٌ آخر"}, headers=admin_headers
+    )
+    assert refused.status_code == 422, refused.text
+    # **ولا شيءَ حُذف**
+    profile = (await client.get("/drivers/me", headers=driver["headers"])).json()["driver"]
+    assert profile["inspection_place"] == "مركز الفحص — ماركا"
+    assert profile["inspection_at"] is not None
+
+    await client.put(
+        "/admin/settings/feature-flags",
+        json={"country_code": "JO", "feature_key": "vehicle_inspection", "enabled": True},
+        headers=admin_headers,
+    )
+    assert (await _schedule(client, admin_headers, driver["driver_id"], place="مكانٌ آخر"))["inspection_place"] == "مكانٌ آخر"
