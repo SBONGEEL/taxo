@@ -173,7 +173,7 @@ export function DocumentRequirementsScreen() {
       <SuccessNote message={done} />
 
       <div className="ad-req-top">
-        <section className="ad-card ad-req-card">
+        <section className="card ad-req-card">
           <SwitchRow
             label={`فحصُ المركبة في ${countryName}`}
             hint="موعدُ الفحص وخطوتُه في «طلبك قيد المراجعة» وبطاقتُه في ملفّ الكابتن. مطفأ: لا يظهر ولا يُطلب في أيِّ مكان — والمواعيدُ المسجَّلة تبقى وتعود عند التشغيل."
@@ -182,7 +182,7 @@ export function DocumentRequirementsScreen() {
             onChange={(next) => void toggleInspection(next)}
           />
         </section>
-        <section className="ad-card ad-req-card">
+        <section className="card ad-req-card">
           <SwitchRow
             label={`الاعتمادُ الآليُّ في ${countryName}`}
             hint="يقبل آليّاً الوثيقةَ المقروءة (صورةٌ ضلعُها 480 بكسل فأكثر أو PDF سليم) غيرَ المنتهية بحقولها — على الوثائق المفعَّلة أدناه وحدَها؛ وما فيه شكٌّ يبقى لك. ومطابقةُ الاسم لا تُفحص آليّاً."
@@ -197,9 +197,12 @@ export function DocumentRequirementsScreen() {
       {/* **الهاتف: بطاقةٌ لكلِّ وثيقة** باسمها وما يُطلب منها ومفتاحِها المسمّى */}
       <div className="ad-req-cards">
         {docs.map((doc) => (
-          <section key={doc} className="ad-card ad-req-doc">
+          <section key={doc} className="card ad-req-doc">
             <div className="ad-req-doc-head">
-              <h3>{DOC_LABEL[doc]}</h3>
+              {/* **لا `h3`**: `Topics` يجعل خمسَ بطاقاتٍ بعناوينَ فأكثر ألسنةً تُعرض واحدةً واحدة — واللوحةُ المعتمدة قائمةٌ تُقرأ كلُّها */}
+              <p className="ad-req-doc-name" role="heading" aria-level={3}>
+                {DOC_LABEL[doc]}
+              </p>
               {resetLink(doc)}
             </div>
             {segmented(doc)}
@@ -208,16 +211,17 @@ export function DocumentRequirementsScreen() {
         ))}
       </div>
       {/* **الحاسوب: جدول** — وعمودُ كلِّ فئةٍ يغلب «كلّ الفئات» */}
-      <div className="ad-card ad-req-table overflow-x-auto">
+      <div className="card ad-req-table overflow-x-auto">
         <table className="w-full text-13">
           <thead>
             <tr>
               <th>الوثيقة</th>
               <th>كلُّ الفئات</th>
+              {/* **بجانب «كلّ الفئات» لا آخرَ الصفّ**: ستُّ فئاتٍ تدفع العمودَ الأخيرَ خارج الشاشة فلا يُرى */}
+              <th>الاعتمادُ الآليّ</th>
               {columns.map((c) => (
                 <th key={c.key}>{c.name}</th>
               ))}
-              <th>الاعتمادُ الآليّ</th>
             </tr>
           </thead>
           <tbody>
@@ -228,6 +232,7 @@ export function DocumentRequirementsScreen() {
                   <div>{resetLink(doc)}</div>
                 </td>
                 <td>{segmented(doc)}</td>
+                <td>{autoSwitch(doc)}</td>
                 {columns.map((c) => (
                   <td key={c.key}>
                     <select
@@ -244,14 +249,13 @@ export function DocumentRequirementsScreen() {
                     </select>
                   </td>
                 ))}
-                <td>{autoSwitch(doc)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      <section className="ad-card ad-req-card" aria-labelledby="doc-auto-recent">
+      <section className="card ad-req-card" aria-labelledby="doc-auto-recent">
         <h2 id="doc-auto-recent" className="ad-req-h">ما اعتُمد آليّاً</h2>
         {auto && auto.recent.length > 0 ? (
           <ul className="ad-mini-reset ad-req-recent">

@@ -351,6 +351,8 @@ export function DriverDrawer({
     (id: string, value: string) => setExpiry((current) => ({ ...current, [id]: value })),
     [],
   );
+  const [decidedHere, setDecidedHere] = useState<string[]>([]);
+
   const mediaItems = useMemo<MediaItem[]>(
     () =>
       (docs?.documents ?? []).map((document) => ({
@@ -366,7 +368,7 @@ export function DriverDrawer({
               onChange={(value) => setDocExpiry(document.id, value)}
             />
             {/* **القرارُ في العارض** (أمرُ ١٢/١٢، البند ٣): للمنتظِرة ولمن يملك المراجعة — والحالُ ظاهرٌ لا لونُ زرٍّ وحده */}
-            {canDecide && document.review_status === "pending" ? (
+            {canDecide && (document.review_status === "pending" || decidedHere.includes(document.id)) ? (
               <DocumentDecision
                 key={document.id}
                 driverId={row.driver_id}
@@ -381,12 +383,14 @@ export function DriverDrawer({
       })),
     // `decided` يُبنى في كلِّ رسمٍ ويقرأ `docs` الحاضرة — والمفاتيحُ هنا هي ما يغيّر البنود
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [docs, expiry, row.driver_id, setDocExpiry, canDecide],
+    [docs, expiry, row.driver_id, setDocExpiry, canDecide, decidedHere],
   );
 
   /** **بعد كلِّ قرارٍ في العارض**: تُعاد قراءةُ الوثائق والصفّ (فيتغيّر زرُّ «اعتماد» الحساب وشارةُ المصغّرة فوراً)، ثمّ يُنتقل بعد لحظةٍ إلى
    *  المنتظِرة التالية — فتُراجَع الوثائقُ واحدةً بعد أخرى بلا إغلاقٍ وفتح. وبلا رسالةٍ (٤٠٩) تُقرأ الوثائقُ وحدَها. */
   async function decided(documentId: string, message: string) {
+    // **النتيجةُ تبقى ظاهرةً على الوثيقة نفسِها** — وإلا اختفى الشريطُ لحظةَ صارت «مقبولة» قبل أن يُرى «اعتُمدت»
+    if (message) setDecidedHere((current) => [...current, documentId]);
     if (message) onDone(message);
     const fresh = await getDriverDocuments(row.driver_id).catch(() => null);
     if (!fresh) return;

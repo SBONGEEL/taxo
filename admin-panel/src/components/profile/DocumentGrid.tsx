@@ -147,6 +147,9 @@ export function DocumentDecision({
     }
   }
 
+  // بُتّ فيها قبلُ (مشرفٌ آخر، أو عُدنا إليها بعد قرارنا): لا أزرارَ لقرارٍ سيرفضه الخادمُ بـ٤٠٩
+  if (document.review_status !== "pending" && phase.kind !== "done") return null;
+
   if (phase.kind === "done") {
     return (
       <div className={`ad-dd-note ${phase.approved ? "ad-dd-ok" : "ad-dd-bad"}`} role="status">
