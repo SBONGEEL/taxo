@@ -2106,3 +2106,25 @@ export interface SavingsMove {
 export interface SeasonalConfig {
   snow?: import("@/taxo2/splash/snow").SnowState;
 }
+
+// ===================================================================== لوحةُ العروض (أمرُ المالك ٢٠٢٦-١٢-١٢ الثالث)
+
+export interface CaptainBoardOffer {
+  key: string;
+  title: string;
+  subtitle: string | null;
+  rules: string | null;
+  status: "scheduled" | "waiting" | "active";
+  status_label: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  days: number;
+  progress: { done: number | null; target: number | null } | null;
+  earned: { count: number; days: number };
+}
+
+export interface CaptainOffers {
+  offers: CaptainBoardOffer[];
+  spotlight_consent: boolean;
+  pending_days: number;
+}

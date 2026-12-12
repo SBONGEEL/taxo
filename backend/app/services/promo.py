@@ -307,23 +307,26 @@ async def _check_limits(
     rider: User,
     *,
     fare: Decimal | None = None,
+    check_budget: bool = True,
 ) -> None:
     """الحدودُ الثلاثة: ميزانيةٌ، وحدٌّ إجمالي، وحدٌّ لكل مستخدم.
 
     و`fare` تقديرُ الرحلة التي **ستحمل** الرمز: تدخل الحسابَ قبل أن تُثبَّت،
     فالرحلةُ الأخيرة التي تُخرج الحملةَ عن ميزانيتها تُرفض قبل أن تبدأ لا بعدها.
     """
-    exposure = await committed(session, promo)
-    if fare is not None:
-        exposure += discount_for(
-            discount_type=promo.discount_type,
-            value=promo.discount_value,
-            cap=promo.max_discount,
-            fare=fare,
-            currency=currency_for_country(promo.country_code),
-        )
-    if exposure > promo.budget_total:
-        raise PromoExhausted()
+    # **الميزانيّةُ مالُ TAXO وحدَها** (لوحةُ العروض، البند ٤): عرضٌ يحمله الكابتنُ لا يُقاس بها
+    if check_budget:
+        exposure = await committed(session, promo)
+        if fare is not None:
+            exposure += discount_for(
+                discount_type=promo.discount_type,
+                value=promo.discount_value,
+                cap=promo.max_discount,
+                fare=fare,
+                currency=currency_for_country(promo.country_code),
+            )
+        if exposure > promo.budget_total:
+            raise PromoExhausted()
 
     if promo.total_usage_limit is not None:
         if await usage_count(session, promo.id) >= promo.total_usage_limit:
@@ -378,7 +381,14 @@ async def apply_to_ride(
     if promo is None:
         raise PromoInvalid()
 
-    await _check_limits(session, promo, rider, fare=ride.estimated_fare)
+    # **رمزُ عرضٍ من لوحة العروض** (TAXOJO): ميزانيّتُه تُقاس حين تتحمّل TAXO وحدَها
+    from app.services import offer_board
+
+    offer = await offer_board.offer_for_promo(session, promo.id)
+    await _check_limits(
+        session, promo, rider, fare=ride.estimated_fare,
+        check_budget=offer is None or offer.bearer_mode == "company",
+    )
 
     ride.promo_code_id = promo.id
     ride.promo_type_at_ride = promo.discount_type
@@ -387,7 +397,9 @@ async def apply_to_ride(
     return promo
 
 
-async def freeze(session: AsyncSession, *, ride: Ride, rider: User, promo: PromoCode) -> PromoCode:
+async def freeze(
+    session: AsyncSession, *, ride: Ride, rider: User, promo: PromoCode, check_budget: bool = True
+) -> PromoCode:
     """**عرضٌ آليٌّ بلا رمز** (§١١٤-د: الافتتاح · أول رحلة · ادعُ صديقك) — البابُ نفسُه: قفلُ صفّه، وحدودُه الثلاثة، وتجميدُ قاعدته."""
     _refuse_test_rider(rider)
     locked = await session.scalar(
@@ -396,7 +408,7 @@ async def freeze(session: AsyncSession, *, ride: Ride, rider: User, promo: Promo
     )
     if locked is None:
         raise PromoInvalid()
-    await _check_limits(session, locked, rider, fare=ride.estimated_fare)
+    await _check_limits(session, locked, rider, fare=ride.estimated_fare, check_budget=check_budget)
     ride.promo_code_id = locked.id
     ride.promo_type_at_ride = locked.discount_type
     ride.promo_value_at_ride = locked.discount_value
@@ -440,6 +452,14 @@ async def open_discount(session: AsyncSession, ride: Ride) -> Payment | None:
 
     # **الكبتنُ يتحمّله** (§١١٤-د، قاعدةُ المالك ٢٤/١١): مجمَّدٌ عند القبول — الأجرةُ تنقص بسطرها `offer_discount` **ولا دفعةَ `promo`**:
     # يقبض الكبتنُ الباقيَ، والعمولةُ على ما بقي، **ولا مالَ يخرج من TAXO** (سابقةُ خصم اشتراك الراكب §٩٧/١٣)
+    # **ورمزُ عرضٍ من لوحة العروض لم يُجمَّد من يحمله لا يُخرج مالاً من TAXO** (البند ٤): لا يدفع TAXO إلا عرضٌ اختار المالكُ له
+    # «TAXO تتحمّل» وجُمِّد عند القبول `company` — وكلُّ ما عداه بلا خصم، فالخطأُ هنا لا يُقرأ مالاً خرج بلا قرار
+    if ride.discount_bearer not in ("captain", "company"):
+        from app.services import offer_board
+
+        if await offer_board.offer_for_promo(session, ride.promo_code_id) is not None:
+            return None
+
     if ride.discount_bearer == "captain":
         ride.final_fare = pricing.round_money(ride.final_fare - discount, ride.currency)
         if ride.fare_lines is not None:

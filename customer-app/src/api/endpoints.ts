@@ -5,7 +5,7 @@
  * **واشتراكُ المشوار الثابت له** (§٦٣-ج/٦)، **وحجزُ مقاعد «بين المدن»** (§٦٣-ج/٧)، **وسلسلةُ الاسترداد الأسبوعي** (§٦٣-ج/٨).
  */
 
-import type { MyRiderOffers } from "@/api/types";
+import type { MyRiderOffers, RideOfferNote } from "@/api/types";
 export type { MyRiderOffers };
 import { API_URL, ApiError, api, sendForm, tokens, upload } from "@/api/client";
 import type { UploadOptions } from "@/api/client";
@@ -1199,6 +1199,11 @@ export const openPlacesTiles = () => `${API_URL}/map/tiles/places/{z}/{x}/{y}.pb
 
 /** **عروضُ الراكب** (SPEC §١١٤-د) — ما ينطبق عليه بلا رمز، وكوبوناتُ المحلّات الشريكة، وشارةُ «راكب مميّز». والقيمُ كما ضبطها المشرف. */
 export const getMyRiderOffers = () => api.get<MyRiderOffers>("/rider-offers");
+/** **«سجّلي اهتمامكِ بكابتنة»** (لوحةُ العروض) — وتكرارُه لا يكتب صفّاً ثانياً */
+export const registerWomenInterest = () => api.post<{ registered: boolean; new: boolean }>("/rider-offers/women-interest", {});
+/** **خصمُ المشوار كما يُقال للراكب** — قبل القبول «يُطبَّق عند قبول كابتنٍ مشارك» */
+export const getRideOfferNote = (rideId: string) =>
+  api.get<{ note: RideOfferNote | null }>(`/rider-offers/ride/${rideId}`);
 
 
 // ── **مدينةُ الراكب** (البند ١٩، SPEC §١٣١) — سؤالُ المرّة الواحدة

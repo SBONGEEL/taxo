@@ -1878,3 +1878,23 @@ class RiderPlanBearer(StrEnum):
     TAXO = "taxo"
     CAPTAIN = "captain"
 
+
+
+class OfferBearerMode(StrEnum):
+    """**من يتحمّل خصمَ عرض الراكب** (لوحةُ العروض، أمرُ المالك ٢٠٢٦-١٢-١٢، البند ٤) — نصٌّ في `offers.bearer_mode` بقيدٍ لا نوعُ قاعدة.
+
+    `free_captains` الافتراضيّ: كابتنُ الفترة المجّانيّة يحمله ومن يدفع اشتراكَه يستلم الأجرةَ كاملة · `captain` أيُّ كابتن ·
+    `company` TAXO بسقف ميزانيّةٍ يختاره المالكُ وحدَه.
+    """
+
+    FREE_CAPTAINS = "free_captains"
+    CAPTAIN = "captain"
+    COMPANY = "company"
+
+
+class WomenServiceState(StrEnum):
+    """**خدمةُ الكابتنة بثلاث حالات** (البند B) — مشتقّةٌ من مفتاحين: `women_service_enabled` (يعمل) و`women_service_soon` (قريباً)."""
+
+    OFF = "off"
+    SOON = "soon"
+    ON = "on"

@@ -97,6 +97,8 @@ SERVICE_DESTINATIONS: dict[str, tuple[UserRole, ...]] = {
     "/account/referrals": (UserRole.RIDER, UserRole.DRIVER),
     #: «محتاج مساعدة؟» (طلبُ وكيل التسويق ٢٠٢٦-١٢-١٢) — قائمةُ التذاكر في التطبيقين، وصفحةُ المساعدة للراكب
     "/support": (UserRole.RIDER, UserRole.DRIVER),
+    #: الرئيسيّة (طلبُ وكيل التسويق الثاني ١٢/١٢): للراكب شاشةُ طلب المشوار، وللكبتن شاشتُه — **تُفتح فقط ولا تشغّل «متصل»**
+    "/": (UserRole.RIDER, UserRole.DRIVER),
     # ── الراكب وحدَه
     "/account/bookings": (UserRole.RIDER,),
     "/account/help": (UserRole.RIDER,),
@@ -109,6 +111,9 @@ SERVICE_DESTINATIONS: dict[str, tuple[UserRole, ...]] = {
     "/notifications": (UserRole.DRIVER,),
     "/subscription": (UserRole.DRIVER,),
     "/account/missions": (UserRole.DRIVER,),
+    "/account/founder": (UserRole.DRIVER,),
+    # **«المهامُّ والمكافآت»** — عروضُ الكابتن (لوحةُ العروض ١٢/١٢)
+    "/account/offers": (UserRole.DRIVER,),
     "/account/garage": (UserRole.DRIVER,),
     "/account/garage/store": (UserRole.DRIVER,),
     "/account/advances": (UserRole.DRIVER,),

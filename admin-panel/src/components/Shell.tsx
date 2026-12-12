@@ -211,6 +211,8 @@ export const GROUPS: NavGroup[] = [
       // **قوالبُ الإشعارات** (أمرُ المالك ١٠/١٢ الثالث/ب/٥) — بصلاحيّة «إرسال إشعار» نفسِها
       { label: "قوالب الإشعارات", icon: "edit_note", to: "/notification-templates", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "الجمهور", icon: "groups", to: "/audience", permission: MARKETING, marketing: true, hub: "marketing" },
+      // **«العروض»** (أمرُ المالك ١٢/١٢ الثالث) — عروضُ الركّاب والكباتن بحالاتها ومن يتحمّل خصمَها
+      { label: "العروض", icon: "sell", to: "/marketing/offers", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "العروض والكوبونات", icon: "confirmation_number", to: "/promo-codes", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "الإحالات", icon: "share", to: "/referrals", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "اللافتات", icon: "image", to: "/marketing/banners", permission: MARKETING, marketing: true, hub: "marketing" },

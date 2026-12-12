@@ -40,6 +40,7 @@ import type { Ride } from "@/api/types";
 import { PaymentPicker, PAY_ICON_T2 } from "@/components/payment/PaymentPicker";
 import { DriverAvatar } from "@/components/ride/DriverAvatar";
 import { PauseNotice } from "@/components/ride/PauseNotice";
+import { RideOfferNoteT2 } from "@/components/ride/RideOfferNoteT2";
 import { StopProgress } from "@/components/ride/StopProgress";
 import { CANCELLABLE, shareRide, useTrackingSheet } from "@/components/ride/useTrackingSheet";
 import { useBubbleAction } from "@/lib/bubble-actions";
@@ -386,6 +387,8 @@ export function TrackingSheetT2({
             </div>
           </div>
           {badges}
+          {/* **خصمُ العرض بلا وعد** (لوحةُ العروض ١٢/١٢، البند ٤) — يُطبَّق عند قبول كابتنٍ مشارك */}
+          <RideOfferNoteT2 rideId={ride.id} status={ride.status} />
           {/* **ما يُقال حيّاً — من بياناتٍ أو لا يُقال** (§٦١-د/د): عددُ السيارات التي ترسمها الخريطةُ نفسُها، ودقائقُ أقرب كبتنٍ من فئتك
               حين يحسبها `/rides/eta`؛ وبلاهما «قد يستغرق دقيقتين» كما كانت الورقة تقول */}
           <div className="t2-srch-live" aria-live="polite">

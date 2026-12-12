@@ -303,6 +303,13 @@ export function AccountScreen() {
             </span>
           </span>
         </div>
+        {/* **«المهامُّ والمكافآت»** (لوحةُ العروض ١٢/١٢) — والشاشةُ تقول «لا عروضَ الآن» حين لا يُشعل المالكُ شيئاً */}
+        <Row
+          icon="redeem"
+          label={tr("المهامُّ والمكافآت")}
+          sub={tr("أيّامٌ مجّانيّةٌ من عروض TAXO")}
+          onClick={() => navigate("/account/offers")}
+        />
         {levelsOn ? (
           <Row
             icon="flag"

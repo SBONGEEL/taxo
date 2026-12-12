@@ -1759,7 +1759,24 @@ export interface MyRiderOffers {
   premium_after_rides: number | null;
   completed_rides: number;
   free_cancel_seconds: number | null;
-  offers: { kind: string; label: string; discount_type: string; discount_value: string; max_discount: string | null }[];
+  offers: {
+    kind: string;
+    label: string;
+    discount_type: string;
+    discount_value: string;
+    max_discount: string | null;
+    /** **لوحةُ العروض** (أمرُ المالك ١٢/١٢) — حقولٌ مضافة */
+    key?: string | null;
+    subtitle?: string | null;
+    rules?: string | null;
+    ends_at?: string | null;
+    /** «الخصم يُطبَّق عند قبول كابتنٍ مشارك» — لا وعدَ قبل القبول */
+    on_accept?: boolean;
+    badge?: boolean;
+  }[];
+  women_service?: "off" | "soon" | "on";
+  women_interest_open?: boolean;
+  women_interest_registered?: boolean;
   coupons: {
     id: string;
     shop_name: string;
@@ -1783,4 +1800,12 @@ export interface CatalogCity {
  *  `اسم?: { … }` بعد `providers:` مزوّداً */
 export interface SeasonalConfig {
   snow?: import("@/taxo2/splash/snow").SnowState;
+}
+
+/** **ما يقوله التطبيقُ عن خصم المشوار** (لوحةُ العروض، البند ٤) — `GET /rider-offers/ride/{id}` */
+export interface RideOfferNote {
+  title: string;
+  estimate: string;
+  confirmed: boolean;
+  pending_until_accept: boolean;
 }

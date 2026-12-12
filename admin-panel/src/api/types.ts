@@ -5164,3 +5164,72 @@ export interface SocialLinkLogEntry {
   action: string;
   details: Record<string, unknown>;
 }
+
+// ===================================================================== لوحةُ العروض (أمرُ المالك ٢٠٢٦-١٢-١٢ الثالث وقرارُه)
+
+export type OfferStatus = "off" | "scheduled" | "ended" | "waiting" | "active";
+export type OfferBearer = "free_captains" | "captain" | "company";
+export type WomenServiceState = "off" | "soon" | "on";
+
+export interface BoardOfferStats {
+  uses: number;
+  riders: number;
+  captain_carried: string;
+  company_carried: string;
+  company_budget_used: string;
+  grants: number;
+  days: number;
+  interests: number;
+}
+
+export interface BoardOffer {
+  id: string;
+  country_code: CountryCode;
+  key: string;
+  audience: "riders" | "captains";
+  is_enabled: boolean;
+  status: OfferStatus;
+  status_label: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  title: string;
+  subtitle: string | null;
+  rules: string | null;
+  value_type: "percent" | "fixed" | "days" | "badge";
+  value: string | null;
+  max_discount: string | null;
+  per_user_limit: number | null;
+  total_usage_limit: number | null;
+  days_mask: number | null;
+  minute_from: number | null;
+  minute_to: number | null;
+  city: string | null;
+  bearer_mode: OfferBearer;
+  company_budget: string | null;
+  params: Record<string, unknown>;
+  is_discount: boolean;
+  needs_women: WomenServiceState | null;
+  code: string | null;
+  updated_at: string | null;
+  stats: BoardOfferStats;
+}
+
+export interface OffersBoard {
+  country_code: CountryCode;
+  women_state: WomenServiceState;
+  offers: BoardOffer[];
+}
+
+export interface OfferLogRow {
+  at: string;
+  actor: string | null;
+  changes: Record<string, { old: unknown; new: unknown }>;
+}
+
+export interface CaptainInvitesRow {
+  driver_id: string;
+  name: string;
+  invited: number;
+  qualified: number;
+  days: number;
+}

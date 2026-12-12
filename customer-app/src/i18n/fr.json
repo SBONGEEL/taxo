@@ -1995,5 +1995,13 @@
   "قيد المتابعة": "En cours de suivi",
   "تمّ الرد": "Répondu",
   "ردّ الدعم:": "Réponse du support :",
-  "تابعنا": "Suivez-nous"
+  "تابعنا": "Suivez-nous",
+  "سجّلي اهتمامكِ بكابتنة": "Inscrivez votre intérêt pour une conductrice",
+  "خدمةُ الكابتنة قريباً — نُخبركِ حين تبدأ.": "Le service conductrice arrive bientôt — nous vous préviendrons au lancement.",
+  "سجّلناكِ — يصلكِ إشعارٌ حين تبدأ الخدمة.": "C'est noté — vous recevrez une notification au lancement du service.",
+  "سجّليني": "M'inscrire",
+  "يُطبَّق عند قبول كابتنٍ مشارك — خصمٌ واحدٌ في المشوار": "S'applique quand un chauffeur participant accepte — une seule remise par course",
+  "«{0}» مطبَّق — نحو {1}": "« {0} » appliquée — environ {1}",
+  "«{0}»: الخصم يُطبَّق عند قبول كابتنٍ مشارك": "« {0} » : la remise s'applique quand un chauffeur participant accepte",
+  "«{0}» مطبَّق على مشوارك": "« {0} » appliquée à votre course"
 }

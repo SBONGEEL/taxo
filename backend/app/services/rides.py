@@ -715,6 +715,12 @@ async def request_ride(
             from app.services import rider_offers
 
             await rider_offers.auto_apply(session, ride=ride, rider=rider)
+    # **عروضُ لوحة العروض** (أمرُ المالك ١٢/١٢): خصمٌ واحدٌ والأكبرُ إن انطبق اثنان — ولو كان الآخرُ رمزاً كتبه الراكب. ولا على
+    # رحلة «تفاوض»، ولا تُفشل الطلب
+    if negotiation_offer is None:
+        from app.services import offer_apply
+
+        await offer_apply.auto_apply(session, ride=ride, rider=rider)
 
     # الإلحاقُ بالمجموعة لا `RideStop(ride=…)`: العلاقةُ أحاديةُ الاتجاه
     # (`Ride.stops` بلا `back_populates`)، والـcascade هو ما يكتب `ride_id`
