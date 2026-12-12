@@ -43,9 +43,34 @@ def resolve(
             if female_exempt and doc_type is DocumentType.PROFILE_PHOTO:
                 continue
             required.append(doc_type)
-        elif mode == "optional" and doc_type in required:
+        elif mode in ("optional", "hidden") and doc_type in required:
             required.remove(doc_type)
     return tuple(required)
+
+
+def hidden_of(rows: list[DocumentRequirement], categories: set[str]) -> list[DocumentType]:
+    """**ما أخفاه المالكُ عن هذا الكابتن** — بقاعدة «الأخصُّ يغلب» نفسِها: صفُّ فئةٍ من فئاته فوق «كلّ الفئات»، وفئةٌ تطلبها تُظهرها."""
+    general = {r.doc_type: r.mode for r in rows if r.category == ALL_CATEGORIES}
+    specific: dict[DocumentType, set[str]] = {}
+    for r in rows:
+        if r.category in categories:
+            specific.setdefault(r.doc_type, set()).add(r.mode)
+    out = []
+    for doc_type in DocumentType:
+        modes = specific.get(doc_type)
+        if modes is not None:
+            if modes == {"hidden"}:
+                out.append(doc_type)
+        elif general.get(doc_type) == "hidden":
+            out.append(doc_type)
+    return out
+
+
+async def hidden_for(session: AsyncSession, *, country: CountryCode, driver_id: uuid.UUID) -> list[DocumentType]:
+    rows = await rows_for(session, country)
+    if not any(r.mode == "hidden" for r in rows):
+        return []
+    return hidden_of(rows, await categories_of(session, driver_id))
 
 
 async def apply(
@@ -142,7 +167,7 @@ def required_sql(doc_type: DocumentType):
         (specific("required"), true()),
         (specific(None), false()),
         (general_mode == "required", true()),
-        (general_mode == "optional", false()),
+        (general_mode.in_(("optional", "hidden")), false()),
         else_=base,
     )
     # **إعفاءُ من خُتمت أنثى من الصورة الشخصيّة فوق كلِّ صفّ** (البند ٥٢)

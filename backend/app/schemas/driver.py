@@ -147,6 +147,8 @@ class DriverDocumentsOut(BaseModel):
     # مراجعةً ليس على صاحبه فيه شيء (البند: المرحلة ١٣)
     awaiting_upload: list[DocumentType]
     required: list[DocumentType]
+    #: **ما أخفاه المالكُ في دولته** (أمرُ ١٢/١٢) — لا يُعرض للرفع في تطبيق الكابتن؛ وما رُفع منه قبلُ يبقى في `documents`
+    hidden: list[DocumentType] = []
 
 
 class DocumentUploadOut(BaseModel):

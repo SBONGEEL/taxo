@@ -21,6 +21,7 @@ import { useNavigate } from "react-router-dom";
 
 import { listDocuments } from "@/api/endpoints";
 import type { DocumentType, DriverDocument } from "@/api/types";
+import { useFeature } from "@/lib/config";
 import { useDriver } from "@/lib/driver";
 import { useSession } from "@/lib/session";
 import { DISPLAY_LOCALE } from "@/lib/utils";
@@ -93,6 +94,8 @@ export function PendingT2Screen() {
 
   // **فحصُ المركبة ومراجعةُ الوثائق** — من ملفّه ومن القائمة المقروءة أعلاه (§٦١-ط/٥)
   const driver = profile?.driver ?? null;
+  // **«فحصُ المركبة» مفتاحُ دولة** (أمرُ المالك ٢٠٢٦-١٢-١٢، البند ٢): مطفأٌ ⇐ لا خطوةَ فحصٍ ولا موعد — والمواعيدُ المسجَّلة تبقى في القاعدة
+  const inspectionOn = useFeature(profile?.user.country_code, "vehicle_inspection");
   const passed = Boolean(driver?.inspection_passed_at);
   const appointment = driver?.inspection_at ? appointmentAt(driver.inspection_at) : null;
   const reviewed =
@@ -152,30 +155,34 @@ export function PendingT2Screen() {
             <div className={reviewed ? "t2-step-sub" : "t2-step-sub now"}>{reviewed ? tr("اعتُمدت وثائقُك") : tr("جارٍ الآن")}</div>
           </div>
           <span className={reviewed ? "t2-step-line done" : "t2-step-line"} />
-          <span />
-          {passed ? (
-            <span className="t2-step-dot done">
-              <Icon name="check" />
-            </span>
-          ) : (
-            <span className={appointment ? "t2-step-dot now" : "t2-step-dot"} />
-          )}
-          <div>
-            <div className={passed ? "t2-step-title" : appointment ? "t2-step-title now" : "t2-step-title later"}>{tr("فحص المركبة")}</div>
-            <div className={appointment && !passed ? "t2-step-sub now" : "t2-step-sub"}>
+          {inspectionOn ? (
+            <>
+              <span />
               {passed ? (
-                tr("اجتزتَ الفحص")
-              ) : appointment ? (
-                <>
-                  {appointment.day} · <span dir="ltr">{appointment.time}</span>
-                  {driver?.inspection_place ? ` — ${driver.inspection_place}` : null}
-                </>
+                <span className="t2-step-dot done">
+                  <Icon name="check" />
+                </span>
               ) : (
-                tr("نحدد موعدك بعد اعتماد الوثائق")
+                <span className={appointment ? "t2-step-dot now" : "t2-step-dot"} />
               )}
-            </div>
-          </div>
-          <span className={passed ? "t2-step-line done" : "t2-step-line"} />
+              <div>
+                <div className={passed ? "t2-step-title" : appointment ? "t2-step-title now" : "t2-step-title later"}>{tr("فحص المركبة")}</div>
+                <div className={appointment && !passed ? "t2-step-sub now" : "t2-step-sub"}>
+                  {passed ? (
+                    tr("اجتزتَ الفحص")
+                  ) : appointment ? (
+                    <>
+                      {appointment.day} · <span dir="ltr">{appointment.time}</span>
+                      {driver?.inspection_place ? ` — ${driver.inspection_place}` : null}
+                    </>
+                  ) : (
+                    tr("نحدد موعدك بعد اعتماد الوثائق")
+                  )}
+                </div>
+              </div>
+              <span className={passed ? "t2-step-line done" : "t2-step-line"} />
+            </>
+          ) : null}
           <span />
           <span className="t2-step-dot" />
           <div>
@@ -215,6 +222,13 @@ export function PendingT2Screen() {
               </div>
               {/* سببُ الرفض هو ما يجعل إعادةَ الرفع مجدية */}
               {document.review_note ? <p className="t2-doc-note">{document.review_note}</p> : null}
+              {/* **«أعد رفعها» على الوثيقة نفسِها** (أمرُ ١٢/١٢، البند ٤ — اللوحةُ المعتمدة): المرفوضةُ ومعها سببُها وزرُّها */}
+              {document.review_status === "rejected" ? (
+                <button type="button" className="t2-doc-redo" onClick={() => navigate("/register/documents")}>
+                  <Icon name="upload" />
+                  {tr("أعد رفع «{0}»", { 0: DOC_LABEL[document.doc_type] })}
+                </button>
+              ) : null}
             </div>
           ))}
         </div>

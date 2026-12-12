@@ -583,6 +583,10 @@ export interface DriverDocuments {
   missing_required: DocumentType[];
   /** ما لم يرفعه الكبتنُ بعد — يُذكر للمشرف في تأكيد «قبول جميع الوثائق» */
   awaiting_upload: DocumentType[];
+  /** المطلوبُ لهذا الكابتن من إعداد دولته — وما رُفع ولم يكن منه «اختياريّة» في الشبكة */
+  required?: DocumentType[];
+  /** ما أخفاه المالكُ في دولته (أمرُ ١٢/١٢) */
+  hidden?: DocumentType[];
 }
 
 // ------------------------------------------------------------ المالية
@@ -4736,7 +4740,7 @@ export interface AdminVehicleMake extends AdminVehicleModel {
 }
 
 /** **متطلّباتُ الوثائق لكلِّ دولةٍ وفئة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٨، SPEC §١٢٥). */
-export type RequirementMode = "required" | "optional";
+export type RequirementMode = "required" | "optional" | "hidden";
 export interface DocumentRequirements {
   doc_types: DocumentType[];
   defaults: DocumentType[];

@@ -130,3 +130,29 @@ async def test_panel_list_filter_and_counts_follow_the_setting(client: AsyncClie
     assert "taxi_licence" in (await row())["missing_required"]
     assert await in_missing_tab()
     assert await missing_count() == 1
+
+
+async def test_hidden_is_neither_required_nor_offered(client: AsyncClient, admin_headers: dict) -> None:
+    """**«مخفيّة»** (اللوحةُ المعتمدة ١٢/١٢): لا تُطلب ولا تُعرض للكابتن — و«الافتراض» يعيدها."""
+    captain = await register(client, DRIVER)
+    headers = auth(captain)
+    made = await client.put(
+        "/admin/document-requirements",
+        json={"country_code": "JO", "category": "*", "doc_type": "vehicle_plate", "mode": "hidden"},
+        headers=admin_headers,
+    )
+    assert made.status_code == 200, made.text
+    body = (await client.get("/drivers/me/documents", headers=headers)).json()
+    assert "vehicle_plate" not in body["required"] and "vehicle_plate" in body["hidden"]
+    assert "vehicle_plate" not in body["awaiting_upload"]
+    rows = (await client.get("/admin/drivers", params={"docs": "missing"}, headers=admin_headers)).json()
+    row = next(r for r in rows if r["phone"].endswith("792222222"))
+    assert "vehicle_plate" not in row["missing_required"]
+
+    await client.put(
+        "/admin/document-requirements",
+        json={"country_code": "JO", "category": "*", "doc_type": "vehicle_plate", "mode": "default"},
+        headers=admin_headers,
+    )
+    body = (await client.get("/drivers/me/documents", headers=headers)).json()
+    assert "vehicle_plate" in body["required"] and body["hidden"] == []

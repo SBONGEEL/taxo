@@ -536,7 +536,19 @@ async def list_my_documents(
         # **المطلوبُ لهذا الكبتن لا للجميع** (البند ٥٢): المُعفاةُ من
         # الصورة الشخصية لا تُعرض لها في قائمة ما يلزمها
         required=list(await documents_service.required_for(session, driver.id)),
+        hidden=await _hidden_documents(session, driver),
     )
+
+
+async def _hidden_documents(session, driver) -> list:
+    """ما أخفاه المالكُ في دولة الكابتن (أمرُ ١٢/١٢) — `document_requirements.hidden_for`."""
+    from sqlalchemy import select as _select
+
+    from app.models.user import User as _User
+    from app.services import document_requirements
+
+    country = await session.scalar(_select(_User.country_code).where(_User.id == driver.user_id))
+    return await document_requirements.hidden_for(session, country=country, driver_id=driver.id)
 
 
 @router.put(

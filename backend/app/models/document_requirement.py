@@ -21,7 +21,8 @@ from app.models.enums import CountryCode, DocumentType
 
 #: كلُّ الفئات
 ALL_CATEGORIES = "*"
-MODES: frozenset[str] = frozenset({"required", "optional"})
+#: `hidden` (أمرُ المالك ١٢/١٢، اللوحةُ المعتمدة): **لا تُطلب ولا تُعرض للكابتن** — وما رُفع منها قبلُ يبقى ويُرى في اللوحة
+MODES: frozenset[str] = frozenset({"required", "optional", "hidden"})
 
 
 class DocumentRequirement(UUIDMixin, TimestampMixin, Base):

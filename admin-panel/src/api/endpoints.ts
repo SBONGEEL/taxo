@@ -3436,7 +3436,7 @@ export const setDocumentRequirement = (body: {
   country_code: CountryCode;
   category: string;
   doc_type: import("@/api/types").DocumentType;
-  mode: "required" | "optional" | "default";
+  mode: "required" | "optional" | "hidden" | "default";
 }) => api.put<import("@/api/types").DocumentRequirements>("/admin/document-requirements", body);
 
 // ── **حسابٌ من اللوحة بكلمةٍ مؤقّتة، ووثائقُ يرفعها المشرفُ عن الكابتن** (البند ٩، SPEC §١٢٦) — مدقَّقةٌ في الخادم

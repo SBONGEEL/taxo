@@ -164,6 +164,25 @@
   line-height: 1.55;
   color: var(--t2-muted);
 }
+/* «أعد رفعها» تحت سبب الرفض (أمرُ ١٢/١٢ — اللوحةُ المعتمدة): برتقاليٌّ والنصُّ عليه داكن */
+.t2-doc-redo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--t2-accent);
+  color: #14161a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.t2-doc-redo .t2-icon { font-size: 18px; }
 
 .t2-cta {
   display: flex;
