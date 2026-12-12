@@ -961,3 +961,40 @@ async def test_a_public_or_foreign_coupon_is_refused_as_the_welcome_gift(
     unknown = await client.put(url, json={"referred_promo_code_id": str(uuid.uuid4())}, headers=admin_headers)
     assert unknown.status_code == 422
 
+
+async def test_cash_rewards_retired_pays_nothing_and_shows_no_amount_even_when_switched_on(
+    client: AsyncClient, session_factory, admin_headers: dict, monkeypatch
+):
+    """**لا نقدَ من TAXO لدعوةٍ** (قرارُ المالك ٢٠٢٦-١٢-١٢، وأمرُ إعادة الدعوات في الأردن): المفتاحُ مشتعلٌ والمبلغُ في `referral_settings`
+    4.000 والشرطُ مستوفى — **ولا قيدَ في المحفظة ولا مبلغَ على الشاشة**. وهذا ما يجعل إشعالَ «حافز إحالة السائقين/الركّاب» في الأردن آمناً:
+    كان سيعيد 5.000/2.000 د.أ. (و`conftest` يفتح المسارَ لبقيّة الملفّ ليبقى مختبَراً؛ وهنا يُعاد إلى قرار الإنتاج.)"""
+    monkeypatch.setattr(referrals_service, "CASH_REWARDS_RETIRED", True)
+    await enable_features(session_factory, "driver_referrals_enabled", "rider_referrals_enabled", "wallet_enabled")
+    await _set_policy(client, admin_headers, amount="4.000", rides=0)
+
+    referrer = await register(client, DRIVER)
+    mine = await _my_referrals(client, auth(referrer))
+    for kind in ("driver", "rider"):
+        program = _program(mine, kind)
+        assert Decimal(program["reward_amount"]) == 0, f"مبلغٌ نقديٌّ يُعرض في برنامج {kind}"
+        assert Decimal(program["female_bonus_amount"]) == 0
+    referred = await approved_driver(
+        client,
+        session_factory,
+        SECOND_DRIVER | {"referral_code": mine["code"]},
+        plate_number="AMM-9003",
+    )
+    await _stamp_female(session_factory, referred["driver_id"])
+
+    async with session_factory() as session:
+        assert await referrals_service.pay_due(session) == []
+        paid = await session.scalar(
+            select(func.count()).select_from(WalletTransaction).where(
+                WalletTransaction.type == WalletTransactionType.REFERRAL_BONUS
+            )
+        )
+        assert paid == 0
+        # **والدعوةُ نفسُها مسجَّلة** — عليها تُبنى عروضُ الدعوة الجديدة (خصمُ الداعي، وأسبوعُ الكابتن)
+        assert await session.scalar(select(func.count()).select_from(Referral)) == 1
+    assert Decimal((await wallet_of(client, auth(referrer)))["balance"]) == 0
+

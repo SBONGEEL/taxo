@@ -26,7 +26,7 @@ import { countOf, RIDES } from "@/lib/arabic-count";
 
 import { ApiError } from "@/api/client";
 import { Stagger, StaggerItem } from "@/components/ui/Motion";
-import { getMyReferrals } from "@/api/endpoints";
+import { getMyCaptainOffers, getMyReferrals } from "@/api/endpoints";
 import type { MyReferrals, ReferralProgram, ReferralStage } from "@/api/types";
 import { useCountryConfig } from "@/lib/config";
 import { useSession } from "@/lib/session";
@@ -75,6 +75,14 @@ export function ReferralsScreen() {
   const [data, setData] = useState<MyReferrals | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  // **شروطُ «ادعُ كابتناً» الحيّة من لوحة العروض** (أمرُ المالك ١٢/١٢ — إعادةُ الدعوات بلا نقد): المشاويرُ والأسبوعُ وتاريخُه كما حرّرها
+  // المالك، لا نصٌّ مكتوبٌ هنا. وما لم يكن العرضُ فعّالاً أو ينتظر في دولة الحساب يبقى «كيف تعمل» العامّ.
+  const [inviteRules, setInviteRules] = useState<string | null>(null);
+  useEffect(() => {
+    getMyCaptainOffers()
+      .then((mine) => setInviteRules(mine.offers.find((offer) => offer.key === "invite_captain")?.rules ?? null))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     getMyReferrals()
@@ -245,10 +253,16 @@ export function ReferralsScreen() {
             ) : (
               <section className="t2-ax-card t2-ref-how">
                 <h2 className="t2-ref-how-title">{tr("كيف تعمل")}</h2>
-                <p className="t2-ref-how-text">
-                  {tr("شارك رمزك مع من تدعوه، فيكتبه عند التسجيل. وتُسجَّل الإحالةُ في حسابك من الآن — والمكافأةُ تُعلن هنا متى حُدِّدت.")}
+                {inviteRules ? (
+                  <p className="t2-ref-how-text" data-testid="invite-rules">
+                    {inviteRules}
+                  </p>
+                ) : (
+                  <p className="t2-ref-how-text">
+                    {tr("شارك رمزك مع من تدعوه، فيكتبه عند التسجيل. وتُسجَّل الإحالةُ في حسابك من الآن — والمكافأةُ تُعلن هنا متى حُدِّدت.")}
 
-                </p>
+                  </p>
+                )}
               </section>
             )}
 

@@ -23,7 +23,7 @@ import { useEffect, useState } from "react";
 import { countOf, RIDES } from "@/lib/arabic-count";
 
 import { ApiError } from "@/api/client";
-import { getMyReferrals } from "@/api/endpoints";
+import { getMyReferrals, getMyRiderOffers } from "@/api/endpoints";
 import { shareInvite } from "@/lib/invite";
 import type { MyReferrals, ReferralProgram, ReferralStage } from "@/api/types";
 import { useGoBack } from "@/lib/back";
@@ -80,6 +80,15 @@ export function ReferralsScreen() {
   const [data, setData] = useState<MyReferrals | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // **شروطُ الدعوة الحيّة من لوحة العروض** (أمرُ المالك ١٢/١٢ — إعادةُ الدعوات بلا نقد): «ادعُ صديقاً» كما حرّره المالك — لا نصٌّ
+  // مكتوبٌ هنا يبلى حين تتغيّر القيمة. وما لم يكن العرضُ فعّالاً في دولة الحساب يبقى «كيف تعمل» العامّ.
+  const [inviteRules, setInviteRules] = useState<string | null>(null);
+  useEffect(() => {
+    getMyRiderOffers()
+      .then((mine) => setInviteRules(mine.offers.find((offer) => offer.key === "invite_friend")?.rules ?? null))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     getMyReferrals()
@@ -209,10 +218,16 @@ export function ReferralsScreen() {
           ) : (
             <>
               <div className="t2-section">{tr("كيف تعمل")}</div>
-              <p className="t2-howto">
-                {tr("شارك رمزك مع من تدعوه، فيكتبه عند التسجيل. وتُسجَّل الدعوةُ في حسابك من الآن — والمكافأةُ تُعلن هنا متى حُدِّدت.")}
+              {inviteRules ? (
+                <p className="t2-howto" data-testid="invite-rules">
+                  {inviteRules}
+                </p>
+              ) : (
+                <p className="t2-howto">
+                  {tr("شارك رمزك مع من تدعوه، فيكتبه عند التسجيل. وتُسجَّل الدعوةُ في حسابك من الآن — والمكافأةُ تُعلن هنا متى حُدِّدت.")}
 
-              </p>
+                </p>
+              )}
             </>
           )}
 
