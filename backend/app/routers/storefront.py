@@ -19,14 +19,16 @@ from sqlalchemy import select
 from app.core import storage
 from app.core.deps import CurrentUser, DbSession
 from app.core.exceptions import NotFound
+from app.models.app_rating import AppRatingState
 from app.models.driver import Driver
-from app.models.enums import UserRole
+from app.models.enums import BannerLinkKind, UserRole
 from app.schemas.storefront import (
     PromoBannerOut,
     ServiceTileOut,
     StorefrontOfferOut,
     StorefrontOut,
 )
+from app.services import app_rating
 from app.services import offers as offers_service, storefront
 from app.services import subscriptions as subscriptions_service
 
@@ -74,6 +76,20 @@ async def _offer_card(
     )
 
 
+async def _without_spent_review(session, *, user, surface: UserRole, banners: list) -> list:
+    """**إعلانُ «قيّم داخل التطبيق» بقاعدة بطاقة التقييم نفسِها** (أمرُ المالك ٢٠٢٦-١٢-١٢) — يُحجب **عمّن نقر «قيّم الآن»** من أيِّ
+    باب (البطاقة أو الإعلان أو «حسابي»: `app_rating_states.rated_at`)، **وحين يكون التقييمُ مطفأً لهذا التطبيق في سوقه**
+    (`rate_prompt_rider` / `rate_prompt_captain`) — فلا زرَّ يَعِد بما لا يُقبل نقرُه. **والقاعدةُ هنا لا في التطبيق**: مصدرُها واحد."""
+    if not any(b.link_kind is BannerLinkKind.IN_APP_REVIEW for b in banners):
+        return banners
+    app = "driver" if surface is UserRole.DRIVER else "rider"
+    allowed = await app_rating.enabled_for(session, user, app)
+    if allowed:
+        state = await session.get(AppRatingState, (user.id, app))
+        allowed = state is None or state.rated_at is None
+    return [b for b in banners if allowed or b.link_kind is not BannerLinkKind.IN_APP_REVIEW]
+
+
 @router.get("", response_model=StorefrontOut)
 async def my_storefront(
     user: CurrentUser,
@@ -101,6 +117,7 @@ async def my_storefront(
     banners = await storefront.banners_for(
         session, country=user.country_code, role=surface
     )
+    banners = await _without_spent_review(session, user=user, surface=surface, banners=banners)
     return StorefrontOut(
         offer=await _offer_card(session, user=user, surface=surface),
         tiles=[
@@ -126,6 +143,7 @@ async def my_storefront(
                 icon=banner.icon,
                 link_kind=banner.link_kind,
                 link=banner.link,
+                cta_label=banner.cta_label,
             )
             for banner in banners
         ],

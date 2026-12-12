@@ -38,7 +38,7 @@ KEY = "global"
 DEFAULT_INTERVAL_DAYS = 7
 APPS = ("rider", "driver")
 EVENTS = ("shown", "rate_now", "later", "never")
-SOURCES = ("card", "account", "push")
+SOURCES = ("card", "account", "push", "board")
 #: «لا تُظهرها مجدداً» بعد «لاحقاً» مرّتين
 LATERS_BEFORE_NEVER = 2
 FLAGS = {"rider": FeatureKey.RATE_PROMPT_RIDER.value, "driver": FeatureKey.RATE_PROMPT_CAPTAIN.value}

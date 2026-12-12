@@ -59,7 +59,7 @@ class AppRatingEvent(UUIDMixin, Base):
     __table_args__ = (
         CheckConstraint("app IN ('rider', 'driver')", name="app_valid"),
         CheckConstraint("event IN ('shown', 'rate_now', 'later', 'never')", name="event_valid"),
-        CheckConstraint("source IN ('card', 'account', 'push')", name="source_valid"),
+        CheckConstraint("source IN ('card', 'account', 'push', 'board')", name="source_valid"),
     )
 
     app: Mapped[str] = mapped_column(String(8), nullable=False)

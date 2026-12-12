@@ -1401,7 +1401,7 @@ export interface DebtClaim {
 // تسأل السؤالَ نفسَه ولا تحسبه ثلاث مرّات.
 
 export type ServiceTileStatus = "soon" | "active" | "hidden";
-export type BannerLinkKind = "internal" | "external" | "none";
+export type BannerLinkKind = "internal" | "external" | "none" | "in_app_review";
 
 export interface ServiceTile {
   id: string;
@@ -1429,6 +1429,8 @@ export interface PromoBanner {
   icon: string | null;
   link_kind: BannerLinkKind;
   link: string | null;
+  /** نصُّ لسان الزرّ من الصفّ — و`null` «التفاصيل» (أو «قيّم الآن» لإعلان التقييم) */
+  cta_label?: string | null;
 }
 
 /** عرضُ اشتراكٍ حيٌّ **لهذا الكبتن بعينه** — يُعرض في صندوق اللافتات نفسِه.

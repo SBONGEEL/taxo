@@ -110,7 +110,11 @@ function AdFace({ slide, loadImage, at }: { slide: Slide; loadImage: boolean; at
           <span className="t2-ad-count">{counted ? tr("{0} من {1}", { 0: at.index + 1, 1: at.count }) : null}</span>
           {opens ? (
             <span className="t2-ad-cta">
-              {tr("التفاصيل")}
+              {slide.kind === "banner" && slide.banner.cta_label
+                ? slide.banner.cta_label
+                : slide.kind === "banner" && slide.banner.link_kind === "in_app_review"
+                  ? tr("قيّم الآن")
+                  : tr("التفاصيل")}
               <Icon name="chevron_left" />
             </span>
           ) : null}

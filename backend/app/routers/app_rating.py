@@ -28,7 +28,7 @@ class RatePromptStatusOut(BaseModel):
 class RatePromptEventIn(BaseModel):
     app: App
     event: Literal["shown", "rate_now", "later", "never"]
-    source: Literal["card", "account", "push"] = "card"
+    source: Literal["card", "account", "push", "board"] = "card"
 
 
 class RatePromptEventOut(BaseModel):

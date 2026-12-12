@@ -95,8 +95,11 @@ SERVICE_DESTINATIONS: dict[str, tuple[UserRole, ...]] = {
     "/account/cards": (UserRole.RIDER, UserRole.DRIVER),
     "/account/settings": (UserRole.RIDER, UserRole.DRIVER),
     "/account/referrals": (UserRole.RIDER, UserRole.DRIVER),
+    #: «محتاج مساعدة؟» (طلبُ وكيل التسويق ٢٠٢٦-١٢-١٢) — قائمةُ التذاكر في التطبيقين، وصفحةُ المساعدة للراكب
+    "/support": (UserRole.RIDER, UserRole.DRIVER),
     # ── الراكب وحدَه
     "/account/bookings": (UserRole.RIDER,),
+    "/account/help": (UserRole.RIDER,),
     "/account/places": (UserRole.RIDER,),
     "/account/profile": (UserRole.RIDER,),
     "/account/notifications": (UserRole.RIDER,),
@@ -205,17 +208,25 @@ def require_destination(
         )
 
 
-def require_banner_link(kind: BannerLinkKind, link: str | None) -> None:
-    """**ولا تُعرض لافتةٌ مقصدُها غير مبنيّ** (قرارُ المالك)."""
+#: **ما يُخزَّن في `link` لإعلان التقييم** — القيدُ `promo_banner_link_matches_kind` يطلب رابطاً لكلِّ نوعٍ غيرِ `none`، وتعديلُه
+#: يقارن بقيمة تعدادٍ لم تُودَع بعد في الترحيلة نفسِها؛ فالعلامةُ ثابتةٌ تكتبها الخلفيةُ وحدَها، والتطبيقان يقرآن النوعَ لا الرابط.
+IN_APP_REVIEW_LINK = "in_app_review"
+
+
+def require_banner_link(kind: BannerLinkKind, link: str | None) -> str | None:
+    """**ولا تُعرض لافتةٌ مقصدُها غير مبنيّ** (قرارُ المالك) — ويعيد الرابطَ الذي يُخزَّن."""
     if kind is BannerLinkKind.NONE:
-        return
-    if not link:
+        return link
+    if kind is BannerLinkKind.IN_APP_REVIEW:
+        return IN_APP_REVIEW_LINK
+    if not link or link == IN_APP_REVIEW_LINK:
         raise InvalidInput("اللافتةُ تفتح شيئاً ولم يُكتب عنوانُه")
     if kind is BannerLinkKind.INTERNAL and link not in SERVICE_DESTINATIONS:
         raise InvalidInput(
             f"المقصد «{link}» غير مبنيٍّ في التطبيق — "
             "ولافتةٌ تفتح شاشةً لا وجودَ لها أسوأُ من لافتةٍ لا تُنقر"
         )
+    return link
 
 
 # ─────────────────────────────────────────────────────────── بلاطاتُ الخدمات

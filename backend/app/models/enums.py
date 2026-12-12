@@ -1522,6 +1522,9 @@ class BannerLinkKind(StrEnum):
     INTERNAL = "internal"
     EXTERNAL = "external"
     NONE = "none"
+    #: **بطاقةُ تقييم Google داخل التطبيق** (أمرُ المالك ٢٠٢٦-١٢-١٢) — لا رابطَ ولا متجر؛ ويُحجب عمّن نقر «قيّم الآن»
+    #: أو والتقييمُ مطفأٌ في سوقه (`routers/storefront.py`)
+    IN_APP_REVIEW = "in_app_review"
 
 
 class CampaignAudience(StrEnum):
