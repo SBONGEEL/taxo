@@ -43,6 +43,7 @@ import { useNavigate } from "react-router-dom";
 
 import { api } from "@/api/client";
 import type { PromoBanner, StorefrontOffer } from "@/api/types";
+import { googleReviewAvailable, rateNow } from "@/lib/rate-prompt";
 import { currencyLabel, formatAmount } from "@/lib/utils";
 import * as icons from "lucide-react"; import { tr } from "@/lib/i18n";
 
@@ -263,12 +264,18 @@ export function PromoBanners({
   } | null>(null);
   // **سحبٌ جرى في هذه اللمسة** — فالنقرةُ التي تليها لا تفتح شيئاً
   const moved = useRef(false);
+  // **إعلاناتُ التقييم التي نُقرت في هذه الجلسة** — تختفي فوراً، والخلفيةُ تحجبها بعدها (`rated_at`)
+  const [rated, setRated] = useState<string[]>([]);
 
   // **العرضُ أوّلاً**: نافذتُه أقصرُ من نافذة اللافتة وأثرُه مالٌ في جيب
   // الكبتن — **ولافتةٌ تعلوه تدفعه إلى نقطةٍ لا تُنقر**
   const slides: Slide[] = [
     ...(offer ? [{ key: "offer", kind: "offer" as const, offer }] : []),
-    ...banners.map((banner) => ({
+    // **إعلانُ «قيّم داخل التطبيق»** (أمرُ المالك ٢٠٢٦-١٢-١٢): الخلفيةُ تحجبه عمّن نقر «قيّم الآن» والتقييمُ مطفأ؛ **وهنا ما لا تعرفه
+    // الخلفية**: غلافٌ بلا ملحق `InAppReview` أو متصفّحٌ لا يرى زرّاً لا يُفتح، ومن نقره الآن لا يراه حتى يُعاد الجلب
+    ...banners
+      .filter((banner) => banner.link_kind !== "in_app_review" || (googleReviewAvailable() && !rated.includes(banner.id)))
+      .map((banner) => ({
       key: banner.id,
       kind: "banner" as const,
       banner,
@@ -321,6 +328,12 @@ export function PromoBanners({
     }
     if (slide.banner.link_kind === "internal") {
       navigate(slide.banner.link!);
+      return;
+    }
+    if (slide.banner.link_kind === "in_app_review") {
+      // **بطاقةُ Google الرسميّة داخل التطبيق وحدَها** — لا متجرَ ولا رابط؛ والنقرُ «قيّم الآن» مصدرُه «board»، وإن لم يُظهرها Google فلا شيء
+      setRated((ids) => [...ids, slide.banner.id]);
+      void rateNow("board");
       return;
     }
     // **الخارجيُّ يفتح في لسانٍ جديد** — ولا يُخرج الكبتنَ من شاشته

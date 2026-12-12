@@ -1333,7 +1333,8 @@ async def create_promo_banner(
 ) -> AdminPromoBannerOut:
     """**ولافتةٌ مقصدُها غير مبنيٍّ لا تُقبل** — والنافذةُ إلزاميّةٌ بالعقد."""
     storefront.require_icon(payload.icon)
-    storefront.require_banner_link(payload.link_kind, payload.link)
+    payload.link = storefront.require_banner_link(payload.link_kind, payload.link)
+    payload.cta_label = (payload.cta_label or "").strip() or None
     banner = PromoBanner(**payload.model_dump())
     storefront.stamp_if_shown(banner)
     session.add(banner)
@@ -1360,10 +1361,14 @@ async def update_promo_banner(
     banner = await storefront.get_banner(session, banner_id)
     changes = payload.model_dump(exclude_unset=True)
     storefront.require_icon(changes.get("icon", banner.icon))
-    storefront.require_banner_link(
+    link = storefront.require_banner_link(
         changes.get("link_kind", banner.link_kind),
         changes.get("link", banner.link),
     )
+    if link != banner.link:
+        changes["link"] = link
+    if "cta_label" in changes:
+        changes["cta_label"] = (changes["cta_label"] or "").strip() or None
     changed = _apply_updates(banner, changes)
     # **بعد التطبيق** — فإشعالُ لافتةٍ داخل نافذتها هو ما يُختم
     storefront.stamp_if_shown(banner)

@@ -58,6 +58,8 @@ class PromoBannerOut(BaseModel):
     icon: str | None = None
     link_kind: BannerLinkKind
     link: str | None = None
+    #: نصُّ اللسان — و`null` «التفاصيل» (أو «قيّم الآن» لإعلان التقييم)
+    cta_label: str | None = None
 
 
 class StorefrontOfferOut(BaseModel):
@@ -189,6 +191,7 @@ class PromoBannerIn(BaseModel):
     ends_at: datetime
     link_kind: BannerLinkKind = BannerLinkKind.NONE
     link: str | None = Field(default=None, max_length=300)
+    cta_label: str | None = Field(default=None, max_length=14)
     is_active: bool = True
 
     _clean_headline = field_validator("headline")(_headline)
@@ -207,6 +210,7 @@ class PromoBannerPatch(BaseModel):
     ends_at: datetime | None = None
     link_kind: BannerLinkKind | None = None
     link: str | None = Field(default=None, max_length=300)
+    cta_label: str | None = Field(default=None, max_length=14)
     is_active: bool | None = None
 
     _clean_headline = field_validator("headline")(_headline)
@@ -233,6 +237,7 @@ class AdminPromoBannerOut(BaseModel):
     ends_at: datetime
     link_kind: BannerLinkKind
     link: str | None = None
+    cta_label: str | None = None
     is_active: bool
     #: **أوّلُ إشعالٍ داخل نافذتها** — و`null` مسوّدةٌ تُحذف
     first_shown_at: datetime | None = None

@@ -666,3 +666,50 @@ async def test_an_offer_the_driver_cannot_use_is_not_promised_to_him(
 
     driver = await approved_driver(client, session_factory, subscribed=False)
     assert (await _driver_home(client, driver["headers"]))["offer"] is None
+
+
+async def test_in_app_review_banner_hides_after_rate_now_or_when_rating_is_off(
+    client: AsyncClient, admin_headers: dict, rider_payload: dict
+) -> None:
+    """**زرُّ «قيّم داخل التطبيق»** (أمرُ المالك ٢٠٢٦-١٢-١٢): بلا رابطٍ يكتبه المشرف (الخلفيةُ تكتب علامتَها)، ونصُّ اللسان من الصفّ؛
+    **ويُحجب والتقييمُ مطفأٌ في السوق، وعمّن نقر «قيّم الآن»** من أيِّ باب — والإعلانُ العاديُّ بجانبه لا يتأثّر."""
+    flags = "/admin/settings/feature-flags"
+    off = {"country_code": "JO", "feature_key": "rate_prompt_rider", "enabled": False}
+    assert (await client.put(flags, json=off, headers=admin_headers)).status_code == 200
+
+    review = await _create_banner(
+        client, admin_headers, title="رأيك يهمّنا", link_kind="in_app_review", cta_label=" قيّم الآن ", is_active=True
+    )
+    assert review["link"] == "in_app_review" and review["cta_label"] == "قيّم الآن"
+    await _create_banner(client, admin_headers, title="عاديّة", is_active=True)
+    rider = await rider_session(client, rider_payload)
+
+    async def titles() -> list[str]:
+        body = (await client.get("/storefront", headers=rider["headers"])).json()
+        return [row["title"] for row in body["banners"]]
+
+    assert await titles() == ["عاديّة"]  # مطفأ ⇐ لا زرَّ يَعِد بما لا يُقبل
+
+    assert (await client.put(flags, json=off | {"enabled": True}, headers=admin_headers)).status_code == 200
+    assert sorted(await titles()) == sorted(["رأيك يهمّنا", "عاديّة"])
+
+    tapped = await client.post(
+        "/rating-prompt/me/events",
+        json={"app": "rider", "event": "rate_now", "source": "board"},
+        headers=rider["headers"],
+    )
+    assert tapped.status_code == 200, tapped.text
+    assert await titles() == ["عاديّة"]  # نقر «قيّم الآن» ⇐ لا يراه ثانيةً
+
+    # **ولا يُخلط بالرابط الخارجيّ**: علامةُ التقييم ليست عنواناً، وتحويلُ النوع يطلب رابطاً حقيقيّاً
+    moved = await client.patch(
+        f"/admin/settings/promo-banners/{review['id']}", json={"link_kind": "external"}, headers=admin_headers
+    )
+    assert moved.status_code == 422, moved.text
+    assert (await client.put(flags, json=off, headers=admin_headers)).status_code == 200
+
+
+async def test_help_pages_are_internal_destinations(client: AsyncClient, admin_headers: dict) -> None:
+    """«محتاج مساعدة؟» (طلبُ وكيل التسويق ٢٠٢٦-١٢-١٢): `/support` في التطبيقين و`/account/help` للراكب."""
+    await _create_banner(client, admin_headers, title="مساعدة", link_kind="internal", link="/support", audience="by_country")
+    await _create_banner(client, admin_headers, title="مساعدة الراكب", link_kind="internal", link="/account/help")

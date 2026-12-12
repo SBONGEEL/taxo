@@ -734,6 +734,7 @@ function BannerEditor({
     ends_at: localValue(banner.ends_at),
     link_kind: banner.link_kind,
     link: banner.link ?? "",
+    cta_label: banner.cta_label ?? "",
   });
   const [saving, setSaving] = useState(false);
   const [imageAt, setImageAt] = useState(0);
@@ -744,6 +745,9 @@ function BannerEditor({
     body: form.body || null,
     headline: form.headline.trim() || null,
     icon: form.icon,
+    link_kind: form.link_kind,
+    link: form.link || null,
+    cta_label: form.cta_label.trim() || null,
   };
 
   return (
@@ -818,13 +822,14 @@ function BannerEditor({
             setForm((f) => ({
               ...f,
               link_kind: e.target.value as PromoBannerRow["link_kind"],
-              link: e.target.value === "none" ? "" : f.link,
+              link: e.target.value === "none" || e.target.value === "in_app_review" ? "" : f.link,
             }))
           }
         >
           <option value="none">لا شيء</option>
           <option value="internal">شاشةٌ في التطبيق</option>
           <option value="external">رابطٌ خارجيّ</option>
+          <option value="in_app_review">تقييمٌ داخل التطبيق (بطاقةُ Google)</option>
         </Select>
         {form.link_kind === "internal" ? (
           <Select
@@ -848,9 +853,24 @@ function BannerEditor({
             value={form.link}
             onChange={(e) => setForm((f) => ({ ...f, link: e.target.value }))}
           />
+        ) : form.link_kind === "in_app_review" ? (
+          <p className="text-12 text-ink-3" style={{ alignSelf: "center" }}>
+            يفتح بطاقةَ تقييم Google الرسميّة داخل التطبيق — لا المتجر. لا يراه من نقر «قيّم الآن» (من البطاقة أو هنا)، ولا يظهر والتقييمُ
+            مطفأٌ في الدولة (صفحةُ «التقييم داخل التطبيق»)، ولا على غلافٍ لا يدعم البطاقة. وإن لم يُظهرها Google لا يُفتح شيء.
+          </p>
         ) : (
           <div />
         )}
+        {form.link_kind !== "none" ? (
+          <Field
+            name="cta_label"
+            label="نصُّ الزرّ (اختياريّ، 14 حرفاً)"
+            maxLength={14}
+            placeholder={form.link_kind === "in_app_review" ? "قيّم الآن" : "التفاصيل"}
+            value={form.cta_label}
+            onChange={(e) => setForm((f) => ({ ...f, cta_label: e.target.value }))}
+          />
+        ) : null}
       </div>
 
       <div className="mt-12">
@@ -927,6 +947,7 @@ function BannerEditor({
               ends_at: new Date(form.ends_at).toISOString(),
               link_kind: form.link_kind,
               link: form.link || null,
+              cta_label: form.cta_label.trim() || null,
             })
               .then(onSaved)
               .catch((caught) =>

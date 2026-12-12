@@ -115,6 +115,8 @@ class PromoBanner(UUIDMixin, TimestampMixin, Base):
         server_default=text("'none'"),
     )
     link: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    #: **نصُّ لسان الزرّ** (≤١٤) — والفارغُ «التفاصيل» كما كان؛ وإعلانُ التقييم «قيّم الآن» إن لم يُكتب (أمرُ المالك ٢٠٢٦-١٢-١٢)
+    cta_label: Mapped[str | None] = mapped_column(String(14), nullable=True)
     #: **صورةُ اللافتة — مسارُ قرصٍ يخدمه باب**، لا عنوانٌ يُنشر بلا خادم.
     #: (نُزعت 2026-08-30 لأنها كانت عموداً بلا رافعٍ ولا خادم، وعادت 08-31
     #: بالأربعة معاً: العمودُ والرفعُ والخدمةُ والعرض.)

@@ -2644,7 +2644,7 @@ export interface BroadcastSettings {
 // ═══════ بلاطاتُ الخدمات واللافتات (الترحيلة `0063`) ═══════
 
 export type ServiceTileStatus = "soon" | "active" | "hidden";
-export type BannerLinkKind = "internal" | "external" | "none";
+export type BannerLinkKind = "internal" | "external" | "none" | "in_app_review";
 
 export interface ServiceTileRow {
   id: string;
@@ -2680,6 +2680,8 @@ export interface PromoBannerRow {
   ends_at: string;
   link_kind: BannerLinkKind;
   link: string | null;
+  /** نصُّ لسان الزرّ (≤١٤) — و`null` «التفاصيل» (أو «قيّم الآن» لإعلان التقييم) */
+  cta_label?: string | null;
   is_active: boolean;
   /** **أوّلُ إشعالٍ داخل نافذتها** — و`null` مسوّدةٌ تُحذف. */
   first_shown_at: string | null;

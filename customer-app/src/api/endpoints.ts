@@ -977,7 +977,7 @@ export interface RatePromptStatus {
 }
 
 export type RatePromptEvent = "shown" | "rate_now" | "later" | "never";
-export type RatePromptSource = "card" | "account" | "push";
+export type RatePromptSource = "card" | "account" | "push" | "board";
 
 /** **أتظهر البطاقةُ الآن؟** — يُسأل في اللحظة الهادئة وحدَها، والقرارُ في الخلفية. */
 export const getRatePrompt = (app: "rider" | "driver") =>

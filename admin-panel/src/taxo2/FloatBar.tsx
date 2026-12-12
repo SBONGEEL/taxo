@@ -122,7 +122,6 @@ export function FloatBar({
   const [box, setBox] = useState({ w: typeof window === "undefined" ? 390 : window.innerWidth, rtl: true });
   const [taps, setTaps] = useState<Record<number, number>>({});
   const [lag, setLag] = useState({ at: -1, ms: 0, d: SPRING_MS });
-  const last = useRef(active);
   const rm = reducedMotion();
 
   useLayoutEffect(() => {
@@ -144,17 +143,24 @@ export function FloatBar({
     return n > 1 ? REST + v * step : w / 2;
   };
   const on = active >= 0 && active < n;
-  const c = on ? centre(active) : centre(Math.floor(n / 2));
+  // **القرصُ لا يختفي أبداً** (أمرُ المالك ٢٠٢٦-١٢-١٢: «الدائرةُ البرتقاليّة تختفي أحياناً») — صفحةٌ يظهر عليها الشريطُ وليست من أزراره
+  // (`/subscription` والشريطُ بلا «الاشتراك» مثلاً) كانت تُخفي القرصَ وتترك التجويفَ فارغاً في الوسط. **فيبقى على آخر زرٍّ نشط**، أو على
+  // الرئيسيّة (الوسط) إن لم يكن قبله شيء — و`aria-current` للصفحة الحقيقيّة وحدَها.
+  const lastOn = useRef(on ? active : Math.floor(n / 2));
+  if (on) lastOn.current = active;
+  const at = on ? active : lastOn.current >= 0 && lastOn.current < n ? lastOn.current : Math.floor(n / 2);
+  const last = useRef(at);
+  const c = centre(at);
   const path = shape(c, w);
 
   // **الموجةُ حين يتبدّل النشط** — عددُ قممها عددُ الأزرار التي عبرها، ومدّتُها تطول معه
   useEffect(() => {
     const from = last.current;
-    last.current = active;
-    if (from === active || from < 0 || active < 0) return;
-    const dist = Math.min(Math.abs(active - from), 4);
+    last.current = at;
+    if (from === at || from < 0 || at < 0) return;
+    const dist = Math.min(Math.abs(at - from), 4);
     const d = SPRING_MS + 120 * dist;
-    setLag({ at: active, ms: Math.round(d * 0.55), d });
+    setLag({ at, ms: Math.round(d * 0.55), d });
     if (rm) {
       wave.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease" });
       return;
@@ -168,7 +174,7 @@ export function FloatBar({
       ],
       { duration: 560, delay: Math.round(d * 0.78), easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" },
     );
-  }, [active, rm]);
+  }, [at, rm]);
 
   const pick = (i: number) => {
     setTaps((t) => ({ ...t, [i]: (t[i] ?? 0) + 1 }));
@@ -216,7 +222,7 @@ export function FloatBar({
       <div
         className="t2-fb-disc t2-fb-slide"
         aria-hidden="true"
-        style={{ transform: `translateX(${left + c - DISC / 2}px)`, opacity: on ? 1 : 0, ...slide }}
+        style={{ transform: `translateX(${left + c - DISC / 2}px)`, ...slide }}
       >
         <div ref={wave} className="t2-fb-wave">
           <div ref={spark} className="t2-fb-spark">
@@ -227,7 +233,8 @@ export function FloatBar({
         </div>
       </div>
       {items.map((item, i) => {
-        const isOn = i === active;
+        // **مرسومٌ نشطاً** حيث القرص (`at`)؛ و`aria-current` للصفحة الحقيقيّة وحدَها (`active`)
+        const isOn = i === at;
         const count = taps[i] ?? 0;
         const q = count % 2;
         const play = !rm && count > 0;
@@ -243,7 +250,7 @@ export function FloatBar({
             key={item.key}
             type="button"
             className={isOn ? "t2-fb-tab on" : "t2-fb-tab"}
-            aria-current={isOn ? "page" : undefined}
+            aria-current={i === active ? "page" : undefined}
             aria-label={item.ariaLabel ?? item.label}
             style={{ left: `${x - bw / 2}px`, width: `${bw}px` }}
             onClick={() => pick(i)}

@@ -54,7 +54,7 @@ import { Icon, Wordmark } from "@/taxo2";
  * الرئيسيّتان جلدَ لوحة الإعلانات (`components/home/AdBoard.tsx`) — **فنُقل وجهُه إلى `BannerPreview` أدناه** (البلاطةُ والعنوانُ والنصُّ
  * و«التفاصيل»)، بأصناف `taxo2` نفسِها المنسوخة في اللوحة.
  */
-export const CARD_FINGERPRINT = "fdc6884a1f8a0a0b";
+export const CARD_FINGERPRINT = "299f7c3d39a9c9c4";
 
 /** ## ولمَ لا معاينةَ لشريحة عرض الاشتراك (2026-09-07)
  *
@@ -177,7 +177,7 @@ export function BannerPreview({ banner }: { banner: PromoBannerRow }) {
           <div className="t2-ad-foot">
             <span className="t2-ad-count" />
             <span className="t2-ad-cta">
-              التفاصيل
+              {banner.cta_label || (banner.link_kind === "in_app_review" ? "قيّم الآن" : "التفاصيل")}
               <Icon name="chevron_left" />
             </span>
           </div>
