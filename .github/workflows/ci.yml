@@ -722,9 +722,38 @@ jobs:
   # وتطبيقُ المشرف خاصٌّ لا يذهب إلى Play ويُوزَّع من صفحةٍ محميّةٍ في اللوحة — **فلا يُعلَّق بإصدارٍ عامّ، ولا يُبنى على جهاز أحد**
   # («ما يُنشر = ما بناه CI»). يجري **بالتشغيل اليدويّ وحدَه** ويرفع الحزمةَ أثراً خاصّاً ليومٍ واحد، ثمّ
   # `scripts/publish-admin-apk.sh` يتحقّق من بصمة الشهادة قبل نشرها.
+  #
+  # **ويُبنى وحدَه حين يتغيّر غلافُه على `master`** (أمرُ المالك ٢٠٢٦-١٢-١٢، البند ٥ز): أيقوناتُ الشتاء دخلت `admin-panel/android` ولم
+  # يطلب أحدٌ حزمتَها فبقي المنشورُ 1728. **فالسؤالُ هنا لا في ذاكرة أحد**: أمسَّ الإيداعُ الغلافَ الأصليّ؟ — والنشرُ بعده
+  # `scripts/admin-app-release.sh` (ويناديه `site-apks.sh` بعد كلِّ إصدارٍ بـ`--if-stale`).
+  admin-shell:
+    name: أتغيّر غلافُ تطبيق المشرف؟
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          # إيداعٌ أوّلُ أو دفعٌ بالقوّة: `before` صفرٌ أو غائب ⇐ يُبنى (الخطأُ هنا حزمةٌ زائدةٌ لا حزمةٌ ناقصة)
+          if ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then echo "changed=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- admin-panel/android admin-panel/capacitor.config.ts admin-panel/package.json admin-panel/package-lock.json tools/channels.mjs; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"; echo "غلافُ تطبيق المشرف تغيّر — تُبنى حزمتُه"
+          fi
+
   admin-apk:
-    name: حزمةُ تطبيق المشرف (يدويّاً)
-    if: github.event_name == 'workflow_dispatch'
+    name: حزمةُ تطبيق المشرف
+    needs: [admin-shell]
+    if: always() && (github.event_name == 'workflow_dispatch' || needs.admin-shell.outputs.changed == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

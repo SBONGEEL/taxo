@@ -107,6 +107,8 @@ SERVICE_DESTINATIONS: dict[str, tuple[UserRole, ...]] = {
     "/account/notifications": (UserRole.RIDER,),
     "/wallet/topup": (UserRole.RIDER,),
     "/wallet/transfer": (UserRole.RIDER,),
+    #: **«عروضي»** للراكب (طلبُ وكيل التسويق ١٢/١٢ — إعلاناتُ العروض المعتمدة): الشاشةُ مبنيّةٌ ( )
+    "/offers": (UserRole.RIDER,),
     # ── الكبتن وحدَه
     "/notifications": (UserRole.DRIVER,),
     "/subscription": (UserRole.DRIVER,),

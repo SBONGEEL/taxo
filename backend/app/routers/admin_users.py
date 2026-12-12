@@ -1447,11 +1447,20 @@ async def clear_inspection(driver_id: uuid.UUID, admin: UsersManager, session: D
 
 @router.post("/drivers/{driver_id}/reject", response_model=DriverOut)
 async def reject_driver(
-    driver_id: uuid.UUID, admin: UsersManager, session: DbSession
+    driver_id: uuid.UUID,
+    admin: UsersManager,
+    session: DbSession,
+    payload: DriverStatusUpdate | None = None,
 ) -> DriverOut:
+    """رفضُ طلب الانضمام — **والسببُ يدخل التدقيق** (أمرُ المالك ٢٠٢٦-١٢-١٢، البند ٥د).
+
+    كانت ورقةُ «قرار الحساب» تطلب سبباً ثمّ **لا ترسله**: الحقلُ يُملأ ويضيع، فلا يُعرف بعد شهرٍ لمَ رُفض. **والجسمُ اختياريٌّ
+    بقصد** — حزمةٌ قديمةٌ في ذاكرة متصفّحٍ ترسل بلا جسمٍ أثناء الرفع فلا تسقط؛ والشاشةُ الحاليّة لا تُرسل الرفضَ بلا سبب.
+    """
+    reason = ((payload.reason if payload else None) or "").strip() or None
     driver = await _driver(session, driver_id)
     driver = await drivers_service.set_status(
-        session, driver=driver, status=DriverStatus.REJECTED, actor=admin
+        session, driver=driver, status=DriverStatus.REJECTED, actor=admin, reason=reason
     )
     await session.commit()
     await session.refresh(driver)

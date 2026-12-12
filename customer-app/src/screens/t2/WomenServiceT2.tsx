@@ -21,11 +21,11 @@
  *   إشعاراً بالنتيجة»: **بياناتٌ شخصيةٌ جديدة** تنتظر إذنَ المالك (§٦٢-د/١). **والزرُّ مكانَها التفعيلُ نفسُه** (التفضيلُ القائم) بالبرقوق كما رُسم.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
-import { updateMe } from "@/api/endpoints";
+import { getMyRiderOffers, registerWomenInterest, updateMe } from "@/api/endpoints";
 import type { GenderPreference, User } from "@/api/types";
 import { useGoBack } from "@/lib/back";
 import { useSession } from "@/lib/session";
@@ -150,8 +150,9 @@ export function WomenServiceCardT2() {
   const women = useWomenService();
   const [asking, setAsking] = useState(false);
   // **مطفأةٌ في السوق ⇒ لا شيء** · **ومن أعلن أنه رجل ⇒ لا بطاقة** (`lib/women.ts`: الخدمةُ تُعرض على من أُنشئت لها) — **والورقةُ
-  // في الشجرة نفسِها ما دامت البطاقة**: من أعلن الآن أنه رجلٌ يقرأ «الخدمة النسائية للراكبات» فيها، ثمّ تختفي البطاقةُ تحتها
-  if (!women.enabled) return null;
+  // في الشجرة نفسِها ما دامت البطاقة**: من أعلن الآن أنه رجلٌ يقرأ «الخدمة النسائية للراكبات» فيها، ثمّ تختفي البطاقةُ تحتها.
+  // **و«قريباً»** (أمرُ المالك ١٢/١٢، البند ٣): المفتاحُ مطفأٌ والخدمةُ «قريباً» ⇒ بطاقةُ «كابتنة — قريباً» بدلها (`WomenSoonCardT2`)
+  if (!women.enabled) return user?.gender === "male" ? null : <WomenSoonCardT2 />;
   const on = women.available && women.defaultPreference === "female";
   return (
     <>
@@ -176,6 +177,106 @@ export function WomenServiceCardT2() {
         </button>
       )}
       <DeclareGenderSheetT2 open={asking} onOpenChange={setAsking} onFemale={() => navigate("/account/women")} />
+    </>
+  );
+}
+
+/** **«كابتنة — قريباً» في «حسابي»** (أمرُ المالك ٢٠٢٦-١٢-١٢، البند ٣ — بأسلوب لوحة العروض المعتمدة، شاشةُ خدمة الكابتنة).
+ *
+ *  **تظهر حين الخدمةُ «قريباً» في دولتها وحدَها** — والحالُ من `GET /rider-offers` (`women_service`) لا من تقديرٍ هنا؛ ومطفأةٌ لا يظهر شيء.
+ *  البطاقةُ معطَّلةُ المظهر بحافّةٍ متقطّعة وشارة «قريباً»، ولمسُها ورقةٌ ودودة: **«سجّلي اهتمامي» حين عرضُ الاهتمام فعّال** (يكتب صفّاً واحداً
+ *  مهما تكرّر — `POST /rider-offers/women-interest`)، وإلا الملاحظةُ وحدَها. **ولا طلبَ ممكن، ولا ذكرَ لخصمٍ** — عرضا الكابتنات مطفآن حتى يشعل
+ *  المالكُ الخدمة. */
+export function WomenSoonCardT2() {
+  const [state, setState] = useState<{ open: boolean; registered: boolean } | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    getMyRiderOffers()
+      .then((data) => {
+        if (live && data.women_service === "soon")
+          setState({ open: Boolean(data.women_interest_open), registered: Boolean(data.women_interest_registered) });
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (state === null) return null;
+
+  async function register() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await registerWomenInterest();
+      setState((current) => (current ? { ...current, registered: true } : current));
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="t2-wsoon"
+        data-testid="women-soon-card"
+        onClick={() => setSheet(true)}
+        aria-label={tr("كابتنة — قريباً")}
+      >
+        <span className="t2-wsoon-icon" aria-hidden="true">
+          <Icon name="woman" />
+        </span>
+        <span className="t2-wsvc-main">
+          <span className="t2-wsvc-title">{tr("كابتنة")}</span>
+          <span className="t2-wsvc-sub">
+            {state.registered ? tr("سجّلنا اهتمامكِ — نُخبركِ حين تبدأ") : tr("طلبُ كابتنة… قريباً")}
+          </span>
+        </span>
+        <span className="t2-wsoon-badge">{tr("قريباً")}</span>
+      </button>
+      <DrawerT2 open={sheet} onOpenChange={setSheet}>
+        <div className="t2-wsoon-sheet" data-testid="women-soon-sheet">
+          <span className="t2-wsoon-tile" aria-hidden="true">
+            <Icon name="woman" />
+          </span>
+          <p className="t2-wsoon-title">{tr("طلبُ كابتنة… قريباً")}</p>
+          <p className="t2-wsoon-body">
+            {state.open
+              ? tr("نُجهّز الخدمةَ مع أوّل الكابتنات. سجّلي اهتمامكِ ونُخبركِ حين تبدأ.")
+              : tr("نُجهّز الخدمةَ مع أوّل الكابتنات، ونُخبركِ حين تبدأ.")}
+          </p>
+          {state.registered ? (
+            <p className="t2-wsoon-ok" role="status">
+              <Icon name="check_circle" fill />
+              {tr("سجّلنا اهتمامكِ. سنُخبركِ أوّلاً.")}
+            </p>
+          ) : null}
+          {failed ? <NoteT2 tone="danger">{tr("تعذّر التسجيل — أعيدي المحاولة")}</NoteT2> : null}
+          <div className="t2-drawer-actions">
+            {state.open && !state.registered ? (
+              <>
+                <button type="button" className="t2-button primary" disabled={busy} aria-busy={busy} onClick={() => void register()}>
+                  {busy ? tr("نحفظ…") : tr("سجّلي اهتمامي")}
+                </button>
+                <button type="button" className="t2-button t2-quiet" onClick={() => setSheet(false)}>
+                  {tr("ليس الآن")}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="t2-button secondary" onClick={() => setSheet(false)}>
+                {tr("حسناً")}
+              </button>
+            )}
+          </div>
+        </div>
+      </DrawerT2>
     </>
   );
 }

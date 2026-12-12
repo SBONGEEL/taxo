@@ -167,6 +167,18 @@ async def _clean_state() -> AsyncIterator[None]:
 
 
 @pytest.fixture(autouse=True)
+def _referral_cash_path_dormant(monkeypatch) -> None:
+    """**مسارُ مكافأة الدعوة النقديّة مُقاعَدٌ في الإنتاج** (`referrals.CASH_REWARDS_RETIRED`، قرارُ المالك ٢٠٢٦-١٢-١٢) — **ويبقى مختبَراً**.
+
+    اختباراتُ الدفع والسقف والتقريب والعزل (ثمانيةُ ملفّات) تقيس آليّةً لم تُحذف؛ فتُشغَّل هنا والمسارُ مفتوحٌ كما كُتبت، **ولا يُنقص
+    منها شيء** (قاعدةُ CI الثالثة). **والقرارُ نفسُه** يقيسه `test_referrals.py::test_cash_rewards_retired_*` بإعادة الثابت إلى `True` في
+    جسم الاختبار — فإن عاد النقدُ بإيداعٍ ما سقط ذاك."""
+    from app.services import referrals
+
+    monkeypatch.setattr(referrals, "CASH_REWARDS_RETIRED", False)
+
+
+@pytest.fixture(autouse=True)
 async def _launched_market(_clean_state, request) -> None:
     """**عالمُ الاختبار سوقٌ أُطلق** (أمرُ المالك العاشر ٢٠٢٦-١١-٢٥).
 

@@ -678,9 +678,11 @@ export const approveDriver = (driverId: string) =>
     `/admin/drivers/${driverId}/approve`,
   );
 
-export const rejectDriver = (driverId: string) =>
+/** **والسببُ يُرسل** (أمرُ ١٢/١٢، البند ٥د) — كان الحقلُ يُملأ ولا يصل */
+export const rejectDriver = (driverId: string, reason: string) =>
   api.post<{ id: string; status: DriverStatus }>(
     `/admin/drivers/${driverId}/reject`,
+    { reason },
   );
 
 export const suspendDriver = (driverId: string, reason: string) =>

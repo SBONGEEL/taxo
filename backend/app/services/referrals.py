@@ -72,6 +72,11 @@ from app.core.exceptions import AmbiguousRole
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 8
 
+#: **لا نقدَ من TAXO لدعوةٍ — في الدول الثلاث** (قرارُ المالك ٢٠٢٦-١٢-١٢، `design/OWNER-2026-12-12-JORDAN-OFFERS-ORDER.md` البند ٣
+#: وأمرُ إعادة الدعوات في الأردن). لا رصيدَ في محفظةٍ ولا مبلغَ يُعرض لصاحب الرمز، **مهما قال المفتاحُ أو `referral_settings`**؛
+#: والدعوةُ تُكافأ بعروض لوحة العروض وحدَها. ثابتٌ في الشيفرة لا مفتاحٌ في اللوحة: إعادةُ النقد قرارُ مالٍ يمرّ بإيداعٍ ورفعٍ وعرضٍ على المالك.
+CASH_REWARDS_RETIRED = True
+
 # مفتاحُ كلِّ برنامج — والنوعُ يقرّر أيَّهما يُقرأ
 TYPE_FLAG: dict[str, FeatureKey] = {
     REFERRAL_TYPE_DRIVER: FeatureKey.DRIVER_REFERRALS_ENABLED,
@@ -174,7 +179,13 @@ class Policy:
 
     @property
     def pays(self) -> bool:
-        """هل تُدفع مكافأةٌ فعلاً؟ **صفرٌ يعني «لم يُحدَّد»** لا «صفراً»."""
+        """هل تُدفع مكافأةٌ نقديّةٌ فعلاً؟ **لا — أبداً منذ قرار المالك ٢٠٢٦-١٢-١٢** (`CASH_REWARDS_RETIRED`).
+
+        كان: المفتاحُ مشتعلٌ والمبلغُ فوق الصفر. **والمفتاحُ صار يعني «الدعواتُ مفتوحة»**، وشروطُها الجديدة عروضٌ في لوحة العروض
+        (`offer_board.INVITE_FRIEND` خصمٌ، و`INVITE_CAPTAIN` أسبوعُ اشتراك) — فلو بقي هذا الشرطُ لأعاد إشعالُ المفتاح في الأردن
+        رصيدَ 2.000/5.000 د.أ من TAXO في المحفظة، **والمبلغان ما زالا في `referral_settings`** (لا يُحذف شيء)."""
+        if CASH_REWARDS_RETIRED:
+            return False
         return self.enabled and self.reward_amount > 0
 
     @property
@@ -708,7 +719,12 @@ async def pay(session: AsyncSession, referral_id: uuid.UUID) -> Referral | None:
 def shown(policy: Policy, rounding_policy: rounding.RoundingPolicy) -> Policy:
     """**البرنامجُ كما يُعرض لصاحب الرمز** — مبالغُه كما ستُدفع (SPEC §٧٠-ج/٥): الأساسُ مقرَّباً، **والمجموعُ للمُحالة الموثَّقة
     مقرَّباً مرّةً** (`pay` يقرّب القيدَ الواحد لا جزأيه)، والعلاوةُ فرقُهما — **فتُجمع العلاوةُ والأساسُ إلى المجموع حرفاً**
-    كما يقرؤهما المُحيل جنباً إلى جنب. وإعداداتُ اللوحة لا تمرّ هنا: المشرفُ يرى ما ضبطه بدقّته. ومطفأً البرنامجُ نفسُه."""
+    كما يقرؤهما المُحيل جنباً إلى جنب. وإعداداتُ اللوحة لا تمرّ هنا: المشرفُ يرى ما ضبطه بدقّته. ومطفأً البرنامجُ نفسُه.
+
+    **ولا مبلغَ يُعرض بعد قرار ١٢/١٢** (`CASH_REWARDS_RETIRED`): الشاشتان ترسمان المبلغَ حين `enabled && reward_amount > 0` —
+    فصفرٌ هنا هو ما يمنع وعداً نقديّاً على الشاشة حين يُشعَل مفتاحُ الدعوات."""
+    if CASH_REWARDS_RETIRED:
+        return replace(policy, reward_amount=Decimal("0.000"), female_bonus_amount=Decimal("0.000"))
     if not rounding_policy.enabled:
         return policy
     base = rounding.rounded(policy.reward_amount, rounding_policy)

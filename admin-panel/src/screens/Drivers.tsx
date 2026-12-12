@@ -297,7 +297,6 @@ export function DriverDrawer({
   const form = useFormError();
   const error = form.message;
   const setError = form.setMessage;
-  const [reason, setReason] = useState("");
   // **سببُ إعادة الجنس من «أنثى»** (البند ١٢) — يظهر حقلُه حين يلزم، ويُرسَل مع النقرة
   const [genderReason, setGenderReason] = useState("");
   // **تاريخُ كلِّ مستندٍ على حدة** (البند ب) — يُبتدأ ممّا أقرّه الكبتن ويُرسَل
@@ -481,72 +480,18 @@ export function DriverDrawer({
             icon: row.status === "approved" ? "cancel" : "check_circle",
             danger: row.status === "approved",
             title: row.status === "approved" ? "إيقاف الكابتن" : "قرارُ الحساب",
-            sheet: () => (
-              <>
-<div className="ad-drawer-reason">
-            <Field
-              label="سبب الرفض أو الإيقاف"
-              name="reason"
-              placeholder="يصل نصُّه إلى السائق"
-              value={reason}
-              maxLength={255}
-              onChange={(event) => setReason(event.target.value)}
-            />
-            <p className="ad-hint">
-              الرفضُ بلا سببٍ يجعل السائق يعيد رفع الصورة نفسها وينتظر بلا
-              نهاية.
-            </p>
-          </div>
-                {error ? <ErrorNote message={error} /> : null}
-<div className="ad-decide">
-            {row.status !== "approved" ? (
-              <>
-                {blockers.length > 0 ? (
-                  <div className="ad-note warn" role="status">
-                    <Icon name="lock" fill />
-                    <span>الاعتمادُ العاديُّ ينتظر: {blockers.join(" · ")} — ولاعتماده الآن استعمل «اعتماد الحساب» (مؤقّت أو دائم) في بطاقة الاعتماد الاستثنائي في تبويب «الوثائق».</span>
-                  </div>
-                ) : null}
-                <Button
-                  size="md"
-                  disabled={busy || blockers.length > 0}
-                  onClick={() =>
-                    void run(
-                      () =>
-                        row.status === "suspended"
-                          ? activateDriver(row.driver_id)
-                          : approveDriver(row.driver_id),
-                      "اعتُمد السائق — صار يستقبل الطلبات",
-                    )
-                  }
-                >
-                  {row.status === "suspended" ? "إعادة التفعيل" : "اعتماد"}
-                </Button>
-              </>
-            ) : null}
-
-            {row.status === "approved" || row.status === "pending" ? (
-              <Button
-                size="md"
-                variant="danger"
-                disabled={busy || reason.trim().length < 3}
-                onClick={() =>
-                  void run(
-                    () =>
-                      row.status === "approved"
-                        ? suspendDriver(row.driver_id, reason.trim())
-                        : rejectDriver(row.driver_id),
-                    row.status === "approved"
-                      ? "أُوقف السائق"
-                      : "رُفض طلب الانضمام",
-                  )
-                }
-              >
-                {row.status === "approved" ? "إيقاف" : "رفض الطلب"}
-              </Button>
-            ) : null}
-          </div>
-              </>
+            sheet: (close: () => void) => (
+              <AccountDecision
+                row={row}
+                blockers={blockers}
+                onDecided={(message) => {
+                  // **الورقةُ تُغلق والملفُّ يُعاد من الخادم** (أمرُ ١٢/١٢، البند ٥هـ): الحالُ والوثائقُ والأزرارُ والقائمةُ معاً
+                  close();
+                  acted(message); // الرسالةُ في رأس الملفّ، والحسابُ يُعاد (`round`)، والصفُّ والقائمةُ عند الأب (`onDone`)
+                  void load();
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              />
             ),
           },
         ]
@@ -781,9 +726,10 @@ export function DriverDrawer({
         actions={actions}
         tabs={tabs}
         notice={
-          note || error ? (
+          // **في الصفحة رسالةُ النجاح عند الأب** (`DriverReview` — `onDone`) فلا تُكتب مرّتين؛ والخطأُ هنا دائماً
+          (note && !page) || error ? (
             <div className="ad-stack mb-12">
-              <SuccessNote message={note} />
+              <SuccessNote message={page ? null : note} />
               <ErrorNote message={error} />
             </div>
           ) : null
@@ -813,6 +759,123 @@ export function DriverDrawer({
  * * **المرفوضةُ والناقصةُ لا يقبلها**، وتُسمّى في التأكيد وبعده (`remaining` من الخلفيّة).
  * * **ولا فعلَ جماعيَّ على رفض**: الرفضُ يحتاج **سبباً لكلِّ ورقة** يصل صاحبَها — وسببٌ واحدٌ لخمسِ أوراقٍ لا يخصّ واحدةً منها.
  */
+/** **ورقةُ «قرار الحساب»** (أمرُ المالك ٢٠٢٦-١٢-١٢، البند ٥د) — بُنيت من جديد بعد أن صارت كومةً تتراكب على الهاتف.
+ *
+ *  **كانت**: حقلُ سببٍ أوّلَها دائماً (ولو للاعتماد)، ثمّ ملاحظةُ القفل، ثمّ زرّان — والرفضُ **لا يرسل السببَ** الذي طُلب، والورقةُ
+ *  **لا تُغلق بعد النجاح** فتبقى رسالتُه مختبئةً خلفها ويبدو أن شيئاً لم يحدث (البند ٥هـ). **وصارت خطوتين**: القرارُ أوّلاً (اعتمادٌ
+ *  بنقرةٍ، أو «رفض الطلب…»)، والسببُ **للرفض والإيقاف وحدَهما** وإلزاميٌّ فيهما ويُرسل. وبعد النجاح تُغلق ويُعاد الملفُّ من الخادم. */
+function AccountDecision({
+  row,
+  blockers,
+  onDecided,
+}: {
+  row: AdminDriverRow;
+  blockers: string[];
+  onDecided: (message: string) => void;
+}) {
+  const suspending = row.status === "approved";
+  const [step, setStep] = useState<"decide" | "reason">(suspending ? "reason" : "decide");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const form = useFormError();
+
+  async function act(action: () => Promise<unknown>, message: string) {
+    setBusy(true);
+    form.setMessage(null);
+    try {
+      await action();
+      onDecided(message);
+    } catch (caught) {
+      form.capture(caught, "تعذّر التنفيذ — أعد المحاولة");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const state =
+    row.status === "pending"
+      ? "الطلبُ ينتظر قرارك"
+      : row.status === "approved"
+        ? "الكابتن معتمَد ويستقبل الطلبات"
+        : row.status === "suspended"
+          ? "الحسابُ موقوف"
+          : "الطلبُ مرفوض";
+
+  if (step === "reason") {
+    const ready = reason.trim().length >= 3;
+    return (
+      <div className="ad-acct" data-testid="account-decision">
+        <p className="ad-acct-state">{suspending ? "إيقافُ الكابتن" : "رفضُ طلب الانضمام"}</p>
+        <Field
+          label={suspending ? "سببُ الإيقاف" : "سببُ الرفض"}
+          name="reason"
+          placeholder={suspending ? "مثلاً: شكاوى متكرّرة" : "مثلاً: رخصةُ القيادة منتهية"}
+          value={reason}
+          maxLength={255}
+          autoFocus
+          onChange={(event) => setReason(event.target.value)}
+        />
+        <p className="ad-hint">إلزاميٌّ ({digits("3")} أحرفٍ على الأقلّ)، ويُحفظ في سجلّ التدقيق مع اسمك.</p>
+        {form.message ? <ErrorNote message={form.message} /> : null}
+        <div className="ad-acct-actions">
+          <Button
+            size="md"
+            variant="danger"
+            disabled={busy || !ready}
+            onClick={() =>
+              void act(
+                () => (suspending ? suspendDriver(row.driver_id, reason.trim()) : rejectDriver(row.driver_id, reason.trim())),
+                suspending ? "أُوقف الكابتن" : "رُفض طلبُ الانضمام",
+              )
+            }
+          >
+            {suspending ? "تأكيد الإيقاف" : "تأكيد الرفض"}
+          </Button>
+          {suspending ? null : (
+            <Button size="md" variant="secondary" disabled={busy} onClick={() => setStep("decide")}>
+              رجوع
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="ad-acct" data-testid="account-decision">
+      <p className="ad-acct-state">{state}</p>
+      {blockers.length > 0 ? (
+        <div className="ad-note warn" role="status">
+          <Icon name="lock" fill />
+          <span>
+            الاعتمادُ ينتظر: {blockers.join(" · ")}. ولاعتماده الآن: «اعتماد الحساب» (مؤقّت أو دائم) في تبويب «الوثائق».
+          </span>
+        </div>
+      ) : null}
+      {form.message ? <ErrorNote message={form.message} /> : null}
+      <div className="ad-acct-actions">
+        <Button
+          size="md"
+          disabled={busy || blockers.length > 0}
+          onClick={() =>
+            void act(
+              () => (row.status === "suspended" ? activateDriver(row.driver_id) : approveDriver(row.driver_id)),
+              row.status === "suspended" ? "أُعيد تفعيلُ الكابتن" : "اعتُمد الكابتن — صار يستقبل الطلبات",
+            )
+          }
+        >
+          {row.status === "suspended" ? "إعادة التفعيل" : "اعتماد الحساب"}
+        </Button>
+        {row.status === "pending" ? (
+          <Button size="md" variant="secondary" className="ad-acct-reject" disabled={busy} onClick={() => setStep("reason")}>
+            رفض الطلب…
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function AcceptAll({
   docs,
   items,
@@ -867,12 +930,16 @@ function AcceptAll({
   return (
     <div className="ad-bulk ad-box" role="group" aria-label="تأكيد قبول جميع الوثائق">
       <p className="ad-box-state">ستُقبل هذه الوثائق ({pending.length}):</p>
-      <ul className="ad-mini-reset">
+      {/* **شبكةُ اللوحة المعتمدة لا صفٌّ مضغوط** (أمرُ المالك ١٢/١٢): الصفُّ القديمُ وضع المصغّرةَ (`width:100%`) بجوار الاسم
+          فأخذت السطرَ كلَّه، وعرضُ الاسم صار صفراً فنزل حرفاً حرفاً على الهاتف. والمربّعُ هنا بمقاس الشبكة، والاسمُ تحته. */}
+      <ul className="ad-dg-grid ad-mini-reset" data-testid="accept-all-list">
         {pending.map(({ document, index }) => (
-          <li key={document.id} className="ad-doc-top">
-            <MediaThumb cache={cache} item={items[index]} onOpen={() => onView(index)} />
-            <span className="ad-doc-title">{DOC_LABEL[document.doc_type]}</span>
-            {seen.has(document.id) ? null : <Badge tone="warn">لم تُعايَن</Badge>}
+          <li key={document.id} className="ad-dg-tile">
+            <span className="ad-dg-sq">
+              <MediaThumb cache={cache} item={items[index]} onOpen={() => onView(index)} className="ad-dg-thumb" />
+              {seen.has(document.id) ? null : <span className="ad-dg-badge ad-dg-wait">لم تُعايَن</span>}
+            </span>
+            <span className="ad-dg-name">{DOC_LABEL[document.doc_type]}</span>
           </li>
         ))}
       </ul>

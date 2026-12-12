@@ -431,6 +431,21 @@ FastAPI، و`localhost:8001/` يجيب `404` نفسَه. **فيُقاس `/health
 <!--/جديد-->
 
 <!--جديد-->
+## الإصدارُ قنواتٌ خمس لا أربع — وتطبيقُ المشرف بابُه `scripts/admin-app-release.sh` (أمرُ المالك ٢٠٢٦-١٢-١٢، البند ٥ز)
+
+**القائمة** — كلُّ إصدارٍ وكلُّ تغييرٍ في الأيقونات أو الغلاف الأصليّ:
+
+1. **الراكبُ والكبتن**: الوسم ⇐ Play ⇐ `bash scripts/site-apks.sh <N>` — **وهو يختم بتطبيق المشرف** (الخطوة ٥: `admin-app-release.sh --if-stale`).
+2. **تطبيقُ المشرف** (ليس على Play): CI يبني `taxo-admin-apk` **وحدَه** حين يمسّ إيداعٌ على `master` غلافَه (`admin-panel/android` ·
+   `capacitor.config.ts` · `package.json`/القفل · `tools/channels.mjs`)، أو بـ`workflow_dispatch`. والنشرُ من Git Bash:
+   `bash scripts/admin-app-release.sh` (يبني إن لزم، ويفحص مفتاحَ المشرف، وينشر، ويقرأ المنشور). **و`--if-stale` لا يفعل شيئاً إن لم يتأخّر.**
+3. **الأيقونات**: `design/winter-icons-2026/pipeline/compose.py` يكتب للثلاثة (`APPS = supervisor, captain, rider`) — **والكتابةُ ليست نشراً**:
+   بعد دمجها يُشغَّل البندان ١ و٢.
+4. **التحقّق**: الرقمُ المنشورُ (`/admin-app` في اللوحة) = `git rev-list --count` لإيداعه، وشريطُ «إصدارٌ جديد» يظهر في التطبيق المثبَّت.
+
+**ولمَ كُتب**: أيقوناتُ الشتاء دخلت `admin-panel/android` يومَ ١١/١٢ ونُشرت 1786 — **وصفحةُ التحديث في الغلاف المثبَّت كانت تسقط**
+(`installPreloadReload` يُلغي `vite:preloadError` فيحلّ Vite الاستيرادَ بـ`undefined`)، فلم يتحدّث هاتفُ المالك عن 1638 قطّ.
+
 ## `scripts/deploy.sh` على هذا الجهاز — **يُشغَّل من Git Bash لا من WSL** (قِيس ٢٠٢٦-٠٩-١٠)
 
 **والسببُ مقيسٌ لا مُقدَّر**: الشجرةُ في WSL، **و`ssh.exe` الخاصُّ بويندوز هو
