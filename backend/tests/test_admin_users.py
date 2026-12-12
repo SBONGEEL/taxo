@@ -166,6 +166,34 @@ async def test_rejecting_a_driver_needs_no_verification(
     assert rejected.json()["status"] == "rejected"
 
 
+async def test_reject_reason_reaches_the_audit_log(
+    client: AsyncClient, admin_headers: dict, session_factory
+) -> None:
+    """**سببُ الرفض يُرسل ويُحفظ** (أمرُ المالك ٢٠٢٦-١٢-١٢، البند ٥د) — كانت الورقةُ تطلبه ولا ترسله، فلا يُعرف بعد شهرٍ لمَ رُفض."""
+    from app.models.audit import AdminAuditLog
+
+    await register(client, DRIVER)
+    driver_id = await _driver_id(session_factory, "+962792222222")
+
+    rejected = await client.post(
+        f"/admin/drivers/{driver_id}/reject",
+        headers=admin_headers,
+        json={"reason": "  رخصةُ القيادة منتهية  "},
+    )
+    assert rejected.status_code == 200
+    assert rejected.json()["status"] == "rejected"
+
+    async with session_factory() as session:
+        details = await session.scalar(
+            select(AdminAuditLog.details)
+            .where(AdminAuditLog.entity_type == "driver", AdminAuditLog.entity_id == Driver.id)
+            .where(Driver.id == driver_id)
+            .order_by(AdminAuditLog.created_at.desc())
+            .limit(1)
+        )
+    assert details == {"status": "rejected", "reason": "رخصةُ القيادة منتهية"}
+
+
 async def test_approval_is_admin_only(
     client: AsyncClient, admin_headers: dict, support_headers: dict, session_factory
 ) -> None:
