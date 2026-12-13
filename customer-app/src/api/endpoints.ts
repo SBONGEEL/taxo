@@ -1227,6 +1227,16 @@ export interface PublicSocialLink {
   url: string;
 }
 
+/** **تفضيلاتُ الرحلة** (SPEC §١٦٦) — القائمةُ والمحفوظ؛ والمحفوظُ يُرسَل مع كلِّ طلبٍ من الخلفية نفسِها، فالطلبُ لا يتغيّر. ولا يمسّ سعراً. */
+export interface TripPreferences {
+  options: { key: string; label: string; label_fr: string | null }[];
+  keys: string[];
+  note: string;
+}
+export const myTripPreferences = () => api.get<TripPreferences>("/trip-preferences/me");
+export const saveTripPreferences = (body: { keys: string[]; note: string }) =>
+  api.put<TripPreferences>("/trip-preferences/me", body);
+
 /** **فارغةٌ ⇐ لا قسمَ «تابعنا»** — بابٌ عامٌّ بلا جلسة، فكلُّ ما فيه منشورٌ أصلاً */
 export const socialLinks = (country: CountryCode, app: "rider" | "captain") =>
   api.get<{ links: PublicSocialLink[] }>("/social-links", { query: { country_code: country, app }, anonymous: true });

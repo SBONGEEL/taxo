@@ -20,6 +20,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy import inspect
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.user_role_grant import UserRoleGrant  # noqa: F401
@@ -302,6 +303,8 @@ class User(UUIDMixin, TimestampMixin, Base):
     # تفضيلُ الراكبة الافتراضي — يُنسخ إلى الرحلة عند الطلب ولا يُقرأ بعده
     # (نفس منطق `commission_percent_at_ride`): تغييرُ التفضيل يحكم ما يأتي
     # لا رحلةً جاريةً الآن
+    #: **تفضيلاتُ الرحلة المحفوظة** (SPEC §١٦٦، `0227`) — `{"keys": [...], "note": "..."}`؛ تُرسل مع كلِّ طلبٍ لا يذكرها
+    trip_preferences: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     ride_gender_preference: Mapped[GenderPreference] = mapped_column(
         pg_enum(GenderPreference, "gender_preference"),
         nullable=False,

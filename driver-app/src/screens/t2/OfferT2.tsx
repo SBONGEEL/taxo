@@ -37,6 +37,7 @@ import { useOfferCountdown } from "@/components/OfferSheet";
 import { METHOD_LABEL, bookedTime, trimDistance } from "@/lib/rideFormat";
 import { digits, formatAmount } from "@/lib/utils";
 import { PayerNoteT2 } from "@/screens/t2/ForOtherT2";
+import { RidePrefsT2 } from "@/screens/t2/RidePrefsT2";
 import { hoursLabel, noDestination } from "@/screens/t2/HourlyT2";
 import { WomenOfferChipT2, isWomenRide } from "@/screens/t2/WomenRideT2";
 import { useState } from "react";
@@ -206,6 +207,8 @@ export function OfferT2({
           {/* **من يدفع رحلةً لشخصٍ آخر — يُقرأ قبل القبول** (§٦٣-ج/١): نقدٌ من الراكب الفعليّ، أو لا شيءَ يُقبض أصلاً.
               **وطردٌ يدفعه مستلمُه** (§٦٣-ج/٤) — ومرسلُه الدافعُ كأيِّ راكبٍ فلا سطر */}
           {ride.for_other || ride.payer === "recipient_cash" ? <PayerNoteT2 payer={ride.payer} /> : null}
+          {/* **تفضيلاتُ الراكب قبل القبول** (SPEC §١٦٦) — لا تغيّر الأجرة */}
+          <RidePrefsT2 ride={ride} />
 
           <div className="t2-of-near">
             <Icon name="near_me" />

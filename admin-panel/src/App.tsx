@@ -290,6 +290,10 @@ const PricingScreen = lazy(() =>
 const RideCategoriesScreen = lazy(() =>
   import("@/screens/RideCategories").then((m) => ({ default: m.RideCategoriesScreen })),
 );
+// **تفضيلاتُ الرحلة** (SPEC §١٦٦)
+const TripPreferencesScreen = lazy(() =>
+  import("@/screens/TripPreferences").then((m) => ({ default: m.TripPreferencesScreen })),
+);
 const ReportsScreen = lazy(() =>
   import("@/screens/Reports").then((m) => ({ default: m.ReportsScreen })),
 );
@@ -1237,6 +1241,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <RideCategoriesScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/trip-preferences"
+                    element={
+                      <Guarded>
+                        <TripPreferencesScreen />
                       </Guarded>
                     }
                   />

@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.currency import currency_for_country
+from app.schemas import trip_preference as trip_preference_schemas
 from app.core.exceptions import (
     AccountDeletionPending,
     CancelReasonNotApplicable,
@@ -401,6 +402,7 @@ async def request_ride(
     payment_method: PaymentMethod | None = None,
     quote_id: str | None = None,
     negotiation_offer: Decimal | None = None,
+    preferences: "trip_preference_schemas.TripPreferencesIn | None" = None,
 ) -> Ride:
     """ينشئ رحلة بحالة `requested`.
 
@@ -689,6 +691,18 @@ async def request_ride(
             session, country=rider.country_code, category=vehicle_category, estimate=ride.estimated_fare, amount=negotiation_offer
         )
         ride.negotiation_offer = pricing.as_money(negotiation_offer)
+    # **تفضيلاتُ الرحلة لقطةً** (SPEC §١٦٦) — قبل الإضافة فتصل أوّلَ بطاقة عرض؛ ومفتاحٌ مجهولٌ يردّ الطلبَ قبل أن يُكتب صفّ.
+    # **ولا يمسّ سعراً**: تُكتب بعد التسعير كلِّه ولا يقرؤها شيءٌ منه
+    from app.services import trip_preferences
+
+    ride.preferences = await trip_preferences.for_new_ride(
+        session,
+        rider,
+        rider.country_code,
+        preferences.keys if preferences is not None else None,
+        preferences.note if preferences is not None else None,
+        given=preferences is not None,
+    )
     session.add(ride)
 
     # **الكوبونُ يُجمَّد قبل الـflush** (12-ز): الرمزُ يُتحقق منه تحت قفل صفّه،

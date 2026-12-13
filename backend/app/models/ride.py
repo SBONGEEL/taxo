@@ -324,6 +324,8 @@ class Ride(UUIDMixin, TimestampMixin, Base):
     # طلباً يبحث له عن كبتنٍ الآن (نفس منطق `commission_percent_at_ride`)
     # **«الكبتن يقترب»** (§61-ي/١١): يُكتب مرّةً بتحديثٍ مشروطٍ حين يُرسل الإشعار — ولا يقرؤه التوزيعُ ولا انتقالُ الحالات
     approach_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    #: **تفضيلاتُ الرحلة لقطةً** (SPEC §١٦٦، `0227`) — `{"items": [{"key", "label"}], "note"}` كما كانت لحظةَ الطلب؛ لا يقرؤها سعرٌ ولا توزيع
+    preferences: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     gender_preference: Mapped[GenderPreference] = mapped_column(
         pg_enum(GenderPreference, "gender_preference"),
         nullable=False,

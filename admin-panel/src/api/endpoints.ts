@@ -3638,3 +3638,18 @@ export const setWomenServiceState = (country: CountryCode, state: WomenServiceSt
   api.put<{ state: WomenServiceState }>(`/admin/offer-board/women-service?country_code=${country}`, { state });
 export const getCaptainInvites = (country: CountryCode) =>
   api.get<CaptainInvitesRow[]>(`/admin/offer-board/captain-invites?country_code=${country}`);
+
+/** **تفضيلاتُ الرحلة** (SPEC §١٦٦) — قائمةُ كلِّ دولةٍ بترتيبها؛ الحفظُ يرسلها كاملةً، والغائبُ يُطفأ لا يُحذف */
+export interface TripPreferenceOption {
+  key: string;
+  label: string;
+  label_fr: string | null;
+  sort_order: number;
+  enabled: boolean;
+}
+export const listTripPreferences = (country: CountryCode) =>
+  api.get<TripPreferenceOption[]>("/admin/settings/trip-preferences", { query: { country_code: country } });
+export const saveTripPreferences = (
+  country: CountryCode,
+  options: { key: string; label: string; label_fr: string | null; enabled: boolean }[],
+) => api.put<TripPreferenceOption[]>("/admin/settings/trip-preferences", { country_code: country, options });

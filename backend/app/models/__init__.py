@@ -10,6 +10,7 @@ from app.models.booking import RideBooking
 from app.models.ride_track import RideTrackToken  # noqa: F401
 from app.models.facility import Facility  # noqa: F401
 from app.models.ride_category import DriverCategoryAccess, RideCategory  # noqa: F401
+from app.models.trip_preference import TripPreferenceOption  # noqa: F401
 from app.models.learned_place import LearnedPlace  # noqa: F401
 from app.models.map_place import MapPlace  # noqa: F401
 from app.models.map_name_fix import MapNameFix  # noqa: F401

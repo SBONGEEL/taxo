@@ -58,6 +58,7 @@ import { NegotiateBlockT2 } from "./NegotiationT2";
 import { HourlySheetT2 } from "./HourlyT2";
 import { ParcelOptionT2, ParcelSheetT2 } from "./ParcelT2";
 import { SheetT2 } from "./SheetT2";
+import { TripPrefsT2 } from "./TripPrefsT2";
 import { SheetModalT2 } from "./MoneyT2";
 import { activeChips, compactAmount, oneLine } from "@/lib/order-sheet";
 import { WomenRequestHeadT2 } from "./WomenRideT2";
@@ -221,7 +222,8 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
   useEffect(() => () => onRoutePreview?.(null), [onRoutePreview]);
   /** «12 د.أ» بلا أصفارٍ كسريّة، و«12.500 د.أ» بها — **كتابةٌ لا حساب** (`compactAmount`) */
   const v2Money = (amount: string) => `${compactAmount(formatAmount(amount, currency))} ${currencyLabel(currency)}`;
-  const optionsOffered = bargainOffered || c.shareOffered || c.forOtherOffered || c.scheduled;
+  // **«خيارات» حاضرةٌ دائماً** منذ تفضيلات الرحلة (SPEC §١٦٦) — هي فيها لكلِّ طلبٍ عاديّ، والورقةُ تُخفيها إن خلت قائمةُ الدولة
+  const optionsOffered = true;
   const chips = activeChips({
     bargain: bargaining,
     share: c.share && !c.parcelMode,
@@ -894,6 +896,7 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
       ) : null}
 
       {v2 ? null : scheduleNode}
+      {v2 ? null : <TripPrefsT2 />}
 
       {/* **والساعاتُ لا يغيّرها المسار** (§٦٣-ج/٥) — يغيّرها ما زاد عليها، **ورسمُ إلغائها بعد الوصول يُقال قبل الطلب**: بابُ التقدير لا
           ينشر دقائقَه، فيُقال بلا رقمٍ لا برقمٍ يُخمَّن */}
@@ -958,6 +961,8 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
           }
         >
           <div className="t2-v2-options-title">{tr("خيارات")}</div>
+          {/* **تفضيلاتُ رحلتي** (SPEC §١٦٦) — تُحفظ في الحساب فتصل الكابتنَ مع الطلب، ولا تغيّر السعر */}
+          <TripPrefsT2 />
           {negotiateNode}
           {shareNode}
           {forOtherNode}

@@ -152,6 +152,11 @@ def test_every_multi_door_computed_payload_is_classified() -> None:
 
 #: التصنيفُ بعلّته — والعلّةُ نصٌّ يُقرأ لا مجرّد وجودٍ في قائمة.
 CLASSIFIED: dict[str, str] = {
+    # ✅ بانٍ واحد — تفضيلاتُ الرحلة في اللوحة (أمرُ المالك ٢٠٢٦-١٢-١٣، SPEC §١٦٦)
+    "AdminTripPreferenceOut": (
+        "بانٍ واحد: `routers.trip_preferences._admin_view` يخدم بابَي القراءة والحفظ (`GET`/`PUT /admin/settings/trip-preferences`)، "
+        "وكلاهما يقرأ القائمةَ من `trip_preferences.options_for` بعد الكتابة — **و`label_fr` عمودٌ مخزَّن** لا يُحسب في أيٍّ منهما."
+    ),
     # ✅ بانٍ واحد — بابا الدخول (التاسع/A، SPEC §١٥٤)
     "LoginResponse": (
         "بابا الدخول بالكلمة (`/auth/login`) وبالرمز (`/auth/login/otp`) يبنيان الجوابَ بالطريق نفسِه حرفاً: `UserOut.model_validate(user)` "

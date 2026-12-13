@@ -323,6 +323,7 @@ async def request_ride(
         pickup_address=payload.pickup_address,
         dropoff_address=payload.dropoff_address,
         gender_preference=payload.gender_preference,
+        preferences=payload.preferences,
         promo_code=payload.promo_code,
         share=payload.share,
         share_gender_confirmed=payload.share_gender_confirmed,
