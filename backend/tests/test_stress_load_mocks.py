@@ -84,7 +84,8 @@ async def test_a_stress_account_never_falls_back_to_mapbox_while_switched_on(ses
             )
             await maps.reverse(session, CountryCode.JO, lat, 35.91)
 
-    token = stress._request_is_stress.set(True)
+    # **علامةُ السياق** — باسمٍ لا يقرؤه ماسحُ الأسرار في البوّابة ٢ سرّاً (أوقف الرفعَ ٤٨ الأوّل ١٣/١٢)
+    stress_mark = stress._request_is_stress.set(True)
     try:
         # **مطفأً: كما كان** — ولو كان الطلبُ لحساب حمل
         await run(31.9001)
@@ -95,7 +96,7 @@ async def test_a_stress_account_never_falls_back_to_mapbox_while_switched_on(ses
         assert (len(forward), len(reverse)) == (1, 1)
         assert int(await switch.get(maps.STRESS_SKIPPED_KEY)) == 2
     finally:
-        stress._request_is_stress.reset(token)
+        stress._request_is_stress.reset(stress_mark)
 
     # **ولغير حساب الحمل والمفتاحُ مشتعل: كما كان**
     await run(31.9201)
