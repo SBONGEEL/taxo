@@ -699,13 +699,12 @@ def run_shard(args, rows, city, trips, out_path) -> None:
         uvloop.install()
     except ImportError:  # pragma: no cover
         pass
-    import psutil
-
-    proc = psutil.Process(os.getpid())
-    proc.cpu_percent(None)
+    # **معالجُ الشظيّة بلا `psutil`** — صورةُ الخلفيّة لا تحمله، والمولّدُ يُشغَّل منها على الخادم ليلاً (قِيس ١٣/١٢: سقطت الشظايا كلُّها
+    # بـ`ModuleNotFoundError` فخرج تقريرٌ بلا طلبٍ واحد). وقتُ المعالج من `time.process_time` مقسوماً على الزمن = النسبةُ نفسُها
+    wall0, cpu0 = time.monotonic(), time.process_time()
     shard = Shard(args, rows, city, trips)
     result = asyncio.run(shard.run())
-    result["cpu_percent"] = proc.cpu_percent(None)
+    result["cpu_percent"] = round(100 * (time.process_time() - cpu0) / max(time.monotonic() - wall0, 1e-6), 1)
     result["city"] = city[0]
     Path(out_path).write_text(json.dumps(result), encoding="utf-8")
 
