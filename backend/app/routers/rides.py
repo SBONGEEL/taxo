@@ -228,8 +228,23 @@ async def estimate_ride(
                 rounding.rounded(quote.fare, policy), balance, policy.unit if policy.enabled else None, None
             ),
         }
+    # **كم تخصم الرحلةُ من الباقة قبل الطلب** (§١٦٧) — `null` لمن لا تعنيه الباقات، فالتقديرُ كما كان حرفاً
+    from app.services import rider_packages
+
+    package_quote = (
+        await rider_packages.quote(
+            session,
+            rider=rider,
+            distance_km=quote.route.distance_km,
+            category=payload.vehicle_category,
+            surcharges=quote.surcharges,
+        )
+        if not payload.hourly_hours and not payload.is_parcel and quote.route is not None
+        else None
+    )
     return RideEstimateOut(
         **locked,
+        package=package_quote.as_json() if package_quote is not None else None,
         share_discount=shared[0] if shared else None,
         share_fare=shared[1] if shared else None,
         country_code=quote.country_code,
@@ -324,6 +339,7 @@ async def request_ride(
         dropoff_address=payload.dropoff_address,
         gender_preference=payload.gender_preference,
         preferences=payload.preferences,
+        use_package=payload.use_package,
         promo_code=payload.promo_code,
         share=payload.share,
         share_gender_confirmed=payload.share_gender_confirmed,

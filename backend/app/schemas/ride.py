@@ -122,6 +122,9 @@ class RideEstimateOut(BaseModel):
     negotiation_min_percent: int | None = None
     negotiation_min_amount: Decimal | None = None
     negotiation_step: Decimal | None = None
+    #: **باقةُ الكيلومترات** (§١٦٧): أتصلح لهذه الرحلة (`eligible`) وسببُها (`ok` · `off` · `no_package` · `too_long` · `insufficient` ·
+    #: `surge_off` · `category`) وكم تخصم وكم عنده وحدُّ الرحلة — **قبل الطلب**. و`null` = لا باقاتَ تعني هذا الراكب
+    package: dict | None = None
 
 
 class NegotiationIn(BaseModel):
@@ -203,6 +206,8 @@ class RideCreateRequest(RideEstimateRequest):
     gender_preference: GenderPreference | None = None
     # **تفضيلاتُ الرحلة** (SPEC §١٦٦) — `null` = «المحفوظُ في حسابي»؛ وما يُرسل يُحفظ إعداداً دائماً. لا يغيّر سعراً
     preferences: TripPreferencesIn | None = None
+    # **ادفع من باقة الكيلومترات** (§١٦٧) — والكابتنُ يرى «محفظة» وحدَها؛ ورحلةٌ لا تصلح لها الباقةُ تُردّ بسببها
+    use_package: bool = False
     # رمزُ الكوبون كما كتبه الراكب (12-ز) — يُطبَّع ويُتحقق منه في الخدمة، ورمزٌ
     # خاطئ **يرفض الطلبَ كلَّه** ولا يمرّ بلا خصم: من كتب رمزاً ينتظر خصمه، ورحلةٌ
     # تبدأ بسعرٍ كامل بعد رمزٍ سقط صامتاً شكوى دعمٍ لا صفقة

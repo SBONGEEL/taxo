@@ -185,6 +185,8 @@ export const WALLET_TX_LABEL: Record<WalletTransactionType, string> = {
   rider_offer_share: "خصم عرض راكب (كابتن)",
   savings_freeze: "تجميد في حصّالة الكابتن",
   savings_release: "فكّ من حصّالة الكابتن",
+  package_purchase: "شراء باقة كيلومترات (راكب)",
+  package_refund: "إرجاع باقي باقة (راكب)",
 };
 
 /** **اتجاهُ التقريب** (SPEC §٧٠-ج/٢) — بنصّ المالك: «الأقرب» نصفُه للأعلى (`2.250 ⇐ 2.500`)، و«للأعلى» سقفٌ، و«للأدنى» أرضيّة. */

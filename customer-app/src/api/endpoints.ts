@@ -315,6 +315,8 @@ export const requestRide = (payload: {
   quote_id?: string;
   /** **«تفاوض»** (SPEC §٩٢) — سعرُ الراكب كما كتبه؛ والخلفيةُ تردّه بنصّها تحت الحدّ أو بغير خطوة السوق. وغيابُه السعرُ العاديّ */
   negotiation?: { offer: string };
+  /** **الدفعُ من باقة الكيلومترات** (SPEC §١٦٧) — والكابتنُ يرى «محفظة» وحدَها؛ ورحلةٌ لا تصلح لها الباقةُ تُردّ بنصّ الخلفية */
+  use_package?: boolean;
 }) => api.post<Ride>("/rides", payload);
 
 /** **حالُ «تفاوض»** — عرضُ الراكب، وما اتُّفق عليه، والعرضُ المقابلُ المعلَّقُ بمهلته (§٩٢). */
@@ -1164,6 +1166,52 @@ export interface MyPlans {
     can_renew: boolean;
   } | null;
 }
+/** **باقاتُ الكيلومترات** (SPEC §١٦٧) — الرصيدُ بقيمته، والباقاتُ المعروضة، والشراءُ من المحفظة، ومفتاحُ التجديد (مطفأٌ افتراضاً) */
+export interface MyKmPackage {
+  id: string;
+  plan_id: string;
+  km_bought: string;
+  price: string;
+  price_per_km: string;
+  km_left: string;
+  value_left: string;
+  starts_at: string;
+  expires_at: string;
+  auto_renew: boolean;
+  paid_via: "wallet" | "cash_office";
+  closed: boolean;
+  renewed: boolean;
+}
+export interface KmPackagePlan {
+  id: string;
+  name: string;
+  name_fr: string | null;
+  km: string;
+  price: string;
+  price_per_km: string;
+  days: number;
+  vehicle_category: string;
+  is_active: boolean;
+  sort_order: number;
+}
+export interface MyKmPackages {
+  enabled: boolean;
+  currency: string;
+  opening_km: string;
+  max_trip_km: string;
+  rollover_cap_km: string;
+  km: string;
+  value: string;
+  packages: MyKmPackage[];
+  plans: KmPackagePlan[];
+  entries: { id: string; kind: string; km: string; value: string; created_at: string | null }[];
+}
+export const getMyKmPackages = () => api.get<MyKmPackages>("/rider-packages/me");
+export const buyKmPackage = (planId: string, idempotencyKey: string) =>
+  api.post<MyKmPackages>("/rider-packages/purchase", { plan_id: planId, idempotency_key: idempotencyKey });
+export const setKmPackageAutoRenew = (packageId: string, autoRenew: boolean) =>
+  api.patch<MyKmPackages>(`/rider-packages/${packageId}/auto-renew`, { auto_renew: autoRenew });
+
 export const getMyPlans = () => api.get<MyPlans>("/rider-plans");
 export const subscribePlan = (planId: string) => api.post<MyPlans>(`/rider-plans/${planId}/subscribe`, {});
 

@@ -777,7 +777,9 @@ export type WalletTransactionType =
   // **حصّةُ الكبتن من خصم عرض راكب** (SPEC §١١٤-د)
   | "rider_offer_share"
   | "savings_freeze"
-  | "savings_release";
+  | "savings_release"
+  | "package_purchase"
+  | "package_refund";
 
 export interface WalletTransaction {
   id: string;

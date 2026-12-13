@@ -55,6 +55,7 @@ import { currencyLabel, digits, formatAmount, formatDistance, formatDuration, fo
 
 import { ForOtherOptionT2, ForOtherSheetT2 } from "./ForOtherT2";
 import { NegotiateBlockT2 } from "./NegotiationT2";
+import { PackageOptionT2 } from "./PackageOptionT2";
 import { HourlySheetT2 } from "./HourlyT2";
 import { ParcelOptionT2, ParcelSheetT2 } from "./ParcelT2";
 import { SheetT2 } from "./SheetT2";
@@ -161,16 +162,22 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
   const [bargain, setBargain] = useState<string | null>(props.initialOffer ?? null);
   const bargainOffered =
     Boolean(c.estimate?.negotiation_minimum) && !c.loading && !c.parcelMode && !c.hourlyMode && !c.scheduling;
-  const bargaining = bargain !== null && bargainOffered && !c.share && !c.applied;
+  // **باقةُ الكيلومترات** (SPEC §١٦٧) — تُختار حين تقول الخلفيةُ إنها تصلح لهذه الرحلة، **ولا تجتمع مع كوبونٍ ولا مشاركةٍ ولا تفاوضٍ**
+  // **ولا طردٍ ولا ساعاتٍ ولا حجزٍ ولا رحلةٍ لغيره** — فالخلفيةُ تردّ الجمعَ، والورقةُ لا ترسله
+  const [packageOn, setPackageOn] = useState(false);
+  const packageOffered =
+    c.estimate?.package?.eligible === true && !c.loading && !c.parcelMode && !c.hourlyMode && !c.scheduling && !c.forOther;
+  const usingPackage = packageOn && packageOffered;
+  const bargaining = bargain !== null && bargainOffered && !c.share && !c.applied && !usingPackage;
   // **حججُ الطلب مرّةً واحدة** — يرسلها «اطلب» و«اشحن مبلغ الرحلة الآن» معاً فلا يفترقان (§٨٨/١)
   const requestArgs: Parameters<ConfirmRideProps["onRequest"]> = [
     c.category,
     c.preference,
-    c.applied?.code,
+    usingPackage ? undefined : c.applied?.code,
     // **والمشاركةُ لا تُرسل مع رحلةٍ لغيره ولا مع طرد** — الخياراتُ لا تُجمع في الورقة، وهذا يمنع ما قد يبقى منها
     {
-      share: c.shareReady && !c.forOther,
-      shareGenderConfirmed: c.shareReady && c.shareGuarded && !c.forOther,
+      share: c.shareReady && !c.forOther && !usingPackage,
+      shareGenderConfirmed: c.shareReady && c.shareGuarded && !c.forOther && !usingPackage,
     },
     c.forOther ?? undefined,
     c.parcel ?? undefined,
@@ -178,8 +185,10 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
     c.hourly ?? undefined,
     // **والطريقةُ المرسومةُ على الورقة** (`design/PAYMENTS-UNCONFIRMED.md` §٢-١) — والرئيسيةُ تقرّر أتُرسل (المفتاح).
     // **ولا طريقةَ للساعات**: محجوزُها هو طريقتُها، والورقةُ لا ترسم منتقيَ الدفع لها
-    c.hourlyMode ? undefined : c.payMethod?.method,
+    // **ورحلةُ الباقة بقناة المحفظة** — والكابتنُ يرى «محفظة» وحدَها (أمرُ المالك ٤أ)
+    c.hourlyMode ? undefined : usingPackage ? "wallet" : c.payMethod?.method,
     bargaining && bargain ? bargain : undefined,
+    usingPackage,
   ];
   // **مفتاحُ «المطار» في سوق الراكب** (§٦٣-ج/٢) — مطفأً لا سطرَ ولو وصل رسمٌ (والخلفيةُ لا ترسله مطفأً أصلاً)
   const { user } = useSession();
@@ -550,6 +559,9 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
               className="t2-error"
             />
           )}
+          {c.estimate && !c.loading && !c.parcelMode && !c.hourlyMode && !c.scheduling && !c.forOther ? (
+            <PackageOptionT2 estimate={c.estimate} on={usingPackage} onChange={setPackageOn} />
+          ) : null}
           {v2 ? <div className="t2-v2-bar">{payNode}</div> : null}
           <button
             type="button"

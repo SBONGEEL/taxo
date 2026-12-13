@@ -1631,7 +1631,9 @@ export type WalletTransactionType =
   // **حصّةُ الكبتن من خصم عرض راكب** (SPEC §١١٤-د)
   | "rider_offer_share"
   | "savings_freeze"
-  | "savings_release";
+  | "savings_release"
+  | "package_purchase"
+  | "package_refund";
 
 /** الرصيد **مجموعُ الدفتر** لا عمودٌ — لا كاش له في الواجهة كذلك. */
 export interface Wallet {

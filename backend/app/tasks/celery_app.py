@@ -92,6 +92,7 @@ celery_app = Celery(
         "app.tasks.offers",
         "app.tasks.surcharges",
         "app.tasks.savings",
+        "app.tasks.rider_packages",
         "app.tasks.pickup_spots",
         "app.tasks.driver_goals",
         "app.tasks.points_launch",
@@ -208,6 +209,11 @@ celery_app.conf.update(
         "savings-car-reminders": {
             "task": "app.tasks.savings.car_reminders",
             "schedule": 3600.0,
+        },
+        # **باقاتُ الكيلومترات** (§١٦٧): تذكيرُ التجديد قبل يوم، والانتهاءُ والتجديدُ والترحيل — كلَّ ربع ساعة
+        "rider-packages-cycle": {
+            "task": "app.tasks.rider_packages.cycle",
+            "schedule": 900.0,
         },
         "founder-anniversary": {
             "task": "app.tasks.founders.anniversary",

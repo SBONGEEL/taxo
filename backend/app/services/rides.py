@@ -403,6 +403,7 @@ async def request_ride(
     quote_id: str | None = None,
     negotiation_offer: Decimal | None = None,
     preferences: "trip_preference_schemas.TripPreferencesIn | None" = None,
+    use_package: bool = False,
 ) -> Ride:
     """ينشئ رحلة بحالة `requested`.
 
@@ -570,6 +571,14 @@ async def request_ride(
         hourly_hours=hourly.hours if hourly is not None else None,
     )
     quote = await price_lock.take(get_redis_client(), rider_id=rider.id, quote_id=quote_id, params=lock_params)
+    # **رحلةُ الباقة بطريقة `exempt` (الافتراضيّة) تُسعَّر بلا زيادة الليل والذروة** (§١٦٧) — فالسعرُ المقفولُ بزيادةٍ يُعاد بدونها
+    package_live = True
+    if use_package:
+        from app.services import rider_packages
+
+        package_live = await rider_packages.live_surcharges_for_package(session, rider.country_code)
+        if quote is not None and not package_live and quote.surcharges:
+            quote = None
     if quote is None:
         quote = await pricing.estimate(
             session,
@@ -582,6 +591,7 @@ async def request_ride(
             parcel_fetch=prepared_parcel is not None and prepared_parcel.fetch,
             hourly=hourly_terms,
             rider_id=rider.id,
+            live_surcharges=package_live,
         )
     # تسعيرةُ الدولة تُقرأ مرةً واحدة: منها التقديرُ ومنها الحقولُ المجمَّدة
     rule = await pricing.get_rule(session, rider.country_code, vehicle_category)
@@ -703,6 +713,13 @@ async def request_ride(
         preferences.note if preferences is not None else None,
         given=preferences is not None,
     )
+    # **باقةُ الكيلومترات** (§١٦٧) — تُربط قبل الإضافة فيُردّ طلبٌ لا تصلح له الباقةُ بلا صفّ؛ ولا كوبونَ ولا عرضَ آليَّ معها (أدناه)
+    if use_package:
+        if promo_code:
+            raise InvalidInput("الباقةُ لا تجتمع مع كوبون", field="use_package")
+        from app.services import rider_packages
+
+        await rider_packages.attach_to_ride(session, ride=ride, rider=rider)
     session.add(ride)
 
     # **الكوبونُ يُجمَّد قبل الـflush** (12-ز): الرمزُ يُتحقق منه تحت قفل صفّه،
@@ -714,7 +731,7 @@ async def request_ride(
         await promo_service.apply_to_ride(
             session, ride=ride, rider=rider, code=promo_code
         )
-    elif negotiation_offer is None:
+    elif negotiation_offer is None and not use_package:
         # **وكوبونُ ترحيب المُحال في `else` لا بجانبه** (ولا على رحلة «تفاوض»: السعرُ المتّفق عليه هو النهائيّ) (تعميمُ الإحالة): من
         # كتب رمزاً اختار عرضاً بعينه، وإحلالُ غيره محلَّه — ولو كان أكبر —
         # يجعل الشاشةَ تعرض ما لم يطلبه. **ولا يُفشل الطلبَ بحال**: الراكبُ لم
@@ -728,8 +745,8 @@ async def request_ride(
 
             await rider_offers.auto_apply(session, ride=ride, rider=rider)
     # **عروضُ لوحة العروض** (أمرُ المالك ١٢/١٢): خصمٌ واحدٌ والأكبرُ إن انطبق اثنان — ولو كان الآخرُ رمزاً كتبه الراكب. ولا على
-    # رحلة «تفاوض»، ولا تُفشل الطلب
-    if negotiation_offer is None:
+    # رحلة «تفاوض» ولا رحلة باقة، ولا تُفشل الطلب
+    if negotiation_offer is None and not use_package:
         from app.services import offer_apply
 
         await offer_apply.auto_apply(session, ride=ride, rider=rider)
@@ -1109,6 +1126,12 @@ async def complete_ride(session: AsyncSession, ride: Ride, driver: Driver) -> Ri
         from app.services import commute
 
         await commute.settle_ride(session, ride)
+
+    # **ورحلةُ باقة الكيلومترات تُحسم كيلومتراتُها وتُدفع من الباقة** (§١٦٧) — وما لم يغطّه رصيدُها يبقى على الراكب بقناة المحفظة
+    if ride.rider_package_id is not None:
+        from app.services import rider_packages
+
+        await rider_packages.settle_ride(session, ride)
 
     # **الاسترداد الأسبوعي يُحسب عند الإنهاء** (§٦٣-ج/٨) — يومُ السوق، والسلسلةُ مقفولةٌ بعد الرحلة
     from app.services import cashback

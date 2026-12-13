@@ -744,6 +744,7 @@ export function HomeScreen() {
     hourly?: RideHourly,
     paymentMethod?: PayableMethod,
     negotiationOffer?: string,
+    usePackage?: boolean,
   ) {
     // **ساعاتٌ بلا وجهةٍ تُرسل نقطةَ الانطلاق وجهةً** (§٦٣-ج/٥، عقدُ `HourlyIn`) — وكلُّ طلبٍ غيرِها بوجهته كما كان
     const target = dropoff ?? (hourly ? pickup : null);
@@ -778,6 +779,8 @@ export function HomeScreen() {
       payment_method: unconfirmedOn ? paymentMethod : undefined,
       // **«تفاوض»** (SPEC §٩٢) — السعرُ كما كتبه، وغيابُه السعرُ العاديّ
       negotiation: negotiationOffer ? { offer: negotiationOffer } : undefined,
+      // **الدفعُ من باقة الكيلومترات** (SPEC §١٦٧) — يُرسل حين اختاره وحدَه، فطلبٌ بلا باقةٍ حمولتُه هي هي حرفاً
+      use_package: usePackage ? true : undefined,
       stops: stops.map((stop) => ({
         lat: stop.lat,
         lng: stop.lng,
@@ -796,8 +799,20 @@ export function HomeScreen() {
     hourly?: RideHourly,
     paymentMethod?: PayableMethod,
     negotiationOffer?: string,
+    usePackage?: boolean,
   ) {
-    const payload = payloadFor(category, preference, promoCode, sharing, forOther, parcel, hourly, paymentMethod, negotiationOffer);
+    const payload = payloadFor(
+      category,
+      preference,
+      promoCode,
+      sharing,
+      forOther,
+      parcel,
+      hourly,
+      paymentMethod,
+      negotiationOffer,
+      usePackage,
+    );
     if (!payload) return;
     setRequesting(true);
     setError(null);

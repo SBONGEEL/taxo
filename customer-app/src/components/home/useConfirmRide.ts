@@ -131,6 +131,8 @@ export interface ConfirmRideProps {
     paymentMethod?: PayableMethod,
     /** **«تفاوض»** (SPEC §٩٢) — سعرُ الراكب كما كتبه، وغيابُه السعرُ العاديّ */
     negotiationOffer?: string,
+    /** **الدفعُ من باقة الكيلومترات** (SPEC §١٦٧) — وغيابُه رحلةٌ تُدفع كالعادة */
+    usePackage?: boolean,
   ) => void;
   /** **«ارفع عرضك»** بعد بحثٍ لم يجد كبتناً (§٩٢-أ/٧) — تُفتح الورقةُ والتفاوضُ مشتعلٌ بالسعر السابق */
   initialOffer?: string;

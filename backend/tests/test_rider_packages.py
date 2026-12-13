@@ -1,0 +1,230 @@
+"""**باقاتُ الكيلومترات والحسابات** (أمرُ المالك ٢٠٢٦-١٢-١٣، ٤أ–٤ج — SPEC §١٦٧).
+
+مطفأةً لا تُرى ولا تُباع · الشراءُ يقتطع الثمنَ مرّةً (ونقرتان بمفتاحٍ واحدٍ لا تشتريان مرّتين) · رحلةُ الباقة تُدفع من الباقة: الكابتنُ
+يقبض بقناة «محفظة» ولا يُخصم من محفظة الراكب شيء · رصيدٌ لا يكفي يُردّ عند الطلب · الانتهاءُ يرحّل بالسقف وما فوقه دخل · التعديلُ
+والإرجاعُ بالسبب · **و«الباقية» في الإحصاءات = بندُ الحسابات حرفاً** · والخاسرةُ تُعلَّم.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+
+from httpx import AsyncClient
+from sqlalchemy import select
+
+from app.models.enums import FeatureKey, PaymentMethod, PaymentStatus
+from app.models.payment import Payment
+from app.models.ride import Ride
+from app.models.rider_package import RiderPackage, RiderPackageEntry
+from app.services import rider_packages
+from tests.helpers import (
+    NEAR_PICKUP,
+    approved_driver,
+    bring_online,
+    completed_ride,
+    enable_features,
+    request_ride,
+    rider_session,
+    topup_wallet,
+    wallet_of,
+)
+
+SETTINGS = {
+    "enabled": True,
+    "opening_km": "2.0",
+    "max_trip_km": "30.0",
+    "rollover_cap_km": "10.0",
+    "surge_mode": "exempt",
+    "price_change_mode": "scale",
+}
+
+
+async def _setup(client: AsyncClient, admin_headers: dict, *, enabled: bool = True, km: str = "50", price: str = "21.000") -> dict:
+    saved = await client.put("/admin/rider-packages/settings/JO", json={**SETTINGS, "enabled": enabled}, headers=admin_headers)
+    assert saved.status_code == 200, saved.text
+    plan = await client.post(
+        "/admin/rider-packages/plans/JO",
+        json={"name": f"باقة {km} كم", "km": km, "price": price, "days": 30, "vehicle_category": "economy", "is_active": True},
+        headers=admin_headers,
+    )
+    assert plan.status_code == 200, plan.text
+    return plan.json()
+
+
+async def _buy(client: AsyncClient, rider: dict, plan: dict, key: str = "buy-key-0001"):
+    return await client.post(
+        "/rider-packages/purchase", json={"plan_id": plan["id"], "idempotency_key": key}, headers=rider["headers"]
+    )
+
+
+async def test_off_shows_and_sells_nothing(client: AsyncClient, session_factory, admin_headers: dict) -> None:
+    plan = await _setup(client, admin_headers, enabled=False)
+    await enable_features(session_factory, FeatureKey.WALLET_ENABLED.value)
+    rider = await rider_session(client)
+    mine = (await client.get("/rider-packages/me", headers=rider["headers"])).json()
+    assert mine["enabled"] is False and mine["plans"] == [] and mine["packages"] == []
+    await topup_wallet(client, admin_headers, rider["user"]["id"], "30.000")
+    assert (await _buy(client, rider, plan)).status_code == 403
+
+
+async def test_buying_takes_the_price_once(client: AsyncClient, session_factory, admin_headers: dict, jordan_settings: None) -> None:
+    plan = await _setup(client, admin_headers)
+    await enable_features(session_factory, FeatureKey.WALLET_ENABLED.value)
+    rider = await rider_session(client)
+    await topup_wallet(client, admin_headers, rider["user"]["id"], "30.000")
+    first = await _buy(client, rider, plan)
+    assert first.status_code == 200, first.text
+    assert first.json()["km"] == "50.0" and first.json()["value"] == "21.000"
+    again = await _buy(client, rider, plan)  # النقرةُ الثانية بالمفتاح نفسِه
+    assert again.status_code == 200 and len(again.json()["packages"]) == 1
+    assert Decimal((await wallet_of(client, rider["headers"]))["balance"]) == Decimal("9.000")
+    # **والتجديدُ التلقائيُّ مطفأٌ افتراضاً** (ملاحظةُ المالك ١)
+    assert first.json()["packages"][0]["auto_renew"] is False
+    short = await _buy(client, rider, plan, key="buy-key-0002")
+    assert short.status_code == 409, short.text  # الرصيدُ ٩ لا يكفي لـ٢١
+
+
+async def test_package_ride_pays_from_package(
+    client: AsyncClient, session_factory, admin_headers: dict, owner_headers: dict, jordan_settings: None
+) -> None:
+    plan = await _setup(client, admin_headers)
+    await enable_features(session_factory, FeatureKey.WALLET_ENABLED.value)
+    rider = await rider_session(client)
+    await topup_wallet(client, admin_headers, rider["user"]["id"], "25.000")
+    assert (await _buy(client, rider, plan)).status_code == 200
+    before = Decimal((await wallet_of(client, rider["headers"]))["balance"])
+
+    estimate = await client.post(
+        "/rides/estimate",
+        json={"pickup": {"lat": 31.9539, "lng": 35.9106}, "dropoff": {"lat": 31.98, "lng": 35.89}, "vehicle_category": "economy"},
+        headers=rider["headers"],
+    )
+    assert estimate.status_code == 200, estimate.text
+    package = estimate.json()["package"]
+    assert package["eligible"] is True and package["reason"] == "ok"
+
+    driver = await approved_driver(client, session_factory)
+    await bring_online(client, driver, NEAR_PICKUP)
+    done = await completed_ride(client, rider["headers"], driver, extra={"use_package": True})
+
+    async with session_factory() as session:
+        ride = await session.get(Ride, uuid.UUID(done["id"]))
+        assert ride.rider_package_id is not None
+        assert ride.payment_method_hint == PaymentMethod.WALLET  # الكابتنُ يرى «محفظة» وحدَها
+        payments = list((await session.scalars(select(Payment).where(Payment.ride_id == ride.id))).all())
+        package_payments = [p for p in payments if p.idempotency_key == f"package:{ride.id}"]
+        assert len(package_payments) == 1 and package_payments[0].status == PaymentStatus.CONFIRMED
+        entries = list((await session.scalars(select(RiderPackageEntry).where(RiderPackageEntry.kind == "ride"))).all())
+        assert len(entries) == 1 and entries[0].km < 0 and entries[0].payment_id == package_payments[0].id
+        used_km = -entries[0].km
+        assert used_km == rider_packages.round_half(Decimal(ride.actual_distance_km or ride.distance_km)) + Decimal("2.0")
+
+    # **لا يُخصم من محفظة الراكب شيء** — دفع يومَ الشراء
+    assert Decimal((await wallet_of(client, rider["headers"]))["balance"]) == before
+    mine = (await client.get("/rider-packages/me", headers=rider["headers"])).json()
+    assert Decimal(mine["km"]) == Decimal("50.0") - used_km
+
+    # **«الباقية» في الإحصاءات = بندُ الحسابات حرفاً** (ملاحظةُ المالك ٥) — والصفحتان بصلاحية «finance.summary»
+    stats = (await client.get("/admin/rider-packages/stats", params={"country_code": "JO"}, headers=owner_headers)).json()
+    accounts = (await client.get("/admin/accounts", params={"country_code": "JO"}, headers=owner_headers)).json()
+    unused = next(line for line in accounts["payable"] if line["key"] == "package_unused")
+    assert unused["amount"] == stats["km_remaining"]["value"]
+    assert Decimal(stats["km_used"]["value"]) + Decimal(stats["km_remaining"]["value"]) == Decimal(stats["km_sold"]["value"])
+    assert stats["sold"] == 1 and stats["subscribers_now"] == 1
+
+
+async def test_short_balance_refuses_the_request(client: AsyncClient, session_factory, admin_headers: dict, jordan_settings: None) -> None:
+    plan = await _setup(client, admin_headers, km="3", price="1.500")
+    await enable_features(session_factory, FeatureKey.WALLET_ENABLED.value)
+    rider = await rider_session(client)
+    await topup_wallet(client, admin_headers, rider["user"]["id"], "5.000")
+    assert (await _buy(client, rider, plan)).status_code == 200
+    answer = await client.post(
+        "/rides",
+        json={"pickup": {"lat": 31.9539, "lng": 35.9106}, "dropoff": {"lat": 31.98, "lng": 35.89}, "vehicle_category": "economy",
+              "use_package": True},
+        headers=rider["headers"],
+    )
+    assert answer.status_code == 422, answer.text
+    # **وبلا الباقة يُطلب كأيِّ رحلة** — الردُّ لم يترك رحلةً معلّقة
+    assert (await request_ride(client, rider["headers"]))["status"] in ("requested", "searching")
+
+
+async def test_expiry_rolls_over_up_to_the_cap(client: AsyncClient, session_factory, admin_headers: dict, jordan_settings: None) -> None:
+    plan = await _setup(client, admin_headers)
+    await enable_features(session_factory, FeatureKey.WALLET_ENABLED.value)
+    rider = await rider_session(client)
+    await topup_wallet(client, admin_headers, rider["user"]["id"], "50.000")
+    assert (await _buy(client, rider, plan, key="buy-old-00001")).status_code == 200
+    assert (await _buy(client, rider, plan, key="buy-new-00001")).status_code == 200
+    async with session_factory() as session:
+        old, new = list((await session.scalars(select(RiderPackage).order_by(RiderPackage.created_at))).all())
+        old.starts_at = datetime.now(UTC) - timedelta(days=31)
+        old.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+        await session.commit()
+    async with session_factory() as session:
+        due = await rider_packages.due_for_expiry(session, datetime.now(UTC))
+        assert due == [old.id]
+        package = await session.get(RiderPackage, old.id, with_for_update=True)
+        await rider_packages.close_expired(session, package, datetime.now(UTC))
+        await session.commit()
+    async with session_factory() as session:
+        sums = await rider_packages.balances(session, [old.id, new.id])
+        assert sums[old.id].km == 0 and sums[old.id].value == 0
+        assert sums[new.id].km == Decimal("60.0")  # ٥٠ + سقفُ الترحيل ١٠
+        expired = await session.scalar(select(RiderPackageEntry).where(RiderPackageEntry.kind == "expire"))
+        assert expired.km == Decimal("-40.0") and expired.value == Decimal("-16.800")
+
+
+async def test_adjust_and_refund_need_a_reason(client: AsyncClient, session_factory, admin_headers: dict, jordan_settings: None) -> None:
+    plan = await _setup(client, admin_headers)
+    await enable_features(session_factory, FeatureKey.WALLET_ENABLED.value)
+    rider = await rider_session(client)
+    await topup_wallet(client, admin_headers, rider["user"]["id"], "21.000")
+    bought = (await _buy(client, rider, plan)).json()
+    package_id = bought["packages"][0]["id"]
+    assert (await client.post(f"/admin/rider-packages/{package_id}/adjust", json={"km": "5", "reason": ""}, headers=admin_headers)).status_code == 422
+    adjusted = await client.post(
+        f"/admin/rider-packages/{package_id}/adjust", json={"km": "-10", "reason": "تصحيحُ رحلةٍ حُسبت مرّتين"}, headers=admin_headers
+    )
+    assert adjusted.status_code == 200, adjusted.text
+    assert adjusted.json()["km"] == "40.0"
+    refunded = await client.post(
+        f"/admin/rider-packages/{package_id}/refund", json={"reason": "طلبُ الراكب"}, headers=admin_headers
+    )
+    assert refunded.status_code == 200, refunded.text
+    assert refunded.json()["packages"][0]["closed"] is True
+    # **الباقي يعود إلى المحفظة بسعر يوم الشراء**: ٤٠ كم × ٠٫٤٢ = ١٦٫٨٠٠
+    assert Decimal((await wallet_of(client, rider["headers"]))["balance"]) == Decimal("16.800")
+
+
+async def test_losing_plan_is_flagged(
+    client: AsyncClient, session_factory, admin_headers: dict, owner_headers: dict, jordan_settings: None
+) -> None:
+    await _setup(client, admin_headers, km="100", price="10.000")  # ٠٫١٠ للكيلو أقلُّ من أسوأ تكلفة
+    denied = await client.get("/admin/rider-packages/stats", params={"country_code": "JO"}, headers=admin_headers)
+    assert denied.status_code == 403  # أرقامُ المال بصلاحيتها
+    stats = (await client.get("/admin/rider-packages/stats", params={"country_code": "JO"}, headers=owner_headers)).json()
+    row = stats["plans"][0]
+    assert row["losing"] is True and stats["losing_plans"] == 1
+    assert Decimal(row["worst_cost_per_km"]) > Decimal(row["price_per_km"])
+
+
+async def test_manual_expense_is_added_never_deleted(client: AsyncClient, admin_headers: dict, owner_headers: dict) -> None:
+    added = await client.post(
+        "/admin/accounts/expenses/JO", json={"spent_on": datetime.now(UTC).date().isoformat(), "category": "server", "amount": "12.500"},
+        headers=admin_headers,
+    )
+    assert added.status_code == 200, added.text
+    negative = await client.post(
+        "/admin/accounts/expenses/JO", json={"spent_on": datetime.now(UTC).date().isoformat(), "category": "server", "amount": "-1.000"},
+        headers=admin_headers,
+    )
+    assert negative.status_code == 422  # التصحيحُ السالبُ يحتاج سبباً
+    answer = await client.get("/admin/accounts", params={"country_code": "JO"}, headers=owner_headers)
+    assert answer.status_code == 200, answer.text
+    accounts = answer.json()
+    manual = next(line for line in accounts["expenses"] if line["key"] == "manual")
+    assert manual["amount"] == "12.500" and accounts["currency"] == "JOD"

@@ -33,6 +33,7 @@ import {
   listTransactions,
   receiptLink,
   resumePaymentCheckout,
+  getMyKmPackages,
 } from "@/api/endpoints";
 import type {
   MyPaymentRequest,
@@ -149,6 +150,13 @@ export function WalletT2Screen() {
   const cryptoTopup = country?.features.moonpay_rider_enabled === true;
   // **«اشتراكي»** (البند ١٣) — حيث مفتاحُه مشتعل
   const plansEnabled = country?.features.rider_plans_enabled === true;
+  // **«باقاتي»** (SPEC §١٦٧) — حيث الباقاتُ تعمل أو للراكب باقةٌ (إعدادُ الدولة نفسُه، لا مفتاحَ ميزةٍ ثانٍ يناقضه)
+  const [packagesShown, setPackagesShown] = useState(false);
+  useEffect(() => {
+    getMyKmPackages()
+      .then((mine) => setPackagesShown(mine.enabled || mine.packages.length > 0))
+      .catch(() => setPackagesShown(false));
+  }, []);
   // **«نقاطي»** (البند ١٤)
   const loyaltyEnabled = country?.features.loyalty_enabled === true;
   const [methods, setMethods] = useState<PayMethod[] | null>(null);
@@ -257,6 +265,12 @@ export function WalletT2Screen() {
               <button type="button" className="t2-btn ghost" onClick={() => navigate("/plans")}>
                 <Icon name="card_membership" />
                 {tr("اشتراكي")}
+              </button>
+            ) : null}
+            {packagesShown ? (
+              <button type="button" className="t2-btn ghost" onClick={() => navigate("/packages")}>
+                <Icon name="confirmation_number" />
+                {tr("باقاتي")}
               </button>
             ) : null}
             {transferEnabled ? (

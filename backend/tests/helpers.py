@@ -388,6 +388,7 @@ async def request_ride(
     *,
     category: str = "economy",
     stops: list[dict] | None = None,
+    extra: dict | None = None,
 ) -> dict:
     body: dict[str, Any] = {
         "pickup": PICKUP,
@@ -398,6 +399,9 @@ async def request_ride(
     # الاختبارات ترسل نفس الحمولة التي كانت ترسلها
     if stops:
         body["stops"] = stops
+    # **حقولٌ إضافيّةٌ للطلب** (`use_package` في §١٦٧) — وغيابُها يُبقي الحمولةَ كما كانت حرفاً
+    if extra:
+        body.update(extra)
     response = await client.post("/rides", json=body, headers=headers)
     assert response.status_code == 201, response.text
     return response.json()
@@ -409,6 +413,7 @@ async def accepted_ride(
     driver: dict,
     *,
     stops: list[dict] | None = None,
+    extra: dict | None = None,
 ) -> dict:
     """المسار الكامل حتى القبول — أساس كل اختبار لما بعد الإسناد.
 
@@ -434,7 +439,7 @@ async def accepted_ride(
     ومقيسٌ في `test_accepted_ride_helper.py`.
     """
     for _ in range(3):
-        ride = await request_ride(client, rider_headers, stops=stops)
+        ride = await request_ride(client, rider_headers, stops=stops, extra=extra)
         attempts = 3
         for attempt in range(attempts):
             outcome = await _offer_or_gave_up(
@@ -463,9 +468,10 @@ async def started_ride(
     driver: dict,
     *,
     stops: list[dict] | None = None,
+    extra: dict | None = None,
 ) -> dict:
     """رحلة في `in_progress` — من هنا يبدأ تسجيل المسار (SPEC القسم 5.7)."""
-    ride = await accepted_ride(client, rider_headers, driver, stops=stops)
+    ride = await accepted_ride(client, rider_headers, driver, stops=stops, extra=extra)
     for step in ("arrive", "start"):
         response = await client.post(
             f"/rides/{ride['id']}/{step}", headers=driver["headers"]
@@ -475,10 +481,10 @@ async def started_ride(
 
 
 async def completed_ride(
-    client: AsyncClient, rider_headers: dict, driver: dict
+    client: AsyncClient, rider_headers: dict, driver: dict, *, extra: dict | None = None
 ) -> dict:
     """رحلة منتهية — أساس كل اختبار دفعٍ أو تقييم."""
-    ride = await started_ride(client, rider_headers, driver)
+    ride = await started_ride(client, rider_headers, driver, extra=extra)
     response = await client.post(
         f"/rides/{ride['id']}/complete", headers=driver["headers"]
     )

@@ -79,6 +79,8 @@ CREDIT_TYPES: tuple[WalletTransactionType, ...] = (
     WalletTransactionType.CROSS_TRANSFER_IN,
     # **فكُّ الحصّالة** (§١٤٦) — يعود مالُه إلى القابل للإنفاق
     WalletTransactionType.SAVINGS_RELEASE,
+    # **إرجاعُ باقي باقة الكيلومترات** (§١٦٧) — قيمةُ ما بقي بسعر يوم الشراء، بصلاحيةٍ وسبب
+    WalletTransactionType.PACKAGE_REFUND,
 )
 
 DEBIT_TYPES: tuple[WalletTransactionType, ...] = (
@@ -115,6 +117,8 @@ DEBIT_TYPES: tuple[WalletTransactionType, ...] = (
     WalletTransactionType.RIDER_OFFER_SHARE,
     # **تجميدٌ في الحصّالة** (§١٤٦) — يبقى ماله، ويخرج من القابل للإنفاق إلى `savings_entries`
     WalletTransactionType.SAVINGS_FREEZE,
+    # **ثمنُ باقة الكيلومترات** (§١٦٧) — مدينٌ بلا دائن: المالُ إلى TAXO «علينا» حتى تُستعمل كيلومتراتُه
+    WalletTransactionType.PACKAGE_PURCHASE,
 )
 
 # `adjustment` يقبل الاتجاهين — تصحيح الإدارة قد يزيد أو ينقص. **و`rounding` معه** (SPEC §٧٠-ج/٦، الترحيلة `0104`):

@@ -294,6 +294,11 @@ const RideCategoriesScreen = lazy(() =>
 const TripPreferencesScreen = lazy(() =>
   import("@/screens/TripPreferences").then((m) => ({ default: m.TripPreferencesScreen })),
 );
+// **باقاتُ الركّاب والحسابات** (SPEC §١٦٧)
+const RiderPackagesScreen = lazy(() =>
+  import("@/screens/RiderPackages").then((m) => ({ default: m.RiderPackagesScreen })),
+);
+const AccountsScreen = lazy(() => import("@/screens/Accounts").then((m) => ({ default: m.AccountsScreen })));
 const ReportsScreen = lazy(() =>
   import("@/screens/Reports").then((m) => ({ default: m.ReportsScreen })),
 );
@@ -1249,6 +1254,23 @@ export default function App() {
                     element={
                       <Guarded>
                         <TripPreferencesScreen />
+                      </Guarded>
+                    }
+                  />
+                  {/* **باقاتُ الركّاب والحسابات** (SPEC §١٦٧) — والمنعُ من الخادم (صلاحيّةُ «finance.summary») */}
+                  <Route
+                    path="/rider-packages"
+                    element={
+                      <Guarded>
+                        <RiderPackagesScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/accounts"
+                    element={
+                      <Guarded>
+                        <AccountsScreen />
                       </Guarded>
                     }
                   />

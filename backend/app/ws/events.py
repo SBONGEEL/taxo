@@ -117,6 +117,13 @@ class SavingsEvent(StrEnum):
     CAR_REMINDER = "savings_car_reminder"
 
 
+class PackageEvent(StrEnum):
+    """**باقاتُ الكيلومترات** (SPEC §١٦٧) — والبادئةُ `package_` تفتح شاشةَ الباقات."""
+
+    #: **قبل التجديد التلقائيّ بيوم** (ملاحظةُ المالك ١) — والمفتاحُ بيد الراكب
+    RENEW_REMINDER = "package_renew_reminder"
+
+
 class SubscriptionEvent(StrEnum):
     """أحداث اشتراك الكبتن (SPEC القسم 8).
 

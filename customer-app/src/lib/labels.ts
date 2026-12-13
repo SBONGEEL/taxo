@@ -149,6 +149,8 @@ export const TRANSACTION_LABEL: Record<WalletTransactionType, string> = {
   rider_offer_share: tr("خصم عرض راكب"),
   savings_freeze: tr("تجميد في الحصّالة"),
   savings_release: tr("فكّ من الحصّالة"),
+  package_purchase: tr("شراء باقة كيلومترات"),
+  package_refund: tr("إرجاع باقي باقة"),
 };
 
 export const TOPUP_STATUS_LABEL: Record<string, string> = {

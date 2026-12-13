@@ -177,6 +177,8 @@ const NotificationsT2Screen = lazy(() =>
 const LoyaltyT2 = lazy(() => import("@/screens/t2/LoyaltyT2").then((m) => ({ default: m.LoyaltyT2 })));
 const RiderOffersT2 = lazy(() => import("@/screens/t2/RiderOffersT2").then((m) => ({ default: m.RiderOffersT2 })));
 const PlansT2 = lazy(() => import("@/screens/t2/PlansT2").then((m) => ({ default: m.PlansT2 })));
+// **باقاتُ الكيلومترات** (SPEC §١٦٧)
+const PackagesT2 = lazy(() => import("@/screens/t2/PackagesT2").then((m) => ({ default: m.PackagesT2 })));
 const SupportListT2 = lazy(() => import("@/screens/t2/SupportT2").then((m) => ({ default: m.SupportListT2 })));
 const SupportThreadT2 = lazy(() => import("@/screens/t2/SupportT2").then((m) => ({ default: m.SupportThreadT2 })));
 const ReportRideT2 = lazy(() => import("@/screens/t2/SupportT2").then((m) => ({ default: m.ReportRideT2 })));
@@ -733,6 +735,14 @@ export default function App() {
                         element={
                           <Guarded>
                             <PlansT2 />
+                          </Guarded>
+                        }
+                      />
+                      <Route
+                        path="/packages"
+                        element={
+                          <Guarded>
+                            <PackagesT2 />
                           </Guarded>
                         }
                       />

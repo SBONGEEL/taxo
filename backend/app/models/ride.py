@@ -483,6 +483,10 @@ class Ride(UUIDMixin, TimestampMixin, Base):
     negotiated_fare: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
     #: **رحلةٌ من اشتراك المشوار الثابت** (§٦٣-ج/٦) — سعرُها المجمَّد، وتُدفع من المحفوظ عند اكتمالها
     commute_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("rider_subscriptions.id"), nullable=True)
+    #: **رحلةٌ تُدفع من باقة كيلومترات** (§١٦٧) — تُحسم كيلومتراتُها من المسافة الفعليّة عند الإنهاء، **والكابتنُ يرى «محفظة» وحدَها**
+    rider_package_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("rider_packages.id", ondelete="RESTRICT"), nullable=True
+    )
     payer: Mapped[str] = mapped_column(
         String(16), nullable=False, default="requester", server_default=text("'requester'")
     )

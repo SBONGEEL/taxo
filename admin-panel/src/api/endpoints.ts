@@ -3653,3 +3653,154 @@ export const saveTripPreferences = (
   country: CountryCode,
   options: { key: string; label: string; label_fr: string | null; enabled: boolean }[],
 ) => api.put<TripPreferenceOption[]>("/admin/settings/trip-preferences", { country_code: country, options });
+
+/** **باقاتُ الركّاب** (SPEC §١٦٧) — كيلومتراتٌ بقيمتها بسعر يوم الشراء، والمسمّياتُ الثلاث، والخاسرةُ تُعلَّم */
+export interface KmMoney {
+  km: string;
+  value: string;
+}
+export interface RiderPackageSettings {
+  enabled: boolean;
+  opening_km: string;
+  max_trip_km: string;
+  rollover_cap_km: string;
+  surge_mode: "exempt" | "scaled" | "disabled" | "taxo_pays";
+  price_change_mode: "scale" | "taxo_absorbs" | "purchase_price";
+}
+export interface RiderPackagePlanRow {
+  id: string;
+  name: string;
+  name_fr: string | null;
+  km: string;
+  price: string;
+  days: number;
+  vehicle_category: string;
+  is_active: boolean;
+  sort_order: number;
+  price_per_km: string;
+  worst_cost_per_km: string;
+  losing: boolean;
+  sold: number;
+  sold_value: string;
+  subscribers_now: number;
+  renewed: number;
+  km_sold: KmMoney;
+  km_used: KmMoney;
+  km_remaining: KmMoney;
+  km_expired: KmMoney;
+  paid_to_captains: string;
+  profit: string;
+}
+export interface RiderPackageStats {
+  country: CountryCode;
+  currency: string;
+  start: string;
+  end: string;
+  settings: RiderPackageSettings;
+  sold: number;
+  sold_value: string;
+  subscribers_now: number;
+  renewed: number;
+  km_sold: KmMoney;
+  km_used: KmMoney;
+  km_remaining: KmMoney;
+  km_expired: KmMoney;
+  paid_to_captains: string;
+  profit: string;
+  losing_plans: number;
+  plans: RiderPackagePlanRow[];
+}
+export interface RiderPackageRow {
+  id: string;
+  plan_id: string;
+  km_bought: string;
+  price: string;
+  price_per_km: string;
+  km_left: string;
+  value_left: string;
+  starts_at: string;
+  expires_at: string;
+  auto_renew: boolean;
+  paid_via: "wallet" | "cash_office";
+  closed: boolean;
+  renewed: boolean;
+}
+export interface RiderPackageEntryRow {
+  id: string;
+  package_id: string;
+  kind: "purchase" | "ride" | "ride_refund" | "rollover_out" | "rollover_in" | "expire" | "adjust" | "refund";
+  km: string;
+  value: string;
+  ride_id: string | null;
+  reason: string | null;
+  created_at: string | null;
+}
+export interface RiderPackageSubscriber {
+  rider_id: string;
+  name: string;
+  country: CountryCode;
+  km: string;
+  value: string;
+  packages: RiderPackageRow[];
+  entries: RiderPackageEntryRow[];
+}
+export interface RiderPackagePlanInput {
+  name: string;
+  name_fr: string | null;
+  km: string;
+  price: string;
+  days: number;
+  vehicle_category: string;
+  is_active: boolean;
+  sort_order: number;
+}
+export const riderPackageStats = (country: CountryCode, start?: string, end?: string) =>
+  api.get<RiderPackageStats>("/admin/rider-packages/stats", {
+    query: { country_code: country, ...(start ? { start } : {}), ...(end ? { end } : {}) },
+  });
+export const saveRiderPackageSettings = (country: CountryCode, settings: RiderPackageSettings) =>
+  api.put<RiderPackageSettings>(`/admin/rider-packages/settings/${country}`, settings);
+export const createRiderPackagePlan = (country: CountryCode, plan: RiderPackagePlanInput) =>
+  api.post<RiderPackagePlanRow>(`/admin/rider-packages/plans/${country}`, plan);
+export const updateRiderPackagePlan = (planId: string, plan: RiderPackagePlanInput) =>
+  api.put<RiderPackagePlanRow>(`/admin/rider-packages/plan/${planId}`, plan);
+export const findRiderPackageSubscriber = (country: CountryCode, q: string) =>
+  api.get<RiderPackageSubscriber>("/admin/rider-packages/subscriber", { query: { q, country_code: country } });
+export const activateRiderPackageCash = (riderId: string, planId: string, note: string) =>
+  api.post<RiderPackageSubscriber>("/admin/rider-packages/activate-cash", { rider_id: riderId, plan_id: planId, note });
+export const adjustRiderPackage = (packageId: string, km: string, reason: string) =>
+  api.post<RiderPackageSubscriber>(`/admin/rider-packages/${packageId}/adjust`, { km, reason });
+export const refundRiderPackage = (packageId: string, reason: string) =>
+  api.post<RiderPackageSubscriber>(`/admin/rider-packages/${packageId}/refund`, { reason });
+
+/** **«الحسابات»** (SPEC §١٦٧) — مبنيّةٌ على «ماليّة الدولة»، ودولةٌ وعملتُها وحدَها */
+export interface AccountsLine {
+  key: string;
+  label: string;
+  amount: string;
+  hint: string;
+}
+export interface AccountsView {
+  country: CountryCode;
+  currency: string;
+  from: string;
+  to: string;
+  income: AccountsLine[];
+  income_total: string;
+  expenses: AccountsLine[];
+  expense_total: string;
+  net: string;
+  receivable: AccountsLine[];
+  payable: AccountsLine[];
+  withdrawals: { id: string; name: string; amount: string; status: string; since: string }[];
+  withdrawals_total: string;
+  topups: AccountsLine[];
+  manual_expenses: { id: string; spent_on: string; category: string; amount: string; note: string | null }[];
+  expense_categories: string[];
+}
+export const accountsView = (country: CountryCode, period: string) =>
+  api.get<AccountsView>("/admin/accounts", { query: { country_code: country, period } });
+export const addAccountsExpense = (
+  country: CountryCode,
+  expense: { spent_on: string; category: string; amount: string; note: string | null },
+) => api.post<{ id: string; amount: string }>(`/admin/accounts/expenses/${country}`, expense);

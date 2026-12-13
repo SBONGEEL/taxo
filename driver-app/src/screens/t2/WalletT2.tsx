@@ -108,6 +108,8 @@ const TX_ICON: Record<WalletTransactionType, string> = {
   rider_offer_share: "percent",
   savings_freeze: "lock",
   savings_release: "account_balance_wallet",
+  package_purchase: "account_balance_wallet",
+  package_refund: "account_balance_wallet",
 };
 
 export function WalletT2Screen() {

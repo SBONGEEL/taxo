@@ -413,6 +413,14 @@ export interface Coordinates {
   lng: number;
 }
 
+export interface RidePackageQuote {
+  eligible: boolean;
+  reason: "ok" | "off" | "no_package" | "too_long" | "insufficient" | "surge_off" | "category";
+  km_needed: string;
+  km_left: string;
+  max_trip_km: string;
+}
+
 export interface RideEstimate {
   /** **السعرُ مثبَّتٌ عشرَ دقائق** (§٨٨/١) — مع `lock_price` وحدَه */
   quote_id?: string | null;
@@ -472,6 +480,8 @@ export interface RideEstimate {
   negotiation_min_percent?: number | null;
   negotiation_min_amount?: string | null;
   negotiation_step?: string | null;
+  /** **باقةُ الكيلومترات** (SPEC §١٦٧) — أتصلح لهذه الرحلة وسببُها وكم تخصم وكم يبقى وحدُّ الرحلة؛ و`null` = لا باقاتَ تعنيك */
+  package?: RidePackageQuote | null;
 }
 
 export interface RideVehicle {
@@ -865,7 +875,9 @@ export type WalletTransactionType =
   // **حصّةُ الكبتن من خصم عرض راكب** (SPEC §١١٤-د)
   | "rider_offer_share"
   | "savings_freeze"
-  | "savings_release";
+  | "savings_release"
+  | "package_purchase"
+  | "package_refund";
 
 export interface WalletTransaction {
   id: string;

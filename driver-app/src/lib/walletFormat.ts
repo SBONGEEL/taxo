@@ -79,6 +79,8 @@ export const TRANSACTION_LABEL: Record<WalletTransactionType, string> = {
   // **«حصّالة الكابتن»** (§١٤٦) — مالُه باقٍ في محفظته
   savings_freeze: tr("تجميد في الحصّالة"),
   savings_release: tr("فكّ من الحصّالة"),
+  package_purchase: tr("شراء باقة كيلومترات"),
+  package_refund: tr("إرجاع باقي باقة"),
 };
 
 /** أيقونةُ كل نوع — lucide لا محرفاً يونيكودياً (قرار `DESIGN-DECISIONS` 19).
@@ -136,6 +138,8 @@ export const TRANSACTION_ICON: Record<WalletTransactionType, LucideIcon> = {
   rider_offer_share: Percent,
   savings_freeze: Wallet,
   savings_release: Wallet,
+  package_purchase: Wallet,
+  package_refund: Wallet,
 };
 
 export const WITHDRAWAL_STATUS_LABEL: Record<WithdrawalStatus, string> = {

@@ -760,7 +760,12 @@ async def settle(
     payment.confirmed_by = confirmed_by
     payment.confirmed_at = _now()
 
-    if payment.method in WALLET_FUNDED_METHODS:
+    # **دفعةٌ غطّتها باقةُ كيلومترات** (§١٦٧): مالُها دفعه الراكبُ يومَ شراء الباقة (`package_purchase`) — فلا يُخصم من محفظته مرّةً
+    # ثانية، **والكابتنُ يقبض أجرتَه وعليه العمولةُ أدناه كأيِّ رحلةِ محفظة**
+    from app.services import rider_packages
+
+    package_funded = payment.method in WALLET_FUNDED_METHODS and await rider_packages.funds_payment(session, payment.id)
+    if payment.method in WALLET_FUNDED_METHODS and not package_funded:
         entry = await wallet.record(
             session,
             owner=rider,
@@ -1273,7 +1278,12 @@ async def refund(
     ride = await _ride_of(session, payment)
     rider = await session.get(User, ride.rider_id)
 
-    if payment.method in WALLET_FUNDED_METHODS:
+    from app.services import rider_packages
+
+    if payment.method in WALLET_FUNDED_METHODS and await rider_packages.funds_payment(session, payment.id):
+        # **دفعةُ باقةٍ تعود كيلومتراتٍ إلى الباقة** (§١٦٧) — مالُها لم يُخصم من المحفظة يومَ الرحلة، فردُّه إليها يمنحه مرّتين
+        await rider_packages.refund_ride(session, payment=payment, actor=actor, reason=reason.strip())
+    elif payment.method in WALLET_FUNDED_METHODS:
         await wallet.record(
             session,
             owner=rider,

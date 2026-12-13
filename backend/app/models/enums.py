@@ -1340,6 +1340,10 @@ class WalletTransactionType(StrEnum):
     #: للإنفاق إلى دفتر الحصّالة (`savings_entries`)، و`savings_release` دائنٌ يعيده. **لا يدخل الأرباحَ ولا العمولة ولا يمسّه أحدٌ غيرُه**
     SAVINGS_FREEZE = "savings_freeze"
     SAVINGS_RELEASE = "savings_release"
+    #: **باقةُ الكيلومترات** (SPEC §١٦٧، الترحيلة `0228`) — `package_purchase` مدينٌ بلا دائن: الثمنُ إلى TAXO «علينا» حتى يُستعمل؛
+    #: و`package_refund` دائنٌ يعيد قيمةَ ما بقي من باقةٍ أُرجعت بصلاحيةٍ وسبب
+    PACKAGE_PURCHASE = "package_purchase"
+    PACKAGE_REFUND = "package_refund"
 
 
 class CancellationChargeStatus(StrEnum):
