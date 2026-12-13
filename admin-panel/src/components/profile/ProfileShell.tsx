@@ -11,6 +11,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 
+import { ContactButtons } from "@/components/profile/ContactButtons";
 import { Sheet, SheetRow } from "@/components/ui/Sheet";
 import { useBackLayer } from "@/lib/back-layers";
 import { cn, digits } from "@/lib/utils";
@@ -41,10 +42,6 @@ export function maskPhone(phone: string): string {
   const clean = phone.replace(/\s+/g, "");
   if (clean.length <= 7) return clean;
   return `${clean.slice(0, clean.startsWith("+") ? 6 : 3)}${"•".repeat(Math.max(3, clean.length - 9))}${clean.slice(-3)}`;
-}
-
-function waNumber(phone: string): string {
-  return phone.replace(/[^\d]/g, "");
 }
 
 export function ProfileShell({
@@ -161,12 +158,8 @@ export function ProfileShell({
                 <span className="ad-pf-phone-num" dir="ltr">
                   {digits(maskPhone(phone))}
                 </span>
-                <a className="ad-pf-contact" href={`tel:${phone.replace(/\s+/g, "")}`}>
-                  <Icon name="smartphone" /> اتصال
-                </a>
-                <a className="ad-pf-contact" href={`https://wa.me/${waNumber(phone)}`} target="_blank" rel="noopener noreferrer">
-                  <Icon name="forum" /> واتساب
-                </a>
+                {/* «افتح بأي واتساب؟» و«الاتصال من أي شريحة؟» في تطبيق المشرف (أمرُ المالك ١٣/١٢)، والرابطان كما كانا في المتصفّح */}
+                <ContactButtons phone={phone} />
               </div>
             ) : null}
           </section>

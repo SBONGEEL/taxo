@@ -1134,6 +1134,11 @@ html:not(.dark) .ad-drawer-avatar { background: var(--t2-surface); box-shadow: 0
 .ad-sheet-row.danger { color: var(--t2-danger); }
 .ad-sheet-row .t2-icon { font-size: 20px; color: var(--t2-accent-text); }
 .ad-sheet-row:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: -2px; }
+/* «افتح بأي واتساب؟» و«الاتصال من أي شريحة؟» (أمرُ المالك ١٣/١٢): الأيقونةُ قبل الاسم، و«تذكّر اختياري» خانةً بلمسةٍ ٤٤ */
+.ad-sheet-row > span:not(.t2-icon) { flex: 1; }
+.ad-contact-keep { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 12px; font-size: 14px; cursor: pointer; }
+.ad-contact-keep input { width: 20px; height: 20px; accent-color: var(--t2-accent); }
+.ad-contact-note { margin: 0 12px 8px; font-size: 12px; color: var(--t2-muted); }
 .ad-filter-btn {
   display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 14px; box-sizing: border-box;
   border: 1px solid var(--t2-line); border-radius: 14px; background: var(--t2-surface); color: var(--t2-text); font: inherit; font-size: 14px; cursor: pointer;

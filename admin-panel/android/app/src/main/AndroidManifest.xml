@@ -92,4 +92,15 @@
     <!-- **تثبيتُ تحديث المشرف من داخله** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ١) — الحزمةُ لا تأتي من Play بل من صفحتها المحميّة؛
          وأندرويد يسأل المستخدمَ مرّةً «السماح من هذا المصدر»، ويرفض كلَّ حزمةٍ بغير شهادتنا. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- **«الاتصال من أي شريحة؟»** (أمرُ المالك ٢٠٢٦-١٢-١٣): قراءةُ شرائح الاتصال والاتصالُ من المختارة — يُسأل عنهما عند أوّل ضغطٍ على
+         «اتصال» لا عند الإقلاع، ومن رفض يُفتح له المتّصلُ العاديُّ والرقمُ فيه (`ContactAppsPlugin`). -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+
+    <!-- **«افتح بأي واتساب؟»**: النسختان وحدَهما تُرى من الهاتف (أندرويد 11+ يخفي غيرَ المسمّى) — لا قائمةَ تطبيقاتٍ أخرى -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+    </queries>
 </manifest>

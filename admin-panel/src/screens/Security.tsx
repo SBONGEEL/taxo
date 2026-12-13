@@ -19,6 +19,7 @@
  * وهي قاعدةُ زرِّ «اعتماد الكبتن» في شاشة السائقين.
  */
 
+import { ContactChoiceCard } from "@/components/ContactChoiceCard";
 import { LockCard } from "@/components/LockCard";
 import { AlertTriangle, KeyRound, ShieldCheck, ShieldOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -611,6 +612,7 @@ export function SecurityScreen() {
       )}
       {/* **قفلُ التطبيق** (تطبيقُ المشرف ٠٧/١٢، البند ٣) — في الغلاف وحدَه */}
       <LockCard />
+      <ContactChoiceCard />
       {/* **النسخُ الاحتياطي هنا لا في «الإعدادات»**: ذاك مكانُ ما يحكم سلوكَ
           السوق، وهذا — كالعامل الثاني — **ما يحمي النظامَ من فقدٍ لا رجعةَ فيه**.
           و`admin` حصراً: ملفٌ فيه كلُّ أرقام المستخدمين ودفترُ المحافظ */}
