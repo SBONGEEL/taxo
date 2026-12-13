@@ -38,6 +38,8 @@ FEATURE_FLAGS: dict[str, FeatureKey] = {
 DOWN_SECONDS = 600
 _DOWN = "maps:google:down:{}"
 _CAP = "maps:google:calls:{}:{}"
+#: **ما لم يُرسَل إلى Mapbox لحسابات الحمل** (اختبارُ الحِمل ١٣/١٢) — يُعدّ فيُقاس «صفرُ نداءٍ مدفوع» لا يُفترض
+STRESS_SKIPPED_KEY = "stress:maps_skipped:count"
 
 #: **نسبةُ البيانات المفتوحة كما تطلبها رخصتاها** — ODbL تشترط «© OpenStreetMap contributors»، وOverture تُذكر مصدراً
 OPEN_ATTRIBUTION = "© OpenStreetMap contributors · Overture Maps"
@@ -365,7 +367,14 @@ async def search(
             if opened:
                 provider_items, attribution, values = opened, "open", {}
         if values is None:
-            provider_items = await _mapbox_forward(session, country, query.strip(), near)
+            # **حسابُ الحمل والمفتاحُ مشتعل** (SPEC §٧٥، أمرُ ١٣/١٢): خادمُنا المفتوحُ يُقاس كما يصله المستخدم، والرجوعُ المدفوعُ إلى Mapbox لا يقع
+            from app.services import stress
+
+            if await stress.stub_active():
+                provider_items = []
+                await _redis().incr(STRESS_SKIPPED_KEY)
+            else:
+                provider_items = await _mapbox_forward(session, country, query.strip(), near)
             attribution = "mapbox" if provider_items else None
 
     taxo_points = [(r.lat, r.lng, map_places.normalize(r.name)) for r in items if r.lat is not None]
@@ -461,7 +470,12 @@ async def reverse(session: AsyncSession, country: CountryCode | None, lat: float
                 await note("search", up=False, reason=exc.reason, country=country)
                 values = None
         if values is None:
-            address = await _mapbox_reverse(session, country, lat, lng)
+            from app.services import stress
+
+            if await stress.stub_active():
+                await _redis().incr(STRESS_SKIPPED_KEY)
+            else:
+                address = await _mapbox_reverse(session, country, lat, lng)
     area = (opened or {}).get("area")
     if area and provider != "open" and is_generic_address(address):
         address, provider = area, "open"
