@@ -32,6 +32,17 @@ def drain_admin_alerts() -> int:
     return written
 
 
+async def _stuck() -> int:
+    async with SessionLocal() as session:
+        return await admin_alerts.stuck_rides(session, get_redis_client())
+
+
+@celery_app.task(name="app.tasks.admin_alerts.watch_stuck_rides", ignore_result=True)
+def watch_stuck_rides() -> int:
+    """**الرحلاتُ العالقة** (أمرُ المالك ١٣/١٢، ٣/ج) — كلَّ عشر دقائق، قراءةٌ لا كتابة."""
+    return run_async(_stuck())
+
+
 async def _trim() -> int:
     async with SessionLocal() as session:
         removed = await admin_alerts.trim(session)

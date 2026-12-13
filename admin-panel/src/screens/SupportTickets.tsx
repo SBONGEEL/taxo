@@ -16,6 +16,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { Segmented } from "@/components/ui/Segmented";
 import { moment } from "@/lib/format";
+import { useOpenParam } from "@/lib/open-param";
 
 type StatusFilter = "active" | "resolved" | "rejected" | "all";
 type KindFilter = "any" | TicketKind;
@@ -331,6 +332,12 @@ export function SupportTicketsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // **إشعارُ الطاقم يفتح الطلبَ بعينه** (أمرُ المالك ١٣/١٢، ٣/ج) — `?open=<معرّف الطلب>`؛ وما ليس في القائمة الظاهرة (محسومٌ مثلاً) يُفتح
+  // درجُه بمعرّفه كذلك، فالدرجُ يقرأ الطلبَ من الخادم لا من القائمة
+  const openMissing = useOpenParam(rows, (row, id) => row.id === id, (row) => setOpen(row.id));
+  useEffect(() => {
+    if (openMissing) setOpen(openMissing);
+  }, [openMissing]);
 
   const load = useCallback(async () => {
     try {

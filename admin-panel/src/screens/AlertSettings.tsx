@@ -153,7 +153,8 @@ export function AlertSettingsScreen() {
               </div>
             </section>
 
-            {catalog.categories.map((category) => (
+            {/* **فئاتُه وحدَها** (أمرُ المالك ١٣/١٢): الفهرسُ يصل بما تغطّيه صلاحيّاتُه، وفئةٌ بلا نوعٍ له لا تُرسم فارغة */}
+            {catalog.categories.filter((category) => catalog.kinds.some((spec) => spec.category === category.key)).map((category) => (
               <section key={category.key} className="ad-alert-card">
                 <h2 className="ad-alert-h2">{category.label}</h2>
                 <div className="ad-alert-matrix" role="table" aria-label={category.label}>

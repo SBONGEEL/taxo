@@ -11,10 +11,13 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Query, status
+from typing import Annotated
 
-from app.core.deps import ActivityAlertsReceiver, DbSession
-from app.core.exceptions import NotFound
+from fastapi import APIRouter, Depends, Query, status
+
+from app.core.deps import DbSession, StaffUser
+from app.core.exceptions import NotFound, PermissionDenied
+from app.models.user import User
 from app.models.admin_alert import AdminAlert
 from app.models.enums import CountryCode
 from app.schemas.admin_alerts import (
@@ -33,6 +36,17 @@ from app.schemas.admin_alerts import (
     AlertReceiptReadIn,
 )
 from app.services import admin_alerts
+
+async def _reader(user: StaffUser, session: DbSession) -> User:
+    """**من يحقّ له نوعٌ واحدٌ على الأقلّ** (أمرُ المالك ١٣/١٢ — إشعاراتُ الطاقم): المالكُ ومن مُنح `activity_alerts.receive` كما كانا،
+    **والطاقمُ بأعمال صلاحيّاتهم** (`admin_alerts.WORK`). وما يرى كلٌّ منهم يقرّره `prefs_of` — لا هذا الباب."""
+    allowed, _countries = await admin_alerts.scope_of(session, user.id)
+    if not allowed:
+        raise PermissionDenied()
+    return user
+
+
+ActivityAlertsReceiver = Annotated[User, Depends(_reader)]
 
 router = APIRouter(prefix="/admin/alerts", tags=["admin"])
 public_router = APIRouter(prefix="/alerts", tags=["alerts"])
@@ -103,12 +117,15 @@ async def mark_read(payload: AlertReadIn, user: ActivityAlertsReceiver, session:
 
 
 @router.get("/catalog", response_model=AlertCatalogOut)
-async def catalog(_user: ActivityAlertsReceiver) -> AlertCatalogOut:
-    """**الفهرسُ من بيته الواحد** — الأنواعُ وأسماؤها وفئاتُها وأصواتُها؛ اللوحةُ ترسم منه ولا تكتب نسختَها."""
+async def catalog(user: ActivityAlertsReceiver, session: DbSession) -> AlertCatalogOut:
+    """**الفهرسُ من بيته الواحد** — الأنواعُ وأسماؤها وفئاتُها وأصواتُها؛ اللوحةُ ترسم منه ولا تكتب نسختَها.
+    **وما يحقّ لصاحب الجلسة وحدَه** (أمرُ المالك ١٣/١٢): إعدادُه يعرض فئاتِه، لا ما لا يصله أصلاً."""
+    allowed, _countries = await admin_alerts.scope_of(session, user.id)
     return AlertCatalogOut(
         kinds=[
             AlertKindOut(kind=spec.kind, category=spec.category, tone=spec.tone, label=spec.label, plural=spec.plural)
             for spec in admin_alerts.CATALOG.values()
+            if spec.kind in allowed
         ],
         categories=[AlertNamedOut(key=key, label=label) for key, label in admin_alerts.CATEGORIES.items()],
         tones=[AlertNamedOut(key=key, label=label) for key, label in admin_alerts.TONES.items()],
@@ -145,7 +162,8 @@ async def samples(_user: ActivityAlertsReceiver, country_code: CountryCode = Cou
 @router.post("/test", response_model=AlertTestOut)
 async def send_test(payload: AlertTestIn, user: ActivityAlertsReceiver, session: DbSession) -> AlertTestOut:
     """**المعاينة**: إشعارٌ بالنوع إلى أجهزة من ضغط الزرَّ وحدَه — **بوسم «معاينة» ولا يُكتب منه شيء**."""
-    if payload.kind not in admin_alerts.CATALOG:
+    allowed, _countries = await admin_alerts.scope_of(session, user.id)
+    if payload.kind not in admin_alerts.CATALOG or payload.kind not in allowed:
         raise NotFound("نوعٌ غيرُ معروف")
     alert = admin_alerts.sample_alert(payload.kind, payload.country_code, count=payload.count)
     counts = await admin_alerts.send_to(session, user, [(alert, False)], sample=True)

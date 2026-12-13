@@ -102,8 +102,9 @@ export const GROUPS: NavGroup[] = [
       { label: "الرئيسيّة", icon: "home", to: "/overview" },
       { label: "أرقام السوق", icon: "space_dashboard", to: "/numbers", hub: "numbers" },
       { label: "الأعطال", icon: "bug_report", to: "/errors", adminOnly: true },
-      { label: "الإشعارات", icon: "notifications", to: "/alerts", permission: ACTIVITY_ALERTS, hub: "alerts" },
-      { label: "إعداد الإشعارات", icon: "tune", to: "/alerts/settings", permission: ACTIVITY_ALERTS, hub: "alerts" },
+      // **لكلِّ موظّف** (أمرُ المالك ١٣/١٢ — إشعاراتُ الطاقم): كلٌّ يرى ما تغطّيه صلاحيّاتُه ويختار فئاتِه؛ والمعاينةُ للمالك ومن مُنح الاستلام
+      { label: "الإشعارات", icon: "notifications", to: "/alerts", hub: "alerts" },
+      { label: "إعداد الإشعارات", icon: "tune", to: "/alerts/settings", hub: "alerts" },
       { label: "معاينة الإشعارات", icon: "visibility", to: "/alerts/preview", permission: ACTIVITY_ALERTS, hub: "alerts" },
       { label: "الطوارئ", icon: "warning", to: "/emergencies" },
       { label: "التقارير والإحصاءات", icon: "bar_chart", to: "/reports", hub: "numbers" },

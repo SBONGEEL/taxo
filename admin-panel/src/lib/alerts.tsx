@@ -33,13 +33,21 @@ import type { AdminAlert, AlertSettings, AlertSummary, AlertTone } from "@/api/t
 import { recordPath } from "@/lib/alert-paths";
 import { enableBrowserAlerts } from "@/lib/alert-push";
 import { useConfig } from "@/lib/config";
-import { useHolds } from "@/lib/permissions";
+import { useMyPermissions } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 
 import "./alerts.css";
 
 /** **صلاحيةُ الاستلام** — مرآةُ `AdminPermission.ACTIVITY_ALERTS_RECEIVE`: المالكُ يملكها، وغيرُه بمنحٍ بالاسم. */
 export const ACTIVITY_ALERTS = "activity_alerts.receive";
+
+/** **من يرى الجرسَ والإشعاراتِ وإعدادَها** (أمرُ المالك ١٣/١٢ — إشعاراتُ الطاقم): **كلُّ موظّف** — فصندوقُ الدعم بابُه لكلِّ موظّف
+ *  (`admin_alerts.WORK` في الخلفية)، وما يصل كلّاً منه يقرّره الخادمُ بصلاحيّاته ودوله وإعداده، لا هذه الصفحة. و`null` قبل أن تُقرأ
+ *  الصلاحيّات. **و`activity_alerts.receive` باقيةٌ** لما فوق أعمال الطاقم (كلُّ رحلةٍ ومال) ولصفحة المعاينة. */
+export function useAlertsAccess(): boolean | null {
+  const held = useMyPermissions();
+  return held === null ? null : true;
+}
 
 export interface ToneMeta {
   icon: LucideIcon;
@@ -105,7 +113,7 @@ const TOAST_MS = 9_000;
 export function AlertFeedProvider({ children }: { children: ReactNode }) {
   const { user } = useSession();
   const { config } = useConfig();
-  const holds = useHolds(ACTIVITY_ALERTS);
+  const holds = useAlertsAccess();
   const [summary, setSummary] = useState<AlertSummary | null>(null);
   const [settings, setSettings] = useState<AlertSettings | null>(null);
   const [toasts, setToasts] = useState<AdminAlert[]>([]);

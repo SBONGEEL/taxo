@@ -318,6 +318,11 @@ celery_app.conf.update(
             "task": "app.tasks.admin_alerts.trim_admin_alerts",
             "schedule": crontab(hour=1, minute=25),
         },
+        # **الرحلاتُ العالقة** (أمرُ المالك ١٣/١٢، ٣/ج) — إشعارٌ للطاقم، واحدٌ لكلِّ رحلة
+        "watch-stuck-rides": {
+            "task": "app.tasks.admin_alerts.watch_stuck_rides",
+            "schedule": 600.0,
+        },
         "reevaluate-driver-levels": {
             "task": "app.tasks.levels.reevaluate_driver_levels",
             "schedule": 3600.0,

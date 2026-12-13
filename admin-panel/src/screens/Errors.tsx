@@ -75,6 +75,7 @@ import { Pills, Table, TableSearch } from "@/components/Table";
 import { Badge, type Tone } from "@/components/ui/Badge";
 import { ErrorNote } from "@/components/ui/Feedback";
 import { exactMoment, moment, sinceNow } from "@/lib/format";
+import { useOpenParam } from "@/lib/open-param";
 import { NO_RESULTS, useSearch } from "@/lib/search";
 import { digits } from "@/lib/utils";
 
@@ -190,6 +191,12 @@ export function ErrorsScreen() {
       setError(caught instanceof ApiError ? caught.message : "تعذّر فتح العطب");
     }
   };
+
+  // **إشعارُ «خطأُ تطبيقٍ جديد» يفتح العطبَ بعينه** (أمرُ المالك ١٣/١٢، ٣/ج) — `?open=<معرّف المجموعة>`، بمعرّفه لا من القائمة الظاهرة
+  const openMissing = useOpenParam(rows, (row, id) => row.id === id, (row) => void open(row.id));
+  useEffect(() => {
+    if (openMissing) void open(openMissing);
+  }, [openMissing]); // يُفتح مرّةً لما جاء به الإشعار
 
   const act = async (
     action: (id: string) => Promise<ErrorGroupRow>,

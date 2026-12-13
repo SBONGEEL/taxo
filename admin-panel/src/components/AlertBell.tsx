@@ -8,9 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { AdminAlert } from "@/api/types";
-import { ACTIVITY_ALERTS, AlertGlyph, recordPath, useAlertFeed } from "@/lib/alerts";
+import { AlertGlyph, recordPath, useAlertFeed, useAlertsAccess } from "@/lib/alerts";
 import { sinceNow } from "@/lib/format";
-import { useHolds } from "@/lib/permissions";
 import { Icon } from "@/taxo2";
 import { useBackLayer } from "@/lib/back-layers";
 
@@ -44,7 +43,7 @@ export function AlertRow({
 }
 
 export function AlertBell() {
-  const holds = useHolds(ACTIVITY_ALERTS);
+  const holds = useAlertsAccess();
   const feed = useAlertFeed();
   const navigate = useNavigate();
   const { pathname } = useLocation();

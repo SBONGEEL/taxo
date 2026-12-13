@@ -59,6 +59,10 @@ const ALERT_KIND_PAGE: Record<string, string> = {
   complaint: "/disputes",
   feedback: "/feedback",
   emergency: "/emergencies",
+  support_message: "/support",
+  lost_item: "/support",
+  app_error: "/errors",
+  ride_stuck: "/rides",
   withdrawal_requested: "/finance",
   withdrawal_paid: "/finance",
   withdrawal_rejected: "/finance",
@@ -90,6 +94,8 @@ const ALERT_RECORD_PAGE: Record<string, string> = {
   emergency: "/emergencies?open=",
   chat_report: "/chat-reports?open=",
   photo_report: "/photo-reports?open=",
+  support_ticket: "/support?open=",
+  error_group: "/errors?open=",
 };
 
 export function recordPath(alert: AlertRecord): string {

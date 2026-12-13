@@ -170,9 +170,15 @@ async def record(session: AsyncSession, payload: ErrorReportIn) -> ErrorEvent:
                 ),
             },
         )
-        .returning(ErrorGroup.id)
+        .returning(ErrorGroup.id, ErrorGroup.first_seen_at, ErrorGroup.regressed_at)
     )
-    group_id = (await session.execute(group_stmt)).scalar_one()
+    group_id, first_seen, regressed = (await session.execute(group_stmt)).one()
+    # **إشعارُ الطاقم** (أمرُ المالك ١٣/١٢، ٣/ج — «أخطاءُ تطبيقٍ من المراقب»): مجموعةٌ جديدةٌ أو محسومةٌ عادت، **لا كلُّ حدث** —
+    # والمكرَّرُ يزيد عدّاداً لا إشعاراً. وبعد الالتزام وحدَه
+    if first_seen == now or regressed == now:
+        from app.services import alert_capture
+
+        alert_capture.ship_after_commit(session, "app_error", "error_group", group_id, regressed=regressed == now)
 
     # **والجهازُ يُعدّ مرّةً واحدة**: القيدُ الفريدُ يردّ الثانيةَ، و`returning`
     # يقول **أأُدرج صفٌّ فعلاً** — فيزيد العدّادُ على إدراجٍ وقع لا على محاولة.

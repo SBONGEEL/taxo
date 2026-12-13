@@ -34,6 +34,8 @@ OPEN_PER_HOUR = 10
 MESSAGES_PER_HOUR = 60
 PHOTO_MAX_BYTES = 5 * 1024 * 1024
 BODY_MAX = 2000
+#: **نوعُ الطلب ⇐ نوعُ إشعار الطاقم** (`admin_alerts.CATALOG`، أمرُ المالك ١٣/١٢) — والشكوى إشعارُ «شكوى» القائمُ نفسُه
+TICKET_ALERT = {"support": "support_message", "lost_item": "lost_item", "complaint": "complaint"}
 _IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 _PAST = {RideStatus.COMPLETED, RideStatus.CANCELLED_BY_RIDER, RideStatus.CANCELLED_BY_DRIVER}
 
@@ -159,6 +161,10 @@ async def open_ticket(
         raise TicketActive() from None
     session.add(SupportMessage(ticket_id=ticket.id, author_id=user.id, author_role="user", body=text))
     await session.flush()
+    # **إشعارُ الطاقم** (أمرُ المالك ١٣/١٢، ٣/ج) — بعد الالتزام وحدَه: طلبُ دعمٍ · بلاغُ مفقودات · شكوى، بنوعه
+    from app.services import alert_capture
+
+    alert_capture.ship_after_commit(session, TICKET_ALERT[kind], "support_ticket", ticket.id)
     if kind == "lost_item" and against is not None:
         # **الكبتنُ يعرف فوراً** — ويردّ من الخيط نفسِه، بلا رقم
         from app.services import notifications
@@ -221,6 +227,10 @@ async def post(session: AsyncSession, redis: Redis, *, ticket_id: uuid.UUID, use
     ticket.needs_staff = True
     ticket.last_message_at = datetime.now(UTC)
     await session.flush()
+    # **ردٌّ من صاحبه (أو من الكبتن طرفاً) ينتظرنا** — إشعارُ الطاقم، ونافذةُ الجمع تضمّ المحادثةَ الجارية سطراً واحداً
+    from app.services import alert_capture
+
+    alert_capture.ship_after_commit(session, "support_message", "support_ticket", ticket.id, reply=True)
     if access.role == "party":
         from app.services import notifications
 

@@ -35,6 +35,7 @@ from app.models.enums import (
     ProviderOrderSource,
     ProviderOrderStatus,
     RatingRaterType,
+    RideStatus,
     TopupMethod,
     UserRole,
     WalletOwnerType,
@@ -480,14 +481,45 @@ async def test_outside_the_window_is_a_new_alert(client: AsyncClient, jordan_set
 # ═════════════════════════ الصلاحيةُ والإعدادُ والقراءة
 
 
-async def test_only_holders_of_the_permission_read_alerts(
+async def test_staff_read_the_work_their_permissions_cover_and_the_receiver_reads_everything(
     client: AsyncClient, admin_headers: dict, support_headers: dict, session_factory
 ) -> None:
-    # **المشرفُ الكاملُ لا يملكها افتراضاً** — نصُّ المالك «دورُ المالك وحدَه»
-    assert (await client.get("/admin/alerts", headers=admin_headers)).status_code == 403
-    assert (await client.get("/admin/alerts", headers=support_headers)).status_code == 403
+    """**إشعاراتُ الطاقم** (أمرُ المالك ٢٠٢٦-١٢-١٣، ٣/ج) — كان الجرسُ لمن مُنح `activity_alerts.receive` وحدَه (المالكُ افتراضاً). الآن
+    **كلُّ موظّفٍ يرى أعمالَ صلاحيّاته**: الكاملُ كلَّ أعمال الطاقم، والدعمُ صندوقَه وشكاواه — **ولا يرى أحدُهما «طلبَ رحلة»** حتى يُمنح
+    الاستلامَ بالاسم، فيرى الفهرسَ كلَّه."""
+    def kinds(answer) -> set[str]:
+        assert answer.status_code == 200, answer.text
+        return {item["kind"] for item in answer.json()["kinds"]}
+
+    full = kinds(await client.get("/admin/alerts/catalog", headers=admin_headers))
+    assert full == set(admin_alerts.WORK)
+    support = kinds(await client.get("/admin/alerts/catalog", headers=support_headers))
+    assert {"support_message", "lost_item", "complaint", "emergency", "payment_failed"} <= support
+    assert not support & {"withdrawal_requested", "documents_completed", "app_error", "ride_requested"}
+    assert (await client.get("/admin/alerts", headers=support_headers)).status_code == 200
+    assert (await client.post("/admin/alerts/test", json={"kind": "withdrawal_requested"}, headers=support_headers)).status_code == 404
+
     await _receiver(session_factory, client, admin_headers)
-    assert (await client.get("/admin/alerts", headers=admin_headers)).status_code == 200
+    assert kinds(await client.get("/admin/alerts/catalog", headers=admin_headers)) == set(admin_alerts.CATALOG)
+
+
+async def test_a_country_scoped_staff_member_sees_only_their_countries(
+    client: AsyncClient, support_headers: dict, session_factory
+) -> None:
+    """**نطاقُ الدولة** (أمرُ المالك ١٣/١٢): دعمٌ حُصر في الأردن لا يرى رسالةَ دعمٍ من ليبيا في جرسه ولا يصله دفعُها — وما بلا دولةٍ
+    يراه. (**والمنحُ بالاسم يحلّ محلَّ افتراض الدور** — فحصرُه بدولةٍ وحدَها يُبقي له صندوقَ الدعم الذي لكلِّ موظّف.)"""
+    me = (await client.get("/auth/me", headers=support_headers)).json()
+    async with session_factory() as session:
+        session.add(AdminPermissionGrant(user_id=uuid.UUID(me["id"]), permission=AdminPermission.COUNTRY_JO, granted_by=None))
+        for country in (CountryCode.JO, CountryCode.LY, None):
+            alert = admin_alerts.sample_alert("support_message", country or CountryCode.JO)
+            alert.country_code = country
+            session.add(alert)
+        await session.commit()
+        prefs = await admin_alerts.prefs_of(session, uuid.UUID(me["id"]))
+    assert prefs.countries == frozenset({"JO"}) and prefs.covers(CountryCode.JO) and not prefs.covers(CountryCode.LY)
+    seen = (await client.get("/admin/alerts", headers=support_headers)).json()["items"]
+    assert sorted(str(item["country_code"]) for item in seen) == ["JO", "None"]
 
 
 async def test_the_owner_receives_by_default_and_the_blocked_do_not(session_factory) -> None:
@@ -501,7 +533,55 @@ async def test_the_owner_receives_by_default_and_the_blocked_do_not(session_fact
         session.add_all([owner, plain, blocked])
         await session.commit()
         names = sorted(user.name for user in await admin_alerts.recipients(session))
-    assert names == ["owner"]
+        # **والمشرفُ الكاملُ يستلم أعمالَ الطاقم** (أمرُ المالك ١٣/١٢) — لا «طلبَ رحلة»: ذلك لمن مُنح الاستلامَ بالاسم
+        plain_prefs = await admin_alerts.prefs_of(session, plain.id)
+    assert names == ["owner", "plain"]
+    assert plain_prefs.on("documents_completed", "phone") and not plain_prefs.on("ride_requested", "phone")
+
+
+async def test_support_tickets_errors_and_stuck_rides_reach_the_staff(
+    client: AsyncClient, jordan_settings: None, session_factory
+) -> None:
+    """**ما ينتظر يداً** (أمرُ المالك ١٣/١٢، ٣/ج): طلبُ دعمٍ وردُّ صاحبه، وخطأُ تطبيقٍ جديد (لا تكرارُه)، ورحلةٌ عالقة — مرّةً لكلٍّ."""
+    rider = await rider_session(client)
+    opened = await client.post(
+        "/support/tickets", data={"app": "rider", "kind": "support", "body": "التطبيقُ لا يفتح الخريطة"}, headers=rider["headers"]
+    )
+    assert opened.status_code == 201, opened.text
+    ticket = _one(await _take(session_factory), "support_message")
+    assert ticket.record_type == "support_ticket" and ticket.record_id == opened.json()["id"]
+    assert ticket.country_code is CountryCode.JO and admin_alerts.tray_text(ticket)[1] == "من راكب"
+
+    again = await client.post(f"/support/tickets/{opened.json()['id']}/messages", json={"body": "ما زال"}, headers=rider["headers"])
+    assert again.status_code in (200, 201), again.text
+    reply = _one(await _take(session_factory), "support_message")
+    assert reply.data["reply"] is True and "ردٌّ في محادثةٍ قائمة" in admin_alerts.tray_text(reply)[1]
+
+    report = {
+        "app": "driver", "kind": "error", "platform": "android", "release": "1.4.0", "channel": "public", "os_version": "Android 13",
+        "device_hash": "b" * 32, "route": "/home", "name": "TypeError", "message": "staff alert probe", "stack": "at Home (main.js:1:1)",
+        "occurred_at": datetime.now(UTC).isoformat(), "online": True, "repeat": 1,
+    }
+    assert (await client.post("/telemetry/errors", json=report)).status_code in (200, 201, 202, 204)
+    error = _one(await _take(session_factory), "app_error")
+    assert error.record_type == "error_group" and "تطبيقُ الكابتن" in admin_alerts.tray_text(error)[1]
+    assert (await client.post("/telemetry/errors", json=report)).status_code in (200, 201, 202, 204)
+    assert "app_error" not in _kinds(await _take(session_factory))
+
+    ride = await request_ride(client, rider["headers"])
+    async with session_factory() as session:
+        row = await session.get(Ride, uuid.UUID(ride["id"]))
+        row.status = RideStatus.ACCEPTED
+        row.accepted_at = datetime.now(UTC) - timedelta(hours=3)
+        await session.commit()
+    await _take(session_factory)
+    redis = get_redis_client()
+    await redis.delete(admin_alerts._STUCK_KEY.format(ride["id"]))
+    async with session_factory() as session:
+        assert await admin_alerts.stuck_rides(session, redis) == 1
+        assert await admin_alerts.stuck_rides(session, redis) == 0  # **مرّةً لكلِّ رحلة**
+    stuck = _one(await _take(session_factory), "ride_stuck")
+    assert stuck.record_type == "ride" and stuck.record_id == ride["id"]
 
 
 async def test_list_filters_read_state_and_settings(

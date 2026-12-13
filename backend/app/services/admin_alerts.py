@@ -38,7 +38,6 @@ from app.core.config import settings
 from app.core.currency import COUNTRY_NAME, CURRENCY_LABEL, amount_text, currency_for_country
 from app.core.exceptions import InvalidInput, NotFound
 from app.models.admin_alert import AdminAlert, AdminAlertRead, AdminAlertSettings
-from app.models.admin_permission import AdminPermissionGrant
 from app.models.device import DeviceToken
 from app.models.enums import (
     AdminPermission,
@@ -158,12 +157,62 @@ _KINDS: tuple[AlertKind, ...] = (
     AlertKind("whatsapp_engine_down", "support", "problem", "مكتبةُ واتساب انفصلت", "انفصالاتُ واتساب", window=0),
     # **المراقب** (أمرُ المالك ٢٠٢٦-١٢-١٣): أرقامٌ كثيرةٌ قُفلت عن الرمز في دولةٍ في دقائق — انقطاعٌ عندنا أو هجمة (`otp_limits._watch_burst`)
     AlertKind("otp_locks_burst", "support", "problem", "أرقامٌ كثيرةٌ قُفلت عن رمز التحقّق", "موجاتُ أقفال الرمز", window=0),
+    # **إشعاراتُ الطاقم** (أمرُ المالك ٢٠٢٦-١٢-١٣، المهمّة ٣/ج): صندوقُ الدعم — طلبٌ أو ردٌّ من صاحبه ينتظرنا، وبلاغُ مفقودات، وشكوى
+    # من «تواصل معنا»؛ وخطأُ تطبيقٍ جديدٌ من المراقب؛ ورحلةٌ عالقة (`stuck_rides`). **ونافذةُ الجمع تجعل موجةً سطراً واحداً**
+    AlertKind("support_message", "support", "feedback", "رسالةُ دعمٍ تنتظر ردّاً", "رسائلُ دعمٍ تنتظر ردّاً", window=120),
+    AlertKind("lost_item", "support", "problem", "بلاغُ مفقودات", "بلاغاتُ مفقودات", window=60),
+    AlertKind("app_error", "support", "problem", "خطأُ تطبيقٍ جديد", "أخطاءُ تطبيقٍ جديدة", window=300),
+    AlertKind("ride_stuck", "rides", "problem", "رحلةٌ عالقة", "رحلاتٌ عالقة", window=600),
 )
 CATALOG: dict[str, AlertKind] = {item.kind: item for item in _KINDS}
 
+# ═════════════════════════ أعمالُ الطاقم — من يستلم ماذا (أمرُ المالك ٢٠٢٦-١٢-١٣، المهمّة ٣/ج)
+#
+# «لا يصل فئةً إلا من تغطّيها صلاحيّاتُه؛ المالكُ والكاملُ يتلقّون الكلَّ افتراضاً». **فالاستلامُ صار طبقتين**:
+# * **`activity_alerts.receive`** (المالكُ، ومن مُنحها بالاسم) — كلُّ الفهرس كما كان، رحلاتٍ ومالاً وحسابات.
+# * **أعمالُ الطاقم** (`WORK`) — ما ينتظر يداً: نوعٌ ⇐ الصلاحيّاتُ التي تفتح بابَه (تكفي واحدة). **والمشرفُ الكاملُ يستلمها كلَّها**،
+#   والدعمُ ما تغطّيه صلاحيّاتُه، و`None` لما بابُه لكلِّ موظّف (صندوقُ الدعم: `StaffUser` في `admin_support_tickets`).
+# ثمّ **إعدادُ كلِّ واحد** (تشغيل/إطفاء لكلِّ نوعٍ وقناة) فوق ذلك، و**نطاقُ دولته** (`permissions.allowed_countries`) — فمن حُصر في
+# الأردن لا يصله إشعارُ ليبيا. **ولا يُوسَّع بهذا بابٌ**: من يستلم إشعاراً يفتح صفحةً تحرسها صلاحيّتُها كما كانت.
+_P = AdminPermission
+WORK: dict[str, frozenset[AdminPermission] | None] = {
+    "support_message": None,
+    "lost_item": None,
+    "emergency": None,
+    "complaint": frozenset({_P.PAYMENTS_RESOLVE}),
+    "low_rating": frozenset({_P.PAYMENTS_RESOLVE, _P.USERS_MANAGE}),
+    "captain_signup": frozenset({_P.USERS_MANAGE}),
+    "documents_submitted": frozenset({_P.USERS_MANAGE}),
+    "documents_completed": frozenset({_P.USERS_MANAGE}),
+    "withdrawal_requested": frozenset({_P.FINANCE_MANAGE}),
+    "topup_requested": frozenset({_P.FINANCE_MANAGE}),
+    "payment_failed": frozenset({_P.FINANCE_MANAGE, _P.PAYMENTS_RESOLVE}),
+    "payment_stuck": frozenset({_P.FINANCE_MANAGE, _P.PAYMENTS_RESOLVE}),
+    "payment_unmatched": frozenset({_P.FINANCE_MANAGE}),
+    "transfer_duplicate": frozenset({_P.FINANCE_MANAGE}),
+    "app_error": frozenset({_P.ERRORS_READ}),
+    "ride_stuck": frozenset({_P.USERS_MANAGE, _P.PAYMENTS_RESOLVE}),
+    "otp_channel_switch": frozenset({_P.PROVIDERS_MANAGE, _P.SECURITY_MANAGE}),
+    "whatsapp_engine_down": frozenset({_P.PROVIDERS_MANAGE, _P.SECURITY_MANAGE}),
+    "otp_locks_burst": frozenset({_P.SECURITY_MANAGE, _P.USERS_MANAGE}),
+}
+
+
+def entitled(held: frozenset[AdminPermission]) -> frozenset[str]:
+    """**الأنواعُ التي يحقّ لصاحب هذه الصلاحيّات استلامُها** — قبل إعداده هو."""
+    if PERMISSION in held:
+        return frozenset(CATALOG)
+    full = permissions.is_full(held)
+    return frozenset(kind for kind, need in WORK.items() if full or need is None or bool(need & held))
+
 METHOD_LABEL = {"cash": "نقداً", "cliq": "كليك", "card": "بطاقة", "wallet": "المحفظة"}
 CANCELLED_BY_LABEL = {"rider": "ألغاها الراكب", "driver": "ألغاها الكابتن", "no_driver": "لم يُعثر على كابتن"}
-COMPLAINT_SOURCE_LABEL = {"dispute": "نزاعٌ على دفعة", "chat": "بلاغٌ على رسالة", "photo": "بلاغٌ على صورة"}
+COMPLAINT_SOURCE_LABEL = {
+    "dispute": "نزاعٌ على دفعة", "chat": "بلاغٌ على رسالة", "photo": "بلاغٌ على صورة", "ticket": "من «تواصل معنا»",
+}
+#: **أيُّ تطبيقٍ وقع فيه الخطأ** (`ClientApp`) — لإشعار «خطأُ تطبيقٍ جديد»
+ERROR_APP_LABEL = {"rider": "تطبيقُ الراكب", "driver": "تطبيقُ الكابتن", "panel": "اللوحة وتطبيقُ المشرف"}
+_SUPPORT_KINDS = {"support_message", "lost_item", "complaint"}
 #: الرابطان اللذان يراقبهما `services/uptime.py` — **بما يقرؤه المالك** لا باسم المفتاح
 UPTIME_TARGET_LABEL = {"api": "الخادم (api.tajora.ly)", "app": "تطبيقُ الراكب (app.tajora.ly)"}
 REVIEWED_BY_LABEL = {"reviewer": "بيد المراجع", "owner": "بيد المالك", "staff": "بيد الماليّة"}
@@ -475,6 +524,31 @@ async def _resolve(session: AsyncSession, item: dict[str, Any]) -> Draft | None:
             kind, ride.country_code if ride else None, record_type="photo_report", record_id=str(row.id), data={"source": "photo"},
         )
 
+    # **إشعاراتُ الطاقم** (أمرُ المالك ١٣/١٢، ٣/ج) — صندوقُ الدعم، وأخطاءُ المراقب، والرحلاتُ العالقة
+    if model == "support_ticket":
+        from app.models.support_ticket import SupportTicket
+
+        row = await session.get(SupportTicket, pk)
+        if row is None:
+            return None
+        user = await session.get(User, row.user_id)
+        info: dict[str, Any] = {"app": row.app, "test": bool(user and user.is_test)}
+        if kind == "complaint":
+            info["source"] = "ticket"
+        if extra.get("reply"):
+            info["reply"] = True
+        return Draft(kind, row.country_code, record_type="support_ticket", record_id=str(row.id), data=info)
+
+    if model == "error_group":
+        from app.models.error_report import ErrorGroup
+
+        row = await session.get(ErrorGroup, pk)
+        if row is None:
+            return None
+        app_name = str(getattr(row.app, "value", row.app))
+        return Draft(kind, None, record_type="error_group", record_id=str(row.id),
+                     data={"error_app": app_name, "regressed": bool(extra.get("regressed"))})
+
     return None
 
 
@@ -612,6 +686,14 @@ def tray_text(alert: AdminAlert) -> tuple[str, str]:
             parts.append(label if docs == 1 else f"{docs} وثائق")
     if alert.kind == "feedback":
         parts.append("من ضيف" if data.get("guest") else ("من كابتن" if data.get("app") == "driver" else "من راكب"))
+    elif alert.kind in _SUPPORT_KINDS and data.get("app") in ("driver", "rider"):
+        parts.append("من كابتن" if data["app"] == "driver" else "من راكب")
+        if data.get("reply"):
+            parts.append("ردٌّ في محادثةٍ قائمة")
+    if data.get("error_app"):
+        parts.append(ERROR_APP_LABEL.get(str(data["error_app"]), str(data["error_app"])))
+        if data.get("regressed"):
+            parts.append("عاد بعد حسمه")
     if data.get("gateway"):
         parts.append(str(data["gateway"]).capitalize())
     if data.get("target") in UPTIME_TARGET_LABEL:
@@ -632,19 +714,18 @@ def tray_text(alert: AdminAlert) -> tuple[str, str]:
 
 
 async def recipients(session: AsyncSession) -> list[User]:
-    """**من يملك الصلاحيةَ فعلاً** — المالكُ، ومن مُنحها بالاسم من المصفوفة. **ومحظورٌ أو مُغلَقٌ لا يستلم.**"""
-    granted = select(AdminPermissionGrant.user_id).where(AdminPermissionGrant.permission == PERMISSION)
+    """**من يحقّ له شيءٌ من الفهرس** — المالكُ ومن مُنح `activity_alerts.receive` (الكلّ)، **والطاقمُ بأعمال صلاحيّاتهم** (`WORK`،
+    أمرُ المالك ١٣/١٢). **ومحظورٌ أو مُغلَقٌ لا يستلم.** وما يصل كلَّ واحدٍ منه يقرّره `prefs_of` (حقُّه ثمّ إعدادُه ثمّ دولتُه)."""
     rows = await session.scalars(
         select(User).where(
             User.is_blocked.is_(False),
             User.deactivated_at.is_(None),
             has_role_clause(UserRole.ADMIN, UserRole.SUPPORT, UserRole.OWNER),
-            or_(has_role_clause(UserRole.OWNER), User.id.in_(granted)),
         )
     )
     found: list[User] = []
     for user in rows:
-        if await permissions.holds(session, user, PERMISSION):
+        if entitled(await permissions.for_user(session, user)):
             found.append(user)
     return found
 
@@ -653,12 +734,27 @@ async def recipients(session: AsyncSession) -> list[User]:
 class Prefs:
     kinds: dict[str, dict[str, bool]]
     sounds: dict[str, bool]
+    #: **ما يحقّ له** (`entitled`) — نوعٌ خارجَه لا يصله على أيِّ قناةٍ ولا يُعرض في جرسه، مهما قال إعدادُه
+    allowed: frozenset[str] = frozenset(CATALOG)
+    #: **دولُه** — `None` كلُّها؛ وإشعارٌ بلا دولةٍ (وسيطٌ توقّف، قناةُ رمز) يصل الجميعَ
+    countries: frozenset[str] | None = None
 
     def on(self, kind: str, channel: str) -> bool:
-        return bool(self.kinds.get(kind, {}).get(channel, True))
+        return kind in self.allowed and bool(self.kinds.get(kind, {}).get(channel, True))
+
+    def covers(self, country: CountryCode | str | None) -> bool:
+        if self.countries is None or country is None:
+            return True
+        return str(getattr(country, "value", country)) in self.countries
 
 
-def _full(kinds: dict[str, Any] | None, sounds: dict[str, Any] | None) -> Prefs:
+def _full(
+    kinds: dict[str, Any] | None,
+    sounds: dict[str, Any] | None,
+    *,
+    allowed: frozenset[str] = frozenset(CATALOG),
+    countries: frozenset[str] | None = None,
+) -> Prefs:
     """**ما غاب مشغَّل** — بنصِّ المالك «الافتراضيُّ: الكلُّ مشغَّل». ومفتاحٌ لا يعرفه الفهرسُ يُهمل."""
     kinds = kinds or {}
     sounds = sounds or {}
@@ -666,12 +762,22 @@ def _full(kinds: dict[str, Any] | None, sounds: dict[str, Any] | None) -> Prefs:
         kind: {channel: bool((kinds.get(kind) or {}).get(channel, True)) for channel in CHANNELS} for kind in CATALOG
     }
     full_sounds = {tone: bool(sounds.get(tone, True)) for tone in TONES}
-    return Prefs(full_kinds, full_sounds)
+    return Prefs(full_kinds, full_sounds, allowed, countries)
+
+
+async def scope_of(session: AsyncSession, user_id: uuid.UUID) -> tuple[frozenset[str], frozenset[str] | None]:
+    """**حقُّه ودولُه** من صلاحيّاته الفعليّة — ومن لا صفَّ له لا حقَّ له."""
+    user = await session.get(User, user_id)
+    if user is None or user.is_blocked or user.deactivated_at is not None:
+        return frozenset(), None
+    held = await permissions.for_user(session, user)
+    return entitled(held), permissions.allowed_countries(held)
 
 
 async def prefs_of(session: AsyncSession, user_id: uuid.UUID) -> Prefs:
     row = await session.get(AdminAlertSettings, user_id)
-    return _full(row.kinds if row else None, row.sounds if row else None)
+    allowed, countries = await scope_of(session, user_id)
+    return _full(row.kinds if row else None, row.sounds if row else None, allowed=allowed, countries=countries)
 
 
 async def save_prefs(
@@ -680,7 +786,8 @@ async def save_prefs(
     unknown = (set(kinds) - set(CATALOG)) | (set(sounds) - set(TONES))
     if unknown:
         raise InvalidInput(f"نوعٌ غيرُ معروف: {', '.join(sorted(unknown))}")
-    prefs = _full(kinds, sounds)
+    allowed, countries = await scope_of(session, user_id)
+    prefs = _full(kinds, sounds, allowed=allowed, countries=countries)
     statement = insert(AdminAlertSettings).values(user_id=user_id, kinds=prefs.kinds, sounds=prefs.sounds)
     await session.execute(
         statement.on_conflict_do_update(
@@ -762,6 +869,8 @@ async def send_to(
     targets = await _targets(session, user.id)
     dead: list[str] = []
     for alert, bumped in alerts:
+        if not sample and not prefs.covers(alert.country_code):
+            continue  # **دولةٌ ليست من دوله** (أمرُ المالك ١٣/١٢)
         data = payload_for(alert, user_id=user.id, bumped=bumped, sample=sample)
         title, body = data["title"], data["body"]
         for token, platform, level in targets:
@@ -840,6 +949,37 @@ async def drain(session: AsyncSession, redis: Redis, *, now: datetime | None = N
 
 
 #: **تسعون يوماً** — ما بعدها يُقرأ من سجلّه لا من الجرس
+#: **رحلةٌ عالقة** (أمرُ المالك ١٣/١٢، ٣/ج) — قُبلت ولم تبدأ **ساعتين**، أو بدأت ولم تنتهِ **ستَّ ساعات** (أطولُ مشوارٍ بين المدن داخلها).
+#: **إشعارٌ واحدٌ لكلِّ رحلة** (مفتاحٌ في Redis أسبوعاً) — والإغلاقُ بيد الطاقم من صفحة الرحلة، **لا يُغلق هنا شيء**
+STUCK_ACCEPTED = timedelta(hours=2)
+STUCK_STARTED = timedelta(hours=6)
+_STUCK_KEY = "admin_alerts:stuck:{}"
+
+
+async def stuck_rides(session: AsyncSession, redis: Redis, *, now: datetime | None = None) -> int:
+    """يقرأ ولا يكتب: الرحلاتُ العالقةُ التي لم يُشعَر بها بعدُ ⇐ حدثٌ لكلٍّ في قائمة الإشعارات."""
+    from app.models.enums import RideStatus
+    from app.models.ride import Ride
+
+    now = now or datetime.now(UTC)
+    rows = await session.scalars(
+        select(Ride.id)
+        .where(
+            or_(
+                and_(Ride.status.in_([RideStatus.ACCEPTED, RideStatus.ARRIVED]), Ride.accepted_at < now - STUCK_ACCEPTED),
+                and_(Ride.status == RideStatus.IN_PROGRESS, Ride.started_at < now - STUCK_STARTED),
+            )
+        )
+        .limit(200)
+    )
+    shipped = 0
+    for ride_id in rows.all():
+        if await redis.set(_STUCK_KEY.format(ride_id), "1", nx=True, ex=7 * 86400):
+            alert_capture.ship_after_commit(None, "ride_stuck", "ride", ride_id)
+            shipped += 1
+    return shipped
+
+
 RETENTION_DAYS = 90
 
 
@@ -854,6 +994,15 @@ async def trim(session: AsyncSession, *, now: datetime | None = None) -> int:
 
 def _visible(prefs: Prefs) -> list[str]:
     return [kind for kind in CATALOG if prefs.on(kind, "panel")]
+
+
+def _seen(prefs: Prefs):
+    """**ما يُعرض له**: نوعٌ مشغَّلٌ في لوحته ويحقّ له، **وفي دولةٍ من دوله** (أو بلا دولة) — الجرسُ والقائمةُ والعدُّ بشرطٍ واحد."""
+    clause = AdminAlert.kind.in_(_visible(prefs))
+    if prefs.countries is None:
+        return clause
+    codes = [CountryCode(code) for code in sorted(prefs.countries)]
+    return and_(clause, or_(AdminAlert.country_code.is_(None), AdminAlert.country_code.in_(codes)))
 
 
 def _unread_clause(user_id: uuid.UUID):
@@ -877,7 +1026,7 @@ async def page(
     before: datetime | None = None,
 ) -> tuple[list[tuple[AdminAlert, bool]], int]:
     prefs = await prefs_of(session, user.id)
-    conditions = [AdminAlert.kind.in_(_visible(prefs))]
+    conditions = [_seen(prefs)]
     if category:
         conditions.append(AdminAlert.category == category)
     if kind:
@@ -907,7 +1056,7 @@ async def page(
 async def unread_count(session: AsyncSession, user: User, *, prefs: Prefs | None = None) -> int:
     prefs = prefs or await prefs_of(session, user.id)
     total = await session.scalar(
-        select(func.count()).select_from(AdminAlert).where(AdminAlert.kind.in_(_visible(prefs)), _unread_clause(user.id))
+        select(func.count()).select_from(AdminAlert).where(_seen(prefs), _unread_clause(user.id))
     )
     return int(total or 0)
 
@@ -915,7 +1064,7 @@ async def unread_count(session: AsyncSession, user: User, *, prefs: Prefs | None
 async def mark_read(session: AsyncSession, user: User, *, ids: list[uuid.UUID] | None = None, everything: bool = False) -> int:
     if everything:
         prefs = await prefs_of(session, user.id)
-        chosen = select(AdminAlert.id).where(AdminAlert.kind.in_(_visible(prefs)), _unread_clause(user.id))
+        chosen = select(AdminAlert.id).where(_seen(prefs), _unread_clause(user.id))
         ids = list(await session.scalars(chosen))
     if not ids:
         return 0
