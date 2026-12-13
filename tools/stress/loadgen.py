@@ -217,9 +217,11 @@ class Shard:
         if self.stop_reason is None:
             self.stop_reason = reason
             self.metrics.counts["auto_stopped"] = 1
+            # **أوّلُ سببٍ يبقى** (`"x"` لا يكتب فوق ملفٍّ قائم): اختبارُ ١٣/١٢ الليليّ وقف بسبب إربد، ثمّ كتبت شظيّةٌ أخرى «ملفُّ الإيقاف
+            # موجود» فوقه فضاع السببُ من سجلّ الليلة وبقي في ملفّ الشظيّة وحدَه
             if self.args.stop_file:
-                with contextlib.suppress(Exception):
-                    Path(self.args.stop_file).write_text(f"{self.city}: {reason}\n", encoding="utf-8")
+                with contextlib.suppress(Exception), open(self.args.stop_file, "x", encoding="utf-8") as handle:
+                    handle.write(f"{self.city}: {reason}\n")
         self.stop.set()
 
     async def watchdog(self) -> None:
