@@ -3,18 +3,21 @@
 -- الاختبار الجديدةُ لا تدخلها**. **وما لا `created_at` فيه** يُقصر على ما لا يخصّ حساباتِ الحمل (`user_id` أو `driver_id` ليس منها) —
 -- **وكان يُبصم كلُّه فأنذر كذباً** (قِيس ٢٠٢٦-١٠-١٣: `user_roles` و`driver_activity_days` زادت صفوفَ الاختبار وصفوفُها القائمةُ كما هي).
 -- وما لا هذا ولا ذاك يُبصم كلُّه. ولا قيمةَ صفٍّ تُطبع.
+-- **وصفوفُ حسابات الحمل تُستبعد دائماً لا قبل T0 وحدَه** (قِيس ١٣/١٢ في الإعادة الليليّة: كباتنُ اختبار الصباح صاروا «قائمين» قبل T0
+-- الجديد، فاتّصالُهم وانفصالُهم غيّر `drivers` و`driver_documents` فأُنذر كذباً) — `created_at` **و**`user_id`/`driver_id` معاً،
+-- و`users` برقمه. فالصفُّ الحقيقيُّ وحدَه يُبصم، ويُنذر إن تغيّر.
 BEGIN TRANSACTION READ ONLY;
 SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 WITH filters AS (
   SELECT t.tablename,
-         CASE
-           WHEN ca.column_name IS NOT NULL THEN format('WHERE x.created_at < %L::timestamptz', '__T0__')
-           WHEN cu.column_name IS NOT NULL THEN
-             'WHERE x.user_id IS NULL OR x.user_id NOT IN (SELECT id FROM users WHERE phone LIKE ''+962719%'')'
-           WHEN cd.column_name IS NOT NULL THEN
-             'WHERE x.driver_id IS NULL OR x.driver_id NOT IN (SELECT d.id FROM drivers d JOIN users u ON u.id = d.user_id WHERE u.phone LIKE ''+962719%'')'
-           ELSE ''
-         END AS cond
+         'WHERE true'
+         || CASE WHEN ca.column_name IS NOT NULL THEN format(' AND x.created_at < %L::timestamptz', '__T0__') ELSE '' END
+         || CASE WHEN cu.column_name IS NOT NULL THEN
+              ' AND (x.user_id IS NULL OR x.user_id NOT IN (SELECT id FROM users WHERE phone LIKE ''+962719%''))' ELSE '' END
+         || CASE WHEN cd.column_name IS NOT NULL THEN
+              ' AND (x.driver_id IS NULL OR x.driver_id NOT IN (SELECT d.id FROM drivers d JOIN users u ON u.id = d.user_id WHERE u.phone LIKE ''+962719%''))' ELSE '' END
+         || CASE WHEN t.tablename = 'users' THEN ' AND x.phone NOT LIKE ''+962719%''' ELSE '' END
+         AS cond
   FROM pg_tables t
   LEFT JOIN information_schema.columns ca ON ca.table_schema = 'public' AND ca.table_name = t.tablename AND ca.column_name = 'created_at'
   LEFT JOIN information_schema.columns cu ON cu.table_schema = 'public' AND cu.table_name = t.tablename AND cu.column_name = 'user_id'
