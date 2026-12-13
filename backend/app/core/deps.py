@@ -314,6 +314,8 @@ def _any_perm(*permissions: "AdminPermission"):
 MarketingManager = Annotated[User, _any_perm(AdminPermission.MARKETING_MANAGE, AdminPermission.GROWTH_MANAGE)]
 #: البانراتُ في إعدادات المتجر كانت `settings.write` — ويملكها التسويقُ معها
 MarketingOrSettings = Annotated[User, _any_perm(AdminPermission.MARKETING_MANAGE, AdminPermission.SETTINGS_WRITE)]
+#: **فكُّ قفل رمز التحقّق** (أمرُ المالك ٢٠٢٦-١٢-١٣) — إدارةُ المستخدمين أو الأمن؛ والقراءةُ لكلِّ موظّفٍ والأرقامُ مقنَّعة
+OtpUnlocker = Annotated[User, _any_perm(AdminPermission.USERS_MANAGE, AdminPermission.SECURITY_MANAGE)]
 # **الحملات** (أمرُ المالك ٢٠٢٦-١٢-٠٨ السادس/ب/٩، §١٤٨): **يدخل** من يملك التسويقَ أو النموَّ أو الإعداداتِ أو «مال الحملات»، **والقيمُ
 # والتفعيلُ داخل الخدمة لـ«مال الحملات» وحدَها** (`captain_campaigns.can_money`) — فالبابُ واحدٌ والفرزُ حقلاً حقلاً
 CampaignEditor = Annotated[

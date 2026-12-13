@@ -302,6 +302,9 @@ const AdminAppScreen = lazy(() =>
 const StaffDevicesScreen = lazy(() =>
   import("@/screens/StaffDevices").then((m) => ({ default: m.StaffDevicesScreen })),
 );
+const OtpLocksScreen = lazy(() =>
+  import("@/screens/OtpLocks").then((m) => ({ default: m.OtpLocksScreen })),
+);
 const AuditScreen = lazy(() =>
   import("@/screens/Audit").then((m) => ({ default: m.AuditScreen })),
 );
@@ -1266,6 +1269,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <StaffDevicesScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/otp-locks"
+                    element={
+                      <Guarded>
+                        <OtpLocksScreen />
                       </Guarded>
                     }
                   />

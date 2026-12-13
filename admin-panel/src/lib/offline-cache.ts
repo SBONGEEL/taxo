@@ -16,7 +16,8 @@ const MAX_ENTRIES = 200;
 const MAX_BYTES = 512 * 1024;
 const MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 
-const DENY = /^\/admin\/(live|security|totp|providers|contracts|backups|admin-app|staff-devices)|\/(file|apk|export|csv)(\/|$)|\.csv$/;
+// **«الأرقام المقفلة» لا تُخبَّأ** (١٣/١٢): قفلٌ قديمٌ يُعرض حيّاً بعدٍّ تنازليٍّ كاذب، وفكٌّ يُطلب لقفلٍ انتهى
+const DENY = /^\/admin\/(live|security|totp|providers|contracts|backups|admin-app|staff-devices|settings\/otp\/locks)|\/(file|apk|export|csv)(\/|$)|\.csv$/;
 
 interface Entry {
   key: string;

@@ -47,7 +47,8 @@ from app.core.exceptions import (
     TotpEnforcementActive,
 )
 from app.core.email import normalize_email
-from app.core.phone import InvalidPhoneNumber, normalize_phone, resolve_phone
+from app.core.phone import InvalidPhoneNumber, country_for_phone, normalize_phone, resolve_phone
+from app.services import otp_limits
 from app.models.enums import CountryCode, PolicyApp, PolicyDocType, UserRole
 from app.models.user import User
 from app.schemas.auth import (
@@ -159,8 +160,20 @@ async def _issue(session, redis, user: User) -> TokenPair:
     **ولا مهلةَ خمولٍ بعد اليوم** (SPEC §60، قرارُ المالك ٢٠٢٦-١٠-٠٤): الدخولُ
     يبقى حتى يخرج صاحبُه في كلِّ تطبيق، **واللوحةُ منها**. وبقي البابُ واحداً لأن
     الجلسةَ صفٌّ يُكتب — ومسارٌ يصدر التوكنات بنفسه يصدر توكناً لجلسةٍ لا وجودَ لها.
+
+    **ودخولٌ ناجحٌ يصفّر سلّمَ قفل الرمز وعدّاداتِه** لرقم الحساب (أمرُ المالك ١٣/١٢) — هنا لأنه بابُ كلِّ دخول.
     """
-    return await token_service.issue_token_pair(session, user)
+    pair = await token_service.issue_token_pair(session, user)
+    await otp_limits.on_login(redis, user.phone)
+    return pair
+
+
+async def _bump_after_send(redis, challenge, *keys_and_windows) -> None:
+    """**العدُّ بعد الإرسال الناجح في كلِّ باب** (أمرُ المالك ١٣/١٢): ما لم يُرسَل لا يُحسب على صاحبه."""
+    if not challenge.sent:
+        return
+    for key, window in keys_and_windows:
+        await otp_limits.endpoint_bump(redis, key, window)
 
 
 # ------------------------------------------------------------------ الوصف
@@ -204,7 +217,7 @@ async def start_challenge(
     مصدرٍ واحد.
     """
     phone = await _resolve(payload.phone, payload.country_code)
-    await _guard(redis, (f"otp:ip:{ip}", OTP_IP_LIMIT, OTP_WINDOW_SECONDS))
+    await otp_limits.peek_cap(redis, f"otp:ip:{ip}", OTP_IP_LIMIT)
 
     # **الغرضُ يُصرَّح عند البابِ لا يُستنتج** (قوالبُ الرمز، 2026-08-19):
     # هذا بابُ التسجيل، فقالبُه قالبُ التسجيل. ولو تُرك افتراضاً في العمق
@@ -219,6 +232,7 @@ async def start_challenge(
         account_kind=app_scope.account_kind_for(payload.app),
         email=payload.email,
     )
+    await _bump_after_send(redis, challenge, (f"otp:ip:{ip}", OTP_WINDOW_SECONDS))
     return ChallengeResponse(
         sent=challenge.sent,
         expires_in=challenge.expires_in,
@@ -394,11 +408,7 @@ async def start_email_challenge(
     يجرّب ألفَ عنوانٍ لا يملك واحداً منها** — وهما بابان مختلفان لسائلين
     مختلفين، `login:ip:` و`login:username:` بعينهما.
     """
-    limit = await rate_limit.hit(
-        redis, f"email-challenge:{ip}", limit=20, window_seconds=3600
-    )
-    if not limit.allowed:
-        raise RateLimited(retry_after=limit.retry_after)
+    await otp_limits.peek_cap(redis, f"email-challenge:{ip}", 20)
 
     email = normalize_email(payload.email)
     challenge = await verification.challenge_email(
@@ -408,6 +418,7 @@ async def start_email_challenge(
         country_code=payload.country_code,
         account_kind=app_scope.account_kind_for(payload.app),
     )
+    await _bump_after_send(redis, challenge, (f"email-challenge:{ip}", 3600))
     return ChallengeResponse(
         sent=challenge.sent,
         expires_in=challenge.expires_in,
@@ -594,11 +605,11 @@ async def start_otp_login(
     """
     phone = await _resolve(payload.phone, payload.country_code)
     kind = app_scope.account_kind_for(payload.app)
-    await _guard(
-        redis,
-        (f"otp-login:phone:{kind.value}:{phone}", OTP_LOGIN_DAILY_LIMIT, PASSWORD_RESET_WINDOW_SECONDS),
-        (f"otp:ip:{ip}", OTP_IP_LIMIT, OTP_WINDOW_SECONDS),
-    )
+    # **فحصٌ بلا زيادةٍ قبل الإرسال، وزيادةٌ بعد نجاحه** (أمرُ المالك ١٣/١٢) — كان يعدّ قبل الإرسال، فأكل انقطاعُ واتساب ليبيا
+    # حصّةَ اليوم كلَّها وقفل رقمَ المالك ١٦ ساعة. وبلوغُ السقف يقفل على سلّم الدولة (≤ ٦٠ دقيقة)
+    login_key = f"otp-login:phone:{kind.value}:{phone}"
+    await otp_limits.endpoint_guard(session, redis, phone, country_for_phone(phone), login_key, OTP_LOGIN_DAILY_LIMIT)
+    await otp_limits.peek_cap(redis, f"otp:ip:{ip}", OTP_IP_LIMIT)
     challenge = await verification.challenge(
         session,
         redis,
@@ -607,6 +618,9 @@ async def start_otp_login(
         purpose=OtpTemplatePurpose.REGISTRATION,
         account_kind=kind,
         email=payload.email,
+    )
+    await _bump_after_send(
+        redis, challenge, (login_key, PASSWORD_RESET_WINDOW_SECONDS), (f"otp:ip:{ip}", OTP_WINDOW_SECONDS)
     )
     return ChallengeResponse(
         sent=challenge.sent,
@@ -804,15 +818,12 @@ async def start_password_reset(
     فمسارُ الاستعادة لا يصير عدّاداً للحسابات.
     """
     phone = await _resolve(payload.phone, payload.country_code)
-    await _guard(
-        redis,
-        (
-            f"password-reset:phone:{phone}",
-            PASSWORD_RESET_DAILY_LIMIT,
-            PASSWORD_RESET_WINDOW_SECONDS,
-        ),
-        (f"otp:ip:{ip}", OTP_IP_LIMIT, OTP_WINDOW_SECONDS),
+    # **فحصٌ قبل الإرسال وزيادةٌ بعد نجاحه** (١٣/١٢)، وبلوغُ السقف قفلُ سلّمٍ لا يومٌ كامل
+    reset_key = f"password-reset:phone:{phone}"
+    await otp_limits.endpoint_guard(
+        session, redis, phone, country_for_phone(phone), reset_key, PASSWORD_RESET_DAILY_LIMIT
     )
+    await otp_limits.peek_cap(redis, f"otp:ip:{ip}", OTP_IP_LIMIT)
 
     # بابُ الاستعادة — وقالبُه قالبُها وحدَه (انظر التعليق في `/challenge`)
     challenge = await verification.challenge(
@@ -823,6 +834,9 @@ async def start_password_reset(
         purpose=OtpTemplatePurpose.PASSWORD_RESET,
         account_kind=app_scope.account_kind_for(payload.app),
         email=payload.email,
+    )
+    await _bump_after_send(
+        redis, challenge, (reset_key, PASSWORD_RESET_WINDOW_SECONDS), (f"otp:ip:{ip}", OTP_WINDOW_SECONDS)
     )
     return ChallengeResponse(
         sent=challenge.sent,
@@ -849,10 +863,11 @@ async def reset_password(
     وحده لا يفتح جلسة، فلو انقطع الطلب بعده لم يبق للمهاجم شيء.
     """
     phone = await _resolve(payload.phone, payload.country_code)
+    # **عدّادُ محاولات التحقّق منفصلٌ عن عدّاد الإرسال** (١٣/١٢): كانا مفتاحاً واحداً، فكلُّ محاولةٍ تأكل من حصّة الرموز
     await _guard(
         redis,
         (
-            f"password-reset:phone:{phone}",
+            f"password-reset:verify:{phone}",
             PASSWORD_RESET_DAILY_LIMIT,
             PASSWORD_RESET_WINDOW_SECONDS,
         ),
@@ -889,6 +904,7 @@ async def reset_password(
     await token_service.kick(redis, user.id)
 
     await rate_limit.reset(redis, f"password-reset:phone:{phone}")
+    await rate_limit.reset(redis, f"password-reset:verify:{phone}")
     tokens = await _issue(session, redis, user)
     return AuthResponse(user=UserOut.model_validate(user), tokens=tokens)
 

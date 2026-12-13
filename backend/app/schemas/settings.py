@@ -363,8 +363,17 @@ class OtpSettingOut(BaseModel):
     lockout_minutes: int
     resend_base_seconds: int
     resend_max_seconds: int
+    #: **سلّمُ القفل بالدقائق** (١٣/١٢) — `None` من صفٍّ قديمٍ في الذاكرة يُقرأ بالافتراض
+    lock_ladder_minutes: list[int] | None = None
     #: `None` لدولةٍ بلا صفٍّ بعد
     updated_at: datetime | None = None
+
+    @field_validator("lock_ladder_minutes", mode="after")
+    @classmethod
+    def _ladder_default(cls, value: list[int] | None) -> list[int]:
+        from app.services.otp_limits import clean_ladder
+
+        return list(clean_ladder(value))
 
 
 class OtpSettingUpdate(BaseModel):
@@ -381,6 +390,47 @@ class OtpSettingUpdate(BaseModel):
     lockout_minutes: int | None = Field(default=None, ge=0, le=1440)
     resend_base_seconds: int | None = Field(default=None, ge=5, le=600)
     resend_max_seconds: int | None = Field(default=None, ge=5, le=3600)
+    #: **سلّمُ القفل** (أمرُ المالك ١٣/١٢): ١–١٠ درجات، كلُّ درجةٍ ١–٦٠ دقيقة، **لا تنزل درجةٌ عمّا قبلها**
+    lock_ladder_minutes: list[Annotated[int, Field(ge=1, le=60)]] | None = Field(
+        default=None, min_length=1, max_length=10
+    )
+
+    @field_validator("lock_ladder_minutes")
+    @classmethod
+    def _ladder_rises(cls, value: list[int] | None) -> list[int] | None:
+        if value is not None and any(b < a for a, b in zip(value, value[1:])):
+            raise ValueError("درجاتُ السلّم لا تنزل — كلُّ درجةٍ مثلُ ما قبلها أو أطول")
+        return value
+
+
+class OtpLockOut(BaseModel):
+    """سطرٌ في «الأرقام المقفلة» — **الرقمُ مقنَّعٌ دائماً**، والفكُّ بمعرّف السطر لا بالرقم."""
+
+    id: str
+    phone_masked: str
+    country_code: CountryCode | None
+    level: int
+    minutes: int
+    reason: str
+    reason_label: str
+    locked_at: datetime
+    until: datetime
+    active: bool
+    remaining_seconds: int
+    unlocked_by: str | None = None
+    unlocked_at: datetime | None = None
+
+
+class OtpLocksOut(BaseModel):
+    active: list[OtpLockOut]
+    recent: list[OtpLockOut]
+    #: **من يملك الفكّ** — الزرُّ يُرسم له وحدَه، والخلفيّةُ تفرضه في الباب
+    can_unlock: bool
+
+
+class OtpUnlockIn(BaseModel):
+    #: **تأكيدٌ صريح** — الباب يرفض بلاه، فلا فكَّ بنقرةٍ عابرة
+    confirm: bool
 
 
 class OtpExhaustedOut(BaseModel):

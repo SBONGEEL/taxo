@@ -398,23 +398,46 @@ async def test_reset_revokes_every_existing_session(
     assert replay.json()["code"] == "invalid_token"
 
 
-async def test_reset_has_a_daily_cap_per_phone(client: AsyncClient) -> None:
+async def test_reset_has_a_daily_cap_per_phone(client: AsyncClient, session_factory) -> None:
+    """**السقفُ اليوميُّ باقٍ، ونتيجتُه تغيّرت** (أمرُ المالك ١٣/١٢): يُعدّ **الإرسالُ الناجحُ وحدَه**، وبلوغُ السقف **قفلٌ على سلّم الدولة**
+    (أوّلُ درجةٍ دقيقة) لا يومٌ كامل — كان يومٌ كاملٌ يُحسب فيه حتى الفاشلُ من جهتنا فقفل رقمَ المالك ١٦ ساعة."""
+    from app.core.redis_client import get_redis_client
     from app.routers.auth import PASSWORD_RESET_DAILY_LIMIT
+    from app.services import otp_limits
 
     await _signup(client)
+    await _disable_firebase(session_factory)
+    await enable_sms_provider(session_factory)
+    # سقوفُ الرمز العامّةُ مفتوحةٌ هنا ليُقاس سقفُ باب الاستعادة وحدَه
+    async with session_factory() as session:
+        from app.models.otp_setting import OtpSetting
+
+        session.add(OtpSetting(country_code="JO", window_minutes=60, max_per_window=0, max_per_day=0,
+                               max_per_registration=0, lockout_minutes=0, resend_base_seconds=60, resend_max_seconds=60))
+        await session.commit()
+
+    redis = get_redis_client()
+
+    async def minute_passed() -> None:
+        # «مرّت دقيقة»: مهلةُ الإعادة في المفتاحين (القديم وصداه في `otp_limits`) — والسقفُ المقيسُ لا يُمسّ
+        await fast_forward_otp_cooldown(E164)
+        await redis.delete(otp_limits.RESEND_KEY.format(phone=E164))
 
     for _ in range(PASSWORD_RESET_DAILY_LIMIT):
-        await client.post(
+        await minute_passed()
+        sent = await client.post(
             "/auth/password-reset/challenge",
             json={"phone": PHONE, "country_code": "JO"},
         )
+        assert sent.status_code == 200 and sent.json().get("sent") is True, sent.text
 
+    await minute_passed()
     blocked = await client.post(
         "/auth/password-reset/challenge",
         json={"phone": PHONE, "country_code": "JO"},
     )
     assert blocked.status_code == 429
-    assert int(blocked.headers["Retry-After"]) > 3600  # نافذةٌ يومية لا ساعية
+    assert int(blocked.headers["Retry-After"]) == otp_limits.DEFAULT_LOCK_LADDER_MINUTES[0] * 60  # درجةُ السلّم الأولى
 
 
 async def test_reset_challenge_does_not_reveal_whether_the_phone_exists(

@@ -796,7 +796,9 @@ async def verify(
     if method in CODE_CHANNELS:
         # **والرمزُ بنوعِ الحساب** (§D7): رمزُ الزبون لا يُثبت ملكيةَ حساب الراكب.
         # وإثباتُ Firebase أعلاه يُثبت الرقمَ وحده — حدٌّ مكتوبٌ (Q43) لا مُغلَق
-        await otp.verify(redis, phone, proof, account_kind=account_kind)
+        await otp.verify(
+            redis, phone, proof, account_kind=account_kind, session=session, country=country_for_phone(phone)
+        )
         return
 
     raise VerificationUnavailable()

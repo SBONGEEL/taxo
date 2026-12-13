@@ -31,7 +31,8 @@ import {
   Icon,
 } from "@/taxo2"; import { tr } from "@/lib/i18n";
 
-type Failure = { field: "phone" | null; message: string };
+/** `retryAfter`: **قفلُ التحقّق بالثواني** (١٣/١٢) — يُعرض عدّاً حيّاً في خطوة الرمز */
+type Failure = { field: "phone" | null; message: string; retryAfter?: number };
 
 export function LoginScreen() {
   const { signIn, biometry, signInWithBiometry, signInAsAnother } = useSession();
@@ -159,7 +160,11 @@ export function LoginScreen() {
         // **رمزٌ مرفوضٌ يبقى في خطوة الرمز**؛ وما عداه (لا حساب، موقوف) يعود إلى الرقم ويُقال تحته
         const codeError = caught.code === "invalid_otp" || caught.code === "rate_limited" || caught.field("field") === "verification_token";
         if (!codeError) setStep("phone");
-        setFailure({ field: codeError ? null : caught.field("field") === "phone" ? "phone" : null, message: caught.message });
+        setFailure({
+          field: codeError ? null : caught.field("field") === "phone" ? "phone" : null,
+          message: caught.message,
+          retryAfter: caught.status === 429 ? caught.retryAfter : undefined,
+        });
       } else {
         setFailure({ field: null, message: tr("تعذّر الدخول — أعد المحاولة") });
       }
@@ -202,6 +207,7 @@ export function LoginScreen() {
           total={2}
           submitLabel={tr("دخول")}
           outerError={failure?.field === null ? failure.message : null}
+          outerRetryAfter={failure?.field === null ? failure.retryAfter ?? null : null}
           busy={busy}
         />
         {offer ? (

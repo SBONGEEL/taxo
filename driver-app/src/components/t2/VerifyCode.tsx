@@ -63,6 +63,8 @@ interface Props {
   submitLabel?: string;
   /** خطأُ الخطوة التالية (إنشاءُ الحساب) — يُعرض هنا لأنها هي التي تُرى. */
   outerError?: string | null;
+  /** **قفلُ التحقّق بالثواني** (أمرُ المالك ١٣/١٢) — رموزٌ خاطئةٌ كثيرة: يُعرض العدُّ الحيّ («حاول بعد 04:59») بدل نصٍّ ثابت */
+  outerRetryAfter?: number | null;
   /** الطلبُ الذي يحمل الإثباتَ جارٍ. */
   busy?: boolean;
 }
@@ -78,6 +80,7 @@ export function VerifyCode({
   note,
   submitLabel = tr("تحقق"),
   outerError,
+  outerRetryAfter = null,
   busy = false,
 }: Props) {
   const { config } = useConfig();
@@ -86,6 +89,9 @@ export function VerifyCode({
   const [sending, setSending] = useState(true);
   const [checking, setChecking] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  // **القفلُ بعدٍّ حيّ** (أمرُ المالك ١٣/١٢): رفضٌ يحمل `retry_after` يُعرض «حاول بعد 04:59» يتناقص، ثمّ تعود «إعادة إرسال الرمز» وحدَها
+  const [locked, setLocked] = useState<"long" | "short" | null>(null);
+  const dismissedOuter = useRef<string | null>(null);
   const [channel, setChannel] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [fallback, setFallback] = useState<OtpChannel | null>(null);
@@ -122,7 +128,14 @@ export function VerifyCode({
         setSentTo(response.sent_to ?? null);
         setCooldown(response.resend_after ?? 60);
       } catch (caught) {
-        setError(caught instanceof ApiError || caught instanceof Error ? caught.message : tr("تعذّر إرسال رمز التحقق"));
+        const wait = caught instanceof ApiError && caught.status === 429 ? Math.ceil(caught.retryAfter ?? 0) : 0;
+        if (wait > 0) {
+          setCooldown(wait);
+          setLocked(wait > 60 ? "long" : "short");
+          setError(null);
+        } else {
+          setError(caught instanceof ApiError || caught instanceof Error ? caught.message : tr("تعذّر إرسال رمز التحقق"));
+        }
         // القناةُ التالية تأتي من الخلفية — وغيابُها يعني ألّا مخرجَ آخر، فلا يُرسم زرٌّ لا يعمل
         const next = caught instanceof ApiError ? caught.field("fallback_channel") : null;
         setFallback(next === "sms_otp" || next === "whatsapp_otp" ? next : null);
@@ -139,10 +152,26 @@ export function VerifyCode({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // قفلُ التحقّق من الشاشة (رموزٌ خاطئةٌ كثيرة) يبدأ العدَّ نفسَه
   useEffect(() => {
-    if (cooldown <= 0) return;
+    if (!outerRetryAfter || outerRetryAfter <= 0) return;
+    setCooldown(Math.ceil(outerRetryAfter));
+    setLocked(outerRetryAfter > 60 ? "long" : "short");
+    dismissedOuter.current = null;
+  }, [outerRetryAfter]);
+
+  useEffect(() => {
+    if (cooldown <= 0) {
+      // **انتهى القفل**: يُزال نصُّه، ونصُّ الشاشة الثابتُ معه، فتبقى «إعادة إرسال الرمز» وحدَها
+      if (locked) {
+        setLocked(null);
+        dismissedOuter.current = outerError ?? null;
+      }
+      return;
+    }
     const timer = window.setTimeout(() => setCooldown((value) => value - 1), 1_000);
     return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cooldown]);
 
   // **يُرسل وحدَه حين يكتمل** (الأمرُ الثالثَ عشر: لا زرَّ تحت لوحة الأرقام في المرجع) — مرّةً لكلِّ رمزٍ مكتمل، فخطأٌ لا يعيد الإرسالَ نفسَه
@@ -176,7 +205,14 @@ export function VerifyCode({
     }
   }
 
-  const shown = error ?? outerError ?? null;
+  const lockText =
+    locked && cooldown > 0
+      ? locked === "long"
+        ? tr("محاولات كثيرة — حاول بعد {0}", { 0: clock(cooldown) })
+        : tr("يمكنك طلب رمز جديد بعد {0}", { 0: clock(cooldown) })
+      : null;
+  const outer = outerError && outerError !== dismissedOuter.current && !lockText ? outerError : null;
+  const shown = lockText ?? error ?? outer ?? null;
 
   return (
     <>

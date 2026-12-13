@@ -151,8 +151,10 @@ async def test_the_registration_cap_is_not_bought_by_waiting(
         await _request(session_factory, JO_PHONE)
     assert "التسجيل" in caught.value.message
 
-    # **وإنشاءُ الحساب يمحوه** — لأن موضوعَه زال: التسجيلُ وقع
+    # **وإنشاءُ الحساب يمحوه** — لأن موضوعَه زال: التسجيلُ وقع. **والرفضُ قفل درجةٍ على السلّم** (١٣/١٢)،
+    # فيُمحى القفلُ كأن مدّتَه انقضت
     await otp_limits.clear_for_registration(redis, JO_PHONE)
+    await redis.delete(otp_limits.LOCK_KEY.format(phone=JO_PHONE))
     await _request(session_factory, JO_PHONE)
 
 

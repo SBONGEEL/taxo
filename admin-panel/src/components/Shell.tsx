@@ -236,6 +236,8 @@ export const GROUPS: NavGroup[] = [
       { label: "سجل التدقيق", icon: "history", to: "/audit" },
       { label: "الأمان", icon: "shield", to: "/security" },
       { label: "أجهزة الموظّفين", icon: "smartphone", to: "/staff-devices", permission: SECURITY_MANAGE },
+      // **«الأرقام المقفلة»** (أمرُ المالك ١٣/١٢) — كلُّ الطاقم يرى بنطاق دوله، والفكُّ بصلاحيّةٍ يفرضها الخادم
+      { label: "الأرقام المقفلة", icon: "lock", to: "/otp-locks" },
       { label: "تطبيق المشرف", icon: "download", to: "/admin-app" },
     ],
   },

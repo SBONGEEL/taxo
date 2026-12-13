@@ -28,7 +28,7 @@ final class AdminChannels {
      *  بصوت المنبّه (يتبع مستوى المنبّه لا الإشعار) ويتكرّر حتى يُلمس. <b>يُختار بنوع الإشعار هنا</b>، فلا تغييرَ في الخادم. */
     static final String URGENT = "taxo.admin.urgent";
     private static final java.util.Set<String> URGENT_KINDS = new java.util.HashSet<>(java.util.Arrays.asList(
-            "payment_failed", "gateway_down", "emergency", "service_down", "otp_channel_switch", "whatsapp_engine_down"));
+            "payment_failed", "gateway_down", "emergency", "service_down", "otp_channel_switch", "whatsapp_engine_down", "otp_locks_burst"));
 
     static boolean urgent(String kind) {
         return kind != null && URGENT_KINDS.contains(kind);

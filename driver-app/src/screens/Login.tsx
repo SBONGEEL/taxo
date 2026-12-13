@@ -44,7 +44,8 @@ import {
 
 import "@/components/t2/captain-auth.css"; import { tr } from "@/lib/i18n";
 
-type Failure = { field: "phone" | null; message: string };
+/** `retryAfter`: **قفلُ التحقّق بالثواني** (١٣/١٢) — يُعرض عدّاً حيّاً في خطوة الرمز */
+type Failure = { field: "phone" | null; message: string; retryAfter?: number };
 
 export function LoginScreen() {
   const navigate = useNavigate();
@@ -173,7 +174,11 @@ export function LoginScreen() {
         // **رمزٌ مرفوضٌ يبقى في خطوة الرمز** ويُقال فوق الخانات؛ وما عداه (لا حساب، موقوف) يعود إلى الرقم ويُقال تحته
         const codeError = caught.code === "invalid_otp" || caught.code === "rate_limited" || caught.field("field") === "verification_token";
         if (!codeError) setStep("phone");
-        setFailure({ field: codeError ? null : caught.field("field") === "phone" ? "phone" : null, message: caught.message });
+        setFailure({
+          field: codeError ? null : caught.field("field") === "phone" ? "phone" : null,
+          message: caught.message,
+          retryAfter: caught.status === 429 ? caught.retryAfter : undefined,
+        });
       } else {
         setFailure({ field: null, message: tr("تعذّر تسجيل الدخول — أعد المحاولة") });
       }
@@ -220,6 +225,7 @@ export function LoginScreen() {
             onBack={() => setStep("phone")}
             note={tr("رمزٌ لمرّةٍ واحدة — وتبقى داخلاً حتى تخرج بنفسك.")}
             outerError={failure?.field === null ? failure.message : null}
+            outerRetryAfter={failure?.field === null ? failure.retryAfter ?? null : null}
             busy={busy}
           />
           {offer ? (

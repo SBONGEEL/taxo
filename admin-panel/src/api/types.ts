@@ -2182,6 +2182,32 @@ export interface OtpSetting {
   lockout_minutes: number;
   resend_base_seconds: number;
   resend_max_seconds: number;
+  /** **سلّمُ القفل بالدقائق** (أمرُ المالك ١٣/١٢) — كلُّ سقفٍ يُبلَغ يقفل الرقمَ الدرجةَ التالية؛ افتراضُه ١ ⇐ ٥ ⇐ ١٥ ⇐ ٣٠ ⇐ ٦٠ */
+  lock_ladder_minutes: number[];
+}
+
+/** سطرٌ في **«الأرقام المقفلة»** (أمرُ المالك ١٣/١٢) — **الرقمُ مقنَّعٌ دائماً**، والفكُّ بمعرّف السطر لا بالرقم */
+export interface OtpLock {
+  id: string;
+  phone_masked: string;
+  country_code: CountryCode | null;
+  level: number;
+  minutes: number;
+  reason: string;
+  reason_label: string;
+  locked_at: string;
+  until: string;
+  active: boolean;
+  remaining_seconds: number;
+  unlocked_by: string | null;
+  unlocked_at: string | null;
+}
+
+export interface OtpLocks {
+  active: OtpLock[];
+  recent: OtpLock[];
+  /** من يملك «فكّ القفل» — الزرُّ له وحدَه، والخلفيّةُ تفرضه */
+  can_unlock: boolean;
 }
 
 /** أرقامٌ بلغت سقفاً اليوم — **رؤيةٌ لا منع**: تكرارٌ مشبوهٌ يُرى قبل أن يحرق

@@ -175,6 +175,8 @@ import type {
   NotificationSetting,
   OfferGrant,
   OtpExhausted,
+  OtpLock,
+  OtpLocks,
   OtpSetting,
   OtpTemplate,
   OtpTemplates,
@@ -1468,6 +1470,13 @@ export const updateOtpSettings = (
 ) => api.patch<OtpSetting>(`/admin/settings/otp/${country}`, payload);
 
 /** من استنفد اليوم — قائمةٌ تُقرأ ولا يُبنى عليها منع. */
+/** **«الأرقام المقفلة»** (أمرُ المالك ١٣/١٢) — المقفلةُ الآن وآخرَ ٢٤ ساعة، بنطاق دول الموظّف */
+export const listOtpLocks = () => api.get<OtpLocks>("/admin/settings/otp/locks");
+
+/** **«فكّ القفل»** — صلاحيّةٌ وتأكيدٌ صريحٌ وقيدٌ في سجلّ التدقيق */
+export const unlockOtpLock = (id: string) =>
+  api.post<OtpLock>(`/admin/settings/otp/locks/${encodeURIComponent(id)}/unlock`, { confirm: true });
+
 export const listOtpExhausted = () =>
   api.get<OtpExhausted>("/admin/settings/otp/exhausted");
 

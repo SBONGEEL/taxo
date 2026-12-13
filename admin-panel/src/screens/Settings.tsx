@@ -3848,7 +3848,17 @@ function OtpForm({
   const [perWindow, setPerWindow] = useState(String(row.max_per_window));
   const [perDay, setPerDay] = useState(String(row.max_per_day));
   const [perSignup, setPerSignup] = useState(String(row.max_per_registration));
-  const [lockout, setLockout] = useState(row.lockout_minutes);
+  // **«الانتظار بعد الاستنفاد» حلّ محلَّه سلّمُ القفل** (أمرُ المالك ١٣/١٢) — الخلفيّةُ لم تعد تقرؤه، فقيمتُه تُرسل كما قُرئت (لا هدم)
+  const lockout = row.lockout_minutes;
+  const [ladder, setLadder] = useState<string[]>(
+    (row.lock_ladder_minutes?.length ? row.lock_ladder_minutes : [1, 5, 15, 30, 60]).map(String),
+  );
+  const ladderNumbers = ladder.map((step) => Number(step));
+  const ladderProblem = ladderNumbers.some((n) => !Number.isInteger(n) || n < 1 || n > 60)
+    ? "كلُّ درجةٍ من 1 إلى 60 دقيقة"
+    : ladderNumbers.some((n, i) => i > 0 && n < ladderNumbers[i - 1])
+      ? "الدرجاتُ لا تنزل — كلُّ درجةٍ مثلُ ما قبلها أو أطول"
+      : null;
   const resendBase = row.resend_base_seconds;
   const resendMax = row.resend_max_seconds;
   const [busy, setBusy] = useState(false);
@@ -3893,27 +3903,63 @@ function OtpForm({
           disabled={disabled}
           onChange={(event) => setPerSignup(digits(event.target.value))}
         />
-        <DurationField
-          name="lockout_minutes"
-          label="الانتظار بعد الاستنفاد"
-          wire="minute"
-          value={lockout}
-          disabled={disabled}
-          onChange={setLockout}
-        />
       </div>
+      {/* **سلّمُ القفل** (أمرُ المالك ١٣/١٢): كلُّ سقفٍ يُبلَغ يقفل الرقمَ الدرجةَ التالية، ويُصفَّر بدخولٍ ناجحٍ أو ٢٤ ساعةً بلا قفل */}
+      <fieldset className="mt-14" data-testid="otp-lock-ladder">
+        <legend className="text-12 font-bold text-ink">سلّمُ القفل (بالدقائق)</legend>
+        <div className="mt-6 flex flex-wrap items-end gap-8">
+          {ladder.map((step, index) => (
+            <div key={index} className="w-[84px]">
+              <Field
+                name={`lock_ladder_${index + 1}`}
+                label={`الدرجة ${index + 1}`}
+                dir="ltr"
+                inputMode="numeric"
+                value={step}
+                disabled={disabled}
+                onChange={(event) =>
+                  setLadder(ladder.map((old, i) => (i === index ? digits(event.target.value) : old)))
+                }
+              />
+            </div>
+          ))}
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={disabled || ladder.length >= 10}
+            onClick={() => setLadder([...ladder, ladder[ladder.length - 1] ?? "60"])}
+          >
+            + درجة
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={disabled || ladder.length <= 1}
+            onClick={() => setLadder(ladder.slice(0, -1))}
+          >
+            − درجة
+          </Button>
+        </div>
+        {ladderProblem ? <p className="mt-6 text-11 text-danger">{ladderProblem}</p> : null}
+      </fieldset>
+      <p className="mt-6 text-11 leading-note text-muted">
+        كلُّ سقفٍ يُبلَغ (رموزٌ خاطئة، أو طلباتٌ كثيرة) يقفل الرقمَ الدرجةَ التالية ({ladder.filter(Boolean).join(" ⇐ ")} دقيقة)، وآخرُ درجةٍ هي
+        الأقصى لا تُتجاوز. ويُصفَّر السلّمُ بدخولٍ ناجحٍ أو بعد 24 ساعةً بلا قفل.{" "}
+        <b className="text-ink">والإرسالُ الذي يفشل من جهتنا لا يُحسب على المستخدم.</b> والمقفلون
+        الآن في صفحة «الأرقام المقفلة».
+      </p>
       {/* **مهلةُ الإعادة ستّون ثانيةً ثابتة** (أمرُ المالك ٢٠٢٦-١٢-٠٩ التاسع/E ١٤، SPEC §١٥٤) — حقلاها أُزيلا لأن الخلفيّةَ لم تعد
           تقرؤهما: حقلٌ يُحفظ ولا يغيّر شيئاً يُرى عاملاً وهو ليس كذلك. وقيمتاهما في الصفّ تُرسلان كما قُرئتا (لا هدم) */}
       <p className="mt-6 text-11 leading-note text-muted">
         مهلةُ إعادة الرمز <b className="text-ink">60 ثانية في كلِّ مرّة</b>، في التطبيقين وكلِّ القنوات، وصلاحيّةُ الرمز 5 دقائق.
-        وما فوقها من حدودٍ (النافذة واليوم والتسجيل والانتظار بعد الاستنفاد) يُضبط هنا لكلِّ دولة.
+        وما فوقها من حدودٍ (النافذة واليوم والتسجيل وسلّمُ القفل) يُضبط هنا لكلِّ دولة.
       </p>
       <Button
         className="mt-14"
         size="sm"
         // `window_minutes` ge=1 و`resend_base_seconds` ge=5 — والصفرُ مرفوضٌ
         // في الطرفين (`schemas/settings.py`)
-        disabled={disabled || windowMinutes === 0 || resendBase === 0}
+        disabled={disabled || windowMinutes === 0 || resendBase === 0 || ladderProblem !== null}
         loading={busy}
         onClick={() => {
           setBusy(true);
@@ -3925,6 +3971,7 @@ function OtpForm({
             lockout_minutes: lockout,
             resend_base_seconds: resendBase,
             resend_max_seconds: resendMax,
+            lock_ladder_minutes: ladderNumbers,
           })
             .then(() => onSaved("حُفظت السقوف — تسري على الطلب التالي في الحال"))
             .catch((caught) =>

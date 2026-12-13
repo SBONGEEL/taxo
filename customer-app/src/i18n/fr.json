@@ -1937,6 +1937,8 @@
   "قم برفع المستندات المطلوبة لإكمال عملية التحقق": "Envoyez les documents requis pour terminer la vérification",
   "جارٍ إرسال الرمز…": "Envoi du code…",
   "إعادة الإرسال خلال": "Renvoyer dans",
+  "محاولات كثيرة — حاول بعد {0}": "Trop de tentatives — réessayez dans {0}",
+  "يمكنك طلب رمز جديد بعد {0}": "Vous pourrez demander un nouveau code dans {0}",
   "إنشاء حساب كابتن — الخطوة {0} من {1}: {2}": "Création du compte chauffeur — étape {0} sur {1} : {2}",
   "أدخل رقم هاتفك لتسجيل الدخول": "Saisissez votre numéro pour vous connecter",
   "مشوارك أقرب ممّا تظن —": "Votre trajet est plus proche que vous ne le pensez —",
