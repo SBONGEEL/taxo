@@ -51,7 +51,11 @@ async def save_my_preferences(payload: TripPreferencesIn, rider: RiderUser, sess
 async def admin_list(
     _staff: StaffUser, session: DbSession, country_code: CountryCode = Query(...)
 ) -> list[AdminTripPreferenceOut]:
-    options = await trip_preferences.options_for(session, country_code, enabled_only=False)
+    return _admin_view(await trip_preferences.options_for(session, country_code, enabled_only=False))
+
+
+def _admin_view(options) -> list[AdminTripPreferenceOut]:
+    """**بانٍ واحدٌ لبابَي القراءة والحفظ** (`test_two_doors`): القائمةُ كما يعيدها `options_for`، بلا حقلٍ يُحسب في بابٍ دون الآخر."""
     return [AdminTripPreferenceOut(**option.__dict__) for option in options]
 
 
@@ -104,4 +108,4 @@ async def admin_save(
         changes={"options": {"before": [o.__dict__ for o in before], "after": [o.__dict__ for o in after]}},
     )
     await session.commit()
-    return [AdminTripPreferenceOut(**option.__dict__) for option in after]
+    return _admin_view(after)
