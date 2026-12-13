@@ -17,8 +17,9 @@ H=taxo@169.58.207.123
 SSH=/c/Windows/System32/OpenSSH/ssh.exe
 O=(-i "$HOME/.ssh/taxo-contabo" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=15)
 F="--env-file .env -f docker-compose.yml -f docker-compose.prod-tunnel.yml"
-REPO=//wsl.localhost/Ubuntu-24.04/home/loly3/prj/TAXO-rd-dz
-WREPO=/home/loly3/prj/TAXO-rd-dz
+TREE="${STRESS_TREE:-TAXO-rd-dz}"   # شجرةُ الأدوات في WSL — `STRESS_TREE=TAXO-load` لاختبار ١٣/١٢
+REPO=//wsl.localhost/Ubuntu-24.04/home/loly3/prj/$TREE
+WREPO=/home/loly3/prj/$TREE
 OUT=/d/taxo-stress/$RUN
 WOUT=/mnt/d/taxo-stress/$RUN
 mkdir -p "$OUT"
@@ -87,8 +88,8 @@ Q
   remote "echo whatsapp_gateway_send_events \$(docker logs --since $SINCE taxo-whatsapp-gateway 2>&1 | grep -ciE '\"msg\":\"[^\"]*(send|sent|relay)'); echo backend_whatsapp_posts \$(docker logs --since $SINCE taxo-backend 2>&1 | grep -ciE 'POST http://whatsapp-gateway'); echo worker_whatsapp_posts \$(docker logs --since $SINCE taxo-worker 2>&1 | grep -ciE 'POST http://whatsapp-gateway')"
   ;;
 provision)
-  C="$2"; R="$3"; N="$4"
-  remote "cd ~/taxo && docker compose $F run --rm --no-deps -T --user \$(id -u):\$(id -g) -v /home/taxo/secrets:/out backend python -m scripts.stress_provision --captains $C --riders $R --tokens-file /out/stress-tokens-$RUN-$N.json --apply" | tail -2
+  C="$2"; R="$3"; N="$4"; S="${5:-0}"
+  remote "cd ~/taxo && docker compose $F run --rm --no-deps -T --user \$(id -u):\$(id -g) -v /home/taxo/secrets:/out backend python -m scripts.stress_provision --captains $C --riders $R --staff $S --tokens-file /out/stress-tokens-$RUN-$N.json --apply" | tail -2
   remote "cat /home/taxo/secrets/stress-tokens-$RUN-$N.json" > "$OUT/tokens-$N.json"
   chmod 600 "$OUT/tokens-$N.json" 2>/dev/null
   wsl bash -c "mkdir -p ~/stress-prod && chmod 700 ~/stress-prod && cp '$WOUT/tokens-$N.json' ~/stress-prod/$RUN-$N.json && chmod 600 ~/stress-prod/$RUN-$N.json && rm -f '$WOUT/tokens-$N.json'"
@@ -138,12 +139,22 @@ asyncio.run(m())
 stage)
   NAME="$2"; STAGE="$3"; MIN="$4"; PROTO="$5"; N="$6"; SHARDS="${SHARDS:-6}"
   SECS=$(awk -v m="$MIN" 'BEGIN{print int(m*60 + 330)}')
+  [ -e "$OUT/STOP" ] && { echo "✗ ملفُّ الإيقاف قائمٌ من قبل: $(cat "$OUT/STOP")"; exit 1; }
   pace; "$SSH" "${O[@]}" "$H" "bash -s $SECS 10" < "$REPO/tools/stress/monitor_remote.sh" > "$OUT/$NAME.monitor.csv" 2>&1 &
   MON=$!
+  # **الحارسُ الحيّ** (أمرُ المالك ١٣/١٢): سطرُ «STOP» من المراقب — نشاطٌ حقيقيّ، معالجٌ أو ذاكرةٌ أو قاعدةٌ قرب حدّها — **يُنشئ ملفَّ
+  # الإيقاف فتقف الشظايا كلُّها في خمس ثوانٍ**، ولا يُنتظر آخرُ الدرجة
+  ( while kill -0 "$MON" 2>/dev/null; do
+      line=$(grep -m1 '^STOP' "$OUT/$NAME.monitor.csv" 2>/dev/null)
+      if [ -n "$line" ]; then [ -e "$OUT/STOP" ] || echo "monitor: $line" > "$OUT/STOP"; break; fi
+      sleep 3
+    done ) &
+  WATCH=$!
   wsl bash -c "ulimit -n 65536; cd $WREPO && ~/stress-venv/bin/python tools/stress/loadgen.py --tokens ~/stress-prod/$RUN-$N.json --stage $STAGE --minutes $MIN \
-    --out $WOUT/$NAME.json --shards $SHARDS --protocol $PROTO > $WOUT/$NAME.log 2>&1"
+    --out $WOUT/$NAME.json --shards $SHARDS --protocol $PROTO --stop-file $WOUT/STOP > $WOUT/$NAME.log 2>&1"
   echo "· المولّد انتهى ($?)"
-  kill "$MON" 2>/dev/null; wait "$MON" 2>/dev/null
+  kill "$MON" "$WATCH" 2>/dev/null; wait "$MON" 2>/dev/null
+  [ -e "$OUT/STOP" ] && echo "· ⛔ وقف: $(cat "$OUT/STOP")"
   "$0" check "$NAME"
   ;;
 check)
@@ -154,7 +165,27 @@ check)
   grep -h '^STOP' "$OUT/$NAME.monitor.csv" | head -3 | sed 's/^/· ⛔ /'
   "$0" counters > "$OUT/counters_$NAME.txt"; cat "$OUT/counters_$NAME.txt"
   ;;
+real)
+  # **قبل البدء**: لا رحلةَ حقيقيّةً نشطةً ولا طلبَ في الدقيقتين الأخيرتين — عددٌ لا هويّة
+  cat > "$OUT/.real.sql" <<'Q'
+BEGIN TRANSACTION READ ONLY;
+SELECT 'real_activity', count(*) FROM rides r JOIN users u ON u.id = r.rider_id LEFT JOIN drivers d ON d.id = r.driver_id LEFT JOIN users du ON du.id = d.user_id WHERE (NOT u.is_test OR (du.id IS NOT NULL AND NOT du.is_test)) AND (r.status::text IN ('requested','searching','accepted','arrived','in_progress','at_stop') OR r.created_at > now() - interval '2 minutes');
+SELECT 'real_captains_online', count(*) FROM drivers d JOIN users u ON u.id = d.user_id WHERE NOT u.is_test AND d.is_online;
+SELECT 'stress_captains_online', count(*) FROM drivers d JOIN users u ON u.id = d.user_id WHERE u.phone LIKE '+962719%' AND d.is_online;
+ROLLBACK;
+Q
+  sql "$OUT/.real.sql" | grep '|' | tr '|' ' '
+  ;;
+suspend)
+  # **طاقمُ الحمل يُوقَف ولا يُحذف** (أمرُ المالك ١٣/١٢)
+  remote "cd ~/taxo && docker compose $F run --rm --no-deps -T backend python -m scripts.stress_provision --suspend-staff --apply" | tail -1
+  ;;
+testrows)
+  # **صفوفُ الاختبار لكلِّ جدول — معاينةٌ لا حذف** (لا تُحذف حتى يأذن المالك)
+  remote "cd ~/taxo && docker compose $F run --rm --no-deps -T backend python -m scripts.stress_cleanup" | tail -60
+  ;;
 cleanup)
+  [ "${OWNER_APPROVED_DELETE:-0}" = 1 ] || { echo "✗ الحذفُ بإذن المالك وحدَه (أمرُ ١٣/١٢) — OWNER_APPROVED_DELETE=1 بعد كلمته"; exit 1; }
   # **`KEEP_LEDGER=1` بقرارٍ صريح** — قيدُ دفترٍ لحساب اختبارٍ لا يُحذف أبداً، فيبقى هو وما يشير إليه وحدَه (`stress_cleanup --keep-ledger`)؛
   # وبدونه يقف التنظيفُ إن وجد قيداً، كما بُني
   remote "cd ~/taxo && docker compose $F run --rm --no-deps -T backend python -m scripts.stress_cleanup --apply ${KEEP_LEDGER:+--keep-ledger}" | tail -25

@@ -68,7 +68,7 @@ async def test_the_whole_cycle_leaves_every_existing_row_as_it_was(
     monkeypatch.setattr(provision_test_accounts, "_EPHEMERAL_ROOTS", ())
     tokens = tmp_path / "stress-tokens.json"
     result = await stress_provision.provision(captains=2, riders=2, tokens_file=tokens, write=True, session_factory=session_factory)
-    assert result == {"captains": 2, "riders": 2, "tokens": 4}
+    assert result == {"captains": 2, "riders": 2, "staff": 0, "tokens": 4}
     rows = json.loads(tokens.read_text(encoding="utf-8"))
     captains = [_who(r) for r in rows if r["role"] == "driver"]
     riders = [_who(r) for r in rows if r["role"] == "rider"]
@@ -166,3 +166,39 @@ async def test_a_ledger_row_of_a_stress_account_stays_with_what_it_points_to_and
     assert changed == [], f"تغيّر ما لم يكن للاختبار: {changed}"
     for table in kept_tables & set(before):
         assert after[table]["rows"] == before[table]["rows"] + result["kept"][table], table
+
+
+async def test_load_staff_reads_the_panel_of_jordan_only_and_is_suspended_after(
+    client: AsyncClient, session_factory, jordan_settings: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """**طاقمُ الحمل** (أمرُ المالك ٢٠٢٦-١٢-١٣): دعمٌ موسومٌ في النطاق المحجوز، **يقرأ لوحةَ الأردن ولا يكتب ولا يرى غيرَها**،
+    بلا صفِّ دخول — **ويُوقَف بعد الاختبار فلا تعمل جلستُه، ولا يُحذف**."""
+    from app.models.admin_credential import AdminCredential
+    from app.services import permissions, stress
+
+    monkeypatch.setattr(provision_test_accounts, "_EPHEMERAL_ROOTS", ())
+    tokens = tmp_path / "stress-staff.json"
+    result = await stress_provision.provision(captains=0, riders=0, staff=1, tokens_file=tokens, write=True,
+                                              session_factory=session_factory)
+    assert result == {"captains": 0, "riders": 0, "staff": 1, "tokens": 1}
+    (row,) = json.loads(tokens.read_text(encoding="utf-8"))
+    assert row["role"] == "staff"
+    headers = {"Authorization": f"Bearer {row['access']}"}
+    async with session_factory() as session:
+        user = await session.get(User, uuid.UUID(row["user_id"]))
+        assert stress.is_stress_account(user) and user.phone.startswith("+9627199")
+        assert set(await permissions.for_user(session, user)) == set(stress_provision.STAFF_PERMISSIONS)
+        assert await session.scalar(select(func.count()).select_from(AdminCredential).where(AdminCredential.user_id == user.id)) == 0
+
+    assert (await client.get("/admin/stats/overview?country_code=JO", headers=headers)).status_code == 200
+    assert (await client.get("/admin/stats/overview?country_code=LY", headers=headers)).status_code == 403
+
+    # **وتزايديّ**: تشغيلٌ ثانٍ لا يُنشئ طاقماً آخر
+    again = await stress_provision.provision(captains=0, riders=0, staff=1, tokens_file=None, write=True,
+                                             session_factory=session_factory)
+    assert again["staff"] == 0
+
+    assert await stress_provision.suspend_staff(write=True, session_factory=session_factory) == 1
+    assert (await client.get("/admin/stats/overview?country_code=JO", headers=headers)).status_code in (401, 403)
+    async with session_factory() as session:
+        assert (await session.get(User, uuid.UUID(row["user_id"]))).is_blocked is True

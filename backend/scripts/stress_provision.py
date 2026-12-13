@@ -31,8 +31,10 @@ from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 from app.core.db import SessionLocal  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
+from app.models.admin_permission import AdminPermissionGrant  # noqa: E402
 from app.models.driver import Driver, DriverDocument, required_document_types  # noqa: E402
 from app.models.enums import (  # noqa: E402
+    AdminPermission,
     CountryCode,
     DocumentReviewStatus,
     PaymentMethod,
@@ -41,6 +43,7 @@ from app.models.enums import (  # noqa: E402
 )
 from app.models.subscription import SubscriptionPlan  # noqa: E402
 from app.models.user import User  # noqa: E402
+from app.models.user_role_grant import UserRoleGrant  # noqa: E402
 from app.models.vehicle import Vehicle  # noqa: E402
 from app.schemas.auth import RegisterRequest  # noqa: E402
 from app.services import drivers as drivers_service  # noqa: E402
@@ -53,14 +56,52 @@ from scripts.provision_test_accounts import ProvisionRefused, _check_secrets_pat
 COUNTRY = CountryCode.JO
 CAPTAIN_BASE = "0"
 RIDER_BASE = "5"
+#: **طاقمُ الحمل** (أمرُ المالك ٢٠٢٦-١٢-١٣: «اللوحةُ وتطبيقُ المشرف مفتوحان معاً») — دعمٌ **بالقراءة وحدَها** في الأردن، رقمُه
+#: `+9627199nnnnn`، موسومٌ بالتجربة، **بلا كلمةٍ ولا اسمِ مستخدم**: جلستُه تُصدَر هنا، **ويُوقَف بعد الاختبار ولا يُحذف** (`--suspend-staff`)
+STAFF_BASE = "9"
+STAFF_PERMISSIONS = frozenset({AdminPermission.READ_ONLY, AdminPermission.COUNTRY_JO})
 REFERENCE = "اختبارُ حمل — لا مال (SPEC §٧٥)"
 REVIEW_NOTE = "اختبارُ حمل — حسابٌ موسومٌ يُحذف بعده (SPEC §٧٥)"
 BATCH = 50
 
 
 def phone_of(role: UserRole, index: int) -> str:
-    base = CAPTAIN_BASE if role is UserRole.DRIVER else RIDER_BASE
+    base = {UserRole.DRIVER: CAPTAIN_BASE, UserRole.SUPPORT: STAFF_BASE}.get(role, RIDER_BASE)
     return f"{stress.STRESS_PHONE_PREFIX}{base}{index:05d}"
+
+
+async def _create_staff(session: AsyncSession, index: int, password_hash: str) -> User:
+    """**دعمٌ بالقراءة وحدَها** — صفُّ مستخدمٍ وصفُّ دورٍ وصلاحيّتان، **ولا صفَّ دخول** (`admin_credentials`): لا يُدخَل إليه من اللوحة أبداً."""
+    user = User(
+        phone=phone_of(UserRole.SUPPORT, index),
+        name=f"حمل طاقم {index}",
+        role=UserRole.SUPPORT,
+        country_code=COUNTRY,
+        password_hash=password_hash,
+        phone_verified_at=datetime.now(UTC),
+        is_test=True,
+        role_grants=[UserRoleGrant(role=UserRole.SUPPORT)],
+    )
+    session.add(user)
+    await session.flush()
+    for permission in sorted(STAFF_PERMISSIONS, key=lambda p: p.value):
+        session.add(AdminPermissionGrant(user_id=user.id, permission=permission, granted_by=None))
+    await session.flush()
+    return user
+
+
+async def suspend_staff(*, write: bool, session_factory=SessionLocal) -> int:
+    """**إيقافُ طاقم الحمل بعد الاختبار** (`is_blocked`) — تعليقٌ لا حذف، **ولحسابات النطاق المحجوز الموسومة وحدَها**."""
+    prefix = f"{stress.STRESS_PHONE_PREFIX}{STAFF_BASE}"
+    async with session_factory() as session:
+        rows = list(await session.scalars(select(User).where(User.phone.like(f"{prefix}%"), User.is_test.is_(True))))
+        for user in rows:
+            user.is_blocked = True
+        if write:
+            await session.commit()
+        else:
+            await session.rollback()
+    return len(rows)
 
 
 async def _plan(session: AsyncSession) -> SubscriptionPlan:
@@ -126,27 +167,39 @@ def _write_tokens(path: Path, rows: list[dict]) -> None:
         json.dump(rows, handle)
 
 
-async def provision(*, captains: int, riders: int, tokens_file: Path | None, write: bool, session_factory=SessionLocal) -> dict:
+async def provision(
+    *, captains: int, riders: int, tokens_file: Path | None, write: bool, staff: int = 0, session_factory=SessionLocal
+) -> dict:
     if tokens_file is not None:
         _check_secrets_path(tokens_file)
     # **كلمةٌ لا يعرفها أحد** — بصمةُ سرٍّ يُرمى، واحدةٌ للجميع (بصمةٌ لكلِّ حسابٍ آلافُ الثواني بلا فائدة)
     password_hash = hash_password(secrets.token_urlsafe(32))
-    created = {"captains": 0, "riders": 0}
+    created = {"captains": 0, "riders": 0, "staff": 0}
+    bucket = {UserRole.DRIVER: "captains", UserRole.RIDER: "riders", UserRole.SUPPORT: "staff"}
     rows: list[dict] = []
     async with session_factory() as session:
-        plan = await _plan(session)
-        for role, count in ((UserRole.DRIVER, captains), (UserRole.RIDER, riders)):
+        plan = await _plan(session) if captains else None  # **الخطّةُ للكباتن وحدَهم** — طاقمٌ وحدَه لا يحتاجها
+        for role, count in ((UserRole.DRIVER, captains), (UserRole.RIDER, riders), (UserRole.SUPPORT, staff)):
             for index in range(1, count + 1):
                 phone = phone_of(role, index)
                 user = await session.scalar(select(User).where(User.phone == phone))
                 if user is None:
-                    user = await _create(session, role, index, password_hash)
+                    if role is UserRole.SUPPORT:
+                        user = await _create_staff(session, index, password_hash)
+                    else:
+                        user = await _create(session, role, index, password_hash)
                     if role is UserRole.DRIVER:
+                        assert plan is not None  # الكباتنُ يُطلبون ⇒ الخطّةُ قُرئت
                         await _make_captain(session, user, index, plan)
-                    created["captains" if role is UserRole.DRIVER else "riders"] += 1
+                    created[bucket[role]] += 1
                 elif not stress.is_stress_account(user):
                     raise ProvisionRefused(f"رقمٌ في النطاق المحجوز لحسابٍ غيرِ موسوم (…{phone[-4:]}) — يُوقَف ولا يُمسّ")
+                elif user.is_blocked:
+                    raise ProvisionRefused(f"حسابُ حملٍ موقوف (…{phone[-4:]}) — لا تُصدَر له جلسة")
                 driver_id = None
+                if role is UserRole.SUPPORT:
+                    rows.append({"role": "staff", "i": index, "user_id": str(user.id), "driver_id": None, "user": user})
+                    continue
                 if role is UserRole.DRIVER:
                     driver_id = await session.scalar(select(Driver.id).where(Driver.user_id == user.id))
                 rows.append({"role": role.value, "i": index, "user_id": str(user.id),
@@ -169,18 +222,26 @@ async def provision(*, captains: int, riders: int, tokens_file: Path | None, wri
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="حساباتُ اختبار الحمل (SPEC §٧٥)")
-    parser.add_argument("--captains", type=int, required=True)
-    parser.add_argument("--riders", type=int, required=True)
+    parser.add_argument("--captains", type=int, default=0)
+    parser.add_argument("--riders", type=int, default=0)
+    parser.add_argument("--staff", type=int, default=0, help="طاقمُ حملٍ بالقراءة وحدَها (دعمٌ في الأردن)")
+    parser.add_argument("--suspend-staff", action="store_true", help="إيقافُ طاقم الحمل بعد الاختبار — تعليقٌ لا حذف")
     parser.add_argument("--tokens-file", type=Path)
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
+    suffix = "" if args.apply else " (معاينة — لم يُكتب شيء)"
+    if args.suspend_staff:
+        count = asyncio.run(suspend_staff(write=args.apply))
+        print(f"✓ أُوقف {count} من طاقم الحمل{suffix}")
+        return 0
     try:
-        result = asyncio.run(provision(captains=args.captains, riders=args.riders, tokens_file=args.tokens_file, write=args.apply))
+        result = asyncio.run(provision(captains=args.captains, riders=args.riders, staff=args.staff,
+                                       tokens_file=args.tokens_file, write=args.apply))
     except ProvisionRefused as exc:
         print(f"✗ {exc}")
         return 1
-    print(f"✓ أُنشئ {result['captains']} كابتناً و{result['riders']} راكباً · جلساتٌ: {result['tokens']}"
-          + ("" if args.apply else " (معاينة — لم يُكتب شيء)"))
+    print(f"✓ أُنشئ {result['captains']} كابتناً و{result['riders']} راكباً و{result['staff']} من الطاقم · جلساتٌ: {result['tokens']}"
+          + suffix)
     return 0
 
 

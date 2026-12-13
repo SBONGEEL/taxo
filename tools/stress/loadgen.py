@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import collections
 import contextlib
 import json
 import math
@@ -61,6 +62,15 @@ WAIT_SECONDS = 5           # انتظارُ الراكب بعد «وصلت»
 TRIP_SECONDS = 40          # الرحلة
 LOST_AFTER_SECONDS = 120   # طلبٌ بلا عرضٍ ولا جوابٍ في دقيقتين ضائع
 REFRESH_EVERY_SECONDS = 20 * 60
+#: **ما يكتبه الراكبُ في البحث** (اختبارُ الحِمل الثاني ١٣/١٢) — حرفان ثمّ ثلاثةٌ ثمّ الكلمة، كما يُرسل التطبيقُ مع الكتابة
+SEARCH_WORDS = ["مستشفى", "مول", "جامعة", "دوار", "مطعم", "صيدلية", "مسجد", "فندق"]
+TRACK_EVERY_SECONDS = 10   # تتبّعُ الراكب لرحلته (`GET /rides/{id}`)
+PANEL_EVERY = {"overview": 30, "rides": 15, "live_map": 60, "emergencies": 10}  # ثوانٍ — كما تستطلع اللوحة
+#: **حدودُ الإيقاف التلقائيّ** (أمرُ المالك): أخطاءٌ فوق ٢٪ أو أبطأُ ٥٪ فوق ثانيتين — في نافذة دقيقةٍ متحرّكة، بعيّنةٍ لا تقلّ عن ٣٠
+STOP_ERROR_RATE = 0.02
+STOP_P95_MS = 2000
+STOP_WINDOW_SECONDS = 60
+STOP_MIN_SAMPLE = 30
 #: سياسةُ الخادم قبل وصولها — قيمُ الترحيلة نفسُها (تُستبدل بما في «connected»)
 DEFAULT_POLICY = {"available_seconds": 15, "heading_seconds": 10, "trip_send_seconds": 15, "trip_record_seconds": 2,
                   "move_meters": 30, "heartbeat_seconds": 60}
@@ -159,6 +169,10 @@ class Shard:
         self.city = city[0]
         self.captains = [Account(r, self.center) for r in rows if r["role"] == "driver"]
         self.riders = [Account(r, self.center) for r in rows if r["role"] == "rider"]
+        self.staff = [Account(r, self.center) for r in rows if r["role"] == "staff"]
+        #: نافذةُ الإيقاف: (الزمن، المدّة بالملّي، خطأٌ؟) — والمدّةُ None لما لا زمنَ له (مقبسٌ سقط)
+        self.window: collections.deque = collections.deque()
+        self.stop_reason: str | None = None
         self.trips = trips
         self.metrics = Metrics()
         self.requested_at: dict[str, float] = {}
@@ -182,11 +196,89 @@ class Shard:
             response = await http.request(method, path, headers=who.headers, json=body)
         except Exception as exc:  # noqa: BLE001 — يُعدّ ولا يُسقط المولّد
             self.metrics.errors[f"{label} ⇐ {type(exc).__name__}"] += 1
+            self.note(None, True)
             return None
-        self.metrics.http[label].append((time.perf_counter() - start) * 1000)
+        elapsed = (time.perf_counter() - start) * 1000
+        self.metrics.http[label].append(elapsed)
         if response.status_code >= 400:
             self.metrics.errors[f"{label} ⇐ {response.status_code}"] += 1
+        # **٤٠٩ سباقٌ تجاريٌّ لا عطب** (كبتنان على عرضٍ واحد، إلغاءٌ بعد الإسناد) — يُعدّ في التقرير ولا يُوقف الاختبار
+        self.note(elapsed, response.status_code >= 400 and response.status_code != 409)
         return response
+
+    # ------------------------------------------------------------------ الإيقافُ التلقائيّ
+    def note(self, ms: float | None, failed: bool) -> None:
+        self.window.append((time.monotonic(), ms, failed))
+
+    def request_stop(self, reason: str) -> None:
+        if self.stop_reason is None:
+            self.stop_reason = reason
+            self.metrics.counts["auto_stopped"] = 1
+            if self.args.stop_file:
+                with contextlib.suppress(Exception):
+                    Path(self.args.stop_file).write_text(f"{self.city}: {reason}\n", encoding="utf-8")
+        self.stop.set()
+
+    async def watchdog(self) -> None:
+        """**كلَّ خمس ثوانٍ**: ملفُّ الإيقاف (من المراقب على الخادم أو شظيّةٍ أخرى)، ونافذةُ الدقيقة لهذه الشظيّة."""
+        while not self.stop.is_set():
+            await asyncio.sleep(5)
+            if self.args.stop_file and Path(self.args.stop_file).exists():
+                self.request_stop("ملفُّ الإيقاف موجود")
+                return
+            horizon = time.monotonic() - STOP_WINDOW_SECONDS
+            while self.window and self.window[0][0] < horizon:
+                self.window.popleft()
+            if len(self.window) < STOP_MIN_SAMPLE:
+                continue
+            failed = sum(1 for _, _, bad in self.window if bad)
+            rate = failed / len(self.window)
+            p95 = percentile([ms for _, ms, _ in self.window if ms is not None], 95) or 0
+            if rate > STOP_ERROR_RATE:
+                self.request_stop(f"أخطاءٌ {rate:.1%} في الدقيقة الأخيرة (n={len(self.window)})")
+            elif p95 > STOP_P95_MS:
+                self.request_stop(f"أبطأُ ٥٪ {p95:.0f} ms في الدقيقة الأخيرة (n={len(self.window)})")
+
+    # ------------------------------------------------------------------ اللوحةُ وتطبيقُ المشرف
+    async def panel(self, http, who: Account) -> None:
+        """**طاقمٌ فاتحٌ اللوحة** — يستطلع ما تستطلعه شاشاتُها بفواصلها، **قراءةً وحدَها** (دعمٌ بالقراءة في الأردن)."""
+        paths = {
+            "overview": "/admin/stats/overview?country_code=JO&period=today",
+            "rides": "/admin/rides?country_code=JO",
+            "live_map": "/admin/live/map?country_code=JO",
+            "emergencies": "/admin/emergencies?country_code=JO",
+        }
+        due = {key: time.monotonic() + random.uniform(0, 5) for key in paths}
+        while not self.stop.is_set():
+            await self.refresh_if_needed(http, who)
+            now = time.monotonic()
+            for key, path in paths.items():
+                if now >= due[key]:
+                    due[key] = now + PANEL_EVERY[key]
+                    await self.call(http, "GET", path, who, label=f"GET admin/{key}")
+            await asyncio.sleep(1)
+
+    # ------------------------------------------------------------------ البحثُ والتتبّعُ والمحادثة
+    async def search_places(self, http, who: Account) -> None:
+        """**فتحُ التطبيق والبحث** كما يفعل الراكب: عنوانُ الدبوس، ثمّ كلمةٌ تُكتب حرفاً بعد حرف."""
+        await self.call(http, "GET", f"/places/reverse?lat={who.lat:.5f}&lng={who.lng:.5f}", who, label="GET places/reverse")
+        word = random.choice(SEARCH_WORDS)
+        session_token = f"stress-{random.getrandbits(48):012x}"
+        for typed in dict.fromkeys((word[:2], word[:3], word)):
+            await self.call(http, "GET", f"/places/search?q={typed}&lat={who.lat:.5f}&lng={who.lng:.5f}&session_token={session_token}",
+                            who, label="GET places/search")
+            await asyncio.sleep(random.uniform(0.3, 0.8))
+
+    async def track(self, http, who: Account, ride_id: str) -> None:
+        """**الراكبُ يتابع رحلته** — حتى تنتهي (المقبسُ يحمل الأحداث، وهذا ما يقرؤه التطبيقُ عند العودة إليه)."""
+        while ride_id in self.active:
+            await asyncio.sleep(TRACK_EVERY_SECONDS)
+            if ride_id in self.active:
+                await self.call(http, "GET", f"/rides/{ride_id}", who, label="GET rides/{id}")
+
+    async def chat(self, http, who: Account, ride_id: str, body: str) -> None:
+        await self.call(http, "POST", f"/rides/{ride_id}/chat", who, {"body": body}, label="POST rides/chat")
+        await self.call(http, "GET", f"/rides/{ride_id}/chat", who, label="GET rides/chat")
 
     async def refresh_if_needed(self, http, who: Account) -> None:
         if time.monotonic() - who.refreshed_at < REFRESH_EVERY_SECONDS:
@@ -208,6 +300,7 @@ class Shard:
             socket = await websockets.connect(url, open_timeout=30, ping_interval=20, max_queue=None)
         except Exception as exc:  # noqa: BLE001
             self.metrics.errors[f"WS driver connect ⇐ {type(exc).__name__}"] += 1
+            self.note(None, True)
             return
         self.metrics.counts["ws_driver_open"] += 1
         who.socket = socket
@@ -243,6 +336,7 @@ class Shard:
                     break
         except Exception as exc:  # noqa: BLE001
             self.metrics.errors[f"WS driver dropped ⇐ {type(exc).__name__}"] += 1
+            self.note(None, True)
         finally:
             sender.cancel()
             await socket.close()
@@ -402,8 +496,12 @@ class Shard:
             pickup = ride.get("pickup") or {}
             dropoff = ride.get("dropoff") or {}
             await self.set_mode(who, "heading")
+            rider = self.ride_rider.get(ride_id)
+            if rider is not None:  # **الراكبُ يكتب للكبتن** وهو في الطريق إليه
+                asyncio.create_task(self.chat(http, rider, ride_id, "أنا بانتظارك عند المدخل"))
             await self.move(who, float(pickup.get("lat", who.lat)), float(pickup.get("lng", who.lng)), HEADING_SECONDS)
             await self.call(http, "POST", f"/rides/{ride_id}/arrive", who, label="POST rides/arrive")
+            await self.chat(http, who, ride_id, "وصلت، أنا أمام المدخل")
             await asyncio.sleep(WAIT_SECONDS)
             started = await self.call(http, "POST", f"/rides/{ride_id}/start", who, label="POST rides/start")
             if started is None or started.status_code != 200:
@@ -456,6 +554,7 @@ class Shard:
             socket = await websockets.connect(url, open_timeout=30, ping_interval=20, max_queue=None)
         except Exception as exc:  # noqa: BLE001
             self.metrics.errors[f"WS rider connect ⇐ {type(exc).__name__}"] += 1
+            self.note(None, True)
             return
         self.metrics.counts["ws_rider_open"] += 1
         try:
@@ -478,6 +577,7 @@ class Shard:
                     break
         except Exception as exc:  # noqa: BLE001
             self.metrics.errors[f"WS rider dropped ⇐ {type(exc).__name__}"] += 1
+            self.note(None, True)
         finally:
             await socket.close()
 
@@ -499,6 +599,7 @@ class Shard:
 
     async def _request(self, http, who: Account, launched: dict) -> None:
         await self.refresh_if_needed(http, who)
+        await self.search_places(http, who)
         pickup = {"lat": who.lat, "lng": who.lng}
         dropoff = {"lat": who.lat + random.uniform(0.01, 0.02), "lng": who.lng + random.uniform(-0.015, 0.015)}
         await self.call(http, "POST", "/rides/estimate", who,
@@ -524,6 +625,7 @@ class Shard:
         self.active.add(ride_id)
         launched["open"] = False
         self.launching -= 1
+        asyncio.create_task(self.track(http, who, ride_id))
         if will_cancel:
             await asyncio.sleep(random.uniform(2, 6))
             if ride_id in self.assign_started:  # **لم يُسند بعد** — إلغاءٌ قبل القبول بلا رسم
@@ -542,7 +644,7 @@ class Shard:
 
     async def scheduler(self, http) -> None:
         await asyncio.sleep(10)  # **المقابسُ تُفتح أوّلاً**
-        while time.monotonic() < self.deadline:
+        while time.monotonic() < self.deadline and not self.stop.is_set():
             idle = [r for r in self.riders if not r.busy]
             while len(self.active) + self.launching < self.trips and idle:
                 who = idle.pop(random.randrange(len(idle)))
@@ -557,7 +659,9 @@ class Shard:
 
         limits = httpx.Limits(max_connections=self.args.http_connections, max_keepalive_connections=self.args.http_connections)
         async with httpx.AsyncClient(base_url=self.args.api, timeout=30, limits=limits) as http:
-            tasks = []
+            tasks = [asyncio.create_task(self.watchdog())]
+            for who in self.staff:
+                tasks.append(asyncio.create_task(self.panel(http, who)))
             for who in self.captains:
                 tasks.append(asyncio.create_task(self.captain(http, who)))
                 await asyncio.sleep(self.args.ramp_seconds / max(1, len(self.captains) + len(self.riders)))
@@ -575,7 +679,9 @@ class Shard:
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
-        return self.metrics.to_json()
+        result = self.metrics.to_json()
+        result["stop_reason"] = self.stop_reason
+        return result
 
 
 def run_shard(args, rows, city, trips, out_path) -> None:
@@ -610,21 +716,29 @@ def main() -> int:
     parser.add_argument("--cancel-share", type=float, default=0.1)
     parser.add_argument("--ramp-seconds", type=float, default=60)
     parser.add_argument("--http-connections", type=int, default=100)
+    parser.add_argument("--stop-file", default=None,
+                        help="ملفٌّ يُنشئه المراقبُ (نشاطٌ حقيقيّ، معالج، ذاكرة، قاعدة) أو أيُّ شظيّةٍ تجاوزت الحدود — فتقف الشظايا كلُّها")
     args = parser.parse_args()
     args.ws = args.api.replace("https://", "wss://").replace("http://", "ws://") + "/ws"
-    captains, riders, trips = (int(x) for x in args.stage.split(":"))
+    parts = [int(x) for x in args.stage.split(":")]
+    captains, riders, trips = parts[:3]
+    staff = parts[3] if len(parts) > 3 else 0
     rows = json.loads(args.tokens.read_text(encoding="utf-8"))
     cap_rows = [r for r in rows if r["role"] == "driver"][:captains]
     rider_rows = [r for r in rows if r["role"] == "rider"][:riders]
-    if len(cap_rows) < captains or len(rider_rows) < riders:
-        print(f"✗ الجلساتُ أقلُّ من الدرجة: {len(cap_rows)} كبتناً و{len(rider_rows)} راكباً")
+    staff_rows = [r for r in rows if r["role"] == "staff"][:staff]
+    if len(cap_rows) < captains or len(rider_rows) < riders or len(staff_rows) < staff:
+        print(f"✗ الجلساتُ أقلُّ من الدرجة: {len(cap_rows)} كبتناً و{len(rider_rows)} راكباً و{len(staff_rows)} من الطاقم")
+        return 1
+    if args.stop_file and Path(args.stop_file).exists():
+        print(f"✗ ملفُّ الإيقاف موجودٌ قبل البدء: {args.stop_file}")
         return 1
     shards = min(args.shards, len(CITIES))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     procs = []
     outs = []
     for k in range(shards):
-        part = cap_rows[k::shards] + rider_rows[k::shards]
+        part = cap_rows[k::shards] + rider_rows[k::shards] + staff_rows[k::shards]
         out_path = args.out.with_suffix(f".shard{k}.json")
         outs.append(out_path)
         share = trips // shards + (1 if k < trips % shards else 0)
@@ -636,6 +750,7 @@ def main() -> int:
         p.join()
     merged = Metrics()
     cpu = []
+    stop_reasons = []
     for out_path in outs:
         if not out_path.exists():
             merged.errors["shard crashed"] += 1
@@ -654,6 +769,8 @@ def main() -> int:
         for key in ("heartbeats", "batches", "batch_points", "acks", "location_requests"):
             setattr(merged, key, getattr(merged, key) + part.get(key, 0))
         cpu.append(part.get("cpu_percent"))
+        if part.get("stop_reason"):
+            stop_reasons.append(f"{part.get('city')}: {part['stop_reason']}")
     seconds = time.time() - started
     all_http = [ms for values in merged.http.values() for ms in values]
     total_errors = sum(merged.errors.values())
@@ -682,10 +799,14 @@ def main() -> int:
             if merged.counts.get(f"seconds_{mode}")
         },
         "generator_cpu_percent_per_shard": cpu,
+        "stop_reasons": stop_reasons,
+        "users": {"captains": captains, "riders": riders, "staff": staff, "trips_target": trips},
+        "rides_completed_per_minute": round(merged.counts.get("rides_completed", 0) / max(1.0, seconds / 60), 1),
     }
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps({k: report[k] for k in ("stage", "http_all", "error_rate", "offer_latency", "counts",
-                                             "location_sent_per_second", "generator_cpu_percent_per_shard")},
+                                             "location_sent_per_second", "generator_cpu_percent_per_shard",
+                                             "rides_completed_per_minute", "stop_reasons")},
                      ensure_ascii=False))
     return 0
 
