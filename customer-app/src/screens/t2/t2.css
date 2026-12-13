@@ -1607,6 +1607,23 @@ html.is-hidden .t2-map-radar > i { animation-play-state: paused; }
 .t2-v2-bar .t2-payrow { margin: 0 0 8px; min-height: 40px; }
 .t2-v2-options-title { margin: 0 0 10px; font-size: 17px; font-weight: 700; }
 
+/* ── تفضيلاتُ رحلتي (SPEC §١٦٦، لوحةُ 7nQtGephB7z4yH8vzYUXbv): أزرارٌ ٤٤ بحافّةٍ برتقاليّةٍ للمختار، وملاحظةٌ قصيرة ── */
+.t2-trip-prefs { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 14px; }
+.t2-trip-prefs-title { font-size: 14px; font-weight: 700; color: var(--t2-text); }
+.t2-trip-prefs-title span { font-size: 12px; font-weight: 400; color: var(--t2-muted); }
+.t2-trip-prefs-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.t2-trip-pref {
+  min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1.5px solid var(--t2-line);
+  background: var(--t2-sunken); color: var(--t2-text); font: inherit; font-size: 13px; cursor: pointer;
+}
+.t2-trip-pref[aria-pressed="true"] { border-color: var(--t2-accent); background: var(--t2-accent-soft); color: var(--t2-accent-text); font-weight: 600; }
+.t2-trip-pref:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: 2px; }
+.t2-trip-prefs-note { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--t2-muted); }
+.t2-trip-prefs-note textarea {
+  resize: none; border-radius: 14px; border: 1px solid var(--t2-line); background: var(--t2-sunken);
+  color: var(--t2-text); padding: 10px 12px; font: inherit; font-size: 13px;
+}
+
 /* ── ورقةُ الطلب بارتفاعين (SPEC §١٠٥/١) — نصفُ الشاشة عند الفتح وملؤها بالسحب، وما زاد يُمرَّر داخلها ───────────── */
 .t2.t2-sheet.snap { transition: max-height 220ms cubic-bezier(.2, .8, .2, 1); }
 .t2.t2-sheet.snap.half { max-height: calc(var(--vvh, 100dvh) * 0.5); }

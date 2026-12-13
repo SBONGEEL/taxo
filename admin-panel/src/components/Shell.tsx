@@ -160,6 +160,8 @@ export const GROUPS: NavGroup[] = [
       // **ليليّ · ذروة · طقس · جداولُ المدن** (أمرُ ٠٨/١٢ الرابع — SPEC §١٤٥): مطفأةٌ حتى يضبطها المالك
       { label: "التسعير الإضافيّ والمدن", icon: "price_change", to: "/pricing/surcharges", hub: "pricing" },
       { label: "فئات الرحلة", icon: "directions_car", to: "/ride-categories" },
+      // **تفضيلاتُ الرحلة** (أمرُ المالك ١٣/١٢، SPEC §١٦٦) — بلا كلام، مكيّف… لا تغيّر السعر
+      { label: "تفضيلات الرحلة", icon: "tune", to: "/trip-preferences" },
       { label: "تقريب الأسعار وعرضها", icon: "price_change", to: "/fare-rounding", hub: "pricing" },
       { label: "مسارات بين المدن", icon: "alt_route", to: "/intercity" },
     ],

@@ -72,6 +72,7 @@ from app.routers import (
     admin_app,
     admin_launch_gift,
     admin_categories,
+    trip_preferences,
     admin_settings,
     admin_facilities,
     admin_driver_goals,
@@ -181,6 +182,7 @@ api_router.include_router(admin_errors.router)
 api_router.include_router(admin_settings.router)
 # **فئاتُ الرحلة** (SPEC §٦٧) — صفحتُها في اللوحة وصفاتُ المركبة
 api_router.include_router(admin_categories.router)
+api_router.include_router(trip_preferences.router)
 api_router.include_router(admin_facilities.router)
 api_router.include_router(admin_map_places.router)
 api_router.include_router(admin_map_names.router)

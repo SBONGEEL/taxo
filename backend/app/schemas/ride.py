@@ -21,6 +21,7 @@ from app.models.enums import (
     VehicleCategory,
 )
 from app.schemas.category import CategoryKey
+from app.schemas.trip_preference import RidePreferencesOut, TripPreferencesIn
 
 if TYPE_CHECKING:
     from app.models.ride import Ride
@@ -200,6 +201,8 @@ class RideCreateRequest(RideEstimateRequest):
     # `null` = «خذ افتراضي ملفي» لا `any`: التطبيق لا يرسل الحقل حين لا تختار
     # الراكبة شيئاً، فيسري ما ضبطته مرةً في حسابها (المرحلة 10-ج)
     gender_preference: GenderPreference | None = None
+    # **تفضيلاتُ الرحلة** (SPEC §١٦٦) — `null` = «المحفوظُ في حسابي»؛ وما يُرسل يُحفظ إعداداً دائماً. لا يغيّر سعراً
+    preferences: TripPreferencesIn | None = None
     # رمزُ الكوبون كما كتبه الراكب (12-ز) — يُطبَّع ويُتحقق منه في الخدمة، ورمزٌ
     # خاطئ **يرفض الطلبَ كلَّه** ولا يمرّ بلا خصم: من كتب رمزاً ينتظر خصمه، ورحلةٌ
     # تبدأ بسعرٍ كامل بعد رمزٍ سقط صامتاً شكوى دعمٍ لا صفقة
@@ -460,6 +463,8 @@ class RideOut(BaseModel):
     # «طلب نسائي» على بطاقة العرض، وتطبيقُ الراكبة لتعرض ما اختارته.
     # **وهو تفضيلُ الطلب لا جنسُ صاحبه**: جنسُ أيّ طرفٍ لا يغادر الخلفية
     gender_preference: GenderPreference
+    #: **تفضيلاتُ الرحلة** (SPEC §١٦٦) — يراها الكابتن في بطاقة الطلب وأثناء الرحلة؛ `null` = بلا تفضيلات
+    preferences: RidePreferencesOut | None = None
     # موعدُ الحجز إن وُلدت منه (المرحلة 12-ط) — و`null` لرحلةٍ فورية. يقرؤه
     # تطبيقُ الكبتن ليرسم «موعدها ٧:٠٠» على بطاقة العرض: من يعرف أن الرحلةَ
     # محجوزةٌ لا يتذمّر من راكبٍ يخرج في موعده لا في لحظة وصوله
@@ -693,6 +698,7 @@ class RideOut(BaseModel):
             scheduled_for=ride.scheduled_for,
             cancelled_reason=ride.cancelled_reason,
             gender_preference=ride.gender_preference,
+            preferences=RidePreferencesOut.model_validate(ride.preferences) if ride.preferences else None,
             driver=RideDriverOut.from_ride(ride),
             created_at=ride.created_at,
             accepted_at=ride.accepted_at,
