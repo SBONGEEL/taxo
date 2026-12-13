@@ -202,3 +202,33 @@ async def test_load_staff_reads_the_panel_of_jordan_only_and_is_suspended_after(
     assert (await client.get("/admin/stats/overview?country_code=JO", headers=headers)).status_code in (401, 403)
     async with session_factory() as session:
         assert (await session.get(User, uuid.UUID(row["user_id"]))).is_blocked is True
+
+
+async def test_comfort_test_captains_live_in_their_own_range_with_a_comfort_vehicle(
+    session_factory, jordan_settings: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """**كابتنُ «مريحة» للتجربة** (أمرُ المالك ١٣/١٢ — «الاقتصاديّةُ تصل المريحة»): من ٩٠٠٠١ في نطاق الحمل، موسومٌ، بمركبةٍ مريحة — ولا
+    يمسّ كباتنَ الاقتصاديّ، وتشغيلٌ ثانٍ لا يُنشئ غيرَه."""
+    from app.models.driver import Driver
+    from app.models.vehicle import Vehicle
+    from app.services import stress
+
+    from tests.helpers import ensure_plan
+
+    await ensure_plan(session_factory)
+    monkeypatch.setattr(provision_test_accounts, "_EPHEMERAL_ROOTS", ())
+    tokens = tmp_path / "stress-comfort.json"
+    result = await stress_provision.provision(captains=0, riders=0, comfort=1, tokens_file=tokens, write=True,
+                                              session_factory=session_factory)
+    assert result["captains"] == 1 and result["tokens"] == 1
+    (row,) = json.loads(tokens.read_text(encoding="utf-8"))
+    assert row["i"] == stress_provision.COMFORT_FROM and row["driver_id"]
+    async with session_factory() as session:
+        user = await session.get(User, uuid.UUID(row["user_id"]))
+        assert stress.is_stress_account(user) and user.is_test
+        driver = await session.get(Driver, uuid.UUID(row["driver_id"]))
+        category = await session.scalar(select(Vehicle.category).where(Vehicle.driver_id == driver.id))
+        assert str(getattr(category, "value", category)) == "comfort"
+    again = await stress_provision.provision(captains=0, riders=0, comfort=1, tokens_file=None, write=True,
+                                             session_factory=session_factory)
+    assert again["captains"] == 0

@@ -145,26 +145,31 @@ def _prefers(key: str, default: bool) -> ColumnElement[bool]:
     return func.coalesce(Driver.serves_lower_prefs[key].as_boolean(), true() if default else false())
 
 
+#: **«الفئةُ المطلوبة أوّلاً دائماً»** (أمرُ المالك ٢٠٢٦-١٢-١٣): إزاحةٌ أكبرُ من أيِّ نطاق بحث — فكلُّ كابتنٍ متاحٍ من فئة الطلب في
+#: حلقة البحث نفسِها يسبق كلَّ كابتنٍ أعلى، **والأعلى يبقى في القائمة** فيُعرض عليه حين لا يبقى منها متاحٌ قريب.
+STRICT_HIGHER_PENALTY_METERS = 1_000_000
+
+
 async def higher_penalties(
     session: AsyncSession, country: CountryCode | None, key: str, driver_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, int]:
-    """**«كابتنُ الفئة المطلوبة أوّلاً عند التقارب»** (§١٢٠/٣): أمتارٌ تُضاف إلى مسافة كلِّ مرشَّحٍ ليس من فئة الطلب عند الترتيب.
+    """**«كابتنُ الفئة المطلوبة أوّلاً»** (§١٢٠/٣، وصيغتُه الجديدة بأمر المالك ١٣/١٢): أمتارٌ تُضاف إلى مسافة كلِّ مرشَّحٍ ليس من فئة
+    الطلب عند الترتيب.
 
-    فكابتنُ الفئة الأعلى يُعرض عليه أوّلاً **حين يكون أقربَ بأكثرَ من الهامش** (الأقربُ المناسب)، وإلّا بعد كابتن الفئة نفسِها —
-    **ويبقى في القائمة** فيُعرض عليه إن لم يقبل ذاك في وقته. و`nearest` أو الهامشُ صفراً أو النمطُ مطفأً ⇐ لا شيءَ يُضاف.
+    **طلبُ «اقتصاديّة» يصل «مريحة» (والأعلى) إن لم يوجد كابتنٌ اقتصاديٌّ متاحٌ قريب** — لا قبل ذلك. فـ`same_first` صار **صارماً**:
+    كلُّ كابتنٍ من الفئة المطلوبة في حلقة البحث (٣ كم ثمّ ٧) يُعرض عليه أوّلاً، **والأعلى بعدهم** — حين لا يوجد منهم أحد، أو رفضوا،
+    أو انتهت مهلتُهم (ومن رفض يُبرَّد فلا يُعاد عليه في الحال). **والهامشُ بالأمتار** (`serves_lower_margin_meters`) كان يقدّم الأعلى إن
+    كان أقربَ بأكثرَ منه — **فكان كابتنٌ مريحٌ يأخذ طلباً وكابتنٌ اقتصاديٌّ متاحٌ على بعد كيلو** — فلم يعد يُقرأ (عمودُه باقٍ، لا هدم).
+    و`nearest` أو النمطُ مطفأً ⇐ لا شيءَ يُضاف (الأقربُ أيّاً كانت فئتُه).
     """
     if country is None or len(driver_ids) < 2:
         return {}
     rules = await _serves_lower_rules(session, country)
-    if (
-        rules.serves_lower_mode == "off"
-        or rules.serves_lower_order != "same_first"
-        or rules.serves_lower_margin_meters <= 0
-    ):
+    if rules.serves_lower_mode == "off" or rules.serves_lower_order != "same_first":
         return {}
     own = await _own_clause(session, country, key)
     same = set(await session.scalars(select(Driver.id).where(Driver.id.in_(driver_ids), own)))
-    return {driver_id: rules.serves_lower_margin_meters for driver_id in driver_ids if driver_id not in same}
+    return {driver_id: STRICT_HIGHER_PENALTY_METERS for driver_id in driver_ids if driver_id not in same}
 
 
 async def lower_choices(session: AsyncSession, driver: Driver, country: CountryCode) -> tuple[str, bool, list[tuple[str, str, bool]]]:

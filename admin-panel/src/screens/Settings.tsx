@@ -4150,7 +4150,8 @@ function DispatchForm({
   const [lowerMode, setLowerMode] = useState<ServesLowerMode>(row?.serves_lower_mode ?? "off");
   const [lowerDefault, setLowerDefault] = useState(row?.serves_lower_choice_default ?? true);
   const [lowerOrder, setLowerOrder] = useState<ServesLowerOrder>(row?.serves_lower_order ?? "same_first");
-  const [lowerMargin, setLowerMargin] = useState(String(row?.serves_lower_margin_meters ?? 500));
+  // الهامشُ لم يعد يُقرأ (١٣/١٢) — يُرسل كما حُفظ فلا يتغيّر الصفُّ بحفظٍ لا يخصّه
+  const lowerMargin = String(row?.serves_lower_margin_meters ?? 500);
   const [busy, setBusy] = useState(false);
 
   const digits = (value: string) => value.replace(/[^0-9]/g, "");
@@ -4257,25 +4258,17 @@ function DispatchForm({
           disabled={disabled || lowerMode === "off"}
           onChange={(event) => setLowerOrder(event.target.value as ServesLowerOrder)}
         >
-          <option value="same_first">كابتن الفئة المطلوبة أوّلاً عند التقارب</option>
+          <option value="same_first">الفئة المطلوبة أوّلاً — والأعلى حين لا يوجد منها كابتنٌ متاحٌ قريب</option>
           <option value="nearest">الأقرب أيّاً كانت فئته</option>
         </Select>
-        <Field
-          name="serves_lower_margin_meters"
-          label="ما يُعدّ تقارباً (متر)"
-          dir="ltr"
-          inputMode="numeric"
-          value={lowerMargin}
-          disabled={disabled || lowerMode === "off" || lowerOrder !== "same_first"}
-          onChange={(event) => setLowerMargin(digits(event.target.value))}
-        />
+        {/* **«ما يُعدّ تقارباً» أُزيل** (أمرُ المالك ١٣/١٢): الترتيبُ صار صارماً فلم تعد الخلفيّةُ تقرأ الهامش — وقيمتُه تُرسل كما قُرئت (لا هدم) */}
       </div>
       <p className="mt-6 text-11 leading-note text-muted">
         «الأعلى يأخذ الأدنى»: كابتنُ الفئة الأعلى (مريحة مثلاً) يستقبل طلباتِ الفئات الأدنى (اقتصادي) <b>بأجرة الفئة المطلوبة</b> كما
         سُعّرت للراكب، وبطاقةُ الطلب تُظهر الفئةَ والأجرةَ قبل القبول. <b>ب — إلزامي</b>: لكلِّ كابتنٍ أعلى، ومفتاحُه مخفيّ.{" "}
         <b>أ — باختيار الكابتن</b>: يظهر له مفتاحُ «استقبل طلبات الاقتصادي أيضاً» لكلِّ فئةٍ أدنى تصلح لها مركبتُه، بالافتراض
-        المختار، ويطفئه متى شاء. والترتيبُ «الفئة المطلوبة أوّلاً»: لا يُقدَّم الأعلى إلا إن كان أقربَ بأكثرَ من هذه الأمتار، وإلا عُرض عليه
-        بعد كابتن الفئة نفسِها إن لم يقبل في وقته. <b>يسري التبديلُ على الطلب التالي فوراً بلا إصدار تطبيق، ويُسجَّل في سجلّ التدقيق.</b>
+        المختار، ويطفئه متى شاء. والترتيبُ «الفئة المطلوبة أوّلاً»: يُعرض الطلبُ على كلِّ كابتنٍ متاحٍ قريبٍ من الفئة المطلوبة أوّلاً،
+        ولا يصل الفئةَ الأعلى إلا حين لا يوجد منها كابتنٌ متاحٌ قريب، أو رفضوا، أو انتهت مهلتُهم — تلقائيّاً، بلا سؤال الراكب ولا تنبيهه. <b>يسري التبديلُ على الطلب التالي فوراً بلا إصدار تطبيق، ويُسجَّل في سجلّ التدقيق.</b>
       </p>
       <p className="mt-6 text-11 leading-note text-muted">
         «وجهتي»: يضع الكابتنُ وجهةً (لأربع ساعات) فلا تصله إلا طلباتٌ تقرّبه منها، ولا يزيد طريقُه إليها عبر الراكب على الطريق المباشر

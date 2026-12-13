@@ -18,7 +18,15 @@ from app.models.audit import AdminAuditLog as AuditLog
 from app.models.enums import CountryCode
 from app.models.ride_category import RideCategory
 from app.services import categories, dispatch
-from tests.helpers import DRIVER, SECOND_DRIVER, approved_driver, bring_online
+from tests.helpers import (
+    DRIVER,
+    SECOND_DRIVER,
+    approved_driver,
+    bring_online,
+    request_ride,
+    rider_session,
+    wait_for_offer,
+)
 
 pytestmark = pytest.mark.usefixtures("jordan_settings")
 
@@ -125,7 +133,38 @@ async def test_same_category_first_adds_the_margin_to_higher_captains_only(
             return await categories.higher_penalties(session, CountryCode.JO, "economy", ids)
 
     assert await penalties() == {}  # مطفأ
+    # **صارمٌ لا هامش** (أمرُ المالك ١٣/١٢): الأعلى بعد كلِّ متاحٍ من فئة الطلب في حلقة البحث، أيّاً كان الهامشُ المحفوظ
     await _set_mode(client, admin_headers, serves_lower_mode="mandatory", serves_lower_margin_meters=700)
-    assert await penalties() == {ids[1]: 700}
+    assert await penalties() == {ids[1]: categories.STRICT_HIGHER_PENALTY_METERS}
+    await _set_mode(client, admin_headers, serves_lower_margin_meters=0)
+    assert await penalties() == {ids[1]: categories.STRICT_HIGHER_PENALTY_METERS}
     await _set_mode(client, admin_headers, serves_lower_order="nearest")
     assert await penalties() == {}
+
+
+async def test_an_economy_request_reaches_comfort_only_when_no_economy_captain_takes_it(
+    client: AsyncClient, session_factory, admin_headers: dict
+) -> None:
+    """**أمرُ المالك ١٣/١٢ من أوّله إلى آخره**: كابتنٌ مريحٌ على بعد ٧٠٠ م واقتصاديٌّ على بعد ٢ كم — **العرضُ للاقتصاديّ أوّلاً** وإن كان
+    أبعد؛ رفض ⇐ **يصل المريحَ تلقائيّاً**، والرحلةُ تبقى «اقتصادي» **بأجرة الاقتصادي** نفسِها بعد القبول."""
+    comfort = await approved_driver(client, session_factory, DRIVER, category="comfort")
+    economy = await approved_driver(client, session_factory, SECOND_DRIVER, plate_number="AMM-4343")
+    await _comfort_row(session_factory)
+    await _set_mode(client, admin_headers, serves_lower_mode="mandatory", serves_lower_order="same_first")
+    await bring_online(client, comfort)  # NEAR_PICKUP — نحو ٧٠٠ م
+    await bring_online(client, economy, {"lat": 31.9719, "lng": 35.9106})  # نحو ٢ كم، داخل حلقة البحث الأولى
+    rider = await rider_session(client)
+
+    ride = await request_ride(client, rider["headers"], category="economy")
+    quoted = ride["estimated_fare"]
+    await wait_for_offer(ride["id"], uuid.UUID(str(economy["driver_id"])))
+
+    declined = await client.post(f"/rides/{ride['id']}/decline", headers=economy["headers"])
+    assert declined.status_code == 204, declined.text
+    await wait_for_offer(ride["id"], uuid.UUID(str(comfort["driver_id"])))
+
+    accepted = await client.post(f"/rides/{ride['id']}/accept", headers=comfort["headers"])
+    assert accepted.status_code == 200, accepted.text
+    body = accepted.json()
+    assert body["vehicle_category"] == "economy"
+    assert body["estimated_fare"] == quoted

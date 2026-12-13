@@ -135,13 +135,20 @@ async def _create(session: AsyncSession, role: UserRole, index: int, password_ha
     return user
 
 
-async def _make_captain(session: AsyncSession, user: User, index: int, plan: SubscriptionPlan) -> Driver:
+#: **كباتنُ «مريحة» للتجربة** (أمرُ المالك ١٣/١٢ — «الاقتصاديّةُ تصل المريحة»): أرقامُهم من ٩٠٠٠١ في نطاق الحمل نفسِه، فلا يتداخلون
+#: مع كباتن الاقتصاديّ (١ … ٣٠١) ويُستبعدون من الإحصاءات والحسابات مثلهم
+COMFORT_FROM = 90001
+
+
+async def _make_captain(
+    session: AsyncSession, user: User, index: int, plan: SubscriptionPlan, category: VehicleCategory = VehicleCategory.ECONOMY
+) -> Driver:
     driver = await session.scalar(select(Driver).where(Driver.user_id == user.id))
     if driver is None:
         raise ProvisionRefused("حسابُ كابتنٍ بلا صفِّ كابتن — يُوقَف")
     session.add(
-        Vehicle(driver_id=driver.id, make="Toyota", model="Corolla", year=2020, color="أبيض",
-                plate_number=f"STR-{index:05d}", category=VehicleCategory.ECONOMY)
+        Vehicle(driver_id=driver.id, make="Toyota", model="Camry" if category is VehicleCategory.COMFORT else "Corolla",
+                year=2020, color="أبيض", plate_number=f"STR-{index:05d}", category=category)
     )
     stamped = datetime.now(UTC)
     for doc_type in required_document_types(gender_verified_female=False):
@@ -168,7 +175,14 @@ def _write_tokens(path: Path, rows: list[dict]) -> None:
 
 
 async def provision(
-    *, captains: int, riders: int, tokens_file: Path | None, write: bool, staff: int = 0, session_factory=SessionLocal
+    *,
+    captains: int,
+    riders: int,
+    tokens_file: Path | None,
+    write: bool,
+    staff: int = 0,
+    comfort: int = 0,
+    session_factory=SessionLocal,
 ) -> dict:
     if tokens_file is not None:
         _check_secrets_path(tokens_file)
@@ -178,9 +192,15 @@ async def provision(
     bucket = {UserRole.DRIVER: "captains", UserRole.RIDER: "riders", UserRole.SUPPORT: "staff"}
     rows: list[dict] = []
     async with session_factory() as session:
-        plan = await _plan(session) if captains else None  # **الخطّةُ للكباتن وحدَهم** — طاقمٌ وحدَه لا يحتاجها
-        for role, count in ((UserRole.DRIVER, captains), (UserRole.RIDER, riders), (UserRole.SUPPORT, staff)):
-            for index in range(1, count + 1):
+        plan = await _plan(session) if captains or comfort else None  # **الخطّةُ للكباتن وحدَهم** — طاقمٌ وحدَه لا يحتاجها
+        plan_of = [
+            (UserRole.DRIVER, range(1, captains + 1)),
+            (UserRole.DRIVER, range(COMFORT_FROM, COMFORT_FROM + comfort)),
+            (UserRole.RIDER, range(1, riders + 1)),
+            (UserRole.SUPPORT, range(1, staff + 1)),
+        ]
+        for role, indices in plan_of:
+            for index in indices:
                 phone = phone_of(role, index)
                 user = await session.scalar(select(User).where(User.phone == phone))
                 if user is None:
@@ -190,7 +210,8 @@ async def provision(
                         user = await _create(session, role, index, password_hash)
                     if role is UserRole.DRIVER:
                         assert plan is not None  # الكباتنُ يُطلبون ⇒ الخطّةُ قُرئت
-                        await _make_captain(session, user, index, plan)
+                        category = VehicleCategory.COMFORT if index >= COMFORT_FROM else VehicleCategory.ECONOMY
+                        await _make_captain(session, user, index, plan, category)
                     created[bucket[role]] += 1
                 elif not stress.is_stress_account(user):
                     raise ProvisionRefused(f"رقمٌ في النطاق المحجوز لحسابٍ غيرِ موسوم (…{phone[-4:]}) — يُوقَف ولا يُمسّ")
@@ -225,6 +246,7 @@ def main() -> int:
     parser.add_argument("--captains", type=int, default=0)
     parser.add_argument("--riders", type=int, default=0)
     parser.add_argument("--staff", type=int, default=0, help="طاقمُ حملٍ بالقراءة وحدَها (دعمٌ في الأردن)")
+    parser.add_argument("--comfort", type=int, default=0, help="كباتنُ «مريحة» للتجربة (أرقامٌ من 90001)")
     parser.add_argument("--suspend-staff", action="store_true", help="إيقافُ طاقم الحمل بعد الاختبار — تعليقٌ لا حذف")
     parser.add_argument("--tokens-file", type=Path)
     parser.add_argument("--apply", action="store_true")
@@ -235,7 +257,7 @@ def main() -> int:
         print(f"✓ أُوقف {count} من طاقم الحمل{suffix}")
         return 0
     try:
-        result = asyncio.run(provision(captains=args.captains, riders=args.riders, staff=args.staff,
+        result = asyncio.run(provision(captains=args.captains, riders=args.riders, staff=args.staff, comfort=args.comfort,
                                        tokens_file=args.tokens_file, write=args.apply))
     except ProvisionRefused as exc:
         print(f"✗ {exc}")
