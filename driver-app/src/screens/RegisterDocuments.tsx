@@ -169,6 +169,8 @@ export function RegisterDocumentsScreen() {
   const stage: Stage = chosen ?? (returning ? "documents" : "vehicle");
 
   const [uploaded, setUploaded] = useState<Set<DocumentType>>(new Set());
+  // **المعتمدُ من المرفوع** (أمرُ المالك ١٣/١٢ — خمسُ حالات): «قيد المراجعة» و«معتمدة» حالان مختلفان على البطاقة
+  const [approved, setApproved] = useState<Set<DocumentType>>(new Set());
   const [required, setRequired] = useState<DocumentType[]>([]);
   // **القائمةُ الكاملة من الخلفية** (البند ١١): بها وحدها يُعرف الاختياريُّ من
   // المرفوع — والناقصُ لا يفرّق بينهما
@@ -211,6 +213,7 @@ export function RegisterDocumentsScreen() {
       listDocuments()
         .then((response) => {
           setUploaded(new Set(response.documents.map((item) => item.doc_type)));
+          setApproved(new Set(response.documents.filter((item) => item.review_status === "approved").map((item) => item.doc_type)));
           // **ما عليه هو** لا ما ينقص الحارس: المرفوعُ المنتظِرُ مراجعةً
           // لا يُوسم «مطلوب»، وإلا رفعه صاحبُه مرةً ثانية
           setRequired(response.awaiting_upload);
@@ -270,6 +273,12 @@ export function RegisterDocumentsScreen() {
         [docType]: describeShrink(shrunk) ?? undefined,
       }));
       setUploaded((current) => new Set(current).add(docType));
+      // **الجديدُ ينتظر المراجعةَ من جديد** — ولو كانت التي قبله معتمدة (اعتمادٌ آليٌّ إن وقع يصل بالتحديث الحيّ)
+      setApproved((current) => {
+        const next = new Set(current);
+        next.delete(docType);
+        return next;
+      });
       setRequired((current) => current.filter((item) => item !== docType));
       setRejections((current) => {
         const next = { ...current };
@@ -380,9 +389,9 @@ export function RegisterDocumentsScreen() {
   /** رسالةُ الحقل إن كان هو المرفوض. */
   const errorFor = (field: string) => (fieldError?.field === field ? fieldError.message : null);
 
-  /** حالُ الصفّ: رُفعت (ولم تُرفض) · رُفضت وسببُها · لم تُرفع. */
+  /** حالُ البطاقة: رُفضت وسببُها · معتمدة · قيدُ المراجعة (وما رُفع الآن ولم يُقرأ حالُه بعدُ) · لم تُرفع. */
   const stateOf = (doc: DocumentType): DocumentState =>
-    doc in rejections ? "refused" : uploaded.has(doc) ? "uploaded" : "missing";
+    doc in rejections ? "refused" : approved.has(doc) ? "approved" : uploaded.has(doc) ? "pending" : "missing";
 
   function renderRow(doc: DocumentType) {
     const state = stateOf(doc);

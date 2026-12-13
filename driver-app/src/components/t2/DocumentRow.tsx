@@ -8,9 +8,10 @@ import type { ReactNode } from "react";
 
 import { Icon } from "@/taxo2"; import { tr } from "@/lib/i18n";
 
-/** حالُ الصفّ في العرض — **أسماءُ واجهةٍ لا مرآةُ تعداد**: `uploaded` له صفٌّ لم يُرفض (منتظِرٌ أو معتمَد)، و`refused` رُفض
- *  ويُعاد رفعُه، و`missing` لا صفَّ له. ولا تقابل `DocumentReviewStatus` عمداً — فلا يُقرأ «لم يُرفع» حالاً من القاعدة. */
-export type DocumentState = "uploaded" | "refused" | "missing";
+/** حالُ البطاقة في العرض — **خمسُ حالاتٍ** (أمرُ المالك ١٣/١٢، لوحةُ الوثائق المعتمدة): `missing` ناقصةٌ لا صفَّ لها، والرفعُ الجاري
+ *  (`percent` لا `state`) «مرفوعة الآن»، و`pending` قيدُ المراجعة، و`approved` معتمدة، و`refused` مرفوضةٌ بسببها وتُعاد.
+ *  **أسماءُ واجهةٍ لا مرآةُ تعداد** — فلا يُقرأ «لم تُرفع» حالاً من القاعدة. */
+export type DocumentState = "pending" | "approved" | "refused" | "missing";
 
 export function DocumentRow({
   icon,
@@ -68,13 +69,21 @@ export function DocumentRow({
         </span>
         {percent !== null ? (
           <span className="cap-doc-pct">{tr("{0}٪", { 0: percent })}</span>
-        ) : state === "uploaded" ? (
-          <span className="cap-doc-done">
+        ) : state === "approved" ? (
+          <span className="cap-doc-done" aria-hidden="true">
             <Icon name="check_circle" fill />
-            {tr("مرفوعة")}
           </span>
+        ) : null}
+        {/* **حبّةُ الحال** أسفلَ البطاقة — اللونُ لا يحمل المعنى وحدَه: الكلمةُ مكتوبةٌ دائماً (معتمدة · قيد المراجعة · مرفوضة) */}
+        {percent !== null ? null : state === "approved" ? (
+          <span className="cap-doc-state ok">{tr("معتمدة")}</span>
+        ) : state === "pending" ? (
+          <span className="cap-doc-state wait">{tr("قيد المراجعة")}</span>
         ) : state === "refused" ? (
-          <span className="cap-doc-redo">{tr("أعد الرفع")}</span>
+          <>
+            <span className="cap-doc-state bad">{tr("مرفوضة")}</span>
+            <span className="cap-doc-redo">{tr("أعد الرفع")}</span>
+          </>
         ) : null}
       </button>
       {children}
