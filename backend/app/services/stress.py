@@ -58,6 +58,15 @@ async def stub_active() -> bool:
     return bool(await get_redis_client().exists(SWITCH_KEY))
 
 
+async def switch_on() -> bool:
+    """**المفتاحُ مشتعلٌ** — لما لا طلبَ فيه يُسمّى (العامل): إشعاراتُ الطاقم الموسومةُ «تجربة» تُكتب في الجرس ولا تُدفع إلى هاتف
+    (أمرُ المالك ٢٠٢٦-١٢-١٣: «الجرسُ وحدَه بلا Push» أثناء اختبار الحِمل)."""
+    try:
+        return bool(await get_redis_client().exists(SWITCH_KEY))
+    except Exception:  # pragma: no cover - Redis معطّلٌ لا يوقف إشعاراً
+        return False
+
+
 def _haversine_km(a: Coordinates, b: Coordinates) -> float:
     lat1, lng1, lat2, lng2 = map(math.radians, (a.lat, a.lng, b.lat, b.lng))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
