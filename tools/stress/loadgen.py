@@ -70,7 +70,10 @@ PANEL_EVERY = {"overview": 30, "rides": 15, "live_map": 60, "emergencies": 10}  
 STOP_ERROR_RATE = 0.02
 STOP_P95_MS = 2000
 STOP_WINDOW_SECONDS = 60
-STOP_MIN_SAMPLE = 30
+STOP_MIN_SAMPLE = 100
+#: **دقيقةُ التسخين لا يُحكم فيها** — أوّلُ المصافحات المشفّرة عبر Cloudflare وفتحُ المقابس (قِيس ١٣/١٢: ٣٠ طلباً في الدقيقة الأولى
+#: أوقفت درجةَ العشرة بأبطأِ ٥٪ ٢٣٣٤ ms والحاسوبُ تحت ضغط الذاكرة). **والحدّان كما أمر المالك لا يتغيّران**
+STOP_WARMUP_SECONDS = 60
 #: سياسةُ الخادم قبل وصولها — قيمُ الترحيلة نفسُها (تُستبدل بما في «connected»)
 DEFAULT_POLICY = {"available_seconds": 15, "heading_seconds": 10, "trip_send_seconds": 15, "trip_record_seconds": 2,
                   "move_meters": 30, "heartbeat_seconds": 60}
@@ -196,19 +199,19 @@ class Shard:
             response = await http.request(method, path, headers=who.headers, json=body)
         except Exception as exc:  # noqa: BLE001 — يُعدّ ولا يُسقط المولّد
             self.metrics.errors[f"{label} ⇐ {type(exc).__name__}"] += 1
-            self.note(None, True)
+            self.note(None, True, label)
             return None
         elapsed = (time.perf_counter() - start) * 1000
         self.metrics.http[label].append(elapsed)
         if response.status_code >= 400:
             self.metrics.errors[f"{label} ⇐ {response.status_code}"] += 1
         # **٤٠٩ سباقٌ تجاريٌّ لا عطب** (كبتنان على عرضٍ واحد، إلغاءٌ بعد الإسناد) — يُعدّ في التقرير ولا يُوقف الاختبار
-        self.note(elapsed, response.status_code >= 400 and response.status_code != 409)
+        self.note(elapsed, response.status_code >= 400 and response.status_code != 409, label)
         return response
 
     # ------------------------------------------------------------------ الإيقافُ التلقائيّ
-    def note(self, ms: float | None, failed: bool) -> None:
-        self.window.append((time.monotonic(), ms, failed))
+    def note(self, ms: float | None, failed: bool, label: str = "ws") -> None:
+        self.window.append((time.monotonic(), ms, failed, label))
 
     def request_stop(self, reason: str) -> None:
         if self.stop_reason is None:
@@ -221,23 +224,28 @@ class Shard:
 
     async def watchdog(self) -> None:
         """**كلَّ خمس ثوانٍ**: ملفُّ الإيقاف (من المراقب على الخادم أو شظيّةٍ أخرى)، ونافذةُ الدقيقة لهذه الشظيّة."""
+        started = time.monotonic()
         while not self.stop.is_set():
             await asyncio.sleep(5)
             if self.args.stop_file and Path(self.args.stop_file).exists():
                 self.request_stop("ملفُّ الإيقاف موجود")
                 return
-            horizon = time.monotonic() - STOP_WINDOW_SECONDS
+            horizon = max(time.monotonic() - STOP_WINDOW_SECONDS, started + STOP_WARMUP_SECONDS)
             while self.window and self.window[0][0] < horizon:
                 self.window.popleft()
             if len(self.window) < STOP_MIN_SAMPLE:
                 continue
-            failed = sum(1 for _, _, bad in self.window if bad)
-            rate = failed / len(self.window)
-            p95 = percentile([ms for _, ms, _ in self.window if ms is not None], 95) or 0
+            failed = [label for _, _, bad, label in self.window if bad]
+            rate = len(failed) / len(self.window)
+            timed = [(ms, label) for _, ms, _, label in self.window if ms is not None]
+            p95 = percentile([ms for ms, _ in timed], 95) or 0
             if rate > STOP_ERROR_RATE:
-                self.request_stop(f"أخطاءٌ {rate:.1%} في الدقيقة الأخيرة (n={len(self.window)})")
+                worst = max(set(failed), key=failed.count)
+                self.request_stop(f"أخطاءٌ {rate:.1%} في الدقيقة الأخيرة (n={len(self.window)}، أكثرُها {worst})")
             elif p95 > STOP_P95_MS:
-                self.request_stop(f"أبطأُ ٥٪ {p95:.0f} ms في الدقيقة الأخيرة (n={len(self.window)})")
+                slow = [label for ms, label in timed if ms >= p95]
+                worst = max(set(slow), key=slow.count)
+                self.request_stop(f"أبطأُ ٥٪ {p95:.0f} ms في الدقيقة الأخيرة (n={len(self.window)}، أبطؤها {worst})")
 
     # ------------------------------------------------------------------ اللوحةُ وتطبيقُ المشرف
     async def panel(self, http, who: Account) -> None:
@@ -245,7 +253,7 @@ class Shard:
         paths = {
             "overview": "/admin/stats/overview?country_code=JO&period=today",
             "rides": "/admin/rides?country_code=JO",
-            "live_map": "/admin/live/map?country_code=JO",
+            # **الخريطةُ الحيّةُ تردّ صلاحيّةَ القراءة** (٤٠٣، قِيس على الإنتاج ١٣/١٢) — لا تُستطلع هنا ولا تُعدّ خطأً
             "emergencies": "/admin/emergencies?country_code=JO",
         }
         due = {key: time.monotonic() + random.uniform(0, 5) for key in paths}
