@@ -46,10 +46,10 @@ asyncio.run(m())
 "
 }
 fingerprint() { docker compose $F run --rm --no-deps -T backend python -m scripts.stress_fingerprint 2>/dev/null | tail -1 > "$OUT/fp_$1.json"; }
-LAST_TOKENS=""
+LAST_SESSIONS=""
 offline() {  # كباتنُ التجربة خارجَ «متّصل» ببابِ التطبيق نفسِه
-  [ -n "$LAST_TOKENS" ] || return 0
-  docker run --rm --cpus 0.5 --memory 512m --user 1001:1001 -v "$D:/w:ro" -v "$LAST_TOKENS:/t/tokens.json:ro" "$IMG" \
+  [ -n "$LAST_SESSIONS" ] || return 0
+  docker run --rm --cpus 0.5 --memory 512m --user 1001:1001 -v "$D:/w:ro" -v "$LAST_SESSIONS:/t/tokens.json:ro" "$IMG" \
     python /w/offline.py /t/tokens.json >> "$OUT/night.log" 2>&1
 }
 finish() {
@@ -98,8 +98,8 @@ with os.fdopen(fd, 'w') as h: json.dump(rows, h)
 print('جلسات', len(rows))
 " >> "$OUT/night.log" 2>&1
   rm -f "$SEC/stress-tokens-$RUN-$N.json"
-  LAST_TOKENS="$SEC/stress-night-$RUN-$N.json"
-  [ -s "$LAST_TOKENS" ] || { log "⛔ لا جلسات لـ$NAME"; exit 0; }
+  LAST_SESSIONS="$SEC/stress-night-$RUN-$N.json"
+  [ -s "$LAST_SESSIONS" ] || { log "⛔ لا جلسات لـ$NAME"; exit 0; }
   USERS=$(echo "$STAGE" | awk -F: '{print $1 + $2}')
   CPUS=0.5; [ "$USERS" -gt 500 ] && CPUS=1.0
   SECS=$(awk -v m="$MIN" 'BEGIN{print int(m*60 + 150)}')
@@ -118,7 +118,7 @@ print('جلسات', len(rows))
   GEN=$!
   log "▶ $NAME ($STAGE، $USERS مستخدماً، المولّد $CPUS معالج)"
   docker run --rm --name taxo-stress-gen --cpus "$CPUS" --memory 1g --ulimit nofile=65536:65536 --user 1001:1001 \
-    -v "$D:/w" -v "$LAST_TOKENS:/t/tokens.json:ro" "$IMG" \
+    -v "$D:/w" -v "$LAST_SESSIONS:/t/tokens.json:ro" "$IMG" \
     python /w/loadgen.py --tokens /t/tokens.json --stage "$STAGE" --minutes "$MIN" --out "/w/$RUN/$NAME.json" --shards 6 \
     --protocol adaptive --stop-file "/w/$RUN/STOP" > "$OUT/$NAME.log" 2>&1
   log "■ $NAME انتهى ($?)"
