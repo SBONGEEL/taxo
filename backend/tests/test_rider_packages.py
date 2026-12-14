@@ -250,6 +250,30 @@ async def test_a_clock_that_steps_back_does_not_hide_a_new_package(
         assert (await session.get(Ride, uuid.UUID(ride["id"]))).rider_package_id is not None
 
 
+async def test_a_real_length_key_buys_and_auto_renew_buys_again(
+    client: AsyncClient, session_factory, admin_headers: dict, jordan_settings: None
+) -> None:
+    """**سقوطُ الفحص الحيّ على الإنتاج ١٤/١٢**: مفتاحُ قيد الشراء كان `package-buy:<الراكب>:<المفتاح>` فبلغ ٨٥ حرفاً بمفتاح التطبيق (٣٦) و٩٦ في
+    التجديد التلقائيّ — والعمودُ ٦٤ ⇒ خطأُ خادمٍ في كلِّ شراءٍ حقيقيّ. والاختباراتُ مرّت لأن مفتاحَها ١٢ حرفاً. **فهنا بالطولين الحقيقيّين.**"""
+    plan = await _setup(client, admin_headers)
+    await enable_features(session_factory, FeatureKey.WALLET_ENABLED.value)
+    rider = await rider_session(client)
+    await topup_wallet(client, admin_headers, rider["user"]["id"], "50.000")
+    key = "k" * 64  # أطولُ ما يقبله `PurchaseIn`
+    first = await _buy(client, rider, plan, key=key)
+    assert first.status_code == 200, first.text
+    again = await _buy(client, rider, plan, key=key)  # النقرةُ الثانية بالمفتاح نفسِه لا تشتري ثانيةً
+    assert again.status_code == 200 and len(again.json()["packages"]) == 1
+    assert Decimal((await wallet_of(client, rider["headers"]))["balance"]) == Decimal("29.000")
+    async with session_factory() as session:
+        package = await session.scalar(select(RiderPackage))
+        package.auto_renew = True
+        renewed = await rider_packages.auto_renew(session, package)
+        assert renewed is not None and renewed.renewed_from_id == package.id
+        await session.commit()
+    assert Decimal((await wallet_of(client, rider["headers"]))["balance"]) == Decimal("8.000")
+
+
 def test_the_minimum_deduction_and_the_one_km_meter() -> None:
     """**فتحُ العدّاد ١ كم، ولا أقلَّ من ٢ كم لكلِّ رحلة** (أمرُ المالك ١٤/١٢)."""
     from app.models.rider_package import RiderPackageSetting

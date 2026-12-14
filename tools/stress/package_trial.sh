@@ -11,11 +11,13 @@ IMG="$(docker inspect taxo-backend --format '{{.Config.Image}}')"
 F="--env-file .env -f docker-compose.yml -f docker-compose.prod-tunnel.yml"
 SEC=/home/taxo/secrets
 TOK="$SEC/package-trial-tokens.json"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$OUT" && chmod 700 "$OUT"
 cd ~/taxo || exit 1
 log() { echo "$(date -u +%FT%TZ) $*" >> "$OUT/trial.log"; }
 psqlq() { docker exec taxo-db psql -U taxo -d taxo -tAc "$1" 2>/dev/null | tr -d ' '; }
-backend_py() { docker compose $F exec -T backend python -c "$1" 2>/dev/null | tail -1; }
+# **الخطأُ يُكتب لا يُبلع** — سطرُه الأخير مكانَ النتيجة (فحصُ ١٤/١٢ الأوّل: استيرادٌ خاطئٌ مرّ صامتاً فسقط الشراءُ بـ«الرصيد لا يكفي»)
+backend_py() { docker compose $F exec -T backend python -c "$1" 2>&1 | tail -1; }
 stub() {
   backend_py "
 import asyncio
@@ -36,7 +38,7 @@ pages() {
   backend_py "
 import asyncio, json
 from datetime import UTC, datetime, timedelta
-from app.db.session import SessionLocal
+from app.core.db import SessionLocal
 from app.models.enums import CountryCode
 from app.services import rider_packages
 async def m():
@@ -82,7 +84,7 @@ RIDER_ID="$(docker run --rm --user 1001:1001 -v "$TOK:/t/tokens.json:ro" "$IMG" 
 log "رصيدُ التجربة: $(backend_py "
 import asyncio, uuid
 from decimal import Decimal
-from app.db.session import SessionLocal
+from app.core.db import SessionLocal
 from app.models.enums import AuditAction, WalletOwnerType, WalletTransactionType
 from app.models.user import User
 from app.services import audit, cancellation, test_accounts, wallet
@@ -93,7 +95,7 @@ async def m():
             print('⛔ ليس حسابَ تجربة'); return
         entry = await wallet.record(s, owner=user, owner_type=WalletOwnerType.RIDER, tx_type=WalletTransactionType.ADJUSTMENT,
             amount=Decimal('80.000'), reference=test_accounts.adjustment_reference(user, 'فحصُ الباقات الحيّ ١٤/١٢ بأمر المالك'),
-            idempotency_key=f'package-trial:{user.id}')
+            idempotency_key=f'pkg-trial:{user.id.hex[:12]}:$STAMP')
         await cancellation.on_wallet_funded(s, user=user)
         await audit.record(s, actor=None, action=AuditAction.CREATE, entity_type='wallet_transaction', entity_id=entry.id,
             details={'type': WalletTransactionType.ADJUSTMENT.value})

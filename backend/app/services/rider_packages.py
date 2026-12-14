@@ -15,6 +15,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -492,6 +493,13 @@ async def _plan_for_sale(session: AsyncSession, plan_id: uuid.UUID, rider: User)
     return plan
 
 
+def purchase_tx_key(idempotency_key: str) -> str:
+    """**مفتاحُ قيد الشراء في الدفتر — بطولٍ ثابت** (٦٠ حرفاً، والعمودُ `String(64)`). كان `package-buy:<الراكب>:<مفتاحُه>` فبلغ ٨٥ حرفاً بمفتاحٍ
+    من ٣٦ و٩٦ في التجديد التلقائيّ (`auto-renew:<الباقة>`) — **فسقط كلُّ شراءٍ حقيقيٍّ بخطأ خادم** (مقيسٌ في الفحص الحيّ على الإنتاج ١٤/١٢ قبل
+    التشغيل؛ والاختباراتُ مرّت لأن مفتاحَها ١٢ حرفاً). والراكبُ ليس في المفتاح لأن القيدَ الفريدَ `(owner_id, idempotency_key)` يحمله."""
+    return "package-buy:" + hashlib.sha256(idempotency_key.encode()).hexdigest()[:48]
+
+
 async def purchase(
     session: AsyncSession, *, rider: User, plan_id: uuid.UUID, idempotency_key: str, renewed_from: uuid.UUID | None = None
 ) -> RiderPackage:
@@ -502,8 +510,10 @@ async def purchase(
     plan = await _plan_for_sale(session, plan_id, rider)
     wallet.require_not_frozen(rider, WalletOwnerType.RIDER)
     await wallet.lock_wallet(session, rider.id)
-    tx_key = f"package-buy:{rider.id}:{idempotency_key}"
-    existing_tx = await session.scalar(select(WalletTransaction).where(WalletTransaction.idempotency_key == tx_key))
+    tx_key = purchase_tx_key(idempotency_key)
+    existing_tx = await session.scalar(
+        select(WalletTransaction).where(WalletTransaction.owner_id == rider.id, WalletTransaction.idempotency_key == tx_key)
+    )
     if existing_tx is not None:
         found = await session.scalar(select(RiderPackage).where(RiderPackage.wallet_transaction_id == existing_tx.id))
         if found is not None:
