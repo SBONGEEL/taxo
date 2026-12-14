@@ -86,6 +86,9 @@ class PricingRuleUpdate(BaseModel):
     night_minimum_fare: Decimal | None = OptionalMoney
     night_wait_price_per_min: Decimal | None = OptionalMoney
 
+    # --- «المريحة أغلى من الاقتصادي بنسبة ٪» (ترحيلة ٠٢٣١) — `null` صريحاً يطفئها فتعود الفئةُ بأرقامها
+    economy_premium_percent: Decimal | None = Field(default=None, ge=0, le=300, max_digits=5, decimal_places=2)
+
 
 class PricingRuleOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -115,6 +118,8 @@ class PricingRuleOut(BaseModel):
     night_price_per_min: Decimal | None = None
     night_minimum_fare: Decimal | None = None
     night_wait_price_per_min: Decimal | None = None
+
+    economy_premium_percent: Decimal | None = None
 
     updated_at: datetime
 

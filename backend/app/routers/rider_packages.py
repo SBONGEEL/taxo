@@ -33,6 +33,8 @@ router = APIRouter(tags=["rider-packages"])
 class PurchaseIn(BaseModel):
     plan_id: uuid.UUID
     idempotency_key: str = Field(min_length=8, max_length=64)
+    #: **الثمنُ الذي رآه الراكبُ في التأكيد** — اختلافُه عن ثمن اللحظة يردّ ٤٠٩ بلا خصم (حمولةٌ قديمةٌ بلا الحقل تشتري بثمن اللحظة كما كانت)
+    expected_price: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=3)
 
 
 class AutoRenewIn(BaseModel):
@@ -40,13 +42,22 @@ class AutoRenewIn(BaseModel):
 
 
 def _plan_json(plan: RiderPackagePlan) -> dict:
-    km_price = (plan.price / plan.km) if plan.km > 0 else Decimal(0)
+    """`price` الثمنُ المضبوط، و`price_to_pay` ما يُدفع الآن (بعد الخصم الساري) — **والتوفيرُ يُعرض من الخصم الساري وحدَه** (لا «توفيرَ» وهميّ)."""
+    now = datetime.now(UTC)
+    to_pay = rider_packages.sale_price(plan, now)
+    active = rider_packages.discount_active(plan, now)
+    km_price = (to_pay / plan.km) if plan.km > 0 else Decimal(0)
     return {
         "id": str(plan.id),
         "name": plan.name,
         "name_fr": plan.name_fr,
         "km": f"{plan.km:f}",
         "price": f"{plan.price:f}",
+        "price_to_pay": f"{to_pay:f}",
+        "discount_active": active,
+        "discount_percent": f"{plan.discount_percent:f}" if plan.discount_percent is not None else None,
+        "discount_ends_at": plan.discount_ends_at.isoformat() if plan.discount_ends_at is not None else None,
+        "saving": f"{(plan.price - to_pay):f}" if active else None,
         "price_per_km": f"{km_price.quantize(Decimal('0.001')):f}",
         "days": plan.days,
         "vehicle_category": plan.vehicle_category,
@@ -62,8 +73,14 @@ async def _mine(session, rider: User) -> dict:
     is_open = rider_packages.open_for(settings, rider)
     plans = await rider_packages.plans_for(session, rider.country_code, active_only=True) if is_open else []
     history = await rider_packages.subscriber(session, rider)
+    # **رصيدُ المحفظة لملخّص التأكيد** («الرصيد · الثمن · الباقي») — من الدفتر نفسِه الذي يخصم منه الشراء
+    from app.models.enums import WalletOwnerType
+    from app.services import wallet
+
+    wallet_balance = await wallet.balance_of(session, rider, declared=WalletOwnerType.RIDER)
     return {
         "enabled": is_open,
+        "wallet_balance": f"{wallet_balance:f}",
         # **العملةُ مع الأرقام** — فالتطبيقُ لا يستنتجها، والصياغةُ على السلك تقرؤها (`money_wire`)
         "currency": currency_for_country(rider.country_code).value,
         "opening_km": f"{settings.opening_km:f}",
@@ -85,7 +102,13 @@ async def my_packages(rider: RiderUser, session: DbSession) -> dict:
 
 @router.post("/rider-packages/purchase")
 async def purchase(payload: PurchaseIn, rider: RiderUser, session: DbSession) -> dict:
-    await rider_packages.purchase(session, rider=rider, plan_id=payload.plan_id, idempotency_key=payload.idempotency_key)
+    await rider_packages.purchase(
+        session,
+        rider=rider,
+        plan_id=payload.plan_id,
+        idempotency_key=payload.idempotency_key,
+        expected_price=payload.expected_price,
+    )
     await session.commit()
     return await _mine(session, rider)
 
@@ -120,6 +143,9 @@ class PlanIn(BaseModel):
     vehicle_category: str = Field(default="economy", min_length=2, max_length=32)
     is_active: bool = False
     sort_order: int = 0
+    #: **خصمٌ اختياريّ** (أمرُ المالك ١٥/١٢، ٦و) — فارغٌ = بلا خصم (الافتراضيّ)، وتاريخُ الانتهاء فارغٌ = حتى يُمحى
+    discount_percent: Decimal | None = Field(default=None, gt=0, lt=100, max_digits=5, decimal_places=2)
+    discount_ends_at: datetime | None = None
 
 
 class CashIn(BaseModel):

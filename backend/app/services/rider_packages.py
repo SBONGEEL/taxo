@@ -446,7 +446,9 @@ async def _create(
     note: str | None,
     renewed_from: uuid.UUID | None,
     now: datetime,
+    price: Decimal,
 ) -> RiderPackage:
+    """`price` **ما دُفع فعلاً** (بعد الخصم إن سرى) — منه قيمةُ الكيلو في الدفتر، فما «علينا» لا يزيد على ما قُبض."""
     package = RiderPackage(
         rider_id=rider.id,
         plan_id=plan.id,
@@ -454,8 +456,8 @@ async def _create(
         currency=currency_for_country(plan.country_code),
         vehicle_category=plan.vehicle_category,
         km_total=plan.km,
-        price=plan.price,
-        km_price=(plan.price / plan.km).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP),
+        price=price,
+        km_price=(price / plan.km).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP),
         fare_km_rate=await fare_km_rate(session, plan.country_code, plan.vehicle_category),
         starts_at=now,
         expires_at=now + timedelta(days=plan.days),
@@ -474,7 +476,7 @@ async def _create(
             rider_id=rider.id,
             kind="purchase",
             km=plan.km,
-            value=plan.price,
+            value=price,
             created_by=actor.id if actor is not None else None,
             idempotency_key=f"package-purchase:{package.id}",
         )
@@ -493,6 +495,22 @@ async def _plan_for_sale(session: AsyncSession, plan_id: uuid.UUID, rider: User)
     return plan
 
 
+def discount_active(plan: RiderPackagePlan, now: datetime) -> bool:
+    """**الخصمُ ساريٍ** — نسبةٌ مضبوطةٌ من اللوحة ولم يمضِ تاريخُ انتهائها (فارغُه = بلا نهاية). أمرُ المالك ١٥/١٢، ٦و."""
+    return plan.discount_percent is not None and (plan.discount_ends_at is None or now < plan.discount_ends_at)
+
+
+def sale_price(plan: RiderPackagePlan, now: datetime) -> Decimal:
+    """**ما يدفعه الراكبُ الآن** — الثمنُ بعد الخصم الساري مقرَّباً بخانات العملة، وإلا الثمنُ نفسُه. **الخلفيّةُ وحدَها تحسبه**: التطبيقُ يعرضه،
+    والشراءُ والتفعيلُ النقديُّ والتجديدُ التلقائيُّ يقرؤونه من هنا فلا يفترق ما عُرض عمّا خُصم."""
+    if not discount_active(plan, now):
+        return plan.price
+    from app.services.pricing import round_money
+
+    discounted = plan.price * (Decimal(100) - plan.discount_percent) / Decimal(100)
+    return round_money(discounted, currency_for_country(plan.country_code))
+
+
 def purchase_tx_key(idempotency_key: str) -> str:
     """**مفتاحُ قيد الشراء في الدفتر — بطولٍ ثابت** (٦٠ حرفاً، والعمودُ `String(64)`). كان `package-buy:<الراكب>:<مفتاحُه>` فبلغ ٨٥ حرفاً بمفتاحٍ
     من ٣٦ و٩٦ في التجديد التلقائيّ (`auto-renew:<الباقة>`) — **فسقط كلُّ شراءٍ حقيقيٍّ بخطأ خادم** (مقيسٌ في الفحص الحيّ على الإنتاج ١٤/١٢ قبل
@@ -501,7 +519,13 @@ def purchase_tx_key(idempotency_key: str) -> str:
 
 
 async def purchase(
-    session: AsyncSession, *, rider: User, plan_id: uuid.UUID, idempotency_key: str, renewed_from: uuid.UUID | None = None
+    session: AsyncSession,
+    *,
+    rider: User,
+    plan_id: uuid.UUID,
+    idempotency_key: str,
+    renewed_from: uuid.UUID | None = None,
+    expected_price: Decimal | None = None,
 ) -> RiderPackage:
     """**شراءٌ من المحفظة** — القفلُ قبل الفحص، والقيدُ قبل الصفّ؛ ومفتاحُ عدم التكرار على القيد فنقرتان لا تشتريان مرّتين."""
     from app.models.wallet import WalletTransaction
@@ -518,16 +542,20 @@ async def purchase(
         found = await session.scalar(select(RiderPackage).where(RiderPackage.wallet_transaction_id == existing_tx.id))
         if found is not None:
             return found
-    balance = await wallet.balance_of(session, rider, declared=WalletOwnerType.RIDER)
-    if balance < plan.price:
-        raise InsufficientBalance("رصيدُ محفظتك لا يكفي — اشحنها ثمّ اشترِ الباقة")
     now = _now()
+    price = sale_price(plan, now)
+    # **ما أكّده الراكبُ هو ما يُخصم** — انتهى خصمٌ أو تغيّر ثمنٌ بين العرض والضغط ⇐ لا خصمَ بثمنٍ لم يره، ويُعاد العرض
+    if expected_price is not None and expected_price != price:
+        raise Conflict("تغيّر سعرُ الباقة — راجع السعرَ الجديد ثمّ أكّد")
+    balance = await wallet.balance_of(session, rider, declared=WalletOwnerType.RIDER)
+    if balance < price:
+        raise InsufficientBalance("رصيدُ محفظتك لا يكفي — اشحنها ثمّ اشترِ الباقة")
     entry = await wallet.record(
         session,
         owner=rider,
         owner_type=WalletOwnerType.RIDER,
         tx_type=WalletTransactionType.PACKAGE_PURCHASE,
-        amount=-plan.price,
+        amount=-price,
         reference=f"package-plan:{plan.id}",
         created_by=rider.id,
         idempotency_key=tx_key,
@@ -542,6 +570,7 @@ async def purchase(
         note=None,
         renewed_from=renewed_from or await _renewed_from(session, rider.id, now),
         now=now,
+        price=price,
     )
 
 
@@ -554,6 +583,7 @@ async def activate_cash(session: AsyncSession, *, staff: User, rider: User, plan
         raise InvalidInput("اكتب أين قُبض المال (المكتب أو الوكيل)", field="note")
     plan = await _plan_for_sale(session, plan_id, rider)
     now = _now()
+    price = sale_price(plan, now)
     package = await _create(
         session,
         rider=rider,
@@ -564,10 +594,11 @@ async def activate_cash(session: AsyncSession, *, staff: User, rider: User, plan
         note=note.strip(),
         renewed_from=await _renewed_from(session, rider.id, now),
         now=now,
+        price=price,
     )
     await audit.record(
         session, actor=staff, action=AuditAction.CREATE, entity_type="rider_package", entity_id=package.id,
-        details={"paid_via": "cash_office", "plan_id": str(plan.id), "price": f"{plan.price:f}"},
+        details={"paid_via": "cash_office", "plan_id": str(plan.id), "price": f"{price:f}", "list_price": f"{plan.price:f}"},
     )
     return package
 

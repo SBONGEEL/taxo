@@ -228,7 +228,50 @@ async def get_rule(
     )
     if rule is None:
         raise PricingRuleMissing()
+    if rule.economy_premium_percent is not None and str(rule.vehicle_category) != ECONOMY:
+        economy = await session.scalar(
+            select(PricingRule).where(PricingRule.country_code == country_code, PricingRule.vehicle_category == ECONOMY)
+        )
+        if economy is not None:
+            return premium_rule(rule, economy, rule.economy_premium_percent)
     return rule
+
+
+ECONOMY = "economy"
+#: **ما ترفعه نسبةُ «المريحة»** (أمرُ المالك ١٥/١٢): فتحُ العدّاد والكيلو والدقيقة والانتظار (المحطة والوقفة) وأقلُّ أجرة، ونظائرُها الليليّة.
+#: وما سواها (رسمُ الإلغاء، رسمُ المحطة المقطوع، الدقائقُ المجّانيّة وحدودُها) يبقى من صفّ الفئة نفسِها
+PREMIUM_RATES = (
+    "base_fare",
+    "price_per_km",
+    "price_per_min",
+    "stop_price_per_min",
+    "pause_price_per_min",
+    "minimum_fare",
+    "night_base_fare",
+    "night_price_per_km",
+    "night_price_per_min",
+    "night_minimum_fare",
+    "night_wait_price_per_min",
+)
+
+
+def premium_rule(rule: PricingRule, economy: PricingRule, percent: Decimal) -> PricingRule:
+    """**فئةٌ بأسعار الاقتصاديّ × (١ + النسبة)** — نسخةٌ في الذاكرة لا تُكتب، كـ`night_rule`. ونافذةُ الليل من الاقتصاديّ، فأرقامُه الليليّة
+    تُقرأ في ساعاتها؛ والرقمُ الليليُّ الفارغُ في الاقتصاديّ يبقى فارغاً (رقمُ النهار المرفوع يحلّ محلَّه)."""
+    factor = Decimal(1) + percent / Decimal(100)
+    currency = currency_for_country(CountryCode(rule.country_code))
+    values = {
+        column.key: getattr(rule, column.key)
+        for column in PricingRule.__table__.columns
+        if column.key not in ("id", "created_at", "updated_at")
+    }
+    for key in PREMIUM_RATES:
+        value = getattr(economy, key)
+        # **بخانات العملة** — فلسٌ للأردنيّ والليبيّ، ودينارٌ صحيحٌ للجزائريّ؛ والنسبةُ ٠ تعيد الرقمَ كما هو حرفاً
+        values[key] = None if value is None else round_money(value * factor, currency)
+    values["night_start"] = economy.night_start
+    values["night_end"] = economy.night_end
+    return PricingRule(**values)
 
 
 async def estimate(

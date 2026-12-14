@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import time
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, SmallInteger, String, Time, UniqueConstraint
+from sqlalchemy import CheckConstraint, Numeric, SmallInteger, String, Time, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import MONEY, Base, TimestampMixin, UUIDMixin, pg_enum
@@ -42,6 +42,10 @@ class PricingRule(UUIDMixin, TimestampMixin, Base):
             name="pricing_night_amounts_non_negative",
         ),
         CheckConstraint("(night_start IS NULL) = (night_end IS NULL)", name="pricing_night_window_complete"),
+        CheckConstraint(
+            "economy_premium_percent IS NULL OR (economy_premium_percent >= 0 AND economy_premium_percent <= 300)",
+            name="pricing_economy_premium_range",
+        ),
     )
 
     country_code: Mapped[CountryCode] = mapped_column(
@@ -109,6 +113,12 @@ class PricingRule(UUIDMixin, TimestampMixin, Base):
     night_price_per_min: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
     night_minimum_fare: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
     night_wait_price_per_min: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
+
+    # --- «المريحة أغلى من الاقتصادي بنسبة ٪» (ترحيلة ٠٢٣١، أمرُ المالك ١٥/١٢) ---
+    # **على صفّ فئةٍ غير الاقتصاديّة وحدَه**: مضبوطٌ ⇐ أسعارُ هذه الفئة = أسعارُ الاقتصاديّ في الدولة × (١ + النسبة) — فتحُ العدّاد والكيلو
+    # والدقيقة والانتظار وأقلُّ أجرة، نهاراً وليلاً (`pricing.get_rule`). **وفارغٌ = الفئةُ بأرقامها هي** (السلوكُ السابق). والأردنُّ ٠ (لا
+    # تغييرَ في سعرٍ اليوم: مريحتُه بأرقام الاقتصاديّ نفسِها)، والمالكُ وحدَه يغيّرها من اللوحة
+    economy_premium_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
 
     def __repr__(self) -> str:  # pragma: no cover - تشخيصي
         return f"<PricingRule {self.country_code}/{self.vehicle_category}>"

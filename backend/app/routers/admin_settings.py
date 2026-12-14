@@ -92,7 +92,7 @@ from app.schemas.broadcast import (
     BroadcastSettingsOut,
     BroadcastSettingsUpdate,
 )
-from app.services.pricing import as_money
+from app.services.pricing import ECONOMY, as_money
 from app.services.providers.credentials import provider_is_active
 
 router = APIRouter(prefix="/admin/settings", tags=["admin"])
@@ -196,6 +196,9 @@ async def update_pricing_rule(
     # **نافذةُ الليل كاملةٌ أو فارغة** (ترحيلة ٠٢٣٠) — قبل القيد في القاعدة، برسالةٍ يقرؤها المشرف
     if (rule.night_start is None) != (rule.night_end is None):
         raise InvalidInput("نافذةُ الليل تُضبط بدايتُها ونهايتُها معاً، أو تُمحيان معاً")
+    # **النسبةُ فوق الاقتصاديّ لا تُضبط على الاقتصاديّ نفسِه** (ترحيلة ٠٢٣١)
+    if rule.economy_premium_percent is not None and str(rule.vehicle_category) == ECONOMY:
+        raise InvalidInput("نسبةُ «أغلى من الاقتصادي» تُضبط على المريحة لا على الاقتصادي", field="economy_premium_percent")
     # **ولا تصير فئةٌ مشتعلةٌ بسعرٍ صفر** (SPEC §٦٧-ب/٣) — الشرطُ نفسُه الذي يحرس إشعالَها، على بابِ تعديل أسعارها
     await _require_priced_if_active(session, rule)
     await audit.record(

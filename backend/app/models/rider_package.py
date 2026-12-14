@@ -74,6 +74,9 @@ class RiderPackagePlan(UUIDMixin, TimestampMixin, Base):
         CheckConstraint("km > 0", name="rider_package_plan_km"),
         CheckConstraint("price > 0", name="rider_package_plan_price"),
         CheckConstraint("days BETWEEN 7 AND 365", name="rider_package_plan_days"),
+        CheckConstraint(
+            "discount_percent IS NULL OR (discount_percent > 0 AND discount_percent < 100)", name="rider_package_plan_discount"
+        ),
     )
 
     country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=False, index=True)
@@ -88,6 +91,10 @@ class RiderPackagePlan(UUIDMixin, TimestampMixin, Base):
     vehicle_category: Mapped[str] = mapped_column(String(32), nullable=False, default="economy", server_default=text("'economy'"))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    #: **خصمٌ اختياريٌّ من اللوحة** (أمرُ المالك ١٥/١٢، ٦و — الترحيلة `0231`): نسبةٌ من الثمن، **وفراغُها = بلا خصم** (الافتراضيّ). والثمنُ
+    #: نفسُه لا يتغيّر: ما يُدفع = الثمنُ بعد النسبة مقرَّباً بخانات العملة، وحتى `discount_ends_at` إن ضُبط (فارغٌ = بلا نهاية)
+    discount_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    discount_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_by: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
