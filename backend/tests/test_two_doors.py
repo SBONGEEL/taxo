@@ -396,4 +396,9 @@ CLASSIFIED: dict[str, str] = {
         "بانٍ واحد: `admin_feedback._out(FeedbackRow)` يخدم القائمةَ و«عولجت» و«قيد المعالجة» و«الردّ» — والأبوابُ الثلاثةُ للصفِّ الواحد "
         "تبني `FeedbackRow` بالطريق نفسِه (الصفُّ واسمُ مرسله ورقمُه من `users`)، **و`app_version` عمودٌ مخزَّن** من الهاتف لا يُحسب."
     ),
+    # ✅ من الصفِّ كلِّه — التسعيرةُ الليليّة (SPEC §١٦٨)
+    "PricingRuleOut": (
+        "من صفِّ `pricing_rules` كلِّه: الأبوابُ الثلاثة (`GET`/`POST /admin/settings/pricing` و`PATCH …/{rule_id}`) تبنيه "
+        "بـ`PricingRuleOut.model_validate(rule)` وحدَه — **و`night_*` أعمدةٌ مخزَّنة** (الترحيلة 0230) فارغُها «سعرُ النهار»، لا حقولٌ تُحسب."
+    ),
 }
