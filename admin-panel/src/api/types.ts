@@ -1783,6 +1783,8 @@ export interface PricingRule {
   night_price_per_min: string | null;
   night_minimum_fare: string | null;
   night_wait_price_per_min: string | null;
+  /** «أغلى من الاقتصادي بنسبة ٪» (ترحيلة ٠٢٣١) — `null` = الفئةُ بأرقامها */
+  economy_premium_percent: string | null;
   updated_at: string;
 }
 

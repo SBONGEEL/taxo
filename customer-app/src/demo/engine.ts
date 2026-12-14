@@ -540,6 +540,75 @@ const unavailable = (message = tr("هذا غيرُ متاحٍ في وضع الت
   message,
 });
 
+/** **باقاتُ العرض** — التواريخُ من اليوم الحقيقيّ (ملاحظةُ المالك ٨، ١٥/١٢): بدأت قبل ١٢ يوماً وتنتهي بعد ١٨ */
+function demoPackages() {
+  const day = 86_400_000;
+  const at = (offset: number) => new Date(Date.now() + offset).toISOString();
+  const plan = (n: number, km: string, price: string, perKm: string, shortfall: string) => ({
+    id: `demo-km-${n}`,
+    name: tr("باقة {0} كم", { 0: km }),
+    name_fr: null,
+    km,
+    price,
+    price_to_pay: price,
+    discount_active: false,
+    discount_percent: null,
+    discount_ends_at: null,
+    saving: null,
+    shortfall,
+    price_per_km: perKm,
+    days: 30,
+    vehicle_category: "economy",
+    is_active: true,
+    sort_order: n,
+  });
+  return {
+    enabled: true,
+    currency: CURRENCY,
+    wallet_balance: DEMO_BALANCE,
+    popular_plan_id: "demo-km-2",
+    opening_km: "2.0",
+    min_trip_km: "2.0",
+    max_trip_km: "30.0",
+    rollover_cap_km: "50.0",
+    surge_mode: "exempt",
+    // **مجموعُ السجلّ أدناه حرفاً**: ٣٠٠ + ١٢ − ٢٦ − ٦ + ٦ − ٩٫٥ = ٢٧٦٫٥ كم، × ٠٫٣٧٠
+    km: "276.5",
+    value: "102.305",
+    packages: [
+      {
+        id: "demo-km-pack",
+        plan_id: "demo-km-2",
+        km_bought: "300.0",
+        price: "111.000",
+        price_per_km: "0.370",
+        km_left: "276.5",
+        value_left: "102.305",
+        starts_at: at(-12 * day),
+        expires_at: at(18 * day),
+        auto_renew: false,
+        paid_via: "wallet",
+        closed: false,
+        renewed: false,
+      },
+    ],
+    // الناقصُ = الثمنُ − رصيدُ العرض ٢٥٫٠٠٠ (كما تحسبه الخلفيّة)
+    plans: [
+      plan(1, "150", "55.500", "0.370", "30.500"),
+      plan(2, "300", "111.000", "0.370", "86.000"),
+      plan(3, "500", "185.000", "0.370", "160.000"),
+    ],
+    entries: [
+      { id: "e5", kind: "ride", km: "-9.5", value: "-3.515", ride_id: "demo-r5", created_at: at(-3 * 3_600_000) },
+      { id: "e4", kind: "ride_refund", km: "6.0", value: "2.220", ride_id: "demo-r4", created_at: at(-day) },
+      { id: "e3", kind: "ride", km: "-6.0", value: "-2.220", ride_id: "demo-r4", created_at: at(-day - 2_000_000) },
+      { id: "e2", kind: "ride", km: "-26.0", value: "-9.620", ride_id: "demo-r3", created_at: at(-4 * day) },
+      { id: "e1", kind: "rollover_in", km: "12.0", value: "4.440", ride_id: null, created_at: at(-12 * day) },
+      { id: "e0", kind: "purchase", km: "300.0", value: "111.000", ride_id: null, created_at: at(-12 * day) },
+    ],
+  };
+}
+
 /** **ما يمرّ إلى الخادم في العرض** — قراءاتٌ عامّةٌ بلا حسابٍ ولا أثر (الإعداداتُ والسياساتُ والإصدار) */
 const PUBLIC_READS = [/^\/config$/, /^\/auth\/method$/, /^\/public\//];
 
@@ -817,6 +886,10 @@ export function demoRequest(
     return ok({ discount_percent: "20", price_per_ride: "1.800", rides_total: 40, total: "72.000", ends_on: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10), currency: CURRENCY });
   if (is("GET", /^\/me\/commutes$/)) return ok(commutes);
   if (method === "POST" && /^\/me\/commutes/.test(path)) return unavailable(tr("الاشتراكُ في وضع التجربة للعرض — لا يُشترى ولا يُخصم شيء."));
+  // **باقاتُ الكيلومترات للعرض** — أسعارُ الأردن المضبوطة (١٤/١٢) بلا خصم، وباقةٌ قائمةٌ ليُرى «باقتي الحالية» وسجلُّه؛ ولا شراءَ هنا
+  if (is("GET", /^\/rider-packages\/me$/)) return ok(demoPackages());
+  if (method === "POST" && /^\/rider-packages\//.test(path)) return unavailable(tr("الباقاتُ في وضع التجربة للعرض — لا يُشترى ولا يُخصم شيء."));
+  if (method === "PATCH" && /^\/rider-packages\//.test(path)) return unavailable(tr("الباقاتُ في وضع التجربة للعرض — لا يُشترى ولا يُخصم شيء."));
   if (is("GET", /^\/intercity\/trips$/)) return ok(trips());
   if (is("GET", /^\/intercity\/bookings$/)) return ok(seats);
   if (method === "POST" && /^\/intercity\//.test(path)) return unavailable(tr("الحجزُ بين المدن في وضع التجربة للعرض — لا مقعدَ يُحجز ولا مال."));

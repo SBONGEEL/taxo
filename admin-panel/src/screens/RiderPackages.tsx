@@ -61,6 +61,8 @@ const EMPTY_PLAN: RiderPackagePlanInput = {
   vehicle_category: "economy",
   is_active: false,
   sort_order: 0,
+  discount_percent: null,
+  discount_ends_at: null,
 };
 
 function km(value: string): string {
@@ -191,6 +193,8 @@ export function RiderPackagesScreen() {
         vehicle_category: row.vehicle_category,
         is_active: row.is_active,
         sort_order: row.sort_order,
+        discount_percent: row.discount_percent,
+        discount_ends_at: row.discount_ends_at,
       },
     });
 
@@ -287,6 +291,7 @@ export function RiderPackagesScreen() {
                         </button>
                         <small className="block text-11 font-normal text-muted">
                           {money(row.price, currency)} · {digits(row.price_per_km)} للكيلو
+                          {row.discount_percent ? ` · خصم ${digits(row.discount_percent)}٪ ⇐ ${money(row.price_to_pay, currency)}` : ""}
                         </small>
                       </th>
                       <td className="p-8 align-top">{digits(row.sold)}</td>
@@ -355,6 +360,27 @@ export function RiderPackagesScreen() {
                   inputMode="numeric"
                   value={String(editing.plan.sort_order)}
                   onChange={(e) => setEditing({ ...editing, plan: { ...editing.plan, sort_order: Number(e.target.value) || 0 } })}
+                />
+                <Field
+                  label="خصم ٪ (اختياريّ)"
+                  dir="ltr"
+                  inputMode="decimal"
+                  placeholder="فارغ = بلا خصم"
+                  value={editing.plan.discount_percent ?? ""}
+                  onChange={(e) => setEditing({ ...editing, plan: { ...editing.plan, discount_percent: e.target.value.trim() || null } })}
+                />
+                <Field
+                  label="ينتهي الخصم (اختياريّ)"
+                  type="date"
+                  dir="ltr"
+                  value={(editing.plan.discount_ends_at ?? "").slice(0, 10)}
+                  onChange={(e) =>
+                    setEditing({
+                      ...editing,
+                      // **نهايةُ اليوم المختار بتوقيت المتصفّح** — فـ«حتى ٣١ ديسمبر» يشمل ٣١ ديسمبر كلَّه
+                      plan: { ...editing.plan, discount_ends_at: e.target.value ? new Date(`${e.target.value}T23:59:59`).toISOString() : null },
+                    })
+                  }
                 />
                 <Checkbox checked={editing.plan.is_active} onChange={(next) => setEditing({ ...editing, plan: { ...editing.plan, is_active: next } })}>
                   {editing.plan.is_active ? "تُباع" : "مطفأة"}

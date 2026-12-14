@@ -411,3 +411,9 @@ html .mapboxgl-ctrl-attrib .mapboxgl-ctrl-attrib-button:focus-visible {
     -webkit-touch-callout: default;
   }
 }
+
+/* **الشريطُ السفليُّ ثابتٌ في الشاشة لا في الصفحة** (أمرُ المالك ٢٠٢٦-١٢-١٥/٥ج): كان `absolute` في `floatbar.css`، فصفحةٌ تُمرِّر المستندَ
+   كلَّه حملته معها. **هنا لا في `floatbar.css`** — فتلك نسخةٌ واحدةٌ في التطبيقات الثلاثة، ومعاينتُه في لوحة المشرف تبقى في مكانها */
+body .t2.t2-fb {
+  position: fixed; /* `body` يرفع الخصوصيّة: `floatbar.css` يُحمَّل بعد هذا الملفّ */
+}

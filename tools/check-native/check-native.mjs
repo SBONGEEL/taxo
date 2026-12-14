@@ -46,6 +46,8 @@ const routes = [...new Set([...source.matchAll(/path="([^"]+)"/g)].map((m) => m[
   .filter((path) => path !== "*" && !path.includes(":"))
   // صفحاتُ العودة من مزوّد الدفع وإطارُه: تُفتح من المزوّد وحدَه وتعيد التوجيهَ فوراً
   .filter((path) => !/\/return$|\/frame$/.test(path))
+  // **مساراتٌ بعينها للتجربة المحلّيّة** (`ONLY=/packages,/account`) — وCI بلا المتغيّر يقيسها كلَّها
+  .filter((path) => !process.env.ONLY || process.env.ONLY.split(",").includes(path))
   .sort();
 const SIGNED_OUT = new Set(["/login", "/register", "/register/documents"]);
 // **الشاشةُ الأولى** (لا سهمَ رجوعٍ مطلوبٌ فيها): الرئيسيّةُ والدخول. والتبويباتُ تُعرف بشريطها السفليّ عند القياس.
@@ -140,6 +142,56 @@ function measure() {
   return out;
 }
 
+/**
+ * **بعد التمرير إلى آخر الصفحة** (أمرُ المالك ٢٠٢٦-١٢-١٥/٥ — «باقاتي»: الشريطُ يتحرّك مع التمرير ويغطّي آخرَ بطاقة):
+ *   5. **شريطُ التبويب يبقى في مكانه**: أسفلُه عند أسفل الشاشة بعد تمرير المستند وكلِّ صندوقٍ يُمرَّر.
+ *   6. **ولا يغطّي آخرَ ما يُضغط**: أسفلُ آخر زرٍّ/رابطٍ/حقلٍ في الصفحة (لا في الشريط ولا في طبقةٍ ثابتة) فوق أعلى الشريط.
+ */
+async function afterScroll() {
+  // الشريطُ العائم v3 (`FloatBar`، `nav.t2-fb`) في التطبيقات الثلاثة، والسابقُ (`.t2-nav`) إن بقي في شاشة
+  const BARS = ".t2-fb, .t2-nav, [data-tabbar]";
+  const doc = document.scrollingElement || document.documentElement;
+  doc.scrollTop = doc.scrollHeight;
+  for (const el of document.body.querySelectorAll("*")) {
+    const st = getComputedStyle(el);
+    if (/(auto|scroll)/.test(st.overflowY) && el.scrollHeight > el.clientHeight + 1) el.scrollTop = el.scrollHeight;
+  }
+  await new Promise((done) => setTimeout(done, 400));
+  const vh = window.innerHeight;
+  const out = { moved: null, covered: null };
+  const nav = [...document.querySelectorAll("nav")].find((n) => {
+    const r = n.getBoundingClientRect();
+    return r.width > window.innerWidth * 0.6 && r.height > 40 && getComputedStyle(n).visibility !== "hidden" && n.closest(BARS);
+  });
+  if (!nav) return out;
+  const bar = nav.closest(BARS) ?? nav;
+  const barRect = bar.getBoundingClientRect();
+  if (Math.abs(barRect.bottom - vh) > 4) out.moved = Math.round(barRect.bottom - vh);
+  // **أعلى ما يُرسم من الشريط فعلاً** — لا صندوقُه (فيه فراغٌ شفّافٌ فوق الكبسولة): الزجاجُ والقرصُ والصفّ
+  const drawn = [...bar.querySelectorAll(".t2-fb-glass, .t2-fb-disc, .t2-nav-band, .t2-nav-row, .t2-nav-dot")]
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.height > 0)
+    .map((r) => r.top);
+  const barTop = drawn.length ? Math.min(...drawn) : barRect.top;
+  const fixedAncestor = (el) => {
+    for (let p = el; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).position === "fixed") return true;
+    return false;
+  };
+  let last = null;
+  for (const el of document.body.querySelectorAll("button, a[href], [role=button], input, select, textarea")) {
+    if (bar.contains(el) || fixedAncestor(el)) continue;
+    const st = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0 || st.visibility === "hidden" || st.display === "none") continue;
+    if (!last || r.bottom > last.r.bottom) last = { el, r };
+  }
+  if (last && last.r.bottom > barTop + 2 && last.r.top < vh) {
+    const label = (last.el.getAttribute("aria-label") || last.el.textContent || last.el.tagName).trim().slice(0, 30);
+    out.covered = `«${label}» أسفلُه ${Math.round(last.r.bottom)} والشريطُ من ${Math.round(barTop)}`;
+  }
+  return out;
+}
+
 const browser = await chromium.launch();
 const failures = [];
 let nativeDone = false;
@@ -170,6 +222,9 @@ try {
         for (const c of m.culprits) failures.push(`${at}: يفيض عن الشاشة — ${c}`);
         for (const b of m.bars) failures.push(`${at}: شريطُ تمريرٍ ظاهر — ${b}`);
         if (!FIRST.has(path) && !m.tabbar && !m.back) failures.push(`${at}: لا سهمَ رجوعٍ في أعلى الشاشة`);
+        const s = await page.evaluate(afterScroll);
+        if (s.moved !== null) failures.push(`${at}: شريطُ التبويب تحرّك مع التمرير ${s.moved}px`);
+        if (s.covered) failures.push(`${at}: الشريطُ يغطّي آخرَ ما يُضغط — ${s.covered}`);
         if (!nativeDone) {
           nativeDone = true;
           m.native["body -webkit-touch-callout: none"] = await page.evaluate(rawCss);

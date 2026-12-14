@@ -924,6 +924,10 @@ async def stats(session: AsyncSession, country: CountryCode, start: datetime, en
                 "vehicle_category": plan.vehicle_category,
                 "is_active": plan.is_active,
                 "sort_order": plan.sort_order,
+                # **الخصمُ الاختياريّ** (٦و) — يُعرض في اللوحة ليُعدَّل، و`price_to_pay` ما يُدفع الآن
+                "discount_percent": f"{plan.discount_percent:f}" if plan.discount_percent is not None else None,
+                "discount_ends_at": plan.discount_ends_at.isoformat() if plan.discount_ends_at is not None else None,
+                "price_to_pay": f"{sale_price(plan, _now()):f}",
                 "price_per_km": f"{km_price.quantize(MONEY_STEP, rounding=ROUND_HALF_UP):f}",
                 "worst_cost_per_km": f"{worst:f}",
                 "losing": km_price < worst,

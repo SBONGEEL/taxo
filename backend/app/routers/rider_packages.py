@@ -66,6 +66,31 @@ def _plan_json(plan: RiderPackagePlan) -> dict:
     }
 
 
+async def _popular_plan(session, country: CountryCode) -> str | None:
+    from sqlalchemy import func
+
+    from app.models.rider_package import RiderPackage
+
+    rows = (
+        await session.execute(
+            select(RiderPackage.plan_id, func.count())
+            .where(RiderPackage.country_code == country, RiderPackage.is_test.is_(False))
+            .group_by(RiderPackage.plan_id)
+            .order_by(func.count().desc())
+            .limit(2)
+        )
+    ).all()
+    if not rows or (len(rows) == 2 and rows[0][1] == rows[1][1]):
+        return None
+    return str(rows[0][0])
+
+
+def _with_shortfall(row: dict, balance: Decimal) -> dict:
+    """`shortfall` = ما يدفعه الراكبُ ناقصاً رصيدَه، ولا أقلَّ من صفر — فرقُ مبلغين محفوظين لا يُنشئ كسراً."""
+    missing = Decimal(row["price_to_pay"]) - balance
+    return {**row, "shortfall": f"{max(missing, Decimal('0')).quantize(Decimal('0.001')):f}"}
+
+
 async def _mine(session, rider: User) -> dict:
     settings = await rider_packages.settings_for(session, rider.country_code)
     summary = await rider_packages.rider_summary(session, rider.id)
@@ -79,6 +104,9 @@ async def _mine(session, rider: User) -> dict:
 
     wallet_balance = await wallet.balance_of(session, rider, declared=WalletOwnerType.RIDER)
     return {
+        # **«الأكثرُ اختياراً» حقيقةً لا ادّعاءً** (البند ٦أ: «تمييزُ الأنسب»): الخطّةُ التي اشتراها أكثرُ الركّاب الحقيقيّين في الدولة، إن
+        # تفرّدت بالعدد؛ وإلا لا تمييز
+        "popular_plan_id": await _popular_plan(session, rider.country_code) if plans else None,
         "enabled": is_open,
         "wallet_balance": f"{wallet_balance:f}",
         # **العملةُ مع الأرقام** — فالتطبيقُ لا يستنتجها، والصياغةُ على السلك تقرؤها (`money_wire`)
@@ -87,10 +115,13 @@ async def _mine(session, rider: User) -> dict:
         "min_trip_km": f"{settings.min_trip_km:f}",
         "max_trip_km": f"{settings.max_trip_km:f}",
         "rollover_cap_km": f"{settings.rollover_cap_km:f}",
+        # **طريقةُ الليل والذروة** — `exempt` وحدَه يجعل «ثابتٌ ليلاً ونهاراً بلا زيادة» ميزةً صادقة (ملاحظةُ المالك ٦، ١٥/١٢)
+        "surge_mode": settings.surge_mode,
         "km": f"{summary.km:f}",
         "value": f"{summary.value.quantize(Decimal('0.001')):f}",
         "packages": [rider_packages.package_json(p, b) for p, b in summary.packages],
-        "plans": [_plan_json(plan) for plan in plans],
+        # **«الناقص» لكلِّ باقةٍ من الخلفيّة** (ملاحظةُ المالك ٤، ١٥/١٢: «اشحن الفرق») — التطبيقُ يعرض ولا يحسب مالاً
+        "plans": [_with_shortfall(_plan_json(plan), wallet_balance) for plan in plans],
         "entries": history["entries"][:30],
     }
 

@@ -1360,6 +1360,7 @@ export const updatePricing = (
     night_price_per_min: string | null;
     night_minimum_fare: string | null;
     night_wait_price_per_min: string | null;
+    economy_premium_percent: string | null;
   }>,
 ) => api.patch<PricingRule>(`/admin/settings/pricing/${id}`, payload);
 
@@ -3686,6 +3687,10 @@ export interface RiderPackagePlanRow {
   vehicle_category: string;
   is_active: boolean;
   sort_order: number;
+  /** خصمٌ اختياريّ (٦و) — `null` = بلا خصم */
+  discount_percent: string | null;
+  discount_ends_at: string | null;
+  price_to_pay: string;
   price_per_km: string;
   worst_cost_per_km: string;
   losing: boolean;
@@ -3762,6 +3767,8 @@ export interface RiderPackagePlanInput {
   vehicle_category: string;
   is_active: boolean;
   sort_order: number;
+  discount_percent: string | null;
+  discount_ends_at: string | null;
 }
 export const riderPackageStats = (country: CountryCode, start?: string, end?: string) =>
   api.get<RiderPackageStats>("/admin/rider-packages/stats", {

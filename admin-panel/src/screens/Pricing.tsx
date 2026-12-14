@@ -494,6 +494,9 @@ function CategoryCard({
   const canEdit = isAdmin && !frozen;
   const [values, setValues] = useState<Record<FieldKey, string>>(EMPTY);
   const [night, setNight] = useState<Record<NightKey, string>>(NIGHT_EMPTY);
+  // **«المريحة أغلى من الاقتصادي بنسبة ٪»** (ترحيلة ٠٢٣١) — على غير الاقتصاديّ وحدَه؛ الفارغُ = الفئةُ بأرقامها
+  const [premium, setPremium] = useState("");
+  const derived = category !== "economy";
   const [busy, setBusy] = useState(false);
 
   // الصفُّ يصل بعد الحفظ أو بعد تبديل الدولة، فتُعاد القيم إليه
@@ -529,6 +532,7 @@ function CategoryCard({
           }
         : NIGHT_EMPTY,
     );
+    setPremium(rule?.economy_premium_percent ?? "");
   }, [rule]);
 
   const currency = currencyOf(country);
@@ -599,7 +603,11 @@ function CategoryCard({
     setBusy(true);
     try {
       if (rule) {
-        await updatePricing(rule.id, { ...payload(), ...nightPayload() });
+        await updatePricing(rule.id, {
+          ...payload(),
+          ...nightPayload(),
+          ...(derived ? { economy_premium_percent: premium.trim() === "" ? null : premium.trim() } : {}),
+        });
         onDone(`حُفظت تسعيرة ${CATEGORY_LABEL[category]}`);
       } else {
         await createPricing({
@@ -655,6 +663,31 @@ function CategoryCard({
           </span>
         )}
       </div>
+
+      {derived ? (
+        <div className="mb-16 rounded-12 border border-line bg-surface-2 p-12">
+          <Field
+            name="economy_premium_percent"
+            label={`${CATEGORY_LABEL[category]} أغلى من الاقتصادي بنسبة ٪`}
+            inputMode="decimal"
+            dir="ltr"
+            placeholder="فارغ = بأرقامها أدناه"
+            disabled={!canEdit || !rule}
+            value={premium}
+            onChange={(event) => setPremium(event.target.value)}
+          />
+          <p className="mt-8 text-11 leading-note text-muted">
+            {premium.trim() === "" ? (
+              <>فارغةٌ: تُحسب الفئةُ <b className="text-ink">بأرقامها أدناه</b>.</>
+            ) : (
+              <>
+                مضبوطةٌ: <b className="text-ink">أرقامُ الاقتصادي × (1 + {premium.trim()}٪)</b> — فتحُ العدّاد والكيلو والدقيقة
+                والانتظار وأقلُّ أجرة، نهاراً وليلاً، والأرقامُ أدناه لا تُقرأ. ويراها الراكبُ في السعر قبل الطلب، والتغييرُ في سجلّ التدقيق.
+              </>
+            )}
+          </p>
+        </div>
+      ) : null}
 
       <div className="grid gap-14">
         {FIELDS.map(({ key, label }) => field(key, label, unit))}

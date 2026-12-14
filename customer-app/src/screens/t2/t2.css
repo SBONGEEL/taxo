@@ -18,6 +18,32 @@
   padding-inline: 18px;
 }
 
+/* **أعلى الشاشة محترَمٌ والعنوانُ ثابت** (أمرُ المالك ٢٠٢٦-١٢-١٥/٥ب — «باقاتي» ثمّ كلُّ الصفحات): كان المحتوى يمرّ تحت ساعة الهاتف
+   حين يُمرَّر، لأن حشوةَ الأعلى داخلَ الصندوق الذي يتمرّر. **سترٌ لاصقٌ بارتفاع شريط الحالة** بلون الصفحة يحجب ما يمرّ تحته — ولا يأخذ
+   مكاناً (هامشُه السفليّ سالبٌ بقدره)؛ **ورأسُ الصفحة الأوّلُ (`.t2-head`) لاصقٌ تحته** بخلفيّة الصفحة. والخريطةُ لا `.t2-page` لها فلا تُمسّ */
+.t2.t2-page::before {
+  content: "";
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: block;
+  height: env(safe-area-inset-top, 0px);
+  /* يبدأ من أعلى الصندوق (فوق حشوته) ويُعيد ما أخذه: المحتوى يبدأ حيث كان */
+  margin: calc(-6px - env(safe-area-inset-top, 0px)) -18px 6px;
+  background: var(--t2-bg);
+  pointer-events: none;
+}
+.t2.t2-page > .t2-head:first-child,
+.t2.t2-page > .t2-head.t2-head-fixed {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 24;
+  /* الصندوقُ يلصق تحت شريط الحالة والنصُّ حيث كان (−٦ أعلى و+٦ حشوة)، والمسافةُ تحته ١٨ كما كانت (١٠ حشوة + ٨ هامش) */
+  margin: -6px -18px 8px;
+  padding: 6px 18px 10px;
+  background: var(--t2-bg);
+}
+
 .t2-month {
   font-size: 12px;
   font-weight: 600;

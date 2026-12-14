@@ -1187,29 +1187,50 @@ export interface KmPackagePlan {
   name: string;
   name_fr: string | null;
   km: string;
+  /** الثمنُ المضبوط — و`price_to_pay` ما يُدفع الآن بعد الخصم الساري (الخلفيّةُ وحدَها تحسبه) */
   price: string;
+  price_to_pay: string;
+  discount_active: boolean;
+  discount_percent: string | null;
+  discount_ends_at: string | null;
+  /** الثمنُ ناقصاً ما يُدفع — **مع الخصم الساري وحدَه**، وإلا `null` (لا «توفيرَ» وهميّ) */
+  saving: string | null;
+  /** ما ينقص المحفظةَ لشرائها الآن (صفرٌ إن كفت) — من الخلفيّة */
+  shortfall: string;
   price_per_km: string;
   days: number;
   vehicle_category: string;
   is_active: boolean;
   sort_order: number;
 }
+/** نوعُ قيد الكيلومترات (`rider_package.ENTRY_KINDS` في الخلفيّة — صفُّ نصوصٍ لا تعداد، فيُقرأ نصّاً ويُسمّى في الشاشة) */
+export type KmEntryKind = string;
 export interface MyKmPackages {
   enabled: boolean;
   currency: string;
+  /** رصيدُ المحفظة — لملخّص التأكيد («الرصيد · الثمن · الباقي») */
+  wallet_balance: string;
+  /** الخطّةُ التي اشتراها أكثرُ الركّاب في الدولة (إن تفرّدت) — «الأكثرُ اختياراً»، وإلا `null` */
+  popular_plan_id: string | null;
   opening_km: string;
   min_trip_km: string;
   max_trip_km: string;
   rollover_cap_km: string;
+  /** `exempt` = بلا زيادة الليل والذروة على الباقة */
+  surge_mode: "exempt" | "scaled" | "disabled" | "taxo_pays";
   km: string;
   value: string;
   packages: MyKmPackage[];
   plans: KmPackagePlan[];
-  entries: { id: string; kind: string; km: string; value: string; created_at: string | null }[];
+  entries: { id: string; kind: KmEntryKind; km: string; value: string; ride_id: string | null; created_at: string | null }[];
 }
 export const getMyKmPackages = () => api.get<MyKmPackages>("/rider-packages/me");
-export const buyKmPackage = (planId: string, idempotencyKey: string) =>
-  api.post<MyKmPackages>("/rider-packages/purchase", { plan_id: planId, idempotency_key: idempotencyKey });
+export const buyKmPackage = (planId: string, idempotencyKey: string, expectedPrice?: string) =>
+  api.post<MyKmPackages>("/rider-packages/purchase", {
+    plan_id: planId,
+    idempotency_key: idempotencyKey,
+    ...(expectedPrice ? { expected_price: expectedPrice } : {}),
+  });
 export const setKmPackageAutoRenew = (packageId: string, autoRenew: boolean) =>
   api.patch<MyKmPackages>(`/rider-packages/${packageId}/auto-renew`, { auto_renew: autoRenew });
 

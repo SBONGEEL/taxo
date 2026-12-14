@@ -1,0 +1,194 @@
+/* **«باقاتي»** (أمرُ المالك ٢٠٢٦-١٢-١٥/٦ — لوحةُ Claude Design المعتمدة FsLRjdmtKKUGZ2ujJ4CKGq). رموزُ TAXO وحدَها (`var(--t2-…)`)،
+   والنصُّ على البرتقاليّ داكنٌ دائماً (`--t2-on-accent` غيرُ موجود: ‎#14161a حرفاً كما في كلِّ زرٍّ برتقاليّ). */
+
+.pk {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pk .t2-head { margin-bottom: 0; }
+.pk-num { font-family: var(--t2-font-num); font-weight: 700; }
+.pk-h2 { margin: 8px 2px 0; font-size: 15px; font-weight: 700; color: var(--t2-text); }
+.pk-alert {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--t2-danger-soft);
+  color: var(--t2-danger);
+  font-size: 13px;
+}
+.pk-intro { display: flex; flex-direction: column; gap: 4px; margin: 0 2px; font-size: 13px; line-height: 1.6; color: var(--t2-muted); }
+.pk-intro b { font-size: 16px; color: var(--t2-text); }
+.pk-note { margin: 2px; font-size: 12px; line-height: 1.7; color: var(--t2-muted); }
+.pk-fine { margin: -4px 0 0; text-align: center; font-size: 11.5px; color: var(--t2-muted); }
+
+/* الأزرار — زرٌّ حقيقيٌّ لا نصّ (البند ٥هـ) */
+.pk-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 0;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pk-btn:disabled { opacity: 0.55; cursor: default; }
+.pk-btn-accent { background: var(--t2-accent); color: #14161a; }
+.pk-btn-ink { background: var(--t2-text); color: var(--t2-bg); }
+.pk-btn-ghost { background: transparent; color: inherit; border: 1.5px solid currentColor; }
+.pk-wide { width: 100%; }
+.pk-cta { width: 100%; min-height: 54px; border-radius: 27px; font-size: 16px; }
+
+/* باقتي الحالية */
+.pk-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: var(--t2-text);
+  color: var(--t2-bg);
+}
+html.dark .pk-mine { background: var(--t2-sunken); color: var(--t2-text); }
+.pk-mine-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pk-mine-label { font-size: 13px; opacity: 0.85; }
+.pk-pill { padding: 3px 10px; border-radius: 999px; background: var(--t2-accent); color: #14161a; font-size: 12px; font-weight: 700; }
+.pk-mine-km { display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
+.pk-mine-km .pk-num { font-size: 38px; line-height: 1; }
+.pk-bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; }
+.pk-bar span { display: block; height: 100%; border-radius: 4px; background: var(--t2-accent); }
+.pk-mine-sub { font-size: 12.5px; opacity: 0.85; }
+.pk-mine-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.pk-renew {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--t2-line);
+  border-radius: 18px;
+  background: var(--t2-surface);
+  color: var(--t2-text);
+  font-family: inherit;
+  text-align: start;
+}
+.pk-renew-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pk-renew-title { font-size: 14px; font-weight: 700; }
+.pk-renew-body { font-size: 12px; line-height: 1.55; color: var(--t2-muted); }
+
+/* بطاقاتُ الباقات */
+.pk-plans { display: flex; flex-direction: column; gap: 12px; }
+.pk-plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 22px;
+  border: 1.5px solid var(--t2-line);
+  background: var(--t2-surface);
+}
+.pk-plan-hot { border: 2px solid var(--t2-accent); margin-top: 8px; }
+.pk-flag {
+  position: absolute;
+  top: -11px;
+  inset-inline-start: 16px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--t2-accent);
+  color: #14161a;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.pk-plan-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.pk-plan-km { font-size: 15px; color: var(--t2-text); }
+.pk-plan-km .pk-num { font-size: 30px; line-height: 1; }
+.pk-plan-price { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.pk-plan-price b { font-size: 19px; }
+.pk-old { font-size: 12.5px; color: var(--t2-muted); }
+.pk-save {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.pk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk-chip { padding: 5px 10px; border-radius: 999px; background: var(--t2-sunken); color: var(--t2-muted); font-size: 12px; }
+
+/* سجلُّ الخصومات — **الإضافاتُ بلونٍ غير الخصومات** (ملاحظةُ المالك ٥) */
+.pk-log ul { list-style: none; margin: 8px 0 0; padding: 0; border-radius: 18px; background: var(--t2-surface); border: 1px solid var(--t2-line); }
+.pk-entry { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--t2-line); }
+.pk-entry:last-child { border-bottom: 0; }
+.pk-entry-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pk-entry-title { font-size: 13.5px; color: var(--t2-text); }
+.pk-entry-date { font-size: 11.5px; color: var(--t2-muted); }
+.pk-entry-km { font-family: var(--t2-font-num); font-size: 13px; font-weight: 600; color: var(--t2-text); white-space: nowrap; }
+.pk-plus .pk-entry-km { color: var(--t2-success); }
+.pk-plus .pk-entry-title::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--t2-success);
+  vertical-align: middle;
+}
+
+/* التأكيد */
+.pk-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: var(--t2-text);
+  color: var(--t2-bg);
+}
+html.dark .pk-sum { background: var(--t2-sunken); color: var(--t2-text); }
+.pk-sum-label { font-size: 14px; opacity: 0.85; }
+.pk-sum-price { display: flex; align-items: baseline; gap: 10px; font-size: 24px; }
+.pk-sum-price .pk-old { color: inherit; opacity: 0.7; }
+.pk-sum-sub { font-size: 12.5px; opacity: 0.85; }
+.pk-methods { display: flex; flex-direction: column; gap: 8px; }
+.pk-method {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  border: 2px solid transparent;
+  background: var(--t2-surface);
+  color: var(--t2-text);
+  font-family: inherit;
+  text-align: start;
+}
+.pk-method.on { border-color: var(--t2-accent); }
+.pk-method > .t2-icon { font-size: 22px; color: var(--t2-muted); }
+.pk-method-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pk-method-title { font-size: 14.5px; font-weight: 600; }
+.pk-method-hint { font-size: 11.5px; color: var(--t2-muted); }
+.pk-radio { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--t2-faint); }
+.pk-method.on .pk-radio { border-color: var(--t2-accent); background: radial-gradient(circle, var(--t2-accent) 0 5px, transparent 6px); }
+.pk-calc { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 18px; background: var(--t2-sunken); font-size: 13.5px; }
+.pk-calc > div { display: flex; justify-content: space-between; gap: 10px; }
+.pk-calc > div > span:first-child { color: var(--t2-muted); }
+.pk-short { padding-top: 8px; border-top: 1px solid var(--t2-line); color: var(--t2-danger); }
+.pk-short > span:first-child { color: var(--t2-danger) !important; font-weight: 700; }
+
+/* النجاح */
+.pk-done { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding-top: 12px; }
+.pk-done-mark { align-self: center; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--t2-accent); color: #14161a; }
+.pk-done-mark .t2-icon { font-size: 40px; }
+.pk-done-title { margin: 0; text-align: center; font-size: 22px; font-weight: 700; }
+.pk-done-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px; border-radius: 22px; border: 2px solid var(--t2-accent); background: var(--t2-surface); }
+.pk-done-sub { font-size: 12.5px; color: var(--t2-muted); }
