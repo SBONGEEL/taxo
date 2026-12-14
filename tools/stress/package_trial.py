@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 import uuid
 from decimal import Decimal
@@ -57,6 +58,7 @@ async def captain_loop(args, http: httpx.AsyncClient, cap: dict, state: dict, st
                 except asyncio.TimeoutError:
                     continue
                 frame = json.loads(raw)
+                state.setdefault("frames", []).append(frame.get("type"))
                 if frame.get("type") != "ride_offer" or state.get("accepted"):
                     continue
                 ride = frame.get("ride") or {}
@@ -88,16 +90,20 @@ async def captain_loop(args, http: httpx.AsyncClient, cap: dict, state: dict, st
 
 async def main_async(args) -> dict:
     rows = json.load(open(args.tokens, encoding="utf-8"))
-    cap = next((r for r in rows if r["role"] == "driver"), None)
     rider_row = next((r for r in rows if r["role"] == "rider"), None)
-    if cap is None or rider_row is None:
-        return {"error": "لا تكفي الحسابات: كابتنٌ وراكب"}
-    rider = {"Authorization": f"Bearer {rider_row['access']}"}
-    captain = {"Authorization": f"Bearer {cap['access']}"}
     result: dict = {}
     state: dict = {}
     stop = asyncio.Event()
     async with httpx.AsyncClient(base_url=args.api, timeout=30) as http:
+        # **كابتنٌ حرٌّ حقّاً — من القاعدة** (`CLEAR_CAPTAINS` يكتبه `package_trial.sh`): اختبارُ الحمل ليلةَ ١٣/١٢ ترك ١٩ كابتنَ تجربةٍ على
+        # رحلاتٍ «مقبولة»، و`/drivers/me` يقول إنهم أحرار والتوزيعُ يراهم مشغولين (فحصُ ١٤/١٢ الثالث والرابع: «لم نجد كابتناً»)
+        clear = set(filter(None, os.environ.get("CLEAR_CAPTAINS", "").split(",")))
+        cap = next((r for r in rows if r["role"] == "driver" and r["user_id"] in clear), None)
+        result["clear_captains"] = len(clear)
+        if cap is None or rider_row is None:
+            return {"error": "لا تكفي الحسابات: كابتنٌ بلا رحلةٍ جارية وراكب"}
+        rider = {"Authorization": f"Bearer {rider_row['access']}"}
+        captain = {"Authorization": f"Bearer {cap['access']}"}
         mine = (await http.get("/rider-packages/me", headers=rider)).json()
         result["seen"] = {"enabled": mine.get("enabled"), "currency": mine.get("currency"), "opening_km": mine.get("opening_km"),
                           "min_trip_km": mine.get("min_trip_km"), "plans": [(p.get("km"), p.get("price")) for p in mine.get("plans", [])]}
@@ -127,7 +133,17 @@ async def main_async(args) -> dict:
         captain_before = await balance(http, captain)
         task = asyncio.create_task(captain_loop(args, http, cap, state, stop))
         await asyncio.sleep(12)
-        created = await http.post("/rides", headers=rider, json={"pickup": pickup, "dropoff": dropoff, "vehicle_category": "economy",
+        # **ما يراه الطرفان قبل الطلب** — فإن لم يصل العرضُ عُرف أين انقطع: الكابتنُ غيرُ متّصل، أو لا يظهر على خريطة الراكب
+        me_now = await http.get("/drivers/me", headers=captain)
+        near = await http.get("/drivers/nearby", headers=rider, params={"lat": PICKUP[0], "lng": PICKUP[1]})
+        result["before_request"] = {
+            "captain_online": me_now.json().get("is_online") if me_now.status_code == 200 else me_now.status_code,
+            "captain_busy": me_now.json().get("current_ride_id") is not None if me_now.status_code == 200 else None,
+            "rider_map_cars": len(near.json()) if near.status_code == 200 else near.status_code,
+            "captain_task_alive": not task.done(),
+            "captain_task_error": repr(task.exception())[:200] if task.done() and task.exception() else None,
+        }
+        created =await http.post("/rides", headers=rider, json={"pickup": pickup, "dropoff": dropoff, "vehicle_category": "economy",
                                                                  "payment_method": "wallet", "use_package": True})
         result["create_status"] = created.status_code
         ride_id = created.json().get("id") if created.status_code == 201 else None
@@ -143,12 +159,15 @@ async def main_async(args) -> dict:
         result["offline"] = (await http.post("/drivers/me/offline", headers=captain)).status_code
         await asyncio.sleep(3)
         result["ride"] = {k: state.get(k) for k in ("offer_payment", "offer_fare", "final_fare", "steps", "done")}
+        result["captain_frames"] = sorted(set(state.get("frames", [])))
         if ride_id:
             ride = (await http.get(f"/rides/{ride_id}", headers=rider)).json()
             result["ride"]["status"] = ride.get("status")
             result["ride"]["actual_distance_km"] = ride.get("actual_distance_km") or ride.get("distance_km")
-            payments = (await http.get(f"/rides/{ride_id}/payments", headers=rider))
-            result["ride"]["payments"] = [(p.get("method"), p.get("status"), p.get("amount")) for p in (payments.json() if payments.status_code == 200 else [])]
+            payments = await http.get(f"/rides/{ride_id}/payments", headers=rider)
+            body = payments.json() if payments.status_code == 200 else []
+            listed = body if isinstance(body, list) else next((v for v in body.values() if isinstance(v, list)), [])
+            result["ride"]["payments"] = [(p.get("method"), p.get("status"), p.get("amount")) for p in listed if isinstance(p, dict)]
         wallet_after_ride = await balance(http, rider)
         captain_after = await balance(http, captain)
         after = (await http.get("/rider-packages/me", headers=rider)).json()

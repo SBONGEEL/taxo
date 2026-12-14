@@ -76,7 +76,7 @@ fingerprint before
 pages > "$OUT/pages_before.json"
 log "$(stub on)"
 docker compose $F run --rm --no-deps -T --user 1001:1001 -v "$SEC:/out" backend python -m scripts.stress_provision \
-  --captains 1 --riders 1 --staff 0 --tokens-file /out/package-trial-tokens.json --apply 2>/dev/null | tail -1 >> "$OUT/trial.log"
+  --captains 30 --riders 1 --staff 0 --tokens-file /out/package-trial-tokens.json --apply 2>/dev/null | tail -1 >> "$OUT/trial.log"
 [ -s "$TOK" ] || { log "⛔ لا جلسات"; exit 0; }
 RIDER_ID="$(docker run --rm --user 1001:1001 -v "$TOK:/t/tokens.json:ro" "$IMG" \
   python -c "import json; print(next(r['user_id'] for r in json.load(open('/t/tokens.json')) if r['role']=='rider'))")"
@@ -103,6 +103,9 @@ async def m():
         print('ok', entry.reference.startswith(test_accounts.TEST_ADJUSTMENT_MARK))
 asyncio.run(m())
 ")"
-docker run --rm --cpus 0.5 --memory 512m --user 1001:1001 -v "$D:/w:ro" -v "$TOK:/t/tokens.json:ro" "$IMG" \
+# **الكابتنُ من القاعدة لا من ملفّه** (فحصُ ١٤/١٢ الرابع): اختبارُ الحمل ليلةَ ١٣/١٢ ترك ١٩ كابتنَ تجربةٍ على رحلاتٍ «مقبولة»، وردُّ `/drivers/me`
+# يقول إنهم أحرار والتوزيعُ يقرأ العمودَ فيراهم مشغولين ⇒ «لم نجد كابتناً». فالأحرارُ حقّاً: بلا رحلةٍ جاريةٍ في الصفّ ولا رحلةٍ نشطةٍ في الجدول
+CLEAR="$(psqlq "SELECT string_agg(d.user_id::text, ',') FROM drivers d JOIN users u ON u.id = d.user_id WHERE u.is_test AND u.phone LIKE '+9627190%' AND d.current_ride_id IS NULL AND NOT EXISTS (SELECT 1 FROM rides r WHERE r.driver_id = d.id AND r.status IN ('accepted','arrived','in_progress','at_stop'))")"
+docker run --rm --cpus 0.5 --memory 512m --user 1001:1001 -v "$D:/w:ro" -v "$TOK:/t/tokens.json:ro" -e CLEAR_CAPTAINS="$CLEAR" "$IMG" \
   python /w/package_trial.py /t/tokens.json > "$OUT/result.json" 2>> "$OUT/trial.log"
 log "الفحصُ انتهى ($?)"
