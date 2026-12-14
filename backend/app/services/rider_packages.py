@@ -23,7 +23,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.currency import currency_for_country, round_to_currency
+from app.core.currency import STORAGE_STEP, currency_for_country, round_to_currency
 from app.core.exceptions import Conflict, FeatureDisabled, InsufficientBalance, InvalidInput, NotFound
 from app.models.enums import CountryCode, PaymentConfirmedBy, PaymentMethod, PaymentStatus, WalletOwnerType, WalletTransactionType
 from app.models.payment import Payment
@@ -34,7 +34,8 @@ from app.models.user import User
 HALF = Decimal("0.5")
 ZERO = Decimal("0")
 KM_STEP = Decimal("0.1")
-MONEY_STEP = Decimal("0.001")
+#: **قيمةُ الكيلومترات بدقّة الخزن** (`NUMERIC(12,3)`) — من بيتها في `core/currency.py`؛ وما يُدفع فعلاً يُقرَّب بعملته (`round_to_currency`)
+MONEY_STEP = STORAGE_STEP
 #: **«جدّدوا»**: باقةٌ تُشترى خلال ثلاثين يوماً من انتهاء السابقة (أو قبله) تُعدّ تجديداً
 RENEWAL_WINDOW = timedelta(days=30)
 #: **التذكيرُ قبل التجديد التلقائيّ بيوم** (ملاحظةُ المالك ١)
