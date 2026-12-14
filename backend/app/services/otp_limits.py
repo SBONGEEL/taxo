@@ -111,6 +111,18 @@ EXHAUSTED_TTL_SECONDS = 172_800
 
 DAY_SECONDS = 86_400
 
+#: **فحصُ الكناري بعد الرفع لا يُحسب ولا يقفل** (أمرُ المالك ٢٠٢٦-١٢-١٤، SPEC §١٦٠): `scripts/otp-live-check.sh` يضع هذا المفتاحَ
+#: **لرقم الكناري المقروء من أسرار الخادم وحدَه** (`/home/taxo/secrets/otp-canary.txt`) قبل طلبه ويمسحه بعده. **فالمفتاحُ بالرقم
+#: نفسِه** — لا يمسّ حدودَ أيِّ رقمٍ آخر — **وعمرُه قصير** كي لا يبقى بابٌ مفتوحٌ إن انقطع الفحصُ في وسطه. ولا يضعه إلا من يملك
+#: Redis الخادم؛ والطلبُ العامُّ لا يكتبه. والحادثةُ: الرقمُ بلغ سقفَ التسجيل (١٠) بفحوص الرفع وحدَها فقُفل ~٢٨ يوماً وأوقف الرفعَ ٥٤
+CANARY_PASS_KEY = "otp:canary-pass:{phone}"
+CANARY_PASS_SECONDS = 120
+
+
+async def is_canary_pass(redis: Redis, phone: str) -> bool:
+    """أهذا طلبُ فحصِ الكناري بعد الرفع؟ — **فلا سقفَ يُفحص ولا عدَّ ولا قفل**."""
+    return bool(await redis.exists(CANARY_PASS_KEY.format(phone=phone)))
+
 # عمرُ عدّاد التسجيل. **طويلٌ لا لا نهائي**: رقمٌ استُهلك سقفُه قبل شهرين ولم
 # يُسجَّل به أحدٌ قد يكون بيد صاحبٍ جديد — والشرائحُ تُعاد بيعُها في السوقين
 REGISTRATION_TTL_SECONDS = 30 * DAY_SECONDS
@@ -275,7 +287,11 @@ async def guard(
     والرفضُ يحمل مدّةَ القفل نفسَها (≤ ٦٠ دقيقة).
 
     **والترتيبُ من الأشدِّ إلى الأخفّ** كي تصف الرسالةُ أبعدَ الحواجز لا أقربَها.
+
+    **وفحصُ الكناري بعد الرفع يمرّ** (`CANARY_PASS_KEY`): هو يقيس أن الرمزَ يخرج، ولا يُستهلك سقفُه بالقياس نفسِه.
     """
+    if await is_canary_pass(redis, phone):
+        return
     locked = await redis.ttl(LOCK_KEY.format(phone=phone))
     if locked and locked > 0:
         raise _refused(f"محاولات كثيرة — حاول بعد {_minutes(locked)}", locked)
@@ -364,7 +380,9 @@ def _minutes(seconds: int) -> str:
 async def record(
     session: AsyncSession, redis: Redis, phone: str, country: CountryCode
 ) -> int:
-    """يعدّ محاولةً **نجحت** ويعيد مهلةَ الإعادة القادمة بالثواني."""
+    """يعدّ محاولةً **نجحت** ويعيد مهلةَ الإعادة القادمة بالثواني — **إلا فحصَ الكناري بعد الرفع**: لا يُعدّ."""
+    if await is_canary_pass(redis, phone):
+        return RESEND_SECONDS
     policy = await policy_for(session, country)
 
     window_seconds = max(60, policy.window_minutes * 60)

@@ -158,6 +158,38 @@ async def test_the_registration_cap_is_not_bought_by_waiting(
     await _request(session_factory, JO_PHONE)
 
 
+async def test_the_post_deploy_canary_is_never_counted_nor_locked(session_factory) -> None:
+    """**أمرُ المالك ٢٠٢٦-١٢-١٤**: فحصُ الكناري بعد الرفع لا يُحسب من سقف الرمز ولا يقفل الرقم — ولا يمسّ حدودَ رقمٍ آخر.
+
+    والحادثةُ: الرقمُ بلغ سقفَ التسجيل (١٠) بفحوص الرفع وحدَها فقُفل ~٢٨ يوماً وأوقف الرفعَ ٥٤. **فيُطلب هنا أكثرَ من كلِّ سقف**
+    — بلا محوٍ للمهلة — **وقد بدأ الرقمُ مقفلاً**، فيمرّ كلَّ مرّة ولا يُكتب عدّادٌ ولا قفل. **ثمّ يُمسح المفتاح** فيعود السقفُ
+    كما هو، والرقمُ الآخرُ في السوق نفسِه يُرفض عند سقفه.
+    """
+    redis = get_redis_client()
+    await _policy(session_factory, max_per_window=2, max_per_day=3, max_per_registration=3, lockout_minutes=30)
+    await redis.set(otp_limits.LOCK_KEY.format(phone=JO_PHONE), "earlier", ex=1800)
+    pass_key = otp_limits.CANARY_PASS_KEY.format(phone=JO_PHONE)
+    await redis.set(pass_key, "1", ex=otp_limits.CANARY_PASS_SECONDS)
+    try:
+        for _ in range(12):
+            await _request(session_factory, JO_PHONE)
+        for key in (otp_limits.WINDOW_KEY, otp_limits.DAY_KEY, otp_limits.REGISTRATION_KEY, otp_limits.RESEND_KEY):
+            assert await redis.get(key.format(phone=JO_PHONE)) is None
+        assert await redis.get(otp_limits.LEVEL_KEY.format(phone=JO_PHONE)) is None
+        assert await redis.get(otp_limits.LOCK_KEY.format(phone=JO_PHONE)) == "earlier"
+
+        for _ in range(2):
+            await _request(session_factory, OTHER_PHONE)
+            await _clear_resend(OTHER_PHONE)
+        with pytest.raises(RateLimited):
+            await _request(session_factory, OTHER_PHONE)
+    finally:
+        await redis.delete(pass_key)
+
+    with pytest.raises(RateLimited):
+        await _request(session_factory, JO_PHONE)
+
+
 # ------------------------------------------------------------ العزل
 
 

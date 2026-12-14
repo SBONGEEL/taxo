@@ -69,6 +69,9 @@ if [ -s "$CANARY_FILE" ]; then
   RES="$(docker exec -i -w /app -e PYTHONPATH=/app -e CANARY="$(tr -cd '0-9+' < "$CANARY_FILE")" taxo-backend python - <<'PY' 2>/dev/null || true
 import asyncio, os
 import httpx
+from app.core.phone import resolve_phone
+from app.core.redis_client import get_redis_client
+from app.services.otp_limits import CANARY_PASS_KEY, CANARY_PASS_SECONDS
 
 PREFIX = {"+218": "LY", "+962": "JO", "+213": "DZ"}
 
@@ -76,9 +79,17 @@ PREFIX = {"+218": "LY", "+962": "JO", "+213": "DZ"}
 async def main() -> None:
     phone = os.environ["CANARY"]
     country = next((code for prefix, code in PREFIX.items() if phone.startswith(prefix)), "LY")
-    async with httpx.AsyncClient(base_url="http://localhost:8000", timeout=60) as client:
-        r = await client.post("/api/v1/auth/challenge", json={"phone": phone, "country_code": country},
-                              headers={"User-Agent": "taxo-canary"})
+    # **الفحصُ لا يُحسب من سقف الرمز ولا يقفل الرقم** (أمرُ المالك ٢٠٢٦-١٢-١٤): مفتاحٌ قصيرُ العمر بالرقم المطبَّع نفسِه
+    # الذي يراه الحارس، ويُمسح بعد الطلب — ولا يمسّ حدودَ أيِّ رقمٍ آخر
+    redis = get_redis_client()
+    pass_key = CANARY_PASS_KEY.format(phone=resolve_phone(phone, country))
+    await redis.set(pass_key, "1", ex=CANARY_PASS_SECONDS)
+    try:
+        async with httpx.AsyncClient(base_url="http://localhost:8000", timeout=60) as client:
+            r = await client.post("/api/v1/auth/challenge", json={"phone": phone, "country_code": country},
+                                  headers={"User-Agent": "taxo-canary"})
+    finally:
+        await redis.delete(pass_key)
     try:
         body = r.json()
     except Exception:
