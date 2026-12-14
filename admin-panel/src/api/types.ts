@@ -2392,8 +2392,11 @@ export type Capacity = {
   riders: number;
   alert_captains: number;
   alert_riders: number;
+  /** **مجموعُهما معاً** (الترحيلة `0229`) — ما قاسه اختبارُ الحمل */
+  alert_total: number;
   captains_alerting: boolean;
   riders_alerting: boolean;
+  total_alerting: boolean;
   alerting: boolean;
   last_alert_at: string | null;
 };
@@ -2657,6 +2660,7 @@ export interface BroadcastSettings {
   /** **عتبتا إنذار السعة** (§٧٦/٢) — متّصلون في اللحظة نفسِها */
   alert_captains: number;
   alert_riders: number;
+  alert_total: number;
   updated_at: string | null;
   live: {
     mode: string;

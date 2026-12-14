@@ -55,6 +55,8 @@ class Snapshot:
     alert_captains: int
     alert_riders: int
     last_alert_at: datetime | None
+    #: **مجموعُ الطرفين** (أمرُ المالك ١٤/١٢، الترحيلة `0229`) — والافتراضُ هنا لمن يبني اللقطةَ بلا صفّ
+    alert_total: int = 180
 
     @property
     def captains_alerting(self) -> bool:
@@ -65,8 +67,17 @@ class Snapshot:
         return self.riders >= self.alert_riders
 
     @property
+    def total(self) -> int:
+        return self.captains + self.riders
+
+    @property
+    def total_alerting(self) -> bool:
+        """**المجموعُ معاً** — ما قاسه اختبارُ الحمل: الخادمُ يحمل مستخدمين لا كباتنَ وركّاباً كلّاً على حدة (المريحُ ~٢٥٠، والحدُّ ~٣٥٠)."""
+        return self.total >= self.alert_total
+
+    @property
     def alerting(self) -> bool:
-        return self.captains_alerting or self.riders_alerting
+        return self.captains_alerting or self.riders_alerting or self.total_alerting
 
 
 async def snapshot(session: AsyncSession, redis: Redis) -> Snapshot:
@@ -86,6 +97,7 @@ async def snapshot(session: AsyncSession, redis: Redis) -> Snapshot:
         alert_captains=row.alert_captains,
         alert_riders=row.alert_riders,
         last_alert_at=last_at,
+        alert_total=row.alert_total,
     )
 
 
@@ -111,6 +123,7 @@ async def check(session: AsyncSession, redis: Redis) -> Snapshot:
         riders=snap.riders,
         alert_captains=snap.alert_captains,
         alert_riders=snap.alert_riders,
+        alert_total=snap.alert_total,
     )
     snap.last_alert_at = now
     return snap

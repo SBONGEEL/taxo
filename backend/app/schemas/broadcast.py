@@ -28,6 +28,8 @@ class BroadcastSettingsUpdate(BaseModel):
     #: **عتبتا إنذار السعة** (§٧٦/٢) — متّصلون في اللحظة نفسِها
     alert_captains: int | None = Field(default=None, ge=1, le=100_000)
     alert_riders: int | None = Field(default=None, ge=1, le=100_000)
+    #: **ومجموعُهما معاً** (الترحيلة `0229`)
+    alert_total: int | None = Field(default=None, ge=1, le=100_000)
 
     @model_validator(mode="after")
     def _steps_ordered(self) -> "BroadcastSettingsUpdate":
@@ -78,6 +80,7 @@ class BroadcastSettingsOut(BaseModel):
     auto_steps: list[BroadcastStep]
     alert_captains: int
     alert_riders: int
+    alert_total: int
     updated_at: datetime | None = None
     live: BroadcastLiveOut
     changes: list[BroadcastChangeOut]
@@ -90,7 +93,9 @@ class CapacityOut(BaseModel):
     riders: int
     alert_captains: int
     alert_riders: int
+    alert_total: int
     captains_alerting: bool
     riders_alerting: bool
+    total_alerting: bool
     alerting: bool
     last_alert_at: datetime | None = None

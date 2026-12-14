@@ -38,6 +38,7 @@ class BroadcastSettings(UUIDMixin, TimestampMixin, Base):
         CheckConstraint("move_meters BETWEEN 5 AND 500", name="broadcast_move_range"),
         CheckConstraint("heartbeat_seconds BETWEEN 15 AND 120", name="broadcast_heartbeat_range"),
         CheckConstraint("alert_captains >= 1 AND alert_riders >= 1", name="broadcast_alert_positive"),
+        CheckConstraint("alert_total >= 1", name="broadcast_alert_total_positive"),
     )
 
     singleton: Mapped[bool] = mapped_column(
@@ -63,6 +64,9 @@ class BroadcastSettings(UUIDMixin, TimestampMixin, Base):
     #: السعة الآمنة المقيسة** (٣٥٠ كبتناً و٧٠٠ راكب، `STRESS-REPORT-PROD-2.md`) — ويُحرَّر من اللوحة حين يكبر الخادم
     alert_captains: Mapped[int] = mapped_column(Integer, nullable=False, server_default="250", default=250)
     alert_riders: Mapped[int] = mapped_column(Integer, nullable=False, server_default="500", default=500)
+    #: **مجموعُ الكباتن والركّاب معاً** (أمرُ المالك ١٤/١٢، الترحيلة `0229`): اختبارُ الحمل ليلةَ ١٣/١٢ قاس الحدَّ ~٣٥٠ متزامناً والمريحَ ~٢٥٠،
+    #: **والتنبيهُ حين يقترب من ٢٠٠** ليقرّر المالكُ الترقية — ١٨٠ افتراضاً، ويُحرَّر من اللوحة
+    alert_total: Mapped[int] = mapped_column(Integer, nullable=False, server_default="180", default=180)
     updated_by: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

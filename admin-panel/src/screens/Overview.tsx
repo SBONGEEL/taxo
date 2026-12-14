@@ -177,7 +177,9 @@ function CapacityCard() {
       {live.alerting ? (
         <div className="ad-note danger" role="alert">
           المتّصلون قاربوا سعةَ الخادم الآمنة —{" "}
-          {live.captains_alerting ? `الكباتن ${live.captains} من عتبة ${live.alert_captains}` : null}
+          {live.total_alerting ? `معاً ${live.captains + live.riders} من عتبة ${live.alert_total}` : null}
+          {live.total_alerting && (live.captains_alerting || live.riders_alerting) ? " · " : null}
+          {live.captains_alerting ?`الكباتن ${live.captains} من عتبة ${live.alert_captains}` : null}
           {live.captains_alerting && live.riders_alerting ? " · " : null}
           {live.riders_alerting ? `الركّاب ${live.riders} من عتبة ${live.alert_riders}` : null}
           {". "}أُرسل إشعارٌ للمشرفين.

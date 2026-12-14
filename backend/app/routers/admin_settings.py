@@ -1260,6 +1260,7 @@ async def _broadcast_out(session, redis) -> BroadcastSettingsOut:
         auto_steps=row.auto_steps,
         alert_captains=row.alert_captains,
         alert_riders=row.alert_riders,
+        alert_total=row.alert_total,
         updated_at=row.updated_at,
         live=BroadcastLiveOut(
             mode=live["mode"],

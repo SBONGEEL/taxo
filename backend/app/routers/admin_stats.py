@@ -57,8 +57,10 @@ async def capacity(_staff: StaffUser, session: DbSession, redis: RedisDep) -> Ca
         riders=snap.riders,
         alert_captains=snap.alert_captains,
         alert_riders=snap.alert_riders,
+        alert_total=snap.alert_total,
         captains_alerting=snap.captains_alerting,
         riders_alerting=snap.riders_alerting,
+        total_alerting=snap.total_alerting,
         alerting=snap.alerting,
         last_alert_at=snap.last_alert_at,
     )

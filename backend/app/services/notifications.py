@@ -1861,6 +1861,7 @@ async def publish_capacity_alert(
     riders: int,
     alert_captains: int,
     alert_riders: int,
+    alert_total: int | None = None,
 ) -> None:
     """**المتّصلون بلغوا عتبةَ الإنذار** (SPEC §٧٦/٢) — إلى كلِّ مشرف، **وعبر الصندوق** (درسُ `publish_backup_alert`: اللوحةُ بلا أجهزة دفع،
     وغلافُ المشرف على الهاتف يدفع). **والنصُّ يقول ما يُفعل**: «افتح الرئيسية» حيث العددُ حيّاً والعتبتان.
@@ -1872,6 +1873,11 @@ async def publish_capacity_alert(
     from app.models.user_role_grant import has_role_clause
 
     parts: list[str] = []
+    # **المجموعُ أوّلاً** (أمرُ المالك ١٤/١٢): هو ما قاسه اختبارُ الحمل، وما يقرّر به المالكُ الترقية
+    if alert_total is not None and captains + riders >= alert_total:
+        parts.append(
+            f"{captains + riders} مستخدماً في اللحظة نفسِها (العتبة {alert_total}؛ حدُّ الخادم المقيس نحو ٣٥٠) — قرارُ الترقية لك"
+        )
     if captains >= alert_captains:
         parts.append(f"{captains} كابتناً متّصلاً (العتبة {alert_captains})")
     if riders >= alert_riders:

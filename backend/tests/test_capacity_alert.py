@@ -64,6 +64,30 @@ async def test_the_panel_sees_counts_and_editable_thresholds(client: AsyncClient
     assert live["riders_alerting"] is True and live["captains_alerting"] is False and live["alerting"] is True
 
 
+async def test_the_total_of_both_sides_alerts_on_its_own(
+    client: AsyncClient, admin_headers, session_factory
+) -> None:
+    """**أمرُ المالك ١٤/١٢**: تنبيهٌ حين يقترب **مجموعُ** المتّصلين من ٢٠٠ — والعتبتان المنفصلتان بعيدتان، فالمجموعُ وحدَه يُنذر."""
+    redis = get_redis_client()
+    live = (await client.get("/admin/stats/capacity", headers=admin_headers)).json()
+    assert live["alert_total"] == 180 and live["total_alerting"] is False
+    patched = await client.patch("/admin/settings/broadcast", json={"alert_total": 3}, headers=admin_headers)
+    assert patched.status_code == 200 and patched.json()["alert_total"] == 3
+    await _riders(redis, 3)
+
+    async with session_factory() as session:
+        snap = await capacity.check(session, redis)
+        await session.commit()
+    assert snap.total_alerting and not snap.riders_alerting and not snap.captains_alerting and snap.alerting
+    async with session_factory() as session:
+        row = await session.scalar(select(UserNotification))
+    assert "3 مستخدماً في اللحظة نفسِها (العتبة 3" in row.body and "راكباً متّصلاً" not in row.body
+    live = (await client.get("/admin/stats/capacity", headers=admin_headers)).json()
+    assert live["total_alerting"] is True and live["alerting"] is True
+    refused = await client.patch("/admin/settings/broadcast", json={"alert_total": 0}, headers=admin_headers)
+    assert refused.status_code == 422
+
+
 async def test_thresholds_must_be_positive(client: AsyncClient, admin_headers) -> None:
     refused = await client.patch("/admin/settings/broadcast", json={"alert_riders": 0}, headers=admin_headers)
     assert refused.status_code == 422
