@@ -42,10 +42,19 @@ RENEWAL_WINDOW = timedelta(days=30)
 REMIND_BEFORE = timedelta(days=1)
 #: **أسوأُ سرعةٍ متوقّعةٍ للرحلة كلِّها** في حساب أسوأ تكلفةٍ للكيلو — ٢٠ كم/س (ثلاثُ دقائق للكيلو) زحامُ المدينة
 WORST_MIN_PER_KM = Decimal("3")
+#: **سماحُ الساعة في «بدأت الباقة»** — البدءُ هو لحظةُ الشراء نفسُها، ولا باقةَ تبدأ في المستقبل؛ فساعةٌ رجعت ثوانيَ بين الشراء والطلب
+#: (تصحيحُ ساعة WSL، أو انزياحُ NTP على الخادم) كانت تجعل باقةً اشتُريت للتوّ «لم تبدأ بعد» — سقوطٌ مقيسٌ عبر منتصف ليل ١٣/١٢: التقديرُ قبله
+#: صالح، والطلبُ بعده «لا باقةَ ساريةً عندك». الانتهاءُ لا سماحَ له.
+CLOCK_SKEW = timedelta(minutes=1)
 
 
 def _now() -> datetime:
     return datetime.now(UTC)
+
+
+def _started_by(now: datetime) -> datetime:
+    """حدُّ «بدأت» مع سماح الساعة — `starts_at <= _started_by(now)`."""
+    return now + CLOCK_SKEW
 
 
 def round_half(km: Decimal) -> Decimal:
@@ -65,14 +74,20 @@ async def settings_for(session: AsyncSession, country: CountryCode) -> RiderPack
     if row is None:
         # **دولةٌ بلا صفٍّ مطفأةٌ بافتراضات الأمر** — لا يُكتب صفٌّ من قراءة
         row = RiderPackageSetting(
-            country_code=country, enabled=False, opening_km=Decimal("2.0"), max_trip_km=Decimal("30.0"),
-            rollover_cap_km=ZERO, surge_mode="exempt", price_change_mode="scale",
+            country_code=country, enabled=False, opening_km=Decimal("1.0"), min_trip_km=Decimal("2.0"),
+            max_trip_km=Decimal("30.0"), rollover_cap_km=ZERO, surge_mode="exempt", price_change_mode="scale",
         )
     return row
 
 
 async def enabled(session: AsyncSession, country: CountryCode) -> bool:
     return bool((await settings_for(session, country)).enabled)
+
+
+def open_for(settings: RiderPackageSetting, rider: User) -> bool:
+    """**الباقاتُ تعمل لهذا الراكب**: الإعدادُ مشتعل — **أو حسابُ تجربة** (أمرُ المالك ١٤/١٢: الفحصُ الحيُّ على الإنتاج بحسابات التجربة *قبل*
+    التشغيل). وحسابُ التجربة في النطاق المحجوز لا يرى راكباً حقيقيّاً ولا يراه أحد، وباقتُه `is_test` لا تدخل أرقامَ اللوحة."""
+    return bool(settings.enabled) or bool(rider.is_test)
 
 
 async def plans_for(session: AsyncSession, country: CountryCode, *, active_only: bool) -> list[RiderPackagePlan]:
@@ -90,18 +105,19 @@ async def fare_km_rate(session: AsyncSession, country: CountryCode, category: st
 
 
 async def worst_cost_per_km(
-    session: AsyncSession, country: CountryCode, category: str, *, opening_km: Decimal, max_trip_km: Decimal
+    session: AsyncSession, country: CountryCode, category: str, *, settings: RiderPackageSetting
 ) -> Decimal:
-    """**أعلى تكلفةٍ متوقّعةٍ للكيلو المخصوم** — أجرةُ الكابتن الكاملة (فتحُ العدّاد وأقلُّ أجرة) على (المسافة + فتحِ عدّاد الباقة)، لكلِّ
-    مسافةٍ من نصف كيلو إلى حدِّ الرحلة بسرعة ٢٠ كم/س، **والأعلى منها**. والعمولةُ صفرٌ (الأسوأ): ما يصل الكابتنَ هو الأجرةُ كلُّها."""
+    """**أعلى تكلفةٍ متوقّعةٍ للكيلو المخصوم** — أجرةُ الكابتن الكاملة (فتحُ العدّاد وأقلُّ أجرة) على ما تخصمه الرحلة (`trip_km`: المسافة +
+    فتحُ عدّاد الباقة، ولا أقلَّ من الحدّ الأدنى)، لكلِّ مسافةٍ من نصف كيلو إلى حدِّ الرحلة بسرعة ٢٠ كم/س، **والأعلى منها**. والعمولةُ صفرٌ
+    (الأسوأ): ما يصل الكابتنَ هو الأجرةُ كلُّها."""
     from app.services import pricing
 
     rule = await pricing.get_rule(session, country, category)
     worst = ZERO
     distance = HALF
-    while distance <= max_trip_km:
+    while distance <= settings.max_trip_km:
         fare = max(rule.minimum_fare, rule.base_fare + rule.price_per_km * distance + rule.price_per_min * distance * WORST_MIN_PER_KM)
-        ratio = fare / (distance + opening_km)
+        ratio = fare / max(distance + settings.opening_km, settings.min_trip_km)
         worst = max(worst, ratio)
         distance += HALF
     return worst.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
@@ -140,7 +156,7 @@ async def active_packages(
         .where(
             RiderPackage.rider_id == rider_id,
             RiderPackage.closed_at.is_(None),
-            RiderPackage.starts_at <= now,
+            RiderPackage.starts_at <= _started_by(now),
             RiderPackage.expires_at > now,
         )
         .order_by(RiderPackage.expires_at, RiderPackage.created_at)
@@ -187,9 +203,10 @@ def trip_km(
     surcharge_percent: Decimal = ZERO,
     price_ratio: Decimal = Decimal("1"),
 ) -> Decimal:
-    """**ما تخصمه الرحلة**: المسافةُ مقرَّبةً لأقرب نصف كيلو + فتحُ العدّاد، **ثمّ** نسبةُ الزيادة (طريقة `scaled` وحدَها)
-    **ثمّ** نسبةُ سعر الكيلو الحاليّ إلى سعر يوم الشراء إن ارتفع (طريقة `scale` وحدَها). يُقرَّب لأقرب نصف كيلو في النهاية."""
-    km = round_half(max(distance_km, ZERO)) + settings.opening_km
+    """**ما تخصمه الرحلة**: المسافةُ مقرَّبةً لأقرب نصف كيلو + فتحُ العدّاد، **ولا أقلَّ من الحدّ الأدنى للخصم** (أمرُ المالك ١٤/١٢)، **ثمّ**
+    نسبةُ الزيادة (طريقة `scaled` وحدَها) **ثمّ** نسبةُ سعر الكيلو الحاليّ إلى سعر يوم الشراء إن ارتفع (طريقة `scale` وحدَها). يُقرَّب لأقرب
+    نصف كيلو في النهاية."""
+    km = max(round_half(max(distance_km, ZERO)) + settings.opening_km, settings.min_trip_km)
     if settings.surge_mode == "scaled" and surcharge_percent > 0:
         km = km * (Decimal("1") + surcharge_percent / Decimal("100"))
     if settings.price_change_mode == "scale" and price_ratio > 1:
@@ -229,9 +246,10 @@ async def quote(
     """**`None` حين لا تعني الباقاتُ هذا الراكب** (الإعدادُ مطفأ ولا باقةَ له) — فالتقديرُ كما كان حرفاً."""
     settings = await settings_for(session, rider.country_code)
     summary = await rider_summary(session, rider.id)
-    if not settings.enabled and not summary.packages:
+    is_open = open_for(settings, rider)
+    if not is_open and not summary.packages:
         return None
-    if not settings.enabled:
+    if not is_open:
         return Quote(False, "off", ZERO, summary.km, settings.max_trip_km)
     if not summary.packages:
         return Quote(False, "no_package", ZERO, ZERO, settings.max_trip_km)
@@ -464,8 +482,9 @@ async def _create(
     return package
 
 
-async def _plan_for_sale(session: AsyncSession, plan_id: uuid.UUID, country: CountryCode) -> RiderPackagePlan:
-    if not await enabled(session, country):
+async def _plan_for_sale(session: AsyncSession, plan_id: uuid.UUID, rider: User) -> RiderPackagePlan:
+    country = rider.country_code
+    if not open_for(await settings_for(session, country), rider):
         raise FeatureDisabled()
     plan = await session.get(RiderPackagePlan, plan_id)
     if plan is None or not plan.is_active or plan.country_code != country:
@@ -480,7 +499,7 @@ async def purchase(
     from app.models.wallet import WalletTransaction
     from app.services import wallet
 
-    plan = await _plan_for_sale(session, plan_id, rider.country_code)
+    plan = await _plan_for_sale(session, plan_id, rider)
     wallet.require_not_frozen(rider, WalletOwnerType.RIDER)
     await wallet.lock_wallet(session, rider.id)
     tx_key = f"package-buy:{rider.id}:{idempotency_key}"
@@ -523,7 +542,7 @@ async def activate_cash(session: AsyncSession, *, staff: User, rider: User, plan
 
     if not note or not note.strip():
         raise InvalidInput("اكتب أين قُبض المال (المكتب أو الوكيل)", field="note")
-    plan = await _plan_for_sale(session, plan_id, rider.country_code)
+    plan = await _plan_for_sale(session, plan_id, rider)
     now = _now()
     package = await _create(
         session,
@@ -817,7 +836,7 @@ async def stats(session: AsyncSession, country: CountryCode, start: datetime, en
     subscribers = await session.scalar(
         select(func.count(func.distinct(RiderPackage.rider_id))).where(
             RiderPackage.country_code == country, RiderPackage.is_test.is_(False), RiderPackage.closed_at.is_(None),
-            RiderPackage.starts_at <= now, RiderPackage.expires_at > now,
+            RiderPackage.starts_at <= _started_by(now), RiderPackage.expires_at > now,
         )
     )
     used = await _entry_sums(session, country, ("ride", "ride_refund"), start, end)
@@ -838,7 +857,7 @@ async def stats(session: AsyncSession, country: CountryCode, start: datetime, en
         p_subs = await session.scalar(
             select(func.count(func.distinct(RiderPackage.rider_id))).where(
                 RiderPackage.plan_id == plan.id, RiderPackage.is_test.is_(False), RiderPackage.closed_at.is_(None),
-                RiderPackage.starts_at <= now, RiderPackage.expires_at > now,
+                RiderPackage.starts_at <= _started_by(now), RiderPackage.expires_at > now,
             )
         )
         p_renewed = await session.scalar(
@@ -852,9 +871,7 @@ async def stats(session: AsyncSession, country: CountryCode, start: datetime, en
         p_remaining = await outstanding_value(session, country, plan.id)
         p_paid = await paid_to_captains(session, country, start, end, plan.id)
         km_price = (plan.price / plan.km) if plan.km > 0 else ZERO
-        worst = await worst_cost_per_km(
-            session, country, plan.vehicle_category, opening_km=settings.opening_km, max_trip_km=settings.max_trip_km
-        )
+        worst = await worst_cost_per_km(session, country, plan.vehicle_category, settings=settings)
         plans.append(
             {
                 "id": str(plan.id),
@@ -904,6 +921,7 @@ def settings_json(settings: RiderPackageSetting) -> dict:
     return {
         "enabled": bool(settings.enabled),
         "opening_km": f"{settings.opening_km:f}",
+        "min_trip_km": f"{settings.min_trip_km:f}",
         "max_trip_km": f"{settings.max_trip_km:f}",
         "rollover_cap_km": f"{settings.rollover_cap_km:f}",
         "surge_mode": settings.surge_mode,

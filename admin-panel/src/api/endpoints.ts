@@ -3662,6 +3662,8 @@ export interface KmMoney {
 export interface RiderPackageSettings {
   enabled: boolean;
   opening_km: string;
+  /** **الحدُّ الأدنى للخصم لكلِّ رحلة** (أمرُ المالك ١٤/١٢) */
+  min_trip_km: string;
   max_trip_km: string;
   rollover_cap_km: string;
   surge_mode: "exempt" | "scaled" | "disabled" | "taxo_pays";

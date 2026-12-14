@@ -9,8 +9,8 @@ Create Date: 2026-12-13
   **لا صفَّ قائمٌ يتغيّر، ولا قيدَ يُكتب بالترحيلة.**
 - خمسةُ جداولَ جديدة: `rider_package_settings` و`rider_package_plans` و`rider_packages` و`rider_package_entries` (دفترُ الكيلومترات)
   و`accounting_expenses`، وعمودٌ فارغٌ `rides.rider_package_id`.
-- **وكلُّ شيءٍ مطفأ**: إعدادُ الدول الثلاث `enabled=false`، والباقاتُ الثلاث للأردن (150 و300 و500 كم بأسعارٍ محسوبةٍ من تسعيرة الاقتصاديّة
-  الحاليّة — لا تُغيَّر) **`is_active=false`** حتى يراجعها المالكُ ويشغّلها بنفسه.
+- **والإعدادُ مطفأ**: الدولُ الثلاث `enabled=false` (فتحُ العدّاد ١ كم، والحدُّ الأدنى للخصم ٢ كم)، وتسعُ خططٍ (150 و300 و500 كم لكلِّ دولة،
+  بأسعارٍ محسوبةٍ من تسعيرة الاقتصاديّة الحاليّة — لا تُغيَّر) مفعّلةٌ لا يراها راكبٌ قبل تشغيل الإعداد من اللوحة (أمرُ المالك ١٤/١٢).
 
 **والنزولُ** يحذف الجداولَ والعمود ويعيد القيدَ دون النوعين — **ويسقط عمداً إن وُجد قيدٌ بهما**.
 """
@@ -41,12 +41,19 @@ _SIGNED = ("adjustment", "rounding")
 _MONEY = sa.Numeric(12, 3)
 _KM = sa.Numeric(8, 1)
 
-#: **باقاتُ الأردن الثلاث مطفأة** — الثمنُ ≥ أسوأ تكلفةٍ متوقّعةٍ للكيلو المخصوم (٠٫٤٠٠ د.أ: أقلُّ أجرةٍ ١٫٠٠٠ على ٠٫٥ كم + فتحِ عدّادٍ ٢ كم،
-#: أو ٣٠ كم بسرعة ٢٠ كم/س من تسعيرة الاقتصاديّة الحاليّة ٠٫٤٦٠ + ٠٫٢٦٠/كم + ٠٫٠٥٠/د، والعمولةُ صفرٌ في الفترة المجّانيّة)
-_JO_PLANS = (
-    ("باقة 150 كم", "Forfait 150 km", "150.0", "63.000", 1),
-    ("باقة 300 كم", "Forfait 300 km", "300.0", "123.000", 2),
-    ("باقة 500 كم", "Forfait 500 km", "500.0", "200.000", 3),
+#: **باقاتُ الدول الثلاث** (أمرُ المالك ١٤/١٢: فتحُ العدّاد ١ كم وحدٌّ أدنى للخصم ٢ كم، وشرطُ «لا خسارة» من أسعار الاقتصاديّ الحاليّة) —
+#: سعرُ الكيلو = أسوأُ كلفةٍ للكيلو المخصوم: **أقلُّ أجرةٍ على الحدّ الأدنى ٢ كم** (رحلةُ نصف كيلو أو كيلو) هي الأعلى في الدول الثلاث —
+#: الأردن ١٫٠٠٠ ÷ ٢ = ٠٫٥٠٠، ليبيا ٥ ÷ ٢ = ٢٫٥٠٠، الجزائر ٢٠٠ ÷ ٢ = ١٠٠. والعمولةُ صفر (الأسوأ). **والإعدادُ مطفأٌ حتى ينجح الفحصُ الحيّ.**
+_PLANS = (
+    ("JO", "باقة 150 كم", "Forfait 150 km", "150.0", "75.000", 1),
+    ("JO", "باقة 300 كم", "Forfait 300 km", "300.0", "150.000", 2),
+    ("JO", "باقة 500 كم", "Forfait 500 km", "500.0", "250.000", 3),
+    ("LY", "باقة 150 كم", "Forfait 150 km", "150.0", "375.000", 1),
+    ("LY", "باقة 300 كم", "Forfait 300 km", "300.0", "750.000", 2),
+    ("LY", "باقة 500 كم", "Forfait 500 km", "500.0", "1250.000", 3),
+    ("DZ", "باقة 150 كم", "Forfait 150 km", "150.0", "15000.000", 1),
+    ("DZ", "باقة 300 كم", "Forfait 300 km", "300.0", "30000.000", 2),
+    ("DZ", "باقة 500 كم", "Forfait 500 km", "500.0", "50000.000", 3),
 )
 
 
@@ -91,7 +98,8 @@ def upgrade() -> None:
         "rider_package_settings",
         sa.Column("country_code", country, primary_key=True),
         sa.Column("enabled", sa.Boolean(), nullable=False, server_default=sa.text("false")),
-        sa.Column("opening_km", _KM, nullable=False, server_default=sa.text("2.0")),
+        sa.Column("opening_km", _KM, nullable=False, server_default=sa.text("1.0")),
+        sa.Column("min_trip_km", _KM, nullable=False, server_default=sa.text("2.0")),
         sa.Column("max_trip_km", _KM, nullable=False, server_default=sa.text("30.0")),
         sa.Column("rollover_cap_km", _KM, nullable=False, server_default=sa.text("0")),
         sa.Column("surge_mode", sa.String(16), nullable=False, server_default=sa.text("'exempt'")),
@@ -99,6 +107,7 @@ def upgrade() -> None:
         _user_fk("updated_by"),
         *_stamps(),
         sa.CheckConstraint("opening_km >= 0 AND opening_km <= 10", name="rider_package_opening_km"),
+        sa.CheckConstraint("min_trip_km >= 0 AND min_trip_km <= 20", name="rider_package_min_trip"),
         sa.CheckConstraint("max_trip_km > 0 AND max_trip_km <= 200", name="rider_package_max_trip"),
         sa.CheckConstraint("rollover_cap_km >= 0", name="rider_package_rollover_cap"),
         sa.CheckConstraint(
@@ -223,9 +232,10 @@ def upgrade() -> None:
     )
 
     op.execute("INSERT INTO rider_package_settings (country_code) VALUES ('JO'), ('DZ'), ('LY')")
+    # **الخططُ مفعّلةٌ والإعدادُ مطفأ** — فلا يراها راكبٌ حتى يُشغَّل الإعداد، ويجرّبها حسابُ التجربة وحدَه قبله (§١٦٧/١٠)
     rows = ", ".join(
-        f"(gen_random_uuid(), 'JO', '{name}', '{name_fr}', {km}, {price}, 30, 'economy', false, {order})"
-        for name, name_fr, km, price, order in _JO_PLANS
+        f"(gen_random_uuid(), '{cc}', '{name}', '{name_fr}', {km}, {price}, 30, 'economy', true, {order})"
+        for cc, name, name_fr, km, price, order in _PLANS
     )
     op.execute(
         "INSERT INTO rider_package_plans (id, country_code, name, name_fr, km, price, days, vehicle_category, is_active, sort_order)"

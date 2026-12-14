@@ -1198,6 +1198,7 @@ export interface MyKmPackages {
   enabled: boolean;
   currency: string;
   opening_km: string;
+  min_trip_km: string;
   max_trip_km: string;
   rollover_cap_km: string;
   km: string;

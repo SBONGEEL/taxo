@@ -378,6 +378,7 @@ export function RiderPackagesScreen() {
                 </div>
                 <div className="grid grid-cols-3 gap-8">
                   <Field label="فتحُ العدّاد (كم)" dir="ltr" inputMode="decimal" value={settings.opening_km} onChange={(e) => setSettings({ ...settings, opening_km: e.target.value })} />
+                  <Field label="أقلُّ خصمٍ للرحلة (كم)" dir="ltr" inputMode="decimal" value={settings.min_trip_km} onChange={(e) => setSettings({ ...settings, min_trip_km: e.target.value })} />
                   <Field label="حدُّ الرحلة (كم)" dir="ltr" inputMode="decimal" value={settings.max_trip_km} onChange={(e) => setSettings({ ...settings, max_trip_km: e.target.value })} />
                   <Field
                     label="النقلُ للشهر القادم (كم)"

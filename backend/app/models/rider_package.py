@@ -47,6 +47,7 @@ class RiderPackageSetting(TimestampMixin, Base):
     __tablename__ = "rider_package_settings"
     __table_args__ = (
         CheckConstraint("opening_km >= 0 AND opening_km <= 10", name="rider_package_opening_km"),
+        CheckConstraint("min_trip_km >= 0 AND min_trip_km <= 20", name="rider_package_min_trip"),
         CheckConstraint("max_trip_km > 0 AND max_trip_km <= 200", name="rider_package_max_trip"),
         CheckConstraint("rollover_cap_km >= 0", name="rider_package_rollover_cap"),
         CheckConstraint(f"surge_mode IN ({_listed(SURGE_MODES)})", name="rider_package_surge_mode"),
@@ -55,7 +56,9 @@ class RiderPackageSetting(TimestampMixin, Base):
 
     country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), primary_key=True)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
-    opening_km: Mapped[Decimal] = mapped_column(KM, nullable=False, default=Decimal("2.0"), server_default=text("2.0"))
+    # **فتحُ العدّاد ١ كم، وحدٌّ أدنى للخصم ٢ كم لكلِّ رحلة** (أمرُ المالك ١٤/١٢) — كلاهما من اللوحة
+    opening_km: Mapped[Decimal] = mapped_column(KM, nullable=False, default=Decimal("1.0"), server_default=text("1.0"))
+    min_trip_km: Mapped[Decimal] = mapped_column(KM, nullable=False, default=Decimal("2.0"), server_default=text("2.0"))
     max_trip_km: Mapped[Decimal] = mapped_column(KM, nullable=False, default=Decimal("30.0"), server_default=text("30.0"))
     rollover_cap_km: Mapped[Decimal] = mapped_column(KM, nullable=False, default=Decimal("0"), server_default=text("0"))
     surge_mode: Mapped[str] = mapped_column(String(16), nullable=False, default="exempt", server_default=text("'exempt'"))

@@ -21,6 +21,7 @@ from app.models.rider_package import RiderPackage, RiderPackageEntry
 from app.services import rider_packages
 from tests.helpers import (
     NEAR_PICKUP,
+    RIDER,
     approved_driver,
     bring_online,
     completed_ride,
@@ -228,3 +229,69 @@ async def test_manual_expense_is_added_never_deleted(client: AsyncClient, admin_
     accounts = answer.json()
     manual = next(line for line in accounts["expenses"] if line["key"] == "manual")
     assert manual["amount"] == "12.500" and accounts["currency"] == "JOD"
+
+
+async def test_a_clock_that_steps_back_does_not_hide_a_new_package(
+    client: AsyncClient, session_factory, admin_headers: dict, jordan_settings: None
+) -> None:
+    """**السقوطُ المقيسُ عبر منتصف ليل ١٣/١٢**: ساعةٌ رجعت ثوانيَ بين الشراء والطلب جعلت الباقةَ «لم تبدأ» فرُدّ الطلبُ «لا باقةَ ساريةً عندك».
+    يُحاكى برفع `starts_at` ثلاثين ثانيةً فوق الساعة — **وبلا سماح الساعة (`CLOCK_SKEW`) يسقط هذا الاختبار**."""
+    plan = await _setup(client, admin_headers)
+    await enable_features(session_factory, FeatureKey.WALLET_ENABLED.value)
+    rider = await rider_session(client)
+    await topup_wallet(client, admin_headers, rider["user"]["id"], "25.000")
+    assert (await _buy(client, rider, plan)).status_code == 200
+    async with session_factory() as session:
+        package = await session.scalar(select(RiderPackage))
+        package.starts_at = datetime.now(UTC) + timedelta(seconds=30)
+        await session.commit()
+    ride = await request_ride(client, rider["headers"], extra={"use_package": True})
+    async with session_factory() as session:
+        assert (await session.get(Ride, uuid.UUID(ride["id"]))).rider_package_id is not None
+
+
+def test_the_minimum_deduction_and_the_one_km_meter() -> None:
+    """**فتحُ العدّاد ١ كم، ولا أقلَّ من ٢ كم لكلِّ رحلة** (أمرُ المالك ١٤/١٢)."""
+    from app.models.rider_package import RiderPackageSetting
+
+    settings = RiderPackageSetting(
+        country_code="JO", enabled=True, opening_km=Decimal("1.0"), min_trip_km=Decimal("2.0"), max_trip_km=Decimal("30.0"),
+        rollover_cap_km=Decimal("0"), surge_mode="exempt", price_change_mode="scale",
+    )
+    assert rider_packages.trip_km(Decimal("0.3"), settings) == Decimal("2.0")  # نصفُ كيلو + ١ ⇐ الحدُّ الأدنى ٢
+    assert rider_packages.trip_km(Decimal("0.9"), settings) == Decimal("2.0")  # ١ + ١ = ٢
+    assert rider_packages.trip_km(Decimal("3.2"), settings) == Decimal("4.0")  # ٣ + ١
+    assert rider_packages.trip_km(Decimal("6.8"), settings) == Decimal("8.0")  # ٧ + ١
+
+
+async def test_a_test_account_tries_packages_before_they_are_switched_on(
+    client: AsyncClient, session_factory, admin_headers: dict, jordan_settings: None
+) -> None:
+    """**الفحصُ الحيُّ قبل التشغيل** (أمرُ المالك ١٤/١٢): الإعدادُ مطفأ ⇐ الراكبُ الحقيقيُّ لا يرى شيئاً، وحسابُ التجربة يرى ويشتري — وباقتُه
+    `is_test` خارجَ أرقام اللوحة."""
+    from sqlalchemy import update
+
+    from app.models.user import User
+
+    plan = await _setup(client, admin_headers, enabled=False)
+    await enable_features(session_factory, FeatureKey.WALLET_ENABLED.value)
+    real = await rider_session(client)
+    tester = await rider_session(client, {**RIDER, "phone": "+962790000097", "name": "راكب التجربة"})
+    async with session_factory() as session:
+        await session.execute(update(User).where(User.id == uuid.UUID(str(tester["user"]["id"]))).values(is_test=True))
+        await session.commit()
+    assert (await client.get("/rider-packages/me", headers=real["headers"])).json()["plans"] == []
+    seen = (await client.get("/rider-packages/me", headers=tester["headers"])).json()
+    assert seen["enabled"] is True and len(seen["plans"]) == 1
+    # **رصيدُ حساب التجربة «تصحيحُ تجربة»** لا شحن (§٦٥-ج/٢) — البابُ نفسُه الذي يستعمله الفحصُ الحيّ (`package_trial.sh`)
+    funded = await client.post(
+        f"/admin/wallets/{tester['user']['id']}/adjustments",
+        json={"amount": "25.000", "reason": "فحص الباقات", "wallet": "rider"},
+        headers=admin_headers,
+    )
+    assert funded.status_code == 200, funded.text
+    bought = await _buy(client, tester, plan)
+    assert bought.status_code == 200, bought.text
+    async with session_factory() as session:
+        package = await session.scalar(select(RiderPackage))
+        assert package.is_test is True

@@ -58,13 +58,16 @@ def _plan_json(plan: RiderPackagePlan) -> dict:
 async def _mine(session, rider: User) -> dict:
     settings = await rider_packages.settings_for(session, rider.country_code)
     summary = await rider_packages.rider_summary(session, rider.id)
-    plans = await rider_packages.plans_for(session, rider.country_code, active_only=True) if settings.enabled else []
+    # **حسابُ التجربة يرى الباقاتِ قبل التشغيل** (`open_for`، أمرُ المالك ١٤/١٢) — والراكبُ الحقيقيُّ حين يشتعل الإعدادُ وحدَه
+    is_open = rider_packages.open_for(settings, rider)
+    plans = await rider_packages.plans_for(session, rider.country_code, active_only=True) if is_open else []
     history = await rider_packages.subscriber(session, rider)
     return {
-        "enabled": bool(settings.enabled),
+        "enabled": is_open,
         # **العملةُ مع الأرقام** — فالتطبيقُ لا يستنتجها، والصياغةُ على السلك تقرؤها (`money_wire`)
         "currency": currency_for_country(rider.country_code).value,
         "opening_km": f"{settings.opening_km:f}",
+        "min_trip_km": f"{settings.min_trip_km:f}",
         "max_trip_km": f"{settings.max_trip_km:f}",
         "rollover_cap_km": f"{settings.rollover_cap_km:f}",
         "km": f"{summary.km:f}",
@@ -100,6 +103,8 @@ async def auto_renew(package_id: uuid.UUID, payload: AutoRenewIn, rider: RiderUs
 class SettingsIn(BaseModel):
     enabled: bool
     opening_km: Decimal = Field(ge=0, le=10)
+    #: **الحدُّ الأدنى للخصم لكلِّ رحلة** (أمرُ المالك ١٤/١٢) — غيابُه في حمولةٍ قديمةٍ يُبقي ٢ كم
+    min_trip_km: Decimal = Field(default=Decimal("2.0"), ge=0, le=20)
     max_trip_km: Decimal = Field(gt=0, le=200)
     rollover_cap_km: Decimal = Field(ge=0, le=10000)
     surge_mode: str
@@ -173,6 +178,7 @@ async def admin_save_settings(country_code: CountryCode, payload: SettingsIn, st
         session.add(row)
     row.enabled = payload.enabled
     row.opening_km = payload.opening_km.quantize(Decimal("0.1"))
+    row.min_trip_km = payload.min_trip_km.quantize(Decimal("0.1"))
     row.max_trip_km = payload.max_trip_km.quantize(Decimal("0.1"))
     row.rollover_cap_km = payload.rollover_cap_km.quantize(Decimal("0.1"))
     row.surge_mode = payload.surge_mode
