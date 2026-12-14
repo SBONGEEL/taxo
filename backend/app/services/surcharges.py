@@ -130,6 +130,14 @@ def _with_rates(base: PricingRule, row: CityPricingRule) -> PricingRule:
         pause_price_per_min=base.pause_price_per_min,
         arrival_free_minutes=base.arrival_free_minutes,
         pause_max_minutes=base.pause_max_minutes,
+        # **الليلُ من الدولة** (ترحيلة ٠٢٣٠) — جدولُ المدينة نهاريٌّ لا ليلَ له
+        night_start=base.night_start,
+        night_end=base.night_end,
+        night_base_fare=base.night_base_fare,
+        night_price_per_km=base.night_price_per_km,
+        night_price_per_min=base.night_price_per_min,
+        night_minimum_fare=base.night_minimum_fare,
+        night_wait_price_per_min=base.night_wait_price_per_min,
     )
 
 

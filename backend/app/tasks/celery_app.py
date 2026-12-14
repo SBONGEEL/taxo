@@ -215,6 +215,11 @@ celery_app.conf.update(
             "task": "app.tasks.rider_packages.cycle",
             "schedule": 900.0,
         },
+        # **خسارةُ باقةٍ فعليّةٌ في أسبوع** (أمرُ المالك ١٤/١٢ مساءً، البند ٢) — السبت 06:15 UTC = 09:15 عمّان، بعد أسبوعٍ ينتهي بالجمعة
+        "rider-packages-week-losses": {
+            "task": "app.tasks.rider_packages.week_losses",
+            "schedule": crontab(day_of_week="sat", hour=6, minute=15),
+        },
         "founder-anniversary": {
             "task": "app.tasks.founders.anniversary",
             "schedule": crontab(hour=21, minute=10),

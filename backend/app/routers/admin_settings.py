@@ -193,6 +193,9 @@ async def update_pricing_rule(
         session, actor=admin, country_code=rule.country_code, entity_id=rule.id
     )
     changed = _apply_updates(rule, payload.model_dump(exclude_unset=True))
+    # **نافذةُ الليل كاملةٌ أو فارغة** (ترحيلة ٠٢٣٠) — قبل القيد في القاعدة، برسالةٍ يقرؤها المشرف
+    if (rule.night_start is None) != (rule.night_end is None):
+        raise InvalidInput("نافذةُ الليل تُضبط بدايتُها ونهايتُها معاً، أو تُمحيان معاً")
     # **ولا تصير فئةٌ مشتعلةٌ بسعرٍ صفر** (SPEC §٦٧-ب/٣) — الشرطُ نفسُه الذي يحرس إشعالَها، على بابِ تعديل أسعارها
     await _require_priced_if_active(session, rule)
     await audit.record(
@@ -262,7 +265,8 @@ async def pricing_example(
     values = {name: getattr(saved, name) for name in _RULE_FIELDS} if saved is not None else {}
     if payload.draft is not None:
         values.update(payload.draft.model_dump(exclude_none=True))
-    missing = [name for name in _RULE_FIELDS if values.get(name) is None]
+    # **أعمدةُ الليل فارغةٌ بحقّ** (ترحيلة ٠٢٣٠: فراغُها «لا ليل») — فلا تُعدّ ناقصة، والمثالُ مثالُ النهار
+    missing = [name for name in _RULE_FIELDS if values.get(name) is None and not name.startswith("night_")]
     if missing:
         raise InvalidInput("لا تسعيرةَ محفوظةً لهذه الفئة — اكتب الحقولَ أوّلاً ليُحسب المثال", fields=missing)
     rule = PricingRule(

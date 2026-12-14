@@ -213,6 +213,37 @@ async def test_losing_plan_is_flagged(
     assert Decimal(row["worst_cost_per_km"]) > Decimal(row["price_per_km"])
 
 
+async def test_a_real_weekly_loss_alerts_the_owner_and_a_profit_does_not(
+    client: AsyncClient, session_factory, admin_headers: dict, jordan_settings: None
+) -> None:
+    """**«تنبيهٌ لي إذا صار ربحُ أيِّ باقةٍ سالباً فعليّاً في أيِّ أسبوع»** (أمرُ المالك ١٤/١٢ مساءً، البند ٢) — من رحلاتٍ وقعت لا من حساب:
+    قيمةُ ما حُسم بسعر يوم الشراء ناقصاً ما قبضه الكابتن. باقةٌ بسعر ٠٫٠٢ للكيلو تخسر في أوّل رحلة، فيُنبَّه؛ وأسبوعٌ بلا رحلةٍ لا تنبيهَ فيه."""
+    from app.tasks.rider_packages import _week_losses
+
+    plan = await _setup(client, admin_headers, km="50", price="1.000")
+    await enable_features(session_factory, FeatureKey.WALLET_ENABLED.value)
+    rider = await rider_session(client)
+    await topup_wallet(client, admin_headers, rider["user"]["id"], "5.000")
+    assert (await _buy(client, rider, plan)).status_code == 200
+    driver = await approved_driver(client, session_factory)
+    await bring_online(client, driver, NEAR_PICKUP)
+    done = await completed_ride(client, rider["headers"], driver, extra={"use_package": True})
+
+    now = datetime.now(UTC) + timedelta(minutes=1)
+    async with session_factory() as session:
+        rows = await rider_packages.week_profits(session, now - timedelta(days=7), now)
+        ride = await session.get(Ride, uuid.UUID(done["id"]))
+        paid = await session.scalar(select(Payment.amount).where(Payment.idempotency_key == f"package:{ride.id}"))
+    assert len(rows) == 1 and rows[0].rides == 1
+    assert rows[0].paid == paid and rows[0].profit == rows[0].km_value - paid and rows[0].profit < 0
+
+    losses = await _week_losses(now)
+    assert len(losses) == 1 and losses[0]["country"] == "JO" and losses[0]["rides"] == "1"
+    assert Decimal(losses[0]["profit"]) == rows[0].profit
+    # **أسبوعٌ قبله بلا رحلات** ⇐ لا شيء
+    assert await _week_losses(now - timedelta(days=8)) == []
+
+
 async def test_manual_expense_is_added_never_deleted(client: AsyncClient, admin_headers: dict, owner_headers: dict) -> None:
     added = await client.post(
         "/admin/accounts/expenses/JO", json={"spent_on": datetime.now(UTC).date().isoformat(), "category": "server", "amount": "12.500"},

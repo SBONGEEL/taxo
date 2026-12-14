@@ -1003,3 +1003,68 @@ def entry_json(entry: RiderPackageEntry) -> dict:
         "created_at": entry.created_at.isoformat() if entry.created_at else None,
     }
 
+
+
+# ─────────────────────────────────────────── ربحُ الأسبوع الفعليّ (أمرُ المالك ١٤/١٢ مساءً، البند ٢)
+
+
+@dataclass
+class WeekProfit:
+    """**ربحُ خطّةٍ في أسبوعٍ فعليّ**: قيمةُ الكيلومترات التي حُسمت برحلاتها (بسعر الكيلو يومَ الشراء) ناقصاً ما قبضه الكباتنُ عنها."""
+
+    plan_id: uuid.UUID
+    country_code: CountryCode
+    currency: str
+    rides: int = 0
+    km_value: Decimal = ZERO
+    paid: Decimal = ZERO
+
+    @property
+    def profit(self) -> Decimal:
+        return _money(self.km_value - self.paid)
+
+
+async def week_profits(session: AsyncSession, start: datetime, end: datetime) -> list[WeekProfit]:
+    """**ربحُ كلِّ خطّةٍ بين `start` (داخلاً) و`end` (خارجاً)** — من دفتر الكيلومترات والدفعات وحدَهما، قراءةً لا كتابة.
+
+    - **الرحلةُ تُنسب إلى خطّة باقتها الأولى** (القيدُ الذي يحمل الدفعة)، ولو حسمت من باقتين: قيمتُها كلُّها ودفعتُها كلُّها هناك.
+    - **الرحلةُ التي رُدّت كيلومتراتُها لا تُحسب** — لا دخلَ تحقّق ولا كلفةَ بقيت على الباقة.
+    - **باقاتُ التجربة خارجها** (`is_test`) — كما هي خارج أرقام اللوحة.
+    """
+    refunded = select(RiderPackageEntry.ride_id).where(
+        RiderPackageEntry.kind == "ride_refund", RiderPackageEntry.ride_id.is_not(None)
+    )
+    rows = (
+        await session.execute(
+            select(RiderPackageEntry.ride_id, RiderPackageEntry.value, RiderPackageEntry.payment_id, RiderPackage.plan_id,
+                   RiderPackage.country_code, RiderPackage.currency)
+            .join(RiderPackage, RiderPackage.id == RiderPackageEntry.package_id)
+            .where(
+                RiderPackageEntry.kind == "ride",
+                RiderPackageEntry.created_at >= start,
+                RiderPackageEntry.created_at < end,
+                RiderPackage.is_test.is_(False),
+                RiderPackageEntry.ride_id.not_in(refunded),
+            )
+        )
+    ).all()
+    value_by_ride: dict[uuid.UUID, Decimal] = {}
+    owner: dict[uuid.UUID, tuple[uuid.UUID, uuid.UUID, CountryCode, str]] = {}
+    for ride_id, value, payment_id, plan_id, country, currency in rows:
+        value_by_ride[ride_id] = value_by_ride.get(ride_id, ZERO) + (-value)
+        if payment_id is not None:
+            owner[ride_id] = (payment_id, plan_id, country, getattr(currency, "value", str(currency)))
+    if not owner:
+        return []
+    amounts = dict(
+        (
+            await session.execute(select(Payment.id, Payment.amount).where(Payment.id.in_([item[0] for item in owner.values()])))
+        ).all()
+    )
+    plans: dict[uuid.UUID, WeekProfit] = {}
+    for ride_id, (payment_id, plan_id, country, currency) in owner.items():
+        row = plans.setdefault(plan_id, WeekProfit(plan_id=plan_id, country_code=country, currency=currency))
+        row.rides += 1
+        row.km_value += value_by_ride.get(ride_id, ZERO)
+        row.paid += amounts.get(payment_id, ZERO)
+    return sorted(plans.values(), key=lambda item: (str(item.country_code), str(item.plan_id)))

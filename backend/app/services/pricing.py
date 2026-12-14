@@ -15,7 +15,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, time
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
@@ -157,6 +157,53 @@ def fare_breakdown(
     return fare, False, lines
 
 
+#: **أعمدةُ الليل وما تحلّ محلَّه نهاراً** (ترحيلة ٠٢٣٠) — والانتظارُ الليليُّ واحدٌ للمحطة والوقفة كما رقمُ النهار في التعرفة
+NIGHT_RATES = (
+    ("night_base_fare", "base_fare"),
+    ("night_price_per_km", "price_per_km"),
+    ("night_price_per_min", "price_per_min"),
+    ("night_minimum_fare", "minimum_fare"),
+    ("night_wait_price_per_min", "stop_price_per_min"),
+    ("night_wait_price_per_min", "pause_price_per_min"),
+)
+
+
+def has_night_rates(rule: PricingRule) -> bool:
+    return bool(getattr(rule, "night_start", None) and getattr(rule, "night_end", None))
+
+
+def night_rule(rule: PricingRule, local: time) -> PricingRule:
+    """**تسعيرةُ الليل إن وقعت الساعةُ في نافذته، وإلا التسعيرةُ كما هي** (أمرُ المالك ١٤/١٢ مساءً — تعرفةُ الهيئة الليليّة بأرقامها).
+
+    نسخةٌ في الذاكرة لا تُكتب: كلُّ رقمٍ ليليٍّ مضبوطٍ يحلّ محلَّ رقم النهار، **والفارغُ يبقى رقمَ النهار**. والنافذةُ قد تعبر منتصفَ الليل.
+    """
+    from app.services.surcharges import in_window
+
+    if not has_night_rates(rule) or not in_window(local, rule.night_start, rule.night_end):
+        return rule
+    values = {
+        column.key: getattr(rule, column.key)
+        for column in PricingRule.__table__.columns
+        if column.key not in ("id", "created_at", "updated_at")
+    }
+    for night, day in NIGHT_RATES:
+        value = getattr(rule, night, None)
+        if value is not None:
+            values[day] = value
+    return PricingRule(**values)
+
+
+async def rule_at(session: AsyncSession, rule: PricingRule, when: datetime | None) -> PricingRule:
+    """**تسعيرةُ اللحظة `when` بتوقيت الدولة** — الطلبُ الجديد بساعته، والرحلةُ السائرةُ بساعة طلبها (فلا تتغيّر أجرتُها إن عبرت النافذة)."""
+    if not has_night_rates(rule):
+        return rule
+    from app.services.surcharges import _zone
+
+    moment = when or datetime.now(UTC)
+    local = moment.astimezone(await _zone(session, CountryCode(rule.country_code))).time()
+    return night_rule(rule, local)
+
+
 def calculate_fare(
     rule: PricingRule, route: Route, stops_count: int = 0
 ) -> tuple[Decimal, bool]:
@@ -223,6 +270,8 @@ async def estimate(
             else await surcharge_service.pricing_city_id(session, CountryCode(country_code), pickup.lat, pickup.lng, rider_id)
         )
         rule = await surcharge_service.city_rule(session, rule, city_id)
+        # **الليلُ بأرقامه** (ترحيلة ٠٢٣٠): الطلبُ الجديد بساعته، **وتعديلُ وجهة رحلةٍ سائرةٍ بساعة طلبها** لا بساعة اللحظة
+        rule = await rule_at(session, rule, frozen.created_at if frozen is not None else None)
     # **بالساعة سعرُها ساعاتٌ لا طريق** (§٦٣-ج/٥) — فلا نداءَ مسارٍ يُدفع ثمنُه، والمدّةُ ساعاتُها
     if hourly is not None:
         from app.services import hourly as hourly_service

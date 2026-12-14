@@ -75,6 +75,7 @@ const ALERT_KIND_PAGE: Record<string, string> = {
   payment_stuck: "/payment-system",
   payment_extra: "/payment-system",
   payment_unmatched: "/payment-system",
+  package_loss: "/rider-packages",
   transfer_approved: "/transfers",
   transfer_rejected: "/transfers",
   subscription_purchased: "/subscriptions",

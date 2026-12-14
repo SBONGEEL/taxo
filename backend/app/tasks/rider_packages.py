@@ -65,6 +65,37 @@ async def _expire() -> int:
     return closed
 
 
+async def _week_losses(now: datetime | None = None) -> list[dict[str, str]]:
+    """**تنبيهُ المالك إن خسرت باقةٌ فعلاً في الأسبوع الماضي** (أمرُ المالك ١٤/١٢ مساءً، البند ٢) — لكلِّ خطّةٍ ربحُها سالب: تنبيهٌ في صندوق
+    اللوحة وعلى هاتفه، بالدولة والخسارة وعدد الرحلات. **قراءةٌ لا كتابةَ في مال**، والأسبوعُ سبعةُ أيّامٍ تنتهي بلحظة التشغيل."""
+    import uuid
+    from datetime import timedelta
+
+    from app.models.rider_package import RiderPackagePlan
+    from app.services import alert_capture
+
+    end = now or datetime.now(UTC)
+    losses: list[dict[str, str]] = []
+    async with SessionLocal() as session:
+        for row in await rider_packages.week_profits(session, end - timedelta(days=7), end):
+            if row.profit >= 0:
+                continue
+            plan = await session.get(RiderPackagePlan, row.plan_id)
+            name = plan.name if plan is not None else str(row.plan_id)
+            text = f"{name}: خسارة {-row.profit:f} {row.currency} في {row.rides} رحلة هذا الأسبوع"
+            losses.append({"country": row.country_code.value, "plan": name, "profit": f"{row.profit:f}", "rides": str(row.rides)})
+            alert_capture.ship_after_commit(
+                None, "package_loss", "signal", uuid.uuid4(), country=row.country_code.value, provider=text,
+            )
+            log.warning("package weekly loss", extra={"plan_id": str(row.plan_id), "profit": f"{row.profit:f}"})
+    return losses
+
+
+@celery_app.task(name="app.tasks.rider_packages.week_losses", ignore_result=True)
+def week_losses() -> list[dict[str, str]]:
+    return run_async(_week_losses())
+
+
 @celery_app.task(name="app.tasks.rider_packages.cycle", ignore_result=True)
 def cycle() -> dict[str, Any]:
     return {"reminded": run_async(_remind()), "closed": run_async(_expire())}

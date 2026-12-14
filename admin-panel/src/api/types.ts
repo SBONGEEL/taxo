@@ -1775,6 +1775,14 @@ export interface PricingRule {
   pause_price_per_min: string;
   arrival_free_minutes: number;
   pause_max_minutes: number;
+  /** **الأسعارُ الليليّة بأرقامها** (ترحيلة ٠٢٣٠، تعرفةُ الهيئة في الأردن) — `null` = لا ليل، والرقمُ الفارغ يبقى رقمَ النهار. */
+  night_start: string | null;
+  night_end: string | null;
+  night_base_fare: string | null;
+  night_price_per_km: string | null;
+  night_price_per_min: string | null;
+  night_minimum_fare: string | null;
+  night_wait_price_per_min: string | null;
   updated_at: string;
 }
 

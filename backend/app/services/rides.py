@@ -595,6 +595,8 @@ async def request_ride(
         )
     # تسعيرةُ الدولة تُقرأ مرةً واحدة: منها التقديرُ ومنها الحقولُ المجمَّدة
     rule = await pricing.get_rule(session, rider.country_code, vehicle_category)
+    # **وانتظارُ الليل بسعره** (ترحيلة ٠٢٣٠) — الساعةُ نفسُها التي اختارت أسعارَ التقدير، فيُجمَّد ما رآه الراكب
+    rule = await pricing.rule_at(session, rule, None)
 
     ride = Ride(
         rider_id=rider.id,
@@ -1215,6 +1217,8 @@ async def _final_fare(
         from app.services import surcharges as surcharge_service
 
         rule = await surcharge_service.city_rule(session, rule, ride.pricing_city_id)
+        # **وليلُها بساعة طلبها** (ترحيلة ٠٢٣٠) — رحلةُ ٢٢:٥٥ تبقى نهاريّةً ولو انتهت بعد ٢٣:٠٠
+        rule = await pricing.rule_at(session, rule, ride.created_at)
         base, _, recomputed = pricing.fare_breakdown(
             rule,
             Route(distance_km=actual_km, duration_min=ride.duration_min),

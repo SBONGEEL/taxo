@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from datetime import time
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, SmallInteger, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, SmallInteger, String, Time, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import MONEY, Base, TimestampMixin, UUIDMixin, pg_enum
@@ -33,6 +34,14 @@ class PricingRule(UUIDMixin, TimestampMixin, Base):
             "AND pause_max_minutes >= 0",
             name="pricing_pause_amounts_non_negative",
         ),
+        CheckConstraint(
+            "(night_base_fare IS NULL OR night_base_fare >= 0) AND (night_price_per_km IS NULL OR night_price_per_km >= 0) "
+            "AND (night_price_per_min IS NULL OR night_price_per_min >= 0) "
+            "AND (night_minimum_fare IS NULL OR night_minimum_fare >= 0) "
+            "AND (night_wait_price_per_min IS NULL OR night_wait_price_per_min >= 0)",
+            name="pricing_night_amounts_non_negative",
+        ),
+        CheckConstraint("(night_start IS NULL) = (night_end IS NULL)", name="pricing_night_window_complete"),
     )
 
     country_code: Mapped[CountryCode] = mapped_column(
@@ -89,6 +98,17 @@ class PricingRule(UUIDMixin, TimestampMixin, Base):
     pause_max_minutes: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=0, server_default="0"
     )
+
+    # --- الأسعارُ الليليّة بأرقامها (ترحيلة ٠٢٣٠، أمرُ المالك ١٤/١٢ مساءً — تعرفةُ الهيئة في الأردن) ---
+    # **فارغةٌ = لا أسعارَ ليليّة**: النافذةُ بتوقيت الدولة، وكلُّ رقمٍ فارغٍ يبقى رقمَ النهار. **والانتظارُ الليليّ واحدٌ للمحطة
+    # والوقفة وانتظار الوصول** كما أن رقمَ النهار واحدٌ لهما في التعرفة. وتُختار عند الطلب وتُجمَّد على الرحلة كغيرها
+    night_start: Mapped[time | None] = mapped_column(Time, nullable=True)
+    night_end: Mapped[time | None] = mapped_column(Time, nullable=True)
+    night_base_fare: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
+    night_price_per_km: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
+    night_price_per_min: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
+    night_minimum_fare: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
+    night_wait_price_per_min: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
 
     def __repr__(self) -> str:  # pragma: no cover - تشخيصي
         return f"<PricingRule {self.country_code}/{self.vehicle_category}>"

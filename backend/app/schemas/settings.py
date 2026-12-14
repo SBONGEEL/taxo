@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, time
 from decimal import Decimal
 from typing import Annotated
 
@@ -77,6 +77,15 @@ class PricingRuleUpdate(BaseModel):
     arrival_free_minutes: int | None = Field(default=None, ge=0, le=240)
     pause_max_minutes: int | None = Field(default=None, ge=0, le=240)
 
+    # --- الأسعارُ الليليّة بأرقامها (ترحيلة ٠٢٣٠) — `null` صريحاً يمحو الرقمَ فيعود رقمَ النهار، والنافذةُ تُضبط كاملةً أو تُمحى كاملة
+    night_start: time | None = None
+    night_end: time | None = None
+    night_base_fare: Decimal | None = OptionalMoney
+    night_price_per_km: Decimal | None = OptionalMoney
+    night_price_per_min: Decimal | None = OptionalMoney
+    night_minimum_fare: Decimal | None = OptionalMoney
+    night_wait_price_per_min: Decimal | None = OptionalMoney
+
 
 class PricingRuleOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -98,6 +107,14 @@ class PricingRuleOut(BaseModel):
     pause_price_per_min: Decimal
     arrival_free_minutes: int
     pause_max_minutes: int
+
+    night_start: time | None = None
+    night_end: time | None = None
+    night_base_fare: Decimal | None = None
+    night_price_per_km: Decimal | None = None
+    night_price_per_min: Decimal | None = None
+    night_minimum_fare: Decimal | None = None
+    night_wait_price_per_min: Decimal | None = None
 
     updated_at: datetime
 

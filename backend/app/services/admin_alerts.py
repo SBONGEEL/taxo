@@ -135,6 +135,8 @@ _KINDS: tuple[AlertKind, ...] = (
     AlertKind("transfer_approved", "money", "money_in", "تحويلٌ اعتُمد", "تحويلات اعتُمدت"),
     AlertKind("transfer_rejected", "money", "money_out", "تحويلٌ رُفض", "تحويلات رُفضت"),
     AlertKind("debt_cap_reached", "money", "problem", "كابتنٌ بلغ سقفَ الدَّين", "كباتن بلغوا سقفَ الدَّين"),
+    # **باقةُ كيلومتراتٍ خسرت فعلاً في أسبوع** (أمرُ المالك ١٤/١٢ مساءً، البند ٢) — ما قبضه الكباتنُ عن رحلاتها فوق قيمة ما حُسم منها
+    AlertKind("package_loss", "money", "problem", "باقةٌ خسرت هذا الأسبوع", "باقاتٌ خسرت هذا الأسبوع", window=0),
     AlertKind("ride_requested", "rides", "ride", "طلبُ رحلة", "طلبات رحلة", window=120),
     AlertKind("ride_accepted", "rides", "ride", "رحلةٌ قُبلت", "رحلات قُبلت", window=120),
     AlertKind("ride_completed", "rides", "ride", "رحلةٌ اكتملت", "رحلات اكتملت", window=120),
@@ -189,6 +191,7 @@ WORK: dict[str, frozenset[AdminPermission] | None] = {
     "payment_failed": frozenset({_P.FINANCE_MANAGE, _P.PAYMENTS_RESOLVE}),
     "payment_stuck": frozenset({_P.FINANCE_MANAGE, _P.PAYMENTS_RESOLVE}),
     "payment_unmatched": frozenset({_P.FINANCE_MANAGE}),
+    "package_loss": frozenset({_P.FINANCE_MANAGE}),
     "transfer_duplicate": frozenset({_P.FINANCE_MANAGE}),
     "app_error": frozenset({_P.ERRORS_READ}),
     "ride_stuck": frozenset({_P.USERS_MANAGE, _P.PAYMENTS_RESOLVE}),

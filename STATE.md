@@ -1,4 +1,9 @@
 <!--جديد-->
+- **٢٠٢٦-١٢-١٤ · التسعيرةُ الليليّة بأرقامها، وإنذارُ خسارة الباقات، و«عروضي» مرتّبة** (SPEC §١٦٧/١٢ و§١٦٨ و§١٦٩) — على `work/jo-tariff-night`:
+  - **الخلفيّة**: الترحيلة `0230` (أعمدةُ ليلٍ في `pricing_rules`، إضافيّة)، `pricing.rule_at`/`night_rule`، وحقولُ الليل في `PATCH /admin/settings/pricing/{id}`؛
+    و`rider_packages.week_profits` ومهمّةُ السبت `week_losses` وإنذارُ `package_loss`. والاختبارات `test_night_pricing.py` وإضافةٌ في `test_rider_packages.py`.
+  - **اللوحة**: قسمُ «التسعيرة الليليّة بأرقامها» في «التسعير». **التطبيق**: `RiderOffersT2.tsx` و`offers.css` — مُختبَرةٌ على S21 (TAXO DEV على المكدّس المحلّيّ)
+    بعرض ٣٢٠ و٣٦٠ و٤١٢، فاتحاً وداكناً.
 - **٢٠٢٦-١٢-١١ · «تقييمك يهمّنا» و«شاركنا ملاحظاتك» مبنيّان (SPEC §١٦٢، لوحةُ W4M9 المعتمدة) — مطفآن لكلِّ تطبيقٍ ودولة**:
   - **الخلفيّة**: الترحيلة `0221` (إضافيّة)، `services/app_rating.py` وبابا `/rating-prompt/me`، وصفحةُ `/admin/app-rating` (الإعدادُ والإحصاءات)،
     و«ملاحظاتي» (`/feedback/mine`) وردُّ الدعم و«قيد المتابعة» في `/admin/feedback`. واختباراها `test_app_rating.py` و`test_feedback_status.py`.

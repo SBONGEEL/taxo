@@ -115,6 +115,28 @@ const EMPTY: Record<FieldKey, string> = {
   pause_max_minutes: "0",
 };
 
+/** **الأسعارُ الليليّة بأرقامها** (ترحيلة ٠٢٣٠ — تعرفةُ هيئة تنظيم النقل البري في الأردن: فتحٌ وكيلو وانتظارٌ ليليّةٌ بأرقامها لا بنسبة).
+ *  **الحقلُ الفارغُ = رقمُ النهار**، والنافذةُ فارغةً = لا ليل. وتُرسل مع الحفظ وحدَه لا مع أمثلة الشرح. */
+const NIGHT_FIELDS = [
+  { key: "night_base_fare", label: "فتح العدّاد ليلاً" },
+  { key: "night_price_per_km", label: "لكل كيلومتر ليلاً" },
+  { key: "night_price_per_min", label: "لكل دقيقة ليلاً" },
+  { key: "night_minimum_fare", label: "الحد الأدنى ليلاً" },
+  { key: "night_wait_price_per_min", label: "لكل دقيقة انتظار ليلاً" },
+] as const;
+type NightKey = (typeof NIGHT_FIELDS)[number]["key"] | "night_start" | "night_end";
+const NIGHT_EMPTY: Record<NightKey, string> = {
+  night_start: "",
+  night_end: "",
+  night_base_fare: "",
+  night_price_per_km: "",
+  night_price_per_min: "",
+  night_minimum_fare: "",
+  night_wait_price_per_min: "",
+};
+/** «23:00:00» من الخلفية ⇐ «23:00» في الحقل. */
+const hhmm = (value: string | null) => (value ? value.slice(0, 5) : "");
+
 /** **الرحلةُ المفترضةُ لأمثلة الشرح** — ثابتةٌ لكلِّ الحقول فتُقرأ الأمثلةُ معاً. والقصيرةُ لمثال الحدّ الأدنى وحدَه. */
 const SAMPLE = { distance_km: "10", duration_min: "15", stops: 1, wait_minutes_per_stop: "8", pause_minutes: "4", arrival_wait_minutes: "7" };
 const SHORT = { distance_km: "1", duration_min: "3" };
@@ -471,6 +493,7 @@ function CategoryCard({
   // وحدَها تخالفها بينما `Finance.tsx` تتبعها (قِيس من المتصفح 2026-08-24).
   const canEdit = isAdmin && !frozen;
   const [values, setValues] = useState<Record<FieldKey, string>>(EMPTY);
+  const [night, setNight] = useState<Record<NightKey, string>>(NIGHT_EMPTY);
   const [busy, setBusy] = useState(false);
 
   // الصفُّ يصل بعد الحفظ أو بعد تبديل الدولة، فتُعاد القيم إليه
@@ -492,6 +515,19 @@ function CategoryCard({
             pause_max_minutes: String(rule.pause_max_minutes),
           }
         : EMPTY,
+    );
+    setNight(
+      rule
+        ? {
+            night_start: hhmm(rule.night_start),
+            night_end: hhmm(rule.night_end),
+            night_base_fare: rule.night_base_fare ?? "",
+            night_price_per_km: rule.night_price_per_km ?? "",
+            night_price_per_min: rule.night_price_per_min ?? "",
+            night_minimum_fare: rule.night_minimum_fare ?? "",
+            night_wait_price_per_min: rule.night_wait_price_per_min ?? "",
+          }
+        : NIGHT_EMPTY,
     );
   }, [rule]);
 
@@ -516,6 +552,20 @@ function CategoryCard({
       pause_price_per_min: values.pause_price_per_min || "0",
       arrival_free_minutes: Number(values.arrival_free_minutes || 0),
       pause_max_minutes: Number(values.pause_max_minutes || 0),
+    };
+  }
+
+  /** **الليلُ مع الحفظ وحدَه**: الفارغُ `null` صريحاً فيُمحى الرقمُ ويعود رقمَ النهار. */
+  function nightPayload() {
+    const value = (key: NightKey) => (night[key].trim() === "" ? null : night[key].trim());
+    return {
+      night_start: value("night_start"),
+      night_end: value("night_end"),
+      night_base_fare: value("night_base_fare"),
+      night_price_per_km: value("night_price_per_km"),
+      night_price_per_min: value("night_price_per_min"),
+      night_minimum_fare: value("night_minimum_fare"),
+      night_wait_price_per_min: value("night_wait_price_per_min"),
     };
   }
 
@@ -549,7 +599,7 @@ function CategoryCard({
     setBusy(true);
     try {
       if (rule) {
-        await updatePricing(rule.id, payload());
+        await updatePricing(rule.id, { ...payload(), ...nightPayload() });
         onDone(`حُفظت تسعيرة ${CATEGORY_LABEL[category]}`);
       } else {
         await createPricing({
@@ -636,6 +686,43 @@ function CategoryCard({
         وعدّادُ الوصول <b className="text-ink">لا يبدأ إن كان الكابتنُ خارج نطاق
         الالتقاء</b> — وإلا صار «وصلت» الكاذبُ باباً للكسب. والسقفُ يُنبِّه
         الطرفين <b className="text-ink">ولا يُنهي رحلة</b>؛ الإنهاءُ فعلُ الكابتن.
+      </p>
+
+      <h3 className="mb-10 mt-18 text-13 font-bold text-muted">التسعيرة الليلية بأرقامها</h3>
+      <div className="grid grid-cols-2 gap-14">
+        {(["night_start", "night_end"] as const).map((key) => (
+          <Field
+            key={key}
+            name={key}
+            label={key === "night_start" ? "يبدأ الليل (ساعة:دقيقة)" : "ينتهي الليل (ساعة:دقيقة)"}
+            dir="ltr"
+            placeholder="23:00"
+            disabled={!canEdit || !rule}
+            value={night[key]}
+            onChange={(event) => setNight((current) => ({ ...current, [key]: event.target.value }))}
+          />
+        ))}
+      </div>
+      <div className="mt-14 grid gap-14">
+        {NIGHT_FIELDS.map(({ key, label }) => (
+          <Field
+            key={key}
+            name={key}
+            label={`${label} (${unit})`}
+            inputMode="decimal"
+            dir="ltr"
+            placeholder="فارغ = سعر النهار"
+            disabled={!canEdit || !rule}
+            value={night[key]}
+            onChange={(event) => setNight((current) => ({ ...current, [key]: event.target.value }))}
+          />
+        ))}
+      </div>
+      <p className="mt-8 text-11 leading-note text-muted">
+        بين البداية والنهاية <b className="text-ink">بتوقيت الدولة</b> تُحسب الرحلةُ بهذه الأرقام بدل أرقام النهار، و
+        <b className="text-ink">الحقلُ الفارغ يبقى رقمَ النهار</b>. والنافذةُ تعبر منتصفَ الليل (23:00 ⇐ 06:00). وتُختار الأرقامُ
+        <b className="text-ink"> بساعة الطلب وتُجمَّد على الرحلة</b>، فرحلةٌ طُلبت نهاراً تبقى نهاريّةً ولو انتهت ليلاً. وانتظارُ الليل
+        واحدٌ للمحطة والوقفة وانتظار الوصول. والنافذةُ تُضبط بعد إنشاء التسعيرة.
       </p>
 
       <ExampleBox country={country} category={category} draft={filled ? payload() : null} saved={Boolean(rule)} />

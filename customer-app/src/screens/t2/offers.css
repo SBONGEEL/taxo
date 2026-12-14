@@ -1,0 +1,231 @@
+/* **«عروضي»** (أمرُ المالك ٢٠٢٦-١٢-١٤ مساءً، البند ٤) — صفحةُ جذرِ تبويبٍ بأصناف TAXO 2.0 ورموزها وحدها، فاتحاً وداكناً.
+ *
+ * **كانت متداخلة** (رُئي على S21 قبل الإصلاح): الصفحةُ بلا حيّزٍ أعلى فركب العنوانُ شريطَ الحالة، وبلا حيّز الشريط العائم فغطّى
+ * الشريطُ بطاقة، والخصمُ يُكتب سطراً ثمّ يُعاد في الشرط، ولا زرَّ يُرى زرّاً. **والآن**: `t2 t2-page pb-nav` كبقيّة الجذور، وأقسامٌ
+ * مرتّبة، وكلُّ عرضٍ بطاقةٌ واحدة: أيقونتُه واسمُه وحالُه، ثمّ قيمتُه، ثمّ شرطُه، ثمّ كيف يُطبَّق، ثمّ زرُّه.
+ */
+
+.ro-intro {
+  margin: -6px 2px 4px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--t2-muted);
+}
+
+.ro-sec {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 22px 2px 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.ro-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--t2-muted);
+}
+
+.ro-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ro-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--t2-surface);
+  color: var(--t2-text);
+  border: 1px solid var(--t2-line);
+}
+
+.ro-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.ro-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 2px;
+}
+.ro-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.ro-sub {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--t2-muted);
+}
+.ro-top .t2-chip {
+  flex: none;
+  margin-top: 4px;
+}
+
+.ro-value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-text);
+}
+.ro-value-num {
+  font-family: var(--t2-font-num);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.ro-value-cap {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ro-cond {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ro-cond-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--t2-muted);
+}
+.ro-cond-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.ro-how {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--t2-divider);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--t2-muted);
+}
+.ro-how .t2-icon {
+  flex: none;
+  font-size: 18px;
+  margin-top: 1px;
+}
+
+/* **`.t2-btn` فيه `flex: 1`** — وفي عمودٍ يصير ارتفاعُه صفراً فينضغط الزرّ (رُئي على S21)؛ فيُثبَّت هنا بقاعدةٍ أخصّ */
+.ro-card .t2-btn.ro-go {
+  flex: none;
+  width: 100%;
+  height: 46px;
+  min-height: 46px;
+}
+.ro-card .t2-btn.ro-go:disabled { opacity: 0.6; }
+
+.ro-progress {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--t2-sunken);
+  overflow: hidden;
+}
+.ro-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--t2-accent);
+}
+.ro-progress-text {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--t2-muted);
+}
+
+.ro-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1.5px dashed var(--t2-dash);
+  border-radius: 14px;
+}
+.ro-code-text {
+  font-family: var(--t2-font-num);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.ro-copy {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--t2-sunken);
+  color: var(--t2-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ro-copy .t2-icon { font-size: 17px; }
+
+.ro-ended {
+  margin-top: 22px;
+}
+.ro-ended > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--t2-sunken);
+  color: var(--t2-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.ro-ended > summary::-webkit-details-marker { display: none; }
+.ro-caret {
+  width: 8px;
+  height: 8px;
+  border-inline-end: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  margin: -4px 4px 0;
+  transition: transform 0.2s ease;
+}
+.ro-ended[open] > summary .ro-caret { transform: rotate(-135deg); margin-top: 4px; }
+.ro-ended .ro-list { margin-top: 10px; }
+.ro-ended .ro-card { opacity: 0.62; }
+
+.ro-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 56px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--t2-muted);
+}
+.ro-empty .t2-badge {
+  width: 56px;
+  height: 56px;
+}
