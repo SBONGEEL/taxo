@@ -14,6 +14,8 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from fastapi import APIRouter, Query, status
 
 from app.core import rate_limit, storage
@@ -21,6 +23,7 @@ from fastapi.responses import FileResponse
 
 from app.core.deps import CurrentDriver, CurrentUser, DbSession, RedisDep
 from app.core.exceptions import NotFound, RateLimited
+from app.models.enums import WalletOwnerType
 from app.schemas.payment import CardOrderOut
 from app.schemas.settings import SubscriptionPlanOut
 from app.schemas.subscription import (
@@ -37,6 +40,7 @@ from app.services import (
     offers,
     settings_service,
     subscriptions,
+    wallet,
 )
 
 router = APIRouter(prefix="/subscriptions", tags=["subscriptions"])
@@ -76,6 +80,9 @@ async def _plans_with_offers(
             # **ولا شطبَ حيث لا ينقص شيء**: عرضٌ صغيرٌ يردّه التقريبُ إلى السعر نفسِه (`10.000 − 0.200 = 9.800 ⇐ 10.000`) لا يُرسم
             # خصماً — والمخصومُ يبقى في `price_to_pay`. ومطفأً لا يقع (العرضُ ينقص السعرَ دائماً) فهو كما كان
             row.price_after_discount = price.payable if price.payable != plan.price else None
+            if row.price_after_discount is not None and plan.price > 0:
+                # **للأدنى** — «وفّر 9٪» حيث التوفيرُ 9.9٪، لا 10٪ (لا «توفير» وهميّ — أمرُ المالك ١٥/١٢)
+                row.offer_saving_percent = int((plan.price - price.payable) * 100 // plan.price)
             row.offer_ends_at = resolved.offer.ends_at
         else:
             # **يُسأل حين لا خصمَ فقط**: سطرٌ عن عرضٍ استُنفد فوق خصمٍ قائمٍ
@@ -114,8 +121,15 @@ async def get_my_subscription(
     plans = await _plans_with_offers(
         session, driver=driver, country=user.country_code
     )
+    # **رصيدُ محفظة الكبتن والناقصُ لكلِّ خطّة** (ملاحظةُ المالك ١٥/١٢، ٤: «اشحن الفرق») — من المحفظة التي يُخصم منها الاشتراكُ نفسُه
+    # (`DRIVER`)، **ويُطرح هنا لا في الواجهة** (§14). قراءةٌ لا خصم
+    balance = await wallet.balance(session, user.id, WalletOwnerType.DRIVER)
+    for row in plans:
+        payable = row.price_to_pay if row.price_to_pay is not None else row.price
+        row.shortfall = max(payable - balance, Decimal("0"))
 
     return MySubscriptionOut(
+        wallet_balance=balance,
         is_active=current is not None,
         coverage_until=until,
         days_remaining=subscriptions.days_remaining(until),

@@ -48,6 +48,7 @@ import "@/taxo2";
 import { Icon } from "@/taxo2";
 import "./t2.css"; import { tr } from "@/lib/i18n";
 import { FollowUs } from "@/components/FollowUs";
+import { PackagesAccountCard } from "@/components/PackagesShortcut";
 
 interface Row {
   to: string;
@@ -178,6 +179,9 @@ export function AccountT2Screen() {
 
       {/* **بطاقةُ الخدمة النسائية بين الأرقام والصفوف كما رُسمت** (R15، §٦٢-ج/٢٣) — وبشرطها من `lib/women.ts` */}
       <WomenServiceCardT2 />
+
+      {/* **اختصارُ «باقاتي»** (أمرُ المالك ١٥/١٢، ٦د) — بطاقةٌ لا صفّ، وتُرسم حيث الباقاتُ تعمل أو للراكب باقة */}
+      <PackagesAccountCard />
 
       {/* **صفوفٌ مجمَّعةٌ بعناوين** (الأمرُ السادسَ عشر/B٧) — والصفُّ بلا مجموعةٍ (حذفُ الحساب) آخرَها وحدَه كما كان */}
       {[...GROUPS.map((group) => ({ title: group.title, rows: rows.filter((row) => row.group === group.key) })), { title: null, rows: rows.filter((row) => !row.group) }]

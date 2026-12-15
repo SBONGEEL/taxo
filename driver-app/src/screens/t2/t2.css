@@ -586,6 +586,73 @@ div.t2-srow { cursor: default; }
 .t2-sub-cta:disabled { opacity: 0.45; cursor: default; }
 .t2-sub-cta:active:enabled { transform: scale(0.98); }
 .t2-sub-after { margin: 8px 0 0; text-align: center; font-size: 12px; line-height: 1.6; color: var(--t2-muted); }
+/* **بطاقاتُ الخطط بزرّها** (أمرُ المالك ١٥/١٢، ٧ — لوحةُ CaptainPlans): لا ذيلَ بعدها، فآخرُ الصفحة يحترم منطقةَ مؤشّر البيت */
+.t2-sub .t2-sub-scroll { padding-bottom: max(34px, calc(16px + env(safe-area-inset-bottom, 0px))); }
+/* **العنوانُ ثابتٌ تحت ساعة الهاتف** (أمرُ المالك ١٥/١٢، ٥ب) — لاصقٌ في صندوق التمرير، وخلفيّتُه تحجب ما يمرّ تحته */
+.t2-sub .t2-sub-scroll > .t2-head {
+  position: sticky;
+  top: calc(-6px - env(safe-area-inset-top, 0px));
+  z-index: 5;
+  margin: calc(-6px - env(safe-area-inset-top, 0px)) -18px 14px;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 18px 10px;
+  background: var(--t2-bg);
+}
+.t2-sub-now-label { display: block; margin-bottom: 4px; font-size: 12.5px; color: var(--t2-muted); }
+.t2-sub-cards { display: flex; flex-direction: column; gap: 16px; padding-top: 4px; }
+.t2-sub-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--t2-line);
+  border-radius: 22px;
+  background: var(--t2-surface);
+}
+.t2-sub-card.offer { border: 2px solid var(--t2-accent); }
+.t2-sub-card-badge {
+  position: absolute;
+  top: -11px;
+  inset-inline-start: 16px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--t2-accent);
+  color: #14161a;
+  font-size: 11px;
+  font-weight: 700;
+}
+.t2-sub-card-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.t2-sub-card-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.t2-sub-card-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 17px; font-weight: 700; }
+.t2-sub-card-days { font-size: 12px; line-height: 1.5; color: var(--t2-muted); }
+.t2-sub-card-price { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 1px; white-space: nowrap; }
+.t2-sub-card-price .t2-sub-was { margin: 0; font-size: 12px; }
+.t2-sub-card-now { font-size: 20px; font-weight: 700; }
+.t2-sub-card-now [dir="ltr"] { font-family: var(--t2-font-num); }
+.t2-sub-card-incl { font-size: 12px; line-height: 1.5; color: var(--t2-muted); }
+.t2-sub-card-offer {
+  align-self: flex-start;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-text, var(--t2-accent));
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.t2-sub-card-cta {
+  min-height: 48px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--t2-text);
+  color: var(--t2-bg);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.t2-sub-card-cta.accent { background: var(--t2-accent); color: #14161a; }
+.t2-sub-card-cta:disabled { opacity: 0.5; cursor: default; }
 .t2-sub-done { margin: 10px 2px 0; font-size: 13px; font-weight: 600; color: var(--t2-success); }
 .t2-sub-renew {
   display: flex;

@@ -2093,5 +2093,8 @@
   "انتهت الصلاحية": "Expiré",
   "تعديلٌ من الدعم": "Ajustement du support",
   "إرجاعُ الباقي إلى المحفظة": "Solde restant rendu au portefeuille",
-  "الباقاتُ في وضع التجربة للعرض — لا يُشترى ولا يُخصم شيء.": "Les forfaits sont en démonstration — rien n'est acheté ni débité."
+  "الباقاتُ في وضع التجربة للعرض — لا يُشترى ولا يُخصم شيء.": "Les forfaits sont en démonstration — rien n'est acheté ni débité.",
+  "سعرٌ ثابتٌ ليلاً ونهاراً — بلا زيادة الليل والذروة": "Prix fixe de jour comme de nuit — sans majoration de nuit ni de pointe",
+  "{0} كم باقية · تنتهي {1}": "{0} km restants · expire le {1}",
+  "{0} كم في باقتك": "{0} km dans votre forfait"
 }

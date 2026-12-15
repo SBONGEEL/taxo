@@ -441,6 +441,8 @@ async def test_a_plan_without_an_offer_shows_its_rounded_price_unstruck(
     assert (shown["price"], shown["price_after_discount"], shown["price_to_pay"]) == ("9.800", None, "10.000"), shown
     offered = plans[str(with_offer)]
     assert (offered["price"], offered["price_after_discount"], offered["price_to_pay"]) == ("7.000", "6.000", "6.000")
+    # **نسبةُ التوفير المرسومة** (أمرُ المالك ١٥/١٢، ٧ب) — 1/7 = 14.28٪ ⇐ «14» للأدنى، **ولا نسبةَ بلا عرض** ولو قرّب التقريبُ السعر
+    assert (offered["offer_saving_percent"], shown["offer_saving_percent"]) == (14, None)
 
 
 async def test_the_manual_cliq_channel_claims_the_rounded_price(

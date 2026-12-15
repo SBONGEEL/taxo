@@ -876,6 +876,8 @@ export interface SubscriptionPlan {
   /** يُحسب في الخلفية كبقية المال (§14) — لا يُطرح في المتصفح. **و`null` بلا عرضٍ حقيقيّ**: هو وحدَه ما يُرسم السعرُ بجانبه
    *  مشطوباً، فلا شطبَ بلا عرض (مراجعةُ المال البند ٧). */
   price_after_discount: string | null;
+  /** **نسبةُ التوفير** محسوبةً في الخلفية للأدنى (أمرُ المالك ١٥/١٢، ٧ب) — و`null` بلا عرضٍ حقيقيّ */
+  offer_saving_percent?: number | null;
   offer_ends_at: string | null;
   /** **ما يُخصم فعلاً** — السعرُ ناقصَ العرض مقرَّباً إلى وحدة السوق (SPEC §٧٠-ج/٥)، **عرضٌ أو لا عرض**. هو الرقمُ المرسومُ والمشترى
    *  به؛ ومطفأً بلا عرضٍ هو `price` حرفاً. و`null` حيث لا يُحسب لكبتن. */
@@ -883,6 +885,8 @@ export interface SubscriptionPlan {
   /** عرضٌ استفاد منه هذا الكبتنُ سلفاً فاستنفد حدَّه — يُذكر ولا يُطبَّق.
    *  و`null` لمن لم يستحقّ قطُّ: فمن لم يُعرض عليه شيءٌ لا يُقال له شيء. */
   exhausted_offer_name: string | null;
+  /** **ما ينقص المحفظةَ لهذه الخطّة** (ملاحظةُ المالك ١٥/١٢، ٤) — من `/subscriptions/me` وحدَه */
+  shortfall?: string | null;
 }
 
 export interface MySubscription {
@@ -893,6 +897,8 @@ export interface MySubscription {
   plans: SubscriptionPlan[];
   /** **«سفير TAXO»** (SPEC §١١١-د/٤) — اشتراكُه دائم: «دائم» بدل عدّاد الأيّام، ولا تجديدَ ولا شراء */
   ambassador?: boolean;
+  /** **رصيدُ محفظة الكبتن** — ما يُخصم منه الاشتراك (ملاحظةُ المالك ١٥/١٢، ٤) */
+  wallet_balance?: string | null;
 }
 
 /** **المسارُ الذي سارته الرحلة** (`GET /rides/{id}/route`، §٦٢-ج/١١) — `[lng, lat]` كـ`route-line`، **وفارغٌ حين صمت بثُّك**

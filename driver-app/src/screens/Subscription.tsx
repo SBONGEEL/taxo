@@ -610,6 +610,8 @@ export function ConfirmSubscriptionSheet({
   cryptoFirst = false,
   credit = null,
   onCredit,
+  walletBalance = null,
+  onTopUp,
 }: {
   plan: SubscriptionPlan;
   buying: string | null;
@@ -639,7 +641,11 @@ export function ConfirmSubscriptionSheet({
   /** **رصيدُ الاشتراك** (§١١٤-ب) — غيرُ صفرٍ وحدَه يُرسم زرُّه؛ **وغيابُه يُبقي الورقةَ كما كانت حرفاً** */
   credit?: { amount: string; currency: string } | null;
   onCredit?: (plan: SubscriptionPlan) => void;
+  /** **رصيدُ المحفظة و«اشحن الفرق»** (ملاحظةُ المالك ١٥/١٢، ٤) — الناقصُ من الخلفية (`plan.shortfall`)؛ **وغيابُهما يُبقي الورقةَ كما كانت** */
+  walletBalance?: string | null;
+  onTopUp?: (shortfall: string) => void;
 }) {
+  const shortfall = plan.shortfall && Number(plan.shortfall) > 0 ? plan.shortfall : null;
   const cardViaGateway = !cardEnabled && gateway !== null && onPayRequest !== undefined;
   const bankCard = !cardEnabled && !cardViaGateway && onBankCard !== undefined;
   const cryptoRow = onCrypto ? (
@@ -695,8 +701,30 @@ export function ConfirmSubscriptionSheet({
               </span>
             </div>
           ) : null}
+          {/* **رصيدُك وما ينقصك** (ملاحظةُ المالك ١٥/١٢، ٤) — قبل الضغط لا بعد الرفض، والأرقامُ كلُّها من الخلفية */}
+          {walletBalance !== null ? (
+            <div className="mt-8 flex items-baseline justify-between">
+              <span className="text-11.5 text-muted">{tr("رصيدُ المحفظة")}</span>
+              <span className="text-12 text-ink">
+                <span dir="ltr">{formatAmount(walletBalance, plan.currency)}</span> {CURRENCY_LABEL[plan.currency]}
+              </span>
+            </div>
+          ) : null}
+          {shortfall ? (
+            <div className="mt-6 flex items-baseline justify-between font-bold text-danger">
+              <span className="text-12.5">{tr("ينقصك")}</span>
+              <span className="text-13">
+                <span dir="ltr">{formatAmount(shortfall, plan.currency)}</span> {CURRENCY_LABEL[plan.currency]}
+              </span>
+            </div>
+          ) : null}
         </div>
         <div className="flex flex-col gap-9">
+          {shortfall && onTopUp ? (
+            <Button size="md" disabled={buying !== null} onClick={() => onTopUp(shortfall)}>
+              {tr("اشحن الفرق {0} {1}", { 0: formatAmount(shortfall, plan.currency), 1: CURRENCY_LABEL[plan.currency] })}
+            </Button>
+          ) : null}
           {cryptoFirst ? cryptoRow : null}
           {/* **البطاقةُ أوّلاً ومقترحةً مسبقاً** حيث رتّبها المالكُ كذلك (الأردن، ٢٠٢٦-١١-١٣) — والمحفظةُ تحتها زرّاً ثانياً لا محذوفاً */}
           {cardFirst && bankCard && !bankCardFloor ? (
@@ -716,7 +744,7 @@ export function ConfirmSubscriptionSheet({
           ) : null}
           <Button
             size="md"
-            variant={cardFirst && bankCard && !bankCardFloor ? "secondary" : undefined}
+            variant={(cardFirst && bankCard && !bankCardFloor) || (shortfall && onTopUp) ? "secondary" : undefined}
             loading={buying !== null}
             onClick={() => onWallet(plan)}
           >

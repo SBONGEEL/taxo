@@ -369,21 +369,31 @@ const plans = (): SubscriptionPlan[] =>
       ["TAXO X7 — أسبوعي", "weekly", "8.000"],
       ["TAXO X30 — شهري", "monthly", "25.000"],
     ] as const
-  ).map(([name, duration, price], k) => ({
-    id: `demo-plan-${k}`,
-    country_code: COUNTRY,
-    name: tr(name),
-    duration_type: duration,
-    price,
-    currency: CURRENCY,
-    is_active: true,
-    offer_name: null,
-    offer_discount: null,
-    price_after_discount: null,
-    offer_ends_at: null,
-    price_to_pay: price,
-    exhausted_offer_name: null,
-  }));
+  ).map(([name, duration, price], k) => {
+    // **عرضٌ للعرض وحدَه** على الشهريّة (أمرُ المالك ١٥/١٢، ٧): المشطوبُ والمخفَّضُ ونسبةُ التوفير وموعدُ انتهائه — أرقامُ وضع التجربة لا
+    // أسعارُ سوق؛ والناقصُ من رصيد التجربة (`DEMO_BALANCE`) كما تحسبه الخلفيّة
+    const offer = duration === "monthly";
+    const pay = offer ? "20.000" : price;
+    // الرصيدُ 18.400: اليوميّةُ والأسبوعيّةُ تكفيهما، والشهريّةُ (20.000) ينقصها 1.600 — مكتوبٌ لا محسوب (لا مالَ يُطرح في الواجهة)
+    const shortfall = offer ? "1.600" : ZERO;
+    return {
+      id: `demo-plan-${k}`,
+      country_code: COUNTRY,
+      name: tr(name),
+      duration_type: duration,
+      price,
+      currency: CURRENCY,
+      is_active: true,
+      offer_name: offer ? tr("عرض الشتاء") : null,
+      offer_discount: offer ? "5.000" : null,
+      price_after_discount: offer ? pay : null,
+      offer_saving_percent: offer ? 20 : null,
+      offer_ends_at: offer ? new Date(Date.now() + 10 * 86_400_000).toISOString() : null,
+      price_to_pay: pay,
+      exhausted_offer_name: null,
+      shortfall,
+    };
+  });
 
 const subscription = (): MySubscription => ({
   is_active: true,
@@ -403,6 +413,7 @@ const subscription = (): MySubscription => ({
     status: "active",
   },
   plans: plans(),
+  wallet_balance: DEMO_BALANCE,
 });
 
 const storefront = (): Storefront => ({

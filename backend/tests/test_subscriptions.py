@@ -133,15 +133,26 @@ async def test_wallet_purchase_activates_and_debits_the_ledger(
 
 
 async def test_wallet_purchase_without_balance_is_rejected(
-    client: AsyncClient, jordan_wallet: None, session_factory
+    client: AsyncClient, admin_headers: dict, jordan_wallet: None, session_factory
 ) -> None:
     driver = await approved_driver(client, session_factory, subscribed=False)
     plan_id = await ensure_plan(session_factory)
+
+    # **الناقصُ يُقال قبل الضغط** (ملاحظةُ المالك ١٥/١٢، ٤: «اشحن الفرق») — من الخلفيّة، والرصيدُ صفر ⇐ الناقصُ ثمنُ الخطّة كلُّه
+    mine = await _my_subscription(client, driver)
+    shown = next(row for row in mine["plans"] if row["id"] == str(plan_id))
+    assert Decimal(mine["wallet_balance"]) == 0
+    assert Decimal(shown["shortfall"]) == Decimal(shown["price_to_pay"]) > 0
 
     response = await _buy(client, driver, plan_id)
     assert response.status_code == 409, response.text
     assert response.json()["code"] == "insufficient_balance"
     assert await _rows(session_factory, driver["driver_id"]) == []
+
+    # **والشحنُ يمحو الناقص** — ولا ناقصَ سالبٌ حين يزيد الرصيد
+    await topup_wallet(client, admin_headers, driver["user_id"], "100.000")
+    after = await _my_subscription(client, driver)
+    assert Decimal(next(row for row in after["plans"] if row["id"] == str(plan_id))["shortfall"]) == 0
 
 
 async def test_wallet_purchase_needs_the_wallet_feature(

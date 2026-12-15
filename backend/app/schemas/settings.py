@@ -248,6 +248,9 @@ class SubscriptionPlanOut(BaseModel):
     # السعرُ بعد الخصم — **يُحسب في الخلفية** كبقية المال (§14). **و`null` بلا عرض**: الشاشةُ تشطب السعرَ حين يُملأ وحدَه،
     # فلا يُملأ بغير عرضٍ حقيقيّ (مراجعةُ المال البند ٧: كان يُملأ بالمقرَّب بلا عرض فيُشطب `9.800` بجانب `10.000` الأعلى)
     price_after_discount: Decimal | None = None
+    #: **نسبةُ التوفير المرسومة** (أمرُ المالك ١٥/١٢، ٧ب) — من `price` و`price_after_discount` **مقرَّبةً للأدنى** فلا تُدَّعى نسبةٌ
+    #: أكبرُ ممّا يُوفَّر، وتُحسب هنا لا في الواجهة (§14). و`null` بلا عرضٍ حقيقيّ، كأخيها
+    offer_saving_percent: int | None = None
     offer_ends_at: datetime | None = None
     #: **ما يُخصم فعلاً لهذه الخطة** (SPEC §٧٠-ج/٥) — السعرُ ناقصَ العرض **مقرَّباً مرّةً** (`subscriptions.price_to_pay`)، **عرضٌ أو
     #: لا عرض**. **هو الرقمُ الذي ترسمه الشاشةُ وتشتري به**، والمشطوبُ بجانبه `price` حين يوجد عرضٌ (`price_after_discount`).
@@ -256,6 +259,8 @@ class SubscriptionPlanOut(BaseModel):
     # **اسمُ عرضٍ استفاد منه هذا الكبتنُ سلفاً فاستنفد حدَّه** — يُذكر ولا
     # يُطبَّق. و`None` لمن لم يستحقّ قطُّ: التمييزُ بينهما هو الغرض.
     exhausted_offer_name: str | None = None
+    #: **ما ينقص محفظةَ الكبتن لهذه الخطّة** (ملاحظةُ المالك ١٥/١٢، ٤) — يُملأ في `/subscriptions/me` وحدَه، ولا أقلَّ من صفر
+    shortfall: Decimal | None = None
 
     @field_serializer("name")
     def _name_in_language(self, value: str) -> str:

@@ -65,6 +65,7 @@ import "./t2.css";
 import "./home-kit.css";
 import "./cashback.css"; import { tr } from "@/lib/i18n";
 import { REFRESH_LABEL } from "@/lib/location-help";
+import { PackagesHomeChip } from "@/components/PackagesShortcut";
 
 /** خصائصُ الرئيسية (R05) — **كانت في الوجه القديم** (`components/home/RiderHome.tsx`) ونُزع (§٦٢/٣). */
 export interface RiderHomeProps {
@@ -449,6 +450,8 @@ export function RiderHomeT2({
             <MapCardT2 map={map} nearby={nearby} onAskDestination={whereTo} tools={mapTools} />
           </div>
           <HomeSearchT2 onWhereTo={whereTo} eta={heroEta} chips={homeCars.chips} onChip={homeCars.onChip} suggestion={suggestion} />
+          {/* **اختصارُ «باقاتي»** (أمرُ المالك ١٥/١٢، ٦هـ) — شريحةٌ تحت «إلى أين؟» لا فوقها ولا بجانبها: لا تزاحم طلبَ الرحلة */}
+          <PackagesHomeChip />
           <HomeCategoriesT2
             categories={homeCars.categories}
             selected={homeCars.selected}
@@ -500,6 +503,9 @@ export function RiderHomeT2({
           </button>
         </div>
       ) : null}
+
+      {/* **اختصارُ «باقاتي»** (أمرُ المالك ١٥/١٢، ٦هـ) — تحت «إلى أين؟» واقتراحِها، فلا يزاحم طلبَ الرحلة */}
+      <PackagesHomeChip />
 
       <div className="t2-home-grid">
         <MapCardT2 map={map} nearby={nearby} onAskDestination={whereTo} tools={mapTools} />

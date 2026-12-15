@@ -179,12 +179,6 @@ export function SubscriptionT2Screen() {
   const hasManual = methods === null || methods.some((row) => !row.gateway && row.kind !== "purchase_code");
   const plans = s.subscription?.plans ?? [];
   const currentName = s.subscription?.current?.plan_name ?? null;
-  // **المختارُ افتراضاً خطّتُه الحالية** — فالضغطةُ الأولى تجديدُ ما هو عليه، كما يقع في الشاشة القائمة
-  const [picked, setPicked] = useState<string | null>(null);
-  useEffect(() => {
-    if (picked || plans.length === 0) return;
-    setPicked((plans.find((plan) => plan.name === currentName) ?? plans[0]).id);
-  }, [picked, plans, currentName]);
 
   if (s.loading) {
     return (
@@ -213,9 +207,6 @@ export function SubscriptionT2Screen() {
           ),
         )
       : null;
-  const plan: SubscriptionPlan | null =
-    plans.find((row) => row.id === picked) ?? null;
-
   return (
     <div className="t2 t2-sub">
       <div className="t2-sub-scroll scr">
@@ -233,6 +224,10 @@ export function SubscriptionT2Screen() {
 
         {/* بطاقةُ الحال: الخطّةُ وحالُها وما بقي ومتى ينتهي — وحالُ «منتهٍ» و«لا اشتراك» بنصّ الشاشة القائمة */}
         <div className="t2-sub-now">
+          {/* **«اشتراكي الحالي»** (أمرُ المالك ١٥/١٢، ٧د) — عنوانُ البطاقة كما في اللوحة */}
+          {s.subscription?.is_active && current && !ambassador ? (
+            <span className="t2-sub-now-label">{tr("اشتراكي الحالي")}</span>
+          ) : null}
           <div className="t2-sub-now-top">
             <span className="t2-sub-now-name">
               {ambassador
@@ -273,63 +268,74 @@ export function SubscriptionT2Screen() {
         </div>
 
         {ambassador ? null : (<>
-        <div className="t2-section">{tr("باقتك القادمة")}</div>
-        <div className="t2-sub-plans" role="radiogroup" aria-label={tr("الخطط")}>
+        {/* **بطاقاتُ الخطط بزرٍّ لكلٍّ منها** (أمرُ المالك ١٥/١٢، ٧ وملاحظتُه ٣ — لوحةُ CaptainPlans المعتمدة): الاسمُ والمدّةُ وما تشمله
+            والسعر، **والعرضُ مشطوباً بجانب المخفَّض ونسبةِ التوفير وموعدِ انتهائه** — كلُّها من الخلفية واللوحة، لا رقمَ هنا مكتوب. والزرُّ
+            يفتح ورقةَ التأكيد لا يخصم */}
+        <div className="t2-section">{s.subscription?.is_active ? tr("جدِّد أو غيّر خطّتك") : tr("اختر خطّتك")}</div>
+        <div className="t2-sub-cards">
           {plans.map((row) => {
-            const on = row.id === picked;
             const isCurrent = currentName === row.name;
+            const offered = row.price_after_discount !== null && row.offer_name !== null;
             return (
-              <button
-                key={row.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                disabled={s.buying !== null}
-                className={on ? "t2-sub-plan on" : "t2-sub-plan"}
-                onClick={() => setPicked(row.id)}
-              >
-                <span className="t2-sub-radio" aria-hidden="true" />
-                <span className="t2-sub-plan-main">
-                  <span className="t2-sub-plan-name">
-                    {row.name}
-                    {isCurrent ? (
-                      <span className="t2-sub-current">{tr("الحالية")}</span>
-                    ) : null}
+              <div key={row.id} className={offered ? "t2-sub-card offer" : "t2-sub-card"}>
+                {offered && row.offer_saving_percent ? (
+                  <span className="t2-sub-card-badge">
+                    {tr("عرضٌ لك · وفّر {0}٪", { 0: digits(String(row.offer_saving_percent)) })}
                   </span>
-                  {/* **العرضُ اسمُه وموعدُه** (البند ٥٤) — ومن استنفده يُقال له، ومن لا يستحقّ لا يُرسم له شيء */}
-                  <span
-                    className={
-                      row.offer_name ? "t2-sub-plan-sub ok" : "t2-sub-plan-sub"
-                    }
-                  >
-                    {planSubLine(row)}
+                ) : null}
+                <div className="t2-sub-card-top">
+                  <span className="t2-sub-card-id">
+                    <span className="t2-sub-card-name">
+                      {row.name}
+                      {isCurrent ? <span className="t2-sub-current">{tr("الحالية")}</span> : null}
+                    </span>
+                    <span className="t2-sub-card-days">{DURATION_T2[row.duration_type]}</span>
                   </span>
-                </span>
-                <span className="t2-sub-price">
-                  {s.buying === row.id ? (
-                    "…"
-                  ) : (
-                    <>
-                      {/* **المشطوبُ بجانب المخفَّض** — والمخفَّضُ من الخلفية، فلا طرحَ هنا (§14). **ولا شطبَ بلا عرض**:
-                          `price_after_discount` للعرض الحقيقيّ وحدَه، **والمرسومُ ما يُخصم** (`price_to_pay`، مقرَّباً — SPEC §٧٠-ج/٥) */}
-                      {row.price_after_discount ? (
-                        <span className="t2-sub-was">
-                          {formatAmount(row.price, row.currency)}
-                        </span>
-                      ) : null}
-                      <span className="t2-sub-num" dir="ltr">
-                        {formatAmount(row.price_to_pay ?? row.price, row.currency)}
-                      </span>{" "}
-                      <span className="t2-sub-cur">
-                        {CURRENCY_LABEL[row.currency]}
+                  <span className="t2-sub-card-price">
+                    {/* **ولا شطبَ بلا عرض**: `price_after_discount` للعرض الحقيقيّ وحدَه، **والمرسومُ ما يُخصم** (`price_to_pay`، SPEC §٧٠-ج/٥) */}
+                    {offered ? (
+                      <span className="t2-sub-was">
+                        <span dir="ltr">{formatAmount(row.price, row.currency)}</span> {CURRENCY_LABEL[row.currency]}
                       </span>
-                    </>
-                  )}
-                </span>
-              </button>
+                    ) : null}
+                    <span className="t2-sub-card-now">
+                      <span dir="ltr">{formatAmount(row.price_to_pay ?? row.price, row.currency)}</span>{" "}
+                      <span className="t2-sub-cur">{CURRENCY_LABEL[row.currency]}</span>
+                    </span>
+                  </span>
+                </div>
+                <span className="t2-sub-card-incl">{tr("تستقبل الطلباتِ طوال المدّة · رحلاتٌ بلا حدّ")}</span>
+                {offered ? (
+                  <span className="t2-sub-card-offer">
+                    {row.offer_ends_at
+                      ? tr("{0} — حتى {1}", {
+                          0: row.offer_name ?? "",
+                          1: new Date(row.offer_ends_at).toLocaleDateString(DISPLAY_LOCALE, { weekday: "long", day: "numeric", month: "long" }),
+                        })
+                      : row.offer_name}
+                  </span>
+                ) : row.exhausted_offer_name ? (
+                  <span className="t2-sub-card-days">{tr("استفدتَ من «{0}» من قبل", { 0: row.exhausted_offer_name })}</span>
+                ) : null}
+                <button
+                  type="button"
+                  className={isCurrent || offered ? "t2-sub-card-cta accent" : "t2-sub-card-cta"}
+                  disabled={s.buying !== null}
+                  onClick={() => s.setConfirming(row)}
+                >
+                  {s.buying === row.id
+                    ? "…"
+                    : isCurrent && s.subscription?.is_active
+                      ? tr("جدِّد {0}", { 0: definite(row.name) })
+                      : tr("اشترك في {0}", { 0: definite(row.name) })}
+                </button>
+              </div>
             );
           })}
         </div>
+        {s.subscription?.is_active && current ? (
+          <p className="t2-sub-after">{tr("يبدأ بعد انتهاء اشتراكك الحالي، فلا يضيع منه شيء.")}</p>
+        ) : null}
 
         {s.error ? (
           <p className="t2-note danger">
@@ -417,30 +423,7 @@ export function SubscriptionT2Screen() {
         ) : null}
       </div>
 
-      {/* **الذيلُ مثبَّتٌ أسفلَ الشاشة كما في اللوحة** — والزرُّ يفتح التأكيدَ لا يخصم: المبلغُ فيه ما يُخصم فعلاً،
-          والقناةُ تُختار هناك كما هي اليوم */}
-      {ambassador ? null : (
-      <div className="t2-sub-foot">
-        <button
-          type="button"
-          className="t2-sub-cta"
-          disabled={!plan || s.buying !== null}
-          onClick={() => plan && s.setConfirming(plan)}
-        >
-          {plan
-            ? tr("اشترك في {0} · {1} {2}", { 0: definite(plan.name), 1: formatAmount(plan.price_to_pay ?? plan.price, plan.currency), 2: CURRENCY_LABEL[plan.currency] }
-
-)
-            : tr("اختر خطة")}
-        </button>
-        {s.subscription?.is_active && current ? (
-          <p className="t2-sub-after">
-            {tr("يبدأ بعد انتهاء اشتراكك الحالي، فلا يضيع منه شيء.")}
-
-          </p>
-        ) : null}
-      </div>
-      )}
+      {/* **لا ذيلَ بزرٍّ واحد بعد اليوم** — لكلِّ خطّةٍ زرُّها في بطاقتها (ملاحظةُ المالك ١٥/١٢، ٣) */}
 
       {s.confirming ? (
         // **ورقةُ التأكيد نفسُها** — بألوان الهوية عبر جسر الألوان القائمة (`.t2-legacy`)
@@ -458,6 +441,11 @@ export function SubscriptionT2Screen() {
             onCliq={s.payByCliq}
             credit={s.credit}
             onCredit={s.payFromCredit}
+            walletBalance={s.subscription?.wallet_balance ?? null}
+            onTopUp={(shortfall) =>
+              // **«اشحن الفرق»** (ملاحظةُ المالك ١٥/١٢، ٤) — بطرق السوق والمبلغُ مملوءٌ حيث بابُها مشتعل، وإلا صفحةُ المحفظة بأبواب شحنها
+              payRequests ? navigate("/wallet/pay", { state: { amount: shortfall } }) : navigate("/wallet")
+            }
             bankCardFloor={
               // **أقلُّ دفعٍ بالبطاقة** (قرارُ المالك ٢٠٢٦-١١-١١) — خطّةٌ ثمنُها تحته لا زرَّ بطاقةٍ لها، ويُقال لماذا
               bankCard?.min_amount != null &&

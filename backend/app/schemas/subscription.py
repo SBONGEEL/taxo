@@ -156,6 +156,8 @@ class MySubscriptionOut(BaseModel):
     plans: list[SubscriptionPlanOut]
     # **«سفير TAXO»** (SPEC §١١١-د/٤): اشتراكُه دائمٌ لا ينتهي — فالشاشةُ تقول «دائم» بدل عدّاد الأيّام، ولا تعرض تجديداً
     ambassador: bool = False
+    #: **رصيدُ محفظة الكبتن** (ملاحظةُ المالك ١٥/١٢، ٤) — ما يُخصم منه الاشتراك؛ و`shortfall` في كلِّ خطّةٍ ما ينقصه لها
+    wallet_balance: Decimal | None = None
 
 
 class SubscriptionCliqPurchase(BaseModel):
