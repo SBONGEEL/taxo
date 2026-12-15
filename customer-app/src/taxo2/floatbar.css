@@ -157,6 +157,8 @@ body:has([aria-modal="true"]) .t2.t2-fb { display: none; }
   transition: color 200ms ease;
 }
 .t2-fb-tab.on .t2-fb-label { font-weight: 600; color: var(--fb-text); }
+/* **النصُّ كتلةٌ في سطر** ليُرصد عرضُه (`FloatBar.tsx` يعيد التصغيرَ حين يتغيّر) — والتسميةُ تبقى تقصّ ما فاض إن بلغ التصغيرُ حدَّه */
+.t2-fb-text { display: inline-block; }
 .t2-fb-badge {
   /* **الشارةُ في طرف الأيقونة لا فوقها** — تبدأ قربَ حافّتها وتمتدّ نحو نهاية السطر، فيبقى رأسُ «حسابي» ظاهراً في الاتّجاهين */
   position: absolute;

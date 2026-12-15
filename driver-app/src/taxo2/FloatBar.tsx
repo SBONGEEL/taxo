@@ -208,17 +208,25 @@ export function FloatBar({
     let alive = true;
     const fit = () => {
       if (!alive) return;
-      for (const node of el.querySelectorAll<HTMLElement>(".t2-fb-label")) {
-        node.style.fontSize = "";
-        const room = node.clientWidth;
-        const need = node.scrollWidth;
-        if (room > 0 && need > room + 0.5) node.style.fontSize = `${Math.max(7, Math.floor(((LABEL_PX * room) / need) * 0.98 * 10) / 10)}px`;
+      // **الحجمُ على النصّ لا على التسمية**: ما وُضع على التسمية يغلبه حجمٌ مكتوبٌ على النصّ نفسِه (تكبيرٌ يكتب حجمَ كلِّ عنصر) فيبقى مقصوصاً
+      for (const text of el.querySelectorAll<HTMLElement>(".t2-fb-text")) {
+        const box = text.parentElement;
+        if (!box) continue;
+        text.style.removeProperty("font-size");
+        const room = box.clientWidth;
+        const need = text.offsetWidth;
+        if (room > 0 && need > room + 0.5) text.style.fontSize = `${Math.max(7, Math.floor(((LABEL_PX * room) / need) * 0.98 * 10) / 10)}px`;
       }
     };
     fit();
     void document.fonts?.ready.then(fit);
+    // **ويُعاد كلّما تغيّر عرضُ النصّ نفسِه** (١٥/١٢، مقيسٌ في اللوحة على ٣٢٠ وبخطٍّ ١٣٠٪): الخطُّ يصل بعد الحساب، وتكبيرُ نصِّ الهاتف يُطبَّق
+    // بعد فتح الصفحة — فكانت «الإشعارات» تُحسب بخطٍّ احتياطيٍّ أضيق ثمّ تُقصّ. النصُّ في `.t2-fb-text` (كتلةٌ في سطر) فيُرصد عرضُه
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => requestAnimationFrame(fit));
+    for (const node of el.querySelectorAll<HTMLElement>(".t2-fb-text")) ro?.observe(node);
     return () => {
       alive = false;
+      ro?.disconnect();
     };
   }, [box.w, at, labels]);
 
@@ -313,7 +321,7 @@ export function FloatBar({
               ) : null}
             </span>
             <span className="t2-fb-label" aria-hidden="true">
-              {item.label}
+              <span className="t2-fb-text">{item.label}</span>
             </span>
           </button>
         );

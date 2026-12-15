@@ -119,6 +119,18 @@ async function runCase(browser, c) {
         for (const [where, fraction] of positions) {
           await page.evaluate(scrollAll, fraction);
           await page.waitForTimeout(350);
+          // **آخرُ الصفحة بعد أن تستقرّ** (١٥/١٢): قائمةٌ تصل بعد التمرير (حساباتُ التجربة في «الأسواق») تطيل الصفحةَ فتُقاس «النهايةُ» في وسطها
+          // ويُرى آخرُ صفٍّ «تحت الشريط» وهو لم يُبلَغ بعد — فيُعاد التمريرُ حتى يثبت الطولُ مرّتين متتاليتين (أربعُ ثوانٍ حدّاً)
+          if (where === "end") {
+            let last = -1;
+            for (let i = 0; i < 8; i++) {
+              const h = await page.evaluate(() => Math.max(...[document.documentElement, ...document.querySelectorAll("*")].filter((el) => el.scrollHeight > el.clientHeight + 4).map((el) => el.scrollHeight)));
+              if (h === last) break;
+              last = h;
+              await page.evaluate(scrollAll, 1);
+              await page.waitForTimeout(500);
+            }
+          }
           const findings = await page.evaluate(edgeFindings, { top: c.top, bottom: c.bottom, where });
           const landed = new URL(page.url()).pathname;
           // **تحويلٌ لا خطأ**: صفحةٌ تحتاج حالاً (رحلةٌ تُقيَّم، دفعةٌ معلّقة) تحوّل في وضع العرض إلى غيرها — يُكتب إلى أين، وتُفحص التي فُتحت
