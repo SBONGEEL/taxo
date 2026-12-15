@@ -26,6 +26,8 @@ public class SystemBarsPlugin extends Plugin {
             WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
             bars.setAppearanceLightStatusBars(light);
             bars.setAppearanceLightNavigationBars(light);
+            // وما تحت الشريطين حين يحجزهما الأصليُّ (WebView قبل ١٤٠) — لونُ المظهر نفسِه
+            OldWebViewInsets.tint(light);
             call.resolve();
         });
     }
