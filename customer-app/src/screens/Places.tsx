@@ -39,7 +39,7 @@ function markOf(icon: string): string {
 
 export function PlacesScreen() {
   const goBack = useGoBack("/account");
-  const { places, recents, refresh } = usePlaces();
+  const { places, recents, refresh, error: loadError, loading } = usePlaces();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<SavedPlace | null>(null);
@@ -69,7 +69,17 @@ export function PlacesScreen() {
         </NoteT2>
       ) : null}
 
-      {places.length === 0 ? (
+      {/* **تعذّرت القراءة ⇐ يُقال ذلك** لا «لا أماكن محفوظة» (`TAXO-UI-RULES.md` §٦) — ومعه «أعد المحاولة» */}
+      {places.length === 0 && loadError ? (
+        <>
+          <NoteT2 tone="danger" lead>
+            {loadError}
+          </NoteT2>
+          <button type="button" className="t2-button secondary t2-plc-retry" onClick={() => void refresh()} disabled={loading}>
+            {tr("أعد المحاولة")}
+          </button>
+        </>
+      ) : places.length === 0 ? (
         <BlankT2
           icon="bookmark"
           title={tr("لا أماكن محفوظة بعد")}

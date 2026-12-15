@@ -893,6 +893,10 @@ export function demoRequest(
   if (is("GET", /^\/intercity\/trips$/)) return ok(trips());
   if (is("GET", /^\/intercity\/bookings$/)) return ok(seats);
   if (method === "POST" && /^\/intercity\//.test(path)) return unavailable(tr("الحجزُ بين المدن في وضع التجربة للعرض — لا مقعدَ يُحجز ولا مال."));
+  // **«عروضي» فارغةٌ في العرض** — لا رقمَ خصمٍ لم يقرّه المالك («عرضٌ بلا قيمةٍ مضبوطةٍ لا يصل أصلاً»)؛ كانت «غيرَ متاح» فتبقى الصفحةُ
+  // عنواناً بلا شيء (قِيس على S21 ١٥/١٢)
+  if (is("GET", /^\/rider-offers$/))
+    return ok({ premium: false, premium_after_rides: null, completed_rides: 3, free_cancel_seconds: null, offers: [], coupons: [], women_service: "off", women_interest_open: false, women_interest_registered: false });
 
   return unavailable();
 }

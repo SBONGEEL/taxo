@@ -110,7 +110,8 @@ async function runCase(browser, c) {
         }
         await page.waitForTimeout(ADMIN ? 1800 : 1400);
         // **شارةُ «وضع تجريبي» تُخفى في اللقطة** — لا تكون في الإنتاج، وتقع فوق عنوان كلِّ صفحة؛ والملفُّ يقول ذلك (`demoBadgeHidden`)
-        await page.addStyleTag({ content: ".demo-banner{display:none!important}" }).catch(() => undefined);
+        // **ومعها مكانُها** (`html.t2-demo #root` يبدأ تحتها بأربعين، ١٥/١٢) — وإلا بقي في أعلى كلِّ لقطةٍ شريطٌ فارغٌ لا يكون في الإنتاج
+        await page.addStyleTag({ content: ".demo-banner{display:none!important} html.t2-demo #root{margin-top:0!important;height:100%!important}" }).catch(() => undefined);
         // **تجربةُ الأداة نفسِها** (`INJECT_CSS`): يُعاد خطأٌ معروفٌ فيُرى أن الفحصَ يصيح — فحصٌ لا يُرى يسقط لا يُصدَّق
         if (process.env.INJECT_CSS) await page.addStyleTag({ content: process.env.INJECT_CSS });
         if (c.zoom) await page.evaluate(zoomText, c.zoom);

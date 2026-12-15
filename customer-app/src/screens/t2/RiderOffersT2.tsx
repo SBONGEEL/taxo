@@ -9,11 +9,13 @@
  * **ولا يُكتب الخصمُ مرّتين**: كان سطرٌ مركّبٌ يُعاد في الشرط تحته.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { countOf, MINUTES, RIDES } from "@/lib/arabic-count";
 import { useNavigate } from "react-router-dom";
 
+import { ApiError } from "@/api/client";
 import { getMyRiderOffers, registerWomenInterest, type MyRiderOffers } from "@/api/endpoints";
+import { LoaderT2, NoteT2 } from "@/screens/t2/KitT2";
 import { tr } from "@/lib/i18n";
 import { useCountryConfig } from "@/lib/config";
 import { useSession } from "@/lib/session";
@@ -45,14 +47,27 @@ const OFFER_ICON: Record<string, string> = {
   founder_badge: "star",
 };
 
-function useRiderOffers(): MyRiderOffers | null {
+/** **العروضُ وحالُ طلبها** — الصفحةُ تقول «جارٍ التحميل» و«تعذّر… أعد المحاولة» (`design/TAXO-UI-RULES.md` §٦)، **ولا صفحةَ بعنوانٍ وحده**:
+ * كان الخطأُ يُبلع (`catch(() => undefined)`) فتبقى «عروضي» عنواناً فوق فراغٍ إلى الأبد — قِيس على S21 في وضع الضيف ١٥/١٢. */
+function useRiderOffersState() {
   const [data, setData] = useState<MyRiderOffers | null>(null);
-  useEffect(() => {
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(null);
     getMyRiderOffers()
       .then(setData)
-      .catch(() => undefined);
+      .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : tr("تعذّر تحميلُ العروض")))
+      .finally(() => setLoading(false));
   }, []);
-  return data;
+  useEffect(load, [load]);
+  return { data, error, loading, reload: load };
+}
+
+/** زرُّ المحفظة لا يُرسم حيث لا شيءَ يُعرض — وخطؤه صامتٌ بقصد: الصفحةُ هي التي تقوله */
+function useRiderOffers(): MyRiderOffers | null {
+  return useRiderOffersState().data;
 }
 
 function hasAnything(data: MyRiderOffers | null): boolean {
@@ -315,7 +330,7 @@ function Section({ title, count }: { title: string; count?: number }) {
 }
 
 export function RiderOffersT2() {
-  const data = useRiderOffers();
+  const { data, error, loading, reload } = useRiderOffersState();
   const { user } = useSession();
   // **عملةُ السوق** لسقف الخصم («حتى 1 د.أ») — بخانات عرض الدولة كما في المحفظة
   const currency = useCountryConfig(user?.country_code)?.currency ?? undefined;
@@ -335,9 +350,22 @@ export function RiderOffersT2() {
   const closedCount = closedOffers.length + closedCoupons.length;
 
   return (
-    <div className="t2 t2-page pb-nav">
+    <div className="t2 t2-page pb-nav" aria-busy={loading}>
       <h1 className="t2-h1">{tr("عروضي")}</h1>
-      {data === null ? null : !hasAnything(data) ? (
+      {data === null && error ? (
+        <>
+          <NoteT2 tone="danger" lead>
+            {error}
+          </NoteT2>
+          <button type="button" className="t2-button secondary ro-retry" onClick={reload} disabled={loading}>
+            {tr("أعد المحاولة")}
+          </button>
+        </>
+      ) : data === null ? (
+        <div className="ro-loading">
+          <LoaderT2 />
+        </div>
+      ) : !hasAnything(data) ? (
         <div className="ro-empty">
           <span className="t2-badge offer">
             <Icon name="sell" />

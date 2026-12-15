@@ -907,13 +907,11 @@ async def send_to(
 async def deliver(session: AsyncSession, touched: list[tuple[AdminAlert, bool]]) -> None:
     if not touched:
         return
-    # **اختبارُ الحِمل** (أمرُ المالك ٢٠٢٦-١٢-١٣): ما وُسم «تجربة» والمفتاحُ مشتعلٌ يبقى في الجرس ولا يُدفع إلى هاتفٍ حقيقيّ
-    from app.services import stress
-
-    if await stress.switch_on():
-        touched = [(alert, bumped) for alert, bumped in touched if not alert.data.get("test")]
-        if not touched:
-            return
+    # **ما وُسم «تجربة» يبقى في الجرس ولا يُدفع إلى هاتف موظّفٍ أبداً** — كان هذا وقتَ اختبار الحِمل وحدَه (أمرُ المالك
+    # ٢٠٢٦-١٢-١٣)، **وصار دائماً بأمره ٢٠٢٦-١٢-١٥**: «الأفضل أن حسابات التجربة لا ترسل إشعارات للموظفين». فيُرى في اللوحة موسوماً، ولا صوتَ له
+    touched = [(alert, bumped) for alert, bumped in touched if not alert.data.get("test")]
+    if not touched:
+        return
     for user in await recipients(session):
         try:
             await send_to(session, user, touched)

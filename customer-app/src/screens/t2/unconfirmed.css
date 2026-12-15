@@ -7,6 +7,9 @@
 
 /* ── الصفحة ─────────────────────────────────────────────────────────────────────────────────────────── */
 .t2-uc-list { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+/* **تعذّرت القراءة** — «أعد المحاولة» ثمّ «لاحقاً» عريضَين تحت سطر الخطأ (`TAXO-UI-RULES.md` §٦) */
+.t2-uc-retry { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.t2-uc-retry .t2-button { width: 100%; }
 .t2-uc-card { display: flex; flex-direction: column; gap: 6px; }
 /* «أمس · 21:58 · الشميساني ← دابوق · الكبتن زيد» — سطرٌ خافتٌ يلتفّ ولا يُقصّ: العنوانُ كلُّه يُقرأ */
 .t2-uc-trip { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--t2-muted); }

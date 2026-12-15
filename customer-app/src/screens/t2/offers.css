@@ -229,3 +229,10 @@
   width: 56px;
   height: 56px;
 }
+/* **الانتظارُ في مكان الفارغ نفسِه** (لا قفزةَ حين يصل)، **والخطأُ سطرٌ وزرُّ إعادةٍ عريض** (`TAXO-UI-RULES.md` §٦) */
+.ro-loading {
+  display: flex;
+  justify-content: center;
+  padding: 56px 16px;
+}
+.ro-retry { width: 100%; margin-top: 14px; }

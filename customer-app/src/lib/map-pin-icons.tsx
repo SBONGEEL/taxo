@@ -95,6 +95,9 @@ export async function addPinImages(
   prefix: string = PIN_PREFIX,
 ) {
   const ratio = Math.min(3, Math.max(1, Math.round(window.devicePixelRatio || 1)));
+  // **خارج دورة React** — قد يُنادى من داخل أثرٍ (تبديلُ المظهر يعيد طرازَ الخريطة)، و`flushSync` هناك لا يرسم فيخرج الرسمُ فارغاً
+  // ويُحذَّر «flushSync was called from inside a lifecycle method» (قِيس على S21 ١٥/١٢ بضغط «الوضع الليلي»)
+  await new Promise<void>((done) => setTimeout(done, 0));
   for (const category of new Set(categories)) {
     const id = prefix + category;
     const Icon = PIN_ICONS[category];

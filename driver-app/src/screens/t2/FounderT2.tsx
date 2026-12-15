@@ -19,6 +19,7 @@ import { tr } from "@/lib/i18n";
 import { saveFile, shareFile } from "@/lib/media-save";
 import { digits } from "@/lib/utils";
 import { Icon } from "@/taxo2";
+import { LoadFailed } from "@/components/ui/LoadFailed";
 
 import "@/screens/t2/t2.css";
 import "@/screens/t2/account.css";
@@ -96,7 +97,7 @@ function FounderBack() {
 }
 
 export function FounderScreen() {
-  const { profile } = useDriver();
+  const { profile, error: profileError, loading: profileLoading, retry: retryProfile } = useDriver();
   const [mine, setMine] = useState<MyFounder | null>(null);
   const [seats, setSeats] = useState<FounderSeats | null>(null);
   const [busy, setBusy] = useState<"save" | "share" | null>(null);
@@ -149,6 +150,15 @@ export function FounderScreen() {
     };
   }, [profile, mine]);
 
+  // **تعذّر الملفُّ ⇐ يُقال ذلك** ومعه السهمُ و«أعد المحاولة» — لا دوّامةٌ بلا عنوانٍ إلى الأبد (قِيس ١٥/١٢)
+  if (!profile && profileError && !profileLoading)
+    return (
+      <div className="t2 t2-acc">
+        <FounderBack />
+        <h1 className="t2-fd-title">{tr("كابتن مؤسِّس")}</h1>
+        <LoadFailed message={profileError} onRetry={retryProfile} />
+      </div>
+    );
   if (!profile || mine === null) {
     return (
       <div className="t2 t2-acc t2-acc-loading">

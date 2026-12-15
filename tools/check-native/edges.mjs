@@ -119,6 +119,20 @@ export function edgeFindings({ top, bottom, where }) {
     texts.push({ el, st, r });
   }
 
+  // ── ٠: **لا صفحةَ بعنوانٍ وحده** (`design/TAXO-UI-RULES.md` §٦ — «ولا صفحةَ بيضاءَ بلا شيء») ─────────────────────
+  // قِيس على S21 ١٥/١٢: «عروضي» تبلع خطأَ طلبها فتبقى عنواناً فوق فراغ. **فما في الصفحة غيرُ العنوان**: نصٌّ، أو حالٌ معلَنة
+  // (`role="status"` — حلقةُ الانتظار بلا نصّ)، أو صورةٌ أو خريطة.
+  if (where === "top") {
+    const content = texts.filter(({ el }) => !el.closest("h1, .t2-head, .t2-title, .t2-h1, [aria-modal='true']"));
+    // **الحالُ المعلَنةُ تُعدّ ولو كانت في `ALLOWED_FIXED`** (`role="alert"` و`role="status"` هما الخطأُ والانتظار بعينهما) — ما يُستثنى الشريطان والشارة
+    const shown = [...document.querySelectorAll('[role="status"], [role="alert"], img, canvas, .mapboxgl-map, .maplibregl-map, input, button, a[href]')].some((el) => {
+      if (el.closest(BAR) || el.closest(".t2-edge-top, .demo-banner, #boot") || el.closest("h1, .t2-head")) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 1 && r.height > 1 && visible(el, getComputedStyle(el));
+    });
+    if (!content.length && !shown) out.push("صفحةٌ بعنوانٍ وحده — لا محتوى ولا «جارٍ التحميل» ولا خطأ ولا «فارغ»");
+  }
+
   // ── ٣: نصٌّ يبدأ تحت شريط الساعة والصفحةُ في أعلاها ──────────────────────────────────────────────
   if (where === "top" && top > 0) {
     for (const { el, r } of texts) {

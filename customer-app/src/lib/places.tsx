@@ -25,6 +25,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
+import { ApiError } from "@/api/client";
 import { listPlaces, listMyRides } from "@/api/endpoints";
 import type { Coordinates, SavedPlace } from "@/api/types";
 import { useSession } from "@/lib/session"; import { tr } from "@/lib/i18n";
@@ -47,6 +48,8 @@ interface PlacesState {
   places: SavedPlace[];
   recents: RecentDestination[];
   loading: boolean;
+  /** **تعذّرُ قراءة الأماكن** — نصُّه للعرض؛ فلا تقول الصفحةُ «لا أماكن محفوظة» وهي لم تقرأها (قِيس ١٥/١٢ بطلباتٍ ساقطة) */
+  error: string | null;
   refresh: () => Promise<void>;
 }
 
@@ -54,6 +57,7 @@ const PlacesContext = createContext<PlacesState>({
   places: [],
   recents: [],
   loading: false,
+  error: null,
   refresh: async () => undefined,
 });
 
@@ -62,6 +66,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const [places, setPlaces] = useState<SavedPlace[]>([]);
   const [recents, setRecents] = useState<RecentDestination[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!user) {
@@ -78,7 +83,12 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
         listMyRides(20, 0),
       ]);
 
-      if (saved_.status === "fulfilled") setPlaces(saved_.value);
+      if (saved_.status === "fulfilled") {
+        setPlaces(saved_.value);
+        setError(null);
+      } else {
+        setError(saved_.reason instanceof ApiError ? saved_.reason.message : tr("تعذّر تحميلُ أماكنك المحفوظة"));
+      }
 
       if (rides.status === "fulfilled") {
         // **ما صار مكاناً محفوظاً يخرج من «الأخيرة»**: عرضُ الوجهة نفسها في
@@ -121,8 +131,8 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const value = useMemo<PlacesState>(
-    () => ({ places, recents, loading, refresh }),
-    [places, recents, loading, refresh],
+    () => ({ places, recents, loading, error, refresh }),
+    [places, recents, loading, error, refresh],
   );
 
   return (

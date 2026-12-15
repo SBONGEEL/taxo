@@ -171,6 +171,8 @@ div.t2-srow { cursor: default; }
 }
 .t2-plc:last-child { border-bottom: 0; }
 .t2-plc.form { display: block; padding: 14px 0; }
+/* **«أعد المحاولة» حين تتعذّر القراءة** — عريضٌ تحت سطر الخطأ (`TAXO-UI-RULES.md` §٦) */
+.t2-plc-retry { width: 100%; margin-top: 14px; }
 .t2-plc-mark {
   display: flex;
   align-items: center;

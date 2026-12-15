@@ -36,6 +36,7 @@ import {
 import type { ReactNode } from "react";
 
 import { CenteredMessage, Spinner } from "@/components/ui/Feedback";
+import { LoadFailed } from "@/components/ui/LoadFailed";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { RouteTransition } from "@/components/ui/Motion";
 import { StaleShellNotice } from "@/components/StaleShellNotice";
@@ -366,12 +367,14 @@ function Guarded({ children }: { children: ReactNode }) {
  * تحتاج نداءَ مستنداتٍ ثانياً لتعرف — والملفُّ محمولٌ أصلاً.
  */
 function DriverHome() {
-  const { profile, loading, refresh } = useDriver();
+  const { profile, loading, refresh, error, retry } = useDriver();
   const { user } = useSession();
   // **سؤالُ المدينة مرّةً** (§١٢٤) — ويُتخطّى في هذه الفتحة إن لم تصل القائمة
   const [cityAsk, setCityAsk] = useState<"ask" | "skip">("ask");
   const skipCity = useCallback(() => setCityAsk("skip"), []);
 
+  // **تعذّر الملفُّ ولا ملفَّ ⇐ يُقال ذلك ومعه «أعد المحاولة»** — كانت دوّامةً بلا نهاية (قِيس ١٥/١٢، `TAXO-UI-RULES.md` §٦)
+  if (!profile && error && !loading) return <LoadFailed message={error} onRetry={retry} />;
   if (loading || !profile) return <Loading />;
   // **مدينةُ من سُجّل قبل حقلها** — `null` صريحةٌ من الخادم (لا `undefined` من خادمٍ أقدم)، **ولا تُسأل وسطَ رحلة**
   if (profile.driver.city_id === null && !profile.driver.current_ride_id && cityAsk === "ask" && user?.country_code)

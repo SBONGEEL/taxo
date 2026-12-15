@@ -32,6 +32,7 @@ import { useSupportWhatsapp } from "@/lib/support";
 import { AppLauncher } from "@capacitor/app-launcher";
 import { DISPLAY_LOCALE, digits, ratedAverage } from "@/lib/utils";
 import { Icon } from "@/taxo2";
+import { LoadFailed } from "@/components/ui/LoadFailed";
 
 import "@/screens/t2/t2.css";
 import "@/screens/t2/account.css"; import { language, tr } from "@/lib/i18n";
@@ -55,7 +56,7 @@ const STATUS_LINE: Record<DriverStatus, { text: string; tone: Tone; icon: string
 
 export function AccountScreen() {
   const navigate = useNavigate();
-  const { profile, refresh } = useDriver();
+  const { profile, refresh, error: profileError, loading: profileLoading, retry: retryProfile } = useDriver();
   // **هل الصورةُ مطلوبةٌ منه؟** (§١٠٩-هـ/٢) — من بابها لا من تخمينٍ بالجنس هنا: المطلوبةُ لا تُحذف، والمُعفاةُ تحذفها
   const [photoRequired, setPhotoRequired] = useState(true);
   useEffect(() => {
@@ -119,6 +120,13 @@ export function AccountScreen() {
       .catch(() => setSubscription(null));
   }, []);
 
+  // **تعذّر الملفُّ ⇐ يُقال ذلك** لا دوّامةٌ بلا نهاية (قِيس ١٥/١٢)
+  if (!profile && profileError && !profileLoading)
+    return (
+      <div className="t2 t2-acc">
+        <LoadFailed message={profileError} onRetry={retryProfile} />
+      </div>
+    );
   if (!profile) {
     return (
       <div className="t2 t2-acc t2-acc-loading">

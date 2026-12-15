@@ -33,7 +33,9 @@ import {
   channelsFor,
   declareCashHandover,
   needsRider,
+  refreshUnconfirmed,
   useUnconfirmed,
+  useUnconfirmedError,
   type PayableMethod,
   type PaymentChannel,
 } from "@/lib/payment";
@@ -85,6 +87,7 @@ export function UnconfirmedT2Screen() {
   const enabled = useFeature(user?.country_code, UNCONFIRMED_FLAG);
   const country = useCountryConfig(user?.country_code);
   const data = useUnconfirmed(enabled);
+  const loadError = useUnconfirmedError();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -131,7 +134,22 @@ export function UnconfirmedT2Screen() {
     return (
       <div className="t2 t2-m-stage t2-uc">
         <HeadT2 title={tr("رحلةٌ لم يكتمل دفعها")} />
-        <WaitT2 label={tr("نقرأ ما ينتظرك…")} />
+        {/* **تعذّرت القراءة ⇐ يُقال ذلك** ومعه «أعد المحاولة» و«لاحقاً» — لا انتظارٌ بلا نهاية (`TAXO-UI-RULES.md` §٦) */}
+        {loadError ? (
+          <>
+            <BannerT2 tone="danger" message={loadError} />
+            <div className="t2-uc-retry">
+              <button type="button" className="t2-button" onClick={() => owner && void refreshUnconfirmed(owner).catch(() => undefined)}>
+                {tr("أعد المحاولة")}
+              </button>
+              <button type="button" className="t2-button secondary" onClick={leave}>
+                {tr("لاحقاً")}
+              </button>
+            </div>
+          </>
+        ) : (
+          <WaitT2 label={tr("نقرأ ما ينتظرك…")} />
+        )}
       </div>
     );
   }

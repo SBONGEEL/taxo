@@ -14,7 +14,9 @@ import {
   listDocuments,
   objectAutoConfirm,
 } from "@/api/endpoints";
+import { ApiError } from "@/api/client";
 import type { CaptainUnconfirmed, DriverDocuments } from "@/api/types";
+import { tr } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 
 /** يومُ الجهاز `YYYY-MM-DD` — **مقارنةُ تاريخين لا مال**؛ وتاريخُ الانتهاء يومٌ تقويميٌّ بلا ساعة. */
@@ -95,6 +97,8 @@ export const UNCONFIRMED_FLAG = "unconfirmed_payments_enabled";
 let held: { owner: string; data: CaptainUnconfirmed } | null = null;
 /** **آخرُ سؤال** — جوابُ سؤالٍ أقدمَ يصل بعد أحدثَ منه لا يكتب فوقه. */
 let asked = 0;
+/** **تعذّرُ آخرِ سؤالٍ لصاحبه** — فلا تبقى الصفحةُ دوّامةً إلى الأبد حين يسقط النداء (قِيس ١٥/١٢، `TAXO-UI-RULES.md` §٦). */
+let failed: { owner: string; message: string } | null = null;
 const listeners = new Set<() => void>();
 
 function subscribeUnconfirmed(listener: () => void): () => void {
@@ -108,9 +112,19 @@ function subscribeUnconfirmed(listener: () => void): () => void {
  *  يُفترض. */
 export async function refreshCaptainUnconfirmed(owner: string): Promise<CaptainUnconfirmed> {
   const ticket = ++asked;
-  const data = await getMyUnconfirmedPayments();
+  let data: CaptainUnconfirmed;
+  try {
+    data = await getMyUnconfirmedPayments();
+  } catch (caught) {
+    if (ticket === asked) {
+      failed = { owner, message: caught instanceof ApiError ? caught.message : tr("تعذّر قراءةُ ما ينتظر تأكيدك") };
+      for (const listener of listeners) listener();
+    }
+    throw caught;
+  }
   if (ticket === asked) {
     held = { owner, data };
+    failed = null;
     for (const listener of listeners) listener();
   }
   return data;
@@ -126,6 +140,13 @@ export function refreshAfterConfirm(): void {
 /** **ما ينتظر تأكيدَه** — `null` حتى يصل، **ولا نداءَ حيث المفتاحُ مطفأ**، **ولا جوابَ حسابٍ آخر**؛ ويُسأل عند كلِّ تركيبٍ وكلَّما
  *  عاد `active`، **وعند عودة التطبيق إلى الواجهة** (`visibilitychange`): التطبيقُ في الخلفية لا يُغلق، وسطرُ الحجب الذي بقي
  *  من الأمس يقول ما لم يعد قائماً. */
+/** **نصُّ تعذّرِ القراءة لصاحبه** — `null` ما دام لم يسقط شيء، أو وصل جوابٌ بعده. */
+export function useCaptainUnconfirmedError(): string | null {
+  const { user } = useSession();
+  const owner = user?.id ?? null;
+  return useSyncExternalStore(subscribeUnconfirmed, () => (failed !== null && failed.owner === owner ? failed.message : null));
+}
+
 export function useCaptainUnconfirmed(enabled: boolean, active = true): CaptainUnconfirmed | null {
   const { user } = useSession();
   const owner = user?.id ?? null;

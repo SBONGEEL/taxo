@@ -45,9 +45,9 @@ async def test_test_alerts_stay_in_the_bell_while_switched_on(session_factory, s
     monkeypatch.setattr(admin_alerts, "send_to", fake_send_to)
 
     async with session_factory() as session:
-        # **مطفأً: كما كان** — التجربةُ والحقيقيُّ يُدفعان معاً
+        # **مطفأً أيضاً لا تُدفع التجربة** (أمرُ المالك ٢٠٢٦-١٢-١٥: حساباتُ التجربة لا ترسل إشعاراتٍ للموظفين) — الحقيقيُّ وحدَه
         await admin_alerts.deliver(session, [(_alert(True), False), (_alert(False), False)])
-        assert sent == [[True, False]]
+        assert sent == [[False]]
 
         await switch.set(stress.SWITCH_KEY, "1", ex=60)
         await admin_alerts.deliver(session, [(_alert(True), False), (_alert(False), False)])

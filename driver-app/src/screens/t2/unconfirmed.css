@@ -19,6 +19,9 @@
 .t2-ucd .t2-head { margin-bottom: 8px; }
 .t2-ucd-lede { margin: 0 2px 12px; font-size: 12.5px; line-height: 1.7; color: var(--t2-muted); }
 .t2-ucd-wait { display: flex; justify-content: center; padding: 48px 0; }
+/* **تعذّرت القراءة** — سطرُ الخطأ ثمّ «أعد المحاولة» عريضاً (`TAXO-UI-RULES.md` §٦) */
+.t2-ucd-failed { display: flex; flex-direction: column; gap: 14px; padding: 24px 0; }
+.t2-ucd-failed .t2-button { width: 100%; }
 .t2-ucd-done { color: var(--t2-success); }
 .t2 .t2-ucd-limit { margin-bottom: 12px; }
 .t2-ucd-push { flex: 1 0 12px; }

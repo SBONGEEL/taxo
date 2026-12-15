@@ -28,6 +28,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
+import { ApiError } from "@/api/client";
 import { changePaymentMethod, declareHandover, getMyUnconfirmed } from "@/api/endpoints";
 import type {
   CountryConfig,
@@ -159,6 +160,8 @@ export function needsRider(item: RiderUnconfirmedItem): boolean {
 let held: { owner: string; data: RiderUnconfirmed } | null = null;
 /** **آخرُ سؤال** — جوابُ سؤالٍ أقدمَ يصل بعد أحدثَ منه لا يكتب فوقه (حسابٌ خرج ونداؤه في الطريق، أو فعلٌ تلاه فعل). */
 let asked = 0;
+/** **تعذّرُ آخرِ سؤالٍ لصاحبه** — فلا تبقى الصفحةُ على «نقرأ ما ينتظرك…» أبداً حين يسقط النداء (قِيس ١٥/١٢ بطلباتٍ ساقطة، `TAXO-UI-RULES.md` §٦). */
+let failed: { owner: string; message: string } | null = null;
 const listeners = new Set<() => void>();
 
 function subscribeUnconfirmed(listener: () => void): () => void {
@@ -172,9 +175,19 @@ function subscribeUnconfirmed(listener: () => void): () => void {
  *  وحدَها. */
 export async function refreshUnconfirmed(owner: string): Promise<RiderUnconfirmed> {
   const ticket = ++asked;
-  const data = await getMyUnconfirmed();
+  let data: RiderUnconfirmed;
+  try {
+    data = await getMyUnconfirmed();
+  } catch (caught) {
+    if (ticket === asked) {
+      failed = { owner, message: caught instanceof ApiError ? caught.message : tr("تعذّر قراءةُ ما ينتظرك") };
+      for (const listener of listeners) listener();
+    }
+    throw caught;
+  }
   if (ticket === asked) {
     held = { owner, data };
+    failed = null;
     for (const listener of listeners) listener();
   }
   return data;
@@ -184,6 +197,13 @@ export async function refreshUnconfirmed(owner: string): Promise<RiderUnconfirme
  *
  *  ويُسأل البابُ عند كلِّ تركيب، **وعند عودة التطبيق إلى الواجهة** (`visibilitychange` — قاعدةُ `useWeeklyCashback` في
  *  `lib/bookings.ts`): التطبيقُ في الخلفية لا يُغلق، فمن عاد إليه من تذكيرٍ أو بعد ساعاتٍ يرى ما صار لا ما كان. */
+/** **نصُّ تعذّرِ القراءة لصاحبه** — `null` ما دام لم يسقط شيء، أو وصل جوابٌ بعده. */
+export function useUnconfirmedError(): string | null {
+  const { user } = useSession();
+  const owner = user?.id ?? null;
+  return useSyncExternalStore(subscribeUnconfirmed, () => (failed !== null && failed.owner === owner ? failed.message : null));
+}
+
 export function useUnconfirmed(enabled: boolean): RiderUnconfirmed | null {
   const { user } = useSession();
   const owner = user?.id ?? null;

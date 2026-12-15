@@ -28,7 +28,9 @@ import {
   confirmUnconfirmed,
   disputeUnconfirmed,
   objectUnconfirmed,
+  refreshCaptainUnconfirmed,
   useCaptainUnconfirmed,
+  useCaptainUnconfirmedError,
 } from "@/lib/attention";
 import { CURRENCY_LABEL, METHOD_LABEL } from "@/lib/rideFormat";
 import { useSession } from "@/lib/session";
@@ -89,6 +91,7 @@ export function UnconfirmedT2Screen() {
   // **مفتاحُ السوق من `/config`** كجيرانه — والدولةُ من الحساب
   const enabled = useFeature(user?.country_code, UNCONFIRMED_FLAG);
   const data = useCaptainUnconfirmed(enabled);
+  const loadError = useCaptainUnconfirmedError();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -130,7 +133,18 @@ export function UnconfirmedT2Screen() {
           <h1 className="t2-title">{tr("ركّابٌ ينتظرون تأكيدك")}</h1>
         </div>
 
-        {data === null ? (
+        {/* **تعذّرت القراءة ⇐ يُقال ذلك** ومعه «أعد المحاولة»، و«لاحقاً» في القاع كما هو — لا دوّامةٌ إلى الأبد (قِيس ١٥/١٢) */}
+        {data === null && loadError ? (
+          <div className="t2-ucd-failed">
+            <p className="t2-note danger" role="alert">
+              <Icon name="error" fill />
+              {loadError}
+            </p>
+            <button type="button" className="t2-button action" onClick={() => owner && void refreshCaptainUnconfirmed(owner).catch(() => undefined)}>
+              {tr("أعد المحاولة")}
+            </button>
+          </div>
+        ) : data === null ? (
           <div className="t2-ucd-wait" aria-busy="true">
             <Spinner />
           </div>
