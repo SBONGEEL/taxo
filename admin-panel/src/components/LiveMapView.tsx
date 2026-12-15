@@ -131,29 +131,38 @@ export function LiveMapView({
         compact={compact}
       />
 
-      {counts ? (
-        <div className="ad-lmv-counts" aria-label="العدّاد">
-          <span className="ad-lmv-count">
-            <b>{digits(String(counts.online_drivers))}</b> متّصلون
-          </span>
-          <span className="ad-lmv-count">
-            <b>{digits(String(counts.active_rides))}</b> رحلاتٌ جارية
-          </span>
-          <span className={cn("ad-lmv-count", counts.waiting_requests > 0 && "warn")}>
-            <b>{digits(String(counts.waiting_requests))}</b> تنتظر
-          </span>
-        </div>
-      ) : null}
+      {/* **العدّادُ ثمّ الأدواتُ في عمودٍ واحد** (١٥/١٢، مقيسٌ على ٣٦٠ بخطٍّ ١٣٠٪): كانت الأدواتُ ثابتةً على ٥٢ من الأعلى، والعدّادُ يلتفّ سطرين
+          بالخطّ الكبير فاختفى «تنتظر» تحت «الحرارة». في الشاشة المصغّرة تبقى الأدواتُ في الأسفل كما هي */}
+      <div className="ad-lmv-top">
+        {counts ? (
+          <div className="ad-lmv-counts" aria-label="العدّاد">
+            <span className="ad-lmv-count">
+              <b>{digits(String(counts.online_drivers))}</b> متّصلون
+            </span>
+            <span className="ad-lmv-count">
+              <b>{digits(String(counts.active_rides))}</b> رحلاتٌ جارية
+            </span>
+            <span className={cn("ad-lmv-count", counts.waiting_requests > 0 && "warn")}>
+              <b>{digits(String(counts.waiting_requests))}</b> تنتظر
+            </span>
+          </div>
+        ) : null}
+        {!compact ? (
+          <div className="ad-lmv-tools">
+            <HeatControl heat={heat} compact={compact} />
+          </div>
+        ) : null}
+      </div>
 
-      <div className="ad-lmv-tools">
-        <HeatControl heat={heat} compact={compact} />
-        {compact ? (
+      {compact ? (
+        <div className="ad-lmv-tools">
+          <HeatControl heat={heat} compact={compact} />
           <Link to="/live-map" className="ad-lmv-btn" aria-label="ملء الشاشة" data-testid="live-map-fullscreen">
             <Icon name="open_in_new" />
             <span>ملء الشاشة</span>
           </Link>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {!compact ? (
         <div className="ad-lmv-legend" aria-hidden="true">

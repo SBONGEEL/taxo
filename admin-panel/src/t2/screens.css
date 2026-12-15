@@ -888,20 +888,21 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
    الخريطةُ تملأ بطاقتَها، وفوقها: **العدّادُ** أعلى البداية، **والأدواتُ** (الحرارةُ وملءُ الشاشة) أعلى النهاية، **والمفتاحُ** أسفل البداية،
    **وبطاقةُ المختار** في الأسفل — على الهاتف بعرض الخريطة، وأزرارُها ٤٤ ارتفاعاً لإبهام. */
 .ad-lmv { position: absolute; inset: 0; }
-.ad-lmv-counts {
+/* **العدّادُ والأدواتُ عمودٌ واحد** (١٥/١٢): الأدواتُ تلي العدّادَ أيّاً كان عددُ أسطره — لا موضعٌ ثابتٌ يقع عليه سطرُه الثاني */
+.ad-lmv-top {
   position: absolute; top: 10px; inset-inline-start: 10px; z-index: 2;
-  display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 20px);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 20px);
+  pointer-events: none;
 }
+.ad-lmv-top > * { pointer-events: auto; }
+.ad-lmv-counts { display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; }
 .ad-lmv-count {
   padding: 6px 10px; border-radius: 999px; background: var(--t2-surface); box-shadow: var(--t2-map-car-shadow);
   font-size: 12.5px; line-height: 1.5; color: var(--t2-muted); white-space: nowrap;
 }
 .ad-lmv-count b { margin-inline-end: 4px; font-size: 14px; color: var(--t2-text); }
 .ad-lmv-count.warn b { color: var(--t2-warning); }
-.ad-lmv-tools {
-  position: absolute; top: 52px; inset-inline-start: 10px; z-index: 2;
-  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px;
-}
+.ad-lmv-tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
 .ad-lmv-heat { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .ad-lmv-btn {
   display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
@@ -947,7 +948,7 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 /* **بطاقةُ الرئيسيّة** — خريطةٌ قصيرةٌ بعرض البطاقة */
 .ad-home-live-map { position: relative; height: 300px; overflow: hidden; border-radius: 16px; background: var(--t2-map-land); }
 .ad-home-live-map .ad-sec-loading { padding-top: 120px; }
-.ad-lmv.compact .ad-lmv-tools { top: auto; bottom: 10px; inset-inline-start: 10px; }
+.ad-lmv.compact .ad-lmv-tools { position: absolute; z-index: 2; top: auto; bottom: 10px; inset-inline-start: 10px; }
 @media (max-width: 639px) {
   /* **البطاقةُ ثابتةٌ فوق شريط التنقّل** — الخريطةُ أطولُ من الشاشة مع رأسها، فبطاقةٌ في أسفلها تقع تحت الطيّة ولا تُرى */
   .ad-lmv-card { position: fixed; inset-inline: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); width: auto; z-index: 40; }
