@@ -145,41 +145,10 @@ export function HomeScreen() {
         )
       ) : (
         <>
-          <div className="ad-home-kpis" data-testid="home-kpis">
-            {cards.map((card) => (
-              <button
-                key={card.label}
-                type="button"
-                className={card.bad ? "ad-home-kpi bad" : "ad-home-kpi"}
-                onClick={() => navigate(card.to)}
-              >
-                <span className="ad-home-kpi-label">{card.label}</span>
-                <span className="ad-home-kpi-value">{card.value}</span>
-                {card.hint ? <span className="ad-home-kpi-hint">{card.hint}</span> : null}
-              </button>
-            ))}
-          </div>
-
-          <HomeLiveMap />
-
-          {shortcuts.length ? (
-            <nav className="ad-home-shortcuts" aria-label="اختصارات" data-testid="home-shortcuts">
-              {shortcuts.map((item) => (
-                <Link key={item.label} to={item.to} className="ad-home-shortcut">
-                  <Icon name={item.icon} />
-                  <span>{item.label}</span>
-                </Link>
-              ))}
-            </nav>
-          ) : null}
-
-          {/* **«إرسال إشعار»** (أمرُ ٠٨/١٢ الثالث/٣) — لمن يرى الحملات وحدَه، والبابُ بابُها */}
-          {can("/campaigns") ? <QuickNotifyCard /> : null}
-
-          {/* **موعدُ دفع الخادم** (أمرُ المالك ١٥/١٢ الثاني، ٦) — للمالك وحدَه، تُخفي نفسَها لغيره */}
-          <ServerBillingCard />
-
-          <section className="ad-home-box" aria-labelledby="home-attention" data-testid="home-attention">
+          {/* **الأهمُّ أوّلاً** (أمرُ المالك ١٥/١٢، لوحةُ https://claude.ai/artifact/CNo3CSUa2zfMAMriLjaRPq): «يحتاج انتباهي» ⇐ موعدُ دفع الخادم
+              (للمالك وحدَه) ⇐ أرقامُ اليوم ⇐ الوصولُ السريع ⇐ الخريطةُ الحيّة ⇐ الأعطال. **تغيّر الترتيبُ وحدَه**: كلُّ قسمٍ بصلاحيّته كما كان
+              (`can(...)`)، والأرقامُ من الحساب نفسِه. */}
+          <section className="ad-home-box attention" aria-labelledby="home-attention" data-testid="home-attention">
             <h2 id="home-attention" className="ad-home-box-title">
               يحتاج انتباهي
             </h2>
@@ -199,6 +168,42 @@ export function HomeScreen() {
               </ul>
             )}
           </section>
+
+          {/* **موعدُ دفع الخادم** (أمرُ المالك ١٥/١٢ الثاني، ٦) — للمالك وحدَه، تُخفي نفسَها لغيره */}
+          <ServerBillingCard />
+
+          {cards.length ? <h2 className="ad-home-sec">أرقامُ اليوم</h2> : null}
+          <div className="ad-home-kpis" data-testid="home-kpis">
+            {cards.map((card) => (
+              <button
+                key={card.label}
+                type="button"
+                className={card.bad ? "ad-home-kpi bad" : "ad-home-kpi"}
+                onClick={() => navigate(card.to)}
+              >
+                <span className="ad-home-kpi-label">{card.label}</span>
+                <span className="ad-home-kpi-value">{card.value}</span>
+                {card.hint ? <span className="ad-home-kpi-hint">{card.hint}</span> : null}
+              </button>
+            ))}
+          </div>
+
+          {shortcuts.length || can("/campaigns") ? <h2 className="ad-home-sec">الوصولُ السريع</h2> : null}
+          {shortcuts.length ? (
+            <nav className="ad-home-shortcuts" aria-label="اختصارات" data-testid="home-shortcuts">
+              {shortcuts.map((item) => (
+                <Link key={item.label} to={item.to} className="ad-home-shortcut">
+                  <Icon name={item.icon} />
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+
+          {/* **«إرسال إشعار»** (أمرُ ٠٨/١٢ الثالث/٣) — لمن يرى الحملات وحدَه، والبابُ بابُها */}
+          {can("/campaigns") ? <QuickNotifyCard /> : null}
+
+          <HomeLiveMap />
 
           {can("/errors") ? <ErrorsCard /> : null}
         </>

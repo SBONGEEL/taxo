@@ -10,15 +10,18 @@ import { tr } from "@/lib/i18n";
 import { riderBubbleChosen, setRiderBubbleChosen } from "@/lib/rider-bubble";
 import { Icon, Switch } from "@/taxo2";
 
-export function RiderBubbleSetting({ country }: { country: CountryCode | undefined }) {
+/** **أيُرسم؟** — الشرطُ نفسُه الذي يُخفي الإعدادَ (ترتيبُ الإعدادات، أمرُ المالك ١٥/١٢) */
+export function useRiderBubbleShown(country: CountryCode | undefined): boolean {
+  return useFeature(country, "rider_bubble") && Capacitor.getPlatform() === "android";
+}
+
+/** `bare`: الصفُّ وحدَه بلا عنوانِ مجموعته — تضعه شاشةُ الإعدادات في «الرحلة والأمان» (أمرُ المالك ١٥/١٢)؛ والمنطقُ هو هو */
+export function RiderBubbleSetting({ country, bare = false }: { country: CountryCode | undefined; bare?: boolean }) {
   const on = useFeature(country, "rider_bubble");
   const [enabled, setEnabled] = useState(riderBubbleChosen);
   if (!on || Capacitor.getPlatform() !== "android") return null;
 
-  return (
-    <section>
-      <div className="t2-group">{tr("فقاعة الرحلة")}</div>
-      <div className="t2-list t2-sgroup">
+  const row = (
         <button
           type="button"
           role="switch"
@@ -39,7 +42,12 @@ export function RiderBubbleSetting({ country }: { country: CountryCode | undefin
           </span>
           <Switch on={enabled} />
         </button>
-      </div>
+  );
+  if (bare) return row;
+  return (
+    <section>
+      <div className="t2-group">{tr("فقاعة الرحلة")}</div>
+      <div className="t2-list t2-sgroup">{row}</div>
     </section>
   );
 }

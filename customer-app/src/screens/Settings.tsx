@@ -38,8 +38,8 @@ import {
   soundsEnabled,
 } from "@/lib/sound";
 import { crashReportsEnabled, setCrashReportsEnabled } from "@/lib/crash-reports";
-import { VolumeEmergencySetting } from "@/components/VolumeEmergencySetting";
-import { RiderBubbleSetting } from "@/components/RiderBubbleSetting";
+import { useVolumeEmergencyShown, VolumeEmergencySetting } from "@/components/VolumeEmergencySetting";
+import { RiderBubbleSetting, useRiderBubbleShown } from "@/components/RiderBubbleSetting";
 import { DisplaySettings } from "@/components/DisplaySettings";
 import { AuthChoice, Icon, Switch, ThemePicker } from "@/taxo2";
 import { SubHeadT2 } from "@/screens/t2/KitT2";
@@ -70,6 +70,8 @@ export function SettingsScreen() {
   const goBack = useGoBack("/account");
   const { user, biometry, setBiometric, refreshUser } = useSession();
   const widgetsPlus = useFeature(user?.country_code, "rider_widgets_plus");
+  const bubbleShown = useRiderBubbleShown(user?.country_code);
+  const volumeShown = useVolumeEmergencyShown(user?.country_code);
   const [bioError, setBioError] = useState<string | null>(null);
   const { config } = useConfig();
   const { choice, setChoice } = useTheme();
@@ -110,7 +112,10 @@ export function SettingsScreen() {
 
       <TestMarketSection />
 
-      <Group label={tr("الإشعارات")}>
+      {/* **ترتيبُ الإعدادات** (أمرُ المالك ١٥/١٢، لوحةُ https://claude.ai/artifact/CNo3CSUa2zfMAMriLjaRPq): ستُّ مجموعاتٍ بأسمائها
+          وبترتيب الكابتن — الإشعاراتُ والأصوات · المظهرُ والعرض · اللغةُ والمدينة · الرحلةُ والأمان · الدخولُ والخصوصيّة. **لا بندَ حُذف
+          ولا أُخفي، والمنطقُ هو هو حرفاً** — تغيّر مكانُ الصفّ وحدَه (الجردُ: design/OWNER-2026-12-15-SETTINGS-ADMIN-HOME-ORDER.md). */}
+      <Group label={tr("الإشعارات والأصوات")}>
         <Toggle
           icon="campaign"
           title={tr("إشعارات العروض والكوبونات")}
@@ -139,6 +144,21 @@ export function SettingsScreen() {
             if (next) play("notify");
           }}
         />
+        {/* **أصواتُ التطبيق** (`DESIGN.md` §9) — **على الجهاز لا الحساب** كالسِمة: من يُسكت تطبيقه في اجتماعٍ لا يريد
+            إسكاته على هاتفه في البيت. ومفعَّلةٌ افتراضياً، فالصوتُ ميزةٌ يُطفئها صاحبُها لا ميزةٌ تنتظر إشعالاً */}
+        <Toggle
+          icon="volume_up"
+          title={tr("أصوات التطبيق")}
+          hint={tr("نغماتٌ قصيرة عند قبول الكابتن ووصوله واكتمال الدفع.")}
+          on={sounds}
+          onToggle={() => {
+            const next = !sounds;
+            setSoundsEnabled(next);
+            setSounds(next);
+            // تُسمع النغمةُ عند الإشعال — فيعرف صاحبُها ما أشعل
+            if (next) play("notify");
+          }}
+        />
         {/* ساعاتُ الهدوء — **تُعرض ولا تُحرَّر**: قاعدةٌ للحملات يضبطها المشرف
             per-country، ومكانُها هنا كي يعرف من ينتظر عرضاً متى لا يصله.
             و«إشعارات رحلتك تصلك في أي وقت» تُقال صريحةً: الهدوءُ للتسويق وحده.
@@ -157,9 +177,28 @@ export function SettingsScreen() {
         ) : null}
       </Group>
 
-      <Group label={tr("التطبيق")}>
-        <AddWidgetCard kind="request" enabled={widgetsPlus} body={tr("اطلب رحلتك من الشاشة الرئيسيّة بلمسة.")} variant="row" />
+      <Group label={tr("المظهر والعرض")}>
         <ThemePicker bare title={tr("المظهر")} value={choice} options={THEMES} onChange={setChoice} />
+        {/* السِمة الوردية — **إقرارُها وحده يكفي** (البند 6): عرضٌ بصريٌّ لا
+            يَعِد بخدمة، فلا يُعلَّق على مفتاحٍ قُطريٍّ ولا على ختمِ الإدارة.
+            ومن ليست كذلك لا ترى مفتاحاً معطّلاً ولا رسالةَ اعتذار.
+            **والسببُ مكتوبٌ لأنه ليس ذوقاً**: القرارُ عن المكان الذي أنتِ فيه لا عن جمال اللون */}
+        {themeAvailable ? (
+          <Toggle
+            icon="woman"
+            women
+            title={tr("السِمة الوردية")}
+            hint={tr("هوية خدمة التوصيل النسائي. أطفئيها متى شئتِ — الشاشة يراها من حولك.")}
+            on={pink}
+            onToggle={() => setPink(!pink)}
+          />
+        ) : null}
+        {/* **النصُّ الكبير والتباينُ العالي** (SPEC §١٠٣ C/40) — حيث يشتعل مفتاحُ السوق */}
+        <DisplaySettings country={user?.country_code} />
+        <AddWidgetCard kind="request" enabled={widgetsPlus} body={tr("اطلب رحلتك من الشاشة الرئيسيّة بلمسة.")} variant="row" />
+      </Group>
+
+      <Group label={tr("اللغة والمدينة")}>
         <div className="t2-srow tall">
           <Icon name="translate" className="t2-srow-icon" />
           <span className="t2-srow-main">
@@ -183,61 +222,22 @@ export function SettingsScreen() {
             </span>
           </div>
         ) : null}
-        {/* السِمة الوردية — **إقرارُها وحده يكفي** (البند 6): عرضٌ بصريٌّ لا
-            يَعِد بخدمة، فلا يُعلَّق على مفتاحٍ قُطريٍّ ولا على ختمِ الإدارة.
-            ومن ليست كذلك لا ترى مفتاحاً معطّلاً ولا رسالةَ اعتذار.
-            **والسببُ مكتوبٌ لأنه ليس ذوقاً**: القرارُ عن المكان الذي أنتِ فيه لا عن جمال اللون */}
-        {themeAvailable ? (
-          <Toggle
-            icon="woman"
-            women
-            title={tr("السِمة الوردية")}
-            hint={tr("هوية خدمة التوصيل النسائي. أطفئيها متى شئتِ — الشاشة يراها من حولك.")}
-            on={pink}
-            onToggle={() => setPink(!pink)}
-          />
-        ) : null}
-        {/* **أصواتُ التطبيق** (`DESIGN.md` §9) — **على الجهاز لا الحساب** كالسِمة: من يُسكت تطبيقه في اجتماعٍ لا يريد
-            إسكاته على هاتفه في البيت. ومفعَّلةٌ افتراضياً، فالصوتُ ميزةٌ يُطفئها صاحبُها لا ميزةٌ تنتظر إشعالاً */}
-        <Toggle
-          icon="volume_up"
-          title={tr("أصوات التطبيق")}
-          hint={tr("نغماتٌ قصيرة عند قبول الكابتن ووصوله واكتمال الدفع.")}
-          on={sounds}
-          onToggle={() => {
-            const next = !sounds;
-            setSoundsEnabled(next);
-            setSounds(next);
-            // تُسمع النغمةُ عند الإشعال — فيعرف صاحبُها ما أشعل
-            if (next) play("notify");
-          }}
-        />
-        <Toggle
-          icon="bug_report"
-          title={tr("إرسال تقارير الأعطال")}
-          hint={tr("تقريرٌ تقنيٌّ بلا رقمك ولا موقعك ولا رصيدك — يساعدنا نعرف أين توقّفت الشاشة. وزرُّ «أرسل تقريراً» يعمل ولو أطفأته.")}
-          on={crashReports}
-          onToggle={() => {
-            const next = !crashReports;
-            setCrashReportsEnabled(next);
-            setCrashReports(next);
-          }}
-        />
       </Group>
 
-      {/* **النصُّ الكبير والتباينُ العالي** (SPEC §١٠٣ C/40) — حيث يشتعل مفتاحُ السوق */}
-      <DisplaySettings country={user?.country_code} />
-
-      {/* **زرُّ الصوت ثلاثاً للطوارئ** (SPEC §١٠٣ B/22) — يظهر حيث يشتعل مفتاحُ السوق، ويشعله الراكبُ بنفسه */}
-      <VolumeEmergencySetting country={user?.country_code} />
-      <RiderBubbleSetting country={user?.country_code} />
+      {/* **فقاعةُ الرحلة وزرُّ الصوت للطوارئ** — مجموعةٌ واحدةٌ تظهر إن ظهر أحدُهما، بشرطيهما كما هما */}
+      {bubbleShown || volumeShown ? (
+        <Group label={tr("الرحلة والأمان")}>
+          <RiderBubbleSetting country={user?.country_code} bare />
+          {/* **زرُّ الصوت ثلاثاً للطوارئ** (SPEC §١٠٣ B/22) — يظهر حيث يشتعل مفتاحُ السوق، ويشعله الراكبُ بنفسه */}
+          <VolumeEmergencySetting country={user?.country_code} bare />
+        </Group>
+      ) : null}
 
       {/* **الدخولُ السريع** (قرارُ المالك 2026-08-29) — **ولا يظهر إلا لمن يملكه**: `available` كاذبةٌ في المتصفّح وعلى جهازٍ
           بلا بصمةٍ مسجَّلة. **والغيابُ الصامتُ عائلةُ «الشبكة ضعيفة»** (تصحيحُ المالك 2026-08-29): سطرٌ يقول **ما يفعله
-          القارئ** ولا يدّعي سبباً لا يعرفه. وفي المتصفّح لا مجموعةَ ولا سطرَ ولا مفتاح — `native` كاذبة. */}
-      {biometry?.available || biometry?.native ? (
-        <Group label={tr("الدخول")}>
-          {biometry.native && !biometry.available ? (
+          القارئ** ولا يدّعي سبباً لا يعرفه. وفي المتصفّح لا سطرَ ولا مفتاح — `native` كاذبة؛ والمجموعةُ باقيةٌ بتقارير الأعطال. */}
+      <Group label={tr("الدخول والخصوصيّة")}>
+          {biometry?.native && !biometry.available ? (
             <div className="t2-srow">
               <Icon name="fingerprint" className="t2-srow-icon" />
               <span className="t2-srow-main">
@@ -248,7 +248,7 @@ export function SettingsScreen() {
               </span>
             </div>
           ) : null}
-          {biometry.available ? (
+          {biometry?.available ? (
             <Toggle
               icon="fingerprint"
               title={tr("الدخول بـ{0}", { 0: biometryLabel(biometry.kind) })}
@@ -268,8 +268,23 @@ export function SettingsScreen() {
               {bioError}
             </p>
           ) : null}
-        </Group>
-      ) : null}
+          <Toggle
+            icon="bug_report"
+            title={tr("إرسال تقارير الأعطال")}
+            hint={tr("تقريرٌ تقنيٌّ بلا رقمك ولا موقعك ولا رصيدك — يساعدنا نعرف أين توقّفت الشاشة. وزرُّ «أرسل تقريراً» يعمل ولو أطفأته.")}
+            on={crashReports}
+            onToggle={() => {
+              const next = !crashReports;
+              setCrashReportsEnabled(next);
+              setCrashReports(next);
+            }}
+          />
+      </Group>
+
+      {/* **والحسّاسُ في مكانه** — تسجيلُ الخروج وحذفُ الحساب في «حسابي» بتأكيدهما، ويُقال ذلك هنا لمن يبحث عنهما */}
+      <p className="t2-srow-hint" style={{ textAlign: "center", padding: "16px 22px 0" }}>
+        {tr("تسجيلُ الخروج وحذفُ الحساب في «حسابي».")}
+      </p>
     </div>
   );
 }

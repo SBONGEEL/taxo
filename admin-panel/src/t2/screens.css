@@ -782,6 +782,10 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 
 .ad-home-box { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--t2-line); border-radius: 18px; background: var(--t2-surface); }
 .ad-home-box-title { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--t2-text); }
+/* **ترتيبُ الرئيسيّة** (أمرُ المالك ١٥/١٢): «يحتاج انتباهي» أوّلاً بحافّةٍ من الجمر، وعنوانان صغيران يقسمان الأرقامَ عن الوصول السريع */
+.ad-home-box.attention { margin-top: 0; border-color: var(--t2-accent-line); }
+.ad-home-sec { margin: 18px 4px 8px; font-size: 15px; font-weight: 700; color: var(--t2-text); }
+.ad-home-sec + .ad-home-shortcuts { margin-top: 0; }
 .ad-home-empty { margin: 0; font-size: 13px; color: var(--t2-muted); }
 .ad-home-waits { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ad-home-wait { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--t2-line); }
