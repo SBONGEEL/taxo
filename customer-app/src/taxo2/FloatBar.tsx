@@ -214,8 +214,15 @@ export function FloatBar({
         if (!box) continue;
         text.style.removeProperty("font-size");
         const room = box.clientWidth;
-        const need = text.offsetWidth;
-        if (room > 0 && need > room + 0.5) text.style.fontSize = `${Math.max(7, Math.floor(((LABEL_PX * room) / need) * 0.98 * 10) / 10)}px`;
+        // **يُكرَّر حتى يتّسع** (قِيس ١٥/١٢ في اللوحة على ٣٢٠): عرضُ النصّ العربيّ لا يتناسب مع الحجم تماماً — «الإشعارات» صُغِّرت إلى ١٠٫٨ بالنسبة
+        // وبقيت ٤٨ في خانةٍ ٤٦. فخمسُ خطواتٍ حدّاً، وكلُّ خطوةٍ بنسبة ما بقي فائضاً
+        let size = LABEL_PX;
+        let need = text.offsetWidth;
+        for (let step = 0; step < 5 && room > 0 && need > room + 0.5 && size > 7; step++) {
+          size = Math.max(7, Math.floor(((size * room) / need) * 0.98 * 10) / 10);
+          text.style.fontSize = `${size}px`;
+          need = text.offsetWidth;
+        }
       }
     };
     fit();
