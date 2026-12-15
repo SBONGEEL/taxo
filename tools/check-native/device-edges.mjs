@@ -84,6 +84,9 @@ async function seed(signedIn) {
       "taxo.theme": theme,
       "taxo.driver.theme": theme,
       "taxo.lang": "ar",
+      "taxo.shell.open_map": "1",
+      // **تنبيهُ «نسختك قديمة» مؤجَّلٌ أسبوعاً** — حزمةُ التطوير رمزُها ١ فيراها الإعدادُ قديمةً ويغطّي الصفحةَ بنافذته (قِيس على S21 ١٥/١٢)
+      "taxo.update.snoozed_until": String(Date.now() + 7 * 24 * 3600 * 1000),
       ...(signedIn ? { "taxo.demo": DEMO, "taxo.access_token": "demo", "taxo.driver.access_token": "demo" } : {}),
     },
   );

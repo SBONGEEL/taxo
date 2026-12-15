@@ -171,6 +171,7 @@ html.dark .t2:not(.t2-day),
   letter-spacing: 0.18em;
 }
 .t2-auth-eye {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
@@ -183,6 +184,8 @@ html.dark .t2:not(.t2-day),
   cursor: pointer;
 }
 .t2-auth-eye .t2-icon { font-size: 22px; }
+/* **العينُ ٣٢ رسماً و٤٤ لمساً** — طبقةُ الكابتن (`captain-auth.css`) للتطبيقات الثلاثة (`design/TAXO-UI-RULES.md` §٤/١، قِيس في دخول اللوحة ١٥/١٢) */
+.t2-auth-eye::after { content: ""; position: absolute; inset: -6px; }
 
 /* سطرُ الخطأ — أيقونةٌ ممتلئةٌ ونصٌّ بلون الخطأ، تحت الحقل مباشرة (§٦٢/٢٠) */
 .t2-auth-error,

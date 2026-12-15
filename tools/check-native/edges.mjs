@@ -22,7 +22,9 @@ export function edgeFindings({ top, bottom, where }) {
     const text = (el.getAttribute?.("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 24);
     return `${el.tagName.toLowerCase()}${cls ? "." + cls : ""}${text ? ` «${text}»` : ""}`;
   };
-  const visible = (el, st) => st.visibility !== "hidden" && st.display !== "none" && Number(st.opacity) > 0.05;
+  // **وما في `<details>` مطويّةٍ لا يُرى** (مساعدةُ اللوحة «؟»، خطواتُ التركيب): Chromium يخفي صناديقَها بـ`content-visibility` فتبدو ظاهرةً لـ`getComputedStyle`
+  const folded = (el) => !!el.closest("details:not([open])") && !el.closest("summary");
+  const visible = (el, st) => st.visibility !== "hidden" && st.display !== "none" && Number(st.opacity) > 0.05 && !folded(el);
   const inModal = (el) => !!el.closest('[aria-modal="true"]');
   const BAR = ".t2-fb, .t2-nav, [data-tabbar], .ad-tabbar";
   // ما يُعلن أنه طبقةٌ فوق الصفحة بقصد: الشريطُ نفسُه، وشارةُ وضع العرض، والإشعاراتُ المؤقّتة، ولافتةُ الاتّصال، والشريطُ السفليّ
@@ -96,6 +98,11 @@ export function edgeFindings({ top, bottom, where }) {
     }
     return false;
   };
+  const isIcon = (e) => !!e.closest(".t2-icon");
+  const isBadge = (e) => {
+    const r = e.getBoundingClientRect();
+    return r.width <= 44 && r.height <= 28 && [e, e.parentElement].some((p) => p && getComputedStyle(p).position === "absolute");
+  };
   const ancestorsOf = (el) => {
     const chain = [];
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) chain.push(p);
@@ -161,6 +168,8 @@ export function edgeFindings({ top, bottom, where }) {
   for (const { el, st, r } of texts) {
     if (cut >= 3) break;
     if (r.bottom <= top || r.top >= vh) continue;
+    // **نصُّ قارئ الشاشة** (`.sr-only`: صندوقٌ ١×١ مقصوصٌ بقصد) لا يُرى أصلاً
+    if (r.width <= 2 || r.height <= 2) continue;
     const clipsX = /(hidden|clip)/.test(st.overflowX) && el.scrollWidth > el.clientWidth + 1 && st.textOverflow !== "ellipsis";
     const clamp = st.webkitLineClamp && st.webkitLineClamp !== "none";
     const clipsY = /(hidden|clip)/.test(st.overflowY) && el.scrollHeight > el.clientHeight + 2 && !clamp && el.clientHeight > 0;
@@ -206,6 +215,11 @@ export function edgeFindings({ top, bottom, where }) {
         // خارجَ الشاشة أفقيّاً (صفُّ رقائقَ يتمرّر جانبيّاً) لا يُرى بقصد
         if (cx < 0 || cx >= vw) continue;
         if (cy <= top || cy >= Math.min(limitY, barTop)) continue;
+        // **أيقونةٌ لا تستقبل اللمس** (`pointer-events: none`: عدسةُ البحث فوق حقله) لا تعيدها `elementFromPoint` — فما تحتها ليس غطاءً لها
+        if (st.pointerEvents === "none") {
+          lines.push({ el, box });
+          continue;
+        }
         const hit = document.elementFromPoint(cx, cy);
         if (!hit) continue;
         const own = hit === el || el.contains(hit) || hit.contains(el);
@@ -216,11 +230,17 @@ export function edgeFindings({ top, bottom, where }) {
           // **وما تحت طبقةٍ كاملةٍ معتمة** (صفحةُ الدخول خلف نافذة الترحيب): في الكومة فوقه عنصرٌ يملأ الشاشة — ما فوقه زرُّ تلك الطبقة لا غطاءٌ لهذا
           if (behindLayer(el, cx, cy)) continue;
           // غطاءٌ شفّافٌ بلا خلفيّة (زرُّ لمسٍ فوق بطاقة، أو نصٌّ آخرُ فوقه) لا يُخفيه — فيبقى السطرُ في مقارنة التداخل أدناه
-          const hs = getComputedStyle(hit);
-          const opaque = hs.backgroundColor !== "rgba(0, 0, 0, 0)" && hs.backgroundColor !== "transparent";
-          // **زرٌّ ثابتٌ في أسفل الصفحة** يمرّ المحتوى تحته وهو يتمرّر — لا يُعدّ إلا في آخر التمرير، حين لا يبقى ما يُظهره
-          const pinned = fixedAncestor(hit) || [hit, ...ancestorsOf(hit)].some((p) => getComputedStyle(p).position === "sticky");
-          const counts = (opaque || hs.backgroundImage !== "none") && (!pinned || where === "end" || !scrolls);
+          // **والعتمةُ من الغطاء أو آبائه حتى أوّل أبٍ يجمعهما** (شعارُ رأسٍ لاصقٍ شفّافٌ وخلفيّتُه على الرأس)
+          const chain = [hit, ...ancestorsOf(hit)].filter((p) => !p.contains(el));
+          const opaque = chain.some((p) => {
+            const ps = getComputedStyle(p);
+            return (ps.backgroundColor !== "rgba(0, 0, 0, 0)" && ps.backgroundColor !== "transparent") || ps.backgroundImage !== "none";
+          });
+          // **غطاءٌ ثابتٌ يمرّ المحتوى تحته وهو يتمرّر**: في الأسفل (زرُّ «متابعة») لا يُعدّ إلا في آخر التمرير حين لا يبقى ما يُظهره،
+          // وفي الأعلى (رأسُ قائمة اللوحة اللاصق) لا يُعدّ إلا في أعلاها — ما تمرّر تحته بعد ذلك مضى بقصد
+          const pin = [hit, ...ancestorsOf(hit)].find((p) => /^(fixed|sticky)$/.test(getComputedStyle(p).position));
+          const pinTop = pin ? pin.getBoundingClientRect().top < vh / 2 : false;
+          const counts = opaque && (!pin || !scrolls || (pinTop ? where === "top" : where === "end"));
           lines.push(counts ? { el, box, coveredBy: hit } : { el, box });
           continue;
         }
@@ -243,6 +263,8 @@ export function edgeFindings({ top, bottom, where }) {
       const a = lines[i];
       const b = lines[j];
       if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      // **شارةُ عددٍ على أيقونتها** (الجرسُ و«١٩») تركبها بقصد
+      if ((isIcon(a.el) && isBadge(b.el)) || (isIcon(b.el) && isBadge(a.el))) continue;
       const w = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
       const h = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
       if (w <= 2 || h <= 2) continue;
