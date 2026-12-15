@@ -125,38 +125,44 @@ function current(): number {
   return requests;
 }
 
-/** **`held`**: ما يمنعها الآن — جولةُ أذونات الكبتن، أو عرضٌ أو رحلةٌ جارية (`App.tsx`). تنتظر ولا تُلغى. */
-export function AppTour({ app, held = false }: { app: App; held?: boolean }) {
+/** **`held`**: ما يمنعها الآن — عرضٌ أو رحلةٌ جارية (`App.tsx`). تنتظر ولا تُلغى.
+ *  **`waiting`**: ما يؤخّر **فتحتَها الأولى وحدَها** — جولةُ أذونات الكبتن. **وطلبُها بيده** («جولة في التطبيق») لا ينتظرها: كان الزرُّ
+ *  لا يفعل شيئاً ما دامت جولةُ الأذونات لم تتمّ (قِيس بلمسةٍ حقيقيّةٍ على S21 ١٥/١٢). */
+export function AppTour({ app, held = false, waiting = false }: { app: App; held?: boolean; waiting?: boolean }) {
   const { user } = useSession();
   const asked = useSyncExternalStore(subscribe, current);
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
+  const [asking, setAsking] = useState(false);
   const cards = CARDS[app];
+  const blocked = held || (waiting && !asking);
 
   // **أوّلَ فتحة**: جلسةٌ قائمةٌ (داخلٌ أو ضيف) والجولةُ تنتظر
   useEffect(() => {
-    if (user && !held && read() === "pending") {
+    if (user && !held && !waiting && read() === "pending") {
       setIndex(0);
       setOpen(true);
     }
-  }, [user, held]);
+  }, [user, held, waiting]);
 
   // **وبطلبٍ من الإعدادات أو المساعدة** — في أيِّ وقت
   useEffect(() => {
     if (asked === 0) return;
     setIndex(0);
+    setAsking(true);
     setOpen(true);
   }, [asked]);
 
   const close = () => {
     write("done");
+    setAsking(false);
     setOpen(false);
   };
   // **وزرُّ الرجوع «تخطٍّ»** (SPEC §٩٣-ب) — ومخفيّةً لا تأخذه، فيصل ما فوقها
-  useBackLayer(open && !held, close);
+  useBackLayer(open && !blocked, close);
 
   // **وما يمنعها يُخفيها ولا يُغلقها**: عرضٌ يصل الكبتنَ وهي مفتوحةٌ يُرى فوراً، وتعود بعده من حيث كانت
-  if (!open || held) return null;
+  if (!open || blocked) return null;
   const last = index === cards.length - 1;
   const card = cards[index];
   return (

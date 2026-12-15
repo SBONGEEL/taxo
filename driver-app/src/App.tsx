@@ -563,7 +563,7 @@ function CaptainTour() {
   const { profile } = useDriver();
   const { ride, offer } = useRide();
   const walking = profile?.driver.status === "approved" && !walkDone();
-  return <AppTour app="driver" held={walking || isActive(ride) || offer !== null} />;
+  return <AppTour app="driver" waiting={walking} held={isActive(ride) || offer !== null} />;
 }
 
 function WelcomeGate() {
