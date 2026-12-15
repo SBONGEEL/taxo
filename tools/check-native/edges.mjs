@@ -133,6 +133,16 @@ export function edgeFindings({ top, bottom, where }) {
     if (!content.length && !shown) out.push("صفحةٌ بعنوانٍ وحده — لا محتوى ولا «جارٍ التحميل» ولا خطأ ولا «فارغ»");
   }
 
+  // ── ٠ب: **لا تسميةَ شريطٍ ولا عنوانَ مقصوصٌ بنقاط** — قِيس على S21 ١٥/١٢ بخطّ ١٣٠٪ وحجمِ عرضٍ كبير: «عروض…» «الرئيـ…» في الشريط السفليّ،
+  // والفحصُ كان يتخطّى الشريطَ كلَّه. **الاسمُ والمكانُ والعنوانُ المكتوبُ بيد المستخدم يُقصّ بقصد** (طولُه لا حدَّ له)؛ أمّا ما كتبناه نحن فيتّسع.
+  if (where === "top") {
+    for (const el of document.querySelectorAll(".t2-fb-label, .t2-nav-label, h1, .t2-title")) {
+      const st = getComputedStyle(el);
+      if (st.textOverflow !== "ellipsis" || !visible(el, st)) continue;
+      if (el.scrollWidth > el.clientWidth + 1) out.push(`نصٌّ مقصوصٌ بنقاط — ${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]} «${(el.textContent || "").trim().slice(0, 30)}»`);
+    }
+  }
+
   // ── ٣: نصٌّ يبدأ تحت شريط الساعة والصفحةُ في أعلاها ──────────────────────────────────────────────
   if (where === "top" && top > 0) {
     for (const { el, r } of texts) {

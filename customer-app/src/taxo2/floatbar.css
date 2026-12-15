@@ -142,8 +142,9 @@ body:has([aria-modal="true"]) .t2.t2-fb { display: none; }
 .t2-fb-glyph .t2-icon { font-size: 26px; }
 .t2-fb-label {
   position: absolute;
-  left: -3px;
-  right: -3px;
+  /* **في خانتها لا خارجَها** — كانت ‎-3‎ في كلِّ جهةٍ فتلمس التسميةُ جارتَها حين تمتلئ؛ وما لا يتّسع يُصغَّر في `FloatBar.tsx` لا يُقصّ (١٥/١٢) */
+  left: 1px;
+  right: 1px;
   top: 37px;
   text-align: center;
   font-size: 12px;

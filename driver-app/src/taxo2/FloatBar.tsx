@@ -57,6 +57,8 @@ const REST = 54;
 /** هامشُ الكبسولة من حافّتي الشاشة — كان ١٤ */
 const SIDE = 10;
 const DISC = 46;
+/** **خطُّ التسمية المكتوب** في `floatbar.css` (`.t2-fb-label`) — منه يُحسب التصغيرُ حين لا تتّسع */
+const LABEL_PX = 12;
 const SPRING_MS = 460;
 
 /** مسارُ الكبسولة والتجويفُ فوق `c` — **أوامرُه هي هي في كلِّ موضع** فيُستكمل بين موضعين (`d` و`clip-path`).
@@ -195,6 +197,30 @@ export function FloatBar({
     }
     onPick(i);
   };
+
+  // **التسميةُ تُصغَّر حتى تتّسع ولا تُقصّ** (أمرُ المالك ٢٠٢٦-١٢-١٥: «الخط الكبير والأكبر… لا نص مقطوع ولا متداخل») — قِيس على S21
+  // بخطّ الهاتف ١٣٠٪ وحجمِ عرضٍ كبير (٣٠٨ نقطة): «عروض…» و«الرئيـ…» و«المحفـ…» مقصوصةٌ يلمس بعضُها بعضاً. فتُقاس كلُّ تسميةٍ في
+  // خانتها، وما فاض يُصغَّر خطُّه بنسبة ما فاض — **من ١٢ المكتوبة لا من المحسوبة**: تكبيرُ نصِّ الهاتف يُضرب فيها بعدُ فتأتي على قدرها
+  const labels = items.map((item) => item.label).join("|");
+  useLayoutEffect(() => {
+    const el = nav.current;
+    if (!el) return;
+    let alive = true;
+    const fit = () => {
+      if (!alive) return;
+      for (const node of el.querySelectorAll<HTMLElement>(".t2-fb-label")) {
+        node.style.fontSize = "";
+        const room = node.clientWidth;
+        const need = node.scrollWidth;
+        if (room > 0 && need > room + 0.5) node.style.fontSize = `${Math.max(7, Math.floor(((LABEL_PX * room) / need) * 0.98 * 10) / 10)}px`;
+      }
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+    return () => {
+      alive = false;
+    };
+  }, [box.w, at, labels]);
 
   const slide: CSSProperties = rm ? { transition: "none" } : { transitionDuration: `${lag.d}ms` };
   const shapeStyle = { d: `path('${path}')`, ...slide } as CSSProperties;
