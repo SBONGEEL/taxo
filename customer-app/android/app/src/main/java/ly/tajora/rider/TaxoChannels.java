@@ -69,6 +69,46 @@ final class TaxoChannels {
         createCall(context, manager);
         // **شاهدُ المجموعة الخامسة** (§١٠٣/12) — الغلافُ الذي يرسم إشعارَ الكبتن الغنيّ
         RideNotice.ensureChannel(context);
+        // **المجموعةُ السابعة: صوتُ TAXO الرسميّ** (أمرُ المالك ١٥/١٢، ٣) — آخرَ ما يُنشأ، فوجودُ عامّتها شاهدٌ على كلِّ أخواتها
+        for (String event : new String[] {ACCEPTED, APPROACHING, ARRIVED, STARTED, ENDED, PAYMENT}) {
+            createBeep(context, manager, event + BEEP, high);
+        }
+        createBeep(context, manager, GENERAL_BEEP, NotificationManager.IMPORTANCE_DEFAULT);
+    }
+
+    /** لاحقةُ قنوات «بيب بيب… TAXO» القصير — النغمةُ الافتراضيّةُ الجديدةُ لكلِّ حدث (الخادم: {@code push/channels.py → BEEP}). */
+    static final String BEEP = ".beep";
+    /** <b>العامُّ بالصوت الرسميّ — وقناةُ الافتراض في البيان من هذه الحزمة</b>، وشاهدُ المجموعة السابعة ({@code src/lib/push.ts}). */
+    static final String GENERAL_BEEP = "taxo.general.beep";
+
+    /**
+     * <b>قناةُ «بيب بيب… TAXO» القصير</b> ({@code taxo_beep_short}، ١٫١ ث قُصّ من الملفّ الرسميّ بلا تغيير) — <b>على مجرى الإشعارات</b>
+     * فتسكت حيث يسكت الهاتف <b>وتهتزّ حيث يهتزّ</b> (الاهتزازُ مشغَّلٌ فيها)، وما غيّره صاحبُ الهاتف في إعدادات القناة يبقى له.
+     * <b>والقنواتُ القديمةُ تبقى</b> لمن اختار نغمةً أخرى بنفسه.
+     */
+    private static void createBeep(Context context, NotificationManager manager, String id, int importance) {
+        if (manager.getNotificationChannel(id) != null) return;
+        String base = id.equals(GENERAL_BEEP) ? "إشعارات عامة" : labelOf(id.substring(0, id.length() - BEEP.length()));
+        NotificationChannel channel = new NotificationChannel(id, base + " · صوت TAXO", importance);
+        channel.enableVibration(true);
+        channel.setVibrationPattern(new long[] {0, 250, 150, 250});
+        channel.setSound(sound(context, R.raw.taxo_beep_short), new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build());
+        manager.createNotificationChannel(channel);
+    }
+
+    private static String labelOf(String event) {
+        switch (event) {
+            case ACCEPTED: return "قبول الرحلة";
+            case APPROACHING: return "اقتراب الكابتن";
+            case ARRIVED: return "وصول الكابتن";
+            case STARTED: return "بدء الرحلة";
+            case ENDED: return "انتهاء الرحلة";
+            case PAYMENT: return "الدفع والشحن";
+            default: return "إشعارات";
+        }
     }
 
     /** عنوانُ صوتٍ من {@code res/raw} — <b>باسم الحزمة المثبَّتة</b> (حزمةُ التجربة {@code .test}). */

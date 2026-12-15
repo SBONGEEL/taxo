@@ -96,6 +96,8 @@ const CALL_CHANNEL = "taxo.call";
 const TONE_CHANNEL = "taxo.ended.s1_1";
 /** **شاهدُ المجموعة الخامسة** (§١٠٣/12) — قناةُ «رحلتك الآن» يُنشئها الغلافُ الذي يرسم إشعارَ الكبتن الغنيّ (`RideNotice.java`) */
 const RICH_CHANNEL = "taxo.ride.live";
+/** **شاهدُ المجموعة السابعة** (أمرُ المالك ١٥/١٢، ٣) — العامُّ بـ«بيب بيب… TAXO» القصير (`TaxoChannels.java → GENERAL_BEEP`) */
+const BEEP_CHANNEL = "taxo.general.beep";
 
 /** **ما أجاب به `channelSet` آخرَ مرّة** — وهو ما يُرسَل مع رمز الجهاز (`session.tsx`). */
 let reported: number | undefined;
@@ -112,9 +114,12 @@ export async function channelSet(): Promise<number | undefined> {
     const present = new Set(channels.map((channel) => channel.id));
     if (!CHANNELS_V2.every((id) => present.has(id))) return undefined;
     // **والرابعة: قناةٌ لكلِّ نغمة** («نغمة الإشعارات»، ج/١) — وهي فوق الثالثة في الحزمة نفسِها
+    // **والسابعة: صوتُ TAXO الرسميّ** (أمرُ المالك ١٥/١٢، ٣) — شاهدُها العامُّ بالصوت، وهو آخرُ ما تُنشئه حزمتُها
     reported = present.has(TONE_CHANNEL)
       ? present.has(RICH_CHANNEL)
-        ? 5
+        ? present.has(BEEP_CHANNEL)
+          ? 7
+          : 5
         : 4
       : present.has(CALL_CHANNEL)
         ? 3

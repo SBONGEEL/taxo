@@ -295,7 +295,8 @@ def test_the_chosen_tone_is_a_channel_of_its_own_for_the_fourth_set_only() -> No
     general = PushMessage(title="t", body="b", data={"type": "campaign"})
     assert channels.for_level(general, channels.CHANNELS_V4, "s1_2").android_channel_id is None
     assert channels.level_of(4) == channels.CHANNELS_V4 and channels.level_of(5) == channels.CHANNELS_V5
-    assert channels.level_of(9) == channels.CHANNELS_V6  # السادسةُ («بيب بيب»، ٢٦/١١) فوقهما
+    assert channels.level_of(6) == channels.CHANNELS_V6  # السادسةُ («بيب بيب»، ٢٦/١١) فوقهما
+    assert channels.level_of(9) == channels.CHANNELS_V7  # والسابعةُ (صوتُ TAXO الرسميّ، ١٥/١٢) فوق الكلّ
 
 
 def test_the_sixth_set_gets_the_offer_as_data_for_the_app_to_ring() -> None:
@@ -319,6 +320,34 @@ def test_the_sixth_set_gets_the_offer_as_data_for_the_app_to_ring() -> None:
     # **وما ليس طلباً في السادسة كما هو في الرابعة**
     ended = PushMessage(title="t", body="b", data={"type": "ride_completed"})
     assert channels.for_level(ended, channels.CHANNELS_V6, "s1_2") == channels.for_level(ended, channels.CHANNELS_V4, "s1_2")
+
+
+def test_the_seventh_set_makes_the_taxo_beep_the_default_and_keeps_a_chosen_tone() -> None:
+    """**السابعةُ: صوتُ TAXO الرسميّ** (أمرُ المالك ١٥/١٢، ٣) — الافتراضيُّ والمفتاحُ المطفأ ⇐ `<الحدث>.beep`، **والنغمةُ التي اختارها
+    صاحبُ الجهاز بنفسه تبقى**، و«اهتزاز فقط» يبقى اهتزازاً. والطلبُ كما في السادسة (نغمتُه الملفُّ الرسميُّ الكامل)، وما دونها كما كان."""
+    from app.services.push import PushMessage, channels
+
+    ended = PushMessage(title="t", body="b", data={"type": "ride_completed"})
+    paid = PushMessage(title="t", body="b", data={"type": "payment_confirmed"})
+    seventh = channels.CHANNELS_V7
+    assert channels.for_level(ended, seventh, None).android_channel_id == "taxo.ended.beep"
+    assert channels.for_level(ended, seventh, "default").android_channel_id == "taxo.ended.beep"
+    assert channels.for_level(paid, seventh, None).android_channel_id == "taxo.payment.beep"
+    assert channels.for_level(ended, seventh, "s1_2").android_channel_id == "taxo.ended.s1_2"
+    assert channels.for_level(ended, seventh, "vibrate").android_channel_id == "taxo.ended.vibrate"
+    # **الطلبُ في السابعة كما في السادسة حرفاً** — بياناتٌ ترنّها الحزمةُ بالملفّ الرسميّ الكامل حتى القبول أو الانقضاء
+    offer = PushMessage(title="t", body="b", data={"type": "ride_offer", "ride_id": "r1"})
+    assert channels.for_level(offer, seventh, None) == channels.for_level(offer, channels.CHANNELS_V6, None)
+    # **والعامُّ بلا قناة** — يقع في قناة الافتراض في بيان الحزمة (`taxo.general.beep`)
+    general = PushMessage(title="t", body="b", data={"type": "campaign"})
+    assert channels.for_level(general, seventh, None).android_channel_id is None
+    # **وما دون السابعة كما كان حرفاً** — لا قناةَ `.beep` لحزمةٍ لا تحملها
+    assert channels.for_level(ended, channels.CHANNELS_V6, None).android_channel_id == "taxo.ended"
+    assert channels.for_level(ended, channels.CHANNELS_V5, "default").android_channel_id == "taxo.ended.s2_5"
+    # **والغنيُّ عند الراكب على قناة الصوت نفسِها**
+    rich = PushMessage(title="t", body="b", data={"type": "driver_arrived"}, native_data={"plate": "x"})
+    drawn = channels.for_level(rich, seventh, None, rich=True)
+    assert drawn.data_only and drawn.data["channel"] == "taxo.arrived.beep"
 
 
 async def test_the_tone_is_saved_per_user_and_default_is_null(client, session_factory) -> None:

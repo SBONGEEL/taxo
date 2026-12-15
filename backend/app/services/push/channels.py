@@ -97,11 +97,20 @@ RICH_KINDS: frozenset[str] = frozenset({"driver_assigned", "driver_approaching",
 CHANNELS_V6 = 6
 OFFER_V3 = "taxo.offer.v3"
 
+#: **المجموعةُ السابعة: صوتُ TAXO الرسميّ** (أمرُ المالك ٢٠٢٦-١٢-١٥، ٣) — الحزمةُ تُنشئ لكلِّ حدثٍ قناةَ `<الحدث>.beep` بـ«بيب بيب… TAXO»
+#: القصير (قُصّ من الملفّ الرسميّ بلا تغيير) **وعامّةً `taxo.general.beep` هي قناةُ الافتراض في بيانها** — فما لا قناةَ له يقع فيها. **فيها
+#: تصير النغمةُ الافتراضيّةُ (ومفتاحُ النغمات مطفأ) `beep`**، **ومن اختار نغمةً أخرى بنفسه يبقى عليها** (احترامُ إعدادات المستخدم). والطلبُ
+#: عند الكبتن كما في السادسة: نغمتُه المتكرّرةُ هي الملفُّ الرسميُّ الكاملُ نفسُه بصمةً (`OfferTone.java`)
+CHANNELS_V7 = 7
+BEEP = "beep"
+
 
 def level_of(push_channels: int | None) -> int:
     """المجموعةُ التي يُرسَل بها — **ما دون الثانية أقدمُ كلُّه**، فلا يُخترع لها وسط. **وما فوق الرابعة رابعةٌ**
     حتى تُعرَّف خامسة: حزمةٌ أحدثُ من هذا الخادم تحمل ما تحمله الرابعةُ على الأقلّ."""
     value = push_channels or 0
+    if value >= CHANNELS_V7:
+        return CHANNELS_V7
     if value >= CHANNELS_V6:
         return CHANNELS_V6
     if value >= CHANNELS_V5:
@@ -122,6 +131,8 @@ def toned(message: PushMessage, tone: str | None) -> PushMessage:
     # **الطلبُ يرنّ دائماً والكبتنُ متّصل** (أمرُ المالك ج/١/٤): «اهتزاز فقط» يُسكت ما عداه، والطلبُ على الافتراضيّ الجديد
     if tone == "vibrate" and channel == OFFER_V2:
         tone = NEW_DEFAULT
+    if tone == BEEP and channel != OFFER_V2 and channel in TONED_CHANNELS:
+        return replace(message, android_channel_id=f"{channel}.{BEEP}")
     if not tone or tone not in CHANNEL_TONES or channel not in TONED_CHANNELS:
         return message
     return replace(message, android_channel_id=f"{channel}.{tone}")
@@ -156,6 +167,9 @@ def for_level(message: PushMessage, level: int, tone: str | None = None, rich: b
         )
     if level < CHANNELS_V2:
         return message
+    # **السابعةُ: الافتراضيُّ صوتُ TAXO** — «الافتراضيّ» والمفتاحُ المطفأ (`None`) يصيران `beep`، **وما اختاره صاحبُ الجهاز بنفسه يبقى**
+    if level >= CHANNELS_V7 and tone in (None, DEFAULT_TONE):
+        tone = BEEP
     shaped = replace(message, android_channel_id=EVENT_CHANNELS_V2.get(kind))
     # **الغنيُّ للخامسة ومفتاحِها وحدهما** (§١٠٣/12): بياناتٌ ترسمها `RideNotice` **على قناة النغمة نفسِها** (`channel`) —
     # فالصوتُ لا يتغيّر، ويُضاف الوجهُ واللوحةُ والزرّان. **وبلا ما يُرسم به** (`native_data` فارغ) يبقى إشعاراً يرسمه النظام

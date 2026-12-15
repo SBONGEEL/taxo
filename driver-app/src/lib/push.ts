@@ -108,6 +108,8 @@ const TONE_CHANNEL = "taxo.ended.s1_1";
 /** **شاهدُ المجموعة السادسة — قناةُ «بيب بيب»** (أمرُ المالك ٢٠٢٦-١١-٢٦): الحزمةُ التي تنشئها ترسم الطلبَ من الإشعار وحدَه
  *  (`OfferAlert.showFromPush`)، **فالخادمُ يرسله إليها بياناتٍ وحدَها** ترنّ حتى قبولٍ أو رفضٍ أو انقضاء */
 const BEEP_CHANNEL = "taxo.offer.v3";
+/** **شاهدُ المجموعة السابعة** (أمرُ المالك ١٥/١٢، ٣) — العامُّ بـ«بيب بيب… TAXO» القصير (`TaxoChannels.java → GENERAL_BEEP`)، فوق السادسة */
+const SHORT_BEEP_CHANNEL = "taxo.general.beep";
 
 /** **ما أجاب به `channelSet` آخرَ مرّة** — وهو ما يُرسَل مع رمز الجهاز (`session.tsx`). */
 let reported: number | undefined;
@@ -124,7 +126,15 @@ export async function channelSet(): Promise<number | undefined> {
     const present = new Set(channels.map((channel) => channel.id));
     if (!CHANNELS_V2.every((id) => present.has(id))) return undefined;
     // **والرابعة: قناةٌ لكلِّ نغمة** («نغمة الإشعارات»، ج/١) — وهي فوق الثالثة في الحزمة نفسِها
-    reported = present.has(BEEP_CHANNEL) ? 6 : present.has(TONE_CHANNEL) ? 4 : present.has(CALL_CHANNEL) ? 3 : 2;
+    reported = present.has(BEEP_CHANNEL)
+      ? present.has(SHORT_BEEP_CHANNEL)
+        ? 7
+        : 6
+      : present.has(TONE_CHANNEL)
+        ? 4
+        : present.has(CALL_CHANNEL)
+          ? 3
+          : 2;
     return reported;
   } catch {
     return undefined;

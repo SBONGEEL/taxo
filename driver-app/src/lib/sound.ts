@@ -75,7 +75,8 @@ const FILES: Record<Cue, string> = {
   credited: "sounds/payment.mp3",
   // **الخطأُ ليس صوتاً منفّراً**: ليّنٌ قصير
   error: "sounds/error.mp3",
-  notify: "sounds/notify.mp3",
+  // **صوتُ TAXO الرسميّ القصير** (أمرُ المالك ١٥/١٢، ٣) — «بيب بيب… TAXO» قُصّ من الملفّ الرسميّ بلا تغيير، كقنوات `.beep`
+  notify: "sounds/taxo-beep.mp3",
   // **انقضاءُ الطلب** — هادئٌ نازل: فات العرضُ ولا لومَ فيه
   offerExpired: "sounds/offer-expired.mp3",
   // **وصولُ الكبتن نفسِه** — يقع وهو يقود، فليّنٌ لا يُفزع: **ملفُّه أهدأُ بـ٣ د.ب** (−٢٥ LUFS في الوصفة)
@@ -430,6 +431,9 @@ function fileOf(cue: Cue, chosen: RingTone = tone): string {
   if (cue === "offer") return FILES.offer;
   // **الطلبُ يرنّ دائماً والكبتنُ متّصل** (قرارُ المالك): «اهتزاز فقط» لا يُسكته، فيرنّ بالافتراضيّ الجديد
   if (chosen === "vibrate" && OFFER_CUES.has(cue)) chosen = NEW_DEFAULT;
+  // **الافتراضيُّ صوتُ TAXO** (أمرُ المالك ١٥/١٢، ٣) — لأحداث الرحلة والدفع كقنوات `.beep` (`channels.py → CHANNELS_V7`)؛ والطلبُ
+  // فوقُ بملفّه الرسميّ الكامل. **وما اختاره صاحبُه من النغمات يبقى**
+  if ((chosen === "default" || chosen === NEW_DEFAULT) && TONED2[cue]) return FILES.notify;
   const n = chosen.startsWith("s1_") || chosen.startsWith("s2_") ? chosen.slice(3) : null;
   if (chosen.startsWith("s2_")) {
     const kind2 = TONED2[cue];

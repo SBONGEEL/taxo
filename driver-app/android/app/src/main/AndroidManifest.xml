@@ -114,7 +114,7 @@
              تُنشئها `TaxoChannels` عند الإقلاع. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="taxo.general" />
+            android:value="taxo.general.beep" />
 
         <!-- **وأيقونةُ ما يرسمه النظامُ والتطبيقُ في الخلفية** (§٦٦-ج/١٧، ٢٠٢٦-١٠-٠٩): بلاها يرسم FCM أيقونةَ التشغيل،
              **والتكيّفيّةُ منها تُسقط واجهةَ النظام على أندرويد ٨٫٠** — وملوّنةٌ تُرسم مربّعاً أبيض فيما بعده. فالأحاديّةُ اللون

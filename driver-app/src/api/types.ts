@@ -899,6 +899,8 @@ export interface MySubscription {
   ambassador?: boolean;
   /** **رصيدُ محفظة الكبتن** — ما يُخصم منه الاشتراك (ملاحظةُ المالك ١٥/١٢، ٤) */
   wallet_balance?: string | null;
+  /** عملةُ الرصيد — تقرؤها صياغةُ السلك («1000» للجزائريّ) */
+  currency?: string | null;
 }
 
 /** **المسارُ الذي سارته الرحلة** (`GET /rides/{id}/route`، §٦٢-ج/١١) — `[lng, lat]` كـ`route-line`، **وفارغٌ حين صمت بثُّك**

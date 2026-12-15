@@ -158,6 +158,8 @@ class MySubscriptionOut(BaseModel):
     ambassador: bool = False
     #: **رصيدُ محفظة الكبتن** (ملاحظةُ المالك ١٥/١٢، ٤) — ما يُخصم منه الاشتراك؛ و`shortfall` في كلِّ خطّةٍ ما ينقصه لها
     wallet_balance: Decimal | None = None
+    #: **عملةُ الرصيد** — فالصياغةُ على السلك (`money_wire`) تقرؤها: «1000» للجزائريّ لا «1000.000»
+    currency: str | None = None
 
 
 class SubscriptionCliqPurchase(BaseModel):

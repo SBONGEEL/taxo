@@ -22,6 +22,7 @@ from app.core import rate_limit, storage
 from fastapi.responses import FileResponse
 
 from app.core.deps import CurrentDriver, CurrentUser, DbSession, RedisDep
+from app.core.currency import currency_for_country
 from app.core.exceptions import NotFound, RateLimited
 from app.models.enums import WalletOwnerType
 from app.schemas.payment import CardOrderOut
@@ -126,10 +127,11 @@ async def get_my_subscription(
     balance = await wallet.balance(session, user.id, WalletOwnerType.DRIVER)
     for row in plans:
         payable = row.price_to_pay if row.price_to_pay is not None else row.price
-        row.shortfall = max(payable - balance, Decimal("0"))
+        row.shortfall = max(payable - balance, Decimal("0.000"))
 
     return MySubscriptionOut(
         wallet_balance=balance,
+        currency=currency_for_country(user.country_code).value,
         is_active=current is not None,
         coverage_until=until,
         days_remaining=subscriptions.days_remaining(until),

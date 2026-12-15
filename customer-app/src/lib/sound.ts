@@ -64,7 +64,8 @@ const FILES: Record<Cue, string> = {
   topup: "sounds/payment.mp3",
   // **الخطأُ ليس صوتاً منفّراً**: ليّنٌ قصير
   error: "sounds/error.mp3",
-  notify: "sounds/notify.mp3",
+  // **صوتُ TAXO الرسميّ القصير** (أمرُ المالك ١٥/١٢، ٣) — «بيب بيب… TAXO» قُصّ من الملفّ الرسميّ بلا تغيير، كقنوات `.beep`
+  notify: "sounds/taxo-beep.mp3",
   // **توقيعُ العلامة** — أوّلُ ما يُسمع بعد الدخول (§9.2)
   signature: "sounds/welcome.mp3",
   // **رنينُ المكالمة الواردة** (§٦٦-د/٤) — **ملفُّ «الطلب الوارد» عند الكبتن بعينه** (`request.mp3`، نُسخ من تطبيقه): أطولُ
@@ -239,6 +240,9 @@ export function setTone(next: RingTone): void {
 
 /** **أيُّ ملفٍّ تعزفه النغمةُ** — ما ليس في `TONED` يبقى ملفَّه هو، فالمكالمةُ والخطأُ والمنعطفُ لا تتغيّر */
 function fileOf(cue: Cue, chosen: RingTone = tone): string {
+  // **الافتراضيُّ صوتُ TAXO** (أمرُ المالك ١٥/١٢، ٣) — لأحداث الرحلة والدفع كقنوات `.beep` في الخلفية (`channels.py → CHANNELS_V7`)؛
+  // و`NEW_DEFAULT` معنى «الافتراضيّ» حين يشتعل المفتاح (لا يُختار بنفسه). **وما اختاره صاحبُه من النغمات يبقى**
+  if ((chosen === "default" || chosen === NEW_DEFAULT) && TONED2[cue]) return FILES.notify;
   const n = chosen.startsWith("s1_") || chosen.startsWith("s2_") ? chosen.slice(3) : null;
   if (chosen.startsWith("s2_")) {
     const kind2 = TONED2[cue];

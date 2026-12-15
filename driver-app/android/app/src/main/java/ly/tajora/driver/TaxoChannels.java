@@ -59,6 +59,32 @@ final class TaxoChannels {
         createToned(context, manager, ENDED, "انتهاء الرحلة", tones(new int[] {R.raw.taxo2_ended_1, R.raw.taxo2_ended_2, R.raw.taxo2_ended_3, R.raw.taxo2_ended_4, R.raw.taxo2_ended_5}, update));
         createToned(context, manager, PAYMENT, "المدفوعات", tones(new int[] {R.raw.taxo2_payment_1, R.raw.taxo2_payment_2, R.raw.taxo2_payment_3, R.raw.taxo2_payment_4, R.raw.taxo2_payment_5}, update));
         OfferAlert.ensureToneChannels(context);
+        // **المجموعةُ السابعة: صوتُ TAXO الرسميّ** (أمرُ المالك ١٥/١٢، ٣) — آخرَ ما يُنشأ، فوجودُ عامّتها شاهدٌ على أخواتها. **والطلبُ
+        // كما هو**: قناتُه ({@code taxo.offer.v3}) ونغمتُه المتكرّرةُ ({@link OfferTone}) هما الملفُّ الرسميُّ الكاملُ نفسُه بصمةً
+        createBeep(context, manager, ENDED + BEEP, "انتهاء الرحلة", NotificationManager.IMPORTANCE_HIGH);
+        createBeep(context, manager, PAYMENT + BEEP, "المدفوعات", NotificationManager.IMPORTANCE_HIGH);
+        createBeep(context, manager, GENERAL_BEEP, "إشعارات عامة", NotificationManager.IMPORTANCE_DEFAULT);
+    }
+
+    /** لاحقةُ قنوات «بيب بيب… TAXO» القصير — النغمةُ الافتراضيّةُ الجديدةُ لكلِّ حدث (الخادم: {@code push/channels.py → BEEP}). */
+    static final String BEEP = ".beep";
+    /** <b>العامُّ بالصوت الرسميّ — وقناةُ الافتراض في البيان من هذه الحزمة</b>، وشاهدُ المجموعة السابعة ({@code src/lib/push.ts}). */
+    static final String GENERAL_BEEP = "taxo.general.beep";
+
+    /**
+     * <b>قناةُ «بيب بيب… TAXO» القصير</b> ({@code taxo_beep_short}، ١٫١ ث قُصّ من الملفّ الرسميّ بلا تغيير) — <b>على مجرى الإشعارات</b>
+     * فتسكت حيث يسكت الهاتف <b>وتهتزّ حيث يهتزّ</b>، وما غيّره صاحبُ الهاتف في إعدادات القناة يبقى له.
+     */
+    private static void createBeep(Context context, NotificationManager manager, String id, String name, int importance) {
+        if (manager.getNotificationChannel(id) != null) return;
+        NotificationChannel channel = new NotificationChannel(id, name + " · صوت TAXO", importance);
+        channel.enableVibration(true);
+        channel.setVibrationPattern(new long[] {0, 250, 150, 250});
+        channel.setSound(sound(context, R.raw.taxo_beep_short), new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build());
+        manager.createNotificationChannel(channel);
     }
 
     /**
