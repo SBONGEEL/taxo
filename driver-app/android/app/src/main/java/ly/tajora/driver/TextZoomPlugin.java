@@ -14,6 +14,16 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "TextZoom")
 public class TextZoomPlugin extends Plugin {
 
+    /** <b>خطُّ الهاتف يُحترم حتى ١٣٠٪</b> (أمرُ المالك ٢٠٢٦-١٢-١٥ الثالث — «الخط الكبير والأكبر من إعدادات الهاتف»): كان {@code set(100)} يطغى على
+     * تكبير النظام فلا يكبر نصُّ TAXO مهما اختار المستخدم. والسقفُ ١٣٠ — نسبةُ «النصّ الكبير» في التطبيق نفسُها، وبها قيست الشاشاتُ كلُّها؛
+     * وما فوقها في النظام (أندرويد ١٤ حتى ٢٠٠٪) يُقرأ ١٣٠. خالصةٌ ومختبَرة. */
+    static int withSystem(int percent, float fontScale) {
+        int system = Math.round(fontScale * 100f);
+        return clamp(Math.max(percent, Math.min(SYSTEM_CAP, system)));
+    }
+
+    static final int SYSTEM_CAP = 130;
+
     /** خالصةٌ ومختبَرة: النسبةُ بحدّيها. */
     static int clamp(Integer percent) {
         if (percent == null) return 100;
@@ -25,7 +35,8 @@ public class TextZoomPlugin extends Plugin {
         int percent = clamp(call.getInt("percent"));
         getActivity().runOnUiThread(() -> {
             WebView view = getBridge().getWebView();
-            if (view != null) view.getSettings().setTextZoom(percent);
+            float fontScale = getContext().getResources().getConfiguration().fontScale;
+            if (view != null) view.getSettings().setTextZoom(withSystem(percent, fontScale));
             call.resolve();
         });
     }

@@ -6,7 +6,7 @@
 
 /* ── الإشعارات (R14) ────────────────────────────────────────────────────── */
 .t2-notifs {
-  padding: calc(6px + env(safe-area-inset-top, 0px)) 18px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: var(--t2-page-top) 18px calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
 /* ── رحلاتي (R12) ───────────────────────────────────────────────────────────
@@ -14,34 +14,10 @@
 .t2-page {
   height: 100%;
   overflow-y: auto;
-  padding-top: calc(6px + env(safe-area-inset-top, 0px));
+  /* **أعلى الصفحة من مكوّن الحوافّ المشترك** (`taxo2/edges.css`، أمرُ المالك ١٥/١٢ الثالث): العنوانُ جزءٌ من الصفحة يتحرّك معها، وشريطُ
+     الساعة تحجبه `ScreenEdges` وحدَها — **لا سترَ لاصقاً ولا رأسَ لاصقاً** (كانا هنا فقصّا «عروضي» وطفا رأسُ «مشوار ثابت» فوق أيّامه) */
+  padding-top: var(--t2-page-top);
   padding-inline: 18px;
-}
-
-/* **أعلى الشاشة محترَمٌ والعنوانُ ثابت** (أمرُ المالك ٢٠٢٦-١٢-١٥/٥ب — «باقاتي» ثمّ كلُّ الصفحات): كان المحتوى يمرّ تحت ساعة الهاتف
-   حين يُمرَّر، لأن حشوةَ الأعلى داخلَ الصندوق الذي يتمرّر. **سترٌ لاصقٌ بارتفاع شريط الحالة** بلون الصفحة يحجب ما يمرّ تحته — ولا يأخذ
-   مكاناً (هامشُه السفليّ سالبٌ بقدره)؛ **ورأسُ الصفحة الأوّلُ (`.t2-head`) لاصقٌ تحته** بخلفيّة الصفحة. والخريطةُ لا `.t2-page` لها فلا تُمسّ */
-.t2.t2-page::before {
-  content: "";
-  position: sticky;
-  top: 0;
-  z-index: 25;
-  display: block;
-  height: env(safe-area-inset-top, 0px);
-  /* يبدأ من أعلى الصندوق (فوق حشوته) ويُعيد ما أخذه: المحتوى يبدأ حيث كان */
-  margin: calc(-6px - env(safe-area-inset-top, 0px)) -18px 6px;
-  background: var(--t2-bg);
-  pointer-events: none;
-}
-.t2.t2-page > .t2-head:first-child,
-.t2.t2-page > .t2-head.t2-head-fixed {
-  position: sticky;
-  top: env(safe-area-inset-top, 0px);
-  z-index: 24;
-  /* الصندوقُ يلصق تحت شريط الحالة والنصُّ حيث كان (−٦ أعلى و+٦ حشوة)، والمسافةُ تحته ١٨ كما كانت (١٠ حشوة + ٨ هامش) */
-  margin: -6px -18px 8px;
-  padding: 6px 18px 10px;
-  background: var(--t2-bg);
 }
 
 .t2-month {
@@ -325,7 +301,7 @@
 .t2-stat + .t2-stat { border-inline-start: 1px solid var(--t2-well); }
 .t2-stat-num { font-family: var(--t2-font-num); font-weight: 600; font-size: 17px; }
 .t2-stat-label { font-size: 11.5px; color: var(--t2-muted); }
-.t2-account { padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+.t2-account { padding-top: var(--t2-page-top); } /* المكوّنُ المشترك (`taxo2/edges.css`) — كان ١٠ هنا و٦ في أخواتها */
 .t2-prof {
   display: flex;
   align-items: center;
@@ -370,7 +346,8 @@ html.pink .t2-avatar { background: var(--t2-women-soft); }
   align-items: center;
   gap: 12px;
   width: 100%;
-  height: 50px;
+  /* **ارتفاعٌ أدنى لا ثابت** (فحصُ الحوافّ ١٥/١٢): صفٌّ بسطرٍ فرعيٍّ أو بخطِّ الهاتف الكبير كان يفيض فوق جاره — «التراخيص» نصوصُها متراكبة */
+  min-height: 50px;
   padding: 0;
   border: 0;
   border-bottom: 1px solid var(--t2-divider);
@@ -384,7 +361,8 @@ html.pink .t2-avatar { background: var(--t2-women-soft); }
 .t2-arow:disabled { opacity: 0.6; cursor: default; }
 .t2-arow > .t2-icon:first-child { font-size: 21px; }
 .t2-arow .t2-chev { font-size: 20px; }
-.t2-arow.tall { height: auto; padding: 12px 0; }
+.t2-arow.tall { padding: 12px 0; }
+.t2-arow:has(.t2-arow-sub) { padding: 10px 0; }
 .t2-arow-label { flex: 1; min-width: 0; font-size: 14.5px; }
 .t2-arow-sub {
   display: block;
@@ -1109,6 +1087,10 @@ html.pink .t2-avatar { background: var(--t2-women-soft); }
 .t2-svc-row.five { grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .t2-svc-row.five .t2-svc { padding: 10px 8px; }
 .t2-svc-row.five .t2-svc-title { font-size: 12px; }
+/* **الشارةُ على حافّة البلاطة لا فوق أيقونتها** (فحصُ الحوافّ ١٥/١٢): في صفِّ الخمس بعرض ٣٦٠ كانت «جديد» تغطّي طائرةَ «المطار» — البلاطةُ ٦١ بكسلاً
+   فلا يتّسع ركنُها للاثنتين. ولونُها ممتلئٌ لأنها تقع على حدّ الخلفيّتين */
+.t2-svc-row.five .t2-svc-badge { top: 0; left: 4px; transform: translateY(-55%); }
+.t2-svc-row.five .t2-svc-badge.new { background: var(--t2-accent); color: var(--t2-on-accent); }
 .t2-svc {
   position: relative;
   display: flex;
@@ -1446,7 +1428,7 @@ html.is-hidden .t2-map-radar > i { animation-play-state: paused; }
   flex-direction: column;
   min-height: 100dvh;
   box-sizing: border-box;
-  padding: calc(6px + env(safe-area-inset-top, 0px)) 22px max(36px, env(safe-area-inset-bottom, 0px));
+  padding: var(--t2-page-top) 22px max(36px, env(safe-area-inset-bottom, 0px));
   background: var(--t2-bg);
 }
 .t2-r10-head { display: flex; align-items: center; gap: 12px; }

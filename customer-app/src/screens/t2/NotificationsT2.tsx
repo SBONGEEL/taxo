@@ -18,6 +18,7 @@ import { ApiError } from "@/api/client";
 import { listNotifications, markNotificationsRead } from "@/api/endpoints";
 import type { UserNotification } from "@/api/types";
 import { EmptyState, ErrorNote, Spinner } from "@/components/ui/Feedback";
+import { useGoBack } from "@/lib/back";
 import { composeBody, destinationOf, notificationImage } from "@/lib/notification-text";
 import { DISPLAY_LOCALE } from "@/lib/utils";
 
@@ -99,6 +100,8 @@ function whenLabel(iso: string, group: Group): string {
 
 export function NotificationsT2Screen() {
   const navigate = useNavigate();
+  // **رجوعٌ إلى حيث جئت** (`design/TAXO-UI-RULES.md` §٥): الجرسُ في الرئيسيّة يفتحها أيضاً — فالرجوعُ الثابتُ إلى «حسابي» كان يُضيِّع مكانَ الراكب
+  const goBack = useGoBack("/account");
   const [rows, setRows] = useState<UserNotification[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -139,7 +142,7 @@ export function NotificationsT2Screen() {
           type="button"
           className="t2-back"
           aria-label={tr("رجوع")}
-          onClick={() => navigate("/account")}
+          onClick={goBack}
         >
           <Icon name="arrow_forward" />
         </button>

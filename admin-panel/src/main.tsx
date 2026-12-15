@@ -10,12 +10,15 @@ import "@/t2/screens.css";
 import "@/index.css";
 
 import App from "@/App";
+// **حوافُّ الشاشة** — مكوّنٌ واحدٌ في التطبيقات الثلاثة (`taxo2/edges.css`، أمرُ المالك ١٥/١٢ الثالث)
+import { ScreenEdges } from "@/taxo2/Edges";
 import { installPreloadReload } from "@/lib/chunk-retry";
 import { installCrashReports } from "@/lib/crash-reports";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
+    <ScreenEdges />
   </StrictMode>,
 );
 // **الحزمةُ تعمل** — فلا تعرض شبكةُ أمان الافتتاحيّة «تعذّر فتحُ اللوحة» (`taxo2/splash/plugin.ts`، أمرُ المالك ١٠/١٢ البند ١-هـ)

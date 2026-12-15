@@ -20,6 +20,8 @@ import { useGoBack } from "@/lib/back";
 import { tr } from "@/lib/i18n";
 import { DISPLAY_LOCALE } from "@/lib/utils";
 
+// **`.t2-cta` في `t2.css`** — بلا استيراده تُرسم «محادثة جديدة» نصّاً بلا زرٍّ حين تُفتح الصفحةُ أوّلاً (رابطُ إشعارٍ أو إعادةُ تحميل)، قِيس ١٥/١٢
+import "./t2.css";
 import "./support.css";
 import { Icon } from "@/taxo2";
 

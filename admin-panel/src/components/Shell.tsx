@@ -735,8 +735,8 @@ export function Shell({
       ) : null}
 
       <div className="ad-main">
-        {/* `safe-top` — **قصاصةُ أعلى الشاشة**: الترويسةُ لاصقة، **وبلا الحشوة يقع سطرُها الأوّل تحت الحزّ** */}
-        <header className="ad-head safe-top">
+        {/* **قصاصةُ أعلى الشاشة في `.ad-head` نفسِها** (`--t2-safe-top`/`--t2-page-top` من مكوّن الحوافّ المشترك) — والترويسةُ تتحرّك مع الصفحة (أمرُ المالك ١٥/١٢ الثالث) */}
+        <header className="ad-head">
           <button
             type="button"
             className="ad-round ad-menu"

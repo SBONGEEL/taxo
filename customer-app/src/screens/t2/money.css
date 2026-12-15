@@ -15,7 +15,7 @@
   min-height: 0;
   overflow-y: auto;
   box-sizing: border-box;
-  padding: calc(6px + env(safe-area-inset-top, 0px)) 18px calc(78px + max(14px, env(safe-area-inset-bottom, 0px)));
+  padding: var(--t2-page-top) 18px calc(78px + max(14px, env(safe-area-inset-bottom, 0px)));
 }
 /* **الطبقةُ الكاملة بلا شريط** (الدفع · نتيجةُ الدفع) — بنيةُ R10: عمودٌ يدفع زرَّه إلى القاع، ويُمرَّر إن طال */
 .t2.t2-m-stage {
@@ -25,7 +25,7 @@
   min-height: 0;
   overflow-y: auto;
   box-sizing: border-box;
-  padding: calc(6px + env(safe-area-inset-top, 0px)) 22px max(36px, env(safe-area-inset-bottom, 0px));
+  padding: var(--t2-page-top) 22px max(36px, env(safe-area-inset-bottom, 0px));
 }
 .t2-m-stage > * { flex-shrink: 0; }
 .t2-m-push { flex: 1 0 16px; }
@@ -363,8 +363,8 @@ html.dark .t2:not(.t2-day) .t2-m-qr { border-color: transparent; background: var
   padding-bottom: calc(78px + max(14px, env(safe-area-inset-bottom, 0px)));
 }
 .t2-m-ride-map { height: calc(164px + env(safe-area-inset-top, 0px)); overflow: hidden; background: var(--t2-map-land); }
-/* الرجوعُ فوق الخريطة يبقى في مكانه حين تُمرَّر الصفحة — ولا يأخذ مكاناً في عمودها */
-.t2-m-ride-top { position: sticky; top: 0; z-index: 5; height: 0; }
+/* الرجوعُ فوق الخريطة **يتحرّك مع الصفحة** (أمرُ المالك ١٥/١٢ الثالث: لا شيءَ ثابتاً في أعلى الشاشة إلا خلفيّةُ شريط الساعة) — ولا يأخذ مكاناً في عمودها */
+.t2-m-ride-top { position: relative; z-index: 5; height: 0; }
 .t2-m-ride-top .t2-mapbtn { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); inset-inline-start: 20px; }
 .t2-m-ride-sheet {
   position: relative;
@@ -374,7 +374,7 @@ html.dark .t2:not(.t2-day) .t2-m-qr { border-color: transparent; background: var
   background: var(--t2-bg);
   box-shadow: var(--t2-sheet-shadow);
 }
-.t2-m-ride-sheet.flat { margin-top: 0; padding-top: calc(6px + env(safe-area-inset-top, 0px)); border-radius: 0; box-shadow: none; }
+.t2-m-ride-sheet.flat { margin-top: 0; padding-top: var(--t2-page-top); border-radius: 0; box-shadow: none; }
 .t2-m-ride-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
 .t2-m-ride-head .t2-back { margin-inline-end: 2px; }
 .t2-m-ride-title { flex: 1; min-width: 0; margin: 0; font-size: 22px; font-weight: 700; }

@@ -6,6 +6,7 @@
 import "./tokens.css";
 import "./primitives.css";
 import "./icobg.css"; // خلفيّةُ أيقونات TAXO الشفّافة (أمرُ المالك العشرون/1ج و٣)
+import "./edges.css"; // حوافُّ الشاشة ورموزُها (`--t2-page-top` · `--t2-nav-room`) — أمرُ المالك ١٥/١٢ الثالث
 
 export {
   AuthAvatar,
@@ -30,6 +31,7 @@ export {
   AuthWomenNote,
 } from "./Auth";
 export type { AuthCountryOption } from "./Auth";
+export { ScreenEdges } from "./Edges";
 export { Flag } from "./Flag";
 export { DateField } from "./DateField";
 export { Icon } from "./Icon";

@@ -243,6 +243,8 @@ export function CommutePlanT2Screen() {
               className={on ? "t2-seg-opt on" : "t2-seg-opt"}
               onClick={() => toggleDay(day.bit)}
             >
+              {/* **علامةٌ مع اللون** (أمرُ المالك ١٥/١٢ الثالث/٥): المختارُ يُقرأ بالشكل لا باللون وحدَه */}
+              {on ? <Icon name="check" /> : null}
               {day.name}
             </button>
           );

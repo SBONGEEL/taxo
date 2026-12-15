@@ -588,15 +588,9 @@ div.t2-srow { cursor: default; }
 .t2-sub-after { margin: 8px 0 0; text-align: center; font-size: 12px; line-height: 1.6; color: var(--t2-muted); }
 /* **بطاقاتُ الخطط بزرّها** (أمرُ المالك ١٥/١٢، ٧ — لوحةُ CaptainPlans): لا ذيلَ بعدها، فآخرُ الصفحة يحترم منطقةَ مؤشّر البيت */
 .t2-sub .t2-sub-scroll { padding-bottom: max(34px, calc(16px + env(safe-area-inset-bottom, 0px))); }
-/* **العنوانُ ثابتٌ تحت ساعة الهاتف** (أمرُ المالك ١٥/١٢، ٥ب) — لاصقٌ في صندوق التمرير، وخلفيّتُه تحجب ما يمرّ تحته */
-.t2-sub .t2-sub-scroll > .t2-head {
-  position: sticky;
-  top: calc(-6px - env(safe-area-inset-top, 0px));
-  z-index: 5;
-  margin: calc(-6px - env(safe-area-inset-top, 0px)) -18px 14px;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 18px 10px;
-  background: var(--t2-bg);
-}
+/* **العنوانُ جزءٌ من الصفحة يتحرّك معها** (أمرُ المالك ١٥/١٢ الثالث — «التثبيت هو سبب المشاكل»، يحلّ محلَّ «العنوانُ ثابت» من ٥ب):
+   كان لاصقاً بخلفيّةٍ فصار شريطاً ثابتاً يختفي الكلامُ تحته. **وشريطُ الساعة تحجبه `ScreenEdges` المشتركة وحدَها** (`taxo2/edges.css`).
+   وهو التغييرُ الوحيدُ في صفحات الكابتن — إصلاحُ خطأ؛ وقيمُ حشوته كما هي (تصحيحُ المالك: الكابتنُ مرجعُ القواعد، `design/TAXO-UI-RULES.md`) */
 .t2-sub-now-label { display: block; margin-bottom: 4px; font-size: 12.5px; color: var(--t2-muted); }
 .t2-sub-cards { display: flex; flex-direction: column; gap: 16px; padding-top: 4px; }
 .t2-sub-card {
@@ -762,6 +756,7 @@ div.t2-srow { cursor: default; }
 .t2-wal-title { margin: 0; font-size: 26px; font-weight: 700; }
 .t2-wal-period { display: flex; flex: none; padding: 4px; border-radius: 99px; background: var(--t2-surface); }
 .t2-wal-period-opt {
+  position: relative;
   padding: 7px 13px;
   border: 0;
   border-radius: 99px;
@@ -772,6 +767,8 @@ div.t2-srow { cursor: default; }
   cursor: pointer;
 }
 .t2-wal-period-opt.on { background: var(--t2-text); color: var(--t2-bg); font-weight: 700; }
+/* **هدفُ لمسٍ ٤٤ بلا تغيير الرسم** (`design/TAXO-UI-RULES.md` §٤/١، قِيس ١٥/١٢: الفترةُ ٣٠ ارتفاعاً) — طبقةٌ شفّافةٌ فوقها وتحتها */
+.t2-wal-period-opt::after { content: ""; position: absolute; inset: -7px 0; }
 .t2-wal-wait { display: flex; justify-content: center; padding: 30px 0; }
 .t2-wal-net { display: flex; align-items: baseline; gap: 6px; }
 .t2-wal-net-num { font-family: var(--t2-font-num); font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
@@ -1296,3 +1293,33 @@ div.t2-srow { cursor: default; }
 .t2-offers-earned { font-weight: 600; margin-top: 6px; }
 .t2-offers-consent { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; margin-top: 8px; }
 .t2-offers-consent span { flex: 1; }
+
+/* ── «حول التطبيق والتراخيص» (`LicensesT2.tsx`) — **إصلاحُ خطأ** (فحصُ الحوافّ ١٥/١٢): الصفحةُ منسوخةٌ من الراكب بأصنافه
+   (`t2-page` · `t2-account` · `t2-arow` · `t2-legal-note`) ولا أصنافَ لها هنا — فكانت بلا هوامش، وعنوانُها تحت الساعة، وصفوفُها نصّاً
+   متلاصقاً. **بقيم الكابتن نفسِه**: أعلى الصفحة ٦ تحت الساعة، وجانباها ١٨، وآخرُها فوق الشريط العائم ٩٦ (`design/TAXO-UI-RULES.md`) */
+.t2.t2-page.t2-account {
+  height: 100%;
+  overflow-y: auto;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 18px calc(96px + env(safe-area-inset-bottom, 0px));
+}
+.t2-legal-note { margin: 4px 2px 8px; font-size: 12.5px; line-height: 1.6; color: var(--t2-muted); }
+.t2-arow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--t2-divider);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.t2-arow:last-child { border-bottom: 0; }
+.t2-arow > .t2-icon:first-child { font-size: 21px; }
+.t2-arow .t2-chev { font-size: 20px; }
+.t2-arow-label { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: 14.5px; }
+.t2-arow-sub { display: block; margin-top: 2px; font-size: 12px; color: var(--t2-muted); }

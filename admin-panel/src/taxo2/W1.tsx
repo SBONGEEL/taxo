@@ -8,7 +8,7 @@
  * والأزرارُ بالتوقيت الذي في اللوحة (`welcomeV(1, …, { at: d1 − 120, hand: d2, still: true })`). و`artRef`/`logoRef` يقيسهما الباب.
  * عرضٌ وحدَه: الشاشةُ تملك الوجهات.
  */
-import { useEffect, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref, type RefObject } from "react";
 
 import { tr } from "@/lib/i18n";
 import "./w1.css";
@@ -58,6 +58,35 @@ function W1Logo({ logoRef, style }: { logoRef?: Ref<SVGSVGElement>; style?: CSSP
   );
 }
 
+/**
+ * **النصُّ لا يدخل تحت الأزرار** (فحصُ الحوافّ ١٥/١٢ — أمرُ المالك الثالث): النصُّ في موضع اللوحة (٤٨٦ × المقياس) والأزرارُ من الأسفل؛
+ * وفي شاشةٍ أقصرَ من نسبة اللوحة، أو بخطِّ الهاتف الكبير، أو بعنوان «غيرُ متاحٍ في منطقتك» بسطرين، كانت الأزرارُ تغطّي آخرَ النصّ.
+ * **فيُرفع النصُّ والفنُّ معاً بقدر ما يلزم** (`--w1-lift`) — لا يُصغَّر خطٌّ ولا يُخفى سطر، والـX يخرج من أعلى الشاشة كما يخرج من جانبيها.
+ */
+function useLift(copy: RefObject<HTMLDivElement | null>, actions: RefObject<HTMLDivElement | null>, s: number): number {
+  const [lift, setLift] = useState(0);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const text = copy.current;
+      const buttons = actions.current;
+      if (!text || !buttons) return;
+      const natural = 486 * s;
+      const need = natural + text.offsetHeight + 16 - buttons.offsetTop;
+      setLift(Math.max(0, Math.min(Math.ceil(need), Math.floor(natural - 72))));
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    if (copy.current) observer?.observe(copy.current);
+    if (actions.current) observer?.observe(actions.current);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [copy, actions, s]);
+  return lift;
+}
+
 /** مقياسُ الفنّ: إطارُ اللوحة ٣٩٠ بعرض الشاشة. */
 function useArtScale(): number {
   const [s, setS] = useState(() => window.innerWidth / 390);
@@ -101,6 +130,9 @@ export function WelcomeW1({
   outside?: boolean;
 }) {
   const s = useArtScale();
+  const copyRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const lift = useLift(copyRef, actionsRef, s);
   const away = Boolean(outside && guest);
   const at = entrance ? entrance.d1 - 120 : null;
   const up = (delay: number): CSSProperties | undefined =>
@@ -109,7 +141,7 @@ export function WelcomeW1({
     <div
       className={["t2 t2-w1 t2-ico", guest && !away ? "has-guest" : null, away ? "is-outside" : null].filter(Boolean).join(" ")}
       dir="rtl"
-      style={{ ["--w1-s" as string]: String(s) }}
+      style={{ ["--w1-s" as string]: String(s), ["--w1-lift" as string]: `${lift}px` }}
     >
       <div className="t2-w1-art" ref={artRef} aria-hidden="true">
         <span className="t2-w1-bar ink" />
@@ -130,7 +162,7 @@ export function WelcomeW1({
           </span>
         ) : null}
       </div>
-      <div className="t2-w1-copy" style={up((at ?? 0) + 220)}>
+      <div className="t2-w1-copy" ref={copyRef} style={up((at ?? 0) + 220)}>
         <h1>{away ? tr("TAXO غيرُ متاحٍ في منطقتك بعد") : copy.title}</h1>
         <p>{away ? tr("نتوسّع قريباً — وتستطيع أن تجرّب التطبيقَ كاملاً الآن كضيف، بلا رقمٍ ولا حساب.") : copy.sub}</p>
         {away ? null : (
@@ -147,7 +179,7 @@ export function WelcomeW1({
         </div>
         )}
       </div>
-      <div className="t2-w1-actions" style={up((at ?? 0) + 320)}>
+      <div className="t2-w1-actions" ref={actionsRef} style={up((at ?? 0) + 320)}>
         {away && guest ? (
           <>
             <button type="button" className="t2-w1-btn primary" onClick={guest.onPress} disabled={guest.busy} aria-busy={guest.busy || undefined}>

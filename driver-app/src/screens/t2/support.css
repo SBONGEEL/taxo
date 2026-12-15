@@ -1,6 +1,7 @@
 /* **طلباتي** (البندان ٨ و٩) — ملفٌّ واحدٌ في التطبيقين، بأصناف `sp-` وحدها فوق ألوان الهويّة القائمة */
 /* **خارج نطاق `.t2` تسقط رموزُ t2** ⇐ البطاقةُ من رموز التطبيق (`--sur2`/`--brd` في index.css، فاتحاً وداكناً) لا أبيضَ ثابتاً — كانت بيضاءَ بنصٍّ فاتحٍ في الداكن (رُئي على S21، ١٢/١٢) */
-.sp-page { min-height: 100%; padding-bottom: 96px; }
+/* **أعلاها تحت شريط الساعة وآخرُها فوق الشريط السفليّ** (فحصُ الحوافّ ١٥/١٢): كانت بلا حشوةٍ علويّة فيقع زرُّ الرجوع تحت الساعة في «اشتراكي» و«نقاطي» و«طلباتي» */
+.sp-page { min-height: 100%; padding-top: var(--t2-page-top, env(safe-area-inset-top, 0px)); padding-bottom: var(--t2-nav-room, 96px); }
 .sp-body { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
 .sp-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--t2-surface, var(--sur2)); border: 1px solid var(--t2-line, var(--brd)); }
 .sp-label { font-size: 13px; font-weight: 700; }

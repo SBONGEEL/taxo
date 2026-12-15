@@ -10,7 +10,7 @@
   flex-direction: column;
   min-height: 100dvh;
   box-sizing: border-box;
-  padding: calc(6px + env(safe-area-inset-top, 0px)) 22px max(36px, env(safe-area-inset-bottom, 0px));
+  padding: var(--t2-page-top) 22px max(36px, env(safe-area-inset-bottom, 0px));
 }
 .t2-restore-icon {
   display: flex;

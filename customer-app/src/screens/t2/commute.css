@@ -15,6 +15,22 @@
 /* ── الأيام: أربعةٌ في صفٍّ لا سبعة — «الأربعاء» لا يتّسع في سُبع ٣٦٠ ── */
 .t2-seg.t2-cm-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .t2-cm-days .t2-seg-opt { padding: 0 2px; font-size: 13px; }
+/* **اليومُ المختارُ واضحٌ جدّاً في المظهرين** (أمرُ المالك ١٥/١٢ الثالث/٥ — لوحةُ Xr3S3NVibmZncHUnhjzrBA): كان المختارُ سطحاً أبيضَ على بئرٍ
+   فاتح فلا يكاد يُفرَّق. **المختارُ جمرٌ ممتلئٌ بنصٍّ داكنٍ وعلامة ✓، وغيرُ المختار سطحٌ بحافّةٍ ونصٍّ خافت** — لونٌ وشكلٌ معاً، لا لونٌ وحدَه */
+.t2-seg.t2-cm-days { padding: 0; background: none; }
+.t2-cm-days .t2-seg-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 42px;
+  border: 1.5px solid var(--t2-line);
+  background: var(--t2-surface);
+  color: var(--t2-muted);
+  font-weight: 500;
+}
+.t2-cm-days .t2-seg-opt.on { border-color: var(--t2-accent); background: var(--t2-accent); color: var(--t2-on-accent); font-weight: 700; }
+.t2-cm-days .t2-seg-opt .t2-icon { font-size: 15px; }
 
 /* ── الوقت: «الذهاب» بحقله، ومفتاحُ العودة صفّاً كـ«حجزٌ مضمون»، ثمّ حقلُ العودة ── */
 .t2-share.t2-cm-times { margin-top: 0; }

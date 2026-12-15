@@ -2,6 +2,8 @@ import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 
 import App from "@/App";
+// **حوافُّ الشاشة** — مكوّنٌ واحدٌ في التطبيقات الثلاثة (`taxo2/edges.css`، أمرُ المالك ١٥/١٢ الثالث)
+import { ScreenEdges } from "@/taxo2/Edges";
 import "@/index.css";
 import { listenForHandoff } from "@/lib/handoff-listener";
 import { listenForInvite } from "@/lib/invite";
@@ -34,6 +36,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
     <Mounted />
+    <ScreenEdges />
   </StrictMode>,
 );
 

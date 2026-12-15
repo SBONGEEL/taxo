@@ -25,7 +25,8 @@ html.dark .t2.t2-w1:not(.t2-day) {
   top: 0;
   width: 390px;
   height: 844px;
-  transform: scale(var(--w1-s, 1));
+  /* `--w1-lift`: يرتفع الفنُّ مع النصّ حين لا يتّسع ما بين النصّ والأزرار (`useLift` في W1.tsx، فحصُ الحوافّ ١٥/١٢) */
+  transform: translateY(calc(-1 * var(--w1-lift, 0px))) scale(var(--w1-s, 1));
   transform-origin: 0 0;
   pointer-events: none;
 }
@@ -74,7 +75,7 @@ html.dark .t2.t2-w1:not(.t2-day) {
   position: absolute;
   right: 24px;
   left: 24px;
-  top: calc(486px * var(--w1-s, 1));
+  top: calc(486px * var(--w1-s, 1) - var(--w1-lift, 0px));
   display: flex;
   flex-direction: column;
   gap: 10px;

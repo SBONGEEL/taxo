@@ -371,12 +371,12 @@ export function Denied() {
   );
 }
 
-/** **شريطُ المرشِّحات ثابتٌ أعلى المحتوى** (A37): الفترةُ مبدّلٌ واحد، **والمخصَّصةُ بتاريخين**، ثمّ نوعُ المستخدم والطريقةُ والحال
+/** **شريطُ المرشِّحات أعلى المحتوى ويتحرّك معه** (A37؛ كان لاصقاً — أمرُ المالك ١٥/١٢ الثالث: لا شيءَ لاصقاً في أعلى الشاشة): الفترةُ مبدّلٌ واحد، **والمخصَّصةُ بتاريخين**، ثمّ نوعُ المستخدم والطريقةُ والحال
  *  حبّاتٍ «الكلّ» أوّلُها. **والسوقُ ليس هنا**: مبدّلُ الرأس يحكمه لكلِّ شاشة. */
 export function FilterBar({ filters, onChange }: { filters: Filters; onChange: (next: Filters) => void }) {
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
   return (
-    <div className="sticky top-header z-10 mb-14 flex flex-col gap-10 bg-bg py-10">
+    <div className="mb-14 flex flex-col gap-10 py-10">
       <div className="flex flex-wrap items-center gap-12">
         <Segmented
           label="الفترة"

@@ -2,7 +2,7 @@
  *  بلغة صفوف «حسابي» (`t2-arow`)، وكلُّ صفٍّ يفتح صفحةَ رخصته خارج التطبيق. منسوخةٌ في التطبيقين.
  */
 
-import { useNavigate } from "react-router-dom";
+import { useGoBack } from "@/lib/back";
 
 import { openLegal } from "@/lib/legal";
 import { MAP_CREDITS } from "@/lib/map-credits";
@@ -13,12 +13,13 @@ import { tr } from "@/lib/i18n";
 import { Icon } from "@/taxo2";
 
 export function LicensesT2Screen() {
-  const navigate = useNavigate();
+  // **رجوعٌ بقاعدة الكابتن** (`useGoBack`، `design/TAXO-UI-RULES.md`): من حيث جئت، أو إلى «حسابي» إن فُتحت الصفحةُ مباشرةً — `navigate(-1)` لا يفعل شيئاً حينها
+  const goBack = useGoBack("/account");
   const version = import.meta.env.VITE_APP_VERSION as string | undefined;
   return (
     <div className="t2 t2-page t2-account pb-nav">
       <div className="t2-head">
-        <button type="button" className="t2-back" aria-label={tr("رجوع")} onClick={() => navigate(-1)}>
+        <button type="button" className="t2-back" aria-label={tr("رجوع")} onClick={goBack}>
           <Icon name="arrow_forward" />
         </button>
         <h1 className="t2-title">{tr("حول التطبيق والتراخيص")}</h1>

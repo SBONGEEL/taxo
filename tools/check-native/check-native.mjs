@@ -15,6 +15,8 @@
  *   3. **نقص الإحساسُ الأصليّ في الأصل**: `user-scalable=no` في رأس الصفحة، و`body` بلا تحديدٍ ولا قائمةِ ضغطٍ ولا وميض، والجذرُ بلا
  *      ارتدادٍ ولا تكبيرٍ بالنقر المزدوج (`touch-action: manipulation`). يُقاس مرّةً لكلِّ تطبيق.
  *   4. **شاشةٌ بعد الأولى بلا سهم رجوعٍ في أعلاها** (البند ٤) — ما ليس فيه شريطُ التبويب السفليّ ولا هو شاشةُ دخولٍ أولى.
+ *   5. **حوافُّ الشاشة** (أمرُ المالك ٢٠٢٦-١٢-١٥ الثالث، `edges.mjs`) بحواشي هاتفٍ محاكاة: شريطُ الساعة وحدَه في الأعلى ولا لاصقَ ولا ثابت،
+ *      ولا نصَّ تحت الساعة في أعلى الصفحة، وآخرُها فوق الشريط السفليّ، ولا نصَّ مقطوعاً ولا مغطّى ولا متداخلاً — في أعلى كلِّ مسارٍ وآخره.
  *
  * **وما لا يقيسه — يُقال**:
  *   · **المساراتُ ذاتُ المعاملات** (`/rides/:rideId`…) لا تُفتح: لا معرّفَ ثابتاً لها في العرض. وأوراقُ الأقسام والنوافذُ داخل الشاشة
@@ -26,6 +28,8 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { edgeFindings } from "./edges.mjs";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const [app, base] = process.argv.slice(2);
@@ -39,6 +43,8 @@ const { chromium } = require("playwright");
 
 const WIDTHS = [360, 412];
 const HEIGHT = 800;
+// **حوافُّ الشاشة** (`edges.mjs`): كلُّ مسارٍ بحواشي ثقب كاميرا (٣٢) وأزرارٍ ثلاثة (٤٨)، أعلاه وآخرُه — والمصفوفةُ كاملةً في `edges-run.mjs`
+const EDGE_INSETS = { top: 32, bottom: 48, left: 0, right: 0 };
 
 // **المساراتُ من `App.tsx` نفسِه** لا من قائمةٍ تُكتب بيد — فشاشةٌ تُضاف تُقاس يومَ تُضاف («حارسٌ مرجعُه قائمةٌ تُكتب بيدٍ يحرس الكتابة»)
 const source = readFileSync(join(root, app, "src", "App.tsx"), "utf8");
@@ -209,6 +215,8 @@ try {
         sessionStorage.setItem("__native_seeded", "1");
       }, storage(signedIn));
       const page = await ctx.newPage();
+      // **حواشي هاتفٍ بثقب كاميرا وأزرارٍ ثلاثة** (فحصُ الحوافّ، أمرُ المالك ١٥/١٢ الثالث): متصفّحٌ بلا حوافّ يُرجع صفراً فيمرّ كلُّ شيء
+      await (await ctx.newCDPSession(page)).send("Emulation.setSafeAreaInsetsOverride", { insets: EDGE_INSETS });
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message.slice(0, 140)));
       for (const path of list) {
@@ -222,7 +230,9 @@ try {
         for (const c of m.culprits) failures.push(`${at}: يفيض عن الشاشة — ${c}`);
         for (const b of m.bars) failures.push(`${at}: شريطُ تمريرٍ ظاهر — ${b}`);
         if (!FIRST.has(path) && !m.tabbar && !m.back) failures.push(`${at}: لا سهمَ رجوعٍ في أعلى الشاشة`);
+        for (const finding of await page.evaluate(edgeFindings, { ...EDGE_INSETS, where: "top" })) failures.push(`${at} أعلى: ${finding}`);
         const s = await page.evaluate(afterScroll);
+        for (const finding of await page.evaluate(edgeFindings, { ...EDGE_INSETS, where: "end" })) failures.push(`${at} آخر: ${finding}`);
         if (s.moved !== null) failures.push(`${at}: شريطُ التبويب تحرّك مع التمرير ${s.moved}px`);
         if (s.covered) failures.push(`${at}: الشريطُ يغطّي آخرَ ما يُضغط — ${s.covered}`);
         if (!nativeDone) {
@@ -246,4 +256,4 @@ if (unique.length) {
   console.error("\n  الإصلاحُ في الشاشة نفسِها: عرضٌ لا يتجاوز الحاوية، و`min-width: 0` في الصفوف المرنة، والشريطُ مخفيٌّ بقاعدة الجذر.");
   process.exit(1);
 }
-console.log(`✓ check:native · ${app} — ${routes.length} مساراً × ${WIDTHS.join(" و")}: لا انزياحَ ولا شريطَ تمريرٍ ولا شاشةَ بلا رجوع، والإحساسُ الأصليّ في الجذر`);
+console.log(`✓ check:native · ${app} — ${routes.length} مساراً × ${WIDTHS.join(" و")}: لا انزياحَ ولا شريطَ تمريرٍ ولا شاشةَ بلا رجوع، والحوافُّ سليمةٌ أعلى كلِّ صفحةٍ وآخرَها، والإحساسُ الأصليّ في الجذر`);

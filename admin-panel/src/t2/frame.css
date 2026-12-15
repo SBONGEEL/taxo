@@ -172,13 +172,13 @@ html.dark .ad-side { border: 1px solid var(--t2-line); }
   padding-inline: 12px 24px;
 }
 .ad-head {
-  position: sticky;
-  top: 0;
+  /* **يتحرّك مع الصفحة** (أمرُ المالك ١٥/١٢ الثالث: لا شريطَ ثابتاً في أعلى الشاشة — كان لاصقاً). وشريطُ الساعة تحجبه `ScreenEdges` */
+  position: relative;
   z-index: 30;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px 0 12px;
+  padding: calc(var(--t2-safe-top, 0px) + 16px) 0 12px;
   background: var(--t2-bg);
 }
 .ad-head .ad-menu,
@@ -340,7 +340,7 @@ html.dark .ad-side { border: 1px solid var(--t2-line); }
   .ad-head {
     flex-wrap: wrap;
     gap: 10px;
-    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    padding-top: var(--t2-page-top);
   }
   .ad-head .ad-menu { display: grid; }
   .ad-head .ad-head-mark { display: flex; align-items: center; }
@@ -408,7 +408,8 @@ html.dark .ad-side { border: 1px solid var(--t2-line); }
   .ad-tab .t2-icon { font-size: 24px; }
   .ad-tab.on { color: var(--t2-accent-text); }
   .ad-tab:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: -2px; }
-  .ad-main:has(> .ad-tabbar) > .ad-page { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+  /* حيّزُ الشريط من مكوّن الحوافّ المشترك (`--t2-nav-room`) — واحدٌ في التطبيقات الثلاثة (أمرُ المالك ١٥/١٢ الثالث) */
+  .ad-main:has(> .ad-tabbar) > .ad-page { padding-bottom: var(--t2-nav-room, calc(104px + env(safe-area-inset-bottom, 0px))); }
   /* **الشريطُ العائم v3** (البند ٦): حاويةٌ ثابتةٌ شفّافةٌ لا تلتقط اللمس، والكبسولةُ فيها (`taxo2/floatbar.css`) — والصفحةُ تُحشى ١٠٤ فلا يقع
      آخرُ سطرٍ تحت الكبسولة ولا تحت القرص */
   .ad-tabbar.ad-tabbar-float {

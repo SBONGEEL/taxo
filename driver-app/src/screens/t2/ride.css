@@ -476,9 +476,11 @@
 .t2-svc .t2-head { margin-bottom: 14px; }
 .t2-svc .t2-hm-tiles { margin: 0; }
 .t2-svc-wait { display: flex; justify-content: center; padding: 48px 0; }
+/* **ثلاثةٌ ما اتّسعت، واثنان حين يضيق** (قِيس ١٥/١٢: «المستحقّات» تُقصّ وشارةُ «٦ أيام» تركب الأيقونة بعرض ٣٢٠ وبالخطّ ١٣٠٪) —
+   أدنى عرضٍ للبلاطة ٦٫٥em فيتبع خطَّ الهاتف، ولا يزيد العددُ على ثلاثة (ثلثُ السطر) في التابلت */
 .t2-hm-tiles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(6.5em, calc((100% - 21px) / 3)), 1fr));
   gap: 10px;
   margin: 8px var(--hm-gutter, 14px) 0;
 }
@@ -499,7 +501,7 @@
   text-align: start;
 }
 button.t2-hm-tile { cursor: pointer; }
-.t2-hm-tile-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.t2-hm-tile-top { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-start; justify-content: space-between; }
 .t2-hm-tile-icon {
   position: relative;
   display: flex;
