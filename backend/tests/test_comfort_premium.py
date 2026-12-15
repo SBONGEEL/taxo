@@ -146,6 +146,16 @@ async def test_the_panel_sets_it_with_audit_and_the_rider_sees_it_before_orderin
     raised = await _estimate(client, rider, "comfort")
     assert base < raised <= base * D("1.5") + D("0.005")
 
+    # **ومثالُ الأجرة في اللوحة يحسب بالأرقام المشتقّة نفسِها** — فتح العدّاد في سطره = فتحُ الاقتصاديّ × 1.5
+    example = await client.post(
+        "/admin/settings/pricing/example",
+        headers=admin_headers,
+        json={"country_code": "JO", "vehicle_category": "comfort", "distance_km": "5", "duration_min": "10"},
+    )
+    assert example.status_code == 200, example.text
+    base_line = next(line for line in example.json()["lines"] if line["kind"] == "base")
+    assert D(base_line["amount"]) == pricing.round_money(economy.base_fare * D("1.5"), "JOD")
+
     async with session_factory() as session:
         logged = await session.scalar(
             select(AdminAuditLog)

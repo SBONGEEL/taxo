@@ -92,7 +92,7 @@ from app.schemas.broadcast import (
     BroadcastSettingsOut,
     BroadcastSettingsUpdate,
 )
-from app.services.pricing import ECONOMY, as_money
+from app.services.pricing import ECONOMY, as_money, premium_rule
 from app.services.providers.credentials import provider_is_active
 
 router = APIRouter(prefix="/admin/settings", tags=["admin"])
@@ -269,12 +269,27 @@ async def pricing_example(
     if payload.draft is not None:
         values.update(payload.draft.model_dump(exclude_none=True))
     # **أعمدةُ الليل فارغةٌ بحقّ** (ترحيلة ٠٢٣٠: فراغُها «لا ليل») — فلا تُعدّ ناقصة، والمثالُ مثالُ النهار
-    missing = [name for name in _RULE_FIELDS if values.get(name) is None and not name.startswith("night_")]
+    # **ونسبةُ «أغلى من الاقتصادي» فارغةٌ بحقّ** (ترحيلة ٠٢٣١: فراغُها «بأرقام الفئة نفسِها») — فلا تُعدّ ناقصة
+    missing = [
+        name
+        for name in _RULE_FIELDS
+        if values.get(name) is None and not name.startswith("night_") and name != "economy_premium_percent"
+    ]
     if missing:
         raise InvalidInput("لا تسعيرةَ محفوظةً لهذه الفئة — اكتب الحقولَ أوّلاً ليُحسب المثال", fields=missing)
     rule = PricingRule(
         country_code=payload.country_code, vehicle_category=payload.vehicle_category, **values
     )
+    # **والمثالُ بالأرقام التي يدفعها الراكبُ فعلاً** — فئةٌ عليها نسبةٌ تُشتقّ من الاقتصاديّ كما في `pricing.get_rule`
+    if payload.vehicle_category != ECONOMY and values.get("economy_premium_percent") is not None:
+        economy = await session.scalar(
+            select(PricingRule).where(
+                PricingRule.country_code == payload.country_code,
+                PricingRule.vehicle_category == ECONOMY,
+            )
+        )
+        if economy is not None:
+            rule = premium_rule(rule, economy, Decimal(values["economy_premium_percent"]))
     result = pricing_example_service.example(
         rule,
         distance_km=payload.distance_km,
