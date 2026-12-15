@@ -82,7 +82,7 @@ final class TaxoChannels {
     static final String GENERAL_BEEP = "taxo.general.beep";
 
     /**
-     * <b>قناةُ «بيب بيب… TAXO» القصير</b> ({@code taxo_beep_short}، ١٫١ ث قُصّ من الملفّ الرسميّ بلا تغيير) — <b>على مجرى الإشعارات</b>
+     * <b>قناةُ «بيب بيب… TAXO» القصير</b> ({@code taxo_z_beep_short}، ١٫١ ث قُصّ من الملفّ الرسميّ بلا تغيير) — <b>على مجرى الإشعارات</b>
      * فتسكت حيث يسكت الهاتف <b>وتهتزّ حيث يهتزّ</b> (الاهتزازُ مشغَّلٌ فيها)، وما غيّره صاحبُ الهاتف في إعدادات القناة يبقى له.
      * <b>والقنواتُ القديمةُ تبقى</b> لمن اختار نغمةً أخرى بنفسه.
      */
@@ -92,7 +92,7 @@ final class TaxoChannels {
         NotificationChannel channel = new NotificationChannel(id, base + " · صوت TAXO", importance);
         channel.enableVibration(true);
         channel.setVibrationPattern(new long[] {0, 250, 150, 250});
-        channel.setSound(sound(context, R.raw.taxo_beep_short), new AudioAttributes.Builder()
+        channel.setSound(sound(context, R.raw.taxo_z_beep_short), new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build());
@@ -111,9 +111,16 @@ final class TaxoChannels {
         }
     }
 
-    /** عنوانُ صوتٍ من {@code res/raw} — <b>باسم الحزمة المثبَّتة</b> (حزمةُ التجربة {@code .test}). */
+    /**
+     * عنوانُ صوتٍ من {@code res/raw} — <b>باسم الحزمة المثبَّتة</b> (حزمةُ التجربة {@code .test}) <b>وباسم الملفّ لا رقمه</b>.
+     *
+     * <p><b>⚠ لمَ الاسم</b> (قِيس على S21 في ١٥/١٢): القناةُ تحفظ العنوانَ يومَ تُنشأ ولا يتغيّر بعدها، <b>والرقمُ يُعطى للملفّات بترتيبها
+     * الأبجديّ</b> — فملفٌّ جديدٌ في الوسط يزيح أرقامَ ما بعده، فترنّ قناةٌ قديمةٌ على هاتفٍ محدَّثٍ بملفٍّ آخر (رنّت قناةُ المكالمات بالبيب
+     * القصير). <b>فالقنواتُ الجديدةُ بالاسم</b>، <b>والقديمةُ المحفوظةُ بالرقم تبقى صحيحةً ما دام كلُّ ملفٍّ جديدٍ في {@code res/raw}
+     * يُسمّى ليقع آخرَ الترتيب</b> ({@code taxo_z_…}) — ولا يُعاد تسميةُ ملفٍّ قائمٍ ولا يُحذف.
+     */
     static Uri sound(Context context, int raw) {
-        return Uri.parse("android.resource://" + context.getPackageName() + "/" + raw);
+        return Uri.parse("android.resource://" + context.getPackageName() + "/raw/" + context.getResources().getResourceEntryName(raw));
     }
 
     private static void create(Context context, NotificationManager manager,
