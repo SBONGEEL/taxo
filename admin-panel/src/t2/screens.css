@@ -1093,6 +1093,25 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
   .ad-veh-edit-grid > :last-child { grid-column: 1 / -1; }
 }
 
+/* **موعدُ دفع الخادم** (أمرُ المالك ١٥/١٢ الثاني، ٦ — لوحةُ KubDnocB7omqKhfhhWP6J2): للمالك وحدَه؛ الحالُ في الشارة والإطار */
+.ad-srv-card { display: grid; gap: 16px; }
+.ad-srv { display: flex; flex-direction: column; gap: 12px; }
+.ad-srv .ad-qn-head { flex-wrap: wrap; }
+.ad-srv .ad-qn-hint { margin: 0; }
+.ad-srv-pill { flex: none; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--t2-success-soft); color: var(--t2-success); }
+.ad-srv-soon .ad-srv-pill { background: var(--t2-warning-soft); color: var(--t2-warning); }
+.ad-srv-late .ad-srv-pill { background: var(--t2-danger-soft); color: var(--t2-danger); }
+.ad-srv-date { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--t2-sunken, var(--t2-bg)); border: 1px solid var(--t2-line); }
+.ad-srv-soon .ad-srv-date { border-color: var(--t2-warning-line, var(--t2-warning)); }
+.ad-srv-late .ad-srv-date { border-color: var(--t2-danger); }
+.ad-srv-label { font-size: 12.5px; font-weight: 600; color: var(--t2-muted); }
+.ad-srv-day { font-size: 24px; font-weight: 700; color: var(--t2-text); text-align: start; font-variant-numeric: tabular-nums; }
+.ad-srv-note { font-size: 13px; line-height: 1.5; color: var(--t2-muted); }
+.ad-srv-soon .ad-srv-note { color: var(--t2-warning); }
+.ad-srv-late .ad-srv-note { color: var(--t2-danger); }
+.ad-srv-edit { display: flex; gap: 8px; }
+.ad-srv-input { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--t2-line); background: var(--t2-surface); color: var(--t2-text); font: inherit; font-size: 14px; color-scheme: light dark; }
+
 /* **«إرسال إشعار» من الرئيسيّة** (§١٤٣) — بطاقةٌ بسطرٍ واحدٍ وزرّ، والحوارُ عمودٌ واحدٌ على الهاتف */
 .ad-qn-head { display: flex; align-items: center; gap: 12px; }
 .ad-qn-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--t2-accent-soft); color: var(--t2-accent-text); flex: none; }

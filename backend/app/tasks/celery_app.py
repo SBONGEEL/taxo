@@ -93,6 +93,7 @@ celery_app = Celery(
         "app.tasks.surcharges",
         "app.tasks.savings",
         "app.tasks.rider_packages",
+        "app.tasks.server_billing",
         "app.tasks.pickup_spots",
         "app.tasks.driver_goals",
         "app.tasks.points_launch",
@@ -219,6 +220,11 @@ celery_app.conf.update(
         "rider-packages-week-losses": {
             "task": "app.tasks.rider_packages.week_losses",
             "schedule": crontab(day_of_week="sat", hour=6, minute=15),
+        },
+        # **موعدُ دفع الخادم** (أمرُ المالك ١٥/١٢ الثاني، ٦) — 06:00 UTC = 09:00 عمّان، مرّةً في اليوم
+        "server-billing-check": {
+            "task": "app.tasks.server_billing.check",
+            "schedule": crontab(hour=6, minute=0),
         },
         "founder-anniversary": {
             "task": "app.tasks.founders.anniversary",

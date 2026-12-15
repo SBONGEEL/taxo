@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.routers import (
     admin_founders,
+    admin_server_billing,
     admin_notification_templates,
     public_notification_images,
     admin_founder_cards,
@@ -312,6 +313,7 @@ api_router.include_router(site_stats.router)
 api_router.include_router(founders.router)
 api_router.include_router(founder_me.router)
 api_router.include_router(admin_founders.router)
+api_router.include_router(admin_server_billing.router)
 api_router.include_router(admin_notification_templates.router)
 api_router.include_router(public_notification_images.router)
 api_router.include_router(admin_founder_cards.router)

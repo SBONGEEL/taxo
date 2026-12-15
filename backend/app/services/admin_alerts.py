@@ -137,6 +137,9 @@ _KINDS: tuple[AlertKind, ...] = (
     AlertKind("debt_cap_reached", "money", "problem", "كابتنٌ بلغ سقفَ الدَّين", "كباتن بلغوا سقفَ الدَّين"),
     # **باقةُ كيلومتراتٍ خسرت فعلاً في أسبوع** (أمرُ المالك ١٤/١٢ مساءً، البند ٢) — ما قبضه الكباتنُ عن رحلاتها فوق قيمة ما حُسم منها
     AlertKind("package_loss", "money", "problem", "باقةٌ خسرت هذا الأسبوع", "باقاتٌ خسرت هذا الأسبوع", window=0),
+    # **موعدُ دفع الخادم** (أمرُ المالك ١٥/١٢ الثاني، ٦، `services/server_billing.py`) — قبل ٧ و٣ ثمّ كلَّ يومٍ من يومٍ قبله حتى «دفعتُ»؛
+    # **للمالك وحدَه** (لا في `WORK`)، بلا نافذة جمع
+    AlertKind("server_payment_due", "money", "problem", "موعدُ دفع الخادم قريب", "تذكيراتُ دفع الخادم", window=0),
     AlertKind("ride_requested", "rides", "ride", "طلبُ رحلة", "طلبات رحلة", window=120),
     AlertKind("ride_accepted", "rides", "ride", "رحلةٌ قُبلت", "رحلات قُبلت", window=120),
     AlertKind("ride_completed", "rides", "ride", "رحلةٌ اكتملت", "رحلات اكتملت", window=120),

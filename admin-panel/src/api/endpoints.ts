@@ -3608,6 +3608,21 @@ export const getNavBars = (country: CountryCode) => api.get<import("@/api/types"
 export const saveNavBar = (country: CountryCode, app: import("@/api/types").NavBarApp, items: string[]) =>
   api.put<import("@/api/types").NavBars>(`/admin/nav-bars/${country}/${app}`, { items });
 
+// ── موعدُ دفع الخادم (أمرُ المالك ٢٠٢٦-١٢-١٥ الثاني، ٦) — للمالك وحدَه، والكتابةُ بقيد تدقيق؛ لا دفعَ من هنا
+export interface ServerBilling {
+  provider: string;
+  label: string;
+  paid_until: string | null;
+  days_left: number | null;
+  confirmed_at: string | null;
+  confirmed_by_name: string | null;
+  alert_days: number[];
+}
+export const getServerBilling = () => api.get<ServerBilling[]>("/admin/server-billing");
+export const saveServerPaidUntil = (provider: string, paidUntil: string | null) =>
+  api.put<ServerBilling>(`/admin/server-billing/${provider}`, { paid_until: paidUntil });
+export const confirmServerPaid = (provider: string) => api.post<ServerBilling>(`/admin/server-billing/${provider}/confirm`, {});
+
 // ── وضعُ الثلج في الافتتاحيّة (قرارُ المالك ٢٠٢٦-١٢-١٠ مساءً) — مطفأٌ افتراضاً، والكتابةُ `settings.write` وبقيد تدقيق
 export const getSnow = () => api.get<import("@/api/types").SnowSetting>("/admin/seasonal/snow");
 

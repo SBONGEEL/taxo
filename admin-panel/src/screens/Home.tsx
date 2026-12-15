@@ -27,6 +27,7 @@ import { LiveMapView, useLiveHeatState } from "@/components/LiveMapView";
 import { useLiveMapPoll } from "@/lib/live-map";
 import { LIVE_MAP_VIEW, useHolds } from "@/lib/permissions";
 import { QuickNotifyCard } from "@/components/QuickNotify";
+import { ServerBillingCard } from "@/components/ServerBillingCard";
 import { useCountry } from "@/lib/country";
 import { digits } from "@/lib/utils";
 import { Icon } from "@/taxo2";
@@ -174,6 +175,9 @@ export function HomeScreen() {
 
           {/* **«إرسال إشعار»** (أمرُ ٠٨/١٢ الثالث/٣) — لمن يرى الحملات وحدَه، والبابُ بابُها */}
           {can("/campaigns") ? <QuickNotifyCard /> : null}
+
+          {/* **موعدُ دفع الخادم** (أمرُ المالك ١٥/١٢ الثاني، ٦) — للمالك وحدَه، تُخفي نفسَها لغيره */}
+          <ServerBillingCard />
 
           <section className="ad-home-box" aria-labelledby="home-attention" data-testid="home-attention">
             <h2 id="home-attention" className="ad-home-box-title">
