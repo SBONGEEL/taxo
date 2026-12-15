@@ -31,10 +31,13 @@ const WHO: { key: Who; label: string; audience: CampaignAudience }[] = [
 ];
 
 const PRESETS = [
-  { key: "missing_documents", label: "وثائقُ ناقصة", captainsOnly: true },
-  { key: "waiting_review", label: "بانتظار المراجعة", captainsOnly: true },
-  { key: "approved", label: "معتمدون", captainsOnly: true },
-  { key: "inactive_7d", label: `غائبون ${digits("7")} أيّام`, captainsOnly: false },
+  { key: "missing_documents", label: "وثائقُ ناقصة", captainsOnly: true, ridersOnly: false },
+  { key: "waiting_review", label: "بانتظار المراجعة", captainsOnly: true, ridersOnly: false },
+  { key: "approved", label: "معتمدون", captainsOnly: true, ridersOnly: false },
+  { key: "inactive_7d", label: `غائبون ${digits("7")} أيّام`, captainsOnly: false, ridersOnly: false },
+  // **جاهزا الركّاب** (أمرُ المالك ١٥/١٢، ٤ — لوحةُ قوالب الركّاب): غائبون ٣٠ يوماً، ومشتركو الباقات
+  { key: "inactive_30d", label: `غائبون ${digits("30")} يوماً`, captainsOnly: false, ridersOnly: false },
+  { key: "package_holders", label: "مشتركو الباقات", captainsOnly: false, ridersOnly: true },
 ] as const;
 type QuickPreset = (typeof PRESETS)[number]["key"];
 
@@ -47,6 +50,11 @@ const LINKS: { to: string; label: string; apps: Who[] }[] = [
   { to: "/subscription", label: "الاشتراك", apps: ["captains"] },
   { to: "/register/documents", label: "الوثائق", apps: ["captains"] },
   { to: "/account/vehicle", label: "المركبة", apps: ["captains"] },
+  { to: "/rate", label: "قيّم التطبيق", apps: ["captains", "riders"] },
+  // **قوالبُ الركّاب** (١٥/١٢، ٤)
+  { to: "/packages", label: "الباقات", apps: ["riders"] },
+  { to: "/", label: "طلبُ مشوار", apps: ["riders"] },
+  { to: "/rides", label: "رحلاتي", apps: ["riders"] },
 ];
 
 const WHO_TEXT: Record<Who, string> = { captains: "كابتن", riders: "راكب", all: "مستخدم" };
@@ -137,7 +145,8 @@ function QuickNotifyForm({ onClose, onSent }: { onClose: () => void; onSent: (me
   const audience = WHO.find((row) => row.key === who)!.audience;
   // **«الكلّ» يحتاج دولة** (الخادمُ يرفضه بلاها)؛ والكباتنُ والركّابُ يقبلون «كلَّ الدول»
   const countryCode = country || null;
-  const presetOk = !preset || !PRESETS.find((row) => row.key === preset)?.captainsOnly || who !== "riders";
+  const presetRow = PRESETS.find((row) => row.key === preset);
+  const presetOk = !preset || !((presetRow?.captainsOnly && who === "riders") || (presetRow?.ridersOnly && who === "captains"));
   // **المدينةُ للجمهورين** (أمرُ المالك ١٠/١٢ الثالث/أ/٢-د): مدينةُ الكابتن في صفّه ومدينةُ الراكب في حسابه
   const cityOk = true;
   const filter = useMemo(
@@ -302,7 +311,7 @@ function QuickNotifyForm({ onClose, onSent }: { onClose: () => void; onSent: (me
               الكلّ
             </button>
             {PRESETS.map((row) => {
-              const off = row.captainsOnly && who === "riders";
+              const off = (row.captainsOnly && who === "riders") || (row.ridersOnly && who === "captains");
               return (
                 <button
                   key={row.key}

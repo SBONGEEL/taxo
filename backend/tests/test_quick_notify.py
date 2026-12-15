@@ -47,6 +47,16 @@ async def test_live_count_follows_audience_and_ready_filters(
         "/admin/campaigns/audience-count", json={"audience": "all_riders", "audience_filter": {"preset": "approved"}}, headers=admin_headers
     )
     assert refused.status_code == 422
+    # **جاهزا الركّاب** (١٥/١٢، ٤): غائبٌ ٣٠ يوماً للدورين، و«مشتركو الباقات» — لا باقةَ بعد ⇒ صفر، وللكباتن وحدَهم يُرفض
+    assert await _count(client, admin_headers, audience="all_riders", audience_filter={"preset": "inactive_30d"}) == 1
+    assert await _count(client, admin_headers, audience="all_riders", audience_filter={"preset": "package_holders"}) == 0
+    assert await _count(client, admin_headers, audience="by_country", country_code="JO", audience_filter={"preset": "package_holders"}) == 0
+    captains_only = await client.post(
+        "/admin/campaigns/audience-count",
+        json={"audience": "all_drivers", "audience_filter": {"preset": "package_holders"}},
+        headers=admin_headers,
+    )
+    assert captains_only.status_code == 422
 
 
 async def test_link_is_validated_and_travels_in_the_push(client: AsyncClient, session_factory, admin_headers: dict) -> None:

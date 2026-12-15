@@ -36,6 +36,11 @@ const LINKS: { to: string; label: string; roles: TemplateRole[] }[] = [
   { to: "/subscription", label: "الاشتراك", roles: ["captain"] },
   { to: "/register/documents", label: "الوثائق", roles: ["captain"] },
   { to: "/account/vehicle", label: "المركبة", roles: ["captain"] },
+  { to: "/rate", label: "قيّم التطبيق", roles: ["captain", "rider"] },
+  // **قوالبُ الركّاب** (أمرُ المالك ١٥/١٢، ٤)
+  { to: "/packages", label: "الباقات", roles: ["rider"] },
+  { to: "/", label: "طلبُ مشوار", roles: ["rider"] },
+  { to: "/rides", label: "رحلاتي", roles: ["rider"] },
 ];
 const ROLE_LABEL: Record<TemplateRole, string> = { captain: "للكابتن", rider: "للراكب" };
 

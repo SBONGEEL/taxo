@@ -80,6 +80,10 @@ LINKS: dict[str, tuple[str, frozenset[str]]] = {
     "/account/vehicle": ("المركبة", frozenset({"captain"})),
     # **«تقييمك يهمّنا»** (SPEC §١٦٢/٧): النقرُ يفتح التطبيقَ وبطاقةَ تقييم Google داخلَه — لا صفحةَ متجر، ولا شيءَ إن كان مطفأً
     "/rate": ("قيّم التطبيق", frozenset({"rider", "captain"})),
+    # **قوالبُ الركّاب** (أمرُ المالك ١٥/١٢، ٤): الباقات، وطلبُ مشوار (الرئيسيّة)، ورحلاتي (الأمانُ والتقييمُ من الرحلة نفسِها)
+    "/packages": ("الباقات", frozenset({"rider"})),
+    "/": ("طلبُ مشوار", frozenset({"rider"})),
+    "/rides": ("رحلاتي", frozenset({"rider"})),
 }
 #: **موضعٌ فارغٌ في قالب** (`{نسبة الخصم}`) — **لا يُرسل إشعارٌ وفيه موضعٌ لم يُملأ** (أمرُ المالك ١٠/١٢ الثالث/ب/٥)
 PLACEHOLDER = re.compile(r"\{[^{}\n]{1,40}\}")
@@ -103,9 +107,23 @@ def check_image(image_id: uuid.UUID | None) -> uuid.UUID | None:
     return image_id
 
 
-#: **المرشِّحاتُ الجاهزة** — كلُّها للكباتن إلا الغياب
-PRESETS = ("missing_documents", "waiting_review", "approved", "inactive_7d")
+#: **المرشِّحاتُ الجاهزة** — ثلاثةٌ للكباتن، والغيابُ للدورين، و«مشتركو الباقات» للركّاب (أمرُ المالك ١٥/١٢، ٤)
+PRESETS = ("missing_documents", "waiting_review", "approved", "inactive_7d", "inactive_30d", "package_holders")
 CAPTAIN_PRESETS = ("missing_documents", "waiting_review", "approved")
+RIDER_PRESETS = ("package_holders",)
+
+
+def _package_holders():
+    """**مشتركو الباقات**: راكبٌ له باقةٌ قائمةٌ لم تُغلق ولم تنقضِ — بلا باقات التجربة."""
+    from app.models.rider_package import RiderPackage
+
+    now = datetime.now(UTC)
+    return select(RiderPackage.rider_id).where(
+        RiderPackage.closed_at.is_(None),
+        RiderPackage.starts_at <= now,
+        RiderPackage.expires_at > now,
+        RiderPackage.is_test.is_(False),
+    )
 
 
 def roles_of(audience: CampaignAudience) -> tuple[str, ...]:
@@ -131,14 +149,19 @@ def quick_clause(audience: CampaignAudience, raw: dict):
         if role == "rider" and preset in CAPTAIN_PRESETS:
             # **الراكبُ لا وثائقَ له** — فالجاهزُ الخاصُّ بالكباتن يُخرجه من الجمهور «الكلّ» لا يُدخله كلَّه
             continue
+        if role == "captain" and preset in RIDER_PRESETS:
+            continue
         f = audience_service.AudienceFilter(
             role="driver" if role == "captain" else "rider",
             city_ids=city_ids,
             documents={"missing_documents": "incomplete", "waiting_review": "pending_review"}.get(preset),
             driver_status=[DriverStatus.APPROVED] if preset == "approved" else [],
-            inactive_for_days=7 if preset == "inactive_7d" else None,
+            inactive_for_days={"inactive_7d": 7, "inactive_30d": 30}.get(preset),
         )
-        clauses.append(User.id.in_(audience_service.statement(f)))
+        clause = User.id.in_(audience_service.statement(f))
+        if preset == "package_holders":
+            clause = clause & User.id.in_(_package_holders())
+        clauses.append(clause)
     if not clauses:
         return User.id.is_(None)
     return or_(*clauses)
@@ -156,6 +179,8 @@ def check_quick(audience: CampaignAudience, raw: dict | None, link: str | None) 
             raise InvalidInput("مرشِّحٌ غيرُ معروف")
         if "captain" not in roles and preset in CAPTAIN_PRESETS:
             raise InvalidInput("هذا المرشِّحُ للكباتن — اختر «الكباتن» أو «الكلّ»")
+        if "rider" not in roles and preset in RIDER_PRESETS:
+            raise InvalidInput("هذا المرشِّحُ للركّاب — اختر «الركّاب» أو «الكلّ»")
         cleaned = {key: value for key, value in (("preset", preset), ("city_ids", city_ids)) if value} or None
     if link:
         entry = LINKS.get(link)

@@ -31,14 +31,19 @@ async def _jo(client: AsyncClient, headers: dict) -> list[dict]:
 async def test_jordan_is_seeded_once_with_separate_roles_and_no_ya_captain(client: AsyncClient, admin_headers: dict) -> None:
     topics = await _jo(client, admin_headers)
     names = [topic["name_ar"] for topic in topics]
-    assert names[:3] == ["الترحيب", "تجنيد الكباتن", "المؤسِّسون"] and "العروض" in names and "تقييم التطبيق" in names and len(names) == 11
+    assert names[:3] == ["الترحيب", "تجنيد الكباتن", "المؤسِّسون"] and "العروض" in names and "تقييم التطبيق" in names and len(names) == 16
+    # **ومواضيعُ الركّاب** (١٥/١٢، ٤) بعدها
+    assert names[11:] == ["الباقات", "تذكيرٌ بعد غياب", "الطقس", "تقييم الرحلة", "الدعوات"]
     templates = [row for topic in topics for row in topic["templates"]]
     assert {row["role"] for row in templates} == {"captain", "rider"}
     assert not any("يا كبتن" in row["title"] + row["body"] or "يا كابتن" in row["title"] + row["body"] for row in templates)
     offers = next(topic for topic in topics if topic["name_ar"] == "العروض")["templates"]
     assert all("{" in row["title"] + row["body"] for row in offers)
-    # **دولةٌ بلا بذرةٍ تبدأ فارغة**
-    assert (await client.get("/admin/notification-templates", params={"country": "LY"}, headers=admin_headers)).json() == []
+    # **ليبيا والجزائر بقوالب الركّاب وحدَها، بلهجتيهما** (١٥/١٢، ٤)
+    for code in ("LY", "DZ"):
+        other = (await client.get("/admin/notification-templates", params={"country": code}, headers=admin_headers)).json()
+        rows = [row for topic in other for row in topic["templates"]]
+        assert len(other) == 9 and rows and {row["role"] for row in rows} == {"rider"}
 
     # **وما حُذف لا يعود** — القراءةُ الثانيةُ لا تبذر ثانيةً
     support = next(topic for topic in topics if topic["name_ar"] == "الدعم")
@@ -46,7 +51,31 @@ async def test_jordan_is_seeded_once_with_separate_roles_and_no_ya_captain(clien
         assert (await client.delete(f"/admin/notification-templates/{row['id']}", headers=admin_headers)).status_code == 204
     assert (await client.delete(f"/admin/notification-templates/topics/{support['id']}", headers=admin_headers)).status_code == 204
     again = await _jo(client, admin_headers)
-    assert "الدعم" not in [topic["name_ar"] for topic in again] and len(again) == 10
+    assert "الدعم" not in [topic["name_ar"] for topic in again] and len(again) == 15
+
+
+def test_the_rider_templates_cover_every_kind_with_a_screen_and_the_migration_matches() -> None:
+    """**كلُّ نوعٍ في لوحة قوالب الركّاب له قالبٌ في كلِّ دولة**، والزرُّ شاشةٌ في تطبيق الراكب (`campaigns.LINKS`)، **ونصوصُ
+    الترحيلة 0232 هي البذرةُ حرفاً** — فالإنتاجُ المبذورُ والدولةُ الجديدةُ يريان القالبَ نفسَه."""
+    import importlib.util
+    from pathlib import Path
+
+    from app.services.campaigns import LINKS
+    from app.services.notification_template_seed import RIDER_DZ, RIDER_JO, RIDER_LY
+
+    path = next(Path(__file__).resolve().parents[1].glob("alembic/versions/0232_*.py"))
+    spec = importlib.util.spec_from_file_location("m0232", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.RIDER_JO == RIDER_JO
+    for seed in (RIDER_LY, RIDER_DZ):
+        names = {topic for topic, _ in seed}
+        assert {"الترحيب", "الباقات", "العروض", "تذكيرٌ بعد غياب", "السلامة", "الطقس", "تقييم الرحلة", "الدعوات", "تحديثات التطبيق"} <= names
+    for seed in (RIDER_JO, RIDER_LY, RIDER_DZ):
+        for _topic, items in seed:
+            for title, body, link in items:
+                assert len(title) <= 120 and len(body) <= 500 and "يا كابتن" not in body
+                assert link is None or "rider" in LINKS[link][1]
 
 
 async def test_admin_manages_topics_and_templates_and_every_change_is_audited(

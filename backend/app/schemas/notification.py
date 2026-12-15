@@ -18,7 +18,7 @@ class QuickFilter(BaseModel):
     """**مرشِّحاتُ «إرسال إشعار» الجاهزة** (§١٤٣) — المدينةُ للكباتن، وواحدٌ من أربعةٍ جاهزة."""
 
     city_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
-    preset: Literal["missing_documents", "waiting_review", "approved", "inactive_7d"] | None = None
+    preset: Literal["missing_documents", "waiting_review", "approved", "inactive_7d", "inactive_30d", "package_holders"] | None = None
 
 
 class CampaignCreate(BaseModel):
