@@ -110,9 +110,16 @@ async def create_account(
             if age < floor:
                 raise InvalidInput("عمرك أقلُّ من الحدِّ الأدنى لعمر الكابتن في هذه الدولة", field="date_of_birth")
 
+    # **حسابُ تجربةٍ أُعلن رقمُه قبل التسجيل يولد موسوماً** (`services/test_signup.py`، أمرُ المالك ٢٠٢٦-١٢-١٥) — في المعاملة نفسِها،
+    # فإشعارُ «كابتنٌ جديد» يقرؤه موسوماً ولا يُدفع إلى هاتف موظّف
+    from app.services import test_signup
+
+    is_test = await test_signup.announced(get_redis_client(), phone)
+
     user = User(
         phone=phone,
         account_kind=account_kind,
+        is_test=is_test,
         name=data.name.strip(),
         # **لغةُ التطبيق الذي سجّل منه** (SPEC §٧٣-هـ المرحلة ٥) — من رأس الطلب
         language=current_language(),
@@ -147,6 +154,8 @@ async def create_account(
 
     session.add(user)
     await session.flush()
+    if is_test:
+        await test_signup.consume(get_redis_client(), phone)
 
     # `getattr`: **التسجيلُ بالبريد بلا مدينة** (`EmailRegisterRequest`) — وقراءتُها مباشرةً أسقطت ستّةَ اختباراتٍ في CI (٢٠٢٦-١٢-٠٧)
     rider_city_id = getattr(data, "city_id", None)
