@@ -104,11 +104,21 @@ OFFER_V3 = "taxo.offer.v3"
 CHANNELS_V7 = 7
 BEEP = "beep"
 
+#: **المجموعةُ الثامنة: كلُّ مستخدمٍ يسمع النغمةَ التي اختارها** (أمرُ المالك ٢٠٢٦-١٢-١٥ الثاني، ٣). **العلّةُ مقيسة على S21**: قناةُ أندرويد
+#: تحفظ صوتَها يومَ تُنشأ ولا يتغيّر، وقنواتُ النغمات (`taxo.ended.s1_2`) والمكالمة حفظته **برقم المورد** — والأرقامُ بترتيب أسماء الملفّات،
+#: فإضافتا ١٧/١١ و٢٦/١١ أزاحتاها: هاتفٌ أنشأها قبلهما يعزف ملفّاً آخر. **فالحزمةُ الثامنة تُنشئ قنواتٍ جديدةَ المعرّف بعنوانٍ بالاسم**:
+#: `<الحدث>.tone.<النغمة>` (و`taxo.call.v2` ترسم عليها خدمةُ المكالمة بنفسها) — **وإليها تُرسل النغمةُ المختارةُ لمن بلّغ بالثامنة**.
+#: والاهتزازُ بلا صوت فقناتُه كما هي، والافتراضيُّ `beep` كما في السابعة
+CHANNELS_V8 = 8
+NAMED_TONE = "tone"
+
 
 def level_of(push_channels: int | None) -> int:
     """المجموعةُ التي يُرسَل بها — **ما دون الثانية أقدمُ كلُّه**، فلا يُخترع لها وسط. **وما فوق الرابعة رابعةٌ**
     حتى تُعرَّف خامسة: حزمةٌ أحدثُ من هذا الخادم تحمل ما تحمله الرابعةُ على الأقلّ."""
     value = push_channels or 0
+    if value >= CHANNELS_V8:
+        return CHANNELS_V8
     if value >= CHANNELS_V7:
         return CHANNELS_V7
     if value >= CHANNELS_V6:
@@ -122,9 +132,9 @@ def level_of(push_channels: int | None) -> int:
     return CHANNELS_V2 if value >= CHANNELS_V2 else 0
 
 
-def toned(message: PushMessage, tone: str | None) -> PushMessage:
+def toned(message: PushMessage, tone: str | None, named: bool = False) -> PushMessage:
     """**قناةُ النغمة المختارة** — لرسالةٍ شُكّلت للمجموعة الرابعة. **`None` (المفتاحُ مطفأ) وغيرُ المعروف وما لا نغمةَ لقناته: كما هي حرفاً**،
-    و«الافتراضيّ» قناةُ `NEW_DEFAULT`."""
+    و«الافتراضيّ» قناةُ `NEW_DEFAULT`. **و`named` (الثامنة)**: النغمةُ ذاتُ الصوت إلى قناتها بالاسم `<القناة>.tone.<النغمة>`."""
     channel = message.android_channel_id
     if tone == DEFAULT_TONE:
         tone = NEW_DEFAULT
@@ -135,6 +145,8 @@ def toned(message: PushMessage, tone: str | None) -> PushMessage:
         return replace(message, android_channel_id=f"{channel}.{BEEP}")
     if not tone or tone not in CHANNEL_TONES or channel not in TONED_CHANNELS:
         return message
+    if named and tone not in ("vibrate", NEW_DEFAULT) and channel != OFFER_V2:
+        return replace(message, android_channel_id=f"{channel}.{NAMED_TONE}.{tone}")
     return replace(message, android_channel_id=f"{channel}.{tone}")
 
 
@@ -173,8 +185,9 @@ def for_level(message: PushMessage, level: int, tone: str | None = None, rich: b
     shaped = replace(message, android_channel_id=EVENT_CHANNELS_V2.get(kind))
     # **الغنيُّ للخامسة ومفتاحِها وحدهما** (§١٠٣/12): بياناتٌ ترسمها `RideNotice` **على قناة النغمة نفسِها** (`channel`) —
     # فالصوتُ لا يتغيّر، ويُضاف الوجهُ واللوحةُ والزرّان. **وبلا ما يُرسم به** (`native_data` فارغ) يبقى إشعاراً يرسمه النظام
+    named = level >= CHANNELS_V8
     if rich and level >= CHANNELS_V5 and kind in RICH_KINDS and message.native_data:
-        toned_message = toned(shaped, tone)
+        toned_message = toned(shaped, tone, named)
         tray = {"title": message.title, "body": message.body}
         channel = {"channel": toned_message.android_channel_id} if toned_message.android_channel_id else {}
         return replace(
@@ -183,4 +196,4 @@ def for_level(message: PushMessage, level: int, tone: str | None = None, rich: b
             data_only=True,
         )
     # **النغمةُ للرابعة وحدَها** — حزمةٌ أقدمُ لا تحمل قناةَ النغمة، وقناةٌ غائبةٌ تُسقط الطلبَ إلى الاحتياطية همساً
-    return toned(shaped, tone) if level >= CHANNELS_V4 else shaped
+    return toned(shaped, tone, named) if level >= CHANNELS_V4 else shaped

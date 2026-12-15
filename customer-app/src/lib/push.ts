@@ -98,6 +98,9 @@ const TONE_CHANNEL = "taxo.ended.s1_1";
 const RICH_CHANNEL = "taxo.ride.live";
 /** **شاهدُ المجموعة السابعة** (أمرُ المالك ١٥/١٢، ٣) — العامُّ بـ«بيب بيب… TAXO» القصير (`TaxoChannels.java → GENERAL_BEEP`) */
 const BEEP_CHANNEL = "taxo.general.beep";
+/** **شاهدُ المجموعة الثامنة** (أمرُ المالك ١٥/١٢ الثاني، ٣) — قنواتُ النغمة المختارة والمكالمة **بعنوانِ صوتٍ بالاسم** (`TaxoChannels.java
+ *  → TONE_WITNESS`، آخرُ ما يُنشأ): القديمةُ حفظت رقمَ الملفّ فانزاح، فيسمع صاحبُ النغمة ملفّاً آخر */
+const NAMED_TONE_CHANNEL = "taxo.payment.tone.s1_3";
 
 /** **ما أجاب به `channelSet` آخرَ مرّة** — وهو ما يُرسَل مع رمز الجهاز (`session.tsx`). */
 let reported: number | undefined;
@@ -118,7 +121,9 @@ export async function channelSet(): Promise<number | undefined> {
     reported = present.has(TONE_CHANNEL)
       ? present.has(RICH_CHANNEL)
         ? present.has(BEEP_CHANNEL)
-          ? 7
+          ? present.has(NAMED_TONE_CHANNEL)
+            ? 8
+            : 7
           : 5
         : 4
       : present.has(CALL_CHANNEL)

@@ -167,7 +167,8 @@ public final class CallAlert {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                ? new Notification.Builder(context, TaxoChannels.CALL)
+                // **قناةُ المكالمة بالاسم** (المجموعةُ الثامنة): {@code taxo.call} القديمةُ قد تعزف ملفّاً انزاح رقمُه
+                ? new Notification.Builder(context, TaxoChannels.CALL_V2)
                 : new Notification.Builder(context);
         builder.setContentTitle(textOr(data.get("title"), FALLBACK_TITLE))
                 .setContentText(textOr(data.get("body"), FALLBACK_BODY))

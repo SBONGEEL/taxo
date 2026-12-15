@@ -64,6 +64,31 @@ final class TaxoChannels {
         createBeep(context, manager, ENDED + BEEP, "انتهاء الرحلة", NotificationManager.IMPORTANCE_HIGH);
         createBeep(context, manager, PAYMENT + BEEP, "المدفوعات", NotificationManager.IMPORTANCE_HIGH);
         createBeep(context, manager, GENERAL_BEEP, "إشعارات عامة", NotificationManager.IMPORTANCE_DEFAULT);
+        // **المجموعةُ الثامنة: النغمةُ المختارةُ بالاسم** (أمرُ المالك ١٥/١٢ الثاني، ٣) — والمكالمةُ قناةٌ جديدة؛ آخرُها شاهدُها
+        createCall(context, manager, CALL_V2);
+        createNamedToned(context, manager, ENDED, "انتهاء الرحلة", tones(new int[] {R.raw.taxo2_ended_1, R.raw.taxo2_ended_2, R.raw.taxo2_ended_3, R.raw.taxo2_ended_4, R.raw.taxo2_ended_5}, update));
+        createNamedToned(context, manager, PAYMENT, "المدفوعات", tones(new int[] {R.raw.taxo2_payment_1, R.raw.taxo2_payment_2, R.raw.taxo2_payment_3, R.raw.taxo2_payment_4, R.raw.taxo2_payment_5}, update));
+    }
+
+    /**
+     * <b>المجموعةُ الثامنة — كلُّ مستخدمٍ يسمع النغمةَ التي اختارها</b> (أمرُ المالك ١٥/١٢ الثاني، ٣). قنواتُ النغمات والمكالمة أُنشئت
+     * بعنوانٍ <b>برقم المورد</b>، والأرقامُ بترتيب الأسماء — فإضافتا ١٧/١١ ({@code taxo2_*}) و٢٦/١١ ({@code taxo_offer_beep} قبل
+     * {@code taxo_payment} و{@code taxo_ride_*}) أزاحتاها، <b>وصوتُ قناةٍ قائمةٍ لا يُصلَح</b>. <b>فمعرّفاتٌ جديدةٌ بالاسم</b>:
+     * {@code <الحدث>.tone.<النغمة>} و{@code taxo.call.v2}، والخادمُ يرسل إليها للثامنة ({@code push/channels.py → CHANNELS_V8}).
+     * <b>والطلبُ لا يتبع النغمة</b> (السادسة فما فوق: {@link OfferTone})، وقناتُه {@code taxo.offer.v3} أُنشئت بعد آخر إزاحة.
+     */
+    static final String TONE = ".tone.";
+    /** قناةُ المكالمة بالاسم — يرسم عليها {@link CallAlert} في هذه الحزمة. */
+    static final String CALL_V2 = "taxo.call.v2";
+    /** <b>شاهدُ المجموعة الثامنة</b> — آخرُ ما يُنشأ ({@code src/lib/push.ts → NAMED_TONE_CHANNEL}). */
+    static final String TONE_WITNESS = PAYMENT + TONE + "s1_3";
+
+    private static void createNamedToned(Context context, NotificationManager manager, String base, String name, int[] raws) {
+        for (int i = 0; i < TONES.length; i++) {
+            if (TONES[i].equals(NEW_DEFAULT)) continue;
+            create(context, manager, base + TONE + TONES[i], name + " · " + toneLabel(i),
+                    NotificationManager.IMPORTANCE_HIGH, raws[i]);
+        }
     }
 
     /** لاحقةُ قنوات «بيب بيب… TAXO» القصير — النغمةُ الافتراضيّةُ الجديدةُ لكلِّ حدث (الخادم: {@code push/channels.py → BEEP}). */
@@ -130,9 +155,13 @@ final class TaxoChannels {
      * ({@code FLAG_INSISTENT} في {@link CallAlert}) لا من الملفّ.
      */
     private static void createCall(Context context, NotificationManager manager) {
-        if (manager.getNotificationChannel(CALL) != null) return;
+        createCall(context, manager, CALL);
+    }
+
+    private static void createCall(Context context, NotificationManager manager, String id) {
+        if (manager.getNotificationChannel(id) != null) return;
         NotificationChannel channel = new NotificationChannel(
-                CALL, "المكالمات الواردة", NotificationManager.IMPORTANCE_HIGH);
+                id, "المكالمات الواردة", NotificationManager.IMPORTANCE_HIGH);
         channel.setDescription("مكالمةُ الراكب أثناء الرحلة — ترنّ والتطبيقُ مغلق.");
         channel.enableVibration(true);
         channel.setVibrationPattern(new long[] {0, 350, 200, 350});
