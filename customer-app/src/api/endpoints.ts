@@ -5,7 +5,7 @@
  * **واشتراكُ المشوار الثابت له** (§٦٣-ج/٦)، **وحجزُ مقاعد «بين المدن»** (§٦٣-ج/٧)، **وسلسلةُ الاسترداد الأسبوعي** (§٦٣-ج/٨).
  */
 
-import type { GiftCardCode, GiftItem, GiftOrderRow, GiftRole, GiftStanding, GiftStore } from "@/api/types";
+import type { GiftCardCode, GiftOrderRow, GiftRole, GiftStanding, GiftStore } from "@/api/types";
 import type { MyRiderOffers, RideOfferNote } from "@/api/types";
 export type { MyRiderOffers };
 import { API_URL, ApiError, api, sendForm, tokens, upload } from "@/api/client";

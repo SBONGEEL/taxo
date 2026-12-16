@@ -4,7 +4,7 @@
  * يستدعيها أحد تُصدّق نفسها ثم تُكتشف خاطئةً حين تُستعمل أول مرة.
  */
 
-import type { GiftCardCode, GiftItem, GiftOrderRow, GiftRole, GiftStanding, GiftStore } from "@/api/types";
+import type { GiftCardCode, GiftOrderRow, GiftRole, GiftStanding, GiftStore } from "@/api/types";
 import type { CaptainOffers, MyCommitment, MyLaunchCampaign, MyOfferDiscounts } from "@/api/types";
 export type { MyCommitment, MyLaunchCampaign, MyOfferDiscounts };
 import type { RouteStep } from "@/lib/next-instruction";
