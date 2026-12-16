@@ -17,6 +17,8 @@
  */
 
 import { carTopSrc } from "@/taxo2/cars";
+import { mountFx } from "@/taxo2/Fx";
+import { carZoomScale, clearOfPickup, declutter, isRealMove, travelHeading } from "@/taxo2/mapCars";
 import mapboxgl from "mapbox-gl";
 import {
   type CSSProperties,
@@ -130,6 +132,18 @@ const DRIVER_TWEEN_MS = 2_800;
 const NEARBY_TWEEN_MAX_MS = 45_000;
 const DRIVER_TWEEN_MAX_MS = 20_000;
 
+/** **ما بين مركز السيارة المُسنَدة وعلامة الراكب** عند التقريب ١٦ — نصفُ السيارة ونصفُ العلامة وفسحةٌ بينهما */
+const CLEAR_OF_PICKUP_PX = 34;
+/** **ما بين مركزَي سيارتين قريبتين** عند التقريب ١٦ — أقلُّ منه تكدُّسٌ يُفرَّق */
+const SPREAD_PX = 26;
+
+function setOffsetIfChanged(entry: { marker: mapboxgl.Marker; offset?: [number, number] }, next: [number, number]): void {
+  const now = entry.offset ?? [0, 0];
+  if (Math.abs(now[0] - next[0]) < 0.5 && Math.abs(now[1] - next[1]) < 0.5) return;
+  entry.offset = next;
+  entry.marker.setOffset(next);
+}
+
 /** طولُ الانتقال من الفاصل الحقيقيّ — بين الأدنى والسقف */
 function tweenFor(gap: number | null, floor: number, ceiling: number): number {
   return gap === null ? floor : Math.min(ceiling, Math.max(floor, gap));
@@ -225,6 +239,8 @@ interface TweenedMarker {
   duration: number;
   /** **متى تغيّر موضعُها آخرَ مرّة** — منه طولُ الانتقال التالي (§٧٥-ج) */
   changedAt: number | null;
+  /** **إزاحتُها على الشاشة** (تفريقٌ أو إفساحٌ لعلامة الراكب) — تُكتب حين تتغيّر وحدَها */
+  offset?: [number, number];
   /** **سرعةٌ ثابتة** لانتقالٍ طويل — والتسارعُ والتباطؤُ للقصير وحدَه */
   linear: boolean;
   /** **نقاطُ دفعة الرحلة** بأزمانها من `startedAt` — تُعاد على المسار بدل خطٍّ مستقيم */
@@ -337,18 +353,13 @@ function driverElement(skin: RideDriverSkin | null | undefined, t2 = false): HTM
  * المُركِّب لا المعالج)، وتتوقّف مع «تقليل الحركة» (`index.css`). **والأثرُ يدور مع السيارة** (داخل طبقة الاتجاه)، **والرقمُ لا يدور**. */
 function addSkinEffect(element: HTMLElement, skin: RideDriverSkin, size: number): void {
   const effect = skin.effect ?? null;
-  if (!effect) return;
+  // **الاثنا عشر من مصدرٍ واحد** (`taxo2/Fx.tsx` و`fx.css`، أمرُ ١٦/١٢ الرابع) — والمفتاحُ المجهولُ لا يرسم شيئاً
+  const fx = mountFx(effect, size);
+  if (!fx) return;
   const layer = headingLayer(element);
   layer.style.position = "relative";
-  const fx = document.createElement("div");
-  fx.className = `taxo-fx taxo-fx-${effect}`;
-  fx.setAttribute("aria-hidden", "true");
-  fx.style.setProperty("--fx-size", `${Math.round(size * 1.7)}px`);
-  if (effect === "trail") {
-    for (let i = 0; i < 3; i += 1) fx.appendChild(document.createElement("span"));
-  }
   layer.insertBefore(fx, layer.firstChild);
-  if (effect === "founder" && skin.founder_badge) {
+  if ((effect === "founder" || effect === "crest" || effect === "dawn") && skin.founder_badge) {
     const badge = document.createElement("div");
     badge.className = "taxo-fx-badge";
     badge.textContent = skin.founder_badge;
@@ -480,6 +491,30 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
   const searchPulse = useRef<mapboxgl.Marker | null>(null);
   const dropoffMarker = useRef<mapboxgl.Marker | null>(null);
   const frame = useRef<number | null>(null);
+  /** موضعُ الانطلاق للإفساح — يُقرأ في حلقة الحركة ومعالج التقريب المسجَّلَين مرّةً واحدة */
+  const pickupRef = useRef(pickup);
+  pickupRef.current = pickup;
+  /** **ترتيبُ السيارات على الشاشة** (أمرُ ١٦/١٢ الرابع): السيارةُ المُسنَدةُ تفسح لعلامة الراكب، والقريبةُ المتقاربةُ تتفرّق */
+  const layoutCars = useRef<() => void>(() => undefined);
+  layoutCars.current = () => {
+    const instance = map.current;
+    if (!instance) return;
+    const scale = carZoomScale(instance.getZoom());
+    const entry = driverMarker.current;
+    if (entry) {
+      const pin = pickupRef.current;
+      const offset: [number, number] = pin
+        ? clearOfPickup(instance.project(entry.marker.getLngLat()), instance.project([pin.lng, pin.lat]), CLEAR_OF_PICKUP_PX * scale)
+        : [0, 0];
+      setOffsetIfChanged(entry, offset);
+    }
+    const nearby = [...carMarkers.current.values()];
+    const offsets =
+      nearby.length > 1
+        ? declutter(nearby.map((car) => instance.project([car.to.lng, car.to.lat])), SPREAD_PX * scale)
+        : nearby.map((): [number, number] => [0, 0]);
+    nearby.forEach((car, i) => setOffsetIfChanged(car, offsets[i]));
+  };
   const moveEnd = useRef(onMoveEnd);
   const { dark } = useTheme();
   // **لغةُ TAXO 2.0 في المظهرين** — العلاماتُ والدبابيسُ والخطّ؛ والمظهرُ يُقرأ في معالجِ `style.load` المسجَّل مرّةً واحدة
@@ -544,6 +579,15 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
       const point = instance.getCenter();
       moveEnd.current?.({ lat: point.lat, lng: point.lng });
     });
+    // **مقاسُ السيارات مع التقريب** (أمرُ ١٦/١٢ الرابع): متغيّرٌ واحدٌ على الحاوية تقرؤه كلُّ سيارة (`.taxo-car-rot` في `index.css`) —
+    // بنعومةٍ مع كلِّ إطارِ تقريب، وواحدٌ لكلِّ الفئات. ومعه يُعاد تفريقُ المتقاربة وإفساحُ علامة الراكب (مسافاتُ الشاشة تتغيّر بالتقريب)
+    const applyZoom = () => {
+      container.current?.style.setProperty("--car-zoom", String(carZoomScale(instance.getZoom())));
+      layoutCars.current();
+    };
+    applyZoom();
+    instance.on("zoom", applyZoom);
+    instance.on("rotateend", () => layoutCars.current());
 
     map.current = instance;
     const unfoldAttribution = foldedAttribution(instance, gl.AttributionControl);
@@ -707,7 +751,19 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
       };
 
       for (const entry of carMarkers.current.values()) advance(entry);
-      if (driverMarker.current) advance(driverMarker.current);
+      if (driverMarker.current) {
+        advance(driverMarker.current);
+        // **وهي تقترب: تفسح لعلامة الراكب** إطاراً إطاراً، فلا تتراكبان عند الاقتراب الشديد (أمرُ ١٦/١٢ الرابع)
+        const instance = map.current;
+        const pin = pickupRef.current;
+        if (instance && pin) {
+          const scale = carZoomScale(instance.getZoom());
+          setOffsetIfChanged(
+            driverMarker.current,
+            clearOfPickup(instance.project(driverMarker.current.marker.getLngLat()), instance.project([pin.lng, pin.lat]), CLEAR_OF_PICKUP_PX * scale),
+          );
+        }
+      }
 
       frame.current = moving ? requestAnimationFrame(step) : null;
     };
@@ -734,8 +790,9 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
       const existing = carMarkers.current.get(driver.ref);
 
       if (existing) {
-        // **الإطارُ كلَّ خمس ثوانٍ والموقعُ أبطأُ منه** (§٧٥-ج) — فموضعٌ لم يتغيّر لا يعيد الانتقال
-        if (existing.to.lat === point.lat && existing.to.lng === point.lng) continue;
+        // **الإطارُ كلَّ خمس ثوانٍ والموقعُ أبطأُ منه** (§٧٥-ج) — فموضعٌ لم يتغيّر لا يعيد الانتقال،
+        // **وقفزةُ GPS دون ستّة أمتارٍ ضجيجٌ لا حركة** (أمرُ ١٦/١٢ الرابع): الواقفةُ لا تتحرّك ولا تدور — والزحفُ البطيءُ يتراكم حتى يتجاوزها
+        if (!isRealMove(existing.to, point)) continue;
         // الانتقال يبدأ من **الموضع المعروض الآن** لا من الهدف السابق: بغيره
         // تقفز سيارةٌ وصلت متأخرةً إلى الوراء ثم تعود
         const shown = existing.marker.getLngLat();
@@ -751,23 +808,18 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
         existing.linear = existing.duration > NEARBY_TWEEN_MS;
         existing.changedAt = now;
         existing.headingFrom = existing.headingTo;
-        existing.headingTo = driver.heading ?? existing.headingTo;
+        // **المقدّمةُ باتجاه السير الحقيقيّ** — من الطريق الذي سارته، لا بوصلةٌ تدور في اليد
+        existing.headingTo = travelHeading(existing.from, point, existing.headingTo);
         ensureLoop();
         continue;
       }
 
-      // **مركبتُه المنشورةُ تُرسم هنا كما تُرسم بعد القبول** (قرارُ المالك
-      // 2026-08-22): **البانِي واحدٌ للموضعين** — فلا يفترق شكلُ سيارةٍ قبل
-      // القبول عن شكلها بعده، ولا يُبنى سقوطٌ إلى العامّة مرتين.
-      //
-      // **والنادرةُ لا تصل هنا أصلاً**: الخلفيةُ ترسل البديلَ المنشورَ لمن
-      // لا مركبةَ ظاهرةً له، فكلُّ من على الخريطة يحمل شيئاً — والغيابُ لا
-      // يُميَّز عن الحضور.
-      const element = driverElement(driver.skin, t2);
-      // **والدورانُ من الصفّ لا يُخمَّن** — `map_rotates`: العلويّةُ
-      // المرسومةُ تدور، والرندرُ الواقعيُّ ثابت. وهو نفسُ سطر العلامة
-      // المُسنَدة، فلا قاعدتان لشيءٍ واحد.
-      const rotates = driver.skin ? driver.skin.rotates : true;
+      // **قبل القبول سياراتٌ موحّدةٌ بسيطةٌ بلا تأثير** (أمرُ المالك ٢٠٢٦-١٢-١٦ الرابع، البند ٦) — ينسخ رسمَ «المركبة المنشورة» هنا
+      // (٢٠٢٦-٠٨-٢٢): كلُّ القريبين سيارةُ الهوية نفسُها، فلا شكلَ يميّز أحداً ولا شيءَ يُحمَّل لكلِّ سيارة. ومركبتُه الحقيقيّةُ بتأثيرها
+      // بعد القبول وحدَه (`driverSkin`).
+      const element = driverElement(null, t2);
+      element.style.zIndex = "1";
+      const rotates = true;
       // **على الطبقة الداخلية لا القشرة** (`headingLayer`) — وكانت تُكتب على القشرة التي تملكها mapbox فتدور معها
       // إزاحتُها: سيارةٌ باتجاه ٦٠° رُسمت على بُعد ٣٣٠ بكسلاً من موضعها (قِيس ٢٠٢٦-١٠-٠٤، والحلقةُ وحدَها صُحّحت في ٠٨-٢٨)
       if (rotates) headingLayer(element).style.rotate = `${driver.heading ?? 0}deg`;
@@ -799,6 +851,8 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
         carMarkers.current.delete(ref);
       }
     }
+    // **لا تكدّسَ فوضويّاً** — المتقاربةُ تتفرّق على الشاشة بقدر ما لا تتلامس، ومواضعُها كما هي
+    layoutCars.current();
   }, [drivers, ensureLoop, t2, dark]);
 
   // ------------------------------------------------- موقع الكبتن المُسنَد
@@ -827,6 +881,9 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
     const point = { lat: driverLocation.lat, lng: driverLocation.lng };
     if (driverMarker.current) {
       const entry = driverMarker.current;
+      const path = driverLocation.path;
+      // **الواقفةُ والـGPS ضعيفٌ لا تتحرّك ولا تدور** (أمرُ ١٦/١٢ الرابع): قفزةٌ دون ستّة أمتارٍ عن آخر موضعٍ مقبولٍ ضجيج — والزحفُ يتراكم
+      if (!(path && path.length > 1) && !isRealMove(entry.to, point)) return;
       const shown = entry.marker.getLngLat();
       const now = performance.now();
       entry.from = { lat: shown.lat, lng: shown.lng };
@@ -836,10 +893,10 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
       entry.linear = entry.duration > DRIVER_TWEEN_MS;
       entry.changedAt = now;
       entry.headingFrom = entry.headingTo;
-      entry.headingTo = driverLocation.heading ?? entry.headingTo;
+      // **المقدّمةُ باتجاه السير الحقيقيّ** — من الطريق نفسِه، والدورانُ بأقصر قوسٍ بنعومة (`lerpAngle`)
+      entry.headingTo = travelHeading(entry.from, point, entry.headingTo);
       // **دفعةُ الرحلة تُعاد على مسارها** (§٧٥-ج): من الموضع المعروض، عبر نقاطها بفروق أزمانها — **متأخّرةً دفعةً واحدة**، فالسيارةُ
       // تسير الطريقَ الذي سارته لا خطّاً مستقيماً بين طرفيه
-      const path = driverLocation.path;
       if (path && path.length > 1) {
         const span = path[0][3];
         const lead = span > 0 ? span / (path.length - 1) : 0;
@@ -860,6 +917,8 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
     // (`"viewport"`) — فلا يستلقي على جنبه حين يلفّ الراكبُ الخريطة
     const rotates = driverSkin ? driverSkin.rotates : true;
     const element = driverElement(driverSkin, t2);
+    // **فوق القريبين وتحت علامة الراكب** — فلا تغطّيها حين تصل (أمرُ ١٦/١٢ الرابع)
+    element.style.zIndex = "2";
     // على الطبقة الداخلية كالعلامات القريبة أعلاه — فالقشرةُ لـmapbox وحدَها
     if (rotates) headingLayer(element).style.rotate = `${driverLocation.heading ?? 0}deg`;
     driverMarker.current = {
@@ -987,11 +1046,10 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
         return;
       }
       // **في نهار TAXO 2.0 دائرةٌ ومربّعٌ يقعان على النقطة نفسِها** (مركزُهما لا طرفُ دبوس)، **والليلُ دبوسُه كما كان**
-      slot.current = new gl.Marker(
-        t2
-          ? { element: t2PinElement(kind, label), anchor: "center" }
-          : { element: pinElement(color, label), anchor: "bottom" },
-      )
+      const element = t2 ? t2PinElement(kind, label) : pinElement(color, label);
+      // **علامةُ الراكب فوق كلِّ سيارة** — السيارةُ المُسنَدةُ تقترب تحتها ولا تغطّيها (أمرُ ١٦/١٢ الرابع)
+      element.style.zIndex = "3";
+      slot.current = new gl.Marker({ element, anchor: t2 ? "center" : "bottom" })
         .setLngLat([point.lng, point.lat])
         .addTo(instance);
     };
@@ -999,6 +1057,7 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
     // **وفي بحث TAXO 2.0 يقف الرادارُ وحدَه على الانطلاق** (R07) — نقطتُه في مركزه، فدائرةُ الحبر تحتها نقطتان لشيءٍ واحد
     place(pickupMarker, t2 && searching ? null : pickup, "var(--ok)", tr("نقطة الانطلاق"), "from");
     place(dropoffMarker, dropoff, "var(--dng)", tr("الوجهة"), "to");
+    layoutCars.current();
   }, [pickup, dropoff, t2, searching, dark]);
 
   useEffect(() => {

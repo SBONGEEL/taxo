@@ -50,6 +50,7 @@ import type { LiveActiveRide, LiveDriver } from "@/api/types";
 import { MAP_STYLE_DARK, MAP_STYLE_LIGHT, taxoLook } from "@/lib/taxo-map";
 import { useTheme } from "@/lib/theme";
 import { drawHeat, type HeatPoint } from "@/lib/heat-layer";
+import { declutter } from "@/taxo2/mapCars";
 
 export type LiveSelection = { kind: "driver"; id: string } | { kind: "ride"; id: string };
 
@@ -74,6 +75,8 @@ const RIDE_POINTS = "live-ride-points";
 const RIDE_LINES = "live-ride-lines";
 /** فوق هذا التقريب لا تجميع — كلُّ كبتنٍ سيّارتُه */
 const CLUSTER_MAX_ZOOM = 12;
+/** **ما بين مركزَي سيّارتين** على الشاشة — أقلُّ منه تكدُّسٌ يُفرَّق (`taxo2/mapCars`) */
+const SPREAD_PX = 24;
 const WAITING = new Set(["requested", "searching"]);
 
 /** غلافُ العلامة **يملكه mapbox**، والشكلُ في ابنٍ داخله.
@@ -266,6 +269,11 @@ export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, 
       if (!want && entry.shown) entry.marker.remove();
       entry.shown = want;
     }
+    // **ولا تكدّسَ فوضويّاً بعد انفكاك التجميع** (أمرُ ١٦/١٢ الرابع، البند ٦): كباتنُ في موقفٍ واحدٍ يُفرَّقون على الشاشة بقدر
+    // ما لا يتلامسون، ومواضعُهم الحقيقيّةُ كما هي — ولمسُ كلٍّ منهم يقع عليه لا على جاره
+    const visible = [...driverMarkers.current.values()].filter((entry) => entry.shown);
+    const offsets = declutter(visible.map((entry) => instance.project(entry.marker.getLngLat())), SPREAD_PX);
+    visible.forEach((entry, i) => entry.marker.setOffset(offsets[i]));
   };
 
   useEffect(() => {

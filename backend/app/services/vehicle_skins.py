@@ -41,9 +41,11 @@ from app.core.exceptions import (
     SkinUnavailable,
 )
 from app.models.driver import Driver
-from app.models.enums import CountryCode, Gender, RoundingSource, WalletOwnerType, WalletTransactionType
+from app.models.enums import CountryCode, FeatureKey, Gender, RoundingSource, WalletOwnerType, WalletTransactionType
 from app.models.user import User
 from app.models.vehicle_skin import (
+    KIND_CAR,
+    KIND_EFFECT,
     RARITIES,
     SOURCE_GIFT,
     SOURCE_GRANT,
@@ -63,7 +65,7 @@ from app.schemas.vehicle_skin import (
     SkinPurchasesOut,
     StoreOut,
 )
-from app.services import admin_search, geo, rounding, skin_artwork, test_accounts, wallet
+from app.services import admin_search, geo, rounding, settings_service, skin_artwork, test_accounts, wallet
 from app.services.pricing import as_money
 
 logger = logging.getLogger(__name__)
@@ -348,6 +350,7 @@ def _to_out(
     driver_level: int,
     balance: Decimal,
     now: datetime,
+    active_effect_id: uuid.UUID | None = None,
 ) -> SkinOut:
     remaining = None if skin.max_supply is None else max(0, skin.max_supply - owners)
 
@@ -390,12 +393,18 @@ def _to_out(
         level_required=skin.level_required,
         valid_until=skin.valid_until,
         owned=owned_row is not None,
-        active=active_skin_id is not None and active_skin_id == skin.id,
+        # **التأثيرُ «مركَّبٌ» بعموده** (`active_effect_id`) والمركبةُ «نشطةٌ» بعمودها — والحقلُ واحدٌ في البطاقة
+        active=(
+            active_effect_id is not None and active_effect_id == skin.id
+            if skin.kind == KIND_EFFECT
+            else active_skin_id is not None and active_skin_id == skin.id
+        ),
         blocked_reason=reason,
         collection_tier=skin.collection_tier,
         map_effect=skin.map_effect,
         perk=skin.perk,
         badge=skin.badge,
+        kind=skin.kind,
     )
 
 
@@ -417,6 +426,9 @@ def has_artwork(skin: VehicleSkin) -> bool:
     بملفٍّ ليس هناك** هو بعينه ما تحرسه قاعدةُ «لا نجاحَ يُعلَن قبل التحقق
     ممّا كُتب» — والمفتاحُ المكتوبُ **تصريحٌ**، والملفُّ **واقعة**.
     """
+    if skin.kind == KIND_EFFECT:
+        # **التأثيرُ لا رسمةَ له** — يرسمه التطبيقُ حولَ المركبة (حركةُ CSS من مفتاحه `map_effect`)، فلا ملفَّ يُنتظر
+        return skin.map_effect is not None
     if skin.asset_key is not None:
         # `bundled_path` تتحقّق من الاسم **ومن أن الملفَّ موجودٌ فعلاً**،
         # وترفع `DocumentFileMissing` فيما عدا ذلك — فلا فحصَ ثانٍ هنا
@@ -491,13 +503,16 @@ async def store_for(
     country = user.country_code
     prices = await _prices(session, country)
     owned = await _owned_rows(session, driver.id)
-    # **ومجموعةُ ٢٠٢٦ تُعرض قبل تسعيرها** («غيرُ معروضةٍ للبيع») — وسيارةُ المؤسِّس لا تدخل المتجرَ أبداً: هديّةٌ لا سلعة
+    collection_on, effects_on = await sections_enabled(session, country)
+    # **ومجموعةُ ٢٠٢٦ تُعرض قبل تسعيرها** («غيرُ معروضةٍ للبيع») — وسيارةُ المؤسِّس لا تدخل المتجرَ أبداً: هديّةٌ لا سلعة.
+    # **وكلٌّ من القسمين خلف مفتاح دولته** (أمرُ ١٦/١٢ الرابع): مطفأً لا يُعرض منه شيءٌ ويقول القسمُ «قريباً»
     catalogue = [
         skin
         for skin in await _catalogue(session)
         if not skin.founder_edition
         and (skin.id in prices or skin.collection_tier is not None)
         and _feminine_ok(skin, user)
+        and _section_open(skin, collection_on=collection_on, effects_on=effects_on)
     ]
     counts = await _owners_counts(session, [skin.id for skin in catalogue])
     balance = await wallet.balance(session, user.id, WalletOwnerType.DRIVER)
@@ -519,13 +534,31 @@ async def store_for(
                 driver_level=driver.level,
                 balance=balance,
                 now=now,
+                active_effect_id=driver.active_effect_id,
             )
             for skin in page
         ],
         balance=balance,
         currency=currency,
         driver_level=driver.level,
+        collection_soon=not collection_on,
+        effects_soon=not effects_on,
     )
+
+
+async def sections_enabled(session: AsyncSession, country: CountryCode) -> tuple[bool, bool]:
+    """مفتاحا القسمين الجديدين لهذه الدولة — `(مجموعةُ ٢٠٢٦، التأثيرات)`، وكلاهما مطفأٌ حتى يشغّله المالك."""
+    collection = await settings_service.is_feature_enabled(session, country, FeatureKey.VEHICLE_COLLECTION_ENABLED)
+    effects = await settings_service.is_feature_enabled(session, country, FeatureKey.VEHICLE_EFFECTS_ENABLED)
+    return collection, effects
+
+
+def _section_open(skin: VehicleSkin, *, collection_on: bool, effects_on: bool) -> bool:
+    if skin.kind == KIND_EFFECT:
+        return effects_on
+    if skin.collection_tier is not None:
+        return collection_on
+    return True
 
 
 async def garage_for(
@@ -547,6 +580,7 @@ async def garage_for(
             active_skin_id=driver.active_skin_id,
             celebrate=None,
             has_subscription=has_subscription,
+            active_effect_id=driver.active_effect_id,
         )
 
     skins = list(
@@ -570,6 +604,7 @@ async def garage_for(
             driver_level=driver.level,
             balance=balance,
             now=now,
+            active_effect_id=driver.active_effect_id,
         )
         for skin in skins
     }
@@ -583,6 +618,7 @@ async def garage_for(
         active_skin_id=driver.active_skin_id,
         celebrate=rows[unseen[0].skin_id] if unseen else None,
         has_subscription=has_subscription,
+        active_effect_id=driver.active_effect_id,
     )
 
 
@@ -623,6 +659,10 @@ async def buy(
     if skin.id in owned:
         raise SkinAlreadyOwned()
     if not skin.is_active or not _feminine_ok(skin, user) or not _in_season(skin, now):
+        raise SkinUnavailable()
+    # **ما لا يُعرض لا يُباع**: هديّةُ المؤسِّس وتأثيراتُها، وقسمٌ مطفأٌ في هذه الدولة (المجموعةُ أو «التأثيرات») — والثمنُ وحدَه لا يكفي
+    collection_on, effects_on = await sections_enabled(session, user.country_code)
+    if skin.founder_edition or not _section_open(skin, collection_on=collection_on, effects_on=effects_on):
         raise SkinUnavailable()
     if skin.level_required is not None and driver.level < skin.level_required:
         raise SkinLevelLocked()
@@ -698,6 +738,7 @@ async def buy(
             driver_level=driver.level,
             balance=entry.balance_after,
             now=now,
+            active_effect_id=driver.active_effect_id,
         ),
         balance_after=entry.balance_after,
         currency=currency,
@@ -718,7 +759,17 @@ async def activate(session: AsyncSession, *, driver: Driver, skin_id: uuid.UUID)
     )
     if owns is None:
         raise SkinNotOwned()
+    skin = await session.get(VehicleSkin, skin_id)
+    if skin is not None and skin.kind == KIND_EFFECT:
+        # **التأثيرُ يُركَّب ولا يحلّ محلَّ المركبة** — عمودٌ ثانٍ، فتبقى المركبةُ النشطةُ كما هي
+        driver.active_effect_id = skin_id
+        return
     driver.active_skin_id = skin_id
+
+
+async def remove_effect(session: AsyncSession, *, driver: Driver) -> None:
+    """نزعُ التأثير المركَّب — **والمِلكيّةُ باقية**: يعود تأثيرُ المركبة نفسِها (إن كان لها)، ويُركَّب ثانيةً متى شاء."""
+    driver.active_effect_id = None
 
 
 async def mark_seen(session: AsyncSession, *, driver: Driver, skin_id: uuid.UUID) -> None:
@@ -833,13 +884,13 @@ async def _public_default(session: AsyncSession) -> VehicleSkin | None:
     )
 
 
-def _map_skin(skin: VehicleSkin) -> geo.MapSkin:
+def _map_skin(skin: VehicleSkin, *, effect: str | None = None) -> geo.MapSkin:
     return geo.MapSkin(
         skin_id=skin.id,
         image_url=art_url(skin.id, ART_MAP),
         scale_percent=skin.map_scale_percent,
         rotates=skin.map_rotates,
-        effect=skin.map_effect,
+        effect=effect if effect is not None else skin.map_effect,
     )
 
 
@@ -880,7 +931,20 @@ async def skin_for_ride(session: AsyncSession, driver: Driver) -> geo.MapSkin | 
     skin = await session.get(VehicleSkin, driver.active_skin_id)
     if skin is None or not skin.is_active:
         return None
-    return _map_skin(skin)
+    return _map_skin(skin, effect=await _equipped_effect(session, driver))
+
+
+async def _equipped_effect(session: AsyncSession, driver: Driver) -> str | None:
+    """**التأثيرُ المركَّب يغلب تأثيرَ المركبة** — بعد القبول وحدَه (هذا البابُ وحدَه يقرؤه)، وما لا يملكه لا يُرسم ولو بقي معرّفُه."""
+    if driver.active_effect_id is None:
+        return None
+    effect = await session.get(VehicleSkin, driver.active_effect_id)
+    if effect is None or effect.kind != KIND_EFFECT or not effect.is_active:
+        return None
+    owns = await session.scalar(
+        select(DriverVehicleSkin.id).where(DriverVehicleSkin.driver_id == driver.id, DriverVehicleSkin.skin_id == effect.id)
+    )
+    return effect.map_effect if owns is not None else None
 
 
 # ------------------------------------------------------------ هديّةُ سيارة المؤسِّس (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني، «ثالثاً/٤»)
@@ -920,7 +984,9 @@ async def _founder_eligible(session: AsyncSession, driver: Driver, user: User) -
 async def _founder_colours(session: AsyncSession) -> list[VehicleSkin]:
     rows = list(
         await session.scalars(
-            select(VehicleSkin).where(VehicleSkin.founder_edition.is_(True), VehicleSkin.is_active.is_(True))
+            select(VehicleSkin).where(
+                VehicleSkin.founder_edition.is_(True), VehicleSkin.is_active.is_(True), VehicleSkin.kind == KIND_CAR
+            )
         )
     )
     order = {row["key"]: index for index, row in enumerate(skin_artwork.bundled_assets())}
@@ -931,7 +997,11 @@ async def _founder_claim_row(session: AsyncSession, driver_id: uuid.UUID) -> Dri
     return await session.scalar(
         select(DriverVehicleSkin)
         .join(VehicleSkin, VehicleSkin.id == DriverVehicleSkin.skin_id)
-        .where(DriverVehicleSkin.driver_id == driver_id, VehicleSkin.founder_edition.is_(True))
+        .where(
+            DriverVehicleSkin.driver_id == driver_id,
+            VehicleSkin.founder_edition.is_(True),
+            VehicleSkin.kind == KIND_CAR,
+        )
         .limit(1)
     )
 
@@ -973,11 +1043,21 @@ async def claim_founder_car(
     if await _founder_claim_row(session, driver.id) is not None:
         raise SkinAlreadyOwned()
     skin = await session.get(VehicleSkin, skin_id)
-    if skin is None or not skin.founder_edition or not skin.is_active or not has_artwork(skin):
+    if skin is None or not skin.founder_edition or skin.kind != KIND_CAR or not skin.is_active or not has_artwork(skin):
         raise NotFound("لا سيارةَ مؤسِّسٍ بهذا المعرّف")
     row = DriverVehicleSkin(driver_id=driver.id, skin_id=skin.id, source=SOURCE_GRANT)
     session.add(row)
     driver.active_skin_id = skin.id
+    # **وتأثيراتُ المؤسِّس معها** (أمرُ ١٦/١٢ الرابع): لا تُباع ولا تُعرض لغيره، فتُمنح هنا وحدَه — منحةً بلا مال، وما مُلك قبلُ يُتخطّى
+    effects = await session.scalars(
+        select(VehicleSkin).where(
+            VehicleSkin.kind == KIND_EFFECT, VehicleSkin.founder_edition.is_(True), VehicleSkin.is_active.is_(True)
+        )
+    )
+    owned = await _owned_rows(session, driver.id)
+    for effect in effects:
+        if effect.id not in owned:
+            session.add(DriverVehicleSkin(driver_id=driver.id, skin_id=effect.id, source=SOURCE_GRANT))
     await session.flush()
     logger.info("سيارةُ المؤسِّس استُلمت: driver=%s skin=%s test=%s", driver.id, skin.id, user.is_test)
     return row

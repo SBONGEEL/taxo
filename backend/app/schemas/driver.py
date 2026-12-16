@@ -341,7 +341,9 @@ class MapSkinOut(BaseModel):
     scale_percent: int
     rotates: bool
     #: **تأثيرُ الفئة على خريطة التتبّع** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — رسمٌ لا هوية، ويُرسل بعد القبول وحدَه
-    effect: Literal["pulse", "glow", "trail", "founder"] | None = None
+    effect: Literal[
+        "pulse", "glow", "trail", "founder", "ripple", "orbit", "halo", "prism", "sparkle", "comet", "crest", "dawn"
+    ] | None = None
 
     @classmethod
     def of(cls, skin: "MapSkin | None") -> "MapSkinOut | None":
@@ -357,16 +359,19 @@ class MapSkinOut(BaseModel):
         )
 
     @classmethod
-    def for_skin(cls, skin: "VehicleSkin | None") -> "MapSkinOut | None":
-        """من صفِّ الكتالوج — يستعمله بانِي بطاقة الكبتن بعد القبول."""
+    def for_skin(cls, skin: "VehicleSkin | None", effect: "VehicleSkin | None" = None) -> "MapSkinOut | None":
+        """من صفِّ الكتالوج — يستعمله بانِي بطاقة الكبتن بعد القبول.
+
+        **والتأثيرُ المركَّب يغلب تأثيرَ المركبة** (قسمُ «التأثيرات»): لا يُركَّب إلا ما مُلك (`activate` يفحص، والمِلكيّةُ لا تُحذف)."""
         if skin is None or not skin.is_active:
             return None
+        equipped = effect.map_effect if effect is not None and effect.kind == "effect" and effect.is_active else None
         return cls(
             skin_id=skin.id,
             image_url=skin_art_url(skin.id, ART_MAP),
             scale_percent=skin.map_scale_percent,
             rotates=skin.map_rotates,
-            effect=skin.map_effect,  # type: ignore[arg-type]
+            effect=(equipped or skin.map_effect),  # type: ignore[arg-type]
         )
 
 

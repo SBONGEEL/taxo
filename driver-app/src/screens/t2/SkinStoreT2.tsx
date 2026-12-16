@@ -29,12 +29,12 @@ import { SkinDetailSheet } from "@/components/skins/SkinDetailSheet";
 import { SkinMapPreview } from "@/components/skins/SkinMapPreview";
 import { Spinner } from "@/components/ui/Feedback";
 import { CURRENCY_LABEL } from "@/lib/rideFormat";
-import { BLOCKED_LABEL, RARITY_LABEL, RARITY_NOTE, TIER_COLOR, TIER_EFFECT, TIER_LABEL } from "@/lib/skins";
+import { BLOCKED_LABEL, RARITY_LABEL, RARITY_NOTE, TIER_COLOR, TIER_EFFECT, TIER_LABEL, skinAssetUrl } from "@/lib/skins";
 import { digits, formatAmount } from "@/lib/utils";
 import { useSkinStoreScreen } from "@/screens/SkinStore";
 
 import "@/taxo2";
-import { Icon } from "@/taxo2";
+import { FxSwatch, Icon } from "@/taxo2";
 import "./t2.css"; import { tr } from "@/lib/i18n";
 
 /** **صنفُ العرض**: فئةُ مجموعة ٢٠٢٦ إن كانت (نادرة · ممتازة · ذهبية)، وإلا الندرة — فـ«نادرة» المجموعة و«نادرة» الكتالوج مرشِّحٌ واحد
@@ -75,11 +75,15 @@ function buyable(skin: VehicleSkin): boolean {
   return !(skin.owned || skin.blocked_reason || !skin.price);
 }
 
+/** **قسمان في المتجر** (أمرُ المالك ٢٠٢٦-١٢-١٦ الرابع): المركباتُ كما كانت، و«التأثيرات» يقتنيها الكابتن ويركّبها على سيارته */
+type Section = "cars" | "effects";
+
 export function SkinStoreT2Screen() {
   const s = useSkinStoreScreen();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>("all");
   const [picked, setPicked] = useState<string | null>(null);
+  const [section, setSection] = useState<Section>("cars");
 
   // **مطفأً: رجوعٌ لا رسالةُ خطأ** — كالشاشة القائمة سواءً
   if (!s.enabled) return <Navigate to="/account" replace />;
@@ -94,15 +98,22 @@ export function SkinStoreT2Screen() {
 
   // **المفتوحةُ في ورقة المنتج** — تُقرأ مرّةً كما في الشاشة القائمة (`open`)
   const open = s.open;
+  const effectsTab = section === "effects";
+  // **كلُّ قسمٍ خلف مفتاح دولته** — مطفأً يقول «قريباً» كباقي الأقسام، وغيابُ الحقل (خلفيّةٌ أقدم) يُقرأ «قريباً»
+  const effectsSoon = s.store?.effects_soon !== false;
+  const collectionSoon = s.store?.collection_soon !== false;
+  const list = s.skins.filter((skin) => (skin.kind === "effect") === effectsTab);
+  // **سيارتُه في وسط كلِّ معاينة تأثير** — صورتُها من فوق كما تُرى على الخريطة، وإلا سيارةُ الهوية المرسومة
+  const carTop = s.activeSkin && s.activeSkin.kind !== "effect" ? skinAssetUrl(s.activeSkin.map_image_url) : null;
   // **المختارةُ افتراضاً المفعَّلة** — فالمعاينةُ تقول «هكذا يراك الراكب» صدقاً قبل أيِّ لمسة
   const selected =
-    s.skins.find((skin) => skin.id === picked) ??
-    s.skins.find((skin) => skin.active) ??
-    s.skins[0] ??
+    list.find((skin) => skin.id === picked) ??
+    list.find((skin) => skin.active) ??
+    list[0] ??
     null;
-  const present = new Set(s.skins.map(kindOf));
+  const present = new Set(list.map(kindOf));
   const rarities = KIND_ORDER.filter((kind) => present.has(kind));
-  const shown = s.skins.filter((skin) =>
+  const shown = list.filter((skin) =>
     filter === "all"
       ? true
       : filter === "owned"
@@ -137,7 +148,58 @@ export function SkinStoreT2Screen() {
           ) : null}
         </div>
 
-        {selected ? (
+        {/* ── القسمان: المركبات والتأثيرات ── */}
+        <div className="t2-store-sections" role="tablist" aria-label={tr("أقسام المتجر")}>
+          {(["cars", "effects"] as Section[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={section === key}
+              className={section === key ? "t2-store-section on" : "t2-store-section"}
+              onClick={() => {
+                setSection(key);
+                setFilter("all");
+                setPicked(null);
+              }}
+            >
+              <Icon name={key === "cars" ? "directions_car" : "auto_awesome"} fill={section === key} />
+              {key === "cars" ? tr("المركبات") : tr("التأثيرات")}
+              {key === "effects" && effectsSoon ? <span className="t2-soon">{tr("قريباً")}</span> : null}
+            </button>
+          ))}
+        </div>
+
+        {effectsTab && effectsSoon ? (
+          <div className="t2-empty t2-store-empty t2-store-soon">
+            <FxSwatch effect="halo" carSrc={carTop} size={112} />
+            <b>{tr("التأثيرات — قريباً")}</b>
+            <span>{tr("تأثيراتٌ تركّبها على سيارتك ويراها راكبك بعد قبول الرحلة. تصل إلى بلدك قريباً.")}</span>
+          </div>
+        ) : null}
+        {!effectsTab && collectionSoon ? (
+          <p className="t2-store-note t2-store-soon-note">
+            <span className="t2-soon">{tr("قريباً")}</span>
+            {tr("مجموعة 2026 — سياراتٌ نادرة وممتازة وذهبية بتأثيراتها")}
+          </p>
+        ) : null}
+
+        {selected && effectsTab ? (
+          // **معاينةُ التأثير بحركته حول سيارتك** — هكذا يراه راكبُك بعد القبول
+          <div className="t2-store-preview t2-store-fx-preview">
+            <FxSwatch effect={selected.map_effect ?? ""} carSrc={carTop} size={150} />
+            <span className="t2-store-seen">
+              <Icon name="visibility" fill />
+              {tr("يراه راكبك بعد قبول الرحلة")}
+            </span>
+            <span className="t2-store-info">
+              <span className="t2-store-info-name">{selected.name}</span>
+              <span className="t2-store-info-sub">{selected.perk ?? KIND_LABEL[kindOf(selected)]}</span>
+            </span>
+          </div>
+        ) : null}
+
+        {selected && !effectsTab ? (
           <>
             {/* **المعاينةُ تفتح ورقةَ المنتج** — صورتُها الكبيرة وتفاصيلُها، كما كانت البطاقة */}
             <button
@@ -162,7 +224,7 @@ export function SkinStoreT2Screen() {
         ) : null}
 
         {/* ── المرشِّحات: الكلُّ والندراتُ الحاضرةُ بأسمائها ومملوكة ── */}
-        {s.skins.length > 0 ? (
+        {list.length > 0 ? (
           <div className="t2-store-chips" role="tablist" aria-label={tr("المركبات")}>
             {(["all", ...rarities, "owned"] as Filter[]).map((key) => (
               <button
@@ -199,7 +261,17 @@ export function SkinStoreT2Screen() {
           </p>
         ) : null}
         {s.done ? <p className="t2-store-done">{s.done}</p> : null}
-        {s.bought ? (
+        {s.bought && s.bought.kind === "effect" ? (
+          <button
+            type="button"
+            className="t2-button secondary t2-store-activate"
+            disabled={s.activating}
+            onClick={() => void s.equipEffect(s.bought)}
+          >
+            <Icon name="auto_awesome" />
+            {tr("ركّبه الآن")}
+          </button>
+        ) : s.bought ? (
           <button
             type="button"
             className="t2-button secondary t2-store-activate"
@@ -217,7 +289,7 @@ export function SkinStoreT2Screen() {
           </p>
         ) : null}
 
-        {s.skins.length === 0 && !s.failed ? (
+        {list.length === 0 && !s.failed && !(effectsTab && effectsSoon) ? (
           <div className="t2-empty t2-store-empty">
             <b>{tr("لا مركبات معروضةً الآن")}</b>
             <span>{tr("يُضاف إلى المتجر من وقتٍ لآخر — عُد لاحقاً.")}</span>
@@ -248,7 +320,11 @@ export function SkinStoreT2Screen() {
                 onClick={() => setPicked(skin.id)}
               >
                 <span className="t2-store-well">
-                  <SkinArt skin={skin} className="t2-store-art" />
+                  {skin.kind === "effect" ? (
+                    <FxSwatch effect={skin.map_effect ?? ""} carSrc={carTop} size={84} />
+                  ) : (
+                    <SkinArt skin={skin} className="t2-store-art" />
+                  )}
                 </span>
                 <span className="t2-store-card-text">
                   <span className="t2-store-card-name">{skin.name}</span>
@@ -258,7 +334,7 @@ export function SkinStoreT2Screen() {
                 </span>
                 {skin.perk ? <span className="t2-store-perk">{skin.perk}</span> : null}
                 {skin.active ? (
-                  <span className="t2-store-tag ok">{tr("مفعّلة")}</span>
+                  <span className="t2-store-tag ok">{skin.kind === "effect" ? tr("مركَّب") : tr("مفعّلة")}</span>
                 ) : skin.owned ? (
                   <span className="t2-store-tag">{tr("مملوكة")}</span>
                 ) : skin.blocked_reason ? (
@@ -302,8 +378,9 @@ export function SkinStoreT2Screen() {
         ) : null}
 
         <p className="t2-store-fine">
-          {tr("المركبةُ زينةٌ على الخريطة — لا تغيّر أجرتك ولا فئةَ سيارتك ولا أولويتَك في الطلبات.")}
-
+          {effectsTab
+            ? tr("التأثيرُ زينةٌ حول سيارتك على خريطة راكبك بعد القبول — لا يغيّر أجرتك ولا أولويتَك في الطلبات.")
+            : tr("المركبةُ زينةٌ على الخريطة — لا تغيّر أجرتك ولا فئةَ سيارتك ولا أولويتَك في الطلبات.")}
         </p>
       </div>
 
@@ -326,16 +403,36 @@ export function SkinStoreT2Screen() {
             <div className="t2-store-bar-sub">
               {buyable(selected)
                 ? tr("تُخصم من محفظتك · تملكها دائماً")
-                : selected.owned
+                : selected.owned && selected.kind === "effect"
                   ? selected.active
-                    ? tr("مفعّلة — والتبديلُ من «مركباتي»")
-                    : tr("في كراجك — وتفعيلُها من «مركباتي»")
-                  : selected.blocked_reason
-                    ? BLOCKED_LABEL[selected.blocked_reason]
-                    : tr("غير معروضة للبيع")}
+                    ? tr("مركَّبٌ على سيارتك")
+                    : tr("في كراجك — ركّبه متى شئت")
+                  : selected.owned
+                    ? selected.active
+                      ? tr("مفعّلة — والتبديلُ من «مركباتي»")
+                      : tr("في كراجك — وتفعيلُها من «مركباتي»")
+                    : selected.blocked_reason
+                      ? BLOCKED_LABEL[selected.blocked_reason]
+                      : tr("غير معروضة للبيع")}
             </div>
           </div>
-          {buyable(selected) ? (
+          {selected.kind === "effect" && buyable(selected) ? (
+            // **التأثيرُ بلا ورقة منتج** (لا صورةَ له تُكبَّر — المعاينةُ أعلاه بحركته) — فالزرُّ يفتح ورقةَ التأكيد نفسَها:
+            // السعرُ ورصيدُك و«لا استرداد»، ثمّ الشراءُ بحرفه. خطوتان إلى المال كما في المركبة
+            <button type="button" className="t2-store-buy" disabled={s.busy} onClick={() => s.setConfirming(selected)}>
+              <Icon name="shopping_bag" fill />
+              {tr("شراء")}
+            </button>
+          ) : selected.kind === "effect" && selected.owned ? (
+            <button
+              type="button"
+              className="t2-store-garage"
+              disabled={s.activating}
+              onClick={() => void s.equipEffect(selected.active ? null : selected)}
+            >
+              {selected.active ? tr("انزعه") : tr("ركّبه")}
+            </button>
+          ) : buyable(selected) ? (
             // **يفتح ورقةَ المنتج لا التأكيد** — الخطواتُ الثلاثُ إلى المال كما هي (`SkinStore.tsx`)
             <button
               type="button"

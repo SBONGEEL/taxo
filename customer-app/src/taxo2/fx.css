@@ -1,0 +1,181 @@
+/* ── تأثيراتُ الخريطة الاثنا عشر (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني والرابع) — نسخةٌ واحدةٌ في التطبيقات الثلاثة (`check:taxo2`) ──
+ *
+ * **شرطُ المالك: خفيفٌ على الهاتف والبطارية، سلسٌ على المتوسّط والقديم، ولا يغطّي الطريقَ ولا علامةَ الراكب.** فبالبناء:
+ * - **الحركةُ بالتكبير والشفافيّة والدوران وحدَها** (`transform`/`opacity`) — يحملها مُركِّبُ الرسوم لا المعالج، ولا إعادةَ رسمٍ في كلِّ إطار.
+ *   ولا `filter` ولا `box-shadow` متحرّكٌ ولا `width`/`top` متحرّك.
+ * - **حلقةٌ حول السيارة لا بقعةٌ فوق الطريق**: المقاسُ `--fx-size` (١٫٧ من السيارة يضعه المُركِّب)، والمركزُ شفّافٌ في كلِّ تأثير —
+ *   فالطريقُ تحت السيارة يُرى، وعلامةُ الراكب فوق التأثير (`z-index` في الخريطة).
+ * - **تتوقّف مع «تقليل الحركة»** وتقف صورةً ساكنة، **وتتوقّف خارج الشاشة** (`.taxo-fx-paused` يضعه المتجرُ حين تغيب البطاقة).
+ * - **عنصرٌ واحدٌ للكبتن المُسنَد** على خريطة الراكب، لا لكلِّ سيارة: قبل القبول سياراتٌ موحّدةٌ بلا تأثير.
+ *
+ * والألوانُ ألوانُ الفئات: نادرة سماويّ `#38BDF8` · ممتازة بنفسجيّ `#A78BFA` · ذهبية `#F2C14E` · المؤسِّس برتقاليّ `#F05A28` وشمبانيا `#E9D7A6`.
+ * **وفي النهار تغمق درجةً** (`html:not(.dark)`) لتُرى على البلاط الفاتح. */
+
+.taxo-fx {
+  --fx-sky: #0ea5e9;
+  --fx-violet: #8b5cf6;
+  --fx-gold: #d99a14;
+  --fx-orange: #f05a28;
+  --fx-champagne: #c9a95c;
+  position: absolute; left: 50%; top: 50%; width: var(--fx-size, 64px); height: var(--fx-size, 64px);
+  margin: calc(var(--fx-size, 64px) / -2) 0 0 calc(var(--fx-size, 64px) / -2); pointer-events: none;
+}
+html.dark .taxo-fx {
+  --fx-sky: #38bdf8;
+  --fx-violet: #a78bfa;
+  --fx-gold: #f2c14e;
+  --fx-champagne: #e9d7a6;
+}
+.taxo-fx::before, .taxo-fx::after, .taxo-fx > span { will-change: transform, opacity; }
+
+/* ═══ نادرة — سماويّ ═══ */
+
+/* نبضُ السماء: حلقتان تتّسعان بفارق نصفِ دورة */
+.taxo-fx-pulse::before, .taxo-fx-pulse::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--fx-sky);
+  animation: taxo-fx-ring 1.8s ease-out infinite;
+}
+.taxo-fx-pulse::after { animation-delay: 0.9s; }
+
+/* موجة: حلقةٌ واحدةٌ رفيعةٌ أوسع، أبطأ — هدوءٌ لا نبض */
+.taxo-fx-ripple::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--fx-sky);
+  animation: taxo-fx-wave 2.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+.taxo-fx-ripple::after {
+  content: ""; position: absolute; inset: 22%; border-radius: 50%; border: 1px solid var(--fx-sky); opacity: 0.35;
+}
+
+/* مدار: مسارٌ باهتٌ ثابت، ونجمةٌ تدور عليه */
+.taxo-fx-orbit::before {
+  content: ""; position: absolute; inset: 6%; border-radius: 50%; border: 1px dashed var(--fx-sky); opacity: 0.4;
+}
+.taxo-fx-orbit > span { position: absolute; inset: 0; animation: taxo-fx-spin 3s linear infinite; }
+.taxo-fx-orbit > span::after {
+  content: ""; position: absolute; left: 50%; top: 3%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%;
+  background: var(--fx-sky); box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85);
+}
+
+/* ═══ ممتازة — بنفسجيّ ═══ */
+
+/* توهّج: يتنفّس تحت السيارة — ومركزُه يخفت فلا يغطّي الطريق */
+.taxo-fx-glow {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(167 139 250 / 0) 28%, rgb(167 139 250 / 0.7) 46%, rgb(167 139 250 / 0) 70%);
+  animation: taxo-fx-breathe 2.4s ease-in-out infinite;
+}
+
+/* هالة: قوسٌ بنفسجيٌّ يدور ببطء */
+.taxo-fx-halo::before {
+  content: ""; position: absolute; inset: 4%; border-radius: 50%; border: 3px solid transparent;
+  border-top-color: var(--fx-violet); border-right-color: rgb(167 139 250 / 0.45);
+  animation: taxo-fx-spin 4s linear infinite;
+}
+.taxo-fx-halo::after {
+  content: ""; position: absolute; inset: 4%; border-radius: 50%; border: 1px solid var(--fx-violet); opacity: 0.25;
+}
+
+/* منشور: قوسان بنفسجيٌّ وسماويٌّ يدوران متعاكسَين ويتبادلان اللمعان */
+.taxo-fx-prism::before, .taxo-fx-prism::after {
+  content: ""; position: absolute; inset: 2%; border-radius: 50%; border: 2.5px solid transparent;
+}
+.taxo-fx-prism::before { border-top-color: var(--fx-violet); animation: taxo-fx-spin 3.2s linear infinite, taxo-fx-blink 1.6s ease-in-out infinite; }
+.taxo-fx-prism::after {
+  inset: 12%; border-bottom-color: var(--fx-sky);
+  animation: taxo-fx-spin-back 3.2s linear infinite, taxo-fx-blink 1.6s ease-in-out 0.8s infinite;
+}
+
+/* ═══ ذهبية ═══ */
+
+/* أثرٌ ذهبيّ: ثلاثُ نقاطٍ تمتدّ خلف السيارة (تدور معها فتبقى خلفها) */
+.taxo-fx-trail > span {
+  position: absolute; left: 50%; top: 62%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--fx-gold);
+  opacity: 0; animation: taxo-fx-trail 1.2s linear infinite;
+}
+.taxo-fx-trail > span:nth-child(2) { animation-delay: 0.4s; }
+.taxo-fx-trail > span:nth-child(3) { animation-delay: 0.8s; }
+
+/* شرر: أربعُ شراراتٍ ذهبيّةٍ تلمع على الأطراف بالتناوب */
+.taxo-fx-sparkle > span {
+  position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--fx-gold);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0; animation: taxo-fx-twinkle 1.6s ease-in-out infinite;
+}
+.taxo-fx-sparkle > span:nth-child(1) { left: 12%; top: 18%; }
+.taxo-fx-sparkle > span:nth-child(2) { left: 88%; top: 30%; animation-delay: 0.4s; }
+.taxo-fx-sparkle > span:nth-child(3) { left: 82%; top: 84%; animation-delay: 0.8s; }
+.taxo-fx-sparkle > span:nth-child(4) { left: 16%; top: 76%; animation-delay: 1.2s; }
+
+/* مذنّب: ذيلٌ ذهبيٌّ خلف السيارة يتمدّد ويلمع — ضيّقٌ فلا يحجب الطريق */
+.taxo-fx-comet::before {
+  content: ""; position: absolute; left: 50%; top: 56%; width: 14%; height: 52%; margin-left: -7%; border-radius: 50% 50% 40% 40%;
+  background: linear-gradient(to bottom, var(--fx-gold), rgb(242 193 78 / 0));
+  transform-origin: 50% 0; animation: taxo-fx-comet 1.4s ease-in-out infinite;
+}
+.taxo-fx-comet::after {
+  content: ""; position: absolute; left: 50%; top: 58%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%;
+  background: #fff7dc; animation: taxo-fx-blink 1.4s ease-in-out infinite;
+}
+
+/* ═══ المؤسِّس — لسيارة المؤسِّس وحدَها ═══ */
+
+/* توهّجُ المؤسِّس: برتقاليٌّ وشمبانيا يتنفّس — والرقمُ فوقه لا يدور */
+.taxo-fx-founder {
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(240 90 40 / 0) 26%, rgb(240 90 40 / 0.7) 44%, rgb(242 193 78 / 0.3) 58%, rgb(242 193 78 / 0) 72%);
+  animation: taxo-fx-breathe 2.4s ease-in-out infinite;
+}
+
+/* ختمُ المؤسِّس: حلقةُ شمبانيا منقّطةٌ تدور، وحلقةٌ برتقاليّةٌ تنبض داخلها */
+.taxo-fx-crest::before {
+  content: ""; position: absolute; inset: 2%; border-radius: 50%; border: 2.5px dotted var(--fx-champagne);
+  animation: taxo-fx-spin 6s linear infinite;
+}
+.taxo-fx-crest::after {
+  content: ""; position: absolute; inset: 16%; border-radius: 50%; border: 2px solid var(--fx-orange);
+  animation: taxo-fx-breathe 2.4s ease-in-out infinite;
+}
+
+/* فجر: أشعّةٌ برتقاليّةٌ ذهبيّةٌ تدور ببطءٍ شديد وتخفت نحو الطرف — والمركزُ صافٍ */
+.taxo-fx-dawn::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgb(240 90 40 / 0.55) 0deg 7deg, rgb(242 193 78 / 0) 7deg 30deg);
+  -webkit-mask: radial-gradient(circle, transparent 32%, #000 44%, transparent 70%);
+  mask: radial-gradient(circle, transparent 32%, #000 44%, transparent 70%);
+  animation: taxo-fx-spin 14s linear infinite;
+}
+.taxo-fx-dawn::after {
+  content: ""; position: absolute; inset: 22%; border-radius: 50%; border: 2px solid var(--fx-gold); opacity: 0.6;
+  animation: taxo-fx-blink 2.8s ease-in-out infinite;
+}
+
+/* رقمُ المؤسِّس — خارج طبقة الدوران، فلا يدور مع السيارة */
+.taxo-fx-badge {
+  position: absolute; left: 70%; top: -14px; padding: 2px 8px; border-radius: 999px; background: #f05a28; color: #14161a;
+  font: 800 11px/1.4 Unbounded, system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 6px rgb(0 0 0 / 0.3); pointer-events: none;
+}
+
+@keyframes taxo-fx-ring { 0% { transform: scale(0.55); opacity: 0.85; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes taxo-fx-wave { 0% { transform: scale(0.4); opacity: 0.9; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes taxo-fx-breathe { 0%, 100% { transform: scale(0.92); opacity: 0.4; } 50% { transform: scale(1.05); opacity: 0.85; } }
+@keyframes taxo-fx-spin { to { transform: rotate(360deg); } }
+@keyframes taxo-fx-spin-back { to { transform: rotate(-360deg); } }
+@keyframes taxo-fx-blink { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes taxo-fx-trail { 0% { transform: translateY(-4px) scale(1); opacity: 0; } 30% { opacity: 0.9; } 100% { transform: translateY(40px) scale(0.4); opacity: 0; } }
+@keyframes taxo-fx-twinkle { 0%, 100% { transform: scale(0.3) rotate(0deg); opacity: 0; } 45% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
+@keyframes taxo-fx-comet { 0%, 100% { transform: scaleY(0.75); opacity: 0.6; } 50% { transform: scaleY(1.1); opacity: 1; } }
+
+/* خارج الشاشة (بطاقةٌ غابت في المتجر) — لا إطارَ يُحسب لما لا يُرى */
+.taxo-fx-paused, .taxo-fx-paused::before, .taxo-fx-paused::after, .taxo-fx-paused > span, .taxo-fx-paused > span::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .taxo-fx, .taxo-fx::before, .taxo-fx::after, .taxo-fx > span, .taxo-fx > span::after { animation: none !important; }
+  .taxo-fx-pulse::after, .taxo-fx-ripple::before { transform: scale(1.1); opacity: 0.5; }
+  .taxo-fx-trail > span { opacity: 0.5; }
+  .taxo-fx-trail > span:nth-child(2) { transform: translateY(14px) scale(0.7); }
+  .taxo-fx-trail > span:nth-child(3) { transform: translateY(26px) scale(0.5); }
+  .taxo-fx-sparkle > span { opacity: 0.8; }
+  .taxo-fx-glow, .taxo-fx-founder { opacity: 0.7; }
+}

@@ -327,6 +327,13 @@ html.is-hidden .eqb { animation-play-state: paused; }
   .eqb { animation: none; }
 }
 
+/* ── سياراتُ الخريطة (أمرُ المالك ٢٠٢٦-١٢-١٦ الرابع) — المقاسُ مع التقريب (`--car-zoom` يكتبه `MapView`) وواحدٌ لسيارته وزملائه،
+ *    والدورانُ على طبقةٍ مُركَّبة. **وفي الليل حافّةٌ فاتحةٌ رفيعة** تفصل السيارةَ الداكنةَ عن البلاط الداكن. */
+.mapboxgl-marker [data-heading], .maplibregl-marker [data-heading] { scale: var(--car-zoom, 1); }
+html.dark .mapboxgl-marker [data-heading] > img, html.dark .maplibregl-marker [data-heading] > img {
+  filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.7)) drop-shadow(0 1px 3px rgb(0 0 0 / 0.5)) !important;
+}
+
 /* ── نسبةُ الخريطة زرَّ ⓘ (SPEC §١٠٥/٤) — بألوان المظهر لا الأبيضِ والأسودِ الثابتين، وصغيرةٌ نصفُ شفّافة. تُرى عند الفتح ثمّ تُطوى
  *    (`lib/map-attribution.ts`)، ومكانُها الزاويةُ السفلى فوق الورقة (`--t2-map-inset`) فلا تقع على المسار ولا العلامات ──────── */
 html .maplibregl-ctrl.maplibregl-ctrl-attrib,

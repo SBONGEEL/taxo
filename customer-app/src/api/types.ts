@@ -10,6 +10,7 @@
 // مرآةُ الخلفية، والفُتاتُ الشيءُ الوحيدُ في الحمولة **يصنعه العميل**.
 // و`import type` يُمحى عند التصريف، **فلا مستوردَ في وقت التشغيل ولا دورة**.
 import type { Crumb } from "@/lib/breadcrumbs";
+import type { FxKey } from "@/taxo2/Fx";
 
 export type CountryCode = "JO" | "LY" | "DZ";
 /** **حالُ السوق** (SPEC §٧٤-أ/٢) — مرآةُ `MarketStatus` في الخلفية (`check:enums`). */
@@ -514,7 +515,7 @@ export interface RideDriverSkin {
    *  ويُقرأ من الصفّ **ولا يُستنتج من الندرة**. */
   rotates: boolean;
   /** **تأثيرُ فئة مجموعة ٢٠٢٦ على خريطة التتبّع** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — بعد القبول وحدَه، و`null` بلا تأثير. */
-  effect?: "pulse" | "glow" | "trail" | "founder" | null;
+  effect?: FxKey | null;
   /** **رقمُ المؤسِّس كما يُرسم بجانب سيارته** («#027») — يبنيه التطبيقُ من `RideDriver.founder_number`، لا يأتي من الخلفية. */
   founder_badge?: string | null;
 }

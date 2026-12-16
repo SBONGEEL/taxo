@@ -11,6 +11,7 @@
  */
 
 import { carTopSrc } from "@/taxo2/cars";
+import { mountFx } from "@/taxo2/Fx";
 import { markerPx, skinAssetUrl } from "@/lib/skins";
 import type { MapSkin, VehicleSkin } from "@/api/types";
 
@@ -105,6 +106,8 @@ export interface SelfMarker {
   skin: VehicleSkin | null;
   /** **لا اشتراكَ له**: تُرسم رماديةً باهتةً مكانَها، ومعها سطرُ الاشتراك. */
   subscribed: boolean;
+  /** **التأثيرُ المركَّب** (قسمُ «التأثيرات»، أمرُ ١٦/١٢ الرابع) — يغلب تأثيرَ المركبة نفسِها؛ فيرى الكابتنُ سيارتَه كما يراها راكبُه */
+  effect?: string | null;
 }
 
 /** **علامةُ الكبتن على خريطته هو — ولا تُنشر لأحد.**
@@ -116,14 +119,23 @@ export interface SelfMarker {
  * **والرماديّةُ حالُ حسابٍ لا وشايةٌ بفئة**: يراها صاحبُها وحدَه على شاشته،
  * فلا يُعَدّ من الخارج شيء.
  */
-export function selfMarkerElement({ skin, subscribed }: SelfMarker): HTMLElement {
+export function selfMarkerElement({ skin, subscribed, effect }: SelfMarker): HTMLElement {
   if (!subscribed || skin === null) {
     // **الشكلُ واحدٌ في الحالين واللونُ يفترق**: من لا اشتراكَ له ومن لا
     // مركبةَ مفعَّلةً له يريان السيارةَ نفسَها — وما يقول الفرقَ سطرُ
     // الاشتراك على الشاشة، لا شكلٌ ثانٍ يُخمَّن معناه
     return carElement(markerPx(100), !subscribed);
   }
-  return imageMarker(skinAssetUrl(skin.map_image_url), markerPx(skin.map_scale_percent));
+  const px = markerPx(skin.map_scale_percent);
+  const element = imageMarker(skinAssetUrl(skin.map_image_url), px);
+  // **وتأثيرُه حولها كما يراه راكبُه بعد القبول** (أمرُ ١٦/١٢ الرابع، البند ٥) — داخل طبقة الاتجاه فيدور معها، ومن `taxo2/Fx` نفسِه
+  const fx = mountFx(effect ?? skin.map_effect ?? null, px);
+  if (fx) {
+    const layer = headingTarget(element);
+    layer.style.position = "relative";
+    layer.insertBefore(fx, layer.firstChild);
+  }
+  return element;
 }
 
 /** عنصرُ صورةٍ بمقاسٍ ثابت — بيتٌ واحدٌ لعلامةِ الكبتن وعلامةِ زميله. */

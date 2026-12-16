@@ -135,6 +135,14 @@ async def activate(
     await session.commit()
 
 
+@router.delete("/active-effect", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_effect(driver: CurrentDriver, user: CurrentUser, session: DbSession) -> None:
+    """نزعُ التأثير المركَّب (قسمُ «التأثيرات») — **والمِلكيّةُ باقية**، ويعود تأثيرُ المركبة نفسِها."""
+    await _require_enabled(session, user)
+    await vehicle_skins.remove_effect(session, driver=driver)
+    await session.commit()
+
+
 @router.post("/{skin_id}/seen", status_code=status.HTTP_204_NO_CONTENT)
 async def mark_seen(
     skin_id: uuid.UUID,

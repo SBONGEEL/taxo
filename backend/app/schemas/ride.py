@@ -399,7 +399,7 @@ class RideDriverOut(BaseModel):
             name=ride.driver.user.name,
             rating_avg=ride.driver.rating_avg,
             vehicle=RideVehicleOut.model_validate(vehicles[0]) if vehicles else None,
-            skin=MapSkinOut.for_skin(skin),
+            skin=MapSkinOut.for_skin(skin, effect=getattr(ride.driver, "active_effect", None)),
             ambassador=bool(getattr(ride.driver, "is_ambassador", False)),
             accepts_cliq=bool((ride.driver.cliq_alias or "").strip()),
             founder_number=getattr(ride.driver, "founder_number", None),

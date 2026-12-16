@@ -22,7 +22,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { getGarage, markSkinSeen, setActiveSkin } from "@/api/endpoints";
+import { getGarage, markSkinSeen, removeActiveEffect, setActiveSkin } from "@/api/endpoints";
 import type { Garage, VehicleSkin } from "@/api/types";
 import { useFeature } from "@/lib/config";
 import { useSession } from "@/lib/session";
@@ -34,8 +34,12 @@ interface GarageState {
   loading: boolean;
   /** المركبةُ المفعَّلة — **مشتقّةٌ من الكراج لا محفوظةٌ ثانيةً**. */
   activeSkin: VehicleSkin | null;
+  /** **التأثيرُ المركَّب** (قسمُ «التأثيرات») — مشتقٌّ من الكراج كالمركبة، و`null` = تأثيرُ المركبة نفسِها */
+  activeEffect: VehicleSkin | null;
   refresh: () => Promise<void>;
+  /** تفعيلُ مركبةٍ **أو تركيبُ تأثير** — البابُ واحدٌ والخلفيّةُ تفرّق بالنوع */
   activate: (skinId: string) => Promise<void>;
+  removeEffect: () => Promise<void>;
   /** يُختم أنها عُرضت — **قبل الإغلاق** فلا تُعرض ثانيةً إن تعثّر النداء. */
   celebrated: (skinId: string) => Promise<void>;
 }
@@ -45,8 +49,10 @@ const GarageContext = createContext<GarageState>({
   garage: null,
   loading: true,
   activeSkin: null,
+  activeEffect: null,
   refresh: async () => undefined,
   activate: async () => undefined,
+  removeEffect: async () => undefined,
   celebrated: async () => undefined,
 });
 
@@ -90,13 +96,14 @@ export function GarageProvider({ children }: { children: ReactNode }) {
     async (skinId: string) => {
       const before = garage;
       if (before) {
+        // **التأثيرُ يُركَّب ولا يحلّ محلَّ المركبة** (أمرُ ١٦/١٢ الرابع): لكلٍّ عمودُه، فالتحديثُ المتفائلُ يمسّ نوعَه وحدَه
+        const isEffect = before.skins.find((skin) => skin.id === skinId)?.kind === "effect";
         setGarage({
           ...before,
-          active_skin_id: skinId,
-          skins: before.skins.map((skin) => ({
-            ...skin,
-            active: skin.id === skinId,
-          })),
+          ...(isEffect ? { active_effect_id: skinId } : { active_skin_id: skinId }),
+          skins: before.skins.map((skin) =>
+            (skin.kind === "effect") === isEffect ? { ...skin, active: skin.id === skinId } : skin,
+          ),
         });
       }
       try {
@@ -121,15 +128,38 @@ export function GarageProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  /** نزعُ التأثير المركَّب — والمِلكيّةُ باقية؛ ورفضُه يعيد ما كان ثمّ يُرمى كالتركيب */
+  const removeEffect = useCallback(async () => {
+    const before = garage;
+    if (before) {
+      setGarage({
+        ...before,
+        active_effect_id: null,
+        skins: before.skins.map((skin) => (skin.kind === "effect" ? { ...skin, active: false } : skin)),
+      });
+    }
+    try {
+      await removeActiveEffect();
+    } catch (caught) {
+      if (before) setGarage(before);
+      throw caught;
+    }
+    await refresh();
+  }, [garage, refresh]);
+
   const activeSkin = useMemo(
     () =>
       garage?.skins.find((skin) => skin.id === garage.active_skin_id) ?? null,
     [garage],
   );
+  const activeEffect = useMemo(
+    () => garage?.skins.find((skin) => skin.id === garage.active_effect_id) ?? null,
+    [garage],
+  );
 
   const value = useMemo<GarageState>(
-    () => ({ enabled, garage, loading, activeSkin, refresh, activate, celebrated }),
-    [enabled, garage, loading, activeSkin, refresh, activate, celebrated],
+    () => ({ enabled, garage, loading, activeSkin, activeEffect, refresh, activate, removeEffect, celebrated }),
+    [enabled, garage, loading, activeSkin, activeEffect, refresh, activate, removeEffect, celebrated],
   );
 
   return (

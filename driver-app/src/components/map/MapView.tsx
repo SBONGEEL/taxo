@@ -55,6 +55,7 @@ import { drawHeat, type HeatPoint } from "@/lib/heat-layer";
 import { useMapboxMissing } from "@/lib/config";
 import { useTheme } from "@/lib/theme";
 import { Icon } from "@/taxo2";
+import { carZoomScale, isRealMove, travelHeading } from "@/taxo2/mapCars";
 import { digits, cn } from "@/lib/utils"; import { tr } from "@/lib/i18n";
 import { hasLayer } from "@/lib/map-guard";
 
@@ -91,6 +92,8 @@ interface Props {
   etaMinutes?: number | null;
   /** **مركبتُه المفعَّلة** — و`null` تُرسم السيارةَ العامّة. */
   selfSkin?: VehicleSkin | null;
+  /** **تأثيرُه المركَّب** (أمرُ ١٦/١٢ الرابع) — حول سيارته كما يراه راكبُه؛ و`null` تأثيرُ المركبة نفسِها إن كان */
+  selfEffect?: string | null;
   /** **لا اشتراكَ له**: تُرسم رماديةً باهتة. ويأتي من الشاشة نفسِها التي
    *  ترسم لافتةَ الاشتراك وزرَّ الاستقبال، فلا يقول الموضعان شيئين. */
   subscribed?: boolean;
@@ -286,6 +289,7 @@ function MapViewEngine({
   trimAt = null,
   etaMinutes = null,
   selfSkin = null,
+  selfEffect = null,
   subscribed = true,
   colleagues = null,
   className,
@@ -302,6 +306,8 @@ function MapViewEngine({
   const host = useRef<HTMLDivElement | null>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const self = useRef<mapboxgl.Marker | null>(null);
+  /** **آخرُ موضعٍ قُبل لسيارته** — منه تُقاس القفزةُ لا من المعروض وسطَ الانتقال، فيتراكم الزحفُ البطيءُ حتى يتجاوز الحدّ */
+  const selfAt = useRef<Coordinates | null>(null);
   const pins = useRef<{ pickup?: mapboxgl.Marker; dropoff?: mapboxgl.Marker }>(
     {},
   );
@@ -387,6 +393,12 @@ function MapViewEngine({
     map.current.on("dragstart", release);
     map.current.on("rotatestart", release);
     map.current.on("pitchstart", release);
+    // **مقاسُ السيارة مع التقريب** (أمرُ ١٦/١٢ الرابع) — متغيّرٌ واحدٌ على الحاوية تقرؤه طبقةُ الاتجاه (`[data-heading]` في `index.css`)،
+    // بنعومةٍ مع كلِّ إطارِ تقريب: سيارتُه وزملاؤه بمقاسٍ واحدٍ متناسبٍ مع الشارع، كما على خريطة الراكب
+    const zoomed = map.current;
+    const applyZoom = () => host.current?.style.setProperty("--car-zoom", String(carZoomScale(zoomed.getZoom())));
+    applyZoom();
+    zoomed.on("zoom", applyZoom);
     // **صبغُ «TaxoMap» مع كلِّ ستايلٍ يُحمَّل** — تبديلُ الستايل يمسح الصبغَ كما يمسح الطبقات
     if (t2) {
       const instance = map.current;
@@ -512,7 +524,7 @@ function MapViewEngine({
     if (!instance || !center) return;
 
     if (!self.current) {
-      const element = selfMarkerElement({ skin: selfSkin, subscribed });
+      const element = selfMarkerElement({ skin: selfSkin, subscribed, effect: selfEffect });
       applyMarkerHeading(element, heading, selfSkin?.map_rotates ?? true);
       // **`rotationAlignment: "map"`** — العلامةُ تُعاكس دورانَ الكاميرا فتبقى
       // مقدّمتُها في اتجاه السير الحقيقيّ. وبالافتراض (`viewport`) كانت تدور
@@ -520,9 +532,14 @@ function MapViewEngine({
       self.current = new gl.Marker({ element, rotationAlignment: "map" })
         .setLngLat([center.lng, center.lat])
         .addTo(instance);
+      selfAt.current = { lat: center.lat, lng: center.lng };
       instance.easeTo({ center: [center.lng, center.lat], duration: 400 });
       return;
     }
+
+    // **واقفٌ والـGPS ضعيف: لا تتحرّك سيارتُه ولا الكاميرا** (أمرُ ١٦/١٢ الرابع) — قفزةٌ دون ستّة أمتارٍ عن موضعها ضجيج، والزحفُ يتراكم
+    if (selfAt.current && !isRealMove(selfAt.current, center)) return;
+    selfAt.current = { lat: center.lat, lng: center.lng };
 
     // **الكاميرا تتبع في الطورين لا في `free`** — والتحريكُ برمجيٌّ فلا يُقرأ
     // سحباً (`easeTo` لا يُطلق `dragstart`)
@@ -576,7 +593,7 @@ function MapViewEngine({
     const marker = self.current;
     const instance = map.current;
     if (!marker || !instance) return;
-    const element = selfMarkerElement({ skin: selfSkin, subscribed });
+    const element = selfMarkerElement({ skin: selfSkin, subscribed, effect: selfEffect });
     applyMarkerHeading(element, heading, selfSkin?.map_rotates ?? true);
     const at = marker.getLngLat();
     marker.remove();
@@ -584,7 +601,7 @@ function MapViewEngine({
       .setLngLat(at)
       .addTo(instance);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selfSkin?.id ?? null, subscribed]);
+  }, [selfSkin?.id ?? null, subscribed, selfEffect]);
 
   // **الاتجاه** — و`null` يُرسم كالصفر: الشكلُ نفسُه والمقاسُ نفسُه، فلا
   // يُعرَف من الخارج من لا يبثّ اتجاهه (الشكلُ الثالثَ عشر)
@@ -614,17 +631,19 @@ function MapViewEngine({
       const point = { lat: driver.lat, lng: driver.lng };
       const existing = cars.current.get(driver.ref);
       if (existing) {
+        // **قفزةُ GPS دون ستّة أمتارٍ ضجيج** (أمرُ ١٦/١٢ الرابع): الواقفُ لا يتحرّك ولا يدور
+        if (!isRealMove(existing.to, point)) continue;
         const at = existing.marker.getLngLat();
         existing.from = { lat: at.lat, lng: at.lng };
         existing.to = point;
         existing.headingFrom = existing.headingTo;
-        existing.headingTo = driver.heading ?? existing.headingTo;
+        existing.headingTo = travelHeading(existing.from, point, existing.headingTo);
         existing.startedAt = performance.now();
         continue;
       }
-      // **الدورانُ من صفِّ المركبة لا من الندرة** — والعامّةُ تدور دائماً
-      const element = nearbyMarkerElement(driver.skin);
-      applyMarkerHeading(element, driver.heading, driver.skin?.rotates ?? true);
+      // **زملاؤه سياراتٌ موحّدةٌ بسيطةٌ بلا تأثير** (أمرُ ١٦/١٢ الرابع، البند ٦) — كما يراهم الراكبُ قبل القبول: سيارةُ الهوية للجميع
+      const element = nearbyMarkerElement(null);
+      applyMarkerHeading(element, driver.heading, true);
       const marker = new gl.Marker({ element, rotationAlignment: "map" })
         .setLngLat([point.lng, point.lat])
         .addTo(instance);
@@ -636,7 +655,7 @@ function MapViewEngine({
         headingFrom: driver.heading ?? 0,
         headingTo: driver.heading ?? 0,
         startedAt: performance.now(),
-        rotates: driver.skin?.rotates ?? true,
+        rotates: true,
       });
     }
     for (const [ref, entry] of cars.current) {

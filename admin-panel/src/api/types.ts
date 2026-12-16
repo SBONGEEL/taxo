@@ -763,6 +763,8 @@ export type FeatureKey =
   | "ride_sharing_enabled"
   | "subscription_offers_enabled"
   | "vehicle_skins_enabled"
+  | "vehicle_collection_enabled"
+  | "vehicle_effects_enabled"
   | "driver_advances_enabled"
   | "next_instruction_enabled"
   | "eta_enabled"
@@ -2475,11 +2477,13 @@ export type AdminSkin = {
   is_active: boolean;
   /** **مجموعةُ ٢٠٢٦** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — الفئةُ والتأثيرُ والميزةُ الشكليّة، و`null` للكتالوج السابق */
   collection_tier?: "rare" | "excellent" | "golden" | "founder" | null;
-  map_effect?: "pulse" | "glow" | "trail" | "founder" | null;
+  map_effect?: MapEffectKey | null;
   perk?: string | null;
   badge?: string | null;
   /** سيارةُ المؤسِّس — هديّةٌ لا تُباع ولا تظهر في المتجر */
   founder_edition?: boolean;
+  /** **مركبةٌ أم تأثير** (قسمُ «التأثيرات»، ٠٢٣٥) — والتأثيرُ يُسعَّر هنا كالمركبة، وبلا سعرٍ «غيرُ معروضٍ للبيع» */
+  kind?: "car" | "effect";
   prices: SkinPrice[];
   owners_count: number;
   sold_count: number;
@@ -4984,6 +4988,9 @@ export interface FounderSettings {
   car_gift_mode?: FounderCarGiftMode;
 }
 export type FounderCarGiftMode = "off" | "test" | "all";
+
+/** **تأثيراتُ الخريطة الاثنا عشر** — مرآةُ `MAP_EFFECTS` (`models/vehicle_skin.py`، ٠٢٣٤ + ٠٢٣٥) */
+export type MapEffectKey = "pulse" | "glow" | "trail" | "founder" | "ripple" | "orbit" | "halo" | "prism" | "sparkle" | "comet" | "crest" | "dawn";
 export interface FounderCandidate {
   driver_id: string;
   name: string;

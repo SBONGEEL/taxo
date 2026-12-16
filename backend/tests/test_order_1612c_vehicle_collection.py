@@ -85,7 +85,8 @@ async def _make_founder(session_factory, driver_id, number: int) -> None:
 
 @pytest.fixture
 async def ready(client: AsyncClient, admin_headers: dict, session_factory) -> dict:
-    await enable_features(session_factory, "wallet_enabled", "vehicle_skins_enabled")
+    # **ومفتاحُ المجموعة مشغَّلٌ هنا** (أمرُ ١٦/١٢ الرابع جعله مفتاحاً مطفأً افتراضاً) — وإطفاؤه يُقاس في `test_order_1612d`
+    await enable_features(session_factory, "wallet_enabled", "vehicle_skins_enabled", "vehicle_collection_enabled")
     driver = await approved_driver(client, session_factory)
     await topup_wallet(client, admin_headers, driver["user_id"], "20.000")
     return driver

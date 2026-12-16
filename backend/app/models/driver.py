@@ -159,6 +159,12 @@ class Driver(UUIDMixin, TimestampMixin, Base):
         ForeignKey("vehicle_skins.id", ondelete="SET NULL"),
         nullable=True,
     )
+    #: **التأثيرُ المركَّب** (ترحيلة 0235، قسمُ «التأثيرات») — مستقلٌّ عن المركبة: يُركَّب على أيٍّ منها، و`NULL` = تأثيرُ المركبة نفسِها
+    active_effect_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        ForeignKey("vehicle_skins.id", ondelete="SET NULL"),
+        nullable=True,
+    )
 
     level: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=0, server_default=text("0")
@@ -240,7 +246,9 @@ class Driver(UUIDMixin, TimestampMixin, Base):
     # **وثمنُ `selectin` ليس في مسار التوزيع**: `dispatch` لا يحمّل كائنَ
     # كبتنٍ داخل نافذة العرض — يقرأ أعمدةً (`Driver.id`, `Driver.level`) —
     # فلا استعلامَ زائدٌ حيث يمنعه §٥-ج.
-    active_skin: Mapped["VehicleSkin | None"] = relationship(lazy="selectin")
+    active_skin: Mapped["VehicleSkin | None"] = relationship(lazy="selectin", foreign_keys="Driver.active_skin_id")
+    #: التأثيرُ المركَّب يصل بالضمّ كالمركبة — فبانِي بطاقة الكبتن عند الراكب (`RideDriverOut`) متزامنٌ بلا استعلام
+    active_effect: Mapped["VehicleSkin | None"] = relationship(lazy="selectin", foreign_keys="Driver.active_effect_id")
 
     def __repr__(self) -> str:  # pragma: no cover - تشخيصي
         return f"<Driver {self.id} ({self.status})>"

@@ -1081,7 +1081,9 @@ export function HomeScreen() {
                 ...ride.driver.skin,
                 // **رقمُ المؤسِّس بجانب سيارة المؤسِّس وحدَها** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — من بطاقة الكبتن نفسِها
                 founder_badge:
-                  ride.driver.skin.effect === "founder" && ride.driver.founder_number
+                  // وتأثيراتُ المؤسِّس الثلاثة لسيارته وحدَها (أمرُ ١٦/١٢ الرابع) — فأيُّها رُكِّب حمل رقمَه
+                  (ride.driver.skin.effect === "founder" || ride.driver.skin.effect === "crest" || ride.driver.skin.effect === "dawn") &&
+                  ride.driver.founder_number
                     ? `#${String(ride.driver.founder_number).padStart(3, "0")}`
                     : null,
               }

@@ -137,6 +137,7 @@ export function HomeT2Screen() {
     womenService,
     profile,
     activeSkin,
+    activeEffect,
     preference,
     token,
     online,
@@ -545,6 +546,7 @@ export function HomeT2Screen() {
           token={token}
           center={position ?? countryCenter(user?.country_code)}
           selfSkin={activeSkin}
+          selfEffect={activeEffect?.map_effect ?? null}
           subscribed={covered}
           colleagues={colleagues}
           pickup={tracking ? ride.pickup : offer ? offer.ride.pickup : null}

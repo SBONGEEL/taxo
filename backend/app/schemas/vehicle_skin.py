@@ -35,7 +35,11 @@ BlockedReason = Literal[
     "not_for_sale",
 ]
 CollectionTier = Literal["rare", "excellent", "golden", "founder"]
-MapEffect = Literal["pulse", "glow", "trail", "founder"]
+MapEffect = Literal[
+    "pulse", "glow", "trail", "founder", "ripple", "orbit", "halo", "prism", "sparkle", "comet", "crest", "dawn"
+]
+#: **مركبةٌ أم تأثير** (قسمُ «التأثيرات»، ٠٢٣٥) — والتأثيرُ لا رسمةَ له: يرسمه التطبيقُ من `map_effect`
+SkinKind = Literal["car", "effect"]
 
 
 class SkinOut(BaseModel):
@@ -87,6 +91,7 @@ class SkinOut(BaseModel):
     map_effect: MapEffect | None = None
     perk: str | None = None
     badge: str | None = None
+    kind: SkinKind = "car"
 
 
 class FounderCarColourOut(BaseModel):
@@ -124,6 +129,8 @@ class GarageOut(BaseModel):
     celebrate: SkinOut | None = None
     #: **لا اشتراكَ له**: الكراجُ يقول ذلك ليُرسم البديلُ الباهتُ ويظهر الزرّ
     has_subscription: bool = True
+    #: **التأثيرُ المركَّب** — `null` = تأثيرُ المركبة نفسِها
+    active_effect_id: uuid.UUID | None = None
 
 
 class StoreOut(BaseModel):
@@ -136,6 +143,9 @@ class StoreOut(BaseModel):
     balance: Decimal
     currency: str
     driver_level: int | None = None
+    #: **قسمٌ مطفأٌ في هذه الدولة يُرسم «قريباً»** لا يختفي ولا يظهر فارغاً (أمرُ ١٦/١٢ الرابع) — مجموعةُ ٢٠٢٦، والتأثيرات
+    collection_soon: bool = True
+    effects_soon: bool = True
 
 
 class ActivateSkinIn(BaseModel):
@@ -219,6 +229,7 @@ class AdminSkinOut(BaseModel):
     perk: str | None = None
     badge: str | None = None
     founder_edition: bool = False
+    kind: SkinKind = "car"
     prices: list[SkinPriceIn] = []
     owners_count: int = 0
     #: **مبيعاتٌ وإيراد** — مجموعان في الخلفية كقاعدة §14

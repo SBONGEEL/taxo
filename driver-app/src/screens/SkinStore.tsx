@@ -36,7 +36,7 @@ const PAGE = 48;
  * فالشاشتان ترسمان، والخطّافُ يفعل. */
 export function useSkinStoreScreen() {
   const goBack = useGoBack();
-  const { enabled, refresh: refreshGarage, activate } = useGarage();
+  const { enabled, refresh: refreshGarage, activate, removeEffect, activeSkin } = useGarage();
   const [store, setStore] = useState<SkinStorePayload | null>(null);
   /** **الصفحاتُ متراكمةٌ خارج `store`**: الأخيرُ يحمل الرصيدَ والمجموع، وهذه
    *  تحمل ما عُرض حتى الآن — وخلطُهما يجعل كلَّ صفحةٍ تمحو ما قبلها. */
@@ -149,9 +149,27 @@ export function useSkinStoreScreen() {
     }
   }
 
+  /** **تركيبُ تأثيرٍ يملكه أو نزعُه** (قسمُ «التأثيرات»، أمرُ ١٦/١٢ الرابع) — ببابَي الكراج، ثمّ يُعاد المتجرُ فتقول البطاقاتُ «مركَّب» صدقاً */
+  async function equipEffect(skin: VehicleSkin | null) {
+    setActivating(true);
+    setActivateError(null);
+    try {
+      if (skin) await activate(skin.id);
+      else await removeEffect();
+      await load();
+      setDone(skin ? tr("ركّبتَ «{0}» على سيارتك — يراه راكبك بعد قبول الرحلة", { 0: skin.name }) : tr("نزعتَ التأثير — وما زال في كراجك"));
+    } catch (caught) {
+      setActivateError(caught instanceof ApiError ? caught.message : tr("تعذّر التفعيل"));
+    } finally {
+      setActivating(false);
+    }
+  }
+
   return {
     goBack,
     enabled,
+    activeSkin,
+    equipEffect,
     store,
     skins,
     paging,

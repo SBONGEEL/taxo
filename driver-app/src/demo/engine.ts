@@ -56,6 +56,8 @@ const DEMO_FEATURES: Record<string, boolean> = {
   driver_advances_enabled: false,
   driver_levels_enabled: false,
   vehicle_skins_enabled: false,
+  vehicle_collection_enabled: false,
+  vehicle_effects_enabled: false,
   subscription_offers_enabled: false,
   delivery_enabled: false,
   unconfirmed_payments_enabled: false,

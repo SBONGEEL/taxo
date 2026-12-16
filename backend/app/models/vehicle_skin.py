@@ -63,8 +63,13 @@ SOURCES = (SOURCE_GIFT, SOURCE_PURCHASE, SOURCE_GRANT)
 #: **فئاتُ مجموعة ٢٠٢٦** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني، «ثالثاً») — اسمُ عرضٍ ولونٌ وتأثيرٌ على الخريطة، **لا ندرةٌ ثانية**:
 #: الندرةُ (`rarity`) باقيةٌ تحكم أين تُرى (النادرةُ والممتازةُ `rare`، والذهبيةُ وسيارةُ المؤسِّس `legendary` — كلُّها بعد القبول وحدَه).
 COLLECTION_TIERS = ("rare", "excellent", "golden", "founder")
-#: **تأثيرٌ واحدٌ لكلِّ فئة**، يرسمه تطبيقُ الراكب بالشفافيّة والتكبير وحدَهما (خفيفٌ على البطارية) ويتوقّف مع «تقليل الحركة»
-MAP_EFFECTS = ("pulse", "glow", "trail", "founder")
+#: **تأثيراتُ الخريطة** — الأربعةُ الأولى صُنعت مع الفئات (٠٢٣٤)، والثمانيةُ بعدها قسمُ «التأثيرات» (٠٢٣٥، أمرُ المالك ١٦/١٢ الرابع):
+#: يرسمها تطبيقُ الراكب بالشفافيّة والتكبير والدوران وحدَها (خفيفةٌ على البطارية) وتتوقّف مع «تقليل الحركة»
+MAP_EFFECTS = ("pulse", "glow", "trail", "founder", "ripple", "orbit", "halo", "prism", "sparkle", "comet", "crest", "dawn")
+#: **صنفُ الصفّ في الكتالوج**: مركبةٌ تُرسم، أو تأثيرٌ يُركَّب على أيِّ مركبة (لا رسمةَ له — يرسمه التطبيق)
+KIND_CAR = "car"
+KIND_EFFECT = "effect"
+KINDS = (KIND_CAR, KIND_EFFECT)
 
 
 class VehicleSkin(TimestampMixin, Base):
@@ -103,9 +108,11 @@ class VehicleSkin(TimestampMixin, Base):
             name="vehicle_skins_tier",
         ),
         CheckConstraint(
-            "map_effect IS NULL OR map_effect IN ('pulse','glow','trail','founder')",
+            "map_effect IS NULL OR map_effect IN ('pulse','glow','trail','founder','ripple','orbit','halo','prism',"
+            "'sparkle','comet','crest','dawn')",
             name="vehicle_skins_effect",
         ),
+        CheckConstraint("kind IN ('car','effect')", name="vehicle_skins_kind"),
         Index("ix_vehicle_skins_active", "is_active"),
     )
 
@@ -180,6 +187,8 @@ class VehicleSkin(TimestampMixin, Base):
     founder_edition: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
+    #: **مركبةٌ أم تأثير** (ترحيلة 0235) — التأثيرُ صفٌّ في الكتالوج نفسِه فيرث السعرَ لكلِّ دولةٍ والمِلكيّةَ والشراءَ من الرصيد بلا بابٍ ثانٍ
+    kind: Mapped[str] = mapped_column(String(16), nullable=False, server_default=text("'car'"))
 
 
 class VehicleSkinPrice(TimestampMixin, Base):

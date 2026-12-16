@@ -84,6 +84,8 @@ const UI_UNIONS = new Set([
   // مفتاحُ هديّة سيارة المؤسِّس (`off`/`test`/`all`) — `Literal` في `admin_founders.py` لا تعداد: عضوٌ قيمتُه `"all"`
   // في تعدادٍ يجعل `all` معروفةً فيُسقط `StatsWindow` و`Who` و`Span` القائمة (قِيس ١٦/١٢)
   "FounderCarGiftMode",
+  // مفاتيحُ تأثيرات الخريطة — `MAP_EFFECTS` صفٌّ نصّيٌّ في `models/vehicle_skin.py` وقيدُ CHECK، لا تعداد (كـ`rarity`)
+  "MapEffectKey",
 ]);
 
 /** يمحو تعليقات `/* *\/` و`//` ويترك ما عداها بطوله.

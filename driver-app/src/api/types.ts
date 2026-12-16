@@ -8,6 +8,7 @@
 // مرآةُ الخلفية، والفُتاتُ الشيءُ الوحيدُ في الحمولة **يصنعه العميل**.
 // و`import type` يُمحى عند التصريف، **فلا مستوردَ في وقت التشغيل ولا دورة**.
 import type { Crumb } from "@/lib/breadcrumbs";
+import type { FxKey } from "@/taxo2/Fx";
 
 export type CountryCode = "JO" | "LY" | "DZ";
 /** **حالُ السوق** (SPEC §٧٤-أ/٢) — مرآةُ `MarketStatus` في الخلفية (`check:enums`). */
@@ -1244,7 +1245,8 @@ export type SkinBlockedReason =
 
 /** **فئاتُ مجموعة ٢٠٢٦** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — اسمُ عرضٍ ولونٌ وتأثير، لا ندرةٌ ثانية. */
 export type CollectionTier = "rare" | "excellent" | "golden" | "founder";
-export type MapEffect = "pulse" | "glow" | "trail" | "founder";
+/** تأثيراتُ الخريطة الاثنا عشر — مرآةُ `MAP_EFFECTS` (`taxo2/Fx.tsx` يرسمها) */
+export type MapEffect = FxKey;
 
 /** لونٌ من ألوان سيارة المؤسِّس العشرة — مرآةُ `FounderCarColourOut`. */
 export interface FounderCarColour {
@@ -1293,12 +1295,16 @@ export interface VehicleSkin {
   /** **الميزةُ الشكليّة** نصّاً للبطاقة */
   perk?: string | null;
   badge?: string | null;
+  /** **مركبةٌ أم تأثير** (قسمُ «التأثيرات»، أمرُ ١٦/١٢ الرابع) — والتأثيرُ يُركَّب على المركبة ولا يحلّ محلَّها */
+  kind?: "car" | "effect";
 }
 
 /** كراجُ الكبتن — **ومعه ما يحتاجه الكراجُ نفسُه** بنداءٍ واحد (`GarageOut`). */
 export interface Garage {
   skins: VehicleSkin[];
   active_skin_id: string | null;
+  /** **التأثيرُ المركَّب** — `null` = تأثيرُ المركبة نفسِها */
+  active_effect_id?: string | null;
   /** **مركبةٌ وُهبت ولم تُعرض ورقتُها بعد** — تُعرض مرةً ثم تُختم. */
   celebrate: VehicleSkin | null;
   /** **لا اشتراكَ له**: الكراجُ يقوله ليُرسم البديلُ الباهتُ ويظهر الزرّ. */
@@ -1314,6 +1320,9 @@ export interface SkinStore {
   /** **مجموعُ ما يُعرض في هذا السوق** — لا طولُ الصفحة. به يعرف
    *  التطبيقُ متى يتوقّف بلا أن يطلب صفحةً فارغةً ليكتشف النهاية. */
   total: number;
+  /** **قسمٌ مطفأٌ في هذه الدولة يُرسم «قريباً»** (أمرُ ١٦/١٢ الرابع) — مجموعةُ ٢٠٢٦، والتأثيرات. وغيابُهما (خلفيّةٌ أقدم) = «قريباً» */
+  collection_soon?: boolean;
+  effects_soon?: boolean;
 }
 
 /** ما يُعرض بعد الشراء — **الرصيدُ الجديدُ من الدفتر لا محسوباً في الشاشة**. */

@@ -50,6 +50,8 @@
     "rider_plans_enabled": false,
     "loyalty_enabled": false,
     "vehicle_skins_enabled": true,
+    "vehicle_collection_enabled": false,
+    "vehicle_effects_enabled": false,
     "ride_sharing_enabled": true,
     "country_visible": true,
     "subscription_offers_enabled": true,

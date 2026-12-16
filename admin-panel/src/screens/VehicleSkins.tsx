@@ -59,6 +59,8 @@ import { currencyOf, money } from "@/lib/format";
 import { FormErrors, useFormError } from "@/lib/form-errors";
 import { useSession } from "@/lib/session";
 import { digits } from "@/lib/utils";
+import { carTopSrc } from "@/taxo2/cars";
+import { FxSwatch } from "@/taxo2/Fx";
 
 const RARITY_LABEL: Record<SkinRarity, string> = {
   common: "عادية",
@@ -601,7 +603,10 @@ export function VehicleSkinsScreen() {
                 {rows.map((row) => (
                   <tr key={row.id} className="border-t border-line">
                     <td className="p-12">
-                      {art[row.id] ? (
+                      {row.kind === "effect" && row.map_effect ? (
+                        // **التأثيرُ يُرى بحركته لا باسمه** (أمرُ ١٦/١٢ الرابع) — حول سيارة الهوية، ومن `taxo2/Fx` نفسِه الذي يرسمه التطبيقان
+                        <FxSwatch effect={row.map_effect} carSrc={carTopSrc()} size={38} />
+                      ) : art[row.id] ? (
                         <img
                           src={art[row.id]}
                           alt=""
@@ -659,6 +664,7 @@ export function VehicleSkinsScreen() {
                       {row.collection_tier ? (
                         <div className="text-12">
                           {/* مجموعةُ ٢٠٢٦: الفئةُ والميزةُ الشكليّة — والسعرُ من «تعديل» بيد المالك */}
+                          {row.kind === "effect" ? "تأثير · " : ""}
                           {TIER_LABEL[row.collection_tier]}
                           {row.perk ? <div className="text-muted">{row.perk}</div> : null}
                         </div>
@@ -666,7 +672,9 @@ export function VehicleSkinsScreen() {
                     </td>
                     <td className="p-12">
                       {row.founder_edition ? (
-                        <span className="text-muted">هديّةُ المؤسِّسين — لا تُباع</span>
+                        <span className="text-muted">
+                          {row.kind === "effect" ? "مع سيارة المؤسِّس — لا يُباع" : "هديّةُ المؤسِّسين — لا تُباع"}
+                        </span>
                       ) : row.prices.length === 0 ? (
                         <span className="text-muted">
                           {row.collection_tier ? "غيرُ معروضةٍ للبيع حتى يُوضع سعر" : "لا تُباع"}

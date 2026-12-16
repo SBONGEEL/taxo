@@ -83,6 +83,9 @@ const ALLOWED = new Map([
   // **«كابتنة — قريباً» في «حسابي»** (أمرُ المالك ١٢/١٢، البند ٣) — تُرسم حين `women_service === "soon"` من `GET /rider-offers` وحدَه،
   // والخلفيةُ تحسبه من مفتاحَي السوق (`offer_board.women_state`)؛ فإشعالُ الخدمة يُخفيها بلا إصدار
   ["customer-app/src/screens/t2/WomenServiceT2.tsx", "بطاقةُ «كابتنة — قريباً» — من `women_service` الذي تحسبه الخلفيةُ من مفتاحَي السوق"],
+  // **قسمُ «التأثيرات» «قريباً»** (أمرُ المالك ١٦/١٢ الرابع، البند ٣) — يُرسم حين `effects_soon` من `GET /vehicle-skins/store` وحدَه،
+  // والخلفيةُ تحسبه من مفتاح السوق `vehicle_effects_enabled` (`vehicle_skins.sections_enabled`)؛ فإشعالُه من اللوحة يُخفيها بلا إصدار
+  ["driver-app/src/screens/t2/SkinStoreT2.tsx", "قسمُ «التأثيرات» — من `effects_soon` الذي تحسبه الخلفيةُ من مفتاح السوق"],
 ]);
 const strip = (text) => text.replace(/\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\/|(^|[^:])\/\/[^\n]*/g, "$1");
 function walk(dir, out = []) {

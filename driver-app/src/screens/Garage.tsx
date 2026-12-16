@@ -93,7 +93,8 @@ export function GarageScreen() {
     );
   }
 
-  const skins = garage?.skins ?? [];
+  // **المركباتُ وحدَها هنا** — والتأثيراتُ تُركَّب وتُنزع من قسمها في المتجر (أمرُ ١٦/١٢ الرابع): لا صورةَ لها تُرسم في بطاقة مركبة
+  const skins = (garage?.skins ?? []).filter((skin) => skin.kind !== "effect");
 
   return (
     <div className="t2 t2-ax">

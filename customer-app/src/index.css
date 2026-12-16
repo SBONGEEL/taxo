@@ -220,39 +220,15 @@
 /* حلقتان بفارقٍ نصفَ دورة: موجةٌ متصلةٌ لا نبضةٌ منقطعة */
 .taxo-pulse::after { animation-delay: 1.2s; }
 
-/* ── تأثيراتُ مجموعة ٢٠٢٦ على سيارة الكبتن المُسنَد (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني، لوحةُ YZwt3HGz4kB6vSAHuHPEBy) ──
-   عنصرٌ واحد، وحركةٌ بالشفافيّة والتكبير والإزاحة وحدَها — والمُركِّبُ يحملها لا المعالج. */
-.taxo-fx {
-  position: absolute; left: 50%; top: 50%; width: var(--fx-size, 64px); height: var(--fx-size, 64px);
-  margin: calc(var(--fx-size, 64px) / -2) 0 0 calc(var(--fx-size, 64px) / -2); pointer-events: none;
+/* ── سياراتُ الخريطة (أمرُ المالك ٢٠٢٦-١٢-١٦ الرابع، «عرضُ السيارات على الخريطة») ──
+ * المقاسُ مع التقريب (`--car-zoom` يكتبه `MapView` مع كلِّ إطارِ تقريب) وواحدٌ لكلِّ الفئات، والدورانُ على طبقةٍ مُركَّبةٍ فلا يُعاد رسمُ الصورة
+ * ولا ظلُّها مع كلِّ درجة. **وفي الليل حافّةٌ فاتحةٌ رفيعة** تفصل السيارةَ الداكنةَ عن البلاط الداكن — وظلٌّ خفيفٌ تحتها في الوضعين. */
+.taxo-car-rot { will-change: transform; scale: var(--car-zoom, 1); }
+html.dark .taxo-car-rot > img {
+  filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.7)) drop-shadow(0 1px 3px rgb(0 0 0 / 0.5)) !important;
 }
-.taxo-fx-pulse::before, .taxo-fx-pulse::after {
-  content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid #38bdf8;
-  animation: taxo-fx-ring 1.8s ease-out infinite;
-}
-.taxo-fx-pulse::after { animation-delay: 0.9s; }
-.taxo-fx-glow, .taxo-fx-founder {
-  border-radius: 50%; background: radial-gradient(circle, rgb(167 139 250 / 0.85) 0%, rgb(167 139 250 / 0) 68%);
-  animation: taxo-fx-breathe 2.4s ease-in-out infinite;
-}
-.taxo-fx-founder { background: radial-gradient(circle, rgb(240 90 40 / 0.8) 0%, rgb(242 193 78 / 0.35) 45%, rgb(242 193 78 / 0) 70%); }
-.taxo-fx-trail > span {
-  position: absolute; left: 50%; top: 62%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #f2c14e;
-  opacity: 0; animation: taxo-fx-trail 1.2s linear infinite;
-}
-.taxo-fx-trail > span:nth-child(2) { animation-delay: 0.4s; }
-.taxo-fx-trail > span:nth-child(3) { animation-delay: 0.8s; }
-.taxo-fx-badge {
-  position: absolute; left: 70%; top: -14px; padding: 2px 8px; border-radius: 999px; background: #f05a28; color: #14161a;
-  font: 800 11px/1.4 Unbounded, system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 6px rgb(0 0 0 / 0.3); pointer-events: none;
-}
-@keyframes taxo-fx-ring { 0% { transform: scale(0.55); opacity: 0.85; } 100% { transform: scale(1.35); opacity: 0; } }
-@keyframes taxo-fx-breathe { 0%, 100% { transform: scale(0.92); opacity: 0.4; } 50% { transform: scale(1.05); opacity: 0.85; } }
-@keyframes taxo-fx-trail { 0% { transform: translateY(-4px) scale(1); opacity: 0; } 30% { opacity: 0.9; } 100% { transform: translateY(40px) scale(0.4); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .taxo-fx-pulse::before, .taxo-fx-pulse::after, .taxo-fx-glow, .taxo-fx-founder, .taxo-fx-trail > span { animation: none; }
-  .taxo-fx-trail > span { opacity: 0.5; }
-}
+
+/* ── تأثيراتُ الخريطة انتقلت إلى `taxo2/fx.css` (أمرُ المالك ٢٠٢٦-١٢-١٦ الرابع) — نسخةٌ واحدةٌ للتطبيقات الثلاثة ويُرسمها `taxo2/Fx.tsx` */
 .taxo-pulse > .taxo-pulse-core {
   position: absolute;
   inset: 4px;

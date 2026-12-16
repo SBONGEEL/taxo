@@ -102,7 +102,7 @@ export function useHomeScreen() {
   const weakRetry = useFeature(user?.country_code, "weak_network_retry");
   const { config } = useConfig();
   const { profile } = useDriver();
-  const { activeSkin } = useGarage();
+  const { activeSkin, activeEffect } = useGarage();
   // **زملاؤه حوله خلف مفتاحه** (قرارُ المالك، ويُشحن مطفأً): أن يرى الكبتنُ
   // زملاءَه سؤالُ سوقٍ لا سؤالُ عرض. **ومطفأً لا تُرسم الميزةُ أصلاً** — ولا
   // يُنادى البابُ فيردَّ ٤٠٣ فيُعرض للكبتن خطأٌ عن بابٍ لم يطرقه
@@ -483,6 +483,7 @@ export function useHomeScreen() {
     womenService,
     profile,
     activeSkin,
+    activeEffect,
     preference,
     dark,
     toggle,
@@ -543,6 +544,7 @@ export function HomeScreen() {
     womenService,
     profile,
     activeSkin,
+    activeEffect,
     preference,
     dark,
     toggle,
@@ -619,6 +621,7 @@ export function HomeScreen() {
         //   أصلاً** — `covered` هي نفسُها التي ترسم اللافتةَ وتقرّر زرَّ
         //   الاستقبال، فلا يقول موضعان على شاشةٍ واحدةٍ شيئين (الشكلُ الثامن)
         selfSkin={activeSkin}
+        selfEffect={activeEffect?.map_effect ?? null}
         subscribed={covered}
         colleagues={colleagues}
         pickup={tracking ? ride.pickup : null}

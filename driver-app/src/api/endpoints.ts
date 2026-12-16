@@ -826,6 +826,9 @@ export const buySkin = (skinId: string) =>
 export const setActiveSkin = (skinId: string) =>
   api.put<void>("/vehicle-skins/active", { skin_id: skinId });
 
+/** **نزعُ التأثير المركَّب** (قسمُ «التأثيرات») — والمِلكيّةُ باقية، ويعود تأثيرُ المركبة نفسِها. والتركيبُ بـ`setActiveSkin` نفسِه. */
+export const removeActiveEffect = () => api.del<void>("/vehicle-skins/active-effect");
+
 /** خَتْمُ ورقة الاحتفال — **مرةً واحدة**، فلا تُعرض الهديّةُ في كل فتحة. */
 export const markSkinSeen = (skinId: string) =>
   api.post<void>(`/vehicle-skins/${skinId}/seen`, {});

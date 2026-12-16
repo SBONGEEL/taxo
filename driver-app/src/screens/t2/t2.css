@@ -1026,6 +1026,30 @@ div.t2-srow { cursor: default; }
 }
 .t2-store-chip.on { border-color: var(--t2-text); background: var(--t2-text); color: var(--t2-bg); font-weight: 700; }
 .t2-store-done { margin: 12px 2px 0; font-size: 13px; font-weight: 600; color: var(--t2-success); }
+/* **قسما المتجر** (أمرُ المالك ٢٠٢٦-١٢-١٦ الرابع): «المركبات» و«التأثيرات» — مقسومان نصفين، و«قريباً» على القسم المطفأ في بلده */
+.t2-store-sections { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; padding: 4px; border-radius: 16px; background: var(--t2-sunken); }
+.t2-store-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--t2-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.t2-store-section .t2-icon { font-size: 19px; }
+.t2-store-section.on { background: var(--t2-surface, var(--t2-bg)); color: var(--t2-text); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.t2-store-section .t2-soon { padding: 2px 7px; font-size: 10.5px; }
+.t2-store-soon { align-items: center; text-align: center; padding: 18px 12px; }
+.t2-store-soon-note { display: flex; align-items: center; gap: 8px; }
+/* **معاينةُ التأثير بحركته حول سيارتك** — لا خريطة: التأثيرُ يُرى وحدَه بلا ما يشغل العين */
+.t2-store-fx-preview { display: grid; place-items: center; background: var(--t2-sunken); }
 /* **«فعّلها الآن»** تحت رسالة الشراء (§٦٢-ج/٤٠) — فعلٌ ثانٍ بزرٍّ ثانويٍّ لا بالجمر: الجمرُ للشراء */
 .t2-store-activate { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 10px; }
 .t2-store .t2-note { margin: 12px 2px 0; }

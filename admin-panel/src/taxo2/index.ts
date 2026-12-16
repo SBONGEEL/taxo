@@ -33,6 +33,8 @@ export {
 export type { AuthCountryOption } from "./Auth";
 export { ScreenEdges } from "./Edges";
 export { Flag } from "./Flag";
+export { FX, FxSwatch, isFxKey, mountFx } from "./Fx";
+export type { FxKey, FxTier } from "./Fx";
 export { DateField } from "./DateField";
 export { Icon } from "./Icon";
 export { Celebrate } from "./Celebrate";
