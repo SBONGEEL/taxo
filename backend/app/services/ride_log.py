@@ -99,6 +99,7 @@ async def list_rides(
     query: str | None = None,
     limit: int = 50,
     offset: int = 0,
+    exclude_test: bool = False,
 ) -> list[Ride]:
     """صفحةٌ من السجل بفلاترها (القسم 13/4).
 
@@ -120,6 +121,14 @@ async def list_rides(
         stmt = stmt.where(Ride.created_at >= from_at)
     if to_at is not None:
         stmt = stmt.where(Ride.created_at <= to_at)
+    if exclude_test:
+        # **رحلاتُ حسابات التجربة خارج البحث العامّ** (أمرُ المالك ٢٠٢٦-١٢-١٦، ٣ب): قِيس على الإنتاج بعد الرفع ٦٠ أن البحثَ عن «حمل راكب»
+        # أخفى الحسابَ وأظهر رحلاتِه — فالحسابُ يُستدلّ عليه من رحلته. **طرفٌ تجريبيٌّ واحدٌ يكفي** لإخراجها
+        test_users = select(User.id).where(User.is_test.is_(True))
+        stmt = stmt.where(
+            Ride.rider_id.not_in(test_users),
+            or_(Ride.driver_id.is_(None), Ride.driver_id.not_in(select(Driver.id).where(Driver.user_id.in_(test_users)))),
+        )
 
     text = (query or "").strip()
     if text:
