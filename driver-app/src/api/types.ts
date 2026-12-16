@@ -2179,3 +2179,61 @@ export interface CaptainOffers {
   spotlight_consent: boolean;
   pending_days: number;
 }
+
+// ------------------------------------------------------------ نقاطُ الهدايا ومتجرُ الهدايا (أمرُ المالك ١٦/١٢ السادس)
+
+export interface GiftStanding {
+  enabled: boolean;
+  available: number;
+  pending: number;
+  frozen: boolean;
+  rider_points_per_ride: number;
+  captain_points_per_ride: number;
+  referral_points: number;
+  hold_days: number;
+  inactivity_months: number;
+  expires_at: string | null;
+  expiring_points: number;
+  next_gift: string | null;
+  next_gift_points: number | null;
+  friends: { name: string; state: "waiting" | "rewarded" }[];
+  /** **نقاطُ الالتزام** — وظيفتُها كما هي (رصيدُ الاشتراك)، تُعرض في الصفحة نفسِها */
+  commitment_points: number | null;
+}
+export interface GiftItem {
+  id: string;
+  kind: "item" | "taxo_card";
+  name: string;
+  description: string | null;
+  images: string[];
+  points: number | null;
+  card_amount: string | null;
+  left: number;
+  state: "available" | "soon" | "sold_out" | "not_eligible";
+  reason: string | null;
+}
+export interface GiftStore {
+  enabled: boolean;
+  available: number;
+  currency: string;
+  categories: { id: string; name: string; soon: boolean; products: GiftItem[] }[];
+}
+export interface GiftOrderRow {
+  id: string;
+  product_name: string;
+  product_kind: "item" | "taxo_card";
+  points: number;
+  status: "preparing" | "ready" | "collected" | "delivered" | "cancelled";
+  created_at: string;
+  status_changed_at: string | null;
+  card_amount: string | null;
+  card_usable: boolean;
+  card_serial: string | null;
+}
+export interface GiftCardCode {
+  code: string;
+  serial: string;
+  amount: string;
+  currency: string;
+}
+export type GiftRole = "rider" | "captain";

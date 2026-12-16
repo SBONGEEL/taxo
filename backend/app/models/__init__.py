@@ -315,6 +315,15 @@ from app.models.rider_package import (  # noqa: F401  — باقاتُ الرك�
     RiderPackageSetting,
 )
 from app.models.loyalty import LoyaltyEarning, LoyaltyRule  # noqa: F401
+from app.models.gift_points import (  # noqa: F401
+    GiftCategory,
+    GiftOrder,
+    GiftPointsAlert,
+    GiftPointsEntry,
+    GiftPointsFreeze,
+    GiftPointsSetting,
+    GiftProduct,
+)
 from app.models.site_stats import (  # noqa: F401  — «الإحصاءات»
     PlayStatsDaily,
     SiteDaily,

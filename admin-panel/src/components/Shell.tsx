@@ -227,6 +227,7 @@ export const GROUPS: NavGroup[] = [
       { label: "المهامّ والمستويات", icon: "star", to: "/levels", adminOnly: true, hub: "loyalty" },
       { label: "أهداف الكباتن", icon: "trophy", to: "/driver-goals", adminOnly: true, hub: "loyalty" },
       { label: "النقاط والولاء", icon: "card_membership", to: "/points", adminOnly: true, hub: "loyalty" },
+      { label: "نقاط الهدايا", icon: "redeem", to: "/gift-points", adminOnly: true, hub: "loyalty" },
       { label: "فيسبوك", icon: "thumb_up", to: "/facebook", permission: FACEBOOK_MANAGE },
       { label: "الموقع", icon: "language", to: "/site", adminOnly: true },
       // **«تابعنا» — حساباتُ TAXO الرسميّة لكلِّ دولة** (أمرُ المالك ١١/١٢، SPEC §١٦٣) — الخادمُ يحرس الكتابةَ بالتسويق أو الإعدادات

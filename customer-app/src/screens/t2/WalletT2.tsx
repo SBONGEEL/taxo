@@ -159,6 +159,8 @@ export function WalletT2Screen() {
   }, []);
   // **«نقاطي»** (البند ١٤)
   const loyaltyEnabled = country?.features.loyalty_enabled === true;
+  // **«نقاطُ الهدايا»** (أمرُ المالك ١٦/١٢ السادس)
+  const giftPointsEnabled = country?.features.gift_points_enabled === true;
   const [methods, setMethods] = useState<PayMethod[] | null>(null);
   const [choices, setChoices] = useState<string[]>([]);
   const [requests, setRequests] = useState<MyPaymentRequest[]>([]);
@@ -262,6 +264,12 @@ export function WalletT2Screen() {
                 <button type="button" className="t2-btn ghost" onClick={() => navigate("/loyalty")}>
                   <Icon name="diamond" />
                   <span>{tr("نقاطي")}</span>
+                </button>
+              ) : null}
+              {giftPointsEnabled ? (
+                <button type="button" className="t2-btn ghost" onClick={() => navigate("/gift-points")}>
+                  <Icon name="redeem" />
+                  <span>{tr("نقاط الهدايا")}</span>
                 </button>
               ) : null}
               <RiderOffersButton />

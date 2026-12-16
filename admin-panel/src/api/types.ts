@@ -765,6 +765,7 @@ export type FeatureKey =
   | "vehicle_skins_enabled"
   | "vehicle_collection_enabled"
   | "vehicle_effects_enabled"
+  | "gift_points_enabled"
   | "driver_advances_enabled"
   | "next_instruction_enabled"
   | "eta_enabled"
@@ -4371,6 +4372,112 @@ export interface LoyaltyRule {
   holders: number;
   open_points: number;
   redeemed_value: string;
+}
+
+// ------------------------------------------------------------ نقاطُ الهدايا ومتجرُ الهدايا (أمرُ المالك ١٦/١٢ السادس)
+
+export type GiftAudience = "rider" | "captain" | "both";
+
+/** **إعداداتُ الدولة** — المبالغُ نصوصٌ بخانات العملة كما يعيدها الخادم */
+export interface GiftPointsSettingsIn {
+  points_per_unit: number | null;
+  fund_percent: string;
+  rider_share_percent: number;
+  launch_budget: string;
+  rider_points_per_ride: number;
+  captain_points_per_ride: number;
+  referral_points: number;
+  hold_days: number;
+  daily_points_cap: number;
+  same_pair_daily_cap: number;
+  min_ride_km: string;
+  monthly_referral_cap: number;
+  monthly_card_cap: number;
+  inactivity_months: number;
+  warning_days: number;
+}
+
+export interface GiftPointsSettings extends GiftPointsSettingsIn {
+  country_code: CountryCode;
+  currency: Currency;
+  enabled: boolean;
+}
+
+/** **تقريرُ المكافآت** — كلُّه من الخلفية؛ لا حسابَ في اللوحة */
+export interface GiftPointsReport {
+  currency: Currency;
+  revenue_last_month: string;
+  fund_total: string;
+  fund_rider: string;
+  fund_captain: string;
+  spent_rider: string;
+  spent_captain: string;
+  left_rider: string;
+  left_captain: string;
+  outstanding_points: number;
+  earned_points_month: number;
+  referrals_month: number;
+  orders_month: number;
+  points_cards_issued_value: string;
+  points_cards_redeemed_value: string;
+  points_cards_outstanding_value: string;
+}
+
+export interface GiftCategoryIn {
+  name: string;
+  audience: GiftAudience;
+  sort: number;
+  is_hidden: boolean;
+}
+
+export interface GiftCategory extends GiftCategoryIn {
+  id: string;
+  slug: string | null;
+}
+
+export interface GiftProductIn {
+  category_id: string;
+  kind: "item" | "taxo_card";
+  name: string;
+  description: string | null;
+  images: string[];
+  points: number;
+  cost_value: string;
+  monthly_quantity: number;
+  audience: GiftAudience;
+  min_captain_rating: string | null;
+  status: "active" | "hidden" | "stopped";
+  sort: number;
+  denomination_id: string | null;
+}
+
+export interface GiftProduct extends GiftProductIn {
+  id: string;
+  used_this_month: number;
+}
+
+export interface GiftOrder {
+  id: string;
+  user_id: string;
+  user_name: string;
+  role: "rider" | "captain";
+  product_name: string;
+  product_kind: string;
+  points: number;
+  cost_value: string;
+  status: "preparing" | "ready" | "collected" | "delivered" | "cancelled";
+  created_at: string;
+  status_changed_at: string | null;
+  cancel_reason: string | null;
+}
+
+export interface GiftPointsAlert {
+  id: string;
+  user_id: string | null;
+  kind: string;
+  details: Record<string, unknown>;
+  created_at: string;
+  reviewed_at: string | null;
 }
 
 // ------------------------------------------------------------ الدفعُ بالبطاقة عبر Whop (٢٠٢٦-١١-١٣)

@@ -120,6 +120,7 @@ export function WalletT2Screen() {
   const payRequests = useCountryConfig(w.profile?.user?.country_code)?.features.payment_requests_enabled === true;
   // **«شحن ببطاقة TAXO»** (أمرُ المالك ٢٠٢٦-١١-٢١): مفتاحُ دولته وحدَه
   const taxoCards = useCountryConfig(w.profile?.user?.country_code)?.features.taxo_cards_enabled === true;
+  const giftPoints = useCountryConfig(w.profile?.user?.country_code)?.features.gift_points_enabled === true;
   // **كليك أردنيٌّ لا يُذكر حيث لا يعمل** (أمرُ المالك ٢٠٢٦-١١-١٧: «Hide CliQ in Libya») — مفتاحُ السوق نفسُه الذي يُظهر قناتَه
   const cliqMarket = useCountryConfig(w.profile?.user?.country_code)?.features.cliq_enabled === true;
   const [requests, setRequests] = useState<MyPaymentRequest[]>([]);
@@ -537,6 +538,17 @@ export function WalletT2Screen() {
           <span className="t2-wal-door-title">{tr("سجل الرحلات")}</span>
           <Icon name="arrow_back" className="t2-wal-door-go" />
         </button>
+
+        {/* **«نقاطُ الهدايا»** (أمرُ المالك ١٦/١٢ السادس) — مفتاحُ السوق يُظهره */}
+        {giftPoints ? (
+          <button type="button" className="t2-wal-door" onClick={() => w.navigate("/gift-points")}>
+            <span className="t2-wal-txicon" aria-hidden="true">
+              <Icon name="redeem" />
+            </span>
+            <span className="t2-wal-door-title">{tr("نقاط الهدايا")}</span>
+            <Icon name="arrow_back" className="t2-wal-door-go" />
+          </button>
+        ) : null}
 
         {w.error ? (
           <p className="t2-note danger">

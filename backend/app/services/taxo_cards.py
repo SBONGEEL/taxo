@@ -323,7 +323,7 @@ async def create_batch(
             code = new_code()
         seen.add(code)
         # **الهديةُ تُقرأ من رقمها** (`G`)، **والمبيعةُ لحظةَ الطلب** (`P`، §١٠٠-ب/٥) — والدفعةُ المطبوعةُ كما كانت (`B`)
-        prefix = {"gift": "G", "pos": "P", "captain": "C"}.get(kind, "B")
+        prefix = {"gift": "G", "pos": "P", "captain": "C", "points": "R"}.get(kind, "B")
         serial = f"{country.value}-{prefix}{number:04d}-{index:06d}"
         cards.append(
             TaxoCard(
@@ -587,6 +587,9 @@ async def redeem(
             raise CardNotUsableNow("لا تشحن ببطاقةٍ بعتَها — هي للراكب")
         if wallet.owner_type_for(user, declared=declared) is not WalletOwnerType.RIDER:
             raise CardNotUsableNow("هذه البطاقةُ لمحفظة الراكب")
+    if card.batch.kind == "points" and wallet.owner_type_for(user, declared=declared) is not WalletOwnerType.RIDER:
+        # **«هديةُ نقاط» للرحلات وحدَها** (أمرُ المالك ١٦/١٢ السادس): محفظةُ الراكب لا تُسحب، ومحفظةُ الكبتن تُسحب — فلا تُشحن فيها
+        raise CardNotUsableNow("بطاقةُ الهدية لمحفظة الراكب — رصيدُها للرحلات")
     # **لا نظامُ الدفع العامّ ولا عقدُ بطاقة** — مفتاحُ البطاقات وحدَه (فوق)، وطريقتُها في السوق (`_card_provider`)
     provider = await _card_provider(session, user.country_code)
     verification.require_usable_account(user)
@@ -857,7 +860,8 @@ def expiring(figures: list[BatchFigures], *, within: timedelta) -> list[BatchFig
 
 # ------------------------------------------------------------------ تقريرُ البطاقات (§١٠٠-ب/١٤)
 
-KINDS = ("batch", "gift", "pos", "captain")
+#: **`points` — «هدية نقاط»** (أمرُ المالك ١٦/١٢ السادس): بطاقاتُ متجر الهدايا، **تظهر في تقرير المكافآت وتُجمع كأيِّ نوع**
+KINDS = ("batch", "gift", "pos", "captain", "points")
 
 
 def kind_totals(figures: list[BatchFigures]) -> dict[str, dict[str, Decimal | int]]:

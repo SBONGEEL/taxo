@@ -64,6 +64,9 @@ const GoalsScreen = lazy(() =>
 const PointsScreen = lazy(() =>
   import("@/screens/Incentives").then((m) => ({ default: m.PointsScreen })),
 );
+const GiftPointsScreen = lazy(() =>
+  import("@/screens/Incentives").then((m) => ({ default: m.GiftPointsScreen })),
+);
 // **الرئيسيّة** (البند ٣-أ، ٢٠٢٦-١٢-٠٧) — على `/overview` نفسِه: الإشاراتُ المحفوظةُ وكلُّ «*» تقع عليها
 const HomeScreen = lazy(() =>
   import("@/screens/Home").then((m) => ({ default: m.HomeScreen })),
@@ -658,6 +661,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <PointsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/gift-points"
+                    element={
+                      <Guarded>
+                        <GiftPointsScreen />
                       </Guarded>
                     }
                   />

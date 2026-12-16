@@ -107,6 +107,15 @@ is the deliberate exception to "never hold a row lock across a provider call": t
 the money, so it cannot run first — two concurrent clicks without the lock are two transfers, and the
 lock's scope is one withdrawal row with a capped timeout.
 
+<!--جديد-->
+**نقاطُ الهدايا** (أمرُ المالك ١٦/١٢ السادس، `gift_points.redeem`) تدخل الترتيبَ هكذا: **قفلُ نقاط المستخدم الاستشاريّ
+(`gift_points:{user}`) ← قفلُ صندوق الدولة الاستشاريّ (`gift_fund:{country}`) ← صفُّ الهدية `FOR UPDATE` (كميّةُ الشهر) ← قفلُ رقم
+دفعة البطاقات (`card_batch:{country}` داخل `taxo_cards.create_batch`)**. ولا محفظةَ في الاستبدال: شحنُ البطاقة بابُ البطاقات القائمُ
+بعد ذلك في طلبٍ منفصل. **وقفلُ الصندوق هو الحارسُ الوحيد** لاستبدالين معاً من شخصين لهديتين مختلفتين — قِيس بحذفه فسقط
+`test_spending_never_exceeds_the_country_fund_even_at_once` ثلاثاً من ثلاث (`[201, 201]`: صُرف ١٠ من ٦). **وإلغاءُ الطلب**
+(`set_order_status`) يأخذ صفَّ الطلب ثمّ صفَّ البطاقة ولا يأخذ قفلَ الصندوق: الردُّ لا يزيد الصرف.
+<!--/جديد-->
+
 Note which guard actually protects what: the driver row lock is redundant on the wallet purchase
 path (the wallet advisory lock already serialises it) and is the *only* guard on the manual and
 card paths, which write no ledger entry at all. That is why the concurrency test for it fires two

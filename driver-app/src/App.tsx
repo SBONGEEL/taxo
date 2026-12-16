@@ -148,6 +148,7 @@ const VehicleT2Screen = lazy(() =>
 const WalletT2Screen = lazy(() =>
   import("@/screens/t2/WalletT2").then((m) => ({ default: m.WalletT2Screen })),
 );
+const GiftPointsT2 = lazy(() => import("@/screens/t2/GiftPointsT2").then((m) => ({ default: m.GiftPointsT2 })));
 const SkinStoreT2Screen = lazy(() =>
   import("@/screens/t2/SkinStoreT2").then((m) => ({ default: m.SkinStoreT2Screen })),
 );
@@ -795,6 +796,15 @@ export default function App() {
                           element={
                             <Guarded>
                               <WalletT2Screen />
+                            </Guarded>
+                          }
+                        />
+                        {/* **نقاطُ الهدايا** (أمرُ المالك ١٦/١٢ السادس) — «نقاطي» والمتجرُ و«هداياي» */}
+                        <Route
+                          path="/gift-points"
+                          element={
+                            <Guarded>
+                              <GiftPointsT2 />
                             </Guarded>
                           }
                         />

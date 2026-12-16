@@ -33,6 +33,9 @@ import type { MapSuggestion, RoadReportRow } from "@/api/types";
 import type { AmbassadorRevoked, GiftRow, SubscriptionPreview } from "@/api/types";
 import type { CrossLimit, FxRate } from "@/api/types";
 import type {
+  GiftCategory, GiftCategoryIn, GiftOrder, GiftPointsAlert, GiftPointsReport, GiftPointsSettings, GiftPointsSettingsIn, GiftProduct, GiftProductIn,
+} from "@/api/types";
+import type {
   AlertCatalog,
   AlertCategory,
   AlertPage,
@@ -3246,6 +3249,33 @@ export const saveLoyaltyRule = (
   country: CountryCode,
   payload: Omit<LoyaltyRule, "country_code" | "holders" | "open_points" | "redeemed_value">,
 ) => api.put<LoyaltyRule>(`/admin/loyalty?country_code=${country}`, payload);
+
+// ------------------------------------------------------------ نقاطُ الهدايا ومتجرُ الهدايا (أمرُ المالك ١٦/١٢ السادس)
+
+const gp = (country: CountryCode) => ({ query: { country_code: country } });
+export const getGiftPointsSettings = (country: CountryCode) => api.get<GiftPointsSettings>("/admin/gift-points/settings", gp(country));
+export const saveGiftPointsSettings = (country: CountryCode, payload: GiftPointsSettingsIn) =>
+  api.put<GiftPointsSettings>("/admin/gift-points/settings", payload, gp(country));
+export const getGiftPointsReport = (country: CountryCode) => api.get<GiftPointsReport>("/admin/gift-points/report", gp(country));
+export const listGiftCategories = (country: CountryCode) => api.get<GiftCategory[]>("/admin/gift-points/categories", gp(country));
+export const createGiftCategory = (country: CountryCode, payload: GiftCategoryIn) =>
+  api.post<GiftCategory>("/admin/gift-points/categories", payload, gp(country));
+export const updateGiftCategory = (country: CountryCode, id: string, payload: GiftCategoryIn) =>
+  api.put<GiftCategory>(`/admin/gift-points/categories/${id}`, payload, gp(country));
+export const listGiftProducts = (country: CountryCode) => api.get<GiftProduct[]>("/admin/gift-points/products", gp(country));
+export const createGiftProduct = (country: CountryCode, payload: GiftProductIn) =>
+  api.post<GiftProduct>("/admin/gift-points/products", payload, gp(country));
+export const updateGiftProduct = (country: CountryCode, id: string, payload: GiftProductIn) =>
+  api.put<GiftProduct>(`/admin/gift-points/products/${id}`, payload, gp(country));
+export const listGiftOrders = (country: CountryCode, status?: string) =>
+  api.get<GiftOrder[]>("/admin/gift-points/orders", { query: { country_code: country, status } });
+export const setGiftOrderStatus = (id: string, status: "ready" | "collected" | "cancelled", reason?: string) =>
+  api.put<GiftOrder>(`/admin/gift-points/orders/${id}/status`, { status, reason });
+export const freezeGiftPoints = (userId: string, reason: string) =>
+  api.post<void>(`/admin/gift-points/users/${userId}/freeze`, { reason });
+export const unfreezeGiftPoints = (userId: string) => api.post<void>(`/admin/gift-points/users/${userId}/unfreeze`);
+export const listGiftPointsAlerts = (country: CountryCode) => api.get<GiftPointsAlert[]>("/admin/gift-points/alerts", gp(country));
+export const reviewGiftPointsAlert = (id: string) => api.post<void>(`/admin/gift-points/alerts/${id}/review`);
 
 
 // ------------------------------------------------------------------ بطاقاتُ الهدية (SPEC §١٠٠-أ/٣)

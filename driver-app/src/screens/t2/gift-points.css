@@ -1,0 +1,20 @@
+/* «نقاطُ الهدايا» (أمرُ المالك ١٦/١٢ السادس) — ألسنةٌ ورقاقاتٌ برموز t2 نفسِها، فاتحاً وداكناً؛ والنصُّ على البرتقاليّ داكن (`--t2-on-accent`) */
+.gp-tabs { display: flex; gap: 6px; padding: 0 16px 8px; }
+.gp-tab { flex: 1; min-height: 44px; border-radius: 999px; border: 1px solid var(--t2-line); background: transparent; color: inherit; font: inherit; font-size: 13.5px; font-weight: 600; }
+.gp-tab.on { background: var(--t2-accent); border-color: var(--t2-accent); color: var(--t2-on-accent); }
+.gp-big { font-family: var(--t2-font-num); font-size: 40px; font-weight: 800; line-height: 1.1; color: var(--t2-accent-text); }
+.gp-mid { font-family: var(--t2-font-num); font-size: 24px; font-weight: 800; color: var(--t2-accent-text); }
+.gp-strip { flex-direction: row; align-items: center; justify-content: space-between; }
+.gp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.gp-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--t2-divider, var(--t2-line)); }
+.gp-item:first-child { border-top: 0; }
+.gp-item-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gp-item-name { font-size: 14.5px; font-weight: 700; }
+.gp-points { font-family: var(--t2-font-num); font-size: 13px; font-weight: 700; color: var(--t2-accent-text); }
+.gp-chip { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--t2-accent-soft); color: var(--t2-accent-text); }
+.gp-chip.ok { background: var(--t2-success-soft, var(--t2-accent-soft)); color: var(--t2-success, var(--t2-accent-text)); }
+.gp-warn { font-size: 13px; font-weight: 700; color: var(--t2-danger); }
+.gp-alert { border-color: var(--t2-accent-line, var(--t2-accent)); background: var(--t2-accent-soft); }
+.gp-code { font-family: var(--t2-font-num); font-size: 20px; font-weight: 800; letter-spacing: 1.5px; text-align: center; padding: 10px; border-radius: 12px; border: 1px dashed var(--t2-accent-line, var(--t2-accent)); user-select: all; }
+.gp-confirm .t2-btn { width: 100%; }

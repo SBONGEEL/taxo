@@ -86,6 +86,10 @@ const ALLOWED = new Map([
   // **قسمُ «التأثيرات» «قريباً»** (أمرُ المالك ١٦/١٢ الرابع، البند ٣) — يُرسم حين `effects_soon` من `GET /vehicle-skins/store` وحدَه،
   // والخلفيةُ تحسبه من مفتاح السوق `vehicle_effects_enabled` (`vehicle_skins.sections_enabled`)؛ فإشعالُه من اللوحة يُخفيها بلا إصدار
   ["driver-app/src/screens/t2/SkinStoreT2.tsx", "قسمُ «التأثيرات» — من `effects_soon` الذي تحسبه الخلفيةُ من مفتاح السوق"],
+  // **متجرُ الهدايا «قريباً»** (أمرُ المالك ١٦/١٢ السادس) — يُرسم حين `soon` للقسم أو `state === "soon"` للهدية من `GET /gift-points/store`
+  // وحدَه، والخلفيةُ تحسبه من كميّة الشهر التي يضعها المالك (`gift_points.catalogue`)؛ فإضافةُ الكميّة تُخفيها بلا إصدار
+  ["customer-app/src/screens/t2/GiftPointsT2.tsx", "قسمٌ أو هديةٌ «قريباً» — من `soon`/`state` اللذين تحسبهما الخلفيةُ من كميّة الشهر"],
+  ["driver-app/src/screens/t2/GiftPointsT2.tsx", "قسمٌ أو هديةٌ «قريباً» — من `soon`/`state` اللذين تحسبهما الخلفيةُ من كميّة الشهر"],
 ]);
 const strip = (text) => text.replace(/\{\/\*[\s\S]*?\*\/\}|\/\*[\s\S]*?\*\/|(^|[^:])\/\/[^\n]*/g, "$1");
 function walk(dir, out = []) {

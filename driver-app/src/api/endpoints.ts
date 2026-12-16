@@ -4,6 +4,7 @@
  * يستدعيها أحد تُصدّق نفسها ثم تُكتشف خاطئةً حين تُستعمل أول مرة.
  */
 
+import type { GiftCardCode, GiftItem, GiftOrderRow, GiftRole, GiftStanding, GiftStore } from "@/api/types";
 import type { CaptainOffers, MyCommitment, MyLaunchCampaign, MyOfferDiscounts } from "@/api/types";
 export type { MyCommitment, MyLaunchCampaign, MyOfferDiscounts };
 import type { RouteStep } from "@/lib/next-instruction";
@@ -1268,6 +1269,17 @@ export const openPlacesTiles = () => `${API_URL}/map/tiles/places/{z}/{x}/{y}.pb
 export const getMyCommitment = () => api.get<MyCommitment>("/drivers/me/commitment");
 export const convertCommitmentPoints = (points: number) =>
   api.post<{ points: number; amount: string; currency: string; credit_balance: string }>("/drivers/me/commitment/convert", { points });
+
+// ------------------------------------------------------------ نقاطُ الهدايا ومتجرُ الهدايا (أمرُ المالك ١٦/١٢ السادس)
+
+export const getGiftStanding = (role: GiftRole) => api.get<GiftStanding>(`/gift-points/me?role=${role}`);
+export const getGiftStore = (role: GiftRole) => api.get<GiftStore>(`/gift-points/store?role=${role}`);
+export const redeemGift = (role: GiftRole, productId: string) =>
+  api.post<GiftOrderRow>(`/gift-points/redeem?role=${role}`, { product_id: productId });
+export const listMyGifts = () => api.get<GiftOrderRow[]>("/gift-points/orders");
+export const getGiftCardCode = (orderId: string) => api.get<GiftCardCode>(`/gift-points/orders/${orderId}/code`);
+export const chargeGiftCard = (orderId: string) =>
+  api.post<{ amount: string; currency: string; balance_after: string }>(`/gift-points/orders/${orderId}/charge`);
 /** **الدفعُ من رصيد الاشتراك** — للباقة بثمنها كاملاً، ولا مالَ يخرج من المحفظة. */
 export const buySubscriptionWithCredit = (planId: string, idempotencyKey: string) =>
   api.post<DriverSubscription>("/subscriptions/credit", { plan_id: planId, idempotency_key: idempotencyKey });

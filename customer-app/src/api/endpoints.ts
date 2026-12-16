@@ -5,6 +5,7 @@
  * **واشتراكُ المشوار الثابت له** (§٦٣-ج/٦)، **وحجزُ مقاعد «بين المدن»** (§٦٣-ج/٧)، **وسلسلةُ الاسترداد الأسبوعي** (§٦٣-ج/٨).
  */
 
+import type { GiftCardCode, GiftItem, GiftOrderRow, GiftRole, GiftStanding, GiftStore } from "@/api/types";
 import type { MyRiderOffers, RideOfferNote } from "@/api/types";
 export type { MyRiderOffers };
 import { API_URL, ApiError, api, sendForm, tokens, upload } from "@/api/client";
@@ -1256,6 +1257,17 @@ export interface MyLoyalty {
 }
 export const getMyLoyalty = () => api.get<MyLoyalty>("/loyalty/me");
 export const redeemLoyalty = (blocks: number) => api.post<MyLoyalty>("/loyalty/me/redeem", { blocks });
+
+// ------------------------------------------------------------ نقاطُ الهدايا ومتجرُ الهدايا (أمرُ المالك ١٦/١٢ السادس)
+
+export const getGiftStanding = (role: GiftRole) => api.get<GiftStanding>(`/gift-points/me?role=${role}`);
+export const getGiftStore = (role: GiftRole) => api.get<GiftStore>(`/gift-points/store?role=${role}`);
+export const redeemGift = (role: GiftRole, productId: string) =>
+  api.post<GiftOrderRow>(`/gift-points/redeem?role=${role}`, { product_id: productId });
+export const listMyGifts = () => api.get<GiftOrderRow[]>("/gift-points/orders");
+export const getGiftCardCode = (orderId: string) => api.get<GiftCardCode>(`/gift-points/orders/${orderId}/code`);
+export const chargeGiftCard = (orderId: string) =>
+  api.post<{ amount: string; currency: string; balance_after: string }>(`/gift-points/orders/${orderId}/charge`);
 
 /** **خريطةُ البيانات المفتوحة لم تُحمَّل** — بلاغٌ واحدٌ في الجلسة (`lib/map-engine`)، فيصل المالكَ إشعارٌ والتطبيقُ عاد إلى Mapbox. */
 export const reportMapDisplayFailure = (reason: string) =>

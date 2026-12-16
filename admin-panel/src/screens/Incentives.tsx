@@ -9,6 +9,7 @@
 import { useState, type ReactNode } from "react";
 
 import { DriverGoals } from "@/components/DriverGoals";
+import { GiftPointsAdmin } from "@/components/GiftPointsAdmin";
 import { LoyaltyRules } from "@/components/LoyaltyRules";
 import { MissionsLevels } from "@/components/MissionsLevels";
 import { CommitmentSection, LaunchSection, RiderOffersSection } from "@/components/PointsLaunchAdmin";
@@ -77,6 +78,15 @@ export function PointsScreen() {
           <LoyaltyRules onError={onError} isAdmin={isAdmin} />
         </>
       )}
+    </Page>
+  );
+}
+
+/** **نقاطُ الهدايا ومتجرُ الهدايا** (أمرُ المالك ١٦/١٢ السادس) — صفحتُها وحدَها: موضوعٌ واحد */
+export function GiftPointsScreen() {
+  return (
+    <Page title="نقاط الهدايا" subtitle="صندوقُ الهدايا، والإعدادات، والأقسامُ والهدايا، والطلباتُ والتسليم، والتنبيهات — لكلِّ دولة">
+      {(onError, isAdmin) => <GiftPointsAdmin onError={onError} isAdmin={isAdmin} />}
     </Page>
   );
 }

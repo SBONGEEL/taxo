@@ -98,6 +98,7 @@ celery_app = Celery(
         "app.tasks.driver_goals",
         "app.tasks.points_launch",
         "app.tasks.loyalty",
+        "app.tasks.gift_points",
         "app.tasks.bookings",
         "app.tasks.maintenance",
         "app.tasks.payments",
@@ -256,6 +257,11 @@ celery_app.conf.update(
         # **نقاطُ الولاء** (البند ١٤) — المكتملةُ تكسب كلَّ عشر دقائق، مطفأً لا شيء
         "loyalty-sweep": {
             "task": "app.tasks.loyalty.sweep",
+            "schedule": 600.0,
+        },
+        # **نقاطُ الهدايا** (أمرُ المالك ١٦/١٢ السادس) — الكسبُ والدمجُ والانتهاءُ والتنبيه كلَّ عشر دقائق؛ مطفأً لا شيء
+        "gift-points-sweep": {
+            "task": "app.tasks.gift_points.sweep",
             "schedule": 600.0,
         },
         # **ملخّصُ أسبوع الكبتن** (البند ١٧، ٢٠٢٦-١١-١٠) — السبت 06:00 UTC = 09:00 عمّان · 07:00 الجزائر، بعد أسبوعٍ ينتهي بالجمعة

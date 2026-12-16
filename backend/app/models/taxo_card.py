@@ -82,7 +82,8 @@ class CardBatch(UUIDMixin, TimestampMixin, Base):
         UniqueConstraint("country_code", "number"),
         CheckConstraint("amount > 0", name="card_batch_amount_positive"),
         CheckConstraint("quantity > 0", name="card_batch_quantity_positive"),
-        CheckConstraint("kind IN ('batch', 'gift', 'pos', 'captain')", name="card_batches_kind_known"),
+        # **`points`: بطاقةُ TAXO «هديةَ نقاط»** (الترحيلة `0237`) — تُحسب كأيِّ بطاقة، ورصيدُها لمحفظة الراكب وحدَها
+        CheckConstraint("kind IN ('batch', 'gift', 'pos', 'captain', 'points')", name="card_batches_kind_known"),
         CheckConstraint("(kind = 'captain') = (seller_driver_id IS NOT NULL)", name="card_batches_captain_has_seller"),
         UniqueConstraint("country_code", "invoice_number", name="uq_card_batches_country_invoice"),
         CheckConstraint("(buyer_company IS NULL) = (invoice_number IS NULL)", name="card_batches_invoice_has_buyer"),

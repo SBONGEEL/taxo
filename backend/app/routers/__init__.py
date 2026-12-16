@@ -87,6 +87,8 @@ from app.routers import (
     points_launch,
     admin_loyalty,
     loyalty,
+    admin_gift_points,
+    gift_points,
     admin_map_community,
     admin_map_names,
     admin_map_places,
@@ -202,6 +204,8 @@ api_router.include_router(admin_captain_campaigns.router)
 api_router.include_router(points_launch.router)
 api_router.include_router(admin_loyalty.router)
 api_router.include_router(loyalty.router)
+api_router.include_router(admin_gift_points.router)
+api_router.include_router(gift_points.router)
 api_router.include_router(guarantees.router)
 api_router.include_router(commute.router)
 api_router.include_router(commute_driver.router)
