@@ -106,7 +106,7 @@ async def global_search(
 
     # ── رحلات: **بيتُها `ride_log.list_rides`** — ومعرّفُ الرحلة يُطابَق
     #    كاملاً حين يكون UUID صالحاً، وهو منطقٌ قائمٌ لا يُعاد هنا
-    rides = await ride_log.list_rides(session, query=term, limit=PER_KIND)
+    rides = await ride_log.list_rides(session, query=term, limit=PER_KIND, exclude_test=True)
     hits += [
         SearchHit(
             kind="ride",

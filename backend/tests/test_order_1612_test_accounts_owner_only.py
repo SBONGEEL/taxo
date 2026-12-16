@@ -19,7 +19,7 @@ from app.models.user import User
 from app.models.user_role_grant import UserRoleGrant
 from app.services import admin_alerts, permissions
 from tests.conftest import engine
-from tests.helpers import DRIVER, RIDER, approved_driver, auth, register, rider_session, set_commission
+from tests.helpers import DRIVER, RIDER, approved_driver, auth, register, request_ride, rider_session, set_commission
 
 TEST_NAME = "راكبُ تجربةٍ مخفيّ"
 
@@ -68,6 +68,25 @@ async def test_global_search_skips_test_accounts(
     found = await client.get("/admin/search", params={"q": TEST_NAME[:6]}, headers=owner_headers)
     assert found.status_code == 200, found.text
     assert not [hit for hit in found.json()["hits"] if hit["kind"] == "user"]
+
+
+async def test_global_search_skips_rides_of_test_accounts(
+    client: AsyncClient, session_factory, jordan_settings: None, owner_headers: dict
+) -> None:
+    """**ورحلتُه كذلك** — قِيس على الإنتاج بعد الرفع ٦٠: الحسابُ غاب عن البحث ورحلاتُه ظهرت باسمه."""
+    name = "حمل راكب تجربة رحلة"
+    rider = await rider_session(client, RIDER | {"phone": "0797878784", "name": name})
+    ride = await request_ride(client, rider["headers"])
+
+    async def ride_hits() -> list[str]:
+        found = await client.get("/admin/search", params={"q": name[:8]}, headers=owner_headers)
+        assert found.status_code == 200, found.text
+        return [hit["id"] for hit in found.json()["hits"] if hit["kind"] == "ride"]
+
+    # **الضابط**: قبل الوسم تُوجد الرحلةُ بالاسم — فغيابُها بعده أثرُ الوسم لا بحثٌ لا يجد شيئاً
+    assert ride["id"] in await ride_hits()
+    await _mark_test(session_factory, name)
+    assert ride["id"] not in await ride_hits()
 
 
 async def _staff(roles: list[UserRole], grants: set[AdminPermission], name: str) -> User:
