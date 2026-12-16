@@ -27,6 +27,7 @@ class StandingOut(BaseModel):
     rider_points_per_ride: int
     captain_points_per_ride: int
     referral_points: int
+    package_points: int
     hold_days: int
     inactivity_months: int
     expires_at: datetime | None
@@ -108,6 +109,7 @@ class SettingsIn(BaseModel):
     rider_points_per_ride: int = Field(ge=0, le=10000)
     captain_points_per_ride: int = Field(ge=0, le=10000)
     referral_points: int = Field(ge=0, le=100000)
+    package_points: int = Field(ge=0, le=100000)
     hold_days: int = Field(ge=0, le=60)
     daily_points_cap: int = Field(ge=1, le=1_000_000)
     same_pair_daily_cap: int = Field(ge=1, le=100)

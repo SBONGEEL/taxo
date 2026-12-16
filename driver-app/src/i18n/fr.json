@@ -2368,7 +2368,6 @@
   "تأكيد الاستبدال": "Confirmer l'échange",
   "تُخصم {0}، ويبقى لك {1}": "{0} déduits, il vous reste {1}",
   "رصيدُ البطاقة للرحلات فقط، ولا يُسحب نقداً. تجد رمزَها في «هداياي».": "Le solde de la carte sert aux courses uniquement et ne se retire pas en espèces. Son code est dans « Mes cadeaux ».",
-  "نُجهّزها ونخبرك حين تصبح جاهزةً للاستلام.": "Nous la préparons et vous prévenons dès qu'elle est prête à être retirée.",
   "تأكيد": "Confirmer",
   "لم تستبدل هديةً بعد.": "Vous n'avez encore échangé aucun cadeau.",
   "شُحنت محفظتك بـ{0} {1}": "Votre portefeuille a été rechargé de {0} {1}",
@@ -2380,5 +2379,8 @@
   "استُعملت هذه البطاقة": "Cette carte a été utilisée",
   "قيد التجهيز": "En préparation",
   "جاهزة للاستلام": "Prête à être retirée",
-  "استُلمت": "Retirée"
+  "استُلمت": "Retirée",
+  "تستلمها من مكتب TAXO أو وكيلها — نُجهّزها ونخبرك حين تصبح جاهزةً للاستلام.": "À retirer au bureau TAXO ou chez son agent — nous la préparons et vous prévenons dès qu'elle est prête.",
+  "{0} عن كلِّ باقةٍ تشتريها": "{0} pour chaque forfait acheté",
+  "{0} عن كلِّ اشتراكٍ تدفعه": "{0} pour chaque abonnement payé"
 }

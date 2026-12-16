@@ -113,12 +113,16 @@ export function visibilityNote(skin: VehicleSkin): string {
  */
 export const MAP_MARKER_PX = 34;
 
+/** **صورةُ السيارة من فوق أكبرُ من السهم العامّ** (قرارُ المالك ١٦/١٢: «واضحةٌ جميلةٌ بحجمٍ صغير»): إطارُها صار فيه هامشٌ
+ * للظلّ الناعم (السيارةُ ٨٢٪ منه)، فيُكبَّر الإطارُ إلى ٤٤ لتبقى السيارةُ نفسُها أطولَ ممّا كانت — والسهمُ العامّ ٣٤ كما هو. */
+export const SKIN_MARKER_PX = 44;
+
 /** مقاسُ العلامة بالبكسل بعد النسبة — **يُقصّ إلى مدى العقد** (٨٠–١٢٠٪).
  *
  * والقصُّ ليس احتياطاً زائداً: الحقلُ محروسٌ في المخطط وفي القاعدة، **وصفٌّ
  * قديمٌ سبق الحدّ** أو ردٌّ من نسخةٍ أقدم يخرج علامةً تملأ الشاشة أو تختفي.
  */
-export function markerPx(scalePercent: number): number {
+export function markerPx(scalePercent: number, base: number = MAP_MARKER_PX): number {
   const clamped = Math.min(120, Math.max(80, Math.round(scalePercent)));
-  return Math.round((MAP_MARKER_PX * clamped) / 100);
+  return Math.round((base * clamped) / 100);
 }

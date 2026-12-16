@@ -12,7 +12,7 @@
 
 import { carTopSrc } from "@/taxo2/cars";
 import { mountFx } from "@/taxo2/Fx";
-import { markerPx, skinAssetUrl } from "@/lib/skins";
+import { SKIN_MARKER_PX, markerPx, skinAssetUrl } from "@/lib/skins";
 import type { MapSkin, VehicleSkin } from "@/api/types";
 
 /** ظلٌّ واحدٌ لكلِّ علامةٍ على الخريطة — فلا تختلف رسمةٌ عن أختها بارتفاعها. */
@@ -96,7 +96,7 @@ export function carElement(px: number, muted = false): HTMLElement {
  */
 export function nearbyMarkerElement(skin: MapSkin | null): HTMLElement {
   if (skin === null) return carElement(markerPx(100));
-  const px = markerPx(skin.scale_percent);
+  const px = markerPx(skin.scale_percent, SKIN_MARKER_PX);
   return imageMarker(skinAssetUrl(skin.image_url), px);
 }
 
@@ -126,7 +126,7 @@ export function selfMarkerElement({ skin, subscribed, effect }: SelfMarker): HTM
     // الاشتراك على الشاشة، لا شكلٌ ثانٍ يُخمَّن معناه
     return carElement(markerPx(100), !subscribed);
   }
-  const px = markerPx(skin.map_scale_percent);
+  const px = markerPx(skin.map_scale_percent, SKIN_MARKER_PX);
   const element = imageMarker(skinAssetUrl(skin.map_image_url), px);
   // **وتأثيرُه حولها كما يراه راكبُه بعد القبول** (أمرُ ١٦/١٢ الرابع، البند ٥) — داخل طبقة الاتجاه فيدور معها، ومن `taxo2/Fx` نفسِه
   const fx = mountFx(effect ?? skin.map_effect ?? null, px);

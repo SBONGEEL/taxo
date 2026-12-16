@@ -4387,6 +4387,7 @@ export interface GiftPointsSettingsIn {
   rider_points_per_ride: number;
   captain_points_per_ride: number;
   referral_points: number;
+  package_points: number;
   hold_days: number;
   daily_points_cap: number;
   same_pair_daily_cap: number;

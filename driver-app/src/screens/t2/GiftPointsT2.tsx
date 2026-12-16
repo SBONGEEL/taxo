@@ -150,6 +150,11 @@ function PointsTab({ standing, onStore }: { standing: GiftStanding; onStore: () 
             : tr("{0} عن كلِّ رحلةٍ مكتملةٍ مدفوعة", { 0: countOf(standing.rider_points_per_ride, POINTS) })}
         </span>
         <span className="sp-hint">{tr("{0} حين يُكمل صديقٌ دعوتَه أوّلَ رحلةٍ ناجحة", { 0: countOf(standing.referral_points, POINTS) })}</span>
+        <span className="sp-hint">
+          {ROLE === "captain"
+            ? tr("{0} عن كلِّ اشتراكٍ تدفعه", { 0: countOf(standing.package_points, POINTS) })
+            : tr("{0} عن كلِّ باقةٍ تشتريها", { 0: countOf(standing.package_points, POINTS) })}
+        </span>
         <span className="sp-hint">{tr("النقاطُ لا تنتهي ما دمت تستعمل TAXO؛ تنتهي بعد {0} شهراً بلا رحلات", { 0: digits(String(standing.inactivity_months)) })}</span>
       </div>
       {standing.commitment_points !== null ? (
@@ -262,7 +267,7 @@ function Confirm({ item, store, onCancel, onDone }: { item: GiftItem; store: Gif
         {tr("تُخصم {0}، ويبقى لك {1}", { 0: countOf(item.points ?? 0, POINTS), 1: countOf(after, POINTS) })}
       </span>
       {item.kind === "taxo_card" ? <span className="sp-hint">{tr("رصيدُ البطاقة للرحلات فقط، ولا يُسحب نقداً. تجد رمزَها في «هداياي».")}</span> : null}
-      {item.kind === "item" ? <span className="sp-hint">{tr("نُجهّزها ونخبرك حين تصبح جاهزةً للاستلام.")}</span> : null}
+      {item.kind === "item" ? <span className="sp-hint">{tr("تستلمها من مكتب TAXO أو وكيلها — نُجهّزها ونخبرك حين تصبح جاهزةً للاستلام.")}</span> : null}
       {error ? (
         <span className="gp-warn" role="alert">
           {error}

@@ -31,13 +31,17 @@ for store in sorted(out.glob("c26-*-store.png")):
     s = Image.open(store).convert("RGBA").resize((640, 400), Image.LANCZOS)  # الجانبُ بإطاره الثابت: الأرضُ في موضعٍ واحدٍ لكلِّ سيارة
     s.save(skins / f"{key}-store.webp", "WEBP", quality=88, method=6)
     m = Image.open(out / f"{key}-map.png").convert("RGBA").resize((256, 256), Image.LANCZOS)
-    # **حدٌّ فاتحٌ رفيعٌ حول السيارة** (مراجعةُ المالك ١٦/١٢): تُقرأ سيارةً على خريطةٍ داكنةٍ وفاتحةٍ معاً بحجم العلامة (٣٤–٤١ بكسلاً)
+    # **قرارُ المالك ١٦/١٢: ظلٌّ ناعمٌ تحتها وحوافُّ نظيفة** — بدل الهالة الفاتحة العريضة:
+    # ظلٌّ داكنٌ ضبابيٌّ متمركز (العلامةُ تدور مع الاتّجاه فلا إزاحة) يُعطيها عمقاً على الفاتحة،
+    # وخيطٌ فاتحٌ رفيعٌ بعرض بكسلٍ يفصلها عن الداكنة دون أن يبدو ملصقاً
     alpha = m.getchannel("A")
-    ring = alpha.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(0.8))
-    halo = Image.new("RGBA", m.size, (246, 244, 238, 0))
-    halo.putalpha(ring.point(lambda a: int(a * 0.92)))
-    halo.alpha_composite(m)
-    halo.save(skins / f"{key}-map.webp", "WEBP", quality=90, method=6)
+    shadow = Image.new("RGBA", m.size, (8, 10, 14, 0))
+    shadow.putalpha(alpha.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(7)).point(lambda a: int(a * 0.55)))
+    rim = Image.new("RGBA", m.size, (240, 238, 232, 0))
+    rim.putalpha(alpha.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(0.5)).point(lambda a: int(a * 0.70)))
+    shadow.alpha_composite(rim)
+    shadow.alpha_composite(m)
+    shadow.save(skins / f"{key}-map.webp", "WEBP", quality=90, method=6)
     print("skin", key)
 
 if not (out / "mine-34-day.png").exists():

@@ -137,7 +137,7 @@ async def counting_since(session: AsyncSession, country: CountryCode) -> datetim
 
 EDITABLE = (
     "points_per_unit", "fund_percent", "rider_share_percent", "launch_budget", "rider_points_per_ride", "captain_points_per_ride",
-    "referral_points", "hold_days", "daily_points_cap", "same_pair_daily_cap", "min_ride_km", "monthly_referral_cap",
+    "referral_points", "package_points", "hold_days", "daily_points_cap", "same_pair_daily_cap", "min_ride_km", "monthly_referral_cap",
     "monthly_card_cap", "inactivity_months", "warning_days",
 )
 
@@ -905,6 +905,53 @@ async def _earn_referrals(session: AsyncSession, country: CountryCode, setting: 
     return written
 
 
+async def _earn_packages(session: AsyncSession, country: CountryCode, setting: GiftPointsSetting, since: datetime, now: datetime) -> int:
+    """**نقاطُ شراء الباقات والاشتراكات** (قرارُ المالك ١٦/١٢): لكلِّ باقةِ راكبٍ ولكلِّ اشتراكِ كابتنٍ **مدفوعٍ بمبلغٍ موجب**،
+    بعد أيّام الحجز نفسِها؛ والقيدُ بمفتاحٍ لكلِّ شراءٍ فلا يُكسب الشراءُ مرّتين، وحساباتُ التجربة لا تكسب."""
+    if setting.package_points <= 0:
+        return 0
+    from app.models.rider_package import RiderPackage
+    from app.models.subscription import DriverSubscription
+
+    frozen = await _frozen_ids(session)
+    hold = timedelta(days=setting.hold_days)
+    key = GiftPointsEntry.idempotency_key
+    packages = await session.execute(
+        select(RiderPackage.id, RiderPackage.rider_id, RiderPackage.created_at).where(
+            RiderPackage.country_code == country,
+            RiderPackage.created_at >= since,
+            RiderPackage.price > 0,
+            RiderPackage.is_test.is_(False),
+            test_accounts.real_user(RiderPackage.rider_id),
+            ~exists().where(key == func.concat("package:", cast(RiderPackage.id, String))),
+        ).limit(2000)
+    )
+    subscriptions = await session.execute(
+        select(DriverSubscription.id, Driver.user_id, DriverSubscription.created_at)
+        .join(Driver, Driver.id == DriverSubscription.driver_id)
+        .join(User, User.id == Driver.user_id)
+        .where(
+            User.country_code == country,
+            DriverSubscription.created_at >= since,
+            DriverSubscription.amount_paid > 0,
+            test_accounts.real_user(Driver.user_id),
+            ~exists().where(key == func.concat("subscription:", cast(DriverSubscription.id, String))),
+        ).limit(2000)
+    )
+    written = 0
+    for prefix, role, rows in (("package", "rider", packages.all()), ("subscription", "captain", subscriptions.all())):
+        for row_id, user_id, bought_at in rows:
+            if user_id in frozen:
+                continue
+            session.add(
+                _entry(user_id=user_id, country=country, role=role, kind="package", points=setting.package_points,
+                       key=f"{prefix}:{row_id}", available_at=bought_at + hold)
+            )
+            written += 1
+    await session.flush()
+    return written
+
+
 async def _merge_loyalty(session: AsyncSession, country: CountryCode, now: datetime) -> int:
     """**«نقاطي» القديمةُ تُدمج في رصيد الهدايا — قيدٌ واحدٌ لكلِّ راكب**، ويُستهلك رصيدُ الولاء بالقيمة نفسِها؛ فلا يخسر أحدٌ نقطة."""
     from app.models.loyalty import LoyaltyEarning
@@ -981,6 +1028,7 @@ async def sweep(session: AsyncSession, now: datetime | None = None) -> dict[str,
         start = max(since, now - SWEEP_WINDOW)
         done[f"{country.value}:rides"] = await _earn_rides(session, country, setting, start, now)
         done[f"{country.value}:referrals"] = await _earn_referrals(session, country, setting, start, now)
+        done[f"{country.value}:packages"] = await _earn_packages(session, country, setting, start, now)
         done[f"{country.value}:merged"] = await _merge_loyalty(session, country, now)
         done[f"{country.value}:expired"] = await _expire(session, country, setting, now)
         await _resale_alerts(session, country, now)
@@ -1000,6 +1048,7 @@ class Standing:
     rider_points_per_ride: int
     captain_points_per_ride: int
     referral_points: int
+    package_points: int
     hold_days: int
     inactivity_months: int
     #: **تنبيهُ الانتهاء** — يُملأ حين يقترب الخمولُ من حدّه
@@ -1053,8 +1102,8 @@ async def standing(session: AsyncSession, user: User, role: str, now: datetime |
     return Standing(
         enabled=on, available=bal.available, pending=bal.pending, frozen=await is_frozen(session, user.id),
         rider_points_per_ride=setting.rider_points_per_ride, captain_points_per_ride=setting.captain_points_per_ride,
-        referral_points=setting.referral_points, hold_days=setting.hold_days, inactivity_months=setting.inactivity_months,
-        expires_at=expires_at, expiring_points=expiring, next_gift=next_name, next_gift_points=next_points, friends=friends,
+        referral_points=setting.referral_points, package_points=setting.package_points, hold_days=setting.hold_days,
+        inactivity_months=setting.inactivity_months, expires_at=expires_at, expiring_points=expiring, next_gift=next_name, next_gift_points=next_points, friends=friends,
         commitment_points=commitment_points,
     )
 

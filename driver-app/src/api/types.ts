@@ -2190,6 +2190,7 @@ export interface GiftStanding {
   rider_points_per_ride: number;
   captain_points_per_ride: number;
   referral_points: number;
+  package_points: number;
   hold_days: number;
   inactivity_months: number;
   expires_at: string | null;

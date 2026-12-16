@@ -52,7 +52,8 @@ class GiftPointsSetting(UUIDMixin, TimestampMixin, Base):
         CheckConstraint("launch_budget >= 0", name="gift_points_launch_budget"),
         CheckConstraint("points_per_unit IS NULL OR points_per_unit > 0", name="gift_points_per_unit"),
         CheckConstraint(
-            "rider_points_per_ride >= 0 AND captain_points_per_ride >= 0 AND referral_points >= 0", name="gift_points_earning"
+            "rider_points_per_ride >= 0 AND captain_points_per_ride >= 0 AND referral_points >= 0 AND package_points >= 0",
+            name="gift_points_earning",
         ),
         CheckConstraint("hold_days BETWEEN 0 AND 60", name="gift_points_hold_days"),
         CheckConstraint("inactivity_months BETWEEN 1 AND 60 AND warning_days BETWEEN 0 AND 180", name="gift_points_expiry"),
@@ -72,14 +73,16 @@ class GiftPointsSetting(UUIDMixin, TimestampMixin, Base):
     rider_points_per_ride: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("10"))
     captain_points_per_ride: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("4"))
     referral_points: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("100"))
+    #: **نقاطُ شراء باقةٍ (الراكب) أو اشتراكٍ (الكابتن)** — لكلِّ شراءٍ مدفوع، بعد أيّام الحجز (قرارُ المالك ١٦/١٢)
+    package_points: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("50"))
     hold_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("7"))
     daily_points_cap: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("400"))
     same_pair_daily_cap: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("2"))
     #: **فحصُ المسافة**: رحلةٌ أقصرُ من هذا لا تكسب
     min_ride_km: Mapped[Decimal] = mapped_column(Numeric(6, 2), nullable=False, server_default=text("0.5"))
     monthly_referral_cap: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("10"))
-    #: **حدُّ بطاقات TAXO لكلِّ مستخدمٍ في الشهر**
-    monthly_card_cap: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("2"))
+    #: **حدُّ بطاقات TAXO لكلِّ مستخدمٍ في الشهر** — بطاقةٌ واحدةٌ افتراضاً، ويُعدَّل من اللوحة (قرارُ المالك ١٦/١٢)
+    monthly_card_cap: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     #: **النقاطُ لا تنتهي ما دام صاحبُها نشطاً**: تنتهي بعد هذه الأشهر بلا رحلة، ويُنبَّه قبلها بـ`warning_days`
     inactivity_months: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("12"))
     warning_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("30"))

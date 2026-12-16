@@ -126,8 +126,8 @@ async def test_a_paid_ride_earns_both_sides_once_after_the_hold_and_an_unpaid_on
     await _sweep(session_factory)
     await _sweep(session_factory)  # **مرّةً واحدة**: المفتاحُ الفريد
     mine, his = await _points(session_factory, rider["user"]["id"]), await _points(session_factory, driver["user_id"])
-    # **قبل الحجز معلَّقة**، وبعده جاهزة
-    assert (mine.available, mine.pending) == (0, 10) and (his.available, his.pending) == (0, 4)
+    # **قبل الحجز معلَّقة**، وبعده جاهزة — وللكابتن فوق نقاط الرحلة ٥٠ عن اشتراكه المدفوع (`approved_driver` يكتبه بعد التشغيل)
+    assert (mine.available, mine.pending) == (0, 10) and (his.available, his.pending) == (0, 4 + 50)
     later = datetime.now(UTC) + timedelta(days=8)
     assert (await _points(session_factory, rider["user"]["id"], later)).available == 10
 
@@ -337,11 +337,43 @@ async def test_the_monthly_card_cap_per_user_holds(client: AsyncClient, jordan_s
     product_id = await _card_store(session_factory, launch_budget="100.000")
     rider = await rider_session(client)
     await _give(session_factory, rider["user"]["id"], 20000)
-    for _ in range(2):
-        made = await client.post("/gift-points/redeem", params={"role": "rider"}, json={"product_id": str(product_id)}, headers=rider["headers"])
-        assert made.status_code == 201, made.text
-    third = await client.post("/gift-points/redeem", params={"role": "rider"}, json={"product_id": str(product_id)}, headers=rider["headers"])
-    assert third.status_code == 409 and "حدَّ بطاقات" in third.text
+    async with session_factory() as session:
+        # **بطاقةٌ واحدةٌ شهريّاً افتراضاً** (قرارُ المالك ١٦/١٢) — والإعدادُ من اللوحة
+        assert (await gift_points.settings_for(session, CountryCode.JO)).monthly_card_cap == 1
+    made = await client.post("/gift-points/redeem", params={"role": "rider"}, json={"product_id": str(product_id)}, headers=rider["headers"])
+    assert made.status_code == 201, made.text
+    second = await client.post("/gift-points/redeem", params={"role": "rider"}, json={"product_id": str(product_id)}, headers=rider["headers"])
+    assert second.status_code == 409 and "حدَّ بطاقات" in second.text
+
+
+async def test_buying_a_package_or_a_subscription_earns_points_once_after_the_hold(
+    client: AsyncClient, jordan_settings: None, session_factory, admin_headers: dict
+) -> None:
+    """**نقاطُ شراء الباقات والاشتراكات** (قرارُ المالك ١٦/١٢): لكلِّ شراءٍ مدفوعٍ مرّةً، وبعد أيّام الحجز."""
+    await _on(session_factory)
+    saved = await client.put("/admin/rider-packages/settings/JO", json={
+        "enabled": True, "opening_km": "2.0", "max_trip_km": "30.0", "rollover_cap_km": "10.0", "surge_mode": "exempt", "price_change_mode": "scale",
+    }, headers=admin_headers)
+    assert saved.status_code == 200, saved.text
+    plan = (await client.post("/admin/rider-packages/plans/JO", json={
+        "name": "باقة 50 كم", "km": "50", "price": "21.000", "days": 30, "vehicle_category": "economy", "is_active": True,
+    }, headers=admin_headers)).json()
+    rider = await rider_session(client)
+    await topup_wallet(client, admin_headers, rider["user"]["id"], "30.000")
+    bought = await client.post("/rider-packages/purchase", json={"plan_id": plan["id"], "idempotency_key": "gift-points-pkg-1"}, headers=rider["headers"])
+    assert bought.status_code in (200, 201), bought.text
+    driver = await approved_driver(client, session_factory)  # **ومعه اشتراكٌ مدفوعٌ ساري** — هو ما يكسب
+
+    await _sweep(session_factory)
+    await _sweep(session_factory)
+    per_purchase = 50
+    mine = await _points(session_factory, rider["user"]["id"])
+    theirs = await _points(session_factory, driver["user_id"])
+    assert (mine.available, mine.pending) == (0, per_purchase)
+    assert (theirs.available, theirs.pending) == (0, per_purchase)
+    later = datetime.now(UTC) + timedelta(days=8)
+    assert (await _points(session_factory, rider["user"]["id"], later)).available == per_purchase
+    assert (await _points(session_factory, driver["user_id"], later)).available == per_purchase
 
 
 async def test_spending_never_exceeds_the_country_fund_even_at_once(client: AsyncClient, jordan_settings: None, session_factory) -> None:

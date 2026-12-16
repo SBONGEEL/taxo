@@ -542,6 +542,94 @@ class Car:
         self.strip("grillef", z, self.W * 0.30, 0.13, frame, front=True, depth=0.01)
         self.strip("grillei", z, self.W * 0.28, 0.10, inner, front=True, depth=0.018)
 
+    # ─────────── قرارُ المالك ١٦/١٢: برقُ الرياضيّة، وهيكلُ المؤسِّس، والمنظرُ العلويّ ───────────
+    def _roof_top_u(self):
+        """أوّلُ نقطةٍ من الخلف يبلغ فيها السقفُ قمّتَه تقريباً — هناك ينتهي الزجاجُ الخلفيّ ويُركَّب الجناحُ السقفيّ."""
+        peak = max(z for _u, z in self.c["roof"])
+        for u in np.linspace(self.u_rw, self.u_ws, 400):
+            if self.zr(u) >= peak - 0.03:
+                return u
+        return self.u_rw
+
+    def roof_spoiler(self, m):
+        """**جناحُ السقف** — يمتدّ من حافّة السقف فوق الزجاج الخلفيّ ملتصقاً بها (كان الجناحُ القديمُ يطفو)."""
+        u = self._roof_top_u()
+        zt = self.zt(u)
+        w = (self.y_surface(u, zt - 0.06) - 0.055) * self.c.get("cabin_top", 0.80)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(self.x(u) - 0.11, 0, self.zr(u) - 0.004))
+        s = bpy.context.active_object
+        s.scale = (0.26, w * 1.85, 0.028)
+        s.rotation_euler = (0, math.radians(7), 0)
+        bev = s.modifiers.new("b", "BEVEL")
+        bev.width, bev.segments = 0.012, 3
+        s.data.materials.append(m)
+
+    def side_intake(self, m):
+        """**مدخلُ الهواء الجانبيّ** أمام العجلة الخلفيّة — صفيحةٌ داكنةٌ على سطح الجانب، أعلاها أطولُ من أسفلها."""
+        x0 = self.x_rear_axle + self.R + 0.14
+        x1 = self.c["seams"][-1] - 0.06
+        rows = 10
+        for side in (1, -1):
+            verts, faces = [], []
+            for i in range(rows):
+                t = i / (rows - 1)
+                z = 0.36 + 0.30 * t
+                xa = x0 + (x1 - x0) * (0.55 - 0.55 * t)
+                for x in np.linspace(xa, x1, 16):
+                    y = self.y_surface(self.u(x), z) + 0.003
+                    verts.append((x, side * y, z))
+            for i in range(rows - 1):
+                for j in range(15):
+                    a, b = i * 16 + j, (i + 1) * 16 + j
+                    faces.append((a, a + 1, b + 1, b) if side > 0 else (a, b, b + 1, a + 1))
+            ob = mesh_obj("intake", verts, faces, [m])
+            sol = ob.modifiers.new("s", "SOLIDIFY")
+            sol.thickness = 0.008
+
+    def wing(self, m, strut):
+        """**جناحٌ خلفيٌّ على دعامتين** فوق سطح المحرّك — بصمةُ سيارة المؤسِّس من الجانب ومن فوق."""
+        u = 0.07
+        z0 = self.zt(u)
+        x = self.x(u)
+        span = self.W * 0.76  # داخلَ عرض المؤخّرة من فوق
+        # **رفيعٌ منخفضٌ مائل** (قِيس ١٦/١٢: الأوّلُ بدا صندوقاً على عمود) — مقطعٌ نحيفٌ ودعامتان رفيعتان مائلتان
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x - 0.03, 0, z0 + 0.12))
+        w = bpy.context.active_object
+        w.scale = (0.38, span, 0.022)
+        w.rotation_euler = (0, math.radians(-9), 0)
+        bev = w.modifiers.new("b", "BEVEL")
+        bev.width, bev.segments = 0.01, 4
+        w.data.materials.append(m)
+        for side in (1, -1):
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(x + 0.04, side * span * 0.28, z0 + 0.055))
+            s = bpy.context.active_object
+            s.scale = (0.07, 0.014, 0.13)
+            s.rotation_euler = (0, math.radians(18), 0)
+            s.data.materials.append(strut)
+        for side in (1, -1):  # صفيحتا الطرفين
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(x - 0.03, side * span / 2, z0 + 0.105))
+            e = bpy.context.active_object
+            e.scale = (0.40, 0.012, 0.07)
+            bev = e.modifiers.new("b", "BEVEL")
+            bev.width, bev.segments = 0.008, 3
+            e.data.materials.append(m)
+
+    def map_lights(self, head, tail):
+        """**الأضواءُ تُرى من فوق** (قرارُ المالك ١٦/١٢): عدستان أماميّتان ومصباحان خلفيّان على حافّة السطح العلويّ — للمنظر العلويّ وحدَه."""
+        for front in (True, False):
+            # **داخلَ حدِّ الجسم من فوق** (قِيس ١٦/١٢: كانت العدساتُ تبرز عن زوايا المقدّمة المدوّرة) — موضعُها من عرض المسقط عندها
+            u = 0.93 if front else 0.06
+            half = self.hw(u)
+            ly = min(self.W * 0.10, half * 0.22)
+            for side in (1, -1):
+                y = side * (half - ly - 0.07)
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1, location=(self.x(u), y, self.zt(u) + 0.002))
+                o = bpy.context.active_object
+                o.scale = (0.05, ly, 0.012) if front else (0.035, ly * 1.15, 0.012)
+                o.data.materials.append(head if front else tail)
+                o["maplight"] = True
+                o.hide_render = True
+
 
 # ───────────────────────── المشهد ─────────────────────────
 
@@ -647,12 +735,28 @@ SHAPES = {
     "sedan": SEDAN,
     # **مراجعةُ المالك ١٦/١٢: كلُّ سيارةٍ تُقرأ بنوعها من ظلّها وحده** — الطولُ والارتفاعُ والخلوصُ وشكلُ مؤخّرة السقف تفترق:
     # برق قصيرٌ بباب واحدٍ ومؤخّرةٍ قائمة · سحاب مرفوعٌ بسقفٍ ينحدر إلى الخلف · سراب طويلٌ واطئٌ بسقفٍ مستوٍ حتى آخره وثلاث نوافذ · جبل عالٍ صندوقيّ
+    # **برق هاتشباك رياضيّة** (قرارُ المالك ١٦/١٢): منخفضةٌ عريضةُ الوقفة، زجاجٌ أماميٌّ مائل، سقفٌ ينحدر إلى جناحٍ خلفيّ،
+    # وكتفٌ حادٌّ يلتقط الضوءَ خطّاً — لا عائليّةٌ قائمةُ المؤخّرة
     "hatch": variant(
-        SEDAN, L=3.98, W=1.80, wb=2.55, R=0.335, front_overhang=0.78,
-        top=[(0, 0.70), (0.01, 0.90), (0.04, 0.97), (0.2, 0.99), (0.5, 0.975), (0.68, 0.95), (0.78, 0.90), (0.9, 0.83), (0.97, 0.74), (1.0, 0.56)],
-        bottom=[(0, 0.42), (0.015, 0.32), (0.05, 0.24), (0.14, 0.19), (0.86, 0.185), (0.94, 0.23), (0.985, 0.31), (1.0, 0.42)],
-        roof=[(0.02, 0.96), (0.07, 1.20), (0.13, 1.33), (0.26, 1.42), (0.42, 1.45), (0.54, 1.37), (0.68, 0.96)],
-        roof_flat=(0.2, 0.5), b_pillar=None, c_pillar=(0.02, 0.15), seams=[0.42, -0.80], seam_z=(0.27, 0.96),
+        SEDAN, L=4.08, W=1.85, wb=2.62, R=0.35, front_overhang=0.80,
+        # خطُّ الخصر يرتفع إلى الخلف (إسفين)، والسقفُ أخفضُ وأقصر بزجاجٍ أماميٍّ مائلٍ جدّاً ودعامةٍ خلفيّةٍ عريضة — نوافذُ نحيفةٌ رياضيّة
+        top=[(0, 0.70), (0.01, 0.86), (0.04, 0.935), (0.15, 0.96), (0.3, 0.955), (0.5, 0.935), (0.66, 0.915), (0.78, 0.87), (0.9, 0.80),
+             (0.97, 0.72), (1.0, 0.54)],
+        bottom=[(0, 0.38), (0.015, 0.28), (0.05, 0.20), (0.14, 0.15), (0.86, 0.145), (0.94, 0.19), (0.985, 0.27), (1.0, 0.37)],
+        roof=[(0.03, 0.937), (0.08, 1.08), (0.15, 1.21), (0.24, 1.285), (0.36, 1.30), (0.46, 1.27), (0.56, 1.14), (0.66, 0.915)],
+        roof_flat=(0.24, 0.40), b_pillar=None, c_pillar=(0.03, 0.26), seams=[0.45, -0.85], seam_z=(0.23, 0.93), belt_handle=0.87,
+        crease=0.03, crease_s=0.40, tumble=0.16, cabin_top=0.70, p_front=2.5, roof_spoiler=True, skirt=True,
+    ),
+    # **سيارةُ المؤسِّس هيكلٌ خاصٌّ بها** (قرارُ المالك ١٦/١٢): لا تشبه صقر ولا غيرها — محرّكٌ في الوسط ومقصورةٌ متقدّمة،
+    # مقدّمةٌ واطئةٌ وأكتافٌ خلفيّةٌ مرتفعة، أعرضُ سيارةٍ في المجموعة وأخفضُها، مدخلُ هواءٍ جانبيّ، وجناحٌ خلفيٌّ على دعامتين
+    "hyper": variant(
+        SEDAN, L=4.62, W=2.04, wb=2.72, R=0.37, front_overhang=1.0,
+        top=[(0, 0.80), (0.015, 0.94), (0.05, 1.00), (0.12, 1.02), (0.25, 1.00), (0.36, 0.95), (0.5, 0.90), (0.62, 0.87),
+             (0.74, 0.855), (0.82, 0.845), (0.9, 0.79), (0.96, 0.69), (1.0, 0.50)],
+        bottom=[(0, 0.40), (0.02, 0.28), (0.07, 0.19), (0.17, 0.125), (0.83, 0.12), (0.93, 0.16), (0.985, 0.24), (1.0, 0.34)],
+        roof=[(0.30, 0.977), (0.36, 1.06), (0.44, 1.13), (0.52, 1.16), (0.60, 1.13), (0.68, 1.03), (0.76, 0.853)],
+        roof_flat=(0.47, 0.56), b_pillar=None, c_pillar=(0.30, 0.40), seams=[1.0, -0.15], seam_z=(0.20, 0.86), belt_handle=0.76,
+        tumble=0.22, cabin_top=0.55, p_front=2.2, p_rear=3.0, n_up=6.5, crease=0.02, intake=True, wing=True,
     ),
     "crossover": variant(
         SEDAN, L=4.45, W=1.88, wb=2.70, R=0.385, front_overhang=0.88,
@@ -822,6 +926,15 @@ def build(shape, color_hex, roof, rim_style, spokes, spoke_style, caliper_hex, c
         car.roof_rails(chrome_m if td["chrome"] else black)
     if cfg.get("spoiler"):
         car.spoiler(paint)
+    if cfg.get("roof_spoiler"):
+        car.roof_spoiler(black)
+    if cfg.get("skirt") and not td["sill"]:
+        car.sill(black)  # **تنّورةٌ جانبيّةٌ سوداء** — تُخفض الجسمَ بصريّاً (برق)
+    if cfg.get("intake"):
+        car.side_intake(black)
+    if cfg.get("wing"):
+        car.wing(black, chrome_m)
+    car.map_lights(head, tail)
     car.mirrors(accent_m or paint, black)
     car.handles(chrome_m if chrome else black)
     return car, cfg
@@ -881,8 +994,11 @@ def render_top(car, path, gr):
     # والسقفُ الأسودُ رماديٌّ داكنٌ يفترق عنه، والعجلاتُ تحت الجسم لا تبرز عن جانبيه، والسيارةُ تملأ إطارَها
     if g:
         b = g.node_tree.nodes["Principled BSDF"]
-        b.inputs["Base Color"].default_value = (0.20, 0.27, 0.36, 1)
-        b.inputs["Roughness"].default_value = 0.3
+        # **قرارُ المالك ١٦/١٢: زجاجٌ أوضح ولمعانٌ للسقف** — زجاجٌ أزرقُ رماديٌّ يلتقط بريقَ ضوءٍ مائلٍ واحد (لا مرآةَ مصباحٍ فوقه)
+        b.inputs["Base Color"].default_value = (0.14, 0.20, 0.28, 1)
+        b.inputs["Roughness"].default_value = 0.16
+        b.inputs["Specular"].default_value = 0.30
+    sheen = area("sheen", (-2.6, 1.2, 7.5), (math.radians(-12), math.radians(-24), 0), 5, 520)
     blk = bpy.data.materials.get("black")
     if blk:
         blk.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.05, 0.052, 0.058, 1)
@@ -890,18 +1006,22 @@ def render_top(car, path, gr):
         # العجلاتُ وبطانةُ الأقواس وأقراصُها وحافّاتُها: تحت الجسم أو على جانبه — من فوق تبرز أشرطةً سوداءَ عن الهيكل
         if ob.get("wheel") or ob.name.startswith(("liner", "Cylinder", "lip")):
             ob.hide_render = True
+        if ob.get("maplight"):
+            ob.hide_render = False
     sc.world.node_tree.nodes["Background"].inputs[1].default_value = 1.25
     cam = bpy.data.objects.new("camt", bpy.data.cameras.new("camt"))
     bpy.context.collection.objects.link(cam)
     cam.data.type = "ORTHO"
     # **السيارةُ تملأ إطارَها**: العلامةُ مربّعٌ ٣٤–٤١ بكسلاً، فكانت السيارةُ في إطار ٥٫٧٥ م ٢٨ بكسلاً طولاً و١١ عرضاً
-    cam.data.ortho_scale = car.L * 1.06
+    # ومن ١٦/١٢ هامشٌ حولها للظلّ الناعم الذي يرسمه `finish.py` (والعلامةُ كبرت إلى ٤٤ بكسلاً فبقي طولُ السيارة كما كان وأكثر)
+    cam.data.ortho_scale = car.L * 1.22
     cam.location = (0, 0, 20)
     cam.rotation_euler = (0, 0, math.radians(-90))
     sc.camera = cam
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(cam)
+    bpy.data.objects.remove(sheen)
     gr.hide_render = False
     if key:
         key.hide_render = False
@@ -962,7 +1082,7 @@ def main():
     for key, _name, tier, shape, color, roof, rimst, spokes, style, cal in COLLECTION:
         jobs.append((key, shape, color, roof, rimst, spokes, style, cal, None, tier))
     for ck, _cn, chex in FOUNDER_COLORS:
-        jobs.append((f"c26-founder-{ck}", "gt", chex, "black", "graphite" if ck != "black" else "gold", 10, "split", "#F05A28", None, "golden"))
+        jobs.append((f"c26-founder-{ck}", "hyper", chex, "black", "graphite" if ck != "black" else "gold", 10, "split", "#F05A28", None, "golden"))
     for key, shape, color, roof, rimst, spokes, style, cal, accent, tier in jobs:
         if only and key not in only:
             continue
