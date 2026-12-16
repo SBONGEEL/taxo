@@ -10,7 +10,7 @@ import { ApiError } from "@/api/client";
 import { confirmServerPaid, getServerBilling, saveServerPaidUntil, type ServerBilling } from "@/api/endpoints";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote } from "@/components/ui/Feedback";
-import { useActsAsOwner } from "@/lib/permissions";
+import { useSession } from "@/lib/session";
 import { digits } from "@/lib/utils";
 import { Icon } from "@/taxo2";
 
@@ -102,7 +102,8 @@ function BillingRow({ row, onSaved }: { row: ServerBilling; onSaved: (next: Serv
 }
 
 export function ServerBillingCard() {
-  const owner = useActsAsOwner();
+  // **المالكُ بدوره وحدَه — لا نظيرُه الكامل** (أمرُ المالك ١٦/١٢، ٣أ): «لا يراه أيُّ مشرفٍ آخر حتى لو كانت صلاحياته كاملة»؛ والخادمُ يحرس الباب
+  const owner = Boolean(useSession().user?.roles?.includes("owner"));
   const [rows, setRows] = useState<ServerBilling[] | null>(null);
   const load = useCallback(() => {
     getServerBilling()
@@ -114,7 +115,7 @@ export function ServerBillingCard() {
   }, [owner, load]);
   if (!owner || !rows || rows.length === 0) return null;
   return (
-    <section className="ad-home-box ad-srv-card" aria-label="موعد دفع الخادم" data-testid="home-server-billing">
+    <section className="ad-home-box ad-srv-card" aria-label="موعد دفع الخادم" data-testid="home-server-billing" data-topic-icon="payments">
       {rows.map((row) => (
         <BillingRow
           key={row.provider}

@@ -204,6 +204,10 @@ WORK: dict[str, frozenset[AdminPermission] | None] = {
 }
 
 
+#: **ما يصل المالكَ بدوره وحدَه** — «دفعُ الخادم… للمالك وحده، ولا يراه أي مشرف آخر حتى لو كانت صلاحياته كاملة» (أمرُ المالك ٢٠٢٦-١٢-١٦)
+OWNER_ONLY_KINDS = frozenset({"server_payment_due"})
+
+
 def entitled(held: frozenset[AdminPermission]) -> frozenset[str]:
     """**الأنواعُ التي يحقّ لصاحب هذه الصلاحيّات استلامُها** — قبل إعداده هو."""
     if PERMISSION in held:
@@ -777,7 +781,11 @@ async def scope_of(session: AsyncSession, user_id: uuid.UUID) -> tuple[frozenset
     if user is None or user.is_blocked or user.deactivated_at is not None:
         return frozenset(), None
     held = await permissions.for_user(session, user)
-    return entitled(held), permissions.allowed_countries(held)
+    allowed = entitled(held)
+    if not user.has_role(UserRole.OWNER):
+        # **أنواعُ المالك بدوره وحدَه** (أمرُ المالك ٢٠٢٦-١٢-١٦، ٣أ) — لا تصل نظيرَه الكامل ولا من مُنح استلامَ الكلّ
+        allowed = allowed - OWNER_ONLY_KINDS
+    return allowed, permissions.allowed_countries(held)
 
 
 async def prefs_of(session: AsyncSession, user_id: uuid.UUID) -> Prefs:

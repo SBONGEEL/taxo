@@ -1,0 +1,81 @@
+/* **بطاقةُ الاشتراك في رئيسيّة الكابتن** (أمرُ المالك ١٦/١٢، ٢ — لوحةُ «SubCard») — بحافّتَي بطاقات الرئيسيّة وقطرها وظلّها
+   (`your-car.css`)، ولمسةُ جمرٍ ناعمة لا لونُ تنبيه. والنصُّ على البرتقاليّ داكنٌ دائماً (`--t2-on-accent`). */
+.sc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: calc(100% - 2 * var(--hm-gutter, 16px));
+  margin: var(--hm-gap, 12px) var(--hm-gutter, 16px) 0;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--hm-radius, 24px);
+  background:
+    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--t2-accent) 12%, transparent), transparent 60%),
+    var(--t2-surface);
+  box-shadow: var(--hm-shadow), inset 0 0 0 1px var(--t2-line);
+  color: var(--t2-text);
+  font: inherit;
+  text-align: start;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+.sc-card:active { transform: scale(0.99); }
+.sc-head { display: flex; align-items: center; gap: 12px; }
+.sc-ico {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--t2-accent) 16%, var(--t2-surface));
+  color: var(--t2-accent);
+}
+.sc-ico .t2-icon { font-size: 24px; }
+.sc-main { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.sc-eyebrow { font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--t2-accent); }
+.sc-title { font-size: 16px; font-weight: 700; line-height: 1.45; }
+.sc-line { font-size: 13px; line-height: 1.5; color: var(--t2-muted); }
+.sc-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.sc-was { font-family: var(--t2-font-num, inherit); font-size: 15px; color: var(--t2-muted); }
+.sc-now { font-family: var(--t2-font-num, inherit); font-size: 28px; font-weight: 700; line-height: 1.2; }
+.sc-per { font-size: 14px; color: var(--t2-muted); }
+.sc-points { display: flex; flex-direction: column; gap: 6px; }
+.sc-point { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.sc-point .t2-icon { flex: none; font-size: 18px; color: var(--t2-accent); margin-top: 1px; }
+.sc-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--t2-accent);
+  color: var(--t2-on-accent);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+.sc-cta .t2-icon { font-size: 20px; }
+.sc-status { flex-direction: row; align-items: center; }
+.sc-track { display: block; height: 6px; margin-top: 4px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--t2-accent) 16%, var(--t2-surface)); }
+.sc-fill { display: block; height: 6px; border-radius: 3px; background: var(--t2-accent); }
+.sc-renew {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--t2-line);
+  background: var(--t2-bg);
+  font-size: 14px;
+  font-weight: 600;
+}
+/* **الخطُّ الكبير** — «جدِّد» تنزل تحت النصّ ولا تعصره */
+@media (max-width: 340px) {
+  .sc-status { flex-wrap: wrap; }
+  .sc-renew { width: 100%; justify-content: center; }
+}

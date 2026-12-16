@@ -1080,6 +1080,9 @@ export const listUsers = (
     phone_verified?: boolean;
     is_blocked?: boolean;
     q?: string;
+    /** مع حسابات التجربة / حساباتُ التجربة وحدَها — **للمالك ونظيره الكامل**، والخادمُ يتجاهلها لغيرهما (أمرُ المالك ١٦/١٢، ٣ب) */
+    include_test?: boolean;
+    test_only?: boolean;
     limit?: number;
     offset?: number;
   } = {},

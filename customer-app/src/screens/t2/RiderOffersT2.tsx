@@ -83,8 +83,9 @@ export function RiderOffersButton() {
   if (!hasAnything(data)) return null;
   return (
     <button type="button" className="t2-btn ghost" onClick={() => navigate("/offers")}>
-      <Icon name="confirmation_number" />
-      {tr("عروضي")}
+      {/* **بطاقةُ سعر** لا تذكرة — كانت أيقونةَ «باقاتي» و«بطاقة TAXO» نفسَها (أمرُ المالك ١٦/١٢، ١) */}
+      <Icon name="sell" />
+      <span>{tr("عروضي")}</span>
     </button>
   );
 }

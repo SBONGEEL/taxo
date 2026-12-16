@@ -17,6 +17,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { Icon } from "@/taxo2";
+
 /** أقلُّ عددٍ يُجعل به الأقسامُ موضوعات — **أربعةٌ تُقرأ في الصفحة بلا عناء** */
 const MIN_TOPICS = 5;
 /** **بطاقةٌ بعنوان**: `<section>` أو بطاقةٌ بصنفها أو بزواياها المدوّرة — **وعنوانُها أوّلُ عنوانٍ فيها** (لا عنوانُ قسمٍ داخليٍّ فيها) */
@@ -32,14 +34,17 @@ function isTopic(node: Element): HTMLElement | null {
 }
 
 /** الحاويةُ التي فيها أكثرُ الأقسام — **ولا يُنظر داخل جدولٍ ولا نموذجٍ ولا حوار** (صفوفُها ليست أقساماً) */
-function findTopics(root: HTMLElement): { sections: HTMLElement[]; labels: string[] } | null {
-  let best: { sections: HTMLElement[]; labels: string[] } | null = null;
+type Found = { sections: HTMLElement[]; labels: string[]; icons: (string | null)[] };
+
+function findTopics(root: HTMLElement): Found | null {
+  let best: Found | null = null;
   const candidates = [root, ...root.querySelectorAll<HTMLElement>("div, main")];
   for (const box of candidates) {
     if (box.childElementCount < MIN_TOPICS) continue;
     if (box.closest(".ad-table, form, dialog, .ad-modal, .ad-sheet")) continue;
     const sections: HTMLElement[] = [];
     const labels: string[] = [];
+    const icons: (string | null)[] = [];
     for (const child of box.children) {
       const heading = isTopic(child);
       if (!heading) continue;
@@ -47,10 +52,12 @@ function findTopics(root: HTMLElement): { sections: HTMLElement[]; labels: strin
       // **العنوانُ وحدَه** — لا الشارةُ الملصقةُ به («مشتعل» · «٣ تنتظر»)
       const first = [...heading.childNodes].find((n) => n.textContent?.trim());
       labels.push((first?.textContent ?? heading.textContent ?? "").trim().slice(0, 40));
+      // **أيقونةُ القسم إن سمّاها** (`data-topic-icon`، موافقةُ المالك ١٦/١٢ على رئيسيّة المشرف) — وقسمٌ لم يسمِّ واحدةً زرُّه كما كان
+      icons.push((child as HTMLElement).dataset.topicIcon ?? null);
     }
     // **عناوينُ مكرّرةٌ تعني أن القراءةَ أخطأت** (بطاقاتُ سجلّاتٍ بعنوانٍ واحد) — فلا تُجعل موضوعات
     if (new Set(labels).size !== labels.length) continue;
-    if (sections.length >= MIN_TOPICS && (!best || sections.length > best.sections.length)) best = { sections, labels };
+    if (sections.length >= MIN_TOPICS && (!best || sections.length > best.sections.length)) best = { sections, labels, icons };
   }
   return best;
 }
@@ -59,6 +66,7 @@ export function Topics({ children }: { children: ReactNode }) {
   const body = useRef<HTMLDivElement | null>(null);
   const [params, setParams] = useSearchParams();
   const [labels, setLabels] = useState<string[]>([]);
+  const [icons, setIcons] = useState<(string | null)[]>([]);
   const raw = Number(params.get("topic") ?? "0");
   const active = Number.isInteger(raw) && raw >= 0 && raw < labels.length ? raw : 0;
 
@@ -68,6 +76,8 @@ export function Topics({ children }: { children: ReactNode }) {
     const found = findTopics(root);
     const next = found?.labels ?? [];
     setLabels((prev) => (prev.join("\u0001") === next.join("\u0001") ? prev : next));
+    const nextIcons = found?.icons ?? [];
+    setIcons((prev) => (prev.join("\u0001") === nextIcons.join("\u0001") ? prev : nextIcons));
     found?.sections.forEach((section, index) => {
       section.hidden = index !== active;
     });
@@ -110,6 +120,7 @@ export function Topics({ children }: { children: ReactNode }) {
               aria-current={index === active ? "true" : undefined}
               onClick={() => choose(index)}
             >
+              {icons[index] ? <Icon name={icons[index] as string} /> : null}
               {label}
             </button>
           ))}

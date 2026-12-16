@@ -432,7 +432,8 @@ export function WalletT2Screen() {
         {taxoCards ? (
           <button type="button" className="t2-wal-door" onClick={() => w.navigate("/wallet/card")}>
             <span className="t2-wal-txicon" aria-hidden="true">
-              <Icon name="confirmation_number" />
+              {/* **أيقونةُ الراكب نفسُها** (أمرُ المالك ١٦/١٢، ١) — البطاقةُ يُمسح رمزُها أو يُكتب */}
+              <Icon name="qr_code_scanner" />
             </span>
             <span className="t2-wal-door-title">{tr("شحن ببطاقة TAXO")}</span>
             <Icon name="arrow_back" className="t2-wal-door-go" />

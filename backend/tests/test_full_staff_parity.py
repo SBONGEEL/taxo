@@ -185,6 +185,15 @@ async def _full_headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {tokens.access_token}"}
 
 
+#: **أبوابُ المالك بدوره وحدَه — بأمرٍ مكتوبٍ لكلٍّ** (لا يُضاف إليها إلا بمثله):
+#: موعدُ دفع الخادم — «للمالك وحده، ولا يراه أي مشرف آخر حتى لو كانت صلاحياته كاملة» (أمرُ المالك ٢٠٢٦-١٢-١٦، ٣أ)
+OWNER_ONLY_PREFIXES = (f"{settings.api_v1_prefix}/admin/server-billing",)
+
+
+def _owner_only(key: str) -> bool:
+    return key.split(" ", 1)[1].startswith(OWNER_ONLY_PREFIXES)
+
+
 async def _guard_answers(guarded, pairs, headers) -> dict[str, int]:
     answers: dict[str, int] = {}
     async with AsyncClient(transport=ASGITransport(app=guarded), base_url="http://test") as client:
@@ -210,13 +219,18 @@ async def test_every_admin_page_and_action_answers_the_full_account_as_it_answer
     # **المالكُ يعبر كلَّ بابٍ للطاقم** — وإلا فالقياسُ نفسُه معطوب (رمزٌ ممحوٌّ، أو حارسٌ لم يُحلّ)
     assert not [key for key, code in owner.items() if code in (401, 500)], owner
 
-    # **لا بابَ يُغلق على الكامل وهو مفتوحٌ للمالك — ولا العكس**
+    # **لا بابَ يُغلق على الكامل وهو مفتوحٌ للمالك — ولا العكس** — إلا ما سمّاه المالكُ له وحدَه بأمرٍ مكتوب
     differs = sorted(
         f"{key}: المالك {owner[key]} · الكامل {full[key]}"
         for key in owner
-        if (owner[key] in (401, 403)) != (full[key] in (401, 403))
+        if (owner[key] in (401, 403)) != (full[key] in (401, 403)) and not _owner_only(key)
     )
     assert not differs, "أبوابٌ يفترق فيها الكاملُ عن المالك:\n" + "\n".join(differs)
+
+    # **وما للمالك وحدَه مغلقٌ على الكامل فعلاً** — لا استثناءٌ يُكتب ثمّ لا يُقاس
+    only = sorted(key for key in owner if _owner_only(key))
+    assert only, "الاستثناءُ لا يطابق باباً — اسمُه تغيّر؟"
+    assert all(owner[key] not in (401, 403) and full[key] == 403 for key in only), {k: (owner[k], full[k]) for k in only}
 
     # **وبابُ بطاقة المؤسس — العطبُ بعينه — مفتوحٌ للكامل**
     founder = f"GET {settings.api_v1_prefix}/admin/drivers/{{driver_id}}/founder-card"

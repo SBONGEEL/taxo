@@ -6,15 +6,22 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from app.core.deps import DbSession, OwnerUser
-from app.models.enums import AuditAction
+from app.core.deps import DbSession, require_roles
+from app.models.enums import AuditAction, UserRole
 from app.models.server_billing import ServerBilling
+from app.models.user import User
 from app.services import audit, server_billing
 
 router = APIRouter(prefix="/admin/server-billing", tags=["admin"])
+
+#: **المالكُ بدوره وحدَه — لا نظيرُه الكامل** (أمرُ المالك ٢٠٢٦-١٢-١٦، ٣أ): «دفع الخادم زراً وبطاقة للمالك وحده، ولا يراه أيُّ مشرفٍ آخر
+#: حتى لو كانت صلاحياته كاملة». فلا `OwnerUser` (المالكُ أو الكامل) هنا؛ وهو الاستثناءُ المسمّى في `tests/test_full_staff_parity.py`.
+OnlyOwner = Annotated[User, Depends(require_roles(UserRole.OWNER))]
 
 
 class ServerBillingOut(BaseModel):
@@ -58,12 +65,12 @@ async def _row(session: DbSession, provider: str) -> ServerBilling:
 
 
 @router.get("", response_model=list[ServerBillingOut])
-async def list_billing(owner: OwnerUser, session: DbSession) -> list[ServerBillingOut]:
+async def list_billing(owner: OnlyOwner, session: DbSession) -> list[ServerBillingOut]:
     return [await _out(session, row) for row in await server_billing.rows(session)]
 
 
 @router.put("/{provider}", response_model=ServerBillingOut)
-async def set_paid_until(provider: str, body: PaidUntilIn, owner: OwnerUser, session: DbSession) -> ServerBillingOut:
+async def set_paid_until(provider: str, body: PaidUntilIn, owner: OnlyOwner, session: DbSession) -> ServerBillingOut:
     row = await _row(session, provider)
     before = row.paid_until
     await server_billing.set_paid_until(session, row, body.paid_until)
@@ -81,7 +88,7 @@ async def set_paid_until(provider: str, body: PaidUntilIn, owner: OwnerUser, ses
 
 
 @router.post("/{provider}/confirm", response_model=ServerBillingOut)
-async def confirm_paid(provider: str, owner: OwnerUser, session: DbSession) -> ServerBillingOut:
+async def confirm_paid(provider: str, owner: OnlyOwner, session: DbSession) -> ServerBillingOut:
     row = await _row(session, provider)
     before = row.paid_until
     await server_billing.confirm_paid(session, row, owner)

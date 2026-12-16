@@ -160,6 +160,31 @@
   display: flex;
   gap: 8px;
 }
+/* **عمودٌ في المحفظة وحدَها** (`has-tiles`): «شحن الرصيد» عرضاً كاملاً وتحته المربّعات — وبطاقةُ رمز الدعوة («انسخ» و«شارك») كما كانت */
+.t2-balance-actions.has-tiles { flex-direction: column; gap: 10px; }
+.t2-balance-actions.has-tiles > .t2-btn.ember { flex: none; width: 100%; min-height: 48px; height: auto; }
+/* **شبكةُ مربّعاتٍ متساوية** (أمرُ المالك ١٦/١٢، ١) — ثلاثةٌ في الصفّ، واثنان حين يضيق العرضُ أو يكبر الخطّ (`auto-fill` بحدٍّ أدنى بـ`em`
+   فيكبر مع الخطّ)؛ الأيقونةُ فوق الكلمة، والنصُّ سطران على الأكثر داخل المربّع لا خارج البطاقة */
+.t2-balance-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(84px, 5.6em), 1fr));
+  gap: 8px;
+}
+.t2-balance-tiles:empty { display: none; }
+.t2-balance-tiles > .t2-btn {
+  flex: none;
+  min-width: 0;
+  height: auto;
+  min-height: 72px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 6px;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+}
+.t2-balance-tiles > .t2-btn .t2-icon { font-size: 22px; color: var(--t2-accent); }
+.t2-balance-tiles > .t2-btn > span { overflow-wrap: anywhere; }
 .t2-balance-note {
   position: relative;
   margin: 0;

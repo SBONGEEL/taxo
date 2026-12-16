@@ -48,7 +48,9 @@ export function WalletDesk({ onError }: { onError: (m: string) => void }) {
   // **`useCallback` لأن `Picker` يضعها في تبعيّات `useEffect`.**
   const findUsers = useCallback(
     (query: string) =>
-      listUsers({ q: query, country_code: country, limit: 10 }).then((rows) => {
+      // **ومع حسابات التجربة** — بابُ فعلٍ على حسابٍ بعينه لا قائمةٌ عاديّة: تصحيحُها الموسومُ «تجربة» يمرّ من هنا (أمرُ ١٦/١٢، ٣ب)؛
+      // والخادمُ لا يُريها إلا المالكَ ونظيرَه الكامل
+      listUsers({ q: query, country_code: country, limit: 10, include_test: true }).then((rows) => {
         rowsById.current = new Map(rows.map((row) => [row.id, row]));
         return rows.map((row) => ({
           id: row.id,

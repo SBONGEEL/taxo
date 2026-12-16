@@ -1062,6 +1062,11 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
   cursor: pointer;
 }
 .ad-topics button.on { border-color: var(--acc); background: var(--acc); color: var(--inv); }
+/* **أيقونةٌ بجانب الاسم** (موافقةُ المالك ١٦/١٢ — رئيسيّةُ المشرف وحدَها، `data-topic-icon`): بلون الجمر في الزرّ العاديّ، **وتتلوّن مع
+   المختار** (تأخذ لونَ نصّه). والزرُّ بلا أيقونةٍ كما كان حرفاً (`:has`) — فشريطُ «الإعدادات» لا يتغيّر */
+.ad-topics button:has(> .t2-icon) { display: inline-flex; align-items: center; gap: 6px; padding-inline-start: 10px; }
+.ad-topics button > .t2-icon { flex: none; font-size: 17px; color: var(--t2-accent); }
+.ad-topics button.on > .t2-icon { color: inherit; }
 .ad-topics button:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: 2px; }
 @media (max-width: 639px) {
   /* على الهاتف شريطٌ واحدٌ يُمرَّر أفقيّاً — لا خمسةُ أسطرٍ من الحبّات فوق القسم */
