@@ -59,7 +59,10 @@
   text-align: center;
 }
 .sc-cta .t2-icon { font-size: 20px; }
-.sc-status { flex-direction: row; align-items: center; }
+/* **الخطُّ الكبير** — النصُّ يحتاج تسعةَ أحرفٍ عرضاً على الأقلّ (`em` يكبر مع الخطّ)، وإلا نزل «جدِّد» تحته عرضاً كاملاً ولا يعصر
+   العنوانَ سطرين (قِيس في المتصفّح بتكبير ١٣٠٪) */
+.sc-status { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.sc-status > .sc-main { flex: 1 1 9em; }
 .sc-track { display: block; height: 6px; margin-top: 4px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--t2-accent) 16%, var(--t2-surface)); }
 .sc-fill { display: block; height: 6px; border-radius: 3px; background: var(--t2-accent); }
 .sc-renew {
@@ -74,8 +77,6 @@
   font-size: 14px;
   font-weight: 600;
 }
-/* **الخطُّ الكبير** — «جدِّد» تنزل تحت النصّ ولا تعصره */
-@media (max-width: 340px) {
-  .sc-status { flex-wrap: wrap; }
-  .sc-renew { width: 100%; justify-content: center; }
-}
+/* **وإذا نزل الزرُّ سطراً وحدَه فعرضاً كاملاً**: نموُّه ١ ونموُّ النصّ ٩٩٩ — بجانب النصّ يأخذ النصُّ الفراغَ كلَّه تقريباً، ووحدَه يملأ سطرَه */
+.sc-status > .sc-main { flex-grow: 999; }
+.sc-status > .sc-renew { flex: 1 0 auto; justify-content: center; }

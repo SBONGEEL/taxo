@@ -22,12 +22,12 @@ import { Icon } from "@/taxo2";
 import { countOf, DAYS, HOURS } from "@/lib/arabic-count";
 import "./sub-card.css";
 
-/** **ما بقي** — أيّامٌ، أو ساعاتٌ في اليوم الأخير (كسطر صفحة الاشتراك، ولا تُستورد الصفحةُ كلُّها إلى الرئيسيّة لأجله) */
-function remainingLine(until: string, now: number): string {
+/** **ما بقي** — أيّامُ الخلفيّة نفسُها (`days_remaining`، كشارة «الاشتراك» في «خدماتك» — قِيس أن حسابَها هنا أعطى ٥ والشارةُ ٦)،
+ *  أو ساعاتٌ في اليوم الأخير */
+function remainingLine(until: string, now: number, days: number | null): string {
   const ms = Date.parse(until) - now;
   if (ms <= 0) return tr("انتهى");
-  const days = Math.floor(ms / 86_400_000);
-  if (days > 0) return tr("يتبقّى {0}", { 0: countOf(days, DAYS) });
+  if (days !== null && days >= 1) return tr("يتبقّى {0}", { 0: countOf(days, DAYS) });
   const hours = Math.floor(ms / 3_600_000);
   return hours > 0 ? tr("يتبقّى {0}", { 0: countOf(hours, HOURS) }) : tr("ينتهي خلال أقل من ساعة");
 }
@@ -58,7 +58,8 @@ function featured(plans: SubscriptionPlan[]): SubscriptionPlan | null {
 }
 
 function dateText(iso: string): string {
-  return digits(new Date(iso).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "numeric", year: "numeric" }));
+  // **اليومُ واسمُ الشهر** («22 ديسمبر 2026») — الأرقامُ وحدَها بشرطاتٍ تنقلب في سطرٍ عربيّ فتُقرأ «2026/12/22» (قِيس في المتصفّح)
+  return digits(new Date(iso).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "long", year: "numeric" }));
 }
 
 export function SubscriptionCardT2({
@@ -94,7 +95,7 @@ export function SubscriptionCardT2({
           {!ambassador && until ? (
             <>
               <span className="sc-line">
-                {remainingLine(until, now)}
+                {remainingLine(until, now, subscription.days_remaining)}
                 {" · "}
                 {free ? tr("تنتهي في {0}", { 0: dateText(until) }) : tr("ينتهي في {0}", { 0: dateText(until) })}
               </span>
