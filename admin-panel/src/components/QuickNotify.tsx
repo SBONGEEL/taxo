@@ -73,7 +73,7 @@ export function QuickNotifyCard() {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   return (
-    <section className="ad-home-box ad-qn-card" aria-labelledby="home-notify" data-testid="home-notify" data-topic-icon="send">
+    <section className="ad-home-box ad-qn-card" aria-labelledby="home-notify" data-testid="home-notify" data-topic-icon="campaign">
       <div className="ad-qn-head">
         <span className="ad-qn-icon" aria-hidden>
           <Icon name="campaign" />
