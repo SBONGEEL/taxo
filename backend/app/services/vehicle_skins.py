@@ -510,6 +510,8 @@ async def store_for(
         skin
         for skin in await _catalogue(session)
         if not skin.founder_edition
+        # **القديمةُ خرجت من المتجر** (أمرُ المالك ١٦/١٢ السادس) — وتبقى في كراج مالكها وعلى الخريطة
+        and not skin.retired_from_store
         and (skin.id in prices or skin.collection_tier is not None)
         and _feminine_ok(skin, user)
         and _section_open(skin, collection_on=collection_on, effects_on=effects_on)
@@ -658,7 +660,7 @@ async def buy(
     owned = await _owned_rows(session, driver.id)
     if skin.id in owned:
         raise SkinAlreadyOwned()
-    if not skin.is_active or not _feminine_ok(skin, user) or not _in_season(skin, now):
+    if not skin.is_active or skin.retired_from_store or not _feminine_ok(skin, user) or not _in_season(skin, now):
         raise SkinUnavailable()
     # **ما لا يُعرض لا يُباع**: هديّةُ المؤسِّس وتأثيراتُها، وقسمٌ مطفأٌ في هذه الدولة (المجموعةُ أو «التأثيرات») — والثمنُ وحدَه لا يكفي
     collection_on, effects_on = await sections_enabled(session, user.country_code)

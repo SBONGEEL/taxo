@@ -189,6 +189,11 @@ class VehicleSkin(TimestampMixin, Base):
     )
     #: **مركبةٌ أم تأثير** (ترحيلة 0235) — التأثيرُ صفٌّ في الكتالوج نفسِه فيرث السعرَ لكلِّ دولةٍ والمِلكيّةَ والشراءَ من الرصيد بلا بابٍ ثانٍ
     kind: Mapped[str] = mapped_column(String(16), nullable=False, server_default=text("'car'"))
+    #: **خرجت من المتجر ولم تُحذف** (ترحيلة 0236، أمرُ المالك ١٦/١٢ السادس): لا تُعرض للبيع، **وتبقى نشطةً** لمن يملكها —
+    #: في كراجه وعلى خريطة راكبه، ومالكُها عُوِّض بسيارةٍ جديدةٍ من فئتها
+    retired_from_store: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
 
 
 class VehicleSkinPrice(TimestampMixin, Base):
@@ -250,3 +255,5 @@ class DriverVehicleSkin(TimestampMixin, Base):
     seen_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    #: **منحةُ تعويض** (ترحيلة 0236): هذه الجديدةُ بدلُ أيِّ قديمةٍ خرجت من المتجر — وصفُّ القديمة باقٍ
+    replaces_skin_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)

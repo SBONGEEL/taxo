@@ -128,7 +128,7 @@ export function SkinDetailSheet({
           <p className="rounded-16 border border-line bg-surface-2 p-14 text-center text-12.5 font-semibold text-muted">
             {skin.blocked_reason
               ? BLOCKED_LABEL[skin.blocked_reason]
-              : tr("غير معروضة للبيع")}
+              : tr("قريباً للبيع")}
           </p>
         )}
 

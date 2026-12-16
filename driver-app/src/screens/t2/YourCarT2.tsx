@@ -23,7 +23,6 @@ import { RARITY_LABEL, skinAssetUrl } from "@/lib/skins";
 import { digits } from "@/lib/utils";
 import { LEVEL_LABEL } from "@/screens/Missions";
 import { Icon } from "@/taxo2";
-import { carKey, carSrc, carSrcSet } from "@/taxo2/cars";
 
 import "./home-kit.css";
 import "./your-car.css";
@@ -32,21 +31,31 @@ const BASE = `${import.meta.env.BASE_URL}cars/`;
 /** **المدينةُ الناعمة** خلف السيارة — الصورتان نفسُهما في رئيسيّة الراكب (نظامُ الرئيسيّة المشترك، أمرُ المالك ٢١/١١ الثاني) */
 const SCENE = `${import.meta.env.BASE_URL}home/`;
 
-function PaintedCar({ category, color }: { category: string; color: string }) {
-  const key = carKey("local_taxi", category);
-  const paint = paintFor(key, color);
+/** **سيارةُ «سيارتك» من صنعنا** (أمرُ المالك ١٦/١٢ السادس): صُنعت في Blender بمولّدنا (`design/cars-3d/own-2026/carsmith.py`) بدلَ صورةٍ
+ *  مولَّدةٍ لا تُنشر رخصتُها — **سيدانٌ واحدةٌ لكلِّ فئة**، بيضاءُ الهيكل فيلوّنها قناعُ طلائها بلون مركبة الكابتن. */
+const MINE_WIDTHS = [160, 320, 640] as const;
+const mineSrc = (night: boolean, w: number) => `${BASE}mine-34-${night ? "night" : "day"}-${w}.webp`;
+
+function PaintedCar({ color }: { color: string }) {
+  const paint = paintFor("economy", color);
   return (
     <span className="yc-car" aria-hidden="true">
       {(["day", "night"] as const).map((t) => (
         <span key={t} className={t === "day" ? "yc-layer d" : "yc-layer n"}>
-          <img src={carSrc(key, t === "night")} srcSet={carSrcSet(key, t === "night")} sizes="200px" alt="" decoding="async" />
+          <img
+            src={mineSrc(t === "night", 320)}
+            srcSet={MINE_WIDTHS.map((w) => `${mineSrc(t === "night", w)} ${w}w`).join(", ")}
+            sizes="200px"
+            alt=""
+            decoding="async"
+          />
           {paint ? (
             <span
               className="yc-paint"
               style={{
                 background: paint,
-                WebkitMaskImage: `url(${BASE}${key}-paint-${t}.webp)`,
-                maskImage: `url(${BASE}${key}-paint-${t}.webp)`,
+                WebkitMaskImage: `url(${BASE}mine-paint-${t}.webp)`,
+                maskImage: `url(${BASE}mine-paint-${t}.webp)`,
               }}
             />
           ) : null}
@@ -140,7 +149,7 @@ export function YourCarT2({
                 <RarityBadge rarity={special.rarity} />
               </span>
             ) : (
-              <PaintedCar category={vehicle.category} color={vehicle.color} />
+              <PaintedCar color={vehicle.color} />
             )}
           </span>
           <span className={covered ? "yc-sub ok" : "yc-sub off"}>

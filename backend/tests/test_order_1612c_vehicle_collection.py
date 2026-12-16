@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -96,19 +97,98 @@ async def ready(client: AsyncClient, admin_headers: dict, session_factory) -> di
 
 
 def test_the_migration_adds_columns_only_and_no_rejected_car() -> None:
-    """**المجموعةُ الأولى رُفضت قبل أن تُرفع** (قرارُ المالك ١٦/١٢ الثالث) — فلا صفَّ يُكتب، والسياراتُ الجديدةُ بترحيلةٍ لاحقةٍ بعد موافقته."""
+    """**المجموعةُ الأولى رُفضت قبل أن تُرفع** (قرارُ المالك ١٦/١٢ الثالث) — فـ0234 لا تكتب صفّاً، والسياراتُ بـ0236 وحدَها (الأمرُ السادس)."""
     body = MIGRATION.read_text(encoding="utf-8").split('"""', 2)[2].upper()
     for word in ("INSERT", "UPDATE", "DELETE", "VEHICLE_SKIN_PRICES"):
         assert word not in body, word
-    # والقائمةُ التي يقرؤها المنتقي فارغةٌ من سيارات المجموعة حتى الموافقة
-    assert not [row for row in skin_artwork.bundled_assets() if row["key"].startswith("c26-")]
+    rejected = {"c26-gold-saqr", "c26-rare-shihab", "c26-founder-layl"}
+    assert not rejected & {row["key"] for row in skin_artwork.bundled_assets()}
 
 
-def test_the_collection_file_keeps_four_tiers_without_cars() -> None:
+def _m0236():
+    spec = importlib.util.spec_from_file_location("m0236", MIGRATION.parent / "0236_own_cars_collection.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_collection_file_lists_our_own_cars_of_migration_0236_each_with_both_pictures() -> None:
+    """**الملفُّ والترحيلةُ قائمةٌ واحدة** (أمرُ المالك ١٦/١٢ السادس) — تسعُ سياراتٍ من صنعنا وستّةُ ألوانٍ للمؤسِّس، ولكلٍّ رسماها بالمقاس:
+    ٦٤٠×٤٠٠ للمتجر و٢٥٦×٢٥٦ للخريطة — **فالمقاسُ واحدٌ لكلِّ الفئات**. **ولا سعرَ في الترحيلة.**"""
+    from PIL import Image
+
     data = json.loads((Path(skin_artwork.ASSETS_DIR) / "collection-2026.json").read_text(encoding="utf-8"))
     assert set(data["tiers"]) == {"rare", "excellent", "golden", "founder"}
-    assert {tier["effect"] for tier in data["tiers"].values()} == {"pulse", "glow", "trail", "founder"}
-    assert data["cars"] == [] and data["founder"]["colors"] == []
+    m0236 = _m0236()
+    in_file = [(car["key"], car["name"], car["tier"]) for car in data["cars"]]
+    assert in_file == list(m0236.CARS)
+    assert sorted(tier for _k, _n, tier in in_file) == sorted(["rare"] * 3 + ["excellent"] * 3 + ["golden"] * 3)
+    assert [(c["key"], c["label"]) for c in data["founder"]["colors"]] == list(m0236.FOUNDER)
+    ready = {row["key"] for row in skin_artwork.bundled_assets()}
+    for key in [k for k, _n, _t in m0236.CARS] + [k for k, _c in m0236.FOUNDER]:
+        assert key in ready, key
+        assert Image.open(Path(skin_artwork.ASSETS_DIR) / f"{key}-store.webp").size == (640, 400), key
+        assert Image.open(Path(skin_artwork.ASSETS_DIR) / f"{key}-map.webp").size == (256, 256), key
+    body = (MIGRATION.parent / "0236_own_cars_collection.py").read_text(encoding="utf-8").split('"""', 2)[2].upper()
+    assert "VEHICLE_SKIN_PRICES" not in body and "WALLET" not in body
+    # **كلُّ سيارةٍ قديمةٍ في الكتالوج لها بديلٌ من الجديدة** — فلا مالكَ بلا تعويض
+    manifest = json.loads((Path(skin_artwork.ASSETS_DIR) / "manifest.json").read_text(encoding="utf-8"))
+    assert {row["key"] for row in manifest} == set(m0236.REPLACEMENT)
+    assert set(m0236.REPLACEMENT.values()) <= {k for k, _n, _t in m0236.CARS}
+
+
+async def test_an_owner_of_an_old_car_gets_the_new_one_of_its_tier_and_keeps_the_old(
+    client: AsyncClient, session_factory, ready
+) -> None:
+    """**من يملك سيارةً قديمةً يحصل على الجديدة** (أمرُ المالك ١٦/١٢ السادس، «الفحص») — صفُّ القديمة باقٍ، والجديدةُ منحةٌ بلا مال
+    تقول بدلَ أيِّها، والنشطةُ تنتقل إليها، والقديمةُ تخرج من المتجر وتبقى في الكراج — **وتشغيلُ التعويض مرّتين كتشغيله مرّة.**"""
+    from app.models.driver import Driver
+
+    m0236 = _m0236()
+    async with session_factory() as session:
+        old = VehicleSkin(name="الرماديُّ الأمين", rarity="common", asset_key="sedan-ash", is_gift=True)
+        old_premium = VehicleSkin(name="النسرُ الذهبي", rarity="premium", asset_key="coupe-gold")
+        new = VehicleSkin(name="أفق", rarity=RARITY_RARE, asset_key="c26-rare-ofoq", collection_tier="rare", map_effect="pulse")
+        new_ex = VehicleSkin(name="ليل", rarity=RARITY_RARE, asset_key="c26-excellent-layl", collection_tier="excellent", map_effect="glow")
+        session.add_all([old, old_premium, new, new_ex])
+        await session.flush()
+        driver_id = ready["driver_id"]
+        session.add_all(
+            [
+                DriverVehicleSkin(driver_id=driver_id, skin_id=old.id, source="gift"),
+                DriverVehicleSkin(driver_id=driver_id, skin_id=old_premium.id, source=SOURCE_GRANT),
+            ]
+        )
+        await session.execute(update(Driver).where(Driver.id == driver_id).values(active_skin_id=old_premium.id))
+        await session.commit()
+        ids = {"old": old.id, "old_premium": old_premium.id, "new": new.id, "new_ex": new_ex.id}
+
+    async with session_factory() as session:
+        before = await session.scalar(select(func.count()).select_from(WalletTransaction))
+        for _ in range(2):
+            await session.run_sync(lambda s: m0236.compensate(s.connection()))
+        await session.commit()
+
+    async with session_factory() as session:
+        rows = list(await session.scalars(select(DriverVehicleSkin).where(DriverVehicleSkin.driver_id == ready["driver_id"])))
+        by_skin = {row.skin_id: row for row in rows}
+        assert set(by_skin) == {ids["old"], ids["old_premium"], ids["new"], ids["new_ex"]}  # القديمتان باقيتان، والجديدتان مرّةً
+        assert by_skin[ids["new"]].replaces_skin_id == ids["old"] and by_skin[ids["new"]].source == SOURCE_GRANT
+        assert by_skin[ids["new_ex"]].replaces_skin_id == ids["old_premium"]
+        assert by_skin[ids["new"]].price_paid is None and by_skin[ids["new_ex"]].price_paid is None
+        driver = await session.get(Driver, ready["driver_id"])
+        assert driver.active_skin_id == ids["new_ex"]  # كانت المميّزةُ القديمةُ نشطةً ⇐ صارت «ليل» نشطة
+        old_row = await session.get(VehicleSkin, ids["old"])
+        new_row = await session.get(VehicleSkin, ids["new"])
+        assert old_row.retired_from_store and old_row.is_active and not old_row.is_gift
+        assert new_row.is_gift  # هديّةُ أوّل اشتراك صارت الجديدة
+        assert await session.scalar(select(func.count()).select_from(WalletTransaction)) == before  # ولا مال
+
+    # **والقديمةُ خارج المتجر، وفي الكراج**
+    store = (await client.get(f"{SKINS}/store", headers=ready["headers"])).json()
+    assert "الرماديُّ الأمين" not in {row["name"] for row in store["skins"]}
+    garage = (await client.get(f"{SKINS}/garage", headers=ready["headers"])).json()
+    assert {"الرماديُّ الأمين", "أفق", "ليل"} <= {row["name"] for row in garage["skins"]}
 
 
 # ═══════════════ ٢) المتجر: تُعرض ولا تُباع، والمؤسِّسُ خارجه

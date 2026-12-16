@@ -352,7 +352,7 @@ export function SkinStoreT2Screen() {
                     </span>
                   </span>
                 ) : (
-                  <span className="t2-store-card-kind">{tr("غير معروضة للبيع")}</span>
+                  <span className="t2-store-card-kind">{tr("قريباً للبيع")}</span>
                 )}
                 {stock ? <span className="t2-store-stock">{stock}</span> : null}
                 {on ? (
@@ -413,7 +413,7 @@ export function SkinStoreT2Screen() {
                       : tr("في كراجك — وتفعيلُها من «مركباتي»")
                     : selected.blocked_reason
                       ? BLOCKED_LABEL[selected.blocked_reason]
-                      : tr("غير معروضة للبيع")}
+                      : tr("قريباً للبيع")}
             </div>
           </div>
           {selected.kind === "effect" && buyable(selected) ? (

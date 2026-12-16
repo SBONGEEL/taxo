@@ -69,7 +69,7 @@ export function SkinCard({
           </span>
         </span>
       ) : (
-        <span className="block text-11 text-muted">{tr("غير معروضة للبيع")}</span>
+        <span className="block text-11 text-muted">{tr("قريباً للبيع")}</span>
       )}
 
       {/* **الكميّةُ المتبقيةُ حين تكون محدودة** — و`null` بلا حدٍّ فلا سطر:
