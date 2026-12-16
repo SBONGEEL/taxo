@@ -7,7 +7,7 @@
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 out, repo = Path(sys.argv[1]), Path(sys.argv[2])
 skins = repo / "backend" / "app" / "assets" / "skins"
@@ -30,9 +30,19 @@ for store in sorted(out.glob("c26-*-store.png")):
     key = store.name[: -len("-store.png")]
     s = Image.open(store).convert("RGBA").resize((640, 400), Image.LANCZOS)  # الجانبُ بإطاره الثابت: الأرضُ في موضعٍ واحدٍ لكلِّ سيارة
     s.save(skins / f"{key}-store.webp", "WEBP", quality=88, method=6)
-    m = Image.open(out / f"{key}-map.png").convert("RGBA").resize((256, 256), Image.LANCZOS)  # المقاسُ واحدٌ لكلِّ سيارةٍ على الخريطة
-    m.save(skins / f"{key}-map.webp", "WEBP", quality=90, method=6)
+    m = Image.open(out / f"{key}-map.png").convert("RGBA").resize((256, 256), Image.LANCZOS)
+    # **حدٌّ فاتحٌ رفيعٌ حول السيارة** (مراجعةُ المالك ١٦/١٢): تُقرأ سيارةً على خريطةٍ داكنةٍ وفاتحةٍ معاً بحجم العلامة (٣٤–٤١ بكسلاً)
+    alpha = m.getchannel("A")
+    ring = alpha.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(0.8))
+    halo = Image.new("RGBA", m.size, (246, 244, 238, 0))
+    halo.putalpha(ring.point(lambda a: int(a * 0.92)))
+    halo.alpha_composite(m)
+    halo.save(skins / f"{key}-map.webp", "WEBP", quality=90, method=6)
     print("skin", key)
+
+if not (out / "mine-34-day.png").exists():
+    print("mine: لم يُعَد تصييرُها — تبقى كما هي")
+    sys.exit(0)
 
 for t in ("day", "night"):
     src = Image.open(out / f"mine-34-{t}.png").convert("RGBA")

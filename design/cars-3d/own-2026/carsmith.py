@@ -255,6 +255,18 @@ class Car:
             bpy.ops.object.modifier_apply(modifier=mod.name)
             bpy.data.objects.remove(cut, do_unlink=True)
         ob.data.auto_smooth_angle = math.radians(30)
+        # **وجهُ القصّ أسود** (مراجعةُ المالك ١٦/١٢): كان يلتقط الضوءَ فيصير هالةً بيضاءَ حول العجلة — فكلُّ وجهٍ على أسطوانة القصّ يُطلى أسود
+        ob.data.materials.append(black)
+        gap = self.c.get("arch_gap", 0.035)
+        idx = []
+        for p in ob.data.polygons:
+            k = 0
+            for ax in (self.x_front_axle, self.x_rear_axle):
+                if abs(math.hypot(p.center.x - ax, p.center.z - self.R) - (self.R + gap)) < 0.03 and abs(p.normal.y) < 0.7:
+                    k = 1
+            idx.append(k)
+        ob.data.polygons.foreach_set("material_index", idx)
+        ob.data.update()
         # بطانةُ القوس: نصفُ أسطوانةٍ سوداءُ داخلَ الجسم — فلا تُرى الخلفيّةُ من فتحة القوس
         ra = self.R + self.c.get("arch_gap", 0.035) - 0.004
         for ax in (self.x_front_axle, self.x_rear_axle):
@@ -331,7 +343,7 @@ class Car:
                 k = 4 if c.get("chrome", True) else 3
             elif cp and abs(n.y) > 0.4 and cp[0] <= u <= cp[1]:
                 k = 2
-            elif ub and abs(n.y) > 0.4 and abs(u - ub) < 0.009:
+            elif ub and abs(n.y) > 0.4 and any(abs(u - b) < 0.009 for b in (ub if isinstance(ub, (list, tuple)) else [ub])):
                 k = 3
             idx.append(k)
         me.polygons.foreach_set("material_index", idx)
@@ -405,6 +417,11 @@ class Car:
             xe = self.x_end(y, z, front)
             if xe is None:
                 continue
+            # **الضوءُ لا يدخل القوس** (مراجعةُ المالك ١٦/١٢) — يقف قبل العجلة بقليل
+            if self.c.get("lights_clear") and (
+                (front and xe < self.x_front_axle + self.R + 0.12) or (not front and xe > self.x_rear_axle - self.R - 0.12)
+            ):
+                continue
             cols.append((xe, y))
         sgn = 1 if front else -1
         for xe, y in cols:
@@ -447,6 +464,83 @@ class Car:
                 bev = h.modifiers.new("b", "BEVEL")
                 bev.width, bev.segments = 0.008, 3
                 h.data.materials.append(m)
+
+    # ─────────── مراجعةُ المالك ١٦/١٢: أقواسٌ وتفاصيلُ فئة ───────────
+    def arch_lips(self, m):
+        """**حافّةُ القوس** — إطارٌ مدوَّرٌ على سطح الجانب حول العجلة: فتبدو العجلةُ في قوسها من الجسم لا ملصقةً عليه."""
+        gap = self.c.get("arch_gap", 0.035)
+        ra = self.R + gap + 0.016
+        tube = self.c.get("lip", 0.026)
+        angs = np.linspace(math.radians(-6), math.radians(186), 72)
+        for ax in (self.x_front_axle, self.x_rear_axle):
+            for side in (1, -1):
+                verts, faces = [], []
+                K = 16
+                for a in angs:
+                    x, z = ax + ra * math.cos(a), self.R + ra * math.sin(a)
+                    y = self.y_surface(self.u(x), z) - 0.004
+                    for k in range(K):
+                        t = 2 * math.pi * k / K
+                        # المقطع: نصفُ دائرةٍ بارزةٌ إلى الخارج، مسطّحةُ الجانب الداخليّ
+                        r_out = tube * math.cos(t)
+                        verts.append((x + math.cos(a) * r_out, side * (y + max(0.0, tube * 0.8 * math.sin(t))), z + math.sin(a) * r_out))
+                for i in range(len(angs) - 1):
+                    for k in range(K):
+                        a, b = i * K + k, i * K + (k + 1) % K
+                        faces.append((a, b, b + K, a + K) if side > 0 else (a, a + K, b + K, b))
+                mesh_obj("lip", verts, faces, [m])
+
+    def tube(self, name, pts, radius, m):
+        cu = bpy.data.curves.new(name, "CURVE")
+        cu.dimensions = "3D"
+        cu.bevel_depth = radius
+        cu.bevel_resolution = 4
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(pts) - 1)
+        for p, q in zip(sp.points, pts):
+            p.co = (*q, 1)
+        ob = bpy.data.objects.new(name, cu)
+        bpy.context.collection.objects.link(ob)
+        cu.materials.append(m)
+        return ob
+
+    def roof_rails(self, m):
+        c = self.c
+        u0, u1 = self.u_rw + 0.03, self.u_ws - 0.09
+        for side in (1, -1):
+            pts = []
+            for u in np.linspace(u0, u1, 40):
+                zt = self.zt(u)
+                w = (self.y_surface(u, zt - 0.06) - 0.055) * c.get("cabin_top", 0.80) * 0.82
+                pts.append((self.x(u), side * w, self.zr(u) + 0.035))
+            self.tube("rail", pts, 0.016, m)
+
+    def spoiler(self, m):
+        u = self.u_rw + 0.012
+        zt = self.zt(u + 0.04)
+        w = (self.y_surface(u + 0.04, zt - 0.06) - 0.055) * self.c.get("cabin_top", 0.80)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(self.x(u) - 0.02, 0, self.zr(u + 0.03) + 0.005))
+        s = bpy.context.active_object
+        s.scale = (0.2, w * 1.9, 0.03)
+        s.rotation_euler = (0, math.radians(-8), 0)
+        bev = s.modifiers.new("b", "BEVEL")
+        bev.width, bev.segments = 0.01, 3
+        s.data.materials.append(m)
+
+    def sill(self, m, z=None):
+        """خطُّ العتبة اللامع بين القوسين — للفئة الذهبيّة."""
+        z = z if z is not None else self.zb(0.5) + 0.07
+        x0 = self.x_rear_axle + self.R + 0.09
+        x1 = self.x_front_axle - self.R - 0.09
+        for side in (1, -1):
+            pts = [(x, side * (self.y_surface(self.u(x), z) + 0.003), z) for x in np.linspace(x0, x1, 30)]
+            self.tube("sill", pts, 0.011, m)
+
+    def grille(self, frame, inner):
+        """فتحةٌ أماميّةٌ بإطارٍ لامع — بلا شعارٍ ولا شكلِ ماركة."""
+        z = self.zt(0.975) - 0.15
+        self.strip("grillef", z, self.W * 0.30, 0.13, frame, front=True, depth=0.01)
+        self.strip("grillei", z, self.W * 0.28, 0.10, inner, front=True, depth=0.018)
 
 
 # ───────────────────────── المشهد ─────────────────────────
@@ -551,34 +645,38 @@ def variant(base, **kw):
 
 SHAPES = {
     "sedan": SEDAN,
+    # **مراجعةُ المالك ١٦/١٢: كلُّ سيارةٍ تُقرأ بنوعها من ظلّها وحده** — الطولُ والارتفاعُ والخلوصُ وشكلُ مؤخّرة السقف تفترق:
+    # برق قصيرٌ بباب واحدٍ ومؤخّرةٍ قائمة · سحاب مرفوعٌ بسقفٍ ينحدر إلى الخلف · سراب طويلٌ واطئٌ بسقفٍ مستوٍ حتى آخره وثلاث نوافذ · جبل عالٍ صندوقيّ
     "hatch": variant(
-        SEDAN, L=4.22, W=1.82, wb=2.66, R=0.34, front_overhang=0.86,
-        top=[(0, 0.80), (0.02, 0.92), (0.06, 0.98), (0.2, 1.0), (0.5, 0.985), (0.7, 0.965), (0.8, 0.93), (0.9, 0.86), (0.965, 0.77), (1.0, 0.58)],
-        bottom=[(0, 0.46), (0.02, 0.34), (0.06, 0.25), (0.15, 0.19), (0.85, 0.185), (0.93, 0.23), (0.985, 0.32), (1.0, 0.44)],
-        roof=[(0.015, 0.99), (0.05, 1.24), (0.12, 1.40), (0.22, 1.46), (0.5, 1.47), (0.6, 1.36), (0.70, 0.98)],
-        roof_flat=(0.16, 0.55), b_pillar=0.44, c_pillar=(0.02, 0.13), seams=[0.47, -0.55], seam_z=(0.27, 0.975),
+        SEDAN, L=3.98, W=1.80, wb=2.55, R=0.335, front_overhang=0.78,
+        top=[(0, 0.70), (0.01, 0.90), (0.04, 0.97), (0.2, 0.99), (0.5, 0.975), (0.68, 0.95), (0.78, 0.90), (0.9, 0.83), (0.97, 0.74), (1.0, 0.56)],
+        bottom=[(0, 0.42), (0.015, 0.32), (0.05, 0.24), (0.14, 0.19), (0.86, 0.185), (0.94, 0.23), (0.985, 0.31), (1.0, 0.42)],
+        roof=[(0.02, 0.96), (0.07, 1.20), (0.13, 1.33), (0.26, 1.42), (0.42, 1.45), (0.54, 1.37), (0.68, 0.96)],
+        roof_flat=(0.2, 0.5), b_pillar=None, c_pillar=(0.02, 0.15), seams=[0.42, -0.80], seam_z=(0.27, 0.96),
     ),
     "crossover": variant(
-        SEDAN, L=4.55, W=1.88, wb=2.74, R=0.375, front_overhang=0.92,
-        top=[(0, 0.86), (0.02, 1.0), (0.06, 1.06), (0.2, 1.085), (0.5, 1.075), (0.7, 1.05), (0.8, 1.01), (0.9, 0.94), (0.965, 0.86), (1.0, 0.68)],
-        bottom=[(0, 0.52), (0.02, 0.40), (0.07, 0.31), (0.15, 0.25), (0.85, 0.245), (0.93, 0.29), (0.985, 0.38), (1.0, 0.50)],
-        roof=[(0.03, 1.08), (0.07, 1.36), (0.14, 1.55), (0.25, 1.61), (0.5, 1.61), (0.6, 1.50), (0.715, 1.06)],
-        roof_flat=(0.2, 0.55), b_pillar=0.47, c_pillar=(0.03, 0.08), seams=[0.52, -0.46], seam_z=(0.34, 1.06), belt_handle=0.98,
-        clad_z=0.33, clad_arch=0.43, tumble=0.12,
+        SEDAN, L=4.45, W=1.88, wb=2.70, R=0.385, front_overhang=0.88,
+        top=[(0, 0.88), (0.02, 1.0), (0.06, 1.05), (0.2, 1.07), (0.5, 1.06), (0.7, 1.04), (0.8, 1.0), (0.9, 0.94), (0.965, 0.86), (1.0, 0.70)],
+        bottom=[(0, 0.56), (0.02, 0.44), (0.07, 0.34), (0.15, 0.29), (0.85, 0.285), (0.93, 0.33), (0.985, 0.42), (1.0, 0.54)],
+        roof=[(0.07, 1.06), (0.14, 1.30), (0.24, 1.47), (0.36, 1.56), (0.5, 1.58), (0.6, 1.49), (0.715, 1.06)],
+        roof_flat=(0.32, 0.56), b_pillar=0.47, c_pillar=(0.07, 0.2), seams=[0.5, -0.48], seam_z=(0.38, 1.04), belt_handle=0.98,
+        clad_z=0.40, clad_arch=0.46, tumble=0.13, lip_black=True,
     ),
     "suv": variant(
-        SEDAN, L=4.92, W=1.96, wb=2.95, R=0.395, front_overhang=0.95,
-        top=[(0, 0.95), (0.015, 1.08), (0.05, 1.13), (0.2, 1.15), (0.5, 1.14), (0.7, 1.12), (0.8, 1.09), (0.9, 1.03), (0.965, 0.95), (1.0, 0.76)],
-        bottom=[(0, 0.55), (0.02, 0.42), (0.07, 0.33), (0.15, 0.27), (0.85, 0.265), (0.93, 0.31), (0.985, 0.40), (1.0, 0.52)],
-        roof=[(0.02, 1.15), (0.05, 1.50), (0.1, 1.70), (0.2, 1.74), (0.55, 1.745), (0.64, 1.62), (0.735, 1.13)],
-        roof_flat=(0.12, 0.6), b_pillar=0.47, c_pillar=(0.13, 0.2), seams=[0.58, -0.42], seam_z=(0.36, 1.12), belt_handle=1.05,
-        clad_z=0.35, clad_arch=0.45, tumble=0.12, tire_h=0.115,
+        SEDAN, L=4.90, W=1.98, wb=2.92, R=0.415, front_overhang=0.90,
+        top=[(0, 1.0), (0.01, 1.13), (0.03, 1.19), (0.2, 1.21), (0.5, 1.21), (0.72, 1.20), (0.85, 1.17), (0.93, 1.12), (0.975, 1.05), (1.0, 0.90)],
+        bottom=[(0, 0.62), (0.02, 0.48), (0.06, 0.38), (0.13, 0.33), (0.87, 0.33), (0.94, 0.38), (0.985, 0.48), (1.0, 0.60)],
+        roof=[(0.004, 1.21), (0.012, 1.70), (0.03, 1.86), (0.1, 1.89), (0.6, 1.89), (0.665, 1.76), (0.735, 1.21)],
+        roof_flat=(0.05, 0.62), b_pillar=0.46, c_pillar=(0.004, 0.06), seams=[0.62, -0.38], seam_z=(0.42, 1.18), belt_handle=1.12,
+        clad_z=0.45, clad_arch=0.52, tumble=0.06, n_up=10.0, p_front=4.5, p_rear=5.0, tire_h=0.13, cabin_top=0.86,
+        grille_z=0.62, diff_z=0.55, rails=True, lip_black=True, lip=0.034,
     ),
     "wagon": variant(
-        SEDAN, L=4.86, W=1.88, wb=2.92,
-        top=[(0, 0.80), (0.02, 0.93), (0.06, 0.985), (0.2, 1.0), (0.5, 0.985), (0.7, 0.965), (0.8, 0.925), (0.9, 0.855), (0.965, 0.77), (1.0, 0.58)],
-        roof=[(0.02, 0.99), (0.05, 1.27), (0.1, 1.42), (0.2, 1.46), (0.5, 1.46), (0.62, 1.33), (0.72, 0.98)],
-        roof_flat=(0.14, 0.57), b_pillar=0.5, c_pillar=(0.02, 0.07), seams=[0.55, -0.5, -1.4],
+        SEDAN, L=4.98, W=1.86, wb=2.95, R=0.355, front_overhang=0.92,
+        top=[(0, 0.76), (0.02, 0.90), (0.06, 0.95), (0.2, 0.965), (0.5, 0.955), (0.7, 0.94), (0.8, 0.90), (0.9, 0.84), (0.965, 0.76), (1.0, 0.58)],
+        bottom=[(0, 0.40), (0.01, 0.31), (0.05, 0.25), (0.15, 0.17), (0.85, 0.165), (0.95, 0.22), (0.99, 0.28), (1.0, 0.35)],
+        roof=[(0.01, 0.96), (0.03, 1.26), (0.07, 1.39), (0.15, 1.42), (0.55, 1.425), (0.64, 1.31), (0.73, 0.95)],
+        roof_flat=(0.08, 0.6), b_pillar=[0.52, 0.29], c_pillar=(0.01, 0.09), seams=[0.57, -0.46, -1.38], rails=True,
     ),
     "coupe": variant(
         SEDAN, L=4.62, W=1.90, wb=2.72, R=0.36, front_overhang=0.98,
@@ -596,13 +694,15 @@ SHAPES = {
         roof_flat=(0.4, 0.5), b_pillar=None, c_pillar=(0.07, 0.3), seams=[0.25, -0.9], seam_z=(0.23, 0.88), belt_handle=0.80,
         tumble=0.18, cabin_top=0.62, p_front=2.4,
     ),
+    # **وقار ليست أفق بالفضّيّ** (مراجعةُ المالك): ليموزين بقاعدةٍ طويلةٍ جدّاً، وغطاءِ محرّكٍ طويلٍ وواجهةٍ قائمةٍ بفتحةٍ لامعة،
+    # وستِّ نوافذَ بدعامةٍ خلفيّةٍ عريضةٍ رسميّة — والأفقُ سيدانٌ عاديٌّ بأربع
     "limo": variant(
-        SEDAN, L=5.18, W=1.92, wb=3.12, R=0.37, front_overhang=1.0,
-        top=[(0, 0.66), (0.02, 0.88), (0.06, 0.99), (0.15, 1.035), (0.24, 1.04), (0.5, 1.03), (0.7, 1.02), (0.8, 0.99), (0.9, 0.93), (0.965, 0.85), (1.0, 0.66)],
-        bottom=[(0, 0.50), (0.02, 0.36), (0.07, 0.27), (0.17, 0.20), (0.83, 0.195), (0.93, 0.24), (0.985, 0.33), (1.0, 0.46)],
-        roof=[(0.19, 1.04), (0.26, 1.27), (0.34, 1.46), (0.42, 1.50), (0.58, 1.495), (0.66, 1.35), (0.735, 1.02)],
-        roof_flat=(0.38, 0.6), b_pillar=0.5, c_pillar=(0.19, 0.33), seams=[0.66, -0.44, -1.45], seam_z=(0.28, 1.015), belt_handle=0.94,
-        tumble=0.08,
+        SEDAN, L=5.34, W=1.95, wb=3.32, R=0.385, front_overhang=0.92,
+        top=[(0, 0.72), (0.02, 0.92), (0.06, 1.02), (0.15, 1.06), (0.3, 1.065), (0.5, 1.06), (0.7, 1.055), (0.8, 1.045), (0.9, 1.01), (0.965, 0.95), (1.0, 0.80)],
+        bottom=[(0, 0.50), (0.02, 0.36), (0.07, 0.27), (0.17, 0.21), (0.83, 0.205), (0.93, 0.25), (0.985, 0.34), (1.0, 0.48)],
+        roof=[(0.17, 1.06), (0.22, 1.31), (0.29, 1.51), (0.36, 1.565), (0.56, 1.56), (0.615, 1.43), (0.67, 1.06)],
+        roof_flat=(0.34, 0.57), b_pillar=[0.47, 0.33], c_pillar=(0.17, 0.30), seams=[0.58, -0.36, -1.40], seam_z=(0.28, 1.04), belt_handle=0.97,
+        tumble=0.07, p_front=4.0, grille=True,
     ),
     "coupesuv": variant(
         SEDAN, L=4.85, W=1.95, wb=2.90, R=0.39, front_overhang=0.95,
@@ -616,14 +716,14 @@ SHAPES = {
 
 #: سياراتُ المجموعة — المفتاحُ، الاسم، الفئة، الهيكل، اللون، السقف، الحافّة، الكروم، لونُ الملقط
 COLLECTION = [
-    ("c26-rare-ofoq", "أفق", "rare", "sedan", "#2F6FB5", "paint", "silver", 10, "split", "#38BDF8"),
+    ("c26-rare-ofoq", "أفق", "rare", "sedan", "#2F6FB5", "paint", "silver", 5, "single", "#38BDF8"),
     ("c26-rare-sahab", "سحاب", "rare", "crossover", "#D9DEE3", "black", "graphite", 6, "single", "#38BDF8"),
     ("c26-rare-barq", "برق", "rare", "hatch", "#C8372D", "black", "silver", 5, "split", "#38BDF8"),
     ("c26-excellent-layl", "ليل", "excellent", "coupe", "#1B1F2A", "paint", "graphite", 10, "split", "#A78BFA"),
     ("c26-excellent-sarab", "سراب", "excellent", "wagon", "#5E6B57", "glass", "silver", 7, "single", "#A78BFA"),
     ("c26-excellent-jabal", "جبل", "excellent", "suv", "#3B3F45", "black", "graphite", 10, "split", "#A78BFA"),
-    ("c26-golden-saqr", "صقر", "golden", "gt", "#E8A317", "black", "graphite", 10, "split", "#F2C14E"),
-    ("c26-golden-waqar", "وقار", "golden", "limo", "#ECE7DC", "glass", "silver", 12, "single", "#F2C14E"),
+    ("c26-golden-saqr", "صقر", "golden", "gt", "#E8A317", "black", "polished", 12, "split", "#F2C14E"),
+    ("c26-golden-waqar", "وقار", "golden", "limo", "#ECE7DC", "glass", "polished", 14, "single", "#F2C14E"),
     ("c26-golden-najm", "نجم", "golden", "coupesuv", "#7A1F2B", "black", "gold", 10, "split", "#F2C14E"),
 ]
 
@@ -637,17 +737,45 @@ FOUNDER_COLORS = [
     ("green", "أخضر زمرّديّ", "#1E5E4A"),
 ]
 
-RIM = {"silver": ((0.80, 0.81, 0.83), 0.16), "graphite": ((0.10, 0.105, 0.11), 0.22), "gold": ((0.78, 0.58, 0.26), 0.18)}
+RIM = {
+    "silver": ((0.80, 0.81, 0.83), 0.16),
+    "graphite": ((0.10, 0.105, 0.11), 0.22),
+    "gold": ((0.78, 0.58, 0.26), 0.18),
+    "polished": ((0.94, 0.94, 0.95), 0.05),
+}
+
+#: **الفئةُ تُرى في السيارة نفسِها لا في لونها** (مراجعةُ المالك ١٦/١٢) — نادرة: بسيطةٌ بلا كروم وضوءٌ قصير؛ ممتازة: كرومُ النوافذ
+#: وشريطُ ضوءٍ كامل؛ ذهبيّة: عجلاتٌ أكبر، أعرضُ وأخفض، طلاءٌ أعمق، عتبةٌ لامعة، ضوءٌ مزدوج، ومكابحُ ظاهرة
+TIERS = {
+    "rare": dict(chrome=False, light=0.30, dR=0.0, dW=0.0, sill=False, drl=False, metallic=0.45, rough=0.32),
+    "excellent": dict(chrome=True, light=0.42, dR=0.012, dW=0.0, sill=False, drl=False, metallic=0.6, rough=0.22),
+    "golden": dict(chrome=True, light=0.45, dR=0.028, dW=0.035, sill=True, drl=True, metallic=0.75, rough=0.14),
+}
 
 
-def build(shape, color_hex, roof, rim_style, spokes, spoke_style, caliper_hex, chrome=True, accent=None):
+def build(shape, color_hex, roof, rim_style, spokes, spoke_style, caliper_hex, chrome=True, accent=None, tier=None):
     cfg = dict(SHAPES[shape])
+    td = TIERS.get(tier) if tier else None
+    if td:
+        chrome = td["chrome"]
+        cfg["R"] = cfg["R"] + td["dR"]
+        cfg["W"] = cfg["W"] + td["dW"]
+        cfg["arch_gap"] = 0.028
+        cfg["lights_clear"] = True
+        if td["dR"] >= 0.02:
+            cfg["tire_h"] = cfg.get("tire_h", 0.105) - 0.012  # إطارٌ أنحفُ وحافّةٌ أكبر
     cfg["spokes"], cfg["spoke_style"], cfg["chrome"] = spokes, spoke_style, chrome
     car = Car(cfg)
+    if td:
+        # **القوسُ لا يقطع الغطاء**: في الجسم الواطئ (صقر وسيارةُ المؤسِّس) كانت العجلةُ الأكبرُ تشقّ الغطاءَ فتُرى فجوةً من فوق
+        roof_room = min(car.zt(car.u(car.x_front_axle)), car.zt(car.u(car.x_rear_axle))) - cfg["arch_gap"] - 0.07
+        if 2 * cfg["R"] > roof_room:
+            cfg["R"] = roof_room / 2
+            car = Car(cfg)
     cfg["axles"] = [car.x_front_axle, car.x_rear_axle]
     cfg["x_front"], cfg["x_rear"] = car.L / 2, -car.L / 2
     color = hex2lin(color_hex)
-    paint = paint_material("paint", color, cfg)
+    paint = paint_material("paint", color, cfg, **({"metallic": td["metallic"], "rough": td["rough"]} if td else {}))
     black = mat("black", (0.012, 0.012, 0.014), rough=0.3, clearcoat=0.6)
     glass = mat("glass", (0.004, 0.005, 0.007), rough=0.13, spec=0.34, clearcoat=0.0)
     chrome_m = mat("chrome", (0.92, 0.92, 0.93), metallic=1.0, rough=0.07)
@@ -665,13 +793,35 @@ def build(shape, color_hex, roof, rim_style, spokes, spoke_style, caliper_hex, c
     car.cabin(glass, roofm, paint, black, chrome_m)
     for x in (car.x_front_axle, car.x_rear_axle):
         for side in (1, -1):
-            car.wheel(x, side, rim, rubber, dark, disc, cal, chrome_m)
+            for p in car.wheel(x, side, rim, rubber, dark, disc, cal, chrome_m):
+                p["wheel"] = True
+    if not td:
+        # «سيارتك» وما يُبنى بلا فئة: كما كان حرفاً (المالكُ أبقاها)
+        zf = car.zt(0.975) - 0.06
+        car.strip("headlight", zf, car.W * 0.38, 0.03, head, front=True)
+        zr = car.zt(0.02) - 0.08 if car.zt(0.02) - car.zb(0.02) > 0.25 else car.zt(0.03) - 0.05
+        car.strip("taillight", zr, car.W * 0.42, 0.035, tail, front=False)
+        if accent_m:
+            car.strip("accentbar", zf - 0.035, car.W * 0.36, 0.012, accent_m, front=True)
+        car.mirrors(accent_m or paint, black)
+        car.handles(chrome_m if chrome else black)
+        return car, cfg
+    car.arch_lips(black if cfg.get("lip_black") else paint)
     zf = car.zt(0.975) - 0.06
-    car.strip("headlight", zf, car.W * 0.38, 0.03, head, front=True)
+    car.strip("headlight", zf, car.W * td["light"], 0.03, head, front=True)
     zr = car.zt(0.02) - 0.08 if car.zt(0.02) - car.zb(0.02) > 0.25 else car.zt(0.03) - 0.05
-    car.strip("taillight", zr, car.W * 0.42, 0.035, tail, front=False)
-    if accent_m:
-        car.strip("accentbar", zf - 0.035, car.W * 0.36, 0.012, accent_m, front=True)
+    car.strip("taillight", zr, car.W * (td["light"] + 0.04), 0.035, tail, front=False)
+    if td["drl"]:
+        car.strip("drl", zf - 0.05, car.W * 0.40, 0.010, head, front=True)
+        car.strip("tail2", zr - 0.05, car.W * 0.44, 0.010, tail, front=False)
+    if td["sill"]:
+        car.sill(chrome_m)
+    if cfg.get("grille"):
+        car.grille(chrome_m, black)
+    if cfg.get("rails"):
+        car.roof_rails(chrome_m if td["chrome"] else black)
+    if cfg.get("spoiler"):
+        car.spoiler(paint)
     car.mirrors(accent_m or paint, black)
     car.handles(chrome_m if chrome else black)
     return car, cfg
@@ -697,7 +847,9 @@ def render_side(car, path):
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     bpy.context.collection.objects.link(cam)
     cam.data.type = "ORTHO"
-    cam.data.ortho_scale = car.L / 0.93
+    # **مقاسٌ واحدٌ لكلِّ السيارات في المتجر** (مراجعةُ المالك ١٦/١٢): كان كلٌّ يُكبَّر إلى عرض الصورة فتتساوى الأطوالُ —
+    # والهاتشباكُ القصيرُ يُعرف بقِصَره
+    cam.data.ortho_scale = 5.75
     h = cam.data.ortho_scale * 800 / 1280
     cam.location = (0, 20, 0.25 * h + 0.03)
     look(cam, (0, 0, 0.25 * h + 0.03))
@@ -725,10 +877,25 @@ def render_top(car, path, gr):
     g = bpy.data.materials.get("glass")
     if g:
         g.node_tree.nodes["Principled BSDF"].inputs["Specular"].default_value = 0.06
+    # **مراجعةُ المالك ١٦/١٢: «كتلةٌ داكنةٌ تقطعها أشرطةٌ سوداء»** — فالزجاجُ من فوق رماديٌّ مزرقٌّ فاتحٌ يُقرأ نوافذ،
+    # والسقفُ الأسودُ رماديٌّ داكنٌ يفترق عنه، والعجلاتُ تحت الجسم لا تبرز عن جانبيه، والسيارةُ تملأ إطارَها
+    if g:
+        b = g.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = (0.20, 0.27, 0.36, 1)
+        b.inputs["Roughness"].default_value = 0.3
+    blk = bpy.data.materials.get("black")
+    if blk:
+        blk.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.05, 0.052, 0.058, 1)
+    for ob in bpy.context.scene.objects:
+        # العجلاتُ وبطانةُ الأقواس وأقراصُها وحافّاتُها: تحت الجسم أو على جانبه — من فوق تبرز أشرطةً سوداءَ عن الهيكل
+        if ob.get("wheel") or ob.name.startswith(("liner", "Cylinder", "lip")):
+            ob.hide_render = True
+    sc.world.node_tree.nodes["Background"].inputs[1].default_value = 1.25
     cam = bpy.data.objects.new("camt", bpy.data.cameras.new("camt"))
     bpy.context.collection.objects.link(cam)
     cam.data.type = "ORTHO"
-    cam.data.ortho_scale = 5.75  # **مقاسٌ واحدٌ لكلِّ السيارات** على الخريطة (عرضُ الصورة = ٥٫٧٥ م)
+    # **السيارةُ تملأ إطارَها**: العلامةُ مربّعٌ ٣٤–٤١ بكسلاً، فكانت السيارةُ في إطار ٥٫٧٥ م ٢٨ بكسلاً طولاً و١١ عرضاً
+    cam.data.ortho_scale = car.L * 1.06
     cam.location = (0, 0, 20)
     cam.rotation_euler = (0, 0, math.radians(-90))
     sc.camera = cam
@@ -792,20 +959,20 @@ def main():
     only = set(argv[1:])
     os.makedirs(out, exist_ok=True)
     jobs = []
-    for key, _name, _tier, shape, color, roof, rimst, spokes, style, cal in COLLECTION:
-        jobs.append((key, shape, color, roof, rimst, spokes, style, cal, None))
+    for key, _name, tier, shape, color, roof, rimst, spokes, style, cal in COLLECTION:
+        jobs.append((key, shape, color, roof, rimst, spokes, style, cal, None, tier))
     for ck, _cn, chex in FOUNDER_COLORS:
-        jobs.append((f"c26-founder-{ck}", "gt", chex, "black", "graphite" if ck != "black" else "gold", 10, "split", "#F05A28", None))
-    for key, shape, color, roof, rimst, spokes, style, cal, accent in jobs:
+        jobs.append((f"c26-founder-{ck}", "gt", chex, "black", "graphite" if ck != "black" else "gold", 10, "split", "#F05A28", None, "golden"))
+    for key, shape, color, roof, rimst, spokes, style, cal, accent, tier in jobs:
         if only and key not in only:
             continue
         reset_scene()
         lights_day()
         gr = ground()
-        car, _ = build(shape, color, roof, rimst, spokes, style, cal, accent=accent)
+        car, _ = build(shape, color, roof, rimst, spokes, style, cal, accent=accent, tier=tier)
         render_side(car, os.path.join(out, f"{key}-store.png"))
         render_top(car, os.path.join(out, f"{key}-map.png"), gr)
-    if not only or "mine" in only:
+    if "mine" in only:  # «سيارتك» لا تُعاد إلا بطلبها صراحةً (المالكُ أبقاها كما هي ١٦/١٢)
         for night in (False, True):
             reset_scene()
             lights_night() if night else lights_day()
