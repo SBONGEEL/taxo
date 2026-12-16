@@ -500,7 +500,8 @@ async def test_staff_read_the_work_their_permissions_cover_and_the_receiver_read
     assert (await client.post("/admin/alerts/test", json={"kind": "withdrawal_requested"}, headers=support_headers)).status_code == 404
 
     await _receiver(session_factory, client, admin_headers)
-    assert kinds(await client.get("/admin/alerts/catalog", headers=admin_headers)) == set(admin_alerts.CATALOG)
+    # **كلُّ الأنواع إلا ما للمالك بدوره** (أمرُ المالك ١٦/١٢، ٣أ: تنبيهُ «دفع الخادم» لا يصل مشرفاً غيرَه ولو استلم الكلّ)
+    assert kinds(await client.get("/admin/alerts/catalog", headers=admin_headers)) == set(admin_alerts.CATALOG) - admin_alerts.OWNER_ONLY_KINDS
 
 
 async def test_a_country_scoped_staff_member_sees_only_their_countries(
@@ -685,13 +686,15 @@ async def test_preview_sends_every_kind_to_my_devices_only(client: AsyncClient, 
     await _receiver(session_factory, client, admin_headers)
     await client.put("/me/devices", json={"device_id": "device-9001", "token": "web-token-9001", "platform": "web"}, headers=admin_headers)
     catalog = (await client.get("/admin/alerts/catalog", headers=admin_headers)).json()
-    assert {item["kind"] for item in catalog["kinds"]} == set(admin_alerts.CATALOG)
+    # المشرفُ المستلمُ غيرُ المالك: كلُّ الأنواع إلا «دفع الخادم» (أمرُ المالك ١٦/١٢، ٣أ)
+    assert {item["kind"] for item in catalog["kinds"]} == set(admin_alerts.CATALOG) - admin_alerts.OWNER_ONLY_KINDS
     for item in catalog["kinds"]:
         answer = await client.post("/admin/alerts/test", json={"kind": item["kind"]}, headers=admin_headers)
         assert answer.status_code == 200, answer.text
         assert answer.json()["web"] == 1 and answer.json()["title"].startswith("معاينة · ")
     samples = (await client.get("/admin/alerts/samples", headers=admin_headers)).json()
-    assert len(samples) == 2 * len(admin_alerts.CATALOG)
+    assert len(samples) == 2 * len(set(admin_alerts.CATALOG) - admin_alerts.OWNER_ONLY_KINDS)
+    assert not {sample["kind"] for sample in samples} & admin_alerts.OWNER_ONLY_KINDS
     assert {"kind": "payment_succeeded", "count": 1, "title": "دفعةٌ ناجحة · الأردن", "body": "4.750 د.أ · نقداً"}.items() <= next(
         sample for sample in samples if sample["kind"] == "payment_succeeded" and sample["count"] == 1
     ).items()
