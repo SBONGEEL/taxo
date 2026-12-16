@@ -617,6 +617,28 @@ def artwork_response(
 # ════════════════════════════════════════════════ ٧) الرسوماتُ المشحونة
 
 
+_COLLECTION_RARITY = {"rare": "rare", "excellent": "rare", "golden": "legendary", "founder": "legendary"}
+
+
+def _collection_rows() -> list[dict[str, str]]:
+    """**مجموعةُ ٢٠٢٦ من ملفِّها نفسِه** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — مصدرٌ واحدٌ تقرؤه الترحيلةُ 0234 والمنتقي معاً،
+    فلا قائمتان تفترقان أوّلَ سيارةٍ تُضاف."""
+    path = ASSETS_DIR / "collection-2026.json"
+    if not path.is_file():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    rows = [
+        {"key": car["key"], "name": car["name"], "rarity": _COLLECTION_RARITY[car["tier"]], "shell": car["shell"]}
+        for car in data.get("cars", [])
+    ]
+    founder = data.get("founder") or {}
+    rows += [
+        {"key": colour["key"], "name": f"{founder['name']} — {colour['label']}", "rarity": "legendary", "shell": founder["shell"]}
+        for colour in founder.get("colors", [])
+    ]
+    return rows
+
+
 def bundled_assets() -> list[dict[str, str]]:
     """كتالوجُ الرسومات المولَّدة — **ويُقرأ من القرص لا من قائمةٍ في الكود**.
 
@@ -629,7 +651,7 @@ def bundled_assets() -> list[dict[str, str]]:
     if not manifest.is_file():
         logger.error("منظومةُ رسومات المركبات ناقصة: لا manifest.json في %s", ASSETS_DIR)
         return []
-    rows = json.loads(manifest.read_text(encoding="utf-8"))
+    rows = json.loads(manifest.read_text(encoding="utf-8")) + _collection_rows()
     ready: list[dict[str, str]] = []
     for row in rows:
         key = str(row.get("key", ""))

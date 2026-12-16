@@ -48,6 +48,7 @@ import { useHourly } from "@/lib/hourly";
 import { VEHICLE_LABEL } from "@/lib/labels";
 import { useParcel, useParcelFetch } from "@/lib/parcel";
 import { useSession } from "@/lib/session";
+import { MyAvatarFace } from "@/lib/my-photo";
 import { useTheme } from "@/lib/theme";
 import { formatMoney } from "@/lib/utils";
 import { useWomenService } from "@/lib/women";
@@ -410,7 +411,7 @@ export function RiderHomeT2({
           onClick={onOpenAccount}
           aria-label={tr("حسابي")}
         >
-          {name.slice(0, 1)}
+          <MyAvatarFace initial={name.slice(0, 1)} />
         </button>
       </div>
 

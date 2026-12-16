@@ -340,6 +340,8 @@ class MapSkinOut(BaseModel):
     image_url: str
     scale_percent: int
     rotates: bool
+    #: **تأثيرُ الفئة على خريطة التتبّع** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — رسمٌ لا هوية، ويُرسل بعد القبول وحدَه
+    effect: Literal["pulse", "glow", "trail", "founder"] | None = None
 
     @classmethod
     def of(cls, skin: "MapSkin | None") -> "MapSkinOut | None":
@@ -351,6 +353,7 @@ class MapSkinOut(BaseModel):
             image_url=skin.image_url,
             scale_percent=skin.scale_percent,
             rotates=skin.rotates,
+            effect=skin.effect,  # type: ignore[arg-type]
         )
 
     @classmethod
@@ -363,6 +366,7 @@ class MapSkinOut(BaseModel):
             image_url=skin_art_url(skin.id, ART_MAP),
             scale_percent=skin.map_scale_percent,
             rotates=skin.map_rotates,
+            effect=skin.map_effect,  # type: ignore[arg-type]
         )
 
 

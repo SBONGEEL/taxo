@@ -1238,7 +1238,29 @@ export type SkinBlockedReason =
   | "sold_out"
   | "level_locked"
   | "out_of_season"
-  | "insufficient_balance";
+  | "insufficient_balance"
+  /** مجموعةُ ٢٠٢٦ قبل أن يسعّرها المالك — تُعرض ولا تُشترى */
+  | "not_for_sale";
+
+/** **فئاتُ مجموعة ٢٠٢٦** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — اسمُ عرضٍ ولونٌ وتأثير، لا ندرةٌ ثانية. */
+export type CollectionTier = "rare" | "excellent" | "golden" | "founder";
+export type MapEffect = "pulse" | "glow" | "trail" | "founder";
+
+/** لونٌ من ألوان سيارة المؤسِّس العشرة — مرآةُ `FounderCarColourOut`. */
+export interface FounderCarColour {
+  skin_id: string;
+  name: string;
+  store_image_url: string;
+  map_image_url: string;
+}
+
+/** **بطاقةُ هديّة المؤسِّس** — مرآةُ `FounderCarOut`. `number` رقمُه، و`null` لحساب التجربة. */
+export interface FounderCar {
+  available: boolean;
+  number: number | null;
+  claimed_skin_id: string | null;
+  colours: FounderCarColour[];
+}
 
 /** مركبةٌ كما يراها الكبتنُ في المتجر أو الكراج — مرآةُ `SkinOut`. */
 export interface VehicleSkin {
@@ -1265,6 +1287,12 @@ export interface VehicleSkin {
   owned: boolean;
   active: boolean;
   blocked_reason: SkinBlockedReason | null;
+  /** مجموعةُ ٢٠٢٦ — شكليّةٌ وحدَها، و`null` لمركبات الكتالوج السابقة */
+  collection_tier?: CollectionTier | null;
+  map_effect?: MapEffect | null;
+  /** **الميزةُ الشكليّة** نصّاً للبطاقة */
+  perk?: string | null;
+  badge?: string | null;
 }
 
 /** كراجُ الكبتن — **ومعه ما يحتاجه الكراجُ نفسُه** بنداءٍ واحد (`GarageOut`). */

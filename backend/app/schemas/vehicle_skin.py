@@ -30,8 +30,12 @@ AcquireSource = Literal["gift", "purchase", "grant"]
 #: **والترتيبُ جزءٌ من العقد** لأن شاشتين ترتّبانه اختلافاً تقولان لكبتنٍ
 #: واحدٍ سببين لرفضٍ واحد.
 BlockedReason = Literal[
-    "owned", "sold_out", "level_locked", "out_of_season", "insufficient_balance"
+    "owned", "sold_out", "level_locked", "out_of_season", "insufficient_balance",
+    # **مجموعةُ ٢٠٢٦ قبل أن يسعّرها المالك** (أمرُ ٢٠٢٦-١٢-١٦ الثاني) — تُعرض ولا تُشترى، والسببُ مكتوبٌ لا زرٌّ ميّت
+    "not_for_sale",
 ]
+CollectionTier = Literal["rare", "excellent", "golden", "founder"]
+MapEffect = Literal["pulse", "glow", "trail", "founder"]
 
 
 class SkinOut(BaseModel):
@@ -77,6 +81,38 @@ class SkinOut(BaseModel):
     owned: bool = False
     active: bool = False
     blocked_reason: BlockedReason | None = None
+
+    # ── مجموعةُ ٢٠٢٦ — شكليّةٌ وحدَها، و`null` لمركبات الكتالوج السابقة
+    collection_tier: CollectionTier | None = None
+    map_effect: MapEffect | None = None
+    perk: str | None = None
+    badge: str | None = None
+
+
+class FounderCarColourOut(BaseModel):
+    """لونٌ من ألوان سيارة المؤسِّس العشرة."""
+
+    skin_id: uuid.UUID
+    name: str
+    store_image_url: str
+    map_image_url: str
+
+
+class FounderCarOut(BaseModel):
+    """**بطاقةُ هديّة المؤسِّس** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني، «ثالثاً/٤») — ما يرسمه التطبيقُ عند الفتح.
+
+    `available` تقول هل تُعرض البطاقةُ أصلاً: مفتاحُ الدولة (`off`/`test`/`all`) وهل هذا الحسابُ مؤسِّسٌ أو حسابُ تجربة.
+    و`claimed_skin_id` ما استلمه — فلا تُعرض ثانية. و`number` رقمُه المؤسِّس، و`null` لحساب التجربة (لا رقمَ له).
+    """
+
+    available: bool
+    number: int | None = None
+    claimed_skin_id: uuid.UUID | None = None
+    colours: list[FounderCarColourOut] = []
+
+
+class FounderCarClaimIn(BaseModel):
+    skin_id: uuid.UUID
 
 
 class GarageOut(BaseModel):
@@ -177,6 +213,12 @@ class AdminSkinOut(BaseModel):
     is_feminine: bool
     feminine_drivers_only: bool
     is_active: bool
+    # ── مجموعةُ ٢٠٢٦ (للعرض في اللوحة) — والميزةُ نصّاً تُعدَّل، والفئةُ والتأثيرُ من ملفِّ المجموعة
+    collection_tier: CollectionTier | None = None
+    map_effect: MapEffect | None = None
+    perk: str | None = None
+    badge: str | None = None
+    founder_edition: bool = False
     prices: list[SkinPriceIn] = []
     owners_count: int = 0
     #: **مبيعاتٌ وإيراد** — مجموعان في الخلفية كقاعدة §14

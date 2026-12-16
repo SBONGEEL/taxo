@@ -81,6 +81,9 @@ const UI_UNIONS = new Set([
   // **ويُعلَن لأنه مختلطٌ في عينه**: `disputed` يوافق `PaymentStatus` بالاسم، والأربعةُ الباقيةُ حالاتُ الطابور
   // تشتقّها الخدمةُ (`_queue_state`). فالإعلانُ تصريحٌ بمرآة `Literal` لا قيمةٍ مخترعة
   "AdminUnconfirmedState",
+  // مفتاحُ هديّة سيارة المؤسِّس (`off`/`test`/`all`) — `Literal` في `admin_founders.py` لا تعداد: عضوٌ قيمتُه `"all"`
+  // في تعدادٍ يجعل `all` معروفةً فيُسقط `StatsWindow` و`Who` و`Span` القائمة (قِيس ١٦/١٢)
+  "FounderCarGiftMode",
 ]);
 
 /** يمحو تعليقات `/* *\/` و`//` ويترك ما عداها بطوله.

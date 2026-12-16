@@ -15,7 +15,7 @@
  */
 
 import { BASE_URL } from "@/api/client";
-import type { Rarity, SkinBlockedReason, VehicleSkin } from "@/api/types"; import { tr } from "@/lib/i18n";
+import type { CollectionTier, Rarity, SkinBlockedReason, VehicleSkin } from "@/api/types"; import { tr } from "@/lib/i18n";
 
 export const RARITY_LABEL: Record<Rarity, string> = {
   common: tr("عادية"),
@@ -55,6 +55,27 @@ export const BLOCKED_LABEL: Record<SkinBlockedReason, string> = {
   level_locked: tr("تحتاج مستوىً أعلى"),
   out_of_season: tr("خارج موسمها"),
   insufficient_balance: tr("رصيدك لا يكفي"),
+  not_for_sale: tr("غير معروضة للبيع"),
+};
+
+/** **فئاتُ مجموعة ٢٠٢٦ بأسمائها وألوانها** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — الألوانُ نفسُها في رسم السيارات وتأثيرات خريطة الراكب. */
+export const TIER_LABEL: Record<CollectionTier, string> = {
+  rare: tr("نادرة"),
+  excellent: tr("ممتازة"),
+  golden: tr("ذهبية"),
+  founder: tr("المؤسِّس"),
+};
+export const TIER_COLOR: Record<CollectionTier, string> = {
+  rare: "#38BDF8",
+  excellent: "#A78BFA",
+  golden: "#F2C14E",
+  founder: "#F05A28",
+};
+export const TIER_EFFECT: Record<CollectionTier, string> = {
+  rare: tr("حلقتان تنبضان حولها على خريطة راكبك"),
+  excellent: tr("توهّجٌ بنفسجيٌّ حولها على خريطة راكبك"),
+  golden: tr("أثرٌ ذهبيٌّ خلفها على خريطة راكبك"),
+  founder: tr("توهّجُ المؤسِّس ورقمُك على خريطة راكبك"),
 };
 
 /** عنوانُ ملفِّ الرسمة — **مبنيٌّ في مكانٍ واحد**.

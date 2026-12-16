@@ -44,7 +44,7 @@ import {
   type ControlPart,
 } from "@/components/profile/Sections";
 import { ProfileShell, TabColumns, type ProfileAction, type ProfileTab } from "@/components/profile/ProfileShell";
-import { AuditHistory, OverviewStats, RecentActivity, useAccount, useCityName } from "@/components/profile/ProfileData";
+import { AuditHistory, OverviewStats, RecentActivity, useAccount, useCityName, useUserPhoto } from "@/components/profile/ProfileData";
 import { countryName } from "@/lib/founder-art";
 import { BulkNotify } from "@/components/BulkNotify";
 import { Shell } from "@/components/Shell";
@@ -355,6 +355,8 @@ function RiderDrawer({
   const account = useAccount(user.id, undefined, round);
   const live = account ?? user;
   const city = useCityName(user.country_code, user.city_id);
+  // **صورتُه في الرأس** (أمرُ المالك ١٦/١٢ الثاني) — من الحساب الحيّ، فتتبع رفعَه وحذفَه عند كلِّ فتح
+  const photo = useUserPhoto(user.id, live.photo_rev);
   const acted = (message: string, close?: () => void) => {
     setNote(message);
     setRound((value) => value + 1);
@@ -542,9 +544,11 @@ function RiderDrawer({
         name={user.name}
         onClose={onClose}
         phone={user.phone}
+        photo={photo}
         badges={
           <>
             {live.is_blocked ? <Badge tone="danger">محظور</Badge> : <Badge tone="ok">نشط</Badge>}
+            {live.photo_rev && live.photo_hidden_at ? <Badge tone="warn">صورتُه محجوبةٌ ببلاغ</Badge> : null}
             {live.phone_verified ? <Badge tone="ok">موثَّق</Badge> : <Badge tone="warn">رقمٌ غير مُثبت</Badge>}
             {wallet?.frozen ? <Badge tone="warn">محفظةُ الراكب مجمّدة</Badge> : null}
             <TestAccountBadge isTest={user.is_test} />

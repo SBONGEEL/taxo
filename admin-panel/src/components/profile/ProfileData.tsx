@@ -10,7 +10,7 @@
  */
 import { useEffect, useState } from "react";
 
-import { driverDocumentBlob, getDriverQuality, getFounderCard, getUser, getWallet, listAdminCities, listAuditLogs, listRides, listSubscriptions } from "@/api/endpoints";
+import { driverDocumentBlob, userPhotoBlob, getDriverQuality, getFounderCard, getUser, getWallet, listAdminCities, listAuditLogs, listRides, listSubscriptions } from "@/api/endpoints";
 import type { AuditLog, CountryCode, User, WalletOwnerType } from "@/api/types";
 import { StatTiles } from "@/components/profile/ProfileShell";
 import { Badge } from "@/components/ui/Badge";
@@ -173,6 +173,34 @@ export function useDriverPhoto(driverId: string, documentId: string | null | und
       if (made) URL.revokeObjectURL(made);
     };
   }, [driverId, documentId]);
+  return url;
+}
+
+/** **صورةُ الراكب** في رأس ملفّه (أمرُ المالك ١٦/١٢ الثاني) — تُطلب حين يقول الحسابُ إن له صورة (`photo_rev`)، **وتُعاد حين تتغيّر البصمة**
+ *  (رفعٌ جديدٌ أو حذف)، وتُغلق عند الخروج. وبلا بصمةٍ: الحرفُ كما كان. */
+export function useUserPhoto(userId: string, rev: string | null | undefined): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    setUrl(null);
+    if (!rev) return;
+    let alive = true;
+    let made: string | null = null;
+    userPhotoBlob(userId)
+      .then((value) => {
+        if (!value) return;
+        if (!alive) {
+          URL.revokeObjectURL(value);
+          return;
+        }
+        made = value;
+        setUrl(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [userId, rev]);
   return url;
 }
 

@@ -60,6 +60,12 @@ SOURCE_PURCHASE = "purchase"
 SOURCE_GRANT = "grant"
 SOURCES = (SOURCE_GIFT, SOURCE_PURCHASE, SOURCE_GRANT)
 
+#: **فئاتُ مجموعة ٢٠٢٦** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني، «ثالثاً») — اسمُ عرضٍ ولونٌ وتأثيرٌ على الخريطة، **لا ندرةٌ ثانية**:
+#: الندرةُ (`rarity`) باقيةٌ تحكم أين تُرى (النادرةُ والممتازةُ `rare`، والذهبيةُ وسيارةُ المؤسِّس `legendary` — كلُّها بعد القبول وحدَه).
+COLLECTION_TIERS = ("rare", "excellent", "golden", "founder")
+#: **تأثيرٌ واحدٌ لكلِّ فئة**، يرسمه تطبيقُ الراكب بالشفافيّة والتكبير وحدَهما (خفيفٌ على البطارية) ويتوقّف مع «تقليل الحركة»
+MAP_EFFECTS = ("pulse", "glow", "trail", "founder")
+
 
 class VehicleSkin(TimestampMixin, Base):
     """مركبةٌ في الكتالوج — **عالميةٌ**، وسعرُها لكلِّ سوقٍ على حدة.
@@ -91,6 +97,14 @@ class VehicleSkin(TimestampMixin, Base):
         CheckConstraint(
             "valid_from IS NULL OR valid_until IS NULL OR valid_until > valid_from",
             name="vehicle_skins_season",
+        ),
+        CheckConstraint(
+            "collection_tier IS NULL OR collection_tier IN ('rare','excellent','golden','founder')",
+            name="vehicle_skins_tier",
+        ),
+        CheckConstraint(
+            "map_effect IS NULL OR map_effect IN ('pulse','glow','trail','founder')",
+            name="vehicle_skins_effect",
         ),
         Index("ix_vehicle_skins_active", "is_active"),
     )
@@ -150,6 +164,21 @@ class VehicleSkin(TimestampMixin, Base):
 
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("true")
+    )
+
+    # ── مجموعةُ ٢٠٢٦ (ترحيلة 0234) — **شكليّةٌ وحدَها**: لا شيءَ هنا يمسّ التوزيعَ ولا السعرَ ولا العمولةَ ولا المال
+    #: الفئةُ المعروضة (نادرة · ممتازة · ذهبية · المؤسِّس) — `NULL` لمركبات الكتالوج السابقة
+    collection_tier: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    #: تأثيرُ الخريطة بعد القبول — `NULL` بلا تأثير
+    map_effect: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    #: **الميزةُ الشكليّة** نصّاً للبطاقة («حلقةٌ سماويّةٌ تنبض حولها وشارةُ «نجمة»»)
+    perk: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    #: اسمُ أيقونة الشارة (Material Symbols) على البطاقة
+    badge: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    #: **سيارةُ المؤسِّس** — لا تُعرض في المتجر ولا تُباع، تُستلم هديّةً بمفتاح `founder_settings.car_gift_mode` وحدَه،
+    #: **وليست `is_gift`**: تلك هديّةُ أوّل اشتراك، ولو وُسمت بها لصارت هديّةَ كلِّ مشترك
+    founder_edition: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
     )
 
 

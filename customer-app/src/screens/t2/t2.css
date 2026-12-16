@@ -358,6 +358,9 @@
 html.pink .t2-avatar { background: var(--t2-women-soft); }
 /* **ولصاحبة الخدمة النسائية برقوقٌ في كلِّ سِمة** — كما ترسمها «R05» (من حسابها: `useWomenService().available`) */
 .t2-avatar.women { border-color: var(--t2-women); background: var(--t2-women-soft); color: var(--t2-women); }
+/* **صورتُه داخل الدائرة بدل الحرف** (أمرُ المالك ١٦/١٢ الثاني، `lib/my-photo.tsx`) — تملأ الدائرةَ داخل حافّتها، **والقصُّ على الصورة نفسِها**
+   لا على الدائرة (`:has` لا يعرفه WebView قديم) */
+.t2-avatar-photo { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 
 .t2-prof-main { flex: 1; min-width: 0; }
 .t2-prof-name { font-size: 20px; font-weight: 700; }

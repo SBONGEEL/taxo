@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, timedelta
+from typing import Literal
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
@@ -14,6 +15,10 @@ from app.core.deps import DbSession, ListReader, OwnerUser
 from app.models.catalog import City
 from app.models.driver import Driver
 from app.models.enums import AuditAction, CountryCode, DriverStatus
+
+#: **هديّةُ سيارة المؤسِّس بثلاث حالات** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — `off` الافتراضيّ · `test` حساباتُ التجربة · `all` كلُّ المؤسِّسين.
+#: **Literal لا StrEnum بقصد**: عضوُ تعدادٍ قيمتُه `"all"` يجعل `all` «معروفةً» لحارس `check:enums` فيُسقط ثلاثَ اتحاداتِ عرضٍ قائمة.
+FounderCarGiftMode = Literal["off", "test", "all"]
 from app.models.founder import Founder
 from app.models.user import User
 from app.services import audit, founders
@@ -45,10 +50,16 @@ class SettingsOut(BaseModel):
     open: bool
     #: **مفتاحُ «كباتن المؤسِّسين»** (أ/٣) — مشغَّلٌ افتراضاً
     enabled: bool = True
+    #: **هديّةُ سيارة المؤسِّس** (أمرُ ٢٠٢٦-١٢-١٦ الثاني) — `off` الافتراضيّ · `test` حساباتُ التجربة · `all` كلُّ المؤسِّسين
+    car_gift_mode: FounderCarGiftMode = "off"
 
 
 class EnabledIn(BaseModel):
     enabled: bool
+
+
+class CarGiftModeIn(BaseModel):
+    mode: FounderCarGiftMode
 
 
 class SettingsIn(BaseModel):
@@ -140,6 +151,7 @@ async def _settings_out(session, country: CountryCode) -> SettingsOut:
         remaining=value.remaining,
         open=value.open,
         enabled=setting.enabled,
+        car_gift_mode=setting.car_gift_mode,  # type: ignore[arg-type]
     )
 
 
@@ -190,6 +202,31 @@ async def put_founders_enabled(payload: EnabledIn, owner: OwnerUser, session: Db
             entity_id=None,
             details={"country": country.value, "field": "enabled"},
             changes={"enabled": {"before": before, "after": payload.enabled}},
+        )
+    await session.commit()
+    return await _settings_out(session, country)
+
+
+@router.put("/settings/car-gift", response_model=SettingsOut)
+async def put_founder_car_gift(payload: CarGiftModeIn, owner: OwnerUser, session: DbSession, country: CountryCode = CountryCode.JO) -> SettingsOut:
+    """**مفتاحُ هديّة سيارة المؤسِّس** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني، «ثالثاً/٤») — للمالك وحدَه (`OwnerUser`)، ومُدقَّق.
+
+    `test` يُظهر البطاقةَ لحسابات التجربة وحدَها، **و`all` وحدَه يوصلها إلى المؤسِّسين الحقيقيّين**. لا مالَ فيه ولا رسالة:
+    البطاقةُ تُرسم عند فتح التطبيق، ولا إشعارَ يُرسل.
+    """
+    setting = await founders.get_settings(session, country, for_update=True)
+    mode = payload.mode
+    if setting.car_gift_mode != mode:
+        before = setting.car_gift_mode
+        setting.car_gift_mode = mode
+        await audit.record(
+            session,
+            actor=owner,
+            action=AuditAction.UPDATE,
+            entity_type="founder_settings",
+            entity_id=None,
+            details={"country": country.value, "field": "car_gift_mode"},
+            changes={"car_gift_mode": {"before": before, "after": mode}},
         )
     await session.commit()
     return await _settings_out(session, country)

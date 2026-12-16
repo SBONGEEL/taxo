@@ -62,6 +62,8 @@ export const ENTITY_LABEL: Record<string, string> = {
   user: "حساب",
   driver: "سائق",
   driver_document: "وثيقة سائق",
+  driver_document_file: "فتح وثيقة سائق",
+  user_photo: "فتح صورة راكب",
   payment: "دفعة",
   wallet: "محفظة",
   wallet_transaction: "قيد محفظة",

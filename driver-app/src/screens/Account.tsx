@@ -18,6 +18,7 @@ import { countOf, DAYS } from "@/lib/arabic-count";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { bumpMyPhoto } from "@/lib/my-photo";
 import { deleteMyPhoto, getFounderSeats, getMyFounder, getMyLivePhoto, getMySavings, getMySubscription, listDocuments, uploadDocument } from "@/api/endpoints";
 import { ProfilePhoto } from "@/components/ProfilePhoto";
 import type { DriverStatus, FounderSeats, MyFounder, MySavings, MySubscription } from "@/api/types";
@@ -215,7 +216,11 @@ export function AccountScreen() {
           }}
           deleteNote={tr("صورتُك الشخصيّةُ مطلوبةٌ للعمل فلا تُحذف — يمكنك تغييرُها.")}
           note={photoNote}
-          onChanged={() => void refresh()}
+          onChanged={() => {
+            void refresh();
+            // **ودائرةُ الرئيسيّة تتبعها فوراً** (أمرُ المالك ١٦/١٢ الثاني)
+            bumpMyPhoto();
+          }}
         />
         <div className="t2-acc-main">
           <div className="t2-acc-name">

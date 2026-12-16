@@ -11,6 +11,7 @@
 
 import type { SavedPlace } from "@/api/types";
 
+import { MyAvatarFace } from "@/lib/my-photo";
 import { SheetT2 } from "./SheetT2";
 import "@/taxo2";
 import { Icon } from "@/taxo2";
@@ -47,7 +48,7 @@ export function MapHeaderT2({
   return (
     <div className="t2 t2-maphead">
       <button type="button" className="t2-avatar sm t2-mapbtn-avatar" onClick={onOpenAccount} aria-label={tr("حسابي")}>
-        {initial}
+        <MyAvatarFace initial={initial} />
       </button>
       <span className="t2-maphead-gap" />
       <button type="button" className="t2-mapbtn" onClick={onOpenNotifications} aria-label={tr("الإشعارات")}>

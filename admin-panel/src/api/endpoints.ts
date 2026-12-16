@@ -1697,6 +1697,16 @@ export const createStaffTopup = (
  * والخلفيةُ ترد `private, no-store` و`nosniff`، فلا تُخزَّن في وسيطٍ ولا تُفسَّر
  * صفحةً — وهذا ما يجعل العرضَ مقبولاً أصلاً.
  */
+/** **صورةُ الراكب في ملفّه** (أمرُ المالك ١٦/١٢ الثاني) — `GET /admin/users/{id}/photo`، و`null` بلا صورة (يرسم الحرف). يُغلقها مَن طلبها. */
+export async function userPhotoBlob(userId: string): Promise<string | null> {
+  const answer = await fetch(`${API_URL}/admin/users/${userId}/photo`, {
+    headers: { Authorization: `Bearer ${tokens.access() ?? ""}` },
+  });
+  if (!answer.ok) return null;
+  const blob = await answer.blob();
+  return blob.type.startsWith("image/") ? URL.createObjectURL(blob) : null;
+}
+
 export async function driverDocumentBlob(
   driverId: string,
   documentId: string,
@@ -3538,6 +3548,9 @@ export const getFounderSettings = (country: CountryCode) =>
 /** **مفتاحُ «كباتن المؤسِّسين»** — يُظهر أزرارَ المؤسِّس في تطبيق الكابتن أو يخفيها؛ لا مالَ فيه، ومُدقَّق */
 export const setFoundersEnabled = (country: CountryCode, enabled: boolean) =>
   api.put<import("@/api/types").FounderSettings>("/admin/founders/settings/enabled", { enabled }, { query: { country } });
+/** **هديّةُ سيارة المؤسِّس** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — للمالك وحدَه، ومُدقَّق */
+export const setFounderCarGift = (country: CountryCode, mode: import("@/api/types").FounderCarGiftMode) =>
+  api.put<import("@/api/types").FounderSettings>("/admin/founders/settings/car-gift", { mode }, { query: { country } });
 export const saveFounderSettings = (country: CountryCode, body: { max_founders: number | null; ends_on: string }) =>
   api.put<import("@/api/types").FounderSettings>("/admin/founders/settings", body, { query: { country } });
 

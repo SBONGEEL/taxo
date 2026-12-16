@@ -29,7 +29,7 @@ import { SkinDetailSheet } from "@/components/skins/SkinDetailSheet";
 import { SkinMapPreview } from "@/components/skins/SkinMapPreview";
 import { Spinner } from "@/components/ui/Feedback";
 import { CURRENCY_LABEL } from "@/lib/rideFormat";
-import { BLOCKED_LABEL, RARITY_LABEL, RARITY_NOTE } from "@/lib/skins";
+import { BLOCKED_LABEL, RARITY_LABEL, RARITY_NOTE, TIER_COLOR, TIER_EFFECT, TIER_LABEL } from "@/lib/skins";
 import { digits, formatAmount } from "@/lib/utils";
 import { useSkinStoreScreen } from "@/screens/SkinStore";
 
@@ -37,14 +37,25 @@ import "@/taxo2";
 import { Icon } from "@/taxo2";
 import "./t2.css"; import { tr } from "@/lib/i18n";
 
-type Filter = "all" | "owned" | Rarity;
+/** **صنفُ العرض**: فئةُ مجموعة ٢٠٢٦ إن كانت (نادرة · ممتازة · ذهبية)، وإلا الندرة — فـ«نادرة» المجموعة و«نادرة» الكتالوج مرشِّحٌ واحد
+ *  باسمٍ واحد، لا مرشِّحان باسمٍ واحد (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني). */
+type Kind = Rarity | "excellent" | "golden";
+type Filter = "all" | "owned" | Kind;
+
+const KIND_LABEL: Record<Kind, string> = { ...RARITY_LABEL, excellent: TIER_LABEL.excellent, golden: TIER_LABEL.golden };
+const KIND_ORDER: Kind[] = ["common", "premium", "rare", "excellent", "golden", "legendary"];
+
+function kindOf(skin: VehicleSkin): Kind {
+  const tier = skin.collection_tier;
+  return tier === "rare" || tier === "excellent" || tier === "golden" ? tier : skin.rarity;
+}
 
 /** **أين تُرى وكيف تتحرّك** — من `visible_before_accept` و`map_rotates` لا من الندرة (شرطُ العقد في `lib/skins`). */
 function seenLine(skin: VehicleSkin): string {
   const where = skin.visible_before_accept
     ? tr("تظهر للراكب")
     : tr("تظهر لراكبك بعد قبول الرحلة");
-  return `${RARITY_LABEL[skin.rarity]} · ${where}${skin.map_rotates ? tr(" وتتحرك مع اتجاهك") : ""}`;
+  return `${KIND_LABEL[kindOf(skin)]} · ${where}${skin.map_rotates ? tr(" وتتحرك مع اتجاهك") : ""}`;
 }
 
 /** **سطرُ البطاقة القائمة بنصّه**: المتبقّي حين تكون الكميّةُ محدودة، ومن اقتناها — و`null` بلا حدٍّ فلا سطر. */
@@ -89,13 +100,14 @@ export function SkinStoreT2Screen() {
     s.skins.find((skin) => skin.active) ??
     s.skins[0] ??
     null;
-  const rarities = [...new Set(s.skins.map((skin) => skin.rarity))];
+  const present = new Set(s.skins.map(kindOf));
+  const rarities = KIND_ORDER.filter((kind) => present.has(kind));
   const shown = s.skins.filter((skin) =>
     filter === "all"
       ? true
       : filter === "owned"
         ? skin.owned
-        : skin.rarity === filter,
+        : kindOf(skin) === filter,
   );
 
   return (
@@ -163,11 +175,18 @@ export function SkinStoreT2Screen() {
                 }
                 onClick={() => setFilter(key)}
               >
+                {key === "all" || key === "owned" ? null : (
+                  <span
+                    className="t2-store-chip-dot"
+                    aria-hidden="true"
+                    style={{ background: key === "excellent" || key === "golden" || key === "rare" ? TIER_COLOR[key] : "currentColor" }}
+                  />
+                )}
                 {key === "all"
                   ? tr("الكل")
                   : key === "owned"
                     ? tr("مملوكة")
-                    : RARITY_LABEL[key]}
+                    : KIND_LABEL[key]}
               </button>
             ))}
           </div>
@@ -207,7 +226,9 @@ export function SkinStoreT2Screen() {
 
         {/* **وصفُ الندرة بنصّه** — كان رأسَ قسمها في الشاشة القائمة، واللوحةُ ترسم الشبكةَ واحدةً بمرشِّحات: فيظهر حين
             يُختار مرشِّحُها، والترتيبُ ترتيبُ الخلفية (مقسوماً بندرته) لا يُعاد */}
-        {filter !== "all" && filter !== "owned" ? (
+        {filter === "excellent" || filter === "golden" ? (
+          <p className="t2-store-note">{TIER_EFFECT[filter]}</p>
+        ) : filter !== "all" && filter !== "owned" ? (
           <p className="t2-store-note">{RARITY_NOTE[filter]}</p>
         ) : null}
 
@@ -216,12 +237,14 @@ export function SkinStoreT2Screen() {
             const on = selected?.id === skin.id;
             const locked = !skin.owned && skin.blocked_reason !== null;
             const stock = stockLine(skin);
+            const tier = skin.collection_tier ?? null;
             return (
               <button
                 key={skin.id}
                 type="button"
                 aria-pressed={on}
-                className={`t2-store-card${on ? " on" : ""}${locked ? " locked" : ""}`}
+                className={`t2-store-card${on ? " on" : ""}${locked ? " locked" : ""}${tier ? " tiered" : ""}`}
+                style={tier ? { borderTopColor: TIER_COLOR[tier] } : undefined}
                 onClick={() => setPicked(skin.id)}
               >
                 <span className="t2-store-well">
@@ -230,9 +253,10 @@ export function SkinStoreT2Screen() {
                 <span className="t2-store-card-text">
                   <span className="t2-store-card-name">{skin.name}</span>
                   <span className="t2-store-card-kind">
-                    {RARITY_LABEL[skin.rarity]}
+                    {KIND_LABEL[kindOf(skin)]}
                   </span>
                 </span>
+                {skin.perk ? <span className="t2-store-perk">{skin.perk}</span> : null}
                 {skin.active ? (
                   <span className="t2-store-tag ok">{tr("مفعّلة")}</span>
                 ) : skin.owned ? (

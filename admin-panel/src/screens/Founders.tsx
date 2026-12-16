@@ -19,9 +19,18 @@ import {
   removeFounder,
   runFounderInitial,
   saveFounderSettings,
+  setFounderCarGift,
   setFoundersEnabled,
 } from "@/api/endpoints";
-import type { AdminDriverRow, CountryCode, FounderAmbassadorRow, FounderCandidate, FounderRow, FounderSettings } from "@/api/types";
+import type {
+  AdminDriverRow,
+  CountryCode,
+  FounderAmbassadorRow,
+  FounderCandidate,
+  FounderCarGiftMode,
+  FounderRow,
+  FounderSettings,
+} from "@/api/types";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
 import { DateInput, Field, Select, Switch } from "@/components/ui/Field";
@@ -276,6 +285,22 @@ function FounderSettingsCard({
     }
   };
 
+  const gift = settings.car_gift_mode ?? "off";
+  const setGift = async (mode: FounderCarGiftMode) => {
+    if (mode === gift) return;
+    setBusy(true);
+    onError(null);
+    try {
+      const value = await setFounderCarGift(settings.country_code, mode);
+      const label = mode === "off" ? "أُطفئت" : mode === "test" ? "صارت لحسابات التجربة وحدَها" : "صارت لكلِّ المؤسِّسين";
+      onSaved(value, `هديّةُ سيارة المؤسِّس ${label} في ${settings.country_code}.`);
+    } catch (caught) {
+      onError(failed(caught, "تعذّر التغيير"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const save = async () => {
     setBusy(true);
     onError(null);
@@ -304,6 +329,35 @@ function FounderSettingsCard({
           </span>
         </div>
         <Switch checked={enabled} label="كباتن المؤسِّسين" disabled={!isOwner || busy} onChange={(next) => void toggle(next)} />
+      </div>
+      {/* **هديّةُ سيارة المؤسِّس** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني، «ثالثاً/٤»): مطفأةٌ افتراضاً — «حسابات التجربة» للتجربة وحدَها،
+          و«كلُّ المؤسِّسين» وحدَه يوصلها إلى كباتنٍ حقيقيّين. بطاقةٌ تُرسم عند فتح التطبيق، **بلا رسالةٍ ولا إشعار ولا مال** */}
+      <div className="ad-fd-switch" data-testid="founders-car-gift">
+        <div className="ad-fd-switch-copy">
+          <strong>هديّةُ سيارة المؤسِّس</strong>
+          <span>
+            {gift === "all"
+              ? "للجميع — كلُّ مؤسِّسٍ يرى بطاقةَ الهديّة عند فتح التطبيق ويستلم سيّارتَه المرقّمة."
+              : gift === "test"
+                ? "حسابات التجربة فقط — لا يراها أيُّ كابتنٍ حقيقيّ."
+                : "مطفأة — لا يراها أحد."}
+          </span>
+        </div>
+        <div className="ad-seg" role="radiogroup" aria-label="هديّةُ سيارة المؤسِّس">
+          {(["off", "test", "all"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              role="radio"
+              aria-checked={gift === mode}
+              className={gift === mode ? "ad-seg-opt on" : "ad-seg-opt"}
+              disabled={!isOwner || busy}
+              onClick={() => void setGift(mode)}
+            >
+              {mode === "off" ? "مطفأة" : mode === "test" ? "حسابات التجربة" : "كلُّ المؤسِّسين"}
+            </button>
+          ))}
+        </div>
       </div>
       <dl className="ad-cap-reminder-stats">
         <div>

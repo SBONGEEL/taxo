@@ -326,7 +326,35 @@ function driverElement(skin: RideDriverSkin | null | undefined, t2 = false): HTM
   );
   image.src = skinImageUrl(skin.image_url);
   headingLayer(element).appendChild(image);
+  addSkinEffect(element, skin, size);
   return element;
+}
+
+/** **تأثيرُ فئة مجموعة ٢٠٢٦** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — حلقتان تنبضان (نادرة)، توهّجٌ يتنفّس (ممتازة)، أثرٌ ذهبيٌّ خلفها
+ *  (ذهبية)، وتوهّجُ المؤسِّس ورقمُه. **يصل بعد القبول وحدَه** (`skin.effect` من بطاقة الكبتن) — والخريطةُ الحرّةُ بلا تأثير.
+ *
+ * **خفيفٌ على البطارية بالبناء**: عنصرٌ واحدٌ للكبتن المُسنَد لا لكلِّ سيارة، وحركةُ CSS بالشفافيّة والتكبير والإزاحة وحدَها (يحملها
+ * المُركِّب لا المعالج)، وتتوقّف مع «تقليل الحركة» (`index.css`). **والأثرُ يدور مع السيارة** (داخل طبقة الاتجاه)، **والرقمُ لا يدور**. */
+function addSkinEffect(element: HTMLElement, skin: RideDriverSkin, size: number): void {
+  const effect = skin.effect ?? null;
+  if (!effect) return;
+  const layer = headingLayer(element);
+  layer.style.position = "relative";
+  const fx = document.createElement("div");
+  fx.className = `taxo-fx taxo-fx-${effect}`;
+  fx.setAttribute("aria-hidden", "true");
+  fx.style.setProperty("--fx-size", `${Math.round(size * 1.7)}px`);
+  if (effect === "trail") {
+    for (let i = 0; i < 3; i += 1) fx.appendChild(document.createElement("span"));
+  }
+  layer.insertBefore(fx, layer.firstChild);
+  if (effect === "founder" && skin.founder_badge) {
+    const badge = document.createElement("div");
+    badge.className = "taxo-fx-badge";
+    badge.textContent = skin.founder_badge;
+    element.style.position = element.style.position || "absolute";
+    element.appendChild(badge);
+  }
 }
 
 /** حلقةُ نبضٍ — `taxo-pulse` في `index.css` (CSS خالص، §8.2). */

@@ -72,6 +72,8 @@ class MapSkin:
     image_url: str
     scale_percent: int
     rotates: bool
+    #: **تأثيرُ مجموعة ٢٠٢٦ بعد القبول** (`pulse`·`glow`·`trail`·`founder`) — لا يُكتب في هاش الحضور: مركباتُه كلُّها بعد القبول وحدَه
+    effect: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

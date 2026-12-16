@@ -33,6 +33,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { RateCardHost } from "@/components/RateCard";
+import { FounderGiftCard } from "@/components/skins/FounderGiftCard";
 import { countryCenter } from "@/lib/country-center";
 import type { NavigateFunction } from "react-router-dom";
 
@@ -69,6 +70,7 @@ import { essentialsOff, readPermissions, type PermissionKey } from "@/lib/permis
 import { AddWidgetCard } from "@/components/t2/AddWidgetCard";
 import { CliqAliasCard } from "@/components/t2/CliqAliasCard";
 import { useDriver } from "@/lib/driver";
+import { MyAvatarFace } from "@/lib/my-photo";
 import { useDriverLauncher, setRideActive, setRideLine, setBubbleDemand } from "@/lib/launcher";
 import { rideNoticeLine } from "@/lib/ride-notice";
 import { useHaptics } from "@/lib/haptics";
@@ -440,7 +442,8 @@ export function HomeT2Screen() {
             {unread > 0 ? <span className="t2-hm-bell-dot" /> : null}
           </button>
           <div className={womenMode ? "t2-hm-avatar women" : "t2-hm-avatar"} aria-hidden="true">
-            {(user?.name ?? tr("كابتن")).slice(0, 1)}
+            {/* **صورتُه كما يراها الركّاب، وإلا الحرف** (أمرُ المالك ١٦/١٢ الثاني) */}
+            <MyAvatarFace initial={(user?.name ?? tr("كابتن")).slice(0, 1)} />
           </div>
         </div>
       ) : null}
@@ -719,6 +722,9 @@ export function HomeT2Screen() {
 
       {/* **«تقييمك يهمّنا»** (SPEC §١٦٢) — في الرئيسيّة بلا رحلةٍ ولا عرض، وتُغلق فوراً إن وصل عرض */}
       <RateCardHost calm={mode === "home"} />
+
+      {/* **هديّةُ سيارة المؤسِّس** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — في الرئيسيّة الهادئة وحدَها، والخادمُ يقرّر لمن */}
+      <FounderGiftCard calm={mode === "home" && !offer} />
 
       {offer ? (
         <OfferT2

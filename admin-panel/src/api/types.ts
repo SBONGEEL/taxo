@@ -35,6 +35,10 @@ export interface User {
   rider_blocked_at?: string | null;
   /** **حسابُ تجربة** (SPEC §٦٥-ج) — قراءةٌ وحدَها: تُرسم به شارةُ «حساب تجربة»، ولا بابَ في اللوحة يكتبه. */
   is_test: boolean;
+  /** **بصمةُ صورة الراكب** (أمرُ المالك ١٦/١٢ الثاني) — `null` بلا صورة؛ وإلا تُطلب من `GET /admin/users/{id}/photo` لرأس ملفّه وصفِّ القائمة. */
+  photo_rev?: string | null;
+  /** **محجوبةٌ ببلاغ كبتن** — تُعرض للمشرف بشارتها، ولا يراها الكبتن حتى يُفصل البلاغ. */
+  photo_hidden_at?: string | null;
   phone_verified: boolean;
   /** **الرقمُ محجوزٌ ولا يُملَك** — من سجّل ببريده (قرارُ المالك 2026-08-31).
    *
@@ -2469,6 +2473,13 @@ export type AdminSkin = {
   is_feminine: boolean;
   feminine_drivers_only: boolean;
   is_active: boolean;
+  /** **مجموعةُ ٢٠٢٦** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — الفئةُ والتأثيرُ والميزةُ الشكليّة، و`null` للكتالوج السابق */
+  collection_tier?: "rare" | "excellent" | "golden" | "founder" | null;
+  map_effect?: "pulse" | "glow" | "trail" | "founder" | null;
+  perk?: string | null;
+  badge?: string | null;
+  /** سيارةُ المؤسِّس — هديّةٌ لا تُباع ولا تظهر في المتجر */
+  founder_edition?: boolean;
   prices: SkinPrice[];
   owners_count: number;
   sold_count: number;
@@ -4969,7 +4980,10 @@ export interface FounderSettings {
   open: boolean;
   /** **مفتاحُ «كباتن المؤسِّسين»** (أمرُ المالك ١٠/١٢ الثالث/أ/٣) — مشغَّلٌ افتراضاً */
   enabled?: boolean;
+  /** **هديّةُ سيارة المؤسِّس** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — `off` الافتراضيّ · `test` حساباتُ التجربة · `all` كلُّ المؤسِّسين */
+  car_gift_mode?: FounderCarGiftMode;
 }
+export type FounderCarGiftMode = "off" | "test" | "all";
 export interface FounderCandidate {
   driver_id: string;
   name: string;

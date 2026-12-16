@@ -30,7 +30,14 @@ from app.models.enums import FeatureKey
 from app.models.user import User
 from app.models.vehicle_skin import VehicleSkin
 from app.schemas.driver import ART_MAP, ART_STORE
-from app.schemas.vehicle_skin import ActivateSkinIn, BuySkinOut, GarageOut, StoreOut
+from app.schemas.vehicle_skin import (
+    ActivateSkinIn,
+    BuySkinOut,
+    FounderCarClaimIn,
+    FounderCarOut,
+    GarageOut,
+    StoreOut,
+)
 from app.services import settings_service, subscriptions, vehicle_skins
 
 router = APIRouter(prefix="/vehicle-skins", tags=["vehicle-skins"])
@@ -79,6 +86,26 @@ async def garage(
     return await vehicle_skins.garage_for(
         session, driver, user, has_subscription=current is not None
     )
+
+
+@router.get("/founder-car", response_model=FounderCarOut)
+async def founder_car(driver: CurrentDriver, user: CurrentUser, session: DbSession) -> FounderCarOut:
+    """**بطاقةُ هديّة المؤسِّس** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — يسألها التطبيقُ عند كلِّ فتح.
+
+    **ولا يحرسها مفتاحُ المتجر**: لها مفتاحُها في إعدادات المؤسِّسين (`car_gift_mode`)، مطفأٌ افتراضاً،
+    ولا تُرى لكابتنٍ حقيقيٍّ قبل أن يختار المالكُ «كلُّ المؤسِّسين».
+    """
+    return await vehicle_skins.founder_car_for(session, driver, user)
+
+
+@router.post("/founder-car/claim", response_model=FounderCarOut)
+async def claim_founder_car(
+    payload: FounderCarClaimIn, driver: CurrentDriver, user: CurrentUser, session: DbSession
+) -> FounderCarOut:
+    """استلامُ سيارة المؤسِّس باللون المختار — مرّةً، وتُفعَّل فوراً."""
+    await vehicle_skins.claim_founder_car(session, driver=driver, user=user, skin_id=payload.skin_id)
+    await session.commit()
+    return await vehicle_skins.founder_car_for(session, driver, user)
 
 
 @router.post("/{skin_id}/buy", response_model=BuySkinOut)

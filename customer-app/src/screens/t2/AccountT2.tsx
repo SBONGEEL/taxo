@@ -36,6 +36,7 @@ import { usePlaces } from "@/lib/places";
 import { useFeature } from "@/lib/config";
 import { centerAvailable } from "@/lib/permissions-center";
 import { useSession } from "@/lib/session";
+import { MyAvatarFace } from "@/lib/my-photo";
 import { BecomeDriverButton } from "@/components/t2/BecomeButton";
 import { openAppTour } from "@/lib/app-tour";
 import { shareApp, shareNote } from "@/lib/share-app";
@@ -134,7 +135,10 @@ export function AccountT2Screen() {
   return (
     <div className="t2 t2-page t2-account pb-nav">
       <div className="t2-prof">
-        <span className="t2-avatar">{user?.name.slice(0, 1) ?? tr("؟")}</span>
+        {/* **صورتُه إن رفعها، وإلا الحرف** (أمرُ المالك ١٦/١٢ الثاني) — كانت تظهر في «بياناتي» وحدَها */}
+        <span className="t2-avatar">
+          <MyAvatarFace initial={user?.name.slice(0, 1) ?? tr("؟")} />
+        </span>
         <div className="t2-prof-main">
           <div className="t2-prof-name">
             <span className="t2-prof-name-text">{user?.name}</span>

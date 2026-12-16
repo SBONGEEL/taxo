@@ -198,6 +198,31 @@ async def get_user(
     return UserOut.model_validate(user)
 
 
+@router.get("/users/{user_id}/photo")
+async def get_user_photo(user_id: uuid.UUID, staff: StaffUser, session: DbSession) -> FileResponse:
+    """**صورةُ الراكب في ملفّه باللوحة وتطبيق المشرف** (أمرُ المالك ١٦/١٢ الثاني، «ثانياً»): كان رأسُ الملفّ يرسم الحرفَ ولا بابَ يُريه صورتَه.
+
+    **والمحجوبةُ تُعرض للمشرف** — هو من يفصل في بلاغها، وشارتُها من `photo_hidden_at` في `UserOut`. **و٤٠٤ بلا صورة** (يرسم الحرف):
+    المشرفُ يرى الحسابَ كلَّه، فلا وشايةَ في الغياب هنا كما في بابِ الرحلة. **وكلُّ فتحٍ قيدُ قراءة** كفتح وثيقة: وجهُ شخصٍ بيانٌ شخصيّ.
+    """
+    user = await session.get(User, user_id)
+    if user is None or user.photo_path is None:
+        raise NotFound("لا صورةَ لهذا الحساب")
+    await audit.record(
+        session,
+        actor=staff,
+        action=AuditAction.READ,
+        entity_type="user_photo",
+        entity_id=user.id,
+        details={"hidden": user.photo_hidden_at is not None},
+    )
+    await session.commit()
+    return FileResponse(
+        storage.resolve(user.photo_path),
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
 @router.patch("/users/{user_id}", response_model=UserOut)
 async def update_user_profile(
     user_id: uuid.UUID,

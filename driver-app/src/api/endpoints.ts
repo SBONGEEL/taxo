@@ -67,6 +67,7 @@ import type {
   Payment,
   Rating,
   Ride,
+  FounderCar,
   Garage,
   SkinStore,
   BuySkinResult,
@@ -828,6 +829,13 @@ export const setActiveSkin = (skinId: string) =>
 /** خَتْمُ ورقة الاحتفال — **مرةً واحدة**، فلا تُعرض الهديّةُ في كل فتحة. */
 export const markSkinSeen = (skinId: string) =>
   api.post<void>(`/vehicle-skins/${skinId}/seen`, {});
+
+/** **بطاقةُ هديّة المؤسِّس** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — تُسأل عند فتح التطبيق، و`available: false` لغير المؤهَّل. */
+export const getFounderCar = () => api.get<FounderCar>("/vehicle-skins/founder-car");
+
+/** استلامُ سيارة المؤسِّس باللون المختار — مرّةً، وتُفعَّل فوراً. */
+export const claimFounderCar = (skinId: string) =>
+  api.post<FounderCar>("/vehicle-skins/founder-car/claim", { skin_id: skinId });
 
 /** زملاءُ الكبتن حوله — **مجهَّلين كما يراهم الراكب**.
  *

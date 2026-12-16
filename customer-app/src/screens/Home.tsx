@@ -1075,7 +1075,18 @@ export function HomeScreen() {
         driverLocation={driverPing}
         // **مركبةُ الكبتن بعد القبول وحدَه** — وقبله لا تتغيّر الخريطةُ في
         // شيء: `ride` نفسُه لا يوجد، والكباتنُ القريبون يظلّون كما هم
-        driverSkin={ride?.driver?.skin ?? null}
+        driverSkin={
+          ride?.driver?.skin
+            ? {
+                ...ride.driver.skin,
+                // **رقمُ المؤسِّس بجانب سيارة المؤسِّس وحدَها** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — من بطاقة الكبتن نفسِها
+                founder_badge:
+                  ride.driver.skin.effect === "founder" && ride.driver.founder_number
+                    ? `#${String(ride.driver.founder_number).padStart(3, "0")}`
+                    : null,
+              }
+            : null
+        }
         // **مسارُ الرحلة على الطرق بعد القبول** (البند ٨) — ويتقلّص خلف الكبتن
         routePoints={routeLine ?? (phase === "confirm" ? previewLine : null)}
         routeGlow={!routeLine && phase === "confirm" && previewLine !== null}

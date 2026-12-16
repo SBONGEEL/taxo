@@ -67,6 +67,14 @@ const RARITY_LABEL: Record<SkinRarity, string> = {
   legendary: "أسطورية",
 };
 
+/** **فئاتُ مجموعة ٢٠٢٦** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — اسمُ عرضٍ فوق الندرة، لا ندرةٌ ثانية */
+const TIER_LABEL: Record<"rare" | "excellent" | "golden" | "founder", string> = {
+  rare: "مجموعة 2026 · نادرة",
+  excellent: "مجموعة 2026 · ممتازة",
+  golden: "مجموعة 2026 · ذهبية",
+  founder: "سيارةُ المؤسِّس",
+};
+
 /** **النادرةُ والأسطوريةُ لا تُنشران على الخريطة الحرّة** افتراضياً — لأن
  *  **ما يُرى ويندر يصير معرّفاً** ينقض تجهيلَ §10. والحقلُ يبقى **مصرَّحاً**
  *  في الصفّ لا مستنتَجاً، وهذا مجرَّدُ اقتراحٍ على النموذج. */
@@ -648,10 +656,21 @@ export function VehicleSkinsScreen() {
                     </td>
                     <td className="p-12 text-muted">
                       {RARITY_LABEL[row.rarity]}
+                      {row.collection_tier ? (
+                        <div className="text-12">
+                          {/* مجموعةُ ٢٠٢٦: الفئةُ والميزةُ الشكليّة — والسعرُ من «تعديل» بيد المالك */}
+                          {TIER_LABEL[row.collection_tier]}
+                          {row.perk ? <div className="text-muted">{row.perk}</div> : null}
+                        </div>
+                      ) : null}
                     </td>
                     <td className="p-12">
-                      {row.prices.length === 0 ? (
-                        <span className="text-muted">لا تُباع</span>
+                      {row.founder_edition ? (
+                        <span className="text-muted">هديّةُ المؤسِّسين — لا تُباع</span>
+                      ) : row.prices.length === 0 ? (
+                        <span className="text-muted">
+                          {row.collection_tier ? "غيرُ معروضةٍ للبيع حتى يُوضع سعر" : "لا تُباع"}
+                        </span>
                       ) : (
                         row.prices.map((price) => (
                           <div key={price.country_code}>

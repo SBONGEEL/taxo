@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -272,6 +273,16 @@ class User(UUIDMixin, TimestampMixin, Base):
     photo_hidden_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+    @property
+    def photo_rev(self) -> str | None:
+        """**بصمةُ الصورة الحاليّة** (أمرُ المالك ١٦/١٢ الثاني، «ثانياً») — لصاحبها وللّوحة وحدهما عبر `UserOut`: بها يعرف رأسُ «حسابي»
+        ودائرةُ الرئيسيّة وملفُّ الراكب في اللوحة أنّ له صورةً، **ويعيدون تحميلَها حين تتغيّر** (رفعٌ يولّد اسماً جديداً، والحذفُ يجعلها `None`).
+        **مشتقّةٌ من الاسم المولَّد لا المسارُ نفسُه** — فلا يخرج مسارُ تخزينٍ في ردّ. ولا تصل الطرفَ الآخر: بابُه `/rides/{id}/rider/photo`
+        بطولٍ ثابتٍ كما هو."""
+        if self.photo_path is None:
+            return None
+        return hashlib.sha256(self.photo_path.encode()).hexdigest()[:16]
 
     # ---------------------------------------------------- الخدمة النسائية
 

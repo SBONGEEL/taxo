@@ -55,6 +55,8 @@ from app.models.vehicle_skin import (
 from app.schemas.driver import ART_MAP, ART_STORE, skin_art_url as art_url
 from app.schemas.vehicle_skin import (
     BuySkinOut,
+    FounderCarColourOut,
+    FounderCarOut,
     GarageOut,
     SkinOut,
     SkinPurchaseRow,
@@ -354,6 +356,9 @@ def _to_out(
     reason = None
     if owned_row is not None:
         reason = "owned"
+    elif price is None and skin.collection_tier is not None:
+        # مجموعةُ ٢٠٢٦ قبل أن يسعّرها المالك — تُعرض ولا تُشترى
+        reason = "not_for_sale"
     elif remaining is not None and remaining <= 0:
         reason = "sold_out"
     elif skin.level_required is not None and driver_level < skin.level_required:
@@ -387,6 +392,10 @@ def _to_out(
         owned=owned_row is not None,
         active=active_skin_id is not None and active_skin_id == skin.id,
         blocked_reason=reason,
+        collection_tier=skin.collection_tier,
+        map_effect=skin.map_effect,
+        perk=skin.perk,
+        badge=skin.badge,
     )
 
 
@@ -482,10 +491,13 @@ async def store_for(
     country = user.country_code
     prices = await _prices(session, country)
     owned = await _owned_rows(session, driver.id)
+    # **ومجموعةُ ٢٠٢٦ تُعرض قبل تسعيرها** («غيرُ معروضةٍ للبيع») — وسيارةُ المؤسِّس لا تدخل المتجرَ أبداً: هديّةٌ لا سلعة
     catalogue = [
         skin
         for skin in await _catalogue(session)
-        if skin.id in prices and _feminine_ok(skin, user)
+        if not skin.founder_edition
+        and (skin.id in prices or skin.collection_tier is not None)
+        and _feminine_ok(skin, user)
     ]
     counts = await _owners_counts(session, [skin.id for skin in catalogue])
     balance = await wallet.balance(session, user.id, WalletOwnerType.DRIVER)
@@ -827,6 +839,7 @@ def _map_skin(skin: VehicleSkin) -> geo.MapSkin:
         image_url=art_url(skin.id, ART_MAP),
         scale_percent=skin.map_scale_percent,
         rotates=skin.map_rotates,
+        effect=skin.map_effect,
     )
 
 
@@ -868,3 +881,103 @@ async def skin_for_ride(session: AsyncSession, driver: Driver) -> geo.MapSkin | 
     if skin is None or not skin.is_active:
         return None
     return _map_skin(skin)
+
+
+# ------------------------------------------------------------ هديّةُ سيارة المؤسِّس (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني، «ثالثاً/٤»)
+
+
+async def _founder_gift_mode(session: AsyncSession, country: CountryCode) -> str:
+    """مفتاحُ الدولة — **قراءةٌ لا إنشاء**: غيابُ صفِّ الإعداد يُقرأ `off`، وبرنامجُ المؤسِّسين المطفأ يُطفئ الهديّةَ معه."""
+    from app.models.founder import FounderSettings
+
+    row = await session.scalar(select(FounderSettings).where(FounderSettings.country_code == country))
+    if row is None or not row.enabled:
+        return "off"
+    return row.car_gift_mode
+
+
+async def _founder_number(session: AsyncSession, driver: Driver, country: CountryCode) -> int | None:
+    from app.models.founder import Founder
+
+    row = await session.get(Founder, driver.id)
+    return None if row is None or row.country_code != country else row.number
+
+
+async def _founder_eligible(session: AsyncSession, driver: Driver, user: User) -> tuple[bool, int | None]:
+    """**من تُعرض له البطاقة** — حسابُ التجربة في `test` و`all`، **والمؤسِّسُ الحقيقيُّ في `all` وحدَه** (بيد المالك).
+
+    ولا يصير حسابُ التجربة مؤسِّساً لأجلها: لا رقمَ له (`founders` لا تُعطى لحساب تجربة)، فيُرسم «تجربة» مكانَ الرقم.
+    """
+    mode = await _founder_gift_mode(session, user.country_code)
+    if mode == "off":
+        return False, None
+    number = await _founder_number(session, driver, user.country_code)
+    if user.is_test:
+        return True, number
+    return mode == "all" and number is not None, number
+
+
+async def _founder_colours(session: AsyncSession) -> list[VehicleSkin]:
+    rows = list(
+        await session.scalars(
+            select(VehicleSkin).where(VehicleSkin.founder_edition.is_(True), VehicleSkin.is_active.is_(True))
+        )
+    )
+    order = {row["key"]: index for index, row in enumerate(skin_artwork.bundled_assets())}
+    return sorted((skin for skin in rows if has_artwork(skin)), key=lambda skin: (order.get(skin.asset_key or "", 999), skin.name))
+
+
+async def _founder_claim_row(session: AsyncSession, driver_id: uuid.UUID) -> DriverVehicleSkin | None:
+    return await session.scalar(
+        select(DriverVehicleSkin)
+        .join(VehicleSkin, VehicleSkin.id == DriverVehicleSkin.skin_id)
+        .where(DriverVehicleSkin.driver_id == driver_id, VehicleSkin.founder_edition.is_(True))
+        .limit(1)
+    )
+
+
+async def founder_car_for(session: AsyncSession, driver: Driver, user: User) -> FounderCarOut:
+    """بطاقةُ الهديّة كما تُرسم عند فتح التطبيق — **وغيرُ المؤهَّل يأخذ `available: false` لا خطأً**: الشاشةُ تسأل كلَّ فتح."""
+    eligible, number = await _founder_eligible(session, driver, user)
+    if not eligible:
+        return FounderCarOut(available=False)
+    claimed = await _founder_claim_row(session, driver.id)
+    return FounderCarOut(
+        available=True,
+        number=number,
+        claimed_skin_id=None if claimed is None else claimed.skin_id,
+        colours=[
+            FounderCarColourOut(
+                skin_id=skin.id,
+                name=skin.name,
+                store_image_url=art_url(skin.id, ART_STORE),
+                map_image_url=art_url(skin.id, ART_MAP),
+            )
+            for skin in await _founder_colours(session)
+        ],
+    )
+
+
+async def claim_founder_car(
+    session: AsyncSession, *, driver: Driver, user: User, skin_id: uuid.UUID
+) -> DriverVehicleSkin:
+    """**استلامُ سيارة المؤسِّس — مرّةً في عمر الحساب، ولونٌ واحد.**
+
+    مِلكيّةٌ مصدرُها `grant` (منحةٌ بلا مال) — **لا `gift`**: تلك علامةُ «هديّةِ أوّلِ اشتراك»، ولو كُتبت هنا لسُلبت من صاحبها يومَ يشترك.
+    وتُفعَّل فوراً (ضغط «استلم سيارتك»)، ويبدّلها من كراجه متى شاء. **والقفلُ على صفِّ الكبتن** يمنع لونين في نقرتين متزامنتين.
+    """
+    eligible, _number = await _founder_eligible(session, driver, user)
+    if not eligible:
+        raise SkinUnavailable()
+    await session.execute(select(Driver.id).where(Driver.id == driver.id).with_for_update())
+    if await _founder_claim_row(session, driver.id) is not None:
+        raise SkinAlreadyOwned()
+    skin = await session.get(VehicleSkin, skin_id)
+    if skin is None or not skin.founder_edition or not skin.is_active or not has_artwork(skin):
+        raise NotFound("لا سيارةَ مؤسِّسٍ بهذا المعرّف")
+    row = DriverVehicleSkin(driver_id=driver.id, skin_id=skin.id, source=SOURCE_GRANT)
+    session.add(row)
+    driver.active_skin_id = skin.id
+    await session.flush()
+    logger.info("سيارةُ المؤسِّس استُلمت: driver=%s skin=%s test=%s", driver.id, skin.id, user.is_test)
+    return row

@@ -107,6 +107,8 @@
   font-size: 16px;
   font-weight: 700;
 }
+/* **صورتُه داخل الدائرة بدل الحرف** (أمرُ المالك ١٦/١٢ الثاني، `lib/my-photo.tsx`) — والقصُّ على الصورة نفسِها */
+.t2-avatar-photo { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 
 /* ── C04 · صافي اليوم وشاراتُه ── */
 .t2-hm-earn { margin: 20px 20px 0; }

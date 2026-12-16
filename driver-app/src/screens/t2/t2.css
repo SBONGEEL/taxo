@@ -1092,6 +1092,48 @@ div.t2-srow { cursor: default; }
 .t2-store-price-num { font-family: var(--t2-font-num); font-size: 12.5px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
 .t2-store-price-cur { font-size: 10px; color: var(--t2-muted); }
 .t2-store-stock { font-size: 10px; color: var(--t2-muted); text-align: center; }
+/* **مجموعةُ ٢٠٢٦** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني): شريطُ لون الفئة أعلى البطاقة، والميزةُ الشكليّةُ سطراً، ونقطةُ اللون في المرشِّح */
+.t2-store-card.tiered { border-top-width: 4px; }
+.t2-store-perk { font-size: 11px; line-height: 1.35; color: var(--t2-muted); text-align: center; }
+.t2-store-chip-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px; vertical-align: middle; }
+
+/* ── بطاقةُ هديّة المؤسِّس (لوحةُ YZwt3HGz4kB6vSAHuHPEBy) — فوق الرئيسيّة، والنصُّ على البرتقاليّ داكنٌ دائماً ── */
+.t2-fgift-scrim {
+  position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center;
+  padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px)); background: rgb(10 11 14 / 0.55);
+}
+.t2-fgift {
+  width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; border-radius: 28px;
+  background: var(--t2-surface); color: var(--t2-text); border: 1px solid var(--t2-line);
+}
+.t2-fgift-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 20px 8px; text-align: center; background: var(--t2-card-deep, var(--t2-bg)); }
+.t2-fgift-pill { padding: 5px 12px; border-radius: 999px; background: #f05a28; color: #14161a; font-size: 13px; font-weight: 700; }
+.t2-fgift-title { margin: 6px 0 0; font-size: 22px; font-weight: 700; line-height: 1.3; }
+.t2-fgift-art { position: relative; width: 100%; }
+.t2-fgift-art img { display: block; width: 100%; height: 170px; object-fit: contain; }
+.t2-fgift-number {
+  position: absolute; top: 8px; inset-inline-end: 10px; padding: 5px 12px; border-radius: 12px; border: 1px solid #f2c14e;
+  background: #14161a; color: #f2c14e; font-family: Unbounded, system-ui, sans-serif; font-weight: 800; font-size: 18px;
+}
+.t2-fgift-body { display: flex; flex-direction: column; gap: 12px; padding: 10px 20px 20px; }
+.t2-fgift-text { margin: 0; font-size: 14px; line-height: 1.6; color: var(--t2-muted); text-align: center; }
+.t2-fgift-colours { display: flex; flex-direction: column; gap: 6px; }
+.t2-fgift-label { font-size: 13px; font-weight: 600; }
+.t2-fgift-swatches { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.t2-fgift-swatch {
+  width: 44px; height: 44px; padding: 3px; border-radius: 14px; border: 2px solid var(--t2-line);
+  background: var(--t2-card-deep, var(--t2-bg)); cursor: pointer;
+}
+.t2-fgift-swatch img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.t2-fgift-swatch.on { border-color: #f05a28; }
+.t2-fgift-cta {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border: 0; border-radius: 16px;
+  background: #f05a28; color: #14161a; font: inherit; font-size: 17px; font-weight: 700;
+}
+.t2-fgift-cta:disabled { opacity: 0.6; }
+.t2-fgift-later {
+  min-height: 44px; border-radius: 14px; border: 1px solid var(--t2-line); background: transparent; color: var(--t2-text); font: inherit; font-size: 15px;
+}
 .t2-store-check {
   position: absolute;
   top: -8px;
