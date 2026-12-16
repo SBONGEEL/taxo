@@ -45,6 +45,7 @@ from app.models.ride import Ride
 from app.models.taxo_card import CardDenomination, TaxoCard
 from app.models.user import User
 from app.services import audit, settings_service, stats, test_accounts
+from app.core.currency import round_to_currency
 from app.services.pricing import currency_for_country
 
 ROLES = ("rider", "captain")
@@ -224,9 +225,11 @@ async def fund_for(session: AsyncSession, country: CountryCode, now: datetime | 
     prev_start, prev_end = await month_window(session, country, now, back=1)
     start, end = await month_window(session, country, now)
     income = await revenue(session, country, prev_start, prev_end)
-    by_percent = (income * setting.fund_percent / Decimal(100)).quantize(Decimal("0.001"))
+    currency = currency_for_country(country)
+    # **خطوةُ المال من بيتها** (`core/currency.round_to_currency`) — خاناتُ عملة الدولة لا ثلاثٌ مكتوبةٌ هنا
+    by_percent = round_to_currency(income * setting.fund_percent / Decimal(100), currency)
     total = max(by_percent, setting.launch_budget)
-    rider = (total * setting.rider_share_percent / Decimal(100)).quantize(Decimal("0.001"))
+    rider = round_to_currency(total * setting.rider_share_percent / Decimal(100), currency)
     return Fund(revenue=income, total=total, share={"rider": rider, "captain": total - rider}, spent=await spent(session, country, start, end))
 
 

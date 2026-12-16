@@ -152,6 +152,19 @@ def test_every_multi_door_computed_payload_is_classified() -> None:
 
 #: التصنيفُ بعلّته — والعلّةُ نصٌّ يُقرأ لا مجرّد وجودٍ في قائمة.
 CLASSIFIED: dict[str, str] = {
+    # ✅ بانٍ واحد — نقاطُ الهدايا (أمرُ المالك ١٦/١٢ السادس)
+    "app__schemas__gift_points__SettingsOut": (
+        "بانٍ واحد: `routers.admin_gift_points._settings_out` يخدم بابَي القراءة والحفظ، ويقرأ الصفَّ بعد الكتابة — **و`points_per_unit` عمودٌ "
+        "مخزَّن** فارغُه «لم تُضبط النسبةُ بعد» لا حسابٌ يُترك."
+    ),
+    "AdminProductOut": (
+        "بانٍ واحد: `routers.admin_gift_points._product_out` لأبواب القائمة والإضافة والتعديل؛ و`description` و`min_captain_rating` "
+        "و`denomination_id` أعمدةٌ مخزَّنةٌ فارغُها اختيارٌ لا حسابٌ يُترك."
+    ),
+    "OrderOut": (
+        "بانٍ واحد: `routers.gift_points._order_out` لأبواب الاستبدال والقائمة؛ و`card_amount` و`card_serial` يُملآن من صفِّ البطاقة نفسِه "
+        "حين للطلب بطاقة، وفارغان للهدية العينيّة في البابين معاً."
+    ),
     # ✅ بانٍ واحد — تفضيلاتُ الرحلة في اللوحة (أمرُ المالك ٢٠٢٦-١٢-١٣، SPEC §١٦٦)
     "AdminTripPreferenceOut": (
         "بانٍ واحد: `routers.trip_preferences._admin_view` يخدم بابَي القراءة والحفظ (`GET`/`PUT /admin/settings/trip-preferences`)، "

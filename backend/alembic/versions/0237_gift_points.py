@@ -62,7 +62,8 @@ def _ts() -> list[sa.Column]:
 
 
 def _id() -> sa.Column:
-    return sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, server_default=sa.text("gen_random_uuid()"))
+    # **بلا افتراضٍ في القاعدة** كـ`UUIDMixin` (المعرّفُ من التطبيق) — والبذرةُ أدناه تكتب `gen_random_uuid()` صراحةً
+    return sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True)
 
 
 def upgrade() -> None:
@@ -229,8 +230,8 @@ def upgrade() -> None:
     # ── إعداداتُ الدول الثلاث بقيم الخطّة؛ **ونسبةُ الأردن ٧٥٠ نقطةً للدينار** (تعديلُ المالك)، والباقيتان من اللوحة
     op.execute(
         """
-        INSERT INTO gift_points_settings (country_code, points_per_unit)
-        SELECT c::country_code, CASE WHEN c = 'JO' THEN 750 END
+        INSERT INTO gift_points_settings (id, country_code, points_per_unit)
+        SELECT gen_random_uuid(), c::country_code, CASE WHEN c = 'JO' THEN 750 END
         FROM unnest(ARRAY['JO', 'LY', 'DZ']) AS c
         WHERE NOT EXISTS (SELECT 1 FROM gift_points_settings s WHERE s.country_code = c::country_code)
         """
@@ -239,8 +240,8 @@ def upgrade() -> None:
         op.execute(
             sa.text(
                 """
-                INSERT INTO gift_categories (country_code, name, audience, sort, slug)
-                SELECT c::country_code, :name, :audience, :sort, :slug
+                INSERT INTO gift_categories (id, country_code, name, audience, sort, slug)
+                SELECT gen_random_uuid(), c::country_code, :name, :audience, :sort, :slug
                 FROM unnest(ARRAY['JO', 'LY', 'DZ']) AS c
                 WHERE NOT EXISTS (SELECT 1 FROM gift_categories g WHERE g.country_code = c::country_code AND g.slug = :slug)
                 """
@@ -250,9 +251,9 @@ def upgrade() -> None:
         op.execute(
             sa.text(
                 """
-                INSERT INTO gift_products (country_code, category_id, name, points, cost_value, monthly_quantity, audience,
+                INSERT INTO gift_products (id, country_code, category_id, name, points, cost_value, monthly_quantity, audience,
                                            min_captain_rating, sort)
-                SELECT 'JO', g.id, :name, :points, CAST(:cost AS NUMERIC(12, 3)), 0, :audience,
+                SELECT gen_random_uuid(), 'JO', g.id, :name, :points, CAST(:cost AS NUMERIC(12, 3)), 0, :audience,
                        CAST(:rating AS NUMERIC(3, 2)), :sort
                 FROM gift_categories g
                 WHERE g.country_code = 'JO' AND g.slug = :slug
