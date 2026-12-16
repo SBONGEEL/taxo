@@ -14,6 +14,7 @@ import { useNavigate } from "react-router-dom";
 
 import { claimFounderCar, getFounderCar } from "@/api/endpoints";
 import type { FounderCar } from "@/api/types";
+import { useBackLayer } from "@/lib/back-layers";
 import { tr } from "@/lib/i18n";
 import { skinAssetUrl } from "@/lib/skins";
 import { digits } from "@/lib/utils";
@@ -54,12 +55,6 @@ export function FounderGiftCard({ calm }: { calm: boolean }) {
     };
   }, []);
 
-  if (!calm || hidden || !car || !car.available || car.colours.length === 0) return null;
-  if (car.claimed_skin_id && !claimed) return null;
-
-  const colour = car.colours.find((item) => item.skin_id === picked) ?? car.colours[0];
-  const number = car.number === null ? tr("تجربة") : `#${digits(String(car.number).padStart(3, "0"))}`;
-
   const later = () => {
     try {
       sessionStorage.setItem(LATER_KEY, "1");
@@ -68,6 +63,15 @@ export function FounderGiftCard({ calm }: { calm: boolean }) {
     }
     setHidden(true);
   };
+
+  const open = calm && !hidden && !!car && car.available && car.colours.length > 0 && !(car.claimed_skin_id && !claimed);
+  // **زرُّ الرجوع يغلقها كـ«لاحقاً»** — لا طبقةَ يبقى الكابتنُ حبيسَها
+  useBackLayer(open, later);
+
+  if (!open || !car) return null;
+
+  const colour = car.colours.find((item) => item.skin_id === picked) ?? car.colours[0];
+  const number = car.number === null ? tr("تجربة") : `#${digits(String(car.number).padStart(3, "0"))}`;
 
   const claim = async () => {
     if (!colour || busy) return;

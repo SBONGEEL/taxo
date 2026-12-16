@@ -401,4 +401,13 @@ CLASSIFIED: dict[str, str] = {
         "من صفِّ `pricing_rules` كلِّه: الأبوابُ الثلاثة (`GET`/`POST /admin/settings/pricing` و`PATCH …/{rule_id}`) تبنيه "
         "بـ`PricingRuleOut.model_validate(rule)` وحدَه — **و`night_*` أعمدةٌ مخزَّنة** (الترحيلة 0230) فارغُها «سعرُ النهار»، لا حقولٌ تُحسب."
     ),
+    # ✅ بانٍ واحد — «متجر المركبات» وقسمُ «التأثيرات» (أمرا المالك ١٦/١٢)
+    "AdminSkinOut": (
+        "بانٍ واحد: `admin_vehicle_skins._rows` يخدم القائمةَ والإنشاءَ والتعديلَ ورفعَي الرسم — كلُّ بابٍ يبني الكتالوجَ كلَّه ثمّ يأخذ صفَّه "
+        "منه. **و`collection_tier` و`map_effect` و`perk` و`badge` و`kind` أعمدةٌ مخزَّنة** (0234/0235) فارغُها «سيارةٌ قديمة» أو «بلا تأثير»."
+    ),
+    "FounderCarOut": (
+        "بانٍ واحد: `vehicle_skins.founder_car_for` يخدم `GET /vehicle-skins/founder-car` و`POST …/claim` — **وفراغُ `number` "
+        "و`claimed_skin_id` حال**: كابتنٌ ليس مؤسِّساً، أو مؤسِّسٌ لم يطلب سيارتَه بعد."
+    ),
 }
