@@ -78,7 +78,8 @@ async def global_search(
     users = (
         await session.scalars(
             select(User)
-            .where(admin_search.person_clause(term))
+            # **حساباتُ التجربة خارج البحث العامّ** (أمرُ المالك ٢٠٢٦-١٢-١٦، ٣ب) — تُرى بمرشّحها في قائمتها وحدَه
+            .where(admin_search.person_clause(term), User.is_test.is_(False))
             .order_by(User.created_at.desc())
             .limit(PER_KIND)
         )
@@ -93,7 +94,7 @@ async def global_search(
         await session.execute(
             select(Driver, User)
             .join(User, Driver.user_id == User.id)
-            .where(admin_search.person_clause(term))
+            .where(admin_search.person_clause(term), User.is_test.is_(False))
             .order_by(Driver.created_at.desc())
             .limit(PER_KIND)
         )
@@ -132,6 +133,7 @@ async def global_search(
             select(WalletTopupRequest, owner_alias)
             .join(owner_alias, WalletTopupRequest.owner_id == owner_alias.id)
             .where(
+                owner_alias.is_test.is_(False),
                 or_(
                     admin_search.user_clause(term, WalletTopupRequest.owner_id),
                     admin_search.text_clause(term, WalletTopupRequest.reference),

@@ -240,7 +240,7 @@ export function WalletT2Screen() {
           <span className="t2-balance-cur">{currencyLabel(wallet?.currency)}</span>
         </div>
         {walletEnabled ? (
-          <div className="t2-balance-actions">
+          <div className="t2-balance-actions has-tiles">
             {/* **لا زرَّ شحنٍ بلا قناةِ شحن** (أمرُ المالك ٢٠٢٦-١١-١٧، ليبيا): الورقةُ كانت تُفتح بحقل مبلغٍ ولا قناةَ تحته */}
             {cardEnabled || cliqEnabled || payRequests || whopTopup || cryptoTopup ? (
               <button type="button" className="t2-btn ember" onClick={() => setTopupOpen(true)}>
@@ -248,37 +248,42 @@ export function WalletT2Screen() {
                 {tr("شحن الرصيد")}
               </button>
             ) : null}
-            {taxoCards ? (
-              <button type="button" className="t2-btn ghost" onClick={() => navigate("/wallet/card")}>
-                <Icon name="confirmation_number" />
-                {tr("شحن ببطاقة TAXO")}
-              </button>
-            ) : null}
-            {loyaltyEnabled ? (
-              <button type="button" className="t2-btn ghost" onClick={() => navigate("/loyalty")}>
-                <Icon name="diamond" />
-                {tr("نقاطي")}
-              </button>
-            ) : null}
-            <RiderOffersButton />
-            {plansEnabled ? (
-              <button type="button" className="t2-btn ghost" onClick={() => navigate("/plans")}>
-                <Icon name="card_membership" />
-                {tr("اشتراكي")}
-              </button>
-            ) : null}
-            {packagesShown ? (
-              <button type="button" className="t2-btn ghost" onClick={() => navigate("/packages")}>
-                <Icon name="confirmation_number" />
-                {tr("باقاتي")}
-              </button>
-            ) : null}
-            {transferEnabled ? (
-              <button type="button" className="t2-btn ghost" onClick={() => navigate("/wallet/transfer")}>
-                <Icon name="sync_alt" />
-                {tr("تحويل لصديق")}
-              </button>
-            ) : null}
+            {/* **الأزرارُ الأخرى شبكةُ مربّعاتٍ متساوية** (أمرُ المالك ١٦/١٢، ١، لوحةُ https://claude.ai/artifact/14U3b5XwESjByPmdixbwbQ):
+                كانت صفّاً واحداً لا يلتفّ فخرج «شحن ببطاقة TAXO» عن البطاقة وتداخل مع الرصيد وانكسر ثلاثةَ أسطر. **ولكلِّ زرٍّ أيقونتُه**
+                (كانت بطاقةُ TAXO وباقاتي وعروضي بأيقونةٍ واحدة). وكلُّ زرٍّ بشرطه كما كان حرفاً */}
+            <div className="t2-balance-tiles">
+              {taxoCards ? (
+                <button type="button" className="t2-btn ghost" onClick={() => navigate("/wallet/card")}>
+                  <Icon name="qr_code_scanner" />
+                  <span>{tr("شحن ببطاقة TAXO")}</span>
+                </button>
+              ) : null}
+              {loyaltyEnabled ? (
+                <button type="button" className="t2-btn ghost" onClick={() => navigate("/loyalty")}>
+                  <Icon name="diamond" />
+                  <span>{tr("نقاطي")}</span>
+                </button>
+              ) : null}
+              <RiderOffersButton />
+              {plansEnabled ? (
+                <button type="button" className="t2-btn ghost" onClick={() => navigate("/plans")}>
+                  <Icon name="card_membership" />
+                  <span>{tr("اشتراكي")}</span>
+                </button>
+              ) : null}
+              {packagesShown ? (
+                <button type="button" className="t2-btn ghost" onClick={() => navigate("/packages")}>
+                  <Icon name="inventory_2" />
+                  <span>{tr("باقاتي")}</span>
+                </button>
+              ) : null}
+              {transferEnabled ? (
+                <button type="button" className="t2-btn ghost" onClick={() => navigate("/wallet/transfer")}>
+                  <Icon name="sync_alt" />
+                  <span>{tr("تحويل لصديق")}</span>
+                </button>
+              ) : null}
+            </div>
           </div>
         ) : (
           <p className="t2-balance-note">{tr("المحفظة غير مفعّلة في بلدك حالياً — رصيدك محفوظ ويظهر هنا.")}</p>

@@ -59,6 +59,7 @@ import { FormErrors, useFormError } from "@/lib/form-errors";
 import { currencyLabel, moment, day } from "@/lib/format";
 import { NO_RESULTS, useSearch } from "@/lib/search";
 import { useSession } from "@/lib/session";
+import { useActsAsOwner } from "@/lib/permissions";
 import { WALLET_TX_LABEL } from "@/lib/labels";
 import { OPEN_PROFILE_LABEL } from "@/components/profile/OpenProfile";
 import { CityEditor } from "@/components/profile/CityEditor";
@@ -70,7 +71,7 @@ import { digits, cn } from "@/lib/utils";
  * حقيقيةً بقيمةٍ مخترعة — وهي بصمةُ الاتحاد المنسوخ ثم المزيد عليه. وإعفاءٌ
  * بالاسم كان سيُطفئ الحارسَ عن كل اتحادٍ يُسمّى `Filter` بعدها.
  */
-type RiderFilter = "only_active" | "only_blocked" | "only_unverified";
+type RiderFilter = "only_active" | "only_blocked" | "only_unverified" | "only_test";
 
 // **من `lib/labels.ts`** — و**بمرآةِ التعداد لا `Record<string, string>`**:
 // الشكلُ الفضفاضُ كان يمرّر نوعاً جديداً بلا ترجمةٍ فيُعرض خاماً في كشفٍ ماليّ
@@ -81,6 +82,7 @@ const COLUMNS = "1.6fr 1.2fr 1fr 1fr 1fr";
 export function RidersScreen() {
   const { country } = useCountry();
   const { isAdmin } = useSession();
+  const actsAsOwner = useActsAsOwner();
 
   const [filter, setFilter] = useState<RiderFilter | "all">("all");
   const search = useSearch();
@@ -146,6 +148,7 @@ export function RidersScreen() {
               ? false
               : undefined,
         phone_verified: filter === "only_unverified" ? false : undefined,
+        test_only: filter === "only_test" ? true : undefined,
         q: search.term,
       }),
     );
@@ -172,6 +175,8 @@ export function RidersScreen() {
           { key: "only_active", label: "نشطون" },
           { key: "only_blocked", label: "محظورون" },
           { key: "only_unverified", label: "رقمٌ غير مُثبت" },
+          // **حساباتُ التجربة بمرشّحها المنفصل وحدَه** (أمرُ المالك ١٦/١٢، ٣ب) — لصاحب كلِّ الصلاحيّات؛ والقوائمُ الأخرى بلاها
+          ...(actsAsOwner ? [{ key: "only_test" as const, label: "حسابات التجربة" }] : []),
         ]}
       />
 

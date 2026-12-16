@@ -135,11 +135,22 @@ async def list_users(
     ),
     is_blocked: bool | None = None,
     q: str | None = Query(default=None, max_length=120, description="اسمٌ أو رقم"),
+    include_test: bool = Query(default=False, description="مع حسابات التجربة — للمالك ونظيره الكامل وحدَهما"),
+    test_only: bool = Query(default=False, description="حساباتُ التجربة وحدَها — مرشّحُها المنفصل، للمالك ونظيره الكامل"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> list[UserOut]:
-    """قائمة الحسابات بوسم التحقق — و`UserOut.phone_verified` هو الوسم."""
+    """قائمة الحسابات بوسم التحقق — و`UserOut.phone_verified` هو الوسم.
+
+    **وحساباتُ التجربة خارجها** (أمرُ المالك ٢٠٢٦-١٢-١٦، ٣ب): حساباتُ الحمل (٧٠١ راكب) وحسابا التجربة لا تظهر في قائمةٍ عاديّة —
+    **تبقى في القاعدة**، وتُرى بمرشّح «حسابات التجربة» (`test_only`) للمالك ونظيره الكامل كما في قائمة الكباتن (`_filtered`)؛
+    وطلبُ غيرهما يُتجاهل فيرى القائمةَ العاديّة."""
     stmt = select(User).order_by(User.created_at.desc())
+    sees_tests = (include_test or test_only) and await permissions_service.acts_as_owner(session, _reader)
+    if not sees_tests:
+        stmt = stmt.where(User.is_test.is_(False))
+    elif test_only:
+        stmt = stmt.where(User.is_test.is_(True))
     if role is not None:
         # **مَن يملك الدور** لا مَن دورُه الأساسيُّ هو (نموذجُ الأدوار)
         stmt = stmt.where(has_role_clause(role))

@@ -141,6 +141,8 @@ async def get_my_subscription(
         # **مبنيّةٌ سلفاً بخصمها** — ولا يُعاد تحويلُها هنا فيُمحى الخصم
         plans=plans,
         ambassador=bool(current is not None and current.is_permanent),
+        # **ما يجمّده الشراءُ بلا عرض** — البابُ نفسُه الذي يقرؤه `subscriptions._create` (أمرُ المالك ١٦/١٢، ٢)
+        commission_percent=await settings_service.commission_percent_for(session, user.country_code),
     )
 
 

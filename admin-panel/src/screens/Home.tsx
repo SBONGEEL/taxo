@@ -13,7 +13,7 @@
  * واختصارٍ وبندِ انتباهٍ يمرّ بـ`useNavAccess` — الشرطُ نفسُه الذي يرسم القائمة (البند ٣-ج).
  */
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
 import { getOtpChannels, getOverview, listEmergencies, listErrorGroups } from "@/api/endpoints";
@@ -133,6 +133,10 @@ export function HomeScreen() {
     : [];
 
   const shortcuts = SHORTCUTS.filter((item) => can(item.to));
+  /** **أرقامُ اليوم والوصولُ السريع في الرئيسيّة وحدَها** (أمرُ المالك ١٦/١٢، ٣أ): كان كلُّ زرٍّ في الشريط يُبقيهما فوق صفحته فتأتي
+   *  في آخرها بعد تمريرٍ طويل. **فيُرسمان مع الزرّ الأوّل (الافتراضيّ) وحدَه** — والشريطُ نفسُه (`Topics`) وأقسامُه كما هي. */
+  const [params] = useSearchParams();
+  const onFirstTopic = (params.get("topic") ?? "0") === "0";
 
   return (
     <Shell title="الرئيسيّة" subtitle="ما يجري الآن، وما ينتظرك، والطريقُ إلى كلِّ شيء">
@@ -145,41 +149,11 @@ export function HomeScreen() {
         )
       ) : (
         <>
-          <div className="ad-home-kpis" data-testid="home-kpis">
-            {cards.map((card) => (
-              <button
-                key={card.label}
-                type="button"
-                className={card.bad ? "ad-home-kpi bad" : "ad-home-kpi"}
-                onClick={() => navigate(card.to)}
-              >
-                <span className="ad-home-kpi-label">{card.label}</span>
-                <span className="ad-home-kpi-value">{card.value}</span>
-                {card.hint ? <span className="ad-home-kpi-hint">{card.hint}</span> : null}
-              </button>
-            ))}
-          </div>
-
-          <HomeLiveMap />
-
-          {shortcuts.length ? (
-            <nav className="ad-home-shortcuts" aria-label="اختصارات" data-testid="home-shortcuts">
-              {shortcuts.map((item) => (
-                <Link key={item.label} to={item.to} className="ad-home-shortcut">
-                  <Icon name={item.icon} />
-                  <span>{item.label}</span>
-                </Link>
-              ))}
-            </nav>
-          ) : null}
-
-          {/* **«إرسال إشعار»** (أمرُ ٠٨/١٢ الثالث/٣) — لمن يرى الحملات وحدَه، والبابُ بابُها */}
-          {can("/campaigns") ? <QuickNotifyCard /> : null}
-
-          {/* **موعدُ دفع الخادم** (أمرُ المالك ١٥/١٢ الثاني، ٦) — للمالك وحدَه، تُخفي نفسَها لغيره */}
-          <ServerBillingCard />
-
-          <section className="ad-home-box" aria-labelledby="home-attention" data-testid="home-attention">
+          {/* **الأهمُّ أوّلاً** (أمرُ المالك ١٥/١٢، لوحةُ https://claude.ai/artifact/CNo3CSUa2zfMAMriLjaRPq): «يحتاج انتباهي» ⇐ موعدُ دفع الخادم
+              (للمالك وحدَه) ⇐ أرقامُ اليوم ⇐ الوصولُ السريع ⇐ الخريطةُ الحيّة ⇐ الأعطال. **تغيّر الترتيبُ وحدَه**: كلُّ قسمٍ بصلاحيّته كما كان
+              (`can(...)`)، والأرقامُ من الحساب نفسِه. */}
+          {/* **أيقونةُ كلِّ زرٍّ في الشريط** (موافقةُ المالك ١٦/١٢، ١) — `data-topic-icon` على القسم، يقرؤها `Topics`؛ وأقسامٌ بلاها (إعداداتُ المشرف) كما هي */}
+          <section className="ad-home-box attention" aria-labelledby="home-attention" data-testid="home-attention" data-topic-icon="pending_actions">
             <h2 id="home-attention" className="ad-home-box-title">
               يحتاج انتباهي
             </h2>
@@ -200,6 +174,46 @@ export function HomeScreen() {
             )}
           </section>
 
+          {/* **موعدُ دفع الخادم** (أمرُ المالك ١٥/١٢ الثاني، ٦) — للمالك وحدَه، تُخفي نفسَها لغيره */}
+          <ServerBillingCard />
+
+          {onFirstTopic ? (
+          <>
+          {cards.length ? <h2 className="ad-home-sec">أرقامُ اليوم</h2> : null}
+          <div className="ad-home-kpis" data-testid="home-kpis">
+            {cards.map((card) => (
+              <button
+                key={card.label}
+                type="button"
+                className={card.bad ? "ad-home-kpi bad" : "ad-home-kpi"}
+                onClick={() => navigate(card.to)}
+              >
+                <span className="ad-home-kpi-label">{card.label}</span>
+                <span className="ad-home-kpi-value">{card.value}</span>
+                {card.hint ? <span className="ad-home-kpi-hint">{card.hint}</span> : null}
+              </button>
+            ))}
+          </div>
+
+          {shortcuts.length || can("/campaigns") ? <h2 className="ad-home-sec">الوصولُ السريع</h2> : null}
+          {shortcuts.length ? (
+            <nav className="ad-home-shortcuts" aria-label="اختصارات" data-testid="home-shortcuts">
+              {shortcuts.map((item) => (
+                <Link key={item.label} to={item.to} className="ad-home-shortcut">
+                  <Icon name={item.icon} />
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+          </>
+          ) : null}
+
+          {/* **«إرسال إشعار»** (أمرُ ٠٨/١٢ الثالث/٣) — لمن يرى الحملات وحدَه، والبابُ بابُها */}
+          {can("/campaigns") ? <QuickNotifyCard /> : null}
+
+          <HomeLiveMap />
+
           {can("/errors") ? <ErrorsCard /> : null}
         </>
       )}
@@ -217,7 +231,7 @@ function ErrorsCard() {
   }, []);
   if (rows === null) return null;
   return (
-    <section className="ad-home-box ad-home-errors" aria-labelledby="home-errors" data-testid="home-errors">
+    <section className="ad-home-box ad-home-errors" aria-labelledby="home-errors" data-testid="home-errors" data-topic-icon="bug_report">
       <h2 id="home-errors" className="ad-home-box-title">
         الأعطال المفتوحة — آخر 7 أيّام
       </h2>
@@ -249,7 +263,7 @@ function HomeLiveMap() {
   const [selected, setSelected] = useState<LiveSelection | null>(null);
   if (!allowed) return null;
   return (
-    <section className="ad-home-box ad-home-live" aria-labelledby="home-live">
+    <section className="ad-home-box ad-home-live" aria-labelledby="home-live" data-topic-icon="map">
       <h2 id="home-live" className="ad-home-box-title">
         الخريطة الحيّة
       </h2>

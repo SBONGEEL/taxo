@@ -160,6 +160,9 @@ class MySubscriptionOut(BaseModel):
     wallet_balance: Decimal | None = None
     #: **عملةُ الرصيد** — فالصياغةُ على السلك (`money_wire`) تقرؤها: «1000» للجزائريّ لا «1000.000»
     currency: str | None = None
+    #: **عمولةُ الرحلة لمن يشترك** (أمرُ المالك ٢٠٢٦-١٢-١٦، ٢ — بطاقةُ الاشتراك في الرئيسيّة): النسبةُ التي يجمّدها الشراءُ بلا عرض
+    #: (`settings_service.commission_percent_for` — إعدادُ الدولة، وصفرٌ والعمولةُ مطفأة). **قراءةٌ تُعرض لا تُحسب في الواجهة.**
+    commission_percent: Decimal | None = None
 
 
 class SubscriptionCliqPurchase(BaseModel):

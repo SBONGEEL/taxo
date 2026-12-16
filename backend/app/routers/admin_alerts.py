@@ -19,7 +19,7 @@ from app.core.deps import DbSession, StaffUser
 from app.core.exceptions import NotFound, PermissionDenied
 from app.models.user import User
 from app.models.admin_alert import AdminAlert
-from app.models.enums import CountryCode
+from app.models.enums import CountryCode, UserRole
 from app.schemas.admin_alerts import (
     AlertCatalogOut,
     AlertKindOut,
@@ -147,10 +147,17 @@ async def write_settings(payload: AlertSettingsBody, user: ActivityAlertsReceive
 
 
 @router.get("/samples", response_model=list[AlertSampleOut])
-async def samples(_user: ActivityAlertsReceiver, country_code: CountryCode = CountryCode.JO) -> list[AlertSampleOut]:
-    """**صفحةُ المعاينة**: سطرُ كلِّ نوعٍ كما يصل الهاتفَ حرفاً — **من `tray_text` نفسِها** لا نسخةٌ في اللوحة. ومعها صفُّ جمعٍ لكلِّ نوع."""
+async def samples(
+    user: ActivityAlertsReceiver, session: DbSession, country_code: CountryCode = CountryCode.JO
+) -> list[AlertSampleOut]:
+    """**صفحةُ المعاينة**: سطرُ كلِّ نوعٍ كما يصل الهاتفَ حرفاً — **من `tray_text` نفسِها** لا نسخةٌ في اللوحة. ومعها صفُّ جمعٍ لكلِّ نوع.
+
+    **وما للمالك بدوره لا يُعرض لغيره** (أمرُ المالك ١٦/١٢، ٣أ: «دفع الخادم» لا يراه مشرفٌ آخر ولو كانت صلاحيّاتُه كاملة)."""
+    hidden = frozenset() if user.has_role(UserRole.OWNER) else admin_alerts.OWNER_ONLY_KINDS
     found: list[AlertSampleOut] = []
     for spec in admin_alerts.CATALOG.values():
+        if spec.kind in hidden:
+            continue
         for count in (1, 12):
             title, body = admin_alerts.tray_text(admin_alerts.sample_alert(spec.kind, country_code, count=count))
             found.append(

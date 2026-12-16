@@ -35,6 +35,7 @@ import {
 } from "@/screens/Subscription";
 
 import { countDays, countHours } from "./count";
+import { useFreeUntil } from "./SubscriptionCardT2";
 
 import "@/taxo2";
 import { Icon } from "@/taxo2";
@@ -114,6 +115,7 @@ export function SubscriptionT2Screen() {
   const s = useSubscriptionScreen();
   // **«سفير TAXO»**: اشتراكٌ دائم — لا عدّادَ ولا خططَ ولا تجديد (SPEC §١١١-د/٤)
   const ambassador = s.subscription?.ambassador === true;
+  const freeUntil = useFreeUntil();
   const navigate = useNavigate();
   const { profile } = useDriver();
   // **نظامُ الدفع الجديد** (SPEC §٧٣-هـ) — خيارٌ في ورقة التأكيد حيث مفتاحُه مشتعلٌ وحدَه
@@ -254,6 +256,14 @@ export function SubscriptionT2Screen() {
                 </div>
               ) : null}
               <div className="t2-sub-now-end">{endsLine(until)}</div>
+              {/* **معلومةُ الفترة المجّانيّة لا تضيع** (أمرُ المالك ١٦/١٢، ٢) — كانت في لافتة الرئيسيّة التي أُزيلت */}
+              {freeUntil ? (
+                <div className="t2-sub-now-end" data-testid="sub-free-until">
+                  {tr("فترتك المجّانية حتى {0}", {
+                    0: digits(new Date(freeUntil).toLocaleDateString(DISPLAY_LOCALE)),
+                  })}
+                </div>
+              ) : null}
             </>
           ) : (
             <div className="t2-sub-now-left muted">{copy.body}</div>

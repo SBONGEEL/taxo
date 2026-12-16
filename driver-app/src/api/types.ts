@@ -901,6 +901,8 @@ export interface MySubscription {
   wallet_balance?: string | null;
   /** عملةُ الرصيد — تقرؤها صياغةُ السلك («1000» للجزائريّ) */
   currency?: string | null;
+  /** **عمولةُ الرحلة لمن يشترك** — إعدادُ الدولة كما يجمّده الشراء (أمرُ المالك ١٦/١٢، ٢)؛ صفرٌ والعمولةُ مطفأة. للعرض وحدَه */
+  commission_percent?: string | null;
 }
 
 /** **المسارُ الذي سارته الرحلة** (`GET /rides/{id}/route`، §٦٢-ج/١١) — `[lng, lat]` كـ`route-line`، **وفارغٌ حين صمت بثُّك**

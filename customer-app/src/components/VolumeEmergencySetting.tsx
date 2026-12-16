@@ -14,7 +14,13 @@ import {
 } from "@/lib/volume-emergency";
 import { Icon, Switch } from "@/taxo2";
 
-export function VolumeEmergencySetting({ country }: { country: CountryCode | undefined }) {
+/** **أيُرسم؟** — الشرطُ نفسُه الذي يُخفي الإعدادَ، فتعرف الشاشةُ أتُظهر مجموعتَه (ترتيبُ الإعدادات، أمرُ المالك ١٥/١٢) */
+export function useVolumeEmergencyShown(country: CountryCode | undefined): boolean {
+  return useFeature(country, "volume_emergency") && Capacitor.isNativePlatform();
+}
+
+/** `bare`: الصفوفُ وحدَها بلا عنوانِ مجموعتها — تضعها شاشةُ الإعدادات في «الرحلة والأمان» (أمرُ المالك ١٥/١٢)؛ والمنطقُ هو هو */
+export function VolumeEmergencySetting({ country, bare = false }: { country: CountryCode | undefined; bare?: boolean }) {
   const on = useFeature(country, "volume_emergency");
   const [enabled, setEnabled] = useState(volumeEmergencyChosen);
   const [contact, setContact] = useState(() => volumeEmergencyContact() ?? "");
@@ -33,10 +39,8 @@ export function VolumeEmergencySetting({ country }: { country: CountryCode | und
     setEnabled(next);
   };
 
-  return (
-    <section>
-      <div className="t2-group">{tr("الأمان")}</div>
-      <div className="t2-list t2-sgroup">
+  const rows = (
+      <>
         <button
           type="button"
           role="switch"
@@ -88,7 +92,13 @@ export function VolumeEmergencySetting({ country }: { country: CountryCode | und
             </span>
           </div>
         ) : null}
-      </div>
+      </>
+  );
+  if (bare) return rows;
+  return (
+    <section>
+      <div className="t2-group">{tr("الأمان")}</div>
+      <div className="t2-list t2-sgroup">{rows}</div>
     </section>
   );
 }

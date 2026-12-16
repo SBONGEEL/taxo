@@ -109,6 +109,7 @@ import { Icon, Wordmark } from "@/taxo2";
 import { YourCarT2 } from "@/screens/t2/YourCarT2";
 import { CommitmentCardT2, useCommitment } from "@/screens/t2/CommitmentT2";
 import { LaunchCampaignT2 } from "@/screens/t2/LaunchT2";
+import { SubscriptionCardT2 } from "@/screens/t2/SubscriptionCardT2";
 import { RoadReportButton } from "@/components/map/RoadReportButton";
 
 import { countBookings, countCommutes, countRides, hoursClock } from "./count";
@@ -657,7 +658,9 @@ export function HomeT2Screen() {
         />
       ) : null}
 
-      {/* **حملةُ الإطلاق ونقاطُ الالتزام** (§١١٤-ب/ج) — تحت «سيارتك» وفوق الخدمات؛ ومطفأتين لا شيء */}
+      {/* **بطاقةُ الاشتراك مكانَ لافتة «سجّل قبل الإطلاق»** (أمرُ المالك ١٦/١٢، ٢) — تحت «سيارتك» وفوق الخدمات؛ والبطاقةُ كلُّها تفتح الخطط.
+          ونافذةُ «شريك الإطلاق» باقيةٌ (`LaunchCampaignT2` بلا لافتة)، ونقاطُ الالتزام كما هي */}
+      {mode === "home" ? <SubscriptionCardT2 subscription={subscription} onOpen={() => navigate("/subscription")} /> : null}
       {mode === "home" ? <LaunchCampaignT2 /> : null}
       {mode === "home" ? <CommitmentCardT2 data={commitment} onChanged={reloadCommitment} /> : null}
 

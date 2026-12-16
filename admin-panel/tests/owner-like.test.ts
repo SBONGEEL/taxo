@@ -14,6 +14,9 @@ const ROLE_CHECK = /\b(?:user|me|session\.user)\?\.roles\?\.includes\("owner"\)/
 const ALLOWED: Record<string, number> = {
   "lib/permissions.tsx": 1,
   "components/Shell.tsx": 2,
+  // **«دفع الخادم» للمالك بدوره وحدَه** (أمرُ المالك ٢٠٢٦-١٢-١٦، ٣أ: «لا يراه أي مشرف آخر حتى لو كانت صلاحياته كاملة») — الاستثناءُ
+  // الوحيدُ من «النظيرُ يرى ما يراه المالك»، والبابُ في الخلفيّة يرفض النظيرَ أيضاً (`OnlyOwner`، وتحرسه `test_full_staff_parity`)
+  "components/ServerBillingCard.tsx": 1,
 };
 
 function files(dir: string): string[] {

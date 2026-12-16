@@ -334,6 +334,12 @@ export function SettingsT2Screen() {
             </span>
           </div>
         ) : null}
+      </Group>
+
+      {/* **ترتيبُ الإعدادات** (أمرُ المالك ١٥/١٢، لوحةُ https://claude.ai/artifact/CNo3CSUa2zfMAMriLjaRPq): ما يخصّ العملَ أوّلاً — الاستقبال،
+          فتنبيهُ الطلب، فالملاحة، فالفقاعة — ثمّ «التطبيق» المزدحمة مقسومةً بأسماءٍ واضحةٍ كالراكب. **لا بندَ حُذف ولا أُخفي، والمنطقُ هو هو** —
+          تغيّر مكانُ الصفّ وحدَه (الجردُ: design/OWNER-2026-12-15-SETTINGS-ADMIN-HOME-ORDER.md). */}
+      <Group label={tr("تنبيه الطلب الوارد")}>
         {/* **نغمةُ الطلب لا يُسكتها المفتاحُ العام** (قرارُ المالك §9.2) — ولذلك تسكن مع استقبال الطلبات.
             **ومع «نغمة الإشعارات» يرنّ الطلبُ دائماً** (ج/١/٤): يُختار صوتُه ولا يُسكت، فمفتاحُ إسكاته يُخفى */}
         {tonesOn ? (
@@ -423,35 +429,49 @@ export function SettingsT2Screen() {
       {/* **الفقاعة** (أمرُ المالك ٢٠/١١ الرابع، SPEC §١١٠) — تظهر بمفاتيحها وحدَها */}
       <BubbleSettingsT2 country={profile?.user.country_code} currencyLabel={null} />
 
-      <Group label={tr("التطبيق")}>
-        <AddWidgetCard kind="status" enabled={widgetsPlus} body={tr("حالتك واشتراكك على الشاشة الرئيسيّة بلمسة.")} variant="row" />
-        {/* **النصُّ الكبير والتباينُ العالي** (SPEC §١٠٣ C/40) — حيث يشتعل مفتاحُ السوق */}
-        <DisplaySettings country={profile?.user.country_code} />
-        {/* **«شارك التطبيق» و«جولة في التطبيق»** (اقتراحُ Testers Community وأمرُ المالك ٢٠٢٦-١٠-٢٧) — أوّلَ المجموعة: فعلان يُطلبان */}
-        <button
-          type="button"
-          className="t2-srow"
-          onClick={() => {
-            setShareMessage(null);
-            void shareApp("driver").then((outcome) => setShareMessage(shareNote(outcome)));
-          }}
-        >
-          <Icon name="share" className="t2-srow-icon" />
+      <Group label={tr("الإشعارات والأصوات")}>
+        <Toggle
+          icon="volume_up"
+          title={tr("أصوات التطبيق")}
+          hint={tr("المفتاحُ الأعلى — إطفاؤه يُسكت كلَّ شيءٍ عدا نغمة الطلب.")}
+          on={sounds}
+          onToggle={toggleSounds}
+        />
+        {/* **أيقونةٌ لها** — كانت «volume_up» كالتي فوقها فلا يُفرَّق بينهما (الجرد، ك٢٢) */}
+        <Toggle
+          icon="notifications_active"
+          title={tr("أصوات الرحلة والإشعارات")}
+          hint={tr("بدءُ الرحلة والوصولُ والإنهاءُ والتحصيلُ ودخولُ المال والإشعارات — دون نغمة الطلب.")}
+          on={otherSounds}
+          onToggle={toggleOtherSounds}
+        />
+        <Toggle
+          icon="campaign"
+          title={tr("إشعارات العروض والحملات")}
+          hint={tr("إطفاؤها لا يمنع إشعارات الطلبات والرحلات إطلاقاً")}
+          on={marketing === true}
+          disabled={marketing === null}
+          onToggle={() => void flipMarketing()}
+        />
+        {/* **ساعاتُ الهدوء تُقرأ من `/config` لا تُكتب هنا** — فبلا سهمٍ يَعِد بتحرير */}
+        <div className="t2-srow">
+          <Icon name="bedtime" className="t2-srow-icon" />
           <span className="t2-srow-main">
-            <span className="t2-srow-title">{tr("شارك التطبيق")}</span>
-            {shareMessage ? (
-              <span className="t2-srow-hint" role="status">
-                {shareMessage}
-              </span>
-            ) : null}
+            <span className="t2-srow-title">{tr("ساعات الهدوء للعروض")}</span>
+            <span className="t2-srow-hint">
+              {zoneNote(country?.quiet_hours_timezone)}
+              {tr("تخص الحملات التسويقية وحدها — بطاقة الطلب تصلك في أي وقت.")}
+            </span>
           </span>
-        </button>
-        <button type="button" className="t2-srow" onClick={openAppTour}>
-          <Icon name="tour" className="t2-srow-icon" />
-          <span className="t2-srow-main">
-            <span className="t2-srow-title">{tr("جولة في التطبيق")}</span>
-          </span>
-        </button>
+          {quietHours ? (
+            <span dir="ltr" className="t2-srow-value">
+              {quietHours}
+            </span>
+          ) : null}
+        </div>
+      </Group>
+
+      <Group label={tr("المظهر والعرض")}>
         {/* **منتقي المظهر** (U7، لوحةُ v43 المعتمدة) — **و«تلقائي» خيارٌ ثالث** (§١٠٣ B/16) حين يشتعل مفتاحُ السوق وحدَه: ليليٌّ ليلاً */}
         <ThemePicker
           bare
@@ -466,6 +486,23 @@ export function SettingsT2Screen() {
           ]}
           onChange={theme.setChoice}
         />
+        {/* السِمةُ الوردية — **إقرارُها وحده يكفي**، ومن ليست كذلك لا ترى مفتاحاً معطّلاً */}
+        {available ? (
+          <Toggle
+            icon="woman"
+            pinkIcon
+            title={tr("السِمة الوردية")}
+            hint={tr("هوية خدمة التوصيل النسائي. أطفئيها متى شئتِ — الشاشة يراها من حولك.")}
+            on={pink}
+            onToggle={() => setPink(!pink)}
+          />
+        ) : null}
+        {/* **النصُّ الكبير والتباينُ العالي** (SPEC §١٠٣ C/40) — حيث يشتعل مفتاحُ السوق */}
+        <DisplaySettings country={profile?.user.country_code} />
+        <AddWidgetCard kind="status" enabled={widgetsPlus} body={tr("حالتك واشتراكك على الشاشة الرئيسيّة بلمسة.")} variant="row" />
+      </Group>
+
+      <Group label={tr("اللغة والمدينة")}>
         {/* **اللغة** (SPEC §٧٣-هـ المرحلة ٥) — لغتان، فالضغطُ يقلب بينهما كالمظهر؛ وتُحفظ في الحساب ثمّ يُعاد تحميلُ التطبيق */}
         <button
           type="button"
@@ -499,89 +536,11 @@ export function SettingsT2Screen() {
             </span>
           </div>
         ) : null}
-        {/* السِمةُ الوردية — **إقرارُها وحده يكفي**، ومن ليست كذلك لا ترى مفتاحاً معطّلاً */}
-        {available ? (
-          <Toggle
-            icon="woman"
-            pinkIcon
-            title={tr("السِمة الوردية")}
-            hint={tr("هوية خدمة التوصيل النسائي. أطفئيها متى شئتِ — الشاشة يراها من حولك.")}
-            on={pink}
-            onToggle={() => setPink(!pink)}
-          />
-        ) : null}
-        <Toggle
-          icon="volume_up"
-          title={tr("أصوات التطبيق")}
-          hint={tr("المفتاحُ الأعلى — إطفاؤه يُسكت كلَّ شيءٍ عدا نغمة الطلب.")}
-          on={sounds}
-          onToggle={toggleSounds}
-        />
-        <Toggle
-          icon="volume_up"
-          title={tr("أصوات الرحلة والإشعارات")}
-          hint={tr("بدءُ الرحلة والوصولُ والإنهاءُ والتحصيلُ ودخولُ المال والإشعارات — دون نغمة الطلب.")}
-          on={otherSounds}
-          onToggle={toggleOtherSounds}
-        />
-        <Toggle
-          icon="campaign"
-          title={tr("إشعارات العروض والحملات")}
-          hint={tr("إطفاؤها لا يمنع إشعارات الطلبات والرحلات إطلاقاً")}
-          on={marketing === true}
-          disabled={marketing === null}
-          onToggle={() => void flipMarketing()}
-        />
-        {/* **ساعاتُ الهدوء تُقرأ من `/config` لا تُكتب هنا** — فبلا سهمٍ يَعِد بتحرير */}
-        <div className="t2-srow">
-          <Icon name="bedtime" className="t2-srow-icon" />
-          <span className="t2-srow-main">
-            <span className="t2-srow-title">{tr("ساعات الهدوء للعروض")}</span>
-            <span className="t2-srow-hint">
-              {zoneNote(country?.quiet_hours_timezone)}
-              {tr("تخص الحملات التسويقية وحدها — بطاقة الطلب تصلك في أي وقت.")}
-            </span>
-          </span>
-          {quietHours ? (
-            <span dir="ltr" className="t2-srow-value">
-              {quietHours}
-            </span>
-          ) : null}
-        </div>
-        <Toggle
-          icon="bug_report"
-          title={tr("إرسال تقارير الأعطال")}
-          hint={tr("تقريرٌ تقنيٌّ بلا رقمك ولا موقعك ولا رصيدك — يقول أين توقّفت الشاشة. وزرُّ «أرسل تقريراً» يعمل ولو أطفأته.")}
-          on={crashReports}
-          onToggle={toggleCrashReports}
-        />
       </Group>
 
-      <Group label={tr("الحساب")}>
-        {/* **الدخولُ السريع لمن يملكه**، وسطرٌ يقول ما يفعله من لا يملكه — **وفي المتصفّح لا سطرَ ولا مفتاح** */}
-        {biometry?.native && !biometry.available ? (
-          <div className="t2-srow">
-            <Icon name="verified_user" className="t2-srow-icon" />
-            <span className="t2-srow-main">
-              <span className="t2-srow-title">{tr("الدخول السريع")}</span>
-              <span className="t2-srow-hint">
-                {tr("فعّل قفل الشاشة وبصمة إصبع في إعدادات جهازك. وبصمة الوجه في أجهزة سامسونج لا تفتح هذه الميزة.")}
-              </span>
-            </span>
-          </div>
-        ) : null}
-        {biometry?.available ? (
-          <>
-            <Toggle
-              icon="verified_user"
-              title={tr("الدخول بـ{0}", { 0: biometryLabel(biometry.kind) })}
-              hint={tr("يفتح جلستك المحفوظة على هذا الجهاز. ويبقى بعد تسجيل الخروج، ويُمحى بـ«الدخول بحساب آخر».")}
-              on={biometry.enabled}
-              onToggle={toggleBiometric}
-            />
-            {bioError ? <p className="t2-srow-error">{bioError}</p> : null}
-          </>
-        ) : null}
+      {/* **الحسابُ والدخول** — تُرسم المجموعةُ إن كان فيها صفّ (كانت تُرسم عنواناً بلا صفوفٍ في المتصفّح وخارج دول CliQ) */}
+      {biometry?.native || biometry?.available || hasCliqPayout(profile?.user.country_code) ? (
+      <Group label={tr("الحساب والدخول")}>
         {hasCliqPayout(profile?.user.country_code) ? (
         <div className="t2-srow tall">
           <Icon name="account_balance" className="t2-srow-icon" />
@@ -609,7 +568,72 @@ export function SettingsT2Screen() {
           </span>
         </div>
         ) : null}
+        {/* **الدخولُ السريع لمن يملكه**، وسطرٌ يقول ما يفعله من لا يملكه — **وفي المتصفّح لا سطرَ ولا مفتاح** */}
+        {biometry?.native && !biometry.available ? (
+          <div className="t2-srow">
+            <Icon name="verified_user" className="t2-srow-icon" />
+            <span className="t2-srow-main">
+              <span className="t2-srow-title">{tr("الدخول السريع")}</span>
+              <span className="t2-srow-hint">
+                {tr("فعّل قفل الشاشة وبصمة إصبع في إعدادات جهازك. وبصمة الوجه في أجهزة سامسونج لا تفتح هذه الميزة.")}
+              </span>
+            </span>
+          </div>
+        ) : null}
+        {biometry?.available ? (
+          <>
+            <Toggle
+              icon="verified_user"
+              title={tr("الدخول بـ{0}", { 0: biometryLabel(biometry.kind) })}
+              hint={tr("يفتح جلستك المحفوظة على هذا الجهاز. ويبقى بعد تسجيل الخروج، ويُمحى بـ«الدخول بحساب آخر».")}
+              on={biometry.enabled}
+              onToggle={toggleBiometric}
+            />
+            {bioError ? <p className="t2-srow-error">{bioError}</p> : null}
+          </>
+        ) : null}
       </Group>
+      ) : null}
+
+      <Group label={tr("المساعدة والخصوصيّة")}>
+        {/* **«جولة في التطبيق» و«شارك التطبيق»** (اقتراحُ Testers Community وأمرُ المالك ٢٠٢٦-١٠-٢٧) — فعلان يُطلبان */}
+        <button type="button" className="t2-srow" onClick={openAppTour}>
+          <Icon name="tour" className="t2-srow-icon" />
+          <span className="t2-srow-main">
+            <span className="t2-srow-title">{tr("جولة في التطبيق")}</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          className="t2-srow"
+          onClick={() => {
+            setShareMessage(null);
+            void shareApp("driver").then((outcome) => setShareMessage(shareNote(outcome)));
+          }}
+        >
+          <Icon name="share" className="t2-srow-icon" />
+          <span className="t2-srow-main">
+            <span className="t2-srow-title">{tr("شارك التطبيق")}</span>
+            {shareMessage ? (
+              <span className="t2-srow-hint" role="status">
+                {shareMessage}
+              </span>
+            ) : null}
+          </span>
+        </button>
+        <Toggle
+          icon="bug_report"
+          title={tr("إرسال تقارير الأعطال")}
+          hint={tr("تقريرٌ تقنيٌّ بلا رقمك ولا موقعك ولا رصيدك — يقول أين توقّفت الشاشة. وزرُّ «أرسل تقريراً» يعمل ولو أطفأته.")}
+          on={crashReports}
+          onToggle={toggleCrashReports}
+        />
+      </Group>
+
+      {/* **والحسّاسُ في مكانه** — تسجيلُ الخروج وحذفُ الحساب في «حسابي» بتأكيدهما، ويُقال ذلك هنا لمن يبحث عنهما */}
+      <p className="t2-srow-hint" style={{ textAlign: "center", padding: "16px 22px 0" }}>
+        {tr("تسجيلُ الخروج وحذفُ الحساب في «حسابي».")}
+      </p>
 
       <div className="t2-settings-notes">
         <ErrorNote message={error} />
