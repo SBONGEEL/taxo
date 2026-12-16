@@ -21,6 +21,9 @@ import { Icon } from "@/taxo2";
 
 /** أقلُّ عددٍ يُجعل به الأقسامُ موضوعات — **أربعةٌ تُقرأ في الصفحة بلا عناء** */
 const MIN_TOPICS = 5;
+/** **وأقسامٌ أعلنت نفسَها** (`data-topic-icon` على كلٍّ منها — رئيسيّةُ المشرف) تُجعل موضوعاتٍ من اثنين: قِيس أن إخفاءَ «دفع الخادم» عن النظير
+ *  الكامل (أمرُ ١٦/١٢، ٣أ) أنزل رئيسيّتَه إلى أربعة أقسامٍ فاختفى الشريطُ كلُّه وعادت الأقسامُ عموداً — وهو ما أمر المالكُ بإزالته */
+const MIN_DECLARED = 2;
 /** **بطاقةٌ بعنوان**: `<section>` أو بطاقةٌ بصنفها أو بزواياها المدوّرة — **وعنوانُها أوّلُ عنوانٍ فيها** (لا عنوانُ قسمٍ داخليٍّ فيها) */
 function isTopic(node: Element): HTMLElement | null {
   if (!(node instanceof HTMLElement)) return null;
@@ -40,7 +43,9 @@ function findTopics(root: HTMLElement): Found | null {
   let best: Found | null = null;
   const candidates = [root, ...root.querySelectorAll<HTMLElement>("div, main")];
   for (const box of candidates) {
-    if (box.childElementCount < MIN_TOPICS) continue;
+    // الفحصُ الرخيصُ أوّلاً: أقلُّ من خمسةِ أبناءٍ لا يُقرأ إلا وفيه قسمٌ معلَن — فلا يُحسب نمطُ كلِّ حاويةٍ صغيرةٍ في كلِّ تغيّر
+    if (box.childElementCount < MIN_DECLARED) continue;
+    if (box.childElementCount < MIN_TOPICS && !box.querySelector(":scope > [data-topic-icon]")) continue;
     if (box.closest(".ad-table, form, dialog, .ad-modal, .ad-sheet")) continue;
     const sections: HTMLElement[] = [];
     const labels: string[] = [];
@@ -57,7 +62,8 @@ function findTopics(root: HTMLElement): Found | null {
     }
     // **عناوينُ مكرّرةٌ تعني أن القراءةَ أخطأت** (بطاقاتُ سجلّاتٍ بعنوانٍ واحد) — فلا تُجعل موضوعات
     if (new Set(labels).size !== labels.length) continue;
-    if (sections.length >= MIN_TOPICS && (!best || sections.length > best.sections.length)) best = { sections, labels, icons };
+    const declared = sections.length >= MIN_DECLARED && icons.every(Boolean);
+    if ((sections.length >= MIN_TOPICS || declared) && (!best || sections.length > best.sections.length)) best = { sections, labels, icons };
   }
   return best;
 }
@@ -100,6 +106,19 @@ export function Topics({ children }: { children: ReactNode }) {
     };
   }, [apply]);
 
+  // **المختارُ ظاهرٌ كلُّه في الشريط المنزلق** (موافقةُ المالك ١٦/١٢: «الزر المختار واضح») — قِيس على ٣٦٠ بخطٍّ كبير أن الزرَّ المضغوطَ
+  // بقي نصفُه خارج الحافّة؛ فيُمرَّر الشريطُ أفقيّاً إليه وحدَه، لا الصفحة
+  const nav = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const strip = nav.current;
+    const button = strip?.querySelector<HTMLElement>("button.on");
+    if (!strip || !button) return;
+    const s = strip.getBoundingClientRect();
+    const b = button.getBoundingClientRect();
+    if (b.left < s.left) strip.scrollBy({ left: b.left - s.left - 16, behavior: "smooth" });
+    else if (b.right > s.right) strip.scrollBy({ left: b.right - s.right + 16, behavior: "smooth" });
+  }, [active, labels.length]);
+
   const choose = (index: number) => {
     const next = new URLSearchParams(params);
     if (index === 0) next.delete("topic");
@@ -110,8 +129,8 @@ export function Topics({ children }: { children: ReactNode }) {
 
   return (
     <>
-      {labels.length >= MIN_TOPICS ? (
-        <nav className="ad-topics" aria-label="أقسام الصفحة">
+      {labels.length >= MIN_DECLARED ? (
+        <nav ref={nav} className="ad-topics" aria-label="أقسام الصفحة">
           {labels.map((label, index) => (
             <button
               key={`${index}-${label}`}
