@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -100,15 +101,34 @@ def test_the_migration_adds_columns_only_and_no_rejected_car() -> None:
     body = MIGRATION.read_text(encoding="utf-8").split('"""', 2)[2].upper()
     for word in ("INSERT", "UPDATE", "DELETE", "VEHICLE_SKIN_PRICES"):
         assert word not in body, word
-    # والقائمةُ التي يقرؤها المنتقي فارغةٌ من سيارات المجموعة حتى الموافقة
-    assert not [row for row in skin_artwork.bundled_assets() if row["key"].startswith("c26-")]
+    # **ولا سيارةَ من المجموعة الأولى المرفوضة** — سياراتُ المجموعة الواقعيّة (بعد موافقة المالك، الأمرُ الرابع) تأتي بـ0236 وحدَها
+    rejected = {"c26-gold-saqr", "c26-rare-shihab", "c26-founder-layl"}
+    assert not rejected & {row["key"] for row in skin_artwork.bundled_assets()}
 
 
-def test_the_collection_file_keeps_four_tiers_without_cars() -> None:
+def test_the_collection_file_lists_the_cars_of_migration_0236_each_with_both_pictures() -> None:
+    """**الملفُّ والترحيلةُ قائمةٌ واحدة** (أمرُ المالك ١٦/١٢ الرابع) — كلُّ سيارةٍ في الملفِّ لها صفٌّ في 0236 وبالعكس، ولكلٍّ رسماها
+    بمقاس الرسومات القائمة: ٦٤٠×٤٠٠ للمتجر و٢٥٦×٢٥٦ للخريطة — **فالمقاسُ واحدٌ لكلِّ الفئات**."""
+    from PIL import Image
+
     data = json.loads((Path(skin_artwork.ASSETS_DIR) / "collection-2026.json").read_text(encoding="utf-8"))
     assert set(data["tiers"]) == {"rare", "excellent", "golden", "founder"}
     assert {tier["effect"] for tier in data["tiers"].values()} == {"pulse", "glow", "trail", "founder"}
-    assert data["cars"] == [] and data["founder"]["colors"] == []
+    spec = importlib.util.spec_from_file_location("m0236", MIGRATION.parent / "0236_collection_2026_cars.py")
+    m0236 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m0236)
+    in_file = [(car["key"], car["name"], car["tier"]) for car in data["cars"]]
+    assert in_file == list(m0236.CARS)
+    assert {tier for _key, _name, tier in in_file} == {"rare", "excellent", "golden"}
+    ready = {row["key"] for row in skin_artwork.bundled_assets()}
+    for key, _name, _tier in in_file:
+        assert key in ready, key
+        assert Image.open(Path(skin_artwork.ASSETS_DIR) / f"{key}-store.webp").size == (640, 400), key
+        assert Image.open(Path(skin_artwork.ASSETS_DIR) / f"{key}-map.webp").size == (256, 256), key
+    # **والترحيلةُ بلا سعرٍ ولا تعديلٍ لقائم**: تكتب صفوفاً جديدةً بمفاتيحها وحدَها
+    body = (MIGRATION.parent / "0236_collection_2026_cars.py").read_text(encoding="utf-8").split('"""', 2)[2].upper()
+    for word in ("UPDATE", "VEHICLE_SKIN_PRICES"):
+        assert word not in body, word
 
 
 # ═══════════════ ٢) المتجر: تُعرض ولا تُباع، والمؤسِّسُ خارجه

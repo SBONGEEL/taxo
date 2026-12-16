@@ -1,12 +1,21 @@
 {
-  "_": "مجموعةُ «متجر المركبات» ٢٠٢٦ (أمرُ المالك ٢٠٢٦-١٢-١٦). السياراتُ الأولى رُفضت (design/OWNER-2026-12-16-VEHICLE-COLLECTION-REDO-ORDER.md)، فالقائمتان فارغتان حتى يوافق المالكُ على العيّنة الواقعيّة ثمّ على المجموعة — والصفوفُ تأتي بترحيلةٍ لاحقة لا بـ0234. والأسعارُ من اللوحة وحدَها.",
+  "_": "مجموعةُ «متجر المركبات» ٢٠٢٦ (أمرُ المالك ٢٠٢٦-١٢-١٦). السياراتُ الأولى رُفضت (design/OWNER-2026-12-16-VEHICLE-COLLECTION-REDO-ORDER.md)، ووافق المالكُ على العيّنة الواقعيّة (الأمرُ الرابع) فبدأت المجموعة: صورُها من Magnific المجّانيّ (design/cars-3d/COLLECTION-2026-SOURCES.md)، وصفوفُها بالترحيلة 0236 بلا سعر. والأسعارُ من اللوحة وحدَها.",
   "tiers": {
     "rare": { "label": "نادرة", "accent": "#38BDF8", "effect": "pulse", "rarity": "rare", "frame": "sky" },
     "excellent": { "label": "ممتازة", "accent": "#A78BFA", "effect": "glow", "rarity": "rare", "frame": "violet" },
     "golden": { "label": "ذهبية", "accent": "#F2C14E", "effect": "trail", "rarity": "legendary", "frame": "gold" },
     "founder": { "label": "المؤسِّس", "accent": "#F05A28", "effect": "founder", "rarity": "legendary", "frame": "founder" }
   },
-  "cars": [],
+  "cars": [
+    { "key": "c26-rare-ofoq", "name": "أفق", "tier": "rare", "shell": "sedan" },
+    { "key": "c26-rare-sahab", "name": "سحاب", "tier": "rare", "shell": "suv" },
+    { "key": "c26-rare-barq", "name": "برق", "tier": "rare", "shell": "hatch" },
+    { "key": "c26-excellent-layl", "name": "ليل", "tier": "excellent", "shell": "coupe" },
+    { "key": "c26-excellent-sarab", "name": "سراب", "tier": "excellent", "shell": "suv" },
+    { "key": "c26-excellent-jabal", "name": "جبل", "tier": "excellent", "shell": "suv" },
+    { "key": "c26-golden-saqr", "name": "صقر", "tier": "golden", "shell": "coupe" },
+    { "key": "c26-golden-waqar", "name": "وقار", "tier": "golden", "shell": "sedan" }
+  ],
   "founder": {
     "name": "سيارة المؤسِّس",
     "perk": "رقمُك من #001 إلى #200 على بابها، وتوهّجُ المؤسِّس على خريطة راكبك — لا تُباع أبداً",
