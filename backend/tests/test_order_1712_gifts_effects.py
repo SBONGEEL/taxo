@@ -11,9 +11,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import io
 import typing
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -136,6 +138,41 @@ async def test_the_owner_gifts_a_timed_effect_to_one_test_captain_by_phone_and_h
     assert shown and shown[0]["owned"] is True and shown[0]["price"] is None and shown[0]["expires_at"]
     history = (await client.get(GIFTS, headers=owner_headers)).json()
     assert history["total"] == 1 and history["items"][0]["claimed_count"] == 1 and history["items"][0]["granted_by_name"]
+
+
+async def test_three_claims_at_once_own_once(client: AsyncClient, session_factory, ready) -> None:
+    """**ثلاثُ لمساتٍ على «ركّبه الآن» معاً** (قفلُ الكبتن في `cosmetic_gifts.claim`) — ملكيّةٌ واحدة، والثلاثُ ٢٠٠،
+    و«ما كان مركَّباً قبلها» هو ما كان حقّاً لا الهديّةُ نفسُها. **وبحذف القفل** تتسابق الثلاثُ على `uq_driver_skin` فتسقط اثنتان ٥٠٠."""
+    effects = await _effects(session_factory)
+    driver_id = ready["driver_id"]
+    async with session_factory() as session:
+        session.add(DriverVehicleSkin(driver_id=driver_id, skin_id=effects["radar"].id, source=SOURCE_GRANT))
+        gift = CosmeticGift(skin_id=effects["fireworks"].id, audience="driver", duration_days=7, recipients_count=1)
+        session.add(gift)
+        await session.flush()
+        recipient = CosmeticGiftRecipient(gift_id=gift.id, driver_id=driver_id, status="pending")
+        session.add(recipient)
+        await session.execute(update(Driver).where(Driver.id == driver_id).values(active_effect_id=effects["radar"].id))
+        await session.commit()
+        recipient_id = recipient.id
+
+    async def tap() -> int:
+        url = f"{SKINS}/gifts/{recipient_id}/claim"
+        return (await client.post(url, json={"equip": True}, headers=ready["headers"])).status_code
+
+    codes = await asyncio.wait_for(asyncio.gather(*(tap() for _ in range(3))), timeout=30)
+    assert Counter(codes) == Counter({200: 3})
+    async with session_factory() as session:
+        owned = await session.scalar(
+            select(func.count()).select_from(DriverVehicleSkin).where(
+                DriverVehicleSkin.driver_id == driver_id, DriverVehicleSkin.skin_id == effects["fireworks"].id
+            )
+        )
+        row = await session.get(CosmeticGiftRecipient, recipient_id)
+        driver = await session.get(Driver, driver_id)
+    assert owned == 1
+    assert row.status == "claimed" and row.previous_effect_id == effects["radar"].id
+    assert driver.active_effect_id == effects["fireworks"].id
 
 
 async def test_a_group_gift_skips_test_accounts(client: AsyncClient, session_factory, ready, owner_headers) -> None:

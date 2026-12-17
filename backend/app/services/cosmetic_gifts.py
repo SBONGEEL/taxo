@@ -225,7 +225,11 @@ async def pending_for(session: AsyncSession, driver: Driver) -> list[PendingGift
 
 async def claim(session: AsyncSession, *, driver: Driver, recipient_id: uuid.UUID, equip: bool) -> PendingGift:
     """**«استلم» و«ركّبه الآن»** — مِلكيّةٌ منحةً (دائمةً أو حتى `expires_at`)، والتركيبُ يحفظ ما كان قبله ليعود إليه."""
-    await session.execute(select(Driver.id).where(Driver.id == driver.id).with_for_update())
+    # **القفلُ يعيد قراءةَ الكبتن** (`populate_existing`): ما حُمِّل قبله (تبعيّةُ الجلسة) قد يكون قبل استلامٍ متزامنٍ التزم —
+    # ولمستان معاً لا تُنشئان ملكيّتين (`uq_driver_skin` ⇐ ٥٠٠) ولا تكتبان «ما كان قبلها» من حالٍ قديم (`test_three_claims_at_once_own_once`)
+    driver = await session.scalar(
+        select(Driver).where(Driver.id == driver.id).with_for_update().execution_options(populate_existing=True)
+    )
     row = await session.scalar(
         select(CosmeticGiftRecipient).where(CosmeticGiftRecipient.id == recipient_id, CosmeticGiftRecipient.driver_id == driver.id)
     )

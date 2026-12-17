@@ -13,6 +13,7 @@ import { claimGift, getPendingGifts } from "@/api/endpoints";
 import type { PendingGift } from "@/api/types";
 import { Button } from "@/components/ui/Button";
 import { countOf, DAYS } from "@/lib/arabic-count";
+import { useBackLayer } from "@/lib/back-layers";
 import { useGarage } from "@/lib/garage";
 import { tr } from "@/lib/i18n";
 import { skinAssetUrl } from "@/lib/skins";
@@ -46,7 +47,11 @@ export function GiftCardSheet() {
   }, [enabled, load]);
 
   const gift = gifts[0] ?? null;
-  if (!gift) return null;
+  // **والرجوعُ يؤجّلها لا يرفضها** (كـ«لاحقاً» في بطاقة المؤسِّس): تُخفى في هذه الجلسة وتبقى «معلّقةً» في الخلفيّة فتعود في الفتحة التالية —
+  // الظلُّ لا يغلقها، والرجوعُ لا يُحبس خلفها (`tests/overlays-back.test.ts`)
+  const [later, setLater] = useState(false);
+  useBackLayer(Boolean(gift) && !later, () => setLater(true));
+  if (!gift || later) return null;
 
   async function take(equip: boolean) {
     if (!gift) return;

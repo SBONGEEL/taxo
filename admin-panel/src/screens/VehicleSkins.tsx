@@ -58,7 +58,7 @@ import { useConfig } from "@/lib/config";
 import { useCountries } from "@/lib/countries";
 import { currencyOf, money } from "@/lib/format";
 import { FormErrors, useFormError } from "@/lib/form-errors";
-import { COSMETIC_GIFTS_GRANT, useHolds } from "@/lib/permissions";
+import { COSMETIC_GIFTS_GRANT, useActsAsOwner, useHolds } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { digits } from "@/lib/utils";
 import { carTopSrc } from "@/taxo2/cars";
@@ -122,9 +122,11 @@ const onlyDigits = (value: string) => digits(value).replace(/\D/g, "");
 const decimal = (value: string) => digits(value).replace(/[^0-9.]/g, "");
 
 export function VehicleSkinsScreen() {
-  const { isAdmin, user } = useSession();
-  // **حسّاسةٌ بالاسم**: المالكُ ومن مُنحها وحدَهما — و«كاملُ الصلاحيّات» لا يحملها افتراضاً (`permissions.SENSITIVE`)
-  const canGift = useHolds(COSMETIC_GIFTS_GRANT) === true || Boolean(user?.roles?.includes("owner"));
+  const { isAdmin } = useSession();
+  // **حسّاسةٌ بالاسم** (`permissions.SENSITIVE`): من مُنحها، **والمالكُ ونظيرُه** (الكاملُ يُقرأ `ALL` في الخلفيّة — `for_user`) —
+  // والسؤالُ عنهما بيتُه `useActsAsOwner()` لا سؤالُ الدور (`tests/owner-like.test.ts`)
+  const actsAsOwner = useActsAsOwner();
+  const canGift = useHolds(COSMETIC_GIFTS_GRANT) === true || actsAsOwner;
   const { config } = useConfig();
   const { rows: markets } = useCountries();
   const form = useFormError();
