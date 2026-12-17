@@ -5,8 +5,10 @@
  * **والملفُّ نفسُه في التطبيقين** (`customer-app` و`driver-app`) — يفترقان في `ROLE` وحدَه.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent, UIEvent as ReactUIEvent } from "react";
 
+import { API_PREFIX, API_URL } from "@/api/client";
 import {
   chargeGiftCard,
   getGiftCardCode,
@@ -48,6 +50,7 @@ export function GiftPointsT2() {
   const [orders, setOrders] = useState<GiftOrderRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<GiftItem | null>(null);
+  const [viewing, setViewing] = useState<GiftItem | null>(null);
 
   const load = useCallback(() => {
     setError(null);
@@ -80,6 +83,7 @@ export function GiftPointsT2() {
             onClick={() => {
               setTab(key);
               setPicked(null);
+              setViewing(null);
             }}
           >
             {tr(key === "points" ? "نقاطي" : key === "store" ? "متجر الهدايا" : "هداياي")}
@@ -94,7 +98,18 @@ export function GiftPointsT2() {
         ) : null}
         {standing && !standing.enabled ? <p className="sp-hint">{tr("نقاط الهدايا غير متاحة في بلدك حالياً.")}</p> : null}
         {standing && standing.enabled && tab === "points" ? <PointsTab standing={standing} onStore={() => setTab("store")} /> : null}
-        {store && store.enabled && tab === "store" && !picked ? <StoreTab store={store} onPick={setPicked} /> : null}
+        {store && store.enabled && tab === "store" && !picked && !viewing ? <StoreTab store={store} onPick={setPicked} onView={setViewing} /> : null}
+        {store && tab === "store" && !picked && viewing ? (
+          <ProductView
+            item={viewing}
+            store={store}
+            onBack={() => setViewing(null)}
+            onPick={(item) => {
+              setViewing(null);
+              setPicked(item);
+            }}
+          />
+        ) : null}
         {store && tab === "store" && picked ? (
           <Confirm
             item={picked}
@@ -184,7 +199,154 @@ function PointsTab({ standing, onStore }: { standing: GiftStanding; onStore: () 
   );
 }
 
-function StoreTab({ store, onPick }: { store: GiftStore; onPick: (item: GiftItem) => void }) {
+/** رابطُ صورة المنتج — الخلفيّةُ تعيده كاملاً، والنسبيُّ (`/api/v1/…`) يُبنى على أصل الخادم */
+const imageSrc = (url: string) => (/^https?:\/\//.test(url) ? url : `${API_URL.slice(0, API_URL.length - API_PREFIX.length)}${url}`);
+
+function itemName(item: GiftItem, store: GiftStore) {
+  return item.kind === "taxo_card" && item.card_amount ? (
+    <>
+      {tr("بطاقة TAXO")} <span dir="ltr">{formatAmount(item.card_amount, store.currency)}</span> {currencyLabel(store.currency)}
+    </>
+  ) : (
+    item.name
+  );
+}
+
+/** **صورةُ TAXO الافتراضيّة** — لمنتجٍ بلا صورة (لوحةُ «صفحة منتج متجر الهدايا») */
+function DefaultImage() {
+  return (
+    <span className="gp-default" aria-hidden="true">
+      <span className="gp-default-mark">
+        <Icon name="redeem" />
+      </span>
+      TAXO
+    </span>
+  );
+}
+
+/** **الصورةُ الرئيسيّة على بطاقة المنتج** — الأولى من صوره، أو صورةُ TAXO */
+function Thumb({ item }: { item: GiftItem }) {
+  const [broken, setBroken] = useState(false);
+  const main = item.images[0];
+  return (
+    <span className="gp-thumb">
+      {main && !broken ? <img src={imageSrc(main)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : <DefaultImage />}
+    </span>
+  );
+}
+
+/** **عارضُ التقريب** — بإصبعين يُقرَّب حتى ٤ أضعاف، وبإصبعٍ يُسحب المقرَّب، ونقرتان تقرّبان وتعيدان. يُغلق بزرّه. */
+function Zoom({ src, onClose }: { src: string; onClose: () => void }) {
+  const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const start = useRef<{ dist: number; scale: number; x: number; y: number; px: number; py: number } | null>(null);
+  const lastTap = useRef(0);
+
+  const distance = () => {
+    const [a, b] = [...pointers.current.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
+  const onDown = (e: ReactPointerEvent) => {
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    start.current = { dist: distance(), scale: view.scale, x: view.x, y: view.y, px: e.clientX, py: e.clientY };
+    if (pointers.current.size === 1) {
+      const now = Date.now();
+      if (now - lastTap.current < 280) setView((v) => (v.scale > 1 ? { scale: 1, x: 0, y: 0 } : { scale: 2.5, x: 0, y: 0 }));
+      lastTap.current = now;
+    }
+  };
+  const onMove = (e: ReactPointerEvent) => {
+    if (!pointers.current.has(e.pointerId) || !start.current) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const s = start.current;
+    if (pointers.current.size >= 2 && s.dist > 0) {
+      const scale = Math.min(4, Math.max(1, (s.scale * distance()) / s.dist));
+      setView((v) => ({ ...v, scale, ...(scale === 1 ? { x: 0, y: 0 } : {}) }));
+    } else if (view.scale > 1) {
+      setView((v) => ({ ...v, x: s.x + (e.clientX - s.px), y: s.y + (e.clientY - s.py) }));
+    }
+  };
+  const onUp = (e: ReactPointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    start.current = pointers.current.size ? { dist: distance(), scale: view.scale, x: view.x, y: view.y, px: e.clientX, py: e.clientY } : null;
+  };
+
+  return (
+    <div className="gp-zoom" role="dialog" aria-modal="true" aria-label={tr("الصورة مكبّرة")} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+      <img src={src} alt="" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }} draggable={false} />
+      <button type="button" className="gp-zoom-close" aria-label={tr("إغلاق")} onPointerDown={(e) => e.stopPropagation()} onClick={onClose}>
+        <Icon name="close" />
+      </button>
+    </div>
+  );
+}
+
+/** **صفحةُ المنتج** — سحبٌ بين الصور (حتى ستّ) ولمسةٌ تفتحها مكبّرة؛ ثمّ الاسمُ والوصفُ والنقاطُ وزرُّ الاستبدال أو حالُه. */
+function ProductView({ item, store, onBack, onPick }: { item: GiftItem; store: GiftStore; onBack: () => void; onPick: (item: GiftItem) => void }) {
+  const [index, setIndex] = useState(0);
+  const [zoomed, setZoomed] = useState<string | null>(null);
+  const images = item.images.slice(0, 6);
+  const onScroll = (e: ReactUIEvent<HTMLDivElement>) => {
+    const box = e.currentTarget;
+    // **في الاتجاه من اليمين** يكون `scrollLeft` سالباً — فالقيمةُ المطلقة
+    setIndex(Math.round(Math.abs(box.scrollLeft) / Math.max(box.clientWidth, 1)));
+  };
+  return (
+    <div className="sp-card">
+      <div className="gp-gallery">
+        {images.length ? (
+          <>
+            <div className="gp-slides" onScroll={onScroll}>
+              {images.map((url, i) => (
+                <button key={`${url}-${i}`} type="button" className="gp-slide" aria-label={tr("كبّر الصورة {0}", { 0: digits(String(i + 1)) })} onClick={() => setZoomed(imageSrc(url))}>
+                  <img src={imageSrc(url)} alt="" decoding="async" loading={i === 0 ? "eager" : "lazy"} />
+                </button>
+              ))}
+            </div>
+            {images.length > 1 ? (
+              <>
+                <span className="gp-count" dir="ltr">
+                  {digits(`${index + 1} / ${images.length}`)}
+                </span>
+                <span className="gp-dots" aria-hidden="true">
+                  {images.map((url, i) => (
+                    <span key={`${url}-${i}`} className={i === index ? "gp-dot on" : "gp-dot"} />
+                  ))}
+                </span>
+              </>
+            ) : null}
+          </>
+        ) : (
+          <div className="gp-slide">
+            <DefaultImage />
+          </div>
+        )}
+      </div>
+      <span className="gp-product-name">{itemName(item, store)}</span>
+      {item.description ? <span className="sp-hint">{item.description}</span> : null}
+      {item.points !== null ? (
+        <span className="gp-mid" dir="ltr">
+          {digits(String(item.points))}
+        </span>
+      ) : null}
+      {item.reason ? <span className="sp-hint">{item.reason}</span> : null}
+      {item.state === "available" ? (
+        <button type="button" className="t2-cta sp-cta" disabled={item.points === null || item.points > store.available} onClick={() => onPick(item)}>
+          {tr("استبدل")}
+        </button>
+      ) : (
+        <span className="gp-chip">{tr(item.state === "soon" ? "قريباً" : item.state === "sold_out" ? "نفدت لهذا الشهر" : "غير متاحة لك")}</span>
+      )}
+      <button type="button" className="t2-btn ghost" onClick={onBack}>
+        {tr("رجوع")}
+      </button>
+      {zoomed ? <Zoom src={zoomed} onClose={() => setZoomed(null)} /> : null}
+    </div>
+  );
+}
+
+function StoreTab({ store, onPick, onView }: { store: GiftStore; onPick: (item: GiftItem) => void; onView: (item: GiftItem) => void }) {
   return (
     <>
       <div className="sp-card gp-strip">
@@ -202,23 +364,18 @@ function StoreTab({ store, onPick }: { store: GiftStore; onPick: (item: GiftItem
           <ul className="gp-list">
             {category.products.map((item) => (
               <li key={item.id} className="gp-item">
-                <div className="gp-item-main">
-                  <span className="gp-item-name">
-                    {item.kind === "taxo_card" && item.card_amount ? (
-                      <>
-                        {tr("بطاقة TAXO")} <span dir="ltr">{formatAmount(item.card_amount, store.currency)}</span> {currencyLabel(store.currency)}
-                      </>
-                    ) : (
-                      item.name
-                    )}
+                <button type="button" className="gp-item-open" onClick={() => onView(item)}>
+                  <Thumb item={item} />
+                  <span className="gp-item-main">
+                    <span className="gp-item-name">{itemName(item, store)}</span>
+                    {item.points !== null ? (
+                      <span className="gp-points" dir="ltr">
+                        {digits(String(item.points))}
+                      </span>
+                    ) : null}
+                    {item.reason ? <span className="sp-hint">{item.reason}</span> : null}
                   </span>
-                  {item.points !== null ? (
-                    <span className="gp-points" dir="ltr">
-                      {digits(String(item.points))}
-                    </span>
-                  ) : null}
-                  {item.reason ? <span className="sp-hint">{item.reason}</span> : null}
-                </div>
+                </button>
                 {item.state === "available" ? (
                   <button type="button" className="t2-btn" disabled={item.points === null || item.points > store.available} onClick={() => onPick(item)}>
                     {tr("استبدل")}

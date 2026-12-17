@@ -33,7 +33,7 @@ import { Table } from "@/components/Table";
 import { Badge } from "@/components/ui/Badge";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { moment } from "@/lib/format";
-import { CALL_RECORDINGS_LISTEN, FOUNDERS_EXPORT, TRIP_CHATS_READ, refreshMyPermissions, useActsAsOwner } from "@/lib/permissions";
+import { CALL_RECORDINGS_LISTEN, COSMETIC_GIFTS_GRANT, FOUNDERS_EXPORT, TRIP_CHATS_READ, refreshMyPermissions, useActsAsOwner } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 const ROLE_LABEL: Record<UserRole, string> = {
@@ -92,6 +92,7 @@ const PERMISSION_LABEL: Record<string, string> = {
   [CALL_RECORDINGS_LISTEN]: "الاستماع إلى تسجيلات المكالمات",
   // **كانت غائبةً عن المصفوفة** (أمرُ المالك ٢٠٢٦-١٢-١٢): فمن مُنح كلَّ ما فيها حمل ٢٨ من ٢٩ ولم يرَ بطاقةَ المؤسس ولا رقمَه ولا شارتَه
   [FOUNDERS_EXPORT]: "بطاقات المؤسس — رقمُ المؤسس وشارتُه وبطاقاتُه في ملفّ الكابتن، ومعاينتُها وتنزيلُها مُسجَّلاً (لا تُعطى افتراضاً)",
+  [COSMETIC_GIFTS_GRANT]: "إعطاء هدايا التأثيرات والسيارات — لكابتنٍ أو مجموعة، دائمةً أو لمدّة، مُسجَّلاً في التدقيق؛ بلا مالٍ ولا رصيد (لا تُعطى افتراضاً)",
 };
 
 /** **ما لا يُعطى افتراضاً لأحد** — ولا للمشرف الكامل: يُرسم تحت اسمه سطرٌ يقول ذلك. */

@@ -82,9 +82,28 @@ async def _owned_rows(
     session: AsyncSession, driver_id: uuid.UUID
 ) -> dict[uuid.UUID, DriverVehicleSkin]:
     rows = await session.scalars(
-        select(DriverVehicleSkin).where(DriverVehicleSkin.driver_id == driver_id)
+        select(DriverVehicleSkin).where(DriverVehicleSkin.driver_id == driver_id, _live())
     )
     return {row.skin_id: row for row in rows}
+
+
+def _live():
+    """**مِلكيّةٌ حيّة** — دائمةٌ (`expires_at IS NULL`، وهي حالُ كلِّ ما بيع أو مُنح قبل ٠٢٤١) أو هديّةٌ مؤقّتةٌ لم تنتهِ.
+    وما انتهى **لا يُحذف**: يبقى صفّاً في السجلّ ولا يُعدّ مملوكاً (أمرُ المالك ١٧/١٢ السابع، «ثالثاً/٣»)."""
+    return or_(DriverVehicleSkin.expires_at.is_(None), DriverVehicleSkin.expires_at > _now())
+
+
+async def _expired_only(session: AsyncSession, driver_id: uuid.UUID, skin_id: uuid.UUID) -> bool:
+    """أكانت هديّةً مؤقّتةً وانتهت (ولا مِلكيّةَ حيّةً غيرها)؟ — فلا تُرسم بعد نهايتها ولو بقي معرّفُها مركَّباً لحظةً قبل الكنس."""
+    rows = list(
+        await session.scalars(
+            select(DriverVehicleSkin.expires_at).where(
+                DriverVehicleSkin.driver_id == driver_id, DriverVehicleSkin.skin_id == skin_id
+            )
+        )
+    )
+    now = _now()
+    return bool(rows) and all(value is not None and value <= now for value in rows)
 
 
 @dataclass(frozen=True, slots=True)
@@ -405,6 +424,8 @@ def _to_out(
         perk=skin.perk,
         badge=skin.badge,
         kind=skin.kind,
+        gift_only=skin.gift_only,
+        expires_at=None if owned_row is None else owned_row.expires_at,
     )
 
 
@@ -509,9 +530,13 @@ async def store_for(
     catalogue = [
         skin
         for skin in await _catalogue(session)
-        if not skin.founder_edition
+        # **وتأثيرُ المؤسِّس يُرى في قسم «التأثيرات» لمن يملكه وحدَه** — فيركّبه وينزعه من حيث يركّب أيَّ تأثير (لا يُباع: لا سعرَ له)
+        if (not skin.founder_edition or (skin.kind == "effect" and skin.id in owned))
         # **القديمةُ خرجت من المتجر** (أمرُ المالك ١٦/١٢ السادس) — وتبقى في كراج مالكها وعلى الخريطة
         and not skin.retired_from_store
+        # **حصريّةُ الهدايا لا تُعرض للبيع** (أمرُ المالك ١٧/١٢ السابع) — تصل بالهديّة وحدَها، **ويراها مالكُها في قسمها** ليركّبها
+        # متى شاء (هديّةٌ استُلمت بـ«استلم» بلا تركيب) — ولمن انتهت مدّتُه تغيب (`_owned_rows` يقرأ الحيّ وحدَه)
+        and (not skin.gift_only or skin.id in owned)
         and (skin.id in prices or skin.collection_tier is not None)
         and _feminine_ok(skin, user)
         and _section_open(skin, collection_on=collection_on, effects_on=effects_on)
@@ -664,7 +689,7 @@ async def buy(
         raise SkinUnavailable()
     # **ما لا يُعرض لا يُباع**: هديّةُ المؤسِّس وتأثيراتُها، وقسمٌ مطفأٌ في هذه الدولة (المجموعةُ أو «التأثيرات») — والثمنُ وحدَه لا يكفي
     collection_on, effects_on = await sections_enabled(session, user.country_code)
-    if skin.founder_edition or not _section_open(skin, collection_on=collection_on, effects_on=effects_on):
+    if skin.founder_edition or skin.gift_only or not _section_open(skin, collection_on=collection_on, effects_on=effects_on):
         raise SkinUnavailable()
     if skin.level_required is not None and driver.level < skin.level_required:
         raise SkinLevelLocked()
@@ -757,6 +782,8 @@ async def activate(session: AsyncSession, *, driver: Driver, skin_id: uuid.UUID)
         select(DriverVehicleSkin.id).where(
             DriverVehicleSkin.driver_id == driver.id,
             DriverVehicleSkin.skin_id == skin_id,
+            # **هديّةٌ مؤقّتةٌ انتهت لا تُركَّب** (٠٢٤١) — صفُّها باقٍ ولا يُعدّ مملوكاً
+            _live(),
         )
     )
     if owns is None:
@@ -915,7 +942,12 @@ async def publishable_skin_for(
     """
     if driver.active_skin_id is not None:
         active = await session.get(VehicleSkin, driver.active_skin_id)
-        if active is not None and active.is_active and active.visible_before_accept:
+        if (
+            active is not None
+            and active.is_active
+            and active.visible_before_accept
+            and not await _expired_only(session, driver.id, active.id)
+        ):
             return _map_skin(active)
     fallback = await _public_default(session)
     return None if fallback is None else _map_skin(fallback)
@@ -933,6 +965,9 @@ async def skin_for_ride(session: AsyncSession, driver: Driver) -> geo.MapSkin | 
     skin = await session.get(VehicleSkin, driver.active_skin_id)
     if skin is None or not skin.is_active:
         return None
+    if await _expired_only(session, driver.id, skin.id):
+        # **سيارةٌ أُهديت لمدّةٍ وانتهت** — لا تُرسم بعد نهايتها ولو لم يمرّ الكنسُ بعد
+        return None
     return _map_skin(skin, effect=await _equipped_effect(session, driver))
 
 
@@ -944,7 +979,9 @@ async def _equipped_effect(session: AsyncSession, driver: Driver) -> str | None:
     if effect is None or effect.kind != KIND_EFFECT or not effect.is_active:
         return None
     owns = await session.scalar(
-        select(DriverVehicleSkin.id).where(DriverVehicleSkin.driver_id == driver.id, DriverVehicleSkin.skin_id == effect.id)
+        select(DriverVehicleSkin.id).where(
+            DriverVehicleSkin.driver_id == driver.id, DriverVehicleSkin.skin_id == effect.id, _live()
+        )
     )
     return effect.map_effect if owns is not None else None
 
@@ -987,7 +1024,11 @@ async def _founder_colours(session: AsyncSession) -> list[VehicleSkin]:
     rows = list(
         await session.scalars(
             select(VehicleSkin).where(
-                VehicleSkin.founder_edition.is_(True), VehicleSkin.is_active.is_(True), VehicleSkin.kind == KIND_CAR
+                VehicleSkin.founder_edition.is_(True),
+                VehicleSkin.is_active.is_(True),
+                VehicleSkin.kind == KIND_CAR,
+                # **ألوانُ مجموعةٍ خرجت لا تُعرض في البطاقة** (أمرُ المالك ١٧/١٢ السابع): من استلمها عُوِّض بالرسميّة من لونها
+                VehicleSkin.retired_from_store.is_(False),
             )
         )
     )
@@ -1004,6 +1045,8 @@ async def _founder_claim_row(session: AsyncSession, driver_id: uuid.UUID) -> Dri
             VehicleSkin.founder_edition.is_(True),
             VehicleSkin.kind == KIND_CAR,
         )
+        # **الرسميّةُ قبل الخارجة**: من استلم من Blender عُوِّض باللون نفسِه (0239)، فالبطاقةُ تقول اللونَ الرسميّ الذي يملكه
+        .order_by(VehicleSkin.retired_from_store, DriverVehicleSkin.created_at.desc())
         .limit(1)
     )
 

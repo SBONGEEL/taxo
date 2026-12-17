@@ -14,7 +14,7 @@ import type {
   LiveHeatPeriod,
 } from "@/api/types";
 export type { CommitmentRule, CommitmentReportRow, DutyDayAdmin, LaunchCampaignAdmin, LaunchAlignPlan, LaunchGrantRow, RiderPerks, PartnerCoupon, CaptainDiscounts };
-import { API_URL, api, tokens, upload } from "@/api/client";
+import { API_PREFIX, API_URL, api, tokens, upload } from "@/api/client";
 import type { UploadOptions } from "@/api/client";
 import type {
   QuickReplySettings,
@@ -34,6 +34,7 @@ import type { AmbassadorRevoked, GiftRow, SubscriptionPreview } from "@/api/type
 import type { CrossLimit, FxRate } from "@/api/types";
 import type {
   GiftCategory, GiftCategoryIn, GiftOrder, GiftPointsAlert, GiftPointsReport, GiftPointsSettings, GiftPointsSettingsIn, GiftProduct, GiftProductIn,
+  GiftProductImage, CosmeticGift, CosmeticGiftAudience, CosmeticGiftIn, CosmeticGiftList, CosmeticGiftPreview,
 } from "@/api/types";
 import type {
   AlertCatalog,
@@ -1913,6 +1914,14 @@ export const uploadSkinArtwork = (
 export const attachSkinAsset = (skinId: string, assetKey: string) =>
   api.put<AdminSkin>(`/admin/vehicle-skins/${skinId}/asset/${assetKey}`);
 
+// ── هدايا التأثيرات والسيارات (أمرُ المالك ١٧/١٢ «ثالثاً») — بصلاحيّة `cosmetic_gifts.grant`، بلا مال ──
+
+/** كم كابتناً تصله الهديّةُ قبل الضغط — والمجموعاتُ تستثني حساباتِ التجربة */
+export const previewCosmeticGift = (payload: CosmeticGiftAudience, skinId?: string) =>
+  api.post<CosmeticGiftPreview>("/admin/cosmetic-gifts/preview", payload, { query: { skin_id: skinId } });
+export const createCosmeticGift = (payload: CosmeticGiftIn) => api.post<CosmeticGift>("/admin/cosmetic-gifts", payload);
+export const listCosmeticGifts = () => api.get<CosmeticGiftList>("/admin/cosmetic-gifts", { query: { limit: 50 } });
+
 /** رسمةُ المركبة — **بمفتاح الجلسة ثم `blob:`**، كصورةِ الوثيقة بالضبط.
  *
  * و`<img src>` لا يحمل ترويسةَ `Authorization`، والبابُ إداريٌّ يتحقّق من
@@ -3267,6 +3276,12 @@ export const createGiftProduct = (country: CountryCode, payload: GiftProductIn) 
   api.post<GiftProduct>("/admin/gift-points/products", payload, gp(country));
 export const updateGiftProduct = (country: CountryCode, id: string, payload: GiftProductIn) =>
   api.put<GiftProduct>(`/admin/gift-points/products/${id}`, payload, gp(country));
+/** **صورةُ منتج** (أمرُ المالك ١٧/١٢ «رابعاً») — تُضغط في الخلفية وتعود برابطها العامّ، وتُحفظ في `images` المنتج مع «حفظ الهدية». */
+export const uploadGiftProductImage = (file: File, options?: UploadOptions) =>
+  upload<GiftProductImage>("/admin/gift-points/images", file, options);
+/** رابطُ صورة المنتج للعرض — الخلفيّةُ تعيده كاملاً (`public_api_base_url`)؛ والنسبيُّ (`/api/v1/…`) يُبنى على أصل الخادم */
+export const giftImageSrc = (url: string) =>
+  /^https?:\/\//.test(url) ? url : `${API_URL.slice(0, API_URL.length - API_PREFIX.length)}${url}`;
 export const listGiftOrders = (country: CountryCode, status?: string) =>
   api.get<GiftOrder[]>("/admin/gift-points/orders", { query: { country_code: country, status } });
 export const setGiftOrderStatus = (id: string, status: "ready" | "collected" | "cancelled", reason?: string) =>

@@ -70,6 +70,7 @@ import type {
   Ride,
   FounderCar,
   Garage,
+  PendingGift,
   SkinStore,
   BuySkinResult,
   RideListItem,
@@ -840,6 +841,13 @@ export const getFounderCar = () => api.get<FounderCar>("/vehicle-skins/founder-c
 /** استلامُ سيارة المؤسِّس باللون المختار — مرّةً، وتُفعَّل فوراً. */
 export const claimFounderCar = (skinId: string) =>
   api.post<FounderCar>("/vehicle-skins/founder-car/claim", { skin_id: skinId });
+
+/** **هدايا التأثيرات والسيارات** (أمرُ المالك ١٧/١٢ «ثالثاً») — ما ينتظر الاستلام، يُسأل عند فتح التطبيق. */
+export const getPendingGifts = () => api.get<{ items: PendingGift[] }>("/vehicle-skins/gifts");
+
+/** «استلم» (`equip: false`) أو «ركّبه الآن» (`equip: true`) — ولا مالَ في البابين. */
+export const claimGift = (recipientId: string, equip: boolean) =>
+  api.post<PendingGift>(`/vehicle-skins/gifts/${recipientId}/claim`, { equip });
 
 /** زملاءُ الكبتن حوله — **مجهَّلين كما يراهم الراكب**.
  *

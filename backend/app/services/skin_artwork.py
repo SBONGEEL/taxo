@@ -620,22 +620,29 @@ def artwork_response(
 _COLLECTION_RARITY = {"rare": "rare", "excellent": "rare", "golden": "legendary", "founder": "legendary"}
 
 
+#: **ملفّا المجموعتين** — الرسميّةُ أوّلاً (أمرُ المالك ١٧/١٢ السابع: الأسلوبُ المعتمد، فتتقدّم في المنتقي وفي ترتيب ألوان المؤسِّس)،
+#: ثمّ مجموعةُ Blender (١٦/١٢) التي خرجت من المتجر وتبقى رسومُها لمن يملكها
+COLLECTION_FILES = ("collection-official.json", "collection-2026.json")
+
+
 def _collection_rows() -> list[dict[str, str]]:
-    """**مجموعةُ ٢٠٢٦ من ملفِّها نفسِه** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — مصدرٌ واحدٌ تقرؤه الترحيلةُ 0234 والمنتقي معاً،
+    """**المجموعتان من ملفّيهما نفسَيهما** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني و١٧/١٢ السابع) — مصدرٌ واحدٌ تقرؤه الترحيلاتُ والمنتقي معاً،
     فلا قائمتان تفترقان أوّلَ سيارةٍ تُضاف."""
-    path = ASSETS_DIR / "collection-2026.json"
-    if not path.is_file():
-        return []
-    data = json.loads(path.read_text(encoding="utf-8"))
-    rows = [
-        {"key": car["key"], "name": car["name"], "rarity": _COLLECTION_RARITY[car["tier"]], "shell": car["shell"]}
-        for car in data.get("cars", [])
-    ]
-    founder = data.get("founder") or {}
-    rows += [
-        {"key": colour["key"], "name": f"{founder['name']} — {colour['label']}", "rarity": "legendary", "shell": founder["shell"]}
-        for colour in founder.get("colors", [])
-    ]
+    rows: list[dict[str, str]] = []
+    for name in COLLECTION_FILES:
+        path = ASSETS_DIR / name
+        if not path.is_file():
+            continue
+        data = json.loads(path.read_text(encoding="utf-8"))
+        rows += [
+            {"key": car["key"], "name": car["name"], "rarity": _COLLECTION_RARITY[car["tier"]], "shell": car["shell"]}
+            for car in data.get("cars", [])
+        ]
+        founder = data.get("founder") or {}
+        rows += [
+            {"key": colour["key"], "name": f"{founder['name']} — {colour['label']}", "rarity": "legendary", "shell": founder["shell"]}
+            for colour in founder.get("colors", [])
+        ]
     return rows
 
 

@@ -94,6 +94,8 @@ SENSITIVE: frozenset[AdminPermission] = frozenset(
         AdminPermission.CAMPAIGNS_MONEY,
         # **و«بطاقات المؤسّس»** (الأمرُ السابع/د/١٢) — اسمُ الكابتن وصورتُه وشهادتُه بلا علامة: «بصلاحيّة»
         AdminPermission.FOUNDERS_EXPORT,
+        # **و«إعطاء هدايا التأثيرات والسيارات»** (أمرُ المالك ١٧/١٢ السابع) — «صلاحيّةٌ مستقلّة»: للمالك ومن يمنحه بالاسم
+        AdminPermission.COSMETIC_GIFTS_GRANT,
     }
 )
 

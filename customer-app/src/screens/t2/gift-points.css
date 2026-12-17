@@ -18,3 +18,25 @@
 .gp-alert { border-color: var(--t2-accent-line, var(--t2-accent)); background: var(--t2-accent-soft); }
 .gp-code { font-family: var(--t2-font-num); font-size: 20px; font-weight: 800; letter-spacing: 1.5px; text-align: center; padding: 10px; border-radius: 12px; border: 1px dashed var(--t2-accent-line, var(--t2-accent)); user-select: all; }
 .gp-confirm .t2-btn { width: 100%; }
+
+/* ── صورُ المنتج (أمرُ المالك ١٧/١٢ «رابعاً»): الرئيسيّةُ على البطاقة، وسحبٌ وتقريبٌ في الصفحة، وصورةُ TAXO لما لا صورةَ له ── */
+.gp-thumb { flex: none; width: 56px; height: 56px; border-radius: 12px; overflow: hidden; border: 0; padding: 0; background: var(--t2-sunken); display: grid; place-items: center; }
+.gp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gp-item-open { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: start; }
+.gp-default { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--t2-accent-soft); color: var(--t2-accent-text); font-family: var(--t2-font-num); font-weight: 800; font-size: 11px; letter-spacing: .5px; }
+.gp-default .gp-default-mark { width: 44%; aspect-ratio: 1; border-radius: 28%; background: var(--t2-accent); color: var(--t2-on-accent); display: grid; place-items: center; }
+.gp-default .gp-default-mark .t2-icon, .gp-default .gp-default-mark span { font-size: 1.6em; }
+.gp-gallery { position: relative; margin: -4px -16px 0; }
+.gp-slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.gp-slides::-webkit-scrollbar { display: none; }
+.gp-slide { flex: 0 0 100%; aspect-ratio: 1; scroll-snap-align: center; border: 0; padding: 0; background: var(--t2-sunken); }
+.gp-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gp-dots { position: absolute; inset-inline: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.gp-dot { width: 6px; height: 6px; border-radius: 3px; background: rgb(20 22 26 / .3); transition: width .2s; }
+.gp-dot.on { width: 22px; background: var(--t2-text); }
+.gp-count { position: absolute; inset-inline-start: 12px; top: 12px; padding: 3px 10px; border-radius: 999px; background: rgb(20 22 26 / .7); color: #f4f1ea; font-size: 12px; font-weight: 600; }
+.gp-product-name { font-size: 20px; font-weight: 700; }
+.gp-zoom { position: fixed; inset: 0; z-index: 60; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
+.gp-zoom img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center; will-change: transform; user-select: none; -webkit-user-drag: none; }
+.gp-zoom-close { position: absolute; inset-inline-end: 14px; top: calc(env(safe-area-inset-top, 0px) + 14px); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgb(255 255 255 / .16); color: #fff; display: grid; place-items: center; }
+@media (prefers-reduced-motion: reduce) { .gp-dot { transition: none; } .gp-slides { scroll-behavior: auto; } }

@@ -25,6 +25,8 @@ export const SECURITY_MANAGE = "security.manage";
 export const LAUNCH_GIFT_GRANT = "drivers.launch_gift";
 /** **«بطاقات المؤسس»** — مرآةُ `AdminPermission.FOUNDERS_EXPORT` (الأمرُ السابع/د، §١٤٩): معاينةٌ وتنزيلٌ مُسجَّل */
 export const FOUNDERS_EXPORT = "founders.export";
+/** **«إعطاء هدايا التأثيرات والسيارات»** — مرآةُ `AdminPermission.COSMETIC_GIFTS_GRANT` (أمرُ المالك ١٧/١٢ «ثالثاً»): حسّاسةٌ، بالاسم وحدَه */
+export const COSMETIC_GIFTS_GRANT = "cosmetic_gifts.grant";
 /** **«الخريطة الحيّة»** — مرآةُ `AdminPermission.LIVE_MAP_VIEW` (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٤): المالكُ ومن مُنحها وحدَهم */
 export const LIVE_MAP_VIEW = "live_map.view";
 /** **إدارةُ المستخدمين** — مرآةُ `AdminPermission.USERS_MANAGE`: ومعها تصحيحُ هويّة مركبة الكابتن (SPEC §١٤٢) */

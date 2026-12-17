@@ -15,7 +15,12 @@ export type FxKey =
   | "pulse" | "ripple" | "orbit"
   | "glow" | "halo" | "prism"
   | "trail" | "sparkle" | "comet"
-  | "founder" | "crest" | "dawn";
+  | "founder" | "crest" | "dawn"
+  // المجموعةُ الثانية (أمرُ المالك ١٧/١٢ السابع)
+  | "radar" | "beacon" | "brackets"
+  | "aurora" | "neon" | "vortex"
+  | "crown" | "meteor" | "spotlight"
+  | "starburst" | "laurel" | "fireworks";
 export type FxTier = "rare" | "excellent" | "golden" | "founder";
 
 /** الترتيبُ ترتيبُ العرض: الفئاتُ صعوداً، ثمّ المؤسِّس */
@@ -32,11 +37,27 @@ export const FX: readonly { key: FxKey; name: string; tier: FxTier }[] = [
   { key: "founder", name: "توهّج المؤسِّس", tier: "founder" },
   { key: "crest", name: "ختم المؤسِّس", tier: "founder" },
   { key: "dawn", name: "فجر", tier: "founder" },
+  { key: "radar", name: "رادار", tier: "rare" },
+  { key: "beacon", name: "منارة", tier: "rare" },
+  { key: "brackets", name: "إطار", tier: "rare" },
+  { key: "aurora", name: "شفق", tier: "excellent" },
+  { key: "neon", name: "نيون", tier: "excellent" },
+  { key: "vortex", name: "دوّامة", tier: "excellent" },
+  { key: "crown", name: "تاج", tier: "golden" },
+  { key: "meteor", name: "نيازك", tier: "golden" },
+  { key: "spotlight", name: "أضواء", tier: "golden" },
+  { key: "starburst", name: "نجمة المؤسِّس", tier: "founder" },
+  // **للهدايا الخاصّة وحدَها** — لا تُباع (`gift_only`)
+  { key: "laurel", name: "إكليل", tier: "golden" },
+  { key: "fireworks", name: "ألعاب نارية", tier: "golden" },
 ];
 
 const KEYS = new Set<string>(FX.map((fx) => fx.key));
 /** كم ابناً يحتاج التأثير — والباقي بالعنصرين الزائفين وحدَهما */
-const SPANS: Partial<Record<FxKey, number>> = { trail: 3, sparkle: 4, orbit: 1 };
+const SPANS: Partial<Record<FxKey, number>> = {
+  trail: 3, sparkle: 4, orbit: 1,
+  beacon: 4, brackets: 4, vortex: 3, crown: 5, meteor: 2, laurel: 2, fireworks: 3,
+};
 
 export function isFxKey(value: unknown): value is FxKey {
   return typeof value === "string" && KEYS.has(value);

@@ -11,6 +11,7 @@ import {
   freezeGiftPoints,
   getGiftPointsReport,
   getGiftPointsSettings,
+  giftImageSrc,
   listCardDenominations,
   listGiftCategories,
   listGiftOrders,
@@ -22,6 +23,7 @@ import {
   unfreezeGiftPoints,
   updateGiftCategory,
   updateGiftProduct,
+  uploadGiftProductImage,
 } from "@/api/endpoints";
 import type {
   CardDenomination,
@@ -319,6 +321,82 @@ function CategoriesCard({ categories, isAdmin, onError, onSaved }: { categories:
   );
 }
 
+const IMAGES_MAX = 6;
+
+/** **صورُ المنتج** (أمرُ المالك ١٧/١٢ «رابعاً») — رئيسيّةٌ وحتى ستّ: رفعٌ (JPG وPNG وWEBP، تُضغط في الخلفية بلا فقدٍ مرئيّ)، وترتيبٌ،
+ *  وحذفٌ، وتغييرُ الرئيسيّة. **الأولى هي الرئيسيّة** على بطاقة المنتج في التطبيق، وتُحفظ مع «حفظ الهدية» لا قبله. */
+function ProductImages({ images, onChange, onError }: { images: string[]; onChange: (next: string[]) => void; onError: OnError }) {
+  const [uploading, setUploading] = useState(false);
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= images.length) return;
+    const next = [...images];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    onChange(next);
+  };
+  async function add(files: FileList | null) {
+    if (!files?.length) return;
+    setUploading(true);
+    const next = [...images];
+    try {
+      for (const file of Array.from(files)) {
+        if (next.length >= IMAGES_MAX) break;
+        next.push((await uploadGiftProductImage(file)).url);
+      }
+    } catch (caught) {
+      onError((caught as Error).message);
+    } finally {
+      onChange(next);
+      setUploading(false);
+    }
+  }
+  return (
+    <div className="col-span-full">
+      <div className="label">صور الهديّة — الأولى رئيسيّة، وستٌّ على الأكثر</div>
+      <div className="mt-6 grid grid-cols-3 gap-10 sm:grid-cols-6">
+        {images.map((url, index) => (
+          <figure key={`${url}-${index}`} className="m-0 flex flex-col gap-6" data-testid="gift-image">
+            <div className={`relative aspect-square overflow-hidden rounded-12 bg-sunken ${index === 0 ? "ring-2 ring-accent" : ""}`}>
+              <img src={giftImageSrc(url)} alt={`صورة ${digits(index + 1)}`} className="h-full w-full object-cover" />
+              <span className="absolute end-6 top-6 rounded-full bg-surface px-6 text-11 font-bold text-ink">{index === 0 ? "رئيسيّة" : digits(index + 1)}</span>
+            </div>
+            <div className="flex flex-wrap justify-center gap-4">
+              <Button size="sm" variant="ghost" aria-label="قدّم" disabled={index === 0} onClick={() => move(index, index - 1)}>
+                ‹
+              </Button>
+              <Button size="sm" variant="ghost" aria-label="اجعلها الرئيسيّة" disabled={index === 0} onClick={() => move(index, 0)}>
+                ★
+              </Button>
+              <Button size="sm" variant="ghost" aria-label="أخّر" disabled={index === images.length - 1} onClick={() => move(index, index + 1)}>
+                ›
+              </Button>
+              <Button size="sm" variant="ghost" aria-label="احذف" onClick={() => onChange(images.filter((_, i) => i !== index))}>
+                ✕
+              </Button>
+            </div>
+          </figure>
+        ))}
+        {images.length < IMAGES_MAX ? (
+          <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-4 rounded-12 border border-dashed border-line text-12 font-semibold text-muted">
+            {uploading ? "يُرفع…" : "+ أضف صورة"}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              className="hidden"
+              disabled={uploading}
+              onChange={(e) => {
+                void add(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function ProductsCard({
   products,
   categories,
@@ -485,13 +563,7 @@ function ProductsCard({
             value={editing.form.min_captain_rating ?? ""}
             onChange={(e) => set({ min_captain_rating: e.target.value.replace(/[^0-9.]/g, "") || null })}
           />
-          <Field
-            name="gift_images"
-            label="روابطُ الصور (سطرٌ لكلِّ صورة، ستٌّ على الأكثر)"
-            dir="ltr"
-            value={editing.form.images.join(" ")}
-            onChange={(e) => set({ images: e.target.value.split(/\s+/).filter(Boolean).slice(0, 6) })}
-          />
+          <ProductImages images={editing.form.images} onChange={(images) => set({ images })} onError={onError} />
           <Field name="gift_sort" label="الترتيب" dir="ltr" inputMode="numeric" value={String(editing.form.sort)} onChange={(e) => set({ sort: Number(e.target.value.replace(/[^0-9-]/g, "")) || 0 })} />
           <div className="col-span-full flex gap-8">
             <Button size="sm" loading={busy} disabled={!editing.form.name.trim()} onClick={save}>

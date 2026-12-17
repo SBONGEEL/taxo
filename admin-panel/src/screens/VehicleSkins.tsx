@@ -44,6 +44,7 @@ import type {
   SkinRarity,
   SkinStats,
 } from "@/api/types";
+import { CosmeticGiftsCard } from "@/components/CosmeticGiftsCard";
 import { DRIVER_LEVELS } from "@/components/MissionsLevels";
 import { Shell } from "@/components/Shell";
 import { SkinMapPreview } from "@/components/SkinMapPreview";
@@ -57,6 +58,7 @@ import { useConfig } from "@/lib/config";
 import { useCountries } from "@/lib/countries";
 import { currencyOf, money } from "@/lib/format";
 import { FormErrors, useFormError } from "@/lib/form-errors";
+import { COSMETIC_GIFTS_GRANT, useHolds } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { digits } from "@/lib/utils";
 import { carTopSrc } from "@/taxo2/cars";
@@ -120,7 +122,9 @@ const onlyDigits = (value: string) => digits(value).replace(/\D/g, "");
 const decimal = (value: string) => digits(value).replace(/[^0-9.]/g, "");
 
 export function VehicleSkinsScreen() {
-  const { isAdmin } = useSession();
+  const { isAdmin, user } = useSession();
+  // **حسّاسةٌ بالاسم**: المالكُ ومن مُنحها وحدَهما — و«كاملُ الصلاحيّات» لا يحملها افتراضاً (`permissions.SENSITIVE`)
+  const canGift = useHolds(COSMETIC_GIFTS_GRANT) === true || Boolean(user?.roles?.includes("owner"));
   const { config } = useConfig();
   const { rows: markets } = useCountries();
   const form = useFormError();
@@ -295,6 +299,9 @@ export function VehicleSkinsScreen() {
       >
         <ErrorNote message={form.message} />
         <SuccessNote message={done} />
+
+        {/* **«أرسل هديّة»** (أمرُ المالك ١٧/١٢ «ثالثاً») — لمن يملك الصلاحيّةَ المستقلّة وحدَه، والخادمُ يحرس البابَ على أيِّ حال */}
+        {canGift && rows ? <CosmeticGiftsCard skins={rows} /> : null}
 
         {stats ? (
           <section className="mb-18 grid grid-cols-3 gap-12">

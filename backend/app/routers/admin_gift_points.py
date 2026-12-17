@@ -6,8 +6,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, File, Query, UploadFile
 from sqlalchemy import select
 
 from app.core.deps import DbSession, MarketingOrSettings, SettingsWriter, StaffUser, UsersManager
@@ -111,6 +112,31 @@ async def create_product(payload: ProductIn, admin: MarketingOrSettings, session
     row = await gift_points.save_product(session, country=country_code, actor=admin, product_id=None, values=payload.model_dump())
     await session.commit()
     return await _product_out(session, row)
+
+
+@router.put("/images", status_code=201)
+async def upload_product_image(
+    admin: MarketingOrSettings,
+    session: DbSession,
+    file: Annotated[UploadFile, File(description="JPEG أو PNG أو WebP حتى ١٢ م.ب")],
+) -> dict[str, object]:
+    """**صورةُ منتج** (أمرُ المالك ١٧/١٢ السابع، «رابعاً») — تُضغط وتُحفظ ويُعاد رابطُها العامّ؛ تُضاف إلى `images` المنتج عند حفظه
+    (الأولى رئيسيّة، ستٌّ على الأكثر — `save_product` يحرسها). `PUT` كبابِ الرفع الواحد في اللوحة (`client.upload`)."""
+    from app.models.enums import AuditAction
+    from app.services import audit, gift_product_images
+
+    data = await file.read(gift_product_images.MAX_UPLOAD_BYTES + 1)
+    stored = await gift_product_images.sanitise_upload(data)
+    await audit.record(
+        session,
+        actor=admin,
+        action=AuditAction.CREATE,
+        entity_type="gift_product_image",
+        entity_id=stored.id,
+        details={"width": stored.width, "height": stored.height, "bytes": stored.size},
+    )
+    await session.commit()
+    return {"id": str(stored.id), "url": stored.url, "width": stored.width, "height": stored.height, "bytes": stored.size}
 
 
 @router.put("/products/{product_id}", response_model=AdminProductOut)

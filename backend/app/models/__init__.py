@@ -348,3 +348,4 @@ from app.models.live_heat import LivePresenceCell  # noqa: E402,F401 — الأ�
 from app.models.document_reminder import DocumentReminder, DocumentReminderSetting  # noqa: E402,F401 — أمرُ ٠٨/١٢
 from app.models.tracking_link import TrackingLink  # noqa: E402,F401 — أمرُ ٠٨/١٢ الثاني
 from app.models.social_link import SocialLink  # noqa: E402,F401 — «تابعنا» (§١٦٣، ١١/١٢)
+from app.models.cosmetic_gift import CosmeticGift, CosmeticGiftRecipient  # noqa: E402,F401 — هدايا التأثيرات والسيارات (١٧/١٢)

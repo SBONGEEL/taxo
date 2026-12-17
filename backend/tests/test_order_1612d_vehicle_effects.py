@@ -103,7 +103,8 @@ def test_the_migration_adds_twelve_effects_without_prices() -> None:
     module = _migration()
     keys = [row[0] for row in module.EFFECTS]
     assert len(keys) == 12 and len(set(keys)) == 12
-    assert set(keys) == set(MAP_EFFECTS), "الترحيلةُ والنموذجُ يعرفان التأثيراتِ نفسَها"
+    # **المجموعةُ الأولى** هي أوّلُ اثنتي عشرة في النموذج؛ والثانيةُ (٠٢٤٠) بعدها ومقيسةٌ في `test_order_1712_gifts_effects.py`
+    assert set(keys) == set(MAP_EFFECTS[:12]), "الترحيلةُ والنموذجُ يعرفان التأثيراتِ نفسَها"
     # **اثنان جديدان لكلِّ فئةٍ واثنان للمؤسِّس**، والأربعةُ القائمةُ باقية
     assert set(module.OLD_EFFECTS) == {"pulse", "glow", "trail", "founder"}
     tiers = {}
@@ -148,7 +149,7 @@ async def test_effects_show_not_for_sale_and_founder_effects_never(client: Async
     body = (await client.get(f"{SKINS}/store", headers=ready["headers"])).json()
     assert body["effects_soon"] is False and body["collection_soon"] is True
     shown = {row["map_effect"]: row for row in body["skins"] if row["kind"] == "effect"}
-    assert set(shown) == set(MAP_EFFECTS) - {"founder", "crest", "dawn"}
+    assert set(shown) == set(MAP_EFFECTS[:12]) - {"founder", "crest", "dawn"}
     for row in shown.values():
         assert row["price"] is None and row["blocked_reason"] == "not_for_sale"
 

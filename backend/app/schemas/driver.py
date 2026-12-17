@@ -342,7 +342,8 @@ class MapSkinOut(BaseModel):
     rotates: bool
     #: **تأثيرُ الفئة على خريطة التتبّع** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — رسمٌ لا هوية، ويُرسل بعد القبول وحدَه
     effect: Literal[
-        "pulse", "glow", "trail", "founder", "ripple", "orbit", "halo", "prism", "sparkle", "comet", "crest", "dawn"
+        "pulse", "glow", "trail", "founder", "ripple", "orbit", "halo", "prism", "sparkle", "comet", "crest", "dawn",
+        "radar", "beacon", "brackets", "aurora", "neon", "vortex", "crown", "meteor", "spotlight", "starburst", "laurel", "fireworks",
     ] | None = None
 
     @classmethod

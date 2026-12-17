@@ -36,7 +36,9 @@ BlockedReason = Literal[
 ]
 CollectionTier = Literal["rare", "excellent", "golden", "founder"]
 MapEffect = Literal[
-    "pulse", "glow", "trail", "founder", "ripple", "orbit", "halo", "prism", "sparkle", "comet", "crest", "dawn"
+    "pulse", "glow", "trail", "founder", "ripple", "orbit", "halo", "prism", "sparkle", "comet", "crest", "dawn",
+    # المجموعةُ الثانية (٠٢٤٠، أمرُ المالك ١٧/١٢ السابع)
+    "radar", "beacon", "brackets", "aurora", "neon", "vortex", "crown", "meteor", "spotlight", "starburst", "laurel", "fireworks",
 ]
 #: **مركبةٌ أم تأثير** (قسمُ «التأثيرات»، ٠٢٣٥) — والتأثيرُ لا رسمةَ له: يرسمه التطبيقُ من `map_effect`
 SkinKind = Literal["car", "effect"]
@@ -92,6 +94,10 @@ class SkinOut(BaseModel):
     perk: str | None = None
     badge: str | None = None
     kind: SkinKind = "car"
+    #: **حصريّةُ هدايا** (٠٢٤٠) — لا تُباع؛ تُرى في الكراج بشارة «هديّةٌ خاصّة»
+    gift_only: bool = False
+    #: **هديّةٌ مؤقّتة** (٠٢٤١): تنتهي في هذا الوقت — `null` دائمة
+    expires_at: datetime | None = None
 
 
 class FounderCarColourOut(BaseModel):
@@ -230,6 +236,8 @@ class AdminSkinOut(BaseModel):
     badge: str | None = None
     founder_edition: bool = False
     kind: SkinKind = "car"
+    gift_only: bool = False
+    retired_from_store: bool = False
     prices: list[SkinPriceIn] = []
     owners_count: int = 0
     #: **مبيعاتٌ وإيراد** — مجموعان في الخلفية كقاعدة §14

@@ -96,6 +96,7 @@ async def _rows(session: AsyncSession) -> list[AdminSkinOut]:
                         "valid_from", "valid_until", "is_gift", "is_public_default",
                         "is_feminine", "feminine_drivers_only", "is_active",
                         "collection_tier", "map_effect", "perk", "badge", "founder_edition", "kind",
+                        "gift_only", "retired_from_store",
                     )
                 },
                 store_image_url=_artwork_url(skin, "store"),

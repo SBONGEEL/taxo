@@ -37,8 +37,13 @@ COUNTRIES = frozenset(permissions.COUNTRY_SCOPE.values())
 
 
 def test_the_full_core_is_every_permission_the_matrix_offered_but_countries() -> None:
-    """الحدُّ = كلُّ صلاحيّةٍ سوى الدول وبطاقات المؤسس (الغائبة عن المصفوفة يومَ الأمر) — **مكتوبٌ بيدٍ لا مشتقّ**."""
-    assert permissions.FULL_CORE == permissions.ALL - COUNTRIES - {AdminPermission.FOUNDERS_EXPORT}
+    """الحدُّ = كلُّ صلاحيّةٍ سوى الدول وبطاقات المؤسس (الغائبة عن المصفوفة يومَ الأمر) — **مكتوبٌ بيدٍ لا مشتقّ**.
+
+    **وما أُضيف بعده لا يدخله** (بقصده): «إعطاء هدايا التأثيرات والسيارات» (١٧/١٢) تصل الكاملَ لأنه يُقرأ `ALL` كالمالك."""
+    assert permissions.FULL_CORE == permissions.ALL - COUNTRIES - {
+        AdminPermission.FOUNDERS_EXPORT,
+        AdminPermission.COSMETIC_GIFTS_GRANT,
+    }
 
 
 def test_full_means_the_whole_core_without_a_country_restriction() -> None:

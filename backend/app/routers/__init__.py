@@ -5,6 +5,7 @@ from app.routers import (
     admin_server_billing,
     admin_notification_templates,
     public_notification_images,
+    public_gift_product_images,
     admin_founder_cards,
     admin_savings,
     admin_surcharges,
@@ -49,6 +50,7 @@ from app.routers import (
     admin_policies,
     admin_site,
     admin_vehicle_skins,
+    admin_cosmetic_gifts,
     vehicle_skins,
     admin_live_map,
     admin_payments,
@@ -306,6 +308,8 @@ api_router.include_router(guest.router)
 # **المركباتُ بابان**: بابُ الكبتن وبابُ اللوحة — ولا ثالثَ يكتب مِلكيّة
 api_router.include_router(vehicle_skins.router)
 api_router.include_router(admin_vehicle_skins.router)
+# **هدايا التأثيرات والسيارات** (أمرُ المالك ١٧/١٢ السابع) — بابُ اللوحة بصلاحيّته المستقلّة، وبابُ الكبتن في `vehicle_skins`
+api_router.include_router(admin_cosmetic_gifts.router)
 # **الصفحةُ التعريفيةُ العامة** — قراءةٌ محضةٌ بلا جلسة (2026-08-21)
 api_router.include_router(public_site.router)
 api_router.include_router(public_gifts.router)
@@ -320,6 +324,7 @@ api_router.include_router(admin_founders.router)
 api_router.include_router(admin_server_billing.router)
 api_router.include_router(admin_notification_templates.router)
 api_router.include_router(public_notification_images.router)
+api_router.include_router(public_gift_product_images.router)
 api_router.include_router(admin_founder_cards.router)
 api_router.include_router(admin_surcharges.router)
 api_router.include_router(savings.router)

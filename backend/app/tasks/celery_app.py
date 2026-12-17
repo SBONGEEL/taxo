@@ -92,6 +92,7 @@ celery_app = Celery(
         "app.tasks.offers",
         "app.tasks.surcharges",
         "app.tasks.savings",
+        "app.tasks.cosmetic_gifts",
         "app.tasks.rider_packages",
         "app.tasks.server_billing",
         "app.tasks.pickup_spots",
@@ -473,6 +474,11 @@ celery_app.conf.update(
         "expire-ringing-calls": {
             "task": "app.tasks.trip_comms.expire_ringing_calls",
             "schedule": 60.0,
+        },
+        # **الهدايا الشكليّةُ المؤقّتة** (أمرُ المالك ١٧/١٢ السابع): ما انتهى يُنزع من التركيب ويعود ما قبله — ولا صفَّ يُحذف
+        "sweep-cosmetic-gifts": {
+            "task": "app.tasks.cosmetic_gifts.sweep_expired",
+            "schedule": 900.0,
         },
     },
 )

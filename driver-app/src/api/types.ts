@@ -1297,6 +1297,31 @@ export interface VehicleSkin {
   badge?: string | null;
   /** **مركبةٌ أم تأثير** (قسمُ «التأثيرات»، أمرُ ١٦/١٢ الرابع) — والتأثيرُ يُركَّب على المركبة ولا يحلّ محلَّها */
   kind?: "car" | "effect";
+  /** **حصريٌّ للهدايا** (أمرُ ١٧/١٢) — لا يُباع، ويصل من «بطاقة الهديّة» */
+  gift_only?: boolean;
+  /** **هديّةٌ لمدّة** — متى تنتهي، و`null` دائمة */
+  expires_at?: string | null;
+}
+
+/** **بطاقةُ الهديّة** عند فتح التطبيق (أمرُ المالك ١٧/١٢ «ثالثاً») — مرآةُ `PendingGiftOut`. */
+export interface PendingGift {
+  id: string;
+  status: "pending" | "claimed" | "already_owned";
+  message: string | null;
+  /** `null` دائمة — وإلّا أيّامٌ تبدأ من الاستلام */
+  duration_days: number | null;
+  expires_at: string | null;
+  skin: {
+    id: string;
+    name: string;
+    kind: "car" | "effect";
+    collection_tier: CollectionTier | null;
+    map_effect: MapEffect | null;
+    perk: string | null;
+    store_image_url: string | null;
+    map_image_url: string | null;
+  };
+  created_at: string;
 }
 
 /** كراجُ الكبتن — **ومعه ما يحتاجه الكراجُ نفسُه** بنداءٍ واحد (`GarageOut`). */

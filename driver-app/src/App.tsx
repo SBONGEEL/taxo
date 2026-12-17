@@ -66,6 +66,7 @@ import { tokens } from "@/api/client";
 import { pendingAddRole } from "@/lib/add-role";
 import { removeBootFrame } from "@/lib/splash";
 import { CelebrationSheet } from "@/components/skins/CelebrationSheet";
+import { GiftCardSheet } from "@/components/skins/GiftCardSheet";
 import { BottomNavT2, useCaptainBar } from "@/components/BottomNavT2";
 import { RideComms } from "@/components/ride/RideComms";
 import { showsNav } from "@/lib/tabs";
@@ -398,6 +399,8 @@ function DriverHome() {
             تعلو — وهديّةُ أول اشتراكٍ تقع **بعد** أن يقرأ الترحيب ويشترك،
             فالتزاحمُ نظريٌّ والترتيبُ يحسمه على كلِّ حال */}
         <CelebrationSheet />
+        {/* **بطاقةُ الهديّة** (أمرُ المالك ١٧/١٢ «ثالثاً») — تأثيرٌ أو سيارةٌ من الإدارة؛ بعد الاحتفال في ترتيب الرسم فتعلوه إن تزامنا */}
+        <GiftCardSheet />
       </>
     );
   if (profile.vehicles.length === 0)

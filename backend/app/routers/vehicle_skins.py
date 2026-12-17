@@ -29,7 +29,9 @@ from app.core.exceptions import FeatureDisabled, NotFound
 from app.models.enums import FeatureKey
 from app.models.user import User
 from app.models.vehicle_skin import VehicleSkin
+from app.schemas.cosmetic_gift import ClaimGiftIn, GiftSkinOut, PendingGiftOut, PendingGiftsOut
 from app.schemas.driver import ART_MAP, ART_STORE
+from app.schemas.driver import skin_art_url as art_url
 from app.schemas.vehicle_skin import (
     ActivateSkinIn,
     BuySkinOut,
@@ -38,7 +40,7 @@ from app.schemas.vehicle_skin import (
     GarageOut,
     StoreOut,
 )
-from app.services import settings_service, subscriptions, vehicle_skins
+from app.services import cosmetic_gifts, settings_service, subscriptions, vehicle_skins
 
 router = APIRouter(prefix="/vehicle-skins", tags=["vehicle-skins"])
 
@@ -106,6 +108,47 @@ async def claim_founder_car(
     await vehicle_skins.claim_founder_car(session, driver=driver, user=user, skin_id=payload.skin_id)
     await session.commit()
     return await vehicle_skins.founder_car_for(session, driver, user)
+
+
+def _gift_out(item: cosmetic_gifts.PendingGift) -> PendingGiftOut:
+    skin = item.skin
+    has_art = skin.kind == "car"
+    return PendingGiftOut(
+        id=item.recipient.id,
+        status=item.recipient.status,  # type: ignore[arg-type]
+        message=item.gift.message,
+        duration_days=item.gift.duration_days,
+        expires_at=item.recipient.expires_at,
+        created_at=item.recipient.created_at,
+        skin=GiftSkinOut(
+            id=skin.id,
+            name=skin.name,
+            kind=skin.kind,  # type: ignore[arg-type]
+            collection_tier=skin.collection_tier,  # type: ignore[arg-type]
+            map_effect=skin.map_effect,  # type: ignore[arg-type]
+            perk=skin.perk,
+            store_image_url=art_url(skin.id, ART_STORE) if has_art else None,
+            map_image_url=art_url(skin.id, ART_MAP) if has_art else None,
+        ),
+    )
+
+
+@router.get("/gifts", response_model=PendingGiftsOut)
+async def pending_gifts(driver: CurrentDriver, session: DbSession) -> PendingGiftsOut:
+    """**بطاقاتُ الهدايا التي تنتظر** (أمرُ المالك ١٧/١٢ السابع، «ثالثاً/٢») — يسألها التطبيقُ عند كلِّ فتح.
+
+    ولا يحرسها مفتاحُ المتجر: الهديّةُ أعطاها المالكُ بعينها، وتصل ولو كان المتجرُ مطفأً في السوق."""
+    return PendingGiftsOut(items=[_gift_out(item) for item in await cosmetic_gifts.pending_for(session, driver)])
+
+
+@router.post("/gifts/{recipient_id}/claim", response_model=PendingGiftOut)
+async def claim_gift(
+    recipient_id: uuid.UUID, payload: ClaimGiftIn, driver: CurrentDriver, session: DbSession
+) -> PendingGiftOut:
+    """«استلم» — و«ركّبه الآن» بـ`equip`. **بلا مال**: منحةٌ تصل الكراج."""
+    item = await cosmetic_gifts.claim(session, driver=driver, recipient_id=recipient_id, equip=payload.equip)
+    await session.commit()
+    return _gift_out(item)
 
 
 @router.post("/{skin_id}/buy", response_model=BuySkinOut)

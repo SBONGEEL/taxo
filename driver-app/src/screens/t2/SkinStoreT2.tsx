@@ -30,7 +30,7 @@ import { SkinMapPreview } from "@/components/skins/SkinMapPreview";
 import { Spinner } from "@/components/ui/Feedback";
 import { CURRENCY_LABEL } from "@/lib/rideFormat";
 import { BLOCKED_LABEL, RARITY_LABEL, RARITY_NOTE, TIER_COLOR, TIER_EFFECT, TIER_LABEL, skinAssetUrl } from "@/lib/skins";
-import { digits, formatAmount } from "@/lib/utils";
+import { DISPLAY_LOCALE, digits, formatAmount } from "@/lib/utils";
 import { useSkinStoreScreen } from "@/screens/SkinStore";
 
 import "@/taxo2";
@@ -401,7 +401,10 @@ export function SkinStoreT2Screen() {
               <div className="t2-store-bar-name">{selected.name}</div>
             )}
             <div className="t2-store-bar-sub">
-              {buyable(selected)
+              {selected.owned && selected.expires_at
+                ? // **هديّةٌ لمدّة** (أمرُ المالك ١٧/١٢ «ثالثاً») — يُقال متى تنتهي، ثمّ تعود السيارةُ كما كانت
+                  tr("هديّةٌ حتى {0}", { 0: digits(new Date(selected.expires_at).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "long" })) })
+                : buyable(selected)
                 ? tr("تُخصم من محفظتك · تملكها دائماً")
                 : selected.owned && selected.kind === "effect"
                   ? selected.active

@@ -1,0 +1,31 @@
+{
+  "_": "مجموعةُ سيارات TAXO الرسميّة (أمرُ المالك ٢٠٢٦-١٢-١٧ السابع، «أولاً»): الأسلوبُ المعتمدُ رسميّاً. السياراتُ الستُّ من صور المالك كما هي تماماً (design/cars-reference/)، مجهَّزةً تقنيّاً وحدَه (قصٌّ وشفافيّةٌ وظلٌّ وتكبيرٌ ومقياسٌ موحَّدٌ بالطول الحقيقيّ — design/cars-reference/README.md). المصدرُ والأداةُ لكلِّ صورةٍ في design/cars-3d/COLLECTION-2026-SOURCES.md. صفوفُها بالترحيلة 0239 بلا سعر — «قريباً للبيع» حتى يضعه المالك من اللوحة. والثلاثون كاملةً تُضاف هنا حين تصل صورُها.",
+  "tiers": {
+    "rare": { "label": "نادرة", "accent": "#38BDF8", "effect": "pulse", "rarity": "rare", "frame": "sky" },
+    "excellent": { "label": "ممتازة", "accent": "#A78BFA", "effect": "glow", "rarity": "rare", "frame": "violet" },
+    "golden": { "label": "ذهبية", "accent": "#F2C14E", "effect": "trail", "rarity": "legendary", "frame": "gold" },
+    "founder": { "label": "المؤسِّس", "accent": "#F05A28", "effect": "founder", "rarity": "legendary", "frame": "founder" }
+  },
+  "cars": [
+    { "key": "tx-rare-barq", "name": "برق", "tier": "rare", "shell": "hatch", "length_m": 4.35 },
+    { "key": "tx-rare-ofoq", "name": "أفق", "tier": "rare", "shell": "sedan", "length_m": 4.90 },
+    { "key": "tx-rare-sahab", "name": "سحاب", "tier": "rare", "shell": "coupesuv", "length_m": 4.75 },
+    { "key": "tx-excellent-layl", "name": "ليل", "tier": "excellent", "shell": "coupe", "length_m": 4.85 },
+    { "key": "tx-golden-saqr", "name": "صقر", "tier": "golden", "shell": "gt", "length_m": 4.95 }
+  ],
+  "founder": {
+    "name": "سيارة المؤسِّس",
+    "perk": "رقمُك من #001 إلى #200 على بابها، وتوهّجُ المؤسِّس على خريطة راكبك — لا تُباع أبداً",
+    "count": 200,
+    "shell": "supercar",
+    "length_m": 4.70,
+    "colors": [
+      { "key": "tx-founder-orange", "label": "برتقاليّ TAXO" },
+      { "key": "tx-founder-black", "label": "أسود" },
+      { "key": "tx-founder-white", "label": "أبيض لؤلؤيّ" },
+      { "key": "tx-founder-silver", "label": "فضّيّ" },
+      { "key": "tx-founder-blue", "label": "أزرق داكن" },
+      { "key": "tx-founder-green", "label": "أخضر داكن" }
+    ]
+  }
+}

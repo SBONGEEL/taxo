@@ -116,6 +116,8 @@ async def test_the_twelve_are_declared_and_admin_holds_them_all() -> None:
         "campaigns.money",
         # **«بطاقات المؤسّس»** (الأمرُ السابع/د/١٢، §١٤٩) — حسّاسة: صورةُ الكابتن واسمُه في ملفٍّ بلا علامة
         "founders.export",
+        # **«إعطاء هدايا التأثيرات والسيارات»** (أمرُ المالك ١٧/١٢ السابع، «ثالثاً/٤») — حسّاسة: «صلاحيّةٌ مستقلّة»
+        "cosmetic_gifts.grant",
     }
     assert permissions_service.DEFAULTS[UserRole.ADMIN] == (
         permissions_service.ALL - permissions_service.SENSITIVE
@@ -134,6 +136,7 @@ async def test_the_twelve_are_declared_and_admin_holds_them_all() -> None:
         AdminPermission.LIVE_MAP_VIEW,
         AdminPermission.CAMPAIGNS_MONEY,
         AdminPermission.FOUNDERS_EXPORT,
+        AdminPermission.COSMETIC_GIFTS_GRANT,
     }
     assert permissions_service.DEFAULTS[UserRole.SUPPORT] == {
         AdminPermission.READ_ONLY,

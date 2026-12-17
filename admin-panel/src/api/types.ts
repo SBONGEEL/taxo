@@ -2485,6 +2485,10 @@ export type AdminSkin = {
   founder_edition?: boolean;
   /** **مركبةٌ أم تأثير** (قسمُ «التأثيرات»، ٠٢٣٥) — والتأثيرُ يُسعَّر هنا كالمركبة، وبلا سعرٍ «غيرُ معروضٍ للبيع» */
   kind?: "car" | "effect";
+  /** **للهدايا وحدَها** (٠٢٤٠) — لا يُعرض في المتجر ولا يُشترى، ويُعطى من «أرسل هديّة» */
+  gift_only?: boolean;
+  /** **مجموعةٌ قديمةٌ أُخفيت من المتجر** (٠٢٣٩) — يبقى صفُّها وملّاكُها */
+  retired_from_store?: boolean;
   prices: SkinPrice[];
   owners_count: number;
   sold_count: number;
@@ -5098,7 +5102,50 @@ export interface FounderSettings {
 export type FounderCarGiftMode = "off" | "test" | "all";
 
 /** **تأثيراتُ الخريطة الاثنا عشر** — مرآةُ `MAP_EFFECTS` (`models/vehicle_skin.py`، ٠٢٣٤ + ٠٢٣٥) */
-export type MapEffectKey = "pulse" | "glow" | "trail" | "founder" | "ripple" | "orbit" | "halo" | "prism" | "sparkle" | "comet" | "crest" | "dawn";
+export type MapEffectKey =
+  | "pulse" | "glow" | "trail" | "founder" | "ripple" | "orbit" | "halo" | "prism" | "sparkle" | "comet" | "crest" | "dawn"
+  // المجموعةُ الثانية (أمرُ المالك ١٧/١٢ السابع، ٠٢٤٠)
+  | "radar" | "beacon" | "brackets" | "aurora" | "neon" | "vortex" | "crown" | "meteor" | "spotlight" | "starburst" | "laurel" | "fireworks";
+
+/** ── هدايا التأثيرات والسيارات (أمرُ المالك ١٧/١٢ «ثالثاً»، ٠٢٤١) — مرآةُ `schemas/cosmetic_gift.py` ── */
+export type CosmeticGiftAudienceKind = "driver" | "founders" | "country" | "city" | "top";
+export type CosmeticGiftAudience = {
+  audience: CosmeticGiftAudienceKind;
+  country_code?: CountryCode | null;
+  city_id?: string | null;
+  driver_id?: string | null;
+  phone?: string | null;
+  top_n?: number | null;
+};
+export type CosmeticGiftIn = CosmeticGiftAudience & {
+  skin_id: string;
+  message?: string | null;
+  /** `null` دائمة — وإلّا أيّامٌ من الاستلام */
+  duration_days?: number | null;
+};
+/** كم كابتناً تصله قبل الضغط — ولكابتنٍ واحدٍ اسمُه الأوّل */
+export type CosmeticGiftPreview = { count: number; name: string | null; already_owned: number };
+export type CosmeticGift = {
+  id: string;
+  skin_id: string;
+  skin_name: string;
+  skin_kind: "car" | "effect";
+  audience: CosmeticGiftAudienceKind;
+  country_code: CountryCode | null;
+  city_id: string | null;
+  target_driver_id: string | null;
+  top_n: number | null;
+  message: string | null;
+  duration_days: number | null;
+  recipients_count: number;
+  claimed_count: number;
+  granted_by_name: string | null;
+  created_at: string;
+};
+export type CosmeticGiftList = { total: number; items: CosmeticGift[] };
+
+/** صورةُ منتجٍ في متجر الهدايا بعد الضغط (أمرُ المالك ١٧/١٢ «رابعاً») */
+export type GiftProductImage = { id: string; url: string; width: number; height: number; bytes: number };
 export interface FounderCandidate {
   driver_id: string;
   name: string;

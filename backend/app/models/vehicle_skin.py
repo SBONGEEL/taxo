@@ -65,7 +65,11 @@ SOURCES = (SOURCE_GIFT, SOURCE_PURCHASE, SOURCE_GRANT)
 COLLECTION_TIERS = ("rare", "excellent", "golden", "founder")
 #: **تأثيراتُ الخريطة** — الأربعةُ الأولى صُنعت مع الفئات (٠٢٣٤)، والثمانيةُ بعدها قسمُ «التأثيرات» (٠٢٣٥، أمرُ المالك ١٦/١٢ الرابع):
 #: يرسمها تطبيقُ الراكب بالشفافيّة والتكبير والدوران وحدَها (خفيفةٌ على البطارية) وتتوقّف مع «تقليل الحركة»
-MAP_EFFECTS = ("pulse", "glow", "trail", "founder", "ripple", "orbit", "halo", "prism", "sparkle", "comet", "crest", "dawn")
+MAP_EFFECTS = (
+    "pulse", "glow", "trail", "founder", "ripple", "orbit", "halo", "prism", "sparkle", "comet", "crest", "dawn",
+    # **المجموعةُ الثانية** (٠٢٤٠، أمرُ المالك ١٧/١٢ السابع): ثلاثةٌ لكلِّ فئة، و«نجمة المؤسِّس» للمؤسِّسين، و«إكليل» و«ألعاب نارية» للهدايا وحدَها
+    "radar", "beacon", "brackets", "aurora", "neon", "vortex", "crown", "meteor", "spotlight", "starburst", "laurel", "fireworks",
+)
 #: **صنفُ الصفّ في الكتالوج**: مركبةٌ تُرسم، أو تأثيرٌ يُركَّب على أيِّ مركبة (لا رسمةَ له — يرسمه التطبيق)
 KIND_CAR = "car"
 KIND_EFFECT = "effect"
@@ -109,7 +113,8 @@ class VehicleSkin(TimestampMixin, Base):
         ),
         CheckConstraint(
             "map_effect IS NULL OR map_effect IN ('pulse','glow','trail','founder','ripple','orbit','halo','prism',"
-            "'sparkle','comet','crest','dawn')",
+            "'sparkle','comet','crest','dawn','radar','beacon','brackets','aurora','neon','vortex','crown','meteor',"
+            "'spotlight','starburst','laurel','fireworks')",
             name="vehicle_skins_effect",
         ),
         CheckConstraint("kind IN ('car','effect')", name="vehicle_skins_kind"),
@@ -194,6 +199,11 @@ class VehicleSkin(TimestampMixin, Base):
     retired_from_store: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
+    #: **للهدايا الخاصّة وحدَها** (ترحيلة 0240، أمرُ المالك ١٧/١٢ السابع): لا تُعرض في المتجر ولا تُشترى أبداً —
+    #: تصل بـ«إعطاء هديّة» من اللوحة وتبقى في كراج من أُهديت إليه
+    gift_only: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
 
 
 class VehicleSkinPrice(TimestampMixin, Base):
@@ -257,3 +267,6 @@ class DriverVehicleSkin(TimestampMixin, Base):
     )
     #: **منحةُ تعويض** (ترحيلة 0236): هذه الجديدةُ بدلُ أيِّ قديمةٍ خرجت من المتجر — وصفُّ القديمة باقٍ
     replaces_skin_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)
+    #: **هديّةٌ لمدّة** (ترحيلة 0241، أمرُ المالك ١٧/١٢ السابع): بعد هذا الوقت لا تُعدّ مملوكة — **والصفُّ باقٍ لا يُحذف**.
+    #: `NULL` دائمة (كلُّ ما بيع أو مُنح قبلها)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
