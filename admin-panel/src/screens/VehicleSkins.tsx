@@ -26,6 +26,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   attachSkinAsset,
+  bulkVehicleSkins,
   createVehicleSkin,
   deleteVehicleSkin,
   getSkinStats,
@@ -48,7 +49,6 @@ import { CosmeticGiftsCard } from "@/components/CosmeticGiftsCard";
 import { DRIVER_LEVELS } from "@/components/MissionsLevels";
 import { Shell } from "@/components/Shell";
 import { SkinMapPreview } from "@/components/SkinMapPreview";
-import { Badge } from "@/components/ui/Badge";
 import { ConfirmDelete } from "@/components/ui/ConfirmDelete";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
@@ -61,22 +61,13 @@ import { FormErrors, useFormError } from "@/lib/form-errors";
 import { COSMETIC_GIFTS_GRANT, useActsAsOwner, useHolds } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { digits } from "@/lib/utils";
-import { carTopSrc } from "@/taxo2/cars";
-import { FxSwatch } from "@/taxo2/Fx";
+import { type BulkPayload, SkinCatalog } from "@/screens/skins/SkinCatalog";
 
 const RARITY_LABEL: Record<SkinRarity, string> = {
   common: "عادية",
   premium: "مميّزة",
   rare: "نادرة",
   legendary: "أسطورية",
-};
-
-/** **فئاتُ مجموعة ٢٠٢٦** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني) — اسمُ عرضٍ فوق الندرة، لا ندرةٌ ثانية */
-const TIER_LABEL: Record<"rare" | "excellent" | "golden" | "founder", string> = {
-  rare: "مجموعة 2026 · نادرة",
-  excellent: "مجموعة 2026 · ممتازة",
-  golden: "مجموعة 2026 · ذهبية",
-  founder: "سيارةُ المؤسِّس",
 };
 
 /** **النادرةُ والأسطوريةُ لا تُنشران على الخريطة الحرّة** افتراضياً — لأن
@@ -169,32 +160,36 @@ export function VehicleSkinsScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
-  // **الرسوماتُ تُجلب مرةً لكلِّ صفٍّ له رسمة** — وما ليس له يبقى بلا نداء
-  useEffect(() => {
-    if (!rows) return;
-    let alive = true;
-    (async () => {
-      const next: Record<string, string> = {};
-      for (const row of rows) {
-        if (!row.map_image_url) continue;
-        try {
-          const url = await skinArtworkBlob(row.id, "map");
-          if (!alive) {
-            URL.revokeObjectURL(url);
-            return;
-          }
-          opened.current.push(url);
-          next[row.id] = url;
-        } catch {
-          /* رسمةٌ تعذّر فتحُها تُترك فارغة — ولا تُسقط الجدول */
-        }
+  // **الرسوماتُ تُجلب لما يُعرض وحدَه** (ملاحظةُ المالك ١٧/١٢، البند ٥): كانت تُجلب لكلِّ صفٍّ في الكتالوج (٣٨٤) قبل أن يُرى شيء —
+  // والكتالوجُ يطلب رسومَ ما في لسانه وصفحته، **مرّةً لكلِّ صفّ**
+  const asked = useRef<Set<string>>(new Set());
+  const needArt = useCallback(async (ids: string[]) => {
+    const fresh = ids.filter((id) => !asked.current.has(id));
+    for (const id of fresh) asked.current.add(id);
+    for (const id of fresh) {
+      try {
+        const url = await skinArtworkBlob(id, "map");
+        opened.current.push(url);
+        setArt((current) => ({ ...current, [id]: url }));
+      } catch {
+        /* رسمةٌ تعذّر فتحُها تُترك فارغة — ولا تُسقط الكتالوج */
       }
-      if (alive) setArt(next);
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [rows]);
+    }
+  }, []);
+  const [creating, setCreating] = useState(false);
+
+  async function bulk(payload: BulkPayload, note: string): Promise<boolean> {
+    form.clear();
+    try {
+      await bulkVehicleSkins(payload);
+      setDone(note);
+      await load();
+      return true;
+    } catch (caught) {
+      form.capture(caught, "تعذّر التعديل الجماعيّ");
+      return false;
+    }
+  }
 
   useEffect(
     () => () => {
@@ -343,10 +338,15 @@ export function VehicleSkinsScreen() {
           </section>
         ) : null}
 
-        {isAdmin ? (
+        {isAdmin && creating ? (
           <section className="mb-18 grid grid-cols-1 gap-18 rounded-16 border border-line bg-surface p-18 lg:grid-cols-2">
             <div>
-              <h2 className="mb-14 text-16 font-bold text-ink">مركبةٌ جديدة</h2>
+              <div className="mb-14 flex items-center gap-10">
+                <h2 className="flex-1 text-16 font-bold text-ink">مركبةٌ جديدة</h2>
+                <Button size="sm" variant="ghost" onClick={() => setCreating(false)}>
+                  إغلاق
+                </Button>
+              </div>
               <div className="grid grid-cols-1 gap-12 sm:grid-cols-2">
                 <Field
                   label="الاسم"
@@ -593,175 +593,22 @@ export function VehicleSkinsScreen() {
             لا مركباتٍ في الكتالوج بعد.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-16 border border-line">
-            <table className="w-full text-13">
-              <thead className="bg-surface-2 text-11.5 text-muted">
-                <tr>
-                  <th className="p-12 text-right">الرسمة</th>
-                  <th className="p-12 text-right">المركبة</th>
-                  <th className="p-12 text-right">الندرة</th>
-                  <th className="p-12 text-right">السعر</th>
-                  <th className="p-12 text-right">المتبقّي</th>
-                  <th className="p-12 text-right">اقتناء</th>
-                  <th className="p-12 text-right">بيع</th>
-                  <th className="p-12 text-right">الإيراد</th>
-                  <th className="p-12 text-right">الحال</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id} className="border-t border-line">
-                    <td className="p-12">
-                      {row.kind === "effect" && row.map_effect ? (
-                        // **التأثيرُ يُرى بحركته لا باسمه** (أمرُ ١٦/١٢ الرابع) — حول سيارة الهوية، ومن `taxo2/Fx` نفسِه الذي يرسمه التطبيقان
-                        <FxSwatch effect={row.map_effect} carSrc={carTopSrc()} size={38} />
-                      ) : art[row.id] ? (
-                        <img
-                          src={art[row.id]}
-                          alt=""
-                          className="size-38"
-                          style={{
-                            transform: row.map_rotates
-                              ? "rotate(124.9deg)"
-                              : undefined,
-                          }}
-                        />
-                      ) : (
-                        // **وتقول أيَّ خانةٍ تنقص لا «بلا رسمة» صامتة**
-                        // (النصفُ الثاني من قرار المالك (أ)، 2026-08-23):
-                        // للمركبة **شكلان** — مجسّمٌ للمتجر وعلويّةٌ للخريطة —
-                        // ورفعُ أحدهما يترك الآخرَ فارغاً. **ومن رفع للمتجر
-                        // ثم رأى «بلا رسمة» يظنّ رفعتَه سقطت** فيعيدها على
-                        // الخانة نفسِها، والعلويّةُ تبقى فارغةً إلى الأبد.
-                        // **والعاقبةُ تُقال معها**: `SPEC` §28 — ما لا يحمل
-                        // شكليه لا يُعرض في المتجر.
-                        <span className="block text-11 leading-note text-warn">
-                          {!row.store_image_url && !row.map_image_url
-                            ? "بلا رسمة — المجسّم والعلويّة"
-                            : !row.map_image_url
-                              ? "تنقصها العلويّة (الخريطة)"
-                              : "ينقصها المجسّم (المتجر)"}
-                          <span className="block text-muted">لا تُعرض في المتجر</span>
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-12">
-                      <div className="font-bold text-ink">{row.name}</div>
-                      <div className="mt-3 flex flex-wrap gap-6">
-                        {row.is_gift ? <Badge tone="ok">هدية</Badge> : null}
-                        {row.is_public_default ? (
-                          <Badge tone="ink">البديلُ المنشور</Badge>
-                        ) : null}
-                        {row.is_feminine ? (
-                          <Badge tone="ink">نسائية</Badge>
-                        ) : null}
-                        {row.feminine_drivers_only ? (
-                          <Badge tone="ink">للسائقات</Badge>
-                        ) : null}
-                        {!row.visible_before_accept ? (
-                          <Badge tone="muted">بعد القبول فقط</Badge>
-                        ) : null}
-                        {row.level_required ? (
-                          <Badge tone="muted">
-                            مستوى {digits(row.level_required)}
-                          </Badge>
-                        ) : null}
-                      </div>
-                    </td>
-                    <td className="p-12 text-muted">
-                      {RARITY_LABEL[row.rarity]}
-                      {row.collection_tier ? (
-                        <div className="text-12">
-                          {/* مجموعةُ ٢٠٢٦: الفئةُ والميزةُ الشكليّة — والسعرُ من «تعديل» بيد المالك */}
-                          {row.kind === "effect" ? "تأثير · " : ""}
-                          {TIER_LABEL[row.collection_tier]}
-                          {row.perk ? <div className="text-muted">{row.perk}</div> : null}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="p-12">
-                      {row.founder_edition ? (
-                        <span className="text-muted">
-                          {row.kind === "effect" ? "مع سيارة المؤسِّس — لا يُباع" : "هديّةُ المؤسِّسين — لا تُباع"}
-                        </span>
-                      ) : row.prices.length === 0 ? (
-                        <span className="text-muted">
-                          {row.collection_tier ? "غيرُ معروضةٍ للبيع حتى يُوضع سعر" : "لا تُباع"}
-                        </span>
-                      ) : (
-                        row.prices.map((price) => (
-                          <div key={price.country_code}>
-                            {money(price.price, currencyOf(price.country_code))}
-                          </div>
-                        ))
-                      )}
-                    </td>
-                    <td className="p-12">
-                      {row.max_supply === null
-                        ? "بلا حدّ"
-                        : digits(
-                            Math.max(0, row.max_supply - row.owners_count),
-                          )}
-                    </td>
-                    <td className="p-12">{digits(row.owners_count)}</td>
-                    <td className="p-12">{digits(row.sold_count)}</td>
-                    <td className="p-12 font-bold text-ink">
-                      {Object.keys(row.revenue).length === 0
-                        ? "—"
-                        : Object.entries(row.revenue).map(([code, amount]) => (
-                            <div key={code}>{money(amount, code)}</div>
-                          ))}
-                    </td>
-                    <td className="p-12">
-                      <div className="flex items-center gap-10">
-                        <Badge tone={row.is_active ? "ok" : "muted"}>
-                          {row.is_active ? "تعمل" : "مُطفأة"}
-                        </Badge>
-                        {isAdmin ? (
-                          <>
-                            <button
-                              type="button"
-                              className="text-11.5 font-bold text-ink underline"
-                              onClick={() =>
-                                void patch(
-                                  row,
-                                  { is_active: !row.is_active },
-                                  row.is_active
-                                    ? "أُطفئت المركبة — ومن اقتناها احتفظ بها"
-                                    : "أُعيد تشغيل المركبة",
-                                )
-                              }
-                            >
-                              {row.is_active ? "أطفئ" : "شغّل"}
-                            </button>
-                            <button
-                              type="button"
-                              className="text-11.5 font-bold text-ink underline"
-                              onClick={() => setReplacing(row)}
-                            >
-                              بدّل الرسمة
-                            </button>
-                            {/* **الحذفُ لما لا يملكه أحد** (§39٫٤): الخادمُ
-                                يرفض ويقول كم كبتناً يملكها، **وإخفاءُ الزرِّ
-                                راحةٌ لا حماية** — فالزرُّ يظهر والرفضُ يُقرأ */}
-                            <button
-                              type="button"
-                              className="text-11.5 font-bold text-danger underline"
-                              onClick={() => setDeleting(row)}
-                            >
-                              احذف
-                            </button>
-                          </>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <SkinCatalog
+            rows={rows}
+            art={art}
+            onNeedArt={(ids) => void needArt(ids)}
+            isAdmin={isAdmin}
+            markets={(markets ?? []).map((m) => ({ country_code: m.country_code, name: m.name }))}
+            onBulk={bulk}
+            onPatch={patch}
+            onReplace={setReplacing}
+            onDelete={setDeleting}
+            onNew={() => {
+              setCreating(true);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
         )}
-
         <p className="mt-14 text-11.5 leading-note text-muted">
           «المتبقّي» محسوبٌ لا مخزَّن: الكميةُ ناقصَ عددِ المالكين — وعمودُ
           عدّادٍ يُنقَص يدوياً يفترق عن الحقيقة أوّلَ منحةٍ إدارية، فيبيع

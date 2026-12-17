@@ -1877,6 +1877,15 @@ export const updateVehicleSkin = (
   payload: Record<string, unknown>,
 ) => api.patch<AdminSkin>(`/admin/vehicle-skins/${skinId}`, payload);
 
+/** **سعرُ مجموعةٍ كاملةٍ دفعةً واحدة، أو إخفاؤها وإظهارُها** (ملاحظةُ المالك ١٧/١٢، البند ٥) — دولةٌ واحدةٌ والدولُ الأخرى لا تُمسّ */
+export const bulkVehicleSkins = (payload: {
+  skin_ids: string[];
+  country_code?: string;
+  price?: string;
+  clear_price?: boolean;
+  retired_from_store?: boolean;
+}) => api.post<{ updated: number }>("/admin/vehicle-skins/bulk", payload);
+
 /** **تجربةٌ جافّةٌ بنفس السلسلة** — تُعالَج الرسمةُ ولا يُكتب صفٌّ ولا ملفّ.
  *
  * ولا تحتاج مُعرَّفَ مركبة، فتُعاين **قبل** أن تُنشأ.

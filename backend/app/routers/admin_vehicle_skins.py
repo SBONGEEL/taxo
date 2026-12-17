@@ -46,6 +46,8 @@ from app.models.enums import AuditAction
 from app.models.vehicle_skin import VehicleSkin, VehicleSkinPrice
 from app.schemas.vehicle_skin import (
     AdminSkinOut,
+    SkinBulkIn,
+    SkinBulkOut,
     SkinCreateIn,
     SkinPriceIn,
     SkinPurchasesOut,
@@ -242,6 +244,59 @@ async def create_skin(
     await session.refresh(skin)
     rows = await _rows(session)
     return next(row for row in rows if row.id == skin.id)
+
+
+@router.post("/bulk", response_model=SkinBulkOut)
+async def bulk_update(payload: SkinBulkIn, admin: FleetManager, session: DbSession) -> SkinBulkOut:
+    """**سعرُ مجموعةٍ كاملةٍ دفعةً واحدة، أو إخفاؤها أو إظهارُها** (ملاحظةُ المالك ١٧/١٢، البند ٥).
+
+    **سعرُ الدولة المسمّاة وحدَه يُستبدل** — لا `_write_prices` التي تستبدل القائمةَ كلَّها فتمحو أسعارَ الدول الأخرى. **وكلُّ مركبةٍ
+    مسمّاةٍ يجب أن توجد**: معرّفٌ غائبٌ يرفض الطلبَ كلَّه قبل أيِّ كتابة، فلا تُطبَّق نصفُ دفعة."""
+    price_change = payload.country_code is not None and (payload.price is not None or payload.clear_price)
+    if payload.price is not None and payload.clear_price:
+        raise InvalidInput("إمّا سعرٌ وإمّا «قريباً للبيع» — لا الاثنان")
+    if (payload.price is not None or payload.clear_price) and payload.country_code is None:
+        raise InvalidInput("اختر الدولة التي يُضبط سعرُها")
+    if not price_change and payload.retired_from_store is None:
+        raise InvalidInput("لا تعديلَ في الطلب")
+    ids = list(dict.fromkeys(payload.skin_ids))
+    skins = (await session.execute(select(VehicleSkin).where(VehicleSkin.id.in_(ids)))).scalars().all()
+    if len(skins) != len(ids):
+        raise NotFound("مركبةٌ من المحدَّدة غير موجودة")
+    if price_change:
+        assert payload.country_code is not None
+        currency_for_country(payload.country_code)
+        await session.execute(
+            delete(VehicleSkinPrice).where(
+                VehicleSkinPrice.skin_id.in_(ids), VehicleSkinPrice.country_code == payload.country_code
+            )
+        )
+        await session.flush()
+        if payload.price is not None:
+            for skin in skins:
+                session.add(VehicleSkinPrice(skin_id=skin.id, country_code=payload.country_code, price=payload.price))
+    if payload.retired_from_store is not None:
+        for skin in skins:
+            skin.retired_from_store = payload.retired_from_store
+    await session.flush()
+    for skin in skins:
+        await audit.record(
+            session,
+            actor=admin,
+            action=AuditAction.UPDATE,
+            entity_type="vehicle_skin",
+            entity_id=skin.id,
+            # **الأسماءُ لا القيم** — قاعدةُ التدقيق في هذا المشروع
+            details={
+                "fields": sorted(
+                    ([f"prices.{payload.country_code.value}"] if price_change and payload.country_code else [])
+                    + (["retired_from_store"] if payload.retired_from_store is not None else [])
+                ),
+                "bulk": len(skins),
+            },
+        )
+    await session.commit()
+    return SkinBulkOut(updated=len(skins))
 
 
 @router.patch("/{skin_id}", response_model=AdminSkinOut)

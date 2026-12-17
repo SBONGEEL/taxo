@@ -19,7 +19,7 @@
  * - **رسومُ السيارات الملوّنة**: المركباتُ صورٌ يرفعها المشرف — تُرسم كما رُفعت.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 
 import type { Rarity, VehicleSkin } from "@/api/types";
@@ -84,6 +84,9 @@ export function SkinStoreT2Screen() {
   const [filter, setFilter] = useState<Filter>("all");
   const [picked, setPicked] = useState<string | null>(null);
   const [section, setSection] = useState<Section>("cars");
+  // **أزرارُ الفئات لا تنقص أبداً** (ملاحظةُ المالك ١٧/١٢: «الكل، عادية، مملوكة» تختفي وتعود بعد «مملوكة»): المتجرُ يُحمَّل ٤٨ صفّاً كلَّ مرّة،
+  // و«مملوكة» تقصّر الشبكةَ فيبلغ مراقبُ القاع الصفحةَ التالية فتتبدّل الأزرار — فما ظهر من الفئات يبقى زرّاً لكلِّ قسمٍ حتى يُغلق المتجر
+  const seenKinds = useRef<Record<Section, Set<Kind>>>({ cars: new Set(), effects: new Set() });
 
   // **مطفأً: رجوعٌ لا رسالةُ خطأ** — كالشاشة القائمة سواءً
   if (!s.enabled) return <Navigate to="/account" replace />;
@@ -111,7 +114,8 @@ export function SkinStoreT2Screen() {
     list.find((skin) => skin.active) ??
     list[0] ??
     null;
-  const present = new Set(list.map(kindOf));
+  const present = seenKinds.current[section];
+  for (const skin of list) present.add(kindOf(skin));
   const rarities = KIND_ORDER.filter((kind) => present.has(kind));
   const shown = list.filter((skin) =>
     filter === "all"

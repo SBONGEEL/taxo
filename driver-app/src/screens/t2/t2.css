@@ -1009,11 +1009,11 @@ div.t2-srow { cursor: default; }
 .t2-store-info { position: absolute; inset-inline: 16px; bottom: 14px; display: flex; flex-direction: column; }
 .t2-store-info-name { font-size: 17px; font-weight: 700; }
 .t2-store-info-sub { margin-top: 2px; font-size: 12px; color: var(--t2-muted); }
-.t2-store-chips { display: flex; gap: 6px; margin-top: 16px; overflow-x: auto; scrollbar-width: none; }
-.t2-store-chips::-webkit-scrollbar { display: none; }
+/* **تلتفّ ولا تتمرّر** (ملاحظةُ المالك ١٧/١٢): شريطٌ يتمرّر يُخفي «مملوكة» أو «الكل» خلف حافّته — والستّةُ تتّسع سطرين */
+.t2-store-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .t2-store-chip {
   flex: none;
-  height: 36px;
+  min-height: 40px;
   padding: 0 14px;
   box-sizing: border-box;
   border: 1px solid var(--t2-line);

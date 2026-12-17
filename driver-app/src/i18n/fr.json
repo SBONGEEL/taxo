@@ -2412,5 +2412,10 @@
   "استرجاعُ نقاط هديّةٍ أُلغيت": "Points rendus pour un cadeau annulé",
   "نقاطُ الولاء المدموجة": "Points de fidélité fusionnés",
   "انتهاءُ نقاطٍ بلا رحلات": "Points expirés faute de courses",
-  "تصحيح": "Correction"
+  "تصحيح": "Correction",
+  "سيارة TAXO": "Voiture TAXO",
+  "سيارة TAXO بلون مركبتك": "Voiture TAXO à la couleur de votre véhicule",
+  "هكذا يراك راكبك على الخريطة": "C'est ainsi que votre passager vous voit sur la carte",
+  "اختر سيارةً من متجر المركبات لتظهر هنا وعلى خريطة راكبك": "Choisissez une voiture dans la boutique pour l'afficher ici et sur la carte de votre passager",
+  "مركبتك المسجّلة": "Votre véhicule enregistré"
 }

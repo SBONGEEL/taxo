@@ -11,7 +11,7 @@
  *
  * **لا رقمَ مخترع**: ما لم يصل لا يُرسم، ولا سعرَ هنا.
  */
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { countOf, DAYS } from "@/lib/arabic-count";
 
 import { getSkinStore } from "@/api/endpoints";
@@ -19,7 +19,7 @@ import type { Rarity, Vehicle, VehicleSkin } from "@/api/types";
 import { paintFor } from "@/lib/car-paint";
 import { tr } from "@/lib/i18n";
 import { CATEGORY_LABEL } from "@/lib/rideFormat";
-import { RARITY_LABEL, skinAssetUrl } from "@/lib/skins";
+import { RARITY_LABEL, TIER_COLOR, TIER_LABEL, skinAssetUrl } from "@/lib/skins";
 import { digits } from "@/lib/utils";
 import { LEVEL_LABEL } from "@/screens/Missions";
 import { Icon } from "@/taxo2";
@@ -28,8 +28,6 @@ import "./home-kit.css";
 import "./your-car.css";
 
 const BASE = `${import.meta.env.BASE_URL}cars/`;
-/** **المدينةُ الناعمة** خلف السيارة — الصورتان نفسُهما في رئيسيّة الراكب (نظامُ الرئيسيّة المشترك، أمرُ المالك ٢١/١١ الثاني) */
-const SCENE = `${import.meta.env.BASE_URL}home/`;
 
 /** **سيارةُ «سيارتك» من صنعنا** (أمرُ المالك ١٦/١٢ السادس): صُنعت في Blender بمولّدنا (`design/cars-3d/own-2026/carsmith.py`) بدلَ صورةٍ
  *  مولَّدةٍ لا تُنشر رخصتُها — **سيدانٌ واحدةٌ لكلِّ فئة**، بيضاءُ الهيكل فيلوّنها قناعُ طلائها بلون مركبة الكابتن. */
@@ -114,16 +112,16 @@ export function YourCarT2({
     };
   }, [storeOn]);
 
-  const special = skin && skin.rarity !== "common" ? skin : null;
+  // **السيارةُ المختارةُ من المتجر كما هي** (ملاحظةُ المالك ١٧/١٢): كانت تُرسم «النادرةُ فأعلى» وحدَها فوق مدينةٍ مشوّشة وعليها شارةُ الندرة
+  // («أسطوريّة») بجانب فئة مركبته («اقتصادي») فيتناقضان — الآن صورتُها على أرضيّةٍ بلون فئتها، وشارةُ فئتها، ومركبتُه المسجّلة سطرٌ منفصلٌ تحتها
+  const chosen = skin && skin.kind !== "effect" ? skin : null;
+  const tier = chosen?.collection_tier ?? null;
+  const accent = tier ? TIER_COLOR[tier] : chosen ? RARITY_COLOR[chosen.rarity] : "var(--t2-muted)";
   if (!vehicle && !storeOn) return null;
   return (
     <div className="yc">
       {vehicle ? (
         <button type="button" className="yc-card" onClick={onOpenVehicle}>
-          <span className="yc-scene" aria-hidden="true">
-            <img className="d" src={`${SCENE}scene-day.webp`} alt="" decoding="async" />
-            <img className="n" src={`${SCENE}scene-night.webp`} alt="" decoding="async" />
-          </span>
           <span className="yc-top">
             <span className="yc-title">{tr("سيارتك")}</span>
             {level !== null ? (
@@ -134,8 +132,29 @@ export function YourCarT2({
             ) : null}
             <Icon name="chevron_left" className="yc-go" />
           </span>
-          <span className="yc-body">
-            <span className="yc-info">
+          <span className="yc-stage" style={{ "--yc-acc": accent } as CSSProperties}>
+            <span className="yc-floor" aria-hidden="true" />
+            <span className="yc-shadow" aria-hidden="true" />
+            {chosen ? (
+              <img className="yc-skin" src={skinAssetUrl(chosen.store_image_url)} alt="" decoding="async" />
+            ) : (
+              <PaintedCar color={vehicle.color} />
+            )}
+            <span className={chosen ? "yc-pill" : "yc-pill plain"}>
+              {chosen ? (tier ? TIER_LABEL[tier] : RARITY_LABEL[chosen.rarity]) : tr("سيارة TAXO")}
+            </span>
+          </span>
+          <span className="yc-name">{chosen ? chosen.name : tr("سيارة TAXO بلون مركبتك")}</span>
+          <span className="yc-perk">
+            {chosen
+              ? chosen.perk ?? tr("هكذا يراك راكبك على الخريطة")
+              : storeOn
+                ? tr("اختر سيارةً من متجر المركبات لتظهر هنا وعلى خريطة راكبك")
+                : tr("هكذا يراك راكبك على الخريطة")}
+          </span>
+          <span className="yc-reg">
+            <span className="yc-reg-label">{tr("مركبتك المسجّلة")}</span>
+            <span className="yc-reg-row">
               <span className="yc-cat">{CATEGORY_LABEL[vehicle.category] ?? vehicle.category}</span>
               <span className="yc-model">
                 {vehicle.make} {vehicle.model}
@@ -145,14 +164,6 @@ export function YourCarT2({
               </span>
               <span className="yc-color">{vehicle.color}</span>
             </span>
-            {special ? (
-              <span className="yc-skin">
-                <img src={skinAssetUrl(special.store_image_url)} alt="" decoding="async" />
-                <RarityBadge rarity={special.rarity} />
-              </span>
-            ) : (
-              <PaintedCar color={vehicle.color} />
-            )}
           </span>
           <span className={covered ? "yc-sub ok" : "yc-sub off"}>
             <span className="yc-dot" />
@@ -184,6 +195,10 @@ export function YourCarT2({
   );
 }
 
-function RarityBadge({ rarity }: { rarity: Rarity }) {
-  return <span className={`yc-badge r-${rarity}`}>{RARITY_LABEL[rarity]}</span>;
-}
+/** **لونُ الأرضيّة لما لا فئةَ له** من الكتالوج الأوّل — بألوان الندرة نفسِها في المتجر */
+const RARITY_COLOR: Record<Rarity, string> = {
+  common: "#9aa0a8",
+  premium: "#F05A28",
+  rare: "#38BDF8",
+  legendary: "#F2C14E",
+};

@@ -47,7 +47,13 @@ def test_the_official_file_and_migration_0239_are_one_list_each_car_with_both_pi
 
     m = _m0239()
     data = json.loads((Path(skin_artwork.ASSETS_DIR) / "collection-official.json").read_text(encoding="utf-8"))
-    assert [(c["key"], c["name"], c["tier"]) for c in data["cars"]] == list(m.CARS)
+    # **والستُّ من لوحة التجربة تدخل بالترحيلة 0242** (أمرُ المالك الموحَّد ١٧/١٢، البند ٧) — فالملفُّ قائمتا الترحيلتين بترتيبهما
+    spec = importlib.util.spec_from_file_location("m0242", VERSIONS / "0242_store_switch_and_prices.py")
+    m0242 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m0242)
+    assert [(c["key"], c["name"], c["tier"]) for c in data["cars"]] == list(m.CARS) + list(m0242.NEW_CARS)
+    for key, _n, _t in m0242.NEW_CARS:
+        assert key in {row["key"] for row in skin_artwork.bundled_assets()}, key
     assert [c["key"] for c in data["founder"]["colors"]] == [f"tx-founder-{c}" for c, _l in m.COLOURS]
     assert [c["label"] for c in data["founder"]["colors"]] == [label for _c, label in m.COLOURS]
     ready = {row["key"] for row in skin_artwork.bundled_assets()}

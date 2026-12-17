@@ -55,7 +55,7 @@ import { drawHeat, type HeatPoint } from "@/lib/heat-layer";
 import { useMapboxMissing } from "@/lib/config";
 import { useTheme } from "@/lib/theme";
 import { Icon } from "@/taxo2";
-import { carZoomScale, isRealMove, travelHeading } from "@/taxo2/mapCars";
+import { carZoomScale, isRealMove, metersBetween, travelHeading } from "@/taxo2/mapCars";
 import { digits, cn } from "@/lib/utils"; import { tr } from "@/lib/i18n";
 import { hasLayer } from "@/lib/map-guard";
 
@@ -234,6 +234,8 @@ const DEFAULT_CENTER: Coordinates = { lat: 31.9539, lng: 35.9106 };
 /** مدّةُ تنعيمِ حركة الزملاء — أقصرُ قليلاً من دورة القراءة فتصل السيارةُ
  *  موضعَها قبيل وصول التالية، كما في خريطة الراكب. */
 const NEARBY_TWEEN_MS = 7_000;
+/** **صدى الكبتن في «زملاؤه حوله»** — أقربُ مرجعٍ ضمن هذه المسافة من موضعه هو نفسُه (بثُّه الأخيرُ يتأخّر عن الـGPS بثوانٍ). */
+const SELF_ECHO_M = 40;
 
 interface Tween {
   marker: mapboxgl.Marker;
@@ -625,8 +627,25 @@ function MapViewEngine({
       return;
     }
 
+    // **صداه في القائمة لا يُرسم** (ملاحظةُ المالك ١٧/١٢: سيارتان متداخلتان في موضعه — بيضاءُ عامّةٌ فوق مركبته المختارة):
+    // الخادمُ لا يستثنيه من «زملاؤه حوله» عمداً (`routers/drivers.py::list_nearby_for_driver` — الحذفُ يُعرِّف موضعَه)، وكلُّ مرجعٍ
+    // مجهَّلٌ بمِلحٍ جديد فلا يُعرف أيُّها هو. **فأقربُ «زميلٍ» ضمن ٤٠ متراً من موضعه هو نفسُه** ويُترك — وعلامتُه مركبتُه وحدها
+    const me = selfAt.current ?? center ?? null;
+    let echo: string | null = null;
+    if (me) {
+      let nearest = SELF_ECHO_M;
+      for (const driver of colleagues) {
+        const gap = metersBetween(me, { lat: driver.lat, lng: driver.lng });
+        if (gap <= nearest) {
+          nearest = gap;
+          echo = driver.ref;
+        }
+      }
+    }
+
     const seen = new Set<string>();
     for (const driver of colleagues) {
+      if (driver.ref === echo) continue;
       seen.add(driver.ref);
       const point = { lat: driver.lat, lng: driver.lng };
       const existing = cars.current.get(driver.ref);

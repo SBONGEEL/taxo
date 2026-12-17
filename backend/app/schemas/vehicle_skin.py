@@ -177,6 +177,23 @@ class SkinPriceIn(BaseModel):
     price: Annotated[Decimal, Field(gt=0)]
 
 
+class SkinBulkIn(BaseModel):
+    """**تعديلٌ جماعيّ** (ملاحظةُ المالك ١٧/١٢، البند ٥: «يعدّل أسعارَ مجموعةٍ كاملةٍ دفعةً واحدة») — لمركباتٍ محدَّدةٍ أو لمجموعةٍ كاملة.
+
+    **سعرُ دولةٍ واحدة** (`country_code` مع `price`، أو `clear_price` فيعود «قريباً للبيع») — **وأسعارُ الدول الأخرى لا تُمسّ**؛
+    و**الظهورُ في المتجر** (`retired_from_store`) — **والإخفاءُ لا يمسّ من يملكها**. وحقلٌ واحدٌ على الأقلّ."""
+
+    skin_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=500)]
+    country_code: CountryCode | None = None
+    price: Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=3)] | None = None
+    clear_price: bool = False
+    retired_from_store: bool | None = None
+
+
+class SkinBulkOut(BaseModel):
+    updated: int
+
+
 class SkinCreateIn(BaseModel):
     name: Annotated[str, Field(min_length=2, max_length=64)]
     rarity: Rarity
@@ -208,6 +225,8 @@ class SkinUpdateIn(BaseModel):
     is_feminine: bool | None = None
     feminine_drivers_only: bool | None = None
     is_active: bool | None = None
+    #: **الظهورُ في المتجر من «تعديلٌ سريع»** (ملاحظةُ المالك ١٧/١٢، البند ٥) — والإخفاءُ لا يمسّ من يملكها
+    retired_from_store: bool | None = None
 
 
 class AdminSkinOut(BaseModel):
