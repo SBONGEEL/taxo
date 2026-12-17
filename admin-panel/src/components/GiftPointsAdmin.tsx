@@ -508,6 +508,8 @@ function ProductsCard({
           <Select name="gift_kind" label="النوع" value={editing.form.kind} disabled={!!editing.id} onChange={(e) => set({ kind: e.target.value as GiftProductIn["kind"] })}>
             <option value="item">هديةٌ عينيّة</option>
             <option value="taxo_card">بطاقة TAXO</option>
+            {/* **بطاقةُ اشتراك الكبتن** تُنشئها الترحيلة 0244 لكلِّ خطّة، وتُعدَّل كميّتُها وحالُها هنا؛ نقاطُها من سعر خطّتها */}
+            <option value="sub_card" disabled={editing.form.kind !== "sub_card"}>بطاقة اشتراك الكبتن</option>
           </Select>
           <Select name="gift_category" label="القسم" value={editing.form.category_id} onChange={(e) => set({ category_id: e.target.value })}>
             {categories.map((c) => (

@@ -4442,7 +4442,7 @@ export interface GiftCategory extends GiftCategoryIn {
 
 export interface GiftProductIn {
   category_id: string;
-  kind: "item" | "taxo_card";
+  kind: "item" | "taxo_card" | "sub_card";
   name: string;
   description: string | null;
   images: string[];
@@ -4454,6 +4454,8 @@ export interface GiftProductIn {
   status: "active" | "hidden" | "stopped";
   sort: number;
   denomination_id: string | null;
+  /** **بطاقةُ اشتراك الكبتن** (`sub_card`، قرارُ المالك ١٧/١٢): خطّتُها — ونقاطُها سعرُ الخطّة × نسبةُ الدولة تحسبها الخلفيّة */
+  plan_id?: string | null;
 }
 
 export interface GiftProduct extends GiftProductIn {

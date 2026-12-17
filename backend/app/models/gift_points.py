@@ -142,9 +142,10 @@ class GiftProduct(UUIDMixin, TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("audience IN ('rider', 'captain', 'both')", name="gift_product_audience"),
         CheckConstraint("status IN ('active', 'hidden', 'stopped')", name="gift_product_status"),
-        CheckConstraint("kind IN ('item', 'taxo_card')", name="gift_product_kind"),
+        CheckConstraint("kind IN ('item', 'taxo_card', 'sub_card')", name="gift_product_kind"),
         CheckConstraint("points > 0 AND monthly_quantity >= 0 AND cost_value >= 0", name="gift_product_numbers"),
         CheckConstraint("(kind = 'taxo_card') = (denomination_id IS NOT NULL)", name="gift_product_card_denomination"),
+        CheckConstraint("(kind = 'sub_card') = (plan_id IS NOT NULL)", name="gift_product_sub_card_plan"),
         Index("ix_gift_products_country", "country_code", "category_id", "sort"),
     )
 
@@ -167,6 +168,11 @@ class GiftProduct(UUIDMixin, TimestampMixin, Base):
     sort: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     denomination_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("card_denominations.id", ondelete="RESTRICT"), nullable=True
+    )
+    #: **`kind = sub_card`** (قرارُ المالك ١٧/١٢): بطاقةُ اشتراك كبتن بخطّةٍ من خطط دولته — **نقاطُها = سعرُ الخطّة × نسبةُ الدولة**،
+    #: واستبدالُها **يضيف** اشتراكاً بمبلغ صفرٍ بعد التغطية القائمة، ولا يمسّ سعرَ خطّةٍ ولا اشتراكاً قائماً
+    plan_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("subscription_plans.id", ondelete="RESTRICT"), nullable=True
     )
 
 

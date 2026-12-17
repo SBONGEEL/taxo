@@ -17,7 +17,16 @@
     { "key": "tx-excellent-bahr", "name": "بحر", "tier": "excellent", "shell": "sedan", "length_m": 4.9 },
     { "key": "tx-excellent-raad", "name": "رعد", "tier": "excellent", "shell": "sedan", "length_m": 4.95 },
     { "key": "tx-golden-badr", "name": "بدر", "tier": "golden", "shell": "coupe", "length_m": 4.85 },
-    { "key": "tx-golden-nasr", "name": "نسر", "tier": "golden", "shell": "coupe", "length_m": 4.85 }
+    { "key": "tx-golden-nasr", "name": "نسر", "tier": "golden", "shell": "coupe", "length_m": 4.85 },
+    { "key": "tx-rare-shihab", "name": "شهاب", "tier": "rare", "shell": "sedan", "length_m": 4.45 },
+    { "key": "tx-rare-sana", "name": "سنا", "tier": "rare", "shell": "hatch", "length_m": 4.4 },
+    { "key": "tx-rare-waha", "name": "واحة", "tier": "rare", "shell": "hatch", "length_m": 4.55 },
+    { "key": "tx-excellent-athir", "name": "أثير", "tier": "excellent", "shell": "sedan", "length_m": 4.9 },
+    { "key": "tx-excellent-fajr", "name": "فجر", "tier": "excellent", "shell": "coupe", "length_m": 4.85 },
+    { "key": "tx-excellent-qamar", "name": "قمر", "tier": "excellent", "shell": "coupe", "length_m": 4.95 },
+    { "key": "tx-golden-anbar", "name": "عنبر", "tier": "golden", "shell": "sedan", "length_m": 5.25 },
+    { "key": "tx-golden-zumurrud", "name": "زمرّد", "tier": "golden", "shell": "coupesuv", "length_m": 5.1 },
+    { "key": "tx-golden-mas", "name": "ماس", "tier": "golden", "shell": "supercar", "length_m": 4.6 }
   ],
   "founder": {
     "name": "سيارة المؤسِّس",

@@ -2239,7 +2239,8 @@ export interface GiftHistoryRow {
 }
 export interface GiftItem {
   id: string;
-  kind: "item" | "taxo_card";
+  /** `sub_card` **بطاقةُ اشتراك الكبتن** (قرارُ المالك ١٧/١٢): تضيف اشتراكاً بعد الحاليّ */
+  kind: "item" | "taxo_card" | "sub_card";
   name: string;
   description: string | null;
   images: string[];
@@ -2258,7 +2259,7 @@ export interface GiftStore {
 export interface GiftOrderRow {
   id: string;
   product_name: string;
-  product_kind: "item" | "taxo_card";
+  product_kind: "item" | "taxo_card" | "sub_card";
   points: number;
   status: "preparing" | "ready" | "collected" | "delivered" | "cancelled";
   created_at: string;

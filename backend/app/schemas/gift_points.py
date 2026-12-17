@@ -41,7 +41,7 @@ class StandingOut(BaseModel):
 
 class ProductOut(BaseModel):
     id: uuid.UUID
-    kind: Literal["item", "taxo_card"]
+    kind: Literal["item", "taxo_card", "sub_card"]
     name: str
     description: str | None
     images: list[str]
@@ -74,7 +74,7 @@ class RedeemIn(BaseModel):
 class OrderOut(BaseModel):
     id: uuid.UUID
     product_name: str
-    product_kind: Literal["item", "taxo_card"]
+    product_kind: Literal["item", "taxo_card", "sub_card"]
     points: int
     status: Literal["preparing", "ready", "collected", "delivered", "cancelled"]
     created_at: datetime
@@ -152,7 +152,7 @@ class AdminCategoryOut(CategoryIn):
 
 class ProductIn(BaseModel):
     category_id: uuid.UUID
-    kind: Literal["item", "taxo_card"] = "item"
+    kind: Literal["item", "taxo_card", "sub_card"] = "item"
     name: str = Field(min_length=1, max_length=80)
     description: str | None = Field(default=None, max_length=2000)
     images: list[str] = Field(default_factory=list, max_length=6)
@@ -164,6 +164,8 @@ class ProductIn(BaseModel):
     status: Literal["active", "hidden", "stopped"] = "active"
     sort: int = 0
     denomination_id: uuid.UUID | None = None
+    #: **بطاقةُ اشتراك الكبتن** (`sub_card`): خطّةٌ من خطط الدولة
+    plan_id: uuid.UUID | None = None
 
 
 class AdminProductOut(ProductIn):

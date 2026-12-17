@@ -736,6 +736,7 @@ function Confirm({ item, store, onCancel, onDone }: { item: GiftItem; store: Gif
       </span>
       {item.kind === "taxo_card" ? <span className="sp-hint">{tr("رصيدُ البطاقة للرحلات فقط، ولا يُسحب نقداً. تجد رمزَها في «هداياي».")}</span> : null}
       {item.kind === "item" ? <span className="sp-hint">{tr("تستلمها من مكتب TAXO أو وكيلها — نُجهّزها ونخبرك حين تصبح جاهزةً للاستلام.")}</span> : null}
+      {item.kind === "sub_card" ? <span className="sp-hint">{tr("يُضاف الاشتراكُ فوراً بعد اشتراكك الحاليّ، بلا دفع.")}</span> : null}
       {error ? (
         <span className="gp-warn" role="alert">
           {error}

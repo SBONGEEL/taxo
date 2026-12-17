@@ -27,7 +27,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError, Conflict, InvalidInput, InvalidStatusTransition, NotFound, PermissionDenied
 from app.models.driver import Driver
-from app.models.enums import AuditAction, CountryCode, FeatureKey, PaymentStatus, RideStatus, TaxoCardStatus, WalletOwnerType
+from app.models.enums import (
+    AuditAction, CountryCode, FeatureKey, PaymentMethod, PaymentStatus, RideStatus, TaxoCardStatus, WalletOwnerType,
+)
 from app.models.feature_flag import FeatureFlag
 from app.models.gift_points import (
     AUDIENCES,
@@ -337,6 +339,25 @@ async def _card_points(session: AsyncSession, product: GiftProduct, setting: Gif
     return int((denomination.amount * setting.points_per_unit).to_integral_value()), denomination.amount
 
 
+async def _plan_points(session: AsyncSession, product: GiftProduct, setting: GiftPointsSetting) -> tuple[int | None, Decimal | None]:
+    """**نقاطُ بطاقة الاشتراك = سعرُ الخطّة × نسبةُ الدولة** (قرارُ المالك ١٧/١٢: يوميّ ٣ د.أ = ٢٬٢٥٠) — وبخطّةٍ معطَّلةٍ أو بلا نسبةٍ «قريباً»."""
+    from app.models.subscription import SubscriptionPlan
+
+    plan = await session.get(SubscriptionPlan, product.plan_id) if product.plan_id else None
+    if plan is None or not plan.is_active or plan.country_code != product.country_code or setting.points_per_unit is None:
+        return None, None
+    return int((plan.price * setting.points_per_unit).to_integral_value()), plan.price
+
+
+async def _priced(session: AsyncSession, product: GiftProduct, setting: GiftPointsSetting) -> tuple[int | None, Decimal | None]:
+    """**نقاطُ الهدية وكلفتُها** — البطاقتان تُحسبان من قيمتهما الحيّة، والهديةُ العينيّةُ بما كُتب عليها."""
+    if product.kind == "taxo_card":
+        return await _card_points(session, product, setting)
+    if product.kind == "sub_card":
+        return await _plan_points(session, product, setting)
+    return product.points, product.cost_value
+
+
 @dataclass(slots=True)
 class ProductView:
     product: GiftProduct
@@ -386,9 +407,7 @@ async def catalogue(session: AsyncSession, user: User, role: str, now: datetime 
     for product in products:
         if product.category_id not in views or not _audience_ok(product.audience, role):
             continue
-        points, cost = product.points, product.cost_value
-        if product.kind == "taxo_card":
-            points, cost = await _card_points(session, product, setting)
+        points, cost = await _priced(session, product, setting)
         left = max(product.monthly_quantity - counts.get(product.id, 0), 0)
         if points is None or product.monthly_quantity <= 0:
             view = ProductView(product=product, points=points, cost_value=cost or Decimal("0"), left=0, state="soon")
@@ -451,11 +470,16 @@ async def redeem(session: AsyncSession, *, user: User, role: str, product_id: uu
     category = await session.get(GiftCategory, product.category_id)
     if category is None or category.is_hidden or not _audience_ok(category.audience, role):
         raise GiftUnavailable()
-    points, cost = product.points, product.cost_value
-    if product.kind == "taxo_card":
-        points, cost = await _card_points(session, product, setting)
-        if points is None:
-            raise GiftUnavailable("بطاقاتُ TAXO قريباً في بلدك")
+    points, cost = await _priced(session, product, setting)
+    if points is None:
+        raise GiftUnavailable("بطاقاتُ TAXO قريباً في بلدك")
+    if product.kind == "sub_card":
+        # **بطاقةُ الاشتراك للكبتن وحدَه، ولا تُضاف فوق «سفير TAXO»** — يُردّ قبل أن تُخصم نقطة
+        if role != "captain" or driver is None:
+            raise GiftUnavailable("بطاقةُ الاشتراك للكباتن")
+        from app.services import subscriptions
+
+        await subscriptions.require_no_permanent(session, driver.id)
     if product.monthly_quantity <= 0:
         raise GiftUnavailable("قريباً")
     if (
@@ -487,7 +511,7 @@ async def redeem(session: AsyncSession, *, user: User, role: str, product_id: uu
     order = GiftOrder(
         user_id=user.id, country_code=country, role=role, product_id=product.id, product_kind=product.kind,
         product_name=product.name, points=points, cost_value=cost,
-        status="delivered" if product.kind == "taxo_card" else "preparing", status_changed_at=now,
+        status="delivered" if product.kind in ("taxo_card", "sub_card") else "preparing", status_changed_at=now,
     )
     session.add(order)
     await session.flush()
@@ -499,6 +523,8 @@ async def redeem(session: AsyncSession, *, user: User, role: str, product_id: uu
     )
     if product.kind == "taxo_card":
         order.card_id = await _issue_card(session, user=user, country=country, denomination_id=product.denomination_id)
+    if product.kind == "sub_card":
+        await _grant_subscription(session, driver=driver, plan_id=product.plan_id, order_id=order.id)
     await session.flush()
     await audit.record(
         session, actor=user, action=AuditAction.CREATE, entity_type="gift_order", entity_id=order.id,
@@ -522,6 +548,25 @@ async def _issue_card(session: AsyncSession, *, user: User, country: CountryCode
     assert card is not None
     card.code_envelope = cipher.encrypt({"code": taxo_cards.normalize_code(codes[0][1])})
     return card.id
+
+
+async def _grant_subscription(session: AsyncSession, *, driver: Driver, plan_id: uuid.UUID, order_id: uuid.UUID) -> None:
+    """**اشتراكٌ يُضاف لا يُغيَّر** (قرارُ المالك ١٧/١٢) — من البابِ الواحد (`subscriptions._create`) كمنح الحملات: مبلغٌ صفر، قناةُ
+    `promo` (لا يدفعها الكبتن)، ومرجعٌ يقول أيُّ طلب هديةٍ أنشأه؛ **يبدأ بعد التغطية القائمة** فلا يضيع يومٌ ولا يُقصَّر اشتراك،
+    **ولا يُمسّ سعرُ خطّة**. وكلفتُه على صندوق الهدايا بسعر الخطّة (`cost_value` الطلب)."""
+    from app.models.subscription import SubscriptionPlan
+    from app.services import subscriptions
+
+    locked = await subscriptions._locked_driver(session, driver.id)
+    subscriptions.require_purchasable(locked)
+    plan = await session.get(SubscriptionPlan, plan_id)
+    assert plan is not None  # `_plan_points` قاسها قبلُ في المعاملة نفسِها
+    await subscriptions._create(
+        session, driver=locked, plan=plan, method=PaymentMethod.PROMO, amount_paid=Decimal("0.000"),
+        reference=f"gift:{order_id}", idempotency_key=f"gift-sub:{order_id}",
+    )
+    current = await subscriptions.current_subscription(session, locked.id)
+    locked.commission_percent_from_subscription = current.commission_percent_at_purchase if current is not None else None
 
 
 async def _own_order(session: AsyncSession, user: User, order_id: uuid.UUID, *, for_update: bool = False) -> GiftOrder:
@@ -689,7 +734,7 @@ async def save_category(
 
 PRODUCT_FIELDS = (
     "category_id", "kind", "name", "description", "images", "points", "cost_value", "monthly_quantity", "audience",
-    "min_captain_rating", "status", "sort", "denomination_id",
+    "min_captain_rating", "status", "sort", "denomination_id", "plan_id",
 )
 
 
@@ -713,7 +758,7 @@ async def save_product(
     if category is None or category.country_code != country:
         raise InvalidInput("القسمُ غيرُ موجودٍ في هذه الدولة", field="category_id")
     row.category_id = category.id
-    if row.kind not in ("item", "taxo_card"):
+    if row.kind not in ("item", "taxo_card", "sub_card"):
         raise InvalidInput("نوعُ الهدية غيرُ معروف", field="kind")
     name = (values.get("name", row.name) or "").strip()
     if not name:
@@ -746,6 +791,20 @@ async def save_product(
         row.denomination_id = denomination.id
         row.points = int((denomination.amount * setting.points_per_unit).to_integral_value())
         row.cost_value = denomination.amount
+    elif row.kind == "sub_card":
+        from app.models.subscription import SubscriptionPlan
+
+        plan_id = values.get("plan_id", row.plan_id)
+        plan = await session.get(SubscriptionPlan, plan_id) if plan_id else None
+        if plan is None or plan.country_code != country:
+            raise InvalidInput("اختر خطّةَ اشتراكٍ من خطط هذه الدولة", field="plan_id")
+        setting = await settings_for(session, country)
+        if setting.points_per_unit is None:
+            raise InvalidInput("ضع «نقاطاً لكلِّ وحدة عملة» في إعدادات الدولة أوّلاً", field="plan_id")
+        row.plan_id = plan.id
+        row.audience = "captain"  # **للكبتن وحدَه** — الراكبُ لا اشتراكَ له
+        row.points = int((plan.price * setting.points_per_unit).to_integral_value())
+        row.cost_value = plan.price
     else:
         row.denomination_id = None
         row.points = int(values.get("points", row.points))
