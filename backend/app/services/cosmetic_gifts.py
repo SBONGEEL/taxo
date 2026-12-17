@@ -53,7 +53,7 @@ def _validate(audience: Audience) -> None:
         raise InvalidInput("اختر الكابتن برقم هاتفه", field="phone")
     if audience.kind == "driver" and audience.driver_id is None and audience.country is None:
         raise InvalidInput("اختر دولةَ الرقم", field="country_code")
-    if audience.kind in ("founders", "country", "top") and audience.country is None:
+    if audience.kind in ("country", "top") and audience.country is None:
         raise InvalidInput("اختر الدولة", field="country_code")
     if audience.kind == "city" and audience.city_id is None:
         raise InvalidInput("اختر المدينة", field="city_id")
@@ -90,7 +90,10 @@ async def resolve(session: AsyncSession, audience: Audience) -> list[uuid.UUID]:
     if audience.kind == "founders":
         from app.models.founder import Founder
 
-        query = real.join(Founder, Founder.driver_id == Driver.id).where(Founder.country_code == audience.country)
+        # **«كلُّ المؤسِّسين»** (نصُّ الأمر): بلا دولةٍ = مؤسِّسو الدول كلِّها، وبدولةٍ = مؤسِّسوها وحدَهم
+        query = real.join(Founder, Founder.driver_id == Driver.id)
+        if audience.country is not None:
+            query = query.where(Founder.country_code == audience.country)
     elif audience.kind == "country":
         query = real.where(User.country_code == audience.country)
     elif audience.kind == "city":

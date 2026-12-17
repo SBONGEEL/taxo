@@ -74,6 +74,7 @@ export function CosmeticGiftsCard({ skins }: { skins: AdminSkin[] }) {
   const [cityId, setCityId] = useState("");
   const [cities, setCities] = useState<AdminCity[]>([]);
   const [topN, setTopN] = useState("50");
+  const [foundersAll, setFoundersAll] = useState(true);
   const [message, setMessage] = useState("");
   const [duration, setDuration] = useState<DurationKey>("forever");
   const [preview, setPreview] = useState<CosmeticGiftPreview | null>(null);
@@ -100,7 +101,8 @@ export function CosmeticGiftsCard({ skins }: { skins: AdminSkin[] }) {
       case "driver":
         return { audience, phone: phone.trim(), country_code: country };
       case "founders":
-        return { audience, country_code: country };
+        // **«كلُّ المؤسِّسين»** (نصُّ الأمر): بلا دولةٍ = مؤسِّسو الدول كلِّها
+        return { audience, country_code: foundersAll ? null : country };
       case "country":
         return { audience, country_code: country };
       case "city":
@@ -108,7 +110,7 @@ export function CosmeticGiftsCard({ skins }: { skins: AdminSkin[] }) {
       case "top":
         return { audience, country_code: country, top_n: Number(topN) || null };
     }
-  }, [audience, phone, country, cityId, topN]);
+  }, [audience, phone, country, cityId, topN, foundersAll]);
 
   const targetReady =
     (audience === "driver" && phone.trim().length >= 6) ||
@@ -189,6 +191,17 @@ export function CosmeticGiftsCard({ skins }: { skins: AdminSkin[] }) {
       </div>
 
       <div className="mt-12 grid gap-12 md:grid-cols-2">
+        {audience === "founders" ? (
+          <Segmented
+            label="أيُّ المؤسِّسين"
+            value={foundersAll ? "all" : "country"}
+            options={[
+              { key: "all", label: "كلُّ الدول" },
+              { key: "country", label: "الدولةُ المختارة وحدَها" },
+            ]}
+            onPick={(key) => setFoundersAll(key === "all")}
+          />
+        ) : null}
         {audience === "driver" ? (
           <Field name="gift_phone" label="رقم هاتف الكبتن" dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^0-9+]/g, ""))} />
         ) : null}

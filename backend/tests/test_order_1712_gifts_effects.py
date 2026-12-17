@@ -32,7 +32,7 @@ from app.models.wallet import WalletTransaction
 from app.schemas.driver import MapSkinOut
 from app.schemas.vehicle_skin import MapEffect
 from app.services import cosmetic_gifts, vehicle_skins
-from tests.helpers import DRIVER, SECOND_DRIVER, approved_driver, enable_features, topup_wallet
+from tests.helpers import DRIVER, SECOND_DRIVER, THIRD_DRIVER, approved_driver, enable_features, topup_wallet
 
 SKINS = "/vehicle-skins"
 GIFTS = "/admin/cosmetic-gifts"
@@ -148,6 +148,17 @@ async def test_a_group_gift_skips_test_accounts(client: AsyncClient, session_fac
         await session.commit()
     body = {"skin_id": str(effects["laurel"].id), "audience": "founders", "country_code": "JO"}
     assert (await client.post(f"{GIFTS}/preview", json=body, headers=owner_headers)).json()["count"] == 1
+    # **«كلُّ المؤسِّسين»** بلا دولة: مؤسِّسو الدول كلِّها — ومؤسِّسُ الجزائر يدخل ولا يدخل في «JO»
+    third = await approved_driver(client, session_factory, THIRD_DRIVER, plate_number="AMM-7777")
+    async with session_factory() as session:
+        session.add(Founder(driver_id=third["driver_id"], country_code=CountryCode.DZ, number=1, founded_at=datetime.now(UTC)))
+        await session.commit()
+    everyone = {"skin_id": str(effects["laurel"].id), "audience": "founders"}
+    assert (await client.post(f"{GIFTS}/preview", json=everyone, headers=owner_headers)).json()["count"] == 2
+    assert (await client.post(f"{GIFTS}/preview", json=body, headers=owner_headers)).json()["count"] == 1
+    async with session_factory() as session:
+        await session.execute(update(User).where(User.id == third["user_id"]).values(is_test=True))
+        await session.commit()
     assert (await client.post(GIFTS, json=body, headers=owner_headers)).status_code == 201
     async with session_factory() as session:
         targets = list(await session.scalars(select(CosmeticGiftRecipient.driver_id)))
