@@ -98,6 +98,18 @@ class ChargeOut(BaseModel):
     balance_after: Decimal
 
 
+class HistoryOut(BaseModel):
+    """**سطرٌ من «سجلّ النقاط»** — نوعُه ومقدارُه (سالبٌ للصرف) ومتى يصير قابلاً للصرف. **بلا ملاحظةٍ داخليّة** (`note` للّوحة)."""
+
+    id: uuid.UUID
+    kind: str
+    points: int
+    created_at: datetime
+    available_at: datetime
+    #: **قيدَ الانتظار** — كسبٌ لم تنقضِ أيّامُ حجزه بعد
+    pending: bool
+
+
 # ═════════════════════════ اللوحة
 
 

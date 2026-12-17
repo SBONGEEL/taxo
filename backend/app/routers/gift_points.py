@@ -14,6 +14,7 @@ from app.schemas.gift_points import (
     CardCodeOut,
     CategoryOut,
     ChargeOut,
+    HistoryOut,
     OrderOut,
     ProductOut,
     RedeemIn,
@@ -78,6 +79,17 @@ async def _order_out(session, order) -> OrderOut:
 @router.get("/orders", response_model=list[OrderOut])
 async def my_orders(user: CurrentUser, session: DbSession) -> list[OrderOut]:
     return [await _order_out(session, order) for order in await gift_points.my_orders(session, user)]
+
+
+@router.get("/history", response_model=list[HistoryOut])
+async def my_history(user: CurrentUser, session: DbSession) -> list[HistoryOut]:
+    """**«سجلُّ النقاط»** — رابطُه في بطاقة الرصيد بمتجر الهدايا (إضافةُ المالك ١٧/١٢). قيودُ صاحب الطلب وحدَه."""
+    now = gift_points._now()
+    return [
+        HistoryOut(id=row.id, kind=row.kind, points=row.points, created_at=row.created_at, available_at=row.available_at,
+                   pending=row.points > 0 and row.available_at > now)
+        for row in await gift_points.my_history(session, user)
+    ]
 
 
 @router.get("/orders/{order_id}/code", response_model=CardCodeOut)

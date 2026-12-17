@@ -565,6 +565,17 @@ async def my_orders(session: AsyncSession, user: User, *, limit: int = 100) -> l
     return list(rows.all())
 
 
+async def my_history(session: AsyncSession, user: User, *, limit: int = 60) -> list[GiftPointsEntry]:
+    """**«سجلُّ النقاط»** (إضافةُ المالك ١٧/١٢ لمتجر الهدايا) — قيودُ صاحبها وحدَه، أحدثُها أوّلاً. **قراءةٌ لا تغيّر رصيداً ولا قاعدة.**"""
+    rows = await session.scalars(
+        select(GiftPointsEntry)
+        .where(GiftPointsEntry.user_id == user.id)
+        .order_by(GiftPointsEntry.created_at.desc(), GiftPointsEntry.id.desc())
+        .limit(limit)
+    )
+    return list(rows.all())
+
+
 # ═════════════════════════════════════════════════════ اللوحة: الطلبات والتجميد
 
 

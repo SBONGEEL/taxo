@@ -5,7 +5,7 @@
  * **واشتراكُ المشوار الثابت له** (§٦٣-ج/٦)، **وحجزُ مقاعد «بين المدن»** (§٦٣-ج/٧)، **وسلسلةُ الاسترداد الأسبوعي** (§٦٣-ج/٨).
  */
 
-import type { GiftCardCode, GiftOrderRow, GiftRole, GiftStanding, GiftStore } from "@/api/types";
+import type { GiftCardCode, GiftHistoryRow, GiftOrderRow, GiftRole, GiftStanding, GiftStore } from "@/api/types";
 import type { MyRiderOffers, RideOfferNote } from "@/api/types";
 export type { MyRiderOffers };
 import { API_URL, ApiError, api, sendForm, tokens, upload } from "@/api/client";
@@ -1265,6 +1265,8 @@ export const getGiftStore = (role: GiftRole) => api.get<GiftStore>(`/gift-points
 export const redeemGift = (role: GiftRole, productId: string) =>
   api.post<GiftOrderRow>(`/gift-points/redeem?role=${role}`, { product_id: productId });
 export const listMyGifts = () => api.get<GiftOrderRow[]>("/gift-points/orders");
+/** **«سجلُّ النقاط»** — قيودي وحدي، أحدثُها أوّلاً (إضافةُ المالك ١٧/١٢) */
+export const listGiftHistory = () => api.get<GiftHistoryRow[]>("/gift-points/history");
 export const getGiftCardCode = (orderId: string) => api.get<GiftCardCode>(`/gift-points/orders/${orderId}/code`);
 export const chargeGiftCard = (orderId: string) =>
   api.post<{ amount: string; currency: string; balance_after: string }>(`/gift-points/orders/${orderId}/charge`);

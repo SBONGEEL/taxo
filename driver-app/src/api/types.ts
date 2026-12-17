@@ -2228,6 +2228,15 @@ export interface GiftStanding {
   /** **نقاطُ الالتزام** — وظيفتُها كما هي (رصيدُ الاشتراك)، تُعرض في الصفحة نفسِها */
   commitment_points: number | null;
 }
+/** **سطرٌ من «سجلّ النقاط»** — `points` سالبةٌ للصرف، و`pending` كسبٌ لم تنقضِ أيّامُ حجزه */
+export interface GiftHistoryRow {
+  id: string;
+  kind: string;
+  points: number;
+  created_at: string;
+  available_at: string;
+  pending: boolean;
+}
 export interface GiftItem {
   id: string;
   kind: "item" | "taxo_card";

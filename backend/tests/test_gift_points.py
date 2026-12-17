@@ -476,3 +476,26 @@ async def test_a_frozen_user_cannot_redeem(client: AsyncClient, jordan_settings:
     assert frozen.status_code == 204, frozen.text
     refused = await client.post("/gift-points/redeem", params={"role": "rider"}, json={"product_id": str(product_id)}, headers=rider["headers"])
     assert refused.status_code == 403, refused.text
+
+
+async def test_my_points_history_shows_only_my_entries_newest_first_and_marks_the_pending(
+    client: AsyncClient, jordan_settings: None, session_factory
+) -> None:
+    """**«سجلُّ النقاط»** (إضافةُ المالك ١٧/١٢): قيودي وحدي، أحدثُها أوّلاً، والكسبُ المحجوزُ «قيدَ الانتظار» — والمجموعُ يطابق الرصيد."""
+    await _on(session_factory)
+    rider = await rider_session(client)
+    other = await rider_session(client, OTHER_RIDER)
+    await _give(session_factory, rider["user"]["id"], 400, kind="ride", ago=timedelta(days=5))
+    await _give(session_factory, rider["user"]["id"], -150, kind="redeem", ago=timedelta(days=2))
+    await _give(session_factory, rider["user"]["id"], 60, kind="ride", ago=timedelta(days=-3))
+    await _give(session_factory, other["user"]["id"], 999, kind="ride", ago=timedelta(days=1))
+
+    got = await client.get("/gift-points/history", headers=rider["headers"])
+    assert got.status_code == 200, got.text
+    rows = got.json()
+    assert [(row["kind"], row["points"], row["pending"]) for row in rows] == [("ride", 60, True), ("redeem", -150, False), ("ride", 400, False)]
+    assert "note" not in rows[0], "لا ملاحظةَ داخليّةً للمستخدم"
+    mine = await _points(session_factory, rider["user"]["id"])
+    assert sum(row["points"] for row in rows if not row["pending"]) == mine.available == 250
+    assert sum(row["points"] for row in rows if row["pending"]) == mine.pending == 60
+    assert [row["points"] for row in (await client.get("/gift-points/history", headers=other["headers"])).json()] == [999]

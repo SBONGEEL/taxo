@@ -1,46 +1,140 @@
-/* «نقاطُ الهدايا» (أمرُ المالك ١٦/١٢ السادس) — ألسنةٌ ورقاقاتٌ برموز t2 نفسِها، فاتحاً وداكناً؛ والنصُّ على البرتقاليّ داكن (`--t2-on-accent`) */
-/* رأسُ الصفحة داخل حوافّها (قِيس على S21 ١٧/١٢: زرُّ الرجوع كان يلامس حافّة الشاشة) */
-.t2.sp-page > .t2-head { padding: 8px 16px 0; margin-bottom: 10px; }
-.gp-tabs { display: flex; gap: 6px; padding: 0 16px 8px; }
-.gp-tab { flex: 1; min-height: 44px; border-radius: 999px; border: 1px solid var(--t2-line); background: transparent; color: inherit; font: inherit; font-size: 13.5px; font-weight: 600; }
-.gp-tab.on { background: var(--t2-accent); border-color: var(--t2-accent); color: var(--t2-on-accent); }
-.gp-big { font-family: var(--t2-font-num); font-size: 40px; font-weight: 800; line-height: 1.1; color: var(--t2-accent-text); }
-.gp-mid { font-family: var(--t2-font-num); font-size: 24px; font-weight: 800; color: var(--t2-accent-text); }
-.gp-strip { flex-direction: row; align-items: center; justify-content: space-between; }
-.gp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.gp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.gp-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--t2-divider, var(--t2-line)); }
-.gp-item:first-child { border-top: 0; }
-.gp-item-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.gp-item-name { font-size: 14.5px; font-weight: 700; }
-.gp-points { font-family: var(--t2-font-num); font-size: 13px; font-weight: 700; color: var(--t2-accent-text); }
-.gp-chip { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--t2-accent-soft); color: var(--t2-accent-text); }
-.gp-chip.ok { background: var(--t2-success-soft, var(--t2-accent-soft)); color: var(--t2-success, var(--t2-accent-text)); }
-.gp-warn { font-size: 13px; font-weight: 700; color: var(--t2-danger); }
-.gp-alert { border-color: var(--t2-accent-line, var(--t2-accent)); background: var(--t2-accent-soft); }
-.gp-code { font-family: var(--t2-font-num); font-size: 20px; font-weight: 800; letter-spacing: 1.5px; text-align: center; padding: 10px; border-radius: 12px; border: 1px dashed var(--t2-accent-line, var(--t2-accent)); user-select: all; }
-.gp-confirm .t2-btn { width: 100%; }
+/* «نقاطُ الهدايا» ومتجرُها — متجرٌ احترافيٌّ لا قائمة (إضافةُ المالك ١٧/١٢، لوحتُها https://claude.ai/artifact/LYCoiGmvyqnw2uX1gFEm4z).
+ * برموز t2 نفسِها فاتحاً وداكناً؛ والنصُّ على البرتقاليّ داكنٌ دائماً (`--t2-on-accent`). والملفُّ نفسُه في التطبيقين، وكلٌّ بهويّته:
+ * الراكبُ ببطاقة رصيدٍ بالحبر (`.rider`) والكابتنُ بالجمر (`.captain`). وحوافُّ الصفحة ١٨، وبين الأقسام ١٦، والأزرارُ ٤٤ فأكثر (TAXO-UI-RULES). */
+.t2.sp-page > .t2-head { padding: 8px 18px 0; margin-bottom: 12px; display: flex; align-items: center; gap: 12px; }
+.t2.sp-page > .t2-head .t2-title { flex: 1; min-width: 0; }
+.gp-page .sp-body { padding: 0 18px 18px; gap: 16px; }
+.gp-num { font-family: var(--t2-font-num); font-weight: 700; }
 
-/* ── صورُ المنتج (أمرُ المالك ١٧/١٢ «رابعاً»): الرئيسيّةُ على البطاقة، وسحبٌ وتقريبٌ في الصفحة، وصورةُ TAXO لما لا صورةَ له ── */
-.gp-thumb { flex: none; width: 56px; height: 56px; border-radius: 12px; overflow: hidden; border: 0; padding: 0; background: var(--t2-sunken); display: grid; place-items: center; }
-.gp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.gp-item-open { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: start; }
-.gp-default { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--t2-accent-soft); color: var(--t2-accent-text); font-family: var(--t2-font-num); font-weight: 800; font-size: 11px; letter-spacing: .5px; }
-.gp-default .gp-default-mark { width: 44%; aspect-ratio: 1; border-radius: 28%; background: var(--t2-accent); color: var(--t2-on-accent); display: grid; place-items: center; }
-.gp-default .gp-default-mark .t2-icon, .gp-default .gp-default-mark span { font-size: 1.6em; }
-/* المعرضُ يملأ رأسَ البطاقة حتى حوافّها (حشوتُها ١٤) — والصورةُ كاملةً لا مقصوصة (قِيس على S21: «cover» قصّ المنتج) */
-.gp-gallery { position: relative; margin: -14px -14px 0; border-radius: 15px 15px 0 0; overflow: hidden; }
-.sp-card > .gp-chip { align-self: flex-start; }
+/* ── بطاقةُ الرصيد ── */
+.gp-hero { border-radius: 22px; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; border: 1px solid transparent; }
+.gp-hero.rider { background: var(--t2-inverse); color: var(--t2-on-inverse); border-color: var(--t2-inverse-line); --gp-muted: var(--t2-inverse-muted); --gp-num: var(--t2-on-inverse); --gp-link: #ffb08f; --gp-track: rgb(255 255 255 / .16); }
+html.dark .gp-hero.rider { background: var(--t2-surface); color: var(--t2-text); border-color: var(--t2-line); --gp-muted: var(--t2-muted); --gp-num: var(--t2-text); --gp-link: var(--t2-accent-text); --gp-track: rgb(255 255 255 / .14); }
+.gp-hero.captain { background: var(--t2-accent-soft); color: var(--t2-text); border-color: var(--t2-accent-line); --gp-muted: var(--t2-muted); --gp-num: var(--t2-accent-text); --gp-link: var(--t2-accent-text); --gp-track: rgb(20 22 26 / .12); }
+html.dark .gp-hero.captain { --gp-track: rgb(255 255 255 / .14); }
+.gp-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.gp-hero-num { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gp-hero-label { font-size: 13px; color: var(--gp-muted); }
+.gp-hero-big { font-family: var(--t2-font-num); font-size: 38px; font-weight: 700; line-height: 1.15; color: var(--gp-num); }
+.gp-hero-link { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; border: 0; background: transparent; color: var(--gp-link); font: inherit; font-size: 13px; font-weight: 700; }
+.gp-goal { display: flex; flex-direction: column; gap: 8px; }
+.gp-goal-text { font-size: 13px; line-height: 1.5; }
+.gp-bar { display: block; height: 8px; border-radius: 99px; background: var(--gp-track, var(--t2-sunken)); overflow: hidden; }
+.gp-bar > span { display: block; height: 100%; border-radius: 99px; background: var(--t2-accent); }
+.gp-bar.small { height: 6px; background: var(--t2-sunken); }
+.gp-hero-pending { display: flex; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--t2-inverse-line); font-size: 12.5px; line-height: 1.5; }
+html.dark .gp-hero-pending, .gp-hero.captain .gp-hero-pending { border-top-color: var(--t2-accent-line); }
+html.dark .gp-hero.rider .gp-hero-pending { border-top-color: var(--t2-line); }
+.gp-hero-pending .t2-icon { flex: none; }
+
+/* ── الألسنةُ ورقاقاتُ الأقسام ── */
+.gp-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: var(--t2-sunken); }
+.gp-tab { min-height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--t2-muted); font: inherit; font-size: 14px; font-weight: 600; }
+.gp-tab.on { background: var(--t2-surface); color: var(--t2-text); font-weight: 700; box-shadow: 0 1px 2px rgb(20 22 26 / .08); }
+.gp-chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -18px; padding: 0 18px 2px; scrollbar-width: none; }
+.gp-chips::-webkit-scrollbar { display: none; }
+.gp-chip-btn { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--t2-line); background: var(--t2-surface); color: var(--t2-text); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.gp-chip-btn.on.rider { background: var(--t2-inverse); border-color: var(--t2-inverse); color: var(--t2-on-inverse); }
+html.dark .gp-chip-btn.on.rider { background: var(--t2-text); border-color: var(--t2-text); color: var(--t2-bg); }
+.gp-chip-btn.on.captain { background: var(--t2-accent); border-color: var(--t2-accent); color: var(--t2-on-accent); }
+.gp-head-chip { flex: none; min-height: 34px; display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }
+.gp-head-chip b { font-family: var(--t2-font-num); }
+.gp-head-chip.rider { background: var(--t2-inverse); color: var(--t2-on-inverse); }
+html.dark .gp-head-chip.rider { background: var(--t2-text); color: var(--t2-bg); }
+.gp-head-chip.captain { background: var(--t2-accent-soft); color: var(--t2-accent-text); }
+
+/* ── الأقسامُ والبطاقات ── */
+.gp-section { display: flex; flex-direction: column; gap: 12px; }
+.gp-section-title { margin: 0; font-size: 17px; font-weight: 700; }
+.gp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 600px) { .gp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.gp-card { display: flex; flex-direction: column; gap: 10px; padding: 8px 8px 10px; border-radius: 20px; border: 1px solid var(--t2-line); background: var(--t2-surface); min-width: 0; }
+.gp-card-open { display: flex; flex-direction: column; gap: 6px; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: start; min-width: 0; }
+.gp-thumb { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--t2-bg); margin-bottom: 4px; }
+.gp-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gp-thumb-count { position: absolute; top: 8px; inset-inline-start: 8px; min-height: 22px; display: inline-flex; align-items: center; padding: 0 8px; border-radius: 999px; background: rgb(20 22 26 / .72); color: #f4f1ea; font-family: var(--t2-font-num); font-size: 10.5px; }
+.gp-card-name { font-size: 14px; font-weight: 600; line-height: 1.35; min-height: 2.7em; padding-inline: 2px; overflow-wrap: anywhere; }
+.gp-card-points { font-size: 12px; color: var(--t2-muted); padding-inline: 2px; }
+.gp-card-points b { font-family: var(--t2-font-num); font-size: 15px; color: var(--t2-accent-text); }
+.gp-act { min-height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--t2-accent); color: var(--t2-on-accent); font: inherit; font-size: 13.5px; font-weight: 700; text-align: center; padding: 0 8px; }
+.gp-act.off { background: var(--t2-sunken); color: var(--t2-muted); font-weight: 600; }
+.gp-act.big { min-height: 56px; border-radius: 18px; font-size: 15px; }
+.gp-short { min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 6px; font-size: 12px; color: var(--t2-muted); padding-inline: 2px; }
+.gp-strip { display: flex; gap: 12px; overflow-x: auto; margin: 0 -18px; padding: 0 18px 2px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.gp-strip::-webkit-scrollbar { display: none; }
+.gp-taxo-card { flex: 0 0 min(220px, 70vw); scroll-snap-align: start; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: var(--t2-inverse); border: 1px solid var(--t2-inverse-line); color: var(--t2-on-inverse); }
+html.dark .gp-taxo-card { background: #0e0f12; border-color: var(--t2-line); }
+.gp-taxo-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gp-taxo-brand { font-family: var(--t2-font-num); font-size: 13px; font-weight: 700; letter-spacing: 1px; }
+.gp-taxo-kind { font-size: 11px; color: var(--t2-inverse-muted); }
+.gp-taxo-amount { font-family: var(--t2-font-num); font-size: 24px; font-weight: 700; }
+.gp-taxo-points { font-size: 12.5px; color: var(--t2-inverse-muted); }
+.gp-taxo-points b { font-family: var(--t2-font-num); font-size: 14px; color: var(--t2-accent); }
+.gp-taxo-card .gp-act.off { background: rgb(255 255 255 / .1); color: var(--t2-inverse-muted); }
+.gp-taxo-card .gp-short { color: var(--t2-inverse-muted); }
+.gp-taxo-card .gp-bar.small { background: rgb(255 255 255 / .14); }
+.gp-soon-box { display: flex; align-items: center; gap: 12px; padding: 14px 16px; min-height: 64px; border-radius: 20px; border: 1px dashed var(--t2-line); color: var(--t2-muted); font-size: 13px; }
+.gp-soon-icon { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--t2-accent-soft); color: var(--t2-accent-text); }
+
+/* ── الصورةُ الافتراضيّة: أيقونةُ القسم + «الصورةُ قريباً» + علامةُ TAXO ── */
+.gp-default { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--t2-bg); color: var(--t2-muted); }
+.gp-default-mark { width: 42%; max-width: 92px; aspect-ratio: 1; border-radius: 50%; background: var(--t2-accent-soft); color: var(--t2-accent-text); display: grid; place-items: center; }
+.gp-glyph { width: 22px; height: 22px; display: block; }
+.gp-default-mark .gp-glyph { width: 46%; height: 46%; }
+/* هديّةٌ واحدةٌ في القسم: بطاقةٌ أفقيّةٌ بعرضه — الصورةُ في جانبٍ والاسمُ والنقاطُ في الآخر، والحالةُ تحتهما */
+.gp-grid.one { grid-template-columns: minmax(0, 1fr); }
+.gp-grid.one .gp-card-open { display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 14px; align-items: start; }
+.gp-grid.one .gp-thumb { grid-row: 1 / span 2; margin-bottom: 0; }
+.gp-grid.one .gp-card-name { min-height: 0; padding-top: 6px; font-size: 15px; }
+.gp-grid.one .gp-card-points { align-self: start; }
+.gp-default-note { font-size: 11px; }
+.gp-default-brand { position: absolute; bottom: 8px; inset-inline-start: 10px; font-family: var(--t2-font-num); font-size: 10px; font-weight: 700; letter-spacing: .5px; color: var(--t2-faint); }
+
+/* ── صفحةُ المنتج: معرضٌ بسحبٍ ومصغّراتٍ وتكبير ── */
+.gp-gallery { position: relative; border-radius: 22px; overflow: hidden; border: 1px solid var(--t2-line); background: var(--t2-surface); }
 .gp-slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .gp-slides::-webkit-scrollbar { display: none; }
-.gp-slide { flex: 0 0 100%; aspect-ratio: 1; scroll-snap-align: center; border: 0; padding: 0; background: var(--t2-sunken); }
+.gp-slide { flex: 0 0 100%; aspect-ratio: 1; scroll-snap-align: center; border: 0; padding: 0; background: var(--t2-surface); display: grid; place-items: center; }
 .gp-slide img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .gp-dots { position: absolute; inset-inline: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
 .gp-dot { width: 6px; height: 6px; border-radius: 3px; background: rgb(20 22 26 / .3); transition: width .2s; }
-.gp-dot.on { width: 22px; background: var(--t2-text); }
-.gp-count { position: absolute; inset-inline-start: 12px; top: 12px; padding: 3px 10px; border-radius: 999px; background: rgb(20 22 26 / .7); color: #f4f1ea; font-size: 12px; font-weight: 600; }
-.gp-product-name { font-size: 20px; font-weight: 700; }
+.gp-dot.on { width: 22px; background: var(--t2-accent); }
+.gp-count { position: absolute; inset-inline-start: 12px; top: 12px; padding: 3px 10px; border-radius: 999px; background: rgb(20 22 26 / .7); color: #f4f1ea; font-family: var(--t2-font-num); font-size: 12px; font-weight: 600; }
+.gp-thumbs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: -6px; }
+.gp-mini { aspect-ratio: 1; min-height: 44px; border-radius: 12px; border: 2px solid var(--t2-line); background: var(--t2-surface); padding: 0; overflow: hidden; }
+.gp-mini.on { border-color: var(--t2-accent); }
+.gp-mini img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gp-info { display: flex; flex-direction: column; gap: 6px; }
+.gp-info-cat { align-self: flex-start; min-height: 26px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 999px; background: var(--t2-sunken); color: var(--t2-muted); font-size: 12px; }
+.gp-product-name { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.35; }
+.gp-info-points { font-size: 14px; color: var(--t2-muted); }
+.gp-info-points b { font-family: var(--t2-font-num); font-size: 30px; font-weight: 700; color: var(--t2-accent-text); }
+.gp-ok { font-size: 12.5px; font-weight: 600; color: var(--t2-success); }
+.gp-desc { display: flex; flex-direction: column; gap: 6px; }
+.gp-desc h3 { margin: 0; }
+.gp-desc-text { margin: 0; font-size: 14px; line-height: 1.7; color: var(--t2-muted); white-space: pre-line; }
 .gp-zoom { position: fixed; inset: 0; z-index: 60; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
 .gp-zoom img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center; will-change: transform; user-select: none; -webkit-user-drag: none; }
 .gp-zoom-close { position: absolute; inset-inline-end: 14px; top: calc(env(safe-area-inset-top, 0px) + 14px); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgb(255 255 255 / .16); color: #fff; display: grid; place-items: center; }
+
+/* ── «نقاطي» و«هداياي» والسجلّ ── */
+.gp-mid { font-family: var(--t2-font-num); font-size: 24px; font-weight: 800; color: var(--t2-accent-text); }
+.gp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.gp-item-name { font-size: 14.5px; font-weight: 700; }
+.gp-chip { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--t2-accent-soft); color: var(--t2-accent-text); }
+.gp-chip.ok { background: var(--t2-success-soft, var(--t2-accent-soft)); color: var(--t2-success, var(--t2-accent-text)); }
+.gp-warn { font-size: 13px; font-weight: 700; color: var(--t2-danger); }
+.gp-hero .gp-warn { padding: 8px 10px; border-radius: 12px; background: var(--t2-danger-soft); color: var(--t2-danger); }
+.gp-alert { border-color: var(--t2-accent-line, var(--t2-accent)); background: var(--t2-accent-soft); }
+.gp-code { font-family: var(--t2-font-num); font-size: 20px; font-weight: 800; letter-spacing: 1.5px; text-align: center; padding: 10px; border-radius: 12px; border: 1px dashed var(--t2-accent-line, var(--t2-accent)); user-select: all; }
+.gp-confirm .t2-btn { width: 100%; }
+.gp-log { scroll-margin-top: 12px; }
+.gp-log-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--t2-divider, var(--t2-line)); }
+.gp-log-row:first-child { border-top: 0; }
+.gp-log-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gp-log-kind { font-size: 14px; font-weight: 600; }
+.gp-log-pts { flex: none; font-family: var(--t2-font-num); font-size: 15px; color: var(--t2-success); }
+.gp-log-pts.minus { color: var(--t2-text); }
+.gp-log-pts.wait { color: var(--t2-muted); }
 @media (prefers-reduced-motion: reduce) { .gp-dot { transition: none; } .gp-slides { scroll-behavior: auto; } }
