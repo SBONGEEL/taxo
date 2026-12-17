@@ -137,3 +137,10 @@ async def test_a_blender_owner_and_a_founder_get_the_official_cars_keep_the_old_
     assert not any(row["id"] in {str(ids["old"]), str(ids["gift"])} for row in store["skins"])
     garage = (await client.get(f"{SKINS}/garage", headers=ready["headers"])).json()
     assert {str(ids["old"]), str(ids["new"]), str(ids["new_f"])} <= {row["id"] for row in garage["skins"]}
+    # **ولا «سيارتك الجديدة وصلت» بمركبةٍ مخفيّة** (قِيس على S21): الاحتفالُ إن كان فبالرسميّة
+    retired = {str(ids[key]) for key in ("old", "old_f", "gift")}
+    assert garage["celebrate"] is None or garage["celebrate"]["id"] not in retired
+    # **والكراجُ يفرّق القديمةَ عن الجديدة** («إصدارٌ سابق» — قِيس على S21: «أفق» بالاسم نفسِه مرّتين)
+    flags = {row["id"]: row["retired"] for row in garage["skins"]}
+    assert flags[str(ids["old"])] is True
+    assert flags[str(ids["new"])] is False and flags[str(ids["new_f"])] is False

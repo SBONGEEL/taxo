@@ -65,7 +65,8 @@ export function GiftPointsT2() {
   useEffect(load, [load]);
 
   return (
-    <div className="sp-page">
+    // **`t2` على الجذر** (قِيس على S21 ١٧/١٢): بلاه لا رموزَ للصفحة — الألسنةُ والرقاقاتُ وصورةُ TAXO الافتراضيّة بلا لونٍ ولا حافّة
+    <div className="t2 sp-page">
       <div className="t2-head">
         <button type="button" className="t2-back" aria-label={tr("رجوع")} onClick={goBack}>
           <Icon name="arrow_forward" />
@@ -252,7 +253,8 @@ function Zoom({ src, onClose }: { src: string; onClose: () => void }) {
     start.current = { dist: distance(), scale: view.scale, x: view.x, y: view.y, px: e.clientX, py: e.clientY };
     if (pointers.current.size === 1) {
       const now = Date.now();
-      if (now - lastTap.current < 280) setView((v) => (v.scale > 1 ? { scale: 1, x: 0, y: 0 } : { scale: 2.5, x: 0, y: 0 }));
+      // ٣٢٠ لا ٢٨٠: نافذةُ أندرويد للّمسة المزدوجة ٣٠٠ (ViewConfiguration) — ٢٨٠ أسقطت لمساتٍ حقيقيّةً على S21 (١٧/١٢)
+      if (now - lastTap.current < 320) setView((v) => (v.scale > 1 ? { scale: 1, x: 0, y: 0 } : { scale: 2.5, x: 0, y: 0 }));
       lastTap.current = now;
     }
   };

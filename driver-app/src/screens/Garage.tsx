@@ -94,7 +94,11 @@ export function GarageScreen() {
   }
 
   // **المركباتُ وحدَها هنا** — والتأثيراتُ تُركَّب وتُنزع من قسمها في المتجر (أمرُ ١٦/١٢ الرابع): لا صورةَ لها تُرسم في بطاقة مركبة
-  const skins = (garage?.skins ?? []).filter((skin) => skin.kind !== "effect");
+  // **ومركباتُ المجموعات السابقة آخراً وبكلمة «إصدارٌ سابق»** (أمرُ ١٧/١٢ «أولاً»: أُخفيت من المتجر وبقي صفُّها لمالكها) —
+  // قِيس على S21: «أفق» القديمةُ بجوار «أفق» الجديدة بالاسم نفسِه بلا فرق. والترتيبُ مستقرٌّ فلا يتبدّل ما بينها
+  const skins = (garage?.skins ?? [])
+    .filter((skin) => skin.kind !== "effect")
+    .sort((a, b) => Number(Boolean(a.retired)) - Number(Boolean(b.retired)));
 
   return (
     <div className="t2 t2-ax">
@@ -178,7 +182,9 @@ export function GarageScreen() {
                     </span>
                     <span className="t2-store-card-text">
                       <span className="t2-store-card-name">{skin.name}</span>
-                      <span className="t2-store-card-kind">{RARITY_LABEL[skin.rarity]}</span>
+                      <span className="t2-store-card-kind">
+                        {skin.retired ? `${RARITY_LABEL[skin.rarity]} · ${tr("إصدارٌ سابق")}` : RARITY_LABEL[skin.rarity]}
+                      </span>
                     </span>
                     {/* **المفعَّلةُ معلَّمةٌ بعلامتين لا بواحدة**: الإطارُ **والكلمة** — الإطارُ وحدَه يُقرأ «مختارة» */}
                     {skin.active ? (

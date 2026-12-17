@@ -98,6 +98,9 @@ class SkinOut(BaseModel):
     gift_only: bool = False
     #: **هديّةٌ مؤقّتة** (٠٢٤١): تنتهي في هذا الوقت — `null` دائمة
     expires_at: datetime | None = None
+    #: **من مجموعةٍ سابقة** (أمرُ المالك ١٧/١٢ «أولاً»): أُخفيت من المتجر وبقي صفُّها لمالكها — الكراجُ يؤخّرها ويكتب «إصدارٌ سابق»
+    #: (قِيس على S21: «أفق» القديمةُ والجديدةُ متجاورتان بالاسم نفسِه بلا فرق)
+    retired: bool = False
 
 
 class FounderCarColourOut(BaseModel):

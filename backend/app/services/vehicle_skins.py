@@ -426,6 +426,7 @@ def _to_out(
         kind=skin.kind,
         gift_only=skin.gift_only,
         expires_at=None if owned_row is None else owned_row.expires_at,
+        retired=skin.retired_from_store,
     )
 
 
@@ -636,8 +637,11 @@ async def garage_for(
         for skin in skins
     }
 
+    # **ولا احتفالَ بمركبةٍ خرجت من التطبيق** (قِيس على S21 ١٧/١٢): هديّةُ اشتراكٍ قديمةٌ لم تُفتح كانت تُعرض «سيارتك الجديدة وصلت»
+    # بصورة المجموعة المخفيّة — والجديدةُ التي عُوِّض بها هي التي يُحتفى بها. والقديمةُ تبقى في كراجه (لا يفقد شيئاً).
+    retired = {skin.id for skin in skins if skin.retired_from_store}
     unseen = sorted(
-        (row for row in owned.values() if row.seen_at is None and row.skin_id in rows),
+        (row for row in owned.values() if row.seen_at is None and row.skin_id in rows and row.skin_id not in retired),
         key=lambda row: row.created_at,
     )
     return GarageOut(

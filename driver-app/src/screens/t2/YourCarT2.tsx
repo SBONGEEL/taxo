@@ -68,8 +68,10 @@ function PaintedCar({ color }: { color: string }) {
 /** **معاينةُ المتجر مرّةً في الجلسة** — لا نداءَ مع كلِّ فتحٍ للرئيسيّة. */
 let storePreview: Promise<VehicleSkin[]> | null = null;
 function loadStorePreview(): Promise<VehicleSkin[]> {
-  storePreview ??= getSkinStore(6, 0)
-    .then((store) => store.skins.slice(0, 3))
+  // **السياراتُ وحدَها**: التأثيراتُ صفوفٌ في المتجر نفسِه بلا رسمة (قِيس على S21 ١٧/١٢: ثلاثُ صورٍ مكسورةٍ في البطاقة) —
+  // فالصفحةُ الأولى كاملةً ثمّ أوّلُ ثلاث سيارات
+  storePreview ??= getSkinStore(48, 0)
+    .then((store) => store.skins.filter((skin) => skin.kind !== "effect").slice(0, 3))
     .catch(() => {
       storePreview = null;
       return [];
