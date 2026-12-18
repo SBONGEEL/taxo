@@ -36,6 +36,8 @@ import { useEffect, useRef } from "react";
 
 import type { VehicleSkin } from "@/api/types";
 import { useMapboxToken } from "@/lib/config";
+import { countryCenter } from "@/lib/country-center";
+import { useSession } from "@/lib/session";
 import { applyMarkerHeading, selfMarkerElement } from "@/lib/skin-marker";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -43,9 +45,15 @@ import { cn } from "@/lib/utils";
 const STYLE_LIGHT = "mapbox://styles/mapbox/streets-v12";
 const STYLE_DARK = "mapbox://styles/mapbox/dark-v11";
 
-/** وسطُ عمّان — **موضعُ معاينةٍ لا موضعُ أحد**: المعاينةُ تُفتح قبل أن يُبثّ
- *  موقعٌ أحياناً، وانتظارُ إشارةٍ يجعل ورقةَ البيع فارغةً بلا سبب. */
-const PREVIEW_CENTER: [number, number] = [35.9106, 31.9539];
+/** **عاصمةُ دولة الكبتن — موضعُ معاينةٍ لا موضعُ أحد**: المعاينةُ تُفتح قبل أن يُبثّ موقعٌ أحياناً، وانتظارُ إشارةٍ يجعل
+ *  ورقةَ البيع فارغةً بلا سبب. **وكانت عمّانَ لكلِّ دولة** — كبتنٌ ليبيٌّ يرى شوارعَ عمّان تحت سيارته في المتجر (أمرُ المالك
+ *  ١٨/١٢ بعد الرفع ٦٧، البند ٣)؛ فالمركزُ مركزُ الدولة من `countryCenter` كخريطة الرئيسيّة، وعمّانُ احتياطٌ لدولةٍ لا مركزَ لها. */
+const FALLBACK_CENTER: [number, number] = [35.9106, 31.9539];
+
+function previewCenter(country: string | null | undefined): [number, number] {
+  const c = countryCenter(country);
+  return c ? [c.lng, c.lat] : FALLBACK_CENTER;
+}
 
 /** **زاويةٌ غيرُ صفريةٍ بقصد**: ٤٢° تُظهر أن المرسومةَ تدور وأن الواقعيّة
  *  ثابتة — وصفرٌ يجعل الحالين متطابقتين في المعاينة ثم يفترقان بعد الشراء. */
@@ -60,6 +68,8 @@ export function SkinMapPreview({
 }) {
   const token = useMapboxToken();
   const { dark } = useTheme();
+  const { user } = useSession();
+  const center = previewCenter(user?.country_code);
   const host = useRef<HTMLDivElement | null>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const marker = useRef<mapboxgl.Marker | null>(null);
@@ -73,7 +83,7 @@ export function SkinMapPreview({
       container: host.current,
       style: dark ? STYLE_DARK : STYLE_LIGHT,
       language: MAP_LANGUAGE,
-      center: PREVIEW_CENTER,
+      center,
       zoom: 16,
       interactive: false,
       attributionControl: false,
@@ -105,9 +115,17 @@ export function SkinMapPreview({
     const element = selfMarkerElement({ skin, subscribed: true });
     applyMarkerHeading(element, PREVIEW_HEADING, skin.map_rotates);
     marker.current = new mapboxgl.Marker({ element, rotationAlignment: "map" })
-      .setLngLat(PREVIEW_CENTER)
+      .setLngLat(center)
       .addTo(instance);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [skin]);
+
+  // **الدولةُ تصل بعد الخريطة أحياناً** (الجلسةُ تُقرأ من الخادم): تُنقل الخريطةُ والعلامةُ معاً إلى مركزها حين تتبدّل
+  useEffect(() => {
+    map.current?.jumpTo({ center });
+    marker.current?.setLngLat(center);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [center[0], center[1]]);
 
   if (!token) {
     return (

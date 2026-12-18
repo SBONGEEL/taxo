@@ -56,8 +56,14 @@ def test_the_official_file_and_migration_0239_are_one_list_each_car_with_both_pi
     m0244 = importlib.util.module_from_spec(spec44)
     spec44.loader.exec_module(m0244)
     nine = [(k, n, t) for k, n, t, _p in m0244.NINE_CARS]
-    assert [(c["key"], c["name"], c["tier"]) for c in data["cars"]] == list(m.CARS) + list(m0242.NEW_CARS) + nine
-    for key, _n, _t in list(m0242.NEW_CARS) + nine:
+    # **والخمسون التي وافق عليها المالكُ كلَّها بالترحيلة 0245** (قراراتُه بعد الرفع ٦٧، البند ٤ وتعديلُه)
+    spec45 = importlib.util.spec_from_file_location("m0245", VERSIONS / "0245_fifty_official_cars.py")
+    m0245 = importlib.util.module_from_spec(spec45)
+    spec45.loader.exec_module(m0245)
+    fifty = [(k, n, t) for k, n, t, _p in m0245.FIFTY_CARS]
+    assert len(fifty) == 50
+    assert [(c["key"], c["name"], c["tier"]) for c in data["cars"]] == list(m.CARS) + list(m0242.NEW_CARS) + nine + fifty
+    for key, _n, _t in list(m0242.NEW_CARS) + nine + fifty:
         assert key in {row["key"] for row in skin_artwork.bundled_assets()}, key
     assert [c["key"] for c in data["founder"]["colors"]] == [f"tx-founder-{c}" for c, _l in m.COLOURS]
     assert [c["label"] for c in data["founder"]["colors"]] == [label for _c, label in m.COLOURS]
