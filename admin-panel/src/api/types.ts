@@ -5539,6 +5539,45 @@ export interface FinanceHome {
   recent: FinanceApproved[];
 }
 
+/** **ملخّصُ صفحة «المالية»** (أمرُ المالك ١٨/١٢ الثاني) — قراءةٌ وحدَها */
+export interface FinanceCountrySums {
+  country_code: CountryCode;
+  currency: Currency;
+  today: FinanceTally;
+  week: FinanceTally;
+}
+
+export interface FinanceWithdrawalLine {
+  id: string;
+  country_code: CountryCode;
+  currency: Currency;
+  amount: string;
+  /** pending · approved · paid · rejected */
+  status: string;
+  name: string;
+  at: string;
+}
+
+export interface FinanceSubscriptionLine {
+  id: string;
+  country_code: CountryCode;
+  currency: Currency;
+  amount: string;
+  plan: string;
+  method: string;
+  /** active · expired · cancelled */
+  status: string;
+  name: string;
+  at: string;
+}
+
+export interface FinancePageSummary {
+  countries: FinanceCountrySums[];
+  approved: FinanceApproved[];
+  withdrawals: FinanceWithdrawalLine[];
+  subscriptions: FinanceSubscriptionLine[];
+}
+
 /** **طلبٌ ماليٌّ معلّق** — `type`: cliq · transfer · payment_request · withdrawal · topup_request · claim */
 export interface FinanceWaiting {
   type: string;

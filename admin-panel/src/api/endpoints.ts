@@ -30,7 +30,7 @@ import type { DriverQuality, QualitySetting } from "@/api/types";
 import type { AdminTicketDetail, AdminTicketPage, TicketStats } from "@/api/types";
 import type { CardPayLimits, CardPayLive, CardPayOverview, WhopLive, WhopMethod, WhopOverview } from "@/api/types";
 import type { MapSuggestion, RoadReportRow } from "@/api/types";
-import type { CliqPayment, CliqSettings, FinanceHome, FinanceWaiting } from "@/api/types";
+import type { CliqPayment, CliqSettings, FinanceHome, FinancePageSummary, FinanceWaiting } from "@/api/types";
 import type { AmbassadorRevoked, GiftRow, SubscriptionPreview } from "@/api/types";
 import type { CrossLimit, FxRate } from "@/api/types";
 import type {
@@ -3941,3 +3941,6 @@ export const getFinanceHome = () => api.get<FinanceHome>("/admin/finance-home");
 
 /** **الطلباتُ الماليّةُ المعلّقة بالأقدم** — زرُّ «المالية» */
 export const getFinanceQueue = () => api.get<FinanceWaiting[]>("/admin/finance-home/queue");
+
+/** **ملخّصُ صفحة «المالية»** — اليومُ وآخرُ ٧ أيّامٍ لكلِّ دولة، وآخرُ المعتمد والسحب والاشتراكات (قراءةٌ وحدَها) */
+export const getFinancePageSummary = () => api.get<FinancePageSummary>("/admin/finance-home/summary");

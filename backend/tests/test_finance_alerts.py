@@ -151,3 +151,34 @@ async def test_the_board_refuses_staff_without_finance(client: AsyncClient, sess
 
     support = await _staff_headers("support", "+962790000055", "دعمُ الاختبار")
     assert (await client.get("/admin/finance-home", headers=support)).status_code == 403
+    assert (await client.get("/admin/finance-home/summary", headers=support)).status_code == 403
+
+
+async def test_the_finance_page_summary_is_never_empty_and_writes_nothing(
+    client: AsyncClient, session_factory, owner_headers: dict, admin_headers: dict
+) -> None:
+    """**«الصفحةُ لا تكون فارغة»** (أمرُ المالك ١٨/١٢ الثاني): لكلِّ دولةٍ اليومُ وآخرُ سبعة أيّامٍ بعملتها ولو صفراً، وآخرُ المعتمد."""
+    empty = (await client.get("/admin/finance-home/summary", headers=admin_headers)).json()
+    assert {c["country_code"] for c in empty["countries"]} == {"JO", "LY", "DZ"}
+    jo = next(c for c in empty["countries"] if c["country_code"] == "JO")
+    assert jo["currency"] == "JOD" and jo["today"]["count"] == 0 and jo["week"]["total"] == "0.000"
+    assert empty["approved"] == [] and empty["withdrawals"] == [] and empty["subscriptions"] == []
+
+    method_id = await _cliq_market(client, session_factory, owner_headers)
+    rider = await rider_session(client, RIDER | {"name": "سارة أحمد العلي"})
+    created = await _submit(client, rider["headers"], method_id, "5", "FA-5")
+    assert created.status_code == 201, created.text
+    pending = (await client.get("/admin/finance-home/summary", headers=admin_headers)).json()
+    # **المعلّقُ ليس معتمداً**
+    assert next(c for c in pending["countries"] if c["country_code"] == "JO")["week"]["count"] == 0
+
+    approved = await client.post(f"/admin/cliq/{created.json()['id']}/approve", json={}, headers=admin_headers)
+    assert approved.status_code == 200, approved.text
+    summary = (await client.get("/admin/finance-home/summary", headers=admin_headers)).json()
+    jo = next(c for c in summary["countries"] if c["country_code"] == "JO")
+    assert jo["today"]["count"] == 1 and Decimal(jo["today"]["total"]) == Decimal("5")
+    assert jo["week"]["count"] == 1 and Decimal(jo["week"]["total"]) == Decimal("5")
+    line = summary["approved"][0]
+    assert line["id"] == created.json()["id"] and line["purpose"] == "شحن محفظة" and line["currency"] == "JOD"
+    # **الاسمُ الأوّلُ وحدَه**
+    assert line["name"] == "سارة"

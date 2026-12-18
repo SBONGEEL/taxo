@@ -199,6 +199,12 @@
 .ad-alert-matrix-row.head { min-height: 36px; color: var(--t2-muted); font-size: 12.5px; font-weight: 600; }
 .ad-alert-matrix-row > span:not(:first-child) { display: flex; justify-content: center; }
 .ad-alert-matrix-kind { display: flex; align-items: center; gap: 8px; color: var(--t2-text); font-size: 14px; }
+/* **اسمُ الإشعار ووصفُه** (أمرُ المالك ١٨/١٢ الثاني) — الوصفُ سطرٌ صغيرٌ تحت الاسم في الجدول، وعلى الهاتف سطرٌ لكلِّ إشعارٍ بمفتاحٍ واحد */
+.ad-alert-matrix-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ad-alert-matrix-hint { color: var(--t2-muted); font-size: 12px; line-height: 1.45; }
+.ad-alert-rows { display: flex; flex-direction: column; }
+.ad-alert-rows > .ad-swrow { min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--t2-divider, var(--t2-line)); }
+.ad-alert-rows > .ad-swrow:last-child { border-bottom: 0; }
 .ad-alert-swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; }
 
 /* ── المعاينة */

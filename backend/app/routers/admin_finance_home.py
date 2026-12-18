@@ -81,6 +81,71 @@ def _tally(t: finance_home.Tally) -> TallyOut:
     return TallyOut(count=t.count, total=t.total)
 
 
+class CountrySumsOut(BaseModel):
+    country_code: str
+    currency: str
+    today: TallyOut
+    week: TallyOut
+
+
+class WithdrawalLineOut(BaseModel):
+    id: str
+    country_code: str
+    currency: str
+    amount: Decimal
+    status: str
+    name: str
+    at: datetime
+
+
+class SubscriptionLineOut(BaseModel):
+    id: str
+    country_code: str
+    currency: str
+    amount: Decimal
+    plan: str
+    method: str
+    status: str
+    name: str
+    at: datetime
+
+
+class FinanceSummaryOut(BaseModel):
+    countries: list[CountrySumsOut]
+    approved: list[ApprovedOut]
+    withdrawals: list[WithdrawalLineOut]
+    subscriptions: list[SubscriptionLineOut]
+
+
+@router.get("/summary", response_model=FinanceSummaryOut)
+async def finance_summary(admin: FinanceViewer, session: DbSession) -> FinanceSummaryOut:
+    """**ملخّصُ صفحة «المالية»** (أمرُ المالك ١٨/١٢ الثاني) — قراءةٌ وحدَها: اليومُ وآخرُ سبعة أيّامٍ لكلِّ دولة، وآخرُ المعتمد والسحب
+    والاشتراكات، بنطاق دول الموظّف."""
+    held = await permissions.for_user(session, admin)
+    data = await finance_home.summary(session, held)
+    return FinanceSummaryOut(
+        countries=[
+            CountrySumsOut(country_code=c.country.value, currency=c.currency.value, today=_tally(c.today), week=_tally(c.week))
+            for c in data.countries
+        ],
+        approved=[
+            ApprovedOut(id=r.id, country_code=r.country.value, currency=r.currency.value, amount=r.amount, method=r.method,
+                        purpose=r.purpose, name=r.name, at=r.at)
+            for r in data.approved
+        ],
+        withdrawals=[
+            WithdrawalLineOut(id=w.id, country_code=w.country.value, currency=w.currency.value, amount=w.amount, status=w.status,
+                              name=w.name, at=w.at)
+            for w in data.withdrawals
+        ],
+        subscriptions=[
+            SubscriptionLineOut(id=s.id, country_code=s.country.value, currency=s.currency.value, amount=s.amount, plan=s.plan,
+                                method=s.method, status=s.status, name=s.name, at=s.at)
+            for s in data.subscriptions
+        ],
+    )
+
+
 @router.get("", response_model=FinanceHomeOut)
 async def finance_home_board(admin: FinanceViewer, session: DbSession) -> FinanceHomeOut:
     held = await permissions.for_user(session, admin)

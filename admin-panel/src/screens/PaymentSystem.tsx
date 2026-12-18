@@ -62,6 +62,8 @@ import { DISPLAY_LOCALE, cn, digits } from "@/lib/utils";
 type Tab = "requests" | "methods";
 type RequestAction = "approve" | "reject" | "refund" | "cancel";
 
+const REQUEST_STATUSES = ["all", "pending", "approved", "rejected", "refunded", "cancelled"] as const;
+
 function when(iso: string): string {
   const at = new Date(iso);
   return `${digits(at.toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "long" }))} ${digits(
@@ -118,7 +120,11 @@ function RequestsTab({
   onError: (message: string | null) => void;
   onDone: (message: string | null) => void;
 }) {
-  const [status, setStatus] = useState<PaymentRequestStatus | "all">("pending");
+  // **`?status=` من صفحة «المالية»** (أمرُ المالك ١٨/١٢ الثاني: «زرٌّ لكلِّ قائمةٍ كاملة — المعلّق والمعتمد والمرفوض») — وبغيره المعلّقُ كما كان
+  const [status, setStatus] = useState<PaymentRequestStatus | "all">(() => {
+    const wanted = new URLSearchParams(window.location.search).get("status");
+    return wanted && (REQUEST_STATUSES as readonly string[]).includes(wanted) ? (wanted as PaymentRequestStatus | "all") : "pending";
+  });
   const [rows, setRows] = useState<AdminPaymentRequest[] | null>(null);
   const openMissing = useFocusParam(rows !== null);
   useEffect(() => {

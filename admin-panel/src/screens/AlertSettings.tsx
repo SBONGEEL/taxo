@@ -3,6 +3,10 @@
  * **والصوتُ صوتان، ويُقال ذلك هنا** (شرطُ المالك ١٢): واللوحةُ مفتوحةٌ يُعزف صوتُ الفئة بإعدادها أدناه؛ **ومغلقةً يعزف المتصفّحُ صوتَ
  * النظام** — فالمتصفّحُ لا يعزف ملفّاً لإشعارٍ واللسانُ مغلق. **وعلى الهاتف كلُّ فئةٍ قناةٌ مستقلّة** يُضبط صوتُها واهتزازُها من
  * إعدادات أندرويد للتطبيق.
+ *
+ * **«إعدادات إشعاراتي»** (أمرُ المالك ١٨/١٢ الثاني، البند ٢): زرٌّ صغيرٌ أعلى صفحة «الإشعارات» يفتحها في التطبيق واللوحة معاً، **وكلُّ إشعارٍ
+ * سطرٌ باسمه ووصفٍ قصيرٍ ومفتاحه**. على الهاتف (أضيقَ من ٦٤٠) **مفتاحٌ واحدٌ لكلِّ إشعارٍ** يشمل القنواتِ الثلاث ويُحفظ فوراً — كما كانت
+ * «إشعاراتي الماليّة» في صفحة «المالية» قبل نقلها إلى هنا؛ وعلى الحاسوب جدولُ القنوات كما كان، وتحت كلِّ اسمٍ وصفُه.
  */
 
 import { useEffect, useState } from "react";
@@ -13,7 +17,8 @@ import { AppReadiness } from "@/components/AppReadiness";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
-import { Switch } from "@/components/ui/Field";
+import { Switch, SwitchRow } from "@/components/ui/Field";
+import { alertHint } from "@/lib/alert-hints";
 import { browserAlertsState, enableBrowserAlerts, type BrowserAlertsState } from "@/lib/alert-push";
 import { AlertGlyph, playTone, TONE_META, useAlertFeed } from "@/lib/alerts";
 import { useConfig } from "@/lib/config";
@@ -32,8 +37,24 @@ const BROWSER_STATE: Record<BrowserAlertsState, string> = {
   unconfigured: "عقدُ الإشعارات (FCM) لا يحمل مفاتيحَ الويب بعد — من «عقود مزوّدي API».",
 };
 
+const NARROW = "(max-width: 639px)";
+
+/** **الهاتفُ أم الحاسوب** — كـ`Sheet`: يُقرأ من عرض الشاشة ويتبدّل معه */
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(NARROW).matches);
+  useEffect(() => {
+    const query = window.matchMedia?.(NARROW);
+    if (!query) return;
+    const update = () => setNarrow(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return narrow;
+}
+
 export function AlertSettingsScreen() {
   const feed = useAlertFeed();
+  const narrow = useNarrow();
   const { config } = useConfig();
   const [catalog, setCatalog] = useState<AlertCatalog | null>(null);
   const [draft, setDraft] = useState<AlertSettings | null>(null);
@@ -58,6 +79,31 @@ export function AlertSettingsScreen() {
     setDraft((current) =>
       current ? { ...current, kinds: { ...current.kinds, [kind]: { ...current.kinds[kind], [channel]: on } } } : current,
     );
+
+  /** **مفتاحُ الهاتف**: القنواتُ الثلاثُ معاً، ويُحفظ فوراً — لك وحدك */
+  const setAllChannels = async (kind: string, on: boolean) => {
+    if (!draft || !catalog) return;
+    const channels = Object.fromEntries(catalog.channels.map((channel) => [channel, on])) as Record<AlertChannel, boolean>;
+    const before = draft;
+    const next: AlertSettings = { ...draft, kinds: { ...draft.kinds, [kind]: channels } };
+    setDraft(next);
+    setError(null);
+    setDone(null);
+    try {
+      const saved = await saveAlertSettings(next);
+      feed?.setSettings(saved);
+      setDraft(saved);
+      setDone(on ? "سيصلك هذا الإشعار." : "أُطفئ هذا الإشعار لك وحدك.");
+    } catch (cause) {
+      setDraft(before);
+      setError((cause as Error).message);
+    }
+  };
+
+  const anyOn = (kind: string) => {
+    const row = draft?.kinds[kind];
+    return !row || Object.values(row).some((on) => on !== false);
+  };
 
   const setSound = (tone: AlertTone, on: boolean) =>
     setDraft((current) => (current ? { ...current, sounds: { ...current.sounds, [tone]: on } } : current));
@@ -92,8 +138,8 @@ export function AlertSettingsScreen() {
 
   return (
     <Shell
-      title="إعداد الإشعارات"
-      subtitle="كلُّ حدثٍ لكلِّ قناة، وصوتُ كلِّ فئة — والافتراضُ: الكلُّ مشغَّل"
+      title="إعدادات إشعاراتي"
+      subtitle="لك وحدك — لا تغيّر ما يصل غيرَك. كلُّ إشعارٍ باسمه ووصفه، والافتراضُ: الكلُّ يعمل"
       actions={
         <Button size="sm" disabled={!ready || busy} onClick={() => void save()}>
           حفظ
@@ -157,6 +203,22 @@ export function AlertSettingsScreen() {
             {catalog.categories.filter((category) => catalog.kinds.some((spec) => spec.category === category.key)).map((category) => (
               <section key={category.key} className="ad-alert-card">
                 <h2 className="ad-alert-h2">{category.label}</h2>
+                {narrow ? (
+                  // **الهاتف**: سطرٌ لكلِّ إشعار — اسمُه ووصفُه وحالُه نصّاً ومفتاحُه (القنواتُ الثلاثُ معاً)
+                  <div className="ad-alert-rows" data-testid={`alert-rows-${category.key}`}>
+                    {catalog.kinds
+                      .filter((spec) => spec.category === category.key)
+                      .map((spec) => (
+                        <SwitchRow
+                          key={spec.kind}
+                          label={spec.label}
+                          hint={alertHint(spec.kind)}
+                          checked={anyOn(spec.kind)}
+                          onChange={(on) => void setAllChannels(spec.kind, on)}
+                        />
+                      ))}
+                  </div>
+                ) : (
                 <div className="ad-alert-matrix" role="table" aria-label={category.label}>
                   <div className="ad-alert-matrix-row head" role="row">
                     <span role="columnheader">الحدث</span>
@@ -172,7 +234,10 @@ export function AlertSettingsScreen() {
                       <div key={spec.kind} className="ad-alert-matrix-row" role="row">
                         <span role="cell" className="ad-alert-matrix-kind">
                           <span className="ad-alert-swatch" style={{ background: TONE_META[spec.tone].color }} />
-                          {spec.label}
+                          <span className="ad-alert-matrix-name">
+                            <span>{spec.label}</span>
+                            {alertHint(spec.kind) ? <span className="ad-alert-matrix-hint">{alertHint(spec.kind)}</span> : null}
+                          </span>
                         </span>
                         {catalog.channels.map((channel) => (
                           <span key={channel} role="cell">
@@ -186,6 +251,7 @@ export function AlertSettingsScreen() {
                       </div>
                     ))}
                 </div>
+                )}
               </section>
             ))}
           </>

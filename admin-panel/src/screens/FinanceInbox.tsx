@@ -1,27 +1,42 @@
-/** **«المالية» — الطلباتُ الماليّةُ المعلّقة بالأقدم** (إضافةُ المالك ٢٠٢٦-١٢-١٨، البند ٣؛ اللوحة
- * https://claude.ai/artifact/DRQypoMoxirJ5pSULPsfBx «المال»).
+/** **«المالية» — ما ينتظر يداً، وملخّصُ المال لكلِّ بلد** (إضافةُ المالك ٢٠٢٦-١٢-١٨، البند ٣؛ وأمرُه الثاني في اليوم نفسِه؛ اللوحة
+ * https://claude.ai/artifact/DRQypoMoxirJ5pSULPsfBx «المالية وإعداداتُ إشعاراتي»).
  *
- * **زرُّ «المالية» في رئيسيّة تطبيق المشرف يفتحها**: كلُّ ما ينتظر يداً — دفعاتُ كليك، والتحويلاتُ اليدويّة، وطلباتُ السحب والشحن، ومطالباتُ
- * كليك القديمة — **الأقدمُ أوّلاً**، وكلُّ صفٍّ يفتح طلبَه في صفحته. **عرضٌ لا قرار**: الاعتمادُ والرفضُ في صفحة كلِّ طلبٍ كما كانا.
+ * **زرُّ «المالية» في رئيسيّة تطبيق المشرف يفتحها**:
+ * 1. **ينتظر الآن** — دفعاتُ كليك، والتحويلاتُ اليدويّة، وطلباتُ السحب والشحن، ومطالباتُ كليك القديمة، **الأقدمُ أوّلاً**، وكلُّ صفٍّ يفتح
+ *    طلبَه في صفحته. **وإن لم ينتظر شيءٌ فسطرٌ صغيرٌ في هذا القسم وحدَه.**
+ * 2. **الصفحةُ لا تكون فارغةً أبداً** (الأمرُ الثاني): المعتمدُ اليومَ وفي آخر ٧ أيّامٍ لكلِّ بلدٍ بعملته، وآخرُ الدفعات المعتمدة، وآخرُ طلبات
+ *    السحب بحالتها، وآخرُ الاشتراكات، وزرٌّ لكلِّ قائمةٍ كاملة.
  *
- * **و«إشعاراتي الماليّة» هنا** — كتمُ نوعٍ لنفسي وحدي (البند ٢): «لا تعدّل شاشةَ إعدادات تطبيق المشرف الحاليّة، أضف الخيارَ في مكانٍ آخر
- * مناسب». **والمخزنُ هو نفسُه** (`/admin/alerts/settings`) — فلا يفترق كتمٌ هنا عن كتمٍ هناك.
+ * **عرضٌ لا قرار**: الاعتمادُ والرفضُ في صفحة كلِّ طلبٍ كما كانا. **و«إشعاراتي الماليّة» خرجت من هنا** (الأمرُ الثاني، البند ٢) إلى صفحة
+ * «الإشعارات» ← «إعدادات إشعاراتي» — كانت عموداً من مفاتيحَ بلا أسماء (`Switch` يكتب اسمَه لقارئ الشاشة وحدَه).
  */
 
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
-import { alertCatalog, getFinanceQueue, saveAlertSettings } from "@/api/endpoints";
-import type { AlertCatalog, AlertChannel, AlertSettings, FinanceWaiting } from "@/api/types";
+import { getFinancePageSummary, getFinanceQueue } from "@/api/endpoints";
+import type { FinancePageSummary, FinanceWaiting } from "@/api/types";
 import { Shell } from "@/components/Shell";
-import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
-import { Switch } from "@/components/ui/Field";
-import { useAlertFeed } from "@/lib/alerts";
-import { money } from "@/lib/format";
+import { ErrorNote, Spinner } from "@/components/ui/Feedback";
+import { day, money } from "@/lib/format";
+import { PAYMENT_METHOD_LABEL } from "@/lib/labels";
 import { digits } from "@/lib/utils";
 
 const MARKET_NAME: Record<string, string> = { DZ: "الجزائر", JO: "الأردن", LY: "ليبيا" };
+
+const WITHDRAWAL_STATUS: Record<string, { label: string; tone: string }> = {
+  pending: { label: "ينتظر", tone: "wait" },
+  approved: { label: "معتمد", tone: "ok" },
+  paid: { label: "صُرف", tone: "ok" },
+  rejected: { label: "مرفوض", tone: "bad" },
+};
+
+const SUBSCRIPTION_STATUS: Record<string, { label: string; tone: string }> = {
+  active: { label: "ساري", tone: "ok" },
+  expired: { label: "انتهى", tone: "muted" },
+  cancelled: { label: "أُلغي", tone: "bad" },
+};
 
 /** **كلُّ صفٍّ يفتح طلبَه** — بالمعرّف، في الصفحة التي يُحسم فيها */
 export function waitingPath(row: Pick<FinanceWaiting, "type" | "id">): string {
@@ -52,110 +67,206 @@ function age(iso: string): { text: string; old: boolean } {
   return { text: `منذ ${digits(String(Math.round(hours / 24)))} يوم`, old: true };
 }
 
+function market(code: string): string {
+  return MARKET_NAME[code] ?? code;
+}
+
+function methodName(method: string): string {
+  return (PAYMENT_METHOD_LABEL as Record<string, string>)[method] ?? method;
+}
+
+/** **صفٌّ واحدٌ في قائمةٍ قصيرة** — عنوانٌ وسطرٌ صغير، والمبلغُ وحالتُه جانباً */
+function Line({ title, sub, amount, chip, tone }: { title: string; sub: string; amount: string; chip: string; tone: string }) {
+  return (
+    <li className="ad-fin-line">
+      <span className="ad-fin-row-main">
+        <span className="ad-fin-row-title">{title}</span>
+        <span className="ad-fin-row-sub">{sub}</span>
+      </span>
+      <span className="ad-fin-row-side">
+        <b>{amount}</b>
+        <span className={`ad-fin-chip ${tone}`}>{chip}</span>
+      </span>
+    </li>
+  );
+}
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section className="ad-fin-sec" aria-labelledby={id}>
+      <h2 id={id} className="ad-home-sec">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
 export function FinanceInboxScreen() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<FinanceWaiting[] | null>(null);
+  const [summary, setSummary] = useState<FinancePageSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     getFinanceQueue()
       .then(setRows)
       .catch((caught) => setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة الطلبات الماليّة"));
+    getFinancePageSummary()
+      .then(setSummary)
+      .catch((caught) => setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة ملخّص المال"));
   }, []);
 
   return (
-    <Shell title="المالية" subtitle="طلباتٌ ماليّةٌ معلّقة تنتظر يداً — الأقدمُ أوّلاً، وكلُّ طلبٍ يُفتح في صفحته">
+    <Shell title="المالية" subtitle="ما ينتظر يداً — الأقدمُ أوّلاً — وملخّصُ المال لكلِّ بلد">
       <ErrorNote message={error} />
-      {rows === null ? (
-        error ? null : (
-          <div className="ad-sec-loading">
-            <Spinner />
-          </div>
-        )
-      ) : rows.length === 0 ? (
-        <p className="ad-home-empty">لا طلبَ ماليَّ ينتظر الآن.</p>
-      ) : (
-        <>
-          <p className="text-12 text-muted">{digits(String(rows.length))} طلباً تنتظر</p>
-          <ul className="ad-fin-queue" data-testid="finance-queue">
-            {rows.map((row) => {
-              const since = age(row.at);
-              return (
-                <li key={`${row.type}:${row.id}`}>
-                  <button type="button" className="ad-fin-row" onClick={() => navigate(waitingPath(row))}>
-                    <span className="ad-fin-row-main">
-                      <span className="ad-fin-row-title">{row.label}</span>
-                      <span className="ad-fin-row-sub">
-                        {row.name} · {MARKET_NAME[row.country_code] ?? row.country_code}
+
+      <Section id="fin-waiting" title="ينتظر الآن">
+        {rows === null ? (
+          error ? null : (
+            <div className="ad-sec-loading">
+              <Spinner />
+            </div>
+          )
+        ) : rows.length === 0 ? (
+          <p className="ad-fin-empty" data-testid="finance-none-waiting">
+            لا طلبَ ماليَّ ينتظر الآن.
+          </p>
+        ) : (
+          <>
+            <p className="text-12 text-muted">{digits(String(rows.length))} طلباً تنتظر</p>
+            <ul className="ad-fin-queue" data-testid="finance-queue">
+              {rows.map((row) => {
+                const since = age(row.at);
+                return (
+                  <li key={`${row.type}:${row.id}`}>
+                    <button type="button" className="ad-fin-row" onClick={() => navigate(waitingPath(row))}>
+                      <span className="ad-fin-row-main">
+                        <span className="ad-fin-row-title">{row.label}</span>
+                        <span className="ad-fin-row-sub">
+                          {row.name} · {market(row.country_code)}
+                        </span>
                       </span>
+                      <span className="ad-fin-row-side">
+                        <b>{money(row.amount, row.currency)}</b>
+                        <span className={since.old ? "ad-fin-age old" : "ad-fin-age"}>{since.text}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </Section>
+
+      {summary ? (
+        <div data-testid="finance-summary">
+          <Section id="fin-sums" title="المعتمد — اليوم وآخر 7 أيّام">
+            <div className="ad-fin-sums">
+              {summary.countries.flatMap((c) =>
+                [
+                  { key: "today", when: "اليوم", tally: c.today },
+                  { key: "week", when: "7 أيّام", tally: c.week },
+                ].map((cell) => (
+                  <div key={`${c.country_code}:${cell.key}`} className="ad-fin-sum">
+                    <span className="ad-fin-row-sub">
+                      {market(c.country_code)} · {cell.when}
                     </span>
-                    <span className="ad-fin-row-side">
-                      <b>{money(row.amount, row.currency)}</b>
-                      <span className={since.old ? "ad-fin-age old" : "ad-fin-age"}>{since.text}</span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-      <MyFinanceAlerts />
+                    <b>{money(cell.tally.total, c.currency)}</b>
+                    <span className="ad-fin-row-sub">{digits(String(cell.tally.count))} دفعة</span>
+                  </div>
+                )),
+              )}
+            </div>
+          </Section>
+
+          <Section id="fin-approved" title="آخر الدفعات المعتمدة">
+            {summary.approved.length === 0 ? (
+              <p className="ad-fin-empty">لا دفعةَ معتمدةً بعد.</p>
+            ) : (
+              <ul className="ad-fin-list">
+                {summary.approved.map((row) => (
+                  <Line
+                    key={row.id}
+                    title={`${row.purpose} · ${row.method}`}
+                    sub={`${row.name} · ${market(row.country_code)} · ${digits(day(row.at))}`}
+                    amount={money(row.amount, row.currency)}
+                    chip="معتمدة"
+                    tone="ok"
+                  />
+                ))}
+              </ul>
+            )}
+          </Section>
+
+          <Section id="fin-withdrawals" title="آخر طلبات السحب">
+            {summary.withdrawals.length === 0 ? (
+              <p className="ad-fin-empty">لا طلبَ سحبٍ بعد.</p>
+            ) : (
+              <ul className="ad-fin-list">
+                {summary.withdrawals.map((row) => {
+                  const state = WITHDRAWAL_STATUS[row.status] ?? { label: row.status, tone: "muted" };
+                  return (
+                    <Line
+                      key={row.id}
+                      title="طلب سحب"
+                      sub={`${row.name} · ${market(row.country_code)} · ${digits(day(row.at))}`}
+                      amount={money(row.amount, row.currency)}
+                      chip={state.label}
+                      tone={state.tone}
+                    />
+                  );
+                })}
+              </ul>
+            )}
+          </Section>
+
+          <Section id="fin-subscriptions" title="آخر الاشتراكات">
+            {summary.subscriptions.length === 0 ? (
+              <p className="ad-fin-empty">لا اشتراكَ بعد.</p>
+            ) : (
+              <ul className="ad-fin-list">
+                {summary.subscriptions.map((row) => {
+                  const state = SUBSCRIPTION_STATUS[row.status] ?? { label: row.status, tone: "muted" };
+                  return (
+                    <Line
+                      key={row.id}
+                      title={`${row.plan} · ${methodName(row.method)}`}
+                      sub={`${row.name} · ${market(row.country_code)} · ${digits(day(row.at))}`}
+                      amount={money(row.amount, row.currency)}
+                      chip={state.label}
+                      tone={state.tone}
+                    />
+                  );
+                })}
+              </ul>
+            )}
+          </Section>
+        </div>
+      ) : null}
+
+      <Section id="fin-lists" title="القوائم الكاملة">
+        <div className="ad-fin-links three">
+          <Link className="ad-fin-link" to="/payment-system?status=pending">
+            المعلّق
+          </Link>
+          <Link className="ad-fin-link" to="/payment-system?status=approved">
+            المعتمد
+          </Link>
+          <Link className="ad-fin-link" to="/payment-system?status=rejected">
+            المرفوض
+          </Link>
+        </div>
+        <div className="ad-fin-links">
+          <Link className="ad-fin-link" to="/finance">
+            كلُّ طلبات السحب
+          </Link>
+          <Link className="ad-fin-link" to="/subscriptions">
+            كلُّ الاشتراكات
+          </Link>
+        </div>
+      </Section>
     </Shell>
-  );
-}
-
-/** **كتمُ نوعٍ لنفسي** — أنواعُ المال وحدَها، والقناةُ كلُّها معاً (اللوحة والمتصفّح والهاتف) */
-function MyFinanceAlerts() {
-  const feed = useAlertFeed();
-  const [catalog, setCatalog] = useState<AlertCatalog | null>(null);
-  const [draft, setDraft] = useState<AlertSettings | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
-
-  useEffect(() => {
-    void alertCatalog().then(setCatalog).catch((cause) => setError((cause as Error).message));
-  }, []);
-  useEffect(() => {
-    if (feed?.settings && !draft) setDraft(feed.settings);
-  }, [feed?.settings, draft]);
-
-  const money = useMemo(() => (catalog ? catalog.kinds.filter((kind) => kind.category === "money") : []), [catalog]);
-  if (!catalog || !draft || money.length === 0) return null;
-
-  const isOn = (kind: string) => {
-    const row = draft.kinds[kind];
-    return !row || Object.values(row).some(Boolean);
-  };
-
-  async function toggle(kind: string, on: boolean) {
-    if (!draft || !catalog) return;
-    const channels = Object.fromEntries(catalog.channels.map((channel) => [channel, on])) as Record<AlertChannel, boolean>;
-    const next: AlertSettings = { ...draft, kinds: { ...draft.kinds, [kind]: channels } };
-    setDraft(next);
-    setError(null);
-    try {
-      setDraft(await saveAlertSettings(next));
-      setDone(on ? "سيصلك هذا النوع" : "كُتم هذا النوع لك وحدك");
-    } catch (caught) {
-      setDraft(draft);
-      setError(caught instanceof ApiError ? caught.message : "تعذّر الحفظ");
-    }
-  }
-
-  return (
-    <section className="ad-home-box mt-16" aria-labelledby="my-finance-alerts" data-testid="my-finance-alerts">
-      <h2 id="my-finance-alerts" className="ad-home-box-title">
-        إشعاراتي الماليّة
-      </h2>
-      <p className="text-12 text-muted">لك وحدك — لا تغيّر ما يصل غيرَك.</p>
-      <ErrorNote message={error} />
-      <SuccessNote message={done} />
-      <div className="mt-8 grid gap-6">
-        {money.map((kind) => (
-          <Switch key={kind.kind} checked={isOn(kind.kind)} onChange={(on) => void toggle(kind.kind, on)} label={kind.label} />
-        ))}
-      </div>
-    </section>
   );
 }

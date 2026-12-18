@@ -12,7 +12,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -29,11 +29,13 @@ from app.models.enums import (
     PaymentRequestStatus,
     ProviderOrderPurpose,
     ProviderOrderStatus,
+    SubscriptionStatus,
     TopupRequestStatus,
     WithdrawalStatus,
 )
 from app.models.payment_request import PaymentRequest, PayMethod
 from app.models.provider_order import ProviderOrder
+from app.models.subscription import DriverSubscription, SubscriptionPlan
 from app.models.user import User
 from app.models.wallet import WalletTopupRequest, WithdrawalRequest
 from app.services import permissions, stats
@@ -227,3 +229,124 @@ async def board(session: AsyncSession, held: frozenset[AdminPermission], *, now:
         out.append(row)
     recent.sort(key=lambda item: item.at, reverse=True)
     return Board(countries=out, recent=recent[:5])
+
+
+# ═════════════════════════ ملخّصُ صفحة «المالية» (أمرُ المالك ١٨/١٢ الثاني: «الصفحةُ لا تكون فارغة»)
+#
+# **قراءةٌ وحدَها كبقيّة الملف** — لكلِّ دولةٍ في نطاق الموظّف: المعتمدُ اليوم وفي آخر سبعة أيّامٍ بيومها وعملتها، وآخرُ الدفعات المعتمدة
+# (أيَّ يوم)، وآخرُ طلبات السحب بحالتها، وآخرُ الاشتراكات. **والاسمُ الأوّلُ وحدَه** كبقيّة الصفحة، لا رقمَ ولا هاتف.
+
+#: كم سطراً في كلِّ قائمةٍ قصيرة — والقائمةُ الكاملةُ بزرّها
+RECENT_ROWS = 6
+#: «الأسبوع» = اليومُ وستّةُ أيّامٍ قبله بيوم الدولة
+WEEK_DAYS = 7
+
+
+@dataclass(slots=True)
+class CountrySums:
+    country: CountryCode
+    currency: Currency
+    today: Tally = field(default_factory=Tally)
+    week: Tally = field(default_factory=Tally)
+
+
+@dataclass(slots=True)
+class WithdrawalLine:
+    id: str
+    country: CountryCode
+    currency: Currency
+    amount: Decimal
+    status: str
+    name: str
+    at: datetime
+
+
+@dataclass(slots=True)
+class SubscriptionLine:
+    id: str
+    country: CountryCode
+    currency: Currency
+    amount: Decimal
+    plan: str
+    method: str
+    #: `active` · `expired` (ومنه الساري الذي تجاوزته الساعة ولم يُعلَّم بعد) · `cancelled`
+    status: str
+    name: str
+    at: datetime
+
+
+@dataclass(slots=True)
+class Summary:
+    countries: list[CountrySums]
+    approved: list[Approved]
+    withdrawals: list[WithdrawalLine]
+    subscriptions: list[SubscriptionLine]
+
+
+def _purpose(request: PaymentRequest) -> str:
+    return ("اشتراك" if request.purpose is PaymentRequestPurpose.SUBSCRIPTION
+            else "باقة" if request.package_plan_id is not None else "شحن محفظة")
+
+
+async def summary(session: AsyncSession, held: frozenset[AdminPermission], *, now: datetime | None = None) -> Summary:
+    now = now or datetime.now(UTC)
+    scope = permissions.allowed_countries(held)
+    countries = [c for c in CountryCode if scope is None or c.value in scope]
+    approved_at = func.coalesce(PaymentRequest.reviewed_at, PaymentRequest.updated_at)
+    credited = func.coalesce(PaymentRequest.credited_amount, PaymentRequest.amount)
+    sums: list[CountrySums] = []
+    for country in countries:
+        row = CountrySums(country=country, currency=currency_for_country(country))
+        start = await _day_start(session, country, now)
+        week_start = start - timedelta(days=WEEK_DAYS - 1)
+        for since, tally in ((start, row.today), (week_start, row.week)):
+            count, total = (await session.execute(
+                select(func.count(), func.sum(credited)).where(
+                    PaymentRequest.country_code == country, PaymentRequest.status == PaymentRequestStatus.APPROVED,
+                    approved_at >= since,
+                )
+            )).one()
+            tally.add(count, total)
+        sums.append(row)
+
+    approved = [
+        Approved(id=str(request.id), country=request.country_code, currency=currency_for_country(request.country_code),
+                 amount=Decimal(request.credited_amount or request.amount), method=method_name, purpose=_purpose(request),
+                 name=_first(user_name), at=request.reviewed_at or request.updated_at)
+        for request, method_name, user_name in (await session.execute(
+            select(PaymentRequest, PayMethod.name, User.name)
+            .join(PayMethod, PayMethod.id == PaymentRequest.provider_id).join(User, User.id == PaymentRequest.user_id)
+            .where(PaymentRequest.country_code.in_(countries), PaymentRequest.status == PaymentRequestStatus.APPROVED)
+            .order_by(approved_at.desc()).limit(RECENT_ROWS)
+        )).all()
+    ]
+
+    withdrawals = [
+        WithdrawalLine(id=str(request.id), country=user.country_code, currency=currency_for_country(user.country_code),
+                       amount=request.amount, status=request.status.value, name=_first(user.name), at=request.created_at)
+        for request, user in (await session.execute(
+            select(WithdrawalRequest, User).join(Driver, Driver.id == WithdrawalRequest.driver_id)
+            .join(User, User.id == Driver.user_id)
+            .where(User.country_code.in_(countries))
+            .order_by(WithdrawalRequest.created_at.desc()).limit(RECENT_ROWS)
+        )).all()
+    ]
+
+    subscriptions: list[SubscriptionLine] = []
+    for sub, plan, user in (await session.execute(
+        select(DriverSubscription, SubscriptionPlan, User)
+        .join(SubscriptionPlan, SubscriptionPlan.id == DriverSubscription.plan_id)
+        .join(Driver, Driver.id == DriverSubscription.driver_id).join(User, User.id == Driver.user_id)
+        .where(SubscriptionPlan.country_code.in_(countries))
+        .order_by(DriverSubscription.created_at.desc()).limit(RECENT_ROWS)
+    )).all():
+        status = sub.status.value
+        if status == SubscriptionStatus.ACTIVE.value and not sub.is_permanent and sub.expires_at <= now:
+            status = SubscriptionStatus.EXPIRED.value
+        subscriptions.append(SubscriptionLine(
+            id=str(sub.id), country=plan.country_code, currency=currency_for_country(plan.country_code),
+            amount=sub.amount_paid, plan=plan.name, method=sub.payment_method.value, status=status,
+            name=_first(user.name), at=sub.created_at,
+        ))
+
+    return Summary(countries=sums, approved=approved, withdrawals=withdrawals, subscriptions=subscriptions)

@@ -805,6 +805,32 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 .ad-fin-row-side b { font-variant-numeric: tabular-nums; }
 .ad-fin-age { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--t2-accent-soft, var(--t2-sunken)); color: var(--t2-text); }
 .ad-fin-age.old { color: var(--t2-warning); }
+/* **صفحةُ «المالية» لا تكون فارغة** (أمرُ المالك ١٨/١٢ الثاني) — أقسامٌ بعناوينَ صغيرة، وخلايا بلدٍ بعملته، وقوائمُ قصيرةٌ بحالاتٍ ملوّنة،
+   وأزرارُ القوائم الكاملة؛ **وسطرُ «لا طلب» صغيرٌ في قسمه وحدَه** */
+.ad-fin-sec { margin-top: 6px; }
+.ad-fin-empty { margin: 0; padding: 12px 14px; border: 1px solid var(--t2-line); border-radius: 16px; background: var(--t2-surface); font-size: 13px; color: var(--t2-muted); }
+.ad-fin-sums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ad-fin-sum { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border: 1px solid var(--t2-line); border-radius: 16px; background: var(--t2-surface); }
+.ad-fin-sum b { font-size: 17px; font-variant-numeric: tabular-nums; color: var(--t2-text); overflow-wrap: anywhere; }
+.ad-fin-list { margin: 0; padding: 0 14px; list-style: none; border: 1px solid var(--t2-line); border-radius: 18px; background: var(--t2-surface); }
+.ad-fin-line { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--t2-line); color: var(--t2-text); }
+.ad-fin-line:last-child { border-bottom: 0; }
+.ad-fin-chip { font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 10px; background: var(--t2-sunken); color: var(--t2-muted); }
+.ad-fin-chip.ok { background: var(--t2-success-soft); color: var(--t2-success); }
+.ad-fin-chip.bad { background: var(--t2-danger-soft); color: var(--t2-danger); }
+.ad-fin-chip.wait { background: var(--t2-warning-soft); color: var(--t2-warning); }
+.ad-fin-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ad-fin-links.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 8px; }
+.ad-fin-link {
+  display: grid; place-items: center; min-height: 48px; padding: 4px 8px; box-sizing: border-box; text-align: center;
+  border: 1px solid var(--t2-line); border-radius: 14px; background: var(--t2-surface); color: var(--t2-text);
+  font-size: 13px; font-weight: 700; text-decoration: none; line-height: 1.35;
+}
+.ad-fin-link:hover { background: var(--t2-sunken); }
+.ad-fin-link:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: 2px; }
+@media (min-width: 900px) {
+  .ad-fin-sums { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
 @media (max-width: 760px) {
   .ad-fin-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

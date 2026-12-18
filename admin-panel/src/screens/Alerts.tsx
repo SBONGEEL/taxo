@@ -18,6 +18,7 @@ import { DateInput, Select } from "@/components/ui/Field";
 import { Segmented } from "@/components/ui/Segmented";
 import { recordPath, useAlertFeed } from "@/lib/alerts";
 import { useCountries } from "@/lib/countries";
+import { Icon } from "@/taxo2";
 
 const PAGE = 50;
 
@@ -94,8 +95,10 @@ export function AlertsScreen() {
           <Button size="sm" variant="secondary" onClick={() => void feed?.markRead("all")}>
             الكلُّ مقروء
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => navigate("/alerts/settings")}>
-            الإعداد
+          {/* **«إعدادات إشعاراتي»** (أمرُ المالك ١٨/١٢ الثاني): زرٌّ صغيرٌ أعلى الصفحة — في التطبيق واللوحة معاً */}
+          <Button size="sm" variant="secondary" onClick={() => navigate("/alerts/settings")} data-testid="my-alert-settings">
+            <Icon name="settings" />
+            إعدادات إشعاراتي
           </Button>
         </div>
       }

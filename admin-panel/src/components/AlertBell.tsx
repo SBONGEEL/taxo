@@ -111,7 +111,7 @@ export function AlertBell() {
               كلُّ الإشعارات
             </button>
             <button type="button" className="ad-link" onClick={() => navigate("/alerts/settings")}>
-              الإعداد
+              إعدادات إشعاراتي
             </button>
             <button type="button" className="ad-link" onClick={() => navigate("/alerts/preview")}>
               المعاينة
