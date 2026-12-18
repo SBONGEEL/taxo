@@ -649,21 +649,15 @@ export function HomeT2Screen() {
         </div>
       ) : null}
 
-      {mode === "home" && homeCarsOn ? (
-        <YourCarT2
-          vehicle={profile?.vehicles[0] ?? null}
-          skin={activeSkin}
-          covered={covered}
-          daysRemaining={subscription ? subscription.days_remaining : null}
-          ambassador={subscription?.ambassador === true}
-          level={level}
-          storeOn={skinsOn}
-          onOpenVehicle={() => navigate("/account/vehicle")}
-          onOpenStore={() => navigate("/account/garage/store")}
-        />
+      {/* **«لك اليوم» مكانَ «سيارتك»** (أمرُ المالك ١٨/١٢، لوحةُ https://claude.ai/artifact/RawzDnri29cPCACYFM4m2Z) — أوّلُ ما تحت
+          الخريطة وزرِّ الاستقبال، و«سيارتك» نزلت إلى آخر الصفحة. وفارغاً يختفي الصندوقُ كلُّه (`PromoBanners`) فتصعد البطاقاتُ مكانَه */}
+      {mode === "home" ? (
+        <div className="t2-legacy t2-hm-ads">
+          <PromoBanners banners={storefront?.banners ?? []} offer={storefront?.offer ?? null} skin={AD_BOARD_SKIN} />
+        </div>
       ) : null}
 
-      {/* **بطاقةُ الاشتراك مكانَ لافتة «سجّل قبل الإطلاق»** (أمرُ المالك ١٦/١٢، ٢) — تحت «سيارتك» وفوق الخدمات؛ والبطاقةُ كلُّها تفتح الخطط.
+      {/* **بطاقةُ الاشتراك مكانَ لافتة «سجّل قبل الإطلاق»** (أمرُ المالك ١٦/١٢، ٢) — تحت «لك اليوم» وفوق الخدمات؛ والبطاقةُ كلُّها تفتح الخطط.
           ونافذةُ «شريك الإطلاق» باقيةٌ (`LaunchCampaignT2` بلا لافتة)، ونقاطُ الالتزام كما هي */}
       {mode === "home" ? <SubscriptionCardT2 subscription={subscription} onOpen={() => navigate("/subscription")} /> : null}
       {mode === "home" ? <LaunchCampaignT2 /> : null}
@@ -698,9 +692,6 @@ export function HomeT2Screen() {
           <CliqAliasCard show={needsCliq} />
           <AddWidgetCard kind="status" enabled={widgetsPlus} body={tr("حالتك واشتراكك على الشاشة الرئيسيّة بلمسة.")} variant="card" />
           <BecomeRiderButton compact />
-          <div className="t2-legacy">
-            <PromoBanners banners={storefront?.banners ?? []} offer={storefront?.offer ?? null} skin={AD_BOARD_SKIN} />
-          </div>
           {subscriptionLine ? (
             <button type="button" className="t2-hm-row" onClick={() => navigate("/subscription")}>
               <Icon name="workspace_premium" fill />
@@ -720,6 +711,21 @@ export function HomeT2Screen() {
             </button>
           ) : null}
         </div>
+      ) : null}
+
+      {/* **«سيارتك» آخرَ الرئيسيّة** (أمرُ المالك ١٨/١٢) — كما هي بطاقةً ومدخلَ متجر، تحت كلِّ ما سبق وفوق الشريط العائم */}
+      {mode === "home" && homeCarsOn ? (
+        <YourCarT2
+          vehicle={profile?.vehicles[0] ?? null}
+          skin={activeSkin}
+          covered={covered}
+          daysRemaining={subscription ? subscription.days_remaining : null}
+          ambassador={subscription?.ambassador === true}
+          level={level}
+          storeOn={skinsOn}
+          onOpenVehicle={() => navigate("/account/vehicle")}
+          onOpenStore={() => navigate("/account/garage/store")}
+        />
       ) : null}
 
       {/* **«تقييمك يهمّنا»** (SPEC §١٦٢) — في الرئيسيّة بلا رحلةٍ ولا عرض، وتُغلق فوراً إن وصل عرض */}

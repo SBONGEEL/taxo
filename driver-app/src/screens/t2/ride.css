@@ -554,6 +554,9 @@ button.t2-hm-tile { cursor: pointer; }
 
 /* ما يبقى تحت البلاطات رغم أنّ اللوحة لا ترسمه: اللافتات · الاشتراك · المركبة */
 .t2-hm-more { margin: 14px var(--hm-gutter, 14px) 0; }
+/* **«لك اليوم» مكانَ «سيارتك»** (أمرُ المالك ١٨/١٢) — بهامش «سيارتك» نفسِه (`.yc`)، وفارغاً لا يُرسم ما بداخله فلا يُحجز إلا هامشُه */
+.t2-hm-ads { margin: var(--hm-gap, 12px) var(--hm-gutter, 16px) 0; }
+.t2-hm-ads:empty { display: none; }
 .t2-hm-row {
   display: flex;
   width: 100%;
