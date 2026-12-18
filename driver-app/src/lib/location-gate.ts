@@ -3,7 +3,14 @@
  *  **العلّة**: كبتنٌ يتّصل بلا موقعٍ لا يدخل الفهرسَ الجغرافيّ، فلا يصله طلبٌ — **ويقرأ الصمتَ «لا طلبات اليوم»** (`socket.ts`
  *  يبتلع رفضَ الإذن بقصدٍ كي لا يسقط المقبس). فيُسأل قبل الاتصال، ويُقال السببُ بنصّ المالك وزرُّه بحسب السبب، **ويُعاد السؤالُ
  *  تلقائيّاً عند العودة من الإعدادات** — فإن وُجد الموقعُ أكمل الاتصالَ الذي طلبه، بلا نقرةٍ ثانية.
- *  **وطلبٌ واحدٌ في كلِّ مرّة** (`busy`): النقرُ المتكرّر لا يراكم أسئلةً للـGPS. */
+ *  **وطلبٌ واحدٌ في كلِّ مرّة** (`busy`): النقرُ المتكرّر لا يراكم أسئلةً للـGPS.
+ *
+ *  **ولا انتظارَ لقمرٍ صناعيّ** (أمرُ المالك ١٨/١٢ «بطءُ ابدأ الاستقبال»، قِيس على S21 بنسخة التطوير وحساب التجربة): كان السؤالُ
+ *  `enableHighAccuracy` بمهلة عشر ثوانٍ، **فكلُّ نقرةٍ في مكانٍ مغلقٍ انتظرت العشرَ كاملةً بلا أيِّ أثرٍ على الزرّ ثمّ رفضت الاتصال**
+ *  (ثلاثُ محاولاتٍ: ١٠٫٠٠ ث ثمّ «الإشارة ضعيفة»). فالآن: **آخرُ موقعٍ معروفٍ أو موقعُ الشبكة** (دقّةٌ منخفضة، عمرٌ حتى عشر دقائق،
+ *  مهلةُ ١٫٥ ث) — والحكمُ كما كان لما يُصلحه الكابتن (**الإذنُ مرفوضٌ أو زرُّ الموقع مطفأ** ⇐ لا اتصال وسببُه وزرُّه)؛
+ *  **أمّا الإشارةُ الضعيفةُ وحدَها فيتّصل** — المقبسُ يراقب بالدقّة العالية (`socket.ts`)، **والزرُّ يقول «متصل — بانتظار إشارة الموقع»**
+ *  حتى أوّلِ قراءة، فلا يقرأ الصمتَ «لا طلبات» (وهي علّةُ هذا الباب أصلاً). */
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { locationCause, type LocationCause } from "@/lib/location-help";
@@ -18,7 +25,7 @@ function probe(): Promise<Probe> {
       () => resolve({ ok: true }),
       // 1 = رفضُ الإذن · 2 = لا مصدرَ (GPS مطفأٌ غالباً) · 3 = مهلةٌ بلا قراءة (إشارةٌ ضعيفة)
       (error) => resolve({ ok: false, code: error.code }),
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+      { enableHighAccuracy: false, timeout: 1_500, maximumAge: 600_000 },
     );
   });
 }
@@ -42,7 +49,13 @@ export function useLocationGate(onReady: () => void) {
         return;
       }
       const signals = await readLocationSignals();
-      setHelp(locationCause({ errorCode: fix.code, ...signals }));
+      const cause = locationCause({ errorCode: fix.code, ...signals });
+      if (cause === "weak") {
+        setHelp(null);
+        ready.current();
+        return;
+      }
+      setHelp(cause);
     } finally {
       busy.current = false;
       setLocating(false);

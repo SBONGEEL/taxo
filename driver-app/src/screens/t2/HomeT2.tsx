@@ -631,6 +631,7 @@ export function HomeT2Screen() {
             <GoPill
               online={online}
               connecting={connecting}
+              locating={locationGate.locating && !online}
               located={position !== null}
               awaitedOffer={awaitedOffer}
               goLabel={goLabel}
@@ -919,7 +920,8 @@ function TapCard({
  *  القائمة**: «بانتظار إشارة الموقع» قبل أوّل بثّ (لا يُدخل الكبتنَ التوزيعَ غيرُه)، و«نفتح الطلب…» لمن نقر إشعارَ طلب. */
 function GoPill({
   online,
-  connecting,
+  connecting: connectingSocket,
+  locating = false,
   located,
   awaitedOffer,
   goLabel,
@@ -929,6 +931,9 @@ function GoPill({
 }: {
   online: boolean;
   connecting: boolean;
+  /** **سؤالُ الموقع قبل الاتصال** (`useLocationGate`) — أثرٌ فوريٌّ على الزرّ من أوّل لمسة (أمرُ المالك ١٨/١٢: كانت النقرةُ تنتظر
+   *  عشرَ ثوانٍ والزرُّ كما هو، فتُقرأ «لم يحدث شيء» ويُنقر ثانيةً). */
+  locating?: boolean;
   located: boolean;
   awaitedOffer: boolean;
   goLabel: string;
@@ -938,8 +943,11 @@ function GoPill({
   /** **CW2 — الوضعُ النسائيّ** (§٦٢-ج/٢٣): نصّاها مؤنّثين و«طلبات الراكبات فقط»، والحبّةُ برقوقاً (`WomenRideT2`). */
   women?: boolean;
 }) {
+  const connecting = connectingSocket || locating;
   const shown = women ? womenGoText({ online, connecting, located, awaitedOffer, goLabel }) : null;
-  const title = shown
+  const title = locating && !connectingSocket
+    ? tr("نحدّد موقعك…")
+    : shown
     ? shown.title
     : online
       ? tr("متصل — {0}", { 0: awaitedOffer ? tr("نفتح الطلب…") : located ? tr("بانتظار الطلبات") : tr("بانتظار إشارة الموقع") })
