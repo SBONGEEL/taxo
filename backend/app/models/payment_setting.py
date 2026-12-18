@@ -57,6 +57,7 @@ class PaymentSetting(UUIDMixin, TimestampMixin, Base):
             "cliq_confirmation_hours > 0",
             name="payment_cliq_confirmation_positive",
         ),
+        CheckConstraint("finance_stale_hours BETWEEN 1 AND 168", name="payment_settings_finance_stale_hours"),
         # لا مبالغَ سالبة، والسقفُ حارسٌ في القاعدة أيضاً: مبلغٌ يمرّ من طبقةٍ
         # عليا لا يجوز أن يجد الجدولَ مفتوحاً بعدها (نفس منهج قيود الدفتر)
         CheckConstraint(
@@ -192,6 +193,8 @@ class PaymentSetting(UUIDMixin, TimestampMixin, Base):
         default=DEFAULT_CASH_AUTO_CONFIRM_MAX,
         server_default=text("20.000"),
     )
+    #: **تنبيهُ الطلب الماليّ المتروك** (إضافةُ المالك ١٨/١٢): دفعةٌ يدويّةٌ أو سحبٌ أو شحنٌ ينتظر أكثرَ من هذه الساعات ⇐ إشعارٌ للماليّة مرّةً
+    finance_stale_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=6, server_default=text("6"))
     #: **مهلةُ إدخال مرجع كليك قبل التذكير** (§٢-٤)
     cliq_reference_minutes: Mapped[int] = mapped_column(
         Integer,

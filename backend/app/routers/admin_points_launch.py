@@ -43,7 +43,7 @@ _RULE_CLEARABLE = {
     "points_expiry_days",
     "credit_expiry_days",
 }
-_PERKS_CLEARABLE = {"free_cancel_seconds", "premium_after_rides"}
+_PERKS_CLEARABLE = {"free_cancel_seconds", "premium_after_rides", "offers_min_fare"}
 
 
 def _changes(payload, clearable: set[str]) -> dict:

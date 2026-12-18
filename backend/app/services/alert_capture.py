@@ -80,8 +80,10 @@ def _install_handlers() -> None:
     from app.models.enums import (
         DocumentReviewStatus,
         PaymentMethod,
+        PaymentProvider,
         PaymentRequestStatus,
         PaymentStatus,
+        ProviderOrderPurpose,
         ProviderOrderStatus,
         RideStatus,
         UserRole,
@@ -143,9 +145,16 @@ def _install_handlers() -> None:
             yield _event(payment_kinds[status], "payment", obj.id, status=str(status))
 
     def order(obj: ProviderOrder, new: bool) -> Iterator[Event]:
-        # **النجاحُ لا يُقرأ من هنا**: يقع معه صفُّه الحقيقيّ (دفعةٌ تُؤكَّد · قيدُ شحن · اشتراك) — فيُقرأ هناك مرّةً واحدة
+        # **النجاحُ يُقرأ هنا للماليّة وحدَها** («دفعةٌ بالبطاقة نجحت»، إضافةُ المالك ١٨/١٢) — ودفعةُ الرحلة التي يؤكّدها الطلبُ نفسُه تسقط
+        # معه بمفتاح التفرّد (`payment:<id>`)؛ وطلبُ كليك القديم اليدويّ ليس بطاقةً فيُسقطه الحلّ (`_resolve`). **وطلبُ كليك القديم
+        # الجديدُ ينتظر يداً**: اشتراكٌ أو مستحقّاتٌ أو شحن
         status = _value(obj, "status", new)
-        if status is ProviderOrderStatus.FAILED:
+        if new and status is ProviderOrderStatus.CREATED and obj.provider is PaymentProvider.CLIQ_ACQUIRER:
+            kind = "subscription_payment_pending" if obj.purpose is ProviderOrderPurpose.SUBSCRIPTION else "topup_requested"
+            yield _event(kind, "order", obj.id)
+        elif status is ProviderOrderStatus.PAID and obj.provider is not PaymentProvider.CLIQ_ACQUIRER:
+            yield _event("card_payment_succeeded", "order", obj.id)
+        elif status is ProviderOrderStatus.FAILED:
             yield _event("payment_failed", "order", obj.id)
         elif status is ProviderOrderStatus.CANCELLED:
             yield _event("payment_cancelled", "order", obj.id)
@@ -186,7 +195,11 @@ def _install_handlers() -> None:
     def payment_request(obj: PaymentRequest, new: bool) -> Iterator[Event]:
         status = _value(obj, "status", new)
         if new and status is PaymentRequestStatus.PENDING:
+            # **الغرضُ يحدّد الاسم في الحلّ** (`_resolve`): شحنٌ · اشتراكٌ · باقة
             yield _event("topup_requested", "payment_request", obj.id)
+        elif status is PaymentRequestStatus.APPROVED:
+            # **دفعةُ وسيطٍ اعتُمدت = بطاقةٌ نجحت**؛ والاعتمادُ اليدويُّ يُسقطه الحلُّ (له «تحويلٌ اعتُمد» من قراره)
+            yield _event("card_payment_succeeded", "payment_request", obj.id)
         elif status in payment_request_kinds:
             yield _event(payment_request_kinds[status], "payment_request", obj.id)
 

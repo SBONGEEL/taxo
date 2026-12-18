@@ -45,12 +45,14 @@ from app.models.enums import (
     Currency,
     DevicePlatform,
     DocumentType,
+    PaymentMethod,
+    PaymentRequestPurpose,
     UserRole,
     WalletOwnerType,
 )
 from app.models.user import User
 from app.models.user_role_grant import has_role_clause
-from app.services import alert_capture, devices, permissions
+from app.services import alert_capture, cliq_pay, devices, permissions
 from app.services.documents import DOCUMENT_TYPE_LABEL
 from app.services.push import PushMessage, get_push_provider_or_none
 
@@ -112,6 +114,12 @@ _KINDS: tuple[AlertKind, ...] = (
     AlertKind("wallet_topup", "money", "money_in", "شحنُ محفظة", "عمليات شحن"),
     AlertKind("subscription_purchased", "money", "money_in", "اشتراكٌ جديد", "اشتراكات جديدة"),
     AlertKind("topup_requested", "money", "money_out", "طلبُ شحنٍ ينتظر", "طلبات شحن تنتظر"),
+    # **إشعاراتٌ ماليّةٌ كاملة** (إضافةُ المالك ١٨/١٢ إلى أمر كليك): دفعةٌ يدويّةٌ تنتظر الاعتمادَ بغرضها — اشتراكُ كابتنٍ أو باقةُ راكب —
+    # وطلبٌ ماليٌّ متروكٌ فوق مدّته (`payment_settings.finance_stale_hours`)، ودفعةُ بطاقةٍ نجحت من وسيطٍ مفعّل
+    AlertKind("subscription_payment_pending", "money", "money_out", "دفعةُ اشتراكٍ تنتظر الاعتماد", "دفعات اشتراك تنتظر الاعتماد"),
+    AlertKind("package_payment_pending", "money", "money_out", "دفعةُ باقةٍ تنتظر الاعتماد", "دفعات باقات تنتظر الاعتماد"),
+    AlertKind("finance_request_stale", "money", "problem", "طلبٌ ماليٌّ بلا معالجةٍ منذ مدّة", "طلبات ماليّة بلا معالجة", window=600),
+    AlertKind("card_payment_succeeded", "money", "money_in", "دفعةُ بطاقةٍ نجحت", "دفعات بطاقة نجحت"),
     AlertKind("withdrawal_requested", "money", "money_out", "طلبُ سحب", "طلبات سحب"),
     AlertKind("withdrawal_paid", "money", "money_out", "سحبٌ صُرف", "عمليات سحب صُرفت"),
     AlertKind("withdrawal_rejected", "money", "money_out", "سحبٌ رُفض", "عمليات سحب رُفضت"),
@@ -191,6 +199,11 @@ WORK: dict[str, frozenset[AdminPermission] | None] = {
     "documents_completed": frozenset({_P.USERS_MANAGE}),
     "withdrawal_requested": frozenset({_P.FINANCE_MANAGE}),
     "topup_requested": frozenset({_P.FINANCE_MANAGE}),
+    # **الإشعاراتُ الماليّة** (إضافةُ المالك ١٨/١٢): «لكلِّ الحسابات المتّصلة التي لها صلاحيّةٌ ماليّةٌ فقط»
+    "subscription_payment_pending": frozenset({_P.FINANCE_MANAGE}),
+    "package_payment_pending": frozenset({_P.FINANCE_MANAGE}),
+    "finance_request_stale": frozenset({_P.FINANCE_MANAGE}),
+    "card_payment_succeeded": frozenset({_P.FINANCE_MANAGE}),
     "payment_failed": frozenset({_P.FINANCE_MANAGE, _P.PAYMENTS_RESOLVE}),
     "payment_stuck": frozenset({_P.FINANCE_MANAGE, _P.PAYMENTS_RESOLVE}),
     "payment_unmatched": frozenset({_P.FINANCE_MANAGE}),
@@ -208,12 +221,26 @@ WORK: dict[str, frozenset[AdminPermission] | None] = {
 OWNER_ONLY_KINDS = frozenset({"server_payment_due"})
 
 
+#: **صلاحيّاتُ المال** — «من لا يملك صلاحيّةً ماليّةً لا يرى المبالغَ ولا الإشعارات» (إضافةُ المالك ١٨/١٢). **وحسمُ نزاعات الدفع
+#: منها** (`payments.resolve`): الدعمُ يملكه افتراضاً ويستلم «دفعةٌ فشلت» و«وصلت ولم تُفعَّل» كما كان — وما يستلمه يحدّده `WORK` لا هذا
+FINANCE_PERMISSIONS = frozenset({_P.FINANCE_MANAGE, _P.FINANCE_SUMMARY_READ, _P.PAYMENTS_RESOLVE})
+
+
+def has_finance(held: frozenset[AdminPermission]) -> bool:
+    return permissions.is_full(held) or bool(FINANCE_PERMISSIONS & held)
+
+
 def entitled(held: frozenset[AdminPermission]) -> frozenset[str]:
-    """**الأنواعُ التي يحقّ لصاحب هذه الصلاحيّات استلامُها** — قبل إعداده هو."""
-    if PERMISSION in held:
-        return frozenset(CATALOG)
+    """**الأنواعُ التي يحقّ لصاحب هذه الصلاحيّات استلامُها** — قبل إعداده هو. **وفئةُ المال لمن له صلاحيّةٌ ماليّة وحدَه**،
+    ولو مُنح استلامَ كلِّ النشاط (`activity_alerts.receive`)."""
     full = permissions.is_full(held)
-    return frozenset(kind for kind, need in WORK.items() if full or need is None or bool(need & held))
+    if PERMISSION in held:
+        kinds = frozenset(CATALOG)
+    else:
+        kinds = frozenset(kind for kind, need in WORK.items() if full or need is None or bool(need & held))
+    if has_finance(held):
+        return kinds
+    return frozenset(kind for kind in kinds if CATALOG[kind].category != "money")
 
 METHOD_LABEL = {"cash": "نقداً", "cliq": "كليك", "card": "بطاقة", "wallet": "المحفظة"}
 CANCELLED_BY_LABEL = {"rider": "ألغاها الراكب", "driver": "ألغاها الكابتن", "no_driver": "لم يُعثر على كابتن"}
@@ -226,6 +253,8 @@ _SUPPORT_KINDS = {"support_message", "lost_item", "complaint"}
 #: الرابطان اللذان يراقبهما `services/uptime.py` — **بما يقرؤه المالك** لا باسم المفتاح
 UPTIME_TARGET_LABEL = {"api": "الخادم (api.tajora.ly)", "app": "تطبيقُ الراكب (app.tajora.ly)"}
 REVIEWED_BY_LABEL = {"reviewer": "بيد المراجع", "owner": "بيد المالك", "staff": "بيد الماليّة"}
+#: **ما الطلبُ المتروك** (`finance_request_stale`)
+STALE_LABEL = {"payment": "دفعةٌ تنتظر الاعتماد", "withdrawal": "طلبُ سحب", "topup": "طلبُ شحن", "claim": "دفعةُ كليك قديمة"}
 _EXPIRED = re.compile(r"expire|انته|مهلة|timeout", re.IGNORECASE)
 
 # ═════════════════════════ الحلّ — من حدثٍ ملتقطٍ إلى مسوّدة
@@ -255,6 +284,13 @@ async def _person(session: AsyncSession, user_id: uuid.UUID, owner_type: str | N
     return "rider", str(user_id)
 
 
+def _short_name(user: User | None) -> dict[str, str]:
+    """**اسمٌ مختصر** — الاسمُ الأوّلُ وحدَه، بلا رقمٍ ولا اسمٍ كامل (إضافةُ المالك ١٨/١٢: «النوع والمبلغ والبلد واسمٌ مختصر»)."""
+    if user is None or not (user.name or "").strip():
+        return {}
+    return {"name": user.name.strip().split()[0][:16]}
+
+
 def _money(country: CountryCode | None, amount: Decimal | None) -> tuple[Decimal | None, Currency | None]:
     if amount is None or country is None:
         return None, None
@@ -282,6 +318,15 @@ async def _resolve(session: AsyncSession, item: dict[str, Any]) -> Draft | None:
     kind, model, extra = item["k"], item["m"], item.get("x") or {}
     if kind not in CATALOG:
         return None
+    # **طلبٌ ماليٌّ متروك** (`stale_finance`) — يُحلّ كحدث «ينتظر» من صفّه نفسِه، ثمّ يُسمّى باسمه ومدّته
+    if kind == "finance_request_stale":
+        inner = await _resolve(session, {**item, "k": "withdrawal_requested" if model == "withdrawal" else "topup_requested"})
+        if inner is None:
+            return None
+        inner.kind = kind
+        inner.data = inner.data | {"stale_what": extra.get("what"), "hours": extra.get("hours")}
+        inner.dedupe = f"stale:{model}:{item['id']}"
+        return inner
     pk = uuid.UUID(item["id"])
 
     if model == "user":
@@ -325,6 +370,9 @@ async def _resolve(session: AsyncSession, item: dict[str, Any]) -> Draft | None:
         data: dict[str, Any] = {"method": payment.method.value, "test": bool(rider and rider.is_test)}
         if kind == "complaint":
             data["source"] = "dispute"
+        # **دفعةُ البطاقة الناجحة تصل الماليّة باسمها** (إضافةُ المالك ١٨/١٢) — والكاشُ وكليكُ الرحلة يبقيان «دفعةً ناجحة» لمن يستلم كلَّ النشاط
+        if kind == "payment_succeeded" and payment.method is PaymentMethod.CARD:
+            kind = "card_payment_succeeded"
         return Draft(
             kind,
             ride.country_code if ride else None,
@@ -354,7 +402,9 @@ async def _resolve(session: AsyncSession, item: dict[str, Any]) -> Draft | None:
             currency=order.currency,
             record_type=record[0],
             record_id=record[1],
-            data={"purpose": order.purpose.value, "provider": order.provider.value, "test": bool(user and user.is_test)},
+            data={"purpose": order.purpose.value, "provider": order.provider.value, "test": bool(user and user.is_test)}
+            | ({"method": "cliq"} if order.provider.value == "cliq_acquirer" else {})
+            | _short_name(user),
             # **دفعةُ البطاقة تسقط مع طلبها في المعاملة نفسِها** — فيُقرأ الطلبُ وتُسقط الدفعةُ من الدفعة نفسِها
             dedupe=f"payment:{order.payment_id}" if order.payment_id else None,
         )
@@ -390,6 +440,14 @@ async def _resolve(session: AsyncSession, item: dict[str, Any]) -> Draft | None:
         method = await session.get(PayMethod, request.provider_id)
         if kind == "topup_requested" and method is not None and method.integration:
             return None
+        if kind == "card_payment_succeeded" and (method is None or not method.integration):
+            return None
+        # **دفعةٌ يدويّةٌ تنتظر بغرضها** (إضافةُ المالك ١٨/١٢): اشتراكٌ أو باقةٌ أو شحن
+        if kind == "topup_requested":
+            if request.purpose is PaymentRequestPurpose.SUBSCRIPTION:
+                kind = "subscription_payment_pending"
+            elif request.package_plan_id is not None:
+                kind = "package_payment_pending"
         # **قرارُ إنسانٍ على تحويلٍ يدويّ يُشعَر به باسمه** (`transfer_rejected`) — فلا «دفعةٌ فشلت» ثانيةٌ للحدث نفسِه
         if kind == "payment_failed" and method is not None and not method.integration and request.reviewed_by is not None:
             return None
@@ -401,11 +459,17 @@ async def _resolve(session: AsyncSession, item: dict[str, Any]) -> Draft | None:
             request.country_code,
             amount=request.amount,
             currency=request.currency,
-            # **تحويلُ BaridiMob يفتح صفحةَ مراجعته** (SPEC §٨٢-ب/٤) — لا «نظام الدفع» العامّ
-            record_type="transfer" if method is not None and method.code == "baridimob" else "payment_request",
+            # **تحويلُ BaridiMob يفتح صفحةَ مراجعته** (SPEC §٨٢-ب/٤) — لا «نظام الدفع» العامّ؛ **وكليكُ الأردن قائمتَه** (أمرُ المالك ١٨/١٢)
+            record_type=(
+                "transfer" if method is not None and method.code == "baridimob"
+                else "cliq" if method is not None and cliq_pay.is_cliq(method)
+                else "payment_request"
+            ),
             record_id=str(request.id),
             data={"purpose": request.purpose.value, "pay_kind": request.kind.value, "test": bool(user and user.is_test)}
-            | ({"by": extra["by"]} if extra.get("by") in ("reviewer", "owner", "staff") else {}),
+            | ({"by": extra["by"]} if extra.get("by") in ("reviewer", "owner", "staff") else {})
+            | ({"method": "cliq"} if method is not None and cliq_pay.is_cliq(method) else {})
+            | _short_name(user),
             dedupe=(
                 f"ledger:{request.refund_transaction_id}" if kind == "refund" and request.refund_transaction_id
                 # **الاعتمادُ يُقرأ من قراره لا من قيده** — فلا «شحنُ محفظة» ثانٍ للحدث نفسِه
@@ -423,7 +487,7 @@ async def _resolve(session: AsyncSession, item: dict[str, Any]) -> Draft | None:
         amount, currency = _money(country, request.amount)
         return Draft(
             kind, country, amount=amount, currency=currency, record_type="topup_request", record_id=str(request.id),
-            data={"method": request.method.value, "test": bool(user and user.is_test)},
+            data={"method": request.method.value, "test": bool(user and user.is_test)} | _short_name(user),
         )
 
     if model == "withdrawal":
@@ -436,7 +500,7 @@ async def _resolve(session: AsyncSession, item: dict[str, Any]) -> Draft | None:
         amount, currency = _money(country, request.amount)
         return Draft(
             kind, country, amount=amount, currency=currency, record_type="withdrawal", record_id=str(request.id),
-            data={"method": request.method.value, "test": bool(user and user.is_test)},
+            data={"method": request.method.value, "test": bool(user and user.is_test)} | _short_name(user),
         )
 
     if model == "subscription":
@@ -666,7 +730,8 @@ async def record(
 
 
 def tray_text(alert: AdminAlert) -> tuple[str, str]:
-    """**نوعُ الحدث وسوقُه، والمبلغُ وما يشبهه** — ولا اسمَ ولا رقم (شرطُ المالك)."""
+    """**نوعُ الحدث وسوقُه، والمبلغُ وما يشبهه** — ولا رقمَ أبداً؛ **والاسمُ الأوّلُ وحدَه في إشعار المال** لحدثٍ واحد
+    (إضافةُ المالك ١٨/١٢: «فقط النوع والمبلغ والبلد واسم مختصر»)، وما عداه بلا اسم كما كان."""
     spec = CATALOG[alert.kind]
     country = COUNTRY_NAME.get(alert.country_code, "") if alert.country_code else ""
     head = f"{alert.count} {spec.plural}" if alert.count > 1 else spec.label
@@ -716,6 +781,13 @@ def tray_text(alert: AdminAlert) -> tuple[str, str]:
         parts.append("راكب")
     elif data.get("who") == "captain":
         parts.append("كابتن")
+    if data.get("stale_what") in STALE_LABEL:
+        parts.append(STALE_LABEL[data["stale_what"]])
+    if data.get("hours"):
+        parts.append(f"منذ {data['hours']} ساعة")
+    # **اسمٌ مختصرٌ في إشعار المال وحدَه** (إضافةُ المالك ١٨/١٢) — الاسمُ الأوّل، ولحدثٍ واحدٍ لا لمجموعة
+    if spec.category == "money" and alert.count == 1 and data.get("name"):
+        parts.append(str(data["name"]))
     body = " · ".join(parts) if parts else "افتح اللوحة للتفاصيل"
     return title, body
 
@@ -989,6 +1061,61 @@ async def stuck_rides(session: AsyncSession, redis: Redis, *, now: datetime | No
         if await redis.set(_STUCK_KEY.format(ride_id), "1", nx=True, ex=7 * 86400):
             alert_capture.ship_after_commit(None, "ride_stuck", "ride", ride_id)
             shipped += 1
+    return shipped
+
+
+_STALE_KEY = "admin_alerts:stale:{}:{}"
+
+
+async def stale_finance(session: AsyncSession, redis: Redis, *, now: datetime | None = None) -> int:
+    """**«تنبيهٌ إذا بقي طلبٌ بلا معالجةٍ مدّةً طويلة»** (إضافةُ المالك ١٨/١٢) — يقرأ ولا يكتب: دفعةٌ يدويّةٌ تنتظر الاعتماد، وطلبُ سحب،
+    وطلبُ شحنٍ بالقناة القديمة، ودفعةُ كليك قديمة — أقدمُ من ساعات دولتها (`payment_settings.finance_stale_hours`) ⇐ إشعارٌ **مرّةً لكلِّ طلب**."""
+    from app.models.enums import (
+        PaymentProvider,
+        PaymentRequestStatus,
+        ProviderOrderStatus,
+        TopupRequestStatus,
+        WithdrawalStatus,
+    )
+    from app.models.driver import Driver
+    from app.models.payment_request import PaymentRequest, PayMethod
+    from app.models.payment_setting import PaymentSetting
+    from app.models.provider_order import ProviderOrder
+    from app.models.wallet import WalletTopupRequest, WithdrawalRequest
+
+    now = now or datetime.now(UTC)
+    configured = {row.country_code: row.finance_stale_hours for row in (await session.scalars(select(PaymentSetting))).all()}
+    shipped = 0
+    for country in CountryCode:
+        hours = configured.get(country, 6)
+        cutoff = now - timedelta(hours=hours)
+        found: list[tuple[str, str, uuid.UUID]] = []
+        found += [("payment_request", "payment", pk) for pk in (await session.scalars(
+            select(PaymentRequest.id).join(PayMethod, PayMethod.id == PaymentRequest.provider_id).where(
+                PaymentRequest.country_code == country, PaymentRequest.status == PaymentRequestStatus.PENDING,
+                PayMethod.integration.is_(None), PaymentRequest.created_at < cutoff,
+            ).limit(200)
+        )).all()]
+        found += [("withdrawal", "withdrawal", pk) for pk in (await session.scalars(
+            select(WithdrawalRequest.id).join(Driver, Driver.id == WithdrawalRequest.driver_id).join(User, User.id == Driver.user_id)
+            .where(User.country_code == country, WithdrawalRequest.status == WithdrawalStatus.PENDING, WithdrawalRequest.created_at < cutoff)
+            .limit(200)
+        )).all()]
+        found += [("topup_request", "topup", pk) for pk in (await session.scalars(
+            select(WalletTopupRequest.id).join(User, User.id == WalletTopupRequest.owner_id)
+            .where(User.country_code == country, WalletTopupRequest.status == TopupRequestStatus.PENDING, WalletTopupRequest.created_at < cutoff)
+            .limit(200)
+        )).all()]
+        found += [("order", "claim", pk) for pk in (await session.scalars(
+            select(ProviderOrder.id).where(
+                ProviderOrder.country_code == country, ProviderOrder.provider == PaymentProvider.CLIQ_ACQUIRER,
+                ProviderOrder.status == ProviderOrderStatus.CREATED, ProviderOrder.created_at < cutoff,
+            ).limit(200)
+        )).all()]
+        for model, what, pk in found:
+            if await redis.set(_STALE_KEY.format(model, pk), "1", nx=True, ex=30 * 86400):
+                alert_capture.ship_after_commit(None, "finance_request_stale", model, pk, what=what, hours=hours)
+                shipped += 1
     return shipped
 
 

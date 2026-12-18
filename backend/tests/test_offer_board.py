@@ -254,6 +254,39 @@ async def test_rider_offers_page_lists_board_offers_without_a_false_promise(
     assert item["on_accept"] is True and item["badge"] is False
 
 
+async def test_my_offers_page_reads_progress_codes_and_what_comes_later_without_touching_the_offers(
+    client: AsyncClient, jordan_settings: None, admin_headers: dict, session_factory
+) -> None:
+    """**«عروضي» الجديدة** (أمرُ المالك ١٨/١٢: «المتاحُ الآن، ثمّ القادم، ثمّ المستعملُ والمنتهي» و«تقدّمُ الراكب») — قراءةٌ لا شرط:
+    الأختامُ ٠ من ٥ وأوّلُ مشوارين ٠ من ٢، ورمزُ الصفحة يُنسخ، والمجدولُ «قادم» في `later` لا في `offers`، والمنتهي منذ أيّامٍ «منتهٍ» —
+    **والعروضُ نفسُها كما كانت** (قيمُها في اللوحة لا تتغيّر بالقراءة)."""
+    await enable_features(session_factory, "promo_codes_enabled")
+    data = await _board(client, admin_headers)
+    before = {row["key"]: (row["value"], row["max_discount"], row["rules"]) for row in data["offers"]}
+    now = datetime.now(UTC)
+    for key, extra in (
+        (board.FIRST_TWO, {}),
+        (board.STAMP_CARD, {}),
+        (board.PAGE_CODE, {}),
+        (board.QUIET_HOURS, {"starts_at": (now + timedelta(days=3)).isoformat()}),
+        (board.RIDE_FOR_OTHER, {"starts_at": (now - timedelta(days=9)).isoformat(), "ends_at": (now - timedelta(days=2)).isoformat()}),
+    ):
+        response = await _patch(client, admin_headers, _offer(data, key)["id"], {"is_enabled": True, **extra})
+        assert response.status_code == 200, (key, response.text)
+    rider = await rider_session(client)
+    page = (await client.get("/rider-offers", headers=rider["headers"])).json()
+    live = {row["key"]: row for row in page["offers"] if row.get("key")}
+    later = {row["key"]: row for row in page["later"]}
+    assert live[board.STAMP_CARD]["progress"] == {"done": 0, "need": 5} and live[board.STAMP_CARD]["state"] == "available"
+    assert live[board.FIRST_TWO]["progress"] == {"done": 0, "need": 2}
+    assert live[board.PAGE_CODE]["code"] == "TAXOJO"
+    assert later[board.QUIET_HOURS]["state"] == "upcoming" and later[board.QUIET_HOURS]["starts_at"]
+    assert later[board.RIDE_FOR_OTHER]["state"] == "ended"
+    assert board.QUIET_HOURS not in live and board.RIDE_FOR_OTHER not in live
+    after = {row["key"]: (row["value"], row["max_discount"], row["rules"]) for row in (await _board(client, admin_headers))["offers"]}
+    assert after == before
+
+
 async def test_a_banner_tied_to_women_interest_hides_itself_when_the_service_turns_on(
     client: AsyncClient, jordan_settings: None, admin_headers: dict
 ) -> None:

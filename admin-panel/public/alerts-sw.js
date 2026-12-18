@@ -82,6 +82,10 @@ const ALERT_KIND_PAGE = {
   subscription_purchased: "/subscriptions",
   refund: "/payments",
   manual_adjustment: "/finance",
+  subscription_payment_pending: "/finance/inbox",
+  package_payment_pending: "/finance/inbox",
+  finance_request_stale: "/finance/inbox",
+  card_payment_succeeded: "/payments",
 };
 
 const ALERT_RECORD_PAGE = {
@@ -92,6 +96,7 @@ const ALERT_RECORD_PAGE = {
   topup_request: "/finance?tab=topups&open=",
   payment_request: "/payment-system?open=",
   transfer: "/transfers?open=",
+  cliq: "/cliq?open=",
   feedback: "/feedback?open=",
   emergency: "/emergencies?open=",
   chat_report: "/chat-reports?open=",

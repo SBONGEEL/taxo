@@ -43,6 +43,17 @@ def watch_stuck_rides() -> int:
     return run_async(_stuck())
 
 
+async def _stale() -> int:
+    async with SessionLocal() as session:
+        return await admin_alerts.stale_finance(session, get_redis_client())
+
+
+@celery_app.task(name="app.tasks.admin_alerts.watch_stale_finance", ignore_result=True)
+def watch_stale_finance() -> int:
+    """**الطلباتُ الماليّةُ المتروكة** (إضافةُ المالك ١٨/١٢) — كلَّ عشر دقائق، قراءةٌ لا كتابة، وإشعارٌ مرّةً لكلِّ طلب."""
+    return run_async(_stale())
+
+
 async def _trim() -> int:
     async with SessionLocal() as session:
         removed = await admin_alerts.trim(session)

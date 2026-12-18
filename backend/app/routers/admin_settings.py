@@ -830,7 +830,7 @@ async def update_payment_settings(
     )
     updates = payload.model_dump(exclude_unset=True)
     # **إعداداتُ التقريب الثلاثة لا تقبل `null`** (SPEC §٧٠-ج/٢): أعمدتُها `NOT NULL`، و`null` صريحٌ يُقرأ «لم يُذكر» لا «امحُه»
-    for key in ("rounding_enabled", "rounding_unit", "rounding_mode"):
+    for key in ("rounding_enabled", "rounding_unit", "rounding_mode", "finance_stale_hours"):
         if key in updates and updates[key] is None:
             del updates[key]
     if isinstance(updates.get("rounding_mode"), RoundingMode):

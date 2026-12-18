@@ -41,6 +41,8 @@ import { watchCardTables } from "@/lib/card-tables";
 /** **صلاحيةُ «الملخّصات المالية»** (SPEC §٦٥-د/٧) — **لا يملكها أحدٌ افتراضاً ولا المشرفُ الكامل**، فبندُها يُرسم لمن مُنحها بالاسم وحدَه
  *  (`useMyPermissions` — بندٌ لا يُرسم قبل الجواب ولا يظهر ثمّ يختفي). **والدورُ لا يقولها**: `adminOnly` يرسم البندَ لكلِّ `admin`، وأكثرُهم يُردّ عنها. */
 const FINANCE_SUMMARY = "finance.summary";
+/** **إدارةُ المال** — مرآةُ `AdminPermission.FINANCE_MANAGE` */
+const FINANCE_MANAGE = "finance.manage";
 /** قناةُ فيسبوك (SPEC §٩٤/٢) — صلاحيّةٌ حسّاسةٌ تُعطى بالاسم */
 const FACEBOOK_MANAGE = "facebook.manage";
 /** «الإحصاءات» — زياراتُ الموقع وتحميلاتُه وPlay، صلاحيّةٌ حسّاسةٌ تُعطى بالاسم */
@@ -171,6 +173,9 @@ export const GROUPS: NavGroup[] = [
     label: "المال",
     icon: "account_balance_wallet",
     items: [
+      // **«المالية» ودفعاتُ كليك** (أمرُ المالك ١٨/١٢ وإضافتُه) — لمن يدير المال وحدَه، والخادمُ يردّ غيرَه
+      { label: "المالية — طلباتٌ تنتظر", icon: "pending_actions", to: "/finance/inbox", permission: FINANCE_MANAGE },
+      { label: "دفعات كليك", icon: "smartphone", to: "/cliq", permission: FINANCE_MANAGE },
       { label: "المحافظ والسحب", icon: "account_balance_wallet", to: "/finance" },
       { label: "الدفعات", icon: "payments", to: "/payments", hub: "payments" },
       { label: "المدفوعات غير المؤكدة", icon: "pending_actions", to: "/payments/unconfirmed", hub: "payments" },

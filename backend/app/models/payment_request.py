@@ -14,6 +14,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
@@ -251,6 +252,12 @@ class PaymentRequest(UUIDMixin, TimestampMixin, Base):
         PgUUID(as_uuid=True), ForeignKey("driver_subscriptions.id", ondelete="RESTRICT"), nullable=True
     )
     outcome_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    #: **رقمُ الفاتورة المتسلسل** (كليك الأردن، أمرُ المالك ١٨/١٢) — يُعطى عند الاعتماد من `payment_invoice_seq`، وفارغٌ لما سواه
+    invoice_number: Mapped[int | None] = mapped_column(BigInteger, nullable=True, unique=True)
+    #: **باقةُ كيلومتراتٍ تُشترى بهذا المال** (كليك الأردن) — الشحنُ أوّلاً ثمّ الشراءُ من المحفظة عند الاعتماد؛ و`package_id` ما اشتُري
+    #: (فارغٌ إن تعذّر الشراء فبقي المالُ في المحفظة، و`outcome_note` يقول لماذا). **بلا قيدٍ مفتاحيٍّ** — معرّفان يُقرآن لا يُربطان
+    package_plan_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)
+    package_id: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), nullable=True)
     #: **رمزُ البنك ورسالتُه الخامّة** (§٨٥/٩) — للّوحة والدعم؛ لا يُنشران في باب المستخدم
     gateway_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     gateway_message: Mapped[str | None] = mapped_column(String(500), nullable=True)

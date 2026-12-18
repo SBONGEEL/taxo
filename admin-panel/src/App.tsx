@@ -343,6 +343,9 @@ const PaymentProtectionScreen = lazy(() =>
 const TransfersScreen = lazy(() =>
   import("@/screens/Transfers").then((m) => ({ default: m.TransfersScreen })),
 );
+// **دفعاتُ كليك في الأردن** و**«المالية»** (أمرُ المالك ١٨/١٢ وإضافتُه)
+const CliqPayScreen = lazy(() => import("@/screens/CliqPay").then((m) => ({ default: m.CliqPayScreen })));
+const FinanceInboxScreen = lazy(() => import("@/screens/FinanceInbox").then((m) => ({ default: m.FinanceInboxScreen })));
 const SecurityScreen = lazy(() =>
   import("@/screens/Security").then((m) => ({ default: m.SecurityScreen })),
 );
@@ -621,6 +624,22 @@ export default function App() {
                     element={
                       <Guarded>
                         <TransfersScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/cliq"
+                    element={
+                      <Guarded>
+                        <CliqPayScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/finance/inbox"
+                    element={
+                      <Guarded>
+                        <FinanceInboxScreen />
                       </Guarded>
                     }
                   />

@@ -30,7 +30,7 @@ import { useMultiStop } from "@/lib/multistop";
 import { useParcel, useParcelFetch } from "@/lib/parcel";
 import type { PayableMethod } from "@/lib/payment";
 import { roundingUnit } from "@/lib/rounding";
-import { usePromoCodes } from "@/lib/promo";
+import { takePendingPromo, usePromoCodes } from "@/lib/promo";
 import { useSession } from "@/lib/session";
 import { useRideSharing } from "@/lib/sharing";
 import { useConfig, useFeature } from "@/lib/config";
@@ -356,6 +356,26 @@ export function useConfirmRide({
     // المحطاتُ في التبعيات: إضافةُ محطةٍ أو ترتيبُها يغيّر المسار والرسم،
     // فيُعاد السؤال — ولا يُجمع فرقٌ في الواجهة
   }, [pickup, dropoff, category, stops, parcelMode, parcelFetch, hourly?.hours, sheetV2]);
+
+  // **رمزٌ حُفظ في «عروضي»** (أمرُ المالك ١٨/١٢) — يُطبَّق أوّلَ ما يصل التقدير بتحقّق الخلفية نفسِه، ومرفوضاً يبقى في الحقل بنصّ رفضه
+  useEffect(() => {
+    if (!promoEnabled || estimate === null || applied !== null) return;
+    const pending = takePendingPromo();
+    if (!pending) return;
+    let cancelled = false;
+    validatePromo(pending, estimate.priced_fare, country)
+      .then((next) => !cancelled && setApplied(next))
+      .catch((caught: unknown) => {
+        if (cancelled) return;
+        setCouponInput(pending);
+        setCouponOpen(true);
+        setCouponError(caught instanceof ApiError ? caught.message : tr("تعذّر التحقق من الرمز"));
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estimate?.priced_fare, promoEnabled]);
 
   async function apply() {
     if (!estimate) return;

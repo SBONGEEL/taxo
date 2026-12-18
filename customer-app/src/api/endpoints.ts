@@ -1012,6 +1012,8 @@ export function createPaymentRequest(
     transferDate?: string;
     /** **معرّفُ الطلب من التطبيق** — منه مرجعُ TAXO قبل التحويل، وإرسالُه مرّتين طلبٌ واحد */
     clientId?: string;
+    /** **باقةٌ تُشترى بهذه الدفعة عند اعتمادها** (كليك الأردن، أمرُ المالك ١٨/١٢) */
+    packagePlanId?: string;
   },
   options: UploadOptions = {},
 ) {
@@ -1025,6 +1027,7 @@ export function createPaymentRequest(
   if (input.receipt) form.append("receipt", input.receipt);
   if (input.transferDate) form.append("transfer_date", input.transferDate);
   if (input.clientId) form.append("client_id", input.clientId);
+  if (input.packagePlanId) form.append("package_plan_id", input.packagePlanId);
   return sendForm<MyPaymentRequest>("POST", "/payment-requests", form, options);
 }
 

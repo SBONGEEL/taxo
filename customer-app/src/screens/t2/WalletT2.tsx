@@ -125,7 +125,9 @@ export function WalletT2Screen() {
   const walletEnabled = country?.features.wallet_enabled === true;
   const currency = country?.currency;
   const cardEnabled = country?.features.card_enabled === true;
-  const cliqEnabled = country?.features.cliq_enabled === true;
+  // **كليك الأردن اليدويّ** (أمرُ المالك ١٨/١٢) — معرّفُه واسمُ مستلمه من اللوحة، ومشتعلاً يحلّ محلَّ باب كليك القديم في الشحن
+  const cliqPay = country?.features.cliq_pay_enabled === true;
+  const cliqEnabled = country?.features.cliq_enabled === true && !cliqPay;
   useEffect(() => {
     if (!cardEnabled) return;
     let cancelled = false;
@@ -166,7 +168,7 @@ export function WalletT2Screen() {
   const [requests, setRequests] = useState<MyPaymentRequest[]>([]);
   const [resuming, setResuming] = useState<string | null>(null);
   useEffect(() => {
-    if (!payRequests && !whopTopup && !cryptoTopup) return;
+    if (!payRequests && !whopTopup && !cryptoTopup && !cliqPay) return;
     let cancelled = false;
     Promise.all([listPaymentMethods("wallet_topup"), listMyPaymentRequests(10)])
       .then(([body, mine]) => {
@@ -179,8 +181,9 @@ export function WalletT2Screen() {
     return () => {
       cancelled = true;
     };
-  }, [payRequests, whopTopup, cryptoTopup]);
-  const whopCard = whopTopup ? (methods?.find((row) => row.code === "whop_rider_card") ?? null) : null;
+  }, [payRequests, whopTopup, cryptoTopup, cliqPay]);
+  const cliqMethod = cliqPay && walletEnabled ? (methods?.find((row) => row.code === "cliq") ?? null) : null;
+  const whopCard =whopTopup ? (methods?.find((row) => row.code === "whop_rider_card") ?? null) : null;
   // **البطاقةُ أوّلاً** حيث رتّبها المالكُ كذلك (الأردن، ٢٠٢٦-١١-١٣) — وكليكُ تحتها كما هو
   const cardOnTop = cardFirst(country?.payment_method_order) && whopCard !== null;
   const cryptoPay = cryptoTopup ? (methods?.find((row) => row.code === "moonpay_rider") ?? null) : null;
@@ -244,7 +247,7 @@ export function WalletT2Screen() {
         {walletEnabled ? (
           <div className="t2-balance-actions has-tiles">
             {/* **لا زرَّ شحنٍ بلا قناةِ شحن** (أمرُ المالك ٢٠٢٦-١١-١٧، ليبيا): الورقةُ كانت تُفتح بحقل مبلغٍ ولا قناةَ تحته */}
-            {cardEnabled || cliqEnabled || payRequests || whopTopup || cryptoTopup ? (
+            {cardEnabled || cliqEnabled || payRequests || whopTopup || cryptoTopup || cliqMethod !== null ? (
               <button type="button" className="t2-btn ember" onClick={() => setTopupOpen(true)}>
                 <Icon name="add" />
                 {tr("شحن الرصيد")}
@@ -409,7 +412,7 @@ export function WalletT2Screen() {
 
       {/* **«طرق الدفع» كما رسمتها R11** (§٦٢-ج/٢٤): مربّعُ البطاقة الافتراضية ومربّعُ كليك، و«إدارة» إلى البطاقات —
           **وكلٌّ خلف مفتاحه**. وبلا بطاقةٍ محفوظةٍ يبقى مربّعُها باباً يقول ذلك */}
-      {cardEnabled || (cliqEnabled && walletEnabled) || (whopCard !== null && walletEnabled) || cryptoTile !== null ? (
+      {cardEnabled || (cliqEnabled && walletEnabled) || cliqMethod !== null || (whopCard !== null && walletEnabled) || cryptoTile !== null ? (
         <section>
           <div className="t2-section">
             <span>{tr("طرق الدفع")}</span>
@@ -470,11 +473,15 @@ export function WalletT2Screen() {
               </>
             )}
             {cryptoOnTop ? null : cryptoTile}
-            {cliqEnabled && walletEnabled ? (
+            {(cliqEnabled && walletEnabled) || cliqMethod !== null ? (
               <button
                 type="button"
                 className="t2-paytile"
-                onClick={() => navigate("/wallet/topup", { state: { channel: "cliq" } })}
+                onClick={() =>
+                  cliqMethod
+                    ? navigate("/wallet/pay", { state: { methodId: cliqMethod.id } })
+                    : navigate("/wallet/topup", { state: { channel: "cliq" } })
+                }
               >
                 <span dir="ltr" className="t2-paytile-brand end">
                   CliQ
@@ -539,7 +546,7 @@ export function WalletT2Screen() {
           unit={roundingUnit(country)}
           cardEnabled={cardEnabled}
           cliqEnabled={cliqEnabled}
-          methods={payRequests ? (methods ?? []) : undefined}
+          methods={payRequests ? (methods ?? []) : cliqMethod ? [cliqMethod] : undefined}
           choices={choices}
           whopCard={walletEnabled ? whopCard : null}
           cardOnTop={cardOnTop}

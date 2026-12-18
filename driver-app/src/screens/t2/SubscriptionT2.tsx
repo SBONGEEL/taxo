@@ -124,7 +124,10 @@ export function SubscriptionT2Screen() {
   // أخرى** (الأردن) تُعرض بزرّ البطاقة المصرفية أدناه
   const subFeatures = useCountryConfig(profile?.user?.country_code)?.features;
   const dpaySub = subFeatures?.dpay_subscription_enabled === true;
-  const payRequests = subFeatures?.payment_requests_enabled === true || dpaySub;
+  // **وكليك الأردن اليدويّ** (أمرُ المالك ١٨/١٢) — بمفتاحه من اللوحة ونظامُ الدفع العامُّ مطفأٌ في الأردن: يُعرض لكلِّ الخطط طريقةً يدويّة،
+  // يحوّل الكبتن ويرفع الإيصالَ ورقمَ المرجع، ويُفعَّل اشتراكُه حين يعتمده موظّفٌ ماليّ
+  const cliqPay = subFeatures?.cliq_pay_enabled === true;
+  const payRequests = subFeatures?.payment_requests_enabled === true || dpaySub || cliqPay;
   // **طرقُ دفع الاشتراك في السوق** (§٧٦-ع/٢، المشكلة ٦): البطاقةُ عبر Chargily تُفتح من «الدفع ببطاقة» لا من «بتحويلٍ أو نقداً»،
   // والتحويلُ والنقدُ لا يُعرضان إلا إن وُجدت طريقةٌ يدويّة
   const [methods, setMethods] = useState<PayMethod[] | null>(null);

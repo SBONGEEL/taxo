@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +17,10 @@ from app.models.offer import BEARER_COMPANY, CaptainOfferPrefs, CaptainRewardGra
 from app.models.ride import Ride
 from app.models.user import User
 from app.services import offer_board as board
+
+
+#: **ما انتهى يُرى شهراً** في «المستعمل والمنتهي» ثمّ يغيب
+ENDED_SHOWN = timedelta(days=30)
 
 
 def _num(value) -> str | None:
@@ -31,34 +37,68 @@ async def rider_items(session: AsyncSession, rider: User, *, completed: int) -> 
         )
     ).all()
     items: list[dict] = []
+    #: **القادمُ والمستعملُ والمنتهي** (أمرُ المالك ١٨/١٢ «عروضي»: «المتاحُ الآن أوّلاً، ثمّ القادم، ثمّ المستعملُ والمنتهي») — قائمةٌ ثانيةٌ
+    #: **لا تمسّ `offers`**: نسخةٌ قديمةٌ لا تعرفها لا ترسمها متاحة. **عرضٌ للقراءة لا شرط**: الاستحقاقُ في `offer_apply` كما هو حرفاً
+    later: list[dict] = []
     interest_open = False
+    from app.services import offer_apply
+
+    now = datetime.now(UTC)
     for row in rows:
-        if board.status_of(row, women=women) != board.STATUS_ACTIVE:
-            continue
-        if row.key == board.FIRST_TWO and completed >= 2:
+        status = board.status_of(row, women=women, now=now)
+        if status == board.STATUS_ACTIVE:
+            state = "available"
+        elif status == board.STATUS_SCHEDULED:
+            state = "upcoming"
+        elif status == board.STATUS_ENDED and row.ends_at is not None and now - row.ends_at <= ENDED_SHOWN:
+            state = "ended"
+        else:
             continue
         if row.key == board.WOMEN_INTEREST:
+            if state != "available":
+                continue
             interest_open = True
         discount = row.key in board.DISCOUNT_KEYS and row.value is not None
-        items.append(
-            {
-                "kind": "board",
-                "key": row.key,
-                "label": row.title,
-                "subtitle": row.subtitle,
-                "rules": row.rules,
-                "ends_at": row.ends_at.isoformat() if row.ends_at else None,
-                "discount_type": row.value_type if discount else "badge",
-                "discount_value": _num(row.value) if discount else "0",
-                "max_discount": _num(row.max_discount) if discount else None,
-                "on_accept": discount and row.bearer_mode != BEARER_COMPANY,
-                "badge": not discount,
-            }
-        )
+        item = {
+            "kind": "board",
+            "key": row.key,
+            "label": row.title,
+            "subtitle": row.subtitle,
+            "rules": row.rules,
+            "starts_at": row.starts_at.isoformat() if row.starts_at else None,
+            "ends_at": row.ends_at.isoformat() if row.ends_at else None,
+            "discount_type": row.value_type if discount else "badge",
+            "discount_value": _num(row.value) if discount else "0",
+            "max_discount": _num(row.max_discount) if discount else None,
+            "on_accept": discount and row.bearer_mode != BEARER_COMPANY,
+            "badge": not discount,
+            "state": state,
+        }
+        # **الرمزُ يُنسخ** — رمزُ الصفحة («اكتب TAXOJO في تأكيد المشوار») كما ضبطه المالك
+        code = (row.params or {}).get("code") if row.key == board.PAGE_CODE else None
+        if code:
+            item["code"] = str(code)
+        if discount and state == "available":
+            if row.key == board.FIRST_TWO:
+                # **المؤهَّلةُ وحدَها** (`completed` = `first_rides_done`): رحلةٌ تحت الحدّ لا تأكله
+                item["progress"] = {"done": min(completed, 2), "need": 2}
+                if completed >= 2:
+                    item["state"] = "used"
+            elif row.key == board.STAMP_CARD and row.promo_code_id is not None:
+                # **الأختامُ كما يعدّها الاستحقاق** (`offer_apply._eligible`): مكتملةُ الشهر ناقصاً ما استُعمل منها
+                every = int((row.params or {}).get("every") or 5)
+                start, end = board.month_bounds(country, now)
+                done = await offer_apply._completed(session, rider.id, since=start, until=end)
+                used = await offer_apply._uses(session, row.promo_code_id, rider.id, since=start)
+                item["progress"] = {"done": max(0, min(every, done - every * used)), "need": every}
+            elif row.per_user_limit and row.promo_code_id is not None:
+                if await offer_apply._uses(session, row.promo_code_id, rider.id) >= row.per_user_limit:
+                    item["state"] = "used"
+        (items if item["state"] == "available" else later).append(item)
     registered = bool(
         await session.scalar(select(func.count()).select_from(WomenServiceInterest).where(WomenServiceInterest.user_id == rider.id))
     )
-    return items, {"state": women, "open": interest_open, "registered": registered}
+    return items, {"state": women, "open": interest_open, "registered": registered, "later": later}
 
 
 async def captain_items(session: AsyncSession, driver: Driver) -> dict:

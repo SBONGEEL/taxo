@@ -224,6 +224,8 @@ class RiderPerksOut(BaseModel):
     free_cancel_seconds: int | None
     premium_after_rides: int | None
     premium_priority: bool
+    #: **«الحدُّ الأدنى لأجرة الرحلة لتطبيق العروض»** (قرارُ المالك ١٨/١٢) — فارغٌ = مطفأ
+    offers_min_fare: Decimal | None = None
 
 
 class RiderPerksPatch(BaseModel):
@@ -232,6 +234,7 @@ class RiderPerksPatch(BaseModel):
     free_cancel_seconds: int | None = Field(default=None, ge=30, le=900)
     premium_after_rides: int | None = Field(default=None, ge=1, le=1000)
     premium_priority: bool | None = None
+    offers_min_fare: Decimal | None = Field(default=None, ge=0, le=1000, max_digits=12, decimal_places=3)
     clear: list[str] = Field(default_factory=list)
 
 
@@ -280,6 +283,15 @@ class RiderOfferItem(BaseModel):
     on_accept: bool = False
     #: عرضٌ بلا خصم (شارة، «سجّلي اهتمامكِ»)
     badge: bool = False
+    #: **شرطُ حدِّ الأجرة بكلمات الراكب** (قرارُ المالك ١٨/١٢) — «يُطبَّق على الرحلات التي تزيد أجرتها على 2 دينار»؛ `null` بلا حدّ
+    min_fare_terms: str | None = None
+    #: **«عروضي» الجديدة** (أمرُ المالك ١٨/١٢) — حالُه: `available` · `upcoming` · `used` · `ended`
+    state: str = "available"
+    starts_at: str | None = None
+    #: رمزٌ يُنسخ (رمزُ الصفحة)
+    code: str | None = None
+    #: تقدّمُ الراكب — «بطاقةُ الأختام» و«أوّلُ مشوارين»: `{"done": 3, "need": 5}`
+    progress: dict[str, int] | None = None
 
 
 class RiderCouponItem(BaseModel):
@@ -303,6 +315,8 @@ class RiderOffersOut(BaseModel):
     women_service: str = "off"
     women_interest_open: bool = False
     women_interest_registered: bool = False
+    #: **القادمُ والمستعملُ والمنتهي** — منفصلةً عن `offers` فلا ترسمها نسخةٌ قديمةٌ متاحة
+    later: list[RiderOfferItem] = []
 
 
 class CaptainDiscountRow(BaseModel):

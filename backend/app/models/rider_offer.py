@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -68,6 +69,7 @@ class RiderPerks(UUIDMixin, TimestampMixin, Base):
             "AND (premium_after_rides IS NULL OR premium_after_rides BETWEEN 1 AND 1000)",
             name="rider_perks_values",
         ),
+        CheckConstraint("offers_min_fare IS NULL OR offers_min_fare >= 0", name="rider_perks_offers_min_fare"),
     )
 
     country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=False)
@@ -76,3 +78,6 @@ class RiderPerks(UUIDMixin, TimestampMixin, Base):
     #: **«راكب مميز» بعد هذا العدد من الرحلات المكتملة** — فارغٌ = مطفأ
     premium_after_rides: Mapped[int | None] = mapped_column(Integer, nullable=True)
     premium_priority: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    #: **«الحدُّ الأدنى لأجرة الرحلة لتطبيق العروض»** (قرارُ المالك ١٨/١٢) — لا عرضَ ولا رمزَ خصمٍ إلا على رحلةٍ أجرتُها قبل الخصم
+    #: **أكبرُ** منه؛ فارغٌ أو صفرٌ = مطفأ (`services/offer_floor.py`)
+    offers_min_fare: Mapped[Decimal | None] = mapped_column(Numeric(12, 3), nullable=True)

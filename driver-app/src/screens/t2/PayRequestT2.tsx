@@ -411,7 +411,9 @@ export function PayRequestT2Screen() {
             <div className="t2-wdl-card t2-pr-gap t2-pr-dest" aria-label={tr("إلى أين تدفع")}>
               {method.account_number ? (
                 <div className="t2-pr-line">
-                  <span className="t2-pr-k">{method.kind === "phone_number" ? tr("رقم الهاتف") : tr("رقم الحساب")}</span>
+                  <span className="t2-pr-k">
+                    {method.code === "cliq" ? tr("معرّف كليك") : method.kind === "phone_number" ? tr("رقم الهاتف") : tr("رقم الحساب")}
+                  </span>
                   <span className="t2-pr-value">
                     <span dir="ltr" className="t2-pr-number">
                       {method.account_number}
@@ -424,7 +426,7 @@ export function PayRequestT2Screen() {
               ) : null}
               {method.account_holder ? (
                 <div className="t2-pr-line">
-                  <span className="t2-pr-k">{tr("باسم")}</span>
+                  <span className="t2-pr-k">{method.code === "cliq" ? tr("اسم المستلم") : tr("باسم")}</span>
                   <span className="t2-pr-text">{method.account_holder}</span>
                 </div>
               ) : null}

@@ -2551,6 +2551,7 @@ function UnconfirmedForm({
   const [autoHours, setAutoHours] = useState(row.cash_auto_confirm_hours);
   const [autoMax, setAutoMax] = useState(row.cash_auto_confirm_max_amount);
   const [referenceMinutes, setReferenceMinutes] = useState(row.cliq_reference_minutes);
+  const [staleHours, setStaleHours] = useState(row.finance_stale_hours ?? 6);
   const [blockCount, setBlockCount] = useState(String(row.driver_unconfirmed_block_count));
   const [blockHours, setBlockHours] = useState(row.driver_unconfirmed_block_hours);
   const [riderMinutes, setRiderMinutes] = useState(row.rider_unconfirmed_block_minutes);
@@ -2630,6 +2631,15 @@ function UnconfirmedForm({
           disabled={disabled}
           onChange={setReferenceMinutes}
         />
+        {/* **تنبيهُ «طلبٌ ماليٌّ بلا معالجة»** (إضافةُ المالك ١٨/١٢، ١: «المدّةُ تُضبط من اللوحة») */}
+        <DurationField
+          name="finance_stale_hours"
+          label="يُنبَّه المشرفون الماليّون إن بقي طلبٌ بلا معالجة"
+          wire="hour"
+          value={staleHours}
+          disabled={disabled}
+          onChange={setStaleHours}
+        />
       </div>
 
       <h4 className="mb-6 mt-14 text-12 font-bold text-ink">إطفاءُ الكاش لراكبٍ لا يدفع</h4>
@@ -2700,6 +2710,7 @@ function UnconfirmedForm({
             cash_auto_confirm_hours: autoHours,
             cash_auto_confirm_max_amount: autoMax,
             cliq_reference_minutes: referenceMinutes,
+            finance_stale_hours: staleHours,
             driver_unconfirmed_block_count: Number(blockCount),
             driver_unconfirmed_block_hours: blockHours,
             rider_unconfirmed_block_minutes: riderMinutes,

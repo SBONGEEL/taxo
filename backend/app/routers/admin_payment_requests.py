@@ -28,7 +28,7 @@ from app.schemas.payment_request import (
     PaymentApproveIn,
     PaymentReasonIn,
 )
-from app.services import audit, cancellation, payment_breaker, payment_requests, transfers
+from app.services import audit, cancellation, cliq_pay, payment_breaker, payment_requests, transfers
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -335,16 +335,21 @@ async def approve_request(
     if owner is not None:
         # **بعد الـcommit** كبقية البثّ — شحنٌ اكتمل قد يكون سدّد رسمَ إلغاءٍ معلّقاً
         await cancellation.announce_settled_for_debtor(session, redis, user=owner)
+    # **دفعةُ كليك: صاحبُها يُشعَر بالنتيجة** (أمرُ المالك ١٨/١٢) — من أيِّ بابٍ اعتُمدت
+    if cliq_pay.is_cliq(row.provider):
+        await cliq_pay.notify_decision(session, redis, row)
     return await _one_out(session, row)
 
 
 @router.post("/payment-requests/{request_id}/reject", response_model=AdminPaymentRequestOut)
 async def reject_request(
-    request_id: uuid.UUID, payload: PaymentReasonIn, admin: FinanceManager, session: DbSession
+    request_id: uuid.UUID, payload: PaymentReasonIn, admin: FinanceManager, session: DbSession, redis: RedisDep
 ) -> AdminPaymentRequestOut:
     row = await payment_requests.get_request(session, request_id, for_update=True)
     row = await payment_requests.reject(session, request=row, actor=admin, reason=payload.reason)
     await session.commit()
+    if cliq_pay.is_cliq(row.provider):
+        await cliq_pay.notify_decision(session, redis, row)
     return await _one_out(session, row)
 
 

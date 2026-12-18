@@ -347,6 +347,11 @@ celery_app.conf.update(
             "task": "app.tasks.admin_alerts.watch_stuck_rides",
             "schedule": 600.0,
         },
+        # **الطلباتُ الماليّةُ المتروكة** (إضافةُ المالك ١٨/١٢) — مدّتُها من `payment_settings.finance_stale_hours` لكلِّ دولة
+        "watch-stale-finance": {
+            "task": "app.tasks.admin_alerts.watch_stale_finance",
+            "schedule": 600.0,
+        },
         "reevaluate-driver-levels": {
             "task": "app.tasks.levels.reevaluate_driver_levels",
             "schedule": 3600.0,

@@ -22,7 +22,7 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
@@ -106,7 +106,11 @@ async def auto_apply(session: AsyncSession, *, ride: Ride, rider: User) -> Promo
         return None
     candidates: list[tuple[PromoCode, RiderOfferEntitlement | None]] = []
     first = await _active(session, ride.country_code, KIND_FIRST_RIDE)
-    if first is not None and await _completed_rides(session, rider.id) == 0:
+    from app.services import offer_floor
+
+    floor = await offer_floor.floor_for(session, ride.country_code)
+    # **رحلةٌ تحت حدِّ العروض لا تأكل «أوّل رحلة»** (قرارُ المالك ١٨/١٢)
+    if first is not None and await offer_floor.first_rides_done(session, rider.id, floor) == 0:
         candidates.append((first, None))
     entitlement = await session.scalar(
         select(RiderOfferEntitlement)
@@ -349,7 +353,7 @@ async def priority_for(session: AsyncSession, rider: User) -> bool:
     return bool(row.premium_priority) and await is_premium(session, rider)
 
 
-PERK_FIELDS = ("free_cancel_seconds", "premium_after_rides", "premium_priority")
+PERK_FIELDS = ("free_cancel_seconds", "premium_after_rides", "premium_priority", "offers_min_fare")
 
 
 async def update_perks(session: AsyncSession, *, country: CountryCode, changes: dict, actor: User) -> RiderPerks:
@@ -359,7 +363,12 @@ async def update_perks(session: AsyncSession, *, country: CountryCode, changes: 
     diff: dict[str, dict] = {}
     for key in PERK_FIELDS:
         if key in changes and getattr(row, key) != changes[key]:
-            diff[key] = {"from": getattr(row, key), "to": changes[key]}
+            # **المبلغُ نصّاً في التدقيق** — `Decimal` لا يُكتب في JSON (حدُّ أجرة العروض)
+            before, after = getattr(row, key), changes[key]
+            diff[key] = {
+                "from": str(before) if isinstance(before, Decimal) else before,
+                "to": str(after) if isinstance(after, Decimal) else after,
+            }
             setattr(row, key, changes[key])
     if row.free_cancel_seconds is not None and not (30 <= row.free_cancel_seconds <= 900):
         raise InvalidInput("بين ٣٠ و٩٠٠ ثانية", field="free_cancel_seconds")
@@ -430,18 +439,25 @@ class RiderOffersView:
     women_service: str = "off"
     women_interest_open: bool = False
     women_interest_registered: bool = False
+    #: **القادمُ والمستعملُ والمنتهي** («عروضي»، أمرُ المالك ١٨/١٢)
+    later: list[dict] = field(default_factory=list)
 
 
 async def rider_view(session: AsyncSession, rider: User) -> RiderOffersView:
     """**صفحةُ «العروض» للراكب** — ما يُطبَّق عليه الآن بلا أرقامٍ لم تُضبط، والقسائمُ، والمزايا."""
     perk = await perks(session, rider.country_code)
     completed = await _completed_rides(session, rider.id)
+    from app.services import offer_floor
+
+    floor = await offer_floor.floor_for(session, rider.country_code)
+    # **«أوّل المشاوير» بعدِّ المؤهَّلة** — ما لم يأخذ عرضاً تحت الحدّ لا يُخفي العرض (قرارُ المالك ١٨/١٢)
+    first_done = await offer_floor.first_rides_done(session, rider.id, floor) if floor is not None else completed
     offers = []
     for kind in AUTO_KINDS:
         promo = await _active(session, rider.country_code, kind)
         if promo is None:
             continue
-        if kind == KIND_FIRST_RIDE and completed > 0:
+        if kind == KIND_FIRST_RIDE and first_done > 0:
             continue
         offers.append(
             {
@@ -466,9 +482,17 @@ async def rider_view(session: AsyncSession, rider: User) -> RiderOffersView:
     ]
     from app.services import offer_view
 
-    board_offers, women = await offer_view.rider_items(session, rider, completed=completed)
+    board_offers, women = await offer_view.rider_items(session, rider, completed=first_done)
     offers.extend(board_offers)
+    # **شرطُ الحدّ في شروط كلِّ عرض** (قرارُ المالك ١٨/١٢، البند ٤) — سطرٌ يقرؤه الراكبُ تحت كلِّ عرضِ خصم
+    terms = offer_floor.terms_text(floor, rider.country_code) if floor is not None else None
+    later = women.get("later", [])
+    if terms is not None:
+        for item in offers + [row for row in later if row.get("state") == "upcoming"]:
+            if not item.get("badge"):
+                item["min_fare_terms"] = terms
     return RiderOffersView(
+        later=later,
         women_service=women["state"],
         women_interest_open=women["open"],
         women_interest_registered=women["registered"],

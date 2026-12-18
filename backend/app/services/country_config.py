@@ -37,6 +37,11 @@ async def effective_flags(session, country: CountryCode) -> dict[str, bool]:
     flags = await settings_service.get_flags(session, country)
     if flags.get(FeatureKey.CARD_ENABLED.value) and not await provider_is_active(session, ProviderKey.TELR, country):
         flags[FeatureKey.CARD_ENABLED.value] = False
+    # **كليك الجديد مشتعلٌ** (أمرُ المالك ١٨/١٢) — مفتاحٌ مشتقٌّ من بطاقة المالك لا صفٌّ يُكتب: التطبيقان يعرضان الدفعَ بكليك بالإيصال
+    # ويُخفيان بابَي كليك القديمين (الشحنُ بلا إيصال، و«حوّلتُ» في الاشتراك)
+    from app.services import cliq_pay
+
+    flags["cliq_pay_enabled"] = await cliq_pay.is_live(session, country)
     return flags
 
 

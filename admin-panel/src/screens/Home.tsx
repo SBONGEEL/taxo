@@ -14,10 +14,12 @@
  */
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
 
 import { ApiError } from "@/api/client";
-import { getOtpChannels, getOverview, listEmergencies, listErrorGroups } from "@/api/endpoints";
-import type { ErrorGroupRow, OtpChannels, Overview } from "@/api/types";
+import { getFinanceHome, getOtpChannels, getOverview, listEmergencies, listErrorGroups } from "@/api/endpoints";
+import type { ErrorGroupRow, FinanceCountryBoard, FinanceHome, FinanceTally, OtpChannels, Overview } from "@/api/types";
+import { moment, money } from "@/lib/format";
 import { Shell, useNavAccess } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
@@ -174,6 +176,9 @@ export function HomeScreen() {
             )}
           </section>
 
+          {/* **المال** (إضافةُ المالك ١٨/١٢، ٣) — زرُّ «المالية» في تطبيق المشرف وبطاقةُ «المال الآن» على الويب، لمن له صلاحيّةٌ ماليّة وحدَه */}
+          <FinanceHomeCard />
+
           {/* **موعدُ دفع الخادم** (أمرُ المالك ١٥/١٢ الثاني، ٦) — للمالك وحدَه، تُخفي نفسَها لغيره */}
           <ServerBillingCard />
 
@@ -218,6 +223,91 @@ export function HomeScreen() {
         </>
       )}
     </Shell>
+  );
+}
+
+const MARKET_NAME: Record<string, string> = { DZ: "الجزائر", JO: "الأردن", LY: "ليبيا" };
+
+/** **المالُ في الرئيسيّة** (إضافةُ المالك ١٨/١٢، ٣؛ اللوحة https://claude.ai/artifact/DRQypoMoxirJ5pSULPsfBx «المال»).
+ *
+ * **تطبيقُ المشرف**: زرُّ «المالية» برقم الطلبات المعلّقة، يفتح «المالية» بالأقدم. **والويب**: بطاقةُ «المال الآن» — قيد المراجعة (العددُ
+ * والمجموع)، وطلباتُ السحب، وطلباتُ الاشتراك، والمعتمَدُ اليوم لكلِّ بلدٍ بعملته، وآخرُ ما اعتُمد — **وكلُّ رقمٍ يفتح قائمته**.
+ * **ولمن له صلاحيّةٌ ماليّةٌ وحدَه**: من لا يملكها لا يُسأل عنه الخادمُ أصلاً (ويردّه ٤٠٣ على كلِّ حال)، فلا تُرسم. **عرضٌ لا قرار.** */
+function FinanceHomeCard() {
+  const manage = useHolds("finance.manage");
+  const summary = useHolds("finance.summary");
+  const allowed = manage === true || summary === true;
+  const [board, setBoard] = useState<FinanceHome | null>(null);
+  useEffect(() => {
+    if (!allowed) return;
+    let alive = true;
+    getFinanceHome()
+      .then((value) => alive && setBoard(value))
+      .catch(() => alive && setBoard(null));
+    return () => {
+      alive = false;
+    };
+  }, [allowed]);
+  if (!allowed || board === null) return null;
+
+  if (Capacitor.isNativePlatform()) {
+    return (
+      <Link to="/finance/inbox" className="ad-fin-button" data-testid="home-finance-button">
+        <Icon name="account_balance_wallet" />
+        <span className="ad-fin-button-main">
+          <b>المالية</b>
+          <span>طلباتٌ معلّقة تنتظر يداً — بالأقدم</span>
+        </span>
+        <span className="ad-fin-badge" aria-label={`${board.pending_total} طلباً معلّقاً`}>
+          {digits(String(board.pending_total))}
+        </span>
+      </Link>
+    );
+  }
+
+  const lines = (pick: (row: FinanceCountryBoard) => FinanceTally) =>
+    board.countries
+      .filter((row) => pick(row).count > 0)
+      .map((row) => money(pick(row).total, row.currency))
+      .join(" · ") || "—";
+  const count = (pick: (row: FinanceCountryBoard) => FinanceTally) => board.countries.reduce((sum, row) => sum + pick(row).count, 0);
+  const cliq = board.countries.reduce((sum, row) => sum + row.pending_cliq, 0);
+  const today = board.countries.map((row) => `${MARKET_NAME[row.country_code] ?? row.country_code} ${money(row.approved_today.total, row.currency)}`);
+  const tiles = [
+    { label: "قيد المراجعة", value: count((row) => row.pending_payments), hint: `${lines((row) => row.pending_payments)}${cliq ? ` · منها كليك ${digits(String(cliq))}` : ""}`, to: "/finance/inbox" },
+    { label: "طلبات السحب المعلّقة", value: count((row) => row.pending_withdrawals), hint: lines((row) => row.pending_withdrawals), to: "/finance" },
+    { label: "طلبات الاشتراك المعلّقة", value: count((row) => row.pending_subscriptions), hint: lines((row) => row.pending_subscriptions), to: "/finance/inbox" },
+    { label: "المعتمَد اليوم", value: count((row) => row.approved_today), hint: today.join(" · "), to: "/payment-system" },
+  ];
+
+  return (
+    <section className="ad-home-box" aria-labelledby="home-finance" data-testid="home-finance" data-topic-icon="account_balance_wallet">
+      <h2 id="home-finance" className="ad-home-box-title">
+        المال الآن
+      </h2>
+      <div className="ad-fin-tiles">
+        {tiles.map((tile) => (
+          <Link key={tile.label} to={tile.to} className={tile.value > 0 && tile.to !== "/payment-system" ? "ad-home-kpi bad" : "ad-home-kpi"}>
+            <span className="ad-home-kpi-label">{tile.label}</span>
+            <span className="ad-home-kpi-value">{digits(String(tile.value))}</span>
+            <span className="ad-home-kpi-hint">{tile.hint}</span>
+          </Link>
+        ))}
+      </div>
+      {board.recent.length ? (
+        <ul className="ad-fin-recent" aria-label="آخر الدفعات المعتمدة اليوم">
+          {board.recent.map((row) => (
+            <li key={row.id}>
+              <Link to={row.method === "cliq" ? `/cliq?open=${encodeURIComponent(row.id)}` : `/payment-system?open=${encodeURIComponent(row.id)}`}>
+                {row.purpose} · {row.name}
+              </Link>
+              <b>{money(row.amount, row.currency)}</b>
+              <span className="ad-home-kpi-hint">{moment(row.at)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
   );
 }
 

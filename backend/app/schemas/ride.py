@@ -125,6 +125,9 @@ class RideEstimateOut(BaseModel):
     #: **باقةُ الكيلومترات** (§١٦٧): أتصلح لهذه الرحلة (`eligible`) وسببُها (`ok` · `off` · `no_package` · `too_long` · `insufficient` ·
     #: `surge_off` · `category`) وكم تخصم وكم عنده وحدُّ الرحلة — **قبل الطلب**. و`null` = لا باقاتَ تعني هذا الراكب
     package: dict | None = None
+    #: **«العرض لا ينطبق على هذه الرحلة»** (قرارُ المالك ١٨/١٢) — الأجرةُ المتوقَّعة عند حدِّ العروض أو تحته وفي السوق عرضٌ ساري؛
+    #: `null` في غير ذلك
+    offer_floor_note: str | None = None
 
 
 class NegotiationIn(BaseModel):

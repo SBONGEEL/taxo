@@ -1011,6 +1011,21 @@ html.pink .t2-avatar { background: var(--t2-women-soft); }
   font-weight: 600;
   cursor: pointer;
 }
+/* **«العرضُ لا ينطبق على هذا المشوار»** (قرارُ المالك ١٨/١٢) — سطرٌ صغيرٌ هادئ، لا تحذير */
+.t2-floor-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 2px 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--t2-muted);
+}
+.t2-floor-note .t2-icon {
+  flex: none;
+  font-size: 15px;
+  margin-top: 1px;
+}
 /* تفصيلُ الكوبون خلف «مطبّق» — المقدارُ والإزالة (لم يُرسما، والفعلُ باقٍ) */
 .t2-promo-detail {
   display: flex;

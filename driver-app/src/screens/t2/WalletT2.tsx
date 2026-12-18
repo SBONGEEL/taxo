@@ -117,7 +117,9 @@ export function WalletT2Screen() {
   const e = useEarningsScreen();
 
   // **نظامُ الدفع الجديد** (SPEC §٧٣-هـ) — طلبٌ خلف مفتاحه وحدَه: **مطفأً (الأردنُ وليبيا) لا طلبَ يزيد ولا بابَ يُرسم**
-  const payRequests = useCountryConfig(w.profile?.user?.country_code)?.features.payment_requests_enabled === true;
+  // **وكليك الأردن اليدويّ** (أمرُ المالك ١٨/١٢) — الشحنُ به يسدّ المستحقّاتِ أوّلاً عند الاعتماد (`payment_requests.approve`)
+  const cliqPay = useCountryConfig(w.profile?.user?.country_code)?.features.cliq_pay_enabled === true;
+  const payRequests = useCountryConfig(w.profile?.user?.country_code)?.features.payment_requests_enabled === true || cliqPay;
   // **«شحن ببطاقة TAXO»** (أمرُ المالك ٢٠٢٦-١١-٢١): مفتاحُ دولته وحدَه
   const taxoCards = useCountryConfig(w.profile?.user?.country_code)?.features.taxo_cards_enabled === true;
   const giftPoints = useCountryConfig(w.profile?.user?.country_code)?.features.gift_points_enabled === true;
@@ -448,7 +450,7 @@ export function WalletT2Screen() {
               <span className="t2-wal-txicon" aria-hidden="true">
                 <Icon name="add_card" />
               </span>
-              <span className="t2-wal-door-title">{tr("شحن الرصيد")}</span>
+              <span className="t2-wal-door-title">{cliqPay ? tr("شحن الرصيد أو سداد المستحقات") : tr("شحن الرصيد")}</span>
               <Icon name="arrow_back" className="t2-wal-door-go" />
             </button>
             {requestError ? (

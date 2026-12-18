@@ -93,15 +93,14 @@ def _one(rows: list[AdminAlert], kind: str) -> AdminAlert:
     return found[0]
 
 
-async def _receiver(session_factory, client: AsyncClient, admin_headers: dict) -> dict:
-    """مشرفٌ مُنح الصلاحيةَ بالاسم — **المالكُ يملكها ولا يدخل بلا عاملٍ ثانٍ**، فيُقاس البابُ بمن مُنحها."""
+async def _receiver(session_factory, client: AsyncClient, admin_headers: dict, *, finance: bool = True) -> dict:
+    """مشرفٌ مُنح الصلاحيةَ بالاسم — **المالكُ يملكها ولا يدخل بلا عاملٍ ثانٍ**، فيُقاس البابُ بمن مُنحها. **ومعها صلاحيّةُ المال افتراضاً**:
+    «من لا يملك صلاحيّةً ماليّةً لا يرى المبالغَ ولا الإشعارات» (إضافةُ المالك ١٨/١٢) — و`finance=False` يقيس ذلك."""
     me = (await client.get("/auth/me", headers=admin_headers)).json()
+    granted = [AdminPermission.ACTIVITY_ALERTS_RECEIVE] + ([AdminPermission.FINANCE_MANAGE] if finance else [])
     async with session_factory() as session:
-        session.add(
-            AdminPermissionGrant(
-                user_id=uuid.UUID(me["id"]), permission=AdminPermission.ACTIVITY_ALERTS_RECEIVE, granted_by=None
-            )
-        )
+        for permission in granted:
+            session.add(AdminPermissionGrant(user_id=uuid.UUID(me["id"]), permission=permission, granted_by=None))
         await session.commit()
     return me
 
@@ -499,8 +498,15 @@ async def test_staff_read_the_work_their_permissions_cover_and_the_receiver_read
     assert (await client.get("/admin/alerts", headers=support_headers)).status_code == 200
     assert (await client.post("/admin/alerts/test", json={"kind": "withdrawal_requested"}, headers=support_headers)).status_code == 404
 
-    await _receiver(session_factory, client, admin_headers)
-    # **كلُّ الأنواع إلا ما للمالك بدوره** (أمرُ المالك ١٦/١٢، ٣أ: تنبيهُ «دفع الخادم» لا يصل مشرفاً غيرَه ولو استلم الكلّ)
+    await _receiver(session_factory, client, admin_headers, finance=False)
+    # **مستلمُ النشاط بلا صلاحيّةٍ ماليّة لا يرى المال** (إضافةُ المالك ١٨/١٢)
+    money = {kind for kind, spec in admin_alerts.CATALOG.items() if spec.category == "money"}
+    assert kinds(await client.get("/admin/alerts/catalog", headers=admin_headers)) == set(admin_alerts.CATALOG) - money
+    me = (await client.get("/auth/me", headers=admin_headers)).json()
+    async with session_factory() as session:
+        session.add(AdminPermissionGrant(user_id=uuid.UUID(me["id"]), permission=AdminPermission.FINANCE_MANAGE, granted_by=None))
+        await session.commit()
+    # **ومعها كلُّ الأنواع إلا ما للمالك بدوره** (أمرُ المالك ١٦/١٢، ٣أ: تنبيهُ «دفع الخادم» لا يصل مشرفاً غيرَه ولو استلم الكلّ)
     assert kinds(await client.get("/admin/alerts/catalog", headers=admin_headers)) == set(admin_alerts.CATALOG) - admin_alerts.OWNER_ONLY_KINDS
 
 

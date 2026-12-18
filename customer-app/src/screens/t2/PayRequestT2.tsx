@@ -49,6 +49,9 @@ import {
 import "./payrequest.css"; import { tr } from "@/lib/i18n";
 
 /** أيقونةُ كلِّ نوع — **الكاشُ يدٌ تسلّم، والتحويلُ بنك، ورقمُ الهاتف هاتف** */
+/** **كليك الأردن** (أمرُ المالك ١٨/١٢) — معرّفُ الطريقة كما تكتبه الخلفية (`cliq_pay.CODE`)؛ المعرّفُ والاسمُ من اللوحة لا من هنا */
+const CLIQ_CODE = "cliq";
+
 const KIND_ICON: Record<PayMethod["kind"], string> = {
   cash: "payments",
   bank_transfer: "account_balance",
@@ -61,7 +64,15 @@ export function PayRequestT2Screen() {
   const country = useCountryConfig(user?.country_code);
   const goBack = useGoBack("/wallet");
   const navigate = useNavigate();
-  const handoff = (useLocation().state ?? null) as { amount?: string; methodId?: string } | null;
+  // **كليك الأردن** (أمرُ المالك ١٨/١٢): `methodCode` يختار الطريقةَ بمعرّفها حين لا يعرف المستدعي صفَّها، و`packagePlanId` باقةٌ تُشترى
+  // من المحفظة حين تُعتمد الدفعة (`payment_requests.approve`) — والمبلغُ ثمنُها كما حسبته الخلفية
+  const handoff = (useLocation().state ?? null) as {
+    amount?: string;
+    methodId?: string;
+    methodCode?: string;
+    packagePlanId?: string;
+    packageLabel?: string;
+  } | null;
 
   const [methods, setMethods] = useState<PayMethod[] | null>(null);
   const [choices, setChoices] = useState<string[]>([]);
@@ -100,7 +111,13 @@ export function PayRequestT2Screen() {
         setMethods(body.methods.filter((row) => row.kind !== "purchase_code"));
         setChoices(body.topup_choices ?? []);
         setPaused(body.paused ?? []);
-        setMethodId((current) => current || body.methods.find((row) => row.kind !== "purchase_code")?.id || "");
+        setMethodId(
+          (current) =>
+            current ||
+            (handoff?.methodCode ? body.methods.find((row) => row.code === handoff.methodCode)?.id : undefined) ||
+            body.methods.find((row) => row.kind !== "purchase_code")?.id ||
+            "",
+        );
       })
       .catch((caught: unknown) => {
         setMethods([]);
@@ -219,6 +236,7 @@ export function PayRequestT2Screen() {
           receipt,
           transferDate: isBaridi ? transferDate : undefined,
           clientId: isBaridi ? clientId : undefined,
+          packagePlanId: method.code === CLIQ_CODE ? handoff?.packagePlanId : undefined,
         },
         { onProgress: setProgress },
       );
@@ -339,9 +357,16 @@ export function PayRequestT2Screen() {
             </div>
           ) : method && !method.gateway ? (
             <section className="t2-m-card t2-m-gap t2-pr-dest" aria-label={tr("إلى أين تدفع")}>
+              {method.code === CLIQ_CODE && handoff?.packagePlanId && handoff.packageLabel ? (
+                <p className="t2-pr-instructions">
+                  {tr("تُفعَّل {0} تلقائيّاً حين تُعتمد الدفعة — وما زاد على ثمنها يبقى في محفظتك.", { 0: handoff.packageLabel })}
+                </p>
+              ) : null}
               {method.account_number ? (
                 <div className="t2-pr-line">
-                  <span className="t2-m-label">{method.kind === "phone_number" ? tr("رقم الهاتف") : tr("رقم الحساب")}</span>
+                  <span className="t2-m-label">
+                    {method.code === CLIQ_CODE ? tr("معرّف كليك") : method.kind === "phone_number" ? tr("رقم الهاتف") : tr("رقم الحساب")}
+                  </span>
                   <span className="t2-pr-value">
                     <span dir="ltr" className="t2-pr-number">
                       {method.account_number}
@@ -354,7 +379,7 @@ export function PayRequestT2Screen() {
               ) : null}
               {method.account_holder ? (
                 <div className="t2-pr-line">
-                  <span className="t2-m-label">{tr("باسم")}</span>
+                  <span className="t2-m-label">{method.code === CLIQ_CODE ? tr("اسم المستلم") : tr("باسم")}</span>
                   <span className="t2-pr-text">{method.account_holder}</span>
                 </div>
               ) : null}

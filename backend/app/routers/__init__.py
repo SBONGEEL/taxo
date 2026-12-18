@@ -114,6 +114,8 @@ from app.routers import (
     admin_whop,
     admin_payment_requests,
     admin_transfers,
+    admin_cliq_pay,
+    admin_finance_home,
     payment_requests,
     admin_taxo_cards,
     admin_cross_transfer,
@@ -239,6 +241,10 @@ api_router.include_router(admin_whop.router)
 api_router.include_router(admin_payment_protection.router)
 # **مراجعةُ تحويلات BaridiMob** (SPEC §٨٢-ب)
 api_router.include_router(admin_transfers.router)
+# **دفعاتُ كليك في الأردن بمراجعةٍ يدويّة** (أمرُ المالك ١٨/١٢)
+api_router.include_router(admin_cliq_pay.router)
+# **بطاقةُ المال في الرئيسية وزرُّ «المالية»** (إضافةُ المالك ١٨/١٢) — قراءةٌ لمن له صلاحيّةٌ ماليّة
+api_router.include_router(admin_finance_home.router)
 api_router.include_router(payment_requests.router)
 # **بطاقاتُ شحن TAXO** (SPEC §٧٣-هـ المرحلة ٢) — إدارتُها في اللوحة، واستعمالُها للراكب والكبتن
 api_router.include_router(admin_taxo_cards.router)

@@ -53,6 +53,11 @@ async def require_owner_for(session, provider: PayMethod, actor: User) -> None:
 
     if provider.code == CODE and provider.country_code is COUNTRY and not await acts_as_owner(session, actor):
         raise PermissionDenied("حسابُ BaridiMob يضبطه المالكُ وحدَه")
+    # **وكليك الأردن كذلك** (أمرُ المالك ١٨/١٢): معرّفُه واسمُ مستلمه وتشغيلُه من بطاقة المالك وحدَها
+    from app.services import cliq_pay
+
+    if provider.code == cliq_pay.CODE and provider.country_code is cliq_pay.COUNTRY and not await acts_as_owner(session, actor):
+        raise PermissionDenied("معرّفُ كليك يضبطه المالكُ وحدَه")
 
 
 def normalize_rip(value: str | None) -> str:

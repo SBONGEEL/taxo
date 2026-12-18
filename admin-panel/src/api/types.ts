@@ -1040,6 +1040,8 @@ export interface PaymentSetting {
   rider_unpaid_rulings_cash_off: number;
   rider_unpaid_rulings_window_days: number;
   dispute_window_hours: number;
+  /** **«طلبٌ بلا معالجةٍ مدّةً طويلة»** (إضافةُ المالك ١٨/١٢، ١) — بعد كم ساعةً يُنبَّه المشرفون الماليّون، ١–١٦٨ */
+  finance_stale_hours: number;
   /** **التقريب** (SPEC §٧٠-ج/٢) — مفتاحُه ووحدتُه واتجاهُه، **ولحظةُ آخرِ إشعال** تختمها الخلفيةُ حين ينقلب المفتاح
    *  (`null`: لم يُشعَل قطّ). **والوحدةُ مالٌ بثلاث خانات** (`"0.500"`)، أكبرُ من صفرٍ ولا تتجاوز عشرة. */
   rounding_enabled: boolean;
@@ -4862,6 +4864,8 @@ export interface RiderPerks {
   free_cancel_seconds: number | null;
   premium_after_rides: number | null;
   premium_priority: boolean;
+  /** **«الحدُّ الأدنى لأجرة الرحلة لتطبيق العروض»** (قرارُ المالك ١٨/١٢) — فارغٌ = بلا حدّ */
+  offers_min_fare: string | null;
 }
 
 export interface PartnerCoupon {
@@ -5458,4 +5462,91 @@ export interface CaptainInvitesRow {
   invited: number;
   qualified: number;
   days: number;
+}
+
+// ------------------------------------------------------------ الدفعُ بكليك في الأردن (أمرُ المالك ١٨/١٢)
+
+/** **دفعةُ كليك في الطابور** — ومن صاحبها اسمُه الأوّلُ وهاتفٌ مقنَّعٌ لا غير. */
+export interface CliqPayment {
+  id: string;
+  public_ref: string;
+  currency: Currency;
+  purpose: PaymentRequestPurpose;
+  /** «شحن محفظة» · «اشتراك» · «باقة كيلومترات» — بكلمات المراجع */
+  purpose_label: string;
+  owner_type: "rider" | "driver";
+  amount: string;
+  credited_amount: string | null;
+  status: PaymentRequestStatus;
+  reference: string | null;
+  created_at: string;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
+  rejection_reason: string | null;
+  outcome_note: string | null;
+  invoice_number: string | null;
+  has_receipt: boolean;
+  receipt_content_type: string | null;
+  first_name: string;
+  masked_phone: string;
+  /** **دفعتي أنا** — فلا يُرسم زرُّ اعتمادٍ سيُردّ */
+  mine: boolean;
+}
+
+/** **بطاقةُ المالك** — المعرّفُ واسمُ المستلم يكتبهما المالكُ بنفسه. */
+export interface CliqSettings {
+  exists: boolean;
+  configured: boolean;
+  enabled: boolean;
+  alias: string | null;
+  recipient: string | null;
+  min_amount: string | null;
+  max_amount: string | null;
+  currency: Currency;
+}
+
+// ------------------------------------------------------------ المالُ في الرئيسيّة (إضافةُ المالك ١٨/١٢)
+
+export interface FinanceTally {
+  count: number;
+  total: string;
+}
+
+export interface FinanceCountryBoard {
+  country_code: CountryCode;
+  currency: Currency;
+  pending_payments: FinanceTally;
+  pending_cliq: number;
+  pending_withdrawals: FinanceTally;
+  pending_subscriptions: FinanceTally;
+  approved_today: FinanceTally;
+}
+
+export interface FinanceApproved {
+  id: string;
+  country_code: CountryCode;
+  currency: Currency;
+  amount: string;
+  method: string;
+  purpose: string;
+  name: string;
+  at: string;
+}
+
+export interface FinanceHome {
+  pending_total: number;
+  countries: FinanceCountryBoard[];
+  recent: FinanceApproved[];
+}
+
+/** **طلبٌ ماليٌّ معلّق** — `type`: cliq · transfer · payment_request · withdrawal · topup_request · claim */
+export interface FinanceWaiting {
+  type: string;
+  id: string;
+  country_code: CountryCode;
+  currency: Currency;
+  amount: string;
+  label: string;
+  name: string;
+  at: string;
 }

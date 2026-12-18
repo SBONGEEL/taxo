@@ -36,6 +36,7 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { MoneyField } from "@/components/ui/Inputs";
 import { useCountry } from "@/lib/country";
 import { useActsAsOwner } from "@/lib/permissions";
 import { currencyOf, money, moment } from "@/lib/format";
@@ -344,7 +345,7 @@ function AlignCard({ onError, onDone }: { onError: (message: string) => void; on
 export function RiderOffersSection({ onError, isAdmin }: { onError: (message: string) => void; isAdmin: boolean }) {
   const { country } = useCountry();
   const [perks, setPerks] = useState<RiderPerks | null>(null);
-  const [perkForm, setPerkForm] = useState({ cancel: "", premium: "" });
+  const [perkForm, setPerkForm] = useState({ cancel: "", premium: "", minFare: "" });
   const [coupons, setCoupons] = useState<PartnerCoupon[]>([]);
   const [coupon, setCoupon] = useState({ shop: "", area: "", title: "", details: "", code: "", until: "" });
   const [lookup, setLookup] = useState({ driver: "", month: thisMonth() });
@@ -357,6 +358,7 @@ export function RiderOffersSection({ onError, isAdmin }: { onError: (message: st
     setPerkForm({
       cancel: row.free_cancel_seconds === null ? "" : String(row.free_cancel_seconds),
       premium: row.premium_after_rides === null ? "" : String(row.premium_after_rides),
+      minFare: row.offers_min_fare ?? "",
     });
   };
   const load = useCallback(() => {
@@ -372,6 +374,8 @@ export function RiderOffersSection({ onError, isAdmin }: { onError: (message: st
     else clear.push("free_cancel_seconds");
     if (perkForm.premium) payload.premium_after_rides = Number(perkForm.premium);
     else clear.push("premium_after_rides");
+    if (perkForm.minFare.trim()) payload.offers_min_fare = perkForm.minFare.trim();
+    else clear.push("offers_min_fare");
     payload.clear = clear;
     setBusy(true);
     updateRiderPerks(country, payload)
@@ -415,6 +419,14 @@ export function RiderOffersSection({ onError, isAdmin }: { onError: (message: st
               disabled={!isAdmin} onChange={(e) => setPerkForm({ ...perkForm, cancel: numeric(e.target.value) })} />
             <Field name="rp_premium" label="«راكب مميّز» بعد (رحلات)" dir="ltr" inputMode="numeric" value={perkForm.premium}
               disabled={!isAdmin} onChange={(e) => setPerkForm({ ...perkForm, premium: numeric(e.target.value) })} />
+            {/* **قرارُ المالك ١٨/١٢**: لا خصمَ ولا عرضَ على رحلةٍ أجرتُها قبل الخصم بهذا المبلغ أو أقلّ — فارغٌ = بلا حدّ */}
+            <div className="col-span-2">
+              <MoneyField name="rp_offers_min_fare" label="الحد الأدنى لأجرة الرحلة لتطبيق العروض" value={perkForm.minFare}
+                currency={currency} disabled={!isAdmin} onChange={(value) => setPerkForm({ ...perkForm, minFare: value })} />
+              <p className="mt-4 text-11 leading-snug text-muted">
+                لا يُطبَّق أيُّ عرضٍ أو رمزِ خصمٍ على رحلةٍ أجرتُها قبل الخصم بهذا المبلغ أو أقلّ، ولا يُستهلك ويبقى للراكب. فارغٌ = بلا حدّ.
+              </p>
+            </div>
           </div>
           {isAdmin ? (
             <div className="mt-10 flex flex-wrap gap-8">

@@ -19,3 +19,36 @@ export function usePromoCodes(): boolean {
   const { user } = useSession();
   return useFeature(user?.country_code, "promo_codes_enabled");
 }
+
+/** **رمزٌ كُتب في «عروضي» لمشوارٍ قادم** (أمرُ المالك ١٨/١٢: «إدخالُ رمز خصمٍ بشكلٍ سهلٍ وواضح»).
+ *
+ * **لا يُتحقَّق منه هناك**: الخصمُ يُحسب على أجرة مشوار، ولا مشوارَ بعد — فيُحفظ هنا ويُطبَّق في تأكيد الطلب أوّلَ ما يصل التقدير
+ * (`useConfirmRide`)، **بتحقّق الخلفية نفسِه**، وما ترفضه يظهر في حقل الرمز بنصّ رفضه. **و`sessionStorage`**: نيّةُ جلسةٍ لا تفاجئ
+ * صاحبَها بعد أسبوع. */
+const PENDING_KEY = "taxo.pendingPromo";
+
+export function savePendingPromo(code: string): void {
+  try {
+    sessionStorage.setItem(PENDING_KEY, code.trim().toUpperCase());
+  } catch {
+    /* تخزينٌ ممنوع ⇒ يُكتب الرمزُ في التأكيد كما كان */
+  }
+}
+
+export function takePendingPromo(): string | null {
+  try {
+    const code = sessionStorage.getItem(PENDING_KEY);
+    sessionStorage.removeItem(PENDING_KEY);
+    return code && code.trim() ? code : null;
+  } catch {
+    return null;
+  }
+}
+
+export function peekPendingPromo(): string | null {
+  try {
+    return sessionStorage.getItem(PENDING_KEY);
+  } catch {
+    return null;
+  }
+}

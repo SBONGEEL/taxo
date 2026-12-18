@@ -724,10 +724,19 @@ async def request_ride(
         await rider_packages.attach_to_ride(session, ride=ride, rider=rider)
     session.add(ride)
 
+    # **حدُّ أجرة العروض** (قرارُ المالك ١٨/١٢، `services/offer_floor.py`): رحلةٌ أجرتُها قبل الخصم عند الحدّ أو تحته **لا يُجمَّد
+    # عليها رمزٌ ولا عرضٌ آليٌّ ولا هديةُ ترحيب** — فلا تُعدّ استعمالاً ولا تستهلك استحقاقاً، ويبقى العرضُ لرحلةٍ مؤهَّلة. **ولا يُفشل
+    # الطلبَ**: الراكبُ قرأ في المعاينة أن الرمزَ لا ينطبق، والرحلةُ تمضي بأجرتها كاملة
+    from app.services import offer_floor
+
+    offers_allowed = await offer_floor.ride_qualifies(session, ride.country_code, ride.estimated_fare)
+
     # **الكوبونُ يُجمَّد قبل الـflush** (12-ز): الرمزُ يُتحقق منه تحت قفل صفّه،
     # فطلبان متزامنان بنفس الرمز لا يتجاوزان حدَّ المستخدم ولا الميزانية. ولا
     # مبلغَ يُكتب — الأجرةُ النهائية لا تُعرف قبل الإنهاء (القسم 6.6)
-    if promo_code:
+    if not offers_allowed:
+        pass
+    elif promo_code:
         from app.services import promo as promo_service
 
         await promo_service.apply_to_ride(
@@ -748,7 +757,7 @@ async def request_ride(
             await rider_offers.auto_apply(session, ride=ride, rider=rider)
     # **عروضُ لوحة العروض** (أمرُ المالك ١٢/١٢): خصمٌ واحدٌ والأكبرُ إن انطبق اثنان — ولو كان الآخرُ رمزاً كتبه الراكب. ولا على
     # رحلة «تفاوض» ولا رحلة باقة، ولا تُفشل الطلب
-    if negotiation_offer is None and not use_package:
+    if negotiation_offer is None and not use_package and offers_allowed:
         from app.services import offer_apply
 
         await offer_apply.auto_apply(session, ride=ride, rider=rider)

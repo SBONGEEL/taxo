@@ -443,6 +443,8 @@ export interface RideEstimate {
   /** **الأجرةُ المسعَّرةُ بدقّتها** (`0.001`) — **تُرسل وحدَها إلى معاينة القسيمة** (`validatePromo`): الخصمُ على الدقيقة ثمّ
    *  يُقرَّب الباقي مرّةً (§٧٠-أ/١٠). ومن يرسل المقرَّبَ بدلها يرى خصماً على غير ما سيُحسب. **ولا تُعرض** — المعروضُ مقرَّب. */
   priced_fare: string;
+  /** **«العرضُ لا ينطبق على هذا المشوار»** (قرارُ المالك ١٨/١٢) — أجرةٌ قبل الخصم عند حدِّ العروض أو تحته؛ `null` غيرُ ذلك */
+  offer_floor_note?: string | null;
   minimum_fare_applied: boolean;
   /** سعرُ المشاركة **محسوباً في الخلفية** (12-ي): الخصمُ والأجرةُ بعده.
    *
@@ -1774,12 +1776,24 @@ export interface DestinationChange {
 
 // ------------------------------------------------------------ §١١٤ — نقاطُ الالتزام وحملةُ الإطلاق وعروضُ الركّاب
 
+/** **ما أضافته «عروضي» الجديدة** (أمرُ المالك ١٨/١٢) — قراءةٌ لا شرط */
+export interface RiderOfferExtra {
+  /** «يُطبَّق على الرحلات التي تزيد أجرتها على 2 دينار» — `null` بلا حدّ */
+  min_fare_terms?: string | null;
+  state?: "available" | "upcoming" | "used" | "ended";
+  starts_at?: string | null;
+  /** رمزٌ يُنسخ (رمزُ الصفحة) */
+  code?: string | null;
+  /** تقدّمُ الراكب — الأختامُ وأوّلُ مشوارين */
+  progress?: { done: number; need: number } | null;
+}
+
 export interface MyRiderOffers {
   premium: boolean;
   premium_after_rides: number | null;
   completed_rides: number;
   free_cancel_seconds: number | null;
-  offers: {
+  offers: ({
     kind: string;
     label: string;
     discount_type: string;
@@ -1793,7 +1807,9 @@ export interface MyRiderOffers {
     /** «الخصم يُطبَّق عند قبول كابتنٍ مشارك» — لا وعدَ قبل القبول */
     on_accept?: boolean;
     badge?: boolean;
-  }[];
+  } & RiderOfferExtra)[];
+  /** **القادمُ والمستعملُ والمنتهي** («عروضي»، أمرُ المالك ١٨/١٢) — منفصلةً عن `offers` */
+  later?: MyRiderOffers["offers"];
   women_service?: "off" | "soon" | "on";
   women_interest_open?: boolean;
   women_interest_registered?: boolean;

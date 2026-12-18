@@ -242,8 +242,11 @@ async def estimate_ride(
         if not payload.hourly_hours and not payload.is_parcel and quote.route is not None
         else None
     )
+    from app.services import offer_floor
+
     return RideEstimateOut(
         **locked,
+        offer_floor_note=await offer_floor.estimate_note(session, quote.country_code, quote.fare),
         package=package_quote.as_json() if package_quote is not None else None,
         share_discount=shared[0] if shared else None,
         share_fare=shared[1] if shared else None,

@@ -42,7 +42,15 @@ from app.schemas.payment_request import (
     PaymentMethodOut,
     PaymentMethodsOut,
 )
-from app.services import cancellation, gateway_health, payment_breaker, payment_gateways, payment_requests, settings_service
+from app.services import (
+    cancellation,
+    cliq_pay,
+    gateway_health,
+    payment_breaker,
+    payment_gateways,
+    payment_requests,
+    settings_service,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -169,7 +177,11 @@ async def list_methods(
         if provider.integration in payment_gateways.OWN_SWITCH
         and await payment_requests.own_switch_on(session, user.country_code, provider.integration, provider.code, purpose)
     }
-    if not general and not own:
+    # **كليك الأردن بمفتاحه هو** (أمرُ المالك ١٨/١٢) — يُعرض ما دام صفُّه مشتعلاً مكتملاً، أيّاً كان مفتاحُ النظام العامّ
+    cliq_ids = {
+        provider.id for provider in providers if cliq_pay.is_cliq(provider) and cliq_pay.is_configured(provider)
+    }
+    if not general and not own and not cliq_ids:
         await payment_requests.require_enabled(session, user.country_code)
     shown: list[PaymentMethodOut] = []
     is_driver = user.has_role(UserRole.DRIVER)
@@ -180,6 +192,9 @@ async def list_methods(
             continue
         if provider.integration in payment_gateways.OWN_SWITCH:
             if provider.id not in own:
+                continue
+        elif cliq_pay.is_cliq(provider):
+            if provider.id not in cliq_ids:
                 continue
         elif not general:
             continue
@@ -209,7 +224,7 @@ async def list_methods(
         shown.append(
             method_out(provider, test_mode=test_mode, shares_payer=shares_payer, down=down, gateway=gateway)
         )
-    if not general and not shown:
+    if not general and not shown and not cliq_ids:
         # **مفتاحُ البطاقة مشتعلٌ ولا عقدَ بعد** — كما كان: النظامُ مطفأٌ في السوق، ولا طريقةَ تُعرض
         await payment_requests.require_enabled(session, user.country_code)
     return PaymentMethodsOut(
@@ -248,6 +263,7 @@ async def create_request(
     receipt: Annotated[UploadFile | None, File(description="صورةُ الإيصال أو PDF")] = None,
     transfer_date: Annotated[date | None, Form()] = None,
     client_id: Annotated[uuid.UUID | None, Form(description="معرّفُ الطلب من التطبيق — منه مرجعُ TAXO قبل التحويل")] = None,
+    package_plan_id: Annotated[uuid.UUID | None, Form(description="باقةُ كيلومتراتٍ تُشترى بهذا الشحن عند الاعتماد (كليك)")] = None,
 ) -> MyPaymentRequestOut:
     """**طلبٌ بعد الدفع** — معلَّقٌ حتى يعتمده موظّفٌ ماليّ؛ **والإيصالُ إجباريٌّ في التحويلات** (§٧٣-هـ/٢).
 
@@ -282,6 +298,7 @@ async def create_request(
             receipt_sha256=digest,
             declared=wallet,
             transfer_date=transfer_date,
+            package_plan_id=package_plan_id,
         )
         await session.commit()
     except BaseException:

@@ -30,6 +30,7 @@ import type { DriverQuality, QualitySetting } from "@/api/types";
 import type { AdminTicketDetail, AdminTicketPage, TicketStats } from "@/api/types";
 import type { CardPayLimits, CardPayLive, CardPayOverview, WhopLive, WhopMethod, WhopOverview } from "@/api/types";
 import type { MapSuggestion, RoadReportRow } from "@/api/types";
+import type { CliqPayment, CliqSettings, FinanceHome, FinanceWaiting } from "@/api/types";
 import type { AmbassadorRevoked, GiftRow, SubscriptionPreview } from "@/api/types";
 import type { CrossLimit, FxRate } from "@/api/types";
 import type {
@@ -917,6 +918,7 @@ export const updatePaymentSettings = (
     rider_unpaid_rulings_cash_off?: number;
     rider_unpaid_rulings_window_days?: number;
     dispute_window_hours?: number;
+    finance_stale_hours?: number;
     /** **التقريب** (SPEC §٧٠-ج/٢) — والإشعالُ تختم الخلفيةُ لحظتَه (`rounding_enabled_at`) وتدقّقه قبلاً وبعداً */
     rounding_enabled?: boolean;
     rounding_unit?: string;
@@ -3905,3 +3907,37 @@ export const addAccountsExpense = (
   country: CountryCode,
   expense: { spent_on: string; category: string; amount: string; note: string | null },
 ) => api.post<{ id: string; amount: string }>(`/admin/accounts/expenses/${country}`, expense);
+
+// ------------------------------------------------------------ الدفعُ بكليك في الأردن (أمرُ المالك ١٨/١٢)
+
+/** **الطابور** — الأقدمُ أوّلاً؛ للموظّف الماليّ */
+export const listCliqPayments = (params: { status?: PaymentRequestStatus; all?: boolean }) =>
+  api.get<CliqPayment[]>("/admin/cliq", { query: params });
+
+/** **الإيصالُ للموظّف الماليّ وحدَه** — من `blob:` بالجلسة، لا رابطَ عامّاً */
+export const cliqReceiptBlob = (id: string) => protectedBlob(`/admin/cliq/${id}/receipt`, "تعذّر فتح الإيصال");
+
+/** **الاعتمادُ بمبلغ كشف الحساب** — فارغاً «بمبلغه كما ادّعى» */
+export const approveCliqPayment = (id: string, credited: string) =>
+  api.post<CliqPayment>(`/admin/cliq/${id}/approve`, { credited_amount: credited.trim() === "" ? null : credited.trim() });
+
+export const rejectCliqPayment = (id: string, reason: string) => api.post<CliqPayment>(`/admin/cliq/${id}/reject`, { reason });
+
+/** **بطاقةُ المالك** — والخادمُ يردّ غيرَه */
+export const getCliqSettings = () => api.get<CliqSettings>("/admin/cliq/settings");
+
+export const saveCliqSettings = (body: {
+  alias: string | null;
+  recipient: string | null;
+  min_amount: string | null;
+  max_amount: string | null;
+  enabled: boolean;
+}) => api.put<CliqSettings>("/admin/cliq/settings", body);
+
+// ------------------------------------------------------------ المالُ في الرئيسيّة (إضافةُ المالك ١٨/١٢)
+
+/** **بطاقةُ المال** — لمن له صلاحيّةٌ ماليّة؛ والخادمُ يردّ غيرَه ٤٠٣ */
+export const getFinanceHome = () => api.get<FinanceHome>("/admin/finance-home");
+
+/** **الطلباتُ الماليّةُ المعلّقة بالأقدم** — زرُّ «المالية» */
+export const getFinanceQueue = () => api.get<FinanceWaiting[]>("/admin/finance-home/queue");

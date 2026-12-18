@@ -80,7 +80,11 @@ async def _eligible(session: AsyncSession, offer: Offer, ride: Ride, rider: User
     key = offer.key
     now = _now()
     if key == board.FIRST_TWO:
-        return await _completed(session, rider.id) < 2
+        # **رحلةٌ تحت حدِّ العروض لا تأكل «أوّل المشاوير»** (قرارُ المالك ١٨/١٢) — `offer_floor.first_rides_done`
+        from app.services import offer_floor
+
+        floor = await offer_floor.floor_for(session, ride.country_code)
+        return await offer_floor.first_rides_done(session, rider.id, floor) < 2
     if key == board.QUIET_HOURS:
         return board.in_window(offer, now)
     if key == board.STAMP_CARD:

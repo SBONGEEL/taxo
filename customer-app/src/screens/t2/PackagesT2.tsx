@@ -53,7 +53,7 @@ const ENTRY_LABEL: Record<KmEntryKind, string | undefined> = {
 };
 
 type Stage = { kind: "list" } | { kind: "checkout"; planId: string } | { kind: "success"; planId: string };
-type Method = "wallet" | "bank" | "cash" | "card";
+type Method = "wallet" | "bank" | "cash" | "card" | "cliq";
 
 export function PackagesT2() {
   const goBack = useGoBack("/wallet");
@@ -94,6 +94,9 @@ export function PackagesT2() {
     [data, stage],
   );
   const fixedPrice = data?.surge_mode === "exempt";
+  // **كليك الأردن اليدويّ** مشتعلاً يُخفي باب كليك القديم (أمرُ المالك ١٨/١٢) — طريقٌ واحدٌ لكليك لا اثنان
+  const cliqPay = country?.features.cliq_pay_enabled === true;
+  const oldCliq = Boolean(country?.features.cliq_enabled) && !cliqPay;
 
   const openCheckout = (planId: string) => {
     payKey.current = newIdempotencyKey("package");
@@ -301,12 +304,20 @@ export function PackagesT2() {
             {(
               [
                 { key: "wallet", icon: "account_balance_wallet", title: tr("محفظة TAXO"), hint: tr("رصيدُك {0}", { 0: `${formatAmount(data.wallet_balance, currency)} ${currencyLabel(currency)}` }), on: true },
+                // **كليك الأردن اليدويّ** (أمرُ المالك ١٨/١٢) — تحويلٌ بثمن الباقة، وتُفعَّل حين يعتمده موظّفٌ ماليّ؛ ومشتعلاً يغني عن كليك القديم
+                {
+                  key: "cliq",
+                  icon: "smartphone",
+                  title: tr("كليك"),
+                  hint: tr("تحوّل ثمنَ الباقة وتُفعَّل بعد مراجعة الدفعة"),
+                  on: cliqPay,
+                },
                 {
                   key: "bank",
                   icon: "credit_card",
-                  title: country?.features.cliq_enabled && country?.features.card_enabled ? tr("كليك أو بطاقة بنكيّة") : country?.features.card_enabled ? tr("بطاقة بنكيّة") : tr("كليك"),
+                  title: oldCliq && country?.features.card_enabled ? tr("كليك أو بطاقة بنكيّة") : country?.features.card_enabled ? tr("بطاقة بنكيّة") : tr("كليك"),
                   hint: tr("تشحن محفظتك بالمبلغ ثمّ تفعّل الباقة"),
-                  on: Boolean(country?.features.card_enabled || country?.features.cliq_enabled),
+                  on: Boolean(country?.features.card_enabled || oldCliq),
                 },
                 { key: "cash", icon: "storefront", title: tr("نقداً عند وكيلٍ أو مكتب TAXO"), hint: tr("الموظّفُ يقبض ويفعّل الباقةَ لك"), on: true },
                 { key: "card", icon: "confirmation_number", title: tr("بطاقة شحن TAXO"), hint: tr("اشحن محفظتك برمز البطاقة ثمّ فعّل الباقة"), on: Boolean(country?.features.taxo_cards_enabled) },
@@ -372,6 +383,23 @@ export function PackagesT2() {
               onClick={() => navigate("/wallet/topup", { state: { amount: Number(plan.shortfall) > 0 ? plan.shortfall : plan.price_to_pay } })}
             >
               {tr("اشحن المحفظة ثمّ فعّل الباقة")}
+            </button>
+          ) : method === "cliq" ? (
+            <button
+              type="button"
+              className="pk-btn pk-btn-accent pk-cta"
+              onClick={() =>
+                navigate("/wallet/pay", {
+                  state: {
+                    methodCode: "cliq",
+                    amount: plan.price_to_pay,
+                    packagePlanId: plan.id,
+                    packageLabel: tr("باقة {0} كم", { 0: km(plan.km) }),
+                  },
+                })
+              }
+            >
+              {tr("ادفع {0} بكليك", { 0: `${formatAmount(plan.price_to_pay, currency)} ${currencyLabel(currency)}` })}
             </button>
           ) : method === "card" ? (
             <button type="button" className="pk-btn pk-btn-accent pk-cta" onClick={() => navigate("/wallet/card")}>

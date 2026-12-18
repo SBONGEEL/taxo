@@ -74,6 +74,16 @@ class PromoInvalid(AppError):
     message = "رمز الخصم غير صالح"
 
 
+class PromoBelowMinFare(AppError):
+    """**الرحلةُ عند حدِّ أجرة العروض أو تحته** (قرارُ المالك ١٨/١٢) — الرمزُ لا ينطبق عليها، **ولا يُستهلك**، ويبقى لرحلةٍ أطول.
+
+    ٤٢٢ لا ٤٠٤: الرمزُ ليس خاطئاً — والنصُّ يقول الشرطَ بمبلغه («يُطبَّق على الرحلات التي تزيد أجرتها على 2 دينار»)."""
+
+    status_code = 422
+    code = "promo_below_min_fare"
+    message = "العرض لا ينطبق على هذه الرحلة"
+
+
 class PromoExhausted(AppError):
     """نفدت ميزانيةُ الحملة أو حدُّ استعمالها.
 
@@ -247,6 +257,13 @@ async def preview(
     promo = await find(session, code, country)
     if promo is None:
         raise PromoInvalid()
+
+    # **حدُّ أجرة العروض** (قرارُ المالك ١٨/١٢) — الرمزُ صحيحٌ لكنه لا ينطبق على هذه الرحلة، ويُقال الشرطُ بمبلغه؛ ولا يُستهلك شيء
+    from app.services import offer_floor
+
+    floor = await offer_floor.floor_for(session, country)
+    if not offer_floor.qualifies(fare, floor):
+        raise PromoBelowMinFare(offer_floor.below_text(floor, country))
 
     await _check_limits(session, promo, rider, fare=fare)
     return promo, discount_for(

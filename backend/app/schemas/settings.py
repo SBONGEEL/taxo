@@ -294,6 +294,8 @@ class PaymentSettingOut(BaseModel):
     cash_auto_confirm_hours: int
     cash_auto_confirm_max_amount: Decimal
     cliq_reference_minutes: int
+    #: **تنبيهُ الطلب الماليّ المتروك بالساعات** (إضافةُ المالك ١٨/١٢)
+    finance_stale_hours: int = 6
     driver_unconfirmed_block_count: int
     driver_unconfirmed_block_hours: int
     rider_unconfirmed_block_minutes: int
@@ -339,6 +341,7 @@ class PaymentSettingUpdate(BaseModel):
     cash_auto_confirm_hours: int | None = Field(default=None, ge=1, le=168)
     cash_auto_confirm_max_amount: Decimal | None = Field(default=None, gt=0, le=1000)
     cliq_reference_minutes: int | None = Field(default=None, ge=1, le=1440)
+    finance_stale_hours: int | None = Field(default=None, ge=1, le=168)
     driver_unconfirmed_block_count: int | None = Field(default=None, ge=1, le=50)
     driver_unconfirmed_block_hours: int | None = Field(default=None, ge=1, le=168)
     rider_unconfirmed_block_minutes: int | None = Field(default=None, ge=1, le=10080)

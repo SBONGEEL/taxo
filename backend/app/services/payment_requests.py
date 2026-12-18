@@ -191,11 +191,16 @@ async def require_enabled(
 
     **إلا وسيطاً بمفتاحه الخاصّ** (`own_switch_on`): يُفتح بمفتاحه وحدَه ولو كان النظامُ العامُّ مطفأً — **وطرقُ السوق الأخرى لا تُفتح
     به**: كليك والتحويلاتُ في الأردن تبقى كما كانت."""
-    from app.services import payment_gateways
+    from app.services import cliq_pay, payment_gateways
 
     if integration in payment_gateways.OWN_SWITCH:
         if not await own_switch_on(session, country, integration, code, purpose):
             raise FeatureDisabled("الدفعُ بالبطاقة المصرفية غيرُ متاحٍ في بلدك الآن")
+        return
+    # **كليك الأردن بمفتاحه هو** (أمرُ المالك ١٨/١٢): مفتاحُ بطاقة المالك على صفِّ الطريقة (`enabled`) — لا مفتاحُ النظام العامّ
+    if integration is None and code == cliq_pay.CODE and CountryCode(country) is cliq_pay.COUNTRY:
+        if not await cliq_pay.is_live(session, country):
+            raise FeatureDisabled("الدفعُ بكليك غيرُ متاحٍ الآن")
         return
     if not await is_enabled(session, country):
         raise FeatureDisabled("الدفعُ بهذه الطرق غيرُ متاحٍ في بلدك الآن")
@@ -516,6 +521,7 @@ async def create(
     receipt_sha256: str | None,
     declared: WalletOwnerType | None = None,
     transfer_date: date | None = None,
+    package_plan_id: uuid.UUID | None = None,
 ) -> PaymentRequest:
     """**طلبٌ يفتحه صاحبُه** بعد أن يدفع — معلَّقاً حتى يعتمده موظّفٌ ماليّ.
 
@@ -546,6 +552,24 @@ async def create(
     elif not requires_receipt(provider):
         transfer_date = None
 
+    # **باقةٌ تُشترى بدفعة كليك** (أمرُ المالك ١٨/١٢، ٣) — شحنٌ لمحفظة الراكب ثمّ شراءٌ منها عند الاعتماد؛ **والمبلغُ لا يقلّ عن ثمنها
+    # الآن** (الخلفيةُ تحسبه، `rider_packages.sale_price`) — وما زاد يبقى في المحفظة
+    from app.services import cliq_pay
+
+    if package_plan_id is not None:
+        if not cliq_pay.is_cliq(provider):
+            raise InvalidInput("الباقةُ تُشترى بهذه الطريقة من المحفظة", field="package_plan_id")
+        if purpose is not PaymentRequestPurpose.WALLET_TOPUP or owner_type is not WalletOwnerType.RIDER:
+            raise InvalidInput("الباقاتُ للركّاب", field="package_plan_id")
+        from app.services import rider_packages
+
+        plan = await rider_packages._plan_for_sale(session, package_plan_id, owner)
+        price = rider_packages.sale_price(plan, _now())
+        if amount < price:
+            raise InvalidInput(
+                f"المبلغُ أقلُّ من ثمن الباقة ({amount_text(price, currency_for_country(owner.country_code))})", field="amount"
+            )
+
     request = PaymentRequest(
         id=request_id,
         user_id=owner.id,
@@ -564,6 +588,7 @@ async def create(
         receipt_content_type=receipt_content_type,
         receipt_sha256=receipt_sha256,
         transfer_date=transfer_date,
+        package_plan_id=package_plan_id,
     )
     try:
         async with session.begin_nested():
@@ -600,6 +625,12 @@ async def approve(
     """
     if request.status is not PaymentRequestStatus.PENDING:
         raise InvalidStatusTransition()
+    from app.services import cliq_pay
+
+    cliq = cliq_pay.is_cliq(request.provider)
+    # **من يعتمد دفعةَ كليك لا يكون صاحبَها** (أمرُ المالك ١٨/١٢)
+    if cliq:
+        cliq_pay.require_not_own(request, actor)
     owner = await session.get(User, request.user_id)
     if owner is None:  # pragma: no cover — مفتاحٌ أجنبيٌّ يمنعه
         raise NotFound("صاحبُ الدفعة غيرُ موجود")
@@ -674,6 +705,23 @@ async def approve(
             # **لا مالَ يضيع**: الشحنُ قائمٌ في المحفظة، والشراءُ وحدَه تراجع — ويُكتب لماذا
             request.outcome_note = f"شُحنت المحفظةُ ولم يُفعَّل الاشتراك: {exc.message}"[:500]
 
+    # **باقةٌ تُشترى من المحفظة بعد الشحن** (كليك الأردن) — بباب الشراء القائم ومفتاحِ عدم تكراره؛ وتعذُّرُها يُبقي المالَ في المحفظة
+    if request.package_plan_id is not None and request.owner_type is WalletOwnerType.RIDER:
+        from app.services import rider_packages
+
+        try:
+            async with session.begin_nested():
+                package = await rider_packages.purchase(
+                    session, rider=owner, plan_id=request.package_plan_id, idempotency_key=f"payreq_pkg:{request.id}"
+                )
+            request.package_id = package.id
+        except AppError as exc:
+            request.outcome_note = f"شُحنت المحفظةُ ولم تُشترَ الباقة: {exc.message}"[:500]
+
+    # **فاتورةٌ برقمٍ متسلسل** لكلِّ دفعة كليك معتمدة
+    if cliq:
+        await cliq_pay.assign_invoice(session, request)
+
     await audit.record(
         session,
         actor=actor,
@@ -691,6 +739,8 @@ async def approve(
             "debt_collected": str(debt_collected),
             "via": "gateway" if actor is None else "staff",
             "test_money": test_money,
+            "invoice_number": request.invoice_number,
+            "package_id": str(request.package_id) if request.package_id else None,
         },
     )
     if actor is not None and provider.integration is None:
@@ -704,6 +754,10 @@ async def reject(
     """**رفضٌ بسببٍ مكتوب** (قرارُ المالك) — يقرؤه صاحبُ الدفعة كما كُتب، ولا مالَ يتحرّك."""
     if request.status is not PaymentRequestStatus.PENDING:
         raise InvalidStatusTransition()
+    from app.services import cliq_pay
+
+    if cliq_pay.is_cliq(request.provider):
+        cliq_pay.require_not_own(request, actor)
     request.status = PaymentRequestStatus.REJECTED
     request.rejection_reason = written_reason(reason, field="reason")
     request.reviewed_by = actor.id if actor is not None else None

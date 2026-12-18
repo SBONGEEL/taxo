@@ -312,6 +312,15 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
         </div>
       ) : null}
 
+      {/* **أجرةٌ عند حدِّ العروض أو تحته** (قرارُ المالك ١٨/١٢) — سطرٌ صغيرٌ هادئٌ من الخلفية (`offer_floor_note`): العرضُ لا يُطبَّق
+          على هذا المشوار، ولا يُستهلك، ويبقى لمشوارٍ قادم. ولا يُرسم حيث لا حدّ */}
+      {c.estimate?.offer_floor_note && !bargaining ? (
+        <p className="t2-floor-note" data-testid="offer-floor-note">
+          <Icon name="help" />
+          <span>{c.estimate.offer_floor_note}</span>
+        </p>
+      ) : null}
+
       {/* **تفصيلُ الكوبون المطبَّق** — مقدارُه كما ردّته الخلفية، وإزالتُه كما كانت (`أزل الكوبون`) */}
       {c.promoEnabled && c.applied && promoOpen ? (
         <div className="t2-promo-detail">

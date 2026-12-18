@@ -770,6 +770,45 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 .ad-home-kpi.bad .ad-home-kpi-value { color: var(--t2-warning); }
 .ad-home-kpi-hint { font-size: 11px; color: var(--t2-muted); }
 
+/* ═══ المالُ في الرئيسيّة (إضافةُ المالك ١٨/١٢؛ اللوحة DRQypoMoxirJ5pSULPsfBx «المال») ═══
+   زرُّ «المالية» البرتقاليّ بشارة العدد — والنصُّ عليه داكنٌ دائماً — وبطاقةُ «المال الآن» وصفوفُ الطلبات بالأقدم */
+.ad-fin-button {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; margin-top: 12px; padding: 12px 16px; box-sizing: border-box;
+  border: 0; border-radius: 22px; background: var(--t2-accent); color: #14161a; font: inherit; text-align: start; cursor: pointer;
+}
+.ad-fin-button:focus-visible { outline: 2px solid var(--t2-text); outline-offset: 2px; }
+.ad-fin-button .t2-icon { flex: none; width: 44px; height: 44px; border-radius: 14px; background: rgba(20, 22, 26, 0.12); display: grid; place-items: center; font-size: 24px; }
+.ad-fin-button-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ad-fin-button-main b { font-size: 19px; line-height: 1.35; }
+.ad-fin-button-main span { font-size: 13px; line-height: 1.4; }
+.ad-fin-badge {
+  flex: none; min-width: 30px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 15px;
+  background: #14161a; color: #fff; font-size: 15px; font-weight: 700; display: grid; place-items: center; font-variant-numeric: tabular-nums;
+}
+.ad-fin-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.ad-fin-recent { margin: 12px 0 0; padding: 0; list-style: none; }
+.ad-fin-recent li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px solid var(--t2-line); font-size: 13px; }
+.ad-fin-recent li:last-child { border-bottom: 0; }
+.ad-fin-recent li > :first-child { flex: 1; min-width: 0; color: var(--t2-text); }
+.ad-fin-recent b { font-variant-numeric: tabular-nums; }
+.ad-fin-queue { margin: 10px 0 0; padding: 0 14px; list-style: none; border: 1px solid var(--t2-line); border-radius: 18px; background: var(--t2-surface); }
+.ad-fin-queue li { border-bottom: 1px solid var(--t2-line); }
+.ad-fin-queue li:last-child { border-bottom: 0; }
+.ad-fin-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; padding: 10px 0;
+  border: 0; background: none; color: var(--t2-text); font: inherit; text-align: start; cursor: pointer;
+}
+.ad-fin-row-main { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ad-fin-row-title { font-weight: 700; font-size: 14px; }
+.ad-fin-row-sub { font-size: 12px; color: var(--t2-muted); }
+.ad-fin-row-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.ad-fin-row-side b { font-variant-numeric: tabular-nums; }
+.ad-fin-age { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--t2-accent-soft, var(--t2-sunken)); color: var(--t2-text); }
+.ad-fin-age.old { color: var(--t2-warning); }
+@media (max-width: 760px) {
+  .ad-fin-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .ad-home-shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 16px; }
 .ad-home-shortcut {
   display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 12px 14px; box-sizing: border-box;
