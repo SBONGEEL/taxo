@@ -205,11 +205,14 @@ async def test_waiting_at_a_stop_is_a_line_and_the_sum_holds(
     assert "stops" in [line["kind"] for line in ride["fare_lines"]]
     stop_id = ride["stops"][0]["id"]
     await client.post(f"/rides/{ride['id']}/stops/{stop_id}/arrive", headers=driver["headers"])
+    await client.post(f"/rides/{ride['id']}/stops/{stop_id}/resume", headers=driver["headers"])
+    # **النافذةُ ١٣ دقيقةً بالضبط بين الختمين** — كان `arrived_at` يُرجَع ١٣ دقيقةً عن «الآن» قبل الاستئناف، فيزيد ما بينه وبين
+    # `resumed_at` بزمن الطلب نفسِه؛ وعلى CI بطيءٍ (١٨/١٢، التشغيل 50285971593) صار ١٠٫٠٠٦ دقيقة مدفوعة ⇐ 1.001. والمبلغُ المتوقَّعُ باقٍ حرفاً.
     async with session_factory() as session:
         row = await session.get(RideStop, stop_id)
-        row.arrived_at = datetime.now(UTC) - timedelta(minutes=13)
+        assert row.resumed_at is not None
+        row.arrived_at = row.resumed_at - timedelta(minutes=13)
         await session.commit()
-    await client.post(f"/rides/{ride['id']}/stops/{stop_id}/resume", headers=driver["headers"])
 
     done = await client.post(f"/rides/{ride['id']}/complete", headers=driver["headers"])
     assert done.status_code == 200, done.text
