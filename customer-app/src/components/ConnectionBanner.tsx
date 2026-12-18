@@ -32,32 +32,48 @@ export function ConnectionBanner() {
         ? tr("الخدمة متوقفة مؤقتاً، نعمل على إصلاحها")
         : tr("اتصالك بالإنترنت ضعيف أو غير مستقر — نعيد المحاولة تلقائياً");
 
+  // **شريطٌ رفيعٌ بسطرٍ واحد لا صندوق** (أمرُ المالك ٢٠٢٦-١٢-١٨: «رسائل الموقع والإشارة: سطر صغير أنيق أو شريط رفيع، لا صندوق
+  // كبير») — كان صندوقاً بسطرين يغطّي رأسَ الرئيسيّة كلَّه على S21. **والنصُّ كاملاً مع النصيحة لقارئ الشاشة** (`aria-label`)
+  const hint = state === "weak" ? tr("جرّب التبديل بين Wi-Fi وبيانات الهاتف") : null;
   return (
     <div
       role="status"
       aria-live="polite"
+      aria-label={hint ? `${text} — ${hint}` : text}
       style={{
         position: "fixed",
-        insetInline: "12px",
-        top: "calc(10px + env(safe-area-inset-top, 0px))",
+        insetInline: "0",
+        top: "calc(6px + env(safe-area-inset-top, 0px))",
         zIndex: 1000,
         display: "flex",
-        flexDirection: "column",
-        gap: "2px",
-        padding: "10px 14px",
-        borderRadius: "14px",
-        background: state === "down" ? "#7a2e14" : "#1d2230",
-        color: "#fff",
-        fontSize: "13px",
-        lineHeight: 1.5,
-        boxShadow: "0 6px 20px rgba(0,0,0,0.35)",
+        justifyContent: "center",
+        paddingInline: "12px",
         pointerEvents: "none",
       }}
     >
-      <span style={{ fontWeight: 700 }}>{text}</span>
-      {state === "weak" ? (
-        <span style={{ opacity: 0.8, fontSize: "12px" }}>{tr("جرّب التبديل بين Wi-Fi وبيانات الهاتف")}</span>
-      ) : null}
+      <span
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "6px",
+          maxWidth: "100%",
+          minHeight: "28px",
+          padding: "4px 12px",
+          borderRadius: "999px",
+          background: state === "down" ? "#7a2e14" : "rgba(29,34,48,0.92)",
+          color: "#fff",
+          fontSize: "12px",
+          fontWeight: 600,
+          lineHeight: 1.5,
+          boxShadow: "0 2px 8px rgba(0,0,0,0.25)",
+        }}
+      >
+        <span
+          aria-hidden="true"
+          style={{ flex: "none", width: "7px", height: "7px", borderRadius: "50%", background: state === "down" ? "#ffb4a1" : "#ffb020" }}
+        />
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{text}</span>
+      </span>
     </div>
   );
 }
