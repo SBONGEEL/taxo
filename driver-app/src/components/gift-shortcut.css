@@ -1,0 +1,83 @@
+/* زرُّ «نقاط الهدايا» في رئيسيّة الكابتن (لوحةُ Claude Design، ١٨/١٢) — رموزُ TAXO وحدَها، والأيقونةُ على البرتقاليّ داكنة.
+   الحركةُ transform وopacity وحدَهما، ٠٫٩ ث من كلِّ ٦٫٥ ث، وتقف مع «تقليل الحركة» ومع html.t2-calm (الجهازُ الضعيف). */
+
+/* بجانب «صافي اليوم»: الرقمُ يأخذ ما يحتاجه، والزرُّ في الطرف الآخر؛ وإن ضاق السطرُ (٣٢٠، أو خطٌّ ١٣٠٪) نزل الزرُّ تحته لا فوقه */
+.gsc-earn-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
+.gsc-earn-main { flex: 1 1 auto; min-width: 0; }
+.gsc-earn-top > .gsc { flex: none; margin-top: 2px; }
+
+.gsc {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  padding-block: 0;
+  padding-inline: 6px 14px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--t2-text);
+  color: var(--t2-bg);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+html.dark .gsc { background: var(--t2-surface); color: var(--t2-text); border: 1px solid rgba(255, 106, 51, 0.45); }
+.gsc-label { min-width: 0; }
+
+.gsc-orb { position: relative; flex: none; width: 32px; height: 32px; }
+.gsc-ball { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: var(--t2-accent); }
+.gsc-lid { stroke: var(--t2-on-accent); transform-origin: 50% 80%; }
+.gsc-ring { position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--t2-accent); opacity: 0; }
+.gsc-spark { position: absolute; width: 9px; height: 9px; opacity: 0; fill: #ff8a5c; }
+.gsc-spark.a { top: -7px; left: -5px; }
+.gsc-spark.b { bottom: -5px; right: -6px; width: 7px; height: 7px; fill: #ffd2bf; }
+/* البريقُ وحدَه مقصوصٌ بحدود الكبسولة؛ الحلقةُ والنجمتان تخرجان منها */
+.gsc-clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.gsc-sheen {
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 46%;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  transform: translateX(-160%) skewX(-18deg);
+}
+html.dark .gsc-sheen { background: linear-gradient(100deg, transparent 0%, rgba(255, 180, 140, 0.35) 50%, transparent 100%); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.t2-calm) .gsc-sheen { animation: gsc-sweep 6.5s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+  html:not(.t2-calm) .gsc-ring { animation: gsc-ring 6.5s ease-out infinite; }
+  html:not(.t2-calm) .gsc-spark { animation: gsc-spark 6.5s ease-out infinite; }
+  html:not(.t2-calm) .gsc-spark.b { animation-delay: 0.18s; }
+  html:not(.t2-calm) .gsc-lid { animation: gsc-hop 6.5s ease-in-out infinite; }
+}
+/* بلا حركة: حلقةٌ ساكنةٌ تقول إن الزرَّ مختلف */
+@media (prefers-reduced-motion: reduce) {
+  .gsc-ring { opacity: 0.55; }
+}
+html.t2-calm .gsc-ring { opacity: 0.55; }
+
+@keyframes gsc-sweep {
+  0%, 62% { transform: translateX(-160%) skewX(-18deg); }
+  78%, 100% { transform: translateX(320%) skewX(-18deg); }
+}
+@keyframes gsc-ring {
+  0%, 64% { transform: scale(1); opacity: 0; }
+  68% { opacity: 0.7; }
+  86%, 100% { transform: scale(1.55); opacity: 0; }
+}
+@keyframes gsc-spark {
+  0%, 66% { transform: scale(0.2) rotate(0deg); opacity: 0; }
+  72% { transform: scale(1) rotate(45deg); opacity: 1; }
+  84%, 100% { transform: scale(0.2) rotate(90deg); opacity: 0; }
+}
+@keyframes gsc-hop {
+  0%, 64%, 80%, 100% { transform: translateY(0) rotate(0deg); }
+  69% { transform: translateY(-2px) rotate(-8deg); }
+  74% { transform: translateY(0) rotate(5deg); }
+}

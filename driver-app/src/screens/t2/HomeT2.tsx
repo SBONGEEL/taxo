@@ -34,6 +34,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { RateCardHost } from "@/components/RateCard";
 import { FounderGiftCard } from "@/components/skins/FounderGiftCard";
+import { GiftShortcut } from "@/components/GiftShortcut";
 import { countryCenter } from "@/lib/country-center";
 import type { NavigateFunction } from "react-router-dom";
 
@@ -456,14 +457,20 @@ export function HomeT2Screen() {
               تُريه سالباً (عمولتُها) و«صافي اليوم» وحدَه يُقرأ دخلاً ضاع. الاسمُ يقول أين الرقم، والكاشُ المقبوضُ شارةٌ بجانبه */}
           {/* **ثمّ «صافي اليوم» = ما كسبه فعلاً** (أمرُ المالك ٢٠٢٦-١١-٠٦، الثاني): المحصَّلُ كلُّه ناقصاً العمولةَ — `earned` من الخلفية،
               **بخانات الدولة** (`formatAmount`: الجزائرُ بلا كسور والأردنُّ ثلاث). وشارةُ «مُحصَّل مباشرة» باقيةٌ كما هي، والرصيدُ في المحفظة */}
-          <div className="t2-hm-earn-label">{tr("صافي اليوم")}</div>
-          <div className="t2-hm-earn-row">
-            <span className="t2-hm-earn-num" dir="ltr">
-              {earnings ? formatAmount(earnings.earned, earnings.currency) : "—"}
-            </span>
-            {earnings ? <span className="t2-hm-earn-cur">{CURRENCY_LABEL[earnings.currency]}</span> : null}
+          {/* **وزرُّ «نقاط الهدايا» في طرفه الآخر** (إضافةُ المالك ١٨/١٢) — بعيداً عن الخريطة وعن «ابدأ الاستقبال» */}
+          <div className="gsc-earn-top">
+            <div className="gsc-earn-main">
+              <div className="t2-hm-earn-label">{tr("صافي اليوم")}</div>
+              <div className="t2-hm-earn-row">
+                <span className="t2-hm-earn-num" dir="ltr">
+                  {earnings ? formatAmount(earnings.earned, earnings.currency) : "—"}
+                </span>
+                {earnings ? <span className="t2-hm-earn-cur">{CURRENCY_LABEL[earnings.currency]}</span> : null}
+              </div>
+              <div className="t2-hm-earn-hint">{tr("المحصَّل − العمولة")}</div>
+            </div>
+            <GiftShortcut />
           </div>
-          <div className="t2-hm-earn-hint">{tr("المحصَّل − العمولة")}</div>
           {/* **حركةُ المحفظة سطراً صغيراً لا رقماً كبيراً** (أمرُ المالك ٢٠٢٦-١١-٠٦): −٠٫٠٩٠ رقماً كبيراً قرأه الكبتنُ خسارةً — وهو
               عمولةٌ خرجت من رصيده. **ويُرسم حين تحرّكت وحدَه**، بخانات الدولة */}
           {earnings && !isZeroAmount(earnings.net) ? (
