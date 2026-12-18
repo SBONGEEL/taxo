@@ -67,7 +67,7 @@ import "./home-kit.css";
 import "./cashback.css"; import { tr } from "@/lib/i18n";
 import { REFRESH_LABEL } from "@/lib/location-help";
 import { GiftShortcut } from "@/components/GiftShortcut";
-import { PackagesHomeChip } from "@/components/PackagesShortcut";
+import { PackagesHomeTile } from "@/components/PackagesShortcut";
 
 /** خصائصُ الرئيسية (R05) — **كانت في الوجه القديم** (`components/home/RiderHome.tsx`) ونُزع (§٦٢/٣). */
 export interface RiderHomeProps {
@@ -420,43 +420,45 @@ export function RiderHomeT2({
           يُقال هنا بسببه المكتوب** (§٧: «السببُ مكتوبٌ في الرئيسية»). ولا شيءَ يُرسم بلا شيءٍ ينتظر أو والمفتاحُ مطفأ */}
       {onOpenUnconfirmed ? <UnconfirmedStripT2 data={unconfirmed} onOpen={onOpenUnconfirmed} /> : null}
 
+      {/* **رسالةُ الموقع والإشارة سطرٌ واحدٌ رفيع** (إعادةُ تصميم ١٨/١٢، البند ٣) — كانت صندوقاً كبيراً يدفع كلَّ شيءٍ للأسفل. النصُّ
+          سطرٌ بنقاط (وكاملاً لقارئ الشاشة وفي `title`)، و«تحديث» زرٌّ برتقاليٌّ، والخريطةُ أيقونةٌ بلمسةٍ ٤٤؛ **ويختفي حين يُحلّ** */}
       {locationOff ? (
         <div className="t2-location-off" role="status">
-          <span className="t2-location-off-text">{tr(locationOff.message)}</span>
+          <Icon name="my_location" className="t2-location-off-icon" />
+          <span className="t2-location-off-text" title={tr(locationOff.message)}>
+            {tr(locationOff.message)}
+          </span>
           <button
             type="button"
-            className="t2-chip t2-location-refresh"
+            className="t2-location-btn t2-location-refresh"
             onClick={locationOff.onRefresh}
             disabled={locationOff.refreshing}
             aria-busy={locationOff.refreshing}
+            aria-label={locationOff.refreshing ? tr("جارٍ تحديد موقعك…") : tr(REFRESH_LABEL)}
           >
-            <Icon name="my_location" />
-            {locationOff.refreshing ? tr("جارٍ تحديد موقعك…") : tr(REFRESH_LABEL)}
+            <span className="t2-location-pill">
+              <Icon name="refresh" />
+              {tr("تحديث")}
+            </span>
           </button>
           {locationOff.action ? (
-            <button type="button" className="t2-chip" onClick={locationOff.action.onPress}>
+            <button type="button" className="t2-location-btn" onClick={locationOff.action.onPress}>
               {tr(locationOff.action.label)}
             </button>
           ) : null}
-          <button type="button" className="t2-chip" onClick={locationOff.onPickOnMap}>
-            {tr("اختر على الخريطة")}
+          <button type="button" className="t2-location-btn icon" onClick={locationOff.onPickOnMap} aria-label={tr("اختر على الخريطة")}>
+            <Icon name="map" />
           </button>
         </div>
       ) : null}
 
       {homeCars ? (
         <>
-          {/* **الخريطةُ في الأعلى من أوّل ثانية، و«إلى أين؟» تحتها** (أمرُ المالك ٢١/١١ الرابع، البند ١، SPEC §١١١-ب ٧) — كانت تحت
-              الخدمات فلا تُرى بلا تمرير، وملاحظاتُ إصدار 1442 تقول «الخريطةُ أوّلاً» */}
+          {/* **«إلى أين؟» والوجهاتُ السريعة أوّلاً** (إعادةُ تصميم ١٨/١٢، البند ١) — ثمّ الخريطةُ بارتفاعٍ محجوز، ثمّ الفئات، ثمّ الاختصاران،
+              ثمّ الخدمات. وكانت الخريطةُ في الأعلى منذ ٢١/١١ (SPEC §١١١-ب ٧)؛ وطلبُ المالك اليومَ أن يبدأ الترتيبُ بالأهمّ */}
+          <HomeSearchT2 onWhereTo={whereTo} eta={heroEta} chips={homeCars.chips} onChip={homeCars.onChip} suggestion={suggestion} />
           <div className="hm-map top">
             <MapCardT2 map={map} nearby={nearby} onAskDestination={whereTo} tools={mapTools} />
-          </div>
-          <HomeSearchT2 onWhereTo={whereTo} eta={heroEta} chips={homeCars.chips} onChip={homeCars.onChip} suggestion={suggestion} />
-          {/* **اختصارُ «باقاتي»** (أمرُ المالك ١٥/١٢، ٦هـ) — شريحةٌ تحت «إلى أين؟» لا فوقها ولا بجانبها: لا تزاحم طلبَ الرحلة؛
-              **و«نقاط الهدايا» بجانبها في الصفّ نفسِه** (إضافةُ المالك ١٨/١٢) */}
-          <div className="gsc-row">
-            <PackagesHomeChip />
-            <GiftShortcut />
           </div>
           <HomeCategoriesT2
             categories={homeCars.categories}
@@ -465,6 +467,12 @@ export function RiderHomeT2({
             seats={homeCars.seats}
             onPick={homeCars.onPick}
           />
+          {/* **«باقاتي» و«نقاط الهدايا» بلاطتان متساويتان** (أمرُ المالك ١٥/١٢ ٦هـ وإضافتُه ١٨/١٢، وإعادةُ التصميم) — كان زرُّ الهدايا
+              وحدَه في سطر؛ والوحيدةُ منهما تأخذ السطرَ كلَّه */}
+          <div className="rh-short">
+            <PackagesHomeTile />
+            <GiftShortcut tile />
+          </div>
           <HomeServicesT2 items={services} />
           {/* **«تسوّق» حين يشتعل وحدَه** (الجزء ١/٤): كان يطلّ مقطوعاً بـ«قريباً» تحت شريط التنقّل — والرئيسيّةُ الجديدةُ لا تعرض «قريباً» */}
           {market ? (
@@ -511,9 +519,9 @@ export function RiderHomeT2({
       ) : null}
 
       {/* **اختصارُ «باقاتي»** (أمرُ المالك ١٥/١٢، ٦هـ) — تحت «إلى أين؟» واقتراحِها، فلا يزاحم طلبَ الرحلة؛ و«نقاط الهدايا» بجانبها (١٨/١٢) */}
-      <div className="gsc-row">
-        <PackagesHomeChip />
-        <GiftShortcut />
+      <div className="rh-short">
+        <PackagesHomeTile />
+        <GiftShortcut tile />
       </div>
 
       <div className="t2-home-grid">
@@ -602,16 +610,17 @@ export function RiderHomeT2({
       </>
       )}
 
-      <AddWidgetCard kind="request" enabled={widgetsPlus} body={tr("اطلب رحلتك من الشاشة الرئيسيّة بلمسة.")} variant="card" />
+      {/* **ما بعد الطلب بتسلسلٍ واحد** (إعادةُ تصميم ١٨/١٢): ما يخصّ حسابَه أوّلاً (الحسابُ المحدود، الاسترداد)، ثمّ «لك اليوم»، ثمّ
+          الودجة و«كن سائقاً» آخراً — كانت الودجةُ و«كن سائقاً» قبل الإعلانات فتفصلها عن الخدمات */}
+      {/* **الحسابُ المحدود يُقال في كلِّ فتحة** (قرارُ المالك ٢٠٢٦-٠٨-٣١) — ويظهر بشرطه وحدَه */}
+      <PhonePendingNotice variant="t2" />
       {cashback ? <CashbackChipT2 cashback={cashback} /> : null}
+      {/* **لوحةُ الإعلانات «لك اليوم»** (v43) — جلدُ `PromoBanners`، والصفوفُ والدورانُ كما كانت؛ وفي الرئيسيّة سطرٌ للعنوان وسطرٌ للنصّ */}
+      <PromoBanners banners={banners} skin={AD_BOARD_SKIN} />
+      <AddWidgetCard kind="request" enabled={widgetsPlus} body={tr("اطلب رحلتك من الشاشة الرئيسيّة بلمسة.")} variant="card" />
 
       {/* **«كن سائقاً» شريطاً** (أمرُ المالك ٢٠٢٦-١١-٠٢، الثاني) — تحت الطلب والخدمات لا فوقها، والعريضُ أعلى «حسابي» */}
       <BecomeDriverButton compact />
-
-      {/* **الحسابُ المحدود يُقال في كلِّ فتحة** (قرارُ المالك ٢٠٢٦-٠٨-٣١) — ويظهر بشرطه وحدَه */}
-      <PhonePendingNotice variant="t2" />
-      {/* **لوحةُ الإعلانات «لك اليوم»** (v43) — جلدُ `PromoBanners`، والصفوفُ والدورانُ كما كانت */}
-      <PromoBanners banners={banners} skin={AD_BOARD_SKIN} />
 
       {notice ? (
         <div className="t2-toast" role="status" aria-live="polite">

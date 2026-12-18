@@ -1865,22 +1865,63 @@ html.t2-calm .t2-srch-pulse > i:nth-child(2) { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .t2-pickup-confirm.pulse { animation: none; } }
 
-/* **الموقعُ مطفأ أو غيرُ مسموح** — رسالةٌ قصيرةٌ فوق «إلى أين؟» بزرّين، لا نافذة */
+/* **الموقعُ مطفأ أو الإشارةُ ضعيفة** — سطرٌ واحدٌ رفيعٌ فوق «إلى أين؟» (إعادةُ تصميم ١٨/١٢: كان صندوقاً كبيراً يدفع كلَّ شيء) */
 .t2-location-off {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
+  min-height: 44px;
   margin: 0 16px 12px;
-  padding: 10px 12px;
+  padding-block: 0;
+  padding-inline: 12px 2px;
   border-radius: 14px;
-  background: var(--t2-surface-2, rgba(127, 127, 127, 0.08));
+  background: var(--t2-surface);
+  box-shadow: inset 0 0 0 1px var(--t2-line);
 }
-.t2-location-off-text { flex: 1 1 100%; font-weight: 700; line-height: 1.4; }
-/* «تحديث الموقع الحالي» (§١٠٩-ج) — الزرُّ الأوّل بلون الفعل، وأيقونتُه تدور ما دام الطلبُ جارياً */
-.t2-location-refresh { background: var(--t2-accent); color: var(--t2-on-accent); gap: 6px; }
+.t2-location-off-icon { flex: none; margin-inline-end: 6px; font-size: 18px; color: var(--t2-accent); }
+.t2-location-off-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t2-location-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--t2-accent-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.t2-location-btn.icon .t2-icon { font-size: 21px; color: var(--t2-text); }
+/* «تحديث الموقع الحالي» (§١٠٩-ج) — كبسولةٌ بلون الفعل داخل لمسةٍ ٤٤، وأيقونتُها تدور ما دام الطلبُ جارياً */
+.t2-location-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--t2-accent);
+  color: var(--t2-on-accent);
+}
+.t2-location-pill .t2-icon { font-size: 16px; }
 .t2-location-refresh[disabled] { opacity: 0.75; }
-.t2-location-refresh[aria-busy="true"] .t2-icon { animation: t2-loc-spin 0.9s linear infinite; }
+@media (prefers-reduced-motion: no-preference) {
+  .t2-location-refresh[aria-busy="true"] .t2-icon { animation: t2-loc-spin 0.9s linear infinite; }
+}
 @keyframes t2-loc-spin { to { transform: rotate(360deg); } }
 
 

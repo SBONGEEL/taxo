@@ -1,9 +1,6 @@
 /* زرُّ «نقاط الهدايا» (لوحةُ Claude Design، ١٨/١٢) — رموزُ TAXO وحدَها، والأيقونةُ على البرتقاليّ داكنة.
    الحركةُ transform وopacity وحدَهما، ٠٫٩ ث من كلِّ ٦٫٥ ث، وتقف مع «تقليل الحركة» ومع html.t2-calm (الجهازُ الضعيف). */
-/* صفُّ الاختصارين تحت «إلى أين؟»: «باقاتي» و«نقاط الهدايا» جنباً إلى جنب، ويلتفّ في الشاشة الضيّقة أو الخطّ الكبير */
-.gsc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 2px; }
-.gsc-row:empty { display: none; }
-.gsc-row .pks-home { margin: 0; }
+/* في الرئيسيّة بلاطةٌ (`tile`) بجانب بلاطة «باقاتي» في `.rh-short` (إعادةُ تصميم ١٨/١٢) — الحركةُ نفسُها */
 .gsc {
   position: relative;
   isolation: isolate;
@@ -28,6 +25,21 @@ html.dark .gsc { background: var(--t2-surface); color: var(--t2-text); border: 1
 .gsc-label { min-width: 0; }
 .gsc-chev { flex: none; stroke: currentColor; opacity: 0.75; }
 [dir="ltr"] .gsc-chev { transform: scaleX(-1); }
+
+.gsc.tile {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  text-align: start;
+}
+.gsc.tile .gsc-orb { width: 40px; height: 40px; }
+.gsc.tile .gsc-lid { width: 22px; height: 22px; }
+.gsc-text { display: flex; flex-direction: column; min-width: 0; }
+.gsc.tile .gsc-label { font-size: 14px; line-height: 1.5; }
+.gsc-sub { overflow: hidden; font-size: 11.5px; font-weight: 500; line-height: 1.5; opacity: 0.75; text-overflow: ellipsis; white-space: nowrap; }
 
 .gsc-orb { position: relative; flex: none; width: 32px; height: 32px; }
 .gsc-ball { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: var(--t2-accent); }

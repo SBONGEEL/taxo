@@ -14,13 +14,15 @@ import "./gift-shortcut.css";
 
 const SPARK = "M5 0 6 4 10 5 6 6 5 10 4 6 0 5 4 4Z";
 
-export function GiftShortcut({ className }: { className?: string }) {
+/** `tile`: **بلاطةٌ في الرئيسيّة** بجانب بلاطة «باقاتي» وبمقاسها، وتحت الاسم «متجر الهدايا» (إعادةُ تصميم ١٨/١٢) — والكبسولةُ كما كانت بلاه. */
+export function GiftShortcut({ className, tile = false }: { className?: string; tile?: boolean }) {
   const navigate = useNavigate();
   const { user } = useSession();
   const enabled = useCountryConfig(user?.country_code)?.features.gift_points_enabled === true;
   if (!enabled) return null;
+  const classes = ["gsc", tile ? "tile" : null, className].filter(Boolean).join(" ");
   return (
-    <button type="button" className={className ? `gsc ${className}` : "gsc"} onClick={() => navigate("/gift-points")}>
+    <button type="button" className={classes} onClick={() => navigate("/gift-points")}>
       <span className="gsc-orb" aria-hidden="true">
         <span className="gsc-ring" />
         <span className="gsc-ball">
@@ -36,10 +38,19 @@ export function GiftShortcut({ className }: { className?: string }) {
           <path d={SPARK} />
         </svg>
       </span>
-      <span className="gsc-label">{tr("نقاط الهدايا")}</span>
-      <svg className="gsc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-        <path d="M14 6l-6 6 6 6" />
-      </svg>
+      {tile ? (
+        <span className="gsc-text">
+          <span className="gsc-label">{tr("نقاط الهدايا")}</span>
+          <span className="gsc-sub">{tr("متجر الهدايا")}</span>
+        </span>
+      ) : (
+        <>
+          <span className="gsc-label">{tr("نقاط الهدايا")}</span>
+          <svg className="gsc-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <path d="M14 6l-6 6 6 6" />
+          </svg>
+        </>
+      )}
       <span className="gsc-clip" aria-hidden="true">
         <span className="gsc-sheen" />
       </span>
