@@ -98,7 +98,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  flex: 0 0 132px;
+  /* تتّسع لتملأ الصفَّ حين تقلّ الفئات (فئتان في الأردن تركتا نصفَ الصفِّ فارغاً على S21) — وتُسحب حين تكثر */
+  flex: 1 0 132px;
   min-height: 120px;
   padding: 8px 10px 10px;
   border: 0;
@@ -118,7 +119,7 @@ html.dark .hc-car .d { display: none; }
 html.dark .hc-car .n { display: block; }
 
 .hc-cat-car { display: block; width: 100%; }
-.hc-cat-car .hc-car { display: block; width: 100%; height: 58px; }
+.hc-cat-car .hc-car { display: block; width: 100%; aspect-ratio: 2 / 1; max-height: 96px; }
 .hc-car img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .hc-cat-name { margin-top: 4px; font-size: 14px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
 .hc-cat-meta { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 1px; }
@@ -142,7 +143,9 @@ html.dark .hc-car .n { display: block; }
 .hc-cat-on .t2-icon { font-size: 15px; }
 
 /* ── الخدمات — شبكةٌ بعمودين بلا فراغ ─────────────────────────────────────────────────── */
-.hm-svc { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+/* `minmax(0, 1fr)` لا `1fr`: سطرٌ لا يلتفّ («رحلاتك المحجوزة») كان يفرض عرضَ العمود فتخرج الشبكةُ عن الهامش إلى حافّة الشاشة اليسرى (S21، ١٨/١٢) */
+.hm-svc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.hm-svc > * { min-width: 0; }
 .hm-svc-big {
   position: relative;
   display: flex;
@@ -243,6 +246,7 @@ html.dark .hc-car .n { display: block; }
 /* الهاتفُ الصغير — خطٌّ أصغر قليلاً، ولا قصّ */
 @media (max-width: 360px) {
   .hc-cat { flex-basis: 122px; }
+  .hm-svc { gap: 8px; }
   .hm-map.top .t2-home-map:not(.open) { height: 150px; }
   .hc-field-title { font-size: 17px; }
   .hm-svc-big { min-height: 120px; }
