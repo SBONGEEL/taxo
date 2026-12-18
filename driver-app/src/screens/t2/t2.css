@@ -1055,6 +1055,8 @@ div.t2-srow { cursor: default; }
 .t2-store .t2-note { margin: 12px 2px 0; }
 .t2-store-empty { display: flex; flex-direction: column; gap: 4px; margin-top: 16px; }
 .t2-store-empty b { color: var(--t2-text); }
+.t2-store-owned-empty { align-items: center; text-align: center; gap: 8px; padding: 22px 16px; border: 1px dashed var(--t2-line); border-radius: 20px; }
+.t2-store-owned-empty .t2-button { margin-top: 6px; }
 /* **وصفُ الندرة** — رأسُ قسمها في الشاشة القائمة، ولا ترسمه اللوحة: يظهر حين يُختار مرشِّحُها */
 .t2-store-note { margin: 10px 4px 0; font-size: 11.5px; line-height: 1.5; color: var(--t2-muted); }
 .t2-store-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
@@ -1116,6 +1118,9 @@ div.t2-srow { cursor: default; }
 .t2-store-price-num { font-family: var(--t2-font-num); font-size: 12.5px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
 .t2-store-price-cur { font-size: 10px; color: var(--t2-muted); }
 .t2-store-stock { font-size: 10px; color: var(--t2-muted); text-align: center; }
+/* سببُ المنع سطرٌ صغيرٌ تحت السعر — لا بديلٌ عنه */
+.t2-store-why { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: var(--t2-muted); }
+.t2-store-why .t2-icon { font-size: 11px; color: var(--t2-warning); }
 /* **مجموعةُ ٢٠٢٦** (أمرُ المالك ٢٠٢٦-١٢-١٦ الثاني): شريطُ لون الفئة أعلى البطاقة، والميزةُ الشكليّةُ سطراً، ونقطةُ اللون في المرشِّح */
 .t2-store-card.tiered { border-top-width: 4px; }
 .t2-store-perk { font-size: 11px; line-height: 1.35; color: var(--t2-muted); text-align: center; }

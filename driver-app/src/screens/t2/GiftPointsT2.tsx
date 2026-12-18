@@ -348,24 +348,37 @@ function ProductCard({ item, store, icon, onPick, onView }: { item: GiftItem; st
   );
 }
 
-/** **بطاقةُ TAXO في شريطها** — بشكل بطاقةٍ حقيقيّة: القيمةُ وعملتُها، ونقاطُها، وحالُها */
+/** **بطاقةٌ لا منتجٌ عينيّ** — بطاقةُ TAXO (رصيدٌ للرحلات) وبطاقةُ اشتراك الكابتن: تُرسم بشكل بطاقةٍ حقيقيّة لا بصورةٍ «قريباً»
+ * (عيبُ الفحص ١٨/١٢: بطاقةُ الاشتراك ظهرت بـ«الصورةُ قريباً») */
+const isCard = (item: GiftItem) => item.kind === "taxo_card" || item.kind === "sub_card";
+
+/** **وجهُ البطاقة**: العلامةُ ونوعُها وقيمتُها — في شريط البطاقات وفي معرض صفحة المنتج */
+function CardFace({ item, store }: { item: GiftItem; store: GiftStore }) {
+  return (
+    <>
+      <span className="gp-taxo-top">
+        <span className="gp-taxo-brand">TAXO</span>
+        <span className="gp-taxo-kind">{item.kind === "sub_card" ? tr("اشتراك الكابتن") : tr("رصيدٌ للرحلات")}</span>
+      </span>
+      <span className="gp-taxo-amount">
+        {item.kind === "taxo_card" && item.card_amount ? (
+          <>
+            <span dir="ltr">{formatAmount(item.card_amount, store.currency)}</span> {currencyLabel(store.currency)}
+          </>
+        ) : (
+          item.name
+        )}
+      </span>
+    </>
+  );
+}
+
+/** **بطاقةُ TAXO أو بطاقةُ الاشتراك في شريطها** — بشكل بطاقةٍ حقيقيّة: القيمةُ أو الخطّة، ونقاطُها، وحالُها */
 function CardTile({ item, store, onPick, onView }: { item: GiftItem; store: GiftStore; onPick: (item: GiftItem) => void; onView: (item: GiftItem) => void }) {
   return (
     <article className="gp-taxo-card">
       <button type="button" className="gp-card-open" onClick={() => onView(item)}>
-        <span className="gp-taxo-top">
-          <span className="gp-taxo-brand">TAXO</span>
-          <span className="gp-taxo-kind">{tr("رصيدٌ للرحلات")}</span>
-        </span>
-        <span className="gp-taxo-amount">
-          {item.card_amount ? (
-            <>
-              <span dir="ltr">{formatAmount(item.card_amount, store.currency)}</span> {currencyLabel(store.currency)}
-            </>
-          ) : (
-            item.name
-          )}
-        </span>
+        <CardFace item={item} store={store} />
         {item.points !== null ? (
           <span className="gp-taxo-points">
             <b dir="ltr">{num(item.points)}</b> {tr("نقطة")}
@@ -404,8 +417,8 @@ function StoreTab({ store, onPick, onView }: { store: GiftStore; onPick: (item: 
       ) : null}
       {shown.map((category) => {
         const icon = categoryIcon(category.name);
-        const cards = category.products.filter((item) => item.kind === "taxo_card");
-        const items = category.products.filter((item) => item.kind !== "taxo_card");
+        const cards = category.products.filter(isCard);
+        const items = category.products.filter((item) => !isCard(item));
         return (
           <section key={category.id} className="gp-section" aria-label={category.name}>
             <h2 className="gp-section-title">{category.name}</h2>
@@ -536,6 +549,12 @@ function ProductView({ item, store, onBack, onPick }: { item: GiftItem; store: G
               </>
             ) : null}
           </>
+        ) : isCard(item) ? (
+          <div className="gp-slide gp-slide-card">
+            <span className="gp-taxo-card gp-card-hero">
+              <CardFace item={item} store={store} />
+            </span>
+          </div>
         ) : (
           <div className="gp-slide">
             <DefaultImage icon={icon} />
@@ -596,9 +615,12 @@ function ProductView({ item, store, onBack, onPick }: { item: GiftItem; store: G
           </div>
         ) : null}
         <span className="sp-hint">
+          {/* **لكلِّ نوعٍ نصُّه** — بطاقةُ الاشتراك لا تُستلم من مكتب (عيبُ الفحص ١٨/١٢: ظهر نصُّ الهديّة العينيّة) */}
           {item.kind === "taxo_card"
             ? tr("رصيدُ البطاقة للرحلات فقط، ولا يُسحب نقداً. تجد رمزَها في «هداياي».")
-            : tr("تستلمها من مكتب TAXO أو وكيلها — نُجهّزها ونخبرك حين تصبح جاهزةً للاستلام.")}
+            : item.kind === "sub_card"
+              ? tr("يُضاف الاشتراكُ فوراً بعد اشتراكك الحاليّ، بلا دفع.")
+              : tr("تستلمها من مكتب TAXO أو وكيلها — نُجهّزها ونخبرك حين تصبح جاهزةً للاستلام.")}
         </span>
       </div>
       {item.state === "available" && enough && item.points !== null ? (

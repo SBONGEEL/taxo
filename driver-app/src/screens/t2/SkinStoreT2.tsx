@@ -308,6 +308,22 @@ export function SkinStoreT2Screen() {
           <p className="t2-store-note">{RARITY_NOTE[filter]}</p>
         ) : null}
 
+        {/* **«مملوكة» فارغةً تقول ذلك** (عيبُ الفحص ١٨/١٢: شبكةٌ فارغةٌ بلا كلمة) — ومعها الطريقُ إلى المتجر */}
+        {filter === "owned" && shown.length === 0 && list.length > 0 ? (
+          <div className="t2-empty t2-store-empty t2-store-owned-empty">
+            <b>{effectsTab ? tr("لا تملك تأثيراً بعد") : tr("لا تملك مركبةً بعد")}</b>
+            <span>
+              {effectsTab
+                ? tr("ما تقتنيه من التأثيرات يظهر هنا، وتركّبه على سيارتك متى شئت.")
+                : tr("ما تقتنيه من المركبات يظهر هنا، وتفعّلها من «مركباتي».")}
+            </span>
+            <button type="button" className="t2-button secondary" onClick={() => setFilter("all")}>
+              <Icon name="shopping_bag" />
+              {tr("تصفّح المتجر")}
+            </button>
+          </div>
+        ) : null}
+
         <div className="t2-store-grid">
           {shown.map((skin) => {
             const on = selected?.id === skin.id;
@@ -341,19 +357,28 @@ export function SkinStoreT2Screen() {
                   <span className="t2-store-tag ok">{skin.kind === "effect" ? tr("مركَّب") : tr("مفعّلة")}</span>
                 ) : skin.owned ? (
                   <span className="t2-store-tag">{tr("مملوكة")}</span>
+                ) : skin.price && skin.currency ? (
+                  // **السعرُ دائماً** (عيبُ الفحص ١٨/١٢): «رصيدك لا يكفي» وأخواتُها سطرٌ صغيرٌ تحته لا بديلٌ عنه
+                  <>
+                    <span className="t2-store-price">
+                      <span className="t2-store-price-num" dir="ltr">
+                        {formatAmount(skin.price, skin.currency)}
+                      </span>
+                      <span className="t2-store-price-cur">
+                        {CURRENCY_LABEL[skin.currency]}
+                      </span>
+                    </span>
+                    {skin.blocked_reason && skin.blocked_reason !== "not_for_sale" ? (
+                      <span className="t2-store-why">
+                        <Icon name="lock" fill />
+                        {BLOCKED_LABEL[skin.blocked_reason]}
+                      </span>
+                    ) : null}
+                  </>
                 ) : skin.blocked_reason ? (
                   <span className="t2-store-tag warn">
                     <Icon name="lock" fill />
                     {BLOCKED_LABEL[skin.blocked_reason]}
-                  </span>
-                ) : skin.price && skin.currency ? (
-                  <span className="t2-store-price">
-                    <span className="t2-store-price-num" dir="ltr">
-                      {formatAmount(skin.price, skin.currency)}
-                    </span>
-                    <span className="t2-store-price-cur">
-                      {CURRENCY_LABEL[skin.currency]}
-                    </span>
                   </span>
                 ) : (
                   <span className="t2-store-card-kind">{tr("قريباً للبيع")}</span>
