@@ -224,8 +224,9 @@ class RiderPerksOut(BaseModel):
     free_cancel_seconds: int | None
     premium_after_rides: int | None
     premium_priority: bool
-    #: **«الحدُّ الأدنى لأجرة الرحلة لتطبيق العروض»** (قرارُ المالك ١٨/١٢) — فارغٌ = مطفأ
-    offers_min_fare: Decimal | None = None
+    #: **«الحدُّ الأدنى لأجرة الرحلة لتطبيق العروض»** (قرارُ المالك ١٨/١٢) — فارغٌ = مطفأ. **مطلوبٌ بلا افتراض** كإخوته: عمودٌ يُقرأ من
+    #: الصفِّ (`from_attributes`) في البابين، فلا بانيَ يتركه (`test_two_doors`)
+    offers_min_fare: Decimal | None
 
 
 class RiderPerksPatch(BaseModel):
