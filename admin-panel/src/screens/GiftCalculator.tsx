@@ -5,13 +5,16 @@
  *
  * **والقاعدةُ التي تحكم الأرقام** (`services/gift_points.py`): الصرفُ لا يتجاوز الصندوقَ أبداً، والصندوقُ = نسبتُه من دخل TAXO في الشهر السابق
  * (العمولة + الاشتراكات) أو ميزانيةُ الإطلاق إن كانت أكبر، مقسوماً ركّاباً وكباتن. **فالمصروفُ الأقصى أصغرُ الاثنين**: الصندوقُ، أو قيمةُ ما كُسب
- * من نقاطٍ بأرخص سعرٍ للنقطة بين الهدايا (أسوأُ حالٍ: الكلُّ يستبدل).
+ * من نقاطٍ بأعلى كلفةٍ للنقطة بين الهدايا (أسوأُ حالٍ: الكلُّ يستبدل بأغلى ما على الصندوق).
+ *
+ * **والبطاقتان تُسعَّران كما تسعّرهما الخلفيّة** (`_priced`): نقاطُها = قيمتُها × «نقاط لكلِّ وحدة عملة»، وبلا نسبةٍ «قريباً» فتُستبعد — لا تُقرأ
+ * نقاطُها المخزونة (في دولةٍ بلا نسبةٍ هي 1 مكانَ الفراغ، فكانت تجعل النقطةَ الواحدةَ تساوي اشتراكاً كاملاً — قِيس على الإنتاج ٢٠/١٢).
  */
 import { useEffect, useMemo, useState } from "react";
 
 import { ApiError } from "@/api/client";
-import { getGiftPointsReport, getGiftPointsSettings, listGiftProducts } from "@/api/endpoints";
-import type { GiftPointsReport, GiftPointsSettings, GiftProduct } from "@/api/types";
+import { getGiftPointsReport, getGiftPointsSettings, listCommission, listGiftProducts, listPlans } from "@/api/endpoints";
+import type { CommissionSetting, GiftPointsReport, GiftPointsSettings, GiftProduct, SubscriptionPlan } from "@/api/types";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
@@ -49,13 +52,22 @@ const ROWS: { key: GiftCalcKey; label: string; money?: boolean; group: string }[
   { key: "points_per_unit", label: "نقاط لكل وحدة عملة (البطاقات)", group: "النقاط" },
 ];
 
-/** **أمثلةُ النشاط** — لا تُقرأ من القاعدة (الحاسبةُ خفيفةٌ بلا استعلامٍ جديد)؛ يغيّرها المالكُ في العمودين */
-const ACTIVITY: Pick<Values, "riders" | "captains" | "fare" | "commission" | "rides_per_rider" | "subscribed" | "sub_price" | "packages_income" | "referrals"> = {
-  riders: "800", captains: "120", fare: "2.500", commission: "0", rides_per_rider: "8", subscribed: "120", sub_price: "12.667",
-  packages_income: "0", referrals: "40",
+/** **أمثلةُ النشاط** — لا تُقرأ من القاعدة (الحاسبةُ خفيفةٌ بلا استعلامٍ جديد)؛ يغيّرها المالكُ في العمودين. والأجرةُ مثالٌ بعملة الدولة،
+ *  وسعرُ الاشتراك من خطّتها الشهريّة الحيّة */
+const ACTIVITY: Pick<Values, "riders" | "captains" | "rides_per_rider" | "subscribed" | "packages_income" | "referrals"> = {
+  riders: "800", captains: "120", rides_per_rider: "8", subscribed: "60", packages_income: "0", referrals: "40",
 };
+const EXAMPLE_FARE: Record<string, string> = { JO: "2.500", LY: "10.000", DZ: "400.000" };
 
 interface Prize { id: string; name: string; points: string; cost: string; audience: string }
+
+/** **نقاطُ الهدية كما تحسبها الخلفيّة** — البطاقتان من قيمتهما × النسبة، وبلا نسبةٍ لا تُعرض (تقول الخلفيّة «قريباً») */
+function prizeOf(product: GiftProduct, perUnit: number | null): Prize | null {
+  const card = product.kind === "taxo_card" || product.kind === "sub_card";
+  if (card && perUnit === null) return null;
+  const points = card ? Math.round(num(product.cost_value) * (perUnit ?? 0)) : product.points;
+  return { id: product.id, name: product.name, points: String(points), cost: product.cost_value, audience: product.audience };
+}
 
 const num = (value: string) => {
   const parsed = Number(value.replace(/[^0-9.\-]/g, ""));
@@ -64,9 +76,17 @@ const num = (value: string) => {
 const fmt = (value: number, places = 0) =>
   digits(value.toLocaleString("en-US", { minimumFractionDigits: places, maximumFractionDigits: places }));
 
-function seed(settings: GiftPointsSettings, report: GiftPointsReport | null): Values {
+function seed(
+  settings: GiftPointsSettings, report: GiftPointsReport | null, plans: SubscriptionPlan[], commissions: CommissionSetting[],
+): Values {
+  const monthly = plans.find((plan) => plan.country_code === settings.country_code && plan.is_active && plan.duration_type === "monthly");
+  // **العمولةُ الحيّةُ للدولة** — مطفأةٌ ⇐ صفر
+  const commission = commissions.find((row) => row.country_code === settings.country_code);
   return {
     ...ACTIVITY,
+    commission: commission?.commission_enabled ? commission.commission_percent : "0",
+    fare: EXAMPLE_FARE[settings.country_code] ?? "1.000",
+    sub_price: monthly?.price ?? "0",
     prev_income: report?.revenue_last_month ?? "0",
     fund_percent: settings.fund_percent,
     rider_share: String(settings.rider_share_percent),
@@ -95,7 +115,7 @@ function compute(v: Values, prizes: Prize[], launchMonth: boolean) {
   const perCaptain = Math.min(captainRides * num(v.captain_pts), monthCap);
   const points =
     perRider * num(v.riders) + perCaptain * num(v.captains) + num(v.referrals) * num(v.referral_pts) + num(v.subscribed) * num(v.package_pts);
-  // **قيمةُ النقاط بأرخص سعرٍ للنقطة بين الهدايا** — أسوأُ حالٍ للصندوق؛ وبلا هدايا فبسعر البطاقات
+  // **قيمةُ النقاط بأعلى كلفةٍ للنقطة بين الهدايا** — أسوأُ حالٍ للصندوق؛ وبلا هدايا فبسعر البطاقات
   const rates = prizes.filter((p) => num(p.points) > 0 && num(p.cost) > 0).map((p) => num(p.cost) / num(p.points));
   const cardRate = num(v.points_per_unit) > 0 ? 1 / num(v.points_per_unit) : 0;
   const rate = Math.max(cardRate, ...rates, 0);
@@ -132,13 +152,20 @@ export function GiftCalculatorScreen() {
     setBase(null);
     setNext(null);
     setError(null);
-    Promise.all([getGiftPointsSettings(country), getGiftPointsReport(country).catch(() => null), listGiftProducts(country).catch(() => [] as GiftProduct[])])
-      .then(([settings, rep, products]) => {
+    Promise.all([
+      getGiftPointsSettings(country),
+      getGiftPointsReport(country).catch(() => null),
+      listGiftProducts(country).catch(() => [] as GiftProduct[]),
+      listPlans().catch(() => [] as SubscriptionPlan[]),
+      listCommission().catch(() => [] as CommissionSetting[]),
+    ])
+      .then(([settings, rep, products, plans, commissions]) => {
         if (!live) return;
-        const values = seed(settings, rep);
+        const values = seed(settings, rep, plans, commissions);
         const prizes = products
           .filter((p) => p.status !== "stopped")
-          .map((p) => ({ id: p.id, name: p.name, points: String(p.points), cost: p.cost_value, audience: p.audience }));
+          .map((p) => prizeOf(p, settings.points_per_unit))
+          .filter((p): p is Prize => p !== null);
         setReport(rep);
         setBase(values);
         setNext(values);
@@ -168,7 +195,7 @@ export function GiftCalculatorScreen() {
         { label: "دخل TAXO في الشهر", a: cur.income, b: pro.income, places: 3 },
         { label: launchMonth ? "الصندوق (شهر الإطلاق)" : "الصندوق", a: cur.fund, b: pro.fund, places: 3 },
         { label: "النقاط المكتسبة", a: cur.points, b: pro.points, places: 0, plain: true },
-        { label: "قيمتها بأرخص سعرٍ للنقطة", a: cur.value, b: pro.value, places: 3 },
+        { label: "قيمتها لو استُبدلت كلُّها (أسوأُ حال)", a: cur.value, b: pro.value, places: 3 },
         { label: "المصروف الأقصى على الهدايا", a: cur.spend, b: pro.spend, places: 3 },
         { label: "صافي الربح أو الخسارة", a: cur.net, b: pro.net, places: 3, signed: true },
       ]
