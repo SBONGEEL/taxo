@@ -132,7 +132,10 @@ export function formatAmount(amount: string | null | undefined, currency: string
   if (trimsWhole(currency) && !/[1-9]/.test(fraction)) return `${negative ? "−" : ""}${grouped}`;
   const places = displayDecimals(currency);
   const padded = (fraction + "000").slice(0, places);
-  const shown = places < 3 && /[1-9]/.test(fraction.slice(places)) ? fraction : padded;
+  // **ولا تُقطع خانةٌ غيرُ صفريّةٍ بعد خانات العرض** — سعرُ دقيقة الانتظار بأربع (تعرفةُ الهيئة 0.0576)، وقطعُه كان يُري 0.057
+  // (وما دون الثلاث كما كان: الكسرُ كاملاً — «150.500 د.ج»)
+  const beyond = /[1-9]/.test(fraction.slice(places));
+  const shown = beyond ? (places < 3 ? fraction : fraction.replace(/0+$/, "")) : padded;
   return `${negative ? "−" : ""}${grouped}${shown ? `.${shown}` : ""}`;
 }
 

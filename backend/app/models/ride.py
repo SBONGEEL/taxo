@@ -27,7 +27,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PgUUID
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
-from app.models.base import MONEY, Base, TimestampMixin, UUIDMixin, pg_enum
+from app.models.base import MINUTE_RATE, MONEY, Base, TimestampMixin, UUIDMixin, pg_enum
 from app.models.enums import (
     PromoDiscountType,
     CountryCode,
@@ -527,7 +527,7 @@ class Ride(UUIDMixin, TimestampMixin, Base):
         SmallInteger, nullable=False, default=0, server_default="0"
     )
     stop_price_per_min_at_ride: Mapped[Decimal] = mapped_column(
-        MONEY, nullable=False, default=Decimal("0.000"), server_default="0"
+        MINUTE_RATE, nullable=False, default=Decimal("0.000"), server_default="0"
     )
     # صفرٌ يعني **لا سقف** لا «سقفٌ مقداره صفر» — كصفر حدِّ التحويل
     stop_max_wait_minutes_at_ride: Mapped[int] = mapped_column(
@@ -541,7 +541,7 @@ class Ride(UUIDMixin, TimestampMixin, Base):
     # فلو بقيت الرحلةُ وحدَها مصدراً لَكفى تعديلٌ واحدٌ على صفِّها ليعيد تسعير
     # وقفةٍ وقعت ومضت
     pause_price_per_min_at_ride: Mapped[Decimal] = mapped_column(
-        MONEY, nullable=False, default=Decimal("0.000"), server_default="0"
+        MINUTE_RATE, nullable=False, default=Decimal("0.000"), server_default="0"
     )
     arrival_free_minutes_at_ride: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=0, server_default="0"

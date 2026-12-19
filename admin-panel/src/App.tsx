@@ -191,6 +191,7 @@ const CreateAccountScreen = lazy(() =>
 );
 const DriverReviewScreen = lazy(() => import("@/screens/DriverReview").then((m) => ({ default: m.DriverReviewScreen })));
 const CaptainsMapScreen = lazy(() => import("@/screens/CaptainsMap").then((m) => ({ default: m.CaptainsMapScreen })));
+const TripInvoicesScreen = lazy(() => import("@/screens/TripInvoices").then((m) => ({ default: m.TripInvoicesScreen })));
 const DemandStatsScreen = lazy(() => import("@/screens/DemandStats").then((m) => ({ default: m.DemandStatsScreen })));
 const AudienceScreen = lazy(() => import("@/screens/Audience").then((m) => ({ default: m.AudienceScreen })));
 const CatalogScreen = lazy(() =>
@@ -757,6 +758,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <FinanceScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/trip-invoices"
+                    element={
+                      <Guarded>
+                        <TripInvoicesScreen />
                       </Guarded>
                     }
                   />

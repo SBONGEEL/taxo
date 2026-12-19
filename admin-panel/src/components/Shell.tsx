@@ -184,6 +184,8 @@ export const GROUPS: NavGroup[] = [
       { label: "المدفوعات غير المؤكدة", icon: "pending_actions", to: "/payments/unconfirmed", hub: "payments" },
       { label: "المالية العامة", icon: "monitoring", to: "/finance/overview", permission: FINANCE_SUMMARY, hub: "finance" },
       { label: "مالية الدولة", icon: "receipt_long", to: "/finance/summary", permission: FINANCE_SUMMARY, hub: "finance" },
+      // **فواتيرُ الرحلات** (أمرُ المالك ١٩/١٢) — عرضٌ وتنزيلٌ وتصدير، وبصلاحيّة «ماليّة الدولة» نفسِها
+      { label: "فواتير الرحلات", icon: "receipt_long", to: "/trip-invoices", permission: FINANCE_SUMMARY },
       // **الحساباتُ وباقاتُ الركّاب** (أمرُ المالك ١٣/١٢، SPEC §١٦٧) — من أرقام «ماليّة الدولة» نفسِها وبصلاحيتها
       { label: "الحسابات", icon: "account_balance", to: "/accounts", permission: FINANCE_SUMMARY, hub: "finance" },
       { label: "باقات الركّاب", icon: "confirmation_number", to: "/rider-packages", permission: FINANCE_SUMMARY },

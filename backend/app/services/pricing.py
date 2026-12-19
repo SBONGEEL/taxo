@@ -116,6 +116,18 @@ def as_money(amount: Decimal) -> Decimal:
     return amount.quantize(STORAGE_STEP, rounding=ROUND_HALF_UP)
 
 
+#: **دقّةُ سعر دقيقة الانتظار** (`models.base.MINUTE_RATE`، تعرفةُ هيئة النقل البري 0.0576 و0.0679 — الترحيلة 0252)
+MINUTE_RATE_STEP = Decimal("0.0001")
+
+
+def as_minute_rate(rate: Decimal) -> Decimal:
+    """**سعرُ دقيقة الانتظار بدقّة تخزينه** (أربعُ خانات) — معدّلٌ لا مبلغ: ما يُعرض على الراكب قبل الطلب هو ما يُجمَّد ويُحسب به.
+
+    **و`as_money` هنا كان سيقول للراكب 0.058 ويحسب عليه 0.0576** — فالمعدّلُ يمرّ بهذه، والمبلغُ المحسوبُ منه بـ`round_money`.
+    """
+    return rate.quantize(MINUTE_RATE_STEP, rounding=ROUND_HALF_UP)
+
+
 def fare_breakdown(
     rule: PricingRule, route: Route, stops_count: int = 0
 ) -> tuple[Decimal, bool, list[FareLine]]:
@@ -421,7 +433,7 @@ async def estimate(
         stop_fee=round_money(rule.stop_fee or Decimal(0), currency),
         stop_free_minutes=rule.stop_free_minutes or 0,
         # **معدّلٌ لا مبلغ** — يبقى بدقّة التخزين في كلِّ عملة (ربعُ دينارٍ جزائريٍّ للدقيقة معدّلٌ صحيح)، وما يُحسب به يُقرَّب
-        stop_price_per_min=as_money(rule.stop_price_per_min or Decimal(0)),
+        stop_price_per_min=as_minute_rate(rule.stop_price_per_min or Decimal(0)),
         stop_max_wait_minutes=rule.stop_max_wait_minutes or 0,
         lines=tuple(lines),
         captain_fees=captain_fees,

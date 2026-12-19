@@ -439,6 +439,19 @@ export interface AdminDriverRow {
   online_seconds_today?: number;
   online_seconds_week?: number;
   online_seconds_month?: number;
+  /** **قسمُ «الاشتراك» في البطاقة** (أمرُ ١٩/١٢، بطاقةُ الوثائق) — آخرُ اشتراكٍ اشتراه، و`null` لمن لم يشترِ قطّ. عرضٌ وحدَه */
+  subscription?: AdminDriverSubscription | null;
+}
+
+export interface AdminDriverSubscription {
+  plan_name: string;
+  status: SubscriptionStatus;
+  starts_at: string;
+  expires_at: string;
+  is_permanent: boolean;
+  /** أيامٌ باقيةٌ لفعّالٍ لم ينتهِ — و`null` للدائم أو المنتهي أو الملغى */
+  days_left: number | null;
+  payment_method: PaymentMethod;
 }
 
 /** **خليةُ طلبٍ بنحو كيلومتر** (أمرُ ١٩/١٢ §٤) — مركزُها لا موضعُ راكب */

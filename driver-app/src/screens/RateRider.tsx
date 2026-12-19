@@ -17,6 +17,7 @@ import { ApiError } from "@/api/client";
 import { rateRide } from "@/api/endpoints";
 import type { Ride } from "@/api/types";
 import { Button } from "@/components/ui/Button";
+import { TripInvoiceButton } from "@/components/TripInvoiceButton";
 import { ErrorNote } from "@/components/ui/Feedback";
 import { cn } from "@/lib/utils"; import { tr } from "@/lib/i18n";
 
@@ -92,6 +93,8 @@ export function RateRiderScreen({ ride, onDone }: Props) {
       >
         {tr("إرسال")}
       </Button>
+      {/* **فاتورةُ الرحلة المفصّلة** (أمرُ المالك ١٩/١٢) — تظهر بجواب الخلفية وحدَه */}
+      <TripInvoiceButton rideId={ride.id} look="classic" />
       <button
         type="button"
         onClick={onDone}

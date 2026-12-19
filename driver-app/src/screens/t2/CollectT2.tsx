@@ -31,6 +31,7 @@ import { ApiError } from "@/api/client";
 import { confirmPayment, openTicket } from "@/api/endpoints";
 import type { Ride } from "@/api/types";
 import { Spinner } from "@/components/ui/Feedback";
+import { TripInvoiceButton } from "@/components/TripInvoiceButton";
 import { refreshAfterConfirm } from "@/lib/attention";
 import { useCoverNav } from "@/lib/navCover";
 import { METHOD_LABEL, roundingLine, trimDistance } from "@/lib/rideFormat";
@@ -265,6 +266,8 @@ export function CollectT2Screen({
           ))}
         </span>
       </div>
+      {/* **فاتورةُ الرحلة المفصّلة** (أمرُ المالك ١٩/١٢) — تحت التقييم، وتظهر بجواب الخلفية وحدَه */}
+      <TripInvoiceButton rideId={ride.id} />
 
       <div className="t2-co-gap" />
 

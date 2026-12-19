@@ -479,6 +479,21 @@ class AdminDriverRow(BaseModel):
     online_seconds_today: int = 0
     online_seconds_week: int = 0
     online_seconds_month: int = 0
+    # **قسمُ «الاشتراك» في البطاقة** (أمرُ المالك ١٩/١٢، بطاقةُ الوثائق) — **عرضٌ وحدَه**: آخرُ اشتراكٍ اشتراه، و`None` لمن لم يشترِ قطّ
+    subscription: AdminDriverSubscription | None = None
+
+
+class AdminDriverSubscription(BaseModel):
+    """آخرُ صفٍّ في `driver_subscriptions` للكابتن — الخطّة والحال والبداية والانتهاء والأيامُ الباقية وطريقةُ الدفع. **لا مبلغ.**"""
+
+    plan_name: str
+    status: str
+    starts_at: datetime
+    expires_at: datetime
+    is_permanent: bool = False
+    #: **أيامٌ باقيةٌ لاشتراكٍ فعّالٍ لم ينتهِ** — و`None` للدائم أو المنتهي أو الملغى
+    days_left: int | None = None
+    payment_method: str
 
 
 class RequiredDocumentState(BaseModel):

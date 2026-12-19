@@ -3961,3 +3961,89 @@ export const getFinanceQueue = (params: { include_test?: boolean } = {}) =>
  * **و`include_test`** يُدخل مالَ حسابات التجربة موسوماً — **للمالك ونظيره الكامل**، والخادمُ يتجاهله لغيرهما (أمرُ المالك ١٩/١٢). */
 export const getFinancePageSummary = (params: { include_test?: boolean } = {}) =>
   api.get<FinancePageSummary>("/admin/finance-home/summary", { query: params });
+
+// ── **فاتورةُ الرحلة المفصّلة** (أمرُ المالك ١٩/١٢) — القائمةُ والعرضُ والتنزيلُ والتصدير لمن له صلاحيّةٌ ماليّة، والتفعيلُ للمالك
+export interface TripInvoiceRow {
+  id: string;
+  number: string;
+  ride_id: string;
+  country_code: CountryCode;
+  currency: string;
+  issued_at: string;
+  issued_local: string;
+  service: string;
+  rider_total: string;
+  captain_net: string;
+}
+export interface TripInvoiceLine {
+  key: string;
+  title: string;
+  value: string;
+  amount?: string;
+  detail?: string;
+}
+export interface TripInvoiceDetail extends TripInvoiceRow {
+  lines: {
+    pickup?: string;
+    dropoff?: string;
+    payment_method?: string;
+    fare?: TripInvoiceLine[];
+    fare_total?: string;
+    deductions?: TripInvoiceLine[];
+    deductions_total?: string;
+    captain_net?: string;
+    rider_total?: string;
+  };
+}
+export interface TripInvoiceSettings {
+  country_code: CountryCode;
+  enabled: boolean;
+  starts_on: string | null;
+  tax_percent: string | null;
+  tax_base: string | null;
+  social_security_percent: string | null;
+  crossing_fee: string | null;
+  fixed_subscription_commission: string | null;
+}
+export const getTripInvoices = (query: { country_code: CountryCode; from?: string; to?: string; limit?: number }) =>
+  api.get<TripInvoiceRow[]>("/admin/trip-invoices", { query });
+export const getTripInvoice = (id: string) => api.get<TripInvoiceDetail>(`/admin/trip-invoices/${id}`);
+export const tripInvoiceAdminLink = (id: string) =>
+  api.post<{ url: string; number: string; expires_in: number }>(`/admin/trip-invoices/${id}/link`, {});
+export const getTripInvoiceSettings = () => api.get<TripInvoiceSettings[]>("/admin/trip-invoices/settings");
+/** **التفعيلُ ويومُه وحدَهما من الشاشة** — والقيمُ التي لم يقرّرها المالكُ (الضريبة والضمان والعبور وعمولةُ الاشتراك) تُرسل كما هي */
+export const saveTripInvoiceSettings = (row: TripInvoiceSettings) =>
+  api.put<TripInvoiceSettings>(`/admin/trip-invoices/settings/${row.country_code}`, {
+    enabled: row.enabled,
+    starts_on: row.starts_on,
+    tax_percent: row.tax_percent,
+    tax_base: row.tax_base,
+    social_security_percent: row.social_security_percent,
+    crossing_fee: row.crossing_fee,
+    fixed_subscription_commission: row.fixed_subscription_commission,
+  });
+/** **تصديرُ الفترة** ZIP (PDF لكلِّ فاتورة + Excel) بالجلسة إلى ملفّ */
+export async function exportTripInvoices(country: CountryCode, from: string, to: string): Promise<void> {
+  const url = new URL(`${API_URL}/admin/trip-invoices/export`);
+  url.searchParams.set("country_code", country);
+  url.searchParams.set("from", from);
+  url.searchParams.set("to", to);
+  const answer = await fetch(url.toString(), { headers: { Authorization: `Bearer ${tokens.access() ?? ""}` } });
+  if (!answer.ok) {
+    let message = "تعذّر تصديرُ الفواتير";
+    try {
+      message = ((await answer.json()) as { message?: string }).message ?? message;
+    } catch {
+      /* ردٌّ غيرُ مقروء — الرسالةُ العامّةُ تكفي */
+    }
+    throw new Error(message);
+  }
+  const named = /filename="([^"]+)"/.exec(answer.headers.get("content-disposition") ?? "");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await answer.blob());
+  link.download = named?.[1] ?? "taxo-trip-invoices.zip";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(link.href);
+}

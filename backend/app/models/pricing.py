@@ -6,7 +6,7 @@ from decimal import Decimal
 from sqlalchemy import CheckConstraint, Numeric, SmallInteger, String, Time, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import MONEY, Base, TimestampMixin, UUIDMixin, pg_enum
+from app.models.base import MINUTE_RATE, MONEY, Base, TimestampMixin, UUIDMixin, pg_enum
 from app.models.enums import CountryCode
 
 
@@ -70,7 +70,7 @@ class PricingRule(UUIDMixin, TimestampMixin, Base):
         SmallInteger, nullable=False, default=0, server_default="0"
     )
     stop_price_per_min: Mapped[Decimal] = mapped_column(
-        MONEY, nullable=False, default=Decimal("0.000"), server_default="0"
+        MINUTE_RATE, nullable=False, default=Decimal("0.000"), server_default="0"
     )
     # **صفرٌ يعني «لا سقف»** لا «سقفٌ مقداره صفر» — كما يُقرأ صفرُ حدِّ
     # التحويل «لم يُضبط» (SPEC القسم 7). وسقفٌ مقداره صفرٌ كان سينبّه الطرفين
@@ -90,7 +90,7 @@ class PricingRule(UUIDMixin, TimestampMixin, Base):
     # **ومستقلةٌ عن `stop_price_per_min`** وإن تشابه الحساب: تلك محطةٌ **دخلت
     # التقدير** فالراكبُ رآها قبل أن يطلب، وهذه لم تُقدَّر أصلاً
     pause_price_per_min: Mapped[Decimal] = mapped_column(
-        MONEY, nullable=False, default=Decimal("0.000"), server_default="0"
+        MINUTE_RATE, nullable=False, default=Decimal("0.000"), server_default="0"
     )
     # **مهلةُ الوصول المجانية وحدَها** — ولا مهلةَ لوقفةِ منتصف الرحلة: تلك
     # يطلبها الراكبُ صراحةً بعد أن قُدِّرت أجرتُه، فالعدّادُ يبدأ بالضغطة
@@ -112,7 +112,7 @@ class PricingRule(UUIDMixin, TimestampMixin, Base):
     night_price_per_km: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
     night_price_per_min: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
     night_minimum_fare: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
-    night_wait_price_per_min: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
+    night_wait_price_per_min: Mapped[Decimal | None] = mapped_column(MINUTE_RATE, nullable=True)
 
     # --- «المريحة أغلى من الاقتصادي بنسبة ٪» (ترحيلة ٠٢٣١، أمرُ المالك ١٥/١٢) ---
     # **على صفّ فئةٍ غير الاقتصاديّة وحدَه**: مضبوطٌ ⇐ أسعارُ هذه الفئة = أسعارُ الاقتصاديّ في الدولة × (١ + النسبة) — فتحُ العدّاد والكيلو

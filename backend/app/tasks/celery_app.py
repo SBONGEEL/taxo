@@ -134,6 +134,7 @@ celery_app = Celery(
         "app.tasks.traffic",
         "app.tasks.live_heat",
         "app.tasks.demand_stats",
+        "app.tasks.trip_invoices",
         "app.tasks.document_reminders",
     ],
 )
@@ -405,6 +406,11 @@ celery_app.conf.update(
         "refresh-demand-stats": {
             "task": "app.tasks.demand_stats.refresh_hourly",
             "schedule": 3600.0,
+        },
+        # **فواتيرُ الرحلات المكتملة** (أمرُ المالك ١٩/١٢) — كلَّ عشر دقائق، مئتان على الأكثر، الدولُ المفعَّلةُ وحدَها
+        "issue-trip-invoices": {
+            "task": "app.tasks.trip_invoices.issue_pending",
+            "schedule": 600.0,
         },
         # **التذكيرُ اليوميُّ بالوثائق الناقصة** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ٩) — كلَّ ربع ساعة يسأل «أحان وقتُ الدولة؟»، ويُرسل مرّةً في يومها
         "daily-missing-documents": {

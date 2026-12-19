@@ -1178,6 +1178,15 @@ button.t2-rd-chip { cursor: pointer; }
 .t2-co-star .t2-icon { font-size: 30px; }
 .t2-co-star.on { color: var(--t2-accent); }
 .t2-co-gap { flex: 1; min-height: 20px; }
+/* **«تنزيل الفاتورة PDF»** (أمرُ المالك ١٩/١٢) — زرٌّ ثانويٌّ تحت التقييم: حدٌّ لا برتقاليٌّ ممتلئ، فلا ينافس زرَّ التأكيد */
+.t2-invoice { margin-top: 14px; }
+.t2-invoice-btn {
+  display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
+  padding: 0 16px; border: 1.5px solid var(--t2-line); border-radius: 16px; background: var(--t2-surface);
+  color: var(--t2-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.t2-invoice-btn:disabled { opacity: 0.6; cursor: default; }
+.t2-invoice-err { margin: 6px 0 0; font-size: 12.5px; color: var(--t2-danger); text-align: center; }
 .t2-co-btn {
   display: flex;
   width: 100%;

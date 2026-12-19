@@ -1074,6 +1074,12 @@ export const updateMyEmail = (email: string) => api.patch<User>("/auth/me", { em
 export const receiptLink = (requestId: string) =>
   api.post<{ url: string; expires_in: number }>(`/payment-requests/${requestId}/receipt-link`, {});
 
+/** **فاتورةُ الرحلة المفصّلة** (أمرُ المالك ١٩/١٢) — أتظهر لرحلتي؟ ثمّ رابطُ PDF قصيرُ العمر (خمسُ دقائقَ ومرّةً واحدة)، **نسخةُ الراكب**. */
+export const tripInvoiceState = (rideId: string) =>
+  api.get<{ available: boolean; number: string | null }>(`/rides/${rideId}/invoice`);
+export const tripInvoiceLink = (rideId: string) =>
+  api.post<{ url: string; number: string; expires_in: number }>(`/rides/${rideId}/invoice-link`, {});
+
 /** **متابعةٌ في دولةٍ غيرِ نشطة** (أمرُ المالك ٢٠٢٦-١١-١٠، البند ٥) — تُعدّ ويُجاب نصُّ حالها. **الدولةُ وحدَها، لا رقم.** */
 /** **«أعلمني فور الإطلاق»** في دولةٍ «ظاهرة» (أمرُ المالك ٢٠٢٦-١١-١٨ الثاني) — الرقمُ الوطنيُّ لاتينيّاً، ورمزُ الدولة من القائمة في الخادم. */
 export const launchInterest = (country: string, phone: string) =>

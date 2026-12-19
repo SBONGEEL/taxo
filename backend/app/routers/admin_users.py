@@ -781,6 +781,42 @@ async def _with_live_hours(session, redis, rows: list[AdminDriverRow]) -> None:
         found = hours.get(row.driver_id)
         if found is not None:
             row.online_seconds_today, row.online_seconds_week, row.online_seconds_month = found.today, found.week, found.month
+    await _with_subscriptions(session, rows)
+
+
+async def _with_subscriptions(session, rows: list[AdminDriverRow]) -> None:
+    """**قسمُ «الاشتراك» في بطاقة الكابتن** (أمرُ المالك ١٩/١٢) — **آخرُ اشتراكٍ اشتراه كلُّ كابتنٍ في الصفحة باستعلامٍ واحد**
+    (`DISTINCT ON`)؛ عرضٌ وحدَه، **لا مبلغَ ولا كتابة**."""
+    from app.models.enums import SubscriptionStatus
+    from app.models.subscription import DriverSubscription, SubscriptionPlan
+    from app.schemas.driver import AdminDriverSubscription
+
+    if not rows:
+        return
+    latest = (
+        await session.execute(
+            select(DriverSubscription, SubscriptionPlan.name)
+            .join(SubscriptionPlan, SubscriptionPlan.id == DriverSubscription.plan_id)
+            .where(DriverSubscription.driver_id.in_([row.driver_id for row in rows]))
+            .order_by(DriverSubscription.driver_id, DriverSubscription.created_at.desc())
+            .distinct(DriverSubscription.driver_id)
+        )
+    ).all()
+    now = datetime.now(UTC)
+    found: dict[uuid.UUID, AdminDriverSubscription] = {}
+    for sub, plan_name in latest:
+        live = sub.status is SubscriptionStatus.ACTIVE and not sub.is_permanent and sub.expires_at > now
+        found[sub.driver_id] = AdminDriverSubscription(
+            plan_name=plan_name,
+            status=sub.status.value,
+            starts_at=sub.starts_at,
+            expires_at=sub.expires_at,
+            is_permanent=sub.is_permanent,
+            days_left=-(-(sub.expires_at - now) // timedelta(days=1)) if live else None,
+            payment_method=sub.payment_method.value,
+        )
+    for row in rows:
+        row.subscription = found.get(row.driver_id)
 
 
 class _OwnerView:

@@ -34,7 +34,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import MONEY, Base, TimestampMixin, UUIDMixin
+from app.models.base import MINUTE_RATE, Base, TimestampMixin, UUIDMixin
 
 # **نوعان بمصدرين مختلفين وحسابٍ واحد** — ونصٌّ لا ENUM لقاعدة
 # `feature_flags.feature_key`: نوعٌ ثالثٌ يوماً بيانٌ لا ترحيلة.
@@ -87,7 +87,7 @@ class RidePause(UUIDMixin, TimestampMixin, Base):
 
     # --- المجمَّدُ لحظةَ الوقوف ---
     price_per_min_at_pause: Mapped[Decimal] = mapped_column(
-        MONEY, nullable=False, default=Decimal("0.000"), server_default="0"
+        MINUTE_RATE, nullable=False, default=Decimal("0.000"), server_default="0"
     )
     free_minutes_at_pause: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=0, server_default="0"

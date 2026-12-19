@@ -32,6 +32,7 @@ import type {
   ReminderSettings,
   ReminderSummary,
   RideCategory,
+  SubscriptionStatus,
 } from "@/api/types";
 import { Advances } from "@/components/Advances";
 import { Deactivations } from "@/components/Deactivations";
@@ -53,7 +54,8 @@ import { ErrorNote, SuccessNote } from "@/components/ui/Feedback";
 import { Sheet, SheetRow } from "@/components/ui/Sheet";
 import { TestAccountBadge } from "@/components/ui/TestAccountBadge";
 import { useCountry } from "@/lib/country";
-import { sinceNow } from "@/lib/format";
+import { days, shortDay, sinceNow } from "@/lib/format";
+import { PAYMENT_METHOD_LABEL } from "@/lib/labels";
 import { NO_RESULTS, useSearch } from "@/lib/search";
 import { useActsAsOwner } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
@@ -109,7 +111,7 @@ const VIEWS: { key: View; label: string }[] = [
   { key: "documents", label: "التذكير" },
 ];
 
-const COLUMNS = "1.7fr 1.3fr 0.8fr 1.1fr 0.8fr auto";
+const COLUMNS = "1.6fr 1.2fr 0.8fr 1fr 1.2fr 0.9fr auto";
 
 const DOC_ICON: Record<string, { icon: string; tone: string; label: string }> = {
   approved: { icon: "check_circle", tone: "ad-tone-ok", label: "مقبولة" },
@@ -160,6 +162,32 @@ function LiveBadge({ row }: { row: AdminDriverRow }) {
   if (row.live) return <Badge tone="ok">متّصل الآن</Badge>;
   if (row.is_online) return <Badge tone="muted">متّصل بلا بثّ</Badge>;
   return null;
+}
+
+const SUB_STATUS: Record<SubscriptionStatus, { label: string; tone: "ok" | "muted" | "danger" }> = {
+  active: { label: "فعّال", tone: "ok" },
+  expired: { label: "منتهٍ", tone: "muted" },
+  cancelled: { label: "ملغى", tone: "danger" },
+};
+
+/** **قسمُ «الاشتراك»** (أمرُ المالك ١٩/١٢، بطاقةُ الوثائق) — الخطّةُ والحال، والبدايةُ والانتهاء، والأيامُ الباقية، وطريقةُ آخر دفعة. **عرضٌ وحدَه** */
+function SubscriptionLine({ row }: { row: AdminDriverRow }) {
+  const sub = row.subscription;
+  if (!sub) return <span className="ad-tone-muted">بلا اشتراك</span>;
+  const state = SUB_STATUS[sub.status];
+  return (
+    <span className="ad-cap-sub">
+      <span className="ad-cap-sub-head">
+        <b>{sub.plan_name}</b>
+        <Badge tone={state.tone}>{state.label}</Badge>
+      </span>
+      <span className="ad-tone-muted">
+        {shortDay(sub.starts_at)} ← {sub.is_permanent ? "دائم" : shortDay(sub.expires_at)}
+        {sub.days_left !== null ? ` · باقٍ ${days(sub.days_left)}` : ""}
+      </span>
+      <span className="ad-tone-muted">آخر دفعة: {PAYMENT_METHOD_LABEL[sub.payment_method] ?? sub.payment_method}</span>
+    </span>
+  );
 }
 
 /** ثوانٍ ⇐ «س:دد» بأرقامٍ لاتينيّة */
@@ -408,7 +436,7 @@ export function CaptainsScreen() {
             searching={search.searching || Boolean(cityId || category || from || to)}
             noResults={NO_RESULTS}
             columns={COLUMNS}
-            headers={["الكابتن", "المدينة والمركبة", "الحال", "الوثائق", "آخر نشاط", ""]}
+            headers={["الكابتن", "المدينة والمركبة", "الحال", "الوثائق", "الاشتراك", "آخر نشاط", ""]}
             rows={rows}
             keyOf={(row) => row.driver_id}
             selection={{
@@ -463,6 +491,10 @@ export function CaptainsScreen() {
 
                 <span data-label="الوثائق">
                   <DocsProgress row={row} />
+                </span>
+
+                <span data-label="الاشتراك">
+                  <SubscriptionLine row={row} />
                 </span>
 
                 <span className="ad-cap-seen" data-label="آخر نشاط">

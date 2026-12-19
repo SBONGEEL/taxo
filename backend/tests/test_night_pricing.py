@@ -124,7 +124,8 @@ async def test_the_panel_writes_the_night_with_its_audit_and_the_ride_freezes_it
     }
     saved = await client.patch(f"/admin/settings/pricing/{rule.id}", json=doubled, headers=admin_headers)
     assert saved.status_code == 200, saved.text
-    assert saved.json()["night_start"] == "00:00:00" and saved.json()["night_wait_price_per_min"] == "0.090"
+    # **سعرُ الدقيقة بأربع خانات** (تعرفةُ الهيئة 0.0679، الترحيلة 0252) — فيُقارَن رقماً لا نصّاً
+    assert saved.json()["night_start"] == "00:00:00" and saved.json()["night_wait_price_per_min"] == "0.0900"
     night = await _estimate(client, rider)
     assert D(night["priced_fare"]) == D(day["priced_fare"]) * 2
 

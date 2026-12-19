@@ -1485,6 +1485,15 @@ html.is-hidden .t2-map-radar > i { animation-play-state: paused; }
 .t2-r10-sub { overflow: hidden; font-size: 13px; color: var(--t2-muted); text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; }
 .t2-r10-skip { padding: 0; border: 0; background: none; color: var(--t2-muted); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .t2-r10-fare { margin-top: 16px; padding: 16px 18px; border-radius: 24px; background: var(--t2-surface); }
+/* **«تنزيل الفاتورة PDF»** (أمرُ المالك ١٩/١٢) — زرٌّ ثانويٌّ تحت بطاقة الأجرة: حدٌّ بلون النصّ لا برتقاليٌّ ممتلئ، فلا ينافس «أرسل التقييم» */
+.t2-r10-invoice { margin-top: 10px; }
+.t2-r10-invoice-btn {
+  display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
+  padding: 0 16px; border: 1.5px solid var(--t2-line); border-radius: 16px; background: var(--t2-surface);
+  color: var(--t2-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.t2-r10-invoice-btn:disabled { opacity: 0.6; cursor: default; }
+.t2-r10-invoice-err { margin: 6px 0 0; font-size: 12.5px; color: var(--t2-danger); text-align: center; }
 .t2-r10-fare-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .t2-r10-fare-label { font-size: 12.5px; color: var(--t2-muted); }
 .t2-r10-fare-amount { display: flex; align-items: baseline; gap: 6px; }

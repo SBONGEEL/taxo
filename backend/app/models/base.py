@@ -11,6 +11,10 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 # كل عمود مالي في المشروع NUMERIC(12,3) — ممنوع float (SPEC القسم 4)
 MONEY = Numeric(12, 3)
 
+# **سعرُ دقيقة الانتظار بأربع خانات** (أمرُ المالك ١٩/١٢، تعميمُ هيئة النقل البري: 0.0576 نهاراً و0.0679 ليلاً) — **معدّلٌ يُضرب في
+# دقائق لا مبلغٌ يُدفع**: ما يُحسب به يُقرَّب بعملته (`pricing.round_money`)، فالأجرةُ وكلُّ قيدٍ في الدفتر يبقيان بثلاث خانات
+MINUTE_RATE = Numeric(12, 4)
+
 # تسمية موحّدة للقيود حتى تكون migrations قابلة للتنبؤ
 NAMING_CONVENTION = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",

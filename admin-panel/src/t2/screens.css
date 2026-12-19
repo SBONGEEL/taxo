@@ -1190,6 +1190,25 @@ button.ad-tx:focus-visible { outline: 2px solid var(--t2-accent); outline-offset
 .ad-cap-docs { display: inline-flex; align-items: center; gap: 6px; }
 /* **ساعاتُ الاتصال تحت «آخر نشاط»** (أمرُ المالك ١٩/١٢ «الخريطة الواحدة» §٣) */
 .ad-cap-seen { display: grid; gap: 3px; min-width: 0; font-size: 12.5px; }
+/* **قسمُ «الاشتراك»** في بطاقة الكابتن (أمرُ المالك ١٩/١٢) — ثلاثةُ أسطرٍ قصيرة: الخطّةُ وشارتُها، ثمّ المدّة، ثمّ طريقةُ آخر دفعة */
+.ad-cap-sub { display: grid; gap: 2px; min-width: 0; font-size: 12.5px; }
+.ad-cap-sub-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ad-cap-sub-head b { font-weight: 700; }
+
+/* **فواتيرُ الرحلات** (أمرُ المالك ١٩/١٢) — صفٌّ لكلِّ فاتورة: رقمُها ويومُها وخدمتُها، ثمّ المبلغان، ثمّ PDF */
+.ad-inv-pending { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--t2-muted); }
+.ad-inv-list { display: grid; gap: 8px; }
+.ad-inv-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px;
+  padding: 10px 12px; border: 1px solid var(--t2-line); border-radius: 14px;
+}
+.ad-inv-open { display: grid; gap: 2px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.ad-inv-amounts { display: grid; gap: 2px; font-size: 12.5px; text-align: end; }
+.ad-inv-line { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--t2-divider); font-size: 13px; }
+@media (max-width: 560px) {
+  .ad-inv-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ad-inv-amounts { grid-column: 1 / -1; text-align: start; }
+}
 .ad-cap-hours { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; line-height: 1.5; color: var(--t2-muted); }
 .ad-cap-hours .t2-icon { font-size: 15px; }
 .ad-cap-hours b { color: var(--t2-text); font-variant-numeric: tabular-nums; }

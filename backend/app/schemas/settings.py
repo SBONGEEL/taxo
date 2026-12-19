@@ -27,6 +27,8 @@ from app.schemas.ride import FareLineOut
 # كل مبلغ NUMERIC(12,3) — نفس قيد القاعدة معبَّراً عنه في طبقة الإدخال
 Money = Field(ge=0, max_digits=12, decimal_places=3)
 OptionalMoney = Field(default=None, ge=0, max_digits=12, decimal_places=3)
+# **سعرُ دقيقة الانتظار بأربع خانات** (`MINUTE_RATE`، تعرفةُ الهيئة 0.0576) — معدّلٌ لا مبلغ
+OptionalMinuteRate = Field(default=None, ge=0, max_digits=12, decimal_places=4)
 
 
 # ---------------------------------------------------------------- التسعير
@@ -49,13 +51,13 @@ class PricingRuleCreate(BaseModel):
     stop_fee: Decimal = Field(default=Decimal("0"), ge=0, max_digits=12, decimal_places=3)
     stop_free_minutes: int = StopMinutes
     stop_price_per_min: Decimal = Field(
-        default=Decimal("0"), ge=0, max_digits=12, decimal_places=3
+        default=Decimal("0"), ge=0, max_digits=12, decimal_places=4
     )
     stop_max_wait_minutes: int = StopMinutes
 
     # --- الوقفةُ غير المخطَّطة (§5.10-ب) ---
     pause_price_per_min: Decimal = Field(
-        default=Decimal("0"), ge=0, max_digits=12, decimal_places=3
+        default=Decimal("0"), ge=0, max_digits=12, decimal_places=4
     )
     arrival_free_minutes: int = StopMinutes
     pause_max_minutes: int = StopMinutes
@@ -70,10 +72,10 @@ class PricingRuleUpdate(BaseModel):
 
     stop_fee: Decimal | None = OptionalMoney
     stop_free_minutes: int | None = Field(default=None, ge=0, le=240)
-    stop_price_per_min: Decimal | None = OptionalMoney
+    stop_price_per_min: Decimal | None = OptionalMinuteRate
     stop_max_wait_minutes: int | None = Field(default=None, ge=0, le=240)
 
-    pause_price_per_min: Decimal | None = OptionalMoney
+    pause_price_per_min: Decimal | None = OptionalMinuteRate
     arrival_free_minutes: int | None = Field(default=None, ge=0, le=240)
     pause_max_minutes: int | None = Field(default=None, ge=0, le=240)
 
@@ -84,7 +86,7 @@ class PricingRuleUpdate(BaseModel):
     night_price_per_km: Decimal | None = OptionalMoney
     night_price_per_min: Decimal | None = OptionalMoney
     night_minimum_fare: Decimal | None = OptionalMoney
-    night_wait_price_per_min: Decimal | None = OptionalMoney
+    night_wait_price_per_min: Decimal | None = OptionalMinuteRate
 
     # --- «المريحة أغلى من الاقتصادي بنسبة ٪» (ترحيلة ٠٢٣١) — `null` صريحاً يطفئها فتعود الفئةُ بأرقامها
     economy_premium_percent: Decimal | None = Field(default=None, ge=0, le=300, max_digits=5, decimal_places=2)

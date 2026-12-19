@@ -257,3 +257,22 @@ async def test_marketing_alone_reaches_marketing_and_nothing_else(
             )
         )
         assert target["user_id"] in {str(actor) for actor in actors}
+
+
+async def test_the_documents_card_carries_the_latest_subscription_and_none_without_one(
+    client: AsyncClient, session_factory, admin_headers: dict
+) -> None:
+    """**قسمُ «الاشتراك» في بطاقة الوثائق** (أمرُ المالك ١٩/١٢) — الخطّةُ والحالُ والمدّةُ والأيامُ الباقيةُ وطريقةُ آخر دفعة؛ وبلا اشتراكٍ `null`."""
+    from tests.helpers import approved_driver
+
+    subscribed = await approved_driver(client, session_factory)
+    bare = await approved_driver(client, session_factory, SECOND_DRIVER, plate_number="AMM-5151", subscribed=False)
+    rows = {
+        row["driver_id"]: row
+        for row in (await client.get("/admin/drivers", params={"country_code": "JO"}, headers=admin_headers)).json()
+    }
+    sub = rows[str(subscribed["driver_id"])]["subscription"]
+    assert sub is not None and sub["status"] == "active" and sub["payment_method"] == "cash"
+    assert sub["is_permanent"] is False and sub["plan_name"]
+    assert sub["days_left"] in (29, 30)
+    assert rows[str(bare["driver_id"])]["subscription"] is None

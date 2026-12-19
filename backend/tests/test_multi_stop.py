@@ -201,14 +201,15 @@ async def test_waiting_rates_are_frozen_on_the_ride(
     assert created.status_code == 201, created.text
     body = created.json()
 
-    assert body["stop_price_per_min"] == "0.100"
+    # **سعرُ الدقيقة بأربع خانات** (تعرفةُ الهيئة 0.0576، الترحيلة 0252)
+    assert body["stop_price_per_min"] == "0.1000"
     assert body["stop_free_minutes"] == 3
 
     # المشرفُ يضاعف السعر بعد الطلب
     await set_stop_pricing(session_factory, price_per_min="9.000", free_minutes=0)
 
     read = await client.get(f"/rides/{body['id']}", headers=rider["headers"])
-    assert read.json()["stop_price_per_min"] == "0.100"
+    assert read.json()["stop_price_per_min"] == "0.1000"
     assert read.json()["stop_free_minutes"] == 3
 
 
@@ -611,7 +612,8 @@ async def test_the_estimate_carries_the_waiting_terms_before_the_ride_exists(
 
     assert body["stop_fee"] == "0.500"
     assert body["stop_free_minutes"] == 2
-    assert body["stop_price_per_min"] == "0.100"
+    # **ما يُقال قبل الطلب بدقّة ما يُجمَّد** (`as_minute_rate`) — 0.0576 لا 0.058
+    assert body["stop_price_per_min"] == "0.1000"
 
     # **وما يُقال قبل الطلب هو ما يُجمَّد عليه** — ولولا هذا لكان الوعدُ
     # صادقاً في شاشةٍ وكاذباً في فاتورة

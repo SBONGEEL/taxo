@@ -23,6 +23,7 @@ import { useParams } from "react-router-dom";
 import { getRide, getRidePayments } from "@/api/endpoints";
 import type { RatingTag, Ride, RidePayments } from "@/api/types";
 import { TIP_MIN_STARS, useRating } from "@/components/ride/useRating";
+import { TripInvoiceButton } from "@/components/ride/TripInvoiceButton";
 import { ErrorNote } from "@/components/ui/Feedback";
 import { PAYMENT_METHOD_LABEL } from "@/lib/labels";
 import { useSession } from "@/lib/session";
@@ -191,6 +192,8 @@ export function RatingT2Screen() {
           )}
         </div>
       ) : null}
+      {/* **فاتورةُ الرحلة المفصّلة** (أمرُ المالك ١٩/١٢) — تحت بطاقة الأجرة، وتظهر بجواب الخلفية وحدَه */}
+      <TripInvoiceButton rideId={rideId} />
 
       <div className="t2-r10-ask">{first ? tr("كيف كانت رحلتك مع {0}؟", { 0: first }) : tr("كيف كانت رحلتك مع الكابتن؟")}</div>
       <div className="t2-r10-stars" role="radiogroup" aria-label={tr("عدد النجوم")}>
