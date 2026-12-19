@@ -130,6 +130,26 @@ async def test_a_rider_and_a_captain_each_get_their_copy_with_the_real_numbers(
     assert f"{mine.json()['number']}.pdf" in names and any(name.endswith(".xlsx") for name in names)
 
 
+async def test_a_zero_commission_is_written_zero_and_no_plan_name_appears(client: AsyncClient, session_factory) -> None:
+    """**قرارُ المالك ١٩/١٢ على أسئلة الفاتورة**: العمولةُ كما ضُبطت للكابتن، **والصفرُ «0»**، **ولا كلمةَ «اشتراك» في الفاتورة أبداً**."""
+    await set_commission(session_factory, "0")
+    rider = await rider_session(client)
+    driver = await approved_driver(client, session_factory)
+    await bring_online(client, driver)
+    ride = await completed_ride(client, rider["headers"], driver)
+    paid = await pay_ride(client, rider["headers"], ride["id"], "cash")
+    assert paid.status_code in (200, 201), paid.text
+    await _enable(session_factory)
+    made = await client.post(f"/rides/{ride['id']}/invoice-link", headers=driver["headers"])
+    assert made.status_code == 200, made.text
+    async with session_factory() as session:
+        row = await session.scalar(select(TripInvoice).where(TripInvoice.ride_id == uuid.UUID(ride["id"])))
+        assert row is not None
+        commission = next(r for r in row.lines["deductions"] if r["key"] == "commission")
+        assert commission["value"] == "0" and commission["detail"] == "0%"
+        assert "اشتراك" not in str(row.lines)
+
+
 async def test_an_issued_invoice_is_frozen_and_numbers_follow_each_other(client: AsyncClient, session_factory) -> None:
     _, _, ride = await _trip(client, session_factory)
     await _enable(session_factory)

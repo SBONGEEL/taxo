@@ -158,6 +158,8 @@ export const GROUPS: NavGroup[] = [
       // **والخريطةُ الواحدة** (أمرُ المالك ١٩/١٢): الحيّةُ وخريطةُ الكباتن والطلب بندٌ واحد — بثٌّ لحاملها، وأعدادٌ مجمَّعةٌ للمشرف
       { label: "الخريطة", icon: "map", to: "/live-map", adminOrPermission: LIVE_MAP_VIEW },
       { label: "الإحصاءات", icon: "insights", to: "/demand-stats", adminOnly: true },
+      // **حدودُ المدن للإحصاءات** (أمرُ المالك ١٩/١٢ «خريطة الأردن» §٣) — لا أثرَ لها في سعرٍ ولا توزيع
+      { label: "حدود المدن", icon: "map", to: "/city-boundaries", adminOnly: true },
       { label: "سجل الرحلات", icon: "route", to: "/rides" },
       { label: "دقّة وقت الوصول", icon: "timer", to: "/eta-accuracy" },
       { label: "التسعيرة", icon: "sell", to: "/pricing", hub: "pricing" },

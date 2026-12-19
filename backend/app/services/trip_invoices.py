@@ -48,6 +48,8 @@ from app.services.stats import _zone
 FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 COMPANY_NAME = "TAXO"
 NOT_APPLICABLE = "لا ينطبق"
+#: **عمولةٌ صفرٌ تُكتب «0»** (قرارُ المالك ١٩/١٢) — لا «0.000 د.أ» يُقرأ مبلغاً، ولا اسمُ خطّةٍ مكانَها
+ZERO_COMMISSION = "0"
 PREFIX = "T"
 
 SERVICE_NAME = {"economy": "اقتصادي", "comfort": "مريحة", "city_taxi": "تاكسي المدينة", "family": "عائليّة", "women": "للسيّدات"}
@@ -201,7 +203,8 @@ async def build(session: AsyncSession, ride: Ride, settings: TripInvoiceSettings
     social_amount = _money(final * Decimal(social_percent) / 100) if social_percent is not None else None
 
     deductions: list[dict[str, Any]] = [
-        _row("commission", "عمولة TAXO", money(-commission) if commission else money(0), amount=-commission,
+        # **العمولةُ كما ضُبطت في اللوحة لهذا الكابتن** (قرارُ المالك ١٩/١٢ على أسئلة الفاتورة): لا ذكرَ لـ«اشتراك» أبداً، **والصفرُ «0»**
+        _row("commission", "عمولة TAXO", money(-commission) if commission else ZERO_COMMISSION, amount=-commission,
              detail=_percent_text(percent)),
         _row("tax", "الضريبة", NOT_APPLICABLE if tax_amount is None else money(-tax_amount),
              amount=None if tax_amount is None else -tax_amount,

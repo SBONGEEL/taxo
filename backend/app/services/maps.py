@@ -269,6 +269,25 @@ def is_generic_address(address: str | None) -> bool:
     return len(dict.fromkeys(useful)) <= 1
 
 
+def with_open_area(address: str, area: str) -> str:
+    """**شارعُ المزوّد مع حيِّنا** (أمرُ المالك ١٩/١٢ «خريطة الأردن» §٢-ج، وبلاغُ راكبةٍ من مرج الحمام): Mapbox يضع أطرافَ عمّان
+    الجنوبيّةَ كلَّها تحت «ناعور» — «العلا 114، ناعور» لمن في البنيات. **فالشارعُ والرقمُ من المزوّد يبقيان**، وما بعدهما يُستبدل
+    بالحيّ من بياناتنا المفتوحة إن لم يذكره المزوّدُ نفسُه؛ وإن ذكره بقي العنوانُ كما هو."""
+    from app.services import map_places
+
+    parts = [p.strip() for p in address.replace(",", "،").split("،") if p.strip()]
+    useful = [p for p in parts if p not in COUNTRY_NAMES and not p.startswith(ADMIN_PREFIXES)]
+    if not useful:
+        return area
+    wanted = map_places.normalize(area)
+    # **باتجاهٍ واحد**: «جبل عمّان» عندنا و«عمّان» عنده ⇐ عنده الأعمُّ فيُستبدل؛ وعنده «جبل عمّان» ⇐ ذكر الحيَّ فيبقى
+    if any(wanted and wanted in map_places.normalize(p) for p in useful[1:]):
+        return address
+    if wanted and wanted in map_places.normalize(useful[0]):
+        return useful[0]
+    return f"{useful[0]}، {area}"
+
+
 async def _open_nearby(country: CountryCode, lat: float, lng: float) -> dict | None:
     """**المنطقةُ وأقربُ معلمٍ أو شارعٍ من الخدمة المحلّيّة** — `None` إن لم تُجب؛ ولا علامةَ سقوطٍ منها: البحثُ وحدَه يحكم بذلك."""
     from app.core.config import settings
@@ -479,6 +498,8 @@ async def reverse(session: AsyncSession, country: CountryCode | None, lat: float
     area = (opened or {}).get("area")
     if area and provider != "open" and is_generic_address(address):
         address, provider = area, "open"
+    elif area and provider != "open" and address:
+        address = with_open_area(address, area)
     try:
         await _redis().set(cache_key, json.dumps({"address": address, "provider": provider}), ex=3600)
     except Exception:  # pragma: no cover

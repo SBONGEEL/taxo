@@ -746,6 +746,56 @@ async def test_0193_country_limits_and_every_open_round_trip() -> None:
 
 
 
+async def test_0253_boundaries_and_popular_names_add_only_and_round_trip() -> None:
+    """**`0253` إضافيّةٌ وحدَها** (أمرُ المالك ١٩/١٢): محافظاتُ الأردن الاثنتا عشرة في `city_boundaries`، **وبدائلُ صفٍّ قائمٍ تُكتب حيث
+    هي فارغةٌ وحدَها** — وبدائلُ كتبها المالكُ تبقى حرفاً، والاسمُ لا يتغيّر. **ونزولُها يُفرغ ما كتبه هو، ويحذف ما أدرجه هو، ولا يمسّ
+    ما عدّله المالك** — مقيسٌ قبلها لا مقروء. **ولا جدولَ مالٍ هنا.**"""
+    config = alembic_config()
+    marj, naour = "node/4064715581", "node/7528884902"
+    seed = (
+        "INSERT INTO map_places (id, country_code, name_ar, category, lat, lng, source, osm_ref, aliases) VALUES "
+        f"(gen_random_uuid(), 'JO', 'منطقة مرج الحمام', 'neighborhood', 31.9, 35.85, 'osm', '{marj}', '{{}}'::varchar[]), "
+        f"(gen_random_uuid(), 'JO', 'ناعور', 'neighborhood', 31.87, 35.82, 'osm', '{naour}', ARRAY['ناعور البلد']::varchar[])"
+    )
+    read = "SELECT osm_ref, name_ar, aliases FROM map_places WHERE osm_ref IN (:a, :b)"
+    try:
+        await asyncio.to_thread(command.downgrade, config, "0252")
+        await engine.dispose()
+        async with engine.begin() as conn:
+            await conn.execute(text("DELETE FROM map_places"))
+            await conn.execute(text(seed))
+        await engine.dispose()
+        await asyncio.to_thread(command.upgrade, config, "0253")
+        await engine.dispose()
+        async with engine.begin() as conn:
+            codes = set((await conn.scalars(text("SELECT code FROM city_boundaries WHERE country_code = 'JO'"))).all())
+            rows = {r[0]: (r[1], list(r[2])) for r in (await conn.execute(text(read), {"a": marj, "b": naour})).all()}
+            inserted = await conn.scalar(text("SELECT count(*) FROM map_places WHERE osm_ref NOT IN (:a, :b)"), {"a": marj, "b": naour})
+            covers = await conn.scalar(text(
+                "SELECT code FROM city_boundaries WHERE ST_Covers(area, CAST(ST_MakePoint(35.85175, 31.90165) AS geography))"
+            ))
+        assert len(codes) == 12 and "JO-AM" in codes and covers == "JO-AM"
+        assert rows[marj][0] == "منطقة مرج الحمام" and "مرج الحمّام" in rows[marj][1] and "Marj Elhamam" in rows[marj][1]
+        assert rows[naour] == ("ناعور", ["ناعور البلد"])
+        assert inserted > 0
+
+        await asyncio.to_thread(command.downgrade, config, "0252")
+        await engine.dispose()
+        async with engine.begin() as conn:
+            table = await conn.scalar(text("SELECT to_regclass('city_boundaries') IS NOT NULL"))
+            rows = {r[0]: (r[1], list(r[2])) for r in (await conn.execute(text(read), {"a": marj, "b": naour})).all()}
+            left = await conn.scalar(text("SELECT count(*) FROM map_places"))
+        assert table is False
+        assert rows == {marj: ("منطقة مرج الحمام", []), naour: ("ناعور", ["ناعور البلد"])}
+        assert left == 2
+    finally:
+        await asyncio.to_thread(command.upgrade, config, "head")
+        await engine.dispose()
+        async with engine.begin() as conn:
+            await conn.execute(text("DELETE FROM map_places"))
+        await engine.dispose()
+
+
 async def test_0194_freemius_method_and_switch_round_trip() -> None:
     """**`0194` تضيف طريقةَ Freemius للأردن (اشتراكٌ وحدَه، رسمُها على TAXO) ومفتاحَها مطفأً، ونزولُها يُطفئ ولا يحذف** — مقيسٌ قبلها
     لا مقروء. **ولا جدولَ مالٍ هنا.**"""

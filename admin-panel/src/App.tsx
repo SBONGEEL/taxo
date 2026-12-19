@@ -217,6 +217,9 @@ const ProvidersScreen = lazy(() =>
   import("@/screens/Providers").then((m) => ({ default: m.ProvidersScreen })),
 );
 // **«مناطق التسعير»** (SPEC §٧٤-أ/٥) — حزمةٌ كسولةٌ بخريطتها
+const CityBoundariesScreen = lazy(() =>
+  import("@/screens/CityBoundaries").then((m) => ({ default: m.CityBoundariesScreen })),
+);
 const PricingZonesScreen = lazy(() =>
   import("@/screens/PricingZones").then((m) => ({ default: m.PricingZonesScreen })),
 );
@@ -937,6 +940,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <PricingZonesScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/city-boundaries"
+                    element={
+                      <Guarded>
+                        <CityBoundariesScreen />
                       </Guarded>
                     }
                   />

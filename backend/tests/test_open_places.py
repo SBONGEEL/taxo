@@ -243,7 +243,7 @@ async def test_reverse_names_the_landmark_from_open_data(
 async def test_reverse_keeps_a_useful_provider_address_and_replaces_a_bare_city(
     client: AsyncClient, open_fake: OpenFake, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """المنطقةُ وحدَها لا تغلب عنواناً فيه شارع؛ **وتغلب «طرابلس، شعبية طرابلس، ليبيا»** التي لا تدلّ على رصيف."""
+    """المنطقةُ وحدَها لا تمحو شارعاً — **الشارعُ يبقى ويُلحق به حيُّنا** إن لم يذكره المزوّد؛ **وتغلب «طرابلس، شعبية طرابلس، ليبيا»**."""
     answer = {"text": "شارع الجمهورية، عمّان، الأردن"}
 
     async def fake_mapbox(session, country, lat, lng):
@@ -251,9 +251,19 @@ async def test_reverse_keeps_a_useful_provider_address_and_replaces_a_bare_city(
 
     monkeypatch.setattr(maps, "_mapbox_reverse", fake_mapbox)
     open_fake.near = {"area": "جبل عمّان", "landmark": None, "street": None, "label": "جبل عمّان"}
-    assert (await _reverse(client, 31.9502, 35.9102))["address"] == "شارع الجمهورية، عمّان، الأردن"
+    assert (await _reverse(client, 31.9502, 35.9102))["address"] == "شارع الجمهورية، جبل عمّان"
     answer["text"] = "طرابلس، شعبية طرابلس، ليبيا"
     assert await _reverse(client, 31.9503, 35.9103) == {"address": "جبل عمّان", "provider": "open"}
+    answer["text"] = "شارع الجمهورية، جبل عمّان، عمّان، الأردن"
+    assert (await _reverse(client, 31.9504, 35.9104))["address"] == "شارع الجمهورية، جبل عمّان، عمّان، الأردن"
+
+
+async def test_provider_street_gets_our_district_not_a_far_town() -> None:
+    """**بلاغُ راكبةٍ من مرج الحمام ١٩/١٢**: Mapbox يكتب «ناعور» لكلِّ الأطراف الجنوبيّة — والشارعُ والرقمُ يبقيان، والحيُّ من بياناتنا."""
+    assert maps.with_open_area("العلا 114، ناعور، الأردن", "البنيات الجنوبية") == "العلا 114، البنيات الجنوبية"
+    assert maps.with_open_area("شارع الأميرة إيمان، مرج الحمام، الأردن", "مرج الحمام") == "شارع الأميرة إيمان، مرج الحمام، الأردن"
+    assert maps.with_open_area("دوار مرج الحمام، الأردن", "مرج الحمام") == "دوار مرج الحمام"
+    assert maps.with_open_area("الأردن", "ناعور") == "ناعور"
 
 
 async def test_generic_address_is_only_a_city_and_its_admin_parts() -> None:

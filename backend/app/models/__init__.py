@@ -352,3 +352,4 @@ from app.models.cosmetic_gift import CosmeticGift, CosmeticGiftRecipient  # noqa
 from app.models.driver_online_session import DriverOnlineSession  # noqa: E402,F401 — فتراتُ الاتصال (١٩/١٢)
 from app.models.demand_hourly import DemandHourly, SupplyHourly  # noqa: E402,F401 — ملخّصُ الطلب الساعيّ (١٩/١٢)
 from app.models.trip_invoice import TripInvoice, TripInvoiceSettings  # noqa: E402,F401 — فاتورةُ الرحلة المفصّلة (١٩/١٢)
+from app.models.city_boundary import CityBoundary  # noqa: E402,F401 — حدودُ المدن للإحصاءات (١٩/١٢)

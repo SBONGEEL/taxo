@@ -586,6 +586,29 @@ NEAR_STREET_M = 35.0
 #: **المعالمُ التي يعرفها الناسُ ويدلّ بها الكبتن** — تُقدَّم على محلٍّ أقرب؛ والصيدليّةُ والبنكُ والوقودُ دونها
 LANDMARK_BONUS_M = {"hospital": 90, "mosque": 90, "university": 90, "school": 70, "mall": 90, "airport": 120, "hotel": 70,
                     "park": 60, "pharmacy": 30, "bank": 30, "fuel": 30}
+#: **معلمٌ معروفٌ أبعد** (أمرُ المالك ١٩/١٢ «خريطة الأردن» §٢-ج): في الأطراف قلّما يقع محلٌّ مسمّى في ٢٥٠ م، فكان «موقعي الحالي» يعود
+#: اسمَ منطقةٍ وحدَه ويُسأل Mapbox فيكتب شارعاً لا يعرفه أحد — **فالمسجدُ والمدرسةُ والمستشفى ومحطّةُ الوقود حتى ٦٠٠ م**
+NEAR_KNOWN_M = 600.0
+KNOWN_FAR = {"hospital", "mosque", "university", "school", "mall", "airport", "hotel", "park", "fuel"}
+#: **اسمٌ إعلانيٌّ لا معلم** — مقيسٌ على نسخة الفهرس ١٩/١٢: «مطار الملكة علياء العقبه جسر الملك حسين سوريا لبنان خدمات لموزين…» مكتبُ
+#: سيّاراتٍ في مرج الحمام اسمُه قائمةُ خدماته، فكان يُقال «قرب مطار…» لمن في الحيّ
+LANDMARK_MAX_WORDS = 6
+LANDMARK_MAX_CHARS = 40
+
+
+def _landmark_name_ok(name: str) -> bool:
+    return len(name) <= LANDMARK_MAX_CHARS and len(name.split()) <= LANDMARK_MAX_WORDS
+
+
+#: «منطقة مرج الحمام» اسمُ المنطقة الإداريّة في أمانة عمّان — والناسُ يقولون «مرج الحمام»
+AREA_PREFIXES = ("منطقة ", "منطقه ")
+
+
+def _bare_area(name: str) -> str:
+    for prefix in AREA_PREFIXES:
+        if name.startswith(prefix) and len(name) > len(prefix) + 1:
+            return name[len(prefix):].strip()
+    return name
 ARABIC = re.compile(r"[؀-ۿ]")
 LATIN = re.compile(r"[A-Za-z]")
 #: فواصلُ الأسماء المزدوجة في OSM («Sharia Amr Bin al-A'ss - شارع الوادي») — شَرطةٌ أو خطٌّ مائلٌ بين فراغين، أو فاصلةٌ منقوطة
@@ -668,12 +691,16 @@ def nearby(lat: float, lng: float, cc: str) -> dict:
         d = _km(lat, lng, row["lat"], row["lng"]) * 1000
         if (row["ctx_local"] or row["ctx_city"]) and d < area_d:
             area_row, area_d = row, d
-        if row["kind"] not in ("poi", "building") or d > NEAR_LANDMARK_M:
+        if row["kind"] not in ("poi", "building") or d > NEAR_KNOWN_M:
             continue
         name = _arabic(row)
-        if not name:
+        if not name or not _landmark_name_ok(name):
             continue
-        score = d - LANDMARK_BONUS_M.get(_category_of(row), 0) - 10 * max(0, (row["rank"] or 4) - 4)
+        category = _category_of(row)
+        # **ما وراء ٢٥٠ م معلمٌ يعرفه الناسُ وحدَه** — مسجدٌ أو مدرسةٌ أو مستشفى حتى ٦٠٠ م، لا محلٌّ بلا شأن
+        if d > NEAR_LANDMARK_M and category not in KNOWN_FAR:
+            continue
+        score = d - LANDMARK_BONUS_M.get(category, 0) - 10 * max(0, (row["rank"] or 4) - 4)
         if score < landmark_score:
             landmark, landmark_score = (name, row), score
     # **المنطقةُ أدقُّ ما يُعرف**: حيُّ المعلم (أو أقربِ صفّ) ⇐ أقربُ حيٍّ أو بلدةٍ ≤ ٢ كم باسمها ⇐ مدينتُه — فلا «طرابلس» لمن في تاجوراء
@@ -685,7 +712,7 @@ def nearby(lat: float, lng: float, cc: str) -> dict:
         _arabic(min(towns, key=lambda r: _km(lat, lng, r["lat"], r["lng"]))) if towns else None,
         source["ctx_city"] if source is not None else None,
     ]
-    area = next((a for a in map(_arabic_part, candidates) if a), None)
+    area = next((_bare_area(a) for a in map(_arabic_part, candidates) if a), None)
     street = None
     roads = _ro(ROADS)
     if roads is not None:

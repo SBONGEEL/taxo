@@ -3952,6 +3952,27 @@ export interface PricingZones {
   attribution: string | null;
 }
 
+/** **حدُّ مدينةٍ أو محافظةٍ للإحصاءات** (أمرُ المالك ١٩/١٢ «خريطة الأردن» §٣) — لا أثرَ له في سعرٍ ولا توزيعٍ ولا نطاق */
+export interface CityBoundary {
+  id: string;
+  country_code: CountryCode;
+  code: string;
+  name_ar: string;
+  name_en: string | null;
+  kind: "governorate" | "city";
+  /** المدينةُ التي تُعدّ لها طلباتُ الحدّ — وبلا مدينةٍ لا يُعدّ */
+  city_id: string | null;
+  city_name: string | null;
+  is_hidden: boolean;
+  source: "osm" | "owner";
+}
+
+export interface CityBoundaries {
+  boundaries: CityBoundary[];
+  cities: Array<{ id: string; name_ar: string; governorate: string }>;
+  attribution: string | null;
+}
+
 // ════════════════════════════════════════ «المالية العامة» (SPEC §٧٤-أ/٩)
 
 /** **سعرُ صرفٍ تضعه الإدارة** — وحداتٌ من العملة المرجعيّة لوحدةٍ واحدةٍ من عملة السوق، بتاريخ ضبطه. */

@@ -53,6 +53,7 @@ import type {
   FinanceOverviewQuery,
   Markets,
   PricingZones,
+  CityBoundaries,
   SignupCountryRow,
   SignupDisplay,
   TestAccounts,
@@ -3036,6 +3037,36 @@ export const setZoneRule = (
   category: string,
   body: { base_fare: string; price_per_km: string; price_per_min: string; minimum_fare: string },
 ) => api.put<PricingZones>(`/admin/pricing-zones/${zoneId}/rules/${category}`, body);
+
+// ════════════════════════════════════════ «حدود المدن» (أمرُ المالك ١٩/١٢ «خريطة الأردن» §٣)
+//
+// **للإحصاءات والعرض وحدَهما** — القراءةُ للطاقم والكتابةُ `settings.write`، وكلُّ كتابةٍ تعيد الحدودَ كلَّها. **ولا حذف**.
+
+export const listCityBoundaries = (country: CountryCode) =>
+  api.get<CityBoundaries>("/admin/city-boundaries", { query: { country_code: country } });
+
+export const getCityBoundaryMap = (country: CountryCode) =>
+  api.get<GeoJSON.FeatureCollection>("/admin/city-boundaries/map", { query: { country_code: country } });
+
+export const updateCityBoundary = (
+  boundaryId: string,
+  body: {
+    name_ar?: string;
+    name_en?: string | null;
+    city_id?: string | null;
+    is_hidden?: boolean;
+    geometry?: Record<string, unknown>;
+  },
+) => api.patch<CityBoundaries>(`/admin/city-boundaries/${boundaryId}`, body);
+
+export const createCityBoundary = (body: {
+  country_code: string;
+  code: string;
+  name_ar: string;
+  kind: "governorate" | "city";
+  city_id: string | null;
+  geometry: Record<string, unknown>;
+}) => api.post<CityBoundaries>("/admin/city-boundaries", body);
 
 // ════════════════════════════════════════ «المالية العامة» وأسعارُ الصرف (SPEC §٧٤-أ/٩)
 //

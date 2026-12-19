@@ -18,6 +18,7 @@ from sqlalchemy import Integer, and_, case, cast, delete, func, insert, or_, sel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.catalog import City
+from app.models.city_boundary import CityBoundary
 from app.models.demand_hourly import NO_CITY, DemandHourly, SupplyHourly
 from app.models.enums import CountryCode, RideStatus
 from app.models.ride import Ride, _latitude, _longitude
@@ -36,6 +37,16 @@ MAX_CELLS = heatmap.MAX_CELLS
 TOP = 10
 #: **ساعةُ نقص**: ربعُ الطلبات فأكثر بلا كابتن، أو طلبٌ في ساعةٍ لا كابتنَ متّصلٌ فيها
 SHORTAGE_RATIO = 0.25
+
+
+#: **بصمةُ الحدود التي حُسب بها الملخّص** — في Redis، وغيابُها إعادةٌ كاملةٌ واحدة
+BOUNDARIES_KEY = "demand_stats:boundaries"
+
+
+def _redis():
+    from app.core.redis_client import get_redis_client
+
+    return get_redis_client()
 
 
 def _hour(moment: datetime) -> datetime:
@@ -69,14 +80,53 @@ class Refreshed:
     start: datetime
     demand_rows: int
     supply_rows: int
+    #: **أُعيدت النافذةُ كلُّها** لأن الحدودَ تغيّرت
+    rebuilt: bool = False
+
+
+async def _boundaries_signature(session: AsyncSession) -> str:
+    """**بصمةُ الحدود** — عددُها وآخرُ تعديل؛ تغيُّرُها (بذرةٌ أو تعديلٌ من اللوحة) يعيد حسابَ النافذة كلِّها"""
+    count, latest = (await session.execute(select(func.count(), func.max(CityBoundary.updated_at)))).one()
+    return f"{count}:{latest.isoformat() if latest else '-'}"
+
+
+def _boundary_city():
+    """**مدينةُ نقطة الالتقاء** (أمرُ المالك ١٩/١٢ «خريطة الأردن» §٣) — أصغرُ حدٍّ ظاهرٍ مربوطٍ بمدينةٍ يحوي النقطة، فالمدينةُ تغلب محافظتَها"""
+    return (
+        select(CityBoundary.city_id)
+        .where(
+            CityBoundary.country_code == Ride.country_code,
+            CityBoundary.is_hidden.is_(False),
+            CityBoundary.city_id.is_not(None),
+            func.ST_Covers(CityBoundary.area, Ride.pickup_point),
+        )
+        .order_by(func.ST_Area(CityBoundary.area))
+        .limit(1)
+        .correlate(Ride)
+        .scalar_subquery()
+    )
 
 
 async def refresh(session: AsyncSession, now: datetime | None = None) -> Refreshed:
-    """**يعيد كتابةَ الساعات من `start`** — حذفُ صفوف الملخّص منها ثمّ إدراجُها مجمَّعةً. وما قبل `KEEP` يُحذف من الملخّص."""
+    """**يعيد كتابةَ الساعات من `start`** — حذفُ صفوف الملخّص منها ثمّ إدراجُها مجمَّعةً. وما قبل `KEEP` يُحذف من الملخّص.
+
+    **والمدينةُ مدينةُ نقطة الالتقاء** بحدودها (`city_boundaries`)، ثمّ مدينةُ الراكب في ملفّه، ثمّ «غيرُ محدّدة». **وتغيُّرُ الحدود يعيد
+    النافذةَ كلَّها** (ثلاثون يوماً) مرّةً واحدة — فالطلباتُ السابقةُ توزَّع على المدن بلا أمرٍ يدويّ."""
     moment = now or datetime.now(UTC)
     floor = _hour(moment) - timedelta(days=WINDOW_DAYS)
     last = await session.scalar(select(func.max(DemandHourly.hour)))
     start = max(floor, _hour(last) - REFRESH_BACK) if last is not None else floor
+    signature = await _boundaries_signature(session)
+    redis = _redis()
+    try:
+        seen = await redis.get(BOUNDARIES_KEY)
+    except Exception:  # pragma: no cover - الذاكرةُ غائبة ⇐ إعادةٌ كاملةٌ أرخصُ من خطأ
+        seen = None
+    if isinstance(seen, bytes):
+        seen = seen.decode()
+    rebuilt = seen != signature
+    if rebuilt:
+        start = floor
 
     await session.execute(delete(DemandHourly).where(DemandHourly.hour >= start))
     await session.execute(delete(SupplyHourly).where(SupplyHourly.hour >= start))
@@ -86,29 +136,35 @@ async def refresh(session: AsyncSession, now: datetime | None = None) -> Refresh
     hour = func.date_trunc("hour", Ride.created_at)
     lat_cell = cast(func.round(_latitude(Ride.pickup_point) / heatmap.CELL_DEG), Integer)
     lng_cell = cast(func.round(_longitude(Ride.pickup_point) / heatmap.CELL_DEG), Integer)
-    city = func.coalesce(User.city_id, NO_CITY)
-    completed = func.sum(case((Ride.status == RideStatus.COMPLETED, 1), else_=0))
-    unserved = func.sum(
-        case(
-            (
-                or_(
-                    Ride.status == RideStatus.NO_DRIVER_FOUND,
-                    and_(
-                        Ride.status.in_((RideStatus.REQUESTED, RideStatus.SEARCHING)),
-                        Ride.created_at <= moment - heatmap.SEARCH_STALE,
-                    ),
+    city = func.coalesce(_boundary_city(), User.city_id, NO_CITY)
+    done = case((Ride.status == RideStatus.COMPLETED, 1), else_=0)
+    stale = case(
+        (
+            or_(
+                Ride.status == RideStatus.NO_DRIVER_FOUND,
+                and_(
+                    Ride.status.in_((RideStatus.REQUESTED, RideStatus.SEARCHING)),
+                    Ride.created_at <= moment - heatmap.SEARCH_STALE,
                 ),
-                1,
             ),
-            else_=0,
-        )
+            1,
+        ),
+        else_=0,
     )
-    source = (
-        select(Ride.country_code, hour, lat_cell, lng_cell, city, User.is_test, func.count(), completed, unserved)
+    # **صفٌّ لكلِّ رحلةٍ أوّلاً ثمّ التجميع** — المدينةُ استعلامٌ مكانيٌّ مرتبطٌ بالرحلة، والتجميعُ على عمودٍ لا على استعلام
+    per_ride = (
+        select(
+            Ride.country_code.label("cc"), hour.label("hour"), lat_cell.label("la"), lng_cell.label("lo"), city.label("city"),
+            User.is_test.label("test"), done.label("done"), stale.label("stale"),
+        )
         .join(User, User.id == Ride.rider_id)
         .where(Ride.created_at >= start)
-        .group_by(Ride.country_code, hour, lat_cell, lng_cell, city, User.is_test)
+        .subquery()
     )
+    source = select(
+        per_ride.c.cc, per_ride.c.hour, per_ride.c.la, per_ride.c.lo, per_ride.c.city, per_ride.c.test,
+        func.count(), func.sum(per_ride.c.done), func.sum(per_ride.c.stale),
+    ).group_by(per_ride.c.cc, per_ride.c.hour, per_ride.c.la, per_ride.c.lo, per_ride.c.city, per_ride.c.test)
     demand = await session.execute(
         insert(DemandHourly).from_select(
             ["country_code", "hour", "lat_cell", "lng_cell", "city_id", "is_test", "requests", "completed", "unserved"],
@@ -116,7 +172,12 @@ async def refresh(session: AsyncSession, now: datetime | None = None) -> Refresh
         )
     )
     supply = await session.execute(_SUPPLY_SQL, {"start": start})
-    return Refreshed(start=start, demand_rows=demand.rowcount or 0, supply_rows=supply.rowcount or 0)
+    if rebuilt:
+        try:
+            await redis.set(BOUNDARIES_KEY, signature)
+        except Exception:  # pragma: no cover
+            pass
+    return Refreshed(start=start, demand_rows=demand.rowcount or 0, supply_rows=supply.rowcount or 0, rebuilt=rebuilt)
 
 
 # ------------------------------------------------------------------ القراءة

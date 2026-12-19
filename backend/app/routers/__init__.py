@@ -40,6 +40,7 @@ from app.routers import (
     social_links,
     app_rating,
     admin_pricing_zones,
+    admin_city_boundaries,
     admin_finance_overview,
     admin_test_accounts,
     admin_errors,
@@ -297,6 +298,8 @@ api_router.include_router(support_tickets.router)
 api_router.include_router(emergency.router)
 # **«مناطق التسعير»** (SPEC §٧٤-أ/٥) — الحدودُ ووسمُ «وعرة» ونسبتُها أو جدولُها؛ والكتابةُ كالتسعيرة
 api_router.include_router(admin_pricing_zones.router)
+# **«حدود المدن»** (أمرُ المالك ١٩/١٢ «خريطة الأردن» §٣) — للإحصاءات والعرض وحدَهما، والكتابةُ `settings.write`
+api_router.include_router(admin_city_boundaries.router)
 # **حساباتُ التجربة** (SPEC §٧٤-أ/١٠) — قائمتُها وإعادةُ ملء رصيدها للمالك
 api_router.include_router(admin_test_accounts.router)
 api_router.include_router(admin_users.router)

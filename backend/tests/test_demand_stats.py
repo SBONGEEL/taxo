@@ -107,6 +107,42 @@ async def test_the_rider_card_counts_rides_and_the_usual_hour(
     assert (await client.get("/admin/demand-stats/riders", headers=admin_headers, params={"country_code": "JO"})).json() == []
 
 
+async def test_requests_count_for_the_city_whose_boundary_holds_the_pickup_and_a_new_boundary_rebuilds(
+    client: AsyncClient, jordan_settings: None, session_factory
+) -> None:
+    """**أمرُ المالك ١٩/١٢ «خريطة الأردن» §٣**: المدينةُ مدينةُ نقطة الالتقاء بحدودها لا ملفُّ الراكب، **وحدٌّ يُضاف يعيد توزيعَ ما سبق**
+    في الدورة التالية بلا أمرٍ يدويّ؛ **وحدٌّ مخفيٌّ لا يُعدّ**، والراكبُ بلا مدينةٍ خارجَ كلِّ حدٍّ «غيرُ محدّدة»."""
+    from sqlalchemy import text
+
+    from app.models.catalog import City
+    from app.models.city_boundary import CityBoundary
+    from app.models.demand_hourly import NO_CITY
+
+    await _request(client, (await rider_session(client))["headers"])
+    first = await _refresh(session_factory)
+    async with session_factory() as session:
+        assert set(await session.scalars(select(DemandHourly.city_id))) == {NO_CITY}
+        city = City(country_code=CountryCode.JO, governorate="العاصمة", name_ar="عمّان-اختبار", key="test-boundary-amman")
+        session.add(city)
+        await session.flush()
+        lat, lng = PICKUP["lat"], PICKUP["lng"]
+        ring = f"(({lng - 0.05} {lat - 0.05}, {lng + 0.05} {lat - 0.05}, {lng + 0.05} {lat + 0.05}, {lng - 0.05} {lat + 0.05}, {lng - 0.05} {lat - 0.05}))"
+        hidden_ring = f"(({lng - 0.01} {lat - 0.01}, {lng + 0.01} {lat - 0.01}, {lng + 0.01} {lat + 0.01}, {lng - 0.01} {lat + 0.01}, {lng - 0.01} {lat - 0.01}))"
+        session.add(CityBoundary(country_code=CountryCode.JO, code="JO-T1", name_ar="العاصمة", city_id=city.id,
+                                 area=text(f"'SRID=4326;MULTIPOLYGON({ring})'::geography"), source="owner"))
+        session.add(CityBoundary(country_code=CountryCode.JO, code="JO-T2", name_ar="حيٌّ مخفيّ", city_id=None, is_hidden=True,
+                                 area=text(f"'SRID=4326;MULTIPOLYGON({hidden_ring})'::geography"), source="owner"))
+        await session.commit()
+        city_id = city.id
+    second = await _refresh(session_factory)
+    assert second.rebuilt is True and second.start <= first.start
+    async with session_factory() as session:
+        assert set(await session.scalars(select(DemandHourly.city_id))) == {city_id}
+        assert await session.scalar(select(func.sum(DemandHourly.requests))) == 1
+    # **والدورةُ بعدها عاديّة** — لا إعادةَ كاملةً حتى تتغيّر الحدودُ ثانيةً
+    assert (await _refresh(session_factory)).rebuilt is False
+
+
 async def test_a_shortage_hour_is_one_with_requests_and_no_captain(
     client: AsyncClient, jordan_settings: None, session_factory
 ) -> None:
