@@ -235,7 +235,8 @@ async def add_my_vehicle(
         year=payload.year,
         color=payload.color.strip(),
         plate_number=payload.plate_number.strip().upper(),
-        # **«اقتصادي» مؤقّتةً** حتى يؤكّد المشرفُ الفئة (§٩١-ب/٥)
+        # **الفئةُ الأساسيّةُ لسوقه مؤقّتةً** حتى يؤكّد المشرفُ الفئة (§٩١-ب/٥) — «اقتصادي»، و«مريح» في الأردن (١٩/١٢)
+        category=await categories_service.base_key_for_driver(session, driver),
     )
     session.add(vehicle)
     try:

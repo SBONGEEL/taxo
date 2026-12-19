@@ -308,7 +308,12 @@ export function PricingScreen() {
     setRules(null);
     const [nextRules, rows] = await Promise.all([listPricing(country), listRideCategories(country)]);
     for (const row of rows) if (!BUILTINS.includes(row.key)) CATEGORY_LABEL[row.key] = row.name;
-    setCategories([...BUILTINS, ...rows.filter((row) => !BUILTINS.includes(row.key)).map((row) => row.key)]);
+    // **مدمجةٌ أُطفئت تُخفى من التسعيرة** (أمرُ المالك ١٩/١٢: «اقتصادي» في الأردن) — وتبقى في «فئات الرحلة» مطفأةً لتُرجَع من هناك
+    const retired = new Set(rows.filter((row) => BUILTINS.includes(row.key) && !row.is_active).map((row) => row.key));
+    setCategories([
+      ...BUILTINS.filter((key) => !retired.has(key)),
+      ...rows.filter((row) => !BUILTINS.includes(row.key)).map((row) => row.key),
+    ]);
     setRules(nextRules);
   }, [country]);
 

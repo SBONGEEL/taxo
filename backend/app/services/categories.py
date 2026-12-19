@@ -81,6 +81,53 @@ async def requestable_keys(session: AsyncSession, country: CountryCode) -> list[
     return keys + [row.key for row in rows if row.is_active]
 
 
+async def base_key(session: AsyncSession, country: CountryCode | None) -> str:
+    """**الفئةُ الأساسيّةُ للسوق** (أمرُ المالك ١٩/١٢ «فئاتُ الأردن»): **أوّلُ مدمجةٍ تُطلب الآن** — «اقتصادي» حيث هي مشتعلة (ليبيا والجزائر
+    كما كانتا)، **و«مريح» حيث أُطفئت «اقتصادي»** (الأردن). **هي الافتراضيّةُ في التطبيقين، وفئةُ المركبة الجديدة، وفئةُ الطرد والساعة
+    والمشوار** — فلا تُكتب «اقتصادي» ثابتةً في مسارٍ بعد اليوم. **وسوقٌ بلا مدمجةٍ مشتعلةٍ يبقى على «اقتصادي»** كما كان."""
+    if country is None:
+        return VehicleCategory.ECONOMY.value
+    for key in await requestable_keys(session, country):
+        if is_builtin(key):
+            return key
+    return VehicleCategory.ECONOMY.value
+
+
+async def live_key(session: AsyncSession, country: CountryCode | None, key: str) -> str:
+    """**مفتاحٌ مكتوبٌ قبل إطفاء مدمجته يُقرأ بالفئة الأساسيّة** (١٩/١٢): خطّةُ باقةٍ أو باقةٌ مشتراةٌ أو عرضٌ كُتب «اقتصادي» في الأردن
+    **يعمل على «مريح» كما كان يعمل على «اقتصادي»** — بلا تعديل صفٍّ مكتوب. **ومفتاحٌ مشتعلٌ أو غيرُ مدمج يبقى كما هو.**"""
+    if country is None or not is_builtin(key):
+        return key
+    row = await get(session, country, key)
+    if row is None or row.is_active:
+        return key
+    return await base_key(session, country)
+
+
+class CategoryRetired(InvalidInput):
+    code = "category_retired"
+
+
+async def require_assignable(session: AsyncSession, country: CountryCode | None, key: str) -> None:
+    """**مدمجةٌ مطفأةٌ لا تُعيَّن لمركبة** (١٩/١٢: «اقتصادي» في الأردن) — تُرجَع من «فئات الرحلة» أوّلاً ثمّ تُعيَّن."""
+    if country is None or not is_builtin(key):
+        return
+    row = await get(session, country, key)
+    if row is not None and not row.is_active:
+        raise CategoryRetired(f"«{row.name}» مطفأةٌ في هذه الدولة — أشعِلها من «فئات الرحلة» قبل أن تعيّنها لمركبة", field="category")
+
+
+async def base_key_for_driver(session: AsyncSession, driver: Driver) -> str:
+    """**الفئةُ الأساسيّةُ لسوق الكابتن** — لمركبته الجديدة قبل أن يؤكّد المشرفُ فئتَها."""
+    return await base_key(session, await driver_country(session, driver))
+
+
+async def driver_country(session: AsyncSession, driver: Driver) -> CountryCode | None:
+    from app.models.user import User
+
+    return await session.scalar(select(User.country_code).where(User.id == driver.user_id))
+
+
 async def require_requestable(session: AsyncSession, country: CountryCode, key: str) -> None:
     """**يُرفض طلبُ فئةٍ مطفأةٍ أو مجهولة** — والمدمجةُ بلا صفٍّ تمرّ كما اليوم."""
     row = await get(session, country, key)
@@ -131,6 +178,12 @@ async def takers(session: AsyncSession, country: CountryCode | None, key: str) -
     rows = await for_country(session, country)
     by_key = {row.key: row for row in rows}
     own = by_key.get(key)
+    # **مدمجةٌ أُطفئت** (الأردن ١٩/١٢: «اقتصادي») — **طلبٌ قائمٌ بها يكمل**: رحلةٌ أو حجزٌ كُتب قبل الإطفاء يأخذه آخذو الفئة الأساسيّة،
+    # وكباتنُها نُقلوا إليها (`0254`)؛ فلا يبقى طلبٌ بلا كبتن لأنّ فئتَه أُطفئت بعده. **وسعرُه سعرُه** — مجمَّدٌ على الرحلة.
+    if own is not None and not own.is_active and is_builtin(key):
+        base = await base_key(session, country)
+        if base != key:
+            return [key] + [taker for taker in await takers(session, country, base) if taker != key]
     rank = own.sort_order if own is not None else _BUILTIN_RANK.get(key)
     if rank is None:
         return [key]
@@ -286,7 +339,8 @@ async def suggest(session: AsyncSession, country: CountryCode, vehicle: Vehicle)
     ordered = sorted(BUILTIN_KEYS, key=lambda key: (rows[key].sort_order if key in rows else _BUILTIN_RANK[key]), reverse=True)
     for key in ordered:
         row = rows.get(key)
-        if row is None or (row.min_year is None and not row.suggest_models):
+        # **مدمجةٌ مطفأةٌ لا تُقترح** (الأردن ١٩/١٢) — فلا يُقترح لمركبةٍ ما لا يُطلب
+        if row is None or not row.is_active or (row.min_year is None and not row.suggest_models):
             continue
         guided = True
         if row.min_year is not None and vehicle.year < row.min_year:
@@ -305,7 +359,7 @@ async def suggest(session: AsyncSession, country: CountryCode, vehicle: Vehicle)
         )
     if not guided:
         return None, "لا إرشادَ مكتوبٌ للفئتين — اكتبه في «الفئات» (أدنى سنة · الطُّرز)"
-    return VehicleCategory.ECONOMY.value, "؛ ".join(below) or "لا تستوفي إرشادَ فئةٍ أعلى"
+    return await base_key(session, country), "؛ ".join(below) or "لا تستوفي إرشادَ فئةٍ أعلى"
 
 
 def year_needs_check(year: int) -> bool:

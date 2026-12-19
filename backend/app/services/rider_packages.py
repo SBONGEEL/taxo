@@ -98,10 +98,17 @@ async def plans_for(session: AsyncSession, country: CountryCode, *, active_only:
     return list((await session.scalars(query.order_by(RiderPackagePlan.sort_order, RiderPackagePlan.km))).all())
 
 
-async def fare_km_rate(session: AsyncSession, country: CountryCode, category: str) -> Decimal:
-    from app.services import pricing
+async def _live(session: AsyncSession, country: CountryCode, category: str) -> str:
+    from app.services import categories
 
-    rule = await pricing.get_rule(session, country, category)
+    return await categories.live_key(session, country, category)
+
+
+async def fare_km_rate(session: AsyncSession, country: CountryCode, category: str) -> Decimal:
+    from app.services import categories, pricing
+
+    # **خطّةٌ كُتبت بمدمجةٍ أُطفئت تُسعَّر بالفئة الأساسيّة** (١٩/١٢: «اقتصادي» ⇐ «مريح» في الأردن) — بلا تعديل الخطّة
+    rule = await pricing.get_rule(session, country, await categories.live_key(session, country, category))
     return rule.price_per_km
 
 
@@ -111,9 +118,9 @@ async def worst_cost_per_km(
     """**أعلى تكلفةٍ متوقّعةٍ للكيلو المخصوم** — أجرةُ الكابتن الكاملة (فتحُ العدّاد وأقلُّ أجرة) على ما تخصمه الرحلة (`trip_km`: المسافة +
     فتحُ عدّاد الباقة، ولا أقلَّ من الحدّ الأدنى)، لكلِّ مسافةٍ من نصف كيلو إلى حدِّ الرحلة بسرعة ٢٠ كم/س، **والأعلى منها**. والعمولةُ صفرٌ
     (الأسوأ): ما يصل الكابتنَ هو الأجرةُ كلُّها."""
-    from app.services import pricing
+    from app.services import categories, pricing
 
-    rule = await pricing.get_rule(session, country, category)
+    rule = await pricing.get_rule(session, country, await categories.live_key(session, country, category))
     worst = ZERO
     distance = HALF
     while distance <= settings.max_trip_km:
@@ -255,7 +262,10 @@ async def quote(
     if not summary.packages:
         return Quote(False, "no_package", ZERO, ZERO, settings.max_trip_km)
     first = summary.packages[0][0]
-    if category != first.vehicle_category:
+    from app.services import categories
+
+    # **باقةٌ اشتُريت «اقتصادي» تعمل على «مريح»** حيث أُطفئت «اقتصادي» (الأردن ١٩/١٢) — الصفُّ المشترى لا يُعدَّل
+    if category != await categories.live_key(session, rider.country_code, first.vehicle_category):
         return Quote(False, "category", ZERO, summary.km, settings.max_trip_km)
     percent = surge_percent(surcharges)
     if settings.surge_mode == "disabled" and percent > 0:
@@ -454,7 +464,8 @@ async def _create(
         plan_id=plan.id,
         country_code=plan.country_code,
         currency=currency_for_country(plan.country_code),
-        vehicle_category=plan.vehicle_category,
+        # **الباقةُ الجديدةُ بالفئة التي تُطلب الآن** — خطّةٌ «اقتصادي» في الأردن تُشترى «مريح» (١٩/١٢)
+        vehicle_category=await _live(session, plan.country_code, plan.vehicle_category),
         km_total=plan.km,
         price=price,
         km_price=(price / plan.km).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP),

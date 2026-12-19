@@ -38,7 +38,6 @@ from app.models.enums import (
     PaymentStatus,
     RideStatus,
     RoundingSource,
-    VehicleCategory,
     WalletOwnerType,
     WalletTransactionType,
 )
@@ -47,7 +46,7 @@ from app.models.ride import Ride, make_point
 from app.models.rider_subscription import ACTIVE, CANCELLED, ENDED, RiderSubscription
 from app.models.service_setting import ServiceSetting
 from app.models.user import User
-from app.services import pricing, rounding, settings_service, test_accounts, wallet
+from app.services import categories, pricing, rounding, settings_service, test_accounts, wallet
 from app.services.directions import Coordinates
 from app.services.pricing import as_money, round_money
 
@@ -125,7 +124,8 @@ async def quote(session: AsyncSession, *, rider: User, plan: Plan) -> Quote:
     estimate = await pricing.estimate(
         session,
         country_code=rider.country_code,
-        vehicle_category=VehicleCategory.ECONOMY,
+        # **الفئةُ الأساسيّةُ للسوق** (١٩/١٢: «مريح» في الأردن) — لا «اقتصادي» ثابتة
+        vehicle_category=await categories.base_key(session, rider.country_code),
         pickup=plan.pickup,
         dropoff=plan.dropoff,
         # **سعرُ المشوار يُجمَّد يومَ الاشتراك بلا ليليٍّ ولا ذروةٍ ولا طقس** (§١٤٥)
@@ -311,8 +311,10 @@ async def generate_for(session: AsyncSession, row: RiderSubscription, day: date)
     from app.services.stats import _zone
 
     zone = await _zone(session, row.country_code)
+    # **حجزُ المشوار بالفئة الأساسيّة للسوق** (١٩/١٢) — وسعرُه سعرُ الاشتراك المجمَّد
+    base = await categories.base_key(session, row.country_code)
     made = 0
-    legs = [(row.go_time, False)] + ([(row.return_time, True)] if row.return_time is not None else [])
+    legs =[(row.go_time, False)] + ([(row.return_time, True)] if row.return_time is not None else [])
     for at, back in legs:
         scheduled = datetime.combine(day, at, tzinfo=zone)
         exists = await session.scalar(
@@ -330,7 +332,7 @@ async def generate_for(session: AsyncSession, row: RiderSubscription, day: date)
                 pickup_address=start[2],
                 dropoff_point=make_point(end[0], end[1]),
                 dropoff_address=end[2],
-                vehicle_category=VehicleCategory.ECONOMY,
+                vehicle_category=base,
                 gender_preference=GenderPreference.ANY,
                 scheduled_at=scheduled,
                 status=BookingStatus.PENDING,

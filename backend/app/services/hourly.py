@@ -24,7 +24,6 @@ from app.models.enums import (
     FeatureKey,
     PaymentConfirmedBy,
     PaymentMethod,
-    VehicleCategory,
     WalletOwnerType,
 )
 from app.models.pricing import PricingRule
@@ -72,8 +71,11 @@ async def prepare(
     row = await settings_for(session, rider.country_code)
     if row is None:
         raise HourlyUnavailable()
-    if vehicle_category != VehicleCategory.ECONOMY:
-        raise InvalidInput("الرحلةُ بالساعة بسعر الاقتصادي وحدَه")
+    # **بسعر الفئة الأساسيّة للسوق** (١٩/١٢: «مريح» في الأردن، `categories.base_key`)
+    from app.services import categories
+
+    if vehicle_category != await categories.base_key(session, rider.country_code):
+        raise InvalidInput("الرحلةُ بالساعة بسعر الفئة الأساسيّة وحدَها")
     if not 1 <= request.hours <= row.hourly_max_hours:
         raise InvalidInput(f"الساعاتُ من 1 إلى {row.hourly_max_hours}")
     if request.prepay not in PREPAY_METHODS:

@@ -236,6 +236,8 @@ async def set_vehicle_category(
     before = {"category": vehicle.category, "confirmed": vehicle.category_confirmed_at is not None}
     if payload.apply_to_model and payload.category == VehicleCategory.ECONOMY:
         raise InvalidInput("«اقتصادي» هي الأدنى — لا قائمةَ طُرزٍ تُقرأ لها؛ اختر «مريح» لتُضيف الطراز")
+    # **لا تُعيَّن مركبةٌ فئةً مدمجةً مطفأة** (الأردن ١٩/١٢: «اقتصادي») — فلا يعود كبتنٌ إلى فئةٍ لا تُطلب
+    await categories.require_assignable(session, _country, payload.category.value)
     vehicle.category = payload.category.value
     vehicle.category_confirmed_at = datetime.now(UTC)
     vehicle.category_confirmed_by = admin.id

@@ -796,6 +796,65 @@ async def test_0253_boundaries_and_popular_names_add_only_and_round_trip() -> No
         await engine.dispose()
 
 
+async def test_0254_retires_jordan_economy_moves_only_jordan_vehicles_and_round_trips(client, session_factory) -> None:
+    """**`0254`** (أمرُ المالك ١٩/١٢): «اقتصادي» الأردنيّة تُطفأ ولا تُحذف، **ومركباتُ «اقتصادي» الأردنيّةُ وحدَها تصير «مريح»** بفئتها
+    السابقة، **وتأكيدُ المشرف كما هو**، وليبيا لا تُمسّ. **ونزولُها يعيد ما نقله هو وحدَه** — مقيسٌ قبلها لا مقروء. **ولا جدولَ مالٍ هنا.**"""
+    from tests.helpers import DRIVER, approved_driver
+
+    config = alembic_config()
+    jordan = await approved_driver(client, session_factory, plate_number="AMM-7001")
+    libya = await approved_driver(
+        client, session_factory, DRIVER | {"phone": "0912345678", "country_code": "LY"}, plate_number="TRP-7002"
+    )
+    read = (
+        "SELECT v.plate_number, v.category, v.category_confirmed_at IS NOT NULL FROM vehicles v "
+        "WHERE v.plate_number IN ('AMM-7001', 'TRP-7002') ORDER BY 1"
+    )
+    seed = (
+        "INSERT INTO ride_categories (id, country_code, key, name, icon, seats, sort_order, is_active, is_builtin) VALUES "
+        "(gen_random_uuid(), 'JO', 'economy', 'اقتصادي', 'local_taxi', 4, 0, true, true), "
+        "(gen_random_uuid(), 'JO', 'comfort', 'مريح', 'directions_car', 4, 1, true, true), "
+        "(gen_random_uuid(), 'LY', 'economy', 'اقتصادي', 'local_taxi', 4, 0, true, true)"
+    )
+    active = "SELECT country_code::text || ':' || key, is_active FROM ride_categories ORDER BY 1"
+    try:
+        await asyncio.to_thread(command.downgrade, config, "0253")
+        await engine.dispose()
+        async with engine.begin() as conn:
+            await conn.execute(text("DELETE FROM ride_categories"))
+            await conn.execute(text(seed))
+            await conn.execute(text("UPDATE vehicles SET category_confirmed_at = now() WHERE plate_number = 'AMM-7001'"))
+        await engine.dispose()
+        await asyncio.to_thread(command.upgrade, config, "0254")
+        await engine.dispose()
+        async with engine.begin() as conn:
+            rows = [tuple(r) for r in (await conn.execute(text(read))).all()]
+            flags = dict((await conn.execute(text(active))).all())
+            moved = (await conn.execute(text(
+                "SELECT previous_category, category_moved_at IS NOT NULL FROM vehicles WHERE plate_number = 'AMM-7001'"
+            ))).one()
+        assert rows == [("AMM-7001", "comfort", True), ("TRP-7002", "economy", False)]
+        assert flags == {"JO:comfort": True, "JO:economy": False, "LY:economy": True}
+        assert tuple(moved) == ("economy", True)
+
+        await asyncio.to_thread(command.downgrade, config, "0253")
+        await engine.dispose()
+        async with engine.begin() as conn:
+            rows = [tuple(r) for r in (await conn.execute(text(read))).all()]
+            column = await conn.scalar(text(
+                "SELECT count(*) FROM information_schema.columns WHERE table_name = 'vehicles' AND column_name = 'previous_category'"
+            ))
+        assert rows == [("AMM-7001", "economy", True), ("TRP-7002", "economy", False)]
+        assert column == 0
+    finally:
+        await asyncio.to_thread(command.upgrade, config, "head")
+        await engine.dispose()
+        async with engine.begin() as conn:
+            await conn.execute(text("DELETE FROM ride_categories"))
+        await engine.dispose()
+    assert jordan["driver_id"] and libya["driver_id"]
+
+
 async def test_0194_freemius_method_and_switch_round_trip() -> None:
     """**`0194` تضيف طريقةَ Freemius للأردن (اشتراكٌ وحدَه، رسمُها على TAXO) ومفتاحَها مطفأً، ونزولُها يُطفئ ولا يحذف** — مقيسٌ قبلها
     لا مقروء. **ولا جدولَ مالٍ هنا.**"""

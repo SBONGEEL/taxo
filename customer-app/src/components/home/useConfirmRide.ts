@@ -240,8 +240,10 @@ export function useConfirmRide({
   const [categoryPick, setCategory] = useState<VehicleCategory>(
     initialCategory && categories.includes(initialCategory) ? initialCategory : categories[0] ?? "economy",
   );
-  // **الطردُ والساعاتُ بسعر الاقتصادي وحدَه** — والمختارُ قبلهما يبقى لرحلةٍ عاديّةٍ إن عادت
-  const category: VehicleCategory = special ? "economy" : categoryPick;
+  // **الطردُ والساعاتُ بسعر الفئة الأساسيّة للسوق وحدَها** — أوّلُ مدمجةٍ تُطلب: «اقتصادي»، و«مريح» في الأردن بعد إطفاء «اقتصادي»
+  // (أمرُ المالك ١٩/١٢، والخلفيّةُ تقرؤها `categories.base_key`) — والمختارُ قبلهما يبقى لرحلةٍ عاديّةٍ إن عادت
+  const base: VehicleCategory = categories.find((key) => key === "economy" || key === "comfort") ?? "economy";
+  const category: VehicleCategory = special ? base : categoryPick;
   // يبدأ من افتراضي ملفها ثم تغيّره لهذه الرحلة وحدها — **أو ممّا بدأته بلاطةُ «نسائية»، ولمن عُرضت عليها الخدمةُ وحدَها**
   const [preference, setPreference] = useState<GenderPreference>(
     women.available && initialPreference ? initialPreference : women.defaultPreference,

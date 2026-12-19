@@ -196,7 +196,7 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
   const currency = c.estimate?.currency ?? countryConfig?.currency;
   // **الطردُ بفئة الاقتصادي وحدَها** (§٦٣-ج/٤) — ولو لم تكن أوّلَ فئات السوق؛ والخطّافُ يسأل تقديرَها بالرسم. **والساعاتُ مثلُه**
   // (§٦٣-ج/٥) — فلا تقديرَ لفئةٍ لا تُطلب
-  const shown: VehicleCategory[] = c.parcelMode || c.hourlyMode ? ["economy"] : categories;
+  const shown: VehicleCategory[] = c.parcelMode || c.hourlyMode ? [c.category] : categories;
   const fares = useCategoryFares(props, shown, c.category, c.loading ? null : c.estimate);
   // **تفصيلُ الكوبون خلف لمسة «مطبّق»**: مقدارُ الخصم وإزالتُه — الشارةُ كما رُسمت، والفعلُ باقٍ
   const [promoOpen, setPromoOpen] = useState(false);

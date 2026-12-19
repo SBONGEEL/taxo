@@ -163,7 +163,7 @@
  "الرابطُ ينتهي بـ.apk لكنه يردّ صفحةَ ويب (text/html) — غالباً عنوانُ التطبيق لا عنوانُ صفحة التحميل.": "Le lien se termine par .apk mais renvoie une page web (text/html) — c’est probablement l’adresse de l’application et non celle de la page de téléchargement.",
  "الرحلة خارج نطاق بلدك": "La course est hors de la zone de votre pays",
  "الرحلة غير موجودة": "Course introuvable",
- "الرحلةُ بالساعة بسعر الاقتصادي وحدَه": "La course à l’heure se fait au tarif Économique uniquement",
+ "الرحلةُ بالساعة بسعر الفئة الأساسيّة وحدَها": "La course à l’heure se fait au tarif de la catégorie de base uniquement",
  "الرحلةُ بالساعة لا تجتمع مع طلبٍ لغيرك ولا طردٍ ولا محطاتٍ ولا مشاركة": "La course à l’heure ne se combine pas avec une commande pour autrui, un colis, des arrêts ou un partage",
  "الرحلةُ لم تنطلق بعد": "La course n’a pas encore commencé",
  "الرحلةُ ليست متاحةً للحجز": "La course n’est pas disponible à la réservation",

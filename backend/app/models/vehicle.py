@@ -50,5 +50,8 @@ class Vehicle(UUIDMixin, TimestampMixin, Base):
     category_confirmed_by: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # ── **فئتُها قبل نقلٍ جماعيّ** (`0254`، أمرُ المالك ١٩/١٢: «اقتصادي» الأردن ⇐ «مريح») — **ليُرجَع النقلُ كما كان**؛ وفارغٌ = لم تُنقل
+    previous_category: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    category_moved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     driver: Mapped["Driver"] = relationship(back_populates="vehicles")

@@ -201,7 +201,10 @@ export function RideCategoriesScreen() {
           />
         ) : null}
 
-        <ReviewPanel onError={(caught) => form.capture(caught, "تعذّر قراءة «بحاجة لمراجعة الفئة»")} />
+        <ReviewPanel
+          retired={(rows ?? []).filter((row) => row.key in CATEGORY_NAME && !row.is_active).map((row) => row.key)}
+          onError={(caught) => form.capture(caught, "تعذّر قراءة «بحاجة لمراجعة الفئة»")}
+        />
 
         {rows === null ? (
           <Spinner className="mx-auto my-38" />
@@ -566,8 +569,10 @@ const CATEGORY_NAME: Record<VehicleCategory, string> = { economy: "اقتصاد�
 
 /** **«بحاجة لمراجعة الفئة»** (§٩١-ب/٥) — مركباتٌ فئتُها مؤقّتة: القائمةُ يومَ الترحيلة، والجديدة، ومن غيّر طرازَه أو سنتَه.
  *  **وفئتُها تعمل كما هي حتى تُؤكَّد** — فالقائمةُ عملٌ يُنجز لا إنذار. */
-function ReviewPanel({ onError }: { onError: (caught: unknown) => void }) {
+function ReviewPanel({ retired, onError }: { retired: string[]; onError: (caught: unknown) => void }) {
   const { country } = useCountry();
+  // **مدمجةٌ أُطفئت لا تُعرض خياراً** (أمرُ المالك ١٩/١٢: «اقتصادي» في الأردن) — والخلفيّةُ ترفضها أيضاً (`require_assignable`)
+  const choices = (Object.keys(CATEGORY_NAME) as VehicleCategory[]).filter((key) => !retired.includes(key));
   const [rows, setRows] = useState<CategoryReviewRow[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const load = useCallback(async () => setRows(await listCategoryReview(country)), [country]);
@@ -601,12 +606,12 @@ function ReviewPanel({ onError }: { onError: (caught: unknown) => void }) {
           </p>
           <div className="mt-10 grid gap-10 md:grid-cols-2">
             {pending.map((row) => (
-              <PendingVehicle key={row.vehicle_id} row={row} busy={busy} onDecide={decide} />
+              <PendingVehicle key={row.vehicle_id} row={row} busy={busy} choices={choices} onDecide={decide} />
             ))}
           </div>
         </div>
       ) : null}
-      {rest.length > 0 ? <ReviewList rows={rest} busy={busy} onDecide={decide} /> : null}
+      {rest.length > 0 ? <ReviewList rows={rest} busy={busy} choices={choices} onDecide={decide} /> : null}
     </>
   );
 }
@@ -615,10 +620,12 @@ function ReviewPanel({ onError }: { onError: (caught: unknown) => void }) {
 function PendingVehicle({
   row,
   busy,
+  choices,
   onDecide,
 }: {
   row: CategoryReviewRow;
   busy: string | null;
+  choices: VehicleCategory[];
   onDecide: (row: CategoryReviewRow, key: VehicleCategory, applyToModel: boolean) => void;
 }) {
   const [photo, setPhoto] = useState<string | null>(null);
@@ -652,7 +659,7 @@ function PendingVehicle({
           الآن: {CATEGORY_NAME[row.category]} · {row.driver_name ?? "—"}
         </p>
         <div className="mt-6 flex flex-wrap gap-6">
-          {(Object.keys(CATEGORY_NAME) as VehicleCategory[]).map((key) => (
+          {choices.map((key) => (
             <Button
               key={key}
               size="sm"
@@ -677,10 +684,12 @@ function PendingVehicle({
 function ReviewList({
   rows,
   busy,
+  choices,
   onDecide,
 }: {
   rows: CategoryReviewRow[];
   busy: string | null;
+  choices: VehicleCategory[];
   onDecide: (row: CategoryReviewRow, key: VehicleCategory, applyToModel: boolean) => void;
 }) {
   return (
@@ -706,7 +715,7 @@ function ReviewList({
                 {row.year_check ? <span className="ms-6 font-semibold text-warn">· تحقّق من سنة الصنع</span> : null}
               </p>
             </div>
-            {(Object.keys(CATEGORY_NAME) as VehicleCategory[]).map((key) => (
+            {choices.map((key) => (
               <Button
                 key={key}
                 size="sm"

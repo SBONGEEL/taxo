@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.digits import latin_digits
 from app.core.exceptions import FeatureDisabled, InvalidInput
 from app.core.phone import InvalidPhoneNumber
-from app.models.enums import CountryCode, FeatureKey, RidePayer, VehicleCategory
+from app.models.enums import CountryCode, FeatureKey, RidePayer
 from app.models.service_setting import ServiceSetting
 from app.models.user import User
 from app.services import settings_service
@@ -96,8 +96,11 @@ async def prepare(
         raise ParcelFetchUnavailable() if parcel.fetch else ParcelUnavailable()
     if not parcel.accepted_terms:
         raise InvalidInput("اقرأ الشروطَ ووافق عليها قبل الطلب" if parcel.fetch else "اقرأ شروطَ الطرد ووافق عليها قبل الطلب")
-    if vehicle_category != VehicleCategory.ECONOMY:
-        raise InvalidInput("«أحضر غرضي» بسعر الاقتصادي وحدَه" if parcel.fetch else "الطردُ بسعر الاقتصادي وحدَه")
+    # **بسعر الفئة الأساسيّة للسوق** — «اقتصادي»، و«مريح» في الأردن بعد إطفاء «اقتصادي» (١٩/١٢، `categories.base_key`)
+    from app.services import categories
+
+    if vehicle_category != await categories.base_key(session, rider.country_code):
+        raise InvalidInput("«أحضر غرضي» بسعر الفئة الأساسيّة وحدَها" if parcel.fetch else "الطردُ بسعر الفئة الأساسيّة وحدَها")
     # **«أحضر غرضي» يدفعه صاحبُه وحدَه** — هو من يستلم، فلا «مستلمُ نقداً» غيرُه (القيدُ `ride_parcel_fetch` يحرسه في القاعدة أيضاً)
     if parcel.fetch and parcel.payer is not RidePayer.REQUESTER:
         raise InvalidInput("في «أحضر غرضي» تدفع أنت — بالمحفظة أو البطاقة أو نقداً عند التسليم")

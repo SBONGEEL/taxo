@@ -278,7 +278,7 @@ async def staff_register(
     from app.models.driver import DriverDocument
     from app.models.enums import AuditAction, DocumentReviewStatus, DocumentType
     from app.models.user import User
-    from app.services import audit, catalog, documents
+    from app.services import audit, catalog, categories, documents
 
     approved_documents: list[str] = []
     if approve:
@@ -311,7 +311,11 @@ async def staff_register(
 
     created = vehicle_id is None
     if created:
-        vehicle = Vehicle(driver_id=driver.id, make=make_c, model=model_c, year=year, color=color.strip(), plate_number=plate)
+        vehicle = Vehicle(
+            driver_id=driver.id, make=make_c, model=model_c, year=year, color=color.strip(), plate_number=plate,
+            # **الفئةُ الأساسيّةُ لسوقه مؤقّتةً** (١٩/١٢: «مريح» في الأردن) — والمشرفُ يؤكّد أو يختار
+            category=await categories.base_key_for_driver(session, driver),
+        )
         session.add(vehicle)
         before: dict = {}
     else:
@@ -332,6 +336,8 @@ async def staff_register(
     if category is not None:
         from datetime import UTC, datetime
 
+        # **لا فئةَ مدمجةً مطفأة** (١٩/١٢) — والدولةُ دولةُ الكابتن
+        await categories.require_assignable(session, await categories.driver_country(session, driver), category)
         vehicle.category = category
         vehicle.category_confirmed_at = datetime.now(UTC)
         vehicle.category_confirmed_by = actor.id
