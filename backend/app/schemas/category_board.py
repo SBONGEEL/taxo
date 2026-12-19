@@ -88,6 +88,7 @@ class UndoImpactOut(BaseModel):
     vehicles_back_test: int
     vehicles_skipped: int
     back_to: str | None = None
+    back_to_name: str | None = None
     price_now: BoardPrices | None = None
     prices_back: dict[str, Any] | None = None
     visibility_back: bool | None = None

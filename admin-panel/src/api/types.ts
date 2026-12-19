@@ -1365,6 +1365,7 @@ export interface UndoImpact {
   vehicles_back_test: number;
   vehicles_skipped: number;
   back_to: string | null;
+  back_to_name: string | null;
   price_now: BoardPrices | null;
   prices_back: Record<string, unknown> | null;
   visibility_back: boolean | null;

@@ -267,24 +267,26 @@ export function CategoriesPricingScreen() {
           })}
         </nav>
 
-        {creating ? (
-          <div className="mt-12">
-            <CreateCategory
-              country={country}
-              onSaved={(message) => {
-                setCreating(false);
-                finished(message);
-              }}
-              onError={(caught) => form.capture(caught, "تعذّر الحفظ")}
-            />
-          </div>
-        ) : null}
-
         {board === null ? (
           <Spinner className="mx-auto my-38" />
         ) : (
           <>
-            <section aria-label="فئات الدولة" className="mt-14 grid gap-14" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))" }}>
+            {/* **الإضافةُ والتعديلُ داخل قسم الفئات** — «الموضوعات» تعرض قسماً واحداً، فمحرّرٌ في قسمٍ وحدَه اختفى خلف لسانه (قِيس محلّيّاً) */}
+            <section aria-label="فئات الدولة" className="mt-14">
+              <h2 className="mb-10 text-15 font-bold text-ink">فئاتُ الدولة</h2>
+              {creating ? (
+                <div className="mb-14">
+                  <CreateCategory
+                    country={country}
+                    onSaved={(message) => {
+                      setCreating(false);
+                      finished(message);
+                    }}
+                    onError={(caught) => form.capture(caught, "تعذّر الحفظ")}
+                  />
+                </div>
+              ) : null}
+              <div className="grid gap-14" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))" }}>
               {[...live, ...off].map((card) => (
                 <BoardCard
                   key={card.key}
@@ -297,7 +299,7 @@ export function CategoriesPricingScreen() {
                   onLog={() => setLogOf(card)}
                 />
               ))}
-            </section>
+              </div>
 
             {editing ? (
               <EditPanel
@@ -315,6 +317,7 @@ export function CategoriesPricingScreen() {
                 onError={(caught) => form.capture(caught, "تعذّر الحفظ")}
               />
             ) : null}
+            </section>
 
             <PendingGroups
               key={`${country}-${nonce}`}
@@ -479,7 +482,7 @@ function undoSheet(impact: UndoImpact): Pending {
     rows.push([
       "تعود",
       <>
-        <N>{impact.vehicles_back_real}</N> مركبة{impact.back_to ? ` إلى «${impact.back_to}»` : ""}
+        <N>{impact.vehicles_back_real}</N> مركبة{impact.back_to ? ` إلى «${impact.back_to_name ?? impact.back_to}»` : ""}
       </>,
     ]);
   }
@@ -565,11 +568,15 @@ function BoardCard({
       className={`flex flex-col gap-14 rounded-20 border bg-surface p-18 ${card.is_base ? "border-ink" : "border-line"} ${card.is_active ? "" : "opacity-80"}`}
     >
       <div className="flex items-center gap-10">
-        <span aria-hidden="true" className="grid h-40 w-40 place-items-center rounded-12 bg-surface-2" style={{ fontSize: 26 }}>
+        {/* **السيارةُ داخل مربّعها** — صورةُ الفئة أعرضُ من أيقونة، وبلا قصٍّ غطّت اسمَ الفئة (قِيس على المكدّس المحلّيّ) */}
+        <span aria-hidden="true" className="grid h-40 w-54 shrink-0 place-items-center overflow-hidden rounded-12 bg-surface-2" style={{ fontSize: 22 }}>
           <Icon name={card.icon} art car={card.key} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-17 font-bold text-ink">{card.name}</h2>
+          {/* **عنوانٌ بدوره لا بوسمه**: «الموضوعات» (`Topics.tsx`) تجعل كلَّ بطاقةٍ فيها h2/h3 لساناً في رأس الصفحة — فصار اسمُ كلِّ فئةٍ لساناً */}
+          <p role="heading" aria-level={3} className="text-17 font-bold text-ink">
+            {card.name}
+          </p>
           <p className="mt-2 truncate text-12 text-muted" title={sub}>
             {sub}
           </p>
@@ -601,11 +608,17 @@ function BoardCard({
       <div className="flex flex-col gap-6">
         <span className="text-11.5 font-semibold text-muted">مركباتٌ مقترحةٌ لها</span>
         <div className="flex flex-wrap gap-6">
-          {(card.suggest_models.length ? card.suggest_models : ["لا طُرزَ مكتوبة"]).map((model) => (
+          {/* **ثمانيةٌ ثمّ «+العدد»** — قائمةُ «مريح» على قاعدة التطوير ثلاثون طرازاً طوّلت البطاقةَ أضعافَ أخواتها؛ والكاملةُ في «تعديل» */}
+          {(card.suggest_models.length ? card.suggest_models.slice(0, 8) : ["لا طُرزَ مكتوبة"]).map((model) => (
             <span key={model} className="rounded-full bg-surface-2 px-10 py-5 text-12">
               {model}
             </span>
           ))}
+          {card.suggest_models.length > 8 ? (
+            <span className="rounded-full border border-line px-10 py-5 text-12 text-muted" title={card.suggest_models.slice(8).join("، ")}>
+              <N>{`+${card.suggest_models.length - 8}`}</N>
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -657,7 +670,7 @@ function EditPanel({
   onError: (caught: unknown) => void;
 }) {
   return (
-    <section aria-label={`تعديل ${card.name}`} className="mt-14 rounded-20 border-2 border-ink bg-surface p-18">
+    <div role="region" aria-label={`تعديل ${card.name}`} className="mt-14 rounded-20 border-2 border-ink bg-surface p-18">
       <div className="mb-12 flex items-center gap-10">
         <h2 className="flex-1 text-16 font-bold text-ink">تعديلُ «{card.name}»</h2>
         <Button size="sm" variant="ghost" onClick={onClose}>
@@ -682,7 +695,7 @@ function EditPanel({
         />
         {row ? <CategoryDetails row={row} hideToggle onSaved={onDone} onError={onError} /> : null}
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -823,9 +836,9 @@ function PendingGroups({
               × <N>{showTest ? group.count : group.count - group.test}</N>
             </span>
             <span className="text-12 text-muted">
-              {group.test ? `${group.test} تجربة` : ""}
-              {group.year_check ? " · السنةُ تحتاج نظراً" : ""}
-              {group.reason ? ` · ${group.reason}` : ""}
+              {[group.test ? `${group.test} تجربة` : "", group.year_check ? "السنةُ تحتاج نظراً" : "", group.reason]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
             {canEdit && suggested ? (
               <>

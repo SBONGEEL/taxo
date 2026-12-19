@@ -129,8 +129,10 @@ def _prices(rule: PricingRule | None) -> dict | None:
 
 
 async def _counts(session, country: CountryCode, key: str) -> dict[str, int]:
-    """**كباتنُ الفئة ومركباتُها** — بقاعدة التوزيع نفسِها (`driver_clause`)، المعتمدون وحدَهم، حقيقيّةً وتجربةً منفصلَين."""
-    clause = await categories.driver_clause(session, country, key)
+    """**كباتنُ الفئة ومركباتُها** — **فئتُهم هي نفسُها** (`_own_clause`: المدمجةُ بفئة المركبة، والجديدةُ بشروطها ومنحها)،
+    المعتمدون وحدَهم، حقيقيّةً وتجربةً منفصلَين. **لا `driver_clause`**: ذاك «من يأخذ طلباتها»، فيعدّ لـ«اقتصادي» المطفأة كباتنَ «مريح»
+    الذين يأخذون طلباتها — قِيس على قاعدة التطوير (٢ لفئةٍ بلا مركبة)."""
+    clause = await categories._own_clause(session, country, key)
     rows = await session.execute(
         select(User.is_test, func.count(func.distinct(Driver.id)))
         .select_from(Driver).join(User, User.id == Driver.user_id)
@@ -380,6 +382,8 @@ async def undo_impact(session: AsyncSession, change_id: uuid.UUID) -> dict:
         "vehicles_back_real": len([v for v in vehicles if v.id not in tests]), "vehicles_back_test": len(tests),
         "vehicles_skipped": len(change.moved or []) - len(vehicles),
         "back_to": (change.moved or [{}])[0].get("from") if change.moved else None,
+        # **اسمُ الفئة لا مفتاحُها** في شاشة التأكيد — «إلى «economy»» قِيس على المكدّس المحلّيّ
+        "back_to_name": await _name(session, change.country_code, change.moved[0]["from"]) if change.moved else None,
         "price_now": _prices(rule), "prices_back": change.before if change.kind == "prices" else None,
         "visibility_back": change.before.get("is_active") if change.kind in ("retired", "restored") else None,
     }
