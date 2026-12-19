@@ -158,7 +158,7 @@ function PersonPhoto({ person, name }: { person?: FinancePerson | null; name: st
 type FinCardKind = "sub" | "topup" | "withdraw";
 type Kind = FinCardKind;
 
-const KIND_ICON: Record<Kind, string> = { sub: "workspace_premium", topup: "add_card", withdraw: "north_east" };
+const KIND_ICON: Record<Kind, string> = { sub: "workspace_premium", topup: "add_card", withdraw: "download" };
 
 function kindOf(text: string | null | undefined, withdrawal = false): Kind {
   if (withdrawal) return "withdraw";
