@@ -57,11 +57,41 @@ function paint(instance: mapboxgl.Map, data: GeoJSON.FeatureCollection, picked: 
   instance.setFilter(PICKED, ["==", ["get", "id"], picked ?? ""]);
 }
 
+/** حدودُ المجموعة كلِّها — فتفتح الخريطةُ على بلد ما تعرضه لا على الجزائر (عطبٌ رآه المتصفّح ١٩/١٢: «حدود المدن» الأردنيّة فُتحت على
+ * المغرب العربيّ). */
+function boundsOf(data: GeoJSON.FeatureCollection): mapboxgl.LngLatBoundsLike | null {
+  let west = 180;
+  let south = 90;
+  let east = -180;
+  let north = -90;
+  const walk = (value: unknown) => {
+    if (!Array.isArray(value)) return;
+    if (typeof value[0] === "number" && typeof value[1] === "number") {
+      west = Math.min(west, value[0]);
+      east = Math.max(east, value[0]);
+      south = Math.min(south, value[1]);
+      north = Math.max(north, value[1]);
+      return;
+    }
+    value.forEach(walk);
+  };
+  for (const feature of data.features) {
+    if (feature.geometry && "coordinates" in feature.geometry) walk(feature.geometry.coordinates);
+  }
+  return west <= east && south <= north ? [[west, south], [east, north]] : null;
+}
+
+function frame(instance: mapboxgl.Map, data: GeoJSON.FeatureCollection) {
+  const bounds = boundsOf(data);
+  if (bounds) instance.fitBounds(bounds, { padding: 24, duration: 0 });
+}
+
 export function ZonesCanvas({ token, data, picked, onPick }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const { dark } = useTheme();
   const shown = useRef<string | null>(null);
+  const framed = useRef<GeoJSON.FeatureCollection | null>(null);
   const latest = useRef({ data, picked });
   latest.current = { data, picked };
   const report = useRef(onPick);
@@ -79,7 +109,13 @@ export function ZonesCanvas({ token, data, picked, onPick }: Props) {
     const draw = () => {
       if (latest.current.data) paint(instance, latest.current.data, latest.current.picked, host);
     };
-    instance.on("load", draw);
+    instance.on("load", () => {
+      draw();
+      if (latest.current.data) {
+        frame(instance, latest.current.data);
+        framed.current = latest.current.data;
+      }
+    });
     instance.on("style.load", () => {
       taxoLook(instance, host);
       draw();
@@ -109,6 +145,10 @@ export function ZonesCanvas({ token, data, picked, onPick }: Props) {
     const instance = map.current;
     if (!instance || !data || !instance.isStyleLoaded()) return;
     paint(instance, data, picked, holder.current);
+    if (framed.current !== data) {
+      frame(instance, data);
+      framed.current = data;
+    }
   }, [data, picked]);
 
   return <div ref={holder} className="h-[420px] w-full overflow-hidden rounded-16 border border-line" role="img" aria-label="خريطةُ مناطق التسعير" />;

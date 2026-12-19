@@ -18,6 +18,7 @@ import {
   grantCaptainCampaign,
   listAdminCities,
   listCaptainCampaigns,
+  listRideCategories,
   previewCaptainCampaign,
   setCaptainCampaignStatus,
   updateCaptainCampaign,
@@ -301,6 +302,7 @@ function CampaignEditor({
   initial,
   money,
   cities,
+  retired,
   onSave,
   onCancel,
   busy,
@@ -308,6 +310,7 @@ function CampaignEditor({
   initial: Draft;
   money: boolean;
   cities: AdminCity[];
+  retired: string[];
   onSave: (draft: Draft) => void;
   onCancel: () => void;
   busy: boolean;
@@ -371,7 +374,7 @@ function CampaignEditor({
       </div>
       <div className="mt-8 flex flex-wrap gap-6 text-12">
         <span className="font-bold text-ink">الفئات (اختياري):</span>
-        {CATEGORIES.map((category) => (
+        {CATEGORIES.filter((category) => !retired.includes(category.key)).map((category) => (
           <label key={category.key} className="inline-flex items-center gap-4">
             <input type="checkbox" checked={draft.vehicle_categories.includes(category.key)}
               onChange={() => toggle("vehicle_categories", category.key)} />
@@ -499,6 +502,8 @@ export function CaptainCampaignsScreen() {
   const [money, setMoney] = useState(false);
   const [rows, setRows] = useState<CaptainCampaign[] | null>(null);
   const [cities, setCities] = useState<AdminCity[]>([]);
+  // فئةٌ مبنيّةٌ مطفأةٌ في الدولة لا تُعرض (أمرُ المالك ١٩/١٢: «اقتصادي» الأردنيّة لا تظهر في أيِّ مكان)
+  const [retired, setRetired] = useState<string[]>([]);
   const [editing, setEditing] = useState<{ id: string | null; draft: Draft } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -510,6 +515,9 @@ export function CaptainCampaignsScreen() {
     setRows(null);
     load();
     listAdminCities(country).then(setCities).catch(() => setCities([]));
+    listRideCategories(country)
+      .then((rows) => setRetired(rows.filter((row) => !row.is_active && CATEGORIES.some((c) => c.key === row.key)).map((row) => row.key)))
+      .catch(() => setRetired([]));
     getCampaignAccess().then((access) => setMoney(access.money)).catch(() => setMoney(false));
   }, [country, load]);
 
@@ -540,7 +548,7 @@ export function CaptainCampaignsScreen() {
         <Button size="sm" onClick={() => setEditing({ id: null, draft: { ...EMPTY } })}>إنشاء حملة جديدة</Button>
       </div>
       {editing ? (
-        <CampaignEditor key={editing.id ?? "new"} initial={editing.draft} money={money} cities={cities} busy={busy}
+        <CampaignEditor key={editing.id ?? "new"} initial={editing.draft} money={money} cities={cities} retired={retired} busy={busy}
           onSave={save} onCancel={() => setEditing(null)} />
       ) : null}
       {rows === null ? (

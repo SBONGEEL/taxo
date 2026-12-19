@@ -561,7 +561,7 @@ export function RegisterDocumentsScreen() {
             </AuthBlock>
 
             {/* **الفئةُ لا تُختار هنا** (SPEC §٩١-ب/٥): يعيّنها فريقُ TAXO من الطراز والسنة والصور — ويُقال ذلك قبل أن يبحث عنها */}
-            <p className="t2-auth-hint">{tr("فئةُ مركبتك (اقتصادي أو مريح) يحدّدها فريقُ TAXO عند مراجعتها، من طرازها وسنة صنعها وصورها.")}</p>
+            <p className="t2-auth-hint">{tr("فئةُ مركبتك يحدّدها فريقُ TAXO عند مراجعتها، من طرازها وسنة صنعها وصورها.")}</p>
 
             <div className="t2-auth-push" />
             <div className="t2-auth-actions">
