@@ -25,17 +25,28 @@
  *   المالكُ ومن مُنحها بالاسم، والخلفيةُ هي من ترفض غيرهم (403).
  * * **الخريطةُ ولوحاتُها في `LiveMapView`** — يرسمها هذا البيتُ والرئيسيّة؛ والعمودُ إلى الجانب قوائمُ ما ترسمه نصّاً.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { LIVE_MAP_VIEW, useHolds } from "@/lib/permissions";
-import { getAdminHeatmap } from "@/api/endpoints";
-import type { AdminHeatCell, LiveDriver, LivePendingRide } from "@/api/types";
+import { getAdminHeatmap, getDemandHeat } from "@/api/endpoints";
+import type { AdminHeatCell, CountryCode, DemandCell, LiveDriver, LivePendingRide } from "@/api/types";
 import type { LiveSelection } from "@/components/LiveCanvas";
-import { CATEGORY_LABEL, LiveMapView, STATE_LABEL, sinceLabel, useLiveHeatState } from "@/components/LiveMapView";
+import {
+  ALL_LAYERS,
+  CATEGORY_LABEL,
+  LiveMapView,
+  STATE_LABEL,
+  sinceLabel,
+  useLiveHeatState,
+  type MapLayers,
+} from "@/components/LiveMapView";
 import { Shell } from "@/components/Shell";
 import { Badge } from "@/components/ui/Badge";
 import type { Tone } from "@/components/ui/Badge";
+import { Checkbox, Select } from "@/components/ui/Field";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
+import type { HeatPoint } from "@/lib/heat-layer";
+import { CaptainsMapBody } from "@/screens/CaptainsMap";
 import { useCountry } from "@/lib/country";
 import { useLiveMapPoll } from "@/lib/live-map";
 import { digits, cn, DISPLAY_LOCALE } from "@/lib/utils";
@@ -43,12 +54,95 @@ import { Icon } from "@/taxo2";
 
 const REFRESH_MS = 5_000;
 
+type DemandDays = 0 | 1 | 7 | 30;
+
+const LAYER_CHIPS: [keyof MapLayers, string][] = [
+  ["free", "كباتن متاحون"],
+  ["busy", "كباتن مشغولون"],
+  ["stale", "بثُّهم توقّف"],
+  ["requests", "طلباتٌ تنتظر"],
+  ["rides", "رحلاتٌ جارية وركّابها"],
+];
+
+const LAYERS_KEY = "taxo.onemap.layers";
+
+function readLayers(): MapLayers {
+  try {
+    return { ...ALL_LAYERS, ...(JSON.parse(localStorage.getItem(LAYERS_KEY) ?? "{}") as Partial<MapLayers>) };
+  } catch {
+    return ALL_LAYERS;
+  }
+}
+
+/** **حرارةُ الطلب من الإحصاءات** (أمرُ ١٩/١٢ §٤) — تُجلب حين تُشعل وحدَها، وكلَّ خمس دقائق (الملخّصُ ساعيّ) */
+function useDemandHeat(country: CountryCode, days: DemandDays, unserved: boolean): HeatPoint[] | null {
+  const [cells, setCells] = useState<DemandCell[] | null>(null);
+  useEffect(() => {
+    setCells(null);
+    if (days === 0) return;
+    let alive = true;
+    const pull = () => {
+      if (document.visibilityState === "hidden") return;
+      getDemandHeat(country, days)
+        .then((found) => alive && setCells(found.cells))
+        .catch(() => undefined);
+    };
+    pull();
+    const every = window.setInterval(pull, 300_000);
+    return () => {
+      alive = false;
+      window.clearInterval(every);
+    };
+  }, [country, days]);
+  return useMemo(() => {
+    if (days === 0 || cells === null) return null;
+    const value = (cell: DemandCell) => (unserved ? cell.unserved : cell.requests);
+    const peak = Math.max(1, ...cells.map(value));
+    return cells.filter((cell) => value(cell) > 0).map((cell) => ({ lat: cell.lat, lng: cell.lng, weight: value(cell) / peak }));
+  }, [cells, days, unserved]);
+}
+
+/** **الخريطةُ الواحدة** (أمرُ المالك ١٩/١٢ §٢) — الحيّةُ وخريطةُ الكباتن والطلب في صفحةٍ واحدةٍ بطبقات. **ومن لا يملك «الخريطة الحيّة»**
+ *  يرى الأعدادَ المجمَّعة وحدَها بخريطتها كما كان يراها — لا أسماءَ ولا مواقعَ لأحد. */
 export function LiveMapScreen() {
-  const { country } = useCountry();
   const allowed = useHolds(LIVE_MAP_VIEW);
-  const { data, error, freshAt } = useLiveMapPoll(country, REFRESH_MS, allowed === true);
+  if (allowed === null) {
+    return (
+      <Shell title="الخريطة">
+        <div className="ad-sec-loading">
+          <Spinner />
+        </div>
+      </Shell>
+    );
+  }
+  if (!allowed) {
+    return (
+      <Shell title="الخريطة" subtitle="أعدادٌ مجمَّعةٌ وحدَها — خلايا بنحو كيلومتر ومدن، لا موضعَ كبتنٍ ولا اسم">
+        <CaptainsMapBody showMap />
+      </Shell>
+    );
+  }
+  return <OneMap />;
+}
+
+function OneMap() {
+  const { country } = useCountry();
+  const [layers, setLayersState] = useState<MapLayers>(readLayers);
+  const setLayer = (key: keyof MapLayers) =>
+    setLayersState((now) => {
+      const next = { ...now, [key]: !now[key] };
+      localStorage.setItem(LAYERS_KEY, JSON.stringify(next));
+      return next;
+    });
+  // **الطبقاتُ المطفأةُ لا تجلب**: إن أُطفئت طبقاتُ البثّ كلُّها توقّف الاستطلاعُ نفسُه
+  const liveOn = Object.values(layers).some(Boolean);
+  const { data, error, freshAt } = useLiveMapPoll(country, REFRESH_MS, liveOn);
   const heat = useLiveHeatState(country);
+  const [demandDays, setDemandDays] = useState<DemandDays>(0);
+  const [demandUnserved, setDemandUnserved] = useState(false);
+  const overlay = useDemandHeat(country, demandDays, demandUnserved);
   const [selected, setSelected] = useState<LiveSelection | null>(null);
+  const allowed = true;
 
   // **«مناطقُ طلبٍ بلا كبتن» — آخرُ نصف ساعة، دائماً لا مع الحرارة وحدَها** (البند ١٨ ثمّ الأمرُ الثالث): الحرارةُ صورةُ ما مضى بمدّتها،
   // وهذه القائمةُ سؤالُ «أين يُترك الناسُ الآن» — فتُقرأ كلَّ دقيقةٍ من بابها (`/admin/heatmap`)
@@ -71,23 +165,6 @@ export function LiveMapScreen() {
     };
   }, [country, allowed]);
 
-  if (allowed === null) {
-    return (
-      <Shell title="الخريطة الحيّة">
-        <div className="ad-sec-loading">
-          <Spinner />
-        </div>
-      </Shell>
-    );
-  }
-  if (!allowed) {
-    return (
-      <Shell title="الخريطة الحيّة">
-        <ErrorNote message="هذه الشاشة للمالك ومن مُنح صلاحيّة «الخريطة الحيّة» وحدَهم." />
-      </Shell>
-    );
-  }
-
   const drivers = data?.drivers ?? [];
   const pending = data?.pending_rides ?? [];
   const uncovered = (gaps ?? []).filter((cell) => cell.unserved > 0).sort((a, b) => b.unserved - a.unserved).slice(0, 8);
@@ -95,7 +172,8 @@ export function LiveMapScreen() {
     setSelected(selected?.kind === "driver" && selected.id === driverId ? null : { kind: "driver", id: driverId });
 
   return (
-    <Shell title="الخريطة الحيّة" subtitle="من في الشارع الآن، والطلبات والرحلات الجارية">
+    <Shell title="الخريطة" subtitle="الكباتن والطلبات والرحلات الجارية الآن، وحرارةُ الطلب، وأعدادُ المدن والمناطق — في خريطةٍ واحدة">
+      <div className="ad-onemap grid gap-12">
       {/* **فتحُها مُسجَّل — ويُقال ذلك أعلاها** (رأسُ الملفّ): صلاحيةٌ بهذا الاتساع تُعلن عن نفسها لمن يستعملها */}
       <div className="ad-live-note">
         <Icon name="visibility" />
@@ -113,7 +191,32 @@ export function LiveMapScreen() {
 
       <ErrorNote message={error} />
 
-      {data === null ? (
+      {/* **الطبقات** (§٢) — كلٌّ يُشعل ويُطفأ ويُذكر لهذا المتصفّح؛ وحرارةُ الطلب من الملخّص الساعيّ بمدّتها */}
+      <div className="ad-card ad-onemap-layers" role="group" aria-label="طبقات الخريطة">
+        {LAYER_CHIPS.map(([key, label]) => (
+          <button key={key} type="button" className="ad-chip-toggle" aria-pressed={layers[key]} onClick={() => setLayer(key)}>
+            <i aria-hidden="true" />
+            {label}
+          </button>
+        ))}
+        <Select
+          label="حرارةُ الطلب"
+          value={String(demandDays)}
+          onChange={(event) => setDemandDays(Number(event.target.value) as DemandDays)}
+        >
+          <option value="0">مطفأة</option>
+          <option value="1">اليوم</option>
+          <option value="7">7 أيّام</option>
+          <option value="30">30 يوماً</option>
+        </Select>
+        {demandDays !== 0 ? (
+          <Checkbox checked={demandUnserved} onChange={setDemandUnserved}>
+            ما لم يجد كابتناً وحدَه
+          </Checkbox>
+        ) : null}
+      </div>
+
+      {data === null && liveOn ? (
         error ? null : (
           <div className="ad-sec-loading">
             <Spinner />
@@ -122,7 +225,15 @@ export function LiveMapScreen() {
       ) : (
         <div className="ad-live">
           <div className="ad-live-map">
-            <LiveMapView country={country} data={data} selected={selected} onSelect={setSelected} heat={heat} />
+            <LiveMapView
+              country={country}
+              data={data}
+              selected={selected}
+              onSelect={setSelected}
+              heat={heat}
+              layers={layers}
+              overlay={overlay}
+            />
           </div>
 
           <aside className="ad-live-side" aria-label="القوائم">
@@ -171,6 +282,10 @@ export function LiveMapScreen() {
           </aside>
         </div>
       )}
+
+      {/* **ما كان في «خريطة الكباتن والطلب»** — المدنُ والفجوات والمحافظاتُ وتصديرُها، تحت الخريطة الواحدة */}
+      <CaptainsMapBody showMap={false} />
+      </div>
     </Shell>
   );
 }

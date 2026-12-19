@@ -21,6 +21,7 @@ from app.routers import (
     admin_staff_create,
     admin_subscription_bulk,
     admin_captain_map,
+    admin_demand_stats,
     catalog,
     admin_campaigns,
     admin_countries,
@@ -284,6 +285,7 @@ api_router.include_router(admin_account_create.router)
 api_router.include_router(admin_audience.router)
 api_router.include_router(admin_staff_create.router)
 api_router.include_router(admin_captain_map.router)
+api_router.include_router(admin_demand_stats.router)
 api_router.include_router(admin_heatmap.router)
 api_router.include_router(admin_eta.router)
 api_router.include_router(admin_quality.router)

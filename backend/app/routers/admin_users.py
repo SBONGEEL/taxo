@@ -627,6 +627,7 @@ async def list_drivers(
     # **`read.only` كأختِها** (§٤٧٫١٠) — والقوائمُ الأربعُ بحارسٍ واحد
     _reader: ListReader,
     session: DbSession,
+    redis: RedisDep,
     f: Annotated[DriverListFilter, Depends()],
     #: **كابتنٌ واحد** — لشاشة «مراجعة الكابتن» (أمرُ ٢٠٢٦-١٢-٠٧، البند ٧). **ويُقرأ ولو كان حسابَ تجربة**: من فتحه برابطه طلبه بعينه
     driver_id: uuid.UUID | None = Query(default=None),
@@ -754,7 +755,32 @@ async def list_drivers(
                 created_at=driver.created_at,
             )
         )
+    await _with_live_hours(session, redis, out)
     return out
+
+
+async def _with_live_hours(session, redis, rows: list[AdminDriverRow]) -> None:
+    """**البثُّ الحيُّ وساعاتُ الاتصال للصفحة كلِّها** (أمرُ المالك ١٩/١٢ «الخريطة الواحدة» §١ و§٣) — أنبوبٌ واحدٌ لمفاتيح الحضور،
+    واستعلامٌ واحدٌ لكلِّ دولةٍ في الصفحة (نوافذُ اليوم والأسبوع والشهر بتوقيتها)."""
+    if not rows:
+        return
+    from app.services import geo, online_hours
+
+    pipe = redis.pipeline()
+    for row in rows:
+        pipe.exists(geo.presence_key(row.driver_id))
+    for row, alive in zip(rows, await pipe.execute(), strict=True):
+        row.live = bool(alive)
+    by_country: dict[CountryCode, list[uuid.UUID]] = {}
+    for row in rows:
+        by_country.setdefault(row.country_code, []).append(row.driver_id)
+    hours: dict[uuid.UUID, online_hours.Hours] = {}
+    for country, ids in by_country.items():
+        hours |= await online_hours.hours_for(session, ids, country=country)
+    for row in rows:
+        found = hours.get(row.driver_id)
+        if found is not None:
+            row.online_seconds_today, row.online_seconds_week, row.online_seconds_month = found.today, found.week, found.month
 
 
 class _OwnerView:

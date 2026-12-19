@@ -3586,6 +3586,20 @@ export const getCaptainMapAreas = (
     query: { country_code: country, days, ...filters },
   });
 
+// ── **الإحصاءاتُ وحرارةُ الطلب** (أمرُ المالك ١٩/١٢ §٤) — من ملخّصٍ ساعيٍّ في الخادم، والفترةُ ١ أو ٧ أو ٣٠ يوماً
+export const getDemandStats = (country: CountryCode, days: 1 | 7 | 30, includeTest = false) =>
+  api.get<import("@/api/types").DemandStats>("/admin/demand-stats", {
+    query: { country_code: country, days, include_test: includeTest },
+  });
+export const getRiderStats = (country: CountryCode, userIds: string[]) =>
+  api.get<{ user_id: string; rides: number; completed: number; peak_hour: number | null }[]>("/admin/demand-stats/riders", {
+    query: { country_code: country, user_ids: userIds.join(",") },
+  });
+export const getDemandHeat =(country: CountryCode, days: 1 | 7 | 30, includeTest = false) =>
+  api.get<{ days: number; cells: import("@/api/types").DemandCell[] }>("/admin/demand-stats/heat", {
+    query: { country_code: country, days, include_test: includeTest },
+  });
+
 // ── **الاعتمادُ الآليُّ للوثائق** (البند ٨، SPEC §١٣٦) — مدقَّقٌ في الخادم، ويُلغى
 export const getDocumentAuto = (country: CountryCode) =>
   api.get<import("@/api/types").DocumentAutoRules>("/admin/document-auto", { query: { country } });

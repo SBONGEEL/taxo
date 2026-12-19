@@ -60,6 +60,8 @@ type NavItem = {
   adminOnly?: boolean;
   /** **و`permission` لما لا يأتي بالدور**: صلاحيةٌ تُمنح بالاسم (§٦٦) — لا تُرسم لمن لا يملكها، والخادمُ يحرسها */
   permission?: string;
+  /** **يراه المشرفُ أو حاملُ هذه الصلاحيّة** — أيُّهما */
+  adminOrPermission?: string;
   /** **و`roles` لبندٍ يملكه دورٌ بعينه** (المالكُ والمراجع، §٨٢-ب) */
   roles?: string[];
   /** **ما يراه مراجعُ التحويلات** — وهو وحدَه ما يرى */
@@ -122,7 +124,6 @@ export const GROUPS: NavGroup[] = [
       // **«الكباتن» صفحةٌ واحدة** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ٤) — كانت «الكباتن والوثائق» و«مراجعة الكباتن» بندين لعملٍ واحد
       { label: "الكباتن ووثائقهم", icon: "badge", to: "/drivers" },
       { label: "حسابٌ جديد", icon: "person_add", to: "/accounts/new" },
-      { label: "خريطة الكباتن والطلب", icon: "local_fire_department", to: "/captains-map", adminOnly: true },
       { label: "الاشتراكات والباقات", icon: "card_membership", to: "/subscriptions", hub: "subscriptions" },
       { label: "عروض الاشتراكات", icon: "redeem", to: "/offers", adminOnly: true, hub: "subscriptions" },
       { label: "السفراء والأيّامُ المجّانيّة", icon: "workspace_premium", to: "/subscriptions/gifts", hub: "subscriptions" },
@@ -154,7 +155,9 @@ export const GROUPS: NavGroup[] = [
     icon: "route",
     items: [
       // **بالصلاحيّة لا بالدور** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٤): المالكُ ومن مُنح «الخريطة الحيّة»
-      { label: "الخريطة الحيّة", icon: "map", to: "/live-map", permission: LIVE_MAP_VIEW },
+      // **والخريطةُ الواحدة** (أمرُ المالك ١٩/١٢): الحيّةُ وخريطةُ الكباتن والطلب بندٌ واحد — بثٌّ لحاملها، وأعدادٌ مجمَّعةٌ للمشرف
+      { label: "الخريطة", icon: "map", to: "/live-map", adminOrPermission: LIVE_MAP_VIEW },
+      { label: "الإحصاءات", icon: "insights", to: "/demand-stats", adminOnly: true },
       { label: "سجل الرحلات", icon: "route", to: "/rides" },
       { label: "دقّة وقت الوصول", icon: "timer", to: "/eta-accuracy" },
       { label: "التسعيرة", icon: "sell", to: "/pricing", hub: "pricing" },
@@ -292,6 +295,8 @@ function allowed(
   return (
     (reviewerOnly ? item.reviewer === true : sellerOnly ? item.seller === true : true) &&
     (!item.roles || item.roles.some((role) => roles?.includes(role))) &&
+    // **مشرفٌ أو حاملُ صلاحيّة** (`adminOrPermission`، الخريطةُ الواحدة ١٩/١٢): المشرفُ يرى أعدادَها المجمَّعة، وحاملُ «الخريطة الحيّة» يرى بثَّها
+    (!item.adminOrPermission || isAdmin || held?.has(item.adminOrPermission) === true) &&
     (!item.adminOnly || isAdmin) &&
     (!item.permission || held?.has(item.permission) === true)
   );

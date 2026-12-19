@@ -472,6 +472,13 @@ class AdminDriverRow(BaseModel):
     vehicle_category: str | None = None
     last_seen_at: datetime | None = None
     created_at: datetime
+    #: **الحالُ من البثّ الحيّ** (أمرُ المالك ١٩/١٢ «الخريطة الواحدة» §١): `true` = يبثّ موقعه الآن (ما يراه التوزيعُ والخريطة).
+    #: و`is_online` علامةُ القاعدة كما هي — فـ«متّصل» بلا بثّ = `is_online` و`not live`
+    live: bool = False
+    #: **ساعاتُ الاتصال بالثواني** (§٣) — اليوم · هذا الأسبوع (من السبت) · هذا الشهر بتوقيت دولته، من فترات البثّ (`services/online_hours`)
+    online_seconds_today: int = 0
+    online_seconds_week: int = 0
+    online_seconds_month: int = 0
 
 
 class RequiredDocumentState(BaseModel):

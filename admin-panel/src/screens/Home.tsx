@@ -105,7 +105,7 @@ export function HomeScreen() {
   const n = (value: number) => digits(String(value));
   const cards: Card[] = data
     ? [
-        { label: "كباتن متّصلون الآن", value: n(data.online_drivers), to: can("/captains-map") ? "/captains-map" : "/drivers" },
+        { label: "كباتن متّصلون الآن", value: n(data.online_drivers), to: can("/live-map") ? "/live-map" : "/drivers" },
         { label: "رحلاتٌ جارية", value: n(data.active_rides), to: can("/live-map") ? "/live-map" : "/rides" },
         { label: "رحلاتٌ اكتملت اليوم", value: n(data.completed_rides), to: "/rides" },
         {

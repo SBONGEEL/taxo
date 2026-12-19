@@ -155,6 +155,33 @@ function CaptainPhoto({ row }: { row: AdminDriverRow }) {
   );
 }
 
+/** **الحالُ من البثّ الحيّ** (أمرُ المالك ١٩/١٢ «الخريطة الواحدة» §١) — «متّصل» في القاعدة بلا بثٍّ يظهر بلونٍ آخر لا «متّصلاً» */
+function LiveBadge({ row }: { row: AdminDriverRow }) {
+  if (row.live) return <Badge tone="ok">متّصل الآن</Badge>;
+  if (row.is_online) return <Badge tone="muted">متّصل بلا بثّ</Badge>;
+  return null;
+}
+
+/** ثوانٍ ⇐ «س:دد» بأرقامٍ لاتينيّة */
+function hm(seconds = 0): string {
+  const minutes = Math.floor(seconds / 60);
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** **ساعاتُ الاتصال** (§٣) — اليوم · الأسبوع · الشهر، من فترات البثّ (تُحسب من يوم الرفع) */
+function OnlineHours({ row }: { row: AdminDriverRow }) {
+  if (!row.online_seconds_month) return null;
+  return (
+    <span className="ad-cap-hours" title="ساعاتُ الاتصال — اليوم · هذا الأسبوع · هذا الشهر">
+      <Icon name="timer" />
+      <span>
+        اليوم <b dir="ltr">{hm(row.online_seconds_today)}</b> · الأسبوع <b dir="ltr">{hm(row.online_seconds_week)}</b> · الشهر{" "}
+        <b dir="ltr">{hm(row.online_seconds_month)}</b>
+      </span>
+    </span>
+  );
+}
+
 function DocsProgress({ row }: { row: AdminDriverRow }) {
   const docs = row.documents ?? [];
   const done = docs.filter((doc) => doc.state === "approved").length;
@@ -431,14 +458,16 @@ export function CaptainsScreen() {
                   <TestAccountBadge isTest={row.is_test} />
                   <ExceptionalBadge exceptional={row.exceptional} deadline={row.documents_deadline_at} />
                   {row.ambassador ? <Badge tone="ink">سفير TAXO</Badge> : null}
+                  <LiveBadge row={row} />
                 </span>
 
                 <span data-label="الوثائق">
                   <DocsProgress row={row} />
                 </span>
 
-                <span className="ad-tone-muted" data-label="آخر نشاط">
-                  {row.last_seen_at ? sinceNow(row.last_seen_at) : "لم يظهر بعد"}
+                <span className="ad-cap-seen" data-label="آخر نشاط">
+                  <span className="ad-tone-muted">{row.last_seen_at ? sinceNow(row.last_seen_at) : "لم يظهر بعد"}</span>
+                  <OnlineHours row={row} />
                 </span>
 
                 <span className="ad-row-end">

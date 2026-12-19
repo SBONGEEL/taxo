@@ -29,6 +29,7 @@ import {
   blockUser,
   freezeWallet,
   getUser,
+  getRiderStats,
   getWallet,
   listUsers,
   listWalletTransactions,
@@ -77,7 +78,20 @@ type RiderFilter = "only_active" | "only_blocked" | "only_unverified" | "only_te
 // الشكلُ الفضفاضُ كان يمرّر نوعاً جديداً بلا ترجمةٍ فيُعرض خاماً في كشفٍ ماليّ
 const TX_LABEL = WALLET_TX_LABEL;
 
-const COLUMNS = "1.6fr 1.2fr 1fr 1fr 1fr";
+const COLUMNS = "1.6fr 1.2fr 1fr 1fr 1.1fr 1fr";
+
+type RiderStats = { user_id: string; rides: number; completed: number; peak_hour: number | null };
+
+/** **رحلاتُه وساعةُ طلبه الغالبة** (أمرُ المالك ١٩/١٢ §٣) — بتوقيت دولته */
+function RiderLine({ stats }: { stats: RiderStats | undefined }) {
+  if (!stats) return <>لا رحلات بعد</>;
+  const peak = stats.peak_hour === null ? "" : ` · يطلب غالباً ${digits(`${String(stats.peak_hour).padStart(2, "0")}:00`)}`;
+  return (
+    <>
+      {digits(String(stats.rides))} رحلة ({digits(String(stats.completed))} اكتملت){peak}
+    </>
+  );
+}
 
 export function RidersScreen() {
   const { country } = useCountry();
@@ -95,6 +109,22 @@ export function RidersScreen() {
       current === null ? current : rows.find((candidate) => candidate.id === current.id) ?? current,
     );
   }, [rows]);
+  // **بطاقةُ الراكب** (أمرُ المالك ١٩/١٢ §٣): رحلاتُه وساعةُ طلبه الغالبة — نداءٌ واحدٌ للصفحة المعروضة لا لكلِّ صفّ
+  const [riderStats, setRiderStats] = useState<Map<string, RiderStats>>(new Map());
+  useEffect(() => {
+    setRiderStats(new Map());
+    if (!rows || rows.length === 0) return;
+    let alive = true;
+    getRiderStats(
+      country,
+      rows.slice(0, 200).map((row) => row.id),
+    )
+      .then((found) => alive && setRiderStats(new Map(found.map((row) => [row.user_id, row]))))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [rows, country]);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   // **الاختيارُ يُمسح كلَّما تغيّرت القائمة** (تحت، في `load`): من اختار
@@ -195,7 +225,7 @@ export function RidersScreen() {
           searching={search.searching}
           noResults={NO_RESULTS}
           columns={COLUMNS}
-          headers={["الراكب", "الهاتف", "الحالة", "منذ", ""]}
+          headers={["الراكب", "الهاتف", "الحالة", "منذ", "رحلاته", ""]}
           rows={rows}
           keyOf={(row) => row.id}
           // **الاختيارُ للمشرف وحدَه**: الإرسالُ يحتاج `users.manage`،
@@ -249,6 +279,10 @@ export function RidersScreen() {
               </span>
 
               <span className="ad-tone-muted">{moment(row.created_at)}</span>
+
+              <span className="ad-tone-muted" data-label="رحلاته">
+                <RiderLine stats={riderStats.get(row.id)} />
+              </span>
 
               {/* **زرٌّ ثانويٌّ لا رابط** (A06): الملفُّ هو فعلُ الصفّ الوحيد، وكذلك «الوثائق والقرار» في قائمة الكباتن */}
               <span className="ad-row-end">

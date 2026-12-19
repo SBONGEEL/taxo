@@ -1074,6 +1074,32 @@ button.ad-tx:focus-visible { outline: 2px solid var(--t2-accent); outline-offset
 .ad-lmv-legend .dot.pickup { background: var(--t2-accent); }
 .ad-lmv-legend .dot.ride { background: var(--t2-success); }
 .ad-lmv-legend .dot.wait { background: var(--t2-warning); }
+.ad-lmv-legend .dot.stale { background: var(--t2-muted); opacity: .6; }
+/* **الخريطة الواحدة** (أمرُ المالك ١٩/١٢ §٢) — أصغرُ في الصفحة، وملءُ الشاشة يكبّر بطاقتَها وحدَها */
+.ad-onemap .ad-live { height: 520px; }
+.ad-live-map:fullscreen { border-radius: 0; }
+.ad-onemap-layers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ad-onemap-layers .ad-chip-toggle { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--t2-line); background: var(--t2-surface); color: var(--t2-text); font: inherit; font-size: 13px; cursor: pointer; }
+.ad-onemap-layers .ad-chip-toggle[aria-pressed="true"] { background: var(--t2-inverse); border-color: var(--t2-inverse); color: var(--t2-on-inverse); }
+.ad-onemap-layers .ad-chip-toggle i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+/* **الإحصاءات** (أمرُ المالك ١٩/١٢ §٤) */
+.ad-stats-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--t2-text); text-decoration: underline; }
+.ad-stats-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ad-stats-kpi { display: grid; gap: 4px; }
+.ad-stats-kpi b { font-family: var(--t2-font-num); font-size: 22px; font-variant-numeric: tabular-nums; }
+.ad-stats-kpi.warn b { color: var(--t2-warning); }
+.ad-stats-key { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--t2-muted); }
+.ad-stats-key i { width: 10px; height: 10px; border-radius: 3px; }
+.ad-stats-key i.req, .ad-stats-hour .bars .req { background: var(--t2-accent); }
+.ad-stats-key i.sup, .ad-stats-hour .bars .sup { background: var(--t2-success); }
+.ad-stats-key i.short { background: var(--t2-danger); }
+.ad-stats-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; height: 180px; direction: ltr; }
+.ad-stats-hour { display: grid; grid-template-rows: 1fr auto; gap: 4px; min-width: 0; }
+.ad-stats-hour .bars { display: flex; align-items: flex-end; gap: 1px; height: 100%; border-bottom: 1px solid var(--t2-line); }
+.ad-stats-hour .bars span { flex: 1; min-height: 1px; border-radius: 3px 3px 0 0; }
+.ad-stats-hour .lbl { font-size: 10px; text-align: center; color: var(--t2-muted); }
+.ad-stats-hour.short .lbl { color: var(--t2-danger); font-weight: 700; }
+.ad-stats-hour.short .bars { border-bottom: 2px solid var(--t2-danger); }
 .ad-lmv-card {
   position: absolute; bottom: 10px; inset-inline-end: 10px; z-index: 3; width: min(360px, calc(100% - 20px));
   display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 18px; background: var(--t2-surface);
@@ -1162,6 +1188,11 @@ button.ad-tx:focus-visible { outline: 2px solid var(--t2-accent); outline-offset
 .ad-cap-where { display: grid; gap: 2px; min-width: 0; font-size: 12.5px; }
 .ad-cap-where > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; }
 .ad-cap-docs { display: inline-flex; align-items: center; gap: 6px; }
+/* **ساعاتُ الاتصال تحت «آخر نشاط»** (أمرُ المالك ١٩/١٢ «الخريطة الواحدة» §٣) */
+.ad-cap-seen { display: grid; gap: 3px; min-width: 0; font-size: 12.5px; }
+.ad-cap-hours { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; line-height: 1.5; color: var(--t2-muted); }
+.ad-cap-hours .t2-icon { font-size: 15px; }
+.ad-cap-hours b { color: var(--t2-text); font-variant-numeric: tabular-nums; }
 .ad-cap-doc-icons { display: inline-flex; flex-wrap: wrap; gap: 1px; }
 .ad-cap-doc-icons .material-symbols-rounded { font-size: 16px; }
 .ad-cap-bulk { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }

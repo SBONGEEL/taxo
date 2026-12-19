@@ -6,7 +6,7 @@ import { ApiError } from "@/api/client";
 import { exportCaptainMap, getCaptainMap, getCaptainMapAreas } from "@/api/endpoints";
 import type { CaptainMap, CaptainMapArea, CaptainMapAreas, CountryCode } from "@/api/types";
 import { LiveCanvas } from "@/components/LiveCanvas";
-import { Shell } from "@/components/Shell";
+import { LiveMapScreen } from "@/screens/LiveMap";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
@@ -67,7 +67,14 @@ function AreaTable({ rows, byGovernorate }: { rows: CaptainMapArea[]; byGovernor
   );
 }
 
+/** **صارت جزءاً من «الخريطة الواحدة»** (أمرُ المالك ١٩/١٢ §٢) — بابُها القديم يفتح الخريطةَ الواحدة نفسَها */
 export function CaptainsMapScreen() {
+  return <LiveMapScreen />;
+}
+
+/** **أعدادُ الكباتن والطلب مجمَّعةً** — تحت الخريطة الواحدة: المدن والفجوات والمحافظات وتصديرُها؛ **وخريطتُها المجمَّعة لمن لا يملك
+ *  «الخريطة الحيّة»** (`showMap`) — فلا يضيع عن المشرف شيءٌ كان يراه. */
+export function CaptainsMapBody({ showMap }: { showMap: boolean }) {
   const { country } = useCountry();
   const { config } = useConfig();
   const token = config?.providers.mapbox?.public_token ?? null;
@@ -134,7 +141,7 @@ export function CaptainsMapScreen() {
     .slice(0, 10);
 
   return (
-    <Shell title="خريطة الكباتن والطلب" subtitle="أعدادٌ مجمَّعةٌ وحدَها — خلايا بنحو كيلومتر ومدن، لا موضعَ كبتنٍ ولا اسم">
+    <section className="grid gap-12" aria-label="الكباتن والطلب مجمَّعين">
       <ErrorNote message={error} />
       <SuccessNote message={done} />
       <div className="ad-card flex flex-wrap items-end gap-10">
@@ -144,11 +151,13 @@ export function CaptainsMapScreen() {
           <option value="30">شهر</option>
           <option value="90">ثلاثة أشهر</option>
         </Select>
-        <Select label="الطبقة" value={layer} onChange={(event) => setLayer(event.target.value as Layer)}>
-          <option value="requests">الطلب</option>
-          <option value="online">الكباتن المتّصلون الآن</option>
-          <option value="unserved">طلبٌ لم يجد كبتناً</option>
-        </Select>
+        {showMap ? (
+          <Select label="الطبقة" value={layer} onChange={(event) => setLayer(event.target.value as Layer)}>
+            <option value="requests">الطلب</option>
+            <option value="online">الكباتن المتّصلون الآن</option>
+            <option value="unserved">طلبٌ لم يجد كبتناً</option>
+          </Select>
+        ) : null}
         <Button variant="secondary" onClick={() => void download("cells")}>
           صدّر الخلايا CSV
         </Button>
@@ -165,19 +174,21 @@ export function CaptainsMapScreen() {
       {data === null && error === null ? (
         <Spinner />
       ) : (
-        <div className="ad-live mt-12">
-          <div className="ad-live-map">
-            <LiveCanvas
-              token={token}
-              center={CENTER[country]}
-              drivers={[]}
-              rides={[]}
-              selected={null}
-              onSelect={() => undefined}
-              heat={heat}
-            />
-          </div>
-          <aside className="ad-live-side grid content-start gap-12" aria-label="المدن والفجوات">
+        <div className={showMap ? "ad-live" : "ad-card grid gap-12 md:grid-cols-2"}>
+          {showMap ? (
+            <div className="ad-live-map">
+              <LiveCanvas
+                token={token}
+                center={CENTER[country]}
+                drivers={[]}
+                rides={[]}
+                selected={null}
+                onSelect={() => undefined}
+                heat={heat}
+              />
+            </div>
+          ) : null}
+          <aside className={showMap ? "ad-live-side grid content-start gap-12" : "contents"} aria-label="المدن والفجوات">
             <div>
               <h3 className="mb-6 text-14 font-semibold">الكباتن في كلِّ مدينة</h3>
               <table className="w-full text-13">
@@ -254,6 +265,6 @@ export function CaptainsMapScreen() {
           عناوين، وحساباتُ التجربة خارجها.
         </p>
       </section>
-    </Shell>
+    </section>
   );
 }

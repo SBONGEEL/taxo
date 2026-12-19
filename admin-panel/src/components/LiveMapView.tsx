@@ -10,6 +10,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { getLiveHeat } from "@/api/endpoints";
 import type { CountryCode, LiveDriver, LiveHeatCell, LiveHeatLayer, LiveHeatPeriod, LiveMap } from "@/api/types";
 import { LiveCanvas, type LiveSelection } from "@/components/LiveCanvas";
+import type { HeatPoint } from "@/lib/heat-layer";
 import { useConfig } from "@/lib/config";
 import { countsOf, ridesOf, useHeatPrefs, type HeatPrefs } from "@/lib/live-map";
 import { useSession } from "@/lib/session";
@@ -45,8 +46,16 @@ const RIDE_LABEL: Record<string, string> = {
   at_stop: "وقوفٌ عند محطّة",
 };
 
-const LAYER_LABEL: Record<LiveHeatLayer, string> = { requests: "الطلبات", presence: "حضورُ الكباتن" };
-const PERIOD_LABEL: Record<LiveHeatPeriod, string> = { hour: "آخرُ ساعة", today: "اليوم", week: "7 أيّام" };
+const LAYER_LABEL: Record<LiveHeatLayer, string> = {
+  requests: "الطلبات",
+  presence: "حضورُ الكباتن",
+};
+// **سطرٌ لكلِّ مفتاح** — حارسُ التغطية يقرأ الخريطةَ إلى `};` التالية، والسطرُ الواحدُ جعله يقرأ خريطةً بعدها (١٩/١٢)
+const PERIOD_LABEL: Record<LiveHeatPeriod, string> = {
+  hour: "آخرُ ساعة",
+  today: "اليوم",
+  week: "7 أيّام",
+};
 
 export interface LiveHeatState {
   prefs: HeatPrefs;
@@ -85,6 +94,26 @@ function useLiveHeat(country: CountryCode, on: boolean, layer: LiveHeatLayer, pe
   return cells;
 }
 
+/** **طبقاتُ الخريطة الواحدة** (أمرُ المالك ١٩/١٢ §٢) — ما يُطفأ لا يُرسم، والشاشةُ لا تجلب ما لا طبقةَ له */
+export interface MapLayers {
+  free: boolean;
+  busy: boolean;
+  stale: boolean;
+  requests: boolean;
+  rides: boolean;
+}
+
+export const ALL_LAYERS: MapLayers = { free: true, busy: true, stale: true, requests: true, rides: true };
+
+const DRIVER_LAYER: Record<LiveDriver["state"], keyof MapLayers> = {
+  available: "free",
+  to_pickup: "busy",
+  on_ride: "busy",
+  stale: "stale",
+};
+
+const WAITING = new Set(["requested", "searching"]);
+
 export function LiveMapView({
   country,
   data,
@@ -92,6 +121,8 @@ export function LiveMapView({
   selected,
   onSelect,
   heat,
+  layers = ALL_LAYERS,
+  overlay = null,
 }: {
   country: CountryCode;
   data: LiveMap | null;
@@ -99,19 +130,28 @@ export function LiveMapView({
   selected: LiveSelection | null;
   onSelect: (selection: LiveSelection | null) => void;
   heat: LiveHeatState;
+  layers?: MapLayers;
+  /** **حرارةُ الطلب من الإحصاءات** (§٤) — تُرسم بدل الحرارة الحيّة حين تُشعل */
+  overlay?: HeatPoint[] | null;
 }) {
   const heatCells = heat.cells;
   const heatOn = heat.prefs.on;
   const { config } = useConfig();
   const navigate = useNavigate();
   const token = config?.providers.mapbox?.public_token ?? null;
-  const drivers = data?.drivers ?? [];
-  const rides = useMemo(() => ridesOf(data), [data]);
+  const allDrivers = data?.drivers;
+  const drivers = useMemo(() => (allDrivers ?? []).filter((row) => layers[DRIVER_LAYER[row.state]]), [allDrivers, layers]);
+  const rides = useMemo(
+    () => ridesOf(data).filter((row) => (WAITING.has(row.status) ? layers.requests : layers.rides)),
+    [data, layers],
+  );
   const counts = countsOf(data);
   const peak = heatCells && heatCells.length > 0 ? Math.max(...heatCells.map((cell) => cell.weight)) : 1;
   const heatPoints = useMemo(
-    () => (heatOn && heatCells ? heatCells.map((cell) => ({ lat: cell.lat, lng: cell.lng, weight: cell.weight / peak })) : null),
-    [heatOn, heatCells, peak],
+    () =>
+      overlay ??
+      (heatOn && heatCells ? heatCells.map((cell) => ({ lat: cell.lat, lng: cell.lng, weight: cell.weight / peak })) : null),
+    [overlay, heatOn, heatCells, peak],
   );
 
   const driver = selected?.kind === "driver" ? drivers.find((row) => row.driver_id === selected.id) ?? null : null;
@@ -149,7 +189,8 @@ export function LiveMapView({
         ) : null}
         {!compact ? (
           <div className="ad-lmv-tools">
-            <HeatControl heat={heat} compact={compact} />
+            {overlay === null ? <HeatControl heat={heat} compact={compact} /> : null}
+            <FullscreenButton />
           </div>
         ) : null}
       </div>
@@ -170,6 +211,7 @@ export function LiveMapView({
           <span><i className="dot pickup" />إلى الراكب</span>
           <span><i className="dot ride" />في رحلة</span>
           <span><i className="dot wait" />طلبٌ ينتظر</span>
+          <span><i className="dot stale" />بثُّه توقّف</span>
         </div>
       ) : null}
 
@@ -223,6 +265,30 @@ export function LiveMapView({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** **ملءُ الشاشة والرجوعُ منه** (أمرُ المالك ١٩/١٢ §٢) — الخريطةُ في الصفحة أصغر، وهذا الزرُّ يكبّر بطاقتَها وحدَها (`.ad-live-map`) */
+function FullscreenButton() {
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const sync = () => setFull(document.fullscreenElement !== null);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+  const toggle = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+      return;
+    }
+    const box = event.currentTarget.closest(".ad-live-map") ?? event.currentTarget.closest(".ad-lmv");
+    void (box as HTMLElement | null)?.requestFullscreen?.();
+  };
+  return (
+    <button type="button" className={cn("ad-lmv-btn", full && "on")} onClick={toggle} data-testid="map-fullscreen">
+      <Icon name={full ? "close" : "open_in_new"} />
+      <span>{full ? "رجوع" : "ملء الشاشة"}</span>
+    </button>
   );
 }
 

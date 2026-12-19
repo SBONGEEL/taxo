@@ -433,6 +433,37 @@ export interface AdminDriverRow {
   vehicle_label?: string | null;
   vehicle_category?: string | null;
   last_seen_at?: string | null;
+  /** **يبثّ موقعه الآن** (أمرُ ١٩/١٢ «الخريطة الواحدة» §١) — و`is_online` بلا `live` = «متّصل بلا بثّ» */
+  live?: boolean;
+  /** **ساعاتُ الاتصال بالثواني** (§٣) — اليوم · الأسبوع (من السبت) · الشهر، من فترات البثّ (تبدأ من يوم الرفع) */
+  online_seconds_today?: number;
+  online_seconds_week?: number;
+  online_seconds_month?: number;
+}
+
+/** **خليةُ طلبٍ بنحو كيلومتر** (أمرُ ١٩/١٢ §٤) — مركزُها لا موضعُ راكب */
+export interface DemandCell {
+  lat: number;
+  lng: number;
+  requests: number;
+  unserved: number;
+  city?: string | null;
+}
+
+/** **صفحةُ الإحصاءات** (أمرُ ١٩/١٢ §٤) — من الملخّص الساعيّ؛ الساعاتُ بتوقيت الدولة، و`captain_seconds` ثواني اتصال الكباتن */
+export interface DemandStats {
+  days: number;
+  include_test: boolean;
+  requests: number;
+  completed: number;
+  unserved: number;
+  captain_seconds: number;
+  peak_hour: number | null;
+  hours: { hour: number; requests: number; unserved: number; captain_seconds: number; shortage: boolean }[];
+  cities: { city_id: string | null; name: string; governorate: string | null; requests: number; completed: number; unserved: number }[];
+  areas: DemandCell[];
+  since: string | null;
+  refreshed_at: string | null;
 }
 
 /** أعدادُ ألسنة «الكباتن» (البند ٤) — بمرشّحات القائمة ما عدا اللسان */

@@ -28,7 +28,23 @@ KEY_WIN="$(wslpath -w "$KEY")"
 # والمفتاحُ يبقى في موضعه على ويندوز (لا نسخةَ ثانيةً منه في WSL).
 RSH="$SSH_EXE -i $KEY_WIN -o BatchMode=yes -o ServerAliveInterval=20"
 fail() { echo "✗ $*"; exit 1; }
+# **حدُّ القرص** (قرارُ المالك ١٩/١٢): لا يُجلب جزءٌ إن كان سينزل بمساحة الحاسوب الحرّة عن 1.5 GB — والنسخةُ على الخادم باقية
+# (احتفاظُه لا يحذف إلا ما في `pc-verified.list`). والحاجةُ من تجربةِ rsync بلا نقل (`-n --stats`)، لا تقديراً.
+MIN_FREE_MB="${TAXO_PC_MIN_FREE_MB:-1536}"
+room() {  # room <جزء>
+  local need free
+  need=$(rsync -rtn --blocking-io --stats -e "$RSH" "$HOST:$SRC/$1/" "$DEST/$1/" 2>/dev/null \
+    | awk -F': ' '/Total transferred file size/{gsub(/[^0-9]/,"",$2); print $2}')
+  sleep 7
+  free=$(df -Pm "$DEST" | awk 'NR==2{print $4}')
+  [[ "$need" =~ ^[0-9]+$ ]] || need=0
+  if [ $(( free - need / 1048576 - 1 )) -lt "$MIN_FREE_MB" ]; then
+    echo "✗ لا جلبَ لـ$1 إلى الحاسوب: الحرُّ ${free} MB والحاجةُ $(( need / 1048576 + 1 )) MB — تحت ${MIN_FREE_MB} MB (حدُّ المالك ١٩/١٢). النسخةُ على الخادم باقية."
+    exit 3
+  fi
+}
 pull() {  # pull <جزء>
+  room "$1"
   local tries=0
   until rsync -rt --partial --blocking-io --info=stats1 -e "$RSH" "$HOST:$SRC/$1/" "$DEST/$1/"; do
     tries=$((tries + 1)); [ "$tries" -ge 4 ] && return 1

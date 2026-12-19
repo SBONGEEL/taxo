@@ -68,6 +68,17 @@ if ! [[ "$SIZE" =~ ^[0-9]+$ && "$SHA" =~ ^[0-9a-f]{64}$ ]]; then
 fi
 say "  على الخادم: $SIZE بايت · sha256 ${SHA:0:12}…"
 
+# **حدُّ القرص** (قرارُ المالك ١٩/١٢): لا نسخةَ إلى الحاسوب إن كانت ستنزل بمساحته الحرّة عن 1.5 GB — تبقى على الخادم وحدَه،
+# **والخادمُ لا يحذف نسخةً لم تُعلَّم `pc-verified`**، فلا يضيع شيء. والمنزَّلُ جزئيّاً يُحسب من الحاجة.
+MIN_FREE_MB="${TAXO_PC_MIN_FREE_MB:-1536}"
+FREE_MB_PC=$(df -Pm "$D" 2>/dev/null | awk 'NR==2{print $4}')
+HAVE_B=$(stat -c %s "$PART" 2>/dev/null || echo 0)
+NEED_MB=$(( (SIZE - HAVE_B) / 1048576 + 1 ))
+if [[ "$FREE_MB_PC" =~ ^[0-9]+$ ]] && [ $(( FREE_MB_PC - NEED_MB )) -lt "$MIN_FREE_MB" ]; then
+  say "✗ **لا نسخةَ إلى الحاسوب**: الحرُّ ${FREE_MB_PC} MB والنسخةُ تحتاج ${NEED_MB} MB — فينزل تحت ${MIN_FREE_MB} MB (حدُّ المالك ١٩/١٢)."
+  keep_msg; exit 3
+fi
+
 n=0
 while :; do
   have=$(stat -c %s "$PART" 2>/dev/null || echo 0)
