@@ -31,6 +31,7 @@ import { Field, Switch } from "@/components/ui/Field";
 import { MoneyField } from "@/components/ui/Inputs";
 import { Modal } from "@/components/ui/Modal";
 import { PAYMENT_REQUEST_PURPOSE_LABEL, PAYMENT_REQUEST_STATUS_LABEL, PAYMENT_REQUEST_STATUS_TONE } from "@/lib/labels";
+import { useCountry } from "@/lib/country";
 import { useActsAsOwner } from "@/lib/permissions";
 import { DISPLAY_LOCALE, cn, digits } from "@/lib/utils";
 
@@ -61,13 +62,16 @@ export function TransfersScreen() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
+  // **دولةُ التبويب** (أمرُ المالك ١٩/١٢: فصلُ الدول) — التحويلُ البنكيُّ جزائريٌّ، فتبويبُ غيرها فارغٌ لا جزائريّ
+  const { country } = useCountry();
   const load = useCallback(async () => {
+    setRows(null);
     setRows(
       await listTransfers(
-        filter === "all" ? { all: true } : { status: filter },
+        filter === "all" ? { all: true, country_code: country } : { status: filter, country_code: country },
       ),
     );
-  }, [filter]);
+  }, [filter, country]);
 
   useEffect(() => {
     load().catch((caught) => setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة التحويلات"));

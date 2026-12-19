@@ -170,6 +170,8 @@ export function useSkinStoreScreen() {
     enabled,
     activeSkin,
     equipEffect,
+    // **إعادةُ قراءة المتجر بعد تفعيلٍ من «مملوكة»** — فتقول البطاقاتُ «مفعّلة» صدقاً
+    reload: load,
     store,
     skins,
     paging,

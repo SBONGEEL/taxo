@@ -29,6 +29,7 @@ import { Checkbox } from "@/components/ui/Field";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { day, money } from "@/lib/format";
 import { PAYMENT_METHOD_LABEL, WITHDRAWAL_METHOD_LABEL } from "@/lib/labels";
+import { useCountry } from "@/lib/country";
 import { useActsAsOwner } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
 import { Icon } from "@/taxo2";
@@ -305,15 +306,19 @@ export function FinanceInboxScreen() {
   const [summary, setSummary] = useState<FinancePageSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // **كلُّ تبويبٍ معاملاتُه وحدَها وبعملته** (أمرُ المالك ١٩/١٢: دفعةُ كابتنٍ جزائريّةٌ ظهرت على تبويب الأردن)
+  const { country } = useCountry();
   useEffect(() => {
-    const params = { include_test: owner && showTest ? true : undefined };
+    setRows(null);
+    setSummary(null);
+    const params = { include_test: owner && showTest ? true : undefined, country_code: country };
     getFinanceQueue(params)
       .then(setRows)
       .catch((caught) => setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة الطلبات الماليّة"));
     getFinancePageSummary(params)
       .then(setSummary)
       .catch((caught) => setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة ملخّص المال"));
-  }, [owner, showTest]);
+  }, [owner, showTest, country]);
 
   const requests = (list: FinancePageSummary["approved"]) =>
     list.map((row) => {

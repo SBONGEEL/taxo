@@ -238,16 +238,18 @@ function FinanceHomeCard() {
   const summary = useHolds("finance.summary");
   const allowed = manage === true || summary === true;
   const [board, setBoard] = useState<FinanceHome | null>(null);
+  // **دولةُ التبويب وحدَها** (أمرُ المالك ١٩/١٢) — العدّاداتُ والإشعاراتُ الماليّةُ في الرئيسيّة لا تجمع الدول
+  const { country } = useCountry();
   useEffect(() => {
     if (!allowed) return;
     let alive = true;
-    getFinanceHome()
+    getFinanceHome(country)
       .then((value) => alive && setBoard(value))
       .catch(() => alive && setBoard(null));
     return () => {
       alive = false;
     };
-  }, [allowed]);
+  }, [allowed, country]);
   if (!allowed || board === null) return null;
 
   if (Capacitor.isNativePlatform()) {

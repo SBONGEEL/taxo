@@ -21,7 +21,7 @@ from app.core.currency import currency_for_country
 from app.core.deps import DbSession, OwnerUser, RedisDep, TransferReviewer
 from app.core.exceptions import NotFound
 from app.models.admin_credential import AdminCredential
-from app.models.enums import PaymentRequestStatus
+from app.models.enums import CountryCode, PaymentRequestStatus
 from app.models.payment_request import PaymentRequest
 from app.models.user import User
 from app.schemas.payment_request import PaymentReasonIn
@@ -77,8 +77,11 @@ async def list_transfers(
     everything: bool = Query(default=False, alias="all"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    country_code: CountryCode | None = None,
 ) -> list[TransferOut]:
-    rows = await transfers.queue(session, status=None if everything else status_filter, limit=limit, offset=offset)
+    rows = await transfers.queue(
+        session, status=None if everything else status_filter, limit=limit, offset=offset, country=country_code
+    )
     return await _out(session, list(rows))
 
 

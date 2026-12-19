@@ -1864,6 +1864,7 @@ export const listSkinPurchases = (params: {
   offset?: number;
   skin_id?: string;
   q?: string;
+  country_code?: CountryCode;
 }) =>
   api.get<SkinPurchases>(
     `/admin/vehicle-skins/purchases?${new URLSearchParams(
@@ -2886,7 +2887,7 @@ export const cancelPaymentRequest = (id: string, reason: string) =>
 // ------------------------------------------------------------ تحويلُ BaridiMob بمراجعة (SPEC §٨٢-ب)
 
 /** **طابورُ المراجعة** — BaridiMob في الجزائر وحدَه؛ للمراجع والمالك */
-export const listTransfers = (params: { status?: PaymentRequestStatus; all?: boolean }) =>
+export const listTransfers = (params: { status?: PaymentRequestStatus; all?: boolean; country_code?: CountryCode }) =>
   api.get<AdminTransfer[]>("/admin/transfers", { query: params });
 
 /** **الإيصالُ للمراجع والمالك وحدَهما** — من `blob:` بالجلسة، لا رابطَ عامّاً */
@@ -3223,8 +3224,8 @@ export const importPlayStats = () => api.post<{ rows: number }>("/admin/stats/im
 
 // ═════════════════════════ الطوارئُ وأرقامُ التواصل (البندان ٧ و٨، ٢٠٢٦-١١-١٠)
 
-export const listEmergencies = (status: "open" | "handled" | "all" = "open") =>
-  api.get<EmergencyRow[]>("/admin/emergencies", { query: { status } });
+export const listEmergencies = (status: "open" | "handled" | "all" = "open", country?: CountryCode) =>
+  api.get<EmergencyRow[]>("/admin/emergencies", { query: { status, country_code: country } });
 
 export const handleEmergency = (id: string, note: string) =>
   api.post<void>(`/admin/emergencies/${id}/handle`, { note });
@@ -4018,15 +4019,17 @@ export const saveCliqSettings = (body: {
 // ------------------------------------------------------------ المالُ في الرئيسيّة (إضافةُ المالك ١٨/١٢)
 
 /** **بطاقةُ المال** — لمن له صلاحيّةٌ ماليّة؛ والخادمُ يردّ غيرَه ٤٠٣ */
-export const getFinanceHome = () => api.get<FinanceHome>("/admin/finance-home");
+export const getFinanceHome = (country?: CountryCode) =>
+  api.get<FinanceHome>("/admin/finance-home", { query: { country_code: country } });
 
 /** **الطلباتُ الماليّةُ المعلّقة بالأقدم** — زرُّ «المالية» */
-export const getFinanceQueue = (params: { include_test?: boolean } = {}) =>
+// **تبويبُ الدولة** (أمرُ المالك ١٩/١٢): `country_code` يضيّق إلى دولة التبويب — فلا تظهر دفعةُ الجزائر على تبويب الأردن
+export const getFinanceQueue = (params: { include_test?: boolean; country_code?: CountryCode } = {}) =>
   api.get<FinanceWaiting[]>("/admin/finance-home/queue", { query: params });
 
 /** **ملخّصُ صفحة «المالية»** — اليومُ وآخرُ ٧ أيّامٍ لكلِّ دولة، وآخرُ المعتمد والمرفوض والسحب والاشتراكات بتفاصيلها (قراءةٌ وحدَها).
  * **و`include_test`** يُدخل مالَ حسابات التجربة موسوماً — **للمالك ونظيره الكامل**، والخادمُ يتجاهله لغيرهما (أمرُ المالك ١٩/١٢). */
-export const getFinancePageSummary = (params: { include_test?: boolean } = {}) =>
+export const getFinancePageSummary = (params: { include_test?: boolean; country_code?: CountryCode } = {}) =>
   api.get<FinancePageSummary>("/admin/finance-home/summary", { query: params });
 
 // ── **فاتورةُ الرحلة المفصّلة** (أمرُ المالك ١٩/١٢) — القائمةُ والعرضُ والتنزيلُ والتصدير لمن له صلاحيّةٌ ماليّة، والتفعيلُ للمالك

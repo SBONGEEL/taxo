@@ -36,6 +36,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyNote, ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { TestAccountBadge } from "@/components/ui/TestAccountBadge";
 import { currencyLabel, moment, money } from "@/lib/format";
+import { useCountry } from "@/lib/country";
 import { NO_RESULTS, useSearch } from "@/lib/search";
 import { digits } from "@/lib/utils";
 
@@ -61,27 +62,29 @@ export function SkinPurchasesScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const search = useSearch();
+  // **دولةُ التبويب** (أمرُ المالك ١٩/١٢: فصلُ الدول) — السجلُّ والمجاميعُ لدولته وحدَها
+  const { country } = useCountry();
 
   const load = useCallback(
     async (offset: number) => {
       setLoading(true);
       setError(null);
       try {
-        setData(await listSkinPurchases({ limit: PAGE, offset, q: search.term }));
+        setData(await listSkinPurchases({ limit: PAGE, offset, q: search.term, country_code: country }));
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : "تعذّر قراءة السجل");
       } finally {
         setLoading(false);
       }
     },
-    [search.term],
+    [search.term, country],
   );
 
   // **والصفحةُ تعود إلى أوّلها عند تغيّر البحث**: من كان في الصفحة الرابعة
   // ثمّ بحث يقرأ صفحةً رابعةً من نتيجةٍ فيها صفحةٌ واحدة — **فيراها فارغة**
   useEffect(() => {
     setPage(0);
-  }, [search.term]);
+  }, [search.term, country]);
 
   useEffect(() => {
     void load(page * PAGE);

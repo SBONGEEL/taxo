@@ -828,6 +828,9 @@ export const buySkin = (skinId: string) =>
 export const setActiveSkin = (skinId: string) =>
   api.put<void>("/vehicle-skins/active", { skin_id: skinId });
 
+/** **العودةُ إلى سيارته الأصليّة** (أمرُ المالك ١٩/١٢: «مملوكة» تعرضها دائماً) — المملوكةُ باقيةٌ ويعود إليها متى شاء. */
+export const resetActiveSkin = () => api.del<void>("/vehicle-skins/active");
+
 /** **نزعُ التأثير المركَّب** (قسمُ «التأثيرات») — والمِلكيّةُ باقية، ويعود تأثيرُ المركبة نفسِها. والتركيبُ بـ`setActiveSkin` نفسِه. */
 export const removeActiveEffect = () => api.del<void>("/vehicle-skins/active-effect");
 

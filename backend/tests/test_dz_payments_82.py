@@ -507,6 +507,21 @@ async def _pending_transfer(client, session_factory, *, reference: str = "BM-900
     return rider, client_id
 
 
+async def test_the_transfers_tab_of_another_country_is_empty(client: AsyncClient, session_factory) -> None:
+    """**تبويبُ الدولة طابورُها وحدَه** (أمرُ المالك ١٩/١٢: فصلُ الدول) — التحويلُ جزائريّ، فتبويبُ الأردن فارغٌ وغيابُ التبويب كما كان."""
+    _, request_id = await _pending_transfer(client, session_factory, reference="BM-90077")
+    reviewer = await _reviewer(session_factory)
+
+    async def ids(query: dict) -> list[str]:
+        response = await client.get("/admin/transfers", headers=reviewer, params=query)
+        assert response.status_code == 200, response.text
+        return [row["id"] for row in response.json()]
+
+    assert request_id in await ids({"country_code": "DZ"})
+    assert await ids({"country_code": "JO"}) == []
+    assert request_id in await ids({})
+
+
 async def test_the_reviewer_approves_once_and_the_owner_is_told(client: AsyncClient, session_factory) -> None:
     rider, request_id = await _pending_transfer(client, session_factory)
     reviewer = await _reviewer(session_factory)

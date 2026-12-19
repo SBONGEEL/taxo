@@ -29,6 +29,7 @@ import { SkinDetailSheet } from "@/components/skins/SkinDetailSheet";
 import { SkinMapPreview } from "@/components/skins/SkinMapPreview";
 import { Spinner } from "@/components/ui/Feedback";
 import { CURRENCY_LABEL } from "@/lib/rideFormat";
+import { useGarage } from "@/lib/garage";
 import { BLOCKED_LABEL, RARITY_LABEL, RARITY_NOTE, TIER_COLOR, TIER_EFFECT, TIER_LABEL, skinAssetUrl } from "@/lib/skins";
 import { DISPLAY_LOCALE, digits, formatAmount } from "@/lib/utils";
 import { useSkinStoreScreen } from "@/screens/SkinStore";
@@ -80,8 +81,15 @@ type Section = "cars" | "effects";
 
 export function SkinStoreT2Screen() {
   const s = useSkinStoreScreen();
+  // **«مملوكة» تقرأ الكراجَ لا صفحةَ المتجر** (أمرُ المالك ١٩/١٢): المتجرُ يُحمَّل ٤٨ صفّاً مرتّبةً بالندرة، ويُسقط سيارةَ المؤسِّس والمتقاعدةَ
+  // وغيرَ المسعّرة — فكانت «مملوكة» تقول «لا تملك مركبةً بعد» لمن يملك. والكراجُ (`GET /vehicle-skins/garage`) كلُّ ما يملكه بلا حدّ
+  const g = useGarage();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<Filter>("all");
+  // **«مملوكة» مرشِّحٌ فوق الندرة لا بدلٌ منها** — فـ«الكل · نادرة · ممتازة · ذهبية» تعمل داخلها أيضاً
+  const [ownedOnly, setOwnedOnly] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [section, setSection] = useState<Section>("cars");
   // **أزرارُ الفئات لا تنقص أبداً** (ملاحظةُ المالك ١٧/١٢: «الكل، عادية، مملوكة» تختفي وتعود بعد «مملوكة»): المتجرُ يُحمَّل ٤٨ صفّاً كلَّ مرّة،
@@ -106,24 +114,38 @@ export function SkinStoreT2Screen() {
   const effectsSoon = s.store?.effects_soon !== false;
   const collectionSoon = s.store?.collection_soon !== false;
   const list = s.skins.filter((skin) => (skin.kind === "effect") === effectsTab);
+  // **ما يملكه في هذا القسم** — من الكراج كلِّه، وإلى أن يصل الكراجُ فما في الصفحة المحمَّلة
+  const ownedList = g.garage
+    ? g.garage.skins.filter((skin) => (skin.kind === "effect") === effectsTab)
+    : list.filter((skin) => skin.owned);
   // **سيارتُه في وسط كلِّ معاينة تأثير** — صورتُها من فوق كما تُرى على الخريطة، وإلا سيارةُ الهوية المرسومة
   const carTop = s.activeSkin && s.activeSkin.kind !== "effect" ? skinAssetUrl(s.activeSkin.map_image_url) : null;
-  // **المختارةُ افتراضاً المفعَّلة** — فالمعاينةُ تقول «هكذا يراك الراكب» صدقاً قبل أيِّ لمسة
-  const selected =
-    list.find((skin) => skin.id === picked) ??
-    list.find((skin) => skin.active) ??
-    list[0] ??
-    null;
   const present = seenKinds.current[section];
   for (const skin of list) present.add(kindOf(skin));
+  for (const skin of ownedList) present.add(kindOf(skin));
   const rarities = KIND_ORDER.filter((kind) => present.has(kind));
-  const shown = list.filter((skin) =>
-    filter === "all"
-      ? true
-      : filter === "owned"
-        ? skin.owned
-        : kindOf(skin) === filter,
-  );
+  const shown = (ownedOnly ? ownedList : list).filter((skin) => filter === "all" || filter === "owned" || kindOf(skin) === filter);
+  // **المختارةُ من الظاهر وحدَه** (أمرُ المالك ١٩/١٢: شريطُ «6 د.أ — رصيدك لا يكفي» في «مملوكة» بلا اسمٍ ولا زرّ): كانت تُختار من
+  // صفحة المتجر كلِّها فيظهر سعرُ مركبةٍ ليست على الشاشة — والمفعَّلةُ أوّلاً فالمعاينةُ تقول «هكذا يراك الراكب» صدقاً
+  const selected =
+    shown.find((skin) => skin.id === picked) ??
+    shown.find((skin) => skin.active) ??
+    shown[0] ??
+    null;
+  // **السيارةُ الأصليّةُ دائماً في «مملوكة»** — مفعّلةٌ حين لا مركبةَ مفعّلة، وإلا زرُّ «تفعيل» يعيدها؛ وفي «التأثيرات» تأثيرُ سيارته نفسِها
+  const originalOn = effectsTab ? !g.garage?.active_effect_id : !g.garage?.active_skin_id;
+  const switchTo = async (run: () => Promise<void>) => {
+    setSwitching(true);
+    setSwitchError(null);
+    try {
+      await run();
+      await s.reload();
+    } catch (caught) {
+      setSwitchError(caught instanceof Error ? caught.message : tr("تعذّر التفعيل — حاول مرّةً أخرى"));
+    } finally {
+      setSwitching(false);
+    }
+  };
 
   return (
     <div className="t2 t2-store">
@@ -228,18 +250,22 @@ export function SkinStoreT2Screen() {
         ) : null}
 
         {/* ── المرشِّحات: الكلُّ والندراتُ الحاضرةُ بأسمائها ومملوكة ── */}
-        {list.length > 0 ? (
+        {list.length > 0 || ownedList.length > 0 ? (
           <div className="t2-store-chips" role="tablist" aria-label={tr("المركبات")}>
-            {(["all", ...rarities, "owned"] as Filter[]).map((key) => (
+            {(["all", ...rarities, "owned"] as Filter[]).map((key) => {
+              const on = key === "owned" ? ownedOnly : filter === key;
+              return (
               <button
                 key={key}
                 type="button"
                 role="tab"
-                aria-selected={filter === key}
-                className={
-                  filter === key ? "t2-store-chip on" : "t2-store-chip"
-                }
-                onClick={() => setFilter(key)}
+                aria-selected={on}
+                className={on ? "t2-store-chip on" : "t2-store-chip"}
+                onClick={() => {
+                  setPicked(null);
+                  if (key === "owned") setOwnedOnly((was) => !was);
+                  else setFilter(key);
+                }}
               >
                 {key === "all" || key === "owned" ? null : (
                   <span
@@ -254,7 +280,8 @@ export function SkinStoreT2Screen() {
                     ? tr("مملوكة")
                     : KIND_LABEL[key]}
               </button>
-            ))}
+              );
+            })}
           </div>
         ) : null}
 
@@ -309,15 +336,35 @@ export function SkinStoreT2Screen() {
         ) : null}
 
         {/* **«مملوكة» فارغةً تقول ذلك** (عيبُ الفحص ١٨/١٢: شبكةٌ فارغةٌ بلا كلمة) — ومعها الطريقُ إلى المتجر */}
-        {filter === "owned" && shown.length === 0 && list.length > 0 ? (
+        {switchError ? (
+          <p className="t2-note danger" role="alert">
+            <Icon name="error" />
+            {switchError}
+          </p>
+        ) : null}
+
+        {ownedOnly && shown.length === 0 ? (
           <div className="t2-empty t2-store-empty t2-store-owned-empty">
-            <b>{effectsTab ? tr("لا تملك تأثيراً بعد") : tr("لا تملك مركبةً بعد")}</b>
+            <b>
+              {filter !== "all"
+                ? tr("لا تملك من هذه الفئة")
+                : effectsTab
+                  ? tr("لا تملك تأثيراً آخر بعد")
+                  : tr("لا تملك مركبةً أخرى بعد")}
+            </b>
             <span>
               {effectsTab
                 ? tr("ما تقتنيه من التأثيرات يظهر هنا، وتركّبه على سيارتك متى شئت.")
-                : tr("ما تقتنيه من المركبات يظهر هنا، وتفعّلها من «مركباتي».")}
+                : tr("ما تقتنيه من المركبات يظهر هنا، وتفعّلها من هنا متى شئت.")}
             </span>
-            <button type="button" className="t2-button secondary" onClick={() => setFilter("all")}>
+            <button
+              type="button"
+              className="t2-button secondary"
+              onClick={() => {
+                setOwnedOnly(false);
+                setFilter("all");
+              }}
+            >
               <Icon name="shopping_bag" />
               {tr("تصفّح المتجر")}
             </button>
@@ -325,6 +372,34 @@ export function SkinStoreT2Screen() {
         ) : null}
 
         <div className="t2-store-grid">
+          {ownedOnly && filter === "all" ? (
+            // **السيارةُ الأصليّةُ دائماً في «مملوكة»** (أمرُ المالك ١٩/١٢) — بطاقةٌ لا تُشترى ولا تُختار للمعاينة: علامتُها أو زرُّها
+            <div className={`t2-store-card t2-store-original${originalOn ? " on" : ""}`}>
+              <span className="t2-store-well">
+                {effectsTab ? (
+                  <FxSwatch effect="" carSrc={carTop} size={84} />
+                ) : (
+                  <Icon name="directions_car" fill />
+                )}
+              </span>
+              <span className="t2-store-card-text">
+                <span className="t2-store-card-name">{effectsTab ? tr("بلا تأثير") : tr("سيارتك الأصليّة")}</span>
+                <span className="t2-store-card-kind">{effectsTab ? tr("سيارتك كما هي") : tr("سيارةُ هويّتك")}</span>
+              </span>
+              {originalOn ? (
+                <span className="t2-store-tag ok">{effectsTab ? tr("مركَّب") : tr("مفعّلة")}</span>
+              ) : (
+                <button
+                  type="button"
+                  className="t2-store-tag t2-store-activate-chip"
+                  disabled={switching}
+                  onClick={() => void switchTo(effectsTab ? g.removeEffect : g.resetSkin)}
+                >
+                  {tr("تفعيل")}
+                </button>
+              )}
+            </div>
+          ) : null}
           {shown.map((skin) => {
             const on = selected?.id === skin.id;
             const locked = !skin.owned && skin.blocked_reason !== null;
@@ -355,6 +430,9 @@ export function SkinStoreT2Screen() {
                 {skin.perk ? <span className="t2-store-perk">{skin.perk}</span> : null}
                 {skin.active ? (
                   <span className="t2-store-tag ok">{skin.kind === "effect" ? tr("مركَّب") : tr("مفعّلة")}</span>
+                ) : skin.owned && ownedOnly ? (
+                  // **في «مملوكة» الطريقُ إلى التفعيل** — اللمسةُ تختارها، والشريطُ السفليُّ يحمل زرَّ «تفعيل» بحرفه
+                  <span className="t2-store-tag">{tr("مملوكة · فعّلها")}</span>
                 ) : skin.owned ? (
                   <span className="t2-store-tag">{tr("مملوكة")}</span>
                 ) : skin.price && skin.currency ? (
@@ -430,6 +508,8 @@ export function SkinStoreT2Screen() {
               <div className="t2-store-bar-name">{selected.name}</div>
             )}
             <div className="t2-store-bar-sub">
+              {/* **اسمُها مع سعرها** (أمرُ المالك ١٩/١٢) — سعرٌ بلا اسمٍ لا يقول لأيِّ مركبةٍ هو */}
+              {selected.price && selected.currency && !selected.owned ? `${selected.name} · ` : null}
               {selected.owned && selected.expires_at
                 ? // **هديّةٌ لمدّة** (أمرُ المالك ١٧/١٢ «ثالثاً») — يُقال متى تنتهي، ثمّ تعود السيارةُ كما كانت
                   tr("هديّةٌ حتى {0}", { 0: digits(new Date(selected.expires_at).toLocaleDateString(DISPLAY_LOCALE, { day: "numeric", month: "long" })) })
@@ -441,8 +521,8 @@ export function SkinStoreT2Screen() {
                     : tr("في كراجك — ركّبه متى شئت")
                   : selected.owned
                     ? selected.active
-                      ? tr("مفعّلة — والتبديلُ من «مركباتي»")
-                      : tr("في كراجك — وتفعيلُها من «مركباتي»")
+                      ? tr("مفعّلة — هكذا يراك الراكب")
+                      : tr("في كراجك — فعّلها متى شئت")
                     : selected.blocked_reason
                       ? BLOCKED_LABEL[selected.blocked_reason]
                       : tr("قريباً للبيع")}
@@ -475,6 +555,17 @@ export function SkinStoreT2Screen() {
               <Icon name="shopping_bag" fill />
               {tr("شراء")}
             </button>
+          ) : selected.owned && !selected.active ? (
+            // **«تفعيل» بحرفه** (أمرُ المالك ١٩/١٢) — ببابِ «مركباتي» نفسِه (`useGarage().activate`) لا ببابٍ ثانٍ
+            <button
+              type="button"
+              className="t2-store-buy"
+              disabled={switching}
+              onClick={() => void switchTo(() => g.activate(selected.id))}
+            >
+              <Icon name="bolt" fill />
+              {tr("تفعيل")}
+            </button>
           ) : selected.owned ? (
             <button
               type="button"
@@ -482,6 +573,12 @@ export function SkinStoreT2Screen() {
               onClick={() => navigate("/account/garage")}
             >
               {tr("مركباتي")}
+            </button>
+          ) : selected.blocked_reason === "insufficient_balance" ? (
+            // **رصيدٌ لا يكفي ⇐ طريقُه** (أمرُ المالك ١٩/١٢) — المحفظةُ وخياراتُ شحنها، لا شراءَ ولا خصمَ من هنا
+            <button type="button" className="t2-store-garage" onClick={() => navigate("/wallet")}>
+              <Icon name="account_balance_wallet" />
+              {tr("شحن المحفظة")}
             </button>
           ) : null}
         </div>

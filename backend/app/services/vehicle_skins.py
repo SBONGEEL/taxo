@@ -192,8 +192,11 @@ async def purchase_log(
     offset: int = 0,
     skin_id: uuid.UUID | None = None,
     q: str | None = None,
+    country: CountryCode | None = None,
 ) -> SkinPurchasesOut:
     """سجلُّ مشتريات المركبات — **شاشتُه مستقلّةٌ لأن المال يخرج من محافظ**.
+
+    **ودولةُ التبويب تضيّق السجلَّ والمجاميعَ معاً** (أمرُ المالك ١٩/١٢: فصلُ الدول في كلِّ صفحة) — بدولة الكبتن المشتري.
 
     **وموضعُه الخدمةُ لا الموجّه** (`SPEC §28.7`): اللوحةُ تعرض ولا تحسب،
     والمجاميعُ تُجمع في القاعدة على الجدول كلِّه — **لا على الصفحة**. صفحةٌ
@@ -209,8 +212,17 @@ async def purchase_log(
         .join(User, User.id == Driver.user_id)
         .join(VehicleSkin, VehicleSkin.id == DriverVehicleSkin.skin_id)
     )
+    in_country = (
+        DriverVehicleSkin.driver_id.in_(
+            select(Driver.id).join(User, User.id == Driver.user_id).where(User.country_code == country)
+        )
+        if country is not None
+        else None
+    )
     if skin_id is not None:
         base = base.where(DriverVehicleSkin.skin_id == skin_id)
+    if in_country is not None:
+        base = base.where(in_country)
     # **مرشِّحٌ فقط** (`services/admin_search.py`): المشتري باسمه أو رقمه، أو
     # اسمُ المركبة. **و`User` و`VehicleSkin` مضمومان أصلاً واحداً لواحد**
     term = admin_search.normalize(q)
@@ -257,7 +269,9 @@ async def purchase_log(
     )
     if skin_id is not None:
         totals_query = totals_query.where(DriverVehicleSkin.skin_id == skin_id)
-    totals = (await session.execute(totals_query)).one()
+    if in_country is not None:
+        totals_query = totals_query.where(in_country)
+    totals =(await session.execute(totals_query)).one()
 
     revenue_query = select(
         DriverVehicleSkin.currency,
@@ -270,6 +284,8 @@ async def purchase_log(
     )
     if skin_id is not None:
         revenue_query = revenue_query.where(DriverVehicleSkin.skin_id == skin_id)
+    if in_country is not None:
+        revenue_query = revenue_query.where(in_country)
     revenue = {
         code: as_money(amount)
         for code, amount in (await session.execute(revenue_query))
@@ -798,6 +814,15 @@ async def activate(session: AsyncSession, *, driver: Driver, skin_id: uuid.UUID)
         driver.active_effect_id = skin_id
         return
     driver.active_skin_id = skin_id
+
+
+async def reset_skin(session: AsyncSession, *, driver: Driver) -> None:
+    """**العودةُ إلى سيارته الأصليّة** (أمرُ المالك ١٩/١٢: «مملوكة» تعرض السيارةَ الافتراضيّة دائماً وزرَّ «تفعيل»).
+
+    **والمِلكيّةُ باقيةٌ كلُّها**: لا يُمسّ صفٌّ في `driver_vehicle_skins` — يُفرَّغ عمودُ المفعَّلة وحدَه، فيُرسم بسيارة هويّته
+    كما قبل أيِّ شراء، ويعود إلى أيِّ مركبةٍ يملكها متى شاء. والتأثيرُ المركَّبُ كما هو: لكلٍّ عمودُه.
+    """
+    driver.active_skin_id = None
 
 
 async def remove_effect(session: AsyncSession, *, driver: Driver) -> None:

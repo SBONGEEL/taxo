@@ -1607,3 +1607,28 @@ button.ad-tx:focus-visible { outline: 2px solid var(--t2-accent); outline-offset
 .ad-fd-switch-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ad-fd-switch-copy strong { font-size: 14.5px; line-height: 1.5; color: var(--t2-text); }
 .ad-fd-switch-copy span { font-size: 12.5px; line-height: 1.6; color: var(--t2-muted); }
+
+/* **«حاسبة الهدايا»** (أمرُ المالك ١٩/١٢ §٤؛ اللوحة MduR8X49EvJLuNKKrkP4EJ) — بطاقاتُ النتيجة بعمودَي «الحالي/المقترح»، ثمّ الأرقامُ والجوائز */
+.gc { display: flex; flex-direction: column; gap: 14px; }
+.gc-launch { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t2-text); }
+.gc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.gc-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--t2-line); border-radius: 16px; background: var(--t2-surface); }
+.gc-card-label { font-size: 12px; color: var(--t2-muted); }
+.gc-card-row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 11.5px; color: var(--t2-muted); }
+.gc-card-row b { font-size: 15.5px; font-weight: 700; color: var(--t2-text); font-variant-numeric: tabular-nums; }
+.gc-card-row b.gc-gain, .gc-table b.gc-gain { color: var(--t2-success); }
+.gc-card-row b.gc-loss, .gc-table b.gc-loss { color: var(--t2-danger); }
+.gc-panels { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.gc-panel { flex: 1 1 380px; min-width: 0; padding: 14px; border: 1px solid var(--t2-line); border-radius: 18px; background: var(--t2-surface); }
+.gc-panel h2 { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--t2-text); }
+.gc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 92px 92px; gap: 6px 10px; align-items: center; font-size: 12.5px; }
+.gc-head { text-align: center; font-size: 12px; color: var(--t2-muted); }
+.gc-group { grid-column: 1 / -1; margin-top: 8px; font-size: 11.5px; font-weight: 700; color: var(--t2-accent-text, var(--t2-accent)); }
+.gc-label { color: var(--t2-text); }
+.gc-cur { text-align: center; color: var(--t2-muted); font-variant-numeric: tabular-nums; }
+.gc-input { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--t2-accent); border-radius: 10px; background: var(--t2-surface); color: var(--t2-text); font: inherit; font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
+.gc-table-wrap { overflow-x: auto; }
+.gc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.gc-table th { padding: 6px; text-align: start; font-size: 11.5px; font-weight: 600; color: var(--t2-muted); border-bottom: 1px solid var(--t2-line); white-space: nowrap; }
+.gc-table td { padding: 6px; border-bottom: 1px solid var(--t2-line); color: var(--t2-text); font-variant-numeric: tabular-nums; }
+.gc-table td .gc-input { width: 92px; }

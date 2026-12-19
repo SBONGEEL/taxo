@@ -571,7 +571,7 @@
  "لا تُحذف نسخةٌ منشورة — انشُر غيرَها، ويبقى نصُّها شاهداً على من وافق.": "Une version publiée ne se supprime pas — publiez-en une autre ; son texte reste témoin de qui l’a acceptée.",
  "لا تُرسل إلا حملة مجدولة": "Seule une campagne programmée peut être envoyée",
  "لا تُرسل رسالةُ عملاءَ إلى حساب موظّف — القناةُ لصاحب التطبيق.": "Un message clients ne s’envoie pas à un compte employé — le canal est réservé au titulaire de l’application.",
- "لا تُشغَّل فئةٌ بسعرٍ صفر — الأساسيّة والكيلومتر والدقيقة والحدُّ الأدنى كلُّها موجبة": "Une catégorie au prix zéro ne s’active pas — le prix de base, le kilomètre, la minute et le minimum doivent tous être positifs",
+ "لا تُشغَّل فئةٌ بسعرٍ صفر — الأساسيّة والكيلومتر والحدُّ الأدنى موجبة، والدقيقةُ صفرٌ أو أكثر": "Une catégorie au prix zéro ne s’active pas — le prix de base, le kilomètre et le minimum doivent être positifs, la minute zéro ou plus",
  "لا تُطفئ نارك": "N’éteignez pas votre flamme",
  "لا تُطلق إلا مسوّدة": "Seul un brouillon peut être lancé",
  "لا تُعدَّل حملة أُرسلت أو أُلغيت": "Une campagne envoyée ou annulée ne se modifie pas",

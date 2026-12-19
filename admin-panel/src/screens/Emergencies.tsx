@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { Segmented } from "@/components/ui/Segmented";
+import { useCountry } from "@/lib/country";
 import { moment } from "@/lib/format";
 
 type EmergencyFilter = "open" | "handled" | "all";
@@ -246,14 +247,16 @@ export function EmergenciesScreen() {
   const openMissing = useFocusParam(rows !== null);
   const [error, setError] = useState<string | null>(null);
 
+  // **دولةُ التبويب** (أمرُ المالك ١٩/١٢: فصلُ الدول) — البابُ يقبلها منذ بُني، والشاشةُ لم تكن تمرّرها
+  const { country } = useCountry();
   const load = useCallback(async () => {
     try {
-      setRows(await listEmergencies(status));
+      setRows(await listEmergencies(status, country));
       setError(null);
     } catch (cause) {
       setError((cause as Error).message);
     }
-  }, [status]);
+  }, [status, country]);
 
   useEffect(() => {
     setRows(null);

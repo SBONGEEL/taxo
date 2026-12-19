@@ -240,6 +240,7 @@ export const GROUPS: NavGroup[] = [
       { label: "أهداف الكباتن", icon: "trophy", to: "/driver-goals", adminOnly: true, hub: "loyalty" },
       { label: "النقاط والولاء", icon: "card_membership", to: "/points", adminOnly: true, hub: "loyalty" },
       { label: "نقاط الهدايا", icon: "redeem", to: "/gift-points", adminOnly: true, hub: "loyalty" },
+      { label: "حاسبة الهدايا", icon: "query_stats", to: "/gift-calculator", roles: ["owner"], hub: "loyalty" },
       { label: "فيسبوك", icon: "thumb_up", to: "/facebook", permission: FACEBOOK_MANAGE },
       { label: "الموقع", icon: "language", to: "/site", adminOnly: true },
       // **«تابعنا» — حساباتُ TAXO الرسميّة لكلِّ دولة** (أمرُ المالك ١١/١٢، SPEC §١٦٣) — الخادمُ يحرس الكتابةَ بالتسويق أو الإعدادات

@@ -67,6 +67,10 @@ const PointsScreen = lazy(() =>
 const GiftPointsScreen = lazy(() =>
   import("@/screens/Incentives").then((m) => ({ default: m.GiftPointsScreen })),
 );
+// **«حاسبة الهدايا»** (أمرُ المالك ١٩/١٢ §٤) — للمالك، محاكاةٌ في المتصفّح بلا بابِ كتابة
+const GiftCalculatorScreen = lazy(() =>
+  import("@/screens/GiftCalculator").then((m) => ({ default: m.GiftCalculatorScreen })),
+);
 // **الرئيسيّة** (البند ٣-أ، ٢٠٢٦-١٢-٠٧) — على `/overview` نفسِه: الإشاراتُ المحفوظةُ وكلُّ «*» تقع عليها
 const HomeScreen = lazy(() =>
   import("@/screens/Home").then((m) => ({ default: m.HomeScreen })),
@@ -690,6 +694,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <GiftPointsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/gift-calculator"
+                    element={
+                      <Guarded>
+                        <GiftCalculatorScreen />
                       </Guarded>
                     }
                   />

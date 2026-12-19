@@ -22,7 +22,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { getGarage, markSkinSeen, removeActiveEffect, setActiveSkin } from "@/api/endpoints";
+import { getGarage, markSkinSeen, removeActiveEffect, resetActiveSkin, setActiveSkin } from "@/api/endpoints";
 import type { Garage, VehicleSkin } from "@/api/types";
 import { useFeature } from "@/lib/config";
 import { useSession } from "@/lib/session";
@@ -40,6 +40,8 @@ interface GarageState {
   /** تفعيلُ مركبةٍ **أو تركيبُ تأثير** — البابُ واحدٌ والخلفيّةُ تفرّق بالنوع */
   activate: (skinId: string) => Promise<void>;
   removeEffect: () => Promise<void>;
+  /** **العودةُ إلى سيارته الأصليّة** — والمملوكةُ باقية */
+  resetSkin: () => Promise<void>;
   /** يُختم أنها عُرضت — **قبل الإغلاق** فلا تُعرض ثانيةً إن تعثّر النداء. */
   celebrated: (skinId: string) => Promise<void>;
 }
@@ -53,6 +55,7 @@ const GarageContext = createContext<GarageState>({
   refresh: async () => undefined,
   activate: async () => undefined,
   removeEffect: async () => undefined,
+  resetSkin: async () => undefined,
   celebrated: async () => undefined,
 });
 
@@ -147,6 +150,25 @@ export function GarageProvider({ children }: { children: ReactNode }) {
     await refresh();
   }, [garage, refresh]);
 
+  /** **العودةُ إلى سيارته الأصليّة** (أمرُ المالك ١٩/١٢) — كنزع التأثير: المملوكةُ باقية، ورفضُه يعيد ما كان ثمّ يُرمى */
+  const resetSkin = useCallback(async () => {
+    const before = garage;
+    if (before) {
+      setGarage({
+        ...before,
+        active_skin_id: null,
+        skins: before.skins.map((skin) => (skin.kind === "effect" ? skin : { ...skin, active: false })),
+      });
+    }
+    try {
+      await resetActiveSkin();
+    } catch (caught) {
+      if (before) setGarage(before);
+      throw caught;
+    }
+    await refresh();
+  }, [garage, refresh]);
+
   const activeSkin = useMemo(
     () =>
       garage?.skins.find((skin) => skin.id === garage.active_skin_id) ?? null,
@@ -158,8 +180,8 @@ export function GarageProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<GarageState>(
-    () => ({ enabled, garage, loading, activeSkin, activeEffect, refresh, activate, removeEffect, celebrated }),
-    [enabled, garage, loading, activeSkin, activeEffect, refresh, activate, removeEffect, celebrated],
+    () => ({ enabled, garage, loading, activeSkin, activeEffect, refresh, activate, removeEffect, resetSkin, celebrated }),
+    [enabled, garage, loading, activeSkin, activeEffect, refresh, activate, removeEffect, resetSkin, celebrated],
   );
 
   return (

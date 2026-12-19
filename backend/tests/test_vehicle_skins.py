@@ -586,6 +586,43 @@ async def test_a_catalogue_with_no_gift_does_not_break_a_purchase(
     assert row.active_skin_id is None
 
 
+async def test_back_to_the_original_car_keeps_every_owned_vehicle(
+    client: AsyncClient, session_factory, ready
+):
+    """**«سيارتك الأصليّة» في «مملوكة»** (أمرُ المالك ١٩/١٢): تُفعَّل فيُفرَّغ عمودُ المفعَّلة وحدَه، والمملوكةُ باقيةٌ ويعود إليها."""
+    skin = await make_skin(session_factory, name="أعود-إليها", price="5.000")
+    assert (await client.post(f"{SKINS}/{skin}/buy", headers=ready["headers"])).status_code in (200, 201)
+    assert (await client.put(f"{SKINS}/active", json={"skin_id": str(skin)}, headers=ready["headers"])).status_code == 204
+
+    reset = await client.delete(f"{SKINS}/active", headers=ready["headers"])
+    assert reset.status_code == 204, reset.text
+    garage = (await client.get(f"{SKINS}/garage", headers=ready["headers"])).json()
+    assert garage["active_skin_id"] is None
+    assert [row["id"] for row in garage["skins"]] == [str(skin)] and garage["skins"][0]["owned"] is True
+    # **ويعود إليها متى شاء**
+    assert (await client.put(f"{SKINS}/active", json={"skin_id": str(skin)}, headers=ready["headers"])).status_code == 204
+
+
+async def test_the_purchase_log_of_another_country_is_empty_with_its_totals(
+    client: AsyncClient, admin_headers: dict, session_factory, ready
+):
+    """**سجلُّ المشتريات ومجاميعُه لدولة التبويب وحدَها** (أمرُ المالك ١٩/١٢: فصلُ الدول) — بدولة الكبتن المشتري."""
+    skin = await make_skin(session_factory, name="للبيع", price="5.000")
+    bought = await client.post(f"{SKINS}/{skin}/buy", headers=ready["headers"])
+    assert bought.status_code in (200, 201), bought.text
+
+    async def log(query: dict) -> dict:
+        response = await client.get("/admin/vehicle-skins/purchases", headers=admin_headers, params=query)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    jordan, algeria, every = await log({"country_code": "JO"}), await log({"country_code": "DZ"}), await log({})
+    assert [row["skin_id"] for row in jordan["rows"]] == [str(skin)]
+    assert algeria["rows"] == [] and algeria["total"] == 0
+    assert algeria["revenue_by_currency"] == {} and jordan["revenue_by_currency"] == {"JOD": "5.000"}
+    assert [row["skin_id"] for row in every["rows"]] == [str(skin)]
+
+
 # --------------------------------------------------- ما يُنشر قبل القبول
 
 

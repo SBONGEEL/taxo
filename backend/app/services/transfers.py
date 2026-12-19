@@ -183,7 +183,8 @@ def _scope():
 
 
 async def queue(
-    session: AsyncSession, *, status: PaymentRequestStatus | None, limit: int, offset: int
+    session: AsyncSession, *, status: PaymentRequestStatus | None, limit: int, offset: int,
+    country: CountryCode | None = None,
 ) -> Sequence[PaymentRequest]:
     stmt = (
         select(PaymentRequest)
@@ -193,6 +194,9 @@ async def queue(
     )
     if status is not None:
         stmt = stmt.where(PaymentRequest.status == status)
+    # **دولةُ التبويب** (أمرُ المالك ١٩/١٢: فصلُ الدول في كلِّ صفحة) — غيابُها كما كان: كلُّ النطاق
+    if country is not None:
+        stmt = stmt.where(PaymentRequest.country_code == country)
     return (await session.scalars(stmt.limit(limit).offset(offset))).all()
 
 

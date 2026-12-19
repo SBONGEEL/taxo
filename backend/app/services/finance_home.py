@@ -186,6 +186,15 @@ def _role_of_owner(owner_type: WalletOwnerType | None, user: User | None) -> str
     return CAPTAIN if user is not None and user.role is UserRole.DRIVER else RIDER
 
 
+def _countries(held: frozenset[AdminPermission], only: CountryCode | None) -> list[CountryCode]:
+    """**الدولُ المعروضة** — نطاقُ الموظّف، **مضيَّقاً بتبويب الدولة** إن طُلب (أمرُ المالك ١٩/١٢: دفعةٌ جزائريّةٌ ظهرت على تبويب الأردن).
+
+    **التضييقُ لا يوسّع**: دولةٌ خارج نطاق الموظّف تُعطي قائمةً فارغةً لا بياناتِها.
+    """
+    scope = permissions.allowed_countries(held)
+    return [c for c in CountryCode if (scope is None or c.value in scope) and (only is None or c == only)]
+
+
 def _real(column: ColumnElement, include_test: bool) -> ColumnElement[bool]:
     """**صاحبُ الصفِّ ليس حسابَ تجربة** — إلا أن يُطلب إظهارُها (والراوتر يحرس من يطلب)."""
     return true() if include_test else test_accounts.real_user(column)
@@ -242,11 +251,11 @@ def _purpose(request: PaymentRequest) -> str:
 
 
 async def queue(
-    session: AsyncSession, held: frozenset[AdminPermission], *, limit: int = 200, include_test: bool = False
+    session: AsyncSession, held: frozenset[AdminPermission], *, limit: int = 200, include_test: bool = False,
+    only: CountryCode | None = None,
 ) -> list[Waiting]:
     """**صفحةُ الطلبات الماليّة مرتّبةً بالأقدم** (إضافةُ المالك ١٨/١٢) — قراءةٌ وحدَها؛ والضغطُ في اللوحة يفتح صفحةَ كلِّ نوع."""
-    scope = permissions.allowed_countries(held)
-    countries = [c for c in CountryCode if scope is None or c.value in scope]
+    countries = _countries(held, only)
     out: list[Waiting] = []
     requests = (await session.execute(
         select(PaymentRequest, PayMethod.code, PayMethod.name, User)
@@ -310,11 +319,11 @@ async def _day_start(session: AsyncSession, country: CountryCode, now: datetime)
 
 
 async def board(
-    session: AsyncSession, held: frozenset[AdminPermission], *, now: datetime | None = None, include_test: bool = False
+    session: AsyncSession, held: frozenset[AdminPermission], *, now: datetime | None = None, include_test: bool = False,
+    only: CountryCode | None = None,
 ) -> Board:
     now = now or datetime.now(UTC)
-    scope = permissions.allowed_countries(held)
-    countries = [c for c in CountryCode if scope is None or c.value in scope]
+    countries = _countries(held, only)
     out: list[CountryBoard] = []
     recent: list[Approved] = []
     manual = PayMethod.integration.is_(None)
@@ -473,11 +482,11 @@ async def _request_lines(
 
 
 async def summary(
-    session: AsyncSession, held: frozenset[AdminPermission], *, now: datetime | None = None, include_test: bool = False
+    session: AsyncSession, held: frozenset[AdminPermission], *, now: datetime | None = None, include_test: bool = False,
+    only: CountryCode | None = None,
 ) -> Summary:
     now = now or datetime.now(UTC)
-    scope = permissions.allowed_countries(held)
-    countries = [c for c in CountryCode if scope is None or c.value in scope]
+    countries = _countries(held, only)
     approved_at = func.coalesce(PaymentRequest.reviewed_at, PaymentRequest.updated_at)
     credited = func.coalesce(PaymentRequest.credited_amount, PaymentRequest.amount)
     sums: list[CountrySums] = []

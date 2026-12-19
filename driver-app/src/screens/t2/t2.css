@@ -1009,6 +1009,13 @@ div.t2-srow { cursor: default; }
 .t2-store-info { position: absolute; inset-inline: 16px; bottom: 14px; display: flex; flex-direction: column; }
 .t2-store-info-name { font-size: 17px; font-weight: 700; }
 .t2-store-info-sub { margin-top: 2px; font-size: 12px; color: var(--t2-muted); }
+/* **الاسمُ والوصفُ فوق سطر شعار Mapbox لا تحته** (أمرُ المالك ١٩/١٢): كان الشعارُ في الزاوية السفلى يغطّي «ممتازة · تظهر لراكبك…» —
+   والشعارُ شرطُ الرخصة فيبقى ظاهراً في موضعه، والنصُّ يرتفع عنه؛ ومعاينةُ التأثير بلا خريطةٍ فلا تمسّ */
+.t2-store-preview:not(.t2-store-fx-preview) .t2-store-info { bottom: 36px; }
+.t2-store-preview .mapboxgl-ctrl-bottom-left,
+.t2-store-preview .maplibregl-ctrl-bottom-left,
+.t2-store-preview .mapboxgl-ctrl-bottom-right,
+.t2-store-preview .maplibregl-ctrl-bottom-right { z-index: 3; }
 /* **تلتفّ ولا تتمرّر** (ملاحظةُ المالك ١٧/١٢): شريطٌ يتمرّر يُخفي «مملوكة» أو «الكل» خلف حافّته — والستّةُ تتّسع سطرين */
 .t2-store-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .t2-store-chip {
@@ -1114,6 +1121,19 @@ div.t2-srow { cursor: default; }
 .t2-store-tag.ok { background: var(--t2-success-soft); color: var(--t2-success); }
 .t2-store-tag.warn { background: var(--t2-warning-soft); color: var(--t2-warning); }
 .t2-store-tag .t2-icon { font-size: 12px; }
+/* **السيارةُ الأصليّةُ في «مملوكة»** (أمرُ المالك ١٩/١٢) — بطاقةٌ كأخواتها لا تُختار للمعاينة، وزرُّها «تفعيل» على البرتقاليّ بنصٍّ داكن */
+.t2-store-original { cursor: default; }
+.t2-store-original .t2-store-well .t2-icon { font-size: 40px; color: var(--t2-accent); }
+.t2-store-activate-chip {
+  border: 0;
+  background: var(--t2-accent);
+  color: var(--t2-on-accent);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.t2-store-activate-chip:disabled { opacity: 0.6; }
 .t2-store-price { display: flex; align-items: baseline; gap: 3px; }
 .t2-store-price-num { font-family: var(--t2-font-num); font-size: 12.5px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
 .t2-store-price-cur { font-size: 10px; color: var(--t2-muted); }

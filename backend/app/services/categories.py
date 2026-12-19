@@ -390,6 +390,7 @@ async def add_model(session: AsyncSession, country: CountryCode, key: str, label
 
 #: **الأسعارُ التي لا تُشغَّل فئةٌ بصفرٍ في أيٍّ منها** (§٦٧-ب/٣)
 PRICED_FIELDS = ("base_fare", "price_per_km", "price_per_min", "minimum_fare")
+ZERO_ALLOWED = ("price_per_min",)
 
 
 async def require_priced(session: AsyncSession, country: CountryCode, key: str) -> None:
@@ -399,6 +400,9 @@ async def require_priced(session: AsyncSession, country: CountryCode, key: str) 
     )
     if rule is None:
         raise InvalidInput("ضع أسعارَ هذه الفئة في «التسعير» أوّلاً — لا تُشغَّل فئةٌ بلا أسعار")
-    zero = [field for field in PRICED_FIELDS if Decimal(getattr(rule, field)) <= 0]
-    if zero:
-        raise InvalidInput("لا تُشغَّل فئةٌ بسعرٍ صفر — الأساسيّة والكيلومتر والدقيقة والحدُّ الأدنى كلُّها موجبة")
+    # **الدقيقةُ وحدَها تقبل الصفر** (أمرُ المالك ١٩/١٢ ليلاً): «مريح» الأردن دقيقتُها 0.000 بقصد، فكان الحارسُ يمنع إشعالَها
+    # وتراجعَ إطفائها؛ والسالبُ مرفوضٌ دائماً، وفتحُ العدّاد والكيلو والحدُّ الأدنى موجبةٌ كما كانت
+    zero = [field for field in PRICED_FIELDS if field not in ZERO_ALLOWED and Decimal(getattr(rule, field)) <= 0]
+    negative = [field for field in ZERO_ALLOWED if Decimal(getattr(rule, field)) < 0]
+    if zero or negative:
+        raise InvalidInput("لا تُشغَّل فئةٌ بسعرٍ صفر — الأساسيّة والكيلومتر والحدُّ الأدنى موجبة، والدقيقةُ صفرٌ أو أكثر")

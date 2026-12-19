@@ -37,10 +37,10 @@ async def _family(client: AsyncClient, admin_headers: dict, **fields) -> dict:
     return created.json()
 
 
-async def _price(session_factory, key: str = "family", base: str = "3.000") -> None:
+async def _price(session_factory, key: str = "family", base: str = "3.000", per_min: str = "0.200") -> None:
     async with session_factory() as session:
         session.add(PricingRule(country_code=CountryCode.JO, vehicle_category=key, base_fare=Decimal(base),
-                                price_per_km=Decimal("0.800"), price_per_min=Decimal("0.200"),
+                                price_per_km=Decimal("0.800"), price_per_min=Decimal(per_min),
                                 minimum_fare=Decimal("4.000"), cancellation_fee=Decimal("1.000")))
         await session.commit()
 
@@ -85,6 +85,25 @@ async def test_builtins_stay_as_today_and_a_new_category_is_born_off_unpriced_an
     # **ولا تُنشأ مدمجةٌ ثانيةٌ بمفتاحها**
     builtin = await client.post("/admin/settings/ride-categories", json=FAMILY | {"key": "economy"}, headers=admin_headers)
     assert builtin.status_code == 422
+
+
+async def test_a_zero_minute_price_lights_when_base_and_km_are_positive(
+    client: AsyncClient, session_factory, admin_headers: dict
+) -> None:
+    """**الدقيقةُ وحدَها تقبل الصفر** (أمرُ المالك ١٩/١٢ ليلاً — «مريح» الأردن دقيقتُها صفر): تُشعَل وتُطفأ وتُعاد، والسالبُ مرفوض."""
+    family = await _family(client, admin_headers)
+    await _price(session_factory, per_min="0.000")
+    on = await _activate(client, admin_headers, family["id"])
+    assert on.status_code == 200, on.text
+    assert (await _activate(client, admin_headers, family["id"], on=False)).status_code == 200
+    assert (await _activate(client, admin_headers, family["id"])).status_code == 200
+
+    async with session_factory() as session:
+        rule_id = await session.scalar(select(PricingRule.id).where(PricingRule.vehicle_category == "family"))
+    negative = await client.patch(f"/admin/settings/pricing/{rule_id}", json={"price_per_min": "-0.010"}, headers=admin_headers)
+    assert negative.status_code == 422
+    zero_km = await client.patch(f"/admin/settings/pricing/{rule_id}", json={"price_per_km": "0.000"}, headers=admin_headers)
+    assert zero_km.status_code == 422
 
 
 async def test_an_active_category_is_shown_priced_from_its_own_row_and_cannot_drop_to_a_zero_price(

@@ -21,7 +21,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import DbSession, _any_perm
-from app.models.enums import AdminPermission
+from app.models.enums import AdminPermission, CountryCode
 from app.models.user import User
 from app.services import finance_home, permissions
 
@@ -30,6 +30,8 @@ router = APIRouter(prefix="/admin/finance-home", tags=["admin-finance-home"])
 FinanceViewer = Annotated[User, _any_perm(AdminPermission.FINANCE_MANAGE, AdminPermission.FINANCE_SUMMARY_READ)]
 
 IncludeTest = Query(default=False, description="مع مال حسابات التجربة موسوماً — للمالك ونظيره الكامل وحدَهما")
+# **تبويبُ الدولة** (أمرُ المالك ١٩/١٢): كلُّ تبويبٍ معاملاتُه وحدَها وبعملته — يضيّق نطاقَ الموظّف ولا يوسّعه؛ وغيابُه = كلُّ دول النطاق كما كان
+OnlyCountry = Query(default=None, description="دولةُ التبويب — تضييقٌ داخل نطاق الموظّف")
 
 
 async def _sees_tests(session: AsyncSession, admin: User, asked: bool) -> bool:
@@ -123,10 +125,14 @@ class WaitingOut(BaseModel):
 
 
 @router.get("/queue", response_model=list[WaitingOut])
-async def finance_queue(admin: FinanceViewer, session: DbSession, include_test: bool = IncludeTest) -> list[WaitingOut]:
+async def finance_queue(
+    admin: FinanceViewer, session: DbSession, include_test: bool = IncludeTest, country_code: CountryCode | None = OnlyCountry
+) -> list[WaitingOut]:
     """**الطلباتُ الماليّةُ المعلّقة كلُّها بالأقدم** — زرُّ «المالية» في تطبيق المشرف يفتحها."""
     held = await permissions.for_user(session, admin)
-    rows = await finance_home.queue(session, held, include_test=await _sees_tests(session, admin, include_test))
+    rows = await finance_home.queue(
+        session, held, include_test=await _sees_tests(session, admin, include_test), only=country_code
+    )
     return [
         WaitingOut(type=w.type, id=w.id, country_code=w.country.value, currency=w.currency.value, amount=w.amount, label=w.label,
                    name=w.name, at=w.at, person=_person(w.person), plan=w.plan, method=w.method)
@@ -184,12 +190,14 @@ class FinanceSummaryOut(BaseModel):
 
 
 @router.get("/summary", response_model=FinanceSummaryOut)
-async def finance_summary(admin: FinanceViewer, session: DbSession, include_test: bool = IncludeTest) -> FinanceSummaryOut:
+async def finance_summary(
+    admin: FinanceViewer, session: DbSession, include_test: bool = IncludeTest, country_code: CountryCode | None = OnlyCountry
+) -> FinanceSummaryOut:
     """**ملخّصُ صفحة «المالية»** (أمرُ المالك ١٨/١٢ الثاني) — قراءةٌ وحدَها: اليومُ وآخرُ سبعة أيّامٍ لكلِّ دولة، وآخرُ المعتمد والمرفوض
     والسحب والاشتراكات بتفاصيلها، بنطاق دول الموظّف."""
     held = await permissions.for_user(session, admin)
     sees = await _sees_tests(session, admin, include_test)
-    data = await finance_home.summary(session, held, include_test=sees)
+    data = await finance_home.summary(session, held, include_test=sees, only=country_code)
     return FinanceSummaryOut(
         countries=[
             CountrySumsOut(country_code=c.country.value, currency=c.currency.value, today=_tally(c.today), week=_tally(c.week))
@@ -213,9 +221,13 @@ async def finance_summary(admin: FinanceViewer, session: DbSession, include_test
 
 
 @router.get("", response_model=FinanceHomeOut)
-async def finance_home_board(admin: FinanceViewer, session: DbSession, include_test: bool = IncludeTest) -> FinanceHomeOut:
+async def finance_home_board(
+    admin: FinanceViewer, session: DbSession, include_test: bool = IncludeTest, country_code: CountryCode | None = OnlyCountry
+) -> FinanceHomeOut:
     held = await permissions.for_user(session, admin)
-    data = await finance_home.board(session, held, include_test=await _sees_tests(session, admin, include_test))
+    data = await finance_home.board(
+        session, held, include_test=await _sees_tests(session, admin, include_test), only=country_code
+    )
     return FinanceHomeOut(
         pending_total=data.pending_total,
         countries=[

@@ -178,6 +178,14 @@ async def activate(
     await session.commit()
 
 
+@router.delete("/active", status_code=status.HTTP_204_NO_CONTENT)
+async def reset_active(driver: CurrentDriver, user: CurrentUser, session: DbSession) -> None:
+    """**العودةُ إلى سيارته الأصليّة** — المركباتُ المملوكةُ باقيةٌ، ويعود إليها متى شاء (أمرُ المالك ١٩/١٢)."""
+    await _require_enabled(session, user)
+    await vehicle_skins.reset_skin(session, driver=driver)
+    await session.commit()
+
+
 @router.delete("/active-effect", status_code=status.HTTP_204_NO_CONTENT)
 async def remove_effect(driver: CurrentDriver, user: CurrentUser, session: DbSession) -> None:
     """نزعُ التأثير المركَّب (قسمُ «التأثيرات») — **والمِلكيّةُ باقية**، ويعود تأثيرُ المركبة نفسِها."""

@@ -147,6 +147,39 @@ async def test_the_home_board_counts_and_sums_and_stays_closed_to_non_finance(
         assert pending is None or pending.status.value == "pending"
 
 
+async def test_each_country_tab_shows_its_own_money_only(
+    client: AsyncClient, session_factory, owner_headers: dict, admin_headers: dict
+) -> None:
+    """**تبويبُ الدولة معاملاتُه وحدَها** (أمرُ المالك ١٩/١٢: دفعةُ كابتنٍ جزائريّةٌ ظهرت على تبويب الأردن) — الطابورُ والملخّصُ وبطاقةُ الرئيسيّة."""
+    method_id = await _cliq_market(client, session_factory, owner_headers)
+    rider = await rider_session(client)
+    sent = await _submit(client, rider["headers"], method_id, "5", "FA-TAB")
+    assert sent.status_code == 201, sent.text
+    paid = sent.json()["id"]
+    approved = await client.post(f"/admin/cliq/{paid}/approve", json={}, headers=admin_headers)
+    assert approved.status_code == 200, approved.text
+    pending = await _submit(client, rider["headers"], method_id, "3", "FA-TAB2")
+    assert pending.status_code == 201, pending.text
+
+    async def tab(path: str, country: str | None):
+        query = {"country_code": country} if country else {}
+        response = await client.get(path, headers=admin_headers, params=query)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    jo_sum, dz_sum = await tab("/admin/finance-home/summary", "JO"), await tab("/admin/finance-home/summary", "DZ")
+    assert [c["country_code"] for c in jo_sum["countries"]] == ["JO"] and paid in [r["id"] for r in jo_sum["approved"]]
+    assert [c["country_code"] for c in dz_sum["countries"]] == ["DZ"] and dz_sum["approved"] == []
+    assert all(r["country_code"] == "JO" for r in jo_sum["approved"])
+    assert [r["country_code"] for r in await tab("/admin/finance-home/queue", "JO")] == ["JO"]
+    assert await tab("/admin/finance-home/queue", "DZ") == []
+    jo_board, dz_board = await tab("/admin/finance-home", "JO"), await tab("/admin/finance-home", "DZ")
+    assert [c["country_code"] for c in jo_board["countries"]] == ["JO"] and jo_board["recent"][0]["id"] == paid
+    assert [c["country_code"] for c in dz_board["countries"]] == ["DZ"] and dz_board["recent"] == []
+    # **وغيابُ التبويب كما كان**: كلُّ دول النطاق
+    assert {c["country_code"] for c in (await tab("/admin/finance-home/summary", None))["countries"]} >= {"JO", "DZ"}
+
+
 async def test_the_board_refuses_staff_without_finance(client: AsyncClient, session_factory) -> None:
     from tests.conftest import _staff_headers
 

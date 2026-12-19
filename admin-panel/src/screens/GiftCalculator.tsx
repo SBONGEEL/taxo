@@ -1,0 +1,349 @@
+/** **«حاسبة الهدايا»** (أمرُ المالك ١٩/١٢ «المالية والهدايا» §٤؛ اللوحة https://claude.ai/artifact/MduR8X49EvJLuNKKrkP4EJ) — **للمالك وحدَه**.
+ *
+ * **محاكاةٌ لا إعداد**: تبدأ بإعدادات نقاط الهدايا الحقيقيّة لدولة التبويب وتقريرها وهداياها (ثلاثةُ أبوابِ قراءةٍ قائمة)، ثمّ يُحسب كلُّ شيءٍ
+ * **في المتصفّح** — لا بابَ كتابةٍ هنا ولا يُحفظ شيء، و«إعادة للقيم الحالية» تمحو المقترحَ وحدَه. وعمودان جنباً إلى جنب: «الحالي» و«المقترح».
+ *
+ * **والقاعدةُ التي تحكم الأرقام** (`services/gift_points.py`): الصرفُ لا يتجاوز الصندوقَ أبداً، والصندوقُ = نسبتُه من دخل TAXO في الشهر السابق
+ * (العمولة + الاشتراكات) أو ميزانيةُ الإطلاق إن كانت أكبر، مقسوماً ركّاباً وكباتن. **فالمصروفُ الأقصى أصغرُ الاثنين**: الصندوقُ، أو قيمةُ ما كُسب
+ * من نقاطٍ بأرخص سعرٍ للنقطة بين الهدايا (أسوأُ حالٍ: الكلُّ يستبدل).
+ */
+import { useEffect, useMemo, useState } from "react";
+
+import { ApiError } from "@/api/client";
+import { getGiftPointsReport, getGiftPointsSettings, listGiftProducts } from "@/api/endpoints";
+import type { GiftPointsReport, GiftPointsSettings, GiftProduct } from "@/api/types";
+import { Shell } from "@/components/Shell";
+import { Button } from "@/components/ui/Button";
+import { ErrorNote, Spinner } from "@/components/ui/Feedback";
+import { useCountry } from "@/lib/country";
+import { currencyLabel, currencyOf } from "@/lib/format";
+import { useActsAsOwner } from "@/lib/permissions";
+import { digits } from "@/lib/utils";
+
+/** **الأرقامُ التي تُغيَّر** — مفتاحٌ واحدٌ لكلِّ صفٍّ في العمودين */
+type GiftCalcKey =
+  | "riders" | "captains" | "fare" | "commission" | "rides_per_rider" | "subscribed" | "sub_price" | "packages_income"
+  | "referrals" | "prev_income" | "rider_pts" | "captain_pts" | "referral_pts" | "package_pts" | "daily_cap"
+  | "fund_percent" | "rider_share" | "launch_budget" | "points_per_unit";
+type Values = Record<GiftCalcKey, string>;
+
+const ROWS: { key: GiftCalcKey; label: string; money?: boolean; group: string }[] = [
+  { key: "riders", label: "الركاب النشطون", group: "النشاط (أمثلةٌ تُغيَّر)" },
+  { key: "captains", label: "الكباتن النشطون", group: "النشاط (أمثلةٌ تُغيَّر)" },
+  { key: "rides_per_rider", label: "رحلات الراكب شهرياً", group: "النشاط (أمثلةٌ تُغيَّر)" },
+  { key: "fare", label: "متوسط الأجرة", money: true, group: "النشاط (أمثلةٌ تُغيَّر)" },
+  { key: "commission", label: "العمولة ٪", group: "النشاط (أمثلةٌ تُغيَّر)" },
+  { key: "subscribed", label: "الكباتن المشتركون", group: "النشاط (أمثلةٌ تُغيَّر)" },
+  { key: "sub_price", label: "سعر الاشتراك الشهريّ", money: true, group: "النشاط (أمثلةٌ تُغيَّر)" },
+  { key: "packages_income", label: "دخل باقات الركاب", money: true, group: "النشاط (أمثلةٌ تُغيَّر)" },
+  { key: "referrals", label: "إحالاتٌ ناجحة في الشهر", group: "النشاط (أمثلةٌ تُغيَّر)" },
+  { key: "prev_income", label: "دخل الشهر السابق", money: true, group: "الصندوق" },
+  { key: "fund_percent", label: "نسبة الصندوق ٪", group: "الصندوق" },
+  { key: "rider_share", label: "حصة الركاب ٪", group: "الصندوق" },
+  { key: "launch_budget", label: "ميزانية الإطلاق", money: true, group: "الصندوق" },
+  { key: "rider_pts", label: "نقاط الراكب لكل رحلة", group: "النقاط" },
+  { key: "captain_pts", label: "نقاط الكابتن لكل رحلة", group: "النقاط" },
+  { key: "referral_pts", label: "نقاط دعوة صديق", group: "النقاط" },
+  { key: "package_pts", label: "نقاط باقةٍ أو اشتراك", group: "النقاط" },
+  { key: "daily_cap", label: "السقف اليوميّ للنقاط", group: "النقاط" },
+  { key: "points_per_unit", label: "نقاط لكل وحدة عملة (البطاقات)", group: "النقاط" },
+];
+
+/** **أمثلةُ النشاط** — لا تُقرأ من القاعدة (الحاسبةُ خفيفةٌ بلا استعلامٍ جديد)؛ يغيّرها المالكُ في العمودين */
+const ACTIVITY: Pick<Values, "riders" | "captains" | "fare" | "commission" | "rides_per_rider" | "subscribed" | "sub_price" | "packages_income" | "referrals"> = {
+  riders: "800", captains: "120", fare: "2.500", commission: "0", rides_per_rider: "8", subscribed: "120", sub_price: "12.667",
+  packages_income: "0", referrals: "40",
+};
+
+interface Prize { id: string; name: string; points: string; cost: string; audience: string }
+
+const num = (value: string) => {
+  const parsed = Number(value.replace(/[^0-9.\-]/g, ""));
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+const fmt = (value: number, places = 0) =>
+  digits(value.toLocaleString("en-US", { minimumFractionDigits: places, maximumFractionDigits: places }));
+
+function seed(settings: GiftPointsSettings, report: GiftPointsReport | null): Values {
+  return {
+    ...ACTIVITY,
+    prev_income: report?.revenue_last_month ?? "0",
+    fund_percent: settings.fund_percent,
+    rider_share: String(settings.rider_share_percent),
+    launch_budget: settings.launch_budget,
+    rider_pts: String(settings.rider_points_per_ride),
+    captain_pts: String(settings.captain_points_per_ride),
+    referral_pts: String(settings.referral_points),
+    package_pts: String(settings.package_points),
+    daily_cap: String(settings.daily_points_cap),
+    points_per_unit: settings.points_per_unit === null ? "" : String(settings.points_per_unit),
+  };
+}
+
+/** **الحسابُ كلُّه** — دالّةٌ نقيّةٌ لعمودٍ واحد؛ لا شيءَ يخرج من المتصفّح */
+function compute(v: Values, prizes: Prize[], launchMonth: boolean) {
+  const rides = num(v.riders) * num(v.rides_per_rider);
+  const income = rides * num(v.fare) * (num(v.commission) / 100) + num(v.subscribed) * num(v.sub_price) + num(v.packages_income);
+  const prev = launchMonth ? 0 : num(v.prev_income);
+  const fund = Math.max(prev * (num(v.fund_percent) / 100), num(v.launch_budget));
+  const riderFund = fund * (num(v.rider_share) / 100);
+  const captainFund = fund - riderFund;
+  // **السقفُ اليوميّ** يقصّ ما يكسبه الفردُ في الشهر (ثلاثون يوماً)
+  const monthCap = num(v.daily_cap) * 30;
+  const perRider = Math.min(num(v.rides_per_rider) * num(v.rider_pts), monthCap);
+  const captainRides = num(v.captains) > 0 ? rides / num(v.captains) : 0;
+  const perCaptain = Math.min(captainRides * num(v.captain_pts), monthCap);
+  const points =
+    perRider * num(v.riders) + perCaptain * num(v.captains) + num(v.referrals) * num(v.referral_pts) + num(v.subscribed) * num(v.package_pts);
+  // **قيمةُ النقاط بأرخص سعرٍ للنقطة بين الهدايا** — أسوأُ حالٍ للصندوق؛ وبلا هدايا فبسعر البطاقات
+  const rates = prizes.filter((p) => num(p.points) > 0 && num(p.cost) > 0).map((p) => num(p.cost) / num(p.points));
+  const cardRate = num(v.points_per_unit) > 0 ? 1 / num(v.points_per_unit) : 0;
+  const rate = Math.max(cardRate, ...rates, 0);
+  const value = points * rate;
+  const spend = Math.min(fund, value);
+  return {
+    rides, income, fund, riderFund, captainFund, points, value, spend, net: income - spend, perRider, perCaptain,
+    prizes: prizes.map((p) => ({
+      ...p,
+      riderRides: num(v.rider_pts) > 0 ? Math.ceil(num(p.points) / num(v.rider_pts)) : null,
+      captainRides: num(v.captain_pts) > 0 ? Math.ceil(num(p.points) / num(v.captain_pts)) : null,
+      riderMonths: perRider > 0 ? num(p.points) / perRider : null,
+      riderFits: num(p.cost) > 0 ? Math.floor(riderFund / num(p.cost)) : null,
+      captainFits: num(p.cost) > 0 ? Math.floor(captainFund / num(p.cost)) : null,
+    })),
+  };
+}
+
+export function GiftCalculatorScreen() {
+  const { country } = useCountry();
+  const isOwner = useActsAsOwner();
+  const [base, setBase] = useState<Values | null>(null);
+  const [next, setNext] = useState<Values | null>(null);
+  const [basePrizes, setBasePrizes] = useState<Prize[]>([]);
+  const [nextPrizes, setNextPrizes] = useState<Prize[]>([]);
+  const [report, setReport] = useState<GiftPointsReport | null>(null);
+  const [launchMonth, setLaunchMonth] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const currency = currencyLabel(currencyOf(country));
+
+  useEffect(() => {
+    if (!isOwner) return;
+    let live = true;
+    setBase(null);
+    setNext(null);
+    setError(null);
+    Promise.all([getGiftPointsSettings(country), getGiftPointsReport(country).catch(() => null), listGiftProducts(country).catch(() => [] as GiftProduct[])])
+      .then(([settings, rep, products]) => {
+        if (!live) return;
+        const values = seed(settings, rep);
+        const prizes = products
+          .filter((p) => p.status !== "stopped")
+          .map((p) => ({ id: p.id, name: p.name, points: String(p.points), cost: p.cost_value, audience: p.audience }));
+        setReport(rep);
+        setBase(values);
+        setNext(values);
+        setBasePrizes(prizes);
+        setNextPrizes(prizes);
+      })
+      .catch((caught) => live && setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة إعدادات النقاط"));
+    return () => {
+      live = false;
+    };
+  }, [country, isOwner]);
+
+  const cur = useMemo(() => (base ? compute(base, basePrizes, launchMonth) : null), [base, basePrizes, launchMonth]);
+  const pro = useMemo(() => (next ? compute(next, nextPrizes, launchMonth) : null), [next, nextPrizes, launchMonth]);
+
+  if (!isOwner) {
+    return (
+      <Shell title="حاسبة الهدايا" subtitle="للمالك وحده">
+        <p className="ad-box-hint">حاسبةُ الهدايا للمالك وحده.</p>
+      </Shell>
+    );
+  }
+
+  const tone = (value: number) => (value < 0 ? "gc-loss" : "gc-gain");
+  const cards = cur && pro
+    ? [
+        { label: "دخل TAXO في الشهر", a: cur.income, b: pro.income, places: 3 },
+        { label: launchMonth ? "الصندوق (شهر الإطلاق)" : "الصندوق", a: cur.fund, b: pro.fund, places: 3 },
+        { label: "النقاط المكتسبة", a: cur.points, b: pro.points, places: 0, plain: true },
+        { label: "قيمتها بأرخص سعرٍ للنقطة", a: cur.value, b: pro.value, places: 3 },
+        { label: "المصروف الأقصى على الهدايا", a: cur.spend, b: pro.spend, places: 3 },
+        { label: "صافي الربح أو الخسارة", a: cur.net, b: pro.net, places: 3, signed: true },
+      ]
+    : [];
+
+  return (
+    <Shell
+      title="حاسبة الهدايا"
+      subtitle="محاكاةٌ فقط — تبدأ بالإعدادات الحقيقيّة لدولة التبويب، ولا تحفظ ولا تغيّر أيَّ إعداد"
+      actions={
+        <Button variant="secondary" onClick={() => next !== null && base !== null && (setNext(base), setNextPrizes(basePrizes))}>
+          إعادة للقيم الحالية
+        </Button>
+      }
+    >
+      <ErrorNote message={error} />
+      {!base || !next || !cur || !pro ? (
+        error ? null : <Spinner />
+      ) : (
+        <div className="gc">
+          <label className="gc-launch">
+            <input type="checkbox" checked={launchMonth} onChange={(event) => setLaunchMonth(event.target.checked)} />
+            شهرُ الإطلاق — دخلُ الشهر السابق صفر، فالصندوقُ ميزانيّةُ الإطلاق وحدَها
+          </label>
+
+          <div className="gc-cards">
+            {cards.map((card) => (
+              <div key={card.label} className="gc-card">
+                <span className="gc-card-label">{card.label}</span>
+                {(["a", "b"] as const).map((side) => {
+                  const value = card[side];
+                  return (
+                    <div key={side} className="gc-card-row">
+                      <span>{side === "a" ? "الحالي" : "المقترح"}</span>
+                      <b className={card.signed ? tone(value) : undefined} dir="ltr">
+                        {card.signed && value > 0 ? "+" : ""}
+                        {fmt(value, card.places)} {card.plain ? "" : currency}
+                      </b>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+            {report ? (
+              <div className="gc-card">
+                <span className="gc-card-label">النقاط المتراكمة غيرُ المستبدلة (التزام — حقيقيّ)</span>
+                <div className="gc-card-row">
+                  <span>الآن</span>
+                  <b dir="ltr">{fmt(report.outstanding_points)}</b>
+                </div>
+                <div className="gc-card-row">
+                  <span>ما بقي في الصندوق</span>
+                  <b dir="ltr">
+                    {fmt(num(report.left_rider) + num(report.left_captain), 3)} {currency}
+                  </b>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="gc-panels">
+            <section className="gc-panel" aria-label="الأرقام">
+              <h2>الأرقام — غيّرها وترى النتيجة فوراً</h2>
+              <div className="gc-grid">
+                <span />
+                <span className="gc-head">الحالي</span>
+                <span className="gc-head">المقترح</span>
+                {ROWS.map((row, index) => (
+                  <Row
+                    key={row.key}
+                    label={row.money ? `${row.label} (${currency})` : row.label}
+                    group={index === 0 || ROWS[index - 1].group !== row.group ? row.group : null}
+                    current={base[row.key]}
+                    proposed={next[row.key]}
+                    onChange={(value) => setNext({ ...next, [row.key]: value })}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <section className="gc-panel" aria-label="الجوائز">
+              <h2>الجوائز — كم رحلة، وكم يتحمّل الصندوق شهرياً</h2>
+              {pro.prizes.length === 0 ? (
+                <p className="ad-box-hint">لا هدايا في متجر هذه الدولة بعد — تُضاف من «نقاط الهدايا».</p>
+              ) : (
+                <div className="gc-table-wrap">
+                  <table className="gc-table">
+                    <thead>
+                      <tr>
+                        <th>الجائزة</th>
+                        <th>النقاط (مقترح)</th>
+                        <th>الكلفة ({currency})</th>
+                        <th>رحلات الراكب</th>
+                        <th>رحلات الكابتن</th>
+                        <th>أشهرُ راكبٍ نشط</th>
+                        <th>يتحمّل/شهر راكب · كابتن</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pro.prizes.map((prize, index) => (
+                        <tr key={prize.id}>
+                          <td>{prize.name}</td>
+                          <td>
+                            <input
+                              className="gc-input"
+                              inputMode="numeric"
+                              aria-label={`نقاط ${prize.name}`}
+                              value={nextPrizes[index].points}
+                              onChange={(event) =>
+                                setNextPrizes(nextPrizes.map((p, i) => (i === index ? { ...p, points: event.target.value } : p)))
+                              }
+                            />
+                          </td>
+                          <td>
+                            <input
+                              className="gc-input"
+                              inputMode="decimal"
+                              aria-label={`كلفة ${prize.name}`}
+                              value={nextPrizes[index].cost}
+                              onChange={(event) =>
+                                setNextPrizes(nextPrizes.map((p, i) => (i === index ? { ...p, cost: event.target.value } : p)))
+                              }
+                            />
+                          </td>
+                          <td dir="ltr">{prize.riderRides === null ? "—" : fmt(prize.riderRides)}</td>
+                          <td dir="ltr">{prize.captainRides === null ? "—" : fmt(prize.captainRides)}</td>
+                          <td dir="ltr">{prize.riderMonths === null ? "—" : fmt(prize.riderMonths, 1)}</td>
+                          <td dir="ltr">
+                            <b className={prize.riderFits === 0 ? "gc-loss" : "gc-gain"}>{prize.riderFits ?? "—"}</b>
+                            {" · "}
+                            <b className={prize.captainFits === 0 ? "gc-loss" : "gc-gain"}>{prize.captainFits ?? "—"}</b>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <p className="ad-box-hint">
+                «يتحمّل/شهر» = حصّةُ الدور من الصندوق ÷ كلفة الجائزة. صفرٌ بالأحمر: الصندوقُ لا يكفي واحدةً هذا الشهر، فتظهر «نفدت لهذا الشهر».
+              </p>
+            </section>
+          </div>
+        </div>
+      )}
+    </Shell>
+  );
+}
+
+function Row({
+  label,
+  group,
+  current,
+  proposed,
+  onChange,
+}: {
+  label: string;
+  group: string | null;
+  current: string;
+  proposed: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <>
+      {group ? <span className="gc-group">{group}</span> : null}
+      <span className="gc-label">{label}</span>
+      <span className="gc-cur" dir="ltr">{digits(current || "—")}</span>
+      <input
+        className="gc-input"
+        dir="ltr"
+        inputMode="decimal"
+        aria-label={`${label} — المقترح`}
+        value={proposed}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </>
+  );
+}

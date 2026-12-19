@@ -42,7 +42,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.currency import STORAGE_STEP, currency_for_country
 from app.core.deps import FleetManager, DbSession
 from app.core.exceptions import InvalidInput, NotFound
-from app.models.enums import AuditAction
+from app.models.enums import AuditAction, CountryCode
 from app.models.vehicle_skin import VehicleSkin, VehicleSkinPrice
 from app.schemas.vehicle_skin import (
     AdminSkinOut,
@@ -530,6 +530,7 @@ async def skin_purchases(
     offset: Annotated[int, Query(ge=0)] = 0,
     skin_id: uuid.UUID | None = None,
     q: Annotated[str | None, Query(max_length=120)] = None,
+    country_code: CountryCode | None = None,
 ) -> SkinPurchasesOut:
     """سجلُّ مشتريات المركبات — **شاشةٌ مستقلّةٌ لا بطاقةٌ في الكتالوج**.
 
@@ -540,5 +541,5 @@ async def skin_purchases(
     **والموجّهُ رقيقٌ بحقّ**: لا حساب هنا، والجمعُ كلُّه في `vehicle_skins`.
     """
     return await vehicle_skins.purchase_log(
-        session, limit=limit, offset=offset, skin_id=skin_id, q=q
+        session, limit=limit, offset=offset, skin_id=skin_id, q=q, country=country_code
     )
