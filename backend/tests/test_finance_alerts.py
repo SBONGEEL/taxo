@@ -206,6 +206,10 @@ async def test_every_line_carries_its_full_details_for_finance_only(
     person = queue[0]["person"]
     assert person["full_name"] == "سارة أحمد العلي" and person["phone"] == rider["user"]["phone"]
     assert person["role"] == "rider" and person["test"] is False and queue[0]["method"]
+    # **صورتُه في البطاقة** (ملاحظةُ المالك ١٩/١٢): معرّفُه لا مسارُ ملفّه، وراكبٌ بلا صورةٍ تُرسم حروفُه
+    assert person["user_id"] == rider["user"]["id"] and person["has_photo"] is False
+    assert person["driver_id"] is None and person["photo_document_id"] is None
+    assert "photo_path" not in str(queue)
 
     assert (await client.post(f"/admin/cliq/{kept.json()['id']}/approve", json={}, headers=admin_headers)).status_code == 200
     rejected = await client.post(

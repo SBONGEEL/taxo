@@ -5530,6 +5530,11 @@ export interface FinancePerson {
   role: "rider" | "captain" | string;
   /** حسابُ تجربة — لا يصل إلا بفلتر «إظهار التجربة» للمالك */
   test: boolean;
+  /** **صورتُه في البطاقة** (ملاحظةُ المالك ١٩/١٢): الكابتنُ بوثيقة صورته، والراكبُ بصورة ملفّه — وبلا صورةٍ الحروفُ الأولى */
+  user_id?: string | null;
+  has_photo?: boolean;
+  driver_id?: string | null;
+  photo_document_id?: string | null;
 }
 
 export interface FinanceApproved {

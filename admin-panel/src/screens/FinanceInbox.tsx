@@ -22,7 +22,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
-import { getFinancePageSummary, getFinanceQueue } from "@/api/endpoints";
+import { driverDocumentBlob, getFinancePageSummary, getFinanceQueue, userPhotoBlob } from "@/api/endpoints";
 import type { FinancePageSummary, FinancePerson, FinanceWaiting } from "@/api/types";
 import { Shell } from "@/components/Shell";
 import { Checkbox } from "@/components/ui/Field";
@@ -31,6 +31,7 @@ import { day, money } from "@/lib/format";
 import { PAYMENT_METHOD_LABEL, WITHDRAWAL_METHOD_LABEL } from "@/lib/labels";
 import { useActsAsOwner } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
+import { Icon } from "@/taxo2";
 
 const MARKET_NAME: Record<string, string> = { DZ: "الجزائر", JO: "الأردن", LY: "ليبيا" };
 
@@ -98,60 +99,192 @@ function roleName(role: string | undefined): string {
   return role === "captain" ? "كابتن" : "راكب";
 }
 
-/** **من هو** — الاسمُ كاملاً والهاتفُ كاملاً، ثمّ وسومٌ قصيرة: راكبٌ أم كابتن، والبلد، و«تجربة» إن كان */
-function Who({ person, country, fallback }: { person?: FinancePerson | null; country: string; fallback: string }) {
+/** **الحروفُ الأولى** — أوّلُ حرفٍ من أوّل كلمتين، كبطاقات الكباتن حين لا صورة */
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return words.slice(0, 2).map((word) => word.slice(0, 1)).join("") || "؟";
+}
+
+/** **صورةُ صاحب المعاملة** (ملاحظةُ المالك ١٩/١٢ على اللوحة) — تُجلب حين تظهر البطاقةُ لا قبلها، بالمفتاح ومن بابها المسجَّل:
+ *  صورةُ الكابتن وثيقتُه (`purpose=thumb`)، وصورةُ الراكب صورةُ ملفّه؛ **وبلا صورةٍ الحروفُ الأولى**. */
+function PersonPhoto({ person, name }: { person?: FinancePerson | null; name: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [node, setNode] = useState<HTMLSpanElement | null>(null);
+  const driverId = person?.driver_id ?? null;
+  const documentId = person?.photo_document_id ?? null;
+  const userId = person?.has_photo ? (person.user_id ?? null) : null;
+  useEffect(() => {
+    if (node === null || (!(driverId && documentId) && !userId)) return;
+    let alive = true;
+    let made: string | null = null;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      const load: Promise<string | null> =
+        driverId && documentId
+          ? driverDocumentBlob(driverId, documentId).then((blob) => {
+              if (blob.type.startsWith("image/")) return blob.url;
+              URL.revokeObjectURL(blob.url);
+              return null;
+            })
+          : userPhotoBlob(userId as string);
+      load
+        .then((next) => {
+          if (next === null) return;
+          if (!alive) {
+            URL.revokeObjectURL(next);
+            return;
+          }
+          made = next;
+          setUrl(next);
+        })
+        .catch(() => undefined);
+    });
+    observer.observe(node);
+    return () => {
+      alive = false;
+      observer.disconnect();
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [node, driverId, documentId, userId]);
   return (
-    <>
-      <span className="ad-fin-row-who">
-        <span className="ad-fin-row-title">{person?.full_name || fallback || "—"}</span>
-        {person?.phone ? <span className="ad-fin-phone">{person.phone}</span> : null}
-      </span>
-      <span className="ad-fin-row-tags">
-        <span className="ad-fin-tag">{roleName(person?.role)}</span>
-        <span className="ad-fin-tag">{market(country)}</span>
-        {person?.test ? <span className="ad-fin-tag test">تجربة</span> : null}
-      </span>
-    </>
+    <span ref={setNode} className="ad-tx-photo" aria-hidden="true">
+      {url ? <img src={url} alt="" /> : initials(name)}
+    </span>
   );
 }
 
-/** **صفٌّ بتفاصيله** — من هو، ثمّ ما هو (النوعُ والخطّةُ والطريقةُ والتاريخ)، والخصمُ إن كان؛ والمبلغُ وحالتُه جانباً */
-function Line({
-  who,
+/** **نوعُ المعاملة في البطاقة** — اتحادُ عرضٍ لا مرآةَ عقد (`UI_UNIONS` في `scripts/check-enums.mjs`) */
+type FinCardKind = "sub" | "topup" | "withdraw";
+type Kind = FinCardKind;
+
+const KIND_ICON: Record<Kind, string> = { sub: "workspace_premium", topup: "add_card", withdraw: "north_east" };
+
+function kindOf(text: string | null | undefined, withdrawal = false): Kind {
+  if (withdrawal) return "withdraw";
+  return /اشتراك|باقة/.test(text ?? "") ? "sub" : "topup";
+}
+
+/** **أيقونةُ الطريقة** — من مفتاحها أو اسمها المعروض */
+function methodIcon(text: string | null | undefined): string {
+  const value = text ?? "";
+  if (/cliq|كليك/i.test(value)) return "bolt";
+  if (/cash|كاش|نقد/i.test(value)) return "payments";
+  if (/card|بطاقة/i.test(value)) return "credit_card";
+  if (/wallet|محفظة/i.test(value)) return "account_balance_wallet";
+  if (/promo|coupon|كوبون|subscription_credit/i.test(value)) return "confirmation_number";
+  if (/bank|transfer|تحويل|baridi|بريدي|ccp/i.test(value)) return "account_balance";
+  return "receipt_long";
+}
+
+/** **كلُّ معاملةٍ بطاقة** (ملاحظةُ المالك ١٩/١٢، اللوحة https://claude.ai/artifact/DRQypoMoxirJ5pSULPsfBx «FinCard»):
+ *  **من** (الصورةُ، الاسمُ كاملاً، الهاتفُ كاملاً، راكبٌ أم كابتن، البلد، «تجربة») والحالةُ بشارةٍ في الزاوية — ثمّ **ماذا** في صندوقٍ واحد
+ *  (أيقونةُ النوع، النوعُ والخطّة، حبّةُ الطريقة، التاريخ، والمبلغُ بارزاً) — ثمّ الخصمُ أو سببُ الرفض. **والضغطُ يفتح تفاصيلها.** */
+function FinCard({
+  person,
+  fallback,
+  country,
+  kind,
   what,
-  off,
-  note,
+  method,
+  methodKey,
+  when,
   amount,
   chip,
   tone,
+  off,
+  reason,
+  to,
 }: {
-  who: ReactNode;
+  person?: FinancePerson | null;
+  fallback: string;
+  country: string;
+  kind: Kind;
   what: string;
-  off?: string | null;
-  note?: string | null;
+  method?: string | null;
+  methodKey?: string | null;
+  when: string;
   amount: string;
   chip: string;
   tone: string;
+  off?: { name: string; amount: string } | null;
+  reason?: string | null;
+  to?: string | null;
 }) {
+  const navigate = useNavigate();
+  const name = person?.full_name || fallback || "—";
+  const body = (
+    <>
+      <span className="ad-tx-head">
+        <PersonPhoto person={person} name={name} />
+        <span className="ad-tx-who">
+          <span className="ad-tx-name">{name}</span>
+          {person?.phone ? <span className="ad-tx-phone">{person.phone}</span> : null}
+          <span className="ad-tx-meta">
+            <span>{roleName(person?.role)}</span>
+            <span aria-hidden="true">·</span>
+            <span>{market(country)}</span>
+            {person?.test ? <span className="ad-tx-test">تجربة</span> : null}
+          </span>
+        </span>
+        <span className={`ad-tx-status ${tone}`}>{chip}</span>
+      </span>
+      <span className="ad-tx-box">
+        <span className={`ad-tx-kind ${kind}`} aria-hidden="true">
+          <Icon name={KIND_ICON[kind]} />
+        </span>
+        <span className="ad-tx-what">
+          <b>{what}</b>
+          <span className="ad-tx-sub">
+            {method ? (
+              <span className="ad-tx-method">
+                <Icon name={methodIcon(methodKey ?? method)} />
+                {method}
+              </span>
+            ) : null}
+            <span>{when}</span>
+          </span>
+        </span>
+        <b className={kind === "withdraw" ? "ad-tx-amount out" : "ad-tx-amount"}>{amount}</b>
+      </span>
+      {off ? (
+        <span className="ad-tx-off">
+          <Icon name="sell" />
+          <span className="ad-tx-off-label">الخصم</span>
+          <b>{off.name}</b>
+          <b className="ad-tx-off-amount">−{off.amount}</b>
+        </span>
+      ) : null}
+      {reason ? (
+        <span className="ad-tx-reason">
+          <Icon name="error" />
+          <span>
+            <b>سبب الرفض:</b> {reason}
+          </span>
+        </span>
+      ) : null}
+    </>
+  );
   return (
-    <li className="ad-fin-line rich">
-      <span className="ad-fin-row-main">
-        {who}
-        <span className="ad-fin-row-sub">{what}</span>
-        {off ? <span className="ad-fin-row-off">{off}</span> : null}
-        {note ? <span className="ad-fin-row-sub">{note}</span> : null}
-      </span>
-      <span className="ad-fin-row-side">
-        <b>{amount}</b>
-        <span className={`ad-fin-chip ${tone}`}>{chip}</span>
-      </span>
+    <li>
+      {to ? (
+        <button type="button" className="ad-tx" onClick={() => navigate(to)}>
+          {body}
+        </button>
+      ) : (
+        <div className="ad-tx">{body}</div>
+      )}
     </li>
   );
 }
 
-function discountText(name: string | null | undefined, amount: string | null | undefined, currency: string): string | null {
+function discountOf(
+  name: string | null | undefined,
+  amount: string | null | undefined,
+  currency: string,
+): { name: string; amount: string } | null {
   if (!name || !amount || Number(amount) <= 0) return null;
-  return `خصم: ${name} · ${money(amount, currency)}`;
+  return { name, amount: money(amount, currency) };
 }
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -166,7 +299,6 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 export function FinanceInboxScreen() {
-  const navigate = useNavigate();
   const owner = useActsAsOwner();
   const [showTest, setShowTest] = useState(false);
   const [rows, setRows] = useState<FinanceWaiting[] | null>(null);
@@ -187,15 +319,21 @@ export function FinanceInboxScreen() {
     list.map((row) => {
       const state = REQUEST_STATUS[row.status ?? "approved"] ?? { label: row.status ?? "", tone: "muted" };
       return (
-        <Line
+        <FinCard
           key={row.id}
-          who={<Who person={row.person} country={row.country_code} fallback={row.name} />}
-          what={[row.purpose, row.plan, row.method, digits(day(row.at))].filter(Boolean).join(" · ")}
-          off={discountText(row.discount_name, row.discount_amount, row.currency)}
-          note={row.reason ? `السبب: ${row.reason}` : null}
+          person={row.person}
+          fallback={row.name}
+          country={row.country_code}
+          kind={kindOf(row.purpose)}
+          what={[row.purpose, row.plan].filter(Boolean).join(" · ")}
+          method={row.method}
+          when={digits(day(row.at))}
           amount={money(row.amount, row.currency)}
           chip={state.label}
           tone={state.tone}
+          off={discountOf(row.discount_name, row.discount_amount, row.currency)}
+          reason={row.reason}
+          to={`/payment-system?status=${encodeURIComponent(row.status ?? "approved")}&open=${encodeURIComponent(row.id)}`}
         />
       );
     });
@@ -227,25 +365,27 @@ export function FinanceInboxScreen() {
         ) : (
           <>
             <p className="text-12 text-muted">{digits(String(rows.length))} طلباً تنتظر</p>
-            <ul className="ad-fin-queue" data-testid="finance-queue">
+            <ul className="ad-tx-list" data-testid="finance-queue">
               {rows.map((row) => {
                 const since = age(row.at);
-                const method = row.type === "withdrawal" && row.method ? withdrawalMethod(row.method) : null;
+                const withdrawal = row.type === "withdrawal";
+                const method = row.method ? (withdrawal ? withdrawalMethod(row.method) : methodName(row.method)) : null;
                 return (
-                  <li key={`${row.type}:${row.id}`}>
-                    <button type="button" className="ad-fin-row" onClick={() => navigate(waitingPath(row))}>
-                      <span className="ad-fin-row-main">
-                        <Who person={row.person} country={row.country_code} fallback={row.name} />
-                        <span className="ad-fin-row-sub">
-                          {[row.label, row.plan, method, digits(day(row.at))].filter(Boolean).join(" · ")}
-                        </span>
-                      </span>
-                      <span className="ad-fin-row-side">
-                        <b>{money(row.amount, row.currency)}</b>
-                        <span className={since.old ? "ad-fin-age old" : "ad-fin-age"}>{since.text}</span>
-                      </span>
-                    </button>
-                  </li>
+                  <FinCard
+                    key={`${row.type}:${row.id}`}
+                    person={row.person}
+                    fallback={row.name}
+                    country={row.country_code}
+                    kind={kindOf(row.label, withdrawal)}
+                    what={[row.label, row.plan].filter(Boolean).join(" · ")}
+                    method={method}
+                    methodKey={row.method ?? row.type}
+                    when={`${digits(day(row.at))} · ${since.text}`}
+                    amount={money(row.amount, row.currency)}
+                    chip="ينتظر"
+                    tone={since.old ? "late" : "wait"}
+                    to={waitingPath(row)}
+                  />
                 );
               })}
             </ul>
@@ -278,7 +418,7 @@ export function FinanceInboxScreen() {
             {summary.approved.length === 0 ? (
               <p className="ad-fin-empty">لا دفعةَ معتمدةً بعد.</p>
             ) : (
-              <ul className="ad-fin-list">{requests(summary.approved)}</ul>
+              <ul className="ad-tx-list">{requests(summary.approved)}</ul>
             )}
           </Section>
 
@@ -286,7 +426,7 @@ export function FinanceInboxScreen() {
             {(summary.rejected ?? []).length === 0 ? (
               <p className="ad-fin-empty">لا دفعةَ مرفوضة.</p>
             ) : (
-              <ul className="ad-fin-list">{requests(summary.rejected)}</ul>
+              <ul className="ad-tx-list">{requests(summary.rejected)}</ul>
             )}
           </Section>
 
@@ -294,19 +434,24 @@ export function FinanceInboxScreen() {
             {summary.withdrawals.length === 0 ? (
               <p className="ad-fin-empty">لا طلبَ سحبٍ بعد.</p>
             ) : (
-              <ul className="ad-fin-list">
+              <ul className="ad-tx-list">
                 {summary.withdrawals.map((row) => {
                   const state = WITHDRAWAL_STATUS[row.status] ?? { label: row.status, tone: "muted" };
                   return (
-                    <Line
+                    <FinCard
                       key={row.id}
-                      who={<Who person={row.person} country={row.country_code} fallback={row.name} />}
-                      what={["طلب سحب", row.method ? withdrawalMethod(row.method) : null, digits(day(row.at))]
-                        .filter(Boolean)
-                        .join(" · ")}
+                      person={row.person}
+                      fallback={row.name}
+                      country={row.country_code}
+                      kind="withdraw"
+                      what="طلب سحب"
+                      method={row.method ? withdrawalMethod(row.method) : null}
+                      methodKey={row.method}
+                      when={digits(day(row.at))}
                       amount={money(row.amount, row.currency)}
                       chip={state.label}
                       tone={state.tone}
+                      to={`/finance?open=${encodeURIComponent(row.id)}`}
                     />
                   );
                 })}
@@ -318,18 +463,25 @@ export function FinanceInboxScreen() {
             {summary.subscriptions.length === 0 ? (
               <p className="ad-fin-empty">لا اشتراكَ بعد.</p>
             ) : (
-              <ul className="ad-fin-list">
+              <ul className="ad-tx-list">
                 {summary.subscriptions.map((row) => {
                   const state = SUBSCRIPTION_STATUS[row.status] ?? { label: row.status, tone: "muted" };
                   return (
-                    <Line
+                    <FinCard
                       key={row.id}
-                      who={<Who person={row.person} country={row.country_code} fallback={row.name} />}
-                      what={[`اشتراك ${row.plan}`, methodName(row.method), digits(day(row.at))].join(" · ")}
-                      off={discountText(row.discount_name, row.discount_amount, row.currency)}
+                      person={row.person}
+                      fallback={row.name}
+                      country={row.country_code}
+                      kind="sub"
+                      what={`اشتراك · ${row.plan}`}
+                      method={methodName(row.method)}
+                      methodKey={row.method}
+                      when={digits(day(row.at))}
                       amount={money(row.amount, row.currency)}
                       chip={state.label}
                       tone={state.tone}
+                      off={discountOf(row.discount_name, row.discount_amount, row.currency)}
+                      to={row.person?.driver_id ? `/drivers/${row.person.driver_id}/review` : "/subscriptions"}
                     />
                   );
                 })}

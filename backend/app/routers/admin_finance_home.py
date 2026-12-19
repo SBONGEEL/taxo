@@ -59,10 +59,18 @@ class PersonOut(BaseModel):
     #: `rider` · `captain`
     role: str
     test: bool
+    #: **صورتُه في البطاقة** (ملاحظةُ المالك ١٩/١٢) — معرّفاتٌ تُجلب بها الصورةُ بالمفتاح؛ لا مسار
+    user_id: str | None = None
+    has_photo: bool = False
+    driver_id: str | None = None
+    photo_document_id: str | None = None
 
 
 def _person(p: finance_home.Person) -> PersonOut:
-    return PersonOut(full_name=p.full_name, phone=p.phone, role=p.role, test=p.test)
+    return PersonOut(
+        full_name=p.full_name, phone=p.phone, role=p.role, test=p.test,
+        user_id=p.user_id, has_photo=p.has_photo, driver_id=p.driver_id, photo_document_id=p.photo_document_id,
+    )
 
 
 class ApprovedOut(BaseModel):

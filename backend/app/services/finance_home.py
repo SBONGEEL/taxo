@@ -29,11 +29,12 @@ from sqlalchemy import ColumnElement, func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency import STORAGE_STEP, currency_for_country
-from app.models.driver import Driver
+from app.models.driver import Driver, DriverDocument
 from app.models.enums import (
     AdminPermission,
     CountryCode,
     Currency,
+    DocumentType,
     PaymentMethod,
     PaymentProvider,
     PaymentRequestPurpose,
@@ -90,6 +91,31 @@ class Person:
     #: `rider` · `captain`
     role: str = RIDER
     test: bool = False
+    #: **صورتُه في البطاقة** (ملاحظةُ المالك ١٩/١٢ على اللوحة): صورةُ الكابتن وثيقتُه `profile_photo`، وصورةُ الراكب `users.photo_path` —
+    #: **معرّفاتٌ لا مسارات**، والصورةُ تُجلب بالمفتاح من بابها المسجَّل (`/admin/drivers/…/file?purpose=thumb` · `/admin/users/…/photo`)
+    user_id: str | None = None
+    has_photo: bool = False
+    driver_id: str | None = None
+    photo_document_id: str | None = None
+
+
+async def _with_photos(session: AsyncSession, people: list[Person]) -> None:
+    """**يملأ معرّفَ صورة كلِّ كابتن** — استعلامٌ واحدٌ للكباتن وآخرُ لوثائق صورهم، لا استعلامٌ لكلِّ سطر."""
+    ids = {uuid.UUID(p.user_id) for p in people if p.user_id and p.role == CAPTAIN}
+    if not ids:
+        return
+    drivers = dict((await session.execute(select(Driver.user_id, Driver.id).where(Driver.user_id.in_(ids)))).all())
+    photos = dict((await session.execute(
+        select(DriverDocument.driver_id, DriverDocument.id).where(
+            DriverDocument.driver_id.in_(list(drivers.values())), DriverDocument.doc_type == DocumentType.PROFILE_PHOTO
+        )
+    )).all()) if drivers else {}
+    for person in people:
+        driver_id = drivers.get(uuid.UUID(person.user_id)) if person.user_id and person.role == CAPTAIN else None
+        if driver_id is not None:
+            person.driver_id = str(driver_id)
+            document = photos.get(driver_id)
+            person.photo_document_id = str(document) if document is not None else None
 
 
 @dataclass(slots=True)
@@ -146,7 +172,10 @@ class Waiting:
 def _person(user: User | None, role: str) -> Person:
     if user is None:
         return Person(role=role)
-    return Person(full_name=(user.name or "").strip(), phone=user.phone or "", role=role, test=bool(user.is_test))
+    return Person(
+        full_name=(user.name or "").strip(), phone=user.phone or "", role=role, test=bool(user.is_test),
+        user_id=str(user.id), has_photo=user.photo_path is not None,
+    )
 
 
 def _role_of_owner(owner_type: WalletOwnerType | None, user: User | None) -> str:
@@ -265,7 +294,9 @@ async def queue(
                            name=_first(user.name), at=order.created_at,
                            person=_person(user, CAPTAIN if subscription else _role_of_owner(None, user)), method="cliq"))
     out.sort(key=lambda item: item.at)
-    return out[:limit]
+    out = out[:limit]
+    await _with_photos(session, [item.person for item in out if item.person is not None])
+    return out
 
 
 def _first(name: str | None) -> str:
@@ -499,4 +530,7 @@ async def summary(
             list_price=sub.list_price if sub.list_price else None, discount_name=discount_name, discount_amount=discount_amount,
         ))
 
+    await _with_photos(session, [
+        line.person for line in [*approved, *withdrawals, *subscriptions, *rejected] if getattr(line, "person", None) is not None
+    ])
     return Summary(countries=sums, approved=approved, withdrawals=withdrawals, subscriptions=subscriptions, rejected=rejected)
