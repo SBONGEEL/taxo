@@ -13,5 +13,7 @@
 | 5 | 05:50 | `test_admin_users` + `test_captains_page` + `test_admin_list_guard` + `test_locks_have_tests` | ✓ خضراء |
 | 5ب | 05:53 | `test_captains_page` (+ قسمُ «الاشتراك»: آخرُ اشتراكٍ بخطّته وحاله وأيامه وطريقة دفعه، و`null` بلا اشتراك) | ✓ خضراء |
 | 6 | 05:57 | `test_full_staff_parity` + `test_market_marking` + `test_i18n` + `test_money_guards` + `test_admin_permissions` | ✓ خضراء — ورقمٌ هنديٌّ في رسالة خطأ («٩٢ يوماً») صار لاتينيّاً كقاعدة النصوص المنشورة |
+| CI | 06:31 | **CI 50452811139 على f2b9c20ca أحمر** — واحدٌ وحده في الجزء 4/8: `test_country_settings::test_every_one_per_country_table_is_counted` — **من عملنا**: `trip_invoice_settings` جدولُ إعدادٍ لكلِّ دولةٍ ولم يُحصَ. أُدرج في `country_settings.DECLARED` بعلّته (الترحيلةُ تبذر الثلاث، والغيابُ يُقرأ مطفأً ولا يُكتب من قراءة). **وفاتني محلّيّاً** لأنّي اخترتُ ملفّات المسح بـ`grep` ولم أُدخله | — |
+| 9 | 06:38 | `test_country_settings` + `test_stored_files` + `test_dz_payments_82` (كلُّ ما يمسح الجداول كلَّها) | ✓ خضراء |
 | 7 | 06:00 | الواجهات: `tsc -b` للّوحة والراكب والكابتن | ✓ صفرٌ لكلٍّ |
 | 8 | 06:03 | الواجهات: `test:unit` وكلُّ `check:*` | ✗ **من عملنا**: `check:money-format` (تعديلُ `formatAmount` غيّر الجزائريّ «150.500» إلى «150.5») ⇐ ضُيّق إلى ما فوق الثلاث وحدَه فعاد ✓؛ و`check:client-doors` (`tripInvoiceState`/`tripInvoiceLink` «بلا زرّ») — **الحارسُ يقرأ بـ`git grep` فلا يرى الملفّين الجديدين قبل الإيداع**، ويُقاس في خطّاف الإيداع. و`check:dist`/`check:served` بيئيّان (لا بناءَ محلّيّ — CI والخادمُ يبنيان) |
