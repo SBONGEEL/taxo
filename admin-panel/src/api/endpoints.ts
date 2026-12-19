@@ -3940,7 +3940,10 @@ export const saveCliqSettings = (body: {
 export const getFinanceHome = () => api.get<FinanceHome>("/admin/finance-home");
 
 /** **الطلباتُ الماليّةُ المعلّقة بالأقدم** — زرُّ «المالية» */
-export const getFinanceQueue = () => api.get<FinanceWaiting[]>("/admin/finance-home/queue");
+export const getFinanceQueue = (params: { include_test?: boolean } = {}) =>
+  api.get<FinanceWaiting[]>("/admin/finance-home/queue", { query: params });
 
-/** **ملخّصُ صفحة «المالية»** — اليومُ وآخرُ ٧ أيّامٍ لكلِّ دولة، وآخرُ المعتمد والسحب والاشتراكات (قراءةٌ وحدَها) */
-export const getFinancePageSummary = () => api.get<FinancePageSummary>("/admin/finance-home/summary");
+/** **ملخّصُ صفحة «المالية»** — اليومُ وآخرُ ٧ أيّامٍ لكلِّ دولة، وآخرُ المعتمد والمرفوض والسحب والاشتراكات بتفاصيلها (قراءةٌ وحدَها).
+ * **و`include_test`** يُدخل مالَ حسابات التجربة موسوماً — **للمالك ونظيره الكامل**، والخادمُ يتجاهله لغيرهما (أمرُ المالك ١٩/١٢). */
+export const getFinancePageSummary = (params: { include_test?: boolean } = {}) =>
+  api.get<FinancePageSummary>("/admin/finance-home/summary", { query: params });

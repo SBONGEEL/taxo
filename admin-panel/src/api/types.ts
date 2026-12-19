@@ -5522,6 +5522,16 @@ export interface FinanceCountryBoard {
   approved_today: FinanceTally;
 }
 
+/** **صاحبُ المعاملة كاملاً** (أمرُ المالك ١٩/١٢) — لصفحة «المالية» وحدَها؛ والإشعاراتُ وبطاقةُ الرئيسيّة بالاسم المختصر */
+export interface FinancePerson {
+  full_name: string;
+  phone: string;
+  /** rider · captain */
+  role: "rider" | "captain" | string;
+  /** حسابُ تجربة — لا يصل إلا بفلتر «إظهار التجربة» للمالك */
+  test: boolean;
+}
+
 export interface FinanceApproved {
   id: string;
   country_code: CountryCode;
@@ -5531,6 +5541,16 @@ export interface FinanceApproved {
   purpose: string;
   name: string;
   at: string;
+  /** approved · rejected */
+  status?: string;
+  role?: string;
+  test?: boolean;
+  /** في صفحة «المالية» وحدَها — `null` في بطاقة الرئيسيّة */
+  person?: FinancePerson | null;
+  plan?: string | null;
+  discount_name?: string | null;
+  discount_amount?: string | null;
+  reason?: string | null;
 }
 
 export interface FinanceHome {
@@ -5556,6 +5576,9 @@ export interface FinanceWithdrawalLine {
   status: string;
   name: string;
   at: string;
+  person: FinancePerson;
+  /** cliq · bank · ccp · baridimob · cash */
+  method: string;
 }
 
 export interface FinanceSubscriptionLine {
@@ -5569,13 +5592,19 @@ export interface FinanceSubscriptionLine {
   status: string;
   name: string;
   at: string;
+  person: FinancePerson;
+  list_price?: string | null;
+  discount_name?: string | null;
+  discount_amount?: string | null;
 }
 
 export interface FinancePageSummary {
   countries: FinanceCountrySums[];
   approved: FinanceApproved[];
+  rejected: FinanceApproved[];
   withdrawals: FinanceWithdrawalLine[];
   subscriptions: FinanceSubscriptionLine[];
+  includes_test?: boolean;
 }
 
 /** **طلبٌ ماليٌّ معلّق** — `type`: cliq · transfer · payment_request · withdrawal · topup_request · claim */
@@ -5588,4 +5617,7 @@ export interface FinanceWaiting {
   label: string;
   name: string;
   at: string;
+  person: FinancePerson;
+  plan?: string | null;
+  method?: string;
 }

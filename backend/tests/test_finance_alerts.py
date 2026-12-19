@@ -13,13 +13,14 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from httpx import AsyncClient
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from app.core.redis_client import get_redis_client
 from app.models.admin_alert import AdminAlert
 from app.models.enums import AdminPermission, CountryCode, FeatureKey
 from app.models.feature_flag import FeatureFlag
 from app.models.payment_request import PaymentRequest
+from app.models.user import User
 from app.services import admin_alerts, alert_capture, cliq_pay
 from tests.helpers import OTHER_RIDER, RIDER, rider_session
 
@@ -162,7 +163,7 @@ async def test_the_finance_page_summary_is_never_empty_and_writes_nothing(
     assert {c["country_code"] for c in empty["countries"]} == {"JO", "LY", "DZ"}
     jo = next(c for c in empty["countries"] if c["country_code"] == "JO")
     assert jo["currency"] == "JOD" and jo["today"]["count"] == 0 and jo["week"]["total"] == "0.000"
-    assert empty["approved"] == [] and empty["withdrawals"] == [] and empty["subscriptions"] == []
+    assert empty["approved"] == [] and empty["withdrawals"] == [] and empty["subscriptions"] == [] and empty["rejected"] == []
 
     method_id = await _cliq_market(client, session_factory, owner_headers)
     rider = await rider_session(client, RIDER | {"name": "سارة أحمد العلي"})
@@ -182,3 +183,100 @@ async def test_the_finance_page_summary_is_never_empty_and_writes_nothing(
     assert line["id"] == created.json()["id"] and line["purpose"] == "شحن محفظة" and line["currency"] == "JOD"
     # **الاسمُ الأوّلُ وحدَه**
     assert line["name"] == "سارة"
+
+
+async def _mark_test(session_factory, user_id: str) -> None:
+    async with session_factory() as session:
+        await session.execute(update(User).where(User.id == uuid.UUID(str(user_id))).values(is_test=True))
+        await session.commit()
+
+
+async def test_every_line_carries_its_full_details_for_finance_only(
+    client: AsyncClient, session_factory, owner_headers: dict, admin_headers: dict
+) -> None:
+    """**تفاصيلُ كلِّ سطرٍ من الخارج** (أمرُ المالك ١٩/١٢): الاسمُ كاملاً والهاتفُ كاملاً، راكبٌ أم كابتن، والحالة — والمرفوضةُ قائمةٌ
+    بسببها. **والإشعارُ باقٍ بالاسم المختصر**، وبطاقةُ الرئيسيّة كذلك."""
+    method_id = await _cliq_market(client, session_factory, owner_headers)
+    rider = await rider_session(client, RIDER | {"name": "سارة أحمد العلي"})
+    kept = await _submit(client, rider["headers"], method_id, "5", "FD-1")
+    dropped = await _submit(client, rider["headers"], method_id, "4", "FD-2")
+    assert kept.status_code == 201 and dropped.status_code == 201, (kept.text, dropped.text)
+
+    queue = (await client.get("/admin/finance-home/queue", headers=admin_headers)).json()
+    person = queue[0]["person"]
+    assert person["full_name"] == "سارة أحمد العلي" and person["phone"] == rider["user"]["phone"]
+    assert person["role"] == "rider" and person["test"] is False and queue[0]["method"]
+
+    assert (await client.post(f"/admin/cliq/{kept.json()['id']}/approve", json={}, headers=admin_headers)).status_code == 200
+    rejected = await client.post(
+        f"/admin/cliq/{dropped.json()['id']}/reject", json={"reason": "الإيصالُ غيرُ واضح"}, headers=admin_headers
+    )
+    assert rejected.status_code == 200, rejected.text
+
+    summary = (await client.get("/admin/finance-home/summary", headers=admin_headers)).json()
+    approved = summary["approved"][0]
+    assert approved["status"] == "approved" and approved["person"]["full_name"] == "سارة أحمد العلي"
+    assert approved["person"]["phone"] == rider["user"]["phone"] and approved["role"] == "rider"
+    assert [row["id"] for row in summary["rejected"]] == [dropped.json()["id"]]
+    assert summary["rejected"][0]["status"] == "rejected" and summary["rejected"][0]["reason"] == "الإيصالُ غيرُ واضح"
+    # **بطاقةُ الرئيسيّة بالاسم المختصر — لا هاتفَ فيها**
+    board = (await client.get("/admin/finance-home", headers=admin_headers)).json()
+    assert board["recent"][0]["name"] == "سارة" and board["recent"][0]["person"] is None
+
+
+async def test_test_accounts_money_is_hidden_unless_the_owner_asks(
+    client: AsyncClient, session_factory, owner_headers: dict, admin_headers: dict
+) -> None:
+    """**مالُ التجربة خارجُ «المالية»** (أمرُ المالك ١٩/١٢): لا في القوائم ولا المجاميع ولا العدّاد ولا الإشعارات المالية — **إلا بفلتر
+    «إظهار التجربة» للمالك وحدَه**، موسوماً. **ولا يُكتب شيء**: الدفعةُ كما هي، والتعليمُ من علامة الحساب لا من صفِّ المال."""
+    method_id = await _cliq_market(client, session_factory, owner_headers)
+    await _take(session_factory)
+    real = await rider_session(client)
+    tester = await rider_session(client, OTHER_RIDER)
+    assert (await _submit(client, real["headers"], method_id, "5", "FT-1")).status_code == 201
+    # **حسابُ التجربة لا يدفع بقناةٍ يدويّة** (`test_account_no_real_money`) — **ومالُ التجربة على الإنتاج جاء من بطاقة وضع الاختبار**؛
+    # فالدفعتان تُقدَّمان (وتُعتمد إحداهما) ثمّ يُعلَّم الحساب، **وهو ما يقيسه الإخفاء**: العلامةُ على الحساب تُخفي كلَّ ماله ولو سبقها
+    done = await _submit(client, tester["headers"], method_id, "6", "FT-3")
+    test_pay = await _submit(client, tester["headers"], method_id, "7", "FT-2")
+    assert done.status_code == 201 and test_pay.status_code == 201, (done.text, test_pay.text)
+    assert (await client.post(f"/admin/cliq/{done.json()['id']}/approve", json={}, headers=admin_headers)).status_code == 200
+    await _mark_test(session_factory, tester["user"]["id"])
+
+    board = (await client.get("/admin/finance-home", headers=admin_headers)).json()
+    jo = next(c for c in board["countries"] if c["country_code"] == "JO")
+    assert jo["pending_payments"]["count"] == 1 and Decimal(jo["pending_payments"]["total"]) == Decimal("5")
+    assert jo["pending_cliq"] == 1 and board["pending_total"] == 1
+    queue = (await client.get("/admin/finance-home/queue", headers=admin_headers)).json()
+    assert test_pay.json()["id"] not in {row["id"] for row in queue}
+
+    # **المشرفُ يطلب الفلتر فلا يتغيّر جوابُه** — الفلترُ لمن يرى ما يراه المالك
+    assert (await client.get("/admin/finance-home?include_test=true", headers=admin_headers)).json()["pending_total"] == 1
+    asked = (await client.get("/admin/finance-home/queue?include_test=true", headers=admin_headers)).json()
+    assert test_pay.json()["id"] not in {row["id"] for row in asked}
+    owner = (await client.get("/admin/finance-home/queue?include_test=true", headers=owner_headers)).json()
+    shown = next(row for row in owner if row["id"] == test_pay.json()["id"])
+    assert shown["person"]["test"] is True
+    assert (await client.get("/admin/finance-home?include_test=true", headers=owner_headers)).json()["pending_total"] == 2
+
+    # **والمعتمدُ من التجربة خارجُ مجاميع اليوم والأسبوع**
+    summary = (await client.get("/admin/finance-home/summary", headers=owner_headers)).json()
+    jo = next(c for c in summary["countries"] if c["country_code"] == "JO")
+    assert jo["today"]["count"] == 0 and summary["approved"] == [] and summary["includes_test"] is False
+    shown = (await client.get("/admin/finance-home/summary?include_test=true", headers=owner_headers)).json()
+    assert next(c for c in shown["countries"] if c["country_code"] == "JO")["today"]["count"] == 1
+    assert shown["approved"][0]["id"] == done.json()["id"] and shown["approved"][0]["test"] is True
+    assert shown["includes_test"] is True
+    board = (await client.get("/admin/finance-home", headers=owner_headers)).json()
+    assert next(c for c in board["countries"] if c["country_code"] == "JO")["approved_today"]["count"] == 0 and board["recent"] == []
+
+    # **والإشعاراتُ الماليّة**: إشعارُ دفعة التجربة لا يظهر في الجرس إلا بالفلتر
+    async with session_factory() as session:
+        await admin_alerts.drain(session, get_redis_client(), push=False)
+    plain = (await client.get("/admin/alerts?category=money", headers=owner_headers)).json()
+    assert all(not row.get("data", {}).get("test") for row in plain["items"]), plain["items"]
+    with_tests = (await client.get("/admin/alerts?category=money&include_test=true", headers=owner_headers)).json()
+    assert len(with_tests["items"]) > len(plain["items"])
+    # **ولا يُكتب شيء على صفِّ المال**
+    async with session_factory() as session:
+        row = await session.scalar(select(PaymentRequest).where(PaymentRequest.reference == "FT-2"))
+        assert row is not None and row.amount == Decimal("7.000")

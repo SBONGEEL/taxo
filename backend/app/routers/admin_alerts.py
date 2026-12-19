@@ -36,6 +36,7 @@ from app.schemas.admin_alerts import (
     AlertReceiptReadIn,
 )
 from app.services import admin_alerts
+from app.services import permissions as permissions_service
 
 async def _reader(user: StaffUser, session: DbSession) -> User:
     """**من يحقّ له نوعٌ واحدٌ على الأقلّ** (أمرُ المالك ١٣/١٢ — إشعاراتُ الطاقم): المالكُ ومن مُنح `activity_alerts.receive` كما كانا،
@@ -86,7 +87,9 @@ async def list_alerts(
     unread: bool = False,
     before: datetime | None = None,
     limit: int = Query(default=50, ge=1, le=200),
+    include_test: bool = Query(default=False, description="مع إشعارات مال التجربة — للمالك ونظيره الكامل وحدَهما"),
 ) -> AlertPage:
+    sees_tests = include_test and await permissions_service.acts_as_owner(session, user)
     rows, unread_total = await admin_alerts.page(
         session,
         user,
@@ -98,6 +101,7 @@ async def list_alerts(
         unread_only=unread,
         limit=limit,
         before=before,
+        include_test=sees_tests,
     )
     return AlertPage(items=[_out(alert, read) for alert, read in rows], unread=unread_total)
 

@@ -819,6 +819,17 @@ button.ad-fac-name:focus-visible { border-radius: 4px; outline: 2px solid var(--
 .ad-fin-chip.ok { background: var(--t2-success-soft); color: var(--t2-success); }
 .ad-fin-chip.bad { background: var(--t2-danger-soft); color: var(--t2-danger); }
 .ad-fin-chip.wait { background: var(--t2-warning-soft); color: var(--t2-warning); }
+/* **تفاصيلُ كلِّ سطرٍ من الخارج** (أمرُ المالك ١٩/١٢): الاسمُ كاملاً والهاتف، راكبٌ أم كابتن والبلد، والنوعُ والخطّةُ والطريقةُ والتاريخ،
+   والخصمُ باسمه وقيمته — **سطورٌ قصيرةٌ تلتفّ في الهاتف**، والهاتفُ أرقامٌ من اليسار */
+.ad-fin-line.rich { align-items: flex-start; padding: 10px 0; }
+.ad-fin-row-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.ad-fin-row-who .ad-fin-row-title { overflow-wrap: anywhere; }
+.ad-fin-phone { direction: ltr; unicode-bidi: isolate; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--t2-text); }
+.ad-fin-row-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.ad-fin-tag { font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 10px; background: var(--t2-sunken); color: var(--t2-text); }
+.ad-fin-tag.test { background: var(--t2-warning-soft); color: var(--t2-warning); font-weight: 700; }
+.ad-fin-row-off { font-size: 12px; color: var(--t2-success); font-weight: 600; }
+.ad-fin-tools { display: flex; justify-content: flex-end; margin-bottom: 4px; }
 .ad-fin-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ad-fin-links.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 8px; }
 .ad-fin-link {

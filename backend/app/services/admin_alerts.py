@@ -1135,9 +1135,19 @@ def _visible(prefs: Prefs) -> list[str]:
     return [kind for kind in CATALOG if prefs.on(kind, "panel")]
 
 
-def _seen(prefs: Prefs):
-    """**ما يُعرض له**: نوعٌ مشغَّلٌ في لوحته ويحقّ له، **وفي دولةٍ من دوله** (أو بلا دولة) — الجرسُ والقائمةُ والعدُّ بشرطٍ واحد."""
+def _real_money():
+    """**إشعارُ مالٍ من حساب تجربةٍ لا يُعرض** (أمرُ المالك ١٩/١٢: «يُخفى … من الإشعارات المالية») — والوسمُ `data.test` يكتبه
+    `_resolve` من علامة الحساب لحظةَ الحدث، فكلُّ دفعةٍ من حساب تجربةٍ بعد اليوم تُخفى تلقائيّاً. **وما ليس مالاً كما كان** (موسوماً
+    «تجربة» في الجرس، ولا يُدفع إلى هاتفٍ أبداً — `deliver`)."""
+    return or_(AdminAlert.category != "money", func.coalesce(AdminAlert.data["test"].as_boolean(), False).is_(False))
+
+
+def _seen(prefs: Prefs, *, include_test: bool = False):
+    """**ما يُعرض له**: نوعٌ مشغَّلٌ في لوحته ويحقّ له، **وفي دولةٍ من دوله** (أو بلا دولة) — الجرسُ والقائمةُ والعدُّ بشرطٍ واحد.
+    **و`include_test`** يُدخل إشعاراتِ مال التجربة — **والراوتر لا يمرّره إلا لمن يرى ما يراه المالك**."""
     clause = AdminAlert.kind.in_(_visible(prefs))
+    if not include_test:
+        clause = and_(clause, _real_money())
     if prefs.countries is None:
         return clause
     codes = [CountryCode(code) for code in sorted(prefs.countries)]
@@ -1163,9 +1173,10 @@ async def page(
     unread_only: bool = False,
     limit: int = 50,
     before: datetime | None = None,
+    include_test: bool = False,
 ) -> tuple[list[tuple[AdminAlert, bool]], int]:
     prefs = await prefs_of(session, user.id)
-    conditions = [_seen(prefs)]
+    conditions = [_seen(prefs, include_test=include_test)]
     if category:
         conditions.append(AdminAlert.category == category)
     if kind:
@@ -1188,14 +1199,16 @@ async def page(
     rows = await session.execute(
         select(AdminAlert, is_read).where(and_(*conditions)).order_by(AdminAlert.last_event_at.desc()).limit(limit)
     )
-    unread = await unread_count(session, user, prefs=prefs)
+    unread = await unread_count(session, user, prefs=prefs, include_test=include_test)
     return [(alert, bool(read)) for alert, read in rows.all()], unread
 
 
-async def unread_count(session: AsyncSession, user: User, *, prefs: Prefs | None = None) -> int:
+async def unread_count(
+    session: AsyncSession, user: User, *, prefs: Prefs | None = None, include_test: bool = False
+) -> int:
     prefs = prefs or await prefs_of(session, user.id)
     total = await session.scalar(
-        select(func.count()).select_from(AdminAlert).where(_seen(prefs), _unread_clause(user.id))
+        select(func.count()).select_from(AdminAlert).where(_seen(prefs, include_test=include_test), _unread_clause(user.id))
     )
     return int(total or 0)
 

@@ -4,11 +4,18 @@
  * **زرُّ «المالية» في رئيسيّة تطبيق المشرف يفتحها**:
  * 1. **ينتظر الآن** — دفعاتُ كليك، والتحويلاتُ اليدويّة، وطلباتُ السحب والشحن، ومطالباتُ كليك القديمة، **الأقدمُ أوّلاً**، وكلُّ صفٍّ يفتح
  *    طلبَه في صفحته. **وإن لم ينتظر شيءٌ فسطرٌ صغيرٌ في هذا القسم وحدَه.**
- * 2. **الصفحةُ لا تكون فارغةً أبداً** (الأمرُ الثاني): المعتمدُ اليومَ وفي آخر ٧ أيّامٍ لكلِّ بلدٍ بعملته، وآخرُ الدفعات المعتمدة، وآخرُ طلبات
- *    السحب بحالتها، وآخرُ الاشتراكات، وزرٌّ لكلِّ قائمةٍ كاملة.
+ * 2. **الصفحةُ لا تكون فارغةً أبداً** (الأمرُ الثاني): المعتمدُ اليومَ وفي آخر ٧ أيّامٍ لكلِّ بلدٍ بعملته، وآخرُ الدفعات المعتمدة
+ *    والمرفوضة، وآخرُ طلبات السحب بحالتها، وآخرُ الاشتراكات، وزرٌّ لكلِّ قائمةٍ كاملة.
+ *
+ * **وكلُّ سطرٍ بتفاصيله من الخارج** (أمرُ المالك ١٩/١٢): الاسمُ كاملاً والهاتفُ كاملاً، راكبٌ أم كابتن، والبلد، والنوعُ والخطّة، وطريقةُ
+ * الدفع، والمبلغ، والتاريخ، والحالة، والخصمُ باسمه وقيمته — **والصفحةُ كلُّها لمن له صلاحيّةٌ ماليّة** (الخادمُ يردّ غيرَه ٤٠٣)، **والإشعاراتُ
+ * باقيةٌ بالاسم المختصر**.
+ *
+ * **ومالُ حسابات التجربة لا يظهر** (الأمرُ نفسُه): لا في القوائم ولا المجاميع — **إلا بمفتاح «إظهار التجربة» للمالك ونظيره الكامل وحدَهما**،
+ * موسوماً «تجربة»؛ والخادمُ يتجاهل طلبَ غيرهما.
  *
  * **عرضٌ لا قرار**: الاعتمادُ والرفضُ في صفحة كلِّ طلبٍ كما كانا. **و«إشعاراتي الماليّة» خرجت من هنا** (الأمرُ الثاني، البند ٢) إلى صفحة
- * «الإشعارات» ← «إعدادات إشعاراتي» — كانت عموداً من مفاتيحَ بلا أسماء (`Switch` يكتب اسمَه لقارئ الشاشة وحدَه).
+ * «الإشعارات» ← «إعدادات إشعاراتي».
  */
 
 import { useEffect, useState, type ReactNode } from "react";
@@ -16,11 +23,13 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
 import { getFinancePageSummary, getFinanceQueue } from "@/api/endpoints";
-import type { FinancePageSummary, FinanceWaiting } from "@/api/types";
+import type { FinancePageSummary, FinancePerson, FinanceWaiting } from "@/api/types";
 import { Shell } from "@/components/Shell";
+import { Checkbox } from "@/components/ui/Field";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { day, money } from "@/lib/format";
-import { PAYMENT_METHOD_LABEL } from "@/lib/labels";
+import { PAYMENT_METHOD_LABEL, WITHDRAWAL_METHOD_LABEL } from "@/lib/labels";
+import { useActsAsOwner } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
 
 const MARKET_NAME: Record<string, string> = { DZ: "الجزائر", JO: "الأردن", LY: "ليبيا" };
@@ -36,6 +45,12 @@ const SUBSCRIPTION_STATUS: Record<string, { label: string; tone: string }> = {
   active: { label: "ساري", tone: "ok" },
   expired: { label: "انتهى", tone: "muted" },
   cancelled: { label: "أُلغي", tone: "bad" },
+};
+
+const REQUEST_STATUS: Record<string, { label: string; tone: string }> = {
+  approved: { label: "معتمدة", tone: "ok" },
+  rejected: { label: "مرفوضة", tone: "bad" },
+  refunded: { label: "مُستردّة", tone: "muted" },
 };
 
 /** **كلُّ صفٍّ يفتح طلبَه** — بالمعرّف، في الصفحة التي يُحسم فيها */
@@ -75,13 +90,56 @@ function methodName(method: string): string {
   return (PAYMENT_METHOD_LABEL as Record<string, string>)[method] ?? method;
 }
 
-/** **صفٌّ واحدٌ في قائمةٍ قصيرة** — عنوانٌ وسطرٌ صغير، والمبلغُ وحالتُه جانباً */
-function Line({ title, sub, amount, chip, tone }: { title: string; sub: string; amount: string; chip: string; tone: string }) {
+function withdrawalMethod(method: string): string {
+  return (WITHDRAWAL_METHOD_LABEL as Record<string, string>)[method] ?? method;
+}
+
+function roleName(role: string | undefined): string {
+  return role === "captain" ? "كابتن" : "راكب";
+}
+
+/** **من هو** — الاسمُ كاملاً والهاتفُ كاملاً، ثمّ وسومٌ قصيرة: راكبٌ أم كابتن، والبلد، و«تجربة» إن كان */
+function Who({ person, country, fallback }: { person?: FinancePerson | null; country: string; fallback: string }) {
   return (
-    <li className="ad-fin-line">
+    <>
+      <span className="ad-fin-row-who">
+        <span className="ad-fin-row-title">{person?.full_name || fallback || "—"}</span>
+        {person?.phone ? <span className="ad-fin-phone">{person.phone}</span> : null}
+      </span>
+      <span className="ad-fin-row-tags">
+        <span className="ad-fin-tag">{roleName(person?.role)}</span>
+        <span className="ad-fin-tag">{market(country)}</span>
+        {person?.test ? <span className="ad-fin-tag test">تجربة</span> : null}
+      </span>
+    </>
+  );
+}
+
+/** **صفٌّ بتفاصيله** — من هو، ثمّ ما هو (النوعُ والخطّةُ والطريقةُ والتاريخ)، والخصمُ إن كان؛ والمبلغُ وحالتُه جانباً */
+function Line({
+  who,
+  what,
+  off,
+  note,
+  amount,
+  chip,
+  tone,
+}: {
+  who: ReactNode;
+  what: string;
+  off?: string | null;
+  note?: string | null;
+  amount: string;
+  chip: string;
+  tone: string;
+}) {
+  return (
+    <li className="ad-fin-line rich">
       <span className="ad-fin-row-main">
-        <span className="ad-fin-row-title">{title}</span>
-        <span className="ad-fin-row-sub">{sub}</span>
+        {who}
+        <span className="ad-fin-row-sub">{what}</span>
+        {off ? <span className="ad-fin-row-off">{off}</span> : null}
+        {note ? <span className="ad-fin-row-sub">{note}</span> : null}
       </span>
       <span className="ad-fin-row-side">
         <b>{amount}</b>
@@ -89,6 +147,11 @@ function Line({ title, sub, amount, chip, tone }: { title: string; sub: string; 
       </span>
     </li>
   );
+}
+
+function discountText(name: string | null | undefined, amount: string | null | undefined, currency: string): string | null {
+  if (!name || !amount || Number(amount) <= 0) return null;
+  return `خصم: ${name} · ${money(amount, currency)}`;
 }
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -104,22 +167,51 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 export function FinanceInboxScreen() {
   const navigate = useNavigate();
+  const owner = useActsAsOwner();
+  const [showTest, setShowTest] = useState(false);
   const [rows, setRows] = useState<FinanceWaiting[] | null>(null);
   const [summary, setSummary] = useState<FinancePageSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getFinanceQueue()
+    const params = { include_test: owner && showTest ? true : undefined };
+    getFinanceQueue(params)
       .then(setRows)
       .catch((caught) => setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة الطلبات الماليّة"));
-    getFinancePageSummary()
+    getFinancePageSummary(params)
       .then(setSummary)
       .catch((caught) => setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة ملخّص المال"));
-  }, []);
+  }, [owner, showTest]);
+
+  const requests = (list: FinancePageSummary["approved"]) =>
+    list.map((row) => {
+      const state = REQUEST_STATUS[row.status ?? "approved"] ?? { label: row.status ?? "", tone: "muted" };
+      return (
+        <Line
+          key={row.id}
+          who={<Who person={row.person} country={row.country_code} fallback={row.name} />}
+          what={[row.purpose, row.plan, row.method, digits(day(row.at))].filter(Boolean).join(" · ")}
+          off={discountText(row.discount_name, row.discount_amount, row.currency)}
+          note={row.reason ? `السبب: ${row.reason}` : null}
+          amount={money(row.amount, row.currency)}
+          chip={state.label}
+          tone={state.tone}
+        />
+      );
+    });
 
   return (
     <Shell title="المالية" subtitle="ما ينتظر يداً — الأقدمُ أوّلاً — وملخّصُ المال لكلِّ بلد">
       <ErrorNote message={error} />
+
+      {/* **مفتاحُ المالك وحدَه** — والخادمُ يتجاهل طلبَ غيره */}
+      {owner ? (
+        <div className="ad-fin-tools">
+          <Checkbox checked={showTest} onChange={setShowTest}>
+            إظهار التجربة
+          </Checkbox>
+        </div>
+      ) : null}
 
       <Section id="fin-waiting" title="ينتظر الآن">
         {rows === null ? (
@@ -138,13 +230,14 @@ export function FinanceInboxScreen() {
             <ul className="ad-fin-queue" data-testid="finance-queue">
               {rows.map((row) => {
                 const since = age(row.at);
+                const method = row.type === "withdrawal" && row.method ? withdrawalMethod(row.method) : null;
                 return (
                   <li key={`${row.type}:${row.id}`}>
                     <button type="button" className="ad-fin-row" onClick={() => navigate(waitingPath(row))}>
                       <span className="ad-fin-row-main">
-                        <span className="ad-fin-row-title">{row.label}</span>
+                        <Who person={row.person} country={row.country_code} fallback={row.name} />
                         <span className="ad-fin-row-sub">
-                          {row.name} · {market(row.country_code)}
+                          {[row.label, row.plan, method, digits(day(row.at))].filter(Boolean).join(" · ")}
                         </span>
                       </span>
                       <span className="ad-fin-row-side">
@@ -185,18 +278,15 @@ export function FinanceInboxScreen() {
             {summary.approved.length === 0 ? (
               <p className="ad-fin-empty">لا دفعةَ معتمدةً بعد.</p>
             ) : (
-              <ul className="ad-fin-list">
-                {summary.approved.map((row) => (
-                  <Line
-                    key={row.id}
-                    title={`${row.purpose} · ${row.method}`}
-                    sub={`${row.name} · ${market(row.country_code)} · ${digits(day(row.at))}`}
-                    amount={money(row.amount, row.currency)}
-                    chip="معتمدة"
-                    tone="ok"
-                  />
-                ))}
-              </ul>
+              <ul className="ad-fin-list">{requests(summary.approved)}</ul>
+            )}
+          </Section>
+
+          <Section id="fin-rejected" title="آخر الدفعات المرفوضة">
+            {(summary.rejected ?? []).length === 0 ? (
+              <p className="ad-fin-empty">لا دفعةَ مرفوضة.</p>
+            ) : (
+              <ul className="ad-fin-list">{requests(summary.rejected)}</ul>
             )}
           </Section>
 
@@ -210,8 +300,10 @@ export function FinanceInboxScreen() {
                   return (
                     <Line
                       key={row.id}
-                      title="طلب سحب"
-                      sub={`${row.name} · ${market(row.country_code)} · ${digits(day(row.at))}`}
+                      who={<Who person={row.person} country={row.country_code} fallback={row.name} />}
+                      what={["طلب سحب", row.method ? withdrawalMethod(row.method) : null, digits(day(row.at))]
+                        .filter(Boolean)
+                        .join(" · ")}
                       amount={money(row.amount, row.currency)}
                       chip={state.label}
                       tone={state.tone}
@@ -232,8 +324,9 @@ export function FinanceInboxScreen() {
                   return (
                     <Line
                       key={row.id}
-                      title={`${row.plan} · ${methodName(row.method)}`}
-                      sub={`${row.name} · ${market(row.country_code)} · ${digits(day(row.at))}`}
+                      who={<Who person={row.person} country={row.country_code} fallback={row.name} />}
+                      what={[`اشتراك ${row.plan}`, methodName(row.method), digits(day(row.at))].join(" · ")}
+                      off={discountText(row.discount_name, row.discount_amount, row.currency)}
                       amount={money(row.amount, row.currency)}
                       chip={state.label}
                       tone={state.tone}
