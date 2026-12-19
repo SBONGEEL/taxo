@@ -353,3 +353,4 @@ from app.models.driver_online_session import DriverOnlineSession  # noqa: E402,F
 from app.models.demand_hourly import DemandHourly, SupplyHourly  # noqa: E402,F401 — ملخّصُ الطلب الساعيّ (١٩/١٢)
 from app.models.trip_invoice import TripInvoice, TripInvoiceSettings  # noqa: E402,F401 — فاتورةُ الرحلة المفصّلة (١٩/١٢)
 from app.models.city_boundary import CityBoundary  # noqa: E402,F401 — حدودُ المدن للإحصاءات (١٩/١٢)
+from app.models.ride_category_change import RideCategoryChange  # noqa: E402,F401 — سجلُّ الفئات والتسعيرة وتراجعُها (١٩/١٢)

@@ -26,6 +26,7 @@ import {
 import type {
   CategoryAccess,
   CategoryReviewRow,
+  CountryCode,
   RideCategory,
   VehicleBodyType,
   VehicleCategory,
@@ -228,14 +229,54 @@ export function RideCategoriesScreen() {
   );
 }
 
-function CategoryCard({
+/** **إنشاءُ فئةٍ مطفأة** — بابُه هنا وفي «الفئات والتسعيرة» معاً (أمرُ المالك ١٩/١٢)، وكتابتُه واحدة. */
+export function CreateCategory({
+  country,
+  onSaved,
+  onError,
+}: {
+  country: CountryCode;
+  onSaved: (message: string) => void;
+  onError: (caught: unknown) => void;
+}) {
+  return (
+    <CategoryForm
+      initial={EMPTY}
+      fresh
+      onSubmit={async (draft) => {
+        await createRideCategory({
+          country_code: country,
+          key: draft.key.trim(),
+          name: draft.name.trim(),
+          icon: draft.icon,
+          description: draft.description.trim() || null,
+          seats: Number(draft.seats),
+          allowed_body_types: draft.allowed_body_types,
+          allowed_fuels: draft.allowed_fuels,
+          min_year: numberOrNull(draft.min_year),
+          min_seats: numberOrNull(draft.min_seats),
+          ...extrasOf(draft),
+        });
+        onSaved(`أُضيفت «${draft.name.trim()}» مطفأةً — ضع أسعارَها ثمّ أشعِلها`);
+      }}
+      onError={onError}
+    />
+  );
+}
+
+export { ReviewPanel };
+
+/** **تفاصيلُ الفئة وتعديلُها** — وفي «الفئات والتسعيرة» بلا زرِّ إطفاءٍ خاصّ (`hideToggle`): الإطفاءُ هناك بشاشة أثرٍ وتراجع. */
+export function CategoryCard({
   row,
   onSaved,
   onError,
+  hideToggle = false,
 }: {
   row: RideCategory;
   onSaved: (message: string) => void;
   onError: (caught: unknown) => void;
+  hideToggle?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -310,7 +351,7 @@ function CategoryCard({
           </p>
           <AccessPanel category={row} onError={onError} />
           <div className="mt-14 flex flex-wrap gap-8">
-            <Button
+            {hideToggle ? null : <Button
               size="sm"
               variant={row.is_active ? "secondary" : "primary"}
               loading={busy}
@@ -329,7 +370,7 @@ function CategoryCard({
               }}
             >
               {row.is_active ? "إطفاء" : "تشغيل"}
-            </Button>
+            </Button>}
             <Button size="sm" variant="ghost" onClick={() => setEditing((value) => !value)}>
               {editing ? "إغلاق التعديل" : "تعديل"}
             </Button>

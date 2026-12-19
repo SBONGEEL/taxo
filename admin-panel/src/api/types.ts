@@ -1285,6 +1285,105 @@ export interface RideCategory {
   required_document: DocumentType | null;
 }
 
+/** **«الفئات والتسعيرة»** (أمرُ المالك ١٩/١٢) — أسعارُ البطاقة نهاراً وليلاً كما تحفظها الخلفية (نصوصٌ بخاناتها). */
+export interface BoardPrices {
+  rule_id: string;
+  day: Record<string, string | null>;
+  night: Record<string, string | null>;
+  economy_premium_percent: string | null;
+}
+
+/** **صفٌّ في سجلّ الفئة** (`ChangeOut`) — كلُّ تغييرٍ بقيمه قبل وبعد، وهل يُتراجع عنه. */
+export interface CategoryChange {
+  id: string;
+  category_key: string;
+  kind: "prices" | "prices_created" | "edited" | "retired" | "restored" | "vehicles" | "created" | "undo";
+  summary: string;
+  actor_id: string | null;
+  actor_name?: string | null;
+  before: Record<string, unknown>;
+  after: Record<string, unknown>;
+  moved_count: number;
+  undo_of: string | null;
+  undone_at: string | null;
+  created_at: string;
+  undoable: boolean;
+}
+
+export interface BoardCategory {
+  key: string;
+  id: string | null;
+  name: string;
+  icon: string;
+  description: string | null;
+  is_builtin: boolean;
+  is_active: boolean;
+  is_base: boolean;
+  sort_order: number;
+  prices: BoardPrices | null;
+  captains_real: number;
+  captains_test: number;
+  vehicles_real: number;
+  vehicles_test: number;
+  suggest_models: string[];
+  guidance: string | null;
+  last_change: CategoryChange | null;
+}
+
+export interface CategoryBoard {
+  country_code: CountryCode;
+  base_key: string;
+  categories: BoardCategory[];
+  pending_real: number;
+  pending_test: number;
+  can_show_test: boolean;
+}
+
+/** **أثرُ الإطفاء قبل تأكيده** — كم كابتناً ومركبةً ينتقل، وإلى أين، والسعرُ قبل وبعد. */
+export interface RetireImpact {
+  action: "retire";
+  category_key: string;
+  name: string;
+  move_to: string | null;
+  move_to_name: string | null;
+  moves_vehicles: boolean;
+  captains_real: number;
+  captains_test: number;
+  vehicles_real: number;
+  vehicles_test: number;
+  price_before: BoardPrices | null;
+  price_after: BoardPrices | null;
+  choices: string[];
+}
+
+/** **أثرُ التراجع قبل تأكيده** — ما يعود من مركباتٍ وأسعارٍ وظهور. */
+export interface UndoImpact {
+  action: "undo";
+  change: CategoryChange;
+  name: string;
+  vehicles_back_real: number;
+  vehicles_back_test: number;
+  vehicles_skipped: number;
+  back_to: string | null;
+  price_now: BoardPrices | null;
+  prices_back: Record<string, unknown> | null;
+  visibility_back: boolean | null;
+  needs_prices: boolean | null;
+}
+
+/** **مجموعةٌ تنتظر قرار الفئة** — طرازٌ وسنةٌ بعددهما. */
+export interface PendingGroup {
+  make: string;
+  model: string;
+  year: number;
+  count: number;
+  test: number;
+  category: string | null;
+  suggested: string | null;
+  reason: string;
+  year_check: boolean;
+}
+
 /** **الفئةُ المقترحةُ لمركبة** (`CategorySuggestionOut`، §٩١-ب/٥) — `null` حين لا إرشادَ مكتوب. */
 export interface CategorySuggestion {
   suggested: VehicleCategory | null;

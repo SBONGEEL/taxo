@@ -24,6 +24,7 @@ import type {
   RiderPlan,
   PriceExperiment,
   DriverGoal, FacebookPost, FacebookPostRequest, FacebookReport, SiteStatsReport } from "@/api/types";
+import type { CategoryBoard, CategoryChange, PendingGroup, RetireImpact, UndoImpact } from "@/api/types";
 import type { AcceptAllResult, DocumentSettings, DocumentSettingsInput, DriverExceptional, ExpiringDocumentRow } from "@/api/types";
 import type { EmergencyRow, SupportContacts } from "@/api/types";
 import type { DriverQuality, QualitySetting } from "@/api/types";
@@ -2636,6 +2637,41 @@ export const updateRideCategory = (
     required_document: DocumentType | null;
   }>,
 ) => api.patch<RideCategory>(`/admin/settings/ride-categories/${id}`, payload);
+
+// ------------------------------------------------------------ «الفئات والتسعيرة» (أمرُ المالك ١٩/١٢)
+
+export const getCategoryBoard = (country: CountryCode) =>
+  api.get<CategoryBoard>("/admin/category-board", { query: { country_code: country } });
+
+export const getCategoryLog = (country: CountryCode, key: string) =>
+  api.get<CategoryChange[]>(`/admin/category-board/${country}/${encodeURIComponent(key)}/log`);
+
+export const getRetireImpact = (country: CountryCode, key: string, moveTo?: string | null) =>
+  api.get<RetireImpact>(`/admin/category-board/${country}/${encodeURIComponent(key)}/retire-impact`, {
+    query: moveTo ? { move_to: moveTo } : {},
+  });
+
+export const retireCategory = (country: CountryCode, key: string, moveTo: string | null) =>
+  api.post<CategoryChange>(`/admin/category-board/${country}/${encodeURIComponent(key)}/retire`, { move_to: moveTo });
+
+export const restoreCategory = (country: CountryCode, key: string) =>
+  api.post<CategoryChange>(`/admin/category-board/${country}/${encodeURIComponent(key)}/restore`, {});
+
+export const getUndoImpact = (changeId: string) =>
+  api.get<UndoImpact>(`/admin/category-board/changes/${changeId}/undo-impact`);
+
+export const undoCategoryChange = (changeId: string) =>
+  api.post<CategoryChange>(`/admin/category-board/changes/${changeId}/undo`, {});
+
+export const listPendingGroups = (country: CountryCode, includeTest: boolean) =>
+  api.get<PendingGroup[]>(`/admin/category-board/${country}/pending`, {
+    query: includeTest ? { include_test: "true" } : {},
+  });
+
+export const decidePendingGroup = (
+  country: CountryCode,
+  payload: { make: string; model: string; year: number; category: string; include_test: boolean },
+) => api.post<CategoryChange>(`/admin/category-board/${country}/pending/decide`, payload);
 
 export const listCategoryAccess = (id: string) =>
   api.get<CategoryAccess[]>(`/admin/settings/ride-categories/${id}/access`);

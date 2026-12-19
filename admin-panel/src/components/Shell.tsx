@@ -162,11 +162,11 @@ export const GROUPS: NavGroup[] = [
       { label: "حدود المدن", icon: "map", to: "/city-boundaries", adminOnly: true },
       { label: "سجل الرحلات", icon: "route", to: "/rides" },
       { label: "دقّة وقت الوصول", icon: "timer", to: "/eta-accuracy" },
-      { label: "التسعيرة", icon: "sell", to: "/pricing", hub: "pricing" },
+      // **«الفئات والتسعيرة» بندٌ واحد** (أمرُ المالك ١٩/١٢) — بدل «التسعيرة» و«فئات الرحلة»
+      { label: "الفئات والتسعيرة", icon: "sell", to: "/categories-pricing", hub: "pricing" },
       { label: "مناطق التسعير", icon: "pin_drop", to: "/pricing-zones", hub: "pricing" },
       // **ليليّ · ذروة · طقس · جداولُ المدن** (أمرُ ٠٨/١٢ الرابع — SPEC §١٤٥): مطفأةٌ حتى يضبطها المالك
       { label: "التسعير الإضافيّ والمدن", icon: "price_change", to: "/pricing/surcharges", hub: "pricing" },
-      { label: "فئات الرحلة", icon: "directions_car", to: "/ride-categories" },
       // **تفضيلاتُ الرحلة** (أمرُ المالك ١٣/١٢، SPEC §١٦٦) — بلا كلام، مكيّف… لا تغيّر السعر
       { label: "تفضيلات الرحلة", icon: "tune", to: "/trip-preferences" },
       { label: "تقريب الأسعار وعرضها", icon: "price_change", to: "/fare-rounding", hub: "pricing" },

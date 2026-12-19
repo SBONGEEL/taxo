@@ -77,6 +77,7 @@ from app.routers import (
     admin_app,
     admin_launch_gift,
     admin_categories,
+    admin_category_board,
     trip_preferences,
     rider_packages,
     admin_accounts,
@@ -194,6 +195,8 @@ api_router.include_router(admin_errors.router)
 api_router.include_router(admin_settings.router)
 # **فئاتُ الرحلة** (SPEC §٦٧) — صفحتُها في اللوحة وصفاتُ المركبة
 api_router.include_router(admin_categories.router)
+# **«الفئات والتسعيرة»** (أمرُ المالك ١٩/١٢) — اللوحةُ والأثرُ والإطفاءُ والتراجعُ والسجلّ
+api_router.include_router(admin_category_board.router)
 api_router.include_router(trip_preferences.router)
 # **باقاتُ الركّاب والحسابات** (SPEC §١٦٧)
 api_router.include_router(rider_packages.router)

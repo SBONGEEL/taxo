@@ -33,7 +33,7 @@ from app.schemas.category import (
     VehicleCategoryIn,
 )
 from app.schemas.driver import VehicleOut
-from app.services import audit, categories, documents
+from app.services import audit, categories, category_board, documents
 from app.services import drivers as drivers_service
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -76,6 +76,10 @@ async def create_category(payload: RideCategoryCreate, admin: SettingsWriter, se
         session, actor=admin, action=AuditAction.CREATE, entity_type="ride_category", entity_id=row.id,
         details={key: (value.value if hasattr(value, "value") else value) for key, value in data.items()},
     )
+    await category_board.record(
+        session, country=row.country_code, key=row.key, kind="created", actor=admin,
+        summary=f"إنشاءُ «{row.name}» (مطفأة)", after={"name": row.name, "is_active": False},
+    )
     await session.commit()
     await session.refresh(row)
     return RideCategoryOut.model_validate(row)
@@ -96,6 +100,7 @@ async def update_category(
             session, actor=admin, action=AuditAction.UPDATE, entity_type="ride_category", entity_id=row.id,
             details={"country_code": row.country_code.value, "key": row.key}, changes=changed,
         )
+        await category_board.record_category_edit(session, row=row, changed=changed, actor=admin)
     await session.commit()
     await session.refresh(row)
     return RideCategoryOut.model_validate(row)

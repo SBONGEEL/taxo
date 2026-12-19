@@ -41,7 +41,7 @@ from app.schemas.storefront import (
     ServiceTileIn,
     ServiceTilePatch,
 )
-from app.services import categories, storefront
+from app.services import categories, category_board, storefront
 from app.schemas.settings import (
     DispatchSettingOut,
     DispatchSettingUpdate,
@@ -174,6 +174,12 @@ async def create_pricing_rule(
             "vehicle_category": str(payload.vehicle_category),
         },
     )
+    # **القيمُ كما حفظتها القاعدة** (خاناتُ العملة والافتراضيّاتُ من الخادم) — لا كما أُرسلت
+    await session.refresh(rule)
+    await category_board.record(
+        session, country=payload.country_code, key=str(payload.vehicle_category), kind="prices_created", actor=admin,
+        summary="أوّلُ أسعارٍ للفئة", after={field: getattr(rule, field) for field in category_board.PRICE_FIELDS},
+    )
     await _commit(session, rule)
     return PricingRuleOut.model_validate(rule)
 
@@ -209,6 +215,8 @@ async def update_pricing_rule(
         entity_id=rule.id,
         changes=changed,
     )
+    # **سجلُّ الفئة وتراجعُه** (أمرُ المالك ١٩/١٢ «الفئات والتسعيرة»): كلُّ تعديل أسعارٍ يُكتب بقيمه قبل وبعد
+    await category_board.record_prices(session, rule=rule, changed=changed, actor=admin)
     await _commit(session, rule)
     return PricingRuleOut.model_validate(rule)
 

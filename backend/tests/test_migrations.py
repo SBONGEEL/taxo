@@ -855,6 +855,49 @@ async def test_0254_retires_jordan_economy_moves_only_jordan_vehicles_and_round_
     assert jordan["driver_id"] and libya["driver_id"]
 
 
+async def test_0255_logs_what_0254_moved_adds_only_and_round_trips(client, session_factory) -> None:
+    """**`0255`** (أمرُ المالك ١٩/١٢ «الفئات والتسعيرة»): جدولُ السجلّ، **وصفٌّ واحدٌ يكتب إطفاءَ «اقتصادي» الأردنيّة ومركباتِها المنقولة**
+    (ليُتراجع عنه من الصفحة) — ولا صفَّ مركبةٍ ولا فئةٍ يتغيّر. **ونزولُها يحذف الجدولَ وحدَه** — مقيسٌ قبلها لا مقروء."""
+    from tests.helpers import approved_driver
+
+    config = alembic_config()
+    jordan = await approved_driver(client, session_factory, plate_number="AMM-7301")
+    state = "SELECT plate_number, category, previous_category FROM vehicles WHERE plate_number = 'AMM-7301'"
+    try:
+        await asyncio.to_thread(command.downgrade, config, "0254")
+        await engine.dispose()
+        async with engine.begin() as conn:
+            await conn.execute(text(
+                "UPDATE vehicles SET category = 'comfort', previous_category = 'economy', category_moved_at = now() "
+                "WHERE plate_number = 'AMM-7301'"
+            ))
+            before = tuple((await conn.execute(text(state))).one())
+        await engine.dispose()
+        await asyncio.to_thread(command.upgrade, config, "0255")
+        await engine.dispose()
+        async with engine.begin() as conn:
+            logged = (await conn.execute(text(
+                "SELECT country_code::text, category_key, kind, jsonb_array_length(moved), moved->0->>'to' FROM ride_category_changes"
+            ))).all()
+            after = tuple((await conn.execute(text(state))).one())
+        assert [tuple(row) for row in logged] == [("JO", "economy", "retired", 1, "comfort")]
+        assert after == before
+
+        await asyncio.to_thread(command.downgrade, config, "0254")
+        await engine.dispose()
+        async with engine.begin() as conn:
+            table = await conn.scalar(text("SELECT to_regclass('ride_category_changes') IS NOT NULL"))
+            kept = tuple((await conn.execute(text(state))).one())
+        assert table is False and kept == before
+    finally:
+        await asyncio.to_thread(command.upgrade, config, "head")
+        await engine.dispose()
+        async with engine.begin() as conn:
+            await conn.execute(text("DELETE FROM ride_category_changes"))
+        await engine.dispose()
+    assert jordan["driver_id"]
+
+
 async def test_0194_freemius_method_and_switch_round_trip() -> None:
     """**`0194` تضيف طريقةَ Freemius للأردن (اشتراكٌ وحدَه، رسمُها على TAXO) ومفتاحَها مطفأً، ونزولُها يُطفئ ولا يحذف** — مقيسٌ قبلها
     لا مقروء. **ولا جدولَ مالٍ هنا.**"""

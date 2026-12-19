@@ -152,6 +152,12 @@ def test_every_multi_door_computed_payload_is_classified() -> None:
 
 #: التصنيفُ بعلّته — والعلّةُ نصٌّ يُقرأ لا مجرّد وجودٍ في قائمة.
 CLASSIFIED: dict[str, str] = {
+    # ✅ بانٍ واحد — «الفئات والتسعيرة» (أمرُ المالك ١٩/١٢)
+    "ChangeOut": (
+        "بانٍ واحد: `services.category_board._change_out` يبني كلَّ صفِّ سجلٍّ لأبوابه الخمسة (السجلّ، والإطفاء، والإشعال، والتراجع، "
+        "والقرارُ الجماعيّ) — و`actor_id` و`undo_of` و`undone_at` أعمدةٌ مخزَّنةٌ فارغُها «لم يحدث»، و`actor_name` يُملأ في السجلّ وحدَه "
+        "لأنّ أبوابَ الكتابة تردّ تغييرَ من كتب الآن."
+    ),
     # ✅ بانٍ واحد — نقاطُ الهدايا (أمرُ المالك ١٦/١٢ السادس)
     "app__schemas__gift_points__SettingsOut": (
         "بانٍ واحد: `routers.admin_gift_points._settings_out` يخدم بابَي القراءة والحفظ، ويقرأ الصفَّ بعد الكتابة — **و`points_per_unit` عمودٌ "

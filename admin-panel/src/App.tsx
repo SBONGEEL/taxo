@@ -291,12 +291,9 @@ const SubscriptionsScreen = lazy(() =>
 const AmbassadorsScreen = lazy(() =>
   import("@/screens/Ambassadors").then((m) => ({ default: m.AmbassadorsScreen })),
 );
-const PricingScreen = lazy(() =>
-  import("@/screens/Pricing").then((m) => ({ default: m.PricingScreen })),
-);
-// **فئاتُ الرحلة** (A40، SPEC §٦٧)
-const RideCategoriesScreen = lazy(() =>
-  import("@/screens/RideCategories").then((m) => ({ default: m.RideCategoriesScreen })),
+// **«الفئات والتسعيرة»** (أمرُ المالك ١٩/١٢) — بدل «التسعيرة» (SPEC §4) و«فئات الرحلة» (A40، §٦٧)
+const CategoriesPricingScreen = lazy(() =>
+  import("@/screens/CategoriesPricing").then((m) => ({ default: m.CategoriesPricingScreen })),
 );
 // **تفضيلاتُ الرحلة** (SPEC §١٦٦)
 const TripPreferencesScreen = lazy(() =>
@@ -1292,22 +1289,17 @@ export default function App() {
                       </Guarded>
                     }
                   />
+                  {/* **«الفئات والتسعيرة» صفحةٌ واحدة** (أمرُ المالك ١٩/١٢) — والرابطان القديمان يحوّلان إليها */}
                   <Route
-                    path="/pricing"
+                    path="/categories-pricing"
                     element={
                       <Guarded>
-                        <PricingScreen />
+                        <CategoriesPricingScreen />
                       </Guarded>
                     }
                   />
-                  <Route
-                    path="/ride-categories"
-                    element={
-                      <Guarded>
-                        <RideCategoriesScreen />
-                      </Guarded>
-                    }
-                  />
+                  <Route path="/pricing" element={<Navigate to="/categories-pricing" replace />} />
+                  <Route path="/ride-categories" element={<Navigate to="/categories-pricing" replace />} />
                   <Route
                     path="/trip-preferences"
                     element={

@@ -46,7 +46,7 @@ const ROLE_LABEL: Record<string, string> = { rider: "راكب", driver: "كاب�
 
 /** **اختصاراتُ كلِّ دولة** — تنقل مبدّلَ الدولة إليها ثمّ تفتح الصفحة (لوحةُ «الدول»: الأسعار · الخدمات · طرق الدفع · السياسات · المالية). */
 const SHORTCUTS: Array<{ label: string; to: string }> = [
-  { label: "الأسعار", to: "/pricing" },
+  { label: "الأسعار", to: "/categories-pricing" },
   { label: "الخدمات", to: "/settings" },
   { label: "طرق الدفع", to: "/payment-system" },
   { label: "السياسات", to: "/policies" },

@@ -390,7 +390,7 @@ export function PricingScreen() {
 }
 
 /** **خاناتُ عرض المبالغ** (SPEC §٧٣-ج/٧) — لكلِّ دولة، **للعرض وحدَه**. والحدُّ الأدنى خاناتُ العملة كما تنشرها الخلفية. */
-function DisplayDecimalsCard({ country, canEdit }: { country: CountryCode; canEdit: boolean }) {
+export function DisplayDecimalsCard({ country, canEdit }: { country: CountryCode; canEdit: boolean }) {
   const [state, setState] = useState<DisplayDecimals | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -473,7 +473,14 @@ function DisplayDecimalsCard({ country, canEdit }: { country: CountryCode; canEd
   );
 }
 
-function CategoryCard({
+/** **سطرُ «قبل ⇐ بعد»** في شاشة التأكيد — «الفئات والتسعيرة» تعرضه قبل كلِّ حفظ (أمرُ المالك ١٩/١٢). */
+export interface PriceDiff {
+  label: string;
+  before: string;
+  after: string;
+}
+
+export function CategoryCard({
   country,
   category,
   rule,
@@ -481,6 +488,10 @@ function CategoryCard({
   frozen,
   onDone,
   onError,
+  label,
+  premiumAllowed = true,
+  allowDelete = true,
+  confirm,
 }: {
   country: CountryCode;
   category: VehicleCategory;
@@ -491,7 +502,16 @@ function CategoryCard({
   frozen: boolean;
   onDone: (message: string) => void;
   onError: (caught: unknown) => void;
+  /** اسمُ الفئة كما تكتبه الخلفية — وإلا فجدولُ هذه الشاشة */
+  label?: string;
+  /** **«أغلى من الاقتصادي بنسبة ٪»** لا يُعرض حيث «اقتصادي» مطفأة (الأردن ١٩/١٢) — فلا تُضبط فئةٌ على أرقام فئةٍ لا تُطلب */
+  premiumAllowed?: boolean;
+  /** **«الفئات والتسعيرة» لا تحذف**: الإطفاءُ إخفاءٌ يُتراجع عنه، والحذفُ لا يُتراجع عنه */
+  allowDelete?: boolean;
+  /** **شاشةُ التأكيد قبل الحفظ** — تُعطى ما سيتغيّر قبل ⇐ بعد، وترجع «نعم» أو «لا» */
+  confirm?: (rows: PriceDiff[]) => Promise<boolean>;
 }) {
+  const title = label ?? CATEGORY_LABEL[category] ?? category;
   // **السببان مفصولان عمداً**: غيابُ الصلاحية يُخفي الأزرار (اصطلاحُ اللوحة
   // مع `support`)، **والتجميدُ يُعطّلها ولا يُخفيها** — فزرٌّ يختفي يُقرأ
   // عطباً في اللوحة، وهي قاعدةٌ مكتوبةٌ في `GuardBanner` وكانت هذه الشاشةُ
@@ -501,7 +521,7 @@ function CategoryCard({
   const [night, setNight] = useState<Record<NightKey, string>>(NIGHT_EMPTY);
   // **«المريحة أغلى من الاقتصادي بنسبة ٪»** (ترحيلة ٠٢٣١) — على غير الاقتصاديّ وحدَه؛ الفارغُ = الفئةُ بأرقامها
   const [premium, setPremium] = useState("");
-  const derived = category !== "economy";
+  const derived = category !== "economy" && premiumAllowed;
   const [busy, setBusy] = useState(false);
 
   // الصفُّ يصل بعد الحفظ أو بعد تبديل الدولة، فتُعاد القيم إليه
@@ -604,7 +624,47 @@ function CategoryCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftKey, country, category, filled]);
 
+  /** **ما سيتغيّر فعلاً** — يُقارن بالمحفوظ رقماً لا نصّاً («1» و«1.000» قيمةٌ واحدة) */
+  function diffs(): PriceDiff[] {
+    const next: Record<string, string | number | null> = {
+      ...payload(),
+      ...nightPayload(),
+      ...(derived ? { economy_premium_percent: premium.trim() === "" ? null : premium.trim() } : {}),
+    };
+    const names: Record<string, string> = Object.fromEntries(
+      [...FIELDS, ...STOP_FIELDS, ...PAUSE_FIELDS, ...NIGHT_FIELDS].map(({ key, label: name }) => [key, name]),
+    );
+    names.night_start = "يبدأ الليل";
+    names.night_end = "ينتهي الليل";
+    names.economy_premium_percent = "أغلى من الاقتصادي ٪";
+    const shown = (value: unknown) => (value === null || value === undefined || value === "" ? "—" : String(value));
+    const same = (a: unknown, b: unknown) => {
+      if ((a ?? "") === "" && (b ?? "") === "") return true;
+      const x = Number(a);
+      const y = Number(b);
+      return Number.isFinite(x) && Number.isFinite(y) && String(a).indexOf(":") < 0 ? x === y : shown(a) === shown(b);
+    };
+    const saved = rule as unknown as Record<string, unknown> | undefined;
+    return Object.entries(next)
+      .filter(([key, value]) => {
+        const before = key === "night_start" || key === "night_end" ? hhmm(saved?.[key] as string | null) : saved?.[key];
+        return !same(before, value);
+      })
+      .map(([key, value]) => {
+        const before = key === "night_start" || key === "night_end" ? hhmm(saved?.[key] as string | null) : saved?.[key];
+        return { label: names[key] ?? key, before: shown(before), after: shown(value) };
+      });
+  }
+
   async function save() {
+    if (confirm) {
+      const rows = rule ? diffs() : [{ label: "أوّلُ أسعارٍ لهذه الفئة", before: "—", after: `${values.base_fare} · ${values.price_per_km}/كم` }];
+      if (rows.length === 0) {
+        onDone("لا تغييرَ لحفظه");
+        return;
+      }
+      if (!(await confirm(rows))) return;
+    }
     setBusy(true);
     try {
       if (rule) {
@@ -613,14 +673,14 @@ function CategoryCard({
           ...nightPayload(),
           ...(derived ? { economy_premium_percent: premium.trim() === "" ? null : premium.trim() } : {}),
         });
-        onDone(`حُفظت تسعيرة ${CATEGORY_LABEL[category]}`);
+        onDone(`حُفظت تسعيرة ${title}`);
       } else {
         await createPricing({
           country_code: country,
           vehicle_category: category,
           ...payload(),
         });
-        onDone(`ضُبطت تسعيرة ${CATEGORY_LABEL[category]}`);
+        onDone(`ضُبطت تسعيرة ${title}`);
       }
     } catch (caught) {
       onError(caught);
@@ -654,7 +714,7 @@ function CategoryCard({
       <div className="mb-14 flex items-start gap-12">
         <div className="flex-1">
           <h2 className="text-16 font-bold text-ink">
-            {CATEGORY_LABEL[category]}
+            {title}
           </h2>
           <p className="mt-3 text-11.5 leading-note text-muted">
             {rule
@@ -673,7 +733,7 @@ function CategoryCard({
         <div className="mb-16 rounded-12 border border-line bg-surface-2 p-12">
           <Field
             name="economy_premium_percent"
-            label={`${CATEGORY_LABEL[category]} أغلى من الاقتصادي بنسبة ٪`}
+            label={`${title} أغلى من الاقتصادي بنسبة ٪`}
             inputMode="decimal"
             dir="ltr"
             placeholder="فارغ = بأرقامها أدناه"
@@ -774,7 +834,7 @@ function CategoryCard({
           >
             حفظ التغييرات
           </Button>
-          {rule ? (
+          {rule && allowDelete ? (
             <Button
               size="md"
               variant="ghost"
