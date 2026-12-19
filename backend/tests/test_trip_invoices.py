@@ -123,8 +123,11 @@ async def test_a_rider_and_a_captain_each_get_their_copy_with_the_real_numbers(
     # **اللوحة**: القائمةُ والتصدير
     listed = await client.get("/admin/trip-invoices?country_code=JO", headers=admin_headers)
     assert listed.status_code == 200 and listed.json()[0]["number"] == mine.json()["number"]
-    today = date.today().isoformat()
-    exported = await client.get(f"/admin/trip-invoices/export?country_code=JO&from={today}&to={today}", headers=admin_headers)
+    # **الفترةُ بتاريخ الدولة لا بساعة الخادم** (سقط CI ‏50548897775 الساعة 22:44Z — منتصفُ الليل في عمّان): `_window` يحسب يومَ
+    # الفاتورة بتوقيت الأردن، و`date.today()` بتوقيت UTC؛ فبين 22:00Z و24:00Z تقع الفاتورةُ في الغد. من الأمس إلى الغد يسع الحالين
+    since = (date.today() - timedelta(days=1)).isoformat()
+    until = (date.today() + timedelta(days=1)).isoformat()
+    exported = await client.get(f"/admin/trip-invoices/export?country_code=JO&from={since}&to={until}", headers=admin_headers)
     assert exported.status_code == 200, exported.text
     names = zipfile.ZipFile(io.BytesIO(exported.content)).namelist()
     assert f"{mine.json()['number']}.pdf" in names and any(name.endswith(".xlsx") for name in names)
