@@ -75,6 +75,7 @@ const SETTING_FIELDS: { key: keyof GiftPointsSettingsIn; label: string; decimal?
   { key: "captain_points_per_ride", label: "نقاطُ الكابتن لكلِّ رحلة" },
   { key: "referral_points", label: "نقاطُ دعوة صديق" },
   { key: "package_points", label: "نقاطُ شراء باقةٍ أو اشتراك" },
+  { key: "welcome_points", label: "نقاطُ فتح الحساب (بعد أوّل رحلةٍ مدفوعة)" },
   { key: "hold_days", label: "أيّامُ الحجز قبل الاستعمال" },
   { key: "daily_points_cap", label: "سقفُ النقاط اليوميّ" },
   { key: "same_pair_daily_cap", label: "رحلاتٌ تُحسب يوميّاً بين الشخصين نفسَيهما" },
@@ -230,6 +231,7 @@ function SettingsCard({ settings, isAdmin, onError, onSaved }: { settings: GiftP
       monthly_card_cap: num("monthly_card_cap"),
       inactivity_months: num("inactivity_months"),
       warning_days: num("warning_days"),
+      welcome_points: num("welcome_points"),
     })
       .then(onSaved)
       .catch((caught: Error) => onError(caught.message))

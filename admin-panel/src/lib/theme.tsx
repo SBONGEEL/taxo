@@ -11,11 +11,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useState,
 } from "react";
 import type { ReactNode } from "react";
+import { syncSystemBars } from "@/lib/system-bars";
 
 type ThemeChoice = "dark" | "light";
 
@@ -53,6 +55,24 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       .querySelector('meta[name="theme-color"]')
       // **لونُ شريط النظام لونُ الصفحة** — الإسفلتُ والحجرُ من رموز TAXO 2.0 (`--t2-bg`)، لا لوحةُ `DESIGN.md` القديمة
       ?.setAttribute("content", dark ? "#191b20" : "#f4f1ea");
+    // **وأيقوناتُ شريط الهاتف تتبع المظهر** (أمرُ المالك ٢٠/١٢): داكنةٌ في الفاتح وفاتحةٌ في الداكن
+    syncSystemBars(dark);
+  }, [dark]);
+
+  // **ويُعاد عند العودة إلى التطبيق وعند تبدّل وضع الهاتف** — النظامُ قد يعيد ضبطَ الإقلاع والمظهرُ لم يتغيّر (وبعد لحظةٍ أيضاً)
+  useEffect(() => {
+    const again = () => {
+      if (document.visibilityState !== "visible") return;
+      syncSystemBars(dark);
+      window.setTimeout(() => syncSystemBars(dark), 400);
+    };
+    const query = window.matchMedia?.("(prefers-color-scheme: dark)");
+    document.addEventListener("visibilitychange", again);
+    query?.addEventListener("change", again);
+    return () => {
+      document.removeEventListener("visibilitychange", again);
+      query?.removeEventListener("change", again);
+    };
   }, [dark]);
 
   const setChoice = useCallback((next: ThemeChoice) => {

@@ -57,6 +57,24 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     syncSystemBars(dark);
   }, [dark]);
 
+  // **ويُعاد عند العودة إلى التطبيق وعند تبدّل وضع الهاتف** (أمرُ المالك ٢٠/١٢): أندرويد يعيد لونَ أيقونات الشريط إلى وضع **الهاتف**
+  // حين يتبدّل ليلُه ونهارُه أو يعود التطبيقُ من الخلفيّة — ومظهرُ التطبيق المختارُ لم يتغيّر فلا يجري الأثرُ أعلاه، فتبقى أيقوناتٌ
+  // بيضاءُ على أرضٍ فاتحة. فيُبلَغ المظهرُ ثانيةً عندهما (وبعد لحظةٍ أيضاً: النظامُ قد يرسم بعد الحدث)
+  useEffect(() => {
+    const again = () => {
+      if (document.visibilityState !== "visible") return;
+      syncSystemBars(dark);
+      window.setTimeout(() => syncSystemBars(dark), 400);
+    };
+    const query = window.matchMedia?.("(prefers-color-scheme: dark)");
+    document.addEventListener("visibilitychange", again);
+    query?.addEventListener("change", again);
+    return () => {
+      document.removeEventListener("visibilitychange", again);
+      query?.removeEventListener("change", again);
+    };
+  }, [dark]);
+
   const setChoice = useCallback((next: ThemeChoice) => {
     localStorage.setItem(KEY, next);
     setStoredChoice(next);

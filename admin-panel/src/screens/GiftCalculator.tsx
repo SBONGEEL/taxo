@@ -13,21 +13,23 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { ApiError } from "@/api/client";
-import { getGiftPointsReport, getGiftPointsSettings, listCommission, listGiftProducts, listPlans } from "@/api/endpoints";
-import type { CommissionSetting, GiftPointsReport, GiftPointsSettings, GiftProduct, SubscriptionPlan } from "@/api/types";
+import { getGiftPointsHistory, getGiftPointsReport, getGiftPointsSettings, listCommission, listGiftProducts, listPlans } from "@/api/endpoints";
+import type {
+  CommissionSetting, GiftPointsReport, GiftPointsSettings, GiftPointsSettingsHistory, GiftProduct, SubscriptionPlan,
+} from "@/api/types";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { useCountry } from "@/lib/country";
-import { currencyLabel, currencyOf } from "@/lib/format";
+import { currencyLabel, currencyOf, moment as when } from "@/lib/format";
 import { useActsAsOwner } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
 
 /** **الأرقامُ التي تُغيَّر** — مفتاحٌ واحدٌ لكلِّ صفٍّ في العمودين */
 type GiftCalcKey =
   | "riders" | "captains" | "fare" | "commission" | "rides_per_rider" | "subscribed" | "sub_price" | "packages_income"
-  | "referrals" | "prev_income" | "rider_pts" | "captain_pts" | "referral_pts" | "package_pts" | "daily_cap"
-  | "fund_percent" | "rider_share" | "launch_budget" | "points_per_unit";
+  | "referrals" | "new_accounts" | "prev_income" | "rider_pts" | "captain_pts" | "referral_pts" | "package_pts" | "welcome_pts"
+  | "daily_cap" | "fund_percent" | "rider_share" | "launch_budget" | "points_per_unit";
 type Values = Record<GiftCalcKey, string>;
 
 const ROWS: { key: GiftCalcKey; label: string; money?: boolean; group: string }[] = [
@@ -40,6 +42,7 @@ const ROWS: { key: GiftCalcKey; label: string; money?: boolean; group: string }[
   { key: "sub_price", label: "سعر الاشتراك الشهريّ", money: true, group: "النشاط (أمثلةٌ تُغيَّر)" },
   { key: "packages_income", label: "دخل باقات الركاب", money: true, group: "النشاط (أمثلةٌ تُغيَّر)" },
   { key: "referrals", label: "إحالاتٌ ناجحة في الشهر", group: "النشاط (أمثلةٌ تُغيَّر)" },
+  { key: "new_accounts", label: "حساباتٌ جديدةٌ أكملت أوّلَ رحلة", group: "النشاط (أمثلةٌ تُغيَّر)" },
   { key: "prev_income", label: "دخل الشهر السابق", money: true, group: "الصندوق" },
   { key: "fund_percent", label: "نسبة الصندوق ٪", group: "الصندوق" },
   { key: "rider_share", label: "حصة الركاب ٪", group: "الصندوق" },
@@ -48,14 +51,15 @@ const ROWS: { key: GiftCalcKey; label: string; money?: boolean; group: string }[
   { key: "captain_pts", label: "نقاط الكابتن لكل رحلة", group: "النقاط" },
   { key: "referral_pts", label: "نقاط دعوة صديق", group: "النقاط" },
   { key: "package_pts", label: "نقاط باقةٍ أو اشتراك", group: "النقاط" },
+  { key: "welcome_pts", label: "نقاط فتح الحساب", group: "النقاط" },
   { key: "daily_cap", label: "السقف اليوميّ للنقاط", group: "النقاط" },
   { key: "points_per_unit", label: "نقاط لكل وحدة عملة (البطاقات)", group: "النقاط" },
 ];
 
 /** **أمثلةُ النشاط** — لا تُقرأ من القاعدة (الحاسبةُ خفيفةٌ بلا استعلامٍ جديد)؛ يغيّرها المالكُ في العمودين. والأجرةُ مثالٌ بعملة الدولة،
  *  وسعرُ الاشتراك من خطّتها الشهريّة الحيّة */
-const ACTIVITY: Pick<Values, "riders" | "captains" | "rides_per_rider" | "subscribed" | "packages_income" | "referrals"> = {
-  riders: "800", captains: "120", rides_per_rider: "8", subscribed: "60", packages_income: "0", referrals: "40",
+const ACTIVITY: Pick<Values, "riders" | "captains" | "rides_per_rider" | "subscribed" | "packages_income" | "referrals" | "new_accounts"> = {
+  riders: "800", captains: "120", rides_per_rider: "8", subscribed: "60", packages_income: "0", referrals: "40", new_accounts: "100",
 };
 const EXAMPLE_FARE: Record<string, string> = { JO: "2.500", LY: "10.000", DZ: "400.000" };
 
@@ -95,6 +99,7 @@ function seed(
     captain_pts: String(settings.captain_points_per_ride),
     referral_pts: String(settings.referral_points),
     package_pts: String(settings.package_points),
+    welcome_pts: String(settings.welcome_points ?? 0),
     daily_cap: String(settings.daily_points_cap),
     points_per_unit: settings.points_per_unit === null ? "" : String(settings.points_per_unit),
   };
@@ -114,7 +119,8 @@ function compute(v: Values, prizes: Prize[], launchMonth: boolean) {
   const captainRides = num(v.captains) > 0 ? rides / num(v.captains) : 0;
   const perCaptain = Math.min(captainRides * num(v.captain_pts), monthCap);
   const points =
-    perRider * num(v.riders) + perCaptain * num(v.captains) + num(v.referrals) * num(v.referral_pts) + num(v.subscribed) * num(v.package_pts);
+    perRider * num(v.riders) + perCaptain * num(v.captains) + num(v.referrals) * num(v.referral_pts) + num(v.subscribed) * num(v.package_pts) +
+    num(v.new_accounts) * num(v.welcome_pts);
   // **قيمةُ النقاط بأعلى كلفةٍ للنقطة بين الهدايا** — أسوأُ حالٍ للصندوق؛ وبلا هدايا فبسعر البطاقات
   const rates = prizes.filter((p) => num(p.points) > 0 && num(p.cost) > 0).map((p) => num(p.cost) / num(p.points));
   const cardRate = num(v.points_per_unit) > 0 ? 1 / num(v.points_per_unit) : 0;
@@ -144,7 +150,32 @@ export function GiftCalculatorScreen() {
   const [report, setReport] = useState<GiftPointsReport | null>(null);
   const [launchMonth, setLaunchMonth] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // **المقارنةُ بحالٍ سابقة** (أمرُ المالك ٢٠/١٢): ما كانت عليه الإعداداتُ قبل كلِّ تعديل، تُحمَّل في العمود الثاني بدل «المقترح»
+  const [history, setHistory] = useState<GiftPointsSettingsHistory[]>([]);
+  const [compareAt, setCompareAt] = useState("");
+  const [ctx, setCtx] = useState<{
+    settings: GiftPointsSettings; report: GiftPointsReport | null; plans: SubscriptionPlan[]; commissions: CommissionSetting[]; products: GiftProduct[];
+  } | null>(null);
   const currency = currencyLabel(currencyOf(country));
+  const prizesFor = (products: GiftProduct[], perUnit: number | null) =>
+    products
+      .filter((p) => p.status !== "stopped")
+      .map((p) => prizeOf(p, perUnit))
+      .filter((p): p is Prize => p !== null);
+  const compareWith = (changedAt: string) => {
+    setCompareAt(changedAt);
+    if (!ctx || base === null) return;
+    const earlier = history.find((row) => row.changed_at === changedAt);
+    if (!earlier) {
+      setNext(base);
+      setNextPrizes(basePrizes);
+      return;
+    }
+    const settings = { ...ctx.settings, ...earlier.values };
+    setNext(seed(settings, ctx.report, ctx.plans, ctx.commissions));
+    setNextPrizes(prizesFor(ctx.products, settings.points_per_unit));
+  };
+  const secondLabel = compareAt ? `قبل ${when(compareAt)}` : "المقترح";
 
   useEffect(() => {
     if (!isOwner) return;
@@ -152,20 +183,21 @@ export function GiftCalculatorScreen() {
     setBase(null);
     setNext(null);
     setError(null);
+    setCompareAt("");
     Promise.all([
       getGiftPointsSettings(country),
       getGiftPointsReport(country).catch(() => null),
       listGiftProducts(country).catch(() => [] as GiftProduct[]),
       listPlans().catch(() => [] as SubscriptionPlan[]),
       listCommission().catch(() => [] as CommissionSetting[]),
+      getGiftPointsHistory(country).catch(() => [] as GiftPointsSettingsHistory[]),
     ])
-      .then(([settings, rep, products, plans, commissions]) => {
+      .then(([settings, rep, products, plans, commissions, earlier]) => {
         if (!live) return;
         const values = seed(settings, rep, plans, commissions);
-        const prizes = products
-          .filter((p) => p.status !== "stopped")
-          .map((p) => prizeOf(p, settings.points_per_unit))
-          .filter((p): p is Prize => p !== null);
+        const prizes = prizesFor(products, settings.points_per_unit);
+        setCtx({ settings, report: rep, plans, commissions, products });
+        setHistory(earlier);
         setReport(rep);
         setBase(values);
         setNext(values);
@@ -206,9 +238,29 @@ export function GiftCalculatorScreen() {
       title="حاسبة الهدايا"
       subtitle="محاكاةٌ فقط — تبدأ بالإعدادات الحقيقيّة لدولة التبويب، ولا تحفظ ولا تغيّر أيَّ إعداد"
       actions={
-        <Button variant="secondary" onClick={() => next !== null && base !== null && (setNext(base), setNextPrizes(basePrizes))}>
-          إعادة للقيم الحالية
-        </Button>
+        <>
+          {history.length > 0 ? (
+            <select
+              className="gc-compare"
+              aria-label="قارن بحالٍ سابقة"
+              value={compareAt}
+              onChange={(event) => compareWith(event.target.value)}
+            >
+              <option value="">العمودُ الثاني: مقترحٌ تكتبه</option>
+              {history.map((row) => (
+                <option key={row.changed_at} value={row.changed_at}>
+                  قارن بالقيم قبل تعديل {when(row.changed_at)}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          <Button
+            variant="secondary"
+            onClick={() => next !== null && base !== null && (setCompareAt(""), setNext(base), setNextPrizes(basePrizes))}
+          >
+            إعادة للقيم الحالية
+          </Button>
+        </>
       }
     >
       <ErrorNote message={error} />
@@ -229,7 +281,7 @@ export function GiftCalculatorScreen() {
                   const value = card[side];
                   return (
                     <div key={side} className="gc-card-row">
-                      <span>{side === "a" ? "الحالي" : "المقترح"}</span>
+                      <span>{side === "a" ? "الحالي" : secondLabel}</span>
                       <b className={card.signed ? tone(value) : undefined} dir="ltr">
                         {card.signed && value > 0 ? "+" : ""}
                         {fmt(value, card.places)} {card.plain ? "" : currency}
@@ -262,7 +314,7 @@ export function GiftCalculatorScreen() {
               <div className="gc-grid">
                 <span />
                 <span className="gc-head">الحالي</span>
-                <span className="gc-head">المقترح</span>
+                <span className="gc-head">{secondLabel}</span>
                 {ROWS.map((row, index) => (
                   <Row
                     key={row.key}

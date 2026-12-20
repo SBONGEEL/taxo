@@ -20,6 +20,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MediaSavePlugin.class);
         // «افتح بأي واتساب؟» و«الاتصال من أي شريحة؟» في ملفّ المستخدم (أمرُ المالك ١٣/١٢)
         registerPlugin(ContactAppsPlugin.class);
+        // **أيقوناتُ شريط النظام تتبع مظهرَ اللوحة** (أمرُ المالك ٢٠/١٢): داكنةٌ في الفاتح وفاتحةٌ في الداكن
+        registerPlugin(SystemBarsPlugin.class);
         // **قنواتُ الفئات قبل أوّل إشعار** (SPEC §٨١/١١): قناةٌ لم تُنشأ تُسقط الإشعارَ إلى الاحتياطية بلا صوتها
         AdminChannels.ensure(this);
         super.onCreate(savedInstanceState);
@@ -43,6 +45,8 @@ public class MainActivity extends BridgeActivity {
         super.onResume();
         AdminAlertsPlugin.inFront = true;
         if (lock != null) lock.onResume();
+        // **لونُ أيقونات الشريط كما أبلغته الصفحةُ آخرَ مرّة** — لا ضبطُ الإقلاع بعد تبدّل وضع الهاتف
+        SystemBarsPlugin.reapply(getWindow());
     }
 
     @Override

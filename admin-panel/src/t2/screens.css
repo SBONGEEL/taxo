@@ -1621,6 +1621,8 @@ html.ad-map-full-open, html.ad-map-full-open body { overflow: hidden; }
 /* **«حاسبة الهدايا»** (أمرُ المالك ١٩/١٢ §٤؛ اللوحة MduR8X49EvJLuNKKrkP4EJ) — بطاقاتُ النتيجة بعمودَي «الحالي/المقترح»، ثمّ الأرقامُ والجوائز */
 .gc { display: flex; flex-direction: column; gap: 14px; }
 .gc-launch { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--t2-text); }
+/* المقارنةُ بحالٍ سابقة (أمرُ المالك ٢٠/١٢) — قائمةٌ بجوار «إعادة للقيم الحالية» */
+.gc-compare { min-height: 38px; max-width: 320px; padding: 0 12px; border: 1px solid var(--t2-line); border-radius: 12px; background: var(--t2-surface); color: var(--t2-text); font: inherit; font-size: 13px; }
 .gc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 .gc-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--t2-line); border-radius: 16px; background: var(--t2-surface); }
 .gc-card-label { font-size: 12px; color: var(--t2-muted); }

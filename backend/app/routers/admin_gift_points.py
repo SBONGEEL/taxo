@@ -25,6 +25,7 @@ from app.schemas.gift_points import (
     OrderStatusIn,
     ProductIn,
     ReportOut,
+    SettingsHistoryOut,
     SettingsIn,
     SettingsOut,
 )
@@ -46,6 +47,15 @@ async def _settings_out(session, country: CountryCode) -> SettingsOut:
 @router.get("/settings", response_model=SettingsOut)
 async def get_settings(_staff: StaffUser, session: DbSession, country_code: CountryCode = Query()) -> SettingsOut:
     return await _settings_out(session, country_code)
+
+
+@router.get("/settings/history", response_model=list[SettingsHistoryOut])
+async def get_settings_history(_staff: StaffUser, session: DbSession, country_code: CountryCode = Query()) -> list[SettingsHistoryOut]:
+    """**ما كانت عليه الإعداداتُ قبل كلِّ تعديل** (الأحدثُ أوّلاً) — لمقارنة «حاسبة الهدايا»؛ قراءةٌ من قيود التدقيق وحدَها."""
+    return [
+        SettingsHistoryOut(changed_at=changed_at, values=SettingsIn.model_validate(values))
+        for changed_at, values in await gift_points.settings_history(session, country_code)
+    ]
 
 
 @router.put("/settings", response_model=SettingsOut)

@@ -1861,6 +1861,9 @@ export interface GiftStanding {
   package_points: number;
   hold_days: number;
   inactivity_months: number;
+  /** **نقاطُ فتح الحساب** بعد أوّل رحلةٍ مدفوعة، وهل كُسبت (خادمٌ أقدمُ لا يرسلهما) */
+  welcome_points?: number;
+  welcome_earned?: boolean;
   expires_at: string | null;
   expiring_points: number;
   next_gift: string | null;

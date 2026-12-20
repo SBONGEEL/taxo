@@ -4567,6 +4567,14 @@ export interface GiftPointsSettingsIn {
   monthly_card_cap: number;
   inactivity_months: number;
   warning_days: number;
+  /** **نقاطُ فتح الحساب** — بعد أوّل رحلةٍ حقيقيّةٍ مدفوعة (أمرُ المالك ٢٠/١٢)؛ صفرٌ = مطفأة */
+  welcome_points: number;
+}
+
+/** **ما كانت عليه الإعداداتُ قبل تعديل** — من قيد التدقيق، لمقارنة «حاسبة الهدايا» */
+export interface GiftPointsSettingsHistory {
+  changed_at: string;
+  values: GiftPointsSettingsIn;
 }
 
 export interface GiftPointsSettings extends GiftPointsSettingsIn {

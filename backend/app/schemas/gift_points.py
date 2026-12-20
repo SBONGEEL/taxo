@@ -30,6 +30,8 @@ class StandingOut(BaseModel):
     package_points: int
     hold_days: int
     inactivity_months: int
+    welcome_points: int = 0
+    welcome_earned: bool = False
     expires_at: datetime | None
     expiring_points: int
     next_gift: str | None
@@ -130,6 +132,16 @@ class SettingsIn(BaseModel):
     monthly_card_cap: int = Field(ge=0, le=100)
     inactivity_months: int = Field(ge=1, le=60)
     warning_days: int = Field(ge=0, le=180)
+    #: **نقاطُ فتح الحساب** — بعد أوّل رحلةٍ حقيقيّةٍ مدفوعة؛ **وغيابُها في طلبٍ = «كما هي»** لا صفر (لوحةٌ مخزّنةٌ قبل هذا الإصدار
+    #: لا تعرف الحقل، فلا تُطفئه بحفظ غيره)
+    welcome_points: int | None = Field(default=None, ge=0, le=100000)
+
+
+class SettingsHistoryOut(BaseModel):
+    """**ما كانت عليه الإعداداتُ قبل تعديلٍ** (`changed_at` وقتُ التعديل) — من قيد التدقيق."""
+
+    changed_at: datetime
+    values: SettingsIn
 
 
 class SettingsOut(SettingsIn):

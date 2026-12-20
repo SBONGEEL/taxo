@@ -140,7 +140,7 @@ async def counting_since(session: AsyncSession, country: CountryCode) -> datetim
 EDITABLE = (
     "points_per_unit", "fund_percent", "rider_share_percent", "launch_budget", "rider_points_per_ride", "captain_points_per_ride",
     "referral_points", "package_points", "hold_days", "daily_points_cap", "same_pair_daily_cap", "min_ride_km", "monthly_referral_cap",
-    "monthly_card_cap", "inactivity_months", "warning_days",
+    "monthly_card_cap", "inactivity_months", "warning_days", "welcome_points",
 )
 
 
@@ -151,6 +151,9 @@ async def save_settings(session: AsyncSession, country: CountryCode, values: dic
         if key not in values:
             continue
         new = values[key]
+        if key == "welcome_points" and new is None:
+            # **غيابُه = «كما هو»** — لوحةٌ أقدمُ لا تعرف الحقل لا تُطفئه (`SettingsIn.welcome_points`)
+            continue
         old = getattr(row, key)
         if new != old:
             changes[key] = [str(old) if old is not None else None, str(new) if new is not None else None]
@@ -162,6 +165,34 @@ async def save_settings(session: AsyncSession, country: CountryCode, values: dic
             details={"country_code": country.value}, changes=changes,
         )
     return row
+
+
+async def settings_history(session: AsyncSession, country: CountryCode, *, limit: int = 20) -> list[tuple[datetime, dict[str, Any]]]:
+    """**ما كانت عليه الإعداداتُ قبل كلِّ تعديل** (الأحدثُ أوّلاً) — تُبنى من قيود التدقيق نفسِها (`changes`: القديمُ والجديد) رجوعاً من
+    الحاليّ، لتقارن «حاسبةُ الهدايا» أيَّ حالٍ سابقةٍ بالحاليّ. لا تخزينَ ثانٍ: ما لم يُدقَّق لا يُعرض."""
+    from app.models.audit import AdminAuditLog
+
+    row = await settings_for(session, country)
+    logs = (
+        await session.scalars(
+            select(AdminAuditLog)
+            .where(AdminAuditLog.entity_type == "gift_points_settings", AdminAuditLog.entity_id == row.id)
+            .order_by(AdminAuditLog.created_at.desc())
+            .limit(limit)
+        )
+    ).all()
+    values: dict[str, Any] = {key: getattr(row, key) for key in EDITABLE}
+    out: list[tuple[datetime, dict[str, Any]]] = []
+    for log in logs:
+        changes = (log.details or {}).get("changes") or {}
+        if not changes:
+            continue
+        values = dict(values)
+        for key, pair in changes.items():
+            if key in values and isinstance(pair, list) and pair:
+                values[key] = pair[0]
+        out.append((log.created_at, values))
+    return out
 
 
 # ═════════════════════════════════════════════════════ الشهر والصندوق
@@ -903,6 +934,74 @@ async def _earn_rides(session: AsyncSession, country: CountryCode, setting: Gift
     return written
 
 
+async def _earn_welcome(session: AsyncSession, country: CountryCode, setting: GiftPointsSetting, since: datetime, now: datetime) -> int:
+    """**نقاطُ فتح الحساب** (أمرُ المالك ٢٠/١٢) — مرّةً واحدةً لكلِّ حساب، **بعد أوّل رحلةٍ حقيقيّةٍ مدفوعةٍ له** لا عند التسجيل.
+
+    شروطُ رحلة الكسب نفسُها (مكتملةٌ مدفوعة، بأجرةٍ موجبة، فوق أقلِّ مسافة، لا حسابَ تجربة، الراكبُ ليس الكابتن)، **وأن تكون أوّلَ رحلةٍ
+    مكتملةٍ مدفوعةٍ للراكب** (أو أوّلَ رحلةٍ يقودها الكابتن) — فالحسابُ القديمُ لا يكسبها برحلته التالية. **وراكبٌ وكابتنٌ على جهازٍ واحد
+    لا يكسب أيٌّ منهما** (تنبيهٌ للإدارة) — حسابان لشخصٍ واحدٍ يمنح نفسَه. والمفتاحُ لكلِّ مستخدمٍ لا لكلِّ دور: مرّةً واحدةً أبداً."""
+    if setting.welcome_points <= 0:
+        return 0
+    from app.models.device_login import DeviceLogin
+
+    frozen = await _frozen_ids(session)
+    hold = timedelta(days=setting.hold_days)
+    rows = await session.execute(
+        select(Ride.id, Ride.rider_id, Ride.driver_id, Driver.user_id, Ride.completed_at)
+        .join(Driver, Driver.id == Ride.driver_id)
+        .where(
+            Ride.country_code == country,
+            Ride.status == RideStatus.COMPLETED,
+            Ride.completed_at >= since,
+            Ride.final_fare > 0,
+            func.coalesce(Ride.actual_distance_km, Ride.distance_km) >= setting.min_ride_km,
+            Driver.user_id != Ride.rider_id,
+            test_accounts.real_ride(),
+            _paid(),
+        )
+        .order_by(Ride.completed_at)
+        .limit(5000)
+    )
+    earlier = Ride.__table__.alias("earlier")
+    written = 0
+    for ride_id, rider_user, driver_id, driver_user, completed_at in rows.all():
+        candidates = []
+        for user_id, role, column, value in ((rider_user, "rider", earlier.c.rider_id, rider_user), (driver_user, "captain", earlier.c.driver_id, driver_id)):
+            if user_id in frozen:
+                continue
+            if await session.scalar(select(exists().where(GiftPointsEntry.idempotency_key == f"welcome:{user_id}"))):
+                continue
+            # **أوّلُ رحلةٍ له حقّاً** — رحلةٌ مكتملةٌ مدفوعةٌ قبلها تعني حساباً قديماً، فلا «فتحَ حساب»
+            before = await session.scalar(
+                select(exists().where(
+                    column == value, earlier.c.status == RideStatus.COMPLETED, earlier.c.final_fare > 0,
+                    earlier.c.completed_at < completed_at,
+                ))
+            )
+            if not before:
+                candidates.append((user_id, role))
+        if not candidates:
+            continue
+        shared = await session.scalar(
+            select(exists().where(
+                DeviceLogin.user_id == rider_user,
+                DeviceLogin.device_id.in_(select(DeviceLogin.device_id).where(DeviceLogin.user_id == driver_user)),
+            ))
+        )
+        if shared:
+            await _alert(session, country=country, user_id=driver_user, kind="welcome_same_device",
+                         key=f"welcome_same_device:{ride_id}", details={"rider": str(rider_user)})
+            continue
+        for user_id, role in candidates:
+            session.add(
+                _entry(user_id=user_id, country=country, role=role, kind="welcome", points=setting.welcome_points,
+                       key=f"welcome:{user_id}", available_at=completed_at + hold, ride_id=ride_id)
+            )
+            written += 1
+        await session.flush()
+    return written
+
+
 async def _earn_referrals(session: AsyncSession, country: CountryCode, setting: GiftPointsSetting, since: datetime, now: datetime) -> int:
     """**١٠٠ نقطةٍ للداعي بعد أوّل رحلةٍ ناجحةٍ للصديق** — بشروطها: صديقٌ حقيقيّ، وجهازٌ غيرُ جهاز الداعي، ورحلةٌ لا كابتنُها الداعي."""
     if setting.referral_points <= 0:
@@ -1097,6 +1196,7 @@ async def sweep(session: AsyncSession, now: datetime | None = None) -> dict[str,
         setting = await settings_for(session, country)
         start = max(since, now - SWEEP_WINDOW)
         done[f"{country.value}:rides"] = await _earn_rides(session, country, setting, start, now)
+        done[f"{country.value}:welcome"] = await _earn_welcome(session, country, setting, start, now)
         done[f"{country.value}:referrals"] = await _earn_referrals(session, country, setting, start, now)
         done[f"{country.value}:packages"] = await _earn_packages(session, country, setting, start, now)
         done[f"{country.value}:merged"] = await _merge_loyalty(session, country, now)
@@ -1121,6 +1221,9 @@ class Standing:
     package_points: int
     hold_days: int
     inactivity_months: int
+    welcome_points: int
+    #: **هل كُسبت نقاطُ فتح الحساب** — فلا يُعرض سطرُها لمن أخذها
+    welcome_earned: bool
     #: **تنبيهُ الانتهاء** — يُملأ حين يقترب الخمولُ من حدّه
     expires_at: datetime | None
     expiring_points: int
@@ -1173,7 +1276,9 @@ async def standing(session: AsyncSession, user: User, role: str, now: datetime |
         enabled=on, available=bal.available, pending=bal.pending, frozen=await is_frozen(session, user.id),
         rider_points_per_ride=setting.rider_points_per_ride, captain_points_per_ride=setting.captain_points_per_ride,
         referral_points=setting.referral_points, package_points=setting.package_points, hold_days=setting.hold_days,
-        inactivity_months=setting.inactivity_months, expires_at=expires_at, expiring_points=expiring, next_gift=next_name, next_gift_points=next_points, friends=friends,
+        inactivity_months=setting.inactivity_months, welcome_points=setting.welcome_points,
+        welcome_earned=bool(await session.scalar(select(exists().where(GiftPointsEntry.idempotency_key == f"welcome:{user.id}")))),
+        expires_at=expires_at, expiring_points=expiring, next_gift=next_name, next_gift_points=next_points, friends=friends,
         commitment_points=commitment_points,
     )
 

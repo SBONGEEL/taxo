@@ -35,7 +35,7 @@ import type { CliqPayment, CliqSettings, FinanceHome, FinancePageSummary, Financ
 import type { AmbassadorRevoked, GiftRow, SubscriptionPreview } from "@/api/types";
 import type { CrossLimit, FxRate } from "@/api/types";
 import type {
-  GiftCategory, GiftCategoryIn, GiftOrder, GiftPointsAlert, GiftPointsReport, GiftPointsSettings, GiftPointsSettingsIn, GiftProduct, GiftProductIn,
+  GiftCategory, GiftCategoryIn, GiftOrder, GiftPointsAlert, GiftPointsReport, GiftPointsSettings, GiftPointsSettingsHistory, GiftPointsSettingsIn, GiftProduct, GiftProductIn,
   GiftProductImage, CosmeticGift, CosmeticGiftAudience, CosmeticGiftIn, CosmeticGiftList, CosmeticGiftPreview,
 } from "@/api/types";
 import type {
@@ -3342,6 +3342,9 @@ export const saveLoyaltyRule = (
 
 const gp = (country: CountryCode) => ({ query: { country_code: country } });
 export const getGiftPointsSettings = (country: CountryCode) => api.get<GiftPointsSettings>("/admin/gift-points/settings", gp(country));
+/** **ما كانت عليه الإعداداتُ قبل كلِّ تعديل** (الأحدثُ أوّلاً) — لمقارنة «حاسبة الهدايا» */
+export const getGiftPointsHistory = (country: CountryCode) =>
+  api.get<GiftPointsSettingsHistory[]>("/admin/gift-points/settings/history", gp(country));
 export const saveGiftPointsSettings = (country: CountryCode, payload: GiftPointsSettingsIn) =>
   api.put<GiftPointsSettings>("/admin/gift-points/settings", payload, gp(country));
 export const getGiftPointsReport = (country: CountryCode) => api.get<GiftPointsReport>("/admin/gift-points/report", gp(country));

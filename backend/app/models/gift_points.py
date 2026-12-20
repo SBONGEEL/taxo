@@ -36,7 +36,7 @@ from app.models.enums import CountryCode, GiftAudience
 
 AUDIENCES = tuple(audience.value for audience in GiftAudience)
 #: **أنواعُ القيد** — الموجبُ كسبٌ أو ردّ، والسالبُ صرفٌ أو انتهاء
-ENTRY_KINDS = ("ride", "referral", "challenge", "package", "merge_loyalty", "redeem", "refund", "expire", "adjust")
+ENTRY_KINDS = ("ride", "welcome", "referral", "challenge", "package", "merge_loyalty", "redeem", "refund", "expire", "adjust")
 ORDER_STATUSES = ("preparing", "ready", "collected", "delivered", "cancelled")
 PRODUCT_STATUSES = ("active", "hidden", "stopped")
 
@@ -61,6 +61,7 @@ class GiftPointsSetting(UUIDMixin, TimestampMixin, Base):
             "daily_points_cap > 0 AND same_pair_daily_cap > 0 AND monthly_referral_cap >= 0 AND monthly_card_cap >= 0",
             name="gift_points_caps",
         ),
+        CheckConstraint("welcome_points >= 0 AND welcome_points <= 100000", name="gift_points_welcome"),
     )
 
     country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=False)
@@ -75,6 +76,9 @@ class GiftPointsSetting(UUIDMixin, TimestampMixin, Base):
     referral_points: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("100"))
     #: **نقاطُ شراء باقةٍ (الراكب) أو اشتراكٍ (الكابتن)** — لكلِّ شراءٍ مدفوع، بعد أيّام الحجز (قرارُ المالك ١٦/١٢)
     package_points: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("50"))
+    #: **نقاطُ فتح الحساب** — مرّةً واحدةً لكلِّ حساب **بعد أوّل رحلةٍ حقيقيّةٍ مدفوعة** له (راكباً أو كابتناً)، لا عند التسجيل؛
+    #: فحسابٌ مزيّفٌ بلا رحلةٍ لا يكسب (أمرُ المالك ٢٠/١٢). صفرٌ = مطفأة
+    welcome_points: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     hold_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("7"))
     daily_points_cap: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("400"))
     same_pair_daily_cap: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("2"))

@@ -641,6 +641,7 @@ function ProductView({ item, store, onBack, onPick }: { item: GiftItem; store: G
 
 const KIND: Record<string, string> = {
   ride: "رحلةٌ مكتملة",
+  welcome: "نقاطُ فتح الحساب",
   referral: "دعوةُ صديق",
   package: ROLE === "rider" ? "باقة" : "اشتراك",
   redeem: "استبدالُ هديّة",
@@ -671,6 +672,9 @@ function PointsTab({ standing, history, focus, onStore }: { standing: GiftStandi
             ? tr("{0} عن كلِّ رحلةٍ مكتملةٍ مدفوعة", { 0: countOf(standing.rider_points_per_ride, POINTS) })
             : tr("{0} عن كلِّ رحلةٍ مكتملةٍ مدفوعة", { 0: countOf(standing.captain_points_per_ride, POINTS) })}
         </span>
+        {standing.welcome_points && !standing.welcome_earned ? (
+          <span className="sp-hint">{tr("{0} هديّةُ حسابك الجديد بعد أوّل رحلةٍ مدفوعة", { 0: countOf(standing.welcome_points, POINTS) })}</span>
+        ) : null}
         <span className="sp-hint">{tr("{0} حين يُكمل صديقٌ دعوتَه أوّلَ رحلةٍ ناجحة", { 0: countOf(standing.referral_points, POINTS) })}</span>
         <span className="sp-hint">
           {ROLE === "rider"
