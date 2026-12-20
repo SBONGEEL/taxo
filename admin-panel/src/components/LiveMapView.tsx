@@ -10,7 +10,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { getLiveHeat } from "@/api/endpoints";
 import type { CountryCode, LiveDriver, LiveHeatCell, LiveHeatLayer, LiveHeatPeriod, LiveMap } from "@/api/types";
 import { LiveCanvas, type LiveSelection } from "@/components/LiveCanvas";
-import { COUNTRY_BOUNDS } from "@/lib/map-frame";
+import { COUNTRY_FRAME } from "@/lib/map-frame";
 import type { HeatPoint } from "@/lib/heat-layer";
 import { useConfig } from "@/lib/config";
 import { countsOf, ridesOf, useHeatPrefs, type HeatPrefs } from "@/lib/live-map";
@@ -164,7 +164,7 @@ export function LiveMapView({
       <LiveCanvas
         token={token}
         center={CENTER[country]}
-        area={COUNTRY_BOUNDS[country]}
+        area={COUNTRY_FRAME[country]}
         drivers={drivers}
         rides={rides}
         selected={selected}

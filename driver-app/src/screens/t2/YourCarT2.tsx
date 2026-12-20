@@ -23,16 +23,18 @@ import { RARITY_LABEL, TIER_COLOR, TIER_LABEL, skinAssetUrl } from "@/lib/skins"
 import { digits } from "@/lib/utils";
 import { LEVEL_LABEL } from "@/screens/Missions";
 import { Icon } from "@/taxo2";
+import { pub } from "@/taxo2/public-url";
 
 import "./home-kit.css";
 import "./your-car.css";
 
-const BASE = `${import.meta.env.BASE_URL}cars/`;
+/** ببصمة المجلّد (`taxo2/public-url.ts`، أمرُ المالك ٢٠/١٢ أ٦) — سيّارةٌ تُرسم من جديدٍ تُغيّر الرابط */
+const car = (name: string): string => pub(`cars/${name}`);
 
 /** **سيارةُ «سيارتك» من صنعنا** (أمرُ المالك ١٦/١٢ السادس): صُنعت في Blender بمولّدنا (`design/cars-3d/own-2026/carsmith.py`) بدلَ صورةٍ
  *  مولَّدةٍ لا تُنشر رخصتُها — **سيدانٌ واحدةٌ لكلِّ فئة**، بيضاءُ الهيكل فيلوّنها قناعُ طلائها بلون مركبة الكابتن. */
 const MINE_WIDTHS = [160, 320, 640] as const;
-const mineSrc = (night: boolean, w: number) => `${BASE}mine-34-${night ? "night" : "day"}-${w}.webp`;
+const mineSrc = (night: boolean, w: number) => car(`mine-34-${night ? "night" : "day"}-${w}.webp`);
 
 function PaintedCar({ color }: { color: string }) {
   const paint = paintFor("economy", color);
@@ -52,8 +54,8 @@ function PaintedCar({ color }: { color: string }) {
               className="yc-paint"
               style={{
                 background: paint,
-                WebkitMaskImage: `url(${BASE}mine-paint-${t}.webp)`,
-                maskImage: `url(${BASE}mine-paint-${t}.webp)`,
+                WebkitMaskImage: `url(${car(`mine-paint-${t}.webp`)})`,
+                maskImage: `url(${car(`mine-paint-${t}.webp`)})`,
               }}
             />
           ) : null}

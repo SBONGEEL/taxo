@@ -16,6 +16,7 @@
 
 /** بلاطاتُ OpenFreeMap (TileJSON) وخطوطُها — وفيها نطاقُ العربيّة (U+0600–06FF) في «Noto Sans». */
 import { arabicOnlyExpression } from "./arabic-name.ts";
+import { pub } from "../taxo2/public-url.ts";
 
 export const OPEN_TILES_URL = "https://tiles.openfreemap.org/planet";
 export const OPEN_GLYPHS_URL = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
@@ -29,7 +30,8 @@ export function openTransformRequest(url: string, kind?: string): { url: string 
   const hit = kind === "Glyphs" && url.startsWith("https://tiles.openfreemap.org/") ? ARABIC_GLYPHS.exec(url) : null;
   if (!hit) return { url };
   const base = typeof location === "undefined" ? "/" : new URL(import.meta.env?.BASE_URL ?? "/", location.href).href;
-  return { url: `${base.replace(/\/$/, "")}/map-glyphs/${hit[1]}/1536-1791.pbf` };
+  // **ببصمة المجلّد** (`taxo2/public-url.ts`، أمرُ المالك ٢٠/١٢ أ٦)
+  return { url: pub(`map-glyphs/${hit[1]}/1536-1791.pbf`, undefined, base) };
 }
 export const OPEN_ATTRIBUTION =
   '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';

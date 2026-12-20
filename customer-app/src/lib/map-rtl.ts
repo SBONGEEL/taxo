@@ -33,8 +33,10 @@
 import mapboxgl from "mapbox-gl";
 import maplibregl from "maplibre-gl";
 
+import { pub } from "@/taxo2/public-url";
+
 /** **يُخدَم من أصلنا**، ويُزامنه `npm run check:rtl` مع الحزمة المثبَّتة. */
-const RTL_PLUGIN_URL = "/vendor/mapbox-gl-rtl-text.js";
+const RTL_PLUGIN_URL = pub("vendor/mapbox-gl-rtl-text.js"); // ببصمة المجلّد (`taxo2/public-url.ts`، أ٦)
 
 if (mapboxgl.getRTLTextPluginStatus() === "unavailable") {
   mapboxgl.setRTLTextPlugin(

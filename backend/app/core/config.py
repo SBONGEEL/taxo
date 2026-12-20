@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     database_url: str = ""
     redis_url: str = "redis://localhost:6379/0"
     sql_echo: bool = False
-    #: **ميزانيّةُ اتصالات القاعدة لكلِّ عمليّة** (§٧٥-د/٢) — والخلفيةُ عدّةُ عمليّات: ٤ × (٦+٦) = ٤٨ من حدِّ PostgreSQL ١٠٠.
+    #: **ميزانيّةُ اتصالات القاعدة لكلِّ عمليّة** (§٧٥-د/٢) — والخلفيةُ عدّةُ عمليّات: ٤ × (٨+٨) = ٦٤ من حدِّ PostgreSQL ١٥٠ (أمرُ المالك ٢٠/١٢ أ٥).
     #: والافتراضُ افتراضُ SQLAlchemy نفسُه (٥+١٠) — فالتطويرُ والاختباراتُ كما كانت
     db_pool_size: int = 5
     db_max_overflow: int = 10

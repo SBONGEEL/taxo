@@ -22,6 +22,7 @@
  * الصامت لا يوقفه دائماً. لا حيلةَ في المنصة تتجاوز ذلك — فيُذكر في `README`
  * ويبقى مفتاحُ التطبيق هو ما يملكه المستخدم فعلاً.
  */
+import { pub } from "../taxo2/public-url.ts";
 
 /** مفاتيحُ التخزين — **على الجهاز لا الحساب** كالسِمة: من يُسكت تطبيقه في
  *  اجتماعٍ لا يريد إسكاته على هاتفه في البيت. */
@@ -146,7 +147,7 @@ function load(cue: Cue): Promise<AudioBuffer | null> {
   if (ready) return Promise.resolve(ready);
   let pending = loading.get(file);
   if (!pending) {
-    pending = fetch(`${import.meta.env.BASE_URL}${file}`)
+    pending = fetch(pub(file)) // ببصمة المجلّد (`taxo2/public-url.ts`، أمرُ المالك ٢٠/١٢ أ٦)
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.arrayBuffer();

@@ -398,6 +398,17 @@ def no_live_map_cache(request, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def no_public_config_cache(request, monkeypatch: pytest.MonkeyPatch) -> None:
+    """**وحفظُ `/config` مطفأٌ في الاختبارات كذلك** (أمرُ المالك ٢٠/١٢ أ٣) — اختباراتٌ كثيرةٌ تكتب الإعدادَ بـSQL خامٍّ (`TRUNCATE`،
+    `exec_driver_sql`) لا تراه مراقبةُ الجلسة، ثمّ تقرأ `/config` في الثانية نفسِها. **ووحدةُ الحفظ نفسُه** تكتب `CONFIG_CACHE = True`."""
+    if getattr(request.module, "CONFIG_CACHE", False):
+        return
+    from app.services import public_config_cache
+
+    monkeypatch.setattr(public_config_cache, "CACHE_SECONDS", 0)
+
+
+@pytest.fixture(autouse=True)
 def document_storage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """جذر تخزينٍ خاص بكل اختبار (المرحلة 9-ب).
 

@@ -15,13 +15,14 @@ import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { Segmented } from "@/components/ui/Segmented";
 import { canPreviewOnPhone, previewOnPhone } from "@/lib/alert-push";
 import { AlertGlyph, playTone, TONE_META } from "@/lib/alerts";
+import { pub } from "@/taxo2/public-url";
 
 function PhoneCard({ sample }: { sample: AlertSample }) {
   return (
     <div className="ad-alert-phone" data-tone={sample.tone}>
       <div className="ad-alert-phone-head">
         <span className="ad-alert-phone-mark" style={{ background: "#F05A28" }} aria-hidden="true">
-          <img src="/icons/alerts/alert_badge.png" alt="" />
+          <img src={pub("icons/alerts/alert_badge.png")} alt="" />
         </span>
         <span>TAXO المشرف · الآن</span>
       </div>

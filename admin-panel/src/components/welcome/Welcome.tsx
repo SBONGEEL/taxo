@@ -10,6 +10,8 @@
 
 import { useEffect, useState } from "react";
 
+import { pub } from "@/taxo2/public-url";
+
 import "./welcome.css";
 
 /** «لحظة تكوّن X (0.8 ثانية)» — ووقفةٌ قصيرةٌ على الشعار كما عند الداخل في التطبيقين. */
@@ -57,7 +59,7 @@ export function Welcome({ dark, onDone }: { dark: boolean; onDone: () => void })
     >
       <div className="aw-stage" style={{ ["--aw-scale" as string]: String(cover) }}>
         <div className="aw-cam">
-          <img src={dark ? "/welcome/amman-night.svg" : "/welcome/amman-day.svg"} alt="" />
+          <img src={pub(dark ? "welcome/amman-night.svg" : "welcome/amman-day.svg")} alt="" />
         </div>
         <div className="aw-veil" />
       </div>

@@ -305,6 +305,12 @@ export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, 
     };
     instance.on("dragstart", touched);
     instance.on("zoomstart", touched);
+    // **وتغيّرُ الحجم يعيد الإطار** (قِيس على S21 ٢٠/١٢): ملءُ الشاشة كبّر الحاويةَ وأبقى التقريبَ فظهرت طرابلسُ لبنانَ إلى تبوك —
+    // فما لم تلمسها يدُ المشرف يُعاد الإطارُ نفسُه على الحجم الجديد
+    instance.on("resize", () => {
+      const frame = framed.current;
+      if (frame && !frame.touched) instance.fitBounds(frame.box, { padding: compact ? 12 : 28, maxZoom: 13, duration: 0 });
+    });
     foldedAttribution(instance, mapboxgl.AttributionControl);
     map.current = instance;
     // **صبغُ «TaxoMap» مع كلِّ ستايلٍ يُحمَّل** — تبديلُ المظهر يمسح الصبغَ كما يمسح الطبقات

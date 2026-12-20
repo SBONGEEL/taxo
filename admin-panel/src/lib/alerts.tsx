@@ -35,6 +35,7 @@ import { enableBrowserAlerts } from "@/lib/alert-push";
 import { useConfig } from "@/lib/config";
 import { useMyPermissions } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
+import { pub } from "@/taxo2/public-url";
 
 import "./alerts.css";
 
@@ -58,13 +59,21 @@ export interface ToneMeta {
   image: string;
 }
 
+/** الصوتُ والأيقونةُ **ببصمة مجلّديهما** (`taxo2/public-url.ts`، أمرُ المالك ٢٠/١٢ أ٦) */
+const tone = (icon: LucideIcon, color: string, name: string): ToneMeta => ({
+  icon,
+  color,
+  sound: pub(`sounds/alerts/alert_${name}.mp3`),
+  image: pub(`icons/alerts/alert_${name}.png`),
+});
+
 export const TONE_META: Record<AlertTone, ToneMeta> = {
-  money_in: { icon: Banknote, color: "#1F9D55", sound: "/sounds/alerts/alert_money_in.mp3", image: "/icons/alerts/alert_money_in.png" },
-  money_out: { icon: Wallet, color: "#2B6CB0", sound: "/sounds/alerts/alert_money_out.mp3", image: "/icons/alerts/alert_money_out.png" },
-  account: { icon: UserPlus, color: "#6B46C1", sound: "/sounds/alerts/alert_account.mp3", image: "/icons/alerts/alert_account.png" },
-  problem: { icon: TriangleAlert, color: "#E03E3E", sound: "/sounds/alerts/alert_problem.mp3", image: "/icons/alerts/alert_problem.png" },
-  ride: { icon: Car, color: "#F05A28", sound: "/sounds/alerts/alert_ride.mp3", image: "/icons/alerts/alert_ride.png" },
-  feedback: { icon: MessageSquareText, color: "#C88A12", sound: "/sounds/alerts/alert_feedback.mp3", image: "/icons/alerts/alert_feedback.png" },
+  money_in: tone(Banknote, "#1F9D55", "money_in"),
+  money_out: tone(Wallet, "#2B6CB0", "money_out"),
+  account: tone(UserPlus, "#6B46C1", "account"),
+  problem: tone(TriangleAlert, "#E03E3E", "problem"),
+  ride: tone(Car, "#F05A28", "ride"),
+  feedback: tone(MessageSquareText, "#C88A12", "feedback"),
 };
 
 /** **أيُّ صوتٍ يُسمع حين تصل فئاتٌ معاً** — المشكلةُ أوّلاً، والرحلاتُ آخراً فلا تغطّي الذروةُ ما يهمّ. */

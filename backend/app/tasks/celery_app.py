@@ -24,6 +24,8 @@ from celery.signals import worker_process_init
 from celery.schedules import crontab
 
 from app.core.config import settings
+# **مراقبةُ كتابات الإعداد في العامل أيضاً** (أمرُ المالك ٢٠/١٢ أ٣) — مهمّةٌ تكتب جدولاً يقرؤه `/config` ترفع نسختَه كالخادم
+from app.services import public_config_cache  # noqa: F401
 
 # دورة الكنس. أقصر من نافذة تنبيه الـ 24 ساعة بكثير فلا يضيع تنبيه، وأطول من
 # أن تُثقل القاعدة. تعليم المنتهي ليس سباقاً مع الوقت أصلاً: الأهلية تُقرأ

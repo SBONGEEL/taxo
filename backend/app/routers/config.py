@@ -13,7 +13,7 @@ from app.models.enums import SignupState
 from app.schemas.config import AppLinksOut, ConfigOut, DispatchOut, SeasonalOut, SignupCountryOut, SnowOut
 from app.services import signup_countries
 from app.schemas.guest import GuestModeOut
-from app.services import country_config, geo, guest, otp, seasonal, verification
+from app.services import country_config, geo, guest, otp, public_config_cache, seasonal, verification
 from app.services import site as site_service
 from app.services.providers import credentials as credentials_service
 from app.services.providers.registry import PROVIDERS
@@ -64,6 +64,20 @@ async def get_public_config(
     تحمل الحقول العامة بطبيعتها فقط: التوكن العام لـ Mapbox، مفاتيح الميزات،
     والعملة. الحقول السرية في عقود المزودين لا تغادر الخلفية (SPEC القسم 4).
     """
+    # **محفوظٌ ثلاثين ثانيةً ما لم يحفظ المشرفُ شيئاً** (أمرُ المالك ٢٠/١٢ أ٣، `public_config_cache`) — والنسخةُ تُقرأ قبل البيانات،
+    # **ودولةُ الشبكة تُكتب لكلِّ طلبٍ فوق المحفوظ**
+    current = await public_config_cache.version()
+    cache_key = public_config_cache.key(current, country_code, current_language()) if current is not None else None
+    network = {"network_country": _network_country(request), "network_region": _network_region(request)}
+    if cache_key is not None and (hit := await public_config_cache.read(cache_key)) is not None:
+        return ConfigOut.model_validate_json(hit).model_copy(update=network)
+    out = await _build(session, country_code)
+    if cache_key is not None:
+        await public_config_cache.keep(cache_key, out.model_dump_json())
+    return out.model_copy(update=network)
+
+
+async def _build(session, country_code: CountryCode | None) -> ConfigOut:
     asked = [country_code] if country_code is not None else list(CountryCode)
 
     # **الدولةُ المطفأةُ لا تُنشر** (قرارُ المالك 2026-08-19): سوقٌ يُبنى قبل أن
@@ -91,8 +105,8 @@ async def get_public_config(
     return ConfigOut(
         app=settings.app_name,
         default_country_code=default,
-        network_country=_network_country(request),
-        network_region=_network_region(request),
+        network_country=None,
+        network_region=None,
         guest_mode=GuestModeOut(**await guest.enabled(session)),
         # **وضعُ الثلج** (٢٠٢٦-١٢-١٠) — مطفأٌ افتراضاً، ويتبدّل من اللوحة بلا إصدار
         seasonal=SeasonalOut(snow=SnowOut(**await seasonal.snow(session))),

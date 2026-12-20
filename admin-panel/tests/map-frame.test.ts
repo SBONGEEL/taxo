@@ -2,7 +2,7 @@
 // usage: node --experimental-strip-types --test tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COUNTRY_BOUNDS, contains, frameOf, shouldReframe, type Box } from "../src/lib/map-frame.ts";
+import { COUNTRY_BOUNDS, COUNTRY_FRAME, contains, frameOf, shouldReframe, type Box } from "../src/lib/map-frame.ts";
 
 const JO = COUNTRY_BOUNDS.JO;
 const AMMAN: [number, number] = [35.91, 31.95];
@@ -16,6 +16,30 @@ test("حدودُ الأردن تحوي عمّانَ والعقبةَ وإربد�
   assert.ok(inside([35.85, 32.55]), "إربد");
   assert.ok(!inside(BEIRUT), "بيروت خارج الإطار — كانت الخريطةُ تُظهر لبنان");
   assert.ok(!inside(DAMASCUS), "دمشق خارج الإطار");
+});
+
+test("إطارُ الفتح مدنُ الدولة داخل حدودها — والمدنُ الكبرى كلُّها فيه", () => {
+  for (const code of ["JO", "LY", "DZ"] as const) {
+    assert.ok(contains(COUNTRY_BOUNDS[code], COUNTRY_FRAME[code]), `${code}: الإطارُ داخل الحدود`);
+  }
+  const has = (code: "JO" | "LY" | "DZ", p: [number, number], name: string) => assert.ok(contains(COUNTRY_FRAME[code], [p, p]), name);
+  has("JO", AMMAN, "عمّان");
+  has("JO", [35.0, 29.53], "العقبة");
+  has("JO", [35.85, 32.55], "إربد");
+  has("JO", [36.21, 32.34], "المفرق");
+  has("JO", [36.09, 32.07], "الزرقاء");
+  has("LY", [13.19, 32.89], "طرابلس");
+  has("LY", [20.07, 32.12], "بنغازي");
+  has("LY", [15.09, 32.37], "مصراتة");
+  has("LY", [23.96, 32.08], "طبرق");
+  has("LY", [14.43, 27.04], "سبها");
+  has("DZ", [3.06, 36.75], "الجزائر العاصمة");
+  has("DZ", [-0.64, 35.7], "وهران");
+  has("DZ", [6.61, 36.36], "قسنطينة");
+  has("DZ", [7.77, 36.9], "عنّابة");
+  has("DZ", [5.33, 31.95], "ورقلة");
+  // **وهو أضيقُ من الحدود فلا يُظهر الجيرانَ على شاشة الهاتف** — بيروتُ ودمشقُ أبعدُ عن إطار الأردنّ منهما عن حدوده
+  assert.ok(COUNTRY_FRAME.JO[1][1] < 32.8, "شمالُ الإطار إربدُ والرمثا لا دمشق");
 });
 
 test("طرابلسُ في ليبيا والجزائرُ العاصمةُ في الجزائر، وكلُّ دولةٍ بحدودها", () => {

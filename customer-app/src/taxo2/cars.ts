@@ -3,6 +3,7 @@
  *
  *  ثلاثةُ أرباعٍ لأيقونة الفئة (نهاراً وليلاً، ١٦٠/٣٢٠/٦٤٠)، ومنظرٌ علويٌّ لعلامة الخريطة. **وخدمةُ النساء بلونها**، ومتجرُ المركبات
  *  (العاديّة والمميّزة) رسومُه في الخلفيّة؛ **والنادرةُ والأسطوريّةُ يرفعها المالك ولا تُمسّ.** */
+import { pub } from "./public-url.ts";
 
 export const CAR_KEYS = ["economy", "comfort", "vip", "hatchback", "suv", "family", "van", "city_taxi", "women"] as const;
 export type CarKey = (typeof CAR_KEYS)[number];
@@ -25,11 +26,11 @@ export function carKey(icon: string, category?: string | null): CarKey {
   return CAR_FOR_GLYPH[icon] ?? "economy";
 }
 
-const BASE = `${import.meta.env.BASE_URL}cars/`;
+// **ببصمة المجلّد** (`public-url.ts`، أمرُ المالك ٢٠/١٢ أ٦) — سيّارةٌ تُرسم من جديدٍ تُغيّر الرابطَ فلا تبقى القديمةُ محفوظة
 const WIDTHS = [160, 320, 640] as const;
 
 export function carSrc(key: CarKey, night: boolean, width: (typeof WIDTHS)[number] = 320): string {
-  return `${BASE}${key}-34-${night ? "night" : "day"}-${width}.webp`;
+  return pub(`cars/${key}-34-${night ? "night" : "day"}-${width}.webp`);
 }
 
 export function carSrcSet(key: CarKey, night: boolean): string {
@@ -38,5 +39,5 @@ export function carSrcSet(key: CarKey, night: boolean): string {
 
 /** المنظرُ العلويُّ الأبيض — علامةُ الخريطة العامّة (والبرتقاليُّ ثابتٌ عليها). */
 export function carTopSrc(key: CarKey = "economy"): string {
-  return `${BASE}${key}-top-white-96.webp`;
+  return pub(`cars/${key}-top-white-96.webp`);
 }

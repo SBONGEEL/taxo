@@ -68,6 +68,7 @@ import "./cashback.css"; import { tr } from "@/lib/i18n";
 import { REFRESH_LABEL } from "@/lib/location-help";
 import { GiftShortcut } from "@/components/GiftShortcut";
 import { PackagesHomeTile } from "@/components/PackagesShortcut";
+import { pub } from "@/taxo2/public-url";
 
 /** خصائصُ الرئيسية (R05) — **كانت في الوجه القديم** (`components/home/RiderHome.tsx`) ونُزع (§٦٢/٣). */
 export interface RiderHomeProps {
@@ -650,7 +651,8 @@ interface ServiceItem {
   onPress: () => void;
 }
 
-const SVC = `${import.meta.env.BASE_URL}svc/`;
+/** ببصمة المجلّد (`taxo2/public-url.ts`، أمرُ المالك ٢٠/١٢ أ٦) */
+const svc = (name: string): string => pub(`svc/${name}`);
 
 function ServiceArt({ art, big }: { art: ServiceItem["art"]; big: boolean }) {
   if (art.car) {
@@ -665,7 +667,7 @@ function ServiceArt({ art, big }: { art: ServiceItem["art"]; big: boolean }) {
   if (art.img) {
     const size = big ? 192 : 96;
     return (
-      <img src={`${SVC}${art.img}-${size}.webp`} srcSet={`${SVC}${art.img}-96.webp 96w, ${SVC}${art.img}-192.webp 192w`} sizes={big ? "120px" : "40px"} alt="" decoding="async" loading="lazy" />
+      <img src={svc(`${art.img}-${size}.webp`)} srcSet={`${svc(`${art.img}-96.webp`)} 96w, ${svc(`${art.img}-192.webp`)} 192w`} sizes={big ? "120px" : "40px"} alt="" decoding="async" loading="lazy" />
     );
   }
   return art.icon ? <Icon name={art.icon} fill /> : null;
