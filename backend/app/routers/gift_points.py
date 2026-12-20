@@ -48,7 +48,7 @@ async def store(user: CurrentUser, session: DbSession, role: Role = Query()) -> 
                     id=item.product.id, kind=item.product.kind, name=item.product.name, description=item.product.description,
                     images=list(item.product.images or []), points=item.points,
                     card_amount=item.cost_value if item.product.kind == "taxo_card" else None,
-                    left=item.left, state=item.state, reason=item.reason,
+                    left=item.left, state=item.state, reason=item.reason, limited=item.limited,
                 )
             )
         out.append(CategoryOut(id=view.category.id, name=view.category.name, soon=view.soon, products=products))

@@ -272,9 +272,9 @@ async def test_the_seed_has_the_owners_prices_and_everything_starts_as_soon(clie
     rider = await rider_session(client)
     store = (await client.get("/gift-points/store", params={"role": "rider"}, headers=rider["headers"])).json()
     assert store["enabled"] is True and store["categories"], store
-    # **لا هديةَ تُطلب قبل أن يضيفها المالكُ بكميّة** — كلُّ قسمٍ «قريباً»
-    assert all(cat["soon"] for cat in store["categories"])
-    assert all(p["state"] == "soon" for cat in store["categories"] for p in cat["products"])
+    # **لا هديةَ تُطلب قبل كميّةٍ من المالك أو صندوقٍ يسعها** (قرارُ ٢٠/١٢: بلا كميّةٍ محكومةٌ بالصندوق، والصندوقُ هنا صفر)
+    assert not any(p["state"] == "available" for cat in store["categories"] for p in cat["products"])
+    assert all(p["limited"] is False for cat in store["categories"] for p in cat["products"])
 
 
 async def test_a_card_gift_issues_a_code_only_its_owner_sees_and_charges_the_rider_wallet(
@@ -381,12 +381,13 @@ async def test_spending_never_exceeds_the_country_fund_even_at_once(client: Asyn
 
     **يسقط بحذف قفل الصندوق** (`_lock_fund`): يقرأ الاثنان «بقي ٦» معاً فيُصرف ١٠ من ٦."""
     await _on(session_factory)
-    card_id = await _card_store(session_factory, launch_budget="10.000")
+    # **بلا كميّةٍ محدّدة** — فهما محكومتان بالصندوق (الكميّةُ المحدّدة تُصرف ولو لم يكفِ: قرارُ المالك ٢٠/١٢)
+    card_id = await _card_store(session_factory, launch_budget="10.000", quantity=0)
     # **هديتان مختلفتان** — فلا يُخفي قفلُ صفِّ الهدية غيابَ قفل الصندوق
     async with session_factory() as session:
         category = await session.scalar(select(GiftCategory).where(GiftCategory.country_code == CountryCode.JO, GiftCategory.slug == "accessories"))
         item = GiftProduct(country_code=CountryCode.JO, category_id=category.id, kind="item", name="سماعة اختبار", images=[], points=3750,
-                           cost_value=Decimal("5.000"), monthly_quantity=10, audience="both", status="active")
+                           cost_value=Decimal("5.000"), monthly_quantity=0, audience="both", status="active")
         session.add(item)
         await session.commit()
         item_id = item.id

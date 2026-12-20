@@ -2252,6 +2252,8 @@ export interface GiftItem {
   left: number;
   state: "available" | "soon" | "sold_out" | "not_eligible";
   reason: string | null;
+  /** **بكميّةٍ حدّدتها الإدارة** — «بقي N» و«نفدت» (٢٠/١٢) */
+  limited?: boolean;
 }
 export interface GiftStore {
   enabled: boolean;

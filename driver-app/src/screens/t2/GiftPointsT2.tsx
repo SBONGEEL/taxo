@@ -328,7 +328,21 @@ function ItemState({ item, available, onPick }: { item: GiftItem; available: num
       </span>
     );
   }
-  return <span className="gp-act off">{tr(item.state === "soon" ? "قريباً" : item.state === "sold_out" ? "نفدت لهذا الشهر" : "غير متاحة لك")}</span>;
+  return <span className="gp-act off">{stateText(item)}</span>;
+}
+
+/** **نصُّ الحالة** — ذاتُ الكميّة المحدّدة «نفدت» حين تنفد فعلاً وحدَها (قرارُ المالك ٢٠/١٢)، والتي بلا كميّةٍ «نفدت لهذا الشهر» */
+function stateText(item: GiftItem): string {
+  if (item.state === "soon") return tr("قريباً");
+  if (item.state === "sold_out") return item.limited ? tr("نفدت") : tr("نفدت لهذا الشهر");
+  return tr("غير متاحة لك");
+}
+
+/** **«بقي N» حين تقلّ الكميّة** — حافزٌ لا رقمٌ جافّ */
+const FEW = 5;
+function FewLeft({ item }: { item: GiftItem }) {
+  if (!item.limited || item.state !== "available" || item.left <= 0 || item.left > FEW) return null;
+  return <span className="gp-few">{item.left === 1 ? tr("آخرُ قطعة!") : tr("بقي {0} فقط", { 0: num(item.left) })}</span>;
 }
 
 function ProductCard({ item, store, icon, onPick, onView }: { item: GiftItem; store: GiftStore; icon: string; onPick: (item: GiftItem) => void; onView: (item: GiftItem) => void }) {
@@ -342,6 +356,7 @@ function ProductCard({ item, store, icon, onPick, onView }: { item: GiftItem; st
             <b dir="ltr">{num(item.points)}</b> {tr("نقطة")}
           </span>
         ) : null}
+        <FewLeft item={item} />
       </button>
       <ItemState item={item} available={store.available} onPick={onPick} />
     </article>
@@ -384,6 +399,7 @@ function CardTile({ item, store, onPick, onView }: { item: GiftItem; store: Gift
             <b dir="ltr">{num(item.points)}</b> {tr("نقطة")}
           </span>
         ) : null}
+        <FewLeft item={item} />
       </button>
       <ItemState item={item} available={store.available} onPick={onPick} />
     </article>
@@ -606,7 +622,7 @@ function ProductView({ item, store, onBack, onPick }: { item: GiftItem; store: G
       {/* **السببُ لشرط التقييم وحدَه** — «نفدت لهذا الشهر» يقولها زرُّ الحالة، فلا تتكرّر (ملاحظةُ «قريباً» مرّتين) */}
       {item.reason && item.state === "not_eligible" ? <p className="sp-hint">{item.reason}</p> : null}
       <div className="sp-card gp-facts">
-        {item.state === "available" && item.left > 0 ? (
+        {item.state === "available" && item.limited && item.left > 0 ? (
           <div className="gp-row">
             <span>{tr("المتبقّي هذا الشهر")}</span>
             <b className="gp-num" dir="ltr">
@@ -631,7 +647,7 @@ function ProductView({ item, store, onBack, onPick }: { item: GiftItem; store: G
         <span className="gp-act off big">
           {item.state === "available" && item.points !== null
             ? tr("ينقصك {0}", { 0: num(item.points - store.available) })
-            : tr(item.state === "soon" ? "قريباً" : item.state === "sold_out" ? "نفدت لهذا الشهر" : "غير متاحة لك")}
+            : stateText(item)}
         </span>
       )}
       {zoomed ? <Zoom src={zoomed} onClose={() => setZoomed(null)} /> : null}

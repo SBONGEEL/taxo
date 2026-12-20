@@ -53,6 +53,8 @@ class ProductOut(BaseModel):
     left: int
     state: Literal["available", "soon", "sold_out", "not_eligible"]
     reason: str | None
+    #: **بكميّةٍ حدّدتها الإدارة** — «بقي N» إن قلّ (قرارُ المالك ٢٠/١٢)
+    limited: bool = False
 
 
 class CategoryOut(BaseModel):
@@ -183,6 +185,11 @@ class ProductIn(BaseModel):
 class AdminProductOut(ProductIn):
     id: uuid.UUID
     used_this_month: int
+    #: **ما بقي من الكميّة هذا الشهر** — فارغٌ لهديّةٍ بلا كميّة (محكومةٍ بالصندوق)
+    left_this_month: int | None = None
+    #: **الحالُ كما يراها الراكبُ والكابتن** — فارغٌ لمن ليست له
+    state_rider: str | None = None
+    state_captain: str | None = None
 
 
 class AdminOrderOut(BaseModel):
@@ -235,3 +242,7 @@ class ReportOut(BaseModel):
     points_cards_issued_value: Decimal
     points_cards_redeemed_value: Decimal
     points_cards_outstanding_value: Decimal
+    #: **الالتزامُ المتبقّي من الكميّات المحدّدة** بالمال، وعددُ قطعه، ورصيدُ الصندوق للمقارنة (٢٠/١٢)
+    committed_left_value: Decimal = Decimal("0")
+    committed_left_items: int = 0
+    fund_left_total: Decimal = Decimal("0")

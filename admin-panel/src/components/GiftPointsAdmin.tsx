@@ -178,6 +178,34 @@ function Kpi({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** **الالتزامُ المتبقّي مقابل رصيد الصندوق** (أمرُ المالك ٢٠/١٢) — أخضرُ إن وسعه الصندوق، وأحمرُ بالفرق إن زاد */
+function CommitmentBar({ report }: { report: GiftPointsReport }) {
+  const c = report.currency;
+  const committed = Number(report.committed_left_value || 0);
+  const fund = Number(report.fund_left_total || 0);
+  const over = committed - fund;
+  return (
+    <div className={`mt-12 rounded-12 border p-12 ${over > 0 ? "border-danger text-danger" : "border-success text-success"}`}>
+      <div className="text-11 text-muted">الالتزامُ المتبقّي من الكميّات المحدّدة هذا الشهر</div>
+      <div className="mt-4 text-15 font-bold" dir="rtl">
+        {money(report.committed_left_value, c)} · {digits(String(report.committed_left_items))} قطعة — مقابل رصيد الصندوق {money(report.fund_left_total, c)}
+      </div>
+      <div className="mt-4 text-12">
+        {over > 0 ? `يزيد على الصندوق بـ${money(over.toFixed(3), c)} — يُصرف من دخل TAXO إن استُبدل كلُّه` : "يسعه الصندوق"}
+      </div>
+    </div>
+  );
+}
+
+const USER_STATE: Record<string, string> = { available: "متاحة", sold_out: "نفدت", soon: "قريباً", not_eligible: "بشرط التقييم" };
+
+function userStates(p: GiftProduct): string {
+  const parts = [];
+  if (p.state_rider) parts.push(`الراكب: ${USER_STATE[p.state_rider] ?? p.state_rider}`);
+  if (p.state_captain) parts.push(`الكابتن: ${USER_STATE[p.state_captain] ?? p.state_captain}`);
+  return parts.join(" · ") || "مخفيّة";
+}
+
 function ReportCard({ report, enabled }: { report: GiftPointsReport | null; enabled: boolean }) {
   if (!report) return null;
   const c = report.currency;
@@ -185,8 +213,9 @@ function ReportCard({ report, enabled }: { report: GiftPointsReport | null; enab
     <Card
       id="gift-report"
       title={enabled ? "صندوقُ الهدايا هذا الشهر — يعمل" : "صندوقُ الهدايا هذا الشهر — المفتاحُ مطفأ"}
-      hint="الصندوقُ نسبةٌ من دخل TAXO الفعليّ في الشهر السابق (الاشتراكات وصافي العمولة)، أو ميزانيةُ الإطلاق إن كانت أكبر — مقسومٌ ركّاباً وكباتن. ولا يُصرف فوقه: ما زاد يظهر للمستخدم «نفدت لهذا الشهر»."
+      hint="الصندوقُ نسبةٌ من دخل TAXO الفعليّ في الشهر السابق (الاشتراكات وصافي العمولة)، أو ميزانيةُ الإطلاق إن كانت أكبر — مقسومٌ ركّاباً وكباتن. الهديّةُ بلا كميّةٍ لا تُصرف فوقه («نفدت لهذا الشهر»)؛ وذاتُ الكميّة المحدّدة تُصرف حتى تنفد ولو لم يكفِ — وهي «الالتزامُ المتبقّي»."
     >
+      <CommitmentBar report={report} />
       <div className="mt-12 grid grid-cols-2 gap-10 lg:grid-cols-4">
         <Kpi label="دخلُ الشهر السابق" value={money(report.revenue_last_month, c)} />
         <Kpi label="الصندوقُ كلُّه" value={money(report.fund_total, c)} />
@@ -441,7 +470,7 @@ function ProductsCard({
     <Card
       id="gift-products"
       title="الهدايا"
-      hint="الهديةُ لا تُطلب حتى تضع كميّتَها الشهريّة؛ وقبلها تظهر «قريباً». وبطاقةُ TAXO تختار فئتَها، ونقاطُها وكلفتُها تُحسبان من الفئة ونسبة الدولة."
+      hint="الهديّةُ بكميّةٍ شهريّةٍ تُصرف حتى تنفد ولو لم يكفِ الصندوق (والتزامُها في البطاقة أعلاه)، وبلا كميّةٍ يحكمها الصندوق. ونقاطُ كلِّ هديّةٍ = كلفتُها × «نقاطٌ لكلِّ وحدة عملة» — والبطاقتان من فئتهما وخطّتهما."
     >
       <div className="mt-12 overflow-x-auto">
         <table className="w-full text-13">
@@ -451,9 +480,10 @@ function ProductsCard({
               <th className="text-start">القسم</th>
               <th className="text-start">النقاط</th>
               <th className="text-start">الكلفة</th>
-              <th className="text-start">الكميّة / طُلب هذا الشهر</th>
+              <th className="text-start">الكميّة · استُبدل · بقي</th>
               <th className="text-start">لمن</th>
               <th className="text-start">الحال</th>
+              <th className="text-start">كما يراها المستخدم</th>
               <th />
             </tr>
           </thead>
@@ -465,13 +495,18 @@ function ProductsCard({
                 <td dir="ltr">{digits(String(p.points))}</td>
                 <td dir="ltr">{money(p.cost_value)}</td>
                 <td>
-                  {p.monthly_quantity > 0 ? digits(`${p.monthly_quantity} / ${p.used_this_month}`) : <span className="text-muted">قريباً</span>}
+                  {p.monthly_quantity > 0 ? (
+                    digits(`${p.monthly_quantity} · ${p.used_this_month} · ${p.left_this_month ?? 0}`)
+                  ) : (
+                    <span className="text-muted">{digits(`بلا كميّة · ${p.used_this_month}`)} — بالصندوق</span>
+                  )}
                 </td>
                 <td>
                   {AUDIENCE[p.audience]}
                   {p.min_captain_rating ? ` · تقييم ${digits(p.min_captain_rating)}+` : ""}
                 </td>
                 <td>{PRODUCT_STATUS[p.status]}</td>
+                <td className="text-12">{userStates(p)}</td>
                 <td>
                   {isAdmin ? (
                     <span className="flex gap-6">

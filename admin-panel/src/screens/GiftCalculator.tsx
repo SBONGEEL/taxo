@@ -1,11 +1,13 @@
 /** **«حاسبة الهدايا»** (أمرُ المالك ١٩/١٢ «المالية والهدايا» §٤؛ اللوحة https://claude.ai/artifact/MduR8X49EvJLuNKKrkP4EJ) — **للمالك وحدَه**.
  *
  * **محاكاةٌ لا إعداد**: تبدأ بإعدادات نقاط الهدايا الحقيقيّة لدولة التبويب وتقريرها وهداياها (ثلاثةُ أبوابِ قراءةٍ قائمة)، ثمّ يُحسب كلُّ شيءٍ
- * **في المتصفّح** — لا بابَ كتابةٍ هنا ولا يُحفظ شيء، و«إعادة للقيم الحالية» تمحو المقترحَ وحدَه. وعمودان جنباً إلى جنب: «الحالي» و«المقترح».
+ * **في المتصفّح** — لا بابَ كتابةٍ هنا ولا يُحفظ شيء، و«إعادة للقيم الحالية» تمحو العمودَ الثاني وحدَه. وعمودان جنباً إلى جنب: «الحالي»
+ * و«السابق» (ما كانت عليه الإعداداتُ قبل آخر تعديل — افتراضاً)، أو مقترحٌ يُكتب. وتبويبٌ لكلِّ دولة.
  *
- * **والقاعدةُ التي تحكم الأرقام** (`services/gift_points.py`): الصرفُ لا يتجاوز الصندوقَ أبداً، والصندوقُ = نسبتُه من دخل TAXO في الشهر السابق
- * (العمولة + الاشتراكات) أو ميزانيةُ الإطلاق إن كانت أكبر، مقسوماً ركّاباً وكباتن. **فالمصروفُ الأقصى أصغرُ الاثنين**: الصندوقُ، أو قيمةُ ما كُسب
- * من نقاطٍ بأعلى كلفةٍ للنقطة بين الهدايا (أسوأُ حالٍ: الكلُّ يستبدل بأغلى ما على الصندوق).
+ * **والقاعدةُ التي تحكم الأرقام** (`services/gift_points.py`، قرارُ المالك ٢٠/١٢): الهديّةُ بلا كميّةٍ لا يتجاوز صرفُها الصندوق، والصندوقُ =
+ * نسبتُه من دخل TAXO في الشهر السابق (العمولة + الاشتراكات) أو ميزانيةُ الإطلاق إن كانت أكبر؛ **وذاتُ الكميّة المحدّدة تُصرف حتى تنفد ولو لم
+ * يكفِ** — «الالتزام». **فالمصروفُ الأقصى** = الأكبرُ من (الصندوقِ أو قيمةِ ما كُسب، أيِّهما أصغر) ومن الالتزامِ كلِّه. **ونقاطُ كلِّ جائزةٍ
+ * = كلفتُها × النسبة** (نسبةٌ واحدةٌ للهدايا كلِّها).
  *
  * **والبطاقتان تُسعَّران كما تسعّرهما الخلفيّة** (`_priced`): نقاطُها = قيمتُها × «نقاط لكلِّ وحدة عملة»، وبلا نسبةٍ «قريباً» فتُستبعد — لا تُقرأ
  * نقاطُها المخزونة (في دولةٍ بلا نسبةٍ هي 1 مكانَ الفراغ، فكانت تجعل النقطةَ الواحدةَ تساوي اشتراكاً كاملاً — قِيس على الإنتاج ٢٠/١٢).
@@ -15,10 +17,11 @@ import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "@/api/client";
 import { getGiftPointsHistory, getGiftPointsReport, getGiftPointsSettings, listCommission, listGiftProducts, listPlans } from "@/api/endpoints";
 import type {
-  CommissionSetting, GiftPointsReport, GiftPointsSettings, GiftPointsSettingsHistory, GiftProduct, SubscriptionPlan,
+  CommissionSetting, CountryCode, GiftPointsReport, GiftPointsSettings, GiftPointsSettingsHistory, GiftProduct, SubscriptionPlan,
 } from "@/api/types";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
+import { Segmented } from "@/components/ui/Segmented";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { useCountry } from "@/lib/country";
 import { currencyLabel, currencyOf, moment as when } from "@/lib/format";
@@ -53,7 +56,14 @@ const ROWS: { key: GiftCalcKey; label: string; money?: boolean; group: string }[
   { key: "package_pts", label: "نقاط باقةٍ أو اشتراك", group: "النقاط" },
   { key: "welcome_pts", label: "نقاط فتح الحساب", group: "النقاط" },
   { key: "daily_cap", label: "السقف اليوميّ للنقاط", group: "النقاط" },
-  { key: "points_per_unit", label: "نقاط لكل وحدة عملة (البطاقات)", group: "النقاط" },
+  { key: "points_per_unit", label: "نقاط لكل وحدة عملة (كلُّ الهدايا)", group: "النقاط" },
+];
+
+/** **تبويبُ الدولة** في الصفحة نفسِها (أمرُ المالك ٢٠/١٢: «بتبويبٍ لكلِّ دولة») */
+const COUNTRY_TABS: { key: CountryCode; label: string }[] = [
+  { key: "JO", label: "الأردن" },
+  { key: "LY", label: "ليبيا" },
+  { key: "DZ", label: "الجزائر" },
 ];
 
 /** **أمثلةُ النشاط** — لا تُقرأ من القاعدة (الحاسبةُ خفيفةٌ بلا استعلامٍ جديد)؛ يغيّرها المالكُ في العمودين. والأجرةُ مثالٌ بعملة الدولة،
@@ -63,15 +73,21 @@ const ACTIVITY: Pick<Values, "riders" | "captains" | "rides_per_rider" | "subscr
 };
 const EXAMPLE_FARE: Record<string, string> = { JO: "2.500", LY: "10.000", DZ: "400.000" };
 
-interface Prize { id: string; name: string; points: string; cost: string; audience: string }
+/** **جائزةٌ في العمود** — كلفتُها وكميّتُها تُغيَّران؛ ونقاطُها **تُحسب** من الكلفة × النسبة كما تفعل الخلفيّة (المكتوبُ لما لا كلفةَ له) */
+interface Prize { id: string; name: string; stored: number; cost: string; quantity: string; audience: string; card: boolean }
 
-/** **نقاطُ الهدية كما تحسبها الخلفيّة** — البطاقتان من قيمتهما × النسبة، وبلا نسبةٍ لا تُعرض (تقول الخلفيّة «قريباً») */
 function prizeOf(product: GiftProduct, perUnit: number | null): Prize | null {
   const card = product.kind === "taxo_card" || product.kind === "sub_card";
   if (card && perUnit === null) return null;
-  const points = card ? Math.round(num(product.cost_value) * (perUnit ?? 0)) : product.points;
-  return { id: product.id, name: product.name, points: String(points), cost: product.cost_value, audience: product.audience };
+  return {
+    id: product.id, name: product.name, stored: product.points, cost: product.cost_value, quantity: String(product.monthly_quantity),
+    audience: product.audience, card,
+  };
 }
+
+/** **نقاطُ الجائزة = كلفتُها × النسبة** — وبلا نسبةٍ أو بكلفةٍ صفر يبقى المكتوب (كـ`item_points` في الخلفيّة) */
+const prizePoints = (prize: Prize, perUnit: number) =>
+  perUnit > 0 && num(prize.cost) > 0 ? Math.max(Math.round(num(prize.cost) * perUnit), 1) : prize.stored;
 
 const num = (value: string) => {
   const parsed = Number(value.replace(/[^0-9.\-]/g, ""));
@@ -121,19 +137,25 @@ function compute(v: Values, prizes: Prize[], launchMonth: boolean) {
   const points =
     perRider * num(v.riders) + perCaptain * num(v.captains) + num(v.referrals) * num(v.referral_pts) + num(v.subscribed) * num(v.package_pts) +
     num(v.new_accounts) * num(v.welcome_pts);
-  // **قيمةُ النقاط بأعلى كلفةٍ للنقطة بين الهدايا** — أسوأُ حالٍ للصندوق؛ وبلا هدايا فبسعر البطاقات
-  const rates = prizes.filter((p) => num(p.points) > 0 && num(p.cost) > 0).map((p) => num(p.cost) / num(p.points));
-  const cardRate = num(v.points_per_unit) > 0 ? 1 / num(v.points_per_unit) : 0;
-  const rate = Math.max(cardRate, ...rates, 0);
+  // **قيمةُ النقاط بنسبةٍ واحدة** (كلُّ الهدايا = الكلفة × النسبة) — وما لا نسبةَ له فبأعلى كلفةٍ للنقطة بين الجوائز (أسوأُ حال)
+  const perUnit = num(v.points_per_unit);
+  const priced = prizes.map((p) => ({ ...p, points: prizePoints(p, perUnit) }));
+  const rates = priced.filter((p) => p.points > 0 && num(p.cost) > 0).map((p) => num(p.cost) / p.points);
+  const rate = perUnit > 0 ? 1 / perUnit : Math.max(...rates, 0);
   const value = points * rate;
-  const spend = Math.min(fund, value);
+  // **الالتزامُ من الكميّات المحدّدة** (قرارُ المالك ٢٠/١٢): يُصرف ولو لم يكفِ الصندوق — وأسوأُ حالٍ أن تُستبدل كلُّها
+  const commitment = priced.reduce((sum, p) => sum + num(p.quantity) * num(p.cost), 0);
+  // **المصروفُ الأقصى**: ما يسمح به الصندوقُ للهدايا بلا كميّة، أو الالتزامُ كلُّه إن زاد عليه (الكميّاتُ تأكل الصندوقَ أوّلاً)
+  const spend = Math.max(Math.min(fund, value), commitment);
   return {
-    rides, income, fund, riderFund, captainFund, points, value, spend, net: income - spend, perRider, perCaptain,
-    prizes: prizes.map((p) => ({
+    rides, income, fund, riderFund, captainFund, points, value, commitment, spend, net: income - spend, perRider, perCaptain,
+    prizes: priced.map((p) => ({
       ...p,
-      riderRides: num(v.rider_pts) > 0 ? Math.ceil(num(p.points) / num(v.rider_pts)) : null,
-      captainRides: num(v.captain_pts) > 0 ? Math.ceil(num(p.points) / num(v.captain_pts)) : null,
-      riderMonths: perRider > 0 ? num(p.points) / perRider : null,
+      riderRides: num(v.rider_pts) > 0 ? Math.ceil(p.points / num(v.rider_pts)) : null,
+      captainRides: num(v.captain_pts) > 0 ? Math.ceil(p.points / num(v.captain_pts)) : null,
+      riderMonths: perRider > 0 ? p.points / perRider : null,
+      captainMonths: perCaptain > 0 ? p.points / perCaptain : null,
+      limited: num(p.quantity) > 0,
       riderFits: num(p.cost) > 0 ? Math.floor(riderFund / num(p.cost)) : null,
       captainFits: num(p.cost) > 0 ? Math.floor(captainFund / num(p.cost)) : null,
     })),
@@ -141,7 +163,7 @@ function compute(v: Values, prizes: Prize[], launchMonth: boolean) {
 }
 
 export function GiftCalculatorScreen() {
-  const { country } = useCountry();
+  const { country, setCountry } = useCountry();
   const isOwner = useActsAsOwner();
   const [base, setBase] = useState<Values | null>(null);
   const [next, setNext] = useState<Values | null>(null);
@@ -175,7 +197,7 @@ export function GiftCalculatorScreen() {
     setNext(seed(settings, ctx.report, ctx.plans, ctx.commissions));
     setNextPrizes(prizesFor(ctx.products, settings.points_per_unit));
   };
-  const secondLabel = compareAt ? `قبل ${when(compareAt)}` : "المقترح";
+  const secondLabel = compareAt ? `السابق (قبل ${when(compareAt)})` : "المقترح";
 
   useEffect(() => {
     if (!isOwner) return;
@@ -200,9 +222,18 @@ export function GiftCalculatorScreen() {
         setHistory(earlier);
         setReport(rep);
         setBase(values);
-        setNext(values);
         setBasePrizes(prizes);
-        setNextPrizes(prizes);
+        // **العمودُ الثاني «السابق» افتراضاً** (أمرُ المالك ٢٠/١٢: «عمودا الحالي والسابق للمقارنة») — وبلا سجلٍّ فمقترحٌ يُكتب
+        const last = earlier[0];
+        if (last) {
+          const before = { ...settings, ...last.values };
+          setCompareAt(last.changed_at);
+          setNext(seed(before, rep, plans, commissions));
+          setNextPrizes(prizesFor(products, before.points_per_unit));
+        } else {
+          setNext(values);
+          setNextPrizes(prizes);
+        }
       })
       .catch((caught) => live && setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة إعدادات النقاط"));
     return () => {
@@ -228,6 +259,7 @@ export function GiftCalculatorScreen() {
         { label: launchMonth ? "الصندوق (شهر الإطلاق)" : "الصندوق", a: cur.fund, b: pro.fund, places: 3 },
         { label: "النقاط المكتسبة", a: cur.points, b: pro.points, places: 0, plain: true },
         { label: "قيمتها لو استُبدلت كلُّها (أسوأُ حال)", a: cur.value, b: pro.value, places: 3 },
+        { label: "الالتزام من الكميّات المحدّدة", a: cur.commitment, b: pro.commitment, places: 3 },
         { label: "المصروف الأقصى على الهدايا", a: cur.spend, b: pro.spend, places: 3 },
         { label: "صافي الربح أو الخسارة", a: cur.net, b: pro.net, places: 3, signed: true },
       ]
@@ -268,6 +300,7 @@ export function GiftCalculatorScreen() {
         error ? null : <Spinner />
       ) : (
         <div className="gc">
+          <Segmented label="الدولة" value={country} options={COUNTRY_TABS} onPick={(key) => setCountry(key)} />
           <label className="gc-launch">
             <input type="checkbox" checked={launchMonth} onChange={(event) => setLaunchMonth(event.target.checked)} />
             شهرُ الإطلاق — دخلُ الشهر السابق صفر، فالصندوقُ ميزانيّةُ الإطلاق وحدَها
@@ -338,11 +371,12 @@ export function GiftCalculatorScreen() {
                     <thead>
                       <tr>
                         <th>الجائزة</th>
-                        <th>النقاط (مقترح)</th>
+                        <th>النقاط ({secondLabel})</th>
                         <th>الكلفة ({currency})</th>
+                        <th>الكميّة/شهر</th>
                         <th>رحلات الراكب</th>
                         <th>رحلات الكابتن</th>
-                        <th>أشهرُ راكبٍ نشط</th>
+                        <th>أشهر الراكب · الكابتن</th>
                         <th>يتحمّل/شهر راكب · كابتن</th>
                       </tr>
                     </thead>
@@ -350,35 +384,45 @@ export function GiftCalculatorScreen() {
                       {pro.prizes.map((prize, index) => (
                         <tr key={prize.id}>
                           <td>{prize.name}</td>
-                          <td>
-                            <input
-                              className="gc-input"
-                              inputMode="numeric"
-                              aria-label={`نقاط ${prize.name}`}
-                              value={nextPrizes[index].points}
-                              onChange={(event) =>
-                                setNextPrizes(nextPrizes.map((p, i) => (i === index ? { ...p, points: event.target.value } : p)))
-                              }
-                            />
-                          </td>
+                          <td dir="ltr">{fmt(prize.points)}</td>
                           <td>
                             <input
                               className="gc-input"
                               inputMode="decimal"
                               aria-label={`كلفة ${prize.name}`}
                               value={nextPrizes[index].cost}
+                              disabled={prize.card}
                               onChange={(event) =>
                                 setNextPrizes(nextPrizes.map((p, i) => (i === index ? { ...p, cost: event.target.value } : p)))
                               }
                             />
                           </td>
+                          <td>
+                            <input
+                              className="gc-input"
+                              inputMode="numeric"
+                              aria-label={`كميّة ${prize.name}`}
+                              value={nextPrizes[index].quantity}
+                              onChange={(event) =>
+                                setNextPrizes(nextPrizes.map((p, i) => (i === index ? { ...p, quantity: event.target.value } : p)))
+                              }
+                            />
+                          </td>
                           <td dir="ltr">{prize.riderRides === null ? "—" : fmt(prize.riderRides)}</td>
                           <td dir="ltr">{prize.captainRides === null ? "—" : fmt(prize.captainRides)}</td>
-                          <td dir="ltr">{prize.riderMonths === null ? "—" : fmt(prize.riderMonths, 1)}</td>
                           <td dir="ltr">
-                            <b className={prize.riderFits === 0 ? "gc-loss" : "gc-gain"}>{prize.riderFits ?? "—"}</b>
-                            {" · "}
-                            <b className={prize.captainFits === 0 ? "gc-loss" : "gc-gain"}>{prize.captainFits ?? "—"}</b>
+                            {prize.riderMonths === null ? "—" : fmt(prize.riderMonths, 1)} · {prize.captainMonths === null ? "—" : fmt(prize.captainMonths, 1)}
+                          </td>
+                          <td dir="ltr">
+                            {prize.limited ? (
+                              <b className="gc-gain">بالكميّة</b>
+                            ) : (
+                              <>
+                                <b className={prize.riderFits === 0 ? "gc-loss" : "gc-gain"}>{prize.riderFits ?? "—"}</b>
+                                {" · "}
+                                <b className={prize.captainFits === 0 ? "gc-loss" : "gc-gain"}>{prize.captainFits ?? "—"}</b>
+                              </>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -387,7 +431,8 @@ export function GiftCalculatorScreen() {
                 </div>
               )}
               <p className="ad-box-hint">
-                «يتحمّل/شهر» = حصّةُ الدور من الصندوق ÷ كلفة الجائزة. صفرٌ بالأحمر: الصندوقُ لا يكفي واحدةً هذا الشهر، فتظهر «نفدت لهذا الشهر».
+                النقاطُ = الكلفة × «نقاط لكل وحدة عملة». ذاتُ الكميّة تُصرف حتى تنفد ولو لم يكفِ الصندوق، وكلفتُها كاملةً في «الالتزام».
+                والتي بلا كميّة: «يتحمّل/شهر» = حصّةُ الدور من الصندوق ÷ كلفتها — صفرٌ بالأحمر: «نفدت لهذا الشهر». والأشهرُ لراكبٍ وكابتنٍ بنشاط العمود.
               </p>
             </section>
           </div>

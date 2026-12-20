@@ -380,13 +380,38 @@ async def _plan_points(session: AsyncSession, product: GiftProduct, setting: Gif
     return int((plan.price * setting.points_per_unit).to_integral_value()), plan.price
 
 
+def item_points(cost_value: Decimal | None, setting: GiftPointsSetting, stored: int) -> int:
+    """**نقاطُ الهديّة العينيّة = كلفتُها × نسبةُ الدولة** (أمرُ المالك ٢٠/١٢: «أسعارُ الهدايا بالنقاط تُحسب من الإعدادات ومتّسقة» — كان الهاتفُ
+    ٧٥٬٠٠٠ والبطاقاتُ ٧٥٠ للدينار). **وبلا نسبةٍ أو بكلفةٍ صفر يبقى المكتوبُ عليها.**"""
+    if setting.points_per_unit is None or cost_value is None or cost_value <= 0:
+        return stored
+    return max(int((cost_value * setting.points_per_unit).to_integral_value()), 1)
+
+
 async def _priced(session: AsyncSession, product: GiftProduct, setting: GiftPointsSetting) -> tuple[int | None, Decimal | None]:
-    """**نقاطُ الهدية وكلفتُها** — البطاقتان تُحسبان من قيمتهما الحيّة، والهديةُ العينيّةُ بما كُتب عليها."""
+    """**نقاطُ الهدية وكلفتُها** — كلُّها من نسبةٍ واحدة: البطاقتان من قيمتهما الحيّة، والعينيّةُ من كلفتها."""
     if product.kind == "taxo_card":
         return await _card_points(session, product, setting)
     if product.kind == "sub_card":
         return await _plan_points(session, product, setting)
-    return product.points, product.cost_value
+    return item_points(product.cost_value, setting, product.points), product.cost_value
+
+
+def product_state(
+    product: GiftProduct, points: int | None, cost: Decimal | None, left: int, fund: "Fund", role: str
+) -> tuple[str, str | None]:
+    """**حالُ الهديّة كما يراها المستخدم** (قرارُ المالك ٢٠/١٢):
+
+    * **بكميّةٍ حدّدتها الإدارة**: «متاحة» حتى تنفد الكميّةُ فعلاً **ولو لم يكفِ الصندوق** — الكميّةُ التزامُ المالك؛ و«نفدت» حين تنفد وحدَها.
+    * **بلا كميّة**: محكومةٌ بالصندوق — «نفدت لهذا الشهر» حين لا يسع ما بقي من حصّة الدور كلفتَها.
+    * «قريباً» لبطاقةٍ بلا نسبةٍ أو بخطّةٍ معطَّلة وحدَها."""
+    if points is None:
+        return "soon", None
+    if product.monthly_quantity > 0:
+        return ("available", None) if left > 0 else ("sold_out", "نفدت")
+    if fund.left(role) < (cost or Decimal("0")):
+        return "sold_out", "نفدت لهذا الشهر"
+    return "available", None
 
 
 @dataclass(slots=True)
@@ -395,9 +420,11 @@ class ProductView:
     points: int | None
     cost_value: Decimal
     left: int
-    #: `available` · `soon` (لا كميّةَ بعد، أو بطاقةٌ بلا نسبة) · `sold_out` (نفدت كميّةُ الشهر أو الصندوق) · `not_eligible` (شرطُ التقييم)
+    #: `available` · `soon` (بطاقةٌ بلا نسبة) · `sold_out` (نفدت الكميّةُ المحدّدة، أو الصندوقُ لهديّةٍ بلا كميّة) · `not_eligible` (شرطُ التقييم)
     state: str
     reason: str | None = None
+    #: **بكميّةٍ حدّدتها الإدارة** — فيُعرض «بقي N» إن قلّ
+    limited: bool = False
 
 
 @dataclass(slots=True)
@@ -439,21 +466,17 @@ async def catalogue(session: AsyncSession, user: User, role: str, now: datetime 
         if product.category_id not in views or not _audience_ok(product.audience, role):
             continue
         points, cost = await _priced(session, product, setting)
-        left = max(product.monthly_quantity - counts.get(product.id, 0), 0)
-        if points is None or product.monthly_quantity <= 0:
-            view = ProductView(product=product, points=points, cost_value=cost or Decimal("0"), left=0, state="soon")
-        elif left <= 0 or fund.left(role) < cost:
-            view = ProductView(product=product, points=points, cost_value=cost, left=left, state="sold_out", reason="نفدت لهذا الشهر")
-        elif (
-            role == "captain" and product.min_captain_rating is not None and driver is not None
+        limited = product.monthly_quantity > 0
+        left = max(product.monthly_quantity - counts.get(product.id, 0), 0) if limited else 0
+        state, reason = product_state(product, points, cost, left, fund, role)
+        if (
+            state == "available" and role == "captain" and product.min_captain_rating is not None and driver is not None
             and Decimal(driver.rating_avg or 0) < product.min_captain_rating
         ):
-            view = ProductView(
-                product=product, points=points, cost_value=cost, left=left, state="not_eligible",
-                reason=f"للكباتن بتقييم {product.min_captain_rating} أو أكثر",
-            )
-        else:
-            view = ProductView(product=product, points=points, cost_value=cost, left=left, state="available")
+            state, reason = "not_eligible", f"للكباتن بتقييم {product.min_captain_rating} أو أكثر"
+        view = ProductView(
+            product=product, points=points, cost_value=cost or Decimal("0"), left=left, state=state, reason=reason, limited=limited
+        )
         views[product.category_id].products.append(view)
     return list(views.values())
 
@@ -511,8 +534,6 @@ async def redeem(session: AsyncSession, *, user: User, role: str, product_id: uu
         from app.services import subscriptions
 
         await subscriptions.require_no_permanent(session, driver.id)
-    if product.monthly_quantity <= 0:
-        raise GiftUnavailable("قريباً")
     if (
         role == "captain" and product.min_captain_rating is not None and driver is not None
         and Decimal(driver.rating_avg or 0) < product.min_captain_rating
@@ -521,11 +542,16 @@ async def redeem(session: AsyncSession, *, user: User, role: str, product_id: uu
 
     start, end = await month_window(session, country, now)
     used = (await _month_counts(session, [product.id], start, end)).get(product.id, 0)
-    if used >= product.monthly_quantity:
-        raise FundExhausted()
-    fund = await fund_for(session, country, now)
-    if fund.left(role) < cost:
-        raise FundExhausted()
+    limited = product.monthly_quantity > 0
+    if limited:
+        # **الكميّةُ التزامُ المالك** (٢٠/١٢): تُصرف حتى تنفد ولو لم يكفِ الصندوق — وصفُّ الهديّة مقفولٌ فلا يأخذ اثنان آخرَ قطعة؛
+        # ونفادُها لحظتَها يُردّ **قبل أيِّ خصم**، فتبقى النقاطُ كاملة
+        if used >= product.monthly_quantity:
+            raise GiftUnavailable("نفدت هذه الهديّةُ للتوّ — نقاطُك كما هي")
+    else:
+        fund = await fund_for(session, country, now)
+        if fund.left(role) < cost:
+            raise FundExhausted()
     if product.kind == "taxo_card":
         cards = await session.scalar(
             select(func.count()).select_from(GiftOrder).where(
@@ -561,6 +587,12 @@ async def redeem(session: AsyncSession, *, user: User, role: str, product_id: uu
         session, actor=user, action=AuditAction.CREATE, entity_type="gift_order", entity_id=order.id,
         details={"product": product.name, "points": points, "cost_value": str(cost), "role": role},
     )
+    if limited:
+        # **تنبيهُ المالك عند كلِّ استبدالٍ من الكميّة المحدّدة** (أمرُ ٢٠/١٢)
+        await _alert(
+            session, country=country, user_id=user.id, kind="quantity_redeemed", key=f"quantity_redeemed:{order.id}",
+            details={"product": product.name, "points": points, "cost_value": str(cost), "left": product.monthly_quantity - used - 1},
+        )
     return order
 
 
@@ -838,8 +870,9 @@ async def save_product(
         row.cost_value = plan.price
     else:
         row.denomination_id = None
-        row.points = int(values.get("points", row.points))
         row.cost_value = Decimal(str(values.get("cost_value", row.cost_value or 0)))
+        # **النقاطُ من الكلفة ونسبة الدولة** — والمكتوبُ يدويّاً لهديّةٍ بلا كلفةٍ أو لدولةٍ بلا نسبة
+        row.points = item_points(row.cost_value, await settings_for(session, country), int(values.get("points", row.points)))
         if row.points <= 0 or row.cost_value < 0:
             raise InvalidInput("النقاطُ موجبةٌ والكلفةُ لا تكون سالبة", field="points")
     await session.flush()
@@ -1283,6 +1316,26 @@ async def standing(session: AsyncSession, user: User, role: str, now: datetime |
     )
 
 
+async def commitment_left(session: AsyncSession, country: CountryCode, now: datetime | None = None) -> dict[str, Any]:
+    """**الالتزامُ المتبقّي** (أمرُ المالك ٢٠/١٢): مجموعُ كلفة ما بقي من الكميّات المحدّدة هذا الشهر — يُصرف ولو لم يكفِ الصندوق،
+    فيُعرض بجانب رصيده."""
+    now = now or _now()
+    start, end = await month_window(session, country, now)
+    setting = await settings_for(session, country)
+    products = list((await session.scalars(
+        select(GiftProduct).where(GiftProduct.country_code == country, GiftProduct.status == "active", GiftProduct.monthly_quantity > 0)
+    )).all())
+    counts = await _month_counts(session, [p.id for p in products], start, end)
+    value, items = Decimal("0"), 0
+    for product in products:
+        _points, cost = await _priced(session, product, setting)
+        left = max(product.monthly_quantity - counts.get(product.id, 0), 0)
+        if cost is not None and left > 0:
+            value += cost * left
+            items += left
+    return {"value": value, "items": items}
+
+
 async def report(session: AsyncSession, country: CountryCode, now: datetime | None = None) -> dict[str, Any]:
     """**تقريرُ المكافآت للمالك**: الصندوقُ وحصّتاه والمصروفُ والباقي، والنقاطُ القائمة، والإحالاتُ الناجحة، وبطاقاتُ «هدية نقاط»."""
     from app.services import taxo_cards
@@ -1312,7 +1365,10 @@ async def report(session: AsyncSession, country: CountryCode, now: datetime | No
         )
     ) or 0)
     cards = taxo_cards.kind_totals(await taxo_cards.batch_figures(session, country)).get("points", {})
+    committed = await commitment_left(session, country, now)
     return {
+        "committed_left_value": committed["value"], "committed_left_items": committed["items"],
+        "fund_left_total": fund.left("rider") + fund.left("captain"),
         "currency": currency_for_country(country).value,
         "revenue_last_month": fund.revenue, "fund_total": fund.total,
         "fund_rider": fund.share["rider"], "fund_captain": fund.share["captain"],

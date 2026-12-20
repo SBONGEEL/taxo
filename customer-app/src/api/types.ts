@@ -1891,6 +1891,8 @@ export interface GiftItem {
   card_amount: string | null;
   left: number;
   state: "available" | "soon" | "sold_out" | "not_eligible";
+  /** **بكميّةٍ حدّدتها الإدارة** — «بقي N» و«نفدت» (٢٠/١٢) */
+  limited?: boolean;
   reason: string | null;
 }
 export interface GiftStore {

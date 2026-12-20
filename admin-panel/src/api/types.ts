@@ -4601,6 +4601,10 @@ export interface GiftPointsReport {
   points_cards_issued_value: string;
   points_cards_redeemed_value: string;
   points_cards_outstanding_value: string;
+  /** **الالتزامُ المتبقّي من الكميّات المحدّدة** ورصيدُ الصندوق للمقارنة (٢٠/١٢) */
+  committed_left_value: string;
+  committed_left_items: number;
+  fund_left_total: string;
 }
 
 export interface GiftCategoryIn {
@@ -4636,6 +4640,11 @@ export interface GiftProductIn {
 export interface GiftProduct extends GiftProductIn {
   id: string;
   used_this_month: number;
+  /** ما بقي من الكميّة هذا الشهر — فارغٌ لهديّةٍ بلا كميّة */
+  left_this_month: number | null;
+  /** الحالُ كما يراها الراكبُ والكابتن (`available` · `sold_out` · `soon`) — فارغٌ لمن ليست له */
+  state_rider: string | null;
+  state_captain: string | null;
 }
 
 export interface GiftOrder {

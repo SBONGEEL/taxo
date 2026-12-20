@@ -99,13 +99,26 @@ async def update_category(
 
 
 async def _product_out(session, row: GiftProduct) -> AdminProductOut:
-    start, end = await gift_points.month_window(session, CountryCode(row.country_code), datetime.now(UTC))
+    country = CountryCode(row.country_code)
+    now = datetime.now(UTC)
+    start, end = await gift_points.month_window(session, country, now)
     used = (await gift_points._month_counts(session, [row.id], start, end)).get(row.id, 0)
+    setting = await gift_points.settings_for(session, country)
+    fund = await gift_points.fund_for(session, country, now)
+    points, cost = await gift_points._priced(session, row, setting)
+    left = max(row.monthly_quantity - used, 0) if row.monthly_quantity > 0 else None
+    states = {}
+    for role in ("rider", "captain"):
+        if row.status == "active" and gift_points._audience_ok(row.audience, role):
+            states[role] = gift_points.product_state(row, points, cost, left or 0, fund, role)[0]
+        else:
+            states[role] = None
     return AdminProductOut(
         id=row.id, used_this_month=used, category_id=row.category_id, kind=row.kind, name=row.name, description=row.description,
-        images=list(row.images or []), points=row.points, cost_value=row.cost_value, monthly_quantity=row.monthly_quantity,
-        audience=row.audience, min_captain_rating=row.min_captain_rating, status=row.status, sort=row.sort,
-        denomination_id=row.denomination_id,
+        images=list(row.images or []), points=points if points is not None else row.points, cost_value=row.cost_value,
+        monthly_quantity=row.monthly_quantity, audience=row.audience, min_captain_rating=row.min_captain_rating, status=row.status,
+        sort=row.sort, denomination_id=row.denomination_id, left_this_month=left,
+        state_rider=states["rider"], state_captain=states["captain"],
     )
 
 
