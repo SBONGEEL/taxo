@@ -15,15 +15,19 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { ApiError } from "@/api/client";
-import { getGiftPointsHistory, getGiftPointsReport, getGiftPointsSettings, listCommission, listGiftProducts, listPlans } from "@/api/endpoints";
+import {
+  getGiftPointsHistory, getGiftPointsReport, getGiftPointsSettings, listCommission, listGiftProducts, listPlans, listSubscriptionOffers,
+} from "@/api/endpoints";
 import type {
-  CommissionSetting, CountryCode, GiftPointsReport, GiftPointsSettings, GiftPointsSettingsHistory, GiftProduct, SubscriptionPlan,
+  CommissionSetting, CountryCode, GiftPointsReport, GiftPointsSettings, GiftPointsSettingsHistory, GiftProduct, SubscriptionOffer,
+  SubscriptionPlan,
 } from "@/api/types";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/ui/Button";
 import { Segmented } from "@/components/ui/Segmented";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { useCountry } from "@/lib/country";
+import { effectivePlanPrice } from "@/lib/effective-plan-price";
 import { currencyLabel, currencyOf, moment as when } from "@/lib/format";
 import { useActsAsOwner } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
@@ -42,7 +46,7 @@ const ROWS: { key: GiftCalcKey; label: string; money?: boolean; group: string }[
   { key: "fare", label: "متوسط الأجرة", money: true, group: "النشاط (أمثلةٌ تُغيَّر)" },
   { key: "commission", label: "العمولة ٪", group: "النشاط (أمثلةٌ تُغيَّر)" },
   { key: "subscribed", label: "الكباتن المشتركون", group: "النشاط (أمثلةٌ تُغيَّر)" },
-  { key: "sub_price", label: "سعر الاشتراك الشهريّ", money: true, group: "النشاط (أمثلةٌ تُغيَّر)" },
+  { key: "sub_price", label: "سعر الاشتراك الشهريّ بعد العرض", money: true, group: "النشاط (أمثلةٌ تُغيَّر)" },
   { key: "packages_income", label: "دخل باقات الركاب", money: true, group: "النشاط (أمثلةٌ تُغيَّر)" },
   { key: "referrals", label: "إحالاتٌ ناجحة في الشهر", group: "النشاط (أمثلةٌ تُغيَّر)" },
   { key: "new_accounts", label: "حساباتٌ جديدةٌ أكملت أوّلَ رحلة", group: "النشاط (أمثلةٌ تُغيَّر)" },
@@ -98,6 +102,7 @@ const fmt = (value: number, places = 0) =>
 
 function seed(
   settings: GiftPointsSettings, report: GiftPointsReport | null, plans: SubscriptionPlan[], commissions: CommissionSetting[],
+  offers: SubscriptionOffer[],
 ): Values {
   const monthly = plans.find((plan) => plan.country_code === settings.country_code && plan.is_active && plan.duration_type === "monthly");
   // **العمولةُ الحيّةُ للدولة** — مطفأةٌ ⇐ صفر
@@ -106,7 +111,8 @@ function seed(
     ...ACTIVITY,
     commission: commission?.commission_enabled ? commission.commission_percent : "0",
     fare: EXAMPLE_FARE[settings.country_code] ?? "1.000",
-    sub_price: monthly?.price ?? "0",
+    // **السعرُ الفعليّ بعد عرضٍ ساريٍ للجميع** (أمرُ المالك ٢١/١٢: «٤٥ لا ٦٠») — لا السعرُ المكتوب في الخطّة
+    sub_price: monthly ? effectivePlanPrice(monthly, offers) : "0",
     prev_income: report?.revenue_last_month ?? "0",
     fund_percent: settings.fund_percent,
     rider_share: String(settings.rider_share_percent),
@@ -178,6 +184,7 @@ export function GiftCalculatorScreen() {
   const [compareAt, setCompareAt] = useState("");
   const [ctx, setCtx] = useState<{
     settings: GiftPointsSettings; report: GiftPointsReport | null; plans: SubscriptionPlan[]; commissions: CommissionSetting[]; products: GiftProduct[];
+    offers: SubscriptionOffer[];
   } | null>(null);
   const currency = currencyLabel(currencyOf(country));
   const prizesFor = (products: GiftProduct[], perUnit: number | null) =>
@@ -195,7 +202,7 @@ export function GiftCalculatorScreen() {
       return;
     }
     const settings = { ...ctx.settings, ...earlier.values };
-    setNext(seed(settings, ctx.report, ctx.plans, ctx.commissions));
+    setNext(seed(settings, ctx.report, ctx.plans, ctx.commissions, ctx.offers));
     setNextPrizes(prizesFor(ctx.products, settings.points_per_unit));
   };
   const secondLabel = compareAt ? `السابق (قبل ${when(compareAt)})` : "المقترح";
@@ -214,12 +221,13 @@ export function GiftCalculatorScreen() {
       listPlans().catch(() => [] as SubscriptionPlan[]),
       listCommission().catch(() => [] as CommissionSetting[]),
       getGiftPointsHistory(country).catch(() => [] as GiftPointsSettingsHistory[]),
+      listSubscriptionOffers(country).catch(() => [] as SubscriptionOffer[]),
     ])
-      .then(([settings, rep, products, plans, commissions, earlier]) => {
+      .then(([settings, rep, products, plans, commissions, earlier, offers]) => {
         if (!live) return;
-        const values = seed(settings, rep, plans, commissions);
+        const values = seed(settings, rep, plans, commissions, offers);
         const prizes = prizesFor(products, settings.points_per_unit);
-        setCtx({ settings, report: rep, plans, commissions, products });
+        setCtx({ settings, report: rep, plans, commissions, products, offers });
         setHistory(earlier);
         setReport(rep);
         setBase(values);
@@ -229,7 +237,7 @@ export function GiftCalculatorScreen() {
         if (last) {
           const before = { ...settings, ...last.values };
           setCompareAt(last.changed_at);
-          setNext(seed(before, rep, plans, commissions));
+          setNext(seed(before, rep, plans, commissions, offers));
           setNextPrizes(prizesFor(products, before.points_per_unit));
         } else {
           setNext(values);
