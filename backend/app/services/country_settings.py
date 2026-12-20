@@ -45,6 +45,7 @@ from app.models.enums import CommissionAppliesTo, CountryCode, UnpaidCancellatio
 from app.models.map_setting import DEFAULT_NEARBY_MAX_COUNT, DEFAULT_NEARBY_RADIUS_KM, MapSetting
 from app.models.negotiation import NegotiationSetting
 from app.models.otp_setting import (
+    DEFAULT_LOCK_LADDER_MINUTES,
     DEFAULT_LOCKOUT_MINUTES,
     DEFAULT_MAX_PER_DAY,
     DEFAULT_MAX_PER_REGISTRATION,
@@ -106,6 +107,7 @@ def _otp(country: CountryCode) -> OtpSetting:
         lockout_minutes=DEFAULT_LOCKOUT_MINUTES,
         resend_base_seconds=DEFAULT_RESEND_BASE_SECONDS,
         resend_max_seconds=DEFAULT_RESEND_MAX_SECONDS,
+        lock_ladder_minutes=list(DEFAULT_LOCK_LADDER_MINUTES),
     )
 
 

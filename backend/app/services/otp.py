@@ -299,8 +299,12 @@ async def verify(
     code: str,
     *,
     account_kind: AccountKind = AccountKind.TAXO,
+    session: AsyncSession | None = None,
+    country: CountryCode | None = None,
 ) -> None:
     """يتحقق من الرمز ويستهلكه — يرفع `InvalidOtpCode` وإلا لا يعيد شيئاً.
+
+    **وخمسُ محاولاتٍ خاطئة تحرق الرمزَ وتقفل الرقمَ درجةً على السلّم** بسبب «رموزٌ خاطئة» (أمرُ المالك ١٣/١٢).
 
     الرمز يُمحى عند النجاح: رمزٌ يُقبل مرتين رمزٌ يُعاد استعماله بعد أن رآه من
     لا يملك الهاتف.
@@ -316,7 +320,8 @@ async def verify(
     if attempts > MAX_ATTEMPTS:
         # يُحرق الرمز لا المحاولة وحدها: بغير ذلك يبقى الرمز حياً لمن يعيد الطلب
         await redis.delete(_CODE_KEY.format(phone=subject))
-        raise RateLimited("محاولات كثيرة — اطلب رمزاً جديداً")
+        wait = await otp_limits.wrong_codes(session, redis, phone, country)
+        raise RateLimited("رموزٌ خاطئةٌ كثيرة — اطلب رمزاً جديداً بعد انتهاء العدّ", retry_after=wait)
 
     expected = stored.decode() if isinstance(stored, bytes) else str(stored)
     if not hmac.compare_digest(expected, _digest(code.strip())):

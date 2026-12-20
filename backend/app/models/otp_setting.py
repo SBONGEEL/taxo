@@ -26,6 +26,7 @@
 from __future__ import annotations
 
 from sqlalchemy import Integer, text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, pg_enum
@@ -42,6 +43,11 @@ DEFAULT_MAX_PER_REGISTRATION = 10
 DEFAULT_LOCKOUT_MINUTES = 60
 DEFAULT_RESEND_BASE_SECONDS = 30
 DEFAULT_RESEND_MAX_SECONDS = 600
+#: **سلّمُ القفل المتدرّج** (أمرُ المالك ٢٠٢٦-١٢-١٣): ١ ⇐ ٥ ⇐ ١٥ ⇐ ٣٠ ⇐ ٦٠ دقيقة، **و٦٠ حدٌّ أقصى لا يُتجاوز** —
+#: كلُّ قفلٍ يصعد درجة، ويُصفَّر السلّمُ بدخولٍ ناجحٍ أو بأربعٍ وعشرين ساعةً بلا قفل
+DEFAULT_LOCK_LADDER_MINUTES = (1, 5, 15, 30, 60)
+LOCK_LADDER_MAX_MINUTES = 60
+LOCK_LADDER_MAX_STEPS = 10
 
 
 class OtpSetting(TimestampMixin, Base):
@@ -76,7 +82,7 @@ class OtpSetting(TimestampMixin, Base):
         nullable=False,
         server_default=text(str(DEFAULT_MAX_PER_REGISTRATION)),
     )
-    # الانتظارُ بعد الاستنفاد — ويُقال للمستخدم برقمه لا بجملةٍ عامة
+    # الانتظارُ بعد الاستنفاد — **حلّ محلَّه السلّمُ أدناه (١٣/١٢)**؛ العمودُ باقٍ لا يُهدم ولا يُقرأ
     lockout_minutes: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text(str(DEFAULT_LOCKOUT_MINUTES))
     )
@@ -87,4 +93,11 @@ class OtpSetting(TimestampMixin, Base):
     )
     resend_max_seconds: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text(str(DEFAULT_RESEND_MAX_SECONDS))
+    )
+
+    # **سلّمُ القفل بالدقائق** (١٣/١٢) — درجةٌ لكلِّ قفلٍ متتالٍ، والأخيرةُ تتكرّر؛ كلُّ درجةٍ ١–٦٠
+    lock_ladder_minutes: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer),
+        nullable=False,
+        server_default=text("'{" + ",".join(str(m) for m in DEFAULT_LOCK_LADDER_MINUTES) + "}'"),
     )

@@ -156,6 +156,8 @@ _KINDS: tuple[AlertKind, ...] = (
     AlertKind("otp_channel_switch", "support", "problem", "قناةُ رمز التحقّق تعذّرت — تحوّل الرمز", "تحوّلاتُ قنوات الرمز", window=0),
     AlertKind("otp_channel_restored", "support", "account", "قناةُ رمز التحقّق عادت", "عوداتُ قنوات الرمز", window=0),
     AlertKind("whatsapp_engine_down", "support", "problem", "مكتبةُ واتساب انفصلت", "انفصالاتُ واتساب", window=0),
+    # **المراقب** (أمرُ المالك ٢٠٢٦-١٢-١٣): أرقامٌ كثيرةٌ قُفلت عن الرمز في دولةٍ في دقائق — انقطاعٌ عندنا أو هجمة (`otp_limits._watch_burst`)
+    AlertKind("otp_locks_burst", "support", "problem", "أرقامٌ كثيرةٌ قُفلت عن رمز التحقّق", "موجاتُ أقفال الرمز", window=0),
 )
 CATALOG: dict[str, AlertKind] = {item.kind: item for item in _KINDS}
 

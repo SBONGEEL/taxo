@@ -23,6 +23,7 @@ const ALERT_SIGNAL_PAGE: Record<string, string> = {
   otp_channel_switch: "/otp-channels",
   otp_channel_restored: "/otp-channels",
   whatsapp_engine_down: "/otp-channels",
+  otp_locks_burst: "/otp-locks",
   gateway_down: "/payment-protection",
   gateway_up: "/payment-protection",
   payment_method_hidden: "/payment-protection",

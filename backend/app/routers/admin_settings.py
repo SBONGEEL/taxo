@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency import currency_for_country, decimals_of
-from app.core.deps import MarketingOrSettings, SettingsWriter, DbSession, StaffUser
+from app.core.deps import MarketingOrSettings, OtpUnlocker, SettingsWriter, DbSession, StaffUser
 from app.core.exceptions import Conflict, InvalidInput, NotFound
 from app.models.audit import AdminAuditLog
 from app.models.cancellation import CancellationSetting
@@ -49,6 +49,9 @@ from app.schemas.settings import (
     NegotiationSettingUpdate,
     CommissionSettingOut,
     OtpExhaustedOut,
+    OtpLockOut,
+    OtpLocksOut,
+    OtpUnlockIn,
     MapSettingOut,
     MapSettingUpdate,
     OtpSettingOut,
@@ -945,6 +948,99 @@ async def list_exhausted_phones(
         day=datetime.now(UTC).date().isoformat(),
         phones=await otp_limits.exhausted_today(redis),
     )
+
+
+def _mask_subject(value: str) -> str:
+    """**الرقمُ مقنَّعٌ دائماً** (البادئةُ وآخرُ ثلاث) — والعنوانُ البريديُّ كذلك إن كان هو موضوعَ الرمز."""
+    from app.core.phone import mask_phone
+    from app.services.verification import mask_email
+
+    return mask_email(value) if "@" in value else mask_phone(value)
+
+
+def _lock_out(entry: otp_limits.LockEntry) -> OtpLockOut:
+    return OtpLockOut(
+        id=entry.id,
+        phone_masked=_mask_subject(entry.phone),
+        country_code=CountryCode(entry.country) if entry.country else None,
+        level=entry.level,
+        minutes=entry.minutes,
+        reason=entry.reason,
+        reason_label=otp_limits.REASON_LABEL.get(entry.reason, entry.reason),
+        locked_at=datetime.fromtimestamp(entry.at, UTC),
+        until=datetime.fromtimestamp(entry.until, UTC),
+        active=entry.active,
+        remaining_seconds=entry.remaining_seconds,
+        unlocked_by=entry.unlocked_by,
+        unlocked_at=datetime.fromtimestamp(entry.unlocked_at, UTC) if entry.unlocked_at else None,
+    )
+
+
+async def _visible_locks(session: AsyncSession, staff: User, redis) -> list[otp_limits.LockEntry]:
+    """**نطاقُ الدولة**: موظّفٌ بدولٍ محدّدة لا يرى أقفالَ غيرها."""
+    from app.services import permissions
+
+    held = await permissions.for_user(session, staff)
+    allowed = permissions.allowed_countries(held)
+    entries = await otp_limits.locks_log(redis)
+    if allowed is None:
+        return entries
+    return [entry for entry in entries if entry.country in allowed]
+
+
+@router.get("/otp/locks", response_model=OtpLocksOut)
+async def list_otp_locks(staff: StaffUser, session: DbSession, redis: RedisDep) -> OtpLocksOut:
+    """**«الأرقام المقفلة»** (أمرُ المالك ٢٠٢٦-١٢-١٣): المقفلةُ الآن وآخرُ ٢٤ ساعة — بالدولة والدرجة والباقي والسبب، والأرقامُ مقنَّعة."""
+    from app.models.enums import AdminPermission
+    from app.services import permissions
+
+    entries = await _visible_locks(session, staff, redis)
+    held = await permissions.for_user(session, staff)
+    return OtpLocksOut(
+        active=[_lock_out(entry) for entry in entries if entry.active],
+        recent=[_lock_out(entry) for entry in entries],
+        can_unlock=AdminPermission.USERS_MANAGE in held or AdminPermission.SECURITY_MANAGE in held,
+    )
+
+
+@router.post("/otp/locks/{entry_id}/unlock", response_model=OtpLockOut)
+async def unlock_otp_lock(
+    entry_id: str,
+    payload: OtpUnlockIn,
+    staff: OtpUnlocker,
+    session: DbSession,
+    redis: RedisDep,
+) -> OtpLockOut:
+    """**«فكّ القفل»** — صلاحيّةٌ (`users.manage` أو `security.manage`) + تأكيدٌ صريح + قيدٌ في سجلّ التدقيق (من ومتى).
+
+    يمسح العدّاداتِ والقفلَ والدرجةَ وحدَها — لا حسابَ يُمسّ ولا صفّ.
+    """
+    if not payload.confirm:
+        raise InvalidInput("أكّد فكَّ القفل أوّلاً")
+    visible = {entry.id for entry in await _visible_locks(session, staff, redis)}
+    if entry_id not in visible:
+        raise NotFound("لا قفلَ بهذا المعرّف")
+    by = staff.name or str(staff.id)
+    entry = await otp_limits.unlock(redis, entry_id, by=by)
+    if entry is None:
+        raise NotFound("لا قفلَ بهذا المعرّف")
+    await audit.record(
+        session,
+        actor=staff,
+        action=AuditAction.UPDATE,
+        entity_type="otp_lockout",
+        entity_id=None,
+        details={
+            "operation": "unlock",
+            "lock_id": entry.id,
+            "country_code": entry.country,
+            "level": entry.level,
+            "reason": entry.reason,
+            "phone_masked": _mask_subject(entry.phone),
+        },
+    )
+    await session.commit()
+    return _lock_out(entry)
 
 
 # ------------------------------------------------------------- سجل التدقيق
