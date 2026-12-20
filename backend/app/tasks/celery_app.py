@@ -450,6 +450,11 @@ celery_app.conf.update(
             "task": "app.tasks.maintenance.trim_notifications",
             "schedule": NOTIFICATION_TRIM_SCHEDULE,
         },
+        # **جلساتُ الدخول المُبطَلةُ بعد تسعين يوماً** (قرارُ المالك ٢٠٢٦-١٢-٢٠ ب١) — ليلاً بعد تقليم الصندوق، والحيّةُ لا تُمسّ
+        "purge-ended-sessions": {
+            "task": "app.tasks.maintenance.purge_ended_sessions",
+            "schedule": crontab(hour=2, minute=35),
+        },
         # رسومُ الإلغاء (`design/CANCELLATION-FEE.md` §6-أ و§10): منعُ حاملٍ
         # انقضت مهلتُه، ومآلُ دَينٍ لم يعد صاحبُه. **وعشرُ دقائق كالسلف**:
         # المهلتان ساعاتٌ وأيام، ورفعُ المنع لا ينتظر هذه الدورة أصلاً بل يقع

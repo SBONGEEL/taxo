@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -30,11 +31,14 @@ from decimal import Decimal
 from typing import Any
 
 from redis.asyncio import Redis
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import and_, delete, event, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session as _SyncSession
 
 from app.core.config import settings
+from app.core.i18n import current_language
+from app.core.redis_client import get_redis_client
 from app.core.currency import COUNTRY_NAME, CURRENCY_LABEL, amount_text, currency_for_country
 from app.core.exceptions import InvalidInput, NotFound
 from app.models.admin_alert import AdminAlert, AdminAlertRead, AdminAlertSettings
@@ -723,6 +727,8 @@ async def record(
         session.add(alert)
         touched.append((alert, False))
     await session.flush()
+    if touched:
+        _touch(session)
     return touched
 
 
@@ -881,6 +887,7 @@ async def save_prefs(
             set_={"kinds": statement.excluded.kinds, "sounds": statement.excluded.sounds, "updated_at": func.now()},
         )
     )
+    _touch(session)
     return prefs
 
 
@@ -1125,6 +1132,8 @@ RETENTION_DAYS = 90
 async def trim(session: AsyncSession, *, now: datetime | None = None) -> int:
     cutoff = (now or datetime.now(UTC)) - timedelta(days=RETENTION_DAYS)
     result = await session.execute(delete(AdminAlert).where(AdminAlert.last_event_at < cutoff))
+    if result.rowcount:
+        _touch(session)
     return result.rowcount or 0
 
 
@@ -1152,6 +1161,86 @@ def _seen(prefs: Prefs, *, include_test: bool = False):
         return clause
     codes = [CountryCode(code) for code in sorted(prefs.countries)]
     return and_(clause, or_(AdminAlert.country_code.is_(None), AdminAlert.country_code.in_(codes)))
+
+
+# ═════════════════════════ الجرسُ بلا قاعدةٍ ما لم يتغيّر شيء (أمرُ المالك ٢٠/١٢ «الكاش وقاعدةُ البيانات» أ٤)
+#
+# **اللوحةُ تسأل الجرسَ كلَّ عشر ثوانٍ لكلِّ مشرفٍ مفتوح** — وكلُّ سؤالٍ كان يقرأ تفضيلاتِه ونطاقَه (الأدوارَ والصلاحيّات)
+# وآخرَ ثمانيةٍ وعددَ غير المقروء: قِيس ٢٠/١٢ نحو ٦٧ ألفَ مسحٍ كاملٍ لجدولَي الإشعارات وقراءاتها.
+#
+# **فالجوابُ يُحفظ لكلِّ مشرفٍ تحت «رقمِ نسخة»** يكبر **بعد التزام** أيِّ معاملةٍ كتبت إشعاراً أو قراءةً أو تفضيلاً أو قلّمت —
+# فلا يُسأل الجدولُ إلا حين تغيّر فيه شيء، **ولا يُرى عددٌ قديمٌ**: النسخةُ تُقرأ **قبل** البيانات، فما حُفظ تحتها قديمٌ تتجاوزه
+# النسخةُ التالية. **والرفعُ بعد الالتزام لا قبله** (`after_commit`): رفعٌ قبله يدع قارئاً يحفظ ما قبل الالتزام تحت النسخة الجديدة.
+# **وعمرٌ أقصى دقيقة** — لما لا يرفع النسخة: تغيّرُ دول المشرف أو صلاحيّاته (والإذنُ نفسُه يُفحص في كلِّ طلبٍ قبل الحفظ).
+# **ولا رصيدَ ولا محفظةَ هنا** — نصُّ إشعارٍ ومبلغُ حدثه كما كُتب، لا مالٌ يُحسب.
+SUMMARY_VERSION_KEY = "admin_alerts:version"
+SUMMARY_TTL_SECONDS = 60
+_DIRTY = "admin_alerts_dirty"
+
+
+def _touch(session: AsyncSession) -> None:
+    """**هذه المعاملةُ غيّرت ما يقرؤه الجرس** — ترفع النسخةَ عند التزامها وحدَه."""
+    session.sync_session.info[_DIRTY] = True
+
+
+@event.listens_for(_SyncSession, "after_commit")
+def _bump_after_commit(sync_session: _SyncSession) -> None:
+    if not sync_session.info.pop(_DIRTY, False):
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    task = loop.create_task(bump_summary_version())
+    _PENDING.add(task)
+    task.add_done_callback(_PENDING.discard)
+
+
+@event.listens_for(_SyncSession, "after_rollback")
+def _forget_after_rollback(sync_session: _SyncSession) -> None:
+    sync_session.info.pop(_DIRTY, None)
+
+
+#: مهامُّ الرفع الجارية — مرجعٌ يمنع جامعَ المهملات من إسقاطها قبل أن تنتهي
+_PENDING: set[asyncio.Task[None]] = set()
+
+
+async def bump_summary_version() -> None:
+    try:
+        await get_redis_client().incr(SUMMARY_VERSION_KEY)
+    except Exception:  # Redis ساقط ⇒ الجرسُ يُحسب من القاعدة كما كان (`cached_summary` لا يجد شيئاً)
+        logger.warning("admin_alerts: summary version bump failed", exc_info=True)
+
+
+def _summary_key(user_id: uuid.UUID, version: str, include_test: bool) -> str:
+    return f"admin_alerts:summary:{user_id}:{version}:{int(include_test)}:{current_language()}"
+
+
+async def summary_version() -> str | None:
+    try:
+        raw = await get_redis_client().get(SUMMARY_VERSION_KEY)
+    except Exception:
+        return None
+    return raw.decode() if isinstance(raw, bytes) else str(raw or "0")
+
+
+async def cached_summary(user_id: uuid.UUID, version: str | None, *, include_test: bool = False) -> str | None:
+    if version is None:
+        return None
+    try:
+        raw = await get_redis_client().get(_summary_key(user_id, version, include_test))
+    except Exception:
+        return None
+    return raw.decode() if isinstance(raw, bytes) else raw
+
+
+async def keep_summary(user_id: uuid.UUID, version: str | None, body: str, *, include_test: bool = False) -> None:
+    if version is None:
+        return
+    try:
+        await get_redis_client().set(_summary_key(user_id, version, include_test), body, ex=SUMMARY_TTL_SECONDS)
+    except Exception:
+        logger.warning("admin_alerts: summary cache write failed", exc_info=True)
 
 
 def _unread_clause(user_id: uuid.UUID):
@@ -1226,6 +1315,7 @@ async def mark_read(session: AsyncSession, user: User, *, ids: list[uuid.UUID] |
         return 0
     statement = insert(AdminAlertRead).values([{"alert_id": alert_id, "user_id": user.id} for alert_id in ids])
     result = await session.execute(statement.on_conflict_do_nothing())
+    _touch(session)
     return result.rowcount or 0
 
 
@@ -1238,6 +1328,7 @@ async def mark_read_by_receipt(session: AsyncSession, *, alert_id: uuid.UUID, us
     await session.execute(
         insert(AdminAlertRead).values(alert_id=alert_id, user_id=user_id).on_conflict_do_nothing()
     )
+    _touch(session)
 
 
 # ═════════════════════════ المعاينة — إشعارٌ بكلِّ نوعٍ إلى أجهزة المالك وحدَها، ولا يُكتب شيء

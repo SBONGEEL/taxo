@@ -109,14 +109,23 @@ async def list_alerts(
 @router.get("/summary", response_model=AlertSummary)
 async def summary(user: ActivityAlertsReceiver, session: DbSession) -> AlertSummary:
     """**الجرس**: عددُ غير المقروء وآخرُ ثمانية — تسأله اللوحةُ كلَّ بضع ثوانٍ، فهو قراءتان مفهرستان لا أكثر."""
+    # **محفوظٌ ما لم يتغيّر شيء** (أمرُ المالك ٢٠/١٢ أ٤، `admin_alerts.SUMMARY_VERSION_KEY`) — والنسخةُ تُقرأ قبل البيانات
+    version = await admin_alerts.summary_version()
+    hit = await admin_alerts.cached_summary(user.id, version)
+    if hit is not None:
+        return AlertSummary.model_validate_json(hit)
     rows, unread_total = await admin_alerts.page(session, user, limit=8)
-    return AlertSummary(unread=unread_total, latest=[_out(alert, read) for alert, read in rows])
+    out = AlertSummary(unread=unread_total, latest=[_out(alert, read) for alert, read in rows])
+    await admin_alerts.keep_summary(user.id, version, out.model_dump_json())
+    return out
 
 
 @router.post("/read", response_model=AlertReadOut)
 async def mark_read(payload: AlertReadIn, user: ActivityAlertsReceiver, session: DbSession) -> AlertReadOut:
     marked = await admin_alerts.mark_read(session, user, ids=payload.ids, everything=payload.all)
     await session.commit()
+    # **فعلُ المشرف نفسِه يُرى في سؤاله التالي حتماً** — الرفعُ هنا منتظَرٌ لا مُطلَقٌ في الخلفيّة كما بعد كلِّ التزام
+    await admin_alerts.bump_summary_version()
     return AlertReadOut(marked=marked, unread=await admin_alerts.unread_count(session, user))
 
 
@@ -147,6 +156,7 @@ async def read_settings(user: ActivityAlertsReceiver, session: DbSession) -> Ale
 async def write_settings(payload: AlertSettingsBody, user: ActivityAlertsReceiver, session: DbSession) -> AlertSettingsBody:
     prefs = await admin_alerts.save_prefs(session, user.id, kinds=payload.kinds, sounds=payload.sounds)
     await session.commit()
+    await admin_alerts.bump_summary_version()
     return AlertSettingsBody(kinds=prefs.kinds, sounds=prefs.sounds)
 
 
@@ -187,3 +197,4 @@ async def read_by_receipt(alert_id: uuid.UUID, payload: AlertReceiptReadIn, sess
     """**«مقروء» من زرِّ الإشعار** — المتصفّحُ والهاتفُ يرسلانه بلا جلسة؛ الإيصالُ يخصّ هذا المستلمَ وهذا الصفَّ وحدَهما."""
     await admin_alerts.mark_read_by_receipt(session, alert_id=alert_id, user_id=payload.user_id, receipt=payload.receipt)
     await session.commit()
+    await admin_alerts.bump_summary_version()

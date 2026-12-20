@@ -759,3 +759,45 @@ def test_every_kind_has_a_known_category_and_tone() -> None:
         "complaint", "low_rating", "feedback",
     }
     assert named <= set(admin_alerts.CATALOG)
+
+
+async def test_the_bell_is_kept_until_something_changes_and_never_shows_an_old_count(
+    client: AsyncClient, rider_payload: dict, admin_headers: dict, session_factory
+) -> None:
+    """**الجرسُ بلا قاعدةٍ ما لم يتغيّر شيء** (أمرُ المالك ٢٠/١٢ أ٤): الجوابُ يُحفظ تحت رقم نسخة، **ويُرى كلُّ تغييرٍ في السؤال التالي**
+    — إشعارٌ جديد، وقراءةُ المشرف، وكتابةٌ مباشرةٌ في القاعدة تُلتزم. والإذنُ يُفحص قبل الحفظ في كلِّ طلب."""
+    import asyncio
+
+    async def settled() -> None:
+        # رفعُ النسخة بعد الالتزام مهمّةٌ في الخلفيّة — تُعطى دورةً لتنتهي كما تنتهي بين سؤالَي اللوحة (عشرُ ثوانٍ)
+        await asyncio.sleep(0.05)
+
+    me = await _receiver(session_factory, client, admin_headers)
+    await register(client, rider_payload)
+    await alert_capture.settle()
+    async with session_factory() as session:
+        await admin_alerts.drain(session, get_redis_client(), push=False)
+    await settled()
+
+    first = (await client.get("/admin/alerts/summary", headers=admin_headers)).json()
+    assert first["unread"] == 1
+    version = await admin_alerts.summary_version()
+    assert await admin_alerts.cached_summary(uuid.UUID(me["id"]), version) is not None, "الجوابُ حُفظ"
+    # **ما لم يتغيّر شيءٌ فالجوابُ هو هو من الحفظ**
+    assert (await client.get("/admin/alerts/summary", headers=admin_headers)).json() == first
+
+    # **قراءةُ المشرف تُرى فوراً** — الرفعُ في مسارها منتظَر
+    item = first["latest"][0]["id"]
+    assert (await client.post("/admin/alerts/read", json={"ids": [item]}, headers=admin_headers)).json()["unread"] == 0
+    assert (await client.get("/admin/alerts/summary", headers=admin_headers)).json()["unread"] == 0
+
+    # **وكتابةٌ مباشرةٌ تُلتزم ترفع النسخةَ كذلك** — لا عددَ قديمَ محفوظاً يبقى بعدها
+    async with session_factory() as session:
+        await session.execute(delete(admin_alerts.AdminAlertRead))
+        admin_alerts._touch(session)
+        await session.commit()
+    await settled()
+    assert (await client.get("/admin/alerts/summary", headers=admin_headers)).json()["unread"] == 1
+
+    # **ومن لا يحقّ له الجرسُ لا يجده محفوظاً** — الإذنُ قبل الحفظ
+    assert (await client.get("/admin/alerts/summary")).status_code in (401, 403)

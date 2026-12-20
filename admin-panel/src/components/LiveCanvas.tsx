@@ -51,6 +51,7 @@ import { MAP_STYLE_DARK, MAP_STYLE_LIGHT, taxoLook } from "@/lib/taxo-map";
 import { useTheme } from "@/lib/theme";
 import { drawHeat, type HeatPoint } from "@/lib/heat-layer";
 import { declutter } from "@/taxo2/mapCars";
+import { contains, frameOf, shouldReframe, type Box } from "@/lib/map-frame";
 
 export type LiveSelection = { kind: "driver"; id: string } | { kind: "ride"; id: string };
 
@@ -66,6 +67,8 @@ interface Props {
   heat?: HeatPoint[] | null;
   /** خريطةُ الرئيسيّة الصغيرة — تقريبٌ أبعد */
   compact?: boolean;
+  /** **حدودُ الدولة المختارة** `[[غرب، جنوب]، [شرق، شمال]]` (أمرُ المالك ٢٠/١٢ §ج٢) — تفتح الخريطةُ عليها، وتتّسع لمن خرج عنها */
+  area?: Box;
 }
 
 const DRIVERS = "live-drivers";
@@ -237,7 +240,7 @@ function ensureLayers(instance: MapboxMap, host: HTMLElement, drivers: LiveDrive
   }
 }
 
-export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, onSelect, heat = null, compact = false }: Props) {
+export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, onSelect, heat = null, compact = false, area }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const driverMarkers = useRef(new Map<string, { marker: mapboxgl.Marker; shown: boolean }>());
@@ -252,6 +255,8 @@ export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, 
   ridesRef.current = rides;
   const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
+  /** **آخرُ إطارٍ رُسم** — دولتُه ومستطيلُه، وهل حرّك المشرفُ الخريطةَ بعده */
+  const framed = useRef<{ key: string; box: Box; touched: boolean } | null>(null);
 
   /** **أيُّ الكباتن منفردٌ الآن** — سيّارتُه على الخريطة، والمجمَّعُ داخل دائرته */
   const syncMarkers = useRef(() => {});
@@ -282,14 +287,24 @@ export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, 
     const host = holder.current;
     const style = dark ? MAP_STYLE_DARK : MAP_STYLE_LIGHT;
     shown.current = style;
+    // **تفتح على حدود الدولة لا على مدينةٍ ولا بعيدةً** (أمرُ المالك ٢٠/١٢ §ج٢: كانت تُظهر لبنانَ وسوريا والأردنُّ صغير) —
+    // والمركزُ والتقريبُ للدولة التي لا حدودَ لها هنا وحدَها
     const instance = new mapboxgl.Map({
       container: host,
       style,
       language: MAP_LANGUAGE,
-      center: [center.lng, center.lat],
-      zoom: compact ? 10 : 11,
+      ...(area
+        ? { bounds: area, fitBoundsOptions: { padding: compact ? 12 : 28 } }
+        : { center: [center.lng, center.lat] as [number, number], zoom: compact ? 10 : 11 }),
       attributionControl: false,
     });
+    // **يدُ المشرف تُطفئ الاتّساعَ التلقائيّ** — خريطةٌ تعيد تأطيرَ نفسِها وهو يقرّب تنتزع التحكّمَ من يده
+    // (`zoomstart` في أنواع mapbox-gl بلا `originalEvent` وهو يحمله من اليد — فيُقرأ بلا افتراضٍ عن نوعه)
+    const touched = (event: object) => {
+      if ("originalEvent" in event && event.originalEvent && framed.current) framed.current.touched = true;
+    };
+    instance.on("dragstart", touched);
+    instance.on("zoomstart", touched);
     foldedAttribution(instance, mapboxgl.AttributionControl);
     map.current = instance;
     // **صبغُ «TaxoMap» مع كلِّ ستايلٍ يُحمَّل** — تبديلُ المظهر يمسح الصبغَ كما يمسح الطبقات
@@ -400,6 +415,27 @@ export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, 
     (instance.getSource(RIDE_POINTS) as GeoJSONSource | undefined)?.setData(ridePoints(rides));
     (instance.getSource(RIDE_LINES) as GeoJSONSource | undefined)?.setData(rideLines(rides));
   }, [rides]);
+
+  // **الإطار** (أمرُ المالك ٢٠/١٢ §ج٢): حدودُ الدولة عند الفتح وعند تبديل تبويبها، **ويتّسع تلقائيّاً** ليشمل الكباتنَ المتّصلين
+  // وحرارةَ الطلب إن خرج منهم أحدٌ عنها — **ولا يُعاد مع كلِّ استطلاع**: يُؤطَّر حين تتغيّر الدولة أو يكبر المستطيل وحدَهما،
+  // **ولا بعد أن يحرّك المشرفُ الخريطةَ بيده** (حتى يبدّل الدولة)
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !area) return;
+    const points: Array<[number, number]> = [
+      ...drivers.map((row) => [row.lng, row.lat] as [number, number]),
+      ...(heat ?? []).map((point) => [point.lng, point.lat] as [number, number]),
+    ];
+    const want = frameOf(area, points);
+    const key = area.flat().join(",");
+    const prev = framed.current;
+    if (!shouldReframe(prev, key, want)) return;
+    const first = prev === null;
+    framed.current = { key, box: want, touched: false };
+    // **أوّلُ إطارٍ للدولة نفسِها صنعه المُنشئ** — لا قفزةَ ثانيةَ إلى المكان نفسِه
+    if (first && contains(area, want) && contains(want, area)) return;
+    instance.fitBounds(want, { padding: compact ? 12 : 28, maxZoom: 13, duration: first ? 0 : 400 });
+  }, [area, drivers, heat, compact, mapToken]);
 
   // التوسيطُ على ما اختاره المشرف يقع **مرةً عند الاختيار** لا عند كل استعلام:
   // خريطةٌ تعيد التوسيط كل خمس ثوانٍ تنتزع التحكم من يده وهو ينظر

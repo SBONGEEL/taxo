@@ -512,3 +512,63 @@ async def test_a_pre_60_token_does_not_outlive_a_revocation(
 
     refused = await client.post("/auth/refresh", json={"refresh_token": legacy})
     assert refused.status_code == 401
+
+
+async def test_the_nightly_purge_removes_only_sessions_revoked_over_90_days_ago(
+    client: AsyncClient, session_factory
+) -> None:
+    """**قرارُ المالك ٢٠٢٦-١٢-٢٠ ب١**: التنظيفُ الليليُّ يحذف المُبطَلةَ منذ أكثرَ من تسعين يوماً **وحدَها**.
+
+    ثلاثُ جلساتٍ لحسابٍ واحد: **حيّةٌ قديمةٌ جدّاً** (٤٠٠ يوم بلا إبطال) · **مُبطَلةٌ منذ ١٠٠ يوم** · **مُبطَلةٌ منذ ١٠ أيّام**.
+    تُحذف الثانيةُ وحدَها — **والحيّةُ تبقى وتُجدَّد بعده**، والمستخدمُ وصفوفُ جداوله الأخرى كما هي.
+    """
+    from app.models.user import User
+    from app.services import token_service
+
+    async def ids() -> set[uuid.UUID]:
+        async with session_factory() as session:
+            return set((await session.scalars(select(AuthSession.id))).all())
+
+    body = await register(client, RIDER)
+    live_refresh = body["tokens"]["refresh_token"]
+    live = await ids()
+    await _second_device(client)
+    old_revoked = (await ids()) - live
+    await _second_device(client)
+    recent_revoked = (await ids()) - live - old_revoked
+    assert len(live) == len(old_revoked) == len(recent_revoked) == 1
+
+    now = token_service._now()
+    async with session_factory() as session:
+        for row in (await session.scalars(select(AuthSession))).all():
+            if row.id in live:
+                row.created_at -= timedelta(days=400)
+                row.current_issued_at -= timedelta(days=400)
+                row.last_used_at -= timedelta(days=400)
+            elif row.id in old_revoked:
+                row.revoked_at = now - timedelta(days=100)
+                row.revoked_reason = "logout"
+            else:
+                row.revoked_at = now - timedelta(days=10)
+                row.revoked_reason = "logout"
+        await session.commit()
+        users_before = await session.scalar(select(func.count()).select_from(User))
+        devices_before = await session.scalar(select(func.count()).select_from(DeviceToken))
+
+    async with session_factory() as session:
+        removed = await token_service.purge_ended(session)
+        await session.commit()
+
+    assert removed == 1
+    assert await ids() == live | recent_revoked, "المُبطَلةُ منذ ١٠٠ يومٍ وحدَها حُذفت"
+    async with session_factory() as session:
+        assert await session.scalar(select(func.count()).select_from(User)) == users_before
+        assert await session.scalar(select(func.count()).select_from(DeviceToken)) == devices_before
+
+    # **والحيّةُ القديمةُ ما زالت حيّة** — تُجدَّد كما كانت
+    refreshed = await client.post("/auth/refresh", json={"refresh_token": live_refresh})
+    assert refreshed.status_code == 200, refreshed.text
+
+    # **ودورةٌ ثانيةٌ لا تجد شيئاً** — الحدُّ تسعون يوماً لا «كلُّ مُبطَلة»
+    async with session_factory() as session:
+        assert await token_service.purge_ended(session) == 0

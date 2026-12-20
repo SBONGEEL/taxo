@@ -10,6 +10,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { getLiveHeat } from "@/api/endpoints";
 import type { CountryCode, LiveDriver, LiveHeatCell, LiveHeatLayer, LiveHeatPeriod, LiveMap } from "@/api/types";
 import { LiveCanvas, type LiveSelection } from "@/components/LiveCanvas";
+import { COUNTRY_BOUNDS } from "@/lib/map-frame";
 import type { HeatPoint } from "@/lib/heat-layer";
 import { useConfig } from "@/lib/config";
 import { countsOf, ridesOf, useHeatPrefs, type HeatPrefs } from "@/lib/live-map";
@@ -163,6 +164,7 @@ export function LiveMapView({
       <LiveCanvas
         token={token}
         center={CENTER[country]}
+        area={COUNTRY_BOUNDS[country]}
         drivers={drivers}
         rides={rides}
         selected={selected}
@@ -269,20 +271,56 @@ export function LiveMapView({
 }
 
 /** **ملءُ الشاشة والرجوعُ منه** (أمرُ المالك ١٩/١٢ §٢) — الخريطةُ في الصفحة أصغر، وهذا الزرُّ يكبّر بطاقتَها وحدَها (`.ad-live-map`) */
+/** **على الهاتف: ملءُ الشاشة داخل الصفحة لا بواجهة المتصفّح** (أمرُ المالك ٢٠/١٢ §ج١). في غلاف التطبيق (Capacitor) يفتح
+ *  `requestFullscreen` الخريطةَ في عرضٍ منفصلٍ لا يعرف شريطَ الحالة، فوقع العدّادُ وزرّا «الحرارة» و«رجوع» تحت الساعة والأيقونات.
+ *  **فالبطاقةُ تُكبَّر بصنفٍ** (`ad-map-full`) يحسب حافّةَ الأمان كما تحسبها صفحاتُ اللوحة كلُّها (`--t2-safe-top`)،
+ *  **وزرُّ الرجوع في الهاتف يخرج منه** كما يُغلق كلَّ طبقة. والحاسوبُ على ملء الشاشة الحقيقيّ كما كان. */
+function inPage(): boolean {
+  const native = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() ?? false;
+  return native || window.matchMedia?.("(pointer: coarse)").matches || !document.fullscreenEnabled;
+}
+
+const FULL_CLASS = "ad-map-full";
+
 function FullscreenButton() {
   const [full, setFull] = useState(false);
+  const [box, setBox] = useState<HTMLElement | null>(null);
   useEffect(() => {
     const sync = () => setFull(document.fullscreenElement !== null);
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
+  const leavePage = () => {
+    box?.classList.remove(FULL_CLASS);
+    document.documentElement.classList.remove(`${FULL_CLASS}-open`);
+    setBox(null);
+    setFull(false);
+    // **الخريطةُ تعيد قياسَ لوحها** — تغيّرُ حجم البطاقة بصنفٍ لا يطلق حدثَ تغيّر النافذة
+    window.dispatchEvent(new Event("resize"));
+  };
+  useBackLayer(box !== null, leavePage);
+  // **ولا تبقى الصفحةُ مقفلةً إن غادرها المشرفُ والخريطةُ مكبَّرة**
+  useEffect(() => () => document.documentElement.classList.remove(`${FULL_CLASS}-open`), []);
   const toggle = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (box) {
+      leavePage();
+      return;
+    }
     if (document.fullscreenElement) {
       void document.exitFullscreen();
       return;
     }
-    const box = event.currentTarget.closest(".ad-live-map") ?? event.currentTarget.closest(".ad-lmv");
-    void (box as HTMLElement | null)?.requestFullscreen?.();
+    const target = (event.currentTarget.closest(".ad-live-map") ?? event.currentTarget.closest(".ad-lmv")) as HTMLElement | null;
+    if (!target) return;
+    if (inPage()) {
+      target.classList.add(FULL_CLASS);
+      document.documentElement.classList.add(`${FULL_CLASS}-open`);
+      setBox(target);
+      setFull(true);
+      window.dispatchEvent(new Event("resize"));
+      return;
+    }
+    void target.requestFullscreen?.();
   };
   return (
     <button type="button" className={cn("ad-lmv-btn", full && "on")} onClick={toggle} data-testid="map-fullscreen">

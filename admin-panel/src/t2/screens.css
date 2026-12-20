@@ -1078,6 +1078,16 @@ button.ad-tx:focus-visible { outline: 2px solid var(--t2-accent); outline-offset
 /* **الخريطة الواحدة** (أمرُ المالك ١٩/١٢ §٢) — أصغرُ في الصفحة، وملءُ الشاشة يكبّر بطاقتَها وحدَها */
 .ad-onemap .ad-live { height: 520px; }
 .ad-live-map:fullscreen { border-radius: 0; }
+/* **ملءُ الشاشة على الهاتف داخل الصفحة** (أمرُ المالك ٢٠/١٢ §ج١، `LiveMapView` → `inPage`): البطاقةُ تغطّي الشاشة **تحت ستر شريط
+   الحالة** (`.t2-edge-top` أعلى منها طبقةً)، **وما فوق الخريطة يبدأ بعد حافّة الأمان** — العدّادُ وزرّا «الحرارة» و«رجوع» تحت الساعة لا
+   فوقها، والدليلُ وبطاقةُ المختار فوق أزرار النظام. **وملءُ الشاشة الحقيقيُّ يأخذ الحشوةَ نفسَها** لمن يعرض حافّةً فيه. */
+.ad-live-map.ad-map-full, .ad-lmv.ad-map-full {
+  position: fixed; inset: 0; z-index: 2147481000; width: auto; height: auto; margin: 0; border-radius: 0;
+}
+html.ad-map-full-open, html.ad-map-full-open body { overflow: hidden; }
+.ad-map-full .ad-lmv-top, .ad-live-map:fullscreen .ad-lmv-top, .ad-lmv:fullscreen .ad-lmv-top { top: calc(10px + var(--t2-safe-top, 0px)); }
+.ad-map-full .ad-lmv-legend, .ad-live-map:fullscreen .ad-lmv-legend,
+.ad-map-full .ad-lmv-card, .ad-live-map:fullscreen .ad-lmv-card { bottom: calc(10px + var(--t2-safe-bottom, 0px)); }
 .ad-onemap-layers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ad-onemap-layers .ad-chip-toggle { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--t2-line); background: var(--t2-surface); color: var(--t2-text); font: inherit; font-size: 13px; cursor: pointer; }
 .ad-onemap-layers .ad-chip-toggle[aria-pressed="true"] { background: var(--t2-inverse); border-color: var(--t2-inverse); color: var(--t2-on-inverse); }

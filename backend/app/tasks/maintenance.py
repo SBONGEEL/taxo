@@ -45,6 +45,24 @@ def trim_notifications() -> int:
     return removed
 
 
+async def _purge_ended_sessions() -> int:
+    from app.services import token_service
+
+    async with SessionLocal() as session:
+        removed = await token_service.purge_ended(session)
+        await session.commit()
+    return removed
+
+
+@celery_app.task(name="app.tasks.maintenance.purge_ended_sessions")
+def purge_ended_sessions() -> int:
+    """**يحذف جلساتِ الدخول المُبطَلةَ منذ أكثرَ من تسعين يوماً** (قرارُ المالك ٢٠٢٦-١٢-٢٠ ب١) — والحيّةُ لا تُمسّ."""
+    removed = run_async(_purge_ended_sessions())
+    if removed:
+        logger.info("ended auth_sessions purged: %s", removed)
+    return removed
+
+
 async def _sweep() -> dict[str, int]:
     async with SessionLocal() as session:
         # `sweep` تُنهي معاملةَ كلِّ طلبٍ بنفسها — فلا commit هنا

@@ -53,6 +53,12 @@ GRACE = timedelta(seconds=60)
 #: (`admin_credentials.note_resume`). **ومقدارُها مهلةُ خمول اللوحة قبل §60 فوق عمر
 #: توكن الوصول**: من يعمل يجدّد كلَّ عمرِ توكن، فما زاد عليه بنصف ساعةٍ غيابٌ حقيقيّ
 #: — **وهي الفجوةُ التي كانت تُسقط الجلسةَ فيُعاد الدخولُ ويُكتب الصياح**.
+#: **عمرُ الجلسة المُبطَلة قبل حذفها** (قرارُ المالك ٢٠٢٦-١٢-٢٠ ب١) — تنظيفٌ ليليٌّ يحذف **المُبطَلةَ وحدَها** بعد تسعين يوماً من
+#: إبطالها. **ولا جلسةَ «منتهيةً بالوقت» هنا أصلاً** (§60: لا عمرَ ولا خمول) — فالجلسةُ غيرُ المُبطَلة حيّةٌ مهما قدُمت ولا تُمسّ.
+ENDED_SESSION_RETENTION = timedelta(days=90)
+#: **دفعةٌ مسقوفةٌ في الدورة** كتقليم الصندوق — ما زاد يُحذف في الليالي التالية، ولا قفلَ طويلَ على الجدول
+ENDED_SESSION_PURGE_BATCH = 5000
+
 BREAK_GLASS_RESUME_GAP = timedelta(
     minutes=DEFAULT_IDLE_TIMEOUT_MINUTES + settings.access_token_expire_minutes
 )
@@ -84,6 +90,26 @@ def _now() -> datetime:
 def _second(moment: datetime) -> datetime:
     """**بالثانية** — `iat` عددٌ صحيح، والرمزُ يُعاد سكُّه منه حرفاً."""
     return moment.replace(microsecond=0)
+
+
+async def purge_ended(
+    session: AsyncSession, *, now: datetime | None = None, limit: int = ENDED_SESSION_PURGE_BATCH
+) -> int:
+    """**يحذف الجلساتِ المُبطَلةَ منذ أكثرَ من تسعين يوماً — وحدَها** (قرارُ المالك ٢٠٢٦-١٢-٢٠ ب١).
+
+    الشرطُ في سطرٍ واحدٍ لا يُوسَّع: `revoked_at` مختومٌ **وأقدمُ من الحدّ**. فالجلسةُ الحيّةُ (بلا ختم) لا تُمسّ مهما قدُمت،
+    **ولا صفَّ في جدولٍ آخر** — لا مستخدمَ ولا حسابَ ولا محفظةَ ولا رمزَ جهاز (`device_tokens` مستقلٌّ عن الجلسة).
+    والأقدمُ أوّلاً في دفعةٍ مسقوفة. **ولا `commit` هنا**: المُنادي يُنهي المعاملة.
+    """
+    cutoff = (now or _now()) - ENDED_SESSION_RETENTION
+    oldest = (
+        select(AuthSession.id)
+        .where(AuthSession.revoked_at.is_not(None), AuthSession.revoked_at < cutoff)
+        .order_by(AuthSession.revoked_at)
+        .limit(limit)
+    )
+    result = await session.execute(delete(AuthSession).where(AuthSession.id.in_(oldest.scalar_subquery())))
+    return result.rowcount or 0
 
 
 def _pair(user: User, auth: AuthSession) -> TokenPair:
