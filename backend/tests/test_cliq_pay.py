@@ -236,6 +236,49 @@ async def test_a_captain_subscription_is_activated_on_approval(
         assert row.subscription_id is not None and row.invoice_number is not None
 
 
+async def test_a_captain_wallet_topup_is_credited_on_approval_and_a_rejection_tells_him_why(
+    client: AsyncClient, session_factory, owner_headers: dict, admin_headers: dict
+) -> None:
+    """**شحنُ محفظة الكابتن بكليك** (أمرُ المالك ٢٠/١٢: «كابتن تجربة: … وشحن محفظة كذلك») — يُعتمد فيزيد رصيدُه، ويُرفض فلا يتحرّك مالٌ ويصله السبب."""
+    from app.models.enums import WalletOwnerType
+    from app.services import wallet as wallet_service
+    from tests.helpers import approved_driver
+
+    await _wallet_on(session_factory)
+    await _owner_sets(client, owner_headers)
+    method_id = await _method_id(session_factory)
+    driver = await approved_driver(client, session_factory, DRIVER)
+    driver_id = uuid.UUID(driver["user_id"])
+
+    async def driver_balance() -> Decimal:
+        async with session_factory() as session:
+            return await wallet_service.balance(session, driver_id, WalletOwnerType.DRIVER)
+
+    before = await driver_balance()
+    kept = await _submit(client, driver["headers"], method_id, "10", reference="CAP-TOP-1", wallet="driver")
+    assert kept.status_code == 201, kept.text
+    assert kept.json()["status"] == "pending"
+    queue = (await client.get("/admin/cliq", headers=admin_headers)).json()
+    assert any(row["id"] == kept.json()["id"] for row in queue)
+    approved = await client.post(f"/admin/cliq/{kept.json()['id']}/approve", json={}, headers=admin_headers)
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["invoice_number"] is not None
+    assert await driver_balance() == before + Decimal("10.000")
+
+    dropped = await _submit(client, driver["headers"], method_id, "4", reference="CAP-TOP-2", receipt=PNG_OTHER, wallet="driver")
+    assert dropped.status_code == 201, dropped.text
+    rejected = await client.post(
+        f"/admin/cliq/{dropped.json()['id']}/reject", json={"reason": "رقم المرجع لا يطابق الكشف"}, headers=admin_headers
+    )
+    assert rejected.status_code == 200, rejected.text
+    assert await driver_balance() == before + Decimal("10.000")
+    async with session_factory() as session:
+        note = await session.scalar(
+            select(Notification).where(Notification.user_id == driver_id).order_by(Notification.created_at.desc())
+        )
+        assert note is not None and note.body == "رقم المرجع لا يطابق الكشف"
+
+
 async def test_a_package_is_bought_on_approval(
     client: AsyncClient, session_factory, owner_headers: dict, admin_headers: dict, jordan_settings: None
 ) -> None:

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
+import { mapAlive } from "./map-guard";
 
 /** **الفئةُ ⇐ الأيقونة** — فئاتُ `MapPlaceCategory` في الخلفية؛ والحيُّ والشارعُ اسمٌ بلا دبّوس (مساحةٌ لا نقطة). */
 export const PIN_ICONS: Record<string, LucideIcon> = {
@@ -99,11 +100,14 @@ export async function addPinImages(
   // ويُحذَّر «flushSync was called from inside a lifecycle method» (قِيس على S21 ١٥/١٢ بضغط «الوضع الليلي»)
   await new Promise<void>((done) => setTimeout(done, 0));
   for (const category of new Set(categories)) {
+    // **الخريطةُ قد تُزال أثناء الانتظار** (تنقّلٌ سريع) — فلا سؤالَ لها بعدها (عطلُ ٢٠/١٢: `hasImage` على خريطةٍ أُزيلت في `/rides`)
+    if (!mapAlive(map)) return;
     const id = prefix + category;
     const Icon = PIN_ICONS[category];
     if (!Icon || map.hasImage(id)) continue;
     try {
       const data = await raster(svgOf(Icon, iconColor), fill, ring, ratio);
+      if (!mapAlive(map)) return;
       if (!map.hasImage(id)) map.addImage(id, data, { pixelRatio: ratio });
     } catch {
       // متصفّحٌ لا يفكّ SVG — تبقى النقطةُ والاسم

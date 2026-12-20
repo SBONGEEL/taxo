@@ -74,10 +74,16 @@ public class OnlinePlugin extends Plugin {
     }
 
     private void dispatch(Intent intent) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getContext().startForegroundService(intent);
-        } else {
-            getContext().startService(intent);
+        // **لا يرمي**: أندرويد ١٢+ يرفض بدءَ خدمةٍ أماميّةٍ من الخلفية (`ForegroundServiceStartNotAllowedException`) — والويبُ يعيد الطلبَ
+        // مع البثّ التالي حين يعود التطبيقُ إلى الواجهة؛ ورميةٌ هنا كانت تُسقط التطبيق
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                getContext().startForegroundService(intent);
+            } else {
+                getContext().startService(intent);
+            }
+        } catch (RuntimeException refused) {
+            // لا شيء — تبقى الحالُ كما هي حتى النداء التالي
         }
     }
 }

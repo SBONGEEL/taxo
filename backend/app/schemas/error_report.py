@@ -106,6 +106,14 @@ class ErrorGroupOut(BaseModel):
     #: **حُسمت يوماً ثمّ عادت** — ولا يُستنتج من الحال الراهنة.
     #: **وبلا افتراضٍ كأخيه أعلاه** — انظر علّتَه.
     regressed_at: datetime | None
+    #: **سببُ الحسم أو الكتم** (أمرُ المالك ٢٠/١٢) — وبلا افتراضٍ كإخوته: من الصفِّ كلِّه
+    status_note: str | None
+
+
+class ErrorCloseIn(BaseModel):
+    """**سببُ الإغلاق** — اختياريٌّ في الحسم والكتم، ويُكتب في الصفِّ وفي قيد التدقيق (أمرُ المالك ٢٠/١٢: «مع ملاحظة السبب»)."""
+
+    note: str | None = Field(default=None, max_length=300)
 
 
 class ErrorSummaryOut(BaseModel):
@@ -136,6 +144,8 @@ class ErrorBulkIn(BaseModel):
     """
 
     ids: list[uuid.UUID] = Field(min_length=1, max_length=100)
+    #: سببٌ واحدٌ للدفعة — يُكتب في كلِّ صفٍّ وكلِّ قيد
+    note: str | None = Field(default=None, max_length=300)
 
 
 class ErrorEventOut(BaseModel):

@@ -30,6 +30,7 @@ from app.models.enums import AuditAction, ClientApp, ErrorSort, ErrorStatus
 from app.models.error_report import ErrorEvent, ErrorGroup
 from app.schemas.error_report import (
     ErrorBulkIn,
+    ErrorCloseIn,
     ErrorEventOut,
     ErrorGroupDetailOut,
     ErrorGroupOut,
@@ -196,10 +197,14 @@ async def _set_status(
     group_id: uuid.UUID,
     target: ErrorStatus,
     action_text: str,
+    note: str | None = None,
 ) -> ErrorGroupOut:
     group = await _locked_group(session, group_id)
     before = group.status
     group.status = target
+    # **السببُ يرافق الإغلاقَ ويُمحى بإعادة الفتح** — ويبقى في قيد التدقيق أدناه
+    clean_note = (note or "").strip() or None
+    group.status_note = clean_note if target is not ErrorStatus.OPEN else None
     group.resolved_at = func.now() if target is ErrorStatus.RESOLVED else None
     group.resolved_by = admin.id if target is ErrorStatus.RESOLVED else None
     # **وسمُ الارتداد يُمحى بالحسم لا بإعادة الفتح**: الحسمُ دعوى إصلاحٍ
@@ -213,7 +218,8 @@ async def _set_status(
         action=AuditAction.UPDATE,
         entity_type="error_group",
         entity_id=group.id,
-        details={"from": before.value, "to": target.value, "what": action_text},
+        details={"from": before.value, "to": target.value, "what": action_text}
+        | ({"note": clean_note} if clean_note else {}),
     )
     await session.commit()
     await session.refresh(group)
@@ -233,7 +239,7 @@ async def bulk_resolve(
     يُقرأ بالكيان لا بالجلسة. فالثمنُ أربعون صفّاً، **والبديلُ ثقبٌ في الدفتر**.
     """
     return [
-        await _set_status(session, admin, gid, ErrorStatus.RESOLVED, "حُسم (جملةً)")
+        await _set_status(session, admin, gid, ErrorStatus.RESOLVED, "حُسم (جملةً)", payload.note)
         for gid in payload.ids
     ]
 
@@ -244,29 +250,29 @@ async def bulk_ignore(
 ) -> list[ErrorGroupOut]:
     """كتمُ عدّةٍ معاً — بقيدٍ لكلِّ واحدة."""
     return [
-        await _set_status(session, admin, gid, ErrorStatus.IGNORED, "كُتم (جملةً)")
+        await _set_status(session, admin, gid, ErrorStatus.IGNORED, "كُتم (جملةً)", payload.note)
         for gid in payload.ids
     ]
 
 
 @router.post("/{group_id}/resolve", response_model=ErrorGroupOut)
 async def resolve_error_group(
-    group_id: uuid.UUID, admin: ErrorsReader, session: DbSession
+    group_id: uuid.UUID, admin: ErrorsReader, session: DbSession, payload: ErrorCloseIn | None = None
 ) -> ErrorGroupOut:
-    """**«حُسم» إقرارٌ بأنه أُصلح** — ويحمل اسمَ من أقرّ ووقتَه."""
-    return await _set_status(session, admin, group_id, ErrorStatus.RESOLVED, "حُسم")
+    """**«حُسم» إقرارٌ بأنه أُصلح** — ويحمل اسمَ من أقرّ ووقتَه، وسببَه إن كُتب."""
+    return await _set_status(session, admin, group_id, ErrorStatus.RESOLVED, "حُسم", payload.note if payload else None)
 
 
 @router.post("/{group_id}/ignore", response_model=ErrorGroupOut)
 async def ignore_error_group(
-    group_id: uuid.UUID, admin: ErrorsReader, session: DbSession
+    group_id: uuid.UUID, admin: ErrorsReader, session: DbSession, payload: ErrorCloseIn | None = None
 ) -> ErrorGroupOut:
     """**«كُتم» غيرُ «حُسم»**: «أعرفه ولا أريد أن أراه» لا «أُصلح».
 
     **وخلطُهما يجعل عطباً مكتوماً يُقرأ مُصلَحاً بعد شهر** — ومن يقرأ اللوحةَ
     حينها يبني على أنّ شيئاً عولج ولم يُعالَج.
     """
-    return await _set_status(session, admin, group_id, ErrorStatus.IGNORED, "كُتم")
+    return await _set_status(session, admin, group_id, ErrorStatus.IGNORED, "كُتم", payload.note if payload else None)
 
 
 @router.post("/{group_id}/reopen", response_model=ErrorGroupOut)

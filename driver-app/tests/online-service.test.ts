@@ -1,0 +1,32 @@
+/** **خدمةُ «متّصل» لا تُسقط التطبيق** — ثلاثةُ تعطّلاتٍ أصليّةٍ في صفحة الأعطال (٨–١٢/١٢):
+ * `AbstractMethodError` في `LocationManager$ListenerTransport` (مستمعُ موقعٍ بـlambda على أندرويد ≤١٠)،
+ * و`ForegroundServiceDidNotStartInTimeException`، و`RuntimeException` في `handleServiceArgs` (أماميّةٌ مرفوضةٌ ترمي).
+ * الشيفرةُ أصليّةٌ لا تُشغَّل هنا — فيُقرأ نصُّها: صنفٌ كاملٌ لا lambda، والأماميّةُ أوّلَ `onStartCommand` ولا ترمي، والبدءُ من الإضافة لا يرمي. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const dir = new URL("../android/app/src/main/java/ly/tajora/driver/", import.meta.url);
+const service = readFileSync(new URL("OnlineService.java", dir), "utf8");
+const plugin = readFileSync(new URL("OnlinePlugin.java", dir), "utf8");
+
+test("لا مستمعَ موقعٍ بـlambda، والمستمعُ يكتب الطرقَ الأربع", () => {
+  assert.doesNotMatch(service, /LocationListener\s+\w+\s*=\s*\(?\s*\w*\s*\)?\s*->/);
+  for (const method of ["onLocationChanged", "onStatusChanged", "onProviderEnabled", "onProviderDisabled"]) {
+    assert.match(service, new RegExp(`public void ${method}\\(`), method);
+  }
+});
+
+test("الأماميّةُ أوّلُ عملٍ في onStartCommand، وتُلتقط رفضتُها", () => {
+  const start = service.slice(service.indexOf("public int onStartCommand"));
+  const foreground = start.indexOf("startForegroundCompat(");
+  assert.ok(foreground > 0 && foreground < start.indexOf("if (intent != null)"), "قبل قراءة النداء");
+  const compat = service.slice(service.indexOf("private boolean startForegroundCompat"));
+  assert.match(compat.slice(0, 1400), /catch \(RuntimeException/);
+  assert.match(compat.slice(0, 1400), /stopSelf\(\)/);
+});
+
+test("بدءُ الخدمة من الإضافة لا يرمي", () => {
+  const dispatch = plugin.slice(plugin.indexOf("private void dispatch"));
+  assert.match(dispatch.slice(0, 900), /try \{[\s\S]*startForegroundService[\s\S]*\} catch \(RuntimeException/);
+});

@@ -115,6 +115,8 @@ class ErrorGroup(UUIDMixin, Base):
     resolved_by: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    #: **سببُ الحسم أو الكتم** (أمرُ المالك ٢٠/١٢، ترحيلة 0258) — «أُصلح في الرفع N»، «قديمٌ لم يتكرّر»، «تجربة» — ويُمحى بإعادة الفتح
+    status_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
     def __repr__(self) -> str:  # pragma: no cover - تشخيصي
         return f"<ErrorGroup {self.app} {self.name} x{self.event_count}>"

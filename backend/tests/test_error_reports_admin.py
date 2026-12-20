@@ -184,6 +184,40 @@ async def test_resolve_ignore_and_reopen(client, admin_headers, session_factory)
     }
 
 
+async def test_closing_carries_its_reason_and_reopening_clears_it(client, admin_headers, session_factory) -> None:
+    """**«أغلق … مع ملاحظة السبب»** (أمرُ المالك ٢٠/١٢): السببُ في الصفِّ وفي قيد التدقيق، ويُمحى من الصفِّ بإعادة الفتح ويبقى في القيد."""
+    await client.post("/telemetry/errors", json=payload())
+    group_id = (await client.get("/admin/errors", headers=admin_headers)).json()[0]["id"]
+    assert (await client.get("/admin/errors", headers=admin_headers)).json()[0]["status_note"] is None
+
+    resolved = await client.post(
+        f"/admin/errors/{group_id}/resolve", json={"note": " أُصلح في الرفع 88 "}, headers=admin_headers
+    )
+    assert resolved.status_code == 200, resolved.text
+    assert resolved.json()["status_note"] == "أُصلح في الرفع 88"
+
+    too_long = await client.post(f"/admin/errors/{group_id}/ignore", json={"note": "x" * 301}, headers=admin_headers)
+    assert too_long.status_code == 422
+
+    ignored = await client.post(f"/admin/errors/bulk/ignore", json={"ids": [group_id], "note": "تجربة"}, headers=admin_headers)
+    assert ignored.status_code == 200, ignored.text
+    assert ignored.json()[0]["status_note"] == "تجربة"
+
+    reopened = await client.post(f"/admin/errors/{group_id}/reopen", headers=admin_headers)
+    assert reopened.json()["status_note"] is None
+
+    async with session_factory() as session:
+        notes = [
+            entry.details.get("note")
+            for entry in (
+                await session.execute(
+                    select(AdminAuditLog).where(AdminAuditLog.entity_type == "error_group").order_by(AdminAuditLog.created_at)
+                )
+            ).scalars()
+        ]
+    assert notes == ["أُصلح في الرفع 88", "تجربة", None]
+
+
 # ------------------------------------------------------------- الاحتفاظ
 
 

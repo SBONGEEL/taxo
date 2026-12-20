@@ -503,6 +503,9 @@ export function ErrorsScreen() {
                 {digits(selected.user_count)} جهازاً متأثراً
                 {selected.regressed_at ? " · عادت بعد حسمها" : ""}
               </p>
+              {selected.status !== "open" && selected.status_note ? (
+                <p className="mt-4 text-12 text-ink">سببُ الإغلاق: {selected.status_note}</p>
+              ) : null}
             </div>
 
             <div className="flex flex-wrap gap-8">

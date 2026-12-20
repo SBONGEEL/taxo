@@ -3154,6 +3154,8 @@ export type ErrorGroupRow = {
   last_seen_at: string;
   first_seen_release: string | null;
   last_seen_release: string | null;
+  /** **سببُ الحسم أو الكتم** (أمرُ المالك ٢٠/١٢) — ويُمحى بإعادة الفتح */
+  status_note: string | null;
 };
 
 export type ErrorEventRow = {

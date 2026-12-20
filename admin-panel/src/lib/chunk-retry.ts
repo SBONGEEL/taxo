@@ -56,15 +56,33 @@ const PREFIX = "taxo.chunk-retry:";
 const CHUNK_ERROR =
   /failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|unable to preload css/i;
 
+/** **وحدةٌ وصلت فارغة** (أعطالُ ٨–١٨/١٢: «Cannot read properties of undefined (reading 'SkinStoreT2Screen')» وأخواتُها، ٢٠ مجموعةً في صفحة
+ * الأعطال): الاستيرادُ حُلَّ بـ`undefined` فقرأ `then((m) => m.XScreen)` من لا شيء. **وهذا لا يقع إلا داخل دالّة الاستيراد** — فـ`lazyChunk`
+ * وحدَه يراه — فهو عطلُ الحزمة نفسُه باسمٍ آخر: إعادةٌ واحدةٌ بالراية نفسِها، وإن تكرّر يُرمى إلى حدِّ الخطأ.
+ * Chrome: `Cannot read properties of undefined (reading 'X')` · Safari: `undefined is not an object (evaluating 'm.X')` ·
+ * Firefox: `m is undefined`. */
+const EMPTY_MODULE =
+  /cannot read properties of undefined \(reading '[\w$]+'\)|undefined is not an object \(evaluating '[\w$]+\.[\w$]+'\)|^[\w$]+ is undefined$/i;
+
 function isChunkError(error: unknown): boolean {
   return CHUNK_ERROR.test(String((error as Error | null)?.message ?? ""));
+}
+
+function isEmptyModule(error: unknown): boolean {
+  return error instanceof TypeError && EMPTY_MODULE.test(String(error.message ?? ""));
+}
+
+/** **أيُعاد التحميلُ مرّةً لهذا الخطأ؟** — حزمةٌ ساقطةٌ أو وحدةٌ وصلت فارغة؛ وما عداهما يُرمى كما هو (`tests/chunk-retry.test.ts`). */
+export function isRecoverableImportError(error: unknown): boolean {
+  return isChunkError(error) || isEmptyModule(error);
 }
 
 /** عنوانُ الحزمة الساقطة من نصِّ الخطأ — **وهو المفتاحُ بلا أن يُسمّيه أحد**. */
 function chunkKey(error: unknown): string {
   const message = String((error as Error | null)?.message ?? "");
   const url = /https?:\/\/[^\s)]+/.exec(message)?.[0];
-  return PREFIX + (url ?? "unknown");
+  // الوحدةُ الفارغةُ بلا عنوان — **اسمُ الشاشة في النصّ هو المفتاح**، فسقوطُ شاشةٍ لا يمنع إصلاحَ أخرى
+  return PREFIX + (url ?? (isEmptyModule(error) ? "module:" + message : "unknown"));
 }
 
 /** **وكلُّ لمسةٍ للتخزين في `try`**: محجوبٌ أو ممتلئٌ يرمي، **ورميةٌ هنا
@@ -103,7 +121,7 @@ export function lazyChunk<T extends ComponentType<any>>(
 ) {
   return lazy(() =>
     factory().catch((error: unknown) => {
-      if (!isChunkError(error)) throw error;
+      if (!isRecoverableImportError(error)) throw error;
 
       const key = chunkKey(error);
       const now = Date.now();

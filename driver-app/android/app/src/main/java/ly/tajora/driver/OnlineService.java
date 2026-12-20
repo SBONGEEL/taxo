@@ -162,7 +162,29 @@ public class OnlineService extends Service {
         LocationManager manager = getSystemService(LocationManager.class);
         if (manager == null) return;
         // **الموقعُ المزيَّف يُرصد ولا يُرفض** (§١٠٣ B/17) — بلاغٌ للمشرف لا حجب
-        LocationListener l = fix -> DeviceSignals.noteFix(this, fix);
+        // **صنفٌ كاملٌ لا lambda** (تعطّلٌ أصليٌّ ١٢/١٢: `AbstractMethodError` في `LocationManager$ListenerTransport._handleMessage`):
+        // في أندرويد ١٠ وما قبله `onStatusChanged` و`onProviderEnabled/Disabled` مجرّدةٌ لا افتراضيّة، فيناديها النظامُ على lambda لم يكتبها فيسقط التطبيق
+        LocationListener l = new LocationListener() {
+            @Override
+            public void onLocationChanged(Location fix) {
+                DeviceSignals.noteFix(OnlineService.this, fix);
+            }
+
+            @Override
+            public void onStatusChanged(String provider, int status, android.os.Bundle extras) {
+                // لا شيء — يُنادى في أندرويد ١٠ وما قبله وحدَه
+            }
+
+            @Override
+            public void onProviderEnabled(String provider) {
+                // لا شيء
+            }
+
+            @Override
+            public void onProviderDisabled(String provider) {
+                // لا شيء — يبقى «آخرُ موقعٍ معروف» كما كان
+            }
+        };
         try {
             for (String provider : new String[] {LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) {
                 if (manager.isProviderEnabled(provider)) {
@@ -202,6 +224,12 @@ public class OnlineService extends Service {
             lastPing = SystemClock.elapsedRealtime();
             degradedNow = false;
         }
+        // **الأماميّةُ أوّلَ شيء** (تعطّلان أصليّان ٨ و٩/١٢: `ForegroundServiceDidNotStartInTimeException` و`RuntimeException` في
+        // `handleServiceArgs`): `startForegroundService` يُلزم بـ`startForeground` في ثوانٍ، فلا عملَ قبله؛ وإن رفضه النظامُ (لا إذنَ موقع،
+        // أو بدءٌ من الخلفية في أندرويد ١٤) **تتوقّف الخدمةُ بهدوءٍ ولا يسقط التطبيق** — والويبُ يعيد طلبَها مع البثّ التالي
+        if (!startForegroundCompat(buildNotification(degraded || degradedNow))) {
+            return START_NOT_STICKY;
+        }
         if (intent != null) {
             String url = intent.getStringExtra("endpoint");
             String bearer = intent.getStringExtra("token");
@@ -227,7 +255,8 @@ public class OnlineService extends Service {
             // **اتّصالٌ جديد**: فقاعةُ الحال المُخفاةُ بالسحب تعود (§١٠٣ A/1) — الإخفاءُ لجلسةٍ واحدة
             StatusBubble.resetDismissed(this);
         }
-        startForegroundCompat(buildNotification(degraded || degradedNow));
+        // الإشعارُ بعد قراءة النداء — نصُّه قد يتبع ما تغيّر فيه
+        refreshNotification();
         armWatchdog();
         armBeacon();
         // **`START_STICKY` لا `START_NOT_STICKY`**: إن قتل النظامُ الخدمةَ
@@ -394,17 +423,27 @@ public class OnlineService extends Service {
         armWatchdog();
     }
 
-    private void startForegroundCompat(Notification notification) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            // أندرويد 14 يشترط **نوعاً** للخدمة الأمامية، ونوعُنا الموقع:
-            // ما تبقيه الخدمةُ حيّاً هو بثُّ موقع الكبتن
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-            );
-        } else {
-            startForeground(NOTIFICATION_ID, notification);
+    /** <b>تصير الخدمةُ أماميّةً أو تتوقّف</b> — ولا ترمي أبداً: رميةٌ هنا تُسقط التطبيقَ كلَّه (`handleServiceArgs`). */
+    private boolean startForegroundCompat(Notification notification) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                // أندرويد 14 يشترط **نوعاً** للخدمة الأمامية، ونوعُنا الموقع:
+                // ما تبقيه الخدمةُ حيّاً هو بثُّ موقع الكبتن
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                );
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
+            }
+            return true;
+        } catch (RuntimeException refused) {
+            // `SecurityException` (لا إذنَ موقع) أو `ForegroundServiceStartNotAllowedException` (بدءٌ من الخلفية) —
+            // لا خدمةَ أماميّةَ ممكنةٌ الآن: تتوقّف ولا يسقط شيء
+            stopTracking();
+            stopSelf();
+            return false;
         }
     }
 
