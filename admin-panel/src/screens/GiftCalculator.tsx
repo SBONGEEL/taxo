@@ -74,14 +74,14 @@ const ACTIVITY: Pick<Values, "riders" | "captains" | "rides_per_rider" | "subscr
 const EXAMPLE_FARE: Record<string, string> = { JO: "2.500", LY: "10.000", DZ: "400.000" };
 
 /** **جائزةٌ في العمود** — كلفتُها وكميّتُها تُغيَّران؛ ونقاطُها **تُحسب** من الكلفة × النسبة كما تفعل الخلفيّة (المكتوبُ لما لا كلفةَ له) */
-interface Prize { id: string; name: string; stored: number; cost: string; quantity: string; audience: string; card: boolean }
+interface Prize { id: string; name: string; stored: number; cost: string; quantity: string; audience: string; card: boolean; active: boolean }
 
 function prizeOf(product: GiftProduct, perUnit: number | null): Prize | null {
   const card = product.kind === "taxo_card" || product.kind === "sub_card";
   if (card && perUnit === null) return null;
   return {
     id: product.id, name: product.name, stored: product.points, cost: product.cost_value, quantity: String(product.monthly_quantity),
-    audience: product.audience, card,
+    audience: product.audience, card, active: product.status === "active",
   };
 }
 
@@ -144,7 +144,8 @@ function compute(v: Values, prizes: Prize[], launchMonth: boolean) {
   const rate = perUnit > 0 ? 1 / perUnit : Math.max(...rates, 0);
   const value = points * rate;
   // **الالتزامُ من الكميّات المحدّدة** (قرارُ المالك ٢٠/١٢): يُصرف ولو لم يكفِ الصندوق — وأسوأُ حالٍ أن تُستبدل كلُّها
-  const commitment = priced.reduce((sum, p) => sum + num(p.quantity) * num(p.cost), 0);
+  // المعروضةُ وحدَها — المخفيّةُ لا تُستبدل (كـ`commitment_left` في الخلفيّة، فيطابق الرقمُ بطاقةَ «نقاط الهدايا»)
+  const commitment = priced.filter((p) => p.active).reduce((sum, p) => sum + num(p.quantity) * num(p.cost), 0);
   // **المصروفُ الأقصى**: ما يسمح به الصندوقُ للهدايا بلا كميّة، أو الالتزامُ كلُّه إن زاد عليه (الكميّاتُ تأكل الصندوقَ أوّلاً)
   const spend = Math.max(Math.min(fund, value), commitment);
   return {
