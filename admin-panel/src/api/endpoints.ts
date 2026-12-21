@@ -3515,6 +3515,48 @@ export const getCommitmentFlags = (country: CountryCode) =>
 export const getCommitmentDriverDays = (driverId: string) =>
   api.get<DutyDayAdmin[]>(`/admin/commitment/drivers/${driverId}/days`);
 
+// ── **العمولةُ والإطلاق في مكانٍ واحد** (أمرُ المالك ٢٠٢٦-١٢-٢١ الثاني، البند ٢) — للمالك وحدَه
+export interface CommissionLaunchSchedule {
+  country_code: CountryCode;
+  commission_enabled: boolean;
+  commission_percent: string;
+  applies_to: string;
+  campaign_enabled: boolean;
+  zero_commission: boolean;
+  launch_date: string;
+  pre_launch_ends_on: string | null;
+  pre_free_until: string;
+  post_launch_free_days: number;
+  starts_for_pre_launch: string | null;
+  starts_after_approval_days: number | null;
+  nobody_before: string | null;
+  charging_now: boolean;
+  summary: string;
+  approved_captains: number;
+  approved_before_launch: number;
+}
+export interface CommissionLaunchInput {
+  commission_enabled?: boolean;
+  commission_percent?: string;
+  campaign_enabled?: boolean;
+  zero_commission?: boolean;
+  launch_date?: string;
+  post_launch_free_days?: number;
+  pre_launch_ends_on?: string;
+}
+export interface CommissionLaunchPreview {
+  before: CommissionLaunchSchedule;
+  after: CommissionLaunchSchedule;
+  changes: string[];
+  warnings: string[];
+}
+export const getCommissionLaunch = (country: CountryCode) =>
+  api.get<CommissionLaunchSchedule>("/admin/commission-launch", { query: { country_code: country } });
+export const previewCommissionLaunch = (country: CountryCode, body: CommissionLaunchInput) =>
+  api.post<CommissionLaunchPreview>(`/admin/commission-launch/preview?country_code=${country}`, body);
+export const applyCommissionLaunch = (country: CountryCode, body: CommissionLaunchInput) =>
+  api.post<CommissionLaunchSchedule>(`/admin/commission-launch?country_code=${country}`, body);
+
 export const getLaunchCampaign = (country: CountryCode) =>
   api.get<LaunchCampaignAdmin>(`/admin/launch-campaign?country_code=${country}`);
 export const updateLaunchCampaign = (country: CountryCode, payload: Record<string, unknown>) =>

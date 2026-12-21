@@ -71,6 +71,10 @@ const GiftPointsScreen = lazy(() =>
 const GiftCalculatorScreen = lazy(() =>
   import("@/screens/GiftCalculator").then((m) => ({ default: m.GiftCalculatorScreen })),
 );
+// **«العمولة والإطلاق»** (أمرُ المالك ٢١/١٢ الثاني، البند ٢) — للمالك، لكلِّ دولةٍ في مكانٍ واحد، والحفظُ بعد المعاينة
+const CommissionLaunchScreen = lazy(() =>
+  import("@/screens/CommissionLaunch").then((m) => ({ default: m.CommissionLaunchScreen })),
+);
 // **الرئيسيّة** (البند ٣-أ، ٢٠٢٦-١٢-٠٧) — على `/overview` نفسِه: الإشاراتُ المحفوظةُ وكلُّ «*» تقع عليها
 const HomeScreen = lazy(() =>
   import("@/screens/Home").then((m) => ({ default: m.HomeScreen })),
@@ -702,6 +706,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <GiftCalculatorScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/commission-launch"
+                    element={
+                      <Guarded>
+                        <CommissionLaunchScreen />
                       </Guarded>
                     }
                   />

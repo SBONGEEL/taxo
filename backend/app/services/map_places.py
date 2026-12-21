@@ -17,7 +17,7 @@ import re
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import InvalidInput, NotFound
@@ -59,26 +59,76 @@ def _meters(lat1: float, lng1: float, lat2: float, lng2: float) -> int:
     return int(2 * r * math.asin(math.sqrt(a)))
 
 
-async def visible(session: AsyncSession, country: CountryCode, *, for_map: bool = False) -> list[Spot]:
-    """**ما يُبحث فيه** — فارغٌ حين المفتاحُ مطفأ. **و`for_map` ما يُرسم**: أماكنُ المالك وحدَها ومطاراتُ السوق — **لا المستورد**
-    (§٧١-ح/٤): أسماءُ OSM في خريطة المزوّد أصلاً، ورسمُها ثانيةً نسخةٌ فوق أصلها."""
-    if not await settings_service.is_feature_enabled(session, country, FeatureKey.MAP_PLACES_ENABLED):
-        return []
-    query = (
-        select(MapPlace)
+@dataclass(frozen=True)
+class _Indexed:
+    """**مكانٌ بأسمائه مطبَّعةً سلفاً** — `names` الاسمان، و`aliases` البديلة؛ و`origin` مصدرُ الصفّ (مالكٌ أو مستوردٌ أو مجتمع)."""
+
+    spot: Spot
+    names: tuple[str, ...]
+    aliases: tuple[str, ...]
+    origin: str
+
+
+#: **فهرسُ كلِّ سوقٍ في ذاكرة العامل** (أمرُ المالك ٢١/١٢ الثاني، البند ٣ — محلّلُ الأداء): كان كلُّ حرفٍ يكتبه الراكبُ في البحث يقرأ
+#: أماكنَ السوق كلَّها (٨١٨ في الأردن) كائناتٍ ويطبّع ١٬٨٠٠ اسمٍ من جديد — **٤٥ ms معالجٍ للطلب الواحد** (قِيس على مكدّس التطوير)،
+#: وهو أبطأُ ما أوقف اختبارَ الحمل الرابع. **ويُعاد بناؤه حين يتغيّر المحتوى وحدَه**: بصمةٌ من القاعدة (العددُ ومجموعُ تجزئةِ كلِّ
+#: عمودٍ يُقرأ) تُسأل في كلِّ طلب — **فإضافةٌ أو تعديلٌ أو إخفاءٌ من أيِّ عاملٍ يظهر في الطلب التالي حرفاً**، بلا مهلةٍ ولا مفتاحٍ يُنسى.
+_INDEX: dict[CountryCode, tuple[tuple[int, int], list[_Indexed]]] = {}
+#: درجاتُ البحث المتسامح لكلِّ (سوق، بصمة، نصّ) — تُمسح كلُّها حين تبلغ سقفَها، وبصمةٌ جديدةٌ تجعل القديمَ لا يُقرأ
+_SCORES: dict[tuple[CountryCode, tuple[int, int], str], list[int | None]] = {}
+_SCORES_MAX = 4096
+
+_FINGERPRINT = text(
+    "SELECT count(*), coalesce(sum(hashtextextended(concat_ws('|', id, name_ar, name_en, category, lat, lng, is_hidden, source,"
+    " aliases::text), 0)), 0)::text FROM map_places WHERE country_code = CAST(:country AS country_code)"
+)
+
+
+async def _indexed(session: AsyncSession, country: CountryCode) -> list[_Indexed]:
+    """**أماكنُ السوق الظاهرةُ مرتّبةً بالاسم** — من الذاكرة ما لم تتغيّر البصمة."""
+    count, digest = (await session.execute(_FINGERPRINT, {"country": country.value})).one()
+    fingerprint = (int(count), int(digest))
+    cached = _INDEX.get(country)
+    if cached is not None and cached[0] == fingerprint:
+        return cached[1]
+    rows = await session.execute(
+        select(
+            MapPlace.id, MapPlace.name_ar, MapPlace.name_en, MapPlace.category, MapPlace.lat, MapPlace.lng,
+            MapPlace.aliases, MapPlace.source,
+        )
         .where(MapPlace.country_code == country, MapPlace.is_hidden.is_(False))
         .order_by(MapPlace.name_ar)
     )
-    if for_map:
-        query = query.where(MapPlace.source.in_((SOURCE_OWNER, SOURCE_COMMUNITY)))
-    rows = await session.scalars(query)
-    spots = [
-        Spot(row.id, row.name_ar, row.name_en, row.category, row.lat, row.lng, "place", tuple(row.aliases or ()))
-        for row in rows
+    entries = [
+        _Indexed(
+            spot=Spot(place_id, name_ar, name_en, category, lat, lng, "place", tuple(aliases or ())),
+            names=(normalize(name_ar),) + ((normalize(name_en),) if name_en else ()),
+            aliases=tuple(normalize(alias) for alias in aliases or ()),
+            origin=origin,
+        )
+        for place_id, name_ar, name_en, category, lat, lng, aliases, origin in rows.all()
+    ]
+    _INDEX[country] = (fingerprint, entries)
+    return entries
+
+
+async def _candidates(session: AsyncSession, country: CountryCode, *, for_map: bool = False) -> list[_Indexed]:
+    """**ما يُبحث فيه أو يُرسم** — فارغٌ حين المفتاحُ مطفأ، ومطاراتُ السوق تُقرأ حيّةً في كلِّ طلبٍ من بيتها كما كانت."""
+    if not await settings_service.is_feature_enabled(session, country, FeatureKey.MAP_PLACES_ENABLED):
+        return []
+    entries = [
+        entry for entry in await _indexed(session, country) if not for_map or entry.origin in (SOURCE_OWNER, SOURCE_COMMUNITY)
     ]
     for facility_id, name, lat, lng in await facilities.airports_for_rider(session, country=country):
-        spots.append(Spot(facility_id, name, None, "airport", float(lat), float(lng), "facility"))
-    return spots
+        spot = Spot(facility_id, name, None, "airport", float(lat), float(lng), "facility")
+        entries.append(_Indexed(spot=spot, names=(normalize(name),), aliases=(), origin="facility"))
+    return entries
+
+
+async def visible(session: AsyncSession, country: CountryCode, *, for_map: bool = False) -> list[Spot]:
+    """**ما يُبحث فيه** — فارغٌ حين المفتاحُ مطفأ. **و`for_map` ما يُرسم**: أماكنُ المالك وحدَها ومطاراتُ السوق — **لا المستورد**
+    (§٧١-ح/٤): أسماءُ OSM في خريطة المزوّد أصلاً، ورسمُها ثانيةً نسخةٌ فوق أصلها."""
+    return [entry.spot for entry in await _candidates(session, country, for_map=for_map)]
 
 
 async def search(
@@ -89,8 +139,8 @@ async def search(
     if len(needle) < 2:
         return []
     ranked: list[tuple[int, int, Spot, int | None]] = []
-    for spot in await visible(session, country):
-        names = [normalize(spot.name_ar)] + ([normalize(spot.name_en)] if spot.name_en else [])
+    for entry in await _candidates(session, country):
+        spot, names = entry.spot, entry.names
         if not any(needle in name for name in names):
             continue
         starts = any(name.startswith(needle) or f" {needle}" in f" {name}" for name in names)
@@ -111,10 +161,25 @@ async def fuzzy_search(
     if len(needle) < 2:
         return []
     ranked: list[tuple[int, int, Spot, int | None]] = []
-    for spot in await visible(session, country):
-        names = [normalize(spot.name_ar)] + ([normalize(spot.name_en)] if spot.name_en else [])
-        names += [normalize(alias) for alias in spot.aliases]
-        score = fuzzy_score(needle, names)
+    entries = await _candidates(session, country)
+    # **درجةُ كلِّ مكانٍ لنصٍّ واحدٍ لا تتغيّر ما بقي الفهرس** — والراكبون يكتبون الحروفَ نفسَها («مس»، «فند») فتُحسب مرّةً لكلِّ فهرس
+    # (المسافةُ وحدَها لكلِّ طلب). **والمطاراتُ تُحسب حيّةً** لأنها خارج الفهرس
+    indexed = [entry for entry in entries if entry.origin != "facility"]
+    airports = [entry for entry in entries if entry.origin == "facility"]
+    cached = _INDEX.get(country)
+    # **المفتاحُ للفهرس نفسِه وحدَه** — والمفتاحُ مطفأً (قائمةٌ فارغة) لا يُخبَّأ له شيء
+    key = (country, cached[0], needle) if cached is not None and indexed and len(indexed) == len(cached[1]) else None
+    scores = _SCORES.get(key) if key is not None else None
+    if scores is None:
+        scores = [fuzzy_score(needle, [*entry.names, *entry.aliases]) for entry in indexed]
+        if key is not None:
+            if len(_SCORES) >= _SCORES_MAX:
+                _SCORES.clear()
+            _SCORES[key] = scores
+    pairs = list(zip(indexed, scores, strict=True))
+    pairs += [(entry, fuzzy_score(needle, [*entry.names, *entry.aliases])) for entry in airports]
+    for entry, score in pairs:
+        spot = entry.spot
         if score is None:
             continue
         distance = _meters(near[0], near[1], spot.lat, spot.lng) if near else None

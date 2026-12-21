@@ -143,6 +143,8 @@ class Account:
         self.lat = center[0] + random.uniform(-SPREAD_DEG, SPREAD_DEG)
         self.lng = center[1] + random.uniform(-SPREAD_DEG, SPREAD_DEG)
         self.busy = False
+        #: **راكبٌ عليه رسمُ إلغاءٍ أو دفعٌ معلَّق** (٤٠٢) — يخرج من المجموعة ولا يُطلب له ثانية (أمرُ المالك ٢١/١٢ الثاني، البند ٣)
+        self.blocked = False
         # ── البثُّ المتكيّف (§٧٥-ج)
         self.policy: dict = dict(DEFAULT_POLICY)
         self.mode = "available"
@@ -203,6 +205,14 @@ class Shard:
             return None
         elapsed = (time.perf_counter() - start) * 1000
         self.metrics.http[label].append(elapsed)
+        # **٤٠٢ حالُ حسابِ التجربة لا عطبُ الخادم** (أمرُ المالك ٢١/١٢ الثاني، البند ٣: «حتى لا تكون الأخطاءُ من الرصيد»):
+        # رسمُ إلغاءٍ متراكمٌ من ليالٍ سابقة أو دفعٌ معلَّق — يُعدّ وحدَه، ويخرج الراكبُ من المجموعة، ولا يُحسب خطأً يوقف الاختبار.
+        # **ولا يُشحن رصيدٌ ولا يُمسّ دفتر**: ركّابُ التجربة كثيرون، ومن عليه دينٌ يُترك.
+        if response.status_code == 402:
+            who.blocked = True
+            self.metrics.counts["riders_blocked_402"] += 1
+            self.note(elapsed, False, label)
+            return response
         if response.status_code >= 400:
             self.metrics.errors[f"{label} ⇐ {response.status_code}"] += 1
         # **٤٠٩ سباقٌ تجاريٌّ لا عطب** (كبتنان على عرضٍ واحد، إلغاءٌ بعد الإسناد) — يُعدّ في التقرير ولا يُوقف الاختبار
@@ -655,7 +665,7 @@ class Shard:
     async def scheduler(self, http) -> None:
         await asyncio.sleep(10)  # **المقابسُ تُفتح أوّلاً**
         while time.monotonic() < self.deadline and not self.stop.is_set():
-            idle = [r for r in self.riders if not r.busy]
+            idle = [r for r in self.riders if not r.busy and not r.blocked]
             while len(self.active) + self.launching < self.trips and idle:
                 who = idle.pop(random.randrange(len(idle)))
                 self.launching += 1

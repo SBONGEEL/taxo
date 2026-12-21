@@ -152,10 +152,15 @@ function compute(v: Values, prizes: Prize[], launchMonth: boolean) {
   // **الالتزامُ من الكميّات المحدّدة** (قرارُ المالك ٢٠/١٢): يُصرف ولو لم يكفِ الصندوق — وأسوأُ حالٍ أن تُستبدل كلُّها
   // المعروضةُ وحدَها — المخفيّةُ لا تُستبدل (كـ`commitment_left` في الخلفيّة، فيطابق الرقمُ بطاقةَ «نقاط الهدايا»)
   const commitment = priced.filter((p) => p.active).reduce((sum, p) => sum + num(p.quantity) * num(p.cost), 0);
-  // **المصروفُ الأقصى**: ما يسمح به الصندوقُ للهدايا بلا كميّة، أو الالتزامُ كلُّه إن زاد عليه (الكميّاتُ تأكل الصندوقَ أوّلاً)
-  const spend = Math.max(Math.min(fund, value), commitment);
+  // **أسوأُ حال** (السطرُ المنفصل): الكميّاتُ كلُّها مستبدَلة، أو ما يسمح به الصندوقُ للهدايا بلا كميّةٍ إن زاد — وهو «المصروفُ الأقصى» السابقُ نفسُه
+  const worst = Math.max(Math.min(fund, value), commitment);
+  // **المصروفُ المتوقَّع** (أمرُ المالك ٢١/١٢ الثاني، البند ٤): لا يُستبدل إلا ما كسبه النشاطُ المُدخل من نقاط — قيمتُها —
+  // **بحدٍّ أعلى هو الكميّاتُ** (وما لا كميّةَ له فحدُّه الصندوق). فمخزونُ الهدايا لا يُحسب مصروفاً ما لم تكسبه النقاط.
+  const unlimited = priced.some((p) => p.active && num(p.quantity) <= 0);
+  const spend = Math.min(value, commitment + (unlimited ? fund : 0));
   return {
-    rides, income, fund, riderFund, captainFund, points, value, commitment, spend, net: income - spend, perRider, perCaptain,
+    rides, income, fund, riderFund, captainFund, points, value, commitment, spend, net: income - spend, worst, worstNet: income - worst,
+    perRider, perCaptain,
     prizes: priced.map((p) => ({
       ...p,
       riderRides: num(v.rider_pts) > 0 ? Math.ceil(p.points / num(v.rider_pts)) : null,
@@ -267,10 +272,12 @@ export function GiftCalculatorScreen() {
         { label: "دخل TAXO في الشهر", a: cur.income, b: pro.income, places: 3 },
         { label: launchMonth ? "الصندوق (شهر الإطلاق)" : "الصندوق", a: cur.fund, b: pro.fund, places: 3 },
         { label: "النقاط المكتسبة", a: cur.points, b: pro.points, places: 0, plain: true },
-        { label: "قيمتها لو استُبدلت كلُّها (أسوأُ حال)", a: cur.value, b: pro.value, places: 3 },
+        { label: "قيمة النقاط المكتسبة لو استُبدلت", a: cur.value, b: pro.value, places: 3 },
         { label: "الالتزام من الكميّات المحدّدة", a: cur.commitment, b: pro.commitment, places: 3 },
-        { label: "المصروف الأقصى على الهدايا", a: cur.spend, b: pro.spend, places: 3 },
+        { label: "المصروف المتوقَّع على الهدايا (بالنقاط المكتسبة، بحدّ الكميّات)", a: cur.spend, b: pro.spend, places: 3 },
         { label: "صافي الربح أو الخسارة", a: cur.net, b: pro.net, places: 3, signed: true },
+        { label: "أسوأ حال: الكميّات كلّها مستبدَلة — المصروف", a: cur.worst, b: pro.worst, places: 3 },
+        { label: "أسوأ حال: صافي الربح أو الخسارة", a: cur.worstNet, b: pro.worstNet, places: 3, signed: true },
       ]
     : [];
 

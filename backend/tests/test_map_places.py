@@ -112,6 +112,34 @@ async def test_the_panel_edits_hides_and_audits_and_refuses_an_empty_name(
     assert audits[1].details["changes"] == {"is_hidden": {"before": False, "after": True}}
 
 
+async def test_the_in_memory_index_follows_every_edit_on_the_next_request(
+    client: AsyncClient, session_factory, admin_headers: dict
+) -> None:
+    """**فهرسُ الذاكرة** (أمرُ المالك ٢١/١٢ الثاني، البند ٣): الإضافةُ والتعديلُ والاسمُ البديلُ والإخفاءُ تظهر في الطلب التالي حرفاً —
+    والبحثُ المتسامحُ (في `/places/search`) والرسمُ يقرآن الفهرسَ نفسَه."""
+    from app.models.enums import CountryCode
+
+    await enable_features(session_factory, "map_places_enabled")
+    rider = await rider_session(client)
+
+    async def names(q: str) -> list[str]:
+        async with session_factory() as session:
+            return [spot.name_ar for spot, _, _ in await map_places.fuzzy_search(session, CountryCode.JO, q, (31.95, 35.91))]
+
+    place = await _add(client, admin_headers, name_ar="برج الحمام", name_en="Pigeon Tower")
+    assert await names("برج الحم") == ["برج الحمام"]
+    renamed = await client.patch(f"/admin/map-places/{place['id']}", json={"name_ar": "برج الصقر"}, headers=admin_headers)
+    assert renamed.status_code == 200, renamed.text
+    assert await names("برج الحم") == [] and await names("برج الصق") == ["برج الصقر"]
+    aliased = await client.patch(f"/admin/map-places/{place['id']}", json={"aliases": ["البرج العالي"]}, headers=admin_headers)
+    assert aliased.status_code == 200, aliased.text
+    assert await names("البرج العا") == ["برج الصقر"]
+    hidden = await client.patch(f"/admin/map-places/{place['id']}", json={"is_hidden": True}, headers=admin_headers)
+    assert hidden.status_code == 200, hidden.text
+    assert await names("برج الصق") == []
+    assert all(row["name_ar"] != "برج الصقر" for row in (await client.get("/map-places", headers=rider["headers"])).json())
+
+
 async def test_imported_places_are_searched_but_not_drawn(
     client: AsyncClient, session_factory, admin_headers: dict
 ) -> None:

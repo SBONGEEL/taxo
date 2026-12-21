@@ -267,6 +267,8 @@ export const GROUPS: NavGroup[] = [
     icon: "settings",
     items: [
       { label: "الإعدادات العامّة", icon: "settings", to: "/settings" },
+      // **«العمولة والإطلاق»** (أمرُ المالك ٢١/١٢ الثاني، البند ٢) — للمالك، لكلِّ دولةٍ في مكانٍ واحد
+      { label: "العمولة والإطلاق", icon: "price_change", to: "/commission-launch", roles: ["owner"] },
       { label: "الدول والحدود", icon: "public", to: "/markets" },
       { label: "المدن وصانعو السيارات وطرازاتها", icon: "location_city", to: "/catalog" },
       { label: "متطلّبات الوثائق", icon: "rule", to: "/document-requirements" },
