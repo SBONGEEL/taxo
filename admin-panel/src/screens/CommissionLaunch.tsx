@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/Button";
 import { DateInput, Field, SwitchRow } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { Segmented } from "@/components/ui/Segmented";
+import { useBackLayer } from "@/lib/back-layers";
 import { useCountry } from "@/lib/country";
 import { useActsAsOwner } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
@@ -111,6 +112,9 @@ export function CommissionLaunchScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+
+  // **شاشةُ التأكيد طبقةٌ يغلقها «رجوع» الهاتف** — فلا يخرج المالكُ من الصفحة كلِّها وهو يقصد «رجوع» عن الحفظ
+  useBackLayer(plan !== null, () => setPlan(null));
 
   const load = useCallback(() => {
     setRow(null);
