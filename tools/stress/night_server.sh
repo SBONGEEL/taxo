@@ -73,6 +73,22 @@ log "البدء · الصورة $IMG · الدرجات: $STAGES · $MIN دقائ
 sed "s/__T0__/$(cat "$OUT/T0")/g" "$D/existing.sql" | docker exec -i taxo-db psql -U taxo -d taxo -tA -F '|' 2>/dev/null | grep '|' > "$OUT/existing_base.txt"
 fingerprint before
 log "$(stub on)"
+# **فئةُ الطلب من الفئة الأساسيّة للسوق** (أمرُ المالك ٢١/١٢ البند ٤): «اقتصادي» الثابتةُ أسقطت اختبارَ ٢٠/١٢ (403 لكلِّ طلب) بعد إطفائها
+# في الأردن ١٩/١٢ — فيُقرأ `categories.base_key` من الخلفية نفسِها (مريح في الأردن)، ولا تُكتب فئةٌ ثابتةً هنا
+CATEGORY=$(backend_py "
+import asyncio
+from app.core.db import SessionLocal
+from app.models.enums import CountryCode
+from app.services import categories
+async def m():
+    async with SessionLocal() as s:
+        print(await categories.base_key(s, CountryCode.JO))
+asyncio.run(m())
+")
+case "$CATEGORY" in
+  ''|*[!a-z_0-9]*) log "⛔ الفئةُ الأساسيّة لم تُقرأ («$CATEGORY») — لا تُخمَّن"; exit 0 ;;
+esac
+log "الفئةُ الأساسيّة: $CATEGORY · كباتنُ التجربة بفئتها: $(psqlq "SELECT count(*) FROM vehicles v JOIN drivers d ON d.id = v.driver_id JOIN users u ON u.id = d.user_id WHERE u.phone LIKE '+962719%' AND v.category::text = '$CATEGORY'")"
 
 set -- $STAGES
 N=0
@@ -120,7 +136,7 @@ print('جلسات', len(rows))
   docker run --rm --name taxo-stress-gen --cpus "$CPUS" --memory 1g --ulimit nofile=65536:65536 --user 1001:1001 \
     -v "$D:/w" -v "$LAST_SESSIONS:/t/tokens.json:ro" "$IMG" \
     python /w/loadgen.py --tokens /t/tokens.json --stage "$STAGE" --minutes "$MIN" --out "/w/$RUN/$NAME.json" --shards 6 \
-    --protocol adaptive --stop-file "/w/$RUN/STOP" > "$OUT/$NAME.log" 2>&1
+    --category "$CATEGORY" --protocol adaptive --stop-file "/w/$RUN/STOP" > "$OUT/$NAME.log" 2>&1
   log "■ $NAME انتهى ($?)"
   kill "$MON" "$WATCH" "$GEN" 2>/dev/null; wait "$MON" 2>/dev/null
   offline

@@ -13,6 +13,8 @@
 # الخاصَّ بها. **ولا يُطبع سرٌّ**: الجلساتُ في ملفّاتٍ بإذن 600، وكلمةُ Redis من بيئة الحاوية.
 set -uo pipefail
 RUN="${RUN:?RUN مطلوب — مثل p1}"
+# الفئةُ الأساسيّةُ للسوق (`categories.base_key` — مريح في الأردن منذ ١٩/١٢) — لا افتراضَ ثابتاً (أمرُ المالك ٢١/١٢ البند ٤)
+CATEGORY="${CATEGORY:?CATEGORY مطلوب — الفئةُ الأساسيّةُ للسوق، مثل comfort}"
 H=taxo@169.58.207.123
 SSH=/c/Windows/System32/OpenSSH/ssh.exe
 O=(-i "$HOME/.ssh/taxo-contabo" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=15)
@@ -151,7 +153,7 @@ stage)
     done ) &
   WATCH=$!
   wsl bash -c "ulimit -n 65536; cd $WREPO && ~/stress-venv/bin/python tools/stress/loadgen.py --tokens ~/stress-prod/$RUN-$N.json --stage $STAGE --minutes $MIN \
-    --out $WOUT/$NAME.json --shards $SHARDS --protocol $PROTO --stop-file $WOUT/STOP > $WOUT/$NAME.log 2>&1"
+    --out $WOUT/$NAME.json --shards $SHARDS --category $CATEGORY --protocol $PROTO --stop-file $WOUT/STOP > $WOUT/$NAME.log 2>&1"
   echo "· المولّد انتهى ($?)"
   kill "$MON" "$WATCH" 2>/dev/null; wait "$MON" 2>/dev/null
   [ -e "$OUT/STOP" ] && echo "· ⛔ وقف: $(cat "$OUT/STOP")"

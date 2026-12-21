@@ -613,12 +613,12 @@ class Shard:
         pickup = {"lat": who.lat, "lng": who.lng}
         dropoff = {"lat": who.lat + random.uniform(0.01, 0.02), "lng": who.lng + random.uniform(-0.015, 0.015)}
         await self.call(http, "POST", "/rides/estimate", who,
-                        {"pickup": pickup, "dropoff": dropoff, "vehicle_category": "economy"}, label="POST rides/estimate")
+                        {"pickup": pickup, "dropoff": dropoff, "vehicle_category": self.args.category}, label="POST rides/estimate")
         t0 = time.monotonic()
         will_cancel = random.random() < self.args.cancel_share
         self.pending_cancel_decisions += 1
         created = await self.call(http, "POST", "/rides", who,
-                                  {"pickup": pickup, "dropoff": dropoff, "vehicle_category": "economy", "payment_method": "cash"},
+                                  {"pickup": pickup, "dropoff": dropoff, "vehicle_category": self.args.category, "payment_method": "cash"},
                                   label="POST rides")
         if created is None or created.status_code != 201:
             self.pending_cancel_decisions -= 1
@@ -716,6 +716,9 @@ def main() -> int:
     parser.add_argument("--tokens", type=Path, required=True)
     parser.add_argument("--stage", required=True, help="كباتن:ركّاب:رحلاتٌ متزامنة — مثل 100:200:20")
     parser.add_argument("--minutes", type=float, default=5)
+    # **إلزاميٌّ بلا افتراض** (أمرُ المالك ٢١/١٢ البند ٤): «اقتصادي» الثابتةُ أسقطت اختبارَ ٢٠/١٢ بعد إطفائها في الأردن —
+    # والمشغّلُ (`night_server.sh`) يمرّر الفئةَ الأساسيّةَ للسوق من `categories.base_key`
+    parser.add_argument("--category", required=True, help="فئةُ الطلب — الفئةُ الأساسيّةُ للسوق (مريح في الأردن)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--api", default="https://api.tajora.ly/api/v1")
     parser.add_argument("--shards", type=int, default=4)
