@@ -304,6 +304,19 @@ async def notify_countered(redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUI
     await _signal(redis, ride_id, f"{_SIGNAL_COUNTERED}:{driver_id}")
 
 
+async def _clear_signals(redis: Redis, ride_id: uuid.UUID) -> bool:
+    """**يمحو إشاراتِ الجولة السابقة ذرّيّاً، ويقول إن كان بينها «قِف»** (أعطالُ ٢١/١٢).
+
+    كان أوّلُ الجولة `DELETE` مجرّداً: **و«قِف» من عاملٍ آخر (§٧٥-د/٢) وصل بين جولتين كان يُمحى** فتعرض المهمّةُ رحلةً أُلغيت
+    حتى مهلتها — وظهر مقيساً حين أبطأ مشغّلُ CI فانقضت جولةُ الثانيتين قبل الإشارة (`test_capacity` أحمرُ مرّتين). فيُقرأ
+    ما في القائمة ويُمحى في معاملةٍ واحدة، **و«قِف» فيها ينهي المهمّةَ كما ينهيها وهي تنتظر**؛ وما عداه (رفضٌ قديم) يُمحى كما كان."""
+    pipe = redis.pipeline(transaction=True)
+    pipe.lrange(signal_key(ride_id), 0, -1)
+    pipe.delete(signal_key(ride_id))
+    pending, _ = await pipe.execute()
+    return any((item.decode() if isinstance(item, bytes) else item) == _SIGNAL_STOP for item in pending or [])
+
+
 async def _wait_for_signal(
     redis: Redis, ride_id: uuid.UUID, timeout: float
 ) -> str | None:
@@ -1070,8 +1083,9 @@ async def _run(ride_id: uuid.UUID) -> None:
                 pipe.expire(broadcast_key(ride_id), rules.offer_timeout_seconds)
                 await pipe.execute()
 
-            # تُمسح إشاراتُ المحاولة السابقة حتى لا يُقرأ رفضٌ قديمٌ جواباً الآن
-            await redis.delete(signal_key(ride_id))
+            # تُمسح إشاراتُ المحاولة السابقة حتى لا يُقرأ رفضٌ قديمٌ جواباً الآن — **إلا «قِف»**: إلغاءٌ وصل بين جولتين ينهي المهمّة
+            if await _clear_signals(redis, ride_id):
+                return
             for candidate in chosen:
                 if candidate.driver_id in held:
                     await _offer_to(

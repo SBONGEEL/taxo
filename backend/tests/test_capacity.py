@@ -105,6 +105,20 @@ async def test_a_cancel_in_another_process_stops_the_search_there(
     assert asyncio.get_running_loop().time() - started < 1.5
 
 
+async def test_a_stop_that_lands_between_two_rounds_is_not_wiped(client: AsyncClient) -> None:
+    """**«قِف» بين جولتين لا يُمحى** (أعطالُ ٢١/١٢): كان أوّلُ الجولة يمحو القائمةَ كلَّها فيضيع إلغاءٌ من عاملٍ آخر وصل بعد انقضاء
+    الجولة السابقة؛ والآن يُمحى الرفضُ القديم وحدَه، و«قِف» يُعاد للمهمّة فتخرج."""
+    redis = get_redis_client()
+    ride_id = uuid.uuid4()
+    await dispatch._signal(redis, ride_id, f"{dispatch._SIGNAL_DECLINED}:{uuid.uuid4()}")
+    assert await dispatch._clear_signals(redis, ride_id) is False
+    assert await redis.llen(dispatch.signal_key(ride_id)) == 0
+    await dispatch._signal(redis, ride_id, f"{dispatch._SIGNAL_DECLINED}:{uuid.uuid4()}")
+    await dispatch.stop(ride_id)
+    assert await dispatch._clear_signals(redis, ride_id) is True
+    assert await redis.llen(dispatch.signal_key(ride_id)) == 0
+
+
 async def test_map_cells_give_exactly_the_direct_answer_and_spare_the_database(
     client: AsyncClient, jordan_settings: None, session_factory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
