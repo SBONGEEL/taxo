@@ -358,8 +358,8 @@ async def report(session: AsyncSession, country: CountryCode, setting: FirstRide
         return list((await session.execute(stmt.group_by("key").order_by(desc("key")))).all())
 
     today = offer_board.local_date(country, moment)
-    days = [PeriodRow(row[0].isoformat(), int(row[1]), Decimal(row[2])) for row in await grouped(func.date(local), since=today - timedelta(days=29))]
-    months = [PeriodRow(row[0], int(row[1]), Decimal(row[2])) for row in await grouped(func.to_char(local, "YYYY-MM"))]
+    days = [PeriodRow(row[0].isoformat(), int(row[1]), pricing.as_money(Decimal(row[2]))) for row in await grouped(func.date(local), since=today - timedelta(days=29))]
+    months = [PeriodRow(row[0], int(row[1]), pricing.as_money(Decimal(row[2]))) for row in await grouped(func.to_char(local, "YYYY-MM"))]
     whole = (await session.execute(base)).one()
 
     city_rows = await session.execute(
@@ -385,7 +385,7 @@ async def report(session: AsyncSession, country: CountryCode, setting: FirstRide
             .order_by(rides.desc(), spent.desc(), User.name)
         )
     ).all()
-    captains = [CaptainRow(row[0], row[1] or "", row[2], int(row[3]), Decimal(row[4])) for row in captain_rows]
+    captains = [CaptainRow(row[0], row[1] or "", row[2], int(row[3]), pricing.as_money(Decimal(row[4]))) for row in captain_rows]
     left = sum(1 for row in captains if row.rides < setting.rides_per_captain and row.amount < setting.captain_total)
     by_day = {row.label: row for row in days}
     by_month = {row.label: row for row in months}
@@ -393,13 +393,13 @@ async def report(session: AsyncSession, country: CountryCode, setting: FirstRide
         captains=captains, captains_total=len(captains), captains_open=left,
         today=by_day.get(today.isoformat(), PeriodRow(today.isoformat(), 0, ZERO)),
         month=by_month.get(today.strftime("%Y-%m"), PeriodRow(today.strftime("%Y-%m"), 0, ZERO)),
-        total=PeriodRow("total", int(whole[0]), Decimal(whole[1])),
+        total=PeriodRow("total", int(whole[0]), pricing.as_money(Decimal(whole[1]))),
         days=days, months=months,
-        cities=[PeriodRow(row[0] or "—", int(row[1]), Decimal(row[2])) for row in city_rows.all()],
+        cities=[PeriodRow(row[0] or "—", int(row[1]), pricing.as_money(Decimal(row[2]))) for row in city_rows.all()],
     )
 
 
 def highest_cost(setting: FirstRideSetting, captains: int) -> Decimal:
     """**أقصى ما قد تدفعه TAXO في العرض كلِّه** — لكلِّ كابتنٍ الأقلُّ من مجموعِه ومن عدد رحلاته في قيمة الرحلة."""
     each = min(setting.captain_total, setting.max_amount * setting.rides_per_captain)
-    return each * captains
+    return pricing.as_money(each * captains)

@@ -21,7 +21,7 @@
   margin: 12px 0 0;
   padding: 5px 12px;
   border-radius: 10px;
-  background: var(--t2-on-accent);
+  background: #14161a; /* ثابتان معاً: ‎--t2-on-accent يصير أبيضَ في وضع النساء فيختفي النصُّ الأبيض فوقه */
   color: #fff;
   font-size: 16px;
   font-weight: 600;
@@ -63,7 +63,7 @@
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  background: var(--t2-on-accent);
+  background: #14161a; /* ثابتان معاً: ‎--t2-on-accent يصير أبيضَ في وضع النساء فيختفي النصُّ الأبيض فوقه */
   color: #fff;
 }
 .fr-fine { margin: 10px 4px 16px; font-size: 14px; line-height: 1.6; color: var(--t2-muted); }
