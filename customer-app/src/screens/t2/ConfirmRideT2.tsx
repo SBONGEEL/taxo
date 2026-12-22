@@ -61,6 +61,8 @@ import { ParcelOptionT2, ParcelSheetT2 } from "./ParcelT2";
 import { SheetT2 } from "./SheetT2";
 import { TripPrefsT2 } from "./TripPrefsT2";
 import { SheetModalT2 } from "./MoneyT2";
+import { FirstRideQuoteT2, firstRideCta } from "./FirstRideT2";
+import { nothingDue } from "@/lib/first-ride";
 import { activeChips, compactAmount, oneLine } from "@/lib/order-sheet";
 import { WomenRequestHeadT2 } from "./WomenRideT2";
 import { DateField, Icon, Switch } from "@/taxo2";
@@ -166,14 +168,16 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
   // **ولا طردٍ ولا ساعاتٍ ولا حجزٍ ولا رحلةٍ لغيره** — فالخلفيةُ تردّ الجمعَ، والورقةُ لا ترسله
   const [packageOn, setPackageOn] = useState(false);
   const packageOffered =
-    c.estimate?.package?.eligible === true && !c.loading && !c.parcelMode && !c.hourlyMode && !c.scheduling && !c.forOther;
+    c.estimate?.package?.eligible === true && !c.loading && !c.parcelMode && !c.hourlyMode && !c.scheduling && !c.forOther && !c.freeOffer;
   const usingPackage = packageOn && packageOffered;
   const bargaining = bargain !== null && bargainOffered && !c.share && !c.applied && !usingPackage;
+  // **الرحلةُ الأولى علينا** — والرمزُ المحفوظُ لا يُرسل معها فيبقى لرحلةٍ قادمة
+  const free = c.freeOffer !== null && !c.loading && !bargaining;
   // **حججُ الطلب مرّةً واحدة** — يرسلها «اطلب» و«اشحن مبلغ الرحلة الآن» معاً فلا يفترقان (§٨٨/١)
   const requestArgs: Parameters<ConfirmRideProps["onRequest"]> = [
     c.category,
     c.preference,
-    usingPackage ? undefined : c.applied?.code,
+    usingPackage || free ? undefined : c.applied?.code,
     // **والمشاركةُ لا تُرسل مع رحلةٍ لغيره ولا مع طرد** — الخياراتُ لا تُجمع في الورقة، وهذا يمنع ما قد يبقى منها
     {
       share: c.shareReady && !c.forOther && !usingPackage,
@@ -189,6 +193,7 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
     c.hourlyMode ? undefined : usingPackage ? "wallet" : c.payMethod?.method,
     bargaining && bargain ? bargain : undefined,
     usingPackage,
+    free,
   ];
   // **مفتاحُ «المطار» في سوق الراكب** (§٦٣-ج/٢) — مطفأً لا سطرَ ولو وصل رسمٌ (والخلفيةُ لا ترسله مطفأً أصلاً)
   const { user } = useSession();
@@ -279,7 +284,8 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
       {/* **الدفعُ والكوبونُ صفٌّ واحد** كما رُسم — وكلٌّ بشرطه: لا منتقٍ بقناةٍ وحيدة، ولا كوبونَ حيث المفتاحُ مطفأ.
           **ولا منتقيَ قناةٍ للساعات** (§٦٣-ج/٥): من أين يُدفع المحجوزُ اختيارُها في كتلتها، ومنتقٍ ثانٍ بجانبه يُقرأ خياراً ثانياً
           للشيء نفسِه — وما زاد يُدفع في النهاية من شاشة الدفع كأيِّ رحلة */}
-      {(c.payMethod && c.channels.length > 1 && !c.hourlyMode) || (c.promoEnabled && !bargaining) ? (
+      {/* **ورحلةٌ لا شيءَ عليها لا تسأل كيف يُدفع**؛ ولا كوبونَ مع الرحلة الأولى */}
+      {free && nothingDue(c.freeOffer?.due_amount) ? null : (c.payMethod && c.channels.length > 1 && !c.hourlyMode) || (c.promoEnabled && !bargaining && !free) ? (
         <div className="t2-payrow">
           {c.payMethod && c.channels.length > 1 && !c.hourlyMode ? (
             <button type="button" className="t2-payrow-pay" onClick={() => c.setPickingPay(true)}>
@@ -288,10 +294,10 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
               <Icon name="expand_more" className="t2-payrow-more" />
             </button>
           ) : null}
-          {c.payMethod && c.channels.length > 1 && !c.hourlyMode && c.promoEnabled && !bargaining ? (
+          {c.payMethod && c.channels.length > 1 && !c.hourlyMode && c.promoEnabled && !bargaining && !free ? (
             <span className="t2-payrow-sep" />
           ) : null}
-          {c.promoEnabled && !bargaining ? (
+          {c.promoEnabled && !bargaining && !free ? (
             c.applied ? (
               <button
                 type="button"
@@ -314,7 +320,7 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
 
       {/* **أجرةٌ عند حدِّ العروض أو تحته** (قرارُ المالك ١٨/١٢) — سطرٌ صغيرٌ هادئٌ من الخلفية (`offer_floor_note`): العرضُ لا يُطبَّق
           على هذا المشوار، ولا يُستهلك، ويبقى لمشوارٍ قادم. ولا يُرسم حيث لا حدّ */}
-      {c.estimate?.offer_floor_note && !bargaining ? (
+      {c.estimate?.offer_floor_note && !bargaining && !free ? (
         <p className="t2-floor-note" data-testid="offer-floor-note">
           <Icon name="help" />
           <span>{c.estimate.offer_floor_note}</span>
@@ -322,7 +328,7 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
       ) : null}
 
       {/* **تفصيلُ الكوبون المطبَّق** — مقدارُه كما ردّته الخلفية، وإزالتُه كما كانت (`أزل الكوبون`) */}
-      {c.promoEnabled && c.applied && promoOpen ? (
+      {c.promoEnabled && c.applied && promoOpen && !free ? (
         <div className="t2-promo-detail">
           <span>
             {tr("خصم")}{" "}{formatMoney(c.applied.discount, c.applied.currency)}
@@ -342,7 +348,7 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
         </div>
       ) : null}
 
-      {c.promoEnabled && !c.applied && c.couponOpen ? (
+      {c.promoEnabled && !c.applied && c.couponOpen && !free ? (
         <div className="t2-coupon">
           <label className="t2-coupon-label" htmlFor="promo">
             {tr("رمز الكوبون")}
@@ -600,6 +606,8 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
                       ? tr("اطلب بالساعة")
                       : bargaining
                         ? tr("تفاوض")
+                      : free && c.estimate
+                        ? firstRideCta(c.estimate)
                       : women
                         ? tr("اطلبي كابتنة")
                         : tr("اطلب {0}", { 0: VEHICLE_LABEL[c.category] })}
@@ -607,7 +615,7 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
             {/* **الرقمُ آخرُ ما تقع عليه العين** — ويختفي ما دام يُحسب: رقمٌ قديمٌ على زرِّ التزامٍ أسوأ من لا رقم */}
             {bargaining && bargain ? (
               <span className="t2-cta-price">{v2 ? v2Money(bargain) : formatMoney(bargain, currency)}</span>
-            ) : c.shownFare && !c.loading && !c.parcelUnavailable && !c.hourlyBlocked ? (
+            ) : c.shownFare && !free && !c.loading && !c.parcelUnavailable && !c.hourlyBlocked ? (
               <span className="t2-cta-price">{v2 ? v2Money(c.shownFare) : formatMoney(c.shownFare, currency)}</span>
             ) : null}
           </button>
@@ -780,6 +788,7 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
           </div>
         </>
       )}
+      {free && c.estimate ? <FirstRideQuoteT2 estimate={c.estimate} method={c.payMethod?.method ?? null} /> : null}
       {c.estimate?.minimum_fare_applied && !c.loading ? (
         <p className="t2-sheet-fine">{tr("طُبِّق الحد الأدنى للأجرة")}</p>
       ) : null}

@@ -18,10 +18,10 @@ from __future__ import annotations
 import hashlib
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import func, inspect, select
+from sqlalchemy import desc, func, inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency import amount_text, currency_for_country
@@ -242,6 +242,21 @@ async def history(
         WalletTransaction.created_at.desc(), WalletTransaction.id.desc()
     )
     return (await session.scalars(stmt.limit(limit).offset(offset))).all()
+
+
+async def daily_net(
+    session: AsyncSession, owner_id: uuid.UUID, owner_type: WalletOwnerType, *, zone: str, days: int
+) -> list[tuple[date, Decimal]]:
+    """صافي كلِّ يومٍ فيه حركة — بتوقيت الدولة، والأحدثُ أوّلاً."""
+    day = func.date(func.timezone(zone, WalletTransaction.created_at)).label("day")
+    rows = await session.execute(
+        select(day, func.sum(WalletTransaction.amount))
+        .where(WalletTransaction.owner_id == owner_id, WalletTransaction.owner_type == owner_type)
+        .group_by("day")
+        .order_by(desc("day"))
+        .limit(days)
+    )
+    return [(row[0], as_money(row[1])) for row in rows.all()]
 
 
 async def find_by_idempotency_key(

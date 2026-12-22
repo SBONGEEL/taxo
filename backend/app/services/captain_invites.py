@@ -28,6 +28,7 @@ from app.models.invite_stats import InviteOpenDaily
 from app.models.referral import REFERRAL_TYPE_RIDER, Referral
 from app.models.ride import Ride
 from app.models.user import User
+from app.services import first_ride as first_ride_offer
 from app.services import referrals, test_accounts
 from app.services.gift_points import _paid
 
@@ -82,6 +83,7 @@ def _first_paid_ride():
         Ride.status == RideStatus.COMPLETED,
         Ride.final_fare > 0,
         _paid(),
+        ~first_ride_offer.was_free(),
     )
 
 

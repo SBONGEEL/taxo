@@ -24,6 +24,7 @@ import type { ReactNode } from "react";
 import type {
   MyReferrals,
   VehicleCategory,
+  FirstRideOffer,
   PromoBanner,
   Ride,
   RiderUnconfirmed,
@@ -58,6 +59,7 @@ import { spansLast } from "@/lib/home-cars-core";
 import { AddWidgetCard } from "@/components/t2/AddWidgetCard";
 
 import { DrawerT2 } from "./DrawerT2";
+import { FirstRideTicketT2 } from "./FirstRideT2";
 import { HomeCategoriesT2, HomeSearchT2, type QuickChip } from "./HomeCarsT2";
 import { DeclareGenderSheetT2 } from "./WomenServiceT2";
 import { UnconfirmedStripT2 } from "./UnconfirmedT2";
@@ -130,6 +132,8 @@ export interface RiderHomeProps {
   /** **ما ينتظر تأكيدَه** (`design/PAYMENTS-UNCONFIRMED.md` §٦) — شريطُ «تأكيدٌ ينتظرك» أعلى الرئيسية؛ و`null` حيث المفتاحُ مطفأ. */
   unconfirmed?: RiderUnconfirmed | null;
   onOpenUnconfirmed?: () => void;
+  /** **«رحلتك الأولى علينا»** لمن له العرضُ الآن — وغيابُه الرئيسيّةُ كما هي */
+  firstRide?: FirstRideOffer | null;
   /** **الرئيسيّةُ الجديدة** (أمرُ المالك ٢١/١١ الثاني، SPEC §١١١، مفتاحُ `home_cars` «سيارات الرئيسية») — «إلى أين؟» وشرائحُه، ودوّارُ فئات
    *  الدولة المشتعلة، وشبكةُ الخدمات؛ و`null` حيث المفتاحُ مطفأ **فتبقى الرئيسيّةُ كما كانت قبلها حرفاً**. */
   homeCars?: {
@@ -300,6 +304,7 @@ export function RiderHomeT2({
   suggestion = null,
   locationOff = null,
   homeCars = null,
+  firstRide = null,
 }: RiderHomeProps) {
   const navigate = useNavigate();
   const women = useWomenService();
@@ -457,7 +462,14 @@ export function RiderHomeT2({
         <>
           {/* **«إلى أين؟» والوجهاتُ السريعة أوّلاً** (إعادةُ تصميم ١٨/١٢، البند ١) — ثمّ الخريطةُ بارتفاعٍ محجوز، ثمّ الفئات، ثمّ الاختصاران،
               ثمّ الخدمات. وكانت الخريطةُ في الأعلى منذ ٢١/١١ (SPEC §١١١-ب ٧)؛ وطلبُ المالك اليومَ أن يبدأ الترتيبُ بالأهمّ */}
-          <HomeSearchT2 onWhereTo={whereTo} eta={heroEta} chips={homeCars.chips} onChip={homeCars.onChip} suggestion={suggestion} />
+          <HomeSearchT2
+            onWhereTo={whereTo}
+            eta={heroEta}
+            chips={homeCars.chips}
+            onChip={homeCars.onChip}
+            suggestion={suggestion}
+            ticket={firstRide ? <FirstRideTicketT2 offer={firstRide} category={homeCars.selected} onWhereTo={whereTo} /> : null}
+          />
           <div className="hm-map top">
             <MapCardT2 map={map} nearby={nearby} onAskDestination={whereTo} tools={mapTools} />
           </div>
@@ -490,6 +502,7 @@ export function RiderHomeT2({
         </>
       ) : (
       <>
+      {firstRide ? <FirstRideTicketT2 offer={firstRide} category="comfort" onWhereTo={whereTo} /> : null}
       <button type="button" className="t2-home-hero" onClick={whereTo}>
         <span className="t2-home-hero-stripe" aria-hidden="true" />
         <span className="t2-home-hero-text">

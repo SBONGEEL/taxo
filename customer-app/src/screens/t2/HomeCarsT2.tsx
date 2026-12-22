@@ -10,7 +10,7 @@
  *
  * والصورُ بمقاسها (`srcset` ١٦٠/٣٢٠/٦٤٠) ونهاريّةٌ وليليّةٌ يُظهر الـCSS إحداهما، **ولا حركةَ إلا انزلاقَ التمرير نفسِه**.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import type { VehicleCategory } from "@/api/types";
 import type { CategoryMinutes } from "@/lib/arrival";
@@ -64,8 +64,11 @@ export function HomeSearchT2({
   chips,
   onChip,
   suggestion,
+  ticket = null,
 }: {
   onWhereTo: () => void;
+  /** **«رحلتك الأولى علينا»** (`FirstRideT2`) — تذكرةٌ كعبُها «إلى أين؟» تحلّ محلَّ الحقل لمن له العرض. */
+  ticket?: ReactNode;
   /** «اقتصادي يصل خلال 3 د» — من باب أقرب كبتن، و`null` حين لا يُعرف. */
   eta: { category: VehicleCategory; minutes: number } | null;
   chips: QuickChip[];
@@ -75,6 +78,7 @@ export function HomeSearchT2({
 }) {
   return (
     <section className="hc-search" aria-label={tr("إلى أين؟")}>
+      {ticket ?? (
       <button type="button" className="hc-field" onClick={onWhereTo}>
         <Icon name="search" className="hc-field-icon" />
         <span className="hc-field-text">
@@ -93,6 +97,7 @@ export function HomeSearchT2({
           <Icon name="arrow_back" />
         </span>
       </button>
+      )}
       {chips.length > 0 || suggestion ? (
         <div className="hc-chips">
           {suggestion ? (

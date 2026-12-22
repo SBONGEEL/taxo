@@ -5662,6 +5662,72 @@ export interface OfferLogRow {
   changes: Record<string, { old: unknown; new: unknown }>;
 }
 
+/** **«عرض الراكب الجديد»** (أمرُ المالك ٢٣/١٢، `/admin/first-ride`) — قيمُه كلُّها، وحدُّ السحب والمحجوزُ من إعداد المحفظة نفسِه. */
+export interface FirstRideValues {
+  enabled: boolean;
+  max_amount: string;
+  rides_per_rider: number;
+  rides_per_captain: number;
+  captain_total: string;
+  min_ride_km: string;
+  busy_message: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  min_withdrawal_amount: string;
+  withdrawal_reserve_amount: string;
+}
+
+export interface FirstRideChange {
+  field: string;
+  before: string | number | boolean | null;
+  after: string | number | boolean | null;
+}
+
+export interface FirstRidePreview {
+  changes: FirstRideChange[];
+  effect: {
+    country_code: CountryCode;
+    captains_total: number;
+    captains_open_before: number;
+    captains_open_after: number;
+    highest_before_total: string;
+    highest_after_total: string;
+    spent_total: string;
+  };
+}
+
+export interface FirstRidePeriod {
+  label: string;
+  rides: number;
+  cost_amount: string;
+}
+
+export interface FirstRidePage {
+  country_code: CountryCode;
+  currency: Currency;
+  values: FirstRideValues;
+  open_now: boolean;
+  captains_total: number;
+  captains_open: number;
+  highest_total: string;
+  today: FirstRidePeriod;
+  month: FirstRidePeriod;
+  total: FirstRidePeriod;
+  days: FirstRidePeriod[];
+  months: FirstRidePeriod[];
+  cities: FirstRidePeriod[];
+  captains: {
+    driver_id: string;
+    name: string;
+    city: string | null;
+    rides: number;
+    received_amount: string;
+    rides_left: number;
+    left_amount: string;
+  }[];
+  log: { id: string; at: string; actor: string | null; changes: FirstRideChange[]; undo_of: string | null }[];
+}
+
 export interface CaptainInvitesRow {
   driver_id: string;
   name: string;

@@ -146,6 +146,9 @@ const PlansPreviewT2Screen = lazy(() =>
 const VehicleT2Screen = lazy(() =>
   import("@/screens/t2/VehicleT2").then((m) => ({ default: m.VehicleT2Screen })),
 );
+const LedgerT2Screen = lazy(() =>
+  import("@/screens/t2/LedgerT2").then((m) => ({ default: m.LedgerT2Screen })),
+);
 const WalletT2Screen = lazy(() =>
   import("@/screens/t2/WalletT2").then((m) => ({ default: m.WalletT2Screen })),
 );
@@ -874,6 +877,14 @@ export default function App() {
                           element={
                             <Guarded>
                               <WithdrawalsScreen />
+                            </Guarded>
+                          }
+                        />
+                        <Route
+                          path="/wallet/ledger"
+                          element={
+                            <Guarded>
+                              <LedgerT2Screen />
                             </Guarded>
                           }
                         />

@@ -1,0 +1,139 @@
+/* **«رحلتك الأولى علينا» — «التذكرة»** (لوحةُ المالك المعتمدة ٢٣/١٢). برموز الهويّة وحدَها، والنصُّ على البرتقاليّ داكنٌ في المظهرين
+   (`--t2-on-accent`). والثقبان قناعٌ في التذكرة نفسِها (`mask`) فيُرى ما تحتها أيّاً كان — خلفيّةُ الأيقونات أو ورقة. */
+
+.fr-ticket {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--t2-accent);
+  color: var(--t2-on-accent);
+  --fr-cut: 206px;
+  -webkit-mask: radial-gradient(circle 12px at 0 var(--fr-cut), transparent 98%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle 12px at 100% var(--fr-cut), transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+  mask: radial-gradient(circle 12px at 0 var(--fr-cut), transparent 98%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle 12px at 100% var(--fr-cut), transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.fr-face { position: relative; height: var(--fr-cut); padding: 20px 22px 0; }
+.fr-title { position: relative; margin: 0; font-size: clamp(29px, 9vw, 35px); font-weight: 700; line-height: 1.22; }
+.fr-limit {
+  position: relative;
+  display: inline-block;
+  margin: 12px 0 0;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: var(--t2-on-accent);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.fr-car { position: absolute; bottom: -8px; inset-inline-end: -34px; width: 238px; max-width: 64%; height: auto; }
+/* خطُّ القطع */
+.fr-stub::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--fr-cut) - 1px);
+  inset-inline: 22px;
+  border-top: 2px dashed var(--t2-on-accent);
+  opacity: 0.38;
+}
+.fr-stub { padding: 14px; }
+.fr-where {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 66px;
+  padding-block: 8px;
+  padding-inline: 16px 9px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--t2-surface);
+  color: var(--t2-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.fr-where-icon { flex: none; font-size: 24px; color: var(--t2-accent-text); }
+.fr-where-text { flex: 1; font-size: 20px; font-weight: 700; line-height: 1.5; }
+.fr-where-go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--t2-on-accent);
+  color: #fff;
+}
+.fr-fine { margin: 10px 4px 16px; font-size: 14px; line-height: 1.6; color: var(--t2-muted); }
+.hc-search .fr-ticket + .fr-fine { margin-bottom: 0; }
+
+/* ── التأكيد ─────────────────────────────────────────────────────────────────────────── */
+.fr-quote {
+  overflow: hidden;
+  margin-top: 14px;
+  border-radius: 24px;
+  background: var(--t2-surface);
+  box-shadow: inset 0 0 0 1px var(--t2-line);
+}
+.fr-quote-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 20px;
+  background: var(--t2-accent);
+  color: var(--t2-on-accent);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.fr-quote-head .t2-icon { flex: none; font-size: 26px; }
+.fr-quote-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 20px 0; font-size: 16px; line-height: 1.5; color: var(--t2-muted); }
+.fr-quote-row .fr-money { color: var(--t2-text); }
+.fr-quote-row.ours { padding-top: 8px; font-weight: 600; color: var(--t2-success); }
+.fr-quote-row.ours .fr-money { color: inherit; }
+.fr-money { flex: none; font-size: 17px; font-weight: 600; white-space: nowrap; }
+.fr-money small { font-size: 13px; font-weight: 600; }
+.fr-tear { margin: 15px 20px 0; border-top: 2px dashed var(--t2-line); }
+.fr-quote-due { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px 18px; font-size: 20px; font-weight: 700; }
+.fr-quote-due .fr-money { font-size: 44px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.fr-quote-due .fr-money small { font-size: 18px; letter-spacing: 0; }
+.fr-quote-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 4px 0; font-size: 15.5px; line-height: 1.6; color: var(--t2-muted); }
+.fr-quote-note .t2-icon { flex: none; font-size: 24px; color: var(--t2-accent-text); }
+
+/* ── «الكباتن مشغولون» — صفحةٌ كاملةٌ فوق الخريطة ─────────────────────────────────────── */
+.fr-busy {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: calc(16px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));
+  background: var(--t2-bg);
+  color: var(--t2-text);
+}
+.fr-busy-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--t2-surface);
+  color: var(--t2-text);
+  font-size: 22px;
+  cursor: pointer;
+}
+.fr-busy-main { display: flex; flex: 1; flex-direction: column; justify-content: center; padding-block: 24px; text-align: center; }
+.fr-ticket.kept { --fr-cut: 184px; margin-bottom: 30px; transform: rotate(-3deg); text-align: start; }
+.fr-ticket.kept .fr-title { font-size: 27px; line-height: 1.3; }
+.fr-ticket.kept .fr-stub { display: flex; align-items: center; gap: 8px; padding: 18px 22px; font-size: 17px; font-weight: 700; line-height: 1.5; }
+.fr-ticket.kept .fr-stub .t2-icon { font-size: 24px; }
+.fr-busy-title { margin: 0 0 8px; font-size: 27px; font-weight: 700; line-height: 1.35; }
+.fr-busy-text { margin: 0; font-size: 17.5px; line-height: 1.65; color: var(--t2-muted); text-wrap: balance; }
+.fr-busy-actions { display: flex; flex-direction: column; gap: 10px; }
+.fr-busy-actions .t2-button { width: 100%; min-height: 58px; }

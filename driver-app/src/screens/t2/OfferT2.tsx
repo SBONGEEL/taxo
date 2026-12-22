@@ -82,7 +82,20 @@ export function OfferT2({
   // **بالساعة** (§٦٣-ج/٥) — من صفِّ الرحلة لا من مفتاح السوق: طلبٌ وصل قبل الإطفاء يبقى بالساعة
   const hours = ride.ride_type === "hourly" ? ride.hourly_hours : null;
   // **«الدفع: كاش» كما يرى الفئة** (`design/PAYMENTS-UNCONFIRMED.md` §٢-١) — من صفِّ الرحلة، و`null` لا يُرسم شيئاً
-  const methodLabel = ride.payment_method_hint ? tr("الدفع: {0}", { 0: METHOD_LABEL[ride.payment_method_hint] }) : null;
+  // **وما دُفع إلكترونيّاً يُقال قبل القبول** — كلُّ الأجرة، أو بعضُها والباقي يُحصَّل بطريقته
+  const rest = ride.payment_method_hint ? METHOD_LABEL[ride.payment_method_hint] : METHOD_LABEL.cash;
+  const methodLabel =
+    ride.electronic_amount !== null
+      ? Number(ride.due_amount) === 0
+        ? tr("الدفع: {0}", { 0: METHOD_LABEL.promo })
+        : tr("{0} إلكترونياً · {1} {2}", {
+            0: formatAmount(ride.electronic_amount, ride.currency),
+            1: formatAmount(ride.due_amount, ride.currency),
+            2: rest,
+          })
+      : ride.payment_method_hint
+        ? tr("الدفع: {0}", { 0: rest })
+        : null;
   // **«تفاوض»** (§٩٢) — سعرُ الراكب هو الرقمُ الكبير، **وقبولُك قبولٌ به**؛ والمقدَّرُ سطرٌ تحته ليقرّر به
   const bargain = ride.negotiation_offer;
   const [counter, setCounter] = useState<string | null>(null);

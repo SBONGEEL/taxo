@@ -325,6 +325,7 @@ from app.models.gift_points import (  # noqa: F401
     GiftProduct,
 )
 from app.models.invite_stats import InviteOpenDaily  # noqa: F401  — فتحاتُ رابط الدعوة (٢٢/١٢)
+from app.models.first_ride import FirstRideSetting, FirstRideUse  # noqa: F401  — «رحلتك الأولى علينا» (٢٣/١٢)
 from app.models.site_stats import (  # noqa: F401  — «الإحصاءات»
     PlayStatsDaily,
     SiteDaily,

@@ -178,6 +178,8 @@ async def apply_on_completion(session: AsyncSession, ride: Ride) -> Payment | No
 
     if ride.final_fare is None or ride.promo_code_id is not None or ride.share_discount_percent_at_ride > 0:
         return None
+    if ride.first_ride_cover_at_ride is not None:
+        return None
     subscription = await current(session, ride.rider_id)
     if subscription is None:
         return None

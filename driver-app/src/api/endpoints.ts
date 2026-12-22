@@ -57,6 +57,7 @@ import type {
   DriverStatus,
   DriverSubscription,
   DriverWallet,
+  LedgerDay,
   Earnings,
   GenderPreference,
   LoginResponse,
@@ -551,6 +552,9 @@ export const listWalletTransactions = (limit = 20, offset = 0) =>
   api.get<WalletTransaction[]>("/wallet/me/transactions?wallet=driver", {
     query: { limit, offset },
   });
+
+/** صافي كلِّ يومٍ في «الحركات» — بيوم الدولة. */
+export const listLedgerDays = () => api.get<LedgerDay[]>("/wallet/me/driver/days");
 
 export const listWithdrawals = (limit = 20, offset = 0) =>
   api.get<Withdrawal[]>("/wallet/me/withdrawals", { query: { limit, offset } });

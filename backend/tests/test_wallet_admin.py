@@ -5,7 +5,6 @@ from __future__ import annotations
 from httpx import AsyncClient, Response
 
 from tests.helpers import (
-    MIN_WITHDRAWAL,
     RIDER,
     approved_driver,
     auth,
@@ -144,15 +143,15 @@ async def test_pending_withdrawal_reserves_the_balance(
 async def test_withdrawal_below_the_minimum_is_rejected(
     client: AsyncClient, admin_headers: dict, jordan_wallet: None, session_factory
 ) -> None:
-    driver = await _funded_driver(client, session_factory, admin_headers)
+    """**الحدُّ على رصيد المحفظة لا على المبلغ** (أمرُ المالك ٢٢–٢٣/١٢) — تحته لا سحب، وعنده يُسحب ما شاء من المتاح."""
+    driver = await _funded_driver(client, session_factory, admin_headers, "9.000")
 
     response = await _request_withdrawal(client, driver, "1.000")
     assert response.status_code == 409
     assert response.json()["code"] == "wallet_limit_exceeded"
 
-    assert (
-        await _request_withdrawal(client, driver, MIN_WITHDRAWAL)
-    ).status_code == 201
+    await topup_wallet(client, admin_headers, driver["user_id"], "1.000")
+    assert (await _request_withdrawal(client, driver, "1.000")).status_code == 201
 
 
 async def test_cliq_withdrawal_needs_an_alias(

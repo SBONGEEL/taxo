@@ -58,6 +58,7 @@ from app.routers import (
     admin_live_map,
     admin_payments,
     admin_unconfirmed_payments,
+    admin_first_ride,
     admin_offer_board,
     admin_offers,
     admin_promo,
@@ -234,6 +235,7 @@ api_router.include_router(admin_verification_campaigns.router)
 api_router.include_router(admin_providers.router)
 api_router.include_router(admin_offers.router)
 api_router.include_router(admin_offer_board.router)
+api_router.include_router(admin_first_ride.router)
 api_router.include_router(admin_promo.router)
 api_router.include_router(admin_backups.router)
 api_router.include_router(admin_missions.router)

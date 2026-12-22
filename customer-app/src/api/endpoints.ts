@@ -50,6 +50,7 @@ import type {
   IntercityBooking,
   IntercityTrip,
   LoginResponse,
+  FirstRideOffer,
   MyReferrals,
   NearbyDriver,
   NotificationPreferences,
@@ -318,6 +319,8 @@ export const requestRide = (payload: {
   negotiation?: { offer: string };
   /** **الدفعُ من باقة الكيلومترات** (SPEC §١٦٧) — والكابتنُ يرى «محفظة» وحدَها؛ ورحلةٌ لا تصلح لها الباقةُ تُردّ بنصّ الخلفية */
   use_package?: boolean;
+  /** **خذ عرضَ الرحلة الأولى** — حين قرأ الراكبُ ما يدفعه به؛ ويُردّ الطلبُ إن لم يعد له */
+  first_ride?: boolean;
 }) => api.post<Ride>("/rides", payload);
 
 /** **حالُ «تفاوض»** — عرضُ الراكب، وما اتُّفق عليه، والعرضُ المقابلُ المعلَّقُ بمهلته (§٩٢). */
@@ -732,6 +735,9 @@ export const getRecordedRoute = (rideId: string) =>
 /** **عددُ رحلات الكبتن المكتملة** لبطاقته في R08 (§٦٢-ج/٢٧) — **مفتاحُه الرحلةُ لا الكبتن**، ويُجيب ما دامت جارية. */
 export const getRideDriverStats = (rideId: string) =>
   api.get<RideDriverStats>(`/rides/${rideId}/driver/stats`);
+
+/** **«رحلتك الأولى علينا»** — أهي لصاحب الحساب الآن؟ */
+export const getFirstRide = () => api.get<FirstRideOffer>("/rides/first-ride");
 
 /** رمزُ الإحالة ومن سجّل به — **منفذٌ واحدٌ للتطبيقين** (`/me/` لا `/drivers/me/`):
  *  الرمزُ صار لكل حساب، ومسارٌ تحت `/drivers` بابٌ لا يفتح للراكب أصلاً. */

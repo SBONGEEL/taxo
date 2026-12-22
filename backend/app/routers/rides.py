@@ -29,6 +29,8 @@ from app.schemas.ride import (
     EtaCategoryOut,
     EtaOut,
     CoordinatesIn,
+    FirstRideOfferOut,
+    FirstRideQuoteOut,
     RecordedRouteOut,
     RideDriverStatsOut,
     RideListItem,
@@ -135,6 +137,33 @@ async def _priced_for_preview(redis, rider_id: uuid.UUID, fare: Decimal, policy)
     except Exception:  # noqa: BLE001
         return fare
     return Decimal(priced) if priced else fare
+
+
+async def _first_ride_quote(session, rider: User, payload: RideEstimateRequest, quote, policy) -> FirstRideQuoteOut | None:
+    """**كم يدفع الراكبُ من رحلته الأولى** — للرحلة الفوريّة العاديّة وحدَها، وبالشروط نفسِها التي يتحقّق عليها الطلب."""
+    from app.services import first_ride
+
+    if payload.hourly_hours or payload.is_parcel or quote.route is None:
+        return None
+    offer = await first_ride.for_rider(session, rider)
+    if offer is None or quote.route.distance_km < offer.min_ride_km:
+        return None
+    covered = pricing.round_money(min(offer.max_amount, quote.fare), quote.currency)
+    left = quote.fare - covered
+    return FirstRideQuoteOut(covered_amount=covered, due_amount=rounding.rounded(left, policy) if left > 0 else Decimal("0.000"))
+
+
+@router.get("/first-ride", response_model=FirstRideOfferOut)
+async def my_first_ride(rider: RiderUser, session: DbSession) -> FirstRideOfferOut:
+    """**«رحلتك الأولى علينا»** — أهي لهذا الراكب الآن؟ (`services/first_ride.py`)"""
+    from app.services import first_ride
+
+    offer = await first_ride.for_rider(session, rider)
+    if offer is None:
+        return FirstRideOfferOut(available=False)
+    return FirstRideOfferOut(
+        available=True, max_amount=offer.max_amount, min_ride_km=offer.min_ride_km, currency=offer.currency, busy_message=offer.busy_message,
+    )
 
 
 @router.post("/estimate", response_model=RideEstimateOut)
@@ -246,6 +275,7 @@ async def estimate_ride(
 
     return RideEstimateOut(
         **locked,
+        first_ride=await _first_ride_quote(session, rider, payload, quote, policy),
         offer_floor_note=await offer_floor.estimate_note(session, quote.country_code, quote.fare),
         package=package_quote.as_json() if package_quote is not None else None,
         share_discount=shared[0] if shared else None,
@@ -350,6 +380,7 @@ async def request_ride(
         payment_method=payload.payment_method,
         quote_id=payload.quote_id,
         negotiation_offer=payload.negotiation.offer if payload.negotiation is not None else None,
+        first_ride=payload.first_ride,
         passenger=(
             ride_for_other.PassengerRequest(
                 name=payload.for_other.name,

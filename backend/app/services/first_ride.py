@@ -1,0 +1,404 @@
+"""**«رحلتك الأولى علينا»** — من يأخذها، ومن ينفّذها، وكيف تُدفع (أمرُ المالك ٢٢–٢٣/١٢، `design/OWNER-2026-12-22-FIRST-RIDE-OFFER.md`).
+
+* **الراكبُ يختارها صراحةً** (`request_ride(first_ride=True)`): ما قرأه في شاشة التأكيد هو ما يقع — فإن لم تعد متاحةً يُردّ الطلبُ ولا تبدأ رحلةٌ
+  بسعرٍ غير الذي رآه. **مرّةً واحدة**: حسابٌ برقمٍ موثَّق، لم يكمّل رحلةً تُحسب، ولم يأخذها حسابٌ آخرُ من جهازه.
+* **ولا تجتمع مع خصمٍ آخر** على الرحلة نفسِها؛ والرحلةُ المدفوعةُ التي طلبها صاحبُ العرض تُكتب `kept` فلا يضيع عرضُه بها.
+* **الكابتنُ يراها رحلةً عاديّة** دُفعت إلكترونيّاً: ما تتحمّله TAXO صفُّ دفعةٍ على الرحلة يُسوّى من الباب الواحد نفسِه، فتدخل محفظتَه أجرةَ رحلة.
+  وحدودُه (عددُ الرحلات ومجموعُها، ولا رحلةَ مع من دعاه) **شروطٌ في التوزيع** يعرفها الخادمُ واللوحةُ وحدَهما.
+* **المبلغُ يُجمَّد على الرحلة** (`rides.first_ride_cover_at_ride`) عند الطلب ثمّ عند القبول، ولا يُقرأ الإعدادُ بعدها.
+* **وحساباتُ التجربة ترى العرضَ ولو كان مطفأً** — بينها وحدَها (`dispatch`)، ولا تُعدّ في أرقام اللوحة.
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+
+from sqlalchemy import ColumnElement, String, and_, cast, desc, exists, func, select
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
+
+from app.core.exceptions import AppError
+from app.models.auth_session import AuthSession
+from app.models.device import DeviceToken
+from app.models.driver import Driver
+from app.models.enums import Currency, CountryCode, DriverStatus, PaymentMethod, PaymentStatus, RideStatus
+from app.models.first_ride import DEFAULT_BUSY_MESSAGE, USE_FREE, USE_KEPT, FirstRideSetting, FirstRideUse
+from app.models.payment import Payment
+from app.models.referral import Referral
+from app.models.ride import Ride
+from app.models.user import User
+from app.services import pricing, test_accounts
+from app.services.promo import COUNTED_STATUSES
+
+ZERO = Decimal("0.000")
+
+
+class FirstRideUnavailable(AppError):
+    """**العرضُ لا ينطبق على هذا الطلب الآن** — الشاشةُ تعيد التقديرَ فيرى الراكبُ السعرَ كاملاً قبل أن يطلب."""
+
+    status_code = 409
+    code = "first_ride_unavailable"
+    message = "عرض الرحلة الأولى لم يعد متاحاً لهذه الرحلة"
+
+
+class CaptainNotEligible(AppError):
+    """**لا يقول السببَ للكابتن** — الطلبُ لم يعد له، كطلبٍ أخذه غيرُه."""
+
+    status_code = 409
+    code = "ride_not_available"
+    message = "الرحلة لم تعد متاحة"
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+# ------------------------------------------------------------- الإعدادات
+
+
+def _defaults(country: CountryCode) -> FirstRideSetting:
+    """افتراضاتُ المالك لدولةٍ لم تُضبط بعد — **مطفأ**، ولا يُكتب صفٌّ بقراءة."""
+    return FirstRideSetting(
+        country_code=country, enabled=False, max_amount=Decimal("3.000"), rides_per_rider=1, rides_per_captain=2,
+        captain_total=Decimal("6.000"), min_ride_km=Decimal("1.00"), busy_message=DEFAULT_BUSY_MESSAGE, starts_at=None, ends_at=None,
+    )
+
+
+async def settings_for(session: AsyncSession, country: CountryCode) -> FirstRideSetting:
+    row = await session.scalar(select(FirstRideSetting).where(FirstRideSetting.country_code == country))
+    return row if row is not None else _defaults(country)
+
+
+async def settings_for_update(session: AsyncSession, country: CountryCode) -> FirstRideSetting:
+    row = await session.scalar(select(FirstRideSetting).where(FirstRideSetting.country_code == country).with_for_update())
+    if row is None:
+        row = _defaults(country)
+        session.add(row)
+        await session.flush()
+    return row
+
+
+def is_open(setting: FirstRideSetting, *, test: bool = False, now: datetime | None = None) -> bool:
+    if test:
+        return True
+    moment = now or _now()
+    return (
+        setting.enabled
+        and (setting.starts_at is None or setting.starts_at <= moment)
+        and (setting.ends_at is None or moment < setting.ends_at)
+    )
+
+
+# ------------------------------------------------------------- الراكب
+
+
+async def _devices_of(session: AsyncSession, user_id: uuid.UUID) -> list[str]:
+    """أجهزةُ الحساب — من جلساته ومن أجهزة إشعاراته. **وحدُّه مكتوب**: المعرّفُ لكلِّ تثبيت، فإعادةُ التثبيت جهازٌ جديد."""
+    rows = await session.scalars(
+        select(AuthSession.device_id)
+        .where(AuthSession.user_id == user_id, AuthSession.device_id.is_not(None))
+        .union(select(DeviceToken.device_id).where(DeviceToken.user_id == user_id))
+    )
+    return sorted({value for value in rows if value})
+
+
+def _counted(use=FirstRideUse, ride=Ride) -> ColumnElement[bool]:
+    """**استعمالٌ يُعدّ**: رحلةٌ حملت العرض وهي جاريةٌ أو مكتملة — والملغاةُ وما لم يُوجد له كابتنٌ يعود عرضُها لصاحبها."""
+    return and_(use.kind == USE_FREE, ride.status.in_(COUNTED_STATUSES))
+
+
+async def _is_new_rider(session: AsyncSession, rider: User, setting: FirstRideSetting) -> bool:
+    if not rider.phone_verified:
+        return False
+    used = await session.scalar(
+        select(func.count(FirstRideUse.id)).join(Ride, Ride.id == FirstRideUse.ride_id).where(
+            FirstRideUse.rider_id == rider.id, _counted()
+        )
+    )
+    if int(used or 0) >= setting.rides_per_rider:
+        return False
+    # **رحلةٌ سابقةٌ تُحسب ولم يمسّها العرض** — لم يعد راكباً جديداً. والقصيرةُ لا تُحسب
+    rode = await session.scalar(
+        select(
+            exists().where(
+                Ride.rider_id == rider.id,
+                Ride.status == RideStatus.COMPLETED,
+                func.coalesce(Ride.actual_distance_km, Ride.distance_km) >= setting.min_ride_km,
+                ~exists().where(FirstRideUse.ride_id == Ride.id),
+            )
+        )
+    )
+    if rode:
+        return False
+    devices = await _devices_of(session, rider.id)
+    if not devices:
+        return True
+    shared = await session.scalar(
+        select(
+            exists().where(
+                FirstRideUse.ride_id == Ride.id,
+                FirstRideUse.rider_id != rider.id,
+                FirstRideUse.device_ids.overlap(cast(devices, ARRAY(String(64)))),
+                _counted(),
+            )
+        )
+    )
+    return not shared
+
+
+@dataclass(frozen=True)
+class RiderOffer:
+    """ما يراه الراكبُ من العرض — **والمبالغُ محسوبةٌ هنا لا في الشاشة**."""
+
+    max_amount: Decimal
+    min_ride_km: Decimal
+    currency: Currency
+    busy_message: str
+
+
+async def for_rider(session: AsyncSession, rider: User) -> RiderOffer | None:
+    """العرضُ إن كان لهذا الراكب الآن — وإلا `None` فلا ترسم الشاشةُ شيئاً."""
+    from app.core.currency import currency_for_country
+
+    setting = await settings_for(session, rider.country_code)
+    if not is_open(setting, test=rider.is_test) or not await _is_new_rider(session, rider, setting):
+        return None
+    return RiderOffer(
+        max_amount=setting.max_amount, min_ride_km=setting.min_ride_km, currency=currency_for_country(rider.country_code),
+        busy_message=setting.busy_message,
+    )
+
+
+async def attach(session: AsyncSession, *, ride: Ride, rider: User) -> FirstRideUse:
+    """**يُجمّد العرضَ على رحلةٍ لم تُدرج بعد** — أو يردّ الطلب. والصفُّ يُضاف بعد أن يصير للرحلة معرّف (`request_ride`)."""
+    setting = await settings_for(session, ride.country_code)
+    if not is_open(setting, test=rider.is_test) or not await _is_new_rider(session, rider, setting):
+        raise FirstRideUnavailable()
+    if ride.distance_km < setting.min_ride_km:
+        raise FirstRideUnavailable()
+    ride.first_ride_cover_at_ride = setting.max_amount
+    return FirstRideUse(
+        rider_id=rider.id, country_code=ride.country_code, kind=USE_FREE, device_ids=await _devices_of(session, rider.id),
+        min_ride_km_at_ride=setting.min_ride_km,
+    )
+
+
+async def keep_for_later(session: AsyncSession, *, ride: Ride, rider: User) -> FirstRideUse | None:
+    """**رحلةٌ يدفعها صاحبُ العرض** — يبقى عرضُه لرحلةٍ قادمة. و`None` لمن لا عرضَ له (وهو كلُّ الركّاب والعرضُ مطفأ: قراءةٌ واحدة)."""
+    setting = await settings_for(session, ride.country_code)
+    if not is_open(setting, test=rider.is_test) or not await _is_new_rider(session, rider, setting):
+        return None
+    return FirstRideUse(
+        rider_id=rider.id, country_code=ride.country_code, kind=USE_KEPT, device_ids=[], min_ride_km_at_ride=setting.min_ride_km
+    )
+
+
+# ------------------------------------------------------------- المبلغ
+
+
+def cover_on(ride: Ride, fare: Decimal) -> Decimal:
+    """**ما تتحمّله TAXO من أجرةٍ ما** — من المجمَّد على الرحلة وحدَه، ولا يزيد على الأجرة. ويُقرأ حيث لا جلسة (بثُّ المقبس)."""
+    cover = ride.first_ride_cover_at_ride
+    if cover is None or fare <= 0:
+        return ZERO
+    return pricing.round_money(min(cover, fare), ride.currency)
+
+
+# ------------------------------------------------------------- الكابتن
+
+
+@dataclass(frozen=True)
+class Credit:
+    rides_left: int
+    amount_left: Decimal
+
+    @property
+    def open(self) -> bool:
+        return self.rides_left > 0 and self.amount_left > 0
+
+
+def _use_amount(use=FirstRideUse, ride=Ride) -> ColumnElement[Decimal]:
+    """المصروفُ عند الإنهاء، **والمجمَّدُ لرحلةٍ لم تنتهِ** — فلا تُحسب رحلتان جاريتان على رصيدٍ واحد."""
+    return func.coalesce(use.amount, ride.first_ride_cover_at_ride, 0)
+
+
+async def credit_of(session: AsyncSession, driver_id: uuid.UUID, setting: FirstRideSetting) -> Credit:
+    count, total = (
+        await session.execute(
+            select(func.count(FirstRideUse.id), func.coalesce(func.sum(_use_amount()), 0))
+            .join(Ride, Ride.id == FirstRideUse.ride_id)
+            .where(Ride.driver_id == driver_id, _counted())
+        )
+    ).one()
+    return Credit(rides_left=setting.rides_per_captain - int(count), amount_left=setting.captain_total - Decimal(total))
+
+
+def _invited_by(rider_id: uuid.UUID, user_id: ColumnElement) -> ColumnElement[bool]:
+    return exists().where(Referral.referred_user_id == rider_id, Referral.referrer_user_id == user_id)
+
+
+async def captain_conditions(session: AsyncSession, ride: Ride) -> list[ColumnElement[bool]]:
+    """**شروطُ من يُعرض عليه طلبٌ يحمل العرض** — تُضاف إلى شروط الأهليّة نفسِها (`dispatch._eligible_levels`)، وفارغةٌ لكلِّ طلبٍ سواه."""
+    if ride.first_ride_cover_at_ride is None:
+        return []
+    setting = await settings_for(session, ride.country_code)
+    use, taken = aliased(FirstRideUse), aliased(Ride)
+    base = (
+        select(func.count(use.id)).select_from(use).join(taken, taken.id == use.ride_id)
+        .where(taken.driver_id == Driver.id, _counted(use, taken)).correlate(Driver)
+    )
+    spent = base.with_only_columns(func.coalesce(func.sum(_use_amount(use, taken)), 0))
+    return [
+        base.scalar_subquery() < setting.rides_per_captain,
+        spent.scalar_subquery() < setting.captain_total,
+        ~_invited_by(ride.rider_id, Driver.user_id),
+    ]
+
+
+async def freeze_for(session: AsyncSession, *, ride: Ride, driver: Driver) -> None:
+    """**عند القبول وتحت قفل صفِّ الرحلة**: رصيدُ الكابتن يُسأل ثانيةً، ويُجمَّد ما بقي منه إن كان أقلَّ من العرض — والفرقُ على الراكب.
+
+    ولا سباقَ على الرصيد: لكلِّ كابتنٍ رحلةٌ جاريةٌ واحدة (`uq_rides_active_driver`)، فلا يقبل اثنتين معاً."""
+    if ride.first_ride_cover_at_ride is None:
+        return
+    credit = await credit_of(session, driver.id, await settings_for(session, ride.country_code))
+    if not credit.open or await session.scalar(select(_invited_by(ride.rider_id, driver.user_id))):
+        raise CaptainNotEligible()
+    ride.first_ride_cover_at_ride = min(ride.first_ride_cover_at_ride, credit.amount_left)
+
+
+# ------------------------------------------------------------- الإنهاء
+
+
+async def open_payment(session: AsyncSession, ride: Ride) -> Payment | None:
+    """**صفُّ ما تتحمّله TAXO — يُفتح لحظةَ الإنهاء ويسوّيه `complete_ride`** من `payments.settle` كأيِّ دفعة، فيُقيَّد للكابتن أجرةَ رحلة.
+
+    **ورحلةٌ قصُرت فعلاً عن أقلِّ مسافةٍ** (المجمَّدة عند الطلب) رحلةٌ عاديّةٌ يدفعها الراكب، وعرضُه باقٍ له."""
+    if ride.first_ride_cover_at_ride is None or ride.final_fare is None:
+        return None
+    use = await session.scalar(select(FirstRideUse).where(FirstRideUse.ride_id == ride.id))
+    if use is None:  # pragma: no cover - العمودُ والصفُّ يُكتبان معاً
+        return None
+    if (ride.actual_distance_km if ride.actual_distance_km is not None else ride.distance_km) < use.min_ride_km_at_ride:
+        ride.first_ride_cover_at_ride = None
+        use.kind = USE_KEPT
+        return None
+    amount = cover_on(ride, ride.final_fare)
+    if amount <= 0:  # pragma: no cover - أجرةٌ صفريّة
+        return None
+    use.amount = amount
+    payment = Payment(
+        ride_id=ride.id, method=PaymentMethod.PROMO, amount=amount, currency=ride.currency, status=PaymentStatus.PENDING,
+        idempotency_key=f"first-ride:{ride.id}",
+    )
+    session.add(payment)
+    await session.flush()
+    return payment
+
+
+def was_free(ride=Ride) -> ColumnElement[bool]:
+    """**رحلةٌ حملت العرض ليست «مشواراً مدفوعاً»** — شرطُ نقاط الدعوة وعدّاد «أوّل مشوار» عند الداعي."""
+    return exists().where(FirstRideUse.ride_id == ride.id, FirstRideUse.kind == USE_FREE)
+
+
+# ------------------------------------------------------------- أرقامُ اللوحة
+
+
+@dataclass(frozen=True)
+class CaptainRow:
+    driver_id: uuid.UUID
+    name: str
+    city: str | None
+    rides: int
+    amount: Decimal
+
+
+@dataclass(frozen=True)
+class PeriodRow:
+    label: str
+    rides: int
+    cost: Decimal
+
+
+@dataclass(frozen=True)
+class Report:
+    captains: list[CaptainRow]
+    captains_total: int
+    captains_open: int
+    today: PeriodRow
+    month: PeriodRow
+    total: PeriodRow
+    days: list[PeriodRow]
+    months: list[PeriodRow]
+    cities: list[PeriodRow]
+
+
+async def report(session: AsyncSession, country: CountryCode, setting: FirstRideSetting, *, now: datetime | None = None) -> Report:
+    """**من الرحلات نفسِها لا من عدّاد** — وحساباتُ التجربة خارجَها. والأيّامُ والشهورُ بتوقيت الدولة."""
+    from app.models.catalog import City
+    from app.services import offer_board
+
+    moment = now or _now()
+    zone = str(offer_board.tz_for(country))
+    local = func.timezone(zone, Ride.completed_at)
+    amount = func.coalesce(func.sum(FirstRideUse.amount), 0)
+    done = [
+        FirstRideUse.country_code == country, FirstRideUse.kind == USE_FREE, Ride.status == RideStatus.COMPLETED, test_accounts.real_ride(),
+    ]
+    base = select(func.count(FirstRideUse.id), amount).join(Ride, Ride.id == FirstRideUse.ride_id).where(*done)
+
+    async def grouped(key, *, since: date | None = None) -> list[tuple]:
+        stmt = select(key.label("key"), func.count(FirstRideUse.id), amount).join(Ride, Ride.id == FirstRideUse.ride_id).where(*done)
+        if since is not None:
+            stmt = stmt.where(Ride.completed_at >= offer_board.local_midnight(country, since))
+        return list((await session.execute(stmt.group_by("key").order_by(desc("key")))).all())
+
+    today = offer_board.local_date(country, moment)
+    days = [PeriodRow(row[0].isoformat(), int(row[1]), Decimal(row[2])) for row in await grouped(func.date(local), since=today - timedelta(days=29))]
+    months = [PeriodRow(row[0], int(row[1]), Decimal(row[2])) for row in await grouped(func.to_char(local, "YYYY-MM"))]
+    whole = (await session.execute(base)).one()
+
+    city_rows = await session.execute(
+        select(City.name_ar, func.count(FirstRideUse.id), amount)
+        .join(Ride, Ride.id == FirstRideUse.ride_id)
+        .outerjoin(Driver, Driver.id == Ride.driver_id)
+        .outerjoin(City, City.id == func.coalesce(Ride.pricing_city_id, Driver.city_id))
+        .where(*done).group_by(City.name_ar).order_by(func.count(FirstRideUse.id).desc())
+    )
+
+    rides = func.count(FirstRideUse.id).filter(_counted())
+    spent = func.coalesce(func.sum(_use_amount()).filter(_counted()), 0)
+    captain_rows = (
+        await session.execute(
+            select(Driver.id, User.name, City.name_ar, rides, spent)
+            .join(User, User.id == Driver.user_id)
+            .outerjoin(City, City.id == Driver.city_id)
+            .outerjoin(Ride, and_(Ride.driver_id == Driver.id, exists().where(FirstRideUse.ride_id == Ride.id, FirstRideUse.kind == USE_FREE)))
+            .outerjoin(FirstRideUse, FirstRideUse.ride_id == Ride.id)
+            .where(User.country_code == country, User.is_test.is_(False), Driver.status == DriverStatus.APPROVED)
+            .group_by(Driver.id, User.name, City.name_ar)
+            .order_by(rides.desc(), spent.desc(), User.name)
+        )
+    ).all()
+    captains = [CaptainRow(row[0], row[1] or "", row[2], int(row[3]), Decimal(row[4])) for row in captain_rows]
+    left = sum(1 for row in captains if row.rides < setting.rides_per_captain and row.amount < setting.captain_total)
+    by_day = {row.label: row for row in days}
+    by_month = {row.label: row for row in months}
+    return Report(
+        captains=captains, captains_total=len(captains), captains_open=left,
+        today=by_day.get(today.isoformat(), PeriodRow(today.isoformat(), 0, ZERO)),
+        month=by_month.get(today.strftime("%Y-%m"), PeriodRow(today.strftime("%Y-%m"), 0, ZERO)),
+        total=PeriodRow("total", int(whole[0]), Decimal(whole[1])),
+        days=days, months=months,
+        cities=[PeriodRow(row[0] or "—", int(row[1]), Decimal(row[2])) for row in city_rows.all()],
+    )
+
+
+def highest_cost(setting: FirstRideSetting, captains: int) -> Decimal:
+    """**أقصى ما قد تدفعه TAXO في العرض كلِّه** — لكلِّ كابتنٍ الأقلُّ من مجموعِه ومن عدد رحلاته في قيمة الرحلة."""
+    each = min(setting.captain_total, setting.max_amount * setting.rides_per_captain)
+    return each * captains

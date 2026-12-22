@@ -29,7 +29,7 @@ import type {
 export const TRANSACTION_LABEL: Record<WalletTransactionType, string> = {
   topup: tr("شحن رصيد"),
   ride_payment: tr("دفع رحلة"),
-  ride_earning: tr("أرباح رحلة"),
+  ride_earning: tr("أجرة رحلة — دفع إلكتروني"),
   commission: tr("عمولة المنصة"),
   transfer_in: tr("تحويل وارد"),
   transfer_out: tr("تحويل صادر"),

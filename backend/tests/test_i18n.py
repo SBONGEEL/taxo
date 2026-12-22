@@ -55,7 +55,7 @@ def test_the_header_decides_and_only_french_is_french() -> None:
 
 
 def test_a_template_is_matched_its_values_carried_and_translated() -> None:
-    assert translate("الحد الأدنى للسحب 150", "fr") == "Retrait minimum : 150"
+    assert translate("السحب يبدأ من رصيد 150", "fr") == "Le retrait est possible à partir d'un solde de 150"
     # **قيمُ المواضع تُترجم هي أيضاً** — اسمُ الحقل والفعلُ مفتاحان في القاموس
     assert translate("المبلغ يجب ألّا يقلّ عن 5", "fr") == "Montant ne doit pas être inférieur à 5"
     # **ونصٌّ لا مفتاحَ له يخرج عربيّاً** ولا يخرج فارغاً

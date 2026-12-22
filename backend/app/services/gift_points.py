@@ -1049,6 +1049,7 @@ async def _earn_referrals(session: AsyncSession, country: CountryCode, setting: 
     if setting.referral_points <= 0:
         return 0
     from app.models.device_login import DeviceLogin
+    from app.services import first_ride as first_ride_offer
 
     frozen = await _frozen_ids(session)
     first_ride = (
@@ -1058,6 +1059,8 @@ async def _earn_referrals(session: AsyncSession, country: CountryCode, setting: 
             # **والمشوارُ القصيرُ لا يُعدّ أوّلَ مشوار** (أمرُ المالك ٢٢/١٢: «لا نقاط رحلةٍ ولا نقاط دعوة»): كان يُنبَّه عليه ويُمنح.
             # والحدُّ من إعداد اللوحة نفسِه (`min_ride_km`) الذي تشترطه نقاطُ الرحلة — رقمٌ واحدٌ لا رقمان
             long_enough(setting),
+            # **والرحلةُ التي تحمّلتها TAXO ليست «مشواراً مدفوعاً»** (أمرُ المالك ٢٢/١٢، البند ٣) — ينتظر الداعي ما بعدها
+            ~first_ride_offer.was_free(),
         )
         .order_by(Ride.completed_at)
         .limit(1)

@@ -133,6 +133,8 @@ export interface ConfirmRideProps {
     negotiationOffer?: string,
     /** **الدفعُ من باقة الكيلومترات** (SPEC §١٦٧) — وغيابُه رحلةٌ تُدفع كالعادة */
     usePackage?: boolean,
+    /** **«رحلتك الأولى علينا»** — حين قرأ الراكبُ التذكرةَ وما يدفعه بها */
+    firstRide?: boolean,
   ) => void;
   /** **«ارفع عرضك»** بعد بحثٍ لم يجد كبتناً (§٩٢-أ/٧) — تُفتح الورقةُ والتفاوضُ مشتعلٌ بالسعر السابق */
   initialOffer?: string;
@@ -406,7 +408,11 @@ export function useConfirmRide({
   const shareGuarded = preference !== "any";
   // **ولا مشاركةَ في طرد** (§٦٣-ج/٤) **ولا في ساعات** (§٦٣-ج/٥) — اختيارٌ بقي قبل البدء لا يُرسل ولا يغيّر السعرَ المعروض
   const shareReady = share && (!shareGuarded || shareGendered) && !special;
+  // **«رحلتك الأولى علينا»** (`lib/first-ride.ts`) — للرحلة الفوريّة العاديّة وحدَها، **ولا تجتمع مع خصمٍ آخر**: من اختار المشاركةَ أو الموعدَ
+  // عادت الورقةُ بسعرها، وعرضُه باقٍ
+  const freeOffer = !share && !scheduling && !special ? (estimate?.first_ride ?? null) : null;
   const shownFare =
+    freeOffer?.due_amount ??
     (shareReady ? estimate?.share_fare : null) ??
     applied?.fare_after ??
     estimate?.estimated_fare ??
@@ -514,6 +520,7 @@ export function useConfirmRide({
     shareOffered,
     shareGuarded,
     shareReady,
+    freeOffer,
     shownFare,
     // **سطرُ المحفظة بحكم الطلب** — الساعاتُ لا تُدفع بعد الرحلة بل عند بدئها، فسطرُها غيرُ سطر الأجرة
     walletNote: hourlyMode ? hourlyWalletNote : walletNote,

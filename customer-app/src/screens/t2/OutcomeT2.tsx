@@ -10,6 +10,7 @@
  * **ولطلب «كبتنة» الذي انتهى بلا كبتنة وجهُه «RW3»** (§٦٢-ج/٢٣، `WomenRideT2.tsx`) — حيث الخدمةُ مفتوحة: خياراتٌ تختارها هي، و«أقبل
  * أي كبتن» فيه هو هو. **وطلبُ «ذكور» يبقى هنا** كما كان: ليس الخدمةَ النسائية.
  */
+import { isFirstRide } from "@/lib/first-ride";
 import { markReturnPoint } from "@/lib/outcome";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -21,6 +22,7 @@ import { useWomenService } from "@/lib/women";
 import { Icon } from "@/taxo2";
 
 import { NoteT2 } from "./KitT2";
+import { FirstRideBusyT2 } from "./FirstRideT2";
 import { SheetT2 } from "./SheetT2";
 import { WomenNoCaptainT2, isWomenRide } from "./WomenRideT2";
 import "./t2.css";
@@ -43,9 +45,12 @@ export function OutcomeSheetT2({
   onScheduleAgain,
   onWidenSearch,
   onNegotiateAgain,
+  firstRide,
   error,
 }: {
   ride: Ride;
+  /** **رحلةٌ أولى لم يُوجد لها كابتن** — تُعاد كما هي، أو تُطلب الآن وتُدفع والعرضُ باقٍ */
+  firstRide?: { message: string | null; onRetry: () => Promise<void>; onPay: () => Promise<void> };
   onDismiss: () => void;
   onAcceptAnyDriver: () => Promise<void>;
   /** **«جدولي الرحلة لوقت لاحق»** (RW3) — ورقةُ الطلب بمنتقي الموعد، من الرئيسية */
@@ -60,6 +65,9 @@ export function OutcomeSheetT2({
   const navigate = useNavigate();
   const [retrying, setRetrying] = useState(false);
   const women = useWomenService();
+  if (ride.status === "no_driver_found" && isFirstRide(ride) && firstRide) {
+    return <FirstRideBusyT2 ride={ride} message={firstRide.message} onRetry={firstRide.onRetry} onPay={firstRide.onPay} onDismiss={onDismiss} error={error} />;
+  }
   // **RW3 — لا كبتنة قريبة** (§٦٢-ج/٢٣): لطلب «كبتنة» انتهى بلا كبتنة، حيث الخدمةُ مفتوحة — والخيارُ لها، ولا شيءَ آليّ
   if (ride.status === "no_driver_found" && isWomenRide(ride) && women.enabled) {
     return (

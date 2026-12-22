@@ -519,6 +519,8 @@ class Ride(UUIDMixin, TimestampMixin, Base):
     # **من يتحمّل خصمَ العرض** (الترحيلة `0190`، §١١٤-د) — يُجمَّد عند قبول الكبتن: `captain` في فترته المجّانيّة إلزاماً
     # أو بقرار العرض بعدها، و`company` كما كان كلُّ كوبون. فارغٌ = لا خصم
     discount_bearer: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # **ما تتحمّله TAXO من أوّل رحلةٍ للراكب** (`services/first_ride.py`) — يُجمَّد عند الطلب ثمّ عند القبول؛ وفارغٌ لكلِّ رحلةٍ سواها
+    first_ride_cover_at_ride: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
 
     stop_fee_at_ride: Mapped[Decimal] = mapped_column(
         MONEY, nullable=False, default=Decimal("0.000"), server_default="0"

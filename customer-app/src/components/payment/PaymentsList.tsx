@@ -42,7 +42,7 @@ const ICON: Record<PaymentMethod, string> = {
   subscription_credit: "payments",
 };
 
-export function PaymentsList({ payments }: { payments: Payment[] }) {
+export function PaymentsList({ payments, firstRide = false }: { payments: Payment[]; /** **رحلةٌ أولى** — ما دفعته TAXO باسمه لا «كوبوناً» */ firstRide?: boolean }) {
   return (
     <section>
       <h2 className="t2-section">{tr("دفعات هذه الرحلة")}</h2>
@@ -54,7 +54,7 @@ export function PaymentsList({ payments }: { payments: Payment[] }) {
                 <Icon name={ICON.promo} />
               </span>
               <span className="t2-m-pay-main">
-                <span className="t2-m-pay-title">{PAYMENT_METHOD_LABEL.promo}</span>
+                <span className="t2-m-pay-title">{firstRide ? tr("رحلتك الأولى علينا") : PAYMENT_METHOD_LABEL.promo}</span>
               </span>
               <span className="t2-m-pay-amt">−{formatMoney(payment.amount, payment.currency)}</span>
             </div>

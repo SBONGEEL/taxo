@@ -615,6 +615,9 @@ export interface Ride {
   /** **طريقةُ الدفع التي اختارها الراكبُ مع الطلب** (`design/PAYMENTS-UNCONFIRMED.md` §٢-١، SPEC §٦٤-ز) — «الدفع: كاش» على بطاقة
    *  العرض كما يرى الفئة. **و`null` حين لم تُرسل أو المفتاحُ مطفأ** — فلا يُرسم سطرٌ لطريقةٍ لا يُعرف عنها شيء. */
   payment_method_hint: PaymentMethod | null;
+  /** **ما دُفع من الأجرة إلكترونيّاً وما بقي منها يُحصَّل** — و`null` حيث الأجرةُ كلُّها بطريقة الراكب */
+  electronic_amount: string | null;
+  due_amount: string | null;
 
   current_leg: number;
   waiting_charge: string;
@@ -709,6 +712,14 @@ export interface DriverWallet extends Wallet {
   min_withdrawal_amount: string;
   /** يبقى في المحفظة ولا يُسحب — يخرج عند إلغاء التفعيل (البند ١٣). */
   withdrawal_reserve_amount: string;
+  /** **لمَ لا يُسحب الآن** — من الخلفية: تحت حدِّ السحب (وما ينقصه معه) · كلُّه محجوز · مجمّدة؛ و`null` يُسحب */
+  withdrawal_block: "below_minimum" | "nothing_available" | "frozen" | null;
+  withdrawal_missing_amount: string | null;
+  /** المحجوزُ من رصيده فعلاً — لا يزيد عليه */
+  reserved_amount: string;
+  /** حصّتا المتاح والمحجوز من الرصيد (٠…١) — يُرسم بهما شريطُ البطاقة */
+  available_share: number;
+  reserved_share: number;
   /** مجموعُ «عمولة TAXO» في الشهر الجاري — **تقويميّاً** بمِنطقة الدولة، لا
    *  ثلاثين يوماً متدحرجة: من يقرأ «هذا الشهر» يعدّ من أوّله. */
   commission_this_month: string;
@@ -720,6 +731,12 @@ export interface DriverWallet extends Wallet {
   in_transit?: string;
   /** متى يصير كلُّ مبلغٍ متاحاً — والساعةُ مقرَّبةٌ للأعلى */
   in_transit_releases?: { available_at: string; amount: string }[];
+}
+
+/** صافي يومٍ من الدفتر بيوم الدولة (`GET /wallet/me/driver/days`). */
+export interface LedgerDay {
+  day: string;
+  net_amount: string;
 }
 
 export type WalletTransactionType =

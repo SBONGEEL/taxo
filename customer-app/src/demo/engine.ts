@@ -257,6 +257,8 @@ function makeRide(draft: RideDraft): Ride {
     commute: false,
     search_widened: false,
     payment_method_hint: draft.payment_method ?? "cash",
+    electronic_amount: null,
+    due_amount: null,
     fare_lines: [{ kind: "base", amount: fare }],
     stops: [],
     open_pause: null,
@@ -841,6 +843,8 @@ export function demoRequest(
   // الخدمات
   if (is("GET", /^\/me\/cashback$/)) return ok(cashback());
   if (is("GET", /^\/me\/referrals$/)) return ok(referrals());
+  // **العرضُ لا يَعِد ضيفاً بشيء** — «رحلتك الأولى علينا» لصاحب حسابٍ برقمٍ موثَّق
+  if (is("GET", /^\/rides\/first-ride$/)) return ok({ available: false, max_amount: null, min_ride_km: null, currency: null, busy_message: null });
   if (is("GET", /^\/me\/notifications\/unread-count$/)) return ok({ unread: notificationsRead ? 0 : 1 });
   if (is("GET", /^\/me\/notifications$/)) return ok(notifications());
   if (is("POST", /^\/me\/notifications\/read$/)) {

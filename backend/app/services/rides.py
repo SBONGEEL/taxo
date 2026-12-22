@@ -404,6 +404,7 @@ async def request_ride(
     negotiation_offer: Decimal | None = None,
     preferences: "trip_preference_schemas.TripPreferencesIn | None" = None,
     use_package: bool = False,
+    first_ride: bool = False,
 ) -> Ride:
     """ينشئ رحلة بحالة `requested`.
 
@@ -732,6 +733,22 @@ async def request_ride(
     from app.services import offer_floor
 
     offers_allowed = await offer_floor.ride_qualifies(session, ride.country_code, ride.estimated_fare)
+
+    # **«رحلتك الأولى علينا»** (أمرُ المالك ٢٢–٢٣/١٢، `services/first_ride.py`) — يختارها الراكبُ صراحةً من شاشة التأكيد فيُردّ الطلبُ إن لم
+    # تعد له، **ولا تجتمع مع خصمٍ ولا مع غير الرحلة الفوريّة العاديّة**. ومن دفع رحلتَه وله العرضُ يبقى له. **وتُقرأ قبل `session.add`**
+    # للعلّة التي فوقها
+    from app.services import first_ride as first_ride_service
+
+    if first_ride:
+        if (
+            scheduled_for is not None or hourly is not None or parcel is not None or share or use_package
+            or negotiation_offer is not None
+        ):
+            raise first_ride_service.FirstRideUnavailable()
+        first_ride_use = await first_ride_service.attach(session, ride=ride, rider=rider)
+        offers_allowed = False
+    else:
+        first_ride_use = await first_ride_service.keep_for_later(session, ride=ride, rider=rider)
     session.add(ride)
 
     # **الكوبونُ يُجمَّد قبل الـflush** (12-ز): الرمزُ يُتحقق منه تحت قفل صفّه،
@@ -783,6 +800,10 @@ async def request_ride(
         await session.rollback()
         raise RideAlreadyActive() from exc
 
+    if first_ride_use is not None:
+        first_ride_use.ride_id = ride.id
+        session.add(first_ride_use)
+        await session.flush()
     if ride.negotiation_offer is not None:
         await negotiation.record(session, ride.id, "rider_offer", amount=ride.negotiation_offer)
     return ride
@@ -912,6 +933,10 @@ async def _take(
         from app.services import rider_offers
 
         await rider_offers.freeze_bearer(session, ride=ride, driver=driver)
+    # **والرحلةُ الأولى يُسأل رصيدُ منفِّذها ثانيةً تحت القفل** — والأوّلُ في `dispatch._eligible_levels`
+    from app.services import first_ride as first_ride_service
+
+    await first_ride_service.freeze_for(session, ride=ride, driver=driver)
 
     # **رمزُ الرحلة** (§٦٢-ج/٥): لرحلةٍ نسائيةٍ في سوقٍ أشعل مفتاحَه — **يُولَّد عند القبول لا عند الطلب**، فلا رمزَ لرحلةٍ لم يقبلها
     # أحد، **وتحت قفل الصفّ نفسِه**. و`secrets` لا `random`: رمزٌ يُتوقَّع يُفرغ الشرطَ من معناه
@@ -1090,8 +1115,16 @@ async def complete_ride(session: AsyncSession, ride: Ride, driver: Driver) -> Ri
     # TAXO تتحمّله ⇐ صفُّ `promo` يُسوّى مع الصفّين أدناه؛ الكبتنُ ⇐ الأجرةُ نقصت بسطرها ولا صفّ
     from app.services import rider_plans
 
-    plan_discount = await rider_plans.apply_on_completion(session, ride)
     rider = None
+    # **ما تتحمّله TAXO من الرحلة الأولى** (`services/first_ride.py`) — صفٌّ كأخويه يُسوّى أدناه، **وأوّلاً**: لا يجتمع معه خصم
+    from app.services import first_ride as first_ride_service
+
+    first_ride_payment = await first_ride_service.open_payment(session, ride)
+    if first_ride_payment is not None:
+        rider = await session.get(User, ride.rider_id)
+        discounts.append(first_ride_payment)
+
+    plan_discount = await rider_plans.apply_on_completion(session, ride)
     if plan_discount is not None:
         rider = await session.get(User, ride.rider_id)
         discounts.append(plan_discount)

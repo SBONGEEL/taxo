@@ -84,11 +84,8 @@ export function WithdrawSheet({
   onClose,
 }: Props) {
   const [amount, setAmount] = useState("");
-  // **مقارنةُ عرضٍ لا حسابُ مال** (§14): لا ضربَ ولا قسمة — رقمان من الخلفية
-  // يُقارنان ليُقال للكبتن لماذا لا يستطيع، والحكمُ نفسُه يبقى للخلفية
-  const blocked =
-    Number(wallet.available_for_withdrawal) <
-    Number(wallet.min_withdrawal_amount);
+  // **لمَ لا يستطيع تقوله الخلفية** (`withdrawal_block`، أمرُ المالك ٢٣/١٢): الحدُّ على **رصيد المحفظة** لا على المبلغ
+  const blocked = wallet.withdrawal_block !== null;
   const [alias, setAlias] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -170,9 +167,9 @@ export function WithdrawSheet({
           <p className="t2-wds-blocked">
             <Icon name="info" />
             <span>
-              {tr("لا يمكن السحب الآن: الحدُّ الأدنى")}{" "}
-              {formatAmount(wallet.min_withdrawal_amount, wallet.currency)} {currencyLabel}{tr("، والمتاح لديك")}{" "}
-{formatAmount(wallet.available_for_withdrawal, wallet.currency)} {currencyLabel}
+              {tr("لا يمكن السحب الآن: السحبُ يبدأ من رصيد")}{" "}
+              {formatAmount(wallet.min_withdrawal_amount, wallet.currency)} {currencyLabel}{tr("، ورصيدك")}{" "}
+{formatAmount(wallet.balance, wallet.currency)} {currencyLabel}
               {Number(wallet.withdrawal_reserve_amount) > 0
                 ? tr(" — ومنها {0} محتجَزةٌ لا تُسحب", { 0: formatAmount(wallet.withdrawal_reserve_amount, wallet.currency) })
                 : ""}
@@ -182,14 +179,6 @@ export function WithdrawSheet({
         ) : null}
 
         <div className="t2-wds-quick">
-          <Quick
-            label={tr("الحد الأدنى")}
-            value={wallet.min_withdrawal_amount}
-            currencyLabel={currencyLabel}
-            code={wallet.currency}
-            active={amount === wallet.min_withdrawal_amount}
-            onPick={setAmount}
-          />
           <Quick
             label={tr("كل المتاح")}
             value={wallet.available_for_withdrawal}

@@ -20,6 +20,7 @@ import { ApiError } from "@/api/client";
 import { getRecordedRoute, getRide, getRidePayments, listRideRatings } from "@/api/endpoints";
 import type { Coordinates, Rating, Ride, RidePayments, RideStatus } from "@/api/types";
 import { PaymentsList } from "@/components/payment/PaymentsList";
+import { isFirstRide } from "@/lib/first-ride";
 import { DriverAvatar } from "@/components/ride/DriverAvatar";
 import { MapView, type MapHandle } from "@/components/map/MapView";
 import { useGoBack } from "@/lib/back";
@@ -313,7 +314,7 @@ export function RideDetailsScreen() {
           </div>
         ) : null}
 
-        {payments && payments.payments.length > 0 ? <PaymentsList payments={payments.payments} /> : null}
+        {payments && payments.payments.length > 0 ? <PaymentsList payments={payments.payments} firstRide={isFirstRide(ride)} /> : null}
 
         <BannerT2 tone="danger" message={error} />
 

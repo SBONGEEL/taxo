@@ -27,11 +27,12 @@ import logging
 import math
 import time
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
 from redis.asyncio import Redis
-from sqlalchemy import or_, select
+from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import SessionLocal
@@ -51,6 +52,7 @@ from app.models.enums import (
 from app.models.ride import ACTIVE_DRIVER_STATUSES, Ride
 from app.models.user import User
 from app.models.vehicle import Vehicle
+from app.services import first_ride
 from app.services.dispatch_settings import DEFAULTS as _DEFAULTS
 from app.services.dispatch_settings import DispatchRules, rules_for
 from app.services import (
@@ -398,6 +400,7 @@ async def _eligible_levels(
     test: bool = False,
     country: CountryCode | None = None,
     rider_user_id: uuid.UUID | None = None,
+    extra: Sequence[ColumnElement[bool]] = (),
 ) -> dict[uuid.UUID, int]:
     """من بين الحاضرين جغرافياً: من يحق له استقبال طلب الآن — **ومستواه معه**.
 
@@ -471,6 +474,8 @@ async def _eligible_levels(
         has_vehicle,
         subscribed,
         ~busy,
+        # **شروطُ طلبٍ بعينه** (`first_ride.captain_conditions`) — فارغةٌ لكلِّ طلبٍ سواه
+        *extra,
     ]
     # **لا يُطابَق الشخصُ مع نفسه** (أمرُ المالك ٢٠٢٦-١٠-٢٩، SPEC §21.6): حسابٌ بالدورين لا يأخذ رحلتَه هو — **بالحساب، وبأيِّ
     # جهازٍ سجّله الحسابان معاً** (`device_tokens.device_id`). وحدُّه مكتوب: معرّفُ الجهاز عشوائيٌّ لكلِّ تثبيت، فتطبيقا الراكب
@@ -602,6 +607,7 @@ async def _ranked_candidates(
             test=test,
             country=ride.country_code,
             rider_user_id=ride.rider_id,
+            extra=await first_ride.captain_conditions(session, ride),
         )
         ranked = [p for p in presences if p.driver_id in levels]
         # **«وجهتي»** (البند ١٥): من وضع وجهةً لا يُعرض عليه إلا طلبٌ في اتّجاهها — ومن لا وجهةَ له لا يتغيّر عليه شيء

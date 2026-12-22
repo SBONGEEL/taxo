@@ -1844,7 +1844,7 @@ function WalletForm({
       <div className="mt-12">
         <Field
           name="min_withdrawal_amount"
-          label="الحد الأدنى للسحب"
+          label="السحب يبدأ من رصيد"
           dir="ltr"
           inputMode="decimal"
           value={minimum}

@@ -233,6 +233,8 @@ export const GROUPS: NavGroup[] = [
       { label: "العروض", icon: "sell", to: "/marketing/offers", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "العروض والكوبونات", icon: "confirmation_number", to: "/promo-codes", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "الإحالات", icon: "share", to: "/referrals", permission: MARKETING, marketing: true, hub: "marketing" },
+      // **«عرض الراكب الجديد»** (أمرُ المالك ٢٣/١٢) — أوّلُ رحلةٍ على TAXO؛ وفيه مال، فللمشرف العامّ
+      { label: "عرض الراكب الجديد", icon: "person_add",to: "/first-ride", adminOnly: true, hub: "marketing" },
       // **«الدعوات»** (أمرُ المالك ٢٢/١٢) — الكباتنُ يدعون الركّاب: الترتيبُ وملصقاتُ السيارات
       { label: "الدعوات", icon: "forward_to_inbox", to: "/invites", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "اللافتات", icon: "image", to: "/marketing/banners", permission: MARKETING, marketing: true, hub: "marketing" },

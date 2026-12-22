@@ -29,6 +29,7 @@ import { PAYMENT_METHOD_LABEL } from "@/lib/labels";
 import { useSession } from "@/lib/session";
 import { currencyLabel, formatAmount, formatDistance, formatMoney, formatTime } from "@/lib/utils";
 import { fareLineRows } from "@/lib/fareLines";
+import { isFirstRide } from "@/lib/first-ride";
 
 import "@/taxo2";
 import { Celebrate, Icon } from "@/taxo2";
@@ -108,7 +109,7 @@ export function RatingT2Screen() {
     for (const row of payments?.payments ?? []) {
       if ((row.method === "promo" || row.method === "share") && row.status === "confirmed")
         extras.push({
-          label: row.method === "promo" ? tr("خصم الكوبون") : tr("خصم المشاركة"),
+          label: row.method === "promo" ? (isFirstRide(ride) ? tr("رحلتك الأولى علينا") : tr("خصم الكوبون")) : tr("خصم المشاركة"),
           value: formatMoney(row.amount, payments?.currency),
         });
     }

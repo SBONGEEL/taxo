@@ -34,7 +34,7 @@ import type { MapSuggestion, RoadReportRow } from "@/api/types";
 import type { CliqPayment, CliqSettings, FinanceHome, FinancePageSummary, FinanceWaiting } from "@/api/types";
 import type { AmbassadorRevoked, GiftRow, SubscriptionPreview } from "@/api/types";
 import type { CrossLimit, FxRate } from "@/api/types";
-import type { CaptainInvitesBoard } from "@/api/types";
+import type { CaptainInvitesBoard, FirstRidePage, FirstRidePreview, FirstRideValues } from "@/api/types";
 import type {
   GiftCategory, GiftCategoryIn, GiftOrder, GiftPointsAlert, GiftPointsReport, GiftPointsSettings, GiftPointsSettingsHistory, GiftPointsSettingsIn, GiftProduct, GiftProductIn,
   GiftProductImage, CosmeticGift, CosmeticGiftAudience, CosmeticGiftIn, CosmeticGiftList, CosmeticGiftPreview,
@@ -995,6 +995,17 @@ export const listReferrals = (
   api.get<AdminReferralRow[]>("/admin/referrals", {
     query: { country_code: country, rewarded, q },
   });
+
+/** **«عرض الراكب الجديد»** (أمرُ المالك ٢٣/١٢) — ولا حفظَ قبل معاينة، والتراجعُ بالطريق نفسِه. */
+export const getFirstRideOffer = (country: CountryCode) => api.get<FirstRidePage>(`/admin/first-ride/${country}`);
+export const previewFirstRide = (country: CountryCode, values: FirstRideValues) =>
+  api.post<FirstRidePreview>(`/admin/first-ride/${country}/preview`, values);
+export const saveFirstRide = (country: CountryCode, values: FirstRideValues) =>
+  api.put<FirstRidePage>(`/admin/first-ride/${country}`, values);
+export const previewFirstRideUndo = (country: CountryCode, entryId: string) =>
+  api.post<FirstRidePreview>(`/admin/first-ride/${country}/changes/${entryId}/undo/preview`);
+export const undoFirstRide = (country: CountryCode, entryId: string) =>
+  api.post<FirstRidePage>(`/admin/first-ride/${country}/changes/${entryId}/undo`);
 
 /** **«الدعوات» — ترتيبُ الكباتن دعوةً للركّاب** (أمرُ المالك ٢٠٢٦-١٢-٢٢ البند ٣). المجموعُ في القاعدة، وبلا حسابات التجربة افتراضاً. */
 export const getRiderInvitesBoard = (

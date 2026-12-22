@@ -141,7 +141,6 @@
  "الحجزُ المضمون قبل موعده بساعتين على الأقل": "La réservation garantie se fait au moins deux heures avant l’heure",
  "الحجزُ المضمون لـ«اقتصادي» و«مريح» وحدهما الآن": "La réservation garantie est réservée à « Économique » et « Confort » pour le moment",
  "الحجوزاتُ المضمونةُ للكباتن المشتركين": "Les réservations garanties sont réservées aux capitaines abonnés",
- "الحد الأدنى للسحب {0}": "Retrait minimum : {0}",
  "الحدُّ الأدنى فوق رقم الإصدار — يُقفل صاحبُ أحدث حزمةٍ بلا مخرج.": "Le minimum dépasse le numéro de version — le détenteur du paquet le plus récent serait bloqué sans issue.",
  "الحساب غير موجود": "Compte introuvable",
  "الحكمُ «غيرُ مدفوع» على إتمامٍ آليٍّ لم يُبنَ قيدُه المقابلُ بعد — احكم «مدفوع» أو انتظر بناءه": "Le verdict « non payé » sur une finalisation automatique dont l’écriture inverse n’est pas encore construite — tranchez « payé » ou attendez sa construction",
@@ -1031,5 +1030,9 @@
  "{0} نقاط": "{0} points",
  "{0} نقطةً": "{0} points",
  "{0} نقطة": "{0} points",
- "لا رمزَ دعوةٍ لهذا الحساب": "Ce compte n'a pas de code d'invitation"
+ "لا رمزَ دعوةٍ لهذا الحساب": "Ce compte n'a pas de code d'invitation",
+ "السحب يبدأ من رصيد {0}": "Le retrait est possible à partir d'un solde de {0}",
+ "لم تبدأ رحلتك بعد": "Votre course n'a pas encore commencé",
+ "رحلتك الأولى علينا — لا شيء عليك": "Votre première course est offerte — rien à payer",
+ "دُفعت الأجرة إلكترونياً وقُيّدت في محفظتك": "La course a été payée électroniquement et créditée sur votre portefeuille"
 }

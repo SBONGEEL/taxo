@@ -203,6 +203,15 @@ async def available_balance(
     return rounding.floor_to_unit(available, await rounding.policy_for(session, user.country_code))
 
 
+def blocked_because(*, balance: Decimal, available: Decimal, minimum: Decimal, frozen: bool) -> tuple[str | None, Decimal | None]:
+    """**لمَ لا يُسحب الآن، وكم ينقص** — بالترتيب الذي يردّ به `create_request` نفسُه، فلا تقول الشاشةُ «اسحب» ويرتدّ."""
+    if frozen:
+        return "frozen", None
+    if balance < minimum:
+        return "below_minimum", as_money(minimum - balance)
+    return ("nothing_available", None) if available <= 0 else (None, None)
+
+
 async def minimum_withdrawal(session: AsyncSession, country: CountryCode, setting: Decimal) -> Decimal:
     """**الحدُّ الأدنى للسحب كما يُفرض ويُنشر** (مراجعةُ المال البند ١٢) — إعدادُ اللوحة **مقرَّباً للأعلى إلى الوحدة** حين يشتعل
     التقريب: السحبُ مضاعفٌ للوحدة (§٧٠-ج/٦)، **فأصغرُ ما يُسحب فعلاً أصغرُ مضاعفٍ لا ينقص عن الإعداد** — وهو ما يقرؤه الكبتنُ في
@@ -323,12 +332,13 @@ async def create_request(
     limits = await settings_service.get_or_create_wallet_settings(
         session, user.country_code
     )
-    minimum = await minimum_withdrawal(session, user.country_code, limits.min_withdrawal_amount)
-    if amount < minimum:
-        raise WalletLimitExceeded(f"الحد الأدنى للسحب {minimum}")
-
     # القفل قبل الفحص: طلبان متزامنان لا يعبران معاً على نفس الرصيد
     await wallet.lock_wallet(session, user.id)
+    # **«لا سحبَ ورصيدُه تحت الحدّ»** (أمرُ المالك ٢٢–٢٣/١٢): الحدُّ على **رصيد المحفظة** لا على المبلغ المطلوب — فمن بلغه يسحب ما شاء من
+    # المتاح. وكان على المبلغ، فلا يسحب من رصيدُه ١٢ والمحجوزُ ٥ شيئاً
+    minimum = await minimum_withdrawal(session, user.country_code, limits.min_withdrawal_amount)
+    if await wallet.balance(session, user.id, WalletOwnerType.DRIVER) < minimum:
+        raise WalletLimitExceeded(f"السحب يبدأ من رصيد {minimum}")
     if amount > await available_balance(session, driver, user):
         raise InsufficientBalance("الرصيد المتاح لا يكفي هذا الطلب")
 

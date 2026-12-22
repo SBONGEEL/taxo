@@ -63,8 +63,29 @@ class RideEstimateRequest(BaseModel):
     lock_price: bool = False
 
 
+class FirstRideQuoteOut(BaseModel):
+    """**«رحلتك الأولى علينا» على هذا التقدير** — كم تدفع TAXO وكم يبقى على الراكب، محسوبَين هنا (§١٤)."""
+
+    covered_amount: Decimal
+    due_amount: Decimal
+
+
+class FirstRideOfferOut(BaseModel):
+    """العرضُ لهذا الراكب الآن — و`available=false` فلا ترسم الشاشةُ شيئاً."""
+
+    available: bool
+    max_amount: Decimal | None = None
+    min_ride_km: Decimal | None = None
+    currency: Currency | None = None
+    #: نصُّ «الكباتن مشغولون» كما ضُبط في اللوحة
+    busy_message: str | None = None
+
+
 class RideEstimateOut(BaseModel):
     """السعر المقدّر — محسوب في الخلفية بالكامل (SPEC القسم 5)."""
+
+    #: **«رحلتك الأولى علينا»** — `null` لمن لا عرضَ له أو لرحلةٍ لا ينطبق عليها، فالشاشةُ كما كانت حرفاً
+    first_ride: FirstRideQuoteOut | None = None
 
     country_code: CountryCode
     vehicle_category: CategoryKey
@@ -239,6 +260,8 @@ class RideCreateRequest(RideEstimateRequest):
     quote_id: str | None = Field(default=None, max_length=40)
     #: **«تفاوض»** (§٩٢) — `null` لطلبٍ عاديّ
     negotiation: NegotiationIn | None = None
+    #: **خذ عرضَ الرحلة الأولى في هذه الرحلة** — يرسله التطبيقُ حين قرأ الراكبُ ما يدفعه به؛ ويُردّ الطلبُ إن لم يعد له
+    first_ride: bool = False
 
 
 class RideCancelRequest(BaseModel):
@@ -550,6 +573,9 @@ class RideOut(BaseModel):
     # **طريقةُ الدفع التي اختارها الراكبُ مع الطلب** (`design/PAYMENTS-UNCONFIRMED.md` §٢-١) — «الدفع: كاش» على بطاقة العرض كما
     # يرى الكبتنُ الفئة. **و`null` حين لم تُرسل أو المفتاحُ مطفأ**، فلا يُرسم سطرٌ لطريقةٍ لا يُعرف عنها شيء
     payment_method_hint: PaymentMethod | None = None
+    #: **ما دُفع من الأجرة إلكترونيّاً وما بقي منها** — على الأجرة كما هي الآن. و`null` حيث الأجرةُ كلُّها على الراكب بطريقته
+    electronic_amount: Decimal | None = None
+    due_amount: Decimal | None = None
     #: **«تفاوض»** (§٩٢): عرضُ الراكب الآن — يراه الكبتنُ على بطاقة العرض بدل التقدير — و`null` لطلبٍ عاديّ
     negotiation_offer: Decimal | None = None
     #: **السعرُ المتّفق عليه** — ووجودُه وسمُ «سعر متفاوض عليه» في السجلّ والإيصال واللوحة (§٩٢-ج)
@@ -588,7 +614,7 @@ class RideOut(BaseModel):
         # **`pricing` يبقى هنا** رغم انتقال بناء المحطات إلى `stops_of`:
         # `pause_charge` أدناه يستعمله. وحذفُه مع النقل كسر `from_ride` كلَّها
         # بـ`NameError` — ظهر ٥٠٠ على **إلغاء رحلة** لأن البثَّ يمرّ من هنا.
-        from app.services import pricing, rounding
+        from app.services import first_ride, pricing, rounding
 
         moment = now or datetime.now(UTC)
         stops = stops_of(ride, moment)
@@ -628,8 +654,17 @@ class RideOut(BaseModel):
             now=moment,
             currency=ride.currency,
         )
+        current_fare = rounding.ride_display_fare(
+            ride, pricing.round_money(ride.estimated_fare + waiting_charge + pause_charge, ride.currency)
+        )
+        electronic = None
+        if ride.first_ride_cover_at_ride is not None:
+            owed = ride.final_fare if ride.final_fare is not None else current_fare
+            electronic = first_ride.cover_on(ride, owed)
 
         return cls(
+            electronic_amount=electronic,
+            due_amount=None if electronic is None else owed - electronic,
             stops=stops,
             current_leg=ride.current_leg,
             share_discount_percent=ride.share_discount_percent_at_ride,
@@ -650,12 +685,7 @@ class RideOut(BaseModel):
             # **بالقيم نفسِها التي تُنشر بجانبه** — لحظةٌ واحدةٌ للثلاثة، فلا يفترق
             # العدّادُ عن السطرين اللذين يشرحانه. **ومقرَّبٌ بالقاعدة نفسِها** (SPEC §٧٠-ج/٤): الأجرةُ كما ستُحفظ لو انتهت
             # الآن — بسياسة السوق المجمَّدةِ على الرحلة، فهذا التمثيلُ يُبنى في بثٍّ بلا جلسة (`rounding.ride_display_fare`)
-            current_fare=rounding.ride_display_fare(
-                ride,
-                pricing.round_money(
-                    ride.estimated_fare + waiting_charge + pause_charge, ride.currency
-                ),
-            ),
+            current_fare=current_fare,
             rider_estimate=rounding.rider_estimate(ride),
             start_code_required=ride.start_code is not None,
             for_other=ride.for_other,

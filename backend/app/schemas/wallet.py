@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -179,6 +180,15 @@ class DriverWalletOut(WalletOut):
     # **يُقال برقمه** (البند ١٣): من يرى رصيداً لا يستطيع سحبَه كلَّه يستحق أن
     # يعرف كم منه محتجَزٌ ولماذا — لا جملةً عامة عن «رصيدٍ غير متاح»
     withdrawal_reserve_amount: Decimal
+    # **لمَ لا يُسحب الآن — من الخلفية لا من الشاشة** (أمرُ المالك ٢٣/١٢): `below_minimum` الرصيدُ تحت حدِّ السحب (وما ينقصه معه) ·
+    # `nothing_available` بلغ الحدَّ وكلُّه محجوز · `frozen` · و`null` يُسحب
+    withdrawal_block: Literal["below_minimum", "nothing_available", "frozen"] | None = None
+    withdrawal_missing_amount: Decimal | None = None
+    # ما هو محجوزٌ من رصيده فعلاً — لا يزيد على الرصيد نفسِه
+    reserved_amount: Decimal = Decimal("0.000")
+    # حصّتا المتاح والمحجوز من الرصيد (٠…١) — يُرسم بهما شريطُ البطاقة كما تصلان، وما بينهما محجوزٌ لغير ذلك (طلبُ سحبٍ قائم)
+    available_share: float = 0.0
+    reserved_share: float = 0.0
     # **مجموعُ عمولة الشهر الجاري** — تقويميّاً بمِنطقة الدولة، لا ثلاثين يوماً
     # متدحرجة: من يقرأ «هذا الشهر» يعدّ من أوّله (`commission_view._month_start`)
     commission_this_month: Decimal = Decimal("0.000")
@@ -189,6 +199,13 @@ class DriverWalletOut(WalletOut):
     earnings_hold_days: int = 0
     in_transit: Decimal = Decimal("0.000")
     in_transit_releases: list[InTransitReleaseOut] = Field(default_factory=list)
+
+
+class LedgerDayOut(BaseModel):
+    """**صافي يومٍ من دفتر محفظته بيوم الدولة** — ما دخل ناقصاً ما خرج، مجموعاً هنا لا في الشاشة (§١٤)."""
+
+    day: date
+    net_amount: Decimal
 
 
 class EarningsDayOut(BaseModel):

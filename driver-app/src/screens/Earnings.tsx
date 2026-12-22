@@ -23,7 +23,11 @@ import { formatAmount } from "@/lib/utils";
 import { useGoBack } from "@/lib/back";
 import { Icon } from "@/taxo2";
 
-import { countRides } from "./t2/count";
+import { useCountryConfig } from "@/lib/config";
+import { useDriver } from "@/lib/driver";
+
+import { countRides, workedHours } from "./t2/count";
+import { EarningsDays } from "./t2/EarningsDays";
 import { QualityT2 } from "./t2/QualityT2";
 import { GoalsT2 } from "./t2/GoalsT2";
 import { OfferDiscountsT2 } from "./t2/OfferDiscountsT2";
@@ -39,6 +43,20 @@ export const PERIOD_LABEL: Record<Period, string> = {
   week: tr("الأسبوع"),
   month: tr("الشهر"),
 };
+
+/** **عمّا تُقارَن النسبة** — النافذةُ السابقةُ المساويةُ لها حتى الساعة نفسِها (§٦٢-ج/٣٨). */
+const COMPARED_TO: Record<Period, string> = {
+  today: tr("عن أمس حتى هذه الساعة"),
+  week: tr("عن الأسبوع الماضي"),
+  month: tr("عن الشهر الماضي"),
+};
+
+/** «+12%» كما رُسمت، والهبوطُ بعلامة الطرح التي يكتب بها التصميمُ سالبَه. */
+function changeText(percent: number): string {
+  if (percent > 0) return `+${percent}%`;
+  if (percent < 0) return `\u2212${Math.abs(percent)}%`;
+  return "0%";
+}
 
 /** **حالُ «أرباحي» — بيتٌ واحدٌ للشاشتين** (هذه وC09 في `screens/t2`): الفترةُ وأرقامُها الخمسة
  * من `GET /drivers/me/earnings` كما تصل. */
@@ -70,6 +88,9 @@ export function useEarningsScreen() {
 
 export function EarningsScreen() {
   const { goBack, period, setPeriod, data, error } = useEarningsScreen();
+  // **كليك أردنيٌّ لا يُذكر حيث لا يعمل** (أمرُ المالك ٢٠٢٦-١١-١٧) — مفتاحُ السوق نفسُه الذي يُظهر قناتَه
+  const { profile } = useDriver();
+  const cliqMarket = useCountryConfig(profile?.user?.country_code)?.features.cliq_enabled === true;
 
   // **الإشارةُ من النصّ** — لا طرحَ ولا مقارنةَ بصفر
   const negative = data ? data.net.trimStart().startsWith("-") : false;
@@ -128,9 +149,21 @@ export function EarningsScreen() {
             </span>
           </div>
           <div className="t2-wal-sub">
+            {data.change_percent === null ? null : (
+              <span className={data.change_percent > 0 ? "t2-wal-change up" : "t2-wal-change"}>
+                <span dir="ltr">{changeText(data.change_percent)}</span> {COMPARED_TO[data.period]}
+              </span>
+            )}
             <span>{tr("صافي ما دخل محفظتك")}</span>
             <span>{countRides(data.completed_rides)}</span>
+            {/* **«31 ساعة»** (§٦٢-ج/٣٧، C09) — حيث المفتاحُ مشتعلٌ وحدَه: `null` «لم يُقَس» فلا يُرسم */}
+            {data.online_minutes == null ? null : <span>{workedHours(data.online_minutes)}</span>}
           </div>
+
+          {/* **أيّامُ النافذة كما رُسمت في C09** — انتقلت من المحفظة حين صارت «البطاقة» (٢٣/١٢)؛ و«اليوم» يومٌ واحدٌ هو الرقمُ فوقه */}
+          {(data.days ?? []).length > 1 ? (
+            <EarningsDays days={data.days} currency={CURRENCY_LABEL[data.currency]} code={data.currency} />
+          ) : null}
 
           <div className="t2-wal-break">
             <div className="t2-wal-line">
@@ -164,7 +197,9 @@ export function EarningsScreen() {
               </span>
             </div>
             <p className="t2-wal-hint">
-              {tr("كاش وكليك قبضتَهما من الركّاب مباشرةً — لا تدخل رصيد محفظتك، وتظهر هنا لأنها من دخلك.")}
+              {cliqMarket
+                ? tr("كاش وكليك قبضتَهما من الركّاب مباشرةً — لا تدخل رصيد محفظتك، وتظهر هنا لأنها من دخلك.")
+                : tr("كاشٌ قبضتَه من الركّاب مباشرةً — لا يدخل رصيد محفظتك، ويظهر هنا لأنه من دخلك.")}
 
             </p>
             {negative ? (

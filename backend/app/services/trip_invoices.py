@@ -191,6 +191,10 @@ async def build(session: AsyncSession, ride: Ride, settings: TripInvoiceSettings
     company_promo = _money(sum((p.amount for p in payments if p.method is PaymentMethod.PROMO), Decimal(0)))
     paid_by = [p.method.value for p in payments if p.method is not PaymentMethod.PROMO]
     method_value = paid_by[0] if paid_by else (ride.payment_method_hint.value if ride.payment_method_hint else "")
+    method_text = METHOD_NAME.get(method_value, method_value or "—")
+    # **ما غطّته TAXO من الرحلة الأولى** (`services/first_ride.py`) دفعٌ إلكترونيٌّ — وحدَه، أو ومعه ما بقي على الراكب بطريقته
+    if any(p.idempotency_key == f"first-ride:{ride.id}" for p in payments):
+        method_text = f"دفع إلكتروني + {method_text}" if paid_by else "دفع إلكتروني"
 
     percent = Decimal(ride.commission_percent_at_ride or 0)
     commission = await _commission(session, ride)
@@ -226,7 +230,7 @@ async def build(session: AsyncSession, ride: Ride, settings: TripInvoiceSettings
         "pickup": ride.pickup_address or "—",
         "dropoff": ride.dropoff_address or "—",
         "service": SERVICE_NAME.get(ride.vehicle_category, ride.vehicle_category),
-        "payment_method": METHOD_NAME.get(method_value, method_value or "—"),
+        "payment_method": method_text,
         "currency": currency.value,
         "fare": fare,
         "fare_total": str(final),

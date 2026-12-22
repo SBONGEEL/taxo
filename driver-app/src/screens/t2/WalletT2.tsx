@@ -1,22 +1,11 @@
-/** الأرباحُ والمحفظةُ والسحب — TAXO 2.0 «C09» (Claude Design «Captain»)، **في الداكن المرسوم وحدَه**.
+/** محفظةُ الكابتن — **«البطاقة»**، الاقتراحُ الأوّلُ الذي أقرّه المالك ٢٠٢٦-١٢-٢٣ (https://claude.ai/artifact/2s2swCrRqh8kp8y15yfCwR).
  *
- * **وجهٌ ثانٍ لشاشتين لا شاشةٌ ثالثة**: المحفظةُ وحجزُها ودفترُها وطلبُ السحب من `useWalletScreen` (`screens/Wallet.tsx`)،
- * والفترةُ وأرقامُها من `useEarningsScreen` (`screens/Earnings.tsx`) — **فالطلباتُ طلباتُ الشاشتين بعينها**، والسحبُ
- * يمرّ بورقته نفسِها (`WithdrawSheet`): كليك وحدَه، والمبلغُ يُكتب ويُرسل كما هو اليوم.
+ * الرصيدُ الكلّيُّ بارزاً، وتحته **المتاحُ للسحب والمحجوز** بشريطٍ يقول حصّتيهما، ثمّ ثلاثةُ أزرار: **سحبٌ** (مطفأٌ بسببه حين لا يسمح الرصيد) ·
+ * **شحنٌ** · **سدادُ المستحقات**، ثمّ آخرُ الحركات. **وأرقامُ الفترة ورسمُ أيّامها في «تفاصيل الأرباح»** (`/wallet/earnings`، C19).
  *
- * **ولا حسابَ هنا** (§14): كلُّ رقمٍ يصل من الخلفية جاهزاً — الصافي والمتاحُ والحجزُ وأرصدةُ الدفتر.
- *
- * **ورسمُ الأيّام ونسبةُ التغيّر بُنيا من الخلفية** (§٦٢-ج/٣٨): `days` و`change_percent` في جواب الأرباح نفسِه — الأعمدةُ
- * تُرسم بحصصها كما تصل (`EarningsDays`)، والنسبةُ عن **النافذة السابقة المساوية حتى الساعة نفسِها** تُحسب هناك لا هنا (§14).
- *
- * **وما رسمته اللوحةُ ولم يُبنَ — بعلّته** (`design/TAXO2-DESIGN-CORRECTIONS.md` §٢٥):
- * - **«31 ساعة»**: لا ساعاتِ عملٍ في أيِّ باب — ومقياسُها (§٦٢-ج/٣٧) بياناتُ عملٍ تنتظر إذنَ المالك.
- * - **«يصل خلال يوم عمل»**: وعدٌ بموعدٍ لا مصدرَ له — فبقي سطرُ الحجز بنصّه القائم.
- * - **شريطُ التبويب (الرئيسية · الأرباح · المستوى · حسابي)**: يخالف تبويبات اليوم — والشريطُ القائمُ باقٍ فوق الشاشة.
- *
- * **وما في الشاشتين ولم يُرسم يبقى بلغة اللوحة**: تفصيلُ الصافي (الأرباح · العمولة · البقشيش · السلفة · المُحصَّل
- * مباشرة) في موضع الرسم · سطورُ الحجز والإيقاف والمستحقّات والعمولة · التجميد · وقتُ كلِّ حركةٍ ورصيدُها بعدها ·
- * «عرض المزيد» · بابُ «طلبات السحب».
+ * **ولا حسابَ هنا** (§14): المتاحُ والمحجوزُ وحصّتاهما ولمَ لا يُسحب وكم ينقص — كلُّها من الخلفية (`withdrawal_block`). والسحبُ يمرّ بورقته
+ * نفسِها (`WithdrawSheet`). **وما كان في الشاشة قبلها باقٍ**: «قيد التحويل» وطلباتُ السحب القائمة والمستحقّاتُ المعلّقة والتجميدُ وعمولةُ
+ * الشهر، وطلباتُ الدفع بحالها، وأبوابُ «شحن ببطاقة TAXO» و«طلبات السحب» و«سجل الرحلات» و«نقاط الهدايا».
  */
 
 import { openReceiptUrl } from "@/lib/receipt";
@@ -24,97 +13,29 @@ import { useEffect, useState } from "react";
 
 import { ApiError } from "@/api/client";
 import { cancelPaymentRequest, listMyPaymentRequests, resumePaymentCheckout, receiptLink } from "@/api/endpoints";
-import type { Earnings, MyPaymentRequest, WalletTransactionType } from "@/api/types";
+import type { MyPaymentRequest } from "@/api/types";
 import { WithdrawSheet } from "@/components/WithdrawSheet";
 import { Spinner } from "@/components/ui/Feedback";
 import { useCountryConfig } from "@/lib/config";
 import { PAYMENT_REQUEST_STATUS_LABEL } from "@/lib/paymentRequests";
 import { CURRENCY_LABEL, formatWhen } from "@/lib/rideFormat";
 import { digits, formatAmount, zeroAmount } from "@/lib/utils";
-import { TRANSACTION_LABEL, isDebit, unsigned } from "@/lib/walletFormat";
-import { PERIOD_LABEL, useEarningsScreen } from "@/screens/Earnings";
 import { useWalletScreen } from "@/screens/Wallet";
 
-import { countRides, workedHours } from "./count";
-import { EarningsDays } from "./EarningsDays";
+import { LedgerDaysT2 } from "./LedgerT2";
 
 import "@/taxo2";
 import "./t2.css";
 import "./payrequest.css"; import { tr } from "@/lib/i18n";
+import "./wallet-card.css";
 import { phaseLabel } from "./PayDz";
-import { Icon } from "@/taxo2";
+import { Icon, Wordmark } from "@/taxo2";
 
-/** **عمّا تُقارَن النسبة** — النافذةُ السابقةُ المساويةُ لها حتى الساعة نفسِها (§٦٢-ج/٣٨). */
-const COMPARED_TO: Record<Earnings["period"], string> = {
-  today: tr("عن أمس حتى هذه الساعة"),
-  week: tr("عن الأسبوع الماضي"),
-  month: tr("عن الشهر الماضي"),
-};
-
-/** «+12%» كما رُسمت، والهبوطُ بعلامة الطرح التي يكتب بها التصميمُ سالبَه («−8.000»). */
-function changeText(percent: number): string {
-  if (percent > 0) return `+${percent}%`;
-  if (percent < 0) return `\u2212${Math.abs(percent)}%`;
-  return "0%";
-}
-
-/** **أيقونةُ كلِّ قيدٍ بمصدره** كما في الشاشة القائمة (`TRANSACTION_ICON`) — بحروف Material، والاشتراكُ كما رسمته اللوحة. */
-const TX_ICON: Record<WalletTransactionType, string> = {
-  topup: "account_balance_wallet",
-  ride_payment: "directions_car",
-  ride_earning: "directions_car",
-  commission: "percent",
-  transfer_in: "swap_horiz",
-  transfer_out: "swap_horiz",
-  withdrawal: "payments",
-  refund: "undo",
-  subscription_payment: "card_membership",
-  adjustment: "balance",
-  tip: "redeem",
-  tip_payment: "redeem",
-  advance: "payments",
-  advance_repayment: "payments",
-  cancellation_fee: "balance",
-  cancellation_compensation: "balance",
-  referral_bonus: "redeem",
-  skin_purchase: "directions_car",
-  // **الحجزُ المضمون** (§٦٣-ج/٣) — شارةُ الضمان نفسُها في «الحجوز المضمونة»
-  guarantee_fee: "verified_user",
-  guarantee_penalty: "verified_user",
-  guarantee_hold: "verified_user",
-  guarantee_refund: "verified_user",
-  guarantee_compensation: "verified_user",
-  // **المشوارُ الثابت** (§٦٣-ج/٦) — أيقونةُ «مشاويرُ ثابتة» نفسُها
-  commute_incentive: "event_repeat",
-  commute_prepay: "event_repeat",
-  commute_credit: "event_repeat",
-  // **بين المدن** (§٦٣-ج/٧) — أيقونةُ مدخلها في الرئيسية
-  intercity_earning: "route",
-  intercity_hold: "route",
-  intercity_refund: "route",
-  // **الاسترداد الأسبوعي** (§٦٣-ج/٨) — للراكب وحدَه، وأيقونةُ المكافأة كالإحالة إن رُسم يوماً
-  cashback: "redeem",
-  goal_reward: "trophy",
-  loyalty_reward: "workspace_premium",
-  rider_plan_payment: "card_membership",
-  // **التقريب** (§٧٠-ج/٦) — زائدُ «سدّد كلَّه» يعود إليه، أيقونةُ الردّ كالاسترجاع
-  rounding: "undo",
-  // **بطاقةُ TAXO** (§٧٣-هـ المرحلة ٢) — رمزٌ مطبوعٌ صار رصيداً
-  taxo_card: "confirmation_number",
-  cross_transfer_out: "swap_horiz",
-  cross_transfer_in: "swap_horiz",
-  cross_transfer_fee: "swap_horiz",
-  card_purchase: "confirmation_number",
-  rider_offer_share: "percent",
-  savings_freeze: "lock",
-  savings_release: "account_balance_wallet",
-  package_purchase: "account_balance_wallet",
-  package_refund: "account_balance_wallet",
-};
+/** كم حركةً تُعرض في المحفظة — وبقيّتُها في «الحركات» */
+const RECENT = 8;
 
 export function WalletT2Screen() {
   const w = useWalletScreen();
-  const e = useEarningsScreen();
 
   // **نظامُ الدفع الجديد** (SPEC §٧٣-هـ) — طلبٌ خلف مفتاحه وحدَه: **مطفأً (الأردنُ وليبيا) لا طلبَ يزيد ولا بابَ يُرسم**
   // **وكليك الأردن اليدويّ** (أمرُ المالك ١٨/١٢) — الشحنُ به يسدّ المستحقّاتِ أوّلاً عند الاعتماد (`payment_requests.approve`)
@@ -123,8 +44,6 @@ export function WalletT2Screen() {
   // **«شحن ببطاقة TAXO»** (أمرُ المالك ٢٠٢٦-١١-٢١): مفتاحُ دولته وحدَه
   const taxoCards = useCountryConfig(w.profile?.user?.country_code)?.features.taxo_cards_enabled === true;
   const giftPoints = useCountryConfig(w.profile?.user?.country_code)?.features.gift_points_enabled === true;
-  // **كليك أردنيٌّ لا يُذكر حيث لا يعمل** (أمرُ المالك ٢٠٢٦-١١-١٧: «Hide CliQ in Libya») — مفتاحُ السوق نفسُه الذي يُظهر قناتَه
-  const cliqMarket = useCountryConfig(w.profile?.user?.country_code)?.features.cliq_enabled === true;
   const [requests, setRequests] = useState<MyPaymentRequest[]>([]);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [resuming, setResuming] = useState<string | null>(null);
@@ -179,155 +98,107 @@ export function WalletT2Screen() {
   const wallet = w.wallet;
   const currency = CURRENCY_LABEL[wallet.currency];
   const alias = w.profile?.driver.cliq_alias ?? null;
-  const data = e.data;
-  // **الإشارةُ من النصّ كما في «أرباحي»** — لا طرحَ ولا مقارنةَ بصفر
-  const negative = data ? data.net.trimStart().startsWith("-") : false;
+  const block = wallet.withdrawal_block;
+  // **لا مبلغَ يُحسب**: تحت الحدّ لا شيءَ يُسحب، فيُكتب صفرُ العملة
+  const free = block === null || block === "nothing_available" ? wallet.available_for_withdrawal : zeroAmount(wallet.currency);
+  const minimum = `${formatAmount(wallet.min_withdrawal_amount, wallet.currency)} ${currency}`;
+  const hasMinimum = Number(wallet.min_withdrawal_amount) > 0;
+  const hasReserve = Number(wallet.withdrawal_reserve_amount) > 0;
+  const topUp = payRequests ? "/wallet/pay" : taxoCards ? "/wallet/card" : null;
+  const share = (value: number) => `${Math.max(0, Math.min(100, value * 100))}%`;
 
   return (
     <div className="t2 t2-wal">
       <div className="t2-wal-scroll scr pb-nav">
         <div className="t2-wal-head">
-          <h1 className="t2-wal-title">{tr("الأرباح")}</h1>
-          <div className="t2-wal-period" role="tablist" aria-label={tr("الفترة")}>
-            {(Object.keys(PERIOD_LABEL) as Earnings["period"][]).map((key) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={key === e.period}
-                className={
-                  key === e.period
-                    ? "t2-wal-period-opt on"
-                    : "t2-wal-period-opt"
-                }
-                onClick={() => e.setPeriod(key)}
-              >
-                {PERIOD_LABEL[key]}
-              </button>
-            ))}
-          </div>
+          <h1 className="t2-wal-title">{tr("المحفظة")}</h1>
+          <button type="button" className="wc-link" onClick={() => w.navigate("/wallet/earnings")}>
+            {tr("تفاصيل الأرباح")}
+          </button>
         </div>
 
-        {e.error ? (
-          <p className="t2-note danger">
-            <Icon name="error" />
-            {e.error}
+        {/* ── البطاقة: الكلّيُّ بارزاً، والمتاحُ والمحجوزُ وحصّتاهما ── */}
+        <section className="wc-card" aria-label={tr("الرصيد الكلي")}>
+          <div className="wc-card-top">
+            <span>{tr("الرصيد الكلي")}</span>
+            <Wordmark size={15} cross="#ff6a33" />
+          </div>
+          <div className="wc-total">
+            <span className="wc-total-num" dir="ltr">{formatAmount(wallet.balance, wallet.currency)}</span>
+            <span className="wc-cur">{currency}</span>
+          </div>
+          <div className="wc-bar" aria-hidden="true">
+            <span className={block === null || block === "nothing_available" ? "free" : "free off"} style={{ width: share(wallet.available_share) }} />
+            <span style={{ flex: 1 }} hidden={wallet.available_share + wallet.reserved_share > 0.995} />
+            <span className="held" style={{ width: share(wallet.reserved_share) }} />
+          </div>
+          <div className="wc-parts">
+            <div className={block === null ? "wc-part free" : "wc-part off"}>
+              <span className="wc-part-label">{tr("متاح للسحب")}</span>
+              <span className="wc-part-num" dir="ltr">{formatAmount(free, wallet.currency)}</span>{" "}
+              <span className="wc-part-cur">{currency}</span>
+            </div>
+            <div className="wc-part">
+              <span className="wc-part-label">{tr("محجوز")}</span>
+              <span className="wc-part-num" dir="ltr">{formatAmount(wallet.reserved_amount, wallet.currency)}</span>{" "}
+              <span className="wc-part-cur">{currency}</span>
+            </div>
+          </div>
+        </section>
+
+        <div className={topUp ? "wc-actions three" : "wc-actions"}>
+          <button
+            type="button"
+            className="wc-act main"
+            disabled={block !== null}
+            onClick={() => {
+              w.setDone(null);
+              w.setSheet(true);
+            }}
+          >
+            <Icon name={block === null ? "south_west" : "lock"} />
+            {tr("سحب")}
+          </button>
+          {topUp ? (
+            <button type="button" className={block === "below_minimum" ? "wc-act main" : "wc-act"} onClick={() => w.navigate(topUp)}>
+              <Icon name="add_card" />
+              {tr("شحن")}
+            </button>
+          ) : null}
+          <button type="button" className="wc-act" onClick={() => w.navigate("/account/debt")}>
+            <Icon name="receipt_long" />
+            {tr("سداد المستحقات")}
+          </button>
+        </div>
+
+        {/* **لمَ لا يُسحب** — بسببه وما ينقصه؛ **وإلا فالقاعدةُ العامّةُ سطراً هادئاً** */}
+        {block === "below_minimum" ? (
+          <div className="wc-why" role="status">
+            <Icon name="info" />
+            <span>
+              <b>{tr("السحب يبدأ من رصيد {0}.", { 0: minimum })}</b>
+              {wallet.withdrawal_missing_amount
+                ? tr("يلزمك {0} أخرى.", { 0: `${formatAmount(wallet.withdrawal_missing_amount, wallet.currency)} ${currency}` })
+                : null}
+            </span>
+          </div>
+        ) : block === "nothing_available" ? (
+          <div className="wc-why" role="status">
+            <Icon name="info" />
+            <span>
+              <b>{tr("لا يوجد متاح للسحب الآن.")}</b>
+              {Number(wallet.balance) > 0 ? tr("رصيدك كلُّه محجوز — التفصيل أدناه.") : null}
+            </span>
+          </div>
+        ) : block === null && (hasMinimum || hasReserve) ? (
+          <p className="wc-rule">
+            {hasMinimum ? tr("السحب يبدأ من رصيد {0}.", { 0: minimum }) : null}{" "}
+            {hasReserve ? tr("المحجوز لك، ويعود عند إغلاق حسابك.") : null}
           </p>
         ) : null}
 
-        {data === null ? (
-          e.error ? null : (
-            <div className="t2-wal-wait">
-              <Spinner />
-            </div>
-          )
-        ) : (
-          <>
-            {/* **الرقمُ الكبيرُ صافي ما دخل المحفظة** — والكاشُ وكليك خارجه، فيُقال اسمُه تحته */}
-            <div className={negative ? "t2-wal-net negative" : "t2-wal-net"}>
-              <span className="t2-wal-net-num" dir="ltr">
-                {formatAmount(data.net, data.currency)}
-              </span>
-              <span className="t2-wal-net-cur">
-                {CURRENCY_LABEL[data.currency]}
-              </span>
-            </div>
-            <div className="t2-wal-sub">
-              {data.change_percent === null ? null : (
-                <span className={data.change_percent > 0 ? "t2-wal-change up" : "t2-wal-change"}>
-                  <span dir="ltr">{changeText(data.change_percent)}</span>{" "}
-                  {COMPARED_TO[data.period]}
-                </span>
-              )}
-              <span>{tr("صافي ما دخل محفظتك")}</span>
-              <span>{countRides(data.completed_rides)}</span>
-              {/* **«31 ساعة»** (§٦٢-ج/٣٧، C09) — حيث المفتاحُ مشتعلٌ وحدَه: `null` «لم يُقَس» فلا يُرسم */}
-              {data.online_minutes == null ? null : <span>{workedHours(data.online_minutes)}</span>}
-            </div>
-
-            {/* ── أيّامُ النافذة كما رُسمت — و«اليوم» يومٌ واحدٌ هو الرقمُ فوقه فلا رسمَ له ── */}
-            {(data.days ?? []).length > 1 ? (
-              <EarningsDays days={data.days} currency={CURRENCY_LABEL[data.currency]} code={data.currency} />
-            ) : null}
-
-            {/* ── تفصيلُ الصافي تحت الرسم: أرقامُ «أرباحي» كما تصل ── */}
-            <div className="t2-wal-break">
-              <div className="t2-wal-line">
-                <span>{tr("أرباح الرحلات")}</span>
-                <span dir="ltr">{formatAmount(data.wallet_earnings, data.currency)}</span>
-              </div>
-              <div className="t2-wal-line">
-                <span>{tr("عمولة")}</span>
-                <span dir="ltr">{formatAmount(data.commission, data.currency)}</span>
-              </div>
-              {Number(data.tips) > 0 ? (
-                <div className="t2-wal-line ok">
-                  <span>{tr("بقشيش — كاملاً بلا عمولة")}</span>
-                  <span dir="ltr">{formatAmount(data.tips, data.currency)}</span>
-                </div>
-              ) : null}
-              {Number(data.advance_repaid) > 0 ? (
-                <div className="t2-wal-line">
-                  <span>{tr("سدادُ سلفة")}</span>
-                  <span dir="ltr">{formatAmount(data.advance_repaid, data.currency)}</span>
-                </div>
-              ) : null}
-              <div className="t2-wal-line">
-                <span>{tr("مُحصَّل مباشرة")}</span>
-                <span>
-                  {formatAmount(data.directly_collected, data.currency)}{" "}
-                  {CURRENCY_LABEL[data.currency]}
-                </span>
-              </div>
-              <p className="t2-wal-hint">
-                {cliqMarket
-                  ? tr("كاش وكليك قبضتَهما من الركّاب مباشرةً — لا تدخل رصيد محفظتك، وتظهر هنا لأنها من دخلك.")
-                  : tr("كاشٌ قبضتَه من الركّاب مباشرةً — لا يدخل رصيد محفظتك، ويظهر هنا لأنه من دخلك.")}
-
-              </p>
-              {negative ? (
-                <p className="t2-wal-hint warn">
-                  {tr("العمولة تجاوزت أرباح المحفظة في هذه الفترة — عمولةُ الرحلات النقدية تُخصم من رصيدك ولو لم يمرّ مالُها به.")}
-
-                </p>
-              ) : null}
-            </div>
-          </>
-        )}
-
-        {/* ── الرصيدُ القابلُ للسحب وطلبُه ── */}
+        {/* ── ما يُقال عن الرصيد حين يقع — كما كان ── */}
         <div className="t2-wal-cash">
-          <div className="t2-wal-cash-top">
-            <div className="t2-wal-cash-main">
-              {/* **في سوقٍ «بعد مدّة»** (§٧٤-ي) يُقال بلفظ المالك «متاح للسحب» بجوار «قيد التحويل»؛ و«فوري» كما كان حرفاً */}
-              <div className="t2-wal-cash-label">
-                {(wallet.earnings_hold_days ?? 0) > 0 ? tr("متاح للسحب") : tr("الرصيد القابل للسحب")}
-              </div>
-              <div className="t2-wal-cash-amount">
-                <span className="t2-wal-cash-num" dir="ltr">
-                  {formatAmount(wallet.available_for_withdrawal, wallet.currency)}
-                </span>
-                <span className="t2-wal-cash-cur">{currency}</span>
-              </div>
-            </div>
-            {wallet.frozen ? null : (
-              <button
-                type="button"
-                className="t2-wal-withdraw"
-                onClick={() => {
-                  w.setDone(null);
-                  w.setSheet(true);
-                }}
-              >
-                <Icon name="south_west" />
-                {/* **وفي سوقٍ بلا كليك** (الجزائر) يُقال «طلب سحب» — والقناةُ تُختار في الورقة */}
-                {(wallet.withdrawal_methods ?? []).length > 0 && !wallet.withdrawal_methods.includes("cliq")
-                  ? tr("طلب سحب")
-                  : tr("سحب عبر CliQ")}
-              </button>
-            )}
-          </div>
-
           {/* **«قيد التحويل»** (SPEC §٧٤-ي): أجرةُ رحلاتٍ دُفعت من محفظة الراكب — **في رصيده الآن، وتُسحب حين تكمل المدّة**؛
               ولكلِّ مبلغٍ ساعةُ إتاحته كما كتبتها الخلفية. ورحلاتُ النقد لا تدخل هنا */}
           {(wallet.in_transit_releases ?? []).length > 0 ? (
@@ -432,27 +303,9 @@ export function WalletT2Screen() {
           )}
         </div>
 
-        {taxoCards ? (
-          <button type="button" className="t2-wal-door" onClick={() => w.navigate("/wallet/card")}>
-            <span className="t2-wal-txicon" aria-hidden="true">
-              {/* **أيقونةُ الراكب نفسُها** (أمرُ المالك ١٦/١٢، ١) — البطاقةُ يُمسح رمزُها أو يُكتب */}
-              <Icon name="qr_code_scanner" />
-            </span>
-            <span className="t2-wal-door-title">{tr("شحن ببطاقة TAXO")}</span>
-            <Icon name="arrow_back" className="t2-wal-door-go" />
-          </button>
-        ) : null}
-
         {/* **بابُ الشحن بطرق السوق** (SPEC §٧٣-هـ) — حيث المفتاحُ مشتعلٌ وحدَه، **وطلباتُ الدفع تحته بحالها وسببها كما كُتب** */}
         {payRequests ? (
           <>
-            <button type="button" className="t2-wal-door" onClick={() => w.navigate("/wallet/pay")}>
-              <span className="t2-wal-txicon" aria-hidden="true">
-                <Icon name="add_card" />
-              </span>
-              <span className="t2-wal-door-title">{cliqPay ? tr("شحن الرصيد أو سداد المستحقات") : tr("شحن الرصيد")}</span>
-              <Icon name="arrow_back" className="t2-wal-door-go" />
-            </button>
             {requestError ? (
               <p className="t2-note danger" role="alert">
                 <Icon name="error" />
@@ -518,6 +371,43 @@ export function WalletT2Screen() {
           </>
         ) : null}
 
+        {w.error ? (
+          <p className="t2-note danger">
+            <Icon name="error" />
+            {w.error}
+          </p>
+        ) : null}
+        {w.done ? <p className="t2-wal-done">{w.done}</p> : null}
+
+        {/* ── آخرُ الحركات — وكلُّها في «الحركات» ── */}
+        <div className="wc-head">
+          <h2>{tr("آخر الحركات")}</h2>
+          {w.entries.length > 0 ? (
+            <button type="button" className="wc-link" onClick={() => w.navigate("/wallet/ledger")}>
+              {tr("كل الحركات")}
+            </button>
+          ) : null}
+        </div>
+        {w.entries.length === 0 ? (
+          <div className="t2-empty t2-wal-empty">
+            <b>{tr("لا حركات بعد")}</b>
+            <span>{tr("أرباحُ رحلاتك وعمولاتها واشتراكاتك تظهر هنا سطراً سطراً.")}</span>
+          </div>
+        ) : (
+          <LedgerDaysT2 entries={w.entries.slice(0, RECENT)} currency={wallet.currency} />
+        )}
+
+        <h2 className="wc-more-head">{tr("المزيد")}</h2>
+        {taxoCards && payRequests ? (
+          <button type="button" className="t2-wal-door" onClick={() => w.navigate("/wallet/card")}>
+            <span className="t2-wal-txicon" aria-hidden="true">
+              {/* **أيقونةُ الراكب نفسُها** (أمرُ المالك ١٦/١٢، ١) — البطاقةُ يُمسح رمزُها أو يُكتب */}
+              <Icon name="qr_code_scanner" />
+            </span>
+            <span className="t2-wal-door-title">{tr("شحن ببطاقة TAXO")}</span>
+            <Icon name="arrow_back" className="t2-wal-door-go" />
+          </button>
+        ) : null}
         {/* **بابُ «طلبات السحب»** — كان زرّاً في رأس الشاشة القائمة، واللوحةُ لا ترسمه */}
         <button
           type="button"
@@ -552,79 +442,6 @@ export function WalletT2Screen() {
           </button>
         ) : null}
 
-        {w.error ? (
-          <p className="t2-note danger">
-            <Icon name="error" />
-            {w.error}
-          </p>
-        ) : null}
-        {w.done ? <p className="t2-wal-done">{w.done}</p> : null}
-
-        {/* ── الدفتر: سطرٌ لكلِّ قيد، والإشارةُ من الخلفية ── */}
-        {w.entries.length === 0 ? (
-          <div className="t2-empty t2-wal-empty">
-            <b>{tr("لا حركات بعد")}</b>
-            <span>
-              {tr("أرباحُ رحلاتك وعمولاتها واشتراكاتك تظهر هنا سطراً سطراً.")}
-            </span>
-          </div>
-        ) : (
-          <div className="t2-wal-tx">
-            {w.entries.map((entry) => {
-              const debit = isDebit(entry.amount);
-              return (
-                <div key={entry.id} className="t2-wal-txrow">
-                  <span
-                    className={debit ? "t2-wal-txicon" : "t2-wal-txicon ok"}
-                    aria-hidden="true"
-                  >
-                    <Icon name={TX_ICON[entry.type]} />
-                  </span>
-                  <span className="t2-wal-txmain">
-                    {/* **«عمولة TAXO» باسمها** كما في الشاشة القائمة */}
-                    <span className="t2-wal-txtitle">
-                      {entry.type === "commission"
-                        ? tr("عمولة TAXO")
-                        : TRANSACTION_LABEL[entry.type]}
-                    </span>
-                    <span className="t2-wal-txwhen">
-                      {formatWhen(entry.created_at)}
-                      {entry.commission_percent !== null &&
-                      entry.commission_percent !== undefined ? (
-                        <> · {digits(entry.commission_percent)}{tr("٪")}</>
-                      ) : null}
-                    </span>
-                  </span>
-                  <span className="t2-wal-txend">
-                    <span
-                      className={
-                        debit ? "t2-wal-txamount" : "t2-wal-txamount ok"
-                      }
-                      dir="ltr"
-                    >
-                      {debit ? "−" : "+"}
-                      {formatAmount(unsigned(entry.amount), wallet.currency)}
-                    </span>
-                    <span className="t2-wal-txafter">
-                      {tr("الرصيد")}{" "}{formatAmount(entry.balance_after, wallet.currency)}
-                    </span>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {w.more ? (
-          <button
-            type="button"
-            className="t2-more t2-wal-more"
-            disabled={w.busy}
-            onClick={() => void w.loadMore()}
-          >
-            {w.busy ? "…" : tr("عرض المزيد")}
-          </button>
-        ) : null}
       </div>
 
       {w.sheet ? (

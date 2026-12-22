@@ -248,6 +248,8 @@ function makeRide(seed: number): Ride {
     hourly_prepay_method: null,
     commute: false,
     payment_method_hint: "cash",
+    electronic_amount: null,
+    due_amount: null,
     current_leg: 0,
     waiting_charge: ZERO,
     stop_free_minutes: 0,
@@ -334,6 +336,11 @@ const wallet = (): DriverWallet => ({
   carrier_dues: ZERO,
   min_withdrawal_amount: "10.000",
   withdrawal_reserve_amount: ZERO,
+  withdrawal_block: "below_minimum",
+  withdrawal_missing_amount: null,
+  reserved_amount: ZERO,
+  available_share: 0,
+  reserved_share: 0,
   commission_this_month: ZERO,
   withdrawal_methods: [],
 });
@@ -660,6 +667,7 @@ export function demoRequest(
   // المحفظةُ والاشتراك — **للعرض، لا يُشترى ولا يُسحب**
   if (is("GET", /^\/wallet\/me\/driver$/)) return ok(wallet());
   if (is("GET", /^\/wallet\/me\/transactions$/)) return ok(transactions());
+  if (is("GET", /^\/wallet\/me\/driver\/days$/)) return ok([]);
   if (is("GET", /^\/wallet\/me\/withdrawals$/)) return ok([]);
   if (method === "POST" && /^\/wallet\//.test(path)) return unavailable(tr("في وضع التجربة لا يُسحب ولا يُحوَّل مالٌ حقيقيّ — الرصيدُ للعرض."));
   if (is("GET", /^\/subscriptions\/me$/)) return ok(subscription());

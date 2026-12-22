@@ -24,6 +24,7 @@ from app.schemas.wallet import (
     CliqTopupOut,
     DriverWalletOut,
     InTransitReleaseOut,
+    LedgerDayOut,
     TopupRequestCreate,
     TopupRequestOut,
     TransferRecipientOut,
@@ -421,8 +422,20 @@ async def get_my_driver_wallet(
     balance = await wallet_service.balance(session, user.id, WalletOwnerType.DRIVER)
     # **«قيد التحويل» بالقاعدة نفسِها التي طرحته من المتاح** (`earnings_hold`، §٧٤-ي) — فالرقمان من بيتٍ واحد
     transit = await earnings_hold.in_transit(session, user_id=user.id, country=user.country_code, balance=balance)
+    # **الحدُّ كما يُفرض** (`withdrawals.minimum_withdrawal`): مشتعلاً مقرَّباً للأعلى إلى الوحدة (مراجعةُ المال البند ١٢)
+    minimum = (
+        await withdrawals.minimum_withdrawal(session, user.country_code, limits.min_withdrawal_amount) if limits is not None else Decimal("0.000")
+    )
+    reserve = limits.withdrawal_reserve_amount if limits is not None else Decimal("0.000")
+    frozen = wallet_service.is_frozen(user, WalletOwnerType.DRIVER)
+    block, missing = withdrawals.blocked_because(balance=balance, available=available, minimum=minimum, frozen=frozen)
 
     return DriverWalletOut(
+        withdrawal_block=block,
+        withdrawal_missing_amount=missing,
+        reserved_amount=max(Decimal("0.000"), min(reserve, balance)),
+        available_share=float(available / balance) if balance > 0 else 0.0,
+        reserved_share=float(min(reserve, balance) / balance) if balance > 0 else 0.0,
         owner_id=user.id,
         owner_type=WalletOwnerType.DRIVER,
         balance=balance,
@@ -432,23 +445,13 @@ async def get_my_driver_wallet(
             InTransitReleaseOut(available_at=release.available_at, amount=release.amount) for release in transit.releases
         ],
         currency=currency_for_country(user.country_code),
-        frozen=wallet_service.is_frozen(user, WalletOwnerType.DRIVER),
+        frozen=frozen,
         pending_compensation=await cancellation.pending_for_driver(session, driver.id),
         carrier_dues=await cancellation.carrier_dues_of(session, driver.id),
         available_for_withdrawal=available,
         withdrawal_methods=list(withdrawals.methods_for(user.country_code)),
-        # **الحدُّ كما يُفرض** (`withdrawals.minimum_withdrawal`): مشتعلاً مقرَّباً للأعلى إلى الوحدة، فبلاطةُ «الحد الأدنى» مضاعفٌ
-        # يُكتب ولا يُردّ (مراجعةُ المال البند ١٢). ومطفأً الإعدادُ حرفاً
-        min_withdrawal_amount=(
-            await withdrawals.minimum_withdrawal(session, user.country_code, limits.min_withdrawal_amount)
-            if limits is not None
-            else Decimal("0.000")
-        ),
-        withdrawal_reserve_amount=(
-            limits.withdrawal_reserve_amount
-            if limits is not None
-            else Decimal("0.000")
-        ),
+        min_withdrawal_amount=minimum,
+        withdrawal_reserve_amount=reserve,
         commission_this_month=await commission_view.this_month(
             session,
             user_id=user.id,
@@ -456,6 +459,19 @@ async def get_my_driver_wallet(
             now=datetime.now(UTC),
         ),
     )
+
+
+@router.get("/me/driver/days", response_model=list[LedgerDayOut])
+async def my_ledger_days(
+    driver: CurrentDriver, user: CurrentUser, session: DbSession, days: int = Query(default=60, ge=1, le=366)
+) -> list[LedgerDayOut]:
+    """**صافي كلِّ يومٍ في «الحركات»** — بيوم الدولة."""
+    from app.services import offer_board
+
+    rows = await wallet_service.daily_net(
+        session, user.id, WalletOwnerType.DRIVER, zone=str(offer_board.tz_for(user.country_code)), days=days
+    )
+    return [LedgerDayOut(day=day, net_amount=net) for day, net in rows]
 
 
 @router.get("/me/withdrawals", response_model=list[WithdrawalOut])

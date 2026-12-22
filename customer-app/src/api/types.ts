@@ -425,7 +425,18 @@ export interface RidePackageQuote {
   max_trip_km: string;
 }
 
+/** **«رحلتك الأولى علينا»** (أمرُ المالك ٢٣/١٢) — أهي لصاحب الحساب الآن، وحدُّها، ونصُّ «مشغولون» كما ضُبط في اللوحة. */
+export interface FirstRideOffer {
+  available: boolean;
+  max_amount: string | null;
+  min_ride_km: string | null;
+  currency: Currency | null;
+  busy_message: string | null;
+}
+
 export interface RideEstimate {
+  /** **كم تدفع TAXO من هذه الرحلة وكم يبقى على الراكب** — محسوبَين في الخلفية؛ و`null` حيث لا عرضَ ينطبق */
+  first_ride?: { covered_amount: string; due_amount: string } | null;
   /** **السعرُ مثبَّتٌ عشرَ دقائق** (§٨٨/١) — مع `lock_price` وحدَه */
   quote_id?: string | null;
   locked_until?: string | null;
@@ -573,6 +584,9 @@ export interface Ride {
   duration_min: string;
   estimated_fare: string;
   final_fare: string | null;
+  /** **ما تدفعه TAXO من الرحلة الأولى وما يبقى على الراكب** — و`null` لكلِّ رحلةٍ سواها */
+  electronic_amount: string | null;
+  due_amount: string | null;
   cancellation_fee: string | null;
   /** **مبلغٌ مستوفى لكبتنٍ آخر** يُسلَّم نقداً مع الأجرة (`CANCELLATION-FEE.md`
    *  §6-أ) — مجمَّدٌ لحظةَ الطلب، فهو **ما عُرض على الكبتن قبل أن يقبل**.
