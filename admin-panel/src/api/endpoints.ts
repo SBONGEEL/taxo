@@ -997,7 +997,7 @@ export const listReferrals = (
   });
 
 /** **«الدعوات» — ترتيبُ الكباتن دعوةً للركّاب** (أمرُ المالك ٢٠٢٦-١٢-٢٢ البند ٣). المجموعُ في القاعدة، وبلا حسابات التجربة افتراضاً. */
-export const getCaptainInvites = (
+export const getRiderInvitesBoard = (
   country: CountryCode,
   options: { cityId?: string | null; period?: "month" | "all"; includeTest?: boolean } = {},
 ) =>

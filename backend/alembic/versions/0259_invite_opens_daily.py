@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 revision = "0259"
 down_revision = "0258"
@@ -25,6 +26,8 @@ def upgrade() -> None:
         "invite_opens_daily",
         sa.Column("day", sa.Date(), primary_key=True),
         sa.Column("code", sa.String(16), primary_key=True),
+        # سوقُ صاحب الرمز — النوعُ قائمٌ فلا يُنشأ ولا يُسقط
+        sa.Column("country_code", postgresql.ENUM(name="country_code", create_type=False), nullable=False),
         sa.Column("opens", sa.Integer(), nullable=False, server_default=sa.text("0")),
     )
 

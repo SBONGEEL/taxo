@@ -13,7 +13,8 @@ from datetime import date
 from sqlalchemy import Date, Integer, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base
+from app.models.base import Base, pg_enum
+from app.models.enums import CountryCode
 
 
 class InviteOpenDaily(Base):
@@ -23,4 +24,6 @@ class InviteOpenDaily(Base):
 
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     code: Mapped[str] = mapped_column(String(16), primary_key=True)
+    #: **سوقُ صاحب الرمز** يومَ الفتح — لا بلدُ الزائر (`test_market_marking`: كلُّ صفٍّ يُعرف سوقُه)
+    country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=False)
     opens: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))

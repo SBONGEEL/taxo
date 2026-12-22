@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { ApiError } from "@/api/client";
-import { captainStickersPdf, getCaptainInvites } from "@/api/endpoints";
+import { captainStickersPdf, getRiderInvitesBoard } from "@/api/endpoints";
 import type { CaptainInvitesBoard } from "@/api/types";
 import { Spinner } from "@/components/ui/Feedback";
 import { HelpBox } from "@/components/ui/Help";
@@ -40,7 +40,7 @@ export function CaptainInvites({ onError }: { onError: (message: string) => void
   const load = useCallback(async () => {
     setBoard(null);
     try {
-      setBoard(await getCaptainInvites(country, { cityId: cityId || null, period, includeTest }));
+      setBoard(await getRiderInvitesBoard(country, { cityId: cityId || null, period, includeTest }));
     } catch (caught) {
       onError(caught instanceof ApiError ? caught.message : "تعذّر قراءة الدعوات");
     }
@@ -53,7 +53,7 @@ export function CaptainInvites({ onError }: { onError: (message: string) => void
   // **المدنُ من صفوف الدعوات نفسِها** (كلُّ الفترة) — مدينةٌ بلا دعوةٍ لا يُرشَّح بها شيء
   useEffect(() => {
     setCityId("");
-    getCaptainInvites(country, { period: "all" })
+    getRiderInvitesBoard(country, { period: "all" })
       .then((all) => {
         const seen = new Map<string, string>();
         for (const row of all.rows) if (row.city_id && row.city) seen.set(row.city_id, row.city);

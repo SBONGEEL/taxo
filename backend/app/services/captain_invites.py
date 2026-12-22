@@ -46,10 +46,11 @@ def invite_url(code: str) -> str:
 async def count_open(session: AsyncSession, code: str, *, today: date | None = None) -> bool:
     """فتحةٌ واحدة — **ذرّيّةٌ في القاعدة** (`ON CONFLICT DO UPDATE`)؛ ورمزٌ لا صاحبَ له لا يُعدّ."""
     code = referrals.normalize(code)
-    if await referrals.by_code(session, code) is None:
+    owner = await referrals.by_code(session, code)
+    if owner is None:
         return False
     day = today or datetime.now(UTC).date()
-    statement = insert(InviteOpenDaily).values(day=day, code=code, opens=1)
+    statement = insert(InviteOpenDaily).values(day=day, code=code, country_code=owner.country_code, opens=1)
     await session.execute(
         statement.on_conflict_do_update(
             index_elements=[InviteOpenDaily.day, InviteOpenDaily.code],
@@ -120,7 +121,7 @@ async def leaderboard(
             select(
                 Driver.id,
                 Driver.user_id,
-                referrer.c.full_name,
+                referrer.c.name,
                 referrer.c.referral_code,
                 City.name_ar,
                 func.count(Referral.id),
@@ -133,7 +134,7 @@ async def leaderboard(
             .join(Driver, Driver.user_id == Referral.referrer_user_id)
             .outerjoin(City, City.id == Driver.city_id)
             .where(and_(*conditions))
-            .group_by(Driver.id, Driver.user_id, referrer.c.full_name, referrer.c.referral_code, City.name_ar, Driver.city_id)
+            .group_by(Driver.id, Driver.user_id, referrer.c.name, referrer.c.referral_code, City.name_ar, Driver.city_id)
             # **الترتيبُ قبل الحدّ** — حدٌّ بلا ترتيبٍ يقصّ خمسمئةً أيَّها اتّفق، فقد يسقط الأوّل
             .order_by(func.count(Referral.id).filter(_first_paid_ride()).desc(), func.count(Referral.id).desc(), Driver.id)
             .limit(LEADERBOARD_LIMIT)
@@ -233,7 +234,7 @@ async def own_stats(session: AsyncSession, user_id: uuid.UUID) -> OwnInvites:
     )
     rows = (
         await session.execute(
-            select(User.full_name, _first_paid_ride().label("rode"), earned.label("points"))
+            select(User.name, _first_paid_ride().label("rode"), earned.label("points"))
             .select_from(Referral)
             .join(User, User.id == Referral.referred_user_id)
             .where(*mine)
@@ -268,11 +269,11 @@ async def sticker_captains(
         conditions.append(test_accounts.real_user(User.id))
     rows = (
         await session.execute(
-            select(User.full_name, User.referral_code, City.name_ar)
+            select(User.name, User.referral_code, City.name_ar)
             .join(Driver, Driver.user_id == User.id)
             .outerjoin(City, City.id == Driver.city_id)
             .where(*conditions)
-            .order_by(User.full_name)
+            .order_by(User.name)
         )
     ).all()
     return [(name or "", code, city) for name, code, city in rows]
