@@ -90,5 +90,7 @@ test("لا نافذةَ في اللوحة تُغلق بنقرٍ مكتوبٍ ب�
   assert.deepEqual(offenders, [], "ظلٌّ بـonClick مكتوبٍ بيد — استعمل useOverlay");
   for (const file of ["components/ui/Modal.tsx", "components/ui/Sheet.tsx", "components/ui/Drawer.tsx", "components/ui/MediaViewer.tsx", "components/profile/ProfileShell.tsx"]) {
     assert.match(readFileSync(join(src, file), "utf8"), /\{\.\.\.(?:shade|\(page \? \{\} : shade\))\}/, `${file} لا يضع مستمعَي useOverlay على ظلِّه`);
+    // **والظلُّ هو الغلافُ نفسُه** — عنصرُ ظلٍّ داخله هدفٌ آخر، فلا تُغلق النافذةُ بالنقر خارجها (رآه المتصفّحُ ولم يره اختبارُ السلوك)
+    assert.doesNotMatch(readFileSync(join(src, file), "utf8"), /className="[^"]*(?:scrim|backdrop)/, `${file} فيه عنصرُ ظلٍّ داخل الغلاف`);
   }
 });

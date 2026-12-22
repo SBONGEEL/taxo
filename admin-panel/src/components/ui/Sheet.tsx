@@ -30,8 +30,6 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   }, []);
   return (
     <div className="ad-sheet-wrap" {...shade}>
-      {/* الظلُّ رسمٌ لا هدف — والنقرةُ لغلافه (`useOverlay`) */}
-      <div className="ad-sheet-scrim" aria-hidden="true" />
       <div ref={box} className="ad-sheet safe-bottom" role="dialog" aria-modal="true" aria-label={title}>
         <div className="ad-sheet-head">
           <span className="ad-sheet-title">{title}</span>
