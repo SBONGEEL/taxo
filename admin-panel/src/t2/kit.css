@@ -1117,8 +1117,7 @@ html:not(.dark) .ad-drawer-avatar { background: var(--t2-surface); box-shadow: 0
 }
 
 /* ═══ اللوحُ السفليّ وزرُّ المرشِّح (تطبيقُ المشرف ٠٧/١٢، البند ٢ — components/ui/Sheet.tsx) ═══ */
-.ad-sheet-wrap { position: fixed; z-index: 80; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; }
-.ad-sheet-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 0.45); }
+.ad-sheet-wrap { position: fixed; z-index: 80; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; background: rgb(0 0 0 / 0.45); } /* **الغلافُ هو الظلّ** (٢٣/١٢): ظلٌّ في عنصرٍ داخله يُحسب «داخل النافذة» فلا يغلقها النقرُ عليه */
 .ad-sheet {
   position: relative; max-height: 80vh; overflow-y: auto; padding: 8px 12px 12px;
   border-start-start-radius: 22px; border-start-end-radius: 22px; background: var(--t2-surface); color: var(--t2-text);

@@ -22,7 +22,7 @@ import type {
 import { createPortal } from "react-dom";
 
 import { Icon } from "@/taxo2";
-import { useBackLayer } from "@/lib/back-layers";
+import { useOverlay } from "@/components/ui/useOverlay";
 import { saveFile } from "@/lib/media-save";
 
 export type LoadedMedia = { url: string; type: string };
@@ -176,7 +176,7 @@ export function MediaViewer({
   onShown?: (key: string) => void;
 }) {
   // **الرجوعُ يغلق العارضَ وحدَه** (أمرُ المالك ٢٠٢٦-١٢-٠٨ الخامس/د) — لا الملفَّ الذي فُتح منه
-  useBackLayer(true, onClose);
+  const shade = useOverlay(true, onClose);
   const item = items[index];
   const loaded = useLoaded(cache, item);
   const [view, setView] = useState<View>(RESET);
@@ -386,11 +386,8 @@ export function MediaViewer({
 
   return createPortal(
     <div className="ad-mv" role="dialog" aria-modal="true" aria-label={item?.label ?? "عارض الملفات"}
-      onClick={(event) => {
-        // **البوّابةُ تنقل الرسمَ لا شجرةَ الأحداث**: نقرةٌ هنا تصعد في React إلى الحوار أو الدرج تحته فتغلقه معه
-        event.stopPropagation();
-        onClose();
-      }}
+      // **البوّابةُ تنقل الرسمَ لا شجرةَ الأحداث** — فالنقرةُ تُوقَف هنا (`useOverlay`) ولا تصعد إلى الحوار أو الدرج تحته
+      {...shade}
     >
       <div className="ad-mv-bar" onClick={(event) => event.stopPropagation()}>
         <button ref={closeRef} type="button" className="ad-mv-btn" onClick={onClose} aria-label="إغلاق">

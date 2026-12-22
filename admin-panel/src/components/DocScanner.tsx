@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { Button } from "@/components/ui/Button";
 import { enhance, jpeg, loadCanvas, rotate, toPdf, warp, type Point } from "@/lib/scan-image";
 import { Icon } from "@/taxo2";
-import { useBackLayer } from "@/lib/back-layers";
+import { useOverlay } from "@/components/ui/useOverlay";
 
 interface Page {
   id: number;
@@ -43,7 +43,7 @@ export function DocScanner({
   onSend: (file: File) => Promise<string | null>;
   onClose: () => void;
 }) {
-  useBackLayer(true, onClose);
+  useOverlay(true, onClose);
   const [pages, setPages] = useState<Page[]>([]);
   const [current, setCurrent] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -57,14 +57,6 @@ export function DocScanner({
   useEffect(() => {
     camera.current?.click();
   }, []);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const addShot = async (file: File | undefined) => {
     if (!file) return;
@@ -141,7 +133,10 @@ export function DocScanner({
   const h = page?.canvas.height ?? 1;
 
   return (
-    <div className="ad-scan" role="dialog" aria-modal="true" aria-label={`مسح: ${label}`} data-testid="doc-scanner">
+    <div className="ad-scan" role="dialog" aria-modal="true" aria-label={`مسح: ${label}`} data-testid="doc-scanner"
+      // شاشةٌ كاملةٌ بلا ظلٍّ يُغلق — والنقرةُ فيها لا تصعد إلى الدرج تحتها
+      onClick={(event) => event.stopPropagation()}
+    >
       <div className="ad-scan-head">
         <button type="button" className="ad-round ad-round-sm" onClick={onClose} aria-label="إغلاق">
           <Icon name="close" />

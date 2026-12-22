@@ -44,6 +44,7 @@ import type {
   SubscriptionStatus,
 } from "@/api/types";
 import { Shell } from "@/components/Shell";
+import { useOverlay } from "@/components/ui/useOverlay";
 import { Modal } from "@/components/ui/Modal";
 import { Pills, Table, TableSearch } from "@/components/Table";
 import { Badge, type Tone } from "@/components/ui/Badge";
@@ -575,6 +576,7 @@ function RecordModal({
   // **وسببُ المنح إلزاميٌّ للدائم** (أمرُ المالك ٢٠٢٦-١١-٢٥) — يُكتب في «المرجع» ويُرى في التدقيق وفي «السفراء والمميّزون»
   const reasonReady = mode !== "permanent" || reference.trim().length >= 3;
   const ready = driver !== null && planId !== "" && daysValid && amountReady && reasonReady;
+  const shade = useOverlay(true, onClose);
   const stale = () => setPreview(null);
 
   // **المعتمدون وحدهم**: عدُّ الأيام يبدأ فوراً، فبيعُه لمن ينتظر الموافقة
@@ -603,12 +605,11 @@ function RecordModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-dim px-20"
-      onClick={onClose}
+      {...shade}
     >
       <div
         className="scr w-full max-w-modal animate-rise rounded-20 border border-line bg-surface p-24"
         style={{ maxHeight: "86vh" }}
-        onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-16 flex items-start gap-12">
           <div className="flex-1">
