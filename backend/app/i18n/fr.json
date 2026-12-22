@@ -1030,5 +1030,6 @@
  "نقطتين": "2 points",
  "{0} نقاط": "{0} points",
  "{0} نقطةً": "{0} points",
- "{0} نقطة": "{0} points"
+ "{0} نقطة": "{0} points",
+ "لا رمزَ دعوةٍ لهذا الحساب": "Ce compte n'a pas de code d'invitation"
 }

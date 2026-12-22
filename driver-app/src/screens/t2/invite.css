@@ -1,0 +1,189 @@
+/* **«ادعُ واربح»** (أمرُ المالك ٢٠٢٦-١٢-٢٢) — لوحةُ Claude Design `7yu6tAsj1W5fLAuNkpsQrY` «CaptainInvite» بعد الدمج.
+   **بالرموز وحدَها** (`taxo2/tokens.css`)، فالفاتحُ والداكنُ من القيم نفسِها. **والنصُّ على الجمر `--t2-on-accent` دائماً** (حبرٌ داكن). */
+
+.t2-inv-card {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 16px;
+  border-radius: var(--t2-radius-card);
+  background: var(--t2-accent);
+  color: var(--t2-on-accent);
+}
+.t2-inv-qr {
+  flex: 0 0 auto;
+  width: 132px;
+  height: 132px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #ffffff;
+}
+img.t2-inv-qr {
+  display: block;
+  object-fit: contain;
+}
+.t2-inv-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.t2-inv-k {
+  margin: 0;
+  font: var(--t2-type-caption);
+}
+.t2-inv-code {
+  margin: 0;
+  font: 700 22px/1.2 var(--t2-font);
+  letter-spacing: 0.12em;
+  direction: ltr;
+  text-align: right;
+}
+.t2-inv-acts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.t2-inv-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--t2-on-accent);
+  color: var(--t2-accent);
+  font: var(--t2-type-label);
+}
+.t2-inv-act.light {
+  border: 1.5px solid var(--t2-on-accent);
+  background: var(--t2-accent);
+  color: var(--t2-on-accent);
+}
+.t2-inv-act .t2-icon,
+.t2-inv-act [class*="icon"] {
+  font-size: 18px;
+}
+
+.t2-inv-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-radius-card);
+  background: var(--t2-surface);
+}
+.t2-inv-box-title {
+  margin: 0;
+  font: var(--t2-type-headline);
+  color: var(--t2-text);
+}
+.t2-inv-box-text {
+  margin: 0;
+  font: var(--t2-type-body);
+  color: var(--t2-muted);
+}
+.t2-inv-row2 {
+  display: flex;
+  gap: 8px;
+}
+.t2-inv-btn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  border: 1px solid var(--t2-line);
+  border-radius: var(--t2-radius-button);
+  background: var(--t2-bg);
+  color: var(--t2-text);
+  font: var(--t2-type-label);
+}
+.t2-inv-btn:disabled {
+  opacity: 0.6;
+}
+.t2-inv-points {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.t2-inv-points-num {
+  font: 800 30px/1.1 var(--t2-font-num);
+  color: var(--t2-accent-text);
+}
+.t2-inv-points-k {
+  font: var(--t2-type-label);
+  color: var(--t2-text);
+}
+.t2-inv-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: var(--t2-type-body);
+  color: var(--t2-text);
+}
+.t2-inv-steps li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.t2-inv-step-n {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-text);
+  font: 700 13px/1 var(--t2-font);
+}
+.t2-inv-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.t2-inv-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 10px;
+  border: 1px solid var(--t2-line);
+  border-radius: 16px;
+  background: var(--t2-surface);
+  text-align: center;
+}
+.t2-inv-stat-num {
+  font: 800 22px/1.1 var(--t2-font-num);
+  color: var(--t2-text);
+}
+.t2-inv-stat-k {
+  font: var(--t2-type-caption);
+  color: var(--t2-muted);
+}
+.t2-inv-note {
+  margin: 0;
+  font: var(--t2-type-caption);
+  color: var(--t2-muted);
+}
+.t2-inv-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--t2-bg);
+  color: var(--t2-muted);
+  font: var(--t2-type-caption);
+  white-space: nowrap;
+}
+.t2-inv-chip.ok {
+  background: var(--t2-accent-soft);
+  color: var(--t2-accent-text);
+}

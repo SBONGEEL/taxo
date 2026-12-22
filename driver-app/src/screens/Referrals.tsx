@@ -1,83 +1,64 @@
-/** «أَحِلْ صديقك» — رمزي ومن سجّل به (SPEC §9.1، 12-ح ثم تعميمُها).
+/** **«ادعُ واربح»** — صفحةُ الدعوة الوحيدة في تطبيق الكابتن (قرارُ المالك ٢٠٢٦-١٢-٢٢: دمجُ «أَحِلْ صديقك» و«ادعُ زبائنك» في صفحةٍ واحدة).
  *
- * **وأربعُ قواعدَ في هذه الشاشة تحمل قراراتٍ لا تفاصيلَ عرض:**
+ * **ما فيها بترتيب اللوحة** (`7yu6tAsj1W5fLAuNkpsQrY` «CaptainInvite»، وافق عليها المالك): رابطُ الكابتن وQR على الجمر وزرّا المشاركة والنسخ ·
+ * ملصقُ السيارة للتنزيل (PDF من الخلفية، وصورةٌ تُرسم هنا) · النقاطُ عن كلِّ زبونٍ وشرطُها وسقفُها **من الإعدادات كما هي** · طريقةُ الدعوة
+ * بسطرين · العدّادات · **ومن دعاهم وحالُهم** (سجّل / كمّل أوّل مشوار) · ومكافأةُ دعوة الكباتن النقديّة **كما كانت** إن أشعلها المالك.
  *
- * 1. **الرمزُ لاتينيٌّ بلا تحويلِ خانات**: يُنطق في مكالمةٍ ويُكتب في شاشةٍ
- *    أخرى حرفاً حرفاً — كاللوحة والمرجع، لا كالمبالغ (`Cards.tsx`/`Vehicle.tsx`).
- * 2. **ولا يُذكر مبلغٌ حيث لم يُحدَّد**: `reward_amount === 0` تعني «لم يقرّره
- *    أحدٌ بعد» لا «صفراً»، فالشاشةُ تعرض الرمزَ والعدَّ وتصمت عن المال — ووعدٌ
- *    بمالٍ لم يُقرَّر أسوأُ من صمت، ويُقرأ خُلفاً للوعد يومَ لا يصل.
- * 3. **والبرنامجان يُشرحان معاً** (شرطُ المالك الثاني بحرفه): الرمزُ يعمل مع
- *    الاثنين، والمكافأةُ تختلف بحسب من يسجّل به — **فمن يدعو سائقاً لا يُفاجأ
- *    بمبلغٍ غير الذي توقّعه**. وعرضُ مبلغٍ واحدٍ كان سيكذب على نصف من يقرأ.
- * 4. **والسقفُ يُعلن قبل أن يدعو لا بعد أن يُرفض دفعُه** (شرطُه الثالث): كم
- *    السقفُ وكم بقي منه هذا الشهر. ومن تجاوز يرى إحالتَه **مسجَّلةً وموسومةً**
- *    بأنها فوق السقف — لا صمتَ ولا رقمٌ يختفي.
- *
- * **وجملةُ الحالة تُبنى هنا** من حقائقَ ترسلها الخلفية لا نصّاً جاهزاً — نفسُ
- * قاعدةِ بناء نصِّ الإشعار من `data`: الخلفيةُ لا تعرف من يقرأ.
- *
- * **بلغة TAXO 2.0** «C28» (`design/t2-new/captain/C28*.dc.html`): الرمزُ بطلُ الشاشة على الجمر الخافت (بطاقةُ «C10» «عمولة»)
- * وزرّا النسخ والمشاركة فيه، والبرنامجان صفوفٌ بمربّع «C12» ومبلغٍ بخطّ الأرقام، ومن سجّل قائمةٌ بنبرة مرحلته. **والمنطقُ حرفاً.**
+ * **وأربعُ قواعدَ من الصفحة القديمة باقيةٌ حرفاً:**
+ * 1. **الرمزُ لاتينيٌّ بلا تحويلِ خانات** — يُنطق في مكالمةٍ ويُكتب في شاشةٍ أخرى حرفاً حرفاً.
+ * 2. **ولا يُذكر مبلغٌ ولا نقاطٌ حيث لم تُحدَّد أو لم تُشعَل** — وعدٌ بما لا يُدفع أسوأُ من صمت.
+ * 3. **والبرنامجان يُشرحان معاً**: الرمزُ واحد، والمكافأةُ بحسب من يسجّل به.
+ * 4. **والسقفُ يُعلن قبل أن يدعو** لا بعد أن يُرفض دفعُه.
  */
 
 import { useEffect, useState } from "react";
-import { countOf, RIDES } from "@/lib/arabic-count";
+import { countOf, POINTS, RIDES } from "@/lib/arabic-count";
 
 import { ApiError } from "@/api/client";
 import { Stagger, StaggerItem } from "@/components/ui/Motion";
-import { getMyCaptainOffers, getMyReferrals } from "@/api/endpoints";
-import type { MyReferrals, ReferralProgram, ReferralStage } from "@/api/types";
+import { getMyCaptainOffers, getMyInvite, getMyReferrals, getMyStickerPdf } from "@/api/endpoints";
+import type { MyInvite, MyReferrals, ReferralProgram, ReferralStage } from "@/api/types";
 import { useCountryConfig } from "@/lib/config";
 import { useSession } from "@/lib/session";
 import { currencyLabel, digits, formatAmount } from "@/lib/utils";
 import { useGoBack } from "@/lib/back";
+import { qrSvg, stickerPng } from "@/lib/invite-sticker";
+import { saveFile } from "@/lib/media-save";
 import { Icon } from "@/taxo2";
 
-import "@/screens/t2/account.css"; import { tr } from "@/lib/i18n";
+import "@/screens/t2/account.css";
+import "@/screens/t2/invite.css";
+import { tr } from "@/lib/i18n";
 
-/** أوّلُ شرطٍ ناقصٍ هو الجواب — وسردُ الثلاثة يخفي المطلوبَ الآن.
- *
- * **ولا «بانتظار إثبات الجنس» بعد التعميم**: كان شرطاً فصار علاوةً، فوسمُه
- * كان سيقول إن الإحالةَ متوقّفةٌ على ما لا يوقفها.
- *
- * **والنبرةُ اسمٌ لا صنفُ لون** (`ok` · `muted` · `warn` · `""` للحبر) — يرسمها صنفُ الشاشة بالرموز.
- */
+/** أوّلُ شرطٍ ناقصٍ هو الجواب — لدعوة **كابتنٍ** (البرنامجُ النقديّ). والركّابُ حالُهم من «ادعُ واربح» نفسِها. */
 function stageOf(row: ReferralStage): { text: string; tone: string } {
   if (row.rewarded) return { text: tr("وصلت المكافأة"), tone: "ok" };
-  if (row.referral_type === "driver") {
-    if (!row.driver_approved) {
-      return { text: tr("حسابه قيد المراجعة"), tone: "muted" };
-    }
-    if (!row.has_subscription) {
-      return { text: tr("لم يشترِ اشتراكاً بعد"), tone: "muted" };
-    }
-  }
+  if (!row.driver_approved) return { text: tr("حسابه قيد المراجعة"), tone: "muted" };
+  if (!row.has_subscription) return { text: tr("لم يشترِ اشتراكاً بعد"), tone: "muted" };
   if (row.rides_done < row.rides_required) {
     return {
       text: tr("أكمل {0} من {1}", { 0: digits(String(row.rides_done)), 1: countOf(row.rides_required, RIDES, true) }),
       tone: "muted",
     };
   }
-  // **فوق السقف يُقال، لا يُصمت عنه**: «مستحقّة ولن تُدفع» حقيقةٌ يملكها صاحبُها
-  if (row.over_monthly_cap) {
-    return { text: tr("فوق سقف هذا الشهر — لن تُدفع"), tone: "warn" };
-  }
+  if (row.over_monthly_cap) return { text: tr("فوق سقف هذا الشهر — لن تُدفع"), tone: "warn" };
   return { text: tr("استحقّت — المكافأة في الطريق"), tone: "" };
 }
 
 export function ReferralsScreen() {
   const goBack = useGoBack();
   const { user } = useSession();
-  // العملةُ من دولة الحساب — والخلفيةُ ترسلها على المكافأة المدفوعة وحدها
   const code = useCountryConfig(user?.country_code)?.currency;
   const currency = currencyLabel(code);
   const [data, setData] = useState<MyReferrals | null>(null);
+  const [invite, setInvite] = useState<MyInvite | null>(null);
+  const [qr, setQr] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  // **شروطُ «ادعُ كابتناً» الحيّة من لوحة العروض** (أمرُ المالك ١٢/١٢ — إعادةُ الدعوات بلا نقد): المشاويرُ والأسبوعُ وتاريخُه كما حرّرها
-  // المالك، لا نصٌّ مكتوبٌ هنا. وما لم يكن العرضُ فعّالاً أو ينتظر في دولة الحساب يبقى «كيف تعمل» العامّ.
+  const [busy, setBusy] = useState<"pdf" | "png" | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
   const [inviteRules, setInviteRules] = useState<string | null>(null);
+
   useEffect(() => {
     getMyCaptainOffers()
       .then((mine) => setInviteRules(mine.offers.find((offer) => offer.key === "invite_captain")?.rules ?? null))
@@ -87,33 +68,31 @@ export function ReferralsScreen() {
   useEffect(() => {
     getMyReferrals()
       .then(setData)
-      .catch((caught) =>
-        setError(
-          caught instanceof ApiError ? caught.message : tr("تعذّر قراءة الإحالات"),
-        ),
-      );
+      .catch((caught) => setError(caught instanceof ApiError ? caught.message : tr("تعذّر قراءة الدعوات")));
+    getMyInvite()
+      .then((mine) => {
+        setInvite(mine);
+        if (mine.url) void qrSvg(mine.url).then(setQr).catch(() => undefined);
+      })
+      .catch(() => undefined);
   }, []);
 
-  // **شرطان لا شرط** — نفسُ `referrals.policy_for(...).pays` في الخلفية:
-  // مفتاحٌ مطفأٌ ومبلغٌ مضبوطٌ (سوقٌ يُجهَّز للإطلاق) يجعل الشاشةَ تَعِد بمكافأةٍ
-  // لا تُدفع، وهو أسوأُ من صمتٍ لأنه يُقرأ خُلفاً للوعد لا تأجيلاً له
-  const paying = (data?.programs ?? []).filter(
-    (program) => program.enabled && Number(program.reward_amount) > 0,
-  );
+  const paying = (data?.programs ?? []).filter((program) => program.enabled && Number(program.reward_amount) > 0);
   const pays = paying.length > 0;
-
-  // **والسقفُ يُقرأ من البرنامج الذي يدفع**، وإن دفع الاثنان فأصغرُهما هو
-  // القيدُ الفعليّ — وعرضُ الأوسع يَعِد بما لا يُدفع
   const cap = paying
     .map((program) => program.monthly_cap)
     .filter((value): value is number => value !== null)
     .sort((a, b) => a - b)[0];
   const left = cap === undefined ? null : Math.max(0, cap - (data?.paid_this_month ?? 0));
+  const link = invite?.url ?? null;
+  const myCode = invite?.code || data?.code || "";
+  const points = invite?.points_enabled ? invite.referral_points : 0;
 
   async function copy() {
-    if (!data) return;
+    const text = link ?? myCode;
+    if (!text) return;
     try {
-      await navigator.clipboard.writeText(data.code);
+      await navigator.clipboard.writeText(text);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -122,9 +101,11 @@ export function ReferralsScreen() {
   }
 
   async function share() {
-    if (!data) return;
-    // **TAXO باللاتينية** (§٦٢/٢٠) — كان «تاكسو» في الرسالة التي يرسلها الكبتنُ لمن يدعوه
-    const text = tr("سجّل في TAXO برمزي {0}", { 0: data.code });
+    if (!myCode) return;
+    // **TAXO باللاتينية** (§٦٢/٢٠)، **والرابطُ معه** فيفتح تطبيقَ الراكب أو متجرَه والرمزُ مكتوب
+    const text = link
+      ? tr("نزّل TAXO وسجّل بكودي {0} — مشوارك الجاي معي: {1}", { 0: myCode, 1: link })
+      : tr("سجّل في TAXO برمزي {0}", { 0: myCode });
     if (navigator.share) {
       try {
         await navigator.share({ text });
@@ -134,6 +115,24 @@ export function ReferralsScreen() {
       }
     }
     void copy();
+  }
+
+  async function sticker(kind: "pdf" | "png") {
+    if (!invite?.url || busy) return;
+    setBusy(kind);
+    setSaved(null);
+    try {
+      const blob =
+        kind === "pdf"
+          ? await getMyStickerPdf()
+          : await stickerPng({ name: user?.name ?? "", code: invite.code, url: invite.url });
+      const folder = await saveFile(blob, `taxo-sticker-${invite.code}.${kind}`);
+      setSaved(folder ? tr("حُفظ الملصق في {0}", { 0: folder }) : tr("نُزّل الملصق"));
+    } catch (caught) {
+      setSaved(caught instanceof ApiError ? caught.message : tr("تعذّر تنزيل الملصق"));
+    } finally {
+      setBusy(null);
+    }
   }
 
   function amountOf(program: ReferralProgram) {
@@ -147,6 +146,9 @@ export function ReferralsScreen() {
     );
   }
 
+  const captains = (data?.referrals ?? []).filter((row) => row.referral_type === "driver");
+  const riders = invite?.friends ?? [];
+
   return (
     <div className="t2 t2-ax">
       <div className="t2-ax-scroll">
@@ -154,7 +156,7 @@ export function ReferralsScreen() {
           <button type="button" className="t2-back" aria-label={tr("رجوع")} onClick={() => goBack()}>
             <Icon name="arrow_forward" />
           </button>
-          <h1 className="t2-title">{tr("أَحِلْ صديقك")}</h1>
+          <h1 className="t2-title">{tr("ادعُ واربح")}</h1>
         </div>
 
         {error ? (
@@ -163,7 +165,7 @@ export function ReferralsScreen() {
             {error}
           </p>
         ) : null}
-        {data === null ? (
+        {data === null && invite === null ? (
           error ? null : (
             <div className="t2-ax-center">
               <span className="t2-ax-spin" role="status" aria-label={tr("جارٍ التحميل")} />
@@ -171,72 +173,136 @@ export function ReferralsScreen() {
           )
         ) : (
           <>
-            <section className="t2-ref-code">
-              <p className="t2-ref-code-k">{tr("رمز الإحالة الخاص بك")}</p>
-              {/* **لاتينيٌّ ومتباعدُ الحروف**: يُقرأ ليُنطق ويُكتب في شاشةٍ أخرى */}
-              <p dir="ltr" className="t2-ref-code-v">
-                {data.code}
-              </p>
-              <div className="t2-ref-acts">
-                <button
-                  type="button"
-                  onClick={() => void copy()}
-                  className={copied ? "t2-ref-act done" : "t2-ref-act"}
-                >
-                  <Icon name={copied ? "check" : "content_copy"} />
-                  {copied ? tr("نُسخ") : tr("انسخ")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void share()}
-                  className="t2-ref-act"
-                >
-                  <Icon name="share" />
-                  {tr("شارك")}
-                </button>
+            {/* **الرابطُ وQR على الجمر — والنصُّ فوقه حبرٌ داكن** */}
+            <section className="t2-inv-card" aria-label={tr("رابطك وكودك")}>
+              {qr ? (
+                <img className="t2-inv-qr" src={qr} alt={tr("كود QR لرابطك")} />
+              ) : null}
+              <div className="t2-inv-main">
+                <p className="t2-inv-k">{tr("كودك لدعوة الركّاب والكباتن")}</p>
+                <p className="t2-inv-code" dir="ltr">
+                  {myCode}
+                </p>
+                <div className="t2-inv-acts">
+                  <button type="button" className="t2-inv-act" onClick={() => void share()}>
+                    <Icon name="share" />
+                    {tr("شارك الرابط")}
+                  </button>
+                  <button type="button" className="t2-inv-act light" onClick={() => void copy()}>
+                    <Icon name={copied ? "check" : "content_copy"} />
+                    {copied ? tr("نُسخ") : tr("انسخ")}
+                  </button>
+                </div>
               </div>
             </section>
 
-            {/* **رمزٌ واحدٌ وبرنامجان** — شرطُ المالك الثاني: النصُّ يشرح أن الرمز
-                يعمل مع الاثنين وأن المكافأة تختلف بحسب من يسجّل به */}
-            {pays ? (
+            {/* **طريقةُ الدعوة بسطرين** — قرارُ المالك */}
+            <section className="t2-inv-box">
+              <h2 className="t2-inv-box-title">{tr("كيف تدعو")}</h2>
+              <ol className="t2-inv-steps">
+                <li>
+                  <span className="t2-inv-step-n">1</span>
+                  {tr("شارك رابطك، أو خلّي زبونك يمسح الكود من ملصق سيارتك.")}
+                </li>
+                <li>
+                  <span className="t2-inv-step-n">2</span>
+                  {points > 0
+                    ? tr("لمّا يسجّل ويكمّل أوّل مشوار مدفوع، بتاخذ {0}.", { 0: countOf(points, POINTS, true) })
+                    : tr("لمّا يسجّل بكودك، بتنحسب الدعوة إلك هون.")}
+                </li>
+              </ol>
+            </section>
+
+            {/* **ملصقُ السيارة** — PDF وصورة */}
+            {invite?.url ? (
+              <section className="t2-inv-box">
+                <h2 className="t2-inv-box-title">{tr("ملصق سيارتك")}</h2>
+                <p className="t2-inv-box-text">{tr("اطبعه A5 والزقه على الشبّاك — فيه كودك واسمك.")}</p>
+                <div className="t2-inv-row2">
+                  <button type="button" className="t2-inv-btn" disabled={busy !== null} onClick={() => void sticker("pdf")}>
+                    <Icon name="picture_as_pdf" />
+                    {busy === "pdf" ? "…" : tr("نزّل PDF")}
+                  </button>
+                  <button type="button" className="t2-inv-btn" disabled={busy !== null} onClick={() => void sticker("png")}>
+                    <Icon name="image" />
+                    {busy === "png" ? "…" : tr("نزّل صورة")}
+                  </button>
+                </div>
+                {saved ? <p className="t2-inv-note">{saved}</p> : null}
+              </section>
+            ) : null}
+
+            {/* **النقاطُ عن كلِّ زبون** — القيمةُ والسقفُ من إعدادات النقاط كما هي، ولا رقمَ حيث لم تُشعَل */}
+            {points > 0 && invite ? (
+              <section className="t2-inv-box">
+                <div className="t2-inv-points">
+                  <span className="t2-inv-points-num" dir="ltr">
+                    {digits(String(points))}
+                  </span>
+                  <span className="t2-inv-points-k">{tr("نقطة عن كل زبون")}</span>
+                </div>
+                <p className="t2-inv-box-text">
+                  {tr("بعد أوّل مشوار مكتمل ومدفوع له، من جوّال غير جوّالك، وبحدّ {0} بالشهر.", {
+                    0: digits(String(invite.monthly_referral_cap)),
+                  })}
+                </p>
+              </section>
+            ) : null}
+
+            {invite ? (
+              <div className="t2-inv-stats">
+                <div className="t2-inv-stat">
+                  <span className="t2-inv-stat-num" dir="ltr">
+                    {digits(String(invite.registered))}
+                  </span>
+                  <span className="t2-inv-stat-k">{tr("سجّلوا بكودك")}</span>
+                </div>
+                <div className="t2-inv-stat">
+                  <span className="t2-inv-stat-num" dir="ltr">
+                    {digits(String(invite.first_ride))}
+                  </span>
+                  <span className="t2-inv-stat-k">{tr("كمّلوا أوّل مشوار")}</span>
+                </div>
+                <div className="t2-inv-stat">
+                  <span className="t2-inv-stat-num" dir="ltr">
+                    {digits(String(invite.points))}
+                  </span>
+                  <span className="t2-inv-stat-k">{tr("نقاطك من الدعوات")}</span>
+                </div>
+              </div>
+            ) : null}
+
+            {/* **دعوةُ الكباتن النقديّة كما كانت** — حين يدفع برنامجُها، والسقفُ قبل أن يدعو */}
+            {pays && data ? (
               <>
-                <h2 className="t2-section">{tr("رمزك واحدٌ، والمكافأةُ بحسب من يسجّل به")}</h2>
+                <h2 className="t2-section">{tr("ولدعوة الكباتن مكافأة")}</h2>
                 <section className="t2-ref-programs">
-                  {data.programs.map((program) => {
-                    const active =
-                      program.enabled && Number(program.reward_amount) > 0;
-                    const isDriver = program.referral_type === "driver";
-                    return (
+                  {data.programs
+                    .filter((program) => program.referral_type === "driver")
+                    .map((program) => (
                       <div key={program.referral_type} className="t2-ref-program">
                         <span className="t2-ax-tile sm accent" aria-hidden="true">
-                          <Icon name={isDriver ? "local_taxi" : "person_add"} />
+                          <Icon name="local_taxi" />
                         </span>
                         <div className="t2-ref-program-main">
-                          <p className="t2-ref-program-title">
-                            {isDriver ? tr("سجّل كابتناً") : tr("سجّل راكباً")}
-                          </p>
+                          <p className="t2-ref-program-title">{tr("سجّل كابتناً")}</p>
                           <p className="t2-ref-program-cond">
-                            {isDriver
-                              ? tr("يُعتمد حسابه ويشتري اشتراكاً ويُكمل {0}", { 0: countOf(program.required_rides, RIDES, true) })
-                              : tr("يُكمل {0}", { 0: countOf(program.required_rides, RIDES, true) })}
+                            {tr("يُعتمد حسابه ويشتري اشتراكاً ويُكمل {0}", { 0: countOf(program.required_rides, RIDES, true) })}
                           </p>
-                          {/* **العلاوةُ بجانب الأساس بجملةٍ تقول المُحصَّل** —
-                              ورقمان منفصلان يُقرأ ثانيهما بديلاً عن الأول */}
-                          {isDriver && Number(program.female_bonus_amount) > 0 ? (
+                          {Number(program.female_bonus_amount) > 0 ? (
                             <p className="t2-ref-program-bonus">
-                              {tr("وإن كانت سائقةً موثَّقة:")}{" "}
-                              {formatAmount(program.female_total_amount, code)} {currency}{" "}
+                              {tr("وإن كانت سائقةً موثَّقة:")} {formatAmount(program.female_total_amount, code)} {currency}{" "}
                               {tr("— الأساسُ وعلاوتُه معاً")}
                             </p>
                           ) : null}
                         </div>
-                        {active ? amountOf(program) : <span className="t2-ref-amount off">—</span>}
+                        {program.enabled && Number(program.reward_amount) > 0 ? (
+                          amountOf(program)
+                        ) : (
+                          <span className="t2-ref-amount off">—</span>
+                        )}
                       </div>
-                    );
-                  })}
-
-                  {/* **السقفُ قبل أن يدعو** — شرطُ المالك الثالث بحرفه */}
+                    ))}
                   {cap !== undefined ? (
                     <p className={left === 0 ? "t2-ref-note warn" : "t2-ref-note"}>
                       {left === 0
@@ -244,51 +310,55 @@ export function ReferralsScreen() {
                         : tr("سقفُ هذا الشهر {0} إحالات — بقي لك {1}.", { 0: digits(String(cap)), 1: digits(String(left)) })}
                     </p>
                   ) : null}
-
                   <p className="t2-ref-note">
-                    {tr("مجموع ما وصلك:")}{" "}{formatAmount(data.total_rewarded, code)} {currency}
+                    {tr("مجموع ما وصلك:")} {formatAmount(data.total_rewarded, code)} {currency}
                   </p>
                 </section>
               </>
-            ) : (
+            ) : inviteRules ? (
               <section className="t2-ax-card t2-ref-how">
-                <h2 className="t2-ref-how-title">{tr("كيف تعمل")}</h2>
-                {inviteRules ? (
-                  <p className="t2-ref-how-text" data-testid="invite-rules">
-                    {inviteRules}
-                  </p>
-                ) : (
-                  <p className="t2-ref-how-text">
-                    {tr("شارك رمزك مع من تدعوه، فيكتبه عند التسجيل. وتُسجَّل الإحالةُ في حسابك من الآن — والمكافأةُ تُعلن هنا متى حُدِّدت.")}
-
-                  </p>
-                )}
+                <h2 className="t2-ref-how-title">{tr("ولدعوة الكباتن")}</h2>
+                <p className="t2-ref-how-text" data-testid="invite-rules">
+                  {inviteRules}
+                </p>
               </section>
-            )}
+            ) : null}
 
+            {/* **من دعوتَهم وحالُهم** — الركّابُ بالاسم الأوّل وحدَه، والكباتنُ بمرحلتهم */}
             <section>
-              <h2 className="t2-section">{tr("من سجّل برمزك")}</h2>
-              {(data.referrals ?? []).length === 0 ? (
-                <p className="t2-empty">{tr("لم يسجّل أحدٌ برمزك بعد.")}</p>
+              <h2 className="t2-section">{tr("من دعوتَهم")}</h2>
+              {riders.length === 0 && captains.length === 0 ? (
+                <p className="t2-empty">{tr("لم يسجّل أحدٌ بكودك بعد.")}</p>
               ) : (
                 <Stagger className="t2-ref-rows">
-                  {data.referrals.map((row) => {
+                  {riders.map((friend, index) => (
+                    <StaggerItem key={`r${index}`} className="t2-ref-row">
+                      <span className="t2-ax-tile sm" aria-hidden="true">
+                        <Icon name="person" />
+                      </span>
+                      <span className="t2-ref-row-main">
+                        <span className="t2-ref-row-stage">{friend.name || tr("راكب")}</span>
+                        <span className="t2-ref-row-kind">{tr("راكب")}</span>
+                      </span>
+                      <span className={friend.state === "first_ride" ? "t2-inv-chip ok" : "t2-inv-chip"}>
+                        {friend.state === "first_ride"
+                          ? friend.points > 0
+                            ? tr("كمّل أوّل مشوار · +{0}", { 0: digits(String(friend.points)) })
+                            : tr("كمّل أوّل مشوار")
+                          : tr("سجّل")}
+                      </span>
+                    </StaggerItem>
+                  ))}
+                  {captains.map((row) => {
                     const where = stageOf(row);
-                    const isDriver = row.referral_type === "driver";
                     return (
                       <StaggerItem key={row.id} className="t2-ref-row">
                         <span className="t2-ax-tile sm" aria-hidden="true">
-                          <Icon name={isDriver ? "local_taxi" : "person"} />
+                          <Icon name="local_taxi" />
                         </span>
                         <span className="t2-ref-row-main">
-                          <span
-                            className={where.tone ? `t2-ref-row-stage ${where.tone}` : "t2-ref-row-stage"}
-                          >
-                            {where.text}
-                          </span>
-                          <span className="t2-ref-row-kind">
-                            {isDriver ? tr("كابتن") : tr("راكب")}
-                          </span>
+                          <span className={where.tone ? `t2-ref-row-stage ${where.tone}` : "t2-ref-row-stage"}>{where.text}</span>
+                          <span className="t2-ref-row-kind">{tr("كابتن")}</span>
                         </span>
                         {row.rewarded && row.reward_amount ? (
                           <span className="t2-ref-amount">
@@ -296,9 +366,7 @@ export function ReferralsScreen() {
                               {formatAmount(row.reward_amount, code)}
                             </span>
                             <span className="t2-ref-amount-cur">
-                              {row.reward_currency
-                                ? currencyLabel(row.reward_currency)
-                                : currency}
+                              {row.reward_currency ? currencyLabel(row.reward_currency) : currency}
                             </span>
                           </span>
                         ) : null}

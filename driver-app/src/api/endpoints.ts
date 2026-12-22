@@ -60,6 +60,7 @@ import type {
   Earnings,
   GenderPreference,
   LoginResponse,
+  MyInvite,
   MyReferrals,
   MySubscription,
   NearbyDriver,
@@ -653,6 +654,12 @@ export const uploadDocument = (
  *  التسجيل، والدفعُ مهمةٌ دورية — فلا زرَّ «اطلب مكافأتي» يصير باباً ثانياً. */
 export const getMyReferrals = () =>
   api.get<MyReferrals>("/me/referrals");
+
+/** **«ادعُ واربح»** (أمرُ المالك ٢٠٢٦-١٢-٢٢) — رابطي لدعوة الركّاب وعدّاداتُه ومن دعوتُهم. */
+export const getMyInvite = () => api.get<MyInvite>("/drivers/me/invite");
+
+/** **ملصقُ السيارة PDF** بهويّة TAXO وQR رابطي — يُرسم في الخلفية بالخطوط نفسِها. */
+export const getMyStickerPdf = (theme: "light" | "dark" = "light") => api.blob(`/drivers/me/invite/sticker.pdf?theme=${theme}`);
 
 /** شكلُ مسار الرحلة على الطرق — نفسُ الخطِّ الذي يراه الراكب (البند ٨).
  *

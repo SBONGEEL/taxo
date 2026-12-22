@@ -1086,6 +1086,24 @@ export interface MyReferrals {
   referrals: ReferralStage[];
 }
 
+/** **«ادعُ واربح»** (أمرُ المالك ٢٠٢٦-١٢-٢٢) — رابطُ الكابتن لدعوة الركّاب وعدّاداتُه، **والنقاطُ وسقفُها من الإعدادات كما هي**. */
+export interface MyInvite {
+  code: string;
+  /** `https://taxo.tajora.ly/i/<الرمز>` — يفتح تطبيقَ الراكب أو متجرَه والرمزُ مكتوب */
+  url: string | null;
+  registered: number;
+  first_ride: number;
+  /** ما وصله فعلاً من نقاط الدعوة */
+  points: number;
+  /** **النقاطُ مشتعلةٌ في دولته؟** — وإلا لا يُذكر رقمٌ ولا وعد */
+  points_enabled: boolean;
+  /** **قيمةُ نقاط الدعوة الحاليّة** من إعدادات النقاط — لا رقمَ في الشاشة لا تقوله الخلفية */
+  referral_points: number;
+  monthly_referral_cap: number;
+  /** الأحدثُ أوّلاً، **والاسمُ الأوّلُ وحدَه** */
+  friends: { name: string; state: "registered" | "first_ride"; points: number }[];
+}
+
 /** حالُ طلب إلغاء التفعيل وموانعُه (البند ١٣). */
 export interface DeletionState {
   /** `null` = لا طلب. والموعدُ بعد 30 يوماً من الطلب (SPEC §59). */

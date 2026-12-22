@@ -14,6 +14,11 @@
      فصفحةٌ تحمل الملفَّ المباشرَ لا تُفهرس في أيِّ وضع. والرئيسيةُ مفهرسةٌ
      وتقود إليها. -->
 <meta name="robots" content="noindex">
+<!-- **معاينةُ الرابط بالإصدار الحقيقيّ** (أمرُ المالك ٢٠٢٦-١٢-٢٢): واتساب وفيسبوك يقرآن النصَّ بلا تشغيل — فالإصدارُ يُدرجه
+     الخادمُ وقتَ الخدمة (`ssi`، `landing/nginx.conf`) من `downloads/facts/summary.txt` الذي يكتبه `scripts/download_facts.py`. -->
+<meta property="og:title" content="تحميل TAXO لأندرويد — الراكب والكبتن">
+<meta property="og:description" content="تطبيقا TAXO للراكب والكبتن لأندرويد<!--# include virtual='/downloads/facts/summary.txt' -->">
+<meta property="og:type" content="website">
 <link rel="stylesheet" href="/src/download.css">
 </head>
 <body>
@@ -31,7 +36,8 @@
       <p class="eyebrow">التحميل · أندرويد</p>
       <h1>حمّل <span dir="ltr" class="ltr">TAXO</span></h1>
       <p class="lede">تطبيقا الراكب والكبتن لأندرويد.<span data-apk-only> ملفٌّ مباشرٌ من خادمنا عبر <span dir="ltr" class="ltr">HTTPS</span>، ومعه رقمُ إصداره وبصمتُه كاملةً.</span></p>
-      <p class="status" data-status hidden>تعذّرت قراءةُ بيانات الإصدار الآن — الرابطُ المباشرُ باقٍ، وأعِد فتحَ الصفحة لترى البصمة.</p>
+      <!-- **رسالتا الحال بلا نصٍّ مخبوز** (٢٠٢٦-١٢-٢٢): نصٌّ مخفيٌّ يقرؤه قارئُ النصّ بلا تشغيلٍ كأنه الحال — فيكتبه `download.js` حين يقع -->
+      <p class="status" data-status hidden></p>
     </section>
 
     <div class="apps">
@@ -50,13 +56,13 @@
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v11M7 10.5 12 15.5 17 10.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>تنزيل <span dir="ltr" class="ltr">TAXO</span></span>
         </a>
-        <p class="missing" data-missing hidden>لم يُنشر ملفُّ هذا التطبيق بعد.</p>
+        <p class="missing" data-missing hidden></p>
 
         <dl class="facts" data-apk-only>
-          <div><dt>الإصدار</dt><dd class="num" dir="ltr" data-field="version_name">—</dd></div>
-          <div><dt>رمز الإصدار</dt><dd class="num" dir="ltr" data-field="version_code">—</dd></div>
-          <div><dt>تاريخ البناء</dt><dd data-field="built_at">—</dd></div>
-          <div><dt>الحجم</dt><dd data-field="size">—</dd></div>
+          <div><dt>الإصدار</dt><dd class="num" dir="ltr" data-field="version_name"><!--# include virtual="/downloads/facts/rider.version_name.txt" --></dd></div>
+          <div><dt>رمز الإصدار</dt><dd class="num" dir="ltr" data-field="version_code"><!--# include virtual="/downloads/facts/rider.version_code.txt" --></dd></div>
+          <div><dt>تاريخ البناء</dt><dd data-field="built_at"><!--# include virtual="/downloads/facts/rider.built_at.txt" --></dd></div>
+          <div><dt>الحجم</dt><dd data-field="size"><!--# include virtual="/downloads/facts/rider.size.txt" --></dd></div>
         </dl>
 
         <div class="sha" data-apk-only>
@@ -67,7 +73,7 @@
               <span data-copy-text>نسخ</span>
             </button>
           </div>
-          <code class="hash" dir="ltr" data-field="sha256">—</code>
+          <code class="hash" dir="ltr" data-field="sha256"><!--# include virtual="/downloads/facts/rider.sha256.txt" --></code>
         </div>
 
         <p class="play" data-play hidden><a data-play-link rel="noopener">أو افتحه على <span dir="ltr" class="ltr">Google Play</span></a></p>
@@ -87,13 +93,13 @@
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v11M7 10.5 12 15.5 17 10.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>تنزيل <span dir="ltr" class="ltr">TAXO</span> كبتن</span>
         </a>
-        <p class="missing" data-missing hidden>لم يُنشر ملفُّ هذا التطبيق بعد.</p>
+        <p class="missing" data-missing hidden></p>
 
         <dl class="facts" data-apk-only>
-          <div><dt>الإصدار</dt><dd class="num" dir="ltr" data-field="version_name">—</dd></div>
-          <div><dt>رمز الإصدار</dt><dd class="num" dir="ltr" data-field="version_code">—</dd></div>
-          <div><dt>تاريخ البناء</dt><dd data-field="built_at">—</dd></div>
-          <div><dt>الحجم</dt><dd data-field="size">—</dd></div>
+          <div><dt>الإصدار</dt><dd class="num" dir="ltr" data-field="version_name"><!--# include virtual="/downloads/facts/driver.version_name.txt" --></dd></div>
+          <div><dt>رمز الإصدار</dt><dd class="num" dir="ltr" data-field="version_code"><!--# include virtual="/downloads/facts/driver.version_code.txt" --></dd></div>
+          <div><dt>تاريخ البناء</dt><dd data-field="built_at"><!--# include virtual="/downloads/facts/driver.built_at.txt" --></dd></div>
+          <div><dt>الحجم</dt><dd data-field="size"><!--# include virtual="/downloads/facts/driver.size.txt" --></dd></div>
         </dl>
 
         <div class="sha" data-apk-only>
@@ -104,7 +110,7 @@
               <span data-copy-text>نسخ</span>
             </button>
           </div>
-          <code class="hash" dir="ltr" data-field="sha256">—</code>
+          <code class="hash" dir="ltr" data-field="sha256"><!--# include virtual="/downloads/facts/driver.sha256.txt" --></code>
         </div>
 
         <p class="play" data-play hidden><a data-play-link rel="noopener">أو افتحه على <span dir="ltr" class="ltr">Google Play</span></a></p>

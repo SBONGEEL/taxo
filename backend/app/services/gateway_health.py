@@ -65,6 +65,11 @@ async def require_up(gateway, integration: str, country: CountryCode) -> None:
     except payment_gateways.GatewayDown:
         await note(integration, country, up=False)
         raise
+    except payment_gateways.GatewayError as exc:
+        # **رفضُ الفحص توقّفٌ لا خطأٌ عابر** (أمرُ المالك ٢٠٢٦-١٢-٢٢، «الأعطال»): مفتاحٌ يردّه الوسيطُ بـ401 لا يفتح صفحةً لأحد —
+        # فيُقال للدافع «متوقّفٌ مؤقّتاً» بلغته، **ويُشعَر المالكُ مرّةً**، ويظهر البديلُ (SofizPay) كما في الانقطاع
+        await note(integration, country, up=False)
+        raise payment_gateways.GatewayDown() from exc
     await note(integration, country, up=True)
 
 
@@ -94,11 +99,12 @@ async def probe_all(session: AsyncSession) -> int:
                 continue
             try:
                 await health()
-            except payment_gateways.GatewayDown:
+            except payment_gateways.GatewayError:
+                # **والرفضُ يُعدّ كالانقطاع** (٢٠٢٦-١٢-٢٢): كان `GatewayError` يُتخطّى صامتاً — فمفتاحُ Chargily في الجزائر ردّه
+                # الوسيطُ بـ401 كلَّ دقيقتين يوماً كاملاً (٦٩١ مرّةً في ٤٨ ساعة) **ولم يُشعَر أحد**. و`GatewayDown` فرعٌ منه.
+                # **ووسيطٌ «القراءةُ عنده تعني الحياة»** (SofizPay) يبتلع رفضَه في `health` نفسِها، فلا يصل هنا.
                 down += 1
                 await note(integration, country, up=False)
-                continue
-            except payment_gateways.GatewayError:
                 continue
             await note(integration, country, up=True)
     return down

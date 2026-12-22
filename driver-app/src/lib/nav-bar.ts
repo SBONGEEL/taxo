@@ -24,7 +24,7 @@ const DESTS: NavDest[] = [
   { key: "notifications", to: "/notifications", label: tr("الإشعارات"), icon: "notifications", fx: "bell" },
   { key: "subscription", to: "/subscription", label: tr("الاشتراك"), icon: "card_membership", fx: "card" },
   { key: "garage", to: "/account/garage", label: tr("المرآب"), icon: "garage", fx: "route" },
-  { key: "referrals", to: "/account/referrals", label: tr("الدعوات"), icon: "group", fx: "group" },
+  { key: "referrals", to: "/account/referrals", label: tr("ادعُ واربح"), icon: "group", fx: "group" },
   { key: "support", to: "/support", label: tr("المساعدة"), icon: "support", fx: "help" },
 ];
 

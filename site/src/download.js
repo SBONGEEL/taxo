@@ -3,8 +3,10 @@
  * ## والصفحةُ تعمل بلا JavaScript
  *
  * **الزرّان رابطان مباشران مخبوزان** (`/downloads/taxo-rider.apk`) يعملان كما
- * هما، والقيمُ «—» حتى يُقرأ البيان. **ولا قوسَ قالبٍ يصل الزائر**: كان قسمُ
- * التحميل في الرئيسية يُبقي `{version}` حرفيّاً لمن لم يصله البيان.
+ * هما، **والقيمُ يخبزها الخادمُ وقتَ الخدمة** (`ssi` من `downloads/facts/`،
+ * `scripts/download_facts.py` — أمرُ المالك ٢٠٢٦-١٢-٢٢): معاينةُ الروابط وأدواتُ
+ * الجلب تقرأ الإصدارَ الحقيقيَّ بلا تشغيل، و«—» لما لم يُقرأ. **ولا قوسَ قالبٍ يصل
+ * الزائر**: كان قسمُ التحميل في الرئيسية يُبقي `{version}` حرفيّاً لمن لم يصله البيان.
  *
  * ## وما يُقرأ — من بابين لا ثالث لهما
  *
@@ -175,7 +177,11 @@ function unpublished(card) {
   $("[data-get]", card)?.remove();
   $$("[data-apk-only]", card).forEach((el) => el.remove());
   const note = $("[data-missing]", card);
-  if (note) note.hidden = false;
+  if (note) {
+    // **النصُّ يُكتب حين يقع لا مخبوزاً مخفيّاً** (٢٠٢٦-١٢-٢٢): قارئُ النصّ بلا تشغيلٍ كان يراه كأنه الحال
+    note.textContent = "لم يُنشر ملفُّ هذا التطبيق بعد.";
+    note.hidden = false;
+  }
 }
 
 /** سطرُ النسب — **من أيِّ إيداعٍ بُنيت الحزمتان** (شرطُ المالك ٢٠٢٦-٠٨-٢١).
@@ -273,8 +279,12 @@ function store(site, isPlay, badges) {
   if (!apkPage) {
     $$("[data-apk-only]").forEach((el) => el.remove());
   } else if (!manifest) {
-    // **لم يُقرأ البيان** — الرابطُ المخبوزُ باقٍ والقيمُ «—»، **ويُقال ذلك**
-    $("[data-status]")?.removeAttribute("hidden");
+    // **لم يُقرأ البيان** — الرابطُ المخبوزُ باقٍ والقيمُ كما خبزها الخادم، **ويُقال ذلك**
+    const status = $("[data-status]");
+    if (status) {
+      status.textContent = "تعذّرت قراءةُ بيانات الإصدار الآن — الرابطُ المباشرُ باقٍ، وأعِد فتحَ الصفحة لترى البصمة.";
+      status.hidden = false;
+    }
   } else {
     for (const card of $$("[data-app]")) {
       const app = manifest.apps.find((row) => row?.key === card.dataset.app);

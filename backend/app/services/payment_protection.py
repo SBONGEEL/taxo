@@ -300,8 +300,11 @@ async def watch_sofizpay(session: AsyncSession) -> int:
                 continue
             arrived, newest = await sofizpay_ledger.incoming_since(account, cursor)
             await redis.set(key, newest)
-        except Exception:  # noqa: BLE001 - المراقبةُ تسريعٌ لا شرط: التسويةُ الدوريّةُ تحسم ما فاتها
-            logger.warning("تعذّرت مراقبةُ SofizPay في %s", country.value, exc_info=True)
+        except Exception as exc:  # noqa: BLE001 - المراقبةُ تسريعٌ لا شرط: التسويةُ الدوريّةُ تحسم ما فاتها
+            # **انقطاعُ شبكةٍ عابرٌ سطرٌ لا أثرُ مكدَّس** (أعطالُ ٢٢/١٢): المؤشّرُ لم يتحرّك فالدورةُ التالية (٢٠ ث) تقرأ ما فات
+            logger.warning(
+                "تعذّرت مراقبةُ SofizPay في %s", country.value, exc_info=not isinstance(exc, payment_gateways.GatewayDown)
+            )
             continue
         if not arrived:
             continue

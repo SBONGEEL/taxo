@@ -22,7 +22,7 @@ import type { MapPlaceSpot } from "@/api/types";
 import { addPinImages, NO_PIN, PIN_PREFIX } from "@/lib/map-pin-icons";
 import { useFeature } from "@/lib/config";
 import { useSession } from "@/lib/session";
-import { hasLayer } from "@/lib/map-guard";
+import { hasLayer, mapAlive } from "@/lib/map-guard";
 
 export const PLACES_FLAG = "map_places_enabled";
 
@@ -88,6 +88,7 @@ export function labelColors(host: HTMLElement, on: boolean): Palette | null {
 
 /** يعيد تطبيقَ الإظهار والإخفاء على طبقات الرموز وحدَها — حين يتبدّل المفتاحُ بعد تحميل الستايل. */
 export function applyLabels(instance: MapboxMap, host: HTMLElement, on: boolean) {
+  if (!mapAlive(instance)) return;
   const colors = labelColors(host, on);
   for (const layer of instance.getStyle()?.layers ?? []) {
     if (layer.type !== "symbol" || layer.id.startsWith(SOURCE)) continue;
@@ -101,6 +102,8 @@ export function applyLabels(instance: MapboxMap, host: HTMLElement, on: boolean)
 
 /** **أماكنُ المالك فوق أسماء المزوّد وتحت المسار** — نقطةٌ صغيرةٌ واسمٌ بلون الجمر (البرقوق في النسائيّ). وقائمةٌ فارغةٌ تُفرغ الطبقة. */
 export function drawOwnPlaces(instance: MapboxMap, host: HTMLElement, places: MapPlaceSpot[]) {
+  // **لا سؤالَ لخريطةٍ أُزيلت** — كما في `map-pin-icons` (رفعُ 88)
+  if (!mapAlive(instance)) return;
   const data = {
     type: "FeatureCollection" as const,
     features: places.map((place) => ({
@@ -164,7 +167,8 @@ export function drawOwnPlaces(instance: MapboxMap, host: HTMLElement, places: Ma
   );
   // **الأيقونةُ من ١٤ فما فوق** — بعيداً تكفي النقطة، وقريباً تُعرف الفئةُ بلا قراءة
   void addPinImages(instance as never, places.map((place) => place.category), colors.own, colors.halo, colors.halo).then(() => {
-    if (!instance.getSource(SOURCE) || hasLayer(instance, ICON)) return;
+    // **الخريطةُ قد تُزال أثناء رسم الصور** (عطلُ ٢٢/١٢ في الراكب 2010: `getSource` على خريطةٍ أُزيلت — رفضُ وعدٍ بلا ماسك)
+    if (!mapAlive(instance) || !instance.getSource(SOURCE) || hasLayer(instance, ICON)) return;
     instance.addLayer(
       {
         id: ICON,

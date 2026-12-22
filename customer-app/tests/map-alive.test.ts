@@ -31,3 +31,12 @@ test("addPinImages تسأل الحارسَ قبل كلِّ hasImage وبعد ك�
     "الحارسُ بعد انتظار الرسم وقبل hasImage الثاني",
   );
 });
+
+test("وما بعد انتظار الصور يسأل الحارسَ قبل getSource (عطلُ ٢٢/١٢، الراكب 2010)", () => {
+  for (const [file, expected] of [["map-labels.ts", 1], ["open-layers.ts", 2]] as const) {
+    const source = readFileSync(new URL(`../src/lib/${file}`, import.meta.url), "utf8");
+    const after = [...source.matchAll(/void addPinImages\([^\n]*\)\.then\(\(\) => \{([\s\S]*?)getSource\(/g)];
+    assert.equal(after.length, expected, `${file}: عددُ مواضع الانتظار`);
+    for (const [, before] of after) assert.ok(before.includes("!mapAlive(instance) ||"), `${file}: getSource بعد الانتظار بلا حارس`);
+  }
+});

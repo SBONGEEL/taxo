@@ -42,7 +42,7 @@ const ROWS: readonly Row[] = [
   { key: "support", title: "الدعم", glyph: "support_agent", destination: "/support" },
   { key: "advance", title: "السلفة", glyph: "request_quote", destination: "/account/advances", needs: "advances" },
   { key: "garage", title: "المتجر والكراج", glyph: "local_taxi", destination: "/account/garage", needs: "garage" },
-  { key: "referral", title: "أحِل صديقك", glyph: "redeem", destination: "/account/referrals" },
+  { key: "referral", title: "ادعُ واربح", glyph: "redeem", destination: "/account/referrals" },
   { key: "debt", title: "المستحقّات", glyph: "toll", destination: "/account/debt" },
   { key: "sell_cards", title: "بيع بطاقات TAXO", glyph: "confirmation_number", destination: "/account/sell-cards", needs: "sellCards" },
 ];
