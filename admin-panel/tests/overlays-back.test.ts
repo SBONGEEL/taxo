@@ -21,7 +21,7 @@ const src = join(here, "../src");
 // **والظلُّ المرسومُ بصنفٍ طبقةٌ أيضاً** (`ad-scrim` · `pp-scrim` · `t2-country-scrim`…): درجُ قائمة المشرف رُسم بصنف CSS فلم
 // يطابق شيئاً ممّا فوقه، **فلم يُسجَّل وفاته المسح** — والرجوعُ يرجع في التاريخ والدرجُ مفتوح (قِيس على S21 ٠٩/١٢)
 const OVERLAY = /createPortal\(|fixed inset-0|from "vaul"|role="dialog"|role="alertdialog"|className="[^"]*-scrim[\s"]/;
-const USES = /useBackLayer\(|<(Modal|Sheet|Drawer|MediaViewer|SheetModalT2)[\s>]/;
+const USES = /use(?:BackLayer|Overlay)\(|<(Modal|Sheet|Drawer|MediaViewer|SheetModalT2)[\s>]/;
 
 /** **اللبنات** — كلٌّ منها يسجّل طبقتَه بنفسه. */
 const PRIMITIVES: Record<string, string[]> = {
@@ -60,7 +60,7 @@ function walk(dir: string): string[] {
 
 test("اللبناتُ تسجّل طبقتَها بنفسها", () => {
   for (const file of PRIMITIVES[app] ?? []) {
-    assert.match(readFileSync(join(src, file), "utf8"), /useBackLayer\(/, `${app}/${file} لا يسجّل طبقتَه`);
+    assert.match(readFileSync(join(src, file), "utf8"), /use(?:BackLayer|Overlay)\(/, `${app}/${file} لا يسجّل طبقتَه`);
   }
 });
 
@@ -77,5 +77,18 @@ test("كلُّ طبقةٍ في الشجرة تُغلق بالرجوع أو مس�
   assert.deepEqual(offenders, [], "طبقةٌ لا يغلقها الرجوع — نادِ useBackLayer أو ابنِ على لبنةٍ مسجَّلة");
   for (const rel of Object.keys(exempt)) {
     assert.match(readFileSync(join(src, rel), "utf8"), OVERLAY, `استثناءٌ لملفٍّ لم يعد طبقة: ${rel}`);
+  }
+});
+
+/** **ولا ظلَّ يُغلق بيده** (بلاغُ المالك ٢٠٢٦-١٢-٢٣): `onClick={onClose}` على غلاف نافذةٍ لا يوقف النقرةَ، فيغلقه لمسُ خانةٍ في نافذةٍ فوقه.
+ *  الغلافُ يأخذ مستمعَيه من `useOverlay` وحدَه. */
+test("لا نافذةَ في اللوحة تُغلق بنقرٍ مكتوبٍ بيد", { skip: app !== "admin-panel" }, () => {
+  const shade = /<div[^>]*className=(?:"[^"]*(?:fixed inset-0|ad-modal|ad-drawer|ad-sheet-wrap|ad-mv)["\s]|\{[^}]*ad-drawer)[^>]*onClick=/;
+  const offenders = walk(src)
+    .map((path) => relative(src, path).split("\\").join("/"))
+    .filter((rel) => shade.test(readFileSync(join(src, rel), "utf8")));
+  assert.deepEqual(offenders, [], "ظلٌّ بـonClick مكتوبٍ بيد — استعمل useOverlay");
+  for (const file of ["components/ui/Modal.tsx", "components/ui/Sheet.tsx", "components/ui/Drawer.tsx", "components/ui/MediaViewer.tsx", "components/profile/ProfileShell.tsx"]) {
+    assert.match(readFileSync(join(src, file), "utf8"), /\{\.\.\.(?:shade|\(page \? \{\} : shade\))\}/, `${file} لا يضع مستمعَي useOverlay على ظلِّه`);
   }
 });

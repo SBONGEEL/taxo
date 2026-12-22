@@ -104,7 +104,7 @@ import { FormErrors, useFormError } from "@/lib/form-errors";
 import { currencyDecimals, currencyLabel, currencyOf, moment, money } from "@/lib/format";
 import { ROUNDING_MODE_LABEL } from "@/lib/labels";
 import { useSession } from "@/lib/session";
-import { digits, cn } from "@/lib/utils"; import { useBackLayer } from "@/lib/back-layers";
+import { digits, cn } from "@/lib/utils"; import { useOverlay } from "@/components/ui/useOverlay";
 
 const FLAG_LABEL: Record<FeatureKey, { title: string; hint: string }> = {
   cliq_enabled: {
@@ -2739,17 +2739,16 @@ function GuardModal({
   onClose: () => void;
   onConfirm: (reason: string) => void;
 }) {
-  useBackLayer(true, onClose);
+  const shade = useOverlay(true, onClose);
   const [reason, setReason] = useState("");
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-dim px-20"
-      onClick={onClose}
+      {...shade}
     >
       <div
         className="w-modal max-w-full rounded-20 border border-danger bg-surface p-24"
-        onClick={(event) => event.stopPropagation()}
       >
         <h2 className="mb-4 text-16 font-bold text-danger">
           إطفاء «{FLAG_LABEL[flagKey].title}» — للطوارئ فقط

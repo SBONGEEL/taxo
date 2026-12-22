@@ -4,8 +4,8 @@
  * الخصم يحتاج الحوارَ نفسه، ونسخُه ملفَّين يجعل حوارين يفترقان في أول تعديلٍ
  * على الظل أو نصف القطر — وذاك أثرٌ يراه المستخدم ولا يراه المُصرِّف.
  *
- * والنقرُ على الخارج يُغلق، والنقرُ في الداخل لا يصعد (`stopPropagation`) —
- * بغيره يغلق كلُّ نقرٍ على حقلٍ الحوارَ كلَّه.
+ * والنقرُ على الخارج يُغلقه وحدَه، والنقرُ في الداخل لا يخرج منه (`useOverlay`) —
+ * بغيره يغلق كلُّ نقرٍ على حقلٍ الحوارَ، أو الصفحةَ تحته.
  *
  * **ويُرسم في جذر الصفحة لا مكانَه** (تطبيقُ المشرف ٠٧/١٢، قِيس بلقطة): حوارٌ داخل درج الكبتن — وللدرج `transform` — كان `fixed`
  * نسبةً إلى الدرج لا الشاشة، فيظهر الظلُّ ويغيب الحوارُ تحت الطيّ. والأحداثُ تبقى في شجرة React كما كانت.
@@ -13,7 +13,7 @@
 
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useBackLayer } from "@/lib/back-layers";
+import { useOverlay } from "@/components/ui/useOverlay";
 
 export function Modal({
   title,
@@ -28,15 +28,14 @@ export function Modal({
    *  والهاتفُ ورقةٌ بعرضه كما كان. وغيابُه يبقي كلَّ حوارٍ قائمٍ كما هو بايتاً. */
   wide?: boolean;
 }) {
-  useBackLayer(true, onClose);
+  const shade = useOverlay(true, onClose);
   return createPortal(
-    <div className="ad-modal" onClick={onClose}>
+    <div className="ad-modal" {...shade}>
       <div
         className={wide ? "ad-modal-box wide" : "ad-modal-box"}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        onClick={(event) => event.stopPropagation()}
       >
         <h2 className="ad-modal-title">{title}</h2>
         {children}

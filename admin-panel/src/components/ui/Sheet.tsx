@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/taxo2";
-import { useBackLayer } from "@/lib/back-layers";
+import { useOverlay } from "@/components/ui/useOverlay";
 
 const NARROW = "(max-width: 639px)";
 
@@ -21,19 +21,17 @@ export function useNarrow(): boolean {
 }
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  useBackLayer(true, onClose);
+  const shade = useOverlay(true, onClose);
   const box = useRef<HTMLDivElement | null>(null);
+  // **التركيزُ مرّةً عند الفتح لا مع كلِّ رسم** (٢٣/١٢): كان يُعاد كلّما تغيّر `onClose` — والأبُ يكتبها دالّةً جديدةً كلَّ رسم — فتقفز الكتابةُ
+  // من الخانة إلى زرِّ الإغلاق وتُطوى لوحةُ المفاتيح
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
     box.current?.querySelector<HTMLElement>("button, [href], input, select")?.focus();
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
   return (
-    <div className="ad-sheet-wrap">
-      <div className="ad-sheet-scrim" onClick={onClose} aria-hidden="true" />
+    <div className="ad-sheet-wrap" {...shade}>
+      {/* الظلُّ رسمٌ لا هدف — والنقرةُ لغلافه (`useOverlay`) */}
+      <div className="ad-sheet-scrim" aria-hidden="true" />
       <div ref={box} className="ad-sheet safe-bottom" role="dialog" aria-modal="true" aria-label={title}>
         <div className="ad-sheet-head">
           <span className="ad-sheet-title">{title}</span>

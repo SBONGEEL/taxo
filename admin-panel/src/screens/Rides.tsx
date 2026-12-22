@@ -72,7 +72,7 @@ import {
 } from "@/lib/labels";
 import { digits, cn } from "@/lib/utils";
 import { Icon } from "@/taxo2";
-import { useBackLayer } from "@/lib/back-layers";
+import { useOverlay } from "@/components/ui/useOverlay";
 
 // **الأسماءُ والنغماتُ من `lib/labels.ts`** — بيتٌ واحدٌ منذ 2026-09-02:
 // كُتبت هنا وفي المدفوعات والاشتراكات، **وافترقت فعلاً** («كوبون» مقابل
@@ -293,7 +293,7 @@ function RideModal({
   rideId: string;
   onClose: () => void;
 }) {
-  useBackLayer(true, onClose);
+  const shade = useOverlay(true, onClose);
   const [ride, setRide] = useState<AdminRideDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   // **A29 — تبويبُ المحادثة لمن يملك `trip_chats.read` وحدَه** (§٦٦-ب/١٠)، ولا يُطلب إلا حين يُختار: كلُّ فتحٍ سطرٌ في التدقيق
@@ -312,13 +312,12 @@ function RideModal({
   }, [rideId]);
 
   return (
-    <div className="ad-modal" onClick={onClose}>
+    <div className="ad-modal" {...shade}>
       <div
         className="ad-modal-box ad-sheet"
         role="dialog"
         aria-modal="true"
         aria-label={`الرحلة ${shortId(rideId)}`}
-        onClick={(event) => event.stopPropagation()}
       >
         <div className="ad-sheet-head">
           <div className="ad-sheet-titles">

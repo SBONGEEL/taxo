@@ -48,7 +48,7 @@ import { FormErrors, useFormError } from "@/lib/form-errors";
 import { moment } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { digits } from "@/lib/utils";
-import { useBackLayer } from "@/lib/back-layers";
+import { useOverlay } from "@/components/ui/useOverlay";
 
 const APP_LABEL: Record<ClientApp, string> = {
   rider: "تطبيق الراكب",
@@ -125,7 +125,7 @@ export function ReleasesScreen() {
   const [editing, setEditing] = useState<AppRelease | null>(null);
   const [removing, setRemoving] = useState<AppRelease | null>(null);
   const [confirming, setConfirming] = useState(false);
-  useBackLayer(confirming, () => setConfirming(false));
+  const shade = useOverlay(confirming, () => setConfirming(false));
   const [typed, setTyped] = useState("");
   const [typedCountries, setTypedCountries] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -601,11 +601,10 @@ export function ReleasesScreen() {
         {confirming ? (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-dim p-24"
-            onClick={() => setConfirming(false)}
+            {...shade}
           >
             <div
               className="w-full max-w-modal rounded-22 border border-line bg-surface p-22"
-              onClick={(event) => event.stopPropagation()}
             >
               <h2 className="text-16 font-bold text-ink">
                 تأكيدُ حدٍّ يوقف المستخدمين
