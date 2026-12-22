@@ -24,7 +24,7 @@
  */
 
 import { Maximize2, X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react"; import { tr } from "@/lib/i18n";
+import { useState, type ReactNode } from "react"; import { tr } from "@/lib/i18n";
 
 import { useBackLayer } from "@/lib/back-layers";
 
@@ -44,23 +44,10 @@ interface Props {
 export function useMapExpand() {
   const [open, setOpen] = useState(false);
 
-  // **وزرُّ أندرويد يغلقها من مكدَّس الطبقات** (SPEC §٩٣-ب): مدخلُ التاريخ أدناه بلا `idx` فكان الزرُّ يقرؤه صفراً ويخرج من
-  // التطبيق — والمدخلُ باقٍ لزرِّ المتصفّح، وإغلاقُ الطبقة يرجع عنه في التنظيف
+  // **مكدَّسُ الطبقات وحدَه يحمل الخريطةَ المفتوحة** (SPEC §٩٣-ب) — **وكان معه مدخلٌ ثانٍ بيده** (`pushState({map:true})` و`history.back()`
+  // في التنظيف): رجوعٌ لا يعرفه المكدَّس، فإن فُكِّكت البطاقةُ وطبقةٌ جديدةٌ تُفتح (زرُّ عملٍ في الخريطة المفتوحة) أغلقها. **عطبُ ٢٢/١٢
+  // المقيس في الراكب** (أمرُ المالك: «إلى أين؟ اطلب رحلة» يخرج ويعود)، والنسختان واحدة ⇐ مدخلٌ واحدٌ لا اثنان.
   useBackLayer(open, () => setOpen(false));
-
-  // **زرُّ الجهاز الخلفيُّ يغلقها قبل أن يغادر الشاشة** — ومن ضغطه وهو يرى
-  // خريطةً يقصد إغلاقَها لا الخروجَ من التطبيق
-  useEffect(() => {
-    if (!open) return;
-    window.history.pushState({ map: true }, "");
-    const back = () => setOpen(false);
-    window.addEventListener("popstate", back);
-    return () => {
-      window.removeEventListener("popstate", back);
-      // **ولا يبقى مدخلٌ ميتٌ في التاريخ** إن أُغلقت بالزرّ
-      if (window.history.state?.map) window.history.back();
-    };
-  }, [open]);
 
   return { open, setOpen };
 }

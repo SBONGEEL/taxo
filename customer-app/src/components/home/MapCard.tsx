@@ -28,7 +28,7 @@
  */
 
 import { Maximize2, X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react"; import { tr } from "@/lib/i18n";
+import { useState, type ReactNode } from "react"; import { tr } from "@/lib/i18n";
 
 import { useBackLayer } from "@/lib/back-layers";
 
@@ -49,23 +49,12 @@ interface Props {
 export function useExpandable(): [boolean, (open: boolean) => void] {
   const [open, setOpen] = useState(false);
 
-  // **وزرُّ أندرويد يغلقها من مكدَّس الطبقات** (SPEC §٩٣-ب): مدخلُ التاريخ أدناه بلا `idx` فكان الزرُّ يقرؤه صفراً ويخرج من
-  // التطبيق — والمدخلُ باقٍ لزرِّ المتصفّح، وإغلاقُ الطبقة يرجع عنه في التنظيف
+  // **مكدَّسُ الطبقات وحدَه يحمل الخريطةَ المفتوحة** (SPEC §٩٣-ب): مدخلُها في التاريخ، وزرُّ الجهاز والمتصفّح والإيماءة تغلقها، وإغلاقُها
+  // باليد يُزيل مدخلَها برجوعٍ يُبلع. **وكان معه مدخلٌ ثانٍ بيده** (`pushState({map:true})` و`history.back()` في التنظيف) — **وهو عطبُ
+  // ٢٢/١٢ المقيس** (أمرُ المالك): «إلى أين؟ اطلب رحلة» في الخريطة المفتوحة ينقل إلى «اختر الوجهة»، فتُفكَّك البطاقةُ ويرجع تنظيفُها
+  // رجوعاً **لا يعرفه المكدَّس**، فيسمعه رجوعاً من الراكب ويغلق طبقةَ «اختر الوجهة» التي فُتحت للتوّ ⇐ **يخرج ويعود إلى الرئيسيّة**.
+  // ومدخلُ المكدَّس يعرف رجوعَه (`ownBacks`) ويؤجّل الطبقةَ الجديدة حتى يصل (`waiting`) — **فمدخلٌ واحدٌ لا اثنان**.
   useBackLayer(open, () => setOpen(false));
-
-  // **زرُّ الجهاز الخلفيُّ يغلقها قبل أن يغادر الشاشة** — ومن ضغطه وهو يرى
-  // خريطةً يقصد إغلاقَها لا الخروجَ من التطبيق
-  useEffect(() => {
-    if (!open) return;
-    window.history.pushState({ map: true }, "");
-    const back = () => setOpen(false);
-    window.addEventListener("popstate", back);
-    return () => {
-      window.removeEventListener("popstate", back);
-      // **ولا يبقى مدخلٌ ميتٌ في التاريخ** إن أُغلقت بالزرّ
-      if (window.history.state?.map) window.history.back();
-    };
-  }, [open]);
 
   return [open, setOpen];
 }
