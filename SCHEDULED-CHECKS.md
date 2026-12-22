@@ -61,19 +61,9 @@ Payments follow-up (owner's orders 2026-11-14): open Gmail u/4 (aldeeb7767@gmail
 FastSpring / Polar follow-up: open Gmail u/4 (aldeeb7767@gmail.com) in Chrome and search inbox+spam for new messages after 2026-11-14 from fastspring.com and polar.sh. Context: Polar (Won) replied for real on 2026-11-13 and we answered «a Jordanian JOD bank account in my name»; org `taxo` exists at Polar with one private product (TAXO Driver monthly, 84.63 USD); the API token, Account Review (identity) and Stripe Connect payout are the owner's to do. If a real (non-automated) reply arrived: send the owner a short Arabic summary of exactly what they said/asked. Don't answer anything yourself about location, company, identity, documents, bank or call scheduling — tell the owner. Don't open accounts, don't sign, never type passwords, never pay, no VPN. Owner name spelling: «Mohammad Alsaidat». Write a line in HANDOFF.md (WSL ~/prj/TAXO) and commit by explicit path. If nothing new, no message.
 ```
 
-## 7. D-U-N-S — `47 9,17 * * *`
+## 7. D-U-N-S — **موقوفٌ بقرار المالك ٢٠٢٦-١٢-٢٢ — لا يُعاد إنشاؤه**
 
-**ما يفعله:** متابعةُ D&B/D-U-N-S: ردُّ Maaz/Ahmed ورقمُ المرجع؛ متابعةٌ بنصّ المالك عند موعدها.
-
-```text
-D-U-N-S follow-up (top priority, owner's order 2026-11-09). In my Chrome tab group, open https://mail.google.com/mail/?authuser=aldeeb7767@gmail.com and search: dnbsame OR "dun & bradstreet" OR dnb.com OR D-U-N-S.
-- Any reply from D&B: answer it truthfully in English as TAXO's representative on behalf of «Al-Deqqa Al-Akeeda for Importing Artificial Marble and Solid Surfaces LLC», with Khalifa Faraj Khalifa Albarrani as the company contact. Take the data from C:\Users\loly3\.taxo-secrets\company-duns\SUMMARY.md and the documents in the same folder. Never write the phone number in chat or in a tool's text; say «the contact phone in the form». Never pay for anything.
-- If they give a reference number, save it in SUMMARY.md and tell the owner in one line.
-- If they ask for something that isn't in the documents (a full street address, a signature, identity): one message to the owner saying exactly what's missing.
-- No reply after 2 days from the last email (last: our follow-up 2026-11-15 10:14 AM to AhmedM@dnbsame.com): send a short polite follow-up in the same thread.
-- When the D-U-N-S number is issued: save it, write C:\Users\loly3\OneDrive\Desktop\PLAY-ORG-ACCOUNT-STEPS.md (next steps: a new organization Play account, then transferring the apps; nothing done before the owner approves), tell the owner the number at once, and delete this cron.
-Write a line in HANDOFF.md (WSL ~/prj/TAXO) and commit by explicit path if anything happened. Otherwise write only «D-U-N-S: لا جديد».
-```
+الموضوعُ كلُّه متوقّف: لا متابعةَ ولا تواصلَ ولا تذكير. (التفصيلُ في ذاكرة الوكيل لا هنا — المستودعُ عامّ.)
 
 ## 8. مختبِرو الكبتن — **منتهٍ ٢٠٢٦-١٢-٢١ — لا يُعاد إنشاؤه**
 
