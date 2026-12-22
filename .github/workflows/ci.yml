@@ -413,6 +413,27 @@ jobs:
       - run: npm run test:unit --if-present
         working-directory: ${{ matrix.app }}
 
+  # **الموقعُ يُبنى ويُخدَم كما في الإنتاج** (أمرُ المالك ٢٠٢٦-١٢-٢٢): `site` لم يكن يُبنى إلا على الخادم وسطَ الرفع، وإعدادُ نجينكس لا يقرؤه
+  # أحدٌ قبله — فخطأٌ في سطرٍ منه يُسقط الموقعَ كلَّه. صورةُ الإنتاج نفسُها على الناتج نفسِه، بلا خلفيّةٍ ولا إنتاج.
+  site:
+    name: الموقعُ كما يُخدَم
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+        env:
+          VITE_API_BASE_URL: https://api.tajora.ly
+      - run: bash scripts/tests/landing-serves.test.sh
+
   # **نسبةُ الخريطة لا تنفتح وحدَها** (أمرُ المالك ٢٠٢٦-١١-١٨ السابع، المهمّة ١-٥) — متصفّحٌ بـMapLibre الذي يُشحن والحارسِ نفسِه،
   # خمسُ شاشاتٍ نهاراً وليلاً، ومقيسٌ في الاتجاهين (خريطةٌ بلا حارسٍ يجب أن تُرى مفتوحة)
   attribution:
