@@ -1023,6 +1023,28 @@ export interface RideSharingSetting {
 }
 
 /** مجاميعُ سوقٍ واحد — **من الخلفية**: جمعُ صفحةٍ مقصوصةٍ هنا يكذب بعنوانه. */
+/** **«الدعوات»** (أمرُ المالك ٢٠٢٦-١٢-٢٢) — `GET /admin/referrals/captains`. */
+export interface CaptainInviteRow {
+  rank: number;
+  driver_id: string;
+  name: string;
+  code: string | null;
+  city: string | null;
+  city_id: string | null;
+  /** فتحوا الرابط (فتحاتُ `/i/<الرمز>`) */
+  opens: number;
+  registered: number;
+  first_ride: number;
+  points: number;
+}
+
+export interface CaptainInvitesBoard {
+  country_code: string;
+  period: "month" | "all";
+  totals: { opens: number; registered: number; first_ride: number; points: number; captains: number };
+  rows: CaptainInviteRow[];
+}
+
 export interface ReferralSummary {
   country_code: CountryCode;
   total_rewarded: string;

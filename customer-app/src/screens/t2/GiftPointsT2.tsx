@@ -20,6 +20,7 @@ import {
   listMyGifts,
   redeemGift,
 } from "@/api/endpoints";
+import { useNavigate } from "react-router-dom";
 import type { GiftCardCode, GiftHistoryRow, GiftItem, GiftOrderRow, GiftRole, GiftStanding, GiftStore } from "@/api/types";
 import { countOf, POINTS } from "@/lib/arabic-count";
 import { useGoBack } from "@/lib/back";
@@ -667,6 +668,7 @@ const KIND: Record<string, string> = {
 };
 
 function PointsTab({ standing, history, focus, onStore }: { standing: GiftStanding; history: GiftHistoryRow[] | null; focus: number; onStore: () => void }) {
+  const navigate = useNavigate();
   const log = useRef<HTMLElement>(null);
   useEffect(() => {
     if (focus) log.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -711,19 +713,17 @@ function PointsTab({ standing, history, focus, onStore }: { standing: GiftStandi
           <span className="sp-hint">{tr("تبقى كما هي: تُحوَّل رصيداً لاشتراكك من صفحة الالتزام")}</span>
         </div>
       ) : null}
+      {/* **قائمةُ الأصدقاء في «ادعُ صديقك» وحدَها** (قرارُ المالك ٢٢/١٢: مدخلٌ واحدٌ للدعوة) — هنا رابطٌ إليها لا قائمةٌ ثانية */}
       <div className="sp-card">
-        <span className="sp-label">{tr("أصدقائي")}</span>
-        {standing.friends.length === 0 ? <span className="sp-hint">{tr("لم يقبل أحدٌ دعوتك بعد")}</span> : null}
-        <ul className="gp-list">
-          {standing.friends.map((friend, index) => (
-            <li key={index} className="gp-row">
-              <span>{friend.name}</span>
-              <span className={friend.state === "rewarded" ? "gp-chip ok" : "gp-chip"}>
-                {friend.state === "rewarded" ? tr("كسبتَ نقاطه") : tr("ينتظر أوّلَ رحلة")}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <span className="sp-label">{tr("ادعُ صديقك")}</span>
+        <span className="sp-hint">
+          {standing.friends.length === 0
+            ? tr("لم يقبل أحدٌ دعوتك بعد")
+            : tr("دعوتَ {0} — شوفهم وحالَهم", { 0: digits(String(standing.friends.length)) })}
+        </span>
+        <button type="button" className="t2-btn" onClick={() => navigate("/account/referrals")}>
+          {tr("افتح صفحة الدعوة")}
+        </button>
       </div>
       <section className="sp-card gp-log" ref={log} aria-label={tr("سجلّ النقاط")}>
         <span className="sp-label">{tr("سجلّ النقاط")}</span>

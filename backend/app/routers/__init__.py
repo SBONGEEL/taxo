@@ -22,6 +22,7 @@ from app.routers import (
     admin_subscription_bulk,
     admin_captain_map,
     admin_demand_stats,
+    captain_invites,
     catalog,
     admin_campaigns,
     admin_countries,
@@ -177,6 +178,9 @@ api_router.include_router(pickup_spots.router)
 api_router.include_router(airports.router)
 api_router.include_router(missions.router)
 api_router.include_router(referrals.router)
+# «ادعُ زبائنك» (أمرُ المالك ٢٢/١٢): رابطُ الكابتن وملصقُه، وفتحاتُ رابط الدعوة من نجينكس
+api_router.include_router(captain_invites.router)
+api_router.include_router(captain_invites.public)
 api_router.include_router(rides.router)
 # **محادثةُ الرحلة ومكالمتُها** (SPEC §٦٦) — موجّهٌ لكلِّ بابٍ في ملفِّه: الطرفان، واللوحة
 api_router.include_router(trip_chat.router)

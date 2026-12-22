@@ -11,9 +11,12 @@
 
 from __future__ import annotations
 
+import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 from sqlalchemy import func, or_, select
 
 from app.core.deps import GrowthManager, DbSession, StaffUser
@@ -27,7 +30,8 @@ from app.schemas.referral import (
     ReferralSettingsIn,
     ReferralSettingsOut,
 )
-from app.services import admin_search, audit, referrals as referrals_service, test_accounts
+from app.services import admin_search, audit, captain_invites, invite_sticker, referrals as referrals_service, test_accounts
+from app.services.gift_points import month_window
 from app.services.pricing import as_money
 
 router = APIRouter(prefix="/admin/referrals", tags=["admin"])
@@ -286,3 +290,89 @@ async def update_settings(
     )
     await session.commit()
     return _settings_out(country_code, row)
+
+
+# ------------------------------------------------ «الدعوات» — دعوةُ الركّاب عبر الكباتن (أمرُ المالك ٢٢/١٢، البندان ٢ و٣)
+
+
+async def _since(session, country_code: CountryCode, period: str) -> datetime | None:
+    if period == "all":
+        return None
+    start, _end = await month_window(session, country_code, datetime.now(UTC))
+    return start
+
+
+@router.get("/captains")
+async def captains_leaderboard(
+    _staff: StaffUser,
+    session: DbSession,
+    country_code: CountryCode,
+    city_id: uuid.UUID | None = None,
+    period: Literal["month", "all"] = "month",
+    include_test: bool = False,
+) -> dict:
+    """**لكلِّ كابتنٍ دعا ركّاباً**: فتحوا الرابط · سجّلوا · كمّلوا أوّل مشوارٍ مدفوع · النقاط — **مرتَّبين والمجموعُ في القاعدة** (القسم 14).
+    و`include_test` للتحقّق بحسابات التجربة وحدَه؛ **والافتراضيُّ بلا تجربة**."""
+    rows = await captain_invites.leaderboard(
+        session, country_code, city_id=city_id, since=await _since(session, country_code, period), include_test=include_test
+    )
+    return {
+        "country_code": country_code.value,
+        "period": period,
+        "totals": {
+            "opens": sum(row.opens for row in rows),
+            "registered": sum(row.registered for row in rows),
+            "first_ride": sum(row.first_ride for row in rows),
+            "points": sum(row.points for row in rows),
+            "captains": len(rows),
+        },
+        "rows": [
+            {
+                "rank": row.rank,
+                "driver_id": str(row.driver_id),
+                "name": row.name,
+                "code": row.code,
+                "city": row.city,
+                "city_id": str(row.city_id) if row.city_id else None,
+                "opens": row.opens,
+                "registered": row.registered,
+                "first_ride": row.first_ride,
+                "points": row.points,
+            }
+            for row in rows
+        ],
+    }
+
+
+@router.get("/captains/stickers.pdf")
+async def captains_stickers(
+    staff: StaffUser,
+    session: DbSession,
+    country_code: CountryCode,
+    city_id: uuid.UUID | None = None,
+    driver_id: uuid.UUID | None = None,
+    theme: Literal["light", "dark"] = "light",
+    include_test: bool = False,
+) -> Response:
+    """**ملصقاتُ الكباتن المعتمدين دفعةً واحدة** — صفحةٌ لكلِّ كابتن، أو كابتنٌ واحدٌ بـ`driver_id`. ويُسجَّل التنزيلُ في التدقيق بلا الأسماء."""
+    captains = await captain_invites.sticker_captains(
+        session, country_code, city_id=city_id, driver_id=driver_id, include_test=include_test
+    )
+    if not captains:
+        raise InvalidInput("لا كباتنَ معتمدين بهذا الاختيار")
+    body = invite_sticker.stickers_pdf(
+        [invite_sticker.StickerCaptain(name=name, code=code, city=city) for name, code, city in captains], theme=theme
+    )
+    await audit.record(
+        session,
+        actor=staff,
+        action=AuditAction.READ,
+        entity_type="captain_stickers",
+        details={"country": country_code.value, "count": len(captains), "city_id": str(city_id) if city_id else None},
+    )
+    await session.commit()
+    return Response(
+        body,
+        media_type=invite_sticker.PDF_MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="taxo-stickers-{country_code.value}.pdf"', "Cache-Control": "no-store"},
+    )

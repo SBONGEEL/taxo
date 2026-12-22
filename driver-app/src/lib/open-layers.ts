@@ -17,7 +17,7 @@ import { arabicOnlyExpression } from "@/lib/arabic-name";
 import { addPinImages } from "@/lib/map-pin-icons";
 import { useFeature } from "@/lib/config";
 import { useSession } from "@/lib/session";
-import { hasLayer } from "@/lib/map-guard";
+import { hasLayer, mapAlive } from "@/lib/map-guard";
 
 export const OPEN_PLACES_FLAG = "map_open_places";
 export const TRAFFIC_FLAG = "map_live_traffic";
@@ -149,7 +149,8 @@ export function drawOpenPlaces(instance: MapboxMap, host: HTMLElement, on: boole
     "text-optional": true,
   });
   void addPinImages(instance as never, OPEN_CATEGORIES, colors.pin, colors.halo, colors.halo, OPEN_PREFIX).then(() => {
-    if (!instance.getSource(SOURCE) || hasLayer(instance, PLACES)) return;
+    // **الخريطةُ قد تُزال أثناء رسم الصور** (عطلُ ٢٢/١٢: `getSource` على خريطةٍ أُزيلت — رفضُ وعدٍ بلا ماسك)
+    if (!mapAlive(instance) || !instance.getSource(SOURCE) || hasLayer(instance, PLACES)) return;
     instance.addLayer(
       {
         id: PLACES,
@@ -270,7 +271,7 @@ export function drawReports(instance: MapboxMap, host: HTMLElement, reports: Roa
   const colors = tokens(host);
   instance.addSource(REPORTS_SOURCE, { type: "geojson", data });
   void addPinImages(instance as never, ["works", "closed", "accident", "jam"], colors.accent, colors.halo, colors.halo, OPEN_PREFIX).then(() => {
-    if (!instance.getSource(REPORTS_SOURCE) || hasLayer(instance, REPORTS)) return;
+    if (!mapAlive(instance) || !instance.getSource(REPORTS_SOURCE) || hasLayer(instance, REPORTS)) return;
     const font = (hasLayer(instance, "poi-label") && instance.getLayoutProperty("poi-label", "text-font")) as string[] | undefined;
     instance.addLayer(
       {

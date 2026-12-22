@@ -233,13 +233,21 @@ const apkTool = readFileSync(join(ROOT, "tools", "apk-manifest.mjs"), "utf8");
     else if (want && href !== want) {
       bad.push(`download.html: رابطُ «${key}» المخبوز ${href ?? "—"} والملفُّ المنشور ${want} — **من أطفأ JavaScript يصل إلى ٤٠٤**`);
     }
+    // **ومخبوزُ الخانة إدراجُ الخادم لملفِّها هي وحدَه** (أمرُ المالك ٢٠٢٦-١٢-٢٢): `download_facts.py` يكتب القيمةَ من البيان
+    // و«—» لما لم يُقرأ، ونجينكس يُدرجها (`ssi`) — **فلا رقمَ مكتوبٌ بيدٍ في الصفحة، ولا إدراجٌ لخانة تطبيقٍ آخر**.
     for (const field of fields) {
-      const slots = [...body.matchAll(new RegExp(`data-field="${field}"[^>]*>([^<]*)<`, "g"))];
+      const slots = [...body.matchAll(new RegExp(`data-field="${field}"[^>]*>([\\s\\S]*?)</(?:dd|code)>`, "g"))];
       if (slots.length !== 1) bad.push(`download.html: «${key}» فيها ${slots.length} خانةً لـ${field} — والمطلوبُ واحدة`);
+      const want = `<!--# include virtual="/downloads/facts/${key}.${field}.txt" -->`;
       for (const [, baked] of slots) {
-        if (baked.trim() !== "—") bad.push(`download.html: «${key}/${field}» مخبوزةٌ «${baked.trim()}» — **وما لم يُقرأ يُكتب «—»**`);
+        if (baked.trim() !== want) bad.push(`download.html: «${key}/${field}» مخبوزةٌ «${baked.trim()}» — **والمطلوبُ إدراجُ الخادم ${want}**`);
       }
     }
+    const tool = readFileSync(join(ROOT, "scripts", "download_facts.py"), "utf8");
+    const toolFields = (/^FIELDS = \(([^)]*)\)/m.exec(tool)?.[1].match(/"([a-z0-9_]+)"/g) ?? []).map((s) => s.replaceAll('"', ""));
+    const toolApps = (/^APPS = \(([^)]*)\)/m.exec(tool)?.[1].match(/"([a-z]+)"/g) ?? []).map((s) => s.replaceAll('"', ""));
+    if (toolFields.join() !== fields.join()) bad.push(`scripts/download_facts.py: FIELDS «${toolFields.join(" ")}» وdownload.js «${fields.join(" ")}» — **خانةٌ لا يكتبها الخادمُ تبقى «—»**`);
+    if (!toolApps.includes(key)) bad.push(`scripts/download_facts.py: لا يكتب حقائقَ «${key}»`);
     for (const [, field] of body.matchAll(/data-field="([a-z0-9_]+)"/g)) {
       if (!fields.includes(field)) bad.push(`download.html: خانةُ ${field} في «${key}» ليست في FIELDS — لا تُملأ أبداً`);
     }

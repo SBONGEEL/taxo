@@ -54,3 +54,6 @@ if bad:
     raise SystemExit(1)
 print(f"  ✓ البصمتان تطابقان البيان — إيداع {str(manifest.get('commit'))[:8]} · وسم {manifest.get('tag')}")
 PY
+
+# **ثمّ حقائقُ الصفحة من البيان نفسِه** (أمرُ المالك ٢٠٢٦-١٢-٢٢): يُدرجها نجينكس في `/download` فتقرأ معاينةُ الروابط الإصدارَ بلا تشغيل
+python3 "$(dirname "$0")/download_facts.py" "$DEST"

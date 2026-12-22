@@ -1050,11 +1050,14 @@ RESULT="$(_ssh "cd $REMOTE && \
   { [ '${PENDING:-x}' = '${TREE_HEAD:-y}' ] || docker compose $COMPOSE_FILES run --rm --no-deps -T backend alembic upgrade head >/dev/null 2>&1; } && \
   { case '$COMPOSE_FILES' in *prod-tunnel*) bash scripts/pitr/base-backup.sh setup >/dev/null 2>&1 ;; esac; } && \
   docker compose $COMPOSE_FILES up -d --build >/dev/null 2>&1 &&   { docker compose $COMPOSE_FILES restart $CONF_MOUNTED >/dev/null 2>&1 || true; } && \
+  echo \"FACTS=\$( { [ -f scripts/download_facts.py ] && python3 scripts/download_facts.py landing/downloads 2>&1; } | tail -1)\" && \
   echo \"SHA=\$(git rev-parse HEAD)\" && \
   echo \"DB=\$(docker compose $COMPOSE_FILES exec -T db psql -U taxo -d taxo -tAc 'SELECT version_num FROM alembic_version;' | tr -d '\r ')\" && \
   echo \"BAD=\$(docker compose $COMPOSE_FILES ps --format '{{.Service}} {{.State}}' | grep -v ' running' | tr '\n' ',')\"" | tr -d '\r')" \
   || die "تعذّرت الترحيلةُ أو إعادةُ الحاويات — الرجوع: git -C $REMOTE checkout ${REMOTE_SHA:-<مجهول>} والنسخةُ في $SRV على الخادم"
 
+# **حقائقُ صفحة التحميل** (أمرُ المالك ٢٠٢٦-١٢-٢٢، `scripts/download_facts.py`) — سطرٌ يُقرأ لا بوّابة: غيابُها «—» في الصفحة كما كان
+say "  حقائقُ صفحة التحميل: $(printf '%s' "$RESULT" | sed -n 's/^FACTS=//p')"
 SERVER_NOW="$(printf '%s' "$RESULT" | sed -n 's/^SHA=//p')"
 DB_HEAD="$(printf '%s' "$RESULT" | sed -n 's/^DB=//p')"
 BAD="$(printf '%s' "$RESULT" | sed -n 's/^BAD=//p' | tr -d ',')"

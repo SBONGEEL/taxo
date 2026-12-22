@@ -58,7 +58,8 @@ REGISTRY: dict[str, list[dict[str, str]]] = {
         {"key": "notifications", "label": "الإشعارات", "icon": "notifications", "to": "/notifications"},
         {"key": "subscription", "label": "الاشتراك", "icon": "card_membership", "to": "/subscription"},
         {"key": "garage", "label": "المرآب", "icon": "garage", "to": "/account/garage"},
-        {"key": "referrals", "label": "الدعوات", "icon": "group", "to": "/account/referrals"},
+        # **«ادعُ واربح»** — اسمُ صفحة الدعوة الوحيدة في تطبيق الكابتن (قرارُ المالك ٢٢/١٢)، كـ`driver-app/src/lib/nav-bar.ts`
+        {"key": "referrals", "label": "ادعُ واربح", "icon": "group", "to": "/account/referrals"},
         {"key": "support", "label": "المساعدة", "icon": "support", "to": "/support"},
     ],
     "supervisor": [

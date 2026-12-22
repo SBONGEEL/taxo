@@ -55,6 +55,9 @@ const PromoCodesScreen = lazy(() =>
 const ReferralsScreen = lazy(() =>
   import("@/screens/Incentives").then((m) => ({ default: m.ReferralsScreen })),
 );
+const CaptainInvitesScreen = lazy(() =>
+  import("@/screens/Incentives").then((m) => ({ default: m.CaptainInvitesScreen })),
+);
 const LevelsScreen = lazy(() =>
   import("@/screens/Incentives").then((m) => ({ default: m.LevelsScreen })),
 );
@@ -666,6 +669,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <ReferralsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/invites"
+                    element={
+                      <Guarded>
+                        <CaptainInvitesScreen />
                       </Guarded>
                     }
                   />

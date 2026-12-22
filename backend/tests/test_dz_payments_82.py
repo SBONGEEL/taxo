@@ -190,6 +190,32 @@ async def test_the_background_probe_notices_the_outage_and_the_return(
     assert _kinds(await _queued()) == ["gateway_down", "gateway_up"]
 
 
+async def test_a_refused_key_is_an_outage_not_a_silent_skip(
+    client: AsyncClient, session_factory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """**401 من Chargily على `GET /balance`** (أعطالُ ٢٢/١٢): الفحصُ الدوريُّ كان يتخطّاه صامتاً — فيُعدّ الآن متوقّفاً ويُشعَر المالكُ
+    مرّةً، **والدافعُ يسمع «متوقّفٌ مؤقّتاً» بلغته ولا تُفتح صفحة**، وعند عودة المفتاح إشعارُ العودة."""
+    from app.services import gateway_health
+
+    await algeria_market(session_factory)
+    chargily, _ = install_transport(monkeypatch)
+    method_id = await add_gateway_method(session_factory, "chargily")
+    rider = await rider_session(client, ALGERIAN_RIDER)
+    await _queued()
+    _down_transport(monkeypatch, chargily, mode="401")
+    async with session_factory() as session:
+        assert await gateway_health.probe_all(session) == 1
+        assert await gateway_health.probe_all(session) == 1
+    refused = await _checkout(client, rider["headers"], method_id)
+    assert refused.status_code == 503 and refused.json()["code"] == "payment_gateway_down"
+    assert chargily.created == []
+    install_transport(monkeypatch)
+    async with session_factory() as session:
+        assert await gateway_health.probe_all(session) == 0
+    # **إشعارٌ واحدٌ للتوقّف ولو تكرّر الفحص، وواحدٌ للعودة**
+    assert _kinds(await _queued()) == ["gateway_down", "gateway_up"]
+
+
 async def test_coming_back_without_paying_is_not_pending_and_pays_again_at_once(
     client: AsyncClient, session_factory, monkeypatch: pytest.MonkeyPatch
 ) -> None:

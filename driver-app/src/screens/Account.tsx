@@ -331,10 +331,11 @@ export function AccountScreen() {
             onClick={() => navigate("/account/missions")}
           />
         ) : null}
+        {/* **«ادعُ واربح» — مدخلُ الدعوة الوحيد** (قرارُ المالك ٢٢/١٢): رابطُك وQR وملصقُ السيارة ومن دعوتَهم */}
         <Row
           icon="redeem"
-          label={tr("أَحِلْ صديقك")}
-          sub={tr("رمزك ومن سجّل به")}
+          label={tr("ادعُ واربح")}
+          sub={tr("رابطك وملصق سيارتك ومن دعوتَهم")}
           onClick={() => navigate("/account/referrals")}
         />
       </div>

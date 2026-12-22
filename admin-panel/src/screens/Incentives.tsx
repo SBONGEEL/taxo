@@ -8,6 +8,7 @@
  */
 import { useState, type ReactNode } from "react";
 
+import { CaptainInvites } from "@/components/CaptainInvites";
 import { DriverGoals } from "@/components/DriverGoals";
 import { GiftPointsAdmin } from "@/components/GiftPointsAdmin";
 import { LoyaltyRules } from "@/components/LoyaltyRules";
@@ -48,6 +49,15 @@ export function ReferralsScreen() {
   return (
     <Page title="الإحالات" subtitle="«ادعُ صديقك» — المكافأةُ وشروطُها ومن دعا من">
       {(onError) => <Referrals onError={onError} />}
+    </Page>
+  );
+}
+
+/** **«الدعوات»** (أمرُ المالك ٢٠٢٦-١٢-٢٢) — الكباتنُ يدعون الركّاب: الترتيبُ والعدّاداتُ وملصقاتُ السيارات */
+export function CaptainInvitesScreen() {
+  return (
+    <Page title="الدعوات" subtitle="الكباتنُ يدعون الركّاب — من فتح الرابط ومن سجّل ومن كمّل أوّل مشوار، وملصقاتُ السيارات">
+      {(onError) => <CaptainInvites onError={onError} />}
     </Page>
   );
 }

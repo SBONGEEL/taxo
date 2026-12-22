@@ -34,6 +34,7 @@ import type { MapSuggestion, RoadReportRow } from "@/api/types";
 import type { CliqPayment, CliqSettings, FinanceHome, FinancePageSummary, FinanceWaiting } from "@/api/types";
 import type { AmbassadorRevoked, GiftRow, SubscriptionPreview } from "@/api/types";
 import type { CrossLimit, FxRate } from "@/api/types";
+import type { CaptainInvitesBoard } from "@/api/types";
 import type {
   GiftCategory, GiftCategoryIn, GiftOrder, GiftPointsAlert, GiftPointsReport, GiftPointsSettings, GiftPointsSettingsHistory, GiftPointsSettingsIn, GiftProduct, GiftProductIn,
   GiftProductImage, CosmeticGift, CosmeticGiftAudience, CosmeticGiftIn, CosmeticGiftList, CosmeticGiftPreview,
@@ -994,6 +995,38 @@ export const listReferrals = (
   api.get<AdminReferralRow[]>("/admin/referrals", {
     query: { country_code: country, rewarded, q },
   });
+
+/** **«الدعوات» — ترتيبُ الكباتن دعوةً للركّاب** (أمرُ المالك ٢٠٢٦-١٢-٢٢ البند ٣). المجموعُ في القاعدة، وبلا حسابات التجربة افتراضاً. */
+export const getCaptainInvites = (
+  country: CountryCode,
+  options: { cityId?: string | null; period?: "month" | "all"; includeTest?: boolean } = {},
+) =>
+  api.get<CaptainInvitesBoard>("/admin/referrals/captains", {
+    query: {
+      country_code: country,
+      city_id: options.cityId ?? undefined,
+      period: options.period ?? "month",
+      include_test: options.includeTest ? true : undefined,
+    },
+  });
+
+/** **ملصقاتُ الكباتن المعتمدين PDF** — صفحةٌ لكلِّ كابتن، أو كابتنٌ واحدٌ بـ`driverId` (البند ٢). */
+export async function captainStickersPdf(
+  country: CountryCode,
+  options: { cityId?: string | null; driverId?: string | null; theme?: "light" | "dark" } = {},
+): Promise<Blob> {
+  const query = new URLSearchParams({ country_code: country, theme: options.theme ?? "light" });
+  if (options.cityId) query.set("city_id", options.cityId);
+  if (options.driverId) query.set("driver_id", options.driverId);
+  const answer = await fetch(`${API_URL}/admin/referrals/captains/stickers.pdf?${query.toString()}`, {
+    headers: { Authorization: `Bearer ${tokens.access() ?? ""}` },
+  });
+  if (!answer.ok) {
+    const body = (await answer.json().catch(() => null)) as { detail?: unknown } | null;
+    throw new Error(typeof body?.detail === "string" ? body.detail : "تعذّر تنزيل الملصقات");
+  }
+  return answer.blob();
+}
 
 // ------------------------------------------------------------ العقود
 
