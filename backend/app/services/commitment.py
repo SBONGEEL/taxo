@@ -587,7 +587,12 @@ async def award_discounted_ride(session: AsyncSession, ride: Ride, points_per_ri
     rule = await get_rule(session, ride.country_code)
     if not rule.is_enabled:
         return
-    from app.services import stats
+    from app.services import gift_points, stats
+
+    # **والمشوارُ الأقصرُ من أقلِّ مسافةٍ تُحسب لا يعطي أيَّ نقاط** (أمرُ المالك ٢٢/١٢) — الحدُّ إعدادُ النقاط نفسُه
+    km = ride.actual_distance_km if ride.actual_distance_km is not None else ride.distance_km
+    if km is None or km < (await gift_points.settings_for(session, ride.country_code)).min_ride_km:
+        return
 
     await award(
         session,

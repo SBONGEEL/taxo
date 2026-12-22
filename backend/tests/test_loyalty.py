@@ -15,6 +15,7 @@ from sqlalchemy import select
 
 from app.models.enums import FeatureKey
 from app.models.loyalty import LoyaltyEarning
+from app.models.ride import Ride
 from app.services import loyalty
 from tests.helpers import (
     NEAR_PICKUP,
@@ -60,6 +61,22 @@ async def test_off_earns_nothing_and_on_earns_once(client: AsyncClient, jordan_s
     assert await _sweep(session_factory) == 0
     mine = (await client.get("/loyalty/me", headers=rider["headers"])).json()
     assert mine["points"] == 10 and mine["tier"] == "bronze" and mine["to_next"] == 10
+
+
+async def test_a_ride_under_the_minimum_distance_earns_nothing_here_either(
+    client: AsyncClient, jordan_settings: None, session_factory, admin_headers: dict
+) -> None:
+    """**أقلُّ مسافةٍ تُحسب واحدةٌ للنقاط كلِّها** (أمرُ المالك ٢٢/١٢، البند ٢) — «نقاطي» لا تُبقي البابَ الذي سُدّ في «نقاط الهدايا»."""
+    await _rule(client, admin_headers)
+    await enable_features(session_factory, FeatureKey.LOYALTY_ENABLED.value, FeatureKey.WALLET_ENABLED.value)
+    _rider, done = await _rides(client, session_factory, 2)
+    async with session_factory() as session:
+        (await session.get(Ride, uuid.UUID(done[0]["id"]))).actual_distance_km = Decimal("0.99")
+        (await session.get(Ride, uuid.UUID(done[1]["id"]))).actual_distance_km = Decimal("1.00")
+        await session.commit()
+    assert await _sweep(session_factory) == 1
+    async with session_factory() as session:
+        assert (await session.scalars(select(LoyaltyEarning.ride_id))).all() == [uuid.UUID(done[1]["id"])]
 
 
 async def test_tier_bonus_and_expiry(client: AsyncClient, jordan_settings: None, session_factory, admin_headers: dict) -> None:

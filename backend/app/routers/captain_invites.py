@@ -42,6 +42,8 @@ async def my_invite(driver: CurrentDriver, session: DbSession) -> dict:
         "points_enabled": await gift_points.enabled(session, user.country_code),
         "referral_points": int(setting.referral_points),
         "monthly_referral_cap": int(setting.monthly_referral_cap),
+        # **أقلُّ مسافةٍ تُحسب** (٢٢/١٢) — يُقال للكابتن قبل أن يدعو، لا بعد مشوارٍ قصيرٍ لم يُحسب
+        "min_ride_km": f"{setting.min_ride_km.normalize():f}",
         # **من دعاهم وحالُهم** (قرارُ المالك ٢٢/١٢: «ادعُ واربح») — الاسمُ الأوّلُ وحدَه
         "friends": [{"name": f.name, "state": f.state, "points": f.points} for f in stats.friends],
     }

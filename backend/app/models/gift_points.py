@@ -82,8 +82,8 @@ class GiftPointsSetting(UUIDMixin, TimestampMixin, Base):
     hold_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("7"))
     daily_points_cap: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("400"))
     same_pair_daily_cap: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("2"))
-    #: **فحصُ المسافة**: رحلةٌ أقصرُ من هذا لا تكسب
-    min_ride_km: Mapped[Decimal] = mapped_column(Numeric(6, 2), nullable=False, server_default=text("0.5"))
+    #: **فحصُ المسافة**: رحلةٌ أقصرُ من هذا لا تعطي أيَّ نقاط — لا رحلةٍ ولا ترحيبٍ ولا دعوة (`gift_points.long_enough`، ٢٢/١٢)
+    min_ride_km: Mapped[Decimal] = mapped_column(Numeric(6, 2), nullable=False, server_default=text("1"))
     monthly_referral_cap: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("10"))
     #: **حدُّ بطاقات TAXO لكلِّ مستخدمٍ في الشهر** — بطاقةٌ واحدةٌ افتراضاً، ويُعدَّل من اللوحة (قرارُ المالك ١٦/١٢)
     monthly_card_cap: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))

@@ -26,6 +26,7 @@ from app.models.gift_points import GiftCategory, GiftOrder, GiftPointsEntry, Gif
 from app.models.loyalty import LoyaltyEarning
 from app.models.payment_request import PayMethod
 from app.models.referral import Referral
+from app.models.ride import Ride
 from app.models.taxo_card import CardBatch, CardDenomination, TaxoCard
 from app.services import gift_points
 from tests.helpers import (
@@ -172,6 +173,56 @@ async def test_referral_points_wait_for_the_friends_first_successful_ride(
     assert rows[0].available_at > datetime.now(UTC) + timedelta(days=6), "وتُحجز أيّامَ الحجز"
     friends = (await client.get("/gift-points/me", params={"role": "rider"}, headers=inviter["headers"])).json()["friends"]
     assert friends == [{"name": "راكب", "state": "rewarded"}], "الاسمُ الأوّل وحدَه"
+
+
+async def _set_km(session_factory, ride_id: str, km: str) -> None:
+    async with session_factory() as session:
+        ride = await session.get(Ride, uuid.UUID(ride_id))
+        ride.actual_distance_km = Decimal(km)
+        await session.commit()
+
+
+async def test_a_ride_under_the_minimum_distance_gives_no_points_of_any_kind(
+    client: AsyncClient, jordan_settings: None, session_factory, admin_headers: dict
+) -> None:
+    """**المشوارُ الأقصرُ من ١ كم عاديٌّ بلا أيِّ نقاط** (أمرُ المالك ٢٢/١٢، البند ٢) — لا للراكب ولا للكابتن ولا ترحيباً ولا للداعي.
+
+    كانت نقاطُ الدعوة تُمنح عنه مع تنبيهٍ وحدَه. **والمشوارُ التالي الطويلُ يعطيها** — القصيرُ لم يُعدّ أوّلَ مشوارٍ فلا يحرم أحداً."""
+    await _on(session_factory)
+    async with session_factory() as session:
+        setting = await gift_points.settings_for(session, CountryCode.JO)
+        assert setting.min_ride_km == Decimal("1"), "الافتراضُ ١ كم"
+        setting.welcome_points = 30
+        await session.commit()
+    driver = await approved_driver(client, session_factory)
+    await bring_online(client, driver, NEAR_PICKUP)
+    inviter = await rider_session(client)
+    friend = await rider_session(client, OTHER_RIDER)
+    async with session_factory() as session:
+        session.add(Referral(referrer_user_id=uuid.UUID(inviter["user"]["id"]), referred_user_id=uuid.UUID(friend["user"]["id"]),
+                             code_used="TESTCODE", referral_type="rider"))
+        await session.commit()
+
+    async def earned() -> dict[tuple[str, str], int]:
+        async with session_factory() as session:
+            rows = (await session.execute(select(GiftPointsEntry.kind, GiftPointsEntry.role, GiftPointsEntry.points)
+                                          .where(GiftPointsEntry.kind.in_(("ride", "welcome", "referral"))))).all()
+        return {(kind, role): points for kind, role, points in rows}
+
+    short = await _paid_ride(client, friend, driver, admin_headers, "gp-short")
+    await _set_km(session_factory, short["id"], "0.99")
+    await _sweep(session_factory)
+    assert await earned() == {}, "٠٫٩٩ كم: لا نقاطَ من أيِّ نوع"
+    async with session_factory() as session:
+        ride = await session.get(Ride, uuid.UUID(short["id"]))
+        assert ride.status.value == "completed" and ride.final_fare > 0, "والمشوارُ نفسُه مشوارٌ عاديٌّ بأجرته"
+
+    proper = await _paid_ride(client, friend, driver, admin_headers, "gp-proper")
+    await _set_km(session_factory, proper["id"], "1.00")
+    await _sweep(session_factory)
+    assert await earned() == {
+        ("ride", "rider"): 10, ("ride", "captain"): 4, ("welcome", "rider"): 30, ("welcome", "captain"): 30, ("referral", "rider"): 100,
+    }, "كيلومترٌ كاملٌ يُحسب، والقصيرُ قبله لم يحرم أحداً"
 
 
 # ═════════════════════════════════════════════ الانتهاء والدمج

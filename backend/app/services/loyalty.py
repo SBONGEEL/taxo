@@ -25,7 +25,7 @@ from app.models.enums import CountryCode, FeatureKey, RideStatus, WalletTransact
 from app.models.loyalty import LoyaltyEarning, LoyaltyRule
 from app.models.ride import Ride
 from app.models.user import User
-from app.services import settings_service, test_accounts
+from app.services import gift_points, settings_service, test_accounts
 
 #: نافذةُ المستوى — نقاطُ آخر سنة
 TIER_WINDOW = timedelta(days=365)
@@ -126,6 +126,8 @@ async def sweep(session: AsyncSession) -> int:
                 Ride.status == RideStatus.COMPLETED,
                 Ride.completed_at >= now - SWEEP_WINDOW,
                 Ride.final_fare > 0,
+                # **أقلُّ مسافةٍ تُحسب** — إعدادُ النقاط نفسُه (أمرُ المالك ٢٢/١٢): المشوارُ القصيرُ لا يعطي أيَّ نقاط
+                gift_points.long_enough(await gift_points.settings_for(session, country)),
                 LoyaltyEarning.id.is_(None),
                 # **لا نقاطَ لمزيّفة**: راكبٌ هو كبتنُ رحلته، أو حسابُ تجربةٍ من أيِّ طرف
                 and_(Driver.user_id.is_(None) | (Driver.user_id != Ride.rider_id)),

@@ -242,8 +242,9 @@ export function ReferralsScreen() {
                   <span className="t2-inv-points-k">{tr("نقطة عن كل زبون")}</span>
                 </div>
                 <p className="t2-inv-box-text">
-                  {tr("بعد أوّل مشوار مكتمل ومدفوع له، من جوّال غير جوّالك، وبحدّ {0} بالشهر.", {
+                  {tr("بعد أوّل مشوار مدفوع له، {1} كم أو أكثر، من جوّال غير جوّالك، وبحدّ {0} بالشهر.", {
                     0: digits(String(invite.monthly_referral_cap)),
+                    1: digits(invite.min_ride_km),
                   })}
                 </p>
               </section>

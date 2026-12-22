@@ -57,6 +57,24 @@ if [ ${#blocked[@]} -gt 0 ]; then
   exit 1
 fi
 
+# **الأسماءُ الخاصّةُ لا تُرفع** (قرارُ المالك ٢٠٢٦-١٢-٢٢، `CLAUDE.md` «المشاريعُ العسكريّة على الحاسوب فقط»). المستودعُ عامّ، **فالقائمةُ خارجه**:
+# `~/.taxo-secrets/private-names.txt` — تعبيرٌ (ERE) في كلِّ سطر، و`#` تعليق. يُفحص السطرُ المضافُ واسمُ الملفّ، **والمطبوعُ موضعُه لا الاسم**.
+# وجهازٌ بلا القائمة (CI) لا يفحص — هناك لا يُودِع أحد.
+names="${TAXO_PRIVATE_NAMES:-$HOME/.taxo-secrets/private-names.txt}"
+if [ -s "$names" ]; then
+  pattern="$(grep -vE '^[[:space:]]*(#|$)' "$names" | paste -sd'|' -)"
+  if [ -n "$pattern" ]; then
+    hits="$(git diff --cached -U0 --no-color --diff-filter=ACMR | awk '/^\+\+\+ /{file=substr($0,7);next} /^\+/{print file "\t" substr($0,2)}' \
+      | grep -iE "$pattern" | cut -f1 | sort | uniq -c)"
+    paths="$(printf '%s\n' "${staged[@]}" | grep -iE "$pattern")"
+    if [ -n "$hits$paths" ]; then
+      printf '\n✗ اسمٌ خاصٌّ في ما يُودَع — والمستودعُ عامّ (قرارُ المالك ٢٢/١٢):\n%s\n%s\n' "$hits" "$paths" >&2
+      printf '  احذف الاسمَ من السطر. القائمةُ: %s\n\n' "$names" >&2
+      exit 1
+    fi
+  fi
+fi
+
 # **الطبقةُ الثالثة: الحرّاسُ الساكنون** (2026-09-01) — **قاعدةٌ تُطبَّق لا
 # قاعدةٌ تُتذكَّر**.
 #

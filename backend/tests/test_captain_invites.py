@@ -87,7 +87,7 @@ async def test_the_captain_sees_his_link_his_counters_and_the_points_value_from_
     assert body["code"] == code and body["url"] == f"https://taxo.tajora.ly/i/{code}"
     assert (body["registered"], body["first_ride"]) == (1, 1) and body["points_enabled"] is True
     assert body["points"] == setting.referral_points == body["referral_points"], "النقاطُ قيمةُ الإعداد كما هي — لا رقمَ جديد"
-    assert body["monthly_referral_cap"] == setting.monthly_referral_cap
+    assert body["monthly_referral_cap"] == setting.monthly_referral_cap and body["min_ride_km"] == "1"
     assert body["friends"] == [{"name": "راكب", "state": "first_ride", "points": setting.referral_points}], "الاسمُ الأوّلُ وحدَه وحالُه ونقاطُه"
 
 

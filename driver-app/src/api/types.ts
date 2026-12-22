@@ -1100,6 +1100,8 @@ export interface MyInvite {
   /** **قيمةُ نقاط الدعوة الحاليّة** من إعدادات النقاط — لا رقمَ في الشاشة لا تقوله الخلفية */
   referral_points: number;
   monthly_referral_cap: number;
+  /** **أقلُّ مسافةٍ تُحسب** — مشوارٌ أقصرُ منها لا يعطي أيَّ نقاط (أمرُ المالك ٢٢/١٢) */
+  min_ride_km: string;
   /** الأحدثُ أوّلاً، **والاسمُ الأوّلُ وحدَه** */
   friends: { name: string; state: "registered" | "first_ride"; points: number }[];
 }

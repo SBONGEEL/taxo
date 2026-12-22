@@ -2459,7 +2459,7 @@
   "نزّل PDF": "Télécharger le PDF",
   "نزّل صورة": "Télécharger l'image",
   "نقطة عن كل زبون": "points par client",
-  "بعد أوّل مشوار مكتمل ومدفوع له، من جوّال غير جوّالك، وبحدّ {0} بالشهر.": "Après sa première course terminée et payée, depuis un téléphone autre que le vôtre, dans la limite de {0} par mois.",
+  "بعد أوّل مشوار مدفوع له، {1} كم أو أكثر، من جوّال غير جوّالك، وبحدّ {0} بالشهر.": "Après sa première course payée, d'au moins {1} km, depuis un téléphone autre que le vôtre, dans la limite de {0} par mois.",
   "سجّلوا بكودك": "Inscrits avec votre code",
   "كمّلوا أوّل مشوار": "Première course terminée",
   "نقاطك من الدعوات": "Vos points d'invitation",
