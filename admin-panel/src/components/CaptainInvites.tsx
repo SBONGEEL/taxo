@@ -146,7 +146,7 @@ export function CaptainInvites({ onError }: { onError: (message: string) => void
             {tiles.map((tile) => (
               <div key={tile.label} className="rounded-12 border border-line bg-surface-2 p-12">
                 <p className="text-11 text-muted">{tile.label}</p>
-                <p className="mt-4 text-20 font-bold text-ink" dir="ltr">
+                <p className="mt-4 text-end text-20 font-bold text-ink" dir="ltr">
                   {n(tile.value)}
                 </p>
               </div>
@@ -174,20 +174,21 @@ export function CaptainInvites({ onError }: { onError: (message: string) => void
                 <tbody>
                   {board.rows.map((row) => (
                     <tr key={row.driver_id} className="border-t border-line">
-                      <td className="p-8 font-bold text-ink" dir="ltr">
+                      {/* **`text-end` مع `ltr`** = اليمين: الرقمُ تحت عنوانه (قِيس بعد الرفع ٩٣ — كان يذهب إلى طرف العمود الآخر) */}
+                      <td className="p-8 text-end font-bold text-ink" dir="ltr">
                         {n(row.rank)}
                       </td>
                       <td className="p-8">
                         <span className="block font-medium text-ink">{row.name || "—"}</span>
                         {row.city ? <span className="block text-11 text-muted">{row.city}</span> : null}
                       </td>
-                      <td className="p-8 font-bold text-ink" dir="ltr">
+                      <td className="p-8 text-end font-bold text-ink" dir="ltr">
                         {row.code ?? "—"}
                       </td>
-                      <td className="p-8" dir="ltr">{n(row.opens)}</td>
-                      <td className="p-8" dir="ltr">{n(row.registered)}</td>
-                      <td className="p-8 font-semibold text-ink" dir="ltr">{n(row.first_ride)}</td>
-                      <td className="p-8" dir="ltr">{n(row.points)}</td>
+                      <td className="p-8 text-end" dir="ltr">{n(row.opens)}</td>
+                      <td className="p-8 text-end" dir="ltr">{n(row.registered)}</td>
+                      <td className="p-8 text-end font-semibold text-ink" dir="ltr">{n(row.first_ride)}</td>
+                      <td className="p-8 text-end" dir="ltr">{n(row.points)}</td>
                       <td className="p-8">
                         <button
                           type="button"
