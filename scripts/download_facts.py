@@ -29,6 +29,7 @@ NAMES = {"rider": "الراكب", "driver": "الكبتن"}
 MONTHS = ("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
 
 SHA = re.compile(r"^[0-9a-f]{64}$")
+CODE = re.compile(r"^[1-9][0-9]{0,9}$")
 VERSION = re.compile(r"^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$")
 
 
@@ -45,12 +46,13 @@ def facts(app: dict | None) -> dict[str, str]:
     """**قيمُ خانات بطاقةٍ — ما يشبه ما يكتبه `apk-manifest.mjs` وحدَه**؛ وغيرُه «—»."""
     app = app if isinstance(app, dict) else {}
     name = str(app.get("version_name") or "")
-    code = app.get("version_code")
+    # **الرمزُ نصٌّ أو رقم**: بيانُ Play (`play_api.py`) يكتبه `"2010"` نصّاً و`apk-manifest.mjs` رقماً — وقبولُ الرقم وحدَه أبقى الخانةَ «—» في الرفع ٩٣
+    code = str(app.get("version_code") or "")
     size = app.get("size_bytes")
     sha = str(app.get("sha256") or "")
     values = {
         "version_name": name if VERSION.match(name) else None,
-        "version_code": str(code) if isinstance(code, int) and not isinstance(code, bool) and code > 0 else None,
+        "version_code": code if CODE.match(code) else None,
         "built_at": day(app.get("built_at")) if app.get("built_at") else None,
         "size": f"{size / 1048576:.1f} م.ب" if isinstance(size, int) and not isinstance(size, bool) and size > 0 else None,
         "sha256": sha if SHA.match(sha) else None,

@@ -18,11 +18,11 @@ printf '\n  حقائقُ صفحة التحميل\n\n'
 cat > "$T/manifest.json" <<JSON
 {"commit":"abc1234","tag":"v2.0.2010","apps":[
  {"key":"rider","file":"taxo-rider.apk","version_name":"2.0.2010","version_code":2010,"built_at":"2026-12-21T01:03:55Z","size_bytes":9227468,"sha256":"$SHA_R"},
- {"key":"driver","file":"taxo-driver.apk","version_name":"2.0.2010","version_code":2010,"built_at":"2026-12-21T01:03:55Z","size_bytes":10485760,"sha256":"$SHA_D"}]}
+ {"key":"driver","file":"taxo-driver.apk","version_name":"2.0.2010","version_code":"2010","built_at":"2026-12-21T01:03:55Z","size_bytes":10485760,"sha256":"$SHA_D"}]}
 JSON
 run
 [ "$(val rider.version_name)" = "2.0.2010" ] && ok "إصدارُ الراكب نصّاً" || bad "إصدارُ الراكب: $(val rider.version_name)"
-[ "$(val driver.version_code)" = "2010" ] && ok "رمزُ الكبتن نصّاً" || bad "رمزُ الكبتن: $(val driver.version_code)"
+[ "$(val rider.version_code)" = "2010" ] && [ "$(val driver.version_code)" = "2010" ] && ok "الرمزُ رقماً ونصّاً (بيانُ Play يكتبه نصّاً)" || bad "رمزُ الكبتن: $(val driver.version_code)"
 [ "$(val rider.built_at)" = "21 ديسمبر 2026" ] && ok "التاريخُ كما تكتبه الصفحة" || bad "التاريخ: $(val rider.built_at)"
 [ "$(val driver.size)" = "10.0 م.ب" ] && ok "الحجمُ بالميغابايت" || bad "الحجم: $(val driver.size)"
 [ "$(val rider.sha256)" = "$SHA_R" ] && ok "البصمةُ كاملة" || bad "البصمة: $(val rider.sha256)"
@@ -30,7 +30,7 @@ grep -q 'الراكب 2.0.2010 (2010) · الكبتن 2.0.2010 (2010)، بتار
 ! grep -qxF -- '—' "$T"/facts/rider.*.txt "$T"/facts/driver.*.txt && ok "لا شَرطةَ وكلُّ شيءٍ مقروء" || bad "شَرطةٌ في بيانٍ كامل"
 
 cat > "$T/manifest.json" <<JSON
-{"apps":[{"key":"rider","file":"taxo-rider.apk","version_name":"<b>x</b>","version_code":"2010","built_at":"أمس","size_bytes":-1,"sha256":"zz"}]}
+{"apps":[{"key":"rider","file":"taxo-rider.apk","version_name":"<b>x</b>","version_code":"20<b>","built_at":"أمس","size_bytes":-1,"sha256":"zz"}]}
 JSON
 run
 for f in version_name version_code built_at size sha256; do

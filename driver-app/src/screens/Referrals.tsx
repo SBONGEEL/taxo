@@ -125,7 +125,7 @@ export function ReferralsScreen() {
       const blob =
         kind === "pdf"
           ? await getMyStickerPdf()
-          : await stickerPng({ name: user?.name ?? "", code: invite.code, url: invite.url });
+          : await stickerPng({ name: user?.name ?? "", code: invite.code, url: invite.url, country: user?.country_code ?? "JO" });
       const folder = await saveFile(blob, `taxo-sticker-${invite.code}.${kind}`);
       setSaved(folder ? tr("حُفظ الملصق في {0}", { 0: folder }) : tr("نُزّل الملصق"));
     } catch (caught) {

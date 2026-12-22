@@ -54,7 +54,7 @@ async def my_sticker(driver: CurrentDriver, session: DbSession, theme: Literal["
         raise InvalidInput("لا رمزَ دعوةٍ لهذا الحساب")
     city = await captain_invites.city_name(session, driver.city_id)
     body = invite_sticker.sticker_pdf(
-        invite_sticker.StickerCaptain(name=user.name or "", code=user.referral_code, city=city), theme=theme
+        invite_sticker.StickerCaptain(name=user.name or "", code=user.referral_code, country=user.country_code, city=city), theme=theme
     )
     return Response(
         body,

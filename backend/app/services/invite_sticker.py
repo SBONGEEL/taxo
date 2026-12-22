@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from io import BytesIO
 
+from app.models.enums import CountryCode
 from app.services.captain_invites import invite_url
 from app.services.card_exports import FONTS, PDF_MEDIA_TYPE
 
@@ -31,7 +32,12 @@ THEMES = {
 HEADLINE = "ركبت معي؟"
 LINES = ("امسح الكود ونزّل TAXO،", "وخلّي مشوارك الجاي معي")
 STEPS = ("وجّه كاميرا جوّالك عالكود", "نزّل التطبيق — كودي بينكتب لحاله", "اطلب مشوارك من وين ما كنت")
-FOOT = "تطبيق الرحلات في الأردن"
+#: **بدولة الكابتن** — كان «في الأردن» ثابتاً، وكباتنُ ليبيا والجزائر ينزّلون الملصقَ نفسَه (قِيس بعد الرفع ٩٣)
+FOOTS = {
+    CountryCode.JO: "تطبيق الرحلات في الأردن",
+    CountryCode.LY: "تطبيق الرحلات في ليبيا",
+    CountryCode.DZ: "تطبيق الرحلات في الجزائر",
+}
 
 __all__ = ["PDF_MEDIA_TYPE", "StickerCaptain", "sticker_pdf", "stickers_pdf"]
 
@@ -40,6 +46,7 @@ __all__ = ["PDF_MEDIA_TYPE", "StickerCaptain", "sticker_pdf", "stickers_pdf"]
 class StickerCaptain:
     name: str
     code: str
+    country: CountryCode
     city: str | None = None
 
 
@@ -174,7 +181,7 @@ def _page(pdf, captain: StickerCaptain, theme: dict) -> None:
     pdf.set_font("readex", "", 9)
     # **النصفُ الأيمن** للعبارة والأيسرُ للرابط (اللوحة) — كانا معاً في الأيسر فتراكبا
     pdf.set_xy(margin + inner / 2, H - 16)
-    pdf.cell(inner / 2, 8, FOOT, align="R")
+    pdf.cell(inner / 2, 8, FOOTS[captain.country], align="R")
     _rtl(pdf, False)
     pdf.set_font("readex", "B", 9)
     pdf.set_xy(margin, H - 16)

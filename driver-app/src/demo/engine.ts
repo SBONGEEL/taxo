@@ -530,6 +530,9 @@ export function demoRequest(
     notificationsRead = true;
     return ok(undefined);
   }
+  // **«ادعُ واربح» في العرض**: الرابطُ رابطُ الموقع لا رمزُ أحد — فمن مسح الكودَ من شاشة عرضٍ لا يُنسب إلى كابتن
+  if (is("GET", /^\/drivers\/me\/invite$/))
+    return ok({ code: "DEMO", url: "https://taxo.tajora.ly/", registered: 0, first_ride: 0, points: 0, points_enabled: false, referral_points: 0, monthly_referral_cap: 0, friends: [] });
   if (is("GET", /^\/me\/referrals$/)) return ok({ code: "DEMO-CAPTAIN", programs: [], paid_this_month: 0, total_rewarded: ZERO, referrals: [] });
   if (is("GET", /^\/account\/deletion$/))
     return ok({ requested_at: null, due_at: null, deferred_reason: null, blockers: [], rider_balance: ZERO, driver_balance: DEMO_BALANCE, forfeit_amount: null, currency: CURRENCY, is_driver: true, transfer_enabled: false });

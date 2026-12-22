@@ -115,6 +115,16 @@ async def test_the_invites_page_ranks_captains_and_leaves_test_accounts_out_unle
     assert [r["code"] for r in shown["rows"]] == [code], "ويظهر حين يُطلب للتحقّق"
 
 
+def test_the_sticker_names_the_captains_own_country() -> None:
+    """**«في الأردن» لا تُطبع لكابتنٍ في ليبيا أو الجزائر** (قِيس بعد الرفع ٩٣) — ولكلِّ دولةٍ سطرُها، ودولةٌ جديدةٌ بلا سطرٍ تسقط هنا."""
+    from app.services import invite_sticker
+
+    assert set(invite_sticker.FOOTS) == set(CountryCode) and len(set(invite_sticker.FOOTS.values())) == len(CountryCode)
+    for country in CountryCode:
+        body = invite_sticker.sticker_pdf(invite_sticker.StickerCaptain(name="كابتن", code="MDB7K2QX", country=country))
+        assert body.startswith(b"%PDF")
+
+
 async def test_stickers_download_as_pdf_for_one_captain_and_for_all(
     client: AsyncClient, jordan_settings: None, session_factory, admin_headers: dict
 ) -> None:

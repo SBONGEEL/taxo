@@ -361,7 +361,8 @@ async def captains_stickers(
     if not captains:
         raise InvalidInput("لا كباتنَ معتمدين بهذا الاختيار")
     body = invite_sticker.stickers_pdf(
-        [invite_sticker.StickerCaptain(name=name, code=code, city=city) for name, code, city in captains], theme=theme
+        [invite_sticker.StickerCaptain(name=name, code=code, country=country_code, city=city) for name, code, city in captains],
+        theme=theme,
     )
     await audit.record(
         session,

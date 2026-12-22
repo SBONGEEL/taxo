@@ -7,6 +7,8 @@
  */
 import QRCode from "qrcode";
 
+import type { CountryCode } from "@/api/types";
+
 const K = 10; // نقطةٌ لكلِّ مليمتر
 const W = 148;
 const H = 210;
@@ -27,12 +29,18 @@ export type StickerTheme = keyof typeof THEMES;
 const HEADLINE = "ركبت معي؟";
 const LINES = ["امسح الكود ونزّل TAXO،", "وخلّي مشوارك الجاي معي"];
 const STEPS = ["وجّه كاميرا جوّالك عالكود", "نزّل التطبيق — كودي بينكتب لحاله", "اطلب مشوارك من وين ما كنت"];
-const FOOT = "تطبيق الرحلات في الأردن";
+/** **بدولة الكابتن** — نسخةُ `invite_sticker.FOOTS` في الخلفيّة */
+const FOOTS: Record<CountryCode, string> = {
+  JO: "تطبيق الرحلات في الأردن",
+  LY: "تطبيق الرحلات في ليبيا",
+  DZ: "تطبيق الرحلات في الجزائر",
+};
 
 export interface StickerInput {
   name: string;
   code: string;
   url: string;
+  country: CountryCode;
   city?: string | null;
 }
 
@@ -208,7 +216,7 @@ export async function stickerPng(input: StickerInput, theme: StickerTheme = "lig
   c.stroke();
   c.fillStyle = t.muted;
   c.font = font(500, 9);
-  cell(c, FOOT, margin + inner / 2, H - 16, inner / 2, 8, "right");
+  cell(c, FOOTS[input.country], margin + inner / 2, H - 16, inner / 2, 8, "right");
   c.font = font(700, 9);
   cell(c, input.url.replace(/^https:\/\//, ""), margin, H - 16, inner / 2, 8, "left", false);
 
