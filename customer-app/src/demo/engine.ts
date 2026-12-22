@@ -680,6 +680,8 @@ export function demoRequest(
 
   // الرحلات
   if (is("GET", /^\/rides\/eta$/)) return ok({ enabled: true, categories: categories.map((key, k) => ({ vehicle_category: key, minutes: 3 + k })) });
+  // **العرضُ لا يَعِد ضيفاً بشيء** — «رحلتك الأولى علينا» لصاحب حسابٍ برقمٍ موثَّق. **وقبل `/rides/{id}`** وإلا قُرئ معرّفاً
+  if (is("GET", /^\/rides\/first-ride$/)) return ok({ available: false, max_amount: null, min_ride_km: null, currency: null, busy_message: null });
   if (is("POST", /^\/rides\/estimate$/)) {
     const pickup = b.pickup as Coordinates;
     const dropoff = (b.dropoff as Coordinates) ?? pickup;
@@ -843,8 +845,6 @@ export function demoRequest(
   // الخدمات
   if (is("GET", /^\/me\/cashback$/)) return ok(cashback());
   if (is("GET", /^\/me\/referrals$/)) return ok(referrals());
-  // **العرضُ لا يَعِد ضيفاً بشيء** — «رحلتك الأولى علينا» لصاحب حسابٍ برقمٍ موثَّق
-  if (is("GET", /^\/rides\/first-ride$/)) return ok({ available: false, max_amount: null, min_ride_km: null, currency: null, busy_message: null });
   if (is("GET", /^\/me\/notifications\/unread-count$/)) return ok({ unread: notificationsRead ? 0 : 1 });
   if (is("GET", /^\/me\/notifications$/)) return ok(notifications());
   if (is("POST", /^\/me\/notifications\/read$/)) {

@@ -24,6 +24,9 @@ TESTS = pathlib.Path(__file__).resolve().parent
 
 #: خدماتٌ تأخذ قفلاً ويحرسها اختبارُ تزامنٍ **باسمٍ آخر** — بعلّته.
 COVERED_ELSEWHERE: dict[str, str] = {
+    "first_ride": "«رحلتك الأولى علينا» (أمرُ المالك ٢٣/١٢): القفلُ على صفِّ **الإعداد** وحدَه عند الحفظ من اللوحة، ويحفظ «قبل» و«من» في سطر"
+    " التدقيق. **ورصيدُ الكابتن والراكب لا يحتاج قفلاً**: لكلِّ كابتنٍ ولكلِّ راكبٍ رحلةٌ جاريةٌ واحدة (`uq_rides_active_driver`"
+    " و`uq_rides_active_rider`، ويحرسهما `test_ride_concurrency.py`)، ويُسأل الرصيدُ عند القبول تحت قفل صفِّ الرحلة",
     "gift_points": "«نقاطُ الهدايا» (أمرُ المالك ١٦/١٢ السادس) — يحرسه `test_gift_points.py`: `test_spending_never_exceeds_the_country_fund_even_at_once`"
     " (استبدالان معاً لهديتين مختلفتين من شخصين ⇐ `[201, 409]`؛ وبحذف قفل الصندوق `[201, 201]` ثلاثاً من ثلاث، قِيس ١٦/١٢)"
     " و`test_the_same_user_cannot_spend_the_same_points_twice_at_once`",

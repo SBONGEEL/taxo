@@ -65,6 +65,10 @@ html.dark .wc-card { --wc-ground: #0f1114; box-shadow: inset 0 0 0 1px var(--t2-
 .wc-why .t2-icon { flex: none; font-size: 24px; color: var(--t2-accent-text); }
 .wc-why b { display: block; font-weight: 700; }
 
+/* ما يُقال عن الرصيد حين يقع — كلُّ سطرٍ بخلفيّته، والعمولةُ نصٌّ هادئ */
+.wc-notes .t2-wal-fine { margin: 6px 4px 0; font-size: 14px; line-height: 1.6; }
+.wc-notes .t2-wal-note { font-size: 14px; line-height: 1.6; }
+
 /* ── الحركات ─────────────────────────────────────────────────────────────────────────── */
 .wc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 20px 4px 8px; }
 .wc-head h2 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.5; }

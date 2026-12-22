@@ -1230,7 +1230,8 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
   const inset = controlsInset > 0 ? ({ "--t2-map-inset": `${controlsInset}px` } as CSSProperties) : undefined;
   if (!t2) return <div ref={container} className={cn("h-full w-full", className)} style={inset} />;
   return (
-    <div className={cn("relative h-full w-full", className)}>
+    // **`isolate`**: علاماتُ السيّارات بـ`z-index` داخل الخريطة وحدَها — بلاه كانت تُرسم فوق ورقةِ طلبٍ تغطّيها (قِيس ٢٣/١٢)
+    <div className={cn("relative isolate h-full w-full", className)}>
       <div ref={container} className="t2 t2-map h-full w-full" style={inset} />
     </div>
   );

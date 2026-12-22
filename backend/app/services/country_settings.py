@@ -148,6 +148,8 @@ FALLBACKS: dict[str, tuple[type, Callable[[CountryCode], object]]] = {
 
 #: **جداولُ لكلِّ دولةٍ لا يُصنع لها صفٌّ هنا — بعلّتها**. والاختبارُ يُسقط جدولاً جديداً ليس هنا ولا في `FALLBACKS`.
 DECLARED: dict[str, str] = {
+    "first_ride_settings": "«رحلتك الأولى علينا» (أمرُ المالك ٢٣/١٢): دولةٌ بلا صفٍّ تُقرأ بافتراضات المالك **مطفأةً** (`first_ride.settings_for`)،"
+    " ويُكتب الصفُّ عند أوّل حفظٍ من اللوحة وحدَه",
     "gift_points_settings": "«نقاطُ الهدايا» (أمرُ المالك ١٦/١٢ السادس): الترحيلة `0237` تبذر الدولَ الثلاث، و`gift_points.settings_for` يكتب صفَّ"
     " دولةٍ جديدةٍ بقيم الخطّة وأقسامَها المبدئيّة أوّلَ قراءة؛ والمفتاحُ `gift_points_enabled` مطفأٌ فيها حتى يشعله المالك",
     "notification_template_seeds": "قوالبُ الإشعارات (أمرُ المالك ١٠/١٢): `notification_templates.ensure_seeded` يكتب صفَّ الدولة أوّلَ قراءة"

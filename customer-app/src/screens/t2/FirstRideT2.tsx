@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 
 import { estimateRide } from "@/api/endpoints";
 import type { FirstRideOffer, Ride, RideEstimate, VehicleCategory } from "@/api/types";
+import { useBackLayer } from "@/lib/back-layers";
 import { busyLines, nothingDue, spokenAmount } from "@/lib/first-ride";
 import { tr } from "@/lib/i18n";
 import { CATEGORY_ICON, PAYMENT_METHOD_LABEL } from "@/lib/labels";
@@ -137,6 +138,8 @@ export function FirstRideBusyT2({
   error: string | null;
 }) {
   const [busy, setBusy] = useState<"retry" | "pay" | null>(null);
+  // **وزرُّ الرجوع يغلقها** (SPEC §٩٣-ب) — وأثناء الإرسال لا يُغلق
+  useBackLayer(busy === null, onDismiss);
   // **سعرُ «الآن وادفع» يُسأل من جديد** — الطلبُ التالي رحلةٌ جديدةٌ بسعرها، ولا يُعرض رقمُ الرحلة التي انتهت
   const [fare, setFare] = useState<{ amount: string; currency: string } | null>(null);
   useEffect(() => {

@@ -137,3 +137,5 @@
 .fr-busy-text { margin: 0; font-size: 17.5px; line-height: 1.65; color: var(--t2-muted); text-wrap: balance; }
 .fr-busy-actions { display: flex; flex-direction: column; gap: 10px; }
 .fr-busy-actions .t2-button { width: 100%; min-height: 58px; }
+/* كما في اللوحة المعتمدة: المحاولةُ جمرٌ في المظهرين */
+.fr-busy-actions .t2-button.primary { background: var(--t2-accent); color: var(--t2-on-accent); }

@@ -1690,6 +1690,7 @@ html.is-hidden .t2-map-radar > i { animation-play-state: paused; }
 /* ── ورقةُ الطلب بارتفاعين (SPEC §١٠٥/١) — نصفُ الشاشة عند الفتح وملؤها بالسحب، وما زاد يُمرَّر داخلها ───────────── */
 .t2.t2-sheet.snap { transition: max-height 220ms cubic-bezier(.2, .8, .2, 1); }
 .t2.t2-sheet.snap.half { max-height: calc(var(--vvh, 100dvh) * 0.5); }
+.t2.t2-sheet.snap.half.tall { max-height: calc(var(--vvh, 100dvh) * 0.66); }
 .t2-sheet-grab-zone {
   flex: none; display: flex; justify-content: center; width: 100%; margin: -10px 0 0; padding: 10px 0 4px;
   border: 0; background: transparent; cursor: grab; touch-action: none;

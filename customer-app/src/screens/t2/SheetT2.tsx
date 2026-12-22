@@ -25,12 +25,15 @@ export function SheetT2({
   footer,
   floating = false,
   snap = false,
+  tall = false,
 }: {
   children: ReactNode;
   footer?: ReactNode;
   floating?: boolean;
   /** ارتفاعان بالسحب — نصفٌ عند الفتح وملءٌ بالسحب */
   snap?: boolean;
+  /** **الوقفةُ الأولى أطولُ من النصف** حين فيها ما يُقرأ كلُّه قبل الطلب (تذكرةُ الرحلة الأولى) — والمسارُ يبقى ظاهراً فوقها */
+  tall?: boolean;
 }) {
   const [height, setHeight] = useState<SheetSnap>("half");
   const [dragging, setDragging] = useState<number | null>(null);
@@ -60,6 +63,7 @@ export function SheetT2({
   const classes = ["t2", "t2-sheet"];
   if (floating) classes.push("floating");
   if (snap) classes.push("snap", height);
+  if (snap && tall) classes.push("tall");
   return (
     <motion.div
       ref={sheet}

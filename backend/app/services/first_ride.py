@@ -370,6 +370,7 @@ async def report(session: AsyncSession, country: CountryCode, setting: FirstRide
         .where(*done).group_by(City.name_ar).order_by(func.count(FirstRideUse.id).desc())
     )
 
+    used = aliased(FirstRideUse)
     rides = func.count(FirstRideUse.id).filter(_counted())
     spent = func.coalesce(func.sum(_use_amount()).filter(_counted()), 0)
     captain_rows = (
@@ -377,7 +378,7 @@ async def report(session: AsyncSession, country: CountryCode, setting: FirstRide
             select(Driver.id, User.name, City.name_ar, rides, spent)
             .join(User, User.id == Driver.user_id)
             .outerjoin(City, City.id == Driver.city_id)
-            .outerjoin(Ride, and_(Ride.driver_id == Driver.id, exists().where(FirstRideUse.ride_id == Ride.id, FirstRideUse.kind == USE_FREE)))
+            .outerjoin(Ride, and_(Ride.driver_id == Driver.id, exists().where(used.ride_id == Ride.id, used.kind == USE_FREE)))
             .outerjoin(FirstRideUse, FirstRideUse.ride_id == Ride.id)
             .where(User.country_code == country, User.is_test.is_(False), Driver.status == DriverStatus.APPROVED)
             .group_by(Driver.id, User.name, City.name_ar)

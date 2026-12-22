@@ -554,6 +554,7 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
   return (
     <SheetT2
       snap={v2}
+      tall={c.freeOffer !== null}
       footer={
         <>
           {/* **سطرُ الخطأ فوق الزرِّ مباشرةً** — بشرط الورقة القائمة نفسِه. **وطردٌ مخفيٌّ في السوق يُقال هنا** قبل طلبٍ يرتدّ.
@@ -711,6 +712,9 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
         />
       ) : null}
 
+      {/* **التذكرةُ تحت المسار مباشرةً** — ما يدفعه أوّلُ ما يُقرأ، والفئاتُ تحتها تغيّره */}
+      {free && c.estimate ? <FirstRideQuoteT2 estimate={c.estimate} method={c.payMethod?.method ?? null} /> : null}
+
       {/* **كتلةُ الساعات مكانَ الفئات** (§٦٣-ج/٥) — الاقتصاديُّ وحدَه، والعدّادُ ومن أين يُدفع المحجوز؛ والمسوّدةُ عند `Home` */}
       {c.hourlyMode && c.hourly && c.setHourly ? (
         <HourlySheetT2
@@ -788,7 +792,6 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
           </div>
         </>
       )}
-      {free && c.estimate ? <FirstRideQuoteT2 estimate={c.estimate} method={c.payMethod?.method ?? null} /> : null}
       {c.estimate?.minimum_fare_applied && !c.loading ? (
         <p className="t2-sheet-fine">{tr("طُبِّق الحد الأدنى للأجرة")}</p>
       ) : null}

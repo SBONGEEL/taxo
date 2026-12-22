@@ -69,13 +69,13 @@ class FirstRideValues(BaseModel):
         return self
 
 
-class ChangeOut(BaseModel):
+class FirstRideChangeOut(BaseModel):
     field: str
     before: Any
     after: Any
 
 
-class EffectOut(BaseModel):
+class FirstRideEffectOut(BaseModel):
     """**أثرُ الحفظ بالأرقام** — قبلُ وبعد. والجملُ تبنيها اللوحة."""
 
     country_code: CountryCode
@@ -89,12 +89,12 @@ class EffectOut(BaseModel):
     spent_total: Decimal
 
 
-class PreviewOut(BaseModel):
-    changes: list[ChangeOut]
-    effect: EffectOut
+class FirstRidePreviewOut(BaseModel):
+    changes: list[FirstRideChangeOut]
+    effect: FirstRideEffectOut
 
 
-class CaptainOut(BaseModel):
+class FirstRideCaptainOut(BaseModel):
     driver_id: uuid.UUID
     name: str
     city: str | None
@@ -104,17 +104,17 @@ class CaptainOut(BaseModel):
     left_amount: Decimal
 
 
-class PeriodOut(BaseModel):
+class FirstRidePeriodOut(BaseModel):
     label: str
     rides: int
     cost_amount: Decimal
 
 
-class LogOut(BaseModel):
+class FirstRideLogOut(BaseModel):
     id: uuid.UUID
     at: datetime
     actor: str | None
-    changes: list[ChangeOut]
+    changes: list[FirstRideChangeOut]
     undo_of: uuid.UUID | None = None
 
 
@@ -126,14 +126,14 @@ class FirstRidePageOut(BaseModel):
     captains_total: int
     captains_open: int
     highest_total: Decimal
-    today: PeriodOut
-    month: PeriodOut
-    total: PeriodOut
-    days: list[PeriodOut]
-    months: list[PeriodOut]
-    cities: list[PeriodOut]
-    captains: list[CaptainOut]
-    log: list[LogOut]
+    today: FirstRidePeriodOut
+    month: FirstRidePeriodOut
+    total: FirstRidePeriodOut
+    days: list[FirstRidePeriodOut]
+    months: list[FirstRidePeriodOut]
+    cities: list[FirstRidePeriodOut]
+    captains: list[FirstRideCaptainOut]
+    log: list[FirstRideLogOut]
 
 
 async def _limits(session: AsyncSession, country: CountryCode) -> WalletSetting | SimpleNamespace:
@@ -160,12 +160,12 @@ def _wanted(payload: FirstRideValues) -> dict[str, Any]:
     return wanted
 
 
-def _period(row: first_ride.PeriodRow) -> PeriodOut:
-    return PeriodOut(label=row.label, rides=row.rides, cost_amount=row.cost)
+def _period(row: first_ride.PeriodRow) -> FirstRidePeriodOut:
+    return FirstRidePeriodOut(label=row.label, rides=row.rides, cost_amount=row.cost)
 
 
-def _changes(raw: dict[str, dict]) -> list[ChangeOut]:
-    return [ChangeOut(field=name, before=value.get("before"), after=value.get("after")) for name, value in raw.items()]
+def _changes(raw: dict[str, dict]) -> list[FirstRideChangeOut]:
+    return [FirstRideChangeOut(field=name, before=value.get("before"), after=value.get("after")) for name, value in raw.items()]
 
 
 def _candidate(country: CountryCode, wanted: dict[str, Any]) -> FirstRideSetting:
@@ -173,18 +173,18 @@ def _candidate(country: CountryCode, wanted: dict[str, Any]) -> FirstRideSetting
     return FirstRideSetting(country_code=country, **{name: wanted[name] for name in OFFER_FIELDS})
 
 
-async def _preview(session: AsyncSession, country: CountryCode, wanted: dict[str, Any]) -> PreviewOut:
+async def _preview(session: AsyncSession, country: CountryCode, wanted: dict[str, Any]) -> FirstRidePreviewOut:
     offer = await first_ride.settings_for(session, country)
     current = _values(offer, await _limits(session, country))
     changed = [
-        ChangeOut(field=name, before=audit.redact(name, current[name]), after=audit.redact(name, value))
+        FirstRideChangeOut(field=name, before=audit.redact(name, current[name]), after=audit.redact(name, value))
         for name, value in wanted.items() if current[name] != value
     ]
     after = _candidate(country, wanted)
     report = await first_ride.report(session, country, offer)
-    return PreviewOut(
+    return FirstRidePreviewOut(
         changes=changed,
-        effect=EffectOut(
+        effect=FirstRideEffectOut(
             country_code=country,
             captains_total=report.captains_total,
             captains_open_before=report.captains_open,
@@ -215,7 +215,7 @@ async def _apply(
     await session.commit()
 
 
-async def _log(session: AsyncSession, country: CountryCode) -> list[LogOut]:
+async def _log(session: AsyncSession, country: CountryCode) -> list[FirstRideLogOut]:
     rows = await session.execute(
         select(AdminAuditLog, User.name)
         .outerjoin(User, User.id == AdminAuditLog.actor_id)
@@ -224,7 +224,7 @@ async def _log(session: AsyncSession, country: CountryCode) -> list[LogOut]:
         .limit(LOG_LIMIT)
     )
     return [
-        LogOut(id=row.id, at=row.created_at, actor=name, changes=_changes((row.details or {}).get("changes") or {}),
+        FirstRideLogOut(id=row.id, at=row.created_at, actor=name, changes=_changes((row.details or {}).get("changes") or {}),
                undo_of=(row.details or {}).get("undo_of"))
         for row, name in rows.all()
     ]
@@ -242,7 +242,7 @@ async def _page(session: AsyncSession, country: CountryCode) -> FirstRidePageOut
         days=[_period(row) for row in report.days], months=[_period(row) for row in report.months],
         cities=[_period(row) for row in report.cities],
         captains=[
-            CaptainOut(
+            FirstRideCaptainOut(
                 driver_id=row.driver_id, name=row.name, city=row.city, rides=row.rides, received_amount=row.amount,
                 rides_left=max(0, offer.rides_per_captain - row.rides), left_amount=max(Decimal("0.000"), offer.captain_total - row.amount),
             )
@@ -257,8 +257,8 @@ async def first_ride_page(country_code: CountryCode, _staff: StaffUser, session:
     return await _page(session, country_code)
 
 
-@router.post("/{country_code}/preview", response_model=PreviewOut)
-async def preview_first_ride(country_code: CountryCode, payload: FirstRideValues, _admin: SettingsWriter, session: DbSession) -> PreviewOut:
+@router.post("/{country_code}/preview", response_model=FirstRidePreviewOut)
+async def preview_first_ride(country_code: CountryCode, payload: FirstRideValues, _admin: SettingsWriter, session: DbSession) -> FirstRidePreviewOut:
     """ما يتغيّر وأثرُه — **ولا يُكتب شيء**."""
     return await _preview(session, country_code, _wanted(payload))
 
@@ -287,8 +287,8 @@ async def _undo_values(session: AsyncSession, country: CountryCode, entry_id: uu
     return _wanted(FirstRideValues.model_validate(wanted))
 
 
-@router.post("/{country_code}/changes/{entry_id}/undo/preview", response_model=PreviewOut)
-async def preview_undo(country_code: CountryCode, entry_id: uuid.UUID, _admin: SettingsWriter, session: DbSession) -> PreviewOut:
+@router.post("/{country_code}/changes/{entry_id}/undo/preview", response_model=FirstRidePreviewOut)
+async def preview_undo(country_code: CountryCode, entry_id: uuid.UUID, _admin: SettingsWriter, session: DbSession) -> FirstRidePreviewOut:
     return await _preview(session, country_code, await _undo_values(session, country_code, entry_id))
 
 

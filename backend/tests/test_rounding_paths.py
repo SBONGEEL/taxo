@@ -1057,17 +1057,20 @@ async def test_the_minimum_withdrawal_is_enforced_and_published_rounded_up_to_th
     assert limits.status_code == 200, limits.text
     await _enable_rounding(client, admin_headers)
     driver = await approved_driver(client, session_factory)
-    await _adjust(client, admin_headers, driver["user_id"], "5.000", wallet="driver")
+    # **والحدُّ على رصيد المحفظة لا على المبلغ** (أمرُ المالك ٢٣/١٢): تحت `1.500` لا سحب، وعندها يُسحب ما شاء من مضاعفات الوحدة
+    await _adjust(client, admin_headers, driver["user_id"], "1.400", wallet="driver")
 
     mine = (await client.get("/wallet/me/driver", headers=driver["headers"])).json()
     assert mine["min_withdrawal_amount"] == "1.500", "الحدُّ المنشورُ ليس مضاعفاً للوحدة"
+    assert (mine["withdrawal_block"], mine["withdrawal_missing_amount"]) == ("below_minimum", "0.100")
     refused = await client.post(
         "/wallet/me/withdrawals", json={"amount": "1.000", "method": "bank"}, headers=driver["headers"]
     )
     assert refused.status_code == 409 and refused.json()["code"] == "wallet_limit_exceeded", refused.text
     assert "1.500" in refused.json()["message"], refused.json()
+    await _adjust(client, admin_headers, driver["user_id"], "0.100", wallet="driver")
     created = await client.post(
-        "/wallet/me/withdrawals", json={"amount": "1.500", "method": "bank"}, headers=driver["headers"]
+        "/wallet/me/withdrawals", json={"amount": "0.500", "method": "bank"}, headers=driver["headers"]
     )
     assert created.status_code == 201, created.text
     assert limits.json()["min_withdrawal_amount"] == "1.200", "الإعدادُ نفسُه قُرِّب"
