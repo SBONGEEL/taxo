@@ -1,0 +1,79 @@
+// **الأصليُّ المنقول — التجربةُ الثالثة** (docs/rn/PLAN.md §٦-ب، §٨).
+//
+// ملفّاتُ أندرويد الأصليّة في تطبيق الكابتن الحاليّ (`driver-app/android/app/src/main/java/ly/tajora/driver`) **تُبنى هنا كما هي**:
+// تُنسخ عند كلِّ بناءٍ إلى مجلّد البناء ولا تُكرَّر في المستودع — فالملفُّ الذي يعمل في التطبيق الحاليّ هو نفسُه الذي يُبنى هنا،
+// ولا نسختان تفترقان. ولذلك `namespace` هو `ly.tajora.driver`: الملفّاتُ تقول `R.raw…` و`R.layout…` بحزمتها.
+//
+// وما يربطها بمكتبة الغلاف (`com.getcapacitor`) ثمانيةُ أسماءٍ صغيرة — تُوفَّر هنا بديلاً رفيعاً (`src/main/java/com/getcapacitor`)
+// فتُترجم ملفّاتُ `*Plugin.java` بلا تعديل، ويناديها جسرُ React Native بأسماء أبوابها ونداءاتها نفسِها.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'ly.tajora.driver'
+version = '0.1.0'
+
+def legacyMain = file("$projectDir/../../../../driver-app/android/app/src/main")
+if (!new File(legacyMain, 'java/ly/tajora/driver').isDirectory()) {
+  throw new GradleException("taxo-captain-native: لا ملفّاتِ أصليّةً في ${legacyMain} — الوحدةُ تُبنى من تطبيق الكابتن الحاليّ.")
+}
+
+// **ما لا يُنقل، وسببُه** — وكلُّ ما عداه في المجلّد يُبنى كما هو:
+def notPorted = [
+  'MainActivity',          // نشاطُ الغلاف (يبني صفحةَ الويب) — بديلُه هنا بابٌ يفتح نشاطَ React Native، ودورةُ حياته في ShellLifecycle
+  'CallMessagingService',  // يرث خدمةَ رسائل ملحق الغلاف (Firebase) — يُنقل مع الإشعارات
+  'OldWebViewInsets',      // حواشي صفحة الويب القديمة
+  'SystemBarsPlugin',      // يضبط صفحةَ الويب
+  'TextZoomPlugin',        // تكبيرُ نصِّ صفحة الويب
+  'SecureFlushPlugin',     // تثبيتُ مخزن صفحة الويب على القرص
+  'SplashDots',            // افتتاحيّةٌ فوق صفحة الويب
+  'PermissionsPlugin',     // يطلب الأذونات بباب الغلاف — يُنقل مع «مركز الأذونات»
+  'InstallReferrerPlugin', // مكتبةٌ خارجيّة — تُنقل مع رابط التتبّع
+]
+
+def portedJava = new File(layout.buildDirectory.get().asFile, 'taxo-ported/java')
+def portedRes = new File(layout.buildDirectory.get().asFile, 'taxo-ported/res')
+
+def syncPortedJava = tasks.register('syncPortedJava', Sync) {
+  from(new File(legacyMain, 'java')) {
+    include 'ly/tajora/driver/*.java'
+    notPorted.each { exclude "ly/tajora/driver/${it}.java" }
+  }
+  into portedJava
+}
+
+def syncPortedRes = tasks.register('syncPortedRes', Sync) {
+  from(new File(legacyMain, 'res')) {
+    // شاشةُ الغلاف وسماتُه (تحتاج مكتباتِ الغلاف) — والباقي: الأصوات، الودجات، الأيقونات، الألوان، النصوص
+    exclude 'layout/activity_main.xml'
+    exclude 'values/styles.xml'
+    exclude 'values-night-v29/styles.xml'
+    exclude 'xml/file_paths.xml'
+  }
+  into portedRes
+}
+
+android {
+  namespace "ly.tajora.driver"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+    consumerProguardFiles 'consumer-rules.pro'
+  }
+  sourceSets {
+    main {
+      java.srcDir portedJava
+      res.srcDir portedRes
+    }
+  }
+}
+
+tasks.matching { it.name == 'preBuild' }.configureEach {
+  dependsOn(syncPortedJava, syncPortedRes)
+}
+
+dependencies {
+  // ما تستورده الملفّاتُ المنقولة من androidx (الإشعارات، الاختصارات، مسارات الأيقونات) — نسخةُ التطبيق الحاليّ
+  implementation 'androidx.core:core:1.15.0'
+}

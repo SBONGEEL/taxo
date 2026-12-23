@@ -10,3 +10,4 @@ export * from './legacy-migration';
 export * from './map-tokens';
 export * from './root';
 export * from './secure-refresh';
+export * from './shell-plugins';

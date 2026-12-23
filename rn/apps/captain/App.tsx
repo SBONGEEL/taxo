@@ -1,7 +1,14 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { type FoundationProbe, applyDirection, secureRefreshStore, useFoundation } from '@taxo/core';
-import { BuildScreen, FoundationPanel, MapTrial, TrialButton } from '@taxo/ui';
+import {
+  type FoundationProbe,
+  applyDirection,
+  callShellPluginLater,
+  registerPlugin,
+  secureRefreshStore,
+  useFoundation,
+} from '@taxo/core';
+import { BuildScreen, FoundationPanel, MapTrial, NativeTrial, type NativeTrialActions, TrialButton } from '@taxo/ui';
 
 // **المنقولُ كما هو** — عميلُ الخادم وعقدُه واللغة من التطبيق الحاليّ (`rn/packages/core/ported/captain`)
 import { API_URL, hydrateTokens, setRefreshStore, tokens } from '@/api/client';
@@ -36,6 +43,47 @@ const probe: FoundationProbe = {
   },
 };
 
+// **الأصليُّ المنقول** (التجربةُ الثالثة): الأبوابُ بأسمائها في التطبيق الحاليّ — `OfferAlert` و`Launcher`
+interface OfferAlertDoor {
+  status(): Promise<{ overlay: boolean; notifications: boolean; fullScreenIntent: boolean; offerChannel: boolean }>;
+  requestOverlay(): Promise<void>;
+  hide(): Promise<void>;
+}
+interface LauncherDoor {
+  setPrefs(prefs: Record<string, boolean | string | null>): Promise<void>;
+}
+const offerAlert = registerPlugin<OfferAlertDoor>('OfferAlert');
+const launcher = registerPlugin<LauncherDoor>('Launcher');
+
+let trialOffers = 0;
+const nativeTrial: NativeTrialActions = {
+  status: () => offerAlert.status(),
+  openOverlaySettings: () => offerAlert.requestOverlay(),
+  // المفتاحان اللذان يكتبهما التطبيقُ الحاليّ: مفتاحُ السوق، و«متّصل» الآن
+  bubble: (on) => launcher.setPrefs({ status_bubble: on, online: on }),
+  offerLater: (delaySeconds) => {
+    trialOffers += 1;
+    // حمولةُ `OfferAlert.show` كما يرسلها التطبيقُ الحاليّ — **بياناتُ تجربةٍ مكتوبٌ عليها ذلك**، لا طلبَ في الخادم
+    callShellPluginLater(
+      'OfferAlert',
+      'show',
+      {
+        rideId: `trial-${trialOffers}`,
+        fare: '0.000',
+        currency: language === 'fr' ? 'essai' : 'تجربة',
+        method: '',
+        category: language === 'fr' ? 'Carte d’essai' : 'بطاقة تجربة',
+        distance: '',
+        pickup: language === 'fr' ? 'Essai — départ' : 'تجربة — نقطة الانطلاق',
+        drop: language === 'fr' ? 'Essai — arrivée' : 'تجربة — الوجهة',
+        seconds: 25,
+      },
+      delaySeconds * 1000,
+    );
+  },
+  hideOffer: () => offerAlert.hide(),
+};
+
 export default function App() {
   const foundation = useFoundation(probe);
   const lines = [
@@ -46,10 +94,25 @@ export default function App() {
   ];
   // **تجربةُ الخريطة** (الثانيةُ من الثلاث) تُفتح من هنا — شاشةُ قياسٍ لا تصميم
   const [map, setMap] = useState(false);
+  // **تجربةُ الأصليّ المنقول** (الثالثة): الزرُّ العائم وبطاقةُ الطلب فوق القفل
+  const [native, setNative] = useState(false);
   if (map) {
     return (
       <>
         <MapTrial buildStyle={buildOpenStyle} direction={direction.wanted} onClose={() => setMap(false)} />
+        <StatusBar style="auto" />
+      </>
+    );
+  }
+  if (native) {
+    return (
+      <>
+        <NativeTrial
+          actions={nativeTrial}
+          direction={direction.wanted}
+          french={language === 'fr'}
+          onClose={() => setNative(false)}
+        />
         <StatusBar style="auto" />
       </>
     );
@@ -62,6 +125,11 @@ export default function App() {
           testID="trial-map-open"
           label={language === 'fr' ? 'Essai : la carte' : 'تجربة: الخريطة'}
           onPress={() => setMap(true)}
+        />
+        <TrialButton
+          testID="trial-native-open"
+          label={language === 'fr' ? 'Essai : bouton flottant et carte' : 'تجربة: الزرّ العائم وبطاقة الطلب'}
+          onPress={() => setNative(true)}
         />
       </BuildScreen>
       <StatusBar style="auto" />

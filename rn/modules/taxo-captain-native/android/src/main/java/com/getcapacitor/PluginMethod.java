@@ -1,0 +1,14 @@
+// **بديلٌ رفيعٌ لاسمٍ من مكتبة الغلاف** — انظر `JSObject.java`.
+package com.getcapacitor;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+/** بابٌ يُنادى من الواجهة — <b>والجسرُ لا ينادي إلا ما وُسم به</b>. */
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.METHOD)
+public @interface PluginMethod {
+    String returnType() default "promise";
+}
