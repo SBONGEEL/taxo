@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>TAXO — الرئيسيّة: النموذج الأوّل والنسخ الثلاث المطوّرة</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+html,body{margin:0}
+.ix{--bg:#F1F2F5;--sf:#FFFFFF;--sk:#E9ECF1;--tx:#14161A;--mu:#5B616B;--ac:#F05A28;background:var(--bg);color:var(--tx);font-family:'Readex Pro',sans-serif;min-height:100vh;box-sizing:border-box;padding:0 0 44px}
+.ix a{color:inherit;text-decoration:none}
+.ix .top{background:linear-gradient(180deg,#1D2026,#0C0D10);color:#fff;padding:26px 18px 30px;border-radius:0 0 36px 36px;position:relative;overflow:hidden}
+.ix .top::before{content:'';position:absolute;inset:0;background:url(/_blob/7303c26a1f35c767f9d52afe32007cee) 0 0/456px 377px;opacity:.5;mix-blend-mode:lighten}
+.ix .top::after{content:'';position:absolute;top:-20%;bottom:-40%;left:-8%;width:46%;background:radial-gradient(closest-side,rgba(240,90,40,.6),rgba(240,90,40,0))}
+.ix .wrap{max-width:1240px;margin:0 auto;position:relative;z-index:1}
+.ix .body{padding:0 18px}
+.ix h1{margin:16px 0 8px;font-size:30px;line-height:1.4;font-weight:700;text-wrap:balance}
+.ix h2{margin:34px 0 4px;font-size:23px;font-weight:700;display:flex;align-items:center;gap:10px}
+.ix h2::before{content:'';width:10px;height:26px;border-radius:5px;background:var(--ac)}
+.ix h3{margin:0;font-size:17.5px;line-height:1.5;font-weight:700;text-wrap:balance}
+.ix p{margin:0;font-size:15px;line-height:1.8;color:var(--mu)}
+.ix .top p{color:rgba(255,255,255,.78);max-width:820px}
+.ix .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-top:14px}
+.ix .card{background:var(--sf);border-radius:28px;padding:16px;box-shadow:0 14px 30px rgba(20,22,26,.09),0 2px 6px rgba(20,22,26,.05);display:flex;flex-direction:column;gap:10px}
+.ix .card.old{background:transparent;box-shadow:inset 0 0 0 2px #D5D9E0}
+.ix .hero{height:176px;border-radius:20px;position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.ix .hero .hcar{position:relative;height:128px;margin-bottom:10px;filter:drop-shadow(0 16px 14px rgba(0,0,0,.5))}
+.ix .hero.m1{background:linear-gradient(180deg,#1D2026,#0C0D10)}
+.ix .hero.m1::before{content:'';position:absolute;top:0;bottom:-40%;left:6%;width:88%;background:radial-gradient(closest-side,rgba(240,90,40,.62),rgba(240,90,40,0))}
+.ix .hero.va{justify-content:flex-start;padding-inline-start:10px}
+.ix .hero.va::before{left:-10%;width:74%}
+.ix .hero.va .hcar{height:112px;margin-bottom:26px}
+.ix .hero.vb .hcar{height:118px;margin-bottom:42px}
+.ix .hero.vb::after{content:'';position:absolute;left:10%;right:10%;bottom:-16px;height:58px;border-radius:22px;background:#fff;box-shadow:0 -8px 20px rgba(0,0,0,.3)}
+.ix .hero.vc{background:linear-gradient(160deg,#FF9A5C 0%,#F05A28 46%,#D9440F 100%)}
+.ix .hero.vc::before{content:'';position:absolute;left:14%;right:14%;bottom:10px;height:44px;border-radius:50%;background:radial-gradient(closest-side,#14161A 62%,rgba(20,22,26,0))}
+.ix .hero.vc .hcar{height:122px;margin-bottom:22px;filter:drop-shadow(0 10px 10px rgba(0,0,0,.3))}
+.ix .tag{align-self:flex-start;min-height:30px;box-sizing:border-box;line-height:1.5;padding:4px 13px;border-radius:15px;background:var(--tx);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center}
+.ix .tag.or{background:var(--ac);color:#14161A}
+.ix .tag.gy{background:var(--sk);color:var(--tx)}
+.ix .new{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.ix .new li{font-size:14px;line-height:1.75;color:var(--tx);padding-inline-start:16px;position:relative}
+.ix .new li::before{content:'';position:absolute;inset-inline-start:0;top:9px;width:7px;height:7px;border-radius:50%;background:var(--ac)}
+.ix .lbl{font-size:12.5px;font-weight:700;color:var(--mu)}
+.ix .btns{display:flex;gap:8px;margin-top:auto;padding-top:4px}
+.ix .btn{flex:1;height:54px;border-radius:19px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;background:var(--sk)}
+.ix .btn.go{background:var(--ac);color:#14161A;flex:1.6;box-shadow:0 10px 22px rgba(240,90,40,.32)}
+.ix .btn.bk{background:var(--tx);color:#fff;flex:1.6}
+.ix ul.pl{margin:8px 0 0;padding:0 18px 0 0;font-size:14.5px;line-height:1.95;color:var(--tx)}
+.ix ul.pl li::marker{color:var(--ac)}
+.ix .note{background:var(--sf);border-radius:24px;padding:14px 18px;box-shadow:0 8px 20px rgba(20,22,26,.07);margin-top:12px}
+@media (max-width:640px){.ix h1{font-size:23px}.ix .top{padding:18px 14px 24px}.ix .body{padding:0 12px}}
+</style>
+</helmet>
+<div class="ix" dir="rtl">
+<div class="top"><div class="wrap">
+  <div style="display: inline-flex; height: 46px; padding: 0 16px; border-radius: 23px; background: rgba(255,255,255,.1); color: #fff; align-items: center; gap: 1px; font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 17px; letter-spacing: .5px" dir="ltr" aria-label="TAXO">TA<svg viewBox="0 0 20 18" width="19" height="17" aria-hidden="true"><rect x="7.600" y="-1.500" width="4.800" height="21" rx="2.400" transform="rotate(40 10 9)" fill="#fff"></rect><rect x="7.600" y="-1.500" width="4.800" height="21" rx="2.400" transform="rotate(-40 10 9)" fill="#F05A28"></rect></svg>O</div>
+  <h1>النموذج الأوّل، وثلاث نسخ مطوّرة منه لكلّ تطبيق</h1>
+  <p>كلّ نسخة حيّة بملء الشاشة: اضغط «جرّب». داخل النسخة: زرّ القمر يبدّل الفاتح والداكن، ودائرة الحساب البرتقاليّة في الأعلى تبدّل العربيّة والفرنسيّة، وتجرّب الشاشة بلا إعلانات، وتعيدك إلى هنا. الأرقام والأسماء تجريبيّة. لا شيء من هذا معتمد حتى تقول «معتمد».</p>
+</div></div>
+
+<div class="body"><div class="wrap">
+  <h2>تطبيق الراكب</h2>
+  <p>جرّب في كلّ نسخة: الرئيسيّة، ثمّ اختيار الوجهة، ثمّ التأكيد، ثمّ البحث عن كابتن، ثمّ الكابتن في الطريق.</p>
+  <div class="grid">
+    <div class="card old">
+      <div class="hero m1"><img class="hcar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt=""></div>
+      <span class="tag gy">للمقارنة · النموذج الأوّل</span>
+      <h3>النموذج الأوّل الحاليّ، بلا أيّ تغيير</h3>
+      <p>هو ما أعجبك اتّجاهُه. تركته كما هو لتقارن به النسخ الثلاث.</p>
+      <div class="btns"><a class="btn bk" href="Rider1.dc.html">افتح (فاتح)</a><a class="btn" href="Rider1-Dark.dc.html">داكن</a></div>
+    </div>
+    <div class="card">
+      <div class="hero m1 va"><img class="hcar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt=""></div>
+      <span class="tag">النسخة أ · أعلى إتقان</span>
+      <h3>الشكل الذي أعجبك نفسه، وقد أُتقن</h3>
+      <span class="lbl">ما الجديد</span>
+      <ul class="new">
+        <li>لا شيء مقصوص عند الحافّة ولا مغطّى تحت الشريط: الوجهات والخدمات كاملة، والسعر الأخير كامل، ووقت الوصول واضح على البرتقاليّ.</li>
+        <li>شاشة التأكيد بفخامة الرئيسيّة: بطاقة الفئة داخل الهامش وعليها عدد المقاعد، وخطّ الطريق لا يغطّي اسم الشارع.</li>
+      </ul>
+      <div class="btns"><a class="btn go" href="Rider-V1.dc.html">جرّب (فاتح)</a><a class="btn" href="Rider-V1-Dark.dc.html">داكن</a></div>
+    </div>
+    <div class="card">
+      <div class="hero m1 vb"><img class="hcar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt=""></div>
+      <span class="tag">النسخة ب · السيارة في الوسط</span>
+      <h3>السيارة بطلة الشاشة، وكلّ ما تحتاجه في بطاقة واحدة</h3>
+      <span class="lbl">ما الجديد</span>
+      <ul class="new">
+        <li>السيارة كبيرة في وسط الرأس، تسحبها فتتبدّل الفئة. وتحتها بطاقة واحدة تجمع «إلى أين؟» ووجهاتك الثلاث بأسعارها.</li>
+        <li>الإعلان ملصق تخرج صورته من أعلاه، والخريطة مربّعة بجانب الخدمات، وعند التأكيد تختار بين سيارتين متجاورتين بصورتيهما.</li>
+      </ul>
+      <div class="btns"><a class="btn go" href="Rider-V2.dc.html">جرّب (فاتح)</a><a class="btn" href="Rider-V2-Dark.dc.html">داكن</a></div>
+    </div>
+    <div class="card">
+      <div class="hero vc"><img class="hcar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt=""></div>
+      <span class="tag or">النسخة ج · المسرح البرتقاليّ</span>
+      <h3>الرأس كلّه برتقاليّ، والسيارة على منصّة سوداء</h3>
+      <span class="lbl">ما الجديد</span>
+      <ul class="new">
+        <li>البرتقاليّ يملأ الرأس، و«إلى أين؟» شريط أسود، ووجهاتك قائمة بأسعارها بجانب الخريطة، والخدمات صفحتان تُقلَّبان.</li>
+        <li>الإعلانات رزمة بطاقات ترميها بإصبعك، والتأكيد تذكرة سوداء بكعب السعر، وتطلب بالسحب: «اسحب لطلب…».</li>
+      </ul>
+      <div class="btns"><a class="btn go" href="Rider-V3.dc.html">جرّب (فاتح)</a><a class="btn" href="Rider-V3-Dark.dc.html">داكن</a></div>
+    </div>
+  </div>
+
+  <h2>تطبيق الكابتن</h2>
+  <p>جرّب في كلّ نسخة: غير متّصل، ثمّ متّصل، ثمّ وصول طلب (يصل وحده بعد ثوانٍ، وله 15 ثانية)، ثمّ الذهاب إلى الراكب.</p>
+  <div class="grid">
+    <div class="card old">
+      <div class="hero m1"><img class="hcar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt="" style="transform: scaleX(-1)"></div>
+      <span class="tag gy">للمقارنة · النموذج الأوّل</span>
+      <h3>النموذج الأوّل الحاليّ، بلا أيّ تغيير</h3>
+      <p>هو ما أعجبك اتّجاهُه. تركته كما هو لتقارن به النسخ الثلاث.</p>
+      <div class="btns"><a class="btn bk" href="Captain1.dc.html">افتح (فاتح)</a><a class="btn" href="Captain1-Dark.dc.html">داكن</a></div>
+    </div>
+    <div class="card">
+      <div class="hero m1 va"><img class="hcar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt=""></div>
+      <span class="tag">النسخة أ · أعلى إتقان</span>
+      <h3>الشكل الذي أعجبك نفسه، وقد أُتقن</h3>
+      <span class="lbl">ما الجديد</span>
+      <ul class="new">
+        <li>السيارة كاملة غير مقطوعة، ولا رقم مكرّر: الصافي والرحلات والساعات في الرأس، والمحصَّل نقداً في سطر واحد.</li>
+        <li>«أوقف الاستقبال» هو الزرّ الأبرز و«بلّغ عن الطريق» بجانبه أهدأ، وبينهما وبين زرّ «الرئيسيّة» مسافة، والخريطة تملأ ما كان فراغاً فوق زرّ البدء.</li>
+      </ul>
+      <div class="btns"><a class="btn go" href="Captain-V1.dc.html">جرّب (فاتح)</a><a class="btn" href="Captain-V1-Dark.dc.html">داكن</a></div>
+    </div>
+    <div class="card">
+      <div class="hero m1 vb"><img class="hcar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt=""></div>
+      <span class="tag">النسخة ب · السيارة في الوسط</span>
+      <h3>السيارة في الوسط، ويومك كلّه في بطاقة بيضاء</h3>
+      <span class="lbl">ما الجديد</span>
+      <ul class="new">
+        <li>تحت السيارة «بطاقة اليوم»: الصافي كبيراً، ثمّ الرحلات والساعات والمحصَّل نقداً في صفّ واحد.</li>
+        <li>الخريطة مربّعة بجانب أربع بلاطات تحمل كلّ واحدة معلومتها، والطلب بطاقة بيضاء بإطار برتقاليّ وحلقة تعدّ الوقت.</li>
+      </ul>
+      <div class="btns"><a class="btn go" href="Captain-V2.dc.html">جرّب (فاتح)</a><a class="btn" href="Captain-V2-Dark.dc.html">داكن</a></div>
+    </div>
+    <div class="card">
+      <div class="hero vc"><img class="hcar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt=""></div>
+      <span class="tag or">النسخة ج · المسرح البرتقاليّ</span>
+      <h3>رأس برتقاليّ، وتبدأ يومك بسحبة واحدة</h3>
+      <span class="lbl">ما الجديد</span>
+      <ul class="new">
+        <li>«اسحب لتبدأ الاستقبال» شريط أسود تحت الرأس البرتقاليّ. السحب للبدء فقط والسيارة واقفة، أمّا القبول والرفض فزرّان كبيران.</li>
+        <li>الإعلانات رزمة بطاقات، والطلب تذكرة بكعب السعر، وفي الطريق إلى الراكب خطّ تتقدّم عليه سيارتك.</li>
+      </ul>
+      <div class="btns"><a class="btn go" href="Captain-V3.dc.html">جرّب (فاتح)</a><a class="btn" href="Captain-V3-Dark.dc.html">داكن</a></div>
+    </div>
+  </div>
+
+  <h2>ما بقي ثابتاً في النسخ الستّ</h2>
+  <div class="note">
+    <ul class="pl">
+      <li><b>الروح التي أعجبتك:</b> الفخامة، والسيارة، وحضور البرتقاليّ، واللوحة الإعلانيّة الكبيرة، والخريطة بطاقةً أصغر، والأيقونات المجسّمة، والقرب من تطبيقنا الحاليّ.</li>
+      <li><b>الشريط السفليّ العائم ثابت</b> في كلّ النسخ، ونقش أيقونات TAXO في الخلفيّة لا فوق الخرائط.</li>
+      <li><b>اللوحة الإعلانيّة من لوحة الإدارة.</b> وإن لم يوجد إعلان تختفي ويبقى الشكل متناسقاً — جرّبها: دائرة الحساب ← «جرّب بلا إعلانات».</li>
+      <li><b>عند الكابتن:</b> الإعلانات تختفي حين يتّصل، ولا ذكر لعرض الرحلة الأولى في أيّ موضع.</li>
+      <li><b>مزايا موجودة فقط.</b> و«كابتن سيّدة» خيار عاديّ عند التأكيد بلا إبراز.</li>
+      <li><b>الحركة خفيفة</b> لا تبطئ هاتفاً ضعيفاً، وتتوقّف لمن أطفأ الحركة في هاتفه.</li>
+    </ul>
+  </div>
+
+  <h2>الجولات السابقة</h2>
+  <div class="note">
+    <p>لم يُحذف شيء. لوحة الجولة السابقة (الحاليّة والنموذجان) ما زالت هنا: <a href="Main.dc.html" style="color: #C9410F; font-weight: 700">افتح لوحة الجولة السابقة</a>. والنموذج الثاني «المدينة الحيّة» محفوظ فيها ولا يُكمَل.</p>
+  </div>
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":2100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

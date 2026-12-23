@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>TAXO — الرئيسيّة: الحاليّة والنموذج الأوّل والنموذج الثاني</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+html,body{margin:0}
+.ix{--bg:#F1F2F5;--sf:#FFFFFF;--sk:#E9ECF1;--tx:#14161A;--mu:#5B616B;--ac:#F05A28;background:var(--bg);color:var(--tx);font-family:'Readex Pro',sans-serif;min-height:100vh;box-sizing:border-box;padding:0 0 44px}
+.ix a{color:inherit;text-decoration:none}
+.ix .top{background:linear-gradient(180deg,#1D2026,#0C0D10);color:#fff;padding:26px 18px 30px;border-radius:0 0 36px 36px;position:relative;overflow:hidden}
+.ix .top::before{content:'';position:absolute;inset:0;background:url(/_blob/7303c26a1f35c767f9d52afe32007cee) 0 0/456px 377px;opacity:.5;mix-blend-mode:lighten}
+.ix .top::after{content:'';position:absolute;top:-20%;bottom:-40%;left:-8%;width:46%;background:radial-gradient(closest-side,rgba(240,90,40,.6),rgba(240,90,40,0))}
+.ix .wrap{max-width:1100px;margin:0 auto;position:relative;z-index:1}
+.ix .body{padding:0 18px}
+.ix h1{margin:16px 0 8px;font-size:30px;line-height:1.4;font-weight:700;text-wrap:balance}
+.ix h2{margin:34px 0 4px;font-size:23px;font-weight:700;display:flex;align-items:center;gap:10px}
+.ix h2::before{content:'';width:10px;height:26px;border-radius:5px;background:var(--ac)}
+.ix h3{margin:0;font-size:18.5px;line-height:1.5;font-weight:700;text-wrap:balance}
+.ix p{margin:0;font-size:15px;line-height:1.8;color:var(--mu)}
+.ix .top p{color:rgba(255,255,255,.78);max-width:760px}
+.ix .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}
+.ix .card{background:var(--sf);border-radius:28px;padding:16px;box-shadow:0 14px 30px rgba(20,22,26,.09),0 2px 6px rgba(20,22,26,.05);display:flex;flex-direction:column;gap:10px}
+.ix .hero{height:190px;border-radius:20px;position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.ix .hero.now{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:stretch;background:none}
+.ix .hero.now img{width:100%;height:190px;object-fit:cover;object-position:top;border-radius:16px;display:block}
+.ix .hero.m1{background:linear-gradient(180deg,#1D2026,#0C0D10)}
+.ix .hero.m1::before{content:'';position:absolute;top:0;bottom:-40%;left:6%;width:88%;background:radial-gradient(closest-side,rgba(240,90,40,.62),rgba(240,90,40,0))}
+.ix .hero.m2{background:#060709 url(/_blob/be00338eba8d1d0906ae999669a1a3c9) center 34%/128% auto}
+.ix .hero.m2l{background:#fff url(/_blob/b89b6148575cac683673040a3f3dbd75) center 34%/128% auto}
+.ix .hero .hcar{position:relative;height:150px;margin-bottom:6px;filter:drop-shadow(0 16px 14px rgba(0,0,0,.5))}
+.ix .tag{align-self:flex-start;height:30px;padding:0 13px;border-radius:15px;background:var(--tx);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center}
+.ix .tag.or{background:var(--ac);color:#14161A}
+.ix .tag.gy{background:var(--sk);color:var(--tx)}
+.ix .btns{display:flex;gap:8px;margin-top:auto;padding-top:4px}
+.ix .btn{flex:1;height:54px;border-radius:19px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;background:var(--sk)}
+.ix .btn.go{background:var(--ac);color:#14161A;flex:1.6;box-shadow:0 10px 22px rgba(240,90,40,.32)}
+.ix .btn.bk{background:var(--tx);color:#fff}
+.ix ul{margin:8px 0 0;padding:0 18px 0 0;font-size:14.5px;line-height:1.95;color:var(--tx)}
+.ix li::marker{color:var(--ac)}
+.ix .note{background:var(--sf);border-radius:24px;padding:14px 18px;box-shadow:0 8px 20px rgba(20,22,26,.07);margin-top:12px}
+.ix .strip{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-radius:16px;margin-top:8px}
+.ix .strip img{width:46px;height:46px}
+@media (max-width:640px){.ix h1{font-size:23px}.ix .top{padding:18px 14px 24px}.ix .body{padding:0 12px}}
+</style>
+</helmet>
+<div class="ix" dir="rtl">
+<div class="top"><div class="wrap">
+  <div style="display: inline-flex; height: 46px; padding: 0 16px; border-radius: 23px; background: rgba(255,255,255,.1); color: #fff; align-items: center; gap: 1px; font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 17px; letter-spacing: .5px" dir="ltr" aria-label="TAXO">TA<svg viewBox="0 0 20 18" width="19" height="17" aria-hidden="true"><rect x="7.600" y="-1.500" width="4.800" height="21" rx="2.400" transform="rotate(40 10 9)" fill="#fff"></rect><rect x="7.600" y="-1.500" width="4.800" height="21" rx="2.400" transform="rotate(-40 10 9)" fill="#F05A28"></rect></svg>O</div>
+  <h1>الرئيسيّة: الحاليّة، والنموذج الأوّل، والنموذج الثاني</h1>
+  <p>كلّ نموذج حيّ بملء الشاشة: اضغط «جرّب». داخل النموذج: زرّ القمر يبدّل الفاتح والداكن، ودائرة الحساب البرتقاليّة في الأعلى تبدّل العربيّة والفرنسيّة، وتجرّب الشاشة بلا إعلانات، وتعيدك إلى هنا. الأرقام والأسماء تجريبيّة.</p>
+</div></div>
+
+<div class="body"><div class="wrap">
+  <h2>تطبيق الراكب</h2>
+  <p>جرّب من فتح التطبيق حتى تأكيد الطلب ووصول الكابتن.</p>
+  <div class="grid">
+    <div class="card">
+      <div class="hero now"><img src="/_blob/32e8bb451c235537b8b7ccd3061ffba8" alt="الرئيسيّة الحاليّة — فاتح"><img src="/_blob/33202b865d65c303869047f7c99d7632" alt="الرئيسيّة الحاليّة — داكن"></div>
+      <span class="tag gy">الحاليّة</span>
+      <h3>الرئيسيّة كما هي اليوم</h3>
+      <p>لقطتان من تطبيقنا الحاليّ، للمقارنة. الشريط الأصفر «وضع تجريبي» يظهر في نسخة التجربة وحدها، لا في المتجر.</p>
+      <div class="btns"><a class="btn bk" href="Now-Rider.dc.html">افتح اللقطتين كاملتين</a></div>
+    </div>
+    <div class="card">
+      <div class="hero m1"><img class="hcar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt=""></div>
+      <span class="tag">النموذج الأوّل · تطوير أ</span>
+      <h3>رأس أسود تتصدّره سيارتك، والخريطة بطاقة تكبر حين تطلب</h3>
+      <p>ترتيب «أ» نفسه بشكل جديد: «إلى أين؟»، ثمّ رحلاتك المعتادة بسعرها، ثمّ لوحة الإعلانات، ثمّ الخريطة بطاقةً هادئة بأسماء قليلة وسيارات تتحرّك، ثمّ الخدمات. تضغط «البيت» فتكبر الخريطة ويُرسم الطريق.</p>
+      <div class="btns"><a class="btn go" href="Rider1.dc.html">جرّب (فاتح)</a><a class="btn" href="Rider1-Dark.dc.html">داكن</a></div>
+    </div>
+    <div class="card">
+      <div class="hero m2"><img class="hcar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt=""></div>
+      <span class="tag or">النموذج الثاني · المدينة الحيّة</span>
+      <h3>الشاشة مدينة مجسّمة، وسيارتك واقفة فيها</h3>
+      <p>وجهاتك لافتات مزروعة في المدينة بسعرها، والإعلانات لوحة طريق مضيئة عند الأفق، والسيارات أضواء تجري في الشوارع. تضغط لافتة «البيت» فيضيء الطريق إليها، وتتحوّل اللوحة السوداء في الأسفل إلى الطلب.</p>
+      <div class="btns"><a class="btn go" href="Rider2.dc.html">جرّب (فاتح)</a><a class="btn" href="Rider2-Dark.dc.html">داكن</a></div>
+    </div>
+  </div>
+
+  <h2>تطبيق الكابتن</h2>
+  <p>جرّب من «غير متّصل» حتى وصول طلب وقبوله. الطلب يصل وحده بعد ثوانٍ من الاتّصال، وله 15 ثانية.</p>
+  <div class="grid">
+    <div class="card">
+      <div class="hero now"><img src="/_blob/4450d7950c9dc6d1dd3174beb33e81d5" alt="رئيسيّة الكابتن الحاليّة — فاتح"><img src="/_blob/89b2a99c393e6443f5cced5412c86008" alt="رئيسيّة الكابتن الحاليّة — داكن"></div>
+      <span class="tag gy">الحاليّة</span>
+      <h3>رئيسيّة الكابتن كما هي اليوم</h3>
+      <p>لقطتان من تطبيق الكابتن الحاليّ وهو غير متّصل، للمقارنة. الشريط الأصفر يظهر في نسخة التجربة وحدها.</p>
+      <div class="btns"><a class="btn bk" href="Now-Captain.dc.html">افتح اللقطتين كاملتين</a></div>
+    </div>
+    <div class="card">
+      <div class="hero m1"><img class="hcar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt="" style="transform: scaleX(-1)"></div>
+      <span class="tag">النموذج الأوّل · تطوير أ</span>
+      <h3>أرباحك وسيارتك في رأس أسود، وزرّ الاستقبال أكبر ما في الشاشة</h3>
+      <p>الخريطة بطاقة رماديّة صغيرة وأنت غير متّصل. تضغط «ابدأ الاستقبال» فتتلوّن وتكبر وتتحرّك السيارات وتنطوي الإعلانات. يصل الطلب فتكبر أكثر ويُرسم الطريق إلى الراكب.</p>
+      <div class="btns"><a class="btn go" href="Captain1.dc.html">جرّب (فاتح)</a><a class="btn" href="Captain1-Dark.dc.html">داكن</a></div>
+    </div>
+    <div class="card">
+      <div class="hero m2l"><img class="hcar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt="" style="transform: scaleX(-1)"></div>
+      <span class="tag or">النموذج الثاني · المدينة الحيّة</span>
+      <h3>مدينة نائمة تضيء حين تتّصل</h3>
+      <p>أرباحك مكتوبة في السماء، وسيارتك كبيرة في المقدّمة، والإعلانات لوحة طريق. تضغط «ابدأ الاستقبال» فتُضاء المدينة وتجري فيها الأضواء وتختفي لوحة الإعلانات. يصل الطلب فتقترب الصورة ويُغرس علم الراكب ويضيء الطريق إليه.</p>
+      <div class="btns"><a class="btn go" href="Captain2.dc.html">جرّب (فاتح)</a><a class="btn" href="Captain2-Dark.dc.html">داكن</a></div>
+    </div>
+  </div>
+
+  <h2>اللوحة الإعلانيّة</h2>
+  <div class="note">
+    <ul>
+      <li><b>كبيرة وفيها صور وحركة</b>، تتبدّل وحدها كلّ بضع ثوانٍ وتُسحب بالإصبع، وتعرض ما تضعه من لوحة الإدارة كما اليوم.</li>
+      <li><b>إن لم يوجد إعلان تختفي ويبقى الشكل متناسقاً.</b> جرّبها: دائرة الحساب ← «جرّب بلا إعلانات».</li>
+      <li><b>إعلانات الراكب الثلاثة:</b> ادعُ واربح، باقات الكيلومترات، رحلة المطار. <b>وإعلانات الكابتن:</b> ادعُ واربح، خدماتي، بلّغ عن الطريق. كلّها مزايا موجودة، ولا ذكر لعرض الرحلة الأولى عند الكابتن.</li>
+      <li><b>عند الكابتن تختفي اللوحة حين يتّصل</b>، فلا إعلان أمامه وهو يقود.</li>
+    </ul>
+  </div>
+
+  <h2>الأيقونات المجسّمة — أُصلحت</h2>
+  <div class="note">
+    <p>قُصّت كلّ أيقونة من جديد وحدها، وفُحصت الأربعَ عشرةَ على الأبيض والأسود والبرتقاليّ: لا يظهر على حافّة أيّ واحدة جزء من جارتها.</p>
+    <div class="strip" style="background: #FFFFFF; box-shadow: inset 0 0 0 1px #E2E5EB"><sc-for list="{{ icons }}" as="i" hint-placeholder-count="14"><img src="{{ i }}" alt=""></sc-for></div>
+    <div class="strip" style="background: #14161A"><sc-for list="{{ icons }}" as="i" hint-placeholder-count="14"><img src="{{ i }}" alt=""></sc-for></div>
+    <div class="strip" style="background: #F05A28"><sc-for list="{{ icons }}" as="i" hint-placeholder-count="14"><img src="{{ i }}" alt=""></sc-for></div>
+  </div>
+
+  <h2>ملاحظات</h2>
+  <div class="note">
+    <ul>
+      <li><b>الألوان:</b> الأسود والبرتقاليّ والأبيض حاضرة من أوّل نظرة في النموذجين، وفي الداكن بالروح نفسها. والنصّ فوق البرتقاليّ داكن دائماً.</li>
+      <li><b>المدينة المجسّمة</b> في النموذج الثاني مأخوذة من خريطتنا نفسها (عمّان) بعد إمالتها وتجسيم مبانيها. تُعرض صورةً خفيفة وفوقها حركة بسيطة، فلا تبطئ هاتفاً ضعيفاً.</li>
+      <li><b>المزايا الموجودة فقط.</b> لم تُضف ميزة ولم تُزَل ميزة. و«كابتن سيّدة» خيار عاديّ عند التأكيد بلا إبراز.</li>
+      <li><b>لا شيء من هذا يُبنى في التطبيقين قبل موافقتك.</b></li>
+    </ul>
+  </div>
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var ids = ['49322b0da0329bd7b20dc69d315de72c', 'fd923818d0c917c17a895ab667a3e4c0', 'c18298f8b595cb55eef03b13d03c8f52', 'a32fb5a53e3e2e049f7215b5f29c80d5', 'c54da95cad19d4721e39672f8175537c', '85c74caacd08a01aeb8bdca58ac566b8', '55962c282595879890941e9543879016', 'f4fdc8180a7c0b3ba38e9b99d095a215', '80d1db97610c409a4f8ec00b88f32335', '4f8207d0d118af0b566e0bd165f1868e', 'd2b0f779d1fe42bafcc973d808758aca', 'dcb963581aae7ed566d158728e4fb70b', 'da213333d1a6dac092c0cfdd754519d6', 'ae6135f968fb73234b3f7e27acc1adc2'];
+    return { icons: ids.map(function (id) { return '/_blob/' + id; }) };
+  }
+}
+</script>
+</body>
+</html>
