@@ -1,0 +1,13 @@
+{
+  "name": "taxo-rn",
+  "private": true,
+  "version": "0.0.0",
+  "description": "نسخةُ React Native لتطبيقَي TAXO (الراكب والكابتن) — تُبنى بجانب التطبيقَين الحاليَّين ولا تمسّهما.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "node node_modules/typescript/bin/tsc -p apps/rider --noEmit && node node_modules/typescript/bin/tsc -p apps/captain --noEmit"
+  }
+}

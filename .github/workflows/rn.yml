@@ -1,0 +1,137 @@
+# **نسخةُ React Native — الحزمتان التجريبيّتان** (أمرُ المالك ٢٣/١٢، docs/rn/PLAN.md المرحلة 0).
+#
+# **تُبنى هنا لا على حاسوب أحد** (المخاطرة ٧ في الخطّة: الحاسوبُ يضيق عن بناء أندرويد)، والهاتفُ يثبّت من ناتجها.
+# **ولا تخاطب الإنتاجَ ولا تحمل سرّاً**: التوقيعُ بمفتاح التصحيح الذي يأتي مع القالب (عامٌّ ومعروف) — **لا مفتاحَ الإنتاج**،
+# والمعرّفان تجريبيّان (`ly.tajora.rider.rn` و`ly.tajora.driver.rn`) يُثبَّتان بجانب الحاليَّين ولا يحدّثانهما.
+#
+# **وليست بوّابةَ رفع**: بوّابةُ الرفع هي `CI` وحدَها. هذا الملفُّ لا يمسّ `customer-app` ولا `driver-app`.
+name: RN
+
+on:
+  push:
+    branches: ["work/rn-apps"]
+    paths: ["rn/**", ".github/workflows/rn.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: rn-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: الأنواعُ وحزمُ الشيفرة
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: rn/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: rn
+      - name: الأنواع
+        run: npm run typecheck
+        working-directory: rn
+      # **الحزمُ بلا gradle** — يكشف خطأَ استيرادٍ أو إعدادٍ في دقيقةٍ بدل ربع ساعة
+      - name: حزمُ الشيفرة (الراكب)
+        run: npx expo export --platform android
+        working-directory: rn/apps/rider
+      - name: حزمُ الشيفرة (الكابتن)
+        run: npx expo export --platform android
+        working-directory: rn/apps/captain
+
+  apk:
+    name: الحزمةُ التجريبيّة (${{ matrix.app }})
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: rider
+            id: ly.tajora.rider.rn
+            reference: customer-app/android/app/src/main/AndroidManifest.xml
+          - app: captain
+            id: ly.tajora.driver.rn
+            reference: driver-app/android/app/src/main/AndroidManifest.xml
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # **التاريخُ كاملاً**: `versionCode` = عددُ الإيداعات، واستنساخٌ ضحلٌ يجعله رقماً كاذباً
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: rn/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: npm ci --no-audit --no-fund
+        working-directory: rn
+
+      - name: رقمُ البناء من التاريخ
+        id: ver
+        run: |
+          set -euo pipefail
+          code="$(git rev-list --count HEAD)"
+          [ "$code" -gt 1 ] || { echo "✗ versionCode=$code — لا تاريخَ git كاملاً."; exit 1; }
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+
+      # **المجلّدُ الأصليّ يُولَّد ولا يُودَع** — من `app.config.ts` وحدَه
+      - name: توليدُ المشروع الأصليّ
+        env:
+          TAXO_VERSION_CODE: ${{ steps.ver.outputs.code }}
+        run: npx expo prebuild --platform android --no-install
+        working-directory: rn/apps/${{ matrix.app }}
+
+      # **نسخةُ الإصدار لا التصحيح**: حزمةُ التصحيح لا تحمل الشيفرةَ داخلها (تنتظر حاسوبَ المطوّر) فلا تعمل على هاتفٍ وحدَها.
+      # والتوقيعُ مع ذلك بمفتاح التصحيح (هكذا يضبطه القالب) — يُقاس في الخطوة التالية ولا يُفترض.
+      # **معماريّةٌ واحدة** (arm64): هاتفا الاختبار عليها، والحزمةُ أصغرُ والبناءُ أسرع.
+      - name: البناء
+        env:
+          TAXO_VERSION_CODE: ${{ steps.ver.outputs.code }}
+          EXPO_PUBLIC_TAXO_VERSION_CODE: ${{ steps.ver.outputs.code }}
+          EXPO_PUBLIC_TAXO_COMMIT: ${{ steps.ver.outputs.commit }}
+        run: ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a
+        working-directory: rn/apps/${{ matrix.app }}/android
+
+      - name: قياسُ الحزمة — المعرّفُ والرقمُ والتوقيع
+        run: |
+          set -euo pipefail
+          apk="rn/apps/${{ matrix.app }}/android/app/build/outputs/apk/release/app-release.apk"
+          [ -s "$apk" ] || { echo "✗ لا حزمة عند $apk"; exit 1; }
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          badging="$("$bt/aapt2" dump badging "$apk" | head -1)"
+          echo "$badging"
+          echo "$badging" | grep -q "name='${{ matrix.id }}'" || { echo "✗ المعرّفُ ليس ${{ matrix.id }}"; exit 1; }
+          echo "$badging" | grep -q "versionCode='${{ steps.ver.outputs.code }}'" || { echo "✗ versionCode ليس ${{ steps.ver.outputs.code }}"; exit 1; }
+          # التوقيع: يُطبع صاحبُ الشهادة — «Android Debug» هو المتوقَّع، وغيرُه يوقف (لا مفتاحَ إنتاجٍ هنا أبداً)
+          signer="$("$bt/apksigner" verify --print-certs "$apk" | grep -m1 'certificate DN')"
+          echo "$signer"
+          echo "$signer" | grep -q "Android Debug" || { echo "✗ التوقيعُ ليس مفتاحَ التصحيح"; exit 1; }
+          # الشيفرةُ داخل الحزمة فعلاً
+          unzip -l "$apk" | grep -q "assets/index.android.bundle" || { echo "✗ لا شيفرةَ داخل الحزمة"; exit 1; }
+          echo "  ✓ الحجم: $(stat -c%s "$apk") بايت"
+          cp "$apk" "$RUNNER_TEMP/taxo-${{ matrix.app }}-rn-${{ steps.ver.outputs.code }}.apk"
+
+      - name: حارسُ الأذونات — لا إذنَ جديداً بسبب مكتبة
+        run: |
+          node rn/tools/check-permissions.mjs \
+            "$RUNNER_TEMP/taxo-${{ matrix.app }}-rn-${{ steps.ver.outputs.code }}.apk" \
+            "${{ matrix.reference }}" "${{ matrix.id }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taxo-${{ matrix.app }}-rn-${{ steps.ver.outputs.code }}
+          path: ${{ runner.temp }}/taxo-${{ matrix.app }}-rn-${{ steps.ver.outputs.code }}.apk
+          retention-days: 14
+          if-no-files-found: error

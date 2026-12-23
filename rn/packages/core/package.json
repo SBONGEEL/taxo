@@ -1,0 +1,8 @@
+{
+  "name": "@taxo/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "ما يشترك فيه التطبيقان ولا يلمس الشاشة: الهويّة، وعقدُ الخادم، والمنطقُ المنقول كما هو.",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}

@@ -1,0 +1,34 @@
+import type { ExpoConfig } from 'expo/config';
+
+// **المعرّفُ التجريبيّ** `ly.tajora.driver.rn` — يُثبَّت بجانب `ly.tajora.driver` الحاليّ ولا يحلّ محلَّه (docs/rn/PLAN.md §٧).
+// **`versionCode` = عددُ الإيداعات** كما في التطبيق الحاليّ؛ يمرّره البناءُ الآليّ، ومحلّيّاً 1.
+// **الأذونات**: لا يُضاف إذنٌ بسبب مكتبة — القائمةُ تُقاس على الحزمة الناتجة (`rn/tools/check-permissions.mjs`).
+
+const versionCode = Number(process.env.TAXO_VERSION_CODE ?? '1');
+
+const config: ExpoConfig = {
+  name: 'TAXO كابتن RN',
+  slug: 'taxo-captain-rn',
+  version: '0.0.1',
+  orientation: 'portrait',
+  icon: './assets/icon.png',
+  userInterfaceStyle: 'automatic',
+  android: {
+    package: 'ly.tajora.driver.rn',
+    versionCode,
+    predictiveBackGestureEnabled: false,
+    // رمزُ الدخول سيُحفظ في المخزن الآمن — فلا نسخَ احتياطيّاً من النظام لبيانات التطبيق
+    allowBackup: false,
+    permissions: [],
+    blockedPermissions: [
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ],
+  },
+  ios: {
+    bundleIdentifier: 'ly.tajora.driver.rn',
+    supportsTablet: false,
+  },
+};
+
+export default config;

@@ -1,0 +1,30 @@
+# الاعتماديّات
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# المجلّدان الأصليّان يُولَّدان عند البناء (`expo prebuild`) ولا يُودَعان —
+# الأصليُّ المنقول يعيش في `modules/` ويُربط آليّاً.
+apps/*/android/
+apps/*/ios/
+
+# مفاتيحُ وشهادات — لا تدخل المستودع أبداً
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+
+# متفرّقات
+.kotlin/
+*.orig.*
+.metro-health-check*
+npm-debug.*
+*.tsbuildinfo
+.env*.local
+.DS_Store
