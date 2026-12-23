@@ -10,7 +10,8 @@ name: RN
 on:
   push:
     branches: ["work/rn-apps"]
-    paths: ["rn/**", ".github/workflows/rn.yml"]
+    # **ومعها شيفرةُ التطبيقَين الحاليَّين**: المنقولُ نسخةٌ منها، فتغيّرُ الأصل يجب أن يشغّل حارسَ المنقول
+    paths: ["rn/**", ".github/workflows/rn.yml", "customer-app/src/**", "driver-app/src/**"]
   workflow_dispatch:
 
 concurrency:
@@ -34,6 +35,9 @@ jobs:
           cache-dependency-path: rn/package-lock.json
       - run: npm ci --no-audit --no-fund
         working-directory: rn
+      # **المنقولُ يطابق أصلَه** — عقدُ الخادم نسخةٌ من التطبيق الحاليّ بايتاً ببايت، فلا يفترق العقدان صامتَين
+      - name: حارسُ المنقول
+        run: node rn/tools/check-ported.mjs
       - name: الأنواع
         run: npm run typecheck
         working-directory: rn
