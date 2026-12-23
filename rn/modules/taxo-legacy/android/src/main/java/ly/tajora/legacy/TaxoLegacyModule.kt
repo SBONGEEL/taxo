@@ -6,7 +6,7 @@
 //   · **الإعدادات** (≈٧٠ مفتاحاً) — `localStorage` لصفحة الغلاف، محفوظةٌ عند مصدر الصفحة (نطاقُ الغلاف).
 //
 // **يقرأ ولا يكتب ولا يمحو** — النقلُ إلى بيوت النسخة الجديدة يفعله `core/src/legacy-migration.ts`، ولا شيءَ يُطبع في السجلّ.
-// **ولا شبكة**: صفحةُ القراءة فارغةٌ تُعاد من هنا لكلِّ طلب، فلا يخرج نداءٌ إلى النطاق.
+// **ولا شبكة**: صفحةُ القراءة نصٌّ فارغٌ يُحمَّل بعنوان النطاق أساساً، فلا يخرج نداءٌ إليه ولا تُوقَظ خدمةُ صفحته الخلفيّة.
 
 package ly.tajora.legacy
 
@@ -15,8 +15,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
-import android.webkit.ServiceWorkerClient
-import android.webkit.ServiceWorkerController
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -36,6 +34,7 @@ private const val PREFS = "WSSecureStorageSharedPreferences"
 private const val SEPARATOR = '\u0010'
 private const val BASE64_FLAGS = Base64.NO_PADDING or Base64.NO_WRAP
 private const val READ_TIMEOUT_MS = 10_000L
+private const val BLANK_PAGE = "<!doctype html><title>taxo</title>"
 
 private const val DUMP_SCRIPT =
   "(function(){try{var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);o[k]=localStorage.getItem(k);}" +
@@ -51,7 +50,10 @@ class TaxoLegacyModule : Module() {
     // أترك التطبيقُ الحاليُّ شيئاً هنا؟ — يُسأل **قبل** أيِّ قراءة: إنشاءُ صفحةٍ يصنع مجلّدَها
     Function("hasLegacyData") {
       val data = context.applicationInfo.dataDir
-      File(data, "shared_prefs/$PREFS.xml").exists() || File(data, "app_webview/Default/Local Storage").exists()
+      File(data, "shared_prefs/$PREFS.xml").exists() ||
+        File(data, "app_webview/Default/Local Storage").exists() ||
+        // إصداراتُ WebView الأقدم تحفظه بلا مجلّد «Default»
+        File(data, "app_webview/Local Storage").exists()
     }
 
     AsyncFunction("readSecureItem") { prefixedKey: String -> readSecure(prefixedKey) }
@@ -77,8 +79,9 @@ class TaxoLegacyModule : Module() {
     }
   }
 
+  /** أيُّ طلبٍ يخرج من صفحة القراءة (ولا يُنتظر واحد) يُجاب بالفارغ — لا شبكة. */
   private fun blank(): WebResourceResponse =
-    WebResourceResponse("text/html", "utf-8", ByteArrayInputStream("<!doctype html><title>taxo</title>".toByteArray()))
+    WebResourceResponse("text/html", "utf-8", ByteArrayInputStream(BLANK_PAGE.toByteArray()))
 
   /** يفتح صفحةً فارغةً **عند مصدر الغلاف** بلا شبكة، ويقرأ `localStorage` كلَّه نصَّ JSON (أو `null`). */
   @SuppressLint("SetJavaScriptEnabled")
@@ -100,15 +103,11 @@ class TaxoLegacyModule : Module() {
     }
 
     try {
-      // **خدمةُ الصفحة الخلفيّة** (`/sw.js`) قد تمسك طلبَ الصفحة قبل أن يبلغنا — فيُعاد لها الفارغُ نفسُه، ولا شبكة
-      ServiceWorkerController.getInstance().setServiceWorkerClient(object : ServiceWorkerClient() {
-        override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse = blank()
-      })
-
       val view = WebView(context)
       webView = view
       view.settings.javaScriptEnabled = true
       view.settings.domStorageEnabled = true
+      view.settings.blockNetworkLoads = true
       view.webViewClient = object : WebViewClient() {
         override fun shouldInterceptRequest(v: WebView, request: WebResourceRequest): WebResourceResponse = blank()
 
@@ -120,7 +119,10 @@ class TaxoLegacyModule : Module() {
         }
       }
       handler.postDelayed({ finish(null) }, READ_TIMEOUT_MS)
-      view.loadUrl(origin.trimEnd('/') + "/__taxo_legacy_read__")
+      // **نصٌّ يُحمَّل بعنوانٍ أساس، لا تنقّلٌ إلى النطاق**: الصفحةُ تأخذ مصدرَ الغلاف (فترى `localStorage`ه) دون طلبِ شبكة —
+      // **فلا تمرّ بخدمة الصفحة الخلفيّة** (`/sw.js`): تلك تجيب كلَّ تنقّلٍ بقشرة التطبيق المحفوظة، فيقلع التطبيقُ القديمُ كلُّه
+      // في صفحةٍ خفيّة، وتحفظ ما يصلها «قشرةً» جديدة. هنا لا تنقّلَ تمسكه.
+      view.loadDataWithBaseURL(origin.trimEnd('/') + "/", BLANK_PAGE, "text/html", "utf-8", null)
     } catch (_: Exception) {
       finish(null)
     }
