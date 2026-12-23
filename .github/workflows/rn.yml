@@ -38,6 +38,9 @@ jobs:
       # **المنقولُ يطابق أصلَه** — عقدُ الخادم نسخةٌ من التطبيق الحاليّ بايتاً ببايت، فلا يفترق العقدان صامتَين
       - name: حارسُ المنقول
         run: node rn/tools/check-ported.mjs
+      # **ألوانُ الخريطة تساوي رموزَ التطبيق الحاليّ** — الويبُ يقرؤها من الصفحة، والنسخةُ الجديدةُ تكتبها
+      - name: حارسُ ألوان الخريطة
+        run: node rn/tools/check-map-tokens.mjs
       - name: الأنواع
         run: npm run typecheck
         working-directory: rn
