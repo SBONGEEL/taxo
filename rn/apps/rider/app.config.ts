@@ -23,6 +23,10 @@ const config: ExpoConfig = {
     blockedPermissions: [
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
+      // مكتبةُ المخزن الآمن تجرّ إذنَي البصمة (من androidx.biometric) ولا نستعمل البصمةَ بعد — يُنزعان من الحزمة
+      // (قِيس: حارسُ الأذونات أسقط «RN» ‏51444357451 بهما). يعودان بسببهما حين يُنقل «الدخول بالبصمة».
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
     ],
   },
   ios: {
