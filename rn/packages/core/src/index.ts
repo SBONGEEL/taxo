@@ -6,4 +6,6 @@ export * from './brand';
 export * from './build';
 export * from './direction';
 export * from './foundation';
+export * from './legacy-migration';
+export * from './root';
 export * from './secure-refresh';

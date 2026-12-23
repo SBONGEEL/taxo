@@ -50,6 +50,9 @@ export function FoundationPanel({ foundation }: { foundation: Foundation }) {
             keyboardType="phone-pad"
             autoCapitalize="none"
             autoCorrect={false}
+            // **لا يُعرض حفظُه على خدمة كلمات المرور** (قِيس على S21: ظهرت «Save to Samsung Pass?» بعد الدخول) — حسابُ تجربةٍ لا يُحفظ
+            autoComplete="off"
+            importantForAutofill="no"
             placeholder={fr ? 'Téléphone (compte de test)' : 'الهاتف (حساب تجربة)'}
             placeholderTextColor={p.muted}
             style={[styles.input, { backgroundColor: p.sunken, color: p.text, textAlign: align }]}
@@ -61,6 +64,8 @@ export function FoundationPanel({ foundation }: { foundation: Foundation }) {
             secureTextEntry
             autoCapitalize="none"
             autoCorrect={false}
+            autoComplete="off"
+            importantForAutofill="no"
             placeholder={fr ? 'Mot de passe' : 'كلمة المرور'}
             placeholderTextColor={p.muted}
             style={[styles.input, { backgroundColor: p.sunken, color: p.text, textAlign: align }]}

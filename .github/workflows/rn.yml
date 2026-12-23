@@ -67,9 +67,11 @@ jobs:
         include:
           - app: rider
             id: ly.tajora.rider.rn
+            legacy: customer-app
             reference: customer-app/android/app/src/main/AndroidManifest.xml
           - app: captain
             id: ly.tajora.driver.rn
+            legacy: driver-app
             reference: driver-app/android/app/src/main/AndroidManifest.xml
     steps:
       - uses: actions/checkout@v4
@@ -110,6 +112,11 @@ jobs:
           echo "VITE_API_BASE_URL=$base" >> "$GITHUB_ENV"
           echo "host=${base#https://}" >> "$GITHUB_OUTPUT"
           echo "prod_host=${prod#https://}" >> "$GITHUB_OUTPUT"
+          # **نطاقُ غلاف التطبيق الحاليّ للقناة نفسِها** — عنده تسكن إعداداتُ المستخدم التي ينقلها الناقلُ عند أوّل فتحٍ بعد الترقية
+          # (`rn/packages/core/src/legacy-migration.ts`). من `channels.json` كعنوان الخادم، لا مكتوباً هنا.
+          shell="$(node -p "require('./channels.json').channels.test.apps['${{ matrix.legacy }}'].shellUrl")"
+          case "$shell" in https://*) ;; *) echo "✗ نطاقُ الغلاف التجريبيّ ليس https: «$shell»"; exit 1;; esac
+          echo "EXPO_PUBLIC_TAXO_LEGACY_ORIGIN=$shell" >> "$GITHUB_ENV"
 
       # **المجلّدُ الأصليّ يُولَّد ولا يُودَع** — من `app.config.ts` وحدَه
       - name: توليدُ المشروع الأصليّ
@@ -163,5 +170,94 @@ jobs:
         with:
           name: taxo-${{ matrix.app }}-rn-${{ steps.ver.outputs.code }}
           path: ${{ runner.temp }}/taxo-${{ matrix.app }}-rn-${{ steps.ver.outputs.code }}.apk
+          retention-days: 14
+          if-no-files-found: error
+
+  # **تجربةُ الترقية — الأولى من الثلاث** (docs/rn/PLAN.md §٦-ب): حزمةٌ من **التطبيق الحاليّ كما هو** (غلافُ القناة التجريبيّة)
+  # بمعرّف نسخة React Native التجريبيّ وبمفتاح التصحيح نفسِه — يدخلها حسابُ تجربةٍ على الهاتف، ثمّ تُثبَّت حزمةُ RN فوقها
+  # ويُقاس: أما زال داخلاً؟ أبقيت إعداداتُه؟ **لا يُعدَّل ملفٌّ من `customer-app`**: المعرّفُ يُبدَّل بـ`--init-script`،
+  # والتوقيعُ من متغيّرات البيئة التي يقرؤها `build.gradle` أصلاً. **بلا Firebase** (لا عميلَ له بهذا المعرّف) ⇒ لا إشعارات.
+  # **تُبنى بطلبٍ لا مع كلِّ دفع**: إيداعٌ في رسالته «[تجربة-الترقية]»، أو تشغيلٌ يدويّ.
+  legacy:
+    name: تجربةُ الترقية — حزمةُ التطبيق الحاليّ بالمعرّف التجريبيّ
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[تجربة-الترقية]')
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # `versionCode` = عددُ الإيداعات في الحزمتَين — فتساوي حزمةُ RN من الإيداع نفسِه هذه، ويقبل الهاتفُ تثبيتَها فوقها
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: rn/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # **المفتاحُ نفسُه الذي تُوقَّع به حزمةُ RN**: مفتاحُ التصحيح الذي يأتي مع القالب (عامٌّ ومعروف، لا سرَّ فيه)
+      - name: مفتاحُ التصحيح من قالب RN
+        working-directory: rn
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          cd apps/rider
+          npx expo prebuild --platform android --no-install
+          ks="$PWD/android/app/debug.keystore"
+          [ -s "$ks" ] || { echo "✗ لا مفتاحَ تصحيحٍ في المشروع المولَّد"; exit 1; }
+          echo "TRIAL_KEYSTORE=$ks" >> "$GITHUB_ENV"
+
+      - name: وحداتُ التطبيق الحاليّ والمزامنة — القناةُ التجريبيّة
+        working-directory: customer-app
+        run: |
+          set -euo pipefail
+          npm ci --silent
+          # الغلافُ يحمّل شاشاتِه من نطاق القناة؛ `cap sync` يحتاج المجلّدَ موجوداً فقط
+          mkdir -p dist
+          [ -f dist/index.html ] || printf '<!doctype html><title>upgrade-trial</title>\n' > dist/index.html
+          TAXO_CHANNEL=test npx cap sync android
+
+      - name: البناء — المعرّفُ التجريبيّ وتوقيعُ التصحيح
+        working-directory: customer-app/android
+        env:
+          TAXO_CHANNEL: test
+          TAXO_ALLOW_NO_FIREBASE: "1"
+          TAXO_TRIAL_APP_ID: ly.tajora.rider.rn
+          ANDROID_KEYSTORE_PATH: ${{ env.TRIAL_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: android
+          ANDROID_KEY_ALIAS: androiddebugkey
+          ANDROID_KEY_PASSWORD: android
+        run: sh gradlew assembleTrialRelease --no-daemon --init-script "$GITHUB_WORKSPACE/rn/trials/upgrade/trial-app-id.init.gradle"
+
+      - name: قياسُ الحزمة — المعرّفُ والرقمُ والتوقيع
+        run: |
+          set -euo pipefail
+          apk="$(ls customer-app/android/app/build/outputs/apk/trial/release/*.apk | head -1)"
+          [ -s "$apk" ] || { echo "✗ لا حزمة"; exit 1; }
+          code="$(git rev-list --count HEAD)"
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          badging="$("$bt/aapt2" dump badging "$apk" | head -1)"
+          echo "$badging"
+          echo "$badging" | grep -q "name='ly.tajora.rider.rn'" || { echo "✗ المعرّفُ ليس ly.tajora.rider.rn"; exit 1; }
+          echo "$badging" | grep -q "versionCode='$code'" || { echo "✗ versionCode ليس $code"; exit 1; }
+          signer="$("$bt/apksigner" verify --print-certs "$apk" | grep -m1 'certificate DN')"
+          echo "$signer"
+          echo "$signer" | grep -q "Android Debug" || { echo "✗ التوقيعُ ليس مفتاحَ التصحيح"; exit 1; }
+          "$bt/apksigner" verify --print-certs "$apk" | grep -m1 'SHA-256'
+          # الغلافُ يشير إلى نطاق القناة التجريبيّة لا الإنتاج
+          unzip -p "$apk" assets/capacitor.config.json | grep -o '"url": *"[^"]*"'
+          unzip -p "$apk" assets/capacitor.config.json | grep -q "$(node -p "require('./channels.json').channels.test.apps['customer-app'].shellUrl")" \
+            || { echo "✗ الغلافُ لا يشير إلى نطاق القناة التجريبيّة"; exit 1; }
+          cp "$apk" "$RUNNER_TEMP/taxo-rider-legacy-$code.apk"
+          echo "CODE=$code" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taxo-rider-legacy-${{ env.CODE }}
+          path: ${{ runner.temp }}/taxo-rider-legacy-${{ env.CODE }}.apk
           retention-days: 14
           if-no-files-found: error

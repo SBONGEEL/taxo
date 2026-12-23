@@ -1,0 +1,18 @@
+// **تجربةُ الترقية وحدَها** (docs/rn/PLAN.md §٦-ب، التجربةُ الأولى) — يُمرَّر بـ`--init-script` إلى بناء التطبيق الحاليّ
+// في `rn.yml` (الوظيفة `legacy`)، **ولا يمسّ ملفّاً من `customer-app`**: يجعل معرّفَ الحزمة الناتجة هو المعرّفَ التجريبيّ
+// لنسخة React Native، لتُثبَّت النسخةُ الجديدةُ فوقها على الهاتف كما ستُثبَّت يومَ الدمج فوق التطبيق المنشور.
+//
+// بلا `TAXO_TRIAL_APP_ID` لا يفعل شيئاً.
+
+def trialId = System.getenv('TAXO_TRIAL_APP_ID')
+
+if (trialId != null && !trialId.trim().isEmpty()) {
+    allprojects { project ->
+        project.plugins.withId('com.android.application') {
+            def components = project.extensions.getByName('androidComponents')
+            components.onVariants(components.selector().all()) { variant ->
+                variant.applicationId.set(trialId.trim())
+            }
+        }
+    }
+}

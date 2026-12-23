@@ -1,0 +1,17 @@
+// وحدةٌ أصليّةٌ محلّيّة — قارئُ ما تركه التطبيقُ الحاليّ (التجربةُ الأولى، docs/rn/PLAN.md §٦-ب).
+// لا مكتبةَ خارجيّة ولا إذن: `android.webkit` و`java.security` من النظام نفسِه.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'ly.tajora.legacy'
+version = '0.1.0'
+
+android {
+  namespace "ly.tajora.legacy"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}

@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { legacyMigrationReport } from './legacy-migration';
 import { refreshIsHeldSecurely } from './secure-refresh';
 
 const BOOT_KEY = 'taxo.rn.boot_count';
@@ -244,7 +245,19 @@ export function useFoundation(probe: FoundationProbe): Foundation {
     // يُعرض كما هو
   }
 
+  // **ما نُقل من التطبيق الحاليّ** عند أوّل فتحٍ بعد الترقية (`legacy-migration.ts`) — يُقرأ من الهاتف في تجربة الترقية
+  const moved = legacyMigrationReport();
+  const movedLine = !moved
+    ? pick('النقل من التطبيق الحاليّ: لم يُحسم بعد', 'Reprise de l’ancienne app : en attente')
+    : !moved.found
+      ? pick('النقل من التطبيق الحاليّ: لا شيءَ على هذا الهاتف', 'Reprise de l’ancienne app : rien sur ce téléphone')
+      : pick(
+          `النقل من التطبيق الحاليّ: ${moved.settingsRead ? `${moved.keys} إعداداً` : 'الإعداداتُ لم تُقرأ'} · رمز الدخول ${moved.refresh ? 'نُقل' : 'لم يُنقل'}`,
+          `Reprise de l’ancienne app : ${moved.settingsRead ? `${moved.keys} réglages` : 'réglages non lus'} · session ${moved.refresh ? 'reprise' : 'non reprise'}`,
+        );
+
   const lines = [
+    movedLine,
     pick(`اللغة: العربيّة (${probe.language})`, `Langue : français (${probe.language})`),
     pick(`العنوان: ${host}`, `Adresse : ${host}`),
     server,
