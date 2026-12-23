@@ -223,6 +223,12 @@ jobs:
           mkdir -p dist
           [ -f dist/index.html ] || printf '<!doctype html><title>upgrade-trial</title>\n' > dist/index.html
           TAXO_CHANNEL=test npx cap sync android
+          # **صفحةُ الغلاف قابلةٌ للفحص من الحاسوب في هذه الحزمة وحدَها** — التطبيقُ الحاليُّ يدخل برمزٍ يُرسَل إلى الهاتف،
+          # وأرقامُ حسابات التطوير على شكل أرقامٍ حقيقيّة (COMMANDS.md): ضغطُ «أرسل رمز الدخول» قد يراسل غريباً. فيُدخَل حسابُ
+          # التجربة بكلمة مروره عبر **شيفرة التطبيق نفسِها** (`login` ثمّ `tokens.save`) من أداة الفحص، بلا رمزٍ يُرسَل.
+          # يُبدَّل **الملفُّ المولَّد** لا مصدرُ التطبيق، ولا تخرج هذه الحزمةُ من هاتف الاختبار.
+          node -e "const fs=require('fs');const f='android/app/src/main/assets/capacitor.config.json';const c=JSON.parse(fs.readFileSync(f,'utf8'));c.android={...(c.android||{}),webContentsDebuggingEnabled:true};fs.writeFileSync(f,JSON.stringify(c,null,2)+'\n');"
+          grep -q '"webContentsDebuggingEnabled": true' android/app/src/main/assets/capacitor.config.json
 
       - name: البناء — المعرّفُ التجريبيّ وتوقيعُ التصحيح
         working-directory: customer-app/android
