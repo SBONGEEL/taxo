@@ -41,6 +41,13 @@ jobs:
       - name: الأنواع
         run: npm run typecheck
         working-directory: rn
+      # **عنوانُ الخادم من `channels.json` لا مكتوباً هنا** — القناةُ التجريبيّة (جهازُ المطوّر)، لا الإنتاج
+      - name: عنوانُ الخادم — القناةُ التجريبيّة
+        run: |
+          set -euo pipefail
+          base="$(node -p "require('./channels.json').channels.test.apiBase")"
+          case "$base" in https://*) ;; *) echo "✗ عنوانُ القناة التجريبيّة ليس https: «$base»"; exit 1;; esac
+          echo "VITE_API_BASE_URL=$base" >> "$GITHUB_ENV"
       # **الحزمُ بلا gradle** — يكشف خطأَ استيرادٍ أو إعدادٍ في دقيقةٍ بدل ربع ساعة
       - name: حزمُ الشيفرة (الراكب)
         run: npx expo export --platform android
@@ -90,6 +97,20 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
 
+      # **عنوانُ الخادم من `channels.json` لا مكتوباً هنا** — القناةُ التجريبيّة (جهازُ المطوّر)، لا الإنتاج.
+      # يُخبز في الشيفرة عند الحزم (`rn/tools/babel-import-meta-env.js`)، ويُقاس وجودُه في الحزمة الناتجة.
+      - name: عنوانُ الخادم — القناةُ التجريبيّة
+        id: api
+        run: |
+          set -euo pipefail
+          base="$(node -p "require('./channels.json').channels.test.apiBase")"
+          case "$base" in https://*) ;; *) echo "✗ عنوانُ القناة التجريبيّة ليس https: «$base»"; exit 1;; esac
+          prod="$(node -p "require('./channels.json').channels.public.apiBase")"
+          [ "$base" != "$prod" ] || { echo "✗ القناةُ التجريبيّة تساوي عنوانَ الإنتاج"; exit 1; }
+          echo "VITE_API_BASE_URL=$base" >> "$GITHUB_ENV"
+          echo "host=${base#https://}" >> "$GITHUB_OUTPUT"
+          echo "prod_host=${prod#https://}" >> "$GITHUB_OUTPUT"
+
       # **المجلّدُ الأصليّ يُولَّد ولا يُودَع** — من `app.config.ts` وحدَه
       - name: توليدُ المشروع الأصليّ
         env:
@@ -124,6 +145,11 @@ jobs:
           echo "$signer" | grep -q "Android Debug" || { echo "✗ التوقيعُ ليس مفتاحَ التصحيح"; exit 1; }
           # الشيفرةُ داخل الحزمة فعلاً
           unzip -l "$apk" | grep -q "assets/index.android.bundle" || { echo "✗ لا شيفرةَ داخل الحزمة"; exit 1; }
+          # **والعنوانُ المخبوز هو التجريبيّ لا الإنتاج** — يُقرأ من الشيفرة داخل الحزمة، لا من متغيّر البناء
+          unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/bundle.bin"
+          grep -a -q "${{ steps.api.outputs.host }}" "$RUNNER_TEMP/bundle.bin" || { echo "✗ عنوانُ القناة التجريبيّة ليس في الشيفرة"; exit 1; }
+          if grep -a -q "https://${{ steps.api.outputs.prod_host }}" "$RUNNER_TEMP/bundle.bin"; then echo "✗ عنوانُ الإنتاج مخبوزٌ في حزمةٍ تجريبيّة"; exit 1; fi
+          echo "  ✓ الخادمُ المخبوز: ${{ steps.api.outputs.host }}"
           echo "  ✓ الحجم: $(stat -c%s "$apk") بايت"
           cp "$apk" "$RUNNER_TEMP/taxo-${{ matrix.app }}-rn-${{ steps.ver.outputs.code }}.apk"
 

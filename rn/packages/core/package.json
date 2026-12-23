@@ -4,5 +4,9 @@
   "private": true,
   "description": "ما يشترك فيه التطبيقان ولا يلمس الشاشة: الهويّة، وعقدُ الخادم، والمنطقُ المنقول كما هو.",
   "main": "src/index.ts",
-  "types": "src/index.ts"
+  "types": "src/index.ts",
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^2.6.2"
+  }
 }

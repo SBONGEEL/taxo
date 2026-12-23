@@ -6,5 +6,5 @@
       "@/*": ["../../packages/core/ported/rider/*"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", "../../packages/core/ported/rider/**/*.ts"]
+  "include": ["**/*.ts", "**/*.tsx", "../../packages/core/src/**/*.ts", "../../packages/core/ported/rider/**/*.ts"]
 }

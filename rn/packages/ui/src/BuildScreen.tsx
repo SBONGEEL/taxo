@@ -9,7 +9,8 @@ const LABEL: Record<AppKind, string> = {
   captain: 'الكابتن',
 };
 
-export function BuildScreen({ app }: { app: AppKind }) {
+/** `lines`: سطورُ قياسٍ يمرّرها التطبيق (اللغةُ، الخادم…) — تُقرأ من الهاتف بدل أن تُفترض. */
+export function BuildScreen({ app, lines = [] }: { app: AppKind; lines?: readonly string[] }) {
   const p = palette(useColorScheme());
   const info = buildInfo(app);
   return (
@@ -25,6 +26,11 @@ export function BuildScreen({ app }: { app: AppKind }) {
         <Text style={[styles.meta, { color: p.muted }]}>
           {`البناء ${info.versionCode} · ${info.commit}`}
         </Text>
+        {lines.map((line) => (
+          <Text key={line} style={[styles.meta, { color: p.muted }]}>
+            {line}
+          </Text>
+        ))}
       </View>
     </View>
   );
