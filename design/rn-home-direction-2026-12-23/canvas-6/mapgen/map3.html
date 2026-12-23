@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loading</title>
+<link rel="stylesheet" href="maplibre-gl.css">
+<style>html,body,#m{margin:0;width:100%;height:100%;background:transparent}.maplibregl-control-container{display:none}</style>
+</head>
+<body>
+<div id="m"></div>
+<script src="maplibre-gl.js"></script>
+<script src="out/styles2.js"></script>
+<script>
+// اللوحةُ السادسة: الخريطةُ طبقتين — «base» بلا أسماء و«labels» أسماءٌ وحدَها على شفّاف — ليمرَّ خطُّ الطريق تحت الأسماء لا فوقها.
+// الاسم: theme-view-k-mode  (view: card | route · mode: base | labels)
+const [theme, view, kk, mode] = (location.hash.slice(1) || "light-card-0-base").split("-");
+const k = +(kk || 0);
+const T = window.TAXO_MAP;
+const W = innerWidth, H = innerHeight;
+maplibregl.setRTLTextPlugin("mapbox-gl-rtl-text.js", false);
+const st = T[theme];
+for (const l of st.layers) if (l.type === "symbol" && l.layout && l.layout["text-field"]) l.layout["text-field"] = ["coalesce", ["get", "name:ar"], ["get", "name:nonlatin"], ""];
+if (mode === "labels") st.layers = st.layers.filter((l) => l.type === "symbol");
+else st.layers = st.layers.filter((l) => l.type !== "symbol");
+const map = new maplibregl.Map({ container: "m", style: st, center: T.A, zoom: 14.2, attributionControl: false, fadeDuration: 0, preserveDrawingBuffer: true });
+map.on("load", () => {
+  if (view === "route") {
+    const b = new maplibregl.LngLatBounds();
+    T.routes[k].forEach((c) => b.extend(c));
+    map.fitBounds(b, { padding: { top: 218, bottom: 172, left: 66, right: 66 }, duration: 0 });
+  }
+  let n = 0;
+  const done = () => { if (!(map.loaded() && map.areTilesLoaded()) || ++n < 2) return; document.title = "READY"; };
+  map.on("idle", done);
+  setTimeout(() => map.triggerRepaint(), 1500);
+  setTimeout(() => { document.title = "READY"; }, 30000);
+});
+map.on("error", (e) => console.log("maperr", e && e.error && e.error.message));
+</script>
+</body>
+</html>
