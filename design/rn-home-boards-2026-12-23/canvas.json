@@ -1,0 +1,16 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-23T02:10:00Z"},"title":"TAXO — الرئيسية الجديدة (React Native)","launch":{"view":"canvas"},"pages":[],
+"boards":{
+ "Main.dc.html":{"x":0,"y":0,"w":900,"h":1010,"title":"الراكب 1 — القوس"},
+ "RiderSentence.dc.html":{"x":980,"y":0,"w":900,"h":1010,"title":"الراكب 2 — الجملة"},
+ "RiderDay.dc.html":{"x":1960,"y":0,"w":900,"h":1010,"title":"الراكب 3 — يومك"},
+ "Colors.dc.html":{"x":2940,"y":0,"w":900,"h":470,"title":"الخلفية الفاتحة الجديدة"},
+ "CaptainCluster.dc.html":{"x":0,"y":1450,"w":900,"h":1010,"title":"الكابتن 1 — العدّاد"},
+ "CaptainShift.dc.html":{"x":980,"y":1450,"w":900,"h":1010,"title":"الكابتن 2 — الوردية"},
+ "CaptainEdges.dc.html":{"x":1960,"y":1450,"w":900,"h":1010,"title":"الكابتن 3 — الحواف"}
+},
+"order":["Main.dc.html","RiderSentence.dc.html","RiderDay.dc.html","Colors.dc.html","CaptainCluster.dc.html","CaptainShift.dc.html","CaptainEdges.dc.html"],
+"notes":{
+ "t_rider":{"x":0,"y":-300,"text":"تطبيق الراكب — ثلاثة تصاميم للرئيسية والتنقّل","kind":"title1","maxW":2860},
+ "t_captain":{"x":0,"y":1150,"text":"تطبيق الكابتن — ثلاثة تصاميم للرئيسية والتنقّل","kind":"title1","maxW":2860}
+},
+"designSystems":[]}

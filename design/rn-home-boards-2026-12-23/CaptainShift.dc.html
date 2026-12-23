@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>الكابتن 2 — الوردية</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.L{--bg:#f4f5f7;--sf:#ffffff;--tx:#14161a;--mu:#5a606b;--ln:#dfe2e7;--ac:#f05a28;--act:#ad3b0b;--soft:#fde6db;--ok:#186f4a;--map:#e6e9ee;--road:#ffffff}
+.D{--bg:#191b20;--sf:#2a2d34;--tx:#f2efe8;--mu:#b9bbbf;--ln:#3a3e46;--ac:#ff6a33;--act:#ff8a5c;--soft:#3d2719;--ok:#5fd0a0;--map:#20232a;--road:#31353d}
+.ph{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;background:var(--bg);color:var(--tx);border:1px solid var(--ln);box-sizing:border-box;padding:22px 20px;display:flex;flex-direction:column;gap:14px}
+.cd{background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:14px 16px}
+.rw{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;min-height:44px}
+.rw + .rw{border-top:1px solid var(--ln)}
+.lb{font-size:12px;font-weight:600;color:var(--mu)}
+.nm{font-family:Unbounded,sans-serif;font-weight:700}
+</style>
+</helmet>
+<div dir="rtl" style="width: 900px; height: 1010px; box-sizing: border-box; padding: 36px 40px 16px; background: #eceef1; font-family: 'Readex Pro', sans-serif; color: #14161a; display: flex; flex-direction: column; gap: 18px">
+<div>
+<div style="font-size: 13px; font-weight: 600; color: #ad3b0b">الكابتن · التصميم 2</div>
+<h1 style="margin: 2px 0 4px; font-size: 34px; line-height: 1.3">الوردية</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #4d535e">التطبيق يعرض ما تحتاجه الآن فقط: قبل الوردية جاهزيّتك، وأثناءها الخريطة والطلب، وبعدها حصيلتك.</p>
+</div>
+<div style="display: flex; gap: 40px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="2">
+<div class="{{t.cls}}">
+<div class="ph">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span dir="ltr" role="img" aria-label="TAXO" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 18px; display: inline-flex; align-items: center">TA<span style="position: relative; display: inline-block; width: 16px; height: 15px; margin: 0 1px"><span style="position: absolute; left: 50%; top: 50%; width: 19px; height: 4px; border-radius: 2px; background: currentColor; transform: translate(-50%, -50%) rotate(-50deg)"></span><span style="position: absolute; left: 50%; top: 50%; width: 19px; height: 4px; border-radius: 2px; background: var(--ac); transform: translate(-50%, -50%) rotate(50deg)"></span></span>O</span>
+<button aria-label="حسابي" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ln); background: var(--sf); color: var(--tx); display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
+</div>
+<div style="background: var(--sf); border: 1px solid var(--ln); border-radius: 999px; padding: 4px; display: flex; font-size: 15px; font-weight: 700">
+<span style="flex: 1; text-align: center; background: var(--ac); color: #14161a; border-radius: 999px; padding: 11px 0">قبل الوردية</span>
+<span style="flex: 1; text-align: center; color: var(--mu); padding: 11px 0">أثناءها</span>
+<span style="flex: 1; text-align: center; color: var(--mu); padding: 11px 0">بعدها</span>
+</div>
+<div class="cd" style="padding: 8px 16px">
+<div class="rw"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--ok)"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1">الاشتراك ساري</span><span class="lb"><span class="nm" style="font-size: 11px">12</span> يوماً</span></div>
+<div class="rw"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--ok)"><path d="M5 12l5 5 9-10"/></svg><span style="flex: 1">الوثائق مقبولة</span></div>
+<div class="rw"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" style="stroke: var(--act)"><path d="M12 7v6M12 17v.5"/><circle cx="12" cy="12" r="9.5" stroke-width="2"/></svg><span style="flex: 1">الموقع في الخلفيّة غير مسموح</span><button style="border: 0; border-radius: 999px; background: var(--ac); color: #14161a; font-family: inherit; font-size: 13px; font-weight: 700; padding: 8px 14px">أصلِح</button></div>
+</div>
+<div class="cd" style="padding: 0; overflow: hidden">
+<div aria-hidden="true" style="height: 150px; background: var(--map); position: relative; overflow: hidden">
+<div style="position: absolute; left: -20px; top: 70px; width: 420px; height: 12px; border-radius: 6px; background: var(--road); transform: rotate(-8deg)"></div>
+<div style="position: absolute; left: 190px; top: -30px; width: 12px; height: 240px; border-radius: 6px; background: var(--road); transform: rotate(16deg)"></div>
+<div style="position: absolute; left: 190px; top: 20px; width: 130px; height: 130px; border-radius: 50%; background: #f05a28; opacity: 0.38"></div>
+<div style="position: absolute; left: 60px; top: 60px; width: 80px; height: 80px; border-radius: 50%; background: #f05a28; opacity: 0.2"></div>
+</div>
+<div style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between"><div><div class="lb">أين الطلب الآن؟</div><div style="font-size: 16px; font-weight: 700">وسط البلد مزدحم</div></div><span class="lb"><span class="nm" style="font-size: 11px">6</span> د منك</span></div>
+</div>
+<div class="cd" style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 15px; font-weight: 700">هدف اليوم</span><span><span class="nm" style="font-size: 16px">0</span> <span class="lb">من</span> <span class="nm" style="font-size: 16px">30</span> <span class="lb">د.أ</span></span></div>
+<div style="height: 8px; border-radius: 4px; background: var(--ln)"></div>
+</div>
+<span style="flex: 1"></span>
+<button style="height: 64px; border: 0; border-radius: 20px; background: var(--ac); color: #14161a; font-family: inherit; font-size: 19px; font-weight: 700">ابدأ الوردية</button>
+<div style="display: flex; justify-content: center; gap: 26px; font-size: 14px; font-weight: 600; color: var(--mu); padding-bottom: 4px"><span>المحفظة</span><span>رحلاتي</span><span>الخدمات</span><span>نقاطي</span></div>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":900,"height":1010}}'>
+class Component extends DCLogic {
+renderVals() {
+return { themes: [{ cls: 'L' }, { cls: 'D' }] };
+}
+}
+</script>
+</body>
+</html>

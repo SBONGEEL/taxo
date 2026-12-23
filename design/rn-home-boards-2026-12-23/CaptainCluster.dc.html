@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>الكابتن 1 — العدّاد</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.L{--bg:#f4f5f7;--sf:#ffffff;--tx:#14161a;--mu:#5a606b;--ln:#dfe2e7;--ac:#f05a28;--act:#ad3b0b;--soft:#fde6db}
+.D{--bg:#191b20;--sf:#2a2d34;--tx:#f2efe8;--mu:#b9bbbf;--ln:#3a3e46;--ac:#ff6a33;--act:#ff8a5c;--soft:#3d2719}
+.ph{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;background:var(--bg);color:var(--tx);border:1px solid var(--ln);box-sizing:border-box;padding:22px 20px;display:flex;flex-direction:column;gap:14px}
+.dr{background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:14px;color:var(--tx);font:inherit;text-align:start;display:flex;flex-direction:column;gap:6px}
+.lb{font-size:12px;font-weight:600;color:var(--mu)}
+.nm{font-family:Unbounded,sans-serif;font-weight:700}
+.br{height:8px;border-radius:4px;background:var(--ln);overflow:hidden}
+</style>
+</helmet>
+<div dir="rtl" style="width: 900px; height: 1010px; box-sizing: border-box; padding: 36px 40px 16px; background: #eceef1; font-family: 'Readex Pro', sans-serif; color: #14161a; display: flex; flex-direction: column; gap: 18px">
+<div>
+<div style="font-size: 13px; font-weight: 600; color: #ad3b0b">الكابتن · التصميم 1</div>
+<h1 style="margin: 2px 0 4px; font-size: 34px; line-height: 1.3">العدّاد</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #4d535e">لوحةُ قيادة: أرباحك وهدفك عدّادٌ كبير، وكل عدّادٍ بابٌ لصفحته، والاستقبال يبدأ بسحبة مفتاح.</p>
+</div>
+<div style="display: flex; gap: 40px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="2">
+<div class="{{t.cls}}">
+<div class="ph">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span dir="ltr" role="img" aria-label="TAXO" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 18px; display: inline-flex; align-items: center">TA<span style="position: relative; display: inline-block; width: 16px; height: 15px; margin: 0 1px"><span style="position: absolute; left: 50%; top: 50%; width: 19px; height: 4px; border-radius: 2px; background: currentColor; transform: translate(-50%, -50%) rotate(-50deg)"></span><span style="position: absolute; left: 50%; top: 50%; width: 19px; height: 4px; border-radius: 2px; background: var(--ac); transform: translate(-50%, -50%) rotate(50deg)"></span></span>O</span>
+<span style="background: var(--sf); border: 1px solid var(--ln); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: var(--mu)"></span>غير متّصل</span>
+</div>
+<button class="dr" style="align-items: center; padding: 18px 14px 16px; gap: 0">
+<svg role="img" aria-label="أرباح اليوم 61 بالمئة من الهدف" width="300" height="162" viewBox="0 0 300 162"><path d="M20 150 A130 130 0 0 1 280 150" fill="none" stroke-width="22" stroke-linecap="round" style="stroke: var(--ln)"/><path d="M20 150 A130 130 0 0 1 280 150" fill="none" stroke-width="22" stroke-linecap="round" stroke-dasharray="249 420" style="stroke: var(--ac)"/></svg>
+<span style="margin-top: -84px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+<span class="lb">أرباح اليوم</span>
+<span class="nm" style="font-size: 40px; line-height: 1.15">18.40 <span style="font-family: 'Readex Pro', sans-serif; font-size: 15px; font-weight: 600">د.أ</span></span>
+<span class="lb">من هدف <span class="nm" style="font-size: 11px; color: var(--tx)">30</span> د.أ</span>
+</span>
+<span style="margin-top: 12px; display: flex; gap: 18px; font-size: 13px; font-weight: 600; color: var(--mu)"><span><span class="nm" style="font-size: 12px; color: var(--tx)">7</span> رحلات</span><span><span class="nm" style="font-size: 12px; color: var(--tx)">5:20</span> ساعة اتّصال</span></span>
+</button>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<button class="dr"><span class="lb">الاشتراك</span><span style="font-size: 17px; font-weight: 700"><span class="nm" style="font-size: 18px">12</span> يوماً باقية</span><span class="br"><span style="display: block; width: 40%; height: 100%; background: var(--ac)"></span></span></button>
+<button class="dr"><span class="lb">المحفظة</span><span style="font-size: 17px; font-weight: 700"><span class="nm" style="font-size: 18px">14.25</span> د.أ</span><span class="lb" style="font-weight: 400">متاح للسحب <span class="nm" style="font-size: 11px">9.25</span></span></button>
+<button class="dr"><span class="lb">نقاطي</span><span style="font-size: 17px; font-weight: 700"><span class="nm" style="font-size: 18px">340</span> نقطة</span><span class="lb" style="font-weight: 400">متجر الهدايا</span></button>
+<button class="dr"><span class="lb">الخدمات</span><span style="font-size: 17px; font-weight: 700">حجوزات ومشاوير</span><span class="lb" style="font-weight: 400">مضمونة · ثابتة · بين المدن</span></button>
+</div>
+<button class="dr" style="flex-direction: row; align-items: center; justify-content: space-between"><span style="display: flex; flex-direction: column; gap: 4px"><span class="lb">أين الطلب الآن؟</span><span style="font-size: 17px; font-weight: 700">وسط البلد مزدحم</span></span><span class="lb"><span class="nm" style="font-size: 11px; color: var(--tx)">6</span> د منك · افتح الخريطة</span></button>
+<span style="flex: 1"></span>
+<div style="display: flex; justify-content: center; gap: 28px; font-size: 14px; font-weight: 600; color: var(--mu)"><span>رحلاتي</span><span>الإشعارات</span><span>حسابي</span></div>
+<button aria-label="اسحب لتبدأ الاستقبال" style="height: 72px; border-radius: 999px; border: 1px solid var(--ln); background: var(--sf); color: var(--tx); font-family: inherit; font-size: 17px; font-weight: 700; display: flex; align-items: center; padding: 6px; gap: 14px">
+<span aria-hidden="true" style="width: 60px; height: 60px; border-radius: 50%; background: var(--ac); color: #14161a; display: grid; place-items: center; flex: none"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></span>
+<span style="flex: 1; text-align: start">اسحب لتبدأ الاستقبال</span>
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-inline-end: 14px; color: var(--mu)"><path d="M13 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>
+</button>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":900,"height":1010}}'>
+class Component extends DCLogic {
+renderVals() {
+return { themes: [{ cls: 'L' }, { cls: 'D' }] };
+}
+}
+</script>
+</body>
+</html>

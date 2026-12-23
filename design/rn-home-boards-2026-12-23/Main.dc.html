@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>الراكب 1 — القوس</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.L{--bg:#f4f5f7;--sf:#ffffff;--tx:#14161a;--mu:#5a606b;--ln:#dfe2e7;--ac:#f05a28;--map:#e6e9ee;--road:#ffffff;--soft:#fde6db}
+.D{--bg:#191b20;--sf:#2a2d34;--tx:#f2efe8;--mu:#b9bbbf;--ln:#3a3e46;--ac:#ff6a33;--map:#20232a;--road:#31353d;--soft:#3d2719}
+.ph{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;background:var(--map);color:var(--tx);border:1px solid var(--ln);box-sizing:border-box}
+.rd{position:absolute;background:var(--road);border-radius:9px}
+.kn{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--tx)}
+.kn button{width:58px;height:58px;border-radius:50%;border:1px solid var(--ln);background:var(--bg);color:var(--tx);display:grid;place-items:center}
+</style>
+</helmet>
+<div dir="rtl" style="width: 900px; height: 1010px; box-sizing: border-box; padding: 36px 40px 16px; background: #eceef1; font-family: 'Readex Pro', sans-serif; color: #14161a; display: flex; flex-direction: column; gap: 18px">
+<div>
+<div style="font-size: 13px; font-weight: 600; color: #ad3b0b">الراكب · التصميم 1</div>
+<h1 style="margin: 2px 0 4px; font-size: 34px; line-height: 1.3">القوس</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #4d535e">الخريطة كل الشاشة، وكل شيء على قوسٍ تحت إبهامك: تديره فينتقل بين الوجهات والخدمات وحسابك.</p>
+</div>
+<div style="display: flex; gap: 40px">
+<sc-for list="{{themes}}" as="t" hint-placeholder-count="2">
+<div class="{{t.cls}}">
+<div class="ph">
+<div class="rd" style="left: -40px; top: 210px; width: 480px; height: 16px; transform: rotate(-14deg)"></div>
+<div class="rd" style="left: 120px; top: -30px; width: 16px; height: 560px; transform: rotate(18deg)"></div>
+<div class="rd" style="left: -30px; top: 400px; width: 470px; height: 12px; transform: rotate(9deg)"></div>
+<div class="rd" style="left: 290px; top: 60px; width: 12px; height: 520px; transform: rotate(-8deg)"></div>
+<img src="/_blob/2b1324107051c9d0f979a6b276921ed1" alt="" style="position: absolute; left: 86px; top: 168px; width: 30px; transform: rotate(74deg)">
+<img src="/_blob/2b1324107051c9d0f979a6b276921ed1" alt="" style="position: absolute; left: 286px; top: 300px; width: 30px; transform: rotate(-8deg)">
+<img src="/_blob/2b1324107051c9d0f979a6b276921ed1" alt="" style="position: absolute; left: 150px; top: 420px; width: 30px; transform: rotate(98deg)">
+<div aria-hidden="true" style="position: absolute; left: 172px; top: 318px; width: 46px; height: 46px; border-radius: 50%; background: var(--soft); display: grid; place-items: center"><div style="width: 16px; height: 16px; border-radius: 50%; background: var(--ac); border: 3px solid var(--sf)"></div></div>
+<div style="position: absolute; top: 22px; right: 18px; left: 18px; display: flex; align-items: center; gap: 8px">
+<span dir="ltr" role="img" aria-label="TAXO" style="font-family: Unbounded, sans-serif; font-weight: 700; font-size: 17px; display: inline-flex; align-items: center; background: var(--sf); border: 1px solid var(--ln); border-radius: 999px; padding: 10px 14px">TA<span style="position: relative; display: inline-block; width: 15px; height: 14px; margin: 0 1px"><span style="position: absolute; left: 50%; top: 50%; width: 18px; height: 4px; border-radius: 2px; background: currentColor; transform: translate(-50%, -50%) rotate(-50deg)"></span><span style="position: absolute; left: 50%; top: 50%; width: 18px; height: 4px; border-radius: 2px; background: var(--ac); transform: translate(-50%, -50%) rotate(50deg)"></span></span>O</span>
+<span style="background: var(--sf); border: 1px solid var(--ln); border-radius: 999px; padding: 10px 14px; font-size: 14px; font-weight: 600">عمّان</span>
+<span style="flex: 1"></span>
+<button aria-label="الإشعارات" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--ln); background: var(--sf); color: var(--tx); display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+</div>
+<div style="position: absolute; top: 84px; right: 18px; background: var(--sf); border: 1px solid var(--ln); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600"><span style="font-family: Unbounded, sans-serif">5</span> كباتن حولك · أقربهم <span style="font-family: Unbounded, sans-serif">3</span> د</div>
+<button style="position: absolute; left: 45px; top: 510px; width: 300px; box-sizing: border-box; background: var(--sf); color: var(--tx); border: 1px solid var(--ln); border-radius: 18px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; font-family: inherit; text-align: start">
+<span><span style="display: block; font-size: 12px; color: var(--mu)">اقتراح لهذا الوقت</span><span style="display: block; font-size: 16px; font-weight: 700">إلى العمل؟</span></span>
+<span style="font-size: 13px; font-weight: 600; color: var(--mu)">لمسة واحدة</span>
+</button>
+<div style="position: absolute; left: -65px; top: 584px; width: 520px; height: 520px; border-radius: 50%; background: var(--sf); border: 1px solid var(--ln); box-sizing: border-box"></div>
+<div aria-hidden="true" style="position: absolute; left: -15px; top: 634px; width: 420px; height: 420px; border-radius: 50%; border: 2px dashed var(--ln); box-sizing: border-box"></div>
+<div class="kn" style="left: 0; top: 716px; width: 62px"><button aria-label="آخر وجهة"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>آخر وجهة</div>
+<div class="kn" style="left: 64px; top: 636px; width: 62px"><button aria-label="المطار"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15l18-6-2-3-6 2-5-5-2 1 3 6-4 1-2-2-1 1z"/><path d="M4 20h16"/></svg></button>المطار</div>
+<div style="position: absolute; left: 149px; top: 596px; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 4px"><button style="width: 92px; height: 92px; border-radius: 50%; border: 0; background: var(--ac); color: #14161a; font-family: inherit; font-size: 17px; font-weight: 700; line-height: 1.25">إلى<br>أين؟</button></div>
+<div class="kn" style="left: 264px; top: 636px; width: 62px"><button aria-label="العمل"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg></button>العمل</div>
+<div class="kn" style="left: 328px; top: 716px; width: 62px"><button aria-label="البيت"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>البيت</div>
+<div style="position: absolute; left: 80px; top: 772px; width: 230px; height: 48px; box-sizing: border-box; border-radius: 999px; background: var(--bg); border: 1px solid var(--ln); display: flex; align-items: center; padding: 4px; font-size: 14px; font-weight: 600">
+<span style="flex: 1; text-align: center; background: var(--ac); color: #14161a; border-radius: 999px; padding: 9px 0">وجهات</span>
+<span style="flex: 1; text-align: center; color: var(--mu)">خدمات</span>
+<span style="flex: 1; text-align: center; color: var(--mu)">حسابي</span>
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":900,"height":1010}}'>
+class Component extends DCLogic {
+renderVals() {
+return { themes: [{ cls: 'L' }, { cls: 'D' }] };
+}
+}
+</script>
+</body>
+</html>
