@@ -18,8 +18,8 @@ const mime = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".
 
 const SIZES = { s: [360, 740], m: [390, 844], l: [430, 932] };
 const STATES = {
-  Rider: { home: { stage: "home" }, dest: { stage: "home", sheet: true }, confirm: { stage: "confirm" }, search: { stage: "search" }, found: { stage: "found" } },
-  Captain: { off: { stage: "off" }, on: { stage: "on" }, req: { stage: "req" }, acc: { stage: "acc" } },
+  Rider: { home: { stage: "home" }, svc: { stage: "home", svcSheet: true }, dest: { stage: "home", sheet: true }, confirm: { stage: "confirm" }, ask: { stage: "confirm", ask: true }, search: { stage: "search" }, found: { stage: "found" } },
+  Captain: { off: { stage: "off" }, ask: { stage: "off", ask: true }, on: { stage: "on" }, req: { stage: "req" }, acc: { stage: "acc" } },
 };
 
 function blob(id) {

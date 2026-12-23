@@ -65,5 +65,13 @@
  "ec4e68364f0fe3f66ef389109434ff42": "c7/assets/maps/m4-dark-card-0-labels.png",
  "0e0b061a6d9eec889a013668d0e28013": "c7/assets/maps/m4-dark-route-0-labels.png",
  "135a056d1382dfc31d53c8fd4a2195a0": "c7/assets/maps/m4-dark-route-1-labels.png",
- "9920d2610473e84e7b6db55db454ffe6": "c7/assets/maps/m4-dark-route-2-labels.png"
+ "9920d2610473e84e7b6db55db454ffe6": "c7/assets/maps/m4-dark-route-2-labels.png",
+ "ab3144f6eec0a2af9d21e3ab4ace251f": "c7/assets/labels8/atlas-light-card-0.png",
+ "eec77e278bdc1d95121b4cf721158103": "c7/assets/labels8/atlas-dark-card-0.png",
+ "20b096bfdb1229dc7078982516b7c33d": "c7/assets/labels8/atlas-light-route-0.png",
+ "492b2ed03ca5ed72a262d03b287ee3f2": "c7/assets/labels8/atlas-dark-route-0.png",
+ "28493ea0438a98d160c6d1a270d78a78": "c7/assets/labels8/atlas-light-route-1.png",
+ "c8ffd63266ed6fc60815e7b402231515": "c7/assets/labels8/atlas-dark-route-1.png",
+ "f50ba88fdc9409bb618bd2bab2a0fd71": "c7/assets/labels8/atlas-light-route-2.png",
+ "3a8d6330ae49d5a19a9b4b88d776311a": "c7/assets/labels8/atlas-dark-route-2.png"
 }

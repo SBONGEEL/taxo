@@ -112,8 +112,12 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 .k1 .mc.bz .ml{transform:translate(46px,62px) scale(1.22)}
 .k1 .im{position:absolute;inset:0;background-size:430px 600px;pointer-events:none}
 /* طبقةُ الأسماء من الجولة السابعة: لا اسمَ يلامس خطَّ الطريق ولا الدبّوس */
-.k1.light .im.b{background-image:url(/_blob/1d0c62c684b736df85de1decf6d27530)}.k1.light .im.l{background-image:url(/_blob/fab9cf6c8e7dd5859316b8b11cae46d5)}
-.k1.dark .im.b{background-image:url(/_blob/60d95c76a90cf90f6bc01c0cceff4b0b)}.k1.dark .im.l{background-image:url(/_blob/ec4e68364f0fe3f66ef389109434ff42)}
+.k1.light .im.b{background-image:url(/_blob/1d0c62c684b736df85de1decf6d27530)}
+.k1.dark .im.b{background-image:url(/_blob/60d95c76a90cf90f6bc01c0cceff4b0b)}
+/* القرارُ الثامن: كلُّ اسمٍ عنصرٌ بصندوقه — ما تقطعه حافّةُ البطاقة يُخفى كاملاً ولا يُقصّ حرفٌ منه */
+.k1 .nm{position:absolute;background-size:430px 100px;background-repeat:no-repeat;pointer-events:none;transition:opacity .3s}
+.k1.light .nm{background-image:url(/_blob/ab3144f6eec0a2af9d21e3ab4ace251f)}.k1.dark .nm{background-image:url(/_blob/eec77e278bdc1d95121b4cf721158103)}
+.k1 .nm.h{opacity:0}
 .k1 .mc::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 16px 10px var(--mve);pointer-events:none;z-index:1}
 .k1 .mchip{z-index:2}
 .k1 .mv{position:absolute;left:0;top:0;width:17px;height:auto;offset-rotate:auto 90deg;animation:k1mv linear infinite;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
@@ -156,6 +160,8 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 .k1 .b2.alt{background:var(--sf);box-shadow:var(--sh2)}
 .k1 .b2.alt svg{color:var(--ac)}
 .k1 .b2.pri{background:var(--tx);color:var(--bg);box-shadow:var(--sh)}
+/* القرارُ الثامن: لا سطحَ أبيضَ ساطعاً أمام الكابتن ليلاً — زرُّ الإيقاف في الداكن سطحٌ مرفوعٌ بحلقةٍ فاتحة */
+.k1.dark .b2.pri{background:#2B2E35;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.24),var(--sh2)}
 /* بطاقة الطلب */
 .k1 .rq{position:relative;border-radius:30px;padding:16px 14px 14px;color:#fff;box-shadow:var(--sh)}
 .k1 .rqb{position:absolute;inset:0;border-radius:30px;overflow:hidden;background:linear-gradient(160deg,var(--k1),var(--k2));box-shadow:inset 0 0 0 1px var(--kb)}
@@ -192,22 +198,41 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 .k1 .tab{flex:1;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--mu);min-width:0;position:relative;white-space:nowrap}
 .k1.ltr .tab{font-size:10px;letter-spacing:-.2px}
 .k1 .tab.hm{color:var(--tx);justify-content:flex-end;padding-bottom:8px;box-sizing:border-box;font-weight:700}
-.k1 .hmb{position:absolute;top:-20px;left:50%;margin-left:-27px;width:54px;height:54px;border-radius:50%;background:#14161A;color:#F05A28;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px var(--bg),0 8px 18px rgba(20,22,26,.3)}
-.k1.dark .hmb{background:#F05A28;color:#14161A}
+/* القرارُ الثامن: زرُّ «الرئيسيّة» واحدٌ في التطبيقَين وفي اللونَين — برتقاليٌّ برمزٍ داكن */
+.k1 .hmb{position:absolute;top:-20px;left:50%;margin-left:-27px;width:54px;height:54px;border-radius:50%;background:#F05A28;color:#14161A;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px var(--bg),0 8px 18px rgba(240,90,40,.4)}
 /* النسخة ج */
 .k1{--ink:#14161A}
 .k1 .hd{padding-bottom:0;color:var(--ink)}
 .k1 .hbg,.k1.dark .hbg{border-radius:0 0 40px 40px;background:linear-gradient(160deg,#FF9A5C 0%,#F05A28 46%,#D9440F 100%);box-shadow:0 14px 30px rgba(240,90,40,.34)}
 .k1 .hbg::before{background-image:url(/_blob/be542518d54df36196fb6b87486c769a);mix-blend-mode:multiply;opacity:.5}
 .k1 .hbg::after,.k1 .hbg.live::after{background:radial-gradient(closest-side,rgba(255,220,190,.6),rgba(255,220,190,0));opacity:1}
-.k1 .stt,.k1 .hib{background:rgba(20,22,26,.14)}
-.k1 .stt i{background:rgba(20,22,26,.45)}
-.k1 .stt.live i{background:#14161A;animation:k3live 2s ease-out infinite}@keyframes k3live{from{box-shadow:0 0 0 0 rgba(20,22,26,.5)}to{box-shadow:0 0 0 8px rgba(20,22,26,0)}}
+.k1 .hib{background:rgba(20,22,26,.14)}
+/* القرارُ الثامن: الفرقُ بين «متّصل» و«غير متّصل» يُرى من نظرة — غيرُ المتّصل حبّةٌ مفرَّغةٌ بحلقةٍ فارغة، والمتّصلُ حبّةٌ سوداءُ مصمتةٌ بنقطةٍ خضراءَ تنبض */
+.k1 .stt{background:rgba(20,22,26,.08);box-shadow:inset 0 0 0 1.5px rgba(20,22,26,.5);font-size:13px;transition:background .3s,color .3s,box-shadow .3s}
+.k1 .stt i{width:10px;height:10px;background:transparent;box-shadow:inset 0 0 0 2px rgba(20,22,26,.7)}
+.k1 .stt.live{background:#14161A;color:#fff;box-shadow:0 6px 14px rgba(20,22,26,.3)}
+.k1 .stt.live i{background:#2BD07F;box-shadow:none;animation:k1live 2s ease-out infinite}
 .k1 .hib.usr{background:#14161A;color:#FF7A45;box-shadow:0 6px 14px rgba(20,22,26,.3)}
 .k1 .hero{height:clamp(124px,16.4vh,144px);margin-bottom:34px}
-.k1 .hlb{color:rgba(20,22,26,.74)}
-.k1 .hnum em{color:#14161A}
-.k1 .sch{background:#14161A;color:#fff}
+/* القرارُ الثامن: النصُّ الصغير فوق البرتقاليّ بحبرٍ كاملٍ وخطٍّ أثقل ليُقرأ تحت الشمس */
+.k1 .hlb{color:var(--ink);font-size:13px;font-weight:700}
+.k1 .hnum em{color:var(--ink)}
+.k1 .sch{background:#14161A;color:#fff;font-size:12px}
+.k1 .a0 .ss{opacity:1;font-weight:600}
+.k1 .eta span{font-size:12px}
+/* القرارُ الثامن: في الداكن الرأسُ جمرٌ هادئ لا برتقاليٌّ ساطع (القيادةُ ليلاً) — الروحُ نفسُها بسطوعٍ أقلّ من النصف، والنصُّ فوقه فاتحٌ لأن الحبرَ لا يُقرأ على الجمر */
+.k1.dark{--ink:#FFF3EA}
+.k1.dark .hbg{background:linear-gradient(160deg,#A8461A 0%,#84300F 46%,#521C07 100%);box-shadow:0 14px 30px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,150,100,.18)}
+.k1.dark .hbg::before{opacity:.3}
+.k1.dark .hbg::after,.k1.dark .hbg.live::after{background:radial-gradient(closest-side,rgba(255,150,96,.26),rgba(255,150,96,0))}
+.k1.dark .hib{background:rgba(0,0,0,.28)}
+.k1.dark .hib.usr,.k1.dark .sch{background:#0E0F12}
+.k1.dark .stt{background:rgba(0,0,0,.2);box-shadow:inset 0 0 0 1.5px rgba(255,243,234,.5)}
+.k1.dark .stt i{box-shadow:inset 0 0 0 2px rgba(255,243,234,.8)}
+.k1.dark .stt.live{background:#0E0F12;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+.k1.dark .stt.live i{box-shadow:none}
+.k1.dark .hcar::before{background:radial-gradient(closest-side,rgba(255,190,150,.2),rgba(255,190,150,0))}
+.k1.dark .logo rect:first-child{fill:#0E0F12}
 /* السيارةُ على البرتقاليّ: بقعةُ ضوءٍ فاتحة تحتها وظلُّ تلامسٍ دافئٌ خفيف بدل القرص الأسود */
 .k1 .hcar::before{left:0;right:0;top:auto;bottom:4%;height:44%;background:radial-gradient(closest-side,rgba(255,240,226,.62),rgba(255,240,226,0))}
 .k1 .car{bottom:15%}
@@ -218,7 +243,14 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 .k1 .pw.sub{margin-top:8px}
 .k1 .sld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:pan-y;cursor:pointer}
 .k1 .sld::after{content:'';position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);transform:skewX(-20deg);animation:k1shine 3.2s ease-in-out infinite;pointer-events:none}
-.k1 .slt{font-size:16px;font-weight:700;padding-inline-start:44px;transition:opacity .25s;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.k1 .slt{font-size:16px;font-weight:700;padding-inline-start:44px;transition:opacity .25s;white-space:nowrap;display:flex;flex-direction:column;align-items:center;line-height:1.32}
+/* القرارُ الثامن: السحبُ لا ينفَّذ بلمسة — اللمسةُ تفتح سؤالَ تأكيدٍ بزرَّين (وهو بديلُ من لا يسحب ومن يستعمل قارئَ الشاشة)، والسطرُ الصغير يقول ذلك */
+.k1 .sl1{display:flex;align-items:center;gap:8px;font-size:15.5px}
+.k1 .sl2{font-size:11.5px;font-weight:600;color:rgba(255,255,255,.74)}
+.k1 .ask{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding:0 6px}
+.k1 .ask b{flex:1;min-width:0;font-size:14.5px;font-weight:700;white-space:nowrap;text-align:center}
+.k1 .askx{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.13);display:flex;align-items:center;justify-content:center;flex:none}
+.k1 .asky{height:48px;padding:0 18px;border-radius:24px;background:#F05A28;color:#14161A;font-size:15px;font-weight:700;flex:none;white-space:nowrap;box-shadow:0 6px 14px rgba(240,90,40,.45)}
 .k1 .slt svg{opacity:.6;animation:k3nudge 1.4s ease-in-out infinite}@keyframes k3nudge{50%{translate:calc(var(--sg) * 5px) 0}}
 .k1 .sld.sent .slt{opacity:0}
 .k1 .knb{position:absolute;top:6px;inset-inline-start:6px;width:48px;height:48px;border-radius:50%;background:#F05A28;color:#14161A;display:flex;align-items:center;justify-content:center;transition:translate .4s var(--ez);z-index:2;box-shadow:0 6px 14px rgba(240,90,40,.5)}
@@ -300,10 +332,17 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
       </div>
     </div></div>
     <div class="pw {{ pwCls }}">
-      <sc-if value="{{ isOff }}" hint-placeholder-val="{{ true }}">
-        <div class="sld {{ sldCls }}" role="button" tabindex="0" aria-label="{{ t.slide }}" onClick="{{ slTap }}" onTouchStart="{{ slStart }}" onTouchMove="{{ slMove }}" onTouchEnd="{{ slEnd }}" onMouseDown="{{ slStart }}" onMouseMove="{{ slMove }}" onMouseUp="{{ slEnd }}" onMouseLeave="{{ slEnd }}">
+      <sc-if value="{{ showAsk }}" hint-placeholder-val="{{ false }}">
+        <div class="ask fade" role="alertdialog" aria-label="{{ t.askQ }}">
+          <button class="askx pr" onClick="{{ askNo }}" aria-label="{{ t.askNo }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+          <b>{{ t.askQ }}</b>
+          <button class="asky pr" onClick="{{ askYes }}">{{ t.askYes }}</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ showSld }}" hint-placeholder-val="{{ true }}">
+        <div class="sld {{ sldCls }}" role="button" tabindex="0" aria-label="{{ t.slideAria }}" onClick="{{ slTap }}" onKeyDown="{{ slKey }}" onTouchStart="{{ slStart }}" onTouchMove="{{ slMove }}" onTouchEnd="{{ slEnd }}" onMouseDown="{{ slStart }}" onMouseMove="{{ slMove }}" onMouseUp="{{ slEnd }}" onMouseLeave="{{ slEnd }}">
           <span class="knb" style="{{ knbStyle }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9M6.300 6.800a8 8 0 1 0 11.400 0"></path></svg></span>
-          <span class="slt">{{ t.slide }}<svg class="flip" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 6l-6 6 6 6M19 6l-6 6 6 6"></path></svg></span>
+          <span class="slt"><span class="sl1">{{ t.slide }}<svg class="flip" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 6l-6 6 6 6M19 6l-6 6 6 6"></path></svg></span><span class="sl2">{{ t.slideAlt }}</span></span>
         </div>
       </sc-if>
       <sc-if value="{{ live }}" hint-placeholder-val="{{ false }}">
@@ -356,7 +395,7 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
             <path class="rl dr" d="{{ pickD }}" stroke="#F05A28" stroke-width="5.500" style="stroke-dasharray: 200; stroke-dashoffset: 200"></path>
           </sc-if>
         </svg>
-        <div class="im l"></div>
+        <sc-for list="{{ names }}" as="n" hint-placeholder-count="4"><i class="nm {{ n.cls }}" style="{{ n.style }}"></i></sc-for>
         <sc-if value="{{ live }}" hint-placeholder-val="{{ false }}">
           <sc-for list="{{ movers }}" as="m" hint-placeholder-count="2"><img class="mv" src="{{ m.img }}" alt="" style="{{ m.style }}"></sc-for>
         </sc-if>
@@ -443,16 +482,46 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { stage: 'off', dark: null, fr: false, tile: 0, menu: false, ad: 2, prev: -1, adsOff: false, toast: '', k: 0, kx: 0, drag: false, sent: false };
+    this.state = { stage: 'off', dark: null, fr: false, tile: 0, menu: false, ad: 2, prev: -1, adsOff: false, toast: '', k: 0, kx: 0, drag: false, sent: false, ask: false, hid: {} };
+  }
+  // أسماءُ الخريطة: يُقاس كلُّ اسمٍ على بطاقته (بزواياها المدوَّرة)، وما لا يقع كلُّه داخلها يُخفى كاملاً
+  queueCull() {
+    var self = this;
+    clearTimeout(this.cullA); clearTimeout(this.cullB);
+    this.cullA = setTimeout(function () { self.cull(); }, 60);
+    this.cullB = setTimeout(function () { self.cull(); }, 1000);
+  }
+  cull() {
+    var root = document.querySelector('.k1');
+    if (!root) return;
+    var hid = {}, old = this.state.hid, changed = false, M = 8, R = 28;
+    [].forEach.call(root.querySelectorAll('.mc'), function (mc) {
+      var c = mc.getBoundingClientRect();
+      [].forEach.call(mc.querySelectorAll('.nm'), function (el) {
+        var key = (String(el.className).match(/\bq(\w+)/) || [])[1];
+        if (!key) return;
+        var b = el.getBoundingClientRect();
+        var ok = b.width > 1 && b.left >= c.left + M && b.right <= c.right - M && b.top >= c.top + M && b.bottom <= c.bottom - M;
+        [b.left, b.right].forEach(function (x) { [b.top, b.bottom].forEach(function (y) {
+          var ox = Math.max(c.left + R - x, x - (c.right - R), 0), oy = Math.max(c.top + R - y, y - (c.bottom - R), 0);
+          if (ox > 0 && oy > 0 && ox * ox + oy * oy > (R - M) * (R - M)) ok = false;
+        }); });
+        hid[key] = !ok;
+        if (old[key] !== hid[key]) changed = true;
+      });
+    });
+    if (changed) this.setState({ hid: hid });
   }
   componentDidMount() {
     var self = this;
+    this.onRz = function () { self.queueCull(); };
+    window.addEventListener('resize', this.onRz);
     this.startAds();
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.setState({ k: 1 }); return; }
     var n = 0;
     this.countTimer = setInterval(function () { n += 1; self.setState({ k: Math.min(1, n / 24) }); if (n >= 24) clearInterval(self.countTimer); }, 34);
   }
-  componentWillUnmount() { clearInterval(this.adTimer); clearInterval(this.countTimer); clearTimeout(this.toastTimer); clearTimeout(this.flowTimer); }
+  componentWillUnmount() { clearInterval(this.adTimer); clearInterval(this.countTimer); clearTimeout(this.toastTimer); clearTimeout(this.flowTimer); clearTimeout(this.askTimer); clearTimeout(this.cullA); clearTimeout(this.cullB); window.removeEventListener('resize', this.onRz); }
   startAds() {
     var self = this;
     clearInterval(this.adTimer);
@@ -477,10 +546,10 @@ class Component extends DCLogic {
   renderVals() {
     var self = this, s = this.state;
     var dark = s.dark === null ? this.props.startDark === true : s.dark;
-    var AR = { initial: 'م', net: 'صافي اليوم', cur: 'د.أ', netV: 19, dec: 2, trips: ' رحلات', hoursN: '4.5', hours: ' ساعة', slide: 'اسحب لتبدأ الاستقبال', tv: ['محصَّل نقداً 6.25 د.أ', 'يتبقّى 6 أيام', 'مريح · فضّيّ', '3 خدمات مفعّلة'], offline: 'غير متّصل', online: 'متّصل', chipOff: 'ابدأ الاستقبال لتظهر الطلبات', chipOn: 'تستقبل الطلبات الآن', chipReq: 'الراكب على بُعد 4 دقائق', chipAcc: 'في الطريق إلى الراكب', start: 'ابدأ الاستقبال', stop: 'أوقف الاستقبال', report: 'بلّغ عن الطريق', reported: 'يفتح «بلّغ عن الطريق» — خارج هذه الجولة', nowOn: 'أنت متّصل — سيصلك الطلب هنا', nowOff: 'توقّف الاستقبال', newReq: 'طلب جديد', reqMeta: 'مريح · راكب واحد', reqPrice: '3.40', cash: 'نقداً', reqFrom: 'شارع زهران', reqFromSub: '4 د · 1.2 كم إليك', reqTo: 'خلدا', reqToSub: '6.9 كم · 8 د', accept: 'اقبل', decline: 'ارفض', declined: 'رُفض الطلب — ما زلت متّصلاً', accepted: 'قبلت الطلب', toRider: 'في الطريق إلى ضياء', minutes: 'دقائق', riderPin: 'الراكب', call: 'اتصال', msg: 'رسالة', nav: 'الملاحة', restart: 'إعادة العرض من البداية', tab1: 'الأرباح', tab2: 'رحلاتي', tab3: 'الرئيسيّة', tab4: 'المستوى', tab5: 'حسابي', themeAria: 'تبديل الوضع', bellAria: 'الإشعارات', meAria: 'حسابي', board: 'العودة إلى اللوحة ←', adsOff: 'جرّب بلا إعلانات', adsOn: 'أظهر الإعلانات', soon: 'خارج هذه الجولة — النموذج للرئيسيّة والطلب',
+    var AR = { initial: 'م', net: 'صافي اليوم', cur: 'د.أ', netV: 19, dec: 2, trips: ' رحلات', hoursN: '4.5', hours: ' ساعة', slide: 'اسحب لتبدأ الاستقبال', slideAlt: 'أو اضغط ثمّ أكّد', slideAria: 'ابدأ الاستقبال', askQ: 'تبدأ الاستقبال الآن؟', askYes: 'نعم، ابدأ', askNo: 'إلغاء', tv: ['محصَّل نقداً 6.25 د.أ', 'يتبقّى 6 أيام', 'مريح · فضّيّ', '3 خدمات مفعّلة'], offline: 'غير متّصل', online: 'متّصل', chipOff: 'ابدأ الاستقبال لتظهر الطلبات', chipOn: 'تستقبل الطلبات الآن', chipReq: 'الراكب على بُعد 4 دقائق', chipAcc: 'في الطريق إلى الراكب', start: 'ابدأ الاستقبال', stop: 'أوقف الاستقبال', report: 'بلّغ عن الطريق', reported: 'يفتح «بلّغ عن الطريق» — خارج هذه الجولة', nowOn: 'أنت متّصل — سيصلك الطلب هنا', nowOff: 'توقّف الاستقبال', newReq: 'طلب جديد', reqMeta: 'مريح · راكب واحد', reqPrice: '3.40', cash: 'نقداً', reqFrom: 'شارع زهران', reqFromSub: '4 د · 1.2 كم إليك', reqTo: 'خلدا', reqToSub: '6.9 كم · 8 د', accept: 'اقبل', decline: 'ارفض', declined: 'رُفض الطلب — ما زلت متّصلاً', accepted: 'قبلت الطلب', toRider: 'في الطريق إلى ضياء', minutes: 'دقائق', riderPin: 'الراكب', call: 'اتصال', msg: 'رسالة', nav: 'الملاحة', restart: 'إعادة العرض من البداية', tab1: 'الأرباح', tab2: 'رحلاتي', tab3: 'الرئيسيّة', tab4: 'المستوى', tab5: 'حسابي', themeAria: 'تبديل الوضع', bellAria: 'الإشعارات', meAria: 'حسابي', board: 'العودة إلى اللوحة ←', adsOff: 'جرّب بلا إعلانات', adsOn: 'أظهر الإعلانات', soon: 'خارج هذه الجولة — النموذج للرئيسيّة والطلب',
       tn: ['الأرباح', 'الاشتراك', 'المركبة', 'خدماتي'], ti: ['محصَّل نقداً اليوم 6.25 د.أ', 'اشتراكك ساري · يتبقّى 6 أيام', 'مريح · فضّيّ · 24-71356', 'مفعّل: الرحلات والطرود وبالساعة'],
       ads: [['ادعُ واربح', 'شارك رمزك مع ركّابك', 'رمزك في صفحة حسابك', 'شارك'], ['خدماتي', 'فعّل خدمات أكثر', 'رحلات، طرود، بالساعة', 'خدماتي'], ['بلّغ عن الطريق', 'نبّه زملاءك بضغطة', 'من زرّه وأنت متّصل', 'جرّب']] };
-    var FR = { initial: 'M', net: 'Net du jour', cur: 'DA', netV: 2450, dec: 0, trips: ' courses', hoursN: '4,5', hours: ' h', slide: 'Glissez pour démarrer', tv: ['Encaissé : 820 DA', '6 jours restants', 'Confort · gris', '3 services actifs'], offline: 'Hors ligne', online: 'En ligne', chipOff: 'Démarrez pour voir les demandes', chipOn: 'Vous recevez les demandes', chipReq: 'Client à 4 minutes', chipAcc: 'En route vers le client', start: 'Démarrer', stop: 'Arrêter', report: 'Signaler', reported: 'Ouvre « Signaler la route » — hors démo', nowOn: 'En ligne — la demande arrive ici', nowOff: 'Réception arrêtée', newReq: 'Nouvelle', reqMeta: 'Confort · 1 pers.', reqPrice: '520', cash: 'Espèces', reqFrom: 'Rue Didouche', reqFromSub: '4 min · 1,2 km de vous', reqTo: 'Hydra', reqToSub: '6,9 km · 8 min', accept: 'Accepter', decline: 'Refuser', declined: 'Demande refusée — toujours en ligne', accepted: 'Demande acceptée', toRider: 'En route vers Dhia', minutes: 'min', riderPin: 'Client', call: 'Appeler', msg: 'Message', nav: 'Y aller', restart: 'Recommencer la démo', tab1: 'Gains', tab2: 'Courses', tab3: 'Accueil', tab4: 'Niveau', tab5: 'Compte', themeAria: 'Changer le thème', bellAria: 'Notifications', meAria: 'Mon compte', board: '← Retour au tableau', adsOff: 'Essayer sans annonces', adsOn: 'Afficher les annonces', soon: 'Hors de cette étape',
+    var FR = { initial: 'M', net: 'Net du jour', cur: 'DA', netV: 2450, dec: 0, trips: ' courses', hoursN: '4,5', hours: ' h', slide: 'Glissez pour démarrer', slideAlt: 'ou touchez, puis confirmez', slideAria: 'Démarrer la réception', askQ: 'Démarrer ?', askYes: 'Oui, démarrer', askNo: 'Annuler', tv: ['Encaissé : 820 DA', '6 jours restants', 'Confort · gris', '3 services actifs'], offline: 'Hors ligne', online: 'En ligne', chipOff: 'Démarrez pour voir les demandes', chipOn: 'Vous recevez les demandes', chipReq: 'Client à 4 minutes', chipAcc: 'En route vers le client', start: 'Démarrer', stop: 'Arrêter', report: 'Signaler', reported: 'Ouvre « Signaler la route » — hors démo', nowOn: 'En ligne — la demande arrive ici', nowOff: 'Réception arrêtée', newReq: 'Nouvelle', reqMeta: 'Confort · 1 pers.', reqPrice: '520', cash: 'Espèces', reqFrom: 'Rue Didouche', reqFromSub: '4 min · 1,2 km de vous', reqTo: 'Hydra', reqToSub: '6,9 km · 8 min', accept: 'Accepter', decline: 'Refuser', declined: 'Demande refusée — toujours en ligne', accepted: 'Demande acceptée', toRider: 'En route vers Dhia', minutes: 'min', riderPin: 'Client', call: 'Appeler', msg: 'Message', nav: 'Y aller', restart: 'Recommencer la démo', tab1: 'Gains', tab2: 'Courses', tab3: 'Accueil', tab4: 'Niveau', tab5: 'Compte', themeAria: 'Changer le thème', bellAria: 'Notifications', meAria: 'Mon compte', board: '← Retour au tableau', adsOff: 'Essayer sans annonces', adsOn: 'Afficher les annonces', soon: 'Hors de cette étape',
       tn: ['Gains', 'Abonnement', 'Véhicule', 'Services'], ti: ['Encaissé aujourd’hui : 820 DA', 'Abonnement actif · 6 jours restants', 'Confort · gris · 24-71356', 'Actifs : courses, colis, à l’heure'],
       ads: [['Parrainage', 'Partagez votre code', 'Il est dans votre compte', 'Partager'], ['Mes services', 'Activez plus de services', 'Courses, colis, à l’heure', 'Services'], ['Signaler la route', 'Prévenez vos collègues', 'Depuis son bouton, en ligne', 'Essayer']] };
     var t = s.fr ? FR : AR;
@@ -497,6 +566,9 @@ class Component extends DCLogic {
     var next = function () { self.setState({ prev: self.state.ad, ad: (self.state.ad + 1) % 3 }); self.startAds(); };
     var cardCls = function (i) { return 'p' + ((i - s.ad + 3) % 3) + (s.prev === i ? ' thr' : ''); };
     var start = function () { clearTimeout(self.sendTimer); self.sendTimer = setTimeout(function () { self.setState({ stage: 'on', menu: false, kx: 0, sent: false, drag: false }); self.say(t.nowOn); self.arm(4200); }, 460); };
+    var LB = [[119, 42, 93, 42, 82, 2], [5, 281, 74, 20, 2, 78], [236, 418, 92, 34, 280, 2], [216, 482, 80, 41, 177, 2]];
+    var askOpen = function () { clearTimeout(self.askTimer); self.sl = null; self.setState({ ask: true, kx: 0, drag: false }); self.askTimer = setTimeout(function () { self.setState({ ask: false }); }, 6000); };
+    this.queueCull();
     var net = t.netV * s.k;
     var netNum = t.dec ? net.toFixed(2) : String(Math.round(net)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     return {
@@ -509,7 +581,12 @@ class Component extends DCLogic {
       slStart: function (e) { if (self.state.sent) return; var el = e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget : (e.target.closest ? e.target.closest('.sld') : null); var w = el ? el.getBoundingClientRect().width - 60 : 280; self.sl = { x: px(e), w: w, moved: false }; },
       slMove: function (e) { if (!self.sl || self.state.sent) return; var dx = (px(e) - self.sl.x) * (self.state.fr ? 1 : -1); if (Math.abs(dx) > 6) self.sl.moved = true; if (!self.sl.moved) return; self.setState({ kx: Math.max(0, Math.min(self.sl.w, dx)), drag: true }); },
       slEnd: function () { var m = self.sl; if (!m || self.state.sent) return; self.sl = null; if (!m.moved) return; self.dragged = Date.now(); if (self.state.kx > m.w * 0.55) { self.setState({ kx: m.w, drag: false, sent: true }); start(); } else self.setState({ kx: 0, drag: false }); },
-      slTap: function (e) { if (self.state.sent || (self.dragged && Date.now() - self.dragged < 350)) return; var el = e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget : (e.target.closest ? e.target.closest('.sld') : null); var w = el ? el.getBoundingClientRect().width - 60 : 280; self.sl = null; self.setState({ kx: w, drag: false, sent: true }); start(); },
+      slTap: function () { if (self.state.sent || (self.dragged && Date.now() - self.dragged < 350)) return; askOpen(); },
+      slKey: function (e) { if (e.key === 'Enter' || e.key === ' ') { if (e.preventDefault) e.preventDefault(); if (!self.state.sent) askOpen(); } },
+      showSld: st === 'off' && !s.ask, showAsk: st === 'off' && s.ask,
+      askYes: function () { clearTimeout(self.askTimer); self.setState({ ask: false, stage: 'on', menu: false, kx: 0, sent: false, drag: false }); self.say(t.nowOn); self.arm(4200); },
+      askNo: function () { clearTimeout(self.askTimer); self.setState({ ask: false }); },
+      names: LB.map(function (b, i) { return { cls: 'qc' + i + (s.hid['c' + i] === false ? '' : ' h'), style: 'left: ' + b[0] + 'px; top: ' + b[1] + 'px; width: ' + b[2] + 'px; height: ' + b[3] + 'px; background-position: -' + b[4] + 'px -' + b[5] + 'px' }; }),
       chipLabel: st === 'off' ? t.chipOff : (st === 'on' ? t.chipOn : (st === 'req' ? t.chipReq : t.chipAcc)),
       netNum: netNum, menu: s.menu,
       langLabel: s.fr ? 'عربي' : 'Français', adsLabel: s.adsOff ? t.adsOn : t.adsOff,
@@ -527,11 +604,11 @@ class Component extends DCLogic {
       swStart: function (e) { var p = e.touches ? e.touches[0] : e; self.sx = p.clientX; },
       swAd: function () {},
       goOnline: function () { self.setState({ stage: 'on', menu: false }); self.say(t.nowOn); self.arm(4200); },
-      goOffline: function () { clearTimeout(self.flowTimer); self.setState({ stage: 'off' }); self.say(t.nowOff); },
+      goOffline: function () { clearTimeout(self.flowTimer); clearTimeout(self.askTimer); self.setState({ stage: 'off', ask: false }); self.say(t.nowOff); },
       report: function () { self.say(t.reported); },
       accept: function () { clearTimeout(self.flowTimer); self.setState({ stage: 'acc' }); },
       decline: function () { self.setState({ stage: 'on' }); self.say(t.declined); self.arm(6000); },
-      restart: function () { clearTimeout(self.flowTimer); self.setState({ stage: 'off' }); },
+      restart: function () { clearTimeout(self.flowTimer); clearTimeout(self.askTimer); self.setState({ stage: 'off', ask: false }); },
       soon: function () { self.say(t.soon); }
     };
   }

@@ -59,6 +59,18 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 @keyframes v3in{from{opacity:0;translate:-140px 0}}
 .v3.ltr .car{animation-name:v3inl}@keyframes v3inl{from{opacity:0;translate:140px 0}}
 @media (max-height:790px){.v3 .hnm{font-size:23px}.v3 .htx{gap:5px}.v3 .hero{height:132px}}
+/* القرارُ الثامن: النصُّ الصغير فوق البرتقاليّ بحبرٍ كاملٍ وخطٍّ أثقل ليُقرأ تحت الشمس */
+.v3 .city,.v3 .hsw{font-size:13px}
+.v3 .k1c .ss{opacity:1;font-weight:600}
+/* القرارُ الثامن: في الداكن الرأسُ جمرٌ هادئ لا برتقاليٌّ ساطع — المعالجةُ نفسُها في تطبيق الكابتن؛ والنصُّ فوقه فاتحٌ لأن الحبرَ لا يُقرأ على الجمر */
+.v3.dark{--ink:#FFF3EA}
+.v3.dark .hbg{background:linear-gradient(160deg,#A8461A 0%,#84300F 46%,#521C07 100%);box-shadow:0 14px 30px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,150,100,.18)}
+.v3.dark .hbg::before{opacity:.3}
+.v3.dark .hbg::after{background:radial-gradient(closest-side,rgba(255,150,96,.26),rgba(255,150,96,0))}
+.v3.dark .city,.v3.dark .hib,.v3.dark .hsw{background:rgba(0,0,0,.28)}
+.v3.dark .hib.usr,.v3.dark .heta{background:#0E0F12}
+.v3.dark .stage{background:radial-gradient(closest-side,rgba(255,190,150,.2),rgba(255,190,150,0))}
+.v3.dark .logo rect:first-child{fill:#0E0F12}
 /* شريط الوجهة الأسود */
 .v3 .wb{position:relative;z-index:3;margin:-30px 14px -30px;height:60px;border-radius:30px;background:#14161A;color:#fff;box-shadow:0 14px 30px rgba(20,22,26,.34),inset 0 0 0 1px var(--kb);display:flex;align-items:center;transition:margin .55s var(--ez)}
 .v3.dark .wb{background:#1D2027}
@@ -90,15 +102,19 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 .v3 .ml{position:absolute;left:50%;top:50%;width:430px;height:600px;margin:-300px 0 0 -215px;transition:opacity .55s,transform .85s var(--ez)}
 .v3 .im{position:absolute;inset:0;background-size:430px 600px;pointer-events:none}
 /* طبقةُ الأسماء من الجولة السابعة: لا اسمَ يلامس خطَّ الطريق ولا الدبّوسَين */
-.v3.light .cd .b{background-image:url(/_blob/1d0c62c684b736df85de1decf6d27530)}.v3.light .cd .l{background-image:url(/_blob/fab9cf6c8e7dd5859316b8b11cae46d5)}
-.v3.dark .cd .b{background-image:url(/_blob/60d95c76a90cf90f6bc01c0cceff4b0b)}.v3.dark .cd .l{background-image:url(/_blob/ec4e68364f0fe3f66ef389109434ff42)}
-.v3.light .k0 .b{background-image:url(/_blob/e701a706eef3d4aa46099791e7cadf6f)}.v3.light .k0 .l{background-image:url(/_blob/d567f8144514670cbdf5a1ef3dfeecfd)}
-.v3.light .k1 .b{background-image:url(/_blob/1b8800faafd3329ff023634be0109dc7)}.v3.light .k1 .l{background-image:url(/_blob/005a94635f20b3af386c5797367250e0)}
-.v3.light .k2 .b{background-image:url(/_blob/f1cecc1c41512f97c794711dbe944a2e)}.v3.light .k2 .l{background-image:url(/_blob/291d28c1ec3199c8216b2b39098e6d25)}
-.v3.dark .k0 .b{background-image:url(/_blob/0a849f180285b0530c895355f9eec4b8)}.v3.dark .k0 .l{background-image:url(/_blob/0e0b061a6d9eec889a013668d0e28013)}
-.v3.dark .k1 .b{background-image:url(/_blob/dbee1c930c81ca28692f1a6951fbc8e8)}.v3.dark .k1 .l{background-image:url(/_blob/135a056d1382dfc31d53c8fd4a2195a0)}
-.v3.dark .k2 .b{background-image:url(/_blob/999b3e3b714bc1b17381ebc11d17262e)}.v3.dark .k2 .l{background-image:url(/_blob/9920d2610473e84e7b6db55db454ffe6)}
-/* حافّةٌ ناعمة: ما يبلغ طرفَ البطاقة من الخريطة وأسمائها يتلاشى ولا يُقصّ */
+.v3.light .cd .b{background-image:url(/_blob/1d0c62c684b736df85de1decf6d27530)}.v3.light .cd .nm{background-image:url(/_blob/ab3144f6eec0a2af9d21e3ab4ace251f)}
+.v3.dark .cd .b{background-image:url(/_blob/60d95c76a90cf90f6bc01c0cceff4b0b)}.v3.dark .cd .nm{background-image:url(/_blob/eec77e278bdc1d95121b4cf721158103)}
+.v3.light .k0 .b{background-image:url(/_blob/e701a706eef3d4aa46099791e7cadf6f)}.v3.light .k0 .nm{background-image:url(/_blob/20b096bfdb1229dc7078982516b7c33d)}
+.v3.light .k1 .b{background-image:url(/_blob/1b8800faafd3329ff023634be0109dc7)}.v3.light .k1 .nm{background-image:url(/_blob/28493ea0438a98d160c6d1a270d78a78)}
+.v3.light .k2 .b{background-image:url(/_blob/f1cecc1c41512f97c794711dbe944a2e)}.v3.light .k2 .nm{background-image:url(/_blob/f50ba88fdc9409bb618bd2bab2a0fd71)}
+.v3.dark .k0 .b{background-image:url(/_blob/0a849f180285b0530c895355f9eec4b8)}.v3.dark .k0 .nm{background-image:url(/_blob/492b2ed03ca5ed72a262d03b287ee3f2)}
+.v3.dark .k1 .b{background-image:url(/_blob/dbee1c930c81ca28692f1a6951fbc8e8)}.v3.dark .k1 .nm{background-image:url(/_blob/c8ffd63266ed6fc60815e7b402231515)}
+.v3.dark .k2 .b{background-image:url(/_blob/999b3e3b714bc1b17381ebc11d17262e)}.v3.dark .k2 .nm{background-image:url(/_blob/3a8d6330ae49d5a19a9b4b88d776311a)}
+/* القرارُ الثامن: كلُّ اسمٍ عنصرٌ بصندوقه — ما تقطعه حافّةُ البطاقة يُخفى كاملاً ولا يُقصّ حرفٌ منه */
+.v3 .nm{position:absolute;background-repeat:no-repeat;pointer-events:none;transition:opacity .3s}
+.v3 .nm.h{opacity:0}
+.v3 .cd .nm{background-size:430px 100px}.v3 .k0 .nm{background-size:430px 103px}.v3 .k1 .nm{background-size:430px 59px}.v3 .k2 .nm{background-size:430px 22px}
+/* حافّةٌ ناعمة: ما يبلغ طرفَ البطاقة من الخريطة يتلاشى ولا يُقصّ */
 .v3 .mc::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 16px 10px var(--mve);pointer-events:none;z-index:1}
 .v3 .mchip{z-index:2}
 .v3 .duo.big .ml.cd{opacity:0;transform:scale(.5)}
@@ -171,9 +187,15 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 @keyframes v3fly{from{transform:translate(-6px,6px) rotate(-2deg)}to{transform:translate(6px,-6px) rotate(3deg)}}
 .v3 .flt{animation:v3flt 3.6s ease-in-out infinite alternate}@keyframes v3flt{from{transform:translateY(4px) rotate(-3deg)}to{transform:translateY(-5px) rotate(3deg)}}
 /* الخدمات صفحتين */
-.v3 .svp{overflow:hidden;margin:0 -6px;padding:4px 0 2px}
-.v3 .svt{width:200%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));transition:translate .5s var(--ez)}
-.v3 .svt.g1{translate:calc(var(--sg) * -50%) 0}
+/* القرارُ الثامن: لا صفحتين ولا نقطتين — ثلاثُ خدماتٍ وبلاطةٌ صريحةٌ «كلّ الخدمات» بعددها تفتح ورقةً فيها الخدماتُ كلُّها؛ وما أُطفئ من الإدارة يسقط من العدد ومن الورقة */
+.v3 .svt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 -6px;padding:4px 0 2px}
+.v3 .svi.all{background:#14161A;display:grid;grid-template-columns:repeat(2,13px);gap:5px;place-content:center;position:relative}
+.v3.dark .svi.all{background:var(--sk)}
+.v3 .svi.all i{width:13px;height:13px;border-radius:4.5px;background:rgba(255,255,255,.92)}
+.v3 .svi.all i:first-child{background:#F05A28}
+.v3 .svi.all b{position:absolute;top:-7px;inset-inline-end:-7px;min-width:23px;height:23px;padding:0 5px;box-sizing:border-box;border-radius:12px;background:#F05A28;color:#14161A;font-size:11.5px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px var(--bg)}
+.v3 .svg8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:16px;padding:4px 0 6px}
+.v3 .shx{width:40px;height:40px;border-radius:50%;background:var(--sk);display:flex;align-items:center;justify-content:center;flex:none}
 .v3 .sv{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;font-weight:600;min-width:0;text-align:center}
 .v3 .svi{width:58px;height:58px;border-radius:21px;background:var(--sf);box-shadow:var(--sh2);display:flex;align-items:center;justify-content:center;transition:scale .25s}
 .v3 .svi img{width:46px;height:46px}
@@ -183,8 +205,7 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 .v3 .pgd{width:22px;height:12px;display:flex;align-items:center;justify-content:center}
 .v3 .pgd i{display:block;width:6px;height:6px;border-radius:3px;background:var(--ln);transition:width .3s,background .3s}
 .v3 .pgd.on i{width:20px;background:var(--ac)}
-.v3 .sc.noad .svt{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:12px;translate:none}
-.v3 .sc.noad .pg{display:none}
+.v3 .sc.noad .svt{row-gap:12px}
 @media (max-height:790px){.v3 .svi{width:52px;height:52px;border-radius:18px}.v3 .svi img{width:42px;height:42px}.v3 .deck{margin-top:14px;height:132px}.v3 .card{height:120px;padding:8px 18px 20px}.v3 .card.p1{transform:translateY(6px) scale(.935)}.v3 .card.p2{transform:translateY(12px) scale(.87)}.v3 .st{font-size:16px;line-height:1.34}}
 /* تذكرة الرحلة */
 .v3 .tk{position:relative;border-radius:28px;color:#fff;box-shadow:var(--sh);display:flex;margin-top:20px}
@@ -193,7 +214,7 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 .v3 .tkb::after{content:'';position:absolute;top:-40%;height:140%;width:62%;inset-inline-start:-12%;background:radial-gradient(closest-side,rgba(240,90,40,.55),rgba(240,90,40,0))}
 .v3 .tkm{position:relative;flex:1;min-width:0;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
 .v3 .tkh{display:flex;align-items:center;gap:8px;min-height:54px}
-.v3 .tkc{width:116px;height:66px;flex:none;position:relative;margin:-30px 0 0}
+.v3 .tkc{width:116px;height:66px;flex:0 1 116px;min-width:78px;position:relative;margin:-30px 0 0}
 .v3 .tkc img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transition:opacity .35s,translate .5s var(--ez);filter:drop-shadow(0 8px 6px rgba(0,0,0,.45))}
 .v3.rtl .tkc img{scale:-1 1}
 .v3 .tkc img.off{opacity:0;translate:calc(var(--sg) * -40px) 0}
@@ -216,7 +237,14 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 .v3 .sld{margin-top:10px;height:62px;border-radius:31px;background:#F05A28;color:#14161A;position:relative;overflow:hidden;box-shadow:0 14px 28px rgba(240,90,40,.38);user-select:none;-webkit-user-select:none;touch-action:pan-y;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .v3 .sld::after{content:'';position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:v3shine 3.2s ease-in-out infinite;pointer-events:none}
 @keyframes v3shine{0%,55%{left:-80px}100%{left:110%}}
-.v3 .slt{font-size:16.5px;font-weight:700;padding-inline-start:44px;transition:opacity .25s;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.v3 .slt{font-size:16.5px;font-weight:700;padding-inline-start:44px;transition:opacity .25s;white-space:nowrap;display:flex;flex-direction:column;align-items:center;line-height:1.3}
+/* القرارُ الثامن: السحبُ لا ينفَّذ بلمسة — اللمسةُ تفتح تأكيداً بزرَّين يعيد السعر (بديلُ من لا يسحب ومن يستعمل قارئَ الشاشة)، والسطرُ الصغير يقول ذلك */
+.v3 .sl1{display:flex;align-items:center;gap:8px;font-size:16px}
+.v3 .sl2{font-size:12px;font-weight:600}
+.v3 .ask{margin-top:10px;height:62px;border-radius:31px;background:#F05A28;color:#14161A;box-shadow:0 14px 28px rgba(240,90,40,.38);display:flex;align-items:center;gap:8px;padding:0 6px;box-sizing:border-box}
+.v3 .ask b{flex:1;min-width:0;font-size:14.5px;font-weight:700;white-space:nowrap;text-align:center}
+.v3 .askx{width:50px;height:50px;border-radius:50%;background:rgba(20,22,26,.16);display:flex;align-items:center;justify-content:center;flex:none}
+.v3 .asky{height:50px;padding:0 16px;border-radius:25px;background:#14161A;color:#fff;font-size:15px;font-weight:700;flex:none;white-space:nowrap}
 .v3 .slt svg{opacity:.55;animation:v3nudge 1.4s ease-in-out infinite}
 @keyframes v3nudge{50%{translate:calc(var(--sg) * 5px) 0}}
 .v3 .sld.sent .slt{opacity:0}
@@ -336,7 +364,7 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
       <div class="mc">
         <div class="ml cd">
           <div class="im b"></div>
-          <div class="im l"></div>
+          <sc-for list="{{ namesCd }}" as="n" hint-placeholder-count="4"><i class="nm {{ n.cls }}" style="{{ n.style }}"></i></sc-for>
           <sc-for list="{{ movers }}" as="m" hint-placeholder-count="4"><img class="mv" src="{{ m.img }}" alt="" style="{{ m.style }}"></sc-for>
           <div class="pt" style="left: 215px; top: 300px"></div>
         </div>
@@ -349,7 +377,7 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
               <path class="rl dr" d="{{ routeD }}" stroke="#F05A28" stroke-width="5.500" style="{{ dashStyle }}"></path>
             </sc-if>
           </svg>
-          <div class="im l"></div>
+          <sc-for list="{{ namesRt }}" as="n" hint-placeholder-count="6"><i class="nm {{ n.cls }}" style="{{ n.style }}"></i></sc-for>
           <sc-if value="{{ notHome }}" hint-placeholder-val="{{ false }}">
             <div class="pinb" style="{{ pinBStyle }}"><span class="lb">{{ destName }}</span><i></i></div>
             <div class="pt {{ radCls }}" style="{{ pinAStyle }}"></div>
@@ -386,15 +414,14 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
     </div></div></div>
 
     <div class="fold sec {{ fHomeSvc }}"><div><div class="in">
-      <div class="rise d3" onTouchStart="{{ swStart }}" onTouchEnd="{{ swSvc }}">
-        <div class="svp"><div class="svt {{ pgCls }}">
-          <sc-for list="{{ svcs }}" as="s" hint-placeholder-count="8">
+      <div class="rise d3">
+        <div class="svt">
+          <sc-for list="{{ svcTop }}" as="s" hint-placeholder-count="3">
             <button class="sv pr {{ s.cls }}" onClick="{{ s.tap }}"><span class="svi"><img src="{{ s.img }}" alt=""></span><span class="svn">{{ s.name }}</span></button>
           </sc-for>
-        </div></div>
-        <div class="pg">
-          <button class="pgd {{ pg0 }}" onClick="{{ toPg0 }}" aria-label="1"><i></i></button>
-          <button class="pgd {{ pg1 }}" onClick="{{ toPg1 }}" aria-label="2"><i></i></button>
+          <sc-if value="{{ hasMoreSvc }}" hint-placeholder-val="{{ true }}">
+            <button class="sv pr" onClick="{{ openSvc }}" aria-haspopup="dialog"><span class="svi all"><i></i><i></i><i></i><i></i><b class="num">{{ svcCount }}</b></span><span class="svn">{{ t.allSvc }}</span></button>
+          </sc-if>
         </div>
       </div>
     </div></div></div>
@@ -405,7 +432,7 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
         <div class="tkm">
           <div class="tkh">
             <span class="tkc"><img class="{{ car0 }}" src="/_blob/83bafbe27f1f24d5eb2425389e9c0a83" alt="" draggable="false"><img class="{{ car1 }}" src="/_blob/aaf99a0f1c7cc39020163d23c72ea94f" alt="" draggable="false"></span>
-            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; line-height: 1.3"><span style="display: flex; align-items: center; gap: 6px; min-width: 0"><span class="tkn">{{ catName }}</span><span class="seat"><svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0H4z"></path></svg>4</span></span><span class="tks">{{ catEta }}</span></span>
+            <span style="flex: 1 0 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; line-height: 1.3"><span style="display: flex; align-items: center; gap: 6px; min-width: 0"><span class="tkn">{{ catName }}</span><span class="seat"><svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0H4z"></path></svg>4</span></span><span class="tks">{{ catEta }}</span></span>
           </div>
           <div class="seg">
             <sc-for list="{{ cats }}" as="c" hint-placeholder-count="2"><button class="sg pr {{ c.cls }}" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}">{{ c.name }}</button></sc-for>
@@ -421,10 +448,19 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
         <button class="op pr {{ womenCls }}" onClick="{{ toggleWomen }}" aria-pressed="{{ women }}">{{ t.women }}</button>
         <button class="op pr" onClick="{{ soon }}">{{ t.note }}</button>
       </div>
-      <div class="sld {{ sldCls }}" role="button" tabindex="0" aria-label="{{ orderLabel }}" onClick="{{ slTap }}" onTouchStart="{{ slStart }}" onTouchMove="{{ slMove }}" onTouchEnd="{{ slEnd }}" onMouseDown="{{ slStart }}" onMouseMove="{{ slMove }}" onMouseUp="{{ slEnd }}" onMouseLeave="{{ slEnd }}">
-        <span class="knb" style="{{ knbStyle }}"><img src="/_blob/fc1ce137a23f1ec120d4cfed60dcd078" alt="" draggable="false"></span>
-        <span class="slt">{{ orderLabel }}<svg class="flip" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 6l-6 6 6 6M19 6l-6 6 6 6"></path></svg></span>
-      </div>
+      <sc-if value="{{ ask }}" hint-placeholder-val="{{ false }}">
+        <div class="ask fade" role="alertdialog" aria-label="{{ askQ }}">
+          <button class="askx pr" onClick="{{ askNo }}" aria-label="{{ t.askNo }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+          <b>{{ askQ }}</b>
+          <button class="asky pr" onClick="{{ askYes }}">{{ t.askYes }}</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ notAsk }}" hint-placeholder-val="{{ true }}">
+        <div class="sld {{ sldCls }}" role="button" tabindex="0" aria-label="{{ orderAria }}" onClick="{{ slTap }}" onKeyDown="{{ slKey }}" onTouchStart="{{ slStart }}" onTouchMove="{{ slMove }}" onTouchEnd="{{ slEnd }}" onMouseDown="{{ slStart }}" onMouseMove="{{ slMove }}" onMouseUp="{{ slEnd }}" onMouseLeave="{{ slEnd }}">
+          <span class="knb" style="{{ knbStyle }}"><img src="/_blob/fc1ce137a23f1ec120d4cfed60dcd078" alt="" draggable="false"></span>
+          <span class="slt"><span class="sl1">{{ orderLabel }}<svg class="flip" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 6l-6 6 6 6M19 6l-6 6 6 6"></path></svg></span><span class="sl2">{{ t.orderAlt }}</span></span>
+        </div>
+      </sc-if>
     </div></div></div>
 
     <div class="fold pan {{ fSearch }}"><div><div class="in">
@@ -484,6 +520,19 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
     </div>
   </sc-if>
 
+  <sc-if value="{{ svcSheet }}" hint-placeholder-val="{{ false }}">
+    <button class="ov fade" onClick="{{ closeSvc }}" aria-label="{{ t.close }}"></button>
+    <div class="sht up" role="dialog" aria-label="{{ t.allSvcTitle }}">
+      <div style="width: 40px; height: 5px; border-radius: 3px; background: var(--ln); margin: 0 auto 10px"></div>
+      <div style="display: flex; align-items: center; gap: 10px; margin: 0 4px 16px"><span style="flex: 1; font-size: 18px; font-weight: 700">{{ t.allSvcTitle }}</span><button class="shx pr" onClick="{{ closeSvc }}" aria-label="{{ t.close }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+      <div class="svg8">
+        <sc-for list="{{ svcs }}" as="s" hint-placeholder-count="8">
+          <button class="sv pr {{ s.cls }}" onClick="{{ s.tap }}"><span class="svi"><img src="{{ s.img }}" alt=""></span><span class="svn">{{ s.name }}</span></button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+
   <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
     <div class="fade" role="status" style="position: absolute; top: 64px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 86%; padding: 11px 18px; border-radius: 22px; background: var(--tx); color: var(--bg); font-size: 13px; font-weight: 600; text-align: center; box-shadow: var(--sh); z-index: 12">{{ toast }}</div>
   </sc-if>
@@ -493,15 +542,43 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { stage: 'home', dark: null, fr: false, cat: 0, dest: 0, sheet: false, menu: false, women: false, ad: 0, prev: -1, adsOff: false, toast: '', pop: -1, pg: 0, kx: 0, drag: false, sent: false };
+    this.state = { stage: 'home', dark: null, fr: false, cat: 0, dest: 0, sheet: false, menu: false, women: false, ad: 0, prev: -1, adsOff: false, toast: '', pop: -1, pg: 0, kx: 0, drag: false, sent: false, ask: false, svcSheet: false, hid: {} };
   }
-  componentDidMount() { this.startAds(); }
-  componentWillUnmount() { clearInterval(this.adTimer); clearTimeout(this.toastTimer); clearTimeout(this.flowTimer); clearTimeout(this.popTimer); clearTimeout(this.sendTimer); }
+  // أسماءُ الخريطة: يُقاس كلُّ اسمٍ على بطاقته (بزواياها المدوَّرة)، وما لا يقع كلُّه داخلها يُخفى كاملاً
+  queueCull() {
+    var self = this;
+    clearTimeout(this.cullA); clearTimeout(this.cullB);
+    this.cullA = setTimeout(function () { self.cull(); }, 60);
+    this.cullB = setTimeout(function () { self.cull(); }, 1000);
+  }
+  cull() {
+    var root = document.querySelector('.v3');
+    if (!root) return;
+    var hid = {}, old = this.state.hid, changed = false, M = 8, R = 28;
+    [].forEach.call(root.querySelectorAll('.mc'), function (mc) {
+      var c = mc.getBoundingClientRect();
+      [].forEach.call(mc.querySelectorAll('.nm'), function (el) {
+        var key = (String(el.className).match(/\bq(\w+)/) || [])[1];
+        if (!key) return;
+        var b = el.getBoundingClientRect();
+        var ok = b.width > 1 && b.left >= c.left + M && b.right <= c.right - M && b.top >= c.top + M && b.bottom <= c.bottom - M;
+        [b.left, b.right].forEach(function (x) { [b.top, b.bottom].forEach(function (y) {
+          var ox = Math.max(c.left + R - x, x - (c.right - R), 0), oy = Math.max(c.top + R - y, y - (c.bottom - R), 0);
+          if (ox > 0 && oy > 0 && ox * ox + oy * oy > (R - M) * (R - M)) ok = false;
+        }); });
+        hid[key] = !ok;
+        if (old[key] !== hid[key]) changed = true;
+      });
+    });
+    if (changed) this.setState({ hid: hid });
+  }
+  componentDidMount() { var self = this; this.onRz = function () { self.queueCull(); }; window.addEventListener('resize', this.onRz); this.startAds(); }
+  componentWillUnmount() { clearInterval(this.adTimer); clearTimeout(this.toastTimer); clearTimeout(this.flowTimer); clearTimeout(this.popTimer); clearTimeout(this.sendTimer); clearTimeout(this.askTimer); clearTimeout(this.cullA); clearTimeout(this.cullB); window.removeEventListener('resize', this.onRz); }
   startAds() {
     var self = this;
     clearInterval(this.adTimer);
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    this.adTimer = setInterval(function () { if (self.state.stage === 'home' && !self.state.sheet) self.setState({ prev: self.state.ad, ad: (self.state.ad + 1) % 3 }); }, 5200);
+    this.adTimer = setInterval(function () { if (self.state.stage === 'home' && !self.state.sheet && !self.state.svcSheet) self.setState({ prev: self.state.ad, ad: (self.state.ad + 1) % 3 }); }, 5200);
   }
   say(text) {
     var self = this;
@@ -509,23 +586,24 @@ class Component extends DCLogic {
     this.setState({ toast: text });
     this.toastTimer = setTimeout(function () { self.setState({ toast: '' }); }, 1900);
   }
-  send() {
+  send(now) {
     var self = this;
-    clearTimeout(this.flowTimer); clearTimeout(this.sendTimer);
-    this.sendTimer = setTimeout(function () {
-      self.setState({ stage: 'search', kx: 0, sent: false, drag: false });
+    clearTimeout(this.flowTimer); clearTimeout(this.sendTimer); clearTimeout(this.askTimer);
+    var go = function () {
+      self.setState({ stage: 'search', kx: 0, sent: false, drag: false, ask: false });
       self.flowTimer = setTimeout(function () { if (self.state.stage === 'search') self.setState({ stage: 'found' }); }, 3400);
-    }, 460);
+    };
+    if (now) go(); else this.sendTimer = setTimeout(go, 460);
   }
   renderVals() {
     var self = this, s = this.state;
     var dark = s.dark === null ? this.props.startDark === true : s.dark;
-    var AR = { city: 'عمّان', initial: 'ض', near: '5 كباتن حولك', where: 'إلى أين؟', cur: 'د.أ', back: 'رجوع', edit: 'تعديل', cash: 'نقداً', women: 'كابتن سيّدة', note: 'ملاحظة للكابتن', orderPre: 'اسحب لطلب ', toPre: 'إلى ', fromHere: 'من موقعك', arrive: 'يصل خلال ', searching: 'نبحث عن أقرب كابتن…', cancelShort: 'إلغاء', cancelRide: 'إلغاء الرحلة', onWay: 'محمود في الطريق إليك', you: 'موقعك', minShort: 'د', capInitial: 'م', capName: 'محمود', silver: 'فضّيّ', call: 'اتصال', msg: 'رسالة', share: 'مشاركة', tab1: 'رحلاتي', tab2: 'المحفظة', tab3: 'الرئيسيّة', tab4: 'عروضي', tab5: 'حسابي', searchPh: 'ابحث عن وجهتك', yours: 'وجهاتك المعتادة', onMap: 'حدّد الموقع على الخريطة', close: 'إغلاق', themeAria: 'تبديل الوضع', bellAria: 'الإشعارات', meAria: 'حسابي', board: 'العودة إلى اللوحة ←', adsOff: 'جرّب بلا إعلانات', adsOn: 'أظهر الإعلانات', soon: 'خارج هذه الجولة — النموذج للرئيسيّة والطلب', svcSoon: ' تُفتح بالطريقة نفسها',
+    var AR = { city: 'عمّان', initial: 'ض', near: '5 كباتن حولك', where: 'إلى أين؟', cur: 'د.أ', back: 'رجوع', edit: 'تعديل', cash: 'نقداً', women: 'كابتن سيّدة', note: 'ملاحظة للكابتن', orderPre: 'اسحب لطلب ', orderAlt: 'أو اضغط ثمّ أكّد', orderAria: 'اطلب ', askYes: 'اطلب', askNo: 'إلغاء', allSvc: 'كلّ الخدمات', allSvcTitle: 'كلّ الخدمات', toPre: 'إلى ', fromHere: 'من موقعك', arrive: 'يصل خلال ', searching: 'نبحث عن أقرب كابتن…', cancelShort: 'إلغاء', cancelRide: 'إلغاء الرحلة', onWay: 'محمود في الطريق إليك', you: 'موقعك', minShort: 'د', capInitial: 'م', capName: 'محمود', silver: 'فضّيّ', call: 'اتصال', msg: 'رسالة', share: 'مشاركة', tab1: 'رحلاتي', tab2: 'المحفظة', tab3: 'الرئيسيّة', tab4: 'عروضي', tab5: 'حسابي', searchPh: 'ابحث عن وجهتك', yours: 'وجهاتك المعتادة', onMap: 'حدّد الموقع على الخريطة', close: 'إغلاق', themeAria: 'تبديل الوضع', bellAria: 'الإشعارات', meAria: 'حسابي', board: 'العودة إلى اللوحة ←', adsOff: 'جرّب بلا إعلانات', adsOn: 'أظهر الإعلانات', soon: 'خارج هذه الجولة — النموذج للرئيسيّة والطلب', svcSoon: ' تُفتح بالطريقة نفسها',
       cn: ['مريح', 'تاكسي المدينة'], ce: ['3 د', '4 د'],
       pn: ['البيت', 'العمل', 'مكة مول'], ps: ['خلدا · 6.9 كم · 8 د', 'الشميساني · 3.8 كم · 5 د', 'شارع مكة · 9.0 كم · 10 د'], price: [['3.40', '2.95'], ['2.15', '1.85'], ['4.20', '3.65']],
       sn: ['المطار', 'مجدولة', 'بالساعة', 'طرد', 'أغراضي', 'بين المدن', 'باقاتي', 'نقاط الهدايا'],
       ads: [['باقات الكيلومترات', 'كيلومتراتك مدفوعة سلفاً', 'اختر باقتك واركب متى شئت', 'الباقات'], ['ادعُ واربح', 'شارك رمزك مع من تحبّ', 'رمزك جاهز في حسابك', 'شارك الرمز'], ['رحلة المطار', 'احجز رحلتك من الآن', 'الكابتن يصلك في وقته', 'احجز']] };
-    var FR = { city: 'Alger', initial: 'D', near: '5 chauffeurs', where: 'Où allez-vous ?', cur: 'DA', back: 'Retour', edit: 'Modifier', cash: 'Espèces', women: 'Conductrice', note: 'Note au chauffeur', orderPre: 'Glissez : ', toPre: 'Vers ', fromHere: 'Depuis ici', arrive: 'Arrive dans ', searching: 'Recherche…', cancelShort: 'Annuler', cancelRide: 'Annuler la course', onWay: 'Mahmoud arrive', you: 'Vous', minShort: 'min', capInitial: 'M', capName: 'Mahmoud', silver: 'gris', call: 'Appeler', msg: 'Message', share: 'Partager', tab1: 'Courses', tab2: 'Portefeuille', tab3: 'Accueil', tab4: 'Offres', tab5: 'Compte', searchPh: 'Chercher une destination', yours: 'Vos destinations', onMap: 'Choisir sur la carte', close: 'Fermer', themeAria: 'Changer le thème', bellAria: 'Notifications', meAria: 'Mon compte', board: '← Retour au tableau', adsOff: 'Essayer sans annonces', adsOn: 'Afficher les annonces', soon: 'Hors de cette étape', svcSoon: ' s’ouvre de la même façon',
+    var FR = { city: 'Alger', initial: 'D', near: '5 chauffeurs', where: 'Où allez-vous ?', cur: 'DA', back: 'Retour', edit: 'Modifier', cash: 'Espèces', women: 'Conductrice', note: 'Note au chauffeur', orderPre: 'Glissez : ', orderAlt: 'ou touchez, puis confirmez', orderAria: 'Commander : ', askYes: 'Commander', askNo: 'Annuler', allSvc: 'Tout voir', allSvcTitle: 'Tous les services', toPre: 'Vers ', fromHere: 'Depuis ici', arrive: 'Arrive dans ', searching: 'Recherche…', cancelShort: 'Annuler', cancelRide: 'Annuler la course', onWay: 'Mahmoud arrive', you: 'Vous', minShort: 'min', capInitial: 'M', capName: 'Mahmoud', silver: 'gris', call: 'Appeler', msg: 'Message', share: 'Partager', tab1: 'Courses', tab2: 'Portefeuille', tab3: 'Accueil', tab4: 'Offres', tab5: 'Compte', searchPh: 'Chercher une destination', yours: 'Vos destinations', onMap: 'Choisir sur la carte', close: 'Fermer', themeAria: 'Changer le thème', bellAria: 'Notifications', meAria: 'Mon compte', board: '← Retour au tableau', adsOff: 'Essayer sans annonces', adsOn: 'Afficher les annonces', soon: 'Hors de cette étape', svcSoon: ' s’ouvre de la même façon',
       cn: ['Confort', 'Taxi ville'], ce: ['3 min', '4 min'],
       pn: ['Maison', 'Bureau', 'Ardis'], ps: ['Hydra · 6,9 km · 8 min', 'Centre · 3,8 km · 5 min', 'Mohammadia · 9,0 km · 10 min'], price: [['520', '460'], ['380', '330'], ['690', '600']],
       sn: ['Aéroport', 'Planifiée', 'À l’heure', 'Colis', 'Coursier', 'Interurbain', 'Forfaits', 'Cadeaux'],
@@ -545,7 +623,14 @@ class Component extends DCLogic {
       { A: [293.7, 428], B: [139.7, 218], len: 299, d: 'M293.7 428L292.7 425.7L287.6 425.1L250.2 404.1L247.9 399.5L241.5 395.3L226 376.5L189.7 329.7L172.2 305.5L163.3 294.9L158.3 290.6L154.4 285.7L151.3 285.8L149 286.8L144.2 284.5L143 282.3L148.2 267L136.3 263.5L147.2 226.2L142 224.3L142.2 218.4L139.7 218', pick: 'M194.8 372.8L209.6 387L216.3 397.1L217.4 401.1L219.4 403.3L241.6 401.7L244.2 402.2L250.1 404.6L286.6 424.6L289.4 425.1L293.7 428' },
       { A: [364, 386.7], B: [66, 260.1], len: 367, d: 'M364 386.7L340.3 374.7L328.3 375.6L320.1 374.1L241.5 354.7L233 351.1L221.3 342.5L220 340.2L229.9 324.4L228.4 321.5L197.6 289.4L193 285.9L184.3 281.2L114.5 263.5L105.6 264L67.5 270.5L66.3 267.5L66 260.1', pick: 'M318.4 361.3L324.4 366.9L328.8 373.8L331.1 375.2L340.3 374.7L342.9 375.5L364 386.7' }];
     var set = function (o) { return function () { self.setState(o); }; };
-    var go = function (i) { return function () { self.setState({ dest: i, stage: 'confirm', sheet: false, menu: false, kx: 0, sent: false }); }; };
+    var go = function (i) { return function () { clearTimeout(self.askTimer); self.setState({ dest: i, stage: 'confirm', sheet: false, svcSheet: false, menu: false, kx: 0, sent: false, ask: false }); }; };
+    var LBC = [[119, 42, 93, 42, 82, 2], [5, 281, 74, 20, 2, 78], [236, 418, 92, 34, 280, 2], [216, 482, 80, 41, 177, 2]];
+    var LBR = [[[369, 3, 25, 54, 151, 2], [140, 58, 93, 78, 2, 2], [16, 85, 96, 22, 324, 2], [273, 128, 57, 27, 265, 2], [262, 263, 52, 58, 97, 2], [192, 314, 48, 29, 178, 2], [279, 539, 60, 19, 107, 82]],
+      [[171, 30, 57, 27, 117, 2], [328, 35, 75, 19, 271, 2], [359, 131, 65, 44, 2, 2], [48, 310, 46, 29, 69, 2], [142, 384, 55, 23, 214, 2], [348, 419, 36, 24, 176, 2]],
+      [[6, 19, 66, 18, 2, 2], [204, 49, 36, 17, 70, 2]]];
+    var nameOf = function (pre) { return function (b, i) { var k = pre + i; return { cls: 'q' + k + (s.hid[k] === false ? '' : ' h'), style: 'left: ' + b[0] + 'px; top: ' + b[1] + 'px; width: ' + b[2] + 'px; height: ' + b[3] + 'px; background-position: -' + b[4] + 'px -' + b[5] + 'px' }; }; };
+    var askOpen = function () { clearTimeout(self.askTimer); self.sl = null; self.setState({ ask: true, kx: 0, drag: false }); self.askTimer = setTimeout(function () { self.setState({ ask: false }); }, 6000); };
+    this.queueCull();
     var st = s.stage, home = st === 'home';
     var R = RT[s.dest], price = t.price[s.dest][s.cat];
     var tapSvc = function (n, i) { return function () { clearTimeout(self.popTimer); self.setState({ pop: i }); self.popTimer = setTimeout(function () { self.setState({ pop: -1 }); }, 520); self.say(n + t.svcSoon); }; };
@@ -575,7 +660,14 @@ class Component extends DCLogic {
       radCls: st === 'search' ? 'rad' : '', destName: t.pn[s.dest],
       capStyle: "offset-path: path('" + R.pick + "')",
       svcs: t.sn.map(function (n, i) { return { name: n, img: B + SV[i], cls: s.pop === i ? 'pop' : '', tap: tapSvc(n, i) }; }),
-      pgCls: s.pg === 1 ? 'g1' : '', pg0: s.pg === 0 ? 'on' : '', pg1: s.pg === 1 ? 'on' : '', toPg0: set({ pg: 0 }), toPg1: set({ pg: 1 }),
+      svcTop: t.sn.map(function (n, i) { return { name: n, img: B + SV[i], cls: s.pop === i ? 'pop' : '', tap: tapSvc(n, i) }; }).slice(0, s.adsOff || t.sn.length <= 4 ? t.sn.length : 3),
+      hasMoreSvc: !s.adsOff && t.sn.length > 4, svcCount: String(t.sn.length), svcSheet: s.svcSheet,
+      openSvc: set({ svcSheet: true, menu: false }), closeSvc: set({ svcSheet: false }),
+      namesCd: LBC.map(nameOf('c')), namesRt: LBR[s.dest].map(nameOf('r' + s.dest + '_')),
+      ask: st === 'confirm' && s.ask, notAsk: !s.ask, askQ: t.cn[s.cat] + ' · ' + price + ' ' + t.cur, orderAria: t.orderAria + t.cn[s.cat],
+      askYes: function () { self.send(true); },
+      askNo: function () { clearTimeout(self.askTimer); self.setState({ ask: false }); },
+      slKey: function (e) { if (e.key === 'Enter' || e.key === ' ') { if (e.preventDefault) e.preventDefault(); if (!self.state.sent) askOpen(); } },
       destTitle: t.toPre + t.pn[s.dest], destSub: t.fromHere + ' · ' + t.ps[s.dest].split(' · ').slice(1).join(' · '),
       orderLabel: t.orderPre + t.cn[s.cat],
       summary: t.cn[s.cat] + ' · ' + price + ' ' + t.cur,
@@ -592,8 +684,8 @@ class Component extends DCLogic {
       slStart: function (e) { if (self.state.sent) return; var el = e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget : (e.target.closest ? e.target.closest('.sld') : null); var w = el ? el.getBoundingClientRect().width - 62 : 280; self.sl = { x: px(e), w: w, moved: false }; },
       slMove: function (e) { if (!self.sl || self.state.sent) return; var dx = (px(e) - self.sl.x) * sgn; if (Math.abs(dx) > 6) self.sl.moved = true; if (!self.sl.moved) return; self.setState({ kx: Math.max(0, Math.min(self.sl.w, dx)), drag: true }); },
       slEnd: function () { var m = self.sl; if (!m || self.state.sent) return; self.sl = null; if (!m.moved) return; self.dragged = Date.now(); if (self.state.kx > m.w * 0.55) { self.setState({ kx: m.w, drag: false, sent: true }); self.send(); } else self.setState({ kx: 0, drag: false }); },
-      slTap: function (e) { if (self.state.sent || (self.dragged && Date.now() - self.dragged < 350)) return; var el = e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget : (e.target.closest ? e.target.closest('.sld') : null); var w = el ? el.getBoundingClientRect().width - 62 : 280; self.sl = null; self.setState({ kx: w, drag: false, sent: true }); self.send(); },
-      goHome: function () { clearTimeout(self.flowTimer); clearTimeout(self.sendTimer); self.setState({ stage: 'home', sheet: false, menu: false, kx: 0, sent: false, drag: false }); },
+      slTap: function () { if (self.state.sent || (self.dragged && Date.now() - self.dragged < 350)) return; askOpen(); },
+      goHome: function () { clearTimeout(self.flowTimer); clearTimeout(self.sendTimer); clearTimeout(self.askTimer); self.setState({ stage: 'home', sheet: false, svcSheet: false, menu: false, kx: 0, sent: false, drag: false, ask: false }); },
       soon: function () { self.say(t.soon); }
     };
   }
