@@ -1,0 +1,42 @@
+[
+  {
+    "name": "rider-dark", "app": "rider", "theme": "dark", "url": "https://app.tajora.ly/",
+    "steps": [
+      { "wait": 9000, "click": "تخط" },
+      { "wait": 2500, "notes": true, "shot": "rider-dark-1.png" },
+      { "scroll": 700, "wait": 1500, "shot": "rider-dark-2.png" },
+      { "scroll": 800, "wait": 1500, "shot": "rider-dark-3.png" }
+    ]
+  },
+  {
+    "name": "rider-light", "app": "rider", "theme": "light", "url": "https://app.tajora.ly/",
+    "steps": [
+      { "wait": 9000, "click": "تخط" },
+      { "wait": 2500, "notes": true, "shot": "rider-light-1.png" },
+      { "scroll": 700, "wait": 1500, "shot": "rider-light-2.png" },
+      { "scroll": 800, "wait": 1500, "shot": "rider-light-3.png" }
+    ]
+  },
+  {
+    "name": "driver-dark", "app": "driver", "theme": "dark", "url": "https://driver.tajora.ly/",
+    "steps": [
+      { "wait": 9000, "click": "تخط" },
+      { "wait": 2500, "notes": true, "shot": "driver-dark-offline-1.png" },
+      { "scroll": 700, "wait": 1500, "shot": "driver-dark-offline-2.png" },
+      { "scroll": 800, "wait": 1500, "shot": "driver-dark-offline-3.png" },
+      { "scroll": -1600, "wait": 1200, "click": "ابدأ الاستقبال" },
+      { "wait": 4000, "shot": "driver-dark-online-1.png" },
+      { "js": "document.body.innerText.replace(/\\s+/g,' ').slice(0,600)", "label": "online-text" }
+    ]
+  },
+  {
+    "name": "driver-light", "app": "driver", "theme": "light", "url": "https://driver.tajora.ly/",
+    "steps": [
+      { "wait": 9000, "click": "تخط" },
+      { "wait": 2500, "notes": true, "shot": "driver-light-offline-1.png" },
+      { "scroll": 700, "wait": 1500, "shot": "driver-light-offline-2.png" },
+      { "scroll": -900, "wait": 1200, "click": "ابدأ الاستقبال" },
+      { "wait": 4000, "shot": "driver-light-online-1.png" }
+    ]
+  }
+]

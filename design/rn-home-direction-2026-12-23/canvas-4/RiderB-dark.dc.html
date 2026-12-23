@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>TAXO — الراكب · الفكرة ب: المعرض</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+html,body{margin:0;height:100%}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+:where(.rb) button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent}
+.rb.light{--bg:#F4F5F7;--sf:#FFFFFF;--sk:#E9ECF1;--tx:#14161A;--mu:#5B616B;--ln:#E2E5EB;--ac:#F05A28;--strip:#14161A;--gl:rgba(255,255,255,.93);--sh:0 10px 28px rgba(20,22,26,.11);--sh2:0 2px 10px rgba(20,22,26,.07);--spot:rgba(20,22,26,.15);--halo:rgba(255,255,255,.9)}
+.rb.dark{--bg:#0F1114;--sf:#1A1D23;--sk:#262B34;--tx:#F3F4F6;--mu:#A4ABB6;--ln:#2A2E37;--ac:#FF6A33;--strip:#232831;--gl:rgba(26,29,35,.93);--sh:0 12px 30px rgba(0,0,0,.55);--sh2:0 2px 10px rgba(0,0,0,.42);--spot:rgba(0,0,0,.6);--halo:rgba(255,255,255,.06)}
+.rb.light .map{background-image:url(/_blob/6bdd350177875a6a3228a340e81d8d2f)}.rb.dark .map{background-image:url(/_blob/35fcad574015be439a7bbc22fa84784f)}
+.rb.light .map.rt{background-image:url(/_blob/d202e87ace594373e540a4af459a80d4)}.rb.dark .map.rt{background-image:url(/_blob/8fbf03157ba82cc0a3e5894b0a601058)}
+.rb.light.pat{background-image:url(/_blob/be542518d54df36196fb6b87486c769a)}.rb.dark.pat{background-image:url(/_blob/7303c26a1f35c767f9d52afe32007cee)}
+.rb.pat{background-color:var(--bg);background-size:456px 377px}
+.rb .map{background-size:cover;background-position:center;transition:flex-basis .5s cubic-bezier(.2,.8,.2,1)}.rb .map.rt{background-position:50% 38%}
+.rb .num{font-family:'Unbounded','Readex Pro',sans-serif;font-weight:600;letter-spacing:-.3px}
+.rb .pr{transition:transform .16s cubic-bezier(.3,.7,.3,1)}.rb .pr:active{transform:scale(.96)}
+.rb .glass{background:var(--gl);box-shadow:var(--sh2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.rb .sf{background:var(--sf);box-shadow:var(--sh2)}
+.rb .ib{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.rb .mode{flex:1;height:40px;border-radius:20px;font-size:14px;font-weight:600;text-align:center;color:var(--mu);transition:background .25s,color .25s}
+.rb .mode.on{background:var(--tx);color:var(--bg)}
+.rb .track{display:flex;height:100%;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+.rb .slide{flex:0 0 100%;min-width:0;height:100%;box-sizing:border-box;padding:0 14px;display:flex;align-items:center;justify-content:center}
+.rb .halo{position:absolute;left:50%;top:46%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;background:radial-gradient(closest-side,var(--halo),transparent)}
+.rb .spot{position:absolute;left:8%;right:8%;bottom:6%;height:26px;border-radius:50%;background:radial-gradient(closest-side,var(--spot),transparent)}
+.rb .tile{flex:1;min-width:0;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px;text-align:center}
+.rb .arr{position:absolute;bottom:4px;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:opacity .25s}
+.rb .arr.off{opacity:.25}
+.rb .dot{width:7px;height:7px;border-radius:4px;background:var(--ln);transition:width .3s,background .3s}.rb .dot.on{width:22px;background:var(--tx)}
+.rb .rail{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px 4px}.rb .rail::-webkit-scrollbar{display:none}.rb .rail>*{flex:none}
+.rb .go{height:60px;padding:0 16px;border-radius:20px;display:flex;align-items:center;gap:12px}
+.rb .chip{height:44px;padding:0 14px;border-radius:22px;background:var(--sf);box-shadow:var(--sh2);display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;white-space:nowrap;outline:2px solid transparent}.rb .chip.on{outline-color:var(--tx)}
+.rb .tab{flex:1;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--mu);min-width:0;position:relative}
+.rb .dash{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3)}.rb .dash.on{background:#fff}
+.rb .car{position:absolute;width:26px;height:26px;margin:-13px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+.rb .c1{left:calc(50% + 24vw);top:calc(50% + 4.6vw);animation:rbd1 14s ease-in-out infinite alternate}
+.rb .c2{left:calc(50% - 21vw);top:calc(50% - 11vw);animation:rbd2 17s ease-in-out infinite alternate}
+@keyframes rbd1{from{transform:translate(-36px,-3px) rotate(95deg)}to{transform:translate(44px,4px) rotate(95deg)}}
+@keyframes rbd2{from{transform:translate(-22px,-18px) rotate(128deg)}to{transform:translate(26px,20px) rotate(128deg)}}
+.rb .me{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:var(--ac);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.rb .radar{position:absolute;left:calc(50% + 44.2vw);top:calc(38% + 29.6vw);width:20px;height:20px;margin:-10px}
+.rb .radar::after,.rb .radar::before{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--ac);opacity:0;animation:rbping 2.4s ease-out infinite}.rb .radar::before{animation-delay:1.2s}
+@keyframes rbping{from{transform:scale(1);opacity:.75}to{transform:scale(5);opacity:0}}
+.rb .cap{position:absolute;left:calc(50% + 31vw);top:calc(38% + 26vw);width:32px;height:32px;margin:-16px;animation:rbcap 6s ease-in-out infinite alternate;filter:drop-shadow(0 3px 5px rgba(0,0,0,.35))}
+@keyframes rbcap{from{transform:translate(-30px,-9px) rotate(108deg)}to{transform:translate(18px,5px) rotate(108deg)}}
+.rb .rise{animation:rbrise .5s cubic-bezier(.2,.8,.2,1) both}@keyframes rbrise{from{opacity:0;transform:translateY(14px)}}
+.rb .up{animation:rbup .38s cubic-bezier(.2,.8,.2,1) both}@keyframes rbup{from{transform:translateY(100%)}}
+.rb .fade{animation:rbfade .28s both}@keyframes rbfade{from{opacity:0}}
+.rb .prog i{display:block;width:40%;height:100%;border-radius:3px;background:var(--ac);animation:rbprog 1.3s ease-in-out infinite alternate}@keyframes rbprog{from{margin-inline-start:0}to{margin-inline-start:60%}}
+.rb.ltr .flip{transform:scaleX(-1)}
+@media (prefers-reduced-motion:reduce){.rb .car,.rb .cap,.rb .radar::after,.rb .radar::before,.rb .rise,.rb .up,.rb .fade,.rb .prog i{animation:none}.rb .track,.rb .pr,.rb .map,.rb .dot{transition:none}}
+</style>
+</helmet>
+<div class="rb pat {{ theme }} {{ dirCls }}" dir="{{ dir }}" style="width: 100%; height: var(--h, 100vh); min-height: 620px; position: relative; overflow: hidden; display: flex; flex-direction: column; color: var(--tx); font-family: 'Readex Pro', sans-serif">
+
+  <div style="flex: none; padding: 12px 14px 0; display: flex; align-items: center; gap: 8px">
+    <div style="height: 46px; padding: 0 15px; border-radius: 23px; background: #14161A; color: #fff; display: flex; align-items: center; gap: 1px; font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: .5px" dir="ltr" aria-label="TAXO">TA<svg viewBox="0 0 20 18" width="17" height="15" aria-hidden="true"><rect x="7.600" y="-1.500" width="4.800" height="21" rx="2.400" transform="rotate(40 10 9)" fill="#fff"></rect><rect x="7.600" y="-1.500" width="4.800" height="21" rx="2.400" transform="rotate(-40 10 9)" fill="#F05A28"></rect></svg>O</div>
+    <button class="sf pr" style="height: 46px; padding: 0 13px; border-radius: 23px; display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.200 7-11a7 7 0 1 0-14 0c0 4.800 7 11 7 11zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"></path></svg>{{ t.city }}</button>
+    <span style="flex: 1"></span>
+    <button class="ib sf pr" onClick="{{ toggleTheme }}" aria-label="{{ t.themeAria }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ themeD }}"></path></svg></button>
+    <button class="ib sf pr" aria-label="{{ t.bellAria }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.500 2h-15L6 16zM10 20a2 2 0 0 0 4 0"></path></svg></button>
+    <button class="ib sf pr" onClick="{{ toggleMenu }}" aria-label="{{ t.meAria }}" style="font-weight: 700; font-size: 16px; outline: 2px solid var(--tx)">{{ t.initial }}</button>
+  </div>
+  <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+    <div class="sf fade" style="position: absolute; top: 66px; inset-inline-end: 14px; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 5; box-shadow: var(--sh)">
+      <button class="pr" onClick="{{ toggleLang }}" style="height: 46px; padding: 0 16px; border-radius: 12px; background: var(--sk); font-size: 14px; font-weight: 600">{{ langLabel }}</button>
+      <a href="Main.dc.html" style="height: 46px; padding: 0 16px; border-radius: 12px; display: flex; align-items: center; font-size: 14px; font-weight: 600">{{ t.ideas }}</a>
+    </div>
+  </sc-if>
+
+  <div style="flex: none; padding: 10px 14px 0; height: 58px; box-sizing: border-box">
+    <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+      <div class="sf" style="height: 48px; border-radius: 24px; padding: 4px; display: flex; gap: 4px; box-sizing: border-box">
+        <sc-for list="{{ modes }}" as="m" hint-placeholder-count="3"><button class="mode {{ m.cls }}" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}">{{ m.name }}</button></sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ notHome }}" hint-placeholder-val="{{ false }}">
+      <div class="fade" style="height: 48px; display: flex; align-items: center; gap: 10px">
+        <button class="ib sf pr" onClick="{{ goHome }}" aria-label="{{ t.back }}"><svg class="flip" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ destTitle }}</span><span style="font-size: 12px; color: var(--mu)">{{ destSub }}</span></div>
+        <sc-if value="{{ isConfirm }}" hint-placeholder-val="{{ false }}"><button class="sf pr" onClick="{{ openSheet }}" style="height: 40px; padding: 0 14px; border-radius: 20px; font-size: 13px; font-weight: 600">{{ t.edit }}</button></sc-if>
+      </div>
+    </sc-if>
+  </div>
+
+  <div onTouchStart="{{ swStart }}" onTouchEnd="{{ swEnd }}" onMouseDown="{{ swStart }}" onMouseUp="{{ swEnd }}" style="flex: 2 1 0; min-height: 168px; max-height: 330px; position: relative; overflow: hidden">
+    <div class="halo"></div>
+    <div class="track" style="transform: translateX({{ trackX }})">
+      <sc-for list="{{ cats }}" as="c" hint-placeholder-count="2">
+        <div class="slide"><div style="width: 100%; max-width: 380px; height: 100%; display: flex; flex-direction: column; justify-content: center">
+          <div style="position: relative; flex: 1; min-height: 96px; max-height: 236px"><div class="spot"></div><img src="{{ c.img }}" alt="" draggable="false" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></div>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 50px; min-height: 54px"><span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 21px; font-weight: 700; line-height: 1.25; white-space: nowrap">{{ c.name }}</span><span style="font-size: 12.5px; color: var(--mu); white-space: nowrap">{{ c.meta }}</span></span><span style="display: flex; align-items: baseline; gap: 4px; white-space: nowrap"><span class="num" style="font-size: 25px">{{ c.side }}</span><span style="font-size: 12px; color: var(--mu)">{{ c.unit }}</span></span></div>
+        </div></div>
+      </sc-for>
+      <div class="slide"><div style="width: 100%; height: 100%; display: flex; flex-direction: column">
+        <div style="flex: 1; min-height: 0; max-height: 236px; display: flex; gap: 10px; padding: 6px 0 2px">
+          <sc-for list="{{ deliv }}" as="s" hint-placeholder-count="2"><button class="tile sf pr" onClick="{{ s.tap }}"><img src="{{ s.img }}" alt="" style="width: 96px; height: 96px; max-height: 52%; object-fit: contain"><span style="font-size: 17px; font-weight: 700">{{ s.name }}</span><span style="font-size: 12px; color: var(--mu); line-height: 1.35">{{ s.sub }}</span></button></sc-for>
+        </div>
+        <div style="flex: none; height: 54px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700">{{ t.capD }}</div>
+      </div></div>
+      <div class="slide"><div style="width: 100%; height: 100%; display: flex; flex-direction: column">
+        <div style="flex: 1; min-height: 0; max-height: 236px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 8px; padding: 6px 0 2px">
+          <sc-for list="{{ book }}" as="s" hint-placeholder-count="4"><button class="tile sf pr" onClick="{{ s.tap }}" style="flex-direction: row; justify-content: flex-start; gap: 10px; padding: 6px 12px; text-align: start"><img src="{{ s.img }}" alt="" style="width: 56px; height: 56px; flex: none"><span style="font-size: 15px; font-weight: 700; line-height: 1.3">{{ s.name }}</span></button></sc-for>
+        </div>
+        <div style="flex: none; height: 54px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700">{{ t.capB }}</div>
+      </div></div>
+    </div>
+    <button class="arr sf pr {{ prevCls }}" onClick="{{ prev }}" aria-label="{{ t.prev }}" style="inset-inline-start: 8px"><svg class="flip" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+    <button class="arr sf pr {{ nextCls }}" onClick="{{ next }}" aria-label="{{ t.next }}" style="inset-inline-end: 8px"><svg class="flip" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+  </div>
+  <div style="flex: none; height: 16px; display: flex; align-items: center; justify-content: center; gap: 5px">
+    <sc-for list="{{ dots }}" as="d" hint-placeholder-count="4"><span class="dot {{ d.cls }}"></span></sc-for>
+  </div>
+
+  <div style="flex: none; padding: 6px 14px 0">
+    <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+      <div class="rise" style="display: flex; gap: 8px">
+        <button class="go pr" onClick="{{ openSheet }}" style="flex: 1; min-width: 0; background: var(--tx); color: var(--bg)"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.500-3.500"></path></svg><span style="font-size: 18px; font-weight: 700; white-space: nowrap">{{ t.where }}</span></button>
+      </div>
+      <div class="rail rise" style="margin-top: 8px">
+        <sc-for list="{{ usuals }}" as="u" hint-placeholder-count="4">
+          <button class="sf pr" onClick="{{ u.go }}" style="height: 56px; padding: 0 14px; border-radius: 20px; display: flex; align-items: center; gap: 10px"><span style="display: flex; flex-direction: column"><span style="font-size: 14.5px; font-weight: 700; white-space: nowrap">{{ u.name }}</span><span style="font-size: 11px; color: var(--mu); white-space: nowrap">{{ u.short }}</span></span><span style="display: flex; align-items: baseline; gap: 3px"><span class="num" style="font-size: 14px">{{ u.price }}</span><span style="font-size: 10.5px; color: var(--mu)">{{ t.cur }}</span></span></button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isConfirm }}" hint-placeholder-val="{{ false }}">
+      <div class="rail rise">
+        <button class="chip pr"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v10H3V7zM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"></path></svg>{{ t.cash }}</button>
+        <button class="chip pr {{ womenCls }}" onClick="{{ toggleWomen }}" aria-pressed="{{ women }}">{{ t.women }}</button>
+        <button class="chip pr">{{ t.note }}</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isSearch }}" hint-placeholder-val="{{ false }}">
+      <div class="rise" style="display: flex; flex-direction: column; align-items: center; text-align: center"><h2 style="margin: 0; font-size: 19px; font-weight: 700">{{ t.searching }}</h2><div class="prog" style="width: 180px; height: 6px; border-radius: 3px; background: var(--sk); margin: 10px 0 2px; overflow: hidden"><i></i></div></div>
+    </sc-if>
+    <sc-if value="{{ isFound }}" hint-placeholder-val="{{ false }}">
+      <div class="sf rise" style="border-radius: 22px; padding: 10px 14px; display: flex; align-items: center; gap: 10px">
+        <span style="width: 46px; height: 46px; border-radius: 50%; background: var(--sk); display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; flex: none">{{ t.capInitial }}</span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15.5px; font-weight: 700">{{ t.onWay }}</span><span style="font-size: 12px; color: var(--mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">★ 4.9 · {{ t.capCar }} · <span dir="ltr">24-71356</span></span></span>
+        <span style="display: flex; flex-direction: column; align-items: center; padding: 6px 12px; border-radius: 16px; background: var(--tx); color: var(--bg)"><span class="num" style="font-size: 20px; line-height: 1.1">3</span><span style="font-size: 10.5px; font-weight: 600">{{ t.minutes }}</span></span>
+      </div>
+    </sc-if>
+  </div>
+
+  <div class="map {{ mapCls }}" style="{{ mapStyle }}; margin: 10px 14px 0; border-radius: 22px; position: relative; overflow: hidden; box-shadow: var(--sh2)">
+    <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}"><img class="car c1" src="/_blob/fc1ce137a23f1ec120d4cfed60dcd078" alt=""><img class="car c2" src="/_blob/9bbaa52c67988fae5868346b0f4a8b36" alt=""><div class="me"></div>
+      <div class="glass" style="position: absolute; bottom: 8px; inset-inline-start: 8px; height: 32px; padding: 0 11px; border-radius: 16px; display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1E9E63"></span><span>{{ t.near }}</span></div></sc-if>
+    <sc-if value="{{ isSearch }}" hint-placeholder-val="{{ false }}"><div class="radar"></div></sc-if>
+    <sc-if value="{{ isFound }}" hint-placeholder-val="{{ false }}"><img class="cap" src="/_blob/fc1ce137a23f1ec120d4cfed60dcd078" alt=""></sc-if>
+  </div>
+
+  <div style="flex: none; padding: 10px 14px 0">
+    <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+      <button class="pr rise" onClick="{{ nextStory }}" style="width: 100%; height: 58px; border-radius: 20px; background: var(--strip); color: #fff; display: flex; align-items: center; gap: 12px; padding: 0 14px; position: relative; overflow: hidden">
+        <span style="position: absolute; top: 7px; left: 14px; right: 14px; display: flex; gap: 4px"><span class="dash {{ d0 }}"></span><span class="dash {{ d1 }}"></span><span class="dash {{ d2 }}"></span></span>
+        <img src="{{ story.img }}" alt="" style="width: 40px; height: 40px; object-fit: contain; margin-top: 8px; flex: none">
+        <span style="flex: 1; min-width: 0; margin-top: 8px; display: flex; flex-direction: column"><span style="font-size: 10.5px; color: #A4ABB6">{{ t.today }}</span><span style="font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ story.text }}</span></span>
+        <span style="margin-top: 8px; font-size: 12px; font-weight: 600; color: #D5D9E0; white-space: nowrap">{{ t.details }}</span>
+      </button>
+    </sc-if>
+    <sc-if value="{{ isConfirm }}" hint-placeholder-val="{{ false }}"><button class="pr rise" onClick="{{ order }}" style="width: 100%; height: 62px; border-radius: 22px; background: var(--ac); color: #14161A; font-size: 18px; font-weight: 700; text-align: center; box-shadow: 0 12px 26px rgba(240,90,40,.32)">{{ orderLabel }}</button></sc-if>
+    <sc-if value="{{ isSearch }}" hint-placeholder-val="{{ false }}"><button class="pr sf" onClick="{{ goHome }}" style="width: 100%; height: 56px; border-radius: 20px; font-size: 15.5px; font-weight: 700; text-align: center">{{ t.cancel }}</button></sc-if>
+    <sc-if value="{{ isFound }}" hint-placeholder-val="{{ false }}">
+      <div class="rise" style="display: flex; gap: 8px">
+        <button class="pr" onClick="{{ soon }}" style="flex: 1; height: 56px; border-radius: 20px; background: var(--tx); color: var(--bg); font-size: 15px; font-weight: 700; text-align: center">{{ t.call }}</button>
+        <button class="pr sf" onClick="{{ soon }}" style="flex: 1; height: 56px; border-radius: 20px; font-size: 15px; font-weight: 700; text-align: center">{{ t.msg }}</button>
+        <button class="pr sf" onClick="{{ goHome }}" style="flex: 1; height: 56px; border-radius: 20px; font-size: 13px; font-weight: 700; text-align: center">{{ t.restart }}</button>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="flex: none; padding: 24px 14px 12px">
+    <div class="glass" style="height: 66px; border-radius: 33px; display: flex; align-items: center; padding: 0 6px">
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 15V8a3 3 0 0 1 6 0v8a3 3 0 0 0 6 0V9"></path></svg><span>{{ t.tab1 }}</span></button>
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h11a1 1 0 0 1 1 1v2M4 7v10a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6a2 2 0 0 1-2-1zM16 13.500h.010"></path></svg><span>{{ t.tab2 }}</span></button>
+      <button class="tab pr" onClick="{{ goHome }}" style="color: var(--tx); justify-content: flex-end; padding-bottom: 7px; box-sizing: border-box"><span style="position: absolute; top: -20px; width: 52px; height: 52px; border-radius: 50%; background: var(--tx); color: var(--bg); display: flex; align-items: center; justify-content: center; border: 4px solid var(--bg)"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1v-8z"></path></svg></span><span style="font-weight: 700">{{ t.tab3 }}</span></button>
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7l9 9-7 7-9-9V4zM8.500 8.500h.010"></path></svg><span>{{ t.tab4 }}</span></button>
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0"></path></svg><span>{{ t.tab5 }}</span></button>
+    </div>
+  </div>
+
+  <sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
+    <button class="fade" onClick="{{ closeSheet }}" aria-label="{{ t.close }}" style="position: absolute; inset: 0; background: rgba(8,10,14,.5); z-index: 6"></button>
+    <div class="up" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 26px 26px 0 0; padding: 12px 14px 22px; z-index: 7; background: var(--bg); box-shadow: 0 -16px 40px rgba(0,0,0,.25)">
+      <div style="width: 40px; height: 5px; border-radius: 3px; background: var(--ln); margin: 0 auto 12px"></div>
+      <div class="sf" style="height: 56px; border-radius: 20px; display: flex; align-items: center; gap: 10px; padding: 0 16px; outline: 2px solid var(--tx)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.500-3.500"></path></svg><span style="font-size: 16px; color: var(--mu)">{{ t.searchPh }}</span></div>
+      <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{ usuals }}" as="u" hint-placeholder-count="4">
+          <button class="sf pr" onClick="{{ u.go }}" style="height: 62px; border-radius: 20px; display: flex; align-items: center; gap: 12px; padding: 0 16px"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 700">{{ u.name }}</span><span style="font-size: 12px; color: var(--mu)">{{ u.sub }}</span></span><span class="num" style="font-size: 14px">{{ u.price }}</span><span style="font-size: 11.5px; color: var(--mu)">{{ t.cur }}</span></button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div class="fade" role="status" style="position: absolute; top: 70px; left: 50%; transform: translateX(-50%); max-width: 86%; padding: 11px 18px; border-radius: 22px; background: var(--tx); color: var(--bg); font-size: 13px; font-weight: 600; text-align: center; box-shadow: var(--sh); z-index: 9">{{ toast }}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startDark":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: 'home', dark: null, fr: false, slide: 0, lastCat: 0, dest: 0, sheet: false, menu: false, women: false, story: 0, toast: '' };
+  }
+  componentDidMount() {
+    var self = this;
+    if (!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      this.storyTimer = setInterval(function () { if (self.state.stage === 'home') self.setState({ story: (self.state.story + 1) % 3 }); }, 4200);
+    }
+  }
+  componentWillUnmount() { clearInterval(this.storyTimer); clearTimeout(this.toastTimer); clearTimeout(this.flowTimer); }
+  say(text) {
+    var self = this;
+    clearTimeout(this.toastTimer);
+    this.setState({ toast: text });
+    this.toastTimer = setTimeout(function () { self.setState({ toast: '' }); }, 1900);
+  }
+  renderVals() {
+    var self = this, s = this.state;
+    var dark = s.dark === null ? this.props.startDark === true : s.dark;
+    var AR = { city: 'عمّان', initial: 'ض', near: '5 كباتن حولك', where: 'إلى أين؟', today: 'لك اليوم', details: 'التفاصيل', cur: 'د.أ', back: 'رجوع', edit: 'تعديل', prev: 'السابقة', next: 'التالية', cash: 'نقداً', women: 'كابتن سيّدة', note: 'ملاحظة للكابتن', orderPre: 'اطلب ', toPre: 'إلى: ', fromHere: 'من موقعك', searching: 'نبحث عن أقرب كابتن…', cancel: 'إلغاء الطلب', onWay: 'محمود في الطريق إليك', minutes: 'دقائق', min: 'د', capInitial: 'م', capCar: 'مريح فضّيّ', call: 'اتصال', msg: 'رسالة', restart: 'من البداية', tab1: 'رحلاتي', tab2: 'المحفظة', tab3: 'الرئيسيّة', tab4: 'عروضي', tab5: 'حسابي', searchPh: 'ابحث عن وجهتك', close: 'إغلاق', themeAria: 'تبديل الوضع', bellAria: 'الإشعارات', meAria: 'حسابي', ideas: 'الأفكار الأربع ←', soon: 'خارج هذه الجولة — النموذج للرئيسيّة والطلب', svcSoon: ' تُفتح بالطريقة نفسها',
+      md: ['رحلة', 'توصيل', 'حجز'], cn: ['مريح', 'تاكسي المدينة'], capD: 'التوصيل', capB: 'الحجز', cm: ['4 مقاعد · يصل خلال 3 د', '4 مقاعد · يصل خلال 4 د'], eta: ['3', '4'],
+      pn: ['البيت', 'العمل', 'المطار', 'مكة مول'], pk: ['6.9 كم', '3.1 كم', '32 كم', '4.1 كم'], ps: ['خلدا · 6.9 كم · 8 د', 'العبدلي · 3.1 كم · 6 د', 'الملكة علياء · 32 كم · 35 د', 'شارع مكة · 4.1 كم · 9 د'], price: [['3.40', '2.95'], ['2.15', '1.85'], ['21.50', '19.00'], ['2.60', '2.25']],
+      dn: ['طرد', 'أغراضي'], ds: ['أرسل طرداً مع كابتن', 'كابتن يشتري ويوصل لك'], bn: ['مجدولة', 'بالساعة', 'المطار', 'بين المدن'], st: ['عروضك: استعمل الرمز TAXOJO عند الطلب', 'باقتك: بقي 276.5 كم', 'نقاط الهدايا: استبدلها من المحفظة'] };
+    var FR = { city: 'Alger', initial: 'D', near: '5 chauffeurs autour', where: 'Où allez-vous ?', today: 'Pour vous', details: 'Détails', cur: 'DA', back: 'Retour', edit: 'Modifier', prev: 'Précédent', next: 'Suivant', cash: 'Espèces', women: 'Conductrice', note: 'Note au chauffeur', orderPre: 'Commander ', toPre: 'Vers : ', fromHere: 'Depuis ici', searching: 'Recherche d’un chauffeur…', cancel: 'Annuler', onWay: 'Mahmoud arrive', minutes: 'minutes', min: 'min', capInitial: 'M', capCar: 'Confort gris', call: 'Appeler', msg: 'Message', restart: 'Recommencer', tab1: 'Courses', tab2: 'Portefeuille', tab3: 'Accueil', tab4: 'Offres', tab5: 'Compte', searchPh: 'Chercher une destination', close: 'Fermer', themeAria: 'Changer le thème', bellAria: 'Notifications', meAria: 'Mon compte', ideas: '← Les 4 idées', soon: 'Hors de cette étape', svcSoon: ' s’ouvre de la même façon',
+      md: ['Course', 'Livraison', 'Réserver'], cn: ['Confort', 'Taxi ville'], capD: 'Livraison', capB: 'Réservation', cm: ['4 places · dans 3 min', '4 places · dans 4 min'], eta: ['3', '4'],
+      pn: ['Maison', 'Bureau', 'Aéroport', 'Bab Ezzouar'], pk: ['6,9 km', '3,1 km', '18 km', '4,1 km'], ps: ['Hydra · 6,9 km · 8 min', 'Centre · 3,1 km · 6 min', 'H. Boumediene · 18 km · 25 min', 'Centre commercial · 4,1 km'], price: [['520', '460'], ['380', '330'], ['2 400', '2 100'], ['450', '390']],
+      dn: ['Colis', 'Coursier'], ds: ['Envoyez un colis', 'On achète et on livre'], bn: ['Programmée', 'À l’heure', 'Aéroport', 'Interurbain'], st: ['Vos offres : ajoutez un code promo', 'Forfait : 276,5 km restants', 'Points cadeaux : à échanger'] };
+    var t = s.fr ? FR : AR;
+    var B = '/_blob/';
+    var CAR = dark ? [B + '5048332e789edcfe43cba5da8cb33a81', B + 'ba30db758b7dc551a110a43a27c9a036'] : [B + 'b8850e21d1a474429ddab7db6478b744', B + 'f8c4d67085e180fe8d4abb0035ac9899'];
+    var home = s.stage === 'home';
+    var cat = s.slide < 2 ? s.slide : s.lastCat;
+    var max = home ? 3 : 1;
+    var set = function (o) { return function () { self.setState(o); }; };
+    var go = function (i) { return function () { self.setState({ dest: i, stage: 'confirm', slide: self.state.slide < 2 ? self.state.slide : self.state.lastCat, sheet: false, menu: false }); }; };
+    var tap = function (n) { return function () { self.say(n + t.svcSoon); }; };
+    var move = function (d) { var n = Math.max(0, Math.min(max, self.state.slide + d)); self.setState({ slide: n, lastCat: n < 2 ? n : self.state.lastCat }); };
+    var price = t.price[s.dest][cat];
+    var modeOf = s.slide < 2 ? 0 : s.slide - 1;
+    return {
+      theme: dark ? 'dark' : 'light', dirCls: s.fr ? 'ltr' : 'rtl', dir: s.fr ? 'ltr' : 'rtl', t: t,
+      isHome: home, notHome: !home, isConfirm: s.stage === 'confirm', isSearch: s.stage === 'search', isFound: s.stage === 'found',
+      mapCls: home ? '' : 'rt', mapStyle: home ? 'flex: 0 0 104px' : 'flex: 1 1 100px; min-height: 120px',
+      menu: s.menu, sheet: s.sheet, women: s.women, womenCls: s.women ? 'on' : '',
+      langLabel: s.fr ? 'عربي' : 'Français',
+      themeD: dark ? 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600 19 19M19 5l-1.400 1.400M6.400 17.600 5 19' : 'M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z',
+      modes: t.md.map(function (n, i) { return { name: n, on: modeOf === i, cls: modeOf === i ? 'on' : '', pick: set(i === 0 ? { slide: s.lastCat } : { slide: i + 1 }) }; }),
+      cats: t.cn.map(function (n, i) { return { name: n, meta: t.cm[i], img: CAR[i], side: home ? '' : t.price[s.dest][i], unit: home ? '' : t.cur }; }),
+      deliv: t.dn.map(function (n, i) { return { name: n, sub: t.ds[i], img: B + ['da213333d1a6dac092c0cfdd754519d6', 'ae6135f968fb73234b3f7e27acc1adc2'][i], tap: tap(n) }; }),
+      book: t.bn.map(function (n, i) { return { name: n, img: B + ['d2b0f779d1fe42bafcc973d808758aca', 'dcb963581aae7ed566d158728e4fb70b', '4f8207d0d118af0b566e0bd165f1868e', '2d2b3ba8815bdebd16787b355c20a76b'][i], tap: tap(n) }; }),
+      dots: (home ? [0, 1, 2, 3] : [0, 1]).map(function (i) { return { cls: s.slide === i ? 'on' : '' }; }),
+      usuals: t.pn.map(function (n, i) { return { name: n, short: t.pk[i], sub: t.ps[i], price: t.price[i][cat], go: go(i) }; }),
+      story: { text: t.st[s.story], img: [CAR[0], B + '3701b1948592df8b7cfed8f2b1d9ea29', B + '7a97496dd03fe25731d6d892ec767cba'][s.story] }, d0: s.story >= 0 ? 'on' : '', d1: s.story >= 1 ? 'on' : '', d2: s.story >= 2 ? 'on' : '',
+      destTitle: t.toPre + t.pn[s.dest], destSub: t.fromHere + ' · ' + t.ps[s.dest].split(' · ').slice(1).join(' · '),
+      trackX: (s.fr ? -1 : 1) * s.slide * 100 + '%',
+      prevCls: s.slide === 0 ? 'off' : '', nextCls: s.slide >= max ? 'off' : '',
+      orderLabel: t.orderPre + t.cn[cat] + ' · ' + price + ' ' + t.cur,
+      hasToast: s.toast !== '', toast: s.toast,
+      toggleTheme: set({ dark: !dark }), toggleMenu: set({ menu: !s.menu }), toggleLang: set({ fr: !s.fr, menu: false }), toggleWomen: set({ women: !s.women }),
+      openSheet: set({ sheet: true, menu: false }), closeSheet: set({ sheet: false }), nextStory: set({ story: (s.story + 1) % 3 }),
+      prev: function () { move(-1); }, next: function () { move(1); },
+      swStart: function (e) { var p = e.touches ? e.touches[0] : e; self.sx = (p.clientX < 24 || p.clientX > window.innerWidth - 24) ? null : p.clientX; },
+      swEnd: function (e) { if (self.sx === null || self.sx === undefined) return; var p = e.changedTouches ? e.changedTouches[0] : e; var dx = p.clientX - self.sx; if (Math.abs(dx) < 36) return; move((self.state.fr ? dx < 0 : dx > 0) ? 1 : -1); },
+      order: function () { clearTimeout(self.flowTimer); self.setState({ stage: 'search' }); self.flowTimer = setTimeout(function () { if (self.state.stage === 'search') self.setState({ stage: 'found' }); }, 2800); },
+      goHome: function () { clearTimeout(self.flowTimer); self.setState({ stage: 'home', sheet: false, menu: false }); },
+      soon: function () { self.say(t.soon); }
+    };
+  }
+}
+</script>
+</body>
+</html>

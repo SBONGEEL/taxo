@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>loading</title>
+<link rel="stylesheet" href="maplibre-gl.css">
+<style>html,body,#m{margin:0;width:100%;height:100%}.maplibregl-control-container{display:none}</style>
+</head>
+<body>
+<div id="m"></div>
+<script src="maplibre-gl.js"></script>
+<script src="out/styles.js"></script>
+<script>
+const [theme, view] = (location.hash.slice(1) || "light-home").split("-");
+const T = window.TAXO_MAP;
+maplibregl.setRTLTextPlugin("mapbox-gl-rtl-text.js", false);
+// الأسماءُ العربيّةُ وحدَها: الاسمُ العربيّ، وإلا الاسمُ غيرُ اللاتينيّ من البلاطة، وإلا لا شيء.
+for (const l of T[theme].layers) if (l.type === "symbol" && l.layout && l.layout["text-field"]) l.layout["text-field"] = ["coalesce", ["get", "name:ar"], ["get", "name:nonlatin"], ""];
+const map = new maplibregl.Map({ container: "m", style: T[theme], center: T.A, zoom: 15.7, attributionControl: false, fadeDuration: 0, preserveDrawingBuffer: true });
+map.on("load", () => {
+  if (view === "route") {
+    map.addSource("r", { type: "geojson", data: { type: "Feature", geometry: { type: "LineString", coordinates: T.route } } });
+    map.addLayer({ id: "r-case", type: "line", source: "r", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": theme === "dark" ? "rgba(0,0,0,.5)" : "rgba(20,22,26,.18)", "line-width": 10 } });
+    map.addLayer({ id: "r-line", type: "line", source: "r", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": T.routeColor[theme], "line-width": 5.5 } });
+    map.addSource("p", { type: "geojson", data: { type: "FeatureCollection", features: [
+      { type: "Feature", properties: { k: "a" }, geometry: { type: "Point", coordinates: T.route[0] } },
+      { type: "Feature", properties: { k: "b" }, geometry: { type: "Point", coordinates: T.route[T.route.length - 1] } } ] } });
+    map.addLayer({ id: "p-ring", type: "circle", source: "p", paint: { "circle-radius": 10, "circle-color": "#ffffff", "circle-stroke-color": "rgba(0,0,0,.25)", "circle-stroke-width": 1 } });
+    map.addLayer({ id: "p-dot", type: "circle", source: "p", paint: { "circle-radius": 6, "circle-color": ["match", ["get", "k"], "a", "#14161A", T.routeColor[theme]] } });
+    const b = new maplibregl.LngLatBounds();
+    T.route.forEach((c) => b.extend(c));
+    map.fitBounds(b, { padding: { top: 150, bottom: 430, left: 56, right: 56 }, duration: 0 });
+  }
+  let n = 0;
+  const done = () => { if (map.loaded() && map.areTilesLoaded() && ++n > 1) document.title = "READY"; };
+  map.on("idle", done);
+  setTimeout(() => map.triggerRepaint(), 1500);
+  setTimeout(() => { document.title = "READY"; }, 25000);
+});
+map.on("error", (e) => console.log("maperr", e && e.error && e.error.message));
+</script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>TAXO — الكابتن · الفكرة ب: وجهان</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+html,body{margin:0;height:100%}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+:where(.cb) button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent}
+.cb.light{--bg:#F4F5F7;--sf:#FFFFFF;--sk:#E9ECF1;--tx:#14161A;--mu:#5B616B;--ln:#E2E5EB;--ac:#F05A28;--strip:#14161A;--ok:#1E9E63;--gl:rgba(255,255,255,.93);--sh:0 10px 28px rgba(20,22,26,.11);--sh2:0 2px 10px rgba(20,22,26,.07);--spot:rgba(20,22,26,.15);--halo:rgba(255,255,255,.9)}
+.cb.dark{--bg:#0F1114;--sf:#1A1D23;--sk:#262B34;--tx:#F3F4F6;--mu:#A4ABB6;--ln:#2A2E37;--ac:#FF6A33;--strip:#232831;--ok:#35C485;--gl:rgba(26,29,35,.93);--sh:0 12px 30px rgba(0,0,0,.55);--sh2:0 2px 10px rgba(0,0,0,.42);--spot:rgba(0,0,0,.6);--halo:rgba(255,255,255,.06)}
+.cb.light .map{background-image:url(/_blob/6bdd350177875a6a3228a340e81d8d2f)}.cb.dark .map{background-image:url(/_blob/35fcad574015be439a7bbc22fa84784f)}
+.cb.light .map.rt{background-image:url(/_blob/d202e87ace594373e540a4af459a80d4)}.cb.dark .map.rt{background-image:url(/_blob/8fbf03157ba82cc0a3e5894b0a601058)}
+.cb.light.pat,.cb.light .pat{background-image:url(/_blob/be542518d54df36196fb6b87486c769a)}.cb.dark.pat,.cb.dark .pat{background-image:url(/_blob/7303c26a1f35c767f9d52afe32007cee)}
+.cb.pat,.cb .pat{background-color:var(--bg);background-size:456px 377px}
+.cb .map{flex:0 0 92px;margin:10px 14px 0;border-radius:22px;background-size:cover;background-position:center;position:relative;overflow:hidden;box-shadow:var(--sh2);transition:flex-grow .55s cubic-bezier(.2,.8,.2,1),margin .55s cubic-bezier(.2,.8,.2,1),border-radius .55s}
+.cb.live .map{flex:1 1 92px;margin:0;border-radius:0}.cb .map.rt{background-position:50% 40%}
+.cb .fold{overflow:hidden;transition:max-height .55s cubic-bezier(.2,.8,.2,1),min-height .55s cubic-bezier(.2,.8,.2,1),flex-grow .55s cubic-bezier(.2,.8,.2,1),opacity .3s,padding .55s}
+.cb.live .fold{max-height:0!important;min-height:0!important;flex-grow:0!important;opacity:0;padding-top:0!important;padding-bottom:0!important;pointer-events:none}
+.cb .panel{position:relative;flex:none;padding:10px 14px 0;transition:margin .55s,border-radius .55s}
+.cb.live .panel{margin-top:-22px;border-radius:26px 26px 0 0;padding-top:14px;box-shadow:0 -10px 30px rgba(0,0,0,.12)}
+.cb .num{font-family:'Unbounded','Readex Pro',sans-serif;font-weight:600;letter-spacing:-.3px}
+.cb .pr{transition:transform .16s cubic-bezier(.3,.7,.3,1)}.cb .pr:active{transform:scale(.97)}
+.cb .glass{background:var(--gl);box-shadow:var(--sh2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.cb .sf{background:var(--sf);box-shadow:var(--sh2)}
+.cb .ib{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.cb .halo{position:absolute;left:50%;top:48%;width:320px;height:320px;margin:-160px;border-radius:50%;background:radial-gradient(closest-side,var(--halo),transparent)}
+.cb .spot{position:absolute;left:10%;right:10%;bottom:5%;height:28px;border-radius:50%;background:radial-gradient(closest-side,var(--spot),transparent)}
+.cb .rail{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 14px 8px;scroll-snap-type:x mandatory;scroll-padding:0 14px}.cb .rail::-webkit-scrollbar{display:none}
+.cb .rc{flex:0 0 82%;height:112px;border-radius:24px;box-sizing:border-box;padding:12px 16px;display:flex;align-items:center;gap:12px;scroll-snap-align:start}
+.cb .sq{flex:1;min-width:0;height:86px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;text-align:center;line-height:1.2}
+.cb .big{height:66px;border-radius:22px;font-size:16px;font-weight:700;text-align:center;display:flex;align-items:center;justify-content:center;gap:8px}
+.cb .tab{flex:1;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--mu);min-width:0;position:relative}
+.cb .dash{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3)}.cb .dash.on{background:#fff}
+.cb .mine{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;transform:rotate(95deg);filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.cb .ring{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;border-radius:50%;background:var(--ok);opacity:0}
+.cb.rtl:not(.live) .mine,.cb.rtl:not(.live) .ring{left:22%}.cb.ltr:not(.live) .mine,.cb.ltr:not(.live) .ring{left:78%}
+.cb.live .ring{animation:cbpulse 2.6s ease-out infinite}@keyframes cbpulse{from{transform:scale(.6);opacity:.32}to{transform:scale(1.7);opacity:0}}
+.cb .timebar i{display:block;height:100%;border-radius:3px;background:var(--ac);animation:cbtime 15s linear both}@keyframes cbtime{from{width:100%}to{width:0}}
+.cb .rise{animation:cbrise .45s cubic-bezier(.2,.8,.2,1) both}@keyframes cbrise{from{opacity:0;transform:translateY(14px)}}
+.cb .fade{animation:cbfade .28s both}@keyframes cbfade{from{opacity:0}}
+.cb.ltr .flip{transform:scaleX(-1)}
+@media (prefers-reduced-motion:reduce){.cb.live .ring,.cb .rise,.cb .fade{animation:none}.cb .map,.cb .fold,.cb .panel,.cb .pr{transition:none}}
+</style>
+</helmet>
+<div class="cb pat {{ theme }} {{ dirCls }} {{ liveCls }}" dir="{{ dir }}" style="width: 100%; height: var(--h, 100vh); min-height: 620px; position: relative; overflow: hidden; display: flex; flex-direction: column; color: var(--tx); font-family: 'Readex Pro', sans-serif">
+
+  <div style="position: absolute; top: 12px; left: 14px; right: 14px; display: flex; align-items: center; gap: 8px; z-index: 4">
+    <div style="height: 46px; padding: 0 15px; border-radius: 23px; background: #14161A; color: #fff; display: flex; align-items: center; gap: 1px; font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: .5px; box-shadow: var(--sh2)" dir="ltr" aria-label="TAXO">TA<svg viewBox="0 0 20 18" width="17" height="15" aria-hidden="true"><rect x="7.600" y="-1.500" width="4.800" height="21" rx="2.400" transform="rotate(40 10 9)" fill="#fff"></rect><rect x="7.600" y="-1.500" width="4.800" height="21" rx="2.400" transform="rotate(-40 10 9)" fill="#F05A28"></rect></svg>O</div>
+    <div class="glass" style="height: 46px; padding: 0 14px; border-radius: 23px; display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; white-space: nowrap"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{ dotColor }}"></span>{{ statusLabel }}</div>
+    <span style="flex: 1"></span>
+    <button class="ib glass pr" onClick="{{ toggleTheme }}" aria-label="{{ t.themeAria }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ themeD }}"></path></svg></button>
+    <button class="ib pr" onClick="{{ toggleMenu }}" aria-label="{{ t.meAria }}" style="background: var(--sf); font-weight: 700; font-size: 16px; box-shadow: var(--sh2); outline: 2px solid var(--tx)">{{ t.initial }}</button>
+  </div>
+  <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+    <div class="sf fade" style="position: absolute; top: 66px; inset-inline-end: 14px; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 5; box-shadow: var(--sh)">
+      <button class="pr" onClick="{{ toggleLang }}" style="height: 46px; padding: 0 16px; border-radius: 12px; background: var(--sk); font-size: 14px; font-weight: 600">{{ langLabel }}</button>
+      <a href="Main.dc.html" style="height: 46px; padding: 0 16px; border-radius: 12px; display: flex; align-items: center; font-size: 14px; font-weight: 600">{{ t.ideas }}</a>
+    </div>
+  </sc-if>
+
+  <div class="fold" style="flex: none; height: 64px; max-height: 64px"></div>
+
+  <div class="fold" style="flex: 1 1 0; min-height: 140px; max-height: 330px; position: relative">
+    <div class="halo"></div>
+    <div style="position: absolute; top: 4px; left: 14px; right: 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; z-index: 1">
+      <div style="display: flex; flex-direction: column"><span style="font-size: 12.5px; color: var(--mu); font-weight: 600">{{ t.net }}</span><span style="display: flex; align-items: baseline; gap: 5px"><span class="num" style="font-size: 34px; line-height: 1.2">{{ t.netVal }}</span><span style="font-size: 13px; color: var(--mu)">{{ t.cur }}</span></span></div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px"><span style="font-size: 13.5px; font-weight: 700">{{ t.carTitle }}</span><span class="num" dir="ltr" style="font-size: 11px; padding: 3px 8px; border-radius: 7px; background: var(--sf); box-shadow: var(--sh2)">24-71356</span></div>
+    </div>
+    <div style="position: absolute; left: 50%; bottom: 0; top: 56px; width: 86%; max-width: 340px; transform: translateX(-50%)"><div class="spot"></div><img src="{{ carImg }}" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></div>
+  </div>
+
+  <div class="fold" style="flex: none; max-height: 132px; position: relative">
+    <div class="rail">
+      <div class="rc sf">
+        <img src="/_blob/98cef48593c50f5e1b2b0d0a4e6c0b9f" alt="" style="width: 58px; height: 58px; flex: none">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15.5px; font-weight: 700">{{ t.earnT }}</span><span style="font-size: 12px; color: var(--mu); line-height: 1.5">{{ t.earnS }}</span></div>
+      </div>
+      <div class="rc sf">
+        <img src="/_blob/3701b1948592df8b7cfed8f2b1d9ea29" alt="" style="width: 58px; height: 58px; flex: none">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 15.5px; font-weight: 700">{{ t.subTitle }}</span><span style="font-size: 12px; color: var(--mu)">{{ t.subSub }}</span><button class="pr" onClick="{{ soon }}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 17px; background: var(--tx); color: var(--bg); font-size: 12.5px; font-weight: 700; margin-top: 2px">{{ t.renew }}</button></div>
+      </div>
+      <div class="rc sf" style="padding: 8px; gap: 4px">
+        <sc-for list="{{ svcs }}" as="v" hint-placeholder-count="4"><button class="pr" onClick="{{ v.tap }}" style="flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-align: center"><img src="{{ v.img }}" alt="" style="width: 46px; height: 46px; object-fit: contain"><span style="font-size: 10.5px; font-weight: 600; line-height: 1.2">{{ v.name }}</span></button></sc-for>
+      </div>
+    </div>
+    <button class="ib sf pr" onClick="{{ nextCard }}" aria-label="{{ t.next }}" style="position: absolute; inset-inline-end: 8px; top: 34px; box-shadow: var(--sh)"><svg class="flip" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+  </div>
+
+  <div class="map {{ mapCls }}">
+    <sc-if value="{{ showMine }}" hint-placeholder-val="{{ true }}"><div class="ring"></div><img class="mine" src="/_blob/fc1ce137a23f1ec120d4cfed60dcd078" alt=""></sc-if>
+    <sc-if value="{{ showDemand }}" hint-placeholder-val="{{ true }}">
+      <div class="glass" style="position: absolute; bottom: {{ demandBottom }}; inset-inline-start: 8px; height: 34px; padding: 0 12px; border-radius: 17px; display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-5 4 3 7-8M15 7h5v5"></path></svg>{{ t.demand }}</div>
+    </sc-if>
+  </div>
+
+  <div class="fold" style="flex: none; max-height: 78px; padding: 10px 14px 0">
+    <button class="pr" onClick="{{ nextStory }}" style="width: 100%; height: 58px; border-radius: 20px; background: var(--strip); color: #fff; display: flex; align-items: center; gap: 12px; padding: 0 14px; position: relative; overflow: hidden">
+      <span style="position: absolute; top: 7px; left: 14px; right: 14px; display: flex; gap: 4px"><span class="dash {{ d0 }}"></span><span class="dash {{ d1 }}"></span><span class="dash {{ d2 }}"></span></span>
+      <img src="{{ story.img }}" alt="" style="width: 40px; height: 40px; object-fit: contain; margin-top: 8px; flex: none">
+      <span style="flex: 1; min-width: 0; margin-top: 8px; display: flex; flex-direction: column"><span style="font-size: 10.5px; color: #A4ABB6">{{ t.today }}</span><span style="font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ story.text }}</span></span>
+      <span style="margin-top: 8px; font-size: 12px; font-weight: 600; color: #D5D9E0; white-space: nowrap">{{ t.details }}</span>
+    </button>
+  </div>
+
+  <div class="panel pat">
+    <sc-if value="{{ isOff }}" hint-placeholder-val="{{ true }}">
+      <button class="pr" onClick="{{ goOnline }}" style="width: 100%; height: 74px; border-radius: 26px; background: var(--ac); color: #14161A; display: flex; align-items: center; gap: 14px; padding: 0 20px; box-shadow: 0 12px 26px rgba(240,90,40,.32)">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.300 6.800a8 8 0 1 0 11.400 0"></path></svg>
+        <span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 20px; font-weight: 700; line-height: 1.3">{{ t.start }}</span><span style="font-size: 12.5px; font-weight: 500">{{ t.startSub }}</span></span>
+      </button>
+    </sc-if>
+    <sc-if value="{{ isOn }}" hint-placeholder-val="{{ false }}">
+      <div class="rise" style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px"><span style="font-size: 19px; font-weight: 700">{{ t.onS }}</span><span style="display: flex; align-items: baseline; gap: 4px; white-space: nowrap"><span style="font-size: 12px; color: var(--mu)">{{ t.net }}</span><span class="num" style="font-size: 17px">{{ t.netVal }}</span><span style="font-size: 11px; color: var(--mu)">{{ t.cur }}</span></span></div>
+      <div class="rise" style="display: flex; gap: 8px; margin-top: 10px">
+        <button class="sq pr" onClick="{{ goOffline }}" style="background: var(--tx); color: var(--bg)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.300 6.800a8 8 0 1 0 11.400 0"></path></svg>{{ t.stop }}</button>
+        <button class="sq sf pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3L12 4zM12 10v4M12 17h.010"></path></svg>{{ t.report }}</button>
+        <button class="sq sf pr" onClick="{{ ring }}"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.500 2h-15L6 16zM10 20a2 2 0 0 0 4 0"></path></svg>{{ t.demo }}</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isReq }}" hint-placeholder-val="{{ false }}">
+      <div class="timebar" style="height: 6px; border-radius: 3px; background: var(--sk); overflow: hidden"><i></i></div>
+      <div class="rise" style="display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 10px"><div style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 13px; font-weight: 600; color: var(--mu)">{{ t.newReq }} · {{ t.reqCat }}</span><span style="font-size: 19px; font-weight: 700; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ t.pick }} {{ arrow }} {{ t.drop }}</span><span style="font-size: 12.5px; color: var(--mu)">{{ t.pickD }} · {{ t.dropD }}</span></div><div style="display: flex; flex-direction: column; align-items: flex-end; flex: none"><span class="num" style="font-size: 30px; line-height: 1.15">{{ t.fare }}</span><span style="font-size: 12px; color: var(--mu)">{{ t.cur }} · {{ t.cash }}</span></div></div>
+      <button class="big pr rise" onClick="{{ accept }}" style="width: 100%; height: 78px; margin-top: 12px; background: var(--ac); color: #14161A; font-size: 23px; border-radius: 26px; box-shadow: 0 12px 26px rgba(240,90,40,.32)">{{ t.accept }}</button>
+      <button class="big sf pr rise" onClick="{{ reject }}" style="width: 100%; height: 54px; margin-top: 8px; font-size: 15px">{{ t.reject }}</button>
+    </sc-if>
+    <sc-if value="{{ isGo }}" hint-placeholder-val="{{ false }}">
+      <div class="rise" style="display: flex; align-items: center; gap: 12px"><div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 20px; font-weight: 700; line-height: 1.3">{{ t.toRider }}</span><span style="font-size: 12.5px; color: var(--mu)">{{ t.pick }} · {{ t.riderName }} ★ 4.8</span></div><div style="display: flex; flex-direction: column; align-items: center; padding: 8px 14px; border-radius: 18px; background: var(--tx); color: var(--bg)"><span class="num" style="font-size: 24px; line-height: 1.1">4</span><span style="font-size: 11px; font-weight: 600">{{ t.minutes }}</span></div></div>
+      <button class="big pr rise" onClick="{{ soon }}" style="width: 100%; height: 72px; margin-top: 12px; background: var(--tx); color: var(--bg); font-size: 20px; border-radius: 26px">{{ t.nav }}</button>
+      <div class="rise" style="display: flex; gap: 8px; margin-top: 8px">
+        <button class="big sf pr" onClick="{{ soon }}" style="flex: 1; height: 58px">{{ t.call }}</button>
+        <button class="big sf pr" onClick="{{ soon }}" style="flex: 1; height: 58px">{{ t.arrived }}</button>
+        <button class="big sf pr" onClick="{{ goOffline }}" style="flex: 1; height: 58px; font-size: 12.5px">{{ t.restart }}</button>
+      </div>
+    </sc-if>
+  </div>
+
+  <div class="pat" style="flex: none; padding: 24px 14px 12px">
+    <div class="glass" style="height: 66px; border-radius: 33px; display: flex; align-items: center; padding: 0 6px">
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"></path></svg><span>{{ t.tab1 }}</span></button>
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 15V8a3 3 0 0 1 6 0v8a3 3 0 0 0 6 0V9"></path></svg><span>{{ t.tab2 }}</span></button>
+      <button class="tab pr" onClick="{{ soon }}" style="color: var(--tx); justify-content: flex-end; padding-bottom: 7px; box-sizing: border-box"><span style="position: absolute; top: -20px; width: 52px; height: 52px; border-radius: 50%; background: var(--tx); color: var(--bg); display: flex; align-items: center; justify-content: center; border: 4px solid var(--bg)"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1v-8z"></path></svg></span><span style="font-weight: 700">{{ t.tab3 }}</span></button>
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.700 5.600 6.100.800-4.500 4.300 1.100 6.100L12 16.900 6.600 19.800l1.100-6.100L3.200 9.400l6.100-.800L12 3z"></path></svg><span>{{ t.tab4 }}</span></button>
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0"></path></svg><span>{{ t.tab5 }}</span></button>
+    </div>
+  </div>
+
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div class="fade" role="status" style="position: absolute; top: 70px; left: 50%; transform: translateX(-50%); max-width: 86%; padding: 11px 18px; border-radius: 22px; background: var(--tx); color: var(--bg); font-size: 13px; font-weight: 600; text-align: center; box-shadow: var(--sh); z-index: 9">{{ toast }}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startDark":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: 'off', dark: null, fr: false, menu: false, story: 0, toast: '' };
+  }
+  componentDidMount() {
+    var self = this;
+    if (!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      this.storyTimer = setInterval(function () { if (self.state.stage === 'off') self.setState({ story: (self.state.story + 1) % 3 }); }, 4200);
+    }
+  }
+  componentWillUnmount() { clearInterval(this.storyTimer); clearTimeout(this.toastTimer); clearTimeout(this.flowTimer); }
+  say(text) {
+    var self = this;
+    clearTimeout(this.toastTimer);
+    this.setState({ toast: text });
+    this.toastTimer = setTimeout(function () { self.setState({ toast: '' }); }, 1900);
+  }
+  renderVals() {
+    var self = this, s = this.state;
+    var dark = s.dark === null ? this.props.startDark === true : s.dark;
+    var AR = { initial: 'ك', offT: 'غير متصل', onLabel: 'متصل', start: 'ابدأ الاستقبال', startSub: 'ضغطة واحدة وتصلك الطلبات', demand: 'الطلب مرتفع حولك الآن', net: 'صافي اليوم', netVal: '19.00', cur: 'د.أ', carTitle: 'سيارتك · مريح', earnT: 'أرباح اليوم', earnS: '7 رحلات · 4.5 ساعات · محصَّل مباشرة 6.25', subTitle: 'اشتراكك ساري', subSub: 'يتبقّى 6 أيام', renew: 'جدِّد', svc: ['المحفظة', 'الدعم', 'ادعُ واربح', 'كن راكباً'], next: 'التالي', today: 'لك اليوم', details: 'التفاصيل', st: ['ادعُ كابتناً إلى TAXO واربح', 'جدِّد اشتراكك قبل 29 ديسمبر', 'الطلب أعلى مساءً قرب العبدلي'], onS: 'بانتظار الطلبات', stop: 'أوقف', report: 'بلّغ عن الطريق', demo: 'جرّب طلباً', newReq: 'طلب جديد', reqCat: 'مريح', fare: '3.40', cash: 'نقداً', pick: 'شارع زهران', pickD: 'يبعد 4 د', drop: 'خلدا', dropD: 'الرحلة 6.9 كم', accept: 'اقبل', reject: 'ارفض', toRider: 'في الطريق إلى الراكب', riderName: 'ضحى', minutes: 'دقائق', nav: 'ابدأ الملاحة', call: 'اتصال', arrived: 'وصلت', restart: 'من البداية', tab1: 'الأرباح', tab2: 'رحلاتي', tab3: 'الرئيسيّة', tab4: 'المستوى', tab5: 'حسابي', themeAria: 'تبديل الوضع', meAria: 'حسابي', ideas: 'الأفكار الأربع ←', soon: 'خارج هذه الجولة — النموذج للرئيسيّة والطلب', missed: 'انتهى وقت الطلب' };
+    var FR = { initial: 'K', offT: 'Hors ligne', onLabel: 'En ligne', start: 'Recevoir des courses', startSub: 'Un appui et les demandes arrivent', demand: 'Forte demande autour de vous', net: 'Net du jour', netVal: '2 450', cur: 'DA', carTitle: 'Votre véhicule · Confort', earnT: 'Gains du jour', earnS: '7 courses · 4,5 h · encaissé direct 820', subTitle: 'Abonnement actif', subSub: '6 jours restants', renew: 'Renouveler', svc: ['Portefeuille', 'Support', 'Inviter', 'Passager'], next: 'Suivant', today: 'Pour vous', details: 'Détails', st: ['Invitez un chauffeur et gagnez', 'Abonnement : fin le 29 déc.', 'Plus de demandes le soir au centre'], onS: 'En attente de demandes', stop: 'Arrêter', report: 'Signaler', demo: 'Simuler', newReq: 'Nouvelle demande', reqCat: 'Confort', fare: '520', cash: 'Espèces', pick: 'Rue Didouche', pickD: 'à 4 min', drop: 'Hydra', dropD: 'course 6,9 km', accept: 'Accepter', reject: 'Refuser', toRider: 'En route vers le passager', riderName: 'Doha', minutes: 'minutes', nav: 'Naviguer', call: 'Appeler', arrived: 'Arrivé', restart: 'Recommencer', tab1: 'Gains', tab2: 'Courses', tab3: 'Accueil', tab4: 'Niveau', tab5: 'Compte', themeAria: 'Changer le thème', meAria: 'Mon compte', ideas: '← Les 4 idées', soon: 'Hors de cette étape', missed: 'Demande expirée' };
+    var t = s.fr ? FR : AR;
+    var B = '/_blob/';
+    var set = function (o) { return function () { self.setState(o); }; };
+    var ring = function () { clearTimeout(self.flowTimer); self.setState({ stage: 'req' }); self.flowTimer = setTimeout(function () { if (self.state.stage === 'req') { self.setState({ stage: 'on' }); self.say(t.missed); } }, 15000); };
+    var off = s.stage === 'off', on = s.stage === 'on';
+    return {
+      theme: dark ? 'dark' : 'light', dirCls: s.fr ? 'ltr' : 'rtl', dir: s.fr ? 'ltr' : 'rtl', t: t, liveCls: off ? '' : 'live',
+      isOff: off, isOn: on, isReq: s.stage === 'req', isGo: s.stage === 'go',
+      mapCls: (off || on) ? '' : 'rt', showMine: off || on, showDemand: off || on, demandBottom: off ? '8px' : '34px',
+      statusLabel: off ? t.offT : t.onLabel, dotColor: off ? 'var(--mu)' : 'var(--ok)',
+      menu: s.menu, langLabel: s.fr ? 'عربي' : 'Français', arrow: s.fr ? '→' : '←',
+      carImg: B + (dark ? '5048332e789edcfe43cba5da8cb33a81' : 'b8850e21d1a474429ddab7db6478b744'),
+      themeD: dark ? 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600 19 19M19 5l-1.400 1.400M6.400 17.600 5 19' : 'M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z',
+      svcs: t.svc.map(function (n, i) { return { name: n, img: B + ['c5febd39820630f7af175d8fd1765183', '69eacb0df3c0179a4f19d9ee671c8651', '50ee63f5c90adc8260393eca60239853', '2d2b3ba8815bdebd16787b355c20a76b'][i], tap: function () { self.say(t.soon); } }; }),
+      story: { text: t.st[s.story], img: B + ['50ee63f5c90adc8260393eca60239853', '3701b1948592df8b7cfed8f2b1d9ea29', '98cef48593c50f5e1b2b0d0a4e6c0b9f'][s.story] }, d0: s.story >= 0 ? 'on' : '', d1: s.story >= 1 ? 'on' : '', d2: s.story >= 2 ? 'on' : '',
+      hasToast: s.toast !== '', toast: s.toast,
+      toggleTheme: set({ dark: !dark }), toggleMenu: set({ menu: !s.menu }), toggleLang: set({ fr: !s.fr, menu: false }), nextStory: set({ story: (s.story + 1) % 3 }),
+      nextCard: function (e) { var r = e.currentTarget.parentElement.querySelector('.rail'); if (!r) return; var step = r.clientWidth * 0.84, end = Math.abs(r.scrollLeft) + r.clientWidth >= r.scrollWidth - 8; if (end) r.scrollTo({ left: 0, behavior: 'smooth' }); else r.scrollBy({ left: (self.state.fr ? 1 : -1) * step, behavior: 'smooth' }); },
+      goOnline: function () { clearTimeout(self.flowTimer); self.setState({ stage: 'on', menu: false }); self.flowTimer = setTimeout(function () { if (self.state.stage === 'on') ring(); }, 5000); },
+      goOffline: function () { clearTimeout(self.flowTimer); self.setState({ stage: 'off' }); },
+      ring: ring,
+      accept: function () { clearTimeout(self.flowTimer); self.setState({ stage: 'go' }); },
+      reject: function () { clearTimeout(self.flowTimer); self.setState({ stage: 'on' }); },
+      soon: function () { self.say(t.soon); }
+    };
+  }
+}
+</script>
+</body>
+</html>
