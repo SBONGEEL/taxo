@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loading</title>
+<link rel="stylesheet" href="maplibre-gl.css">
+<style>html,body,#m{margin:0;width:100%;height:100%}.maplibregl-control-container{display:none}</style>
+</head>
+<body>
+<div id="m"></div>
+<script src="maplibre-gl.js"></script>
+<script src="out/styles2.js"></script>
+<script>
+// العرض: card (مسطّحةٌ هادئة) · route (مسطّحةٌ بالمسار كلِّه) · scene (مجسّمةٌ نحو الوجهة k) — والإحداثيّاتُ المُسقَطة تُكتب في window.DATA
+const [theme, view, kk] = (location.hash.slice(1) || "light-card").split("-");
+const k = +(kk || 0);
+const T = window.TAXO_MAP;
+const W = innerWidth, H = innerHeight;
+maplibregl.setRTLTextPlugin("mapbox-gl-rtl-text.js", false);
+for (const l of T[theme].layers) if (l.type === "symbol" && l.layout && l.layout["text-field"]) l.layout["text-field"] = ["coalesce", ["get", "name:ar"], ["get", "name:nonlatin"], ""];
+const scene = view === "scene";
+const brg = (a, b) => Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI;
+const opt = { container: "m", style: T[theme], center: T.A, zoom: 14.2, attributionControl: false, fadeDuration: 0, preserveDrawingBuffer: true, maxPitch: 80 };
+if (scene) Object.assign(opt, { zoom: 15.25, pitch: 68, bearing: brg(T.A, T.DEST[k]) });
+const map = new maplibregl.Map(opt);
+if (scene) map.jumpTo({ center: T.A, padding: { top: H * 0.6, bottom: 0, left: 0, right: 0 } });
+map.on("load", () => {
+  if (scene) {
+    map.setLayoutProperty("building", "visibility", "none");
+    map.addLayer({ id: "b3d", type: "fill-extrusion", source: "openmaptiles", "source-layer": "building", minzoom: 13,
+      paint: { "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 9], 0, T.ext[theme][1], 40, T.ext[theme][0]],
+        "fill-extrusion-height": ["*", 1.35, ["coalesce", ["get", "render_height"], 9]], "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0], "fill-extrusion-opacity": theme === "dark" ? 0.96 : 0.94 } }, "road-label");
+  }
+  if (scene) {
+    const b = map.getBearing() * Math.PI / 180, far = [T.A[0] + Math.sin(b) * 0.9 / Math.cos(T.A[1] * Math.PI / 180), T.A[1] + Math.cos(b) * 0.9];
+    const hy = Math.round(map.project(far).y); window.HY = hy;
+    const dk = theme === "dark";
+    document.body.style.background = dk ? "linear-gradient(to bottom,#07080A 0px,#140B07 " + (hy - 34) + "px,#7A2D12 " + (hy - 7) + "px,#FF7A3D " + hy + "px,#0E1115 " + (hy + 2) + "px)" : "linear-gradient(to bottom,#FFFFFF 0px,#FFF1EA " + (hy - 30) + "px,#FFC4A8 " + hy + "px,#E8EBF0 " + (hy + 2) + "px)";
+    const f = document.createElement("div");
+    f.style.cssText = "position:fixed;left:0;right:0;top:" + hy + "px;height:" + Math.round(H * 0.3) + "px;pointer-events:none;background:linear-gradient(to bottom," + (dk ? "rgba(255,112,54,.62),rgba(120,45,18,.22) 34%,rgba(14,17,21,0)" : "rgba(255,196,168,.95),rgba(255,226,212,.5) 36%,rgba(232,235,240,0)") + ")";
+    document.body.appendChild(f);
+  }
+  if (view === "route") {
+    const b = new maplibregl.LngLatBounds();
+    T.routes[k].forEach((c) => b.extend(c));
+    map.fitBounds(b, { padding: { top: 218, bottom: 172, left: 66, right: 66 }, duration: 0 });
+  }
+  let n = 0;
+  const pr = (c) => { const p = map.project(c); return [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]; };
+  const line = (cs, lim) => { const o = []; for (const c of cs) { const p = pr(c); if (lim && (p[1] < lim || p[1] > H + 400 || p[0] < -400 || p[0] > W + 400)) { if (o.length) break; else continue; } const q = o[o.length - 1]; if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 2.5) o.push(p); } return o; };
+  const done = () => {
+    if (!(map.loaded() && map.areTilesLoaded()) || ++n < 2) return;
+    window.DATA = { W, H, HY: window.HY || 0, A: pr(T.A), dest: T.DEST.map(pr), pickPt: pr(T.PICK),
+      route: line(T.routes[k], scene ? window.HY + 3 : 0), pick: line(T.pick, scene ? window.HY + 3 : 0),
+      cars: (scene ? T.beads : T.cars).map((c) => line(c, scene ? window.HY + 14 : 0)) };
+    document.title = "READY";
+  };
+  map.on("idle", done);
+  setTimeout(() => map.triggerRepaint(), 1500);
+  setTimeout(() => { n = 5; done(); document.title = "READY"; }, 30000);
+});
+map.on("error", (e) => console.log("maperr", e && e.error && e.error.message));
+</script>
+</body>
+</html>

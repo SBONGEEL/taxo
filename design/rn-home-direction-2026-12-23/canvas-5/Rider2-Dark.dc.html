@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>TAXO — الراكب · النموذج الثاني: المدينة الحيّة</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+html,body{margin:0;height:100%;background:#0B0C0F}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+:where(.r2) button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent}
+.r2.light{--sky:#FFFFFF;--tx:#14161A;--mu:#5B616B;--gl:rgba(255,255,255,.86);--glb:rgba(20,22,26,.08);--bead:#F05A28;--beadg:0 0 0 1.500px #fff,0 0 8px 2px rgba(240,90,40,.55);--core:#FFFFFF;--halo:rgba(240,90,40,.34);--floor:rgba(20,22,26,.34)}
+.r2.dark{--sky:#060709;--tx:#F5F6F8;--mu:#A4ABB6;--gl:rgba(22,25,31,.78);--glb:rgba(255,255,255,.1);--bead:#FFF3EA;--beadg:0 0 9px 3px rgba(255,130,70,.95);--core:#FFE3D3;--halo:rgba(255,106,51,.6);--floor:rgba(0,0,0,.7)}
+.r2 .num{font-family:'Unbounded','Readex Pro',sans-serif;font-weight:600;letter-spacing:-.3px}
+.r2 .pr{transition:transform .16s cubic-bezier(.3,.7,.3,1)}.r2 .pr:active{transform:scale(.95)}
+.r2 .glass{background:var(--gl);box-shadow:0 6px 16px rgba(0,0,0,.14),0 0 0 1px var(--glb);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.r2 .ib{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.r2 .world{position:absolute;inset:0;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.r2 .world.up{transform:translateY(-52px)}
+.r2 .stage{position:absolute;left:50%;top:94px;width:430px;height:540px;margin-left:-215px;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 46px);mask-image:linear-gradient(to bottom,transparent 0,#000 46px);animation:r2cam 1.4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes r2cam{from{opacity:0;transform:scale(1.16) translateY(18px)}}
+.r2 .sn{position:absolute;inset:0;background-size:430px 540px;opacity:0;transform:scale(1.07);transition:opacity .7s,transform 1.1s cubic-bezier(.2,.8,.2,1)}
+.r2 .sn.on{opacity:1;transform:none}
+.r2.light .sn.k0{background-image:url(/_blob/b89b6148575cac683673040a3f3dbd75)}.r2.dark .sn.k0{background-image:url(/_blob/be00338eba8d1d0906ae999669a1a3c9)}
+.r2.light .sn.k1{background-image:url(/_blob/2c5e8185795510fd62aff3081fd91b3a)}.r2.dark .sn.k1{background-image:url(/_blob/b5da6095e82365ceefef70f4fbf31352)}
+.r2.light .sn.k2{background-image:url(/_blob/0ffe0abb3e1555da497f3c4d6f5f03c2)}.r2.dark .sn.k2{background-image:url(/_blob/084b6df1a6f63d38f13ef6f831aeb394)}
+.r2 .bd{position:absolute;left:0;top:0;width:7px;height:7px;border-radius:50%;background:var(--bead);box-shadow:var(--beadg);offset-rotate:0deg;animation:r2bd linear infinite}
+@keyframes r2bd{0%{offset-distance:0%;opacity:0}4%{opacity:1}96%{opacity:1}100%{offset-distance:100%;opacity:0}}
+.r2 .rl{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.r2 .rl.dr{animation:r2draw 1.7s .45s cubic-bezier(.4,0,.2,1) both}@keyframes r2draw{to{stroke-dashoffset:0}}
+.r2 .rl.gw{filter:drop-shadow(0 0 7px rgba(240,90,40,.95))}
+.r2 .dpin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;animation:r2drop .55s 1.9s cubic-bezier(.2,1.4,.4,1) both;z-index:2}
+.r2 .flag.pr:active{transform:translateX(-50%) scale(.95)}
+.r2 .dpin .lb{height:32px;padding:0 13px;border-radius:16px;background:#14161A;color:#fff;border:1.500px solid #F05A28;font-size:13px;font-weight:700;display:flex;align-items:center;white-space:nowrap;box-shadow:0 8px 18px rgba(0,0,0,.4)}
+.r2 .dpin i{width:2px;height:16px;background:#F05A28}
+.r2 .dpin::after{content:'';width:10px;height:10px;border-radius:50%;background:#F05A28;border:2px solid #fff;margin-top:-2px;box-shadow:0 0 10px 3px rgba(240,90,40,.8)}
+@keyframes r2drop{from{opacity:0;transform:translate(-50%,-160%)}}
+.r2 .rad{position:absolute;left:215px;top:432px;width:70px;height:26px;margin:-13px 0 0 -35px;border-radius:50%;border:2px solid #F05A28;opacity:0;animation:r2rad 2.1s ease-out infinite}
+.r2 .rad.b{animation-delay:.7s}.r2 .rad.c{animation-delay:1.4s}
+@keyframes r2rad{from{transform:scale(.6);opacity:.95}to{transform:scale(6);opacity:0}}
+.r2 .cb{position:absolute;left:0;top:0;width:13px;height:13px;border-radius:50%;background:#F05A28;border:2.500px solid #fff;box-shadow:0 0 14px 5px rgba(240,90,40,.85);offset-rotate:0deg;animation:r2cb 11s linear both;z-index:2}
+@keyframes r2cb{from{offset-distance:0%}to{offset-distance:78%}}
+.r2 .flag{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;animation:r2fdrop .6s cubic-bezier(.2,1.4,.4,1) both;z-index:3}
+.r2 .flag span.fl{height:42px;padding:0 13px;border-radius:21px;background:#14161A;color:#fff;border:1.500px solid rgba(240,90,40,.95);display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;white-space:nowrap;box-shadow:0 10px 22px rgba(0,0,0,.38)}
+.r2 .flag em{font-style:normal;color:#FF8A5C;font-size:12.5px}
+.r2 .flag i{width:2px;background:linear-gradient(#F05A28,rgba(240,90,40,.2))}
+.r2 .flag b{width:9px;height:9px;border-radius:50%;background:#F05A28;box-shadow:0 0 0 0 rgba(240,90,40,.7);animation:r2pulse 2.2s ease-out infinite}
+@keyframes r2pulse{to{box-shadow:0 0 0 12px rgba(240,90,40,0)}}
+@keyframes r2fdrop{from{opacity:0;transform:translate(-50%,-40px)}}
+.r2 .flags{position:absolute;left:0;right:0;top:0;transition:opacity .35s}
+.r2 .flags.off{opacity:0;pointer-events:none}
+.r2 .bbw{position:absolute;left:22px;right:22px;top:58px;z-index:3;transition:opacity .4s,transform .6s cubic-bezier(.2,.8,.2,1);animation:r2bbin .9s .2s cubic-bezier(.2,.9,.2,1) backwards;transform-origin:50% 100%}
+@keyframes r2bbin{from{opacity:0;transform:translateY(-40px)}}
+.r2 .bbw.off{opacity:0;transform:translateY(-26px) scale(.92);pointer-events:none}
+.r2 .lamps{display:flex;justify-content:space-around;padding:0 40px;height:7px}
+.r2 .lamps i{width:26px;height:7px;border-radius:4px 4px 0 0;background:#14161A;position:relative}
+.r2 .lamps i::after{content:'';position:absolute;top:6px;left:50%;width:74px;height:56px;margin-left:-37px;background:radial-gradient(60% 100% at 50% 0,rgba(255,236,220,.5),rgba(255,236,220,0));pointer-events:none;z-index:5}
+.r2 .bb{height:128px;border-radius:20px;overflow:hidden;position:relative;border:5px solid #14161A;background:#14161A;box-shadow:0 18px 36px rgba(0,0,0,.34),0 0 0 1px rgba(255,255,255,.1);touch-action:pan-y}
+.r2 .legs{display:flex;justify-content:space-between;padding:0 78px;height:26px}
+.r2 .legs i{width:7px;background:linear-gradient(#14161A,#2a2e36)}
+.r2 .track{display:flex;height:100%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.r2 .slide{flex:0 0 100%;min-width:0;position:relative;overflow:hidden;display:flex;align-items:center;gap:6px;padding:10px 14px 16px;box-sizing:border-box}
+.r2 .slide .tx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;position:relative;z-index:2}
+.r2 .kk{height:20px;padding:0 9px;border-radius:10px;font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;white-space:nowrap}
+.r2 .slide b{font-size:15.5px;font-weight:700;line-height:1.38;text-wrap:balance}
+.r2 .slide .ss{font-size:11.5px;line-height:1.4;opacity:.86}
+.r2 .art{width:96px;height:96px;flex:none;position:relative;display:flex;align-items:center;justify-content:center;z-index:1}
+.r2 .cta{position:absolute;bottom:8px;inset-inline-end:10px;height:28px;padding:0 12px;border-radius:14px;font-size:11.5px;font-weight:700;display:flex;align-items:center;z-index:3;white-space:nowrap}
+.r2 .a0{background:linear-gradient(135deg,#FF8246,#F05A28 52%,#DA4718);color:#14161A}
+.r2 .a0 .kk,.r2 .a0 .cta{background:#14161A;color:#fff}
+.r2 .ring{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;border:2px solid rgba(20,22,26,.3);animation:r2ring 2.8s ease-out infinite}
+.r2 .ring.b{animation-delay:1.4s}
+@keyframes r2ring{from{transform:scale(.6);opacity:.9}to{transform:scale(2.3);opacity:0}}
+.r2 .a1{background:#14161A;color:#fff}
+.r2 .a1::before{content:'';position:absolute;top:-30%;bottom:-30%;inset-inline-end:-20%;width:75%;background:radial-gradient(closest-side,rgba(240,90,40,.62),rgba(240,90,40,0))}
+.r2 .a1 .kk,.r2 .a1 .cta{background:#F05A28;color:#14161A}
+.r2 .a1 .art{width:132px;margin-inline-end:-20px}
+.r2 .a1 .acar{width:150px;height:94px;object-fit:contain;animation:r2drive 5s ease-in-out infinite alternate}
+@keyframes r2drive{from{margin-inline-start:-10px}to{margin-inline-start:10px}}
+.r2 .a1 .tk{position:absolute;top:-2px;inset-inline-start:2px;width:48px;height:48px}
+.r2 .a2{background:linear-gradient(120deg,#FFFFFF 46%,#FFD3C0);color:#14161A}
+.r2 .a2 .kk{background:#E8EBF0}.r2 .a2 .cta{background:#14161A;color:#fff}
+.r2 .a2 .plane{width:92px;height:92px;animation:r2fly 5.5s ease-in-out infinite alternate}
+@keyframes r2fly{from{transform:translate(-10px,9px) rotate(-3deg)}to{transform:translate(10px,-9px) rotate(4deg)}}
+.r2 .flt{animation:r2flt 3.6s ease-in-out infinite alternate}@keyframes r2flt{from{transform:translateY(4px) rotate(-3deg)}to{transform:translateY(-5px) rotate(3deg)}}
+.r2 .dots{position:absolute;bottom:5px;inset-inline-start:14px;display:flex;gap:5px;z-index:4}
+.r2 .dot{width:20px;height:18px;display:flex;align-items:center}
+.r2 .dot i{display:block;width:100%;height:4px;border-radius:2px;background:rgba(128,128,128,.45);overflow:hidden;position:relative}
+.r2 .dot.on i::after{content:'';position:absolute;inset:0;border-radius:2px;background:currentColor;animation:r2bar 4.6s linear both;transform-origin:var(--o)}
+.r2.rtl{--o:right}.r2.ltr{--o:left}
+@keyframes r2bar{from{transform:scaleX(0)}}
+.r2 .carw{position:absolute;left:50%;top:396px;width:304px;height:190px;margin-left:-152px;z-index:5;transform-origin:50% 84%;transition:transform .8s cubic-bezier(.2,.8,.2,1);animation:r2carin 1.1s .25s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes r2carin{from{opacity:0;transform:translateX(150px) scale(.9)}}
+.r2 .carw.sm{transform:scale(.6)}
+.r2 .cglow{position:absolute;left:50%;bottom:8px;width:330px;height:74px;margin-left:-165px;border-radius:50%;background:radial-gradient(closest-side,var(--halo),transparent);animation:r2breath 3.4s ease-in-out infinite alternate}
+@keyframes r2breath{from{opacity:.7;transform:scale(.94)}to{opacity:1;transform:scale(1.05)}}
+.r2 .cfloor{position:absolute;left:50%;bottom:20px;width:250px;height:30px;margin-left:-125px;border-radius:50%;background:radial-gradient(closest-side,var(--floor),transparent)}
+.r2 .car{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .4s,transform .75s cubic-bezier(.2,.8,.2,1)}
+.r2 .car.off{opacity:0;transform:translateX(-150px) scale(.88)}
+.r2 .cbtn{position:absolute;top:468px;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:6;color:var(--tx);transition:opacity .3s}
+.r2 .ctag{position:absolute;top:392px;left:50%;transform:translateX(-50%);height:32px;padding:0 13px;border-radius:16px;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;white-space:nowrap;z-index:6;color:var(--tx);transition:opacity .3s}
+.r2 .hide{opacity:0;pointer-events:none}
+.r2 .info{position:absolute;left:16px;right:16px;top:64px;z-index:4;color:var(--tx)}
+.r2 .pn{position:absolute;left:0;right:0;bottom:0;height:254px;z-index:4;background:linear-gradient(180deg,#1A1D22,#0E0F12);color:#fff;border-radius:32px 32px 0 0;box-shadow:0 -18px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14);display:flex;flex-direction:column;transition:height .6s cubic-bezier(.2,.8,.2,1);animation:r2pnin .8s .1s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes r2pnin{from{transform:translateY(60%);opacity:0}}
+.r2 .pn::before{content:'';position:absolute;top:0;left:22%;right:22%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#F05A28,transparent)}
+.r2 .pn.tall{height:284px}
+.r2 .pc{flex:1;min-height:0;padding:14px 14px 0;overflow:hidden}
+.r2 .wbar{width:100%;height:58px;border-radius:29px;background:#fff;color:#14161A;display:flex;align-items:center;gap:10px;padding:0 5px;padding-inline-start:18px;box-sizing:border-box;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.r2 .go{width:48px;height:48px;border-radius:50%;background:#F05A28;color:#14161A;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 8px 18px rgba(240,90,40,.45)}
+.r2 .rail{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px 4px;scroll-snap-type:x proximity}.r2 .rail::-webkit-scrollbar{display:none}.r2 .rail>*{scroll-snap-align:start;flex:none}
+.r2 .sv{width:68px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;line-height:1.25;text-align:center;color:#E9EBEF}
+.r2 .sv i{width:54px;height:54px;border-radius:19px;background:rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center}
+.r2 .sv.pop i{animation:r2pop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes r2pop{40%{transform:scale(1.2) rotate(-5deg)}}
+.r2 .cc{flex:1;min-width:0;height:56px;border-radius:19px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:6px;background:rgba(255,255,255,.07);outline:2px solid transparent;transition:outline-color .25s,background .25s}
+.r2 .cc.on{outline-color:#F05A28;background:rgba(240,90,40,.18)}
+.r2 .chip{height:44px;padding:0 14px;border-radius:22px;background:rgba(255,255,255,.1);display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;white-space:nowrap;outline:2px solid transparent}
+.r2 .chip.on{outline-color:#fff}
+.r2 .cta2{width:100%;height:60px;border-radius:22px;background:#F05A28;color:#14161A;font-size:17.5px;font-weight:700;text-align:center;box-shadow:0 14px 28px rgba(240,90,40,.4);position:relative;overflow:hidden}
+.r2 .cta2::after{content:'';position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:r2shine 3.2s ease-in-out infinite}
+@keyframes r2shine{0%,55%{left:-80px}100%{left:110%}}
+.r2 .pb{flex:1;min-width:0;height:54px;border-radius:19px;font-size:15px;font-weight:700;text-align:center;background:rgba(255,255,255,.1)}
+.r2 .tabs{flex:none;height:64px;display:flex;align-items:center;padding:0 8px 10px}
+.r2 .tab{flex:1;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;font-weight:600;color:#A4ABB6;min-width:0;position:relative}
+.r2 .rise{animation:r2rise .55s cubic-bezier(.2,.8,.2,1) both}@keyframes r2rise{from{opacity:0;transform:translateY(16px)}}
+.r2 .d1{animation-delay:.08s}.r2 .d2{animation-delay:.16s}.r2 .d3{animation-delay:.24s}
+.r2 .up{animation:r2up .38s cubic-bezier(.2,.8,.2,1) both}@keyframes r2up{from{transform:translateY(100%)}}
+.r2 .fade{animation:r2fade .3s both}@keyframes r2fade{from{opacity:0}}
+.r2 .prog i{display:block;width:40%;height:100%;border-radius:3px;background:#F05A28;animation:r2prog 1.3s ease-in-out infinite alternate}@keyframes r2prog{from{margin-inline-start:0}to{margin-inline-start:60%}}
+.r2.ltr .flip{transform:scaleX(-1)}
+@media (prefers-reduced-motion:reduce){.r2 *,.r2 *::before,.r2 *::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.r2 .bd{display:none}}
+</style>
+</helmet>
+<div class="r2 {{ theme }} {{ dirCls }}" dir="{{ dir }}" style="width: 100%; max-width: 430px; margin: 0 auto; height: var(--h, 100vh); min-height: 700px; position: relative; overflow: hidden; background: var(--sky); color: var(--tx); font-family: 'Readex Pro', sans-serif">
+
+  <div class="world {{ worldCls }}">
+    <div class="stage" dir="ltr">
+      <div class="sn k0 {{ s0 }}"></div><div class="sn k1 {{ s1 }}"></div><div class="sn k2 {{ s2 }}"></div>
+      <sc-for list="{{ beads }}" as="b" hint-placeholder-count="5"><span class="bd" style="{{ b.style }}"></span></sc-for>
+      <svg viewBox="0 0 430 540" width="430" height="540" style="position: absolute; inset: 0; overflow: visible" aria-hidden="true">
+        <sc-if value="{{ notHome }}" hint-placeholder-val="{{ false }}">
+          <path class="rl gw dr" d="{{ routeD }}" stroke="#F05A28" stroke-width="6.500" style="{{ dashStyle }}"></path>
+          <path class="rl dr" d="{{ routeD }}" stroke="var(--core)" stroke-width="1.800" style="{{ dashStyle }}"></path>
+        </sc-if>
+      </svg>
+      <sc-if value="{{ notHome }}" hint-placeholder-val="{{ false }}"><div class="dpin" style="{{ pinStyle }}"><span class="lb">{{ destName }}</span><i></i></div></sc-if>
+      <sc-if value="{{ isSearch }}" hint-placeholder-val="{{ false }}"><span class="rad"></span><span class="rad b"></span><span class="rad c"></span></sc-if>
+      <sc-if value="{{ isFound }}" hint-placeholder-val="{{ false }}"><span class="cb" style="{{ capStyle }}"></span></sc-if>
+    </div>
+    <div class="flags {{ flagsCls }}">
+      <sc-for list="{{ flags }}" as="f" hint-placeholder-count="3">
+        <button class="flag pr" onClick="{{ f.go }}" style="{{ f.style }}"><span class="fl"><span>{{ f.name }}</span><em class="num">{{ f.price }}</em></span><i style="{{ f.pole }}"></i><b></b></button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="position: absolute; top: 10px; left: 14px; right: 14px; display: flex; align-items: center; gap: 8px; z-index: 7">
+    <div style="height: 44px; padding: 0 15px; border-radius: 22px; background: #14161A; color: #fff; display: flex; align-items: center; gap: 1px; font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 16px; letter-spacing: .5px; box-shadow: 0 6px 16px rgba(0,0,0,.25), 0 0 0 1px rgba(255,255,255,.1)" dir="ltr" aria-label="TAXO">TA<svg viewBox="0 0 20 18" width="18" height="16" aria-hidden="true"><rect x="7.600" y="-1.500" width="4.800" height="21" rx="2.400" transform="rotate(40 10 9)" fill="#fff"></rect><rect x="7.600" y="-1.500" width="4.800" height="21" rx="2.400" transform="rotate(-40 10 9)" fill="#F05A28"></rect></svg>O</div>
+    <button class="glass pr" style="height: 38px; padding: 0 12px; border-radius: 19px; display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#F05A28" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.200 7-11a7 7 0 1 0-14 0c0 4.800 7 11 7 11zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"></path></svg>{{ t.city }}</button>
+    <span style="flex: 1"></span>
+    <button class="ib glass pr" onClick="{{ toggleTheme }}" aria-label="{{ t.themeAria }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ themeD }}"></path></svg></button>
+    <button class="ib glass pr" onClick="{{ soon }}" aria-label="{{ t.bellAria }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.500 2h-15L6 16zM10 20a2 2 0 0 0 4 0"></path></svg></button>
+    <button class="ib pr" onClick="{{ toggleMenu }}" aria-label="{{ t.meAria }}" style="background: #F05A28; color: #14161A; font-weight: 700; font-size: 16px; box-shadow: 0 8px 18px rgba(240,90,40,.4)">{{ t.initial }}</button>
+  </div>
+  <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+    <div class="fade" style="position: absolute; top: 60px; inset-inline-end: 14px; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 9; background: #14161A; color: #fff; box-shadow: 0 16px 34px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.1)">
+      <button class="pr" onClick="{{ toggleLang }}" style="height: 46px; padding: 0 16px; border-radius: 12px; background: rgba(255,255,255,.1); font-size: 14px; font-weight: 600">{{ langLabel }}</button>
+      <button class="pr" onClick="{{ toggleAds }}" style="height: 46px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 600">{{ adsLabel }}</button>
+      <a href="Main.dc.html" style="height: 46px; padding: 0 16px; border-radius: 12px; display: flex; align-items: center; font-size: 14px; font-weight: 600">{{ t.board }}</a>
+    </div>
+  </sc-if>
+
+  <div class="bbw {{ bbCls }}">
+    <div class="lamps"><i></i><i></i><i></i></div>
+    <div class="bb" onTouchStart="{{ swStart }}" onTouchEnd="{{ swAd }}" onMouseDown="{{ swStart }}" onMouseUp="{{ swAd }}">
+      <div class="track" style="transform: translateX({{ adX }})">
+        <div class="slide a0">
+          <div class="tx"><span class="kk">{{ ad0.k }}</span><b>{{ ad0.t }}</b><span class="ss">{{ ad0.s }}</span></div>
+          <div class="art"><span class="ring"></span><span class="ring b"></span><img class="flt" src="/_blob/85c74caacd08a01aeb8bdca58ac566b8" alt="" width="90" height="90" draggable="false"></div>
+          <span class="cta">{{ ad0.c }}</span>
+        </div>
+        <div class="slide a1">
+          <div class="tx"><span class="kk">{{ ad1.k }}</span><b>{{ ad1.t }}</b><span class="ss">{{ ad1.s }}</span></div>
+          <div class="art"><img class="acar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt="" draggable="false"><img class="tk flt" src="/_blob/f4fdc8180a7c0b3ba38e9b99d095a215" alt="" draggable="false"></div>
+          <span class="cta">{{ ad1.c }}</span>
+        </div>
+        <div class="slide a2">
+          <div class="tx"><span class="kk">{{ ad2.k }}</span><b>{{ ad2.t }}</b><span class="ss">{{ ad2.s }}</span></div>
+          <div class="art"><img class="plane" src="/_blob/4f8207d0d118af0b566e0bd165f1868e" alt="" draggable="false"></div>
+          <span class="cta">{{ ad2.c }}</span>
+        </div>
+      </div>
+      <div class="dots" style="color: {{ dotColor }}">
+        <button class="dot {{ d0 }}" onClick="{{ toAd0 }}" aria-label="1"><i></i></button>
+        <button class="dot {{ d1 }}" onClick="{{ toAd1 }}" aria-label="2"><i></i></button>
+        <button class="dot {{ d2 }}" onClick="{{ toAd2 }}" aria-label="3"><i></i></button>
+      </div>
+    </div>
+    <div class="legs"><i></i><i></i></div>
+  </div>
+
+  <sc-if value="{{ isConfirm }}" hint-placeholder-val="{{ false }}">
+    <div class="info fade">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <button class="ib glass pr" onClick="{{ goHome }}" aria-label="{{ t.back }}"><svg class="flip" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 22px; font-weight: 700; line-height: 1.3">{{ destTitle }}</span><span style="font-size: 13px; color: var(--mu)">{{ destSub }}</span></div>
+        <button class="glass pr" onClick="{{ openSheet }}" style="height: 40px; padding: 0 14px; border-radius: 20px; font-size: 13px; font-weight: 700">{{ t.edit }}</button>
+      </div>
+      <div class="rise d2" style="margin-top: 10px; display: flex; align-items: baseline; gap: 8px; padding-inline-start: 54px"><span class="num" style="font-size: 46px; line-height: 1.1; text-shadow: 0 0 28px rgba(240,90,40,.55)">{{ price }}</span><span style="font-size: 15px; font-weight: 700; color: #F05A28">{{ t.cur }}</span></div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ isSearch }}" hint-placeholder-val="{{ false }}">
+    <div class="info fade" style="text-align: center; top: 76px">
+      <h2 style="margin: 0; font-size: 23px; font-weight: 700; line-height: 1.4">{{ t.searching }}</h2>
+      <p style="margin: 4px 0 0; font-size: 13.5px; color: var(--mu)">{{ summary }}</p>
+    </div>
+  </sc-if>
+  <sc-if value="{{ isFound }}" hint-placeholder-val="{{ false }}">
+    <div class="info fade" style="display: flex; align-items: center; gap: 12px; top: 72px">
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 700; color: #F05A28">{{ t.confirmed }}</span><span style="font-size: 23px; font-weight: 700; line-height: 1.35">{{ t.onWay }}</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; padding: 9px 15px; border-radius: 20px; background: #F05A28; color: #14161A; box-shadow: 0 12px 26px rgba(240,90,40,.45)"><span class="num" style="font-size: 26px; line-height: 1.1">3</span><span style="font-size: 11px; font-weight: 700">{{ t.minutes }}</span></div>
+    </div>
+  </sc-if>
+
+  <div class="ctag glass {{ homeOnly }}"><span style="width: 8px; height: 8px; border-radius: 50%; background: #F05A28"></span><span>{{ carTag }}</span></div>
+  <button class="cbtn glass pr {{ homeOnly }}" onClick="{{ swapCat }}" aria-label="{{ t.prev }}" style="left: 12px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+  <button class="cbtn glass pr {{ homeOnly }}" onClick="{{ swapCat }}" aria-label="{{ t.next }}" style="right: 12px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+  <div class="carw {{ carCls }}" onTouchStart="{{ swStart }}" onTouchEnd="{{ swCat }}">
+    <div class="cglow"></div><div class="cfloor"></div>
+    <img class="car {{ car0 }}" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt="" draggable="false">
+    <img class="car {{ car1 }}" src="/_blob/f8c4d67085e180fe8d4abb0035ac9899" alt="" draggable="false">
+  </div>
+
+  <div class="pn {{ pnCls }}">
+    <div class="pc">
+      <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+        <button class="wbar pr rise" onClick="{{ openSheet }}">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.500-3.500"></path></svg>
+          <span style="flex: 1; font-size: 20px; font-weight: 700">{{ t.where }}</span>
+          <span class="go"><svg class="flip" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg></span>
+        </button>
+        <div class="rail rise d1" style="margin-top: 12px">
+          <sc-for list="{{ svcs }}" as="s" hint-placeholder-count="6">
+            <button class="sv pr {{ s.cls }}" onClick="{{ s.tap }}"><i><img src="{{ s.img }}" alt="" width="42" height="42"></i><span>{{ s.name }}</span></button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isConfirm }}" hint-placeholder-val="{{ false }}">
+        <div class="rise" style="display: flex; gap: 8px">
+          <sc-for list="{{ cats }}" as="c" hint-placeholder-count="2">
+            <button class="cc pr {{ c.cls }}" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}"><span style="min-width: 0; display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 700; white-space: nowrap">{{ c.name }}</span><span style="font-size: 11.5px; color: #A4ABB6; white-space: nowrap">{{ c.meta }}</span></span><span style="display: flex; align-items: baseline; gap: 3px; white-space: nowrap"><span class="num" style="font-size: 16px">{{ c.price }}</span><span style="font-size: 10.5px; color: #A4ABB6">{{ t.cur }}</span></span></button>
+          </sc-for>
+        </div>
+        <div class="rail rise d1" style="margin-top: 8px; gap: 8px">
+          <button class="chip pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v10H3V7zM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"></path></svg>{{ t.cash }}</button>
+          <button class="chip pr {{ womenCls }}" onClick="{{ toggleWomen }}" aria-pressed="{{ women }}">{{ t.women }}</button>
+          <button class="chip pr" onClick="{{ soon }}">{{ t.note }}</button>
+        </div>
+        <button class="cta2 pr rise d2" onClick="{{ order }}" style="margin-top: 6px">{{ orderLabel }}</button>
+      </sc-if>
+      <sc-if value="{{ isSearch }}" hint-placeholder-val="{{ false }}">
+        <div class="rise" style="display: flex; flex-direction: column; align-items: center; padding-top: 22px">
+          <div class="prog" style="width: 200px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden"><i></i></div>
+          <p style="margin: 14px 0 0; font-size: 13px; color: #A4ABB6">{{ t.searchHint }}</p>
+          <button class="pb pr" onClick="{{ goHome }}" style="flex: none; width: 100%; margin-top: 22px; height: 56px">{{ t.cancel }}</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isFound }}" hint-placeholder-val="{{ false }}">
+        <div class="rise" style="border-radius: 22px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.08)">
+          <span style="width: 46px; height: 46px; border-radius: 50%; background: #F05A28; color: #14161A; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; flex: none">{{ t.capInitial }}</span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15.5px; font-weight: 700">{{ t.capName }} <span style="font-size: 12.5px; font-weight: 600; color: #A4ABB6">★ 4.9</span></span><span style="font-size: 12px; color: #A4ABB6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ t.capCar }}</span></span>
+          <span class="num" dir="ltr" style="font-size: 12px; padding: 6px 10px; border-radius: 9px; background: rgba(255,255,255,.12)">24-71356</span>
+        </div>
+        <div class="rise d1" style="display: flex; gap: 8px; margin-top: 8px">
+          <button class="pb pr" onClick="{{ soon }}" style="background: #fff; color: #14161A">{{ t.call }}</button>
+          <button class="pb pr" onClick="{{ soon }}">{{ t.msg }}</button>
+          <button class="pb pr" onClick="{{ soon }}">{{ t.share }}</button>
+        </div>
+        <button class="rise d2" onClick="{{ goHome }}" style="margin-top: 2px; width: 100%; height: 44px; font-size: 13px; font-weight: 600; color: #A4ABB6; text-align: center">{{ t.restart }}</button>
+      </sc-if>
+    </div>
+    <div class="tabs">
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 15V8a3 3 0 0 1 6 0v8a3 3 0 0 0 6 0V9"></path></svg><span>{{ t.tab1 }}</span></button>
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h11a1 1 0 0 1 1 1v2M4 7v10a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6a2 2 0 0 1-2-1zM16 13.500h.010"></path></svg><span>{{ t.tab2 }}</span></button>
+      <button class="tab pr" onClick="{{ goHome }}" style="color: #fff"><span style="width: 46px; height: 34px; border-radius: 17px; background: #F05A28; color: #14161A; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 18px rgba(240,90,40,.4)"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1v-8z"></path></svg></span><span style="font-weight: 700">{{ t.tab3 }}</span></button>
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7l9 9-7 7-9-9V4zM8.500 8.500h.010"></path></svg><span>{{ t.tab4 }}</span></button>
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0"></path></svg><span>{{ t.tab5 }}</span></button>
+    </div>
+  </div>
+
+  <sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
+    <button class="fade" onClick="{{ closeSheet }}" aria-label="{{ t.close }}" style="position: absolute; inset: 0; background: rgba(4,5,8,.6); z-index: 10"></button>
+    <div class="up" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 32px 32px 0 0; padding: 12px 14px 22px; z-index: 11; background: linear-gradient(180deg,#1A1D22,#0E0F12); color: #fff; box-shadow: 0 -16px 40px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.14)">
+      <div style="width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.22); margin: 0 auto 12px"></div>
+      <div style="height: 58px; border-radius: 29px; display: flex; align-items: center; gap: 10px; padding: 0 18px; background: #fff; color: #14161A; outline: 2px solid #F05A28"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.500-3.500"></path></svg><span style="font-size: 16px; color: #5B616B">{{ t.searchPh }}</span></div>
+      <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{ usuals }}" as="u" hint-placeholder-count="3">
+          <button class="pr" onClick="{{ u.go }}" style="height: 64px; border-radius: 22px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: rgba(255,255,255,.08)"><span style="width: 10px; height: 10px; border-radius: 50%; background: #F05A28; flex: none"></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 700">{{ u.name }}</span><span style="font-size: 12px; color: #A4ABB6">{{ u.sub }}</span></span><span class="num" style="font-size: 14px">{{ u.price }}</span><span style="font-size: 11.5px; color: #A4ABB6">{{ t.cur }}</span></button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div class="fade" role="status" style="position: absolute; top: 62px; left: 50%; transform: translateX(-50%); max-width: 86%; padding: 11px 18px; border-radius: 22px; background: #14161A; color: #fff; font-size: 13px; font-weight: 600; text-align: center; box-shadow: 0 14px 30px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.12); z-index: 12">{{ toast }}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startDark":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: 'home', dark: null, fr: false, cat: 0, dest: 0, sheet: false, menu: false, women: false, ad: 0, adsOff: false, toast: '', pop: -1 };
+  }
+  componentDidMount() { this.startAds(); }
+  componentWillUnmount() { clearInterval(this.adTimer); clearTimeout(this.toastTimer); clearTimeout(this.flowTimer); clearTimeout(this.popTimer); }
+  startAds() {
+    var self = this;
+    clearInterval(this.adTimer);
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.adTimer = setInterval(function () { if (self.state.stage === 'home' && !self.state.sheet) self.setState({ ad: (self.state.ad + 1) % 3 }); }, 4600);
+  }
+  say(text) {
+    var self = this;
+    clearTimeout(this.toastTimer);
+    this.setState({ toast: text });
+    this.toastTimer = setTimeout(function () { self.setState({ toast: '' }); }, 1900);
+  }
+  renderVals() {
+    var self = this, s = this.state;
+    var dark = s.dark === null ? this.props.startDark === true : s.dark;
+    var AR = { city: 'عمّان', initial: 'ض', where: 'إلى أين؟', cur: 'د.أ', back: 'رجوع', edit: 'تعديل', prev: 'السيارة السابقة', next: 'السيارة التالية', cash: 'نقداً', women: 'كابتن سيّدة', note: 'ملاحظة للكابتن', orderPre: 'اطلب ', toPre: 'إلى ', fromHere: 'من موقعك', arrive: 'يصل خلال ', searching: 'نبحث عن أقرب كابتن…', searchHint: 'الكباتن القريبون يرون طلبك الآن', cancel: 'إلغاء الطلب', confirmed: 'تأكّد طلبك', onWay: 'محمود في الطريق إليك', minutes: 'دقائق', capInitial: 'م', capName: 'محمود', capCar: 'مريح · فضّيّ', call: 'اتصال', msg: 'رسالة', share: 'مشاركة', restart: 'إعادة العرض من البداية', tab1: 'رحلاتي', tab2: 'المحفظة', tab3: 'الرئيسيّة', tab4: 'عروضي', tab5: 'حسابي', searchPh: 'ابحث عن وجهتك', close: 'إغلاق', themeAria: 'تبديل الوضع', bellAria: 'الإشعارات', meAria: 'حسابي', board: 'العودة إلى اللوحة ←', adsOff: 'جرّب بلا إعلانات', adsOn: 'أظهر الإعلانات', soon: 'خارج هذه الجولة — النموذج للرئيسيّة والطلب', svcSoon: ' تُفتح بالطريقة نفسها',
+      cn: ['مريح', 'تاكسي المدينة'], ce: ['3 د', '4 د'], cm: ['4 مقاعد · 3 د', '4 مقاعد · 4 د'],
+      pn: ['البيت', 'العمل', 'مكة مول'], ps: ['خلدا · 6.9 كم · 8 د', 'الشميساني · 3.8 كم · 5 د', 'شارع مكة · 9.0 كم · 10 د'], price: [['3.40', '2.95'], ['2.15', '1.85'], ['4.20', '3.65']],
+      sn: ['المطار', 'مجدولة', 'بالساعة', 'طرد', 'أغراضي', 'بين المدن', 'باقاتي', 'نقاط الهدايا'],
+      ads: [['ادعُ واربح', 'شارك رمزك مع من تحبّ', 'رمزك جاهز في حسابك', 'شارك الرمز'], ['باقات الكيلومترات', 'كيلومتراتك مدفوعة سلفاً', 'اختر باقتك واركب متى شئت', 'الباقات'], ['رحلة المطار', 'احجز رحلتك من الآن', 'حدّد الموعد والكابتن يصلك في وقته', 'احجز']] };
+    var FR = { city: 'Alger', initial: 'D', where: 'Où allez-vous ?', cur: 'DA', back: 'Retour', edit: 'Modifier', prev: 'Voiture précédente', next: 'Voiture suivante', cash: 'Espèces', women: 'Conductrice', note: 'Note au chauffeur', orderPre: 'Commander ', toPre: 'Vers ', fromHere: 'Depuis ici', arrive: 'Arrive dans ', searching: 'Recherche d’un chauffeur…', searchHint: 'Les chauffeurs proches voient votre demande', cancel: 'Annuler', confirmed: 'Course confirmée', onWay: 'Mahmoud arrive', minutes: 'minutes', capInitial: 'M', capName: 'Mahmoud', capCar: 'Confort · gris', call: 'Appeler', msg: 'Message', share: 'Partager', restart: 'Recommencer la démo', tab1: 'Courses', tab2: 'Portefeuille', tab3: 'Accueil', tab4: 'Offres', tab5: 'Compte', searchPh: 'Chercher une destination', close: 'Fermer', themeAria: 'Changer le thème', bellAria: 'Notifications', meAria: 'Mon compte', board: '← Retour au tableau', adsOff: 'Essayer sans annonces', adsOn: 'Afficher les annonces', soon: 'Hors de cette étape', svcSoon: ' s’ouvre de la même façon',
+      cn: ['Confort', 'Taxi ville'], ce: ['3 min', '4 min'], cm: ['4 places · 3 min', '4 places · 4 min'],
+      pn: ['Maison', 'Bureau', 'Bab Ezzouar'], ps: ['Hydra · 6,9 km · 8 min', 'Centre · 3,8 km · 5 min', 'Centre commercial · 9,0 km · 10 min'], price: [['520', '460'], ['380', '330'], ['690', '600']],
+      sn: ['Aéroport', 'Programmée', 'À l’heure', 'Colis', 'Coursier', 'Interurbain', 'Forfaits', 'Cadeaux'],
+      ads: [['Parrainage', 'Partagez votre code', 'Il est prêt dans votre compte', 'Partager'], ['Forfaits kilomètres', 'Vos kilomètres payés d’avance', 'Roulez quand vous voulez', 'Forfaits'], ['Aéroport', 'Réservez votre trajet à l’avance', 'Le chauffeur arrive à l’heure', 'Réserver']] };
+    var t = s.fr ? FR : AR;
+    var B = '/_blob/';
+    var SV = ['4f8207d0d118af0b566e0bd165f1868e', 'd2b0f779d1fe42bafcc973d808758aca', 'dcb963581aae7ed566d158728e4fb70b', 'da213333d1a6dac092c0cfdd754519d6', 'ae6135f968fb73234b3f7e27acc1adc2', '80d1db97610c409a4f8ec00b88f32335', 'f4fdc8180a7c0b3ba38e9b99d095a215', '55962c282595879890941e9543879016'];
+    var SC = [
+      { end: [213.4, 184.3], len: 559, d: 'M215 432L213.4 425L207.6 420.4L170.2 398.6L161 391.9L140.9 380.2L138.3 377.7L128.1 357L109.7 315L101.9 294.3L91.3 272.7L85 252.6L76.2 235.7L76.1 232.5L78.9 229.8L100 219.9L102.6 217.9L103.8 215.6L101.4 213.1L97.8 211.9L47.7 199.7L66.6 197.9L236.1 189.8L227.2 185.4L222.3 184.4L213.4 184.3', pick: 'M235.9 337.5L210.4 361.9L177.4 378.6L169 381.5L160.5 383.1L153.9 387.8L170.2 398.6L207.6 420.4L216 427.7L215 432',
+        beads: ['M154.4 428.6L108.3 427.9L105.5 392.3L102.3 377.2L100.3 375L112.8 377L144.3 385.3L166.7 398.1L198.5 419.4L202.7 421.4L210 421.1L208.6 418.2L204.9 416L153.9 387.8L160.5 383.1L177.4 378.6L210.4 361.9L237.4 336.2L238.8 333.8L239.2 324.7L260.3 324.4L236.9 307.2L251.1 306.5L242.3 304L237.2 300.5', 'M191.7 293.1L130.7 284.1L99.8 285.1L99 282.4L96 280.8L90.4 281.6L98.7 294.3L135.2 377.9L144.3 385.3L182.5 407.4L207.3 423.3L213.2 428.5L216.7 437L217.5 445.4L215.4 473.5L212.5 489.6L201.2 594.1', 'M281.4 373.7L283.8 374.9L285.7 379L279.4 384.7L274.5 386.2L222.9 423L214.8 421.4L167.1 395.6L145.6 383.2L138.3 377.7L109.7 315L102.5 297L101.9 290.3L99.4 284.2L100.8 281.3L103.7 280.1L115.4 278.7L275.5 274.6', 'M54 348.1L60.2 377.8L65.1 386L94.8 392.8L105.5 392.3L102.3 377.2L100.3 375L112.8 377L144.3 385.3L166.7 398.1L203.6 423.5L202.5 425.8L196.4 430.2L195.9 433L197.9 435.8L206.6 439.7L221.5 441.3L232.5 440.1L243.1 435.6L244.8 432.8L244.1 429.8L242.1 427.9L242.5 423.4L246.9 418.7L276.2 395.2L282.4 389.7L284.7 385.9L307.6 366.2L332.2 348L348.9 333L381.6 308.2L384.3 307.1L390.2 307.7L389.6 317.1L392.2 324.1L400.4 334.3L409.6 342.3', 'M302.3 265.9L322.9 264.3L318.8 260.4L381.1 258.6L392.6 264.6L397.2 271.8L395.3 273.9L407.8 281.5L406.7 284.3L395.8 292.3L394.7 295L388.1 300.8L294.3 371.6L283.7 372.2L213.4 357.4L210.4 361.9L186.7 362.9L182.7 367.5'] },
+      { end: [218.5, 236.3], len: 369, d: 'M215 432L220.6 411L208.7 383.8L205 380.2L200.6 371.9L195.3 359.9L189.1 340.6L185 334.2L181.1 325.4L169.6 292.4L168 287.2L168.7 284.6L166 277.5L161.8 272.3L157.4 269.8L157.8 267.1L154.1 265.9L138.1 265.1L132.4 262.9L136.3 260.9L170.6 256.2L148.2 251.9L224.7 240.4L215.7 238.8L223.3 236.9L218.5 236.3', pick: 'M88.2 346L103.2 372.3L101.8 384.2L98.7 393.4L96.7 396.5L89.9 400.7L89.6 403.3L91.1 406.3L116.5 410.6L124.2 412.7L191.4 423.8L209.5 428.2L215 432',
+        beads: ['M157.2 442.2L113 452.1L50.4 420.7L25.1 409L14.7 405.7L31.5 404.9L77.5 406L120 412.9L185.4 425.7L192.8 425.1L194.2 423L91.1 406.3L89.6 403.3L89.9 400.7L96.7 396.5L98.7 393.4L101.8 384.2L103.2 372.3L87.4 344.6L70.8 333.8L90.3 330.3L39.8 317.8L52.7 315.2L40 314.1L29.1 311.5', 'M56.1 401.1L77.5 406L191.7 425.5L208.3 429.5L218.9 433.5L236.6 442.5L275.4 465.7L427.5 560.3', 'M184.3 370.4L195.8 374.2L198.8 380.1L197 382.2L208.3 422.8L199.1 423.2L72 403.3L58.8 400.3L12.8 383', 'M40 423.5L50.4 420.7L25.1 409L14.7 405.7L31.5 404.9L77.5 406L120 412.9L192.6 427.2L195.8 428.3L194.8 431.6L196.6 434.4L200.5 436.9L209.3 439.4L230.2 439.2L241.2 435L243.1 432.9L243.5 430.1L239.1 425.8L231.2 423.1L225.1 419.3L221.8 414.6L211.6 389.5L208.7 383.8L205 380.2L195.3 359.9L189.1 340.6L181.1 325.4L171.9 299L178.8 298.5L198.8 310.3L242.1 325.2', 'M36.7 270.9L34.1 270L54 267.2L43.8 263.9L98.6 256.1L121.3 261.3L134.3 267.2L135.9 269.2L157.8 275L161.3 285L164.2 287L167.1 292.8L192.1 366.5L185.8 368.6L167.8 369L99.5 367.3L103.2 372.3L82.1 377.4L85.7 382.3'] },
+      { end: [215.1, 163.8], len: 585, d: 'M215 432L209.6 420.2L175.1 396.9L173.7 394.7L150.4 378.8L148.3 376.2L141.9 355.5L132.4 319.2L126.9 292.9L120.3 271.3L117.5 251.4L111.7 233.5L113.1 230.4L115.4 228.7L143.8 217.7L154.6 217.2L237.3 219.2L307.3 196.5L307.7 193.2L305 190.2L283.3 182.7L256.9 172.1L193.3 164.7L215.1 163.8', pick: 'M252.5 338.1L222.7 361.9L186.9 377.9L169.4 382.1L162 386.6L173.7 394.7L178.2 399.1L209.6 420.2L216.7 427.8L215 432',
+        beads: ['M155.4 427.1L110.1 425.3L113.5 390L113 375L111.3 372.8L123.3 375L152.9 383.9L172.9 397.1L200.7 419.1L204.6 421.2L211.9 421L211 418L162 386.6L169.4 382.1L186.9 377.9L222.7 361.9L254.2 336.7L256 334.3L258 325.3L279.3 325.3L267.9 314.4L258.8 307.7L273.2 307.2L264.8 304.6L260.3 301', 'M216.1 293L157.1 283.2L126.4 283.7L126.1 281L123.4 279.4L118.2 279.8L118.4 283L123.7 292.8L145.2 376.4L152.9 383.9L186.9 406.7L208.9 423.1L213.8 428.5L215.8 437L215.1 445.4L208.1 473.4L202.4 489.4L193.5 523.7L172.9 593', 'M291.8 375.1L294 376.4L295.3 380.5L287.9 386.1L280.4 388.5L224.5 423.2L216.7 421.4L173.7 394.7L150.4 378.8L148.3 376.2L131 313.5L127.1 295.6L127.9 290.6L126.2 282.8L128.1 280L131.1 278.9L142.9 277.6L303.4 275.6', 'M70.7 345.3L71.6 374.8L74 380.8L102.9 390.3L113.5 390L113 375L111.3 372.8L123.3 375L152.9 383.9L172.9 397.1L205.1 423.2L203.6 425.5L196.7 429.7L195.8 432.5L197.3 435.3L208.1 440.2L219.9 441.4L233.8 439.9L242.4 436.3L244.7 433.6L244.5 430.5L242.8 428.6L244 424.1L249.3 419.5L282.9 396.6L290.1 391.2L293 387.5L319.7 368.2L405.5 310.9L408.4 309.9L414.4 310.6L412.1 320.1L413.4 327.2L420.1 337.7L428.1 345.9', 'M332.1 267.2L353.3 265.8L349.8 261.8L413.7 260.7L424.6 267L428 274.3L426 276.1L437.2 284.2L435.5 287.1L422.9 295L413.5 303.6L305.3 373.3L294.4 373.7L226.4 357.4L222.7 361.9L198.9 362.4L194.1 366.9'] }];
+    var BD = [34, 30, 27, 44, 31], BDL = [-4, -17, -9, -25, -14];
+    var FX = ['50%', '80%', '21%'], FY = [262, 238, 232], FP = [34, 26, 30], FDL = ['.75s', '.9s', '.6s'];
+    var set = function (o) { return function () { self.setState(o); }; };
+    var go = function (i) { return function () { self.setState({ dest: i, stage: 'confirm', sheet: false, menu: false }); }; };
+    var toAd = function (i) { return function () { self.setState({ ad: i }); self.startAds(); }; };
+    var home = s.stage === 'home';
+    var S = SC[s.dest], price = t.price[s.dest][s.cat];
+    var sgn = s.fr ? -1 : 1;
+    return {
+      theme: dark ? 'dark' : 'light', dirCls: s.fr ? 'ltr' : 'rtl', dir: s.fr ? 'ltr' : 'rtl', t: t,
+      isHome: home, notHome: !home, isConfirm: s.stage === 'confirm', isSearch: s.stage === 'search', isFound: s.stage === 'found',
+      worldCls: home && s.adsOff ? 'up' : '', bbCls: home && !s.adsOff ? '' : 'off', flagsCls: home ? '' : 'off', homeOnly: home ? '' : 'hide',
+      carCls: home ? '' : 'sm', pnCls: home ? '' : 'tall',
+      s0: s.dest === 0 ? 'on' : '', s1: s.dest === 1 ? 'on' : '', s2: s.dest === 2 ? 'on' : '',
+      menu: s.menu, sheet: s.sheet, women: s.women, womenCls: s.women ? 'on' : '',
+      langLabel: s.fr ? 'عربي' : 'Français', adsLabel: s.adsOff ? t.adsOn : t.adsOff,
+      themeD: dark ? 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600 19 19M19 5l-1.400 1.400M6.400 17.600 5 19' : 'M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z',
+      cats: t.cn.map(function (n, i) { return { name: n, meta: t.cm[i], price: t.price[s.dest][i], cls: s.cat === i ? 'on' : '', on: s.cat === i, pick: set({ cat: i }) }; }),
+      car0: s.cat === 0 ? '' : 'off', car1: s.cat === 1 ? '' : 'off',
+      carTag: t.cn[s.cat] + ' · ' + t.arrive + t.ce[s.cat],
+      flags: t.pn.map(function (n, i) { return { name: n, price: t.price[i][s.cat], go: go(i), style: 'left: ' + FX[i] + '; top: ' + FY[i] + 'px; animation-delay: ' + FDL[i], pole: 'height: ' + FP[i] + 'px' }; }),
+      usuals: t.pn.map(function (n, i) { return { name: n, sub: t.ps[i], price: t.price[i][s.cat], go: go(i) }; }),
+      beads: S.beads.map(function (d, i) { return { style: "offset-path: path('" + d + "'); animation-duration: " + BD[i] + "s; animation-delay: " + BDL[i] + "s" }; }),
+      ad0: { k: t.ads[0][0], t: t.ads[0][1], s: t.ads[0][2], c: t.ads[0][3] }, ad1: { k: t.ads[1][0], t: t.ads[1][1], s: t.ads[1][2], c: t.ads[1][3] }, ad2: { k: t.ads[2][0], t: t.ads[2][1], s: t.ads[2][2], c: t.ads[2][3] },
+      adX: sgn * s.ad * 100 + '%', d0: s.ad === 0 ? 'on' : '', d1: s.ad === 1 ? 'on' : '', d2: s.ad === 2 ? 'on' : '',
+      dotColor: s.ad === 1 ? '#FFFFFF' : '#14161A',
+      toAd0: toAd(0), toAd1: toAd(1), toAd2: toAd(2),
+      routeD: S.d, dashStyle: 'stroke-dasharray: ' + S.len + '; stroke-dashoffset: ' + S.len,
+      pinStyle: 'left: ' + S.end[0] + 'px; top: ' + (S.end[1] + 5) + 'px', destName: t.pn[s.dest],
+      capStyle: "offset-path: path('" + S.pick + "')",
+      svcs: t.sn.map(function (n, i) { return { name: n, img: B + SV[i], cls: s.pop === i ? 'pop' : '', tap: function () { clearTimeout(self.popTimer); self.setState({ pop: i }); self.popTimer = setTimeout(function () { self.setState({ pop: -1 }); }, 520); self.say(n + t.svcSoon); } }; }),
+      destTitle: t.toPre + t.pn[s.dest], destSub: t.fromHere + ' · ' + t.ps[s.dest], price: price,
+      orderLabel: t.orderPre + t.cn[s.cat] + ' · ' + price + ' ' + t.cur,
+      summary: t.cn[s.cat] + ' · ' + t.toPre + t.pn[s.dest] + ' · ' + price + ' ' + t.cur,
+      hasToast: s.toast !== '', toast: s.toast,
+      toggleTheme: set({ dark: !dark }), toggleMenu: set({ menu: !s.menu }), toggleLang: set({ fr: !s.fr, menu: false }), toggleAds: set({ adsOff: !s.adsOff, menu: false }),
+      toggleWomen: set({ women: !s.women }), swapCat: set({ cat: s.cat === 0 ? 1 : 0 }),
+      openSheet: set({ sheet: true, menu: false }), closeSheet: set({ sheet: false }),
+      swStart: function (e) { var p = e.touches ? e.touches[0] : e; self.sx = p.clientX; },
+      swAd: function (e) { var p = e.changedTouches ? e.changedTouches[0] : e; var dx = p.clientX - self.sx; if (Math.abs(dx) < 30) return; var fwd = self.state.fr ? dx < 0 : dx > 0; self.setState({ ad: (self.state.ad + (fwd ? 1 : 2)) % 3 }); self.startAds(); },
+      swCat: function (e) { var p = e.changedTouches ? e.changedTouches[0] : e; var dx = p.clientX - self.sx; if (Math.abs(dx) < 30) return; self.setState({ cat: self.state.cat === 0 ? 1 : 0 }); },
+      order: function () { clearTimeout(self.flowTimer); self.setState({ stage: 'search' }); self.flowTimer = setTimeout(function () { if (self.state.stage === 'search') self.setState({ stage: 'found' }); }, 3600); },
+      goHome: function () { clearTimeout(self.flowTimer); self.setState({ stage: 'home', sheet: false, menu: false }); },
+      soon: function () { self.say(t.soon); }
+    };
+  }
+}
+</script>
+</body>
+</html>

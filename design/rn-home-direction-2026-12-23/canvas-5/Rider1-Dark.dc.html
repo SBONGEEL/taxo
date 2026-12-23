@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>TAXO — الراكب · النموذج الأوّل: تطوير أ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+html,body{margin:0;height:100%;background:#0B0C0F}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+:where(.r1) button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit;-webkit-tap-highlight-color:transparent}
+.r1.light{--bg:#F1F2F5;--sf:#FFFFFF;--sk:#E8EBF0;--tx:#14161A;--mu:#5B616B;--ln:#E2E5EB;--ac:#F05A28;--act:#B8400F;--gl:rgba(255,255,255,.94);--sh:0 16px 34px rgba(20,22,26,.13),0 2px 6px rgba(20,22,26,.06);--sh2:0 6px 16px rgba(20,22,26,.08),0 1px 3px rgba(20,22,26,.05);--h1:#1D2026;--h2:#0C0D10;--case:#FFFFFF}
+.r1.dark{--bg:#090A0C;--sf:#181B21;--sk:#252A33;--tx:#F3F4F6;--mu:#A4ABB6;--ln:#2A2E37;--ac:#FF6A33;--act:#FF8A5C;--gl:rgba(24,27,33,.94);--sh:0 18px 36px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.05);--sh2:0 6px 16px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.05);--h1:#20242B;--h2:#101216;--case:#0E1115}
+.r1 .num{font-family:'Unbounded','Readex Pro',sans-serif;font-weight:600;letter-spacing:-.3px}
+.r1 .pr{transition:transform .16s cubic-bezier(.3,.7,.3,1)}.r1 .pr:active{transform:scale(.95)}
+.r1 .sf{background:var(--sf);box-shadow:var(--sh2)}
+.r1 .glass{background:var(--gl);box-shadow:var(--sh2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.r1 .hib{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:rgba(255,255,255,.1);color:#fff}
+.r1 .hbg{position:absolute;inset:0;border-radius:0 0 34px 34px;overflow:hidden;background:linear-gradient(180deg,var(--h1),var(--h2));box-shadow:0 14px 30px rgba(0,0,0,.28)}
+.r1 .hbg::before{content:'';position:absolute;inset:0;background:url(/_blob/7303c26a1f35c767f9d52afe32007cee) 0 0/456px 377px;opacity:.55;mix-blend-mode:lighten}
+.r1 .hbg::after{content:'';position:absolute;top:8%;bottom:-30%;width:86%;background:radial-gradient(closest-side,rgba(240,90,40,.62),rgba(240,90,40,.18) 55%,rgba(240,90,40,0));transition:opacity .5s}
+.r1.rtl .hbg::after{left:-22%}.r1.ltr .hbg::after{right:-22%}
+.r1 .hbg.calm::after{opacity:.35}
+.r1 .fold{display:grid;grid-template-rows:1fr;transition:grid-template-rows .55s cubic-bezier(.2,.8,.2,1),opacity .35s,margin .55s}
+.r1 .fold>div{min-height:0;overflow:hidden}
+.r1 .fold.off{grid-template-rows:0fr;opacity:0;pointer-events:none;margin-top:0!important;margin-bottom:0!important}
+.r1 .hero{height:138px;display:flex;align-items:center;gap:6px;position:relative}
+.r1 .hcol{width:146px;flex:none;display:flex;flex-direction:column;gap:7px;position:relative;z-index:2}
+.r1 .hl{font-size:11.5px;font-weight:600;color:rgba(255,255,255,.66)}
+.r1 .cp{height:44px;border-radius:15px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:6px;background:rgba(255,255,255,.1);color:#fff;font-size:13px;transition:background .3s,color .3s,box-shadow .3s,transform .16s}
+.r1 .cp b{font-weight:700;white-space:nowrap}.r1 .cp span{font-size:11.5px;opacity:.82;white-space:nowrap}
+.r1 .cp.on{background:#F05A28;color:#14161A;box-shadow:0 10px 22px rgba(240,90,40,.45)}
+.r1 .hcar{flex:1;min-width:0;height:138px;position:relative}
+.r1 .hspot{position:absolute;left:50%;bottom:12px;width:200px;height:26px;margin-left:-100px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.65),transparent)}
+.r1 .hc{position:absolute;left:50%;top:50%;width:226px;height:142px;margin:-71px 0 0 -113px;object-fit:contain;transition:opacity .45s,transform .65s cubic-bezier(.2,.8,.2,1);animation:r1in .9s cubic-bezier(.2,.8,.2,1) both}
+.r1.rtl .hc{transform:scaleX(-1)}
+.r1.rtl .hc.off{opacity:0;transform:scaleX(-1) translateX(70px) scale(.86)}
+.r1.ltr .hc.off{opacity:0;transform:translateX(70px) scale(.86)}
+@keyframes r1in{from{opacity:0;margin-left:-240px}}
+.r1.ltr .hc{animation-name:r1inl}@keyframes r1inl{from{opacity:0;margin-left:20px}}
+.r1 .wbar{position:relative;z-index:3;margin:4px 14px -30px;height:60px;border-radius:30px;background:var(--sf);color:var(--tx);box-shadow:var(--sh);display:flex;align-items:center;gap:10px;padding:0 6px;padding-inline-start:18px;width:calc(100% - 28px);box-sizing:border-box}
+.r1 .go{width:48px;height:48px;border-radius:50%;background:#F05A28;color:#14161A;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 8px 18px rgba(240,90,40,.45)}
+.r1 .sc{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:42px 14px 10px}.r1 .sc::-webkit-scrollbar{display:none}
+.r1 .rail{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:2px 14px 6px;scroll-snap-type:x proximity}.r1 .rail::-webkit-scrollbar{display:none}.r1 .rail>*{scroll-snap-align:start;flex:none}
+.r1 .uc{height:46px;border-radius:23px;padding:0 6px;padding-inline-end:14px;display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;white-space:nowrap}
+.r1 .uc i{width:34px;height:34px;border-radius:50%;background:#14161A;color:#F05A28;display:flex;align-items:center;justify-content:center;flex:none}
+.r1 .uc em{font-style:normal;color:var(--act);font-size:12.5px}
+.r1 .bb{height:148px;border-radius:28px;overflow:hidden;position:relative;box-shadow:var(--sh);touch-action:pan-y}
+.r1 .track{display:flex;height:100%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.r1 .slide{flex:0 0 100%;min-width:0;position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;padding:14px 18px 20px;box-sizing:border-box}
+.r1 .slide .tx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;position:relative;z-index:2}
+.r1 .kk{height:22px;padding:0 10px;border-radius:11px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;white-space:nowrap}
+.r1 .slide b{font-size:16.5px;font-weight:700;line-height:1.4;text-wrap:balance}
+.r1 .slide .ss{font-size:12px;line-height:1.45;opacity:.86}
+.r1 .art{width:112px;height:112px;flex:none;position:relative;display:flex;align-items:center;justify-content:center;z-index:1}
+.r1 .cta{position:absolute;bottom:12px;inset-inline-end:14px;height:30px;padding:0 13px;border-radius:15px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;z-index:3;white-space:nowrap}
+.r1 .a0{background:linear-gradient(135deg,#FF8246,#F05A28 52%,#DA4718);color:#14161A}
+.r1 .a0 .kk,.r1 .a0 .cta{background:#14161A;color:#fff}
+.r1 .a0 .ring{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;border-radius:50%;border:2px solid rgba(20,22,26,.3);animation:r1ring 2.8s ease-out infinite}
+.r1 .a0 .ring.b{animation-delay:1.4s}
+@keyframes r1ring{from{transform:scale(.6);opacity:.9}to{transform:scale(2.3);opacity:0}}
+.r1 .a1{background:#14161A;color:#fff}
+.r1 .a1::before{content:'';position:absolute;top:-30%;bottom:-30%;inset-inline-end:-20%;width:75%;background:radial-gradient(closest-side,rgba(240,90,40,.6),rgba(240,90,40,0))}
+.r1 .a1 .kk,.r1 .a1 .cta{background:#F05A28;color:#14161A}
+.r1 .a1 .art{width:150px;margin-inline-end:-22px}
+.r1 .a1 .acar{width:170px;height:106px;object-fit:contain;animation:r1drive 5s ease-in-out infinite alternate}
+.r1.rtl .a1 .acar{transform:scaleX(-1)}
+@keyframes r1drive{from{margin-inline-start:-12px}to{margin-inline-start:12px}}
+.r1 .a1 .tk{position:absolute;top:0;inset-inline-start:4px;width:54px;height:54px}
+.r1 .a2{background:linear-gradient(120deg,var(--sf) 46%,rgba(240,90,40,.3));color:var(--tx)}
+.r1 .a2 .kk{background:var(--sk)}.r1 .a2 .cta{background:var(--tx);color:var(--bg)}
+.r1 .a2 .plane{width:104px;height:104px;animation:r1fly 5.5s ease-in-out infinite alternate}
+@keyframes r1fly{from{transform:translate(-10px,10px) rotate(-3deg)}to{transform:translate(10px,-10px) rotate(4deg)}}
+.r1 .flt{animation:r1flt 3.6s ease-in-out infinite alternate}@keyframes r1flt{from{transform:translateY(4px) rotate(-3deg)}to{transform:translateY(-5px) rotate(3deg)}}
+.r1 .dots{position:absolute;bottom:9px;inset-inline-start:18px;display:flex;gap:5px;z-index:4}
+.r1 .dot{width:22px;height:20px;display:flex;align-items:center}
+.r1 .dot i{display:block;width:100%;height:4px;border-radius:2px;background:rgba(128,128,128,.45);overflow:hidden;position:relative}
+.r1 .dot.on i::after{content:'';position:absolute;inset:0;border-radius:2px;background:currentColor;animation:r1bar 4.6s linear both;transform-origin:var(--o)}
+.r1.rtl{--o:right}.r1.ltr{--o:left}
+@keyframes r1bar{from{transform:scaleX(0)}}
+.r1 .mc{height:164px;border-radius:28px;overflow:hidden;position:relative;box-shadow:var(--sh);background:var(--sk);transition:height .65s cubic-bezier(.2,.8,.2,1);display:block;width:100%}
+.r1 .mc.big{height:298px}
+.r1 .ml{position:absolute;left:50%;top:50%;width:430px;height:600px;margin:-300px 0 0 -215px;background-size:430px 600px;transition:opacity .55s,transform .85s cubic-bezier(.2,.8,.2,1)}
+.r1.light .ml.cd{background-image:url(/_blob/dd957ca91eb632ff5b49bb924114cf5a)}.r1.dark .ml.cd{background-image:url(/_blob/1ccca6532497f5194e0316bce7ab24a3)}
+.r1.light .ml.k0{background-image:url(/_blob/f91580f85cd938889999aecb94cd782f)}.r1.dark .ml.k0{background-image:url(/_blob/025ae4dd122388229191d3d0db1b6328)}
+.r1.light .ml.k1{background-image:url(/_blob/806879d64c841412ae4a73bfca49ddfb)}.r1.dark .ml.k1{background-image:url(/_blob/d1992677fa2af9d27ca125ad554dfafe)}
+.r1.light .ml.k2{background-image:url(/_blob/444639d0c0fb879ab0af3deb1ada2def)}.r1.dark .ml.k2{background-image:url(/_blob/edbd9f367196f34cbfb43bdb7e2e8df9)}
+.r1 .mc.big .ml.cd{opacity:0;transform:scale(.5)}
+.r1 .mc.sm .ml.rt{opacity:0;transform:scale(1.7)}
+.r1 .mv{position:absolute;left:0;top:0;width:17px;height:auto;offset-rotate:auto 90deg;animation:r1mv linear infinite;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+@keyframes r1mv{0%{offset-distance:0%;opacity:0}3%{opacity:1}97%{opacity:1}100%{offset-distance:100%;opacity:0}}
+.r1 .me{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#F05A28;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.r1 .me::after,.r1 .me.rad::before{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid #F05A28;opacity:0;animation:r1ping 2.4s ease-out infinite}
+.r1 .me.rad::before{animation-delay:1.2s}.r1 .me.rad::after,.r1 .me.rad::before{animation-duration:1.8s}
+@keyframes r1ping{from{transform:scale(1);opacity:.8}to{transform:scale(5.5);opacity:0}}
+.r1 .rl{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.r1 .rl.dr{animation:r1draw 1.5s .35s cubic-bezier(.4,0,.2,1) both}@keyframes r1draw{to{stroke-dashoffset:0}}
+.r1 .pinb{position:absolute;direction:ltr;transform:translate(-16px,-100%);display:flex;flex-direction:column;align-items:flex-start;animation:r1drop .5s 1.5s cubic-bezier(.2,1.4,.4,1) both}
+.r1 .pinb .lb{height:30px;padding:0 12px;border-radius:15px 15px 15px 4px;background:#14161A;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;white-space:nowrap;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.r1 .pinb i{width:3px;height:12px;background:#14161A;margin-left:14.500px}
+.r1 .pinb::after{content:'';width:10px;height:10px;border-radius:50%;background:#F05A28;border:2px solid #fff;margin-top:-2px;margin-left:9px}
+@keyframes r1drop{from{opacity:0;transform:translate(-16px,-150%)}}
+.r1 .cap{position:absolute;left:0;top:0;width:21px;height:auto;offset-rotate:auto 90deg;animation:r1cap 12s linear both;filter:drop-shadow(0 3px 5px rgba(0,0,0,.4))}
+@keyframes r1cap{from{offset-distance:0%}to{offset-distance:92%}}
+.r1 .mchip{position:absolute;bottom:10px;inset-inline-start:10px;height:32px;padding:0 12px;border-radius:16px;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;transition:opacity .3s}
+.r1 .mexp{position:absolute;bottom:10px;inset-inline-end:10px;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:opacity .3s}
+.r1 .mc.big .mchip,.r1 .mc.big .mexp{opacity:0}
+.r1 .sv{width:74px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;font-weight:600;line-height:1.25;text-align:center}
+.r1 .sv i{width:60px;height:60px;border-radius:21px;background:var(--sf);box-shadow:var(--sh2);display:flex;align-items:center;justify-content:center}
+.r1 .sv.pop i{animation:r1pop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes r1pop{40%{transform:scale(1.18) rotate(-4deg)}}
+.r1 .sv.more i{background:#14161A;color:#F05A28}
+.r1 .ccar{position:relative;height:104px}
+.r1 .ccar .hc{width:176px;height:110px;margin:-55px 0 0 -88px;animation:none}
+.r1 .ccar .hspot{bottom:2px;width:170px;margin-left:-85px;background:radial-gradient(closest-side,rgba(0,0,0,.28),transparent)}
+.r1 .cc{flex:1;min-width:0;height:58px;border-radius:19px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:6px;outline:2px solid transparent;transition:outline-color .25s,background .25s}
+.r1 .cc.on{outline-color:var(--ac);background:var(--sf);box-shadow:var(--sh2)}
+.r1 .chip{height:44px;padding:0 14px;border-radius:22px;background:var(--sf);box-shadow:var(--sh2);display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;white-space:nowrap;outline:2px solid transparent}
+.r1 .chip.on{outline-color:var(--tx)}
+.r1 .cta2{width:100%;height:60px;border-radius:22px;background:#F05A28;color:#14161A;font-size:17.5px;font-weight:700;text-align:center;box-shadow:0 14px 28px rgba(240,90,40,.38);position:relative;overflow:hidden}
+.r1 .cta2::after{content:'';position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:r1shine 3.2s ease-in-out infinite}
+@keyframes r1shine{0%,55%{left:-80px}100%{left:110%}}
+.r1 .tab{flex:1;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--mu);min-width:0;position:relative}
+.r1 .rise{animation:r1rise .55s cubic-bezier(.2,.8,.2,1) both}@keyframes r1rise{from{opacity:0;transform:translateY(18px)}}
+.r1 .d1{animation-delay:.08s}.r1 .d2{animation-delay:.16s}.r1 .d3{animation-delay:.24s}.r1 .d4{animation-delay:.32s}
+.r1 .up{animation:r1up .38s cubic-bezier(.2,.8,.2,1) both}@keyframes r1up{from{transform:translateY(100%)}}
+.r1 .fade{animation:r1fade .28s both}@keyframes r1fade{from{opacity:0}}
+.r1 .prog i{display:block;width:40%;height:100%;border-radius:3px;background:var(--ac);animation:r1prog 1.3s ease-in-out infinite alternate}@keyframes r1prog{from{margin-inline-start:0}to{margin-inline-start:60%}}
+.r1.ltr .flip{transform:scaleX(-1)}.r1 .flipx{transform:scaleX(-1)}
+@media (prefers-reduced-motion:reduce){.r1 *,.r1 *::before,.r1 *::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.r1 .mv{display:none}}
+</style>
+</helmet>
+<div class="r1 {{ theme }} {{ dirCls }}" dir="{{ dir }}" style="width: 100%; max-width: 430px; margin: 0 auto; height: var(--h, 100vh); min-height: 640px; position: relative; overflow: hidden; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); font-family: 'Readex Pro', sans-serif">
+
+  <div style="position: relative; flex: none; z-index: 4">
+    <div class="hbg {{ calmCls }}"></div>
+    <div style="position: relative; padding: 10px 14px 0; display: flex; align-items: center; gap: 8px">
+      <div style="height: 44px; padding-inline-end: 6px; color: #fff; display: flex; align-items: center; gap: 1px; font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 19px; letter-spacing: .5px" dir="ltr" aria-label="TAXO">TA<svg viewBox="0 0 20 18" width="21" height="19" aria-hidden="true"><rect x="7.600" y="-1.500" width="4.800" height="21" rx="2.400" transform="rotate(40 10 9)" fill="#fff"></rect><rect x="7.600" y="-1.500" width="4.800" height="21" rx="2.400" transform="rotate(-40 10 9)" fill="#F05A28"></rect></svg>O</div>
+      <button class="pr" style="height: 36px; padding: 0 11px; border-radius: 18px; background: rgba(255,255,255,.1); color: #fff; display: flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#F05A28" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.200 7-11a7 7 0 1 0-14 0c0 4.800 7 11 7 11zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"></path></svg>{{ t.city }}</button>
+      <span style="flex: 1"></span>
+      <button class="hib pr" onClick="{{ toggleTheme }}" aria-label="{{ t.themeAria }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ themeD }}"></path></svg></button>
+      <button class="hib pr" onClick="{{ soon }}" aria-label="{{ t.bellAria }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.500 2h-15L6 16zM10 20a2 2 0 0 0 4 0"></path></svg></button>
+      <button class="hib pr" onClick="{{ toggleMenu }}" aria-label="{{ t.meAria }}" style="background: #F05A28; color: #14161A; font-weight: 700; font-size: 16px">{{ t.initial }}</button>
+    </div>
+
+    <div class="fold {{ homeFold }}" style="position: relative; padding: 0 14px"><div>
+      <div class="hero">
+        <div class="hcol">
+          <span class="hl">{{ t.pick }}</span>
+          <sc-for list="{{ cats }}" as="c" hint-placeholder-count="2">
+            <button class="cp pr {{ c.cls }}" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}"><b>{{ c.name }}</b><span>{{ c.eta }}</span></button>
+          </sc-for>
+        </div>
+        <div class="hcar" onTouchStart="{{ swStart }}" onTouchEnd="{{ swCat }}">
+          <div class="hspot"></div>
+          <img class="hc {{ car0 }}" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt="" draggable="false">
+          <img class="hc {{ car1 }}" src="/_blob/f8c4d67085e180fe8d4abb0035ac9899" alt="" draggable="false">
+        </div>
+      </div>
+    </div></div>
+
+    <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+      <button class="wbar pr" onClick="{{ openSheet }}">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.500-3.500"></path></svg>
+        <span style="flex: 1; font-size: 20px; font-weight: 700">{{ t.where }}</span>
+        <span class="go"><svg class="flip" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg></span>
+      </button>
+    </sc-if>
+    <sc-if value="{{ notHome }}" hint-placeholder-val="{{ false }}">
+      <div class="wbar fade" style="margin-top: 8px; padding-inline-start: 6px">
+        <button class="pr" onClick="{{ goHome }}" aria-label="{{ t.back }}" style="width: 48px; height: 48px; border-radius: 50%; background: var(--sk); display: flex; align-items: center; justify-content: center; flex: none"><svg class="flip" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 16.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ destTitle }}</span><span style="font-size: 12px; color: var(--mu); white-space: nowrap">{{ destSub }}</span></span>
+        <sc-if value="{{ isConfirm }}" hint-placeholder-val="{{ false }}"><button class="pr" onClick="{{ openSheet }}" style="height: 40px; padding: 0 14px; border-radius: 20px; background: var(--sk); font-size: 13px; font-weight: 600; margin-inline-end: 4px">{{ t.edit }}</button></sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+      <div class="sf fade" style="position: absolute; top: 60px; inset-inline-end: 14px; border-radius: 18px; padding: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 8; box-shadow: var(--sh); color: var(--tx)">
+        <button class="pr" onClick="{{ toggleLang }}" style="height: 46px; padding: 0 16px; border-radius: 12px; background: var(--sk); font-size: 14px; font-weight: 600">{{ langLabel }}</button>
+        <button class="pr" onClick="{{ toggleAds }}" style="height: 46px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 600">{{ adsLabel }}</button>
+        <a href="Main.dc.html" style="height: 46px; padding: 0 16px; border-radius: 12px; display: flex; align-items: center; font-size: 14px; font-weight: 600">{{ t.board }}</a>
+      </div>
+    </sc-if>
+  </div>
+
+  <div class="sc">
+    <div class="fold {{ homeFold }}"><div>
+      <div class="rail rise">
+        <sc-for list="{{ usuals }}" as="u" hint-placeholder-count="3">
+          <button class="uc sf pr" onClick="{{ u.go }}"><i><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ u.icon }}"></path></svg></i><span>{{ u.name }}</span><em class="num">{{ u.price }}</em></button>
+        </sc-for>
+      </div>
+    </div></div>
+
+    <div class="fold {{ adFold }}" style="margin-top: 8px"><div style="padding: 0 14px 22px; margin: 0 -14px -14px">
+      <div class="bb rise d1" onTouchStart="{{ swStart }}" onTouchEnd="{{ swAd }}" onMouseDown="{{ swStart }}" onMouseUp="{{ swAd }}">
+        <div class="track" style="transform: translateX({{ adX }})">
+          <div class="slide a0">
+            <div class="tx"><span class="kk">{{ ad0.k }}</span><b>{{ ad0.t }}</b><span class="ss">{{ ad0.s }}</span></div>
+            <div class="art"><span class="ring"></span><span class="ring b"></span><img class="flt" src="/_blob/85c74caacd08a01aeb8bdca58ac566b8" alt="" width="104" height="104" draggable="false"></div>
+            <span class="cta">{{ ad0.c }}</span>
+          </div>
+          <div class="slide a1">
+            <div class="tx"><span class="kk">{{ ad1.k }}</span><b>{{ ad1.t }}</b><span class="ss">{{ ad1.s }}</span></div>
+            <div class="art"><img class="acar" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt="" draggable="false"><img class="tk flt" src="/_blob/f4fdc8180a7c0b3ba38e9b99d095a215" alt="" draggable="false"></div>
+            <span class="cta">{{ ad1.c }}</span>
+          </div>
+          <div class="slide a2">
+            <div class="tx"><span class="kk">{{ ad2.k }}</span><b>{{ ad2.t }}</b><span class="ss">{{ ad2.s }}</span></div>
+            <div class="art"><img class="plane" src="/_blob/4f8207d0d118af0b566e0bd165f1868e" alt="" draggable="false"></div>
+            <span class="cta">{{ ad2.c }}</span>
+          </div>
+        </div>
+        <div class="dots" style="color: {{ dotColor }}">
+          <button class="dot {{ d0 }}" onClick="{{ toAd0 }}" aria-label="1"><i></i></button>
+          <button class="dot {{ d1 }}" onClick="{{ toAd1 }}" aria-label="2"><i></i></button>
+          <button class="dot {{ d2 }}" onClick="{{ toAd2 }}" aria-label="3"><i></i></button>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="mc rise d2 {{ mcCls }}" style="margin-top: 10px">
+      <div class="ml cd">
+        <sc-for list="{{ movers }}" as="m" hint-placeholder-count="4"><img class="mv" src="{{ m.img }}" alt="" style="{{ m.style }}"></sc-for>
+        <div class="me" style="left: 215px; top: 300px"></div>
+      </div>
+      <div class="ml rt {{ kCls }}">
+        <svg viewBox="0 0 430 600" width="430" height="600" style="position: absolute; inset: 0" aria-hidden="true">
+          <sc-if value="{{ notHome }}" hint-placeholder-val="{{ false }}">
+            <path class="rl dr" d="{{ routeD }}" stroke="var(--case)" stroke-width="10" style="{{ dashStyle }}"></path>
+            <path class="rl dr" d="{{ routeD }}" stroke="#F05A28" stroke-width="5.500" style="{{ dashStyle }}"></path>
+          </sc-if>
+        </svg>
+        <sc-if value="{{ notHome }}" hint-placeholder-val="{{ false }}">
+          <div class="pinb" style="{{ pinBStyle }}"><span class="lb">{{ destName }}</span><i></i></div>
+          <div class="me {{ radCls }}" style="{{ pinAStyle }}"></div>
+        </sc-if>
+        <sc-if value="{{ isFound }}" hint-placeholder-val="{{ false }}"><img class="cap" src="/_blob/fc1ce137a23f1ec120d4cfed60dcd078" alt="" style="{{ capStyle }}"></sc-if>
+      </div>
+      <div class="mchip glass"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1E9E63"></span><span>{{ t.near }}</span></div>
+      <button class="mexp glass pr" onClick="{{ openSheet }}" aria-label="{{ t.where }}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"></path></svg></button>
+    </div>
+
+    <div class="fold {{ homeFold }}" style="margin-top: 12px"><div>
+      <div class="{{ svcWrap }} rise d3" style="{{ svcStyle }}">
+        <sc-for list="{{ svcs }}" as="s" hint-placeholder-count="5">
+          <button class="sv pr {{ s.cls }}" onClick="{{ s.tap }}"><i><img src="{{ s.img }}" alt="" width="46" height="46"></i><span>{{ s.name }}</span></button>
+        </sc-for>
+        <button class="sv more pr" onClick="{{ toggleAll }}"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ allD }}"></path></svg></i><span>{{ allLabel }}</span></button>
+      </div>
+    </div></div>
+
+    <sc-if value="{{ isConfirm }}" hint-placeholder-val="{{ false }}">
+      <div class="ccar rise" style="margin-top: 6px" onTouchStart="{{ swStart }}" onTouchEnd="{{ swCat }}">
+        <div class="hspot"></div>
+        <img class="hc {{ car0 }}" src="/_blob/b8850e21d1a474429ddab7db6478b744" alt="" draggable="false">
+        <img class="hc {{ car1 }}" src="/_blob/f8c4d67085e180fe8d4abb0035ac9899" alt="" draggable="false">
+      </div>
+      <div class="rise d1" style="display: flex; gap: 8px">
+        <sc-for list="{{ cats }}" as="c" hint-placeholder-count="2">
+          <button class="cc pr {{ c.cls }}" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}"><span style="min-width: 0; display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 700; white-space: nowrap">{{ c.name }}</span><span style="font-size: 11.5px; color: var(--mu); white-space: nowrap">{{ c.meta }}</span></span><span style="display: flex; align-items: baseline; gap: 3px; white-space: nowrap"><span class="num" style="font-size: 17px">{{ c.price }}</span><span style="font-size: 10.5px; color: var(--mu)">{{ t.cur }}</span></span></button>
+        </sc-for>
+      </div>
+      <div class="rail rise d2" style="margin-top: 8px">
+        <button class="chip pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v10H3V7zM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"></path></svg>{{ t.cash }}</button>
+        <button class="chip pr {{ womenCls }}" onClick="{{ toggleWomen }}" aria-pressed="{{ women }}">{{ t.women }}</button>
+        <button class="chip pr" onClick="{{ soon }}">{{ t.note }}</button>
+      </div>
+      <button class="cta2 pr rise d3" onClick="{{ order }}" style="margin-top: 6px">{{ orderLabel }}</button>
+    </sc-if>
+
+    <sc-if value="{{ isSearch }}" hint-placeholder-val="{{ false }}">
+      <div class="rise" style="display: flex; flex-direction: column; align-items: center; text-align: center; padding: 10px 0 4px">
+        <img class="{{ flipCls }}" src="{{ selImg }}" alt="" style="width: 200px; height: 124px; object-fit: contain">
+        <h2 style="margin: 4px 0 2px; font-size: 20px; font-weight: 700">{{ t.searching }}</h2>
+        <p style="margin: 0; font-size: 13px; color: var(--mu)">{{ summary }}</p>
+        <div class="prog" style="width: 180px; height: 6px; border-radius: 3px; background: var(--sk); margin: 16px 0; overflow: hidden"><i></i></div>
+        <button class="pr" onClick="{{ goHome }}" style="width: 100%; height: 56px; border-radius: 20px; background: var(--sk); font-size: 15.5px; font-weight: 700; text-align: center">{{ t.cancel }}</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isFound }}" hint-placeholder-val="{{ false }}">
+      <div class="rise" style="display: flex; align-items: center; gap: 12px; margin-top: 12px">
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 700; color: var(--act)">{{ t.confirmed }}</span><span style="font-size: 21px; font-weight: 700; line-height: 1.3">{{ t.onWay }}</span></div>
+        <div style="display: flex; flex-direction: column; align-items: center; padding: 8px 14px; border-radius: 18px; background: #F05A28; color: #14161A; box-shadow: 0 10px 22px rgba(240,90,40,.35)"><span class="num" style="font-size: 24px; line-height: 1.1">3</span><span style="font-size: 11px; font-weight: 700">{{ t.minutes }}</span></div>
+      </div>
+      <div class="sf rise d1" style="margin-top: 12px; border-radius: 24px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; box-shadow: var(--sh)">
+        <span style="width: 48px; height: 48px; border-radius: 50%; background: #14161A; color: #F05A28; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; flex: none">{{ t.capInitial }}</span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15.5px; font-weight: 700">{{ t.capName }} <span style="font-size: 12.5px; font-weight: 600; color: var(--mu)">★ 4.9</span></span><span style="font-size: 12px; color: var(--mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ t.capCar }}</span><span class="num" dir="ltr" style="font-size: 11px; align-self: flex-start; margin-top: 3px; padding: 3px 8px; border-radius: 7px; background: var(--sk)">24-71356</span></span>
+        <img class="{{ flipCls }}" src="{{ selImg }}" alt="" style="width: 112px; height: 70px; object-fit: contain; flex: none">
+      </div>
+      <div class="rise d2" style="display: flex; gap: 8px; margin-top: 10px">
+        <button class="pr" onClick="{{ soon }}" style="flex: 1; height: 56px; border-radius: 20px; background: var(--tx); color: var(--bg); font-size: 15px; font-weight: 700; text-align: center">{{ t.call }}</button>
+        <button class="pr sf" onClick="{{ soon }}" style="flex: 1; height: 56px; border-radius: 20px; font-size: 15px; font-weight: 700; text-align: center">{{ t.msg }}</button>
+        <button class="pr sf" onClick="{{ soon }}" style="flex: 1; height: 56px; border-radius: 20px; font-size: 15px; font-weight: 700; text-align: center">{{ t.share }}</button>
+      </div>
+      <button class="rise d3" onClick="{{ goHome }}" style="margin-top: 6px; width: 100%; height: 44px; font-size: 13px; font-weight: 600; color: var(--mu); text-align: center">{{ t.restart }}</button>
+    </sc-if>
+  </div>
+
+  <div style="flex: none; padding: 4px 14px 12px">
+    <div class="glass" style="height: 66px; border-radius: 33px; display: flex; align-items: center; padding: 0 6px; box-shadow: var(--sh)">
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 15V8a3 3 0 0 1 6 0v8a3 3 0 0 0 6 0V9"></path></svg><span>{{ t.tab1 }}</span></button>
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h11a1 1 0 0 1 1 1v2M4 7v10a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6a2 2 0 0 1-2-1zM16 13.500h.010"></path></svg><span>{{ t.tab2 }}</span></button>
+      <button class="tab pr" onClick="{{ goHome }}" style="color: var(--tx); justify-content: flex-end; padding-bottom: 7px; box-sizing: border-box"><span style="position: absolute; top: -20px; width: 54px; height: 54px; border-radius: 50%; background: #F05A28; color: #14161A; display: flex; align-items: center; justify-content: center; border: 4px solid var(--bg); box-shadow: 0 8px 18px rgba(240,90,40,.4)"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1v-8z"></path></svg></span><span style="font-weight: 700">{{ t.tab3 }}</span></button>
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7l9 9-7 7-9-9V4zM8.500 8.500h.010"></path></svg><span>{{ t.tab4 }}</span></button>
+      <button class="tab pr" onClick="{{ soon }}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0"></path></svg><span>{{ t.tab5 }}</span></button>
+    </div>
+  </div>
+
+  <sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
+    <button class="fade" onClick="{{ closeSheet }}" aria-label="{{ t.close }}" style="position: absolute; inset: 0; background: rgba(8,10,14,.55); z-index: 10"></button>
+    <div class="up" style="position: absolute; left: 0; right: 0; bottom: 0; border-radius: 30px 30px 0 0; padding: 12px 14px 22px; z-index: 11; background: var(--bg); box-shadow: 0 -16px 40px rgba(0,0,0,.3)">
+      <div style="width: 40px; height: 5px; border-radius: 3px; background: var(--ln); margin: 0 auto 12px"></div>
+      <div class="sf" style="height: 58px; border-radius: 29px; display: flex; align-items: center; gap: 10px; padding: 0 18px; outline: 2px solid var(--ac)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.500-3.500"></path></svg><span style="font-size: 16px; color: var(--mu)">{{ t.searchPh }}</span></div>
+      <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{ usuals }}" as="u" hint-placeholder-count="3">
+          <button class="sf pr" onClick="{{ u.go }}" style="height: 64px; border-radius: 22px; display: flex; align-items: center; gap: 12px; padding: 0 12px; padding-inline-end: 16px"><span style="width: 40px; height: 40px; border-radius: 50%; background: #14161A; color: #F05A28; display: flex; align-items: center; justify-content: center; flex: none"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ u.icon }}"></path></svg></span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 700">{{ u.name }}</span><span style="font-size: 12px; color: var(--mu)">{{ u.sub }}</span></span><span class="num" style="font-size: 14px">{{ u.price }}</span><span style="font-size: 11.5px; color: var(--mu)">{{ t.cur }}</span></button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div class="fade" role="status" style="position: absolute; top: 64px; left: 50%; transform: translateX(-50%); max-width: 86%; padding: 11px 18px; border-radius: 22px; background: var(--tx); color: var(--bg); font-size: 13px; font-weight: 600; text-align: center; box-shadow: var(--sh); z-index: 12">{{ toast }}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startDark":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: 'home', dark: null, fr: false, cat: 0, dest: 0, all: false, sheet: false, menu: false, women: false, ad: 0, adsOff: false, toast: '', pop: -1 };
+  }
+  componentDidMount() { this.startAds(); }
+  componentWillUnmount() { clearInterval(this.adTimer); clearTimeout(this.toastTimer); clearTimeout(this.flowTimer); clearTimeout(this.popTimer); }
+  startAds() {
+    var self = this;
+    clearInterval(this.adTimer);
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.adTimer = setInterval(function () { if (self.state.stage === 'home' && !self.state.sheet) self.setState({ ad: (self.state.ad + 1) % 3 }); }, 4600);
+  }
+  say(text) {
+    var self = this;
+    clearTimeout(this.toastTimer);
+    this.setState({ toast: text });
+    this.toastTimer = setTimeout(function () { self.setState({ toast: '' }); }, 1900);
+  }
+  renderVals() {
+    var self = this, s = this.state;
+    var dark = s.dark === null ? this.props.startDark === true : s.dark;
+    var AR = { city: 'عمّان', initial: 'ض', near: '5 كباتن حولك', where: 'إلى أين؟', pick: 'اختر سيارتك', all: 'الكلّ', less: 'أقلّ', cur: 'د.أ', back: 'رجوع', edit: 'تعديل', cash: 'نقداً', women: 'كابتن سيّدة', note: 'ملاحظة للكابتن', orderPre: 'اطلب ', toPre: 'إلى ', fromHere: 'من موقعك', searching: 'نبحث عن أقرب كابتن…', cancel: 'إلغاء الطلب', confirmed: 'تأكّد طلبك', onWay: 'محمود في الطريق إليك', minutes: 'دقائق', capInitial: 'م', capName: 'محمود', capCar: 'مريح · فضّيّ', call: 'اتصال', msg: 'رسالة', share: 'مشاركة', restart: 'إعادة العرض من البداية', tab1: 'رحلاتي', tab2: 'المحفظة', tab3: 'الرئيسيّة', tab4: 'عروضي', tab5: 'حسابي', searchPh: 'ابحث عن وجهتك', close: 'إغلاق', themeAria: 'تبديل الوضع', bellAria: 'الإشعارات', meAria: 'حسابي', board: 'العودة إلى اللوحة ←', adsOff: 'جرّب بلا إعلانات', adsOn: 'أظهر الإعلانات', soon: 'خارج هذه الجولة — النموذج للرئيسيّة والطلب', svcSoon: ' تُفتح بالطريقة نفسها',
+      cn: ['مريح', 'تاكسي المدينة'], ce: ['3 د', '4 د'], cm: ['4 مقاعد · 3 د', '4 مقاعد · 4 د'],
+      pn: ['البيت', 'العمل', 'مكة مول'], ps: ['خلدا · 6.9 كم · 8 د', 'الشميساني · 3.8 كم · 5 د', 'شارع مكة · 9.0 كم · 10 د'], price: [['3.40', '2.95'], ['2.15', '1.85'], ['4.20', '3.65']],
+      sn: ['المطار', 'مجدولة', 'بالساعة', 'طرد', 'أغراضي', 'بين المدن', 'باقاتي', 'نقاط الهدايا'],
+      ads: [['ادعُ واربح', 'شارك رمزك مع من تحبّ', 'رمزك جاهز في حسابك', 'شارك الرمز'], ['باقات الكيلومترات', 'كيلومتراتك مدفوعة سلفاً', 'اختر باقتك واركب متى شئت', 'الباقات'], ['رحلة المطار', 'احجز رحلتك من الآن', 'حدّد الموعد والكابتن يصلك في وقته', 'احجز']] };
+    var FR = { city: 'Alger', initial: 'D', near: '5 chauffeurs autour', where: 'Où allez-vous ?', pick: 'Votre voiture', all: 'Tout', less: 'Moins', cur: 'DA', back: 'Retour', edit: 'Modifier', cash: 'Espèces', women: 'Conductrice', note: 'Note au chauffeur', orderPre: 'Commander ', toPre: 'Vers ', fromHere: 'Depuis ici', searching: 'Recherche d’un chauffeur…', cancel: 'Annuler', confirmed: 'Course confirmée', onWay: 'Mahmoud arrive', minutes: 'minutes', capInitial: 'M', capName: 'Mahmoud', capCar: 'Confort · gris', call: 'Appeler', msg: 'Message', share: 'Partager', restart: 'Recommencer la démo', tab1: 'Courses', tab2: 'Portefeuille', tab3: 'Accueil', tab4: 'Offres', tab5: 'Compte', searchPh: 'Chercher une destination', close: 'Fermer', themeAria: 'Changer le thème', bellAria: 'Notifications', meAria: 'Mon compte', board: '← Retour au tableau', adsOff: 'Essayer sans annonces', adsOn: 'Afficher les annonces', soon: 'Hors de cette étape', svcSoon: ' s’ouvre de la même façon',
+      cn: ['Confort', 'Taxi ville'], ce: ['3 min', '4 min'], cm: ['4 places · 3 min', '4 places · 4 min'],
+      pn: ['Maison', 'Bureau', 'Bab Ezzouar'], ps: ['Hydra · 6,9 km · 8 min', 'Centre · 3,8 km · 5 min', 'Centre commercial · 9,0 km · 10 min'], price: [['520', '460'], ['380', '330'], ['690', '600']],
+      sn: ['Aéroport', 'Programmée', 'À l’heure', 'Colis', 'Coursier', 'Interurbain', 'Forfaits', 'Cadeaux'],
+      ads: [['Parrainage', 'Partagez votre code', 'Il est prêt dans votre compte', 'Partager'], ['Forfaits kilomètres', 'Vos kilomètres payés d’avance', 'Roulez quand vous voulez', 'Forfaits'], ['Aéroport', 'Réservez votre trajet à l’avance', 'Le chauffeur arrive à l’heure', 'Réserver']] };
+    var t = s.fr ? FR : AR;
+    var B = '/_blob/';
+    var CAR = [B + 'b8850e21d1a474429ddab7db6478b744', B + 'f8c4d67085e180fe8d4abb0035ac9899'];
+    var SV = ['4f8207d0d118af0b566e0bd165f1868e', 'd2b0f779d1fe42bafcc973d808758aca', 'dcb963581aae7ed566d158728e4fb70b', 'da213333d1a6dac092c0cfdd754519d6', 'ae6135f968fb73234b3f7e27acc1adc2', '80d1db97610c409a4f8ec00b88f32335', 'f4fdc8180a7c0b3ba38e9b99d095a215', '55962c282595879890941e9543879016'];
+    var TOP = [B + 'fc1ce137a23f1ec120d4cfed60dcd078', B + '9bbaa52c67988fae5868346b0f4a8b36', B + '098ae94c3e1cd1c497e9e433ea3da8c2', B + 'fc1ce137a23f1ec120d4cfed60dcd078'];
+    var UI = ['M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1v-8z', 'M4 8h16v11H4V8zM9 8V5h6v3M4 13h16', 'M6 8h12l1 12H5L6 8zM9 8V6a3 3 0 0 1 6 0v2'];
+    var MV = ['M24.9 215.1L39.7 218.5L46.2 221.3L52.5 225.7L70.8 192.4L73.4 191.6L94.8 205.9L126.6 232L148.6 224.6L153 224.3L160.1 227.2L167.3 235.7L168.3 239.5L206 291.1L204.1 297.1L204.5 300.5L207.5 305.9L210.4 308L217.3 309.4L223.2 306.9L228.8 307.6L282.3 334.9L338.2 366.2L340 368L341.5 372.3L342.6 379.4L345.7 382.6L350.3 384.1L354.6 383.3L358.8 379.8L360.3 375.9L358.8 369.3L377.5 359.8L398.6 368.9L411 373L407.6 397.2L389.5 390.5',
+      'M277.2 141.9L313.2 150L314.7 155.7L317.5 159.2L351.2 169.9L342.9 195.9L343.7 198.8L374.5 220L434.3 251.1L455.2 267.9L460 270.3L468.5 271.6L516.9 266.3L526.2 266.2L537 268.2L549.2 274.7L556.9 282.1L562.2 291.4L562.6 300.1L559.5 301L540.9 289.8L532.5 288.2L526.1 289.2L508.3 295.4L482.5 307.6L467.1 309.5L434.2 298L425.4 296L390.3 297.4L379.6 296.6L342.4 280.1L341.6 288.2L352 365L347.6 365.5L343.7 368L341.5 372.3L341.3 375.4L342.6 379.4L345.7 382.6L350.3 384.1L354.6 383.3L359.8 399.1L364 406.8L329.7 400.4L279.5 393.3L188.3 393L171.6 438.8L166.4 449.7',
+      'M382.5 224.4L434.3 251.1L455.2 267.9L460 270.3L468.5 271.6L477 271.3L523 266.1L533.4 267.3L539.5 269.2L549.2 274.7L556.9 282.1L562.2 291.4L562.6 300.1L559.5 301L540.9 289.8L532.5 288.2L526.1 289.2L508.3 295.4L482.5 307.6L467.1 309.5L434.2 298L425.4 296L390.3 297.4L379.6 296.6L312.8 267.8L302 264.7L293.6 264L263.1 266.5L232.6 285.8L224.4 289.3L217.4 285.8L211.4 286.7L208.4 288.5L204.7 293.8L204.1 297.1L205.5 303.2L205.2 308.9L203.6 313.5L187 344.4L183.4 355.7L178.2 366L165.7 360.9L155.6 380.9L134 372.3L91.9 365.3L62.4 359.1L64.6 349.4L71.4 349.2',
+      'M135.4 151.7L149.3 165.2L161.1 173.5L210.6 194.6L233.7 201.6L239.6 201.4L287.6 210.9L307.9 216.7L311.7 219.1L326.8 243.2L335 254.8L339.9 259.9L366.9 282.5L390.3 297.4L379.6 296.6L312.8 267.8L302 264.7L293.6 264L263.1 266.5L232.6 285.8L224.4 289.3L217.4 285.8L211.4 286.7L208.4 288.5L204.7 293.8L204.1 297.1L205.5 303.2L205.2 308.9L203.6 313.5L187 344.4L183.4 355.7L168.2 388.9L144.9 447.2L143.5 453.6L143.9 459.5L146.6 467.3L151.7 471.5L158.6 473.6L171.8 472.2L195.1 461.9L254.2 432.2L268.8 427.5L278.4 426.6L290.6 428.2L299.8 430.9L309 435.3L312.3 438L320 445.4L323.1 450.2'];
+    var MD = [38, 56, 47, 64], MDL = [0, -21, -9, -30];
+    var RT = [
+      { A: [364, 398.6], B: [68.5, 251.5], len: 399, d: 'M364 398.6L362.1 396.5L359.2 396.3L335 383L330.2 381.2L311.9 382.5L304.7 381.2L183.5 351.3L176.6 348.2L158.9 335.9L147.9 330.9L144.5 330.1L137.1 330.2L115.2 333.2L95.3 334.6L93 333.3L92.3 318L91.2 264.1L93 253.6L74.4 247.7L68.2 247.5L66 250.8L68.5 251.5', pick: 'M298.2 361.9L307.8 370.9L311.9 376.9L314.6 382.2L330.2 381.2L332.7 382L364 398.6' },
+      { A: [293.7, 428], B: [139.7, 218], len: 299, d: 'M293.7 428L292.7 425.7L287.6 425.1L250.2 404.1L247.9 399.5L241.5 395.3L226 376.5L189.7 329.7L172.2 305.5L163.3 294.9L158.3 290.6L154.4 285.7L151.3 285.8L149 286.8L144.2 284.5L143 282.3L148.2 267L136.3 263.5L147.2 226.2L142 224.3L142.2 218.4L139.7 218', pick: 'M194.8 372.8L209.6 387L216.3 397.1L217.4 401.1L219.4 403.3L241.6 401.7L244.2 402.2L250.1 404.6L286.6 424.6L289.4 425.1L293.7 428' },
+      { A: [364, 386.7], B: [66, 260.1], len: 367, d: 'M364 386.7L340.3 374.7L328.3 375.6L320.1 374.1L241.5 354.7L233 351.1L221.3 342.5L220 340.2L229.9 324.4L228.4 321.5L197.6 289.4L193 285.9L184.3 281.2L114.5 263.5L105.6 264L67.5 270.5L66.3 267.5L66 260.1', pick: 'M318.4 361.3L324.4 366.9L328.8 373.8L331.1 375.2L340.3 374.7L342.9 375.5L364 386.7' }];
+    var set = function (o) { return function () { self.setState(o); }; };
+    var go = function (i) { return function () { self.setState({ dest: i, stage: 'confirm', sheet: false, menu: false }); }; };
+    var toAd = function (i) { return function () { self.setState({ ad: i }); self.startAds(); }; };
+    var home = s.stage === 'home';
+    var R = RT[s.dest], price = t.price[s.dest][s.cat];
+    var sgn = s.fr ? -1 : 1;
+    return {
+      theme: dark ? 'dark' : 'light', dirCls: s.fr ? 'ltr' : 'rtl', dir: s.fr ? 'ltr' : 'rtl', t: t,
+      isHome: home, notHome: !home, isConfirm: s.stage === 'confirm', isSearch: s.stage === 'search', isFound: s.stage === 'found',
+      homeFold: home ? '' : 'off', adFold: home && !s.adsOff ? '' : 'off', calmCls: home ? '' : 'calm',
+      mcCls: home ? 'sm' : 'big', kCls: 'k' + s.dest,
+      menu: s.menu, sheet: s.sheet, women: s.women, womenCls: s.women ? 'on' : '',
+      langLabel: s.fr ? 'عربي' : 'Français', adsLabel: s.adsOff ? t.adsOn : t.adsOff,
+      themeD: dark ? 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600 19 19M19 5l-1.400 1.400M6.400 17.600 5 19' : 'M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z',
+      cats: t.cn.map(function (n, i) { return { name: n, eta: t.ce[i], meta: t.cm[i], price: t.price[s.dest][i], cls: s.cat === i ? 'on' : '', on: s.cat === i, pick: set({ cat: i }) }; }),
+      car0: s.cat === 0 ? '' : 'off', car1: s.cat === 1 ? '' : 'off', flipCls: s.fr ? '' : 'flipx',
+      usuals: t.pn.map(function (n, i) { return { name: n, sub: t.ps[i], price: t.price[i][s.cat], icon: UI[i], go: go(i) }; }),
+      ad0: { k: t.ads[0][0], t: t.ads[0][1], s: t.ads[0][2], c: t.ads[0][3] }, ad1: { k: t.ads[1][0], t: t.ads[1][1], s: t.ads[1][2], c: t.ads[1][3] }, ad2: { k: t.ads[2][0], t: t.ads[2][1], s: t.ads[2][2], c: t.ads[2][3] },
+      adX: sgn * s.ad * 100 + '%', d0: s.ad === 0 ? 'on' : '', d1: s.ad === 1 ? 'on' : '', d2: s.ad === 2 ? 'on' : '',
+      dotColor: s.ad === 0 ? '#14161A' : (s.ad === 1 ? '#FFFFFF' : 'var(--tx)'),
+      toAd0: toAd(0), toAd1: toAd(1), toAd2: toAd(2),
+      movers: MV.map(function (d, i) { return { img: TOP[i], style: "offset-path: path('" + d + "'); animation-duration: " + MD[i] + "s; animation-delay: " + MDL[i] + "s" }; }),
+      routeD: R.d, dashStyle: 'stroke-dasharray: ' + R.len + '; stroke-dashoffset: ' + R.len,
+      pinAStyle: 'left: ' + R.A[0] + 'px; top: ' + R.A[1] + 'px', pinBStyle: 'left: ' + R.B[0] + 'px; top: ' + (R.B[1] + 5) + 'px',
+      radCls: s.stage === 'search' ? 'rad' : '', destName: t.pn[s.dest],
+      capStyle: "offset-path: path('" + R.pick + "')",
+      svcs: t.sn.slice(0, s.all ? 8 : 5).map(function (n, i) { return { name: n, img: B + SV[i], cls: s.pop === i ? 'pop' : '', tap: function () { clearTimeout(self.popTimer); self.setState({ pop: i }); self.popTimer = setTimeout(function () { self.setState({ pop: -1 }); }, 520); self.say(n + t.svcSoon); } }; }),
+      svcWrap: s.all ? '' : 'rail', svcStyle: s.all ? 'display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 0; justify-items: center' : '',
+      allLabel: s.all ? t.less : t.all, allD: s.all ? 'M6 15l6-6 6 6' : 'M5 6h4v4H5V6zM15 6h4v4h-4V6zM5 14h4v4H5v-4zM15 14h4v4h-4v-4z',
+      destTitle: t.toPre + t.pn[s.dest], destSub: t.fromHere + ' · ' + t.ps[s.dest].split(' · ').slice(1).join(' · '),
+      selImg: CAR[s.cat],
+      orderLabel: t.orderPre + t.cn[s.cat] + ' · ' + price + ' ' + t.cur,
+      summary: t.cn[s.cat] + ' · ' + t.toPre + t.pn[s.dest] + ' · ' + price + ' ' + t.cur,
+      hasToast: s.toast !== '', toast: s.toast,
+      toggleTheme: set({ dark: !dark }), toggleMenu: set({ menu: !s.menu }), toggleLang: set({ fr: !s.fr, menu: false }), toggleAds: set({ adsOff: !s.adsOff, menu: false }),
+      toggleAll: set({ all: !s.all }), toggleWomen: set({ women: !s.women }),
+      openSheet: set({ sheet: true, menu: false }), closeSheet: set({ sheet: false }),
+      swStart: function (e) { var p = e.touches ? e.touches[0] : e; self.sx = p.clientX; },
+      swAd: function (e) { var p = e.changedTouches ? e.changedTouches[0] : e; var dx = p.clientX - self.sx; if (Math.abs(dx) < 30) return; var fwd = self.state.fr ? dx < 0 : dx > 0; self.setState({ ad: (self.state.ad + (fwd ? 1 : 2)) % 3 }); self.startAds(); },
+      swCat: function (e) { var p = e.changedTouches ? e.changedTouches[0] : e; var dx = p.clientX - self.sx; if (Math.abs(dx) < 30) return; self.setState({ cat: self.state.cat === 0 ? 1 : 0 }); },
+      order: function () { clearTimeout(self.flowTimer); self.setState({ stage: 'search' }); self.flowTimer = setTimeout(function () { if (self.state.stage === 'search') self.setState({ stage: 'found' }); }, 3000); },
+      goHome: function () { clearTimeout(self.flowTimer); self.setState({ stage: 'home', sheet: false, menu: false }); },
+      soon: function () { self.say(t.soon); }
+    };
+  }
+}
+</script>
+</body>
+</html>
