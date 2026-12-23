@@ -62,15 +62,16 @@ function carsAt(center: [number, number], seconds: number): GeoJSON.FeatureColle
   return { type: 'FeatureCollection', features };
 }
 
-const FADE_STEPS = 6;
-const FADE_SIZE = 30;
+// قِيس على S21 (2058): ثلاثون نقطةً بستّ درجاتٍ لا تكاد تُرى ليلاً — فوُسّعت ونُعّمت
+const FADE_STEPS = 10;
+const FADE_SIZE = 40;
 
 /** حافّةٌ ناعمةٌ بلون الأرض على الأطراف الأربعة — شرائحُ متدرّجةُ الشفافيّة، بلا مكتبة. */
 function EdgeFade({ color }: { color: string }) {
   const step = FADE_SIZE / FADE_STEPS;
   const strips = [];
   for (let i = 0; i < FADE_STEPS; i += 1) {
-    const opacity = 0.9 * (1 - i / FADE_STEPS) ** 1.6;
+    const opacity = (1 - i / FADE_STEPS) ** 1.4;
     const at = i * step;
     const base = { position: 'absolute', backgroundColor: color, opacity } as const;
     strips.push(
@@ -88,7 +89,10 @@ function EdgeFade({ color }: { color: string }) {
 }
 
 export function MapTrial({ buildStyle, direction, onClose }: Props) {
-  const scheme = useColorScheme();
+  const system = useColorScheme();
+  // **النهارُ والليلُ من زرٍّ هنا** — ليُقرأ المظهران على الهاتف دون تغيير إعداد صاحبه
+  const [night, setNight] = useState(system === 'dark');
+  const scheme = night ? 'dark' : 'light';
   const p = palette(scheme);
   const colors = mapColors(scheme);
   const fr = direction === 'ltr';
@@ -157,7 +161,8 @@ export function MapTrial({ buildStyle, direction, onClose }: Props) {
               'icon-rotation-alignment': 'map',
               'icon-allow-overlap': true,
               'icon-ignore-placement': true,
-              'icon-size': 0.6,
+              // الصورةُ 96 نقطةً وتُرسم بكثافة الشاشة — قِيس على S21: 0.6 سيّارةٌ بعرض شارعَين؛ هذا قدرُها في التطبيق الحاليّ
+              'icon-size': 0.22,
             }}
           />
         </GeoJSONSource>
@@ -175,10 +180,7 @@ export function MapTrial({ buildStyle, direction, onClose }: Props) {
               key={c.id}
               testID={`map-city-${c.id}`}
               accessibilityRole="button"
-              onPress={() => {
-                setStatus('loading');
-                setCity(c);
-              }}
+              onPress={() => setCity(c)}
               style={[styles.chip, { backgroundColor: c.id === city.id ? p.accent : p.sunken }]}
             >
               <Text style={[styles.chipText, { color: c.id === city.id ? p.onAccent : p.text }]}>{fr ? c.fr : c.ar}</Text>
@@ -195,6 +197,14 @@ export function MapTrial({ buildStyle, direction, onClose }: Props) {
             <Text style={[styles.chipText, { color: p.text }]}>
               {fade ? pick('الحافّة الناعمة: نعم', 'Bord adouci : oui') : pick('الحافّة الناعمة: لا', 'Bord adouci : non')}
             </Text>
+          </Pressable>
+          <Pressable
+            testID="map-night-toggle"
+            accessibilityRole="button"
+            onPress={() => setNight((on) => !on)}
+            style={[styles.chip, { backgroundColor: p.sunken }]}
+          >
+            <Text style={[styles.chipText, { color: p.text }]}>{night ? pick('ليل', 'Nuit') : pick('نهار', 'Jour')}</Text>
           </Pressable>
           <Pressable
             testID="map-trial-close"
