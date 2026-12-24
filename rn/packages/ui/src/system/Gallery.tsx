@@ -6,7 +6,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { space } from '@taxo/core';
 
 import { Glyph, LineIcon } from './Icon';
-import { type BarTab, FloatBar, OrangeHeader, Sheet, useBarClearance } from './chrome';
+import { type BarTab, FloatBar, useBarClearance } from './bar';
+import { OrangeHeader, Sheet } from './chrome';
 import { Field, Toggle } from './controls';
 import { Button, Card, Chip, IconButton, Row, Txt } from './primitives';
 import { OfflineBanner, SkeletonList, StateView } from './states';
@@ -195,7 +196,7 @@ function Body({ app, mode, setMode, onClose }: Props & { mode: ThemeMode; setMod
         </View>
       </ScrollView>
 
-      <FloatBar tabs={tabs} active={tab} onSelect={setTab} />
+      <FloatBar tabs={tabs} active={tab} onSelect={setTab} lab />
 
       <Sheet testID="ds-sheet" open={sheet} onClose={() => setSheet(false)} title={t('طريقةُ الدفع', 'Mode de paiement')}>
         <Row leading={<Glyph name="payments" />} title={t('نقداً', 'Espèces')} onPress={() => setSheet(false)} divider />

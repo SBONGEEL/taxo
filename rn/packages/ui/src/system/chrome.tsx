@@ -1,12 +1,12 @@
-// **هيكلُ الشاشة** — الرأسُ البرتقاليّ، والشريطُ السفليُّ العائم، واللوحُ الصاعد. من لوحة ج المعتمدة (`.hbg` `.tb` `.sht`).
+// **هيكلُ الشاشة** — الرأسُ البرتقاليّ واللوحُ الصاعد. من لوحة ج المعتمدة (`.hbg` `.sht`). والشريطُ السفليُّ العائم في `bar.tsx`.
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { elevation, motion, radius, space, touch } from '@taxo/core';
+import { elevation, motion, radius, space } from '@taxo/core';
 
-import { LineIcon, type LineName } from './Icon';
+import { LineIcon } from './Icon';
 import { Press, Txt } from './primitives';
 import { useUi } from './theme';
 
@@ -31,79 +31,6 @@ export function OrangeHeader({ children, testID }: { children: ReactNode; testID
       {children}
     </View>
   );
-}
-
-export interface BarTab {
-  key: string;
-  label: string;
-  icon: LineName;
-  /** التبويبُ الأوسطُ المرفوع — «الرئيسيّة»: دائرةٌ برتقاليّةٌ في التطبيقَين وفي الوضعَين (إصلاحُ ج السادس) */
-  home?: boolean;
-}
-
-interface FloatBarProps {
-  tabs: readonly BarTab[];
-  active: string;
-  onSelect: (key: string) => void;
-}
-
-/** الشريطُ السفليُّ العائم — **ثابتٌ في مكانه** (شرطُ المالك)، ويرتفع عن حافّة إيماءات الهاتف */
-export function FloatBar({ tabs, active, onSelect }: FloatBarProps) {
-  const ui = useUi();
-  const insets = useSafeAreaInsets();
-  return (
-    <View pointerEvents="box-none" style={[styles.barWrap, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
-      {/* ما تحت الشريط يذوب في لون الصفحة (`.tbf`) — فلا يُقرأ نصٌّ من خلفه */}
-      <Svg pointerEvents="none" style={styles.barFade} preserveAspectRatio="none" viewBox="0 0 10 10">
-        <Defs>
-          <LinearGradient id="taxo-bar-fade" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={ui.c.bg} stopOpacity={0} />
-            <Stop offset="0.48" stopColor={ui.c.bg} stopOpacity={1} />
-            <Stop offset="1" stopColor={ui.c.bg} stopOpacity={1} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="10" height="10" fill="url(#taxo-bar-fade)" />
-      </Svg>
-      <View
-        accessibilityRole="tablist"
-        style={[styles.bar, { backgroundColor: ui.c.surface, borderColor: ui.scheme === 'dark' ? ui.c.line : 'transparent', elevation: elevation.floating }]}
-      >
-        {tabs.map((tab) => {
-          const on = tab.key === active;
-          return (
-            <Press
-              key={tab.key}
-              testID={`tab-${tab.key}`}
-              role="tab"
-              selected={on}
-              label={tab.label}
-              onPress={() => onSelect(tab.key)}
-              outerStyle={styles.tabOuter}
-              style={styles.tab}
-            >
-              {tab.home ? (
-                <View style={[styles.homeKnob, { backgroundColor: ui.c.accent, borderColor: ui.c.bg }]}>
-                  <LineIcon name={tab.icon} color={ui.c.onAccent} filled />
-                </View>
-              ) : (
-                <LineIcon name={tab.icon} color={on ? ui.c.accentText : ui.c.muted} />
-              )}
-              <Txt v="tab" color={tab.home || on ? ui.c.text : ui.c.muted} numberOfLines={1} style={tab.home ? styles.homeLabel : null}>
-                {tab.label}
-              </Txt>
-              {on && !tab.home ? <View style={[styles.tabDot, { backgroundColor: ui.c.accent }]} /> : null}
-            </Press>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
-/** ما تتركه الشاشةُ أسفلَها كي لا يغطّي الشريطُ آخرَ ما فيها */
-export function useBarClearance(): number {
-  const insets = useSafeAreaInsets();
-  return touch.bar + Math.max(insets.bottom, space.lg) + space.section;
 }
 
 interface SheetProps {
@@ -180,23 +107,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.page,
     paddingBottom: space.xxl,
   },
-  barWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.page },
-  bar: { height: touch.bar, borderRadius: radius.bar, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, borderWidth: StyleSheet.hairlineWidth },
-  barFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 124 },
-  tabOuter: { flex: 1 },
-  tab: { height: touch.bar, alignItems: 'center', justifyContent: 'center', gap: space.xs },
-  homeKnob: {
-    position: 'absolute',
-    top: -22,
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    borderWidth: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  homeLabel: { marginTop: 30 },
-  tabDot: { position: 'absolute', bottom: 6, width: 4, height: 4, borderRadius: 2 },
   sheet: {
     position: 'absolute',
     left: 0,

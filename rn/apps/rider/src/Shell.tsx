@@ -8,10 +8,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { space } from '@taxo/core';
-import { type BarTab, Button, Chip, FloatBar, OrangeHeader, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { type BarTab, Button, Chip, FloatBar, type LineName, OrangeHeader, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
+import { unreadCount } from '@/api/endpoints';
 import type { Airport, Coordinates } from '@/api/types';
 import type { Place } from '@/lib/geocode';
+import { tr } from '@/lib/i18n';
+import { barOf } from '@/lib/nav-bar';
 
 import { useAppearance } from './appearance';
 import { type HomeTarget, RiderHome } from './home/RiderHome';
@@ -19,7 +22,19 @@ import { PlaceSearch } from './order/PlaceSearch';
 import { PlacesProvider, usePlaces } from './places';
 import { useAppState } from './state';
 
-type TabKey = 'rides' | 'wallet' | 'home' | 'offers' | 'account';
+/** أيقونةُ كلِّ قسمٍ في الشريط بمفتاحه في `lib/nav-bar.ts` — الأقسامُ العشرةُ المسموحة للراكب */
+const BAR_ICON: Record<string, LineName> = {
+  home: 'home',
+  rides: 'rides',
+  wallet: 'wallet',
+  offers: 'offers',
+  account: 'account',
+  loyalty: 'star',
+  notifications: 'bell',
+  places: 'pin',
+  referrals: 'group',
+  support: 'help',
+};
 
 const SERVICE_NAME: Record<string, { ar: string; fr: string }> = {
   airport: { ar: 'المطار', fr: 'Aéroport' },
@@ -49,19 +64,43 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const ui = useUi();
   const app = useAppState();
   const { places, recents, refresh: refreshPlaces } = usePlaces();
-  const [tab, setTab] = useState<TabKey>('home');
+  const [tab, setTab] = useState('home');
   /** اسمُ ما ضُغط ولم يُبنَ بعد — يُقال في لوحٍ وله مخرج */
   const [unbuilt, setUnbuilt] = useState<string | null>(null);
   /** لوحُ البحث عن الوجهة مفتوح — بما عرفته الرئيسيّةُ من موضعٍ ومطارات */
   const [searching, setSearching] = useState<Searching | null>(null);
+  const [unread, setUnread] = useState(0);
 
-  const tabs: BarTab[] = [
-    { key: 'rides', label: ui.pick('رحلاتي', 'Courses'), icon: 'rides' },
-    { key: 'wallet', label: ui.pick('المحفظة', 'Portefeuille'), icon: 'wallet' },
-    { key: 'home', label: ui.pick('الرئيسيّة', 'Accueil'), icon: 'home', home: true },
-    { key: 'offers', label: ui.pick('عروضي', 'Offres'), icon: 'offers' },
-    { key: 'account', label: ui.pick('حسابي', 'Compte'), icon: 'account' },
-  ];
+  // **أقسامُ الشريط من إعداد الخادم** (`nav_bars.rider` لدولة الراكب — يضبطها المشرفُ من اللوحة) بشيفرة التطبيق الحاليّ نفسِها
+  // (`lib/nav-bar.ts`): ما لا يُعرف يُسقط، وما لا يصحّ يعود إلى الافتراضيّ (رحلاتي · المحفظة · الرئيسيّة · عروضي · حسابي)
+  const navKeys = app.country?.nav_bars?.rider;
+  const bar = useMemo(() => barOf(navKeys), [navKeys]);
+
+  // **قراءةٌ عند كلِّ تنقّل** لا استفتاءٌ دوريّ — كالشريط الحاليّ؛ وشريطٌ بلا شارةٍ أهونُ من خطأ
+  useEffect(() => {
+    let live = true;
+    unreadCount()
+      .then((body) => {
+        if (live) setUnread(Math.max(0, body.unread));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [tab]);
+
+  const badge = unread > 99 ? '99+' : String(unread);
+  const tabs: BarTab[] = bar.map((dest) => {
+    const withBadge = dest.key === 'account' && unread > 0;
+    return {
+      key: dest.key,
+      label: dest.label,
+      icon: BAR_ICON[dest.key] ?? 'grid',
+      home: dest.key === 'home',
+      badge: withBadge ? badge : null,
+      spoken: withBadge ? `${dest.label}، ${tr('إشعارات غير مقروءة')}: ${badge}` : dest.label,
+    };
+  });
 
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
   useEffect(() => {
@@ -132,7 +171,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         />
       ) : null}
 
-      <FloatBar tabs={tabs} active={tab} onSelect={(key) => setTab(key as TabKey)} />
+      {/* `lab`: زرُّ تبديل صيغ الشريط — في النسخة التجريبيّة وحدَها حتى يختار المالك (أمرُ ٢٤/١٢ البند ٣) */}
+      <FloatBar tabs={tabs} active={tab} onSelect={setTab} lab />
 
       {app.user ? (
         <PlaceSearch
