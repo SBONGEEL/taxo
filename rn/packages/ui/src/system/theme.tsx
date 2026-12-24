@@ -1,0 +1,66 @@
+/// <reference path="./assets.d.ts" />
+// **السياقُ الواحد لكلِّ شاشة**: المظهر (فاتح/داكن) واتّجاهُ اللغة — والخطّان محمَّلان مرّةً عند الجذر.
+//
+// المظهرُ يتبع الهاتفَ ما لم يختر المستخدمُ غيرَه (في التطبيق الحاليّ اختيارٌ ثلاثيّ: النظام · فاتح · داكن — بندٌ في الجرد).
+
+import { type ReactNode, createContext, useContext, useMemo } from 'react';
+import { useColorScheme } from 'react-native';
+import { useFonts } from 'expo-font';
+import { type Direction, type Theme, themeOf } from '@taxo/core';
+
+import Readex400 from '@expo-google-fonts/readex-pro/400Regular/ReadexPro_400Regular.ttf';
+import Readex500 from '@expo-google-fonts/readex-pro/500Medium/ReadexPro_500Medium.ttf';
+import Readex600 from '@expo-google-fonts/readex-pro/600SemiBold/ReadexPro_600SemiBold.ttf';
+import Readex700 from '@expo-google-fonts/readex-pro/700Bold/ReadexPro_700Bold.ttf';
+import Unbounded600 from '@expo-google-fonts/unbounded/600SemiBold/Unbounded_600SemiBold.ttf';
+import Unbounded800 from '@expo-google-fonts/unbounded/800ExtraBold/Unbounded_800ExtraBold.ttf';
+
+export type ThemeMode = 'system' | 'light' | 'dark';
+
+export interface Ui extends Theme {
+  direction: Direction;
+  french: boolean;
+  /** نصٌّ بلغة الواجهة — للنصوص التي يكتبها النظامُ نفسُه (حالاتُ الخطأ والفراغ)؛ نصوصُ الشاشات من ملفّات الترجمة المنقولة */
+  pick: (ar: string, fr: string) => string;
+}
+
+const UiContext = createContext<Ui | null>(null);
+
+/** أسماءُ العائلات هي مفاتيحُ `fonts` في `@taxo/core` — فالوزنُ عائلةٌ لا خاصّيّة (أندرويد لا يشتقّ وزناً من خطٍّ محمَّل) */
+const FONT_FILES = {
+  ReadexPro_400Regular: Readex400,
+  ReadexPro_500Medium: Readex500,
+  ReadexPro_600SemiBold: Readex600,
+  ReadexPro_700Bold: Readex700,
+  Unbounded_600SemiBold: Unbounded600,
+  Unbounded_800ExtraBold: Unbounded800,
+};
+
+/** `true` حين يُحمَّل الخطّان — **أو يفشل التحميل**: التطبيقُ يفتح بخطّ الهاتف ولا يقف على شاشةٍ فارغة */
+export function useTaxoFonts(): boolean {
+  const [loaded, error] = useFonts(FONT_FILES);
+  return loaded || error !== null;
+}
+
+interface ProviderProps {
+  mode?: ThemeMode;
+  direction: Direction;
+  french: boolean;
+  children: ReactNode;
+}
+
+export function UiProvider({ mode = 'system', direction, french, children }: ProviderProps) {
+  const system = useColorScheme();
+  const scheme = mode === 'system' ? system : mode;
+  const value = useMemo<Ui>(
+    () => ({ ...themeOf(scheme), direction, french, pick: (ar, fr) => (french ? fr : ar) }),
+    [scheme, direction, french],
+  );
+  return <UiContext.Provider value={value}>{children}</UiContext.Provider>;
+}
+
+export function useUi(): Ui {
+  const ui = useContext(UiContext);
+  if (ui === null) throw new Error('useUi خارج UiProvider');
+  return ui;
+}

@@ -6,8 +6,23 @@ export * from './brand';
 export * from './build';
 export * from './direction';
 export * from './foundation';
+export * from './glyphs';
 export * from './legacy-migration';
 export * from './map-tokens';
 export * from './root';
 export * from './secure-refresh';
 export * from './shell-plugins';
+export {
+  type Colors,
+  type TextVariant,
+  type Theme,
+  colors,
+  elevation,
+  fonts,
+  motion,
+  radius,
+  space,
+  themeOf,
+  touch,
+  type as typeScale,
+} from './tokens';

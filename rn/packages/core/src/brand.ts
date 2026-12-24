@@ -1,7 +1,10 @@
-// **ألوانُ الهويّة** — من `taxo2/tokens.css`، والخلفيّةُ الفاتحةُ محايدةٌ لا بيج (قرارُ المالك ٢٣/١٢).
-// النصُّ على البرتقاليّ داكنٌ دائماً.
+// **ألوانُ الهويّة بأسمائها الأولى** — بابٌ قديمٌ تستعمله شاشاتُ القياس (المرحلة 0). **القيمُ من `tokens.ts` وحدَه** — لوحةُ ج المعتمدة —
+// فلا لوحةَ ألوانٍ ثانية. الشاشاتُ الجديدة تأخذ من `tokens.ts` مباشرة.
 
-export type Scheme = 'light' | 'dark';
+import { type Scheme, INK, colors } from './tokens';
+
+export type { Scheme };
+export { INK };
 
 export interface Palette {
   /** خلفيّةُ الصفحة */
@@ -20,29 +23,14 @@ export interface Palette {
   onAccent: string;
 }
 
-export const ACCENT = '#F05A28';
-export const INK = '#14161A';
+export const ACCENT = colors.light.accent;
 
-export const palettes: Record<Scheme, Palette> = {
-  light: {
-    bg: '#F1F2F5',
-    surface: '#FFFFFF',
-    sunken: '#E9ECF1',
-    text: INK,
-    muted: '#5B616B',
-    accent: ACCENT,
-    onAccent: INK,
-  },
-  dark: {
-    bg: '#0C0D10',
-    surface: '#1A1D22',
-    sunken: '#23272E',
-    text: '#F4F5F7',
-    muted: '#A2A9B4',
-    accent: ACCENT,
-    onAccent: INK,
-  },
-};
+function pick(scheme: Scheme): Palette {
+  const c = colors[scheme];
+  return { bg: c.bg, surface: c.surface, sunken: c.sunken, text: c.text, muted: c.muted, accent: c.accent, onAccent: c.onAccent };
+}
+
+export const palettes: Record<Scheme, Palette> = { light: pick('light'), dark: pick('dark') };
 
 export function palette(scheme: Scheme | null | undefined): Palette {
   return palettes[scheme === 'dark' ? 'dark' : 'light'];

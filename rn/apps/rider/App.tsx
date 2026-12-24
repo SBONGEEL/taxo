@@ -1,7 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { type FoundationProbe, applyDirection, secureRefreshStore, useFoundation } from '@taxo/core';
-import { BuildScreen, FoundationPanel, MapTrial, TrialButton } from '@taxo/ui';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { BuildScreen, FoundationPanel, Gallery, MapTrial, TrialButton, UiProvider, useTaxoFonts } from '@taxo/ui';
 
 // **المنقولُ كما هو** — عميلُ الخادم وعقدُه واللغة من التطبيق الحاليّ (`rn/packages/core/ported/rider`)
 import { API_URL, hydrateTokens, setRefreshStore, tokens } from '@/api/client';
@@ -36,8 +37,23 @@ const probe: FoundationProbe = {
   },
 };
 
+/** الجذر: الخطّان، وحوافُّ الشاشة، وسياقُ نظام التصميم — ثمّ ما تحته */
 export default function App() {
+  const fontsReady = useTaxoFonts();
+  if (!fontsReady) return null;
+  return (
+    <SafeAreaProvider>
+      <UiProvider direction={direction.wanted} french={language === 'fr'}>
+        <Foundation />
+      </UiProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function Foundation() {
   const foundation = useFoundation(probe);
+  // **معرضُ نظام التصميم** — شاشةُ قياس: كلُّ لبنةٍ في الفاتح والداكن قبل أن تُبنى منها الشاشات
+  const [gallery, setGallery] = useState(false);
   const lines = [
     ...foundation.lines,
     language === 'fr'
@@ -46,6 +62,14 @@ export default function App() {
   ];
   // **تجربةُ الخريطة** (الثانيةُ من الثلاث) تُفتح من هنا — شاشةُ قياسٍ لا تصميم
   const [map, setMap] = useState(false);
+  if (gallery) {
+    return (
+      <>
+        <Gallery app="rider" onClose={() => setGallery(false)} />
+        <StatusBar style="auto" />
+      </>
+    );
+  }
   if (map) {
     return (
       <>
@@ -62,6 +86,11 @@ export default function App() {
           testID="trial-map-open"
           label={language === 'fr' ? 'Essai : la carte' : 'تجربة: الخريطة'}
           onPress={() => setMap(true)}
+        />
+        <TrialButton
+          testID="design-open"
+          label={language === 'fr' ? 'Système de design' : 'نظام التصميم'}
+          onPress={() => setGallery(true)}
         />
       </BuildScreen>
       <StatusBar style="auto" />

@@ -1,0 +1,288 @@
+// **اللبناتُ الأولى** — نصٌّ، وضغطة، وزرّ، وبطاقة، وشريحة، وسطرُ قائمة. كلُّ شاشةٍ تُبنى منها، ولا لونَ ولا قياسَ يُكتب خارج الرموز.
+
+import { type ReactNode, useCallback, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  type TextProps,
+  type TextStyle,
+  View,
+  type ViewStyle,
+} from 'react-native';
+import { type TextVariant, elevation, fonts, motion, radius, space, touch, typeScale } from '@taxo/core';
+
+import { LineIcon, type LineName } from './Icon';
+import { useUi } from './theme';
+
+interface TxtProps extends TextProps {
+  v?: TextVariant;
+  color?: string;
+  center?: boolean;
+  style?: StyleProp<TextStyle>;
+}
+
+/** النصّ — الوزنُ من عائلة الخطّ، والأرقامُ (`num`/`numLg`) بخطّ الهويّة ولاتينيّةٌ دائماً */
+export function Txt({ v = 'body', color, center, style, ...rest }: TxtProps) {
+  const ui = useUi();
+  const t = typeScale[v];
+  return (
+    <Text
+      {...rest}
+      style={[
+        { fontFamily: fonts[t.font], fontSize: t.size, lineHeight: t.line, color: color ?? ui.c.text },
+        center ? styles.center : null,
+        style,
+      ]}
+    />
+  );
+}
+
+interface PressProps {
+  onPress?: () => void | Promise<void>;
+  disabled?: boolean;
+  label?: string;
+  role?: 'button' | 'tab' | 'switch' | 'link';
+  selected?: boolean;
+  checked?: boolean;
+  testID?: string;
+  style?: StyleProp<ViewStyle>;
+  /** موضعُه بين إخوته (`flex`، `alignSelf`) — على الغلاف الخارجيّ، و`style` لشكله */
+  outerStyle?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}
+
+/** ما كان الزرُّ يعمل فيه — **الضغطةُ الثانيةُ لا تُنفَّذ والأولى لم تنتهِ** (أمرُ المالك ٢٤/١٢: «ضغطُ الزرّ مرّتين») */
+export function usePending(onPress: PressProps['onPress']): [boolean, () => void] {
+  const [pending, setPending] = useState(false);
+  const busy = useRef(false);
+  const run = useCallback(() => {
+    if (busy.current || onPress === undefined) return;
+    const result = onPress();
+    if (result instanceof Promise) {
+      busy.current = true;
+      setPending(true);
+      void result.finally(() => {
+        busy.current = false;
+        setPending(false);
+      });
+    }
+  }, [onPress]);
+  return [pending, run];
+}
+
+/** سطحٌ يُضغط: ينكمش قليلاً تحت الإصبع (`.pr`) — حركةٌ على الخيط الأصليّ لا تُبطئ هاتفاً ضعيفاً */
+export function Press({ onPress, disabled, label, role = 'button', selected, checked, testID, style, outerStyle, children }: PressProps) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const [, run] = usePending(onPress);
+  const to = (value: number) =>
+    Animated.timing(scale, {
+      toValue: value,
+      duration: motion.press,
+      easing: Easing.bezier(0.3, 0.7, 0.3, 1),
+      useNativeDriver: true,
+    }).start();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole={role}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled === true, selected, checked }}
+      disabled={disabled}
+      style={outerStyle}
+      onPress={run}
+      onPressIn={() => to(motion.pressScale)}
+      onPressOut={() => to(1)}
+      hitSlop={6}
+    >
+      <Animated.View style={[style, { transform: [{ scale }] }, disabled ? styles.disabled : null]}>{children}</Animated.View>
+    </Pressable>
+  );
+}
+
+export type ButtonKind = 'primary' | 'ink' | 'soft' | 'ghost' | 'danger';
+
+interface ButtonProps {
+  label: string;
+  onPress?: () => void | Promise<void>;
+  kind?: ButtonKind;
+  size?: 'lg' | 'md' | 'sm';
+  icon?: LineName;
+  disabled?: boolean;
+  /** يُظهر الدوّارة من الخارج — والزرُّ يُظهرها وحدَه ما دام `onPress` لم ينتهِ */
+  busy?: boolean;
+  testID?: string;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Button({ label, onPress, kind = 'primary', size = 'lg', icon, disabled, busy, testID, style }: ButtonProps) {
+  const ui = useUi();
+  const [pending, run] = usePending(onPress);
+  const working = busy === true || pending;
+  const paint = {
+    primary: { bg: ui.c.accent, fg: ui.c.onAccent, border: 'transparent' },
+    ink: { bg: ui.c.ink, fg: ui.c.onInk, border: ui.c.inkBorder },
+    soft: { bg: ui.c.sunken, fg: ui.c.text, border: 'transparent' },
+    ghost: { bg: 'transparent', fg: ui.c.text, border: ui.c.line },
+    danger: { bg: ui.c.danger, fg: ui.c.onDanger, border: 'transparent' },
+  }[kind];
+  const height = size === 'lg' ? touch.primary : size === 'md' ? touch.button : touch.min;
+  return (
+    <Press
+      testID={testID}
+      onPress={working ? undefined : run}
+      disabled={disabled}
+      label={label}
+      style={[
+        styles.button,
+        { height, backgroundColor: paint.bg, borderColor: paint.border, borderRadius: size === 'sm' ? radius.chip : radius.button },
+        kind === 'primary' && disabled !== true ? { elevation: elevation.raised, shadowColor: ui.c.accent } : null,
+        style,
+      ]}
+    >
+      {working ? (
+        <ActivityIndicator color={paint.fg} />
+      ) : (
+        <>
+          {icon ? <LineIcon name={icon} size={size === 'sm' ? 18 : 22} color={paint.fg} /> : null}
+          <Txt v={size === 'sm' ? 'label' : size === 'md' ? 'bodyStrong' : 'title'} color={paint.fg} numberOfLines={1}>
+            {label}
+          </Txt>
+        </>
+      )}
+    </Press>
+  );
+}
+
+interface IconButtonProps {
+  icon: LineName;
+  label: string;
+  onPress?: () => void | Promise<void>;
+  /** فوق الرأس البرتقاليّ */
+  onHeader?: boolean;
+  testID?: string;
+}
+
+/** زرٌّ دائريٌّ بأيقونة — **اسمُه يُقرأ لقارئ الشاشة** */
+export function IconButton({ icon, label, onPress, onHeader, testID }: IconButtonProps) {
+  const ui = useUi();
+  return (
+    <Press
+      testID={testID}
+      onPress={onPress}
+      label={label}
+      style={[styles.iconButton, { backgroundColor: onHeader ? ui.c.headerChip : ui.c.sunken }]}
+    >
+      <LineIcon name={icon} color={onHeader ? ui.c.onAccent : ui.c.text} />
+    </Press>
+  );
+}
+
+export function Card({ children, style, flat }: { children: ReactNode; style?: StyleProp<ViewStyle>; flat?: boolean }) {
+  const ui = useUi();
+  return (
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: ui.c.surface, borderColor: ui.scheme === 'dark' ? ui.c.line : 'transparent' },
+        flat ? null : { elevation: elevation.card },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+interface ChipProps {
+  label: string;
+  selected?: boolean;
+  onPress?: () => void;
+  testID?: string;
+}
+
+export function Chip({ label, selected, onPress, testID }: ChipProps) {
+  const ui = useUi();
+  return (
+    <Press
+      testID={testID}
+      onPress={onPress}
+      role="tab"
+      selected={selected === true}
+      label={label}
+      style={[styles.chip, { backgroundColor: selected ? ui.c.accent : ui.c.sunken }]}
+    >
+      <Txt v="label" color={selected ? ui.c.onAccent : ui.c.text}>
+        {label}
+      </Txt>
+    </Press>
+  );
+}
+
+interface RowProps {
+  title: string;
+  subtitle?: string;
+  /** ما يسبق العنوان (أيقونة أو صورة) */
+  leading?: ReactNode;
+  /** قيمةٌ في الطرف (رقم، حالة) */
+  value?: string;
+  onPress?: () => void | Promise<void>;
+  /** خطٌّ فاصلٌ تحته */
+  divider?: boolean;
+  testID?: string;
+}
+
+/** سطرُ قائمة — كلُّه هدفُ لمس، وسهمُه يتبع اتّجاهَ القراءة */
+export function Row({ title, subtitle, leading, value, onPress, divider, testID }: RowProps) {
+  const ui = useUi();
+  const body = (
+    <View style={[styles.row, divider ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.c.line } : null]}>
+      {leading ? <View style={styles.rowLead}>{leading}</View> : null}
+      <View style={styles.rowText}>
+        <Txt v="bodyStrong" numberOfLines={1}>
+          {title}
+        </Txt>
+        {subtitle ? (
+          <Txt v="caption" color={ui.c.muted} numberOfLines={2}>
+            {subtitle}
+          </Txt>
+        ) : null}
+      </View>
+      {value ? (
+        <Txt v="label" color={ui.c.muted}>
+          {value}
+        </Txt>
+      ) : null}
+      {onPress ? <LineIcon name="forward" size={18} color={ui.c.muted} /> : null}
+    </View>
+  );
+  if (onPress === undefined) return body;
+  return (
+    <Press testID={testID} onPress={onPress} label={subtitle ? `${title}، ${subtitle}` : title}>
+      {body}
+    </Press>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { textAlign: 'center' },
+  disabled: { opacity: 0.45 },
+  button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.md,
+    paddingHorizontal: space.xxl,
+    borderWidth: 1,
+  },
+  iconButton: { width: touch.min, height: touch.min, borderRadius: touch.min / 2, alignItems: 'center', justifyContent: 'center' },
+  card: { borderRadius: radius.card, padding: space.xxl, borderWidth: StyleSheet.hairlineWidth },
+  chip: { height: 40, paddingHorizontal: space.xl, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  row: { minHeight: touch.button, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.md },
+  rowLead: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  rowText: { flex: 1, minWidth: 0, gap: 2 },
+});
