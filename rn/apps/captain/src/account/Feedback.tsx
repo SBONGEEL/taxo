@@ -29,11 +29,12 @@ const KINDS: { key: FeedbackKind; label: string }[] = [
 const KIND_LABEL: Record<FeedbackKind, string> = { suggestion: tr('اقتراح'), problem: tr('مشكلة'), thanks: tr('شكر') };
 const STATE_LABEL: Record<FeedbackState, string> = { new: tr('وصلت'), in_progress: tr('قيد المتابعة'), replied: tr('تمّ الرد') };
 
-/** إصدارُ الحزمة المثبَّتة (`0.0.1+2110`) — والشاشاتُ هنا جزءٌ منها فلا «حزمةَ شاشاتٍ» ثانية. */
+/** إصدارُ الحزمة المثبَّتة — والشاشاتُ هنا جزءٌ منها فلا «حزمةَ شاشاتٍ» ثانية. **واسمُ الإصدار فارغٌ في الجسر الآن** (`bridge/capacitor/app.ts`)
+ *  فيُرسل رقمُ البناء وحدَه (`2110`) لا «`+2110`» — قِيس على S21 (2110). */
 async function appVersion(): Promise<string | undefined> {
   try {
     const info = await App.getInfo();
-    return `${info.version}+${info.build}`.slice(0, 40);
+    return (info.version ? `${info.version}+${info.build}` : info.build).slice(0, 40);
   } catch {
     return undefined;
   }

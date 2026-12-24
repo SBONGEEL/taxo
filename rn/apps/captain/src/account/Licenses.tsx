@@ -18,7 +18,8 @@ export function Licenses({ onBack }: { onBack: () => void }) {
     let live = true;
     App.getInfo()
       .then((info) => {
-        if (live) setVersion(`${info.version} (${info.build})`);
+        // اسمُ الإصدار فارغٌ في الجسر الآن ⇒ «TAXO (2110)» لا «TAXO  (2110)» بفراغَين — قِيس على S21 (2110)
+        if (live) setVersion(info.version ? `${info.version} (${info.build})` : `(${info.build})`);
       })
       .catch(() => undefined);
     return () => {
