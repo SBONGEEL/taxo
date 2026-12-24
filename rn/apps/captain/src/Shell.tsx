@@ -19,6 +19,7 @@ import { barOf } from '@/lib/nav-bar';
 import { useRide } from '@/lib/ride';
 
 import { Account } from './account/Account';
+import { Missions } from './missions/Missions';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
 import { Earnings } from './earnings/Earnings';
 import { Notifications } from './notifications/Notifications';
@@ -267,10 +268,15 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       ) : null}
       {tab === 'account' && settling === null ? (
         <View style={styles.fill}>
-          <Account onUnbuilt={setUnbuilt} onSupport={() => setSupport({ view: 'list' })} onDebt={() => setAccountDebt(true)} onMeasure={onMeasure} onSignOut={app.signOut} />
+          <Account onUnbuilt={setUnbuilt} onSupport={() => setSupport({ view: 'list' })} onDebt={() => setAccountDebt(true)} onMissions={() => setTab('missions')} onMeasure={onMeasure} onSignOut={app.signOut} />
         </View>
       ) : null}
-      {tab !== 'home' && tab !== 'rides' && tab !== 'earnings' && tab !== 'account' ? (
+      {tab === 'missions' && settling === null ? (
+        <View style={styles.fill}>
+          <Missions active />
+        </View>
+      ) : null}
+      {tab !== 'home' && tab !== 'rides' && tab !== 'earnings' && tab !== 'account' && tab !== 'missions' ? (
         <Unbuilt title={tabs.find((entry) => entry.key === tab)?.label ?? ''} onHome={() => setTab('home')} />
       ) : null}
       {/* «المستحقّات» من «حسابي» — فوق الشريط، والرجوعُ يعيد إلى «حسابي» */}

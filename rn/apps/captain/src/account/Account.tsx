@@ -42,6 +42,7 @@ export interface AccountProps {
   onUnbuilt: (title: string) => void;
   onSupport: () => void;
   onDebt: () => void;
+  onMissions: () => void;
   /** شاشةُ القياس — في حزمة التجربة وحدَها */
   onMeasure: () => void;
   onSignOut: () => Promise<void>;
@@ -49,7 +50,7 @@ export interface AccountProps {
 
 const MODES: readonly ThemeChoice[] = ['dark', 'light', 'auto'];
 
-export function Account({ onUnbuilt, onSupport, onDebt, onMeasure, onSignOut }: AccountProps) {
+export function Account({ onUnbuilt, onSupport, onDebt, onMissions, onMeasure, onSignOut }: AccountProps) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const clearance = useBarClearance();
@@ -213,7 +214,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onMeasure, onSignOut }: 
         <View style={list}>
           <StateRow testID="account-status" icon={status.icon} tone={status.tone} title={status.text} sub={docsNote} subTone={docsTone} ink={ink} soft={soft} />
           <Row testID="account-offers" icon="offers" label={tr('المهامُّ والمكافآت')} sub={tr('أيّامٌ مجّانيّةٌ من عروض TAXO')} onPress={() => onUnbuilt(tr('المهامُّ والمكافآت'))} />
-          {levelsOn ? <Row testID="account-missions" icon="level" label={tr('مهامّي ومستواي')} sub={tr('مهامُّ الشهر وشاراتي')} onPress={() => onUnbuilt(tr('مهامّي ومستواي'))} /> : null}
+          {levelsOn ? <Row testID="account-missions" icon="level" label={tr('مهامّي ومستواي')} sub={tr('مهامُّ الشهر وشاراتي')} onPress={onMissions} /> : null}
           <Row testID="account-referrals" icon="share" label={tr('ادعُ واربح')} sub={tr('رابطك وملصق سيارتك ومن دعوتَهم')} onPress={() => onUnbuilt(tr('ادعُ واربح'))} />
         </View>
 
