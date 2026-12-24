@@ -863,7 +863,11 @@ function CityRow({ country, current, save }: { country: Parameters<typeof cities
         disabled={busy}
         onPress={() => {
           if (failed) setAttempt((n) => n + 1);
-          else if (cities !== null && cities.length > 0) setOpen(true);
+          else if (cities !== null && cities.length > 0) {
+            // البحثُ يبدأ فارغاً في كلِّ فتح — بقي «zar» من الفتح السابق فظهر اللوحُ بلا مدن (S21، 2112)
+            setQuery('');
+            setOpen(true);
+          }
         }}
         style={styles.row}
       >

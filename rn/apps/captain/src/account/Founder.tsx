@@ -126,8 +126,13 @@ export function Founder({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: 
             ) : null}
 
             <View style={styles.actions}>
-              <Button testID="founder-save" label={tr('حفظ')} kind="primary" size="lg" onPress={() => onUnbuilt(tr('البطاقة والشهادة وملصق السيارة'))} style={styles.grow} />
-              <Button testID="founder-share" label={tr('مشاركة')} kind="soft" size="lg" icon="share" busy={sharing} onPress={() => void share(founder.number)} style={styles.grow} />
+              {/* الزرُّ يأخذ عرضَ محتواه — فالنصفان بحاويتَين (ظهرا قصيرَين على S21، 2113) */}
+              <View style={styles.grow}>
+                <Button testID="founder-save" label={tr('حفظ')} kind="primary" size="lg" onPress={() => onUnbuilt(tr('البطاقة والشهادة وملصق السيارة'))} />
+              </View>
+              <View style={styles.grow}>
+                <Button testID="founder-share" label={tr('مشاركة')} kind="soft" size="lg" icon="share" busy={sharing} onPress={() => void share(founder.number)} />
+              </View>
             </View>
 
             <View style={[styles.wallrow, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]}>
