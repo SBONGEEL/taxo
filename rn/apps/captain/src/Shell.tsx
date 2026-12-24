@@ -27,6 +27,7 @@ import { Dispute } from './rides/Dispute';
 import { RideDetails } from './rides/RideDetails';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
+import { Ledger, Wallet } from './wallet/Wallet';
 import { ReportRide, SupportList, SupportThread } from './support/Support';
 import { useAppState } from './state';
 import { Collect } from './trip/Collect';
@@ -121,11 +122,15 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
     else if (ticket?.[1]) setSupport({ view: 'thread', ticketId: ticket[1] });
     else if (path === '/payments/unconfirmed') setWaitingOpen(true);
     else if (path === '/' || path.startsWith('/?')) setNotifsOpen(false);
-    else if (path.startsWith('/wallet/earnings') && hasEarningsTab) {
+    else if ((path === '/wallet' || path.startsWith('/wallet/earnings')) && hasEarningsTab) {
       setNotifsOpen(false);
       setTab('earnings');
+      setWalletPage(path === '/wallet' ? null : 'earnings');
     } else setUnbuilt(title);
   }, [hasEarningsTab]);
+
+  // **المحفظة** (تبويبُ «الأرباح»): «تفاصيل الأرباح» و«الحركات» صفحتان فوقها برجوعٍ إليها
+  const [walletPage, setWalletPage] = useState<'earnings' | 'ledger' | null>(null);
 
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
   useEffect(() => {
@@ -154,12 +159,17 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         setDetailsId(null);
         return true;
       }
+      // من «تفاصيل الأرباح» أو «الحركات»: إلى المحفظة
+      if (tab === 'earnings' && walletPage !== null) {
+        setWalletPage(null);
+        return true;
+      }
       if (tab === 'home') return false;
       setTab('home');
       return true;
     });
     return () => sub.remove();
-  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, leaveSupport]);
+  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, walletPage, leaveSupport]);
 
   const open = (target: HomeTarget) => {
     switch (target.kind) {
@@ -230,10 +240,16 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           />
         </View>
       ) : null}
-      {/* **«الأرباح»** — أرقامُ الفترة وأيّامُها؛ وتبقى هي التبويبَ حتى تُبنى «المحفظة» فتصير صفحةَ «تفاصيل الأرباح» منها (كما في التطبيق الحاليّ) */}
+      {/* **تبويبُ «الأرباح» = المحفظة** (كما في التطبيق الحاليّ) — و«تفاصيل الأرباح» و«الحركات» صفحتان فوقها وفوق الشريط */}
       {tab === 'earnings' ? (
         <View style={styles.fill}>
-          <Earnings active={settling === null} />
+          <Wallet
+            active={settling === null && walletPage === null}
+            onEarnings={() => setWalletPage('earnings')}
+            onLedger={() => setWalletPage('ledger')}
+            onRides={() => setTab('rides')}
+            onUnbuilt={setUnbuilt}
+          />
         </View>
       ) : null}
       {tab !== 'home' && tab !== 'rides' && tab !== 'earnings' ? (
@@ -246,6 +262,12 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
 
       {/* `calm`: حركةُ الشريط أهدأ والكابتنُ متّصل (يقود) — و`lab`: زرُّ تبديل صيغ الشريط في «حسابي» وحدَه حتى يختار المالك */}
       <FloatBar tabs={tabs} active={tab} onSelect={setTab} calm={online} lab={tab === 'account'} />
+
+      {tab === 'earnings' && walletPage !== null && settling === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          {walletPage === 'earnings' ? <Earnings onBack={() => setWalletPage(null)} /> : <Ledger onBack={() => setWalletPage(null)} />}
+        </View>
+      ) : null}
 
       {/* **الإشعارات** — تحت ما يُفتح منها (التفاصيلُ والدعمُ وما ينتظر التأكيد)، وفوق الشريط */}
       {notifsOpen && settling === null ? (
