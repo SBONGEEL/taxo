@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   iconButton: { width: touch.min, height: touch.min, borderRadius: touch.min / 2, alignItems: 'center', justifyContent: 'center' },
-  card: { borderRadius: radius.card, padding: space.xxl, borderWidth: StyleSheet.hairlineWidth },
+  card: { borderRadius: radius.card, padding: space.xxl, borderWidth: StyleSheet.hairlineWidth, gap: space.lg },
   chip: { height: 40, paddingHorizontal: space.xl, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   row: { minHeight: touch.button, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.md },
   rowLead: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

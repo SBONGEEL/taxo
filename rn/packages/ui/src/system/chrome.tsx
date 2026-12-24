@@ -53,9 +53,20 @@ export function FloatBar({ tabs, active, onSelect }: FloatBarProps) {
   const insets = useSafeAreaInsets();
   return (
     <View pointerEvents="box-none" style={[styles.barWrap, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
+      {/* ما تحت الشريط يذوب في لون الصفحة (`.tbf`) — فلا يُقرأ نصٌّ من خلفه */}
+      <Svg pointerEvents="none" style={styles.barFade} preserveAspectRatio="none" viewBox="0 0 10 10">
+        <Defs>
+          <LinearGradient id="taxo-bar-fade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={ui.c.bg} stopOpacity={0} />
+            <Stop offset="0.48" stopColor={ui.c.bg} stopOpacity={1} />
+            <Stop offset="1" stopColor={ui.c.bg} stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="10" height="10" fill="url(#taxo-bar-fade)" />
+      </Svg>
       <View
         accessibilityRole="tablist"
-        style={[styles.bar, { backgroundColor: ui.c.glass, borderColor: ui.scheme === 'dark' ? ui.c.line : 'transparent', elevation: elevation.floating }]}
+        style={[styles.bar, { backgroundColor: ui.c.surface, borderColor: ui.scheme === 'dark' ? ui.c.line : 'transparent', elevation: elevation.floating }]}
       >
         {tabs.map((tab) => {
           const on = tab.key === active;
@@ -171,6 +182,7 @@ const styles = StyleSheet.create({
   },
   barWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.page },
   bar: { height: touch.bar, borderRadius: radius.bar, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, borderWidth: StyleSheet.hairlineWidth },
+  barFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 124 },
   tabOuter: { flex: 1 },
   tab: { height: touch.bar, alignItems: 'center', justifyContent: 'center', gap: space.xs },
   homeKnob: {
