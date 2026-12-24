@@ -15,6 +15,11 @@ import { ApiError } from '@/api/client';
 import {
   type ApproachRoute,
   acceptRide,
+  arriveAtStop,
+  arriveRide,
+  beginPause,
+  cancelRide,
+  completeRide,
   declineRide,
   getApproach,
   getEarnings,
@@ -23,8 +28,11 @@ import {
   getOfferRoute,
   getStorefront,
   getUnreadCount,
+  resumeFromStop,
+  resumePause,
+  startRide,
 } from '@/api/endpoints';
-import type { Earnings, MyProgress, MySubscription, Storefront } from '@/api/types';
+import type { Earnings, MyProgress, MySubscription, Ride, Storefront } from '@/api/types';
 import { tr } from '@/lib/i18n';
 import { useRide } from '@/lib/ride';
 
@@ -41,7 +49,9 @@ function approachOf(route: ApproachRoute): Approach | null {
   return { points, minutes: Math.max(1, Math.ceil(route.duration_min)), km: route.distance_km };
 }
 
-export function useCaptainHome() {
+/** `onFinished`: رحلةٌ أُنهيت للتوّ — الغلافُ يعرض شاشةَ تحصيلها فوق كلِّ شيء (كما في الأصل: من أنهى رحلةً يُحصّل ثم يُقيّم قبل أن
+ *  يرى الخريطة) */
+export function useCaptainHome(onFinished: (ride: Ride) => void) {
   const ride = useRide();
   const [subscription, setSubscription] = useState<MySubscription | null>(null);
   const [earnings, setEarnings] = useState<Earnings | null>(null);
@@ -52,6 +62,8 @@ export function useCaptainHome() {
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  /** رمزُ خطأ الفعل الأخير — خطأُ رمز الرحلة يُقال تحت خاناته */
+  const [actionCode, setActionCode] = useState<string | null>(null);
   /** رُفض إذنُ الموقع عند «ابدأ الاستقبال» — تُعرض بطاقتُه */
   const [locationDenied, setLocationDenied] = useState(false);
 
@@ -126,18 +138,76 @@ export function useCaptainHome() {
   const run = useCallback(async (action: () => Promise<unknown>) => {
     setBusy(true);
     setActionError(null);
+    setActionCode(null);
     try {
       await action();
     } catch (caught) {
       setActionError(caught instanceof ApiError ? caught.message : tr('تعذّر تنفيذ الإجراء'));
+      setActionCode(caught instanceof ApiError ? caught.code : null);
     } finally {
       setBusy(false);
     }
   }, []);
 
   const covered = subscription?.is_active === true;
-  const { goOnline, goOffline, clearError, setRide, dismissOffer } = ride;
+  const { goOnline, goOffline, clearError, setRide, dismissOffer, flushTrip } = ride;
   const offer = ride.offer;
+  const current = ride.ride;
+
+  // ——— أفعالُ الرحلة الجارية — نداءاتُ `screens/Home.tsx → advance` الحاليّة بترتيبها. **الزرُّ يسأل ولا يقرّر**: الحالةُ الجديدة من
+  // ردّ الخادم. (إعادةُ الإرسال في «الإنترنت الضعيف» `lib/until-sent` لم تُنقل بعد — الخطأُ يُقال والكابتنُ يعيد الضغط.)
+  /** «وصلتُ إلى الراكب» ⇐ «بدء الرحلة» (ومعه رمزُ الرحلة حين يُطلب) ⇐ «إنهاء الرحلة» */
+  const advance = useCallback(
+    (code?: string) =>
+      run(async () => {
+        if (!current) return;
+        if (current.status === 'accepted') setRide(await arriveRide(current.id));
+        else if (current.status === 'arrived') setRide(await startRide(current.id, code));
+        else if (current.status === 'in_progress' || current.status === 'at_stop') {
+          // آخرُ نقاط الرحلة تُرسل أوّلاً: الأجرةُ تُقاس بما وصل الخادمَ لحظةَ الإنهاء
+          await flushTrip();
+          const finished = await completeRide(current.id);
+          setRide(null);
+          onFinished(finished);
+        }
+      }),
+    [current, flushTrip, onFinished, run, setRide],
+  );
+
+  const cancel = useCallback(
+    (reason: { label: string; code?: 'gender_mismatch' }) =>
+      run(async () => {
+        if (!current) return;
+        setRide(await cancelRide(current.id, reason.label, reason.code));
+      }),
+    [current, run, setRide],
+  );
+
+  /** «نقطة توقف» ثمّ «استئناف» — بيد الكابتن وحدَه */
+  const pause = useCallback(
+    () =>
+      run(async () => {
+        if (!current) return;
+        setRide(current.open_pause ? await resumePause(current.id) : await beginPause(current.id));
+      }),
+    [current, run, setRide],
+  );
+
+  const arriveStop = useCallback(
+    (stopId: string) =>
+      run(async () => {
+        if (current) setRide(await arriveAtStop(current.id, stopId));
+      }),
+    [current, run, setRide],
+  );
+
+  const resumeStop = useCallback(
+    (stopId: string) =>
+      run(async () => {
+        if (current) setRide(await resumeFromStop(current.id, stopId));
+      }),
+    [current, run, setRide],
+  );
 
   /** «ابدأ الاستقبال» — الإذنُ أوّلاً، ثمّ المقبس. يعيد `false` حين لم يبدأ (بلا اشتراكٍ أو بلا إذن) */
   const start = useCallback(async (): Promise<boolean> => {
@@ -193,6 +263,12 @@ export function useCaptainHome() {
       offline,
       busy,
       error: ride.error ?? actionError,
+      errorCode: actionCode,
+      advance,
+      cancel,
+      pause,
+      arriveStop,
+      resumeStop,
       locationDenied,
       dismissLocation: () => setLocationDenied(false),
       offerRoute,
@@ -203,7 +279,7 @@ export function useCaptainHome() {
       accept,
       decline,
     }),
-    [ride, subscription, covered, earnings, storefront, progress, unread, loading, offline, busy, actionError, locationDenied, offerRoute, approach, load, start, stop, accept, decline],
+    [ride, subscription, covered, earnings, storefront, progress, unread, loading, offline, busy, actionError, actionCode, advance, cancel, pause, arriveStop, resumeStop, locationDenied, offerRoute, approach, load, start, stop, accept, decline],
   );
 }
 

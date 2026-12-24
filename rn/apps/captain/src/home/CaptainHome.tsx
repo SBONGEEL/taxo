@@ -17,7 +17,6 @@ import { Animated, Easing, Image, Linking, PanResponder, RefreshControl, ScrollV
 import { elevation, fonts, motion, radius, space } from '@taxo/core';
 import {
   AdDeck,
-  ApproachTrack,
   Button,
   type CarKey,
   Glyph,
@@ -53,6 +52,7 @@ import { currencyLabel, digits, formatAmount } from '@/lib/utils';
 
 import { useAppearance } from '../appearance';
 import { useAppState } from '../state';
+import { TripCard } from '../trip/TripCard';
 import { type Approach, type CaptainHomeData, useCaptainHome } from './useCaptainHome';
 
 /** ما تفتحه الرئيسيّة — الغلافُ (`Shell`) يحسم أين يذهب كلٌّ */
@@ -87,12 +87,12 @@ function hoursOf(minutes: number): string {
   return digits(Number.isInteger(hours) ? String(hours) : hours.toFixed(1));
 }
 
-export function CaptainHome({ active, onOpen }: { active: boolean; onOpen: (target: HomeTarget) => void }) {
+export function CaptainHome({ active, onOpen, onFinished }: { active: boolean; onOpen: (target: HomeTarget) => void; onFinished: (ride: Ride) => void }) {
   const ui = useUi();
   const app = useAppState();
   const appearance = useAppearance();
   const { profile } = useDriver();
-  const home = useCaptainHome();
+  const home = useCaptainHome(onFinished);
   const clearance = useBarClearance();
   const { width } = useWindowDimensions();
   const contentWidth = width - space.page * 2;
@@ -527,13 +527,22 @@ export function CaptainHome({ active, onOpen }: { active: boolean; onOpen: (targ
         {phase === 'req' && offer ? <RequestCard offer={offer} route={home.offerRoute} busy={home.busy} onAccept={home.accept} onDecline={home.decline} /> : null}
 
         {phase === 'acc' && job ? (
-          <AcceptedCard
+          <TripCard
             ride={job}
             approach={home.approach}
             car={car}
+            busy={home.busy}
+            error={home.error}
+            errorCode={home.errorCode}
+            genderPreference={profile?.driver.gender_preference ?? 'any'}
             onNavigate={() => navigate(job)}
             onCall={() => onOpen({ kind: 'call' })}
             onMessage={() => onOpen({ kind: 'message' })}
+            onAdvance={home.advance}
+            onCancel={home.cancel}
+            onPause={home.pause}
+            onArriveStop={home.arriveStop}
+            onResumeStop={home.resumeStop}
           />
         ) : null}
       </ScrollView>
@@ -849,88 +858,7 @@ function RequestCard({ offer, route, busy, onAccept, onDecline }: RequestProps) 
   );
 }
 
-// ---------------------------------------------------------------------------------------------- بطاقةُ «قبلت الطلب»
-interface AcceptedProps {
-  ride: Ride;
-  approach: Approach | null;
-  /** سيّارتُه من فوق — تسير على مسار الاقتراب */
-  car: CarKey;
-  onNavigate: () => void;
-  onCall: () => void;
-  onMessage: () => void;
-}
-
-function AcceptedCard({ ride, approach, car, onNavigate, onCall, onMessage }: AcceptedProps) {
-  const ui = useUi();
-  const heading = ride.status === 'accepted';
-  const title = heading ? (ride.pickup_address ?? tr('نقطة الانطلاق')) : (ride.dropoff_address ?? tr('الوجهة'));
-  const sub = heading && approach ? ui.pick(`${digits(approach.km.toFixed(1))} كم إليه`, `à ${approach.km.toFixed(1)} km`) : null;
-
-  // ——— شريطُ التقدّم: يمتلئ بقدر ما مضى من دقائق الطريق المقدَّرة — تقديرٌ بصريٌّ لا قياس، ويقف عند أربعة أخماسه حتى يصل
-  const progress = useRef(new Animated.Value(0)).current;
-  const minutes = approach?.minutes ?? null;
-  useEffect(() => {
-    if (!heading || minutes === null) return undefined;
-    progress.setValue(0);
-    const run = Animated.timing(progress, { toValue: 0.8, duration: minutes * 60_000, easing: Easing.linear, useNativeDriver: true });
-    run.start();
-    return () => run.stop();
-  }, [heading, minutes, progress, ride.id]);
-
-  return (
-    <View style={[styles.card, { elevation: elevation.raised, borderColor: ui.c.inkBorder }]} testID="home-accepted">
-      <InkSurface id="taxo-accepted" />
-      <View style={styles.acceptedHead}>
-        <View style={styles.acceptedText}>
-          <Txt color="#FF8A5C" numberOfLines={1} style={styles.acceptedLabel}>
-            {heading ? ui.pick('قبلت الطلب', 'Demande acceptée') : RIDE_STATUS_LABEL[ride.status]}
-          </Txt>
-          <Txt color="#FFFFFF" numberOfLines={1} style={styles.acceptedTitle} testID="accepted-address">
-            {title}
-          </Txt>
-          {sub ? (
-            <Txt color="rgba(255,255,255,0.72)" numberOfLines={1} style={styles.routeSub}>
-              {sub}
-            </Txt>
-          ) : null}
-        </View>
-        {heading && minutes !== null ? (
-          <View style={styles.eta} testID="accepted-eta">
-            <Txt color={INK} style={styles.etaNum}>
-              {digits(String(minutes))}
-            </Txt>
-            <Txt color={INK} style={styles.etaUnit}>
-              {ui.pick(minutes > 10 ? 'دقيقة' : 'دقائق', 'min')}
-            </Txt>
-          </View>
-        ) : null}
-      </View>
-
-      {heading && minutes !== null ? (
-        <ApproachTrack progress={progress} car={car} testID="accepted-track" />
-      ) : null}
-
-      <View style={styles.three}>
-        <Press testID="accepted-nav" onPress={onNavigate} label={ui.pick('الملاحة', 'Navigation')} outerStyle={styles.grow} style={[styles.threeButton, { backgroundColor: ORANGE }]}>
-          <LineIcon name="nav" size={17} color={INK} />
-          <Txt color={INK} numberOfLines={1} style={styles.threeText}>
-            {ui.pick('الملاحة', 'Naviguer')}
-          </Txt>
-        </Press>
-        <Press testID="accepted-call" onPress={onCall} label={ui.pick('اتصال', 'Appeler')} outerStyle={styles.grow} style={styles.threeButton}>
-          <Txt color="#FFFFFF" numberOfLines={1} style={styles.threeText}>
-            {ui.pick('اتصال', 'Appeler')}
-          </Txt>
-        </Press>
-        <Press testID="accepted-message" onPress={onMessage} label={ui.pick('رسالة', 'Message')} outerStyle={styles.grow} style={styles.threeButton}>
-          <Txt color="#FFFFFF" numberOfLines={1} style={styles.threeText}>
-            {ui.pick('رسالة', 'Message')}
-          </Txt>
-        </Press>
-      </View>
-    </View>
-  );
-}
+// بطاقةُ «قبلت الطلب» وما بعدها (وصلتُ · ابدأ · أنهِ · الإلغاء) في `../trip/TripCard.tsx`
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -1032,18 +960,6 @@ const styles = StyleSheet.create({
   declineText: { fontFamily: fonts.bold, fontSize: 15.5, lineHeight: 22 },
   accept: { height: 64, borderRadius: 22, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
   acceptText: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 27 },
-  acceptedHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  acceptedText: { flex: 1, minWidth: 0 },
-  acceptedLabel: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 18 },
-  acceptedTitle: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 27 },
-  // `.eta{66×62;radius:20}`
-  eta: { width: 66, height: 62, borderRadius: 20, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center', elevation: 4 },
-  etaNum: { fontFamily: fonts.num, fontSize: 22, lineHeight: 28 },
-  etaUnit: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 15 },
-  // `.b3{grid:3;gap:8}` و`.bt{height:54;radius:19}`
-  three: { flexDirection: 'row', gap: space.md, marginTop: 12 },
-  threeButton: { height: 54, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.12)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  threeText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
   sheetList: { gap: space.md, paddingBottom: space.md },
   sheetRow: { minHeight: 60, borderRadius: radius.field, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl, paddingVertical: space.md },
 });

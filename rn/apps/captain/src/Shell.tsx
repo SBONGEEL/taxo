@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, space } from '@taxo/core';
 import { type BarTab, Button, Chip, FloatBar, LineIcon, type LineName, OrangeHeader, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
+import type { Ride } from '@/api/types';
 import { dismissNotice, useNotices } from '@/components/PushNotices';
 import { tr } from '@/lib/i18n';
 import { barOf } from '@/lib/nav-bar';
@@ -20,6 +21,7 @@ import { type ThemeChoice, useAppearance } from './appearance';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
 import { greetOnFirstTouch } from './sound-greeting';
 import { useAppState } from './state';
+import { Collect } from './trip/Collect';
 
 /** أيقونةُ كلِّ قسمٍ في الشريط بمفتاحه في `lib/nav-bar.ts` — الأقسامُ العشرةُ المسموحة للكابتن */
 const BAR_ICON: Record<string, LineName> = {
@@ -42,6 +44,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   const [tab, setTab] = useState('home');
   /** اسمُ ما ضُغط ولم يُبنَ بعد — يُقال في لوحٍ وله مخرج */
   const [unbuilt, setUnbuilt] = useState<string | null>(null);
+  /** رحلةٌ أُنهيت للتوّ — شاشةُ تحصيلها تعلو كلَّ شيء حتى يُغلقها */
+  const [settling, setSettling] = useState<Ride | null>(null);
 
   // **أقسامُ الشريط من إعداد الخادم** (`nav_bars.captain` لدولة الكابتن — يضبطها المشرفُ من اللوحة) بشيفرة التطبيق الحاليّ نفسِها
   // (`lib/nav-bar.ts`): ما لا يُعرف يُسقط، وما لا يصحّ يعود إلى الافتراضيّ
@@ -126,7 +130,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} onTouchStart={greetOnFirstTouch}>
       {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — المقبسُ والخريطةُ لا يُعاد تحميلُهما بالعودة إليها */}
       <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
-        <CaptainHome active={tab === 'home'} onOpen={open} />
+        <CaptainHome active={tab === 'home' && settling === null} onOpen={open} onFinished={setSettling} />
       </View>
       {tab !== 'home' ? (
         <Unbuilt
@@ -138,6 +142,13 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
 
       {/* `calm`: حركةُ الشريط أهدأ والكابتنُ متّصل (يقود) — و`lab`: زرُّ تبديل صيغ الشريط في «حسابي» وحدَه حتى يختار المالك */}
       <FloatBar tabs={tabs} active={tab} onSelect={setTab} calm={online} lab={tab === 'account'} />
+
+      {/* **من أنهى رحلةً يُحصّل ثم يُقيّم قبل أن يرى الخريطة** (كما في الأصل) — فوق الشريط وكلِّ تبويب */}
+      {settling ? (
+        <View style={[styles.fill, styles.over]}>
+          <Collect ride={settling} onDone={() => setSettling(null)} />
+        </View>
+      ) : null}
 
       <Notices />
 
@@ -251,6 +262,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   hidden: { opacity: 0 },
+  over: { zIndex: 50, elevation: 50 },
   sheetBody: { gap: space.xxl, paddingBottom: space.md },
   unbuiltBody: { flex: 1, justifyContent: 'center', paddingHorizontal: space.xxl, gap: space.xxl },
   accountActions: { gap: space.lg },
