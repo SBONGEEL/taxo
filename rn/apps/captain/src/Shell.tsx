@@ -6,7 +6,7 @@
 // نسخةٍ تجريبيّة** تُزال واحدةً واحدةً مع كلِّ دفعة، ولا يبقى منها شيءٌ قبل أن يُقال «جاهز».
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Linking, StyleSheet, View } from 'react-native';
+import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, space } from '@taxo/core';
 import { type BarTab, Button, FloatBar, LineIcon, type LineName, OrangeHeader, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
@@ -45,7 +45,11 @@ import { Dispute } from './rides/Dispute';
 import { RideDetails } from './rides/RideDetails';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
+import { CardPass } from './wallet/CardPass';
+import { CardPay, type CardPayHandoff } from './wallet/CardPay';
 import { CardRedeem } from './wallet/CardRedeem';
+import { PayReturn } from './wallet/PayReturn';
+import { takeReturn } from './wallet/checkout';
 import { GiftPoints } from './wallet/GiftPoints';
 import { Debt } from './wallet/Debt';
 import { Ledger, Wallet, Withdrawals } from './wallet/Wallet';
@@ -144,6 +148,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
     if (ride?.[1]) setDetailsId(ride[1]);
     else if (ticket?.[1]) setSupport({ view: 'thread', ticketId: ticket[1] });
     else if (path === '/payments/unconfirmed') setWaitingOpen(true);
+    else if (path === '/card-pass' || path.startsWith('/card-pass?')) setPay({ view: 'pass', plan: /[?&]plan=([^&]+)/.exec(path)?.[1] ?? null });
     else if (path === '/' || path.startsWith('/?')) setNotifsOpen(false);
     else if (PAGE_OF_PATH[path]) {
       setNotifsOpen(false);
@@ -162,6 +167,27 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   // **المحفظة** (تبويبُ «الأرباح»): «تفاصيل الأرباح» و«الحركات» صفحتان فوقها برجوعٍ إليها
   const [walletPage, setWalletPage] = useState<'earnings' | 'ledger' | 'withdrawals' | 'debt' | 'card' | 'gifts' | null>(null);
   const [accountDebt, setAccountDebt] = useState(false);
+
+  // **الدفعُ بالبطاقة ونتيجتُه** — صفحةٌ فوق ما فتحها (الاشتراكُ أو المستحقّات): «الدفع بالبطاقة المصرفية» تفتح صفحةَ الشريك في المتصفّح،
+  // ومن عاد إلى التطبيق يُؤخذ إلى «نتيجة الدفع» — وهي تسأل الخادمَ عن الحقيقة. و`payRound` يعيد قراءةَ ما تحتها بعد نتيجة.
+  const [pay, setPay] = useState<{ view: 'card'; handoff: CardPayHandoff } | { view: 'result'; requestId: string } | { view: 'pass'; plan: string | null } | null>(null);
+  const [payRound, setPayRound] = useState(0);
+  const showResult = useCallback((requestId: string) => setPay({ view: 'result', requestId }), []);
+  const closeResult = useCallback(() => {
+    setPay(null);
+    setPayRound((round) => round + 1);
+  }, []);
+  useEffect(() => {
+    const back = () => {
+      const id = takeReturn();
+      if (id) showResult(id);
+    };
+    back();
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'active') back();
+    });
+    return () => sub.remove();
+  }, [showResult]);
 
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
   useEffect(() => {
@@ -190,6 +216,12 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         setDetailsId(null);
         return true;
       }
+      // من «الدفع بالبطاقة» أو «نتيجة الدفع»: إلى ما تحتها (والنتيجةُ تعيد قراءتَه)
+      if (pay !== null) {
+        if (pay.view === 'result') closeResult();
+        else setPay(null);
+        return true;
+      }
       // من «الاشتراك»: إلى حيث فُتحت
       if (page !== null) {
         setPage(null);
@@ -210,7 +242,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       return true;
     });
     return () => sub.remove();
-  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, walletPage, accountDebt, page, leaveSupport]);
+  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, walletPage, accountDebt, page, leaveSupport, pay, closeResult]);
 
   const open = (target: HomeTarget) => {
     switch (target.kind) {
@@ -313,7 +345,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       {/* «المستحقّات» من «حسابي» — فوق الشريط، والرجوعُ يعيد إلى «حسابي» */}
       {tab === 'account' && accountDebt && settling === null ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
-          <Debt onBack={() => setAccountDebt(false)} onUnbuilt={setUnbuilt} />
+          <Debt key={`debt-${payRound}`} onBack={() => setAccountDebt(false)} onUnbuilt={setUnbuilt} onCardPay={(handoff) => setPay({ view: 'card', handoff })} />
         </View>
       ) : null}
 
@@ -327,7 +359,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           ) : walletPage === 'ledger' ? (
             <Ledger onBack={() => setWalletPage(null)} />
           ) : walletPage === 'debt' ? (
-            <Debt onBack={() => setWalletPage(null)} onUnbuilt={setUnbuilt} />
+            <Debt key={`debt-${payRound}`} onBack={() => setWalletPage(null)} onUnbuilt={setUnbuilt} onCardPay={(handoff) => setPay({ view: 'card', handoff })} />
           ) : walletPage === 'card' ? (
             <CardRedeem onBack={() => setWalletPage(null)} onWallet={() => setWalletPage(null)} />
           ) : walletPage === 'gifts' ? (
@@ -342,7 +374,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       {page !== null && settling === null ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
           {page === 'subscription' ? (
-            <Subscription onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+            <Subscription key={`sub-${payRound}`} onBack={() => setPage(null)} onUnbuilt={setUnbuilt} onCardPay={(handoff) => setPay({ view: 'card', handoff })} />
           ) : page === 'vehicle' ? (
             <Vehicle onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
           ) : page === 'settings' ? (
@@ -380,6 +412,41 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             />
           ) : (
             <Garage onBack={() => setPage(null)} onStore={() => setPage('store')} onSubscribe={() => setPage('subscription')} />
+          )}
+        </View>
+      ) : null}
+
+      {/* **الدفعُ بالبطاقة ونتيجتُه** — فوق الصفحة التي فتحته */}
+      {pay !== null && settling === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          {pay.view === 'card' ? (
+            <CardPay handoff={pay.handoff} onBack={() => setPay(null)} onResult={showResult} />
+          ) : pay.view === 'pass' ? (
+            <CardPass plan={pay.plan} onBack={() => setPay(null)} />
+          ) : (
+            <PayReturn
+              requestId={pay.requestId}
+              onBack={closeResult}
+              onWallet={() => {
+                closeResult();
+                setPage(null);
+                setAccountDebt(false);
+                setWalletPage(null);
+                if (hasEarningsTab) setTab('earnings');
+              }}
+              onSubscription={() => {
+                closeResult();
+                setPage('subscription');
+              }}
+              onRetryTopup={() => {
+                // الشحنُ بطلب دفع لم يُبنَ بعد — يعود إلى ما تحته (المستحقّات) مقروءاً من جديد
+                closeResult();
+              }}
+              onSupport={() => {
+                closeResult();
+                setPage('feedback');
+              }}
+            />
           )}
         </View>
       ) : null}

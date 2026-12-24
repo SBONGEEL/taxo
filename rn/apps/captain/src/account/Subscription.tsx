@@ -6,8 +6,8 @@
 // **مالٌ يخرج من محفظة كابتن**: مفتاحُ عدم التكرار لكلِّ خطّةٍ يعيش حتى ينجح الشراء، والضغطةُ الأولى تفتح التأكيدَ لا تخصم.
 // **ولا حسابَ مالٍ هنا** — كلُّ رقمٍ من الخادم (`price_to_pay` · `shortfall` · `wallet_balance`).
 //
-// **ما لم يُبنَ بعدُ ويُقال** (تُفتح له صفحةُ مزوّدٍ أو صفحةُ الدفع الموحّدة): الدفعُ ببطاقة، بالبطاقة المصرفيّة، بالعملات الرقميّة،
-// «بتحويلٍ أو نقداً»، و«اشحن الفرق».
+// **الدفعُ بالبطاقة المصرفيّة وبالعملات الرقميّة** يفتح صفحتَه (`wallet/CardPay.tsx`) بالباقة ومبلغِها.
+// **ما لم يُبنَ بعدُ ويُقال** (صفحةُ الدفع الموحّدة): الدفعُ ببطاقة (المحفوظة)، «بتحويلٍ أو نقداً»، و«اشحن الفرق».
 
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
@@ -40,6 +40,7 @@ import { bankCardMethod, cardFits, cryptoMethod } from '@/screens/t2/CardPayT2';
 import { countDays, countHours } from '@/screens/t2/count';
 
 import { CliqClaimView } from '../pay/CliqClaim';
+import type { CardPayHandoff } from '../wallet/CardPay';
 
 /** مدّةُ الخطة كما كتبتها اللوحة (C10) */
 const DURATION_T2: Record<SubscriptionDuration, string> = {
@@ -102,7 +103,14 @@ function useFreeUntil(): string | null {
   return until;
 }
 
-export function Subscription({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: (title: string) => void }) {
+interface SubscriptionProps {
+  onBack: () => void;
+  onUnbuilt: (title: string) => void;
+  /** «الدفع بالبطاقة المصرفية» و«بالعملات الرقمية» (`/wallet/card-pay`) — بالباقة ومبلغِها كما حسبه الخادم */
+  onCardPay: (handoff: CardPayHandoff) => void;
+}
+
+export function Subscription({ onBack, onUnbuilt, onCardPay }: SubscriptionProps) {
   const ui = useUi();
   const { user } = useSession();
   const country = user?.country_code;
@@ -354,6 +362,12 @@ export function Subscription({ onBack, onUnbuilt }: { onBack: () => void; onUnbu
     onUnbuilt(title);
   };
 
+  /** صفحةُ البطاقة (أو العملات الرقميّة) للباقة المختارة — تُغلق الورقةُ وتُفتح الصفحةُ فوق الاشتراك */
+  const cardPay = (chosen: SubscriptionPlan, viaCrypto: boolean) => {
+    setConfirming(null);
+    onCardPay({ purpose: 'subscription', planId: chosen.id, planName: chosen.name, amount: chosen.price_to_pay ?? chosen.price, ...(viaCrypto ? { crypto: true } : {}) });
+  };
+
   const cryptoRow =
     plan !== null && crypto !== null ? (
       <>
@@ -362,7 +376,7 @@ export function Subscription({ onBack, onUnbuilt }: { onBack: () => void; onUnbu
           label={tr('الدفع بالعملات الرقمية')}
           kind={cryptoFirst ? 'primary' : 'soft'}
           disabled={buying !== null}
-          onPress={() => unbuilt(tr('الدفع بالعملات الرقمية'))}
+          onPress={() => cardPay(plan, true)}
         />
         <Txt v="caption" color={ui.c.muted}>
           {tr('من محفظتك الرقميّة (USDC وغيرها) — يُفعَّل اشتراكُك فورَ اكتمال الدفع.')}
@@ -377,7 +391,7 @@ export function Subscription({ onBack, onUnbuilt }: { onBack: () => void; onUnbu
         label={tr('الدفع بالبطاقة المصرفية')}
         kind={kind}
         disabled={buying !== null}
-        onPress={() => unbuilt(tr('الدفع بالبطاقة المصرفية'))}
+        onPress={() => (plan ? cardPay(plan, false) : undefined)}
       />
       <Txt v="caption" color={ui.c.muted}>
         {tr('ببطاقتك البنكيّة — يُفعَّل اشتراكُك فورَ اكتمال الدفع.')}

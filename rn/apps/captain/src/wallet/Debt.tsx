@@ -3,7 +3,8 @@
 // مقبول، والحقلُ يُملأ بـ`pay_all_amount` كما حسبه الخادم، و«سدّد بكليك» يفتح مطالبةً ثمّ يعيد القراءة، ومطالبةٌ معلّقةٌ تفتح تفاصيلَها،
 // و«ممّ نشأت» صفّاً صفّاً. **ولا حسابَ مالٍ هنا** — المبلغُ يُرسل نصّاً كما كُتب.
 //
-// **ما لم يُبنَ بعدُ ويُقال**: الدفعُ بالبطاقة المصرفيّة وبالعملات الرقميّة (صفحةُ المزوّد)، وسوقُ «سدّد الآن» بصفحة الدفع الموحّدة.
+// **الدفعُ بالبطاقة المصرفيّة وبالعملات الرقميّة** جوارَ كليك حيث مفتاحُه مشتعلٌ وطريقتُه معروضة — يفتح صفحتَه (`CardPay.tsx`) بالمبلغ المكتوب.
+// **ما لم يُبنَ بعدُ ويُقال**: سوقُ «سدّد الآن»بصفحة الدفع الموحّدة.
 
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
@@ -11,16 +12,25 @@ import { fonts, radius, space } from '@taxo/core';
 import { Button, Field, IconButton, LineIcon, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
-import { getDebtState, listMyDebtClaims, payDebtWithCliq } from '@/api/endpoints';
-import type { DebtClaim, DriverDebtSource, DriverDebtState } from '@/api/types';
+import { getDebtState, listMyDebtClaims, listPaymentMethods, payDebtWithCliq } from '@/api/endpoints';
+import type { DebtClaim, DriverDebtSource, DriverDebtState, PayMethod } from '@/api/types';
 import { useCountryConfig } from '@/lib/config';
 import { tr } from '@/lib/i18n';
+import { cardFirst } from '@/lib/pay-order';
 import { CURRENCY_LABEL } from '@/lib/rideFormat';
 import { notMultipleMessage, roundingUnit, unitHint } from '@/lib/rounding';
 import { useSession } from '@/lib/session';
 import { digits, formatAmount, isZeroAmount } from '@/lib/utils';
 
+import { bankCardMethod, cryptoMethod } from '@/screens/t2/CardPayT2';
+
 import { CliqClaimView } from '../pay/CliqClaim';
+import type { CardPayHandoff } from './CardPay';
+
+/** **مبلغٌ مكتوبٌ تحت حدِّ البطاقة الأدنى** — مقارنةٌ لا حساب؛ والفارغُ ليس تحته */
+function belowCardFloor(amount: string, method: PayMethod): boolean {
+  return method.min_amount != null && amount.trim() !== '' && Number(amount) < Number(method.min_amount);
+}
 
 // خريطةٌ بنوعها — فمصدرٌ يُضاف في الخادم ولا اسمَ له هنا يُسقط الفحصَ بدل أن يُرسم مفتاحُه
 const SOURCE_TEXT: Record<DriverDebtSource, string> = {
@@ -28,7 +38,14 @@ const SOURCE_TEXT: Record<DriverDebtSource, string> = {
   intercity_commission: tr('عمولةُ رحلةٍ بين المدن قُبضت نقداً'),
 };
 
-export function Debt({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: (title: string) => void }) {
+interface DebtProps {
+  onBack: () => void;
+  onUnbuilt: (title: string) => void;
+  /** «الدفع بالبطاقة المصرفية» و«بالعملات الرقمية» (`/wallet/card-pay`) — بالمبلغ المكتوب */
+  onCardPay: (handoff: CardPayHandoff) => void;
+}
+
+export function Debt({ onBack, onUnbuilt, onCardPay }: DebtProps) {
   const ui = useUi();
   const [state, setState] = useState<DriverDebtState | null>(null);
   const [claims, setClaims] = useState<DebtClaim[]>([]);
@@ -90,8 +107,71 @@ export function Debt({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: (ti
   const currency = state ? CURRENCY_LABEL[state.currency] : '';
   const pending = claims.filter((claim) => claim.status === 'created');
   const { user } = useSession();
-  const unit = roundingUnit(useCountryConfig(user?.country_code));
+  const config = useCountryConfig(user?.country_code);
+  const unit = roundingUnit(config);
   const unitError = notMultipleMessage(amount, unit, currency);
+
+  // **الدفعُ بالبطاقة المصرفية** — جوارَ كليك حيث مفتاحُه مشتعلٌ وطريقتُه معروضة؛ والطريقةُ نفسُها تُقرأ من القائمة لا من المفتاح
+  const features = config?.features;
+  // **البطاقةُ أوّلاً** حيث رتّبها المالكُ كذلك — وكليكُ تحتها كما هو
+  const cardOnTop = cardFirst(config?.payment_method_order);
+  const bankCardOn = features?.nowpay_card_enabled === true || features?.whop_card_enabled === true || features?.polar_card_enabled === true;
+  // **الدفعُ بالعملات الرقميّة** — بمفتاحه في سوقه، وأوّلاً حيث رتّبه المالك
+  const cryptoOn = features?.moonpay_driver_enabled === true;
+  const cryptoOnTop = config?.crypto_first === true;
+  const [bankCard, setBankCard] = useState<PayMethod | null>(null);
+  const [crypto, setCrypto] = useState<PayMethod | null>(null);
+  useEffect(() => {
+    if (!bankCardOn && !cryptoOn) return undefined;
+    let alive = true;
+    listPaymentMethods('wallet_topup')
+      .then((body) => {
+        if (!alive) return;
+        setBankCard(bankCardOn ? bankCardMethod(body.methods) : null);
+        setCrypto(cryptoOn ? cryptoMethod(body.methods) : null);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setBankCard(null);
+        setCrypto(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [bankCardOn, cryptoOn]);
+  const viaTopup = state?.pay_via === 'topup';
+  const amountOff = unitError !== null || amount.trim() === '';
+
+  const cryptoRow = (shown: boolean) =>
+    shown && crypto && !viaTopup ? (
+      <>
+        <Button testID="debt-pay-crypto" label={tr('الدفع بالعملات الرقمية')} kind="soft" disabled={amountOff} onPress={() => onCardPay({ purpose: 'wallet_topup', crypto: true, amount: amount.trim() })} />
+        <Txt v="caption" color={ui.c.muted}>
+          {tr('من محفظتك الرقميّة (USDC وغيرها) — تُخصم مستحقّاتُك فورَ اكتمال الدفع، بلا مراجعة.')}
+        </Txt>
+      </>
+    ) : null;
+
+  const bankCardRow = (shown: boolean) =>
+    !shown || viaTopup || !bankCard ? null : belowCardFloor(amount, bankCard) ? (
+      // **أقلُّ دفعٍ بالبطاقة** (حدُّ الطريقة من اللوحة) — تحتَه لا زرَّ بطاقة، ويُقال لماذا
+      <Txt v="caption" color={ui.c.muted} testID="debt-card-floor">
+        {tr('أقلُّ دفعٍ بالبطاقة {0} {1} — للمبالغ الأصغر ادفع بكليك.', { 0: formatAmount(bankCard.min_amount ?? '', state?.currency), 1: currency })}
+      </Txt>
+    ) : (
+      <>
+        <Button
+          testID="debt-pay-bankcard"
+          label={tr('الدفع بالبطاقة المصرفية')}
+          kind={cardOnTop ? 'primary' : 'soft'}
+          disabled={amountOff}
+          onPress={() => onCardPay({ purpose: 'wallet_topup', amount: amount.trim() })}
+        />
+        <Txt v="caption" color={ui.c.muted}>
+          {tr('ببطاقتك البنكيّة — تُخصم مستحقّاتُك فورَ اكتمال الدفع، بلا مراجعة.')}
+        </Txt>
+      </>
+    );
 
   if (open !== null) {
     return (
@@ -226,14 +306,19 @@ export function Debt({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: (ti
                     ? tr('تُفتح صفحة الدفع: البطاقة الذهبية أو CIB أوّلاً، ثم تحويل BaridiMob. يُخصم المبلغ من مستحقّاتك فور تأكيد الدفع، ويعود استقبال الطلبات حين تبلغ صفراً.')
                     : `${tr('تُفتح مطالبة بكليك، تحوّل المبلغ إلى الحساب المكتوب فيها، ثم يراجعها مشرف خلال')} ${digits(String(state.review_min_minutes))} ${tr('إلى')} ${digits(String(state.review_max_minutes))} ${tr('دقائق.')}`}
                 </Txt>
+                {cryptoRow(cryptoOnTop)}
+                {/* **البطاقةُ أوّلاً حيث رتّبها المالك** — والترتيبُ وحدَه يتغيّر، والزرّان هما هما */}
+                {bankCardRow(cardOnTop)}
                 <Button
                   testID="debt-pay-go"
                   label={state.pay_via === 'topup' ? tr('سدّد الآن') : tr('سدّد بكليك')}
-                  kind="primary"
+                  kind={cardOnTop && bankCard && !viaTopup && !belowCardFloor(amount, bankCard) ? 'soft' : 'primary'}
                   busy={busy}
                   disabled={busy || (state.pay_via !== 'topup' && !state.cliq_alias) || unitError !== null}
                   onPress={() => void pay()}
                 />
+                {bankCardRow(!cardOnTop)}
+                {cryptoRow(!cryptoOnTop)}
                 {state.pay_via !== 'topup' && !state.cliq_alias ? (
                   <Txt v="caption" color={ui.c.warning} testID="debt-warn">
                     {tr('لم يُضبط حساب كليك لسوقك بعد — تواصل مع الإدارة.')}
