@@ -27,6 +27,7 @@ import { Dispute } from './rides/Dispute';
 import { RideDetails } from './rides/RideDetails';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
+import { Debt } from './wallet/Debt';
 import { Ledger, Wallet, Withdrawals } from './wallet/Wallet';
 import { ReportRide, SupportList, SupportThread } from './support/Support';
 import { useAppState } from './state';
@@ -126,11 +127,15 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       setNotifsOpen(false);
       setTab('earnings');
       setWalletPage(path === '/wallet' ? null : 'earnings');
+    } else if ((path === '/account/debt' || path === '/wallet/withdrawals' || path === '/wallet/ledger') && hasEarningsTab) {
+      setNotifsOpen(false);
+      setTab('earnings');
+      setWalletPage(path === '/account/debt' ? 'debt' : path === '/wallet/ledger' ? 'ledger' : 'withdrawals');
     } else setUnbuilt(title);
   }, [hasEarningsTab]);
 
   // **المحفظة** (تبويبُ «الأرباح»): «تفاصيل الأرباح» و«الحركات» صفحتان فوقها برجوعٍ إليها
-  const [walletPage, setWalletPage] = useState<'earnings' | 'ledger' | 'withdrawals' | null>(null);
+  const [walletPage, setWalletPage] = useState<'earnings' | 'ledger' | 'withdrawals' | 'debt' | null>(null);
 
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
   useEffect(() => {
@@ -248,6 +253,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             onEarnings={() => setWalletPage('earnings')}
             onLedger={() => setWalletPage('ledger')}
             onWithdrawals={() => setWalletPage('withdrawals')}
+            onDebt={() => setWalletPage('debt')}
             onRides={() => setTab('rides')}
             onUnbuilt={setUnbuilt}
           />
@@ -270,6 +276,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             <Earnings onBack={() => setWalletPage(null)} />
           ) : walletPage === 'ledger' ? (
             <Ledger onBack={() => setWalletPage(null)} />
+          ) : walletPage === 'debt' ? (
+            <Debt onBack={() => setWalletPage(null)} onUnbuilt={setUnbuilt} />
           ) : (
             <Withdrawals onBack={() => setWalletPage(null)} />
           )}
