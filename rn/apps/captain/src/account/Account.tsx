@@ -42,6 +42,7 @@ export interface AccountProps {
   onUnbuilt: (title: string) => void;
   onSupport: () => void;
   onDebt: () => void;
+  onSubscription: () => void;
   onMissions: () => void;
   /** شاشةُ القياس — في حزمة التجربة وحدَها */
   onMeasure: () => void;
@@ -50,7 +51,7 @@ export interface AccountProps {
 
 const MODES: readonly ThemeChoice[] = ['dark', 'light', 'auto'];
 
-export function Account({ onUnbuilt, onSupport, onDebt, onMissions, onMeasure, onSignOut }: AccountProps) {
+export function Account({ onUnbuilt, onSupport, onDebt, onSubscription, onMissions, onMeasure, onSignOut }: AccountProps) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const clearance = useBarClearance();
@@ -207,7 +208,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onMissions, onMeasure, o
 
         <Group>{tr('الاشتراك')}</Group>
         <View style={list}>
-          <StateRow testID="account-subscription" icon="card" tone={subTone} title={tr('الاشتراك')} sub={subLine} onPress={() => onUnbuilt(tr('الاشتراك'))} ink={ink} soft={soft} />
+          <StateRow testID="account-subscription" icon="card" tone={subTone} title={tr('الاشتراك')} sub={subLine} onPress={onSubscription} ink={ink} soft={soft} />
         </View>
 
         <Group>{tr('الحساب')}</Group>

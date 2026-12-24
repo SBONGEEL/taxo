@@ -19,6 +19,7 @@ import { barOf } from '@/lib/nav-bar';
 import { useRide } from '@/lib/ride';
 
 import { Account } from './account/Account';
+import { Subscription } from './account/Subscription';
 import { Missions } from './missions/Missions';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
 import { Earnings } from './earnings/Earnings';
@@ -116,6 +117,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   // **الإشعارات** — صفحةٌ فوق الرئيسيّة؛ وما يفتحه صفٌّ منها يعلوها، فالرجوعُ منه يعود إليها (كما في الأصل).
   // وجهةُ الصفّ مسارٌ من مسارات التطبيق الحاليّ: ما بُني يُفتح، وما لم يُبنَ يقول ذلك باسمه
   const [notifsOpen, setNotifsOpen] = useState(false);
+  // **الاشتراك** — صفحةٌ فوق الشريط تُفتح من بلاطة الرئيسيّة ومن «حسابي» ومن إشعار، والرجوعُ يعيد إلى حيث كان
+  const [subOpen, setSubOpen] = useState(false);
   const hasEarningsTab = bar.some((dest) => dest.key === 'earnings');
   const openPath = useCallback((path: string, title: string) => {
     const ride = /^\/rides\/([^/?]+)$/.exec(path);
@@ -124,7 +127,10 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
     else if (ticket?.[1]) setSupport({ view: 'thread', ticketId: ticket[1] });
     else if (path === '/payments/unconfirmed') setWaitingOpen(true);
     else if (path === '/' || path.startsWith('/?')) setNotifsOpen(false);
-    else if ((path === '/wallet' || path.startsWith('/wallet/earnings')) && hasEarningsTab) {
+    else if (path === '/subscription') {
+      setNotifsOpen(false);
+      setSubOpen(true);
+    } else if ((path === '/wallet' || path.startsWith('/wallet/earnings')) && hasEarningsTab) {
       setNotifsOpen(false);
       setTab('earnings');
       setWalletPage(path === '/wallet' ? null : 'earnings');
@@ -166,6 +172,11 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         setDetailsId(null);
         return true;
       }
+      // من «الاشتراك»: إلى حيث فُتحت
+      if (subOpen) {
+        setSubOpen(false);
+        return true;
+      }
       // من «تفاصيل الأرباح» أو «الحركات»: إلى المحفظة
       if (tab === 'earnings' && walletPage !== null) {
         setWalletPage(null);
@@ -181,7 +192,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       return true;
     });
     return () => sub.remove();
-  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, walletPage, accountDebt, leaveSupport]);
+  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, walletPage, accountDebt, subOpen, leaveSupport]);
 
   const open = (target: HomeTarget) => {
     switch (target.kind) {
@@ -197,7 +208,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         else setUnbuilt(ui.pick('المستوى', 'Niveau'));
         return;
       case 'subscription':
-        setUnbuilt(ui.pick('الاشتراك', 'Abonnement'));
+        setSubOpen(true);
         return;
       case 'vehicle':
         setUnbuilt(ui.pick('المركبة', 'Véhicule'));
@@ -268,7 +279,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       ) : null}
       {tab === 'account' && settling === null ? (
         <View style={styles.fill}>
-          <Account onUnbuilt={setUnbuilt} onSupport={() => setSupport({ view: 'list' })} onDebt={() => setAccountDebt(true)} onMissions={() => setTab('missions')} onMeasure={onMeasure} onSignOut={app.signOut} />
+          <Account onUnbuilt={setUnbuilt} onSupport={() => setSupport({ view: 'list' })} onDebt={() => setAccountDebt(true)} onSubscription={() => setSubOpen(true)} onMissions={() => setTab('missions')} onMeasure={onMeasure} onSignOut={app.signOut} />
         </View>
       ) : null}
       {tab === 'missions' && settling === null ? (
@@ -300,6 +311,12 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           ) : (
             <Withdrawals onBack={() => setWalletPage(null)} />
           )}
+        </View>
+      ) : null}
+
+      {subOpen && settling === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          <Subscription onBack={() => setSubOpen(false)} onUnbuilt={setUnbuilt} />
         </View>
       ) : null}
 

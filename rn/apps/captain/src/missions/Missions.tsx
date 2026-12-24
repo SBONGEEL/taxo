@@ -92,7 +92,7 @@ export function Missions({ active }: { active: boolean }) {
                         style={[styles.rung, now ? { backgroundColor: ui.c.accent, borderColor: ui.c.accent } : { borderColor: ui.c.onInk }, done || now ? null : styles.locked]}
                         testID={`missions-rung-${index}`}
                       >
-                        <LineIcon name={done ? 'check' : now ? 'star' : 'close'} size={13} color={now ? ui.c.headerInk : ui.c.onInk} />
+                        <LineIcon name={done ? 'check' : now ? 'star' : 'lock'} size={13} color={now ? ui.c.headerInk : ui.c.onInk} />
                         <Txt v="caption" color={now ? ui.c.headerInk : ui.c.onInk} style={styles.strong}>
                           {LEVEL_LABEL[index] ?? digits(String(index))}
                         </Txt>
