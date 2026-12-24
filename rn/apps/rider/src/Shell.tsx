@@ -21,6 +21,7 @@ import { VOICE_FLAG, VOICE_PHRASE_FLAG } from '@/lib/voice-input';
 
 import { useAppearance } from './appearance';
 import { type HomeTarget, RiderHome } from './home/RiderHome';
+import { Notifications } from './notifications/Notifications';
 import { MapPick } from './order/MapPick';
 import { Unconfirmed, UnconfirmedStrip, useRiderUnconfirmed } from './pay/Unconfirmed';
 import { PlaceSearch } from './order/PlaceSearch';
@@ -120,6 +121,19 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const leaveSupport = useCallback(() => setSupport((now) => (now?.view === 'thread' && now.fromList ? { view: 'list' } : null)), []);
   /** تفاصيلُ رحلةٍ مفتوحة (من «رحلاتي») */
   const [detailsId, setDetailsId] = useState<string | null>(null);
+
+  // **الإشعارات** — صفحةٌ فوق الرئيسيّة؛ وما يفتحه صفٌّ منها يعلوها، فالرجوعُ منه يعود إليها (كما في الأصل).
+  // وجهةُ الصفّ مسارٌ من مسارات التطبيق الحاليّ: ما بُني يُفتح، وما لم يُبنَ يقول ذلك باسمه
+  const [notifsOpen, setNotifsOpen] = useState(false);
+  const openPath = useCallback((path: string, title: string) => {
+    const rideAt = /^\/rides\/([^/?]+)$/.exec(path);
+    const ticket = /^\/support\/([^/?]+)$/.exec(path);
+    if (rideAt?.[1]) setDetailsId(rideAt[1]);
+    else if (ticket?.[1]) setSupport({ view: 'thread', ticketId: ticket[1] });
+    else if (path === '/payments/unconfirmed') setUnconfirmedOpen(true);
+    else if (path === '/') setNotifsOpen(false);
+    else setUnbuilt(title);
+  }, []);
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
   const [ridesSeen, setRidesSeen] = useState(false);
   useEffect(() => {
@@ -170,6 +184,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         closeOutcome(afterRide);
         setAfter(null);
         setDetailsId(null);
+        setNotifsOpen(false);
         setTab('home');
         return true;
       }
@@ -188,6 +203,11 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         setUnconfirmedOpen(false);
         return true;
       }
+      // من الإشعارات (وما فُتح منها أُغلق قبلها): إلى الرئيسيّة
+      if (notifsOpen) {
+        setNotifsOpen(false);
+        return true;
+      }
       if (tab !== 'home') {
         setTab('home');
         return true;
@@ -199,13 +219,14 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       return false;
     });
     return () => sub.remove();
-  }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen, detailsOpen, supportOpen, leaveSupport]);
+  }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen, notifsOpen, detailsOpen, supportOpen, leaveSupport]);
 
   /** من الدفع أو التقييم إلى الرئيسيّة — والخاتمةُ تُطوى فلا تعود نافذتُها */
   const leaveAfter = () => {
     if (after !== null) closeOutcome(after.rideId);
     setAfter(null);
     setDetailsId(null);
+    setNotifsOpen(false);
     setTab('home');
   };
 
@@ -244,7 +265,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       return;
     }
     if (target.kind === 'notifications') {
-      setUnbuilt(ui.pick('الإشعارات', 'Notifications'));
+      setNotifsOpen(true);
       return;
     }
     const from = { near: target.near, center: target.center, airports: target.airports, category: target.category };
@@ -276,7 +297,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — العودةُ إليها بلا إعادة تحميل، ولا تسأل الخادمَ وهي مغطّاة */}
       <View style={[styles.fill, tab === 'home' && !inTrip ? null : styles.hidden]} pointerEvents={tab === 'home' && !inTrip ? 'auto' : 'none'}>
         <RiderHome
-          active={tab === 'home' && !inTrip && searching === null && mapPick === null && !unconfirmedOpen}
+          active={tab === 'home' && !inTrip && searching === null && mapPick === null && !unconfirmedOpen && !notifsOpen}
           onOpen={open}
           strip={unconfirmed !== null && unconfirmed.items.length > 0 ? <UnconfirmedStrip data={unconfirmed} onOpen={() => setUnconfirmedOpen(true)} /> : null}
         />
@@ -371,6 +392,13 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         />
       ) : null}
 
+      {/* **الإشعارات** — تحت ما يُفتح منها (ما لم يكتمل دفعُه والتفاصيلُ والدعم)، وفوق الشريط */}
+      {notifsOpen && after === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          <Notifications onBack={() => setNotifsOpen(false)} onNavigate={openPath} />
+        </View>
+      ) : null}
+
       {/* **«رحلةٌ لم يكتمل دفعها»** — صفحةٌ كاملةٌ فوق الشريط؛ «ادفع الآن» يفتح شاشةَ الدفع فوقها برقم رحلتها */}
       {unconfirmedOpen && after === null ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
@@ -390,6 +418,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             onAgain={(old) => {
               // «أعد الطلب»: النقطتان وعنوانُ الوجهة وحدَها (المحطّاتُ لا تُنسخ) — والتذكرةُ تسعّر من جديد
               setDetailsId(null);
+              setNotifsOpen(false);
               setTab('home');
               setDraft({
                 pickup: old.pickup,
