@@ -79,13 +79,13 @@ interface WalletProps {
   onRides: () => void;
   /** «شحن ببطاقة TAXO» (`/wallet/card`) */
   onCard: () => void;
+  /** «شحن» بطرق السوق (`/wallet/pay`) */
+  onTopUp: () => void;
   /** «نقاط الهدايا» ومتجرُها (`/gift-points`) */
   onGifts: () => void;
-  /** بابٌ لم تصله الدفعاتُ بعد — يُقال باسمه */
-  onUnbuilt: (title: string) => void;
 }
 
-export function Wallet({ active, onEarnings, onLedger, onWithdrawals, onDebt, onRides, onCard, onGifts, onUnbuilt }: WalletProps) {
+export function Wallet({ active, onEarnings, onLedger, onWithdrawals, onDebt, onRides, onCard, onTopUp, onGifts }: WalletProps) {
   const ui = useUi();
   const clearance = useBarClearance();
   const w = useCaptainWallet(active);
@@ -201,7 +201,7 @@ export function Wallet({ active, onEarnings, onLedger, onWithdrawals, onDebt, on
           </View>
           {topUp ? (
             <View style={styles.grow}>
-              <Button testID="wallet-topup" label={tr('شحن')} kind={block === 'below_minimum' ? 'primary' : 'soft'} size="md" onPress={() => (payRequests ? onUnbuilt(tr('شحن')) : onCard())} />
+              <Button testID="wallet-topup" label={tr('شحن')} kind={block === 'below_minimum' ? 'primary' : 'soft'} size="md" onPress={() => (payRequests ? onTopUp() : onCard())} />
             </View>
           ) : null}
           {/* ثلاثةُ أزرارٍ في صفٍّ تقصّ «سداد المستحقات» على 360 — فحين يوجد «شحن» ينزل السدادُ إلى صفِّه */}

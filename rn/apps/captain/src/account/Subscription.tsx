@@ -41,6 +41,7 @@ import { countDays, countHours } from '@/screens/t2/count';
 
 import { CliqClaimView } from '../pay/CliqClaim';
 import type { CardPayHandoff } from '../wallet/CardPay';
+import type { PayRequestHandoff } from '../wallet/PayRequest';
 
 /** مدّةُ الخطة كما كتبتها اللوحة (C10) */
 const DURATION_T2: Record<SubscriptionDuration, string> = {
@@ -108,9 +109,13 @@ interface SubscriptionProps {
   onUnbuilt: (title: string) => void;
   /** «الدفع بالبطاقة المصرفية» و«بالعملات الرقمية» (`/wallet/card-pay`) — بالباقة ومبلغِها كما حسبه الخادم */
   onCardPay: (handoff: CardPayHandoff) => void;
+  /** «اشحن الفرق» و«الدفع ببطاقة» عبر وسيط السوق و«الدفع بتحويلٍ أو نقداً» (`/wallet/pay`) */
+  onPayRequest: (handoff: PayRequestHandoff) => void;
+  /** «اشحن الفرق» حيث لا شحنَ بطرق السوق: صفحةُ المحفظة بأبوابها */
+  onWallet: () => void;
 }
 
-export function Subscription({ onBack, onUnbuilt, onCardPay }: SubscriptionProps) {
+export function Subscription({ onBack, onUnbuilt, onCardPay, onPayRequest, onWallet }: SubscriptionProps) {
   const ui = useUi();
   const { user } = useSession();
   const country = user?.country_code;
@@ -366,6 +371,12 @@ export function Subscription({ onBack, onUnbuilt, onCardPay }: SubscriptionProps
   const cardPay = (chosen: SubscriptionPlan, viaCrypto: boolean) => {
     setConfirming(null);
     onCardPay({ purpose: 'subscription', planId: chosen.id, planName: chosen.name, amount: chosen.price_to_pay ?? chosen.price, ...(viaCrypto ? { crypto: true } : {}) });
+  };
+
+  /** «دفع الاشتراك» بطرق السوق (`/wallet/pay`) — بالباقة وثمنِها كما حسبه الخادم، وبالطريقة إن اختيرت سلفاً */
+  const payRequest = (chosen: SubscriptionPlan, methodId?: string) => {
+    setConfirming(null);
+    onPayRequest({ purpose: 'subscription', planId: chosen.id, planName: chosen.name, amount: chosen.price_to_pay ?? chosen.price, ...(methodId ? { methodId } : {}) });
   };
 
   const cryptoRow =
@@ -714,7 +725,12 @@ export function Subscription({ onBack, onUnbuilt, onCardPay }: SubscriptionProps
                 label={tr('اشحن الفرق {0} {1}', { 0: formatAmount(shortfall, plan.currency), 1: CURRENCY_LABEL[plan.currency] })}
                 kind="primary"
                 disabled={buying !== null}
-                onPress={() => unbuilt(tr('شحن'))}
+                onPress={() => {
+                  // بطرق السوق والمبلغُ مملوءٌ حيث بابُها مشتعل، وإلا صفحةُ المحفظة بأبوابها
+                  setConfirming(null);
+                  if (payRequests) onPayRequest({ amount: shortfall });
+                  else onWallet();
+                }}
               />
             ) : null}
             {cryptoFirst ? cryptoRow : null}
@@ -756,7 +772,11 @@ export function Subscription({ onBack, onUnbuilt, onCardPay }: SubscriptionProps
                 label={tr('الدفع ببطاقة')}
                 kind="soft"
                 disabled={(!cardEnabled && !cardViaGateway) || buying !== null}
-                onPress={() => unbuilt(tr('الدفع ببطاقة'))}
+                onPress={() => {
+                  // وسيطُ السوق: صفحةُ الدفع بالباقة وطريقتُه مختارةٌ سلفاً. والبطاقةُ بعقد المزوّد القديم (صفحتُه وعودتُها) لم تُبنَ بعد — يُقال
+                  if (cardViaGateway && gatewayMethod) payRequest(plan, gatewayMethod.id);
+                  else unbuilt(tr('الدفع ببطاقة'));
+                }}
               />
             )}
             {bankCardRow ? null : cardViaGateway ? (
@@ -776,7 +796,7 @@ export function Subscription({ onBack, onUnbuilt, onCardPay }: SubscriptionProps
                 label={tr('الدفع بتحويلٍ أو نقداً')}
                 kind="soft"
                 disabled={buying !== null}
-                onPress={() => unbuilt(tr('الدفع بتحويلٍ أو نقداً'))}
+                onPress={() => payRequest(plan)}
               />
             ) : null}
             {/* كليك اليدويّ — يظهر حين يكون لسوقه حسابٌ مضبوط؛ ولا يُدّعى أنه بوّابةٌ آليّة: الشاشةُ التالية تقول إن التحصيل يدويّ */}

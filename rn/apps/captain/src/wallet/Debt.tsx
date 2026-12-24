@@ -40,12 +40,13 @@ const SOURCE_TEXT: Record<DriverDebtSource, string> = {
 
 interface DebtProps {
   onBack: () => void;
-  onUnbuilt: (title: string) => void;
   /** «الدفع بالبطاقة المصرفية» و«بالعملات الرقمية» (`/wallet/card-pay`) — بالمبلغ المكتوب */
   onCardPay: (handoff: CardPayHandoff) => void;
+  /** سوقٌ بصفحة الدفع الموحّدة: «سدّد الآن» يفتح «شحن الرصيد» بالمبلغ نفسِه (`/wallet/pay`) */
+  onTopUp: (amount: string) => void;
 }
 
-export function Debt({ onBack, onUnbuilt, onCardPay }: DebtProps) {
+export function Debt({ onBack, onCardPay, onTopUp }: DebtProps) {
   const ui = useUi();
   const [state, setState] = useState<DriverDebtState | null>(null);
   const [claims, setClaims] = useState<DebtClaim[]>([]);
@@ -87,9 +88,9 @@ export function Debt({ onBack, onUnbuilt, onCardPay }: DebtProps) {
   }, [claimId]);
 
   const pay = async () => {
-    // سوقٌ بصفحة الدفع الموحّدة: لم تُبنَ بعد — يُقال
+    // سوقٌ بصفحة الدفع الموحّدة: «شحن الرصيد» بالمبلغ نفسِه — والشحنُ المؤكَّدُ يسدّد الدَّينَ في معاملته
     if (state?.pay_via === 'topup') {
-      onUnbuilt(tr('سدّد الآن'));
+      onTopUp(amount);
       return;
     }
     setBusy(true);

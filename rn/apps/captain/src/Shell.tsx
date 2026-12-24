@@ -48,6 +48,7 @@ import { greetOnFirstTouch } from './sound-greeting';
 import { CardPass } from './wallet/CardPass';
 import { CardPay, type CardPayHandoff } from './wallet/CardPay';
 import { CardRedeem } from './wallet/CardRedeem';
+import { PayRequest, type PayRequestHandoff } from './wallet/PayRequest';
 import { PayReturn } from './wallet/PayReturn';
 import { takeReturn } from './wallet/checkout';
 import { GiftPoints } from './wallet/GiftPoints';
@@ -148,6 +149,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
     if (ride?.[1]) setDetailsId(ride[1]);
     else if (ticket?.[1]) setSupport({ view: 'thread', ticketId: ticket[1] });
     else if (path === '/payments/unconfirmed') setWaitingOpen(true);
+    else if (path === '/wallet/pay') setPay({ view: 'request', handoff: null });
     else if (path === '/card-pass' || path.startsWith('/card-pass?')) setPay({ view: 'pass', plan: /[?&]plan=([^&]+)/.exec(path)?.[1] ?? null });
     else if (path === '/' || path.startsWith('/?')) setNotifsOpen(false);
     else if (PAGE_OF_PATH[path]) {
@@ -170,7 +172,15 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
 
   // **الدفعُ بالبطاقة ونتيجتُه** — صفحةٌ فوق ما فتحها (الاشتراكُ أو المستحقّات): «الدفع بالبطاقة المصرفية» تفتح صفحةَ الشريك في المتصفّح،
   // ومن عاد إلى التطبيق يُؤخذ إلى «نتيجة الدفع» — وهي تسأل الخادمَ عن الحقيقة. و`payRound` يعيد قراءةَ ما تحتها بعد نتيجة.
-  const [pay, setPay] = useState<{ view: 'card'; handoff: CardPayHandoff } | { view: 'result'; requestId: string } | { view: 'pass'; plan: string | null } | null>(null);
+  // و«شحن الرصيد» و«دفع الاشتراك» بطرق السوق (`request`) صفحةٌ من الطبقة نفسِها: وسيطُها الآليُّ يعود إلى «نتيجة الدفع» بالطريق نفسِه.
+  const [pay, setPay] = useState<
+    | { view: 'card'; handoff: CardPayHandoff }
+    | { view: 'request'; handoff: PayRequestHandoff | null }
+    | { view: 'result'; requestId: string }
+    | { view: 'pass'; plan: string | null }
+    | null
+  >(null);
+  const payRequest = useCallback((handoff: PayRequestHandoff | null) => setPay({ view: 'request', handoff }), []);
   const [payRound, setPayRound] = useState(0);
   const showResult = useCallback((requestId: string) => setPay({ view: 'result', requestId }), []);
   const closeResult = useCallback(() => {
@@ -324,8 +334,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             onDebt={() => setWalletPage('debt')}
             onRides={() => setTab('rides')}
             onCard={() => setWalletPage('card')}
+            onTopUp={() => payRequest(null)}
             onGifts={() => setWalletPage('gifts')}
-            onUnbuilt={setUnbuilt}
           />
         </View>
       ) : null}
@@ -345,7 +355,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       {/* «المستحقّات» من «حسابي» — فوق الشريط، والرجوعُ يعيد إلى «حسابي» */}
       {tab === 'account' && accountDebt && settling === null ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
-          <Debt key={`debt-${payRound}`} onBack={() => setAccountDebt(false)} onUnbuilt={setUnbuilt} onCardPay={(handoff) => setPay({ view: 'card', handoff })} />
+          <Debt key={`debt-${payRound}`} onBack={() => setAccountDebt(false)} onCardPay={(handoff) => setPay({ view: 'card', handoff })} onTopUp={(amount) => payRequest({ amount })} />
         </View>
       ) : null}
 
@@ -359,7 +369,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           ) : walletPage === 'ledger' ? (
             <Ledger onBack={() => setWalletPage(null)} />
           ) : walletPage === 'debt' ? (
-            <Debt key={`debt-${payRound}`} onBack={() => setWalletPage(null)} onUnbuilt={setUnbuilt} onCardPay={(handoff) => setPay({ view: 'card', handoff })} />
+            <Debt key={`debt-${payRound}`} onBack={() => setWalletPage(null)} onCardPay={(handoff) => setPay({ view: 'card', handoff })} onTopUp={(amount) => payRequest({ amount })} />
           ) : walletPage === 'card' ? (
             <CardRedeem onBack={() => setWalletPage(null)} onWallet={() => setWalletPage(null)} />
           ) : walletPage === 'gifts' ? (
@@ -374,7 +384,18 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       {page !== null && settling === null ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
           {page === 'subscription' ? (
-            <Subscription key={`sub-${payRound}`} onBack={() => setPage(null)} onUnbuilt={setUnbuilt} onCardPay={(handoff) => setPay({ view: 'card', handoff })} />
+            <Subscription
+              key={`sub-${payRound}`}
+              onBack={() => setPage(null)}
+              onUnbuilt={setUnbuilt}
+              onCardPay={(handoff) => setPay({ view: 'card', handoff })}
+              onPayRequest={payRequest}
+              onWallet={() => {
+                setPage(null);
+                setWalletPage(null);
+                if (hasEarningsTab) setTab('earnings');
+              }}
+            />
           ) : page === 'vehicle' ? (
             <Vehicle onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
           ) : page === 'settings' ? (
@@ -423,6 +444,29 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             <CardPay handoff={pay.handoff} onBack={() => setPay(null)} onResult={showResult} />
           ) : pay.view === 'pass' ? (
             <CardPass plan={pay.plan} onBack={() => setPay(null)} />
+          ) : pay.view === 'request' ? (
+            <PayRequest
+              handoff={pay.handoff}
+              onBack={() => setPay(null)}
+              onWallet={() => {
+                closeResult();
+                setPage(null);
+                setAccountDebt(false);
+                setWalletPage(null);
+                if (hasEarningsTab) setTab('earnings');
+              }}
+              onCard={() => {
+                setPay(null);
+                setPage(null);
+                setAccountDebt(false);
+                if (hasEarningsTab) setTab('earnings');
+                setWalletPage('card');
+              }}
+              onSupport={() => {
+                setPay(null);
+                setPage('feedback');
+              }}
+            />
           ) : (
             <PayReturn
               requestId={pay.requestId}
@@ -438,9 +482,10 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
                 closeResult();
                 setPage('subscription');
               }}
-              onRetryTopup={() => {
-                // الشحنُ بطلب دفع لم يُبنَ بعد — يعود إلى ما تحته (المستحقّات) مقروءاً من جديد
-                closeResult();
+              onRetryTopup={(amount, methodId) => {
+                // «حاول مرّةً أخرى»: صفحةُ الشحن بالمبلغ نفسِه وطريقتِه — وما تحتها يُقرأ من جديد
+                setPayRound((round) => round + 1);
+                payRequest({ amount, ...(methodId ? { methodId } : {}) });
               }}
               onSupport={() => {
                 closeResult();
