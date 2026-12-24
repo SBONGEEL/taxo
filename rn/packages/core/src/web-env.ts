@@ -15,7 +15,11 @@
 //     **معنى المتصفّح نفسُه**: `false` = لا شبكةَ أصلاً؛ و`true` = ثمّة شبكة (ولو بلا إنترنت — ذاك يقوله الطلبُ حين يسقط).
 //   · `navigator.userAgent` — `lib/crash-reports` يقصّه نصّاً في تقرير العطب.
 //
-// **ما لا يوفّره، بقصد**: `document` و`history` (المنقولُ يحرس الأوّل بـ`typeof`، والثاني لا يُنادى إلا من موجِّه الويب).
+//   · **أظاهرٌ التطبيقُ؟** (`document.hidden` و`visibilityState` وحدثُ `visibilitychange`) — من حال التطبيق في النظام (`AppState`).
+//     مقبسُ الرحلة يُبلغ الخادمَ بها، والبلاغاتُ تقرّر بها من يُسمِع: الواجهةُ أم إشعارُ النظام، والدفعاتُ المعلّقة تُعاد قراءتُها عند العودة.
+//     **`document` هنا صغيرٌ عمداً وبلا `createElement`**: مكتباتٌ تعرف المتصفّحَ بوجود `document.createElement`، فلا تظنّ هذا متصفّحاً.
+//
+// **ما لا يوفّره، بقصد**: `history` (لا يُنادى إلا من موجِّه الويب)، وشجرةُ الصفحة (`createElement` وأخواتُها).
 //
 // **يُستورد أوّلَ شيءٍ في `index.ts` لكلِّ تطبيق** — قبل أيِّ ملفٍّ منقول: `lib/i18n` يقرأ `localStorage` لحظةَ تحميله.
 
@@ -24,7 +28,7 @@ import 'expo-sqlite/localStorage/install';
 import { reloadAppAsync } from 'expo';
 import { getLocales } from 'expo-localization';
 import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 type Globals = Record<string, unknown> & {
   navigator?: Record<string, unknown>;
@@ -39,6 +43,33 @@ if (typeof g.addEventListener !== 'function') {
   g.addEventListener = target.addEventListener.bind(target);
   g.removeEventListener = target.removeEventListener.bind(target);
   g.dispatchEvent = target.dispatchEvent.bind(target);
+}
+
+// ------------------------------------------------------------ أظاهرٌ التطبيق؟
+if (g.document === undefined) {
+  const target = new EventTarget();
+  let hidden = AppState.currentState !== 'active';
+  AppState.addEventListener('change', (next) => {
+    const now = next !== 'active';
+    if (now === hidden) return;
+    hidden = now;
+    target.dispatchEvent(new Event('visibilitychange'));
+  });
+  g.document = {
+    get hidden() {
+      return hidden;
+    },
+    get visibilityState() {
+      return hidden ? 'hidden' : 'visible';
+    },
+    addEventListener: target.addEventListener.bind(target),
+    removeEventListener: target.removeEventListener.bind(target),
+    // `lib/i18n` يكتب لغةَ الصفحة واتّجاهَها هنا؛ والاتّجاهُ الحقيقيّ يضبطه `applyDirection`
+    documentElement: { lang: '', dir: '', style: {} },
+    body: {},
+    getElementById: () => null,
+    querySelector: () => null,
+  };
 }
 
 // ------------------------------------------------------------ لغةُ الهاتف

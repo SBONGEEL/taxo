@@ -1,49 +1,19 @@
 // **ما يأخذه منقولُ الكابتن من المتصفّح فوق ما في `@taxo/core/src/web-env`** — للكابتن وحدَه، ويُستورد بعده في `index.ts`
 // قبل أيِّ ملفٍّ منقول.
 //
-// المقبسُ والرحلةُ (`lib/socket` و`lib/ride`) نُقلا نسختَين مطابقتَين، وهما يسألان المتصفّحَ أربعةَ أشياء:
+// المقبسُ والرحلةُ (`lib/socket` و`lib/ride`) نُقلا نسختَين مطابقتَين، وهما يسألان المتصفّحَ — فوق ظهور التطبيق الذي
+// يوفّره الملفُّ المشترك — ثلاثةَ أشياء:
 //
-//   · **أظاهرٌ التطبيقُ؟** (`document.hidden` وحدثُ `visibilitychange`) — المقبسُ يُبلغ الخادمَ بها، والرحلةُ تقرّر بها
-//     من يرنّ للطلب: الواجهةُ أم الحزمةُ الأصليّة. هنا من حال التطبيق في النظام (`AppState`).
 //   · **أين الهاتف؟** (`navigator.geolocation`) — من مدير الموقع في مكتبة الخريطة (لا مكتبةَ موقعٍ تُضاف).
 //   · **أمُنح إذنُ الموقع؟** (`navigator.permissions.query`) — من النظام.
 //   · **سؤالُ نعم/لا** (`window.confirm`) — `maybeAskForOverlay` يسأل به عن «الرسم فوق التطبيقات». لا نافذةَ سؤالٍ
 //     متزامنةً هنا، فالجوابُ «لا» — والسؤالُ يُبنى بطاقةً في شاشته (مركزُ الأذونات).
-//
-// **`document` هنا صغيرٌ عمداً وبلا `createElement`**: مكتباتٌ تعرف المتصفّحَ بوجود `document.createElement`، فلا تظنّ هذا متصفّحاً.
 
-import { AppState, PermissionsAndroid, Platform } from 'react-native';
+import { PermissionsAndroid, Platform } from 'react-native';
 import { LocationManager } from '@maplibre/maplibre-react-native';
 
 type Globals = Record<string, unknown> & { navigator?: Record<string, unknown> };
 const g = globalThis as unknown as Globals;
-
-// ------------------------------------------------------------ أظاهرٌ التطبيق؟
-if (g.document === undefined) {
-  const target = new EventTarget();
-  let hidden = AppState.currentState !== 'active';
-  AppState.addEventListener('change', (next) => {
-    const now = next !== 'active';
-    if (now === hidden) return;
-    hidden = now;
-    target.dispatchEvent(new Event('visibilitychange'));
-  });
-  g.document = {
-    get hidden() {
-      return hidden;
-    },
-    get visibilityState() {
-      return hidden ? 'hidden' : 'visible';
-    },
-    addEventListener: target.addEventListener.bind(target),
-    removeEventListener: target.removeEventListener.bind(target),
-    // `lib/i18n` يكتب لغةَ الصفحة واتّجاهَها هنا؛ والاتّجاهُ الحقيقيّ يضبطه `applyDirection`
-    documentElement: { lang: '', dir: '', style: {} },
-    body: {},
-    getElementById: () => null,
-    querySelector: () => null,
-  };
-}
 
 // ------------------------------------------------------------ إذنُ الموقع
 async function locationGranted(): Promise<boolean> {

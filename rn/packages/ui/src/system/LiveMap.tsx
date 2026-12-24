@@ -243,21 +243,21 @@ export function LiveMap({
           />
         </GeoJSONSource>
         <GeoJSONSource id="taxo-me" data={meShape}>
-          {pulse ? (
-            <Layer
-              type="circle"
-              id="taxo-me-pulse"
-              paint={{ 'circle-radius': 38, 'circle-color': ui.c.accent, 'circle-opacity': 0.08, 'circle-stroke-width': 1.6, 'circle-stroke-color': ui.c.accent, 'circle-stroke-opacity': 0.55 }}
-            />
-          ) : null}
+          {/* **الطبقاتُ الثلاثُ حاضرةٌ دائماً وتُخفى بـ`visibility`** — قِيس على S21 (2075): طبقةٌ تظهر بشرطٍ تزيح أخواتِها
+              موضعاً، فتقرأ المكتبةُ «تغيّر معرّفُ الطبقة» وتُسقط التطبيقَ كلَّه (`id cannot be changed`) لحظةَ صار الكابتنُ متّصلاً */}
+          <Layer
+            type="circle"
+            id="taxo-me-pulse"
+            layout={{ visibility: pulse ? 'visible' : 'none' }}
+            paint={{ 'circle-radius': 38, 'circle-color': ui.c.accent, 'circle-opacity': 0.08, 'circle-stroke-width': 1.6, 'circle-stroke-color': ui.c.accent, 'circle-stroke-opacity': 0.55 }}
+          />
           <Layer type="circle" id="taxo-me-halo" paint={{ 'circle-radius': 16, 'circle-color': ui.c.accent, 'circle-opacity': 0.2 }} />
-          {ownCar === null ? (
-            <Layer
-              type="circle"
-              id="taxo-me-dot"
-              paint={{ 'circle-radius': 6.5, 'circle-color': ui.c.accent, 'circle-stroke-width': 3, 'circle-stroke-color': '#FFFFFF' }}
-            />
-          ) : null}
+          <Layer
+            type="circle"
+            id="taxo-me-dot"
+            layout={{ visibility: ownCar === null ? 'visible' : 'none' }}
+            paint={{ 'circle-radius': 6.5, 'circle-color': ui.c.accent, 'circle-stroke-width': 3, 'circle-stroke-color': '#FFFFFF' }}
+          />
         </GeoJSONSource>
         <GeoJSONSource id="taxo-pin" data={pinShape}>
           <Layer

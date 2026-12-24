@@ -26,6 +26,8 @@ import {
   OfflineBanner,
   OrangeHeader,
   Press,
+  SERVICE_ART,
+  type ServiceArt,
   Sheet,
   Skeleton,
   Txt,
@@ -137,24 +139,25 @@ export function CaptainHome({ active, onOpen }: { active: boolean; onOpen: (targ
       : home.covered
         ? ui.pick(`يتبقّى ${countOf(subscription.days_remaining, DAYS)}`, `${subscription.days_remaining} j restants`)
         : ui.pick('غير مشترك', 'Sans abonnement');
-  const tiles: { key: string; glyph: string; name: string; line: string | null; onPress: () => void }[] = [
+  // صورُ البلاطات المجسّمةُ التي في اللوحة: الأرباح · الاشتراك (بطاقات) · المركبة · خدماتي (صندوق)
+  const tiles: { key: string; art: ServiceArt | null; name: string; line: string | null; onPress: () => void }[] = [
     {
       key: 'earnings',
-      glyph: 'payments',
+      art: 'earnings',
       name: ui.pick('الأرباح', 'Gains'),
       line: earnings ? ui.pick(`محصّل نقداً ${formatAmount(earnings.directly_collected, earnings.currency)}`, `Espèces ${formatAmount(earnings.directly_collected, earnings.currency)}`) : null,
       onPress: () => onOpen({ kind: 'earnings' }),
     },
     {
       key: 'subscription',
-      glyph: 'credit_card',
+      art: 'packages',
       name: ui.pick('الاشتراك', 'Abonnement'),
       line: subscriptionLine,
       onPress: () => onOpen({ kind: 'subscription' }),
     },
     {
       key: 'vehicle',
-      glyph: 'directions_car',
+      art: 'vehicle',
       name: ui.pick('المركبة', 'Véhicule'),
       line: vehicle ? `${CATEGORY_LABEL[vehicle.category] ?? vehicle.category} · ${vehicle.color}` : null,
       onPress: () => onOpen({ kind: 'vehicle' }),
@@ -163,7 +166,7 @@ export function CaptainHome({ active, onOpen }: { active: boolean; onOpen: (targ
   if (services.length > 0) {
     tiles.push({
       key: 'services',
-      glyph: 'tune',
+      art: 'parcel',
       name: ui.pick('خدماتي', 'Mes services'),
       line: ui.pick(services.length === 1 ? 'خدمة واحدة' : services.length === 2 ? 'خدمتان' : `${services.length} خدمات`, `${services.length} service${services.length > 1 ? 's' : ''}`),
       onPress: () => setAllServices(true),
@@ -171,7 +174,7 @@ export function CaptainHome({ active, onOpen }: { active: boolean; onOpen: (targ
   } else if (home.progress?.enabled) {
     tiles.push({
       key: 'level',
-      glyph: 'star',
+      art: null,
       name: ui.pick('المستوى', 'Niveau'),
       line: ui.pick(`المستوى ${home.progress.level}`, `Niveau ${home.progress.level}`),
       onPress: () => onOpen({ kind: 'level' }),
@@ -434,7 +437,7 @@ export function CaptainHome({ active, onOpen }: { active: boolean; onOpen: (targ
                   outerStyle={styles.tileOuter}
                   style={[styles.tile, { backgroundColor: ui.c.surface, borderColor: ui.scheme === 'dark' ? ui.c.line : 'transparent', elevation: elevation.card }]}
                 >
-                  <Glyph name={tile.glyph} size={36} />
+                  {tile.art ? <Image source={SERVICE_ART[tile.art]} style={styles.tileArt} resizeMode="contain" accessibilityIgnoresInvertColors /> : <Glyph name="star" size={34} />}
                   <View style={styles.tileText}>
                     <Txt numberOfLines={1} style={styles.tileName}>
                       {tile.name}
@@ -975,7 +978,8 @@ const styles = StyleSheet.create({
   liveText: { flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 21 },
   scroll: { flex: 1 },
   // **الشاشةُ تملأ طولَها كاللوحة** (`.sc` عمودٌ مرن): الخريطةُ تأخذ ما يفضل، ولا تمريرَ حيث يتّسع
-  content: { flexGrow: 1, paddingHorizontal: space.page, paddingTop: 30 + 12, gap: space.lg },
+  // قِيس على S21 (2075): `30 + 12` ترك فراغاً ٤٢ تحت شريط البدء، وفي اللوحة ١٦ — الشريطُ خارج هذا الصندوق فلا يُحسب تدلّيه هنا
+  content: { flexGrow: 1, paddingHorizontal: space.page, paddingTop: 16, gap: space.lg },
   notice: { borderRadius: radius.field, padding: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md },
   noticeText: { flex: 1 },
   // `.duo{flex:1 0 120px;grid:1fr 1fr;gap:10}` — وفي الحالات الحيّة الخريطةُ وحدَها
@@ -986,6 +990,8 @@ const styles = StyleSheet.create({
   tileOuter: { flex: 1 },
   // `.ur{radius:20;gap:8;padding-inline:8px 10px}`
   tile: { flex: 1, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingStart: 8, paddingEnd: 10, borderWidth: StyleSheet.hairlineWidth },
+  // `.ur img{width:38;height:38}`
+  tileArt: { width: 38, height: 38 },
   tileText: { flex: 1, minWidth: 0 },
   tileName: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 19 },
   tileLine: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 16 },
