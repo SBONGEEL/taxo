@@ -72,6 +72,11 @@ interface ServiceRow {
 
 const CHIP_ICON: Record<QuickChip['kind'], LineName> = { home: 'place', work: 'work', airport: 'plane', last: 'history' };
 
+/** حدّا الخريطة والوجهات في اللوحة (`.duo{flex:1 0 138px;max-height:236px}`) وحشوةُ أعلى المحتوى */
+const DUO_MIN = 138;
+const DUO_MAX = 236;
+const CONTENT_TOP = 10;
+
 interface Props {
   /** تبويبُ الرئيسيّة ظاهر — ما يدور ويسأل الخادمَ يقف حين يُغطّى */
   active: boolean;
@@ -192,6 +197,22 @@ export function RiderHome({ active, onOpen }: Props) {
   );
 
   const [refreshing, setRefreshing] = useState(false);
+
+  // ——— الخريطةُ تأخذ ما يفضل من طول الشاشة (`.duo{flex:1 0 138px;max-height:236px}` في اللوحة) — **يُحسب هنا لا يُترك للتخطيط**:
+  // محتوى صفحةٍ تتمرّر لا طولَ له، فالتمدّدُ فيه يُهمَل (مقيسٌ على S21، 2069: الخريطةُ أخذت طولَ محتواها ٢٠٥ فنزلت الخدماتُ تحت الشريط).
+  // فيُقاس طولُ النافذة وما فوق الخريطة وما تحتها، والباقي لها بين حدَّيها.
+  const [viewHeight, setViewHeight] = useState(0);
+  const [aboveHeight, setAboveHeight] = useState(0);
+  const [belowHeight, setBelowHeight] = useState(0);
+  const locationOff = home.location === 'denied' || home.location === 'unavailable';
+  const hasAbove = home.offline || locationOff;
+  const hasBelow = home.loading || (home.storefront?.banners.length ?? 0) > 0 || services.length > 0;
+  const duoHeight = useMemo(() => {
+    if (viewHeight <= 0 || (hasBelow && belowHeight <= 0)) return DUO_MIN + 12;
+    const above = hasAbove ? aboveHeight + space.xl : 0;
+    const below = hasBelow ? belowHeight + space.xl : 0;
+    return Math.round(Math.min(DUO_MAX, Math.max(DUO_MIN, viewHeight - CONTENT_TOP - above - below - clearance)));
+  }, [aboveHeight, belowHeight, clearance, hasAbove, hasBelow, viewHeight]);
   const refresh = () => {
     setRefreshing(true);
     void Promise.all([home.reload(), refreshPlaces()]).finally(() => setRefreshing(false));
@@ -333,11 +354,14 @@ export function RiderHome({ active, onOpen }: Props) {
         style={styles.scroll}
         contentContainerStyle={[styles.content, { paddingBottom: clearance }]}
         showsVerticalScrollIndicator={false}
+        onLayout={(event) => setViewHeight(event.nativeEvent.layout.height)}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ui.c.accent} colors={[ui.c.accent]} progressViewOffset={30} />}
       >
+        {hasAbove ? (
+        <View style={styles.stack} onLayout={(event) => setAboveHeight(event.nativeEvent.layout.height)}>
         {home.offline ? <OfflineBanner testID="home-offline" onRetry={home.reload} /> : null}
 
-        {home.location === 'denied' || home.location === 'unavailable' ? (
+        {locationOff ? (
           <View style={[styles.notice, { backgroundColor: ui.c.warningSoft }]} testID="home-location-off">
             <LineIcon name="locate" size={20} color={ui.c.warning} />
             <Txt v="label" color={ui.c.text} style={styles.noticeText}>
@@ -354,8 +378,10 @@ export function RiderHome({ active, onOpen }: Props) {
             />
           </View>
         ) : null}
+        </View>
+        ) : null}
 
-        <View style={styles.duo}>
+        <View style={[styles.duo, { height: duoHeight }]}>
           <View style={[styles.mapCard, { backgroundColor: ui.c.sunken, elevation: elevation.card }]} testID="home-map">
             <LiveMap
               buildStyle={buildOpenStyle}
@@ -405,6 +431,8 @@ export function RiderHome({ active, onOpen }: Props) {
           ) : null}
         </View>
 
+        {hasBelow ? (
+        <View style={styles.below} onLayout={(event) => setBelowHeight(event.nativeEvent.layout.height)}>
         {home.loading ? (
           <Skeleton height={Math.round(contentWidth / 2.69) + 46} round={radius.card} style={styles.block} />
         ) : home.storefront && home.storefront.banners.length > 0 ? (
@@ -443,6 +471,8 @@ export function RiderHome({ active, onOpen }: Props) {
               </Press>
             ) : null}
           </View>
+        ) : null}
+        </View>
         ) : null}
       </ScrollView>
 
@@ -520,12 +550,14 @@ const styles = StyleSheet.create({
   go: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   // القائمةُ تبدأ تحت شريط «إلى أين؟» — فلا يمرّ المحتوى خلفه عند التمرير
   scroll: { flex: 1 },
-  // **الشاشةُ تملأ طولَها كاللوحة**: المحتوى بطول النافذة على الأقلّ، والخريطةُ تأخذ ما يفضل (`duo`) — فلا فراغَ ولا تمريرَ حيث يتّسع
-  content: { flexGrow: 1, paddingHorizontal: space.page, paddingTop: 10, gap: space.xl },
+  // **الشاشةُ تملأ طولَها كاللوحة**: الخريطةُ تأخذ ما يفضل (`duoHeight` المحسوب) — فلا فراغَ ولا تمريرَ حيث يتّسع
+  content: { paddingHorizontal: space.page, paddingTop: CONTENT_TOP, gap: space.xl },
+  stack: { gap: space.xl },
+  // الإعلاناتُ ثمّ الخدمات — بينهما ما في اللوحة (١٤) لا فاصلُ الأقسام
+  below: { gap: 14 },
   notice: { borderRadius: radius.field, padding: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md },
   noticeText: { flex: 1 },
-  // `.duo{flex:1 0 138px;max-height:236px}` — تتمدّد بما يفضل من طول الشاشة بين ١٣٨ و٢٣٦
-  duo: { flexGrow: 1, flexShrink: 0, flexBasis: 138, maxHeight: 236, flexDirection: 'row', gap: 10 },
+  duo: { flexDirection: 'row', gap: 10 },
   mapCard: { flex: 1, borderRadius: radius.card, overflow: 'hidden' },
   mapChip: { position: 'absolute', bottom: 10, start: 10, height: 30, paddingHorizontal: 11, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '92%' },
   live: { width: 8, height: 8, borderRadius: 4 },

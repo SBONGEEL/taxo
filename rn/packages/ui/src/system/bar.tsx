@@ -837,7 +837,7 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
                             style={[
                               styles.badge,
                               rtl ? styles.badgeRtl : styles.badgeLtr,
-                              { minWidth: Math.max(19, 9 + 6.5 * tab.badge.length), backgroundColor: ui.c.text, borderColor: surface },
+                              { width: Math.max(19, 13 + 7 * tab.badge.length), backgroundColor: ui.c.text, borderColor: surface },
                             ]}
                           >
                             <Txt v="tab" color={surface} numberOfLines={1} style={styles.badgeText}>
@@ -854,7 +854,8 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
                         numberOfLines={1}
                         adjustsFontSizeToFit
                         minimumFontScale={0.72}
-                        color={on || fixedHome ? ui.c.text : ui.c.muted}
+                        // في «الدمج» و«القوس» للقسم المختار قرصُه — فاسمُ الرئيسيّة يهدأ حين لا تكون هي المختارة، ولا يُقرأ اسمان مختارَين
+                        color={on || (fixedHome && mode !== 'blend' && mode !== 'arch') ? ui.c.text : ui.c.muted}
                         style={on ? styles.labelOn : null}
                       >
                         {tab.label}
@@ -979,7 +980,7 @@ const styles = StyleSheet.create({
     top: -9,
     minWidth: 19,
     height: 19,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
     borderRadius: 10,
     borderWidth: 2,
     alignItems: 'center',
