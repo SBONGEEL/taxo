@@ -19,7 +19,9 @@ import { barOf } from '@/lib/nav-bar';
 import { useRide } from '@/lib/ride';
 
 import { Account } from './account/Account';
+import { type CaptainPage, PAGE_OF_PATH } from './account/pages';
 import { Subscription } from './account/Subscription';
+import { Vehicle } from './account/Vehicle';
 import { Missions } from './missions/Missions';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
 import { Earnings } from './earnings/Earnings';
@@ -118,7 +120,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   // وجهةُ الصفّ مسارٌ من مسارات التطبيق الحاليّ: ما بُني يُفتح، وما لم يُبنَ يقول ذلك باسمه
   const [notifsOpen, setNotifsOpen] = useState(false);
   // **الاشتراك** — صفحةٌ فوق الشريط تُفتح من بلاطة الرئيسيّة ومن «حسابي» ومن إشعار، والرجوعُ يعيد إلى حيث كان
-  const [subOpen, setSubOpen] = useState(false);
+  const [page, setPage] = useState<CaptainPage | null>(null);
   const hasEarningsTab = bar.some((dest) => dest.key === 'earnings');
   const openPath = useCallback((path: string, title: string) => {
     const ride = /^\/rides\/([^/?]+)$/.exec(path);
@@ -127,9 +129,9 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
     else if (ticket?.[1]) setSupport({ view: 'thread', ticketId: ticket[1] });
     else if (path === '/payments/unconfirmed') setWaitingOpen(true);
     else if (path === '/' || path.startsWith('/?')) setNotifsOpen(false);
-    else if (path === '/subscription') {
+    else if (PAGE_OF_PATH[path]) {
       setNotifsOpen(false);
-      setSubOpen(true);
+      setPage(PAGE_OF_PATH[path] ?? null);
     } else if ((path === '/wallet' || path.startsWith('/wallet/earnings')) && hasEarningsTab) {
       setNotifsOpen(false);
       setTab('earnings');
@@ -173,8 +175,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         return true;
       }
       // من «الاشتراك»: إلى حيث فُتحت
-      if (subOpen) {
-        setSubOpen(false);
+      if (page !== null) {
+        setPage(null);
         return true;
       }
       // من «تفاصيل الأرباح» أو «الحركات»: إلى المحفظة
@@ -192,7 +194,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       return true;
     });
     return () => sub.remove();
-  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, walletPage, accountDebt, subOpen, leaveSupport]);
+  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, walletPage, accountDebt, page, leaveSupport]);
 
   const open = (target: HomeTarget) => {
     switch (target.kind) {
@@ -208,10 +210,10 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         else setUnbuilt(ui.pick('المستوى', 'Niveau'));
         return;
       case 'subscription':
-        setSubOpen(true);
+        setPage('subscription');
         return;
       case 'vehicle':
-        setUnbuilt(ui.pick('المركبة', 'Véhicule'));
+        setPage('vehicle');
         return;
       case 'notifications':
         setNotifsOpen(true);
@@ -279,7 +281,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       ) : null}
       {tab === 'account' && settling === null ? (
         <View style={styles.fill}>
-          <Account onUnbuilt={setUnbuilt} onSupport={() => setSupport({ view: 'list' })} onDebt={() => setAccountDebt(true)} onSubscription={() => setSubOpen(true)} onMissions={() => setTab('missions')} onMeasure={onMeasure} onSignOut={app.signOut} />
+          <Account onUnbuilt={setUnbuilt} onSupport={() => setSupport({ view: 'list' })} onDebt={() => setAccountDebt(true)} onPage={setPage} onMissions={() => setTab('missions')} onMeasure={onMeasure} onSignOut={app.signOut} />
         </View>
       ) : null}
       {tab === 'missions' && settling === null ? (
@@ -314,9 +316,13 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         </View>
       ) : null}
 
-      {subOpen && settling === null ? (
+      {page !== null && settling === null ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
-          <Subscription onBack={() => setSubOpen(false)} onUnbuilt={setUnbuilt} />
+          {page === 'subscription' ? (
+            <Subscription onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+          ) : (
+            <Vehicle onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+          )}
         </View>
       ) : null}
 

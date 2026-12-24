@@ -25,6 +25,8 @@ import { useSession } from '@/lib/session';
 import { useSupportWhatsapp } from '@/lib/support';
 import { DISPLAY_LOCALE, digits, ratedAverage } from '@/lib/utils';
 
+import type { CaptainPage } from './pages';
+
 type Tone = 'ok' | 'warn' | 'danger';
 
 /** والنوعُ `DriverStatus` لا `string`: حالٌ جديدةٌ في الخادم تكسر البناء هنا بدل أن تخرج سطراً فارغاً */
@@ -42,7 +44,8 @@ export interface AccountProps {
   onUnbuilt: (title: string) => void;
   onSupport: () => void;
   onDebt: () => void;
-  onSubscription: () => void;
+  /** صفحةٌ مبنيّةٌ تُفتح فوق الشريط */
+  onPage: (page: CaptainPage) => void;
   onMissions: () => void;
   /** شاشةُ القياس — في حزمة التجربة وحدَها */
   onMeasure: () => void;
@@ -51,7 +54,7 @@ export interface AccountProps {
 
 const MODES: readonly ThemeChoice[] = ['dark', 'light', 'auto'];
 
-export function Account({ onUnbuilt, onSupport, onDebt, onSubscription, onMissions, onMeasure, onSignOut }: AccountProps) {
+export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMeasure, onSignOut }: AccountProps) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const clearance = useBarClearance();
@@ -208,7 +211,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onSubscription, onMissio
 
         <Group>{tr('الاشتراك')}</Group>
         <View style={list}>
-          <StateRow testID="account-subscription" icon="card" tone={subTone} title={tr('الاشتراك')} sub={subLine} onPress={onSubscription} ink={ink} soft={soft} />
+          <StateRow testID="account-subscription" icon="card" tone={subTone} title={tr('الاشتراك')} sub={subLine} onPress={() => onPage('subscription')} ink={ink} soft={soft} />
         </View>
 
         <Group>{tr('الحساب')}</Group>
@@ -246,7 +249,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onSubscription, onMissio
 
         <Group>{tr('المركبة والوثائق')}</Group>
         <View style={list}>
-          <Row testID="account-vehicle" icon="rides" label={tr('المركبة والمستندات')} sub={vehicle ? `${vehicle.make} ${vehicle.model}` : tr('لم تُسجّل مركبة بعد')} onPress={() => onUnbuilt(tr('المركبة والمستندات'))} />
+          <Row testID="account-vehicle" icon="rides" label={tr('المركبة والمستندات')} sub={vehicle ? `${vehicle.make} ${vehicle.model}` : tr('لم تُسجّل مركبة بعد')} onPress={() => onPage('vehicle')} />
           {skinsOn ? <Row testID="account-garage" icon="garage" label={tr('مركباتي')} sub={tr('مركبتك على الخريطة والمتجر')} onPress={() => onUnbuilt(tr('مركباتي'))} /> : null}
         </View>
 
