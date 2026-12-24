@@ -16,6 +16,7 @@ import sys
 import httpx
 
 LOCAL = ("http://127.0.0.1", "http://localhost", "http://backend")
+TOKEN_FILE = "/tmp/taxo_dev_ride_token"
 
 
 def main() -> None:
@@ -33,10 +34,23 @@ def main() -> None:
     if "TAXO_DEV_PASSWORD" not in os.environ:
         sys.exit("TAXO_DEV_PASSWORD غيرُ موجودٍ في البيئة")
     with httpx.Client(base_url=args.api, timeout=30) as http:
-        login = http.post("/auth/login", json={"phone": args.phone, "password": os.environ["TAXO_DEV_PASSWORD"], "app": "rider"})
-        if login.status_code != 200:
-            sys.exit(f"الدخول سقط: {login.status_code} {login.text[:160]}")
-        headers = {"Authorization": f"Bearer {login.json()['tokens']['access_token']}"}
+        # **رمزُ الدخول يُعاد استعمالُه بين التشغيلات** (ملفٌّ مؤقّتٌ داخل حاوية التجربة): قِيس أنّ دخولاً مع كلِّ أمرٍ يبلغ
+        # حدَّ محاولات الدخول (429) بعد بضعة طلباتٍ متتالية
+        headers = None
+        if os.path.isfile(TOKEN_FILE):
+            with open(TOKEN_FILE, encoding="utf-8") as kept:
+                headers = {"Authorization": f"Bearer {kept.read().strip()}"}
+            if http.get("/auth/me", headers=headers).status_code != 200:
+                headers = None
+        if headers is None:
+            login = http.post("/auth/login", json={"phone": args.phone, "password": os.environ["TAXO_DEV_PASSWORD"], "app": "rider"})
+            if login.status_code != 200:
+                sys.exit(f"الدخول سقط: {login.status_code} {login.text[:160]}")
+            token = login.json()["tokens"]["access_token"]
+            with open(TOKEN_FILE, "w", encoding="utf-8") as kept:
+                kept.write(token)
+            os.chmod(TOKEN_FILE, 0o600)
+            headers = {"Authorization": f"Bearer {token}"}
 
         active = http.get("/rides/me/active", headers=headers, params={"side": "rider"})
         ride = active.json() if active.status_code == 200 else None

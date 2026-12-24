@@ -1,0 +1,17 @@
+// وحدةٌ أصليّةٌ محلّيّة — نغماتُ التطبيق القصيرة (بديلُ `AudioContext` في التطبيقَين الحاليَّين).
+// لا مكتبةَ خارجيّة ولا إذن: `android.media.MediaPlayer` من النظام نفسِه.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'ly.tajora.sound'
+version = '0.1.0'
+
+android {
+  namespace "ly.tajora.sound"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}

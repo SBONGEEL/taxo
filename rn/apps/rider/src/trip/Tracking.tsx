@@ -1,0 +1,399 @@
+// **متابعةُ الرحلة** — حالتا `search` و`found` في لوحة ج، وما بعدهما حتى تُطوى الرحلة:
+//   · البحث (`.cps`): كبسولةُ حبرٍ فيها الرادار و«نبحث عن أقرب كابتن…» وتحته الفئةُ والسعر، و«إلغاء»، وخطُّ تحميلٍ عند قاعها.
+//   · وُجد (`.fd`): الكابتنُ بتقييمه ومركبته ولوحتها، صندوقُ الدقائق، مسارُ اقترابه بسيّارته، ثمّ اتصال · رسالة · مشاركة، و«إلغاء الرحلة».
+//   · الخاتمة: خبرٌ يُقرأ مرّةً ثمّ يُطوى (`closeOutcome`).
+//
+// **المنطقُ منقول**: الإلغاءُ وأسبابُه ونصُّ تأكيده من `useTrackingSheet` وشاشة المتابعة الحاليّة حرفاً، والمشاركةُ `shareRide`،
+// ودقائقُ الاقتراب `useApproachMinutes` (مسارُ الاقتراب من الخادم مرّةً، والباقي من موضع الكابتن المبثوث).
+
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { elevation, fonts, radius, space } from '@taxo/core';
+import { ApproachTrack, Button, InkSurface, LineIcon, Press, Sheet, Txt, useUi } from '@taxo/ui';
+
+import type { Ride } from '@/api/types';
+import { CANCELLABLE, shareRide, useTrackingSheet } from '@/components/ride/useTrackingSheet';
+import { useApproachMinutes } from '@/lib/arrival';
+import { tr } from '@/lib/i18n';
+import { VEHICLE_LABEL } from '@/lib/labels';
+import type { DriverPing } from '@/lib/ride';
+import { digits, formatMoney } from '@/lib/utils';
+import { carKey } from '@/taxo2/cars';
+
+const ORANGE = '#F05A28';
+const INK = '#14161A';
+
+interface Props {
+  ride: Ride;
+  ping: DriverPing | null;
+  /** أُلغيت — تُسأل الحالةُ من الخادم */
+  onChanged: () => void;
+  /** طيُّ الخاتمة والعودةُ إلى الرئيسيّة */
+  onClose: () => void;
+  /** «اطلب من جديد» بعد إلغاء الكابتن أو تعذّر إيجاده — إلى التذكرة بالنقطتين نفسِهما */
+  onRetry: () => void;
+  onCall: () => void;
+  onMessage: () => void;
+}
+
+export function Tracking({ ride, ping, onChanged, onClose, onRetry, onCall, onMessage }: Props) {
+  const ui = useUi();
+  const t = useTrackingSheet({ ride, onChanged });
+  const category = VEHICLE_LABEL[ride.vehicle_category] ?? ride.vehicle_category;
+  const fare = formatMoney(ride.final_fare ?? ride.estimated_fare, ride.currency);
+
+  const confirmText = t.afterAccept
+    ? ride.status === 'arrived'
+      ? tr('الكابتن عندك — قد تُطبَّق رسوم إلغاء.')
+      : tr('الكابتن في طريقه إليك — قد تُطبَّق رسوم إلغاء.')
+    : tr('سيتوقف البحث عن كابتن. متأكد؟');
+
+  const sheet = (
+    <Sheet open={t.confirming} onClose={() => t.setConfirming(false)} title={ui.pick('إلغاء الرحلة', 'Annuler la course')} testID="trip-cancel-sheet">
+      <View style={styles.sheetList}>
+        <Txt style={styles.confirmText} testID="trip-cancel-text">
+          {confirmText}
+        </Txt>
+        {t.afterAccept ? (
+          <View style={styles.reasons}>
+            {t.reasons.map((option) => {
+              const on = t.reason?.label === option.label;
+              return (
+                <Press
+                  key={option.label}
+                  onPress={() => t.setReason(option)}
+                  label={option.label}
+                  selected={on}
+                  style={[styles.reason, { backgroundColor: ui.c.sunken, borderColor: on ? ui.c.accent : 'transparent' }]}
+                >
+                  <Txt numberOfLines={2} style={styles.reasonText}>
+                    {option.label}
+                  </Txt>
+                </Press>
+              );
+            })}
+            {t.reason?.code === 'gender_mismatch' ? (
+              <Txt color={ui.c.muted} style={styles.reasonNote}>
+                {tr('بلا رسوم إلغاء على أيٍّ من الطرفين. ويُسجَّل بلاغٌ على الحساب الآخر، وتكرارُ البلاغات يوسم الحساب للمراجعة.')}
+              </Txt>
+            ) : null}
+          </View>
+        ) : null}
+        <Button testID="trip-cancel-yes" label={tr('نعم، ألغِ الرحلة')} kind="danger" size="md" busy={t.busy} onPress={t.cancel} />
+        <Button testID="trip-cancel-no" label={tr('تراجع')} kind="ghost" size="md" onPress={() => t.setConfirming(false)} />
+      </View>
+    </Sheet>
+  );
+
+  const error = t.error ? (
+    <Txt color={ui.c.danger} style={styles.error} testID="trip-cancel-error">
+      {t.error}
+    </Txt>
+  ) : null;
+
+  if (t.searching) {
+    return (
+      <View testID="trip-search">
+        <View style={[styles.capsule, { elevation: elevation.raised, borderColor: ui.c.inkBorder }]}>
+          <InkSurface id="taxo-search" />
+          <Radar />
+          <View style={styles.capsuleText}>
+            <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={styles.capsuleMain} testID="trip-search-line">
+              {ui.pick('نبحث عن أقرب كابتن…', 'Recherche du chauffeur le plus proche…')}
+            </Txt>
+            <Txt color="rgba(255,255,255,0.72)" numberOfLines={1} style={styles.capsuleSub} testID="trip-search-fare">
+              {`${category} · ${fare}`}
+            </Txt>
+          </View>
+          <Press testID="trip-search-cancel" onPress={() => t.setConfirming(true)} label={ui.pick('إلغاء البحث', 'Annuler la recherche')} style={styles.capsuleCancel}>
+            <Txt color="#FFFFFF" style={styles.capsuleCancelText}>
+              {ui.pick('إلغاء', 'Annuler')}
+            </Txt>
+          </Press>
+          <LoadingLine />
+        </View>
+        {error}
+        {sheet}
+      </View>
+    );
+  }
+
+  if (ride.status === 'completed' || ride.status === 'cancelled_by_rider' || ride.status === 'cancelled_by_driver' || ride.status === 'no_driver_found') {
+    const again = ride.status === 'cancelled_by_driver' || ride.status === 'no_driver_found';
+    const title =
+      ride.status === 'completed'
+        ? ui.pick('وصلتَ — انتهت الرحلة', 'Arrivé — course terminée')
+        : ride.status === 'cancelled_by_rider'
+          ? ui.pick('أُلغيت الرحلة', 'Course annulée')
+          : ride.status === 'cancelled_by_driver'
+            ? ui.pick('ألغى الكابتن الرحلة', 'Le chauffeur a annulé la course')
+            : ui.pick('لم نجد كابتناً قريباً الآن', 'Aucun chauffeur proche pour le moment');
+    const body =
+      ride.status === 'completed'
+        ? `${category} · ${fare}`
+        : again
+          ? ui.pick('يمكنك أن تطلب من جديد الآن.', 'Vous pouvez commander à nouveau.')
+          : null;
+    return (
+      <View testID="trip-outcome">
+        <View style={[styles.outcome, { backgroundColor: ui.c.surface, elevation: elevation.card }]}>
+          <View style={[styles.outcomeIcon, { backgroundColor: ride.status === 'completed' ? ui.c.successSoft : ui.c.sunken }]}>
+            <LineIcon name={ride.status === 'completed' ? 'check' : 'alert'} size={24} color={ride.status === 'completed' ? ui.c.success : ui.c.muted} />
+          </View>
+          <Txt v="title" style={styles.center} testID="trip-outcome-title">
+            {title}
+          </Txt>
+          {body ? (
+            <Txt color={ui.c.muted} style={styles.center} testID="trip-outcome-body">
+              {body}
+            </Txt>
+          ) : null}
+        </View>
+        <View style={styles.outcomeButtons}>
+          {again ? <Button testID="trip-outcome-again" label={ui.pick('اطلب من جديد', 'Commander à nouveau')} kind="primary" size="md" onPress={onRetry} /> : null}
+          <Button testID="trip-outcome-done" label={ui.pick('تم', 'OK')} kind={again ? 'ghost' : 'primary'} size="md" onPress={onClose} />
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View testID="trip-found">
+      <Found ride={ride} ping={ping} />
+      {/* `.b3{gap:8;margin-top:10}` و`.bt{height:52;radius:18;font:14/700}` — والأوّلُ بلون النصّ (`.bt.pri`) */}
+      <View style={styles.buttons}>
+        <Press testID="trip-call" onPress={onCall} label={ui.pick('اتصال بالكابتن', 'Appeler le chauffeur')} outerStyle={styles.grow} style={[styles.button, { backgroundColor: ui.c.text }]}>
+          <LineIcon name="phone" size={18} color={ui.c.bg} />
+          <Txt color={ui.c.bg} numberOfLines={1} style={styles.buttonText}>
+            {ui.pick('اتصال', 'Appeler')}
+          </Txt>
+        </Press>
+        <Press testID="trip-message" onPress={onMessage} label={ui.pick('رسالة للكابتن', 'Message au chauffeur')} outerStyle={styles.grow} style={[styles.button, { backgroundColor: ui.c.surface, elevation: elevation.card }]}>
+          <LineIcon name="chat" size={18} color={ui.c.text} />
+          <Txt numberOfLines={1} style={styles.buttonText}>
+            {ui.pick('رسالة', 'Message')}
+          </Txt>
+        </Press>
+        <Press
+          testID="trip-share"
+          onPress={() => {
+            void shareRide(ride, null);
+          }}
+          label={ui.pick('مشاركة الرحلة', 'Partager la course')}
+          outerStyle={styles.grow}
+          style={[styles.button, { backgroundColor: ui.c.surface, elevation: elevation.card }]}
+        >
+          <LineIcon name="share" size={18} color={ui.c.text} />
+          <Txt numberOfLines={1} style={styles.buttonText}>
+            {ui.pick('مشاركة', 'Partager')}
+          </Txt>
+        </Press>
+      </View>
+      {CANCELLABLE.has(ride.status) ? (
+        <Press testID="trip-cancel" onPress={() => t.setConfirming(true)} label={ui.pick('إلغاء الرحلة', 'Annuler la course')} style={styles.link}>
+          <Txt color={ui.c.muted} style={styles.linkText}>
+            {tr('إلغاء الرحلة · قد تُطبَّق رسوم')}
+          </Txt>
+        </Press>
+      ) : null}
+      {error}
+      {sheet}
+    </View>
+  );
+}
+
+/** بطاقةُ الكابتن — `.fd` */
+function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
+  const ui = useUi();
+  const driver = ride.driver;
+  const vehicle = driver?.vehicle ?? null;
+  const heading = ride.status === 'accepted';
+  const minutes = useApproachMinutes(ride, ping);
+  const first = (driver?.name ?? '').trim().split(/\s+/)[0] ?? '';
+  const car = vehicle ? carKey('', vehicle.category) : null;
+
+  // ——— المسار: يمتلئ بقدر ما قُطع من دقائق الاقتراب — من أوّل رقمٍ وصل إلى الصفر؛ وعند الوصول يكتمل
+  const progress = useRef(new Animated.Value(0)).current;
+  const started = useRef<{ id: string; minutes: number } | null>(null);
+  useEffect(() => {
+    let to = 0;
+    if (!heading) {
+      to = 1;
+    } else if (minutes !== null) {
+      if (started.current === null || started.current.id !== ride.id || minutes > started.current.minutes) started.current = { id: ride.id, minutes };
+      to = Math.min(0.92, Math.max(0.06, 1 - minutes / Math.max(1, started.current.minutes)));
+    }
+    const run = Animated.timing(progress, { toValue: to, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    run.start();
+    return () => run.stop();
+  }, [heading, minutes, progress, ride.id]);
+
+  const line =
+    ride.status === 'accepted'
+      ? ui.pick(`${first} في الطريق إليك`, `${first} arrive`)
+      : ride.status === 'arrived'
+        ? ui.pick(`${first} وصل — بانتظارك`, `${first} est arrivé`)
+        : ui.pick('في الطريق إلى وجهتك', 'En route vers votre destination');
+  const rating = driver && Number(driver.rating_avg) > 0 ? digits(Number(driver.rating_avg).toFixed(1)) : null;
+  const sub = vehicle ? [VEHICLE_LABEL[vehicle.category] ?? null, vehicle.color].filter(Boolean).join(' · ') : null;
+
+  return (
+    <View style={[styles.found, { elevation: elevation.raised, borderColor: ui.c.inkBorder }]} testID="trip-captain">
+      <InkSurface id="taxo-found" />
+      <View style={styles.foundRow}>
+        <View style={styles.avatar}>
+          <Txt color={INK} style={styles.avatarText}>
+            {(driver?.name ?? '').trim().charAt(0)}
+          </Txt>
+        </View>
+        <View style={styles.foundText}>
+          <View style={styles.nameRow}>
+            <Txt color="#FFFFFF" numberOfLines={1} style={styles.name} testID="trip-captain-name">
+              {driver?.name ?? ''}
+            </Txt>
+            {rating ? (
+              <View style={styles.rate} accessibilityLabel={ui.pick(`التقييم ${rating}`, `Note ${rating}`)}>
+                <LineIcon name="star" size={10} color="#FFB48F" filled />
+                <Txt color="#FFB48F" style={styles.rateText}>
+                  {rating}
+                </Txt>
+              </View>
+            ) : null}
+          </View>
+          <View style={styles.vehicleRow}>
+            {sub ? (
+              <Txt color="rgba(255,255,255,0.74)" numberOfLines={1} style={styles.vehicle} testID="trip-captain-car">
+                {sub}
+              </Txt>
+            ) : null}
+            {vehicle?.plate_number ? (
+              <View style={styles.plate}>
+                <Txt color={INK} style={styles.plateText} testID="trip-captain-plate">
+                  {vehicle.plate_number}
+                </Txt>
+              </View>
+            ) : null}
+          </View>
+        </View>
+        {heading && minutes !== null ? (
+          <View style={styles.eta} testID="trip-eta-box" accessibilityLabel={ui.pick(`يصل خلال ${minutes} دقائق`, `Arrive dans ${minutes} min`)}>
+            <Txt color={INK} style={styles.etaNum}>
+              {digits(String(minutes))}
+            </Txt>
+            <Txt color={INK} style={styles.etaUnit}>
+              {ui.pick('د', 'min')}
+            </Txt>
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.track}>
+        <ApproachTrack progress={progress} car={car} testID="trip-track" />
+      </View>
+      <View style={styles.trackLine}>
+        <Txt color="rgba(255,255,255,0.74)" numberOfLines={1} style={styles.trackText} testID="trip-captain-line">
+          {line}
+        </Txt>
+        <Txt color="rgba(255,255,255,0.74)" numberOfLines={1} style={styles.trackText}>
+          {ride.status === 'in_progress' || ride.status === 'at_stop' ? ui.pick('الوجهة', 'Destination') : ui.pick('موقعك', 'Vous')}
+        </Txt>
+      </View>
+    </View>
+  );
+}
+
+/** الرادار — `.rdr`: قوسٌ برتقاليٌّ يدور حول نقطة (`v3spin 1.6s linear infinite`) */
+function Radar() {
+  const spin = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 1600, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [spin]);
+  return (
+    <View style={styles.radar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Animated.View style={[styles.radarArc, { transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]} />
+      <View style={styles.radarDot} />
+    </View>
+  );
+}
+
+/** خطُّ التحميل عند قاع الكبسولة — `.cpb i`: شريطٌ برتقاليٌّ يعبرها (`3.4s`) */
+function LoadingLine() {
+  const ui = useUi();
+  const [width, setWidth] = useState(0);
+  const move = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(move, { toValue: 1, duration: 3400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [move]);
+  const span = width * 0.4;
+  const side = ui.direction === 'rtl' ? -1 : 1;
+  return (
+    <View style={styles.lineTrack} pointerEvents="none" onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      <Animated.View
+        style={[styles.lineBar, { width: span, transform: [{ translateX: move.interpolate({ inputRange: [0, 1], outputRange: [side * -span, side * width] }) }] }]}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  grow: { flex: 1 },
+  center: { textAlign: 'center' },
+  // `.cps{margin-top:6;height:76;radius:38;gap:12;padding-inline:8}`
+  capsule: { marginTop: 6, height: 76, borderRadius: 38, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8 },
+  // `.rdr{width:60;height:60;background:rgba(240,90,40,.16);inset 0 0 0 1.5px rgba(240,90,40,.5)}` ونقطتُه `inset:23`
+  radar: { width: 60, height: 60, borderRadius: 30, backgroundColor: 'rgba(240,90,40,0.16)', borderWidth: 1.5, borderColor: 'rgba(240,90,40,0.5)', alignItems: 'center', justifyContent: 'center' },
+  radarArc: { position: 'absolute', width: 54, height: 54, borderRadius: 27, borderWidth: 4, borderColor: 'transparent', borderTopColor: ORANGE },
+  radarDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: ORANGE, borderWidth: 0 },
+  capsuleText: { flex: 1, minWidth: 0 },
+  capsuleMain: { fontFamily: fonts.bold, fontSize: 15.5, lineHeight: 21 },
+  capsuleSub: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 17 },
+  // `.cpx{height:44;padding:0 16;radius:22;background:rgba(255,255,255,.14);font:13/700}`
+  capsuleCancel: { height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  capsuleCancelText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
+  lineTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, overflow: 'hidden' },
+  lineBar: { position: 'absolute', start: 0, top: 0, bottom: 0, backgroundColor: ORANGE, borderRadius: 2 },
+  // `.fd{radius:28;padding:14;margin-top:6}` و`.fdr{gap:10}`
+  found: { marginTop: 6, borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', padding: 14 },
+  foundRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // `.av{46×46;background:#F05A28;color:#14161A;font:18/700}`
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24 },
+  foundText: { flex: 1, minWidth: 0, gap: 3 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  name: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, flexShrink: 1 },
+  // `.rate{height:18;padding:0 6;radius:9;background:rgba(255,255,255,.13);font:10/600;color:#FFB48F}`
+  rate: { height: 18, paddingHorizontal: 6, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.13)', flexDirection: 'row', alignItems: 'center', gap: 3 },
+  rateText: { fontFamily: fonts.semibold, fontSize: 10, lineHeight: 14 },
+  vehicleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  vehicle: { fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 16, flexShrink: 1 },
+  // `.plate{font-size:10;padding:2 7;radius:6;background:#fff;color:#14161A}`
+  plate: { paddingVertical: 2, paddingHorizontal: 7, borderRadius: 6, backgroundColor: '#FFFFFF' },
+  plateText: { fontFamily: fonts.num, fontSize: 10, lineHeight: 14 },
+  // `.etb{height:50;padding:0 14;radius:18;background:#F05A28;color:#14161A}` ورقمُه 22
+  eta: { height: 50, paddingHorizontal: 14, borderRadius: 18, backgroundColor: ORANGE, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 3, paddingTop: 10 },
+  etaNum: { fontFamily: fonts.num, fontSize: 22, lineHeight: 28 },
+  etaUnit: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 17 },
+  // `.trk{height:30;margin-top:12}` و`.trc{margin-top:2;font-size:11.5}`
+  track: { marginTop: 12 },
+  trackLine: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 2 },
+  trackText: { fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 16, flexShrink: 1 },
+  buttons: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  button: { height: 52, borderRadius: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 6 },
+  buttonText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
+  // `.lnk{height:36;font:12.5/600;color:var(--mu)}`
+  link: { height: 36, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  linkText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18 },
+  error: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18, marginTop: 6, textAlign: 'center' },
+  sheetList: { gap: space.md, paddingBottom: space.md },
+  confirmText: { fontFamily: fonts.semibold, fontSize: 14.5, lineHeight: 22 },
+  reasons: { gap: space.sm },
+  reason: { minHeight: 48, borderRadius: radius.field, borderWidth: 2, justifyContent: 'center', paddingHorizontal: space.xl, paddingVertical: space.md },
+  reasonText: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 20 },
+  reasonNote: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 18 },
+  outcome: { marginTop: 6, borderRadius: 28, padding: space.section, alignItems: 'center', gap: space.md },
+  outcomeIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  outcomeButtons: { gap: space.md, marginTop: 10 },
+});

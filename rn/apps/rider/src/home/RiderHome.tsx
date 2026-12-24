@@ -28,7 +28,6 @@ import {
   Sheet,
   Skeleton,
   Txt,
-  Wordmark,
   adDeckHeight,
   carImage,
   useBarClearance,
@@ -36,7 +35,7 @@ import {
 } from '@taxo/ui';
 
 import { api } from '@/api/client';
-import { estimateRide, getMyKmPackages, locateCity } from '@/api/endpoints';
+import { estimateRide, getMyKmPackages } from '@/api/endpoints';
 import type { Airport, Coordinates, PromoBanner, VehicleCategory } from '@/api/types';
 import { type QuickChip, quickChips, shownCategories } from '@/lib/home-cars-core';
 import { VEHICLE_LABEL } from '@/lib/labels';
@@ -45,9 +44,10 @@ import { formatMoney } from '@/lib/utils';
 import { nearestAirport } from '@/lib/widget-core';
 import { carKey } from '@/taxo2/cars';
 
-import { useAppearance } from '../appearance';
 import { usePlaces } from '../places';
 import { useAppState } from '../state';
+import { HeadRow } from './HeadRow';
+import { useCity } from './useCity';
 import { useHome } from './useHome';
 
 /** صورةُ إعلان المشرف من الخادم — بابُها في التطبيق الحاليّ (`/storefront/banners/{id}/image`) */
@@ -94,7 +94,6 @@ interface Props {
 export function RiderHome({ active, onOpen }: Props) {
   const ui = useUi();
   const app = useAppState();
-  const appearance = useAppearance();
   const clearance = useBarClearance();
   // السيّارةُ بمقاسٍ محسوبٍ من عرض الشاشة (54% من عرض المحتوى، بنسبة صورتها 1.6) — لا بنسبةٍ تُترك للتخطيط
   const contentWidth = useWindowDimensions().width - space.page * 2;
@@ -121,26 +120,10 @@ export function RiderHome({ active, onOpen }: Props) {
     Animated.timing(carIn, { toValue: 1, duration: motion.slow, easing: Easing.bezier(...motion.ease), useNativeDriver: true }).start();
   }, [carIn, selected]);
 
-  // ——— المدينة: من موضعه عبر الخادم (`/catalog/cities/locate`) — وما لم يُعرف لا تُرسم شريحتُه
-  const [city, setCity] = useState<string | null>(null);
+  // ——— المدينة: من موضعه عبر الخادم (`useCity`) — وما لم يُعرف لا تُرسم شريحتُه
+  const city = useCity(app.user?.country_code, home.here, ui.french);
   const hereLat = home.here?.lat;
   const hereLng = home.here?.lng;
-  const countryCode = app.user?.country_code;
-  useEffect(() => {
-    if (hereLat === undefined || hereLng === undefined || countryCode === undefined) return undefined;
-    let cancelled = false;
-    locateCity(countryCode, hereLat, hereLng)
-      .then((found) => {
-        if (cancelled || !found) return;
-        setCity(ui.french ? (found.name_en ?? found.name_ar) : found.name_ar);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-    // خليّةُ ثلاث منازل (≈110 م): حركةٌ داخلها لا تعيد السؤال
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [countryCode, hereLat?.toFixed(3), hereLng?.toFixed(3), ui.french]);
 
   // ——— الوجهاتُ المعتادة: أماكنُ حقيقيّةٌ وحدَها (المنطقُ المنقول `quickChips`) — وما لا وجودَ له لا سطرَ له
   const chips = useMemo(() => {
@@ -271,7 +254,6 @@ export function RiderHome({ active, onOpen }: Props) {
     void Promise.all([home.reload(), refreshPlaces()]).finally(() => setRefreshing(false));
   };
 
-  const initial = (app.user?.name ?? '').trim().charAt(0);
   const order = (chip?: QuickChip) => {
     if (selected !== null) onOpen({ kind: 'order', chip, category: selected, near: home.here, center: home.center, airports: home.airports });
   };
@@ -287,46 +269,7 @@ export function RiderHome({ active, onOpen }: Props) {
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-home">
       <OrangeHeader testID="home-header">
-        <View style={styles.top}>
-          <Wordmark />
-          {city ? (
-            <View style={[styles.city, { backgroundColor: ui.c.headerChip }]} testID="home-city">
-              <LineIcon name="pin" size={15} color={ui.c.onHeader} />
-              <Txt color={ui.c.onHeader} numberOfLines={1} style={styles.cityText}>
-                {city}
-              </Txt>
-            </View>
-          ) : null}
-          <View style={styles.grow} />
-          {/* تبديلُ المظهر — في اللوحة وفي التطبيق الحاليّ؛ يُحفظ بمفتاحه نفسِه */}
-          <Press
-            testID="home-theme"
-            onPress={() => appearance.setChoice(ui.scheme === 'dark' ? 'light' : 'dark')}
-            label={ui.scheme === 'dark' ? ui.pick('المظهر الفاتح', 'Thème clair') : ui.pick('المظهر الداكن', 'Thème sombre')}
-            style={[styles.headButton, { backgroundColor: ui.c.headerChip }]}
-          >
-            <LineIcon name={ui.scheme === 'dark' ? 'sun' : 'moon'} size={19} color={ui.c.onHeader} />
-          </Press>
-          <Press
-            testID="home-bell"
-            onPress={() => onOpen({ kind: 'notifications' })}
-            label={home.unread > 0 ? ui.pick(`الإشعارات، ${home.unread} غير مقروءة`, `Notifications, ${home.unread} non lues`) : ui.pick('الإشعارات', 'Notifications')}
-            style={[styles.headButton, { backgroundColor: ui.c.headerChip }]}
-          >
-            <LineIcon name="bell" size={19} color={ui.c.onHeader} />
-            {home.unread > 0 ? <View style={[styles.unread, { backgroundColor: ui.c.headerInk, borderColor: ui.c.header[1] }]} testID="home-bell-dot" /> : null}
-          </Press>
-          <Press
-            testID="home-me"
-            onPress={() => onOpen({ kind: 'account' })}
-            label={ui.pick('حسابي', 'Mon compte')}
-            style={[styles.headButton, { backgroundColor: ui.c.headerInk, elevation: elevation.card }]}
-          >
-            <Txt color="#FF7A45" style={styles.initial}>
-              {initial}
-            </Txt>
-          </Press>
-        </View>
+        <HeadRow city={city} unread={home.unread} onBell={() => onOpen({ kind: 'notifications' })} onMe={() => onOpen({ kind: 'account' })} />
 
         <View style={styles.hero}>
           {selected !== null ? (
@@ -588,14 +531,9 @@ function ServiceTile({ service, onPress, inSheet }: { service: ServiceRow; onPre
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  grow: { flex: 1 },
-  top: { height: 44, flexDirection: 'row', alignItems: 'center', gap: space.md },
-  city: { height: 36, paddingHorizontal: 11, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: 150 },
+  // الصفُّ العلويّ (العلامة والمدينة والأزرار) في `HeadRow` — مشتركٌ مع شاشات الرحلة
   // القرارُ الثامن: النصُّ الصغير فوق البرتقاليّ بحبرٍ كاملٍ وخطٍّ أثقل ليُقرأ تحت الشمس
   cityText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
-  headButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  unread: { position: 'absolute', top: 9, end: 10, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
-  initial: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
   // مقاساتُ اللوحة: الصفُّ العلويّ ٤٤ ثمّ البطلُ ١٣٢، وحافّةُ الرأس تمرّ بمنتصف شريط «إلى أين؟»
   hero: { height: 132, justifyContent: 'center' },
   heroText: { position: 'absolute', start: 2, top: 10, maxWidth: '52%', alignItems: 'flex-start', gap: 5, zIndex: 2 },

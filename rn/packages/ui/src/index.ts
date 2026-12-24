@@ -6,8 +6,11 @@ export { TrialButton } from './TrialButton';
 
 // **نظامُ التصميم** — ما تُبنى منه كلُّ شاشة (docs/rn/DESIGN-SYSTEM.md)
 export { AdDeck, type BannerImageLoader, type DeckBanner, adDeckHeight } from './system/AdDeck';
+export { ApproachTrack } from './system/ApproachTrack';
+export { Dashes } from './system/Dashes';
 export { Gallery } from './system/Gallery';
 export { Glyph, type GlyphName, LineIcon, type LineName, hasGlyph } from './system/Icon';
+export { InkSurface } from './system/InkSurface';
 export { LiveMap, type MapCar, type MapStatus } from './system/LiveMap';
 export { CAR_TOP_IMAGES, type CarKey, carImage, carTopImage } from './system/cars';
 export { SERVICE_ART, type ServiceArt } from './system/service-art';

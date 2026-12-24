@@ -1,7 +1,7 @@
 // **غلافُ التطبيق بعد الدخول** — الشريطُ السفليُّ العائم بتبويباته الخمسة (لوحة ج: رحلاتي · المحفظة · الرئيسيّة · عروضي · حسابي)
 // وما يفتحه كلٌّ منها. **الشريطُ ثابتٌ في مكانه** (شرطُ المالك).
 //
-// **ما بُني وما لم يُبنَ — مكتوبٌ على الشاشة لا مسكوتٌ عنه**: الرئيسيّةُ ولوحُ البحث عن الوجهة مبنيّان. وما لم تصله الدفعاتُ بعدُ
+// **ما بُني وما لم يُبنَ — مكتوبٌ على الشاشة لا مسكوتٌ عنه**: الرئيسيّةُ ولوحُ البحث عن الوجهة والرحلةُ (التذكرة ⇐ البحث ⇐ الكابتن ⇐ الخاتمة) مبنيّة. وما لم تصله الدفعاتُ بعدُ
 // (تذكرةُ الطلب، الخدمات، الإشعارات، وبقيّةُ التبويبات) يقول ذلك بنصٍّ صريحٍ وله مخرج — **علامةُ نسخةٍ تجريبيّةٍ لا «قريباً» في المنتج**:
 // تُزال واحدةً واحدةً مع كلِّ دفعة، ولا يبقى منها شيءٌ قبل أن يُقال «جاهز» (أمرُ المالك ٢٤/١٢ البندان ٦ و٨).
 
@@ -11,10 +11,11 @@ import { space } from '@taxo/core';
 import { type BarTab, Button, Chip, FloatBar, type LineName, OrangeHeader, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { unreadCount } from '@/api/endpoints';
-import type { Airport, Coordinates } from '@/api/types';
+import type { Airport, Coordinates, VehicleCategory } from '@/api/types';
 import type { Place } from '@/lib/geocode';
 import { tr } from '@/lib/i18n';
 import { barOf } from '@/lib/nav-bar';
+import { useRide } from '@/lib/ride';
 import { VOICE_FLAG, VOICE_PHRASE_FLAG } from '@/lib/voice-input';
 
 import { useAppearance } from './appearance';
@@ -22,7 +23,10 @@ import { type HomeTarget, RiderHome } from './home/RiderHome';
 import { MapPick } from './order/MapPick';
 import { PlaceSearch } from './order/PlaceSearch';
 import { PlacesProvider, usePlaces } from './places';
+import { greetOnFirstTouch } from './sound-greeting';
 import { useAppState } from './state';
+import { RiderTrip } from './trip/RiderTrip';
+import type { TripDraft } from './trip/types';
 
 /** أيقونةُ كلِّ قسمٍ في الشريط بمفتاحه في `lib/nav-bar.ts` — الأقسامُ العشرةُ المسموحة للراكب */
 const BAR_ICON: Record<string, LineName> = {
@@ -76,6 +80,15 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   /** «حدّد على الخريطة» مفتوحة — بما كان في لوح البحث حين ضُغطت */
   const [mapPick, setMapPick] = useState<Searching | null>(null);
   const [unread, setUnread] = useState(0);
+  /** ما عرفته الرئيسيّةُ حين بدأ الطلب: الفئةُ المختارة وموضعُه — منهما تُبنى مسوّدةُ الرحلة حين تُختار الوجهة */
+  const [ordering, setOrdering] = useState<(Searching & { category: VehicleCategory }) | null>(null);
+  /** مسوّدةُ الرحلة — وجهةٌ اختيرت ولم يُطلب بعد (التذكرة) */
+  const [draft, setDraft] = useState<TripDraft | null>(null);
+  /** خبرٌ قصيرٌ له مخرج — غيرُ «لم يُبنَ» */
+  const [notice, setNotice] = useState<string | null>(null);
+  // الرحلةُ القائمة (أو خاتمتُها التي لم تُطوَ) — من الخادم والقناة الحيّة (`lib/ride` المنقول)
+  const { ride } = useRide();
+  const inTrip = ride !== null || draft !== null;
 
   // **أقسامُ الشريط من إعداد الخادم** (`nav_bars.rider` لدولة الراكب — يضبطها المشرفُ من اللوحة) بشيفرة التطبيق الحاليّ نفسِها
   // (`lib/nav-bar.ts`): ما لا يُعرف يُسقط، وما لا يصحّ يعود إلى الافتراضيّ (رحلاتي · المحفظة · الرئيسيّة · عروضي · حسابي)
@@ -108,18 +121,37 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     };
   });
 
-  // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
+  // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومن التذكرة إلى الرئيسيّة (الرحلةُ المطلوبة لا تُترك به — تُلغى
+  // بزرّها)، ومن الرئيسيّة يخرج التطبيقُ كعادته
+  const drafting = draft !== null && ride === null;
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (tab === 'home') return false;
-      setTab('home');
-      return true;
+      if (tab !== 'home') {
+        setTab('home');
+        return true;
+      }
+      if (drafting) {
+        setDraft(null);
+        return true;
+      }
+      return false;
     });
     return () => sub.remove();
-  }, [tab]);
+  }, [tab, drafting]);
 
-  /** وجهةٌ اختيرت — التذكرةُ (السعر والفئة والطلب) دفعتُها التالية */
-  const destinationPicked = (name: string) => setUnbuilt(ui.pick(`طلب رحلة إلى ${name}`, `Course vers ${name}`));
+  /** وجهةٌ اختيرت ⇒ التذكرة: من موضعه الآن إليها، بالفئة التي كانت مختارةً في الرئيسيّة */
+  const destinationPicked = (from: (Searching & { category: VehicleCategory }) | null, to: { name: string; address: string | null; lat: number; lng: number }) => {
+    // تعديلُ الوجهة من التذكرة: الانطلاقُ والفئةُ كما هما
+    const pickup = draft?.pickup ?? from?.near ?? null;
+    const category = draft?.category ?? from?.category ?? null;
+    if (pickup === null || category === null) {
+      // اختيارُ نقطة الانطلاق يدويّاً دفعةٌ قادمة — وحتى تصل: الطلبُ من موضعه
+      setNotice(ui.pick('لم نعرف موقعك بعد. فعّل خدمةَ الموقع في الهاتف لنأخذك من مكانك، ثمّ اختر الوجهة.', 'Position inconnue. Activez la localisation pour que nous venions vous chercher, puis choisissez la destination.'));
+      return;
+    }
+    setTab('home');
+    setDraft({ pickup, dropoff: { lat: to.lat, lng: to.lng }, dropoffName: to.name, dropoffAddress: to.address, category });
+  };
 
   const open = (target: HomeTarget) => {
     if (target.kind === 'account') {
@@ -145,12 +177,18 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       setUnbuilt(ui.pick('الإشعارات', 'Notifications'));
       return;
     }
+    const from = { near: target.near, center: target.center, airports: target.airports, category: target.category };
+    setOrdering(from);
     if (target.chip) {
-      destinationPicked(target.chip.label);
+      const { place } = target.chip;
+      destinationPicked(from, { name: target.chip.label, address: place.name, lat: place.lat, lng: place.lng });
       return;
     }
-    setSearching({ near: target.near, center: target.center, airports: target.airports });
+    setSearching(from);
   };
+
+  const pickedPlace = (place: Place) =>
+    destinationPicked(ordering, { name: place.name, address: place.address.trim() ? place.address : place.name, lat: place.coordinates.lat, lng: place.coordinates.lng });
 
   const airportPicks = useMemo<Place[]>(
     () =>
@@ -164,11 +202,31 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   );
 
   return (
-    <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]}>
+    <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} onTouchStart={greetOnFirstTouch}>
       {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — العودةُ إليها بلا إعادة تحميل، ولا تسأل الخادمَ وهي مغطّاة */}
-      <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
-        <RiderHome active={tab === 'home' && searching === null && mapPick === null} onOpen={open} />
+      <View style={[styles.fill, tab === 'home' && !inTrip ? null : styles.hidden]} pointerEvents={tab === 'home' && !inTrip ? 'auto' : 'none'}>
+        <RiderHome active={tab === 'home' && !inTrip && searching === null && mapPick === null} onOpen={open} />
       </View>
+      {/* **الرحلة** مكانَ الرئيسيّة: من التذكرة حتى تُطوى الخاتمة — والشريطُ السفليُّ فوقها كما في اللوحة */}
+      {inTrip ? (
+        <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
+          <RiderTrip
+            draft={draft}
+            ride={ride}
+            unread={unread}
+            onBack={() => setDraft(null)}
+            onEdit={() => {
+              if (draft !== null) setSearching({ near: draft.pickup, center: draft.pickup, airports: ordering?.airports ?? [] });
+            }}
+            onRetry={setDraft}
+            onClosed={() => setDraft(null)}
+            onBell={() => setUnbuilt(ui.pick('الإشعارات', 'Notifications'))}
+            onMe={() => setTab('account')}
+            onCall={() => setUnbuilt(ui.pick('الاتصال بالكابتن', 'Appeler le chauffeur'))}
+            onMessage={() => setUnbuilt(ui.pick('مراسلة الكابتن', 'Message au chauffeur'))}
+          />
+        </View>
+      ) : null}
       {tab !== 'home' ? (
         <Unbuilt
           title={tabs.find((entry) => entry.key === tab)?.label ?? ''}
@@ -195,7 +253,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           places={places}
           recents={recents}
           airports={airportPicks}
-          onPick={(place) => destinationPicked(place.name)}
+          onPick={pickedPlace}
           // لوحُ البحث يُغلق نفسَه ثمّ ينادي هذا — فما كان فيه (الموضعُ والوسط) يُحمل إلى الخريطة
           onPickOnMap={() => setMapPick(searching)}
           onPlacesChanged={refreshPlaces}
@@ -211,7 +269,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           mapToken={app.config?.providers.mapbox?.public_token ?? null}
           onPick={(place) => {
             setMapPick(null);
-            destinationPicked(place.name);
+            pickedPlace(place);
           }}
           onSearch={() => {
             const from = mapPick;
@@ -220,6 +278,15 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           }}
         />
       ) : null}
+
+      <Sheet open={notice !== null} onClose={() => setNotice(null)} title={ui.pick('موقعك', 'Votre position')} testID="notice-sheet">
+        <View style={styles.sheetBody}>
+          <Txt v="body" color={ui.c.muted} testID="notice-text">
+            {notice ?? ''}
+          </Txt>
+          <Button testID="notice-ok" label={ui.pick('حسناً', 'D’accord')} kind="ink" size="md" onPress={() => setNotice(null)} />
+        </View>
+      </Sheet>
 
       <Sheet open={unbuilt !== null} onClose={() => setUnbuilt(null)} title={unbuilt ?? ''} testID="unbuilt-sheet">
         <View style={styles.sheetBody}>

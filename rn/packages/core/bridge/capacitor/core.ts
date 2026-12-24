@@ -41,6 +41,8 @@ function captainPlugin(name: string): boolean {
 /** الملحقاتُ التي بُني مقابلُها الأصليُّ هنا — **وما ليس فيها يُجاب «غيرُ موجود»** فيسلك المنقولُ طريقَه لجهازٍ بلا الملحق */
 const BUILT_PLUGINS: Readonly<Record<string, () => boolean>> = {
   App: () => true,
+  // ورقةُ المشاركة في النظام (`bridge/capacitor/share.ts`) — «شارك رحلتي» يسلك طريقَها لا طريقَ المتصفّح
+  Share: () => true,
   // هاتفٌ بلا خدمة تعرّفٍ صوتيّ لا زرَّ فيه — كغلافٍ أقدمَ بلا الملحق
   SpeechInput: speechAvailable,
 };

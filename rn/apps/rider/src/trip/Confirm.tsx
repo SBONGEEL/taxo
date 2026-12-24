@@ -1,0 +1,452 @@
+// **تذكرةُ الطلب** — حالتا `confirm` و`ask` في لوحة ج: التذكرةُ (`.tk`: السيّارةُ والفئةُ ومقاعدُها ودقائقُ وصولها ومقطعُ الفئات، وفي
+// كعبها السعرُ وطريقةُ الدفع)، ثمّ الخياراتُ (`.ops`)، ثمّ شريطُ «اسحب لطلب…» (`.sld`) وسؤالُه (`.ask`).
+//
+// **المنطقُ كلُّه منقول** (`useConfirmRide` من التطبيق الحاليّ): السعرُ من الخادم (`POST /rides/estimate`) عند كلِّ تبديل فئة،
+// وطريقةُ الدفع من قنوات دولته، والخدمةُ النسائيّة بمفتاحها وجنس الحساب، ورمزُ العرض بتحقّق الخادم. **وهنا الرسمُ وحدَه** —
+// لا رقمَ يُحسب في هذه الشاشة.
+//
+// **ما في اللوحة ولم يُبنَ، بقصد**: «ملاحظة للكابتن» — لا مقابلَ لها في التطبيق الحاليّ ولا في الخادم (ميزةٌ جديدة تحتاج إذنَ
+// المالك). مكانَها «رمز العرض» الموجود، حيث مفتاحُه مشتعل.
+
+import { useEffect, useMemo, useState } from 'react';
+import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
+import { elevation, fonts, motion, radius, space } from '@taxo/core';
+import { Button, Dashes, Field, InkSurface, LineIcon, Press, Sheet, Skeleton, Txt, carImage, useUi } from '@taxo/ui';
+
+import { ApiError } from '@/api/client';
+import { requestRide } from '@/api/endpoints';
+import type { Ride, RideEstimate, VehicleCategory } from '@/api/types';
+import type { DraftStop } from '@/components/home/StopsEditor';
+import { useConfirmRide } from '@/components/home/useConfirmRide';
+import { useNearestEta } from '@/lib/arrival';
+import { reverseArea } from '@/lib/geocode';
+import { shownCategories } from '@/lib/home-cars-core';
+import { PAYMENT_METHOD_LABEL, VEHICLE_LABEL } from '@/lib/labels';
+import { UNCONFIRMED_FLAG } from '@/lib/payment';
+import { play } from '@/lib/sound';
+import { currencyLabel, formatAmount, formatMoney } from '@/lib/utils';
+import { carKey } from '@/taxo2/cars';
+
+import { useAppState } from '../state';
+import { OrderBar } from './OrderBar';
+import type { TripDraft } from './types';
+
+const ORANGE = '#F05A28';
+const INK = '#14161A';
+const NO_STOPS: DraftStop[] = [];
+const nothing = () => undefined;
+
+interface Props {
+  draft: TripDraft;
+  /** التقديرُ الحاضر (المسافةُ والدقائقُ وخطُّ الطريق إن أرسله الخادم) — لشريط الوجهة والخريطة فوق التذكرة */
+  onQuote: (estimate: RideEstimate | null) => void;
+  /** أُرسل الطلبُ وقَبِله الخادم — الرحلةُ صارت قائمة */
+  onRequested: (ride: Ride) => void;
+}
+
+export function Confirm({ draft, onQuote, onRequested }: Props) {
+  const ui = useUi();
+  const app = useAppState();
+  const country = app.country;
+  const token = app.config?.providers.mapbox?.public_token ?? null;
+
+  // ——— اسمُ نقطة الانطلاق كما يقرؤه الكابتن — يُسأل لإحداثيّتَي الانطلاق نفسِهما (كما في `Home.tsx` الحاليّ)
+  const [pickupLine, setPickupLine] = useState<string | null>(null);
+  useEffect(() => {
+    if (!token) return undefined;
+    const controller = new AbortController();
+    void reverseArea(token, draft.pickup, controller.signal)
+      .then((reading) => {
+        if (!controller.signal.aborted) setPickupLine(reading.address);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [token, draft.pickup]);
+
+  const [requesting, setRequesting] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [blockedByPreference, setBlockedByPreference] = useState(false);
+  const [blockedByPayment, setBlockedByPayment] = useState(false);
+
+  // الفئاتُ بترتيب دولته — والنسائيّةُ منها حيث الخدمةُ له (مفتاحُها وجنسُ حسابه)، كما في الرئيسيّة الحاليّة
+  const womenOn = app.feature('women_service_enabled') && app.user?.gender === 'female';
+  const categories = useMemo(() => shownCategories(country?.vehicle_categories ?? [], womenOn), [country, womenOn]);
+
+  const c = useConfirmRide({
+    pickup: draft.pickup,
+    pickupAddress: pickupLine,
+    dropoff: draft.dropoff,
+    dropoffAddress: draft.dropoffAddress,
+    categories,
+    stops: NO_STOPS,
+    countryConfig: country,
+    initialCategory: draft.category,
+    requesting,
+    requestError,
+    blockedByPreference,
+    // ما يلي تنادي به واجهةُ الورقة الحاليّة لا المنطق — وهنا الواجهةُ هذه الشاشة
+    onEditDestination: nothing,
+    onRequest: nothing,
+    onStopsChange: nothing,
+    onAddStop: nothing,
+    onClearPreference: nothing,
+    onSchedule: nothing,
+    onBack: nothing,
+  });
+
+  const { estimate } = c;
+  useEffect(() => {
+    onQuote(estimate);
+  }, [estimate, onQuote]);
+
+  const face = country?.ride_categories.find((entry) => entry.key === c.category) ?? null;
+  const name = VEHICLE_LABEL[c.category] ?? face?.name ?? c.category;
+  const car = carKey(face?.icon ?? '', c.category);
+  const eta = useNearestEta(draft.pickup, true);
+  const minutes = eta.minutes?.[c.category] ?? null;
+
+  // السيّارةُ تدخل من جهتها عند تبديل الفئة (`.tkc img.off`)
+  const [carIn] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    carIn.setValue(0);
+    Animated.timing(carIn, { toValue: 1, duration: motion.slow, easing: Easing.bezier(...motion.ease), useNativeDriver: true }).start();
+  }, [carIn, c.category]);
+
+  const currency = estimate?.currency ?? country?.currency ?? null;
+  const fare = c.shownFare;
+  const priced = fare !== null && !c.loading;
+  const women = c.preference === 'female';
+  const unconfirmedOn = app.feature(UNCONFIRMED_FLAG);
+
+  const order = async () => {
+    if (!priced || requesting) return;
+    setRequesting(true);
+    setRequestError(null);
+    setBlockedByPreference(false);
+    setBlockedByPayment(false);
+    const free = c.freeOffer !== null;
+    try {
+      // الحمولةُ كما يبنيها `payloadFor` في الرئيسيّة الحاليّة بحجج ورقتها (`requestArgs`) — رحلةٌ عاديّةٌ بلا محطّات
+      const created = await requestRide({
+        pickup: draft.pickup,
+        dropoff: draft.dropoff,
+        vehicle_category: c.category,
+        pickup_address: pickupLine,
+        dropoff_address: draft.dropoffAddress ?? draft.dropoffName,
+        gender_preference: c.preference,
+        promo_code: free ? undefined : c.applied?.code,
+        share: false,
+        share_gender_confirmed: false,
+        payment_method: unconfirmedOn ? c.payMethod?.method : undefined,
+        first_ride: free ? true : undefined,
+        stops: [],
+      });
+      play('request');
+      onRequested(created);
+    } catch (caught) {
+      setRequestError(caught instanceof ApiError ? caught.message : ui.pick('تعذّر إرسال الطلب', 'Impossible d’envoyer la demande'));
+      setBlockedByPreference(caught instanceof ApiError && caught.code === 'women_service_unavailable');
+      setBlockedByPayment(caught instanceof ApiError && caught.code === 'unconfirmed_payment_blocked');
+    } finally {
+      setRequesting(false);
+    }
+  };
+
+  const payLabel = c.payMethod ? PAYMENT_METHOD_LABEL[c.payMethod.method] : null;
+  const fareLine = fare !== null ? formatMoney(fare, currency ?? undefined) : '';
+
+  return (
+    <View style={styles.root} testID="trip-confirm">
+      {/* ——— التذكرة */}
+      <View style={[styles.ticket, { elevation: elevation.raised }]} testID="trip-ticket">
+        <View style={[styles.ticketBack, { borderColor: ui.c.inkBorder }]}>
+          <InkSurface id="taxo-ticket" />
+        </View>
+        <View style={styles.main}>
+          <View style={styles.head}>
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.carBox, { opacity: carIn, transform: [{ translateX: carIn.interpolate({ inputRange: [0, 1], outputRange: [ui.direction === 'rtl' ? 40 : -40, 0] }) }] }]}
+            >
+              {/* الصورةُ تتّجه يساراً في أصلها — تُقلب في العربيّة لتواجه النصّ */}
+              <Image source={carImage(car)} style={[styles.car, ui.direction === 'rtl' ? styles.flip : null]} resizeMode="contain" accessibilityIgnoresInvertColors />
+            </Animated.View>
+            <View style={styles.headText}>
+              <View style={styles.nameRow}>
+                <Txt color="#FFFFFF" numberOfLines={1} style={styles.name} testID="trip-category">
+                  {name}
+                </Txt>
+                {face?.seats ? (
+                  <View style={styles.seat} accessibilityLabel={ui.pick(`${face.seats} مقاعد`, `${face.seats} places`)}>
+                    <LineIcon name="account" size={11} color="#FFFFFF" filled />
+                    <Txt color="#FFFFFF" style={styles.seatText}>
+                      {String(face.seats)}
+                    </Txt>
+                  </View>
+                ) : null}
+              </View>
+              {minutes !== null ? (
+                <Txt color="rgba(255,255,255,0.74)" numberOfLines={1} style={styles.sub} testID="trip-eta">
+                  {ui.pick(`يصل خلال ${minutes} د`, `Arrive dans ${minutes} min`)}
+                </Txt>
+              ) : null}
+            </View>
+          </View>
+          {categories.length > 1 ? (
+            <View style={styles.seg} accessibilityRole="tablist">
+              {categories.map((key: VehicleCategory) => {
+                const on = key === c.category;
+                const label = VEHICLE_LABEL[key] ?? country?.ride_categories.find((entry) => entry.key === key)?.name ?? key;
+                return (
+                  <Press
+                    key={key}
+                    testID={`trip-cat-${key}`}
+                    role="tab"
+                    selected={on}
+                    onPress={() => c.setCategory(key)}
+                    label={label}
+                    outerStyle={styles.grow}
+                    style={[styles.segItem, on ? styles.segOn : null]}
+                  >
+                    <Txt color={on ? INK : 'rgba(255,255,255,0.8)'} numberOfLines={1} adjustsFontSizeToFit style={styles.segText}>
+                      {label}
+                    </Txt>
+                  </Press>
+                );
+              })}
+            </View>
+          ) : null}
+        </View>
+        <Dashes color="rgba(255,255,255,0.26)" />
+        <View style={styles.stub}>
+          {priced ? (
+            <>
+              <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={styles.price} testID="trip-fare">
+                {formatAmount(fare, currency)}
+              </Txt>
+              <Txt color="rgba(255,255,255,0.8)" style={styles.currency}>
+                {currencyLabel(currency)}
+              </Txt>
+            </>
+          ) : c.error ? (
+            <LineIcon name="alert" size={24} color="#FFB48F" />
+          ) : (
+            <Skeleton height={30} width={64} />
+          )}
+          {payLabel ? (
+            <Press testID="trip-pay" onPress={() => c.setPickingPay(true)} label={ui.pick(`طريقة الدفع: ${payLabel}`, `Paiement : ${payLabel}`)} style={styles.pay}>
+              <LineIcon name="cash" size={13} color="#FFFFFF" />
+              <Txt color="#FFFFFF" numberOfLines={1} style={styles.payText}>
+                {payLabel}
+              </Txt>
+            </Press>
+          ) : null}
+        </View>
+        {/* ثلمتا التذكرة عند طرفَي الخطّ المتقطّع — بلون أرض الشاشة */}
+        <View style={[styles.notch, styles.notchTop, { backgroundColor: ui.c.bg }]} pointerEvents="none" />
+        <View style={[styles.notch, styles.notchBottom, { backgroundColor: ui.c.bg }]} pointerEvents="none" />
+      </View>
+
+      {c.error ? (
+        <Txt color={ui.c.danger} style={styles.note} testID="trip-fare-error">
+          {c.error}
+        </Txt>
+      ) : null}
+      {c.walletNote ? (
+        <Txt color={ui.c.warning} style={styles.note} testID="trip-wallet-note">
+          {c.walletNote}
+        </Txt>
+      ) : null}
+      {c.applied ? (
+        <Txt color={ui.c.accentText} style={styles.note} testID="trip-promo-applied">
+          {ui.pick(`طُبّق الرمز ${c.applied.code}`, `Code ${c.applied.code} appliqué`)}
+        </Txt>
+      ) : null}
+
+      {/* ——— الخيارات: ما هو حيٌّ في سوقه وحدَه — والمطفأُ لا يُرسم */}
+      {c.women.available || c.promoEnabled ? (
+        <View style={styles.options}>
+          {c.women.available ? (
+            <Press
+              testID="trip-women"
+              role="switch"
+              checked={women}
+              onPress={() => c.setPreference(women ? 'any' : 'female')}
+              label={ui.pick('كابتن سيّدة', 'Conductrice')}
+              outerStyle={styles.grow}
+              style={[styles.option, { backgroundColor: ui.c.surface, borderColor: women ? ui.c.text : 'transparent', elevation: elevation.card }]}
+            >
+              <Txt numberOfLines={1} style={styles.optionText}>
+                {ui.pick('كابتن سيّدة', 'Conductrice')}
+              </Txt>
+            </Press>
+          ) : null}
+          {c.promoEnabled ? (
+            <Press
+              testID="trip-promo"
+              onPress={() => c.setCouponOpen(true)}
+              label={ui.pick('رمز العرض', 'Code promo')}
+              outerStyle={styles.grow}
+              style={[styles.option, { backgroundColor: ui.c.surface, borderColor: c.applied ? ui.c.text : 'transparent', elevation: elevation.card }]}
+            >
+              <LineIcon name="offers" size={16} color={ui.c.text} />
+              <Txt numberOfLines={1} style={styles.optionText}>
+                {c.applied ? c.applied.code : ui.pick('رمز العرض', 'Code promo')}
+              </Txt>
+            </Press>
+          ) : null}
+        </View>
+      ) : null}
+      {women && c.preferenceNote ? (
+        <Txt color={ui.c.muted} style={styles.note} testID="trip-preference-note">
+          {c.preferenceNote}
+        </Txt>
+      ) : null}
+
+      {requestError ? (
+        <View style={[styles.errorBox, { backgroundColor: ui.c.dangerSoft }]} testID="trip-request-error" accessibilityRole="alert">
+          <Txt color={ui.c.danger} style={styles.errorText}>
+            {requestError}
+          </Txt>
+          {blockedByPreference ? (
+            <Button
+              testID="trip-any-captain"
+              label={ui.pick('اطلب أيَّ كابتن', 'Demander n’importe quel chauffeur')}
+              kind="ghost"
+              size="md"
+              onPress={() => {
+                c.setPreference('any');
+                setRequestError(null);
+                setBlockedByPreference(false);
+              }}
+            />
+          ) : null}
+          {blockedByPayment ? (
+            <Txt color={ui.c.muted} style={styles.note}>
+              {ui.pick('لديك دفعةٌ تنتظر التأكيد — أكّدها من «المحفظة» ثمّ اطلب.', 'Un paiement attend votre confirmation — confirmez-le depuis « Portefeuille ».')}
+            </Txt>
+          ) : null}
+        </View>
+      ) : null}
+
+      <View style={styles.orderBar}>
+        <OrderBar
+          slideLabel={women ? ui.pick('اسحبي لطلب كابتنة', 'Glissez pour une conductrice') : ui.pick(`اسحب لطلب ${name}`, `Glissez pour ${name}`)}
+          askLine={`${name} · ${fareLine}`}
+          spoken={ui.pick(`اطلب ${name}`, `Commander ${name}`)}
+          car={car}
+          disabled={!priced}
+          busy={requesting}
+          onOrder={order}
+        />
+      </View>
+
+      {/* ——— طريقةُ الدفع: قنواتُ دولته الحيّةُ وحدَها */}
+      <Sheet open={c.pickingPay} onClose={() => c.setPickingPay(false)} title={ui.pick('طريقة الدفع', 'Mode de paiement')} testID="trip-pay-sheet">
+        <View style={styles.sheetList}>
+          {c.channels.map((channel) => {
+            const on = channel.method === c.payMethod?.method;
+            return (
+              <Press
+                key={channel.method}
+                testID={`trip-pay-${channel.method}`}
+                selected={on}
+                onPress={() => {
+                  c.choose(channel.method);
+                  c.setPickingPay(false);
+                }}
+                label={PAYMENT_METHOD_LABEL[channel.method]}
+                style={[styles.sheetRow, { backgroundColor: ui.c.sunken, borderColor: on ? ui.c.accent : 'transparent' }]}
+              >
+                <View style={styles.sheetRowText}>
+                  <Txt v="title" numberOfLines={1}>
+                    {PAYMENT_METHOD_LABEL[channel.method]}
+                  </Txt>
+                  <Txt v="label" color={ui.c.muted} numberOfLines={1}>
+                    {channel.method === 'wallet' && c.balance !== null ? `${channel.hint} · ${formatMoney(c.balance, currency ?? undefined)}` : channel.hint}
+                  </Txt>
+                </View>
+                {on ? <LineIcon name="check" size={20} color={ui.c.accent} /> : null}
+              </Press>
+            );
+          })}
+        </View>
+      </Sheet>
+
+      {/* ——— رمزُ العرض: الخادمُ يتحقّق ويحسب الخصم، والشاشةُ تعرض ما ردّه */}
+      <Sheet open={c.couponOpen} onClose={() => c.setCouponOpen(false)} title={ui.pick('رمز العرض', 'Code promo')} testID="trip-promo-sheet">
+        <View style={styles.sheetList}>
+          <Field
+            testID="trip-promo-input"
+            label={ui.pick('الرمز', 'Code')}
+            value={c.couponInput}
+            onChangeText={c.setCouponInput}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            error={c.couponError ?? undefined}
+          />
+          <Button testID="trip-promo-apply" label={ui.pick('طبّق', 'Appliquer')} kind="primary" size="md" busy={c.checking} disabled={c.couponInput.trim().length === 0 || !estimate} onPress={c.apply} />
+          {c.applied ? (
+            <Button
+              testID="trip-promo-clear"
+              label={ui.pick('أزل الرمز', 'Retirer le code')}
+              kind="ghost"
+              size="md"
+              onPress={() => {
+                c.setApplied(null);
+                c.setCouponOpen(false);
+              }}
+            />
+          ) : null}
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { gap: 0 },
+  grow: { flex: 1 },
+  flip: { transform: [{ scaleX: -1 }] },
+  // `.tk{border-radius:28;margin-top:20}` — السيّارةُ تعلو حافّتَه فلا يُقصّ هو؛ خلفيّتُه وحدَها تُقصّ بزاويته
+  ticket: { marginTop: 20, borderRadius: 28, flexDirection: 'row' },
+  ticketBack: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 28, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
+  // `.tkm{padding:12 14 14;gap:10}`
+  main: { flex: 1, minWidth: 0, paddingTop: 12, paddingHorizontal: 14, paddingBottom: 14, gap: 10 },
+  // `.tkh{gap:8;min-height:54}` و`.tkc{width:116;height:66;margin-top:-30}`
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 54 },
+  carBox: { width: 116, height: 66, marginTop: -30, flexShrink: 1, minWidth: 78 },
+  car: { width: '100%', height: '100%' },
+  headText: { flexGrow: 1, flexShrink: 0, minWidth: 0, gap: 3 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  name: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 23 },
+  // `.seat{height:20;padding:0 7;radius:10;background:rgba(255,255,255,.14);font:11/600}`
+  seat: { height: 20, paddingHorizontal: 7, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.14)', flexDirection: 'row', alignItems: 'center', gap: 3 },
+  seatText: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 15 },
+  sub: { fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 16 },
+  // `.seg{gap:6;padding:4;radius:17;background:rgba(255,255,255,.1)}` و`.sg{height:36;radius:13;font:12.5/700}`
+  seg: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.1)' },
+  segItem: { height: 36, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  segOn: { backgroundColor: ORANGE },
+  segText: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 18 },
+  // `.stub{width:98;gap:2;padding:10 4}` · `.stp{font-size:25}` · `.stc{11.5/600}` · `.stw{margin-top:6;height:24;padding:0 9;radius:12}`
+  stub: { width: 98, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 4 },
+  price: { fontFamily: fonts.num, fontSize: 25, lineHeight: 31 },
+  currency: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 16 },
+  pay: { marginTop: 6, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)', flexDirection: 'row', alignItems: 'center', gap: 4 },
+  payText: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 15 },
+  notch: { position: 'absolute', end: 98 - 7, width: 16, height: 16, borderRadius: 8 },
+  notchTop: { top: -8 },
+  notchBottom: { bottom: -8 },
+  note: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 17, marginTop: 8, paddingHorizontal: 4 },
+  // `.ops{gap:8;margin-top:10}` و`.op{height:44;radius:15;font:12.5/600}` — المختارُ بحافّةٍ بلون النصّ (`.op.on`)
+  options: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  option: { height: 44, borderRadius: 15, borderWidth: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8 },
+  optionText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18 },
+  errorBox: { marginTop: 10, borderRadius: radius.field, padding: space.lg, gap: space.md },
+  errorText: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 19 },
+  orderBar: { marginTop: 10 },
+  sheetList: { gap: space.md, paddingBottom: space.md },
+  sheetRow: { minHeight: 60, borderRadius: radius.field, borderWidth: 2, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl, paddingVertical: space.md },
+  sheetRowText: { flex: 1, minWidth: 0 },
+});

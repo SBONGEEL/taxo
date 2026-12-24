@@ -14,16 +14,18 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Linking, PanResponder, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { elevation, fonts, motion, radius, space } from '@taxo/core';
 import {
   AdDeck,
+  ApproachTrack,
   Button,
   type CarKey,
   Glyph,
   LineIcon,
   LiveMap,
   OfflineBanner,
+  Dashes,
+  InkSurface,
   OrangeHeader,
   Press,
   SERVICE_ART,
@@ -45,7 +47,7 @@ import { useDriver } from '@/lib/driver';
 import { linksFor, targetFor } from '@/lib/external-maps';
 import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
-import type { Offer } from '@/lib/ride';
+import { type Offer, isActive } from '@/lib/ride';
 import { CATEGORY_LABEL, METHOD_LABEL, RIDE_STATUS_LABEL, bookedTime } from '@/lib/rideFormat';
 import { currencyLabel, digits, formatAmount } from '@/lib/utils';
 
@@ -96,8 +98,21 @@ export function CaptainHome({ active, onOpen }: { active: boolean; onOpen: (targ
   const contentWidth = width - space.page * 2;
 
   const { online, connecting, offer, position } = home;
-  const job = home.ride;
+  // **الرحلةُ الجاريةُ وحدَها بطاقة** — رحلةٌ ألغاها الراكب تبقى في المزوِّد بحالها الأخيرة (كما في التطبيق الحاليّ: `tracking =
+  // isActive(ride)`)، وقِيس على S21 (2076) أنّ رسمَها بطاقةً يُبقي «الملاحة · اتصال · رسالة» لرحلةٍ انتهت بلا مخرج
+  const job = isActive(home.ride) ? home.ride : null;
   const live = online || connecting;
+
+  // ——— خبرُ الإلغاء: سطرٌ في شريط الحالة ستَّ ثوانٍ ثمّ يعود «تستقبل الطلبات الآن»
+  const last: Ride | null = home.ride;
+  const endedId = job === null && last?.status === 'cancelled_by_rider' ? last.id : null;
+  const [cancelledNote, setCancelledNote] = useState(false);
+  useEffect(() => {
+    if (endedId === null) return undefined;
+    setCancelledNote(true);
+    const timer = setTimeout(() => setCancelledNote(false), 6_000);
+    return () => clearTimeout(timer);
+  }, [endedId]);
   /** الحالاتُ الخمس — والطلبُ يعلو المتّصل، والرحلةُ تعلو الطلب */
   const phase: 'off' | 'on' | 'req' | 'acc' = job ? 'acc' : offer ? 'req' : live ? 'on' : 'off';
   const hasJob = phase === 'req' || phase === 'acc';
@@ -196,11 +211,13 @@ export function CaptainHome({ active, onOpen }: { active: boolean; onOpen: (targ
         ? home.offerRoute
           ? ui.pick(`الراكب على بُعد ${countOf(home.offerRoute.minutes, MINUTES, true)}`, `Client à ${home.offerRoute.minutes} min`)
           : ui.pick('طلب جديد', 'Nouvelle demande')
-        : connecting && !online
-          ? ui.pick('جارٍ الاتصال…', 'Connexion…')
-          : position
-            ? ui.pick('تستقبل الطلبات الآن', 'Vous recevez des demandes')
-            : ui.pick('بانتظار إشارة الموقع…', 'En attente du GPS…');
+        : cancelledNote
+          ? ui.pick('ألغى الراكب الرحلة', 'Course annulée par le client')
+          : connecting && !online
+            ? ui.pick('جارٍ الاتصال…', 'Connexion…')
+            : position
+              ? ui.pick('تستقبل الطلبات الآن', 'Vous recevez des demandes')
+              : ui.pick('بانتظار إشارة الموقع…', 'En attente du GPS…');
 
   const [refreshing, setRefreshing] = useState(false);
   const refresh = () => {
@@ -261,7 +278,7 @@ export function CaptainHome({ active, onOpen }: { active: boolean; onOpen: (targ
                 online ? { backgroundColor: GREEN } : { borderWidth: 2, borderColor: ui.scheme === 'dark' ? 'rgba(255,243,234,0.8)' : 'rgba(20,22,26,0.7)' },
               ]}
             />
-            <Txt color={online ? '#FFFFFF' : ui.c.onHeader} numberOfLines={1} style={styles.statusText}>
+            <Txt color={online ? '#FFFFFF' : ui.c.onHeader} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82} style={styles.statusText}>
               {statusLabel}
             </Txt>
           </View>
@@ -513,6 +530,7 @@ export function CaptainHome({ active, onOpen }: { active: boolean; onOpen: (targ
           <AcceptedCard
             ride={job}
             approach={home.approach}
+            car={car}
             onNavigate={() => navigate(job)}
             onCall={() => onOpen({ kind: 'call' })}
             onMessage={() => onOpen({ kind: 'message' })}
@@ -694,26 +712,7 @@ function PowerBar({ phase, asking, covered, known, liveLine, onAsk, onNo, onYes 
 }
 
 // ---------------------------------------------------------------------------------------------- بطاقةُ الطلب
-/** سطحُ البطاقتَين الداكن: تدرّجُ الحبر وتوهّجٌ برتقاليٌّ عند طرفه (`.rqb`) */
-function InkSurface({ id }: { id: string }) {
-  const ui = useUi();
-  return (
-    <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
-      <Defs>
-        <LinearGradient id={`${id}-ink`} x1="0.15" y1="0" x2="0.85" y2="1">
-          <Stop offset="0" stopColor={ui.c.ink} />
-          <Stop offset="1" stopColor={ui.c.inkDeep} />
-        </LinearGradient>
-        <RadialGradient id={`${id}-glow`} cx={ui.direction === 'rtl' ? 8 : 92} cy={30} rx={46} ry={80} fx={ui.direction === 'rtl' ? 8 : 92} fy={30} gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={ORANGE} stopOpacity="0.5" />
-          <Stop offset="1" stopColor={ORANGE} stopOpacity="0" />
-        </RadialGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100" height="100" fill={`url(#${id}-ink)`} />
-      <Rect x="0" y="0" width="100" height="100" fill={`url(#${id}-glow)`} />
-    </Svg>
-  );
-}
+// سطحُ البطاقتَين الداكن (`.rqb`): `InkSurface` المشترك في `@taxo/ui` — تذكرةُ الراكب تستعمله نفسَه
 
 interface RequestProps {
   offer: Offer;
@@ -804,6 +803,7 @@ function RequestCard({ offer, route, busy, onAccept, onDecline }: RequestProps) 
             </View>
           </View>
         </View>
+        <Dashes color="rgba(255,255,255,0.26)" />
         <View style={styles.stub}>
           <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={styles.stubNum} testID="request-fare">
             {formatAmount(ride.estimated_fare, ride.currency)}
@@ -853,12 +853,14 @@ function RequestCard({ offer, route, busy, onAccept, onDecline }: RequestProps) 
 interface AcceptedProps {
   ride: Ride;
   approach: Approach | null;
+  /** سيّارتُه من فوق — تسير على مسار الاقتراب */
+  car: CarKey;
   onNavigate: () => void;
   onCall: () => void;
   onMessage: () => void;
 }
 
-function AcceptedCard({ ride, approach, onNavigate, onCall, onMessage }: AcceptedProps) {
+function AcceptedCard({ ride, approach, car, onNavigate, onCall, onMessage }: AcceptedProps) {
   const ui = useUi();
   const heading = ride.status === 'accepted';
   const title = heading ? (ride.pickup_address ?? tr('نقطة الانطلاق')) : (ride.dropoff_address ?? tr('الوجهة'));
@@ -905,12 +907,7 @@ function AcceptedCard({ ride, approach, onNavigate, onCall, onMessage }: Accepte
       </View>
 
       {heading && minutes !== null ? (
-        <View style={styles.trackWrap}>
-          <View style={styles.track}>
-            <Animated.View style={[styles.trackFill, { transform: [{ scaleX: progress }], transformOrigin: ui.direction === 'rtl' ? 'right' : 'left' }]} />
-          </View>
-          <View style={styles.trackEnd} />
-        </View>
+        <ApproachTrack progress={progress} car={car} testID="accepted-track" />
       ) : null}
 
       <View style={styles.three}>
@@ -939,12 +936,15 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   grow: { flex: 1 },
   flip: { transform: [{ scaleX: -1 }] },
-  top: { height: 44, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  // **الصفُّ يسع عرضَ 360 كلَّه**: قِيس على S21 (2076) أنّ «غير متّصل» بمقاسات اللوحة (فراغ 8، أزرار 42، حشوة 12) يزيد 16 نقطةً
+  // فيخرج زرُّ الحساب من حافّة الشاشة — **واللوحةُ نفسُها تقصّه**. فالفراغُ 6 والأزرارُ 40 والحبّةُ أضيقُ قليلاً، وما طال
+  // بعدها («جارٍ الاتصال…») يصغر خطُّه ولا يدفع ما بعده
+  top: { height: 44, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   // `.stt{height:34;radius:17;font:13/700}`
-  status: { height: 34, paddingHorizontal: 12, borderRadius: 17, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  status: { height: 34, paddingHorizontal: 10, borderRadius: 17, flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, minWidth: 0 },
   statusDot: { width: 10, height: 10, borderRadius: 5 },
-  statusText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
-  headButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  statusText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, flexShrink: 1 },
+  headButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   unread: { position: 'absolute', top: 9, end: 10, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
   initial: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
   hero: { height: HERO, justifyContent: 'center' },
@@ -1020,7 +1020,7 @@ const styles = StyleSheet.create({
   routeName: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 23 },
   routeSub: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17 },
   // `.stub{width:92;border-inline-start:2px dashed}`
-  stub: { width: 92, alignItems: 'center', justifyContent: 'center', gap: 2, borderStartWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.26)', paddingStart: 6 },
+  stub: { width: 92, alignItems: 'center', justifyContent: 'center', gap: 2, paddingStart: 6 },
   stubNum: { fontFamily: fonts.num, fontSize: 24, lineHeight: 32 },
   stubCur: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 16 },
   cash: { height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.13)', justifyContent: 'center', marginTop: 6 },
@@ -1040,10 +1040,6 @@ const styles = StyleSheet.create({
   eta: { width: 66, height: 62, borderRadius: 20, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center', elevation: 4 },
   etaNum: { fontFamily: fonts.num, fontSize: 22, lineHeight: 28 },
   etaUnit: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 15 },
-  trackWrap: { height: 30, marginTop: 10, justifyContent: 'center' },
-  track: { marginHorizontal: 8, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
-  trackFill: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: ORANGE },
-  trackEnd: { position: 'absolute', end: 2, top: 8, width: 14, height: 14, borderRadius: 7, backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: 'rgba(255,255,255,0.4)' },
   // `.b3{grid:3;gap:8}` و`.bt{height:54;radius:19}`
   three: { flexDirection: 'row', gap: space.md, marginTop: 12 },
   threeButton: { height: 54, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.12)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },

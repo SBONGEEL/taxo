@@ -10,6 +10,7 @@ import { type ReactNode, useCallback, useMemo } from 'react';
 import { tokens } from '@/api/client';
 import type { AppConfig, CountryConfig, User } from '@/api/types';
 import { ConfigProvider, useConfig } from '@/lib/config';
+import { RideProvider } from '@/lib/ride';
 import { SessionProvider, useSession } from '@/lib/session';
 import { shellAllows, useShellAllows } from '@/lib/shell-features';
 import { type SplashStatus, useSplashStatus } from '@/lib/splash';
@@ -34,7 +35,10 @@ export interface AppState {
 export function AppStateProvider({ children }: { children: ReactNode }) {
   return (
     <ConfigProvider>
-      <SessionProvider>{children}</SessionProvider>
+      <SessionProvider>
+        {/* الرحلةُ الجاريةُ ومقبسُها وبلاغاتُها — `lib/ride.tsx` المنقولُ كما هو، وترتيبُه ترتيبُ التطبيق الحاليّ */}
+        <RideProvider>{children}</RideProvider>
+      </SessionProvider>
     </ConfigProvider>
   );
 }

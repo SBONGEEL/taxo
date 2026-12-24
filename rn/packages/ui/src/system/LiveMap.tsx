@@ -5,9 +5,9 @@
 // **والأسماءُ المقطوعة** (إصلاحُ ج الخامس): حافّةٌ ناعمةٌ بلون الأرض، فما يبلغ طرفَ البطاقة يذوب ولا يُبتر.
 
 import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Camera, GeoJSONSource, Images, Layer, Map, type MapProps } from '@maplibre/maplibre-react-native';
-import { type MapColors, canvasMapColors } from '@taxo/core';
+import { StyleSheet, Text, View } from 'react-native';
+import { Camera, GeoJSONSource, Images, Layer, Map, type MapProps, Marker } from '@maplibre/maplibre-react-native';
+import { type MapColors, canvasMapColors, fonts } from '@taxo/core';
 
 import { CAR_TOP_IMAGES, type CarKey } from './cars';
 import { useUi } from './theme';
@@ -265,21 +265,21 @@ export function LiveMap({
             id="taxo-pin-dot"
             paint={{ 'circle-radius': 6, 'circle-color': '#F05A28', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#FFFFFF' }}
           />
-          <Layer
-            type="symbol"
-            id="taxo-pin-label"
-            layout={{
-              'text-field': ['get', 'label'],
-              'text-font': ['Noto Sans Bold'],
-              'text-size': 13,
-              'text-anchor': 'bottom',
-              'text-offset': [0, -0.9],
-              'text-allow-overlap': true,
-              'text-ignore-placement': true,
-            }}
-            paint={{ 'text-color': pinText, 'text-halo-color': pinInk, 'text-halo-width': 5 }}
-          />
         </GeoJSONSource>
+        {/* **اسمُ الدبّوس كبسولةٌ بساقٍ كاللوحة (`.pinb .lb`)** — عنصرُ واجهةٍ مثبَّتٌ عند النقطة لا نصٌّ بهالة: قِيس على S21 (2076)
+            أنّ هالةَ النصّ تُرسم حول كلِّ حرفٍ عربيٍّ وحدَه فتخرج مربّعاتٍ مقطّعة لا كبسولة */}
+        {pinLng !== undefined && pinLat !== undefined && pinLabel ? (
+          <Marker key="taxo-pin-tag" id="taxo-pin-tag" lngLat={[pinLng, pinLat]} anchor="bottom" offset={[0, -7]}>
+            <View style={styles.pinTag} pointerEvents="none">
+              <View style={[styles.pinPill, { backgroundColor: pinInk }]}>
+                <Text numberOfLines={1} style={[styles.pinText, { color: pinText }]}>
+                  {pinLabel}
+                </Text>
+              </View>
+              <View style={[styles.pinStem, { backgroundColor: pinInk }]} />
+            </View>
+          </Marker>
+        ) : null}
         <GeoJSONSource id="taxo-own" data={ownShape}>
           <Layer
             type="symbol"
@@ -320,4 +320,9 @@ export function LiveMap({
 
 const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden' },
+  // `.pinb .lb{padding:5px 11px;border-radius:13px 13px 13px 4px;font:700 12.5px}` وساقُه `.pinb i{width:2px;height:12px}`
+  pinTag: { alignItems: 'center' },
+  pinPill: { height: 27, paddingHorizontal: 11, borderRadius: 13, justifyContent: 'center', maxWidth: 160, elevation: 4 },
+  pinText: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 18 },
+  pinStem: { width: 2, height: 11 },
 });

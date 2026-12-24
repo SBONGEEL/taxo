@@ -14,6 +14,7 @@
 //     الحاليّ أصلاً. `lib/config` و`lib/session` و`lib/connection` يفرّقون بها «بلا إنترنت» عن «ضعيف»، ويعيدون القراءةَ حين تعود.
 //     **معنى المتصفّح نفسُه**: `false` = لا شبكةَ أصلاً؛ و`true` = ثمّة شبكة (ولو بلا إنترنت — ذاك يقوله الطلبُ حين يسقط).
 //   · `navigator.userAgent` — `lib/crash-reports` يقصّه نصّاً في تقرير العطب.
+//   · `sessionStorage` — ذاكرةٌ تعيش ما عاش التطبيقُ مفتوحاً (لا قرص): نتائجُ الرحلات المطويّة ورمزُ العرض المنتظِر.
 //
 //   · **أظاهرٌ التطبيقُ؟** (`document.hidden` و`visibilityState` وحدثُ `visibilitychange`) — من حال التطبيق في النظام (`AppState`).
 //     مقبسُ الرحلة يُبلغ الخادمَ بها، والبلاغاتُ تقرّر بها من يُسمِع: الواجهةُ أم إشعارُ النظام، والدفعاتُ المعلّقة تُعاد قراءتُها عند العودة.
@@ -69,6 +70,27 @@ if (g.document === undefined) {
     body: {},
     getElementById: () => null,
     querySelector: () => null,
+  };
+}
+
+// ------------------------------------------------------------ ذاكرةُ الجلسة
+// `sessionStorage` في المتصفّح يعيش ما عاشت الصفحة — وهنا ما عاش التطبيقُ في الذاكرة: خريطةٌ لا تُكتب على القرص.
+// `lib/outcome` يذكر به ما طُوي من نتائج الرحلات، و`lib/promo` الرمزَ الذي ينتظر ورقةَ الطلب.
+if (g.sessionStorage === undefined) {
+  const kept = new Map<string, string>();
+  g.sessionStorage = {
+    get length() {
+      return kept.size;
+    },
+    getItem: (key: string) => kept.get(String(key)) ?? null,
+    setItem: (key: string, value: string) => {
+      kept.set(String(key), String(value));
+    },
+    removeItem: (key: string) => {
+      kept.delete(String(key));
+    },
+    clear: () => kept.clear(),
+    key: (index: number) => Array.from(kept.keys())[index] ?? null,
   };
 }
 

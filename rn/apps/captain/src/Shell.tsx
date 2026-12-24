@@ -18,6 +18,7 @@ import { useRide } from '@/lib/ride';
 
 import { type ThemeChoice, useAppearance } from './appearance';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
+import { greetOnFirstTouch } from './sound-greeting';
 import { useAppState } from './state';
 
 /** أيقونةُ كلِّ قسمٍ في الشريط بمفتاحه في `lib/nav-bar.ts` — الأقسامُ العشرةُ المسموحة للكابتن */
@@ -122,7 +123,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]}>
+    <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} onTouchStart={greetOnFirstTouch}>
       {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — المقبسُ والخريطةُ لا يُعاد تحميلُهما بالعودة إليها */}
       <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
         <CaptainHome active={tab === 'home'} onOpen={open} />
