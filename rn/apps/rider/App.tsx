@@ -1,23 +1,24 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { type FoundationProbe, applyDirection, secureRefreshStore, useFoundation } from '@taxo/core';
+import { type FoundationProbe, applyDirection, useFoundation } from '@taxo/core';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { BuildScreen, FoundationPanel, Gallery, MapTrial, TrialButton, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
+import { BuildScreen, Button, FoundationPanel, Gallery, MapTrial, TrialButton, Txt, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
 
 // **المنقولُ كما هو** — عميلُ الخادم وعقدُه واللغة من التطبيق الحاليّ (`rn/packages/core/ported/rider`)
-import { API_URL, hydrateTokens, setRefreshStore, tokens } from '@/api/client';
+import { API_URL, hydrateTokens, tokens } from '@/api/client';
 import { getConfig, getMe, login, logout } from '@/api/endpoints';
 import type { CountryCode } from '@/api/types';
 import { language, setLanguage } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
+import { retrySplash, splashText } from '@/lib/splash';
 
 import { AppearanceProvider } from './src/appearance';
 import { Shell } from './src/Shell';
 import { AppStateProvider, useAppState } from './src/state';
 
-// **بيتُ رمز التجديد يُحقن قبل أيِّ رسم** — كما يفعل `lib/session` في التطبيق الحاليّ: الإقلاعُ يقرؤه
-setRefreshStore(secureRefreshStore);
+// **بيتُ رمز التجديد** يحقنه `lib/session` المنقولُ نفسُه لحظةَ تحميله (`setRefreshStore(nativeRefreshStore)`) — وتحته المخزنُ الآمن
+// بالمفتاح نفسِه (`bridge/aparajita/secure-storage`)، فمن دخل قبل هذا البناء يبقى داخلاً.
 
 const direction = applyDirection(language);
 
@@ -69,6 +70,20 @@ function Root() {
       <View style={[styles.boot, { backgroundColor: ui.c.bg }]} testID="app-boot">
         <Wordmark size={30} color={ui.c.text} back={ui.c.accent} front={ui.c.text} />
         <ActivityIndicator color={ui.c.accent} />
+        {/* حالُ الوصول إلى الخادم بنصوص التطبيق الحاليّ الثلاثة — ومع «متوقّف» رمزٌ فنّيٌّ قصير، ولكلٍّ زرُّ إعادة */}
+        {app.splash.status !== null ? (
+          <View style={styles.bootTrouble} testID="boot-trouble">
+            <Txt v="body" color={ui.c.muted} style={styles.bootText}>
+              {splashText(app.splash.status)}
+            </Txt>
+            {app.splash.code ? (
+              <Txt v="caption" color={ui.c.muted}>
+                {app.splash.code}
+              </Txt>
+            ) : null}
+            <Button testID="boot-retry" label={ui.pick('أعد المحاولة', 'Réessayer')} kind="soft" size="md" onPress={retrySplash} />
+          </View>
+        ) : null}
         <StatusBar style="auto" />
       </View>
     );
@@ -160,4 +175,6 @@ function Foundation({ inside, onLeave }: { inside: boolean; onLeave: () => void 
 
 const styles = StyleSheet.create({
   boot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24 },
+  bootTrouble: { alignItems: 'center', gap: 12, paddingHorizontal: 32 },
+  bootText: { textAlign: 'center' },
 });

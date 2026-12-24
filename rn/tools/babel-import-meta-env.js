@@ -26,7 +26,11 @@ module.exports = function taxoImportMetaEnv({ types: t }) {
             );
           }
           const name = parent.node.property.name;
-          const value = process.env[name];
+          // **`MODE` يضعه Vite نفسُه دائماً** (لا متغيّرَ بيئة) — فيُحسب هنا كما يحسبه: بناءُ الإصدار `production` وما عداه `development`
+          const value =
+            name === 'MODE'
+              ? (process.env.MODE ?? (process.env.NODE_ENV === 'production' ? 'production' : 'development'))
+              : process.env[name];
           parent.replaceWith(value === undefined ? t.identifier('undefined') : t.stringLiteral(value));
         }
       },

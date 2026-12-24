@@ -4,8 +4,20 @@
     "strict": true,
     "allowImportingTsExtensions": true,
     "paths": {
-      "@/*": ["../../packages/core/ported/rider/*"]
+      "@/*": ["../../packages/core/ported/rider/*", "../../packages/core/bridge/*"],
+      "@capacitor/core": ["../../packages/core/bridge/capacitor/core.ts"],
+      "@capacitor/app": ["../../packages/core/bridge/capacitor/app.ts"],
+      "@capacitor/push-notifications": ["../../packages/core/bridge/capacitor/push-notifications.ts"],
+      "@aparajita/capacitor-secure-storage": ["../../packages/core/bridge/aparajita/secure-storage.ts"],
+      "@aparajita/capacitor-biometric-auth": ["../../packages/core/bridge/aparajita/biometric-auth.ts"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", "../../packages/core/src/**/*.ts", "../../packages/core/ported/rider/**/*.ts"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../../packages/core/src/**/*.ts",
+    "../../packages/core/bridge/**/*.ts",
+    "../../packages/core/ported/rider/**/*.ts",
+    "../../packages/core/ported/rider/**/*.tsx"
+  ]
 }

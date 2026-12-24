@@ -3,6 +3,8 @@
 
 interface ImportMetaEnv {
   readonly [key: string]: string | undefined;
+  /** **وضعُ البناء** — يضعه Vite دائماً (`production` أو `development`)، والمحوِّلُ يضعه كذلك؛ يقرؤه `lib/crash-reports` */
+  readonly MODE: string;
 }
 
 interface ImportMeta {

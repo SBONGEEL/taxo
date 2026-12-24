@@ -10,8 +10,12 @@
 //   · إعادةُ التحميل (`location.reload`) — `setLanguage` يعيد تشغيلَ التطبيق بعد تغيير اللغة.
 //   · `DOMException` — يرميه الرفعُ عند الإلغاء.
 //
-// **ما لا يوفّره، بقصد**: `navigator.onLine` (يبقى غيرَ معرَّف ⇒ الانقطاعُ يُقرأ «ضعيفاً» لا «بلا إنترنت» حتى تُضاف قراءةُ حال
-// الشبكة بإذنها الموجود أصلاً)، و`document` و`history` (المنقولُ يحرس الأوّل بـ`typeof`، والثاني لا يُنادى إلا من موجِّه الويب).
+//   · حالُ الشبكة (`navigator.onLine` وحدثا `online`/`offline`) — من `expo-network` بإذن «حالة الشبكة» الموجود في التطبيق
+//     الحاليّ أصلاً. `lib/config` و`lib/session` و`lib/connection` يفرّقون بها «بلا إنترنت» عن «ضعيف»، ويعيدون القراءةَ حين تعود.
+//     **معنى المتصفّح نفسُه**: `false` = لا شبكةَ أصلاً؛ و`true` = ثمّة شبكة (ولو بلا إنترنت — ذاك يقوله الطلبُ حين يسقط).
+//   · `navigator.userAgent` — `lib/crash-reports` يقصّه نصّاً في تقرير العطب.
+//
+// **ما لا يوفّره، بقصد**: `document` و`history` (المنقولُ يحرس الأوّل بـ`typeof`، والثاني لا يُنادى إلا من موجِّه الويب).
 //
 // **يُستورد أوّلَ شيءٍ في `index.ts` لكلِّ تطبيق** — قبل أيِّ ملفٍّ منقول: `lib/i18n` يقرأ `localStorage` لحظةَ تحميله.
 
@@ -19,6 +23,8 @@ import 'expo-sqlite/localStorage/install';
 
 import { reloadAppAsync } from 'expo';
 import { getLocales } from 'expo-localization';
+import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
+import { Platform } from 'react-native';
 
 type Globals = Record<string, unknown> & {
   navigator?: Record<string, unknown>;
@@ -42,6 +48,33 @@ const tags = getLocales()
 if (g.navigator && tags.length > 0 && g.navigator.languages === undefined) {
   Object.defineProperty(g.navigator, 'languages', { value: Object.freeze(tags), configurable: true });
   Object.defineProperty(g.navigator, 'language', { value: tags[0], configurable: true });
+}
+
+// ------------------------------------------------------------ حالُ الشبكة
+if (g.navigator && g.navigator.onLine === undefined) {
+  // **يبدأ «متّصلاً»** حتى يجيب النظام: القراءةُ الأولى غيرُ متزامنة، وإقلاعٌ يبدأ بـ«بلا إنترنت» كاذبةٍ أسوأُ من طلبٍ يسقط فيقولها
+  let online = true;
+  Object.defineProperty(g.navigator, 'onLine', { get: () => online, configurable: true });
+  const apply = (connected: boolean | undefined): void => {
+    const next = connected !== false;
+    if (next === online) return;
+    online = next;
+    if (typeof g.dispatchEvent === 'function' && typeof Event === 'function') {
+      (g.dispatchEvent as (event: Event) => boolean)(new Event(next ? 'online' : 'offline'));
+    }
+  };
+  void getNetworkStateAsync()
+    .then((state) => apply(state.isConnected))
+    .catch(() => undefined);
+  addNetworkStateListener((state) => apply(state.isConnected));
+}
+
+// ------------------------------------------------------------ وصفُ الجهاز
+if (g.navigator && typeof g.navigator.userAgent !== 'string') {
+  Object.defineProperty(g.navigator, 'userAgent', {
+    value: `TAXO-RN ${Platform.OS} ${String(Platform.Version)}`,
+    configurable: true,
+  });
 }
 
 // ------------------------------------------------------------ إعادةُ التحميل
