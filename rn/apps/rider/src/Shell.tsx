@@ -25,6 +25,8 @@ import { PlaceSearch } from './order/PlaceSearch';
 import { PlacesProvider, usePlaces } from './places';
 import { greetOnFirstTouch } from './sound-greeting';
 import { useAppState } from './state';
+import { Pay } from './trip/Pay';
+import { Rate } from './trip/Rate';
 import { RiderTrip } from './trip/RiderTrip';
 import type { TripDraft } from './trip/types';
 
@@ -86,8 +88,12 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const [draft, setDraft] = useState<TripDraft | null>(null);
   /** خبرٌ قصيرٌ له مخرج — غيرُ «لم يُبنَ» */
   const [notice, setNotice] = useState<string | null>(null);
+  /** اسمُ وجهة الرحلة المطلوبة كما اختارها — المسوّدةُ تنتهي بالطلب، واسمُها يبقى عنواناً */
+  const [rideName, setRideName] = useState<string | null>(null);
+  /** ما بعد الرحلة: الدفعُ ثمّ التقييم — شاشتان فوق كلِّ شيء، برقم رحلتهما (الرحلةُ نفسُها تُطوى حين يكتمل دفعُها) */
+  const [after, setAfter] = useState<{ rideId: string; step: 'pay' | 'rate' } | null>(null);
   // الرحلةُ القائمة (أو خاتمتُها التي لم تُطوَ) — من الخادم والقناة الحيّة (`lib/ride` المنقول)
-  const { ride } = useRide();
+  const { ride, closeOutcome } = useRide();
   const inTrip = ride !== null || draft !== null;
 
   // **أقسامُ الشريط من إعداد الخادم** (`nav_bars.rider` لدولة الراكب — يضبطها المشرفُ من اللوحة) بشيفرة التطبيق الحاليّ نفسِها
@@ -124,8 +130,16 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومن التذكرة إلى الرئيسيّة (الرحلةُ المطلوبة لا تُترك به — تُلغى
   // بزرّها)، ومن الرئيسيّة يخرج التطبيقُ كعادته
   const drafting = draft !== null && ride === null;
+  const afterRide = after?.rideId ?? null;
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // من الدفع أو التقييم: إلى الرئيسيّة (كما في التطبيق الحاليّ — لا رجوعَ إلى رحلةٍ انتهت)
+      if (afterRide !== null) {
+        closeOutcome(afterRide);
+        setAfter(null);
+        setTab('home');
+        return true;
+      }
       if (tab !== 'home') {
         setTab('home');
         return true;
@@ -137,7 +151,14 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       return false;
     });
     return () => sub.remove();
-  }, [tab, drafting]);
+  }, [tab, drafting, afterRide, closeOutcome]);
+
+  /** من الدفع أو التقييم إلى الرئيسيّة — والخاتمةُ تُطوى فلا تعود نافذتُها */
+  const leaveAfter = () => {
+    if (after !== null) closeOutcome(after.rideId);
+    setAfter(null);
+    setTab('home');
+  };
 
   /** وجهةٌ اختيرت ⇒ التذكرة: من موضعه الآن إليها، بالفئة التي كانت مختارةً في الرئيسيّة */
   const destinationPicked = (from: (Searching & { category: VehicleCategory }) | null, to: { name: string; address: string | null; lat: number; lng: number }) => {
@@ -213,7 +234,13 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           <RiderTrip
             draft={draft}
             ride={ride}
+            rideName={rideName}
             unread={unread}
+            onRequested={(name) => {
+              setRideName(name);
+              setDraft(null);
+            }}
+            onPay={(rideId) => setAfter({ rideId, step: 'pay' })}
             onBack={() => setDraft(null)}
             onEdit={() => {
               if (draft !== null) setSearching({ near: draft.pickup, center: draft.pickup, airports: ordering?.airports ?? [] });
@@ -277,6 +304,17 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             setSearching(from);
           }}
         />
+      ) : null}
+
+      {/* **ما بعد الرحلة** — الدفعُ ثمّ التقييم: شاشتان تملآن الشاشة فوق الشريط (كما في التطبيق الحاليّ: بلا شريط) */}
+      {after !== null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          {after.step === 'pay' ? (
+            <Pay rideId={after.rideId} onHome={leaveAfter} onRate={() => setAfter({ rideId: after.rideId, step: 'rate' })} onUnbuilt={setUnbuilt} />
+          ) : (
+            <Rate rideId={after.rideId} onHome={leaveAfter} />
+          )}
+        </View>
       ) : null}
 
       <Sheet open={notice !== null} onClose={() => setNotice(null)} title={ui.pick('موقعك', 'Votre position')} testID="notice-sheet">
@@ -361,6 +399,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   hidden: { opacity: 0 },
+  // فوق الشريط العائم (الشريطُ مرفوعٌ بظلّه) — الدفعُ والتقييمُ بلا شريط
+  over: { zIndex: 50, elevation: 50 },
   sheetBody: { gap: space.xxl, paddingBottom: space.md },
   unbuiltBody: { flex: 1, justifyContent: 'center', paddingHorizontal: space.xxl, gap: space.xxl },
   accountActions: { gap: space.lg },

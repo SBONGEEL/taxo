@@ -15,7 +15,7 @@ import type { Ride } from '@/api/types';
 import { CANCELLABLE, shareRide, useTrackingSheet } from '@/components/ride/useTrackingSheet';
 import { useApproachMinutes } from '@/lib/arrival';
 import { tr } from '@/lib/i18n';
-import { VEHICLE_LABEL } from '@/lib/labels';
+import { RIDE_STATUS_LABEL, VEHICLE_LABEL } from '@/lib/labels';
 import type { DriverPing } from '@/lib/ride';
 import { digits, formatMoney } from '@/lib/utils';
 import { carKey } from '@/taxo2/cars';
@@ -32,11 +32,13 @@ interface Props {
   onClose: () => void;
   /** «اطلب من جديد» بعد إلغاء الكابتن أو تعذّر إيجاده — إلى التذكرة بالنقطتين نفسِهما */
   onRetry: () => void;
+  /** «الانتقال إلى الدفع» بعد رحلةٍ اكتملت */
+  onPay: () => void;
   onCall: () => void;
   onMessage: () => void;
 }
 
-export function Tracking({ ride, ping, onChanged, onClose, onRetry, onCall, onMessage }: Props) {
+export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCall, onMessage }: Props) {
   const ui = useUi();
   const t = useTrackingSheet({ ride, onChanged });
   const category = VEHICLE_LABEL[ride.vehicle_category] ?? ride.vehicle_category;
@@ -120,20 +122,9 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onCall, onMe
 
   if (ride.status === 'completed' || ride.status === 'cancelled_by_rider' || ride.status === 'cancelled_by_driver' || ride.status === 'no_driver_found') {
     const again = ride.status === 'cancelled_by_driver' || ride.status === 'no_driver_found';
-    const title =
-      ride.status === 'completed'
-        ? ui.pick('وصلتَ — انتهت الرحلة', 'Arrivé — course terminée')
-        : ride.status === 'cancelled_by_rider'
-          ? ui.pick('أُلغيت الرحلة', 'Course annulée')
-          : ride.status === 'cancelled_by_driver'
-            ? ui.pick('ألغى الكابتن الرحلة', 'Le chauffeur a annulé la course')
-            : ui.pick('لم نجد كابتناً قريباً الآن', 'Aucun chauffeur proche pour le moment');
-    const body =
-      ride.status === 'completed'
-        ? `${category} · ${fare}`
-        : again
-          ? ui.pick('يمكنك أن تطلب من جديد الآن.', 'Vous pouvez commander à nouveau.')
-          : null;
+    const title = RIDE_STATUS_LABEL[ride.status];
+    // الخاتمةُ كما في التطبيق الحاليّ (`OutcomeT2`): المكتملةُ بأجرتها النهائيّة ثمّ «الانتقال إلى الدفع»، وغيرُها بسببها إن كُتب
+    const body = ride.status === 'completed' ? `${tr('الأجرة النهائية')} · ${fare}` : (ride.cancelled_reason ?? tr('يمكنك طلب رحلة جديدة الآن.'));
     return (
       <View testID="trip-outcome">
         <View style={[styles.outcome, { backgroundColor: ui.c.surface, elevation: elevation.card }]}>
@@ -150,8 +141,15 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onCall, onMe
           ) : null}
         </View>
         <View style={styles.outcomeButtons}>
+          {ride.status === 'completed' ? <Button testID="trip-outcome-pay" label={tr('الانتقال إلى الدفع')} kind="primary" size="md" onPress={onPay} /> : null}
           {again ? <Button testID="trip-outcome-again" label={ui.pick('اطلب من جديد', 'Commander à nouveau')} kind="primary" size="md" onPress={onRetry} /> : null}
-          <Button testID="trip-outcome-done" label={ui.pick('تم', 'OK')} kind={again ? 'ghost' : 'primary'} size="md" onPress={onClose} />
+          <Button
+            testID="trip-outcome-done"
+            label={ride.status === 'completed' ? tr('لاحقاً') : tr('حسناً')}
+            kind={again || ride.status === 'completed' ? 'ghost' : 'primary'}
+            size="md"
+            onPress={onClose}
+          />
         </View>
       </View>
     );
@@ -169,7 +167,6 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onCall, onMe
           </Txt>
         </Press>
         <Press testID="trip-message" onPress={onMessage} label={ui.pick('رسالة للكابتن', 'Message au chauffeur')} outerStyle={styles.grow} style={[styles.button, { backgroundColor: ui.c.surface, elevation: elevation.card }]}>
-          <LineIcon name="chat" size={18} color={ui.c.text} />
           <Txt numberOfLines={1} style={styles.buttonText}>
             {ui.pick('رسالة', 'Message')}
           </Txt>
@@ -183,7 +180,6 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onCall, onMe
           outerStyle={styles.grow}
           style={[styles.button, { backgroundColor: ui.c.surface, elevation: elevation.card }]}
         >
-          <LineIcon name="share" size={18} color={ui.c.text} />
           <Txt numberOfLines={1} style={styles.buttonText}>
             {ui.pick('مشاركة', 'Partager')}
           </Txt>
@@ -215,9 +211,21 @@ function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
   // ——— المسار: يمتلئ بقدر ما قُطع من دقائق الاقتراب — من أوّل رقمٍ وصل إلى الصفر؛ وعند الوصول يكتمل
   const progress = useRef(new Animated.Value(0)).current;
   const started = useRef<{ id: string; minutes: number } | null>(null);
+  // في الرحلة نفسِها: ما مضى من وقتها على مدّتها المقدَّرة من الخادم — عرضٌ لا حساب (لا سعرَ ولا وعدَ يُبنى عليه)، ويتحرّك كلَّ ربع دقيقة
+  const riding = ride.status === 'in_progress' || ride.status === 'at_stop';
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!riding) return;
+    const timer = setInterval(() => setTick((value) => value + 1), 15_000);
+    return () => clearInterval(timer);
+  }, [riding]);
   useEffect(() => {
     let to = 0;
-    if (!heading) {
+    if (riding) {
+      const total = Math.max(1, Number(ride.duration_min) || 1) * 60_000;
+      const passed = ride.started_at ? Date.now() - Date.parse(ride.started_at) : 0;
+      to = Math.min(0.94, Math.max(0.04, passed / total));
+    } else if (!heading) {
       to = 1;
     } else if (minutes !== null) {
       if (started.current === null || started.current.id !== ride.id || minutes > started.current.minutes) started.current = { id: ride.id, minutes };
@@ -226,13 +234,14 @@ function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
     const run = Animated.timing(progress, { toValue: to, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true });
     run.start();
     return () => run.stop();
-  }, [heading, minutes, progress, ride.id]);
+  }, [heading, riding, tick, minutes, progress, ride.id, ride.duration_min, ride.started_at]);
 
   const line =
     ride.status === 'accepted'
       ? ui.pick(`${first} في الطريق إليك`, `${first} arrive`)
       : ride.status === 'arrived'
-        ? ui.pick(`${first} وصل — بانتظارك`, `${first} est arrivé`)
+        ? // بلا فعلٍ يُذكَّر أو يؤنَّث: الخادمُ لا يرسل جنسَ الكابتن مع الرحلة، فـ«هناء وصل» خطأ
+          ui.pick(`${first} بانتظارك عند نقطة الانطلاق`, `${first} vous attend au point de départ`)
         : ui.pick('في الطريق إلى وجهتك', 'En route vers votre destination');
   const rating = driver && Number(driver.rating_avg) > 0 ? digits(Number(driver.rating_avg).toFixed(1)) : null;
   const sub = vehicle ? [VEHICLE_LABEL[vehicle.category] ?? null, vehicle.color].filter(Boolean).join(' · ') : null;

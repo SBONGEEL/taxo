@@ -32,7 +32,13 @@ interface Props {
   draft: TripDraft | null;
   /** الرحلةُ المعروضة (قائمةٌ أو خاتمةٌ لم تُطوَ) — و`null` قبل الطلب */
   ride: Ride | null;
+  /** اسمُ الوجهة كما اختارها حين طلب — يبقى عنواناً للرحلة؛ و`null` لرحلةٍ وُجدت عند الفتح (فعنوانُها ما كتبه الخادم) */
+  rideName: string | null;
   unread: number;
+  /** أُرسل الطلبُ وقَبِله الخادم — المسوّدةُ انتهت، والرحلةُ في `useRide` */
+  onRequested: (name: string) => void;
+  /** «الانتقال إلى الدفع» بعد رحلةٍ اكتملت */
+  onPay: (rideId: string) => void;
   /** الرجوعُ من التذكرة إلى الرئيسيّة */
   onBack: () => void;
   /** «تعديل» الوجهة — يفتح لوحَ البحث */
@@ -47,7 +53,7 @@ interface Props {
   onMessage: () => void;
 }
 
-export function RiderTrip({ draft, ride, unread, onBack, onEdit, onRetry, onClosed, onBell, onMe, onCall, onMessage }: Props) {
+export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, onBack, onEdit, onRetry, onClosed, onBell, onMe, onCall, onMessage }: Props) {
   const ui = useUi();
   const app = useAppState();
   const clearance = useBarClearance();
@@ -96,7 +102,7 @@ export function RiderTrip({ draft, ride, unread, onBack, onEdit, onRetry, onClos
 
   if (pickup === null || dropoff === null) return null;
 
-  const name = draft?.dropoffName ?? ride?.dropoff_address ?? ui.pick('وجهتك', 'votre destination');
+  const name = (ride !== null ? rideName : draft?.dropoffName) ?? ride?.dropoff_address ?? ui.pick('وجهتك', 'votre destination');
   const km = ride?.distance_km ?? quote?.distance_km ?? null;
   const minutes = ride?.duration_min ?? quote?.duration_min ?? null;
   const sub = [ui.pick('من موقعك', 'Depuis votre position'), km !== null ? formatDistance(km) : null, minutes !== null ? formatDuration(minutes) : null].filter(Boolean).join(' · ');
@@ -127,7 +133,14 @@ export function RiderTrip({ draft, ride, unread, onBack, onEdit, onRetry, onClos
         </View>
 
         {ride === null && draft !== null ? (
-          <Confirm draft={draft} onQuote={onQuote} onRequested={setRide} />
+          <Confirm
+            draft={draft}
+            onQuote={onQuote}
+            onRequested={(created) => {
+              onRequested(draft.dropoffName);
+              setRide(created);
+            }}
+          />
         ) : ride !== null ? (
           <Tracking
             ride={ride}
@@ -144,11 +157,12 @@ export function RiderTrip({ draft, ride, unread, onBack, onEdit, onRetry, onClos
               onRetry({
                 pickup: ride.pickup,
                 dropoff: ride.dropoff,
-                dropoffName: draft?.dropoffName ?? ride.dropoff_address ?? ui.pick('وجهتك', 'votre destination'),
+                dropoffName: name,
                 dropoffAddress: ride.dropoff_address ?? null,
                 category: ride.vehicle_category,
               });
             }}
+            onPay={() => onPay(ride.id)}
             onCall={onCall}
             onMessage={onMessage}
           />

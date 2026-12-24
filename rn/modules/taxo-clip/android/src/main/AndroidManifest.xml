@@ -1,0 +1,3 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- لا إذن: الكتابةُ في الحافظة لا تحتاج واحداً، والوحدةُ لا تقرأ منها أبداً. -->
+</manifest>

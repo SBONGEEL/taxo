@@ -18,15 +18,20 @@ interface Props {
 const COUNT = 36;
 
 export function Dashes({ color, thickness = 2, dash = 5, gap = 5 }: Props) {
+  // **العمودُ لا يُعطي أباه طولاً**: قِيس على S21 (2077) أنّ الشرطاتِ في السياق مدّت التذكرةَ إلى طولها هي (٣٥٥ نقطة). فالحاملُ بعرض
+  // الخطّ وحدَه ويأخذ طولَ أبيه، والشرطاتُ مطلقةٌ داخله تُقصّ عند طرفه.
   return (
-    <View style={[styles.column, { width: thickness, gap }]} pointerEvents="none">
-      {Array.from({ length: COUNT }, (_, i) => (
-        <View key={i} style={{ width: thickness, height: dash, borderRadius: thickness / 2, backgroundColor: color }} />
-      ))}
+    <View style={[styles.holder, { width: thickness }]} pointerEvents="none">
+      <View style={[styles.column, { gap }]}>
+        {Array.from({ length: COUNT }, (_, i) => (
+          <View key={i} style={{ width: thickness, height: dash, borderRadius: thickness / 2, backgroundColor: color }} />
+        ))}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  column: { alignSelf: 'stretch', overflow: 'hidden' },
+  holder: { alignSelf: 'stretch', overflow: 'hidden' },
+  column: { position: 'absolute', top: 0, left: 0, right: 0 },
 });

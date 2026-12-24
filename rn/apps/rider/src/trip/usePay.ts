@@ -1,0 +1,165 @@
+// **منطقُ دفع الرحلة** — مأخوذٌ من شاشة الدفع الحاليّة (`customer-app/src/screens/Payment.tsx`) سطراً بسطر: هناك المنطقُ والرسمُ في
+// مكوّنٍ واحدٍ فلا يُنقل نسخاً مطابقة؛ فهذا **المنطقُ وحدَه بالترتيب نفسِه**، والرسمُ في `Pay.tsx`.
+//
+// القواعدُ كما هي: حالُ الدفع من الخادم وحدَه (`GET /rides/{id}/payments`)؛ مفتاحُ منع التكرار **واحدٌ لكلِّ طريقةٍ ما دامت الشاشةُ
+// مفتوحة** (ضغطتان لا تفتحان دفعتَين)؛ ما ينتظر تأكيدَ الكابتن يُسأل عنه كلَّ خمس ثوانٍ؛ ومتى لم يبقَ ما يُدفع تُطوى خاتمةُ الرحلة.
+// **ولا رقمَ يُحسب هنا** — كلُّ مبلغٍ جاء من الخادم كما هو.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { ApiError } from '@/api/client';
+import { getRide, getRidePayments, payRide } from '@/api/endpoints';
+import type { Ride, RidePayments } from '@/api/types';
+import { roundingRow } from '@/lib/fareLines';
+import { payerScope, usePayerPreference } from '@/lib/for-other';
+import { tr } from '@/lib/i18n';
+import { paymentStillDue } from '@/lib/outcome';
+import type { PayableMethod } from '@/lib/payment';
+import { useRide } from '@/lib/ride';
+import { play } from '@/lib/sound';
+import { formatDistance, formatMoney, newIdempotencyKey } from '@/lib/utils';
+
+import { useAppState } from '../state';
+
+export interface PayRow {
+  label: string;
+  value: string;
+  strong: boolean;
+}
+
+/** تفصيلُ ما زاد على الأجرة — كما في الشاشة الحاليّة (`stopBreakdown`) */
+function stopBreakdown(ride: Ride | null): PayRow[] {
+  if (!ride) return [];
+  const rows: PayRow[] = [];
+  if (Number(ride.stops_charge) > 0) rows.push({ label: tr('رسم المحطات ({0})', { 0: ride.stops.length }), value: formatMoney(ride.stops_charge, ride.currency), strong: false });
+  if (Number(ride.waiting_charge) > 0) rows.push({ label: tr('رسم الانتظار عند المحطات'), value: formatMoney(ride.waiting_charge, ride.currency), strong: false });
+  if (Number(ride.pause_charge) > 0) rows.push({ label: tr('رسم الوقفات أثناء الرحلة'), value: formatMoney(ride.pause_charge, ride.currency), strong: false });
+  const rounding = roundingRow(ride);
+  if (rounding) rows.push({ ...rounding, strong: false });
+  return rows;
+}
+
+export function usePay(rideId: string) {
+  const app = useAppState();
+  const country = app.country;
+  const { refresh, closeOutcome } = useRide();
+
+  const [ride, setRideRow] = useState<Ride | null>(null);
+  const [state, setState] = useState<RidePayments | null>(null);
+  const [busy, setBusy] = useState<PayableMethod | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [picking, setPicking] = useState(false);
+  const keys = useRef(new Map<PayableMethod, string>());
+
+  const payer = ride ? payerScope(ride) : null;
+  const passengerCash = payer === 'passenger_cash';
+  const recipientCash = payer === 'recipient_cash';
+  const cashByOther = passengerCash || recipientCash;
+  const commute = ride?.commute === true;
+  const { available: countryChannels, resolved: preferred, choose } = usePayerPreference(country, payer);
+  // كليك يذهب إلى اسم الكابتن نفسِه — ومن لا يقبله لا تُعرض قناتُه
+  const driverCliq = ride?.driver?.accepts_cliq;
+  const available = driverCliq === false ? countryChannels.filter((channel) => channel.method !== 'cliq') : countryChannels;
+  const resolved = preferred && available.includes(preferred) ? preferred : (available[0] ?? null);
+  const cliqOffer = driverCliq === true ? (available.find((channel) => channel.method === 'cliq') ?? null) : null;
+
+  const load = useCallback(async () => {
+    const [row, payments] = await Promise.all([getRide(rideId), getRidePayments(rideId)]);
+    setRideRow(row);
+    setState(payments);
+    return payments;
+  }, [rideId]);
+
+  useEffect(() => {
+    load()
+      .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة حال الدفع')))
+      .finally(() => setLoading(false));
+  }, [load]);
+
+  const settlement = state?.settlement ?? 'not_due';
+  const awaiting = (state?.payments ?? []).filter((row) => row.status === 'pending');
+  const otherDue = cashByOther ? awaiting.find((row) => row.method === 'cash') : undefined;
+  const settled = settlement === 'settled';
+  const nothingToStart = settlement === 'awaiting' || settlement === 'disputed';
+
+  // ما ينتظر تأكيدَ الكابتن: يُسأل الخادمُ كلَّ خمس ثوانٍ حتى يتأكّد
+  const waitingCount = awaiting.length;
+  useEffect(() => {
+    if (waitingCount === 0) return undefined;
+    const timer = setInterval(() => {
+      void load().catch(() => undefined);
+    }, 5_000);
+    return () => clearInterval(timer);
+  }, [waitingCount, load]);
+
+  // نغمةُ «دُفع» مرّةً — حين تنتقل الحالُ إلى «مكتمل» والشاشةُ مفتوحة، لا عند فتحها على رحلةٍ مدفوعة
+  const wasSettled = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (state === null) return;
+    if (wasSettled.current === false && settled) play('paid');
+    wasSettled.current = settled;
+  }, [state, settled]);
+
+  const rows = useMemo<PayRow[]>(
+    () =>
+      [
+        state?.final_fare ? { label: tr('الأجرة النهائية'), value: formatMoney(state.final_fare, state.currency), strong: true } : null,
+        ride?.actual_distance_km ? { label: tr('المسافة الفعلية'), value: formatDistance(ride.actual_distance_km), strong: false } : null,
+        Number(state?.cancellation_debt ?? 0) > 0 ? { label: tr('رسمُ إلغاءٍ سابق'), value: formatMoney(state?.cancellation_debt, state?.currency), strong: false } : null,
+        ...stopBreakdown(ride),
+      ].filter((row): row is PayRow => row !== null),
+    [state, ride],
+  );
+
+  /** يفتح دفعةً بطريقتها — والخادمُ يردّ بحال الدفع كلِّه. يعيد رابطَ صفحة البطاقة إن وُجد (تفتحه الشاشة). */
+  async function pay(method: PayableMethod, extras: { save_card?: boolean; saved_card_id?: string } = {}): Promise<string | null> {
+    setBusy(method);
+    setError(null);
+    try {
+      const key = keys.current.get(method) ?? newIdempotencyKey(`pay-${method}-${rideId.slice(0, 8)}`);
+      keys.current.set(method, key);
+      const result = await payRide(rideId, method, key, extras);
+      setState(result);
+      void refresh();
+      return method === 'card' ? (result.card_order?.redirect_url ?? null) : null;
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : tr('تعذّر تنفيذ الدفع'));
+      return null;
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // لم يبقَ ما يُدفع ⇒ تُطوى خاتمةُ الرحلة (فلا تعود نافذتُها عند الرجوع إلى الرئيسيّة)
+  const nothingDue = state !== null && !paymentStillDue(state);
+  useEffect(() => {
+    if (nothingDue && rideId) closeOutcome(rideId);
+  }, [nothingDue, rideId, closeOutcome]);
+
+  return {
+    ride,
+    state,
+    busy,
+    error,
+    loading,
+    picking,
+    setPicking,
+    available,
+    resolved,
+    choose,
+    cliqOffer,
+    cashByOther,
+    recipientCash,
+    commute,
+    awaiting,
+    otherDue,
+    settlement,
+    settled,
+    nothingToStart,
+    nothingDue,
+    rows,
+    pay,
+    reload: load,
+  };
+}

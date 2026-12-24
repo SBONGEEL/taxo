@@ -1,0 +1,17 @@
+// وحدةٌ أصليّةٌ محلّيّة — النسخُ إلى الحافظة (بديلُ `navigator.clipboard.writeText` في التطبيقَين الحاليَّين).
+// لا مكتبةَ خارجيّة ولا إذن: `android.content.ClipboardManager` من النظام نفسِه.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'ly.tajora.clip'
+version = '0.1.0'
+
+android {
+  namespace "ly.tajora.clip"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
