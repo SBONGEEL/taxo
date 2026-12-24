@@ -180,6 +180,14 @@ export function useHome(country: CountryCode | undefined, airportOn: boolean, ac
     };
   }, [active, lat, lng]);
 
+  // **عدّادُ الجرس يُعاد حين تعود الرئيسيّةُ إلى الواجهة** — من «الإشعارات» بعد «قراءة الكل» يصير صفراً بلا إعادة فتح
+  useEffect(() => {
+    if (!active) return;
+    unreadCount()
+      .then((bell) => setUnread(bell.unread))
+      .catch(() => undefined);
+  }, [active]);
+
   // **دقائقُ أقرب كابتن من المنقول كما هو** — يسأل `GET /rides/eta` بخليّته وتوقيته، و`null` حيث المفتاحُ مطفأ
   const eta = useNearestEta(here, active && here !== null);
 

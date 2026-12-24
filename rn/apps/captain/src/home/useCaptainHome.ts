@@ -52,7 +52,7 @@ function approachOf(route: ApproachRoute): Approach | null {
 
 /** `onFinished`: رحلةٌ أُنهيت للتوّ — الغلافُ يعرض شاشةَ تحصيلها فوق كلِّ شيء (كما في الأصل: من أنهى رحلةً يُحصّل ثم يُقيّم قبل أن
  *  يرى الخريطة) */
-export function useCaptainHome(onFinished: (ride: Ride) => void) {
+export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) {
   const ride = useRide();
   const [subscription, setSubscription] = useState<MySubscription | null>(null);
   const [earnings, setEarnings] = useState<Earnings | null>(null);
@@ -90,6 +90,14 @@ export function useCaptainHome(onFinished: (ride: Ride) => void) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // **عدّادُ الجرس يُعاد حين تعود الرئيسيّةُ إلى الواجهة** — من «الإشعارات» بعد «قراءة الكل» يصير صفراً بلا إعادة فتح
+  useEffect(() => {
+    if (!active) return;
+    getUnreadCount()
+      .then((count) => setUnread(Math.max(0, count.unread)))
+      .catch(() => undefined);
+  }, [active]);
 
   // **أرباحُ اليوم تُعاد حين تبدأ رحلةٌ أو تنتهي** — كما في الأصل: الرقمُ في الرأس يتبع ما قُبض للتوّ
   const rideId = ride.ride?.id ?? null;

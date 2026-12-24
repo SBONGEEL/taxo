@@ -103,7 +103,7 @@ export function CaptainHome({
   const app = useAppState();
   const appearance = useAppearance();
   const { profile } = useDriver();
-  const home = useCaptainHome(onFinished);
+  const home = useCaptainHome(onFinished, active);
   const clearance = useBarClearance();
   const { width } = useWindowDimensions();
   const contentWidth = width - space.page * 2;
