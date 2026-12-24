@@ -14,13 +14,14 @@ import { elevation, fonts, motion, radius, space } from '@taxo/core';
 import { Button, Dashes, Field, InkSurface, LineIcon, Press, Sheet, Skeleton, Txt, carImage, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
-import { requestRide } from '@/api/endpoints';
+import { getMyUnconfirmed, requestRide } from '@/api/endpoints';
 import type { Ride, RideEstimate, VehicleCategory } from '@/api/types';
 import type { DraftStop } from '@/components/home/StopsEditor';
 import { useConfirmRide } from '@/components/home/useConfirmRide';
 import { useNearestEta } from '@/lib/arrival';
 import { reverseArea } from '@/lib/geocode';
 import { shownCategories } from '@/lib/home-cars-core';
+import { tr } from '@/lib/i18n';
 import { PAYMENT_METHOD_LABEL, VEHICLE_LABEL } from '@/lib/labels';
 import { UNCONFIRMED_FLAG } from '@/lib/payment';
 import { play } from '@/lib/sound';
@@ -42,9 +43,11 @@ interface Props {
   onQuote: (estimate: RideEstimate | null) => void;
   /** أُرسل الطلبُ وقَبِله الخادم — الرحلةُ صارت قائمة */
   onRequested: (ride: Ride) => void;
+  /** دفعُ رحلةٍ سابقةٍ يمنع الطلب — تُفتح شاشةُ دفعها */
+  onPayDue: (rideId: string) => void;
 }
 
-export function Confirm({ draft, onQuote, onRequested }: Props) {
+export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
   const ui = useUi();
   const app = useAppState();
   const country = app.country;
@@ -67,6 +70,23 @@ export function Confirm({ draft, onQuote, onRequested }: Props) {
   const [requestError, setRequestError] = useState<string | null>(null);
   const [blockedByPreference, setBlockedByPreference] = useState(false);
   const [blockedByPayment, setBlockedByPayment] = useState(false);
+  // «افتح ما ينتظر تأكيدك»: الأقدمُ أوّلاً كما يرتّبه الخادم — وشاشةُ دفعه تُفتح مباشرةً (قائمةُ «دفعاتٌ لم تتأكّد» بندٌ قادمٌ في الجرد)
+  const [openingDue, setOpeningDue] = useState(false);
+  const openDue = () => {
+    setOpeningDue(true);
+    getMyUnconfirmed()
+      .then((waiting) => {
+        const first = waiting.items[0];
+        if (first) onPayDue(first.ride_id);
+        else {
+          // حُسمت في الأثناء — المنعُ ارتفع
+          setRequestError(null);
+          setBlockedByPayment(false);
+        }
+      })
+      .catch((caught: unknown) => setRequestError(caught instanceof ApiError ? caught.message : tr('تعذّر الاتصال، حاول مجدداً')))
+      .finally(() => setOpeningDue(false));
+  };
 
   // الفئاتُ بترتيب دولته — والنسائيّةُ منها حيث الخدمةُ له (مفتاحُها وجنسُ حسابه)، كما في الرئيسيّة الحاليّة
   const womenOn = app.feature('women_service_enabled') && app.user?.gender === 'female';
@@ -321,10 +341,14 @@ export function Confirm({ draft, onQuote, onRequested }: Props) {
               }}
             />
           ) : null}
+          {/* ٤٠٢ `unconfirmed_payment_blocked` — نصُّ التطبيق الحاليّ وزرُّه: من مُنع يعرف ما يفعله في ضغطة */}
           {blockedByPayment ? (
-            <Txt color={ui.c.muted} style={styles.note}>
-              {ui.pick('لديك دفعةٌ تنتظر التأكيد — أكّدها من «المحفظة» ثمّ اطلب.', 'Un paiement attend votre confirmation — confirmez-le depuis « Portefeuille ».')}
-            </Txt>
+            <>
+              <Txt color={ui.c.muted} style={styles.note}>
+                {tr('يُرفع المنعُ فورَ أن تُقِرّ بالتسليم أو تدفع أو تبدّل طريقة الدفع.')}
+              </Txt>
+              <Button testID="trip-open-unconfirmed" label={tr('افتح ما ينتظر تأكيدك')} kind="ghost" size="md" busy={openingDue} onPress={openDue} />
+            </>
           ) : null}
         </View>
       ) : null}

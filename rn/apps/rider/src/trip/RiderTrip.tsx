@@ -136,6 +136,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
           <Confirm
             draft={draft}
             onQuote={onQuote}
+            onPayDue={onPay}
             onRequested={(created) => {
               onRequested(draft.dropoffName);
               setRide(created);
