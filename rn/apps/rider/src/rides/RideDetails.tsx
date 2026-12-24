@@ -3,8 +3,6 @@
 //
 // من الأعلى، بترتيب الأصل: الحالةُ والوقت ⇐ شريطُ الخريطة ⇐ **الأجرةُ أوّلاً وكبيرة** بسطورها من الخادم ⇐ من/إلى ⇐ الأرقام ⇐ سببُ الإلغاء ⇐
 // الكابتنُ ومركبتُه ولوحتُها ⇐ دفعاتُ الرحلة ⇐ «إكمال الدفع» أو «قيّم هذه الرحلة» ⇐ «أعد الطلب» ⇐ «نسيت شيئاً» و«شكوى».
-//
-// **لم يُبنَ بعدُ ويقول ذلك**: البلاغُ («نسيت شيئاً في السيارة» و«شكوى على هذه الرحلة») — زرّاه يفتحان لوحَ «لم تُبنَ بعد».
 
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -34,8 +32,8 @@ interface Props {
   onRate: (rideId: string) => void;
   /** «أعد الطلب» — النقطتان وعنواناهما وحدَها تُنسخ (كما في الأصل: المحطّاتُ لا تُنسخ) */
   onAgain: (ride: Ride) => void;
-  /** ما لم يُبنَ بعد — يُقال باسمه */
-  onUnbuilt: (name: string) => void;
+  /** «نسيت شيئاً في السيارة» و«شكوى على هذه الرحلة» — صفحةُ البلاغ */
+  onReport: (rideId: string, kind: 'lost_item' | 'complaint') => void;
 }
 
 /** تقريبٌ يُري النقطتين والمسارَ معاً في شريطٍ عرضُه نحو 330 — من أوسع امتدادٍ بينها (لا `fitBounds` في لبنة الخريطة) */
@@ -52,7 +50,7 @@ function frameOf(ride: Ride, route: number[][] | null): { center: [number, numbe
   return { center: [(west + east) / 2, (south + north) / 2], zoom };
 }
 
-export function RideDetails({ rideId, onBack, onPay, onRate, onAgain, onUnbuilt }: Props) {
+export function RideDetails({ rideId, onBack, onPay, onRate, onAgain, onReport }: Props) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const [ride, setRide] = useState<Ride | null>(null);
@@ -335,14 +333,14 @@ export function RideDetails({ rideId, onBack, onPay, onRate, onAgain, onUnbuilt 
           {/* «أعد الطلب» — لا يظهر إلا على رحلةٍ انتهت */}
           {ride.status === 'completed' ? <Button testID="details-again" label={tr('أعد الطلب')} kind="soft" size="md" onPress={() => onAgain(ride)} /> : null}
           {ride.status === 'completed' && ride.driver ? (
-            <Press testID="details-lost" label={tr('نسيت شيئاً في السيارة')} onPress={() => onUnbuilt(tr('نسيت شيئاً في السيارة'))} style={styles.link}>
+            <Press testID="details-lost" label={tr('نسيت شيئاً في السيارة')} onPress={() => onReport(ride.id, 'lost_item')} style={styles.link}>
               <Txt v="label" color={ui.c.accentText} style={styles.linkText}>
                 {tr('نسيت شيئاً في السيارة')}
               </Txt>
             </Press>
           ) : null}
           {reportable ? (
-            <Press testID="details-complaint" label={tr('شكوى على هذه الرحلة')} onPress={() => onUnbuilt(tr('شكوى على هذه الرحلة'))} style={styles.link}>
+            <Press testID="details-complaint" label={tr('شكوى على هذه الرحلة')} onPress={() => onReport(ride.id, 'complaint')} style={styles.link}>
               <Txt v="label" color={ui.c.accentText} style={styles.linkText}>
                 {tr('شكوى على هذه الرحلة')}
               </Txt>

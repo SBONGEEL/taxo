@@ -28,6 +28,7 @@ import { PlacesProvider, usePlaces } from './places';
 import { RideDetails } from './rides/RideDetails';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
+import { ReportRide, SupportList, SupportThread } from './support/Support';
 import { useAppState } from './state';
 import { Pay } from './trip/Pay';
 import { Rate } from './trip/Rate';
@@ -111,6 +112,10 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     setUnconfirmedOpen(true);
   }, [hasWaiting, inTrip]);
   const closeUnconfirmed = useCallback(() => setUnconfirmedOpen(false), []);
+  /** صفحاتُ الدعم: بلاغٌ على رحلة، خيطُ طلب، أو قائمةُ «طلباتي» */
+  const [support, setSupport] = useState<
+    { view: 'report'; rideId: string; kind: 'lost_item' | 'complaint' } | { view: 'thread'; ticketId: string } | { view: 'list' } | null
+  >(null);
   /** تفاصيلُ رحلةٍ مفتوحة (من «رحلاتي») */
   const [detailsId, setDetailsId] = useState<string | null>(null);
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
@@ -155,6 +160,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const drafting = draft !== null && ride === null;
   const afterRide = after?.rideId ?? null;
   const detailsOpen = detailsId !== null;
+  const supportOpen = support !== null;
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       // من الدفع أو التقييم: إلى الرئيسيّة (كما في التطبيق الحاليّ — لا رجوعَ إلى رحلةٍ انتهت)
@@ -163,6 +169,11 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         setAfter(null);
         setDetailsId(null);
         setTab('home');
+        return true;
+      }
+      // من البلاغ أو خيطه: إلى ما تحته
+      if (supportOpen) {
+        setSupport(null);
         return true;
       }
       // من تفاصيل الرحلة: إلى «رحلاتي»
@@ -186,7 +197,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       return false;
     });
     return () => sub.remove();
-  }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen, detailsOpen]);
+  }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen, detailsOpen, supportOpen]);
 
   /** من الدفع أو التقييم إلى الرئيسيّة — والخاتمةُ تُطوى فلا تعود نافذتُها */
   const leaveAfter = () => {
@@ -310,7 +321,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         <Unbuilt
           title={tabs.find((entry) => entry.key === tab)?.label ?? ''}
           onHome={() => setTab('home')}
-          account={tab === 'account' ? { name: app.user?.name ?? '', onMeasure, onSignOut: app.signOut } : undefined}
+          account={tab === 'account' ? { name: app.user?.name ?? '', onMeasure, onSignOut: app.signOut, onSupport: () => setSupport({ view: 'list' }) } : undefined}
         />
       ) : null}
 
@@ -373,7 +384,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             onBack={() => setDetailsId(null)}
             onPay={(rideId) => setAfter({ rideId, step: 'pay' })}
             onRate={(rideId) => setAfter({ rideId, step: 'rate' })}
-            onUnbuilt={setUnbuilt}
+            onReport={(rideId, kind) => setSupport({ view: 'report', rideId, kind })}
             onAgain={(old) => {
               // «أعد الطلب»: النقطتان وعنوانُ الوجهة وحدَها (المحطّاتُ لا تُنسخ) — والتذكرةُ تسعّر من جديد
               setDetailsId(null);
@@ -387,6 +398,25 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
               });
             }}
           />
+        </View>
+      ) : null}
+
+      {/* **البلاغُ وخيطُه وطلباتي** — صفحاتٌ كاملةٌ فوق تفاصيل الرحلة؛ البلاغُ المرسَل يحلّ محلَّه خيطُه (كما في الأصل) */}
+      {support !== null && after === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          {support.view === 'report' ? (
+            <ReportRide
+              rideId={support.rideId}
+              kind={support.kind}
+              onBack={() => setSupport(null)}
+              onOpened={(ticketId) => setSupport({ view: 'thread', ticketId })}
+              onUnbuilt={setUnbuilt}
+            />
+          ) : support.view === 'thread' ? (
+            <SupportThread ticketId={support.ticketId} onBack={() => setSupport(null)} />
+          ) : (
+            <SupportList onBack={() => setSupport(null)} onOpen={(ticketId) => setSupport({ view: 'thread', ticketId })} />
+          )}
         </View>
       ) : null}
 
@@ -428,7 +458,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 interface UnbuiltProps {
   title: string;
   onHome: () => void;
-  account?: { name: string; onMeasure: () => void; onSignOut: () => Promise<void> };
+  account?: { name: string; onMeasure: () => void; onSignOut: () => Promise<void>; onSupport: () => void };
 }
 
 /** تبويبٌ لم تصله الدفعاتُ بعد — عنوانُه في الرأس، ونصٌّ صريح، ومخرجٌ إلى الرئيسيّة */
@@ -470,6 +500,8 @@ function Unbuilt({ title, onHome, account }: UnbuiltProps) {
                 />
               ))}
             </View>
+            {/* **طلباتي ومحادثات الدعم** — بابُها في «حسابي» كما في التطبيق الحاليّ (شاشةُ الحساب نفسُها دفعةٌ قادمة) */}
+            <Button testID="account-support" label={tr('طلباتي ومحادثات الدعم')} kind="soft" size="md" onPress={account.onSupport} />
             <Button testID="account-measure" label={ui.pick('شاشة القياس والتجارب', 'Écran de mesure')} kind="soft" size="md" onPress={account.onMeasure} />
             <Button testID="account-signout" label={ui.pick('تسجيل الخروج', 'Se déconnecter')} kind="ghost" size="md" onPress={account.onSignOut} />
           </View>
