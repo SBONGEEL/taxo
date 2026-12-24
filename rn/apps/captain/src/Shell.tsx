@@ -19,6 +19,7 @@ import { useRide } from '@/lib/ride';
 
 import { type ThemeChoice, useAppearance } from './appearance';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
+import { Dispute } from './rides/Dispute';
 import { RideDetails } from './rides/RideDetails';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
@@ -50,6 +51,9 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   const [settling, setSettling] = useState<Ride | null>(null);
   /** تفاصيلُ رحلةٍ مفتوحة (من «رحلاتي») */
   const [detailsId, setDetailsId] = useState<string | null>(null);
+  /** صفحةُ «فتح نزاع» فوق التفاصيل، وعدّادٌ يعيد قراءةَ التفاصيل بعد إرساله */
+  const [disputing, setDisputing] = useState(false);
+  const [detailsRound, setDetailsRound] = useState(0);
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
   const [ridesSeen, setRidesSeen] = useState(false);
   useEffect(() => {
@@ -76,6 +80,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       setTab('home');
       setUnbuilt(null);
       setDetailsId(null);
+      setDisputing(false);
     }
   }, [urgent]);
   const detailsOpen = detailsId !== null;
@@ -83,7 +88,11 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      // من تفاصيل الرحلة: إلى السجلّ
+      // من «فتح نزاع»: إلى التفاصيل؛ ومن التفاصيل: إلى السجلّ
+      if (detailsOpen && disputing) {
+        setDisputing(false);
+        return true;
+      }
       if (detailsOpen) {
         setDetailsId(null);
         return true;
@@ -93,7 +102,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       return true;
     });
     return () => sub.remove();
-  }, [tab, detailsOpen]);
+  }, [tab, detailsOpen, disputing]);
 
   const open = (target: HomeTarget) => {
     switch (target.kind) {
@@ -170,10 +179,23 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       {/* `calm`: حركةُ الشريط أهدأ والكابتنُ متّصل (يقود) — و`lab`: زرُّ تبديل صيغ الشريط في «حسابي» وحدَه حتى يختار المالك */}
       <FloatBar tabs={tabs} active={tab} onSelect={setTab} calm={online} lab={tab === 'account'} />
 
-      {/* **تفاصيلُ الرحلة** — صفحةٌ كاملةٌ فوق الشريط؛ «لم تصلني» تفتح شاشةَ التحصيل (وفيها «لم أستلم المبلغ») حتى تُبنى صفحةُ الاعتراض */}
-      {detailsId !== null && settling === null ? (
+      {/* **تفاصيلُ الرحلة** — صفحةٌ كاملةٌ فوق الشريط؛ «لم تصلني» تفتح صفحةَ «فتح نزاع»، وبعد إرساله تعود التفاصيلُ مقروءةً من جديد
+          (المفتاحُ يتبدّل فتُعاد قراءةُ الدفعات — فيظهر «نزاعك مفتوح» بدل الزرّين) */}
+      {detailsId !== null && settling === null && !disputing ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
-          <RideDetails rideId={detailsId} onBack={() => setDetailsId(null)} onDispute={setSettling} onUnbuilt={setUnbuilt} />
+          <RideDetails key={`${detailsId}-${detailsRound}`} rideId={detailsId} onBack={() => setDetailsId(null)} onDispute={() => setDisputing(true)} onUnbuilt={setUnbuilt} />
+        </View>
+      ) : null}
+      {detailsId !== null && settling === null && disputing ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          <Dispute
+            rideId={detailsId}
+            onBack={() => setDisputing(false)}
+            onSent={() => {
+              setDetailsRound((round) => round + 1);
+              setDisputing(false);
+            }}
+          />
         </View>
       ) : null}
 
