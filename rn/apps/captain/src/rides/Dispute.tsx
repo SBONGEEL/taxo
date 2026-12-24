@@ -11,6 +11,7 @@ import { Button, Field, IconButton, LineIcon, OrangeHeader, Press, Skeleton, Txt
 import { ApiError } from '@/api/client';
 import { disputePayment, getRide, getRidePayments } from '@/api/endpoints';
 import type { Payment, Ride } from '@/api/types';
+import { refreshAfterConfirm } from '@/lib/attention';
 import { tr } from '@/lib/i18n';
 import { CURRENCY_LABEL } from '@/lib/rideFormat';
 import { digits, formatAmount } from '@/lib/utils';
@@ -52,6 +53,7 @@ export function Dispute({ rideId, onBack, onSent }: Props) {
     try {
       const text = note.trim() ? `${reason} — ${note.trim()}` : reason;
       await disputePayment(payment.id, text.slice(0, 255));
+      refreshAfterConfirm();
       onSent();
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : tr('تعذّر فتح النزاع'));

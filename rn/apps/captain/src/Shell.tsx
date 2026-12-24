@@ -5,7 +5,7 @@
 // رحلاتي، المستوى، الاشتراك، المركبة، الإشعارات، بلاغُ الطريق، محادثةُ الرحلة ومكالمتُها) يقول ذلك بنصٍّ صريحٍ وله مخرج — **علامةُ
 // نسخةٍ تجريبيّة** تُزال واحدةً واحدةً مع كلِّ دفعة، ولا يبقى منها شيءٌ قبل أن يُقال «جاهز».
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, space } from '@taxo/core';
@@ -13,12 +13,14 @@ import { type BarTab, Button, Chip, FloatBar, LineIcon, type LineName, OrangeHea
 
 import type { Ride } from '@/api/types';
 import { dismissNotice, useNotices } from '@/components/PushNotices';
+import { claimCaptainOpening } from '@/lib/attention';
 import { tr } from '@/lib/i18n';
 import { barOf } from '@/lib/nav-bar';
 import { useRide } from '@/lib/ride';
 
 import { type ThemeChoice, useAppearance } from './appearance';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
+import { Unconfirmed, UnconfirmedNote, useCaptainWaiting } from './pay/Unconfirmed';
 import { Dispute } from './rides/Dispute';
 import { RideDetails } from './rides/RideDetails';
 import { Rides } from './rides/Rides';
@@ -85,14 +87,32 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       setDetailsId(null);
       setDisputing(false);
       setSupport(null);
+      setWaitingOpen(false);
     }
   }, [urgent]);
   const detailsOpen = detailsId !== null;
   const supportOpen = support !== null;
 
+  // **«ركّابٌ ينتظرون تأكيدك» عند كلِّ فتح** — مرّةً لفتحة التطبيق ولصاحبها (`claimCaptainOpening`، كما في `App.tsx::CaptainUnconfirmedOpening`)،
+  // ولا تُفتح فوق طلبٍ واردٍ أو رحلةٍ جارية؛ و«لاحقاً» يُخفيها، وبعدها بابُها سطرُ الرئيسيّة. ومطفأً لا نداءَ أصلاً
+  const waiting = useCaptainWaiting(tab === 'home' && settling === null);
+  const [waitingOpen, setWaitingOpen] = useState(false);
+  const owner = app.user?.id ?? null;
+  const hasWaiting = (waiting?.items ?? []).length > 0;
+  useEffect(() => {
+    if (owner === null || !hasWaiting || urgent || tab !== 'home' || settling !== null) return;
+    if (claimCaptainOpening(owner)) setWaitingOpen(true);
+  }, [owner, hasWaiting, urgent, tab, settling]);
+  const closeWaiting = useCallback(() => setWaitingOpen(false), []);
+
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // من «ركّابٌ ينتظرون تأكيدك»: «لاحقاً»
+      if (waitingOpen) {
+        setWaitingOpen(false);
+        return true;
+      }
       // من الدعم: إلى ما تحته (التفاصيلُ أو «حسابي»)
       if (supportOpen) {
         setSupport(null);
@@ -112,7 +132,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       return true;
     });
     return () => sub.remove();
-  }, [tab, detailsOpen, disputing, supportOpen]);
+  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen]);
 
   const open = (target: HomeTarget) => {
     switch (target.kind) {
@@ -165,7 +185,12 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} onTouchStart={greetOnFirstTouch}>
       {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — المقبسُ والخريطةُ لا يُعاد تحميلُهما بالعودة إليها */}
       <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
-        <CaptainHome active={tab === 'home' && settling === null} onOpen={open} onFinished={setSettling} />
+        <CaptainHome
+          active={tab === 'home' && settling === null && !waitingOpen}
+          onOpen={open}
+          onFinished={setSettling}
+          strip={<UnconfirmedNote data={waiting} onOpen={() => setWaitingOpen(true)} />}
+        />
       </View>
       {/* **سجل الرحلات** — يبقى حيّاً بعد أوّل فتح ويقرأ الخادمَ عند كلِّ ظهور. كلُّ بطاقةٍ تفتح تفاصيلَ رحلتها (كما في
           التطبيق الحاليّ)، وفيها تأكيدُ ما ينتظره — بابُ من أغلق التطبيقَ قبل أن يؤكّد (ظهر نقصُه في تجربة 2083) */}
@@ -212,6 +237,13 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
               setDisputing(false);
             }}
           />
+        </View>
+      ) : null}
+
+      {/* **ركّابٌ ينتظرون تأكيدك** — صفحةٌ كاملةٌ فوق الرئيسيّة؛ تعود وحدَها حين لا يبقى ما ينتظر */}
+      {waitingOpen && settling === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          <Unconfirmed onHome={closeWaiting} />
         </View>
       ) : null}
 

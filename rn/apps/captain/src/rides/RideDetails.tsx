@@ -16,6 +16,7 @@ import { Button, IconButton, LineIcon, LiveMap, OrangeHeader, Press, Skeleton, S
 import { ApiError } from '@/api/client';
 import { confirmPayment, getRecordedRoute, getRide, getRidePayments, listRideRatings } from '@/api/endpoints';
 import type { Payment, PaymentStatus, Rating, Ride, RidePayments, RideStatus } from '@/api/types';
+import { refreshAfterConfirm } from '@/lib/attention';
 import { countOf, MINUTES } from '@/lib/arabic-count';
 import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
@@ -117,6 +118,7 @@ export function RideDetails({ rideId, onBack, onDispute, onReport }: Props) {
     setError(null);
     try {
       await confirmPayment(paymentId);
+      refreshAfterConfirm();
       await load();
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : tr('تعذّر تأكيد الدفعة'));

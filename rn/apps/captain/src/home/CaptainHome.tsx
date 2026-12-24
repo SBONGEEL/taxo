@@ -12,7 +12,7 @@
 // ملفّه، الإعلاناتُ والخدماتُ من `/storefront`، الطلبُ من المقبس، وطريقُه ودقائقُه من `/rides/{id}/offer-route` و`/approach`.
 // **ولا يُذكر للكابتن عرضُ الرحلة الأولى في أيِّ موضع** (أمرُ المالك)، ولا تُخترع طريقةُ دفعٍ لم يرسلها الخادم.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Linking, PanResponder, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { elevation, fonts, motion, radius, space } from '@taxo/core';
 import {
@@ -87,7 +87,18 @@ function hoursOf(minutes: number): string {
   return digits(Number.isInteger(hours) ? String(hours) : hours.toFixed(1));
 }
 
-export function CaptainHome({ active, onOpen, onFinished }: { active: boolean; onOpen: (target: HomeTarget) => void; onFinished: (ride: Ride) => void }) {
+export function CaptainHome({
+  active,
+  onOpen,
+  onFinished,
+  strip,
+}: {
+  active: boolean;
+  onOpen: (target: HomeTarget) => void;
+  onFinished: (ride: Ride) => void;
+  /** سطرُ «تأكيدٌ ينتظرك» — أوّلُ ما في الصفحة، فوق زرّ الاستقبال كما في الأصل؛ ولا يُرسم بلا شيءٍ ينتظر */
+  strip?: ReactNode;
+}) {
   const ui = useUi();
   const app = useAppState();
   const appearance = useAppearance();
@@ -406,6 +417,8 @@ export function CaptainHome({ active, onOpen, onFinished }: { active: boolean; o
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ui.c.accent} colors={[ui.c.accent]} progressViewOffset={30} />}
       >
         {home.offline ? <OfflineBanner testID="home-offline" onRetry={home.reload} /> : null}
+
+        {strip}
 
         {home.locationDenied ? (
           <View style={[styles.notice, { backgroundColor: ui.c.warningSoft }]} testID="home-location-off">

@@ -19,6 +19,7 @@ import { Button, InkSurface, LineIcon, OrangeHeader, Press, Skeleton, Txt, useUi
 
 import { ApiError } from '@/api/client';
 import { confirmPayment, getRidePayments, openTicket, rateRide } from '@/api/endpoints';
+import { refreshAfterConfirm } from '@/lib/attention';
 import type { Payment, PaymentMethod, Ride, RidePayments } from '@/api/types';
 import { tr } from '@/lib/i18n';
 import { METHOD_LABEL, roundingLine, trimDistance } from '@/lib/rideFormat';
@@ -130,6 +131,8 @@ export function Collect({ ride, onDone }: { ride: Ride; onDone: () => void }) {
       setBusy(true);
       try {
         await confirmPayment(toConfirm.id);
+        // تأكيدٌ من بابٍ غير صفحة «ما ينتظر» — فيُسأل الخادمُ ما بقي، ولا يبقى سطرُ الرئيسيّة يقول ما لم يعد قائماً
+        refreshAfterConfirm();
         // نغمةُ التحصيل عند وقوعه لا عند فتح الشاشة
         play('collected');
         setConfirmedId(toConfirm.id);
