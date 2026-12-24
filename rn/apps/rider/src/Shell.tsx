@@ -1,0 +1,164 @@
+// **غلافُ التطبيق بعد الدخول** — الشريطُ السفليُّ العائم بتبويباته الخمسة (لوحة ج: رحلاتي · المحفظة · الرئيسيّة · عروضي · حسابي)
+// وما يفتحه كلٌّ منها. **الشريطُ ثابتٌ في مكانه** (شرطُ المالك).
+//
+// **ما بُني وما لم يُبنَ — مكتوبٌ على الشاشة لا مسكوتٌ عنه**: الرئيسيّةُ مبنيّة. وما لم تصله الدفعاتُ بعدُ (الطلب، الخدمات،
+// الإشعارات، وبقيّةُ التبويبات) يقول ذلك بنصٍّ صريحٍ وله مخرج — **علامةُ نسخةٍ تجريبيّةٍ لا «قريباً» في المنتج**: تُزال واحدةً واحدةً
+// مع كلِّ دفعة، ولا يبقى منها شيءٌ قبل أن يُقال «جاهز» (أمرُ المالك ٢٤/١٢ البندان ٦ و٨).
+
+import { useEffect, useState } from 'react';
+import { BackHandler, Linking, StyleSheet, View } from 'react-native';
+import { space } from '@taxo/core';
+import { type BarTab, Button, FloatBar, OrangeHeader, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+
+import { useAppState } from './state';
+import { type HomeTarget, RiderHome } from './home/RiderHome';
+
+type TabKey = 'rides' | 'wallet' | 'home' | 'offers' | 'account';
+
+const SERVICE_NAME: Record<string, { ar: string; fr: string }> = {
+  airport: { ar: 'المطار', fr: 'Aéroport' },
+  scheduled: { ar: 'الرحلات المجدولة', fr: 'Courses planifiées' },
+  hourly: { ar: 'بالساعة', fr: 'À l’heure' },
+  parcel: { ar: 'طرد', fr: 'Colis' },
+  fetch: { ar: 'أغراضي', fr: 'Coursier' },
+  intercity: { ar: 'بين المدن', fr: 'Interurbain' },
+  packages: { ar: 'باقاتي', fr: 'Forfaits' },
+  gift: { ar: 'نقاط الهدايا', fr: 'Cadeaux' },
+};
+
+export function Shell({ onMeasure }: { onMeasure: () => void }) {
+  const ui = useUi();
+  const app = useAppState();
+  const [tab, setTab] = useState<TabKey>('home');
+  /** اسمُ ما ضُغط ولم يُبنَ بعد — يُقال في لوحٍ وله مخرج */
+  const [unbuilt, setUnbuilt] = useState<string | null>(null);
+
+  const tabs: BarTab[] = [
+    { key: 'rides', label: ui.pick('رحلاتي', 'Courses'), icon: 'rides' },
+    { key: 'wallet', label: ui.pick('المحفظة', 'Portefeuille'), icon: 'wallet' },
+    { key: 'home', label: ui.pick('الرئيسيّة', 'Accueil'), icon: 'home', home: true },
+    { key: 'offers', label: ui.pick('عروضي', 'Offres'), icon: 'offers' },
+    { key: 'account', label: ui.pick('حسابي', 'Compte'), icon: 'account' },
+  ];
+
+  // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (tab === 'home') return false;
+      setTab('home');
+      return true;
+    });
+    return () => sub.remove();
+  }, [tab]);
+
+  const open = (target: HomeTarget) => {
+    if (target.kind === 'account') {
+      setTab('account');
+      return;
+    }
+    if (target.kind === 'banner') {
+      const { banner } = target;
+      // رابطٌ خارجيّ يُفتح في متصفّح الهاتف كما في التطبيق الحاليّ — والداخليُّ ينتظر شاشتَه
+      if (banner.link_kind === 'external' && banner.link) {
+        void Linking.openURL(banner.link).catch(() => setUnbuilt(banner.title));
+        return;
+      }
+      setUnbuilt(banner.title);
+      return;
+    }
+    if (target.kind === 'service') {
+      const name = SERVICE_NAME[target.key];
+      setUnbuilt(name ? ui.pick(name.ar, name.fr) : target.key);
+      return;
+    }
+    if (target.kind === 'notifications') {
+      setUnbuilt(ui.pick('الإشعارات', 'Notifications'));
+      return;
+    }
+    setUnbuilt(ui.pick('طلب الرحلة', 'Commande de course'));
+  };
+
+  return (
+    <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]}>
+      {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — العودةُ إليها بلا إعادة تحميل، ولا تسأل الخادمَ وهي مغطّاة */}
+      <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
+        <RiderHome active={tab === 'home'} onOpen={open} />
+      </View>
+      {tab !== 'home' ? (
+        <Unbuilt
+          title={tabs.find((entry) => entry.key === tab)?.label ?? ''}
+          onHome={() => setTab('home')}
+          account={
+            tab === 'account'
+              ? { name: app.user?.name ?? '', onMeasure, onSignOut: app.signOut }
+              : undefined
+          }
+        />
+      ) : null}
+
+      <FloatBar tabs={tabs} active={tab} onSelect={(key) => setTab(key as TabKey)} />
+
+      <Sheet open={unbuilt !== null} onClose={() => setUnbuilt(null)} title={unbuilt ?? ''} testID="unbuilt-sheet">
+        <View style={styles.sheetBody}>
+          <Txt v="body" color={ui.c.muted}>
+            {ui.pick(
+              'هذه الشاشة لم تُبنَ بعد في النسخة التجريبيّة — تصل في دفعةٍ قادمة. الزرُّ هنا لتُرى الرئيسيّةُ كاملة.',
+              'Cet écran n’est pas encore construit dans la version d’essai — il arrive dans un prochain lot.',
+            )}
+          </Txt>
+          <Button testID="unbuilt-ok" label={ui.pick('حسناً', 'D’accord')} kind="ink" size="md" onPress={() => setUnbuilt(null)} />
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
+interface UnbuiltProps {
+  title: string;
+  onHome: () => void;
+  account?: { name: string; onMeasure: () => void; onSignOut: () => Promise<void> };
+}
+
+/** تبويبٌ لم تصله الدفعاتُ بعد — عنوانُه في الرأس، ونصٌّ صريح، ومخرجٌ إلى الرئيسيّة */
+function Unbuilt({ title, onHome, account }: UnbuiltProps) {
+  const ui = useUi();
+  const clearance = useBarClearance();
+  return (
+    <View style={[styles.fill, { backgroundColor: ui.c.bg }]} testID="unbuilt-tab">
+      <OrangeHeader>
+        <Txt v="display" color={ui.c.onHeader} numberOfLines={1}>
+          {title}
+        </Txt>
+        {account ? (
+          <Txt v="label" color={ui.c.onHeader} numberOfLines={1}>
+            {account.name}
+          </Txt>
+        ) : null}
+      </OrangeHeader>
+      <View style={[styles.unbuiltBody, { paddingBottom: clearance }]}>
+        <StateView
+          kind="empty"
+          testID="unbuilt-state"
+          title={ui.pick('لم تُبنَ بعد في النسخة التجريبيّة', 'Pas encore construit dans la version d’essai')}
+          body={ui.pick('تصل هذه الشاشة في دفعةٍ قادمة.', 'Cet écran arrive dans un prochain lot.')}
+          action={{ label: ui.pick('الرئيسيّة', 'Accueil'), onPress: onHome }}
+        />
+        {account ? (
+          <View style={styles.accountActions}>
+            <Button testID="account-measure" label={ui.pick('شاشة القياس والتجارب', 'Écran de mesure')} kind="soft" size="md" onPress={account.onMeasure} />
+            <Button testID="account-signout" label={ui.pick('تسجيل الخروج', 'Se déconnecter')} kind="ghost" size="md" onPress={account.onSignOut} />
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+  hidden: { opacity: 0 },
+  sheetBody: { gap: space.xxl, paddingBottom: space.md },
+  unbuiltBody: { flex: 1, justifyContent: 'center', paddingHorizontal: space.xxl, gap: space.xxl },
+  accountActions: { gap: space.lg },
+});

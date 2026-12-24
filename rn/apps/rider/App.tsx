@@ -1,8 +1,9 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { type FoundationProbe, applyDirection, secureRefreshStore, useFoundation } from '@taxo/core';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { BuildScreen, FoundationPanel, Gallery, MapTrial, TrialButton, UiProvider, useTaxoFonts } from '@taxo/ui';
+import { BuildScreen, FoundationPanel, Gallery, MapTrial, TrialButton, UiProvider, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
 
 // **المنقولُ كما هو** — عميلُ الخادم وعقدُه واللغة من التطبيق الحاليّ (`rn/packages/core/ported/rider`)
 import { API_URL, hydrateTokens, setRefreshStore, tokens } from '@/api/client';
@@ -10,6 +11,9 @@ import { getConfig, getMe, login, logout } from '@/api/endpoints';
 import type { CountryCode } from '@/api/types';
 import { language, setLanguage } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
+
+import { Shell } from './src/Shell';
+import { AppStateProvider, useAppState } from './src/state';
 
 // **بيتُ رمز التجديد يُحقن قبل أيِّ رسم** — كما يفعل `lib/session` في التطبيق الحاليّ: الإقلاعُ يقرؤه
 setRefreshStore(secureRefreshStore);
@@ -37,20 +41,58 @@ const probe: FoundationProbe = {
   },
 };
 
-/** الجذر: الخطّان، وحوافُّ الشاشة، وسياقُ نظام التصميم — ثمّ ما تحته */
+/** الجذر: الخطّان، وحوافُّ الشاشة، وسياقُ نظام التصميم، وحالُ التطبيق — ثمّ ما تحته */
 export default function App() {
   const fontsReady = useTaxoFonts();
   if (!fontsReady) return null;
   return (
     <SafeAreaProvider>
       <UiProvider direction={direction.wanted} french={language === 'fr'}>
-        <Foundation />
+        <AppStateProvider>
+          <Root />
+        </AppStateProvider>
       </UiProvider>
     </SafeAreaProvider>
   );
 }
 
-function Foundation() {
+/** داخلٌ ⇒ التطبيق (الرئيسيّةُ ج). خارجٌ ⇒ شاشةُ القياس وفيها دخولُ حساب التجربة — **إلى أن تُبنى شاشاتُ الدخول** */
+function Root() {
+  const app = useAppState();
+  const ui = useUi();
+  // شاشةُ القياس والتجارب تُفتح من «حسابي» — ما دامت التجاربُ تُقاس
+  const [measure, setMeasure] = useState(false);
+
+  if (app.phase === 'boot') {
+    return (
+      <View style={[styles.boot, { backgroundColor: ui.c.bg }]} testID="app-boot">
+        <Wordmark size={30} color={ui.c.text} back={ui.c.accent} front={ui.c.text} />
+        <ActivityIndicator color={ui.c.accent} />
+        <StatusBar style="auto" />
+      </View>
+    );
+  }
+  if (app.phase === 'in' && !measure) {
+    return (
+      <>
+        <Shell onMeasure={() => setMeasure(true)} />
+        <StatusBar style="auto" />
+      </>
+    );
+  }
+  return (
+    <Foundation
+      inside={app.phase === 'in'}
+      onLeave={() => {
+        setMeasure(false);
+        // ما تغيّر في شاشة القياس (دخولٌ أو خروج) يُقرأ من جديد
+        void app.reload();
+      }}
+    />
+  );
+}
+
+function Foundation({ inside, onLeave }: { inside: boolean; onLeave: () => void }) {
   const foundation = useFoundation(probe);
   // **معرضُ نظام التصميم** — شاشةُ قياس: كلُّ لبنةٍ في الفاتح والداكن قبل أن تُبنى منها الشاشات
   const [gallery, setGallery] = useState(false);
@@ -62,6 +104,15 @@ function Foundation() {
   ];
   // **تجربةُ الخريطة** (الثانيةُ من الثلاث) تُفتح من هنا — شاشةُ قياسٍ لا تصميم
   const [map, setMap] = useState(false);
+
+  // دخل حسابُ التجربة من هذه الشاشة ⇒ يُفتح التطبيقُ وحدَه
+  const signedIn = foundation.session === 'in';
+  useEffect(() => {
+    if (signedIn && !inside) onLeave();
+    // `onLeave` يتغيّر مع كلِّ رسم — الحكمُ بالحالَين وحدَهما
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn, inside]);
+
   if (gallery) {
     return (
       <>
@@ -81,6 +132,13 @@ function Foundation() {
   return (
     <>
       <BuildScreen app="rider" lines={lines} direction={direction.wanted}>
+        {inside ? (
+          <TrialButton
+            testID="measure-close"
+            label={language === 'fr' ? 'Retour à l’application' : 'رجوع إلى التطبيق'}
+            onPress={onLeave}
+          />
+        ) : null}
         <FoundationPanel foundation={foundation} />
         <TrialButton
           testID="trial-map-open"
@@ -97,3 +155,7 @@ function Foundation() {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  boot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24 },
+});

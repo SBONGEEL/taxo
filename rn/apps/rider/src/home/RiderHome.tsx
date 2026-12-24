@@ -1,0 +1,509 @@
+// **رئيسيّةُ الراكب — النسخةُ ج المعتمدة** (`design/rn-home-direction-2026-12-23/canvas-7/project/Rider-V3.dc.html`).
+//
+// من الأعلى: الرأسُ البرتقاليّ (العلامة، المدينة، الجرس، صاحبُ الحساب، ثمّ الفئةُ وسيّارتُها ودقائقُ أقرب كابتن)،
+// شريطُ «إلى أين؟» الأسود يتدلّى من حافّته، ثمّ الخريطةُ الحيّة ووجهاتُه المعتادة، فرزمةُ الإعلانات، فصفُّ الخدمات و«كلّ الخدمات».
+//
+// **كلُّ ما يُقرأ هنا من خادم التجربة**: الفئاتُ وأسماؤها ومقاعدُها من `/config`، والدقائقُ من `/rides/eta`، والسيّاراتُ من
+// `/drivers/nearby`، والوجهاتُ من أماكنه المحفوظة ومطارات السوق وآخر رحلاته، والإعلاناتُ من `/storefront`، والخدماتُ بمفاتيح
+// لوحة الإدارة — **المطفأُ لا يُرسم، ولا «قريباً»** (أمرُ المالك ٢٤/١٢ البند ٦).
+//
+// **إصلاحاتُ ج في هذه الشاشة**: برتقاليُّ الرأس أخفتُ ليلاً والنصُّ فوقه يُقرأ (الرموز)، «كلّ الخدمات» بابٌ واحدٌ واضحٌ لكلِّ خدمة،
+// أسماءُ الخريطة تذوب عند الحافّة ولا تُبتر (`LiveMap`)، والنصُّ الصغير فوق البرتقاليّ بحبرٍ كاملٍ وخطٍّ أثقل.
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Image, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { elevation, fonts, motion, radius, space } from '@taxo/core';
+import {
+  Button,
+  type LineName,
+  LineIcon,
+  LiveMap,
+  type MapCar,
+  OfflineBanner,
+  OrangeHeader,
+  Press,
+  SERVICE_ART,
+  type ServiceArt,
+  Sheet,
+  Skeleton,
+  Txt,
+  Wordmark,
+  carImage,
+  useBarClearance,
+  useUi,
+} from '@taxo/ui';
+
+import { getMyKmPackages, locateCity } from '@/api/endpoints';
+import type { PromoBanner, VehicleCategory } from '@/api/types';
+import { type QuickChip, quickChips, shownCategories } from '@/lib/home-cars-core';
+import { VEHICLE_LABEL } from '@/lib/labels';
+import { buildOpenStyle } from '@/lib/open-map-style';
+import { nearestAirport } from '@/lib/widget-core';
+import { carKey } from '@/taxo2/cars';
+
+import { useAppState } from '../state';
+import { AdDeck } from './AdDeck';
+import { useHome } from './useHome';
+
+/** ما تفتحه الرئيسيّة — الغلافُ (`Shell`) يحسم أين يذهب كلٌّ */
+export type HomeTarget =
+  | { kind: 'order'; chip?: QuickChip; category: VehicleCategory }
+  | { kind: 'service'; key: ServiceKey }
+  | { kind: 'banner'; banner: PromoBanner }
+  | { kind: 'notifications' }
+  | { kind: 'account' };
+
+export type ServiceKey = ServiceArt;
+
+interface ServiceRow {
+  key: ServiceKey;
+  name: string;
+}
+
+const CHIP_ICON: Record<QuickChip['kind'], LineName> = { home: 'place', work: 'work', airport: 'plane', last: 'history' };
+
+interface Props {
+  /** تبويبُ الرئيسيّة ظاهر — ما يدور ويسأل الخادمَ يقف حين يُغطّى */
+  active: boolean;
+  onOpen: (target: HomeTarget) => void;
+}
+
+export function RiderHome({ active, onOpen }: Props) {
+  const ui = useUi();
+  const app = useAppState();
+  const clearance = useBarClearance();
+  const country = app.country;
+  const home = useHome(app.user?.country_code, app.feature('airport_enabled'), active);
+
+  // ——— الفئات: بترتيب الدولة من `/config` — والخدمةُ النسائيّة بمنطقها (`lib/women`) تُنقل مع رحلة الراكب، فلا تُعرض هنا قبله
+  const categories = useMemo(() => shownCategories(country?.vehicle_categories ?? [], false), [country]);
+  const [picked, setPicked] = useState<VehicleCategory | null>(null);
+  const selected = picked !== null && categories.includes(picked) ? picked : (categories[0] ?? null);
+  const other = selected !== null && categories.length > 1 ? categories[(categories.indexOf(selected) + 1) % categories.length] : null;
+  const faceOf = (key: VehicleCategory) => country?.ride_categories.find((face) => face.key === key) ?? null;
+  const selectedFace = selected !== null ? faceOf(selected) : null;
+  const car = selected !== null ? carKey(selectedFace?.icon ?? '', selected) : null;
+  const minutes = selected !== null ? (home.eta.minutes?.[selected] ?? null) : null;
+
+  // السيّارةُ تدخل من جهتها عند تبديل الفئة
+  const carIn = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    carIn.setValue(0);
+    Animated.timing(carIn, { toValue: 1, duration: motion.slow, easing: Easing.bezier(...motion.ease), useNativeDriver: true }).start();
+  }, [carIn, selected]);
+
+  // ——— المدينة: من موضعه عبر الخادم (`/catalog/cities/locate`) — وما لم يُعرف لا تُرسم شريحتُه
+  const [city, setCity] = useState<string | null>(null);
+  const hereLat = home.here?.lat;
+  const hereLng = home.here?.lng;
+  const countryCode = app.user?.country_code;
+  useEffect(() => {
+    if (hereLat === undefined || hereLng === undefined || countryCode === undefined) return undefined;
+    let cancelled = false;
+    locateCity(countryCode, hereLat, hereLng)
+      .then((found) => {
+        if (cancelled || !found) return;
+        setCity(ui.french ? (found.name_en ?? found.name_ar) : found.name_ar);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // خليّةُ ثلاث منازل (≈110 م): حركةٌ داخلها لا تعيد السؤال
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [countryCode, hereLat?.toFixed(3), hereLng?.toFixed(3), ui.french]);
+
+  // ——— الوجهاتُ المعتادة: أماكنُ حقيقيّةٌ وحدَها (المنطقُ المنقول `quickChips`) — وما لا وجودَ له لا سطرَ له
+  const chips = useMemo(() => {
+    const saved = (icon: string) => {
+      const place = home.places.find((row) => row.icon === icon);
+      return place ? { id: `place:${place.id}`, name: place.label, lat: place.lat, lng: place.lng } : null;
+    };
+    const airport = home.airports.length > 0 ? nearestAirport(home.airports, home.center, home.places) : null;
+    const lastRide = home.recent.find((ride) => ride.dropoff_address);
+    return quickChips({
+      home: saved('home'),
+      work: saved('work'),
+      airport,
+      last: lastRide ? { id: `ride:${lastRide.id}`, name: lastRide.dropoff_address ?? '', lat: lastRide.dropoff.lat, lng: lastRide.dropoff.lng } : null,
+      labels: { home: ui.pick('المنزل', 'Domicile'), work: ui.pick('العمل', 'Travail'), airport: ui.pick('المطار', 'Aéroport') },
+    }).slice(0, 3);
+  }, [home.places, home.airports, home.center, home.recent, ui]);
+
+  // ——— الخدمات: الحيّةُ وحدَها، كلٌّ بمفتاحه في لوحة الإدارة (المفاتيحُ نفسُها التي يقرؤها التطبيقُ الحاليّ)
+  const [packagesOn, setPackagesOn] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    // «باقاتي» تُرسم حيث الباقاتُ مشتعلةٌ أو له باقة — كما في `PackagesShortcut` الحاليّ
+    getMyKmPackages()
+      .then((mine) => {
+        if (!cancelled) setPackagesOn(mine.enabled || mine.packages.length > 0);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const services = useMemo<ServiceRow[]>(() => {
+    const rows: ServiceRow[] = [];
+    if (app.feature('airport_enabled')) rows.push({ key: 'airport', name: ui.pick('المطار', 'Aéroport') });
+    if (app.feature('scheduled_rides_enabled')) rows.push({ key: 'scheduled', name: ui.pick('مجدولة', 'Planifiée') });
+    if (app.feature('hourly_enabled')) rows.push({ key: 'hourly', name: ui.pick('بالساعة', 'À l’heure') });
+    if (app.feature('parcel_enabled')) rows.push({ key: 'parcel', name: ui.pick('طرد', 'Colis') });
+    if (app.feature('parcel_fetch_enabled')) rows.push({ key: 'fetch', name: ui.pick('أغراضي', 'Coursier') });
+    if (app.feature('intercity_enabled')) rows.push({ key: 'intercity', name: ui.pick('بين المدن', 'Interurbain') });
+    if (packagesOn) rows.push({ key: 'packages', name: ui.pick('باقاتي', 'Forfaits') });
+    if (app.feature('gift_points_enabled')) rows.push({ key: 'gift', name: ui.pick('نقاط الهدايا', 'Cadeaux') });
+    return rows;
+  }, [app, packagesOn, ui]);
+  const [allServices, setAllServices] = useState(false);
+  // أربعُ خاناتٍ في الصفّ: إن زادت الخدماتُ عليها صارت الرابعةُ «كلّ الخدمات» بعددها
+  const overflow = services.length > 4;
+  const topServices = overflow ? services.slice(0, 3) : services;
+
+  const mapCars = useMemo<MapCar[]>(
+    () =>
+      home.nearby.map((driver) => ({
+        id: driver.ref,
+        lat: driver.lat,
+        lng: driver.lng,
+        heading: driver.heading,
+        car: carKey(country?.ride_categories.find((face) => face.key === driver.vehicle_category)?.icon ?? '', driver.vehicle_category),
+      })),
+    [home.nearby, country],
+  );
+
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = () => {
+    setRefreshing(true);
+    void home.reload().finally(() => setRefreshing(false));
+  };
+
+  const initial = (app.user?.name ?? '').trim().charAt(0);
+  const order = (chip?: QuickChip) => {
+    if (selected !== null) onOpen({ kind: 'order', chip, category: selected });
+  };
+  const nearText =
+    home.nearby.length === 0
+      ? ui.pick('لا كباتن قريبون الآن', 'Aucun chauffeur à proximité')
+      : home.nearby.length === 1
+        ? ui.pick('كابتن واحد حولك', '1 chauffeur à proximité')
+        : home.nearby.length === 2
+          ? ui.pick('كابتنان حولك', '2 chauffeurs à proximité')
+          : ui.pick(`${home.nearby.length} كباتن حولك`, `${home.nearby.length} chauffeurs à proximité`);
+
+  return (
+    <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-home">
+      <OrangeHeader testID="home-header">
+        <View style={styles.top}>
+          <Wordmark />
+          {city ? (
+            <View style={[styles.city, { backgroundColor: ui.c.headerChip }]} testID="home-city">
+              <LineIcon name="pin" size={15} color={ui.c.onHeader} />
+              <Txt color={ui.c.onHeader} numberOfLines={1} style={styles.cityText}>
+                {city}
+              </Txt>
+            </View>
+          ) : null}
+          <View style={styles.grow} />
+          <Press
+            testID="home-bell"
+            onPress={() => onOpen({ kind: 'notifications' })}
+            label={home.unread > 0 ? ui.pick(`الإشعارات، ${home.unread} غير مقروءة`, `Notifications, ${home.unread} non lues`) : ui.pick('الإشعارات', 'Notifications')}
+            style={[styles.headButton, { backgroundColor: ui.c.headerChip }]}
+          >
+            <LineIcon name="bell" size={19} color={ui.c.onHeader} />
+            {home.unread > 0 ? <View style={[styles.unread, { backgroundColor: ui.c.headerInk, borderColor: ui.c.header[1] }]} testID="home-bell-dot" /> : null}
+          </Press>
+          <Press
+            testID="home-me"
+            onPress={() => onOpen({ kind: 'account' })}
+            label={ui.pick('حسابي', 'Mon compte')}
+            style={[styles.headButton, { backgroundColor: ui.c.headerInk, elevation: elevation.card }]}
+          >
+            <Txt color="#FF7A45" style={styles.initial}>
+              {initial}
+            </Txt>
+          </Press>
+        </View>
+
+        <View style={styles.hero}>
+          {selected !== null ? (
+            <>
+              <View style={styles.heroText}>
+                <Txt color={ui.c.onHeader} numberOfLines={1} style={styles.heroName} testID="home-category">
+                  {VEHICLE_LABEL[selected] ?? selectedFace?.name ?? selected}
+                </Txt>
+                {minutes !== null ? (
+                  <View style={[styles.eta, { backgroundColor: ui.c.headerInk }]} testID="home-eta">
+                    <View style={styles.etaDot} />
+                    <Txt color="#FFFFFF" style={styles.etaText}>
+                      {ui.pick(`يصل خلال ${minutes} د`, `Arrive dans ${minutes} min`)}
+                    </Txt>
+                  </View>
+                ) : null}
+                {other !== null ? (
+                  <Press
+                    testID="home-switch"
+                    onPress={() => setPicked(other)}
+                    label={ui.pick(`بدّل إلى ${VEHICLE_LABEL[other] ?? other}`, `Passer à ${VEHICLE_LABEL[other] ?? other}`)}
+                    style={[styles.switch, { backgroundColor: ui.c.headerChip }]}
+                  >
+                    <LineIcon name="swap" size={15} color={ui.c.onHeader} />
+                    <Txt color={ui.c.onHeader} numberOfLines={1} style={styles.cityText}>
+                      {VEHICLE_LABEL[other] ?? faceOf(other)?.name ?? other}
+                    </Txt>
+                  </Press>
+                ) : null}
+              </View>
+              {car !== null ? (
+                <Animated.View
+                  style={[
+                    styles.heroCar,
+                    {
+                      opacity: carIn,
+                      transform: [{ translateX: carIn.interpolate({ inputRange: [0, 1], outputRange: [ui.direction === 'rtl' ? -70 : 70, 0] }) }],
+                    },
+                  ]}
+                >
+                  {/* الصورةُ تتّجه يساراً في أصلها — تُقلب في العربيّة لتواجه النصّ */}
+                  <Image
+                    source={carImage(car)}
+                    style={[styles.carImage, ui.direction === 'rtl' ? styles.flip : null]}
+                    resizeMode="contain"
+                    accessibilityIgnoresInvertColors
+                  />
+                </Animated.View>
+              ) : null}
+            </>
+          ) : (
+            <Skeleton height={64} width="60%" />
+          )}
+        </View>
+        {/* مكانُ نصف شريط «إلى أين؟» الذي يتدلّى من حافّة الرأس */}
+        <View style={styles.underlap} />
+      </OrangeHeader>
+
+      <Press
+        testID="home-where"
+        onPress={() => order()}
+        label={ui.pick('إلى أين؟', 'Où allez-vous ?')}
+        outerStyle={styles.whereOuter}
+        style={[styles.where, { backgroundColor: ui.scheme === 'dark' ? '#1D2027' : '#14161A', borderColor: ui.c.inkBorder, elevation: elevation.floating }]}
+      >
+        <LineIcon name="search" size={22} color="rgba(255,255,255,0.7)" />
+        <Txt color="#FFFFFF" numberOfLines={1} style={styles.whereText}>
+          {ui.pick('إلى أين؟', 'Où allez-vous ?')}
+        </Txt>
+        <View style={[styles.go, { backgroundColor: '#F05A28' }]}>
+          <LineIcon name="forward" size={22} color="#14161A" />
+        </View>
+      </Press>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.content, { paddingBottom: clearance }]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ui.c.accent} colors={[ui.c.accent]} progressViewOffset={30} />}
+      >
+        {home.offline ? <OfflineBanner testID="home-offline" onRetry={home.reload} /> : null}
+
+        {home.location === 'denied' || home.location === 'unavailable' ? (
+          <View style={[styles.notice, { backgroundColor: ui.c.warningSoft }]} testID="home-location-off">
+            <LineIcon name="locate" size={20} color={ui.c.warning} />
+            <Txt v="label" color={ui.c.text} style={styles.noticeText}>
+              {home.location === 'denied'
+                ? ui.pick('اسمح بالموقع لنعرف من أين نأخذك ونريك الكباتن حولك.', 'Autorisez la position pour voir les chauffeurs autour de vous.')
+                : ui.pick('لم نصل إلى موقعك. شغّل الموقع في الهاتف ثمّ أعد المحاولة.', 'Position introuvable. Activez la localisation puis réessayez.')}
+            </Txt>
+            <Button
+              testID="home-location-allow"
+              size="sm"
+              kind="ink"
+              label={home.location === 'denied' ? ui.pick('اسمح', 'Autoriser') : ui.pick('أعد المحاولة', 'Réessayer')}
+              onPress={home.askLocation}
+            />
+          </View>
+        ) : null}
+
+        <View style={styles.duo}>
+          <View style={[styles.mapCard, { backgroundColor: ui.c.sunken, elevation: elevation.card }]} testID="home-map">
+            <LiveMap
+              buildStyle={buildOpenStyle}
+              center={[home.center.lng, home.center.lat]}
+              cars={mapCars}
+              me={home.here ? [home.here.lng, home.here.lat] : null}
+              still
+            />
+            <View style={[styles.mapChip, { backgroundColor: ui.c.glass }]} testID="home-nearby">
+              <View style={[styles.live, { backgroundColor: home.nearby.length > 0 ? ui.c.online : ui.c.muted }]} />
+              <Txt v="label" numberOfLines={1}>
+                {nearText}
+              </Txt>
+            </View>
+          </View>
+
+          {home.loading ? (
+            <View style={styles.usual}>
+              <Skeleton height={52} round={radius.field} />
+              <Skeleton height={52} round={radius.field} />
+              <Skeleton height={52} round={radius.field} />
+            </View>
+          ) : chips.length > 0 ? (
+            <View style={styles.usual} testID="home-usual">
+              {chips.map((chip) => (
+                <Press
+                  key={chip.place.id}
+                  testID={`home-chip-${chip.kind}`}
+                  onPress={() => order(chip)}
+                  label={chip.label}
+                  outerStyle={styles.usualOuter}
+                  style={[styles.usualRow, { backgroundColor: ui.c.surface, borderColor: ui.scheme === 'dark' ? ui.c.line : 'transparent', elevation: elevation.card }]}
+                >
+                  <View style={styles.usualIcon}>
+                    <LineIcon name={CHIP_ICON[chip.kind]} size={15} color={ui.c.accent} />
+                  </View>
+                  <Txt numberOfLines={1} style={styles.usualName}>
+                    {chip.label}
+                  </Txt>
+                </Press>
+              ))}
+            </View>
+          ) : null}
+        </View>
+
+        {home.loading ? (
+          <Skeleton height={164} round={radius.card} style={styles.block} />
+        ) : home.storefront && home.storefront.banners.length > 0 ? (
+          <View style={styles.block}>
+            <AdDeck banners={home.storefront.banners} active={active} onOpen={(banner) => onOpen({ kind: 'banner', banner })} />
+          </View>
+        ) : null}
+
+        {services.length > 0 ? (
+          <View style={styles.services} testID="home-services">
+            {topServices.map((service) => (
+              <ServiceTile key={service.key} service={service} onPress={() => onOpen({ kind: 'service', key: service.key })} />
+            ))}
+            {overflow ? (
+              <Press
+                testID="home-service-all"
+                onPress={() => setAllServices(true)}
+                label={ui.pick(`كلّ الخدمات، ${services.length}`, `Tous les services, ${services.length}`)}
+                outerStyle={styles.serviceOuter}
+                style={styles.service}
+              >
+                <View style={[styles.serviceArt, { backgroundColor: ui.c.surface, borderColor: ui.scheme === 'dark' ? ui.c.line : 'transparent', elevation: elevation.card }]}>
+                  <LineIcon name="grid" size={26} color={ui.c.accentText} />
+                  <View style={[styles.count, { backgroundColor: ui.c.accent }]}>
+                    <Txt color={ui.c.onAccent} style={styles.countText}>
+                      {services.length}
+                    </Txt>
+                  </View>
+                </View>
+                <Txt numberOfLines={1} style={styles.serviceName}>
+                  {ui.pick('كلّ الخدمات', 'Tout voir')}
+                </Txt>
+              </Press>
+            ) : null}
+          </View>
+        ) : null}
+      </ScrollView>
+
+      <Sheet open={allServices} onClose={() => setAllServices(false)} title={ui.pick('كلّ الخدمات', 'Tous les services')} testID="home-services-sheet">
+        <View style={styles.grid}>
+          {services.map((service) => (
+            <View key={service.key} style={styles.gridCell}>
+              <ServiceTile
+                service={service}
+                inSheet
+                onPress={() => {
+                  setAllServices(false);
+                  onOpen({ kind: 'service', key: service.key });
+                }}
+              />
+            </View>
+          ))}
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
+function ServiceTile({ service, onPress, inSheet }: { service: ServiceRow; onPress: () => void; inSheet?: boolean }) {
+  const ui = useUi();
+  return (
+    <Press
+      testID={`${inSheet ? 'sheet' : 'home'}-service-${service.key}`}
+      onPress={onPress}
+      label={service.name}
+      outerStyle={inSheet ? undefined : styles.serviceOuter}
+      style={styles.service}
+    >
+      <View
+        style={[
+          styles.serviceArt,
+          { backgroundColor: inSheet ? ui.c.sunken : ui.c.surface, borderColor: ui.scheme === 'dark' ? ui.c.line : 'transparent' },
+          inSheet ? null : { elevation: elevation.card },
+        ]}
+      >
+        <Image source={SERVICE_ART[service.key]} style={styles.serviceImage} resizeMode="contain" accessibilityIgnoresInvertColors />
+      </View>
+      <Txt numberOfLines={1} style={styles.serviceName}>
+        {service.name}
+      </Txt>
+    </Press>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  grow: { flex: 1 },
+  top: { height: 44, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  city: { height: 36, paddingHorizontal: 11, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: 150 },
+  // القرارُ الثامن: النصُّ الصغير فوق البرتقاليّ بحبرٍ كاملٍ وخطٍّ أثقل ليُقرأ تحت الشمس
+  cityText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
+  headButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  unread: { position: 'absolute', top: 9, end: 10, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
+  initial: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
+  hero: { height: 132, marginTop: space.md, justifyContent: 'center' },
+  heroText: { position: 'absolute', start: 2, top: 4, maxWidth: '52%', alignItems: 'flex-start', gap: 5, zIndex: 2 },
+  heroName: { fontFamily: fonts.bold, fontSize: 23, lineHeight: 32 },
+  eta: { height: 26, paddingHorizontal: 11, borderRadius: 13, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  etaDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF7A45' },
+  etaText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17 },
+  switch: { height: 32, paddingStart: 9, paddingEnd: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  heroCar: { position: 'absolute', end: -6, top: -6, bottom: 20, width: '56%', justifyContent: 'flex-end' },
+  carImage: { width: '100%', aspectRatio: 1.6 },
+  flip: { transform: [{ scaleX: -1 }] },
+  underlap: { height: 14 },
+  whereOuter: { marginTop: -30, marginHorizontal: space.page, zIndex: 5 },
+  where: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 20, paddingEnd: 6, borderWidth: StyleSheet.hairlineWidth },
+  whereText: { flex: 1, fontFamily: fonts.bold, fontSize: 20, lineHeight: 28 },
+  go: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  scroll: { flex: 1, marginTop: -30 },
+  content: { paddingHorizontal: space.page, paddingTop: 46, gap: space.xl },
+  notice: { borderRadius: radius.field, padding: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  noticeText: { flex: 1 },
+  duo: { height: 196, flexDirection: 'row', gap: 10 },
+  mapCard: { flex: 1, borderRadius: radius.card, overflow: 'hidden' },
+  mapChip: { position: 'absolute', bottom: 10, start: 10, height: 30, paddingHorizontal: 11, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '92%' },
+  live: { width: 8, height: 8, borderRadius: 4 },
+  usual: { flex: 1, gap: space.md },
+  usualOuter: { flex: 1 },
+  usualRow: { flex: 1, borderRadius: radius.field, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingStart: 7, paddingEnd: 9, borderWidth: StyleSheet.hairlineWidth },
+  usualIcon: { width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(240,90,40,0.14)', alignItems: 'center', justifyContent: 'center' },
+  usualName: { flex: 1, fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 18 },
+  block: { marginTop: space.sm },
+  services: { flexDirection: 'row', gap: space.md },
+  serviceOuter: { flex: 1 },
+  service: { alignItems: 'center', gap: space.sm },
+  serviceArt: { width: '100%', aspectRatio: 1, maxWidth: 84, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
+  serviceImage: { width: '70%', height: '70%' },
+  serviceName: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17, textAlign: 'center' },
+  count: { position: 'absolute', top: -5, end: -5, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  countText: { fontFamily: fonts.num, fontSize: 11, lineHeight: 15 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.xxl, paddingBottom: space.md },
+  gridCell: { width: '25%', paddingHorizontal: space.xs },
+});

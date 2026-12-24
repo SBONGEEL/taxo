@@ -41,6 +41,10 @@ export interface Colors {
   header: readonly [string, string, string];
   /** شريحةٌ فوق الرأس البرتقاليّ */
   headerChip: string;
+  /** النصُّ فوق الرأس (`--ink`): حبرٌ على البرتقاليّ نهاراً، **وفاتحٌ على الجمر ليلاً** — الحبرُ لا يُقرأ على الجمر (قرارُ اللوحة الثامن) */
+  onHeader: string;
+  /** قرصُ صاحب الحساب وشارةُ الوصول فوق الرأس (`.hib.usr` `.heta`) */
+  headerInk: string;
   /** «متّصل» — أخضرُ اللوحة، يُرى من نظرة */
   online: string;
   onOnline: string;
@@ -76,6 +80,8 @@ export const colors: Record<Scheme, Colors> = {
     veil: 'rgba(238,240,244,0.94)',
     header: ['#FF9A5C', '#F05A28', '#D9440F'],
     headerChip: 'rgba(20,22,26,0.14)',
+    onHeader: INK,
+    headerInk: INK,
     online: '#1E9E63',
     onOnline: '#FFFFFF',
     success: '#186F4A',
@@ -104,6 +110,8 @@ export const colors: Record<Scheme, Colors> = {
     veil: 'rgba(13,15,19,0.92)',
     header: ['#A8461A', '#84300F', '#521C07'],
     headerChip: 'rgba(0,0,0,0.28)',
+    onHeader: '#FFF3EA',
+    headerInk: '#0E0F12',
     online: '#2BD07F',
     onOnline: INK,
     success: '#57D095',

@@ -63,15 +63,15 @@ function Body({ app, mode, setMode, onClose }: Props & { mode: ThemeMode; setMod
         <OrangeHeader testID="ds-header">
           <View style={styles.headRow}>
             <IconButton testID="ds-close" icon="close" label={t('إغلاق', 'Fermer')} onPress={onClose} onHeader />
-            <Txt v="title" color={ui.c.onAccent} style={styles.grow}>
+            <Txt v="title" color={ui.c.onHeader} style={styles.grow}>
               {t('نظام التصميم', 'Système de design')}
             </Txt>
             <IconButton icon="search" label={t('بحث', 'Rechercher')} onHeader />
           </View>
-          <Txt v="display" color={ui.c.onAccent}>
+          <Txt v="display" color={ui.c.onHeader}>
             {t('أهلاً، عمر', 'Bonjour, Omar')}
           </Txt>
-          <Txt v="label" color={ui.c.onAccent}>
+          <Txt v="label" color={ui.c.onHeader}>
             {t('نصٌّ صغيرٌ فوق البرتقاليّ — يُقرأ تحت الشمس', 'Petit texte sur l’orange — lisible au soleil')}
           </Txt>
         </OrangeHeader>

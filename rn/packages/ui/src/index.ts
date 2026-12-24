@@ -7,6 +7,10 @@ export { TrialButton } from './TrialButton';
 // **نظامُ التصميم** — ما تُبنى منه كلُّ شاشة (docs/rn/DESIGN-SYSTEM.md)
 export { Gallery } from './system/Gallery';
 export { Glyph, type GlyphName, LineIcon, type LineName, hasGlyph } from './system/Icon';
+export { LiveMap, type MapCar, type MapStatus } from './system/LiveMap';
+export { CAR_TOP_IMAGES, type CarKey, carImage, carTopImage } from './system/cars';
+export { SERVICE_ART, type ServiceArt } from './system/service-art';
+export { Wordmark } from './system/Wordmark';
 export { type BarTab, FloatBar, OrangeHeader, Sheet, useBarClearance } from './system/chrome';
 export { Field, Toggle } from './system/controls';
 export { Button, type ButtonKind, Card, Chip, IconButton, Press, Row, Txt, usePending } from './system/primitives';

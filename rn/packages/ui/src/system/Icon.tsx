@@ -28,6 +28,17 @@ const LINE = {
   alert: 'M12 4l9 16H3L12 4zM12 10v4M12 17h.01',
   empty: 'M4 8l2-4h12l2 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8zM4 8h5a3 3 0 0 0 6 0h5',
   plus: 'M12 5v14M5 12h14',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16zM10 20a2 2 0 0 0 4 0',
+  pin: 'M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  /** تبديلُ الفئة في الرأس */
+  swap: 'M7 7h11l-3-3M17 17H6l3 3',
+  place: 'M5 10.5l7-6 7 6V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8.5zM10 20v-5h4v5',
+  work: 'M4 8h16v11H4zM9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 13h16',
+  plane: 'M3 13l18-7-5 14-4-6-9-1zM12 14l9-8',
+  history: 'M4 12a8 8 0 1 0 2.4-5.7M4 5v4h4M12 8v4.5l3 1.8',
+  map: 'M9 5l-5 2v12l5-2 6 2 5-2V5l-5 2-6-2zM9 5v12M15 7v12',
+  grid: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
+  locate: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v3M12 18v3M3 12h3M18 12h3',
 } as const;
 
 export type LineName = keyof typeof LINE;

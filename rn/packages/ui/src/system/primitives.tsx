@@ -177,7 +177,7 @@ export function IconButton({ icon, label, onPress, onHeader, testID }: IconButto
       label={label}
       style={[styles.iconButton, { backgroundColor: onHeader ? ui.c.headerChip : ui.c.sunken }]}
     >
-      <LineIcon name={icon} color={onHeader ? ui.c.onAccent : ui.c.text} />
+      <LineIcon name={icon} color={onHeader ? ui.c.onHeader : ui.c.text} />
     </Press>
   );
 }
