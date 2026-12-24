@@ -246,7 +246,7 @@ export function Rides({ active, onOpenRide, onHome, onUnbuilt }: Props) {
               <Txt v="label" color={ui.c.muted} style={styles.strong}>
                 {month.label}
               </Txt>
-              {month.items.map((item, index) => {
+              {month.items.map((item) => {
                 const { ride, has_open_dispute, payment_methods, settlement } = item;
                 const at = whenParts(ride.created_at, today);
                 const chip = statusChip(item);
@@ -263,7 +263,7 @@ export function Rides({ active, onOpenRide, onHome, onUnbuilt }: Props) {
                 return (
                   <Press
                     key={ride.id}
-                    testID={`rides-item-${month.label === months[0]?.label ? index : `${month.label}-${index}`}`}
+                    testID={`rides-item-${rides.indexOf(item)}`}
                     label={`${at.day} ${at.time} · ${chip.text}`}
                     onPress={() => onOpenRide(item)}
                     style={[styles.card, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]}

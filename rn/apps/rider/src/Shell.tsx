@@ -25,6 +25,7 @@ import { MapPick } from './order/MapPick';
 import { Unconfirmed, UnconfirmedStrip, useRiderUnconfirmed } from './pay/Unconfirmed';
 import { PlaceSearch } from './order/PlaceSearch';
 import { PlacesProvider, usePlaces } from './places';
+import { RideDetails } from './rides/RideDetails';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
 import { useAppState } from './state';
@@ -110,6 +111,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     setUnconfirmedOpen(true);
   }, [hasWaiting, inTrip]);
   const closeUnconfirmed = useCallback(() => setUnconfirmedOpen(false), []);
+  /** تفاصيلُ رحلةٍ مفتوحة (من «رحلاتي») */
+  const [detailsId, setDetailsId] = useState<string | null>(null);
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
   const [ridesSeen, setRidesSeen] = useState(false);
   useEffect(() => {
@@ -151,13 +154,20 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // بزرّها)، ومن الرئيسيّة يخرج التطبيقُ كعادته
   const drafting = draft !== null && ride === null;
   const afterRide = after?.rideId ?? null;
+  const detailsOpen = detailsId !== null;
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       // من الدفع أو التقييم: إلى الرئيسيّة (كما في التطبيق الحاليّ — لا رجوعَ إلى رحلةٍ انتهت)
       if (afterRide !== null) {
         closeOutcome(afterRide);
         setAfter(null);
+        setDetailsId(null);
         setTab('home');
+        return true;
+      }
+      // من تفاصيل الرحلة: إلى «رحلاتي»
+      if (detailsOpen) {
+        setDetailsId(null);
         return true;
       }
       // من «رحلةٌ لم يكتمل دفعها»: إلى الرئيسيّة — كـ«لاحقاً»
@@ -176,12 +186,13 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       return false;
     });
     return () => sub.remove();
-  }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen]);
+  }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen, detailsOpen]);
 
   /** من الدفع أو التقييم إلى الرئيسيّة — والخاتمةُ تُطوى فلا تعود نافذتُها */
   const leaveAfter = () => {
     if (after !== null) closeOutcome(after.rideId);
     setAfter(null);
+    setDetailsId(null);
     setTab('home');
   };
 
@@ -290,11 +301,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             active={tab === 'rides' && after === null}
             onHome={() => setTab('home')}
             onUnbuilt={setUnbuilt}
-            onOpenRide={(item) => {
-              // رحلةٌ اكتملت ولم يُحسم دفعُها ⇒ شاشةُ الدفع (بابُ من انتهت رحلتُه وهو خارج التطبيق)؛ وتفاصيلُ الرحلة دفعةٌ قادمة
-              if (item.ride.status === 'completed' && (item.settlement === 'due' || item.settlement === 'awaiting')) setAfter({ rideId: item.ride.id, step: 'pay' });
-              else setUnbuilt(ui.pick('تفاصيل الرحلة', 'Détails de la course'));
-            }}
+            // كلُّ بطاقةٍ تفتح تفاصيلَ رحلتها (كما في التطبيق الحاليّ) — ومنها «إكمال الدفع» لمن انتهت رحلتُه وهو خارج التطبيق
+            onOpenRide={(item) => setDetailsId(item.ride.id)}
           />
         </View>
       ) : null}
@@ -354,6 +362,31 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       {unconfirmedOpen && after === null ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
           <Unconfirmed onHome={closeUnconfirmed} onPay={(rideId) => setAfter({ rideId, step: 'pay' })} onUnbuilt={setUnbuilt} />
+        </View>
+      ) : null}
+
+      {/* **تفاصيلُ الرحلة** — صفحةٌ كاملةٌ فوق الشريط؛ «إكمال الدفع» و«قيّم هذه الرحلة» يفتحان شاشتَيهما فوقها */}
+      {detailsId !== null && after === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          <RideDetails
+            rideId={detailsId}
+            onBack={() => setDetailsId(null)}
+            onPay={(rideId) => setAfter({ rideId, step: 'pay' })}
+            onRate={(rideId) => setAfter({ rideId, step: 'rate' })}
+            onUnbuilt={setUnbuilt}
+            onAgain={(old) => {
+              // «أعد الطلب»: النقطتان وعنوانُ الوجهة وحدَها (المحطّاتُ لا تُنسخ) — والتذكرةُ تسعّر من جديد
+              setDetailsId(null);
+              setTab('home');
+              setDraft({
+                pickup: old.pickup,
+                dropoff: old.dropoff,
+                dropoffName: old.dropoff_address ?? tr('نقطة على الخريطة'),
+                dropoffAddress: old.dropoff_address,
+                category: old.vehicle_category,
+              });
+            }}
+          />
         </View>
       ) : null}
 

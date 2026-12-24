@@ -31,6 +31,7 @@ def main() -> None:
     parser.add_argument("--cancel", action="store_true")
     parser.add_argument("--state", action="store_true")
     parser.add_argument("--pay", action="store_true")
+    parser.add_argument("--waiting", action="store_true")
     args, _ = parser.parse_known_args()
     if not args.api.startswith(LOCAL):
         sys.exit("هذا السكربتُ لخادم التجربة المحلّيّ وحدَه")
@@ -63,6 +64,15 @@ def main() -> None:
                 print("لا رحلةَ قائمة")
             else:
                 print("الرحلة:", ride["status"], "| كابتن:", "نعم" if ride.get("driver") or ride.get("driver_id") else "لا", "| السعر:", ride.get("estimated_fare"), ride.get("currency"))
+            return
+
+        if args.waiting:
+            # **قراءةٌ وحدَها**: ما يراه تطبيقُ الراكب في «رحلةٌ لم يكتمل دفعها» — الحالاتُ والعدّ، بلا اسمٍ ولا رقم
+            waiting = http.get("/payments/me/unconfirmed", headers=headers)
+            body = waiting.json() if waiting.status_code == 200 else {}
+            print("الجواب:", waiting.status_code, "| المفاتيح:", sorted(body.keys()), "| محجوب:", body.get("blocked"))
+            for item in body.get("items", []):
+                print("  —", {key: item.get(key) for key in ("state", "status", "method", "amount", "currency", "can_change_method", "payment_due") if key in item})
             return
 
         if args.pay:
@@ -104,6 +114,9 @@ def main() -> None:
                 "vehicle_category": args.category,
                 "pickup_address": "تجربة — نقطة الانطلاق",
                 "dropoff_address": "تجربة — الوجهة",
+                # كما يرسلها التطبيق: بغيرها لا تدخل الرحلةُ «تدفّقَ الدفعات غير المؤكَّدة» (`rides.payment_method_hint`) فلا تظهر
+                # في «رحلةٌ لم يكتمل دفعها» ولو بقي دفعُها معلَّقاً — ظهر في تجربة 2083
+                "payment_method": "cash",
             },
         )
         if made.status_code not in (200, 201):

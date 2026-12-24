@@ -343,7 +343,7 @@ const STATUS_TONE: Record<PaymentStatus, 'ok' | 'warn' | 'danger' | 'plain'> = {
 };
 
 /** دفعاتُ هذه الرحلة — كلُّ صفٍّ بطريقته ووقته ومبلغه وحاله؛ والخصمُ بإشارته */
-function PaymentsList({ payments }: { payments: Payment[] }) {
+export function PaymentsList({ payments }: { payments: Payment[] }) {
   const ui = useUi();
   return (
     <View style={styles.list} testID="pay-list">
