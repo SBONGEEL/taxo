@@ -46,6 +46,12 @@ def main() -> None:
         eta = http.get("/rides/eta", headers=headers, params={"lat": args.lat, "lng": args.lng})
         print("الدقائق:", eta.status_code, eta.text[:160])
 
+        # عنوانُ الدبّوس في «حدّد على الخريطة»: من بياناتنا — فيُعرف هل الفراغُ من الخادم أم من الشاشة
+        here = http.get("/places/reverse", headers=headers, params={"lat": f"{args.lat:.6f}", "lng": f"{args.lng:.6f}"})
+        print("عنوانُ نقطة التجربة:", here.status_code, "موجود" if here.status_code == 200 and here.json().get("address") else "لا عنوان")
+        amman = http.get("/places/reverse", headers=headers, params={"lat": "31.953900", "lng": "35.910600"})
+        print("عنوانُ نقطةٍ في عمّان:", amman.status_code, amman.text[:120])
+
         for place in http.get("/me/places", headers=headers).json():
             quote = http.post(
                 "/rides/estimate",

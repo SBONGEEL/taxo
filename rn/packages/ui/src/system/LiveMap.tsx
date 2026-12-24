@@ -7,7 +7,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Camera, GeoJSONSource, Images, Layer, Map, type MapProps } from '@maplibre/maplibre-react-native';
-import { type MapColors, mapColors } from '@taxo/core';
+import { type MapColors, canvasMapColors } from '@taxo/core';
 
 import { CAR_TOP_IMAGES, type CarKey } from './cars';
 import { useUi } from './theme';
@@ -69,7 +69,7 @@ function EdgeFade({ color }: { color: string }) {
 
 export function LiveMap({ buildStyle, center, zoom = 14.6, cars, me, still, full, onCenter, onStatus, testID }: LiveMapProps) {
   const ui = useUi();
-  const colors = mapColors(ui.scheme);
+  const colors = canvasMapColors(ui.scheme);
   const [status, setStatus] = useState<MapStatus>('loading');
   const mapStyle = useMemo(() => buildStyle(colors, true) as unknown as MapProps['mapStyle'], [buildStyle, colors]);
 

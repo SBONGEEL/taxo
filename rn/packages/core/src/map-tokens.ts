@@ -50,3 +50,21 @@ export const MAP_COLORS: Record<Scheme, MapColors> = {
 export function mapColors(scheme: Scheme | null | undefined): MapColors {
   return MAP_COLORS[scheme === 'dark' ? 'dark' : 'light'];
 }
+
+/** **نهارُ خريطة النسخة ج** — أرضٌ رماديّةٌ باردة كما في اللوحة المعتمدة، لا الأرضُ الدافئة في التطبيق الحاليّ
+ *  (أمرُ المالك: «لا بيج ولا بني»؛ قِيس على S21 بجانب اللوحة ٢٤/١٢: الأرضُ هناك ‎#e8e3d8‎ وفي اللوحة ‎≈#e7eaef‎).
+ *  **أربعةُ ألوانٍ وحدَها تتبدّل، ومقيسةٌ من صورة اللوحة** — والماءُ والحدائقُ والطرقُ والكتابةُ والمسارُ من رموز التطبيق الحاليّ
+ *  كما هي، والليلُ كلُّه منها (يطابق اللوحةَ أصلاً). الحارسُ (`check-map-tokens`) يقيس `MAP_COLORS` فوق، لا هذه. */
+const CANVAS_DAY: Pick<MapColors, 'land' | 'building' | 'roadMinor' | 'halo'> = {
+  land: '#e7eaef',
+  building: '#dde1e8',
+  roadMinor: '#f5f6f8',
+  halo: '#eff1f4',
+};
+
+// كائنٌ واحدٌ ثابت: الخريطةُ تبني نمطَها حين يتبدّل كائنُ الألوان، فلا يُصنع واحدٌ مع كلِّ رسم
+const CANVAS_COLORS: Record<Scheme, MapColors> = { light: { ...MAP_COLORS.light, ...CANVAS_DAY }, dark: MAP_COLORS.dark };
+
+export function canvasMapColors(scheme: Scheme | null | undefined): MapColors {
+  return CANVAS_COLORS[scheme === 'dark' ? 'dark' : 'light'];
+}
