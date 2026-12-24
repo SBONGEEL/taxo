@@ -199,10 +199,14 @@ export function Wallet({ active, onEarnings, onLedger, onWithdrawals, onRides, o
               <Button testID="wallet-topup" label={tr('شحن')} kind={block === 'below_minimum' ? 'primary' : 'soft'} size="md" onPress={() => onUnbuilt(tr('شحن'))} />
             </View>
           ) : null}
-          <View style={styles.grow}>
-            <Button testID="wallet-debt" label={tr('سداد المستحقات')} kind="soft" size="md" onPress={() => onUnbuilt(tr('سداد المستحقات'))} />
-          </View>
+          {/* ثلاثةُ أزرارٍ في صفٍّ تقصّ «سداد المستحقات» على 360 — فحين يوجد «شحن» ينزل السدادُ إلى صفِّه */}
+          {topUp ? null : (
+            <View style={styles.grow}>
+              <Button testID="wallet-debt" label={tr('سداد المستحقات')} kind="soft" size="md" onPress={() => onUnbuilt(tr('سداد المستحقات'))} />
+            </View>
+          )}
         </View>
+        {topUp ? <Button testID="wallet-debt" label={tr('سداد المستحقات')} kind="soft" size="md" onPress={() => onUnbuilt(tr('سداد المستحقات'))} /> : null}
 
         {/* لمَ لا يُسحب — بسببه وما ينقصه؛ وإلا فالقاعدةُ العامّةُ سطراً هادئاً */}
         {block === 'below_minimum' ? (
@@ -481,7 +485,7 @@ function LedgerDays({ entries, currency }: { entries: WalletTransaction[]; curre
                       <Txt v="caption" color={ui.c.muted}>
                         {`${timeOf(entry.created_at)}${
                           entry.commission_percent !== null && entry.commission_percent !== undefined ? ` · ${digits(entry.commission_percent)}${tr('٪')}` : ''
-                        } · ${tr('الرصيد')} ${formatAmount(entry.balance_after, currency)}`}
+                        } · ${tr('الرصيد')} ${formatAmount(entry.balance_after, currency)}`}
                       </Txt>
                     </View>
                     <Txt v="label" color={out ? ui.c.text : ui.c.success} style={styles.num}>
@@ -522,7 +526,7 @@ export function Ledger({ onBack }: { onBack: () => void }) {
         </View>
         <View style={[styles.sides, { backgroundColor: ui.c.headerInk }]} accessibilityRole="tablist" accessibilityLabel={tr('الحركات')}>
           {sides.map(({ key, label }) => (
-            <Press key={key} testID={`ledger-side-${key}`} role="tab" selected={side === key} label={label} onPress={() => setSide(key)} style={[styles.side, side === key ? { backgroundColor: ui.c.surface } : null]}>
+            <Press key={key} testID={`ledger-side-${key}`} role="tab" selected={side === key} label={label} onPress={() => setSide(key)} outerStyle={styles.grow} style={[styles.side, side === key ? { backgroundColor: ui.c.surface } : null]}>
               <Txt v="label" color={side === key ? ui.c.text : ui.c.onHeader} style={styles.strong}>
                 {label}
               </Txt>
@@ -703,5 +707,6 @@ const styles = StyleSheet.create({
   door: { flexDirection: 'row', alignItems: 'center', gap: space.lg, minHeight: 56, paddingVertical: space.md },
   rowIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   sides: { flexDirection: 'row', borderRadius: radius.pill, padding: 4, marginTop: space.lg },
-  side: { flex: 1, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  // الامتدادُ على الغلاف الخارجيّ (`outerStyle`) لا هنا: `flex: 1` داخل الضاغط يُسقط الارتفاعَ إلى صفر (ظهر الشريطُ خطّاً أسود — 2097)
+  side: { height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 });

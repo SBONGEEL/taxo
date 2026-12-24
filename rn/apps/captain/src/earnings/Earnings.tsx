@@ -96,6 +96,7 @@ export function Earnings({ onBack, active = true }: Props) {
               selected={key === period}
               label={PERIOD_LABEL[key]}
               onPress={() => setPeriod(key)}
+              outerStyle={styles.grow}
               style={[styles.period, key === period ? { backgroundColor: ui.c.surface } : null]}
             >
               <Txt v="label" color={key === period ? ui.c.text : ui.c.onHeader} style={styles.strong}>
@@ -428,7 +429,8 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   head: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.lg },
   periods: { flexDirection: 'row', borderRadius: radius.pill, padding: 4, marginTop: space.lg },
-  period: { flex: 1, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  // الامتدادُ على الغلاف الخارجيّ (`outerStyle`) لا هنا: `flex: 1` داخل الضاغط يُسقط الارتفاعَ إلى صفر (ظهر الشريطُ خطّاً أسود — 2097)
+  period: { height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   content: { padding: space.page, gap: space.lg },
   stack: { gap: space.lg },
   strong: { fontFamily: fonts.bold },
