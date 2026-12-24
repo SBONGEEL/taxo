@@ -34,18 +34,26 @@ export interface BarTab {
   spoken?: string;
 }
 
-export type BarVariant = 'classic' | 'wave' | 'drop' | 'track';
+export type BarVariant = 'classic' | 'wave' | 'drop' | 'track' | 'blend' | 'arch';
 
+// **ردُّ المالك ٢٤/١٢ بعد أن رأى الأربع**: «ادمج بين 1 و 4 واعمل شكل مختلف ايضا من ضم الاختيارات» — فأُضيفت اثنتان وهما أوّلُ القائمة:
+//   · `blend` «الدمج» — القطرة + الحاليّ: قرصُ الرئيسيّة ثابتٌ في تجويفه الأوسط، والقسمُ المختار يأخذ تجويفَ الحاليّ وقرصَه وموجتَه
+//     وأيقونتَه الصاعدة؛ والقرصُ الصغير يخرج من قرص الرئيسيّة ويعود إليه فيلمع «X».
+//   · `arch` «القوس» — شكلٌ مختلف: حافّةُ الشريط **ترتفع قوساً** حول الرئيسيّة بدل أن تنخفض، وقرصٌ داكنُ الأيقونة ينزلق **داخل** الشريط
+//     ممتدّاً كضوءٍ (من «المسار») ثمّ يستقرّ بحلقة (من «الموجة»)، والرئيسيّةُ ثابتة (من «القطرة»).
 export const BAR_VARIANTS: readonly { key: BarVariant; ar: string; fr: string }[] = [
+  { key: 'blend', ar: 'الدمج', fr: 'Fusion' },
+  { key: 'arch', ar: 'القوس', fr: 'Arche' },
   { key: 'drop', ar: 'القطرة', fr: 'Goutte' },
   { key: 'wave', ar: 'الموجة', fr: 'Vague' },
   { key: 'track', ar: 'المسار', fr: 'Trace' },
   { key: 'classic', ar: 'الحاليّ', fr: 'Actuelle' },
 ];
 
-/** المرشَّحة — تُبنى بها الشاشات، ويُبدَّل إن اختار المالكُ غيرَها */
-const RECOMMENDED: BarVariant = 'drop';
-const STORE_KEY = 'taxo.rn.bar';
+/** ما تُبنى به الشاشات — «الدمج» الذي طلبه المالك، ويُبدَّل إن اختار غيرَه */
+const RECOMMENDED: BarVariant = 'blend';
+/** مفتاحٌ جديدٌ مع القائمة الجديدة — فيفتح الهاتفُ على «الدمج» لا على ما تُرك عليه قبلها */
+const STORE_KEY = 'taxo.rn.bar.2';
 
 let chosen: BarVariant | null = null;
 const watchers = new Set<() => void>();
@@ -116,11 +124,24 @@ const REST = 54;
 const DISC = 46;
 const ORB = 52;
 const KNOB = 50;
+/** القرصُ الصغير للقسم المختار في «الدمج» — أصغرُ من قرص الرئيسيّة فلا ينازعه */
+const MINI = 40;
+const MINI_HALF = 31;
+const MINI_DEPTH = 26;
+/** عرضُ ما ينزلق مع تجويف «الدمج»: التجويفُ وتوهّجُه */
+const GLOW_W = 150;
+/** الحبّةُ البرتقاليّة المنزلقة داخل الشريط في «القوس» */
+const PUCK_W = 46;
+const PUCK_H = 30;
+/** القوسُ المرتفع حول الرئيسيّة في «القوس» */
+const HUMP_HALF = 52;
+const HUMP_H = 26;
 const ICON = 26;
 const ICON_TOP = 9;
 const LABEL_TOP = 39;
 /** الأيقونةُ النشطة تصعد إلى مركز القرص */
 const RISE = -18;
+const RISE_MINI = -19;
 const DROP = 14;
 const DASH_W = 22;
 const ANGLES = [0, 60, 120, 180, 240, 300];
@@ -135,6 +156,22 @@ function notched(total: number, c: number, half: number, depth: number): { fill:
   const k = half / 36;
   const top = `H${f(c - half)} C${f(c - 21 * k)} 0 ${f(c - 25 * k)} ${f(depth)} ${f(c)} ${f(depth)} C${f(c + 25 * k)} ${f(depth)} ${f(c + 21 * k)} 0 ${f(c + half)} 0 H${f(total)}`;
   return { fill: `M0 0 ${top} V${BAR_H} H0 Z`, rim: `M0 0.5 ${top.replace(/ 0 H/, ' 0.5 H')}` };
+}
+
+/** تجويفٌ وحدَه بعرض `2×half` — يُرسم **بلون الصفحة فوق السطح** (ما تحت الشريط ذائبٌ في لونها)، فيتراكب تجويفان بلا مسارٍ يُعاد رسمُه */
+function dip(half: number, depth: number, lead = 0): { fill: string; rim: string } {
+  const f = (value: number) => value.toFixed(1);
+  const k = half / 36;
+  const c = lead + half;
+  const curve = `C${f(c - 21 * k)} 0 ${f(c - 25 * k)} ${f(depth)} ${f(c)} ${f(depth)} C${f(c + 25 * k)} ${f(depth)} ${f(c + 21 * k)} 0 ${f(c + half)} 0`;
+  return { fill: `M${f(lead)} -1 V0 ${curve} V-1 Z`, rim: `M${f(lead)} 0 ${curve}` };
+}
+
+/** قوسٌ يرتفع فوق حافّة الشريط — قبّةٌ ناعمةٌ تتّصل بالحافّة بلا زاوية */
+function hump(half: number, height: number): { fill: string; rim: string } {
+  const f = (value: number) => value.toFixed(1);
+  const curve = `C${f(0.36 * half)} ${f(height)} ${f(0.52 * half)} 0.5 ${f(half)} 0.5 C${f(1.48 * half)} 0.5 ${f(1.64 * half)} ${f(height)} ${f(2 * half)} ${f(height)}`;
+  return { fill: `M0 ${f(height)} ${curve} V${f(height + 2)} H0 Z`, rim: `M0 ${f(height)} ${curve}` };
 }
 
 /** موجةُ القرص في الشريط الحاليّ: قمّةٌ لكلِّ زرٍّ يعبره وقاعٌ بينها (`waveFrames`) */
@@ -201,8 +238,12 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
   /** «القطرة» و«المسار» يفترضان الرئيسيّةَ في الوسط (يفرضه الخادم) — وإلا فالموجة */
   const centred = n >= 3 && n % 2 === 1 && home === (n - 1) / 2;
   const wanted = variant ?? stored;
-  const mode: BarVariant = (wanted === 'drop' || wanted === 'track') && !centred ? 'wave' : wanted;
+  const mode: BarVariant = wanted !== 'classic' && wanted !== 'wave' && !centred ? 'wave' : wanted;
+  /** القرصُ يسافر والرئيسيّةُ قسمٌ كغيره — وفي البقيّة قرصُ الرئيسيّة ثابتٌ في الوسط */
   const travelling = mode === 'classic' || mode === 'wave';
+  /** أيقونةُ القسم المختار حبرٌ داكنٌ على قرصٍ برتقاليّ */
+  const onDisc = travelling || mode === 'blend' || mode === 'arch';
+  const seatedOrb = mode === 'drop' || mode === 'blend' || mode === 'arch';
 
   const found = tabs.findIndex((tab) => tab.key === active);
   // **العلامةُ لا تختفي**: صفحةٌ يظهر عليها الشريطُ وليست منه تُبقيها على آخر قسمٍ نشط (والرئيسيّةِ إن لم يكن قبله شيء)
@@ -228,6 +269,8 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
   const settle = useRef(new Animated.Value(1)).current;
   /** نبضةُ القرص: ضغطُ النشط ثانيةً، وعودةُ القطرة إلى الرئيسيّة */
   const pulse = useRef(new Animated.Value(1)).current;
+  /** نبضةُ قرص القسم (لا قرصِ الرئيسيّة) حين يُضغط النشطُ ثانيةً في «الدمج» و«القوس» */
+  const tick = useRef(new Animated.Value(1)).current;
   /** تلاشٍ في المكان حين تكون الحركةُ موقوفة */
   const fade = useRef(new Animated.Value(1)).current;
   const sel = useMemo(() => Array.from({ length: n }, () => new Animated.Value(0)), [n]);
@@ -316,6 +359,30 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
       ];
       if (at === home) steps.push(spark(d * 0.8), beat(d * 0.8));
       else if (from === home) steps.push(beat(0));
+    } else if (mode === 'blend') {
+      // روحُ الحاليّ (المدّةُ تطول بالمسافة، النابضُ، الأيقونةُ المتأخّرة، «X») — والتجويفُ يسبق قرصَه بلا ارتداد فيجده مهيّأً
+      const d = 420 + 100 * crossed;
+      steps = [
+        Animated.timing(nx, { toValue: target, duration: d * 0.8, easing: bezier(0.3, 0, 0.15, 1), ...native }),
+        Animated.timing(x, { toValue: target, duration: d, easing: SPRINGY, ...native }),
+        Animated.timing(hop, { toValue: 1, duration: d, easing: bezier(0.45, 0, 0.35, 1), ...native }),
+        ...others(220),
+        Animated.sequence([Animated.delay(d * 0.55), Animated.timing(on, { toValue: 1, duration: 400, easing: SPRINGY, ...native })]),
+        spark(d * 0.78),
+      ];
+      if (at === home) steps.push(beat(d * 0.72));
+      else if (from === home) steps.push(beat(0));
+    } else if (mode === 'arch') {
+      const d = 260 + 50 * crossed;
+      steps = [
+        Animated.timing(x, { toValue: target, duration: d, easing: bezier(0.3, 0, 0.1, 1), ...native }),
+        Animated.timing(hop, { toValue: 1, duration: d, easing: Easing.linear, ...native }),
+        ...others(150),
+        Animated.sequence([Animated.delay(d * 0.5), Animated.timing(on, { toValue: 1, duration: 200, easing: bezier(0.2, 0.8, 0.2, 1), ...native })]),
+        spark(d * 0.8),
+      ];
+      if (at === home) steps.push(beat(d * 0.7));
+      else if (from === home) steps.push(beat(0));
     } else {
       const d = 240 + 45 * crossed;
       steps = [
@@ -340,13 +407,15 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
       Animated.timing(mine, {
         toValue: 1,
         duration: 620,
-        delay: i === at ? 0 : mode === 'classic' ? 250 : 160,
+        delay: i === at ? 0 : mode === 'classic' || mode === 'blend' ? 250 : 160,
         easing: bezier(0.3, 0.7, 0.3, 1),
         useNativeDriver: true,
       }).start();
       if (i === at) {
-        pulse.setValue(0);
-        Animated.timing(pulse, { toValue: 1, duration: 360, easing: SPRINGY, useNativeDriver: true }).start();
+        // قرصُ القسم ينبض هو لا قرصُ الرئيسيّة — حيث للقسم قرصُه
+        const beaten = (mode === 'blend' || mode === 'arch') && i !== home ? tick : pulse;
+        beaten.setValue(0);
+        Animated.timing(beaten, { toValue: 1, duration: 360, easing: SPRINGY, useNativeDriver: true }).start();
       }
     }
     onSelect(tab.key);
@@ -377,6 +446,14 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
 
   const pulseX = pulse.interpolate({ inputRange: [0, 0.3, 0.62, 1], outputRange: [1, 1.12, 0.96, 1] });
   const pulseY = pulse.interpolate({ inputRange: [0, 0.3, 0.62, 1], outputRange: [1, 0.86, 1.05, 1] });
+  const tickX = tick.interpolate({ inputRange: [0, 0.3, 0.62, 1], outputRange: [1, 1.12, 0.96, 1] });
+  const tickY = tick.interpolate({ inputRange: [0, 0.3, 0.62, 1], outputRange: [1, 0.86, 1.05, 1] });
+  /** قرصُ القسم يذوب في قرص الرئيسيّة حين تُختار، ويخرج منه حين تُترك */
+  const homeOn = (sel[Math.max(0, home)] ?? fade) as Animated.Value;
+  const awayOpacity = homeOn.interpolate({ inputRange: [0, 0.55, 1], outputRange: [1, 1, 0], extrapolate: 'clamp' });
+  const awayScale = homeOn.interpolate({ inputRange: [0, 1], outputRange: [1, 0.55], extrapolate: 'clamp' });
+  /** الرحلةُ تنتهي عند الرئيسيّة ⇒ اللمعةُ والحلقةُ عند قرصها، وإلا فعند قرص القسم */
+  const homeBound = flight.to === home;
   const sparkOpacity = settle.interpolate({ inputRange: [0, 0.22, 1], outputRange: [0, 0.55, 0] });
   const sparkScale = settle.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1.2] });
   const sparkTurn = settle.interpolate({ inputRange: [0, 1], outputRange: ['-12deg', '0deg'] });
@@ -400,23 +477,53 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
   const ready = w > 0;
   const sliding = useMemo(() => notched(3 * w, 1.5 * w, 36, 30), [w]);
   const seated = useMemo(() => notched(w, w / 2, 40, 33), [w]);
+  const seatDip = useMemo(() => dip(40, 33), []);
+  const miniDip = useMemo(() => dip(MINI_HALF, MINI_DEPTH, GLOW_W / 2 - MINI_HALF), []);
+  const arch = useMemo(() => hump(HUMP_HALF, HUMP_H), []);
+  const bottomPad = Math.max(insets.bottom, space.lg);
+
+  /** قرصُ الرئيسيّة الثابت في «الدمج» و«القوس» */
+  const homeOrb = (size: number, top: number) => (
+    <View pointerEvents="none" style={[styles.orb, { top, left: w / 2 - size / 2, width: size, height: size }]}>
+      {homeBound ? spark(size + 28) : null}
+      {homeBound ? ring(size) : null}
+      <Animated.View
+        style={[
+          styles.centre,
+          { width: size + 10, height: size + 10, borderRadius: (size + 10) / 2, borderWidth: 2, borderColor: ui.c.accent },
+          { opacity: homeOn.interpolate({ inputRange: [0, 1], outputRange: [0, 0.34], extrapolate: 'clamp' }) },
+        ]}
+      />
+      <Animated.View
+        style={[
+          styles.middle,
+          { width: size, height: size, borderRadius: size / 2, backgroundColor: ui.c.accent, boxShadow: discShadow },
+          { transform: [{ scaleX: pulseX }, { scaleY: pulseY }] },
+        ]}
+      >
+        {homeTab ? <LineIcon name={homeTab.icon} size={ICON} color={ui.c.onAccent} filled /> : null}
+      </Animated.View>
+    </View>
+  );
 
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, space.lg), paddingTop: lab ? 44 : 0 }]}
+      style={[styles.wrap, { paddingBottom: bottomPad, paddingTop: lab ? 44 : 0 }]}
     >
-      {/* ما تحت الشريط يذوب في لون الصفحة (`.tbf`) — فلا يُقرأ نصٌّ من خلفه */}
-      <Svg pointerEvents="none" style={styles.fadeOut} preserveAspectRatio="none" viewBox="0 0 10 10">
+      {/* ما تحت الشريط يذوب في لون الصفحة (`.tbf`) — فلا يُقرأ نصٌّ من خلفه. **ومن حافّة الشريط إلى أسفل الشاشة لونُ الصفحة تامّاً**:
+          فالتجويفُ يكشف لونَها لا ما يمرّ خلفه، وتجويفان متجاوران (الدمج) يُرسمان بلونها فوق السطح بلا مسارٍ يُعاد رسمُه */}
+      <Svg pointerEvents="none" style={[styles.fadeOut, { bottom: bottomPad + BAR_H - 1 }]} preserveAspectRatio="none" viewBox="0 0 10 10">
         <Defs>
           <LinearGradient id="taxo-bar-fade" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={ui.c.bg} stopOpacity={0} />
-            <Stop offset="0.48" stopColor={ui.c.bg} stopOpacity={1} />
+            <Stop offset="0.6" stopColor={ui.c.bg} stopOpacity={0.78} />
             <Stop offset="1" stopColor={ui.c.bg} stopOpacity={1} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="10" height="10" fill="url(#taxo-bar-fade)" />
       </Svg>
+      <View pointerEvents="none" style={[styles.backdrop, { height: bottomPad + BAR_H, backgroundColor: ui.c.bg }]} />
 
       {lab ? <LabSwitch current={wanted} /> : null}
 
@@ -451,6 +558,38 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
                   <Path d={seated.rim} fill="none" stroke={edge} strokeWidth={1} />
                 </Svg>
               </View>
+            ) : mode === 'blend' ? (
+              // تجويفان: مقعدُ الرئيسيّة الثابت، وتجويفُ القسم المنزلق (ويختفي داخل المقعد حين تُختار الرئيسيّة)
+              <View pointerEvents="none" style={[styles.capsule, { backgroundColor: surface, boxShadow: barShadow }]}>
+                <View style={[styles.rim, { backgroundColor: edge }]} />
+                <Animated.View style={[styles.glide, { transform: [{ translateX: nx }] }]}>
+                  <Svg width={GLOW_W} height={BAR_H}>
+                    <Defs>
+                      <RadialGradient id="taxo-bar-glow-b" cx={GLOW_W / 2} cy={30} rx={GLOW_W / 2} ry={32} gradientUnits="userSpaceOnUse">
+                        <Stop offset="0" stopColor={ui.c.accent} stopOpacity={dark ? 0.2 : 0.16} />
+                        <Stop offset="1" stopColor={ui.c.accent} stopOpacity={0} />
+                      </RadialGradient>
+                    </Defs>
+                    <Rect x={0} y={0} width={GLOW_W} height={BAR_H} fill="url(#taxo-bar-glow-b)" />
+                    <Path d={miniDip.fill} fill={ui.c.bg} />
+                    <Path d={miniDip.rim} fill="none" stroke={edge} strokeWidth={1} />
+                  </Svg>
+                </Animated.View>
+                <Svg style={[styles.seat, { left: w / 2 - 40 }]} width={80} height={36}>
+                  <Path d={seatDip.fill} fill={ui.c.bg} />
+                  <Path d={seatDip.rim} fill="none" stroke={edge} strokeWidth={1} />
+                </Svg>
+              </View>
+            ) : mode === 'arch' ? (
+              <>
+                <View pointerEvents="none" style={[styles.capsule, styles.archBody, { backgroundColor: surface, boxShadow: barShadow }]}>
+                  <View style={[styles.rim, { backgroundColor: edge }]} />
+                </View>
+                <Svg pointerEvents="none" style={[styles.hump, { left: w / 2 - HUMP_HALF }]} width={2 * HUMP_HALF} height={HUMP_H + 2}>
+                  <Path d={arch.fill} fill={surface} />
+                  <Path d={arch.rim} fill="none" stroke={edge} strokeWidth={1} />
+                </Svg>
+              </>
             ) : (
               <View pointerEvents="none" style={[styles.capsule, styles.slab, { backgroundColor: surface, borderColor: edge, boxShadow: barShadow }]} />
             )}
@@ -542,6 +681,55 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
               </>
             ) : null}
 
+            {mode === 'blend' ? (
+              <>
+                {/* قرصُ القسم — قرصُ الحاليّ وموجتُه و«X»ـه، أصغرَ من قرص الرئيسيّة؛ يخرج من تحته ويعود إليه */}
+                <Animated.View pointerEvents="none" style={[styles.mini, { opacity: Animated.multiply(fade, awayOpacity), transform: [{ translateX: x }] }]}>
+                  <Animated.View
+                    style={[
+                      styles.fill,
+                      styles.middle,
+                      {
+                        transform: [
+                          { translateY: hop.interpolate({ inputRange: waves.at, outputRange: waves.y }) },
+                          { scaleX: hop.interpolate({ inputRange: waves.at, outputRange: waves.sx }) },
+                          { scaleY: hop.interpolate({ inputRange: waves.at, outputRange: waves.sy }) },
+                        ],
+                      },
+                    ]}
+                  >
+                    {homeBound ? null : spark(66)}
+                    <Animated.View style={{ transform: [{ scale: awayScale }] }}>
+                      <Animated.View
+                        style={[styles.miniCore, { backgroundColor: ui.c.accent, boxShadow: discShadow, transform: [{ scaleX: tickX }, { scaleY: tickY }] }]}
+                      />
+                    </Animated.View>
+                  </Animated.View>
+                </Animated.View>
+                {homeOrb(ORB, LIFT - 25)}
+              </>
+            ) : null}
+
+            {mode === 'arch' ? (
+              <>
+                {/* الحبّةُ تنزلق داخل الشريط ممتدّةً كضوء، ثمّ تستقرّ بحلقة — وتذوب تحت قرص الرئيسيّة حين تُختار */}
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.puck,
+                    {
+                      opacity: Animated.multiply(fade, awayOpacity),
+                      transform: [{ translateX: x }, { scaleX: hop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.3 + 0.22 * flight.crossed, 1] }) }],
+                    },
+                  ]}
+                >
+                  {homeBound ? null : ring(PUCK_H + 4)}
+                  <Animated.View style={[styles.puckCore, { backgroundColor: ui.c.accent, transform: [{ scaleX: tickX }, { scaleY: tickY }] }]} />
+                </Animated.View>
+                {homeOrb(KNOB, LIFT - 21)}
+              </>
+            ) : null}
+
             {mode === 'track' ? (
               <>
                 <Animated.View
@@ -574,10 +762,14 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
               const mine = sel[i] as Animated.Value;
               const jolt = kick[i] as Animated.Value;
               const fixedHome = !travelling && tab.home === true;
-              const raised = travelling ? on : fixedHome;
+              const lifts = travelling || mode === 'blend';
+              const raised = fixedHome || (on && lifts);
               const swing = tab.icon === 'bell' || tab.icon === 'offers';
-              // في «الحاليّ» و«الموجة» الأيقونةُ النشطة حبرٌ داكنٌ على القرص؛ وفي الأخريَين برتقاليُّ النصّ فوق هالتها
-              const lit = travelling ? ui.c.onAccent : ui.c.accentText;
+              const rise = travelling ? RISE : mode === 'blend' ? RISE_MINI : 0;
+              // على القرص الصغير والحبّة تصغر الأيقونةُ قليلاً فلا تملؤهما
+              const fit = mode === 'blend' || mode === 'arch' ? mine.interpolate({ inputRange: [0, 1], outputRange: [1, 0.86] }) : 1;
+              // حيث للقسم قرصٌ برتقاليّ فأيقونتُه النشطة حبرٌ داكنٌ عليه؛ وفي «القطرة» و«المسار» برتقاليُّ النصّ
+              const lit = onDisc ? ui.c.onAccent : ui.c.accentText;
               // **لونُ «الرئيسيّة» واحد**: برتقاليّةٌ حتى وهي غيرُ نشطة في «الموجة» — و«الحاليّ» كما هو اليوم
               const idle = tab.home && mode === 'wave' ? ui.c.accentText : ui.c.muted;
               return (
@@ -600,7 +792,8 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
                           styles.icon,
                           {
                             transform: [
-                              { translateY: travelling ? mine.interpolate({ inputRange: [0, 1], outputRange: [0, RISE] }) : 0 },
+                              { translateY: rise !== 0 ? mine.interpolate({ inputRange: [0, 1], outputRange: [0, rise] }) : 0 },
+                              { scale: fit },
                               { scale: jolt.interpolate({ inputRange: [0, 0.35, 0.7, 1], outputRange: [1, 1.2, 0.95, 1] }) },
                               {
                                 rotate: swing
@@ -611,7 +804,7 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
                           },
                         ]}
                       >
-                        {travelling && on ? (
+                        {lifts && on ? (
                           <View pointerEvents="none" style={styles.burst}>
                             {ANGLES.map((angle) => (
                               <Animated.View
@@ -639,7 +832,14 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
                           <LineIcon name={tab.icon} size={ICON} color={lit} filled={tab.home === true} />
                         </Animated.View>
                         {tab.badge ? (
-                          <View style={[styles.badge, rtl ? styles.badgeRtl : styles.badgeLtr, { backgroundColor: ui.c.text, borderColor: surface }]}>
+                          // العرضُ من طول النصّ — وإلا حُصر بعرض الأيقونة فصار «99+» «9…» (مقيسٌ على S21، 2068)
+                          <View
+                            style={[
+                              styles.badge,
+                              rtl ? styles.badgeRtl : styles.badgeLtr,
+                              { minWidth: Math.max(19, 9 + 6.5 * tab.badge.length), backgroundColor: ui.c.text, borderColor: surface },
+                            ]}
+                          >
                             <Txt v="tab" color={surface} numberOfLines={1} style={styles.badgeText}>
                               {tab.badge}
                             </Txt>
@@ -722,7 +922,25 @@ export function useBarClearance(): number {
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: SIDE },
-  fadeOut: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 124 },
+  fadeOut: { position: 'absolute', left: 0, right: 0, height: 72 },
+  backdrop: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  rim: { position: 'absolute', left: 0, right: 0, top: 0, height: 1 },
+  glide: { position: 'absolute', left: -GLOW_W / 2, top: 0, width: GLOW_W, height: BAR_H },
+  seat: { position: 'absolute', top: 0 },
+  mini: { position: 'absolute', left: -MINI / 2, top: LIFT - 17, width: MINI, height: MINI, alignItems: 'center', justifyContent: 'center' },
+  miniCore: { width: MINI, height: MINI, borderRadius: MINI / 2 },
+  archBody: { borderRadius: 26 },
+  hump: { position: 'absolute', top: LIFT - HUMP_H },
+  puck: {
+    position: 'absolute',
+    left: -PUCK_W / 2,
+    top: LIFT + ICON_TOP + ICON / 2 - PUCK_H / 2,
+    width: PUCK_W,
+    height: PUCK_H,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  puckCore: { width: PUCK_W, height: PUCK_H, borderRadius: PUCK_H / 2 },
   // **اتّجاهٌ ثابتٌ داخل الشريط**: المواضعُ تُحسب بالأرقام (ومعكوسةً في العربيّة) فلا يقلبها اتّجاهُ الصفحة مرّةً ثانية
   stage: { alignSelf: 'center', width: '100%', maxWidth: 560, height: LIFT + BAR_H, direction: 'ltr' },
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },

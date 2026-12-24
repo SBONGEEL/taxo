@@ -41,6 +41,7 @@ import { buildOpenStyle } from '@/lib/open-map-style';
 import { nearestAirport } from '@/lib/widget-core';
 import { carKey } from '@/taxo2/cars';
 
+import { useAppearance } from '../appearance';
 import { usePlaces } from '../places';
 import { useAppState } from '../state';
 import { AdDeck } from './AdDeck';
@@ -80,6 +81,7 @@ interface Props {
 export function RiderHome({ active, onOpen }: Props) {
   const ui = useUi();
   const app = useAppState();
+  const appearance = useAppearance();
   const clearance = useBarClearance();
   // السيّارةُ بمقاسٍ محسوبٍ من عرض الشاشة (54% من عرض المحتوى، بنسبة صورتها 1.6) — لا بنسبةٍ تُترك للتخطيط
   const contentWidth = useWindowDimensions().width - space.page * 2;
@@ -222,6 +224,15 @@ export function RiderHome({ active, onOpen }: Props) {
             </View>
           ) : null}
           <View style={styles.grow} />
+          {/* تبديلُ المظهر — في اللوحة وفي التطبيق الحاليّ؛ يُحفظ بمفتاحه نفسِه */}
+          <Press
+            testID="home-theme"
+            onPress={() => appearance.setChoice(ui.scheme === 'dark' ? 'light' : 'dark')}
+            label={ui.scheme === 'dark' ? ui.pick('المظهر الفاتح', 'Thème clair') : ui.pick('المظهر الداكن', 'Thème sombre')}
+            style={[styles.headButton, { backgroundColor: ui.c.headerChip }]}
+          >
+            <LineIcon name={ui.scheme === 'dark' ? 'sun' : 'moon'} size={19} color={ui.c.onHeader} />
+          </Press>
           <Press
             testID="home-bell"
             onPress={() => onOpen({ kind: 'notifications' })}
@@ -314,7 +325,7 @@ export function RiderHome({ active, onOpen }: Props) {
           {ui.pick('إلى أين؟', 'Où allez-vous ?')}
         </Txt>
         <View style={[styles.go, { backgroundColor: '#F05A28' }]}>
-          <LineIcon name="forward" size={22} color="#14161A" />
+          <LineIcon name="arrow" size={22} color="#14161A" />
         </View>
       </Press>
 
@@ -386,6 +397,10 @@ export function RiderHome({ active, onOpen }: Props) {
                   </Txt>
                 </Press>
               ))}
+              {/* ثلاثُ خاناتٍ دائماً كاللوحة — فالحبّةُ الواحدة لا تتمدّد بطاقةً بطول الخريطة */}
+              {Array.from({ length: 3 - chips.length }, (_, i) => (
+                <View key={`gap-${i}`} style={styles.usualOuter} />
+              ))}
             </View>
           ) : null}
         </View>
@@ -411,9 +426,12 @@ export function RiderHome({ active, onOpen }: Props) {
                 outerStyle={styles.serviceOuter}
                 style={styles.service}
               >
-                <View style={[styles.serviceArt, { backgroundColor: ui.c.surface, borderColor: ui.scheme === 'dark' ? ui.c.line : 'transparent', elevation: elevation.card }]}>
-                  <LineIcon name="grid" size={26} color={ui.c.accentText} />
-                  <View style={[styles.count, { backgroundColor: ui.c.accent }]}>
+                {/* مربّعاتُ اللوحة الأربعة (الأوّلُ برتقاليّ) على حبرٍ داكن — `.svi.all` */}
+                <View style={[styles.serviceArt, styles.allArt, { backgroundColor: ui.scheme === 'dark' ? ui.c.sunken : '#14161A', borderColor: ui.scheme === 'dark' ? ui.c.line : 'transparent', elevation: elevation.card }]}>
+                  {[0, 1, 2, 3].map((cell) => (
+                    <View key={cell} style={[styles.allCell, { backgroundColor: cell === 0 ? '#F05A28' : 'rgba(255,255,255,0.92)' }]} />
+                  ))}
+                  <View style={[styles.count, { backgroundColor: ui.c.accent, borderColor: ui.c.bg }]}>
                     <Txt color={ui.c.onAccent} style={styles.countText}>
                       {services.length}
                     </Txt>
@@ -484,26 +502,30 @@ const styles = StyleSheet.create({
   headButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   unread: { position: 'absolute', top: 9, end: 10, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
   initial: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
-  hero: { height: 132, marginTop: space.md, justifyContent: 'center' },
-  heroText: { position: 'absolute', start: 2, top: 4, maxWidth: '52%', alignItems: 'flex-start', gap: 5, zIndex: 2 },
-  heroName: { fontFamily: fonts.bold, fontSize: 23, lineHeight: 32 },
+  // مقاساتُ اللوحة: الصفُّ العلويّ ٤٤ ثمّ البطلُ ١٣٢، وحافّةُ الرأس تمرّ بمنتصف شريط «إلى أين؟»
+  hero: { height: 132, justifyContent: 'center' },
+  heroText: { position: 'absolute', start: 2, top: 10, maxWidth: '52%', alignItems: 'flex-start', gap: 5, zIndex: 2 },
+  // سطرٌ أعلى من حاجته ثمّ يُستردّ بالهامش — سطرٌ بقدر الخطّ يقصّ نقطتَي الياء (مقيسٌ على S21: «اقتصادي» بلا نقطتَيها)
+  heroName: { fontFamily: fonts.bold, fontSize: 23, lineHeight: 40, marginVertical: -4 },
   eta: { height: 26, paddingHorizontal: 11, borderRadius: 13, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   etaDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF7A45' },
   etaText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17 },
   switch: { height: 32, paddingStart: 9, paddingEnd: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  heroCar: { position: 'absolute', end: -6, bottom: 4 },
+  heroCar: { position: 'absolute', end: -6, bottom: 12 },
   flip: { transform: [{ scaleX: -1 }] },
-  underlap: { height: 14 },
+  underlap: { height: 0 },
   whereOuter: { marginTop: -30, marginHorizontal: space.page, zIndex: 5 },
   where: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 20, paddingEnd: 6, borderWidth: StyleSheet.hairlineWidth },
   whereText: { flex: 1, fontFamily: fonts.bold, fontSize: 20, lineHeight: 28 },
   go: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   // القائمةُ تبدأ تحت شريط «إلى أين؟» — فلا يمرّ المحتوى خلفه عند التمرير
   scroll: { flex: 1 },
-  content: { paddingHorizontal: space.page, paddingTop: space.xl, gap: space.xl },
+  // **الشاشةُ تملأ طولَها كاللوحة**: المحتوى بطول النافذة على الأقلّ، والخريطةُ تأخذ ما يفضل (`duo`) — فلا فراغَ ولا تمريرَ حيث يتّسع
+  content: { flexGrow: 1, paddingHorizontal: space.page, paddingTop: 10, gap: space.xl },
   notice: { borderRadius: radius.field, padding: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md },
   noticeText: { flex: 1 },
-  duo: { height: 196, flexDirection: 'row', gap: 10 },
+  // `.duo{flex:1 0 138px;max-height:236px}` — تتمدّد بما يفضل من طول الشاشة بين ١٣٨ و٢٣٦
+  duo: { flexGrow: 1, flexShrink: 0, flexBasis: 138, maxHeight: 236, flexDirection: 'row', gap: 10 },
   mapCard: { flex: 1, borderRadius: radius.card, overflow: 'hidden' },
   mapChip: { position: 'absolute', bottom: 10, start: 10, height: 30, paddingHorizontal: 11, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '92%' },
   live: { width: 8, height: 8, borderRadius: 4 },
@@ -516,10 +538,14 @@ const styles = StyleSheet.create({
   services: { flexDirection: 'row', gap: space.md },
   serviceOuter: { flex: 1 },
   service: { alignItems: 'center', gap: space.sm },
-  serviceArt: { width: '100%', aspectRatio: 1, maxWidth: 84, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
-  serviceImage: { width: '70%', height: '70%' },
+  // `.svi{58×58;radius:21}` وصورتُه ٤٦
+  serviceArt: { width: 58, height: 58, borderRadius: 21, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
+  serviceImage: { width: 46, height: 46 },
+  allArt: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', gap: 5, paddingHorizontal: 13 },
+  allCell: { width: 13, height: 13, borderRadius: 4.5 },
   serviceName: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17, textAlign: 'center' },
-  count: { position: 'absolute', top: -5, end: -5, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
+  // العددُ بطوقٍ من لون الصفحة (`box-shadow:0 0 0 3px var(--bg)`)
+  count: { position: 'absolute', top: -9, end: -9, minWidth: 28, height: 28, borderRadius: 14, borderWidth: 3, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   countText: { fontFamily: fonts.num, fontSize: 11, lineHeight: 15 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.xxl, paddingBottom: space.md },
   gridCell: { width: '25%', paddingHorizontal: space.xs },

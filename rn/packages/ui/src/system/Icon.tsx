@@ -41,6 +41,11 @@ const LINE = {
   locate: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v3M12 18v3M3 12h3M18 12h3',
   /** يشير إلى «الرجوع» في اتّجاه القراءة — يُقلب في العربيّة كأخيه */
   back: 'M15 5l-7 7 7 7',
+  /** سهمٌ بذيلٍ إلى «التالي» — زرُّ «إلى أين؟» في اللوحة (يُقلب في العربيّة) */
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+  /** تبديلُ المظهر في الرأس: الشمسُ في الداكن (إلى الفاتح) والهلالُ في الفاتح */
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8',
+  moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
   // ما يضعه المشرفُ في الشريط السفليّ من لوحة الإدارة غيرَ الخمسة الافتراضيّة (`lib/nav-bar.ts`)
   group: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8',
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17h.01',
@@ -63,7 +68,7 @@ interface LineProps {
 export function LineIcon({ name, size = 22, color, filled }: LineProps) {
   const ui = useUi();
   const stroke = color ?? ui.c.text;
-  const flip = (name === 'forward' || name === 'back') && ui.direction === 'rtl';
+  const flip = (name === 'forward' || name === 'back' || name === 'arrow') && ui.direction === 'rtl';
   return (
     <Svg
       width={size}
