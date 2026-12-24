@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, space } from '@taxo/core';
-import { type BarTab, Button, Chip, FloatBar, LineIcon, type LineName, OrangeHeader, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { type BarTab, Button, FloatBar, LineIcon, type LineName, OrangeHeader, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
 import { dismissNotice, useNotices } from '@/components/PushNotices';
@@ -18,7 +18,7 @@ import { tr } from '@/lib/i18n';
 import { barOf } from '@/lib/nav-bar';
 import { useRide } from '@/lib/ride';
 
-import { type ThemeChoice, useAppearance } from './appearance';
+import { Account } from './account/Account';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
 import { Earnings } from './earnings/Earnings';
 import { Notifications } from './notifications/Notifications';
@@ -136,6 +136,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
 
   // **المحفظة** (تبويبُ «الأرباح»): «تفاصيل الأرباح» و«الحركات» صفحتان فوقها برجوعٍ إليها
   const [walletPage, setWalletPage] = useState<'earnings' | 'ledger' | 'withdrawals' | 'debt' | null>(null);
+  const [accountDebt, setAccountDebt] = useState(false);
 
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
   useEffect(() => {
@@ -169,12 +170,17 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         setWalletPage(null);
         return true;
       }
+      // من «المستحقّات»: إلى «حسابي»
+      if (tab === 'account' && accountDebt) {
+        setAccountDebt(false);
+        return true;
+      }
       if (tab === 'home') return false;
       setTab('home');
       return true;
     });
     return () => sub.remove();
-  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, walletPage, leaveSupport]);
+  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, walletPage, accountDebt, leaveSupport]);
 
   const open = (target: HomeTarget) => {
     switch (target.kind) {
@@ -259,12 +265,19 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           />
         </View>
       ) : null}
-      {tab !== 'home' && tab !== 'rides' && tab !== 'earnings' ? (
-        <Unbuilt
-          title={tabs.find((entry) => entry.key === tab)?.label ?? ''}
-          onHome={() => setTab('home')}
-          account={tab === 'account' ? { name: app.user?.name ?? '', onMeasure, onSignOut: app.signOut, onSupport: () => setSupport({ view: 'list' }) } : undefined}
-        />
+      {tab === 'account' && settling === null ? (
+        <View style={styles.fill}>
+          <Account onUnbuilt={setUnbuilt} onSupport={() => setSupport({ view: 'list' })} onDebt={() => setAccountDebt(true)} onMeasure={onMeasure} onSignOut={app.signOut} />
+        </View>
+      ) : null}
+      {tab !== 'home' && tab !== 'rides' && tab !== 'earnings' && tab !== 'account' ? (
+        <Unbuilt title={tabs.find((entry) => entry.key === tab)?.label ?? ''} onHome={() => setTab('home')} />
+      ) : null}
+      {/* «المستحقّات» من «حسابي» — فوق الشريط، والرجوعُ يعيد إلى «حسابي» */}
+      {tab === 'account' && accountDebt && settling === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          <Debt onBack={() => setAccountDebt(false)} onUnbuilt={setUnbuilt} />
+        </View>
       ) : null}
 
       {/* `calm`: حركةُ الشريط أهدأ والكابتنُ متّصل (يقود) — و`lab`: زرُّ تبديل صيغ الشريط في «حسابي» وحدَه حتى يختار المالك */}
@@ -405,15 +418,11 @@ function Notices() {
 interface UnbuiltProps {
   title: string;
   onHome: () => void;
-  account?: { name: string; onMeasure: () => void; onSignOut: () => Promise<void>; onSupport: () => void };
 }
 
-const MODES: readonly ThemeChoice[] = ['dark', 'light', 'auto'];
-
 /** تبويبٌ لم تصله الدفعاتُ بعد — عنوانُه في الرأس، ونصٌّ صريح، ومخرجٌ إلى الرئيسيّة */
-function Unbuilt({ title, onHome, account }: UnbuiltProps) {
+function Unbuilt({ title, onHome }: UnbuiltProps) {
   const ui = useUi();
-  const appearance = useAppearance();
   const clearance = useBarClearance();
   return (
     <View style={[styles.fill, { backgroundColor: ui.c.bg }]} testID="unbuilt-tab">
@@ -421,11 +430,6 @@ function Unbuilt({ title, onHome, account }: UnbuiltProps) {
         <Txt v="display" color={ui.c.onHeader} numberOfLines={1}>
           {title}
         </Txt>
-        {account ? (
-          <Txt v="label" color={ui.c.onHeader} numberOfLines={1}>
-            {account.name}
-          </Txt>
-        ) : null}
       </OrangeHeader>
       <View style={[styles.unbuiltBody, { paddingBottom: clearance }]}>
         <StateView
@@ -435,25 +439,6 @@ function Unbuilt({ title, onHome, account }: UnbuiltProps) {
           body={ui.pick('تصل هذه الشاشة في دفعةٍ قادمة.', 'Cet écran arrive dans un prochain lot.')}
           action={{ label: ui.pick('الرئيسيّة', 'Accueil'), onPress: onHome }}
         />
-        {account ? (
-          <View style={styles.accountActions}>
-            {/* **المظهر** — إعدادٌ حقيقيٌّ من التطبيق الحاليّ (داكن · فاتح · تلقائيّ بالساعة)، ويُحفظ بمفتاحه نفسِه */}
-            <View style={styles.modes}>
-              {MODES.map((mode) => (
-                <Chip
-                  key={mode}
-                  testID={`appearance-${mode}`}
-                  label={mode === 'dark' ? ui.pick('داكن', 'Sombre') : mode === 'light' ? ui.pick('فاتح', 'Clair') : ui.pick('تلقائيّ', 'Auto')}
-                  selected={appearance.choice === mode}
-                  onPress={() => appearance.setChoice(mode)}
-                />
-              ))}
-            </View>
-            <Button testID="account-support" label={tr('طلباتي ومحادثات الدعم')} kind="soft" size="md" onPress={account.onSupport} />
-            <Button testID="account-measure" label={ui.pick('شاشة القياس والتجارب', 'Écran de mesure')} kind="soft" size="md" onPress={account.onMeasure} />
-            <Button testID="account-signout" label={ui.pick('تسجيل الخروج', 'Se déconnecter')} kind="ghost" size="md" onPress={account.onSignOut} />
-          </View>
-        ) : null}
       </View>
     </View>
   );
@@ -466,8 +451,6 @@ const styles = StyleSheet.create({
   over: { zIndex: 50, elevation: 50 },
   sheetBody: { gap: space.xxl, paddingBottom: space.md },
   unbuiltBody: { flex: 1, justifyContent: 'center', paddingHorizontal: space.xxl, gap: space.xxl },
-  accountActions: { gap: space.lg },
-  modes: { flexDirection: 'row', justifyContent: 'center', gap: space.md },
   notices: { position: 'absolute', left: space.page, right: space.page, gap: space.md, zIndex: 20 },
   notice: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.lg, paddingStart: space.xl, paddingEnd: space.md },
   noticeText: { flex: 1, minWidth: 0 },
