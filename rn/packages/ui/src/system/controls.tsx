@@ -48,6 +48,8 @@ export function Field({ label, error, hint, onFocus, onBlur, ...input }: FieldPr
             fontSize: typeScale.body.size + 1.5,
             textAlign: ui.direction === 'rtl' ? 'right' : 'left',
           },
+          // خانةُ السطور (ملاحظة، بلاغ): ارتفاعُ الزرّ يقصّ سطرَها الثاني — تطول بما يُكتب وتبدأ من أعلاها
+          input.multiline ? styles.inputLines : null,
         ]}
       />
       {error ? (
@@ -116,6 +118,7 @@ export function Toggle({ value, onChange, label, disabled, testID }: ToggleProps
 const styles = StyleSheet.create({
   field: { gap: space.sm },
   input: { height: touch.button, borderRadius: radius.field, paddingHorizontal: space.xxl, borderWidth: 1.5 },
+  inputLines: { height: undefined, minHeight: 96, maxHeight: 180, paddingVertical: space.lg, textAlignVertical: 'top', fontSize: typeScale.body.size },
   toggleHit: { minHeight: touch.min, justifyContent: 'center' },
   track: { width: TRACK_W, height: TRACK_H, borderRadius: TRACK_H / 2, borderWidth: 1, justifyContent: 'center', paddingHorizontal: 2 },
   knob: { width: KNOB, height: KNOB, borderRadius: KNOB / 2, elevation: 2 },

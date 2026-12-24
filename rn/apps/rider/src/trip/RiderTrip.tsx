@@ -5,7 +5,7 @@
 //
 // الحالةُ تُشتقّ ولا تُخزَّن: رحلةٌ في `useRide` ⇒ المتابعة (حتى تُطوى خاتمتُها)، وإلا مسوّدةٌ ⇒ التذكرة.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { elevation, radius, space } from '@taxo/core';
 import { LiveMap, type MapCar, OrangeHeader, useBarClearance, useUi } from '@taxo/ui';
@@ -57,6 +57,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
   const ui = useUi();
   const app = useAppState();
   const clearance = useBarClearance();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const { driverPing, refresh, setRide, closeOutcome } = useRide();
 
   const pickup = ride?.pickup ?? draft?.pickup ?? null;
@@ -118,7 +119,17 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
 
       <DestinationBar title={ui.pick(`إلى ${name}`, `Vers ${name}`)} sub={sub} onBack={ride === null ? onBack : undefined} onEdit={ride === null ? onEdit : undefined} />
 
-      <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingBottom: clearance }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        ref={scroller}
+        style={styles.scroll}
+        contentContainerStyle={[styles.content, { paddingBottom: clearance }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        // التذكرةُ إن طالت (خطأُ الطلب، رمزُ العرض) نزل زرُّ الطلب تحت الشريط — قِيس على S21 (2079). فتُتبع نهايتُها: الزرُّ يبقى ظاهراً
+        onContentSizeChange={() => {
+          if (ride === null) scroller.current?.scrollToEnd({ animated: true });
+        }}
+      >
         <View style={[styles.mapCard, { backgroundColor: ui.c.sunken, elevation: elevation.card }]} testID="trip-map">
           <LiveMap
             buildStyle={buildOpenStyle}

@@ -5,6 +5,7 @@
     docker exec -i -e TAXO_DEV_PASSWORD taxo-backend python - --lat 31.95 --lng 35.91 < rn/tools/dev_ride.py           # يطلب
     docker exec -i -e TAXO_DEV_PASSWORD taxo-backend python - --lat 0 --lng 0 --state < rn/tools/dev_ride.py           # حالُ رحلته القائمة
     docker exec -i -e TAXO_DEV_PASSWORD taxo-backend python - --lat 0 --lng 0 --cancel < rn/tools/dev_ride.py          # يلغي رحلتَه القائمة
+    docker exec -i -e TAXO_DEV_PASSWORD taxo-backend python - --lat 0 --lng 0 --pay < rn/tools/dev_ride.py             # «سأدفع كاشاً» لأقدم رحلةٍ تنتظر
 
 **كلمةُ المرور من البيئة وحدَها، ويرفض أيَّ عنوانٍ غيرِ محلّيّ. والإحداثيّاتُ لا تُطبع.**
 """
@@ -12,6 +13,7 @@
 import argparse
 import os
 import sys
+import uuid
 
 import httpx
 
@@ -28,6 +30,7 @@ def main() -> None:
     parser.add_argument("--category", default="comfort")
     parser.add_argument("--cancel", action="store_true")
     parser.add_argument("--state", action="store_true")
+    parser.add_argument("--pay", action="store_true")
     args, _ = parser.parse_known_args()
     if not args.api.startswith(LOCAL):
         sys.exit("هذا السكربتُ لخادم التجربة المحلّيّ وحدَه")
@@ -60,6 +63,24 @@ def main() -> None:
                 print("لا رحلةَ قائمة")
             else:
                 print("الرحلة:", ride["status"], "| كابتن:", "نعم" if ride.get("driver") or ride.get("driver_id") else "لا", "| السعر:", ride.get("estimated_fare"), ride.get("currency"))
+            return
+
+        if args.pay:
+            # **راكبُ التجربة يقول «سأدفع كاشاً»** لأقدم رحلةٍ لم يكتمل دفعُها — بباب تطبيق الراكب نفسِه (`POST /rides/{id}/payments`)،
+            # لتُرى على هاتف الكابتن شاشةُ التحصيل وقد وصلها الدفع. **كاشٌ وحدَه**: لا محفظةَ تُخصم ولا بطاقةَ تُطلب
+            waiting = http.get("/payments/me/unconfirmed", headers=headers)
+            items = waiting.json().get("items", []) if waiting.status_code == 200 else []
+            target = items[0]["ride_id"] if items else None
+            if target is None:
+                # رحلةٌ اكتملت ولم يُختر دفعُها بعد ليست في «ما ينتظر» — تُقرأ من «رحلاتي» كما يبلغها الراكبُ (أحدثُ مكتملة)
+                mine = http.get("/rides/me", headers=headers, params={"limit": 5, "offset": 0, "side": "rider"})
+                rows = mine.json() if mine.status_code == 200 else []
+                target = next((row["ride"]["id"] for row in rows if row.get("ride", {}).get("status") == "completed"), None)
+            if target is None:
+                print("لا رحلةَ تنتظر دفعاً")
+                return
+            paid = http.post(f"/rides/{target}/payments", headers=headers, json={"method": "cash", "idempotency_key": str(uuid.uuid4())})
+            print("ينتظر:", len(items), "| الدفعُ كاشاً:", paid.status_code, "" if paid.status_code in (200, 201) else paid.text[:200])
             return
 
         if args.cancel:

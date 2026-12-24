@@ -77,12 +77,11 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
     getMyUnconfirmed()
       .then((waiting) => {
         const first = waiting.items[0];
+        // المنعُ يُمحى في الحالَين: إن حُسمت في الأثناء ارتفع، وإن فُتحت شاشةُ دفعها فالعائدُ منها يطلب من جديد والخادمُ يقول كلمتَه —
+        // قِيس على S21 (2079): عاد من الدفع والتقييم إلى تذكرته فوجد المنعَ القديم معروضاً وقد زال سببُه
+        setRequestError(null);
+        setBlockedByPayment(false);
         if (first) onPayDue(first.ride_id);
-        else {
-          // حُسمت في الأثناء — المنعُ ارتفع
-          setRequestError(null);
-          setBlockedByPayment(false);
-        }
       })
       .catch((caught: unknown) => setRequestError(caught instanceof ApiError ? caught.message : tr('تعذّر الاتصال، حاول مجدداً')))
       .finally(() => setOpeningDue(false));

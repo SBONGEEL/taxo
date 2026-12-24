@@ -177,9 +177,16 @@ export function Rate({ rideId, onHome }: Props) {
           </View>
         ) : null}
 
-        <Txt v="title" center style={styles.ask} testID="rate-ask">
-          {first ? tr('كيف كانت رحلتك مع {0}؟', { 0: first }) : tr('كيف كانت رحلتك مع الكابتن؟')}
-        </Txt>
+        {/* بعد الإرسال يحلّ الشكرُ محلَّ السؤال — قِيس على S21 (2079): كان في آخر الصفحة تحت الطيّ فلا يُرى */}
+        {r.done ? (
+          <Txt v="title" color={ui.c.success} center style={styles.ask} testID="rate-done">
+            {tr('شكراً — وصلنا تقييمك.')}
+          </Txt>
+        ) : (
+          <Txt v="title" center style={styles.ask} testID="rate-ask">
+            {first ? tr('كيف كانت رحلتك مع {0}؟', { 0: first }) : tr('كيف كانت رحلتك مع الكابتن؟')}
+          </Txt>
+        )}
         <View style={styles.stars} accessibilityRole="radiogroup" accessibilityLabel={tr('عدد النجوم')}>
           {[1, 2, 3, 4, 5].map((value) => {
             const on = value <= r.stars;
@@ -202,7 +209,7 @@ export function Rate({ rideId, onHome }: Props) {
         <Field
           testID="rate-comment"
           label={tr('ملاحظة (اختيارية)')}
-          placeholder={tr('ملاحظة (اختيارية) — ما الذي أعجبك أو يمكن تحسينه؟')}
+          placeholder={ui.pick('ما الذي أعجبك أو يمكن تحسينه؟', 'Qu’avez-vous aimé, ou que peut-on améliorer ?')}
           value={r.comment}
           onChangeText={r.setComment}
           editable={!r.done}
@@ -246,11 +253,6 @@ export function Rate({ rideId, onHome }: Props) {
         {r.error ? (
           <Txt color={ui.c.danger} center style={styles.thanks} testID="rate-error">
             {r.error}
-          </Txt>
-        ) : null}
-        {r.done ? (
-          <Txt color={ui.c.success} center style={styles.thanks} testID="rate-done">
-            {tr('شكراً — وصلنا تقييمك.')}
           </Txt>
         ) : null}
       </ScrollView>

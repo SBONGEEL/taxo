@@ -26,6 +26,7 @@ import {
   getMyProgress,
   getMySubscription,
   getOfferRoute,
+  getRouteLine,
   getStorefront,
   getUnreadCount,
   resumeFromStop,
@@ -134,6 +135,26 @@ export function useCaptainHome(onFinished: (ride: Ride) => void) {
       cancelled = true;
     };
   }, [approachingId]);
+
+  // ——— خطُّ الرحلة بعد الوصول إلى الراكب — ما رسمه الخادمُ من الانطلاق إلى الوجهة. فارغٌ جوابٌ صحيح: يُرسم الدبّوسُ وحدَه
+  const status = ride.ride?.status;
+  const tripId = ride.ride && (status === 'arrived' || status === 'in_progress' || status === 'at_stop') ? ride.ride.id : null;
+  const [tripLine, setTripLine] = useState<[number, number][] | null>(null);
+  useEffect(() => {
+    setTripLine(null);
+    if (!tripId) return undefined;
+    let cancelled = false;
+    getRouteLine(tripId)
+      .then((line) => {
+        if (cancelled) return;
+        const points = line.points.filter((point) => point.length >= 2).map((point) => [point[0], point[1]] as [number, number]);
+        setTripLine(points.length >= 2 ? points : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [tripId]);
 
   const run = useCallback(async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -273,13 +294,14 @@ export function useCaptainHome(onFinished: (ride: Ride) => void) {
       dismissLocation: () => setLocationDenied(false),
       offerRoute,
       approach,
+      tripLine,
       reload: load,
       start,
       stop,
       accept,
       decline,
     }),
-    [ride, subscription, covered, earnings, storefront, progress, unread, loading, offline, busy, actionError, actionCode, advance, cancel, pause, arriveStop, resumeStop, locationDenied, offerRoute, approach, load, start, stop, accept, decline],
+    [ride, subscription, covered, earnings, storefront, progress, unread, loading, offline, busy, actionError, actionCode, advance, cancel, pause, arriveStop, resumeStop, locationDenied, offerRoute, approach, tripLine, load, start, stop, accept, decline],
   );
 }
 

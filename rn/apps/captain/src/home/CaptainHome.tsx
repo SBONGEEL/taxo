@@ -47,12 +47,12 @@ import { linksFor, targetFor } from '@/lib/external-maps';
 import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { type Offer, isActive } from '@/lib/ride';
-import { CATEGORY_LABEL, METHOD_LABEL, RIDE_STATUS_LABEL, bookedTime } from '@/lib/rideFormat';
+import { CATEGORY_LABEL, METHOD_LABEL, bookedTime } from '@/lib/rideFormat';
 import { currencyLabel, digits, formatAmount } from '@/lib/utils';
 
 import { useAppearance } from '../appearance';
 import { useAppState } from '../state';
-import { TripCard } from '../trip/TripCard';
+import { TripCard, tripPhaseTitle } from '../trip/TripCard';
 import { type Approach, type CaptainHomeData, useCaptainHome } from './useCaptainHome';
 
 /** ما تفتحه الرئيسيّة — الغلافُ (`Shell`) يحسم أين يذهب كلٌّ */
@@ -197,16 +197,23 @@ export function CaptainHome({ active, onOpen, onFinished }: { active: boolean; o
   }
 
   // ——— ما يُرسم على الخريطة: طريقُ العرض ثمّ طريقُ الاقتراب، ودبّوسُ الراكب
-  const route: Approach | null = phase === 'req' ? home.offerRoute : phase === 'acc' ? home.approach : null;
-  const pickup = phase === 'req' ? offer?.ride.pickup : phase === 'acc' && job?.status === 'accepted' ? job.pickup : null;
-  const pin = pickup ? { at: [pickup.lng, pickup.lat] as const, label: ui.pick('الراكب', 'Client') } : null;
+  // بعد الوصول: خطُّ الرحلة نفسُه (`/rides/{id}/route-line`) ودبّوسُ الوجهة — كما يرسم التطبيقُ الحاليّ بعد بدء الرحلة
+  const riding = phase === 'acc' && job !== null && (job.status === 'in_progress' || job.status === 'at_stop');
+  const routePoints: [number, number][] | null =
+    phase === 'req' ? (home.offerRoute?.points ?? null) : phase === 'acc' ? (job?.status === 'accepted' ? (home.approach?.points ?? null) : home.tripLine) : null;
+  const pickup = phase === 'req' ? offer?.ride.pickup : phase === 'acc' && job !== null && !riding ? job.pickup : null;
+  const dropoff = riding && job !== null ? job.dropoff : null;
+  const pin = pickup
+    ? { at: [pickup.lng, pickup.lat] as const, label: ui.pick('الراكب', 'Client') }
+    : dropoff
+      ? { at: [dropoff.lng, dropoff.lat] as const, label: ui.pick('الوجهة', 'Destination') }
+      : null;
 
   const statusLabel = online ? ui.pick('متّصل', 'En ligne') : connecting ? ui.pick('جارٍ الاتصال…', 'Connexion…') : ui.pick('غير متّصل', 'Hors ligne');
   const liveLine =
     phase === 'acc' && job
-      ? job.status === 'accepted'
-        ? ui.pick('في الطريق إلى الراكب', 'En route vers le client')
-        : RIDE_STATUS_LABEL[job.status]
+      ? // عنوانُ الطور بلسان الكابتن («بانتظار الراكب») — قِيس على S21 (2080): `RIDE_STATUS_LABEL` قال له «الكابتن وصل»
+        tripPhaseTitle(job)
       : phase === 'req'
         ? home.offerRoute
           ? ui.pick(`الراكب على بُعد ${countOf(home.offerRoute.minutes, MINUTES, true)}`, `Client à ${home.offerRoute.minutes} min`)
@@ -438,7 +445,7 @@ export function CaptainHome({ active, onOpen, onFinished }: { active: boolean; o
               me={position ? [position.lng, position.lat] : null}
               meCar={{ car, heading: null }}
               pulse={phase === 'on' && online}
-              route={route?.points ?? null}
+              route={routePoints}
               pin={pin}
               still
             />

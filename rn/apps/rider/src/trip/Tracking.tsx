@@ -42,7 +42,10 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
   const ui = useUi();
   const t = useTrackingSheet({ ride, onChanged });
   const category = VEHICLE_LABEL[ride.vehicle_category] ?? ride.vehicle_category;
-  const fare = formatMoney(ride.final_fare ?? ride.estimated_fare, ride.currency);
+  // **التقديرُ كما سيدفعه** — ما يعرضه التطبيقُ الحاليّ (`TrackingT2 → estimateShown`): ما يبقى عليه من الرحلة الأولى إن وُجد، وإلا تقديرُ
+  // الخادم المقرَّب (`rider_estimate`). قِيس على S21 (2079): التذكرةُ قالت 2.24 والبحثُ قال 2.234 لأنّه قرأ `estimated_fare` الخام.
+  // (خصمُ العرض المعلَّق قبل القبول `useRideOfferNote` لم يُنقل بعد.)
+  const fare = formatMoney(ride.final_fare ?? ride.due_amount ?? ride.rider_estimate, ride.currency);
 
   const confirmText = t.afterAccept
     ? ride.status === 'arrived'

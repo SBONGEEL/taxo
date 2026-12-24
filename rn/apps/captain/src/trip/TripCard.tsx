@@ -16,6 +16,7 @@ import { elevation, fonts, radius, space } from '@taxo/core';
 import { ApproachTrack, type CarKey, InkSurface, LineIcon, Press, Sheet, Txt, useUi } from '@taxo/ui';
 
 import type { GenderPreference, Ride } from '@/api/types';
+import { MINUTES, countOf } from '@/lib/arabic-count';
 import { tr } from '@/lib/i18n';
 import { currencyLabel, digits, formatAmount } from '@/lib/utils';
 
@@ -48,6 +49,12 @@ const FETCH_PHASES: Record<Phase, { title: string; action: string }> = {
   in_progress: { title: tr('في الطريق إلى صاحب الغرض'), action: tr('سلّمتُ الغرض — إنهاء') },
   at_stop: PHASES.at_stop,
 };
+
+/** عنوانُ الطور كما يقرؤه الكابتن — للسطر الحيّ في الرئيسيّة أيضاً (`RIDE_STATUS_LABEL` يخاطب الراكب: «الكابتن وصل») */
+export function tripPhaseTitle(ride: Ride): string {
+  const phases = ride.parcel_fetch ? FETCH_PHASES : PHASES;
+  return (phases[ride.status as Phase] ?? phases.accepted).title;
+}
 
 interface Props {
   ride: Ride;
@@ -192,14 +199,7 @@ export function TripCard({ ride, approach, car, busy, error, errorCode, genderPr
         </View>
       ) : null}
 
-      {ride.open_pause ? (
-        <View style={styles.note} testID="trip-paused">
-          <LineIcon name="pin" size={16} color="#FFB48F" />
-          <Txt color="#FFE3D6" style={styles.noteText}>
-            {tr('نقطة توقف')}
-          </Txt>
-        </View>
-      ) : null}
+      <PauseStrip ride={ride} currency={cur} />
 
       {/* «نقطة توقف» بعد بدء الرحلة وحدَها */}
       {riding ? (
@@ -339,8 +339,60 @@ export function TripCard({ ride, approach, car, busy, error, errorCode, genderPr
   );
 }
 
+/** دقائقُ مضت منذ لحظةٍ — تُعاد كلَّ عشر ثوانٍ (`useElapsedMinutes` في `components/ActiveRide.tsx`) */
+function useElapsedMinutes(since: string | null): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (since === null) return undefined;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 10_000);
+    return () => clearInterval(timer);
+  }, [since]);
+  if (since === null) return 0;
+  const started = new Date(since).getTime();
+  if (Number.isNaN(started)) return 0;
+  return Math.max(0, Math.floor((now - started) / 60_000));
+}
+
+/** **شريطُ الانتظار والوقفة** (`PauseT2` في `screens/t2/RideT2.tsx` بنصّه): «بانتظار الراكب» عند الوصول و«وقفة» في منتصف الرحلة.
+ *  **العدّادُ يمشي محلّياً والمبلغُ من الخادم** — كابتنٌ يقرأ «٠ دقيقة» طوال وقوفه يظنّ أن وصولَه لم يُسجَّل. */
+function PauseStrip({ ride, currency }: { ride: Ride; currency: string }) {
+  const pause = ride.open_pause;
+  const minutes = useElapsedMinutes(pause?.started_at ?? null);
+  if (!pause) return null;
+  const free = pause.free_minutes;
+  const billing = minutes >= free;
+  return (
+    <View style={[styles.strip, pause.over_max ? styles.stripWarn : null]} testID="trip-pause-strip">
+      <View style={styles.stripRow}>
+        <Txt color="#FFE3D6" style={styles.stripLabel}>
+          {pause.kind === 'arrival' ? tr('بانتظار الراكب') : tr('وقفة')}
+        </Txt>
+        <Txt color="#FFFFFF" style={styles.stripMin} testID="trip-pause-minutes">
+          {countOf(minutes, MINUTES)}
+        </Txt>
+        <Txt color="rgba(255,255,255,0.72)" style={styles.stripEnd}>
+          {billing ? `${digits(ride.pause_charge)} ${currency}` : tr('مهلة {0}', { 0: countOf(free, MINUTES) })}
+        </Txt>
+      </View>
+      {pause.over_max ? (
+        <Txt color="#FFD2A8" style={styles.stripNote}>
+          {tr('تجاوز الانتظارُ حدَّه — لك أن تستأنف أو تُنهي، والقرارُ قرارك.')}
+        </Txt>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   grow: { flex: 1 },
+  strip: { marginTop: 10, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.08)', paddingVertical: 9, paddingHorizontal: 12, gap: 4 },
+  stripWarn: { backgroundColor: 'rgba(255,170,60,0.2)' },
+  stripRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  stripLabel: { flex: 1, fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18 },
+  stripMin: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
+  stripEnd: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 17 },
+  stripNote: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 18 },
   // `.cd{border-radius:30;padding:16 14 14}` — كبطاقة «قبلت الطلب» في اللوحة
   card: { borderRadius: 30, paddingTop: 16, paddingHorizontal: 14, paddingBottom: 14, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
