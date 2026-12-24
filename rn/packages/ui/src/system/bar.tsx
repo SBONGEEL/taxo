@@ -532,9 +532,10 @@ export function FloatBar({ tabs, active, onSelect, variant, lab, calm = false }:
       <Svg pointerEvents="none" style={[styles.fadeOut, { bottom: bottomPad + BAR_H - 1 }]} preserveAspectRatio="none" viewBox="0 0 10 10">
         <Defs>
           <LinearGradient id="taxo-bar-fade" x1="0" y1="0" x2="0" y2="1">
+            {/* مقاسُ اللوحة (`.tbf{height:112px;background:linear-gradient(to top,var(--bg) 52%,transparent)}`): يبدأ ٣٤ فوق حافّة
+                الشريط ويبلغ عندها ٠٫٦٣ — **قِيس على S21 (2072)**: التدرّجُ الأطول (٧٢) كان يُبهت أسماءَ الخدمات فوق الشريط */}
             <Stop offset="0" stopColor={ui.c.bg} stopOpacity={0} />
-            <Stop offset="0.6" stopColor={ui.c.bg} stopOpacity={0.78} />
-            <Stop offset="1" stopColor={ui.c.bg} stopOpacity={1} />
+            <Stop offset="1" stopColor={ui.c.bg} stopOpacity={0.63} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="10" height="10" fill="url(#taxo-bar-fade)" />
@@ -939,7 +940,7 @@ export function useBarClearance(): number {
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: SIDE },
-  fadeOut: { position: 'absolute', left: 0, right: 0, height: 72 },
+  fadeOut: { position: 'absolute', left: 0, right: 0, height: 34 },
   backdrop: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   rim: { position: 'absolute', left: 0, right: 0, top: 0, height: 1 },
   glide: { position: 'absolute', left: -GLOW_W / 2, top: 0, width: GLOW_W, height: BAR_H },

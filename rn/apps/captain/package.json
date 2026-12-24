@@ -5,7 +5,10 @@
   "main": "index.ts",
   "expo": {
     "autolinking": {
-      "nativeModulesDir": "../../modules"
+      "nativeModulesDir": "../../modules",
+      "exclude": [
+        "taxo-speech"
+      ]
     }
   },
   "dependencies": {

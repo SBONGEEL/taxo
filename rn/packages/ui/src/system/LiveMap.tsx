@@ -34,6 +34,10 @@ interface LiveMapProps {
   me?: [number, number] | null;
   /** بطاقةٌ تُرى ولا تُحرَّك (الرئيسيّة) — اللمسُ يذهب لما حولها */
   still?: boolean;
+  /** خريطةٌ تملأ الشاشة (تحديدُ نقطة) — بلا الحافّة الناعمة التي تخصّ البطاقة */
+  full?: boolean;
+  /** وسطُ الخريطة بعد أن تقف — [خطُّ الطول، خطُّ العرض]، و`byUser` حين حرّكها إصبعُه لا الشيفرة */
+  onCenter?: (center: [number, number], byUser: boolean) => void;
   onStatus?: (status: MapStatus) => void;
   testID?: string;
 }
@@ -63,7 +67,7 @@ function EdgeFade({ color }: { color: string }) {
   );
 }
 
-export function LiveMap({ buildStyle, center, zoom = 14.6, cars, me, still, onStatus, testID }: LiveMapProps) {
+export function LiveMap({ buildStyle, center, zoom = 14.6, cars, me, still, full, onCenter, onStatus, testID }: LiveMapProps) {
   const ui = useUi();
   const colors = mapColors(ui.scheme);
   const [status, setStatus] = useState<MapStatus>('loading');
@@ -111,6 +115,14 @@ export function LiveMap({ buildStyle, center, zoom = 14.6, cars, me, still, onSt
         touchPitch={false}
         onDidFinishRenderingMapFully={() => report('ready')}
         onDidFailLoadingMap={() => report('failed')}
+        onRegionDidChange={
+          onCenter
+            ? (event) => {
+                const { center: at, userInteraction } = event.nativeEvent;
+                onCenter([at[0], at[1]], userInteraction);
+              }
+            : undefined
+        }
       >
         <Camera center={center} zoom={zoom} duration={600} easing="ease" />
         <Images images={{ ...CAR_TOP_IMAGES }} />
@@ -138,7 +150,7 @@ export function LiveMap({ buildStyle, center, zoom = 14.6, cars, me, still, onSt
           />
         </GeoJSONSource>
       </Map>
-      <EdgeFade color={colors.land} />
+      {full ? null : <EdgeFade color={colors.land} />}
       {/* ما دامت تُحمَّل: لونُ الأرض، لا فراغٌ أبيض */}
       {status === 'loading' ? <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.land }]} pointerEvents="none" /> : null}
     </View>

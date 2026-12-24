@@ -12,17 +12,28 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { INK, elevation, fonts, motion, radius, space } from '@taxo/core';
-import { Press, Txt, Wordmark, useUi } from '@taxo/ui';
+import { LineIcon, Press, Txt, Wordmark, useUi } from '@taxo/ui';
 
 import { api } from '@/api/client';
 import type { PromoBanner } from '@/api/types';
 
 const ROTATE_MS = 5200;
-/** شريطُ العنوان والزرّ تحت الصورة */
+/** شريطُ الزرّ والعدّاد في بطاقةٍ بلا صورة */
 const STRIP = 46;
+/** **حافّةٌ رفيعةٌ تحت صورة المشرف** (أمرُ المالك ٢٤/١٢ الرابع، البند ٤): الصورةُ تملأ عرضَ الإطار كاملةً بلا قصّ، وتحتها
+ *  عدّادُ الرزمة وعنوانُ الإعلان بسطرٍ صغير — فارتفاعُ البطاقة ارتفاعُ بطاقة اللوحة (≈148 على عرض 332)، لا أطول.
+ *  قِيس على S21 (2072): شريطُ الـ46 جعل الرزمةَ أطولَ من اللوحة بعشرين فنزلت الخدماتُ تحت الشريط السفليّ. */
+const SLIM = 28;
+/** ما يظهر من البطاقتَين الخلفيّتَين تحت الأماميّة */
+const PEEK = 18;
 /** نسبةُ صور الإعلانات الحيّة (قيمةُ `AdBoard` الحاليّ) — عليها يُحسب ارتفاعُ الرزمة */
 const MEDIA_RATIO = 2.69;
 const MAX_DASHES = 5;
+
+/** طولُ الرزمة كلِّها على هذا العرض — للهيكل العظميّ في الرئيسيّة، فلا تقفز الشاشةُ حين تصل الإعلانات */
+export function adDeckHeight(width: number): number {
+  return Math.round(width / MEDIA_RATIO) + SLIM + PEEK;
+}
 
 type Tone = 'ink' | 'orange' | 'light';
 const TONES: readonly Tone[] = ['ink', 'orange', 'light'];
@@ -151,13 +162,14 @@ function DeckCard({ banner, tone, position, index, count, height, onPress }: Fac
         <Animated.View style={[styles.cardBody, { opacity: at.interpolate({ inputRange: [-1, 0, 0.6, 2], outputRange: [1, 1, 0, 0] }) }]}>
           {image ? (
             <>
+              {/* الصورةُ بنسبتها (2.69) تملأ العرضَ تماماً — `contain` يحمي صورةً بنسبةٍ أخرى من القصّ */}
               <Image source={{ uri: image }} style={styles.media} resizeMode="contain" accessibilityIgnoresInvertColors />
-              <View style={styles.strip}>
+              <View style={styles.slim}>
                 {where}
-                <Txt v="label" color={paint.text} numberOfLines={1} style={styles.stripTitle}>
+                <Txt color={paint.text} numberOfLines={1} style={styles.slimTitle}>
                   {banner.title}
                 </Txt>
-                {cta}
+                {opens ? <LineIcon name="arrow" size={14} color={paint.text} /> : null}
               </View>
             </>
           ) : (
@@ -168,7 +180,7 @@ function DeckCard({ banner, tone, position, index, count, height, onPress }: Fac
                     {banner.title}
                   </Txt>
                   {banner.body ? (
-                    <Txt v="label" color={paint.text} numberOfLines={3}>
+                    <Txt v="label" color={paint.text} numberOfLines={2}>
                       {banner.body}
                     </Txt>
                   ) : null}
@@ -214,7 +226,7 @@ export function AdDeck({ banners, width, active, onOpen }: DeckProps) {
   const [index, setIndex] = useState(0);
   const [calm, setCalm] = useState(false);
   const count = banners.length;
-  const height = Math.round(width / MEDIA_RATIO) + STRIP;
+  const height = adDeckHeight(width) - PEEK;
 
   useEffect(() => {
     let alive = true;
@@ -239,7 +251,7 @@ export function AdDeck({ banners, width, active, onOpen }: DeckProps) {
   const safeIndex = index % count;
 
   return (
-    <View style={{ height: height + 18 }} testID="home-ads">
+    <View style={{ height: height + PEEK }} testID="home-ads">
       {banners.map((banner, i) => {
         const ahead = (i - safeIndex + count) % count;
         // الثلاثُ القريبة تُركَّب، ومعها التي خرجت للتوّ (تذوب إلى الأعلى) — والباقي لا يُحمَّل ولا يُرسم
@@ -277,6 +289,8 @@ const styles = StyleSheet.create({
   headline: { fontFamily: fonts.brand, fontSize: 30, lineHeight: 40 },
   strip: { height: STRIP, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl },
   stripTitle: { flex: 1, minWidth: 0 },
+  slim: { height: SLIM, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl },
+  slimTitle: { flex: 1, minWidth: 0, fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 16 },
   dashes: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   dash: { height: 4, borderRadius: 2 },
   counter: { fontFamily: fonts.num, fontSize: 11, lineHeight: 16 },

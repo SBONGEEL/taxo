@@ -1,0 +1,6 @@
+{
+  "name": "taxo-speech",
+  "version": "0.1.0",
+  "private": true,
+  "description": "وحدةٌ أصليّةٌ محلّيّة: نافذةُ التعرّف الصوتيّ في الهاتف نفسِه (RecognizerIntent) — بديلُ SpeechInputPlugin في تطبيق الراكب الحاليّ. تعيد النصَّ وحدَه، بلا إذن ميكروفون وبلا مكتبة."
+}

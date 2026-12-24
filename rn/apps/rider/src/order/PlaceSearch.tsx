@@ -6,7 +6,8 @@
 // والنجمةُ تحفظ المكانَ وتزيله، ونسبةُ OpenStreetMap تحت ما جاء منها (شرطُ رخصتها).
 // **ولا يمسّ النقطةَ ولا الأجرة**: ما يُختار إحداثيّاتُ النتيجة كما وصلت.
 //
-// **ما لم يُنقل بعد، باسمه**: البحثُ بالصوت (مفتاحُه `voice_order_enabled`؛ ينتظر لبنةَ التعرّف على الكلام).
+// **البحثُ بالصوت** (مفتاحُه `voice_order_enabled`، ومنطقُه المنقول `lib/voice-input`): نافذةُ التعرّف في الهاتف نفسِه تعيد نصّاً
+// يُكتب في الحقل، **والوجهةُ تُختار من النتائج** — لا حجزَ بالصوت. هاتفٌ بلا الخدمة لا زرَّ فيه.
 
 import { type ElementRef, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Keyboard, Modal, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -33,6 +34,7 @@ import {
   rememberPick,
   samePoint,
 } from '@/lib/place-search';
+import { listen, voiceAvailable } from '@/lib/voice-input';
 
 export interface RecentDestination {
   key: string;
@@ -58,6 +60,10 @@ interface Props {
   mapToken: string | null;
   /** `map_places_enabled` — أماكنُ السوق التي يحرّرها المالك */
   ownPlaces: boolean;
+  /** `voice_order_enabled` — زرُّ «قل وجهتك بصوتك» */
+  voice?: boolean;
+  /** `voice_ride_phrase` — «اطلب رحلة إلى …» تُقرأ وجهةً */
+  voicePhrase?: boolean;
   places: readonly SavedPlace[];
   recents: readonly RecentDestination[];
   airports?: readonly Place[];
@@ -96,6 +102,8 @@ export function PlaceSearch({
   near,
   mapToken,
   ownPlaces,
+  voice = false,
+  voicePhrase = false,
   places,
   recents,
   airports,
@@ -128,8 +136,29 @@ export function PlaceSearch({
       setRows([]);
       setStatus('idle');
       setSavingAs(null);
+      setHeard(null);
     }
   }, [open]);
+
+  // ——— الصوت: كما في `DestinationSearch` الحاليّ — ما يُقال يُكتب في البحث، والوجهةُ تُختار من النتائج
+  const voiceOn = useMemo(() => voice && voiceAvailable(), [voice]);
+  const [listening, setListening] = useState(false);
+  const [heard, setHeard] = useState<string | null>(null);
+  const speak = async () => {
+    Keyboard.dismiss();
+    setListening(true);
+    try {
+      const text = await listen(country, tr('إلى أين؟'), voicePhrase);
+      if (text) {
+        setQuery(text);
+        setHeard(text);
+      }
+    } catch {
+      // لا خدمةَ تعرّفٍ في الهاتف — الكتابةُ باقية
+    } finally {
+      setListening(false);
+    }
+  };
 
   // القائمةُ فوق لوحة المفاتيح لا تحتها
   useEffect(() => {
@@ -507,6 +536,27 @@ export function PlaceSearch({
           ) : null}
         </View>
 
+        {/* **زرُّ الميكروفون الكبير** (SPEC §٩٧/١٠) — يظهر حيث المفتاحُ مشتعلٌ وفي الهاتف خدمةُ تعرّف */}
+        {voiceOn && !savingAs ? (
+          <Press
+            testID="search-voice"
+            onPress={speak}
+            disabled={listening}
+            label={listening ? tr('يستمع…') : tr('قل وجهتك بصوتك')}
+            style={[styles.voice, { backgroundColor: ui.c.accent, opacity: listening ? 0.7 : 1 }]}
+          >
+            <LineIcon name="mic" size={20} color={ui.c.onAccent} />
+            <Txt v="bodyStrong" color={ui.c.onAccent} numberOfLines={1}>
+              {listening ? tr('يستمع…') : tr('قل وجهتك بصوتك')}
+            </Txt>
+          </Press>
+        ) : null}
+        {heard && heard === query ? (
+          <Txt v="label" color={ui.c.muted} style={styles.heard} testID="search-heard">
+            {tr('سمعنا «{0}» — اختر وجهتك من النتائج', { 0: heard })}
+          </Txt>
+        ) : null}
+
         {savingAs ? (
           <View style={[styles.saving, { backgroundColor: ui.c.warningSoft }]}>
             <Txt v="label" style={styles.rowText}>
@@ -665,6 +715,8 @@ const styles = StyleSheet.create({
   headTitle: { flex: 1 },
   field: { marginTop: space.md, height: 56, borderRadius: 28, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingStart: space.xxl, paddingEnd: space.sm },
   input: { flex: 1, height: 56, fontFamily: fonts.medium, fontSize: 15.5, paddingVertical: 0 },
+  voice: { marginTop: space.md, height: 52, borderRadius: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.md, paddingHorizontal: space.xxl },
+  heard: { marginTop: space.md, paddingHorizontal: space.sm },
   saving: { marginTop: space.md, borderRadius: radius.field, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingStart: space.lg, paddingEnd: space.sm, minHeight: 48 },
   scroll: { flex: 1, marginTop: space.lg },
   content: { gap: space.xl },

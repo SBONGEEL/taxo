@@ -15,9 +15,11 @@ import type { Airport, Coordinates } from '@/api/types';
 import type { Place } from '@/lib/geocode';
 import { tr } from '@/lib/i18n';
 import { barOf } from '@/lib/nav-bar';
+import { VOICE_FLAG, VOICE_PHRASE_FLAG } from '@/lib/voice-input';
 
 import { useAppearance } from './appearance';
 import { type HomeTarget, RiderHome } from './home/RiderHome';
+import { MapPick } from './order/MapPick';
 import { PlaceSearch } from './order/PlaceSearch';
 import { PlacesProvider, usePlaces } from './places';
 import { useAppState } from './state';
@@ -57,6 +59,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
 
 interface Searching {
   near: Coordinates | null;
+  /** وسطُ خريطة الرئيسيّة (موضعُه، وإلا عاصمةُ دولته) — منه تبدأ «حدّد على الخريطة» */
+  center: Coordinates;
   airports: readonly Airport[];
 }
 
@@ -69,6 +73,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const [unbuilt, setUnbuilt] = useState<string | null>(null);
   /** لوحُ البحث عن الوجهة مفتوح — بما عرفته الرئيسيّةُ من موضعٍ ومطارات */
   const [searching, setSearching] = useState<Searching | null>(null);
+  /** «حدّد على الخريطة» مفتوحة — بما كان في لوح البحث حين ضُغطت */
+  const [mapPick, setMapPick] = useState<Searching | null>(null);
   const [unread, setUnread] = useState(0);
 
   // **أقسامُ الشريط من إعداد الخادم** (`nav_bars.rider` لدولة الراكب — يضبطها المشرفُ من اللوحة) بشيفرة التطبيق الحاليّ نفسِها
@@ -143,7 +149,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       destinationPicked(target.chip.label);
       return;
     }
-    setSearching({ near: target.near, airports: target.airports });
+    setSearching({ near: target.near, center: target.center, airports: target.airports });
   };
 
   const airportPicks = useMemo<Place[]>(
@@ -161,7 +167,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]}>
       {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — العودةُ إليها بلا إعادة تحميل، ولا تسأل الخادمَ وهي مغطّاة */}
       <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
-        <RiderHome active={tab === 'home' && searching === null} onOpen={open} />
+        <RiderHome active={tab === 'home' && searching === null && mapPick === null} onOpen={open} />
       </View>
       {tab !== 'home' ? (
         <Unbuilt
@@ -171,8 +177,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         />
       ) : null}
 
-      {/* `lab`: زرُّ تبديل صيغ الشريط — في النسخة التجريبيّة وحدَها حتى يختار المالك (أمرُ ٢٤/١٢ البند ٣) */}
-      <FloatBar tabs={tabs} active={tab} onSelect={setTab} lab />
+      {/* `lab`: زرُّ تبديل صيغ الشريط — في النسخة التجريبيّة وحدَها حتى يختار المالك (أمرُ ٢٤/١٢ البند ٣).
+          **في «حسابي» وحدَه**: قِيس على S21 (2072) أنه فوق الرئيسيّة يغطّي صفَّ الخدمات */}
+      <FloatBar tabs={tabs} active={tab} onSelect={setTab} lab={tab === 'account'} />
 
       {app.user ? (
         <PlaceSearch
@@ -183,11 +190,34 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           near={searching?.near ?? null}
           mapToken={app.config?.providers.mapbox?.public_token ?? null}
           ownPlaces={app.feature('map_places_enabled')}
+          voice={app.feature(VOICE_FLAG)}
+          voicePhrase={app.feature(VOICE_PHRASE_FLAG)}
           places={places}
           recents={recents}
           airports={airportPicks}
           onPick={(place) => destinationPicked(place.name)}
+          // لوحُ البحث يُغلق نفسَه ثمّ ينادي هذا — فما كان فيه (الموضعُ والوسط) يُحمل إلى الخريطة
+          onPickOnMap={() => setMapPick(searching)}
           onPlacesChanged={refreshPlaces}
+        />
+      ) : null}
+
+      {mapPick !== null ? (
+        <MapPick
+          open
+          onClose={() => setMapPick(null)}
+          start={mapPick.near ?? mapPick.center}
+          here={mapPick.near}
+          mapToken={app.config?.providers.mapbox?.public_token ?? null}
+          onPick={(place) => {
+            setMapPick(null);
+            destinationPicked(place.name);
+          }}
+          onSearch={() => {
+            const from = mapPick;
+            setMapPick(null);
+            setSearching(from);
+          }}
         />
       ) : null}
 

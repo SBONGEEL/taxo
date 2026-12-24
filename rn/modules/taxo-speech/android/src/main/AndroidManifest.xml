@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- **ليس إذناً**: إعلانُ رؤيةٍ (أندرويد 11+) كي يُسأل «أفي الهاتف نافذةُ تعرّفٍ صوتيّ؟» قبل رسم الزرّ. -->
+  <queries>
+    <intent>
+      <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+    </intent>
+  </queries>
+</manifest>

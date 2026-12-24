@@ -33,18 +33,19 @@ import {
   useUi,
 } from '@taxo/ui';
 
-import { getMyKmPackages, locateCity } from '@/api/endpoints';
+import { estimateRide, getMyKmPackages, locateCity } from '@/api/endpoints';
 import type { Airport, Coordinates, PromoBanner, VehicleCategory } from '@/api/types';
 import { type QuickChip, quickChips, shownCategories } from '@/lib/home-cars-core';
 import { VEHICLE_LABEL } from '@/lib/labels';
 import { buildOpenStyle } from '@/lib/open-map-style';
+import { formatMoney } from '@/lib/utils';
 import { nearestAirport } from '@/lib/widget-core';
 import { carKey } from '@/taxo2/cars';
 
 import { useAppearance } from '../appearance';
 import { usePlaces } from '../places';
 import { useAppState } from '../state';
-import { AdDeck } from './AdDeck';
+import { AdDeck, adDeckHeight } from './AdDeck';
 import { useHome } from './useHome';
 
 /** ما تفتحه الرئيسيّة — الغلافُ (`Shell`) يحسم أين يذهب كلٌّ */
@@ -56,6 +57,8 @@ export type HomeTarget =
       category: VehicleCategory;
       /** موضعُ الراكب إن عُرف — تُرتَّب به نتائجُ البحث وتُحسب المسافات */
       near: Coordinates | null;
+      /** وسطُ خريطة الرئيسيّة — موضعُه، وإلا عاصمةُ دولته */
+      center: Coordinates;
       airports: readonly Airport[];
     }
   | { kind: 'service'; key: ServiceKey }
@@ -152,6 +155,51 @@ export function RiderHome({ active, onOpen }: Props) {
     }).slice(0, 3);
   }, [places, recents, home.airports, home.center, ui]);
 
+  // ——— سعرُ كلِّ وجهةٍ معتادة: **من الخادم** (`POST /rides/estimate` — تقديرٌ بلا تثبيتٍ ولا كتابة) من موضعه إليها بالفئة المختارة.
+  // **لا يُحسب هنا رقم**: ما لم يُجب الخادم (خارج السوق، بلا موضع، انقطاع) لا سعرَ على الخانة. والسؤالُ مرّةً لكلِّ
+  // (خليّةِ موضعٍ ≈110 م × فئةٍ × وجهة) — العودةُ إلى الرئيسيّة وتبديلُ الفئة ذهاباً وإياباً لا يعيدانه.
+  const fareCache = useRef(new Map<string, string | null>()).current;
+  const [fares, setFares] = useState<Record<string, string>>({});
+  const fareCell = hereLat !== undefined && hereLng !== undefined ? `${hereLat.toFixed(3)},${hereLng.toFixed(3)}` : null;
+  const chipPoints = chips.map((chip) => `${chip.place.id}@${chip.place.lat.toFixed(5)},${chip.place.lng.toFixed(5)}`).join('|');
+  useEffect(() => {
+    if (!active || fareCell === null || selected === null || hereLat === undefined || hereLng === undefined) return undefined;
+    let cancelled = false;
+    const show = () => {
+      const next: Record<string, string> = {};
+      for (const chip of chips) {
+        const known = fareCache.get(`${fareCell}:${selected}:${chip.place.id}`);
+        if (known) next[chip.place.id] = known;
+      }
+      if (!cancelled) setFares(next);
+    };
+    show();
+    void (async () => {
+      // واحدةً واحدة: ثلاثةُ أسئلةٍ معاً عند كلِّ فتحٍ حملٌ على الخادم بلا حاجة
+      for (const chip of chips) {
+        const key = `${fareCell}:${selected}:${chip.place.id}`;
+        if (cancelled || fareCache.has(key)) continue;
+        try {
+          const quote = await estimateRide({
+            pickup: { lat: hereLat, lng: hereLng },
+            dropoff: { lat: chip.place.lat, lng: chip.place.lng },
+            vehicle_category: selected,
+          });
+          fareCache.set(key, formatMoney(quote.estimated_fare, quote.currency));
+        } catch {
+          // لا سعرَ لهذه الوجهة الآن — تبقى الخانةُ باسمها، ويُسأل من جديد عند الفتح التالي
+          continue;
+        }
+        show();
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // `chips` يتبدّل كائنُه مع كلِّ رسم — الحكمُ بنقاطه
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, fareCell, selected, chipPoints]);
+
   // ——— الخدمات: الحيّةُ وحدَها، كلٌّ بمفتاحه في لوحة الإدارة (المفاتيحُ نفسُها التي يقرؤها التطبيقُ الحاليّ)
   const [packagesOn, setPackagesOn] = useState(false);
   useEffect(() => {
@@ -220,7 +268,7 @@ export function RiderHome({ active, onOpen }: Props) {
 
   const initial = (app.user?.name ?? '').trim().charAt(0);
   const order = (chip?: QuickChip) => {
-    if (selected !== null) onOpen({ kind: 'order', chip, category: selected, near: home.here, airports: home.airports });
+    if (selected !== null) onOpen({ kind: 'order', chip, category: selected, near: home.here, center: home.center, airports: home.airports });
   };
   const nearText =
     home.nearby.length === 0
@@ -421,6 +469,11 @@ export function RiderHome({ active, onOpen }: Props) {
                   <Txt numberOfLines={1} style={styles.usualName}>
                     {chip.label}
                   </Txt>
+                  {fares[chip.place.id] ? (
+                    <Txt color={ui.c.accentText} numberOfLines={1} style={styles.usualFare} testID={`home-chip-fare-${chip.kind}`}>
+                      {fares[chip.place.id]}
+                    </Txt>
+                  ) : null}
                 </Press>
               ))}
               {/* ثلاثُ خاناتٍ دائماً كاللوحة — فالحبّةُ الواحدة لا تتمدّد بطاقةً بطول الخريطة */}
@@ -434,7 +487,7 @@ export function RiderHome({ active, onOpen }: Props) {
         {hasBelow ? (
         <View style={styles.below} onLayout={(event) => setBelowHeight(event.nativeEvent.layout.height)}>
         {home.loading ? (
-          <Skeleton height={Math.round(contentWidth / 2.69) + 46} round={radius.card} style={styles.block} />
+          <Skeleton height={adDeckHeight(contentWidth)} round={radius.card} style={styles.block} />
         ) : home.storefront && home.storefront.banners.length > 0 ? (
           <View style={styles.block}>
             <AdDeck banners={home.storefront.banners} width={contentWidth} active={active} onOpen={(banner) => onOpen({ kind: 'banner', banner })} />
@@ -566,6 +619,8 @@ const styles = StyleSheet.create({
   usualRow: { flex: 1, borderRadius: radius.field, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingStart: 7, paddingEnd: 9, borderWidth: StyleSheet.hairlineWidth },
   usualIcon: { width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(240,90,40,0.14)', alignItems: 'center', justifyContent: 'center' },
   usualName: { flex: 1, fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 18 },
+  // `.uf` في اللوحة: السعرُ بخطّ الأرقام وبلون العلامة عند طرف الخانة
+  usualFare: { fontFamily: fonts.num, fontSize: 11, lineHeight: 16, flexShrink: 0 },
   block: { marginTop: space.sm },
   services: { flexDirection: 'row', gap: space.md },
   serviceOuter: { flex: 1 },

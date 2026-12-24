@@ -1,0 +1,17 @@
+// وحدةٌ أصليّةٌ محلّيّة — الطلبُ بالصوت (بديلُ `SpeechInputPlugin` في تطبيق الراكب الحاليّ).
+// لا مكتبةَ خارجيّة ولا إذن: `android.speech.RecognizerIntent` من النظام نفسِه.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'ly.tajora.speech'
+version = '0.1.0'
+
+android {
+  namespace "ly.tajora.speech"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
