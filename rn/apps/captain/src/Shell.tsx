@@ -19,6 +19,7 @@ import { useRide } from '@/lib/ride';
 
 import { type ThemeChoice, useAppearance } from './appearance';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
+import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
 import { useAppState } from './state';
 import { Collect } from './trip/Collect';
@@ -46,6 +47,11 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   const [unbuilt, setUnbuilt] = useState<string | null>(null);
   /** رحلةٌ أُنهيت للتوّ — شاشةُ تحصيلها تعلو كلَّ شيء حتى يُغلقها */
   const [settling, setSettling] = useState<Ride | null>(null);
+  /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
+  const [ridesSeen, setRidesSeen] = useState(false);
+  useEffect(() => {
+    if (tab === 'rides') setRidesSeen(true);
+  }, [tab]);
 
   // **أقسامُ الشريط من إعداد الخادم** (`nav_bars.captain` لدولة الكابتن — يضبطها المشرفُ من اللوحة) بشيفرة التطبيق الحاليّ نفسِها
   // (`lib/nav-bar.ts`): ما لا يُعرف يُسقط، وما لا يصحّ يعود إلى الافتراضيّ
@@ -132,7 +138,21 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
         <CaptainHome active={tab === 'home' && settling === null} onOpen={open} onFinished={setSettling} />
       </View>
-      {tab !== 'home' ? (
+      {/* **سجل الرحلات** — يبقى حيّاً بعد أوّل فتح ويقرأ الخادمَ عند كلِّ ظهور. رحلةٌ **تنتظر تأكيدَه** تعيد شاشةَ تحصيلها
+          (بابُ من أغلق التطبيقَ قبل أن يؤكّد — ظهر نقصُه في تجربة 2083)؛ وتفاصيلُ غيرِها دفعةٌ قادمة */}
+      {ridesSeen ? (
+        <View style={[styles.fill, tab === 'rides' ? null : styles.hidden]} pointerEvents={tab === 'rides' ? 'auto' : 'none'}>
+          <Rides
+            active={tab === 'rides' && settling === null}
+            onHome={() => setTab('home')}
+            onOpenRide={(item) => {
+              if (item.settlement === 'awaiting') setSettling(item.ride);
+              else setUnbuilt(ui.pick('تفاصيل الرحلة', 'Détails de la course'));
+            }}
+          />
+        </View>
+      ) : null}
+      {tab !== 'home' && tab !== 'rides' ? (
         <Unbuilt
           title={tabs.find((entry) => entry.key === tab)?.label ?? ''}
           onHome={() => setTab('home')}
