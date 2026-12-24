@@ -9,7 +9,7 @@
 // **ما لم يُبنَ بعدُ ويُقال** (تُفتح له صفحةُ مزوّدٍ أو صفحةُ الدفع الموحّدة): الدفعُ ببطاقة، بالبطاقة المصرفيّة، بالعملات الرقميّة،
 // «بتحويلٍ أو نقداً»، و«اشحن الفرق».
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
 import { Button, IconButton, LineIcon, OrangeHeader, Sheet, Skeleton, Toggle, Txt, useUi } from '@taxo/ui';
@@ -145,6 +145,11 @@ export function Subscription({ onBack, onUnbuilt }: { onBack: () => void; onUnbu
   const [confirming, setConfirming] = useState<SubscriptionPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // نتيجةُ الشراء (نجاحاً أو رفضاً) تُكتب أعلى الصفحة — فتصعد إليها
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (error !== null || done !== null) scroller.current?.scrollTo({ y: 0, animated: true });
+  }, [error, done]);
 
   const load = useCallback(async () => {
     const [mine, past] = await Promise.all([getMySubscription(), getSubscriptionHistory().catch(() => [])]);
@@ -391,7 +396,7 @@ export function Subscription({ onBack, onUnbuilt }: { onBack: () => void; onUnbu
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scroller} style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {loading ? (
           <View style={styles.stack} testID="sub-loading">
             <Skeleton height={170} round={radius.card} />
@@ -448,6 +453,24 @@ export function Subscription({ onBack, onUnbuilt }: { onBack: () => void; onUnbu
               )}
             </View>
 
+            {/* نتيجةُ الشراء تحت بطاقة الحال وتصعد الصفحةُ إليها (ظهر على S21 — 2104: كانت تحت البطاقات الثلاث فلا تُرى إلا بالتمرير) */}
+            {error ? (
+              <View style={[styles.note, { backgroundColor: ui.c.dangerSoft }]} accessibilityRole="alert" testID="sub-error">
+                <LineIcon name="alert" size={18} color={ui.c.danger} />
+                <Txt v="label" color={ui.c.text} style={styles.grow}>
+                  {error}
+                </Txt>
+              </View>
+            ) : null}
+            {done ? (
+              <View style={[styles.note, { backgroundColor: ui.c.successSoft }]} testID="sub-done">
+                <LineIcon name="check" size={18} color={ui.c.success} />
+                <Txt v="label" color={ui.c.text} style={styles.grow}>
+                  {done}
+                </Txt>
+              </View>
+            ) : null}
+
             {/* العمولةُ بلا نسبةٍ ولا وعدٍ مطلق */}
             <View style={[styles.perk, { backgroundColor: ui.c.successSoft }]} testID="sub-perk">
               <LineIcon name="check" size={18} color={ui.c.success} />
@@ -483,9 +506,13 @@ export function Subscription({ onBack, onUnbuilt }: { onBack: () => void; onUnbu
                         ) : null}
                         <View style={styles.planTop}>
                           <View style={styles.grow}>
+                            {/* الاسمُ كاملاً على سطره (ظهر على S21 — 2104: «TAXO X30 — ش…» وقد زاحمته «الحالية» والسعر) */}
+                            <Txt v="heading" color={ui.c.text} numberOfLines={2}>
+                              {row.name}
+                            </Txt>
                             <View style={styles.nameLine}>
-                              <Txt v="heading" color={ui.c.text} numberOfLines={1} style={styles.shrink}>
-                                {row.name}
+                              <Txt v="caption" color={ui.c.muted} style={styles.shrink}>
+                                {DURATION_T2[row.duration_type]}
                               </Txt>
                               {isCurrent ? (
                                 <View style={[styles.chip, { backgroundColor: ui.c.sunken }]}>
@@ -495,9 +522,6 @@ export function Subscription({ onBack, onUnbuilt }: { onBack: () => void; onUnbu
                                 </View>
                               ) : null}
                             </View>
-                            <Txt v="caption" color={ui.c.muted}>
-                              {DURATION_T2[row.duration_type]}
-                            </Txt>
                           </View>
                           <View style={styles.priceBox}>
                             {/* ولا شطبَ بلا عرض: المشطوبُ للعرض الحقيقيّ وحدَه، والمرسومُ ما يُخصم (`price_to_pay`) */}
@@ -547,23 +571,6 @@ export function Subscription({ onBack, onUnbuilt }: { onBack: () => void; onUnbu
                   <Txt v="caption" color={ui.c.muted} center testID="sub-after">
                     {tr('يبدأ بعد انتهاء اشتراكك الحالي، فلا يضيع منه شيء.')}
                   </Txt>
-                ) : null}
-
-                {error ? (
-                  <View style={[styles.note, { backgroundColor: ui.c.dangerSoft }]} accessibilityRole="alert" testID="sub-error">
-                    <LineIcon name="alert" size={18} color={ui.c.danger} />
-                    <Txt v="label" color={ui.c.text} style={styles.grow}>
-                      {error}
-                    </Txt>
-                  </View>
-                ) : null}
-                {done ? (
-                  <View style={[styles.note, { backgroundColor: ui.c.successSoft }]} testID="sub-done">
-                    <LineIcon name="check" size={18} color={ui.c.success} />
-                    <Txt v="label" color={ui.c.text} style={styles.grow}>
-                      {done}
-                    </Txt>
-                  </View>
                 ) : null}
 
                 {/* التجديدُ التلقائيّ، وسطرُ القنوات */}

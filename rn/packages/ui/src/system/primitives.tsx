@@ -152,7 +152,15 @@ export function Button({ label, onPress, kind = 'primary', size = 'lg', icon, di
       ) : (
         <>
           {icon ? <LineIcon name={icon} size={size === 'sm' ? 18 : 22} color={paint.fg} /> : null}
-          <Txt v={size === 'sm' ? 'label' : size === 'md' ? 'bodyStrong' : 'title'} color={paint.fg} numberOfLines={1}>
+          {/* عنوانٌ أطولُ من الزرّ يصغر قليلاً ولا يُقصّ بثلاث نقاط (ظهر على S21 — 2104: «اشترك في TAXO X1 — يو…») */}
+          <Txt
+            v={size === 'sm' ? 'label' : size === 'md' ? 'bodyStrong' : 'title'}
+            color={paint.fg}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            style={styles.buttonLabel}
+          >
             {label}
           </Txt>
         </>
@@ -275,6 +283,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   tail: { paddingBottom: 2, marginBottom: -2 },
   disabled: { opacity: 0.45 },
+  buttonLabel: { flexShrink: 1 },
   button: {
     flexDirection: 'row',
     alignItems: 'center',

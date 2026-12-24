@@ -49,7 +49,9 @@ export function Sheet({ open, onClose, title, children, testID, scroll = false }
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   // **لوحةُ المفاتيح ترفع اللوح** (ظهر على S21 — 2100: غطّت الخانةَ التي يُكتب فيها): النافذةُ شفّافةُ الحوافّ فلا تنكمش وحدَها
-  const [keyboard, setKeyboard] = useState(0);
+  // وأندرويد يعطي ارتفاعَها **فوق شريط التنقّل** — فيُضاف الشريطُ، وإلا غطّت اللوحةُ أسفلَ اللوح بقدره (ظهر على S21 — 2104)
+  const [shown, setKeyboard] = useState(0);
+  const keyboard = shown > 0 ? shown + insets.bottom : 0;
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', (event) => setKeyboard(event.endCoordinates.height));
     const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(0));
@@ -100,7 +102,8 @@ export function Sheet({ open, onClose, title, children, testID, scroll = false }
         <View style={[styles.handle, { backgroundColor: ui.c.line }]} />
         {title ? (
           <View style={styles.sheetHead}>
-            <Txt v="title" style={styles.sheetTitle} numberOfLines={1}>
+            {/* سطران: عنوانٌ يحمل اسماً طويلاً لا يُقصّ (ظهر على S21 — 2104: «تأكيد شراء TAXO X30 — ش…») */}
+            <Txt v="title" style={styles.sheetTitle} numberOfLines={2}>
               {title}
             </Txt>
             <Press testID={testID ? `${testID}-close` : undefined} onPress={onClose} label={ui.pick('إغلاق', 'Fermer')} style={[styles.sheetClose, { backgroundColor: ui.c.sunken }]}>
