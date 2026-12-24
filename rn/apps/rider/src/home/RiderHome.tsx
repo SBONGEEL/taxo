@@ -10,7 +10,7 @@
 // **إصلاحاتُ ج في هذه الشاشة**: برتقاليُّ الرأس أخفتُ ليلاً والنصُّ فوقه يُقرأ (الرموز)، «كلّ الخدمات» بابٌ واحدٌ واضحٌ لكلِّ خدمة،
 // أسماءُ الخريطة تذوب عند الحافّة ولا تُبتر (`LiveMap`)، والنصُّ الصغير فوق البرتقاليّ بحبرٍ كاملٍ وخطٍّ أثقل.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { elevation, fonts, motion, radius, space } from '@taxo/core';
 import {
@@ -89,9 +89,11 @@ interface Props {
   /** تبويبُ الرئيسيّة ظاهر — ما يدور ويسأل الخادمَ يقف حين يُغطّى */
   active: boolean;
   onOpen: (target: HomeTarget) => void;
+  /** شريطُ «رحلةٌ لم يكتمل دفعها» — في أعلى الرئيسيّة كما في التطبيق الحاليّ؛ `null` حين لا شيءَ ينتظر */
+  strip?: ReactElement | null;
 }
 
-export function RiderHome({ active, onOpen }: Props) {
+export function RiderHome({ active, onOpen, strip = null }: Props) {
   const ui = useUi();
   const app = useAppState();
   const clearance = useBarClearance();
@@ -241,7 +243,7 @@ export function RiderHome({ active, onOpen }: Props) {
   const [aboveHeight, setAboveHeight] = useState(0);
   const [belowHeight, setBelowHeight] = useState(0);
   const locationOff = home.location === 'denied' || home.location === 'unavailable';
-  const hasAbove = home.offline || locationOff;
+  const hasAbove = home.offline || locationOff || strip !== null;
   const hasBelow = home.loading || (home.storefront?.banners.length ?? 0) > 0 || services.length > 0;
   const duoHeight = useMemo(() => {
     if (viewHeight <= 0 || (hasBelow && belowHeight <= 0)) return DUO_MIN + 12;
@@ -355,6 +357,7 @@ export function RiderHome({ active, onOpen }: Props) {
       >
         {hasAbove ? (
         <View style={styles.stack} onLayout={(event) => setAboveHeight(event.nativeEvent.layout.height)}>
+        {strip}
         {home.offline ? <OfflineBanner testID="home-offline" onRetry={home.reload} /> : null}
 
         {locationOff ? (

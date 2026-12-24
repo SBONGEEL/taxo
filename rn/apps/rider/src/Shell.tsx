@@ -5,7 +5,7 @@
 // (تذكرةُ الطلب، الخدمات، الإشعارات، وبقيّةُ التبويبات) يقول ذلك بنصٍّ صريحٍ وله مخرج — **علامةُ نسخةٍ تجريبيّةٍ لا «قريباً» في المنتج**:
 // تُزال واحدةً واحدةً مع كلِّ دفعة، ولا يبقى منها شيءٌ قبل أن يُقال «جاهز» (أمرُ المالك ٢٤/١٢ البندان ٦ و٨).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { space } from '@taxo/core';
 import { type BarTab, Button, Chip, FloatBar, type LineName, OrangeHeader, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
@@ -15,12 +15,14 @@ import type { Airport, Coordinates, VehicleCategory } from '@/api/types';
 import type { Place } from '@/lib/geocode';
 import { tr } from '@/lib/i18n';
 import { barOf } from '@/lib/nav-bar';
+import { needsRider } from '@/lib/payment';
 import { useRide } from '@/lib/ride';
 import { VOICE_FLAG, VOICE_PHRASE_FLAG } from '@/lib/voice-input';
 
 import { useAppearance } from './appearance';
 import { type HomeTarget, RiderHome } from './home/RiderHome';
 import { MapPick } from './order/MapPick';
+import { Unconfirmed, UnconfirmedStrip, useRiderUnconfirmed } from './pay/Unconfirmed';
 import { PlaceSearch } from './order/PlaceSearch';
 import { PlacesProvider, usePlaces } from './places';
 import { greetOnFirstTouch } from './sound-greeting';
@@ -95,6 +97,18 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // الرحلةُ القائمة (أو خاتمتُها التي لم تُطوَ) — من الخادم والقناة الحيّة (`lib/ride` المنقول)
   const { ride, closeOutcome } = useRide();
   const inTrip = ride !== null || draft !== null;
+  // **«رحلةٌ لم يكتمل دفعها»** — صفحتُها تُفتح مرّةً عند فتح التطبيق إن كان بيده ما يفعله (موضعُها قبل الرئيسيّة في التطبيق الحاليّ:
+  // `App.tsx::UnconfirmedOpening`)، و«لاحقاً» يُخفيها لهذه الفتحة وحدَها؛ وبعدها بابُها شريطُ الرئيسيّة
+  const unconfirmed = useRiderUnconfirmed();
+  const [unconfirmedOpen, setUnconfirmedOpen] = useState(false);
+  const unconfirmedShown = useRef(false);
+  const hasWaiting = (unconfirmed?.items ?? []).some(needsRider);
+  useEffect(() => {
+    if (!hasWaiting || unconfirmedShown.current || inTrip) return;
+    unconfirmedShown.current = true;
+    setUnconfirmedOpen(true);
+  }, [hasWaiting, inTrip]);
+  const closeUnconfirmed = useCallback(() => setUnconfirmedOpen(false), []);
 
   // **أقسامُ الشريط من إعداد الخادم** (`nav_bars.rider` لدولة الراكب — يضبطها المشرفُ من اللوحة) بشيفرة التطبيق الحاليّ نفسِها
   // (`lib/nav-bar.ts`): ما لا يُعرف يُسقط، وما لا يصحّ يعود إلى الافتراضيّ (رحلاتي · المحفظة · الرئيسيّة · عروضي · حسابي)
@@ -140,6 +154,11 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         setTab('home');
         return true;
       }
+      // من «رحلةٌ لم يكتمل دفعها»: إلى الرئيسيّة — كـ«لاحقاً»
+      if (unconfirmedOpen) {
+        setUnconfirmedOpen(false);
+        return true;
+      }
       if (tab !== 'home') {
         setTab('home');
         return true;
@@ -151,7 +170,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       return false;
     });
     return () => sub.remove();
-  }, [tab, drafting, afterRide, closeOutcome]);
+  }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen]);
 
   /** من الدفع أو التقييم إلى الرئيسيّة — والخاتمةُ تُطوى فلا تعود نافذتُها */
   const leaveAfter = () => {
@@ -226,7 +245,11 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} onTouchStart={greetOnFirstTouch}>
       {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — العودةُ إليها بلا إعادة تحميل، ولا تسأل الخادمَ وهي مغطّاة */}
       <View style={[styles.fill, tab === 'home' && !inTrip ? null : styles.hidden]} pointerEvents={tab === 'home' && !inTrip ? 'auto' : 'none'}>
-        <RiderHome active={tab === 'home' && !inTrip && searching === null && mapPick === null} onOpen={open} />
+        <RiderHome
+          active={tab === 'home' && !inTrip && searching === null && mapPick === null && !unconfirmedOpen}
+          onOpen={open}
+          strip={unconfirmed !== null && unconfirmed.items.length > 0 ? <UnconfirmedStrip data={unconfirmed} onOpen={() => setUnconfirmedOpen(true)} /> : null}
+        />
       </View>
       {/* **الرحلة** مكانَ الرئيسيّة: من التذكرة حتى تُطوى الخاتمة — والشريطُ السفليُّ فوقها كما في اللوحة */}
       {inTrip ? (
@@ -304,6 +327,13 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             setSearching(from);
           }}
         />
+      ) : null}
+
+      {/* **«رحلةٌ لم يكتمل دفعها»** — صفحةٌ كاملةٌ فوق الشريط؛ «ادفع الآن» يفتح شاشةَ الدفع فوقها برقم رحلتها */}
+      {unconfirmedOpen && after === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          <Unconfirmed onHome={closeUnconfirmed} onPay={(rideId) => setAfter({ rideId, step: 'pay' })} onUnbuilt={setUnbuilt} />
+        </View>
       ) : null}
 
       {/* **ما بعد الرحلة** — الدفعُ ثمّ التقييم: شاشتان تملآن الشاشة فوق الشريط (كما في التطبيق الحاليّ: بلا شريط) */}
