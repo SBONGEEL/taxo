@@ -11,6 +11,7 @@ import { tokens } from '@/api/client';
 import type { AppConfig, CountryConfig, User } from '@/api/types';
 import { ConfigProvider, useConfig } from '@/lib/config';
 import { DriverProvider } from '@/lib/driver';
+import { GarageProvider } from '@/lib/garage';
 import { RideProvider } from '@/lib/ride';
 import { SessionProvider, useSession } from '@/lib/session';
 import { shellAllows, useShellAllows } from '@/lib/shell-features';
@@ -39,7 +40,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     <ConfigProvider>
       <SessionProvider>
         <DriverProvider>
-          <RideProvider>{children}</RideProvider>
+          <RideProvider>
+            <GarageProvider>{children}</GarageProvider>
+          </RideProvider>
         </DriverProvider>
       </SessionProvider>
     </ConfigProvider>

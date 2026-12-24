@@ -250,7 +250,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
         <Group>{tr('المركبة والوثائق')}</Group>
         <View style={list}>
           <Row testID="account-vehicle" icon="rides" label={tr('المركبة والمستندات')} sub={vehicle ? `${vehicle.make} ${vehicle.model}` : tr('لم تُسجّل مركبة بعد')} onPress={() => onPage('vehicle')} />
-          {skinsOn ? <Row testID="account-garage" icon="garage" label={tr('مركباتي')} sub={tr('مركبتك على الخريطة والمتجر')} onPress={() => onUnbuilt(tr('مركباتي'))} /> : null}
+          {skinsOn ? <Row testID="account-garage" icon="garage" label={tr('مركباتي')} sub={tr('مركبتك على الخريطة والمتجر')} onPress={() => onPage('garage')} /> : null}
         </View>
 
         <Group>{tr('البطاقات والمدفوعات')}</Group>

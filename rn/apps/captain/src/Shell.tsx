@@ -25,6 +25,7 @@ import { Cards } from './account/Cards';
 import { DeleteAccount } from './account/DeleteAccount';
 import { Feedback } from './account/Feedback';
 import { Founder } from './account/Founder';
+import { Garage } from './account/Garage';
 import { Licenses } from './account/Licenses';
 import { Offers } from './account/Offers';
 import { Permissions } from './account/Permissions';
@@ -353,8 +354,10 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             <Savings onBack={() => setPage(null)} />
           ) : page === 'cards' ? (
             <Cards onBack={() => setPage(null)} />
-          ) : (
+          ) : page === 'advances' ? (
             <Advances onBack={() => setPage(null)} />
+          ) : (
+            <Garage onBack={() => setPage(null)} onStore={() => setUnbuilt(tr('متجر المركبات'))} onSubscribe={() => setPage('subscription')} />
           )}
         </View>
       ) : null}
