@@ -20,6 +20,7 @@ import { useRide } from '@/lib/ride';
 
 import { type ThemeChoice, useAppearance } from './appearance';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
+import { Earnings } from './earnings/Earnings';
 import { Notifications } from './notifications/Notifications';
 import { Unconfirmed, UnconfirmedNote, useCaptainWaiting } from './pay/Unconfirmed';
 import { Dispute } from './rides/Dispute';
@@ -112,6 +113,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   // **الإشعارات** — صفحةٌ فوق الرئيسيّة؛ وما يفتحه صفٌّ منها يعلوها، فالرجوعُ منه يعود إليها (كما في الأصل).
   // وجهةُ الصفّ مسارٌ من مسارات التطبيق الحاليّ: ما بُني يُفتح، وما لم يُبنَ يقول ذلك باسمه
   const [notifsOpen, setNotifsOpen] = useState(false);
+  const hasEarningsTab = bar.some((dest) => dest.key === 'earnings');
   const openPath = useCallback((path: string, title: string) => {
     const ride = /^\/rides\/([^/?]+)$/.exec(path);
     const ticket = /^\/support\/([^/?]+)$/.exec(path);
@@ -119,8 +121,11 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
     else if (ticket?.[1]) setSupport({ view: 'thread', ticketId: ticket[1] });
     else if (path === '/payments/unconfirmed') setWaitingOpen(true);
     else if (path === '/' || path.startsWith('/?')) setNotifsOpen(false);
-    else setUnbuilt(title);
-  }, []);
+    else if (path.startsWith('/wallet/earnings') && hasEarningsTab) {
+      setNotifsOpen(false);
+      setTab('earnings');
+    } else setUnbuilt(title);
+  }, [hasEarningsTab]);
 
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
   useEffect(() => {
@@ -225,7 +230,13 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           />
         </View>
       ) : null}
-      {tab !== 'home' && tab !== 'rides' ? (
+      {/* **«الأرباح»** — أرقامُ الفترة وأيّامُها؛ وتبقى هي التبويبَ حتى تُبنى «المحفظة» فتصير صفحةَ «تفاصيل الأرباح» منها (كما في التطبيق الحاليّ) */}
+      {tab === 'earnings' ? (
+        <View style={styles.fill}>
+          <Earnings active={settling === null} />
+        </View>
+      ) : null}
+      {tab !== 'home' && tab !== 'rides' && tab !== 'earnings' ? (
         <Unbuilt
           title={tabs.find((entry) => entry.key === tab)?.label ?? ''}
           onHome={() => setTab('home')}
