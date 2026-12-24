@@ -274,6 +274,8 @@ export function RiderHome({ active, onOpen }: Props) {
               </View>
               {car !== null ? (
                 <Animated.View
+                  // صورةٌ للزينة: لا تأخذ لمسةً من زرٍّ تحتها (مقيسٌ على S21: غطّت الجرسَ فلم يُفتح)
+                  pointerEvents="none"
                   style={[
                     styles.heroCar,
                     {
