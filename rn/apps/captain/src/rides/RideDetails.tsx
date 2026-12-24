@@ -5,7 +5,7 @@
 // من `fare_lines`، والعمولةُ كما جُمّدت يومَ الرحلة) ⇐ الدفعاتُ بحالها وتقييمُه للراكب ⇐ مهلةُ كليك / فصلُ الإدارة / النزاعُ المفتوح ⇐
 // «شكوى على هذه الرحلة» ⇐ وفي القدم: «استلمت المبلغ كاش» أو «لم تصلني / وصلتني».
 //
-// **لم يُبنَ بعدُ ويقول ذلك**: الشكوى (صفحةُ بلاغ الكابتن). و«لم تصلني» تفتح صفحةَ «فتح نزاع» (`Dispute.tsx`).
+// «شكوى على هذه الرحلة» تفتح صفحةَ البلاغ (`support/Support.tsx`)، و«لم تصلني» تفتح صفحةَ «فتح نزاع» (`Dispute.tsx`).
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -65,11 +65,11 @@ interface Props {
   onBack: () => void;
   /** «لم تصلني» — بابُ الاعتراض */
   onDispute: (ride: Ride) => void;
-  /** ما لم يُبنَ بعد — يُقال باسمه */
-  onUnbuilt: (name: string) => void;
+  /** «شكوى على هذه الرحلة» */
+  onReport: (rideId: string) => void;
 }
 
-export function RideDetails({ rideId, onBack, onDispute, onUnbuilt }: Props) {
+export function RideDetails({ rideId, onBack, onDispute, onReport }: Props) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const [ride, setRide] = useState<Ride | null>(null);
@@ -303,7 +303,7 @@ export function RideDetails({ rideId, onBack, onDispute, onUnbuilt }: Props) {
         ) : null}
 
         {reportable ? (
-          <Press testID="details-complaint" label={tr('شكوى على هذه الرحلة')} onPress={() => onUnbuilt(tr('شكوى على هذه الرحلة'))} style={styles.link}>
+          <Press testID="details-complaint" label={tr('شكوى على هذه الرحلة')} onPress={() => onReport(ride.id)} style={styles.link}>
             <Txt v="label" color={ui.c.accentText} style={styles.linkText}>
               {tr('شكوى على هذه الرحلة')}
             </Txt>

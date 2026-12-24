@@ -23,6 +23,7 @@ import { Dispute } from './rides/Dispute';
 import { RideDetails } from './rides/RideDetails';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
+import { ReportRide, SupportList, SupportThread } from './support/Support';
 import { useAppState } from './state';
 import { Collect } from './trip/Collect';
 
@@ -54,6 +55,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   /** صفحةُ «فتح نزاع» فوق التفاصيل، وعدّادٌ يعيد قراءةَ التفاصيل بعد إرساله */
   const [disputing, setDisputing] = useState(false);
   const [detailsRound, setDetailsRound] = useState(0);
+  /** الدعم: شكوى على رحلة ⇐ خيطُها، أو «طلباتي ومحادثات الدعم» من «حسابي» */
+  const [support, setSupport] = useState<{ view: 'report'; rideId: string } | { view: 'thread'; ticketId: string } | { view: 'list' } | null>(null);
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
   const [ridesSeen, setRidesSeen] = useState(false);
   useEffect(() => {
@@ -81,13 +84,20 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       setUnbuilt(null);
       setDetailsId(null);
       setDisputing(false);
+      setSupport(null);
     }
   }, [urgent]);
   const detailsOpen = detailsId !== null;
+  const supportOpen = support !== null;
 
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // من الدعم: إلى ما تحته (التفاصيلُ أو «حسابي»)
+      if (supportOpen) {
+        setSupport(null);
+        return true;
+      }
       // من «فتح نزاع»: إلى التفاصيل؛ ومن التفاصيل: إلى السجلّ
       if (detailsOpen && disputing) {
         setDisputing(false);
@@ -102,7 +112,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       return true;
     });
     return () => sub.remove();
-  }, [tab, detailsOpen, disputing]);
+  }, [tab, detailsOpen, disputing, supportOpen]);
 
   const open = (target: HomeTarget) => {
     switch (target.kind) {
@@ -172,7 +182,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         <Unbuilt
           title={tabs.find((entry) => entry.key === tab)?.label ?? ''}
           onHome={() => setTab('home')}
-          account={tab === 'account' ? { name: app.user?.name ?? '', onMeasure, onSignOut: app.signOut } : undefined}
+          account={tab === 'account' ? { name: app.user?.name ?? '', onMeasure, onSignOut: app.signOut, onSupport: () => setSupport({ view: 'list' }) } : undefined}
         />
       ) : null}
 
@@ -183,7 +193,13 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           (المفتاحُ يتبدّل فتُعاد قراءةُ الدفعات — فيظهر «نزاعك مفتوح» بدل الزرّين) */}
       {detailsId !== null && settling === null && !disputing ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
-          <RideDetails key={`${detailsId}-${detailsRound}`} rideId={detailsId} onBack={() => setDetailsId(null)} onDispute={() => setDisputing(true)} onUnbuilt={setUnbuilt} />
+          <RideDetails
+            key={`${detailsId}-${detailsRound}`}
+            rideId={detailsId}
+            onBack={() => setDetailsId(null)}
+            onDispute={() => setDisputing(true)}
+            onReport={(rideId) => setSupport({ view: 'report', rideId })}
+          />
         </View>
       ) : null}
       {detailsId !== null && settling === null && disputing ? (
@@ -196,6 +212,25 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
               setDisputing(false);
             }}
           />
+        </View>
+      ) : null}
+
+      {/* **الدعم** — شكوى على رحلة ⇐ خيطُها، و«طلباتي ومحادثات الدعم» من «حسابي»؛ صفحةٌ كاملةٌ فوق ما تحتها */}
+      {support !== null && settling === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          {support.view === 'report' ? (
+            <ReportRide
+              rideId={support.rideId}
+              kind="complaint"
+              onBack={() => setSupport(null)}
+              onOpened={(ticketId) => setSupport({ view: 'thread', ticketId })}
+              onUnbuilt={setUnbuilt}
+            />
+          ) : support.view === 'thread' ? (
+            <SupportThread ticketId={support.ticketId} onBack={() => setSupport(null)} />
+          ) : (
+            <SupportList onBack={() => setSupport(null)} onOpen={(ticketId) => setSupport({ view: 'thread', ticketId })} />
+          )}
         </View>
       ) : null}
 
@@ -261,7 +296,7 @@ function Notices() {
 interface UnbuiltProps {
   title: string;
   onHome: () => void;
-  account?: { name: string; onMeasure: () => void; onSignOut: () => Promise<void> };
+  account?: { name: string; onMeasure: () => void; onSignOut: () => Promise<void>; onSupport: () => void };
 }
 
 const MODES: readonly ThemeChoice[] = ['dark', 'light', 'auto'];
@@ -305,6 +340,7 @@ function Unbuilt({ title, onHome, account }: UnbuiltProps) {
                 />
               ))}
             </View>
+            <Button testID="account-support" label={tr('طلباتي ومحادثات الدعم')} kind="soft" size="md" onPress={account.onSupport} />
             <Button testID="account-measure" label={ui.pick('شاشة القياس والتجارب', 'Écran de mesure')} kind="soft" size="md" onPress={account.onMeasure} />
             <Button testID="account-signout" label={ui.pick('تسجيل الخروج', 'Se déconnecter')} kind="ghost" size="md" onPress={account.onSignOut} />
           </View>
