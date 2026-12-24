@@ -25,6 +25,7 @@ import { MapPick } from './order/MapPick';
 import { Unconfirmed, UnconfirmedStrip, useRiderUnconfirmed } from './pay/Unconfirmed';
 import { PlaceSearch } from './order/PlaceSearch';
 import { PlacesProvider, usePlaces } from './places';
+import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
 import { useAppState } from './state';
 import { Pay } from './trip/Pay';
@@ -109,6 +110,11 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     setUnconfirmedOpen(true);
   }, [hasWaiting, inTrip]);
   const closeUnconfirmed = useCallback(() => setUnconfirmedOpen(false), []);
+  /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
+  const [ridesSeen, setRidesSeen] = useState(false);
+  useEffect(() => {
+    if (tab === 'rides') setRidesSeen(true);
+  }, [tab]);
 
   // **أقسامُ الشريط من إعداد الخادم** (`nav_bars.rider` لدولة الراكب — يضبطها المشرفُ من اللوحة) بشيفرة التطبيق الحاليّ نفسِها
   // (`lib/nav-bar.ts`): ما لا يُعرف يُسقط، وما لا يصحّ يعود إلى الافتراضيّ (رحلاتي · المحفظة · الرئيسيّة · عروضي · حسابي)
@@ -277,7 +283,22 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           />
         </View>
       ) : null}
-      {tab !== 'home' ? (
+      {/* **رحلاتي** — تبقى حيّةً تحت غيرها بعد أوّل فتح (مرشّحُها وما حُمّل منها)، وتقرأ الخادمَ عند كلِّ ظهور */}
+      {ridesSeen ? (
+        <View style={[styles.fill, tab === 'rides' ? null : styles.hidden]} pointerEvents={tab === 'rides' ? 'auto' : 'none'}>
+          <Rides
+            active={tab === 'rides' && after === null}
+            onHome={() => setTab('home')}
+            onUnbuilt={setUnbuilt}
+            onOpenRide={(item) => {
+              // رحلةٌ اكتملت ولم يُحسم دفعُها ⇒ شاشةُ الدفع (بابُ من انتهت رحلتُه وهو خارج التطبيق)؛ وتفاصيلُ الرحلة دفعةٌ قادمة
+              if (item.ride.status === 'completed' && (item.settlement === 'due' || item.settlement === 'awaiting')) setAfter({ rideId: item.ride.id, step: 'pay' });
+              else setUnbuilt(ui.pick('تفاصيل الرحلة', 'Détails de la course'));
+            }}
+          />
+        </View>
+      ) : null}
+      {tab !== 'home' && tab !== 'rides' ? (
         <Unbuilt
           title={tabs.find((entry) => entry.key === tab)?.label ?? ''}
           onHome={() => setTab('home')}
