@@ -60,7 +60,8 @@ const nativeTrial: NativeTrialActions = {
   status: () => offerAlert.status(),
   openOverlaySettings: () => offerAlert.requestOverlay(),
   // المفتاحان اللذان يكتبهما التطبيقُ الحاليّ: مفتاحُ السوق، و«متّصل» الآن
-  bubble: (on) => launcher.setPrefs({ status_bubble: on, online: on }),
+  // و«ما أُخفي بالسحب يعود باتّصالٍ جديد» (`StatusBubble.resetDismissed`) — هنا التشغيلُ هو الاتّصالُ الجديد
+  bubble: (on) => launcher.setPrefs({ status_bubble: on, online: on, ...(on ? { status_bubble_dismissed: null } : {}) }),
   offerLater: (delaySeconds) => {
     trialOffers += 1;
     // حمولةُ `OfferAlert.show` كما يرسلها التطبيقُ الحاليّ — **بياناتُ تجربةٍ مكتوبٌ عليها ذلك**، لا طلبَ في الخادم
