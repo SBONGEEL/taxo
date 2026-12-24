@@ -19,6 +19,7 @@ import { useRide } from '@/lib/ride';
 
 import { type ThemeChoice, useAppearance } from './appearance';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
+import { RideDetails } from './rides/RideDetails';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
 import { useAppState } from './state';
@@ -47,6 +48,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   const [unbuilt, setUnbuilt] = useState<string | null>(null);
   /** رحلةٌ أُنهيت للتوّ — شاشةُ تحصيلها تعلو كلَّ شيء حتى يُغلقها */
   const [settling, setSettling] = useState<Ride | null>(null);
+  /** تفاصيلُ رحلةٍ مفتوحة (من «رحلاتي») */
+  const [detailsId, setDetailsId] = useState<string | null>(null);
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
   const [ridesSeen, setRidesSeen] = useState(false);
   useEffect(() => {
@@ -72,18 +75,25 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
     if (urgent) {
       setTab('home');
       setUnbuilt(null);
+      setDetailsId(null);
     }
   }, [urgent]);
+  const detailsOpen = detailsId !== null;
 
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // من تفاصيل الرحلة: إلى السجلّ
+      if (detailsOpen) {
+        setDetailsId(null);
+        return true;
+      }
       if (tab === 'home') return false;
       setTab('home');
       return true;
     });
     return () => sub.remove();
-  }, [tab]);
+  }, [tab, detailsOpen]);
 
   const open = (target: HomeTarget) => {
     switch (target.kind) {
@@ -138,17 +148,14 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
         <CaptainHome active={tab === 'home' && settling === null} onOpen={open} onFinished={setSettling} />
       </View>
-      {/* **سجل الرحلات** — يبقى حيّاً بعد أوّل فتح ويقرأ الخادمَ عند كلِّ ظهور. رحلةٌ **تنتظر تأكيدَه** تعيد شاشةَ تحصيلها
-          (بابُ من أغلق التطبيقَ قبل أن يؤكّد — ظهر نقصُه في تجربة 2083)؛ وتفاصيلُ غيرِها دفعةٌ قادمة */}
+      {/* **سجل الرحلات** — يبقى حيّاً بعد أوّل فتح ويقرأ الخادمَ عند كلِّ ظهور. كلُّ بطاقةٍ تفتح تفاصيلَ رحلتها (كما في
+          التطبيق الحاليّ)، وفيها تأكيدُ ما ينتظره — بابُ من أغلق التطبيقَ قبل أن يؤكّد (ظهر نقصُه في تجربة 2083) */}
       {ridesSeen ? (
         <View style={[styles.fill, tab === 'rides' ? null : styles.hidden]} pointerEvents={tab === 'rides' ? 'auto' : 'none'}>
           <Rides
-            active={tab === 'rides' && settling === null}
+            active={tab === 'rides' && settling === null && detailsId === null}
             onHome={() => setTab('home')}
-            onOpenRide={(item) => {
-              if (item.settlement === 'awaiting') setSettling(item.ride);
-              else setUnbuilt(ui.pick('تفاصيل الرحلة', 'Détails de la course'));
-            }}
+            onOpenRide={(item) => setDetailsId(item.ride.id)}
           />
         </View>
       ) : null}
@@ -162,6 +169,13 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
 
       {/* `calm`: حركةُ الشريط أهدأ والكابتنُ متّصل (يقود) — و`lab`: زرُّ تبديل صيغ الشريط في «حسابي» وحدَه حتى يختار المالك */}
       <FloatBar tabs={tabs} active={tab} onSelect={setTab} calm={online} lab={tab === 'account'} />
+
+      {/* **تفاصيلُ الرحلة** — صفحةٌ كاملةٌ فوق الشريط؛ «لم تصلني» تفتح شاشةَ التحصيل (وفيها «لم أستلم المبلغ») حتى تُبنى صفحةُ الاعتراض */}
+      {detailsId !== null && settling === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          <RideDetails rideId={detailsId} onBack={() => setDetailsId(null)} onDispute={setSettling} onUnbuilt={setUnbuilt} />
+        </View>
+      ) : null}
 
       {/* **من أنهى رحلةً يُحصّل ثم يُقيّم قبل أن يرى الخريطة** (كما في الأصل) — فوق الشريط وكلِّ تبويب */}
       {settling ? (
