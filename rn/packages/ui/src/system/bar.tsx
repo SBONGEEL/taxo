@@ -50,10 +50,10 @@ export const BAR_VARIANTS: readonly { key: BarVariant; ar: string; fr: string }[
   { key: 'classic', ar: 'الحاليّ', fr: 'Actuelle' },
 ];
 
-/** ما تُبنى به الشاشات — «الدمج» الذي طلبه المالك، ويُبدَّل إن اختار غيرَه */
-const RECOMMENDED: BarVariant = 'blend';
-/** مفتاحٌ جديدٌ مع القائمة الجديدة — فيفتح الهاتفُ على «الدمج» لا على ما تُرك عليه قبلها */
-const STORE_KEY = 'taxo.rn.bar.2';
+/** ما تُبنى به الشاشات — **«الحاليّ» بأمر المالك ٢٤/١٢** («ابنِ على الحاليّ في التطبيقين حتى أختار غيره») */
+const RECOMMENDED: BarVariant = 'classic';
+/** مفتاحٌ جديدٌ مع كلِّ تغييرٍ للافتراضيّ — فيفتح الهاتفُ عليه لا على ما تُرك عليه قبله */
+const STORE_KEY = 'taxo.rn.bar.3';
 
 let chosen: BarVariant | null = null;
 const watchers = new Set<() => void>();
@@ -222,9 +222,14 @@ interface FloatBarProps {
   variant?: BarVariant;
   /** زرُّ تبديل الصيغ — **في النسخة التجريبيّة وحدَها**، ويُزال قبل أن يُقال «جاهز» */
   lab?: boolean;
+  /**
+   * حركةٌ أهدأ — **للكابتن المتّصل** (أمرُ المالك ٢٤/١٢): العلامةُ تنزلق إلى القسم بلا قفزةٍ ولا رذاذ وبنصف المدّة،
+   * فلا تشغل عينَ من يقود. الشكلُ نفسُه والأقسامُ نفسُها.
+   */
+  calm?: boolean;
 }
 
-export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps) {
+export function FloatBar({ tabs, active, onSelect, variant, lab, calm = false }: FloatBarProps) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const stored = useBarVariant();
@@ -324,7 +329,18 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
     };
     hop.setValue(0);
     let steps: Animated.CompositeAnimation[];
-    if (mode === 'classic') {
+    if (calm) {
+      // الهادئة: انزلاقٌ واحدٌ قصير — لا موجةَ (`hop` يبقى صفراً) ولا رذاذ ولا نبضة، والأيقونةُ تصل مع العلامة
+      const d = 220 + 40 * crossed;
+      const glide = bezier(0.3, 0, 0.1, 1);
+      steps = [
+        Animated.timing(x, { toValue: target, duration: d, easing: glide, ...native }),
+        Animated.timing(nx, { toValue: target, duration: d, easing: glide, ...native }),
+        ...others(140),
+        Animated.sequence([Animated.delay(d * 0.45), Animated.timing(on, { toValue: 1, duration: 180, easing: bezier(0.2, 0.8, 0.2, 1), ...native })]),
+      ];
+      gx.setValue(target);
+    } else if (mode === 'classic') {
       // مُدَدُ الشريط الحاليّ ومنحنياتُه حرفاً: ٤٦٠ + ١٢٠ لكلِّ زرٍّ يُعبر، والأيقونةُ تتأخّر ٥٥٪، و«X» عند ٧٨٪
       const d = 460 + 120 * crossed;
       steps = [
@@ -395,7 +411,7 @@ export function FloatBar({ tabs, active, onSelect, variant, lab }: FloatBarProps
     }
     running.current = Animated.parallel(steps, { stopTogether: false });
     running.current.start();
-  }, [at, fade, gx, home, hop, mode, n, nx, pulse, reduce, rtl, sel, settle, w, x, xs]);
+  }, [at, calm, fade, gx, home, hop, mode, n, nx, pulse, reduce, rtl, sel, settle, w, x, xs]);
 
   const pick = (i: number) => {
     const tab = tabs[i];

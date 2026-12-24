@@ -36,6 +36,8 @@ function Body({ app, mode, setMode, onClose }: Props & { mode: ThemeMode; setMod
   const [state, setState] = useState<'content' | 'loading' | 'empty' | 'error' | 'offline'>('content');
   const [sheet, setSheet] = useState(false);
   const [on, setOn] = useState(true);
+  // الكابتنُ المتّصل: الشريطُ بحركته الهادئة (أمرُ المالك ٢٤/١٢) — يُجرَّب هنا حتى تُبنى رئيسيّتُه
+  const [online, setOnline] = useState(false);
   const [name, setName] = useState('');
 
   const tabs: readonly BarTab[] =
@@ -132,6 +134,14 @@ function Body({ app, mode, setMode, onClose }: Props & { mode: ThemeMode; setMod
               subtitle={on ? t('مشغَّلة', 'Activées') : t('مطفأة', 'Désactivées')}
             />
             <Toggle testID="ds-toggle" label={t('الإشعارات', 'Notifications')} value={on} onChange={setOn} />
+            {app === 'captain' ? (
+              <Toggle
+                testID="ds-online"
+                label={t('متّصل — حركةُ الشريط أهدأ', 'En ligne — barre plus calme')}
+                value={online}
+                onChange={setOnline}
+              />
+            ) : null}
             <Field
               testID="ds-field"
               label={t('الاسم', 'Nom')}
@@ -196,7 +206,7 @@ function Body({ app, mode, setMode, onClose }: Props & { mode: ThemeMode; setMod
         </View>
       </ScrollView>
 
-      <FloatBar tabs={tabs} active={tab} onSelect={setTab} lab />
+      <FloatBar tabs={tabs} active={tab} onSelect={setTab} lab calm={app === 'captain' && online} />
 
       <Sheet testID="ds-sheet" open={sheet} onClose={() => setSheet(false)} title={t('طريقةُ الدفع', 'Mode de paiement')}>
         <Row leading={<Glyph name="payments" />} title={t('نقداً', 'Espèces')} onPress={() => setSheet(false)} divider />
