@@ -18,7 +18,11 @@ import { useDriver } from '@/lib/driver';
 import { tr } from '@/lib/i18n';
 import { CURRENCY_LABEL, formatWhen } from '@/lib/rideFormat';
 import { DISPLAY_LOCALE, digits, formatAmount, zeroAmount } from '@/lib/utils';
-import { TRANSACTION_LABEL, isDebit, unsigned } from '@/lib/walletFormat';
+import { useSession } from '@/lib/session';
+import { TRANSACTION_LABEL, WITHDRAWAL_METHOD_LABEL, WITHDRAWAL_STATUS_LABEL, isDebit, unsigned, withdrawalTone } from '@/lib/walletFormat';
+import { startOfToday, whenParts } from '@/screens/t2/when';
+
+import { WithdrawSheet } from './Withdraw';
 
 const PAGE_SIZE = 20;
 /** كم حركةً تُعرض في المحفظة — وبقيّتُها في «الحركات» */
@@ -62,7 +66,7 @@ function useCaptainWallet(active: boolean) {
     }
   }
 
-  return { wallet, entries, holds, more, busy, error, loadMore };
+  return { wallet, entries, holds, more, busy, error, loadMore, reload: load };
 }
 
 interface WalletProps {
@@ -70,16 +74,19 @@ interface WalletProps {
   active: boolean;
   onEarnings: () => void;
   onLedger: () => void;
+  onWithdrawals: () => void;
   onRides: () => void;
   /** بابٌ لم تصله الدفعاتُ بعد — يُقال باسمه */
   onUnbuilt: (title: string) => void;
 }
 
-export function Wallet({ active, onEarnings, onLedger, onRides, onUnbuilt }: WalletProps) {
+export function Wallet({ active, onEarnings, onLedger, onWithdrawals, onRides, onUnbuilt }: WalletProps) {
   const ui = useUi();
   const clearance = useBarClearance();
   const w = useCaptainWallet(active);
-  const { profile } = useDriver();
+  const { profile, refresh: refreshDriver } = useDriver();
+  const [sheet, setSheet] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
   const features = useCountryConfig(profile?.user?.country_code)?.features;
   // الصرفُ موقوف — حارسٌ غيابُه يعمل، فيُسأل عن `=== false` صراحةً
   const payoutStopped = features?.withdrawal_payout_enabled === false;
@@ -180,7 +187,12 @@ export function Wallet({ active, onEarnings, onLedger, onRides, onUnbuilt }: Wal
 
         <View style={styles.actions}>
           <View style={styles.grow}>
-            <Button testID="wallet-withdraw" label={tr('سحب')} kind="primary" size="md" disabled={block !== null} onPress={() => onUnbuilt(tr('سحب'))} />
+            <Button testID="wallet-withdraw" label={tr('سحب')} kind="primary" size="md" disabled={block !== null}
+              onPress={() => {
+                setDone(null);
+                setSheet(true);
+              }}
+            />
           </View>
           {topUp ? (
             <View style={styles.grow}>
@@ -277,6 +289,15 @@ export function Wallet({ active, onEarnings, onLedger, onRides, onUnbuilt }: Wal
           </Note>
         ) : null}
 
+        {done ? (
+          <View style={[styles.note, { backgroundColor: ui.c.successSoft }]} accessibilityRole="alert" testID="wallet-done">
+            <LineIcon name="check" size={18} color={ui.c.success} />
+            <Txt v="label" color={ui.c.text} style={styles.grow}>
+              {done}
+            </Txt>
+          </View>
+        ) : null}
+
         {/* ── آخرُ الحركات — وكلُّها في «الحركات» ── */}
         <View style={styles.sectionHead}>
           <Txt v="heading" color={ui.c.text} style={styles.grow}>
@@ -308,11 +329,26 @@ export function Wallet({ active, onEarnings, onLedger, onRides, onUnbuilt }: Wal
         </Txt>
         <View style={[styles.card, styles.doors, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]}>
           {taxoCards && payRequests ? <Door testID="wallet-door-card" icon="card" label={tr('شحن ببطاقة TAXO')} onPress={() => onUnbuilt(tr('شحن ببطاقة TAXO'))} /> : null}
-          <Door testID="wallet-door-withdrawals" icon="note" label={tr('طلبات السحب')} onPress={() => onUnbuilt(tr('طلبات السحب'))} />
+          <Door testID="wallet-door-withdrawals" icon="note" label={tr('طلبات السحب')} onPress={onWithdrawals} />
           <Door testID="wallet-door-rides" icon="rides" label={tr('سجل الرحلات')} onPress={onRides} />
           {giftPoints ? <Door testID="wallet-door-gifts" icon="offers" label={tr('نقاط الهدايا')} onPress={() => onUnbuilt(tr('نقاط الهدايا'))} /> : null}
         </View>
       </ScrollView>
+
+      {/* ورقةُ السحب نفسُها — «إرسال الطلب» فيها وحدَه يرسل */}
+      <WithdrawSheet
+        open={sheet}
+        wallet={wallet}
+        currencyLabel={currency}
+        cliqAlias={profile?.driver.cliq_alias ?? null}
+        onAliasSaved={() => void refreshDriver()}
+        onClose={() => setSheet(false)}
+        onDone={() => {
+          setSheet(false);
+          setDone(tr('أُرسل طلب السحب — بانتظار الموافقة'));
+          void w.reload().catch(() => undefined);
+        }}
+      />
     </View>
   );
 }
@@ -522,7 +558,123 @@ export function Ledger({ onBack }: { onBack: () => void }) {
   );
 }
 
+// ── «طلبات السحب» (`/wallet/withdrawals`) — أربعُ حالاتٍ، والفرقُ بينها أين المالُ الآن ──────────────────────────────────────
+
+/** نبرةُ الحال من قاعدتها الواحدة (`withdrawalTone`) — لونُ الشارة ومربّعِ الأيقونة */
+const TONE: Record<string, 'ok' | 'warn' | 'danger'> = { 'text-ok': 'ok', 'text-warn': 'warn', 'text-danger': 'danger' };
+
+export function Withdrawals({ onBack }: { onBack: () => void }) {
+  const ui = useUi();
+  // العملةُ ليست حقلاً على طلب السحب — تُقرأ من دولة الكابتن، ولا تُخمَّن ولا تُكتب في الواجهة
+  const { user } = useSession();
+  const country = useCountryConfig(user?.country_code);
+  const currency = country ? CURRENCY_LABEL[country.currency] : '';
+  const [requests, setRequests] = useState<Withdrawal[] | null>(null);
+  const [more, setMore] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async (offset: number) => {
+    setBusy(true);
+    try {
+      const page = await listWithdrawals(PAGE_SIZE, offset);
+      setRequests((current) => (offset === 0 ? page : [...(current ?? []), ...page]));
+      setMore(page.length === PAGE_SIZE);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة الطلبات'));
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load(0);
+  }, [load]);
+
+  const today = startOfToday();
+  const ink = { ok: ui.c.success, warn: ui.c.warning, danger: ui.c.danger };
+  const soft = { ok: ui.c.successSoft, warn: ui.c.warningSoft, danger: ui.c.dangerSoft };
+
+  return (
+    <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="captain-withdrawals">
+      <OrangeHeader testID="withdrawals-header">
+        <View style={styles.head}>
+          <IconButton testID="withdrawals-back" icon="back" label={tr('رجوع')} onPress={onBack} onHeader />
+          <Txt v="title" color={ui.c.onHeader} numberOfLines={1} style={styles.grow} testID="withdrawals-title">
+            {tr('طلبات السحب')}
+          </Txt>
+        </View>
+      </OrangeHeader>
+      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: space.section }]} showsVerticalScrollIndicator={false}>
+        {error ? (
+          <Note icon="alert" tone="danger" testID="withdrawals-error">
+            {error}
+          </Note>
+        ) : null}
+        {requests === null && !error ? (
+          <View style={styles.stack} testID="withdrawals-loading">
+            <Skeleton height={92} round={radius.card} />
+            <Skeleton height={92} round={radius.card} />
+          </View>
+        ) : null}
+        {requests?.length === 0 ? (
+          <View style={[styles.card, styles.empty, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]} testID="withdrawals-empty">
+            <Txt v="label" color={ui.c.text} center style={styles.strong}>
+              {tr('لا طلبات سحب')}
+            </Txt>
+            <Txt v="caption" color={ui.c.muted} center>
+              {tr('اطلب سحباً من المحفظة، وتتبّع حاله هنا حتى يصلك المال.')}
+            </Txt>
+          </View>
+        ) : null}
+        {(requests ?? []).map((request, index) => {
+          const tone = TONE[withdrawalTone(request.status)] ?? 'warn';
+          const when = whenParts(request.created_at, today);
+          return (
+            <View key={request.id} style={[styles.card, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]} testID={`withdrawals-item-${index}`}>
+              <View style={styles.line}>
+                <View style={[styles.rowIcon, { backgroundColor: soft[tone] }]}>
+                  <LineIcon name="arrow" size={18} color={ink[tone]} />
+                </View>
+                <View style={styles.grow}>
+                  <Txt v="label" color={ui.c.text} style={styles.num}>
+                    {`${formatAmount(request.amount, country?.currency)} ${currency}`}
+                  </Txt>
+                  <Txt v="caption" color={ui.c.muted}>
+                    {`${digits(when.day)} · ${digits(when.time)} · ${WITHDRAWAL_METHOD_LABEL[request.method]}${request.payout_account ? ` · ${request.payout_account}` : ''}`}
+                  </Txt>
+                </View>
+                <View style={[styles.chip, { backgroundColor: soft[tone] }]}>
+                  <Txt v="caption" color={ink[tone]} style={styles.strong}>
+                    {WITHDRAWAL_STATUS_LABEL[request.status]}
+                  </Txt>
+                </View>
+              </View>
+              {/* سببُ الرفض أو مرجعُ الحوالة — ما كتبته الإدارة على الصف */}
+              {request.note ? (
+                <Txt v="caption" color={ui.c.muted}>
+                  {request.note}
+                </Txt>
+              ) : null}
+              {request.reference ? (
+                <Txt v="caption" color={ui.c.muted}>
+                  {`${tr('مرجع التحويل')} ${request.reference}`}
+                </Txt>
+              ) : null}
+            </View>
+          );
+        })}
+        {more ? <Button testID="withdrawals-more" label={tr('عرض المزيد')} kind="soft" size="md" busy={busy} disabled={busy} onPress={() => void load(requests?.length ?? 0)} /> : null}
+        <Txt v="caption" color={ui.c.muted} center testID="withdrawals-fine">
+          {tr('الطلب المعلّق يحجز مبلغه من الرصيد المتاح، وقيد السحب يُكتب عند الدفع فقط.')}
+        </Txt>
+      </ScrollView>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  chip: { height: 26, paddingHorizontal: 10, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   root: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
   head: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.lg },

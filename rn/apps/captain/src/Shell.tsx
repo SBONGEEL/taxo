@@ -27,7 +27,7 @@ import { Dispute } from './rides/Dispute';
 import { RideDetails } from './rides/RideDetails';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
-import { Ledger, Wallet } from './wallet/Wallet';
+import { Ledger, Wallet, Withdrawals } from './wallet/Wallet';
 import { ReportRide, SupportList, SupportThread } from './support/Support';
 import { useAppState } from './state';
 import { Collect } from './trip/Collect';
@@ -130,7 +130,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   }, [hasEarningsTab]);
 
   // **المحفظة** (تبويبُ «الأرباح»): «تفاصيل الأرباح» و«الحركات» صفحتان فوقها برجوعٍ إليها
-  const [walletPage, setWalletPage] = useState<'earnings' | 'ledger' | null>(null);
+  const [walletPage, setWalletPage] = useState<'earnings' | 'ledger' | 'withdrawals' | null>(null);
 
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
   useEffect(() => {
@@ -247,6 +247,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             active={settling === null && walletPage === null}
             onEarnings={() => setWalletPage('earnings')}
             onLedger={() => setWalletPage('ledger')}
+            onWithdrawals={() => setWalletPage('withdrawals')}
             onRides={() => setTab('rides')}
             onUnbuilt={setUnbuilt}
           />
@@ -265,7 +266,13 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
 
       {tab === 'earnings' && walletPage !== null && settling === null ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
-          {walletPage === 'earnings' ? <Earnings onBack={() => setWalletPage(null)} /> : <Ledger onBack={() => setWalletPage(null)} />}
+          {walletPage === 'earnings' ? (
+            <Earnings onBack={() => setWalletPage(null)} />
+          ) : walletPage === 'ledger' ? (
+            <Ledger onBack={() => setWalletPage(null)} />
+          ) : (
+            <Withdrawals onBack={() => setWalletPage(null)} />
+          )}
         </View>
       ) : null}
 
