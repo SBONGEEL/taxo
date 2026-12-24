@@ -304,7 +304,7 @@ export function RideDetails({ rideId, onBack, onPay, onRate, onAgain, onReport }
                 </View>
               ) : null}
               {vehicle ? (
-                <Txt v="caption" color={ui.c.muted} numberOfLines={1}>
+                <Txt v="caption" color={ui.c.muted} numberOfLines={2}>
                   {`${vehicle.make} ${vehicle.model} · ${vehicle.color}`}
                 </Txt>
               ) : null}
