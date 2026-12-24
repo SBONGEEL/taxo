@@ -20,6 +20,7 @@ import { useRide } from '@/lib/ride';
 
 import { type ThemeChoice, useAppearance } from './appearance';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
+import { Notifications } from './notifications/Notifications';
 import { Unconfirmed, UnconfirmedNote, useCaptainWaiting } from './pay/Unconfirmed';
 import { Dispute } from './rides/Dispute';
 import { RideDetails } from './rides/RideDetails';
@@ -90,6 +91,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       setDisputing(false);
       setSupport(null);
       setWaitingOpen(false);
+      setNotifsOpen(false);
     }
   }, [urgent]);
   const detailsOpen = detailsId !== null;
@@ -107,12 +109,30 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   }, [owner, hasWaiting, urgent, tab, settling]);
   const closeWaiting = useCallback(() => setWaitingOpen(false), []);
 
+  // **الإشعارات** — صفحةٌ فوق الرئيسيّة؛ وما يفتحه صفٌّ منها يعلوها، فالرجوعُ منه يعود إليها (كما في الأصل).
+  // وجهةُ الصفّ مسارٌ من مسارات التطبيق الحاليّ: ما بُني يُفتح، وما لم يُبنَ يقول ذلك باسمه
+  const [notifsOpen, setNotifsOpen] = useState(false);
+  const openPath = useCallback((path: string, title: string) => {
+    const ride = /^\/rides\/([^/?]+)$/.exec(path);
+    const ticket = /^\/support\/([^/?]+)$/.exec(path);
+    if (ride?.[1]) setDetailsId(ride[1]);
+    else if (ticket?.[1]) setSupport({ view: 'thread', ticketId: ticket[1] });
+    else if (path === '/payments/unconfirmed') setWaitingOpen(true);
+    else if (path === '/' || path.startsWith('/?')) setNotifsOpen(false);
+    else setUnbuilt(title);
+  }, []);
+
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       // من «ركّابٌ ينتظرون تأكيدك»: «لاحقاً»
       if (waitingOpen) {
         setWaitingOpen(false);
+        return true;
+      }
+      // من الإشعارات (وما فُتح منها أُغلق قبلها بترتيب الشروط أدناه): إلى الرئيسيّة
+      if (notifsOpen && !supportOpen && !detailsOpen) {
+        setNotifsOpen(false);
         return true;
       }
       // من الدعم: إلى ما تحته (التفاصيلُ أو «حسابي»)
@@ -134,7 +154,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       return true;
     });
     return () => sub.remove();
-  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, leaveSupport]);
+  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, leaveSupport]);
 
   const open = (target: HomeTarget) => {
     switch (target.kind) {
@@ -156,7 +176,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         setUnbuilt(ui.pick('المركبة', 'Véhicule'));
         return;
       case 'notifications':
-        setUnbuilt(ui.pick('الإشعارات', 'Notifications'));
+        setNotifsOpen(true);
         return;
       case 'report':
         setUnbuilt(ui.pick('بلّغ عن الطريق', 'Signaler la route'));
@@ -188,7 +208,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — المقبسُ والخريطةُ لا يُعاد تحميلُهما بالعودة إليها */}
       <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
         <CaptainHome
-          active={tab === 'home' && settling === null && !waitingOpen}
+          active={tab === 'home' && settling === null && !waitingOpen && !notifsOpen}
           onOpen={open}
           onFinished={setSettling}
           strip={<UnconfirmedNote data={waiting} onOpen={() => setWaitingOpen(true)} />}
@@ -215,6 +235,13 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
 
       {/* `calm`: حركةُ الشريط أهدأ والكابتنُ متّصل (يقود) — و`lab`: زرُّ تبديل صيغ الشريط في «حسابي» وحدَه حتى يختار المالك */}
       <FloatBar tabs={tabs} active={tab} onSelect={setTab} calm={online} lab={tab === 'account'} />
+
+      {/* **الإشعارات** — تحت ما يُفتح منها (التفاصيلُ والدعمُ وما ينتظر التأكيد)، وفوق الشريط */}
+      {notifsOpen && settling === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          <Notifications onBack={() => setNotifsOpen(false)} onNavigate={openPath} />
+        </View>
+      ) : null}
 
       {/* **تفاصيلُ الرحلة** — صفحةٌ كاملةٌ فوق الشريط؛ «لم تصلني» تفتح صفحةَ «فتح نزاع»، وبعد إرساله تعود التفاصيلُ مقروءةً من جديد
           (المفتاحُ يتبدّل فتُعاد قراءةُ الدفعات — فيظهر «نزاعك مفتوح» بدل الزرّين) */}
