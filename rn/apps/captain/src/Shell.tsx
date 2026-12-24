@@ -20,6 +20,8 @@ import { useRide } from '@/lib/ride';
 
 import { Account } from './account/Account';
 import { type CaptainPage, PAGE_OF_PATH } from './account/pages';
+import { Advances } from './account/Advances';
+import { Cards } from './account/Cards';
 import { DeleteAccount } from './account/DeleteAccount';
 import { Feedback } from './account/Feedback';
 import { Founder } from './account/Founder';
@@ -347,8 +349,12 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             <Permissions onBack={() => setPage(null)} />
           ) : page === 'founder' ? (
             <Founder onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
-          ) : (
+          ) : page === 'savings' ? (
             <Savings onBack={() => setPage(null)} />
+          ) : page === 'cards' ? (
+            <Cards onBack={() => setPage(null)} />
+          ) : (
+            <Advances onBack={() => setPage(null)} />
           )}
         </View>
       ) : null}
