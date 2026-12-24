@@ -135,7 +135,7 @@ function OldForm({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: (name: 
       ) : (
         <>
           <Txt v="label" color={ui.c.muted}>
-            {tr('رأيُك أو خللٌ رأيتَه أو فكرةٌ تريدها — اكتبها هنا وتصل فريقَ TAXO مباشرة، ومعها إصدارُ التطبيق ليُعرف ما كنتَ تستعمله.')}
+            {tr('رأيُك أو خللٌ رأيتَه أو فكرةٌ تريدها — اكتبها هنا وتصل فريقَ TAXO مباشرة، ومعها إصدارُ التطبيق ليُعرف ما كنتَ تستعمل.')}
           </Txt>
           <Field
             testID="feedback-text"
@@ -150,7 +150,7 @@ function OldForm({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: (name: 
           <Txt v="caption" color={ui.c.muted} style={styles.count} testID="feedback-count">
             {`${message.length}/${OLD_MAX}`}
           </Txt>
-          <Button testID="feedback-shot" label={tr('أرفق صورة شاشة (اختياري)')} kind="soft" icon="plus" disabled={busy} onPress={() => onUnbuilt(tr('إرفاق صورة شاشة'))} />
+          <Button testID="feedback-shot" label={tr('أرفق صورة شاشة (اختياري)')} kind="soft" icon="plus" disabled={busy} onPress={() => onUnbuilt(tr('صورة الشاشة المرفقة'))} />
           <ErrorNote message={error} />
           <Button testID="feedback-send" label={busy ? tr('يُرسل… {0}٪', { 0: progress ?? 0 }) : tr('أرسل')} disabled={!ready} onPress={() => void send()} />
         </>

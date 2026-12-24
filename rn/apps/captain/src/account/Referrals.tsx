@@ -5,13 +5,13 @@
 // **وقواعدُها الأربع باقيةٌ**: الرمزُ لاتينيٌّ بلا تحويل خانات · لا يُذكر مبلغٌ ولا نقاطٌ حيث لم تُحدَّد أو لم تُشعَل · البرنامجان يُشرحان معاً ·
 // والسقفُ يُعلن قبل أن يدعو.
 //
-// **ما لم يُبنَ بعدُ ويُقال**: تنزيلُ الملصق (PDF وصورة — يحتاج حفظَ ملفٍّ على الهاتف)، وزرُّ «انسخ» (الرمزُ يُنسخ بالضغط المطوّل عليه، والمشاركةُ
-// بورقة النظام وفيها النسخ).
+// **ما لم يُبنَ بعدُ ويُقال**: تنزيلُ الملصق (PDF وصورة — يحتاج حفظَ ملفٍّ على الهاتف). و«انسخ» بحافظة النظام (`copyText`) كما في الأصل: الرابطُ إن
+// وُجد وإلا الرمز، ونسخٌ فاشلٌ لا يُبلَّغ خطأً — الرمزُ معروضٌ أمامه ويُنسخ بالضغط المطوّل.
 
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Share } from '@capacitor/share';
-import { fonts, radius, space } from '@taxo/core';
+import { copyText, fonts, radius, space } from '@taxo/core';
 import { Button, IconButton, LineIcon, type LineName, OrangeHeader, Qr, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -54,6 +54,7 @@ export function Referrals({ onBack, onUnbuilt }: ReferralsProps) {
   const [invite, setInvite] = useState<MyInvite | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inviteRules, setInviteRules] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     getMyCaptainOffers()
@@ -140,6 +141,19 @@ export function Referrals({ onBack, onUnbuilt }: ReferralsProps) {
                   {myCode}
                 </Txt>
                 <Button testID="referrals-share" kind="ink" size="md" icon="share" label={tr('شارك الرابط')} onPress={share} />
+                <Button
+                  testID="referrals-copy"
+                  kind="soft"
+                  size="sm"
+                  icon={copied ? 'check' : 'note'}
+                  label={copied ? tr('نُسخ') : tr('انسخ')}
+                  onPress={() => {
+                    const text = link ?? myCode;
+                    if (!text || !copyText(text)) return;
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                  }}
+                />
               </View>
             </View>
 

@@ -24,6 +24,7 @@ import { DeleteAccount } from './account/DeleteAccount';
 import { Feedback } from './account/Feedback';
 import { Licenses } from './account/Licenses';
 import { Offers } from './account/Offers';
+import { Permissions } from './account/Permissions';
 import { Referrals } from './account/Referrals';
 import { Settings } from './account/Settings';
 import { Subscription } from './account/Subscription';
@@ -338,8 +339,10 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             <Feedback onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
           ) : page === 'licenses' ? (
             <Licenses onBack={() => setPage(null)} />
-          ) : (
+          ) : page === 'delete' ? (
             <DeleteAccount onBack={() => setPage(null)} />
+          ) : (
+            <Permissions onBack={() => setPage(null)} />
           )}
         </View>
       ) : null}

@@ -83,7 +83,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
         setBlockedByPayment(false);
         if (first) onPayDue(first.ride_id);
       })
-      .catch((caught: unknown) => setRequestError(caught instanceof ApiError ? caught.message : tr('تعذّر الاتصال، حاول مجدداً')))
+      .catch((caught: unknown) => setRequestError(caught instanceof ApiError ? caught.message : tr('تعذّر الاتصال بالخادم — أعد المحاولة')))
       .finally(() => setOpeningDue(false));
   };
 

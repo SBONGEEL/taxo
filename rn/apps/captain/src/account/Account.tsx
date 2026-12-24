@@ -280,7 +280,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
               />
             ))}
           </View>
-          <Row testID="account-permissions" icon="check" label={tr('أذونات الجهاز')} sub={tr('ما يمنع وصول الطلبات إليك، وما يُضعفه')} onPress={() => onUnbuilt(tr('أذونات الجهاز'))} />
+          <Row testID="account-permissions" icon="check" label={tr('أذونات الجهاز')} sub={tr('ما يمنع وصول الطلبات إليك، وما يُضعفه')} onPress={() => onPage('permissions')} />
           {/* سياسةُ الخصوصية والشروط — صفحتا دولتك ولغتك على الموقع */}
           {legalPages(code, language).map((page) => (
             <Row

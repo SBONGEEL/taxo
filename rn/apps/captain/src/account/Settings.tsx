@@ -798,6 +798,18 @@ export function Settings({ onBack, onUnbuilt }: SettingsProps) {
   );
 }
 
+/** حرفٌ للبحث بلا تشكيلٍ ولا همزاتٍ ولا تاءٍ مربوطة — نسخةُ `fold` في `components/city/CityField.tsx`. */
+function foldCity(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[ً-ْـ]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[éèêë]/g, 'e')
+    .trim();
+}
+
 /** **مدينةُ العمل** (`components/city/CityField` — `CitySetting`): تُعرض وتُغيَّر من قائمة دولته وتُحفظ */
 function CityRow({ country, current, save }: { country: Parameters<typeof citiesOf>[0]; current: string | null; save: (cityId: string) => Promise<void> }) {
   const ui = useUi();
@@ -807,6 +819,7 @@ function CityRow({ country, current, save }: { country: Parameters<typeof cities
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -835,7 +848,12 @@ function CityRow({ country, current, save }: { country: Parameters<typeof cities
   }
 
   const chosen = cities?.find((city) => city.id === current) ?? null;
-  const value = failed ? tr('تعذّر تحميل المدن') : cities === null ? '…' : (chosen?.name_ar ?? tr('اختر مدينتك'));
+  const value = failed ? tr('أعد المحاولة') : cities === null ? '…' : (chosen?.name_ar ?? tr('اختر مدينتك'));
+  // البحثُ كما في الأصل (`CityList`): بالاسمَين والمحافظة، بلا تشكيلٍ ولا همزاتٍ ولا تاءٍ مربوطة — «الزرقاء» تُوجد بـ«زرقا»
+  const needle = foldCity(query);
+  const found = (cities ?? []).filter(
+    (city) => !needle || [city.name_ar, city.name_en ?? '', city.governorate].some((text) => foldCity(text).includes(needle)),
+  );
 
   return (
     <>
@@ -865,9 +883,15 @@ function CityRow({ country, current, save }: { country: Parameters<typeof cities
         </Txt>
         <LineIcon name={failed ? 'retry' : 'forward'} size={16} color={ui.c.muted} />
       </Press>
-      <Sheet open={open} onClose={() => setOpen(false)} title={tr('المدينة')} testID="settings-city-sheet" scroll>
+      <Sheet open={open} onClose={() => setOpen(false)} title={tr('اختر مدينتك')} testID="settings-city-sheet" scroll>
         <View style={styles.stack}>
-          {(cities ?? []).map((city) => (
+          <Field testID="settings-city-search" label={tr('ابحث عن مدينتك')} value={query} onChangeText={setQuery} placeholder={tr('ابحث عن مدينتك')} autoCorrect={false} />
+          {found.length === 0 ? (
+            <Txt v="label" color={ui.c.muted} testID="settings-city-none">
+              {tr('لا مدينةَ بهذا الاسم')}
+            </Txt>
+          ) : null}
+          {found.map((city) => (
             <Press
               key={city.id}
               testID={`settings-city-${city.id}`}

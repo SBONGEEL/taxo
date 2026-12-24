@@ -133,7 +133,7 @@ export function Pay({ rideId, onHome, onRate, onUnbuilt }: Props) {
             {p.error ? <Note tone="danger" title={p.error} testID="pay-error" /> : null}
             {p.settled && !p.commute ? <Note tone="ok" title={tr('اكتمل دفع هذه الرحلة — شكراً لك.')} testID="pay-settled" /> : null}
             {p.commute ? (
-              <Note tone="plain" title={tr('مدفوعة من اشتراكك')} body={tr('سعرُها المجمَّد دُفع مقدّماً مع اشتراكك في المشوار الثابت — لا شيءَ تدفعه هنا ولا يُخصم من محفظتك.')} />
+              <Note tone="plain" title={tr('مدفوعة من اشتراكك')} body={tr('سعرُها المجمَّد دُفع مقدّماً مع اشتراكك في المشوار الثابت — لا شيءَ تدفعه هنا ولا للكابتن.')} />
             ) : null}
 
             {!p.settled && p.nothingToStart ? (
@@ -293,7 +293,7 @@ function CliqPanel({ charge }: { charge: CliqCharge }) {
         testID="pay-cliq-amount"
       />
       {charge.captain_name ? (
-        <Note tone="plain" title={`${tr('ستظهر في بنكك باسم:')} ${charge.captain_name}`} body={tr('طابِق الاسمَ قبل أن ترسل — اسمٌ غيرُه يعني أن الحوالةَ لا تذهب إلى كابتنك.')} />
+        <Note tone="plain" title={`${tr('ستظهر في بنكك باسم:')} ${charge.captain_name}`} body={tr('طابِق الاسمَ قبل أن ترسل — اسمٌ غيرُه يعني أن الحوالةَ لا تذهب إلى كابتن رحلتك.')} />
       ) : null}
       <Button
         testID="pay-cliq-open"
@@ -307,7 +307,7 @@ function CliqPanel({ charge }: { charge: CliqCharge }) {
       <Note
         tone="warn"
         title={tr('بعد التحويل يؤكّد الكابتنُ الاستلام')}
-        body={`${submitted ? `${charge.transfer_reference}\n` : ''}${tr('تُغلق الرحلةُ حين يضغط الكابتنُ «تم الاستلام». وإن لم تصله الحوالةُ فتح نزاعاً تفصل فيه الإدارة.')}`}
+        body={`${submitted ? `${charge.transfer_reference}\n` : ''}${tr('تُغلق الرحلةُ حين يضغط الكابتنُ «تم الاستلام». وإن لم تصله الحوالةُ يتواصل معك فريقُ TAXO.')}`}
       />
     </View>
   );

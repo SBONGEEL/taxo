@@ -38,6 +38,11 @@ jobs:
       # **المنقولُ يطابق أصلَه** — عقدُ الخادم نسخةٌ من التطبيق الحاليّ بايتاً ببايت، فلا يفترق العقدان صامتَين
       - name: حارسُ المنقول
         run: node rn/tools/check-ported.mjs
+      # **نصوصُ الشاشات من التطبيق الحاليّ حرفاً** — نصٌّ يُكتب من الذاكرة يمرّ على `tr()` صامتاً (يُعرض كما كُتب)
+      - name: حارسُ النصوص
+        run: |
+          node rn/tools/check-texts.mjs driver-app/src rn/apps/captain/src
+          node rn/tools/check-texts.mjs customer-app/src rn/apps/rider/src
       # **ألوانُ الخريطة تساوي رموزَ التطبيق الحاليّ** — الويبُ يقرؤها من الصفحة، والنسخةُ الجديدةُ تكتبها
       - name: حارسُ ألوان الخريطة
         run: node rn/tools/check-map-tokens.mjs
