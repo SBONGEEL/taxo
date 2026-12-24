@@ -11,7 +11,7 @@
 // أسماءُ الخريطة تذوب عند الحافّة ولا تُبتر (`LiveMap`)، والنصُّ الصغير فوق البرتقاليّ بحبرٍ كاملٍ وخطٍّ أثقل.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Image, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { elevation, fonts, motion, radius, space } from '@taxo/core';
 import {
   Button,
@@ -34,20 +34,29 @@ import {
 } from '@taxo/ui';
 
 import { getMyKmPackages, locateCity } from '@/api/endpoints';
-import type { PromoBanner, VehicleCategory } from '@/api/types';
+import type { Airport, Coordinates, PromoBanner, VehicleCategory } from '@/api/types';
 import { type QuickChip, quickChips, shownCategories } from '@/lib/home-cars-core';
 import { VEHICLE_LABEL } from '@/lib/labels';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { nearestAirport } from '@/lib/widget-core';
 import { carKey } from '@/taxo2/cars';
 
+import { usePlaces } from '../places';
 import { useAppState } from '../state';
 import { AdDeck } from './AdDeck';
 import { useHome } from './useHome';
 
 /** ما تفتحه الرئيسيّة — الغلافُ (`Shell`) يحسم أين يذهب كلٌّ */
 export type HomeTarget =
-  | { kind: 'order'; chip?: QuickChip; category: VehicleCategory }
+  | {
+      kind: 'order';
+      /** وجهةٌ معتادةٌ ضُغطت — وغيابُها «إلى أين؟»: يُفتح لوحُ البحث */
+      chip?: QuickChip;
+      category: VehicleCategory;
+      /** موضعُ الراكب إن عُرف — تُرتَّب به نتائجُ البحث وتُحسب المسافات */
+      near: Coordinates | null;
+      airports: readonly Airport[];
+    }
   | { kind: 'service'; key: ServiceKey }
   | { kind: 'banner'; banner: PromoBanner }
   | { kind: 'notifications' }
@@ -72,8 +81,13 @@ export function RiderHome({ active, onOpen }: Props) {
   const ui = useUi();
   const app = useAppState();
   const clearance = useBarClearance();
+  // السيّارةُ بمقاسٍ محسوبٍ من عرض الشاشة (54% من عرض المحتوى، بنسبة صورتها 1.6) — لا بنسبةٍ تُترك للتخطيط
+  const contentWidth = useWindowDimensions().width - space.page * 2;
+  const carWidth = Math.round(contentWidth * 0.54);
+  const carHeight = Math.round(carWidth / 1.6);
   const country = app.country;
   const home = useHome(app.user?.country_code, app.feature('airport_enabled'), active);
+  const { places, recents, loading: placesLoading, refresh: refreshPlaces } = usePlaces();
 
   // ——— الفئات: بترتيب الدولة من `/config` — والخدمةُ النسائيّة بمنطقها (`lib/women`) تُنقل مع رحلة الراكب، فلا تُعرض هنا قبله
   const categories = useMemo(() => shownCategories(country?.vehicle_categories ?? [], false), [country]);
@@ -116,19 +130,20 @@ export function RiderHome({ active, onOpen }: Props) {
   // ——— الوجهاتُ المعتادة: أماكنُ حقيقيّةٌ وحدَها (المنطقُ المنقول `quickChips`) — وما لا وجودَ له لا سطرَ له
   const chips = useMemo(() => {
     const saved = (icon: string) => {
-      const place = home.places.find((row) => row.icon === icon);
+      const place = places.find((row) => row.icon === icon);
       return place ? { id: `place:${place.id}`, name: place.label, lat: place.lat, lng: place.lng } : null;
     };
-    const airport = home.airports.length > 0 ? nearestAirport(home.airports, home.center, home.places) : null;
-    const lastRide = home.recent.find((ride) => ride.dropoff_address);
+    const airport = home.airports.length > 0 ? nearestAirport(home.airports, home.center, places) : null;
+    // «آخرُ وجهة» من الوجهات الأخيرة نفسِها التي يعرضها لوحُ البحث: داخل سوقه، وليست مكاناً محفوظاً
+    const last = recents[0] ?? null;
     return quickChips({
       home: saved('home'),
       work: saved('work'),
       airport,
-      last: lastRide ? { id: `ride:${lastRide.id}`, name: lastRide.dropoff_address ?? '', lat: lastRide.dropoff.lat, lng: lastRide.dropoff.lng } : null,
+      last: last ? { id: `recent:${last.key}`, name: last.address, lat: last.point.lat, lng: last.point.lng } : null,
       labels: { home: ui.pick('المنزل', 'Domicile'), work: ui.pick('العمل', 'Travail'), airport: ui.pick('المطار', 'Aéroport') },
     }).slice(0, 3);
-  }, [home.places, home.airports, home.center, home.recent, ui]);
+  }, [places, recents, home.airports, home.center, ui]);
 
   // ——— الخدمات: الحيّةُ وحدَها، كلٌّ بمفتاحه في لوحة الإدارة (المفاتيحُ نفسُها التي يقرؤها التطبيقُ الحاليّ)
   const [packagesOn, setPackagesOn] = useState(false);
@@ -177,12 +192,12 @@ export function RiderHome({ active, onOpen }: Props) {
   const [refreshing, setRefreshing] = useState(false);
   const refresh = () => {
     setRefreshing(true);
-    void home.reload().finally(() => setRefreshing(false));
+    void Promise.all([home.reload(), refreshPlaces()]).finally(() => setRefreshing(false));
   };
 
   const initial = (app.user?.name ?? '').trim().charAt(0);
   const order = (chip?: QuickChip) => {
-    if (selected !== null) onOpen({ kind: 'order', chip, category: selected });
+    if (selected !== null) onOpen({ kind: 'order', chip, category: selected, near: home.here, airports: home.airports });
   };
   const nearText =
     home.nearby.length === 0
@@ -270,7 +285,7 @@ export function RiderHome({ active, onOpen }: Props) {
                   {/* الصورةُ تتّجه يساراً في أصلها — تُقلب في العربيّة لتواجه النصّ */}
                   <Image
                     source={carImage(car)}
-                    style={[styles.carImage, ui.direction === 'rtl' ? styles.flip : null]}
+                    style={[{ width: carWidth, height: carHeight }, ui.direction === 'rtl' ? styles.flip : null]}
                     resizeMode="contain"
                     accessibilityIgnoresInvertColors
                   />
@@ -320,7 +335,7 @@ export function RiderHome({ active, onOpen }: Props) {
             <Button
               testID="home-location-allow"
               size="sm"
-              kind="ink"
+              kind="primary"
               label={home.location === 'denied' ? ui.pick('اسمح', 'Autoriser') : ui.pick('أعد المحاولة', 'Réessayer')}
               onPress={home.askLocation}
             />
@@ -344,7 +359,7 @@ export function RiderHome({ active, onOpen }: Props) {
             </View>
           </View>
 
-          {home.loading ? (
+          {placesLoading && places.length === 0 && recents.length === 0 ? (
             <View style={styles.usual}>
               <Skeleton height={52} round={radius.field} />
               <Skeleton height={52} round={radius.field} />
@@ -374,10 +389,10 @@ export function RiderHome({ active, onOpen }: Props) {
         </View>
 
         {home.loading ? (
-          <Skeleton height={164} round={radius.card} style={styles.block} />
+          <Skeleton height={Math.round(contentWidth / 2.69) + 46} round={radius.card} style={styles.block} />
         ) : home.storefront && home.storefront.banners.length > 0 ? (
           <View style={styles.block}>
-            <AdDeck banners={home.storefront.banners} active={active} onOpen={(banner) => onOpen({ kind: 'banner', banner })} />
+            <AdDeck banners={home.storefront.banners} width={contentWidth} active={active} onOpen={(banner) => onOpen({ kind: 'banner', banner })} />
           </View>
         ) : null}
 
@@ -474,16 +489,16 @@ const styles = StyleSheet.create({
   etaDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF7A45' },
   etaText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17 },
   switch: { height: 32, paddingStart: 9, paddingEnd: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  heroCar: { position: 'absolute', end: -6, top: -6, bottom: 20, width: '56%', justifyContent: 'flex-end' },
-  carImage: { width: '100%', aspectRatio: 1.6 },
+  heroCar: { position: 'absolute', end: -6, bottom: 4 },
   flip: { transform: [{ scaleX: -1 }] },
   underlap: { height: 14 },
   whereOuter: { marginTop: -30, marginHorizontal: space.page, zIndex: 5 },
   where: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 20, paddingEnd: 6, borderWidth: StyleSheet.hairlineWidth },
   whereText: { flex: 1, fontFamily: fonts.bold, fontSize: 20, lineHeight: 28 },
   go: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  scroll: { flex: 1, marginTop: -30 },
-  content: { paddingHorizontal: space.page, paddingTop: 46, gap: space.xl },
+  // القائمةُ تبدأ تحت شريط «إلى أين؟» — فلا يمرّ المحتوى خلفه عند التمرير
+  scroll: { flex: 1 },
+  content: { paddingHorizontal: space.page, paddingTop: space.xl, gap: space.xl },
   notice: { borderRadius: radius.field, padding: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md },
   noticeText: { flex: 1 },
   duo: { height: 196, flexDirection: 'row', gap: 10 },

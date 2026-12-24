@@ -1,17 +1,23 @@
 // **غلافُ التطبيق بعد الدخول** — الشريطُ السفليُّ العائم بتبويباته الخمسة (لوحة ج: رحلاتي · المحفظة · الرئيسيّة · عروضي · حسابي)
 // وما يفتحه كلٌّ منها. **الشريطُ ثابتٌ في مكانه** (شرطُ المالك).
 //
-// **ما بُني وما لم يُبنَ — مكتوبٌ على الشاشة لا مسكوتٌ عنه**: الرئيسيّةُ مبنيّة. وما لم تصله الدفعاتُ بعدُ (الطلب، الخدمات،
-// الإشعارات، وبقيّةُ التبويبات) يقول ذلك بنصٍّ صريحٍ وله مخرج — **علامةُ نسخةٍ تجريبيّةٍ لا «قريباً» في المنتج**: تُزال واحدةً واحدةً
-// مع كلِّ دفعة، ولا يبقى منها شيءٌ قبل أن يُقال «جاهز» (أمرُ المالك ٢٤/١٢ البندان ٦ و٨).
+// **ما بُني وما لم يُبنَ — مكتوبٌ على الشاشة لا مسكوتٌ عنه**: الرئيسيّةُ ولوحُ البحث عن الوجهة مبنيّان. وما لم تصله الدفعاتُ بعدُ
+// (تذكرةُ الطلب، الخدمات، الإشعارات، وبقيّةُ التبويبات) يقول ذلك بنصٍّ صريحٍ وله مخرج — **علامةُ نسخةٍ تجريبيّةٍ لا «قريباً» في المنتج**:
+// تُزال واحدةً واحدةً مع كلِّ دفعة، ولا يبقى منها شيءٌ قبل أن يُقال «جاهز» (أمرُ المالك ٢٤/١٢ البندان ٦ و٨).
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { space } from '@taxo/core';
-import { type BarTab, Button, FloatBar, OrangeHeader, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { type BarTab, Button, Chip, FloatBar, OrangeHeader, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
-import { useAppState } from './state';
+import type { Airport, Coordinates } from '@/api/types';
+import type { Place } from '@/lib/geocode';
+
+import { useAppearance } from './appearance';
 import { type HomeTarget, RiderHome } from './home/RiderHome';
+import { PlaceSearch } from './order/PlaceSearch';
+import { PlacesProvider, usePlaces } from './places';
+import { useAppState } from './state';
 
 type TabKey = 'rides' | 'wallet' | 'home' | 'offers' | 'account';
 
@@ -27,11 +33,27 @@ const SERVICE_NAME: Record<string, { ar: string; fr: string }> = {
 };
 
 export function Shell({ onMeasure }: { onMeasure: () => void }) {
+  return (
+    <PlacesProvider>
+      <Tabs onMeasure={onMeasure} />
+    </PlacesProvider>
+  );
+}
+
+interface Searching {
+  near: Coordinates | null;
+  airports: readonly Airport[];
+}
+
+function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const ui = useUi();
   const app = useAppState();
+  const { places, recents, refresh: refreshPlaces } = usePlaces();
   const [tab, setTab] = useState<TabKey>('home');
   /** اسمُ ما ضُغط ولم يُبنَ بعد — يُقال في لوحٍ وله مخرج */
   const [unbuilt, setUnbuilt] = useState<string | null>(null);
+  /** لوحُ البحث عن الوجهة مفتوح — بما عرفته الرئيسيّةُ من موضعٍ ومطارات */
+  const [searching, setSearching] = useState<Searching | null>(null);
 
   const tabs: BarTab[] = [
     { key: 'rides', label: ui.pick('رحلاتي', 'Courses'), icon: 'rides' },
@@ -50,6 +72,9 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
     });
     return () => sub.remove();
   }, [tab]);
+
+  /** وجهةٌ اختيرت — التذكرةُ (السعر والفئة والطلب) دفعتُها التالية */
+  const destinationPicked = (name: string) => setUnbuilt(ui.pick(`طلب رحلة إلى ${name}`, `Course vers ${name}`));
 
   const open = (target: HomeTarget) => {
     if (target.kind === 'account') {
@@ -75,28 +100,56 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       setUnbuilt(ui.pick('الإشعارات', 'Notifications'));
       return;
     }
-    setUnbuilt(ui.pick('طلب الرحلة', 'Commande de course'));
+    if (target.chip) {
+      destinationPicked(target.chip.label);
+      return;
+    }
+    setSearching({ near: target.near, airports: target.airports });
   };
+
+  const airportPicks = useMemo<Place[]>(
+    () =>
+      (searching?.airports ?? []).map((airport) => ({
+        id: `airport:${airport.id}`,
+        name: airport.name,
+        address: '',
+        coordinates: { lat: airport.lat, lng: airport.lng },
+      })),
+    [searching],
+  );
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]}>
       {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — العودةُ إليها بلا إعادة تحميل، ولا تسأل الخادمَ وهي مغطّاة */}
       <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
-        <RiderHome active={tab === 'home'} onOpen={open} />
+        <RiderHome active={tab === 'home' && searching === null} onOpen={open} />
       </View>
       {tab !== 'home' ? (
         <Unbuilt
           title={tabs.find((entry) => entry.key === tab)?.label ?? ''}
           onHome={() => setTab('home')}
-          account={
-            tab === 'account'
-              ? { name: app.user?.name ?? '', onMeasure, onSignOut: app.signOut }
-              : undefined
-          }
+          account={tab === 'account' ? { name: app.user?.name ?? '', onMeasure, onSignOut: app.signOut } : undefined}
         />
       ) : null}
 
       <FloatBar tabs={tabs} active={tab} onSelect={(key) => setTab(key as TabKey)} />
+
+      {app.user ? (
+        <PlaceSearch
+          open={searching !== null}
+          onClose={() => setSearching(null)}
+          country={app.user.country_code}
+          userId={app.user.id}
+          near={searching?.near ?? null}
+          mapToken={app.config?.providers.mapbox?.public_token ?? null}
+          ownPlaces={app.feature('map_places_enabled')}
+          places={places}
+          recents={recents}
+          airports={airportPicks}
+          onPick={(place) => destinationPicked(place.name)}
+          onPlacesChanged={refreshPlaces}
+        />
+      ) : null}
 
       <Sheet open={unbuilt !== null} onClose={() => setUnbuilt(null)} title={unbuilt ?? ''} testID="unbuilt-sheet">
         <View style={styles.sheetBody}>
@@ -122,6 +175,7 @@ interface UnbuiltProps {
 /** تبويبٌ لم تصله الدفعاتُ بعد — عنوانُه في الرأس، ونصٌّ صريح، ومخرجٌ إلى الرئيسيّة */
 function Unbuilt({ title, onHome, account }: UnbuiltProps) {
   const ui = useUi();
+  const appearance = useAppearance();
   const clearance = useBarClearance();
   return (
     <View style={[styles.fill, { backgroundColor: ui.c.bg }]} testID="unbuilt-tab">
@@ -145,6 +199,18 @@ function Unbuilt({ title, onHome, account }: UnbuiltProps) {
         />
         {account ? (
           <View style={styles.accountActions}>
+            {/* **المظهر** — إعدادٌ حقيقيٌّ من التطبيق الحاليّ (النظام · فاتح · داكن)، ويُحفظ بمفتاحه نفسِه */}
+            <View style={styles.modes}>
+              {(['system', 'light', 'dark'] as const).map((mode) => (
+                <Chip
+                  key={mode}
+                  testID={`appearance-${mode}`}
+                  label={mode === 'system' ? ui.pick('النظام', 'Système') : mode === 'light' ? ui.pick('فاتح', 'Clair') : ui.pick('داكن', 'Sombre')}
+                  selected={appearance.choice === mode}
+                  onPress={() => appearance.setChoice(mode)}
+                />
+              ))}
+            </View>
             <Button testID="account-measure" label={ui.pick('شاشة القياس والتجارب', 'Écran de mesure')} kind="soft" size="md" onPress={account.onMeasure} />
             <Button testID="account-signout" label={ui.pick('تسجيل الخروج', 'Se déconnecter')} kind="ghost" size="md" onPress={account.onSignOut} />
           </View>
@@ -161,4 +227,5 @@ const styles = StyleSheet.create({
   sheetBody: { gap: space.xxl, paddingBottom: space.md },
   unbuiltBody: { flex: 1, justifyContent: 'center', paddingHorizontal: space.xxl, gap: space.xxl },
   accountActions: { gap: space.lg },
+  modes: { flexDirection: 'row', justifyContent: 'center', gap: space.md },
 });

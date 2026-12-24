@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { type FoundationProbe, applyDirection, secureRefreshStore, useFoundation } from '@taxo/core';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { BuildScreen, FoundationPanel, Gallery, MapTrial, TrialButton, UiProvider, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
+import { BuildScreen, FoundationPanel, Gallery, MapTrial, TrialButton, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
 
 // **المنقولُ كما هو** — عميلُ الخادم وعقدُه واللغة من التطبيق الحاليّ (`rn/packages/core/ported/rider`)
 import { API_URL, hydrateTokens, setRefreshStore, tokens } from '@/api/client';
@@ -12,6 +12,7 @@ import type { CountryCode } from '@/api/types';
 import { language, setLanguage } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
 
+import { AppearanceProvider } from './src/appearance';
 import { Shell } from './src/Shell';
 import { AppStateProvider, useAppState } from './src/state';
 
@@ -47,11 +48,11 @@ export default function App() {
   if (!fontsReady) return null;
   return (
     <SafeAreaProvider>
-      <UiProvider direction={direction.wanted} french={language === 'fr'}>
+      <AppearanceProvider direction={direction.wanted} french={language === 'fr'}>
         <AppStateProvider>
           <Root />
         </AppStateProvider>
-      </UiProvider>
+      </AppearanceProvider>
     </SafeAreaProvider>
   );
 }
@@ -76,7 +77,8 @@ function Root() {
     return (
       <>
         <Shell onMeasure={() => setMeasure(true)} />
-        <StatusBar style="auto" />
+        {/* أيقوناتُ شريط الحالة تتبع مظهرَ التطبيق المختار لا مظهرَ الهاتف */}
+        <StatusBar style={ui.scheme === 'dark' ? 'light' : 'dark'} />
       </>
     );
   }

@@ -39,6 +39,10 @@ const LINE = {
   map: 'M9 5l-5 2v12l5-2 6 2 5-2V5l-5 2-6-2zM9 5v12M15 7v12',
   grid: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
   locate: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v3M12 18v3M3 12h3M18 12h3',
+  /** يشير إلى «الرجوع» في اتّجاه القراءة — يُقلب في العربيّة كأخيه */
+  back: 'M15 5l-7 7 7 7',
+  /** حفظُ مكان — ممتلئةٌ حين هو محفوظ */
+  star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8L12 3.5z',
 } as const;
 
 export type LineName = keyof typeof LINE;
@@ -54,7 +58,7 @@ interface LineProps {
 export function LineIcon({ name, size = 22, color, filled }: LineProps) {
   const ui = useUi();
   const stroke = color ?? ui.c.text;
-  const flip = name === 'forward' && ui.direction === 'rtl';
+  const flip = (name === 'forward' || name === 'back') && ui.direction === 'rtl';
   return (
     <Svg
       width={size}

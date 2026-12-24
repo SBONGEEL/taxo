@@ -12,8 +12,8 @@ import { AppState as NativeAppState, PermissionsAndroid, Platform } from 'react-
 import { LocationManager } from '@maplibre/maplibre-react-native';
 
 import { ApiError } from '@/api/client';
-import { getAirports, getStorefront, getWallet, listMyRides, listPlaces, nearbyDrivers, unreadCount } from '@/api/endpoints';
-import type { Airport, Coordinates, CountryCode, NearbyDriver, Ride, SavedPlace, Storefront, Wallet } from '@/api/types';
+import { getAirports, getStorefront, getWallet, nearbyDrivers, unreadCount } from '@/api/endpoints';
+import type { Airport, Coordinates, CountryCode, NearbyDriver, Storefront, Wallet } from '@/api/types';
 import { type NearestState, useNearestEta } from '@/lib/arrival';
 
 /** مركزٌ افتراضيّ حين لا إذنَ موقعٍ ولا رحلةَ جارية — قيمُ `lib/geocode.ts` الحاليّ حرفاً */
@@ -45,10 +45,7 @@ export interface HomeData {
   nearby: NearbyDriver[];
   eta: NearestState;
   storefront: Storefront | null;
-  places: SavedPlace[];
   airports: Airport[];
-  /** آخرُ رحلاته المنتهية — للوجهة الأخيرة */
-  recent: Ride[];
   wallet: Wallet | null;
   unread: number;
   /** أوّلُ جلبٍ لم ينتهِ بعد */
@@ -91,9 +88,7 @@ export function useHome(country: CountryCode | undefined, airportOn: boolean, ac
   const [here, setHere] = useState<Coordinates | null>(null);
   const [nearby, setNearby] = useState<NearbyDriver[]>([]);
   const [storefront, setStorefront] = useState<Storefront | null>(null);
-  const [places, setPlaces] = useState<SavedPlace[]>([]);
   const [airports, setAirports] = useState<Airport[]>([]);
-  const [recent, setRecent] = useState<Ride[]>([]);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -138,20 +133,13 @@ export function useHome(country: CountryCode | undefined, airportOn: boolean, ac
   const reload = useCallback(async () => {
     const results = await Promise.allSettled([
       getStorefront(),
-      listPlaces(),
-      listMyRides(3, 0),
       getWallet(),
       unreadCount(),
       airportOn ? getAirports() : Promise.resolve([] as Airport[]),
     ]);
     if (!alive.current) return;
-    const [front, saved, rides, money, bell, ports] = results;
+    const [front, money, bell, ports] = results;
     if (front.status === 'fulfilled') setStorefront(front.value);
-    if (saved.status === 'fulfilled') setPlaces(saved.value);
-    if (rides.status === 'fulfilled') {
-      // **الغلافُ لا الرحلة**: `RideListItem` يحمل معها النزاعَ والمدفوع — والمنتهيةُ وحدَها وجهةٌ سابقة
-      setRecent(rides.value.map((row) => row.ride).filter((ride) => ride.status === 'completed'));
-    }
     if (money.status === 'fulfilled') setWallet(money.value);
     if (bell.status === 'fulfilled') setUnread(bell.value.unread);
     if (ports.status === 'fulfilled') setAirports(ports.value);
@@ -195,5 +183,5 @@ export function useHome(country: CountryCode | undefined, airportOn: boolean, ac
   // **دقائقُ أقرب كابتن من المنقول كما هو** — يسأل `GET /rides/eta` بخليّته وتوقيته، و`null` حيث المفتاحُ مطفأ
   const eta = useNearestEta(here, active && here !== null);
 
-  return { location, here, center, askLocation, nearby, eta, storefront, places, airports, recent, wallet, unread, loading, offline, reload };
+  return { location, here, center, askLocation, nearby, eta, storefront, airports, wallet, unread, loading, offline, reload };
 }

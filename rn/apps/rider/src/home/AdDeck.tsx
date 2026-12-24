@@ -1,11 +1,14 @@
-// **رزمةُ الإعلانات** — شكلُ لوحة ج (`.deck` `.card`): ثلاثُ بطاقاتٍ متراكبة، الأماميّةُ تُقرأ والخلفيّتان حافّتان، وشرطاتٌ تقول الموضع.
+// **رزمةُ الإعلانات** — شكلُ لوحة ج (`.deck` `.card`): ثلاثُ بطاقاتٍ متراكبة، الأماميّةُ تُقرأ والخلفيّتان حافّتان، وعدّادٌ يقول الموضع.
 //
 // **المحتوى من المشرف وحدَه** (`GET /storefront`): العنوانُ والنصُّ ورقمُ «30%» وزرُّه وصورتُه كما كتبها في لوحة الإدارة —
 // **لا نصَّ مؤلَّفاً في الشيفرة** (قاعدةُ `components/home/AdBoard.tsx` الحاليّ). ولا إعلاناتِ ⇒ لا يُرسم شيء.
-// **الصورةُ لا تُقصّ**: صورُ الإعلانات الحيّة عريضة (2.69:1، مقيسٌ على الإنتاج في الأصل) — تُرسم كاملةً بعرض البطاقة وتحتها العنوانُ والزرّ.
+// **الصورةُ لا تُقصّ**: صورُ الإعلانات الحيّة عريضة (2.69:1، مقيسٌ على الإنتاج في الأصل) — وارتفاعُ الرزمة محسوبٌ من عرض الشاشة
+// على هذه النسبة، **ثابتٌ لا يقفز** بين إعلانٍ بصورةٍ وإعلانٍ بلا صورة.
 // **والدورانُ كلَّ 5 ثوانٍ يقف مع «تقليل الحركة»** في الهاتف، واللمسُ يفتح رابطَ الإعلان إن كان له رابط، وإلا يقلّب إلى التالي.
+// **المقيسُ على S21 (2064)**: سبعةَ عشرَ إعلاناً على خادم التجربة — فلا تُركَّب إلا البطاقاتُ الثلاثُ القريبة والخارجة، والشرطاتُ
+// تصير رقماً («4/17») فوق خمسة.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { INK, elevation, fonts, motion, radius, space } from '@taxo/core';
@@ -15,9 +18,11 @@ import { api } from '@/api/client';
 import type { PromoBanner } from '@/api/types';
 
 const ROTATE_MS = 5200;
-const CARD_HEIGHT = 164;
-/** نسبةُ صور الإعلانات الحيّة — تُقرأ الحقيقيّةُ عند التحميل، وهذه قبلها (قيمةُ `AdBoard` الحاليّ) */
+/** شريطُ العنوان والزرّ تحت الصورة */
+const STRIP = 46;
+/** نسبةُ صور الإعلانات الحيّة (قيمةُ `AdBoard` الحاليّ) — عليها يُحسب ارتفاعُ الرزمة */
 const MEDIA_RATIO = 2.69;
+const MAX_DASHES = 5;
 
 type Tone = 'ink' | 'orange' | 'light';
 const TONES: readonly Tone[] = ['ink', 'orange', 'light'];
@@ -37,10 +42,9 @@ function usePaint(tone: Tone): Paint {
 }
 
 /** صورةُ الإعلان من الخادم — **الفشلُ هو الحالُ العاديّة لا عطب**: أكثرُ اللافتات بلا صورة */
-function useBannerImage(bannerId: string, enabled: boolean): string | null {
+function useBannerImage(bannerId: string): string | null {
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => {
-    if (!enabled) return undefined;
     let cancelled = false;
     api
       .blob(`/storefront/banners/${bannerId}/image`)
@@ -55,27 +59,26 @@ function useBannerImage(bannerId: string, enabled: boolean): string | null {
     return () => {
       cancelled = true;
     };
-  }, [bannerId, enabled]);
+  }, [bannerId]);
   return uri;
 }
 
 interface FaceProps {
   banner: PromoBanner;
   tone: Tone;
-  /** موضعُها في الرزمة: 0 الأماميّة */
+  /** موضعُها في الرزمة: 0 الأماميّة، 1 و2 خلفها، و-1 التي خرجت للتوّ */
   position: number;
   index: number;
   count: number;
-  loadImage: boolean;
+  height: number;
   onPress: () => void;
 }
 
-function DeckCard({ banner, tone, position, index, count, loadImage, onPress }: FaceProps) {
+function DeckCard({ banner, tone, position, index, count, height, onPress }: FaceProps) {
   const ui = useUi();
   const paint = usePaint(tone);
   const at = useRef(new Animated.Value(position)).current;
-  const image = useBannerImage(banner.id, loadImage);
-  const [ratio, setRatio] = useState(MEDIA_RATIO);
+  const image = useBannerImage(banner.id);
 
   useEffect(() => {
     Animated.timing(at, {
@@ -86,29 +89,21 @@ function DeckCard({ banner, tone, position, index, count, loadImage, onPress }: 
     }).start();
   }, [at, position]);
 
-  useEffect(() => {
-    if (!image) return;
-    Image.getSize(
-      image,
-      (width, height) => {
-        if (width > 0 && height > 0) setRatio(Math.min(3.2, Math.max(1.2, width / height)));
-      },
-      () => undefined,
-    );
-  }, [image]);
-
   const front = position === 0;
   const opens = banner.link_kind !== 'none' && banner.link !== null;
   const gradientId = `taxo-ad-${banner.id}`;
-  const dashes = (
-    <View style={styles.dashes} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {count > 1
-        ? Array.from({ length: count }, (_unused, i) => (
-            <View key={i} style={[styles.dash, { backgroundColor: paint.text, opacity: i === index ? 0.95 : 0.28, width: i === index ? 22 : 12 }]} />
-          ))
-        : null}
-    </View>
-  );
+  const where =
+    count < 2 ? null : count > MAX_DASHES ? (
+      <Txt color={paint.text} style={styles.counter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {`${index + 1}/${count}`}
+      </Txt>
+    ) : (
+      <View style={styles.dashes} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {Array.from({ length: count }, (_unused, i) => (
+          <View key={i} style={[styles.dash, { backgroundColor: paint.text, opacity: i === index ? 0.95 : 0.28, width: i === index ? 22 : 12 }]} />
+        ))}
+      </View>
+    );
   const cta =
     opens && banner.cta_label ? (
       <View style={[styles.cta, { backgroundColor: paint.pillBg }]}>
@@ -124,12 +119,14 @@ function DeckCard({ banner, tone, position, index, count, loadImage, onPress }: 
       style={[
         styles.cardWrap,
         {
-          zIndex: 3 - position,
-          elevation: front ? elevation.raised : 1,
+          height,
+          zIndex: position < 0 ? 4 : 3 - position,
+          elevation: front ? elevation.raised : position < 0 ? elevation.raised + 1 : 1,
           transformOrigin: 'bottom',
+          opacity: at.interpolate({ inputRange: [-1, 0, 2], outputRange: [0, 1, 1] }),
           transform: [
-            { translateY: at.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 9, 18] }) },
-            { scale: at.interpolate({ inputRange: [0, 1, 2], outputRange: [1, 0.935, 0.87] }) },
+            { translateY: at.interpolate({ inputRange: [-1, 0, 1, 2], outputRange: [-14, 0, 9, 18] }) },
+            { scale: at.interpolate({ inputRange: [-1, 0, 1, 2], outputRange: [1, 1, 0.935, 0.87] }) },
           ],
         },
       ]}
@@ -138,7 +135,7 @@ function DeckCard({ banner, tone, position, index, count, loadImage, onPress }: 
         testID={front ? 'home-ad-front' : undefined}
         onPress={onPress}
         label={banner.body ? `${banner.title}، ${banner.body}` : banner.title}
-        style={[styles.card, { borderColor: ui.scheme === 'dark' && tone === 'ink' ? ui.c.inkBorder : 'transparent' }]}
+        style={[styles.card, { height, borderColor: ui.scheme === 'dark' && tone === 'ink' ? ui.c.inkBorder : 'transparent' }]}
       >
         <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
           <Defs>
@@ -151,12 +148,12 @@ function DeckCard({ banner, tone, position, index, count, loadImage, onPress }: 
           <Rect x="0" y="0" width="100" height="100" fill={`url(#${gradientId})`} />
         </Svg>
         {/* ما خلف الأماميّة حافّةٌ لونيّةٌ فقط — نصُّها لا يُقرأ ولا يتزاحم */}
-        <Animated.View style={[styles.cardBody, { opacity: at.interpolate({ inputRange: [0, 0.6, 2], outputRange: [1, 0, 0] }) }]}>
+        <Animated.View style={[styles.cardBody, { opacity: at.interpolate({ inputRange: [-1, 0, 0.6, 2], outputRange: [1, 1, 0, 0] }) }]}>
           {image ? (
             <>
-              <Image source={{ uri: image }} style={[styles.media, { aspectRatio: ratio }]} resizeMode="contain" accessibilityIgnoresInvertColors />
+              <Image source={{ uri: image }} style={styles.media} resizeMode="contain" accessibilityIgnoresInvertColors />
               <View style={styles.strip}>
-                {dashes}
+                {where}
                 <Txt v="label" color={paint.text} numberOfLines={1} style={styles.stripTitle}>
                   {banner.title}
                 </Txt>
@@ -171,7 +168,7 @@ function DeckCard({ banner, tone, position, index, count, loadImage, onPress }: 
                     {banner.title}
                   </Txt>
                   {banner.body ? (
-                    <Txt v="label" color={paint.text} numberOfLines={2}>
+                    <Txt v="label" color={paint.text} numberOfLines={3}>
                       {banner.body}
                     </Txt>
                   ) : null}
@@ -192,7 +189,7 @@ function DeckCard({ banner, tone, position, index, count, loadImage, onPress }: 
                 </View>
               </View>
               <View style={styles.strip}>
-                {dashes}
+                {where}
                 <View style={styles.stripTitle} />
                 {cta}
               </View>
@@ -206,15 +203,18 @@ function DeckCard({ banner, tone, position, index, count, loadImage, onPress }: 
 
 interface DeckProps {
   banners: readonly PromoBanner[];
+  /** عرضُ الرزمة — منه ارتفاعُها */
+  width: number;
   /** الرئيسيّةُ ظاهرة — الدورانُ يقف حين تُغطّى */
   active: boolean;
   onOpen: (banner: PromoBanner) => void;
 }
 
-export function AdDeck({ banners, active, onOpen }: DeckProps) {
+export function AdDeck({ banners, width, active, onOpen }: DeckProps) {
   const [index, setIndex] = useState(0);
   const [calm, setCalm] = useState(false);
   const count = banners.length;
+  const height = Math.round(width / MEDIA_RATIO) + STRIP;
 
   useEffect(() => {
     let alive = true;
@@ -234,57 +234,52 @@ export function AdDeck({ banners, active, onOpen }: DeckProps) {
     return () => clearInterval(timer);
   }, [active, calm, count]);
 
-  // عددُ الإعلانات نقص (أطفأ المشرفُ واحداً) ⇒ الموضعُ يعود إلى ما هو موجود
-  const safeIndex = count === 0 ? 0 : index % count;
-
-  const cards = useMemo(
-    () =>
-      banners.map((banner, i) => {
-        const position = Math.min(2, (i - safeIndex + count) % count);
-        return { banner, i, position };
-      }),
-    [banners, count, safeIndex],
-  );
-
   if (count === 0) return null;
+  // عددُ الإعلانات نقص (أطفأ المشرفُ واحداً) ⇒ الموضعُ يعود إلى ما هو موجود
+  const safeIndex = index % count;
 
   return (
-    <View style={styles.deck} testID="home-ads">
-      {cards.map(({ banner, i, position }) => (
-        <DeckCard
-          key={banner.id}
-          banner={banner}
-          tone={TONES[i % TONES.length]}
-          position={position}
-          index={safeIndex}
-          count={count}
-          // الأماميّةُ والتي تليها تُجلب صورتاهما، والباقي حين يقترب دورُه — راكبٌ فتح ليطلب رحلةً لا يدفع الصورَ كلَّها أوّلاً
-          loadImage={position <= 1}
-          onPress={() => {
-            const opens = banner.link_kind !== 'none' && banner.link !== null;
-            if (opens) onOpen(banner);
-            else if (count > 1) setIndex((safeIndex + 1) % count);
-          }}
-        />
-      ))}
+    <View style={{ height: height + 18 }} testID="home-ads">
+      {banners.map((banner, i) => {
+        const ahead = (i - safeIndex + count) % count;
+        // الثلاثُ القريبة تُركَّب، ومعها التي خرجت للتوّ (تذوب إلى الأعلى) — والباقي لا يُحمَّل ولا يُرسم
+        const position = ahead <= 2 ? ahead : ahead === count - 1 ? -1 : null;
+        if (position === null) return null;
+        return (
+          <DeckCard
+            key={banner.id}
+            banner={banner}
+            tone={TONES[i % TONES.length]}
+            position={position}
+            index={safeIndex}
+            count={count}
+            height={height}
+            onPress={() => {
+              const opens = banner.link_kind !== 'none' && banner.link !== null;
+              if (opens) onOpen(banner);
+              else if (count > 1) setIndex((safeIndex + 1) % count);
+            }}
+          />
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  deck: { height: CARD_HEIGHT + 18 },
-  cardWrap: { position: 'absolute', left: 0, right: 0, top: 0, height: CARD_HEIGHT },
-  card: { height: CARD_HEIGHT, borderRadius: radius.card, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
+  cardWrap: { position: 'absolute', left: 0, right: 0, top: 0 },
+  card: { borderRadius: radius.card, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
   cardBody: { flex: 1 },
-  media: { width: '100%', maxHeight: CARD_HEIGHT - 44, alignSelf: 'center' },
+  media: { flex: 1, width: '100%' },
   textRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: 18, paddingTop: space.lg },
   textCol: { flex: 1, minWidth: 0, gap: space.xs },
   art: { width: 104, alignItems: 'center', justifyContent: 'center' },
   headline: { fontFamily: fonts.brand, fontSize: 30, lineHeight: 40 },
-  strip: { height: 44, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl },
+  strip: { height: STRIP, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl },
   stripTitle: { flex: 1, minWidth: 0 },
   dashes: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   dash: { height: 4, borderRadius: 2 },
+  counter: { fontFamily: fonts.num, fontSize: 11, lineHeight: 16 },
   cta: { height: 32, paddingHorizontal: space.xl, borderRadius: 16, alignItems: 'center', justifyContent: 'center', maxWidth: 150 },
   ctaText: { fontFamily: fonts.bold },
 });
