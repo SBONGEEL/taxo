@@ -292,7 +292,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
               onPress={() => void Linking.openURL(page.url).catch(() => undefined)}
             />
           ))}
-          <Row testID="account-licenses" icon="help" label={tr('حول التطبيق والتراخيص')} sub={tr('نسبةُ بيانات الخرائط ورخصُها')} onPress={() => onUnbuilt(tr('حول التطبيق والتراخيص'))} />
+          <Row testID="account-licenses" icon="help" label={tr('حول التطبيق والتراخيص')} sub={tr('نسبةُ بيانات الخرائط ورخصُها')} onPress={() => onPage('licenses')} />
         </View>
 
         <Group>{tr('الدعم')}</Group>
@@ -302,20 +302,20 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
           {whatsapp ? (
             <Row testID="account-whatsapp" icon="chat" label={tr('تواصل معنا على واتساب')} sub={tr('فريقُ الدعم يردّ عليك هناك')} onPress={() => void Linking.openURL(whatsapp).catch(() => undefined)} />
           ) : null}
-          {rateOn ? null : <Row testID="account-feedback" icon="note" label={tr('أرسل ملاحظة')} sub={tr('رأيُك أو خللٌ رأيتَه — يصل فريقَ TAXO مباشرة')} onPress={() => onUnbuilt(tr('أرسل ملاحظة'))} />}
+          {rateOn ? null : <Row testID="account-feedback" icon="note" label={tr('أرسل ملاحظة')} sub={tr('رأيُك أو خللٌ رأيتَه — يصل فريقَ TAXO مباشرة')} onPress={() => onPage('feedback')} />}
         </View>
 
         {rateOn ? (
           <>
             <Group>{tr('ساعدنا نتحسّن')}</Group>
             <View style={list}>
-              <Row testID="account-feedback" icon="note" label={tr('شاركنا ملاحظاتك')} sub={tr('بتوصل للدعم مباشرة وبخصوصيّة')} onPress={() => onUnbuilt(tr('شاركنا ملاحظاتك'))} />
+              <Row testID="account-feedback" icon="note" label={tr('شاركنا ملاحظاتك')} sub={tr('بتوصل للدعم مباشرة وبخصوصيّة')} onPress={() => onPage('feedback')} />
             </View>
           </>
         ) : null}
 
         <View style={list}>
-          <Row testID="account-delete" icon="close" label={tr('حذف الحساب')} sub={tr('يُحذف نهائياً بعد 30 يوماً — واسحب رصيدك خلالها')} onPress={() => onUnbuilt(tr('حذف الحساب'))} />
+          <Row testID="account-delete" icon="close" label={tr('حذف الحساب')} sub={tr('يُحذف نهائياً بعد 30 يوماً — واسحب رصيدك خلالها')} onPress={() => onPage('delete')} />
         </View>
 
         <Button testID="account-signout" label={tr('تسجيل الخروج')} kind="soft" size="md" onPress={() => void onSignOut()} />

@@ -583,16 +583,17 @@ export function Settings({ onBack, onUnbuilt }: SettingsProps) {
               <Txt v="label" color={ui.c.text} style={styles.strong}>
                 {tr('ساعات الهدوء للعروض')}
               </Txt>
+              {/* القيمةُ على سطرها تحت العنوان: بجانب النصّ كانت تضيّق الشرحَ إلى خمسة أسطر (S21، 2108) */}
+              {quietHours ? (
+                <Txt v="label" color={ui.c.text} style={styles.num} testID="settings-quiet-value">
+                  {quietHours}
+                </Txt>
+              ) : null}
               <Txt v="caption" color={ui.c.muted}>
                 {zoneNote(country?.quiet_hours_timezone)}
                 {tr('تخص الحملات التسويقية وحدها — بطاقة الطلب تصلك في أي وقت.')}
               </Txt>
             </View>
-            {quietHours ? (
-              <Txt v="label" color={ui.c.text} style={styles.num} testID="settings-quiet-value">
-                {quietHours}
-              </Txt>
-            ) : null}
           </View>
         </View>
 
