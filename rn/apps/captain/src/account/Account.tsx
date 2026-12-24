@@ -219,7 +219,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
           <StateRow testID="account-status" icon={status.icon} tone={status.tone} title={status.text} sub={docsNote} subTone={docsTone} ink={ink} soft={soft} />
           <Row testID="account-offers" icon="offers" label={tr('المهامُّ والمكافآت')} sub={tr('أيّامٌ مجّانيّةٌ من عروض TAXO')} onPress={() => onUnbuilt(tr('المهامُّ والمكافآت'))} />
           {levelsOn ? <Row testID="account-missions" icon="level" label={tr('مهامّي ومستواي')} sub={tr('مهامُّ الشهر وشاراتي')} onPress={onMissions} /> : null}
-          <Row testID="account-referrals" icon="share" label={tr('ادعُ واربح')} sub={tr('رابطك وملصق سيارتك ومن دعوتَهم')} onPress={() => onUnbuilt(tr('ادعُ واربح'))} />
+          <Row testID="account-referrals" icon="share" label={tr('ادعُ واربح')} sub={tr('رابطك وملصق سيارتك ومن دعوتَهم')} onPress={() => onPage('referrals')} />
         </View>
 
         {/* توثيقُ الجنس — بمفتاحه وحالته، بلا إبراز: مثبَّتٌ من الإدارة عن الهوية، ولا يُعدَّل من التطبيق */}

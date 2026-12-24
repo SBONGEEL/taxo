@@ -1,11 +1,12 @@
 // صفحاتُ الكابتن التي تُفتح فوق الشريط — من «حسابي» ومن بلاطات الرئيسيّة ومن إشعار — والرجوعُ يعيد إلى حيث فُتحت.
 // تُزاد هنا كلُّ صفحةٍ تُبنى، فيسقط الفحصُ إن بقي لها بابٌ بلا شاشة.
 
-export type CaptainPage = 'subscription' | 'vehicle' | 'settings';
+export type CaptainPage = 'subscription' | 'vehicle' | 'settings' | 'referrals';
 
 /** مسارُ التطبيق الحاليّ ⇐ صفحتُه هنا (روابطُ الإشعارات تحمل المسارَ نفسَه) */
 export const PAGE_OF_PATH: Record<string, CaptainPage> = {
   '/subscription': 'subscription',
   '/account/vehicle': 'vehicle',
   '/account/settings': 'settings',
+  '/account/referrals': 'referrals',
 };

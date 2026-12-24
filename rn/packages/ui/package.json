@@ -5,6 +5,9 @@
   "description": "مكوّناتُ الواجهة المشتركة بين التطبيقَين. المرحلة 0: شاشةُ بيان البناء وحدَها؛ الشاشاتُ الحقيقيّة تُبنى بعد اعتماد المالك للتصميم.",
   "main": "src/index.ts",
   "types": "src/index.ts",
+  "dependencies": {
+    "toqr": "0.1.1"
+  },
   "peerDependencies": {
     "react": "*",
     "react-native": "*"

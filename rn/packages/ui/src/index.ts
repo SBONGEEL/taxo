@@ -12,6 +12,7 @@ export { Gallery } from './system/Gallery';
 export { Glyph, type GlyphName, LineIcon, type LineName, hasGlyph } from './system/Icon';
 export { InkSurface } from './system/InkSurface';
 export { LiveMap, type MapCar, type MapStatus } from './system/LiveMap';
+export { Qr } from './system/Qr';
 export { CAR_TOP_IMAGES, type CarKey, carImage, carTopImage } from './system/cars';
 export { SERVICE_ART, type ServiceArt } from './system/service-art';
 export { Wordmark } from './system/Wordmark';
