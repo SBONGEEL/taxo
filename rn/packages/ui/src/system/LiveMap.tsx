@@ -32,6 +32,14 @@ interface LiveMapProps {
   cars: readonly MapCar[];
   /** موضعُ المستخدم — يُرسم نقطةً برتقاليّةً بحلقة */
   me?: [number, number] | null;
+  /** **سيّارةُ الكابتن نفسِه** بدل النقطة (رئيسيّتُه في اللوحة): تُرسم عند `me` باتّجاهها */
+  meCar?: { car: CarKey; heading: number | null } | null;
+  /** حلقةٌ حول موضعه — «تستقبل الطلبات الآن» في اللوحة */
+  pulse?: boolean;
+  /** **خطُّ الطريق** من الخادم — نقاطٌ [خطُّ الطول، خطُّ العرض]؛ يُرسم بهالته وحافّته كاللوحة، والخريطةُ تؤطّره مع `me` والدبّوس */
+  route?: readonly (readonly [number, number])[] | null;
+  /** **دبّوسٌ باسمه** (موضعُ الراكب) — [خطُّ الطول، خطُّ العرض] */
+  pin?: { at: readonly [number, number]; label: string } | null;
   /** بطاقةٌ تُرى ولا تُحرَّك (الرئيسيّة) — اللمسُ يذهب لما حولها */
   still?: boolean;
   /** خريطةٌ تملأ الشاشة (تحديدُ نقطة) — بلا الحافّة الناعمة التي تخصّ البطاقة */
@@ -67,7 +75,40 @@ function EdgeFade({ color }: { color: string }) {
   );
 }
 
-export function LiveMap({ buildStyle, center, zoom = 14.6, cars, me, still, full, onCenter, onStatus, testID }: LiveMapProps) {
+/** حدودُ ما يجب أن يُرى معاً (الطريق، الدبّوس، موضعُه) — و`null` حين لا يكفي لتأطير */
+function boundsOf(points: readonly (readonly [number, number])[]): [number, number, number, number] | null {
+  if (points.length < 2) return null;
+  let west = points[0][0];
+  let east = points[0][0];
+  let south = points[0][1];
+  let north = points[0][1];
+  for (const [lng, lat] of points) {
+    west = Math.min(west, lng);
+    east = Math.max(east, lng);
+    south = Math.min(south, lat);
+    north = Math.max(north, lat);
+  }
+  // نقطتان متطابقتان تقريباً لا تؤطَّران — تكبيرٌ إلى ما لا يُرى
+  if (east - west < 0.0004 && north - south < 0.0004) return null;
+  return [west, south, east, north];
+}
+
+export function LiveMap({
+  buildStyle,
+  center,
+  zoom = 14.6,
+  cars,
+  me,
+  meCar,
+  pulse,
+  route,
+  pin,
+  still,
+  full,
+  onCenter,
+  onStatus,
+  testID,
+}: LiveMapProps) {
   const ui = useUi();
   const colors = canvasMapColors(ui.scheme);
   const [status, setStatus] = useState<MapStatus>('loading');
@@ -99,6 +140,56 @@ export function LiveMap({ buildStyle, center, zoom = 14.6, cars, me, still, full
     [me],
   );
 
+  const ownCar = meCar?.car ?? null;
+  const ownHeading = meCar?.heading ?? 0;
+  const ownShape = useMemo<GeoJSON.FeatureCollection>(
+    () => ({
+      type: 'FeatureCollection',
+      features:
+        me && ownCar !== null
+          ? [{ type: 'Feature', id: 'own', properties: { icon: ownCar, bearing: ownHeading }, geometry: { type: 'Point', coordinates: me } }]
+          : [],
+    }),
+    [me, ownCar, ownHeading],
+  );
+
+  const routeShape = useMemo<GeoJSON.FeatureCollection>(
+    () => ({
+      type: 'FeatureCollection',
+      features:
+        route && route.length >= 2
+          ? [{ type: 'Feature', id: 'route', properties: {}, geometry: { type: 'LineString', coordinates: route.map(([lng, lat]) => [lng, lat]) } }]
+          : [],
+    }),
+    [route],
+  );
+
+  const pinLng = pin?.at[0];
+  const pinLat = pin?.at[1];
+  const pinLabel = pin?.label;
+  const pinShape = useMemo<GeoJSON.FeatureCollection>(
+    () => ({
+      type: 'FeatureCollection',
+      features:
+        pinLng !== undefined && pinLat !== undefined
+          ? [{ type: 'Feature', id: 'pin', properties: { label: pinLabel ?? '' }, geometry: { type: 'Point', coordinates: [pinLng, pinLat] } }]
+          : [],
+    }),
+    [pinLng, pinLat, pinLabel],
+  );
+
+  // ما يؤطَّر: الطريقُ والدبّوسُ وموضعُه معاً — وبغيرها الوسطُ والتكبيرُ كما هما
+  const frame = useMemo(() => {
+    const points: (readonly [number, number])[] = [];
+    if (route) points.push(...route);
+    if (pinLng !== undefined && pinLat !== undefined) points.push([pinLng, pinLat]);
+    if (points.length > 0 && me) points.push(me);
+    return boundsOf(points);
+  }, [route, pinLng, pinLat, me]);
+  // في الداكن يصير الدبّوسُ أبيض ليُقرأ فوق الخريطة (`.k1.dark .pinb .lb`)
+  const pinInk = ui.scheme === 'dark' ? '#FFFFFF' : '#14161A';
+  const pinText = ui.scheme === 'dark' ? '#14161A' : '#FFFFFF';
+
   return (
     <View style={[styles.root, { backgroundColor: colors.land }]} testID={testID} pointerEvents={still ? 'none' : 'auto'}>
       <Map
@@ -124,14 +215,84 @@ export function LiveMap({ buildStyle, center, zoom = 14.6, cars, me, still, full
             : undefined
         }
       >
-        <Camera center={center} zoom={zoom} duration={600} easing="ease" />
+        {frame ? (
+          <Camera bounds={frame} padding={{ top: 54, right: 44, bottom: 44, left: 44 }} duration={850} easing="ease" />
+        ) : (
+          <Camera center={center} zoom={zoom} duration={600} easing="ease" />
+        )}
         <Images images={{ ...CAR_TOP_IMAGES }} />
+        {/* خطُّ الطريق بطبقاته الثلاث في اللوحة (`.rl`): هالةٌ برتقاليّة، حافّةٌ بلون الأرض، ثمّ الخطّ */}
+        <GeoJSONSource id="taxo-route" data={routeShape}>
+          <Layer
+            type="line"
+            id="taxo-route-glow"
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{ 'line-color': '#F05A28', 'line-opacity': 0.2, 'line-width': 13 }}
+          />
+          <Layer
+            type="line"
+            id="taxo-route-case"
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{ 'line-color': colors.land, 'line-width': 7.5 }}
+          />
+          <Layer
+            type="line"
+            id="taxo-route-line"
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{ 'line-color': '#F05A28', 'line-width': 4.2 }}
+          />
+        </GeoJSONSource>
         <GeoJSONSource id="taxo-me" data={meShape}>
+          {pulse ? (
+            <Layer
+              type="circle"
+              id="taxo-me-pulse"
+              paint={{ 'circle-radius': 38, 'circle-color': ui.c.accent, 'circle-opacity': 0.08, 'circle-stroke-width': 1.6, 'circle-stroke-color': ui.c.accent, 'circle-stroke-opacity': 0.55 }}
+            />
+          ) : null}
           <Layer type="circle" id="taxo-me-halo" paint={{ 'circle-radius': 16, 'circle-color': ui.c.accent, 'circle-opacity': 0.2 }} />
+          {ownCar === null ? (
+            <Layer
+              type="circle"
+              id="taxo-me-dot"
+              paint={{ 'circle-radius': 6.5, 'circle-color': ui.c.accent, 'circle-stroke-width': 3, 'circle-stroke-color': '#FFFFFF' }}
+            />
+          ) : null}
+        </GeoJSONSource>
+        <GeoJSONSource id="taxo-pin" data={pinShape}>
           <Layer
             type="circle"
-            id="taxo-me-dot"
-            paint={{ 'circle-radius': 6.5, 'circle-color': ui.c.accent, 'circle-stroke-width': 3, 'circle-stroke-color': '#FFFFFF' }}
+            id="taxo-pin-dot"
+            paint={{ 'circle-radius': 6, 'circle-color': '#F05A28', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#FFFFFF' }}
+          />
+          <Layer
+            type="symbol"
+            id="taxo-pin-label"
+            layout={{
+              'text-field': ['get', 'label'],
+              'text-font': ['Noto Sans Bold'],
+              'text-size': 13,
+              'text-anchor': 'bottom',
+              'text-offset': [0, -0.9],
+              'text-allow-overlap': true,
+              'text-ignore-placement': true,
+            }}
+            paint={{ 'text-color': pinText, 'text-halo-color': pinInk, 'text-halo-width': 5 }}
+          />
+        </GeoJSONSource>
+        <GeoJSONSource id="taxo-own" data={ownShape}>
+          <Layer
+            type="symbol"
+            id="taxo-own-layer"
+            layout={{
+              'icon-image': ['get', 'icon'],
+              'icon-rotate': ['get', 'bearing'],
+              'icon-rotation-alignment': 'map',
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true,
+              // سيّارتُه أكبرُ قليلاً من سيّارات غيره (`.mecar` 24 مقابل `.mv` 17 في اللوحة)
+              'icon-size': 0.3,
+            }}
           />
         </GeoJSONSource>
         <GeoJSONSource id="taxo-cars" data={carShapes}>

@@ -53,6 +53,13 @@ const LINE = {
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17h.01',
   card: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zM3 10h18M7 15h4',
   garage: 'M3 20V9l9-5 9 5v11M7 20v-7h10v7M7 16.5h10',
+  // رئيسيّةُ الكابتن (`Captain-V3`): زرُّ الطاقة في شريط البدء والإيقاف، سهما السحب، وسهمُ «الملاحة» — مساراتُ اللوحة نفسُها
+  power: 'M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0',
+  /** يشير إلى اتّجاه السحب — يُقلب في العربيّة */
+  chevrons: 'M11 6l6 6-6 6M5 6l6 6-6 6',
+  nav: 'M12 3l8 18-8-4-8 4 8-18z',
+  phone: 'M6.5 4h3l1.5 4-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4.5 6a2 2 0 0 1 2-2z',
+  chat: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4.5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
   /** حفظُ مكان — ممتلئةٌ حين هو محفوظ */
   star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8L12 3.5z',
 } as const;
@@ -70,7 +77,7 @@ interface LineProps {
 export function LineIcon({ name, size = 22, color, filled }: LineProps) {
   const ui = useUi();
   const stroke = color ?? ui.c.text;
-  const flip = (name === 'forward' || name === 'back' || name === 'arrow') && ui.direction === 'rtl';
+  const flip = (name === 'forward' || name === 'back' || name === 'arrow' || name === 'chevrons') && ui.direction === 'rtl';
   return (
     <Svg
       width={size}

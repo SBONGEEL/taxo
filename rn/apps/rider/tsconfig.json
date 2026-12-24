@@ -16,7 +16,9 @@
     "**/*.ts",
     "**/*.tsx",
     "../../packages/core/src/**/*.ts",
-    "../../packages/core/bridge/**/*.ts",
+    "../../packages/core/bridge/capacitor/**/*.ts",
+    "../../packages/core/bridge/aparajita/**/*.ts",
+    "../../packages/core/bridge/lib/**/*.ts",
     "../../packages/core/ported/rider/**/*.ts",
     "../../packages/core/ported/rider/**/*.tsx"
   ]

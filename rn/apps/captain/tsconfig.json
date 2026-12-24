@@ -4,8 +4,24 @@
     "strict": true,
     "allowImportingTsExtensions": true,
     "paths": {
-      "@/*": ["../../packages/core/ported/captain/*"]
+      "@/*": ["../../packages/core/ported/captain/*", "../../packages/core/bridge/captain/*", "../../packages/core/bridge/*"],
+      "@capacitor/core": ["../../packages/core/bridge/capacitor/core.ts"],
+      "@capacitor/app": ["../../packages/core/bridge/capacitor/app.ts"],
+      "@capacitor/push-notifications": ["../../packages/core/bridge/capacitor/push-notifications.ts"],
+      "@capacitor/geolocation": ["../../packages/core/bridge/capacitor/geolocation.ts"],
+      "@aparajita/capacitor-secure-storage": ["../../packages/core/bridge/aparajita/secure-storage.ts"],
+      "@aparajita/capacitor-biometric-auth": ["../../packages/core/bridge/aparajita/biometric-auth.ts"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", "../../packages/core/src/**/*.ts", "../../packages/core/ported/captain/**/*.ts"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../../packages/core/src/**/*.ts",
+    "../../packages/core/bridge/capacitor/**/*.ts",
+    "../../packages/core/bridge/aparajita/**/*.ts",
+    "../../packages/core/bridge/lib/**/*.ts",
+    "../../packages/core/bridge/captain/**/*.ts",
+    "../../packages/core/ported/captain/**/*.ts",
+    "../../packages/core/ported/captain/**/*.tsx"
+  ]
 }

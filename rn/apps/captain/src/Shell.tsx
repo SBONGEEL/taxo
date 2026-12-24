@@ -1,0 +1,261 @@
+// **غلافُ تطبيق الكابتن بعد الدخول** — الشريطُ السفليُّ العائم بتبويباته (لوحة ج: الأرباح · رحلاتي · الرئيسيّة · المستوى · حسابي)
+// وما يفتحه كلٌّ منها، وفوقه بلاغاتُ المقبس. **الشريطُ ثابتٌ في مكانه، وحركتُه أهدأ والكابتنُ متّصل** (أمرُ المالك ٢٤/١٢).
+//
+// **ما بُني وما لم يُبنَ — مكتوبٌ على الشاشة لا مسكوتٌ عنه**: الرئيسيّةُ بحالاتها الخمس مبنيّة. وما لم تصله الدفعاتُ بعد (الأرباح،
+// رحلاتي، المستوى، الاشتراك، المركبة، الإشعارات، بلاغُ الطريق، محادثةُ الرحلة ومكالمتُها) يقول ذلك بنصٍّ صريحٍ وله مخرج — **علامةُ
+// نسخةٍ تجريبيّة** تُزال واحدةً واحدةً مع كلِّ دفعة، ولا يبقى منها شيءٌ قبل أن يُقال «جاهز».
+
+import { useEffect, useMemo, useState } from 'react';
+import { BackHandler, Linking, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { elevation, space } from '@taxo/core';
+import { type BarTab, Button, Chip, FloatBar, LineIcon, type LineName, OrangeHeader, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+
+import { dismissNotice, useNotices } from '@/components/PushNotices';
+import { tr } from '@/lib/i18n';
+import { barOf } from '@/lib/nav-bar';
+import { useRide } from '@/lib/ride';
+
+import { type ThemeChoice, useAppearance } from './appearance';
+import { CaptainHome, type HomeTarget } from './home/CaptainHome';
+import { useAppState } from './state';
+
+/** أيقونةُ كلِّ قسمٍ في الشريط بمفتاحه في `lib/nav-bar.ts` — الأقسامُ العشرةُ المسموحة للكابتن */
+const BAR_ICON: Record<string, LineName> = {
+  home: 'home',
+  earnings: 'earnings',
+  rides: 'rides',
+  missions: 'level',
+  account: 'account',
+  notifications: 'bell',
+  subscription: 'card',
+  garage: 'garage',
+  referrals: 'group',
+  support: 'help',
+};
+
+export function Shell({ onMeasure }: { onMeasure: () => void }) {
+  const ui = useUi();
+  const app = useAppState();
+  const { online, offer, ride } = useRide();
+  const [tab, setTab] = useState('home');
+  /** اسمُ ما ضُغط ولم يُبنَ بعد — يُقال في لوحٍ وله مخرج */
+  const [unbuilt, setUnbuilt] = useState<string | null>(null);
+
+  // **أقسامُ الشريط من إعداد الخادم** (`nav_bars.captain` لدولة الكابتن — يضبطها المشرفُ من اللوحة) بشيفرة التطبيق الحاليّ نفسِها
+  // (`lib/nav-bar.ts`): ما لا يُعرف يُسقط، وما لا يصحّ يعود إلى الافتراضيّ
+  const navKeys = app.country?.nav_bars?.captain;
+  const bar = useMemo(() => barOf(navKeys), [navKeys]);
+  const tabs: BarTab[] = bar.map((dest) => ({
+    key: dest.key,
+    label: dest.label,
+    icon: BAR_ICON[dest.key] ?? 'grid',
+    home: dest.key === 'home',
+    badge: null,
+    spoken: dest.label,
+  }));
+
+  // **الطلبُ والرحلةُ يعلوان كلَّ تبويب** — كبطاقة الطلب في التطبيق الحاليّ: تظهر فوق أيِّ شاشة
+  const urgent = offer !== null || ride !== null;
+  useEffect(() => {
+    if (urgent) {
+      setTab('home');
+      setUnbuilt(null);
+    }
+  }, [urgent]);
+
+  // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (tab === 'home') return false;
+      setTab('home');
+      return true;
+    });
+    return () => sub.remove();
+  }, [tab]);
+
+  const open = (target: HomeTarget) => {
+    switch (target.kind) {
+      case 'account':
+        setTab('account');
+        return;
+      case 'earnings':
+        if (bar.some((dest) => dest.key === 'earnings')) setTab('earnings');
+        else setUnbuilt(ui.pick('الأرباح', 'Gains'));
+        return;
+      case 'level':
+        if (bar.some((dest) => dest.key === 'missions')) setTab('missions');
+        else setUnbuilt(ui.pick('المستوى', 'Niveau'));
+        return;
+      case 'subscription':
+        setUnbuilt(ui.pick('الاشتراك', 'Abonnement'));
+        return;
+      case 'vehicle':
+        setUnbuilt(ui.pick('المركبة', 'Véhicule'));
+        return;
+      case 'notifications':
+        setUnbuilt(ui.pick('الإشعارات', 'Notifications'));
+        return;
+      case 'report':
+        setUnbuilt(ui.pick('بلّغ عن الطريق', 'Signaler la route'));
+        return;
+      case 'call':
+        setUnbuilt(ui.pick('الاتصال بالراكب', 'Appeler le client'));
+        return;
+      case 'message':
+        setUnbuilt(ui.pick('مراسلة الراكب', 'Écrire au client'));
+        return;
+      case 'service':
+        setUnbuilt(target.tile.title);
+        return;
+      case 'banner': {
+        const { banner } = target;
+        // رابطٌ خارجيّ يُفتح في متصفّح الهاتف كما في التطبيق الحاليّ — والداخليُّ ينتظر شاشتَه
+        if (banner.link_kind === 'external' && banner.link) {
+          void Linking.openURL(banner.link).catch(() => setUnbuilt(banner.title));
+          return;
+        }
+        setUnbuilt(banner.title);
+        return;
+      }
+    }
+  };
+
+  return (
+    <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]}>
+      {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — المقبسُ والخريطةُ لا يُعاد تحميلُهما بالعودة إليها */}
+      <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
+        <CaptainHome active={tab === 'home'} onOpen={open} />
+      </View>
+      {tab !== 'home' ? (
+        <Unbuilt
+          title={tabs.find((entry) => entry.key === tab)?.label ?? ''}
+          onHome={() => setTab('home')}
+          account={tab === 'account' ? { name: app.user?.name ?? '', onMeasure, onSignOut: app.signOut } : undefined}
+        />
+      ) : null}
+
+      {/* `calm`: حركةُ الشريط أهدأ والكابتنُ متّصل (يقود) — و`lab`: زرُّ تبديل صيغ الشريط في «حسابي» وحدَه حتى يختار المالك */}
+      <FloatBar tabs={tabs} active={tab} onSelect={setTab} calm={online} lab={tab === 'account'} />
+
+      <Notices />
+
+      <Sheet open={unbuilt !== null} onClose={() => setUnbuilt(null)} title={unbuilt ?? ''} testID="unbuilt-sheet">
+        <View style={styles.sheetBody}>
+          <Txt v="body" color={ui.c.muted}>
+            {ui.pick(
+              'هذه الشاشة لم تُبنَ بعد في النسخة التجريبيّة — تصل في دفعةٍ قادمة. الزرُّ هنا لتُرى الرئيسيّةُ كاملة.',
+              'Cet écran n’est pas encore construit dans la version d’essai — il arrive dans un prochain lot.',
+            )}
+          </Txt>
+          <Button testID="unbuilt-ok" label={ui.pick('حسناً', 'D’accord')} kind="ink" size="md" onPress={() => setUnbuilt(null)} />
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
+/** **بلاغاتُ المقبس داخل التطبيق** (بقشيشٌ، اشتراكٌ يقارب الانتهاء، نتيجةُ وثيقة…) — مخزنُها وقواعدُها في بديل `components/PushNotices`،
+ *  ومظهرُها مظهرُ بلاغ الراكب: بطاقةٌ عائمةٌ أعلى الشاشة تبقى ستَّ ثوانٍ وتُغلق بزرّها */
+function Notices() {
+  const ui = useUi();
+  const insets = useSafeAreaInsets();
+  const notices = useNotices();
+  if (notices.length === 0) return null;
+  return (
+    <View style={[styles.notices, { top: insets.top + space.md }]} pointerEvents="box-none" testID="notices">
+      {notices.map((notice) => (
+        <View
+          key={notice.id}
+          style={[styles.notice, { backgroundColor: ui.c.surface, borderColor: ui.c.line, elevation: elevation.floating }]}
+          accessibilityRole="alert"
+        >
+          <LineIcon name="bell" size={20} color={ui.c.accent} />
+          <View style={styles.noticeText}>
+            <Txt v="bodyStrong" numberOfLines={2}>
+              {notice.title}
+            </Txt>
+            {notice.body ? (
+              <Txt v="label" color={ui.c.muted} numberOfLines={3}>
+                {notice.body}
+              </Txt>
+            ) : null}
+          </View>
+          <Press testID="notice-close" onPress={() => dismissNotice(notice.id)} label={tr('إغلاق')} style={styles.noticeClose}>
+            <LineIcon name="close" size={18} color={ui.c.muted} />
+          </Press>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+interface UnbuiltProps {
+  title: string;
+  onHome: () => void;
+  account?: { name: string; onMeasure: () => void; onSignOut: () => Promise<void> };
+}
+
+const MODES: readonly ThemeChoice[] = ['dark', 'light', 'auto'];
+
+/** تبويبٌ لم تصله الدفعاتُ بعد — عنوانُه في الرأس، ونصٌّ صريح، ومخرجٌ إلى الرئيسيّة */
+function Unbuilt({ title, onHome, account }: UnbuiltProps) {
+  const ui = useUi();
+  const appearance = useAppearance();
+  const clearance = useBarClearance();
+  return (
+    <View style={[styles.fill, { backgroundColor: ui.c.bg }]} testID="unbuilt-tab">
+      <OrangeHeader>
+        <Txt v="display" color={ui.c.onHeader} numberOfLines={1}>
+          {title}
+        </Txt>
+        {account ? (
+          <Txt v="label" color={ui.c.onHeader} numberOfLines={1}>
+            {account.name}
+          </Txt>
+        ) : null}
+      </OrangeHeader>
+      <View style={[styles.unbuiltBody, { paddingBottom: clearance }]}>
+        <StateView
+          kind="empty"
+          testID="unbuilt-state"
+          title={ui.pick('لم تُبنَ بعد في النسخة التجريبيّة', 'Pas encore construit dans la version d’essai')}
+          body={ui.pick('تصل هذه الشاشة في دفعةٍ قادمة.', 'Cet écran arrive dans un prochain lot.')}
+          action={{ label: ui.pick('الرئيسيّة', 'Accueil'), onPress: onHome }}
+        />
+        {account ? (
+          <View style={styles.accountActions}>
+            {/* **المظهر** — إعدادٌ حقيقيٌّ من التطبيق الحاليّ (داكن · فاتح · تلقائيّ بالساعة)، ويُحفظ بمفتاحه نفسِه */}
+            <View style={styles.modes}>
+              {MODES.map((mode) => (
+                <Chip
+                  key={mode}
+                  testID={`appearance-${mode}`}
+                  label={mode === 'dark' ? ui.pick('داكن', 'Sombre') : mode === 'light' ? ui.pick('فاتح', 'Clair') : ui.pick('تلقائيّ', 'Auto')}
+                  selected={appearance.choice === mode}
+                  onPress={() => appearance.setChoice(mode)}
+                />
+              ))}
+            </View>
+            <Button testID="account-measure" label={ui.pick('شاشة القياس والتجارب', 'Écran de mesure')} kind="soft" size="md" onPress={account.onMeasure} />
+            <Button testID="account-signout" label={ui.pick('تسجيل الخروج', 'Se déconnecter')} kind="ghost" size="md" onPress={account.onSignOut} />
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+  hidden: { opacity: 0 },
+  sheetBody: { gap: space.xxl, paddingBottom: space.md },
+  unbuiltBody: { flex: 1, justifyContent: 'center', paddingHorizontal: space.xxl, gap: space.xxl },
+  accountActions: { gap: space.lg },
+  modes: { flexDirection: 'row', justifyContent: 'center', gap: space.md },
+  notices: { position: 'absolute', left: space.page, right: space.page, gap: space.md, zIndex: 20 },
+  notice: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.lg, paddingStart: space.xl, paddingEnd: space.md },
+  noticeText: { flex: 1, minWidth: 0 },
+  noticeClose: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+});

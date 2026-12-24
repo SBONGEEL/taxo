@@ -12,10 +12,25 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { INK, elevation, fonts, motion, radius, space } from '@taxo/core';
-import { LineIcon, Press, Txt, Wordmark, useUi } from '@taxo/ui';
 
-import { api } from '@/api/client';
-import type { PromoBanner } from '@/api/types';
+import { LineIcon } from './Icon';
+import { Wordmark } from './Wordmark';
+import { Press, Txt } from './primitives';
+import { useUi } from './theme';
+
+/** ما تقرؤه الرزمةُ من إعلان المشرف — حقولُ `PromoBanner` في عقد التطبيقَين (`api/types.ts`) بأسمائها */
+export interface DeckBanner {
+  id: string;
+  title: string;
+  body: string | null;
+  headline: string | null;
+  link_kind: string;
+  link: string | null;
+  cta_label?: string | null;
+}
+
+/** جالبُ صورة الإعلان — عميلُ الخادم يخصّ كلَّ تطبيق، فيمرّره التطبيق: `(id) => api.blob('/storefront/banners/{id}/image')` */
+export type BannerImageLoader = (bannerId: string) => Promise<Blob>;
 
 const ROTATE_MS = 5200;
 /** شريطُ الزرّ والعدّاد في بطاقةٍ بلا صورة */
@@ -53,12 +68,11 @@ function usePaint(tone: Tone): Paint {
 }
 
 /** صورةُ الإعلان من الخادم — **الفشلُ هو الحالُ العاديّة لا عطب**: أكثرُ اللافتات بلا صورة */
-function useBannerImage(bannerId: string): string | null {
+function useBannerImage(bannerId: string, loadImage: BannerImageLoader): string | null {
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
-    api
-      .blob(`/storefront/banners/${bannerId}/image`)
+    loadImage(bannerId)
       .then((blob) => {
         const reader = new FileReader();
         reader.onloadend = () => {
@@ -70,12 +84,15 @@ function useBannerImage(bannerId: string): string | null {
     return () => {
       cancelled = true;
     };
+    // الجالبُ دالّةٌ يبنيها التطبيق — الحكمُ بالإعلان وحدَه، فلا تُجلب الصورةُ من جديد مع كلِّ رسم
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bannerId]);
   return uri;
 }
 
 interface FaceProps {
-  banner: PromoBanner;
+  banner: DeckBanner;
+  loadImage: BannerImageLoader;
   tone: Tone;
   /** موضعُها في الرزمة: 0 الأماميّة، 1 و2 خلفها، و-1 التي خرجت للتوّ */
   position: number;
@@ -85,11 +102,11 @@ interface FaceProps {
   onPress: () => void;
 }
 
-function DeckCard({ banner, tone, position, index, count, height, onPress }: FaceProps) {
+function DeckCard({ banner, loadImage, tone, position, index, count, height, onPress }: FaceProps) {
   const ui = useUi();
   const paint = usePaint(tone);
   const at = useRef(new Animated.Value(position)).current;
-  const image = useBannerImage(banner.id);
+  const image = useBannerImage(banner.id, loadImage);
 
   useEffect(() => {
     Animated.timing(at, {
@@ -213,16 +230,17 @@ function DeckCard({ banner, tone, position, index, count, height, onPress }: Fac
   );
 }
 
-interface DeckProps {
-  banners: readonly PromoBanner[];
+interface DeckProps<B extends DeckBanner> {
+  banners: readonly B[];
   /** عرضُ الرزمة — منه ارتفاعُها */
   width: number;
   /** الرئيسيّةُ ظاهرة — الدورانُ يقف حين تُغطّى */
   active: boolean;
-  onOpen: (banner: PromoBanner) => void;
+  loadImage: BannerImageLoader;
+  onOpen: (banner: B) => void;
 }
 
-export function AdDeck({ banners, width, active, onOpen }: DeckProps) {
+export function AdDeck<B extends DeckBanner>({ banners, width, active, loadImage, onOpen }: DeckProps<B>) {
   const [index, setIndex] = useState(0);
   const [calm, setCalm] = useState(false);
   const count = banners.length;
@@ -261,6 +279,7 @@ export function AdDeck({ banners, width, active, onOpen }: DeckProps) {
           <DeckCard
             key={banner.id}
             banner={banner}
+            loadImage={loadImage}
             tone={TONES[i % TONES.length]}
             position={position}
             index={safeIndex}

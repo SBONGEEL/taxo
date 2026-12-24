@@ -25,5 +25,7 @@ export const PushNotifications = {
   requestPermissions: (): Promise<Permission> => unbuilt(),
   register: (): Promise<void> => unbuilt(),
   listChannels: (): Promise<{ channels: { id: string }[] }> => unbuilt(),
-  addListener: (_event: string, _listener: (item: Received & { value: string }) => void): Promise<Handle> => unbuilt(),
+  // `notification`: ما يحمله حدثُ النقر على الإشعار (`pushNotificationActionPerformed`) — يقرؤه `lib/push` في تطبيق الكابتن
+  addListener: (_event: string, _listener: (item: Received & { value: string; notification: Received }) => void): Promise<Handle> =>
+    unbuilt(),
 };

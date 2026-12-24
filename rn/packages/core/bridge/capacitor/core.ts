@@ -4,6 +4,8 @@
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 
+import { registerPlugin as shellPlugin, shellPluginsAvailable } from '../../src/shell-plugins';
+
 /** **نافذةُ التعرّف الصوتيّ** (`modules/taxo-speech`) — مقابلُ `SpeechInputPlugin` في تطبيق الراكب الحاليّ. `null` حيث لم تُربط
  *  الوحدة (تطبيقُ الكابتن، أو بناءٌ أقدم) — فيُجاب «غيرُ موجود» ولا يُرسم الزرّ. */
 const speech = requireOptionalNativeModule<{
@@ -17,6 +19,23 @@ function speechAvailable(): boolean {
   } catch {
     return false;
   }
+}
+
+/** **ملحقاتُ تطبيق الكابتن الحاليّ المبنيّةُ كما هي** في وحدته الأصليّة (`modules/taxo-captain-native` — القائمةُ قائمةُ
+ *  `TaxoCaptainNativeModule.kt`)، تُنادى بأسمائها وأبوابها نفسِها عبر `src/shell-plugins`. **في تطبيق الراكب لا وحدة**
+ *  (`shellPluginsAvailable()` تقول «لا») فتبقى «غيرَ موجودة» هناك. */
+const CAPTAIN_PLUGINS: ReadonlySet<string> = new Set([
+  'OnlineService',
+  'OfferAlert',
+  'Launcher',
+  'ScreenSecure',
+  'CallBridge',
+  'NativeCrash',
+  'MediaSave',
+]);
+
+function captainPlugin(name: string): boolean {
+  return CAPTAIN_PLUGINS.has(name) && shellPluginsAvailable();
 }
 
 /** الملحقاتُ التي بُني مقابلُها الأصليُّ هنا — **وما ليس فيها يُجاب «غيرُ موجود»** فيسلك المنقولُ طريقَه لجهازٍ بلا الملحق */
@@ -34,11 +53,16 @@ export const Capacitor = {
     return true;
   },
   isPluginAvailable(name: string): boolean {
-    return BUILT_PLUGINS[name]?.() === true;
+    return BUILT_PLUGINS[name]?.() === true || captainPlugin(name);
   },
 };
 
-type PluginMethod = (options: Record<string, unknown>) => Promise<unknown>;
+/** ما يعيده `addListener` على ملحق — يُزال به السامع. */
+export interface PluginListenerHandle {
+  remove: () => Promise<void>;
+}
+
+type PluginMethod =(options: Record<string, unknown>) => Promise<unknown>;
 
 /** ملحقاتٌ خاصّةٌ بالغلاف الحاليّ **بُني مقابلُها** — بأسماء أبوابها ونداءاتها نفسِها، فيناديها المنقولُ بلا تعديل */
 const NATIVE_PLUGINS: Readonly<Record<string, Record<string, PluginMethod>>> = {
@@ -56,6 +80,8 @@ const NATIVE_PLUGINS: Readonly<Record<string, Record<string, PluginMethod>>> = {
 export function registerPlugin<T>(name: string): T {
   const built = NATIVE_PLUGINS[name];
   if (built) return built as T;
+  // ملحقُ الكابتن الأصليّ: البابُ نفسُه والحمولةُ نفسُها — `OfferAlert.show(…)` هنا هو النداءُ نفسُه في التطبيق الحاليّ
+  if (captainPlugin(name)) return shellPlugin<object>(name) as T;
   return new Proxy(
     {},
     {

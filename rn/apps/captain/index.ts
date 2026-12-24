@@ -1,5 +1,7 @@
 // **أوّلُ سطر**: ما يأخذه المنقولُ من المتصفّح — قبل أيِّ ملفٍّ منقول (`lib/i18n` يقرأ `localStorage` لحظةَ تحميله).
 import '@taxo/core/src/web-env';
+// وما يزيده الكابتن: `document` صغير (ظهورُ التطبيق وخفاؤه)، و`navigator.geolocation` فوق مزوّد الموقع الأصليّ — يقرؤهما `lib/ride` و`lib/socket`
+import './src/web-env';
 
 import { registerRootComponent } from 'expo';
 import type { ComponentType } from 'react';

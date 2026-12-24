@@ -5,6 +5,7 @@ export { NativeTrial, type NativeTrialActions, type NativeTrialStatus } from './
 export { TrialButton } from './TrialButton';
 
 // **نظامُ التصميم** — ما تُبنى منه كلُّ شاشة (docs/rn/DESIGN-SYSTEM.md)
+export { AdDeck, type BannerImageLoader, type DeckBanner, adDeckHeight } from './system/AdDeck';
 export { Gallery } from './system/Gallery';
 export { Glyph, type GlyphName, LineIcon, type LineName, hasGlyph } from './system/Icon';
 export { LiveMap, type MapCar, type MapStatus } from './system/LiveMap';

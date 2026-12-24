@@ -1,35 +1,37 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import {
-  type FoundationProbe,
-  applyDirection,
-  callShellPluginLater,
-  registerPlugin,
-  secureRefreshStore,
-  useFoundation,
-} from '@taxo/core';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { type FoundationProbe, applyDirection, callShellPluginLater, registerPlugin, useFoundation } from '@taxo/core';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   BuildScreen,
+  Button,
   FoundationPanel,
   Gallery,
   MapTrial,
   NativeTrial,
   type NativeTrialActions,
   TrialButton,
-  UiProvider,
+  Txt,
+  Wordmark,
   useTaxoFonts,
+  useUi,
 } from '@taxo/ui';
 
 // **المنقولُ كما هو** — عميلُ الخادم وعقدُه واللغة من التطبيق الحاليّ (`rn/packages/core/ported/captain`)
-import { API_URL, hydrateTokens, setRefreshStore, tokens } from '@/api/client';
+import { API_URL, hydrateTokens, tokens } from '@/api/client';
 import { getConfig, getMe, login, logout } from '@/api/endpoints';
 import type { CountryCode } from '@/api/types';
 import { language, setLanguage } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
+import { retrySplash, splashText } from '@/lib/splash';
 
-// **بيتُ رمز التجديد يُحقن قبل أيِّ رسم** — كما يفعل `lib/session` في التطبيق الحاليّ: الإقلاعُ يقرؤه
-setRefreshStore(secureRefreshStore);
+import { AppearanceProvider } from './src/appearance';
+import { Shell } from './src/Shell';
+import { AppStateProvider, useAppState } from './src/state';
+
+// **بيتُ رمز التجديد** يحقنه `lib/session` المنقولُ نفسُه لحظةَ تحميله (`setRefreshStore(nativeRefreshStore)`) — وتحته المخزنُ الآمن
+// بالمفتاح نفسِه (`bridge/aparajita/secure-storage`)، فمن دخل قبل هذا البناء يبقى داخلاً.
 
 const direction = applyDirection(language);
 
@@ -96,20 +98,73 @@ const nativeTrial: NativeTrialActions = {
   hideOffer: () => offerAlert.hide(),
 };
 
-/** الجذر: الخطّان، وحوافُّ الشاشة، وسياقُ نظام التصميم — ثمّ ما تحته */
+/** الجذر: الخطّان، وحوافُّ الشاشة، وسياقُ نظام التصميم، وحالُ التطبيق — ثمّ ما تحته */
 export default function App() {
   const fontsReady = useTaxoFonts();
   if (!fontsReady) return null;
   return (
     <SafeAreaProvider>
-      <UiProvider direction={direction.wanted} french={language === 'fr'}>
-        <Foundation />
-      </UiProvider>
+      <AppearanceProvider direction={direction.wanted} french={language === 'fr'}>
+        <AppStateProvider>
+          <Root />
+        </AppStateProvider>
+      </AppearanceProvider>
     </SafeAreaProvider>
   );
 }
 
-function Foundation() {
+/** داخلٌ ⇒ التطبيق (الرئيسيّةُ ج). خارجٌ ⇒ شاشةُ القياس وفيها دخولُ حساب التجربة — **إلى أن تُبنى شاشاتُ الدخول** */
+function Root() {
+  const app = useAppState();
+  const ui = useUi();
+  // شاشةُ القياس والتجارب تُفتح من «حسابي» — ما دامت التجاربُ تُقاس
+  const [measure, setMeasure] = useState(false);
+
+  if (app.phase === 'boot') {
+    return (
+      <View style={[styles.boot, { backgroundColor: ui.c.bg }]} testID="app-boot">
+        <Wordmark size={30} color={ui.c.text} back={ui.c.accent} front={ui.c.text} />
+        <ActivityIndicator color={ui.c.accent} />
+        {/* حالُ الوصول إلى الخادم بنصوص التطبيق الحاليّ الثلاثة — ومع «متوقّف» رمزٌ فنّيٌّ قصير، ولكلٍّ زرُّ إعادة */}
+        {app.splash.status !== null ? (
+          <View style={styles.bootTrouble} testID="boot-trouble">
+            <Txt v="body" color={ui.c.muted} style={styles.bootText}>
+              {splashText(app.splash.status)}
+            </Txt>
+            {app.splash.code ? (
+              <Txt v="caption" color={ui.c.muted}>
+                {app.splash.code}
+              </Txt>
+            ) : null}
+            <Button testID="boot-retry" label={ui.pick('أعد المحاولة', 'Réessayer')} kind="soft" size="md" onPress={retrySplash} />
+          </View>
+        ) : null}
+        <StatusBar style="auto" />
+      </View>
+    );
+  }
+  if (app.phase === 'in' && !measure) {
+    return (
+      <>
+        <Shell onMeasure={() => setMeasure(true)} />
+        {/* أيقوناتُ شريط الحالة تتبع مظهرَ التطبيق المختار لا مظهرَ الهاتف */}
+        <StatusBar style={ui.scheme === 'dark' ? 'light' : 'dark'} />
+      </>
+    );
+  }
+  return (
+    <Foundation
+      inside={app.phase === 'in'}
+      onLeave={() => {
+        setMeasure(false);
+        // ما تغيّر في شاشة القياس (دخولٌ أو خروج) يُقرأ من جديد
+        void app.reload();
+      }}
+    />
+  );
+}
+
+function Foundation({ inside, onLeave }: { inside: boolean; onLeave: () => void }) {
   const foundation = useFoundation(probe);
   // **معرضُ نظام التصميم** — شاشةُ قياس: كلُّ لبنةٍ في الفاتح والداكن قبل أن تُبنى منها الشاشات
   const [gallery, setGallery] = useState(false);
@@ -123,6 +178,15 @@ function Foundation() {
   const [map, setMap] = useState(false);
   // **تجربةُ الأصليّ المنقول** (الثالثة): الزرُّ العائم وبطاقةُ الطلب فوق القفل
   const [native, setNative] = useState(false);
+
+  // دخل حسابُ التجربة من هذه الشاشة ⇒ يُفتح التطبيقُ وحدَه
+  const signedIn = foundation.session === 'in';
+  useEffect(() => {
+    if (signedIn && !inside) onLeave();
+    // `onLeave` يتغيّر مع كلِّ رسم — الحكمُ بالحالَين وحدَهما
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn, inside]);
+
   if (gallery) {
     return (
       <>
@@ -142,12 +206,7 @@ function Foundation() {
   if (native) {
     return (
       <>
-        <NativeTrial
-          actions={nativeTrial}
-          direction={direction.wanted}
-          french={language === 'fr'}
-          onClose={() => setNative(false)}
-        />
+        <NativeTrial actions={nativeTrial} direction={direction.wanted} french={language === 'fr'} onClose={() => setNative(false)} />
         <StatusBar style="auto" />
       </>
     );
@@ -155,24 +214,25 @@ function Foundation() {
   return (
     <>
       <BuildScreen app="captain" lines={lines} direction={direction.wanted}>
+        {inside ? (
+          <TrialButton testID="measure-close" label={language === 'fr' ? 'Retour à l’application' : 'رجوع إلى التطبيق'} onPress={onLeave} />
+        ) : null}
         <FoundationPanel foundation={foundation} />
-        <TrialButton
-          testID="trial-map-open"
-          label={language === 'fr' ? 'Essai : la carte' : 'تجربة: الخريطة'}
-          onPress={() => setMap(true)}
-        />
+        <TrialButton testID="trial-map-open" label={language === 'fr' ? 'Essai : la carte' : 'تجربة: الخريطة'} onPress={() => setMap(true)} />
         <TrialButton
           testID="trial-native-open"
           label={language === 'fr' ? 'Essai : bouton flottant et carte' : 'تجربة: الزرّ العائم وبطاقة الطلب'}
           onPress={() => setNative(true)}
         />
-        <TrialButton
-          testID="design-open"
-          label={language === 'fr' ? 'Système de design' : 'نظام التصميم'}
-          onPress={() => setGallery(true)}
-        />
+        <TrialButton testID="design-open" label={language === 'fr' ? 'Système de design' : 'نظام التصميم'} onPress={() => setGallery(true)} />
       </BuildScreen>
       <StatusBar style="auto" />
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  boot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24 },
+  bootTrouble: { alignItems: 'center', gap: 12, paddingHorizontal: 32 },
+  bootText: { textAlign: 'center' },
+});

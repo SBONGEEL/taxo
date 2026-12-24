@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { elevation, fonts, motion, radius, space } from '@taxo/core';
 import {
+  AdDeck,
   Button,
   type LineName,
   LineIcon,
@@ -28,11 +29,13 @@ import {
   Skeleton,
   Txt,
   Wordmark,
+  adDeckHeight,
   carImage,
   useBarClearance,
   useUi,
 } from '@taxo/ui';
 
+import { api } from '@/api/client';
 import { estimateRide, getMyKmPackages, locateCity } from '@/api/endpoints';
 import type { Airport, Coordinates, PromoBanner, VehicleCategory } from '@/api/types';
 import { type QuickChip, quickChips, shownCategories } from '@/lib/home-cars-core';
@@ -45,8 +48,10 @@ import { carKey } from '@/taxo2/cars';
 import { useAppearance } from '../appearance';
 import { usePlaces } from '../places';
 import { useAppState } from '../state';
-import { AdDeck, adDeckHeight } from './AdDeck';
 import { useHome } from './useHome';
+
+/** صورةُ إعلان المشرف من الخادم — بابُها في التطبيق الحاليّ (`/storefront/banners/{id}/image`) */
+const bannerImage = (bannerId: string) => api.blob(`/storefront/banners/${bannerId}/image`);
 
 /** ما تفتحه الرئيسيّة — الغلافُ (`Shell`) يحسم أين يذهب كلٌّ */
 export type HomeTarget =
@@ -490,7 +495,13 @@ export function RiderHome({ active, onOpen }: Props) {
           <Skeleton height={adDeckHeight(contentWidth)} round={radius.card} style={styles.block} />
         ) : home.storefront && home.storefront.banners.length > 0 ? (
           <View style={styles.block}>
-            <AdDeck banners={home.storefront.banners} width={contentWidth} active={active} onOpen={(banner) => onOpen({ kind: 'banner', banner })} />
+            <AdDeck
+              banners={home.storefront.banners}
+              width={contentWidth}
+              active={active}
+              loadImage={bannerImage}
+              onOpen={(banner) => onOpen({ kind: 'banner', banner })}
+            />
           </View>
         ) : null}
 
