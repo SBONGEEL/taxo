@@ -267,7 +267,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
 
         <Group>{tr('الإعدادات')}</Group>
         <View style={list}>
-          <Row testID="account-settings" icon="grid" label={tr('الإعدادات')} sub={tr('الإشعارات · المظهر · اسم كليك المستعار')} onPress={() => onUnbuilt(tr('الإعدادات'))} />
+          <Row testID="account-settings" icon="grid" label={tr('الإعدادات')} sub={tr('الإشعارات · المظهر · اسم كليك المستعار')} onPress={() => onPage('settings')} />
           {/* **المظهر هنا مؤقّتاً** حتى تُبنى «الإعدادات» — الإعدادُ الحقيقيّ نفسُه (داكن · فاتح · تلقائيّ بالساعة) بمفتاحه */}
           <View style={styles.modes} testID="account-appearance">
             {MODES.map((mode) => (

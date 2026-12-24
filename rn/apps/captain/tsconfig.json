@@ -9,6 +9,7 @@
       "@capacitor/app": ["../../packages/core/bridge/capacitor/app.ts"],
       "@capacitor/push-notifications": ["../../packages/core/bridge/capacitor/push-notifications.ts"],
       "@capacitor/geolocation": ["../../packages/core/bridge/capacitor/geolocation.ts"],
+      "@capacitor/share": ["../../packages/core/bridge/capacitor/share.ts"],
       "@aparajita/capacitor-secure-storage": ["../../packages/core/bridge/aparajita/secure-storage.ts"],
       "@aparajita/capacitor-biometric-auth": ["../../packages/core/bridge/aparajita/biometric-auth.ts"]
     }

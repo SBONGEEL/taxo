@@ -13,7 +13,7 @@
 // **ولا يُذكر للكابتن عرضُ الرحلة الأولى في أيِّ موضع** (أمرُ المالك)، ولا تُخترع طريقةُ دفعٍ لم يرسلها الخادم.
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, Linking, PanResponder, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, AppState, Easing, Image, Linking, PanResponder, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { elevation, fonts, motion, radius, space } from '@taxo/core';
 import {
   AdDeck,
@@ -43,6 +43,7 @@ import { api } from '@/api/client';
 import type { Coordinates, PromoBanner, Ride, ServiceTile } from '@/api/types';
 import { DAYS, HOURS, MINUTES, RIDES, countOf } from '@/lib/arabic-count';
 import { useDriver } from '@/lib/driver';
+import { AUTO_ACCEPT_KM, autoAcceptEnabled } from '@/lib/driving-prefs';
 import { linksFor, targetFor } from '@/lib/external-maps';
 import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
@@ -113,6 +114,19 @@ export function CaptainHome({
   // isActive(ride)`)، وقِيس على S21 (2076) أنّ رسمَها بطاقةً يُبقي «الملاحة · اتصال · رسالة» لرحلةٍ انتهت بلا مخرج
   const job = isActive(home.ride) ? home.ride : null;
   const live = online || connecting;
+
+  // **القبولُ التلقائيُّ للطلبات القريبة** (`screens/Home` §٦١-ط/٧): مطفأٌ افتراضاً · دون كيلومترٍ إلى الراكب · والتطبيقُ في المقدّمة وحدَه ·
+  // وبالباب نفسِه الذي يضغطه الكابتن — مرّةً لكلِّ عرض. ومفتاحُه في «الإعدادات».
+  const autoAccepted = useRef<string | null>(null);
+  const acceptOffer = home.accept;
+  useEffect(() => {
+    if (!offer || !autoAcceptEnabled() || AppState.currentState !== 'active') return;
+    if (!(offer.distanceKm < AUTO_ACCEPT_KM) || autoAccepted.current === offer.ride.id) return;
+    autoAccepted.current = offer.ride.id;
+    void acceptOffer();
+    // العرضُ وحدَه يطلقه
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offer]);
 
   // ——— خبرُ الإلغاء: سطرٌ في شريط الحالة ستَّ ثوانٍ ثمّ يعود «تستقبل الطلبات الآن»
   const last: Ride | null = home.ride;

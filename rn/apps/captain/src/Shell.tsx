@@ -20,6 +20,7 @@ import { useRide } from '@/lib/ride';
 
 import { Account } from './account/Account';
 import { type CaptainPage, PAGE_OF_PATH } from './account/pages';
+import { Settings } from './account/Settings';
 import { Subscription } from './account/Subscription';
 import { Vehicle } from './account/Vehicle';
 import { Missions } from './missions/Missions';
@@ -320,8 +321,10 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
           {page === 'subscription' ? (
             <Subscription onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
-          ) : (
+          ) : page === 'vehicle' ? (
             <Vehicle onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+          ) : (
+            <Settings onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
           )}
         </View>
       ) : null}
