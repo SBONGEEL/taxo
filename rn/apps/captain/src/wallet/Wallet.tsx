@@ -77,11 +77,15 @@ interface WalletProps {
   onWithdrawals: () => void;
   onDebt: () => void;
   onRides: () => void;
+  /** «شحن ببطاقة TAXO» (`/wallet/card`) */
+  onCard: () => void;
+  /** «نقاط الهدايا» ومتجرُها (`/gift-points`) */
+  onGifts: () => void;
   /** بابٌ لم تصله الدفعاتُ بعد — يُقال باسمه */
   onUnbuilt: (title: string) => void;
 }
 
-export function Wallet({ active, onEarnings, onLedger, onWithdrawals, onDebt, onRides, onUnbuilt }: WalletProps) {
+export function Wallet({ active, onEarnings, onLedger, onWithdrawals, onDebt, onRides, onCard, onGifts, onUnbuilt }: WalletProps) {
   const ui = useUi();
   const clearance = useBarClearance();
   const w = useCaptainWallet(active);
@@ -197,7 +201,7 @@ export function Wallet({ active, onEarnings, onLedger, onWithdrawals, onDebt, on
           </View>
           {topUp ? (
             <View style={styles.grow}>
-              <Button testID="wallet-topup" label={tr('شحن')} kind={block === 'below_minimum' ? 'primary' : 'soft'} size="md" onPress={() => onUnbuilt(tr('شحن'))} />
+              <Button testID="wallet-topup" label={tr('شحن')} kind={block === 'below_minimum' ? 'primary' : 'soft'} size="md" onPress={() => (payRequests ? onUnbuilt(tr('شحن')) : onCard())} />
             </View>
           ) : null}
           {/* ثلاثةُ أزرارٍ في صفٍّ تقصّ «سداد المستحقات» على 360 — فحين يوجد «شحن» ينزل السدادُ إلى صفِّه */}
@@ -333,10 +337,10 @@ export function Wallet({ active, onEarnings, onLedger, onWithdrawals, onDebt, on
           {tr('المزيد')}
         </Txt>
         <View style={[styles.card, styles.doors, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]}>
-          {taxoCards && payRequests ? <Door testID="wallet-door-card" icon="card" label={tr('شحن ببطاقة TAXO')} onPress={() => onUnbuilt(tr('شحن ببطاقة TAXO'))} /> : null}
+          {taxoCards && payRequests ? <Door testID="wallet-door-card" icon="card" label={tr('شحن ببطاقة TAXO')} onPress={onCard} /> : null}
           <Door testID="wallet-door-withdrawals" icon="note" label={tr('طلبات السحب')} onPress={onWithdrawals} />
           <Door testID="wallet-door-rides" icon="rides" label={tr('سجل الرحلات')} onPress={onRides} />
-          {giftPoints ? <Door testID="wallet-door-gifts" icon="offers" label={tr('نقاط الهدايا')} onPress={() => onUnbuilt(tr('نقاط الهدايا'))} /> : null}
+          {giftPoints ? <Door testID="wallet-door-gifts" icon="offers" label={tr('نقاط الهدايا')} onPress={onGifts} /> : null}
         </View>
       </ScrollView>
 

@@ -45,6 +45,8 @@ import { Dispute } from './rides/Dispute';
 import { RideDetails } from './rides/RideDetails';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
+import { CardRedeem } from './wallet/CardRedeem';
+import { GiftPoints } from './wallet/GiftPoints';
 import { Debt } from './wallet/Debt';
 import { Ledger, Wallet, Withdrawals } from './wallet/Wallet';
 import { ReportRide, SupportList, SupportThread } from './support/Support';
@@ -150,15 +152,15 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       setNotifsOpen(false);
       setTab('earnings');
       setWalletPage(path === '/wallet' ? null : 'earnings');
-    } else if ((path === '/account/debt' || path === '/wallet/withdrawals' || path === '/wallet/ledger') && hasEarningsTab) {
+    } else if ((path === '/account/debt' || path === '/wallet/withdrawals' || path === '/wallet/ledger' || path === '/wallet/card' || path === '/gift-points') && hasEarningsTab) {
       setNotifsOpen(false);
       setTab('earnings');
-      setWalletPage(path === '/account/debt' ? 'debt' : path === '/wallet/ledger' ? 'ledger' : 'withdrawals');
+      setWalletPage(path === '/account/debt' ? 'debt' : path === '/wallet/ledger' ? 'ledger' : path === '/wallet/card' ? 'card' : path === '/gift-points' ? 'gifts' : 'withdrawals');
     } else setUnbuilt(title);
   }, [hasEarningsTab]);
 
   // **المحفظة** (تبويبُ «الأرباح»): «تفاصيل الأرباح» و«الحركات» صفحتان فوقها برجوعٍ إليها
-  const [walletPage, setWalletPage] = useState<'earnings' | 'ledger' | 'withdrawals' | 'debt' | null>(null);
+  const [walletPage, setWalletPage] = useState<'earnings' | 'ledger' | 'withdrawals' | 'debt' | 'card' | 'gifts' | null>(null);
   const [accountDebt, setAccountDebt] = useState(false);
 
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
@@ -289,6 +291,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             onWithdrawals={() => setWalletPage('withdrawals')}
             onDebt={() => setWalletPage('debt')}
             onRides={() => setTab('rides')}
+            onCard={() => setWalletPage('card')}
+            onGifts={() => setWalletPage('gifts')}
             onUnbuilt={setUnbuilt}
           />
         </View>
@@ -324,6 +328,11 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             <Ledger onBack={() => setWalletPage(null)} />
           ) : walletPage === 'debt' ? (
             <Debt onBack={() => setWalletPage(null)} onUnbuilt={setUnbuilt} />
+          ) : walletPage === 'card' ? (
+            <CardRedeem onBack={() => setWalletPage(null)} onWallet={() => setWalletPage(null)} />
+          ) : walletPage === 'gifts' ? (
+            // «ادعُ واربح» تُفتح فوقها، والرجوعُ منها يعود إلى النقاط
+            <GiftPoints onBack={() => setWalletPage(null)} onReferrals={() => setPage('referrals')} />
           ) : (
             <Withdrawals onBack={() => setWalletPage(null)} />
           )}
