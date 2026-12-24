@@ -114,8 +114,10 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const closeUnconfirmed = useCallback(() => setUnconfirmedOpen(false), []);
   /** صفحاتُ الدعم: بلاغٌ على رحلة، خيطُ طلب، أو قائمةُ «طلباتي» */
   const [support, setSupport] = useState<
-    { view: 'report'; rideId: string; kind: 'lost_item' | 'complaint' } | { view: 'thread'; ticketId: string } | { view: 'list' } | null
+    { view: 'report'; rideId: string; kind: 'lost_item' | 'complaint' } | { view: 'thread'; ticketId: string; fromList?: boolean } | { view: 'list' } | null
   >(null);
+  /** الرجوعُ من صفحة دعم: خيطٌ فُتح من «طلباتي» يعود إليها (كما في الأصل — ظهر نقصُه في تجربة 2088)، وغيرُه إلى ما تحته */
+  const leaveSupport = useCallback(() => setSupport((now) => (now?.view === 'thread' && now.fromList ? { view: 'list' } : null)), []);
   /** تفاصيلُ رحلةٍ مفتوحة (من «رحلاتي») */
   const [detailsId, setDetailsId] = useState<string | null>(null);
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
@@ -173,7 +175,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       }
       // من البلاغ أو خيطه: إلى ما تحته
       if (supportOpen) {
-        setSupport(null);
+        leaveSupport();
         return true;
       }
       // من تفاصيل الرحلة: إلى «رحلاتي»
@@ -197,7 +199,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       return false;
     });
     return () => sub.remove();
-  }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen, detailsOpen, supportOpen]);
+  }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen, detailsOpen, supportOpen, leaveSupport]);
 
   /** من الدفع أو التقييم إلى الرئيسيّة — والخاتمةُ تُطوى فلا تعود نافذتُها */
   const leaveAfter = () => {
@@ -413,9 +415,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
               onUnbuilt={setUnbuilt}
             />
           ) : support.view === 'thread' ? (
-            <SupportThread ticketId={support.ticketId} onBack={() => setSupport(null)} />
+            <SupportThread ticketId={support.ticketId} onBack={leaveSupport} />
           ) : (
-            <SupportList onBack={() => setSupport(null)} onOpen={(ticketId) => setSupport({ view: 'thread', ticketId })} />
+            <SupportList onBack={() => setSupport(null)} onOpen={(ticketId) => setSupport({ view: 'thread', ticketId, fromList: true })} />
           )}
         </View>
       ) : null}

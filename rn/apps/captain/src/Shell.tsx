@@ -58,7 +58,9 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   const [disputing, setDisputing] = useState(false);
   const [detailsRound, setDetailsRound] = useState(0);
   /** الدعم: شكوى على رحلة ⇐ خيطُها، أو «طلباتي ومحادثات الدعم» من «حسابي» */
-  const [support, setSupport] = useState<{ view: 'report'; rideId: string } | { view: 'thread'; ticketId: string } | { view: 'list' } | null>(null);
+  const [support, setSupport] = useState<{ view: 'report'; rideId: string } | { view: 'thread'; ticketId: string; fromList?: boolean } | { view: 'list' } | null>(null);
+  /** الرجوعُ من صفحة دعم: خيطٌ فُتح من «طلباتي» يعود إليها (كما في الأصل)، وغيرُه إلى ما تحته */
+  const leaveSupport = useCallback(() => setSupport((now) => (now?.view === 'thread' && now.fromList ? { view: 'list' } : null)), []);
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
   const [ridesSeen, setRidesSeen] = useState(false);
   useEffect(() => {
@@ -115,7 +117,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       }
       // من الدعم: إلى ما تحته (التفاصيلُ أو «حسابي»)
       if (supportOpen) {
-        setSupport(null);
+        leaveSupport();
         return true;
       }
       // من «فتح نزاع»: إلى التفاصيل؛ ومن التفاصيل: إلى السجلّ
@@ -132,7 +134,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       return true;
     });
     return () => sub.remove();
-  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen]);
+  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, leaveSupport]);
 
   const open = (target: HomeTarget) => {
     switch (target.kind) {
@@ -259,9 +261,9 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
               onUnbuilt={setUnbuilt}
             />
           ) : support.view === 'thread' ? (
-            <SupportThread ticketId={support.ticketId} onBack={() => setSupport(null)} />
+            <SupportThread ticketId={support.ticketId} onBack={leaveSupport} />
           ) : (
-            <SupportList onBack={() => setSupport(null)} onOpen={(ticketId) => setSupport({ view: 'thread', ticketId })} />
+            <SupportList onBack={() => setSupport(null)} onOpen={(ticketId) => setSupport({ view: 'thread', ticketId, fromList: true })} />
           )}
         </View>
       ) : null}
