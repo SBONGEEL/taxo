@@ -3,10 +3,10 @@
 // - **مشتعلاً** ⇐ «شاركنا ملاحظاتك»: النوعُ (اقتراح · مشكلة · شكر) والنصُّ (١٠٠٠ حرف) ومعه نسخةُ التطبيق وطرازُ الجهاز وحدَهما، ثمّ
 //   «ملاحظاتي» بحالها (وصلت · قيد المتابعة · تمّ الرد) وردِّ الدعم.
 //
-// **فرقٌ مكتوب**: «أرفق صورة شاشة» في القديمة تقول «قريباً» — اختيارُ صورةٍ من الهاتف يحتاج مكتبةً لم تُضَف (تنتظر موافقةَ المالك).
+// «أرفق صورة شاشة» في القديمة: من منتقي ملفّات النظام (`../files.ts` — مكتبةٌ مجّانيّةٌ بلا إذن)، مصغَّرتُها والزرُّ «أزل الصورة»، وتُصغَّر قبل الإرسال.
 
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { App } from '@capacitor/app';
 import { fonts, radius, space } from '@taxo/core';
 import { Button, Chip, Field, IconButton, LineIcon, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
@@ -16,6 +16,8 @@ import { listMyFeedback, sendFeedback, type FeedbackKind, type FeedbackState, ty
 import { useFeature } from '@/lib/config';
 import { useDriver } from '@/lib/driver';
 import { tr } from '@/lib/i18n';
+
+import { IMAGE_TYPES, type PickedFile, asUpload, pickFile, shrinkImage } from '../files';
 
 const FEEDBACK_APP = 'driver' as const;
 const OLD_MAX = 2000;
@@ -46,12 +48,12 @@ function deviceModel(): string | undefined {
   return typeof model === 'string' && model.trim() ? model.trim().slice(0, 60) : undefined;
 }
 
-export function Feedback({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: (name: string) => void }) {
+export function Feedback({ onBack }: { onBack: () => void }) {
   const { profile } = useDriver();
   const on = useFeature(profile?.user.country_code, 'rate_prompt_captain');
   const [mine, setMine] = useState<{ sent: boolean } | null>(null);
 
-  if (!on) return <OldForm onBack={onBack} onUnbuilt={onUnbuilt} />;
+  if (!on) return <OldForm onBack={onBack} />;
   if (mine) return <Mine sent={mine.sent} onBack={() => setMine(null)} />;
   return <ShareForm onBack={onBack} onMine={(sent) => setMine({ sent })} />;
 }
@@ -89,9 +91,10 @@ function ErrorNote({ message }: { message: string | null }) {
 }
 
 /** «أرسل ملاحظة» القديمة — تبقى كما هي حرفاً والمفتاحُ مطفأ. */
-function OldForm({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: (name: string) => void }) {
+function OldForm({ onBack }: { onBack: () => void }) {
   const ui = useUi();
   const [message, setMessage] = useState('');
+  const [shot, setShot] = useState<PickedFile | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -106,11 +109,13 @@ function OldForm({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: (name: 
     try {
       await sendFeedback(
         { app: FEEDBACK_APP, message: message.trim(), app_version: await appVersion(), platform: Platform.OS, route: '/account/feedback' },
-        null,
+        // تُصغَّر إلى 1600 JPEG — وأيُّ تعثّرٍ يعيد الأصل لا يُسقط الإرسال
+        shot ? asUpload((await shrinkImage(shot, { quality: 0.85, name: 'screenshot.jpg' })).file) : null,
         { onProgress: setProgress },
       );
       setSent(true);
       setMessage('');
+      setShot(null);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : tr('تعذّر إرسالُ الملاحظة — أعد المحاولة'));
     } finally {
@@ -151,7 +156,21 @@ function OldForm({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: (name: 
           <Txt v="caption" color={ui.c.muted} style={styles.count} testID="feedback-count">
             {`${message.length}/${OLD_MAX}`}
           </Txt>
-          <Button testID="feedback-shot" label={tr('أرفق صورة شاشة (اختياري)')} kind="soft" icon="plus" disabled={busy} onPress={() => onUnbuilt(tr('صورة الشاشة المرفقة'))} />
+          {shot ? (
+            <>
+              <Image source={{ uri: shot.uri }} resizeMode="cover" style={[styles.thumb, { borderColor: ui.c.line }]} accessibilityLabel={tr('صورة الشاشة المرفقة')} testID="feedback-thumb" />
+              <Button testID="feedback-shot-remove" label={tr('أزل الصورة')} kind="soft" disabled={busy} onPress={() => setShot(null)} />
+            </>
+          ) : (
+            <Button
+              testID="feedback-shot"
+              label={tr('أرفق صورة شاشة (اختياري)')}
+              kind="soft"
+              icon="plus"
+              disabled={busy}
+              onPress={() => void pickFile(IMAGE_TYPES).then((picked) => (picked ? setShot(picked) : undefined), () => undefined)}
+            />
+          )}
           <ErrorNote message={error} />
           <Button testID="feedback-send" label={busy ? tr('يُرسل… {0}٪', { 0: progress ?? 0 }) : tr('أرسل')} disabled={!ready} onPress={() => void send()} />
         </>
@@ -302,6 +321,7 @@ const styles = StyleSheet.create({
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, borderRadius: radius.field, padding: space.lg },
   card: { borderRadius: radius.card, borderWidth: 1, padding: space.xxl, gap: space.lg },
   center: { alignItems: 'center' },
+  thumb: { width: 120, height: 180, borderRadius: radius.field, borderWidth: 1, alignSelf: 'flex-start' },
   medal: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   wide: { alignSelf: 'stretch' },
   count: { fontFamily: fonts.num, textAlign: 'left', writingDirection: 'ltr' },

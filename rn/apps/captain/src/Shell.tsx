@@ -405,7 +405,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           ) : page === 'offers' ? (
             <Offers onBack={() => setPage(null)} />
           ) : page === 'feedback' ? (
-            <Feedback onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+            <Feedback onBack={() => setPage(null)} />
           ) : page === 'licenses' ? (
             <Licenses onBack={() => setPage(null)} />
           ) : page === 'delete' ? (
@@ -545,7 +545,6 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
               kind="complaint"
               onBack={() => setSupport(null)}
               onOpened={(ticketId) => setSupport({ view: 'thread', ticketId })}
-              onUnbuilt={setUnbuilt}
             />
           ) : support.view === 'thread' ? (
             <SupportThread ticketId={support.ticketId} onBack={leaveSupport} />

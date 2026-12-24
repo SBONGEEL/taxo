@@ -4,7 +4,8 @@
 //
 // **والحالُ من الصفّ لا من هنا**: التعليقُ عند الانتهاء يفعله الخادم لا هذه الشاشة.
 //
-// **ما لم يُبنَ بعدُ ويُقال**: رفعُ وثيقةٍ أو صورة (يحتاج مكتبةَ اختيار الصور — مع إرفاق الصورة بالشكوى)، وتعديلُ بيانات المركبة
+// **الرفع**: الصفُّ يفتح منتقي ملفّات النظام (`../files.ts`)، والصورةُ تُصغَّر قبل الرفع (حدُّ الخادم 2 م.ب) ويُقال ما وقع.
+// **ما لم يُبنَ بعدُ ويُقال**: تعديلُ بيانات المركبة
 // (بمنتقيات الصنع والطراز التي في شاشة التسجيل — تُبنى معها فلا يصير للمركبة اسمان).
 
 import { useCallback, useEffect, useState } from 'react';
@@ -13,7 +14,7 @@ import { fonts, radius, space } from '@taxo/core';
 import { Button, IconButton, LineIcon, type LineName, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
-import { listDocuments } from '@/api/endpoints';
+import { listDocuments, uploadDocument } from '@/api/endpoints';
 import type { DocumentType, DriverDocument, DriverDocuments } from '@/api/types';
 import { useCountryConfig } from '@/lib/config';
 import { REQUIRED_DOCUMENTS } from '@/lib/documents';
@@ -24,6 +25,8 @@ import { useSession } from '@/lib/session';
 import { digits } from '@/lib/utils';
 import { DOC_LABEL, REVIEW_LABEL } from '@/screens/Vehicle';
 import { countDays } from '@/screens/t2/count';
+
+import { RECEIPT_TYPES, asUpload, describeShrink, pickFile, shrinkImage } from '../files';
 
 /** أيقونةُ كلِّ نوع — وصورُ المركبة بالمركبة: صورةٌ تُلتقط لا وثيقةٌ تُحمل */
 const DOC_ICON: Record<DocumentType, LineName> = {
@@ -134,9 +137,11 @@ function viewOf(docType: DocumentType, document: DriverDocument | undefined, tod
 
 export function Vehicle({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: (title: string) => void }) {
   const ui = useUi();
-  const { profile } = useDriver();
+  const { profile, refresh } = useDriver();
   const { user } = useSession();
   const [state, setState] = useState<DriverDocuments | null>(null);
+  const [busy, setBusy] = useState<DocumentType | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -145,6 +150,37 @@ export function Vehicle({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: 
   useEffect(() => {
     load().catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة المستندات')));
   }, [load]);
+
+  /** رفعُ مستندٍ يستبدل صفَّه ويعيد المعتمَدَ «قيد المراجعة» — من منتقي ملفّات النظام، والصورةُ تُصغَّر قبل الرفع */
+  const replace = async (docType: DocumentType) => {
+    if (busy !== null) return;
+    let picked;
+    try {
+      picked = await pickFile(RECEIPT_TYPES);
+    } catch {
+      return;
+    }
+    if (!picked) return;
+    setBusy(docType);
+    setError(null);
+    setDone(null);
+    try {
+      const shrunk = await shrinkImage(picked);
+      const result = await uploadDocument(docType, asUpload(shrunk.file));
+      await load();
+      await refresh();
+      // يُلحق بالرسالة ولا يأخذ سطراً ثانياً: خبرُ «عاد قيد المراجعة» هو الأهمّ
+      const shrunkNote = describeShrink(shrunk);
+      setDone(
+        (result.approval_reverted ? tr('رُفع المستند — وحسابك عاد «قيد المراجعة» حتى تُراجَع الوثيقة') : tr('رُفع المستند — بانتظار المراجعة')) +
+          (shrunkNote ? ` · ${shrunkNote}` : ''),
+      );
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : tr('تعذّر الرفع'));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const vehicle = profile?.vehicles[0];
   // وثيقةٌ تشترطها فئةٌ مشتعلةٌ في سوقه (رخصةُ التاكسي لـ«تاكسي المدينة») — بعد المطلوب لا بينه، ولا تُرسم حيث لا فئةَ تشترطها
@@ -216,6 +252,15 @@ export function Vehicle({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: 
           </View>
         ) : null}
 
+        {done ? (
+          <View style={[styles.note, { backgroundColor: ui.c.successSoft }]} accessibilityRole="summary" testID="vehicle-done">
+            <LineIcon name="check" size={18} color={ui.c.success} />
+            <Txt v="label" color={ui.c.text} style={styles.grow}>
+              {done}
+            </Txt>
+          </View>
+        ) : null}
+
         {state === null && !error ? (
           <View style={styles.stack} testID="vehicle-loading">
             <Skeleton height={90} round={radius.card} />
@@ -236,7 +281,8 @@ export function Vehicle({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: 
                   <Press
                     testID={`vehicle-doc-${docType}`}
                     label={`${label} — ${view.end === 'upload' ? tr('ارفع') : tr('استبدال الملف')}`}
-                    onPress={() => onUnbuilt(view.end === 'upload' ? upload : tr('استبدال الملف'))}
+                    disabled={busy !== null}
+                    onPress={() => void replace(docType)}
                     style={[styles.doc, { backgroundColor: ui.c.surface, borderColor: view.alarm ? ui.c.danger : ui.c.line }]}
                   >
                     <View style={[styles.docIcon, { backgroundColor: toneBack(view.tone) }]}>
@@ -250,7 +296,11 @@ export function Vehicle({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: 
                         {view.sub}
                       </Txt>
                     </View>
-                    {view.end === 'valid' ? (
+                    {busy === docType ? (
+                      <Txt v="label" color={ui.c.muted} testID={`vehicle-doc-${docType}-busy`}>
+                        …
+                      </Txt>
+                    ) : view.end === 'valid' ? (
                       <View style={[styles.chip, { backgroundColor: ui.c.successSoft }]}>
                         <Txt v="caption" color={ui.c.success} style={styles.strong}>
                           {tr('سارية')}
