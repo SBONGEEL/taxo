@@ -22,10 +22,12 @@ import { Account } from './account/Account';
 import { type CaptainPage, PAGE_OF_PATH } from './account/pages';
 import { DeleteAccount } from './account/DeleteAccount';
 import { Feedback } from './account/Feedback';
+import { Founder } from './account/Founder';
 import { Licenses } from './account/Licenses';
 import { Offers } from './account/Offers';
 import { Permissions } from './account/Permissions';
 import { Referrals } from './account/Referrals';
+import { Savings } from './account/Savings';
 import { Settings } from './account/Settings';
 import { Subscription } from './account/Subscription';
 import { Vehicle } from './account/Vehicle';
@@ -341,8 +343,12 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             <Licenses onBack={() => setPage(null)} />
           ) : page === 'delete' ? (
             <DeleteAccount onBack={() => setPage(null)} />
-          ) : (
+          ) : page === 'permissions' ? (
             <Permissions onBack={() => setPage(null)} />
+          ) : page === 'founder' ? (
+            <Founder onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+          ) : (
+            <Savings onBack={() => setPage(null)} />
           )}
         </View>
       ) : null}

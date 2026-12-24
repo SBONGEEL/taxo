@@ -167,7 +167,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
               ) : null}
             </View>
             {founder?.founder && founder.number != null ? (
-              <Press testID="account-founder-badge" label={tr('كابتن مؤسِّس')} onPress={() => onUnbuilt(tr('بطاقة المؤسِّس'))} style={styles.line}>
+              <Press testID="account-founder-badge" label={tr('كابتن مؤسِّس')} onPress={() => onPage('founder')} style={styles.line}>
                 <LineIcon name="star" size={14} color={ui.c.accent} />
                 <Txt v="caption" color={ui.c.accent} style={styles.strong}>
                   {`${tr('كابتن مؤسِّس')} #${digits(String(founder.number))}${(founder.year ?? 1) >= 2 ? ` · ${tr('سنة {0}', { 0: digits(String(founder.year)) })}` : ''}`}
@@ -197,7 +197,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
           <>
             <Group>{tr('بطاقات المؤسِّس')}</Group>
             <View style={list}>
-              <StateRow testID="account-founder" icon="star" tone="warn" title={tr('بطاقة المؤسِّس')} sub={tr('البطاقة والشهادة وملصق السيارة')} onPress={() => onUnbuilt(tr('بطاقة المؤسِّس'))} ink={ink} soft={soft} />
+              <StateRow testID="account-founder" icon="star" tone="warn" title={tr('بطاقة المؤسِّس')} sub={tr('البطاقة والشهادة وملصق السيارة')} onPress={() => onPage('founder')} ink={ink} soft={soft} />
             </View>
           </>
         ) : seats && seats.open && seats.remaining !== null ? (
@@ -259,7 +259,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
           {/* بلا مفتاح: الدَّينُ ينشأ من العمل نفسِه، ومن عليه مستحقٌّ يُمنع — فلا بدّ أن يجد أين يسدّد */}
           <Row testID="account-debt" icon="cash" label={tr('المستحقّات')} sub={tr('ما عليك من عمولة رحلات قبضتَ أجرتها نقداً')} onPress={onDebt} />
           {savings && (savings.enabled || savings.goals.length > 0) ? (
-            <Row testID="account-savings" icon="wallet" label={tr('حصّالتي')} sub={tr('أهدافك ومالك المجمّد — تفكّه بأي وقت')} onPress={() => onUnbuilt(tr('حصّالتي'))} />
+            <Row testID="account-savings" icon="wallet" label={tr('حصّالتي')} sub={tr('أهدافك ومالك المجمّد — تفكّه بأي وقت')} onPress={() => onPage('savings')} />
           ) : null}
           {sellCardsOn ? <Row testID="account-sell-cards" icon="card" label={tr('بيع بطاقات TAXO')} sub={tr('اشترِ بطاقاتٍ بخصمٍ وبِعها للركّاب نقداً')} onPress={() => onUnbuilt(tr('بيع بطاقات TAXO'))} /> : null}
           {advancesOn ? <Row testID="account-advances" icon="note" label={tr('السلفة')} sub={tr('سلفةٌ تُقتطع من أرباح رحلاتك')} onPress={() => onUnbuilt(tr('السلفة'))} /> : null}
