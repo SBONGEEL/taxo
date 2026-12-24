@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, IconButton, LineIcon, LiveMap, OrangeHeader, Press, Sheet, Skeleton, Txt, useUi } from '@taxo/ui';
+import { Button, Fx, IconButton, LineIcon, LiveMap, OrangeHeader, Press, Sheet, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import type { Rarity, VehicleSkin } from '@/api/types';
@@ -21,15 +21,15 @@ import { RARITY_LABEL, SKIN_MARKER_PX, markerPx, skinAssetUrl, visibilityNote } 
 import { DISPLAY_LOCALE, digits } from '@/lib/utils';
 
 /** مركزُ المعاينة — قيمُ `lib/country-center.ts` الحاليّ؛ وعمّانُ احتياطٌ لدولةٍ لا مركزَ لها */
-const PREVIEW_CENTER: Record<string, [number, number]> = {
+export const PREVIEW_CENTER: Record<string, [number, number]> = {
   JO: [35.9106, 31.9539],
   LY: [13.1913, 32.8872],
   DZ: [3.0588, 36.7538],
 };
-const PREVIEW_HEADING = 42;
+export const PREVIEW_HEADING = 42;
 
 /** ألوانُ شارة الندرة — قيمُ `index.css` الحاليّ في الوضعَين (`--rar-*`) */
-function rarityColors(rarity: Rarity, dark: boolean, ui: ReturnType<typeof useUi>): { text: string; bg: string; line: string } {
+export function rarityColors(rarity: Rarity, dark: boolean, ui: ReturnType<typeof useUi>): { text: string; bg: string; line: string } {
   if (rarity === 'premium') return dark ? { text: '#7f9cff', bg: '#1a2140', line: '#33407a' } : { text: '#3a4fb8', bg: '#eef1fd', line: '#c3ccf5' };
   if (rarity === 'rare') return dark ? { text: ui.c.warning, bg: '#2a2110', line: '#5c4718' } : { text: ui.c.warning, bg: '#fdf3dd', line: '#e6cf95' };
   if (rarity === 'legendary') return dark ? { text: '#c58bff', bg: '#241a33', line: '#4a3070' } : { text: '#7c3aed', bg: '#f5edff', line: '#d8c2f7' };
@@ -37,7 +37,7 @@ function rarityColors(rarity: Rarity, dark: boolean, ui: ReturnType<typeof useUi
 }
 
 /** **سطرُ البطاقة بنصّه**: المتبقّي حين تكون الكميّةُ محدودة، ومن اقتناها — و`null` بلا حدٍّ فلا سطر. */
-function stockLine(skin: VehicleSkin): string | null {
+export function stockLine(skin: VehicleSkin): string | null {
   if (skin.remaining !== null) {
     return tr('{0} · {1} اقتنوها', {
       0: skin.remaining > 0 ? tr('متبقٍّ {0}', { 0: digits(String(skin.remaining)) }) : tr('نفدت الكمية'),
@@ -72,7 +72,21 @@ export function SkinArt({ skin, height, testID }: { skin: VehicleSkin; height: n
   );
 }
 
-function Line({ term, value }: { term: string; value: string }) {
+/** **علامةُ المركبة كما تُرى على الخريطة** — بمقاسها وزاويتها، وتأثيرُها حولها يدور معها (`lib/skin-marker.ts` في الحاليّ) */
+export function SkinMarker({ skin }: { skin: VehicleSkin }) {
+  const px = markerPx(skin.map_scale_percent, SKIN_MARKER_PX);
+  const fx = Math.round(px * 1.7);
+  return (
+    <View style={{ width: px, height: px, transform: [{ rotate: skin.map_rotates ? `${PREVIEW_HEADING}deg` : '0deg' }] }}>
+      <View style={{ position: 'absolute', left: (px - fx) / 2, top: (px - fx) / 2 }}>
+        <Fx effect={skin.map_effect} size={fx} />
+      </View>
+      <Image source={{ uri: skinAssetUrl(skin.map_image_url) }} resizeMode="contain" style={{ width: px, height: px }} />
+    </View>
+  );
+}
+
+export function Line({ term, value }: { term: string; value: string }) {
   const ui = useUi();
   return (
     <View style={styles.between}>
@@ -89,7 +103,6 @@ function Line({ term, value }: { term: string; value: string }) {
 /** ورقةُ المركبة — في الكراج: «فعّلها» وحدَها (لا شراءَ من هنا) */
 function SkinSheet({ skin, busy, country, onActivate, onClose }: { skin: VehicleSkin | null; busy: boolean; country: string | null; onActivate: () => void; onClose: () => void }) {
   const ui = useUi();
-  const px = skin ? markerPx(skin.map_scale_percent, SKIN_MARKER_PX) : 0;
   const tone = skin ? rarityColors(skin.rarity, ui.scheme === 'dark', ui) : null;
   return (
     <Sheet open={skin !== null} onClose={onClose} title={skin?.name} testID="garage-sheet" scroll>
@@ -107,11 +120,7 @@ function SkinSheet({ skin, busy, country, onActivate, onClose }: { skin: Vehicle
           <View style={[styles.preview, { borderColor: ui.c.line, backgroundColor: ui.c.sunken }]} testID="garage-sheet-map">
             <LiveMap buildStyle={buildOpenStyle} center={PREVIEW_CENTER[country ?? ''] ?? PREVIEW_CENTER.JO!} zoom={16} cars={[]} still />
             <View style={styles.markerHost} pointerEvents="none">
-              <Image
-                source={{ uri: skinAssetUrl(skin.map_image_url) }}
-                resizeMode="contain"
-                style={{ width: px, height: px, transform: [{ rotate: skin.map_rotates ? `${PREVIEW_HEADING}deg` : '0deg' }] }}
-              />
+              <SkinMarker skin={skin} />
             </View>
           </View>
           {/* **أين تُرى** — الجملةُ التي يقتني الكابتنُ على أساسها */}

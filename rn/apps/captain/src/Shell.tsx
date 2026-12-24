@@ -26,6 +26,7 @@ import { DeleteAccount } from './account/DeleteAccount';
 import { Feedback } from './account/Feedback';
 import { Founder } from './account/Founder';
 import { Garage } from './account/Garage';
+import { SkinStore } from './account/SkinStore';
 import { Licenses } from './account/Licenses';
 import { Offers } from './account/Offers';
 import { Permissions } from './account/Permissions';
@@ -359,8 +360,17 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             <WomenMode onBack={() => setPage('settings')} />
           ) : page === 'advances' ? (
             <Advances onBack={() => setPage(null)} />
+          ) : page === 'store' ? (
+            <SkinStore
+              onBack={() => setPage('garage')}
+              onGarage={() => setPage('garage')}
+              onWallet={() => {
+                setPage(null);
+                setTab('earnings');
+              }}
+            />
           ) : (
-            <Garage onBack={() => setPage(null)} onStore={() => setUnbuilt(tr('متجر المركبات'))} onSubscribe={() => setPage('subscription')} />
+            <Garage onBack={() => setPage(null)} onStore={() => setPage('store')} onSubscribe={() => setPage('subscription')} />
           )}
         </View>
       ) : null}
