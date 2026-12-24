@@ -33,6 +33,7 @@ import { Referrals } from './account/Referrals';
 import { Savings } from './account/Savings';
 import { Settings } from './account/Settings';
 import { Subscription } from './account/Subscription';
+import { WomenMode } from './account/WomenMode';
 import { Vehicle } from './account/Vehicle';
 import { Missions } from './missions/Missions';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
@@ -335,7 +336,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           ) : page === 'vehicle' ? (
             <Vehicle onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
           ) : page === 'settings' ? (
-            <Settings onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+            <Settings onBack={() => setPage(null)} onUnbuilt={setUnbuilt} onWomen={() => setPage('women')} />
           ) : page === 'referrals' ? (
             <Referrals onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
           ) : page === 'offers' ? (
@@ -354,6 +355,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             <Savings onBack={() => setPage(null)} />
           ) : page === 'cards' ? (
             <Cards onBack={() => setPage(null)} />
+          ) : page === 'women' ? (
+            <WomenMode onBack={() => setPage('settings')} />
           ) : page === 'advances' ? (
             <Advances onBack={() => setPage(null)} />
           ) : (

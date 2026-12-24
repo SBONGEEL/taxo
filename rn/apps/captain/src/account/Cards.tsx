@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, IconButton, LineIcon, OrangeHeader, Skeleton, Txt, useUi } from '@taxo/ui';
+import { IconButton, LineIcon, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import { deleteSavedCard, listSavedCards, makeCardDefault } from '@/api/endpoints';
@@ -93,7 +93,7 @@ export function Cards({ onBack }: { onBack: () => void }) {
               <View style={styles.grow}>
                 {/* ما هو مطبوعٌ على البطاقة يُعرض كما هو ليطابقها الكابتنُ بعينه */}
                 <Txt v="label" color={ui.c.text} style={styles.num}>
-                  {`•••• ${card.last4}`}
+                  {`‪•••• ${card.last4}‬`}
                 </Txt>
                 <Txt v="caption" color={ui.c.muted} style={styles.num}>
                   {`${String(card.expiry_month).padStart(2, '0')}/${card.expiry_year}`}
@@ -107,25 +107,34 @@ export function Cards({ onBack }: { onBack: () => void }) {
                 </View>
               ) : null}
             </View>
-            <View style={styles.acts}>
+            {/* **الفعلان شريطٌ تحت البطاقة** — كلٌّ منهما ٤٤ للمس، والحذفُ بلون الخطر نصّاً لا زرّاً ممتلئاً */}
+            <View style={[styles.acts, { borderTopColor: ui.c.line }]}>
               {card.is_default ? null : (
-                <Button
+                <Press
                   testID={`cards-${card.id}-default`}
                   label={tr('اجعلها افتراضية')}
-                  kind="soft"
-                  size="sm"
                   disabled={busy === card.id}
                   onPress={() => void act(card.id, () => makeCardDefault(card.id))}
-                />
+                  outerStyle={styles.grow}
+                  style={styles.act}
+                >
+                  <Txt v="label" color={ui.c.text} style={styles.strong}>
+                    {tr('اجعلها افتراضية')}
+                  </Txt>
+                </Press>
               )}
-              <Button
+              <Press
                 testID={`cards-${card.id}-delete`}
-                label={tr('حذف')}
-                kind="danger"
-                size="sm"
+                label={tr('حذف البطاقة •••• {0}', { 0: card.last4 })}
                 disabled={busy === card.id}
                 onPress={() => void act(card.id, () => deleteSavedCard(card.id))}
-              />
+                outerStyle={styles.grow}
+                style={styles.act}
+              >
+                <Txt v="label" color={ui.c.danger} style={styles.strong}>
+                  {tr('حذف')}
+                </Txt>
+              </Press>
             </View>
           </View>
         ))}
@@ -152,7 +161,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   brand: { minWidth: 56, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md },
   chip: { borderRadius: 999, paddingHorizontal: space.lg, paddingVertical: 4 },
-  acts: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' },
+  acts: { flexDirection: 'row', alignItems: 'stretch', borderTopWidth: 1, marginHorizontal: -space.xxl, marginBottom: -space.xxl },
+  act: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   fine: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   strong: { fontFamily: fonts.bold },
   num: { fontFamily: fonts.num, textAlign: 'left', writingDirection: 'ltr' },

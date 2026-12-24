@@ -35,6 +35,7 @@ import { LANGUAGE_NAME, language, tr } from '@/lib/i18n';
 import { offerSpeechChosen, setOfferSpeech } from '@/lib/launcher';
 import { alertsAvailable, permissionStatus, setNativeOfferTone, setSilentRing, testOfferTone } from '@/lib/offer-alert';
 import { hasCliqPayout } from '@/lib/payout';
+import { PREFERENCE_LABEL } from '@/lib/rideFormat';
 import { useSession } from '@/lib/session';
 import { shareApp, shareNote } from '@/lib/share-app';
 import { useShellAllows } from '@/lib/shell-features';
@@ -87,9 +88,11 @@ interface SettingsProps {
   onBack: () => void;
   /** بابٌ لم يُبنَ بعد — يُقال باسمه */
   onUnbuilt: (title: string) => void;
+  /** صفحةُ «الخدمة النسائية» — للكابتنة حيث الخدمةُ مشتعلة */
+  onWomen: () => void;
 }
 
-export function Settings({ onBack, onUnbuilt }: SettingsProps) {
+export function Settings({ onBack, onUnbuilt, onWomen }: SettingsProps) {
   const ui = useUi();
   const appearance = useAppearance();
   const { profile, refresh } = useDriver();
@@ -353,11 +356,14 @@ export function Settings({ onBack, onUnbuilt }: SettingsProps) {
           )}
           {/* وللكابتنة صفُّ «الخدمة النسائية» إلى صفحتها */}
           {womenService && female ? (
-            <Press testID="settings-women" label={tr('الخدمة النسائية')} onPress={() => onUnbuilt(tr('الخدمة النسائية'))} style={styles.row}>
+            <Press testID="settings-women" label={tr('الخدمة النسائية')} onPress={onWomen} style={styles.row}>
               <Tile icon="group" />
               <View style={styles.grow}>
                 <Txt v="label" color={ui.c.text} style={styles.strong}>
                   {tr('الخدمة النسائية')}
+                </Txt>
+                <Txt v="caption" color={ui.c.muted} testID="settings-women-hint">
+                  {`${tr('تستقبلين:')} ${PREFERENCE_LABEL[preference]}`}
                 </Txt>
               </View>
               <LineIcon name="forward" size={16} color={ui.c.muted} />
