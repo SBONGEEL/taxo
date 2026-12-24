@@ -103,7 +103,7 @@ export function WithdrawSheet({ open, wallet, currencyLabel, cliqAlias, onAliasS
 
   return (
     // زرُّ الرجوع والسحبُ للأسفل يغلقانها — وأثناء الإرسال لا تُغلق
-    <Sheet open={open} onClose={busy ? () => undefined : onClose} title={tr('طلب سحب')} testID="withdraw-sheet">
+    <Sheet open={open} onClose={busy ? () => undefined : onClose} title={tr('طلب سحب')} testID="withdraw-sheet" scroll>
       <View style={styles.body}>
         <Txt v="label" color={ui.c.muted} testID="withdraw-lead">
           {local

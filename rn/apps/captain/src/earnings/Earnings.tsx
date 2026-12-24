@@ -99,7 +99,7 @@ export function Earnings({ onBack, active = true }: Props) {
               outerStyle={styles.grow}
               style={[styles.period, key === period ? { backgroundColor: ui.c.surface } : null]}
             >
-              <Txt v="label" color={key === period ? ui.c.text : ui.c.onHeader} style={styles.strong}>
+              <Txt v="label" color={key === period ? ui.c.text : ui.c.onInk} style={styles.strong}>
                 {PERIOD_LABEL[key]}
               </Txt>
             </Press>

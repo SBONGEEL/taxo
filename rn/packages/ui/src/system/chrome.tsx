@@ -1,7 +1,7 @@
 // **هيكلُ الشاشة** — الرأسُ البرتقاليّ واللوحُ الصاعد. من لوحة ج المعتمدة (`.hbg` `.sht`). والشريطُ السفليُّ العائم في `bar.tsx`.
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Keyboard, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { elevation, motion, radius, space } from '@taxo/core';
@@ -39,12 +39,25 @@ interface SheetProps {
   title?: string;
   children: ReactNode;
   testID?: string;
+  /** محتوىً يُمرَّر — للألواح التي فيها خاناتُ كتابة */
+  scroll?: boolean;
 }
 
 /** لوحٌ يصعد من الأسفل — يُغلق بزرّ الرجوع، وبلمس الستار، وبزرّ الإغلاق؛ **ثلاثةُ مخارج** */
-export function Sheet({ open, onClose, title, children, testID }: SheetProps) {
+export function Sheet({ open, onClose, title, children, testID, scroll = false }: SheetProps) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  // **لوحةُ المفاتيح ترفع اللوح** (ظهر على S21 — 2100: غطّت الخانةَ التي يُكتب فيها): النافذةُ شفّافةُ الحوافّ فلا تنكمش وحدَها
+  const [keyboard, setKeyboard] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (event) => setKeyboard(event.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   const at = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(open);
   useEffect(() => {
@@ -77,7 +90,9 @@ export function Sheet({ open, onClose, title, children, testID }: SheetProps) {
           {
             backgroundColor: ui.c.surface,
             direction: ui.direction,
-            paddingBottom: Math.max(insets.bottom, space.xxl),
+            bottom: keyboard,
+            maxHeight: height - keyboard - insets.top - space.xxl,
+            paddingBottom: keyboard > 0 ? space.xxl : Math.max(insets.bottom, space.xxl),
             transform: [{ translateY: at.interpolate({ inputRange: [0, 1], outputRange: [480, 0] }) }],
           },
         ]}
@@ -93,7 +108,14 @@ export function Sheet({ open, onClose, title, children, testID }: SheetProps) {
             </Press>
           </View>
         ) : null}
-        {children}
+        {/* `scroll`: لوحٌ فيه خاناتٌ قد يعلو على ما بقي فوق لوحة المفاتيح — فيُمرَّر محتواه ولا يُقصّ */}
+        {scroll ? (
+          <ScrollView style={styles.sheetScroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            {children}
+          </ScrollView>
+        ) : (
+          children
+        )}
       </Animated.View>
     </Modal>
   );
@@ -121,5 +143,6 @@ const styles = StyleSheet.create({
   handle: { width: 40, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: space.lg },
   sheetHead: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginBottom: space.lg },
   sheetTitle: { flex: 1 },
+  sheetScroll: { flexGrow: 0, flexShrink: 1 },
   sheetClose: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
 });

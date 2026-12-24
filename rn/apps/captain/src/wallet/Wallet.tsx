@@ -528,7 +528,7 @@ export function Ledger({ onBack }: { onBack: () => void }) {
         <View style={[styles.sides, { backgroundColor: ui.c.headerInk }]} accessibilityRole="tablist" accessibilityLabel={tr('الحركات')}>
           {sides.map(({ key, label }) => (
             <Press key={key} testID={`ledger-side-${key}`} role="tab" selected={side === key} label={label} onPress={() => setSide(key)} outerStyle={styles.grow} style={[styles.side, side === key ? { backgroundColor: ui.c.surface } : null]}>
-              <Txt v="label" color={side === key ? ui.c.text : ui.c.onHeader} style={styles.strong}>
+              <Txt v="label" color={side === key ? ui.c.text : ui.c.onInk} style={styles.strong}>
                 {label}
               </Txt>
             </Press>
