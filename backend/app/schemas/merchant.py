@@ -11,8 +11,9 @@ from datetime import datetime, time
 from decimal import Decimal
 from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, field_validator
 
+from app.core.digits import latin_digits
 from app.core.exceptions import InvalidInput
 from app.models.enums import CountryCode
 
@@ -21,8 +22,12 @@ Cycle = Literal["daily", "weekly", "biweekly", "monthly"]
 Money = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=3)]
 
 
+#: «بناية ٤» بلوحة مفاتيح عربيّة تُحفظ «بناية 4» — كلُّ رقمٍ يُعرض لاتينيّ (`core/digits`)
+_Latin = BeforeValidator(lambda value: latin_digits(value) if isinstance(value, str) else value)
+
+
 def _text(shortest: int, longest: int) -> Any:
-    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=shortest, max_length=longest)]
+    return Annotated[str, _Latin, StringConstraints(strip_whitespace=True, min_length=shortest, max_length=longest)]
 
 
 StoreName = _text(2, 80)
@@ -30,7 +35,7 @@ PersonName = _text(2, 120)
 LongText = _text(1, 300)
 ShortName = _text(1, 60)
 ItemName = _text(1, 80)
-Phone = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\+?[0-9]{6,15}$")]
+Phone = Annotated[str, _Latin, StringConstraints(strip_whitespace=True, pattern=r"^\+?[0-9]{6,15}$")]
 Reason = _text(3, 300)
 
 

@@ -67,6 +67,8 @@ async def test_an_order_freezes_its_numbers(client: AsyncClient, session_factory
     shop = await shop_with_item(client, session_factory, admin_headers)
     order = await placed(client, shop, note="الجرسُ معطّل")
     assert (order["status"], order["total"], order["can_cancel"], order["delivery_code"]) == ("placed", "11.250", True, None)
+    # كتبها بلوحة مفاتيح عربيّة «بناية ٤»
+    assert order["address_text"] == "شارع الجامعة، بناية 4"
     text = json.dumps(order)
     assert "commission" not in text and "merchant_net" not in text
 

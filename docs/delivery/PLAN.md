@@ -1,6 +1,6 @@
 # خطّةُ TAXO Market Delivery
 
-**الأمر**: `design/OWNER-2026-12-25-DELIVERY-REOPEN.md` · **المواصفة**: `SPEC-DELIVERY.md` · **التقدّم**: `docs/delivery/PROGRESS.md` · **التسليم**: `HANDOFF-DELIVERY.md`
+**الأمر**: `design/OWNER-2026-12-25-DELIVERY-REOPEN.md` ثمّ `…-DESIGN-ROUND2.md` ثمّ **`…-X-CHOSEN.md` (الأحدث: أسلوبُ «إكس» وثلاثُ دفعاتِ تصميم)** · **المواصفة**: `SPEC-DELIVERY.md` · **التقدّم**: `docs/delivery/PROGRESS.md` · **التسليم**: `HANDOFF-DELIVERY.md`
 **الفرع**: `work/delivery` · **نسخةُ العمل**: `~/prj/TAXO-delivery` (WSL) · **لا دمجَ ولا رفعَ ولا نشرَ حتى يقول المالك «انشر».**
 
 ## ١ — ما وُجد فعلاً (مقيسٌ ٢٥/١٢ على `origin/master` = `342828382`، والإنتاج `525a8d0d8`)
