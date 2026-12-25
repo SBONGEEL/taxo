@@ -6,9 +6,9 @@
 // **لم يُبنَ بعدُ ويقول ذلك**: «رحلات مجدولة» (تفتحها بطاقةُ الحجز) — زرُّها يفتح لوحَ «لم تُبنَ بعد».
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, Chip, LineIcon, OrangeHeader, Press, Skeleton, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { Button, Chip, LineIcon, NashmiRefreshing, OrangeHeader, Press, Skeleton, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import { listBookings, listMyRides } from '@/api/endpoints';
@@ -83,7 +83,9 @@ export function Rides({ active, onOpenRide, onHome, onUnbuilt }: Props) {
   const [more, setMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const latest = useRef(0);
-  const replace = useCallback((next: Booking) => setBookings((current) => upcoming(current.map((row) => (row.id === next.id ? next : row)))), []);
+  // السحبُ للتحديث: يعيد قراءةَ الصفحة الأولى بالتصفية القائمة — وعلامةُ نشمي فوق القائمة ما دام جارياً (لمسةُ اللوحة)
+  const [refreshing, setRefreshing] = useState(false);
+  const replace =useCallback((next: Booking) => setBookings((current) => upcoming(current.map((row) => (row.id === next.id ? next : row)))), []);
   const choice = useBookingChoice(replace);
 
   const load = useCallback(async (offset: number, which: Filter) => {
@@ -120,6 +122,11 @@ export function Rides({ active, onOpenRide, onHome, onUnbuilt }: Props) {
   useEffect(() => {
     if (active) void load(0, filter);
   }, [active, filter, load]);
+
+  const refresh = () => {
+    setRefreshing(true);
+    void load(0, filter).finally(() => setRefreshing(false));
+  };
 
   const choose = (next: Filter) => {
     if (next === filter) return;
@@ -163,7 +170,13 @@ export function Rides({ active, onOpenRide, onHome, onUnbuilt }: Props) {
           <StateView kind="empty" testID="rides-empty" mark={nashmi.mark} title={EMPTY[filter].title} body={EMPTY[filter].hint} action={{ label: tr('الرئيسية'), onPress: onHome }} />
         </View>
       ) : (
-        <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.xl }]} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          style={styles.grow}
+          contentContainerStyle={[styles.content, { paddingBottom: clearance + space.xl }]}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ui.c.accent} colors={[ui.c.accent]} />}
+        >
+          {refreshing && nashmi.mark ? <NashmiRefreshing testID="rides-refreshing" /> : null}
           {error ? (
             <View style={[styles.note, { backgroundColor: ui.c.dangerSoft }]} testID="rides-note">
               <LineIcon name="alert" size={18} color={ui.c.danger} />

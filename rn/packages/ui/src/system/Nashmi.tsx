@@ -238,6 +238,57 @@ export function NashmiFarewell({ play, offset = 14, onDone, testID }: { play: bo
   );
 }
 
+/** **سطرُ «جارٍ التحديث…»** — العلامةُ الصغيرة فوق القائمة ما دام السحبُ للتحديث جارياً (لمسةُ اللوحة). لا حركةَ فيه ولا صوت. */
+export function NashmiRefreshing({ testID }: { testID?: string }) {
+  const ui = useUi();
+  return (
+    <View testID={testID} style={styles.refreshing} accessibilityLiveRegion="polite">
+      <Nashmi kind="mark" width={44} />
+      <Txt color={ui.c.muted} maxFontSizeMultiplier={1.2} style={styles.refreshingText}>
+        {ui.pick('جارٍ التحديث…', 'Actualisation…')}
+      </Txt>
+    </View>
+  );
+}
+
+/** **تنبيهٌ قصيرٌ بالعلامة** (لمسةُ اللوحة «بعد حفظ مكان»): حبّةٌ داكنةٌ تصعد من الأسفل نحو ثانيتَين ثمّ تنزل وحدَها.
+ *  **لا تستقبل لمساً** (ما تحتها يُضغط)، ولا صوتَ لها، ومن أوقف الحركاتِ يراها تظهر وتختفي بلا انزلاق.
+ *  `tick` عدّادٌ: كلُّ زيادةٍ عرضٌ واحد — وصفرٌ لا يعرض شيئاً. */
+export function NashmiToast({ tick, text, bottom = 20, testID }: { tick: number; text: string; bottom?: number; testID?: string }) {
+  const ui = useUi();
+  const reduce = useReduceMotion();
+  const at = useRef(new Animated.Value(0)).current;
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    if (tick <= 0) return undefined;
+    setShown(true);
+    at.setValue(0);
+    const run = Animated.sequence([
+      Animated.timing(at, { toValue: 1, duration: reduce ? 140 : 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.delay(1900),
+      Animated.timing(at, { toValue: 0, duration: reduce ? 140 : 220, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+    ]);
+    run.start(({ finished }) => {
+      if (finished) setShown(false);
+    });
+    return () => run.stop();
+  }, [tick, reduce, at]);
+
+  if (!shown) return null;
+  // حبّةٌ تعاكس الصفحة لتُرى: داكنةٌ نهاراً، ورقيّةٌ ليلاً
+  const night = ui.scheme === 'dark';
+  const motion = reduce ? { opacity: at } : { opacity: at, transform: [{ translateY: at.interpolate({ inputRange: [0, 1], outputRange: [70, 0] }) }] };
+  return (
+    <Animated.View testID={testID} pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.toast, { bottom, backgroundColor: night ? PAPER_NIGHT : INK }, motion]}>
+      <Nashmi kind="head" width={30} />
+      <Txt color={night ? INK : '#FFFFFF'} numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.toastText}>
+        {text}
+      </Txt>
+    </Animated.View>
+  );
+}
+
 /** **العباراتُ الأربعُ المعتمدة** (الأمرُ الخامس، البند ٨) — أيُّ عبارةٍ أخرى تنتظر موافقةَ المالك. والنصُّ هو نفسُه ما يُرسل في
  *  المحادثة: نسخةٌ لا تعرف الملصقاتِ تعرضه رسالةً نصّيّةً كما هو. */
 export const NASHMI_STICKERS = ['وصلت', 'دقيقة وبنزل', 'ولا يهمّك', 'يا نشمي!'] as const;
@@ -267,4 +318,8 @@ const styles = StyleSheet.create({
   bubbleText: { fontFamily: fonts.bold, fontSize: 11.5, lineHeight: 16 },
   sticker: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', gap: 3, paddingHorizontal: 6 },
   stickerText: { fontFamily: fonts.bold, lineHeight: 19, textAlign: 'center', alignSelf: 'stretch' },
+  refreshing: { alignItems: 'center', gap: 2, paddingVertical: 4 },
+  refreshingText: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 18 },
+  toast: { position: 'absolute', start: 16, end: 16, minHeight: 52, borderRadius: 26, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8 },
+  toastText: { flex: 1, fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 },
 });

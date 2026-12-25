@@ -8,14 +8,16 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, Chip, Field, IconButton, LineIcon, type LineName, OrangeHeader, Press, Txt, useUi } from '@taxo/ui';
+import { Button, Chip, Field, IconButton, LineIcon, type LineName, NashmiToast, OrangeHeader, Press, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import { createPlace, deletePlace, updatePlace } from '@/api/endpoints';
 import type { PlaceIcon, SavedPlace } from '@/api/types';
 import { tr } from '@/lib/i18n';
 
+import { useNashmi } from '../nashmi';
 import { type RecentDestination, usePlaces } from '../places';
+import { useAppState } from '../state';
 import { Blank } from './Blank';
 
 const ICONS: { value: PlaceIcon; label: string; icon: LineName }[] = [
@@ -36,6 +38,9 @@ export function Places({ onBack }: { onBack: () => void }) {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<SavedPlace | null>(null);
   const [naming, setNaming] = useState<RecentDestination | null>(null);
+  // علامةُ نشمي بعد حفظ مكانٍ جديد (لمسةُ اللوحة) — بمفتاحَي الدولة والفكرة؛ عدّادٌ: كلُّ حفظٍ عرضٌ واحد
+  const nashmi = useNashmi(useAppState().country);
+  const [saved, setSaved] = useState(0);
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
@@ -153,6 +158,7 @@ export function Places({ onBack }: { onBack: () => void }) {
                     void run(async () => {
                       await createPlace({ label, lat: naming.point.lat, lng: naming.point.lng, address: naming.address, icon });
                       setNaming(null);
+                      setSaved((count) => count + 1);
                     })
                   }
                 />
@@ -178,6 +184,8 @@ export function Places({ onBack }: { onBack: () => void }) {
           </>
         ) : null}
       </ScrollView>
+
+      {nashmi.mark ? <NashmiToast testID="places-saved" tick={saved} text={ui.pick('حُفظ المكان', 'Lieu enregistré')} bottom={24} /> : null}
     </View>
   );
 }
