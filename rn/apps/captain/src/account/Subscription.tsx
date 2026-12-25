@@ -40,6 +40,7 @@ import { bankCardMethod, cardFits, cryptoMethod } from '@/screens/t2/CardPayT2';
 import { countDays, countHours } from '@/screens/t2/count';
 
 import { CliqClaimView } from '../pay/CliqClaim';
+import { bankCardVia, isAlgeria } from '../owner-texts';
 import type { CardPayHandoff } from '../wallet/CardPay';
 import type { PayRequestHandoff } from '../wallet/PayRequest';
 
@@ -781,7 +782,8 @@ export function Subscription({ onBack, onUnbuilt, onCardPay, onPayRequest, onWal
             )}
             {bankCardRow ? null : cardViaGateway ? (
               <Txt v="caption" color={ui.c.muted}>
-                {tr('الذهبية أو CIB عبر {0} — يُفعَّل اشتراكُك فورَ تأكيده.', { 0: gatewayName })}
+                {/* **«الذهبية أو CIB» للجزائر وحدَها** (قرارُ المالك ٢٥/١٢) — ولغيرها «بطاقة بنكية» */}
+                {isAlgeria(country) ? tr('الذهبية أو CIB عبر {0} — يُفعَّل اشتراكُك فورَ تأكيده.', { 0: gatewayName }) : bankCardVia(gatewayName)}
               </Txt>
             ) : !cardEnabled ? (
               <Txt v="caption" color={ui.c.muted} testID="sub-confirm-nocard">

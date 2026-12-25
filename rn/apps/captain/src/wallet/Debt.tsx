@@ -25,6 +25,7 @@ import { digits, formatAmount, isZeroAmount } from '@/lib/utils';
 import { bankCardMethod, cryptoMethod } from '@/screens/t2/CardPayT2';
 
 import { CliqClaimView } from '../pay/CliqClaim';
+import { debtPayHow, debtPayPage, isAlgeria } from '../owner-texts';
 import type { CardPayHandoff } from './CardPay';
 
 /** **مبلغٌ مكتوبٌ تحت حدِّ البطاقة الأدنى** — مقارنةٌ لا حساب؛ والفارغُ ليس تحته */
@@ -256,7 +257,7 @@ export function Debt({ onBack, onCardPay, onTopUp }: DebtProps) {
                 <Txt v="label" color={ui.c.text}>
                   {`${tr('عليك')} ${formatAmount(state.total, state.currency)} ${currency} ${tr('من عمولة رحلات قبضتَ أجرتها نقداً.')}${
                     state.pay_via === 'topup'
-                      ? ` ${tr('سدّده من «سدّد الآن» بالبطاقة الذهبية أو CIB، أو بتحويل BaridiMob.')}`
+                      ? ` ${isAlgeria(user?.country_code) ? tr('سدّده من «سدّد الآن» بالبطاقة الذهبية أو CIB، أو بتحويل BaridiMob.') : debtPayHow()}`
                       : state.cliq_alias
                         ? ` ${tr('حوّل المبلغ بكليك إلى')} ${state.cliq_alias} ${tr('ثم أكّد من الزرّ أدناه.')}`
                         : tr(' تواصل مع الإدارة لسداده — لم يُضبط حساب كليك لسوقك بعد.')
@@ -304,7 +305,9 @@ export function Debt({ onBack, onCardPay, onTopUp }: DebtProps) {
                 />
                 <Txt v="caption" color={ui.c.muted} testID="debt-how">
                   {state.pay_via === 'topup'
-                    ? tr('تُفتح صفحة الدفع: البطاقة الذهبية أو CIB أوّلاً، ثم تحويل BaridiMob. يُخصم المبلغ من مستحقّاتك فور تأكيد الدفع، ويعود استقبال الطلبات حين تبلغ صفراً.')
+                    ? isAlgeria(user?.country_code)
+                      ? tr('تُفتح صفحة الدفع: البطاقة الذهبية أو CIB أوّلاً، ثم تحويل BaridiMob. يُخصم المبلغ من مستحقّاتك فور تأكيد الدفع، ويعود استقبال الطلبات حين تبلغ صفراً.')
+                      : debtPayPage()
                     : `${tr('تُفتح مطالبة بكليك، تحوّل المبلغ إلى الحساب المكتوب فيها، ثم يراجعها مشرف خلال')} ${digits(String(state.review_min_minutes))} ${tr('إلى')} ${digits(String(state.review_max_minutes))} ${tr('دقائق.')}`}
                 </Txt>
                 {cryptoRow(cryptoOnTop)}

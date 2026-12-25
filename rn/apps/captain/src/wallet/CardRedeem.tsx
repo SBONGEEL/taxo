@@ -6,7 +6,7 @@
 // **«امسح رمز QR» ليس هنا بعد**: في الحاليّ يظهر على الجهاز الذي فيه قارئٌ وحدَه («جهازٌ لا يملك القارئ لا يرى الزرّ») — والقارئُ
 // هنا يحتاج مكتبةَ كاميرا (إذنٌ جديد ⇒ موافقةُ المالك). وكاميرا الهاتف نفسُها تقرأ الرمزَ وتفتح رابطَه كما كانت.
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
 import { Button, Field, IconButton, LineIcon, OrangeHeader, Txt, useUi } from '@taxo/ui';
@@ -36,9 +36,13 @@ export function CardRedeem({ onBack, onWallet, initialCode }: { onBack: () => vo
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<TaxoCardRedeemed | null>(null);
+  const sending = useRef(false);
   const ready = code.replace(/-/g, '').length === 16;
 
   async function submit() {
+    // **ضغطتان في اللحظة نفسِها نداءٌ واحد** — والخادمُ يقبل البطاقةَ مرّةً واحدةً على كلِّ حال (قِيس ٢٥/١٢: نداءان متزامنان ⇒ نجاحٌ واحد)
+    if (sending.current) return;
+    sending.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -46,6 +50,7 @@ export function CardRedeem({ onBack, onWallet, initialCode }: { onBack: () => vo
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : tr('تعذّر استعمال البطاقة — أعد المحاولة'));
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }

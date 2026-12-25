@@ -10,7 +10,7 @@
 // **فروقٌ عن الحاليّ تُقال**: صفحةُ SofizPay تُفتح في المتصفّح لا في إطارٍ داخل التطبيق، ورسمةُ ظهر البطاقة مع تنبيه CVV2 لم تُرسم (النصُّ
 // نفسُه مكتوب)؛ وتاريخُ التحويل (BaridiMob) يُكتب `YYYY-MM-DD` في حقلٍ لا في منتقي تاريخ؛ والإيصالُ من منتقي ملفّات النظام (`files.ts`).
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { copyText, fonts, radius, space } from '@taxo/core';
 import { Button, Field, IconButton, LineIcon, type LineName, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
@@ -26,6 +26,7 @@ import { notMultipleMessage, roundingUnit, unitHint } from '@/lib/rounding';
 import { currencyDecimals, formatAmount } from '@/lib/utils';
 
 import { type PickedFile, RECEIPT_TYPES, asUpload, pickFile } from '../files';
+import { bankCardOnPage, isAlgeria } from '../owner-texts';
 import { Note, PaymentEmailNote, emailRequired } from './CardPay';
 import { CARD_PAGE_MINUTES, goToCheckout } from './checkout';
 
@@ -139,6 +140,7 @@ export function PayRequest({ handoff, onBack, onWallet, onCard, onSupport }: Pro
   const ui = useUi();
   const { profile } = useDriver();
   const country = useCountryConfig(profile?.user?.country_code);
+  const algeria = isAlgeria(profile?.user?.country_code);
   const purpose: PaymentRequestPurpose = handoff?.purpose === 'subscription' && handoff.planId ? 'subscription' : 'wallet_topup';
   const planId = handoff?.planId;
   const [methods, setMethods] = useState<PayMethod[] | null>(null);
@@ -147,7 +149,9 @@ export function PayRequest({ handoff, onBack, onWallet, onCard, onSupport }: Pro
   const [paused, setPaused] = useState<string[]>([]);
   const [cardMethod, setCardMethod] = useState(false);
   // **دفعُ الجزائر**: معرّفُ الطلب من هنا فيُعرف مرجعُ TAXO قبل التحويل، وتاريخُه، و«الوسيطُ متوقّف»
-  const [clientId] = useState(newRequestId);
+  const [clientId, setClientId] = useState(newRequestId);
+  // **ضغطتان في اللحظة نفسِها نداءٌ واحد** — `busy` حالةٌ تُرسم بعد الضغطة، والثانيةُ قد تسبق رسمَها؛ فالحارسُ مرجعٌ لا حالة
+  const sending = useRef(false);
   const [transferDate, setTransferDate] = useState(todayIso);
   const [down, setDown] = useState(false);
   // **البريدُ شرطُ الوسيط وحسابي بلا بريد** — حقلُه يظهر مرّةً ثمّ يتابع الدفع
@@ -192,7 +196,8 @@ export function PayRequest({ handoff, onBack, onWallet, onCard, onSupport }: Pro
   }, [purpose, planId]);
 
   async function continueOpen() {
-    if (!open) return;
+    if (!open || sending.current) return;
+    sending.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -201,6 +206,7 @@ export function PayRequest({ handoff, onBack, onWallet, onCard, onSupport }: Pro
       setError(caught instanceof ApiError ? caught.message : tr('تعذّر فتح صفحة الدفع — أعد المحاولة'));
       setOpen(null);
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
@@ -250,7 +256,8 @@ export function PayRequest({ handoff, onBack, onWallet, onCard, onSupport }: Pro
   }
 
   async function submit() {
-    if (!method) return;
+    if (!method || sending.current) return;
+    sending.current = true;
     if (method.gateway) {
       // **الوسيطُ الآليّ** — صفحتُه ثمّ العودةُ تسأل عن الحال
       setBusy(true);
@@ -268,6 +275,7 @@ export function PayRequest({ handoff, onBack, onWallet, onCard, onSupport }: Pro
         else if (emailRequired(caught)) setNeedEmail(true);
         else setError(caught instanceof ApiError ? caught.message : tr('تعذّر فتح صفحة الدفع — أعد المحاولة'));
       } finally {
+        sending.current = false;
         setBusy(false);
       }
       return;
@@ -286,14 +294,19 @@ export function PayRequest({ handoff, onBack, onWallet, onCard, onSupport }: Pro
           wallet: 'driver',
           receipt: receipt ? asUpload(receipt) : null,
           transferDate: isBaridi ? transferDate : undefined,
-          clientId: isBaridi ? clientId : undefined,
+          // **المعرّفُ يُرسل دائماً** (أمرُ المالك ٢٥/١٢ «لا يُسجَّل الشحنُ مرّتين») — الخادمُ يعيد الطلبَ نفسَه لمعرّفٍ أُرسل قبلاً،
+          // فإعادةُ الإرسال بعد انقطاعٍ (وصل الطلبُ وضاع جوابُه) لا تصنع طلباً ثانياً. الأصلُ يرسله لـBaridiMob وحدَه.
+          clientId,
         },
         { onProgress: setProgress },
       );
       setDone(true);
+      // طلبٌ اكتمل ⇒ معرّفٌ جديدٌ لما بعده، فلا يُعاد الأوّلُ لطلبٍ آخر من الصفحة نفسِها
+      setClientId(newRequestId());
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : tr('تعذّر إرسال الطلب — أعد المحاولة'));
     } finally {
+      sending.current = false;
       setBusy(false);
       setProgress(null);
     }
@@ -411,9 +424,12 @@ export function PayRequest({ handoff, onBack, onWallet, onCard, onSupport }: Pro
                       </Txt>
                       <Txt v="caption" color={ui.c.muted}>
                         {row.gateway
-                          ? purpose === 'subscription'
-                            ? tr('بطاقة الذهبية أو CIB على صفحة {0} الآمنة — يُفعَّل فورَ تأكيده', { 0: row.gateway_name ?? 'Chargily' })
-                            : tr('بطاقة الذهبية أو CIB على صفحة {0} الآمنة — يُضاف فورَ تأكيده', { 0: row.gateway_name ?? 'Chargily' })
+                          ? !algeria
+                            ? // **«الذهبية أو CIB» للجزائر وحدَها** (قرارُ المالك ٢٥/١٢) — ولغيرها «بطاقة بنكية»
+                              bankCardOnPage(row.gateway_name ?? row.name, purpose === 'subscription')
+                            : purpose === 'subscription'
+                              ? tr('بطاقة الذهبية أو CIB على صفحة {0} الآمنة — يُفعَّل فورَ تأكيده', { 0: row.gateway_name ?? 'Chargily' })
+                              : tr('بطاقة الذهبية أو CIB على صفحة {0} الآمنة — يُضاف فورَ تأكيده', { 0: row.gateway_name ?? 'Chargily' })
                           : row.code === BARIDIMOB
                             ? tr('تحويلٌ من تطبيق BaridiMob أو حساب CCP ثمّ ترفع إيصالَه — ليس دفعاً بالبطاقة')
                             : row.requires_receipt
