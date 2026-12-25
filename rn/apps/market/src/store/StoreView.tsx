@@ -2,7 +2,7 @@
 import { type RefObject, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, type ListRenderItem, PixelRatio, Pressable, ScrollView, StyleSheet, View, type ViewInstance, type ScrollViewInstance, type FlatListInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PageGround, Press, Skeleton, useUi } from '@taxo/ui';
+import { Press, Skeleton, useUi } from '@taxo/ui';
 
 import { ApiError, NetworkError, sayError } from '../api/client';
 import { store as fetchStore } from '../api/endpoints';
@@ -15,6 +15,7 @@ import { artOf } from '../kit/icons';
 import { SIZE, useLook } from '../kit/look';
 import { Notice } from '../kit/Notice';
 import { AddButton, BlackBar, Fee, HeaderClip, HeaderGround, PageHeader, Round, ThemeButton } from '../kit/parts';
+import { StillGround } from '../kit/StillGround';
 import { Cash, T } from '../kit/text';
 import { HeroX, ItemX } from '../kit/X';
 import { useNav } from '../nav';
@@ -177,9 +178,7 @@ function Open({ card, page, error, retry }: { card: Seed; page: StorePage | null
       />
 
       <Animated.View pointerEvents="box-none" style={[styles.overlay, { height: overlay, transform: [{ translateY: fold }] }]}>
-        <PageGround pointerEvents="none" style={[styles.under, { top: header - SIZE.header }]}>
-          {null}
-        </PageGround>
+        <StillGround top={header - SIZE.header} unfold={unfold} />
         <View pointerEvents="none" style={{ height: header }}>
           <HeaderGround />
           <HeaderClip>
@@ -403,7 +402,6 @@ function Closed({ store }: { store: Seed }) {
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   overlay: { position: 'absolute', start: 0, end: 0, top: 0 },
-  under: { position: 'absolute', start: 0, end: 0, bottom: 0 },
   top: { height: SIZE.top, paddingTop: 8, paddingHorizontal: SIZE.page, flexDirection: 'row', alignItems: 'center', gap: 8 },
   hero: { height: SIZE.hero, marginHorizontal: 16 },
   text: { position: 'absolute', start: 0, top: 6, width: '58%', alignItems: 'flex-start', gap: 6, zIndex: 3 },

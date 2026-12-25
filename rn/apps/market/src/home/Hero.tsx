@@ -136,7 +136,7 @@ export const Hero = memo(function Hero({ dishes, currency, placeLabel, placeText
 
 const styles = StyleSheet.create({
   hero: { height: SIZE.hero, marginHorizontal: 16 },
-  text: { position: 'absolute', start: 0, top: 6, width: '58%', alignItems: 'flex-start', gap: 6, zIndex: 3 },
+  text: { position: 'absolute', start: 0, top: 6, width: '53%', alignItems: 'flex-start', gap: 6, zIndex: 3 },
   long: { fontSize: 15.5, lineHeight: 21 },
   chip: { maxWidth: '100%', height: 27, borderRadius: 14, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 6 },
   spot: { width: 7, height: 7, borderRadius: 4 },

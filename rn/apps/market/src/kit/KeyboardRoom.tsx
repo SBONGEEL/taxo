@@ -22,7 +22,7 @@ export function KeyboardRoom({ children }: { children: ReactNode }) {
   return (
     <Typing.Provider value={height > 0}>
       <View style={styles.fill}>
-        <View style={[styles.fill, { marginBottom: height }]}>{children}</View>
+        <View style={[styles.fill, { marginBottom: height > 0 ? height + 8 : 0 }]}>{children}</View>
       </View>
     </Typing.Provider>
   );

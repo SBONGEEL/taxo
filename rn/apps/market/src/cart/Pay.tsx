@@ -31,6 +31,9 @@ export function Pay() {
   const { priced, store, attempt } = cart;
   const [chosen, setChosen] = useState<PaymentMethod | null>(null);
   const [held, setHeld] = useState<Wallet | null>(null);
+  // **ومرّةً عند الدفع**: قد ينفد صنفٌ والسلّةُ مفتوحة (قِيس على S21، ٢٦/١٢)
+  const { reprice } = cart;
+  useEffect(reprice, [reprice]);
   const offered = priced?.payment_methods ?? [];
   const walletOn = offered.includes('wallet');
   useEffect(() => {

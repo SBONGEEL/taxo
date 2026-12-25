@@ -65,7 +65,9 @@ export function Cart() {
           </T>
           <T as="tiny" color={look.onBarSoft} numberOfLines={1}>
             {priced === null
-              ? 'لحظة…'
+              ? refused !== null
+                ? 'عدّل السلة لتكمل'
+                : 'لحظة…'
               : closed
                 ? 'المتجر مغلق الآن'
                 : priced.eta_min !== null && priced.eta_max !== null

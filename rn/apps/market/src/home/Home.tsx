@@ -4,7 +4,7 @@
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, type ListRenderItem, RefreshControl, StyleSheet, TextInput, View, useWindowDimensions, type ViewInstance, type FlatListInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LineIcon, PageGround, Press, useBarClearance, useUi } from '@taxo/ui';
+import { LineIcon, Press, useBarClearance, useUi } from '@taxo/ui';
 
 import { NetworkError, sayError } from '../api/client';
 import type { StoreQuery } from '../api/endpoints';
@@ -14,6 +14,7 @@ import { useFeedback } from '../kit/feedback';
 import { SIZE, TYPE, useLook } from '../kit/look';
 import { Notice } from '../kit/Notice';
 import { BlackBar, Brand, Go, HeaderClip, HeaderGround, ThemeButton } from '../kit/parts';
+import { StillGround } from '../kit/StillGround';
 import { useReached } from '../kit/Reach';
 import { N, T } from '../kit/text';
 import { useNav } from '../nav';
@@ -220,9 +221,7 @@ export function Home({ active }: { active: boolean }) {
       />
 
       <Animated.View pointerEvents="box-none" style={[styles.overlay, { height: overlay, transform: [{ translateY: fold }] }]}>
-        <PageGround pointerEvents="none" style={[styles.under, { top: header - SIZE.header }]}>
-          {null}
-        </PageGround>
+        <StillGround top={header - SIZE.header} unfold={unfold} />
         <View pointerEvents="box-none" style={{ height: header }}>
           <HeaderGround />
           <HeaderClip>
@@ -322,7 +321,6 @@ const styles = StyleSheet.create({
   whole: { flex: 1 },
   grow: { flex: 1 },
   overlay: { position: 'absolute', start: 0, end: 0, top: 0 },
-  under: { position: 'absolute', start: 0, end: 0, bottom: 0 },
   top: { height: SIZE.top, paddingTop: 8, paddingHorizontal: SIZE.page, flexDirection: 'row', alignItems: 'center', gap: 8 },
   me: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 14px rgba(20,22,26,0.3)' },
   search: { paddingStart: 20, paddingEnd: 6 },

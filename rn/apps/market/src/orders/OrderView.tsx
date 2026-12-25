@@ -284,7 +284,6 @@ function Captain({ order }: { order: Order }) {
   const captain = order.captain;
   if (captain === null) return null;
   const phone = captain.phone;
-  const car = [captain.vehicle, captain.vehicle_color].filter(Boolean).join('، ');
   return (
     <View style={[styles.captain, { backgroundColor: ui.c.surface, boxShadow: look.lowShadow }]}>
       <View style={[styles.face, { backgroundColor: ui.c.sunken }]}>
@@ -294,11 +293,14 @@ function Captain({ order }: { order: Order }) {
         <T as="row" numberOfLines={1}>
           {captain.name}
         </T>
-        {car ? (
-          <T as="small" color={ui.c.muted} numberOfLines={2}>
-            {car}
-          </T>
-        ) : null}
+        {/* الاسمُ لاتينيٌّ واللونُ عربيّ: في سطرٍ واحدٍ يختلطان ويُقصّ اللون */}
+        {[captain.vehicle, captain.vehicle_color].map((line, i) =>
+          line ? (
+            <T key={i} as="small" color={ui.c.muted} numberOfLines={1}>
+              {line}
+            </T>
+          ) : null,
+        )}
       </View>
       {captain.plate_number ? (
         <View style={[styles.plate, { borderColor: ui.c.line }]}>
