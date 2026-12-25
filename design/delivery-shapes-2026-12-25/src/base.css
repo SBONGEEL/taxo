@@ -1,0 +1,18 @@
+html,body{margin:0;height:100%;background:#0B0C0F}
+.v{position:relative;overflow:hidden;box-sizing:border-box;direction:rtl;text-align:right;font-family:'Readex Pro',system-ui,sans-serif;font-size:14.5px;line-height:1.45;color:var(--tx);-webkit-tap-highlight-color:transparent;user-select:none}
+.v *{box-sizing:border-box}
+.v p,.v h1,.v h2,.v h3{margin:0;font-weight:inherit;font-size:inherit}
+.v button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
+.v img{display:block;-webkit-user-drag:none;pointer-events:none}
+.v .n{font-family:'Unbounded','Readex Pro',sans-serif;font-weight:600;letter-spacing:-.4px;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.v .n.u{direction:rtl}
+.v .wm{font-family:'Unbounded',sans-serif;font-weight:800;letter-spacing:.4px;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.v .nw{white-space:nowrap}
+.v .ab{position:absolute!important}
+.v .row{display:flex;align-items:center}
+.v .col{display:flex;flex-direction:column}
+.v .f1{flex:1;min-width:0}
+.v.ph{width:390px;height:844px}
+.v.pos{width:1280px;height:800px}
+.v.live{width:100%;height:100vh;height:100dvh;max-width:430px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){.v *{animation:none!important}}

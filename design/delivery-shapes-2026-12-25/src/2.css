@@ -1,0 +1,29 @@
+/* الشكل ٢ — المائدة: كلُّ شيءٍ يدور حول طاولةٍ واحدة. دوائرُ وخزفٌ أسود ونحاس، وصحونٌ عملاقة */
+.v2{--tx:#14161A;--mu:#5B616B;--ac:#F05A28;--act:#B8400F;--cu:linear-gradient(145deg,#F6C7A2,#B5622F 45%,#7A3A18 62%,#EFB28A);--disc:#FFFFFF;--sun:radial-gradient(circle at 50% 14%,#FF8E58 0%,#F05A28 46%,#D9481A 100%);background:radial-gradient(120% 60% at 50% 40%,#FFFFFF 0%,#EEF0F4 60%,#DFE3EA 100%)}
+.v2.night{--tx:#F3F4F6;--mu:#A4ABB6;--ac:#FF6A33;--act:#FF8A5C;--disc:#14171C;background:radial-gradient(110% 52% at 50% 44%,#2B1A12 0%,#0E0F12 58%,#090A0C 100%)}
+.v2 .rnd{border-radius:50%}
+.v2 .table{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,transparent 0 78%,rgba(20,22,26,.04) 100%),var(--disc);box-shadow:0 0 0 1.5px rgba(181,98,47,.35),0 -24px 60px rgba(20,22,26,.12)}
+.v2.night .table{box-shadow:0 0 0 1.5px rgba(239,178,138,.35),0 -30px 80px rgba(255,106,51,.16)}
+.v2 .sun{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:var(--sun);box-shadow:inset 0 3px 0 rgba(255,220,190,.8),0 -16px 40px rgba(200,70,20,.32)}
+.v2 .hub{position:absolute;border-radius:50%;transform:translate(-50%,-50%);padding:5px;background:var(--cu);box-shadow:0 -10px 26px rgba(80,20,0,.45)}
+.v2 .hub>span{display:flex;flex-direction:column;align-items:center;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 10%,#34383F,#0D0E11 62%);color:#FFF4EC;padding-top:22px;line-height:1.3}
+.v2 .hub:active>span{background:radial-gradient(circle at 50% 10%,#4A4F58,#15171B 62%)}
+.v2 .dish{position:absolute;left:0;top:0;will-change:transform;filter:drop-shadow(0 26px 22px rgba(20,12,6,.42))}
+.v2 .dish img{width:100%;height:100%;object-fit:contain}
+.v2 .sec{position:absolute;left:0;top:0;width:78px;height:86px;margin:-43px 0 0 -39px;will-change:transform;display:flex;flex-direction:column;align-items:center;color:#1A0D06}
+.v2 .sec img{width:58px;height:54px;object-fit:contain;filter:drop-shadow(0 8px 6px rgba(80,20,0,.5));transition:transform .3s}
+.v2 .sec span{font-size:12.5px;font-weight:700;margin-top:3px;white-space:nowrap}
+.v2 .sec.on img{transform:scale(1.22) translateY(-4px)}
+.v2 .hd{transition:opacity .16s,transform .22s}
+.v2 .hd.out{opacity:0;transform:translateY(10px)}
+.v2 .ico{position:relative;width:52px;height:52px;display:flex;align-items:center;justify-content:center}
+.v2 .ico img{width:50px;height:50px;object-fit:contain;filter:drop-shadow(0 7px 6px rgba(20,12,6,.35))}
+.v2.night .ico img,.v2.night .hd img{filter:brightness(1.35) drop-shadow(0 0 10px rgba(255,120,60,.35))}
+.v2 .ico em{position:absolute;top:-2px;left:-3px;min-width:21px;height:21px;border-radius:11px;background:var(--ac);color:#1A0D06;font:600 11px/21px 'Unbounded';text-align:center;font-style:normal}
+.v2 .add{width:54px;height:54px;border-radius:50%;padding:4px;background:var(--cu);box-shadow:0 10px 16px rgba(60,25,5,.35);flex:none}
+.v2 .add i{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 18%,#3A3F47,#0D0E11 70%);color:#FF9A6B;font:600 25px/44px 'Unbounded';text-align:center;font-style:normal}
+.v2 .big{font-weight:700;letter-spacing:-.6px;line-height:1.12}
+.v2 .ring{position:absolute;border-radius:50%;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - var(--rw)),#000 calc(100% - var(--rw) + 1px));mask:radial-gradient(farthest-side,transparent calc(100% - var(--rw)),#000 calc(100% - var(--rw) + 1px))}
+.v2 .cer{border-radius:50%;background:radial-gradient(circle at 42% 22%,#3A3F47 0%,#1C1F24 45%,#0C0D10 100%);box-shadow:0 0 0 4px #B5622F,0 0 0 5.5px #F0B78E,0 34px 44px -8px rgba(20,12,6,.5)}
+.v2 .pill2{height:58px;border-radius:29px;padding:0 24px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:16.5px;white-space:nowrap;color:#1A0D06;background:var(--sun);box-shadow:inset 0 2px 0 rgba(255,220,190,.8),0 14px 24px rgba(200,70,20,.34)}
+.v2 .pill2.k{color:#FFF4EC;background:radial-gradient(circle at 50% 0,#3A3F47,#0D0E11 75%);box-shadow:0 0 0 2px #B5622F,0 14px 24px rgba(20,12,6,.35)}

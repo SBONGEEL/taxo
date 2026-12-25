@@ -1,0 +1,42 @@
+/* الشكل ٣ — المدينة: عمّانُ مصغّرةٌ تمشي فوقها. زجاجٌ مضيء، مبانٍ، سياراتٌ حيّة */
+.v3{--tx:#14161A;--mu:#4F5662;--ac:#F05A28;--act:#A83A0C;--gl:rgba(255,255,255,.72);--gb:rgba(255,255,255,.95);--road:#FFFFFF;--rb:#BECAD8;--sky:linear-gradient(180deg,#BFD6E8 0%,#DDE9F2 26%,#E9EEF4 46%,#DDE4EC 100%);background:var(--sky)}
+.v3.night{--tx:#F3F4F6;--mu:#B3BAC6;--ac:#FF6A33;--act:#FF9A6B;--gl:rgba(24,28,36,.74);--gb:rgba(255,255,255,.16);--road:#2B313C;--rb:#11141A;--sky:linear-gradient(180deg,#05070D 0%,#131826 24%,#0E1118 60%,#090A0C 100%)}
+.v3 .gls{background:var(--gl);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);box-shadow:inset 0 0 0 1.2px var(--gb),inset 0 10px 20px -10px rgba(255,255,255,.7),0 20px 36px -10px rgba(28,48,78,.38);border-radius:24px}
+.v3.night .gls{box-shadow:inset 0 0 0 1.2px var(--gb),inset 0 10px 20px -12px rgba(255,255,255,.28),0 20px 36px -8px rgba(0,0,0,.7)}
+.v3 .world{position:absolute;width:0;height:0;perspective:1000px;perspective-origin:0 0}
+.v3 .plane{position:absolute;width:2200px;height:2200px;left:-1100px;top:-1500px;transform-origin:1100px 1500px;background:linear-gradient(rgba(231,238,245,.5),rgba(231,238,245,.5)),url(a/map-light-home.webp) 50% 50%/1500px auto;will-change:transform}
+.v3.night .plane{background-image:linear-gradient(rgba(10,13,20,.35),rgba(10,13,20,.35)),url(a/map-dark-home.webp)}
+.v3 .blds{position:absolute;inset:0;z-index:0;pointer-events:none}.v3 .blds .bld{pointer-events:auto}
+.v3 .plane svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.v3 .plane .r1{fill:none;stroke:var(--rb);stroke-width:46;stroke-linejoin:round;stroke-linecap:round}
+.v3 .plane .r2{fill:none;stroke:var(--road);stroke-width:36;stroke-linejoin:round;stroke-linecap:round}
+.v3 .plane .r3{fill:none;stroke:var(--ac);stroke-width:3;stroke-dasharray:18 18;opacity:.75}
+.v3 .plane .rt{fill:none;stroke:#F05A28;stroke-width:22;stroke-linejoin:round;stroke-linecap:round}
+.v3 .cr{position:absolute;left:0;top:0;width:34px;height:74px;background:url(a/car-top.webp) center/contain no-repeat;filter:drop-shadow(0 6px 5px rgba(0,0,0,.45));offset-rotate:auto 90deg;animation:drv 26s linear infinite}
+@keyframes drv{from{offset-distance:0%}to{offset-distance:100%}}
+.v3 .haze{position:absolute;inset:0 0 auto 0;height:250px;background:linear-gradient(180deg,#BFD6E8 0%,rgba(205,223,236,.96) 38%,rgba(221,233,242,0) 100%);pointer-events:none}
+.v3.night .haze{background:linear-gradient(180deg,#05070D 0%,rgba(12,16,27,.95) 38%,rgba(14,17,24,0) 100%)}
+.v3 .bld{position:absolute;left:0;top:0;width:230px;height:230px;margin:-196px 0 0 -115px;transform-origin:50% 196px;will-change:transform}
+.v3 .bld>img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 16px 12px rgba(28,40,60,.45));transition:filter .4s}
+.v3.night .bld>img{filter:brightness(.72) drop-shadow(0 0 22px rgba(255,140,60,.35))}
+.v3.night .bld.on>img{filter:brightness(1) drop-shadow(0 0 30px rgba(255,140,60,.6))}
+.v3 .bld b{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);white-space:nowrap;font-size:19px;font-weight:700;padding:4px 14px;border-radius:12px;color:var(--tx);background:var(--gl);box-shadow:inset 0 0 0 1.2px var(--gb),0 8px 14px rgba(28,48,78,.3);transition:opacity .25s}
+.v3 .bld.on b{opacity:0}
+.v3 .halo{position:absolute;width:300px;height:300px;border-radius:50%;margin:-150px 0 0 -150px;background:radial-gradient(circle,rgba(240,90,40,.55) 0 30%,rgba(240,90,40,.12) 62%,transparent 64%);box-shadow:inset 0 0 0 7px rgba(240,90,40,.85);animation:hl 2.4s ease-in-out infinite}
+@keyframes hl{0%,100%{transform:scale(.86)}50%{transform:scale(1)}}
+.v3 .dock{position:absolute;right:10px;width:76px;padding:8px 4px;border-radius:30px;display:flex;flex-direction:column;gap:2px}
+.v3 .dk{position:relative;height:71px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:var(--tx);transition:background .3s}
+.v3 .dk img{width:46px;height:44px;object-fit:contain;filter:drop-shadow(0 6px 5px rgba(160,60,10,.35));transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.v3 .dk.on{background:linear-gradient(180deg,rgba(255,150,96,.98),rgba(240,90,40,.98));color:#1A0D06;box-shadow:0 8px 18px rgba(240,90,40,.45),inset 0 1.5px 0 rgba(255,230,210,.8)}
+.v3 .dk.on img{transform:scale(1.18) translateY(-5px)}
+.v3 .cta{height:58px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 20px;font-weight:700;font-size:17px;white-space:nowrap;color:#1A0D06;background:linear-gradient(180deg,#FF9460,#F05A28 60%,#E04C1B);box-shadow:inset 0 2px 0 rgba(255,232,214,.8),0 14px 26px -4px rgba(240,90,40,.5)}
+.v3 .cta.gh{color:var(--tx);background:var(--gl);box-shadow:inset 0 0 0 1.2px var(--gb),0 10px 20px -6px rgba(28,48,78,.35)}
+.v3 .rb{position:relative;width:54px;height:54px;border-radius:20px;display:flex;align-items:center;justify-content:center}
+.v3 .rb img{width:44px;height:44px;object-fit:contain}
+.v3 .rb em{position:absolute;top:-5px;left:-5px;min-width:22px;height:22px;border-radius:11px;background:var(--ac);color:#1A0D06;font:600 11px/22px 'Unbounded';text-align:center;font-style:normal}
+.v3 .sw{transition:opacity .16s,transform .25s}.v3 .sw.out{opacity:0;transform:translateY(12px)}
+/* الكتلُ المجسّمة: وجهٌ علويٌّ ووجهٌ أماميّ */
+.v3 .blk{position:absolute;border-radius:0 0 18px 18px;background:var(--f,#FFFFFF);box-shadow:0 30px 40px -12px rgba(28,48,78,.5)}
+.v3 .blk::before{content:'';position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:var(--h,54px);background:var(--t,#F5F8FB);clip-path:polygon(var(--k,7%) 0,calc(100% - var(--k,7%)) 0,100% 100%,0 100%)}
+.v3 .blk::after{content:'';position:absolute;left:0;right:0;top:-1px;height:2px;background:rgba(255,255,255,.75)}
+.v3 .tl{position:relative;border-radius:26px;overflow:visible;padding:14px 16px;box-shadow:0 18px 28px -12px rgba(28,48,78,.4),inset 0 1.5px 0 rgba(255,255,255,.7)}
