@@ -1,0 +1,329 @@
+// **«المحفظة»** (لسانُ `/wallet`) بمنطق `screens/t2/WalletT2.tsx` ونصوصِها حرفاً — **القراءةُ كاملةً، والأبوابُ بمفاتيحها**:
+// الرصيدُ على بطاقة الحبر («الرصيد» لا «الرصيد المتاح»: الراكبُ لا محجوزَ له)، دَينُ الإلغاء **بجانب** الرصيد لا مطروحاً منه، التجميد،
+// طلباتُ الشحن قيد المراجعة، والحركاتُ برأس كلِّ شهرٍ وأيقونةِ نوعها والرصيدِ بعد كلٍّ منها **والعملةِ بجانب كلِّ مبلغ**.
+// الطلباتُ هي هي: `GET /wallet/me` و`/wallet/me/transactions` (ثلاثون) و`/wallet/me/topups` (عشرة، ويُعرض المعلَّقُ منها) معاً عند الفتح.
+//
+// **المفاتيح**: `wallet_enabled` يخفي الشحنَ والتحويلَ لا الرقم · `wallet_transfer_enabled` · `taxo_cards_enabled` · `loyalty_enabled` ·
+// `gift_points_enabled` · `rider_plans_enabled` · و«باقاتي» حيث الباقاتُ تعمل أو للراكب باقة. **ولا زرَّ شحنٍ بلا قناةِ شحن.**
+//
+// **ما لم يُبنَ بعدُ ويُقال باسمه عند الضغط**: ورقةُ الشحن، وصفحاتُ الأبواب (التحويل، بطاقةُ TAXO، نقاطي، نقاطُ الهدايا، اشتراكي، باقاتي).
+// **وما لا يُرسم حتى تُبنى صفحتُه**: قسمُ «طلبات الدفع» وقسمُ «طرق الدفع» (مربّعاتُ البطاقة وكليك والعملات) وزرُّ «عروضي».
+
+import { useCallback, useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { fonts, radius, space } from '@taxo/core';
+import { Button, LineIcon, type LineName, Press, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
+
+import { ApiError } from '@/api/client';
+import { getMyKmPackages, getWallet, listTopups, listTransactions } from '@/api/endpoints';
+import type { TopupRequest, Wallet as WalletBody, WalletTransaction, WalletTransactionType } from '@/api/types';
+import { useCountryConfig } from '@/lib/config';
+import { tr } from '@/lib/i18n';
+import { TOPUP_STATUS_LABEL, TRANSACTION_LABEL } from '@/lib/labels';
+import { useSession } from '@/lib/session';
+import { currencyLabel, formatAmount, formatMoney } from '@/lib/utils';
+import { byMonth, startOfToday, whenParts } from '@/screens/t2/when';
+
+import { Blank } from '../account/Blank';
+
+/** أيقونةُ كلِّ نوع — وما لم تُرسم أيقونتُه فبأيقونة المحفظة. */
+const TX_ICON: Partial<Record<WalletTransactionType, LineName>> = {
+  ride_payment: 'rides',
+  tip_payment: 'rides',
+  cancellation_fee: 'rides',
+  cancellation_compensation: 'rides',
+  topup: 'plus',
+  transfer_in: 'swap',
+  transfer_out: 'swap',
+  guarantee_hold: 'lock',
+  guarantee_refund: 'lock',
+  guarantee_compensation: 'lock',
+  commute_prepay: 'calendar',
+  commute_credit: 'calendar',
+  intercity_hold: 'nav',
+  intercity_refund: 'nav',
+  cashback: 'fire',
+  goal_reward: 'trophy',
+  loyalty_reward: 'star',
+  rider_plan_payment: 'card',
+  taxo_card: 'card',
+  cross_transfer_out: 'swap',
+  cross_transfer_in: 'swap',
+  cross_transfer_fee: 'swap',
+  card_purchase: 'card',
+};
+
+interface WalletProps {
+  /** بابٌ من أبواب المحفظة بمساره في التطبيق الحاليّ — ما بُني يُفتح، وما لم يُبنَ يُقال باسمه */
+  onPath: (path: string, title: string) => void;
+  onUnbuilt: (title: string) => void;
+}
+
+export function Wallet({ onPath, onUnbuilt }: WalletProps) {
+  const ui = useUi();
+  const clearance = useBarClearance();
+  const { user } = useSession();
+  const country = useCountryConfig(user?.country_code);
+
+  const [wallet, setWallet] = useState<WalletBody | null>(null);
+  const [entries, setEntries] = useState<WalletTransaction[]>([]);
+  const [topups, setTopups] = useState<TopupRequest[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    Promise.all([getWallet(), listTransactions(30), listTopups(10)])
+      .then(([balance, history, requests]) => {
+        setWallet(balance);
+        setEntries(history);
+        setTopups(requests.filter((request) => request.status === 'pending'));
+      })
+      .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة المحفظة')))
+      .finally(() => setLoading(false));
+  }, []);
+  useEffect(load, [load]);
+
+  const walletEnabled = country?.features.wallet_enabled === true;
+  const cardEnabled = country?.features.card_enabled === true;
+  const cliqPay = country?.features.cliq_pay_enabled === true;
+  const cliqEnabled = country?.features.cliq_enabled === true && !cliqPay;
+  const transferEnabled = country?.features.wallet_transfer_enabled === true;
+  const taxoCards = country?.features.taxo_cards_enabled === true;
+  const dpayTopup = country?.features.dpay_topup_enabled === true;
+  const payRequests = country?.features.payment_requests_enabled === true || dpayTopup;
+  const whopTopup = country?.features.whop_rider_topup_enabled === true;
+  const cryptoTopup = country?.features.moonpay_rider_enabled === true;
+  const plansEnabled = country?.features.rider_plans_enabled === true;
+  const loyaltyEnabled = country?.features.loyalty_enabled === true;
+  const giftPointsEnabled = country?.features.gift_points_enabled === true;
+  // «باقاتي» — حيث الباقاتُ تعمل أو للراكب باقة (إعدادُ الدولة نفسُه، لا مفتاحَ ميزةٍ ثانٍ يناقضه)
+  const [packagesShown, setPackagesShown] = useState(false);
+  useEffect(() => {
+    getMyKmPackages()
+      .then((mine) => setPackagesShown(mine.enabled || mine.packages.length > 0))
+      .catch(() => setPackagesShown(false));
+  }, []);
+
+  // لا زرَّ شحنٍ بلا قناةِ شحن — الورقةُ كانت تُفتح بحقل مبلغٍ ولا قناةَ تحته
+  const canTopup = cardEnabled || cliqEnabled || payRequests || whopTopup || cryptoTopup || cliqPay;
+
+  const tiles: { id: string; icon: LineName; label: string; path: string }[] = [
+    ...(taxoCards ? [{ id: 'card', icon: 'card' as LineName, label: tr('شحن ببطاقة TAXO'), path: '/wallet/card' }] : []),
+    ...(loyaltyEnabled ? [{ id: 'loyalty', icon: 'star' as LineName, label: tr('نقاطي'), path: '/loyalty' }] : []),
+    ...(giftPointsEnabled ? [{ id: 'gift-points', icon: 'heart' as LineName, label: tr('نقاط الهدايا'), path: '/gift-points' }] : []),
+    ...(plansEnabled ? [{ id: 'plans', icon: 'level' as LineName, label: tr('اشتراكي'), path: '/plans' }] : []),
+    ...(packagesShown ? [{ id: 'packages', icon: 'grid' as LineName, label: tr('باقاتي'), path: '/packages' }] : []),
+    ...(transferEnabled ? [{ id: 'transfer', icon: 'swap' as LineName, label: tr('تحويل لصديق'), path: '/wallet/transfer' }] : []),
+  ];
+
+  const today = startOfToday();
+  const months = byMonth(entries, (entry) => entry.created_at);
+  const box = [styles.card, { backgroundColor: ui.c.surface, borderColor: ui.c.line }];
+
+  return (
+    <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-wallet">
+      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.section }]} showsVerticalScrollIndicator={false}>
+        <Txt v="display" color={ui.c.text} testID="wallet-title">
+          {tr('المحفظة')}
+        </Txt>
+
+        {loading && wallet === null ? (
+          <View style={styles.stack} testID="wallet-loading">
+            <Skeleton height={176} round={radius.card} />
+            <Skeleton height={220} round={radius.card} />
+          </View>
+        ) : (
+          <>
+            <View style={[styles.balance, { backgroundColor: ui.c.ink, borderColor: ui.c.inkBorder }]} testID="wallet-balance">
+              {/* «الرصيد» لا «الرصيد المتاح» — الراكبُ لا محجوزَ له */}
+              <Txt v="caption" color={ui.c.onInk} style={styles.dim}>
+                {tr('الرصيد')}
+              </Txt>
+              <View style={styles.amountRow}>
+                <Txt v="display" color={ui.c.onInk} style={styles.num} testID="wallet-balance-amount">
+                  {formatAmount(wallet?.balance, wallet?.currency)}
+                </Txt>
+                <Txt v="label" color={ui.c.onInk} style={styles.dim}>
+                  {currencyLabel(wallet?.currency)}
+                </Txt>
+              </View>
+              {walletEnabled ? (
+                <>
+                  {canTopup ? <Button testID="wallet-topup" kind="primary" size="md" icon="plus" label={tr('شحن الرصيد')} onPress={() => onUnbuilt(tr('شحن الرصيد'))} /> : null}
+                  {/* الأزرارُ الأخرى شبكةُ مربّعاتٍ متساوية — وكلُّ زرٍّ بشرطه */}
+                  {tiles.length > 0 ? (
+                    <View style={styles.tiles} testID="wallet-tiles">
+                      {tiles.map((tile) => (
+                        <Press
+                          key={tile.id}
+                          testID={`wallet-tile-${tile.id}`}
+                          label={tile.label}
+                          onPress={() => onPath(tile.path, tile.label)}
+                          outerStyle={styles.tileOuter}
+                          style={[styles.tile, { borderColor: ui.c.inkBorder }]}
+                        >
+                          <LineIcon name={tile.icon} size={20} color={ui.c.onInk} />
+                          <Txt v="caption" color={ui.c.onInk} center style={styles.strong} numberOfLines={2}>
+                            {tile.label}
+                          </Txt>
+                        </Press>
+                      ))}
+                    </View>
+                  ) : null}
+                </>
+              ) : (
+                <Txt v="caption" color={ui.c.onInk} style={styles.dim} testID="wallet-disabled">
+                  {tr('المحفظة غير مفعّلة في بلدك حالياً — رصيدك محفوظ ويظهر هنا.')}
+                </Txt>
+              )}
+            </View>
+
+            {/* دَينُ الإلغاء بجانب الرصيد لا مطروحاً منه — ورقمُه من الخلفيّة */}
+            {Number(wallet?.cancellation_debt ?? 0) > 0 ? (
+              <View style={[styles.note, { backgroundColor: ui.c.warningSoft }]} testID="wallet-debt">
+                <LineIcon name="alert" size={18} color={ui.c.warning} />
+                <Txt v="label" color={ui.c.text} style={styles.grow}>
+                  {`${tr('عليك رسومُ إلغاء')} ${formatMoney(wallet?.cancellation_debt, wallet?.currency)} ${tr('— تُخصم تلقائياً من أول شحنٍ لمحفظتك.')}`}
+                </Txt>
+              </View>
+            ) : null}
+            {wallet?.frozen ? (
+              <View style={[styles.note, { backgroundColor: ui.c.dangerSoft }]} testID="wallet-frozen">
+                <LineIcon name="lock" size={18} color={ui.c.danger} />
+                <Txt v="label" color={ui.c.text} style={styles.grow}>
+                  {tr('محفظتك مجمّدة مؤقتاً — راجع الدعم')}
+                </Txt>
+              </View>
+            ) : null}
+
+            {error ? (
+              <>
+                <View style={[styles.note, { backgroundColor: ui.c.dangerSoft }]} accessibilityRole="alert" testID="wallet-error">
+                  <LineIcon name="alert" size={18} color={ui.c.danger} />
+                  <Txt v="label" color={ui.c.text} style={styles.grow}>
+                    {error}
+                  </Txt>
+                </View>
+                <Button testID="wallet-retry" kind="soft" size="md" label={tr('أعد المحاولة')} busy={loading} onPress={load} />
+              </>
+            ) : null}
+
+            {topups.length > 0 ? (
+              <>
+                <Txt v="label" color={ui.c.muted} style={styles.group}>
+                  {tr('طلبات شحن قيد المراجعة')}
+                </Txt>
+                <View style={box} testID="wallet-topups">
+                  {topups.map((request) => {
+                    const when = whenParts(request.created_at, today);
+                    return (
+                      <View key={request.id} style={styles.tx} testID={`wallet-topup-${request.id}`}>
+                        <View style={[styles.txIcon, { backgroundColor: ui.c.sunken }]}>
+                          <LineIcon name="history" size={18} color={ui.c.text} />
+                        </View>
+                        <View style={styles.grow}>
+                          <Txt v="label" color={ui.c.text} style={styles.strong}>
+                            {formatMoney(request.amount, request.currency)}
+                          </Txt>
+                          <Txt v="caption" color={ui.c.muted}>
+                            {`${when.day} · ${when.time}`}
+                          </Txt>
+                        </View>
+                        <View style={[styles.chip, { backgroundColor: ui.c.warningSoft }]}>
+                          <Txt v="caption" color={ui.c.warning} style={styles.strong}>
+                            {TOPUP_STATUS_LABEL[request.status]}
+                          </Txt>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              </>
+            ) : null}
+
+            <View style={styles.sectionHead}>
+              <Txt v="label" color={ui.c.muted} style={[styles.grow, styles.strong]}>
+                {tr('الحركات')}
+              </Txt>
+              {months.length > 0 ? (
+                <Txt v="caption" color={ui.c.muted}>
+                  {months[0].label}
+                </Txt>
+              ) : null}
+            </View>
+            {entries.length === 0 ? (
+              error ? null : (
+                <Blank testID="wallet-none" icon="wallet" title={tr('لا عمليات بعد')} hint={tr('ستظهر هنا كل حركة على رصيدك.')} />
+              )
+            ) : (
+              months.map((month, index) => (
+                <View key={month.label} style={styles.stack}>
+                  {/* الشهرُ الأوّلُ في رأس القسم، وما بعده رأسٌ لكلِّ شهر */}
+                  {index > 0 ? (
+                    <Txt v="caption" color={ui.c.muted} style={styles.strong}>
+                      {month.label}
+                    </Txt>
+                  ) : null}
+                  <View style={box}>
+                    {month.items.map((entry) => {
+                      const credit = !entry.amount.trimStart().startsWith('-');
+                      const when = whenParts(entry.created_at, today);
+                      return (
+                        <View key={entry.id} style={styles.tx} testID={`wallet-tx-${entry.id}`}>
+                          <View style={[styles.txIcon, { backgroundColor: credit ? ui.c.successSoft : ui.c.sunken }]}>
+                            <LineIcon name={TX_ICON[entry.type] ?? 'wallet'} size={18} color={credit ? ui.c.success : ui.c.text} />
+                          </View>
+                          <View style={styles.grow}>
+                            <Txt v="label" color={ui.c.text} style={styles.strong} numberOfLines={2}>
+                              {TRANSACTION_LABEL[entry.type]}
+                            </Txt>
+                            <Txt v="caption" color={ui.c.muted} numberOfLines={1}>
+                              {`${when.day} · ${entry.reference ?? when.time}`}
+                            </Txt>
+                          </View>
+                          <View style={styles.txEnd}>
+                            <Txt v="label" color={credit ? ui.c.success : ui.c.text} style={styles.num}>
+                              {`${credit ? '+' : ''}${formatAmount(entry.amount, entry.currency)} ${currencyLabel(entry.currency)}`}
+                            </Txt>
+                            <Txt v="caption" color={ui.c.muted}>
+                              {`${tr('الرصيد')} ${formatAmount(entry.balance_after, entry.currency)}`}
+                            </Txt>
+                          </View>
+                        </View>
+                      );
+                    })}
+                  </View>
+                </View>
+              ))
+            )}
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  grow: { flex: 1, minWidth: 0 },
+  content: { padding: space.page, paddingTop: space.section, gap: space.xl },
+  stack: { gap: space.lg },
+  balance: { borderRadius: radius.card, borderWidth: 1, padding: space.xxl, gap: space.lg },
+  dim: { opacity: 0.8 },
+  amountRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.md },
+  num: { fontFamily: fonts.num },
+  strong: { fontFamily: fonts.bold },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  tileOuter: { flexBasis: '30%', flexGrow: 1 },
+  tile: { minHeight: 76, borderRadius: radius.field, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: space.sm, padding: space.md },
+  group: { marginTop: space.md, fontFamily: fonts.bold },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', marginTop: space.md },
+  card: { borderRadius: radius.card, borderWidth: 1, paddingHorizontal: space.xxl, paddingVertical: space.md },
+  tx: { flexDirection: 'row', alignItems: 'center', gap: space.lg, minHeight: 64, paddingVertical: space.md },
+  txIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  txEnd: { alignItems: 'flex-end' },
+  chip: { borderRadius: 999, paddingHorizontal: space.lg, paddingVertical: 4 },
+  note: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, borderRadius: radius.field, padding: space.lg },
+});

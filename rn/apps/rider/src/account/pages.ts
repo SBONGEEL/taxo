@@ -1,7 +1,19 @@
 // **صفحاتُ «حسابي» للراكب** — ما بُني منها يُفتح فوق الشريط، ومسارُه في التطبيق الحاليّ يقود إليه (من صفٍّ أو إشعارٍ أو لافتة).
 // وما لم يُبنَ بعدُ ليس هنا: صفُّه يقول ذلك باسمه، ويُضاف مسارُه هنا يومَ تُبنى شاشتُه.
 
-export type RiderPage = 'profile' | 'help' | 'legal' | 'licenses' | 'cards' | 'delete' | 'settings';
+export type RiderPage =
+  | 'profile'
+  | 'help'
+  | 'legal'
+  | 'licenses'
+  | 'cards'
+  | 'delete'
+  | 'settings'
+  | 'places'
+  | 'referrals'
+  | 'bookings'
+  | 'feedback'
+  | 'feedback-mine';
 
 /** مساراتُ التطبيق الحاليّ (`customer-app/src/App.tsx`) ⇐ صفحاتُ هذه النسخة */
 export const PAGE_OF_PATH: Readonly<Record<string, RiderPage>> = {
@@ -12,4 +24,9 @@ export const PAGE_OF_PATH: Readonly<Record<string, RiderPage>> = {
   '/account/cards': 'cards',
   '/account/delete': 'delete',
   '/account/settings': 'settings',
+  '/account/places': 'places',
+  '/account/referrals': 'referrals',
+  '/account/bookings': 'bookings',
+  '/account/feedback': 'feedback',
+  '/account/feedback/mine': 'feedback-mine',
 };

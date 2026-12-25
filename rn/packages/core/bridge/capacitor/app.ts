@@ -42,6 +42,11 @@ export const App = {
     return { remove: async () => undefined };
   },
 
+  /** الرابطُ الذي فُتح به التطبيقُ بارداً — **روابطُ الفتح لم تُربط بعد** في هذه النسخة، فلا رابطَ يُعاد (والمنقولُ يعامل الغيابَ كأن لا رابط). */
+  async getLaunchUrl(): Promise<{ url: string } | undefined> {
+    return undefined;
+  },
+
   async exitApp(): Promise<void> {
     BackHandler.exitApp();
   },

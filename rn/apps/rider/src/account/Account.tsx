@@ -183,7 +183,7 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
               {googleReviewAvailable() ? (
                 <Row testID="account-rate" icon="star" label={tr('قيّم التطبيق')} sub={tr('بطاقة Google داخل التطبيق، بدون ما تطلع منه')} onPress={() => void rateNow('account')} />
               ) : null}
-              <Row testID="account-share-feedback" icon="note" label={tr('شاركنا ملاحظاتك')} sub={tr('بتوصل للدعم مباشرة وبخصوصيّة')} onPress={() => onUnbuilt(tr('شاركنا ملاحظاتك'))} />
+              <Row testID="account-share-feedback" icon="note" label={tr('شاركنا ملاحظاتك')} sub={tr('بتوصل للدعم مباشرة وبخصوصيّة')} onPress={() => onPage('feedback')} />
             </View>
           </View>
         ) : null}

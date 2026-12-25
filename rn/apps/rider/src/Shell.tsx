@@ -20,13 +20,17 @@ import { useRide } from '@/lib/ride';
 import { VOICE_FLAG, VOICE_PHRASE_FLAG } from '@/lib/voice-input';
 
 import { Account } from './account/Account';
+import { Bookings } from './account/Bookings';
 import { Cards } from './account/Cards';
 import { DeleteAccount } from './account/DeleteAccount';
+import { Feedback } from './account/Feedback';
 import { Help } from './account/Help';
 import { Legal } from './account/Legal';
 import { Licenses } from './account/Licenses';
 import { PAGE_OF_PATH, type RiderPage } from './account/pages';
+import { Places } from './account/Places';
 import { Profile } from './account/Profile';
+import { Referrals } from './account/Referrals';
 import { Settings } from './account/Settings';
 import { type HomeTarget, RiderHome } from './home/RiderHome';
 import { Notifications } from './notifications/Notifications';
@@ -35,6 +39,7 @@ import { Unconfirmed, UnconfirmedStrip, useRiderUnconfirmed } from './pay/Unconf
 import { PlaceSearch } from './order/PlaceSearch';
 import { PlacesProvider, usePlaces } from './places';
 import { RideDetails } from './rides/RideDetails';
+import { Wallet } from './wallet/Wallet';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
 import { ReportRide, SupportList, SupportThread } from './support/Support';
@@ -368,7 +373,13 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           <Account onUnbuilt={setUnbuilt} onPage={setPage} onNotifications={() => setNotifsOpen(true)} onMeasure={onMeasure} />
         </View>
       ) : null}
-      {tab !== 'home' && tab !== 'rides' && tab !== 'account' ? <Unbuilt title={tabs.find((entry) => entry.key === tab)?.label ?? ''} onHome={() => setTab('home')} /> : null}
+      {/* **المحفظة** — القراءةُ كاملةً؛ وأبوابُها تفتح ما بُني وتقول باسمه ما لم يُبنَ */}
+      {tab === 'wallet' ? (
+        <View style={styles.fill}>
+          <Wallet onPath={openPath} onUnbuilt={setUnbuilt} />
+        </View>
+      ) : null}
+      {tab !== 'home' && tab !== 'rides' && tab !== 'account' && tab !== 'wallet' ? <Unbuilt title={tabs.find((entry) => entry.key === tab)?.label ?? ''} onHome={() => setTab('home')} /> : null}
 
       {/* `lab`: زرُّ تبديل صيغ الشريط — في النسخة التجريبيّة وحدَها حتى يختار المالك (أمرُ ٢٤/١٢ البند ٣).
           **في «حسابي» وحدَه**: قِيس على S21 (2072) أنه فوق الرئيسيّة يغطّي صفَّ الخدمات */}
@@ -436,6 +447,14 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             <DeleteAccount onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
           ) : page === 'settings' ? (
             <Settings onBack={() => setPage(null)} />
+          ) : page === 'places' ? (
+            <Places onBack={() => setPage(null)} />
+          ) : page === 'referrals' ? (
+            <Referrals onBack={() => setPage(null)} />
+          ) : page === 'bookings' ? (
+            <Bookings onBack={() => setPage(null)} onOpenRide={setDetailsId} />
+          ) : page === 'feedback' || page === 'feedback-mine' ? (
+            <Feedback key={page} mine={page === 'feedback-mine'} onBack={() => setPage(null)} />
           ) : (
             <Licenses onBack={() => setPage(null)} />
           )}
