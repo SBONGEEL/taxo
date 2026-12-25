@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>الكابتن · النسخة ج — «نبض اليوم»</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Readex Pro',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.board{direction:rtl;background:#F4F1EC;padding:36px 48px 44px;color:#14161A}
+.board h1{margin:0 0 4px;font-size:30px;font-weight:700}
+.board .lead{margin:0 0 22px;font-size:16px;line-height:26px;color:#4A4F58;max-width:1500px}
+.row{display:flex;gap:56px;align-items:flex-start}
+.col{width:390px;flex:none;display:flex;flex-direction:column;gap:12px}
+.cap{min-height:66px}
+.cap b{display:block;font-size:17px;font-weight:700}
+.cap span{display:block;font-size:13.5px;line-height:21px;color:#4A4F58;margin-top:2px}
+.num{font-family:'Unbounded','Readex Pro',sans-serif;font-weight:600;font-variant-numeric:tabular-nums lining-nums}
+.ph{position:relative;width:390px;height:844px;border-radius:38px;overflow:hidden;background:var(--bg);color:var(--tx);box-shadow:0 0 0 1px rgba(20,22,26,.14),0 26px 60px rgba(20,22,26,.2)}
+.lt{--bg:#EEF0F4;--sf:#FFFFFF;--tx:#14161A;--mu:#5B616B;--ln:#DDE1E8;--ac:#F05A28;--hd1:#FF7E42;--hd2:#E94E1B;--hdt:#14161A;--hdm:rgba(20,22,26,.78);--hdb:rgba(20,22,26,.6);--bt:rgba(20,22,26,.13);--chip:#14161A;--chipt:#fff;--bar:#14161A;--bart:#fff;--barm:#A4ABB6;--srch:#FFFFFF;--mp:#E3E7ED;--mps:#FFFFFF;--bl:rgba(255,255,255,.2);--bd:rgba(20,22,26,.1);--sh:0 1px 2px rgba(20,22,26,.05),0 8px 20px rgba(20,22,26,.08);--pat:url(/_blob/641083d474aa082833831df558d760e6);--po:0}
+.dk{--bg:#090A0C;--sf:#181B21;--tx:#F3F4F6;--mu:#A4ABB6;--ln:#2A2E37;--ac:#FF6A33;--hd1:#B34A1B;--hd2:#7C2C0D;--hdt:#FFF4EC;--hdm:rgba(255,244,236,.82);--hdb:rgba(255,244,236,.55);--bt:rgba(0,0,0,.26);--chip:rgba(0,0,0,.42);--chipt:#FFF4EC;--bar:#1E222A;--bart:#fff;--barm:#A4ABB6;--srch:#1E222A;--mp:#14171D;--mps:#232831;--bl:rgba(255,255,255,.09);--bd:rgba(0,0,0,.24);--sh:0 0 0 1px rgba(255,255,255,.05),0 14px 30px rgba(0,0,0,.55);--pat:url(/_blob/19d8794ca73a079d0d06dad2f77ded78);--po:0}
+.lt.p1{--po:.05}.lt.p2{--po:.095}.dk.p1{--po:.05}.dk.p2{--po:.09}
+.ph .bgp{position:absolute;inset:0;background:var(--pat) 0 0/264px 264px;opacity:var(--po);pointer-events:none}
+.hd{position:relative;z-index:1;padding:36px 16px 0;color:var(--hdt);background:linear-gradient(155deg,var(--hd1),var(--hd2));border-radius:0 0 30px 30px;overflow:hidden}
+.hd .art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hd .r1,.hd .r2{position:relative}
+.r1{display:flex;align-items:center;gap:8px;height:38px}
+.wm{font-family:'Unbounded',sans-serif;font-weight:800;letter-spacing:.5px;display:flex;align-items:center;gap:1px;line-height:1}
+.st{height:32px;padding:0 12px;border-radius:16px;border:1.5px solid var(--hdb);display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.st i{width:9px;height:9px;border-radius:50%;border:2px solid currentColor}
+.st.on i{background:#fff;border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
+.sp{flex:1}
+.ib{width:38px;height:38px;border-radius:50%;background:var(--bt);display:grid;place-items:center;position:relative;flex:none}
+.ib.av{background:#14161A;color:#FF6A33;font-weight:700;font-size:17px}
+.ib .dot{position:absolute;top:9px;inset-inline-start:10px;width:8px;height:8px;border-radius:50%;background:#14161A;box-shadow:0 0 0 1.5px var(--hd1)}
+.r2{display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px}
+.lb{font-size:13px;font-weight:500;color:var(--hdm);display:flex;align-items:center;gap:8px;height:20px;white-space:nowrap}
+.am{display:flex;align-items:baseline;gap:6px;margin-top:2px;white-space:nowrap}
+.am .num{font-size:34px;line-height:40px;letter-spacing:-.6px;direction:ltr}
+.am .cur{font-size:15px;font-weight:600}
+.chips{display:inline-flex;gap:5px}
+.ch{height:22px;padding:0 9px;border-radius:11px;background:var(--chip);color:var(--chipt);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+.ch.ol{background:none;color:var(--hdt);box-shadow:inset 0 0 0 1.5px var(--hdb);height:26px;border-radius:13px;font-size:12px}
+.svn{font-size:24px;line-height:30px;font-weight:700}
+.sw{height:30px;padding:0 12px;border-radius:15px;background:var(--bt);display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;white-space:nowrap}
+.hcar{position:absolute;pointer-events:none}
+.bar{position:relative;z-index:3;margin:-28px 16px 0;height:56px;border-radius:28px;background:var(--bar);color:var(--bart);display:flex;align-items:center;gap:10px;padding:0 6px;box-shadow:0 10px 24px rgba(0,0,0,.22)}
+.dk .bar{box-shadow:0 0 0 1px rgba(255,255,255,.07),0 12px 26px rgba(0,0,0,.6)}
+.bar .kn{width:44px;height:44px;border-radius:50%;background:var(--ac);color:#14161A;display:grid;place-items:center;flex:none}
+.bar .tx{flex:1;text-align:center;min-width:0}
+.bar .tx b{display:block;font-size:15px;font-weight:700;line-height:20px}
+.bar .tx span{display:block;font-size:11.5px;color:var(--barm);line-height:16px}
+.bar .ar{width:38px;display:grid;place-items:center;color:var(--barm);flex:none}
+.bar.s{background:var(--srch);color:var(--tx)}
+.bar.s .q{flex:1;display:flex;align-items:center;gap:10px;padding-inline-start:14px;font-size:18px;font-weight:700}
+.bar.s .q svg{color:var(--mu)}
+.bd{position:relative;padding:14px 16px 0;display:flex;flex-direction:column;gap:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.map{position:relative;height:170px;border-radius:22px;overflow:hidden;background:var(--mp);box-shadow:var(--sh)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map img{position:absolute;left:50%;top:44%;width:30px;transform:translate(-50%,-50%)}
+.map .me{position:absolute;left:50%;top:42%;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 4px #fff,0 0 0 12px rgba(240,90,40,.22)}
+.map .mt{position:absolute;inset-inline:8px;bottom:8px;height:30px;border-radius:15px;background:var(--sf);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.map .mt i{width:7px;height:7px;border-radius:50%;background:var(--mu)}
+.tiles{display:flex;flex-direction:column;gap:8px}
+.tile{height:51.3px;display:flex;align-items:center;gap:9px;padding:0 12px;border-radius:18px;background:var(--sf);box-shadow:var(--sh)}
+.tile img{width:30px;height:30px;object-fit:contain;flex:none}
+.tile .gi{width:30px;height:30px;border-radius:10px;background:rgba(240,90,40,.14);color:var(--ac);display:grid;place-items:center;flex:none}
+.tile b{display:block;font-size:13.5px;font-weight:700;line-height:18px}
+.tile span{display:block;font-size:11.5px;color:var(--mu);line-height:16px}
+.card{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:22px;background:var(--sf);box-shadow:var(--sh)}
+.card .ci{color:var(--ac);flex:none}
+.card b{display:block;font-size:15px;font-weight:700;line-height:20px}
+.card span{display:block;font-size:12.5px;color:var(--mu);line-height:19px}
+.card .gr{flex:1;min-width:0}
+.card .cv{color:var(--mu);flex:none}
+.bn{position:relative;height:150px;border-radius:26px;background:linear-gradient(160deg,#1C2028,#0B0C0F);color:#fff;padding:0 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 6px 0 -1px var(--ac),0 12px 0 -6px rgba(240,90,40,.3)}
+.bn b{font-size:19px;font-weight:700}
+.bn .ct{position:absolute;inset-inline-start:22px;bottom:14px;font-size:12px}
+.svcs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+.svc{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:600;position:relative}
+.svc .sq{width:62px;height:62px;border-radius:20px;background:var(--sf);box-shadow:var(--sh);display:grid;place-items:center}
+.svc img{width:42px;height:42px;object-fit:contain}
+.svc .bdg{position:absolute;top:-6px;inset-inline-start:6px;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#14161A;font-size:10.5px;display:grid;place-items:center}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:30px}
+.grid4 i{height:13px;border-radius:4px;background:var(--mu)}
+.grid4 i:first-child{background:var(--ac)}
+.nav{position:absolute;z-index:4;left:14px;right:14px;bottom:14px;height:64px;border-radius:32px;background:var(--sf);box-shadow:var(--sh);display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+.nav .ni{width:62px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--mu)}
+.nav .ni.c{color:var(--tx);font-weight:700;margin-top:-30px}
+.nav .ni.c .hb{width:52px;height:52px;border-radius:50%;background:var(--ac);color:#14161A;display:grid;place-items:center;box-shadow:0 0 0 5px var(--bg)}
+.hd.slim{padding-bottom:16px}
+.hd.slim .r1{height:44px}
+.hd.slim .tt{font-size:19px;font-weight:700}
+.sec{font-size:13px;font-weight:600;color:var(--mu);margin:4px 6px -4px}
+.list{border-radius:22px;background:var(--sf);box-shadow:var(--sh);overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;height:54px;padding:0 14px;font-size:15px;font-weight:500}
+.li + .li{box-shadow:inset 0 1px 0 var(--ln)}
+.li .gr{flex:1}
+.li svg:first-child{color:var(--ac)}
+.li .cv{color:var(--mu)}
+.note{font-size:12.5px;line-height:20px;color:var(--mu);margin:0 6px}
+.prof{display:flex;align-items:center;gap:12px;padding:14px;border-radius:22px;background:var(--sf);box-shadow:var(--sh)}
+.prof .pa{width:52px;height:52px;border-radius:50%;background:#14161A;color:#FF6A33;display:grid;place-items:center;font-size:22px;font-weight:700;flex:none}
+.prof b{display:block;font-size:16px;font-weight:700}
+.prof span{display:block;font-size:12.5px;color:var(--mu)}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:18px 10px 0}
+.empty .pic{width:100%;border-radius:26px;display:block;box-shadow:var(--sh)}
+.empty .rnd{width:132px;height:132px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 4px var(--sf),var(--sh)}
+.empty .gl{width:96px;height:96px;border-radius:50%;background:rgba(240,90,40,.14);color:var(--ac);display:grid;place-items:center}
+.empty h2{margin:6px 0 0;font-size:19px;font-weight:700}
+.empty p{margin:0;font-size:13.5px;line-height:22px;color:var(--mu);max-width:300px}
+.btn{height:50px;padding:0 26px;border-radius:25px;background:var(--ac);color:#14161A;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:8px;margin-top:6px}
+.btn.g{background:var(--sf);color:var(--tx);box-shadow:var(--sh)}
+.sheet .btn{padding:0 10px;font-size:14px;white-space:nowrap}
+.code{height:54px;border-radius:18px;border:1.5px dashed var(--ln);display:flex;align-items:center;justify-content:center;font-size:17px;letter-spacing:2px;width:100%;background:var(--sf)}
+.soon{height:24px;padding:0 10px;border-radius:12px;background:rgba(240,90,40,.16);color:#B8400F;font-size:12px;font-weight:700;display:inline-flex;align-items:center}
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:var(--sf);padding:10px 18px 26px;box-shadow:0 -10px 30px rgba(0,0,0,.14)}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--ln);margin:0 auto 12px}
+.sheet b{display:block;font-size:17px;font-weight:700}
+.sheet span{display:block;font-size:13px;color:var(--mu);margin-top:2px}
+.fullmap{position:absolute;inset:0;background:var(--mp)}
+.fullmap svg{position:absolute;inset:0;width:100%;height:100%}
+.cut{position:absolute;z-index:6;left:0;right:0;border-top:2px dashed #0B57D0}
+.cut em{position:absolute;inset-inline-start:10px;top:4px;font-style:normal;font-size:11.5px;font-weight:700;color:#fff;background:#0B57D0;border-radius:9px;padding:2px 9px}
+.shotimg{width:390px;height:844px;object-fit:cover;object-position:top;display:block}
+.rules{width:390px;flex:none;border-radius:26px;background:#fff;padding:22px 22px 24px;box-shadow:0 1px 2px rgba(20,22,26,.05),0 8px 20px rgba(20,22,26,.08)}
+.rules h2{margin:0 0 10px;font-size:19px}
+.rules li{font-size:14px;line-height:24px;color:#33373E;margin-bottom:6px}
+.rules ul{margin:0;padding-inline-start:18px}
+@keyframes dash{to{stroke-dashoffset:-48}}
+@keyframes slug{from{stroke-dashoffset:60}to{stroke-dashoffset:-420}}
+@keyframes cross{0%{transform:translate(52px,-52px) rotate(-135deg);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translate(-52px,52px) rotate(-135deg);opacity:0}}
+@keyframes halo{from{r:4;opacity:.55}to{r:13;opacity:0}}
+@keyframes bob{50%{transform:translateY(-1.5px)}}
+.mv-dash{animation:dash 1.6s linear infinite}
+.mv-slug{animation:slug 6s linear infinite}
+.mv-cross{animation:cross 9s linear infinite}
+.mv-halo{animation:halo 2.2s ease-out infinite}
+.mv-bob{animation:bob 2.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.mv-dash,.mv-slug,.mv-cross,.mv-halo,.mv-bob{animation:none}}
+</style>
+</helmet>
+<div class="board" style="width:1824px;height:1100px">
+<h1>الكابتن · النسخة ج — «نبض اليوم»</h1>
+<p class="lead">خطُّ دخل اليوم نفسُه هو الرسم: هادئٌ مستوٍ والربحُ صفر، ويعلو قمماً كلّما كبر الرقم، والسيارةُ عند «الآن». الرأسُ يحكي يومَ الكابتن بلا كلمةٍ زائدة. كلُّ ما في الرأس الحاليّ باقٍ: العلامة، حالةُ الاتصال، المظهر، الإشعارات، الحساب، صافي اليوم، عددُ الرحلات والساعات.</p>
+<div class="row">
+<div class="col"><div class="cap"><b>نهاريّ · الربحُ صفر</b><span>غيرُ متّصل، أوّلَ اليوم</span></div><section class="ph lt"><div class="bgp"></div><header class="hd" style="height:184px"><svg class="art" viewBox="0 0 390 184" preserveAspectRatio="none" aria-hidden="true">
+<defs><linearGradient id="gcl0" gradientUnits="userSpaceOnUse" x1="0" y1="98" x2="0" y2="148"><stop offset="0" stop-color="#fff" stop-opacity="0.42"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient></defs>
+<path d="M16 148H150" stroke="#14161A" stroke-opacity=".4" stroke-width="1.6" stroke-dasharray="2 7" stroke-linecap="round" fill="none"></path>
+<path d="M150 148C130 148 128 146 118 146" stroke="#14161A" stroke-opacity=".92" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+<circle cx="118" cy="146" r="4" fill="#fff" opacity=".55" class="mv-halo"></circle>
+<circle cx="118" cy="146" r="4.2" fill="#fff"></circle><circle cx="118" cy="146" r="2" fill="#E94E1B"></circle>
+</svg>
+<img class="hcar" src="/_blob/3caf136c78d82a80b8dd2500b729563b" alt="" style="left:96px;top:125px;width:62px">
+<div class="r1">
+<div class="wm" dir="ltr" aria-label="TAXO" style="font-size:19px">TA<svg viewBox="0 0 20 18" width="20.9" height="19" aria-hidden="true"><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(40 10 9)" fill="#14161A"></rect><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(-40 10 9)" fill="#fff"></rect></svg>O</div>
+<div class="st"><i></i>غير متّصل</div>
+<div class="sp"></div>
+<button class="ib" aria-label="المظهر"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"></path></svg></button>
+<button class="ib" aria-label="الإشعارات"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"></path><path d="M10 21h4"></path></svg><span class="dot"></span></button>
+<button class="ib av" aria-label="حسابي">ز</button>
+</div><div class="r2"><div><div class="lb">صافي اليوم <span class="chips"><span class="ch">لا رحلات بعد</span><span class="ch">0 ساعة</span></span></div><div class="am"><span class="num">0</span><span class="cur">د.أ</span></div></div></div></header>
+<div class="bar"><span class="kn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v8M7 6.8a7 7 0 1 0 10 0"></path></svg></span><div class="tx"><b>اسحب لتبدأ الاستقبال</b><span>أو اضغط ثمّ أكّد</span></div><span class="ar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6l-6 6 6 6M18.5 6l-6 6 6 6"></path></svg></span></div>
+<div class="bd">
+<div class="two"><div class="map"><svg viewBox="0 0 170 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="var(--mps)" stroke-width="6" stroke-linecap="round"><path d="M-10 52H74a10 10 0 0 1 10 10v118"></path><path d="M84 96h96"></path><path d="M40 -10v62"></path><path d="M130 -10v106"></path><path d="M-10 128h60a10 10 0 0 0 10-10V52"></path></g></svg><img src="/_blob/3f6d4e0098b79dc03871e22e5c79e14a" alt=""></div>
+<div class="tiles">
+<div class="tile"><span class="gi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"></path></svg></span><div><b>الاشتراك</b><span>يبقى 30 يوماً</span></div></div>
+<div class="tile"><img src="/_blob/42e0fd90f53917a10c210561abe187d8" alt=""><div><b>المركبة</b><span>مريح · أبيض</span></div></div>
+<div class="tile"><img src="/_blob/76feec0ac9f834c2b6bae409ff96623d" alt=""><div><b>خدماتي</b><span>16 خدمة</span></div></div>
+</div></div>
+<div class="card"><span class="ci"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 17-7-4-7 4z"></path></svg></span><div class="gr"><b>بين المدن</b><span>أعلن رحلتك بين مدينتين — بتصريحٍ بعد فحص مركبتك</span></div><span class="cv"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"></path></svg></span></div>
+<div class="bn"><b>كن كابتن TAXO</b><div class="wm" dir="ltr" aria-label="TAXO" style="font-size:22px">TA<svg viewBox="0 0 20 18" width="24.2" height="22" aria-hidden="true"><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(40 10 9)" fill="#fff"></rect><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(-40 10 9)" fill="#F05A28"></rect></svg>O</div><span class="ct num">4/10</span></div>
+</div><nav class="nav" aria-label="التنقّل"><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7.5 20v-6M12 20V6M16.5 20v-9"></path></svg>الأرباح</a><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"></circle><circle cx="18" cy="6" r="2.2"></circle><path d="M8.2 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h7.8"></path></svg>رحلاتي</a><a class="ni c" href="#"><span class="hb"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-5v6h-4A1.5 1.5 0 0 1 4 19z"></path></svg></span>الرئيسية</a><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8L14.6 9.1 20.4 9.9 16.2 14 17.2 19.8 12 17.1 6.8 19.8 7.8 14 3.6 9.9 9.4 9.1z"></path></svg>المستوى</a><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg>حسابي</a></nav></section></div>
+<div class="col"><div class="cap"><b>نهاريّ · رقمٌ كبير</b><span>متّصل، بعد يومِ عملٍ طويل</span></div><section class="ph lt"><div class="bgp"></div><header class="hd" style="height:184px"><svg class="art" viewBox="0 0 390 184" preserveAspectRatio="none" aria-hidden="true">
+<defs><linearGradient id="gcl1" gradientUnits="userSpaceOnUse" x1="0" y1="98" x2="0" y2="148"><stop offset="0" stop-color="#fff" stop-opacity="0.42"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient></defs>
+<path d="M16 148H150" stroke="#14161A" stroke-opacity=".4" stroke-width="1.6" stroke-dasharray="2 7" stroke-linecap="round" fill="none"></path>
+<path d="M150 148C140 148 136 134 126 132S110 142 102 138S86 114 76 112S62 126 54 122S40 104 30 102V148H150Z" fill="url(#gcl1)"></path><path d="M150 148C140 148 136 134 126 132S110 142 102 138S86 114 76 112S62 126 54 122S40 104 30 102" stroke="#14161A" stroke-opacity=".92" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+<circle cx="30" cy="102" r="4" fill="#fff" opacity=".55" class="mv-halo"></circle>
+<circle cx="30" cy="102" r="4.2" fill="#fff"></circle><circle cx="30" cy="102" r="2" fill="#E94E1B"></circle>
+</svg>
+<img class="hcar mv-bob" src="/_blob/3caf136c78d82a80b8dd2500b729563b" alt="" style="left:6px;top:80px;width:62px">
+<div class="r1">
+<div class="wm" dir="ltr" aria-label="TAXO" style="font-size:19px">TA<svg viewBox="0 0 20 18" width="20.9" height="19" aria-hidden="true"><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(40 10 9)" fill="#14161A"></rect><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(-40 10 9)" fill="#fff"></rect></svg>O</div>
+<div class="st on"><i></i>متّصل</div>
+<div class="sp"></div>
+<button class="ib" aria-label="المظهر"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"></path></svg></button>
+<button class="ib" aria-label="الإشعارات"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"></path><path d="M10 21h4"></path></svg><span class="dot"></span></button>
+<button class="ib av" aria-label="حسابي">ز</button>
+</div><div class="r2"><div><div class="lb">صافي اليوم <span class="chips"><span class="ch">14 رحلة</span><span class="ch">9 ساعات</span></span></div><div class="am"><span class="num">1,248.750</span><span class="cur">د.أ</span></div></div></div></header>
+<div class="bar"><span class="kn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v8M7 6.8a7 7 0 1 0 10 0"></path></svg></span><div class="tx"><b>تستقبل الطلبات</b><span>اسحب للتوقّف</span></div><span class="ar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6l-6 6 6 6M18.5 6l-6 6 6 6"></path></svg></span></div>
+<div class="bd">
+<div class="two"><div class="map"><svg viewBox="0 0 170 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="var(--mps)" stroke-width="6" stroke-linecap="round"><path d="M-10 52H74a10 10 0 0 1 10 10v118"></path><path d="M84 96h96"></path><path d="M40 -10v62"></path><path d="M130 -10v106"></path><path d="M-10 128h60a10 10 0 0 0 10-10V52"></path></g></svg><img src="/_blob/3f6d4e0098b79dc03871e22e5c79e14a" alt=""></div>
+<div class="tiles">
+<div class="tile"><span class="gi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"></path></svg></span><div><b>الاشتراك</b><span>يبقى 30 يوماً</span></div></div>
+<div class="tile"><img src="/_blob/42e0fd90f53917a10c210561abe187d8" alt=""><div><b>المركبة</b><span>مريح · أبيض</span></div></div>
+<div class="tile"><img src="/_blob/76feec0ac9f834c2b6bae409ff96623d" alt=""><div><b>خدماتي</b><span>16 خدمة</span></div></div>
+</div></div>
+<div class="card"><span class="ci"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 17-7-4-7 4z"></path></svg></span><div class="gr"><b>بين المدن</b><span>أعلن رحلتك بين مدينتين — بتصريحٍ بعد فحص مركبتك</span></div><span class="cv"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"></path></svg></span></div>
+<div class="bn"><b>كن كابتن TAXO</b><div class="wm" dir="ltr" aria-label="TAXO" style="font-size:22px">TA<svg viewBox="0 0 20 18" width="24.2" height="22" aria-hidden="true"><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(40 10 9)" fill="#fff"></rect><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(-40 10 9)" fill="#F05A28"></rect></svg>O</div><span class="ct num">4/10</span></div>
+</div><nav class="nav" aria-label="التنقّل"><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7.5 20v-6M12 20V6M16.5 20v-9"></path></svg>الأرباح</a><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"></circle><circle cx="18" cy="6" r="2.2"></circle><path d="M8.2 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h7.8"></path></svg>رحلاتي</a><a class="ni c" href="#"><span class="hb"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-5v6h-4A1.5 1.5 0 0 1 4 19z"></path></svg></span>الرئيسية</a><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8L14.6 9.1 20.4 9.9 16.2 14 17.2 19.8 12 17.1 6.8 19.8 7.8 14 3.6 9.9 9.4 9.1z"></path></svg>المستوى</a><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg>حسابي</a></nav></section></div>
+<div class="col"><div class="cap"><b>ليليّ · الربحُ صفر</b><span>غيرُ متّصل</span></div><section class="ph dk"><div class="bgp"></div><header class="hd" style="height:184px"><svg class="art" viewBox="0 0 390 184" preserveAspectRatio="none" aria-hidden="true">
+<defs><linearGradient id="gcd0" gradientUnits="userSpaceOnUse" x1="0" y1="98" x2="0" y2="148"><stop offset="0" stop-color="#fff" stop-opacity="0.2"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient></defs>
+<path d="M16 148H150" stroke="#FFF4EC" stroke-opacity=".4" stroke-width="1.6" stroke-dasharray="2 7" stroke-linecap="round" fill="none"></path>
+<path d="M150 148C130 148 128 146 118 146" stroke="#FFF4EC" stroke-opacity=".92" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+<circle cx="118" cy="146" r="4" fill="#fff" opacity=".55" class="mv-halo"></circle>
+<circle cx="118" cy="146" r="4.2" fill="#fff"></circle><circle cx="118" cy="146" r="2" fill="#7C2C0D"></circle>
+</svg>
+<img class="hcar" src="/_blob/3caf136c78d82a80b8dd2500b729563b" alt="" style="left:96px;top:125px;width:62px">
+<div class="r1">
+<div class="wm" dir="ltr" aria-label="TAXO" style="font-size:19px">TA<svg viewBox="0 0 20 18" width="20.9" height="19" aria-hidden="true"><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(40 10 9)" fill="#14161A"></rect><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(-40 10 9)" fill="#fff"></rect></svg>O</div>
+<div class="st"><i></i>غير متّصل</div>
+<div class="sp"></div>
+<button class="ib" aria-label="المظهر"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"></path></svg></button>
+<button class="ib" aria-label="الإشعارات"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"></path><path d="M10 21h4"></path></svg><span class="dot"></span></button>
+<button class="ib av" aria-label="حسابي">ز</button>
+</div><div class="r2"><div><div class="lb">صافي اليوم <span class="chips"><span class="ch">لا رحلات بعد</span><span class="ch">0 ساعة</span></span></div><div class="am"><span class="num">0</span><span class="cur">د.أ</span></div></div></div></header>
+<div class="bar"><span class="kn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v8M7 6.8a7 7 0 1 0 10 0"></path></svg></span><div class="tx"><b>اسحب لتبدأ الاستقبال</b><span>أو اضغط ثمّ أكّد</span></div><span class="ar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6l-6 6 6 6M18.5 6l-6 6 6 6"></path></svg></span></div>
+<div class="bd">
+<div class="two"><div class="map"><svg viewBox="0 0 170 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="var(--mps)" stroke-width="6" stroke-linecap="round"><path d="M-10 52H74a10 10 0 0 1 10 10v118"></path><path d="M84 96h96"></path><path d="M40 -10v62"></path><path d="M130 -10v106"></path><path d="M-10 128h60a10 10 0 0 0 10-10V52"></path></g></svg><img src="/_blob/3f6d4e0098b79dc03871e22e5c79e14a" alt=""></div>
+<div class="tiles">
+<div class="tile"><span class="gi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"></path></svg></span><div><b>الاشتراك</b><span>يبقى 30 يوماً</span></div></div>
+<div class="tile"><img src="/_blob/42e0fd90f53917a10c210561abe187d8" alt=""><div><b>المركبة</b><span>مريح · أبيض</span></div></div>
+<div class="tile"><img src="/_blob/76feec0ac9f834c2b6bae409ff96623d" alt=""><div><b>خدماتي</b><span>16 خدمة</span></div></div>
+</div></div>
+<div class="card"><span class="ci"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 17-7-4-7 4z"></path></svg></span><div class="gr"><b>بين المدن</b><span>أعلن رحلتك بين مدينتين — بتصريحٍ بعد فحص مركبتك</span></div><span class="cv"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"></path></svg></span></div>
+<div class="bn"><b>كن كابتن TAXO</b><div class="wm" dir="ltr" aria-label="TAXO" style="font-size:22px">TA<svg viewBox="0 0 20 18" width="24.2" height="22" aria-hidden="true"><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(40 10 9)" fill="#fff"></rect><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(-40 10 9)" fill="#F05A28"></rect></svg>O</div><span class="ct num">4/10</span></div>
+</div><nav class="nav" aria-label="التنقّل"><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7.5 20v-6M12 20V6M16.5 20v-9"></path></svg>الأرباح</a><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"></circle><circle cx="18" cy="6" r="2.2"></circle><path d="M8.2 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h7.8"></path></svg>رحلاتي</a><a class="ni c" href="#"><span class="hb"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-5v6h-4A1.5 1.5 0 0 1 4 19z"></path></svg></span>الرئيسية</a><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8L14.6 9.1 20.4 9.9 16.2 14 17.2 19.8 12 17.1 6.8 19.8 7.8 14 3.6 9.9 9.4 9.1z"></path></svg>المستوى</a><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg>حسابي</a></nav></section></div>
+<div class="col"><div class="cap"><b>ليليّ · رقمٌ كبير</b><span>متّصل</span></div><section class="ph dk"><div class="bgp"></div><header class="hd" style="height:184px"><svg class="art" viewBox="0 0 390 184" preserveAspectRatio="none" aria-hidden="true">
+<defs><linearGradient id="gcd1" gradientUnits="userSpaceOnUse" x1="0" y1="98" x2="0" y2="148"><stop offset="0" stop-color="#fff" stop-opacity="0.2"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient></defs>
+<path d="M16 148H150" stroke="#FFF4EC" stroke-opacity=".4" stroke-width="1.6" stroke-dasharray="2 7" stroke-linecap="round" fill="none"></path>
+<path d="M150 148C140 148 136 134 126 132S110 142 102 138S86 114 76 112S62 126 54 122S40 104 30 102V148H150Z" fill="url(#gcd1)"></path><path d="M150 148C140 148 136 134 126 132S110 142 102 138S86 114 76 112S62 126 54 122S40 104 30 102" stroke="#FFF4EC" stroke-opacity=".92" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+<circle cx="30" cy="102" r="4" fill="#fff" opacity=".55" class="mv-halo"></circle>
+<circle cx="30" cy="102" r="4.2" fill="#fff"></circle><circle cx="30" cy="102" r="2" fill="#7C2C0D"></circle>
+</svg>
+<img class="hcar mv-bob" src="/_blob/3caf136c78d82a80b8dd2500b729563b" alt="" style="left:6px;top:80px;width:62px">
+<div class="r1">
+<div class="wm" dir="ltr" aria-label="TAXO" style="font-size:19px">TA<svg viewBox="0 0 20 18" width="20.9" height="19" aria-hidden="true"><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(40 10 9)" fill="#14161A"></rect><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(-40 10 9)" fill="#fff"></rect></svg>O</div>
+<div class="st on"><i></i>متّصل</div>
+<div class="sp"></div>
+<button class="ib" aria-label="المظهر"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"></path></svg></button>
+<button class="ib" aria-label="الإشعارات"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"></path><path d="M10 21h4"></path></svg><span class="dot"></span></button>
+<button class="ib av" aria-label="حسابي">ز</button>
+</div><div class="r2"><div><div class="lb">صافي اليوم <span class="chips"><span class="ch">14 رحلة</span><span class="ch">9 ساعات</span></span></div><div class="am"><span class="num">1,248.750</span><span class="cur">د.أ</span></div></div></div></header>
+<div class="bar"><span class="kn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v8M7 6.8a7 7 0 1 0 10 0"></path></svg></span><div class="tx"><b>تستقبل الطلبات</b><span>اسحب للتوقّف</span></div><span class="ar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6l-6 6 6 6M18.5 6l-6 6 6 6"></path></svg></span></div>
+<div class="bd">
+<div class="two"><div class="map"><svg viewBox="0 0 170 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="var(--mps)" stroke-width="6" stroke-linecap="round"><path d="M-10 52H74a10 10 0 0 1 10 10v118"></path><path d="M84 96h96"></path><path d="M40 -10v62"></path><path d="M130 -10v106"></path><path d="M-10 128h60a10 10 0 0 0 10-10V52"></path></g></svg><img src="/_blob/3f6d4e0098b79dc03871e22e5c79e14a" alt=""></div>
+<div class="tiles">
+<div class="tile"><span class="gi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"></path></svg></span><div><b>الاشتراك</b><span>يبقى 30 يوماً</span></div></div>
+<div class="tile"><img src="/_blob/42e0fd90f53917a10c210561abe187d8" alt=""><div><b>المركبة</b><span>مريح · أبيض</span></div></div>
+<div class="tile"><img src="/_blob/76feec0ac9f834c2b6bae409ff96623d" alt=""><div><b>خدماتي</b><span>16 خدمة</span></div></div>
+</div></div>
+<div class="card"><span class="ci"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 17-7-4-7 4z"></path></svg></span><div class="gr"><b>بين المدن</b><span>أعلن رحلتك بين مدينتين — بتصريحٍ بعد فحص مركبتك</span></div><span class="cv"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"></path></svg></span></div>
+<div class="bn"><b>كن كابتن TAXO</b><div class="wm" dir="ltr" aria-label="TAXO" style="font-size:22px">TA<svg viewBox="0 0 20 18" width="24.2" height="22" aria-hidden="true"><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(40 10 9)" fill="#fff"></rect><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(-40 10 9)" fill="#F05A28"></rect></svg>O</div><span class="ct num">4/10</span></div>
+</div><nav class="nav" aria-label="التنقّل"><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7.5 20v-6M12 20V6M16.5 20v-9"></path></svg>الأرباح</a><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"></circle><circle cx="18" cy="6" r="2.2"></circle><path d="M8.2 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h7.8"></path></svg>رحلاتي</a><a class="ni c" href="#"><span class="hb"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-5v6h-4A1.5 1.5 0 0 1 4 19z"></path></svg></span>الرئيسية</a><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.8L14.6 9.1 20.4 9.9 16.2 14 17.2 19.8 12 17.1 6.8 19.8 7.8 14 3.6 9.9 9.4 9.1z"></path></svg>المستوى</a><a class="ni" href="#"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"></path></svg>حسابي</a></nav></section></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1824,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
