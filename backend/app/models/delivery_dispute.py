@@ -37,7 +37,10 @@ class DeliveryOrderDispute(UUIDMixin, TimestampMixin, Base):
         CheckConstraint(sql_in("kind", DISPUTE_KINDS), name="delivery_dispute_kind_valid"),
         CheckConstraint("(decided_at IS NULL) = (decided_option IS NULL)", name="delivery_dispute_decision_is_a_pair"),
         CheckConstraint("decided_at IS NULL OR decision_note IS NOT NULL", name="delivery_dispute_decision_has_a_note"),
-        CheckConstraint("kind <> 'undeliverable' OR photo_path IS NOT NULL", name="delivery_dispute_undeliverable_has_a_photo"),
+        # **الصورةُ إلزاميّةٌ على الكابتن** — وما فتحه مشرفٌ لطلبٍ في الطريق يحمل اسمَه بدلها (`0307`)
+        CheckConstraint(
+            "kind <> 'undeliverable' OR photo_path IS NOT NULL OR opened_by IS NOT NULL", name="delivery_dispute_undeliverable_has_a_photo"
+        ),
         CheckConstraint(
             "paid_amount >= 0 AND store_charge_amount >= 0 AND refund_amount >= 0 AND store_amount >= 0 AND captain_amount >= 0",
             name="delivery_dispute_money_not_negative",
@@ -65,6 +68,8 @@ class DeliveryOrderDispute(UUIDMixin, TimestampMixin, Base):
     #: صورةُ الكابتن عند الباب — **في كنس اليتامى** (`stored_files`)
     photo_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
     opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    #: المشرفُ الذي فتحها بنفسه — وفارغٌ لما فتحه بلاغُ الكابتن أو إلغاءُ المتجر
+    opened_by: Mapped[uuid.UUID | None] = _user(ondelete="RESTRICT")
     #: **مهلةُ القرار مجمَّدةٌ على الصفّ** — وما فاتها يظهر متأخّراً في اللوحة
     decide_by: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 

@@ -47,9 +47,9 @@ TRANSITIONS: dict[tuple[str, str], frozenset[str]] = {
     ("ready", "picked_up"): frozenset({"driver"}),
     # برمزٍ يقوله الزبونُ للكابتن، أو بتأكيد الزبون من تطبيقه
     ("picked_up", "delivered"): frozenset({"driver", "customer"}),
-    ("picked_up", "cancelled"): frozenset({"admin"}),
-    # **تعذّر التسليم**: بلاغُ الكابتن بصورته، ثمّ قرارُ المشرف — نهايةٌ أو محاولةٌ ثانية (`delivery_disputes`)
-    ("picked_up", "pending_review"): frozenset({"driver"}),
+    # **تعذّر التسليم**: بلاغُ الكابتن بصورته — أو مشرفٌ يوقف طلباً في الطريق (`delivery_admin`) — ثمّ قرارٌ من القائمة: نهايةٌ أو محاولةٌ
+    # ثانية (`delivery_disputes`). **ولا إلغاءَ مباشرَ بعد الاستلام**: في الطلب مالٌ دفعه الكابتنُ أو الزبون، والقائمةُ وحدَها توزّعه
+    ("picked_up", "pending_review"): frozenset({"driver", "admin"}),
     ("pending_review", "picked_up"): frozenset({"admin"}),
     ("pending_review", "cancelled"): frozenset({"admin"}),
 }

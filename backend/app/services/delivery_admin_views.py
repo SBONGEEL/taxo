@@ -12,21 +12,35 @@ from app.core.currency import currency_for_country
 from app.models.delivery_dispute import DeliveryCashBlock, DeliveryOrderDispute
 from app.models.delivery_order import DeliveryOrder
 from app.models.delivery_payout import MerchantSettlement
+from app.models.delivery_setting import DeliverySetting
 from app.models.driver import Driver
 from app.models.enums import CountryCode
-from app.models.merchant import Merchant
+from app.models.merchant import Branch, Merchant
 from app.models.user import User
 from app.schemas.delivery_admin import (
+    AdminOrderDetailOut,
+    AdminOrderOut,
+    CaptainRulesOut,
+    CountrySettingsOut,
     DebtPaidOut,
     DisputeOptionOut,
     DisputeOut,
+    OrderStepOut,
     PersonOut,
     SettlementDetailOut,
     SettlementEntryOut,
     SettlementOut,
     StoreDuesOut,
 )
-from app.services import delivery_orders, delivery_settings, dispute_options, merchant_settlements
+from app.services import (
+    delivery_admin,
+    delivery_order_views,
+    delivery_orders,
+    delivery_settings,
+    delivery_settings_admin,
+    dispute_options,
+    merchant_settlements,
+)
 from app.services.delivery_debts import Paid
 from app.services.delivery_settings import DeliveryRules
 from app.services.pricing import as_money
@@ -57,7 +71,8 @@ def _options(row: DeliveryOrderDispute, order: DeliveryOrder, rules: DeliveryRul
 
 def _reason_text(row: DeliveryOrderDispute) -> str:
     known = dispute_options.REASONS if row.kind == "undeliverable" else delivery_orders.REASONS
-    return known.get(row.reason, row.reason)
+    # وما فتحه مشرفٌ أو ألغاه يحمل سبباً من قائمته هو
+    return (known | delivery_admin.CANCEL_REASONS).get(row.reason, row.reason)
 
 
 async def disputes(session: AsyncSession, rows: Sequence[tuple[DeliveryOrderDispute, DeliveryOrder]]) -> list[DisputeOut]:
@@ -172,3 +187,122 @@ def debt_paid(result: Paid, country: CountryCode) -> DebtPaidOut:
 async def dispute(session: AsyncSession, row: DeliveryOrderDispute) -> DisputeOut:
     return (await disputes(session, [(row, await session.get_one(DeliveryOrder, row.order_id))]))[0]
 
+
+# ------------------------------------------------------------------ الطلبات
+
+
+async def orders(session: AsyncSession, rows: Sequence[DeliveryOrder]) -> list[AdminOrderOut]:
+    if not rows:
+        return []
+    shared = await delivery_order_views.shared_parts(session, rows)
+    ids = [order.id for order in rows]
+    people = {
+        user_id: PersonOut(id=user_id, name=name, phone=phone)
+        for user_id, name, phone in await session.execute(
+            select(User.id, User.name, User.phone).where(User.id.in_({order.customer_user_id for order in rows}))
+        )
+    }
+    couriers = {
+        driver_id: PersonOut(id=driver_id, name=name, phone=phone)
+        for driver_id, name, phone in await session.execute(
+            select(Driver.id, User.name, User.phone)
+            .join(User, User.id == Driver.user_id)
+            .where(Driver.id.in_({order.driver_id for order in rows if order.driver_id is not None}))
+        )
+    }
+    places = {
+        row.id: row
+        for row in await session.execute(
+            select(Branch.id, Branch.name.label("branch"), Branch.phone, Merchant.name, Merchant.public_phone)
+            .join(Merchant, Merchant.id == Branch.merchant_id)
+            .where(Branch.id.in_({order.branch_id for order in rows}))
+        )
+    }
+    waiting = dict(
+        (
+            await session.execute(
+                select(DeliveryOrderDispute.order_id, DeliveryOrderDispute.id).where(
+                    DeliveryOrderDispute.order_id.in_(ids), DeliveryOrderDispute.decided_at.is_(None)
+                )
+            )
+        )
+        .tuples()
+        .all()
+    )
+    rules = {country: await delivery_settings.rules_for(session, country) for country in {order.country_code for order in rows}}
+    now = datetime.now(UTC)
+    return [
+        AdminOrderOut(
+            **shared[order.id],
+            country_code=order.country_code,
+            merchant_id=order.merchant_id,
+            merchant_name=places[order.branch_id].name,
+            merchant_phone=places[order.branch_id].phone or places[order.branch_id].public_phone,
+            branch_name=places[order.branch_id].branch,
+            customer=people[order.customer_user_id],
+            courier=couriers.get(order.driver_id),
+            address_text=order.customer_address_text,
+            delivery_fee=order.delivery_fee,
+            service_fee=order.service_fee,
+            total=order.total,
+            commission_amount=order.commission_amount,
+            merchant_net=order.merchant_net,
+            is_stuck=delivery_admin.is_waiting_too_long(order, rules[order.country_code], now),
+            dispute_id=waiting.get(order.id),
+        )
+        for order in rows
+    ]
+
+
+async def order_detail(session: AsyncSession, order: DeliveryOrder) -> AdminOrderDetailOut:
+    base = (await orders(session, [order]))[0]
+    return AdminOrderDetailOut(
+        **dict(base),
+        steps=[
+            OrderStepOut(
+                at=event.at, status=event.to_status, step=event.meta.get("step"), actor_type=event.actor_type, note=event.meta.get("note")
+            )
+            for event in await delivery_orders.events_of(session, order.id)
+        ],
+    )
+
+
+# ------------------------------------------------------------------ الكابتنُ والدولة
+
+
+async def captain_rules(session: AsyncSession, driver: Driver, user: User) -> CaptainRulesOut:
+    rules = await delivery_settings.rules_for(session, user.country_code)
+    carried, out = await delivery_admin.held_by(session, driver.id)
+    return CaptainRulesOut(
+        driver_id=driver.id,
+        name=user.name,
+        currency=currency_for_country(user.country_code),
+        in_delivery_mode=driver.delivery_mode,
+        delivery_exception_enabled=driver.delivery_exception_enabled,
+        max_concurrent_orders=driver.max_concurrent_orders,
+        country_cash_cap=rules.driver_cash_exposure_cap_default,
+        cash_exposure_cap_override=driver.cash_exposure_cap_override,
+        cash_on_hand_limit=driver.cash_on_hand_limit,
+        orders_carried=carried,
+        cash_out=as_money(out),
+    )
+
+
+async def country_settings(session: AsyncSession, country: CountryCode) -> CountrySettingsOut:
+    """**دولةٌ بلا صفٍّ تُعرض بافتراضاتها** — مطفأةً وبأصفارها، ولا يُكتب لها صفٌّ بالقراءة."""
+    row = await session.scalar(
+        select(DeliverySetting).where(DeliverySetting.country_code == country).execution_options(populate_existing=True)
+    )
+    source = delivery_settings.DEFAULTS if row is None else row
+    own = {"country_code", "currency", "gaps"}
+    return CountrySettingsOut(
+        country_code=country,
+        currency=currency_for_country(country),
+        gaps=delivery_settings_admin.gaps(source),
+        # المؤجَّلُ وحدَه لا يحمله الافتراض — فغيابُه «لا شيءَ مؤجَّل»
+        **{
+            name: getattr(source, name, None) if name.startswith("next_") else getattr(source, name)
+            for name in CountrySettingsOut.model_fields
+            if name not in own
+        },
+    )

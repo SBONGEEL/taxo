@@ -91,7 +91,7 @@ async def _at_door(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> se
     return set(await session.scalars(marked))
 
 
-async def _shared(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> dict[uuid.UUID, dict[str, Any]]:
+async def shared_parts(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> dict[uuid.UUID, dict[str, Any]]:
     ids = [order.id for order in orders]
     items = await delivery_orders.items_of(session, ids)
     timeline: dict[uuid.UUID, list[TimelineOut]] = {}
@@ -121,7 +121,7 @@ async def _shared(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> dic
 
 
 async def for_customer(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> list[CustomerOrderOut]:
-    shared = await _shared(session, orders)
+    shared = await shared_parts(session, orders)
     rows = await session.execute(
         select(Branch.id, Branch.phone, Merchant.name, Merchant.public_phone)
         .join(Merchant, Merchant.id == Branch.merchant_id)
@@ -160,7 +160,7 @@ async def for_customer(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
 
 
 async def for_merchant(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> list[MerchantOrderOut]:
-    shared = await _shared(session, orders)
+    shared = await shared_parts(session, orders)
     rows = await session.execute(select(User.id, User.name, User.phone).where(User.id.in_([order.customer_user_id for order in orders])))
     people = {row.id: row for row in rows}
     return [

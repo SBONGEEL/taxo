@@ -8,13 +8,13 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 from app.models.enums import CountryCode, Currency
-from app.schemas.delivery_order import OrderStatus
-from app.schemas.merchant import LongText, Reason, ShortName
+from app.schemas.delivery_order import OrderStatus, _OrderOut
+from app.schemas.merchant import LongText, Money, Reason, ShortName, _Changes
 
 DisputeState = Literal["open", "overdue", "decided"]
 SettlementStatus = Literal["pending", "paid", "settled", "disputed"]
@@ -195,3 +195,183 @@ class SettlementDisputeIn(BaseModel):
 class SettlementResolveIn(BaseModel):
     was_paid: bool
     note: Reason
+
+
+# ------------------------------------------------------------------ الطلبات
+
+
+class AttentionOut(BaseModel):
+    """ما ينتظر يداً الآن."""
+
+    stores_waiting: int
+    orders_live: int
+    #: جاهزةٌ بلا كابتنٍ فوق مهلتها
+    orders_without_captain: int
+    disputes_open: int
+    disputes_overdue: int
+    settlements_to_pay: int
+
+
+class AdminOrderOut(_OrderOut):
+    country_code: CountryCode
+    merchant_id: uuid.UUID
+    merchant_name: str
+    merchant_phone: str | None
+    branch_name: str
+    customer: PersonOut
+    #: من حمله — **ولو انتهى الطلب**، فالمشرفُ يراجع ما مضى
+    courier: PersonOut | None
+    address_text: str
+    delivery_fee: Decimal
+    service_fee: Decimal
+    total: Decimal
+    commission_amount: Decimal
+    merchant_net: Decimal
+    #: جاهزٌ بلا كابتنٍ فوق مهلته
+    is_stuck: bool
+    #: مراجعةٌ تنتظر قرارَه
+    dispute_id: uuid.UUID | None
+
+
+class OrderStepOut(BaseModel):
+    at: datetime
+    status: str
+    #: ما حدث بلا انتقال: `assigned` · `released` · `unassigned` · `arrived_store` · `arrived_customer`
+    step: str | None
+    actor_type: str
+    note: str | None
+
+
+class AdminOrderDetailOut(AdminOrderOut):
+    steps: list[OrderStepOut]
+
+
+class OrderCancelIn(BaseModel):
+    reason: Literal["customer_asked", "store_silent", "no_captain", "suspicious", "admin_other"]
+    #: **يقرؤه الزبونُ والمتجر**
+    note: Reason
+
+
+class ReasonNoteIn(BaseModel):
+    note: Reason
+
+
+# ------------------------------------------------------------------ ضوابطُ الكابتن
+
+
+class CaptainRulesOut(BaseModel):
+    driver_id: uuid.UUID
+    name: str
+    currency: Currency
+    in_delivery_mode: bool
+    delivery_exception_enabled: bool
+    max_concurrent_orders: int
+    #: سقفُ الدولة، وما خُفّض له، وما أعلنه بنفسه — **والأدنى يحكم**
+    country_cash_cap: Decimal
+    cash_exposure_cap_override: Decimal | None
+    cash_on_hand_limit: Decimal | None
+    #: ما بيده الآن
+    orders_carried: int
+    cash_out: Decimal
+
+
+class CaptainRulesPatch(_Changes):
+    CLEARABLE: ClassVar[frozenset[str]] = frozenset({"cash_exposure_cap_override"})
+
+    delivery_exception_enabled: bool | None = None
+    max_concurrent_orders: int | None = Field(default=None, ge=1, le=10)
+    cash_exposure_cap_override: Money | None = None
+
+
+# ------------------------------------------------------------------ إعداداتُ الدولة
+
+BillingKnob = Literal["commission", "service_fee", "billing_mode"]
+Percent = Annotated[Decimal, Field(ge=0, le=100, max_digits=5, decimal_places=2)]
+Km = Annotated[Decimal, Field(gt=0, le=100, max_digits=5, decimal_places=2)]
+
+
+class CountrySettingsPatch(_Changes):
+    """ما يسري فوراً — **والعمولةُ ورسمُ الخدمة ونموذجُ الدخل من أبوابها**."""
+
+    delivery_enabled: bool | None = None
+    merchant_signup_enabled: bool | None = None
+    pharmacy_enabled: bool | None = None
+    driver_settle_before_work_enabled: bool | None = None
+    delivery_exception_default: bool | None = None
+    delivery_base_fee: Money | None = None
+    delivery_per_km: Money | None = None
+    delivery_min_fee: Money | None = None
+    delivery_max_fee: Money | None = None
+    delivery_max_distance_km: Km | None = None
+    delivery_dispatch_radius_km: Km | None = None
+    driver_cash_exposure_cap_default: Money | None = None
+    billing_change_notice_days: int | None = Field(default=None, ge=0, le=365)
+    merchant_accept_timeout_sec: int | None = Field(default=None, ge=30, le=3600)
+    ready_unassigned_alert_min: int | None = Field(default=None, ge=1, le=240)
+    merchant_subscription_grace_days: int | None = Field(default=None, ge=0, le=365)
+    customer_cash_block_after_undeliverable: int | None = Field(default=None, ge=0, le=100)
+    dispute_decision_hours: int | None = Field(default=None, ge=1, le=720)
+    max_open_orders: int | None = Field(default=None, ge=1, le=20)
+    eta_speed_kmh: int | None = Field(default=None, ge=5, le=120)
+    eta_window_min: int | None = Field(default=None, ge=5, le=60)
+
+
+class _Terms(BaseModel):
+    #: فارغٌ = يسري الآن
+    starts_at: AwareDatetime | None = None
+
+
+class CommissionIn(_Terms):
+    percent: Percent
+
+
+class ServiceFeeIn(_Terms):
+    fixed: Money
+    percent: Percent
+    #: صفرٌ = بلا حدٍّ أعلى
+    max: Money
+
+
+class BillingModeIn(_Terms):
+    billing_mode: Literal["commission_only", "subscription_only", "both", "free"]
+
+
+class CountrySettingsOut(BaseModel):
+    country_code: CountryCode
+    currency: Currency
+    delivery_enabled: bool
+    merchant_signup_enabled: bool
+    pharmacy_enabled: bool
+    driver_settle_before_work_enabled: bool
+    delivery_exception_default: bool
+    delivery_base_fee: Decimal
+    delivery_per_km: Decimal
+    delivery_min_fee: Decimal
+    delivery_max_fee: Decimal
+    delivery_max_distance_km: Decimal
+    delivery_dispatch_radius_km: Decimal
+    driver_cash_exposure_cap_default: Decimal
+    billing_change_notice_days: int
+    merchant_accept_timeout_sec: int
+    ready_unassigned_alert_min: int
+    merchant_subscription_grace_days: int
+    customer_cash_block_after_undeliverable: int
+    dispute_decision_hours: int
+    max_open_orders: int
+    eta_speed_kmh: int
+    eta_window_min: int
+    billing_mode: str
+    merchant_commission_percent: Decimal
+    service_fee_fixed: Decimal
+    service_fee_percent: Decimal
+    service_fee_max: Decimal
+    next_billing_mode: str | None
+    next_billing_mode_effective_from: datetime | None
+    next_commission_percent: Decimal | None
+    next_commission_effective_from: datetime | None
+    next_service_fee_fixed: Decimal | None
+    next_service_fee_percent: Decimal | None
+    next_service_fee_max: Decimal | None
+    next_service_fee_effective_from: datetime | None
+    #: **ما ينقص ليعمل كما يُنتظر** — كلامٌ يُعرض، لا منع
+    gaps: list[str]

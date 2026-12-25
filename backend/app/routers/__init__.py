@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.routers import (
     admin_delivery,
+    admin_delivery_ops,
     admin_merchants,
     delivery_captain,
     delivery_orders,
@@ -370,6 +371,7 @@ api_router.include_router(delivery_captain.router)
 api_router.include_router(merchant_dues.router)
 api_router.include_router(admin_merchants.router)
 api_router.include_router(admin_delivery.router)
+api_router.include_router(admin_delivery_ops.router)
 api_router.include_router(public_stores.router)
 # مقابس التتبع تحت نفس بادئة الإصدار: /api/v1/ws/...
 api_router.include_router(ws_router)

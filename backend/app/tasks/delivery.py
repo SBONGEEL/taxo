@@ -4,6 +4,7 @@
 * **وطلبٌ بلا كابتنٍ يُعرض على التالي** — كلَّ خمس ثوانٍ، ومهلةُ العرض سبع. وكلُّ طلبٍ في جلسته: تعثّرُ واحدٍ لا يوقف ما بعده.
 * **ومستحقّاتُ المتاجر تُغلق فترتُها كلَّ ساعة** (§D18.2) — ومن أُغلقت لا تُكتب ثانية.
 * **وقاعدةُ اليوم التالي** (§D18.1) كلَّ عشر دقائق — ولا تجد أحداً ما دام المالكُ لم يشعلها.
+* **وضابطٌ ماليٌّ مؤجَّلٌ يسري في موعده** (§D1.9) — وكلُّ سريانٍ قيدٌ في السجلّ.
 """
 
 from __future__ import annotations
@@ -13,7 +14,8 @@ from typing import Any
 
 from app.core.db import SessionLocal
 from app.core.redis_client import get_redis_client
-from app.services import delivery_debts, delivery_dispatch, delivery_orders, merchant_settlements
+from app.models.enums import AuditAction
+from app.services import audit, delivery_debts, delivery_dispatch, delivery_orders, delivery_settings_admin, merchant_settlements
 from app.tasks.celery_app import celery_app, run_async
 
 logger = logging.getLogger(__name__)
@@ -61,6 +63,28 @@ async def block_late_captains() -> int:
             blocked += await delivery_debts.block_if_late(session, driver_id)
             await session.commit()
     return blocked
+
+
+async def start_scheduled_terms() -> int:
+    async with SessionLocal() as session:
+        applied = await delivery_settings_admin.apply_due(session)
+        for row, changes in applied:
+            await audit.record(
+                session,
+                actor=None,
+                action=AuditAction.UPDATE,
+                entity_type="delivery_setting",
+                entity_id=row.id,
+                details={"country_code": row.country_code.value, "action": "scheduled"},
+                changes=changes,
+            )
+        await session.commit()
+    return len(applied)
+
+
+@celery_app.task(name="app.tasks.delivery.apply_scheduled_terms", ignore_result=True)
+def apply_scheduled_terms() -> dict[str, Any]:
+    return {"applied": run_async(start_scheduled_terms())}
 
 
 @celery_app.task(name="app.tasks.delivery.close_settlement_periods", ignore_result=True)

@@ -511,6 +511,11 @@ celery_app.conf.update(
             "task": "app.tasks.delivery.close_settlement_periods",
             "schedule": crontab(minute=40),
         },
+        # **عمولةٌ أو رسمُ خدمةٍ مؤجَّلٌ حلّ موعدُه** (§D1.9) — صفٌّ واحدٌ لكلِّ دولة
+        "apply-scheduled-delivery-terms": {
+            "task": "app.tasks.delivery.apply_scheduled_terms",
+            "schedule": 300.0,
+        },
         # **قاعدةُ اليوم التالي** (§D18.1) — مطفأةٌ في كلِّ دولةٍ حتى يشعلها المالك
         "block-unsettled-captains": {
             "task": "app.tasks.delivery.block_unsettled_captains",

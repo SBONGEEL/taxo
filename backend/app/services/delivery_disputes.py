@@ -67,7 +67,14 @@ def _now() -> datetime:
 
 
 def open_case(
-    order: DeliveryOrder, rules: DeliveryRules, *, kind: str, reason: str, note: str | None, photo_path: str | None = None
+    order: DeliveryOrder,
+    rules: DeliveryRules,
+    *,
+    kind: str,
+    reason: str,
+    note: str | None,
+    photo_path: str | None = None,
+    opened_by: uuid.UUID | None = None,
 ) -> DeliveryOrderDispute:
     now = _now()
     return DeliveryOrderDispute(
@@ -79,6 +86,7 @@ def open_case(
         reason=reason,
         note=note,
         photo_path=photo_path,
+        opened_by=opened_by,
         opened_at=now,
         decide_by=now + timedelta(hours=rules.dispute_decision_hours),
     )
@@ -129,7 +137,7 @@ async def report_undeliverable(
 
 
 async def after_store_cancel(session: AsyncSession, order: DeliveryOrder) -> None:
-    """**ألغى المتجرُ والكابتنُ معيَّن** — الطلبُ انتهى والزبونُ رُدَّ له، ويبقى سؤالُ أجر الكابتن للمشرف."""
+    """**أُلغي الطلبُ — من المتجر أو من المشرف — والكابتنُ معيَّن**: الزبونُ رُدَّ له، ويبقى سؤالُ أجر الكابتن للمشرف."""
     if order.driver_id is None:
         return
     rules = await delivery_settings.rules_for(session, order.country_code)

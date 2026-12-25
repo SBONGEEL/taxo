@@ -53,10 +53,11 @@ def test_the_matrix_speaks_only_known_words_and_never_leaves_an_end() -> None:
     for (before, after), actors in delivery_orders.TRANSITIONS.items():
         assert before in ORDER_STATUSES and after in ORDER_STATUSES and actors <= set(ACTORS)
         assert before not in FINAL_STATUSES, f"{before} نهايةٌ لا تُغادَر"
-    # **والمشرفُ يلغي كلَّ ما لم ينتهِ**
+    # **والمشرفُ يلغي كلَّ ما لم ينتهِ — إلا ما في يد الكابتن**: يوقفه للمراجعة، والقرارُ من القائمة يوزّع مالَه
     assert {before for (before, after), who in delivery_orders.TRANSITIONS.items() if after == "cancelled" and "admin" in who} == (
-        set(ORDER_STATUSES) - FINAL_STATUSES
+        set(ORDER_STATUSES) - FINAL_STATUSES - {"picked_up"}
     )
+    assert "admin" in delivery_orders.TRANSITIONS[("picked_up", "pending_review")]
 
 
 # ------------------------------------------------------------------ الإرسال

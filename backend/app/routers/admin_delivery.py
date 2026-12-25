@@ -11,13 +11,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 from fastapi.responses import FileResponse
-from sqlalchemy import select
 
 from app.core import storage
 from app.core.deps import DbSession, DisputeResolver, FinanceManager, OwnerUser, StaffUser, UsersManager
 from app.core.exceptions import InvalidInput, NotFound
 from app.models.delivery_payout import MerchantSettlement
-from app.models.delivery_setting import DeliverySetting
 from app.models.driver import Driver
 from app.models.enums import AuditAction, CountryCode, UserRole
 from app.models.user import User
@@ -44,6 +42,7 @@ from app.services import (
     delivery_debts,
     delivery_disputes,
     delivery_settings,
+    delivery_settings_admin,
     dispute_options,
     merchant_settlements,
     merchants,
@@ -131,11 +130,7 @@ async def approve_dispute_options(
     """**المالكُ يعتمد ما يصرف من مال TAXO أو يحبس مالَ الزبون** — والقائمةُ كاملةٌ في كلِّ حفظ."""
     if unknown := set(payload.approved) - set(dispute_options.APPROVABLE):
         raise InvalidInput(f"خيارٌ غيرُ معروف: {sorted(unknown)[0]}", field="approved")
-    row = await session.scalar(select(DeliverySetting).where(DeliverySetting.country_code == country_code).with_for_update())
-    if row is None:
-        row = DeliverySetting(country_code=country_code, dispute_options=[])
-        session.add(row)
-        await session.flush()
+    row = await delivery_settings_admin.locked_row(session, country_code)
     chosen = [key for key in dispute_options.APPROVABLE if key in payload.approved]
     recorded = audit.apply_changes(row, {"dispute_options": chosen})
     if recorded:

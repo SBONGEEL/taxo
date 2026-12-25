@@ -215,15 +215,20 @@ async def release(session: AsyncSession, *, driver: Driver, order_id: uuid.UUID)
     order = await mine(session, driver, order_id, for_update=True)
     if order.status not in delivery_dispatch.WAITING:
         raise delivery_orders.InvalidOrderTransition("استلمتَ الطلب — لا يُترك بعد استلامه")
+    await let_go(session, order, actor_type="driver", actor_id=driver.user_id, step="released")
+    return order
+
+
+async def let_go(session: AsyncSession, order: DeliveryOrder, *, actor_type: str, actor_id: uuid.UUID, step: str, **meta: str) -> None:
+    """**الطلبُ يخرج من يد كابتنه قبل الاستلام** — تركه هو أو سحبه مشرف (`delivery_admin.unassign`). على صفٍّ مقفول، ولا يُعرض عليه ثانيةً قبل راحته."""
     taken = select(DeliveryAssignment).where(
-        DeliveryAssignment.order_id == order.id, DeliveryAssignment.driver_id == driver.id, DeliveryAssignment.response == "accepted"
+        DeliveryAssignment.order_id == order.id, DeliveryAssignment.driver_id == order.driver_id, DeliveryAssignment.response == "accepted"
     )
     for row in await session.scalars(taken):
         row.response, row.responded_at = "released", _now()
     order.driver_id, order.assigned_at = None, None
-    session.add(delivery_orders.event_row(order, order.status, "driver", driver.user_id, {"step": "released"}))
+    session.add(delivery_orders.event_row(order, order.status, actor_type, actor_id, {"step": step, **meta}))
     await session.flush()
-    return order
 
 
 async def pick_up(session: AsyncSession, *, driver: Driver, order_id: uuid.UUID, paid_merchant: bool) -> DeliveryOrder:
