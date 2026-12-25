@@ -54,12 +54,14 @@ const TX_ICON: Partial<Record<WalletTransactionType, LineName>> = {
 };
 
 interface WalletProps {
+  /** يتغيّر بعد كلِّ فعلٍ يمسّ الرصيد خارج هذه الشاشة — فتُقرأ من الخادم ثانيةً */
+  stamp: number;
   /** بابٌ من أبواب المحفظة بمساره في التطبيق الحاليّ — ما بُني يُفتح، وما لم يُبنَ يُقال باسمه */
   onPath: (path: string, title: string) => void;
   onUnbuilt: (title: string) => void;
 }
 
-export function Wallet({ onPath, onUnbuilt }: WalletProps) {
+export function Wallet({ stamp, onPath, onUnbuilt }: WalletProps) {
   const ui = useUi();
   const clearance = useBarClearance();
   const { user } = useSession();
@@ -83,7 +85,7 @@ export function Wallet({ onPath, onUnbuilt }: WalletProps) {
       .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة المحفظة')))
       .finally(() => setLoading(false));
   }, []);
-  useEffect(load, [load]);
+  useEffect(load, [load, stamp]);
 
   const walletEnabled = country?.features.wallet_enabled === true;
   const cardEnabled = country?.features.card_enabled === true;

@@ -39,6 +39,8 @@ import { Unconfirmed, UnconfirmedStrip, useRiderUnconfirmed } from './pay/Unconf
 import { PlaceSearch } from './order/PlaceSearch';
 import { PlacesProvider, usePlaces } from './places';
 import { RideDetails } from './rides/RideDetails';
+import { CardRedeem } from './wallet/CardRedeem';
+import { Transfer } from './wallet/Transfer';
 import { Wallet } from './wallet/Wallet';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
@@ -140,6 +142,14 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const [notifsOpen, setNotifsOpen] = useState(false);
   /** صفحةٌ من صفحات «حسابي» مفتوحةٌ فوق الشريط */
   const [page, setPage] = useState<RiderPage | null>(null);
+  /** يزيد بعد كلِّ فعلٍ يغيّر الرصيد (بطاقةٌ شُحنت، تحويلٌ أُرسل) — فتقرأ «المحفظة» الخادمَ من جديد */
+  const [walletStamp, setWalletStamp] = useState(0);
+  const toWallet = useCallback(() => {
+    setPage(null);
+    setNotifsOpen(false);
+    setTab('wallet');
+    setWalletStamp((stamp) => stamp + 1);
+  }, []);
   const openPath = useCallback((path: string, title: string) => {
     const rideAt = /^\/rides\/([^/?]+)$/.exec(path);
     const ticket = /^\/support\/([^/?]+)$/.exec(path);
@@ -152,6 +162,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     else if (path === '/account') {
       setNotifsOpen(false);
       setTab('account');
+    } else if (path === '/wallet') {
+      setNotifsOpen(false);
+      setTab('wallet');
     } else if (accountPage) setPage(accountPage);
     else setUnbuilt(title);
   }, []);
@@ -376,7 +389,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       {/* **المحفظة** — القراءةُ كاملةً؛ وأبوابُها تفتح ما بُني وتقول باسمه ما لم يُبنَ */}
       {tab === 'wallet' ? (
         <View style={styles.fill}>
-          <Wallet onPath={openPath} onUnbuilt={setUnbuilt} />
+          <Wallet stamp={walletStamp} onPath={openPath} onUnbuilt={setUnbuilt} />
         </View>
       ) : null}
       {tab !== 'home' && tab !== 'rides' && tab !== 'account' && tab !== 'wallet' ? <Unbuilt title={tabs.find((entry) => entry.key === tab)?.label ?? ''} onHome={() => setTab('home')} /> : null}
@@ -453,6 +466,10 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             <Referrals onBack={() => setPage(null)} />
           ) : page === 'bookings' ? (
             <Bookings onBack={() => setPage(null)} onOpenRide={setDetailsId} />
+          ) : page === 'wallet-card' ? (
+            <CardRedeem onBack={toWallet} onWallet={toWallet} />
+          ) : page === 'wallet-transfer' ? (
+            <Transfer onBack={toWallet} onWallet={toWallet} />
           ) : page === 'feedback' || page === 'feedback-mine' ? (
             <Feedback key={page} mine={page === 'feedback-mine'} onBack={() => setPage(null)} />
           ) : (

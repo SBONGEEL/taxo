@@ -13,7 +13,9 @@ export type RiderPage =
   | 'referrals'
   | 'bookings'
   | 'feedback'
-  | 'feedback-mine';
+  | 'feedback-mine'
+  | 'wallet-card'
+  | 'wallet-transfer';
 
 /** مساراتُ التطبيق الحاليّ (`customer-app/src/App.tsx`) ⇐ صفحاتُ هذه النسخة */
 export const PAGE_OF_PATH: Readonly<Record<string, RiderPage>> = {
@@ -29,4 +31,6 @@ export const PAGE_OF_PATH: Readonly<Record<string, RiderPage>> = {
   '/account/bookings': 'bookings',
   '/account/feedback': 'feedback',
   '/account/feedback/mine': 'feedback-mine',
+  '/wallet/card': 'wallet-card',
+  '/wallet/transfer': 'wallet-transfer',
 };
