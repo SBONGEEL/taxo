@@ -69,6 +69,10 @@ function Root() {
   const [measure, setMeasure] = useState(false);
   // خارجاً: الدخولُ أوّلاً، ثمّ ما يختاره صاحبُه
   const [gate, setGate] = useState<'login' | 'register' | 'measure'>('login');
+  // دخل ⇒ البوّابةُ تعود إلى أوّلها: من خرج بعد تسجيلٍ يجد «الدخول» لا «أنشئ حساباً» (قِيس على S21 في 2140)
+  useEffect(() => {
+    if (app.phase === 'in') setGate('login');
+  }, [app.phase]);
 
   if (app.phase === 'boot') {
     return (

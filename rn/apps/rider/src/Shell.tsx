@@ -21,6 +21,8 @@ import { VOICE_FLAG, VOICE_PHRASE_FLAG } from '@/lib/voice-input';
 
 import { Account } from './account/Account';
 import { Bookings } from './account/Bookings';
+import { CommutePlanScreen, CommutesScreen } from './account/Commute';
+import { IntercityBookingsScreen, IntercityScreen } from './account/Intercity';
 import { Cards } from './account/Cards';
 import { DeleteAccount } from './account/DeleteAccount';
 import { Feedback } from './account/Feedback';
@@ -180,10 +182,10 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   }, []);
   /** من صفحة الدفع أو نتيجته إلى «المحفظة» — وتُقرأ من الخادم ثانيةً */
   /** «اشحن الفرق» من «باقاتي»: إلى المحفظة، وورقةُ «شحن الرصيد» تُفتح بالمبلغ مكتوباً */
-  const [topupAsk, setTopupAsk] = useState<{ amount: string; round: number } | null>(null);
+  const [topupAsk, setTopupAsk] = useState<{ amount?: string; round: number } | null>(null);
   const topupRound = useRef(0);
   const topupWith = useCallback(
-    (amount: string) => {
+    (amount?: string) => {
       topupRound.current += 1;
       setTopupAsk({ amount, round: topupRound.current });
       toWallet();
@@ -526,6 +528,14 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             <Referrals onBack={() => setPage(null)} />
           ) : page === 'bookings' ? (
             <Bookings onBack={() => setPage(null)} onOpenRide={setDetailsId} />
+          ) : page === 'commute' ? (
+            <CommutePlanScreen onBack={() => setPage(null)} onCommutes={() => setPage('commutes')} onTopup={() => topupWith()} />
+          ) : page === 'commutes' ? (
+            <CommutesScreen onBack={() => setPage(null)} onNew={() => setPage('commute')} />
+          ) : page === 'intercity' ? (
+            <IntercityScreen onBack={() => setPage(null)} onBookings={() => setPage('intercity-bookings')} onTopup={() => topupWith()} />
+          ) : page === 'intercity-bookings' ? (
+            <IntercityBookingsScreen onBack={() => setPage(null)} onTrips={() => setPage('intercity')} />
           ) : page === 'wallet-card' ? (
             <CardRedeem onBack={toWallet} onWallet={toWallet} />
           ) : page === 'wallet-transfer' ? (

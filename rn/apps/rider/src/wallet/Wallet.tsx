@@ -70,7 +70,7 @@ interface WalletProps {
   /** صفحةُ الدفع بطرق السوق (`/wallet/pay`) — بما اختير في ورقة الشحن */
   onPay: (handoff: { amount?: string; methodId: string }) => void;
   /** طلبُ فتح ورقة «شحن الرصيد» بمبلغٍ مكتوب («اشحن الفرق» في «باقاتي») — كلُّ `round` جديدٍ فتحٌ واحد */
-  topupAsk?: { amount: string; round: number } | null;
+  topupAsk?: { amount?: string; round: number } | null;
   /** أُخذ الطلبُ وفُتحت الورقة — فيُمحى عند صاحبه ولا تُفتح ثانيةً حين تُركَّب المحفظةُ من جديد */
   onTopupAskTaken?: () => void;
 }

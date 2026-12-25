@@ -83,6 +83,12 @@ function firstFix(): Promise<Coordinates | null> {
   });
 }
 
+/** **موقعُ الجهاز مرّةً** لشاشةٍ غير الرئيسيّة («مشوارٌ ثابت») — بلا طلب إذن: من لم يأذن يختار بالبحث، كما في الأصل («يُطلب مرّةً ولا يُلحّ») */
+export async function deviceFix(): Promise<Coordinates | null> {
+  if (!(await hasLocationPermission())) return null;
+  return firstFix();
+}
+
 export function useHome(country: CountryCode | undefined, airportOn: boolean, active: boolean): HomeData {
   const [location, setLocation] = useState<LocationStatus>('checking');
   const [here, setHere] = useState<Coordinates | null>(null);

@@ -610,7 +610,8 @@ export function Offers({ onPath }: { onPath: (path: string, title: string) => vo
 const styles = StyleSheet.create({
   root: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
-  content: { padding: space.page, gap: space.xl },
+  // أعلى الصفحة كأعلى «المحفظة» — العنوانُ تحت شريط الحالة لا تحته (قِيس على S21 في 2140: كان يلاصقه)
+  content: { padding: space.page, paddingTop: space.section, gap: space.xl },
   gapSm: { gap: space.sm },
   strong: { fontFamily: fonts.bold },
   num: { fontFamily: fonts.num },
