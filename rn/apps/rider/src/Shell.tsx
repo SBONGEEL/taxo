@@ -88,6 +88,14 @@ const SERVICE_NAME: Record<string, { ar: string; fr: string }> = {
   gift: { ar: 'نقاط الهدايا', fr: 'Cadeaux' },
 };
 
+/** ما بُني من شاشات الخدمات — بلاطتُها تفتحه */
+const SERVICE_PAGE: Partial<Record<string, RiderPage>> = {
+  scheduled: 'bookings',
+  intercity: 'intercity',
+  packages: 'packages',
+  gift: 'gift-points',
+};
+
 export function Shell({ onMeasure }: { onMeasure: () => void }) {
   return (
     <PlacesProvider>
@@ -355,6 +363,13 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       return;
     }
     if (target.kind === 'service') {
+      // **بلاطةُ خدمةٍ تفتح ما يفعله الراكبُ بها** (`t2/ServiceRouteT2.tsx`): المجدولةُ ⇐ حجوزي · بين المدن ⇐ رحلاتُها · باقاتي · نقاطُ
+      // الهدايا. وما يبدأ طلباً من الرئيسيّة (المطار · الطرد · بالساعة · «أغراضي») ينتظر ورقتَه ويُقال باسمه
+      const built = SERVICE_PAGE[target.key];
+      if (built) {
+        setPage(built);
+        return;
+      }
       const name = SERVICE_NAME[target.key];
       setUnbuilt(name ? ui.pick(name.ar, name.fr) : target.key);
       return;
