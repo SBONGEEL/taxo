@@ -94,6 +94,20 @@ class CustomerOrderOut(_OrderOut):
     timeline: list[TimelineOut]
 
 
+class SpotOut(BaseModel):
+    lat: float
+    lng: float
+
+
+class TrackOut(BaseModel):
+    """خريطةُ الطريق — **ما دام الطلبُ مع الكابتن في الطريق إليه**، وبعدها لا موضعَ لأحد."""
+
+    store: SpotOut
+    customer: SpotOut
+    #: آخرُ موضعٍ بثّه — و`None` صمتٌ لا موضع
+    captain: SpotOut | None
+
+
 class MerchantOrderOut(_OrderOut):
     branch_id: uuid.UUID
     customer_name: str

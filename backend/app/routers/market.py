@@ -18,6 +18,8 @@ from app.schemas.market import (
     CartIn,
     CartLineOut,
     CartOut,
+    FeaturedDishOut,
+    FeaturedOut,
     MarketCategoryOut,
     MarketItemOut,
     PickedOptionOut,
@@ -57,6 +59,22 @@ async def list_stores(
         currency=currency_for_country(country),
         total_count=total,
         stores=[StoreCardOut(**market_views.card(store, clock, shared, rules)) for store in stores],
+    )
+
+
+@router.get("/featured", response_model=FeaturedOut)
+async def featured_dishes(customer: CustomerUser, session: DbSession, lat: Lat, lng: Lng) -> FeaturedOut:
+    country = customer.country_code
+    dishes, rules, clock = await market.featured(session, country=country, lat=lat, lng=lng)
+    shared = await market_views.fee_on_cards(session, country, rules)
+    return FeaturedOut(
+        currency=currency_for_country(country),
+        dishes=[
+            FeaturedDishOut(
+                store=StoreCardOut(**market_views.card(store, clock, shared, rules)), item=MarketItemOut(**market_views.item(shown))
+            )
+            for store, shown in dishes
+        ],
     )
 
 

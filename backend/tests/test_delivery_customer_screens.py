@@ -22,7 +22,7 @@ from app.services import delivery_eta, delivery_ratings
 from app.services.delivery_settings import DeliveryRules
 from tests.helpers import enable_features
 from tests.merchant_helpers import BRANCH, CUSTOMER, OTHER_MERCHANT, approved_store, category, item, signed_in
-from tests.test_delivery_dispatch import act, captain_on_duty, code_of, on_the_way
+from tests.test_delivery_dispatch import AT_STORE, act, captain_on_duty, code_of, on_the_way
 from tests.test_delivery_orders import _do, order_body, placed, shop_with_item
 from tests.test_market import HERE, _cart
 from tests.test_merchants_concurrency import _hold_first, _together
@@ -125,6 +125,33 @@ async def test_nearest_fastest_and_open_now(client: AsyncClient, session_factory
     assert await seen(sort="fastest") == [first, slow, shut]
     assert await seen(sort="fastest", open_now=True) == [first, slow]
     assert (await client.get("/market/stores", params=HERE | {"sort": "cheapest"}, headers=shop["customer"])).status_code == 422
+
+
+# ------------------------------------------------------------------ خريطةُ الطريق
+
+
+@pytest.mark.asyncio
+async def test_the_captain_is_seen_only_while_he_carries_the_order(
+    client: AsyncClient, session_factory, admin_headers: dict, jordan_settings
+) -> None:
+    shop = await shop_with_item(client, session_factory, admin_headers)
+    captain = await captain_on_duty(client, session_factory)
+
+    async def track(order: dict, headers: dict):
+        return await client.get(f"/market/orders/{order['id']}/track", headers=headers)
+
+    order = await on_the_way(client, session_factory, shop, captain)
+    seen = (await track(order, shop["customer"])).json()
+    assert (seen["customer"]["lat"], seen["customer"]["lng"]) == pytest.approx((HERE["lat"], HERE["lng"]), abs=1e-5)
+    assert (seen["store"]["lat"], seen["store"]["lng"]) == pytest.approx((BRANCH["lat"], BRANCH["lng"]), abs=1e-5)
+    assert (seen["captain"]["lat"], seen["captain"]["lng"]) == pytest.approx((AT_STORE["lat"], AT_STORE["lng"]), abs=1e-3)
+    # **لصاحبه وحدَه**: لا المتجرُ ولا الكابتنُ يفتحان بابَ الزبون
+    assert (await track(order, shop["owner"])).status_code == 403
+    assert (await track(order, captain["headers"])).status_code == 403
+
+    done = await act(client, captain, order, "deliver", {"code": await code_of(client, shop, order)})
+    assert done.status_code == 200, done.text
+    assert (await track(order, shop["customer"])).json() is None
 
 
 # ------------------------------------------------------------------ الدفع

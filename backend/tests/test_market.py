@@ -18,6 +18,7 @@ from app.models.enums import CountryCode, Currency, RoundingMode
 from app.models.merchant import Merchant
 from app.services import branch_hours, delivery_pricing, rounding
 from app.services.delivery_settings import DeliveryRules
+from tests.helpers import real_jpeg
 from tests.merchant_helpers import BRANCH, CUSTOMER, OTHER_MERCHANT, approved_store, category, item, open_signup, signed_in
 
 HERE = {"lat": 31.9600, "lng": 35.9150}
@@ -132,6 +133,30 @@ async def test_the_store_page_marks_the_sold_out_and_leaks_nothing(client: Async
         assert secret not in text, secret
     out = await client.get(f"/market/stores/{store['id']}", params=FAR, headers=customer)
     assert out.status_code == 422 and out.json()["code"] == "out_of_delivery_radius"
+
+
+@pytest.mark.asyncio
+async def test_the_home_dish_is_pictured_orderable_and_from_an_open_store(client: AsyncClient, session_factory, admin_headers: dict) -> None:
+    owner, store, group, customer = await _shop(client, session_factory, admin_headers)
+    menu = f"/merchant/stores/{store['id']}/menu/items"
+
+    async def dishes() -> list[tuple[str, str]]:
+        answer = await client.get("/market/featured", params=HERE, headers=customer)
+        assert answer.status_code == 200, answer.text
+        return [(dish["store"]["id"], dish["item"]["id"]) for dish in answer.json()["dishes"]]
+
+    plain = await item(client, owner, store["id"], group, name="بلا صورة")
+    assert await dishes() == []
+    made = [await item(client, owner, store["id"], group, name=name) for name in ("الأوّل", "الثاني")]
+    for row in made:
+        put = await client.put(f"{menu}/{row['id']}/image", files={"file": ("a.jpg", real_jpeg(), "image/jpeg")}, headers=owner)
+        assert put.status_code == 200, put.text
+    # طبقٌ واحدٌ من المتجر — وأوّلُ ما يُطلب منه الآن
+    assert await dishes() == [(store["id"], made[0]["id"])] and plain["id"] != made[0]["id"]
+    await client.post(f"{menu}/{made[0]['id']}/sold-out", json={"sold_out": True}, headers=owner)
+    assert await dishes() == [(store["id"], made[1]["id"])]
+    await client.post(f"/merchant/stores/{store['id']}/branches/{store['branches'][0]['id']}/state", json={"status": "closed"}, headers=owner)
+    assert await dishes() == []
 
 
 # ------------------------------------------------------------------ السلّة

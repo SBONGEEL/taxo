@@ -7,7 +7,8 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from redis.asyncio import Redis
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder, DeliveryOrderEvent, DeliveryOrderItem
@@ -15,9 +16,9 @@ from app.models.driver import Driver
 from app.models.merchant import Branch, Merchant
 from app.models.user import User
 from app.models.vehicle import Vehicle
-from app.schemas.delivery_order import CaptainCardOut, CustomerOrderOut, MerchantOrderOut, TimelineOut
+from app.schemas.delivery_order import CaptainCardOut, CustomerOrderOut, MerchantOrderOut, SpotOut, TimelineOut, TrackOut
 from app.schemas.market import CartLineOut, PickedOptionOut
-from app.services import delivery_eta, delivery_orders, delivery_ratings
+from app.services import delivery_eta, delivery_orders, delivery_ratings, geo
 from app.services.delivery_mode import WITH_CAPTAIN
 
 
@@ -51,6 +52,26 @@ async def _captains(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> d
         )
         for driver_id, name, phone in rows.all()
     }
+
+
+async def track(session: AsyncSession, redis: Redis, order: DeliveryOrder) -> TrackOut | None:
+    """**أين الطلبُ الآن** — لصاحبه وحدَه، ومن استلام الكابتن إلى التسليم: قبلَه لا يُرى موضعُه، وبعدَه لا يبقى عند أحد."""
+    if order.status != "picked_up" or order.driver_id is None:
+        return None
+    shop, home = func.geometry(Branch.location), func.geometry(DeliveryOrder.customer_location)
+    from_lat, from_lng, to_lat, to_lng = (
+        await session.execute(
+            select(func.ST_Y(shop), func.ST_X(shop), func.ST_Y(home), func.ST_X(home))
+            .join(DeliveryOrder, DeliveryOrder.branch_id == Branch.id)
+            .where(DeliveryOrder.id == order.id)
+        )
+    ).one()
+    at = await geo.last_position(redis, driver_id=order.driver_id, country_code=order.country_code)
+    return TrackOut(
+        store=SpotOut(lat=from_lat, lng=from_lng),
+        customer=SpotOut(lat=to_lat, lng=to_lng),
+        captain=SpotOut(lat=at.lat, lng=at.lng) if at else None,
+    )
 
 
 async def _shared(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> dict[uuid.UUID, dict[str, Any]]:

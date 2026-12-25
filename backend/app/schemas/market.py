@@ -55,6 +55,18 @@ class MarketItemOut(BaseModel):
     option_groups: list[OptionGroupOut]
 
 
+class FeaturedDishOut(BaseModel):
+    """طبقُ رأس الرئيسيّة — **ومعه متجرُه كما في بطاقته**، فالوقتُ والرسمُ هما أنفسُهما في كلِّ شاشة."""
+
+    store: StoreCardOut
+    item: MarketItemOut
+
+
+class FeaturedOut(BaseModel):
+    currency: Currency
+    dishes: list[FeaturedDishOut]
+
+
 class MarketCategoryOut(BaseModel):
     id: uuid.UUID
     name: str

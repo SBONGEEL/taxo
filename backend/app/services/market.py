@@ -240,6 +240,41 @@ async def menu_for(session: AsyncSession, store: NearStore, clock: Clock) -> lis
     ]
 
 
+#: كم متجراً يُؤخذ منه طبقُ الرئيسيّة — والرأسُ يعرضها بالتناوب
+FEATURED_STORES = 6
+
+
+async def featured(
+    session: AsyncSession, *, country: CountryCode, lat: float, lng: float
+) -> tuple[list[tuple[NearStore, ShownItem]], DeliveryRules, Clock]:
+    """**طبقٌ واحدٌ مصوَّرٌ يُطلب الآن من كلِّ متجرٍ مفتوحٍ قريب** — لرأس الرئيسيّة. وأوّلُ القائمة أوّلاً: ترتيبُها قرارُ صاحبها."""
+    rules = await open_rules(session, country)
+    clock = await clock_of(session, country)
+    pictured = [MenuItem.is_active.is_(True), MenuItem.image_path.is_not(None)]
+    rows = await _near(
+        session, country=country, rules=rules, lat=lat, lng=lng, where=[exists().where(MenuItem.merchant_id == Merchant.id, *pictured)]
+    )
+    stores = [store for store in _best_branches(rows, clock) if store.is_open][:FEATURED_STORES]
+    items: dict[uuid.UUID, list[MenuItem]] = {}
+    for item in await session.scalars(
+        select(MenuItem)
+        .join(MenuCategory, MenuCategory.id == MenuItem.category_id)
+        .where(MenuItem.merchant_id.in_([store.merchant.id for store in stores]), MenuCategory.is_active.is_(True), *pictured)
+        .order_by(MenuCategory.sort_order, MenuItem.sort_order, MenuItem.created_at)
+    ):
+        items.setdefault(item.merchant_id, []).append(item)
+    options = await merchant_menu.options_of(session, [item.id for held in items.values() for item in held])
+    found: list[tuple[NearStore, ShownItem]] = []
+    for store in stores:
+        unavailable = await merchant_menu.unavailable_in(session, store.branch.id)
+        for item in items.get(store.merchant.id, []):
+            groups = options.get(item.id, [])
+            if merchant_menu.is_orderable(item, now=clock.now, local_now=clock.local, unavailable=unavailable) and can_be_chosen(groups):
+                found.append((store, ShownItem(item=item, groups=groups, is_available=True)))
+                break
+    return found, rules, clock
+
+
 # ------------------------------------------------------------------ السلّة
 
 

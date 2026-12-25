@@ -11,7 +11,7 @@ from app.core import rate_limit
 from app.core.deps import CustomerUser, DbSession, MerchantUser, RedisDep
 from app.core.exceptions import RateLimited
 from app.models.delivery_order import DeliveryOrder
-from app.schemas.delivery_order import AcceptIn, AddressIn, AddressOut, CustomerOrderOut, MerchantOrderOut, PlaceOrderIn, RatingIn, RefuseIn
+from app.schemas.delivery_order import AcceptIn, AddressIn, AddressOut, CustomerOrderOut, MerchantOrderOut, PlaceOrderIn, RatingIn, RefuseIn, TrackOut
 from app.services import customer_addresses, delivery_captain, delivery_dispatch, delivery_order_views, delivery_orders, delivery_ratings, merchants
 from app.services.market import CartLine
 
@@ -66,6 +66,11 @@ async def my_orders(
 @router.get("/market/orders/{order_id}", response_model=CustomerOrderOut)
 async def my_order(order_id: uuid.UUID, customer: CustomerUser, session: DbSession) -> CustomerOrderOut:
     return (await delivery_order_views.for_customer(session, [await delivery_orders.for_customer(session, customer, order_id)]))[0]
+
+
+@router.get("/market/orders/{order_id}/track", response_model=TrackOut | None)
+async def track_my_order(order_id: uuid.UUID, customer: CustomerUser, session: DbSession, redis: RedisDep) -> TrackOut | None:
+    return await delivery_order_views.track(session, redis, await delivery_orders.for_customer(session, customer, order_id))
 
 
 @router.post("/market/orders/{order_id}/cancel", response_model=CustomerOrderOut)
