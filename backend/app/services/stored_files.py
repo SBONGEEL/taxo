@@ -18,6 +18,8 @@ from sqlalchemy.orm import InstrumentedAttribute
 from app.models.driver import DriverDocument
 from app.models.founder import BrandAsset
 from app.models.feedback import AppFeedback
+from app.models.menu import MenuItem
+from app.models.merchant import Merchant, MerchantDocument
 from app.models.payment_request import PayMethod, PaymentRequest
 from app.models.payment_setting import PaymentSetting
 from app.models.ride_call import RideCall
@@ -44,6 +46,11 @@ STORED_FILE_COLUMNS: tuple[InstrumentedAttribute, ...] = (
     AppFeedback.screenshot_path,
     # **صورةُ الشكوى** (البند ٩، ٢٠٢٦-١١-١٠) — بلا تسجيلها هنا يقرؤها الكنسُ الأسبوعيُّ يتيمةً فيمحوها
     SupportTicket.photo_path,
+    # **التوصيل** (الترحيلة 0300، ٢٥/١٢): شعارُ المتجر وغلافُه ووثائقُه وصورُ أصنافه
+    Merchant.logo_path,
+    Merchant.cover_path,
+    MerchantDocument.file_path,
+    MenuItem.image_path,
 )
 
 
