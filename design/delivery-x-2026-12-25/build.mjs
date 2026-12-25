@@ -1,5 +1,4 @@
 // لوحةُ «إكس» — الدفعةُ ١: الزبون كاملاً.  node build.mjs <مجلّد إخراجٍ على ويندوز>
-// الرئيسيّةُ وصفحةُ المتجر من مصدر العائلة المعتمد نفسِه (../delivery-family-2026-12-25/src) — لا نسخةَ ثانيةً منهما.
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { kit } from "./lib.mjs";
@@ -8,15 +7,15 @@ mkdirSync(proj, { recursive: true });
 const { blobs, M: MX, MR, dc, local } = kit({ scripts: ["customer.js"], styles: ["customer.css"], blobsFile: "blobs.json", api: "MX" });
 const GROUPS = [
   ["الدخول", [["welcome", "الترحيب"], ["phone", "رقم الهاتف"], ["code", "الرمز"], ["address", "العنوان"]]],
-  ["الطلب", [["home", "الرئيسية"], ["item", "الصنف وخياراته"], ["cart", "السلة"], ["pay", "الدفع"]]],
-  ["المتابعة", [["waiting", "بانتظار المتجر"], ["preparing", "يُجهَّز"], ["onway", "في الطريق"], ["done", "وصل، والتقييم"]]],
+  ["الطلب", [["home", "الرئيسية"], ["sorted", "الترتيب والتصفية"], ["switch", "صنف من متجر آخر"], ["item", "الصنف وخياراته"], ["cart", "السلة"], ["pay", "الدفع"], ["payone", "طريقة دفع واحدة مفعّلة"]]],
+  ["المتابعة", [["waiting", "بانتظار المتجر"], ["preparing", "يُجهَّز"], ["onway", "في الطريق"], ["done", "وصل، وتقييمان"]]],
   ["حين يحدث شيء", [["soldout", "نفد صنف"], ["cancelled", "اعتذر المتجر وعاد المبلغ"], ["atdoor", "الكابتن عند الباب ولا ردّ"], ["problem", "مشكلة في الطلب"]]],
-  ["طلباتي وحسابي", [["rides", "طلباتي"], ["order", "تفاصيل طلب"], ["wallet", "المحفظة"], ["topup", "شحن المحفظة"], ["addresses", "عناويني"], ["account", "حسابي"], ["offers", "عروضي"], ["notes", "الإشعارات"]]],
+  ["طلباتي وحسابي", [["rides", "طلباتي"], ["order", "تفاصيل طلب"], ["wallet", "المحفظة"], ["walletoff", "لا طريقة شحن مفعّلة"], ["topup", "شحن المحفظة"], ["addresses", "عناويني"], ["account", "حسابي"], ["offers", "عروضي"], ["notes", "الإشعارات"]]],
   ["الفراغ والخطأ وضعف الإنترنت", [["cartempty", "سلة فارغة"], ["cartmin", "أقل من الحد الأدنى"], ["ordersempty", "لا طلبات بعد"], ["closed", "متجر مغلق"], ["nostores", "لا متاجر قربك"], ["weak", "إنترنت بطيء"], ["offline", "لا إنترنت"], ["fail", "لم يصل ردّ"]]],
 ];
 const boards = {}, order = [], notes = {};
 const put = (f, title, id, theme, b) => {
-  const w = (M) => `<div class="v v1 ${theme} live${id === "home" ? "" : " inp now"}">${M.html()}</div>`;
+  const w = (M) => `<div class="v v1 ${theme} live${["home", "sorted", "switch"].includes(id) ? "" : " inp now"}">${M.html()}</div>`;
   writeFileSync(join(proj, f + ".dc.html"), dc(title, w(MR), id)); writeFileSync(join(out, f + ".html"), local(w(MX), id));
   boards[f + ".dc.html"] = { ...b, w: 390, h: 844, title, is_interactive: true, radius: 36, expand: "fill" }; order.push(f + ".dc.html");
 };
