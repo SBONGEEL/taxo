@@ -77,18 +77,105 @@ def tap(x: int, y: int) -> None:
     still_ours(f"النقر عند {x},{y}")
 
 
+def double_tap(x: int, y: int) -> None:
+    """**ضغطتان سريعتان على الموضع نفسِه** — إيماءةٌ واحدة (لتجربة «ضغط الزرّ مرّتين»)، لا سلسلةُ نقراتٍ على مواضعَ مختلفة: الفحصان قبلها
+    وبعدها كأيِّ لمسة، والضغطتان في أمرٍ واحدٍ على الهاتف فلا يفصل بينهما إلا أجزاءٌ من الثانية."""
+    clear_to_touch()
+    adb("shell", f"input tap {x} {y} & input tap {x} {y}; wait")
+    still_ours(f"الضغطتين عند {x},{y}")
+
+
 def swipe(x1: int, y1: int, x2: int, y2: int, ms: int = 300) -> None:
     clear_to_touch()
     adb("shell", "input", "swipe", str(x1), str(y1), str(x2), str(y2), str(ms))
     still_ours("السحب")
 
 
+#: أزرارٌ يجوز إرسالُها — لا «الرئيسيّة» ولا «التطبيقات الأخيرة» ولا زرَّ الطاقة: تلك تُخرج من تطبيق التجربة
+KEYS = {"back": "4", "enter": "66", "del": "67", "tab": "61", "esc": "111"}
+
+
+def text(value: str) -> None:
+    """كتابةٌ في الحقل الذي له التركيز — **حروفٌ لاتينيّةٌ وأرقامٌ وشرطةٌ ونقطةٌ وحدَها** (لا مسافةَ ولا رمزَ صدفة)، وبالفحصَين كالنقرة.
+    **ولا كلمةَ مرورٍ تُكتب بها أبداً** — رموزُ تجربةٍ وأرقامٌ وهميّةٌ فقط."""
+    if not re.fullmatch(r"[A-Za-z0-9.\-]{1,64}", value):
+        sys.exit("✗ نصٌّ لا يُكتب بهذه الأداة (لاتينيٌّ وأرقامٌ وشرطةٌ ونقطةٌ وحدَها)")
+    clear_to_touch()
+    adb("shell", "input", "text", value)
+    still_ours("الكتابة")
+
+
+def key(name: str) -> None:
+    if name not in KEYS:
+        sys.exit(f"✗ زرٌّ غيرُ مأذون: {name} — المأذون: {', '.join(KEYS)}")
+    clear_to_touch()
+    adb("shell", "input", "keyevent", KEYS[name])
+    still_ours(f"الزرّ {name}")
+
+
+def nodes() -> list[dict]:
+    """عناصرُ الشاشة الظاهرة — **تُقرأ إلى المخرج مباشرةً، لا ملفَّ يُكتب على الهاتف**. ولا تُقرأ إلا وتطبيقُ التجربة في الواجهة."""
+    focus, _ = state()
+    if not ours(focus) and "InputMethod" not in focus:
+        print("✗ الواجهةُ ليست تطبيقَ التجربة — لا قراءة:", focus[:120])
+        sys.exit(3)
+    raw = adb("exec-out", "uiautomator", "dump", "/dev/tty")
+    found = []
+    for tag in re.findall(r"<node [^>]*>", raw):
+        attrs = dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
+        if attrs.get("package") not in ALLOWED:
+            continue
+        box = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", attrs.get("bounds", ""))
+        if not box:
+            continue
+        x1, y1, x2, y2 = (int(v) for v in box.groups())
+        found.append({
+            "id": attrs.get("resource-id", ""), "text": attrs.get("text", ""), "desc": attrs.get("content-desc", ""),
+            "x": (x1 + x2) // 2, "y": (y1 + y2) // 2, "box": (x1, y1, x2, y2), "enabled": attrs.get("enabled") == "true",
+        })
+    return found
+
+
+def tap_id(test_id: str) -> None:
+    """نقرةٌ على العنصر الذي معرّفُه `testID` — موضعُه يُقرأ لحظتَها، فلا إحداثيّاتٌ محفوظةٌ تخطئ بعد تمرير."""
+    hits = [node for node in nodes() if node["id"] == test_id or node["id"].endswith("/" + test_id)]
+    if not hits:
+        print(f"✗ لا عنصرَ ظاهراً بالمعرّف {test_id}")
+        sys.exit(6)
+    tap(hits[0]["x"], hits[0]["y"])
+
+
 if __name__ == "__main__":
-    # python phoneguard.py tap X Y | swipe X1 Y1 X2 Y2 [ms] | check
+    # python phoneguard.py tap X Y | tapid ID | doubleid ID | swipe X1 Y1 X2 Y2 [ms] | text STR | key back|enter|del|tab|esc | ui [كلمة] | check
     verb = sys.argv[1] if len(sys.argv) > 1 else "check"
     if verb == "tap":
         tap(int(sys.argv[2]), int(sys.argv[3]))
         print("✓ نقرة")
+    elif verb == "tapid":
+        tap_id(sys.argv[2])
+        print("✓ نقرة على", sys.argv[2])
+    elif verb == "doubleid":
+        hits = [node for node in nodes() if node["id"] == sys.argv[2] or node["id"].endswith("/" + sys.argv[2])]
+        if not hits:
+            print(f"✗ لا عنصرَ ظاهراً بالمعرّف {sys.argv[2]}")
+            sys.exit(6)
+        double_tap(hits[0]["x"], hits[0]["y"])
+        print("✓ ضغطتان على", sys.argv[2])
+    elif verb == "text":
+        text(sys.argv[2])
+        print("✓ كُتب")
+    elif verb == "key":
+        key(sys.argv[2])
+        print("✓ زرّ", sys.argv[2])
+    elif verb == "ui":
+        want = sys.argv[2] if len(sys.argv) > 2 else ""
+        for node in nodes():
+            label = node["text"] or node["desc"]
+            if not (node["id"] or label):
+                continue
+            if want and want not in node["id"] and want not in label:
+                continue
+            print(f'{node["id"] or "-"} | {label[:70]} | {node["x"]},{node["y"]}' + ("" if node["enabled"] else " | معطَّل"))
     elif verb == "swipe":
         swipe(*(int(v) for v in sys.argv[2:6]), *( [int(sys.argv[6])] if len(sys.argv) > 6 else [] ))
         print("✓ سحب")

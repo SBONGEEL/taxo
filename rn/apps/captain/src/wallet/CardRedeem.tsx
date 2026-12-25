@@ -7,7 +7,7 @@
 // هنا يحتاج مكتبةَ كاميرا (إذنٌ جديد ⇒ موافقةُ المالك). وكاميرا الهاتف نفسُها تقرأ الرمزَ وتفتح رابطَه كما كانت.
 
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
 import { Button, Field, IconButton, LineIcon, OrangeHeader, Txt, useUi } from '@taxo/ui';
 
@@ -43,6 +43,8 @@ export function CardRedeem({ onBack, onWallet, initialCode }: { onBack: () => vo
     // **ضغطتان في اللحظة نفسِها نداءٌ واحد** — والخادمُ يقبل البطاقةَ مرّةً واحدةً على كلِّ حال (قِيس ٢٥/١٢: نداءان متزامنان ⇒ نجاحٌ واحد)
     if (sending.current) return;
     sending.current = true;
+    // لوحةُ المفاتيح تُغلق مع الضغطة — قِيس على S21 ٢٥/١٢: بقيت مفتوحةً بعد النجاح فذهبت أوّلُ ضغطةٍ على «إلى المحفظة» في إغلاقها
+    Keyboard.dismiss();
     setBusy(true);
     setError(null);
     try {
