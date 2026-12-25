@@ -53,6 +53,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import InsufficientBalance, InvalidInput
 from app.models.debt import DriverDebt
+from app.models.delivery_order import DeliveryOrder
 from app.models.driver import Driver
 from app.models.enums import (
     CountryCode,
@@ -71,6 +72,8 @@ logger = logging.getLogger(__name__)
 
 #: **السببُ يسافر مع القيد** ولا تخترعه الشاشة — قاعدةُ `advances` نفسُها
 _COLLECT_NOTE = "تحصيل عمولة رحلة سابقة قُبضت نقداً"
+#: **ولا كلمةَ «عمولتك»** (`SPEC-DELIVERY.md` §D16): مالٌ قبضه عن TAXO في طلبٍ نقديّ
+_ORDER_NOTE = "مبلغ قبضته نقداً عن TAXO في طلب توصيل"
 
 
 def _now() -> datetime:
@@ -159,6 +162,38 @@ async def record_from_ride(
     return debt
 
 
+async def record_from_order(
+    session: AsyncSession, *, driver: Driver, order: DeliveryOrder, parts: dict[DriverDebtSource, Decimal]
+) -> None:
+    """**ما قبضه الكابتنُ عن TAXO في طلبٍ نقديّ** — صفٌّ لكلِّ مصدر، والسقفُ يُسأل مرّةً بعدهما. **ونداءٌ يُعاد لا يكتب ثانياً.**"""
+    written = set(await session.scalars(select(DriverDebt.source).where(DriverDebt.delivery_order_id == order.id)))
+    due = {source: as_money(amount) for source, amount in parts.items() if amount > 0 and source not in written}
+    if not due:
+        return
+    session.add_all(
+        DriverDebt(
+            driver_id=driver.id,
+            country_code=order.country_code,
+            source=source,
+            amount=amount,
+            collected=Decimal("0"),
+            currency=order.currency,
+            delivery_order_id=order.id,
+            status=DriverDebtStatus.OUTSTANDING,
+        )
+        for source, amount in due.items()
+    )
+    await session.flush()
+    await refresh_block(session, driver=driver, country=order.country_code)
+
+
+def _trail(debt: DriverDebt) -> dict:
+    """ما يحمله قيدُ التحصيل من أصل الدَّين — رحلتُه أو طلبُه، وجملتُه."""
+    if debt.delivery_order_id is not None:
+        return {"delivery_order_id": debt.delivery_order_id, "reference": _ORDER_NOTE}
+    return {"ride_id": debt.ride_id, "reference": _COLLECT_NOTE}
+
+
 async def _close(session: AsyncSession, debt: DriverDebt) -> None:
     debt.collected = debt.amount
     debt.status = DriverDebtStatus.SETTLED
@@ -206,8 +241,7 @@ async def collect_from_balance(
                         owner_type=WalletOwnerType.DRIVER,
                         tx_type=WalletTransactionType.COMMISSION,
                         amount=-part,
-                        ride_id=debt.ride_id,
-                        reference=_COLLECT_NOTE,
+                        **_trail(debt),
                         idempotency_key=f"debt_part:{partial_key}",
                     )
                 except InsufficientBalance:  # pragma: no cover - سباقٌ نادر
@@ -225,8 +259,7 @@ async def collect_from_balance(
                 tx_type=WalletTransactionType.COMMISSION,
                 amount=-remaining,
                 # **رحلةُ الدَّين لا رحلةُ اليوم** — فمن سأل عن النقص وجدها
-                ride_id=debt.ride_id,
-                reference=_COLLECT_NOTE,
+                **_trail(debt),
                 idempotency_key=f"debt_collect:{debt.id}",
             )
         except InsufficientBalance:  # pragma: no cover - سباقٌ نادر

@@ -79,6 +79,10 @@ def owner_type_for(
     كان الفحصُ `RIDER if declared is RIDER else DRIVER` — فكلُّ غرضٍ ثالثٍ يُضاف
     كان سيُفحص بدور الكبتن صامتاً. وبلا إعلانٍ لا يُخمَّن: أكثرُ من محفظةٍ يرتدّ.
     """
+    if declared is WalletOwnerType.MERCHANT:
+        # **محفظةُ المتجر لا تُفتح بصاحبها وحدَه** (`SPEC-DELIVERY.md` §D6): قد يملك متجرين. فكلُّ بابٍ يسأل هنا — شحنٌ أو تحويلٌ
+        # أو سحب — يرتدّ، وطريقُها الوحيدُ `record(merchant_id=…)`
+        raise PermissionDenied("محفظة المتجر تُفتح من المتجر نفسه")
     if declared is not None:
         if not user.has_role(WALLET_ROLE[declared]):
             raise PermissionDenied("لا محفظة لهذا الحساب من هذا النوع")
@@ -103,12 +107,14 @@ def owner_type_for(
 WALLET_ROLE: dict[WalletOwnerType, UserRole] = {
     WalletOwnerType.RIDER: UserRole.RIDER,
     WalletOwnerType.DRIVER: UserRole.DRIVER,
+    WalletOwnerType.CUSTOMER: UserRole.CUSTOMER,
+    WalletOwnerType.MERCHANT: UserRole.MERCHANT,
 }
 
 
 def owned_wallets(user: User) -> list[WalletOwnerType]:
-    """المحافظُ التي يملكها الحساب بأدواره — **بترتيب التعداد**، لا بأولويةٍ."""
-    return [wallet for wallet, role in WALLET_ROLE.items() if user.has_role(role)]
+    """المحافظُ التي يملكها الحساب بأدواره — **بترتيب التعداد**، لا بأولويةٍ. **ومحفظةُ المتجر ليست هنا**: صاحبُها المتجر."""
+    return [wallet for wallet, role in WALLET_ROLE.items() if wallet is not WalletOwnerType.MERCHANT and user.has_role(role)]
 
 
 def is_frozen(user: User, wallet: WalletOwnerType) -> bool:
@@ -202,16 +208,22 @@ _lock_wallets = lock_wallets
 
 
 async def balance(
-    session: AsyncSession, owner_id: uuid.UUID, owner_type: WalletOwnerType
+    session: AsyncSession, owner_id: uuid.UUID, owner_type: WalletOwnerType, merchant_id: uuid.UUID | None = None
 ) -> Decimal:
-    """الرصيد = مجموع قيود المالك. لا مصدر آخر له."""
+    """الرصيد = مجموع قيود المالك. لا مصدر آخر له. **و`merchant_id` لمحفظة المتجر وحدَها** — وغيابُه سلوكُ ما قبلها حرفاً."""
     total = await session.scalar(
         select(func.coalesce(func.sum(WalletTransaction.amount), 0)).where(
             WalletTransaction.owner_id == owner_id,
             WalletTransaction.owner_type == owner_type,
+            *_of_store(merchant_id),
         )
     )
     return as_money(Decimal(total))
+
+
+def _of_store(merchant_id: uuid.UUID | None) -> tuple:
+    """شرطُ المتجر — **ولا شرطَ لغيره**: استعلاماتُ الرحلات تبقى كما كانت نصّاً وخطّةً."""
+    return () if merchant_id is None else (WalletTransaction.merchant_id == merchant_id,)
 
 
 async def balance_of(
@@ -228,10 +240,12 @@ async def history(
     limit: int,
     offset: int,
     tx_type: WalletTransactionType | None = None,
+    merchant_id: uuid.UUID | None = None,
 ) -> Sequence[WalletTransaction]:
     stmt = select(WalletTransaction).where(
         WalletTransaction.owner_id == owner_id,
         WalletTransaction.owner_type == owner_type,
+        *_of_store(merchant_id),
     )
     if tx_type is not None:
         stmt = stmt.where(WalletTransaction.type == tx_type)
@@ -297,6 +311,17 @@ def _require_ledger_precision(owner: User, amount: Decimal) -> None:
         raise InvalidInput(f"قيدٌ بكسرٍ في عملةٍ بلا كسور ({currency.value}): {amount}")
 
 
+async def _require_store_wallet(
+    session: AsyncSession, owner: User, owner_type: WalletOwnerType | None, merchant_id: uuid.UUID
+) -> None:
+    from app.models.merchant import Merchant
+
+    if owner_type is not WalletOwnerType.MERCHANT:
+        raise InvalidInput("المتجرُ لمحفظة المتجر وحدَها")
+    if await session.scalar(select(Merchant.owner_user_id).where(Merchant.id == merchant_id)) != owner.id:
+        raise PermissionDenied("لا محفظة لهذا الحساب من هذا النوع")
+
+
 async def record(
     session: AsyncSession,
     *,
@@ -309,12 +334,19 @@ async def record(
     reference: str | None = None,
     created_by: uuid.UUID | None = None,
     idempotency_key: str | None = None,
+    merchant_id: uuid.UUID | None = None,
+    delivery_order_id: uuid.UUID | None = None,
 ) -> WalletTransaction:
     """يضيف قيداً واحداً ويعيد الصف بعد flush.
 
     `amount` موقّعة: موجبة للإضافة وسالبة للخصم، ويُفحص توافقها مع النوع.
+
+    **و`merchant_id` إن وفقط إن كانت المحفظةُ محفظةَ متجر** — ومتجرُ `owner` نفسِه (`SPEC-DELIVERY.md` §D6).
     """
-    owner_type = owner_type_for(owner, declared=owner_type)
+    if merchant_id is None:
+        owner_type = owner_type_for(owner, declared=owner_type)
+    else:
+        await _require_store_wallet(session, owner, owner_type, merchant_id)
     amount = as_money(amount)
     _validate_sign(tx_type, amount)
     _require_ledger_precision(owner, amount)
@@ -337,7 +369,7 @@ async def record(
             return existing
 
     balance_after = as_money(
-        await balance(session, owner.id, owner_type) + amount
+        await balance(session, owner.id, owner_type, merchant_id) + amount
     )
     if balance_after < 0:
         raise InsufficientBalance()
@@ -353,6 +385,8 @@ async def record(
         reference=reference,
         created_by=created_by,
         idempotency_key=idempotency_key,
+        merchant_id=merchant_id,
+        delivery_order_id=delivery_order_id,
     )
     session.add(entry)
     # الجلسة بلا autoflush: بدون هذا لا يرى مجموعُ القيد التالي هذا الصف

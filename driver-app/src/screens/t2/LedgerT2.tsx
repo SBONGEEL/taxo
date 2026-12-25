@@ -70,6 +70,10 @@ const TX_ICON: Record<WalletTransactionType, string> = {
   savings_release: "account_balance_wallet",
   package_purchase: "account_balance_wallet",
   package_refund: "account_balance_wallet",
+  delivery_order_payment: "account_balance_wallet",
+  delivery_earning: "account_balance_wallet",
+  store_earning: "account_balance_wallet",
+  delivery_compensation: "account_balance_wallet",
 };
 
 /** يومُ القيد بتوقيت الجهاز `YYYY-MM-DD` — مفتاحُ التجميع وصافي اليوم. */

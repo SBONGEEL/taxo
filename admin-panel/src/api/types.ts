@@ -1747,7 +1747,7 @@ export interface AdminRideDetail extends AdminRideRow {
 
 // ------------------------------------------------------------ المحافظ
 
-export type WalletOwnerType = "rider" | "driver";
+export type WalletOwnerType = "rider" | "driver" | "customer" | "merchant";
 
 export type WalletTransactionType =
   | "topup"
@@ -1808,7 +1808,12 @@ export type WalletTransactionType =
   | "savings_freeze"
   | "savings_release"
   | "package_purchase"
-  | "package_refund";
+  | "package_refund"
+  // **التوصيل** (`SPEC-DELIVERY.md` §D6، الترحيلة `0303`) — أسماءٌ لقيودٍ لا تُكتب والتوصيلُ مطفأ
+  | "delivery_order_payment"
+  | "delivery_earning"
+  | "store_earning"
+  | "delivery_compensation";
 
 /** الرصيد **مجموعُ الدفتر** لا عمودٌ — لا كاش له في الواجهة كذلك. */
 export interface Wallet {
@@ -2765,7 +2770,7 @@ export interface DriverDebtRow {
   currency: string;
   status: "outstanding" | "settled" | "written_off";
   // **و«بين المدن» مصدرٌ ثانٍ** (§٦٣-ج/٧): عمولةُ السيارة الكاملة قبضها الكبتنُ نقداً
-  source: "ride_commission" | "intercity_commission";
+  source: "ride_commission" | "intercity_commission" | "store_commission" | "service_fee";
   ride_id: string | null;
   created_at: string;
 }

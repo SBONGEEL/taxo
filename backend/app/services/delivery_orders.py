@@ -4,11 +4,12 @@
 * **كلُّ انتقالٍ يقفل صفَّ الطلب قبل الفحص** ويقرؤه من جديد (`_locked`) — صفُّ الطلب أوّلاً، حيث يقف صفُّ الرحلة. ولا مسارَ يجمع الاثنين.
 * **الملكيّةُ في القراءة نفسِها**: طلبُ غيرك «غيرُ موجود».
 * **الإرسالُ بمفتاحٍ من التطبيق**: ضغطتان، أو إعادةٌ بعد انقطاع الإنترنت، طلبٌ واحد. وقفلُ صفِّ الزبون يجعل الثانيةَ تنتظر فتجد الأوّل.
-* **الدفعُ من المحفظة يُرفض حتى تُبنى محفظةُ الزبون** (إضافةٌ على الدفتر تُعرض على المالك) — ولا يُقبل طلبٌ لا يُعرف كيف يُحصَّل.
+* **المالُ كلُّه في `delivery_money`**: طلبُ المحفظة يُخصم ثمنُه لحظةَ الإرسال، **وكلُّ نهايةٍ بلا تسليمٍ تردّه في المعاملة نفسِها** (`_move`).
 """
 
 from __future__ import annotations
 
+import logging
 import secrets
 import uuid
 from collections.abc import Sequence
@@ -25,8 +26,10 @@ from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder, DeliveryOrd
 from app.models.enums import CountryCode
 from app.models.merchant import Merchant
 from app.models.user import User
-from app.services import delivery_settings, market, merchants
+from app.services import delivery_money, delivery_settings, market, merchants
 from app.services.market import CartLine
+
+logger = logging.getLogger(__name__)
 
 #: **من ← إلى ← من يملك**. والمشرفُ يلغي كلَّ ما لم ينتهِ (§D3) — فاسمُه مع كلِّ إلغاء
 TRANSITIONS: dict[tuple[str, str], frozenset[str]] = {
@@ -152,7 +155,7 @@ def _event(order: DeliveryOrder, before: str | None, actor_type: str, actor_id: 
     )
 
 
-def _move(
+async def _move(
     session: AsyncSession, order: DeliveryOrder, target: str, *, actor_type: str, actor_id: uuid.UUID | None = None, **meta: Any
 ) -> None:
     """**يُنادى على صفٍّ مقفولٍ وحدَه.** يفحص المصفوفةَ ويكتب الحالَ ووقتَها والحدث."""
@@ -163,9 +166,12 @@ def _move(
     order.status = target
     if target in _STAMP:
         setattr(order, _STAMP[target], now)
+    session.add(_event(order, before, actor_type, actor_id, meta))
     if target in FINAL_STATUSES:
         order.closed_at = now
-    session.add(_event(order, before, actor_type, actor_id, meta))
+        # **نهايةٌ بلا تسليمٍ تردّ ما خُصم** — هنا لا عند كلِّ مستدعٍ، فلا نهايةَ تُضاف وتنسى المال
+        if target != "delivered":
+            await delivery_money.refund(session, order=order)
 
 
 def _reason(key: str, note: str | None) -> tuple[str, str | None]:
@@ -197,7 +203,8 @@ async def place(
 ) -> tuple[DeliveryOrder, bool]:
     """يرسل الطلبَ ويجمّد أرقامَه. **ويعيد `(الطلب، أهو جديد)`** — والمفتاحُ المعادُ يعيد الطلبَ نفسَه ولو أُغلق المتجرُ بعده."""
     customer_id, country = customer.id, CountryCode(customer.country_code)
-    await session.execute(select(User.id).where(User.id == customer_id).with_for_update())
+    # `key_share`: شحنٌ يمسك قفلَ المحفظة ويُدرج قيداً يشير إلى هذا الصفّ لا يُحبس خلفه (`account_deletion`، «الأقفال»)
+    await session.execute(select(User.id).where(User.id == customer_id).with_for_update(key_share=True))
     held = await session.scalar(
         select(DeliveryOrder).where(DeliveryOrder.customer_user_id == customer_id, DeliveryOrder.idempotency_key == key)
     )
@@ -215,7 +222,7 @@ async def place(
         raise BranchClosed(field="branch_id")
     if cart.shortfall > 0:
         raise BelowMinOrderAmount(field="items")
-    if payment_method != "cash" or not merchant.cash_accepted:
+    if payment_method == "cash" and not merchant.cash_accepted:
         raise PaymentMethodUnavailable(field="payment_method")
     if money.total != expected_total:
         raise TotalChanged(field="expected_total")
@@ -265,6 +272,7 @@ async def place(
     session.add(_event(order, None, "customer", customer_id, {}))
     await session.flush()
     await session.refresh(order)
+    await delivery_money.charge(session, order=order, customer=customer)
     return order, True
 
 
@@ -272,7 +280,7 @@ async def cancel_by_customer(session: AsyncSession, *, customer: User, order_id:
     order = await for_customer(session, customer, order_id, for_update=True)
     if order.status == "cancelled" and order.cancelled_by == "customer":
         return order  # ضغطةٌ ثانيةٌ أو إعادةٌ بعد انقطاع
-    _move(session, order, "cancelled", actor_type="customer", actor_id=customer.id)
+    await _move(session, order, "cancelled", actor_type="customer", actor_id=customer.id)
     order.cancelled_by = "customer"
     await session.flush()
     return order
@@ -286,7 +294,7 @@ async def accept(session: AsyncSession, *, merchant: Merchant, actor: User, orde
     # **مهلةٌ فاتت لا يُقبل بعدها** ولو لم تمرّ المهمّةُ الدوريّةُ بعد: الزبونُ رأى العدَّ ينتهي
     if order.status == "placed" and order.accept_by <= _now():
         raise InvalidOrderTransition("انتهت مهلةُ قبول هذا الطلب")
-    _move(session, order, "accepted", actor_type="merchant", actor_id=actor.id, prep_min=prep_min)
+    await _move(session, order, "accepted", actor_type="merchant", actor_id=actor.id, prep_min=prep_min)
     order.expected_ready_at = _now() + timedelta(minutes=prep_min)
     await session.flush()
     return order
@@ -295,7 +303,7 @@ async def accept(session: AsyncSession, *, merchant: Merchant, actor: User, orde
 async def advance(session: AsyncSession, *, merchant: Merchant, actor: User, order_id: uuid.UUID, target: str) -> DeliveryOrder:
     """«بدأ التحضير» و«جاهز»."""
     order = await for_merchant(session, merchant, order_id, for_update=True)
-    _move(session, order, target, actor_type="merchant", actor_id=actor.id)
+    await _move(session, order, target, actor_type="merchant", actor_id=actor.id)
     await session.flush()
     return order
 
@@ -307,7 +315,7 @@ async def refuse(
     key, text = _reason(reason, note)
     order = await for_merchant(session, merchant, order_id, for_update=True)
     target = "rejected" if order.status == "placed" else "cancelled"
-    _move(session, order, target, actor_type="merchant", actor_id=actor.id, reason=key)
+    await _move(session, order, target, actor_type="merchant", actor_id=actor.id, reason=key)
     order.cancelled_by, order.cancel_reason, order.cancel_note = "merchant", key, text
     await session.flush()
     return order
@@ -317,7 +325,10 @@ async def refuse(
 
 
 async def expire_due(session: AsyncSession, *, limit: int = 200) -> int:
-    """ما لم يُقبل في مهلته. **و`skip_locked`**: طلبٌ يقبله المتجرُ في هذه اللحظة لا تنتظره المهمّةُ ولا تُسقطه."""
+    """ما لم يُقبل في مهلته. **و`skip_locked`**: طلبٌ يقبله المتجرُ في هذه اللحظة لا تنتظره المهمّةُ ولا تُسقطه.
+
+    **وكلُّ طلبٍ في نقطة حفظه**: طلبٌ تعذّر ردُّ ثمنه يبقى على حاله ويُسجَّل، ولا يحبس بقيّةَ الطلبات. **والترتيبُ بصاحب المحفظة** —
+    دفعتان متوازيتان تقفلان المحافظَ بترتيبٍ واحد."""
     due = (
         await session.scalars(
             select(DeliveryOrder)
@@ -328,7 +339,15 @@ async def expire_due(session: AsyncSession, *, limit: int = 200) -> int:
             .execution_options(populate_existing=True)
         )
     ).all()
-    for order in due:
-        _move(session, order, "expired", actor_type="system")
-    await session.flush()
-    return len(due)
+    expired = 0
+    for order in sorted(due, key=lambda row: row.customer_user_id.bytes):
+        order_id = order.id
+        try:
+            async with session.begin_nested():
+                await _move(session, order, "expired", actor_type="system")
+                await session.flush()
+        except AppError:
+            logger.exception("تعذّر إنهاءُ طلب التوصيل %s", order_id)
+            continue
+        expired += 1
+    return expired

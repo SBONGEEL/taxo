@@ -59,6 +59,10 @@ class DriverDebt(UUIDMixin, TimestampMixin, Base):
     payment_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("payments.id", ondelete="SET NULL"), nullable=True
     )
+    #: **دَينُ طلبِ توصيل** (الترحيلة `0303`) — ما قبضه عن TAXO نقداً عند باب الزبون
+    delivery_order_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("delivery_orders.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
     status: Mapped[DriverDebtStatus] = mapped_column(
         pg_enum(DriverDebtStatus, "driver_debt_status"),
         nullable=False,
@@ -85,6 +89,7 @@ class DriverDebt(UUIDMixin, TimestampMixin, Base):
         UniqueConstraint(
             "payment_id", "source", name="driver_debt_once_per_payment"
         ),
+        UniqueConstraint("delivery_order_id", "source", name="driver_debt_once_per_order"),
         Index(
             "driver_debt_outstanding",
             "driver_id",

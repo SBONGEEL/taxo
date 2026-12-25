@@ -81,6 +81,10 @@ CREDIT_TYPES: tuple[WalletTransactionType, ...] = (
     WalletTransactionType.SAVINGS_RELEASE,
     # **إرجاعُ باقي باقة الكيلومترات** (§١٦٧) — قيمةُ ما بقي بسعر يوم الشراء، بصلاحيةٍ وسبب
     WalletTransactionType.PACKAGE_REFUND,
+    # **التوصيل** (الترحيلة `0303`) — أجرُ الكابتن وصافي المتجر عند تسليم طلبٍ دُفع من المحفظة، وتعويضٌ بقرار مشرف
+    WalletTransactionType.DELIVERY_EARNING,
+    WalletTransactionType.STORE_EARNING,
+    WalletTransactionType.DELIVERY_COMPENSATION,
 )
 
 DEBIT_TYPES: tuple[WalletTransactionType, ...] = (
@@ -119,6 +123,8 @@ DEBIT_TYPES: tuple[WalletTransactionType, ...] = (
     WalletTransactionType.SAVINGS_FREEZE,
     # **ثمنُ باقة الكيلومترات** (§١٦٧) — مدينٌ بلا دائن: المالُ إلى TAXO «علينا» حتى تُستعمل كيلومتراتُه
     WalletTransactionType.PACKAGE_PURCHASE,
+    # **ثمنُ طلب التوصيل** (الترحيلة `0303`) — يُخصم كاملاً لحظةَ الإرسال
+    WalletTransactionType.DELIVERY_ORDER_PAYMENT,
 )
 
 # `adjustment` يقبل الاتجاهين — تصحيح الإدارة قد يزيد أو ينقص. **و`rounding` معه** (SPEC §٧٠-ج/٦، الترحيلة `0104`):
@@ -157,6 +163,10 @@ class WalletTransaction(UUIDMixin, TimestampMixin, Base):
         CheckConstraint(_amount_sign_constraint(), name="wallet_amount_sign_by_type"),
         # محفظة مسبقة الدفع لا تُسحب على المكشوف — الحارس الأخير تحت أي سباق
         CheckConstraint("balance_after >= 0", name="wallet_balance_non_negative"),
+        # **محفظةُ المتجر بمتجرها، ولا متجرَ لغيرها** — مالكُ متجرين رصيدان لا رصيد
+        CheckConstraint(
+            "(owner_type::text = 'merchant') = (merchant_id IS NOT NULL)", name="wallet_merchant_only_for_merchant"
+        ),
         # منع تكرار عملية أُعيد إرسالها (SPEC القسم 14). NULL لا يتعارض مع
         # NULL في postgres، فالقيود التي لا مفتاح لها لا يقيّدها هذا.
         UniqueConstraint("owner_id", "idempotency_key"),
@@ -200,6 +210,13 @@ class WalletTransaction(UUIDMixin, TimestampMixin, Base):
         ForeignKey("driver_advances.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,
+    )
+    # **التوصيل** (الترحيلة `0303`): المتجرُ لمحفظته، والطلبُ الذي يخصّه القيد — نفسُ دور `ride_id`
+    merchant_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("merchants.id", ondelete="RESTRICT"), nullable=True, index=True
+    )
+    delivery_order_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey("delivery_orders.id", ondelete="RESTRICT"), nullable=True, index=True
     )
     # مرجع خارجي: حوالة كليك، إشعار بنكي، أو معرّف عملية لدى المزود
     reference: Mapped[str | None] = mapped_column(String(120), nullable=True)

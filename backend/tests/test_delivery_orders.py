@@ -111,7 +111,13 @@ async def test_what_an_order_refuses(client: AsyncClient, session_factory, admin
         return answer.json()["code"]
 
     assert await refused(expected_total="10.000") == "order_total_changed"
-    assert await refused(payment_method="wallet") == "payment_method_unavailable"
+    async with session_factory() as session:
+        await session.execute(update(Merchant).values(cash_accepted=False))
+        await session.commit()
+    assert await refused() == "payment_method_unavailable"
+    async with session_factory() as session:
+        await session.execute(update(Merchant).values(cash_accepted=True))
+        await session.commit()
     await client.patch(store, json={"min_order_amount": "10.000"}, headers=owner)
     assert await refused() == "below_min_order_amount"
     await client.patch(store, json={"min_order_amount": "0"}, headers=owner)

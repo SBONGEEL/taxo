@@ -797,7 +797,12 @@ export type WalletTransactionType =
   | "savings_freeze"
   | "savings_release"
   | "package_purchase"
-  | "package_refund";
+  | "package_refund"
+  // **التوصيل** (`SPEC-DELIVERY.md` §D6، الترحيلة `0303`) — أسماءٌ لقيودٍ لا تُكتب والتوصيلُ مطفأ
+  | "delivery_order_payment"
+  | "delivery_earning"
+  | "store_earning"
+  | "delivery_compensation";
 
 export interface WalletTransaction {
   id: string;
@@ -1457,7 +1462,7 @@ export interface CliqSubscriptionClaim {
 // — وهو العطبُ الذي كان حيّاً قبل 2026-08-30.
 
 // **و«بين المدن» مصدرٌ ثانٍ** (§٦٣-ج/٧): السيارةُ كاملةً تُدفع له نقداً، وعمولتُها دَينٌ كعمولة رحلات النقد
-export type DriverDebtSource = "ride_commission" | "intercity_commission";
+export type DriverDebtSource = "ride_commission" | "intercity_commission" | "store_commission" | "service_fee";
 export type DriverDebtStatus = "outstanding" | "settled" | "written_off";
 
 export interface DriverDebtRow {

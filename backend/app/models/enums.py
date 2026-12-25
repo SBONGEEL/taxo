@@ -359,6 +359,9 @@ class DriverDebtSource(StrEnum):
     RIDE_COMMISSION = "ride_commission"
     #: **عمولةُ رحلة «بين المدن» قُبضت نقداً** (§٦٣-ج/٧) — السيارةُ كاملةً في يد الكبتن، وعمولتُها دَين كعمولة النقد
     INTERCITY_COMMISSION = "intercity_commission"
+    #: **ما قبضه عن TAXO في طلب توصيلٍ نقديّ** (`SPEC-DELIVERY.md` §D6، الترحيلة `0303`) — عمولةُ المتجر ورسمُ الخدمة، **ولا خصمَ من أجره**
+    STORE_COMMISSION = "store_commission"
+    SERVICE_FEE = "service_fee"
 
 
 class DriverDebtStatus(StrEnum):
@@ -1265,6 +1268,9 @@ class WalletOwnerType(StrEnum):
 
     RIDER = "rider"
     DRIVER = "driver"
+    #: **التوصيل** (الترحيلة `0303`): زبونُ المتجر — يشحن ويدفع ولا يسحب ولا يحوّل؛ والمتجرُ — **بمعرّف متجره معه دائماً**
+    CUSTOMER = "customer"
+    MERCHANT = "merchant"
 
 
 class WalletTransactionType(StrEnum):
@@ -1360,6 +1366,12 @@ class WalletTransactionType(StrEnum):
     #: و`package_refund` دائنٌ يعيد قيمةَ ما بقي من باقةٍ أُرجعت بصلاحيةٍ وسبب
     PACKAGE_PURCHASE = "package_purchase"
     PACKAGE_REFUND = "package_refund"
+    #: **التوصيل** (`SPEC-DELIVERY.md` §D6، الترحيلة `0303`) — ثمنُ الطلب مدينٌ على الزبون لحظةَ إرساله (وردُّه بـ`refund` القائم)؛ وعند التسليم
+    #: أجرُ الكابتن وصافي المتجر **نوعان لا نوعٌ واحد** فلا يختلط دخلُ أحدهما بالآخر في تقرير؛ والتعويضُ بقرار مشرفٍ في نزاع
+    DELIVERY_ORDER_PAYMENT = "delivery_order_payment"
+    DELIVERY_EARNING = "delivery_earning"
+    STORE_EARNING = "store_earning"
+    DELIVERY_COMPENSATION = "delivery_compensation"
 
 
 class CancellationChargeStatus(StrEnum):

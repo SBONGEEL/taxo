@@ -37,7 +37,7 @@ async def listed(
 
 
 async def _lock_owner(session: AsyncSession, customer_id: uuid.UUID) -> None:
-    await session.execute(select(User.id).where(User.id == customer_id).with_for_update())
+    await session.execute(select(User.id).where(User.id == customer_id).with_for_update(key_share=True))
 
 
 async def _owned(session: AsyncSession, customer_id: uuid.UUID, address_id: uuid.UUID) -> CustomerAddress:

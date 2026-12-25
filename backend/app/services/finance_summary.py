@@ -951,6 +951,11 @@ LEDGER_LABEL: dict[str, str] = {
     "cross_transfer_fee": "رسم تحويل بين الدول",
     # **ثمنُ بطاقات TAXO يشتريها الكبتنُ ليبيعها** (SPEC §١١٣-ب، `0189`) — مدينٌ من محفظة الكبتن
     "card_purchase": "شراء بطاقات TAXO للبيع (كابتن)",
+    # **التوصيل** (`SPEC-DELIVERY.md` §D6، `0303`)
+    "delivery_order_payment": "دفع طلب توصيل",
+    "delivery_earning": "أجر توصيل طلب (كابتن)",
+    "store_earning": "صافي طلب للمتجر",
+    "delivery_compensation": "تعويض طلب توصيل (كابتن)",
 }
 
 METHOD_LABEL: dict[str, str] = {
@@ -968,7 +973,7 @@ METHOD_LABEL: dict[str, str] = {
 _KIND_LABEL: dict[str, dict[str, str]] = {
     FinanceRowSource.LEDGER.value: LEDGER_LABEL,
     FinanceRowSource.PAYMENT.value: {"ride_payment": "دفعةُ رحلة", "commission_returned": "عمولةٌ رُدّت مع الاسترداد"},
-    FinanceRowSource.DEBT.value: {"ride_commission": "عمولةُ رحلة", "intercity_commission": "عمولةُ رحلةٍ بين المدن"},
+    FinanceRowSource.DEBT.value: {"ride_commission": "عمولةُ رحلة", "intercity_commission": "عمولةُ رحلةٍ بين المدن", "store_commission": "عمولةُ متجرٍ قُبضت نقداً", "service_fee": "رسمُ خدمةِ طلبٍ قُبض نقداً"},
     FinanceRowSource.CHARGE.value: {"cancellation_fee": "رسمُ إلغاء"},
     FinanceRowSource.POSITION.value: {"payable_now": "يُصرف الآن", "not_due": "لم يحِن بعد"},
     FinanceRowSource.RIDE_FEE.value: {"airport_fee": "رسمُ المطار", "parcel_fee": "رسمُ الطرد"},

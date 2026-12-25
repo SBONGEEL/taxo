@@ -151,6 +151,10 @@ export const TRANSACTION_LABEL: Record<WalletTransactionType, string> = {
   savings_release: tr("فكّ من الحصّالة"),
   package_purchase: tr("شراء باقة كيلومترات"),
   package_refund: tr("إرجاع باقي باقة"),
+  delivery_order_payment: tr("دفع طلب توصيل"),
+  delivery_earning: tr("أجر توصيل طلب"),
+  store_earning: tr("صافي طلب للمتجر"),
+  delivery_compensation: tr("تعويض طلب توصيل"),
 };
 
 export const TOPUP_STATUS_LABEL: Record<string, string> = {

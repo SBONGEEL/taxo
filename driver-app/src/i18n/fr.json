@@ -2492,5 +2492,11 @@
   "داخل": "Entrées",
   "خارج": "Sorties",
   "لا يمكن السحب الآن: السحبُ يبدأ من رصيد": "Retrait impossible pour le moment : il est possible à partir d'un solde de",
-  "، ورصيدك": ", et votre solde est de"
+  "، ورصيدك": ", et votre solde est de",
+  "دفع طلب توصيل": "Paiement d'une commande livrée",
+  "أجر توصيل طلب": "Rémunération de livraison",
+  "صافي طلب للمتجر": "Net de la commande pour le magasin",
+  "تعويض طلب توصيل": "Indemnité de livraison",
+  "عمولة متجر قبضتَها نقداً عن TAXO": "Commission du magasin encaissée en espèces pour TAXO",
+  "رسم خدمة قبضتَه نقداً عن TAXO": "Frais de service encaissés en espèces pour TAXO"
 }

@@ -901,7 +901,12 @@ export type WalletTransactionType =
   | "savings_freeze"
   | "savings_release"
   | "package_purchase"
-  | "package_refund";
+  | "package_refund"
+  // **التوصيل** (`SPEC-DELIVERY.md` §D6، الترحيلة `0303`) — أسماءٌ لقيودٍ لا تُكتب والتوصيلُ مطفأ
+  | "delivery_order_payment"
+  | "delivery_earning"
+  | "store_earning"
+  | "delivery_compensation";
 
 export interface WalletTransaction {
   id: string;

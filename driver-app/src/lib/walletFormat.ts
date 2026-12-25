@@ -81,6 +81,10 @@ export const TRANSACTION_LABEL: Record<WalletTransactionType, string> = {
   savings_release: tr("فكّ من الحصّالة"),
   package_purchase: tr("شراء باقة كيلومترات"),
   package_refund: tr("إرجاع باقي باقة"),
+  delivery_order_payment: tr("دفع طلب توصيل"),
+  delivery_earning: tr("أجر توصيل طلب"),
+  store_earning: tr("صافي طلب للمتجر"),
+  delivery_compensation: tr("تعويض طلب توصيل"),
 };
 
 /** أيقونةُ كل نوع — lucide لا محرفاً يونيكودياً (قرار `DESIGN-DECISIONS` 19).
@@ -140,6 +144,10 @@ export const TRANSACTION_ICON: Record<WalletTransactionType, LucideIcon> = {
   savings_release: Wallet,
   package_purchase: Wallet,
   package_refund: Wallet,
+  delivery_order_payment: Wallet,
+  delivery_earning: Wallet,
+  store_earning: Wallet,
+  delivery_compensation: Wallet,
 };
 
 export const WITHDRAWAL_STATUS_LABEL: Record<WithdrawalStatus, string> = {

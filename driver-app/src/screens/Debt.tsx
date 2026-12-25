@@ -43,6 +43,9 @@ const SOURCE_TEXT: Record<DriverDebtSource, string> = {
   ride_commission: tr("عمولة رحلة قبضتَ أجرتها نقداً"),
   // **بين المدن** (§٦٣-ج/٧) — السيارةُ كاملةً قُبضت نقداً، وعمولتُها دَينٌ كعمولة النقد
   intercity_commission: tr("عمولةُ رحلةٍ بين المدن قُبضت نقداً"),
+  // **التوصيل** (`SPEC-DELIVERY.md` §D16) — مالٌ قبضه عن TAXO، **ولا كلمةَ «عمولتك»**
+  store_commission: tr("عمولة متجر قبضتَها نقداً عن TAXO"),
+  service_fee: tr("رسم خدمة قبضتَه نقداً عن TAXO"),
 };
 
 export function DebtScreen() {

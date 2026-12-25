@@ -187,6 +187,10 @@ export const WALLET_TX_LABEL: Record<WalletTransactionType, string> = {
   savings_release: "فكّ من حصّالة الكابتن",
   package_purchase: "شراء باقة كيلومترات (راكب)",
   package_refund: "إرجاع باقي باقة (راكب)",
+  delivery_order_payment: "دفع طلب توصيل (زبون)",
+  delivery_earning: "أجر توصيل طلب (كابتن)",
+  store_earning: "صافي طلب (متجر)",
+  delivery_compensation: "تعويض طلب توصيل (كابتن)",
 };
 
 /** **اتجاهُ التقريب** (SPEC §٧٠-ج/٢) — بنصّ المالك: «الأقرب» نصفُه للأعلى (`2.250 ⇐ 2.500`)، و«للأعلى» سقفٌ، و«للأدنى» أرضيّة. */

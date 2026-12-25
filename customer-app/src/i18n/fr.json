@@ -2200,5 +2200,9 @@
   "اطلب الآن وادفع {0}": "Commander maintenant et payer {0}",
   "اطلب الآن وادفع الأجرة": "Commander maintenant et payer la course",
   "{0} دنانير": "{0} dinars",
-  "الكباتن مشغولون حالياً، حاول بعد قليل": "Les capitaines sont occupés pour le moment، réessayez dans un instant"
+  "الكباتن مشغولون حالياً، حاول بعد قليل": "Les capitaines sont occupés pour le moment، réessayez dans un instant",
+  "دفع طلب توصيل": "Paiement d'une commande livrée",
+  "أجر توصيل طلب": "Rémunération de livraison",
+  "صافي طلب للمتجر": "Net de la commande pour le magasin",
+  "تعويض طلب توصيل": "Indemnité de livraison"
 }

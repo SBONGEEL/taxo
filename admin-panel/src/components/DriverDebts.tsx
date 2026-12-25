@@ -48,6 +48,9 @@ const SOURCE: Record<DriverDebtRow["source"], string> = {
   ride_commission: "عمولة رحلة نقدية",
   // **بين المدن** (§٦٣-ج/٧) — السيارةُ كاملةً قُبضت نقداً، وعمولتُها دَينٌ كعمولة النقد
   intercity_commission: "عمولةُ رحلةٍ بين المدن قُبضت نقداً",
+  // **التوصيل** (`0303`) — ما قبضه الكابتنُ عن TAXO في طلبٍ نقديّ
+  store_commission: "عمولةُ متجرٍ قُبضت نقداً في طلب توصيل",
+  service_fee: "رسمُ خدمةٍ قُبض نقداً في طلب توصيل",
 };
 
 export function DriverDebts({ onError }: { onError: (message: string) => void }) {
