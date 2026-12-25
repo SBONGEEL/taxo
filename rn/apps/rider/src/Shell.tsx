@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { space } from '@taxo/core';
-import { type BarTab, Button, FloatBar, type LineName, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { type BarTab, Button, ChatSheet, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { unreadCount } from '@/api/endpoints';
 import type { Airport, Coordinates, VehicleCategory } from '@/api/types';
@@ -61,6 +61,12 @@ import { useAppState } from './state';
 import { Pay } from './trip/Pay';
 import { Rate } from './trip/Rate';
 import { RiderTrip } from './trip/RiderTrip';
+import { useTripChat } from './trip/useTripChat';
+import { useNashmi } from './nashmi';
+
+/** ملصقاتُ الراكب من العبارات الأربع المعتمدة — ما يقوله راكبٌ لكابتنه («وصلت» للكابتن) */
+const RIDER_STICKERS: readonly NashmiStickerText[] = ['دقيقة وبنزل', 'ولا يهمّك', 'يا نشمي!'];
+const NO_STICKERS: readonly NashmiStickerText[] = [];
 import type { TripDraft } from './trip/types';
 
 /** أيقونةُ كلِّ قسمٍ في الشريط بمفتاحه في `lib/nav-bar.ts` — الأقسامُ العشرةُ المسموحة للراكب */
@@ -135,6 +141,14 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const [after, setAfter] = useState<{ rideId: string; step: 'pay' | 'rate' } | null>(null);
   // الرحلةُ القائمة (أو خاتمتُها التي لم تُطوَ) — من الخادم والقناة الحيّة (`lib/ride` المنقول)
   const { ride, closeOutcome } = useRide();
+  // **محادثةُ الرحلة وملصقاتُ نشمي** (الأمرُ الخامس ٢٥/١٢، البند ٨) — لوحٌ يفتحه زرُّ «رسالة للكابتن» وحدَه، ويُغلق مع انتهاء الرحلة
+  const [chatOpen, setChatOpen] = useState(false);
+  const chatRideId = ride?.id ?? null;
+  const chat = useTripChat(chatRideId, chatOpen, 'rider');
+  const nashmi = useNashmi(app.country);
+  useEffect(() => {
+    if (chatRideId === null) setChatOpen(false);
+  }, [chatRideId]);
   const inTrip = ride !== null || draft !== null;
   // **«رحلةٌ لم يكتمل دفعها»** — صفحتُها تُفتح مرّةً عند فتح التطبيق إن كان بيده ما يفعله (موضعُها قبل الرئيسيّة في التطبيق الحاليّ:
   // `App.tsx::UnconfirmedOpening`)، و«لاحقاً» يُخفيها لهذه الفتحة وحدَها؛ وبعدها بابُها شريطُ الرئيسيّة
@@ -434,7 +448,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             onBell={() => setUnbuilt(ui.pick('الإشعارات', 'Notifications'))}
             onMe={() => setTab('account')}
             onCall={() => setUnbuilt(ui.pick('الاتصال بالكابتن', 'Appeler le chauffeur'))}
-            onMessage={() => setUnbuilt(ui.pick('مراسلة الكابتن', 'Message au chauffeur'))}
+            onMessage={() => setChatOpen(true)}
           />
         </View>
       ) : null}
@@ -692,6 +706,23 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           <Button testID="notice-ok" label={ui.pick('حسناً', 'D’accord')} kind="ink" size="md" onPress={() => setNotice(null)} />
         </View>
       </Sheet>
+
+      <ChatSheet
+        testID="trip-chat"
+        open={chatOpen && chatRideId !== null}
+        onClose={() => setChatOpen(false)}
+        title={ride?.driver?.name ?? ui.pick('الكابتن', 'Chauffeur')}
+        lines={chat.lines}
+        loading={chat.loading}
+        notice={chat.thread?.notice ?? null}
+        canWrite={chat.thread?.open === true}
+        closedText={ui.pick('المحادثة غير متاحة الآن', 'La conversation n’est pas disponible')}
+        error={chat.error}
+        maxChars={chat.thread?.max_chars ?? 300}
+        stickers={nashmi.stickers ? RIDER_STICKERS : NO_STICKERS}
+        stickerArt={nashmi.stickers}
+        onSend={chat.send}
+      />
 
       <Sheet open={unbuilt !== null} onClose={() => setUnbuilt(null)} title={unbuilt ?? ''} testID="unbuilt-sheet">
         <View style={styles.sheetBody}>

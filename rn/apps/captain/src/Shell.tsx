@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, space } from '@taxo/core';
-import { type BarTab, Button, FloatBar, LineIcon, type LineName, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { type BarTab, Button, ChatSheet, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
 import { dismissNotice, useNotices } from '@/components/PushNotices';
@@ -65,6 +65,11 @@ import { Ledger, Wallet, Withdrawals } from './wallet/Wallet';
 import { ReportRide, SupportList, SupportThread } from './support/Support';
 import { useAppState } from './state';
 import { Collect } from './trip/Collect';
+import { useTripChat } from './trip/useTripChat';
+
+/** ملصقاتُ الكابتن من العبارات الأربع المعتمدة — ما يقوله كابتنٌ لراكبه وهو متوقّفٌ عنده */
+const CAPTAIN_STICKERS: readonly NashmiStickerText[] = ['وصلت', 'ولا يهمّك'];
+const NO_STICKERS: readonly NashmiStickerText[] = [];
 
 /** أيقونةُ كلِّ قسمٍ في الشريط بمفتاحه في `lib/nav-bar.ts` — الأقسامُ العشرةُ المسموحة للكابتن */
 const BAR_ICON: Record<string, LineName> = {
@@ -84,6 +89,15 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   const ui = useUi();
   const app = useAppState();
   const { online, offer, ride } = useRide();
+  // **محادثةُ الرحلة وملصقاتُ نشمي** (الأمرُ الخامس ٢٥/١٢، البند ٨): اللوحُ يفتحه زرُّ «رسالة» وحدَه — **لا شيءَ يُفتح على شاشة
+  // الكابتن من تلقاء نفسه**. وملصقاتُه ورسمُ نشمي **وهو متوقّفٌ عند الراكب فقط** (`arrived`)؛ وهو يقود تُقرأ العباراتُ نصّاً بلا رسم.
+  const [chatOpen, setChatOpen] = useState(false);
+  const chatRideId = ride?.id ?? null;
+  const chat = useTripChat(chatRideId, chatOpen, 'driver');
+  const nashmiStickers = app.feature('nashmi_enabled') && app.feature('nashmi_stickers_enabled') && ride?.status === 'arrived';
+  useEffect(() => {
+    if (chatRideId === null) setChatOpen(false);
+  }, [chatRideId]);
   const [tab, setTab] = useState('home');
   /** اسمُ ما ضُغط ولم يُبنَ بعد — يُقال في لوحٍ وله مخرج */
   const [unbuilt, setUnbuilt] = useState<string | null>(null);
@@ -332,7 +346,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         setUnbuilt(ui.pick('الاتصال بالراكب', 'Appeler le client'));
         return;
       case 'message':
-        setUnbuilt(ui.pick('مراسلة الراكب', 'Écrire au client'));
+        setChatOpen(true);
         return;
       case 'services':
         pageFromServices.current = false;
@@ -654,6 +668,23 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       ) : null}
 
       <Notices />
+
+      <ChatSheet
+        testID="trip-chat"
+        open={chatOpen && chatRideId !== null}
+        onClose={() => setChatOpen(false)}
+        title={ui.pick('الراكب', 'Client')}
+        lines={chat.lines}
+        loading={chat.loading}
+        notice={chat.thread?.notice ?? null}
+        canWrite={chat.thread?.open === true}
+        closedText={ui.pick('المحادثة غير متاحة الآن', 'La conversation n’est pas disponible')}
+        error={chat.error}
+        maxChars={chat.thread?.max_chars ?? 300}
+        stickers={nashmiStickers ? CAPTAIN_STICKERS : NO_STICKERS}
+        stickerArt={nashmiStickers}
+        onSend={chat.send}
+      />
 
       <Sheet open={unbuilt !== null} onClose={() => setUnbuilt(null)} title={unbuilt ?? ''} testID="unbuilt-sheet">
         <View style={styles.sheetBody}>
