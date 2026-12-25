@@ -54,13 +54,24 @@ export function HeaderGround({ round = SIZE.header, style }: { round?: number; s
   );
 }
 
+/** ما في الرأس يقف عند حافّته المدوَّرة — الشريطان يخرجان منها ولا ينزلان فوق الصفحة */
+export function HeaderClip({ children }: { children: ReactNode }) {
+  return (
+    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.clip]}>
+      {children}
+    </View>
+  );
+}
+
 /** رأسُ صفحة: رجوعٌ وعنوانٌ والمظهر — وتحته ما يخصّ الصفحة */
 export function PageHeader({ title, onBack, children, tall }: { title?: string; onBack?: () => void; children?: ReactNode; tall?: boolean }) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ paddingTop: insets.top, paddingBottom: tall ? 0 : 42, zIndex: 2 }}>
+    <View style={styles.header}>
       <HeaderGround round={36} />
+      {/* الشريطان يقفان عند حافّة الرأس، ولا ينزلان فوق الصفحة */}
+      <View style={[styles.headerClip, { paddingTop: insets.top, paddingBottom: tall ? 0 : 42 }]}>
       <View style={styles.top}>
         {onBack ? <Round icon="back" label="رجوع" onPress={onBack} /> : null}
         <T as="page" color={ui.c.onHeader} numberOfLines={1} style={styles.pageTitle}>
@@ -69,6 +80,7 @@ export function PageHeader({ title, onBack, children, tall }: { title?: string; 
         <ThemeButton />
       </View>
       {children}
+      </View>
     </View>
   );
 }
@@ -227,6 +239,9 @@ export function Fee({ value, currency, color }: { value: Money | null; currency:
 
 const styles = StyleSheet.create({
   brand: { direction: 'ltr', alignItems: 'flex-start' },
+  clip: { overflow: 'hidden', borderBottomStartRadius: SIZE.header, borderBottomEndRadius: SIZE.header },
+  header: { zIndex: 2 },
+  headerClip: { overflow: 'hidden', borderBottomStartRadius: 36, borderBottomEndRadius: 36 },
   flip: { transform: [{ scaleX: -1 }] },
   round: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 8, end: 9, width: 11, height: 11, borderRadius: 6, borderWidth: 2 },

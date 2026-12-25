@@ -1,7 +1,7 @@
 // **الدخول**: ترحيبٌ ثمّ رقمٌ ثمّ رمز. حسابُ الزبون مستقلٌّ عن حساب الراكب، والرقمُ نفسُه مسموح (قرارُ المالك).
 // والاسمُ يُسأل مرّةً واحدة، ممّن لا حسابَ له — المتجرُ والكابتنُ يحتاجان ما يناديانه به.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance } from 'react-native';
+import { BackHandler, Image, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts } from '@taxo/core';
 import { PageGround, Press, useUi } from '@taxo/ui';
@@ -10,11 +10,11 @@ import { ApiError, sayError } from '../api/client';
 import { askCode, phoneCheck, signIn, signUp } from '../api/endpoints';
 import { useFeedback } from '../kit/feedback';
 import { freshKey, ltr, mmss } from '../kit/format';
-import { Mark, type MarkName } from '../kit/icons';
+import { Mark, type MarkName, WELCOME } from '../kit/icons';
 import { SIZE, useLook } from '../kit/look';
 import { BlackBar, Brand, Cta, CtaDock, DOCK, PageHeader } from '../kit/parts';
 import { N, T } from '../kit/text';
-import { Plate, BigX, Ribbon } from '../kit/X';
+import { BigX, Ribbon } from '../kit/X';
 import { useSession } from '../state/session';
 
 const DEVICE = 'market.device';
@@ -64,13 +64,11 @@ export function Auth() {
   if (step === 'welcome') return <Welcome onStart={() => setStep('phone')} />;
   return (
     <PageGround style={styles.grow}>
-      <KeyboardAvoidingView behavior="padding" style={styles.grow}>
-        {step === 'phone' ? (
-          <Phone phone={phone} setPhone={setPhone} onBack={() => setStep('welcome')} onSend={ask} />
-        ) : (
-          <Code phone={phone} isNew={isNew} resendAt={resend} onAgain={ask} onBack={() => setStep('phone')} />
-        )}
-      </KeyboardAvoidingView>
+      {step === 'phone' ? (
+        <Phone phone={phone} setPhone={setPhone} onBack={() => setStep('welcome')} onSend={ask} />
+      ) : (
+        <Code phone={phone} isNew={isNew} resendAt={resend} onAgain={ask} onBack={() => setStep('phone')} />
+      )}
     </PageGround>
   );
 }
@@ -83,11 +81,13 @@ function Welcome({ onStart }: { onStart: () => void }) {
   const box = { w: width, h: height * 0.62 };
   const plate = Math.min(280, width * 0.72);
   return (
-    <View style={[styles.grow, { backgroundImage: look.header }]}>
+    <View style={[styles.grow, styles.clip, { backgroundImage: look.header }]}>
       <View style={[styles.ltr, { height: box.h }]} pointerEvents="none">
         <Ribbon box={box} width={82} length={1100} angle={40} paint={look.ribInk} shadow={look.ribShadow} />
         <Ribbon box={box} width={82} length={1100} angle={-40} paint={look.ribWhite} shadow={look.ribShadow} />
-        <Plate uri={null} art="bag" size={plate} shadow={look.plateShadow} style={{ position: 'absolute', left: (width - plate) / 2, top: (box.h - plate) / 2 }} />
+        <View style={{ position: 'absolute', left: (width - plate) / 2, top: (box.h - plate) / 2, width: plate, height: plate, borderRadius: plate / 2, boxShadow: look.plateShadow }}>
+          <Image source={WELCOME} style={{ width: plate, height: plate }} resizeMode="contain" accessible={false} />
+        </View>
       </View>
       <View style={[styles.welcome, { paddingBottom: Math.max(insets.bottom, 12) + 96, backgroundImage: `linear-gradient(to top, ${ui.c.header[2]} 70%, transparent 100%)` }]}>
         <Brand size={26} />
@@ -311,7 +311,8 @@ function local6(typed: string): string {
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
-  ltr: { direction: 'ltr', overflow: 'hidden', width: '100%' },
+  clip: { overflow: 'hidden' },
+  ltr: { direction: 'ltr', width: '100%' },
   welcome: { position: 'absolute', start: 0, end: 0, bottom: 0, paddingTop: 90, paddingHorizontal: 26, alignItems: 'flex-start' },
   slogan: { fontSize: 30, lineHeight: 45, marginTop: 12 },
   start: { position: 'absolute', start: SIZE.page, end: SIZE.page },

@@ -298,7 +298,7 @@ export function BigX({ store, captain, uri = null, art, waiting = null }: BigXPr
           },
         ]}
       >
-        <Plate uri={uri} art={art} size={140} shadow={look.plateShadow} />
+        {uri === null && art === 'bag' ? <Image source={ART.bag} style={styles.bag} resizeMode="contain" accessible={false} /> : <Plate uri={uri} art={art} size={140} shadow={look.plateShadow} />}
       </Animated.View>
     </View>
   );
@@ -308,6 +308,8 @@ const styles = StyleSheet.create({
   big: { position: 'absolute', end: -12, top: -2, width: BIG, height: BIG, direction: 'ltr' },
   layer: { position: 'absolute', left: 0, top: 0, width: BIG, height: BIG },
   bigPlate: { position: 'absolute', left: 18, top: 18 },
+  // الكيسُ يقف على الشريطين بلا قرص، كما في اللوحة
+  bag: { width: 128, height: 128, margin: 6 },
   ribbon: { position: 'absolute', overflow: 'hidden' },
   fill: { position: 'absolute', left: 0, right: 0, top: 0 },
   plate: { alignItems: 'center', justifyContent: 'center' },

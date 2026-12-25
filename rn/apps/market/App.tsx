@@ -7,6 +7,7 @@ import { PageGround, useTaxoFonts, useUi } from '@taxo/ui';
 import { Auth } from './src/auth/Auth';
 import { Middle } from './src/cart/Cart';
 import { FeedbackProvider } from './src/kit/feedback';
+import { KeyboardRoom } from './src/kit/KeyboardRoom';
 import { useLook } from './src/kit/look';
 import { Notice } from './src/kit/Notice';
 import { Brand } from './src/kit/parts';
@@ -31,9 +32,11 @@ export default function App() {
             <CartProvider>
               <FeedbackProvider>
                 <PageGround style={styles.fill}>
-                  <Gate />
+                  <KeyboardRoom>
+                    <Gate />
+                  </KeyboardRoom>
                 </PageGround>
-                <StatusBar style="dark" />
+                <Clock />
               </FeedbackProvider>
             </CartProvider>
           </OrdersProvider>
@@ -41,6 +44,12 @@ export default function App() {
       </AppearanceProvider>
     </SafeAreaProvider>
   );
+}
+
+/** ساعةُ الهاتف وأيقوناتُه بلون نصِّ الرأس: داكنةٌ نهاراً وفاتحةٌ ليلاً */
+function Clock() {
+  const { scheme } = useUi();
+  return <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />;
 }
 
 /** خارجٌ ⇒ الدخول. داخلٌ بلا عنوان ⇒ أوّلُ عنوان. ثمّ التطبيق */

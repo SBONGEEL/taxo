@@ -73,10 +73,32 @@ interface Options {
   signal?: AbortSignal;
 }
 
+// **أيصلنا الخادمُ الآن؟** — من آخر نداءٍ حقيقيّ لا من حال الشبكة: هاتفٌ موصولٌ بلا إنترنت «موصولٌ» عند أندرويد
+let reached = true;
+const watchers = new Set<() => void>();
+const reach = (now: boolean) => {
+  if (reached === now) return;
+  reached = now;
+  for (const tell of watchers) tell();
+};
+export const isReached = () => reached;
+export function onReach(tell: () => void): () => void {
+  watchers.add(tell);
+  return () => watchers.delete(tell);
+}
+export async function probe(): Promise<void> {
+  try {
+    await fetch(`${ROOT}/health`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    reach(true);
+  } catch {
+    reach(false);
+  }
+}
+
 async function send(method: string, path: string, { body, open, signal }: Options): Promise<Response> {
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   try {
-    return await fetch(API + path, {
+    const answer = await fetch(API + path, {
       method,
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       headers: {
@@ -87,7 +109,11 @@ async function send(method: string, path: string, { body, open, signal }: Option
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+    reach(true);
+    return answer;
   } catch {
+    // ما ألغته الشاشةُ بنفسها ليس انقطاعاً
+    if (!signal?.aborted) reach(false);
     throw new NetworkError(path);
   }
 }

@@ -356,6 +356,12 @@ async def test_a_cash_order_from_the_store_to_the_door(client: AsyncClient, sess
     async with session_factory() as session:
         assert await session.scalar(select(func.count()).select_from(DriverDebt)) == 0
 
+    # **«الكابتن عند بابك»** — من ضغطته لا من تقدير
+    for step, seen in ((None, False), ("arrived-customer", True)):
+        if step:
+            assert (await act(client, captain, order, step)).status_code == 200
+        assert (await client.get(f"/market/orders/{order['id']}", headers=shop["customer"])).json()["at_door"] is seen
+
     code = await code_of(client, shop, order)
     for _ in range(2):  # ضغطتان على «سلّمت»: أثرٌ واحد
         done = await act(client, captain, order, "deliver", {"code": code})

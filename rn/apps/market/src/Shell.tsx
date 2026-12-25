@@ -1,7 +1,7 @@
 // **غلافُ التطبيق بعد الدخول** — خمسةُ تبويباتٍ في الشريط العائم، وفوقها الصفحاتُ والسلّةُ وسؤالُ تبديلها.
 import { useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { type BarTab, FloatBar, OfflineBanner } from '@taxo/ui';
+import { type BarTab, FloatBar } from '@taxo/ui';
 
 import { Account, Offers } from './account/Account';
 import { Cart } from './cart/Cart';
@@ -9,6 +9,8 @@ import { CartBar } from './cart/CartBar';
 import { Pay } from './cart/Pay';
 import { SwitchSheet } from './cart/SwitchSheet';
 import { Home } from './home/Home';
+import { useTyping } from './kit/KeyboardRoom';
+import { ReachBand } from './kit/Reach';
 import { type Page, type Tab, Navigator, useNav } from './nav';
 import { Orders } from './orders/Orders';
 import { OrderView } from './orders/OrderView';
@@ -46,7 +48,7 @@ export function Shell() {
         <>
           <CartBar />
           <SwitchSheet />
-          <OfflineBanner />
+          <ReachBand />
         </>
       }
     />
@@ -64,6 +66,7 @@ const ORDER: Tab[] = ['orders', 'wallet', 'home', 'offers', 'account'];
 
 function Tabs({ tab }: { tab: Tab }) {
   const nav = useNav();
+  const typing = useTyping();
   const { active } = useOrders();
   const running = active?.length ?? 0;
   // ما فُتح يبقى كما تركه صاحبُه، وما لم يُفتح لا يُبنى
@@ -89,7 +92,7 @@ function Tabs({ tab }: { tab: Tab }) {
           </View>
         );
       })}
-      <FloatBar tabs={tabs} active={tab} onSelect={(key) => nav.setTab(key as Tab)} />
+      {typing ? null : <FloatBar tabs={tabs} active={tab} onSelect={(key) => nav.setTab(key as Tab)} />}
     </View>
   );
 }

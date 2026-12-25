@@ -13,7 +13,8 @@ import { useAdd } from '../cart/useAdd';
 import { useFeedback } from '../kit/feedback';
 import { SIZE, TYPE, useLook } from '../kit/look';
 import { Notice } from '../kit/Notice';
-import { BlackBar, Brand, Go, HeaderGround, ThemeButton } from '../kit/parts';
+import { BlackBar, Brand, Go, HeaderClip, HeaderGround, ThemeButton } from '../kit/parts';
+import { useReached } from '../kit/Reach';
 import { N, T } from '../kit/text';
 import { useNav } from '../nav';
 import { useCart } from '../state/cart';
@@ -109,10 +110,17 @@ export function Home({ active }: { active: boolean }) {
     },
     [add],
   );
+  const reached = useReached();
   const refresh = useCallback(async () => {
     setTick((n) => n + 1);
     await list.refresh();
   }, [list.refresh]);
+  // عاد الإنترنت: تُجلب القائمةُ وحدَها بلا ضغط
+  const wasOut = useRef(false);
+  useEffect(() => {
+    if (reached && wasOut.current) void refresh();
+    wasOut.current = !reached;
+  }, [reached, refresh]);
   // تحديثٌ لم يصل والقائمةُ معروضة: تبقى ويُقال
   useEffect(() => {
     if (list.error !== null && list.data !== null) say(sayError(list.error));
@@ -217,6 +225,7 @@ export function Home({ active }: { active: boolean }) {
         </PageGround>
         <View pointerEvents="box-none" style={{ height: header }}>
           <HeaderGround />
+          <HeaderClip>
           <Animated.View pointerEvents="box-none" style={{ marginTop: insets.top + SIZE.top, opacity: fade }}>
             <Hero
               dishes={featured.dishes}
@@ -228,6 +237,7 @@ export function Home({ active }: { active: boolean }) {
               onPick={pick}
             />
           </Animated.View>
+          </HeaderClip>
         </View>
         <BlackBar style={styles.search}>
           <LineIcon name="search" size={22} color={look.onBarSoft} />

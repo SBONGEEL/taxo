@@ -1,6 +1,6 @@
 // **العناوين** — قائمتُها ووضعُ عنوانٍ جديد. **بلا إذن الموقع** حتى يأذن المالك: الدبّوسُ ثابتٌ والخريطةُ تُحرَّك تحته.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts } from '@taxo/core';
 import { type LineName, LineIcon, LiveMap, type MapStatus, Press, Skeleton, useUi } from '@taxo/ui';
@@ -10,6 +10,7 @@ import { addAddress, addresses as fetchAddresses, makeDefault, removeAddress } f
 import type { Address } from '../api/types';
 import { useFeedback } from '../kit/feedback';
 import { Mark } from '../kit/icons';
+import { useTyping } from '../kit/KeyboardRoom';
 import { SIZE, useLook } from '../kit/look';
 import { mapStyle } from '../kit/map';
 import { Notice } from '../kit/Notice';
@@ -162,15 +163,8 @@ export function NewAddress({ first = false }: { first?: boolean }) {
   const [flat, setFlat] = useState('');
   const [label, setLabel] = useState('المنزل');
   const [other, setOther] = useState('');
-  const [typing, setTyping] = useState(false);
-  useEffect(() => {
-    const up = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
-    const down = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
-    return () => {
-      up.remove();
-      down.remove();
-    };
-  }, []);
+  const typing = useTyping();
+  const pin = ui.scheme === 'dark' ? '#FFFFFF' : '#14161A';
   const custom = label === '';
   const save = async () => {
     if (!moved) {
@@ -192,7 +186,7 @@ export function NewAddress({ first = false }: { first?: boolean }) {
     }
   };
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.grow}>
+    <View style={styles.grow}>
       <View style={styles.grow}>
         <LiveMap
           buildStyle={mapStyle}
@@ -208,10 +202,10 @@ export function NewAddress({ first = false }: { first?: boolean }) {
         />
         <View pointerEvents="none" style={styles.pinLayer}>
           <View style={styles.pin}>
-            <View style={[styles.pinHead, { boxShadow: '0 8px 18px rgba(20,22,26,0.35)' }]}>
+            <View style={[styles.pinHead, { borderColor: pin }, { boxShadow: '0 8px 18px rgba(20,22,26,0.35)' }]}>
               <XMark size={26} />
             </View>
-            <View style={[styles.stem, { backgroundColor: '#14161A' }]} />
+            <View style={[styles.stem, { backgroundColor: pin }]} />
           </View>
         </View>
         <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
@@ -226,7 +220,7 @@ export function NewAddress({ first = false }: { first?: boolean }) {
         </View>
       </View>
       <View style={[styles.sheet, { backgroundColor: ui.c.ground }]}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingBottom: typing ? 12 : Math.max(insets.bottom, 12) + 6 }} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingBottom: typing ? 12 : Math.max(insets.bottom, 12) + 6 }} showsVerticalScrollIndicator={false} style={styles.sheetScroll}>
           <T as="group" accessibilityRole="header">
             أين نوصل طلبك؟
           </T>
@@ -249,7 +243,7 @@ export function NewAddress({ first = false }: { first?: boolean }) {
           <Cta label="وصّلوا إلى هنا" onPress={save} testID="address-save" />
         </ScrollView>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -257,9 +251,11 @@ function Choice({ icon, text, on, onPress }: { icon: LineName; text: string; on:
   const ui = useUi();
   const look = useLook();
   return (
-    <Press role="tab" selected={on} label={text} onPress={onPress} style={[styles.choice, { backgroundColor: ui.c.surface, boxShadow: on ? `0 0 0 2.5px ${ui.c.accent}` : look.lowShadow }]}>
-      <LineIcon name={icon} size={17} />
-      <T as={on ? 'chipOn' : 'chip'}>{text}</T>
+    <Press role="tab" selected={on} label={text} onPress={onPress} style={[styles.choice, { backgroundColor: on ? ui.c.accent : ui.c.surface, boxShadow: look.lowShadow }]}>
+      <LineIcon name={icon} size={17} color={on ? ui.c.onAccent : ui.c.text} />
+      <T as={on ? 'chipOn' : 'chip'} color={on ? ui.c.onAccent : ui.c.text}>
+        {text}
+      </T>
     </Press>
   );
 }
@@ -296,11 +292,12 @@ const styles = StyleSheet.create({
   hint: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 },
   pinLayer: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   pin: { alignItems: 'center', marginBottom: 72 },
-  pinHead: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#F05A28', alignItems: 'center', justifyContent: 'center' },
+  pinHead: { width: 56, height: 56, borderRadius: 28, borderWidth: 3, backgroundColor: '#F05A28', alignItems: 'center', justifyContent: 'center' },
   stem: { width: 4, height: 20, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 },
   top: { position: 'absolute', start: SIZE.page, end: SIZE.page, flexDirection: 'row', alignItems: 'center', gap: 10 },
   tip: { height: 42, borderRadius: 21, paddingHorizontal: 18, justifyContent: 'center' },
-  sheet: { maxHeight: '64%', marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingHorizontal: 16, paddingTop: 18 },
+  sheet: { maxHeight: '64%', marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingTop: 18 },
+  sheetScroll: { flexGrow: 0 },
   two: { flexDirection: 'row', gap: 10 },
   wide: { flex: 1.8 },
   labels: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },

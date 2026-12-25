@@ -74,6 +74,23 @@ async def track(session: AsyncSession, redis: Redis, order: DeliveryOrder) -> Tr
     )
 
 
+async def _at_door(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> set[uuid.UUID]:
+    """طلباتٌ في الطريق ضغط كابتنُها «وصلت» — وضغطةُ كابتنٍ سابقٍ لا تُحسب لمن بعده."""
+    moving = [order.id for order in orders if order.status == "picked_up"]
+    if not moving:
+        return set()
+    marked = (
+        select(DeliveryOrderEvent.order_id)
+        .join(DeliveryOrder, DeliveryOrder.id == DeliveryOrderEvent.order_id)
+        .where(
+            DeliveryOrder.id.in_(moving),
+            DeliveryOrderEvent.meta["step"].astext == "arrived_customer",
+            DeliveryOrderEvent.at >= DeliveryOrder.assigned_at,
+        )
+    )
+    return set(await session.scalars(marked))
+
+
 async def _shared(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> dict[uuid.UUID, dict[str, Any]]:
     ids = [order.id for order in orders]
     items = await delivery_orders.items_of(session, ids)
@@ -115,6 +132,7 @@ async def for_customer(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
     carried = {order.driver_id for order in orders if order.status == "delivered" and order.driver_id is not None}
     names = select(Driver.id, User.name).join(User, User.id == Driver.user_id).where(Driver.id.in_(carried))
     captains = {row.id: row.name for row in await session.execute(names)} if carried else {}
+    doors = await _at_door(session, orders)
     now = datetime.now(UTC)
     return [
         CustomerOrderOut(
@@ -135,6 +153,7 @@ async def for_customer(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
             can_cancel=order.status == "placed",
             can_confirm=order.status == "picked_up",
             delivery_code=order.delivery_code if order.status == "picked_up" else None,
+            at_door=order.id in doors,
         )
         for order in orders
     ]

@@ -14,7 +14,7 @@ import { range } from '../kit/format';
 import { artOf } from '../kit/icons';
 import { SIZE, useLook } from '../kit/look';
 import { Notice } from '../kit/Notice';
-import { AddButton, BlackBar, Fee, HeaderGround, PageHeader, Round, ThemeButton } from '../kit/parts';
+import { AddButton, BlackBar, Fee, HeaderClip, HeaderGround, PageHeader, Round, ThemeButton } from '../kit/parts';
 import { Cash, T } from '../kit/text';
 import { HeroX, ItemX } from '../kit/X';
 import { useNav } from '../nav';
@@ -124,7 +124,7 @@ function Open({ card, page, error, retry }: { card: Seed; page: StorePage | null
           {line.pair.map((item) => (
             <ItemCard key={item.id} item={item} currency={currency} category={card.category ?? 'other'} qty={qtyOf(item.id)} onOpen={open} onAdd={put} />
           ))}
-          {line.pair.length === 1 ? <View style={styles.grow} /> : null}
+          {line.pair.length === 1 ? <View style={styles.blank} /> : null}
         </View>
       ),
     [card.category, currency, open, put, qtyOf],
@@ -182,6 +182,7 @@ function Open({ card, page, error, retry }: { card: Seed; page: StorePage | null
         </PageGround>
         <View pointerEvents="none" style={{ height: header }}>
           <HeaderGround />
+          <HeaderClip>
           <Animated.View style={[styles.hero, { marginTop: insets.top + SIZE.top, opacity: fade }]}>
             <View style={styles.text}>
               <T as={long ? 'heroLong' : 'hero'} color={ui.c.onHeader} numberOfLines={2}>
@@ -203,6 +204,7 @@ function Open({ card, page, error, retry }: { card: Seed; page: StorePage | null
             </View>
             <HeroX uri={card.cover_url ?? card.logo_url ?? null} art={artOf(card.category ?? 'other')} />
           </Animated.View>
+          </HeaderClip>
         </View>
         <BlackBar style={styles.tabs}>
           <Tabs names={menu.map((entry) => entry.name)} at={group} onChoose={jump} />
@@ -417,6 +419,8 @@ const styles = StyleSheet.create({
   bones: { paddingTop: 14 },
   pair: { height: PAIR, paddingHorizontal: SIZE.page, paddingBottom: 12, flexDirection: 'row', gap: 12 },
   item: { flex: 1, minWidth: 0, borderRadius: 28, paddingTop: 10, paddingHorizontal: 14, paddingBottom: 12, overflow: 'hidden', gap: 4 },
+  // حاشيةُ البطاقة نفسُها — وإلا اتّسع الصنفُ الوحيدُ في صفّه عن غيره
+  blank: { flex: 1, minWidth: 0, paddingHorizontal: 14 },
   itemTop: { gap: 4 },
   itemEnd: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   price: { flexDirection: 'row', alignItems: 'center', gap: 4 },

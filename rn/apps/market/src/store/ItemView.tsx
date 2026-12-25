@@ -51,7 +51,8 @@ export function ItemView({ store, item }: { store: HeldStore; item: MenuItem }) 
     [chosen, item.id, missing, place, qty, store.branch_id, store.id],
   );
   const price = usePrice(ask);
-  const refused = price.error instanceof ApiError ? price.error : null;
+  // رفضُ الصنف وحدَه يمنع الإضافة؛ وعطلٌ عابرٌ في الخادم (5xx) لا يمنعها، والسلّةُ تسأل عن السعر من جديد
+  const refused = price.error instanceof ApiError && price.error.status < 500 ? price.error : null;
 
   const toggle = (group: OptionGroup, id: string) => {
     const mine = group.options.map((option) => option.id);

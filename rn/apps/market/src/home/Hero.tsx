@@ -17,6 +17,8 @@ import { needsChoice } from '../state/cart';
 const EVERY = 7000;
 const QUIET = 10_000;
 const LEAVE = 260;
+/** أطولُ منه لا يسعه سطرٌ ولو صغُر، فسطران — **والارتفاعُ في الحالين واحد**، وإلا نزل الزرُّ تحت شريط البحث */
+const ONE_LINE = 20;
 /** الزرُّ لا يُضغط وهو يتبدّل */
 const HOLD = 900;
 
@@ -90,10 +92,11 @@ export const Hero = memo(function Hero({ dishes, currency, placeLabel, placeText
     );
   const { store, item } = dish;
   const choose = needsChoice(item);
+  const long = item.name.length > ONE_LINE;
   return (
     <View pointerEvents="box-none" style={styles.hero}>
       <Animated.View pointerEvents="box-none" style={[styles.text, shift]}>
-        <T as="hero" color={ui.c.onHeader} numberOfLines={2} style={item.name.length > 16 ? styles.long : null}>
+        <T as="hero" color={ui.c.onHeader} maxFontSizeMultiplier={1.05} numberOfLines={long ? 2 : 1} adjustsFontSizeToFit={!long} minimumFontScale={0.66} style={long ? styles.long : null}>
           {item.name}
         </T>
         <View style={[styles.chip, chip]}>
@@ -134,7 +137,7 @@ export const Hero = memo(function Hero({ dishes, currency, placeLabel, placeText
 const styles = StyleSheet.create({
   hero: { height: SIZE.hero, marginHorizontal: 16 },
   text: { position: 'absolute', start: 0, top: 6, width: '58%', alignItems: 'flex-start', gap: 6, zIndex: 3 },
-  long: { fontSize: 18, lineHeight: 25 },
+  long: { fontSize: 15.5, lineHeight: 21 },
   chip: { maxWidth: '100%', height: 27, borderRadius: 14, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 6 },
   spot: { width: 7, height: 7, borderRadius: 4 },
   shrink: { flexShrink: 1 },

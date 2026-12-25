@@ -14,6 +14,8 @@ export const ART = {
   loaf: require('../../assets/icons/loaf.webp') as ImageRequireSource,
   shop: require('../../assets/icons/shop.webp') as ImageRequireSource,
 };
+/** طبقُ شاشة الترحيب — صورةٌ واحدةٌ تأتي مع التطبيق */
+export const WELCOME = require('../../assets/welcome.webp') as ImageRequireSource;
 /* eslint-enable @typescript-eslint/no-require-imports */
 export type ArtName = keyof typeof ART;
 

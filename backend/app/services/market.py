@@ -21,7 +21,7 @@ from sqlalchemy import Row, cast, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency import currency_for_country
-from app.core.exceptions import AppError, Conflict, InvalidInput, NotFound
+from app.core.exceptions import AppError, Conflict, InvalidInput, NotFound, RoutingFailed, RoutingUnavailable
 from app.models.enums import CountryCode, Currency
 from app.models.menu import ItemOption, ItemOptionGroup, MenuCategory, MenuItem
 from app.models.merchant import TAXOEAT_CATEGORIES, Branch, Merchant
@@ -376,6 +376,20 @@ async def road_km(session: AsyncSession, redis: Redis, *, country: CountryCode, 
     return distance
 
 
+async def _distance(session: AsyncSession, redis: Redis, *, country: CountryCode, store: NearStore, lat: float, lng: float, fee_is_flat: bool) -> Decimal:
+    """**ومزوّدُ الطرق الساقطُ لا يُسقط السلّة حين يكون الرسمُ ثابتاً** — المبلغُ هو هو قربَ المتجرُ أو بعُد، فالمسافةُ للعلم وحدَه.
+
+    وحين يتغيّر الرسمُ بالمسافة: لا مبلغَ يُخمَّن، ويُردّ الطلب. و«لا طريقَ بين النقطتين» جوابٌ لا سقوط.
+    """
+    try:
+        return await road_km(session, redis, country=country, branch=store.branch, lat=lat, lng=lng)
+    except (RoutingUnavailable, RoutingFailed) as problem:
+        answered = isinstance(problem, RoutingFailed) and problem.message != RoutingFailed.message
+        if answered or not fee_is_flat:
+            raise
+        return (store.distance_km * delivery_eta.DETOUR).quantize(Decimal("0.01"))
+
+
 async def price_cart(
     session: AsyncSession,
     redis: Redis,
@@ -393,7 +407,9 @@ async def price_cart(
     store, rules, clock = await store_at(session, country=country, lat=lat, lng=lng, merchant_id=merchant_id, branch_id=branch_id)
     priced = await _priced_lines(session, store, clock, lines)
     currency = currency_for_country(country)
-    distance = await road_km(session, redis, country=country, branch=store.branch, lat=lat, lng=lng)
+    policy = await rounding.policy_for(session, country)
+    flat = delivery_pricing.flat_delivery_fee(rules, currency, policy) is not None
+    distance = await _distance(session, redis, country=country, store=store, lat=lat, lng=lng, fee_is_flat=flat)
     subtotal = sum((line.line_total for line in priced), Decimal("0.000"))
     money = delivery_pricing.money_of(
         merchant=store.merchant,
@@ -401,7 +417,7 @@ async def price_cart(
         subtotal=subtotal,
         distance_km=distance,
         currency=currency,
-        policy=await rounding.policy_for(session, country),
+        policy=policy,
         now=clock.now,
     )
     return PricedCart(

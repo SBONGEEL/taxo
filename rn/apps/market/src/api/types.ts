@@ -167,6 +167,8 @@ export interface Order {
   can_cancel: boolean;
   can_confirm: boolean;
   delivery_code: string | null;
+  /** ضغط الكابتنُ «وصلت» */
+  at_door: boolean;
   timeline: { status: string; at: string }[];
 }
 

@@ -1,6 +1,6 @@
 // **السلّة** — ما اختاره، وملاحظته، والحسابُ من الخادم. وزرُّ الدفع لا يعمل إلا والحسابُ معروفٌ والطلبُ مكتمل.
 import { type ReactNode, useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { fonts } from '@taxo/core';
 import { LineIcon, Press, Skeleton, useUi } from '@taxo/ui';
 
@@ -45,7 +45,7 @@ export function Cart() {
   const refused = cart.priceError;
   const gone = refused instanceof ApiError ? refusedLine(refused, lines) : null;
   return (
-    <KeyboardAvoidingView behavior="padding" style={styles.grow}>
+    <View style={styles.grow}>
       <PageHeader title="السلة" onBack={nav.back} />
       <BlackBar style={styles.bar}>
         <Plate uri={store.cover_url} art={artOf(store.category)} size={46} />
@@ -164,7 +164,7 @@ export function Cart() {
           onPress={() => nav.open({ name: 'pay' })}
         />
       </CtaDock>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

@@ -91,6 +91,8 @@ class CustomerOrderOut(_OrderOut):
     can_confirm: bool
     #: **يظهر بعد أن يستلم الكابتنُ الطلب** — وقبله لا أحدَ يسأل عنه
     delivery_code: str | None
+    #: ضغط الكابتنُ «وصلت» — فيُقال للزبون إنه عند بابه لا «في الطريق»
+    at_door: bool
     timeline: list[TimelineOut]
 
 

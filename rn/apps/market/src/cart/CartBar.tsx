@@ -7,6 +7,7 @@ import { Press, useBarClearance, useUi } from '@taxo/ui';
 import { useFeedback } from '../kit/feedback';
 import { items } from '../kit/format';
 import { ART } from '../kit/icons';
+import { useTyping } from '../kit/KeyboardRoom';
 import { SIZE, useLook } from '../kit/look';
 import { EASE, SPRING, useStill } from '../kit/motion';
 import { Go } from '../kit/parts';
@@ -24,7 +25,8 @@ export function CartBar() {
   const cart = useCart();
   const { target } = useFeedback();
   const home = nav.top === null && nav.tab === 'home';
-  const shown = cart.count > 0 && (home || nav.top?.name === 'store');
+  const typing = useTyping();
+  const shown = cart.count > 0 && !typing && (home || nav.top?.name === 'store');
   const bottom = home ? clearance + 4 : Math.max(insets.bottom, 12) + 6;
   target.current = { right: SIZE.page + 30, bottom: bottom + SIZE.bar / 2 };
 

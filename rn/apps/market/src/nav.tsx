@@ -1,6 +1,6 @@
 // **التنقّل** — تبويبٌ في الأسفل وفوقه صفحاتٌ تنزلق من جهة النهاية كما في اللوحة. وزرُّ رجوع الهاتف يغلق آخرَ ما فُتح.
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, BackHandler, Keyboard, StyleSheet, useWindowDimensions } from 'react-native';
+import { Animated, BackHandler, Keyboard, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { PageGround } from '@taxo/ui';
 
 import type { Address, MenuItem, StoreCard } from './api/types';
@@ -99,14 +99,23 @@ export function Navigator({ tabs, page, over }: Props) {
   const value = useMemo<Nav>(() => ({ tab, setTab, top, open, back, reset }), [back, open, reset, setTab, tab, top]);
   return (
     <Context.Provider value={value}>
-      {tabs(tab)}
+      <Layer under={top !== null}>{tabs(tab)}</Layer>
       {stack.map((entry) => (
         <Slide key={entry.id} leaving={entry.leaving} onGone={() => gone(entry.id)}>
-          {page(entry.page)}
+          <Layer under={entry.id !== live.at(-1)?.id}>{page(entry.page)}</Layer>
         </Slide>
       ))}
       {over}
     </Context.Provider>
+  );
+}
+
+/** ما تحت الصفحة المفتوحة لا يقرؤه قارئُ الشاشة — وإلا سمع الكفيفُ الرئيسيّةَ وهو في صفحة المتجر */
+function Layer({ under, children }: { under: boolean; children: ReactNode }) {
+  return (
+    <View style={StyleSheet.absoluteFill} accessibilityElementsHidden={under} importantForAccessibility={under ? 'no-hide-descendants' : 'auto'}>
+      {children}
+    </View>
   );
 }
 

@@ -14,9 +14,10 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import update
 
+from app.core.exceptions import RoutingFailed, RoutingUnavailable
 from app.models.enums import CountryCode, Currency, RoundingMode
 from app.models.merchant import Merchant
-from app.services import branch_hours, delivery_pricing, rounding
+from app.services import branch_hours, delivery_pricing, directions, rounding
 from app.services.delivery_settings import DeliveryRules
 from tests.helpers import real_jpeg
 from tests.merchant_helpers import BRANCH, CUSTOMER, OTHER_MERCHANT, approved_store, category, item, open_signup, signed_in
@@ -196,6 +197,34 @@ async def test_a_cart_says_what_is_missing_and_what_ran_out(
     await client.post(f"/merchant/stores/{store['id']}/menu/items/{made['id']}/sold-out", json={"sold_out": True}, headers=owner)
     gone = await client.post("/market/cart", json=cart, headers=customer)
     assert gone.status_code == 409 and gone.json()["code"] == "item_unavailable" and gone.json()["field"] == "items[0]"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("problem", "per_km", "status"),
+    [
+        (RoutingUnavailable(), "0.000", 200),
+        (RoutingFailed(), "0.000", 200),
+        # رسمٌ يتغيّر بالمسافة: لا يُخمَّن مبلغ
+        (RoutingUnavailable(), "0.200", 503),
+        # «لا طريقَ بين النقطتين» جوابٌ لا سقوط
+        (RoutingFailed("لا يوجد مسار بري بين النقطتين"), "0.000", 502),
+    ],
+)
+async def test_a_silent_road_provider_does_not_empty_a_flat_fee_cart(
+    client: AsyncClient, session_factory, admin_headers: dict, jordan_settings, monkeypatch, problem, per_km: str, status: int
+) -> None:
+    owner, store, group, customer = await _shop(client, session_factory, admin_headers, delivery_per_km=Decimal(per_km))
+    made = await item(client, owner, store["id"], group, base_price="2.000")
+
+    async def silent(*_args, **_kwargs):
+        raise problem
+
+    monkeypatch.setattr(directions, "route_between", silent)
+    answer = await client.post("/market/cart", json=_cart(store, {"item_id": made["id"], "qty": 1}), headers=customer)
+    assert answer.status_code == status, answer.text
+    if status == 200:
+        assert (answer.json()["delivery_fee"], answer.json()["total"]) == ("1.500", "3.750")
 
 
 # ------------------------------------------------------------------ الحساب (بلا قاعدة)

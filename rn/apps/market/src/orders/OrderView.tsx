@@ -21,6 +21,7 @@ import { Cash, N, T } from '../kit/text';
 import { BigX, Plate } from '../kit/X';
 import { useNav } from '../nav';
 import { useLeft, useOrder, usePolling } from '../state/orders';
+import { STATUS } from './Orders';
 import { useReorder } from './reorder';
 
 const number = (order: Order) => `طلب ${ltr(`#${order.order_no}`)}`;
@@ -189,6 +190,7 @@ function Steps({ order, now }: { order: Order; now: number }) {
   const ui = useUi();
   const look = useLook();
   const times = [at(order, 'placed') ?? order.placed_at, at(order, 'accepted'), at(order, 'ready'), at(order, 'picked_up'), at(order, 'delivered')];
+  const here = order.status === 'ready' ? STATUS.ready : (NOW[now] ?? '');
   return (
     <View style={[styles.steps, { backgroundColor: ui.c.surface, boxShadow: look.lowShadow }]}>
       {STEPS.map((name, i) => {
@@ -196,12 +198,12 @@ function Steps({ order, now }: { order: Order; now: number }) {
         const on = i === now;
         const time = done ? times[i] : null;
         return (
-          <View key={name} style={styles.step} accessible accessibilityLabel={`${on ? NOW[i] : name}${done ? '، تمّ' : ''}`}>
+          <View key={name} style={styles.step} accessible accessibilityLabel={`${on ? here : name}${done ? '، تمّ' : ''}`}>
             {i < STEPS.length - 1 ? <View style={[styles.rail, { backgroundColor: done ? ui.c.text : ui.c.sunken }]} /> : null}
             {on ? <Beat /> : null}
             <View style={[styles.mark, { backgroundColor: done ? ui.c.text : on ? ui.c.accent : ui.c.sunken }]}>{done ? <LineIcon name="check" size={13} color={ui.c.ground} /> : null}</View>
             <T as={on ? 'chipOn' : 'chip'} color={done || on ? ui.c.text : ui.c.muted} style={styles.grow}>
-              {on ? (NOW[i] ?? name) : name}
+              {on ? here : name}
             </T>
             {time ? <N size={11.5}>{clock(time)}</N> : null}
           </View>
@@ -368,13 +370,13 @@ function OnWay({ order, set }: { order: Order; set: (order: Order) => void }) {
           <View style={styles.way}>
             <View style={styles.grow}>
               <T as="page" accessibilityRole="header">
-                في الطريق إليك
+                {order.at_door ? 'الكابتن عند بابك' : 'في الطريق إليك'}
               </T>
               <T as="small" color={ui.c.muted} numberOfLines={1}>
                 {`من ${order.merchant_name}`}
               </T>
             </View>
-            {eta ? (
+            {eta && !order.at_door ? (
               <View style={styles.eta}>
                 <N size={20}>{eta}</N>
                 <T as="small" color={ui.c.muted}>
@@ -389,7 +391,7 @@ function OnWay({ order, set }: { order: Order; set: (order: Order) => void }) {
                 <T as="store" color={look.onBar}>
                   رمز التسليم
                 </T>
-                <T as="tiny" color={look.onBarSoft} numberOfLines={1}>
+                <T as="tiny" color={look.onBarSoft} numberOfLines={2}>
                   قله للكابتن بعد أن تستلم
                 </T>
               </View>
