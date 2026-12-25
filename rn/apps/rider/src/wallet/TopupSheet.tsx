@@ -43,6 +43,8 @@ interface Props {
   /** **الشحنُ بالعملات الرقميّة** — باقاتٌ ثابتةٌ تُختار في صفحتها، و`null` حيث مفتاحُه مطفأ */
   cryptoPay?: PayMethod | null;
   cryptoOnTop?: boolean;
+  /** مبلغٌ مكتوبٌ سلفاً — من شاشةٍ فتحت الورقةَ لتشحن ناقصاً بعينه */
+  startAmount?: string;
   /** صفحةُ الدفع بطرق السوق (`/wallet/pay`) — بالمبلغ والطريقة */
   onPay: (handoff: { amount?: string; methodId: string }) => void;
   /** «شحن ببطاقة TAXO» (`/wallet/card`) */
@@ -51,9 +53,10 @@ interface Props {
   onUnbuilt: (title: string) => void;
 }
 
-export function TopupSheet({ open, onClose, currency, unit, cardEnabled, cliqEnabled, methods, choices = [], whopCard = null, cardOnTop = false, cryptoPay = null, cryptoOnTop = false, onPay, onCard, onUnbuilt }: Props) {
+export function TopupSheet({ open, onClose, currency, unit, cardEnabled, cliqEnabled, methods, choices = [], whopCard = null, cardOnTop = false, cryptoPay = null, cryptoOnTop = false, startAmount, onPay, onCard, onUnbuilt }: Props) {
   const ui = useUi();
-  const fresh = methods ? '' : '10';
+  // المبلغُ الذي جاءت به شاشةٌ أخرى («اشحن الفرق» في «باقاتي») يُكتب أوّلاً — كما يحمله `state.amount` في الأصل
+  const fresh = startAmount ?? (methods ? '' : '10');
   const [amount, setAmount] = useState(fresh);
   // كلُّ فتحٍ ورقةٌ جديدة — كما يُركَّب الأصلُ عند كلِّ فتح
   useEffect(() => {

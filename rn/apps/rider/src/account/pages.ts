@@ -19,6 +19,7 @@ export type RiderPage =
   | 'wallet-transfer'
   | 'loyalty'
   | 'gift-points'
+  | 'packages'
   | 'plans';
 
 /** مساراتُ التطبيق الحاليّ (`customer-app/src/App.tsx`) ⇐ صفحاتُ هذه النسخة */
@@ -40,5 +41,6 @@ export const PAGE_OF_PATH: Readonly<Record<string, RiderPage>> = {
   '/wallet/transfer': 'wallet-transfer',
   '/loyalty': 'loyalty',
   '/gift-points': 'gift-points',
+  '/packages': 'packages',
   '/plans': 'plans',
 };

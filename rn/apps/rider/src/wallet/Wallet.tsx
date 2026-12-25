@@ -69,9 +69,13 @@ interface WalletProps {
   onUnbuilt: (title: string) => void;
   /** صفحةُ الدفع بطرق السوق (`/wallet/pay`) — بما اختير في ورقة الشحن */
   onPay: (handoff: { amount?: string; methodId: string }) => void;
+  /** طلبُ فتح ورقة «شحن الرصيد» بمبلغٍ مكتوب («اشحن الفرق» في «باقاتي») — كلُّ `round` جديدٍ فتحٌ واحد */
+  topupAsk?: { amount: string; round: number } | null;
+  /** أُخذ الطلبُ وفُتحت الورقة — فيُمحى عند صاحبه ولا تُفتح ثانيةً حين تُركَّب المحفظةُ من جديد */
+  onTopupAskTaken?: () => void;
 }
 
-export function Wallet({ stamp, onPath, onUnbuilt, onPay }: WalletProps) {
+export function Wallet({ stamp, onPath, onUnbuilt, onPay, topupAsk = null, onTopupAskTaken }: WalletProps) {
   const ui = useUi();
   const clearance = useBarClearance();
   const { user } = useSession();
@@ -120,6 +124,17 @@ export function Wallet({ stamp, onPath, onUnbuilt, onPay }: WalletProps) {
 
   // **نظامُ الدفع الجديد** — طلبان خلف مفاتيحه وحدَها: مطفأةً لا طلبَ يزيد ولا قسمَ يُرسم
   const [topupOpen, setTopupOpen] = useState(false);
+  // مبلغُ الطلب القادم من شاشةٍ أخرى — يُكتب في الورقة مرّةً، ويُنسى حين تُغلق
+  const [askedAmount, setAskedAmount] = useState<string | undefined>(undefined);
+  const askRound = topupAsk?.round ?? 0;
+  useEffect(() => {
+    if (!topupAsk) return;
+    setAskedAmount(topupAsk.amount);
+    setTopupOpen(true);
+    onTopupAskTaken?.();
+    // الطلبُ يُعرَّف بجولته — المبلغُ نفسُه مرّتين فتحان
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askRound]);
   const [methods, setMethods] = useState<PayMethod[] | null>(null);
   const [choices, setChoices] = useState<string[]>([]);
   const [requests, setRequests] = useState<MyPaymentRequest[]>([]);
@@ -220,7 +235,19 @@ export function Wallet({ stamp, onPath, onUnbuilt, onPay }: WalletProps) {
               </View>
               {walletEnabled ? (
                 <>
-                  {canTopup ? <Button testID="wallet-topup" kind="primary" size="md" icon="plus" label={tr('شحن الرصيد')} onPress={() => setTopupOpen(true)} /> : null}
+                  {canTopup ? (
+                    <Button
+                      testID="wallet-topup"
+                      kind="primary"
+                      size="md"
+                      icon="plus"
+                      label={tr('شحن الرصيد')}
+                      onPress={() => {
+                        setAskedAmount(undefined);
+                        setTopupOpen(true);
+                      }}
+                    />
+                  ) : null}
                   {/* الأزرارُ الأخرى شبكةُ مربّعاتٍ متساوية — وكلُّ زرٍّ بشرطه */}
                   {tiles.length > 0 ? (
                     <View style={styles.tiles} testID="wallet-tiles">
@@ -452,7 +479,11 @@ export function Wallet({ stamp, onPath, onUnbuilt, onPay }: WalletProps) {
 
       <TopupSheet
         open={topupOpen}
-        onClose={() => setTopupOpen(false)}
+        onClose={() => {
+          setTopupOpen(false);
+          setAskedAmount(undefined);
+        }}
+        startAmount={askedAmount}
         currency={country?.currency}
         unit={roundingUnit(country)}
         cardEnabled={cardEnabled}

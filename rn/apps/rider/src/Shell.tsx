@@ -44,6 +44,7 @@ import { CardRedeem } from './wallet/CardRedeem';
 import { takeReturn } from './wallet/checkout';
 import { GiftPoints } from './wallet/GiftPoints';
 import { Loyalty } from './wallet/Loyalty';
+import { Packages } from './wallet/Packages';
 import { PayRequest, type PayRequestHandoff } from './wallet/PayRequest';
 import { PayReturn } from './wallet/PayReturn';
 import { Plans } from './wallet/Plans';
@@ -52,6 +53,7 @@ import { Wallet } from './wallet/Wallet';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
 import { ReportRide, SupportList, SupportThread } from './support/Support';
+import { Offers } from './offers/Offers';
 import { useAppState } from './state';
 import { Pay } from './trip/Pay';
 import { Rate } from './trip/Rate';
@@ -177,6 +179,17 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     return () => sub.remove();
   }, []);
   /** من صفحة الدفع أو نتيجته إلى «المحفظة» — وتُقرأ من الخادم ثانيةً */
+  /** «اشحن الفرق» من «باقاتي»: إلى المحفظة، وورقةُ «شحن الرصيد» تُفتح بالمبلغ مكتوباً */
+  const [topupAsk, setTopupAsk] = useState<{ amount: string; round: number } | null>(null);
+  const topupRound = useRef(0);
+  const topupWith = useCallback(
+    (amount: string) => {
+      topupRound.current += 1;
+      setTopupAsk({ amount, round: topupRound.current });
+      toWallet();
+    },
+    [toWallet],
+  );
   const payToWallet = useCallback(() => {
     setPay(null);
     toWallet();
@@ -428,10 +441,16 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       {/* **المحفظة** — القراءةُ كاملةً؛ وأبوابُها تفتح ما بُني وتقول باسمه ما لم يُبنَ */}
       {tab === 'wallet' ? (
         <View style={styles.fill}>
-          <Wallet stamp={walletStamp} onPath={openPath} onUnbuilt={setUnbuilt} onPay={payRequest} />
+          <Wallet stamp={walletStamp} onPath={openPath} onUnbuilt={setUnbuilt} onPay={payRequest} topupAsk={topupAsk} onTopupAskTaken={() => setTopupAsk(null)} />
         </View>
       ) : null}
-      {tab !== 'home' && tab !== 'rides' && tab !== 'account' && tab !== 'wallet' ? <Unbuilt title={tabs.find((entry) => entry.key === tab)?.label ?? ''} onHome={() => setTab('home')} /> : null}
+      {/* **عروضي** — زرُّ كلِّ عرضٍ إلى حيث يُستعمل: الرئيسيّةُ لطلب مشوار، وصفحةُ الدعوة */}
+      {tab === 'offers' ? (
+        <View style={styles.fill}>
+          <Offers onPath={(path, title) => (path === '/' ? setTab('home') : openPath(path, title))} />
+        </View>
+      ) : null}
+      {tab !== 'home' && tab !== 'rides' && tab !== 'account' && tab !== 'wallet' && tab !== 'offers' ? <Unbuilt title={tabs.find((entry) => entry.key === tab)?.label ?? ''} onHome={() => setTab('home')} /> : null}
 
       {/* `lab`: زرُّ تبديل صيغ الشريط — في النسخة التجريبيّة وحدَها حتى يختار المالك (أمرُ ٢٤/١٢ البند ٣).
           **في «حسابي» وحدَه**: قِيس على S21 (2072) أنه فوق الرئيسيّة يغطّي صفَّ الخدمات */}
@@ -515,6 +534,17 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             <Loyalty onBack={toWallet} />
           ) : page === 'plans' ? (
             <Plans onBack={toWallet} />
+          ) : page === 'packages' ? (
+            <Packages
+              onBack={toWallet}
+              onHome={() => {
+                setPage(null);
+                setTab('home');
+              }}
+              onTopup={topupWith}
+              onPay={payRequest}
+              onCard={() => setPage('wallet-card')}
+            />
           ) : page === 'gift-points' ? (
             <GiftPoints onBack={toWallet} onReferrals={() => setPage('referrals')} />
           ) : page === 'feedback' || page === 'feedback-mine' ? (
