@@ -501,6 +501,11 @@ celery_app.conf.update(
             "task": "app.tasks.delivery.expire_unanswered_orders",
             "schedule": 20.0,
         },
+        # **طلبٌ ينتظر كابتناً** (§D1.3) — فهرسٌ جزئيٌّ فارغٌ ما دام التوصيلُ مطفأ
+        "offer-waiting-delivery-orders": {
+            "task": "app.tasks.delivery.offer_waiting_orders",
+            "schedule": 5.0,
+        },
         "expire-ringing-calls": {
             "task": "app.tasks.trip_comms.expire_ringing_calls",
             "schedule": 60.0,

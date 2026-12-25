@@ -131,11 +131,11 @@ async def test_what_an_order_refuses(client: AsyncClient, session_factory, admin
 
 
 @pytest.mark.asyncio
-async def test_a_customer_holds_three_open_orders_at_most(
+async def test_open_orders_stop_at_the_panel_number(
     client: AsyncClient, session_factory, admin_headers: dict, jordan_settings
 ) -> None:
-    shop = await shop_with_item(client, session_factory, admin_headers)
-    for number in range(delivery_orders.MAX_OPEN_ORDERS):
+    shop = await shop_with_item(client, session_factory, admin_headers, max_open_orders=2)
+    for number in range(2):
         last = await placed(client, shop, f"cart-{number:04d}")
     body = order_body(shop, "cart-more")
     assert (await client.post("/market/orders", json=body, headers=shop["customer"])).json()["code"] == "too_many_open_orders"

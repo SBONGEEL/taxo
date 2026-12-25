@@ -9,18 +9,54 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder, DeliveryOrderEvent
+from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder, DeliveryOrderEvent, DeliveryOrderItem
+from app.models.driver import Driver
 from app.models.merchant import Branch, Merchant
 from app.models.user import User
-from app.schemas.delivery_order import CustomerOrderOut, MerchantOrderOut, TimelineOut
+from app.models.vehicle import Vehicle
+from app.schemas.delivery_order import CaptainCardOut, CustomerOrderOut, MerchantOrderOut, TimelineOut
 from app.schemas.market import CartLineOut, PickedOptionOut
 from app.services import delivery_orders
+from app.services.delivery_mode import WITH_CAPTAIN
+
+
+def line_out(row: DeliveryOrderItem) -> CartLineOut:
+    return CartLineOut(
+        item_id=row.item_id,
+        item_name=row.item_name,
+        qty=row.qty,
+        unit_price=row.unit_price,
+        line_total=row.line_total,
+        options=[PickedOptionOut(**option) for option in row.options],
+    )
+
+
+async def _captains(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> dict[uuid.UUID, CaptainCardOut]:
+    """بطاقةُ الكابتن **ما دام الطلبُ معه** — ورقمُه لا يبقى عند أحدٍ بعده."""
+    ids = {order.driver_id for order in orders if order.status in WITH_CAPTAIN and order.driver_id is not None}
+    if not ids:
+        return {}
+    rows = await session.execute(select(Driver.id, User.name, User.phone).join(User, User.id == Driver.user_id).where(Driver.id.in_(ids)))
+    vehicles: dict[uuid.UUID, Vehicle] = {}
+    for vehicle in await session.scalars(select(Vehicle).where(Vehicle.driver_id.in_(ids)).order_by(Vehicle.created_at)):
+        vehicles.setdefault(vehicle.driver_id, vehicle)
+    return {
+        driver_id: CaptainCardOut(
+            name=name,
+            phone=phone,
+            vehicle=f"{car.make} {car.model}" if (car := vehicles.get(driver_id)) else None,
+            vehicle_color=car.color if car else None,
+            plate_number=car.plate_number if car else None,
+        )
+        for driver_id, name, phone in rows.all()
+    }
 
 
 async def _shared(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> dict[uuid.UUID, dict[str, Any]]:
     ids = [order.id for order in orders]
     items = await delivery_orders.items_of(session, ids)
     timeline: dict[uuid.UUID, list[TimelineOut]] = {}
+    captains = await _captains(session, orders)
     events = select(DeliveryOrderEvent).where(DeliveryOrderEvent.order_id.in_(ids)).order_by(DeliveryOrderEvent.at, DeliveryOrderEvent.id)
     for event in await session.scalars(events):
         # تعيينُ الكابتن حدثٌ بلا انتقال — لا يُكرَّر الحالُ في خطِّ الزمن
@@ -36,17 +72,10 @@ async def _shared(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> dic
                 )  # fmt: skip
             },
             "items": [
-                CartLineOut(
-                    item_id=row.item_id,
-                    item_name=row.item_name,
-                    qty=row.qty,
-                    unit_price=row.unit_price,
-                    line_total=row.line_total,
-                    options=[PickedOptionOut(**option) for option in row.options],
-                )
-                for row in items.get(order.id, [])
+                line_out(row) for row in items.get(order.id, [])
             ],
             "timeline": timeline.get(order.id, []),
+            "captain": captains.get(order.driver_id) if order.status in WITH_CAPTAIN else None,
         }
         for order in orders
     }
@@ -71,6 +100,7 @@ async def for_customer(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
             service_fee=order.service_fee,
             total=order.total,
             can_cancel=order.status == "placed",
+            can_confirm=order.status == "picked_up",
             delivery_code=order.delivery_code if order.status == "picked_up" else None,
         )
         for order in orders

@@ -196,6 +196,16 @@ class Driver(UUIDMixin, TimestampMixin, Base):
     # **الاستراحةُ المؤقّتة** (أمرُ المالك ٢٠/١١ الرابع، البند ٤٤): متّصلٌ ولا عروضَ حتى هذه اللحظة، ثمّ يعود وحدَه — **بلا مهمّةٍ
     # دوريّة**: التوزيعُ يقارن بالساعة (`driver_break.available_clause`)، فلا شيءَ يُنسى إطفاؤه. يمحوه الاتّصالُ والخروجُ والإنهاءُ المبكر.
     break_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # **وضعُ التوصيل** (الترحيلة `0304`، `SPEC-DELIVERY.md` §D4): يكتبه زرُّ الكابتن وحدَه (`services/delivery_captain`)، ومطفأً لا يتغيّر شيء
+    delivery_mode: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    delivery_mode_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    #: **استثناءٌ من اللوحة**: تصله الرحلاتُ أيضاً حين لا طلبَ بيده
+    delivery_exception_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    max_concurrent_orders: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=1, server_default=text("1"))
+    #: **يخفض سقفَ الدولة ولا يرفعه** — من اللوحة
+    cash_exposure_cap_override: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
+    #: «نقدي معي الآن» — يكتبه الكابتن
+    cash_on_hand_limit: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
     # **«معتمد دون وثائق»** (أمرُ المالك ٢٠٢٦-١١-١٠، البند ١) — يراه المشرفون وحدَهم (`AdminDriverRow`، لا `DriverOut`).
     # يُكتب في `services/exceptional_approval.approve`، ويُمحى عند الاعتماد العاديّ (`drivers.approve` ⇐ `clear`).
     exceptional_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

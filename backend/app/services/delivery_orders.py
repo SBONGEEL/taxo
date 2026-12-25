@@ -1,10 +1,10 @@
-"""**الطلبُ من إرساله إلى جاهزيّته** — `SPEC-DELIVERY.md` §D3. ما بعد الجاهزيّة (الاستلامُ والتسليمُ وأثرُهما في المال) مع وضع الكابتن.
+"""**الطلبُ ومراحلُه** — `SPEC-DELIVERY.md` §D3: المصفوفةُ والانتقالُ هنا، وأفعالُ الزبون والمتجر. **وأفعالُ الكابتن في `delivery_captain`.**
 
 * **مصفوفةُ الانتقال واحدةٌ** (`TRANSITIONS`): من أين، وإلى أين، ومن يملك. وما ليس فيها `invalid_order_transition`.
 * **كلُّ انتقالٍ يقفل صفَّ الطلب قبل الفحص** ويقرؤه من جديد (`_locked`) — صفُّ الطلب أوّلاً، حيث يقف صفُّ الرحلة. ولا مسارَ يجمع الاثنين.
 * **الملكيّةُ في القراءة نفسِها**: طلبُ غيرك «غيرُ موجود».
 * **الإرسالُ بمفتاحٍ من التطبيق**: ضغطتان، أو إعادةٌ بعد انقطاع الإنترنت، طلبٌ واحد. وقفلُ صفِّ الزبون يجعل الثانيةَ تنتظر فتجد الأوّل.
-* **المالُ كلُّه في `delivery_money`**: طلبُ المحفظة يُخصم ثمنُه لحظةَ الإرسال، **وكلُّ نهايةٍ بلا تسليمٍ تردّه في المعاملة نفسِها** (`_move`).
+* **المالُ كلُّه في `delivery_money`**: طلبُ المحفظة يُخصم ثمنُه لحظةَ الإرسال، **وكلُّ نهايةٍ بلا تسليمٍ تردّه في المعاملة نفسِها** (`move`).
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder, DeliveryOrd
 from app.models.enums import CountryCode
 from app.models.merchant import Merchant
 from app.models.user import User
-from app.services import delivery_money, delivery_settings, market, merchants
+from app.services import delivery_dispatch, delivery_money, delivery_settings, market, merchants
 from app.services.market import CartLine
 
 logger = logging.getLogger(__name__)
@@ -44,11 +44,20 @@ TRANSITIONS: dict[tuple[str, str], frozenset[str]] = {
     ("accepted", "cancelled"): frozenset({"merchant", "admin"}),
     ("preparing", "cancelled"): frozenset({"merchant", "admin"}),
     ("ready", "cancelled"): frozenset({"merchant", "admin"}),
+    ("ready", "picked_up"): frozenset({"driver"}),
+    # برمزٍ يقوله الزبونُ للكابتن، أو بتأكيد الزبون من تطبيقه
+    ("picked_up", "delivered"): frozenset({"driver", "customer"}),
     ("picked_up", "cancelled"): frozenset({"admin"}),
     ("pending_review", "cancelled"): frozenset({"admin"}),
 }
 #: متى يُكتب وقتُ كلِّ حال
-_STAMP = {"accepted": "accepted_at", "preparing": "preparing_at", "ready": "ready_at"}
+_STAMP = {
+    "accepted": "accepted_at",
+    "preparing": "preparing_at",
+    "ready": "ready_at",
+    "picked_up": "picked_up_at",
+    "delivered": "delivered_at",
+}
 
 #: **أسبابُ المتجر — قائمةٌ مغلقة**، و«غيرُه» يلزمه نصّ
 REASONS: dict[str, str] = {
@@ -58,7 +67,6 @@ REASONS: dict[str, str] = {
     "cannot_deliver_note": "لا نستطيع تنفيذَ ملاحظتك",
     "other": "سببٌ آخر",
 }
-MAX_OPEN_ORDERS = 3
 
 
 class InvalidOrderTransition(Conflict):
@@ -118,7 +126,7 @@ async def events_of(session: AsyncSession, order_id: uuid.UUID) -> Sequence[Deli
     ).all()
 
 
-async def _find(session: AsyncSession, *conditions: Any, for_update: bool = False) -> DeliveryOrder:
+async def find(session: AsyncSession, *conditions: Any, for_update: bool = False) -> DeliveryOrder:
     stmt = select(DeliveryOrder).where(*conditions)
     if for_update:
         stmt = stmt.with_for_update().execution_options(populate_existing=True)
@@ -129,13 +137,13 @@ async def _find(session: AsyncSession, *conditions: Any, for_update: bool = Fals
 
 
 async def for_customer(session: AsyncSession, customer: User, order_id: uuid.UUID, *, for_update: bool = False) -> DeliveryOrder:
-    return await _find(
+    return await find(
         session, DeliveryOrder.id == order_id, DeliveryOrder.customer_user_id == customer.id, for_update=for_update
     )
 
 
 async def for_merchant(session: AsyncSession, merchant: Merchant, order_id: uuid.UUID, *, for_update: bool = False) -> DeliveryOrder:
-    return await _find(session, DeliveryOrder.id == order_id, DeliveryOrder.merchant_id == merchant.id, for_update=for_update)
+    return await find(session, DeliveryOrder.id == order_id, DeliveryOrder.merchant_id == merchant.id, for_update=for_update)
 
 
 async def list_for(session: AsyncSession, *conditions: Any, active: bool, limit: int, offset: int) -> Sequence[DeliveryOrder]:
@@ -149,13 +157,13 @@ async def list_for(session: AsyncSession, *conditions: Any, active: bool, limit:
 # ------------------------------------------------------------------ الانتقال
 
 
-def _event(order: DeliveryOrder, before: str | None, actor_type: str, actor_id: uuid.UUID | None, meta: dict[str, Any]) -> DeliveryOrderEvent:
+def event_row(order: DeliveryOrder, before: str | None, actor_type: str, actor_id: uuid.UUID | None, meta: dict[str, Any]) -> DeliveryOrderEvent:
     return DeliveryOrderEvent(
         order_id=order.id, from_status=before, to_status=order.status, actor_type=actor_type, actor_id=actor_id, meta=meta
     )
 
 
-async def _move(
+async def move(
     session: AsyncSession, order: DeliveryOrder, target: str, *, actor_type: str, actor_id: uuid.UUID | None = None, **meta: Any
 ) -> None:
     """**يُنادى على صفٍّ مقفولٍ وحدَه.** يفحص المصفوفةَ ويكتب الحالَ ووقتَها والحدث."""
@@ -166,12 +174,13 @@ async def _move(
     order.status = target
     if target in _STAMP:
         setattr(order, _STAMP[target], now)
-    session.add(_event(order, before, actor_type, actor_id, meta))
+    session.add(event_row(order, before, actor_type, actor_id, meta))
     if target in FINAL_STATUSES:
         order.closed_at = now
         # **نهايةٌ بلا تسليمٍ تردّ ما خُصم** — هنا لا عند كلِّ مستدعٍ، فلا نهايةَ تُضاف وتنسى المال
         if target != "delivered":
             await delivery_money.refund(session, order=order)
+            await delivery_dispatch.withdraw(session, order.id)
 
 
 def _reason(key: str, note: str | None) -> tuple[str, str | None]:
@@ -210,7 +219,9 @@ async def place(
     )
     if held is not None:
         return held, False
-    if len(await list_for(session, DeliveryOrder.customer_user_id == customer_id, active=True, limit=MAX_OPEN_ORDERS, offset=0)) >= MAX_OPEN_ORDERS:
+    rules = await delivery_settings.rules_for(session, country)
+    most = rules.max_open_orders
+    if len(await list_for(session, DeliveryOrder.customer_user_id == customer_id, active=True, limit=most, offset=0)) >= most:
         raise TooManyOpenOrders()
 
     merchants.require_inside(country, lat, lng)
@@ -228,7 +239,6 @@ async def place(
         raise TotalChanged(field="expected_total")
 
     now = _now()
-    rules = await delivery_settings.rules_for(session, country)
     order = DeliveryOrder(
         customer_user_id=customer_id,
         merchant_id=merchant.id,
@@ -269,7 +279,7 @@ async def place(
         )
         for position, line in enumerate(cart.lines)
     )
-    session.add(_event(order, None, "customer", customer_id, {}))
+    session.add(event_row(order, None, "customer", customer_id, {}))
     await session.flush()
     await session.refresh(order)
     await delivery_money.charge(session, order=order, customer=customer)
@@ -280,7 +290,7 @@ async def cancel_by_customer(session: AsyncSession, *, customer: User, order_id:
     order = await for_customer(session, customer, order_id, for_update=True)
     if order.status == "cancelled" and order.cancelled_by == "customer":
         return order  # ضغطةٌ ثانيةٌ أو إعادةٌ بعد انقطاع
-    await _move(session, order, "cancelled", actor_type="customer", actor_id=customer.id)
+    await move(session, order, "cancelled", actor_type="customer", actor_id=customer.id)
     order.cancelled_by = "customer"
     await session.flush()
     return order
@@ -294,7 +304,7 @@ async def accept(session: AsyncSession, *, merchant: Merchant, actor: User, orde
     # **مهلةٌ فاتت لا يُقبل بعدها** ولو لم تمرّ المهمّةُ الدوريّةُ بعد: الزبونُ رأى العدَّ ينتهي
     if order.status == "placed" and order.accept_by <= _now():
         raise InvalidOrderTransition("انتهت مهلةُ قبول هذا الطلب")
-    await _move(session, order, "accepted", actor_type="merchant", actor_id=actor.id, prep_min=prep_min)
+    await move(session, order, "accepted", actor_type="merchant", actor_id=actor.id, prep_min=prep_min)
     order.expected_ready_at = _now() + timedelta(minutes=prep_min)
     await session.flush()
     return order
@@ -303,7 +313,7 @@ async def accept(session: AsyncSession, *, merchant: Merchant, actor: User, orde
 async def advance(session: AsyncSession, *, merchant: Merchant, actor: User, order_id: uuid.UUID, target: str) -> DeliveryOrder:
     """«بدأ التحضير» و«جاهز»."""
     order = await for_merchant(session, merchant, order_id, for_update=True)
-    await _move(session, order, target, actor_type="merchant", actor_id=actor.id)
+    await move(session, order, target, actor_type="merchant", actor_id=actor.id)
     await session.flush()
     return order
 
@@ -315,7 +325,7 @@ async def refuse(
     key, text = _reason(reason, note)
     order = await for_merchant(session, merchant, order_id, for_update=True)
     target = "rejected" if order.status == "placed" else "cancelled"
-    await _move(session, order, target, actor_type="merchant", actor_id=actor.id, reason=key)
+    await move(session, order, target, actor_type="merchant", actor_id=actor.id, reason=key)
     order.cancelled_by, order.cancel_reason, order.cancel_note = "merchant", key, text
     await session.flush()
     return order
@@ -344,7 +354,7 @@ async def expire_due(session: AsyncSession, *, limit: int = 200) -> int:
         order_id = order.id
         try:
             async with session.begin_nested():
-                await _move(session, order, "expired", actor_type="system")
+                await move(session, order, "expired", actor_type="system")
                 await session.flush()
         except AppError:
             logger.exception("تعذّر إنهاءُ طلب التوصيل %s", order_id)

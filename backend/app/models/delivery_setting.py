@@ -66,6 +66,7 @@ class DeliverySetting(UUIDMixin, TimestampMixin, Base):
             " AND customer_cash_block_after_undeliverable >= 0 AND dispute_decision_hours >= 1",
             name="delivery_limits_sane",
         ),
+        CheckConstraint("max_open_orders BETWEEN 1 AND 20", name="delivery_max_open_orders_range"),
     )
 
     country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=False, unique=True)
@@ -123,3 +124,5 @@ class DeliverySetting(UUIDMixin, TimestampMixin, Base):
     customer_cash_block_after_undeliverable: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=2, server_default=text("2"))
     #: مهلةُ قرار المشرف في النزاع
     dispute_decision_hours: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=48, server_default=text("48"))
+    #: **كم طلباً جارياً للزبون معاً** (قرارُ المالك ٢٥/١٢: يُضبط من اللوحة، الترحيلة `0304`)
+    max_open_orders: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=3, server_default=text("3"))

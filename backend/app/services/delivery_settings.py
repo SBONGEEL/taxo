@@ -48,6 +48,7 @@ class DeliveryRules:
     delivery_exception_default: bool = False
     customer_cash_block_after_undeliverable: int = 2
     dispute_decision_hours: int = 48
+    max_open_orders: int = 3
 
 
 DEFAULTS = DeliveryRules()

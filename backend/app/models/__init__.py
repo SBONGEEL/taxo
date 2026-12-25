@@ -357,6 +357,6 @@ from app.models.trip_invoice import TripInvoice, TripInvoiceSettings  # noqa: E4
 from app.models.city_boundary import CityBoundary  # noqa: E402,F401 — حدودُ المدن للإحصاءات (١٩/١٢)
 from app.models.ride_category_change import RideCategoryChange  # noqa: E402,F401 — سجلُّ الفئات والتسعيرة وتراجعُها (١٩/١٢)
 from app.models.merchant import Branch, Merchant, MerchantDocument, MerchantDocumentType  # noqa: E402,F401 — التوصيل: المتاجر (٢٥/١٢)
-from app.models.delivery_order import CustomerAddress, DeliveryOrder, DeliveryOrderEvent, DeliveryOrderItem  # noqa: E402,F401 — التوصيل: الطلب
+from app.models.delivery_order import CustomerAddress, DeliveryAssignment, DeliveryOrder, DeliveryOrderEvent, DeliveryOrderItem  # noqa: E402,F401 — التوصيل: الطلب
 from app.models.menu import BranchItemAvailability, ItemOption, ItemOptionGroup, MenuCategory, MenuItem  # noqa: E402,F401 — التوصيل: القائمة
 from app.models.delivery_setting import DeliverySetting  # noqa: E402,F401 — التوصيل: إعداداتُ الدولة

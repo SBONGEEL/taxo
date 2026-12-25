@@ -59,7 +59,7 @@ from app.models.ride import (
 )
 from app.models.user import User
 from app.services import cancellation
-from app.services import dispatch, pricing, route, settings_service, verification
+from app.services import delivery_mode, dispatch, pricing, route, settings_service, verification
 from app.services import categories, markets, negotiation, parcels, pricing_zones, ride_for_other, test_accounts
 from app.services import hourly as hourly_service
 from app.services.directions import Coordinates, Route
@@ -869,6 +869,9 @@ async def _take(
 ) -> Ride:
     if await _driver_has_active_ride(session, driver.id):
         raise RideAlreadyActive("لديك رحلة جارية بالفعل")
+    # **ولا رحلةَ وبيده طلبُ توصيل** (`SPEC-DELIVERY.md` §D4، إذنُ المالك ٢٥/١٢) — الحجزُ المضمونُ والسعرُ المقبولُ يبلغانه بلا توزيع
+    if await delivery_mode.carries_order(session, driver.id):
+        raise delivery_mode.DriverHasActiveOrder()
 
     # قفل الصف: كبتنان يضغطان «قبول» في نفس اللحظة لا يفوزان معاً
     ride = await session.scalar(

@@ -34,6 +34,16 @@ class TimelineOut(BaseModel):
     at: datetime
 
 
+class CaptainCardOut(BaseModel):
+    """من يحمل الطلب — **ما دام معه**."""
+
+    name: str
+    phone: str | None
+    vehicle: str | None
+    vehicle_color: str | None
+    plate_number: str | None
+
+
 class _OrderOut(BaseModel):
     id: uuid.UUID
     order_no: int
@@ -50,6 +60,7 @@ class _OrderOut(BaseModel):
     cancel_reason: str | None
     cancel_note: str | None
     customer_note: str | None
+    captain: CaptainCardOut | None
 
 
 class CustomerOrderOut(_OrderOut):
@@ -61,6 +72,8 @@ class CustomerOrderOut(_OrderOut):
     service_fee: Decimal
     total: Decimal
     can_cancel: bool
+    #: «استلمتُ طلبي» — طريقٌ ثانٍ حين يتعذّر الرمز
+    can_confirm: bool
     #: **يظهر بعد أن يستلم الكابتنُ الطلب** — وقبله لا أحدَ يسأل عنه
     delivery_code: str | None
     timeline: list[TimelineOut]

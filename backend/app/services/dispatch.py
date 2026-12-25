@@ -65,6 +65,7 @@ from app.services import (
     notifications,
     settings_service,
     subscriptions,
+    delivery_mode,
     driver_break,
     unconfirmed_rules,
 )
@@ -471,6 +472,9 @@ async def _eligible_levels(
         # **وفي استراحةٍ مؤقّتة** (أمرُ المالك ٢٠/١١ الرابع، البند ٤٤): متّصلٌ ولا عروضَ حتى `break_until` — **بساعة القاعدة**، فيعود
         # وحدَه لحظةَ انتهائها بلا مهمّةٍ تُطفئها. وفارغٌ لكلِّ من لم يأخذ استراحة، فلا يتغيّر شيءٌ والمفتاحُ مطفأ
         driver_break.available_clause(),
+        # **وضعُ التوصيل حصريّ** (`SPEC-DELIVERY.md` §D4، إذنُ المالك ٢٥/١٢): داخلَه لا رحلةَ تُعرض إلا باستثناءٍ من اللوحة وبلا طلبٍ بيده.
+        # ومطفأً — وهو حالُ كلِّ كابتنٍ حتى يضغطه — لا يتغيّر شيء
+        delivery_mode.rides_allowed_clause(),
         has_vehicle,
         subscribed,
         ~busy,

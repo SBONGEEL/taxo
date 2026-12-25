@@ -31,10 +31,10 @@ async def test_two_taps_on_send_make_one_order(
 async def test_a_cancel_and_an_accept_at_once_pick_one(
     client: AsyncClient, session_factory, admin_headers: dict, jordan_settings, monkeypatch
 ) -> None:
-    """يحرس قفلَ صفِّ الطلب في `_find(for_update=True)` — وإلا حضّر المتجرُ طلباً ألغاه صاحبُه."""
+    """يحرس قفلَ صفِّ الطلب في `find(for_update=True)` — وإلا حضّر المتجرُ طلباً ألغاه صاحبُه."""
     shop = await shop_with_item(client, session_factory, admin_headers)
     order = await placed(client, shop)
-    _hold_first(monkeypatch, delivery_orders, "_find")
+    _hold_first(monkeypatch, delivery_orders, "find")
     answers = await _together(
         client.post(f"/market/orders/{order['id']}/cancel", headers=shop["customer"]),
         client.post(f"{shop['orders']}/{order['id']}/accept", json={"prep_min": 5}, headers=shop["owner"]),

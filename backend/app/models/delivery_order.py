@@ -29,6 +29,8 @@ ORDER_STATUSES = (
 FINAL_STATUSES = frozenset({"delivered", "cancelled", "rejected", "expired"})
 PAYMENT_METHODS = ("cash", "wallet")
 ACTORS = ("customer", "merchant", "driver", "admin", "system")
+#: `withdrawn`: انتهى الطلبُ والعرضُ مفتوح · `released`: قبله ثمّ تركه قبل الاستلام
+OFFER_RESPONSES = ("accepted", "declined", "declined_no_cash", "timeout", "withdrawn", "released")
 
 
 def _uuid_fk(target: str, *, ondelete: str, nullable: bool = False, index: bool = False) -> Mapped:
@@ -74,6 +76,11 @@ class DeliveryOrder(UUIDMixin, TimestampMixin, Base):
         Index("ix_delivery_orders_merchant_status", "merchant_id", "status", "placed_at"),
         Index("ix_delivery_orders_customer_placed", "customer_user_id", "placed_at"),
         Index("ix_delivery_orders_waiting", "placed_at", postgresql_where=text("status = 'placed'")),
+        Index(
+            "ix_delivery_orders_unassigned",
+            "accepted_at",
+            postgresql_where=text("driver_id IS NULL AND status IN ('accepted', 'preparing', 'ready')"),
+        ),
     )
 
     #: **رقمٌ يُقال في الهاتف** — متزايدٌ واحدٌ للدول كلِّها: لا يتكرّر، ولا يحتاج عدّاداً لكلِّ سوقٍ يُضاف
@@ -156,3 +163,27 @@ class DeliveryOrderEvent(UUIDMixin, Base):
     actor_id: Mapped[uuid.UUID | None] = _uuid_fk("users.id", ondelete="SET NULL", nullable=True)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.clock_timestamp())
     meta: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+
+
+class DeliveryAssignment(UUIDMixin, Base):
+    """**عرضُ طلبٍ على كابتن** (الترحيلة `0304`) — والمفتوحُ منه (بلا جواب) واحدٌ للطلب وواحدٌ للكابتن، تحرسهما القاعدة."""
+
+    __tablename__ = "delivery_assignments"
+    __table_args__ = (
+        CheckConstraint(f"response IS NULL OR {sql_in('response', OFFER_RESPONSES)}", name="delivery_assignment_response_valid"),
+        CheckConstraint("(response IS NULL) = (responded_at IS NULL)", name="delivery_assignment_answer_is_a_pair"),
+        Index("uq_delivery_assignments_open_order", "order_id", unique=True, postgresql_where=text("response IS NULL")),
+        Index("uq_delivery_assignments_open_driver", "driver_id", unique=True, postgresql_where=text("response IS NULL")),
+        Index("ix_delivery_assignments_order_driver", "order_id", "driver_id"),
+    )
+
+    order_id: Mapped[uuid.UUID] = _uuid_fk("delivery_orders.id", ondelete="RESTRICT")
+    driver_id: Mapped[uuid.UUID] = _uuid_fk("drivers.id", ondelete="CASCADE", index=True)
+    offered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    responded_at: Mapped[datetime | None] = _when()
+    response: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    #: ما كان بيده من نقدِ المتاجر لحظةَ العرض — يُقرأ حين يُسأل «لمَ عُرض عليه؟»
+    exposure_at_offer: Mapped[Decimal] = mapped_column(MONEY, nullable=False)
+    #: من الكابتن إلى المتجر، خطّاً مستقيماً
+    distance_km: Mapped[Decimal] = mapped_column(Numeric(7, 2), nullable=False)
