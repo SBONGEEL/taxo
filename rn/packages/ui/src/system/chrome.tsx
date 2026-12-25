@@ -41,10 +41,12 @@ interface SheetProps {
   testID?: string;
   /** محتوىً يُمرَّر — للألواح التي فيها خاناتُ كتابة */
   scroll?: boolean;
+  /** `false`: لمسُ الستار لا يُغلق — لورقةٍ تُعرض مرّةً واحدةً فلا تُحذف بلمسةٍ عارضة (ورقةُ الترحيب). زرُّ الرجوع يبقى مخرجاً */
+  veilCloses?: boolean;
 }
 
 /** لوحٌ يصعد من الأسفل — يُغلق بزرّ الرجوع، وبلمس الستار، وبزرّ الإغلاق؛ **ثلاثةُ مخارج** */
-export function Sheet({ open, onClose, title, children, testID, scroll = false }: SheetProps) {
+export function Sheet({ open, onClose, title, children, testID, scroll = false, veilCloses = true }: SheetProps) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -77,12 +79,14 @@ export function Sheet({ open, onClose, title, children, testID, scroll = false }
   return (
     <Modal transparent visible statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: ui.c.veil, opacity: at }]}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel={ui.pick('إغلاق', 'Fermer')}
-        />
+        {veilCloses ? (
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel={ui.pick('إغلاق', 'Fermer')}
+          />
+        ) : null}
       </Animated.View>
       <Animated.View
         testID={testID}

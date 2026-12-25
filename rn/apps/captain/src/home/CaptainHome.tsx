@@ -46,6 +46,7 @@ import { AUTO_ACCEPT_KM, autoAcceptEnabled } from '@/lib/driving-prefs';
 import { linksFor, targetFor } from '@/lib/external-maps';
 import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
+import { googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { type Offer, isActive } from '@/lib/ride';
 import { CATEGORY_LABEL, METHOD_LABEL, bookedTime } from '@/lib/rideFormat';
 import { currencyLabel, digits, formatAmount } from '@/lib/utils';
@@ -55,6 +56,7 @@ import { ScheduledEntries } from '../scheduled/Entries';
 import { useHomeServices } from '../services/Services';
 import { useAppState } from '../state';
 import { TripCard, tripPhaseTitle } from '../trip/TripCard';
+import { RateCardHost } from './RateCard';
 import { type Approach, type CaptainHomeData, useCaptainHome } from './useCaptainHome';
 
 /** ما تفتحه الرئيسيّة — الغلافُ (`Shell`) يحسم أين يذهب كلٌّ */
@@ -148,6 +150,8 @@ export function CaptainHome({
   useEffect(() => {
     if (phase !== 'off') setAsking(false);
   }, [phase]);
+  /** إعلاناتُ التقييم التي نُقرت في هذه الجلسة — تختفي فوراً، والخادمُ يحجبها بعدها */
+  const [rated, setRated] = useState<string[]>([]);
 
   // ——— البطلُ يُطوى حين يصل طلبٌ (`.fold` في اللوحة): الطريقُ والبطاقةُ أولى بالمكان
   const fold = useRef(new Animated.Value(hasJob ? 0 : 1)).current;
@@ -519,11 +523,20 @@ export function CaptainHome({
             <Skeleton height={adDeckHeight(contentWidth)} round={radius.card} />
           ) : home.storefront ? (
             <AdDeck
-              banners={home.storefront.banners}
+              // إعلانُ «قيّم داخل التطبيق»: لا يُرسم حيث لا بطاقةَ Google تُفتح، ومن نقره الآن لا يراه حتى يُعاد الجلب (كما في `PromoBanners`)
+              banners={home.storefront.banners.filter((banner) => banner.link_kind !== 'in_app_review' || (googleReviewAvailable() && !rated.includes(banner.id)))}
               width={contentWidth}
               active={active && phase === 'off'}
               loadImage={bannerImage}
-              onOpen={(banner) => onOpen({ kind: 'banner', banner })}
+              onOpen={(banner) => {
+                if (banner.link_kind === 'in_app_review') {
+                  // بطاقةُ Google الرسميّة داخل التطبيق وحدَها — لا متجرَ ولا رابط؛ وإن لم يُظهرها Google فلا شيء
+                  setRated((ids) => [...ids, banner.id]);
+                  void rateNow('board');
+                  return;
+                }
+                onOpen({ kind: 'banner', banner });
+              }}
             />
           ) : null
         ) : null}
@@ -587,6 +600,8 @@ export function CaptainHome({
           />
         ) : null}
       </ScrollView>
+      {/* «تقييمك يهمّنا» — في الرئيسيّة الهادئة وحدَها (لا رحلةَ ولا عرض)، ومتى تُعرض قرارُ الخادم */}
+      <RateCardHost calm={active && (phase === 'off' || phase === 'on')} />
     </View>
   );
 }

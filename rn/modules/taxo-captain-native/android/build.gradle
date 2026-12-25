@@ -40,6 +40,10 @@ def syncPortedJava = tasks.register('syncPortedJava', Sync) {
     include 'ly/tajora/driver/*.java'
     notPorted.each { exclude "ly/tajora/driver/${it}.java" }
   }
+  // **بطاقةُ تقييم Google داخل التطبيق** — ملفُّها في نكهة خدمات Google من التطبيق الحاليّ (`src/gms`)، ويُبنى كما هو كإخوته
+  from(new File(legacyMain, '../gms/java')) {
+    include 'ly/tajora/driver/InAppReviewPlugin.java'
+  }
   into portedJava
 }
 
@@ -76,4 +80,6 @@ tasks.matching { it.name == 'preBuild' }.configureEach {
 dependencies {
   // ما تستورده الملفّاتُ المنقولة من androidx (الإشعارات، الاختصارات، مسارات الأيقونات) — نسخةُ التطبيق الحاليّ
   implementation 'androidx.core:core:1.15.0'
+  // بطاقةُ التقييم (`InAppReviewPlugin`) — المكتبةُ والنسخةُ نفسُهما في التطبيق الحاليّ (`driver-app/android/app/build.gradle`)، وبلا إذنٍ تضيفه
+  implementation 'com.google.android.play:review:2.0.2'
 }

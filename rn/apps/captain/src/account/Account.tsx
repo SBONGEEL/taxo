@@ -23,6 +23,7 @@ import { legalPages } from '@/lib/legal';
 import { forDisplay } from '@/lib/phone';
 import { useSession } from '@/lib/session';
 import { useSupportWhatsapp } from '@/lib/support';
+import { googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { DISPLAY_LOCALE, digits, ratedAverage } from '@/lib/utils';
 
 import type { CaptainPage } from './pages';
@@ -309,6 +310,10 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
           <>
             <Group>{tr('ساعدنا نتحسّن')}</Group>
             <View style={list}>
+              {/* «قيّم التطبيق» يفتح بطاقةَ Google داخل التطبيق (لا المتجر) حيث تُمكن */}
+              {googleReviewAvailable() ? (
+                <Row testID="account-rate" icon="star" label={tr('قيّم التطبيق')} sub={tr('بطاقة Google داخل التطبيق، بدون ما تطلع منه')} onPress={() => void rateNow('account')} />
+              ) : null}
               <Row testID="account-feedback" icon="note" label={tr('شاركنا ملاحظاتك')} sub={tr('بتوصل للدعم مباشرة وبخصوصيّة')} onPress={() => onPage('feedback')} />
             </View>
           </>

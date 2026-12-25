@@ -32,6 +32,8 @@ const CAPTAIN_PLUGINS: ReadonlySet<string> = new Set([
   'CallBridge',
   'NativeCrash',
   'MediaSave',
+  // بطاقةُ تقييم Google داخل التطبيق («تقييمك يهمّنا») — `lib/rate-prompt.ts` يسأل عنها قبل أن يرسم بطاقتَه
+  'InAppReview',
 ]);
 
 function captainPlugin(name: string): boolean {

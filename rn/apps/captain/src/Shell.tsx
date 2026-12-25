@@ -14,8 +14,10 @@ import { type BarTab, Button, FloatBar, LineIcon, type LineName, OrangeHeader, P
 import type { Ride } from '@/api/types';
 import { dismissNotice, useNotices } from '@/components/PushNotices';
 import { claimCaptainOpening } from '@/lib/attention';
+import { useFeature } from '@/lib/config';
 import { tr } from '@/lib/i18n';
 import { barOf } from '@/lib/nav-bar';
+import { RATE_FLAG, googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { useRide } from '@/lib/ride';
 
 import { Account } from './account/Account';
@@ -38,6 +40,7 @@ import { WomenMode } from './account/WomenMode';
 import { Vehicle } from './account/Vehicle';
 import { Missions } from './missions/Missions';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
+import { WelcomeSheet } from './home/WelcomeSheet';
 import { Earnings } from './earnings/Earnings';
 import { Notifications } from './notifications/Notifications';
 import { Unconfirmed, UnconfirmedNote, useCaptainWaiting } from './pay/Unconfirmed';
@@ -149,6 +152,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   const [page, setPage] = useState<CaptainPage | null>(null);
   const hasEarningsTab = bar.some((dest) => dest.key === 'earnings');
   const hasMissionsTab = bar.some((dest) => dest.key === 'missions');
+  const rateOn = useFeature(app.user?.country_code, RATE_FLAG);
   // صفحةٌ فُتحت من «كل الخدمات» يعود رجوعُها إليها (كما يعود سجلُّ التنقّل في الأصل) — وغيرُها إلى حيث فُتحت
   const pageFromServices = useRef(false);
   const backPage = useCallback(() => {
@@ -172,7 +176,14 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
     else if (path === '/wallet/pay') setPay({ view: 'request', handoff: null });
     else if (path === '/card-pass' || path.startsWith('/card-pass?')) setPay({ view: 'pass', plan: /[?&]plan=([^&]+)/.exec(path)?.[1] ?? null });
     else if (path === '/' || path.startsWith('/?')) setNotifsOpen(false);
-    else if (path === '/support') {
+    else if (path === '/rate') {
+      // **رابطُ إشعار «تقييمك يهمّنا»** (`RateRoute`): الرئيسيّةُ ثمّ بطاقةُ Google داخل التطبيق — لا صفحةَ متجرٍ أبداً؛
+      // ومطفأً المفتاحُ أو لا ملحقَ ⇒ الرئيسيّةُ وحدَها، بلا شيءٍ يُفتح ولا شيءٍ يُعدّ
+      setNotifsOpen(false);
+      setPage(null);
+      setTab('home');
+      if (rateOn && googleReviewAvailable()) void rateNow('push');
+    } else if (path === '/support') {
       setNotifsOpen(false);
       setSupport({ view: 'list' });
     } else if (path === '/account/missions' && hasMissionsTab) {
@@ -193,7 +204,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       setTab('earnings');
       setWalletPage(path === '/account/debt' ? 'debt' : path === '/wallet/ledger' ? 'ledger' : path === '/wallet/card' ? 'card' : path === '/gift-points' ? 'gifts' : 'withdrawals');
     } else setUnbuilt(title);
-  }, [hasEarningsTab, hasMissionsTab]);
+  }, [hasEarningsTab, hasMissionsTab, rateOn]);
   /** من «كل الخدمات»: يُفتح المقصد، وإن كان صفحةً فوق الشريط فرجوعُها إلى «كل الخدمات» */
   const openFromServices = useCallback(
     (path: string, title: string) => {
@@ -338,9 +349,14 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         return;
       case 'banner': {
         const { banner } = target;
-        // رابطٌ خارجيّ يُفتح في متصفّح الهاتف كما في التطبيق الحاليّ — والداخليُّ ينتظر شاشتَه
+        // رابطٌ خارجيّ يُفتح في متصفّح الهاتف كما في التطبيق الحاليّ — والداخليُّ يفتح شاشتَه (وما لم يُبنَ منها يقول ذلك باسمه)
         if (banner.link_kind === 'external' && banner.link) {
           void Linking.openURL(banner.link).catch(() => setUnbuilt(banner.title));
+          return;
+        }
+        if (banner.link_kind === 'internal' && banner.link) {
+          pageFromServices.current = false;
+          openPath(banner.link, banner.title);
           return;
         }
         setUnbuilt(banner.title);
@@ -554,6 +570,14 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           )}
         </View>
       ) : null}
+
+      {/* **ورقةُ الترحيب** — أوّلَ فتحٍ بعد الاعتماد، مرّةً لكلِّ جهاز؛ زرُّها يقود إلى «الاشتراك» */}
+      <WelcomeSheet
+        onSubscribe={() => {
+          pageFromServices.current = false;
+          setPage('subscription');
+        }}
+      />
 
       {/* **الإشعارات** — تحت ما يُفتح منها (التفاصيلُ والدعمُ وما ينتظر التأكيد)، وفوق الشريط */}
       {notifsOpen && settling === null ? (
