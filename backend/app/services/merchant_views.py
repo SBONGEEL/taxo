@@ -110,7 +110,7 @@ async def admin_store_out(session: AsyncSession, merchant: Merchant) -> AdminSto
     )
 
 
-def _groups_out(groups: list[tuple[ItemOptionGroup, list[ItemOption]]]) -> list[OptionGroupOut]:
+def groups_out(groups: list[tuple[ItemOptionGroup, list[ItemOption]]]) -> list[OptionGroupOut]:
     return [
         OptionGroupOut(
             id=group.id,
@@ -149,7 +149,7 @@ async def items_out(session: AsyncSession, items: Sequence[MenuItem]) -> list[It
             available_to=item.available_to,
             sold_out_until=item.sold_out_until,
             unavailable_branches=stopped.get(item.id, []),
-            option_groups=_groups_out(options.get(item.id, [])),
+            option_groups=groups_out(options.get(item.id, [])),
         )
         for item in items
     ]

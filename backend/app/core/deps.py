@@ -167,6 +167,8 @@ StaffUser = Annotated[User, Depends(require_roles(UserRole.ADMIN, UserRole.SUPPO
 RiderUser = Annotated[User, Depends(require_roles(UserRole.RIDER))]
 # **صاحبُ المتجر** (`SPEC-DELIVERY.md` §D1.5) — والمتجرُ من ملكيّته في `merchants` لا من الطلب وحدَه (`services/merchants.owned`)
 MerchantUser = Annotated[User, Depends(require_roles(UserRole.MERCHANT))]
+#: **زبونُ TAXO Market** — حسابٌ مستقلٌّ عن الراكب (§D1.4)
+CustomerUser = Annotated[User, Depends(require_roles(UserRole.CUSTOMER))]
 # **المالكُ وحدَه** (SPEC §٨٢-ب/١ و٥): حسابُ BaridiMob الذي يستقبل، وحسابُ مراجعه — لا تملكهما صلاحيةٌ تُمنح من المصفوفة
 #: **ومعه كاملُ الصلاحيّات** (أمرُ المالك ٢٠٢٦-١٢-١٢، `permissions.acts_as_owner`): «يرى كلَّ ما يراه المالك… وكلَّ إجراء» —
 #: والاسمُ باقٍ كي لا تتبدّل خمسةٌ وأربعون باباً؛ وما يبقى للمالك بالدور يُفحص في بابه (`target.has_role(OWNER)`).

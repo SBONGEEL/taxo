@@ -94,7 +94,8 @@ MONEY_NAMES = frozenset(
 #: المستحقّات والرصيدُ بعدها في دفتر اللوحة، وكُتبت علّةُ الصفرَين بالبناء في `DELIBERATE`
 #: **و`earned`** («صافي اليوم» = المحصَّلُ ناقصاً العمولة، §٩٦، ٢٠٢٦-١١-٠٦) — أمسكه مسحُ الجزائر «0.000» في CI 42252187606
 #: **و`shortfall`** («ينقصك» قبل «اشحن الفرق»، أمرُ المالك ١٥/١٢) — أمسكه مسحُ الجزائر «1000.000» في CI 49427874878
-WIRE_ONLY_NAMES = frozenset({"price_to_pay", "net", "tips", "cap", "total", "total_rewarded", "earned", "shortfall"})
+#: **و`subtotal` و`merchant_net` و`price_delta`** (التوصيل، `SPEC-DELIVERY.md` §D8): الأصنافُ وصافي المتجر وفرقُ الخيار
+WIRE_ONLY_NAMES = frozenset({"price_to_pay", "net", "tips", "cap", "total", "total_rewarded", "earned", "shortfall", "subtotal", "merchant_net", "price_delta"})
 WIRE_ONLY_SUFFIXES = ("_earnings", "_repaid", "_collected")
 
 # **استثناءاتٌ مسمّاةٌ بسببها** — لا كنسٌ صامت:

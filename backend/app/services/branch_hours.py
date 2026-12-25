@@ -73,6 +73,17 @@ def within_hours(hours: Hours, local_now: datetime) -> bool:
     return False
 
 
+def next_opening(hours: Hours, local_now: datetime) -> str | None:
+    """أوّلُ فتحٍ قادمٍ في أسبوعٍ من الآن بصيغة `10:00`، أو `None` لفرعٍ بلا ساعات."""
+    minute = local_now.hour * 60 + local_now.minute
+    for ahead in range(8):
+        day = WEEKDAYS[(local_now.weekday() + ahead) % 7]
+        for window in hours.get(day, []):
+            if ahead > 0 or _minutes(window[0]) > minute:
+                return window[0]
+    return None
+
+
 def is_paused(branch: "Branch", now: datetime) -> bool:
     """**`paused` بلا مدّةٍ حتى يعيده صاحبُه؛ وبمدّةٍ يعود وحدَه بعدها** — ولا مهمّةَ تكتب شيئاً."""
     return branch.status == "paused" and (branch.paused_until is None or branch.paused_until > now)
