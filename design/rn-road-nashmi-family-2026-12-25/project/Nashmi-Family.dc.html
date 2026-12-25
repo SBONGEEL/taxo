@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>عائلةُ نشمي · شكلان للاختيار</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Readex Pro',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.board{direction:rtl;background:#F4F1EC;padding:36px 48px 44px;color:#14161A}
+.board h1{margin:0 0 4px;font-size:30px;font-weight:700}
+.board .lead{margin:0 0 22px;font-size:16px;line-height:26px;color:#4A4F58;max-width:1500px}
+.row{display:flex;gap:56px;align-items:flex-start}
+.col{width:390px;flex:none;display:flex;flex-direction:column;gap:12px}
+.cap{min-height:66px}
+.cap b{display:block;font-size:17px;font-weight:700}
+.cap span{display:block;font-size:13.5px;line-height:21px;color:#4A4F58;margin-top:2px}
+.num{font-family:'Unbounded','Readex Pro',sans-serif;font-weight:600;font-variant-numeric:tabular-nums lining-nums}
+.ph{position:relative;width:390px;height:844px;border-radius:38px;overflow:hidden;background:var(--bg);color:var(--tx);box-shadow:0 0 0 1px rgba(20,22,26,.14),0 26px 60px rgba(20,22,26,.2)}
+.lt{--bg:#EEF0F4;--sf:#FFFFFF;--tx:#14161A;--mu:#5B616B;--ln:#DDE1E8;--ac:#F05A28;--hd1:#FF7E42;--hd2:#E94E1B;--hdt:#14161A;--hdm:rgba(20,22,26,.78);--hdb:rgba(20,22,26,.6);--bt:rgba(20,22,26,.13);--chip:#14161A;--chipt:#fff;--bar:#14161A;--bart:#fff;--barm:#A4ABB6;--srch:#FFFFFF;--mp:#E3E7ED;--mps:#FFFFFF;--bl:rgba(255,255,255,.2);--bd:rgba(20,22,26,.1);--sh:0 1px 2px rgba(20,22,26,.05),0 8px 20px rgba(20,22,26,.08);--pat:url(/_blob/e754316ab27d7c8b20481b5d4aa2a15f);--po:0}
+.dk{--bg:#090A0C;--sf:#181B21;--tx:#F3F4F6;--mu:#A4ABB6;--ln:#2A2E37;--ac:#FF6A33;--hd1:#B34A1B;--hd2:#7C2C0D;--hdt:#FFF4EC;--hdm:rgba(255,244,236,.82);--hdb:rgba(255,244,236,.55);--bt:rgba(0,0,0,.26);--chip:rgba(0,0,0,.42);--chipt:#FFF4EC;--bar:#1E222A;--bart:#fff;--barm:#A4ABB6;--srch:#1E222A;--mp:#14171D;--mps:#232831;--bl:rgba(255,255,255,.09);--bd:rgba(0,0,0,.24);--sh:0 0 0 1px rgba(255,255,255,.05),0 14px 30px rgba(0,0,0,.55);--pat:url(/_blob/27bbaddf4436fbc8996e26947330144d);--po:0}
+.lt.p1{--po:.05}.lt.p2{--po:.095}.dk.p1{--po:.05}.dk.p2{--po:.09}
+.ph .bgp{position:absolute;inset:0;background:var(--pat) 0 0/264px 264px;opacity:var(--po);pointer-events:none}
+.hd{position:relative;z-index:1;padding:36px 16px 0;color:var(--hdt);background:linear-gradient(155deg,var(--hd1),var(--hd2));border-radius:0 0 30px 30px;overflow:hidden}
+.hd .art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hd .r1,.hd .r2{position:relative}
+.r1{display:flex;align-items:center;gap:8px;height:38px}
+.wm{font-family:'Unbounded',sans-serif;font-weight:800;letter-spacing:.5px;display:flex;align-items:center;gap:1px;line-height:1}
+.st{height:32px;padding:0 12px;border-radius:16px;border:1.5px solid var(--hdb);display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.st i{width:9px;height:9px;border-radius:50%;border:2px solid currentColor}
+.st.on i{background:#fff;border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
+.sp{flex:1}
+.ib{width:38px;height:38px;border-radius:50%;background:var(--bt);display:grid;place-items:center;position:relative;flex:none}
+.ib.av{background:#14161A;color:#FF6A33;font-weight:700;font-size:17px}
+.ib .dot{position:absolute;top:9px;inset-inline-start:10px;width:8px;height:8px;border-radius:50%;background:#14161A;box-shadow:0 0 0 1.5px var(--hd1)}
+.r2{display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px}
+.lb{font-size:13px;font-weight:500;color:var(--hdm);display:flex;align-items:center;gap:8px;height:20px;white-space:nowrap}
+.am{display:flex;align-items:baseline;gap:6px;margin-top:2px;white-space:nowrap}
+.am .num{font-size:34px;line-height:40px;letter-spacing:-.6px;direction:ltr}
+.am .cur{font-size:15px;font-weight:600}
+.chips{display:inline-flex;gap:5px}
+.ch{height:22px;padding:0 9px;border-radius:11px;background:var(--chip);color:var(--chipt);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;white-space:nowrap}
+.ch.ol{background:none;color:var(--hdt);box-shadow:inset 0 0 0 1.5px var(--hdb);height:26px;border-radius:13px;font-size:12px}
+.svn{font-size:24px;line-height:30px;font-weight:700}
+.sw{height:30px;padding:0 12px;border-radius:15px;background:var(--bt);display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;white-space:nowrap}
+.hcar{position:absolute;pointer-events:none}
+.bar{position:relative;z-index:3;margin:-28px 16px 0;height:56px;border-radius:28px;background:var(--bar);color:var(--bart);display:flex;align-items:center;gap:10px;padding:0 6px;box-shadow:0 10px 24px rgba(0,0,0,.22)}
+.dk .bar{box-shadow:0 0 0 1px rgba(255,255,255,.07),0 12px 26px rgba(0,0,0,.6)}
+.bar .kn{width:44px;height:44px;border-radius:50%;background:var(--ac);color:#14161A;display:grid;place-items:center;flex:none}
+.bar .tx{flex:1;text-align:center;min-width:0}
+.bar .tx b{display:block;font-size:15px;font-weight:700;line-height:20px}
+.bar .tx span{display:block;font-size:11.5px;color:var(--barm);line-height:16px}
+.bar .ar{width:38px;display:grid;place-items:center;color:var(--barm);flex:none}
+.bar.s{background:var(--srch);color:var(--tx)}
+.bar.s .q{flex:1;display:flex;align-items:center;gap:10px;padding-inline-start:14px;font-size:18px;font-weight:700}
+.bar.s .q svg{color:var(--mu)}
+.bd{position:relative;padding:14px 16px 0;display:flex;flex-direction:column;gap:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.map{position:relative;height:170px;border-radius:22px;overflow:hidden;background:var(--mp);box-shadow:var(--sh)}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map img{position:absolute;left:50%;top:44%;width:30px;transform:translate(-50%,-50%)}
+.map .me{position:absolute;left:50%;top:42%;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 4px #fff,0 0 0 12px rgba(240,90,40,.22)}
+.map .mt{position:absolute;inset-inline:8px;bottom:8px;height:30px;border-radius:15px;background:var(--sf);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.map .mt i{width:7px;height:7px;border-radius:50%;background:var(--mu)}
+.tiles{display:flex;flex-direction:column;gap:8px}
+.tile{height:51.3px;display:flex;align-items:center;gap:9px;padding:0 12px;border-radius:18px;background:var(--sf);box-shadow:var(--sh)}
+.tile img{width:30px;height:30px;object-fit:contain;flex:none}
+.tile .gi{width:30px;height:30px;border-radius:10px;background:rgba(240,90,40,.14);color:var(--ac);display:grid;place-items:center;flex:none}
+.tile b{display:block;font-size:13.5px;font-weight:700;line-height:18px}
+.tile span{display:block;font-size:11.5px;color:var(--mu);line-height:16px}
+.card{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:22px;background:var(--sf);box-shadow:var(--sh)}
+.card .ci{color:var(--ac);flex:none}
+.card b{display:block;font-size:15px;font-weight:700;line-height:20px}
+.card span{display:block;font-size:12.5px;color:var(--mu);line-height:19px}
+.card .gr{flex:1;min-width:0}
+.card .cv{color:var(--mu);flex:none}
+.bn{position:relative;height:150px;border-radius:26px;background:linear-gradient(160deg,#1C2028,#0B0C0F);color:#fff;padding:0 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 6px 0 -1px var(--ac),0 12px 0 -6px rgba(240,90,40,.3)}
+.bn b{font-size:19px;font-weight:700}
+.bn .ct{position:absolute;inset-inline-start:22px;bottom:14px;font-size:12px}
+.svcs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+.svc{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:600;position:relative}
+.svc .sq{width:62px;height:62px;border-radius:20px;background:var(--sf);box-shadow:var(--sh);display:grid;place-items:center}
+.svc img{width:42px;height:42px;object-fit:contain}
+.svc .bdg{position:absolute;top:-6px;inset-inline-start:6px;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#14161A;font-size:10.5px;display:grid;place-items:center}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:30px}
+.grid4 i{height:13px;border-radius:4px;background:var(--mu)}
+.grid4 i:first-child{background:var(--ac)}
+.nav{position:absolute;z-index:4;left:14px;right:14px;bottom:14px;height:64px;border-radius:32px;background:var(--sf);box-shadow:var(--sh);display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+.nav .ni{width:62px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--mu)}
+.nav .ni.c{color:var(--tx);font-weight:700;margin-top:-30px}
+.nav .ni.c .hb{width:52px;height:52px;border-radius:50%;background:var(--ac);color:#14161A;display:grid;place-items:center;box-shadow:0 0 0 5px var(--bg)}
+.hd.slim{padding-bottom:16px}
+.hd.slim .r1{height:44px}
+.hd.slim .tt{font-size:19px;font-weight:700}
+.sec{font-size:13px;font-weight:600;color:var(--mu);margin:4px 6px -4px}
+.list{border-radius:22px;background:var(--sf);box-shadow:var(--sh);overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;height:54px;padding:0 14px;font-size:15px;font-weight:500}
+.li + .li{box-shadow:inset 0 1px 0 var(--ln)}
+.li .gr{flex:1}
+.li svg:first-child{color:var(--ac)}
+.li .cv{color:var(--mu)}
+.note{font-size:12.5px;line-height:20px;color:var(--mu);margin:0 6px}
+.prof{display:flex;align-items:center;gap:12px;padding:14px;border-radius:22px;background:var(--sf);box-shadow:var(--sh)}
+.prof .pa{width:52px;height:52px;border-radius:50%;background:#14161A;color:#FF6A33;display:grid;place-items:center;font-size:22px;font-weight:700;flex:none}
+.prof b{display:block;font-size:16px;font-weight:700}
+.prof span{display:block;font-size:12.5px;color:var(--mu)}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:18px 10px 0}
+.empty .pic{width:100%;border-radius:26px;display:block;box-shadow:var(--sh)}
+.empty .rnd{width:132px;height:132px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 4px var(--sf),var(--sh)}
+.empty .gl{width:96px;height:96px;border-radius:50%;background:rgba(240,90,40,.14);color:var(--ac);display:grid;place-items:center}
+.empty h2{margin:6px 0 0;font-size:19px;font-weight:700}
+.empty p{margin:0;font-size:13.5px;line-height:22px;color:var(--mu);max-width:300px}
+.btn{height:50px;padding:0 26px;border-radius:25px;background:var(--ac);color:#14161A;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:8px;margin-top:6px}
+.btn.g{background:var(--sf);color:var(--tx);box-shadow:var(--sh)}
+.sheet .btn{padding:0 10px;font-size:14px;white-space:nowrap}
+.code{height:54px;border-radius:18px;border:1.5px dashed var(--ln);display:flex;align-items:center;justify-content:center;font-size:17px;letter-spacing:2px;width:100%;background:var(--sf)}
+.soon{height:24px;padding:0 10px;border-radius:12px;background:rgba(240,90,40,.16);color:#B8400F;font-size:12px;font-weight:700;display:inline-flex;align-items:center}
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:var(--sf);padding:10px 18px 26px;box-shadow:0 -10px 30px rgba(0,0,0,.14)}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--ln);margin:0 auto 12px}
+.sheet b{display:block;font-size:17px;font-weight:700}
+.sheet span{display:block;font-size:13px;color:var(--mu);margin-top:2px}
+.fullmap{position:absolute;inset:0;background:var(--mp)}
+.fullmap svg{position:absolute;inset:0;width:100%;height:100%}
+.cut{position:absolute;z-index:6;left:0;right:0;border-top:2px dashed #0B57D0}
+.cut em{position:absolute;inset-inline-start:10px;top:4px;font-style:normal;font-size:11.5px;font-weight:700;color:#fff;background:#0B57D0;border-radius:9px;padding:2px 9px}
+.shotimg{width:390px;height:844px;object-fit:cover;object-position:top;display:block}
+.rules{width:390px;flex:none;border-radius:26px;background:#fff;padding:22px 22px 24px;box-shadow:0 1px 2px rgba(20,22,26,.05),0 8px 20px rgba(20,22,26,.08)}
+.rules h2{margin:0 0 10px;font-size:19px}
+.rules li{font-size:14px;line-height:24px;color:#33373E;margin-bottom:6px}
+.rules ul{margin:0;padding-inline-start:18px}
+@keyframes dash{to{stroke-dashoffset:-48}}
+@keyframes slug{from{stroke-dashoffset:60}to{stroke-dashoffset:-420}}
+@keyframes cross{0%{transform:translate(52px,-52px) rotate(-135deg);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translate(-52px,52px) rotate(-135deg);opacity:0}}
+@keyframes halo{from{r:4;opacity:.55}to{r:13;opacity:0}}
+@keyframes bob{50%{transform:translateY(-1.5px)}}
+.mv-dash{animation:dash 1.6s linear infinite}
+.mv-slug{animation:slug 6s linear infinite}
+.mv-cross{animation:cross 9s linear infinite}
+.mv-halo{animation:halo 2.2s ease-out infinite}
+.mv-bob{animation:bob 2.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.mv-dash,.mv-slug,.mv-cross,.mv-halo,.mv-bob{animation:none}}
+
+.hd .art.fade{-webkit-mask-image:linear-gradient(to left,transparent 46%,#000 70%);mask-image:linear-gradient(to left,transparent 46%,#000 70%)}
+.hd .art.still{opacity:.72}
+.sheen{position:absolute;top:-20%;left:0;width:70px;height:140%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent);transform:translateX(600px) skewX(-18deg);pointer-events:none}
+.cap{min-height:92px}
+.rowt{margin:26px 0 10px;font-size:19px;font-weight:700}
+.rowt:first-of-type{margin-top:0}
+.strip{height:232px;border-radius:30px}
+.scap{font-size:14px;font-weight:600;color:#33373E;height:24px}
+.nsh{display:block;flex:none;overflow:visible}
+.n-cap,.n-must,.n-gls,.n-hand,.n-glint{transform-box:fill-box}
+.n-cap{transform-origin:50% 100%}.n-must{transform-origin:50% 50%}.n-hand{transform-origin:50% 100%}
+.fwt{position:relative;margin-top:8px}
+.fwt b{display:block;font-size:24px;font-weight:700;line-height:32px}
+.fwt span{display:block;font-size:13.5px;color:var(--hdm)}
+.fw{position:absolute;left:16px;bottom:24px;width:100px}
+.fwb{position:absolute;left:84px;top:-10px;height:28px;padding:0 12px;border-radius:14px 14px 14px 4px;background:#fff;color:#14161A;font-size:13px;font-weight:700;display:flex;align-items:center;white-space:nowrap;transform-origin:0 100%;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+.sum{position:relative;z-index:3;margin:-28px 16px 0;border-radius:24px;background:var(--sf);box-shadow:var(--sh);padding:16px;display:flex;flex-direction:column;gap:10px}
+.sr{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--mu)}
+.sr b{font-size:16px;color:var(--tx);font-weight:700}
+.sr .num{font-size:22px}
+.btn.wide{width:100%;justify-content:center;margin-top:4px}
+.ratec{position:relative;border-radius:24px;background:var(--sf);box-shadow:var(--sh);padding:18px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.ratec b{font-size:16px;font-weight:700}
+.ratec .mu{font-size:13px;color:var(--mu)}
+.ratec .pa{width:56px;height:56px;border-radius:50%;background:#14161A;color:#FF6A33;display:grid;place-items:center;font-size:24px;font-weight:700}
+.stars{display:flex;gap:6px;direction:ltr;margin:8px 0 4px}
+.sx{position:relative;width:40px;height:40px}
+.sx svg{position:absolute;inset:0}
+.so{fill:none;stroke:var(--mu);stroke-width:1.6;stroke-linejoin:round}
+.sf{fill:var(--ac);stroke:var(--ac);stroke-width:1.6;stroke-linejoin:round}
+.rmk{position:absolute;top:-26px;inset-inline-end:20px}
+.thx{font-size:13.5px;font-weight:600;color:var(--ac);height:20px}
+.dk .thx{color:#FF8A5C}
+.pg{height:6px;border-radius:3px;background:var(--ln);margin-top:8px;overflow:hidden}
+.pg i{display:block;width:25%;height:100%;border-radius:3px;background:var(--ac)}
+.pcg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pc{position:relative;height:148px;border-radius:22px;padding:12px 14px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.pc .lm{position:absolute;top:12px;inset-inline-start:12px}
+.pc b{font-size:16px;font-weight:700;line-height:22px}
+.pc span{font-size:12px;display:flex;align-items:center;gap:4px}
+.pc.got.s1{background:var(--sf);box-shadow:var(--sh);color:var(--tx)}
+.pc.got.s1 span{color:var(--mu)}
+.pc.got.s1 .lm{color:var(--ac)}
+.pc.got.s2{background:linear-gradient(155deg,var(--hd1),var(--hd2));color:var(--hdt);box-shadow:var(--sh)}
+.pc.got.s2 span{color:var(--hdm)}
+.pc.lock{border:1.5px dashed var(--mu);color:var(--mu)}
+.pc.lock .lm{opacity:.55}
+.pcs{position:absolute;top:10px;inset-inline-end:10px}
+.pc.got.s1 .pcs{width:46px;height:46px;border-radius:50%;box-shadow:inset 0 0 0 1.6px var(--ln);display:grid;place-items:center}
+.pcn{position:absolute;bottom:12px;inset-inline-end:12px;font-style:normal;font-size:11px;font-weight:700;height:22px;padding:0 9px;border-radius:11px;background:#14161A;color:#fff;display:flex;align-items:center}
+.pc::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:skewX(-18deg);opacity:0}
+.chat{gap:10px}
+.cday{align-self:center;font-size:12px;font-weight:600;color:var(--mu);background:var(--sf);border-radius:12px;padding:4px 12px;box-shadow:var(--sh)}
+.msg{display:flex;align-items:flex-end;gap:8px}
+.msg.out{flex-direction:row-reverse}
+.msg time{font-size:10.5px;color:var(--mu);font-weight:500}
+.stk{position:relative;display:flex;flex-direction:column;align-items:center;flex:none}
+.stl{position:relative;margin-top:-16px;height:26px;padding:0 12px;border-radius:13px;font-size:13px;font-weight:700;white-space:nowrap;display:flex;align-items:center}
+.stp{position:absolute;top:10%;inset-inline-end:0;width:28%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+.s2 .stl{background:#F05A28;color:#14161A;box-shadow:0 0 0 3px #fff}
+.s2 .stp{background:#14161A;color:#fff;box-shadow:0 0 0 3px #fff}
+.s1 .stl{background:var(--sf);color:var(--tx);box-shadow:inset 0 0 0 2px var(--tx)}
+.s1 .stp{background:var(--sf);color:var(--ac);box-shadow:inset 0 0 0 2px var(--tx)}
+.stk.sm .stl{height:20px;padding:0 7px;font-size:10px;margin-top:-11px;box-shadow:0 0 0 2px #fff}
+.s1.sm .stl{box-shadow:inset 0 0 0 1.5px var(--tx)}
+.tray{position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;background:var(--sf);box-shadow:0 -10px 30px rgba(0,0,0,.14);padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.trl{font-size:12.5px;font-weight:600;color:var(--mu)}
+.trs{display:flex;justify-content:space-between}
+.inp{height:52px;border-radius:26px;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:0 6px;padding-inline-start:18px;font-size:14px;color:var(--mu)}
+.inp .kn{width:40px;height:40px;border-radius:50%;background:var(--ac);color:#14161A;display:grid;place-items:center}
+.momc{display:flex;flex-direction:column;gap:26px}
+.mom{position:relative;height:264px;border-radius:26px;overflow:hidden;background:var(--bg);color:var(--tx);padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 0 1px rgba(20,22,26,.14),0 12px 28px rgba(20,22,26,.14)}
+.mom .bgp{position:absolute;inset:0;background:var(--pat) 0 0/264px 264px;opacity:var(--po);pointer-events:none}
+.mom > *{position:relative}
+.momt{font-size:12.5px;font-weight:600;color:var(--mu)}
+.rf{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;color:var(--mu);margin:2px 0 4px}
+.sk{height:52px;border-radius:18px;background:var(--sf);box-shadow:var(--sh)}
+.sk.tall{height:112px}
+.emp{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
+.emp b{font-size:16px;font-weight:700;margin-top:6px}
+.emp span{font-size:12.5px;color:var(--mu)}
+.toast{position:absolute;left:16px;right:16px;bottom:16px;height:52px;border-radius:26px;background:var(--bar);color:var(--bart);display:flex;align-items:center;gap:10px;padding:0 12px;font-size:14px;font-weight:600;--sf:#1E222A;--tx:#fff}
+.fam{width:760px;flex:none;display:flex;flex-direction:column;gap:14px}
+.fam h2{margin:0;font-size:22px}
+.fam p{margin:0;font-size:14.5px;line-height:24px;color:#4A4F58;min-height:72px}
+.famrow{position:relative;border-radius:26px;background:var(--bg);color:var(--tx);padding:24px 18px 20px;display:flex;align-items:flex-end;justify-content:space-around;overflow:hidden;box-shadow:0 0 0 1px rgba(20,22,26,.14),0 12px 28px rgba(20,22,26,.14)}
+.famrow .bgp{position:absolute;inset:0;background:var(--pat) 0 0/264px 264px;opacity:var(--po)}
+.famrow > *{position:relative}
+.famrow figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.famrow figcaption{font-size:12px;font-weight:600;color:var(--mu)}
+@keyframes far{to{transform:translateX(260px)}}
+@keyframes near{to{transform:translateX(170px)}}
+@keyframes posts{to{transform:translateX(96px)}}
+@keyframes city{to{transform:translateX(240px)}}
+@keyframes lamps{to{transform:translateX(130px)}}
+@keyframes tw{50%{opacity:.25}}
+@keyframes sunp{50%{opacity:.34}}
+@keyframes streak{0%{transform:translateX(-8px);opacity:0}30%{opacity:.75}100%{transform:translateX(24px);opacity:0}}
+@keyframes sheen{0%{transform:translateX(-120px) skewX(-18deg)}22%,100%{transform:translateX(600px) skewX(-18deg)}}
+@keyframes nfw{0%,6%{transform:translateY(125%)}13%{transform:translateY(-5%)}17%,52%{transform:translateY(0)}60%,100%{transform:translateY(125%)}}
+@keyframes nwv{0%,17%,47%,100%{transform:rotate(0)}23%,35%{transform:rotate(-18deg)}29%,41%{transform:rotate(16deg)}}
+@keyframes nbb{0%,17%{opacity:0;transform:scale(.5)}22%,49%{opacity:1;transform:scale(1)}54%,100%{opacity:0;transform:scale(.5)}}
+@keyframes pop{0%,8%{transform:scale(.4);opacity:0}16%{transform:scale(1.12) rotate(-4deg);opacity:1}22%{transform:scale(.97) rotate(2deg)}28%,100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes pcnew{0%,6%{transform:scale(.86);opacity:.35}16%{transform:scale(1.05);opacity:1}24%,100%{transform:scale(1);opacity:1}}
+@keyframes pcsh{0%,18%{left:-60%;opacity:0}22%{opacity:1}42%{left:130%;opacity:1}43%,100%{left:130%;opacity:0}}
+@keyframes stamp{0%,22%{transform:scale(0) rotate(-30deg)}32%{transform:scale(1.25) rotate(6deg)}40%,100%{transform:scale(1) rotate(0)}}
+@keyframes s1{0%,8%{opacity:0;transform:scale(.4)}12%,88%{opacity:1;transform:scale(1)}94%,100%{opacity:0}}
+@keyframes s2{0%,14%{opacity:0;transform:scale(.4)}18%,88%{opacity:1;transform:scale(1)}94%,100%{opacity:0}}
+@keyframes s3{0%,20%{opacity:0;transform:scale(.4)}24%,88%{opacity:1;transform:scale(1)}94%,100%{opacity:0}}
+@keyframes s4{0%,26%{opacity:0;transform:scale(.4)}30%,88%{opacity:1;transform:scale(1)}94%,100%{opacity:0}}
+@keyframes s5{0%,32%{opacity:0;transform:scale(.4)}37%{opacity:1;transform:scale(1.25)}42%,88%{opacity:1;transform:scale(1)}94%,100%{opacity:0}}
+@keyframes mcap{0%,36%,56%,100%{transform:rotate(0)}44%{transform:rotate(-10deg) translateY(-1px)}}
+@keyframes mmust{0%,37%,60%,100%{transform:translateY(0) scaleX(1)}46%{transform:translateY(-2.2px) scaleX(1.1)}}
+@keyframes mglint{0%,38%{opacity:0;transform:translateX(-5px)}45%{opacity:1}54%,100%{opacity:0;transform:translateX(9px)}}
+@keyframes thx{0%,38%{opacity:0;transform:translateY(4px)}44%,88%{opacity:1;transform:none}94%,100%{opacity:0}}
+@keyframes scan{0%{opacity:0;transform:translateX(-5px)}40%{opacity:1}80%,100%{opacity:0;transform:translateX(9px)}}
+@keyframes look{0%,100%{transform:translateX(0)}25%{transform:translateX(-2.4px)}75%{transform:translateX(2.4px)}}
+@keyframes toast{0%,8%{transform:translateY(90px)}15%,70%{transform:translateY(0)}78%,100%{transform:translateY(90px)}}
+@keyframes nod{0%,16%,40%,100%{transform:rotate(0)}24%{transform:rotate(-10deg)}32%{transform:rotate(4deg)}}
+.mv-far{animation:far 52s linear infinite}
+.mv-near{animation:near 14s linear infinite}
+.mv-posts{animation:posts 3.2s linear infinite}
+.mv-city{animation:city 40s linear infinite}
+.mv-lamps{animation:lamps 4.333s linear infinite}
+.mv-tw{animation:tw 2.8s ease-in-out infinite}
+.mv-sunp{animation:sunp 4s ease-in-out infinite}
+.mv-streak{opacity:0;animation:streak 1.5s ease-out infinite}
+.mv-sheen{animation:sheen 9s ease-in-out infinite}
+.mv-fw{animation:nfw 7s cubic-bezier(.3,1.2,.4,1) infinite}
+.mv-fw .n-hand{animation:nwv 7s ease-in-out infinite}
+.mv-fwb{animation:nbb 7s ease-out infinite}
+.mv-fwloop .n-hand{animation:nwv 5s ease-in-out infinite}
+.mv-pop{animation:pop 5s ease-out infinite}
+.mv-new{animation:pcnew 6s ease-out infinite}
+.mv-new::after{animation:pcsh 6s ease-in-out infinite}
+.mv-stamp{animation:stamp 6s ease-out infinite}
+.sf1{animation:s1 7s ease-out infinite}.sf2{animation:s2 7s ease-out infinite}.sf3{animation:s3 7s ease-out infinite}.sf4{animation:s4 7s ease-out infinite}.sf5{animation:s5 7s ease-out infinite}
+.sf{transform-box:fill-box;transform-origin:50% 50%}
+.react .n-cap{animation:mcap 7s ease-in-out infinite}
+.react .n-must{animation:mmust 7s ease-in-out infinite}
+.react .n-glint{animation:mglint 7s ease-in-out infinite}
+.react .thx{animation:thx 7s ease-out infinite}
+.scan .n-glint{animation:scan 1.3s ease-in-out infinite}
+.scan .nsh{animation:bob 1.3s ease-in-out infinite}
+.look .n-gls{animation:look 3.6s ease-in-out infinite}
+.mv-toast{animation:toast 6s cubic-bezier(.3,1.2,.4,1) infinite}
+.nod .n-cap{animation:nod 6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.mv-far,.mv-near,.mv-posts,.mv-city,.mv-lamps,.mv-tw,.mv-sunp,.mv-streak,.mv-sheen,.mv-fw,.mv-fw .n-hand,.mv-fwb,.mv-pop,.mv-new,.mv-new::after,.mv-stamp,.sf1,.sf2,.sf3,.sf4,.sf5,.react .n-cap,.react .n-must,.react .n-glint,.react .thx,.scan .n-glint,.scan .nsh,.look .n-gls,.mv-toast,.nod .n-cap{animation:none}}
+</style>
+</helmet>
+<div class="board" style="width:2118px;height:800px">
+<h1>عائلةُ نشمي · شكلان للاختيار</h1>
+<p class="lead">نشمي نفسُه (القبّعة، النظّارة، اللحية) مرسوماً بلغة التطبيق بدل الصورة الفوتوغرافيّة. الشكلان من الهندسة نفسِها، فأيُّهما اخترتَ تبقى الأفكارُ الأربع عائلةً واحدة. بلا أيِّ رصيد توليد: كلُّه رسمٌ داخل التطبيق.</p>
+<div class="row"><div class="fam"><h2>الشكل ١ — «الخطّ»</h2><p>نشمي مرسوماً بخطٍّ واحدٍ بسماكة أيقونات التطبيق نفسِها، بلونَين فقط ولمسةٍ برتقاليّة في حافّة القبّعة. هادئٌ وأنيق، يذوب في التصميم كأنه واحدةٌ من أيقوناته.</p><div class="famrow lt p2"><div class="bgp"></div>
+<figure><div class="mv-fwloop"><svg class="nsh" viewBox="4 16 116 104" width="150" height="134" role="img" aria-label="نشمي"><path d="M14 122C14 101 34 94 60 94S106 101 106 122Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M60 110v12" stroke="var(--tx)" stroke-width="2" stroke-linecap="round"></path>
+<path d="M32 50C28 60 29 92 60 113C91 92 92 60 88 50Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M48 92q3 8 8 12M60 95v13M72 92q-3 8 -8 12" stroke="var(--tx)" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".55"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></g>
+<circle cx="60" cy="70.5" r="3.4" fill="var(--ac)"></circle>
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="var(--tx)"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="var(--ac)"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="var(--ac)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="var(--tx)" stroke-width="2.6" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="var(--sf)" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+<g transform="translate(104 93)"><g class="n-hand"><path d="M-6.5 -1h13v7h-13z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M-6 0C-9 -4 -10 -10 -9 -15a2.4 2.4 0 0 1 4.6 -0.6l0.6 4V-19a2.4 2.4 0 0 1 4.8 0v6.5l0.5 -6a2.3 2.3 0 0 1 4.6 0.4l-0.4 7 1.2 -3.6a2.2 2.2 0 0 1 4.2 1.4C10 -6 9 -2 6 0Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></g></g></svg></div><figcaption>التحيّة</figcaption></figure>
+<figure class="react"><svg class="nsh" viewBox="22 20 76 80" width="84" height="88" role="img" aria-label="نشمي">
+<path d="M44 84C48 93 54 96.5 60 96.5C66 96.5 72 93 76 84" fill="none" stroke="var(--tx)" stroke-width="2.4" stroke-linecap="round"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></g>
+
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="var(--tx)"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="var(--ac)"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="var(--ac)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="var(--tx)" stroke-width="2.6" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="var(--sf)" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+</svg><figcaption>العلامة الصغيرة</figcaption></figure>
+<figure><div class="stk s1" style="width:112px"><svg class="nsh" viewBox="20 18 80 98" width="85" height="104" role="img" aria-label="نشمي">
+<path d="M32 50C28 60 29 92 60 113C91 92 92 60 88 50Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M48 92q3 8 8 12M60 95v13M72 92q-3 8 -8 12" stroke="var(--tx)" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".55"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></g>
+<circle cx="60" cy="70.5" r="3.4" fill="var(--ac)"></circle>
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="var(--tx)"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="var(--ac)"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="var(--ac)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="var(--tx)" stroke-width="2.6" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="var(--sf)" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+</svg><span class="stp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></span><span class="stl">وصلت</span></div><figcaption>ملصق</figcaption></figure>
+<figure><div class="stk s1 mv-pop" style="width:112px"><svg class="nsh" viewBox="20 18 80 98" width="85" height="104" role="img" aria-label="نشمي">
+<path d="M32 50C28 60 29 92 60 113C91 92 92 60 88 50Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M48 92q3 8 8 12M60 95v13M72 92q-3 8 -8 12" stroke="var(--tx)" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".55"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></g>
+<circle cx="60" cy="70.5" r="3.4" fill="var(--ac)"></circle>
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="var(--tx)"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="var(--ac)"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="var(--ac)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="var(--tx)" stroke-width="2.6" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="var(--sf)" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+</svg><span class="stp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3.5 2"></path></svg></span><span class="stl">دقيقة وبنزل</span></div><figcaption>ملصق</figcaption></figure>
+</div><div class="famrow dk p2"><div class="bgp"></div>
+<figure><div class="mv-fwloop"><svg class="nsh" viewBox="4 16 116 104" width="150" height="134" role="img" aria-label="نشمي"><path d="M14 122C14 101 34 94 60 94S106 101 106 122Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M60 110v12" stroke="var(--tx)" stroke-width="2" stroke-linecap="round"></path>
+<path d="M32 50C28 60 29 92 60 113C91 92 92 60 88 50Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M48 92q3 8 8 12M60 95v13M72 92q-3 8 -8 12" stroke="var(--tx)" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".55"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></g>
+<circle cx="60" cy="70.5" r="3.4" fill="var(--ac)"></circle>
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="var(--tx)"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="var(--ac)"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="var(--ac)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="var(--tx)" stroke-width="2.6" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="var(--sf)" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+<g transform="translate(104 93)"><g class="n-hand"><path d="M-6.5 -1h13v7h-13z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M-6 0C-9 -4 -10 -10 -9 -15a2.4 2.4 0 0 1 4.6 -0.6l0.6 4V-19a2.4 2.4 0 0 1 4.8 0v6.5l0.5 -6a2.3 2.3 0 0 1 4.6 0.4l-0.4 7 1.2 -3.6a2.2 2.2 0 0 1 4.2 1.4C10 -6 9 -2 6 0Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></g></g></svg></div><figcaption>التحيّة</figcaption></figure>
+<figure class="react"><svg class="nsh" viewBox="22 20 76 80" width="84" height="88" role="img" aria-label="نشمي">
+<path d="M44 84C48 93 54 96.5 60 96.5C66 96.5 72 93 76 84" fill="none" stroke="var(--tx)" stroke-width="2.4" stroke-linecap="round"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></g>
+
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="var(--tx)"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="var(--ac)"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="var(--ac)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="var(--tx)" stroke-width="2.6" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="var(--sf)" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+</svg><figcaption>العلامة الصغيرة</figcaption></figure>
+<figure><div class="stk s1" style="width:112px"><svg class="nsh" viewBox="20 18 80 98" width="85" height="104" role="img" aria-label="نشمي">
+<path d="M32 50C28 60 29 92 60 113C91 92 92 60 88 50Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M48 92q3 8 8 12M60 95v13M72 92q-3 8 -8 12" stroke="var(--tx)" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".55"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></g>
+<circle cx="60" cy="70.5" r="3.4" fill="var(--ac)"></circle>
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="var(--tx)"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="var(--ac)"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="var(--ac)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="var(--tx)" stroke-width="2.6" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="var(--sf)" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+</svg><span class="stp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></span><span class="stl">وصلت</span></div><figcaption>ملصق</figcaption></figure>
+<figure><div class="stk s1 mv-pop" style="width:112px"><svg class="nsh" viewBox="20 18 80 98" width="85" height="104" role="img" aria-label="نشمي">
+<path d="M32 50C28 60 29 92 60 113C91 92 92 60 88 50Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M48 92q3 8 8 12M60 95v13M72 92q-3 8 -8 12" stroke="var(--tx)" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".55"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></g>
+<circle cx="60" cy="70.5" r="3.4" fill="var(--ac)"></circle>
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="var(--sf)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="var(--tx)"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="var(--ac)"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="var(--ac)" stroke="var(--tx)" stroke-width="2.4" stroke-linejoin="round"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="var(--tx)"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="var(--tx)" stroke-width="2.6" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="var(--sf)" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+</svg><span class="stp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3.5 2"></path></svg></span><span class="stl">دقيقة وبنزل</span></div><figcaption>ملصق</figcaption></figure>
+</div></div><div class="fam"><h2>الشكل ٢ — «الملصق»</h2><p>نشمي بألوانه الكاملة مسطّحةً (القبّعةُ السوداء بحافّتها البرتقاليّة، النظّارة، اللحيةُ البرتقاليّة) وحافّةٌ بيضاء كالملصق المقصوص. أدفأ وأوضح حضوراً، ويبقى رسماً لا صورة.</p><div class="famrow lt p2"><div class="bgp"></div>
+<figure><div class="mv-fwloop"><svg class="nsh" viewBox="4 16 116 104" width="150" height="134" role="img" aria-label="نشمي"><g fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"><path d="M31 47C31 24 89 24 89 47Z"></path><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z"></path><path d="M31 62C28 88 42 110 60 113C78 110 92 88 89 62C84 73 73 78 60 78C47 78 36 73 31 62Z"></path><path d="M14 122C14 101 34 94 60 94S106 101 106 122Z"></path><ellipse cx="60" cy="60" rx="28" ry="27"></ellipse></g>
+<path d="M14 122C14 101 34 94 60 94S106 101 106 122Z" fill="#14161A"></path><path d="M24 109l9 -5" stroke="#F05A28" stroke-width="4" stroke-linecap="round"></path><path d="M60 110v12" stroke="#2A2E37" stroke-width="2"></path>
+<ellipse cx="60" cy="60" rx="28" ry="27" fill="#FFA24D"></ellipse>
+<path d="M31 62C28 88 42 110 60 113C78 110 92 88 89 62C84 73 73 78 60 78C47 78 36 73 31 62Z" fill="#F05A28"></path>
+<path d="M48 92q3 8 8 12M60 95v13M72 92q-3 8 -8 12" stroke="#C9431A" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".7"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="#FFC088"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="#FFC088"></path></g>
+<ellipse cx="60" cy="70.5" rx="4.6" ry="4" fill="#D9481A"></ellipse>
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="#14161A"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="#fff"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="#F05A28"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="#F05A28"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="#14161A" stroke-width="3.4" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+<g transform="translate(104 93)"><g class="n-hand"><path d="M-6 0C-9 -4 -10 -10 -9 -15a2.4 2.4 0 0 1 4.6 -0.6l0.6 4V-19a2.4 2.4 0 0 1 4.8 0v6.5l0.5 -6a2.3 2.3 0 0 1 4.6 0.4l-0.4 7 1.2 -3.6a2.2 2.2 0 0 1 4.2 1.4C10 -6 9 -2 6 0Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"></path><path d="M-6.5 -1h13v7h-13z" fill="#14161A"></path><path d="M-6 0C-9 -4 -10 -10 -9 -15a2.4 2.4 0 0 1 4.6 -0.6l0.6 4V-19a2.4 2.4 0 0 1 4.8 0v6.5l0.5 -6a2.3 2.3 0 0 1 4.6 0.4l-0.4 7 1.2 -3.6a2.2 2.2 0 0 1 4.2 1.4C10 -6 9 -2 6 0Z" fill="#FFA24D"></path></g></g></svg></div><figcaption>التحيّة</figcaption></figure>
+<figure class="react"><svg class="nsh" viewBox="22 20 76 80" width="84" height="88" role="img" aria-label="نشمي"><g fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"><path d="M31 47C31 24 89 24 89 47Z"></path><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z"></path><path d="M42 81C45 93 53 98 60 98C67 98 75 93 78 81C72 85 66 86 60 86C54 86 48 85 42 81Z"></path><rect x="32" y="51" width="25" height="17" rx="6" fill="#fff"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="#fff"></rect><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)"></path></g>
+
+
+<path d="M42 81C45 93 53 98 60 98C67 98 75 93 78 81C72 85 66 86 60 86C54 86 48 85 42 81Z" fill="#F05A28"></path>
+
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="#FFC088"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="#FFC088"></path></g>
+
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="#14161A"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="#fff"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="#F05A28"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="#F05A28"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="#14161A" stroke-width="3.4" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+</svg><figcaption>العلامة الصغيرة</figcaption></figure>
+<figure><div class="stk s2" style="width:112px"><svg class="nsh" viewBox="20 18 80 98" width="85" height="104" role="img" aria-label="نشمي"><g fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"><path d="M31 47C31 24 89 24 89 47Z"></path><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z"></path><path d="M31 62C28 88 42 110 60 113C78 110 92 88 89 62C84 73 73 78 60 78C47 78 36 73 31 62Z"></path><ellipse cx="60" cy="60" rx="28" ry="27"></ellipse></g>
+
+<ellipse cx="60" cy="60" rx="28" ry="27" fill="#FFA24D"></ellipse>
+<path d="M31 62C28 88 42 110 60 113C78 110 92 88 89 62C84 73 73 78 60 78C47 78 36 73 31 62Z" fill="#F05A28"></path>
+<path d="M48 92q3 8 8 12M60 95v13M72 92q-3 8 -8 12" stroke="#C9431A" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".7"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="#FFC088"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="#FFC088"></path></g>
+<ellipse cx="60" cy="70.5" rx="4.6" ry="4" fill="#D9481A"></ellipse>
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="#14161A"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="#fff"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="#F05A28"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="#F05A28"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="#14161A" stroke-width="3.4" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+</svg><span class="stp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></span><span class="stl">وصلت</span></div><figcaption>ملصق</figcaption></figure>
+<figure><div class="stk s2 mv-pop" style="width:112px"><svg class="nsh" viewBox="20 18 80 98" width="85" height="104" role="img" aria-label="نشمي"><g fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"><path d="M31 47C31 24 89 24 89 47Z"></path><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z"></path><path d="M31 62C28 88 42 110 60 113C78 110 92 88 89 62C84 73 73 78 60 78C47 78 36 73 31 62Z"></path><ellipse cx="60" cy="60" rx="28" ry="27"></ellipse></g>
+
+<ellipse cx="60" cy="60" rx="28" ry="27" fill="#FFA24D"></ellipse>
+<path d="M31 62C28 88 42 110 60 113C78 110 92 88 89 62C84 73 73 78 60 78C47 78 36 73 31 62Z" fill="#F05A28"></path>
+<path d="M48 92q3 8 8 12M60 95v13M72 92q-3 8 -8 12" stroke="#C9431A" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".7"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="#FFC088"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="#FFC088"></path></g>
+<ellipse cx="60" cy="70.5" rx="4.6" ry="4" fill="#D9481A"></ellipse>
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="#14161A"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="#fff"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="#F05A28"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="#F05A28"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="#14161A" stroke-width="3.4" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+</svg><span class="stp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3.5 2"></path></svg></span><span class="stl">دقيقة وبنزل</span></div><figcaption>ملصق</figcaption></figure>
+</div><div class="famrow dk p2"><div class="bgp"></div>
+<figure><div class="mv-fwloop"><svg class="nsh" viewBox="4 16 116 104" width="150" height="134" role="img" aria-label="نشمي"><g fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"><path d="M31 47C31 24 89 24 89 47Z"></path><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z"></path><path d="M31 62C28 88 42 110 60 113C78 110 92 88 89 62C84 73 73 78 60 78C47 78 36 73 31 62Z"></path><path d="M14 122C14 101 34 94 60 94S106 101 106 122Z"></path><ellipse cx="60" cy="60" rx="28" ry="27"></ellipse></g>
+<path d="M14 122C14 101 34 94 60 94S106 101 106 122Z" fill="#14161A"></path><path d="M24 109l9 -5" stroke="#F05A28" stroke-width="4" stroke-linecap="round"></path><path d="M60 110v12" stroke="#2A2E37" stroke-width="2"></path>
+<ellipse cx="60" cy="60" rx="28" ry="27" fill="#FFA24D"></ellipse>
+<path d="M31 62C28 88 42 110 60 113C78 110 92 88 89 62C84 73 73 78 60 78C47 78 36 73 31 62Z" fill="#F05A28"></path>
+<path d="M48 92q3 8 8 12M60 95v13M72 92q-3 8 -8 12" stroke="#C9431A" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".7"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="#FFC088"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="#FFC088"></path></g>
+<ellipse cx="60" cy="70.5" rx="4.6" ry="4" fill="#D9481A"></ellipse>
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="#14161A"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="#fff"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="#F05A28"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="#F05A28"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="#14161A" stroke-width="3.4" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+<g transform="translate(104 93)"><g class="n-hand"><path d="M-6 0C-9 -4 -10 -10 -9 -15a2.4 2.4 0 0 1 4.6 -0.6l0.6 4V-19a2.4 2.4 0 0 1 4.8 0v6.5l0.5 -6a2.3 2.3 0 0 1 4.6 0.4l-0.4 7 1.2 -3.6a2.2 2.2 0 0 1 4.2 1.4C10 -6 9 -2 6 0Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"></path><path d="M-6.5 -1h13v7h-13z" fill="#14161A"></path><path d="M-6 0C-9 -4 -10 -10 -9 -15a2.4 2.4 0 0 1 4.6 -0.6l0.6 4V-19a2.4 2.4 0 0 1 4.8 0v6.5l0.5 -6a2.3 2.3 0 0 1 4.6 0.4l-0.4 7 1.2 -3.6a2.2 2.2 0 0 1 4.2 1.4C10 -6 9 -2 6 0Z" fill="#FFA24D"></path></g></g></svg></div><figcaption>التحيّة</figcaption></figure>
+<figure class="react"><svg class="nsh" viewBox="22 20 76 80" width="84" height="88" role="img" aria-label="نشمي"><g fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"><path d="M31 47C31 24 89 24 89 47Z"></path><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z"></path><path d="M42 81C45 93 53 98 60 98C67 98 75 93 78 81C72 85 66 86 60 86C54 86 48 85 42 81Z"></path><rect x="32" y="51" width="25" height="17" rx="6" fill="#fff"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="#fff"></rect><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)"></path></g>
+
+
+<path d="M42 81C45 93 53 98 60 98C67 98 75 93 78 81C72 85 66 86 60 86C54 86 48 85 42 81Z" fill="#F05A28"></path>
+
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="#FFC088"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="#FFC088"></path></g>
+
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="#14161A"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="#fff"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="#F05A28"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="#F05A28"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="#14161A" stroke-width="3.4" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+</svg><figcaption>العلامة الصغيرة</figcaption></figure>
+<figure><div class="stk s2" style="width:112px"><svg class="nsh" viewBox="20 18 80 98" width="85" height="104" role="img" aria-label="نشمي"><g fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"><path d="M31 47C31 24 89 24 89 47Z"></path><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z"></path><path d="M31 62C28 88 42 110 60 113C78 110 92 88 89 62C84 73 73 78 60 78C47 78 36 73 31 62Z"></path><ellipse cx="60" cy="60" rx="28" ry="27"></ellipse></g>
+
+<ellipse cx="60" cy="60" rx="28" ry="27" fill="#FFA24D"></ellipse>
+<path d="M31 62C28 88 42 110 60 113C78 110 92 88 89 62C84 73 73 78 60 78C47 78 36 73 31 62Z" fill="#F05A28"></path>
+<path d="M48 92q3 8 8 12M60 95v13M72 92q-3 8 -8 12" stroke="#C9431A" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".7"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="#FFC088"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="#FFC088"></path></g>
+<ellipse cx="60" cy="70.5" rx="4.6" ry="4" fill="#D9481A"></ellipse>
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="#14161A"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="#fff"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="#F05A28"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="#F05A28"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="#14161A" stroke-width="3.4" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+</svg><span class="stp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></span><span class="stl">وصلت</span></div><figcaption>ملصق</figcaption></figure>
+<figure><div class="stk s2 mv-pop" style="width:112px"><svg class="nsh" viewBox="20 18 80 98" width="85" height="104" role="img" aria-label="نشمي"><g fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"><path d="M31 47C31 24 89 24 89 47Z"></path><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z"></path><path d="M31 62C28 88 42 110 60 113C78 110 92 88 89 62C84 73 73 78 60 78C47 78 36 73 31 62Z"></path><ellipse cx="60" cy="60" rx="28" ry="27"></ellipse></g>
+
+<ellipse cx="60" cy="60" rx="28" ry="27" fill="#FFA24D"></ellipse>
+<path d="M31 62C28 88 42 110 60 113C78 110 92 88 89 62C84 73 73 78 60 78C47 78 36 73 31 62Z" fill="#F05A28"></path>
+<path d="M48 92q3 8 8 12M60 95v13M72 92q-3 8 -8 12" stroke="#C9431A" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".7"></path>
+<g class="n-must"><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" fill="#FFC088"></path><path d="M60 78C55 73.5 47 73.5 41.5 78.5C37.5 82 32.5 80.5 31.5 75.5C34.5 78.5 37.5 78 39.5 76C45.5 70 55 70 60 74Z" transform="translate(120 0) scale(-1 1)" fill="#FFC088"></path></g>
+<ellipse cx="60" cy="70.5" rx="4.6" ry="4" fill="#D9481A"></ellipse>
+<g class="n-cap"><path d="M31 47C31 24 89 24 89 47Z" fill="#14161A"></path><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(40 60 35.5)" fill="#fff"></rect><rect x="58.4" y="29" width="3.2" height="13" rx="1.6" transform="rotate(-40 60 35.5)" fill="#F05A28"></rect><path d="M25 47.5Q60 39 95 47.5Q96.5 51 93 52Q60 45.5 27 52Q23.5 51 25 47.5Z" fill="#F05A28"></path></g>
+<g class="n-gls"><rect x="32" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><rect x="63" y="51" width="25" height="17" rx="6" fill="#14161A"></rect><path d="M56.5 57q3.5 -3 7 0" stroke="#14161A" stroke-width="3.4" stroke-linecap="round" fill="none"></path><path d="M37 57l5 -3.4M68 57l5 -3.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none" class="n-glint"></path></g>
+</svg><span class="stp"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3.5 2"></path></svg></span><span class="stl">دقيقة وبنزل</span></div><figcaption>ملصق</figcaption></figure>
+</div></div><div class="rules"><h2>قواعد «غير مزعج» — مبنيّةٌ في الشكلَين</h2><ul>
+<li>لا صوت، ولا نافذةَ تقطع العمل، ولا يغطّي زرّاً، ولا يؤخّر خطوة.</li>
+<li>كلُّ حركةٍ قصيرة (ثانيتان تقريباً) وتظهر مرّةً واحدةً في لحظتها. هنا تتكرّر لتُشاهَد فقط.</li>
+<li>من أوقف الحركات في هاتفه يرى رسماً ساكناً بلا حركة.</li>
+<li>لا يظهر في المحفظة ولا الديون ولا الطوارئ ولا الشكاوى ولا الدعم، ولا على شاشة الكابتن أثناء القيادة.</li>
+<li>ملصقاتُ الكابتن صفٌّ واحد بضغطةٍ واحدة وهو متوقّف، ولا تفتح شيئاً أثناء القيادة.</li>
+<li>الأردن وحدَه: مفتاحٌ في لوحة الإدارة لكلِّ دولة، ومفتاحٌ مستقلّ لكلِّ فكرةٍ من الأربع. ليبيا والجزائر مطفأ، وشاشاتُهما كاملةٌ من دونه.</li>
+<li>بطاقاتُ الأماكن من وجهة الرحلة المحفوظة أصلاً: لا تتبّعَ جديداً ولا إذنَ جديداً، وبلا نقاطٍ ولا قيمةٍ ماليّة.</li>
+<li>النصوصُ على الملصقات اقتراح: «وصلت» و«دقيقة وبنزل» من كلامك، و«ولا يهمّك» و«يا نشمي!» من قاموس نشمي. أيُّ عبارةٍ أخرى تنتظر كلمتَك.</li>
+</ul></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2118,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
