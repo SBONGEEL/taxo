@@ -6,25 +6,33 @@
 // **المفاتيح**: `wallet_enabled` يخفي الشحنَ والتحويلَ لا الرقم · `wallet_transfer_enabled` · `taxo_cards_enabled` · `loyalty_enabled` ·
 // `gift_points_enabled` · `rider_plans_enabled` · و«باقاتي» حيث الباقاتُ تعمل أو للراكب باقة. **ولا زرَّ شحنٍ بلا قناةِ شحن.**
 //
-// **ما لم يُبنَ بعدُ ويُقال باسمه عند الضغط**: ورقةُ الشحن، وصفحاتُ الأبواب (التحويل، بطاقةُ TAXO، نقاطي، نقاطُ الهدايا، اشتراكي، باقاتي).
-// **وما لا يُرسم حتى تُبنى صفحتُه**: قسمُ «طلبات الدفع» وقسمُ «طرق الدفع» (مربّعاتُ البطاقة وكليك والعملات) وزرُّ «عروضي».
+// **«شحن الرصيد»** ورقةٌ (`TopupSheet.tsx`) تجمع المبلغَ والقناةَ ثمّ تسلّم إلى صفحة الدفع؛ و**«طلبات الدفع»** بحالها وسببِ رفضها أو
+// إلغائها أو ردّها كما كُتب، و«أكمل الدفع» و«إلغاء» للمعلَّق بيد صاحبه، و«الإيصال» لما اعتُمد (رابطُه القصيرُ العمر يُفتح في متصفّح الهاتف).
+//
+// **ما لم يُبنَ بعدُ ويُقال باسمه عند الضغط**: صفحاتُ الأبواب (نقاطي، نقاطُ الهدايا، اشتراكي، باقاتي)، وقناتا «بطاقة» و«كليك» القديمتان.
+// **وما لا يُرسم حتى تُبنى صفحتُه**: قسمُ «طرق الدفع» (مربّعاتُ البطاقة وكليك والعملات) وزرُّ «عروضي».
 
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
 import { Button, LineIcon, type LineName, Press, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
-import { getMyKmPackages, getWallet, listTopups, listTransactions } from '@/api/endpoints';
-import type { TopupRequest, Wallet as WalletBody, WalletTransaction, WalletTransactionType } from '@/api/types';
+import { cancelPaymentRequest, getMyKmPackages, getWallet, listMyPaymentRequests, listPaymentMethods, listTopups, listTransactions, receiptLink, resumePaymentCheckout } from '@/api/endpoints';
+import type { MyPaymentRequest, PayMethod, TopupRequest, Wallet as WalletBody, WalletTransaction, WalletTransactionType } from '@/api/types';
 import { useCountryConfig } from '@/lib/config';
 import { tr } from '@/lib/i18n';
-import { TOPUP_STATUS_LABEL, TRANSACTION_LABEL } from '@/lib/labels';
+import { PAYMENT_REQUEST_STATUS_LABEL, TOPUP_STATUS_LABEL, TRANSACTION_LABEL } from '@/lib/labels';
+import { cardFirst } from '@/lib/pay-order';
+import { roundingUnit } from '@/lib/rounding';
 import { useSession } from '@/lib/session';
 import { currencyLabel, formatAmount, formatMoney } from '@/lib/utils';
 import { byMonth, startOfToday, whenParts } from '@/screens/t2/when';
 
 import { Blank } from '../account/Blank';
+import { goToCheckout } from './checkout';
+import { phaseLabel } from './payParts';
+import { TopupSheet } from './TopupSheet';
 
 /** أيقونةُ كلِّ نوع — وما لم تُرسم أيقونتُه فبأيقونة المحفظة. */
 const TX_ICON: Partial<Record<WalletTransactionType, LineName>> = {
@@ -59,9 +67,11 @@ interface WalletProps {
   /** بابٌ من أبواب المحفظة بمساره في التطبيق الحاليّ — ما بُني يُفتح، وما لم يُبنَ يُقال باسمه */
   onPath: (path: string, title: string) => void;
   onUnbuilt: (title: string) => void;
+  /** صفحةُ الدفع بطرق السوق (`/wallet/pay`) — بما اختير في ورقة الشحن */
+  onPay: (handoff: { amount?: string; methodId: string }) => void;
 }
 
-export function Wallet({ stamp, onPath, onUnbuilt }: WalletProps) {
+export function Wallet({ stamp, onPath, onUnbuilt, onPay }: WalletProps) {
   const ui = useUi();
   const clearance = useBarClearance();
   const { user } = useSession();
@@ -108,8 +118,65 @@ export function Wallet({ stamp, onPath, onUnbuilt }: WalletProps) {
       .catch(() => setPackagesShown(false));
   }, []);
 
+  // **نظامُ الدفع الجديد** — طلبان خلف مفاتيحه وحدَها: مطفأةً لا طلبَ يزيد ولا قسمَ يُرسم
+  const [topupOpen, setTopupOpen] = useState(false);
+  const [methods, setMethods] = useState<PayMethod[] | null>(null);
+  const [choices, setChoices] = useState<string[]>([]);
+  const [requests, setRequests] = useState<MyPaymentRequest[]>([]);
+  const [resuming, setResuming] = useState<string | null>(null);
+  useEffect(() => {
+    if (!payRequests && !whopTopup && !cryptoTopup && !cliqPay) return undefined;
+    let cancelled = false;
+    Promise.all([listPaymentMethods('wallet_topup'), listMyPaymentRequests(10)])
+      .then(([body, mine]) => {
+        if (cancelled) return;
+        setMethods(body.methods);
+        setChoices(body.topup_choices ?? []);
+        setRequests(mine);
+      })
+      .catch(() => {
+        if (!cancelled) setMethods([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [payRequests, whopTopup, cryptoTopup, cliqPay, stamp]);
+  // **كليك الأردن اليدويّ** — مشتعلاً يحلّ محلَّ باب كليك القديم في الشحن
+  const cliqMethod = cliqPay && walletEnabled ? (methods?.find((row) => row.code === 'cliq') ?? null) : null;
+  const whopCard = whopTopup ? (methods?.find((row) => row.code === 'whop_rider_card') ?? null) : null;
+  // **البطاقةُ أوّلاً** حيث رتّبها المالكُ كذلك — وكليكُ تحتها كما هو
+  const cardOnTop = cardFirst(country?.payment_method_order) && whopCard !== null;
+  const cryptoPay = cryptoTopup ? (methods?.find((row) => row.code === 'moonpay_rider') ?? null) : null;
+  const cryptoOnTop = country?.crypto_first === true;
+
+  async function cancelRequest(id: string) {
+    try {
+      const updated = await cancelPaymentRequest(id);
+      setRequests((rows) => rows.map((row) => (row.id === id ? updated : row)));
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : tr('تعذّر إلغاء الطلب'));
+    }
+  }
+
+  /** **«أكمل الدفع»** — صفحةُ الوسيط نفسُها لا صفحةٌ ثانية؛ وما لم تعد تنتظر يُقال ويُحدَّث سطرُه */
+  async function continueRequest(id: string) {
+    if (resuming !== null) return;
+    setResuming(id);
+    setError(null);
+    try {
+      await goToCheckout(id, (await resumePaymentCheckout(id)).checkout_url);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : tr('تعذّر فتح صفحة الدفع — أعد المحاولة'));
+      listMyPaymentRequests(10)
+        .then(setRequests)
+        .catch(() => undefined);
+    } finally {
+      setResuming(null);
+    }
+  }
+
   // لا زرَّ شحنٍ بلا قناةِ شحن — الورقةُ كانت تُفتح بحقل مبلغٍ ولا قناةَ تحته
-  const canTopup = cardEnabled || cliqEnabled || payRequests || whopTopup || cryptoTopup || cliqPay;
+  const canTopup = cardEnabled || cliqEnabled || payRequests || whopTopup || cryptoTopup || cliqMethod !== null;
 
   const tiles: { id: string; icon: LineName; label: string; path: string }[] = [
     ...(taxoCards ? [{ id: 'card', icon: 'card' as LineName, label: tr('شحن ببطاقة TAXO'), path: '/wallet/card' }] : []),
@@ -153,7 +220,7 @@ export function Wallet({ stamp, onPath, onUnbuilt }: WalletProps) {
               </View>
               {walletEnabled ? (
                 <>
-                  {canTopup ? <Button testID="wallet-topup" kind="primary" size="md" icon="plus" label={tr('شحن الرصيد')} onPress={() => onUnbuilt(tr('شحن الرصيد'))} /> : null}
+                  {canTopup ? <Button testID="wallet-topup" kind="primary" size="md" icon="plus" label={tr('شحن الرصيد')} onPress={() => setTopupOpen(true)} /> : null}
                   {/* الأزرارُ الأخرى شبكةُ مربّعاتٍ متساوية — وكلُّ زرٍّ بشرطه */}
                   {tiles.length > 0 ? (
                     <View style={styles.tiles} testID="wallet-tiles">
@@ -245,6 +312,85 @@ export function Wallet({ stamp, onPath, onUnbuilt }: WalletProps) {
               </>
             ) : null}
 
+            {/* **طلباتُ الدفع** — بحالها، وسببُ رفضها أو إلغائها أو ردّها كما كتبه الموظّف تحتها، وإلغاءُ المعلَّق بيد صاحبه */}
+            {payRequests && requests.length > 0 ? (
+              <>
+                <Txt v="label" color={ui.c.muted} style={styles.group}>
+                  {tr('طلبات الدفع')}
+                </Txt>
+                <View style={box} testID="wallet-requests">
+                  {requests.map((request, index) => {
+                    const when = whenParts(request.created_at, today);
+                    const reason = request.rejection_reason ?? request.refund_reason ?? request.outcome_note ?? (request.status === 'cancelled' ? request.cancel_reason : null);
+                    // **دفعةُ وسيطٍ معلَّقة** لم تُدفع بعد — لا يراجعها أحد
+                    const awaiting = request.status === 'pending' && request.gateway === true && request.phase !== 'processing';
+                    // **«قيد المعالجة»**: دُفع ويُعالَج — لا «أكمل» ولا «إلغاء»
+                    const processing = request.status === 'pending' && request.phase === 'processing';
+                    const tone = request.status === 'approved' ? ui.c.success : request.status === 'pending' ? ui.c.warning : ui.c.muted;
+                    const soft = request.status === 'approved' ? ui.c.successSoft : request.status === 'pending' ? ui.c.warningSoft : ui.c.sunken;
+                    return (
+                      <View key={request.id} style={styles.request} testID={`wallet-request-${index}`}>
+                        <View style={styles.tx}>
+                          <View style={[styles.txIcon, { backgroundColor: ui.c.sunken }]}>
+                            <LineIcon name={request.status === 'pending' ? 'history' : request.status === 'approved' ? 'check' : 'note'} size={18} color={ui.c.text} />
+                          </View>
+                          <View style={styles.grow}>
+                            <Txt v="label" color={ui.c.text} style={styles.strong} numberOfLines={2}>
+                              {`${formatMoney(request.credited_amount ?? request.amount, request.currency)} · ${request.provider_name}`}
+                            </Txt>
+                            {/* ومرجعُ دفعة الوسيط معرّفُ صفحته — لا يعني لصاحبها شيئاً، فالوقتُ مكانَه */}
+                            <Txt v="caption" color={ui.c.muted} numberOfLines={1}>
+                              {`${when.day} · ${request.gateway ? when.time : (request.reference ?? when.time)}`}
+                            </Txt>
+                            {reason ? (
+                              <Txt v="caption" color={ui.c.text} testID={`wallet-request-${index}-reason`}>
+                                {reason}
+                              </Txt>
+                            ) : null}
+                          </View>
+                          <View style={[styles.chip, { backgroundColor: soft }]}>
+                            <Txt v="caption" color={tone} style={styles.strong} testID={`wallet-request-${index}-state`}>
+                              {phaseLabel(request) ?? PAYMENT_REQUEST_STATUS_LABEL[request.status]}
+                            </Txt>
+                          </View>
+                        </View>
+                        {request.status === 'approved' || request.status === 'refunded' || awaiting || (request.status === 'pending' && !processing) ? (
+                          <View style={styles.requestActions}>
+                            {request.status === 'approved' || request.status === 'refunded' ? (
+                              <Button
+                                testID={`wallet-request-${index}-receipt`}
+                                label={tr('الإيصال')}
+                                kind="ghost"
+                                size="sm"
+                                onPress={() =>
+                                  void receiptLink(request.id)
+                                    .then(({ url }) => Linking.openURL(url))
+                                    .catch(() => undefined)
+                                }
+                              />
+                            ) : null}
+                            {awaiting ? (
+                              <Button
+                                testID={`wallet-request-${index}-continue`}
+                                label={resuming === request.id ? tr('يُفتح…') : tr('أكمل الدفع')}
+                                kind="soft"
+                                size="sm"
+                                disabled={resuming !== null}
+                                onPress={() => void continueRequest(request.id)}
+                              />
+                            ) : null}
+                            {request.status === 'pending' && !processing ? (
+                              <Button testID={`wallet-request-${index}-cancel`} label={tr('إلغاء')} kind="ghost" size="sm" onPress={() => void cancelRequest(request.id)} />
+                            ) : null}
+                          </View>
+                        ) : null}
+                      </View>
+                    );
+                  })}
+                </View>
+              </>
+            ) : null}
+
             <View style={styles.sectionHead}>
               <Txt v="label" color={ui.c.muted} style={[styles.grow, styles.strong]}>
                 {tr('الحركات')}
@@ -303,6 +449,33 @@ export function Wallet({ stamp, onPath, onUnbuilt }: WalletProps) {
           </>
         )}
       </ScrollView>
+
+      <TopupSheet
+        open={topupOpen}
+        onClose={() => setTopupOpen(false)}
+        currency={country?.currency}
+        unit={roundingUnit(country)}
+        cardEnabled={cardEnabled}
+        cliqEnabled={cliqEnabled}
+        methods={payRequests ? (methods ?? []) : cliqMethod ? [cliqMethod] : undefined}
+        choices={choices}
+        whopCard={walletEnabled ? whopCard : null}
+        cardOnTop={cardOnTop}
+        cryptoPay={walletEnabled ? cryptoPay : null}
+        cryptoOnTop={cryptoOnTop}
+        onPay={(handoff) => {
+          setTopupOpen(false);
+          onPay(handoff);
+        }}
+        onCard={() => {
+          setTopupOpen(false);
+          onPath('/wallet/card', tr('شحن ببطاقة TAXO'));
+        }}
+        onUnbuilt={(title) => {
+          setTopupOpen(false);
+          onUnbuilt(title);
+        }}
+      />
     </View>
   );
 }
@@ -326,6 +499,8 @@ const styles = StyleSheet.create({
   tx: { flexDirection: 'row', alignItems: 'center', gap: space.lg, minHeight: 64, paddingVertical: space.md },
   txIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   txEnd: { alignItems: 'flex-end' },
+  request: { paddingBottom: space.sm },
+  requestActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space.md },
   chip: { borderRadius: 999, paddingHorizontal: space.lg, paddingVertical: 4 },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, borderRadius: radius.field, padding: space.lg },
 });

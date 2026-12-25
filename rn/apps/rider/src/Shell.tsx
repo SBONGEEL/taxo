@@ -6,7 +6,7 @@
 // تُزال واحدةً واحدةً مع كلِّ دفعة، ولا يبقى منها شيءٌ قبل أن يُقال «جاهز» (أمرُ المالك ٢٤/١٢ البندان ٦ و٨).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Linking, StyleSheet, View } from 'react-native';
+import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { space } from '@taxo/core';
 import { type BarTab, Button, FloatBar, type LineName, OrangeHeader, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
@@ -40,6 +40,9 @@ import { PlaceSearch } from './order/PlaceSearch';
 import { PlacesProvider, usePlaces } from './places';
 import { RideDetails } from './rides/RideDetails';
 import { CardRedeem } from './wallet/CardRedeem';
+import { takeReturn } from './wallet/checkout';
+import { PayRequest, type PayRequestHandoff } from './wallet/PayRequest';
+import { PayReturn } from './wallet/PayReturn';
 import { Transfer } from './wallet/Transfer';
 import { Wallet } from './wallet/Wallet';
 import { Rides } from './rides/Rides';
@@ -150,6 +153,30 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     setTab('wallet');
     setWalletStamp((stamp) => stamp + 1);
   }, []);
+  /** **«شحن الرصيد» بطرق السوق ونتيجتُه** — صفحتان فوق ما فتحهما. وصفحةُ المزوّد تُفتح في متصفّح الهاتف: حين يعود صاحبُها إلى
+   *  التطبيق بأيِّ طريقٍ يُؤخذ إلى «نتيجة الدفع»، وهي تسأل الخادمَ عن الحال الحقيقيّة (العودةُ ليست تأكيداً) */
+  const [pay, setPay] = useState<{ view: 'request'; handoff: PayRequestHandoff | null; round: number } | { view: 'result'; requestId: string } | null>(null);
+  const payRound = useRef(0);
+  const payRequest = useCallback((handoff: PayRequestHandoff | null) => {
+    payRound.current += 1;
+    setPay({ view: 'request', handoff, round: payRound.current });
+  }, []);
+  useEffect(() => {
+    const back = () => {
+      const id = takeReturn();
+      if (id) setPay({ view: 'result', requestId: id });
+    };
+    back();
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'active') back();
+    });
+    return () => sub.remove();
+  }, []);
+  /** من صفحة الدفع أو نتيجته إلى «المحفظة» — وتُقرأ من الخادم ثانيةً */
+  const payToWallet = useCallback(() => {
+    setPay(null);
+    toWallet();
+  }, [toWallet]);
   const openPath = useCallback((path: string, title: string) => {
     const rideAt = /^\/rides\/([^/?]+)$/.exec(path);
     const ticket = /^\/support\/([^/?]+)$/.exec(path);
@@ -158,6 +185,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     else if (ticket?.[1]) setSupport({ view: 'thread', ticketId: ticket[1] });
     else if (path === '/support') setSupport({ view: 'list' });
     else if (path === '/payments/unconfirmed') setUnconfirmedOpen(true);
+    else if (path === '/wallet/pay') payRequest(null);
     else if (path === '/') setNotifsOpen(false);
     else if (path === '/account') {
       setNotifsOpen(false);
@@ -167,7 +195,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       setTab('wallet');
     } else if (accountPage) setPage(accountPage);
     else setUnbuilt(title);
-  }, []);
+  }, [payRequest]);
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
   const [ridesSeen, setRidesSeen] = useState(false);
   useEffect(() => {
@@ -212,8 +240,15 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const detailsOpen = detailsId !== null;
   const supportOpen = support !== null;
   const pageOpen = page !== null;
+  const payOpen = pay !== null;
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // من صفحة الدفع أو نتيجته: إلى ما تحتها (والمحفظةُ تقرأ الخادمَ ثانيةً)
+      if (payOpen && afterRide === null) {
+        setPay(null);
+        setWalletStamp((stamp) => stamp + 1);
+        return true;
+      }
       // من الدفع أو التقييم: إلى الرئيسيّة (كما في التطبيق الحاليّ — لا رجوعَ إلى رحلةٍ انتهت)
       if (afterRide !== null) {
         closeOutcome(afterRide);
@@ -259,7 +294,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       return false;
     });
     return () => sub.remove();
-  }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen, notifsOpen, detailsOpen, supportOpen, leaveSupport, pageOpen]);
+  }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen, notifsOpen, detailsOpen, supportOpen, leaveSupport, pageOpen, payOpen]);
 
   /** من الدفع أو التقييم إلى الرئيسيّة — والخاتمةُ تُطوى فلا تعود نافذتُها */
   const leaveAfter = () => {
@@ -389,7 +424,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       {/* **المحفظة** — القراءةُ كاملةً؛ وأبوابُها تفتح ما بُني وتقول باسمه ما لم يُبنَ */}
       {tab === 'wallet' ? (
         <View style={styles.fill}>
-          <Wallet stamp={walletStamp} onPath={openPath} onUnbuilt={setUnbuilt} />
+          <Wallet stamp={walletStamp} onPath={openPath} onUnbuilt={setUnbuilt} onPay={payRequest} />
         </View>
       ) : null}
       {tab !== 'home' && tab !== 'rides' && tab !== 'account' && tab !== 'wallet' ? <Unbuilt title={tabs.find((entry) => entry.key === tab)?.label ?? ''} onHome={() => setTab('home')} /> : null}
@@ -474,6 +509,37 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             <Feedback key={page} mine={page === 'feedback-mine'} onBack={() => setPage(null)} />
           ) : (
             <Licenses onBack={() => setPage(null)} />
+          )}
+        </View>
+      ) : null}
+
+      {/* **«شحن الرصيد» بطرق السوق و«نتيجة الدفع»** — فوق المحفظة وصفحات «حسابي»، وتحت الدعم وما بعد الرحلة */}
+      {pay !== null && after === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          {pay.view === 'request' ? (
+            <PayRequest
+              key={pay.round}
+              handoff={pay.handoff}
+              onBack={payToWallet}
+              onWallet={payToWallet}
+              onSupport={() => {
+                setPay(null);
+                setPage('help');
+              }}
+            />
+          ) : (
+            <PayReturn
+              key={pay.requestId}
+              requestId={pay.requestId}
+              onBack={payToWallet}
+              onWallet={payToWallet}
+              // «حاول مرّةً أخرى»: صفحةُ الشحن بالمبلغ نفسِه وطريقتِه
+              onRetry={(amount, methodId) => payRequest({ amount, ...(methodId ? { methodId } : {}) })}
+              onSupport={() => {
+                setPay(null);
+                setPage('help');
+              }}
+            />
           )}
         </View>
       ) : null}
