@@ -1,8 +1,9 @@
 // **حسابي** و**عروضي**. لا زرَّ هنا بلا بابٍ يعمل: تعديلُ الاسم والإشعاراتُ وحذفُ الحساب تظهر حين تُبنى أبوابُها.
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Press, useBarClearance, useUi } from '@taxo/ui';
 
 import { Middle } from '../cart/Cart';
+import { useAsk } from '../kit/Ask';
 import { ltr } from '../kit/format';
 import { Mark } from '../kit/icons';
 import { SIZE, useLook } from '../kit/look';
@@ -23,11 +24,11 @@ export function Account() {
   const { user, place, leave } = useSession();
   const { dark, flip } = useThemeSwitch();
   const { count } = useCart();
-  const out = () =>
-    Alert.alert('خروج من حسابك؟', count > 0 ? 'سلتك تُفرغ مع الخروج. وطلبك الجاري يكمل طريقه.' : 'وطلبك الجاري يكمل طريقه.', [
-      { text: 'ابقَ', style: 'cancel' },
-      { text: 'خروج', style: 'destructive', onPress: () => void leave() },
-    ]);
+  const ask = useAsk();
+  const out = async () => {
+    const body = count > 0 ? 'سلتك تُفرغ مع الخروج. وطلبك الجاري يكمل طريقه.' : 'وطلبك الجاري يكمل طريقه.';
+    if (await ask({ title: 'خروج من حسابك؟', body, yes: 'خروج', no: 'ابقَ' })) await leave();
+  };
   const name = user?.name.trim() ?? '';
   return (
     <View style={styles.grow}>

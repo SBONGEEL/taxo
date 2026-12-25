@@ -1,6 +1,6 @@
 // **الطلبُ من الإرسال إلى الباب** — شاشةٌ واحدةٌ تتبع حالَه عند الخادم: ينتظر المتجر، يُجهَّز، في الطريق، وصل، أو لم يتمّ.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineIcon, LiveMap, Press, Skeleton, useUi } from '@taxo/ui';
 
@@ -8,6 +8,7 @@ import { sayError } from '../api/client';
 import { cancelOrder, confirmDelivery, rate, track as fetchTrack } from '../api/endpoints';
 import type { Order, Track } from '../api/types';
 import { Middle } from '../cart/Cart';
+import { useAsk } from '../kit/Ask';
 import { useFeedback } from '../kit/feedback';
 import { clock, clocks, day, items, ltr, mmss } from '../kit/format';
 import { Mark } from '../kit/icons';
@@ -103,26 +104,11 @@ function Waiting({ order, set }: { order: Order; set: (order: Order) => void }) 
   const { say } = useFeedback();
   const left = useLeft(order.accept_by);
   const eta = window(order);
-  const cancel = () =>
-    new Promise<void>((done) => {
-      Alert.alert(
-        'إلغاء الطلب؟',
-        'الإلغاء مجاني الآن.',
-        [
-          { text: 'أبقِ الطلب', style: 'cancel', onPress: () => done() },
-          {
-            text: 'ألغِه',
-            style: 'destructive',
-            onPress: () => {
-              cancelOrder(order.id)
-                .then(set, (error: unknown) => say(sayError(error)))
-                .finally(done);
-            },
-          },
-        ],
-        { cancelable: true, onDismiss: () => done() },
-      );
-    });
+  const ask = useAsk();
+  const cancel = async () => {
+    const yes = await ask({ title: 'إلغاء الطلب؟', body: 'الإلغاء مجاني الآن.', yes: 'ألغِ الطلب', no: 'أبقِ الطلب' });
+    if (yes) await cancelOrder(order.id).then(set, (error: unknown) => say(sayError(error)));
+  };
   return (
     <View style={styles.grow}>
       <Top order={order} title="المتجر يراجع طلبك" chip={left > 0 ? `يردّ خلال ${ltr(mmss(left))}` : 'نتحقق من ردّه'} store={0.34} captain={0} waiting="store" />
@@ -340,11 +326,11 @@ function OnWay({ order, set }: { order: Order; set: (order: Order) => void }) {
   const look2 = useCallback(async () => setWay(await fetchTrack(order.id)), [order.id]);
   usePolling(look2, 6_000);
   const eta = window(order);
-  const confirm = () =>
-    Alert.alert('استلمت طلبك؟', 'أكّد فقط بعد أن يصبح الطلب في يدك.', [
-      { text: 'ليس بعد', style: 'cancel' },
-      { text: 'نعم، استلمته', onPress: () => void confirmDelivery(order.id).then(set, (error: unknown) => say(sayError(error))) },
-    ]);
+  const ask = useAsk();
+  const confirm = async () => {
+    const yes = await ask({ title: 'استلمت طلبك؟', body: 'أكّد فقط بعد أن يصبح الطلب في يدك.', yes: 'نعم، استلمته', no: 'ليس بعد', lead: 'yes' });
+    if (yes) await confirmDelivery(order.id).then(set, (error: unknown) => say(sayError(error)));
+  };
   const from = way?.captain ?? way?.store ?? null;
   return (
     <View style={styles.grow}>

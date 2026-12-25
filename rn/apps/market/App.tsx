@@ -7,6 +7,7 @@ import { PageGround, useTaxoFonts, useUi } from '@taxo/ui';
 import { Auth } from './src/auth/Auth';
 import { Middle } from './src/cart/Cart';
 import { FeedbackProvider } from './src/kit/feedback';
+import { AskProvider } from './src/kit/Ask';
 import { KeyboardRoom } from './src/kit/KeyboardRoom';
 import { useLook } from './src/kit/look';
 import { Notice } from './src/kit/Notice';
@@ -33,7 +34,9 @@ export default function App() {
               <FeedbackProvider>
                 <PageGround style={styles.fill}>
                   <KeyboardRoom>
-                    <Gate />
+                    <AskProvider>
+                      <Gate />
+                    </AskProvider>
                   </KeyboardRoom>
                 </PageGround>
                 <Clock />

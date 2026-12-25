@@ -1,11 +1,12 @@
 // **السلّة** — ما اختاره، وملاحظته، والحسابُ من الخادم. وزرُّ الدفع لا يعمل إلا والحسابُ معروفٌ والطلبُ مكتمل.
 import { type ReactNode, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { fonts } from '@taxo/core';
 import { LineIcon, Press, Skeleton, useUi } from '@taxo/ui';
 
 import { ApiError, sayError } from '../api/client';
 import type { CartLine } from '../api/types';
+import { useAsk } from '../kit/Ask';
 import { range } from '../kit/format';
 import { artOf, Mark } from '../kit/icons';
 import { SIZE, useLook } from '../kit/look';
@@ -28,6 +29,10 @@ export function Cart() {
   const look = useLook();
   const nav = useNav();
   const cart = useCart();
+  const ask = useAsk();
+  const empty = async () => {
+    if (await ask({ title: 'أفرغ السلة؟', body: 'تُحذف كل الأصناف منها.', yes: 'أفرغها', no: 'ابقَ عليها' })) cart.clear();
+  };
   const { store, lines, priced, note } = cart;
   const [writing, setWriting] = useState(false);
   if (store === null || lines.length === 0)
@@ -149,7 +154,7 @@ export function Cart() {
         ) : (
           <Skeleton height={136} round={28} />
         )}
-        <Press label="أفرغ السلة" outerStyle={styles.empty} onPress={() => Alert.alert('أفرغ السلة؟', 'تُحذف كل الأصناف منها.', [{ text: 'ابقَ عليها', style: 'cancel' }, { text: 'أفرغها', style: 'destructive', onPress: cart.clear }])}>
+        <Press label="أفرغ السلة" outerStyle={styles.empty} onPress={empty}>
           <T as="chip" color={ui.c.muted} center>
             أفرغ السلة
           </T>

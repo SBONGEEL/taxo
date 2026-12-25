@@ -1,6 +1,6 @@
 // **العناوين** — قائمتُها ووضعُ عنوانٍ جديد. **بلا إذن الموقع** حتى يأذن المالك: الدبّوسُ ثابتٌ والخريطةُ تُحرَّك تحته.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts } from '@taxo/core';
 import { type LineName, LineIcon, LiveMap, type MapStatus, Press, Skeleton, useUi } from '@taxo/ui';
@@ -8,6 +8,7 @@ import { type LineName, LineIcon, LiveMap, type MapStatus, Press, Skeleton, useU
 import { sayError } from '../api/client';
 import { addAddress, addresses as fetchAddresses, makeDefault, removeAddress } from '../api/endpoints';
 import type { Address } from '../api/types';
+import { useAsk } from '../kit/Ask';
 import { useFeedback } from '../kit/feedback';
 import { Mark } from '../kit/icons';
 import { useTyping } from '../kit/KeyboardRoom';
@@ -28,6 +29,7 @@ export function Addresses({ choose = false }: { choose?: boolean }) {
   const look = useLook();
   const nav = useNav();
   const { place, setPlace } = useSession();
+  const ask = useAsk();
   const { say } = useFeedback();
   const [rows, setRows] = useState<Address[] | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -57,25 +59,17 @@ export function Addresses({ choose = false }: { choose?: boolean }) {
       setBusy(null);
     }
   };
-  const remove = (row: Address) =>
-    Alert.alert(`حذف «${row.label}»؟`, 'يُحذف العنوان من قائمتك.', [
-      { text: 'أبقِه', style: 'cancel' },
-      {
-        text: 'احذفه',
-        style: 'destructive',
-        onPress: () => {
-          removeAddress(row.id)
-            .then(fetchAddresses)
-            .then(
-              (left) => {
-                setRows(left);
-                if (place?.id === row.id) setPlace(left.find((held) => held.is_default) ?? left[0] ?? null);
-              },
-              (failed: unknown) => say(sayError(failed)),
-            );
-        },
-      },
-    ]);
+  const remove = async (row: Address) => {
+    if (!(await ask({ title: `حذف «${row.label}»؟`, body: 'يُحذف العنوان من قائمتك.', yes: 'احذفه', no: 'أبقِه' }))) return;
+    try {
+      await removeAddress(row.id);
+      const left = await fetchAddresses();
+      setRows(left);
+      if (place?.id === row.id) setPlace(left.find((held) => held.is_default) ?? left[0] ?? null);
+    } catch (failed) {
+      say(sayError(failed));
+    }
+  };
   const add = () => nav.open({ name: 'address' });
   return (
     <View style={styles.grow}>
@@ -153,6 +147,10 @@ export function NewAddress({ first = false }: { first?: boolean }) {
   const insets = useSafeAreaInsets();
   const nav = useNav();
   const { place, setPlace, leave } = useSession();
+  const ask = useAsk();
+  const quit = async () => {
+    if (await ask({ title: 'خروج من حسابك؟', body: 'تعود إلى شاشة الدخول.', yes: 'خروج', no: 'ابقَ' })) await leave();
+  };
   const { say } = useFeedback();
   const start = useMemo<[number, number]>(() => (place ? [place.lng, place.lat] : START), [place]);
   const point = useRef(start);
@@ -209,7 +207,7 @@ export function NewAddress({ first = false }: { first?: boolean }) {
           </View>
         </View>
         <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
-          <Round icon="back" label={first ? 'خروج' : 'رجوع'} onMap onPress={first ? () => Alert.alert('خروج من حسابك؟', 'تعود إلى شاشة الدخول.', [{ text: 'ابقَ', style: 'cancel' }, { text: 'خروج', onPress: () => void leave() }]) : nav.back} />
+          <Round icon="back" label={first ? 'خروج' : 'رجوع'} onMap onPress={first ? quit : nav.back} />
           {moved || status === 'failed' ? null : (
             <View style={[styles.tip, { backgroundColor: look.bar }]} pointerEvents="none">
               <T as="chip" color={look.onBar}>
