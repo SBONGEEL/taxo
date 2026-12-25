@@ -9,8 +9,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChatLine } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
-import { getTripChat, sendTripChat } from '@/api/endpoints';
-import type { ChatMessage, ChatThread, CommsSide } from '@/api/types';
+import { getTripChat, reportTripChat, sendTripChat } from '@/api/endpoints';
+import type { ChatMessage, ChatReportReason, ChatThread, CommsSide } from '@/api/types';
 import { tr } from '@/lib/i18n';
 import { onTripComms } from '@/lib/trip-comms';
 import { DISPLAY_LOCALE } from '@/lib/utils';
@@ -87,6 +87,20 @@ export function useTripChat(rideId: string | null, open: boolean, side: CommsSid
     [rideId],
   );
 
+  /** «أبلغ» على رسالة الطرف الآخر — يعيد نصَّ الخطأ أو `null` إن وصل البلاغ */
+  const report = useCallback(
+    async (messageId: string, reason: ChatReportReason, note: string): Promise<string | null> => {
+      if (rideId === null) return tr('تعذّر إرسال البلاغ — أعد المحاولة.');
+      try {
+        await reportTripChat(rideId, messageId, reason, note.trim() ? note.trim() : null);
+        return null;
+      } catch (caught) {
+        return caught instanceof ApiError ? caught.message : tr('تعذّر إرسال البلاغ — أعد المحاولة.');
+      }
+    },
+    [rideId],
+  );
+
   const lines = useMemo<ChatLine[]>(() => {
     const known = new Set((thread?.messages ?? []).map((message) => message.id));
     return [...(thread?.messages ?? []), ...extra.filter((message) => !known.has(message.id))].map((message) => ({
@@ -98,5 +112,5 @@ export function useTripChat(rideId: string | null, open: boolean, side: CommsSid
     }));
   }, [thread, extra]);
 
-  return { thread, lines, unread, error, loading, send };
+  return { thread, lines, unread, error, loading, send, report };
 }

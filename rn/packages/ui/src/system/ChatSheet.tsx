@@ -6,7 +6,7 @@
 // **لا صوتَ ولا نافذةَ تُفتح وحدَها** — اللوحُ يفتحه صاحبُه بزرّ «رسالة».
 
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
 
 import { Sheet } from './chrome';
@@ -44,13 +44,47 @@ export interface ChatSheetProps {
   stickerArt: boolean;
   /** يعيد صحيحاً إن أُرسلت */
   onSend: (text: string) => Promise<boolean>;
+  /** **«أبلغ عن الرسالة»** — ضغطةٌ مطوَّلةٌ على رسالة الطرف الآخر، كما في التطبيق الحاليّ. يعيد نصَّ الخطأ أو `null` إن وصل البلاغ. */
+  onReport?: (messageId: string, reason: ChatReportKey, note: string) => Promise<string | null>;
   testID?: string;
 }
 
-export function ChatSheet({ open, onClose, title, lines, loading, notice, canWrite, closedText, error, maxChars, stickers, stickerArt, onSend, testID = 'chat' }: ChatSheetProps) {
+export type ChatReportKey = 'abuse' | 'harassment' | 'fraud' | 'other';
+const REPORT_REASONS: { value: ChatReportKey; ar: string; fr: string }[] = [
+  { value: 'abuse', ar: 'إساءة', fr: 'Insulte' },
+  { value: 'harassment', ar: 'تحرّش', fr: 'Harcèlement' },
+  { value: 'fraud', ar: 'احتيال', fr: 'Fraude' },
+  { value: 'other', ar: 'غير ذلك', fr: 'Autre' },
+];
+
+export function ChatSheet({ open, onClose, title, lines, loading, notice, canWrite, closedText, error, maxChars, stickers, stickerArt, onSend, onReport, testID = 'chat' }: ChatSheetProps) {
   const ui = useUi();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  // البلاغ: الرسالةُ المختارة ⇐ السببُ وسطرٌ اختياريّ ⇐ «وصل بلاغُك»
+  const [reporting, setReporting] = useState<string | null>(null);
+  const [reason, setReason] = useState<ChatReportKey>('abuse');
+  const [note, setNote] = useState('');
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reported, setReported] = useState(false);
+  useEffect(() => {
+    if (!open) setReporting(null);
+  }, [open]);
+  const startReport = (id: string) => {
+    setReporting(id);
+    setReason('abuse');
+    setNote('');
+    setReportError(null);
+    setReported(false);
+  };
+  const sendReport = async () => {
+    if (reporting === null || !onReport || busy) return;
+    setBusy(true);
+    const failed = await onReport(reporting, reason, note);
+    setBusy(false);
+    setReportError(failed);
+    if (failed === null) setReported(true);
+  };
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
   const count = lines.length;
   useEffect(() => {
@@ -89,6 +123,16 @@ export function ChatSheet({ open, onClose, title, lines, loading, notice, canWri
               <View key={line.id} style={[styles.line, { alignItems: line.mine ? 'flex-end' : 'flex-start' }]} testID={`${testID}-line-${line.mine ? 'mine' : 'theirs'}`}>
                 {sticker ? (
                   <NashmiSticker label={line.body.trim()} size={104} testID={`${testID}-sticker`} />
+                ) : !line.mine && onReport ? (
+                  <Pressable
+                    onLongPress={() => startReport(line.id)}
+                    delayLongPress={550}
+                    accessibilityHint={ui.pick('اضغط مطوّلاً للإبلاغ عن الرسالة', 'Appui long pour signaler')}
+                    style={[styles.bubble, { backgroundColor: ui.c.sunken }]}
+                    testID={`${testID}-bubble-theirs`}
+                  >
+                    <Txt style={styles.bubbleText}>{line.body}</Txt>
+                  </Pressable>
                 ) : (
                   <View style={[styles.bubble, { backgroundColor: line.mine ? MINE : ui.c.sunken }]}>
                     <Txt color={line.mine ? ON_MINE : undefined} style={styles.bubbleText}>
@@ -110,7 +154,66 @@ export function ChatSheet({ open, onClose, title, lines, loading, notice, canWri
           </Txt>
         ) : null}
 
-        {canWrite ? (
+        {reporting !== null ? (
+          <View style={[styles.report, { backgroundColor: ui.c.sunken }]} testID={`${testID}-report`}>
+            {reported ? (
+              <>
+                <Txt style={styles.reportTitle} testID={`${testID}-report-done`}>
+                  {ui.pick('وصل بلاغُك، وسيراجعه فريقُ TAXO.', 'Signalement reçu. L’équipe TAXO va l’examiner.')}
+                </Txt>
+                <Press testID={`${testID}-report-close`} onPress={() => setReporting(null)} label={ui.pick('تمّ', 'OK')} style={[styles.reportGo, { backgroundColor: ui.c.surface }]}>
+                  <Txt style={styles.sendText}>{ui.pick('تمّ', 'OK')}</Txt>
+                </Press>
+              </>
+            ) : (
+              <>
+                <Txt style={styles.reportTitle}>{ui.pick('أبلغ عن الرسالة', 'Signaler le message')}</Txt>
+                <View style={styles.reasons}>
+                  {REPORT_REASONS.map((option) => {
+                    const on = option.value === reason;
+                    return (
+                      <Press
+                        key={option.value}
+                        testID={`${testID}-report-${option.value}`}
+                        onPress={() => setReason(option.value)}
+                        label={ui.pick(option.ar, option.fr)}
+                        style={[styles.reason, { backgroundColor: on ? MINE : ui.c.surface }]}
+                      >
+                        <Txt color={on ? ON_MINE : undefined} style={styles.reasonText}>
+                          {ui.pick(option.ar, option.fr)}
+                        </Txt>
+                      </Press>
+                    );
+                  })}
+                </View>
+                <TextInput
+                  testID={`${testID}-report-note`}
+                  value={note}
+                  onChangeText={setNote}
+                  maxLength={200}
+                  placeholder={ui.pick('سطرٌ يوضّح ما وقع (اختياريّ)', 'Une ligne d’explication (facultatif)')}
+                  placeholderTextColor={ui.c.muted}
+                  style={[styles.reportNote, { color: ui.c.text, backgroundColor: ui.c.surface, textAlign: ui.direction === 'rtl' ? 'right' : 'left' }]}
+                />
+                {reportError ? (
+                  <Txt color={ui.c.danger} style={styles.error}>
+                    {reportError}
+                  </Txt>
+                ) : null}
+                <View style={styles.reportActions}>
+                  <Press testID={`${testID}-report-send`} disabled={busy} onPress={() => void sendReport()} label={ui.pick('أبلغ', 'Signaler')} outerStyle={styles.grow} style={[styles.reportGo, { backgroundColor: MINE, opacity: busy ? 0.5 : 1 }]}>
+                    <Txt color={ON_MINE} style={styles.sendText}>
+                      {ui.pick('أبلغ', 'Signaler')}
+                    </Txt>
+                  </Press>
+                  <Press testID={`${testID}-report-cancel`} onPress={() => setReporting(null)} label={ui.pick('تراجع', 'Annuler')} outerStyle={styles.grow} style={[styles.reportGo, { backgroundColor: ui.c.surface }]}>
+                    <Txt style={styles.sendText}>{ui.pick('تراجع', 'Annuler')}</Txt>
+                  </Press>
+                </View>
+              </>
+            )}
+          </View>
+        ) : canWrite ? (
           <>
             {stickers.length > 0 ? (
               <View style={styles.tray} testID={`${testID}-stickers`} accessibilityLabel={ui.pick('ملصقات نشمي', 'Autocollants')}>
@@ -171,4 +274,13 @@ const styles = StyleSheet.create({
   send: { height: 40, paddingHorizontal: 16, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   sendText: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 19 },
   closed: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 18, paddingVertical: space.md },
+  grow: { flex: 1 },
+  report: { borderRadius: radius.field, padding: space.lg, gap: space.md },
+  reportTitle: { fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 21 },
+  reasons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  reason: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  reasonText: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 19 },
+  reportNote: { minHeight: 44, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, fontFamily: fonts.medium, fontSize: 14 },
+  reportActions: { flexDirection: 'row', gap: space.md },
+  reportGo: { height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
 });

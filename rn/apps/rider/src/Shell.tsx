@@ -723,6 +723,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         stickers={nashmi.stickers ? RIDER_STICKERS : NO_STICKERS}
         stickerArt={nashmi.stickers}
         onSend={chat.send}
+        onReport={chat.report}
       />
 
       <Sheet open={unbuilt !== null} onClose={() => setUnbuilt(null)} title={unbuilt ?? ''} testID="unbuilt-sheet">

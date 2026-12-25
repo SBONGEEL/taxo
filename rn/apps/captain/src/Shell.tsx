@@ -685,6 +685,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         stickers={nashmiStickers ? CAPTAIN_STICKERS : NO_STICKERS}
         stickerArt={nashmiStickers}
         onSend={chat.send}
+        onReport={chat.report}
       />
 
       <Sheet open={unbuilt !== null} onClose={() => setUnbuilt(null)} title={unbuilt ?? ''} testID="unbuilt-sheet">
