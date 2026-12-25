@@ -11,12 +11,24 @@ import { Press, Txt } from './primitives';
 import { useUi } from './theme';
 
 /** الرأسُ البرتقاليّ: تدرّجٌ بثلاث محطّاتٍ وزاويتان سفليّتان مدوَّرتان — **أخفتُ ليلاً** (إصلاحُ ج الأوّل)، والنصُّ فوقه داكنٌ دائماً */
-export function OrangeHeader({ children, testID }: { children: ReactNode; testID?: string }) {
+export function OrangeHeader({
+  children,
+  testID,
+  art,
+  flush = false,
+}: {
+  children: ReactNode;
+  testID?: string;
+  /** فنٌّ خلف المحتوى وفوق التدرّج (مشهدُ «أضواء المدينة» في الرئيسيّتَين) — يملأ الرأسَ ولا يأخذ لمسة */
+  art?: ReactNode;
+  /** بلا حشوةٍ سفليّة: صاحبُ الرأس يحسب أسفلَه بنفسه (المشهدُ يُثبَّت بالحافّة السفلى) */
+  flush?: boolean;
+}) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const [from, mid, to] = ui.c.header;
   return (
-    <View testID={testID} style={[styles.header, { paddingTop: insets.top + space.md, elevation: elevation.raised }]}>
+    <View testID={testID} style={[styles.header, flush ? styles.flush : null, { paddingTop: insets.top + space.md, elevation: elevation.raised }]}>
       <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
           {/* 160° في اللوحة: من أعلى البداية إلى أسفل النهاية */}
@@ -28,6 +40,7 @@ export function OrangeHeader({ children, testID }: { children: ReactNode; testID
         </Defs>
         <Rect x="0" y="0" width="100" height="100" fill="url(#taxo-header)" />
       </Svg>
+      {art}
       {children}
     </View>
   );
@@ -136,6 +149,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.page,
     paddingBottom: space.xxl,
   },
+  flush: { paddingBottom: 0 },
   sheet: {
     position: 'absolute',
     left: 0,

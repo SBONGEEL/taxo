@@ -7,6 +7,7 @@ export { TrialButton } from './TrialButton';
 // **نظامُ التصميم** — ما تُبنى منه كلُّ شاشة (docs/rn/DESIGN-SYSTEM.md)
 export { AdDeck, type BannerImageLoader, type DeckBanner, adDeckHeight } from './system/AdDeck';
 export { ApproachTrack } from './system/ApproachTrack';
+export { CITY_BELOW, CITY_RISE, CITY_ZONE, CityScene, type CitySceneProps, cityTextWidth } from './system/CityHead';
 export { Dashes } from './system/Dashes';
 export { Gallery } from './system/Gallery';
 export { Glyph, type GlyphName, LineIcon, type LineName, hasGlyph } from './system/Icon';

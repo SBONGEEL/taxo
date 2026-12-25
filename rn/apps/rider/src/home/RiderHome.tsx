@@ -11,11 +11,13 @@
 // أسماءُ الخريطة تذوب عند الحافّة ولا تُبتر (`LiveMap`)، والنصُّ الصغير فوق البرتقاليّ بحبرٍ كاملٍ وخطٍّ أثقل.
 
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { elevation, fonts, motion, radius, space } from '@taxo/core';
+import { Image, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { elevation, fonts, radius, space } from '@taxo/core';
 import {
   AdDeck,
   Button,
+  CITY_BELOW,
+  CityScene,
   type LineName,
   LineIcon,
   LiveMap,
@@ -29,7 +31,7 @@ import {
   Skeleton,
   Txt,
   adDeckHeight,
-  carImage,
+  cityTextWidth,
   useBarClearance,
   useUi,
 } from '@taxo/ui';
@@ -84,6 +86,8 @@ const CHIP_ICON: Record<QuickChip['kind'], LineName> = { home: 'place', work: 'w
 const DUO_MIN = 138;
 const DUO_MAX = 236;
 const CONTENT_TOP = 10;
+/** نصُّ الرأس يكبر مع خطّ الهاتف إلى هذا الحدّ — فوقه يطول الرأسُ عن «المصغَّر» الذي اختاره المالك */
+const HEAD_FONT_CAP = 1.25;
 
 interface Props {
   /** تبويبُ الرئيسيّة ظاهر — ما يدور ويسأل الخادمَ يقف حين يُغطّى */
@@ -97,10 +101,13 @@ export function RiderHome({ active, onOpen, strip = null }: Props) {
   const ui = useUi();
   const app = useAppState();
   const clearance = useBarClearance();
-  // السيّارةُ بمقاسٍ محسوبٍ من عرض الشاشة (54% من عرض المحتوى، بنسبة صورتها 1.6) — لا بنسبةٍ تُترك للتخطيط
-  const contentWidth = useWindowDimensions().width - space.page * 2;
-  const carWidth = Math.round(contentWidth * 0.54);
-  const carHeight = Math.round(carWidth / 1.6);
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const contentWidth = windowWidth - space.page * 2;
+  // **الرأسُ المصغَّر «أضواء المدينة»** (قرارُ المالك ٢٥/١٢): اسمُ الفئة ودقائقُها في سطر، وتبديلُ الفئة تحته — والمشهدُ عند
+  // طرف النهاية. الطولُ يُحسب من تكبير خطّ الهاتف (إلى حدّه) فلا يُقصّ الاسمُ ولا يطول الرأسُ بلا حاجة
+  const headScale = Math.min(Math.max(fontScale, 1), HEAD_FONT_CAP);
+  const heroNameHeight = Math.ceil(32 * headScale);
+  const heroHeight = 4 + heroNameHeight + 4 + 32;
   const country = app.country;
   const home = useHome(app.user?.country_code, app.feature('airport_enabled'), active);
   const { places, recents, loading: placesLoading, refresh: refreshPlaces } = usePlaces();
@@ -114,13 +121,6 @@ export function RiderHome({ active, onOpen, strip = null }: Props) {
   const selectedFace = selected !== null ? faceOf(selected) : null;
   const car = selected !== null ? carKey(selectedFace?.icon ?? '', selected) : null;
   const minutes = selected !== null ? (home.eta.minutes?.[selected] ?? null) : null;
-
-  // السيّارةُ تدخل من جهتها عند تبديل الفئة
-  const carIn = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    carIn.setValue(0);
-    Animated.timing(carIn, { toValue: 1, duration: motion.slow, easing: Easing.bezier(...motion.ease), useNativeDriver: true }).start();
-  }, [carIn, selected]);
 
   // ——— المدينة: من موضعه عبر الخادم (`useCity`) — وما لم يُعرف لا تُرسم شريحتُه
   const city = useCity(app.user?.country_code, home.here, ui.french);
@@ -270,65 +270,57 @@ export function RiderHome({ active, onOpen, strip = null }: Props) {
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-home">
-      <OrangeHeader testID="home-header">
+      <OrangeHeader
+        testID="home-header"
+        flush
+        art={
+          // المشهدُ يتحرّك والرئيسيّةُ ظاهرةٌ وحدَها — يقف حين تُغطّى (بحثٌ، رحلةٌ، تبويبٌ آخر)
+          <CityScene testID="home-scene" lit moving={active} car={car === 'city_taxi' ? 'taxi' : 'sedan'} />
+        }
+      >
         <HeadRow city={city} unread={home.unread} onBell={() => onOpen({ kind: 'notifications' })} onMe={() => onOpen({ kind: 'account' })} />
 
-        <View style={styles.hero}>
+        {/* **النصُّ لا يلمس السيّارةَ ولا المباني** (شرطُ المالك): عرضُه ما بقي بعد منطقة المشهد */}
+        <View style={[styles.hero, { height: heroHeight, maxWidth: cityTextWidth(windowWidth) }]}>
           {selected !== null ? (
             <>
-              <View style={styles.heroText}>
-                <Txt color={ui.c.onHeader} numberOfLines={1} style={styles.heroName} testID="home-category">
+              <View style={[styles.heroLine, { height: heroNameHeight }]}>
+                <Txt color={ui.c.onHeader} numberOfLines={1} maxFontSizeMultiplier={HEAD_FONT_CAP} style={styles.heroName} testID="home-category">
                   {VEHICLE_LABEL[selected] ?? selectedFace?.name ?? selected}
                 </Txt>
                 {minutes !== null ? (
-                  <View style={[styles.eta, { backgroundColor: ui.c.headerInk }]} testID="home-eta">
+                  <View
+                    style={[styles.eta, { backgroundColor: ui.c.headerInk }]}
+                    accessible
+                    accessibilityLabel={ui.pick(`يصل خلال ${minutes} د`, `Arrive dans ${minutes} min`)}
+                    testID="home-eta"
+                  >
                     <View style={styles.etaDot} />
-                    <Txt color="#FFFFFF" style={styles.etaText}>
-                      {ui.pick(`يصل خلال ${minutes} د`, `Arrive dans ${minutes} min`)}
+                    <Txt color="#FFFFFF" numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.etaText}>
+                      {ui.pick(`${minutes} د`, `${minutes} min`)}
                     </Txt>
                   </View>
                 ) : null}
-                {other !== null ? (
-                  <Press
-                    testID="home-switch"
-                    onPress={() => setPicked(other)}
-                    label={ui.pick(`بدّل إلى ${VEHICLE_LABEL[other] ?? other}`, `Passer à ${VEHICLE_LABEL[other] ?? other}`)}
-                    style={[styles.switch, { backgroundColor: ui.c.headerChip }]}
-                  >
-                    <LineIcon name="swap" size={15} color={ui.c.onHeader} />
-                    <Txt color={ui.c.onHeader} numberOfLines={1} style={styles.cityText}>
-                      {VEHICLE_LABEL[other] ?? faceOf(other)?.name ?? other}
-                    </Txt>
-                  </Press>
-                ) : null}
               </View>
-              {car !== null ? (
-                <Animated.View
-                  // صورةٌ للزينة: لا تأخذ لمسةً من زرٍّ تحتها (مقيسٌ على S21: غطّت الجرسَ فلم يُفتح)
-                  pointerEvents="none"
-                  style={[
-                    styles.heroCar,
-                    {
-                      opacity: carIn,
-                      transform: [{ translateX: carIn.interpolate({ inputRange: [0, 1], outputRange: [ui.direction === 'rtl' ? -70 : 70, 0] }) }],
-                    },
-                  ]}
+              {other !== null ? (
+                <Press
+                  testID="home-switch"
+                  onPress={() => setPicked(other)}
+                  label={ui.pick(`بدّل إلى ${VEHICLE_LABEL[other] ?? other}`, `Passer à ${VEHICLE_LABEL[other] ?? other}`)}
+                  style={[styles.switch, { backgroundColor: ui.c.headerChip }]}
                 >
-                  {/* الصورةُ تتّجه يساراً في أصلها — تُقلب في العربيّة لتواجه النصّ */}
-                  <Image
-                    source={carImage(car)}
-                    style={[{ width: carWidth, height: carHeight }, ui.direction === 'rtl' ? styles.flip : null]}
-                    resizeMode="contain"
-                    accessibilityIgnoresInvertColors
-                  />
-                </Animated.View>
+                  <LineIcon name="swap" size={15} color={ui.c.onHeader} />
+                  <Txt color={ui.c.onHeader} numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.cityText}>
+                    {VEHICLE_LABEL[other] ?? faceOf(other)?.name ?? other}
+                  </Txt>
+                </Press>
               ) : null}
             </>
           ) : (
-            <Skeleton height={64} width="60%" />
+            <Skeleton height={56} width="90%" />
           )}
         </View>
-        {/* مكانُ نصف شريط «إلى أين؟» الذي يتدلّى من حافّة الرأس */}
+        {/* تحت النصّ: خطُّ الطريق ثمّ مكانُ نصف شريط «إلى أين؟» الذي يتدلّى من حافّة الرأس */}
         <View style={styles.underlap} />
       </OrangeHeader>
 
@@ -537,18 +529,18 @@ const styles = StyleSheet.create({
   // الصفُّ العلويّ (العلامة والمدينة والأزرار) في `HeadRow` — مشتركٌ مع شاشات الرحلة
   // القرارُ الثامن: النصُّ الصغير فوق البرتقاليّ بحبرٍ كاملٍ وخطٍّ أثقل ليُقرأ تحت الشمس
   cityText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
-  // مقاساتُ اللوحة: الصفُّ العلويّ ٤٤ ثمّ البطلُ ١٣٢، وحافّةُ الرأس تمرّ بمنتصف شريط «إلى أين؟»
-  hero: { height: 132, justifyContent: 'center' },
-  heroText: { position: 'absolute', start: 2, top: 10, maxWidth: '52%', alignItems: 'flex-start', gap: 5, zIndex: 2 },
+  // الرأسُ المصغَّر (لوحةُ ٢٥/١٢ `.svn` `.sw`): الصفُّ العلويّ ٤٤، ثمّ اسمُ الفئة ودقائقُها في سطر وتبديلُ الفئة تحته — والطولُ
+  // محسوبٌ في المكوّن. وحافّةُ الرأس تمرّ بمنتصف شريط «إلى أين؟»
+  hero: { paddingTop: 4, alignItems: 'flex-start', gap: 4 },
+  heroLine: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' },
   // سطرٌ أعلى من حاجته ثمّ يُستردّ بالهامش — سطرٌ بقدر الخطّ يقصّ نقطتَي الياء (مقيسٌ على S21: «اقتصادي» بلا نقطتَيها)
-  heroName: { fontFamily: fonts.bold, fontSize: 23, lineHeight: 40, marginVertical: -4 },
-  eta: { height: 26, paddingHorizontal: 11, borderRadius: 13, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  heroName: { fontFamily: fonts.bold, fontSize: 23, lineHeight: 40, marginVertical: -4, flexShrink: 1 },
+  // دقائقُ أقرب كابتن بجوار اسم الفئة — رقماً قصيراً («3 د») ليسعه السطر، ونصُّه الكاملُ لقارئ الشاشة
+  eta: { height: 24, paddingHorizontal: 9, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 0 },
   etaDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF7A45' },
   etaText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17 },
-  switch: { height: 32, paddingStart: 9, paddingEnd: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  heroCar: { position: 'absolute', end: -6, bottom: 12 },
-  flip: { transform: [{ scaleX: -1 }] },
-  underlap: { height: 0 },
+  switch: { height: 32, paddingStart: 9, paddingEnd: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
+  underlap: { height: CITY_BELOW + 4 },
   whereOuter: { marginTop: -30, marginHorizontal: space.page, zIndex: 5 },
   where: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 20, paddingEnd: 6, borderWidth: StyleSheet.hairlineWidth },
   whereText: { flex: 1, fontFamily: fonts.bold, fontSize: 20, lineHeight: 28 },

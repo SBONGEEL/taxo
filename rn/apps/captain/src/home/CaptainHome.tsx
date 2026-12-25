@@ -18,7 +18,9 @@ import { elevation, fonts, motion, radius, space } from '@taxo/core';
 import {
   AdDeck,
   Button,
+  CITY_BELOW,
   type CarKey,
+  CityScene,
   Glyph,
   LineIcon,
   LiveMap,
@@ -33,7 +35,7 @@ import {
   Txt,
   Wordmark,
   adDeckHeight,
-  carImage,
+  cityTextWidth,
   useBarClearance,
   useUi,
 } from '@taxo/ui';
@@ -76,7 +78,8 @@ const DEFAULT_CENTER: Record<string, Coordinates> = {
   DZ: { lat: 36.7538, lng: 3.0588 },
 };
 const CAR_KEYS: readonly string[] = ['economy', 'comfort', 'vip', 'hatchback', 'suv', 'family', 'van', 'city_taxi', 'women'];
-const HERO = 132;
+/** نصُّ الرأس يكبر مع خطّ الهاتف إلى هذا الحدّ — فوقه يطول الرأسُ عن «المصغَّر» الذي اختاره المالك */
+const HEAD_FONT_CAP = 1.25;
 const KNOB = 48;
 
 /** صورةُ إعلان المشرف من الخادم — بابُها في التطبيق الحاليّ */
@@ -110,8 +113,14 @@ export function CaptainHome({
   const { profile } = useDriver();
   const home = useCaptainHome(onFinished, active);
   const clearance = useBarClearance();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const contentWidth = width - space.page * 2;
+  // **الرأسُ المصغَّر «أضواء المدينة»** (قرارُ المالك ٢٥/١٢): سطرُ العنوان وشريحتاه، ثمّ الرقم — والمشهدُ عند طرف النهاية.
+  // الطولُ يُحسب من تكبير خطّ الهاتف (إلى حدّه) فلا يُقصّ الرقمُ ولا يطول الرأسُ بلا حاجة
+  const headScale = Math.min(Math.max(fontScale, 1), HEAD_FONT_CAP);
+  const heroLabelHeight = Math.max(22, Math.ceil(20 * headScale));
+  const heroNumHeight = Math.ceil(42 * headScale);
+  const heroHeight = 6 + heroLabelHeight + 2 + heroNumHeight;
 
   const { online, connecting, offer, position } = home;
   // **الرحلةُ الجاريةُ وحدَها بطاقة** — رحلةٌ ألغاها الراكب تبقى في المزوِّد بحالها الأخيرة (كما في التطبيق الحاليّ: `tracking =
@@ -158,12 +167,6 @@ export function CaptainHome({
   useEffect(() => {
     Animated.timing(fold, { toValue: hasJob ? 0 : 1, duration: motion.slow, easing: Easing.bezier(...motion.ease), useNativeDriver: false }).start();
   }, [fold, hasJob]);
-
-  // ——— السيّارةُ تدخل من طرفها مرّةً (`k1in`)
-  const carIn = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(carIn, { toValue: 1, duration: 900, easing: Easing.bezier(...motion.ease), useNativeDriver: true }).start();
-  }, [carIn]);
 
   const vehicle = profile?.vehicles[0] ?? null;
   const car = carOf(vehicle?.category);
@@ -298,7 +301,14 @@ export function CaptainHome({
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="captain-home">
-      <OrangeHeader testID="home-header">
+      <OrangeHeader
+        testID="home-header"
+        flush
+        art={
+          // المشهدُ يسكن حين ينقطع الكابتنُ عن الاستقبال، وحين تُغطّى الرئيسيّة، ويغيب حين يُطوى الرأسُ لطلبٍ أو رحلة
+          <CityScene testID="home-scene" lit={online} moving={active && online && !hasJob} car={car === 'city_taxi' ? 'taxi' : 'sedan'} opacity={fold} />
+        }
+      >
         <View style={styles.top}>
           <Wordmark />
           <View
@@ -353,30 +363,19 @@ export function CaptainHome({
         </View>
 
         <Animated.View
-          style={{ height: fold.interpolate({ inputRange: [0, 1], outputRange: [0, HERO] }), opacity: fold, overflow: 'hidden' }}
+          style={{ height: fold.interpolate({ inputRange: [0, 1], outputRange: [0, heroHeight] }), opacity: fold, overflow: 'hidden' }}
           pointerEvents={hasJob ? 'none' : 'auto'}
         >
-          <View style={styles.hero}>
-            <View style={styles.heroText}>
-              <Txt color={ui.c.onHeader} style={styles.heroLabel}>
+          <View style={[styles.hero, { height: heroHeight }]}>
+            {/* سطرُ العنوان فوق أعلى المشهد، فيأخذ عرضَ الرأس كلَّه */}
+            <View style={[styles.heroLabelRow, { height: heroLabelHeight }]}>
+              <Txt color={ui.c.onHeader} style={styles.heroLabel} numberOfLines={1} maxFontSizeMultiplier={HEAD_FONT_CAP}>
                 {ui.pick('صافي اليوم', 'Net du jour')}
               </Txt>
               {earnings ? (
-                <View style={styles.heroNumber} testID="home-net">
-                  <Txt color={ui.c.onHeader} style={styles.heroNum} numberOfLines={1} adjustsFontSizeToFit>
-                    {formatAmount(earnings.earned, earnings.currency)}
-                  </Txt>
-                  <Txt color={ui.c.onHeader} style={styles.heroCur}>
-                    {currencyLabel(currency)}
-                  </Txt>
-                </View>
-              ) : (
-                <Skeleton height={44} width={150} />
-              )}
-              {earnings ? (
                 <View style={styles.heroChips}>
                   <View style={[styles.heroChip, { backgroundColor: chipInk }]} testID="home-rides">
-                    <Txt color="#FFFFFF" style={styles.heroChipText}>
+                    <Txt color="#FFFFFF" style={styles.heroChipText} numberOfLines={1} maxFontSizeMultiplier={1.15}>
                       {earnings.completed_rides === 0
                         ? ui.pick('لا رحلات بعد', 'Aucune course')
                         : ui.pick(countOf(earnings.completed_rides, RIDES), `${earnings.completed_rides} course${earnings.completed_rides > 1 ? 's' : ''}`)}
@@ -385,7 +384,7 @@ export function CaptainHome({
                   {/* ساعاتُ الاتّصال حيث يقيسها الخادم (`work_hours_enabled`) — وغيابُها «لم يُقَس» فلا يُرسم صفر */}
                   {typeof earnings.online_minutes === 'number' ? (
                     <View style={[styles.heroChip, { backgroundColor: chipInk }]} testID="home-hours">
-                      <Txt color="#FFFFFF" style={styles.heroChipText}>
+                      <Txt color="#FFFFFF" style={styles.heroChipText} numberOfLines={1} maxFontSizeMultiplier={1.15}>
                         {ui.pick(`${hoursOf(earnings.online_minutes)} ساعة`, `${hoursOf(earnings.online_minutes)} h`)}
                       </Txt>
                     </View>
@@ -393,29 +392,25 @@ export function CaptainHome({
                 </View>
               ) : null}
             </View>
-            <Animated.View
-              // صورةٌ للزينة: لا تأخذ لمسةً من زرٍّ تحتها
-              pointerEvents="none"
-              style={[
-                styles.heroCar,
-                {
-                  opacity: carIn,
-                  transform: [{ translateX: carIn.interpolate({ inputRange: [0, 1], outputRange: [ui.direction === 'rtl' ? -70 : 70, 0] }) }],
-                },
-              ]}
-            >
-              {/* الصورةُ تتّجه يساراً في أصلها — تُقلب في العربيّة لتواجه النصّ */}
-              <Image
-                source={carImage(car)}
-                style={[styles.carImage, ui.direction === 'rtl' ? styles.flip : null]}
-                resizeMode="contain"
-                accessibilityIgnoresInvertColors
-              />
-            </Animated.View>
+            {/* **الرقمُ الكبير لا يلمس السيّارةَ ولا المباني** (شرطُ المالك): عرضُه ما بقي بعد منطقة المشهد، وما زاد يصغر خطُّه */}
+            {earnings ? (
+              <View style={[styles.heroNumber, { height: heroNumHeight, maxWidth: cityTextWidth(width) }]} testID="home-net">
+                <Txt color={ui.c.onHeader} style={styles.heroNum} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} maxFontSizeMultiplier={HEAD_FONT_CAP}>
+                  {formatAmount(earnings.earned, earnings.currency)}
+                </Txt>
+                <Txt color={ui.c.onHeader} style={styles.heroCur} numberOfLines={1} maxFontSizeMultiplier={HEAD_FONT_CAP}>
+                  {currencyLabel(currency)}
+                </Txt>
+              </View>
+            ) : (
+              <View style={[styles.heroNumber, { height: heroNumHeight }]}>
+                <Skeleton height={34} width={130} />
+              </View>
+            )}
           </View>
         </Animated.View>
-        {/* مكانُ نصف شريط البدء الذي يتدلّى من حافّة الرأس */}
-        <View style={styles.underlap} />
+        {/* تحت الرقم: خطُّ الطريق ثمّ مكانُ نصف شريط البدء الذي يتدلّى من حافّة الرأس — ويتّسع قليلاً حين يُطوى الرأس */}
+        <Animated.View style={{ height: fold.interpolate({ inputRange: [0, 1], outputRange: [46, CITY_BELOW + 4] }) }} />
       </OrangeHeader>
 
       <PowerBar
@@ -890,7 +885,6 @@ function RequestCard({ offer, route, busy, onAccept, onDecline }: RequestProps) 
 const styles = StyleSheet.create({
   root: { flex: 1 },
   grow: { flex: 1 },
-  flip: { transform: [{ scaleX: -1 }] },
   // **الصفُّ يسع عرضَ 360 كلَّه**: قِيس على S21 (2076) أنّ «غير متّصل» بمقاسات اللوحة (فراغ 8، أزرار 42، حشوة 12) يزيد 16 نقطةً
   // فيخرج زرُّ الحساب من حافّة الشاشة — **واللوحةُ نفسُها تقصّه**. فالفراغُ 6 والأزرارُ 40 والحبّةُ أضيقُ قليلاً، وما طال
   // بعدها («جارٍ الاتصال…») يصغر خطُّه ولا يدفع ما بعده
@@ -902,19 +896,17 @@ const styles = StyleSheet.create({
   headButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   unread: { position: 'absolute', top: 9, end: 10, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
   initial: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
-  hero: { height: HERO, justifyContent: 'center' },
-  heroText: { maxWidth: '58%', alignItems: 'flex-start', zIndex: 2 },
+  // الرأسُ المصغَّر (لوحةُ ٢٥/١٢ `.lb` `.am` `.ch`): العنوانُ وشريحتاه في سطر، والرقمُ تحته — والطولُ محسوبٌ في المكوّن
+  hero: { paddingTop: 6, alignItems: 'flex-start' },
+  heroLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2, maxWidth: '100%' },
   // القرارُ الثامن: النصُّ الصغير فوق البرتقاليّ بحبرٍ كاملٍ وخطٍّ أثقل ليُقرأ تحت الشمس
-  heroLabel: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 19 },
+  heroLabel: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 19, flexShrink: 0 },
   heroNumber: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  heroNum: { fontFamily: fonts.num, fontSize: 36, lineHeight: 46, letterSpacing: -0.3 },
-  heroCur: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
-  heroChips: { flexDirection: 'row', gap: 6, marginTop: 6 },
-  heroChip: { height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: 'center' },
-  heroChipText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17 },
-  heroCar: { position: 'absolute', end: -6, bottom: 14, width: '50%' },
-  carImage: { width: '100%', height: 96 },
-  underlap: { height: 30 },
+  heroNum: { fontFamily: fonts.num, fontSize: 34, lineHeight: 42, letterSpacing: -0.6, flexShrink: 1 },
+  heroCur: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, flexShrink: 0 },
+  heroChips: { flexDirection: 'row', gap: 5, flexShrink: 1 },
+  heroChip: { height: 22, paddingHorizontal: 9, borderRadius: 11, justifyContent: 'center', flexShrink: 1 },
+  heroChipText: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 16 },
   // `.pw{margin:-30px 14px -30px;height:60;radius:30}`
   powerOuter: { marginTop: -30, marginHorizontal: space.page, zIndex: 5 },
   power: { height: 60, borderRadius: 30, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', justifyContent: 'center' },
