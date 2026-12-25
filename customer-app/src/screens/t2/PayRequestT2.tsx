@@ -28,6 +28,7 @@ import {
 import type { MyPaymentRequest, PayMethod, PaymentCheckout } from "@/api/types";
 import { useGoBack } from "@/lib/back";
 import { useCountryConfig } from "@/lib/config";
+import { namesEdahabiaOrCib } from "@/lib/localCards";
 import { notMultipleMessage, roundingUnit, unitHint } from "@/lib/rounding";
 import { useSession } from "@/lib/session";
 import { formatMoney } from "@/lib/utils";
@@ -333,7 +334,10 @@ export function PayRequestT2Screen() {
                     {row.crypto
                       ? tr("من محفظتك الرقميّة (USDC وغيرها) على صفحة {0} — يُضاف فورَ تأكيده", { 0: row.gateway_name ?? "MoonPay Commerce" })
                       : row.gateway
-                      ? tr("بطاقة الذهبية أو CIB على صفحة {0} الآمنة — يُضاف فورَ تأكيده", { 0: row.gateway_name ?? "Chargily" })
+                      ? namesEdahabiaOrCib(user?.country_code)
+                        ? tr("بطاقة الذهبية أو CIB على صفحة {0} الآمنة — يُضاف فورَ تأكيده", { 0: row.gateway_name ?? "Chargily" })
+                        : // **«الذهبية أو CIB» للجزائر وحدَها** (قرارُ المالك ٢٥/١٢) — ولغيرها «بطاقة بنكية» باسم وسيطها
+                          tr("بطاقة بنكية على صفحة {0} الآمنة — يُضاف فورَ تأكيده", { 0: row.gateway_name ?? row.name })
                       : row.code === BARIDIMOB
                         ? tr("تحويلٌ من تطبيق BaridiMob أو حساب CCP ثمّ ترفع إيصالَه — ليس دفعاً بالبطاقة")
                         : row.requires_receipt

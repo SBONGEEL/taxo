@@ -53,6 +53,7 @@ import type {
 import { useNavigate } from "react-router-dom";
 
 import { useCountryConfig, useFeature } from "@/lib/config";
+import { namesEdahabiaOrCib } from "@/lib/localCards";
 import { useDriver } from "@/lib/driver";
 import { useSession } from "@/lib/session";
 import { Button } from "@/components/ui/Button";
@@ -778,7 +779,10 @@ export function ConfirmSubscriptionSheet({
           )}
           {bankCard ? null : cardViaGateway && gateway ? (
             <p className="-mt-4 text-11 leading-note text-muted">
-              {tr("الذهبية أو CIB عبر {0} — يُفعَّل اشتراكُك فورَ تأكيده.", { 0: gateway.name })}
+              {namesEdahabiaOrCib(plan.country_code)
+                ? tr("الذهبية أو CIB عبر {0} — يُفعَّل اشتراكُك فورَ تأكيده.", { 0: gateway.name })
+                : // **«الذهبية أو CIB» للجزائر وحدَها** (قرارُ المالك ٢٥/١٢)
+                  tr("بطاقة بنكية عبر {0} — يُفعَّل اشتراكُك فورَ تأكيده.", { 0: gateway.name })}
             </p>
           ) : !cardEnabled ? (
             <p className="-mt-4 text-11 leading-note text-muted">

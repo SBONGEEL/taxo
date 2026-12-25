@@ -28,6 +28,7 @@ import type { MyPaymentRequest, PayMethod, PaymentCheckout, PaymentRequestPurpos
 import { Spinner } from "@/components/ui/Feedback";
 import { useGoBack } from "@/lib/back";
 import { useCountryConfig } from "@/lib/config";
+import { namesEdahabiaOrCib } from "@/lib/localCards";
 import { useDriver } from "@/lib/driver";
 import { CURRENCY_LABEL } from "@/lib/rideFormat";
 import { notMultipleMessage, roundingUnit, unitHint } from "@/lib/rounding";
@@ -382,9 +383,14 @@ export function PayRequestT2Screen() {
                   <span className="t2-row-title">{row.name}</span>
                   <span className="t2-row-body">
                     {row.gateway
-                      ? purpose === "subscription"
-                        ? tr("بطاقة الذهبية أو CIB على صفحة {0} الآمنة — يُفعَّل فورَ تأكيده", { 0: row.gateway_name ?? "Chargily" })
-                        : tr("بطاقة الذهبية أو CIB على صفحة {0} الآمنة — يُضاف فورَ تأكيده", { 0: row.gateway_name ?? "Chargily" })
+                      ? namesEdahabiaOrCib(profile?.user?.country_code)
+                        ? purpose === "subscription"
+                          ? tr("بطاقة الذهبية أو CIB على صفحة {0} الآمنة — يُفعَّل فورَ تأكيده", { 0: row.gateway_name ?? "Chargily" })
+                          : tr("بطاقة الذهبية أو CIB على صفحة {0} الآمنة — يُضاف فورَ تأكيده", { 0: row.gateway_name ?? "Chargily" })
+                        : // **«الذهبية أو CIB» للجزائر وحدَها** (قرارُ المالك ٢٥/١٢) — ولغيرها «بطاقة بنكية» باسم وسيطها
+                          purpose === "subscription"
+                          ? tr("بطاقة بنكية على صفحة {0} الآمنة — يُفعَّل فورَ تأكيده", { 0: row.gateway_name ?? row.name })
+                          : tr("بطاقة بنكية على صفحة {0} الآمنة — يُضاف فورَ تأكيده", { 0: row.gateway_name ?? row.name })
                       : row.code === BARIDIMOB
                         ? tr("تحويلٌ من تطبيق BaridiMob أو حساب CCP ثمّ ترفع إيصالَه — ليس دفعاً بالبطاقة")
                         : row.requires_receipt
