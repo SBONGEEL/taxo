@@ -3,19 +3,19 @@ import { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { LineIcon, Press, useUi } from '@taxo/ui';
 
-import { ApiError, sayError } from '../api/client';
+import { ApiError, sayError } from '@taxo/delivery/api/client';
 import type { MenuItem, OptionGroup } from '../api/types';
-import { useFeedback } from '../kit/feedback';
-import { amount, isZero } from '../kit/format';
-import { artOf, Mark } from '../kit/icons';
-import { SIZE, useLook } from '../kit/look';
-import { BlackBar, Cta, CtaDock, DOCK, PageHeader } from '../kit/parts';
-import { Cash, N, T } from '../kit/text';
-import { BigX } from '../kit/X';
+import { useFeedback } from '@taxo/delivery/kit/feedback';
+import { amount, isZero } from '@taxo/delivery/kit/format';
+import { artOf, Mark } from '@taxo/delivery/kit/icons';
+import { SIZE, useLook } from '@taxo/delivery/kit/look';
+import { BlackBar, Cta, CtaDock, DOCK, PageHeader } from '@taxo/delivery/kit/parts';
+import { Cash, N, T } from '@taxo/delivery/kit/text';
+import { BigX } from '@taxo/delivery/kit/X';
 import { useNav } from '../nav';
 import { type HeldStore, useCart } from '../state/cart';
 import { usePrice } from '../state/price';
-import { useSession } from '../state/session';
+import { useSession } from '../state/place';
 
 /** مجموعةٌ إلزاميّةٌ بخيارٍ واحدٍ متاحٍ لا سؤالَ فيها — تُختار وحدَها */
 function initial(item: MenuItem): string[] {

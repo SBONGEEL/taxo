@@ -1,13 +1,14 @@
 import { freshKey } from '../kit/format';
+import { recallText, rememberText } from './held';
 
-const DEVICE = 'market.device';
+const DEVICE = 'device';
 
 /** معرّفٌ عشوائيٌّ لهذا التثبيت — لا معرّفَ الهاتف. **والقناةُ الحيّةُ والإشعارُ يذكرانه نفسَه**، وإلا وصل الخبرُ مرّتين */
 export function deviceId(): string {
-  let held = localStorage.getItem(DEVICE);
+  let held = recallText(DEVICE);
   if (!held) {
     held = freshKey();
-    localStorage.setItem(DEVICE, held);
+    rememberText(DEVICE, held);
   }
   return held;
 }

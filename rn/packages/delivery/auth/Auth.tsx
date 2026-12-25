@@ -1,22 +1,22 @@
-// **الدخول**: ترحيبٌ ثمّ رقمٌ ثمّ رمز. حسابُ الزبون مستقلٌّ عن حساب الراكب، والرقمُ نفسُه مسموح (قرارُ المالك).
-// والاسمُ يُسأل مرّةً واحدة، ممّن لا حسابَ له — المتجرُ والكابتنُ يحتاجان ما يناديانه به.
+// **الدخول**: ترحيبٌ ثمّ رقمٌ ثمّ رمز. حسابُ الزبون وحسابُ المتجر مستقلّان عن حساب الراكب، والرقمُ نفسُه مسموح (قرارُ المالك).
+// والاسمُ يُسأل مرّةً واحدة، ممّن لا حسابَ له — فما بعده يناديه به.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Image, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance } from 'react-native';
+import { BackHandler, Image, type ImageRequireSource, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts } from '@taxo/core';
 import { PageGround, Press, useUi } from '@taxo/ui';
 
+import { askCode, phoneCheck, signIn, signUp } from '../api/account';
 import { ApiError, sayError } from '../api/client';
-import { askCode, phoneCheck, signIn, signUp } from '../api/endpoints';
 import { useFeedback } from '../kit/feedback';
 import { ltr, mmss } from '../kit/format';
-import { Mark, type MarkName, WELCOME } from '../kit/icons';
+import { Mark, type MarkName } from '../kit/icons';
 import { SIZE, useLook } from '../kit/look';
 import { BlackBar, Brand, Cta, CtaDock, DOCK, PageHeader } from '../kit/parts';
 import { N, T } from '../kit/text';
 import { BigX, Ribbon } from '../kit/X';
 import { deviceId } from '../state/device';
-import { useSession } from '../state/session';
+import { useAccount } from '../state/session';
 
 /** `079 123 4567` و`+962 79…` و`79…` رقمٌ واحد */
 function local(typed: string): string {
@@ -28,7 +28,15 @@ const spaced = (phone: string) => [phone.slice(0, 2), phone.slice(2, 5), phone.s
 
 type Step = 'welcome' | 'phone' | 'code';
 
-export function Auth() {
+interface Words {
+  picture: ImageRequireSource;
+  slogan: string;
+  /** ما يفصل هذا الحسابَ عن غيره */
+  own: string;
+  nameHint: string;
+}
+
+export function Auth(words: Words) {
   const [step, setStep] = useState<Step>('welcome');
   const [phone, setPhone] = useState('');
   const [isNew, setNew] = useState(false);
@@ -50,19 +58,19 @@ export function Auth() {
     setResend(Date.now() + (sent.resend_after ?? 60) * 1000);
     setStep('code');
   }, [phone]);
-  if (step === 'welcome') return <Welcome onStart={() => setStep('phone')} />;
+  if (step === 'welcome') return <Welcome picture={words.picture} slogan={words.slogan} onStart={() => setStep('phone')} />;
   return (
     <PageGround style={styles.grow}>
       {step === 'phone' ? (
-        <Phone phone={phone} setPhone={setPhone} onBack={() => setStep('welcome')} onSend={ask} />
+        <Phone own={words.own} phone={phone} setPhone={setPhone} onBack={() => setStep('welcome')} onSend={ask} />
       ) : (
-        <Code phone={phone} isNew={isNew} resendAt={resend} onAgain={ask} onBack={() => setStep('phone')} />
+        <Code nameHint={words.nameHint} phone={phone} isNew={isNew} resendAt={resend} onAgain={ask} onBack={() => setStep('phone')} />
       )}
     </PageGround>
   );
 }
 
-function Welcome({ onStart }: { onStart: () => void }) {
+function Welcome({ picture, slogan, onStart }: Pick<Words, 'picture' | 'slogan'> & { onStart: () => void }) {
   const ui = useUi();
   const look = useLook();
   const insets = useSafeAreaInsets();
@@ -75,13 +83,13 @@ function Welcome({ onStart }: { onStart: () => void }) {
         <Ribbon box={box} width={82} length={1100} angle={40} paint={look.ribInk} shadow={look.ribShadow} />
         <Ribbon box={box} width={82} length={1100} angle={-40} paint={look.ribWhite} shadow={look.ribShadow} />
         <View style={{ position: 'absolute', left: (width - plate) / 2, top: (box.h - plate) / 2, width: plate, height: plate, borderRadius: plate / 2, boxShadow: look.plateShadow }}>
-          <Image source={WELCOME} style={{ width: plate, height: plate }} resizeMode="contain" accessible={false} />
+          <Image source={picture} style={{ width: plate, height: plate }} resizeMode="contain" accessible={false} />
         </View>
       </View>
       <View style={[styles.welcome, { paddingBottom: Math.max(insets.bottom, 12) + 96, backgroundImage: `linear-gradient(to top, ${ui.c.header[2]} 70%, transparent 100%)` }]}>
         <Brand size={26} />
         <T as="hero" color={ui.c.onHeader} accessibilityRole="header" style={styles.slogan}>
-          {'كلّ متاجر حيّك،\nإلى باب بيتك'}
+          {slogan}
         </T>
       </View>
       <View style={[styles.start, { bottom: Math.max(insets.bottom, 12) + 6 }]}>
@@ -130,7 +138,7 @@ function Fact({ icon, title, body }: { icon: MarkName; title: string; body?: str
   );
 }
 
-function Phone({ phone, setPhone, onBack, onSend }: { phone: string; setPhone: (value: string) => void; onBack: () => void; onSend: () => Promise<void> }) {
+function Phone({ own, phone, setPhone, onBack, onSend }: { own: string; phone: string; setPhone: (value: string) => void; onBack: () => void; onSend: () => Promise<void> }) {
   const ui = useUi();
   const look = useLook();
   const { say } = useFeedback();
@@ -168,7 +176,7 @@ function Phone({ phone, setPhone, onBack, onSend }: { phone: string; setPhone: (
         />
       </BlackBar>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
-        <Fact icon="shield" title="حساب مستقل" body="لا علاقة له بحساب الراكب، ولو كان الرقم نفسه" />
+        <Fact icon="shield" title="حساب مستقل" body={own} />
         <T as="small" center color={ui.c.muted}>
           بالمتابعة توافق على الشروط وسياسة الخصوصية
         </T>
@@ -182,11 +190,11 @@ function Phone({ phone, setPhone, onBack, onSend }: { phone: string; setPhone: (
 
 const DIGITS = 6;
 
-function Code({ phone, isNew, resendAt, onAgain, onBack }: { phone: string; isNew: boolean; resendAt: number; onAgain: () => Promise<void>; onBack: () => void }) {
+function Code({ nameHint, phone, isNew, resendAt, onAgain, onBack }: { nameHint: string; phone: string; isNew: boolean; resendAt: number; onAgain: () => Promise<void>; onBack: () => void }) {
   const ui = useUi();
   const look = useLook();
   const { say } = useFeedback();
-  const { enter } = useSession();
+  const { enter } = useAccount();
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [left, setLeft] = useState(0);
@@ -265,7 +273,7 @@ function Code({ phone, isNew, resendAt, onAgain, onBack }: { phone: string; isNe
               onChangeText={setName}
               maxLength={60}
               autoComplete="name"
-              placeholder="كما يناديك الكابتن"
+              placeholder={nameHint}
               placeholderTextColor={ui.c.muted}
               cursorColor={ui.c.accent}
               accessibilityLabel="اسمك"

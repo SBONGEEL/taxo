@@ -3,21 +3,21 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { LineIcon, Press, Skeleton, useUi } from '@taxo/ui';
 
-import { ApiError, sayError } from '../api/client';
+import { ApiError, sayError } from '@taxo/delivery/api/client';
 import { wallet as fetchWallet } from '../api/endpoints';
 import type { PaymentMethod, Wallet } from '../api/types';
-import { useFeedback } from '../kit/feedback';
-import { amount, ltr, range, sign } from '../kit/format';
-import { Mark } from '../kit/icons';
-import { SIZE, useLook } from '../kit/look';
-import { Notice } from '../kit/Notice';
-import { BlackBar, Cta, CtaDock, DOCK, PageHeader } from '../kit/parts';
-import { Head, Line, Totals } from '../kit/rows';
-import { T } from '../kit/text';
+import { useFeedback } from '@taxo/delivery/kit/feedback';
+import { amount, ltr, range, sign } from '@taxo/delivery/kit/format';
+import { Mark } from '@taxo/delivery/kit/icons';
+import { SIZE, useLook } from '@taxo/delivery/kit/look';
+import { Notice } from '@taxo/delivery/kit/Notice';
+import { BlackBar, Cta, CtaDock, DOCK, Middle, PageHeader } from '@taxo/delivery/kit/parts';
+import { Head, Line, Totals } from '@taxo/delivery/kit/rows';
+import { T } from '@taxo/delivery/kit/text';
 import { useNav } from '../nav';
 import { useCart } from '../state/cart';
-import { useSession } from '../state/session';
-import { Middle, refusedLine, Trouble } from './Cart';
+import { useSession } from '../state/place';
+import { refusedLine, Trouble } from './Cart';
 
 const NAME: Record<PaymentMethod, string> = { cash: 'نقداً', wallet: 'المحفظة' };
 

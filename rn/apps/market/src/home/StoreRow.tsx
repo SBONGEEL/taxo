@@ -3,11 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import { Press, Skeleton, useUi } from '@taxo/ui';
 
 import type { Currency, StoreCard } from '../api/types';
-import { artOf } from '../kit/icons';
-import { useLook } from '../kit/look';
-import { Eta, Fee } from '../kit/parts';
-import { N, T } from '../kit/text';
-import { CardX } from '../kit/X';
+import { artOf } from '@taxo/delivery/kit/icons';
+import { useLook } from '@taxo/delivery/kit/look';
+import { Eta, Fee } from '@taxo/delivery/kit/parts';
+import { N, T } from '@taxo/delivery/kit/text';
+import { CardX } from '@taxo/delivery/kit/X';
 
 /** ارتفاعُ الصفّ ثابت — فتُحسب القائمةُ بلا قياسٍ ولو كانت مئةَ متجر */
 export const ROW = 138;

@@ -1,32 +1,38 @@
 // **الإشعارات** — ما وصله بترتيبه، وكلٌّ يفتح طلبَه أو متجرَه. فتحُ الصفحة يعلّمها مقروءة.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { LineIcon, Press, Skeleton, useUi } from '@taxo/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { notices as fetchNotices, readNotices } from '../api/account';
 import { sayError } from '../api/client';
-import { notices as fetchNotices, readNotices } from '../api/endpoints';
 import type { UserNotice } from '../api/types';
-import { Middle } from '../cart/Cart';
 import { clock, day, ltr } from '../kit/format';
 import { SIZE, useLook } from '../kit/look';
 import { Notice } from '../kit/Notice';
-import { PageHeader } from '../kit/parts';
+import { Middle, PageHeader } from '../kit/parts';
 import { Icon, type IconName } from '../kit/rows';
 import { T } from '../kit/text';
-import { useNav } from '../nav';
 import { AskPush } from '../push/AskPush';
-import { useLive, useNoticeRoute } from '../state/live';
+import { useLive } from '../state/live';
 
 const PAGE = 30;
 const iconOf = (data: UserNotice['data']): IconName => (typeof data?.order_id === 'string' ? { mark: 'bag' } : data?.type === 'delivery_store_open' ? { mark: 'shop' } : { line: 'bell' });
 
-export function Notes() {
+interface Props {
+  onBack: () => void;
+  onOpen: (data: UserNotice['data']) => void;
+  /** ألهذا الإشعار صفحةٌ يفتحها؟ */
+  opens: (data: UserNotice['data']) => boolean;
+  empty: string;
+  /** بطاقةُ الإذن بكلام التطبيق */
+  ask?: ReactNode;
+}
+
+export function Notes({ onBack, onOpen, opens: opensTo, empty, ask = <AskPush /> }: Props) {
   const ui = useUi();
   const look = useLook();
-  const nav = useNav();
   const insets = useSafeAreaInsets();
-  const go = useNoticeRoute();
   const { setUnread } = useLive();
   const [rows, setRows] = useState<UserNotice[] | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -67,7 +73,7 @@ export function Notes() {
   };
   return (
     <View style={styles.grow}>
-      <PageHeader title="الإشعارات" onBack={nav.back} />
+      <PageHeader title="الإشعارات" onBack={onBack} />
       {rows === null && error !== null ? (
         <Middle>
           <Notice mark="wifi" cut title="تعذّر فتح الإشعارات" body={sayError(error)} action={{ label: 'أعد المحاولة', onPress: load }} />
@@ -81,7 +87,7 @@ export function Notes() {
           refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} colors={[ui.c.accent]} tintColor={ui.c.accent} />}
           contentContainerStyle={[styles.list, { paddingBottom: Math.max(insets.bottom, 12) + 16 }]}
           showsVerticalScrollIndicator={false}
-          ListHeaderComponent={<AskPush />}
+          ListHeaderComponent={<>{ask}</>}
           ListEmptyComponent={
             rows === null ? (
               <View style={styles.bones}>
@@ -90,14 +96,14 @@ export function Notes() {
                 ))}
               </View>
             ) : (
-              <Notice art="bag" title="لا إشعارات بعد" body="أخبار طلباتك تظهر هنا." />
+              <Notice art="bag" title="لا إشعارات بعد" body={empty} />
             )
           }
           renderItem={({ item }) => {
             const fresh = item.read_at === null;
-            const opens = typeof item.data?.order_id === 'string' || item.data?.type === 'delivery_store_open';
+            const opens = opensTo(item.data);
             return (
-              <Press disabled={!opens} label={`${fresh ? 'جديد، ' : ''}${item.title}، ${item.body}`} onPress={() => void go(item.data)} style={[styles.row, { backgroundColor: ui.c.surface, boxShadow: look.lowShadow }]}>
+              <Press disabled={!opens} label={`${fresh ? 'جديد، ' : ''}${item.title}، ${item.body}`} onPress={() => onOpen(item.data)} style={[styles.row, { backgroundColor: ui.c.surface, boxShadow: look.lowShadow }]}>
                 <View style={[styles.disc, { backgroundColor: fresh ? ui.c.accent : ui.c.sunken }]}>
                   <Icon of={iconOf(item.data)} color={fresh ? ui.c.onAccent : ui.c.text} />
                 </View>

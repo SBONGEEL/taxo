@@ -5,22 +5,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts } from '@taxo/core';
 import { type LineName, LineIcon, LiveMap, type MapStatus, Press, Skeleton, useUi } from '@taxo/ui';
 
-import { sayError } from '../api/client';
+import { sayError } from '@taxo/delivery/api/client';
 import { addAddress, addresses as fetchAddresses, makeDefault, removeAddress } from '../api/endpoints';
 import type { Address } from '../api/types';
-import { useAsk } from '../kit/Ask';
-import { useFeedback } from '../kit/feedback';
-import { Mark } from '../kit/icons';
-import { useTyping } from '../kit/KeyboardRoom';
-import { SIZE, useLook } from '../kit/look';
-import { mapStyle } from '../kit/map';
-import { Notice } from '../kit/Notice';
-import { Cta, CtaDock, DOCK, PageHeader, Round } from '../kit/parts';
-import { T } from '../kit/text';
-import { XMark } from '../kit/X';
-import { Middle } from '../cart/Cart';
+import { useAsk } from '@taxo/delivery/kit/Ask';
+import { useFeedback } from '@taxo/delivery/kit/feedback';
+import { Mark } from '@taxo/delivery/kit/icons';
+import { useTyping } from '@taxo/delivery/kit/KeyboardRoom';
+import { SIZE, useLook } from '@taxo/delivery/kit/look';
+import { mapStyle } from '@taxo/delivery/kit/map';
+import { Notice } from '@taxo/delivery/kit/Notice';
+import { Cta, CtaDock, DOCK, Middle, PageHeader, Round } from '@taxo/delivery/kit/parts';
+import { T } from '@taxo/delivery/kit/text';
+import { XMark } from '@taxo/delivery/kit/X';
 import { useNav } from '../nav';
-import { useSession } from '../state/session';
+import { useSession } from '../state/place';
 
 const iconOf = (label: string): LineName => (label === 'المنزل' ? 'place' : label === 'العمل' ? 'work' : 'pin');
 

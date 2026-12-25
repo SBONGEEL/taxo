@@ -2,8 +2,8 @@ import { type RefObject, useCallback } from 'react';
 import type { ViewInstance } from 'react-native';
 
 import type { MenuItem } from '../api/types';
-import { useFeedback } from '../kit/feedback';
-import { artOf } from '../kit/icons';
+import { useFeedback } from '@taxo/delivery/kit/feedback';
+import { artOf } from '@taxo/delivery/kit/icons';
 import { useNav } from '../nav';
 import { type HeldStore, needsChoice, useCart } from '../state/cart';
 

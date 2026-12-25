@@ -5,17 +5,17 @@ import { useUi } from '@taxo/ui';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 export const ART = {
-  apple: require('../../assets/icons/apple.webp') as ImageRequireSource,
-  bag: require('../../assets/icons/bag3.webp') as ImageRequireSource,
-  basket: require('../../assets/icons/basket.webp') as ImageRequireSource,
-  burger: require('../../assets/icons/burger.webp') as ImageRequireSource,
-  cake: require('../../assets/icons/cake.webp') as ImageRequireSource,
-  cup: require('../../assets/icons/cup.webp') as ImageRequireSource,
-  loaf: require('../../assets/icons/loaf.webp') as ImageRequireSource,
-  shop: require('../../assets/icons/shop.webp') as ImageRequireSource,
+  apple: require('../assets/icons/apple.webp') as ImageRequireSource,
+  bag: require('../assets/icons/bag3.webp') as ImageRequireSource,
+  basket: require('../assets/icons/basket.webp') as ImageRequireSource,
+  burger: require('../assets/icons/burger.webp') as ImageRequireSource,
+  cake: require('../assets/icons/cake.webp') as ImageRequireSource,
+  cup: require('../assets/icons/cup.webp') as ImageRequireSource,
+  loaf: require('../assets/icons/loaf.webp') as ImageRequireSource,
+  shop: require('../assets/icons/shop.webp') as ImageRequireSource,
 };
 /** طبقُ شاشة الترحيب — صورةٌ واحدةٌ تأتي مع التطبيق */
-export const WELCOME = require('../../assets/welcome.webp') as ImageRequireSource;
+export const WELCOME = require('../assets/welcome.webp') as ImageRequireSource;
 /* eslint-enable @typescript-eslint/no-require-imports */
 export type ArtName = keyof typeof ART;
 

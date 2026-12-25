@@ -3,11 +3,12 @@
 // **والإذنُ لا يُطلب عند الفتح** (أمرُ المالك ٢٥/١٢ السادس): يُطلب حين يفهم لماذا — بعد أن أرسل طلباً، أو حين يضغط «نبّهني».
 import * as Notifications from 'expo-notifications';
 
-import { forgetDevice, registerDevice } from '../api/endpoints';
+import { forgetDevice, registerDevice } from '../api/account';
+import { app } from '../config';
 import { deviceId } from '../state/device';
 
 /** بناءٌ بلا تسجيلٍ في خدمة الإشعارات لا يعرض شيئاً منها */
-export const PUSH = process.env.EXPO_PUBLIC_MARKET_PUSH === '1';
+export const PUSH = process.env.EXPO_PUBLIC_DELIVERY_PUSH === '1';
 const CHANNEL = 'orders';
 
 export type PushState = 'off' | 'on' | 'blocked';
@@ -28,7 +29,7 @@ export async function pushState(): Promise<PushState> {
 /** يسأل النظامَ مرّةً — ومن رفض مرّتين يُحال إلى إعدادات هاتفه */
 export async function askSystem(): Promise<PushState> {
   // قبل السؤال: أندرويد 13 لا يسأل عن تطبيقٍ بلا قناة
-  await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'طلباتك', importance: Notifications.AndroidImportance.HIGH, lightColor: '#F05A28' });
+  await Notifications.setNotificationChannelAsync(CHANNEL, { name: app().channel, importance: Notifications.AndroidImportance.HIGH, lightColor: '#F05A28' });
   const now = stateOf(await Notifications.requestPermissionsAsync());
   if (now === 'on') await enrol();
   return now;
@@ -38,7 +39,7 @@ export async function askSystem(): Promise<PushState> {
 export async function enrol(): Promise<void> {
   if (!PUSH || (await pushState()) !== 'on') return;
   const held = await Notifications.getDevicePushTokenAsync();
-  await registerDevice(deviceId(), String(held.data), process.env.EXPO_PUBLIC_MARKET_VERSION ?? 'rn');
+  await registerDevice(deviceId(), String(held.data), process.env.EXPO_PUBLIC_DELIVERY_VERSION ?? 'rn');
 }
 
 /** قبل الخروج — لا يصل إشعارُ حسابٍ إلى هاتفٍ غادره */

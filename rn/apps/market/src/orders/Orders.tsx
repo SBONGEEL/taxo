@@ -3,17 +3,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { Press, Skeleton, useBarClearance, useUi } from '@taxo/ui';
 
-import { sayError } from '../api/client';
+import { sayError } from '@taxo/delivery/api/client';
 import { orders as fetchOrders } from '../api/endpoints';
 import type { Order } from '../api/types';
-import { Middle } from '../cart/Cart';
-import { clocks, day } from '../kit/format';
-import { SIZE, useLook } from '../kit/look';
-import { Notice } from '../kit/Notice';
-import { BlackBar, Go, PageHeader } from '../kit/parts';
-import { Head, Line } from '../kit/rows';
-import { Cash, T } from '../kit/text';
-import { Plate } from '../kit/X';
+import { clocks, day } from '@taxo/delivery/kit/format';
+import { SIZE, useLook } from '@taxo/delivery/kit/look';
+import { Notice } from '@taxo/delivery/kit/Notice';
+import { BlackBar, Go, Middle, PageHeader } from '@taxo/delivery/kit/parts';
+import { Head, Line } from '@taxo/delivery/kit/rows';
+import { Cash, T } from '@taxo/delivery/kit/text';
+import { Plate } from '@taxo/delivery/kit/X';
 import { useNav } from '../nav';
 import { useOrders } from '../state/orders';
 

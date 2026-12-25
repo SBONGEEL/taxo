@@ -9,16 +9,16 @@ import { CartBar } from './cart/CartBar';
 import { Pay } from './cart/Pay';
 import { SwitchSheet } from './cart/SwitchSheet';
 import { Home } from './home/Home';
-import { useTyping } from './kit/KeyboardRoom';
-import { ReachRoom } from './kit/Reach';
-import { type Page, type Tab, Navigator, useNav } from './nav';
-import { Notes } from './notes/Notes';
+import { useTyping } from '@taxo/delivery/kit/KeyboardRoom';
+import { ReachRoom } from '@taxo/delivery/kit/Reach';
+import { type Page, type Tab, Navigator, useNav, useNoticeRoute } from './nav';
+import { Notes } from '@taxo/delivery/notes/Notes';
 import { Orders } from './orders/Orders';
 import { OrderView } from './orders/OrderView';
 import { Report } from './orders/Report';
 import { Addresses, NewAddress } from './places/Places';
-import { onOpened } from './push/push';
-import { LiveProvider, useNoticeRoute } from './state/live';
+import { onOpened } from '@taxo/delivery/push/push';
+import { LiveProvider } from '@taxo/delivery/state/live';
 import { useOrders } from './state/orders';
 import { ItemView } from './store/ItemView';
 import { StoreView } from './store/StoreView';
@@ -40,7 +40,7 @@ function render(page: Page) {
     case 'report':
       return <Report order={page.order} />;
     case 'notes':
-      return <Notes />;
+      return <Notifications />;
     case 'topup':
       return <Topup />;
     case 'addresses':
@@ -51,8 +51,9 @@ function render(page: Page) {
 }
 
 export function Shell() {
+  const { refresh } = useOrders();
   return (
-    <LiveProvider>
+    <LiveProvider changed={refresh}>
     <ReachRoom>
       <Navigator
         tabs={(tab) => <Tabs tab={tab} />}
@@ -68,6 +69,12 @@ export function Shell() {
     </ReachRoom>
     </LiveProvider>
   );
+}
+
+function Notifications() {
+  const { back } = useNav();
+  const go = useNoticeRoute();
+  return <Notes onBack={back} onOpen={go} opens={(data) => typeof data?.order_id === 'string' || data?.type === 'delivery_store_open'} empty="أخبار طلباتك تظهر هنا." />;
 }
 
 /** إشعارٌ ضُغط ⇒ طلبُه أو متجرُه */

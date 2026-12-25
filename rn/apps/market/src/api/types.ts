@@ -1,12 +1,13 @@
 // **عقدُ الخادم كما هو** — `backend/app/schemas/{market,delivery_order,auth}.py`. المبالغُ نصوصٌ عشريّةٌ كما تصل: **لا حسابَ مالٍ هنا**.
 
-export type Money = string;
-export type Currency = 'JOD' | 'LYD' | 'DZD';
-export type PaymentMethod = 'cash' | 'wallet';
+import type { Currency, Money, OpenState, OrderLine, OrderStatus, PaymentMethod } from '@taxo/delivery/api/types';
+
+export type { Currency, Money, OrderStatus, PaymentMethod, User, UserNotice } from '@taxo/delivery/api/types';
+export type CartLine = OrderLine;
 export type Section = 'taxoeat' | 'grocery' | 'cafe' | 'bakery' | 'sweets' | 'produce' | 'other';
 export type Sort = 'nearest' | 'fastest';
 
-export interface StoreCard {
+export interface StoreCard extends OpenState {
   id: string;
   branch_id: string;
   name: string;
@@ -14,11 +15,7 @@ export interface StoreCard {
   is_taxoeat: boolean;
   logo_url: string | null;
   cover_url: string | null;
-  is_open_now: boolean;
-  opens_at: string | null;
   distance_km: string;
-  eta_min: number | null;
-  eta_max: number | null;
   rating: string | null;
   rating_count: number;
   delivery_fee: Money | null;
@@ -99,15 +96,6 @@ export interface CartIn {
   items: CartLineIn[];
 }
 
-export interface CartLine {
-  item_id: string | null;
-  item_name: string;
-  qty: number;
-  unit_price: Money;
-  line_total: Money;
-  options: { group: string; option: string; price_delta: Money }[];
-}
-
 export interface PricedCart {
   currency: Currency;
   is_open_now: boolean;
@@ -123,18 +111,6 @@ export interface PricedCart {
   eta_max: number | null;
   payment_methods: PaymentMethod[];
 }
-
-export type OrderStatus =
-  | 'placed'
-  | 'accepted'
-  | 'preparing'
-  | 'ready'
-  | 'picked_up'
-  | 'pending_review'
-  | 'delivered'
-  | 'cancelled'
-  | 'rejected'
-  | 'expired';
 
 export interface Order {
   id: string;
@@ -190,15 +166,6 @@ export interface OrderReport {
   refund_amount: Money;
 }
 
-export interface UserNotice {
-  id: string;
-  title: string;
-  body: string;
-  data: Record<string, unknown> | null;
-  read_at: string | null;
-  created_at: string;
-}
-
 export interface TopupRequest {
   id: string;
   amount: Money;
@@ -249,24 +216,4 @@ export interface Address {
   lat: number;
   lng: number;
   is_default: boolean;
-}
-
-export interface User {
-  id: string;
-  phone: string | null;
-  name: string;
-  country_code: string;
-}
-
-export interface Tokens {
-  access_token: string;
-  refresh_token: string;
-  expires_at: string;
-}
-
-export interface Challenge {
-  sent: boolean;
-  expires_in: number | null;
-  resend_after: number | null;
-  channel: string | null;
 }

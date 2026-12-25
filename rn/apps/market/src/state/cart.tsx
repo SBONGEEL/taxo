@@ -6,12 +6,14 @@
 //  ٣. طلبٌ أُرسل ولم يُعرف مصيرُه **يُعاد بالمفتاح نفسِه** — فلا يصير طلبَين (`attempt`).
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { ApiError, NetworkError } from '../api/client';
+import { ApiError, NetworkError } from '@taxo/delivery/api/client';
 import { placeOrder } from '../api/endpoints';
 import type { MenuItem, Order, PlaceOrder, PricedCart, StoreCard } from '../api/types';
-import { freshKey } from '../kit/format';
+import { freshKey } from '@taxo/delivery/kit/format';
 import { usePrice } from './price';
-import { onLeave, useSession } from './session';
+import { onLeave } from '@taxo/delivery/state/session';
+
+import { useSession } from './place';
 
 const KEY = 'market.cart';
 const ATTEMPT = 'market.attempt';

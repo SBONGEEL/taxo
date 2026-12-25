@@ -1,13 +1,13 @@
-# **TAXO Market — الحزمةُ التجريبيّة** (أمرُ المالك ٢٥/١٢). تُبنى هنا لا على حاسوب أحد، والهاتفُ يثبّت من ناتجها.
+# **تطبيقا التوصيل — حزمتاهما التجريبيّتان** (أمرُ المالك ٢٥/١٢): الزبونُ `market` والمتجرُ `merchant`. تُبنى هنا لا على حاسوب أحد، والهاتفُ يثبّت من ناتجها.
 #
-# **لا سرَّ هنا ولا إنتاج**: التوقيعُ بمفتاح التصحيح العامّ، والمعرّفُ تجريبيّ (`ly.tajora.market.rn`)، والخادمُ المخبوزُ عنوانُ الهاتف
+# **لا سرَّ هنا ولا إنتاج**: التوقيعُ بمفتاح التصحيح العامّ، والمعرّفان تجريبيّان (`ly.tajora.<التطبيق>.rn`)، والخادمُ المخبوزُ عنوانُ الهاتف
 # نفسِه (`127.0.0.1:8010`) يوصله الحاسوبُ بخادم التجربة. **وليست بوّابةَ رفع**: بوّابةُ الرفع `CI` وحدَها.
 name: Market RN
 
 on:
   push:
     branches: ["work/delivery"]
-    paths: ["rn/apps/market/**", ".github/workflows/market-rn.yml"]
+    paths: ["rn/apps/market/**", "rn/apps/merchant/**", "rn/packages/delivery/**", ".github/workflows/market-rn.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -18,13 +18,19 @@ permissions:
   contents: read
 
 env:
-  EXPO_PUBLIC_MARKET_API: "http://127.0.0.1:8010"
+  EXPO_PUBLIC_DELIVERY_API: "http://127.0.0.1:8010"
 
 jobs:
   apk:
-    name: الأنواعُ والحزمةُ التجريبيّة
+    name: الأنواعُ والحزمةُ التجريبيّة (${{ matrix.app }})
     runs-on: ubuntu-24.04
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [market]
+    env:
+      APP: ${{ matrix.app }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,21 +53,21 @@ jobs:
           if [ -z "${GS_B64:-}" ]; then echo "::notice::بلا إشعارات — السرُّ MARKET_GOOGLE_SERVICES_B64 غيرُ موجود"; exit 0; fi
           out="$RUNNER_TEMP/google-services.json"
           printf '%s' "$GS_B64" | base64 -d > "$out"
-          node -e 'const f=JSON.parse(require("fs").readFileSync(process.argv[1]));const ids=f.client.map(c=>c.client_info.android_client_info.package_name);if(!ids.includes("ly.tajora.market.rn")){console.error("✗ ليس فيه تطبيقُ الزبون");process.exit(1)}' "$out"
-          echo "MARKET_GOOGLE_SERVICES=$out" >> "$GITHUB_ENV"
-          echo "EXPO_PUBLIC_MARKET_PUSH=1" >> "$GITHUB_ENV"
+          node -e 'const f=JSON.parse(require("fs").readFileSync(process.argv[1]));const ids=f.client.map(c=>c.client_info.android_client_info.package_name);if(!ids.includes(`ly.tajora.${process.env.APP}.rn`)){console.error("✗ ليس فيه هذا التطبيق");process.exit(1)}' "$out"
+          echo "DELIVERY_GOOGLE_SERVICES=$out" >> "$GITHUB_ENV"
+          echo "EXPO_PUBLIC_DELIVERY_PUSH=1" >> "$GITHUB_ENV"
 
       - name: جمعُ مجلّد البناء
-        run: bash rn/apps/market/tools/assemble.sh "$RUNNER_TEMP/market"
+        run: bash rn/packages/delivery/tools/assemble.sh "$RUNNER_TEMP/market"
 
       - name: الأنواع
-        run: node node_modules/typescript/bin/tsc -p apps/market --noEmit
+        run: node node_modules/typescript/bin/tsc -p "apps/$APP" --noEmit
         working-directory: ${{ runner.temp }}/market/rn
 
       # يكشف خطأَ استيرادٍ أو إعدادٍ في دقيقةٍ بدل ربع ساعة
       - name: حزمُ الشيفرة
         run: npx expo export --platform android
-        working-directory: ${{ runner.temp }}/market/rn/apps/market
+        working-directory: ${{ runner.temp }}/market/rn/apps/${{ matrix.app }}
 
       - name: رقمُ البناء من التاريخ
         id: ver
@@ -74,21 +80,21 @@ jobs:
 
       - name: توليدُ المشروع الأصليّ
         run: npx expo prebuild --platform android --no-install
-        working-directory: ${{ runner.temp }}/market/rn/apps/market
+        working-directory: ${{ runner.temp }}/market/rn/apps/${{ matrix.app }}
 
       - name: البناء
         run: ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a
-        working-directory: ${{ runner.temp }}/market/rn/apps/market/android
+        working-directory: ${{ runner.temp }}/market/rn/apps/${{ matrix.app }}/android
 
       - name: قياسُ الحزمة — المعرّفُ والرقمُ والتوقيعُ والخادمُ والأذونات
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/market/rn/apps/market/android/app/build/outputs/apk/release/app-release.apk"
+          apk="$RUNNER_TEMP/market/rn/apps/$APP/android/app/build/outputs/apk/release/app-release.apk"
           [ -s "$apk" ] || { echo "✗ لا حزمة عند $apk"; exit 1; }
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           badging="$("$bt/aapt2" dump badging "$apk")"
           head -1 <<< "$badging"
-          grep -q "name='ly.tajora.market.rn'" <<< "$badging" || { echo "✗ المعرّفُ غيرُ المتوقَّع"; exit 1; }
+          grep -q "name='ly.tajora.$APP.rn'" <<< "$badging" || { echo "✗ المعرّفُ غيرُ المتوقَّع"; exit 1; }
           grep -q "versionCode='${{ steps.ver.outputs.code }}'" <<< "$badging" || { echo "✗ versionCode غيرُ المتوقَّع"; exit 1; }
           signer="$("$bt/apksigner" verify --print-certs "$apk" | grep 'certificate DN')"
           grep -q "Android Debug" <<< "$signer" || { echo "✗ التوقيعُ ليس مفتاحَ التصحيح"; exit 1; }
@@ -99,14 +105,14 @@ jobs:
           # **لا إذنَ حسّاساً بسبب مكتبة**: ما ليس في هذه القائمة يُسقط باسمه
           "$bt/aapt2" dump permissions "$apk" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" | sort -u > "$RUNNER_TEMP/perms.txt"
           cat "$RUNNER_TEMP/perms.txt"
-          extra="$(grep -vxE 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|VIBRATE|WAKE_LOCK|POST_NOTIFICATIONS)|com\.google\.android\.c2dm\.permission\.RECEIVE|ly\.tajora\.market\.rn\..*' "$RUNNER_TEMP/perms.txt" || true)"
+          extra="$(grep -vxE 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|VIBRATE|WAKE_LOCK|POST_NOTIFICATIONS)|com\.google\.android\.c2dm\.permission\.RECEIVE|ly\.tajora\.[a-z]+\.rn\..*' "$RUNNER_TEMP/perms.txt" || true)"
           [ -z "$extra" ] || { echo "✗ إذنٌ غيرُ مأذون: $extra"; exit 1; }
           echo "✓ الحجم: $(stat -c%s "$apk") بايت"
-          cp "$apk" "$RUNNER_TEMP/taxo-market-rn-${{ steps.ver.outputs.code }}.apk"
+          cp "$apk" "$RUNNER_TEMP/taxo-${{ matrix.app }}-rn-${{ steps.ver.outputs.code }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: taxo-market-rn-${{ steps.ver.outputs.code }}
-          path: ${{ runner.temp }}/taxo-market-rn-${{ steps.ver.outputs.code }}.apk
+          name: taxo-${{ matrix.app }}-rn-${{ steps.ver.outputs.code }}
+          path: ${{ runner.temp }}/taxo-${{ matrix.app }}-rn-${{ steps.ver.outputs.code }}.apk
           retention-days: 14
           if-no-files-found: error

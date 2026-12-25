@@ -1,21 +1,21 @@
 // **السلّة** — ما اختاره، وملاحظته، والحسابُ من الخادم. وزرُّ الدفع لا يعمل إلا والحسابُ معروفٌ والطلبُ مكتمل.
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { fonts } from '@taxo/core';
 import { LineIcon, Press, Skeleton, useUi } from '@taxo/ui';
 
-import { ApiError, sayError } from '../api/client';
+import { ApiError, sayError } from '@taxo/delivery/api/client';
 import type { CartLine } from '../api/types';
-import { useAsk } from '../kit/Ask';
-import { range } from '../kit/format';
-import { artOf, Mark } from '../kit/icons';
-import { useTyping } from '../kit/KeyboardRoom';
-import { SIZE, useLook } from '../kit/look';
-import { Notice } from '../kit/Notice';
-import { BlackBar, closedText, Cta, CtaDock, DOCK, PageHeader } from '../kit/parts';
-import { Panel, Totals } from '../kit/rows';
-import { Cash, N, T } from '../kit/text';
-import { Plate } from '../kit/X';
+import { useAsk } from '@taxo/delivery/kit/Ask';
+import { range } from '@taxo/delivery/kit/format';
+import { artOf, Mark } from '@taxo/delivery/kit/icons';
+import { useTyping } from '@taxo/delivery/kit/KeyboardRoom';
+import { SIZE, useLook } from '@taxo/delivery/kit/look';
+import { Notice } from '@taxo/delivery/kit/Notice';
+import { BlackBar, closedText, Cta, CtaDock, DOCK, Middle, PageHeader } from '@taxo/delivery/kit/parts';
+import { Panel, Totals } from '@taxo/delivery/kit/rows';
+import { Cash, N, T } from '@taxo/delivery/kit/text';
+import { Plate } from '@taxo/delivery/kit/X';
 import { useNav } from '../nav';
 import { type HeldLine, useCart } from '../state/cart';
 
@@ -203,18 +203,8 @@ export function Trouble({ text, action, onPress }: { text: string; action: strin
   );
 }
 
-/** حالٌ في وسط ما بقي من الشاشة */
-export function Middle({ children, bottom = 40 }: { children: ReactNode; bottom?: number }) {
-  return (
-    <ScrollView contentContainerStyle={[styles.middle, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
-      {children}
-    </ScrollView>
-  );
-}
-
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
-  middle: { flexGrow: 1, justifyContent: 'center', paddingTop: 24 },
   bar: { paddingStart: 7, paddingEnd: 7 },
   pill: { minHeight: 44, borderRadius: 22, paddingHorizontal: 17, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: SIZE.page, paddingTop: 14, paddingBottom: DOCK, gap: 12 },

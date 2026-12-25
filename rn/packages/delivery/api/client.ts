@@ -1,13 +1,14 @@
 // **عميلُ الخادم** — نداءٌ واحدٌ لكلِّ التطبيق: مهلةٌ، وتجديدُ جلسةٍ واحدٌ مهما كثرت النداءات، وخطأٌ يقول صراحةً أوصل الطلبُ أم لا.
 //
 // **الفرقُ الذي يحمله هذا الملفّ**: `ApiError` = الخادمُ أجاب بالرفض (لم يحدث شيء)، و`NetworkError` = **لا نعلم**. فطلبٌ أُرسل وانقطع
-// لا يُقال عنه «لم يصل» — تُعاد محاولتُه بالمفتاح نفسِه (`state/cart`).
+// لا يُقال عنه «لم يصل» — تُعاد محاولتُه بالمفتاح نفسِه.
 
 import { secureRefreshStore } from '@taxo/core';
 
+import { app } from '../config';
 import type { Tokens } from './types';
 
-const ROOT = (process.env.EXPO_PUBLIC_MARKET_API ?? '').replace(/\/+$/, '');
+const ROOT = (process.env.EXPO_PUBLIC_DELIVERY_API ?? '').replace(/\/+$/, '');
 const API = `${ROOT}/api/v1`;
 const TIMEOUT_MS = 15_000;
 
@@ -24,7 +25,7 @@ export class ApiError extends Error {
 
 export class NetworkError extends Error {}
 
-/** ما يُقال للزبون — ونصُّ الرفض من الخادم حرفاً: لا يُكتب هنا نصٌّ لخطأٍ سمّاه هو */
+/** ما يُقال لصاحب الهاتف — ونصُّ الرفض من الخادم حرفاً: لا يُكتب هنا نصٌّ لخطأٍ سمّاه هو */
 export function sayError(error: unknown): string {
   if (error instanceof ApiError) return error.message;
   if (error instanceof NetworkError) return 'الإنترنت لا يصل. تحقّق منه وأعد المحاولة.';
@@ -169,7 +170,7 @@ function renew(): Promise<boolean> {
 /** عنوانُ القناة الحيّة برمزٍ صالح — و`null` حين لا جلسة */
 export async function socketUrl(device: string): Promise<string | null> {
   if (access === null && refresh !== null) await renew();
-  return access === null ? null : `${API.replace(/^http/, 'ws')}/ws/market?token=${encodeURIComponent(access)}&device_id=${encodeURIComponent(device)}`;
+  return access === null ? null : `${API.replace(/^http/, 'ws')}/ws/${app().app}?token=${encodeURIComponent(access)}&device_id=${encodeURIComponent(device)}`;
 }
 
 export async function call<T>(method: string, path: string, options: Options = {}): Promise<T> {

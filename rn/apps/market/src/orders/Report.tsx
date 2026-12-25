@@ -4,18 +4,18 @@ import { Image, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { fonts } from '@taxo/core';
 import { LineIcon, Press, usePending, useUi } from '@taxo/ui';
 
-import { sayError } from '../api/client';
+import { sayError } from '@taxo/delivery/api/client';
 import { reportOrder } from '../api/endpoints';
 import type { Order, ReportReason } from '../api/types';
-import { useFeedback } from '../kit/feedback';
-import { amount, isZero, ltr, sign } from '../kit/format';
-import { Mark } from '../kit/icons';
-import { SIZE, useLook } from '../kit/look';
-import { type Photo, pickPhoto } from '../kit/photo';
-import { BlackBar, Cta, CtaDock, DOCK, PageHeader } from '../kit/parts';
-import { Head, Line, Panel } from '../kit/rows';
-import { N, T } from '../kit/text';
-import { Plate } from '../kit/X';
+import { useFeedback } from '@taxo/delivery/kit/feedback';
+import { amount, isZero, ltr, sign } from '@taxo/delivery/kit/format';
+import { Mark } from '@taxo/delivery/kit/icons';
+import { SIZE, useLook } from '@taxo/delivery/kit/look';
+import { type Photo, pickPhoto } from '@taxo/delivery/kit/photo';
+import { BlackBar, Cta, CtaDock, DOCK, PageHeader } from '@taxo/delivery/kit/parts';
+import { Head, Line, Panel } from '@taxo/delivery/kit/rows';
+import { N, T } from '@taxo/delivery/kit/text';
+import { Plate } from '@taxo/delivery/kit/X';
 import { useNav } from '../nav';
 import { useOrders } from '../state/orders';
 

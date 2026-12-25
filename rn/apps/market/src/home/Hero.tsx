@@ -6,12 +6,12 @@ import { Animated, AppState, StyleSheet, View, type ViewInstance } from 'react-n
 import { Press, useUi } from '@taxo/ui';
 
 import type { Currency, Dish } from '../api/types';
-import { artOf } from '../kit/icons';
-import { range } from '../kit/format';
-import { SIZE, useLook } from '../kit/look';
-import { EASE, useStill } from '../kit/motion';
-import { Cash, N, T } from '../kit/text';
-import { HeroX, XMark } from '../kit/X';
+import { artOf } from '@taxo/delivery/kit/icons';
+import { range } from '@taxo/delivery/kit/format';
+import { SIZE, useLook } from '@taxo/delivery/kit/look';
+import { EASE, useStill } from '@taxo/delivery/kit/motion';
+import { Cash, N, T } from '@taxo/delivery/kit/text';
+import { HeroX, XMark } from '@taxo/delivery/kit/X';
 import { needsChoice } from '../state/cart';
 
 const EVERY = 7000;

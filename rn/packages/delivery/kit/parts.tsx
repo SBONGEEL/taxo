@@ -1,24 +1,26 @@
 // قطعٌ تتكرّر في كلِّ شاشة: رأسٌ برتقاليّ، شريطٌ أسود، أزرار، وزرُّ الإضافة.
 import { type ReactNode, type RefObject, useRef, useState } from 'react';
-import { type StyleProp, StyleSheet, View, type ViewStyle, type ViewInstance } from 'react-native';
+import { ScrollView, type StyleProp, StyleSheet, View, type ViewStyle, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type LineName, LineIcon, Press, Wordmark, usePending, useUi } from '@taxo/ui';
 
-import type { Currency, Money, StoreCard } from '../api/types';
+import type { Currency, Money, OpenState } from '../api/types';
+import { app } from '../config';
 import { useThemeSwitch } from '../state/appearance';
 import { range } from './format';
 import { SIZE, TYPE, useLook } from './look';
 import { Cash, N, T } from './text';
 import { XMark } from './X';
 
-/** اسمُ التطبيق: علامةُ TAXO وتحتها MARKET بأحرفٍ صغيرة */
+/** اسمُ التطبيق: علامةُ TAXO وتحتها كلمتُه بأحرفٍ صغيرة */
 export function Brand({ size = 19 }: { size?: number }) {
   const ui = useUi();
+  const { brand } = app();
   return (
-    <View style={styles.brand} accessible accessibilityLabel="TAXO Market">
+    <View style={styles.brand} accessible accessibilityLabel={`TAXO ${brand}`}>
       <Wordmark size={size} />
       <T as="brandSmall" color={ui.c.onHeader} style={{ fontSize: size * 0.45, lineHeight: size * 0.8, letterSpacing: size * 0.28, marginTop: -size * 0.32 }}>
-        MARKET
+        {brand}
       </T>
     </View>
   );
@@ -164,6 +166,15 @@ export function CtaDock({ children }: { children: ReactNode }) {
     </View>
   );
 }
+/** حالٌ يقف وسطَ ما بقي من الصفحة — ويُمرَّر حين تضيق */
+export function Middle({ children, bottom = 40 }: { children: ReactNode; bottom?: number }) {
+  return (
+    <ScrollView contentContainerStyle={[styles.middle, { paddingBottom: bottom }]} showsVerticalScrollIndicator={false}>
+      {children}
+    </ScrollView>
+  );
+}
+
 /** ما يُترك أسفلَ المحتوى تحت `CtaDock` */
 export const DOCK = 122;
 
@@ -196,7 +207,7 @@ export function AddButton({ name, qty, onPress, from }: { name: string; qty: num
 }
 
 /** «25–35 د» بنقطته الخضراء، أو «يفتح 10:00»، أو «مغلق الآن» — **المدى من الخادم، واحدٌ في كلِّ شاشة** */
-export function Eta({ store }: { store: Pick<StoreCard, 'is_open_now' | 'opens_at' | 'eta_min' | 'eta_max'> }) {
+export function Eta({ store }: { store: OpenState }) {
   const ui = useUi();
   const look = useLook();
   if (!store.is_open_now || store.eta_min === null || store.eta_max === null)
@@ -214,7 +225,7 @@ export function Eta({ store }: { store: Pick<StoreCard, 'is_open_now' | 'opens_a
   );
 }
 
-export function closedText(store: Pick<StoreCard, 'is_open_now' | 'opens_at'>): string {
+export function closedText(store: Pick<OpenState, 'is_open_now' | 'opens_at'>): string {
   return store.opens_at ? `يفتح ${store.opens_at}` : 'مغلق الآن';
 }
 
@@ -239,6 +250,7 @@ export function Fee({ value, currency, color }: { value: Money | null; currency:
 
 const styles = StyleSheet.create({
   brand: { direction: 'ltr', alignItems: 'flex-start' },
+  middle: { flexGrow: 1, justifyContent: 'center', paddingTop: 24 },
   clip: { overflow: 'hidden', borderBottomStartRadius: SIZE.header, borderBottomEndRadius: SIZE.header },
   header: { zIndex: 2 },
   headerClip: { overflow: 'hidden', borderBottomStartRadius: 36, borderBottomEndRadius: 36 },

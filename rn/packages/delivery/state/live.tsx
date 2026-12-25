@@ -1,15 +1,13 @@
-// **القناةُ الحيّة** (`/ws/market`) — إشارةٌ تقول «تغيّر طلبك»، والشاشةُ تقرأ حالَه من بابه. **والقراءةُ الدوريّةُ باقيةٌ خلفها**: قناةٌ
+// **القناةُ الحيّة** (`/ws/market` و`/ws/merchant`) — إشارةٌ تقول «تغيّر طلبك»، والشاشةُ تقرأ حالَه من بابه. **والقراءةُ الدوريّةُ باقيةٌ خلفها**: قناةٌ
 // انقطعت لا تترك شاشةً قديمة. وتُفتح والتطبيقُ أمامَ صاحبه وحدَه — فمفتوحةً تُسكت إشعارَ هذا الهاتف.
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { unread as fetchUnread } from '../api/account';
 import { socketUrl } from '../api/client';
-import { unread as fetchUnread } from '../api/endpoints';
-import { useNav } from '../nav';
 import { enrol } from '../push/push';
 import { deviceId } from './device';
-import { useOrders } from './orders';
-import { useSession } from './session';
+import { useAccount } from './session';
 import { orderChanged } from './signals';
 
 interface Live {
@@ -21,9 +19,9 @@ interface Live {
 const Context = createContext<Live>({ unread: 0, setUnread: () => undefined });
 export const useLive = () => useContext(Context);
 
-export function LiveProvider({ children }: { children: ReactNode }) {
-  const { phase } = useSession();
-  const { refresh } = useOrders();
+/** `changed` — ما يُقرأ من جديدٍ حين تصل إشارة: قائمةُ الطلبات الجارية */
+export function LiveProvider({ changed: refresh, children }: { changed: () => unknown; children: ReactNode }) {
+  const { phase } = useAccount();
   const [unread, setUnread] = useState(0);
   const count = useCallback(() => void fetchUnread().then((held) => setUnread(held.unread), () => undefined), []);
   const changed = useRef<(orderId: string | null) => void>(() => undefined);
@@ -96,18 +94,4 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   }, [count, phase]);
   const value = useMemo(() => ({ unread, setUnread }), [unread]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
-}
-
-/** **إلى أين يأخذ الإشعار** — طلبٌ بعينه، أو متجرٌ فتح، وما لا يُعرف يبقى حيث هو */
-export function useNoticeRoute(): (data: Record<string, unknown> | null) => boolean {
-  const { open } = useNav();
-  return useCallback(
-    (data) => {
-      if (typeof data?.order_id === 'string') open({ name: 'order', id: data.order_id });
-      else if (data?.type === 'delivery_store_open' && typeof data.merchant_id === 'string') open({ name: 'store', store: { id: data.merchant_id } });
-      else return false;
-      return true;
-    },
-    [open],
-  );
 }

@@ -4,25 +4,25 @@ import { Animated, type ListRenderItem, PixelRatio, Pressable, ScrollView, Style
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineIcon, Press, Skeleton, useUi } from '@taxo/ui';
 
-import { ApiError, NetworkError, sayError } from '../api/client';
+import { ApiError, NetworkError, sayError } from '@taxo/delivery/api/client';
 import { openAlert, store as fetchStore } from '../api/endpoints';
 import type { Currency, MenuItem, StoreCard, StorePage } from '../api/types';
 import { useAdd } from '../cart/useAdd';
 import { StoreRow, StoreRowSkeleton } from '../home/StoreRow';
 import { useStores } from '../home/data';
-import { useFeedback } from '../kit/feedback';
-import { range } from '../kit/format';
-import { artOf } from '../kit/icons';
-import { SIZE, useLook } from '../kit/look';
-import { Notice } from '../kit/Notice';
-import { AddButton, BlackBar, Fee, HeaderClip, HeaderGround, PageHeader, Round, ThemeButton } from '../kit/parts';
-import { StillGround } from '../kit/StillGround';
-import { Cash, T } from '../kit/text';
-import { HeroX, ItemX } from '../kit/X';
+import { useFeedback } from '@taxo/delivery/kit/feedback';
+import { range } from '@taxo/delivery/kit/format';
+import { artOf } from '@taxo/delivery/kit/icons';
+import { SIZE, useLook } from '@taxo/delivery/kit/look';
+import { Notice } from '@taxo/delivery/kit/Notice';
+import { AddButton, BlackBar, Fee, HeaderClip, HeaderGround, PageHeader, Round, ThemeButton } from '@taxo/delivery/kit/parts';
+import { StillGround } from '@taxo/delivery/kit/StillGround';
+import { Cash, T } from '@taxo/delivery/kit/text';
+import { HeroX, ItemX } from '@taxo/delivery/kit/X';
 import { useNav } from '../nav';
-import { useAskPush } from '../push/AskPush';
+import { useAskPush } from '@taxo/delivery/push/AskPush';
 import { type HeldStore, needsChoice, useCart } from '../state/cart';
-import { useSession } from '../state/session';
+import { useSession } from '../state/place';
 
 type Seed = Pick<StoreCard, 'id'> & Partial<StoreCard>;
 type Line = { key: string; title: string; group: number } | { key: string; pair: MenuItem[]; group: number };

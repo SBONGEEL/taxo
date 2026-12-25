@@ -1,9 +1,8 @@
-import { type Photo, asUpload } from '../kit/photo';
-import { call, query } from './client';
+import { type Photo, asUpload } from '@taxo/delivery/kit/photo';
+import { call, query } from '@taxo/delivery/api/client';
 import type {
   Address,
   CartIn,
-  Challenge,
   Featured,
   Order,
   PlaceOrder,
@@ -13,42 +12,12 @@ import type {
   Sort,
   StorePage,
   Stores,
-  Tokens,
   TopupRequest,
   TopupWays,
   Track,
-  User,
-  UserNotice,
   Wallet,
   WalletEntry,
 } from './types';
-
-/** أوّلُ إطلاقٍ في الأردن وحدَه (قرارُ المالك) — وما بعده من إعداد الخادم */
-export const COUNTRY = 'JO';
-const APP = 'market';
-
-// ------------------------------------------------------------------ الدخول
-
-export interface Session {
-  user: User;
-  tokens: Tokens;
-}
-
-const who = (phone: string) => ({ phone, country_code: COUNTRY, app: APP });
-
-export const authMethod = () =>
-  call<{ verification: string; otp_length: number | null }>('GET', `/auth/method${query({ country_code: COUNTRY })}`, { open: true });
-export const phoneCheck = (phone: string, device: string) =>
-  call<{ status: 'new' | 'other_role' | 'registered' }>('POST', '/auth/phone-check', { open: true, body: { ...who(phone), device_id: device } });
-/** رمزُ حسابٍ جديد، ورمزُ الدخول — بابان عند الخادم بسقفَين */
-export const askCode = (phone: string, isNew: boolean) =>
-  call<Challenge>('POST', isNew ? '/auth/challenge' : '/auth/login/otp/challenge', { open: true, body: who(phone) });
-export const signIn = (phone: string, code: string) =>
-  call<Session>('POST', '/auth/login/otp', { open: true, body: { ...who(phone), verification_token: code } });
-export const signUp = (phone: string, name: string, code: string | null) =>
-  call<Session>('POST', '/auth/register', { open: true, body: { ...who(phone), name, role: 'customer', verification_token: code } });
-export const signOut = (refresh: string) => call<null>('POST', '/auth/logout', { open: true, body: { refresh_token: refresh } });
-export const me = () => call<User>('GET', '/auth/me');
 
 // ------------------------------------------------------------------ التصفّح
 
@@ -91,15 +60,6 @@ export function reportOrder(id: string, reason: ReportReason, note: string, phot
   return call<Order>('POST', `/market/orders/${id}/report`, { body, patience: 60_000 });
 }
 export const openAlert = (id: string, branch: string, on: boolean) => call<{ on: boolean }>('PUT', `/market/stores/${id}/open-alert`, { body: { branch_id: branch, on } });
-
-// ------------------------------------------------------------------ الإشعارات
-
-export const notices = (offset: number) => call<UserNotice[]>('GET', `/me/notifications${query({ limit: 30, offset })}`);
-export const unread = () => call<{ unread: number }>('GET', '/me/notifications/unread-count');
-export const readNotices = (ids: string[]) => call<{ unread: number }>('POST', '/me/notifications/read', { body: { ids } });
-export const registerDevice = (device: string, token: string, version: string) =>
-  call<null>('PUT', '/me/devices', { body: { device_id: device, token, platform: 'android', app_version: version } });
-export const forgetDevice = (device: string) => call<null>('DELETE', `/me/devices/${encodeURIComponent(device)}`);
 
 // ------------------------------------------------------------------ المحفظة
 

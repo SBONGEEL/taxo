@@ -3,18 +3,20 @@ import { type ReactNode, createContext, useCallback, useContext, useMemo, useSta
 import type { Direction } from '@taxo/core';
 import { type ThemeMode, UiProvider, useUi } from '@taxo/ui';
 
-const KEY = 'market.theme';
+import { recallText, rememberText } from './held';
+
+const KEY = 'theme';
 const Context = createContext<(choice: ThemeMode) => void>(() => undefined);
 
 function stored(): ThemeMode {
-  const value = localStorage.getItem(KEY);
+  const value = recallText(KEY);
   return value === 'light' || value === 'dark' ? value : 'system';
 }
 
 export function AppearanceProvider({ direction, children }: { direction: Direction; children: ReactNode }) {
   const [choice, setChoice] = useState<ThemeMode>(stored);
   const choose = useCallback((next: ThemeMode) => {
-    localStorage.setItem(KEY, next);
+    rememberText(KEY, next);
     setChoice(next);
   }, []);
   return (

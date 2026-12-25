@@ -20,6 +20,7 @@
     "@expo-google-fonts/unbounded": "^0.4.1",
     "@maplibre/maplibre-react-native": "^11.5.2",
     "@taxo/core": "*",
+    "@taxo/delivery": "*",
     "@taxo/ui": "*",
     "babel-preset-expo": "~58.0.0",
     "expo": "~58.1.5",

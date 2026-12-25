@@ -4,10 +4,10 @@ import { fonts } from '@taxo/core';
 import { Press, useUi } from '@taxo/ui';
 
 import type { Section } from '../api/types';
-import { ART, type ArtName } from '../kit/icons';
-import { useLook } from '../kit/look';
-import { EASE, useStill } from '../kit/motion';
-import { T } from '../kit/text';
+import { ART, type ArtName } from '@taxo/delivery/kit/icons';
+import { useLook } from '@taxo/delivery/kit/look';
+import { EASE, useStill } from '@taxo/delivery/kit/motion';
+import { T } from '@taxo/delivery/kit/text';
 
 interface Entry {
   key: Section | null;

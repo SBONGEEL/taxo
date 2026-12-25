@@ -2,20 +2,19 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Press, useBarClearance, useUi } from '@taxo/ui';
 
-import { Middle } from '../cart/Cart';
-import { useAsk } from '../kit/Ask';
-import { ltr } from '../kit/format';
-import { Mark } from '../kit/icons';
-import { SIZE, useLook } from '../kit/look';
-import { Notice } from '../kit/Notice';
-import { BlackBar, PageHeader } from '../kit/parts';
-import { Line, Panel } from '../kit/rows';
-import { T } from '../kit/text';
+import { useAsk } from '@taxo/delivery/kit/Ask';
+import { ltr } from '@taxo/delivery/kit/format';
+import { Mark } from '@taxo/delivery/kit/icons';
+import { SIZE, useLook } from '@taxo/delivery/kit/look';
+import { Notice } from '@taxo/delivery/kit/Notice';
+import { BlackBar, Middle, PageHeader } from '@taxo/delivery/kit/parts';
+import { Line, Panel } from '@taxo/delivery/kit/rows';
+import { T } from '@taxo/delivery/kit/text';
 import { useNav } from '../nav';
-import { useThemeSwitch } from '../state/appearance';
+import { useThemeSwitch } from '@taxo/delivery/state/appearance';
 import { useCart } from '../state/cart';
-import { useLive } from '../state/live';
-import { useSession } from '../state/session';
+import { useLive } from '@taxo/delivery/state/live';
+import { useSession } from '../state/place';
 
 export function Account() {
   const ui = useUi();

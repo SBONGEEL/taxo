@@ -1,13 +1,13 @@
 // **«اطلبه ثانيةً»** — من قائمة المتجر **اليوم**: ما نفد أو تغيّر لا يُضاف خلسة، ويُقال كم بقي منه.
 import { useCallback } from 'react';
 
-import { sayError } from '../api/client';
+import { sayError } from '@taxo/delivery/api/client';
 import { store as fetchStore } from '../api/endpoints';
 import type { CartLine, MenuItem, Order } from '../api/types';
-import { useFeedback } from '../kit/feedback';
+import { useFeedback } from '@taxo/delivery/kit/feedback';
 import { useNav } from '../nav';
 import { type Picked, useCart } from '../state/cart';
-import { useSession } from '../state/session';
+import { useSession } from '../state/place';
 
 /** الصنفُ بخياراته نفسِها — أو لا شيء إن لم تعد تُطلب كما كانت */
 function same(item: MenuItem | undefined, line: CartLine): Picked | null {

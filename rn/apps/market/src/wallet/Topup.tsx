@@ -4,17 +4,16 @@ import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { fonts } from '@taxo/core';
 import { LineIcon, Press, Skeleton, useUi } from '@taxo/ui';
 
-import { sayError } from '../api/client';
+import { sayError } from '@taxo/delivery/api/client';
 import { sendTopup, topupWays } from '../api/endpoints';
 import type { TopupWays } from '../api/types';
-import { Middle } from '../cart/Cart';
-import { useFeedback } from '../kit/feedback';
-import { amount as show, clock, day, ltr, sign } from '../kit/format';
-import { SIZE, useLook } from '../kit/look';
-import { Notice } from '../kit/Notice';
-import { BlackBar, Cta, CtaDock, DOCK, PageHeader } from '../kit/parts';
-import { Head, Line, Panel } from '../kit/rows';
-import { N, T } from '../kit/text';
+import { useFeedback } from '@taxo/delivery/kit/feedback';
+import { amount as show, clock, day, ltr, sign } from '@taxo/delivery/kit/format';
+import { SIZE, useLook } from '@taxo/delivery/kit/look';
+import { Notice } from '@taxo/delivery/kit/Notice';
+import { BlackBar, Cta, CtaDock, DOCK, Middle, PageHeader } from '@taxo/delivery/kit/parts';
+import { Head, Line, Panel } from '@taxo/delivery/kit/rows';
+import { N, T } from '@taxo/delivery/kit/text';
 import { useNav } from '../nav';
 
 const QUICK = ['5', '10', '20', '50'];

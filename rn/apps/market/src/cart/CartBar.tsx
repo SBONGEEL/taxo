@@ -4,14 +4,14 @@ import { Animated, Image, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Press, useBarClearance, useUi } from '@taxo/ui';
 
-import { useFeedback } from '../kit/feedback';
-import { items } from '../kit/format';
-import { ART } from '../kit/icons';
-import { useTyping } from '../kit/KeyboardRoom';
-import { SIZE, useLook } from '../kit/look';
-import { EASE, SPRING, useStill } from '../kit/motion';
-import { Go } from '../kit/parts';
-import { Cash, N, T } from '../kit/text';
+import { useFeedback } from '@taxo/delivery/kit/feedback';
+import { items } from '@taxo/delivery/kit/format';
+import { ART } from '@taxo/delivery/kit/icons';
+import { useTyping } from '@taxo/delivery/kit/KeyboardRoom';
+import { SIZE, useLook } from '@taxo/delivery/kit/look';
+import { EASE, SPRING, useStill } from '@taxo/delivery/kit/motion';
+import { Go } from '@taxo/delivery/kit/parts';
+import { Cash, N, T } from '@taxo/delivery/kit/text';
 import { useNav } from '../nav';
 import { useCart } from '../state/cart';
 

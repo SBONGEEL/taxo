@@ -15,7 +15,13 @@ export function useAskPush(): () => Promise<void> {
   }, []);
 }
 
-export function AskPush() {
+interface AskProps {
+  title?: string;
+  body?: string;
+  done?: string;
+}
+
+export function AskPush({ title = 'نخبرك حين يتحرّك طلبك؟', body = 'حين يقبله المتجر، وحين يصل الكابتن', done = 'سنخبرك حين يتحرّك طلبك' }: AskProps) {
   const ui = useUi();
   const look = useLook();
   const { say } = useFeedback();
@@ -37,7 +43,7 @@ export function AskPush() {
     try {
       const now = await askSystem();
       setState(now);
-      if (now === 'on') say('سنخبرك حين يتحرّك طلبك');
+      if (now === 'on') say(done);
     } catch {
       say('تعذّر تفعيل الإشعارات الآن. أعد المحاولة.');
     }
@@ -48,9 +54,9 @@ export function AskPush() {
         <LineIcon name="bell" size={20} />
       </View>
       <View style={styles.text}>
-        <T as="row">نخبرك حين يتحرّك طلبك؟</T>
+        <T as="row">{title}</T>
         <T as="small" color={ui.c.muted}>
-          {blocked ? 'الإشعارات مغلقة من إعدادات هاتفك' : 'حين يقبله المتجر، وحين يصل الكابتن'}
+          {blocked ? 'الإشعارات مغلقة من إعدادات هاتفك' : body}
         </T>
       </View>
       <Press label={blocked ? 'افتح الإعدادات' : 'فعّل الإشعارات'} onPress={press} style={[styles.button, { backgroundColor: ui.c.accent }]}>

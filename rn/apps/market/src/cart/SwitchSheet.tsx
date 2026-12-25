@@ -3,11 +3,11 @@ import { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Sheet, useUi } from '@taxo/ui';
 
-import { artOf } from '../kit/icons';
-import { useLook } from '../kit/look';
-import { Cta } from '../kit/parts';
-import { T } from '../kit/text';
-import { Plate, Ribbon } from '../kit/X';
+import { artOf } from '@taxo/delivery/kit/icons';
+import { useLook } from '@taxo/delivery/kit/look';
+import { Cta } from '@taxo/delivery/kit/parts';
+import { T } from '@taxo/delivery/kit/text';
+import { Plate, Ribbon } from '@taxo/delivery/kit/X';
 import { useCart } from '../state/cart';
 
 const BOX = { w: 230, h: 150 };
