@@ -222,6 +222,7 @@ export function Services({ onBack, onOpen }: { onBack: () => void; onOpen: (path
                   recordUse(tile.id);
                   onOpen(tile.destination, tile.title);
                 }}
+                outerStyle={styles.tileOuter}
                 style={[styles.tile, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]}
               >
                 <View style={styles.tileTop}>
@@ -285,7 +286,9 @@ const styles = StyleSheet.create({
   content: { padding: space.page, gap: space.xl, paddingBottom: space.section },
   strong: { fontFamily: fonts.bold },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: space.lg },
-  tile: { width: '48%', minHeight: 112, borderRadius: radius.card, borderWidth: 1, padding: space.lg, justifyContent: 'space-between', gap: space.lg },
+  // العرضُ على الغلاف الخارجيّ (`Press` يضع `style` على ما بداخله) — وإلا انكمشت البلاطةُ إلى محتواها (رُئي على S21 في 2129)
+  tileOuter: { width: '48%' },
+  tile: { minHeight: 112, borderRadius: radius.card, borderWidth: 1, padding: space.lg, justifyContent: 'space-between', gap: space.lg },
   tileTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   tileIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: -2, end: -2, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },

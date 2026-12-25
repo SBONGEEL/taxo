@@ -22,6 +22,8 @@ export const PAGE_OF_PATH: Record<string, CaptainPage> = {
   '/account/garage': 'garage',
   '/account/garage/store': 'store',
   '/account/settings/women': 'women',
+  // «عروض» من «كل الخدمات» (`/services/offers` ⇐ `/subscription/plans`): الباقاتُ داخل صفحة «الاشتراك» هنا
+  '/subscription/plans': 'subscription',
   '/services': 'services',
   '/guarantees': 'guarantees',
   '/commutes': 'commutes',
