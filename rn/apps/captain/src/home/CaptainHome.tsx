@@ -100,7 +100,10 @@ export function CaptainHome({
   onOpen,
   onFinished,
   strip,
+  unreadMessages = 0,
 }: {
+  /** رسائلُ الراكب التي لم تُقرأ في الرحلة الجارية — عدّادٌ على زرّ «رسالة» */
+  unreadMessages?: number;
   active: boolean;
   onOpen: (target: HomeTarget) => void;
   onFinished: (ride: Ride) => void;
@@ -587,6 +590,7 @@ export function CaptainHome({
             onNavigate={() => navigate(job)}
             onCall={() => onOpen({ kind: 'call' })}
             onMessage={() => onOpen({ kind: 'message' })}
+            unreadMessages={unreadMessages}
             onAdvance={home.advance}
             onCancel={home.cancel}
             onPause={home.pause}

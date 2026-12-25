@@ -54,9 +54,11 @@ interface Props {
   onMe: () => void;
   onCall: () => void;
   onMessage: () => void;
+  /** رسائلُ الكابتن التي لم تُقرأ — تُعرض عدّاداً على زرّ «رسالة» */
+  unreadMessages?: number;
 }
 
-export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, onBack, onEdit, onRetry, onClosed, onBell, onMe, onCall, onMessage }: Props) {
+export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, onBack, onEdit, onRetry, onClosed, onBell, onMe, onCall, onMessage, unreadMessages = 0 }: Props) {
   const ui = useUi();
   const app = useAppState();
   const clearance = useBarClearance();
@@ -226,6 +228,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
             onPay={() => onPay(ride.id)}
             onCall={onCall}
             onMessage={onMessage}
+            unreadMessages={unreadMessages}
             // للرحلة العاديّة وحدَها (`Tracking` لا يعرض الخيارَين لطردٍ ولا لساعات)
             onAcceptAnyDriver={() => resend(ride, false)}
             onWidenSearch={canWiden ? () => resend(ride, true) : undefined}

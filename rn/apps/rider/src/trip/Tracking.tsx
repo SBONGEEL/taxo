@@ -39,6 +39,8 @@ interface Props {
   onPay: () => void;
   onCall: () => void;
   onMessage: () => void;
+  /** رسائلُ الكابتن التي لم تُقرأ بعد — عدّادٌ على زرّ «رسالة» وحدَه، ولا شيءَ يُفتح من تلقاء نفسه */
+  unreadMessages?: number;
   /** **«اطلبي رحلة عادية»** بعد طلب كابتنةٍ لم يجد كابتنة — طلبٌ جديدٌ بـ«أي كابتن» */
   onAcceptAnyDriver: () => Promise<void>;
   /** **«انتظري، نوسّع البحث»** — وبلا هذا الفعل لا يُعرض الخيار */
@@ -47,7 +49,7 @@ interface Props {
   retryError: string | null;
 }
 
-export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCall, onMessage, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
+export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCall, onMessage, unreadMessages = 0, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
   const ui = useUi();
   const women = useWomenService();
   const t = useTrackingSheet({ ride, onChanged });
@@ -190,6 +192,13 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
           <Txt numberOfLines={1} style={styles.buttonText}>
             {ui.pick('رسالة', 'Message')}
           </Txt>
+          {unreadMessages > 0 ? (
+            <View style={styles.unread} testID="trip-message-unread">
+              <Txt color="#14161A" maxFontSizeMultiplier={1.1} style={styles.unreadText}>
+                {unreadMessages > 9 ? '+9' : String(unreadMessages)}
+              </Txt>
+            </View>
+          ) : null}
         </Press>
         <Press
           testID="trip-share"
@@ -416,6 +425,8 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', gap: 8, marginTop: 10 },
   button: { height: 52, borderRadius: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 6 },
   buttonText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
+  unread: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: '#F05A28', alignItems: 'center', justifyContent: 'center' },
+  unreadText: { fontFamily: fonts.num, fontSize: 11.5, lineHeight: 16 },
   // `.lnk{height:36;font:12.5/600;color:var(--mu)}`
   link: { height: 36, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   linkText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18 },

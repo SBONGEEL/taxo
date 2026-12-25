@@ -69,6 +69,8 @@ interface Props {
   onNavigate: () => void;
   onCall: () => void;
   onMessage: () => void;
+  /** رسائلُ الراكب التي لم تُقرأ — عدّادٌ على زرّ «رسالة» وحدَه؛ **لا شيءَ يُفتح على شاشة الكابتن من تلقاء نفسه** */
+  unreadMessages?: number;
   onAdvance: (code?: string) => void;
   onCancel: (reason: CancelReason) => void;
   onPause: () => void;
@@ -76,7 +78,7 @@ interface Props {
   onResumeStop: (stopId: string) => void;
 }
 
-export function TripCard({ ride, approach, car, busy, error, errorCode, genderPreference, onNavigate, onCall, onMessage, onAdvance, onCancel, onPause, onArriveStop, onResumeStop }: Props) {
+export function TripCard({ ride, approach, car, busy, error, errorCode, genderPreference, onNavigate, onCall, onMessage, unreadMessages = 0, onAdvance, onCancel, onPause, onArriveStop, onResumeStop }: Props) {
   const ui = useUi();
   const phases = ride.parcel_fetch ? FETCH_PHASES : PHASES;
   const phase = phases[ride.status as Phase] ?? phases.accepted;
@@ -187,6 +189,13 @@ export function TripCard({ ride, approach, car, busy, error, errorCode, genderPr
           <Txt color="#FFFFFF" numberOfLines={1} style={styles.threeText}>
             {ui.pick('رسالة', 'Message')}
           </Txt>
+          {unreadMessages > 0 ? (
+            <View style={styles.unread} testID="accepted-message-unread">
+              <Txt color={INK} maxFontSizeMultiplier={1.1} style={styles.unreadText}>
+                {unreadMessages > 9 ? '+9' : String(unreadMessages)}
+              </Txt>
+            </View>
+          ) : null}
         </Press>
       </View>
 
@@ -411,6 +420,8 @@ const styles = StyleSheet.create({
   three: { flexDirection: 'row', gap: space.md, marginTop: 12 },
   threeButton: { height: 54, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.12)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   threeText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
+  unread: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  unreadText: { fontFamily: fonts.num, fontSize: 11.5, lineHeight: 16 },
   note: { marginTop: 10, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.08)', paddingVertical: 9, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   noteText: { flex: 1, fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18 },
   ghost: { marginTop: 10, height: 46, borderRadius: 17, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },

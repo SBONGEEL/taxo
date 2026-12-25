@@ -449,6 +449,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             onMe={() => setTab('account')}
             onCall={() => setUnbuilt(ui.pick('الاتصال بالكابتن', 'Appeler le chauffeur'))}
             onMessage={() => setChatOpen(true)}
+            unreadMessages={chat.unread}
           />
         </View>
       ) : null}

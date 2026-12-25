@@ -387,6 +387,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           active={tab === 'home' && settling === null && !waitingOpen && !notifsOpen}
           onOpen={open}
           onFinished={setSettling}
+          unreadMessages={chat.unread}
           strip={<UnconfirmedNote data={waiting} onOpen={() => setWaitingOpen(true)} />}
         />
       </View>
