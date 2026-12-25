@@ -90,7 +90,8 @@ function ProductSheet({ skin, open, busy, country, onBuy, onClose }: { skin: Veh
         <View style={styles.stack}>
           <View style={[styles.rarity, { backgroundColor: tone.bg, borderColor: tone.line }]} testID="store-sheet-rarity">
             <Txt v="caption" color={tone.text} style={styles.strong}>
-              {RARITY_LABEL[skin.rarity]}
+              {/* صنفُ البطاقة نفسُه: جُرّب 2122 فقالت البطاقةُ «ممتازة» والورقةُ «نادرة» للسيارة نفسِها (وهكذا الأصل) */}
+              {KIND_LABEL[kindOf(skin)]}
             </Txt>
           </View>
           <SkinArt skin={skin} height={150} testID="store-sheet-art" />

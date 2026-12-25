@@ -327,7 +327,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       {tab === 'earnings' ? (
         <View style={styles.fill}>
           <Wallet
-            active={settling === null && walletPage === null}
+            // وصفحةُ الدفع فوقها تُسكنها — فمن عاد من «نتيجة الدفع» يجد رصيدَه مقروءاً من جديد (جُرّب 2122: بقي الرصيدُ القديم)
+            active={settling === null && walletPage === null && pay === null}
             onEarnings={() => setWalletPage('earnings')}
             onLedger={() => setWalletPage('ledger')}
             onWithdrawals={() => setWalletPage('withdrawals')}

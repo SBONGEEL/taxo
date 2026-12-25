@@ -17,7 +17,7 @@ import { useGarage } from '@/lib/garage';
 import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { useSession } from '@/lib/session';
-import { RARITY_LABEL, SKIN_MARKER_PX, markerPx, skinAssetUrl, visibilityNote } from '@/lib/skins';
+import { RARITY_LABEL, SKIN_MARKER_PX, TIER_LABEL, markerPx, skinAssetUrl, visibilityNote } from '@/lib/skins';
 import { DISPLAY_LOCALE, digits } from '@/lib/utils';
 
 /** مركزُ المعاينة — قيمُ `lib/country-center.ts` الحاليّ؛ وعمّانُ احتياطٌ لدولةٍ لا مركزَ لها */
@@ -27,6 +27,12 @@ export const PREVIEW_CENTER: Record<string, [number, number]> = {
   DZ: [3.0588, 36.7538],
 };
 export const PREVIEW_HEADING = 42;
+
+/** **صنفُ العرض** كما في المتجر: فئةُ مجموعة ٢٠٢٦ إن كانت، وإلا الندرة — جُرّب 2122 فقال المتجرُ «ممتازة» والكراجُ «نادرة» للسيارة نفسِها */
+function kindLabel(skin: { rarity: keyof typeof RARITY_LABEL; collection_tier?: string | null }): string {
+  const tier = skin.collection_tier;
+  return tier === 'rare' || tier === 'excellent' || tier === 'golden' ? TIER_LABEL[tier] : RARITY_LABEL[skin.rarity];
+}
 
 /** ألوانُ شارة الندرة — قيمُ `index.css` الحاليّ في الوضعَين (`--rar-*`) */
 export function rarityColors(rarity: Rarity, dark: boolean, ui: ReturnType<typeof useUi>): { text: string; bg: string; line: string } {
@@ -110,7 +116,7 @@ function SkinSheet({ skin, busy, country, onActivate, onClose }: { skin: Vehicle
         <View style={styles.stack}>
           <View style={[styles.chip, { backgroundColor: tone.bg, borderColor: tone.line }]} testID="garage-sheet-rarity">
             <Txt v="caption" color={tone.text} style={styles.strong}>
-              {RARITY_LABEL[skin.rarity]}
+              {kindLabel(skin)}
             </Txt>
           </View>
           <SkinArt skin={skin} height={150} testID="garage-sheet-art" />
@@ -286,7 +292,7 @@ export function Garage({ onBack, onStore, onSubscribe }: { onBack: () => void; o
                           {skin.name}
                         </Txt>
                         <Txt v="caption" color={ui.c.muted} numberOfLines={1}>
-                          {skin.retired ? `${RARITY_LABEL[skin.rarity]} · ${tr('إصدارٌ سابق')}` : RARITY_LABEL[skin.rarity]}
+                          {skin.retired ? `${kindLabel(skin)} · ${tr('إصدارٌ سابق')}` : kindLabel(skin)}
                         </Txt>
                       </View>
                       {/* **المفعَّلةُ معلَّمةٌ بعلامتين لا بواحدة**: الإطارُ **والكلمة** */}
