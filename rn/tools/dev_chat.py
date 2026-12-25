@@ -26,14 +26,16 @@ def main() -> None:
     parser.add_argument("--api", default="http://127.0.0.1:8000/api/v1")
     parser.add_argument("--side", choices=("driver", "rider"), default="driver")
     parser.add_argument("--text", default="")
+    # حسابٌ تجريبيٌّ آخرُ للطرف نفسِه (الكابتنُ التجريبيُّ في التطبيق قد يكون غيرَ الافتراضيّ)
+    parser.add_argument("--phone", default="")
     args, _ = parser.parse_known_args()
     if not args.api.startswith(LOCAL):
         sys.exit("هذا السكربتُ لخادم التجربة المحلّيّ وحدَه")
     if "TAXO_DEV_PASSWORD" not in os.environ:
         sys.exit("TAXO_DEV_PASSWORD غيرُ موجودٍ في البيئة")
-    phone = PHONES[args.side]
+    phone = args.phone or PHONES[args.side]
     # رمزُ الدخول يُعاد استعمالُه بين التشغيلات (ملفٌّ مؤقّتٌ داخل حاوية التجربة) — وإلا بلغ حدَّ محاولات الدخول (429)
-    token_file = f"/tmp/taxo_dev_chat_token_{args.side}"
+    token_file = f"/tmp/taxo_dev_chat_token_{args.side}_{phone[-2:]}"
     with httpx.Client(base_url=args.api, timeout=30) as http:
         headers = None
         if os.path.isfile(token_file):

@@ -174,7 +174,17 @@ export function Rides({ active, onOpenRide, onHome, onUnbuilt }: Props) {
           style={styles.grow}
           contentContainerStyle={[styles.content, { paddingBottom: clearance + space.xl }]}
           showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ui.c.accent} colors={[ui.c.accent]} />}
+          // **مع العلامة يُخفى دولابُ النظام**: قِيس على S21 (2163) أنه يقع فوق وجه نشمي في سطر «جارٍ التحديث…» —
+          // فالسطرُ نفسُه هو الإشارة؛ ومن لا علامةَ له (ليبيا والجزائر) يبقى له الدولابُ كما كان.
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              tintColor={nashmi.mark ? 'transparent' : ui.c.accent}
+              colors={[nashmi.mark ? 'transparent' : ui.c.accent]}
+              progressBackgroundColor={nashmi.mark ? 'transparent' : undefined}
+            />
+          }
         >
           {refreshing && nashmi.mark ? <NashmiRefreshing testID="rides-refreshing" /> : null}
           {error ? (

@@ -32,6 +32,8 @@ def main() -> None:
     parser.add_argument("--state", action="store_true")
     parser.add_argument("--pay", action="store_true")
     parser.add_argument("--waiting", action="store_true")
+    # **«كآخر رحلة»**: نقطتا أحدث رحلةٍ للراكب نفسِه (من «رحلاتي») — فلا إحداثيّاتٌ تُمرَّر ولا تُطبع
+    parser.add_argument("--again", action="store_true")
     args, _ = parser.parse_known_args()
     if not args.api.startswith(LOCAL):
         sys.exit("هذا السكربتُ لخادم التجربة المحلّيّ وحدَه")
@@ -104,13 +106,22 @@ def main() -> None:
         if ride:
             print("للراكب رحلةٌ قائمة:", ride["status"], "— تُلغى أوّلاً بـ--cancel")
             return
+        pickup = {"lat": args.lat + 0.0012, "lng": args.lng + 0.0010}
+        dropoff = {"lat": args.lat + 0.018, "lng": args.lng + 0.016}
+        if args.again:
+            mine = http.get("/rides/me", headers=headers, params={"limit": 1, "offset": 0, "side": "rider"})
+            rows = mine.json() if mine.status_code == 200 else []
+            last = rows[0].get("ride") if rows else None
+            if not last or "pickup" not in last or "dropoff" not in last:
+                sys.exit("لا رحلةَ سابقةً تُعاد نقطتاها")
+            pickup, dropoff = last["pickup"], last["dropoff"]
         # الوجهةُ على بُعد ≈2.5 كم شمالاً شرقاً من نقطة الانطلاق — رحلةٌ قصيرةٌ بسعرٍ حقيقيٍّ من قواعد السوق
         made = http.post(
             "/rides",
             headers=headers,
             json={
-                "pickup": {"lat": args.lat + 0.0012, "lng": args.lng + 0.0010},
-                "dropoff": {"lat": args.lat + 0.018, "lng": args.lng + 0.016},
+                "pickup": {"lat": pickup["lat"], "lng": pickup["lng"]},
+                "dropoff": {"lat": dropoff["lat"], "lng": dropoff["lng"]},
                 "vehicle_category": args.category,
                 "pickup_address": "تجربة — نقطة الانطلاق",
                 "dropoff_address": "تجربة — الوجهة",
