@@ -80,6 +80,8 @@ export interface StorePage extends StoreCard {
   address_text: string;
   opening_hours: Record<string, string[][]>;
   payment_methods: PaymentMethod[];
+  /** طلب أن يُنبَّه حين يفتح */
+  open_alert_on: boolean;
   menu: MenuCategory[];
 }
 
@@ -157,6 +159,9 @@ export interface Order {
   eta_from: string | null;
   eta_to: string | null;
   is_late: boolean;
+  /** الزرُّ يظهر حين يعمل: 24 ساعةً من الوصول */
+  can_report: boolean;
+  report: OrderReport | null;
   store_stars: number | null;
   captain_stars: number | null;
   delivered_by: string | null;
@@ -170,6 +175,44 @@ export interface Order {
   /** ضغط الكابتنُ «وصلت» */
   at_door: boolean;
   timeline: { status: string; at: string }[];
+}
+
+export type ReportReason = 'missing' | 'wrong_item' | 'damaged' | 'other';
+
+export interface OrderReport {
+  reason: string;
+  reason_text: string;
+  note: string | null;
+  opened_at: string;
+  decided_at: string | null;
+  decision: 'full' | 'partial' | 'rejected' | null;
+  decision_note: string | null;
+  refund_amount: Money;
+}
+
+export interface UserNotice {
+  id: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown> | null;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface TopupRequest {
+  id: string;
+  amount: Money;
+  status: 'pending' | 'confirmed' | 'rejected';
+  reference: string | null;
+  note: string | null;
+  created_at: string;
+}
+
+export interface TopupWays {
+  currency: Currency;
+  /** حسابُ TAXO على كليك — وفارغٌ: لا شحنَ الآن */
+  cliq_alias: string | null;
+  recent: TopupRequest[];
 }
 
 export interface Track {

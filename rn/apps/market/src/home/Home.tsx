@@ -13,12 +13,13 @@ import { useAdd } from '../cart/useAdd';
 import { useFeedback } from '../kit/feedback';
 import { SIZE, TYPE, useLook } from '../kit/look';
 import { Notice } from '../kit/Notice';
-import { BlackBar, Brand, Go, HeaderClip, HeaderGround, ThemeButton } from '../kit/parts';
+import { BlackBar, Brand, Go, HeaderClip, HeaderGround, Round, ThemeButton } from '../kit/parts';
 import { StillGround } from '../kit/StillGround';
 import { useReached } from '../kit/Reach';
 import { N, T } from '../kit/text';
 import { useNav } from '../nav';
 import { useCart } from '../state/cart';
+import { useLive } from '../state/live';
 import { useSession } from '../state/session';
 import { Hero } from './Hero';
 import { StoreRow, StoreRowSkeleton } from './StoreRow';
@@ -39,6 +40,7 @@ export function Home({ active }: { active: boolean }) {
   const cart = useCart();
   const { say } = useFeedback();
   const { place, user } = useSession();
+  const { unread } = useLive();
   const add = useAdd();
 
   const [section, setSection] = useState<Section | null>(null);
@@ -281,6 +283,7 @@ export function Home({ active }: { active: boolean }) {
           <Brand />
           <View style={styles.grow} pointerEvents="none" />
           <ThemeButton />
+          <Round icon="bell" label={unread > 0 ? `الإشعارات، ${unread} جديدة` : 'الإشعارات'} dot={unread > 0} onPress={() => nav.open({ name: 'notes' })} />
           <Press
             label="حسابي"
             onPress={() => nav.setTab('account')}

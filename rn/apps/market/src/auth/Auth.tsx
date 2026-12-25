@@ -9,25 +9,14 @@ import { PageGround, Press, useUi } from '@taxo/ui';
 import { ApiError, sayError } from '../api/client';
 import { askCode, phoneCheck, signIn, signUp } from '../api/endpoints';
 import { useFeedback } from '../kit/feedback';
-import { freshKey, ltr, mmss } from '../kit/format';
+import { ltr, mmss } from '../kit/format';
 import { Mark, type MarkName, WELCOME } from '../kit/icons';
 import { SIZE, useLook } from '../kit/look';
 import { BlackBar, Brand, Cta, CtaDock, DOCK, PageHeader } from '../kit/parts';
 import { N, T } from '../kit/text';
 import { BigX, Ribbon } from '../kit/X';
+import { deviceId } from '../state/device';
 import { useSession } from '../state/session';
-
-const DEVICE = 'market.device';
-
-/** معرّفٌ عشوائيٌّ لهذا التثبيت — لا معرّفَ الهاتف */
-function device(): string {
-  let held = localStorage.getItem(DEVICE);
-  if (!held) {
-    held = freshKey();
-    localStorage.setItem(DEVICE, held);
-  }
-  return held;
-}
 
 /** `079 123 4567` و`+962 79…` و`79…` رقمٌ واحد */
 function local(typed: string): string {
@@ -53,7 +42,7 @@ export function Auth() {
     return () => held.remove();
   }, [step]);
   const ask = useCallback(async () => {
-    const found = await phoneCheck(phone, device());
+    const found = await phoneCheck(phone, deviceId());
     // رقمٌ له حسابُ راكبٍ أو كابتنٍ وحدَه حسابُ زبونٍ جديد: الأنواعُ مستقلّة
     const fresh = found.status !== 'registered';
     const sent = await askCode(phone, fresh);

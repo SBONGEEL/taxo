@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { ApiError } from '../api/client';
 import { order as fetchOrder, orders as fetchOrders } from '../api/endpoints';
 import type { Order, OrderStatus } from '../api/types';
+import { onOrderChanged } from './signals';
 import { useSession } from './session';
 
 const FINAL: ReadonlySet<OrderStatus> = new Set(['delivered', 'cancelled', 'rejected', 'expired']);
@@ -40,12 +41,16 @@ export function usePolling(run: () => Promise<unknown>, every: number | null): v
   }, [every]);
 }
 
+const changes = new Set<(order: Order) => void>();
+
 interface Orders {
   active: Order[] | null;
   error: unknown;
   refresh: () => Promise<void>;
   /** طلبٌ عُرف حالُه الجديد في شاشته — فيتبعه العدّاد */
   learn: (order: Order) => void;
+  /** طلبٌ غيّرته صفحةٌ أخرى (بلاغ) — فتتجدّد شاشتُه التي تحتها */
+  changed: (order: Order) => void;
 }
 
 const Context = createContext<Orders | null>(null);
@@ -72,7 +77,8 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     if (phase !== 'in') setActive(null);
   }, [phase]);
   usePolling(refresh, phase === 'in' ? 20_000 : null);
-  const value = useMemo(() => ({ active, error, refresh, learn }), [active, error, learn, refresh]);
+  const changed = useCallback((order: Order) => changes.forEach((tell) => tell(order)), []);
+  const value = useMemo(() => ({ active, error, refresh, learn, changed }), [active, changed, error, learn, refresh]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
@@ -102,6 +108,20 @@ export function useOrder(id: string): { order: Order | null; error: unknown; set
       setError(failed);
     }
   }, [id, set]);
+  useEffect(() => {
+    const tell = (fresh: Order) => {
+      if (fresh.id === id) set(fresh);
+    };
+    changes.add(tell);
+    // القناةُ الحيّة تقول «تغيّر» — ويُقرأ الحالُ من بابه، ولو كان الطلبُ قد انتهى (قرارُ البلاغ يصل بعد النهاية)
+    const stop = onOrderChanged((changedId) => {
+      if (changedId === id) void reload();
+    });
+    return () => {
+      changes.delete(tell);
+      stop();
+    };
+  }, [id, reload, set]);
   const lost = error instanceof ApiError && error.status === 404;
   usePolling(reload, (order !== null && isFinal(order)) || lost ? null : order?.status === 'placed' ? 4_000 : 7_000);
   // ما انتهى وفُتح من القائمة يُقرأ مرّةً واحدة

@@ -1,10 +1,10 @@
-// **المحفظة** — الرصيدُ وحركاتُه من الدفتر. **لا زرَّ شحن**: لا يظهر حتى يصير للشحن بابٌ يعمل (المالك ٢٥/١٢).
+// **المحفظة** — الرصيدُ وحركاتُه من الدفتر. **وزرُّ «اشحن» لا يظهر إلا والشحنُ يعمل** — يقوله الخادم (المالك ٢٥/١٢).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import { type LineName, LineIcon, Skeleton, useBarClearance, useUi } from '@taxo/ui';
+import { type LineName, LineIcon, Press, Skeleton, useBarClearance, useUi } from '@taxo/ui';
 
 import { sayError } from '../api/client';
-import { walletEntries, wallet as fetchWallet } from '../api/endpoints';
+import { topupWays, walletEntries, wallet as fetchWallet } from '../api/endpoints';
 import type { Wallet as Balance, WalletEntry } from '../api/types';
 import { amount, clock, day, ltr, sign } from '../kit/format';
 import { SIZE, useLook } from '../kit/look';
@@ -33,6 +33,7 @@ export function Wallet({ active }: { active: boolean }) {
   const [error, setError] = useState<unknown>(null);
   const [more, setMore] = useState(true);
   const [pulling, setPulling] = useState(false);
+  const [topup, setTopup] = useState(false);
   const paging = useRef(false);
   const load = useCallback(async () => {
     try {
@@ -45,6 +46,11 @@ export function Wallet({ active }: { active: boolean }) {
     } catch (failed) {
       setError(failed);
     }
+    // الزرُّ وحدَه ينتظره — والرصيدُ لا
+    await topupWays().then(
+      (ways) => setTopup(ways.cliq_alias !== null),
+      () => undefined,
+    );
   }, []);
   const front = active && nav.top === null;
   useEffect(() => {
@@ -96,6 +102,14 @@ export function Wallet({ active }: { active: boolean }) {
             {held?.frozen ? 'رصيدك محفوظ، ولا يُدفع منه الآن' : 'وإليها يعود ما يُسترد لك'}
           </T>
         </View>
+        {topup ? (
+          <Press label="اشحن محفظتك" onPress={() => nav.open({ name: 'topup' })} style={[styles.topup, { backgroundColor: ui.c.accent }]}>
+            <LineIcon name="plus" size={18} color={ui.c.onAccent} />
+            <T as="chipOn" color={ui.c.onAccent}>
+              اشحن
+            </T>
+          </Press>
+        ) : null}
       </BlackBar>
       <FlatList
         data={rows ?? []}
@@ -150,7 +164,8 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   balance: { paddingHorizontal: 24, paddingTop: 4, paddingBottom: 6, alignItems: 'flex-start' },
   money: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  bar: { paddingHorizontal: 24 },
+  bar: { paddingStart: 24, paddingEnd: 7 },
+  topup: { height: 46, borderRadius: 23, paddingHorizontal: 17, flexDirection: 'row', alignItems: 'center', gap: 7 },
   list: { paddingHorizontal: SIZE.page, paddingTop: 10, gap: 10, flexGrow: 1 },
   bones: { gap: 10, paddingTop: 10 },
   row: { minHeight: 66, borderRadius: 26, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 9 },

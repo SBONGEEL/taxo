@@ -38,6 +38,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # **تسجيلُ التطبيق في خدمة الإشعارات** — سرٌّ يُفكّ خارج الشجرة. وبلا سرٍّ تُبنى الحزمةُ بلا إشعاراتٍ ولا زرٍّ لها، ويُقال ذلك
+      - name: ملفُّ خدمة الإشعارات
+        env:
+          GS_B64: ${{ secrets.MARKET_GOOGLE_SERVICES_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GS_B64:-}" ]; then echo "::notice::بلا إشعارات — السرُّ MARKET_GOOGLE_SERVICES_B64 غيرُ موجود"; exit 0; fi
+          out="$RUNNER_TEMP/google-services.json"
+          printf '%s' "$GS_B64" | base64 -d > "$out"
+          node -e 'const f=JSON.parse(require("fs").readFileSync(process.argv[1]));const ids=f.client.map(c=>c.client_info.android_client_info.package_name);if(!ids.includes("ly.tajora.market.rn")){console.error("✗ ليس فيه تطبيقُ الزبون");process.exit(1)}' "$out"
+          echo "MARKET_GOOGLE_SERVICES=$out" >> "$GITHUB_ENV"
+          echo "EXPO_PUBLIC_MARKET_PUSH=1" >> "$GITHUB_ENV"
+
       - name: جمعُ مجلّد البناء
         run: bash rn/apps/market/tools/assemble.sh "$RUNNER_TEMP/market"
 
@@ -86,7 +99,7 @@ jobs:
           # **لا إذنَ حسّاساً بسبب مكتبة**: ما ليس في هذه القائمة يُسقط باسمه
           "$bt/aapt2" dump permissions "$apk" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" | sort -u > "$RUNNER_TEMP/perms.txt"
           cat "$RUNNER_TEMP/perms.txt"
-          extra="$(grep -vxE 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|VIBRATE|WAKE_LOCK)|ly\.tajora\.market\.rn\..*' "$RUNNER_TEMP/perms.txt" || true)"
+          extra="$(grep -vxE 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|VIBRATE|WAKE_LOCK|POST_NOTIFICATIONS)|com\.google\.android\.c2dm\.permission\.RECEIVE|ly\.tajora\.market\.rn\..*' "$RUNNER_TEMP/perms.txt" || true)"
           [ -z "$extra" ] || { echo "✗ إذنٌ غيرُ مأذون: $extra"; exit 1; }
           echo "✓ الحجم: $(stat -c%s "$apk") بايت"
           cp "$apk" "$RUNNER_TEMP/taxo-market-rn-${{ steps.ver.outputs.code }}.apk"

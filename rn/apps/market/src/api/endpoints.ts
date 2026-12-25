@@ -1,3 +1,4 @@
+import { type Photo, asUpload } from '../kit/photo';
 import { call, query } from './client';
 import type {
   Address,
@@ -7,13 +8,17 @@ import type {
   Order,
   PlaceOrder,
   PricedCart,
+  ReportReason,
   Section,
   Sort,
   StorePage,
   Stores,
   Tokens,
+  TopupRequest,
+  TopupWays,
   Track,
   User,
+  UserNotice,
   Wallet,
   WalletEntry,
 } from './types';
@@ -77,8 +82,29 @@ export const confirmDelivery = (id: string) => call<Order>('POST', `/market/orde
 export const rate = (id: string, target: 'store' | 'captain', stars: number, tags: string[]) =>
   call<Order>('POST', `/market/orders/${id}/rating`, { body: { target, stars, tags } });
 
+/** البلاغُ الثاني على الطلب نفسِه يعيد الأوّل — فإعادةُ المحاولة بعد انقطاعٍ آمنة */
+export function reportOrder(id: string, reason: ReportReason, note: string, photos: Photo[]): Promise<Order> {
+  const body = new FormData();
+  body.append('reason', reason);
+  if (note) body.append('note', note);
+  for (const photo of photos) body.append('photos', asUpload(photo));
+  return call<Order>('POST', `/market/orders/${id}/report`, { body, patience: 60_000 });
+}
+export const openAlert = (id: string, branch: string, on: boolean) => call<{ on: boolean }>('PUT', `/market/stores/${id}/open-alert`, { body: { branch_id: branch, on } });
+
+// ------------------------------------------------------------------ الإشعارات
+
+export const notices = (offset: number) => call<UserNotice[]>('GET', `/me/notifications${query({ limit: 30, offset })}`);
+export const unread = () => call<{ unread: number }>('GET', '/me/notifications/unread-count');
+export const readNotices = (ids: string[]) => call<{ unread: number }>('POST', '/me/notifications/read', { body: { ids } });
+export const registerDevice = (device: string, token: string, version: string) =>
+  call<null>('PUT', '/me/devices', { body: { device_id: device, token, platform: 'android', app_version: version } });
+export const forgetDevice = (device: string) => call<null>('DELETE', `/me/devices/${encodeURIComponent(device)}`);
+
 // ------------------------------------------------------------------ المحفظة
 
+export const topupWays = () => call<TopupWays>('GET', '/market/wallet/topup');
+export const sendTopup = (amount: string, reference: string) => call<TopupRequest>('POST', '/market/wallet/topup', { body: { amount, reference } });
 export const wallet = () => call<Wallet>('GET', '/wallet/me?wallet=customer');
 export const walletEntries = (offset = 0) => call<WalletEntry[]>('GET', `/wallet/me/transactions${query({ wallet: 'customer', limit: 30, offset })}`);
 

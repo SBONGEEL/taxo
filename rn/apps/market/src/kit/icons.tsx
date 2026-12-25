@@ -42,6 +42,7 @@ const LINES = {
   again: 'M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5',
   shop: 'M4 10l1.5-5h13L20 10M5 10v10h14V10M4 10h16M10 20v-5h4v5',
   bag: 'M6 8h12l1 12H5L6 8zM9 10V7a3 3 0 0 1 6 0v3',
+  camera: 'M4 8h3l1.5-2.500h7L17 8h3v11H4zM12 16.500a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600z',
   wifi: 'M3 9a13 13 0 0 1 18 0M6.5 12.5a8 8 0 0 1 11 0M9.7 16a3.5 3.5 0 0 1 4.6 0M12 19.2h.01',
 } as const;
 export type MarkName = keyof typeof LINES;

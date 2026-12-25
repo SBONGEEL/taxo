@@ -3,7 +3,7 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useM
 import { Animated, BackHandler, Keyboard, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { PageGround } from '@taxo/ui';
 
-import type { Address, MenuItem, StoreCard } from './api/types';
+import type { Address, MenuItem, Order, StoreCard } from './api/types';
 import type { HeldStore } from './state/cart';
 import { EASE, useStill } from './kit/motion';
 
@@ -15,6 +15,9 @@ export type Page =
   | { name: 'cart' }
   | { name: 'pay' }
   | { name: 'order'; id: string; fresh?: boolean }
+  | { name: 'report'; order: Order }
+  | { name: 'notes' }
+  | { name: 'topup' }
   | { name: 'addresses'; choose?: boolean }
   | { name: 'address'; first?: boolean; done?: (place: Address) => void };
 

@@ -1,5 +1,5 @@
 // **غلافُ التطبيق بعد الدخول** — خمسةُ تبويباتٍ في الشريط العائم، وفوقها الصفحاتُ والسلّةُ وسؤالُ تبديلها.
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { type BarTab, FloatBar } from '@taxo/ui';
 
@@ -12,12 +12,17 @@ import { Home } from './home/Home';
 import { useTyping } from './kit/KeyboardRoom';
 import { ReachRoom } from './kit/Reach';
 import { type Page, type Tab, Navigator, useNav } from './nav';
+import { Notes } from './notes/Notes';
 import { Orders } from './orders/Orders';
 import { OrderView } from './orders/OrderView';
+import { Report } from './orders/Report';
 import { Addresses, NewAddress } from './places/Places';
+import { onOpened } from './push/push';
+import { LiveProvider, useNoticeRoute } from './state/live';
 import { useOrders } from './state/orders';
 import { ItemView } from './store/ItemView';
 import { StoreView } from './store/StoreView';
+import { Topup } from './wallet/Topup';
 import { Wallet } from './wallet/Wallet';
 
 function render(page: Page) {
@@ -32,6 +37,12 @@ function render(page: Page) {
       return <Pay />;
     case 'order':
       return <OrderView id={page.id} />;
+    case 'report':
+      return <Report order={page.order} />;
+    case 'notes':
+      return <Notes />;
+    case 'topup':
+      return <Topup />;
     case 'addresses':
       return <Addresses choose={page.choose} />;
     case 'address':
@@ -41,6 +52,7 @@ function render(page: Page) {
 
 export function Shell() {
   return (
+    <LiveProvider>
     <ReachRoom>
       <Navigator
         tabs={(tab) => <Tabs tab={tab} />}
@@ -49,11 +61,20 @@ export function Shell() {
           <>
             <CartBar />
             <SwitchSheet />
+            <Opened />
           </>
         }
       />
     </ReachRoom>
+    </LiveProvider>
   );
+}
+
+/** إشعارٌ ضُغط ⇒ طلبُه أو متجرُه */
+function Opened() {
+  const go = useNoticeRoute();
+  useEffect(() => onOpened(go), [go]);
+  return null;
 }
 
 const SCREEN: Record<Tab, (props: { active: boolean }) => React.ReactNode> = {

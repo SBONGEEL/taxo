@@ -93,7 +93,7 @@ async def _tally(session: AsyncSession, period: Span, where: Sequence[Any], *by:
 
 
 def _money(row: Any) -> dict[str, Any]:
-    return {"orders": row.orders if row else 0} | {name: as_money(getattr(row, name) if row else 0) for name in MONEY}
+    return {"orders": row.orders if row else 0} | {name: as_money(getattr(row, name) if row else Decimal(0)) for name in MONEY}
 
 
 async def totals(session: AsyncSession, period: Span, where: Sequence[Any]) -> dict[str, Any]:

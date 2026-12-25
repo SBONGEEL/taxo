@@ -67,7 +67,10 @@ export function heldRefresh(): string | null {
 }
 
 interface Options {
+  /** كائنٌ يُرسل JSON، أو نموذجُ رفعٍ فيه صور */
   body?: unknown;
+  /** الرفعُ أبطأ من نداءٍ عاديّ */
+  patience?: number;
   /** أبوابُ الدخول بلا جلسة */
   open?: boolean;
   signal?: AbortSignal;
@@ -95,8 +98,9 @@ export async function probe(): Promise<void> {
   }
 }
 
-async function send(method: string, path: string, { body, open, signal }: Options): Promise<Response> {
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+async function send(method: string, path: string, { body, open, signal, patience }: Options): Promise<Response> {
+  const timeout = AbortSignal.timeout(patience ?? TIMEOUT_MS);
+  const form = body instanceof FormData;
   try {
     const answer = await fetch(API + path, {
       method,
@@ -104,10 +108,11 @@ async function send(method: string, path: string, { body, open, signal }: Option
       headers: {
         Accept: 'application/json',
         'Accept-Language': 'ar',
-        ...(body === undefined ? null : { 'Content-Type': 'application/json' }),
+        // نموذجُ الرفع يكتب نوعَه وفاصلَه بنفسه
+        ...(body === undefined || form ? null : { 'Content-Type': 'application/json' }),
         ...(open || access === null ? null : { Authorization: `Bearer ${access}` }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
     });
     reach(true);
     return answer;
@@ -159,6 +164,12 @@ function renew(): Promise<boolean> {
     renewing = null;
   });
   return renewing;
+}
+
+/** عنوانُ القناة الحيّة برمزٍ صالح — و`null` حين لا جلسة */
+export async function socketUrl(device: string): Promise<string | null> {
+  if (access === null && refresh !== null) await renew();
+  return access === null ? null : `${API.replace(/^http/, 'ws')}/ws/market?token=${encodeURIComponent(access)}&device_id=${encodeURIComponent(device)}`;
 }
 
 export async function call<T>(method: string, path: string, options: Options = {}): Promise<T> {

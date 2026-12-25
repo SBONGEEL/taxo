@@ -21,8 +21,10 @@ import { Head, Line, Panel, Totals } from '../kit/rows';
 import { Cash, N, T } from '../kit/text';
 import { BigX, Plate } from '../kit/X';
 import { useNav } from '../nav';
+import { AskPush } from '../push/AskPush';
 import { useLeft, useOrder, usePolling } from '../state/orders';
 import { STATUS } from './Orders';
+import { ReportCard } from './Report';
 import { useReorder } from './reorder';
 
 const number = (order: Order) => `طلب ${ltr(`#${order.order_no}`)}`;
@@ -124,6 +126,7 @@ function Waiting({ order, set }: { order: Order; set: (order: Order) => void }) 
       </BlackBar>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Steps order={order} now={1} />
+        <AskPush />
         <Brief order={order} />
       </ScrollView>
       {order.can_cancel ? (
@@ -161,6 +164,7 @@ function Preparing({ order }: { order: Order }) {
       </BlackBar>
       <ScrollView contentContainerStyle={[styles.body, styles.free]} showsVerticalScrollIndicator={false}>
         <Steps order={order} now={2} />
+        <AskPush />
         {order.captain ? <Captain order={order} /> : null}
         <Brief order={order} />
         <CallStore order={order} />
@@ -478,6 +482,7 @@ function Done({ order, set }: { order: Order; set: (order: Order) => void }) {
       <ScrollView contentContainerStyle={[styles.body, styles.first]} showsVerticalScrollIndicator={false}>
         {order.store_stars === null ? <Rate title={order.merchant_name} note="الطعام والتغليف" tags={TAGS.store} value={store} onChange={setStore} /> : null}
         {order.captain_stars === null && order.delivered_by ? <Rate title={order.delivered_by} note="التوصيل" tags={TAGS.captain} value={captain} onChange={setCaptain} /> : null}
+        <ReportCard order={order} />
         <Brief order={order} />
       </ScrollView>
       <CtaDock>
@@ -536,6 +541,7 @@ function Past({ order }: { order: Order }) {
       <PageHeader title={number(order)} onBack={nav.back} />
       <Shop order={order} note={time ? `وصل ${day(time)} ${ltr(clock(time))}` : 'وصل'} />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        <ReportCard order={order} />
         <Panel>
           <View style={styles.pad}>
             <Lines order={order} />

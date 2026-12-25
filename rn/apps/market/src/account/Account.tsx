@@ -1,4 +1,4 @@
-// **حسابي** و**عروضي**. لا زرَّ هنا بلا بابٍ يعمل: تعديلُ الاسم والإشعاراتُ وحذفُ الحساب تظهر حين تُبنى أبوابُها.
+// **حسابي** و**عروضي**. لا زرَّ هنا بلا بابٍ يعمل: تعديلُ الاسم وحذفُ الحساب يظهران حين يُبنى باباهما.
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Press, useBarClearance, useUi } from '@taxo/ui';
 
@@ -14,6 +14,7 @@ import { T } from '../kit/text';
 import { useNav } from '../nav';
 import { useThemeSwitch } from '../state/appearance';
 import { useCart } from '../state/cart';
+import { useLive } from '../state/live';
 import { useSession } from '../state/session';
 
 export function Account() {
@@ -24,6 +25,7 @@ export function Account() {
   const { user, place, leave } = useSession();
   const { dark, flip } = useThemeSwitch();
   const { count } = useCart();
+  const { unread } = useLive();
   const ask = useAsk();
   const out = async () => {
     const body = count > 0 ? 'سلتك تُفرغ مع الخروج. وطلبك الجاري يكمل طريقه.' : 'وطلبك الجاري يكمل طريقه.';
@@ -53,6 +55,7 @@ export function Account() {
           <Line icon={{ line: 'place' }} title="عناويني" note={place?.label} onPress={() => nav.open({ name: 'addresses' })} />
           <Line icon={{ line: 'wallet' }} title="المحفظة" onPress={() => nav.setTab('wallet')} />
           <Line icon={{ mark: 'bag' }} title="طلباتي" onPress={() => nav.setTab('orders')} />
+          <Line icon={{ line: 'bell' }} title="الإشعارات" note={unread > 0 ? `${unread} جديدة` : undefined} onPress={() => nav.open({ name: 'notes' })} />
         </Panel>
         <Panel>
           <Line icon={{ line: dark ? 'sun' : 'moon' }} title="المظهر" note={dark ? 'داكن' : 'فاتح'} onPress={flip} />

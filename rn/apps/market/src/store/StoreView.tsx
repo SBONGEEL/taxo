@@ -2,14 +2,15 @@
 import { type RefObject, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, type ListRenderItem, PixelRatio, Pressable, ScrollView, StyleSheet, View, type ViewInstance, type ScrollViewInstance, type FlatListInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Press, Skeleton, useUi } from '@taxo/ui';
+import { LineIcon, Press, Skeleton, useUi } from '@taxo/ui';
 
 import { ApiError, NetworkError, sayError } from '../api/client';
-import { store as fetchStore } from '../api/endpoints';
+import { openAlert, store as fetchStore } from '../api/endpoints';
 import type { Currency, MenuItem, StoreCard, StorePage } from '../api/types';
 import { useAdd } from '../cart/useAdd';
 import { StoreRow, StoreRowSkeleton } from '../home/StoreRow';
 import { useStores } from '../home/data';
+import { useFeedback } from '../kit/feedback';
 import { range } from '../kit/format';
 import { artOf } from '../kit/icons';
 import { SIZE, useLook } from '../kit/look';
@@ -19,6 +20,7 @@ import { StillGround } from '../kit/StillGround';
 import { Cash, T } from '../kit/text';
 import { HeroX, ItemX } from '../kit/X';
 import { useNav } from '../nav';
+import { useAskPush } from '../push/AskPush';
 import { type HeldStore, needsChoice, useCart } from '../state/cart';
 import { useSession } from '../state/session';
 
@@ -54,7 +56,7 @@ export function StoreView({ seed }: { seed: Seed }) {
     };
   }, [lat, lng, seed.branch_id, seed.id, tick]);
   const card = page ?? seed;
-  if (card.is_open_now === false) return <Closed store={card} />;
+  if (card.is_open_now === false) return <Closed store={card} page={page} />;
   return <Open card={card} page={page} error={error} retry={() => setTick((n) => n + 1)} />;
 }
 
@@ -352,7 +354,7 @@ const ItemCard = memo(function ItemCard({ item, currency, category, qty, onOpen,
 });
 
 /** متجرٌ مغلقٌ الآن: متى يفتح، وما المفتوحُ قربه */
-function Closed({ store }: { store: Seed }) {
+function Closed({ store, page }: { store: Seed; page: StorePage | null }) {
   const ui = useUi();
   const nav = useNav();
   const insets = useSafeAreaInsets();
@@ -383,6 +385,7 @@ function Closed({ store }: { store: Seed }) {
           <HeroX uri={store.cover_url ?? store.logo_url ?? null} art={artOf(store.category ?? 'other')} gray />
         </View>
       </PageHeader>
+      {page ? <TellMe page={page} /> : null}
       <ScrollView contentContainerStyle={{ paddingTop: 14, paddingBottom: Math.max(insets.bottom, 12) + 24 }} showsVerticalScrollIndicator={false}>
         {near.loading || others.length > 0 ? (
           <T as="section" accessibilityRole="header" style={styles.near}>
@@ -399,7 +402,42 @@ function Closed({ store }: { store: Seed }) {
   );
 }
 
+/** «نبّهني حين يفتح» — إشعارٌ واحد، ويُلغى من الزرّ نفسِه */
+function TellMe({ page }: { page: StorePage }) {
+  const ui = useUi();
+  const look = useLook();
+  const { say } = useFeedback();
+  const askPush = useAskPush();
+  const [on, setOn] = useState(page.open_alert_on);
+  const flip = async () => {
+    try {
+      const now = (await openAlert(page.id, page.branch_id, !on)).on;
+      setOn(now);
+      // الإذنُ يُطلب هنا: طلب بنفسه أن يُنبَّه
+      if (now) await askPush();
+      say(now ? `ننبّهك حين يفتح ${page.name}` : 'أُلغي التنبيه');
+    } catch (error) {
+      say(sayError(error));
+    }
+  };
+  return (
+    <BlackBar style={styles.tell}>
+      <T as="store" color={look.onBar} numberOfLines={1} style={styles.grow}>
+        {on ? 'ننبّهك حين يفتح' : 'نبّهني حين يفتح'}
+      </T>
+      <Press label={on ? 'ألغِ التنبيه' : 'نبّهني حين يفتح'} onPress={flip} style={[styles.bell, { backgroundColor: on ? look.barSoft : ui.c.accent }]}>
+        <LineIcon name={on ? 'check' : 'bell'} size={18} color={on ? look.onBar : ui.c.onAccent} />
+        <T as="chipOn" color={on ? look.onBar : ui.c.onAccent}>
+          {on ? 'إلغاء' : 'نبّهني'}
+        </T>
+      </Press>
+    </BlackBar>
+  );
+}
+
 const styles = StyleSheet.create({
+  tell: { paddingStart: 24, paddingEnd: 7 },
+  bell: { height: 46, borderRadius: 23, paddingHorizontal: 17, flexDirection: 'row', alignItems: 'center', gap: 7 },
   grow: { flex: 1 },
   overlay: { position: 'absolute', start: 0, end: 0, top: 0 },
   top: { height: SIZE.top, paddingTop: 8, paddingHorizontal: SIZE.page, flexDirection: 'row', alignItems: 'center', gap: 8 },

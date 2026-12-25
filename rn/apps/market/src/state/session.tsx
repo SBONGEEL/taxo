@@ -4,6 +4,7 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useM
 import { clearSession, heldRefresh, loadSession, saveSession, whenSignedOut } from '../api/client';
 import { type Session, addresses as fetchAddresses, me, signOut } from '../api/endpoints';
 import type { Address, User } from '../api/types';
+import { withdraw } from '../push/push';
 
 const USER = 'market.user';
 const PLACE = 'market.place';
@@ -108,7 +109,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const leave = useCallback(async () => {
     const held = heldRefresh();
     // **الإبطالُ على الخادم قبل المحو** — ومن انقطع عنه الإنترنت يخرج من هاتفه على أيِّ حال
-    if (held) await signOut(held).catch(() => undefined);
+    if (held) {
+      await withdraw().catch(() => undefined);
+      await signOut(held).catch(() => undefined);
+    }
     await clearSession();
     wipe();
   }, [wipe]);
