@@ -10,9 +10,12 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { elevation, radius, space } from '@taxo/core';
 import { LiveMap, type MapCar, OrangeHeader, useBarClearance, useUi } from '@taxo/ui';
 
-import { getRouteLine } from '@/api/endpoints';
+import { ApiError } from '@/api/client';
+import { getRouteLine, requestRide } from '@/api/endpoints';
 import type { Ride, RideEstimate } from '@/api/types';
+import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
+import { UNCONFIRMED_FLAG } from '@/lib/payment';
 import { useRide } from '@/lib/ride';
 import { formatDistance, formatDuration } from '@/lib/utils';
 import { carKey } from '@/taxo2/cars';
@@ -59,6 +62,52 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
   const clearance = useBarClearance();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const { driverPing, refresh, setRide, closeOutcome } = useRide();
+
+  // ——— طلبٌ جديدٌ بعد «لا كابتنة قريبة» — بمنطق الرئيسيّة الحاليّة (`acceptAnyDriver` · `widenSearch`) حرفاً: `no_driver_found`
+  // نهائيّ فلا شيءَ يُستأنف، والسعرُ يُعاد حسابُه لأن الرحلة الجديدة رحلةٌ جديدة. **وضغطتان نداءٌ واحد.**
+  const unconfirmedOn = app.feature(UNCONFIRMED_FLAG);
+  const [retryError, setRetryError] = useState<string | null>(null);
+  const resending = useRef(false);
+  const resend = async (previous: Ride, widen: boolean) => {
+    if (resending.current) return;
+    resending.current = true;
+    setRetryError(null);
+    try {
+      const created = await requestRide(
+        widen
+          ? {
+              pickup: previous.pickup,
+              dropoff: previous.dropoff,
+              vehicle_category: previous.vehicle_category,
+              pickup_address: previous.pickup_address,
+              dropoff_address: previous.dropoff_address,
+              // تفضيلُها هي كما طُلب — والدائرةُ أوسع بين الكابتنات وحدهنّ
+              gender_preference: previous.gender_preference,
+              stops: previous.stops.map((stop) => ({ lat: stop.lat, lng: stop.lng, address: stop.address })),
+              widen_search: true,
+            }
+          : {
+              pickup: previous.pickup,
+              dropoff: previous.dropoff,
+              vehicle_category: previous.vehicle_category,
+              pickup_address: previous.pickup_address,
+              dropoff_address: previous.dropoff_address,
+              gender_preference: 'any',
+              // بالطريقة التي أُرسلت مع الأولى — ما اختارته قبل دقائق لا تُسأل عنه ثانيةً، ومطفأً لا شيء
+              payment_method: unconfirmedOn ? (previous.payment_method_hint ?? undefined) : undefined,
+            },
+      );
+      closeOutcome(previous.id);
+      setRide(created);
+    } catch (caught) {
+      setRetryError(caught instanceof ApiError ? caught.message : tr('تعذّر إرسال الطلب'));
+    } finally {
+      resending.current = false;
+    }
+  };
+  // «نوسّع البحث» للرحلة التي تُعاد بنفسها وحدَها: لا طرد ولا ساعات ولا لشخصٍ آخر، ولا مرّةً ثانية، ولا لمشتركة (موافقتُها لا تُنسخ)
+  const canWiden =
+    ride !== null && ride.ride_type === 'standard' && !ride.for_other && !ride.search_widened && !(Number(ride.share_discount_percent) > 0 || ride.share_group_id);
 
   const pickup = ride?.pickup ?? draft?.pickup ?? null;
   const dropoff = ride?.dropoff ?? draft?.dropoff ?? null;
@@ -177,6 +226,10 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
             onPay={() => onPay(ride.id)}
             onCall={onCall}
             onMessage={onMessage}
+            // للرحلة العاديّة وحدَها (`Tracking` لا يعرض الخيارَين لطردٍ ولا لساعات)
+            onAcceptAnyDriver={() => resend(ride, false)}
+            onWidenSearch={canWiden ? () => resend(ride, true) : undefined}
+            retryError={retryError}
           />
         ) : null}
       </ScrollView>

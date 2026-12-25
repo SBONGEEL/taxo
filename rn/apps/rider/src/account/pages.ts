@@ -17,6 +17,7 @@ export type RiderPage =
   | 'commutes'
   | 'intercity'
   | 'intercity-bookings'
+  | 'women'
   | 'feedback'
   | 'feedback-mine'
   | 'wallet-card'
@@ -43,6 +44,7 @@ export const PAGE_OF_PATH: Readonly<Record<string, RiderPage>> = {
   '/account/commutes': 'commutes',
   '/account/intercity': 'intercity',
   '/account/intercity/bookings': 'intercity-bookings',
+  '/account/women': 'women',
   '/account/feedback': 'feedback',
   '/account/feedback/mine': 'feedback-mine',
   '/wallet/card': 'wallet-card',

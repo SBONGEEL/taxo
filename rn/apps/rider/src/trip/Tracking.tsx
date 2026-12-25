@@ -18,7 +18,10 @@ import { tr } from '@/lib/i18n';
 import { RIDE_STATUS_LABEL, VEHICLE_LABEL } from '@/lib/labels';
 import type { DriverPing } from '@/lib/ride';
 import { digits, formatMoney } from '@/lib/utils';
+import { useWomenService } from '@/lib/women';
 import { carKey } from '@/taxo2/cars';
+
+import { WomenNoCaptain, isWomenRide, womenApproachTitle } from './Women';
 
 const ORANGE = '#F05A28';
 const INK = '#14161A';
@@ -36,10 +39,17 @@ interface Props {
   onPay: () => void;
   onCall: () => void;
   onMessage: () => void;
+  /** **«اطلبي رحلة عادية»** بعد طلب كابتنةٍ لم يجد كابتنة — طلبٌ جديدٌ بـ«أي كابتن» */
+  onAcceptAnyDriver: () => Promise<void>;
+  /** **«انتظري، نوسّع البحث»** — وبلا هذا الفعل لا يُعرض الخيار */
+  onWidenSearch?: () => Promise<void>;
+  /** خطأُ الطلب الجديد من الغلاف الذي يرسله */
+  retryError: string | null;
 }
 
-export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCall, onMessage }: Props) {
+export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCall, onMessage, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
   const ui = useUi();
+  const women = useWomenService();
   const t = useTrackingSheet({ ride, onChanged });
   const category = VEHICLE_LABEL[ride.vehicle_category] ?? ride.vehicle_category;
   // **التقديرُ كما سيدفعه** — ما يعرضه التطبيقُ الحاليّ (`TrackingT2 → estimateShown`): ما يبقى عليه من الرحلة الأولى إن وُجد، وإلا تقديرُ
@@ -121,6 +131,13 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
         {sheet}
       </View>
     );
+  }
+
+  // **لا كابتنة قريبة**: لطلب «كابتنة» انتهى بلا كابتنة، حيث الخدمةُ مفتوحة — والخيارُ لها، ولا شيءَ آليّ (`OutcomeT2`)
+  // **وللرحلة العاديّة وحدَها هنا**: الطردُ والساعاتُ لا يُعادان بنقطتيهما (المستلمُ والساعاتُ لا يُنسخان، وطلبٌ بلاهما رحلةٌ عاديّةٌ
+  // صامتة) وورقتاهما لم تُبنيا في هذه النسخة — فلهما الخاتمةُ العاديّة حتى تُبنيا
+  if (ride.status === 'no_driver_found' && isWomenRide(ride) && women.enabled && ride.ride_type === 'standard') {
+    return <WomenNoCaptain onDismiss={onClose} onAcceptAnyDriver={onAcceptAnyDriver} onWidenSearch={onWidenSearch} error={retryError} />;
   }
 
   if (ride.status === 'completed' || ride.status === 'cancelled_by_rider' || ride.status === 'cancelled_by_driver' || ride.status === 'no_driver_found') {
@@ -239,15 +256,19 @@ function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
     return () => run.stop();
   }, [heading, riding, tick, minutes, progress, ride.id, ride.duration_min, ride.started_at]);
 
+  // رحلةُ الخدمة النسائيّة: الكابتنةُ مؤكَّدةٌ أنثى (طلبُ «كابتنة» لا يُسنَد إلا لكابتنةٍ ثبّت المشرفُ جنسَها) — فعنوانُها مؤنّثٌ كما في الأصل
+  const womenRide = isWomenRide(ride);
   const line =
-    ride.status === 'accepted'
+    womenRide && (ride.status === 'accepted' || ride.status === 'arrived')
+      ? womenApproachTitle(ride.status === 'arrived')
+      : ride.status === 'accepted'
       ? ui.pick(`${first} في الطريق إليك`, `${first} arrive`)
       : ride.status === 'arrived'
         ? // بلا فعلٍ يُذكَّر أو يؤنَّث: الخادمُ لا يرسل جنسَ الكابتن مع الرحلة، فـ«هناء وصل» خطأ
           ui.pick(`${first} بانتظارك عند نقطة الانطلاق`, `${first} vous attend au point de départ`)
         : ui.pick('في الطريق إلى وجهتك', 'En route vers votre destination');
   const rating = driver && Number(driver.rating_avg) > 0 ? digits(Number(driver.rating_avg).toFixed(1)) : null;
-  const sub = vehicle ? [VEHICLE_LABEL[vehicle.category] ?? null, vehicle.color].filter(Boolean).join(' · ') : null;
+  const sub = vehicle ? [womenRide ? tr('كابتنة موثّقة') : null, VEHICLE_LABEL[vehicle.category] ?? null, vehicle.color].filter(Boolean).join(' · ') : womenRide ? tr('كابتنة موثّقة') : null;
 
   return (
     <View style={[styles.found, { elevation: elevation.raised, borderColor: ui.c.inkBorder }]} testID="trip-captain">

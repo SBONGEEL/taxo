@@ -24,6 +24,7 @@ import { shareApp, shareNote } from '@/lib/share-app';
 import { usePlaces } from '../places';
 
 import { PAGE_OF_PATH, type RiderPage } from './pages';
+import { WomenServiceCard } from './Women';
 
 type RowGroup = 'account' | 'rides' | 'payments' | 'settings' | 'support';
 
@@ -166,6 +167,9 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
           />
           <Stat testID="stat-since" value={since !== null ? String(since) : '—'} label={tr('معنا منذ')} />
         </View>
+
+        {/* بطاقةُ الخدمة النسائيّة بين الأرقام والصفوف كما في الأصل — بمفتاحها وحالتها، وتحجب نفسَها حيث لا تُعرض */}
+        <WomenServiceCard onOpen={() => onPage('women')} />
 
         {/* صفوفٌ مجمَّعةٌ بعناوين — والصفُّ بلا مجموعةٍ (حذفُ الحساب) آخرَها وحدَه */}
         {blocks.map((block) => (

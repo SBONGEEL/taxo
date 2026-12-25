@@ -23,6 +23,7 @@ import { Account } from './account/Account';
 import { Bookings } from './account/Bookings';
 import { CommutePlanScreen, CommutesScreen } from './account/Commute';
 import { IntercityBookingsScreen, IntercityScreen } from './account/Intercity';
+import { WomenServiceScreen } from './account/Women';
 import { Cards } from './account/Cards';
 import { DeleteAccount } from './account/DeleteAccount';
 import { Feedback } from './account/Feedback';
@@ -536,6 +537,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             <IntercityScreen onBack={() => setPage(null)} onBookings={() => setPage('intercity-bookings')} onTopup={() => topupWith()} />
           ) : page === 'intercity-bookings' ? (
             <IntercityBookingsScreen onBack={() => setPage(null)} onTrips={() => setPage('intercity')} />
+          ) : page === 'women' ? (
+            <WomenServiceScreen onBack={() => setPage(null)} />
           ) : page === 'wallet-card' ? (
             <CardRedeem onBack={toWallet} onWallet={toWallet} />
           ) : page === 'wallet-transfer' ? (
