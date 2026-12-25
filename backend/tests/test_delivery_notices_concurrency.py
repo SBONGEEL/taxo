@@ -12,6 +12,7 @@ from app.core.redis_client import get_redis_client
 from app.models.delivery_order import DeliveryOrderEvent
 from app.services import delivery_notices
 from tests.helpers import enable_push_provider, pushes_to, register_device
+from tests.test_delivery_notices import phone_of
 from tests.test_delivery_orders import placed, shop_with_item
 
 pytestmark = pytest.mark.asyncio
@@ -21,8 +22,8 @@ async def test_an_event_in_someone_elses_hand_is_left_to_them(client: AsyncClien
     """يحرس القفلَ و`skip_locked` في `delivery_notices.flush` — بدونه يقرأ الاثنان الحدثَ فيصل الإشعارُ مرّتين، أو ينتظر أحدُهما الآخر."""
     shop = await shop_with_item(client, session_factory, admin_headers)
     await enable_push_provider(session_factory)
-    name = "store"
-    await register_device(client, shop["owner"], device_id=name, token=name)
+    phone = phone_of("store")
+    await register_device(client, shop["owner"], device_id="store", token=phone)
     await placed(client, shop)
     async with session_factory() as session:
         await session.execute(update(DeliveryOrderEvent).values(notified_at=None))
@@ -35,4 +36,4 @@ async def test_an_event_in_someone_elses_hand_is_left_to_them(client: AsyncClien
     assert await delivery_notices.flush(redis) == 1
     assert await delivery_notices.flush(redis) == 0
     # واحدٌ من الباب وواحدٌ من الإعادة المقصودة أعلاه
-    assert len(await pushes_to("store")) == 2
+    assert len(await pushes_to(phone)) == 2

@@ -22,15 +22,25 @@ from tests.test_delivery_dispatch import A_BIT_FAR, ROOMY, act, accepted_order, 
 from tests.test_delivery_orders import _do, placed, shop_with_item
 
 
+def phone_of(name: str) -> str:
+    """عنوانُ هاتفه عند المزوّد الوهميّ."""
+    return f"phone-of-{name}"
+
+
+async def heard_by(name: str) -> list[dict]:
+    return await pushes_to(phone_of(name))
+
+
 async def with_phones(client: AsyncClient, session_factory, shop: dict, captain: dict | None = None) -> None:
     await enable_push_provider(session_factory)
     phones = {"customer": shop["customer"], "store": shop["owner"]} | ({"captain": captain["headers"]} if captain else {})
     for name, headers in phones.items():
-        await register_device(client, headers, device_id=name, token=name)
+        phone = phone_of(name)
+        await register_device(client, headers, device_id=name, token=phone)
 
 
 async def told(name: str) -> list[str]:
-    return [message["title"] for message in await pushes_to(name)]
+    return [message["title"] for message in await heard_by(name)]
 
 
 def test_every_word_belongs_to_something_that_happens() -> None:
@@ -70,10 +80,10 @@ async def test_each_party_hears_its_own_part_of_one_order(client: AsyncClient, s
     assert await told("store") == ["طلبٌ جديد", "وصل الكابتن"]
     assert await told("captain") == ["طلبُ توصيلٍ جديد", "الطلبُ جاهز"]
     assert await told("customer") == ["قَبِل المتجرُ طلبك", "طلبك في الطريق إليك", "وصل الكابتن", "وصل طلبك"]
-    urgent = [message["high_priority"] for name in ("store", "captain") for message in await pushes_to(name)]
+    urgent = [message["high_priority"] for name in ("store", "captain") for message in await heard_by(name)]
     assert urgent == [True, False, True, False]
     # **ولا رمزَ ولا مبلغَ ولا هاتفَ في ما يمرّ بخوادم غيرنا**
-    heard = [message for name in ("store", "captain", "customer") for message in await pushes_to(name)]
+    heard = [message for name in ("store", "captain", "customer") for message in await heard_by(name)]
     everything = " | ".join(f"{message['title']} {message['body']}" for message in heard)
     assert not [secret for secret in (f" {code}", "11.25", "8.74", "+962", "شارع الجامعة") if secret in everything]
     assert {key for message in heard for key in message["data"]} == {"type", "event", "order_id", "order_no", "expires_at"}
@@ -98,8 +108,8 @@ async def test_an_order_nobody_answered_is_told_once(client: AsyncClient, sessio
     assert await told("customer") == ["لم يردّ المتجرُ على طلبك"]
     assert await told("store") == ["طلبٌ جديد", "فاتك طلب"]
     # نقداً: لا يُقال «عاد إلى محفظتك» لمن لم يدفع
-    assert "محفظتك" not in (await pushes_to("customer"))[0]["body"]
-    assert (await pushes_to("customer"))[0]["data"]["order_id"] == order["id"]
+    assert "محفظتك" not in (await heard_by("customer"))[0]["body"]
+    assert (await heard_by("customer"))[0]["data"]["order_id"] == order["id"]
 
 
 @pytest.mark.asyncio
@@ -118,7 +128,7 @@ async def test_a_cancel_reaches_all_three_and_a_taken_order_reaches_who_lost_it(
     assert (await told("captain"))[-1] == f"سُحب منك الطلب {no}"
 
     assert (await cancel(client, admin_headers, order, note="المتجرُ أغلق لعطلٍ طارئ")).status_code == 200
-    assert (await pushes_to("customer"))[-1]["body"] == "المتجرُ أغلق لعطلٍ طارئ"
+    assert (await heard_by("customer"))[-1]["body"] == "المتجرُ أغلق لعطلٍ طارئ"
     assert (await told("store"))[-1] == f"أُلغي الطلب {no}"
     # لم يعد طلبَه فلا يُخبَر بإلغائه
     assert (await told("captain"))[-1] == f"سُحب منك الطلب {no}"

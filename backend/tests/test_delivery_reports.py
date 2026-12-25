@@ -25,6 +25,7 @@ from tests.test_delivery_dispatch import act, captain_on_duty, code_of, on_the_w
 from tests.test_delivery_disputes import held, kept_by_taxo
 from tests.test_delivery_dues import tomorrow  # noqa: F401 — عتادٌ يُطلب باسمه
 from tests.test_delivery_money import _funded, _left
+from tests.test_delivery_notices import phone_of
 from tests.test_delivery_orders import placed, shop_with_item
 
 ADMIN = "/admin/delivery"
@@ -173,8 +174,8 @@ async def test_each_answer_moves_exactly_its_money_once(
     assert await kept_by_taxo(session_factory, order) - before == D(taxo)
     assert (done.json()["paid_by"], done.json()["decided_at"] is None, bool(done.json()["decided_by_name"])) == (money.get("paid_by"), False, True)
     # **وقرارٌ آخرُ بعده يُردّ**
-    other = "rejected" if decision != "rejected" else "full"
-    assert (await answer_it(client, admin_headers, report, other)).json()["code"] == "dispute_already_decided"
+    other = ("rejected", {}) if decision != "rejected" else ("full", {"paid_by": "taxo"})
+    assert (await answer_it(client, admin_headers, report, other[0], **other[1])).json()["code"] == "dispute_already_decided"
     async with session_factory() as session:
         assert await session.scalar(select(func.count()).where(AdminAuditLog.entity_type == "delivery_report")) == 1
     # **والزبونُ يقرأ الجوابَ وما عاد إليه**
@@ -246,8 +247,8 @@ async def _hours(session_factory, hours: dict) -> None:
 async def test_tell_me_when_it_opens_says_it_once(client: AsyncClient, session_factory, admin_headers: dict, jordan_settings) -> None:
     shop = await shop_with_item(client, session_factory, admin_headers)
     await enable_push_provider(session_factory)
-    name = "customer"
-    await register_device(client, shop["customer"], device_id=name, token=name)
+    phone = phone_of("customer")
+    await register_device(client, shop["customer"], device_id="customer", token=phone)
     async with session_factory() as session:
         branch = await session.scalar(select(Branch))
         always = branch.opening_hours
@@ -265,7 +266,7 @@ async def test_tell_me_when_it_opens_says_it_once(client: AsyncClient, session_f
     assert await delivery_tasks.tell_store_openings() == 0  # ما زال مغلقاً
     await _hours(session_factory, always)
     assert [await delivery_tasks.tell_store_openings() for _ in range(2)] == [1, 0]
-    assert [message["title"] for message in await pushes_to("customer")] == [f"فتح {shop['store']['name']}"]
+    assert [message["title"] for message in await pushes_to(phone)] == [f"فتح {shop['store']['name']}"]
 
     # ومن أطفأه لا يُخبَر
     await _hours(session_factory, {})

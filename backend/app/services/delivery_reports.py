@@ -44,7 +44,7 @@ MAX_PHOTOS = 3
 
 class OrderReportWindowClosed(Conflict):
     code = "order_report_window_closed"
-    message = "انتهت مهلةُ البلاغ — ٢٤ ساعةً من وصول الطلب"
+    message = "انتهت مهلةُ البلاغ — 24 ساعةً من وصول الطلب"
 
 
 class ReportPhotoRequired(AppError):
