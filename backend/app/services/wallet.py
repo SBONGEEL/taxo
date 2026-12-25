@@ -471,9 +471,15 @@ async def transfer(
 
     await _check_transfer_limits(session, sender, amount)
 
+    # **القيدان يسمّيان محفظةَ الراكب صراحةً** (قرارُ المالك ٢٠٢٦-١٢-٢٥): التحويلُ
+    # من محفظة الراكب وحدَها وإليها، **ومحفظةُ الكبتن وديونُه وأرباحُه لا تدخله
+    # أبداً**. وكان النداءُ بلا تسمية، فمن حمل الدورين ارتدّ بـ`wallet_owner_undecided`
+    # مرسلاً ومستلماً — **والعمليةُ هي التي تعلن محفظتَها، وهذه عمليةُ راكبين**
+    # (الشرطُ فوق، و`cross_transfer` يسمّيها كذلك منذ بُني).
     out_entry = await record(
         session,
         owner=sender,
+        owner_type=WalletOwnerType.RIDER,
         tx_type=WalletTransactionType.TRANSFER_OUT,
         amount=-amount,
         reference=recipient.phone,
@@ -483,6 +489,7 @@ async def transfer(
     await record(
         session,
         owner=recipient,
+        owner_type=WalletOwnerType.RIDER,
         tx_type=WalletTransactionType.TRANSFER_IN,
         amount=amount,
         reference=sender.phone,
