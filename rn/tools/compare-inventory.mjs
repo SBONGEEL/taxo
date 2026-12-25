@@ -107,6 +107,93 @@ function callsIn(source) {
   return calls;
 }
 
+/** الوحداتُ الأصليّةُ التي يربطها التطبيقُ فعلاً: كلُّ ما في `rn/modules` ناقصاً ما يستثنيه `expo.autolinking.exclude` */
+function linkedModules(app) {
+  const manifest = JSON.parse(read(join(app.dir, 'package.json')));
+  const excluded = new Set(manifest.expo?.autolinking?.exclude ?? []);
+  const base = join(rn, 'modules');
+  return readdirSync(base, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !excluded.has(entry.name))
+    .map((entry) => join(base, entry.name));
+}
+
+/** ما تبنيه وحدةٌ مربوطةٌ من ملفّات أندرويد في التطبيق الحاليّ **كما هي** — يُقرأ من `build.gradle` نفسِه:
+ *  `legacyMain` (من أين)، `notPorted` (ما لا يُنقل)، وما يستثنيه نسخُ الموارد. */
+function legacyNative(app, modules) {
+  const out = { javaText: '', raw: new Set(), resNames: new Set(), plugins: new Set() };
+  const appRoot = resolve(app.original, '..');
+  for (const dir of modules) {
+    const gradle = join(dir, 'android/build.gradle');
+    if (!isFile(gradle)) continue;
+    const source = read(gradle);
+    const from = source.match(/def legacyMain = file\("\$projectDir\/([^"]+)"\)/);
+    if (!from) continue;
+    const legacyMain = resolve(join(dir, 'android'), from[1]);
+    if (!legacyMain.startsWith(appRoot)) continue;
+    const block = source.match(/def notPorted = \[([\s\S]*?)\n\]/);
+    const skipped = new Set(block ? [...block[1].matchAll(/^\s*'([A-Za-z0-9_]+)'/gm)].map((m) => m[1]) : []);
+    const include = source.match(/include '([^']+)\/\*\.java'/);
+    const javaDir = include ? join(legacyMain, 'java', include[1]) : null;
+    if (javaDir && existsSync(javaDir)) {
+      for (const entry of readdirSync(javaDir, { withFileTypes: true })) {
+        if (!entry.isFile() || !entry.name.endsWith('.java')) continue;
+        const name = entry.name.replace(/\.java$/, '');
+        if (skipped.has(name)) continue;
+        out.javaText += `${read(join(javaDir, entry.name))}\n`;
+        if (name.endsWith('Plugin')) out.plugins.add(name.replace(/Plugin$/, ''));
+      }
+    }
+    // ملفّاتٌ منفردةٌ من نكهةٍ أخرى (`include '…/XPlugin.java'`)
+    for (const single of source.matchAll(/include '[^']*\/([A-Za-z0-9_]+)Plugin\.java'/g)) out.plugins.add(single[1]);
+    const resExcluded = new Set([...source.matchAll(/exclude '([^']+\.xml)'/g)].map((m) => m[1]));
+    const resDir = join(legacyMain, 'res');
+    for (const file of walk(resDir, () => true)) {
+      const rel = relative(resDir, file).replaceAll('\\', '/');
+      if (resExcluded.has(rel)) continue;
+      const base = rel.split('/').pop();
+      if (rel.startsWith('raw/')) out.raw.add(base);
+      out.resNames.add(base.replace(/\.[a-z0-9]+$/, ''));
+    }
+  }
+  return out;
+}
+
+/** أفي `packages/core/sounds` نغمةٌ بالاسم نفسِه؟ — `taxo2_captain_arrived_3.ogg` ⇐ `tones2/arrived_3.mp3`، و`taxo_notify.ogg` ⇐ `notify.mp3`.
+ *  المطابقةُ بالكلمات: كلُّ كلمات الملفّ هنا في اسم الأصل، والرقمُ (إن وُجد) هو نفسُه. */
+function inAppTones() {
+  const base = join(rn, 'packages/core/sounds');
+  const words = (name) => name.replace(/\.[a-z0-9]+$/, '').split(/[_-]/).filter(Boolean);
+  const list = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isFile()).map((entry) => words(entry.name)) : []);
+  const second = list(join(base, 'tones2'));
+  const first = [...list(join(base, 'tones')), ...list(base)];
+  return (original) => {
+    const isSecond = original.startsWith('taxo2_');
+    const want = words(original.replace(/^taxo2?_/, ''));
+    const number = want.find((word) => /^\d+$/.test(word)) ?? null;
+    return (isSecond ? second : first).some((have) => have.every((word) => want.includes(word)) && (have.find((word) => /^\d+$/.test(word)) ?? null) === number);
+  };
+}
+
+/** ما يقول الجسرُ إنه مبنيّ من وظائف الغلاف (`bridge/capacitor/core.ts`): قائمةُ الكابتن، و`BUILT_PLUGINS` بشرط كلٍّ منها. */
+function bridgePlugins(key) {
+  const source = read(join(rn, 'packages/core/bridge/capacitor/core.ts'));
+  const built = new Set();
+  const captain = source.match(/const CAPTAIN_PLUGINS[^=]*=\s*new Set\(\[([\s\S]*?)\]\)/);
+  if (captain && key === 'captain') for (const match of captain[1].matchAll(/^\s*'([A-Za-z0-9_]+)'/gm)) built.add(match[1]);
+  const table = source.match(/const BUILT_PLUGINS[^\n]*=\s*\{\n([\s\S]*?)\n\};/);
+  if (table) {
+    for (const match of table[1].matchAll(/^\s*([A-Za-z0-9_]+):\s*(.+),\s*$/gm)) {
+      // `!shellPluginsAvailable()` = حيث لا وحدةَ كابتن — أي في تطبيق الراكب وحدَه
+      if (match[2].includes('!shellPluginsAvailable()') && key === 'captain') continue;
+      built.add(match[1]);
+    }
+  }
+  // ما يضبط **صفحةَ الويب** في الغلاف الحاليّ (حواشيها، تكبيرُ نصّها، تثبيتُ مخزنها) — لا صفحةَ ويب هنا فلا مقابلَ يُطلب
+  // (السببُ مكتوبٌ عند كلٍّ منها في `notPorted` بـ`modules/taxo-captain-native/android/build.gradle`)
+  const webShellOnly = new Set(['SystemBars', 'TextZoom', 'SecureFlush']);
+  return { built, webShellOnly };
+}
+
 function compareApp(key) {
   const app = APPS[key];
   const inv = inventory.apps[key];
@@ -244,33 +331,50 @@ function compareApp(key) {
   add('زرٌّ أو خانةٌ أو رابط', { total: inv.actions.length, ...action }, missingActions);
 
   // ——— الأصليّ: الأصواتُ والقنواتُ والودجاتُ والروابطُ العميقة والوظائف
+  // **من أين يُقرأ** (ولا قائمةَ تُكتب بيد): الوحداتُ الأصليّةُ التي يربطها التطبيقُ فعلاً (`rn/modules` ناقصاً ما يستثنيه
+  // `package.json`)، **وما تبنيه وحدةٌ منها من ملفّات أندرويد في التطبيق الحاليّ كما هي** (`legacyMain` و`notPorted` في `build.gradle`) —
+  // فالقناةُ التي يعرّفها ملفُّ Java منقولٌ حاضرةٌ في الحزمة وإن لم يُكتب اسمُها في `rn/` قطّ.
+  const modules = linkedModules(app);
+  const legacy = legacyNative(app, modules);
   const nativeFiles = [
-    ...walk(join(rn, 'modules'), (name) => /\.(kt|java|xml|ts|tsx|json)$/.test(name)),
+    ...modules.flatMap((dir) => walk(dir, (name) => /\.(kt|java|xml|ts|tsx|json)$/.test(name))),
     ...walk(join(rn, 'packages/core/src'), isCode),
     ...walk(join(rn, 'packages/core/bridge'), isCode),
     join(app.dir, 'app.config.ts'),
   ].filter(isFile);
-  const nativeText = `${nativeFiles.map(read).join('\n')}\n${appText}`;
-  const soundNames = new Set(walk(join(rn, 'packages/core/sounds'), () => true).map((file) => file.split(/[\\/]/).pop()));
-  for (const dir of walk(join(rn, 'modules'), (name) => /\.(ogg|mp3|wav)$/.test(name))) soundNames.add(dir.split(/[\\/]/).pop());
-  for (const file of walk(join(app.dir, 'assets'), (name) => /\.(ogg|mp3|wav)$/.test(name))) soundNames.add(file.split(/[\\/]/).pop());
-  const native = (group, names, has) => {
+  const nativeText = `${nativeFiles.map(read).join('\n')}\n${legacy.javaText}\n${appText}`;
+  const tones = inAppTones();
+  const bridge = bridgePlugins(key);
+  const native = (group, names, where) => {
     const counts = { app: 0, ported: 0, absent: 0, unmeasured: 0 };
     const missing = [];
     for (const name of names) {
-      if (has(name)) counts.app += 1;
-      else {
-        counts.absent += 1;
-        missing.push(name);
-      }
+      const at = where(name);
+      counts[at] += 1;
+      if (at === 'absent') missing.push(name);
     }
     add(group, { total: names.length, ...counts }, missing);
   };
-  native('صوت', inv.native.sounds, (name) => soundNames.has(name) || nativeText.includes(name.replace(/\.[a-z0-9]+$/, '')));
-  native('قناة إشعار', inv.native.channels, (name) => nativeText.includes(name));
-  native('ودجة', inv.native.widgets, (name) => nativeText.includes(name));
-  native('رابط عميق', inv.native.links, (name) => nativeText.includes(name.replace(/\/$/, '')) || nativeText.includes(name.split('://')[0]));
-  native('وظيفة أصليّة', [...new Set(inv.native.plugins.map((plugin) => plugin.name))], (name) => nativeText.includes(name));
+  // الصوت: «في شاشاتها» = الملفُّ الأصليُّ نفسُه في الحزمة (يعزفه النظامُ مع الإشعار والتطبيقُ مغلق)؛
+  // «منقولٌ يُستعمل» = النغمةُ نفسُها حاضرةٌ **داخل التطبيق وحدَه** (`packages/core/sounds`) — تُعزف وهو مفتوح، ولا صوتَ إشعارٍ بها بعد
+  native('صوت', inv.native.sounds, (name) => (legacy.raw.has(name) ? 'app' : tones(name) ? 'ported' : 'absent'));
+  native('قناة إشعار', inv.native.channels, (name) => (nativeText.includes(`"${name}"`) || nativeText.includes(`'${name}'`) ? 'app' : 'absent'));
+  native('ودجة', inv.native.widgets, (name) => (legacy.resNames.has(name) || nativeText.includes(name) ? 'app' : 'absent'));
+  // الرابط: حاضرٌ إن كُتب بنصّه؛ وإن سُجّل مخطَّطُه وحدَه في بيان التطبيق فمسارُه «لا يُقاس» (لا يُعرف آليّاً أيُعالَج)
+  native('رابط عميق', inv.native.links, (name) => {
+    const literal = name.replace(/\/$/, '');
+    if (nativeText.includes(literal) || reachText.includes(literal)) return 'app';
+    const scheme = name.split('://')[0];
+    if (scheme !== 'https' && scheme !== 'http' && nativeText.includes(`'${scheme}'`)) return 'unmeasured';
+    return 'absent';
+  });
+  // الوظيفة: ما يقول الجسرُ نفسُه إنه مبنيّ (`bridge/capacitor/core.ts`) — لا البحثُ عن الاسم (فـ«Permissions» كلمةٌ في كلِّ مكان)
+  native('وظيفة أصليّة', [...new Set(inv.native.plugins.map((plugin) => plugin.name))], (name) => {
+    if (bridge.built.has(name)) return 'app';
+    if (bridge.webShellOnly.has(name)) return 'unmeasured';
+    if (legacy.plugins.has(name)) return 'ported';
+    return 'absent';
+  });
 
   // ——— جدولُ الملفّات الأصليّة: كم من نصوص كلِّ ملفٍّ حاضر
   const files = [...byFile.entries()]
@@ -294,6 +398,10 @@ lines.push('');
 lines.push('> **يُولَّد بـ`node rn/tools/compare-inventory.mjs` ولا يُحرَّر بيد.** يقيس **حضورَ البند في شيفرة النسخة الجديدة** لا تجربتَه على الهاتف —');
 lines.push('> «مجرَّبة» عدّادُها في `PROGRESS.md` وحدَه. «في شاشاتها» = مكتوبٌ في `rn/apps`؛ «منقولٌ يُستعمل» = في ملفٍّ منقولٍ حرفاً تصله الشاشاتُ باستيراد؛');
 lines.push('> «غائب» = لا هذا ولا ذاك؛ «لا يُقاس» = لا اسمَ مكتوباً يُبحث عنه (زرٌّ بأيقونةٍ وحدَها، أو بابٌ لم يُعرف نداؤه).');
+lines.push('>');
+lines.push('> **وفي الأصليّ** (الصوت والقناة والودجة والوظيفة): «في شاشاتها» = **مبنيٌّ في الحزمة** — ملفٌّ أصليٌّ من التطبيق الحاليّ تبنيه وحدةٌ مربوطةٌ كما هو،');
+lines.push('> أو وظيفةٌ يقول الجسرُ إنها مبنيّة؛ «منقولٌ يُستعمل» للصوت = **النغمةُ نفسُها داخل التطبيق وحدَه** (تُعزف وهو مفتوح، ولا صوتَ إشعارٍ بها بعد)،');
+lines.push('> وللوظيفة = ملفُّها مبنيٌّ في الحزمة والجسرُ لا يناديه بعد. ووظائفُ صفحة الويب في الغلاف الحاليّ (حواشيها وتكبيرُ نصّها وتثبيتُ مخزنها) «لا تُقاس»: لا صفحةَ ويب هنا.');
 lines.push('');
 const screens = screensLine();
 if (screens.length > 0) {

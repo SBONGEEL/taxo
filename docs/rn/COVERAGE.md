@@ -3,6 +3,10 @@
 > **يُولَّد بـ`node rn/tools/compare-inventory.mjs` ولا يُحرَّر بيد.** يقيس **حضورَ البند في شيفرة النسخة الجديدة** لا تجربتَه على الهاتف —
 > «مجرَّبة» عدّادُها في `PROGRESS.md` وحدَه. «في شاشاتها» = مكتوبٌ في `rn/apps`؛ «منقولٌ يُستعمل» = في ملفٍّ منقولٍ حرفاً تصله الشاشاتُ باستيراد؛
 > «غائب» = لا هذا ولا ذاك؛ «لا يُقاس» = لا اسمَ مكتوباً يُبحث عنه (زرٌّ بأيقونةٍ وحدَها، أو بابٌ لم يُعرف نداؤه).
+>
+> **وفي الأصليّ** (الصوت والقناة والودجة والوظيفة): «في شاشاتها» = **مبنيٌّ في الحزمة** — ملفٌّ أصليٌّ من التطبيق الحاليّ تبنيه وحدةٌ مربوطةٌ كما هو،
+> أو وظيفةٌ يقول الجسرُ إنها مبنيّة؛ «منقولٌ يُستعمل» للصوت = **النغمةُ نفسُها داخل التطبيق وحدَه** (تُعزف وهو مفتوح، ولا صوتَ إشعارٍ بها بعد)،
+> وللوظيفة = ملفُّها مبنيٌّ في الحزمة والجسرُ لا يناديه بعد. ووظائفُ صفحة الويب في الغلاف الحاليّ (حواشيها وتكبيرُ نصّها وتثبيتُ مخزنها) «لا تُقاس»: لا صفحةَ ويب هنا.
 
 ## الشاشات (من `PROGRESS.md`)
 
@@ -24,11 +28,11 @@
 | حفظ على الجهاز | 72 | 2 | 39 | 31 | 0 | 57٪ |
 | كود خطأ يعامله باسمه | 18 | 8 | 4 | 6 | 0 | 67٪ |
 | زرٌّ أو خانةٌ أو رابط | 665 | 378 | 0 | 129 | 158 | 75٪ |
-| صوت | 40 | 0 | 0 | 40 | 0 | 0٪ |
+| صوت | 40 | 0 | 38 | 2 | 0 | 95٪ |
 | قناة إشعار | 13 | 0 | 0 | 13 | 0 | 0٪ |
 | ودجة | 17 | 0 | 0 | 17 | 0 | 0٪ |
-| رابط عميق | 4 | 3 | 0 | 1 | 0 | 75٪ |
-| وظيفة أصليّة | 18 | 10 | 0 | 8 | 0 | 56٪ |
+| رابط عميق | 4 | 1 | 0 | 3 | 0 | 25٪ |
+| وظيفة أصليّة | 18 | 2 | 0 | 13 | 3 | 13٪ |
 
 ### الملفّاتُ الأصليّة بنصوصها — الأكثرُ غياباً أوّلاً
 
@@ -1034,47 +1038,9 @@
 - زرّ «لديّ حساب — دخول» — taxo2/W1.tsx
 - زرّ «تجربة كضيف — بلا رقمٍ ولا حساب» — taxo2/W1.tsx
 
-### الغائب — صوت (40)
+### الغائب — صوت (2)
 
-- taxo2_accepted_1.ogg
-- taxo2_accepted_2.ogg
-- taxo2_accepted_3.ogg
-- taxo2_accepted_4.ogg
-- taxo2_accepted_5.ogg
-- taxo2_captain_arrived_1.ogg
-- taxo2_captain_arrived_2.ogg
-- taxo2_captain_arrived_3.ogg
-- taxo2_captain_arrived_4.ogg
-- taxo2_captain_arrived_5.ogg
-- taxo2_ended_1.ogg
-- taxo2_ended_2.ogg
-- taxo2_ended_3.ogg
-- taxo2_ended_4.ogg
-- taxo2_ended_5.ogg
-- taxo2_payment_1.ogg
-- taxo2_payment_2.ogg
-- taxo2_payment_3.ogg
-- taxo2_payment_4.ogg
-- taxo2_payment_5.ogg
-- taxo2_started_1.ogg
-- taxo2_started_2.ogg
-- taxo2_started_3.ogg
-- taxo2_started_4.ogg
-- taxo2_started_5.ogg
-- taxo_accepted.ogg
-- taxo_approaching.ogg
-- taxo_arrived.ogg
 - taxo_call.ogg
-- taxo_captain_arrived_1.ogg
-- taxo_captain_arrived_2.ogg
-- taxo_captain_arrived_3.ogg
-- taxo_ended.ogg
-- taxo_notify.ogg
-- taxo_payment.ogg
-- taxo_ride_update_1.ogg
-- taxo_ride_update_2.ogg
-- taxo_ride_update_3.ogg
-- taxo_started.ogg
 - taxo_z_beep_short.ogg
 
 ### الغائب — قناة إشعار (13)
@@ -1113,19 +1079,26 @@
 - widget_ride_info
 - widget_rider_quick_info
 
-### الغائب — رابط عميق (1)
+### الغائب — رابط عميق (3)
 
 - taxo-driver://handoff
+- taxo-rider://handoff
+- taxo-rider://pay
 
-### الغائب — وظيفة أصليّة (8)
+### الغائب — وظيفة أصليّة (13)
 
 - AppUpdate
+- InAppReview
+- SmsConsent
+- PushNotifications
 - HmsPush
+- CallBridge
 - InstallReferrer
+- Launcher
+- NativeCrash
 - RideLive
 - RiderBubble
-- SystemBars
-- TextZoom
+- ScreenSecure
 - VolumeTrigger
 
 ## الكابتن
@@ -1141,11 +1114,11 @@
 | حفظ على الجهاز | 70 | 3 | 40 | 27 | 0 | 61٪ |
 | كود خطأ يعامله باسمه | 20 | 10 | 3 | 7 | 0 | 65٪ |
 | زرٌّ أو خانةٌ أو رابط | 732 | 451 | 0 | 98 | 183 | 82٪ |
-| صوت | 28 | 0 | 0 | 28 | 0 | 0٪ |
-| قناة إشعار | 14 | 0 | 0 | 14 | 0 | 0٪ |
+| صوت | 28 | 28 | 0 | 0 | 0 | 100٪ |
+| قناة إشعار | 14 | 14 | 0 | 0 | 0 | 100٪ |
 | ودجة | 7 | 7 | 0 | 0 | 0 | 100٪ |
 | رابط عميق | 3 | 0 | 0 | 3 | 0 | 0٪ |
-| وظيفة أصليّة | 17 | 12 | 0 | 5 | 0 | 71٪ |
+| وظيفة أصليّة | 17 | 8 | 0 | 6 | 3 | 57٪ |
 
 ### الملفّاتُ الأصليّة بنصوصها — الأكثرُ غياباً أوّلاً
 
@@ -2062,65 +2035,18 @@
 - زرّ «لديّ حساب — دخول» — taxo2/W1.tsx
 - زرّ «تجربة كضيف — بلا رقمٍ ولا حساب» — taxo2/W1.tsx
 
-### الغائب — صوت (28)
-
-- taxo2_ended_1.ogg
-- taxo2_ended_2.ogg
-- taxo2_ended_3.ogg
-- taxo2_ended_4.ogg
-- taxo2_ended_5.ogg
-- taxo2_payment_1.ogg
-- taxo2_payment_2.ogg
-- taxo2_payment_3.ogg
-- taxo2_payment_4.ogg
-- taxo2_payment_5.ogg
-- taxo2_ride_request_1.ogg
-- taxo2_ride_request_2.ogg
-- taxo2_ride_request_3.ogg
-- taxo2_ride_request_4.ogg
-- taxo2_ride_request_5.ogg
-- taxo_call.ogg
-- taxo_ended.ogg
-- taxo_notify.ogg
-- taxo_offer_beep.ogg
-- taxo_payment.ogg
-- taxo_request.ogg
-- taxo_ride_request_1.ogg
-- taxo_ride_request_2.ogg
-- taxo_ride_request_3.ogg
-- taxo_ride_update_1.ogg
-- taxo_ride_update_2.ogg
-- taxo_ride_update_3.ogg
-- taxo_z_beep_short.ogg
-
-### الغائب — قناة إشعار (14)
-
-- taxo.call
-- taxo.call.v2
-- taxo.ended
-- taxo.general
-- taxo.general.beep
-- taxo.offer.labels
-- taxo.offer.presence
-- taxo.offer.session
-- taxo.offer.v2
-- taxo.offer.v3
-- taxo.offer.v3.quiet
-- taxo.online
-- taxo.payment
-- taxo.tone
-
 ### الغائب — رابط عميق (3)
 
 - taxo-driver://handoff
 - taxo-driver://pay
 - taxo-rider://handoff
 
-### الغائب — وظيفة أصليّة (5)
+### الغائب — وظيفة أصليّة (6)
 
 - AppUpdate
+- SmsConsent
+- PushNotifications
 - HmsPush
 - InstallReferrer
-- SystemBars
-- TextZoom
+- Permissions
 
