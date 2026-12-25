@@ -82,7 +82,18 @@ class StorePageOut(StoreCardOut):
     opening_hours: dict[str, list[list[str]]]
     #: **ما يعمل الآن فعلاً** لا ما يقبله المتجرُ على الورق (`services/delivery_payments`)
     payment_methods: list[PaymentMethod]
+    #: «نبّهني حين يفتح» — مضغوطٌ الآن؟
+    open_alert_on: bool
     menu: list[MarketCategoryOut]
+
+
+class OpenAlertIn(BaseModel):
+    branch_id: uuid.UUID
+    on: bool
+
+
+class OpenAlertOut(BaseModel):
+    on: bool
 
 
 class CartLineIn(BaseModel):

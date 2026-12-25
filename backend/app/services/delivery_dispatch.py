@@ -28,9 +28,19 @@ from app.models.enums import DriverStatus
 from app.models.merchant import Branch
 from app.models.ride import ACTIVE_DRIVER_STATUSES, Ride
 from app.models.user import User
-from app.services import delivery_settings, dispatch, dispatch_settings, driver_break, geo, subscriptions, unconfirmed_rules
+from app.services import (
+    delivery_settings,
+    dispatch,
+    dispatch_settings,
+    driver_break,
+    geo,
+    notifications,
+    subscriptions,
+    unconfirmed_rules,
+)
 from app.services.delivery_mode import WITH_CAPTAIN
 from app.services.delivery_settings import DeliveryRules
+from app.services.push import PushMessage
 from app.ws import events
 
 logger = logging.getLogger(__name__)
@@ -206,6 +216,19 @@ async def advance(session: AsyncSession, redis: Redis, order_id: uuid.UUID) -> b
         user_id = await session.scalar(select(Driver.user_id).where(Driver.id == offer.driver_id))
         # الإشارةُ وحدَها، والتطبيقُ يقرأ العرضَ من بابه — بانٍ واحدٌ لبطاقته
         await events.publish(redis, events.user_channel(user_id), {"type": "delivery_offer", "order_id": str(order_id)})
+        # والهاتفُ في الجيب: إشعارٌ عاجلٌ **بلا صفٍّ في الصندوق** — عمرُه ثوانٍ، كطلب الرحلة
+        await notifications.notify_user(
+            session,
+            redis,
+            user_id=user_id,
+            message=PushMessage(
+                title="طلبُ توصيلٍ جديد",
+                body=f"المتجرُ على بُعد {offer.distance_km} كم",
+                data={"type": "delivery_offer", "order_id": str(order_id), "expires_at": offer.expires_at.isoformat()},
+                high_priority=True,
+                android_channel_id="taxo.offer",
+            ),
+        )
     except Exception:
         logger.exception("تعذّرت خطوةُ إسناد الطلب %s", order_id)
         await session.rollback()

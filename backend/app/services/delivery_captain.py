@@ -226,8 +226,10 @@ async def let_go(session: AsyncSession, order: DeliveryOrder, *, actor_type: str
     )
     for row in await session.scalars(taken):
         row.response, row.responded_at = "released", _now()
+    # الصفُّ ينسى كابتنَه هنا، والحدثُ يحفظه — منه يُعرف من يُخبَر
+    event = delivery_orders.event_row(order, order.status, actor_type, actor_id, {"step": step, "driver_id": str(order.driver_id), **meta})
     order.driver_id, order.assigned_at = None, None
-    session.add(delivery_orders.event_row(order, order.status, actor_type, actor_id, {"step": step, **meta}))
+    session.add(event)
     await session.flush()
 
 

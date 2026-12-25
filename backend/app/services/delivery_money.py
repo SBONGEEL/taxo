@@ -108,6 +108,39 @@ async def settle(session: AsyncSession, *, order: DeliveryOrder, driver: Driver)
     await debts.collect_from_balance(session, driver=driver, user=captain)
 
 
+async def repay_report(
+    session: AsyncSession, *, order: DeliveryOrder, merchant: Merchant, report_id: uuid.UUID, refund: Decimal, by_store: bool
+) -> None:
+    """**ردٌّ على بلاغٍ عن طلبٍ وصل** — إلى محفظة الزبون ولو دفع نقداً، من رصيد المتجر أو من TAXO. والمحفظتان مقفولتان عند المستدعي."""
+    if order.payment_method == "cash":
+        # **لا يُردّ مالٌ إلى محفظةٍ لا تُفتح** — ومن دفع منها رُدَّ إليها ولو أُطفئت بعده
+        await wallet.require_wallet_enabled(session, order.country_code)
+    if by_store:
+        if await merchant_settlements.free_balance(session, merchant) < refund:
+            raise merchant_settlements.StoreBalanceShort()
+        await wallet.record(
+            session,
+            owner=await session.get_one(User, merchant.owner_user_id),
+            owner_type=WalletOwnerType.MERCHANT,
+            merchant_id=merchant.id,
+            tx_type=WalletTransactionType.STORE_CHARGE,
+            amount=-refund,
+            delivery_order_id=order.id,
+            reference=f"ردٌّ إلى زبون الطلب رقم {order.order_no}",
+            idempotency_key=f"report-charge:{report_id}",
+        )
+    await wallet.record(
+        session,
+        owner=await session.get_one(User, order.customer_user_id),
+        owner_type=WalletOwnerType.CUSTOMER,
+        tx_type=WalletTransactionType.REFUND,
+        amount=refund,
+        delivery_order_id=order.id,
+        reference=f"ردٌّ على بلاغ الطلب رقم {order.order_no}",
+        idempotency_key=f"report-refund:{report_id}",
+    )
+
+
 async def pay_out(
     session: AsyncSession, *, order: DeliveryOrder, driver: Driver, merchant: Merchant, dispute_id: uuid.UUID, result: Outcome
 ) -> None:

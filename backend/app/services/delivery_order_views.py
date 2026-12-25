@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 from redis.asyncio import Redis
@@ -12,13 +13,23 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder, DeliveryOrderEvent, DeliveryOrderItem
+from app.models.delivery_report import DeliveryOrderReport
 from app.models.driver import Driver
 from app.models.merchant import Branch, Merchant
 from app.models.user import User
 from app.models.vehicle import Vehicle
-from app.schemas.delivery_order import CaptainCardOut, CustomerOrderOut, MerchantOrderOut, SpotOut, TimelineOut, TrackOut
+from app.schemas.delivery_order import (
+    CaptainCardOut,
+    CustomerOrderOut,
+    CustomerReportOut,
+    MerchantOrderOut,
+    SpotOut,
+    StoreReportOut,
+    TimelineOut,
+    TrackOut,
+)
 from app.schemas.market import CartLineOut, PickedOptionOut
-from app.services import delivery_eta, delivery_orders, delivery_ratings, geo
+from app.services import delivery_eta, delivery_orders, delivery_ratings, delivery_reports, geo
 from app.services.delivery_mode import WITH_CAPTAIN
 
 
@@ -31,6 +42,16 @@ def line_out(row: DeliveryOrderItem) -> CartLineOut:
         line_total=row.line_total,
         options=[PickedOptionOut(**option) for option in row.options],
     )
+
+
+def _store_report(row: DeliveryOrderReport) -> StoreReportOut:
+    """**ما أُخذ منه وحدَه** — وما تحمّلته TAXO لا يُقال له."""
+    return StoreReportOut(**_report(row), charged_amount=row.refund_amount if row.paid_by == "store" else Decimal("0.000"))
+
+
+def _report(row: DeliveryOrderReport) -> dict[str, Any]:
+    shared = ("reason", "note", "opened_at", "decided_at", "decision", "decision_note")
+    return {"reason_text": delivery_reports.REASONS[row.reason]} | {name: getattr(row, name) for name in shared}
 
 
 async def _captains(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> dict[uuid.UUID, CaptainCardOut]:
@@ -133,6 +154,7 @@ async def for_customer(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
     names = select(Driver.id, User.name).join(User, User.id == Driver.user_id).where(Driver.id.in_(carried))
     captains = {row.id: row.name for row in await session.execute(names)} if carried else {}
     doors = await _at_door(session, orders)
+    reports = await delivery_reports.of_orders(session, [order.id for order in orders])
     now = datetime.now(UTC)
     return [
         CustomerOrderOut(
@@ -142,6 +164,8 @@ async def for_customer(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
             is_late=delivery_eta.is_late(order, now),
             store_stars=(row := rated.get(order.id)) and row.store_stars,
             captain_stars=row and row.captain_stars,
+            can_report=order.id not in reports and delivery_reports.can_report(order, now),
+            report=CustomerReportOut(**_report(told), refund_amount=told.refund_amount) if (told := reports.get(order.id)) else None,
             delivered_by=captains.get(order.driver_id) if order.status == "delivered" else None,
             merchant_id=order.merchant_id,
             merchant_name=places[order.branch_id].name,
@@ -163,6 +187,7 @@ async def for_merchant(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
     shared = await shared_parts(session, orders)
     rows = await session.execute(select(User.id, User.name, User.phone).where(User.id.in_([order.customer_user_id for order in orders])))
     people = {row.id: row for row in rows}
+    reports = await delivery_reports.of_orders(session, [order.id for order in orders])
     return [
         MerchantOrderOut(
             **shared[order.id],
@@ -171,6 +196,7 @@ async def for_merchant(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
             customer_phone=None if order.status in FINAL_STATUSES else people[order.customer_user_id].phone,
             commission_amount=order.commission_amount,
             merchant_net=order.merchant_net,
+            report=_store_report(told) if (told := reports.get(order.id)) else None,
         )
         for order in orders
     ]

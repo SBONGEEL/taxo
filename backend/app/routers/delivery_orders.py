@@ -12,7 +12,16 @@ from app.core.deps import CustomerUser, DbSession, MerchantUser, RedisDep
 from app.core.exceptions import RateLimited
 from app.models.delivery_order import DeliveryOrder
 from app.schemas.delivery_order import AcceptIn, AddressIn, AddressOut, CustomerOrderOut, MerchantOrderOut, PlaceOrderIn, RatingIn, RefuseIn, TrackOut
-from app.services import customer_addresses, delivery_captain, delivery_dispatch, delivery_order_views, delivery_orders, delivery_ratings, merchants
+from app.services import (
+    customer_addresses,
+    delivery_captain,
+    delivery_dispatch,
+    delivery_notices,
+    delivery_order_views,
+    delivery_orders,
+    delivery_ratings,
+    merchants,
+)
 from app.services.market import CartLine
 
 router = APIRouter(tags=["delivery-orders"])
@@ -47,7 +56,7 @@ async def place_order(
         expected_total=payload.expected_total,
         lines=[CartLine(line.item_id, line.qty, tuple(line.option_ids)) for line in payload.items],
     )
-    await session.commit()
+    await delivery_notices.commit_and_tell(session, redis, order.id)
     if not is_new:
         response.status_code = status.HTTP_200_OK
     return (await delivery_order_views.for_customer(session, [order]))[0]
@@ -74,16 +83,16 @@ async def track_my_order(order_id: uuid.UUID, customer: CustomerUser, session: D
 
 
 @router.post("/market/orders/{order_id}/cancel", response_model=CustomerOrderOut)
-async def cancel_my_order(order_id: uuid.UUID, customer: CustomerUser, session: DbSession) -> CustomerOrderOut:
+async def cancel_my_order(order_id: uuid.UUID, customer: CustomerUser, session: DbSession, redis: RedisDep) -> CustomerOrderOut:
     order = await delivery_orders.cancel_by_customer(session, customer=customer, order_id=order_id)
-    await session.commit()
+    await delivery_notices.commit_and_tell(session, redis, order_id)
     return (await delivery_order_views.for_customer(session, [order]))[0]
 
 
 @router.post("/market/orders/{order_id}/confirm-delivery", response_model=CustomerOrderOut)
-async def confirm_my_delivery(order_id: uuid.UUID, customer: CustomerUser, session: DbSession) -> CustomerOrderOut:
+async def confirm_my_delivery(order_id: uuid.UUID, customer: CustomerUser, session: DbSession, redis: RedisDep) -> CustomerOrderOut:
     order = await delivery_captain.confirm_by_customer(session, customer=customer, order_id=order_id)
-    await session.commit()
+    await delivery_notices.commit_and_tell(session, redis, order_id)
     return (await delivery_order_views.for_customer(session, [order]))[0]
 
 
@@ -153,8 +162,8 @@ async def store_orders(
     return await delivery_order_views.for_merchant(session, rows)
 
 
-async def _answer(session: DbSession, order: DeliveryOrder) -> MerchantOrderOut:
-    await session.commit()
+async def _answer(session: DbSession, redis: RedisDep, order: DeliveryOrder) -> MerchantOrderOut:
+    await delivery_notices.commit_and_tell(session, redis, order.id)
     return (await delivery_order_views.for_merchant(session, [order]))[0]
 
 
@@ -164,32 +173,36 @@ async def accept_order(
 ) -> MerchantOrderOut:
     merchant = await merchants.owned(session, owner=owner, merchant_id=merchant_id)
     order = await delivery_orders.accept(session, merchant=merchant, actor=owner, order_id=order_id, prep_min=payload.prep_min)
-    answer = await _answer(session, order)
+    answer = await _answer(session, redis, order)
     # **البحثُ عن كابتنٍ يبدأ مع القبول** ليصل حين يجهز — بعد بناء الردّ: تعثّرُه لا يمسّ قبولَ المتجر
     await delivery_dispatch.advance(session, redis, order_id)
     return answer
 
 
 @router.post(_ORDERS + "/{order_id}/preparing", response_model=MerchantOrderOut)
-async def order_preparing(merchant_id: uuid.UUID, order_id: uuid.UUID, owner: MerchantUser, session: DbSession) -> MerchantOrderOut:
+async def order_preparing(
+    merchant_id: uuid.UUID, order_id: uuid.UUID, owner: MerchantUser, session: DbSession, redis: RedisDep
+) -> MerchantOrderOut:
     merchant = await merchants.owned(session, owner=owner, merchant_id=merchant_id)
-    return await _answer(
-        session, await delivery_orders.advance(session, merchant=merchant, actor=owner, order_id=order_id, target="preparing")
-    )
+    order = await delivery_orders.advance(session, merchant=merchant, actor=owner, order_id=order_id, target="preparing")
+    return await _answer(session, redis, order)
 
 
 @router.post(_ORDERS + "/{order_id}/ready", response_model=MerchantOrderOut)
-async def order_ready(merchant_id: uuid.UUID, order_id: uuid.UUID, owner: MerchantUser, session: DbSession) -> MerchantOrderOut:
+async def order_ready(
+    merchant_id: uuid.UUID, order_id: uuid.UUID, owner: MerchantUser, session: DbSession, redis: RedisDep
+) -> MerchantOrderOut:
     merchant = await merchants.owned(session, owner=owner, merchant_id=merchant_id)
-    return await _answer(session, await delivery_orders.advance(session, merchant=merchant, actor=owner, order_id=order_id, target="ready"))
+    order = await delivery_orders.advance(session, merchant=merchant, actor=owner, order_id=order_id, target="ready")
+    return await _answer(session, redis, order)
 
 
 @router.post(_ORDERS + "/{order_id}/refuse", response_model=MerchantOrderOut)
 async def refuse_order(
-    merchant_id: uuid.UUID, order_id: uuid.UUID, payload: RefuseIn, owner: MerchantUser, session: DbSession
+    merchant_id: uuid.UUID, order_id: uuid.UUID, payload: RefuseIn, owner: MerchantUser, session: DbSession, redis: RedisDep
 ) -> MerchantOrderOut:
     merchant = await merchants.owned(session, owner=owner, merchant_id=merchant_id)
     order = await delivery_orders.refuse(
         session, merchant=merchant, actor=owner, order_id=order_id, reason=payload.reason, note=payload.note
     )
-    return await _answer(session, order)
+    return await _answer(session, redis, order)

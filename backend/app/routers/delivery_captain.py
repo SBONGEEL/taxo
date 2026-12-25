@@ -26,6 +26,7 @@ from app.services import (
     delivery_debts,
     delivery_disputes,
     delivery_dispatch,
+    delivery_notices,
     delivery_orders,
 )
 
@@ -79,7 +80,7 @@ async def past_deliveries(
 @router.post("/orders/{order_id}/accept", response_model=DeliveryStateOut)
 async def accept_delivery(order_id: uuid.UUID, driver: CurrentDriver, session: DbSession, redis: RedisDep) -> DeliveryStateOut:
     await delivery_captain.accept(session, driver=driver, order_id=order_id)
-    await session.commit()
+    await delivery_notices.commit_and_tell(session, redis, order_id)
     await delivery_dispatch.release_key(redis, driver_id=driver.id, order_id=order_id)
     return await _state(session, driver)
 
@@ -96,43 +97,47 @@ async def decline_delivery(
 
 
 @router.post("/orders/{order_id}/arrived-store", response_model=DeliveryStateOut)
-async def arrived_at_store(order_id: uuid.UUID, driver: CurrentDriver, session: DbSession) -> DeliveryStateOut:
+async def arrived_at_store(order_id: uuid.UUID, driver: CurrentDriver, session: DbSession, redis: RedisDep) -> DeliveryStateOut:
     await delivery_captain.mark(session, driver=driver, order_id=order_id, step="arrived_store")
-    await session.commit()
+    await delivery_notices.commit_and_tell(session, redis, order_id)
     return await _state(session, driver)
 
 
 @router.post("/orders/{order_id}/arrived-customer", response_model=DeliveryStateOut)
-async def arrived_at_customer(order_id: uuid.UUID, driver: CurrentDriver, session: DbSession) -> DeliveryStateOut:
+async def arrived_at_customer(order_id: uuid.UUID, driver: CurrentDriver, session: DbSession, redis: RedisDep) -> DeliveryStateOut:
     await delivery_captain.mark(session, driver=driver, order_id=order_id, step="arrived_customer")
-    await session.commit()
+    await delivery_notices.commit_and_tell(session, redis, order_id)
     return await _state(session, driver)
 
 
 @router.post("/orders/{order_id}/release", response_model=DeliveryStateOut)
 async def release_delivery(order_id: uuid.UUID, driver: CurrentDriver, session: DbSession, redis: RedisDep) -> DeliveryStateOut:
     await delivery_captain.release(session, driver=driver, order_id=order_id)
-    await session.commit()
+    await delivery_notices.commit_and_tell(session, redis, order_id)
     await delivery_dispatch.advance(session, redis, order_id)
     return await _state(session, driver)
 
 
 @router.post("/orders/{order_id}/pickup", response_model=DeliveryStateOut)
-async def pick_up_delivery(order_id: uuid.UUID, payload: PickUpIn, driver: CurrentDriver, session: DbSession) -> DeliveryStateOut:
+async def pick_up_delivery(
+    order_id: uuid.UUID, payload: PickUpIn, driver: CurrentDriver, session: DbSession, redis: RedisDep
+) -> DeliveryStateOut:
     await delivery_captain.pick_up(session, driver=driver, order_id=order_id, paid_merchant=payload.paid_merchant)
-    await session.commit()
+    await delivery_notices.commit_and_tell(session, redis, order_id)
     return await _state(session, driver)
 
 
 @router.post("/orders/{order_id}/deliver", response_model=DeliveryStateOut)
-async def deliver_order(order_id: uuid.UUID, payload: DeliverIn, driver: CurrentDriver, session: DbSession) -> DeliveryStateOut:
+async def deliver_order(
+    order_id: uuid.UUID, payload: DeliverIn, driver: CurrentDriver, session: DbSession, redis: RedisDep
+) -> DeliveryStateOut:
     try:
         await delivery_captain.deliver(session, driver=driver, order_id=order_id, code=payload.code)
     except (delivery_captain.DeliveryCodeInvalid, delivery_captain.DeliveryCodeLocked):
         # **المحاولةُ الخاطئةُ تُحفظ** — وإلا صار العدُّ يبدأ من جديدٍ مع كلِّ خطأ
         await session.commit()
         raise
-    await session.commit()
+    await delivery_notices.commit_and_tell(session, redis, order_id)
     return await _state(session, driver)
 
 
@@ -151,7 +156,7 @@ async def report_undeliverable(
     if not limit.allowed:
         raise RateLimited(retry_after=limit.retry_after)
     await delivery_disputes.report_undeliverable(session, driver=driver, order_id=order_id, reason=reason, note=note, photo=photo)
-    await session.commit()
+    await delivery_notices.commit_and_tell(session, redis, order_id)
     return await _state(session, driver)
 
 

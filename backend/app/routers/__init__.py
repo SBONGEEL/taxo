@@ -6,6 +6,7 @@ from app.routers import (
     admin_merchants,
     delivery_captain,
     delivery_orders,
+    delivery_reports,
     market,
     merchant,
     merchant_dues,
@@ -169,6 +170,7 @@ from app.routers import (
     admin_finance_summary,
     trip_invoices,
 )
+from app.ws.delivery import delivery_ws_router
 from app.ws.routes import ws_router
 
 api_router = APIRouter()
@@ -367,6 +369,7 @@ api_router.include_router(admin_savings.router)
 api_router.include_router(merchant.router)
 api_router.include_router(market.router)
 api_router.include_router(delivery_orders.router)
+api_router.include_router(delivery_reports.router)
 api_router.include_router(delivery_captain.router)
 api_router.include_router(merchant_dues.router)
 api_router.include_router(admin_merchants.router)
@@ -375,5 +378,6 @@ api_router.include_router(admin_delivery_ops.router)
 api_router.include_router(public_stores.router)
 # مقابس التتبع تحت نفس بادئة الإصدار: /api/v1/ws/...
 api_router.include_router(ws_router)
+api_router.include_router(delivery_ws_router)
 
 __all__ = ["api_router"]

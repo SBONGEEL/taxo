@@ -360,5 +360,6 @@ from app.models.merchant import Branch, Merchant, MerchantDocument, MerchantDocu
 from app.models.delivery_order import CustomerAddress, DeliveryAssignment, DeliveryOrder, DeliveryOrderEvent, DeliveryOrderItem, DeliveryOrderRating  # noqa: E402,F401 — التوصيل: الطلب
 from app.models.menu import BranchItemAvailability, ItemOption, ItemOptionGroup, MenuCategory, MenuItem  # noqa: E402,F401 — التوصيل: القائمة
 from app.models.delivery_dispute import DeliveryCashBlock, DeliveryOrderDispute  # noqa: E402,F401 — التوصيل: التعذّرُ وقرارُه
+from app.models.delivery_report import DeliveryOrderReport, DeliveryOrderReportPhoto, StoreOpenAlert  # noqa: E402,F401 — التوصيل: البلاغُ عن طلب
 from app.models.delivery_payout import DriverDebtPayment, MerchantSettlement  # noqa: E402,F401 — التوصيل: السدادُ والتسويات
 from app.models.delivery_setting import DeliverySetting  # noqa: E402,F401 — التوصيل: إعداداتُ الدولة

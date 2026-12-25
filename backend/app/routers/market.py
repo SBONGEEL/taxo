@@ -22,6 +22,8 @@ from app.schemas.market import (
     FeaturedOut,
     MarketCategoryOut,
     MarketItemOut,
+    OpenAlertIn,
+    OpenAlertOut,
     PickedOptionOut,
     Section,
     Sort,
@@ -29,7 +31,7 @@ from app.schemas.market import (
     StorePageOut,
     StoresOut,
 )
-from app.services import delivery_payments, market, market_views
+from app.services import delivery_payments, market, market_views, store_open_alerts
 
 router = APIRouter(prefix="/market", tags=["market"])
 
@@ -96,11 +98,20 @@ async def store_page(
         address_text=store.branch.address_text,
         opening_hours=store.branch.opening_hours or {},
         payment_methods=await delivery_payments.methods(session, customer=customer, rules=rules, merchant=store.merchant),
+        open_alert_on=await store_open_alerts.is_on(session, customer.id, store.branch.id),
         menu=[
             MarketCategoryOut(id=category.id, name=category.name, items=[MarketItemOut(**market_views.item(shown)) for shown in items])
             for category, items in menu
         ],
     )
+
+
+@router.put("/stores/{merchant_id}/open-alert", response_model=OpenAlertOut)
+async def alert_me_when_open(merchant_id: uuid.UUID, payload: OpenAlertIn, customer: CustomerUser, session: DbSession) -> OpenAlertOut:
+    """**«نبّهني حين يفتح»** — إشعارٌ واحد، ويُلغى من الزرّ نفسِه."""
+    on = await store_open_alerts.turn(session, customer=customer, merchant_id=merchant_id, branch_id=payload.branch_id, on=payload.on)
+    await session.commit()
+    return OpenAlertOut(on=on)
 
 
 @router.post("/cart", response_model=CartOut)

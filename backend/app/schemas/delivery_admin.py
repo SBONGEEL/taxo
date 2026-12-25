@@ -209,6 +209,9 @@ class AttentionOut(BaseModel):
     orders_without_captain: int
     disputes_open: int
     disputes_overdue: int
+    #: بلاغاتُ الزبائن عن طلباتٍ وصلتهم
+    reports_open: int
+    reports_overdue: int
     settlements_to_pay: int
 
 

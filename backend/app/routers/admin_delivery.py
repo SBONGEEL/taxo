@@ -13,7 +13,7 @@ from fastapi import APIRouter, Query
 from fastapi.responses import FileResponse
 
 from app.core import storage
-from app.core.deps import DbSession, DisputeResolver, FinanceManager, OwnerUser, StaffUser, UsersManager
+from app.core.deps import DbSession, DisputeResolver, RedisDep, FinanceManager, OwnerUser, StaffUser, UsersManager
 from app.core.exceptions import InvalidInput, NotFound
 from app.models.delivery_payout import MerchantSettlement
 from app.models.driver import Driver
@@ -41,6 +41,7 @@ from app.services import (
     delivery_cash_block,
     delivery_debts,
     delivery_disputes,
+    delivery_notices,
     delivery_settings,
     delivery_settings_admin,
     dispute_options,
@@ -78,7 +79,9 @@ async def dispute_photo(dispute_id: uuid.UUID, staff: StaffUser, session: DbSess
 
 
 @router.post("/disputes/{dispute_id}/decide", response_model=DisputeOut)
-async def decide_dispute(dispute_id: uuid.UUID, payload: DecideIn, admin: DisputeResolver, session: DbSession) -> DisputeOut:
+async def decide_dispute(
+    dispute_id: uuid.UUID, payload: DecideIn, admin: DisputeResolver, session: DbSession, redis: RedisDep
+) -> DisputeOut:
     seen = await delivery_disputes.find(session, dispute_id)
     await merchants.require_staff_scope(session, admin, seen.country_code)
     was_open = seen.decided_at is None
@@ -100,7 +103,7 @@ async def decide_dispute(dispute_id: uuid.UUID, payload: DecideIn, admin: Disput
                 "taxo_amount": str(row.taxo_amount),
             },
         )
-    await session.commit()
+    await delivery_notices.commit_and_tell(session, redis, row.order_id)
     return await delivery_admin_views.dispute(session, row)
 
 

@@ -39,11 +39,11 @@ from app.services import (
     delivery_admin,
     delivery_admin_views,
     delivery_dispatch,
+    delivery_notices,
     delivery_orders,
     delivery_settings_admin,
     merchants,
 )
-from app.ws import events
 
 router = APIRouter(prefix="/admin/delivery", tags=["admin-delivery"])
 
@@ -117,14 +117,11 @@ async def cancel_order(
     order_id: uuid.UUID, payload: OrderCancelIn, admin: DisputeResolver, session: DbSession, redis: RedisDep
 ) -> AdminOrderDetailOut:
     """**قبل الاستلام: إلغاءٌ وردّ. وبعده: «قيد المراجعة»** — والقرارُ من قائمة الخيارات."""
-    seen = await _order(session, admin, order_id)
-    driver_id = seen.driver_id
+    await _order(session, admin, order_id)
     order, changed = await delivery_admin.cancel(session, actor=admin, order_id=order_id, reason=payload.reason, note=payload.note)
     if changed:
         await _record_order(session, admin, order, "cancel", reason=payload.reason, note=payload.note, total=str(order.total))
-    await session.commit()
-    if changed and driver_id is not None:
-        await _tell_captain(session, redis, driver_id, order.id)
+    await delivery_notices.commit_and_tell(session, redis, order_id)
     return await delivery_admin_views.order_detail(session, order)
 
 
@@ -138,19 +135,11 @@ async def take_order_back(
     order, user_id = await delivery_admin.unassign(session, actor=admin, order_id=order_id, note=payload.note)
     if user_id is not None:
         await _record_order(session, admin, order, "unassign", note=payload.note, driver_id=str(driver_id))
-    await session.commit()
+    await delivery_notices.commit_and_tell(session, redis, order_id)
     if user_id is not None:
-        await events.publish(redis, events.user_channel(user_id), {"type": "delivery_changed", "order_id": str(order_id)})
         await delivery_dispatch.advance(session, redis, order_id)
         order = await delivery_orders.find(session, DeliveryOrder.id == order_id)
     return await delivery_admin_views.order_detail(session, order)
-
-
-async def _tell_captain(session: DbSession, redis: RedisDep, driver_id: uuid.UUID, order_id: uuid.UUID) -> None:
-    """الإشارةُ وحدَها — والتطبيقُ يقرأ حالَه من بابه."""
-    driver = await session.get(Driver, driver_id)
-    if driver is not None:
-        await events.publish(redis, events.user_channel(driver.user_id), {"type": "delivery_changed", "order_id": str(order_id)})
 
 
 # ------------------------------------------------------------------ الكابتن

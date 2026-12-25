@@ -4,6 +4,8 @@
 * **وطلبٌ بلا كابتنٍ يُعرض على التالي** — كلَّ خمس ثوانٍ، ومهلةُ العرض سبع. وكلُّ طلبٍ في جلسته: تعثّرُ واحدٍ لا يوقف ما بعده.
 * **ومستحقّاتُ المتاجر تُغلق فترتُها كلَّ ساعة** (§D18.2) — ومن أُغلقت لا تُكتب ثانية.
 * **وقاعدةُ اليوم التالي** (§D18.1) كلَّ عشر دقائق — ولا تجد أحداً ما دام المالكُ لم يشعلها.
+* **وما لم يُبلَّغ به أطرافُه من أحداث الطلب** كلَّ خمس ثوانٍ (`delivery_notices`) — ما وقع بلا باب، وما تعثّر.
+* **و«نبّهني حين يفتح»** كلَّ دقيقة (`store_open_alerts`) — ولا يُسأل إلا عن متجرٍ ينتظره أحد.
 * **وضابطٌ ماليٌّ مؤجَّلٌ يسري في موعده** (§D1.9) — وكلُّ سريانٍ قيدٌ في السجلّ.
 """
 
@@ -15,7 +17,16 @@ from typing import Any
 from app.core.db import SessionLocal
 from app.core.redis_client import get_redis_client
 from app.models.enums import AuditAction
-from app.services import audit, delivery_debts, delivery_dispatch, delivery_orders, delivery_settings_admin, merchant_settlements
+from app.services import (
+    audit,
+    delivery_debts,
+    delivery_dispatch,
+    delivery_notices,
+    delivery_orders,
+    delivery_settings_admin,
+    merchant_settlements,
+    store_open_alerts,
+)
 from app.tasks.celery_app import celery_app, run_async
 
 logger = logging.getLogger(__name__)
@@ -80,6 +91,24 @@ async def start_scheduled_terms() -> int:
             )
         await session.commit()
     return len(applied)
+
+
+async def tell_parties() -> int:
+    return await delivery_notices.flush(get_redis_client())
+
+
+@celery_app.task(name="app.tasks.delivery.tell_order_parties", ignore_result=True)
+def tell_order_parties() -> dict[str, Any]:
+    return {"told": run_async(tell_parties())}
+
+
+async def tell_store_openings() -> int:
+    return await store_open_alerts.tell_opened(get_redis_client())
+
+
+@celery_app.task(name="app.tasks.delivery.tell_opened_stores", ignore_result=True)
+def tell_opened_stores() -> dict[str, Any]:
+    return {"told": run_async(tell_store_openings())}
 
 
 @celery_app.task(name="app.tasks.delivery.apply_scheduled_terms", ignore_result=True)

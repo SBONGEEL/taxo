@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
@@ -140,6 +140,18 @@ async def promised(session: AsyncSession, merchant_id: uuid.UUID) -> Decimal:
 
 async def free_balance(session: AsyncSession, merchant: Merchant) -> Decimal:
     return as_money(await balance(session, merchant) - await promised(session, merchant.id))
+
+
+async def free_balances(session: AsyncSession, merchant_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
+    """`free_balance` لقائمةٍ بسؤالين — **للعرض وحدَه**: ما يُؤخذ يُسأل عنه `free_balance` تحت القفل."""
+    held = select(WalletTransaction.merchant_id, func.sum(WalletTransaction.amount)).where(WalletTransaction.merchant_id.in_(merchant_ids))
+    issued = select(MerchantSettlement.merchant_id, func.sum(MerchantSettlement.amount)).where(
+        MerchantSettlement.merchant_id.in_(merchant_ids), MerchantSettlement.status == "pending"
+    )
+    has = dict((await session.execute(held.group_by(WalletTransaction.merchant_id))).tuples().all())
+    owed = dict((await session.execute(issued.group_by(MerchantSettlement.merchant_id))).tuples().all())
+    zero = Decimal("0")
+    return {merchant_id: as_money(has.get(merchant_id, zero) - owed.get(merchant_id, zero)) for merchant_id in merchant_ids}
 
 
 # ------------------------------------------------------------------ القراءة

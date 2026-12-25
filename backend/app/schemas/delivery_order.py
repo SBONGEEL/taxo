@@ -63,6 +63,29 @@ class _OrderOut(BaseModel):
     captain: CaptainCardOut | None
 
 
+class OrderReportOut(BaseModel):
+    """بلاغُ الزبون وجوابُه."""
+
+    reason: str
+    reason_text: str
+    note: str | None
+    opened_at: datetime
+    decided_at: datetime | None
+    #: `full` ردٌّ كامل · `partial` جزئيّ · `rejected` رفض — وفارغٌ ما دام يُراجَع
+    decision: Literal["full", "partial", "rejected"] | None
+    decision_note: str | None
+
+
+class CustomerReportOut(OrderReportOut):
+    #: ما عاد إلى محفظته
+    refund_amount: Decimal
+
+
+class StoreReportOut(OrderReportOut):
+    #: ما أُخذ من رصيد المتجر — وصفرٌ حين تتحمّل TAXO
+    charged_amount: Decimal
+
+
 class RatingIn(BaseModel):
     target: Literal["store", "captain"]
     stars: int = Field(ge=1, le=5)
@@ -77,6 +100,9 @@ class CustomerOrderOut(_OrderOut):
     #: ما قيّم به كلَّ طرف — وفارغٌ حتى يقيّم
     store_stars: int | None
     captain_stars: int | None
+    #: «مشكلةٌ في الطلب» — يظهر الزرُّ حين يعمل، وبعده البلاغُ وجوابُه
+    can_report: bool
+    report: CustomerReportOut | None
     #: اسمُ من سلّمه، ليعرف من يقيّم — **بلا رقمه**
     delivered_by: str | None
     merchant_id: uuid.UUID
@@ -118,6 +144,7 @@ class MerchantOrderOut(_OrderOut):
     commission_amount: Decimal
     #: ما يصل المتجرَ عن هذا الطلب
     merchant_net: Decimal
+    report: StoreReportOut | None
     timeline: list[TimelineOut]
 
 

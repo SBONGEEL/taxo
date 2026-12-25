@@ -159,6 +159,7 @@ class DeliveryOrderEvent(UUIDMixin, Base):
     __table_args__ = (
         CheckConstraint(sql_in("actor_type", ACTORS), name="delivery_order_event_actor_valid"),
         Index("ix_delivery_order_events_order_at", "order_id", "at"),
+        Index("ix_delivery_order_events_untold", "at", postgresql_where=text("notified_at IS NULL")),
     )
 
     order_id: Mapped[uuid.UUID] = _uuid_fk("delivery_orders.id", ondelete="RESTRICT")
@@ -168,6 +169,8 @@ class DeliveryOrderEvent(UUIDMixin, Base):
     actor_type: Mapped[str] = mapped_column(String(10), nullable=False)
     actor_id: Mapped[uuid.UUID | None] = _uuid_fk("users.id", ondelete="SET NULL", nullable=True)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.clock_timestamp())
+    #: متى أُبلغ به أطرافُه (`delivery_notices`، الترحيلة `0308`) — فارغٌ حتى يُبلَّغ
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     meta: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
 
 

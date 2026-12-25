@@ -506,6 +506,16 @@ celery_app.conf.update(
             "task": "app.tasks.delivery.offer_waiting_orders",
             "schedule": 5.0,
         },
+        # **ما لم يُبلَّغ به أطرافُه من أحداث الطلب** — فهرسٌ جزئيٌّ فارغٌ ما دام التوصيلُ مطفأ
+        "tell-delivery-order-parties": {
+            "task": "app.tasks.delivery.tell_order_parties",
+            "schedule": 5.0,
+        },
+        # **«نبّهني حين يفتح»** — ولا يُسأل إلا عن متجرٍ ينتظره أحد
+        "tell-opened-stores": {
+            "task": "app.tasks.delivery.tell_opened_stores",
+            "schedule": 60.0,
+        },
         # **مستحقّاتُ المتاجر** (§D18.2) — ولا متجرَ في محفظته حركةٌ ما دام التوصيلُ مطفأ
         "close-merchant-settlement-periods": {
             "task": "app.tasks.delivery.close_settlement_periods",

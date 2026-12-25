@@ -21,6 +21,7 @@ from app.core.exceptions import InvalidInput
 from app.models.delivery_dispute import DeliveryOrderDispute
 from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder
 from app.models.delivery_payout import MerchantSettlement
+from app.models.delivery_report import DeliveryOrderReport
 from app.models.driver import Driver
 from app.models.enums import CountryCode
 from app.models.merchant import Merchant
@@ -99,7 +100,7 @@ def is_waiting_too_long(order: DeliveryOrder, rules: DeliveryRules, now: datetim
 async def attention(session: AsyncSession, country: CountryCode) -> dict[str, int]:
     """**ما ينتظر يداً الآن** — أرقامٌ لرأس قسم التوصيل في اللوحة."""
     rules, now = await delivery_settings.rules_for(session, country), _now()
-    order, case = DeliveryOrder, DeliveryOrderDispute
+    order, case, report = DeliveryOrder, DeliveryOrderDispute, DeliveryOrderReport
     limit = timedelta(minutes=rules.ready_unassigned_alert_min)
     questions = {
         "stores_waiting": select(func.count()).select_from(Merchant).where(Merchant.country_code == country, Merchant.status == "pending_review"),
@@ -111,6 +112,10 @@ async def attention(session: AsyncSession, country: CountryCode) -> dict[str, in
         "disputes_overdue": select(func.count())
         .select_from(case)
         .where(case.country_code == country, case.decided_at.is_(None), case.decide_by <= now),
+        "reports_open": select(func.count()).select_from(report).where(report.country_code == country, report.decided_at.is_(None)),
+        "reports_overdue": select(func.count())
+        .select_from(report)
+        .where(report.country_code == country, report.decided_at.is_(None), report.decide_by <= now),
         "settlements_to_pay": select(func.count())
         .select_from(MerchantSettlement)
         .where(MerchantSettlement.country_code == country, MerchantSettlement.status.in_(("pending", "disputed"))),
