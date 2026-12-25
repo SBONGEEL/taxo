@@ -20,6 +20,7 @@ from app.services import (
     delivery_order_views,
     delivery_orders,
     delivery_ratings,
+    merchant_devices,
     merchants,
 )
 from app.services.market import CartLine
@@ -195,6 +196,14 @@ async def order_ready(
     merchant = await merchants.owned(session, owner=owner, merchant_id=merchant_id)
     order = await delivery_orders.advance(session, merchant=merchant, actor=owner, order_id=order_id, target="ready")
     return await _answer(session, redis, order)
+
+
+@router.post(_ORDERS + "/{order_id}/reprint", response_model=MerchantOrderOut)
+async def reprint_order(merchant_id: uuid.UUID, order_id: uuid.UUID, owner: MerchantUser, session: DbSession) -> MerchantOrderOut:
+    merchant = await merchants.owned(session, owner=owner, merchant_id=merchant_id)
+    order = await merchant_devices.print_again(session, merchant=merchant, order_id=order_id)
+    await session.commit()
+    return (await delivery_order_views.for_merchant(session, [order]))[0]
 
 
 @router.post(_ORDERS + "/{order_id}/refuse", response_model=MerchantOrderOut)

@@ -26,7 +26,7 @@ from app.models.driver import Driver
 from app.models.enums import CountryCode
 from app.models.merchant import Merchant
 from app.models.user import User
-from app.services import delivery_captain, delivery_dispatch, delivery_disputes, delivery_orders, delivery_settings
+from app.services import delivery_captain, delivery_dispatch, delivery_disputes, delivery_orders, delivery_settings, merchant_devices
 from app.services.delivery_settings import DeliveryRules
 
 #: **أسبابُ المشرف — قائمةٌ مغلقة**
@@ -120,7 +120,8 @@ async def attention(session: AsyncSession, country: CountryCode) -> dict[str, in
         .select_from(MerchantSettlement)
         .where(MerchantSettlement.country_code == country, MerchantSettlement.status.in_(("pending", "disputed"))),
     }
-    return {name: await session.scalar(question) or 0 for name, question in questions.items()}
+    counted = {name: await session.scalar(question) or 0 for name, question in questions.items()}
+    return counted | await merchant_devices.attention(session, country)
 
 
 # ------------------------------------------------------------------ الكابتن

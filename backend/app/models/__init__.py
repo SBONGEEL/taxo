@@ -363,3 +363,4 @@ from app.models.delivery_dispute import DeliveryCashBlock, DeliveryOrderDispute 
 from app.models.delivery_report import DeliveryOrderReport, DeliveryOrderReportPhoto, StoreOpenAlert  # noqa: E402,F401 — التوصيل: البلاغُ عن طلب
 from app.models.delivery_payout import DriverDebtPayment, MerchantSettlement  # noqa: E402,F401 — التوصيل: السدادُ والتسويات
 from app.models.delivery_setting import DeliverySetting  # noqa: E402,F401 — التوصيل: إعداداتُ الدولة
+from app.models.merchant_device import MerchantDevice  # noqa: E402,F401 — التوصيل: أجهزةُ المتاجر

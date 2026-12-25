@@ -134,6 +134,9 @@ class DeliveryOrder(UUIDMixin, TimestampMixin, Base):
     #: مفتاحٌ من قائمة (`services/delivery_orders.REASONS`)، وما كتبه بيده في `cancel_note`
     cancel_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
     cancel_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    #: **أقرّ جهازُ المتجر بطباعته** (`0310`) — لا «أُرسل إليه»؛ وفارغٌ حتى يُقرّ
+    printed_at: Mapped[datetime | None] = _when()
+    print_attempts: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0, server_default=text("0"))
 
 
 class DeliveryOrderItem(UUIDMixin, TimestampMixin, Base):

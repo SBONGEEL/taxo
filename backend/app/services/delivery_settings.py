@@ -52,6 +52,7 @@ class DeliveryRules:
     max_open_orders: int = 3
     eta_speed_kmh: int = 25
     eta_window_min: int = 10
+    offer_timeout_sec: int = 20
 
 
 DEFAULTS = DeliveryRules()

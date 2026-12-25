@@ -183,6 +183,13 @@ async def for_customer(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
     ]
 
 
+async def phone_tails(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> dict[uuid.UUID, str]:
+    """آخرُ أربعة أرقامٍ من هاتف صاحب كلِّ طلب — لورقة المتجر."""
+    rows = await session.execute(select(User.id, User.phone).where(User.id.in_([order.customer_user_id for order in orders])))
+    phones = {row.id: row.phone or "" for row in rows}
+    return {order.id: phones[order.customer_user_id][-4:] for order in orders}
+
+
 async def for_merchant(session: AsyncSession, orders: Sequence[DeliveryOrder]) -> list[MerchantOrderOut]:
     shared = await shared_parts(session, orders)
     rows = await session.execute(select(User.id, User.name, User.phone).where(User.id.in_([order.customer_user_id for order in orders])))
@@ -196,6 +203,7 @@ async def for_merchant(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
             customer_phone=None if order.status in FINAL_STATUSES else people[order.customer_user_id].phone,
             commission_amount=order.commission_amount,
             merchant_net=order.merchant_net,
+            printed_at=order.printed_at,
             report=_store_report(told) if (told := reports.get(order.id)) else None,
         )
         for order in orders

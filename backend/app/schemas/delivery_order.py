@@ -144,6 +144,8 @@ class MerchantOrderOut(_OrderOut):
     commission_amount: Decimal
     #: ما يصل المتجرَ عن هذا الطلب
     merchant_net: Decimal
+    #: أقرّ جهازُ الفرع بطباعته — وفارغٌ حتى يُقرّ، أو لا جهازَ فيه
+    printed_at: datetime | None
     report: StoreReportOut | None
     timeline: list[TimelineOut]
 

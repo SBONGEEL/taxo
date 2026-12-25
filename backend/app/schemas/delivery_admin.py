@@ -213,6 +213,10 @@ class AttentionOut(BaseModel):
     reports_open: int
     reports_overdue: int
     settlements_to_pay: int
+    #: جاريةٌ لم يُقرّ جهازُ فرعها بطباعتها
+    orders_not_printed: int
+    #: أجهزةُ متاجرَ لم تُرَ منذ يوم
+    devices_silent: int
 
 
 class AdminOrderOut(_OrderOut):
@@ -317,6 +321,8 @@ class CountrySettingsPatch(_Changes):
     max_open_orders: int | None = Field(default=None, ge=1, le=20)
     eta_speed_kmh: int | None = Field(default=None, ge=5, le=120)
     eta_window_min: int | None = Field(default=None, ge=5, le=60)
+    #: كم ثانيةً يبقى عرضُ الطلب أمام الكابتن
+    offer_timeout_sec: int | None = Field(default=None, ge=7, le=60)
 
 
 class _Terms(BaseModel):
@@ -363,6 +369,7 @@ class CountrySettingsOut(BaseModel):
     max_open_orders: int
     eta_speed_kmh: int
     eta_window_min: int
+    offer_timeout_sec: int
     billing_mode: str
     merchant_commission_percent: Decimal
     service_fee_fixed: Decimal

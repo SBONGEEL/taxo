@@ -6,9 +6,12 @@ from app.routers import (
     admin_merchants,
     delivery_captain,
     delivery_orders,
+    customer_topups,
     delivery_reports,
+    delivery_stats,
     market,
     merchant,
+    merchant_devices,
     merchant_dues,
     public_stores,
     admin_founders,
@@ -372,6 +375,9 @@ api_router.include_router(delivery_orders.router)
 api_router.include_router(delivery_reports.router)
 api_router.include_router(delivery_captain.router)
 api_router.include_router(merchant_dues.router)
+api_router.include_router(merchant_devices.router)
+api_router.include_router(delivery_stats.router)
+api_router.include_router(customer_topups.router)
 api_router.include_router(admin_merchants.router)
 api_router.include_router(admin_delivery.router)
 api_router.include_router(admin_delivery_ops.router)

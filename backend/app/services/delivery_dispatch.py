@@ -190,13 +190,13 @@ async def step(session: AsyncSession, redis: Redis, order_id: uuid.UUID) -> Deli
             continue
         # **القفلُ نفسُه الذي يحجزه عرضُ الرحلة** — من أمامه رحلةٌ يُتخطّى
         key = dispatch.driver_offer_key(presence.driver_id)
-        if not await redis.set(key, str(order.id), nx=True, ex=pace.offer_timeout_seconds):
+        if not await redis.set(key, str(order.id), nx=True, ex=rules.offer_timeout_sec):
             continue
         offer = DeliveryAssignment(
             order_id=order.id,
             driver_id=presence.driver_id,
             offered_at=now,
-            expires_at=now + timedelta(seconds=pace.offer_timeout_seconds),
+            expires_at=now + timedelta(seconds=rules.offer_timeout_sec),
             exposure_at_offer=exposure[presence.driver_id],
             distance_km=Decimal(str(round(presence.distance_km, 2))),
         )
