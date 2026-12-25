@@ -12,6 +12,9 @@
 
     docker exec -i -e TAXO_DEV_PASSWORD taxo-backend python - < rn/tools/dev_topup_failures.py
 
+**وللراكب** (محفظةُ الراكب ووسيطُه — `dev_rider_gateway.py` أوّلاً، وحسابٌ براكبٍ فقط):
+`-e TAXO_DEV_WALLET=rider -e TAXO_DEV_PHONE=+96271… -e "TAXO_DEV_GATEWAY_NAME=شحن المحفظة بالبطاقة"`.
+
 **كلمةُ المرور من البيئة وحدَها. يرفض أيَّ قاعدةٍ ليست قاعدةَ التجربة وأيَّ عنوانٍ غيرِ محلّيّ. رموزُ البطاقات لا تُطبع.**
 يترك على حساب كابتنة التجربة: دفعاتٍ وهميّةً محسومة، وطلبَ تحويلٍ يدويٍّ واحداً يُلغى في آخره.
 """
@@ -35,7 +38,8 @@ from app.services import taxo_cards
 API = "http://127.0.0.1:8000/api/v1"
 PHONE = os.environ.get("TAXO_DEV_PHONE", "+962790000012")
 ADMIN = "+962790000000"
-GATEWAY_NAME = "وسيطُ تجربة (وهميّ)"
+WALLET = os.environ.get("TAXO_DEV_WALLET", "driver")
+GATEWAY_NAME = os.environ.get("TAXO_DEV_GATEWAY_NAME", "وسيطُ تجربة (وهميّ)")
 TRANSFER_NAME = "تحويلٌ بنكيّ (تجربة)"
 
 results: list[tuple[str, bool, str]] = []
@@ -93,13 +97,16 @@ async def main() -> None:
     if "TAXO_DEV_PASSWORD" not in os.environ:
         sys.exit("TAXO_DEV_PASSWORD غيرُ موجودٍ في البيئة")
     async with httpx.AsyncClient(base_url=API, timeout=40) as http:
-        login = await http.post("/auth/login", json={"phone": PHONE, "password": os.environ["TAXO_DEV_PASSWORD"], "app": "driver"})
+        login = await http.post("/auth/login", json={"phone": PHONE, "password": os.environ["TAXO_DEV_PASSWORD"], "app": WALLET})
         if login.status_code != 200:
             sys.exit(f"الدخول سقط: {login.status_code} {login.text[:160]}")
         headers = {"Authorization": f"Bearer {login.json()['tokens']['access_token']}"}
 
         async def balance() -> Decimal:
-            body = (await http.get("/wallet/me/driver", headers=headers)).json()
+            if WALLET == "driver":
+                body = (await http.get("/wallet/me/driver", headers=headers)).json()
+            else:
+                body = (await http.get("/wallet/me", headers=headers, params={"wallet": WALLET})).json()
             return Decimal(str(body.get("balance", body.get("total", "0"))))
 
         async def mine() -> list[dict]:
@@ -111,7 +118,7 @@ async def main() -> None:
         async def checkout(amount: str, timeout: float | None = None) -> httpx.Response:
             return await http.post(
                 "/payment-requests/checkout", headers=headers, timeout=timeout or 40,
-                json={"provider_id": gateway["id"], "purpose": "wallet_topup", "amount": amount, "plan_id": None, "wallet": "driver"},
+                json={"provider_id": gateway["id"], "purpose": "wallet_topup", "amount": amount, "plan_id": None, "wallet": WALLET},
             )
 
         async def mock(checkout_url: str, outcome: str) -> int:
@@ -206,7 +213,7 @@ async def main() -> None:
         async def send_transfer() -> httpx.Response:
             return await http.post(
                 "/payment-requests", headers=headers,
-                data={"provider_id": transfer["id"], "purpose": "wallet_topup", "amount": "5", "reference": "TEST-DOUBLE-1", "wallet": "driver", "client_id": client_id},
+                data={"provider_id": transfer["id"], "purpose": "wallet_topup", "amount": "5", "reference": "TEST-DOUBLE-1", "wallet": WALLET, "client_id": client_id},
                 files={"receipt": ("receipt.png", png, "image/png")},
             )
 
@@ -222,16 +229,16 @@ async def main() -> None:
         # ── ٧ بطاقةُ TAXO ───────────────────────────────────────────────────────
         amount, cards = await mint(2)
         base = await balance()
-        wrong = await http.post("/taxo-cards/redeem", headers=headers, json={"code": "AAAA-BBBB-CCCC-DDDD", "wallet": "driver"})
+        wrong = await http.post("/taxo-cards/redeem", headers=headers, json={"code": "AAAA-BBBB-CCCC-DDDD", "wallet": WALLET})
         record("٧-أ رمزٌ خاطئ", wrong.status_code >= 400 and await balance() == base, f"الجواب {wrong.status_code} «{wrong.json().get('detail', '')[:80] if wrong.headers.get('content-type', '').startswith('application/json') else ''}» · الرصيدُ تغيّر {await balance() - base}")
-        good = await http.post("/taxo-cards/redeem", headers=headers, json={"code": cards[0], "wallet": "driver"})
+        good = await http.post("/taxo-cards/redeem", headers=headers, json={"code": cards[0], "wallet": WALLET})
         record("٧-ب رمزٌ صحيح", good.status_code == 200 and await balance() - base == amount, f"الجواب {good.status_code} · الرصيدُ زاد {await balance() - base} (المطلوب {amount})")
-        used = await http.post("/taxo-cards/redeem", headers=headers, json={"code": cards[0], "wallet": "driver"})
+        used = await http.post("/taxo-cards/redeem", headers=headers, json={"code": cards[0], "wallet": WALLET})
         record("٧-ج البطاقةُ نفسُها ثانيةً", used.status_code >= 400 and await balance() - base == amount, f"الجواب {used.status_code} «{used.json().get('detail', '')[:80]}» · الرصيدُ زاد {await balance() - base} (المطلوب {amount})")
         base = await balance()
         pair = await asyncio.gather(
-            http.post("/taxo-cards/redeem", headers=headers, json={"code": cards[1], "wallet": "driver"}),
-            http.post("/taxo-cards/redeem", headers=headers, json={"code": cards[1], "wallet": "driver"}),
+            http.post("/taxo-cards/redeem", headers=headers, json={"code": cards[1], "wallet": WALLET}),
+            http.post("/taxo-cards/redeem", headers=headers, json={"code": cards[1], "wallet": WALLET}),
         )
         wins = sum(1 for resp in pair if resp.status_code == 200)
         if all(resp.status_code == 429 for resp in pair):
