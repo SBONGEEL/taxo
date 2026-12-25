@@ -1,0 +1,6 @@
+.m0{width:100%;height:100vh;height:100dvh;max-width:430px;margin:0 auto;display:flex;flex-direction:column;background:#0B0C0F;color:#F3F4F6;direction:rtl;font-family:'Readex Pro',system-ui,sans-serif}
+.m0{box-sizing:border-box;padding-top:46px}.m0>*{box-sizing:border-box}.m0 .tabs{flex:none;display:flex;gap:6px;padding:6px 8px 4px}
+.m0 .tabs button{flex:1;height:44px;font:700 15px/1 'Readex Pro',sans-serif;border:0;border-radius:22px;background:#1D2027;color:#C9CED7;cursor:pointer;white-space:nowrap}.m0 .tabs button.on{background:#F05A28;color:#14161A}
+.m0 .line{flex:none;padding:2px 16px 8px;font-size:12px;line-height:1.5;color:#C9CED7;text-align:center;min-height:46px}
+.m0 .stagew{position:relative;flex:1;min-height:0;border-radius:26px 26px 0 0;overflow:hidden}
+.m0 .pg{position:absolute;inset:0;display:none}.m0 .pg.on{display:block}.m0 .pg>.v{width:100%;height:100%}
