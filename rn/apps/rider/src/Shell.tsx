@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { space } from '@taxo/core';
-import { type BarTab, Button, Chip, FloatBar, type LineName, OrangeHeader, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { type BarTab, Button, FloatBar, type LineName, OrangeHeader, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { unreadCount } from '@/api/endpoints';
 import type { Airport, Coordinates, VehicleCategory } from '@/api/types';
@@ -19,7 +19,15 @@ import { needsRider } from '@/lib/payment';
 import { useRide } from '@/lib/ride';
 import { VOICE_FLAG, VOICE_PHRASE_FLAG } from '@/lib/voice-input';
 
-import { useAppearance } from './appearance';
+import { Account } from './account/Account';
+import { Cards } from './account/Cards';
+import { DeleteAccount } from './account/DeleteAccount';
+import { Help } from './account/Help';
+import { Legal } from './account/Legal';
+import { Licenses } from './account/Licenses';
+import { PAGE_OF_PATH, type RiderPage } from './account/pages';
+import { Profile } from './account/Profile';
+import { Settings } from './account/Settings';
 import { type HomeTarget, RiderHome } from './home/RiderHome';
 import { Notifications } from './notifications/Notifications';
 import { MapPick } from './order/MapPick';
@@ -125,13 +133,21 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // **الإشعارات** — صفحةٌ فوق الرئيسيّة؛ وما يفتحه صفٌّ منها يعلوها، فالرجوعُ منه يعود إليها (كما في الأصل).
   // وجهةُ الصفّ مسارٌ من مسارات التطبيق الحاليّ: ما بُني يُفتح، وما لم يُبنَ يقول ذلك باسمه
   const [notifsOpen, setNotifsOpen] = useState(false);
+  /** صفحةٌ من صفحات «حسابي» مفتوحةٌ فوق الشريط */
+  const [page, setPage] = useState<RiderPage | null>(null);
   const openPath = useCallback((path: string, title: string) => {
     const rideAt = /^\/rides\/([^/?]+)$/.exec(path);
     const ticket = /^\/support\/([^/?]+)$/.exec(path);
+    const accountPage = PAGE_OF_PATH[path];
     if (rideAt?.[1]) setDetailsId(rideAt[1]);
     else if (ticket?.[1]) setSupport({ view: 'thread', ticketId: ticket[1] });
+    else if (path === '/support') setSupport({ view: 'list' });
     else if (path === '/payments/unconfirmed') setUnconfirmedOpen(true);
     else if (path === '/') setNotifsOpen(false);
+    else if (path === '/account') {
+      setNotifsOpen(false);
+      setTab('account');
+    } else if (accountPage) setPage(accountPage);
     else setUnbuilt(title);
   }, []);
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
@@ -177,6 +193,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const afterRide = after?.rideId ?? null;
   const detailsOpen = detailsId !== null;
   const supportOpen = support !== null;
+  const pageOpen = page !== null;
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       // من الدفع أو التقييم: إلى الرئيسيّة (كما في التطبيق الحاليّ — لا رجوعَ إلى رحلةٍ انتهت)
@@ -203,6 +220,11 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         setUnconfirmedOpen(false);
         return true;
       }
+      // من صفحةٍ من صفحات «حسابي»: إلى ما تحتها
+      if (pageOpen) {
+        setPage(null);
+        return true;
+      }
       // من الإشعارات (وما فُتح منها أُغلق قبلها): إلى الرئيسيّة
       if (notifsOpen) {
         setNotifsOpen(false);
@@ -219,7 +241,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       return false;
     });
     return () => sub.remove();
-  }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen, notifsOpen, detailsOpen, supportOpen, leaveSupport]);
+  }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen, notifsOpen, detailsOpen, supportOpen, leaveSupport, pageOpen]);
 
   /** من الدفع أو التقييم إلى الرئيسيّة — والخاتمةُ تُطوى فلا تعود نافذتُها */
   const leaveAfter = () => {
@@ -340,13 +362,13 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           />
         </View>
       ) : null}
-      {tab !== 'home' && tab !== 'rides' ? (
-        <Unbuilt
-          title={tabs.find((entry) => entry.key === tab)?.label ?? ''}
-          onHome={() => setTab('home')}
-          account={tab === 'account' ? { name: app.user?.name ?? '', onMeasure, onSignOut: app.signOut, onSupport: () => setSupport({ view: 'list' }) } : undefined}
-        />
+      {/* **حسابي** — صفوفُه تفتح صفحاتِها فوق الشريط؛ وما لم تُبنَ شاشتُه يقول ذلك باسمه */}
+      {tab === 'account' ? (
+        <View style={styles.fill}>
+          <Account onUnbuilt={setUnbuilt} onPage={setPage} onNotifications={() => setNotifsOpen(true)} onMeasure={onMeasure} />
+        </View>
       ) : null}
+      {tab !== 'home' && tab !== 'rides' && tab !== 'account' ? <Unbuilt title={tabs.find((entry) => entry.key === tab)?.label ?? ''} onHome={() => setTab('home')} /> : null}
 
       {/* `lab`: زرُّ تبديل صيغ الشريط — في النسخة التجريبيّة وحدَها حتى يختار المالك (أمرُ ٢٤/١٢ البند ٣).
           **في «حسابي» وحدَه**: قِيس على S21 (2072) أنه فوق الرئيسيّة يغطّي صفَّ الخدمات */}
@@ -396,6 +418,27 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       {notifsOpen && after === null ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
           <Notifications onBack={() => setNotifsOpen(false)} onNavigate={openPath} />
+        </View>
+      ) : null}
+
+      {/* **صفحاتُ «حسابي»** — فوق الشريط والإشعارات، وتحت الدعم (فـ«طلباتي» تُفتح من المساعدة فوقها) */}
+      {page !== null && after === null ? (
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+          {page === 'profile' ? (
+            <Profile onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+          ) : page === 'help' ? (
+            <Help onBack={() => setPage(null)} onSupport={() => setSupport({ view: 'list' })} onUnbuilt={setUnbuilt} />
+          ) : page === 'legal' ? (
+            <Legal onBack={() => setPage(null)} />
+          ) : page === 'cards' ? (
+            <Cards onBack={() => setPage(null)} />
+          ) : page === 'delete' ? (
+            <DeleteAccount onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+          ) : page === 'settings' ? (
+            <Settings onBack={() => setPage(null)} />
+          ) : (
+            <Licenses onBack={() => setPage(null)} />
+          )}
         </View>
       ) : null}
 
@@ -489,13 +532,11 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 interface UnbuiltProps {
   title: string;
   onHome: () => void;
-  account?: { name: string; onMeasure: () => void; onSignOut: () => Promise<void>; onSupport: () => void };
 }
 
 /** تبويبٌ لم تصله الدفعاتُ بعد — عنوانُه في الرأس، ونصٌّ صريح، ومخرجٌ إلى الرئيسيّة */
-function Unbuilt({ title, onHome, account }: UnbuiltProps) {
+function Unbuilt({ title, onHome }: UnbuiltProps) {
   const ui = useUi();
-  const appearance = useAppearance();
   const clearance = useBarClearance();
   return (
     <View style={[styles.fill, { backgroundColor: ui.c.bg }]} testID="unbuilt-tab">
@@ -503,11 +544,6 @@ function Unbuilt({ title, onHome, account }: UnbuiltProps) {
         <Txt v="display" color={ui.c.onHeader} numberOfLines={1}>
           {title}
         </Txt>
-        {account ? (
-          <Txt v="label" color={ui.c.onHeader} numberOfLines={1}>
-            {account.name}
-          </Txt>
-        ) : null}
       </OrangeHeader>
       <View style={[styles.unbuiltBody, { paddingBottom: clearance }]}>
         <StateView
@@ -517,26 +553,6 @@ function Unbuilt({ title, onHome, account }: UnbuiltProps) {
           body={ui.pick('تصل هذه الشاشة في دفعةٍ قادمة.', 'Cet écran arrive dans un prochain lot.')}
           action={{ label: ui.pick('الرئيسيّة', 'Accueil'), onPress: onHome }}
         />
-        {account ? (
-          <View style={styles.accountActions}>
-            {/* **المظهر** — إعدادٌ حقيقيٌّ من التطبيق الحاليّ (النظام · فاتح · داكن)، ويُحفظ بمفتاحه نفسِه */}
-            <View style={styles.modes}>
-              {(['system', 'light', 'dark'] as const).map((mode) => (
-                <Chip
-                  key={mode}
-                  testID={`appearance-${mode}`}
-                  label={mode === 'system' ? ui.pick('النظام', 'Système') : mode === 'light' ? ui.pick('فاتح', 'Clair') : ui.pick('داكن', 'Sombre')}
-                  selected={appearance.choice === mode}
-                  onPress={() => appearance.setChoice(mode)}
-                />
-              ))}
-            </View>
-            {/* **طلباتي ومحادثات الدعم** — بابُها في «حسابي» كما في التطبيق الحاليّ (شاشةُ الحساب نفسُها دفعةٌ قادمة) */}
-            <Button testID="account-support" label={tr('طلباتي ومحادثات الدعم')} kind="soft" size="md" onPress={account.onSupport} />
-            <Button testID="account-measure" label={ui.pick('شاشة القياس والتجارب', 'Écran de mesure')} kind="soft" size="md" onPress={account.onMeasure} />
-            <Button testID="account-signout" label={ui.pick('تسجيل الخروج', 'Se déconnecter')} kind="ghost" size="md" onPress={account.onSignOut} />
-          </View>
-        ) : null}
       </View>
     </View>
   );
@@ -550,6 +566,4 @@ const styles = StyleSheet.create({
   over: { zIndex: 50, elevation: 50 },
   sheetBody: { gap: space.xxl, paddingBottom: space.md },
   unbuiltBody: { flex: 1, justifyContent: 'center', paddingHorizontal: space.xxl, gap: space.xxl },
-  accountActions: { gap: space.lg },
-  modes: { flexDirection: 'row', justifyContent: 'center', gap: space.md },
 });

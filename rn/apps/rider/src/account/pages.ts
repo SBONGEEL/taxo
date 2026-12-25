@@ -1,0 +1,15 @@
+// **صفحاتُ «حسابي» للراكب** — ما بُني منها يُفتح فوق الشريط، ومسارُه في التطبيق الحاليّ يقود إليه (من صفٍّ أو إشعارٍ أو لافتة).
+// وما لم يُبنَ بعدُ ليس هنا: صفُّه يقول ذلك باسمه، ويُضاف مسارُه هنا يومَ تُبنى شاشتُه.
+
+export type RiderPage = 'profile' | 'help' | 'legal' | 'licenses' | 'cards' | 'delete' | 'settings';
+
+/** مساراتُ التطبيق الحاليّ (`customer-app/src/App.tsx`) ⇐ صفحاتُ هذه النسخة */
+export const PAGE_OF_PATH: Readonly<Record<string, RiderPage>> = {
+  '/account/profile': 'profile',
+  '/account/help': 'help',
+  '/account/legal': 'legal',
+  '/account/licenses': 'licenses',
+  '/account/cards': 'cards',
+  '/account/delete': 'delete',
+  '/account/settings': 'settings',
+};
