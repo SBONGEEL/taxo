@@ -26,7 +26,7 @@ from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder, DeliveryOrd
 from app.models.enums import CountryCode
 from app.models.merchant import Merchant
 from app.models.user import User
-from app.services import delivery_dispatch, delivery_money, delivery_settings, market, merchants
+from app.services import delivery_dispatch, delivery_eta, delivery_money, delivery_payments, delivery_settings, market, merchants
 from app.services.market import CartLine
 
 logger = logging.getLogger(__name__)
@@ -233,7 +233,9 @@ async def place(
         raise BranchClosed(field="branch_id")
     if cart.shortfall > 0:
         raise BelowMinOrderAmount(field="items")
-    if payment_method == "cash" and not merchant.cash_accepted:
+    # **نقدٌ لا يستطيع كابتنٌ أن يحمله لا يُرسل** — وما يخصّ المحفظةَ (المفتاحُ والتجميدُ والرصيد) يردّه `charge` باسمه
+    works = delivery_payments.cash_works(rules, merchant, money.merchant_net) if payment_method == "cash" else merchant.wallet_accepted
+    if not works:
         raise PaymentMethodUnavailable(field="payment_method")
     if money.total != expected_total:
         raise TotalChanged(field="expected_total")
@@ -263,7 +265,9 @@ async def place(
         delivery_code=f"{secrets.randbelow(10_000):04d}",
         placed_at=now,
         accept_by=now + timedelta(seconds=rules.merchant_accept_timeout_sec),
+        eta_travel_min=delivery_eta.travel_min(rules, cart.store.distance_km),
     )
+    delivery_eta.promise(order, rules, now=now, ready_in_min=branch.prep_time_default_min)
     session.add(order)
     await session.flush()
     session.add_all(
@@ -305,7 +309,9 @@ async def accept(session: AsyncSession, *, merchant: Merchant, actor: User, orde
     if order.status == "placed" and order.accept_by <= _now():
         raise InvalidOrderTransition("انتهت مهلةُ قبول هذا الطلب")
     await move(session, order, "accepted", actor_type="merchant", actor_id=actor.id, prep_min=prep_min)
-    order.expected_ready_at = _now() + timedelta(minutes=prep_min)
+    now = _now()
+    order.expected_ready_at = now + timedelta(minutes=prep_min)
+    delivery_eta.promise(order, await delivery_settings.rules_for(session, order.country_code), now=now, ready_in_min=prep_min)
     await session.flush()
     return order
 

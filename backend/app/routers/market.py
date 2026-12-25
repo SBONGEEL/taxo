@@ -22,11 +22,12 @@ from app.schemas.market import (
     MarketItemOut,
     PickedOptionOut,
     Section,
+    Sort,
     StoreCardOut,
     StorePageOut,
     StoresOut,
 )
-from app.services import market, market_views
+from app.services import delivery_payments, market, market_views
 
 router = APIRouter(prefix="/market", tags=["market"])
 
@@ -42,18 +43,20 @@ async def list_stores(
     lng: Lng,
     section: Section | None = None,
     q: Annotated[str | None, Query(min_length=2, max_length=60)] = None,
+    sort: Sort = "nearest",
+    open_now: bool = False,
     limit: Annotated[int, Query(ge=1, le=50)] = 30,
     offset: Annotated[int, Query(ge=0, le=500)] = 0,
 ) -> StoresOut:
     country = customer.country_code
     stores, total, rules, clock = await market.stores_near(
-        session, country=country, lat=lat, lng=lng, section=section, query=q, limit=limit, offset=offset
+        session, country=country, lat=lat, lng=lng, section=section, query=q, sort=sort, open_now=open_now, limit=limit, offset=offset
     )
     shared = await market_views.fee_on_cards(session, country, rules)
     return StoresOut(
         currency=currency_for_country(country),
         total_count=total,
-        stores=[StoreCardOut(**market_views.card(store, clock, shared)) for store in stores],
+        stores=[StoreCardOut(**market_views.card(store, clock, shared, rules)) for store in stores],
     )
 
 
@@ -67,15 +70,14 @@ async def store_page(
     )
     menu = await market.menu_for(session, store, clock)
     return StorePageOut(
-        **market_views.card(store, clock, await market_views.fee_on_cards(session, country, rules)),
+        **market_views.card(store, clock, await market_views.fee_on_cards(session, country, rules), rules),
         currency=currency_for_country(country),
         description=store.merchant.description,
         public_phone=store.branch.phone or store.merchant.public_phone,
         branch_name=store.branch.name,
         address_text=store.branch.address_text,
         opening_hours=store.branch.opening_hours or {},
-        cash_accepted=store.merchant.cash_accepted,
-        wallet_accepted=store.merchant.wallet_accepted,
+        payment_methods=await delivery_payments.methods(session, customer=customer, rules=rules, merchant=store.merchant),
         menu=[
             MarketCategoryOut(id=category.id, name=category.name, items=[MarketItemOut(**market_views.item(shown)) for shown in items])
             for category, items in menu
@@ -121,6 +123,8 @@ async def price_cart(payload: CartIn, customer: CustomerUser, session: DbSession
         total=cart.money.total,
         min_order_amount=store.merchant.min_order_amount,
         shortfall=cart.shortfall,
-        cash_accepted=store.merchant.cash_accepted,
-        wallet_accepted=store.merchant.wallet_accepted,
+        **market_views.eta(store, cart.rules),
+        payment_methods=await delivery_payments.methods(
+            session, customer=customer, rules=cart.rules, merchant=store.merchant, merchant_net=cart.money.merchant_net
+        ),
     )

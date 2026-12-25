@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field
 from app.models.enums import Currency
 from app.schemas.merchant import OptionGroupOut
 
+PaymentMethod = Literal["cash", "wallet"]
+Sort = Literal["nearest", "fastest"]
 Section = Literal["taxoeat", "restaurant", "cafe", "bakery", "sweets", "grocery", "produce", "pharmacy", "other"]
 
 
@@ -26,7 +28,12 @@ class StoreCardOut(BaseModel):
     #: «يفتح 10:00» — ساعةُ أوّل فتحٍ قادمٍ بوقت البلد، وفارغٌ حين هو مفتوحٌ أو موقوفٌ بلا موعد
     opens_at: str | None
     distance_km: Decimal
-    prep_time_min: int
+    #: «25–35 دقيقة» — **الرقمُ نفسُه في السلّة وعلى الطلب** (`services/delivery_eta`)، وفارغٌ والمتجرُ مغلق
+    eta_min: int | None
+    eta_max: int | None
+    #: فارغٌ حتى أوّل تقييم
+    rating: Decimal | None
+    rating_count: int
     #: **فارغٌ حين يتغيّر الرسمُ بالمسافة** — يُعرف في السلّة
     delivery_fee: Decimal | None
     min_order_amount: Decimal
@@ -61,8 +68,8 @@ class StorePageOut(StoreCardOut):
     branch_name: str
     address_text: str
     opening_hours: dict[str, list[list[str]]]
-    cash_accepted: bool
-    wallet_accepted: bool
+    #: **ما يعمل الآن فعلاً** لا ما يقبله المتجرُ على الورق (`services/delivery_payments`)
+    payment_methods: list[PaymentMethod]
     menu: list[MarketCategoryOut]
 
 
@@ -108,5 +115,6 @@ class CartOut(BaseModel):
     min_order_amount: Decimal
     #: «ينقصك كذا لأقلِّ طلب» — صفرٌ إن بلغته
     shortfall: Decimal
-    cash_accepted: bool
-    wallet_accepted: bool
+    eta_min: int | None
+    eta_max: int | None
+    payment_methods: list[PaymentMethod]

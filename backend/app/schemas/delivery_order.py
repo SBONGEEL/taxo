@@ -63,7 +63,22 @@ class _OrderOut(BaseModel):
     captain: CaptainCardOut | None
 
 
+class RatingIn(BaseModel):
+    target: Literal["store", "captain"]
+    stars: int = Field(ge=1, le=5)
+    tags: list[str] = Field(default_factory=list, max_length=6)
+
+
 class CustomerOrderOut(_OrderOut):
+    #: الموعدُ الذي قيل له عند الإرسال — ولا يتحرّك إلا حين يختلف الواقع
+    eta_from: datetime | None
+    eta_to: datetime | None
+    is_late: bool
+    #: ما قيّم به كلَّ طرف — وفارغٌ حتى يقيّم
+    store_stars: int | None
+    captain_stars: int | None
+    #: اسمُ من سلّمه، ليعرف من يقيّم — **بلا رقمه**
+    delivered_by: str | None
     merchant_id: uuid.UUID
     merchant_name: str
     merchant_phone: str | None

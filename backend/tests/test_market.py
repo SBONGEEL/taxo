@@ -27,6 +27,8 @@ SCENARIO = {
     "merchant_commission_percent": Decimal("8.00"),
     "service_fee_fixed": Decimal("0.250"),
     "delivery_base_fee": Decimal("1.500"),
+    # **بلا سقفِ نقدٍ لا يُعرض الدفعُ نقداً** (`delivery_payments`)
+    "driver_cash_exposure_cap_default": Decimal("50.000"),
 }
 NOW = datetime(2026, 12, 25, 12, tzinfo=UTC)
 NO_ROUNDING = rounding.DISABLED

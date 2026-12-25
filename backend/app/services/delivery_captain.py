@@ -23,7 +23,7 @@ from app.models.driver import Driver
 from app.models.enums import DriverStatus
 from app.models.ride import ACTIVE_DRIVER_STATUSES, Ride
 from app.models.user import User
-from app.services import delivery_dispatch, delivery_money, delivery_orders, delivery_settings, dispatch, subscriptions
+from app.services import delivery_dispatch, delivery_eta, delivery_money, delivery_orders, delivery_settings, dispatch, subscriptions
 from app.services.delivery_mode import DriverHasActiveOrder, carries_order
 from app.services.market import DeliveryDisabledInCountry
 
@@ -236,6 +236,7 @@ async def pick_up(session: AsyncSession, *, driver: Driver, order_id: uuid.UUID,
     await delivery_orders.move(
         session, order, "picked_up", actor_type="driver", actor_id=driver.user_id, paid_merchant=order.payment_method == "cash"
     )
+    delivery_eta.promise(order, await delivery_settings.rules_for(session, order.country_code), now=_now(), ready_in_min=0)
     await session.flush()
     return order
 

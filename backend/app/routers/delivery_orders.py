@@ -11,8 +11,8 @@ from app.core import rate_limit
 from app.core.deps import CustomerUser, DbSession, MerchantUser, RedisDep
 from app.core.exceptions import RateLimited
 from app.models.delivery_order import DeliveryOrder
-from app.schemas.delivery_order import AcceptIn, AddressIn, AddressOut, CustomerOrderOut, MerchantOrderOut, PlaceOrderIn, RefuseIn
-from app.services import customer_addresses, delivery_captain, delivery_dispatch, delivery_order_views, delivery_orders, merchants
+from app.schemas.delivery_order import AcceptIn, AddressIn, AddressOut, CustomerOrderOut, MerchantOrderOut, PlaceOrderIn, RatingIn, RefuseIn
+from app.services import customer_addresses, delivery_captain, delivery_dispatch, delivery_order_views, delivery_orders, delivery_ratings, merchants
 from app.services.market import CartLine
 
 router = APIRouter(tags=["delivery-orders"])
@@ -78,6 +78,15 @@ async def cancel_my_order(order_id: uuid.UUID, customer: CustomerUser, session: 
 @router.post("/market/orders/{order_id}/confirm-delivery", response_model=CustomerOrderOut)
 async def confirm_my_delivery(order_id: uuid.UUID, customer: CustomerUser, session: DbSession) -> CustomerOrderOut:
     order = await delivery_captain.confirm_by_customer(session, customer=customer, order_id=order_id)
+    await session.commit()
+    return (await delivery_order_views.for_customer(session, [order]))[0]
+
+
+@router.post("/market/orders/{order_id}/rating", response_model=CustomerOrderOut)
+async def rate_my_order(order_id: uuid.UUID, payload: RatingIn, customer: CustomerUser, session: DbSession) -> CustomerOrderOut:
+    order = await delivery_ratings.rate(
+        session, customer=customer, order_id=order_id, target=payload.target, stars=payload.stars, tags=payload.tags
+    )
     await session.commit()
     return (await delivery_order_views.for_customer(session, [order]))[0]
 

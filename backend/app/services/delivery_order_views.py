@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -16,7 +17,7 @@ from app.models.user import User
 from app.models.vehicle import Vehicle
 from app.schemas.delivery_order import CaptainCardOut, CustomerOrderOut, MerchantOrderOut, TimelineOut
 from app.schemas.market import CartLineOut, PickedOptionOut
-from app.services import delivery_orders
+from app.services import delivery_eta, delivery_orders, delivery_ratings
 from app.services.delivery_mode import WITH_CAPTAIN
 
 
@@ -89,9 +90,20 @@ async def for_customer(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
         .where(Branch.id.in_([order.branch_id for order in orders]))
     )
     places = {row.id: row for row in rows}
+    rated = await delivery_ratings.of_orders(session, [order.id for order in orders])
+    carried = {order.driver_id for order in orders if order.status == "delivered" and order.driver_id is not None}
+    names = select(Driver.id, User.name).join(User, User.id == Driver.user_id).where(Driver.id.in_(carried))
+    captains = {row.id: row.name for row in await session.execute(names)} if carried else {}
+    now = datetime.now(UTC)
     return [
         CustomerOrderOut(
             **shared[order.id],
+            eta_from=order.eta_from,
+            eta_to=order.eta_to,
+            is_late=delivery_eta.is_late(order, now),
+            store_stars=(row := rated.get(order.id)) and row.store_stars,
+            captain_stars=row and row.captain_stars,
+            delivered_by=captains.get(order.driver_id) if order.status == "delivered" else None,
             merchant_id=order.merchant_id,
             merchant_name=places[order.branch_id].name,
             merchant_phone=places[order.branch_id].phone or places[order.branch_id].public_phone,

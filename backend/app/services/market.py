@@ -25,7 +25,7 @@ from app.core.exceptions import AppError, Conflict, InvalidInput, NotFound
 from app.models.enums import CountryCode, Currency
 from app.models.menu import ItemOption, ItemOptionGroup, MenuCategory, MenuItem
 from app.models.merchant import TAXOEAT_CATEGORIES, Branch, Merchant
-from app.services import branch_hours, delivery_pricing, delivery_settings, directions, merchant_menu, merchants, rounding, stats
+from app.services import branch_hours, delivery_eta, delivery_pricing, delivery_settings, directions, merchant_menu, merchants, rounding, stats
 from app.services.delivery_settings import DeliveryRules
 
 #: أقصى ما يُقرأ من الفروع حول عنوانٍ واحد — ثمّ يُرتَّب ويُقسَّم صفحات
@@ -135,6 +135,10 @@ def _best_branches(rows: Sequence[Row[tuple[Merchant, Branch, float]]], clock: C
     return sorted(best.values(), key=lambda store: (not store.is_open, store.distance_km))
 
 
+def eta_of(store: NearStore, rules: DeliveryRules) -> delivery_eta.Window:
+    return delivery_eta.for_store(rules, prep_min=store.branch.prep_time_default_min, straight_km=store.distance_km)
+
+
 def _like(text: str) -> str:
     escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
@@ -148,9 +152,12 @@ async def stores_near(
     lng: float,
     section: str | None = None,
     query: str | None = None,
+    sort: str = "nearest",
+    open_now: bool = False,
     limit: int = 30,
     offset: int = 0,
 ) -> tuple[list[NearStore], int, DeliveryRules, Clock]:
+    """**المفتوحُ قبل المغلق في كلِّ ترتيب** — و«الأسرعُ» من الموعد الذي تعرضه البطاقةُ نفسُها، والأقربُ عند التساوي."""
     rules = await open_rules(session, country)
     clock = await clock_of(session, country)
     # **متجرٌ بلا صنفٍ واحدٍ لا يُعرض** — بطاقةٌ تفتح على صفحةٍ فارغة
@@ -168,6 +175,10 @@ async def stores_near(
             )
         )
     stores = _best_branches(await _near(session, country=country, rules=rules, lat=lat, lng=lng, where=where), clock)
+    if open_now:
+        stores = [store for store in stores if store.is_open]
+    if sort == "fastest":
+        stores.sort(key=lambda store: (not store.is_open, eta_of(store, rules).first, store.distance_km))
     return stores[offset : offset + limit], len(stores), rules, clock
 
 
@@ -260,6 +271,7 @@ class PricedCart:
     currency: Currency
     #: كم ينقص الأصنافَ عن أقلِّ طلبٍ للمتجر — صفرٌ إن بلغته
     shortfall: Decimal
+    rules: DeliveryRules
 
 
 def _chosen(groups: Groups, option_ids: tuple[uuid.UUID, ...], field: str) -> list[tuple[ItemOptionGroup, ItemOption]]:
@@ -364,4 +376,5 @@ async def price_cart(
         distance_km=distance,
         currency=currency,
         shortfall=max(store.merchant.min_order_amount - subtotal, Decimal("0.000")),
+        rules=rules,
     )

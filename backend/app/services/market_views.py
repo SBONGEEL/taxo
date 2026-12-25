@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.currency import currency_for_country
 from app.models.enums import CountryCode
 from app.models.merchant import TAXOEAT_CATEGORIES
-from app.services import branch_hours, delivery_pricing, merchant_views, rounding
+from app.services import branch_hours, delivery_pricing, delivery_ratings, market, merchant_views, rounding
 from app.services.delivery_settings import DeliveryRules
 from app.services.market import Clock, NearStore, ShownItem
 
@@ -19,7 +19,13 @@ async def fee_on_cards(session: AsyncSession, country: CountryCode, rules: Deliv
     return delivery_pricing.flat_delivery_fee(rules, currency_for_country(country), await rounding.policy_for(session, country))
 
 
-def card(store: NearStore, clock: Clock, delivery_fee: Decimal | None) -> dict[str, Any]:
+def eta(store: NearStore, rules: DeliveryRules) -> dict[str, int | None]:
+    """**والمغلقُ بلا موعد** — ليس له موعدٌ يُقال."""
+    found = market.eta_of(store, rules) if store.is_open else None
+    return {"eta_min": found and found.first, "eta_max": found and found.last}
+
+
+def card(store: NearStore, clock: Clock, delivery_fee: Decimal | None, rules: DeliveryRules) -> dict[str, Any]:
     merchant, branch = store.merchant, store.branch
     address = f"/public/stores/{merchant.id}"
     # **الموقوفُ مؤقّتاً لا يُقال «يفتح كذا»** من ساعاته: صاحبُه أوقفه داخلها
@@ -35,7 +41,9 @@ def card(store: NearStore, clock: Clock, delivery_fee: Decimal | None) -> dict[s
         "is_open_now": store.is_open,
         "opens_at": None if store.is_open or paused else branch_hours.next_opening(branch.opening_hours or {}, clock.local),
         "distance_km": store.distance_km,
-        "prep_time_min": branch.prep_time_default_min,
+        **eta(store, rules),
+        "rating": delivery_ratings.average(merchant),
+        "rating_count": merchant.rating_count,
         "delivery_fee": delivery_fee,
         "min_order_amount": merchant.min_order_amount,
     }

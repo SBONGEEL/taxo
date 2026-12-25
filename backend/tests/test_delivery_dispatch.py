@@ -254,7 +254,11 @@ async def test_cash_stops_at_the_lowest_of_three_limits(client: AsyncClient, ses
     # **سقفُ الدولة صفرٌ حتى يضعه المالك** ⇐ لا طلبَ نقديّاً لأحد
     shop = await shop_with_item(client, session_factory, admin_headers)
     captain = await captain_on_duty(client, session_factory)
-    order = await accepted_order(client, shop)
+    order = await placed(client, shop)
+    async with session_factory() as session:
+        await session.execute(update(DeliverySetting).values(driver_cash_exposure_cap_default=0))
+        await session.commit()
+    assert (await _do(client, shop, order, "accept", {"prep_min": 10})).status_code == 200
     shown = await state_of(client, captain)
     assert (shown["offer"], shown["cash_cap"], shown["cash_left"]) == (None, "0.000", "0.000")
 

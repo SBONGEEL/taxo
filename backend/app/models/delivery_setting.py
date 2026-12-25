@@ -67,6 +67,7 @@ class DeliverySetting(UUIDMixin, TimestampMixin, Base):
             name="delivery_limits_sane",
         ),
         CheckConstraint("max_open_orders BETWEEN 1 AND 20", name="delivery_max_open_orders_range"),
+        CheckConstraint("eta_speed_kmh BETWEEN 5 AND 120 AND eta_window_min BETWEEN 5 AND 60", name="delivery_eta_sane"),
     )
 
     country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=False, unique=True)
@@ -126,3 +127,6 @@ class DeliverySetting(UUIDMixin, TimestampMixin, Base):
     dispute_decision_hours: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=48, server_default=text("48"))
     #: **كم طلباً جارياً للزبون معاً** (قرارُ المالك ٢٥/١٢: يُضبط من اللوحة، الترحيلة `0304`)
     max_open_orders: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=3, server_default=text("3"))
+    #: موعدُ الوصول (`0305`): سرعةُ الكابتن في المدينة، وعرضُ المدى الذي يراه الزبون
+    eta_speed_kmh: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=25, server_default=text("25"))
+    eta_window_min: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=10, server_default=text("10"))

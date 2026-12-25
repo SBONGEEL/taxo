@@ -14,7 +14,7 @@ from decimal import Decimal
 
 from geoalchemy2 import Geography
 from sqlalchemy import BigInteger, Boolean, CheckConstraint, DateTime, ForeignKey, Identity, Index, Numeric, SmallInteger, String, UniqueConstraint, func, text
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -31,6 +31,8 @@ PAYMENT_METHODS = ("cash", "wallet")
 ACTORS = ("customer", "merchant", "driver", "admin", "system")
 #: `withdrawn`: انتهى الطلبُ والعرضُ مفتوح · `released`: قبله ثمّ تركه قبل الاستلام
 OFFER_RESPONSES = ("accepted", "declined", "declined_no_cash", "timeout", "withdrawn", "released")
+#: ما يختاره الزبونُ مع النجوم — لكلِّ طرفٍ وسومُه
+RATING_TAGS = {"store": ("hot", "as_ordered", "well_packed"), "captain": ("fast", "polite", "careful")}
 
 
 def _uuid_fk(target: str, *, ondelete: str, nullable: bool = False, index: bool = False) -> Mapped:
@@ -117,6 +119,10 @@ class DeliveryOrder(UUIDMixin, TimestampMixin, Base):
     accept_by: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     accepted_at: Mapped[datetime | None] = _when()
     expected_ready_at: Mapped[datetime | None] = _when()
+    #: **الموعدُ الذي قيل للزبون** — يكتبه `services/delivery_eta.promise` وحدَه (`0305`)
+    eta_from: Mapped[datetime | None] = _when()
+    eta_to: Mapped[datetime | None] = _when()
+    eta_travel_min: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     preparing_at: Mapped[datetime | None] = _when()
     ready_at: Mapped[datetime | None] = _when()
     assigned_at: Mapped[datetime | None] = _when()
@@ -163,6 +169,28 @@ class DeliveryOrderEvent(UUIDMixin, Base):
     actor_id: Mapped[uuid.UUID | None] = _uuid_fk("users.id", ondelete="SET NULL", nullable=True)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.clock_timestamp())
     meta: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+
+
+class DeliveryOrderRating(UUIDMixin, TimestampMixin, Base):
+    """**نجومُ المتجر ونجومُ الكابتن عمودان** (الترحيلة `0305`) — ولكلٍّ وقتُه: قد يقيّم الزبونُ أحدَهما وحدَه."""
+
+    __tablename__ = "delivery_order_ratings"
+    __table_args__ = (
+        UniqueConstraint("order_id", name="uq_delivery_order_ratings_order_id"),
+        CheckConstraint(
+            "(store_stars IS NULL OR store_stars BETWEEN 1 AND 5) AND (captain_stars IS NULL OR captain_stars BETWEEN 1 AND 5)",
+            name="delivery_rating_stars_range",
+        ),
+        CheckConstraint("store_stars IS NOT NULL OR captain_stars IS NOT NULL", name="delivery_rating_rates_someone"),
+    )
+
+    order_id: Mapped[uuid.UUID] = _uuid_fk("delivery_orders.id", ondelete="RESTRICT")
+    merchant_id: Mapped[uuid.UUID] = _uuid_fk("merchants.id", ondelete="RESTRICT", index=True)
+    driver_id: Mapped[uuid.UUID | None] = _uuid_fk("drivers.id", ondelete="RESTRICT", nullable=True, index=True)
+    store_stars: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    store_tags: Mapped[list[str]] = mapped_column(ARRAY(String(24)), nullable=False, default=list, server_default=text("'{}'::varchar[]"))
+    captain_stars: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    captain_tags: Mapped[list[str]] = mapped_column(ARRAY(String(24)), nullable=False, default=list, server_default=text("'{}'::varchar[]"))
 
 
 class DeliveryAssignment(UUIDMixin, Base):

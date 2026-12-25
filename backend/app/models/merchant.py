@@ -81,6 +81,9 @@ class Merchant(UUIDMixin, TimestampMixin, Base):
     wallet_accepted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
     min_order_amount: Mapped[Decimal] = mapped_column(MONEY, nullable=False, default=Decimal("0.000"), server_default=text("0"))
     settlement_cycle: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    #: مجموعُ نجوم الزبائن وعددُها (`0305`) — يكتبهما `services/delivery_ratings` وحدَه
+    rating_total: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    rating_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     approved_by: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
