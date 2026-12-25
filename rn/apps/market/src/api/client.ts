@@ -1,0 +1,150 @@
+// **عميلُ الخادم** — نداءٌ واحدٌ لكلِّ التطبيق: مهلةٌ، وتجديدُ جلسةٍ واحدٌ مهما كثرت النداءات، وخطأٌ يقول صراحةً أوصل الطلبُ أم لا.
+//
+// **الفرقُ الذي يحمله هذا الملفّ**: `ApiError` = الخادمُ أجاب بالرفض (لم يحدث شيء)، و`NetworkError` = **لا نعلم**. فطلبٌ أُرسل وانقطع
+// لا يُقال عنه «لم يصل» — تُعاد محاولتُه بالمفتاح نفسِه (`state/cart`).
+
+import { secureRefreshStore } from '@taxo/core';
+
+import type { Tokens } from './types';
+
+const ROOT = (process.env.EXPO_PUBLIC_MARKET_API ?? '').replace(/\/+$/, '');
+const API = `${ROOT}/api/v1`;
+const TIMEOUT_MS = 15_000;
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly extra: Record<string, unknown>,
+  ) {
+    super(message);
+  }
+}
+
+export class NetworkError extends Error {}
+
+/** ما يُقال للزبون — ونصُّ الرفض من الخادم حرفاً: لا يُكتب هنا نصٌّ لخطأٍ سمّاه هو */
+export function sayError(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  if (error instanceof NetworkError) return 'الإنترنت لا يصل. تحقّق منه وأعد المحاولة.';
+  return 'تعذّر إكمال الطلب. أعد المحاولة.';
+}
+
+/** صورةٌ من الخادم بعنوانها الكامل */
+export function media(path: string | null | undefined): string | null {
+  return path ? (/^https?:/.test(path) ? path : API + path) : null;
+}
+
+let access: string | null = null;
+let refresh: string | null = null;
+let onGone: () => void = () => undefined;
+
+/** يُنادى حين تنتهي الجلسةُ على الخادم — لا حين ينقطع الإنترنت */
+export function whenSignedOut(handler: () => void): void {
+  onGone = handler;
+}
+
+export async function loadSession(): Promise<boolean> {
+  refresh = await secureRefreshStore.load(null);
+  return refresh !== null;
+}
+
+export async function saveSession(tokens: Tokens): Promise<void> {
+  access = tokens.access_token;
+  refresh = tokens.refresh_token;
+  await secureRefreshStore.save(tokens.refresh_token);
+}
+
+export async function clearSession(): Promise<void> {
+  access = null;
+  refresh = null;
+  await secureRefreshStore.clear();
+}
+
+export function heldRefresh(): string | null {
+  return refresh;
+}
+
+interface Options {
+  body?: unknown;
+  /** أبوابُ الدخول بلا جلسة */
+  open?: boolean;
+  signal?: AbortSignal;
+}
+
+async function send(method: string, path: string, { body, open, signal }: Options): Promise<Response> {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  try {
+    return await fetch(API + path, {
+      method,
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      headers: {
+        Accept: 'application/json',
+        'Accept-Language': 'ar',
+        ...(body === undefined ? null : { 'Content-Type': 'application/json' }),
+        ...(open || access === null ? null : { Authorization: `Bearer ${access}` }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new NetworkError(path);
+  }
+}
+
+async function read<T>(answer: Response): Promise<T> {
+  let body: unknown = null;
+  try {
+    const text = await answer.text();
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    // ردٌّ مقطوعٌ أو صفحةُ بوّابةٍ بدل الخادم: **لا يُعرف ما حدث**
+    if (answer.ok || answer.status >= 500) throw new NetworkError('body');
+  }
+  if (answer.ok) return body as T;
+  const held = (body ?? {}) as Record<string, unknown>;
+  // خطأُ البوّابة (502–504) لا يقول إن الخادمَ رفض
+  if (answer.status >= 502 && answer.status <= 504 && typeof held.code !== 'string') throw new NetworkError(String(answer.status));
+  throw new ApiError(
+    answer.status,
+    typeof held.code === 'string' ? held.code : `http_${answer.status}`,
+    typeof held.message === 'string' ? held.message : 'تعذّر إكمال الطلب. أعد المحاولة.',
+    held,
+  );
+}
+
+let renewing: Promise<boolean> | null = null;
+
+/** تجديدٌ واحدٌ يشترك فيه كلُّ من ينتظر — رمزان يُصرفان معاً يُسقطان الجلسة */
+function renew(): Promise<boolean> {
+  renewing ??= (async () => {
+    const held = refresh;
+    if (held === null) return false;
+    try {
+      await saveSession(await read<Tokens>(await send('POST', '/auth/refresh', { body: { refresh_token: held }, open: true })));
+      return true;
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status >= 500 || error.status === 429) throw error;
+      await clearSession();
+      onGone();
+      return false;
+    }
+  })().finally(() => {
+    renewing = null;
+  });
+  return renewing;
+}
+
+export async function call<T>(method: string, path: string, options: Options = {}): Promise<T> {
+  if (!options.open && access === null && refresh !== null) await renew();
+  const answer = await send(method, path, options);
+  if (answer.status !== 401 || options.open || !(await renew())) return read<T>(answer);
+  return read<T>(await send(method, path, options));
+}
+
+export function query(params: Record<string, string | number | boolean | null | undefined>): string {
+  const parts = Object.entries(params)
+    .filter(([, value]) => value !== null && value !== undefined && value !== '' && value !== false)
+    .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`);
+  return parts.length > 0 ? `?${parts.join('&')}` : '';
+}

@@ -1,0 +1,99 @@
+# **TAXO Market — الحزمةُ التجريبيّة** (أمرُ المالك ٢٥/١٢). تُبنى هنا لا على حاسوب أحد، والهاتفُ يثبّت من ناتجها.
+#
+# **لا سرَّ هنا ولا إنتاج**: التوقيعُ بمفتاح التصحيح العامّ، والمعرّفُ تجريبيّ (`ly.tajora.market.rn`)، والخادمُ المخبوزُ عنوانُ الهاتف
+# نفسِه (`127.0.0.1:8010`) يوصله الحاسوبُ بخادم التجربة. **وليست بوّابةَ رفع**: بوّابةُ الرفع `CI` وحدَها.
+name: Market RN
+
+on:
+  push:
+    branches: ["work/delivery"]
+    paths: ["rn/apps/market/**", ".github/workflows/market-rn.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: market-rn-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  EXPO_PUBLIC_MARKET_API: "http://127.0.0.1:8010"
+
+jobs:
+  apk:
+    name: الأنواعُ والحزمةُ التجريبيّة
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # **التاريخُ كاملاً**: `versionCode` = عددُ الإيداعات، واللبناتُ من إيداعٍ مثبَّتٍ في فرعٍ آخر
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: جمعُ مجلّد البناء
+        run: bash rn/apps/market/tools/assemble.sh "$RUNNER_TEMP/market"
+
+      - name: الأنواع
+        run: node node_modules/typescript/bin/tsc -p apps/market --noEmit
+        working-directory: ${{ runner.temp }}/market/rn
+
+      # يكشف خطأَ استيرادٍ أو إعدادٍ في دقيقةٍ بدل ربع ساعة
+      - name: حزمُ الشيفرة
+        run: npx expo export --platform android
+        working-directory: ${{ runner.temp }}/market/rn/apps/market
+
+      - name: رقمُ البناء من التاريخ
+        id: ver
+        run: |
+          set -euo pipefail
+          code="$(git rev-list --count HEAD)"
+          [ "$code" -gt 1 ] || { echo "✗ versionCode=$code — لا تاريخَ git كاملاً."; exit 1; }
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "TAXO_VERSION_CODE=$code" >> "$GITHUB_ENV"
+
+      - name: توليدُ المشروع الأصليّ
+        run: npx expo prebuild --platform android --no-install
+        working-directory: ${{ runner.temp }}/market/rn/apps/market
+
+      - name: البناء
+        run: ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a
+        working-directory: ${{ runner.temp }}/market/rn/apps/market/android
+
+      - name: قياسُ الحزمة — المعرّفُ والرقمُ والتوقيعُ والخادمُ والأذونات
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/market/rn/apps/market/android/app/build/outputs/apk/release/app-release.apk"
+          [ -s "$apk" ] || { echo "✗ لا حزمة عند $apk"; exit 1; }
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          badging="$("$bt/aapt2" dump badging "$apk")"
+          head -1 <<< "$badging"
+          grep -q "name='ly.tajora.market.rn'" <<< "$badging" || { echo "✗ المعرّفُ غيرُ المتوقَّع"; exit 1; }
+          grep -q "versionCode='${{ steps.ver.outputs.code }}'" <<< "$badging" || { echo "✗ versionCode غيرُ المتوقَّع"; exit 1; }
+          signer="$("$bt/apksigner" verify --print-certs "$apk" | grep 'certificate DN')"
+          grep -q "Android Debug" <<< "$signer" || { echo "✗ التوقيعُ ليس مفتاحَ التصحيح"; exit 1; }
+          unzip -p "$apk" assets/index.android.bundle > "$RUNNER_TEMP/bundle.bin"
+          grep -a -q "127.0.0.1:8010" "$RUNNER_TEMP/bundle.bin" || { echo "✗ خادمُ التجربة ليس في الشيفرة"; exit 1; }
+          prod="$(node -p "require('./channels.json').channels.public.apiBase")"
+          if grep -a -q -F "$prod" "$RUNNER_TEMP/bundle.bin"; then echo "✗ عنوانُ الإنتاج مخبوزٌ في حزمةٍ تجريبيّة"; exit 1; fi
+          # **لا إذنَ حسّاساً بسبب مكتبة**: ما ليس في هذه القائمة يُسقط باسمه
+          "$bt/aapt2" dump permissions "$apk" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" | sort -u > "$RUNNER_TEMP/perms.txt"
+          cat "$RUNNER_TEMP/perms.txt"
+          extra="$(grep -vxE 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|VIBRATE|WAKE_LOCK)|ly\.tajora\.market\.rn\..*' "$RUNNER_TEMP/perms.txt" || true)"
+          [ -z "$extra" ] || { echo "✗ إذنٌ غيرُ مأذون: $extra"; exit 1; }
+          echo "✓ الحجم: $(stat -c%s "$apk") بايت"
+          cp "$apk" "$RUNNER_TEMP/taxo-market-rn-${{ steps.ver.outputs.code }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taxo-market-rn-${{ steps.ver.outputs.code }}
+          path: ${{ runner.temp }}/taxo-market-rn-${{ steps.ver.outputs.code }}.apk
+          retention-days: 14
+          if-no-files-found: error

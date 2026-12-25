@@ -1,0 +1,90 @@
+// **حسابي** و**عروضي**. لا زرَّ هنا بلا بابٍ يعمل: تعديلُ الاسم والإشعاراتُ وحذفُ الحساب تظهر حين تُبنى أبوابُها.
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Press, useBarClearance, useUi } from '@taxo/ui';
+
+import { Middle } from '../cart/Cart';
+import { ltr } from '../kit/format';
+import { Mark } from '../kit/icons';
+import { SIZE, useLook } from '../kit/look';
+import { Notice } from '../kit/Notice';
+import { BlackBar, PageHeader } from '../kit/parts';
+import { Line, Panel } from '../kit/rows';
+import { T } from '../kit/text';
+import { useNav } from '../nav';
+import { useThemeSwitch } from '../state/appearance';
+import { useCart } from '../state/cart';
+import { useSession } from '../state/session';
+
+export function Account() {
+  const ui = useUi();
+  const look = useLook();
+  const nav = useNav();
+  const clearance = useBarClearance();
+  const { user, place, leave } = useSession();
+  const { dark, flip } = useThemeSwitch();
+  const { count } = useCart();
+  const out = () =>
+    Alert.alert('خروج من حسابك؟', count > 0 ? 'سلتك تُفرغ مع الخروج. وطلبك الجاري يكمل طريقه.' : 'وطلبك الجاري يكمل طريقه.', [
+      { text: 'ابقَ', style: 'cancel' },
+      { text: 'خروج', style: 'destructive', onPress: () => void leave() },
+    ]);
+  const name = user?.name.trim() ?? '';
+  return (
+    <View style={styles.grow}>
+      <PageHeader title="حسابي" />
+      <BlackBar style={styles.bar}>
+        <View style={styles.face}>
+          <T as="group" color={ui.c.onAccent}>
+            {name.slice(0, 1)}
+          </T>
+        </View>
+        <View style={styles.grow}>
+          <T as="store" color={look.onBar} numberOfLines={1}>
+            {name}
+          </T>
+          <T as="tiny" color={look.onBarSoft}>
+            {ltr(user?.phone ?? '')}
+          </T>
+        </View>
+      </BlackBar>
+      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: clearance + 16 }]} showsVerticalScrollIndicator={false}>
+        <Panel>
+          <Line icon={{ line: 'place' }} title="عناويني" note={place?.label} onPress={() => nav.open({ name: 'addresses' })} />
+          <Line icon={{ line: 'wallet' }} title="المحفظة" onPress={() => nav.setTab('wallet')} />
+          <Line icon={{ mark: 'bag' }} title="طلباتي" onPress={() => nav.setTab('orders')} />
+        </Panel>
+        <Panel>
+          <Line icon={{ line: dark ? 'sun' : 'moon' }} title="المظهر" note={dark ? 'داكن' : 'فاتح'} onPress={flip} />
+        </Panel>
+        <Press label="خروج" onPress={out} outerStyle={styles.center} style={styles.out}>
+          <Mark name="out" size={18} color={ui.c.muted} />
+          <T as="chip" color={ui.c.muted}>
+            خروج
+          </T>
+        </Press>
+      </ScrollView>
+    </View>
+  );
+}
+
+export function Offers() {
+  const nav = useNav();
+  const clearance = useBarClearance();
+  return (
+    <View style={styles.grow}>
+      <PageHeader title="عروضي" />
+      <Middle bottom={clearance + 20}>
+        <Notice art="shop" title="لا عروض الآن" body="حين يضع متجر قربك عرضاً، تجده هنا." action={{ label: 'تصفّح المتاجر', onPress: () => nav.reset('home') }} />
+      </Middle>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  grow: { flex: 1, minWidth: 0 },
+  bar: { paddingStart: 7, paddingEnd: 22 },
+  face: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#F05A28', alignItems: 'center', justifyContent: 'center' },
+  body: { paddingHorizontal: SIZE.page, paddingTop: 14, gap: 12 },
+  center: { alignSelf: 'center' },
+  out: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18 },
+});

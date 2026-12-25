@@ -1,0 +1,54 @@
+// الأيقوناتُ المجسّمة المعتمدة (الأقسامُ والسلّة)، وعلاماتٌ خطّيّةٌ تزيدها لوحةُ «إكس» على مجموعة TAXO.
+import type { ImageRequireSource } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { useUi } from '@taxo/ui';
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+export const ART = {
+  apple: require('../../assets/icons/apple.webp') as ImageRequireSource,
+  bag: require('../../assets/icons/bag3.webp') as ImageRequireSource,
+  basket: require('../../assets/icons/basket.webp') as ImageRequireSource,
+  burger: require('../../assets/icons/burger.webp') as ImageRequireSource,
+  cake: require('../../assets/icons/cake.webp') as ImageRequireSource,
+  cup: require('../../assets/icons/cup.webp') as ImageRequireSource,
+  loaf: require('../../assets/icons/loaf.webp') as ImageRequireSource,
+  shop: require('../../assets/icons/shop.webp') as ImageRequireSource,
+};
+/* eslint-enable @typescript-eslint/no-require-imports */
+export type ArtName = keyof typeof ART;
+
+const OF_CATEGORY: Record<string, ArtName> = {
+  restaurant: 'burger',
+  cafe: 'cup',
+  bakery: 'loaf',
+  sweets: 'cake',
+  grocery: 'basket',
+  produce: 'apple',
+};
+
+/** أيقونةُ متجرٍ بلا صورة — من قسمه */
+export function artOf(category: string): ArtName {
+  return OF_CATEGORY[category] ?? 'shop';
+}
+
+const LINES = {
+  minus: 'M5 12h14',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  shield: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z',
+  out: 'M14 4h5v16h-5M4 12h11M8 8l-4 4 4 4',
+  doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  again: 'M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5',
+  shop: 'M4 10l1.5-5h13L20 10M5 10v10h14V10M4 10h16M10 20v-5h4v5',
+  bag: 'M6 8h12l1 12H5L6 8zM9 10V7a3 3 0 0 1 6 0v3',
+  wifi: 'M3 9a13 13 0 0 1 18 0M6.5 12.5a8 8 0 0 1 11 0M9.7 16a3.5 3.5 0 0 1 4.6 0M12 19.2h.01',
+} as const;
+export type MarkName = keyof typeof LINES;
+
+export function Mark({ name, size = 22, color }: { name: MarkName; size?: number; color?: string }) {
+  const ui = useUi();
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Path d={LINES[name]} fill="none" stroke={color ?? ui.c.text} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
