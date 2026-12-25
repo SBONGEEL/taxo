@@ -19,6 +19,9 @@ import { PAYMENT_METHOD_LABEL, RIDE_STATUS_LABEL, VEHICLE_LABEL } from '@/lib/la
 import { formatDistance, formatMoney } from '@/lib/utils';
 import { aheadParts, byMonth, startOfToday, whenParts } from '@/screens/t2/when';
 
+import { useNashmi } from '../nashmi';
+import { useAppState } from '../state';
+
 const PAGE = 20;
 
 type Filter = 'all' | RideGroup | 'scheduled';
@@ -70,6 +73,8 @@ export function Rides({ active, onOpenRide, onHome, onUnbuilt }: Props) {
   const ui = useUi();
   const clearance = useBarClearance();
   const guarantee = useGuaranteedBooking();
+  // علامةُ نشمي في القائمة الفارغة — بمفتاحَي الدولة والفكرة (الأمرُ الخامس ٢٥/١٢، البند ٩)
+  const nashmi = useNashmi(useAppState().country);
   const [filter, setFilter] = useState<Filter>('all');
   const [rides, setRides] = useState<RideListItem[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -155,7 +160,7 @@ export function Rides({ active, onOpenRide, onHome, onUnbuilt }: Props) {
         </View>
       ) : empty ? (
         <View style={[styles.center, { paddingBottom: clearance }]}>
-          <StateView kind="empty" testID="rides-empty" title={EMPTY[filter].title} body={EMPTY[filter].hint} action={{ label: tr('الرئيسية'), onPress: onHome }} />
+          <StateView kind="empty" testID="rides-empty" mark={nashmi.mark} title={EMPTY[filter].title} body={EMPTY[filter].hint} action={{ label: tr('الرئيسية'), onPress: onHome }} />
         </View>
       ) : (
         <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.xl }]} showsVerticalScrollIndicator={false}>

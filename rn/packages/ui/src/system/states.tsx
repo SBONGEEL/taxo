@@ -7,6 +7,7 @@ import { Animated, Easing, type StyleProp, StyleSheet, View, type ViewStyle } fr
 import { radius, space } from '@taxo/core';
 
 import { LineIcon, type LineName } from './Icon';
+import { Nashmi } from './Nashmi';
 import { Button, Txt } from './primitives';
 import { useUi } from './theme';
 
@@ -68,20 +69,27 @@ interface StateViewProps {
   /** الخطوةُ التالية — **واجبة**: لا شاشةَ بلا مخرج */
   action: { label: string; onPress: () => void | Promise<void> };
   secondary?: { label: string; onPress: () => void | Promise<void> };
+  /** **علامةُ نشمي الصغيرة مكانَ الأيقونة** — للقائمة الفارغة وحدَها، وحيث عرضتها اللوحةُ فقط (الأمرُ الخامس ٢٥/١٢، البند ٩).
+   *  الشاشةُ هي التي تقرّر (مفتاحُ الدولة والفكرة)؛ ولا تُعطى في المحفظة والديون والطوارئ والشكاوى والدعم. */
+  mark?: boolean;
   testID?: string;
 }
 
 const STATE_ICON: Record<StateKind, LineName> = { empty: 'empty', error: 'alert', offline: 'offline' };
 
-export function StateView({ kind, title, body, action, secondary, testID }: StateViewProps) {
+export function StateView({ kind, title, body, action, secondary, mark = false, testID }: StateViewProps) {
   const ui = useUi();
   const tone = kind === 'error' ? ui.c.danger : kind === 'offline' ? ui.c.warning : ui.c.muted;
   const soft = kind === 'error' ? ui.c.dangerSoft : kind === 'offline' ? ui.c.warningSoft : ui.c.sunken;
   return (
     <View testID={testID} style={styles.state}>
-      <View style={[styles.stateIcon, { backgroundColor: soft }]}>
-        <LineIcon name={STATE_ICON[kind]} size={30} color={tone} />
-      </View>
+      {mark && kind === 'empty' ? (
+        <Nashmi kind="mark" width={64} testID={testID ? `${testID}-nashmi` : undefined} />
+      ) : (
+        <View style={[styles.stateIcon, { backgroundColor: soft }]}>
+          <LineIcon name={STATE_ICON[kind]} size={30} color={tone} />
+        </View>
+      )}
       <Txt v="heading" center>
         {title}
       </Txt>
