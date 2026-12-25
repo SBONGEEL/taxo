@@ -3,6 +3,28 @@
 > ملفُّ تسليم **وكيل التوصيل** وحدَه. ملفُّ وكيل التطبيقَين `HANDOFF.md` على `work/rn-apps` ولا يُمسّ من هنا.
 > **ابدأ من**: `design/OWNER-2026-12-25-DELIVERY-REOPEN.md` (الأمر) ⇐ `docs/delivery/PLAN.md` ⇐ `docs/delivery/PROGRESS.md` (التقريرُ الحيّ) ⇐ `SPEC-DELIVERY.md`.
 
+## ٢٠٢٦-١٢-٢٥ (٣) — بدأ الخادم: جداولُ المتاجر والقائمة وإعداداتُ الدولة
+
+**أين نقف**: الإيداع `098b2bec0` على `work/delivery` (مدفوع) — الترحيلة `0300` ونماذجُها (`backend/app/models/merchant.py` · `menu.py` ·
+`delivery_setting.py`) وقارئُ الإعدادات (`services/delivery_settings.py`) واختبارُها (`tests/test_delivery_schema.py`). **لم تُشغَّل محلّيّاً**
+(قفلُ `taxo-heavy.lock` ممسوكٌ لوكيل التطبيقَين، ولا `sqlalchemy` على مضيف WSL) — **الحكمُ لتشغيل CI الفرع، ويُقرأ قبل أيِّ بناءٍ فوقه**.
+اللوحةُ ما زالت تنتظر المالك، والأسئلةُ صارت ثمانية (`PROGRESS.md`).
+
+**ما يُعرف عن الخطوة التالية (أبوابُ تسجيل المتجر) قبل كتابتها** — قُرئ في الشيفرة:
+- `AccountKind.MERCHANT/MARKET` قائمان، و`create_account(..., account_kind=…)` بابُ الإنشاء الوحيد، و`app_scope.account_kind_for(app)` خريطةٌ كاملة على `ClientApp`.
+- **الناقص**: قيمتا `market` و`merchant` في `ClientApp` (`client_app`)، و`customer` و`merchant` في `UserRole` (`user_role`) — المواصفة §D2 سطر ٢٤٣–٢٤٥.
+  **وهما نوعان قائمان في القاعدة** ⇐ ترحيلةُ `ALTER TYPE … ADD VALUE IF NOT EXISTS` (نموذجُها `0241`؛ وفخُّ «لا تُستعمل القيمةُ في المعاملة نفسِها» في `ARCHITECTURE.md`)،
+  **ومراياهما في `customer-app` و`driver-app` و`admin-panel` (`src/api/types.ts`، حارس `check:enums`)** — فتُنسَّق مع وكيل التطبيقَين قبل الكتابة، ولا تُمسّ `rn/`.
+- `_ROLES` و`_WHERE` و`_ROLES_ORDER` و`_ACCOUNT_KIND` في `core/app_scope.py` تمتدّ إلى التطبيقَين الجديدَين؛ و`users.role` لا يُكتب (`test_no_path_writes_users_role`).
+- **المحفظةُ (`WalletOwnerType` و`wallet.owner_type_for`) لا تُمسّ حتى يجيب المالكُ السؤال ٣.**
+
+**أوّلُ خمسةِ أعمالٍ للجلسة القادمة**:
+1. قراءةُ نتيجة CI للإيداع `098b2bec0` (آخرُ تشغيلٍ على `work/delivery`) وإصلاحُ ما سقط — المرشّحون: مطابقةُ النماذج للترحيلة، اختبارُ «كلُّ جدولٍ يبلغ سوقَه»، حارسُ مفردات المال.
+2. جوابُ المالك (اللوحة والأسئلة الثمانية) يُكتب في `SPEC-DELIVERY.md` و`PLAN.md` لحظتَه.
+3. مراسلةُ وكيل التطبيقَين في قيم `ClientApp`/`UserRole` الجديدة ومراياها، ثمّ الترحيلة `0301` لها.
+4. خدماتُ وأبوابُ: تسجيلُ المتجر بنفسه (حسابٌ `merchant` + متجرٌ `pending_review` + وثائقُه) · اعتمادُ الإدارة مع موعد الصرف (قفلُ الصفّ قبل فحص الانتقال، واختبارُ تزامن) · القائمةُ بخياراتها — باختباراتها.
+5. قاعدةُ `taxo_delivery` داخل `taxo-db` بشروط وكيل التطبيقَين حين يتحرّر القفل، وإبلاغُه قبل المنفذ 8010.
+
 ## ٢٠٢٦-١٢-٢٥ (٢) — لوحةُ التصميم كاملةً عند المالك
 
 **أين نقف**
