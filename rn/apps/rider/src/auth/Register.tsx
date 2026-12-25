@@ -260,6 +260,7 @@ export function Register({ onLogin }: { onLogin: () => void }) {
                       label={option.label}
                       selected={on}
                       onPress={() => setGender(on ? null : option.value)}
+                      outerStyle={styles.grow}
                       style={[styles.choice, { backgroundColor: ui.c.sunken, borderColor: on ? ui.c.accent : ui.c.line, borderWidth: on ? 2 : 1 }]}
                     >
                       <Txt v="label" color={ui.c.text} style={on ? styles.strong : undefined}>
@@ -379,7 +380,7 @@ const styles = StyleSheet.create({
   block: { gap: space.sm },
   strong: { fontFamily: fonts.bold },
   choices: { flexDirection: 'row', gap: space.md },
-  choice: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.field, borderWidth: 1 },
+  choice: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.field, borderWidth: 1 },
   link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
 });

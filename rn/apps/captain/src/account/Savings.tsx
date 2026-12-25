@@ -254,6 +254,7 @@ export function Savings({ onBack }: { onBack: () => void }) {
                 testID="savings-week"
                 label={tr('بطاقة الأسبوع')}
                 onPress={() => shareText(tr('حصّالتي هذا الأسبوع في TAXO'))}
+                outerStyle={styles.grow}
                 style={[styles.stat, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]}
               >
                 <LineIcon name="share" size={20} color={ui.c.accentText} />

@@ -636,6 +636,8 @@ export function Consent({
                 setAccepted(next);
                 onChange(docs.every((each) => next.includes(each.id)));
               }}
+              // العرضُ على الغلاف لا على ما بداخله — وإلا انكمش الصفُّ عموداً نحيلاً والنصُّ حرفاً تحت حرف (قِيس على S21 في 2138)
+              outerStyle={styles.grow}
               style={styles.consentPress}
             >
               <View style={[styles.box, { borderColor: on ? ui.c.accent : ui.c.line, backgroundColor: on ? ui.c.accent : 'transparent' }]}>
@@ -695,7 +697,7 @@ const styles = StyleSheet.create({
   avatar: { width: 104, height: 104, borderRadius: 52, borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImage: { width: 104, height: 104 },
   consentRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  consentPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
+  consentPress: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
   consentRead: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space.sm },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
 });
