@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.routers import (
     admin_merchants,
+    delivery_orders,
     market,
     merchant,
     public_stores,
@@ -361,6 +362,7 @@ api_router.include_router(admin_savings.router)
 # **TAXO Market Delivery** (`SPEC-DELIVERY.md`، أمرُ المالك ٢٥/١٢) — صاحبُ المتجر، واللوحةُ، وصورُ المتاجر العامّة. مطفأٌ في كلِّ دولةٍ حتى يفتحه المالك
 api_router.include_router(merchant.router)
 api_router.include_router(market.router)
+api_router.include_router(delivery_orders.router)
 api_router.include_router(admin_merchants.router)
 api_router.include_router(public_stores.router)
 # مقابس التتبع تحت نفس بادئة الإصدار: /api/v1/ws/...

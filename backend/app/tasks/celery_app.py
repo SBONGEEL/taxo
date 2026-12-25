@@ -127,6 +127,7 @@ celery_app = Celery(
         "app.tasks.cashback",
         "app.tasks.unconfirmed_payments",
         "app.tasks.trip_comms",
+        "app.tasks.delivery",
         "app.tasks.broadcast",
         "app.tasks.capacity",
         "app.tasks.admin_alerts",
@@ -494,6 +495,11 @@ celery_app.conf.update(
         "sweep-trip-comms": {
             "task": "app.tasks.trip_comms.sweep_trip_comms",
             "schedule": crontab(hour=3, minute=40),
+        },
+        # **طلبُ توصيلٍ لم يردّ عليه المتجر** (`SPEC-DELIVERY.md` §D3) — استعلامٌ على فهرسٍ جزئيٍّ فارغٍ ما دام التوصيلُ مطفأ
+        "expire-unanswered-delivery-orders": {
+            "task": "app.tasks.delivery.expire_unanswered_orders",
+            "schedule": 20.0,
         },
         "expire-ringing-calls": {
             "task": "app.tasks.trip_comms.expire_ringing_calls",

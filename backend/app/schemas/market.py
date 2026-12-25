@@ -87,7 +87,8 @@ class PickedOptionOut(BaseModel):
 
 
 class CartLineOut(BaseModel):
-    item_id: uuid.UUID
+    #: فارغٌ في طلبٍ قديمٍ حُذف صنفُه من القائمة
+    item_id: uuid.UUID | None
     item_name: str
     qty: int
     unit_price: Decimal

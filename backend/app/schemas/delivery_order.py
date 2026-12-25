@@ -1,0 +1,103 @@
+"""**حمولاتُ الطلب** — لكلِّ طرفٍ ما يخصّه: الزبونُ لا يرى عمولةً ولا صافياً، والمتجرُ لا يرى رمزَ التسليم."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from app.models.enums import Currency
+from app.schemas.market import CartIn, CartLineOut
+from app.schemas.merchant import LongText, Money, ShortName
+
+OrderStatus = Literal[
+    "placed", "accepted", "preparing", "ready", "picked_up", "pending_review", "delivered", "cancelled", "rejected", "expired"
+]
+RefuseReason = Literal["out_of_stock", "too_busy", "closing", "cannot_deliver_note", "other"]
+
+
+class PlaceOrderIn(CartIn):
+    #: يولّده التطبيقُ مرّةً لكلِّ سلّة — فالإعادةُ بعد انقطاعٍ لا تُرسل طلباً ثانياً
+    idempotency_key: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    address_text: LongText
+    note: LongText | None = None
+    payment_method: Literal["cash", "wallet"]
+    #: **الإجماليُّ الذي رآه الزبون** — إن تغيّر رُدَّ الطلبُ ليراه من جديد
+    expected_total: Money
+
+
+class TimelineOut(BaseModel):
+    status: str
+    at: datetime
+
+
+class _OrderOut(BaseModel):
+    id: uuid.UUID
+    order_no: int
+    status: OrderStatus
+    payment_method: str
+    currency: Currency
+    items: list[CartLineOut]
+    subtotal: Decimal
+    placed_at: datetime
+    accept_by: datetime
+    expected_ready_at: datetime | None
+    closed_at: datetime | None
+    cancelled_by: str | None
+    cancel_reason: str | None
+    cancel_note: str | None
+    customer_note: str | None
+
+
+class CustomerOrderOut(_OrderOut):
+    merchant_id: uuid.UUID
+    merchant_name: str
+    merchant_phone: str | None
+    address_text: str
+    delivery_fee: Decimal
+    service_fee: Decimal
+    total: Decimal
+    can_cancel: bool
+    #: **يظهر بعد أن يستلم الكابتنُ الطلب** — وقبله لا أحدَ يسأل عنه
+    delivery_code: str | None
+    timeline: list[TimelineOut]
+
+
+class MerchantOrderOut(_OrderOut):
+    branch_id: uuid.UUID
+    customer_name: str
+    #: **للطلب الجاري وحدَه** — ورقمُ الزبون لا يبقى في سجلِّ المتجر بعده
+    customer_phone: str | None
+    commission_amount: Decimal
+    #: ما يصل المتجرَ عن هذا الطلب
+    merchant_net: Decimal
+    timeline: list[TimelineOut]
+
+
+class AcceptIn(BaseModel):
+    prep_min: int = Field(ge=1, le=240)
+
+
+class RefuseIn(BaseModel):
+    reason: RefuseReason
+    note: LongText | None = None
+
+
+class AddressIn(BaseModel):
+    label: ShortName = Field(max_length=40)
+    address_text: LongText
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+    is_default: bool = False
+
+
+class AddressOut(BaseModel):
+    id: uuid.UUID
+    label: str
+    address_text: str
+    lat: float
+    lng: float
+    is_default: bool
