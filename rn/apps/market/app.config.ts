@@ -36,6 +36,8 @@ const config: ExpoConfig = {
     allowBackup: false,
     permissions: [],
     blockedPermissions: [
+      // «الظهور فوق التطبيقات» يضيفه قالبُ React Native لشاشة أخطاء التطوير وحدَها — ولا يُحمل إلى هاتف زبون
+      'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
       'android.permission.USE_BIOMETRIC',
