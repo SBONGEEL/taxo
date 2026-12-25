@@ -18,6 +18,8 @@ export interface PickedFile {
 
 /** صورةٌ أو PDF — كما يقبلها الخادم لإيصال */
 export const RECEIPT_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
+/** صورةٌ وحدَها — للصورة الشخصيّة */
+export const IMAGE_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
 
 function typeOf(name: string, given: string | undefined): string {
   if (given && given !== 'application/octet-stream') return given;

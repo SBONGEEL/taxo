@@ -28,6 +28,7 @@ import { Help } from './account/Help';
 import { Legal } from './account/Legal';
 import { Licenses } from './account/Licenses';
 import { PAGE_OF_PATH, type RiderPage } from './account/pages';
+import { Permissions } from './account/Permissions';
 import { Places } from './account/Places';
 import { Profile } from './account/Profile';
 import { Referrals } from './account/Referrals';
@@ -41,8 +42,11 @@ import { PlacesProvider, usePlaces } from './places';
 import { RideDetails } from './rides/RideDetails';
 import { CardRedeem } from './wallet/CardRedeem';
 import { takeReturn } from './wallet/checkout';
+import { GiftPoints } from './wallet/GiftPoints';
+import { Loyalty } from './wallet/Loyalty';
 import { PayRequest, type PayRequestHandoff } from './wallet/PayRequest';
 import { PayReturn } from './wallet/PayReturn';
+import { Plans } from './wallet/Plans';
 import { Transfer } from './wallet/Transfer';
 import { Wallet } from './wallet/Wallet';
 import { Rides } from './rides/Rides';
@@ -495,6 +499,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             <DeleteAccount onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
           ) : page === 'settings' ? (
             <Settings onBack={() => setPage(null)} />
+          ) : page === 'permissions' ? (
+            <Permissions onBack={() => setPage(null)} />
           ) : page === 'places' ? (
             <Places onBack={() => setPage(null)} />
           ) : page === 'referrals' ? (
@@ -505,6 +511,12 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             <CardRedeem onBack={toWallet} onWallet={toWallet} />
           ) : page === 'wallet-transfer' ? (
             <Transfer onBack={toWallet} onWallet={toWallet} />
+          ) : page === 'loyalty' ? (
+            <Loyalty onBack={toWallet} />
+          ) : page === 'plans' ? (
+            <Plans onBack={toWallet} />
+          ) : page === 'gift-points' ? (
+            <GiftPoints onBack={toWallet} onReferrals={() => setPage('referrals')} />
           ) : page === 'feedback' || page === 'feedback-mine' ? (
             <Feedback key={page} mine={page === 'feedback-mine'} onBack={() => setPage(null)} />
           ) : (

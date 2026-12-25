@@ -9,13 +9,17 @@ export type RiderPage =
   | 'cards'
   | 'delete'
   | 'settings'
+  | 'permissions'
   | 'places'
   | 'referrals'
   | 'bookings'
   | 'feedback'
   | 'feedback-mine'
   | 'wallet-card'
-  | 'wallet-transfer';
+  | 'wallet-transfer'
+  | 'loyalty'
+  | 'gift-points'
+  | 'plans';
 
 /** مساراتُ التطبيق الحاليّ (`customer-app/src/App.tsx`) ⇐ صفحاتُ هذه النسخة */
 export const PAGE_OF_PATH: Readonly<Record<string, RiderPage>> = {
@@ -26,6 +30,7 @@ export const PAGE_OF_PATH: Readonly<Record<string, RiderPage>> = {
   '/account/cards': 'cards',
   '/account/delete': 'delete',
   '/account/settings': 'settings',
+  '/account/permissions': 'permissions',
   '/account/places': 'places',
   '/account/referrals': 'referrals',
   '/account/bookings': 'bookings',
@@ -33,4 +38,7 @@ export const PAGE_OF_PATH: Readonly<Record<string, RiderPage>> = {
   '/account/feedback/mine': 'feedback-mine',
   '/wallet/card': 'wallet-card',
   '/wallet/transfer': 'wallet-transfer',
+  '/loyalty': 'loyalty',
+  '/gift-points': 'gift-points',
+  '/plans': 'plans',
 };

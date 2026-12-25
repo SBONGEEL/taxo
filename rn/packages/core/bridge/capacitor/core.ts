@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 
 import { registerPlugin as shellPlugin, shellPluginsAvailable } from '../../src/shell-plugins';
+import { riderPermissions } from './permissions';
 
 /** **نافذةُ التعرّف الصوتيّ** (`modules/taxo-speech`) — مقابلُ `SpeechInputPlugin` في تطبيق الراكب الحاليّ. `null` حيث لم تُربط
  *  الوحدة (تطبيقُ الكابتن، أو بناءٌ أقدم) — فيُجاب «غيرُ موجود» ولا يُرسم الزرّ. */
@@ -47,6 +48,9 @@ const BUILT_PLUGINS: Readonly<Record<string, () => boolean>> = {
   Share: () => true,
   // هاتفٌ بلا خدمة تعرّفٍ صوتيّ لا زرَّ فيه — كغلافٍ أقدمَ بلا الملحق
   SpeechInput: speechAvailable,
+  // **مركزُ الأذونات للراكب** (`bridge/capacitor/permissions.ts`) — بما في React Native وحدَه. وتطبيقُ الكابتن (وحدتُه الأصليّةُ حاضرة)
+  // يبقى «بلا الملحق» كما كان: شاشتُه تقرأ من `OfferAlert` حتى يُبنى مقابلُ `Permissions` الأصليُّ فيه
+  Permissions: () => Platform.OS === 'android' && !shellPluginsAvailable(),
 };
 
 export const Capacitor = {
@@ -77,6 +81,8 @@ const NATIVE_PLUGINS: Readonly<Record<string, Record<string, PluginMethod>>> = {
       return { text: text ?? '' };
     },
   },
+  // لا يُنادى إلا حيث قالت `isPluginAvailable('Permissions')` نعم — أي في تطبيق الراكب
+  Permissions: riderPermissions,
 };
 
 /** ملحقٌ أصليٌّ خاصٌّ بالغلاف الحاليّ (مثل `SecureFlush`) — **ما لا مقابلَ له هنا بعد**: كلُّ نداءٍ يُرفض،

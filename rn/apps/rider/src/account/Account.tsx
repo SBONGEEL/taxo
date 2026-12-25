@@ -16,6 +16,7 @@ import type { RiderSummary } from '@/api/types';
 import { useCommuteService, useHasCommutes, useHasIntercityBookings, useIntercityService, useScheduledRides } from '@/lib/bookings';
 import { useFeature } from '@/lib/config';
 import { tr } from '@/lib/i18n';
+import { centerAvailable } from '@/lib/permissions-center';
 import { RATE_FLAG, googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { useSession } from '@/lib/session';
 import { shareApp, shareNote } from '@/lib/share-app';
@@ -66,6 +67,8 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
   const hasIntercity = useHasIntercityBookings();
   // «ساعدنا نتحسّن» — مشتعلاً يحلّ القسمُ محلَّ «أرسل ملاحظة»، ومطفأً تبقى الصفحةُ كما كانت حرفاً
   const rateOn = useFeature(user?.country_code, RATE_FLAG);
+  // «الأذونات» — خلف مفتاحه وحيث يُقرأ حالُها: صفٌّ يفتح صفحةً لا تقرأ شيئاً يُقرأ عطباً
+  const permissionsOn = useFeature(user?.country_code, 'permissions_center') && centerAvailable();
   const [shareMessage, setShareMessage] = useState<string | null>(null);
   // الأرقامُ من الخادم — وحتى تصل، أو إن تعثّرت، «—» لا صفرٌ يُقرأ خبراً
   const [summary, setSummary] = useState<RiderSummary | null>(null);
@@ -96,6 +99,7 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
     { to: '/account/referrals', group: 'account', icon: 'group', label: tr('ادعُ صديقك') },
     { to: '/account/notifications', group: 'settings', icon: 'bell', label: tr('الإشعارات') },
     { to: '/account/settings', group: 'settings', icon: 'grid', label: tr('الإعدادات') },
+    ...(permissionsOn ? [{ to: '/account/permissions', group: 'settings' as RowGroup, icon: 'lock' as LineName, label: tr('الأذونات') }] : []),
     ...(rateOn ? [] : [{ to: '/account/feedback', group: 'support' as RowGroup, icon: 'note' as LineName, label: tr('أرسل ملاحظة') }]),
     { to: '/account/help', group: 'support', icon: 'help', label: tr('المساعدة والدعم') },
     // السياساتُ تُبلغ من داخل التطبيق — قبل الحذف الذي يبقى آخرَ القائمة

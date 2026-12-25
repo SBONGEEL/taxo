@@ -14,6 +14,8 @@ import { buildOpenStyle } from '@/lib/open-map-style';
 import { retrySplash, splashText } from '@/lib/splash';
 
 import { AppearanceProvider } from './src/appearance';
+import { Login } from './src/auth/Login';
+import { Register } from './src/auth/Register';
 import { Shell } from './src/Shell';
 import { AppStateProvider, useAppState } from './src/state';
 
@@ -58,12 +60,15 @@ export default function App() {
   );
 }
 
-/** داخلٌ ⇒ التطبيق (الرئيسيّةُ ج). خارجٌ ⇒ شاشةُ القياس وفيها دخولُ حساب التجربة — **إلى أن تُبنى شاشاتُ الدخول** */
+/** داخلٌ ⇒ التطبيق (الرئيسيّةُ ج). خارجٌ ⇒ «الدخول» ومنه «أنشئ حسابك»؛ وشاشةُ القياس (وفيها دخولُ حساب التجربة بكلمته) بابٌ تحت
+ *  شاشة الدخول **في النسخة التجريبيّة وحدَها** — حساباتُ التجربة تدخل بكلمتها لا برمز */
 function Root() {
   const app = useAppState();
   const ui = useUi();
   // شاشةُ القياس والتجارب تُفتح من «حسابي» — ما دامت التجاربُ تُقاس
   const [measure, setMeasure] = useState(false);
+  // خارجاً: الدخولُ أوّلاً، ثمّ ما يختاره صاحبُه
+  const [gate, setGate] = useState<'login' | 'register' | 'measure'>('login');
 
   if (app.phase === 'boot') {
     return (
@@ -97,11 +102,28 @@ function Root() {
       </>
     );
   }
+  if (app.phase === 'out' && gate !== 'measure') {
+    return (
+      <>
+        {gate === 'register' ? (
+          <Register onLogin={() => setGate('login')} />
+        ) : (
+          <Login
+            onRegister={() => setGate('register')}
+            footer={<TrialButton testID="measure-open" label={language === 'fr' ? 'Version d’essai — écran de mesure' : 'نسخة تجريبيّة — شاشة القياس'} onPress={() => setGate('measure')} />}
+          />
+        )}
+        <StatusBar style={ui.scheme === 'dark' ? 'light' : 'dark'} />
+      </>
+    );
+  }
   return (
     <Foundation
       inside={app.phase === 'in'}
+      onAuth={app.phase === 'out' ? () => setGate('login') : undefined}
       onLeave={() => {
         setMeasure(false);
+        setGate('login');
         // ما تغيّر في شاشة القياس (دخولٌ أو خروج) يُقرأ من جديد
         void app.reload();
       }}
@@ -109,7 +131,7 @@ function Root() {
   );
 }
 
-function Foundation({ inside, onLeave }: { inside: boolean; onLeave: () => void }) {
+function Foundation({ inside, onLeave, onAuth }: { inside: boolean; onLeave: () => void; onAuth?: () => void }) {
   const foundation = useFoundation(probe);
   // **معرضُ نظام التصميم** — شاشةُ قياس: كلُّ لبنةٍ في الفاتح والداكن قبل أن تُبنى منها الشاشات
   const [gallery, setGallery] = useState(false);
@@ -156,6 +178,7 @@ function Foundation({ inside, onLeave }: { inside: boolean; onLeave: () => void 
             onPress={onLeave}
           />
         ) : null}
+        {onAuth ? <TrialButton testID="measure-to-login" label={language === 'fr' ? 'Écran de connexion' : 'شاشة الدخول'} onPress={onAuth} /> : null}
         <FoundationPanel foundation={foundation} />
         <TrialButton
           testID="trial-map-open"
