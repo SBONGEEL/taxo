@@ -157,7 +157,7 @@ var TM = (function () {
     function sync() {
       var c = count(), e = $('.cart'); e.classList.toggle('on', c[0] > 0); r.classList.toggle('hc', c[0] > 0);
       if (c[0]) { $('.cn').textContent = c[0]; $('.cs').innerHTML = '<b class="n">' + m2(c[1]) + '</b> د.أ'; e.style.setProperty('--k', Math.min(c[0], 6)); if ($('.thr')) $('.thr').innerHTML = stitch([].concat.apply([], Array.apply(null, Array(Math.min(c[0], 9))).map(function (_, u) { return cellsOf(3 + S.cs, ['o', 'w'], 2).map(function (z) { return { x: z.x + u * 6, y: z.y, c: z.c }; }); })), 54, 5, 0, ''); }
-      [].forEach.call(r.querySelectorAll('.ad'), function (b) { var q = S.cart[b.dataset.p] || 0; b.classList.toggle('has', q > 0); b.querySelector('.qt').textContent = q || ''; });
+      [].forEach.call(r.querySelectorAll('.ad[data-p]'), function (b) { var q = S.cart[b.dataset.p] || 0; b.classList.toggle('has', q > 0); b.querySelector('.qt').textContent = q || ''; });
     }
     function fly(from, src) {
       if (!src || !from.getBoundingClientRect || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
