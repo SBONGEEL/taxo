@@ -22,11 +22,15 @@ import {
 import { API_URL, hydrateTokens, tokens } from '@/api/client';
 import { getConfig, getMe, login, logout } from '@/api/endpoints';
 import type { CountryCode } from '@/api/types';
+import { useDriver } from '@/lib/driver';
 import { language, setLanguage } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { retrySplash, splashText } from '@/lib/splash';
 
 import { AppearanceProvider } from './src/appearance';
+import { Pending } from './src/auth/Pending';
+import { Register } from './src/auth/Register';
+import { RegisterDocuments } from './src/auth/RegisterDocuments';
 import { Shell } from './src/Shell';
 import { AppStateProvider, useAppState } from './src/state';
 
@@ -119,6 +123,17 @@ function Root() {
   const ui = useUi();
   // شاشةُ القياس والتجارب تُفتح من «حسابي» — ما دامت التجاربُ تُقاس
   const [measure, setMeasure] = useState(false);
+  // **التسجيل** — يُفتح من شاشة القياس إلى أن تُبنى شاشةُ الدخول، ويُغلق حين يُفتح الحساب
+  const [register, setRegister] = useState(false);
+  // من «قيد المراجعة» إلى «الوثائق» ليكمل ما ينقص — ويعود إليها
+  const [documents, setDocuments] = useState(false);
+  const driver = useDriver();
+  const inside = app.phase === 'in';
+  const approved = driver.profile?.driver.status === 'approved';
+  useEffect(() => {
+    if (inside) setRegister(false);
+    if (!inside || approved) setDocuments(false);
+  }, [inside, approved]);
 
   if (app.phase === 'boot') {
     return (
@@ -143,6 +158,37 @@ function Root() {
       </View>
     );
   }
+  // **جذرُ الكابتن كما في الحاليّ** (`DriverHome`): المعتمَدُ يرى الرئيسيّة، ومن لا مركبةَ له يُساق إلى «المركبة والوثائق»، ومن قدّم يرى
+  // سببَ انتظاره. والملفُّ الذي لم يصل بعدُ لا يُرسم تحته شيءٌ يُظنّ رئيسيّةً — وتعذُّرُه يترك الرئيسيّةَ ترسم حالَها كما كانت.
+  if (inside && !measure && !driver.profile && driver.loading) {
+    return (
+      <View style={[styles.boot, { backgroundColor: ui.c.bg }]} testID="app-profile-loading">
+        <ActivityIndicator color={ui.c.accent} />
+        <StatusBar style={ui.scheme === 'dark' ? 'light' : 'dark'} />
+      </View>
+    );
+  }
+  if (inside && !measure && driver.profile && !approved) {
+    const hasVehicle = driver.profile.vehicles.length > 0;
+    return (
+      <>
+        {!hasVehicle || documents ? (
+          <RegisterDocuments onBack={hasVehicle ? () => setDocuments(false) : undefined} />
+        ) : (
+          <Pending onDocuments={() => setDocuments(true)} onSignOut={app.signOut} />
+        )}
+        <StatusBar style={ui.scheme === 'dark' ? 'light' : 'dark'} />
+      </>
+    );
+  }
+  if (app.phase === 'out' && register) {
+    return (
+      <>
+        <Register onLogin={() => setRegister(false)} />
+        <StatusBar style={ui.scheme === 'dark' ? 'light' : 'dark'} />
+      </>
+    );
+  }
   if (app.phase === 'in' && !measure) {
     return (
       <>
@@ -155,6 +201,7 @@ function Root() {
   return (
     <Foundation
       inside={app.phase === 'in'}
+      onRegister={() => setRegister(true)}
       onLeave={() => {
         setMeasure(false);
         // ما تغيّر في شاشة القياس (دخولٌ أو خروج) يُقرأ من جديد
@@ -164,7 +211,7 @@ function Root() {
   );
 }
 
-function Foundation({ inside, onLeave }: { inside: boolean; onLeave: () => void }) {
+function Foundation({ inside, onLeave, onRegister }: { inside: boolean; onLeave: () => void; onRegister: () => void }) {
   const foundation = useFoundation(probe);
   // **معرضُ نظام التصميم** — شاشةُ قياس: كلُّ لبنةٍ في الفاتح والداكن قبل أن تُبنى منها الشاشات
   const [gallery, setGallery] = useState(false);
@@ -216,7 +263,10 @@ function Foundation({ inside, onLeave }: { inside: boolean; onLeave: () => void 
       <BuildScreen app="captain" lines={lines} direction={direction.wanted}>
         {inside ? (
           <TrialButton testID="measure-close" label={language === 'fr' ? 'Retour à l’application' : 'رجوع إلى التطبيق'} onPress={onLeave} />
-        ) : null}
+        ) : (
+          // **بابُ التسجيل** — هنا إلى أن تُبنى شاشةُ الدخول: «كابتن جديد؟ سجّل بياناتك، ثم مركبتك ووثائقك.»
+          <TrialButton testID="register-open" label={language === 'fr' ? 'Nouveau capitaine : créer un compte' : 'كابتن جديد: إنشاء حساب'} onPress={onRegister} />
+        )}
         <FoundationPanel foundation={foundation} />
         <TrialButton testID="trial-map-open" label={language === 'fr' ? 'Essai : la carte' : 'تجربة: الخريطة'} onPress={() => setMap(true)} />
         <TrialButton
