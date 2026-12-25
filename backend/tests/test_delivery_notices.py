@@ -45,7 +45,7 @@ async def told(name: str) -> list[str]:
 
 def test_every_word_belongs_to_something_that_happens() -> None:
     """**كلامٌ لحدثٍ لا يقع لا يقرؤه أحد** — ومتغيّرٌ مجهولٌ في نصٍّ يُسقط الإشعارَ وقتَ إرساله، فيُمسك هنا."""
-    steps = ("arrived_store", "arrived_customer", "unassigned", "released", "assigned", "reported", "report_decided")
+    steps = ("arrived_store", "arrived_customer", "unassigned", "released", "assigned", "reported", "report_decided", "short_paid")
     happens = {"placed", *(f"step:{step}" for step in steps)}
     for (before, after), actors in delivery_orders.TRANSITIONS.items():
         for actor in actors & set(ACTORS):

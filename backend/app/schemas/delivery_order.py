@@ -146,6 +146,10 @@ class MerchantOrderOut(_OrderOut):
     merchant_net: Decimal
     #: أقرّ جهازُ الفرع بطباعته — وفارغٌ حتى يُقرّ، أو لا جهازَ فيه
     printed_at: datetime | None
+    #: ضغط الكابتنُ «وصلت» عند هذا المتجر — والكابتنُ الجديدُ يصل من جديد
+    captain_arrived_at: datetime | None
+    #: قال المتجرُ إن ما دفعه الكابتنُ ناقص
+    short_paid_at: datetime | None
     report: StoreReportOut | None
     timeline: list[TimelineOut]
 
@@ -157,6 +161,8 @@ class AcceptIn(BaseModel):
 class RefuseIn(BaseModel):
     reason: RefuseReason
     note: LongText | None = None
+    #: ما نفد من هذا الطلب — يختفي من القائمة حتى الغد
+    sold_out_items: list[uuid.UUID] = Field(default_factory=list, max_length=40)
 
 
 class AddressIn(BaseModel):

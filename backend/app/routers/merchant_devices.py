@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, Header, Query, status
 
 from app.core import rate_limit
 from app.core.currency import currency_for_country
-from app.core.deps import ClientIP, DbSession, OwnerUser, RedisDep, StaffUser, UsersManager
+from app.core.deps import ClientIP, DbSession, MerchantUser, OwnerUser, RedisDep, StaffUser, UsersManager
 from app.core.exceptions import RateLimited
 from app.models.delivery_order import DeliveryOrder
 from app.models.enums import AuditAction, CountryCode
@@ -23,6 +23,7 @@ from app.models.merchant import Branch, Merchant
 from app.models.merchant_device import MerchantDevice
 from app.models.user import User
 from app.schemas.delivery_order import AcceptIn, RefuseIn
+from app.schemas.merchant import BranchStateIn
 from app.schemas.merchant_device import (
     DeviceAssignIn,
     DeviceCodeOut,
@@ -37,6 +38,8 @@ from app.schemas.merchant_device import (
     PairedOut,
     PairIn,
     PrintedIn,
+    StoreDeviceOut,
+    TodayOut,
 )
 from app.services import (
     audit,
@@ -44,9 +47,12 @@ from app.services import (
     delivery_notices,
     delivery_order_views,
     delivery_orders,
+    delivery_stats,
     merchant_devices,
+    merchant_menu,
     merchant_views,
     merchants,
+    stats,
 )
 from app.services.merchant_devices import DeviceNotLinked, Linked
 
@@ -68,8 +74,11 @@ Device = Annotated[Linked, Depends(linked_device)]
 # ------------------------------------------------------------------ الجهاز
 
 
-def _place(linked: Linked) -> dict[str, Any]:
+async def _place(session: DbSession, linked: Linked) -> dict[str, Any]:
     store, branch = linked.store, linked.branch
+    today = (await stats.country_now(session, store.country_code)).date()
+    period = await delivery_stats.span(session, store.country_code, today, today)
+    sold = await delivery_stats.totals(session, period, [DeliveryOrder.branch_id == branch.id])
     return {
         "device_id": linked.device.id,
         "store_id": store.id,
@@ -79,17 +88,20 @@ def _place(linked: Linked) -> dict[str, Any]:
         "currency": currency_for_country(store.country_code),
         "logo_url": merchant_views.image_url(store.logo_path, f"/public/stores/{store.id}/logo"),
         "last_printed_at": linked.device.last_printed_at,
+        "category": store.category,
+        "branch": (await merchant_views.branches_out(session, store, only=branch.id))[0],
+        "today": TodayOut(orders=sold["orders"], subtotal=sold["subtotal"]),
     }
 
 
 @router.post("/device/pair", response_model=PairedOut)
 async def pair_device(payload: PairIn, session: DbSession, redis: RedisDep, ip: ClientIP) -> PairedOut:
-    """**الرمزُ ثمانيةُ أحرفٍ لساعةٍ ولمرّة** — والتخمينُ محدودٌ بالعنوان."""
+    """**الرمزُ ثمانيةُ أرقامٍ لساعةٍ ولمرّة** — والتخمينُ محدودٌ بالعنوان."""
     limit = await rate_limit.hit(redis, f"device-pair:{ip}", limit=10, window_seconds=600)
     if not limit.allowed:
         raise RateLimited(retry_after=limit.retry_after)
     linked, key = await merchant_devices.pair(session, code=payload.code, facts=payload.model_dump(exclude={"code"}))
-    answer = PairedOut(**_place(linked), device_key=key)
+    answer = PairedOut(**await _place(session, linked), device_key=key)
     await session.commit()
     return answer
 
@@ -98,7 +110,18 @@ async def pair_device(payload: PairIn, session: DbSession, redis: RedisDep, ip: 
 async def heartbeat(payload: DeviceFacts, device: Device, session: DbSession) -> DeviceStoreOut:
     """نسختُه وطابعتُه — ويُقال له على أيِّ فرعٍ هو."""
     merchant_devices.seen(device.device, payload.model_dump())
-    answer = DeviceStoreOut(**_place(device))
+    answer = DeviceStoreOut(**await _place(session, device))
+    await session.commit()
+    return answer
+
+
+@router.post("/device/state", response_model=DeviceStoreOut)
+async def device_pauses(payload: BranchStateIn, device: Device, session: DbSession) -> DeviceStoreOut:
+    """«أوقف الطلبات» و«أعدها الآن» من الجهاز — **لفرعه وحدَه**، والجاري يكمل."""
+    await merchants.set_branch_state(
+        session, merchant=device.store, branch_id=device.branch.id, status=payload.status, minutes=payload.minutes
+    )
+    answer = DeviceStoreOut(**await _place(session, device))
     await session.commit()
     return answer
 
@@ -112,6 +135,8 @@ async def _shown(session: DbSession, orders: Sequence[DeliveryOrder]) -> list[De
             captain=row.captain and row.captain.model_copy(update={"phone": None}),
             customer_phone_tail=contacts[order.id],
             address_text=order.customer_address_text,
+            delivery_fee=order.delivery_fee,
+            service_fee=order.service_fee,
             total=order.total,
             cash_due=order.merchant_net if order.payment_method == "cash" else Decimal("0.000"),
             needs_print=merchant_devices.needs_print(order),
@@ -182,7 +207,36 @@ async def device_refuses(
     order = await delivery_orders.refuse(
         session, merchant=device.store, actor=device.owner, order_id=order_id, reason=payload.reason, note=payload.note
     )
+    await merchant_menu.sold_out_with(session, merchant=device.store, order_id=order_id, item_ids=payload.sold_out_items)
     return await _told(session, redis, order)
+
+
+@router.post("/device/orders/{order_id}/short-paid", response_model=DeviceOrderOut)
+async def device_says_short(order_id: uuid.UUID, device: Device, session: DbSession, redis: RedisDep) -> DeviceOrderOut:
+    await merchant_devices.order_of(session, device, order_id)
+    order = await delivery_orders.short_paid(session, merchant=device.store, actor=device.owner, order_id=order_id)
+    return await _told(session, redis, order)
+
+
+# ------------------------------------------------------------------ صاحبُ المتجر
+
+
+@router.get("/merchant/stores/{merchant_id}/devices", response_model=list[StoreDeviceOut])
+async def my_devices(merchant_id: uuid.UUID, owner: MerchantUser, session: DbSession) -> list[StoreDeviceOut]:
+    merchant = await merchants.owned(session, owner=owner, merchant_id=merchant_id)
+    return [
+        StoreDeviceOut(
+            id=row.id,
+            branch_id=row.branch_id,
+            model=row.model,
+            is_paired=row.paired_at is not None,
+            is_silent=merchant_devices.is_silent(row),
+            printer_ok=row.printer_ok,
+            last_seen_at=row.last_seen_at,
+            last_printed_at=row.last_printed_at,
+        )
+        for row in await merchant_devices.of_store(session, merchant)
+    ]
 
 
 # ------------------------------------------------------------------ اللوحة

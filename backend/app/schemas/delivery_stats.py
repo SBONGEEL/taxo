@@ -92,10 +92,18 @@ class StoreReportTotalsOut(_Money):
     refunds_charged: Decimal
 
 
+class SoldItemOut(BaseModel):
+    name: str
+    qty: int
+
+
 class StoreSalesReportOut(BaseModel):
     currency: Currency
     first_day: date
     last_day: date
     totals: StoreReportTotalsOut
+    #: متوسّطُ الطلب الواحد — وفارغٌ حين لم يُسلَّم شيء
+    average_order: Decimal | None
     days: list[StoreDayOut]
+    top_items: list[SoldItemOut]
     not_delivered: int

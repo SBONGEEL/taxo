@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import storage
 from app.core.currency import currency_for_country, is_precise
 from app.core.exceptions import Conflict, InvalidInput, NotFound
+from app.models.delivery_order import DeliveryOrderItem
 from app.models.menu import BranchItemAvailability, ItemOption, ItemOptionGroup, MenuCategory, MenuItem
 from app.models.merchant import Merchant
 from app.services import branch_hours, merchants, stats
@@ -202,6 +203,16 @@ async def set_sold_out(
         row.sold_out_until = until
     await session.flush()
     return row
+
+
+async def sold_out_with(session: AsyncSession, *, merchant: Merchant, order_id: uuid.UUID, item_ids: Sequence[uuid.UUID]) -> None:
+    """**«ما الذي نفد؟»** مع الاعتذار عن طلب — ممّا في الطلب وحدَه، وما حُذف من القائمة بعده يُتخطّى."""
+    if not item_ids:
+        return
+    ordered = select(DeliveryOrderItem.item_id).where(DeliveryOrderItem.order_id == order_id)
+    held = select(MenuItem.id).where(MenuItem.merchant_id == merchant.id, MenuItem.id.in_(item_ids), MenuItem.id.in_(ordered))
+    for item_id in (await session.scalars(held.order_by(MenuItem.id))).all():
+        await set_sold_out(session, merchant=merchant, item_id=item_id, sold_out=True)
 
 
 async def set_branch_availability(

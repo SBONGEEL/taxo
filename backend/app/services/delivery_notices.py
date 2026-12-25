@@ -45,6 +45,7 @@ WORDS: dict[str, dict[str, tuple[str, str]]] = {
     },
     "ready": {CAPTAIN: ("الطلبُ جاهز", "الطلب {no} ينتظرك في {store}")},
     "step:arrived_store": {STORE: ("وصل الكابتن", "جاء ليستلم الطلب {no}")},
+    "step:short_paid": {CAPTAIN: ("المتجرُ يقول إن المبلغَ ناقص", "راجع نقدَ الطلب {no} مع {store}")},
     "step:unassigned": {CAPTAIN: ("سُحب منك الطلب {no}", "نقله المشرفُ إلى كابتنٍ آخر")},
     "picked_up": {CUSTOMER: ("طلبك في الطريق إليك", "استلمه الكابتنُ من {store}")},
     "step:arrived_customer": {CUSTOMER: ("وصل الكابتن", "أعطِه رمزَ التسليم حين تستلم طلبك")},

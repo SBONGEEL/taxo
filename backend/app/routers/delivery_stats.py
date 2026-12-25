@@ -20,6 +20,7 @@ from app.schemas.delivery_stats import (
     RefundsOut,
     SectionsOut,
     SliceOut,
+    SoldItemOut,
     StoreDayOut,
     StoreReportTotalsOut,
     StoreSalesReportOut,
@@ -27,6 +28,7 @@ from app.schemas.delivery_stats import (
     TopStoreOut,
 )
 from app.services import delivery_stats, merchants
+from app.services.pricing import as_money
 
 router = APIRouter(tags=["delivery-stats"])
 
@@ -84,6 +86,8 @@ async def store_report(
         totals=StoreReportTotalsOut(
             **totals, received_cash=ways["cash"], to_settlements=ways["wallet"], refunds_charged=back["store"]
         ),
+        average_order=as_money(totals["subtotal"] / totals["orders"]) if totals["orders"] else None,
         days=[StoreDayOut(**row) for row in await delivery_stats.by_day(session, period, where)],
+        top_items=[SoldItemOut(**row) for row in await delivery_stats.top_items(session, period, where)],
         not_delivered=sum(lost.values()),
     )

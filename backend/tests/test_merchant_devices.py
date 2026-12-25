@@ -5,18 +5,20 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from app.models.audit import AdminAuditLog
+from app.models.debt import DriverDebt
 from app.models.delivery_order import DeliveryAssignment, DeliveryOrder
 from app.models.merchant_device import MerchantDevice
 from app.services import merchant_devices
 from tests.merchant_helpers import BRANCH
-from tests.test_delivery_dispatch import captain_on_duty
+from tests.test_delivery_dispatch import act, captain_on_duty
 from tests.test_delivery_orders import order_body, placed, shop_with_item
 
 DEVICES = "/admin/delivery/devices"
@@ -38,7 +40,7 @@ async def assigned(client: AsyncClient, admin: dict, device: dict, branch_id: st
 async def paired(client: AsyncClient, admin: dict, shop: dict) -> tuple[dict, dict]:
     """يعيد `(الجهاز، ترويستَه)`."""
     given = await assigned(client, admin, await in_stock(client, admin), shop["store"]["branches"][0]["id"])
-    answer = await client.post("/device/pair", json={"code": given["pair_code"].lower(), "app_version": "1.0"})
+    answer = await client.post("/device/pair", json={"code": given["pair_code"], "app_version": "1.0"})
     assert answer.status_code == 200, answer.text
     assert answer.json()["store_name"] == shop["store"]["name"]
     return given, {"X-Taxo-Device": answer.json()["device_key"]}
@@ -72,7 +74,7 @@ def test_every_way_out_of_a_store_is_known() -> None:
 
     assert set(merchant_devices.TRANSITIONS) == set(DEVICE_STATUSES)
     assert all("assigned" not in targets for targets in merchant_devices.TRANSITIONS.values())  # الإسنادُ من بابه وحدَه
-    assert not set("0O1IL") & set(merchant_devices.ALPHABET)
+    assert merchant_devices.ALPHABET.isdigit() and merchant_devices.CODE_LENGTH >= 8  # لوحةُ أرقامٍ على الجهاز، والقِصَرُ يُخمَّن
 
 
 # ------------------------------------------------------------------ الربطُ والإبطال
@@ -201,6 +203,61 @@ async def test_the_device_works_the_order_and_sees_its_branch_only(
     for verb, payload, state in (("accept", {"prep_min": 10}, "accepted"), ("preparing", None, "preparing"), ("ready", None, "ready")):
         done = await client.post(f"/device/orders/{here['id']}/{verb}", json=payload, headers=key)
         assert (done.status_code, done.json()["status"]) == (200, state), done.text
+
+
+@pytest.mark.asyncio
+async def test_the_device_pauses_its_branch_and_knows_its_day(client: AsyncClient, session_factory, admin_headers: dict, jordan_settings) -> None:
+    shop = await shop_with_item(client, session_factory, admin_headers)
+    _, key = await paired(client, admin_headers, shop)
+    seen = (await client.post("/device/heartbeat", json={"printer_ok": True}, headers=key)).json()
+    assert (seen["branch"]["id"], seen["branch"]["status"], seen["today"]) == (
+        shop["store"]["branches"][0]["id"], "active", {"orders": 0, "subtotal": "0.000"}
+    )  # fmt: skip
+    paused = (await client.post("/device/state", json={"status": "paused", "minutes": 30}, headers=key)).json()["branch"]
+    assert (paused["status"], paused["is_open_now"], paused["paused_until"] is not None) == ("paused", False, True)
+    back = (await client.post("/device/state", json={"status": "active"}, headers=key)).json()["branch"]
+    assert (back["status"], back["paused_until"]) == ("active", None)
+    # صاحبُ المتجر يرى طابعتَه، وغيرُه لا
+    door = f"/merchant/stores/{shop['store']['id']}/devices"
+    mine = (await client.get(door, headers=shop["owner"])).json()
+    assert [(row["is_paired"], row["printer_ok"], row["is_silent"]) for row in mine] == [(True, True, False)]
+    assert "serial" not in mine[0] and (await client.get(door, headers=shop["customer"])).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_what_ran_out_leaves_the_menu_with_the_apology(client: AsyncClient, session_factory, admin_headers: dict, jordan_settings) -> None:
+    shop = await shop_with_item(client, session_factory, admin_headers)
+    _, key = await paired(client, admin_headers, shop)
+    order = await placed(client, shop)
+    item = order["items"][0]["item_id"]
+    body = {"reason": "out_of_stock", "sold_out_items": [item, str(uuid.uuid4())]}  # وما ليس في الطلب يُتخطّى
+    refused = await client.post(f"/device/orders/{order['id']}/refuse", json=body, headers=key)
+    assert (refused.status_code, refused.json()["status"]) == (200, "rejected"), refused.text
+    menu = (await client.get(f"/merchant/stores/{shop['store']['id']}/menu", headers=shop["owner"])).json()
+    assert {row["id"]: row["sold_out_until"] is not None for row in menu["items"]}[item] is True
+
+
+@pytest.mark.asyncio
+async def test_a_short_payment_is_told_and_moves_no_money(client: AsyncClient, session_factory, admin_headers: dict, jordan_settings) -> None:
+    shop = await shop_with_item(client, session_factory, admin_headers)
+    captain = await captain_on_duty(client, session_factory)
+    order = await placed(client, shop)
+    door = f"{shop['orders']}/{order['id']}"
+    assert (await client.post(f"{door}/accept", json={"prep_min": 10}, headers=shop["owner"])).status_code == 200
+    assert (await client.post(f"{door}/short-paid", headers=shop["owner"])).status_code == 409  # لا كابتنَ بعد
+    assert (await act(client, captain, order, "accept")).status_code == 200
+    assert (await act(client, captain, order, "arrived-store")).status_code == 200
+    ready = (await client.post(f"{door}/ready", headers=shop["owner"])).json()
+    assert ready["captain_arrived_at"] is not None and ready["short_paid_at"] is None
+    first = (await client.post(f"{door}/short-paid", headers=shop["owner"])).json()
+    second = (await client.post(f"{door}/short-paid", headers=shop["owner"])).json()
+    assert first["short_paid_at"] == second["short_paid_at"] is not None
+    counts = (await client.get("/admin/delivery/attention", params={"country_code": "JO"}, headers=admin_headers)).json()
+    assert counts["orders_short_paid"] == 1
+    # الزبونُ لا يُشغل به، ولا دَينَ وُلد
+    assert "short_paid_at" not in (await client.get(f"/market/orders/{order['id']}", headers=shop["customer"])).json()
+    async with session_factory() as session:
+        assert await session.scalar(select(func.count()).select_from(DriverDebt)) == 0
 
 
 # ------------------------------------------------------------------ مهلةُ العرض

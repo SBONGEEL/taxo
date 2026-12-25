@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import InvalidInput
 from app.models.delivery_dispute import DeliveryOrderDispute
-from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder
+from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder, DeliveryOrderEvent
 from app.models.delivery_payout import MerchantSettlement
 from app.models.delivery_report import DeliveryOrderReport
 from app.models.driver import Driver
@@ -116,6 +116,14 @@ async def attention(session: AsyncSession, country: CountryCode) -> dict[str, in
         "reports_overdue": select(func.count())
         .select_from(report)
         .where(report.country_code == country, report.decided_at.is_(None), report.decide_by <= now),
+        # «المبلغ ناقص» من متجرٍ في يومٍ مضى — يُقرأ في خطوات الطلب
+        "orders_short_paid": select(func.count(DeliveryOrderEvent.order_id.distinct()))
+        .join(order, order.id == DeliveryOrderEvent.order_id)
+        .where(
+            order.country_code == country,
+            DeliveryOrderEvent.meta["step"].astext == "short_paid",
+            DeliveryOrderEvent.at >= now - timedelta(days=1),
+        ),
         "settlements_to_pay": select(func.count())
         .select_from(MerchantSettlement)
         .where(MerchantSettlement.country_code == country, MerchantSettlement.status.in_(("pending", "disputed"))),

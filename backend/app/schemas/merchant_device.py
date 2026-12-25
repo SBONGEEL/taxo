@@ -11,14 +11,14 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.models.enums import CountryCode, Currency
 from app.schemas.delivery_order import _OrderOut
-from app.schemas.merchant import LongText, Money, Reason, ShortName, _Changes
+from app.schemas.merchant import BranchOut, LongText, Money, Reason, ShortName, _Changes
 
 DeviceStatus = Literal["in_stock", "assigned", "returned", "lost", "revoked"]
 DeviceTerms = Literal["gift", "deposit", "rent", "commission_deduction"]
 Version = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
 #: كما طُبع على الجهاز — والحالةُ والمسافاتُ لا تصنع جهازاً ثانياً
 Serial = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=4, max_length=60, pattern=r"^[A-Za-z0-9._/-]+$")]
-PairCode = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[2-9A-Za-z]{8}$")]
+PairCode = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9]{8}$")]
 
 
 # ------------------------------------------------------------------ الجهاز
@@ -34,8 +34,15 @@ class PairIn(DeviceFacts):
     code: PairCode
 
 
+class TodayOut(BaseModel):
+    """ما سُلّم اليومَ من هذا الفرع."""
+
+    orders: int
+    subtotal: Decimal
+
+
 class DeviceStoreOut(BaseModel):
-    """على أيِّ متجرٍ وفرعٍ يعمل هذا الجهاز."""
+    """على أيِّ متجرٍ وفرعٍ يعمل هذا الجهاز، وأمفتوحٌ هو."""
 
     device_id: uuid.UUID
     store_id: uuid.UUID
@@ -44,6 +51,22 @@ class DeviceStoreOut(BaseModel):
     branch_name: str
     currency: Currency
     logo_url: str | None
+    last_printed_at: datetime | None
+    category: str
+    branch: BranchOut
+    today: TodayOut
+
+
+class StoreDeviceOut(BaseModel):
+    """جهازُ المتجر كما يراه صاحبُه — بلا رقمه التسلسليّ ولا شروطه."""
+
+    id: uuid.UUID
+    branch_id: uuid.UUID
+    model: str
+    is_paired: bool
+    is_silent: bool
+    printer_ok: bool | None
+    last_seen_at: datetime | None
     last_printed_at: datetime | None
 
 
@@ -59,12 +82,16 @@ class DeviceOrderOut(_OrderOut):
     #: آخرُ أربعة أرقام — تكفي لمطابقة صاحب الطلب
     customer_phone_tail: str
     address_text: str
+    delivery_fee: Decimal
+    service_fee: Decimal
     total: Decimal
     #: ما يدفعه الكابتنُ نقداً عند الاستلام — وصفرٌ حين دُفع من المحفظة
     cash_due: Decimal
     #: لم يُقرّ أحدٌ بطباعته — فاطبعه
     needs_print: bool
     printed_at: datetime | None
+    captain_arrived_at: datetime | None
+    short_paid_at: datetime | None
 
 
 class PrintedIn(BaseModel):

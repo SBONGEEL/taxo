@@ -20,7 +20,7 @@ from sqlalchemy import Date, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import InvalidInput
-from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder
+from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder, DeliveryOrderItem
 from app.models.delivery_report import DeliveryOrderReport
 from app.models.driver import Driver
 from app.models.enums import CountryCode
@@ -144,6 +144,20 @@ async def top_captains(session: AsyncSession, period: Span, where: Sequence[Any]
     people = select(Driver.id, User.name).join(User, User.id == Driver.user_id).where(Driver.id.in_([row.captain for row in rows]))
     names = dict((await session.execute(people)).tuples().all())
     return [{"id": row.captain, "name": names[row.captain], "orders": row.orders, "delivery_fee": row.delivery_fee} for row in rows]
+
+
+async def top_items(session: AsyncSession, period: Span, where: Sequence[Any]) -> list[dict[str, Any]]:
+    """أكثرُ ما بيع — باسمه يومَ طُلب، ولو تغيّر بعدها أو حُذف."""
+    name, qty = DeliveryOrderItem.item_name.label("name"), func.sum(DeliveryOrderItem.qty).label("qty")
+    rows = await session.execute(
+        select(name, qty)
+        .join(DeliveryOrder, DeliveryOrder.id == DeliveryOrderItem.order_id)
+        .where(*where, DeliveryOrder.status == "delivered", period.holds(DeliveryOrder.delivered_at))
+        .group_by(DeliveryOrderItem.item_name)
+        .order_by(qty.desc(), DeliveryOrderItem.item_name)
+        .limit(TOP)
+    )
+    return [{"name": row.name, "qty": row.qty} for row in rows]
 
 
 async def refunds(session: AsyncSession, period: Span, where: Sequence[Any]) -> dict[str, Decimal]:

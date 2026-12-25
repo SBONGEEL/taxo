@@ -21,6 +21,7 @@ from app.services import (
     delivery_orders,
     delivery_ratings,
     merchant_devices,
+    merchant_menu,
     merchants,
 )
 from app.services.market import CartLine
@@ -214,4 +215,14 @@ async def refuse_order(
     order = await delivery_orders.refuse(
         session, merchant=merchant, actor=owner, order_id=order_id, reason=payload.reason, note=payload.note
     )
+    await merchant_menu.sold_out_with(session, merchant=merchant, order_id=order_id, item_ids=payload.sold_out_items)
+    return await _answer(session, redis, order)
+
+
+@router.post(_ORDERS + "/{order_id}/short-paid", response_model=MerchantOrderOut)
+async def order_short_paid(
+    merchant_id: uuid.UUID, order_id: uuid.UUID, owner: MerchantUser, session: DbSession, redis: RedisDep
+) -> MerchantOrderOut:
+    merchant = await merchants.owned(session, owner=owner, merchant_id=merchant_id)
+    order = await delivery_orders.short_paid(session, merchant=merchant, actor=owner, order_id=order_id)
     return await _answer(session, redis, order)

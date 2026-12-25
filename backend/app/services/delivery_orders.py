@@ -341,6 +341,22 @@ async def advance(session: AsyncSession, *, merchant: Merchant, actor: User, ord
     return order
 
 
+async def short_paid(session: AsyncSession, *, merchant: Merchant, actor: User, order_id: uuid.UUID) -> DeliveryOrder:
+    """**«المبلغ ناقص؟»** — يُكتب على الطلب ويصل الكابتنَ والمشرف. **لا مالَ يتحرّك به ولا دَينَ يُكتب**: ذاك قرارُ المشرف (المالك ٢٥/١٢)."""
+    order = await for_merchant(session, merchant, order_id, for_update=True)
+    if order.payment_method != "cash" or order.driver_id is None or order.status not in ("ready", "picked_up"):
+        raise InvalidOrderTransition("يُبلَّغ عن نقص النقد حين يستلم الكابتنُ الطلب")
+    told = select(DeliveryOrderEvent.id).where(
+        DeliveryOrderEvent.order_id == order.id,
+        DeliveryOrderEvent.meta["step"].astext == "short_paid",
+        DeliveryOrderEvent.at >= order.assigned_at,
+    )
+    if await session.scalar(told.limit(1)) is None:
+        session.add(event_row(order, order.status, "merchant", actor.id, {"step": "short_paid"}))
+        await session.flush()
+    return order
+
+
 async def refuse(
     session: AsyncSession, *, merchant: Merchant, actor: User, order_id: uuid.UUID, reason: str, note: str | None
 ) -> DeliveryOrder:

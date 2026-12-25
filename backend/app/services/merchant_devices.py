@@ -29,8 +29,8 @@ from app.models.merchant_device import MerchantDevice
 from app.models.user import User
 from app.services import delivery_orders
 
-#: بلا ما يلتبس على من يقرؤه ويكتبه: لا 0 ولا O ولا 1 ولا I ولا L
-ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+#: **أرقامٌ وحدَها** — شاشةُ الربط لوحةُ أرقام (لوحةُ المالك المعتمدة)، وثمانيةٌ منها لساعةٍ بعشر محاولاتٍ للعنوان لا تُخمَّن
+ALPHABET = "0123456789"
 CODE_LENGTH = 8
 CODE_LIFE = timedelta(hours=1)
 #: الجهازُ يسأل كلَّ ثوانٍ — ولا يُكتب صفُّه في كلِّ سؤال
@@ -289,6 +289,12 @@ async def order_of(session: AsyncSession, linked: Linked, order_id: uuid.UUID, *
     return await delivery_orders.find(
         session, DeliveryOrder.id == order_id, DeliveryOrder.branch_id == linked.branch.id, for_update=for_update
     )
+
+
+async def of_store(session: AsyncSession, merchant: Merchant) -> Sequence[MerchantDevice]:
+    """أجهزةُ المتجر المُسندة — لصفحة «الجهاز والطابعة» في تطبيق صاحبه."""
+    stmt = select(MerchantDevice).where(MerchantDevice.merchant_id == merchant.id, MerchantDevice.status == "assigned")
+    return (await session.scalars(stmt.order_by(MerchantDevice.assigned_at, MerchantDevice.id))).all()
 
 
 def _has_printer() -> Any:

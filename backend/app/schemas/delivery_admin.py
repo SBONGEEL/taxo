@@ -212,6 +212,8 @@ class AttentionOut(BaseModel):
     #: بلاغاتُ الزبائن عن طلباتٍ وصلتهم
     reports_open: int
     reports_overdue: int
+    #: قال المتجرُ في اليوم الماضي إن الكابتنَ دفع ناقصاً
+    orders_short_paid: int
     settlements_to_pay: int
     #: جاريةٌ لم يُقرّ جهازُ فرعها بطباعتها
     orders_not_printed: int
@@ -243,7 +245,7 @@ class AdminOrderOut(_OrderOut):
 class OrderStepOut(BaseModel):
     at: datetime
     status: str
-    #: ما حدث بلا انتقال: `assigned` · `released` · `unassigned` · `arrived_store` · `arrived_customer`
+    #: ما حدث بلا انتقال: `assigned` · `released` · `unassigned` · `arrived_store` · `short_paid` · `arrived_customer`
     step: str | None
     actor_type: str
     note: str | None

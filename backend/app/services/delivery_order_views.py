@@ -116,12 +116,21 @@ async def shared_parts(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
     ids = [order.id for order in orders]
     items = await delivery_orders.items_of(session, ids)
     timeline: dict[uuid.UUID, list[TimelineOut]] = {}
+    steps: dict[tuple[uuid.UUID, str], datetime] = {}
     captains = await _captains(session, orders)
     events = select(DeliveryOrderEvent).where(DeliveryOrderEvent.order_id.in_(ids)).order_by(DeliveryOrderEvent.at, DeliveryOrderEvent.id)
     for event in await session.scalars(events):
         # تعيينُ الكابتن حدثٌ بلا انتقال — لا يُكرَّر الحالُ في خطِّ الزمن
         if event.from_status != event.to_status:
             timeline.setdefault(event.order_id, []).append(TimelineOut(status=event.to_status, at=event.at))
+        elif step := event.meta.get("step"):
+            steps[event.order_id, step] = event.at
+
+    def since(order: DeliveryOrder, step: str) -> datetime | None:
+        """وقتُ خطوةٍ **من الكابتن الذي معه الطلبُ الآن** — وما فعله من قبله لا يُحسب."""
+        at = steps.get((order.id, step))
+        return at if at is not None and order.assigned_at is not None and at >= order.assigned_at else None
+
     return {
         order.id: {
             **{
@@ -135,6 +144,8 @@ async def shared_parts(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
                 line_out(row) for row in items.get(order.id, [])
             ],
             "timeline": timeline.get(order.id, []),
+            "captain_arrived_at": since(order, "arrived_store"),
+            "short_paid_at": since(order, "short_paid"),
             "captain": captains.get(order.driver_id) if order.status in WITH_CAPTAIN else None,
         }
         for order in orders
