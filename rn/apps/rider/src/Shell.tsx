@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { space } from '@taxo/core';
-import { type BarTab, Button, FloatBar, type LineName, OrangeHeader, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { type BarTab, Button, FloatBar, type LineName, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { unreadCount } from '@/api/endpoints';
 import type { Airport, Coordinates, VehicleCategory } from '@/api/types';
@@ -516,14 +516,16 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
       {/* **الإشعارات** — تحت ما يُفتح منها (ما لم يكتمل دفعُه والتفاصيلُ والدعم)، وفوق الشريط */}
       {notifsOpen && after === null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           <Notifications onBack={() => setNotifsOpen(false)} onNavigate={openPath} />
         </View>
       ) : null}
 
       {/* **صفحاتُ «حسابي»** — فوق الشريط والإشعارات، وتحت الدعم (فـ«طلباتي» تُفتح من المساعدة فوقها) */}
       {page !== null && after === null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           {page === 'profile' ? (
             <Profile onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
           ) : page === 'help' ? (
@@ -585,7 +587,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
       {/* **«شحن الرصيد» بطرق السوق و«نتيجة الدفع»** — فوق المحفظة وصفحات «حسابي»، وتحت الدعم وما بعد الرحلة */}
       {pay !== null && after === null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           {pay.view === 'request' ? (
             <PayRequest
               key={pay.round}
@@ -616,14 +619,16 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
       {/* **«رحلةٌ لم يكتمل دفعها»** — صفحةٌ كاملةٌ فوق الشريط؛ «ادفع الآن» يفتح شاشةَ الدفع فوقها برقم رحلتها */}
       {unconfirmedOpen && after === null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           <Unconfirmed onHome={closeUnconfirmed} onPay={(rideId) => setAfter({ rideId, step: 'pay' })} onUnbuilt={setUnbuilt} />
         </View>
       ) : null}
 
       {/* **تفاصيلُ الرحلة** — صفحةٌ كاملةٌ فوق الشريط؛ «إكمال الدفع» و«قيّم هذه الرحلة» يفتحان شاشتَيهما فوقها */}
       {detailsId !== null && after === null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           <RideDetails
             rideId={detailsId}
             onBack={() => setDetailsId(null)}
@@ -649,7 +654,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
       {/* **البلاغُ وخيطُه وطلباتي** — صفحاتٌ كاملةٌ فوق تفاصيل الرحلة؛ البلاغُ المرسَل يحلّ محلَّه خيطُه (كما في الأصل) */}
       {support !== null && after === null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           {support.view === 'report' ? (
             <ReportRide
               rideId={support.rideId}
@@ -668,7 +674,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
       {/* **ما بعد الرحلة** — الدفعُ ثمّ التقييم: شاشتان تملآن الشاشة فوق الشريط (كما في التطبيق الحاليّ: بلا شريط) */}
       {after !== null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           {after.step === 'pay' ? (
             <Pay rideId={after.rideId} onHome={leaveAfter} onRate={() => setAfter({ rideId: after.rideId, step: 'rate' })} onUnbuilt={setUnbuilt} />
           ) : (

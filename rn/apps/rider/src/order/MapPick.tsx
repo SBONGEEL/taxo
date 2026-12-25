@@ -84,7 +84,7 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, onSearch
 
   return (
     <Modal visible animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="map-pick">
+      <View style={[styles.root, { backgroundColor: ui.c.ground, direction: ui.direction }]} testID="map-pick">
         <LiveMap
           testID="map-pick-map"
           buildStyle={buildOpenStyle}

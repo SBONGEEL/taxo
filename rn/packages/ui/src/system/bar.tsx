@@ -534,13 +534,13 @@ export function FloatBar({ tabs, active, onSelect, variant, lab, calm = false }:
           <LinearGradient id="taxo-bar-fade" x1="0" y1="0" x2="0" y2="1">
             {/* مقاسُ اللوحة (`.tbf{height:112px;background:linear-gradient(to top,var(--bg) 52%,transparent)}`): يبدأ ٣٤ فوق حافّة
                 الشريط ويبلغ عندها ٠٫٦٣ — **قِيس على S21 (2072)**: التدرّجُ الأطول (٧٢) كان يُبهت أسماءَ الخدمات فوق الشريط */}
-            <Stop offset="0" stopColor={ui.c.bg} stopOpacity={0} />
-            <Stop offset="1" stopColor={ui.c.bg} stopOpacity={0.63} />
+            <Stop offset="0" stopColor={ui.c.ground} stopOpacity={0} />
+            <Stop offset="1" stopColor={ui.c.ground} stopOpacity={0.63} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="10" height="10" fill="url(#taxo-bar-fade)" />
       </Svg>
-      <View pointerEvents="none" style={[styles.backdrop, { height: bottomPad + BAR_H, backgroundColor: ui.c.bg }]} />
+      <View pointerEvents="none" style={[styles.backdrop, { height: bottomPad + BAR_H, backgroundColor: ui.c.ground }]} />
 
       {lab ? <LabSwitch current={wanted} /> : null}
 
@@ -588,12 +588,12 @@ export function FloatBar({ tabs, active, onSelect, variant, lab, calm = false }:
                       </RadialGradient>
                     </Defs>
                     <Rect x={0} y={0} width={GLOW_W} height={BAR_H} fill="url(#taxo-bar-glow-b)" />
-                    <Path d={miniDip.fill} fill={ui.c.bg} />
+                    <Path d={miniDip.fill} fill={ui.c.ground} />
                     <Path d={miniDip.rim} fill="none" stroke={edge} strokeWidth={1} />
                   </Svg>
                 </Animated.View>
                 <Svg style={[styles.seat, { left: w / 2 - 40 }]} width={80} height={36}>
-                  <Path d={seatDip.fill} fill={ui.c.bg} />
+                  <Path d={seatDip.fill} fill={ui.c.ground} />
                   <Path d={seatDip.rim} fill="none" stroke={edge} strokeWidth={1} />
                 </Svg>
               </View>
@@ -763,7 +763,7 @@ export function FloatBar({ tabs, active, onSelect, variant, lab, calm = false }:
                     },
                   ]}
                 />
-                <View pointerEvents="none" style={[styles.knob, { left: w / 2 - KNOB / 2 - 4, borderColor: ui.c.bg }]}>
+                <View pointerEvents="none" style={[styles.knob, { left: w / 2 - KNOB / 2 - 4, borderColor: ui.c.ground }]}>
                   {spark(78)}
                   {ring(KNOB)}
                   <Animated.View style={[styles.knobCore, { backgroundColor: ui.c.accent, transform: [{ scaleX: pulseX }, { scaleY: pulseY }] }]}>

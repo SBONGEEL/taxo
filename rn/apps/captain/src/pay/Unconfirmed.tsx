@@ -199,7 +199,7 @@ export function Unconfirmed({ onHome }: ScreenProps) {
         )}
       </ScrollView>
 
-      <View style={[styles.foot, { backgroundColor: ui.c.bg, borderColor: ui.c.line, paddingBottom: Math.max(insets.bottom, space.lg) }]}>
+      <View style={[styles.foot, { backgroundColor: ui.c.ground, borderColor: ui.c.line, paddingBottom: Math.max(insets.bottom, space.lg) }]}>
         <Button testID="ucd-later" label={data?.blocked ? tr('ابقَ في الرئيسية') : tr('لاحقاً')} kind="soft" onPress={onHome} />
       </View>
 

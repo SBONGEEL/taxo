@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, space } from '@taxo/core';
-import { type BarTab, Button, FloatBar, LineIcon, type LineName, OrangeHeader, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { type BarTab, Button, FloatBar, LineIcon, type LineName, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
 import { dismissNotice, useNotices } from '@/components/PushNotices';
@@ -419,7 +419,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       ) : null}
       {/* «المستحقّات» من «حسابي» — فوق الشريط، والرجوعُ يعيد إلى «حسابي» */}
       {tab === 'account' && accountDebt && settling === null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           <Debt key={`debt-${payRound}`} onBack={() => setAccountDebt(false)} onCardPay={(handoff) => setPay({ view: 'card', handoff })} onTopUp={(amount) => payRequest({ amount })} />
         </View>
       ) : null}
@@ -428,7 +429,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       <FloatBar tabs={tabs} active={tab} onSelect={setTab} calm={online} lab={tab === 'account'} />
 
       {tab === 'earnings' && walletPage !== null && settling === null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           {walletPage === 'earnings' ? (
             <Earnings onBack={() => setWalletPage(null)} />
           ) : walletPage === 'ledger' ? (
@@ -447,7 +449,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       ) : null}
 
       {page !== null && settling === null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           {page === 'subscription' ? (
             <Subscription
               key={`sub-${payRound}`}
@@ -514,7 +517,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
 
       {/* **الدفعُ بالبطاقة ونتيجتُه** — فوق الصفحة التي فتحته */}
       {pay !== null && settling === null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           {pay.view === 'card' ? (
             <CardPay handoff={pay.handoff} onBack={() => setPay(null)} onResult={showResult} />
           ) : pay.view === 'pass' ? (
@@ -581,7 +585,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
 
       {/* **الإشعارات** — تحت ما يُفتح منها (التفاصيلُ والدعمُ وما ينتظر التأكيد)، وفوق الشريط */}
       {notifsOpen && settling === null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           <Notifications onBack={() => setNotifsOpen(false)} onNavigate={openPath} />
         </View>
       ) : null}
@@ -589,7 +594,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       {/* **تفاصيلُ الرحلة** — صفحةٌ كاملةٌ فوق الشريط؛ «لم تصلني» تفتح صفحةَ «فتح نزاع»، وبعد إرساله تعود التفاصيلُ مقروءةً من جديد
           (المفتاحُ يتبدّل فتُعاد قراءةُ الدفعات — فيظهر «نزاعك مفتوح» بدل الزرّين) */}
       {detailsId !== null && settling === null && !disputing ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           <RideDetails
             key={`${detailsId}-${detailsRound}`}
             rideId={detailsId}
@@ -600,7 +606,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         </View>
       ) : null}
       {detailsId !== null && settling === null && disputing ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           <Dispute
             rideId={detailsId}
             onBack={() => setDisputing(false)}
@@ -614,14 +621,16 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
 
       {/* **ركّابٌ ينتظرون تأكيدك** — صفحةٌ كاملةٌ فوق الرئيسيّة؛ تعود وحدَها حين لا يبقى ما ينتظر */}
       {waitingOpen && settling === null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           <Unconfirmed onHome={closeWaiting} />
         </View>
       ) : null}
 
       {/* **الدعم** — شكوى على رحلة ⇐ خيطُها، و«طلباتي ومحادثات الدعم» من «حسابي»؛ صفحةٌ كاملةٌ فوق ما تحتها */}
       {support !== null && settling === null ? (
-        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.bg }]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           {support.view === 'report' ? (
             <ReportRide
               rideId={support.rideId}

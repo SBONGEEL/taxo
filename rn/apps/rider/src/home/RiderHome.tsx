@@ -469,7 +469,7 @@ export function RiderHome({ active, onOpen, strip = null }: Props) {
                   {[0, 1, 2, 3].map((cell) => (
                     <View key={cell} style={[styles.allCell, { backgroundColor: cell === 0 ? '#F05A28' : 'rgba(255,255,255,0.92)' }]} />
                   ))}
-                  <View style={[styles.count, { backgroundColor: ui.c.accent, borderColor: ui.c.bg }]}>
+                  <View style={[styles.count, { backgroundColor: ui.c.accent, borderColor: ui.c.ground }]}>
                     <Txt color={ui.c.onAccent} style={styles.countText}>
                       {services.length}
                     </Txt>

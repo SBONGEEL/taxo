@@ -173,7 +173,7 @@ export function Pay({ rideId, onHome, onRate, onUnbuilt }: Props) {
           </ScrollView>
 
           {/* ——— الأزرار: ثابتةٌ عند القاع */}
-          <View style={[styles.foot, { paddingBottom: insets.bottom + space.xl, backgroundColor: ui.c.bg }]}>
+          <View style={[styles.foot, { paddingBottom: insets.bottom + space.xl, backgroundColor: ui.c.ground }]}>
             {p.settled || p.nothingToStart || p.cashByOther || p.commute ? (
               <Button testID="pay-rate" label={tr('قيّم رحلتك')} kind="primary" onPress={onRate} />
             ) : resolved ? (

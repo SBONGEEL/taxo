@@ -11,6 +11,7 @@ import {
   MapTrial,
   NativeTrial,
   type NativeTrialActions,
+  PageGround,
   TrialButton,
   Txt,
   Wordmark,
@@ -110,7 +111,10 @@ export default function App() {
     <SafeAreaProvider>
       <AppearanceProvider direction={direction.wanted} french={language === 'fr'}>
         <AppStateProvider>
-          <Root />
+          {/* **أرضُ التطبيق ونقشُها مرّةً واحدة**: جذورُ الشاشات شفّافةٌ فوقها (`PageTexture.tsx`) */}
+          <PageGround style={styles.ground}>
+            <Root />
+          </PageGround>
         </AppStateProvider>
       </AppearanceProvider>
     </SafeAreaProvider>
@@ -282,6 +286,7 @@ function Foundation({ inside, onLeave, onRegister }: { inside: boolean; onLeave:
 }
 
 const styles = StyleSheet.create({
+  ground: { flex: 1 },
   boot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24 },
   bootTrouble: { alignItems: 'center', gap: 12, paddingHorizontal: 32 },
   bootText: { textAlign: 'center' },

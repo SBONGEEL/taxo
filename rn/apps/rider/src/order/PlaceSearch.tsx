@@ -13,7 +13,7 @@ import { type ElementRef, type ReactNode, useEffect, useMemo, useRef, useState }
 import { BackHandler, Keyboard, Modal, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, radius, space, touch } from '@taxo/core';
-import { Button, type LineName, LineIcon, Press, Skeleton, StateView, Txt, useUi } from '@taxo/ui';
+import { Button, type LineName, LineIcon, PageTexture, Press, Skeleton, StateView, Txt, useUi } from '@taxo/ui';
 
 import { createPlace, deletePlace, mapPlaces, placeSearch, searchMapPlaces } from '@/api/endpoints';
 import type { Coordinates, CountryCode, MapPlaceSpot, SavedPlace } from '@/api/types';
@@ -495,7 +495,9 @@ export function PlaceSearch({
 
   return (
     <Modal visible animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction, paddingTop: insets.top + space.md }]} testID="place-search">
+      {/* نافذةٌ مستقلّة: لا أرضَ تحتها من التطبيق — فلونُ الأرض مصمتٌ هنا والنقشُ معه */}
+      <View style={[styles.root, { backgroundColor: ui.c.ground, direction: ui.direction, paddingTop: insets.top + space.md }]} testID="place-search">
+        <PageTexture />
         <View style={styles.head}>
           <Press testID="search-close" onPress={onClose} label={tr('رجوع')} style={[styles.back, { backgroundColor: ui.c.surface }]}>
             <LineIcon name="back" size={20} />

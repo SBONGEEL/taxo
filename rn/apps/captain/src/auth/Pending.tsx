@@ -119,7 +119,7 @@ export function Pending({ onDocuments, onSignOut }: { onDocuments: () => void; o
             dot === 'done' ? { backgroundColor: ui.c.success, borderColor: ui.c.success } : dot === 'now' ? { backgroundColor: ui.c.accent, borderColor: ui.c.accent } : { backgroundColor: 'transparent', borderColor: ui.c.line },
           ]}
         >
-          {dot === 'done' ? <LineIcon name="check" size={12} color={ui.c.bg} /> : null}
+          {dot === 'done' ? <LineIcon name="check" size={12} color={ui.c.ground} /> : null}
         </View>
         {last ? null : <View style={[styles.line, { backgroundColor: dot === 'done' ? ui.c.success : ui.c.line }]} />}
       </View>

@@ -358,7 +358,7 @@ export function Collect({ ride, onDone }: { ride: Ride; onDone: () => void }) {
         ) : null}
       </ScrollView>
 
-      <View style={[styles.foot, { paddingBottom: insets.bottom + space.xl, backgroundColor: ui.c.bg }]}>
+      <View style={[styles.foot, { paddingBottom: insets.bottom + space.xl, backgroundColor: ui.c.ground }]}>
         <Button testID="collect-done" label={toConfirm ? tr('تم الاستلام') : stars > 0 ? tr('إرسال التقييم') : tr('إنهاء')} kind="primary" busy={busy} onPress={finish} />
       </View>
     </View>

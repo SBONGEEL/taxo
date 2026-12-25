@@ -6,7 +6,7 @@
 import { type ReactNode, createContext, useContext, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 import { useFonts } from 'expo-font';
-import { type Direction, type Theme, themeOf } from '@taxo/core';
+import { type Colors, type Direction, type Theme, themeOf } from '@taxo/core';
 
 import Readex400 from '@expo-google-fonts/readex-pro/400Regular/ReadexPro_400Regular.ttf';
 import Readex500 from '@expo-google-fonts/readex-pro/500Medium/ReadexPro_500Medium.ttf';
@@ -17,7 +17,18 @@ import Unbounded800 from '@expo-google-fonts/unbounded/800ExtraBold/Unbounded_80
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
-export interface Ui extends Theme {
+/**
+ * ألوانُ الواجهة = ألوانُ الرموز، **وخلفيّةُ الصفحة فيها شفّافة** (نقشُ الصفحة، أمرُ المالك ٢٥/١٢ الرابع — `PageTexture.tsx`):
+ *  - `bg`: **لجذر الشاشة وحدَه** — شفّافٌ، فيكشف أرضَ الصفحة ونقشَها المرسومَين مرّةً تحته (`PageGround`).
+ *  - `ground`: لونُ الأرض **مصمتاً** — لما يجب أن يحجب ما تحته (تذييلٌ ثابت، طبقةٌ فوق غيرها) أو يلوَّن به (حدٌّ، أيقونة).
+ * فمن كتب `bg` على تذييلٍ رأى ما تحته يمرّ من خلاله — الصوابُ `ground`.
+ */
+export interface UiColors extends Colors {
+  ground: string;
+}
+
+export interface Ui extends Omit<Theme, 'c'> {
+  c: UiColors;
   direction: Direction;
   french: boolean;
   /** نصٌّ بلغة الواجهة — للنصوص التي يكتبها النظامُ نفسُه (حالاتُ الخطأ والفراغ)؛ نصوصُ الشاشات من ملفّات الترجمة المنقولة */
@@ -52,10 +63,10 @@ interface ProviderProps {
 export function UiProvider({ mode = 'system', direction, french, children }: ProviderProps) {
   const system = useColorScheme();
   const scheme = mode === 'system' ? system : mode;
-  const value = useMemo<Ui>(
-    () => ({ ...themeOf(scheme), direction, french, pick: (ar, fr) => (french ? fr : ar) }),
-    [scheme, direction, french],
-  );
+  const value = useMemo<Ui>(() => {
+    const theme = themeOf(scheme);
+    return { ...theme, c: { ...theme.c, bg: 'transparent', ground: theme.c.bg }, direction, french, pick: (ar, fr) => (french ? fr : ar) };
+  }, [scheme, direction, french]);
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>;
 }
 

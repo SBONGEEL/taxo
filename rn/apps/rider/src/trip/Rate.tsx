@@ -257,7 +257,7 @@ export function Rate({ rideId, onHome }: Props) {
         ) : null}
       </ScrollView>
 
-      <View style={[styles.foot, { paddingBottom: insets.bottom + space.xl, backgroundColor: ui.c.bg }]}>
+      <View style={[styles.foot, { paddingBottom: insets.bottom + space.xl, backgroundColor: ui.c.ground }]}>
         {r.done ? (
           <Button testID="rate-home" label={tr('العودة للرئيسية')} kind="primary" onPress={onHome} />
         ) : (

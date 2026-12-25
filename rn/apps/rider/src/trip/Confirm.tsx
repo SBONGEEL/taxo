@@ -262,8 +262,8 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
           ) : null}
         </View>
         {/* ثلمتا التذكرة عند طرفَي الخطّ المتقطّع — بلون أرض الشاشة */}
-        <View style={[styles.notch, styles.notchTop, { backgroundColor: ui.c.bg }]} pointerEvents="none" />
-        <View style={[styles.notch, styles.notchBottom, { backgroundColor: ui.c.bg }]} pointerEvents="none" />
+        <View style={[styles.notch, styles.notchTop, { backgroundColor: ui.c.ground }]} pointerEvents="none" />
+        <View style={[styles.notch, styles.notchBottom, { backgroundColor: ui.c.ground }]} pointerEvents="none" />
       </View>
 
       {c.error ? (

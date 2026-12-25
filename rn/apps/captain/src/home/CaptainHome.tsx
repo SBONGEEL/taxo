@@ -570,8 +570,8 @@ export function CaptainHome({
                   : { backgroundColor: ui.c.text, borderColor: 'transparent', elevation: elevation.raised },
               ]}
             >
-              <LineIcon name="power" size={19} color={ui.scheme === 'dark' ? '#FFFFFF' : ui.c.bg} />
-              <Txt color={ui.scheme === 'dark' ? '#FFFFFF' : ui.c.bg} numberOfLines={1} style={styles.actText}>
+              <LineIcon name="power" size={19} color={ui.scheme === 'dark' ? '#FFFFFF' : ui.c.ground} />
+              <Txt color={ui.scheme === 'dark' ? '#FFFFFF' : ui.c.ground} numberOfLines={1} style={styles.actText}>
                 {ui.pick('أوقف الاستقبال', 'Arrêter la réception')}
               </Txt>
             </Press>

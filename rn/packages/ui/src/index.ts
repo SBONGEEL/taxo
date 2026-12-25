@@ -13,6 +13,7 @@ export { Glyph, type GlyphName, LineIcon, type LineName, hasGlyph } from './syst
 export { InkSurface } from './system/InkSurface';
 export { LiveMap, type MapCar, type MapStatus } from './system/LiveMap';
 export { Fx, type FxKey, FxSwatch, isFxKey } from './system/Fx';
+export { PageGround, PageTexture } from './system/PageTexture';
 export { Qr } from './system/Qr';
 export { CAR_TOP_IMAGES, type CarKey, carImage, carTopImage } from './system/cars';
 export { SERVICE_ART, type ServiceArt } from './system/service-art';
@@ -22,4 +23,4 @@ export { OrangeHeader, Sheet } from './system/chrome';
 export { Field, Toggle } from './system/controls';
 export { Button, type ButtonKind, Card, Chip, IconButton, Press, Row, Txt, usePending } from './system/primitives';
 export { OfflineBanner, Skeleton, SkeletonList, type StateKind, StateView } from './system/states';
-export { type ThemeMode, type Ui, UiProvider, useTaxoFonts, useUi } from './system/theme';
+export { type ThemeMode, type Ui, type UiColors, UiProvider, useTaxoFonts, useUi } from './system/theme';

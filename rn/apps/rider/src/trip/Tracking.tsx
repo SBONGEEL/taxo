@@ -181,8 +181,8 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
       {/* `.b3{gap:8;margin-top:10}` و`.bt{height:52;radius:18;font:14/700}` — والأوّلُ بلون النصّ (`.bt.pri`) */}
       <View style={styles.buttons}>
         <Press testID="trip-call" onPress={onCall} label={ui.pick('اتصال بالكابتن', 'Appeler le chauffeur')} outerStyle={styles.grow} style={[styles.button, { backgroundColor: ui.c.text }]}>
-          <LineIcon name="phone" size={18} color={ui.c.bg} />
-          <Txt color={ui.c.bg} numberOfLines={1} style={styles.buttonText}>
+          <LineIcon name="phone" size={18} color={ui.c.ground} />
+          <Txt color={ui.c.ground} numberOfLines={1} style={styles.buttonText}>
             {ui.pick('اتصال', 'Appeler')}
           </Txt>
         </Press>

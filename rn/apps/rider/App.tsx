@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { type FoundationProbe, applyDirection, useFoundation } from '@taxo/core';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { BuildScreen, Button, FoundationPanel, Gallery, MapTrial, TrialButton, Txt, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
+import { BuildScreen, Button, FoundationPanel, Gallery, MapTrial, PageGround, TrialButton, Txt, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
 
 // **المنقولُ كما هو** — عميلُ الخادم وعقدُه واللغة من التطبيق الحاليّ (`rn/packages/core/ported/rider`)
 import { API_URL, hydrateTokens, tokens } from '@/api/client';
@@ -53,7 +53,10 @@ export default function App() {
     <SafeAreaProvider>
       <AppearanceProvider direction={direction.wanted} french={language === 'fr'}>
         <AppStateProvider>
-          <Root />
+          {/* **أرضُ التطبيق ونقشُها مرّةً واحدة**: جذورُ الشاشات شفّافةٌ فوقها (`PageTexture.tsx`) */}
+          <PageGround style={styles.ground}>
+            <Root />
+          </PageGround>
         </AppStateProvider>
       </AppearanceProvider>
     </SafeAreaProvider>
@@ -201,6 +204,7 @@ function Foundation({ inside, onLeave, onAuth }: { inside: boolean; onLeave: () 
 }
 
 const styles = StyleSheet.create({
+  ground: { flex: 1 },
   boot: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24 },
   bootTrouble: { alignItems: 'center', gap: 12, paddingHorizontal: 32 },
   bootText: { textAlign: 'center' },
