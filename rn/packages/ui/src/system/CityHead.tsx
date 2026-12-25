@@ -18,7 +18,19 @@
 // المشهدُ كلُّه مرآةً. والذوبانُ غطاءٌ من تدرّج الرأس نفسِه بقناعٍ ثابت — فما يتحرّك تحته لا يحتاج قناعاً يتحرّك معه.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, Image, type ImageRequireSource, StyleSheet, View, useWindowDimensions } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  AppState,
+  Easing,
+  Image,
+  type ImageRequireSource,
+  Platform,
+  RefreshControl,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { space } from '@taxo/core';
 
@@ -249,12 +261,10 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
   const dashTop = (height - CITY_BELOW + 1) * unit;
   const dashHeight = 6 * unit;
 
-  return (
+  const scene = (
     <Animated.View
       testID={testID}
       pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
       // ساكنٌ ⇒ يُرسم مرّةً في نسيجٍ واحد، فطيُّ الرأس عند التمرير يبهّت نسيجاً لا طبقاتٍ (قِيس على S21: التمريرُ والمشهدُ ساكنٌ أثقلُ منه بلا هذا)
       renderToHardwareTextureAndroid={!run}
       style={[styles.root, opacity ? { opacity } : null]}
@@ -451,6 +461,22 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
         </>
       ) : null}
     </Animated.View>
+  );
+
+  // **حدُّ ما يُعاد رسمُه** (قِيس على S21 بـ2165 بإظهار منطقة الرسم: كلُّ خطوةٍ من حركة الرأس كانت تعيد رسمَ **الشاشة كلِّها** —
+  // البطاقاتِ والظلالَ والخريطةَ والإعلان): حاوياتُ النظام كلُّها لا تقصّ أبناءها، فما يتحرّك فيها يُحسب «قد يرسم في أيِّ مكان».
+  // وحاويةُ السحب للتحديث في أندرويد هي الوحيدةُ التي تقصّ ابنَها — فتُستعمل هنا **غلافاً ساكناً معطَّلاً** (لا سحبَ ولا دولاب)
+  // لتحصر الرسمَ في مستطيل المشهد وحدَه. وفي غير أندرويد لا حاجةَ إليها.
+  return (
+    <View style={styles.root} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {Platform.OS === 'android' ? (
+        <RefreshControl refreshing={false} enabled={false} style={styles.fill}>
+          {scene}
+        </RefreshControl>
+      ) : (
+        scene
+      )}
+    </View>
   );
 }
 
