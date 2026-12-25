@@ -105,6 +105,29 @@ def text(value: str) -> None:
     still_ours("الكتابة")
 
 
+def dev_password() -> None:
+    """كلمةُ **حسابات التطوير** في حقل كلمة المرور في لوحة القياس — لتجربة «الخروج ثم الدخول» (أمرُ المالك ٢٥/١٢ الثاني، البند ٢).
+
+    **لا تمرّ في سطر أمرٍ ولا تُطبع**: تُقرأ هنا من `COMMANDS.md` (الكلمةُ المشتركةُ لحسابات خادم التجربة، وهي فيه أصلاً) وتُكتب في الهاتف مباشرة.
+    **ولا تُكتب إلا في موضعٍ واحد**: الحقلُ `foundation-password` (مخفيُّ الحروف) وله التركيزُ، في تطبيق التجربة الذي يخاطب خادمَ التجربة وحدَه —
+    فلا تقع في حقلٍ ظاهرٍ ولا في تطبيقٍ آخر. وكلمةُ حسابٍ حقيقيٍّ لا تُكتب بهذه الأداة ولا بغيرها."""
+    from pathlib import Path
+
+    found = re.search(r"shared password `([^`]+)`", (Path(__file__).resolve().parents[2] / "COMMANDS.md").read_text(encoding="utf-8"))
+    if not found:
+        sys.exit("✗ لم تُقرأ كلمةُ التطوير من COMMANDS.md")
+    clear_to_touch()
+    raw = adb("exec-out", "uiautomator", "dump", "/dev/tty")
+    focused = [tag for tag in re.findall(r"<node [^>]*>", raw) if 'focused="true"' in tag]
+    if len(focused) != 1 or 'resource-id="foundation-password"' not in focused[0] or 'password="true"' not in focused[0]:
+        sys.exit("✗ الحقلُ الذي له التركيز ليس حقلَ كلمة المرور في لوحة القياس — لا كتابة")
+    if not any(f'package="{pkg}"' in focused[0] for pkg in ALLOWED):
+        sys.exit("✗ الحقلُ ليس في تطبيق التجربة — لا كتابة")
+    quoted = "'" + found.group(1).replace("'", "'\\''") + "'"
+    adb("shell", f"input text {quoted}")
+    still_ours("كتابة كلمة التطوير")
+
+
 def key(name: str) -> None:
     if name not in KEYS:
         sys.exit(f"✗ زرٌّ غيرُ مأذون: {name} — المأذون: {', '.join(KEYS)}")
@@ -164,6 +187,9 @@ if __name__ == "__main__":
     elif verb == "text":
         text(sys.argv[2])
         print("✓ كُتب")
+    elif verb == "devpass":
+        dev_password()
+        print("✓ كُتبت كلمةُ التطوير في حقلها (لم تُطبع)")
     elif verb == "key":
         key(sys.argv[2])
         print("✓ زرّ", sys.argv[2])
