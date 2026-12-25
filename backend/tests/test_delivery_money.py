@@ -18,7 +18,7 @@ from app.models.enums import DriverDebtSource, WalletOwnerType, WalletTransactio
 from app.models.user import User
 from app.models.wallet import WalletTransaction
 from app.services import debts, delivery_money, delivery_orders, wallet
-from tests.helpers import approved_driver, topup_wallet
+from tests.helpers import approved_driver, enable_features, topup_wallet
 from tests.merchant_helpers import new_store
 from tests.test_delivery_orders import _do, order_body, placed, shop_with_item
 
@@ -31,6 +31,7 @@ async def _funded(client: AsyncClient, session_factory, admin: dict, amount: str
     shop = await shop_with_item(client, session_factory, admin)
     me = (await client.get("/wallet/me", headers=shop["customer"])).json()
     assert me["owner_type"] == "customer"
+    await enable_features(session_factory, "wallet_enabled")
     await topup_wallet(client, admin, me["owner_id"], amount)
     return shop
 
@@ -62,7 +63,7 @@ async def test_a_wallet_order_is_paid_when_sent_and_returned_when_it_ends(
         assert (await client.post(f"/market/orders/{order['id']}/cancel", headers=shop["customer"])).status_code == 200
     assert await _left(client, shop) == "20.000"
 
-    refused = await placed(client, shop, "cart-refused", payment_method="wallet")
+    refused =await placed(client, shop, "cart-refused", payment_method="wallet")
     assert (await _do(client, shop, refused, "refuse", {"reason": "too_busy"})).status_code == 200
     assert await _left(client, shop) == "20.000"
     async with session_factory() as session:

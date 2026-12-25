@@ -20,7 +20,7 @@ from app.models.driver import Driver
 from app.models.enums import WalletOwnerType, WalletTransactionType
 from app.models.wallet import WalletTransaction
 from app.services import delivery_dispatch, delivery_mode, dispatch, wallet
-from tests.helpers import DRIVER, SECOND_DRIVER, approved_driver, bring_online, topup_wallet
+from tests.helpers import DRIVER, SECOND_DRIVER, approved_driver, bring_online, enable_features, topup_wallet
 from tests.test_delivery_orders import _do, placed, shop_with_item
 
 CAPTAIN = "/drivers/me/delivery"
@@ -287,6 +287,7 @@ async def test_cash_stops_at_the_lowest_of_three_limits(client: AsyncClient, ses
 async def test_a_wallet_order_asks_no_cash_of_the_captain(client: AsyncClient, session_factory, admin_headers: dict, jordan_settings) -> None:
     shop = await shop_with_item(client, session_factory, admin_headers)
     me = (await client.get("/wallet/me", headers=shop["customer"])).json()
+    await enable_features(session_factory, "wallet_enabled")
     await topup_wallet(client, admin_headers, me["owner_id"], "20.000")
     captain = await captain_on_duty(client, session_factory)
     order = await accepted_order(client, shop, payment_method="wallet")
