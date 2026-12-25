@@ -70,6 +70,14 @@ class DeliverySetting(UUIDMixin, TimestampMixin, Base):
 
     country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=False, unique=True)
     delivery_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    #: **تسجيلُ المتاجر** — يُفتح قبل التوصيل ليجهّز المتجرُ قائمتَه، فهو مفتاحٌ مستقلّ (`0301`)
+    merchant_signup_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    #: **قسمُ الصيدليات** — مطفأٌ حتى يتأكّد المالكُ من شروط بيع الأدوية وتوصيلها (`0301`)
+    pharmacy_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    #: **«لا يعمل الكابتنُ في اليوم التالي حتى يسدّد»** — تُبنى مطفأةً ويشغّلها المالك (`0301`)
+    driver_settle_before_work_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
 
     # ── نموذجُ الدخل
     billing_mode: Mapped[str] = mapped_column(String(20), nullable=False, default="commission_only", server_default=text("'commission_only'"))

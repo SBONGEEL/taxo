@@ -54,6 +54,8 @@ const APP_LABEL: Record<ClientApp, string> = {
   rider: "تطبيق الراكب",
   driver: "تطبيق الكابتن",
   panel: "غلاف المشرف",
+  market: "تطبيق TAXO Market",
+  merchant: "تطبيق TAXO MERCHANT",
 };
 
 const PLATFORM_LABEL: Record<ReleasePlatform, string> = {
@@ -76,7 +78,8 @@ const SOURCE_LABEL: Record<ReleaseSource, string> = {
   aptoide: "Aptoide",
 };
 
-const APPS = Object.keys(APP_LABEL) as ClientApp[];
+// **تطبيقا التوصيل لا إصدارَ لهما بعد** — يُضافان هنا يومَ يُنشر أوّلُهما
+const APPS: ClientApp[] = ["rider", "driver", "panel"];
 const SOURCES = Object.keys(SOURCE_LABEL) as ReleaseSource[];
 const PLATFORMS = Object.keys(PLATFORM_LABEL) as ReleasePlatform[];
 

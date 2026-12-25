@@ -42,6 +42,8 @@ _ROLES: dict[ClientApp, frozenset[UserRole]] = {
     ClientApp.PANEL: frozenset(
         {UserRole.ADMIN, UserRole.SUPPORT, UserRole.OWNER, UserRole.PAYMENT_REVIEWER, UserRole.CARD_SELLER}
     ),
+    ClientApp.MARKET: frozenset({UserRole.CUSTOMER}),
+    ClientApp.MERCHANT: frozenset({UserRole.MERCHANT}),
 }
 
 # نصُّ الرفض يقول **أين يذهب**، لا «ممنوع» وحدها: من كتب بياناته الصحيحة في
@@ -55,6 +57,8 @@ _WHERE: dict[UserRole, str] = {
     UserRole.OWNER: "هذا حسابُ المالك — ادخل من لوحة التشغيل",
     UserRole.PAYMENT_REVIEWER: "هذا حسابُ مراجعة التحويلات — ادخل من لوحة التشغيل",
     UserRole.CARD_SELLER: "هذا حسابُ بيع البطاقات — ادخل من لوحة التشغيل",
+    UserRole.CUSTOMER: "هذا حسابُ زبون التوصيل — ادخل من تطبيق TAXO Market",
+    UserRole.MERCHANT: "هذا حسابُ متجر — ادخل من تطبيق TAXO MERCHANT",
 }
 
 
@@ -74,6 +78,8 @@ _ROLES_ORDER: tuple[UserRole, ...] = (
     UserRole.OWNER,
     UserRole.PAYMENT_REVIEWER,
     UserRole.CARD_SELLER,
+    UserRole.CUSTOMER,
+    UserRole.MERCHANT,
 )
 
 
@@ -106,13 +112,28 @@ def guard(roles: UserRole | frozenset[UserRole], app: ClientApp | None) -> None:
 
 #: **أيُّ نوعِ حسابٍ يدخله كلُّ تطبيق** (`SPEC-DELIVERY.md` §D1.4 و§D9.1، 1-أ/4).
 #: **خريطةٌ كاملةٌ على `ClientApp`** يحرسها اختبار: تطبيقٌ يُضاف بلا نوعٍ هنا
-#: يُحمِّر المجموعة ولا يقع على `taxo` صامتاً. واليومَ التطبيقاتُ الثلاثةُ كلُّها
-#: `taxo` — والسوقُ والتاجرُ يُضافان مع قيمتَيهما في `ClientApp` (المرحلة 7).
+#: يُحمِّر المجموعة ولا يقع على `taxo` صامتاً. والتطبيقاتُ الثلاثةُ الأولى `taxo`،
+#: ولكلٍّ من تطبيقَي التوصيل نوعُه (`0301`).
 _ACCOUNT_KIND: dict[ClientApp, AccountKind] = {
     ClientApp.RIDER: AccountKind.TAXO,
     ClientApp.DRIVER: AccountKind.TAXO,
     ClientApp.PANEL: AccountKind.TAXO,
+    ClientApp.MARKET: AccountKind.MARKET,
+    ClientApp.MERCHANT: AccountKind.MERCHANT,
 }
+
+#: **أدوارُ التوصيل** — حسابُ كلٍّ منها من نوعٍ غيرِ `taxo`، **فلا يُنشأ بلا تطبيقٍ مُعلَن** (`require_declared`)
+DELIVERY_ROLES: frozenset[UserRole] = frozenset({UserRole.CUSTOMER, UserRole.MERCHANT})
+
+
+def require_declared(role: UserRole, app: ClientApp | None) -> None:
+    """**دورُ توصيلٍ بلا تطبيقه يُرفض قبل الصفّ.**
+
+    `guard` يمرّر العميلَ الذي لم يُعلن، و`account_kind_for(None)` يقرؤه `taxo` — فلولا هذا لولد حسابٌ دورُه «متجر» ونوعُه `taxo`:
+    يحجز رقمَ راكبٍ ولا يدخله تطبيقٌ واحد. **وأدوارُ الرحلات لا يتغيّر عليها شيء.**
+    """
+    if role in DELIVERY_ROLES and app is None:
+        raise WrongAppForRole(_WHERE[role])
 
 
 def account_kind_for(app: ClientApp | None) -> AccountKind:

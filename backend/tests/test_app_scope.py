@@ -57,6 +57,11 @@ async def test_every_app_and_self_signup_role_pair_is_decided(
     if role in _ROLES[app]:
         assert status == 200, body
         assert body["tokens"] is not None
+    elif app in (ClientApp.MARKET, ClientApp.MERCHANT):
+        # **حسابُ التوصيل نوعٌ آخر** (`SPEC-DELIVERY.md` §D1.4): الرقمُ لا حسابَ له في هذا التطبيق — فيُقال كما يُقال لمن لم يسجّل، ولا
+        # يُكشف أن له حسابَ رحلات
+        assert status == 401, body
+        assert "tokens" not in body
     elif app in (ClientApp.RIDER, ClientApp.DRIVER):
         # **راكبٌ في تطبيق الكبتن أو العكس** (أمرُ المالك ٢٠٢٦-١٠-٢٩، SPEC §21.6): لا يُرفض — يُعرض عليه إضافةُ الملفّ إلى
         # حسابه نفسِه، **ولا جلسةَ قبل أن يقبل** (`POST /auth/enroll`)

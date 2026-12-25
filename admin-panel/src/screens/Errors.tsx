@@ -83,6 +83,8 @@ const APP_LABEL: Record<ClientApp, string> = {
   rider: "الراكب",
   driver: "الكابتن",
   panel: "اللوحة",
+  market: "TAXO Market",
+  merchant: "TAXO MERCHANT",
 };
 
 const STATUS_LABEL: Record<ErrorStatus, string> = {

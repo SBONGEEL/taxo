@@ -16,6 +16,7 @@ import io
 from PIL import Image, ImageOps
 
 from app.core.config import settings
+from app.core.exceptions import UnsupportedDocument
 
 #: أكبرُ ضلع — ما يرسمه أيُّ بابٍ أصغرُ بكثير (`avatar.SIZE = 256`)، و٥١٢ تكفي شاشةً بكثافة ٣×
 MAX_EDGE = 512
@@ -33,14 +34,25 @@ class _BytesReader:
         return self._buffer.read(size)
 
 
-def strip(data: bytes) -> bytes | None:
+def _on_white(image: Image.Image) -> Image.Image:
+    """**شعارٌ بخلفيّةٍ شفّافة يصير على أبيض لا على أسود** — JPEG بلا شفافيّة."""
+    if image.mode not in ("RGBA", "LA", "PA") and "transparency" not in image.info:
+        return image.convert("RGB")
+    layer = image.convert("RGBA")
+    sheet = Image.new("RGB", layer.size, (255, 255, 255))
+    sheet.paste(layer, mask=layer.getchannel("A"))
+    return sheet
+
+
+def strip(data: bytes, *, max_edge: int = MAX_EDGE, on_white: bool = False) -> bytes | None:
     """JPEG نظيفٌ بلا EXIF، أو `None` إن لم تُفكّ الصورة."""
     try:
         with Image.open(io.BytesIO(data)) as opened:
-            image = ImageOps.exif_transpose(opened).convert("RGB")
+            turned = ImageOps.exif_transpose(opened)
+            image = _on_white(turned) if on_white else turned.convert("RGB")
     except Exception:
         return None
-    image.thumbnail((MAX_EDGE, MAX_EDGE))
+    image.thumbnail((max_edge, max_edge))
     out = io.BytesIO()
     # **بلا `exif=`**: Pillow لا يكتب EXIF ما لم يُمرَّر، والصورةُ الجديدةُ لا تحمل من الأصل إلا بكسلاته
     image.save(out, format="JPEG", quality=QUALITY, optimize=True)
@@ -49,6 +61,22 @@ def strip(data: bytes) -> bytes | None:
 
 async def cleaned(reader) -> _BytesReader:
     """يقرأ الرفعَ كلَّه (بسقف حجم المستندات نفسِه) ويعيد قارئاً بالصورة النظيفة — أو بالأصل إن لم يُفكّ."""
+    data = await _whole(reader)
+    return _BytesReader(strip(data) or data)
+
+
+async def public_picture(reader, *, max_edge: int = 1600) -> _BytesReader:
+    """**صورةٌ يراها الناس** (شعارُ متجرٍ أو صنف): بلا بياناتٍ وصفيّةٍ **حتماً** — وما لا يُفكّ يُرفض ولا يُخزَّن بأصله."""
+    data = await _whole(reader)
+    if len(data) > settings.document_max_bytes:
+        return _BytesReader(data)
+    clean = strip(data, max_edge=max_edge, on_white=True)
+    if clean is None:
+        raise UnsupportedDocument("لم نستطع فتحَ الصورة — جرّب صورةً أخرى")
+    return _BytesReader(clean)
+
+
+async def _whole(reader) -> bytes:
     limit = settings.document_max_bytes
     raw = bytearray()
     while True:
@@ -59,5 +87,4 @@ async def cleaned(reader) -> _BytesReader:
         if len(raw) > limit:
             # **يُترك لـ`storage` أن يرفضه برسالته** — نمرّر ما يكفي ليتجاوز السقفَ عنده كما يتجاوزه هنا
             break
-    data = bytes(raw)
-    return _BytesReader(strip(data) or data)
+    return bytes(raw)

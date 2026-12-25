@@ -1,6 +1,9 @@
 from fastapi import APIRouter
 
 from app.routers import (
+    admin_merchants,
+    merchant,
+    public_stores,
     admin_founders,
     admin_server_billing,
     admin_notification_templates,
@@ -354,6 +357,10 @@ api_router.include_router(admin_founder_cards.router)
 api_router.include_router(admin_surcharges.router)
 api_router.include_router(savings.router)
 api_router.include_router(admin_savings.router)
+# **TAXO Market Delivery** (`SPEC-DELIVERY.md`، أمرُ المالك ٢٥/١٢) — صاحبُ المتجر، واللوحةُ، وصورُ المتاجر العامّة. مطفأٌ في كلِّ دولةٍ حتى يفتحه المالك
+api_router.include_router(merchant.router)
+api_router.include_router(admin_merchants.router)
+api_router.include_router(public_stores.router)
 # مقابس التتبع تحت نفس بادئة الإصدار: /api/v1/ws/...
 api_router.include_router(ws_router)
 

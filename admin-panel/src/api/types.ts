@@ -17,7 +17,7 @@ export type MarketStatus = "open" | "closed";
 /** **ما يراه التسجيلُ من الدولة** — مرآةُ `SignupState`: `open` تُختار · `soon` «قريباً» · `stopped` «متوقفة» · `hidden` لا تُرسم. */
 export type SignupState = "open" | "soon" | "hidden" | "stopped" | "visible";
 export type Currency = "JOD" | "LYD" | "DZD";
-export type UserRole = "rider" | "driver" | "admin" | "support" | "owner" | "payment_reviewer" | "card_seller";
+export type UserRole = "rider" | "driver" | "admin" | "support" | "owner" | "payment_reviewer" | "card_seller" | "customer" | "merchant";
 
 export interface User {
   id: string;
@@ -2966,7 +2966,7 @@ export interface AdminPermissions {
 // ------------------------------------------------------- سجلُّ الإصدارات
 
 /** التطبيقاتُ الثلاثة — **مرآةُ `ClientApp`**، ويحرسها `check:enums`. */
-export type ClientApp = "rider" | "driver" | "panel";
+export type ClientApp = "rider" | "driver" | "panel" | "market" | "merchant";
 
 /** نظامُ الحزمة — **مرآةُ `ReleasePlatform`**، ويحرسها `check:enums`. ولا `web`:
  *  لا حزمةَ في متصفّحٍ لتُحدَّث. **ورقمُ iOS يُرقَّم وحدَه** (قرارُ المالك 2026-10-12). */
@@ -3031,7 +3031,7 @@ export interface AppVersion {
 export type PolicyDocType = "privacy_policy" | "terms_of_use";
 
 /** أيُّ تطبيقٍ تخصّه — **ولا عضوَ للمشرف** بقرارٍ مكتوب (§34). */
-export type PolicyApp = "rider" | "driver";
+export type PolicyApp = "rider" | "driver" | "market" | "merchant";
 
 /** نسخةٌ من وثيقة — **وكلُّ حفظٍ نسخةٌ جديدة، ولا تحريرَ فوق نفسه**. */
 export interface PolicyVersion {

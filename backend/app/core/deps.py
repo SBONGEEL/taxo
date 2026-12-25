@@ -165,6 +165,8 @@ _STAFF_ROLES = frozenset({UserRole.ADMIN, UserRole.SUPPORT, UserRole.PAYMENT_REV
 AdminUser = Annotated[User, Depends(require_roles(UserRole.ADMIN))]
 StaffUser = Annotated[User, Depends(require_roles(UserRole.ADMIN, UserRole.SUPPORT))]
 RiderUser = Annotated[User, Depends(require_roles(UserRole.RIDER))]
+# **صاحبُ المتجر** (`SPEC-DELIVERY.md` §D1.5) — والمتجرُ من ملكيّته في `merchants` لا من الطلب وحدَه (`services/merchants.owned`)
+MerchantUser = Annotated[User, Depends(require_roles(UserRole.MERCHANT))]
 # **المالكُ وحدَه** (SPEC §٨٢-ب/١ و٥): حسابُ BaridiMob الذي يستقبل، وحسابُ مراجعه — لا تملكهما صلاحيةٌ تُمنح من المصفوفة
 #: **ومعه كاملُ الصلاحيّات** (أمرُ المالك ٢٠٢٦-١٢-١٢، `permissions.acts_as_owner`): «يرى كلَّ ما يراه المالك… وكلَّ إجراء» —
 #: والاسمُ باقٍ كي لا تتبدّل خمسةٌ وأربعون باباً؛ وما يبقى للمالك بالدور يُفحص في بابه (`target.has_role(OWNER)`).

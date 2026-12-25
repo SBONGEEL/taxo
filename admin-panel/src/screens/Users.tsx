@@ -47,6 +47,9 @@ const ROLE_LABEL: Record<UserRole, string> = {
   payment_reviewer: "مراجع تحويلات BaridiMob",
   // **بائعُ بطاقات TAXO في محلّ** (SPEC §١٠٠-ب/٥) — صفحةُ البيع وحدَها
   card_seller: "بائع بطاقات TAXO",
+  // **حسابا التوصيل** (`SPEC-DELIVERY.md` §D1.4) — لا يُنشآن ما دام التوصيلُ مطفأً
+  customer: "زبون TAXO Market",
+  merchant: "متجر",
 };
 
 /** **الدورُ المعروض**: المالكُ يحمل `admin` معه (فكلُّ بابٍ إداريٍّ يفتح له)، فيُقرأ من `roles` لا من `role` وحدَه. */

@@ -93,6 +93,7 @@ from app.services import rider_photo
 from app.services import acquisition
 from app.services import (
     admin_credentials,
+    delivery_settings,
     device_logins,
     handoff,
     policies as policies_service,
@@ -264,6 +265,9 @@ async def check_phone(
     )
     if existing is None:
         return PhoneCheckOut(status="new")
+    if app in (ClientApp.MARKET, ClientApp.MERCHANT):
+        # **لا «دورَ آخر» في حسابات التوصيل**: لكلِّ تطبيقٍ نوعُ حسابه، فالموجودُ بنوعه مسجَّلٌ وكفى
+        return PhoneCheckOut(status="registered")
     wanted = UserRole.DRIVER if app is ClientApp.DRIVER else UserRole.RIDER
     other = UserRole.RIDER if wanted is UserRole.DRIVER else UserRole.DRIVER
     # **بالشرط نفسِه الذي يرفض به التسجيلُ** (`auth/base.py`): الدورُ الآخر بلا هذا الدور ⇒ إضافة؛ وما عداه ⇒ دخول.
@@ -299,9 +303,18 @@ async def _known_referral(session, code: str | None) -> None:
         raise referrals.ReferralCodeUnknown(field="referral_code")
 
 
+#: نصُّ من هذا؟ — لكلِّ دورٍ يسجّل بنفسه وثيقتاه (§34)
+_POLICY_APP: dict[UserRole, PolicyApp] = {
+    UserRole.RIDER: PolicyApp.RIDER,
+    UserRole.DRIVER: PolicyApp.DRIVER,
+    UserRole.CUSTOMER: PolicyApp.MARKET,
+    UserRole.MERCHANT: PolicyApp.MERCHANT,
+}
+
+
 async def _consented(session, payload, *, role: UserRole) -> list:
     """يعيد الوثائقَ الواجبةَ بعد التحقّق — **أو يرفض التسجيل بنصٍّ يسمّي الناقص**."""
-    policy_app = PolicyApp.DRIVER if role == UserRole.DRIVER else PolicyApp.RIDER
+    policy_app = _POLICY_APP.get(role, PolicyApp.RIDER)
     required = await policies_service.required_for(
         session, country=payload.country_code, app=policy_app
     )
@@ -353,6 +366,12 @@ async def register(
     # **قبل الرمز وقبل الصف**: تسجيلُ راكبٍ من تطبيق الكبتن يُنشئ حساباً لا
     # يستطيع صاحبُه الدخولَ إليه من التطبيق الذي أنشأه — حسابٌ يولد مقفلاً
     app_scope.guard(payload.role, payload.app)
+    app_scope.require_declared(payload.role, payload.app)
+    if payload.role in app_scope.DELIVERY_ROLES:
+        # **التوصيلُ مطفأٌ حتى يفتحه المالك** — ورمزُ الدعوة برنامجُ الرحلات وحدَها فلا يُقبل ثمّ يُهمَل
+        await delivery_settings.require_signup_open(session, payload.country_code, payload.role)
+        if payload.referral_code:
+            raise InvalidInput("رمزُ الدعوة لتطبيقَي الراكب والكابتن", field="referral_code")
 
     # **قبل الرمز وقبل الصفّ** — كما الرقمُ تماماً
     accepted = await _consented(session, payload, role=payload.role)

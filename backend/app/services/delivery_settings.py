@@ -13,8 +13,9 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import AppError
 from app.models.delivery_setting import DeliverySetting
-from app.models.enums import CountryCode
+from app.models.enums import CountryCode, UserRole
 
 ZERO = Decimal("0.000")
 ZERO_PERCENT = Decimal("0.00")
@@ -25,6 +26,9 @@ class DeliveryRules:
     """القيمُ **الحاليّة** وحدَها — الأزواجُ المؤجَّلة (`next_*`) شأنُ اللوحة ومهمّةِ السريان لا شأنُ من يحسب طلباً."""
 
     delivery_enabled: bool = False
+    merchant_signup_enabled: bool = False
+    pharmacy_enabled: bool = False
+    driver_settle_before_work_enabled: bool = False
     billing_mode: str = "commission_only"
     merchant_commission_percent: Decimal = ZERO_PERCENT
     service_fee_fixed: Decimal = ZERO
@@ -58,3 +62,20 @@ def rules_of(row: DeliverySetting) -> DeliveryRules:
 async def rules_for(session: AsyncSession, country: CountryCode) -> DeliveryRules:
     row = await session.scalar(select(DeliverySetting).where(DeliverySetting.country_code == country))
     return DEFAULTS if row is None else rules_of(row)
+
+
+class DeliverySignupClosed(AppError):
+    """التوصيلُ — أو تسجيلُ المتاجر — لم يُفتح في هذه الدولة بعد."""
+
+    status_code = 403
+    code = "delivery_signup_closed"
+    message = "الخدمةُ لم تبدأ في بلدك بعد"
+
+
+async def require_signup_open(session: AsyncSession, country: CountryCode, role: UserRole) -> None:
+    """**بابُ التسجيل لتطبيقَي التوصيل** — المتجرُ بمفتاحه، والزبونُ حين يعمل التوصيل. **والدخولُ لا يمرّ من هنا.**"""
+    rules = await rules_for(session, country)
+    if role is UserRole.MERCHANT and not rules.merchant_signup_enabled:
+        raise DeliverySignupClosed("تسجيلُ المتاجر لم يُفتح في بلدك بعد")
+    if role is UserRole.CUSTOMER and not rules.delivery_enabled:
+        raise DeliverySignupClosed()

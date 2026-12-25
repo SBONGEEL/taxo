@@ -172,6 +172,11 @@ async def country_today(session: AsyncSession, country: CountryCode) -> date:
     return datetime.now(await _zone(session, country)).date()
 
 
+async def country_now(session: AsyncSession, country: CountryCode) -> datetime:
+    """**ساعةُ البلد الآن** — لسؤال «أمفتوحٌ المتجر؟» (التوصيل، ٢٥/١٢)."""
+    return datetime.now(await _zone(session, country))
+
+
 async def country_day_start(session: AsyncSession, country: CountryCode) -> datetime:
     """**منتصفُ ليل البلد اليومَ بـUTC** — بدايةُ «اليوم» لكلِّ عدٍّ يوميّ (سقفُ الدفع بالبطاقة، أمرُ المالك ٢٠٢٦-١١-١١)."""
     zone = await _zone(session, country)

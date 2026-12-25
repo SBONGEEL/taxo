@@ -17,6 +17,8 @@ const APP_LABEL: Record<ClientApp, string> = {
   rider: "تطبيق الراكب",
   driver: "تطبيق الكابتن",
   panel: "لوحة الإدارة",
+  market: "تطبيق TAXO Market",
+  merchant: "تطبيق TAXO MERCHANT",
 };
 const KIND_LABEL: Record<ErrorKind, string> = {
   error: "خطأٌ في الشاشة",

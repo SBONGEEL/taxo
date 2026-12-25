@@ -25,8 +25,9 @@ class RegisterRequest(BaseModel):
     # **والنسخُ القائمةُ في المتاجر ما زالت ترسلها** فتُقبل وتُفحص بسياستها كما كانت
     password: str | None = Field(default=None, min_length=8, max_length=128)
     country_code: CountryCode
-    # التسجيل الذاتي للركاب والكباتن فقط — حسابات admin/support تُنشأ من اللوحة
-    role: Literal[UserRole.RIDER, UserRole.DRIVER] = UserRole.RIDER
+    # التسجيل الذاتي للركاب والكباتن، **ولزبون التوصيل والمتجر من تطبيقَيهما وحدَهما** (`app_scope.require_declared`) — وحسابات
+    # admin/support تُنشأ من اللوحة
+    role: Literal[UserRole.RIDER, UserRole.DRIVER, UserRole.CUSTOMER, UserRole.MERCHANT] = UserRole.RIDER
     # إثبات ملكية الرقم. مطلوبٌ ما لم يُطفئ المشرف `otp_verification_enabled`
     # لهذه الدولة — وحينها يُنشأ الحساب غير محقق ويبقى موسوماً
     verification_token: str | None = Field(default=None, max_length=4096)
@@ -176,7 +177,7 @@ class PhoneCheckRequest(BaseModel):
 
     phone: str = Field(min_length=6, max_length=20)
     country_code: CountryCode
-    app: Literal["rider", "driver"]
+    app: Literal["rider", "driver", "market", "merchant"]
     # معرّفُ الجهاز (`lib/device.ts`) — لحدِّ الجهاز وحدَه، **وغيابُه لا يُسقط الطلب**: يبقى حدُّ الـIP
     device_id: str | None = Field(default=None, max_length=100)
 
