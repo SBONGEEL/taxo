@@ -63,7 +63,7 @@ async def test_a_wallet_order_is_paid_when_sent_and_returned_when_it_ends(
         assert (await client.post(f"/market/orders/{order['id']}/cancel", headers=shop["customer"])).status_code == 200
     assert await _left(client, shop) == "20.000"
 
-    refused =await placed(client, shop, "cart-refused", payment_method="wallet")
+    refused = await placed(client, shop, "cart-refused", payment_method="wallet")
     assert (await _do(client, shop, refused, "refuse", {"reason": "too_busy"})).status_code == 200
     assert await _left(client, shop) == "20.000"
     async with session_factory() as session:
