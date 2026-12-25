@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { priceCart } from '../api/endpoints';
 import type { CartIn, PricedCart } from '../api/types';
@@ -36,6 +37,13 @@ export function usePrice(body: CartIn | null): Priced {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [again, signature]);
   const reprice = useCallback(() => setAgain((n) => n + 1), []);
+  // عاد إلى التطبيق بعد غياب: قد نفد صنفٌ أو أُغلق المتجر. والسعرُ المعروضُ يبقى حتى يصل الجديد
+  useEffect(() => {
+    const back = AppState.addEventListener('change', (state) => {
+      if (state === 'active') reprice();
+    });
+    return () => back.remove();
+  }, [reprice]);
   const mine = held !== null && held.of === signature ? held : null;
   return { cart: mine?.cart ?? null, error: mine?.error ?? null, reprice };
 }

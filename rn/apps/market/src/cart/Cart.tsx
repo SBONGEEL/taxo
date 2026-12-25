@@ -1,5 +1,5 @@
 // **السلّة** — ما اختاره، وملاحظته، والحسابُ من الخادم. وزرُّ الدفع لا يعمل إلا والحسابُ معروفٌ والطلبُ مكتمل.
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { fonts } from '@taxo/core';
 import { LineIcon, Press, Skeleton, useUi } from '@taxo/ui';
@@ -9,6 +9,7 @@ import type { CartLine } from '../api/types';
 import { useAsk } from '../kit/Ask';
 import { range } from '../kit/format';
 import { artOf, Mark } from '../kit/icons';
+import { useTyping } from '../kit/KeyboardRoom';
 import { SIZE, useLook } from '../kit/look';
 import { Notice } from '../kit/Notice';
 import { BlackBar, closedText, Cta, CtaDock, DOCK, PageHeader } from '../kit/parts';
@@ -35,6 +36,10 @@ export function Cart() {
   };
   const { store, lines, priced, note } = cart;
   const [writing, setWriting] = useState(false);
+  const typing = useTyping();
+  // **يُسأل الخادمُ كلّما فُتحت السلّة**: صنفٌ نفد بعد إضافته يُعرف هنا لا عند الإرسال (قِيس على S21، ٢٥/١٢)
+  const { reprice } = cart;
+  useEffect(reprice, [reprice]);
   if (store === null || lines.length === 0)
     return (
       <View style={styles.grow}>
@@ -160,21 +165,24 @@ export function Cart() {
           </T>
         </Press>
       </ScrollView>
-      <CtaDock>
-        <Cta
-          testID="cart-pay"
-          label={closed ? 'المتجر مغلق الآن' : 'إلى الدفع'}
-          value={priced ? { money: priced.total, currency: priced.currency } : null}
-          disabled={priced === null || short || closed}
-          onPress={() => nav.open({ name: 'pay' })}
-        />
-      </CtaDock>
+      {/* وهو يكتب الملاحظة: الزرُّ فوق لوحة المفاتيح كان يغطّي ما يكتبه */}
+      {writing && typing ? null : (
+        <CtaDock>
+          <Cta
+            testID="cart-pay"
+            label={closed ? 'المتجر مغلق الآن' : 'إلى الدفع'}
+            value={priced ? { money: priced.total, currency: priced.currency } : null}
+            disabled={priced === null || short || closed}
+            onPress={() => nav.open({ name: 'pay' })}
+          />
+        </CtaDock>
+      )}
     </View>
   );
 }
 
 /** السطرُ الذي سمّاه الخادمُ في رفضه: `items[2]` أو `items[2].options` */
-function refusedLine(error: ApiError, lines: HeldLine[]): HeldLine | null {
+export function refusedLine(error: ApiError, lines: HeldLine[]): HeldLine | null {
   const at = /^items\[(\d+)\]/.exec(String(error.extra.field ?? ''));
   return at ? (lines[Number(at[1])] ?? null) : null;
 }

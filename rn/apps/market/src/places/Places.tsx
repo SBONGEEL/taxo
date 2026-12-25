@@ -198,17 +198,20 @@ export function NewAddress({ first = false }: { first?: boolean }) {
             if (byUser) setMoved(true);
           }}
         />
-        <View pointerEvents="none" style={styles.pinLayer}>
-          <View style={styles.pin}>
-            <View style={[styles.pinHead, { borderColor: pin }, { boxShadow: '0 8px 18px rgba(20,22,26,0.35)' }]}>
-              <XMark size={26} />
+        {/* وهو يكتب تصغر الخريطةُ حتى يقع الدبوسُ تحت الزرّ والتلميح */}
+        {typing ? null : (
+          <View pointerEvents="none" style={styles.pinLayer}>
+            <View style={styles.pin}>
+              <View style={[styles.pinHead, { borderColor: pin }, { boxShadow: '0 8px 18px rgba(20,22,26,0.35)' }]}>
+                <XMark size={26} />
+              </View>
+              <View style={[styles.stem, { backgroundColor: pin }]} />
             </View>
-            <View style={[styles.stem, { backgroundColor: pin }]} />
           </View>
-        </View>
+        )}
         <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
           <Round icon="back" label={first ? 'خروج' : 'رجوع'} onMap onPress={first ? quit : nav.back} />
-          {moved || status === 'failed' ? null : (
+          {moved || typing || status === 'failed' ? null : (
             <View style={[styles.tip, { backgroundColor: look.bar }]} pointerEvents="none">
               <T as="chip" color={look.onBar}>
                 حرّك الخريطة إلى بيتك
@@ -217,7 +220,7 @@ export function NewAddress({ first = false }: { first?: boolean }) {
           )}
         </View>
       </View>
-      <View style={[styles.sheet, { backgroundColor: ui.c.ground }]}>
+      <View style={[styles.sheet, { backgroundColor: ui.c.ground }, typing ? styles.sheetTall : null]}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingBottom: typing ? 12 : Math.max(insets.bottom, 12) + 6 }} showsVerticalScrollIndicator={false} style={styles.sheetScroll}>
           <T as="group" accessibilityRole="header">
             أين نوصل طلبك؟
@@ -295,6 +298,7 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', start: SIZE.page, end: SIZE.page, flexDirection: 'row', alignItems: 'center', gap: 10 },
   tip: { height: 42, borderRadius: 21, paddingHorizontal: 18, justifyContent: 'center' },
   sheet: { maxHeight: '64%', marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingTop: 18 },
+  sheetTall: { maxHeight: '82%' },
   sheetScroll: { flexGrow: 0 },
   two: { flexDirection: 'row', gap: 10 },
   wide: { flex: 1.8 },

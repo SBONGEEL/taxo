@@ -295,7 +295,7 @@ function Captain({ order }: { order: Order }) {
           {captain.name}
         </T>
         {car ? (
-          <T as="small" color={ui.c.muted} numberOfLines={1}>
+          <T as="small" color={ui.c.muted} numberOfLines={2}>
             {car}
           </T>
         ) : null}
@@ -377,8 +377,8 @@ function OnWay({ order, set }: { order: Order; set: (order: Order) => void }) {
                 <T as="store" color={look.onBar}>
                   رمز التسليم
                 </T>
-                <T as="tiny" color={look.onBarSoft} numberOfLines={2}>
-                  قله للكابتن بعد أن تستلم
+                <T as="tiny" color={look.onBarSoft} numberOfLines={1}>
+                  قله بعد أن تستلم
                 </T>
               </View>
               <View style={styles.digits} accessible accessibilityLabel={`الرمز ${order.delivery_code.split('').join(' ')}`}>

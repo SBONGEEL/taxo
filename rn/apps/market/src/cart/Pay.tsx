@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { LineIcon, Press, Skeleton, useUi } from '@taxo/ui';
 
-import { sayError } from '../api/client';
+import { ApiError, sayError } from '../api/client';
 import { wallet as fetchWallet } from '../api/endpoints';
 import type { PaymentMethod, Wallet } from '../api/types';
 import { useFeedback } from '../kit/feedback';
@@ -17,7 +17,7 @@ import { T } from '../kit/text';
 import { useNav } from '../nav';
 import { useCart } from '../state/cart';
 import { useSession } from '../state/session';
-import { Middle, Trouble } from './Cart';
+import { Middle, refusedLine, Trouble } from './Cart';
 
 const NAME: Record<PaymentMethod, string> = { cash: 'نقداً', wallet: 'المحفظة' };
 
@@ -129,7 +129,12 @@ export function Pay() {
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {priced === null ? (
           cart.priceError !== null ? (
-            <Trouble text={sayError(cart.priceError)} action="أعد المحاولة" onPress={cart.reprice} />
+            // صنفٌ نفد: الإعادةُ لا تنفع، وإزالتُه في السلّة
+            cart.priceError instanceof ApiError && refusedLine(cart.priceError, cart.lines) !== null ? (
+              <Trouble text={sayError(cart.priceError)} action="عدّل السلة" onPress={nav.back} />
+            ) : (
+              <Trouble text={sayError(cart.priceError)} action="أعد المحاولة" onPress={cart.reprice} />
+            )
           ) : (
             <Skeleton height={230} round={28} />
           )

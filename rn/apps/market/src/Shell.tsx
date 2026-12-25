@@ -10,7 +10,7 @@ import { Pay } from './cart/Pay';
 import { SwitchSheet } from './cart/SwitchSheet';
 import { Home } from './home/Home';
 import { useTyping } from './kit/KeyboardRoom';
-import { ReachBand } from './kit/Reach';
+import { ReachRoom } from './kit/Reach';
 import { type Page, type Tab, Navigator, useNav } from './nav';
 import { Orders } from './orders/Orders';
 import { OrderView } from './orders/OrderView';
@@ -41,17 +41,18 @@ function render(page: Page) {
 
 export function Shell() {
   return (
-    <Navigator
-      tabs={(tab) => <Tabs tab={tab} />}
-      page={render}
-      over={
-        <>
-          <CartBar />
-          <SwitchSheet />
-          <ReachBand />
-        </>
-      }
-    />
+    <ReachRoom>
+      <Navigator
+        tabs={(tab) => <Tabs tab={tab} />}
+        page={render}
+        over={
+          <>
+            <CartBar />
+            <SwitchSheet />
+          </>
+        }
+      />
+    </ReachRoom>
   );
 }
 
