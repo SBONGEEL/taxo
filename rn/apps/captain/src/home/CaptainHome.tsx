@@ -29,7 +29,6 @@ import {
   Press,
   SERVICE_ART,
   type ServiceArt,
-  Sheet,
   Skeleton,
   Txt,
   Wordmark,
@@ -52,13 +51,16 @@ import { CATEGORY_LABEL, METHOD_LABEL, bookedTime } from '@/lib/rideFormat';
 import { currencyLabel, digits, formatAmount } from '@/lib/utils';
 
 import { useAppearance } from '../appearance';
+import { ScheduledEntries } from '../scheduled/Entries';
+import { useHomeServices } from '../services/Services';
 import { useAppState } from '../state';
 import { TripCard, tripPhaseTitle } from '../trip/TripCard';
 import { type Approach, type CaptainHomeData, useCaptainHome } from './useCaptainHome';
 
 /** ما تفتحه الرئيسيّة — الغلافُ (`Shell`) يحسم أين يذهب كلٌّ */
 export type HomeTarget =
-  | { kind: 'earnings' | 'subscription' | 'vehicle' | 'level' | 'notifications' | 'account' | 'report' | 'call' | 'message' }
+  | { kind: 'earnings' | 'subscription' | 'vehicle' | 'level' | 'notifications' | 'account' | 'report' | 'call' | 'message' | 'services' }
+  | { kind: 'path'; path: string; title: string }
   | { kind: 'service'; tile: ServiceTile }
   | { kind: 'banner'; banner: PromoBanner };
 
@@ -169,8 +171,7 @@ export function CaptainHome({
   const initial = (app.user?.name ?? '').trim().charAt(0);
 
   // ——— البلاطات: الثلاثُ الثابتة، والرابعةُ خدماتُ المشرف الحيّة (المطفأُ و«قريباً» لا يُرسمان) — وإلا مستواه حيث البرنامجُ مشتعل
-  const services = useMemo(() => (home.storefront?.tiles ?? []).filter((tile) => tile.status === 'active'), [home.storefront]);
-  const [allServices, setAllServices] = useState(false);
+  const allServices = useHomeServices(home.storefront?.tiles ?? []);
   const subscription = home.subscription;
   const subscriptionLine = !subscription
     ? null
@@ -203,13 +204,16 @@ export function CaptainHome({
       onPress: () => onOpen({ kind: 'vehicle' }),
     },
   ];
-  if (services.length > 0) {
+  // «خدماتي» دائماً: خدماتُ الكابتن (من «حسابي») ثمّ بلاطاتُ اللوحة — كانت تظهر ببلاطات اللوحة وحدَها فتغيب في سوقٍ لا بلاطةَ له
+  if (allServices.length > 0) {
+    const count = allServices.length;
     tiles.push({
       key: 'services',
       art: 'parcel',
       name: ui.pick('خدماتي', 'Mes services'),
-      line: ui.pick(services.length === 1 ? 'خدمة واحدة' : services.length === 2 ? 'خدمتان' : `${services.length} خدمات`, `${services.length} service${services.length > 1 ? 's' : ''}`),
-      onPress: () => setAllServices(true),
+      line: ui.pick(count === 1 ? 'خدمة واحدة' : count === 2 ? 'خدمتان' : count <= 10 ? `${count} خدمات` : `${count} خدمة`, `${count} service${count > 1 ? 's' : ''}`),
+      // «كل الخدمات» صفحةٌ كاملة (`services/Services.tsx`): خدماتُ الكابتن ثمّ بلاطاتُ اللوحة — كانت لوحاً ببلاطات اللوحة وحدَها
+      onPress: () => onOpen({ kind: 'services' }),
     });
   } else if (home.progress?.enabled) {
     tiles.push({
@@ -507,6 +511,9 @@ export function CaptainHome({
           ) : null}
         </View>
 
+        {/* مداخلُ العمل المجدول (الحجوزُ المضمونة · المشاويرُ الثابتة · بين المدن) — في وضع الرئيسيّة وحدَه كما في الأصل، ولا مدخلَ فارغٌ يُرسم */}
+        <ScheduledEntries active={active && (phase === 'off' || phase === 'on')} onOpen={(path, title) => onOpen({ kind: 'path', path, title })} />
+
         {showAds ? (
           home.loading ? (
             <Skeleton height={adDeckHeight(contentWidth)} round={radius.card} />
@@ -580,35 +587,6 @@ export function CaptainHome({
           />
         ) : null}
       </ScrollView>
-
-      <Sheet open={allServices} onClose={() => setAllServices(false)} title={ui.pick('خدماتي', 'Mes services')} testID="home-services-sheet">
-        <View style={styles.sheetList}>
-          {services.map((tile) => (
-            <Press
-              key={tile.id}
-              testID={`sheet-service-${tile.key}`}
-              onPress={() => {
-                setAllServices(false);
-                onOpen({ kind: 'service', tile });
-              }}
-              label={tile.subtitle ? `${tile.title}، ${tile.subtitle}` : tile.title}
-              style={[styles.sheetRow, { backgroundColor: ui.c.sunken }]}
-            >
-              <View style={styles.tileText}>
-                <Txt v="bodyStrong" numberOfLines={1}>
-                  {tile.title}
-                </Txt>
-                {tile.subtitle ? (
-                  <Txt v="label" color={ui.c.muted} numberOfLines={2}>
-                    {tile.subtitle}
-                  </Txt>
-                ) : null}
-              </View>
-              <LineIcon name="forward" size={18} color={ui.c.muted} />
-            </Press>
-          ))}
-        </View>
-      </Sheet>
     </View>
   );
 }

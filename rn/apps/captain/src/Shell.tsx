@@ -5,7 +5,7 @@
 // رحلاتي، المستوى، الاشتراك، المركبة، الإشعارات، بلاغُ الطريق، محادثةُ الرحلة ومكالمتُها) يقول ذلك بنصٍّ صريحٍ وله مخرج — **علامةُ
 // نسخةٍ تجريبيّة** تُزال واحدةً واحدةً مع كلِّ دفعة، ولا يبقى منها شيءٌ قبل أن يُقال «جاهز».
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, space } from '@taxo/core';
@@ -44,6 +44,11 @@ import { Unconfirmed, UnconfirmedNote, useCaptainWaiting } from './pay/Unconfirm
 import { Dispute } from './rides/Dispute';
 import { RideDetails } from './rides/RideDetails';
 import { Rides } from './rides/Rides';
+import { Commutes } from './scheduled/Commutes';
+import { Guarantees } from './scheduled/Guarantees';
+import { Intercity } from './scheduled/Intercity';
+import { Parcels } from './services/Parcels';
+import { Services, serviceTarget } from './services/Services';
 import { greetOnFirstTouch } from './sound-greeting';
 import { CardPass } from './wallet/CardPass';
 import { CardPay, type CardPayHandoff } from './wallet/CardPay';
@@ -143,7 +148,22 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   // **الاشتراك** — صفحةٌ فوق الشريط تُفتح من بلاطة الرئيسيّة ومن «حسابي» ومن إشعار، والرجوعُ يعيد إلى حيث كان
   const [page, setPage] = useState<CaptainPage | null>(null);
   const hasEarningsTab = bar.some((dest) => dest.key === 'earnings');
-  const openPath = useCallback((path: string, title: string) => {
+  const hasMissionsTab = bar.some((dest) => dest.key === 'missions');
+  // صفحةٌ فُتحت من «كل الخدمات» يعود رجوعُها إليها (كما يعود سجلُّ التنقّل في الأصل) — وغيرُها إلى حيث فُتحت
+  const pageFromServices = useRef(false);
+  const backPage = useCallback(() => {
+    setPage(pageFromServices.current ? 'services' : null);
+    pageFromServices.current = false;
+  }, []);
+  /** إلى الرئيسيّة مباشرةً — بعد «أكّد: في الطريق» تُفتح على الرحلة نفسِها */
+  const goHome = useCallback(() => {
+    pageFromServices.current = false;
+    setPage(null);
+    setTab('home');
+  }, []);
+  const openPath = useCallback((rawPath: string, title: string) => {
+    // `/services/<خدمة>` عنوانٌ واحدٌ في التطبيقَين — يُحوَّل هنا إلى شاشة الكابتن (`ServiceRouteT2`)
+    const path = serviceTarget(rawPath) ?? rawPath;
     const ride = /^\/rides\/([^/?]+)$/.exec(path);
     const ticket = /^\/support\/([^/?]+)$/.exec(path);
     if (ride?.[1]) setDetailsId(ride[1]);
@@ -152,19 +172,37 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
     else if (path === '/wallet/pay') setPay({ view: 'request', handoff: null });
     else if (path === '/card-pass' || path.startsWith('/card-pass?')) setPay({ view: 'pass', plan: /[?&]plan=([^&]+)/.exec(path)?.[1] ?? null });
     else if (path === '/' || path.startsWith('/?')) setNotifsOpen(false);
-    else if (PAGE_OF_PATH[path]) {
+    else if (path === '/support') {
+      setNotifsOpen(false);
+      setSupport({ view: 'list' });
+    } else if (path === '/account/missions' && hasMissionsTab) {
+      setNotifsOpen(false);
+      setPage(null);
+      setTab('missions');
+    } else if (PAGE_OF_PATH[path]) {
       setNotifsOpen(false);
       setPage(PAGE_OF_PATH[path] ?? null);
     } else if ((path === '/wallet' || path.startsWith('/wallet/earnings')) && hasEarningsTab) {
       setNotifsOpen(false);
+      setPage(null);
       setTab('earnings');
       setWalletPage(path === '/wallet' ? null : 'earnings');
     } else if ((path === '/account/debt' || path === '/wallet/withdrawals' || path === '/wallet/ledger' || path === '/wallet/card' || path === '/gift-points') && hasEarningsTab) {
       setNotifsOpen(false);
+      setPage(null);
       setTab('earnings');
       setWalletPage(path === '/account/debt' ? 'debt' : path === '/wallet/ledger' ? 'ledger' : path === '/wallet/card' ? 'card' : path === '/gift-points' ? 'gifts' : 'withdrawals');
     } else setUnbuilt(title);
-  }, [hasEarningsTab]);
+  }, [hasEarningsTab, hasMissionsTab]);
+  /** من «كل الخدمات»: يُفتح المقصد، وإن كان صفحةً فوق الشريط فرجوعُها إلى «كل الخدمات» */
+  const openFromServices = useCallback(
+    (path: string, title: string) => {
+      const target = PAGE_OF_PATH[serviceTarget(path) ?? path];
+      pageFromServices.current = target !== undefined && target !== 'services';
+      openPath(path, title);
+    },
+    [openPath],
+  );
 
   // **المحفظة** (تبويبُ «الأرباح»): «تفاصيل الأرباح» و«الحركات» صفحتان فوقها برجوعٍ إليها
   const [walletPage, setWalletPage] = useState<'earnings' | 'ledger' | 'withdrawals' | 'debt' | 'card' | 'gifts' | null>(null);
@@ -234,7 +272,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       }
       // من «الاشتراك»: إلى حيث فُتحت
       if (page !== null) {
-        setPage(null);
+        backPage();
         return true;
       }
       // من «تفاصيل الأرباح» أو «الحركات»: إلى المحفظة
@@ -252,7 +290,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       return true;
     });
     return () => sub.remove();
-  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, walletPage, accountDebt, page, leaveSupport, pay, closeResult]);
+  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, walletPage, accountDebt, page, leaveSupport, pay, closeResult, backPage]);
 
   const open = (target: HomeTarget) => {
     switch (target.kind) {
@@ -285,8 +323,18 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       case 'message':
         setUnbuilt(ui.pick('مراسلة الراكب', 'Écrire au client'));
         return;
+      case 'services':
+        pageFromServices.current = false;
+        setPage('services');
+        return;
+      case 'path':
+        pageFromServices.current = false;
+        openPath(target.path, target.title);
+        return;
       case 'service':
-        setUnbuilt(target.tile.title);
+        // بلاطةُ خدمةٍ تفتح مقصدَها (`/services/<خدمة>` ⇐ شاشتُها) — وما لم يُبنَ يقول ذلك باسمه
+        if (target.tile.destination) openPath(target.tile.destination, target.tile.title);
+        else setUnbuilt(target.tile.title);
         return;
       case 'banner': {
         const { banner } = target;
@@ -387,7 +435,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           {page === 'subscription' ? (
             <Subscription
               key={`sub-${payRound}`}
-              onBack={() => setPage(null)}
+              onBack={backPage}
               onUnbuilt={setUnbuilt}
               onCardPay={(handoff) => setPay({ view: 'card', handoff })}
               onPayRequest={payRequest}
@@ -397,32 +445,42 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
                 if (hasEarningsTab) setTab('earnings');
               }}
             />
+          ) : page === 'services' ? (
+            <Services onBack={() => setPage(null)} onOpen={openFromServices} />
+          ) : page === 'guarantees' ? (
+            <Guarantees onBack={backPage} onHome={goHome} />
+          ) : page === 'commutes' ? (
+            <Commutes onBack={backPage} />
+          ) : page === 'intercity' ? (
+            <Intercity onBack={backPage} />
+          ) : page === 'parcels' ? (
+            <Parcels onBack={backPage} onRide={setDetailsId} />
           ) : page === 'vehicle' ? (
-            <Vehicle onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+            <Vehicle onBack={backPage} onUnbuilt={setUnbuilt} />
           ) : page === 'settings' ? (
-            <Settings onBack={() => setPage(null)} onUnbuilt={setUnbuilt} onWomen={() => setPage('women')} />
+            <Settings onBack={backPage} onUnbuilt={setUnbuilt} onWomen={() => setPage('women')} />
           ) : page === 'referrals' ? (
-            <Referrals onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+            <Referrals onBack={backPage} onUnbuilt={setUnbuilt} />
           ) : page === 'offers' ? (
-            <Offers onBack={() => setPage(null)} />
+            <Offers onBack={backPage} />
           ) : page === 'feedback' ? (
-            <Feedback onBack={() => setPage(null)} />
+            <Feedback onBack={backPage} />
           ) : page === 'licenses' ? (
-            <Licenses onBack={() => setPage(null)} />
+            <Licenses onBack={backPage} />
           ) : page === 'delete' ? (
-            <DeleteAccount onBack={() => setPage(null)} />
+            <DeleteAccount onBack={backPage} />
           ) : page === 'permissions' ? (
-            <Permissions onBack={() => setPage(null)} />
+            <Permissions onBack={backPage} />
           ) : page === 'founder' ? (
-            <Founder onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+            <Founder onBack={backPage} onUnbuilt={setUnbuilt} />
           ) : page === 'savings' ? (
-            <Savings onBack={() => setPage(null)} />
+            <Savings onBack={backPage} />
           ) : page === 'cards' ? (
-            <Cards onBack={() => setPage(null)} />
+            <Cards onBack={backPage} />
           ) : page === 'women' ? (
             <WomenMode onBack={() => setPage('settings')} />
           ) : page === 'advances' ? (
-            <Advances onBack={() => setPage(null)} />
+            <Advances onBack={backPage} />
           ) : page === 'store' ? (
             <SkinStore
               onBack={() => setPage('garage')}
@@ -433,7 +491,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
               }}
             />
           ) : (
-            <Garage onBack={() => setPage(null)} onStore={() => setPage('store')} onSubscribe={() => setPage('subscription')} />
+            <Garage onBack={backPage} onStore={() => setPage('store')} onSubscribe={() => setPage('subscription')} />
           )}
         </View>
       ) : null}
