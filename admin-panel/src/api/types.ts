@@ -945,6 +945,12 @@ export type FeatureKey =
   // **حارسا المال** (2026-08-23): تجميدُ التسعير وإيقافُ الصرف. غيابُ صفِّهما
   // **يعمل**، وإطفاؤهما يحتاج سبباً مكتوباً — `design/KILL-SWITCHES.md`
   | "pricing_writes_enabled"
+  // **نشمي** (أمرُ المالك الخامس ٢٠٢٦-١٢-٢٥) — مفتاحُ السوق ثمّ مفتاحٌ لكلِّ فكرة
+  | "nashmi_enabled"
+  | "nashmi_arrival_enabled"
+  | "nashmi_stickers_enabled"
+  | "nashmi_mark_enabled"
+  | "nashmi_cards_enabled"
   | "withdrawal_payout_enabled";
 
 /** دولةٌ كما تراها اللوحةُ وحدَها — **بحالها لا مصفاةً** (SPEC §24).

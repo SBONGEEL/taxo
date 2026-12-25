@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, fonts, radius, space } from '@taxo/core';
-import { Button, Chip, Field, InkSurface, LineIcon, OrangeHeader, Press, Txt, useUi } from '@taxo/ui';
+import { Button, Chip, Field, InkSurface, LineIcon, Nashmi, NashmiFarewell, OrangeHeader, Press, Txt, useNashmiCheer, useUi } from '@taxo/ui';
 
 import { getRide, getRidePayments } from '@/api/endpoints';
 import type { RatingTag, Ride, RidePayments } from '@/api/types';
@@ -19,6 +19,7 @@ import { tr } from '@/lib/i18n';
 import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
 import { currencyLabel, formatAmount, formatDistance, formatMoney, formatTime } from '@/lib/utils';
 
+import { useFarewellOnce, useNashmi } from '../nashmi';
 import { useAppState } from '../state';
 
 const ORANGE = '#F05A28';
@@ -52,6 +53,10 @@ export function Rate({ rideId, onHome }: Props) {
   const r = useRating(rideId);
 
   const [ride, setRide] = useState<Ride | null>(null);
+  // **نشمي** (الأمرُ الخامس ٢٥/١٢): لحظةُ الوصول مرّةً لكلِّ رحلة، والعلامةُ الصغيرةُ تحيّي النجمةَ الخامسة — بمفتاحَيهما من لوحة الإدارة
+  const nashmi = useNashmi(app.country);
+  const farewell = useFarewellOnce(nashmi.arrival, rideId, ride?.completed_at);
+  const cheer = useNashmiCheer(nashmi.mark && r.stars === 5);
   const [payments, setPayments] = useState<RidePayments | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -103,7 +108,8 @@ export function Rate({ rideId, onHome }: Props) {
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-rate">
-      <OrangeHeader testID="rate-header">
+      {/* نشمي خلف عنوان الرأس لا فوقه، وبعيداً عن زرّ «تخطّي» — فلا يغطّي زرّاً ولا نصّاً */}
+      <OrangeHeader testID="rate-header" art={<NashmiFarewell testID="rate-farewell" play={farewell} offset={r.done ? 14 : 96} />}>
         <View style={styles.head}>
           <View style={[styles.check, { backgroundColor: ui.c.headerInk }]}>
             <LineIcon name="check" size={22} color="#FF7A45" />
@@ -174,6 +180,17 @@ export function Rate({ rideId, onHome }: Props) {
                 </View>
               ) : null,
             )}
+          </View>
+        ) : null}
+
+        {/* **العلامةُ الصغيرة** — سطرٌ لها وحدَها في مجرى الصفحة: كاملةٌ تحت الرأس البرتقاليّ لا خلفه، وفوق السؤال فلا تغطّي اسمَ الكابتن
+            ولا النجوم (تصحيحُ المالك، البند ٣). ومكانُ «شكراً لتقييمك» محجوزٌ فلا تقفز الصفحةُ حين يظهر. */}
+        {nashmi.mark ? (
+          <View style={styles.mark} testID="rate-nashmi">
+            <Nashmi kind="mark" width={56} cheer={cheer} />
+            <Txt color={ui.c.muted} center style={[styles.markText, { opacity: r.stars === 5 ? 1 : 0 }]} accessibilityElementsHidden={r.stars !== 5} testID="rate-nashmi-thanks">
+              {ui.pick('شكراً لتقييمك', 'Merci pour votre note')}
+            </Txt>
           </View>
         ) : null}
 
@@ -291,6 +308,8 @@ const styles = StyleSheet.create({
   rowLabel: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 18, flexShrink: 1 },
   rowValue: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 18 },
   ask: { marginTop: space.md },
+  mark: { alignItems: 'center', gap: 2, marginTop: space.md, marginBottom: -space.md },
+  markText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18 },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   star: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.md },

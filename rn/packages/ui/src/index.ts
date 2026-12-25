@@ -8,6 +8,7 @@ export { TrialButton } from './TrialButton';
 export { AdDeck, type BannerImageLoader, type DeckBanner, adDeckHeight } from './system/AdDeck';
 export { ApproachTrack } from './system/ApproachTrack';
 export { CITY_BELOW, CITY_RISE, CITY_ZONE, CityScene, type CitySceneProps, cityTextWidth } from './system/CityHead';
+export { NASHMI_STICKERS, Nashmi, NashmiFarewell, type NashmiKind, type NashmiProps, NashmiSticker, type NashmiStickerText, isNashmiSticker, nashmiHeight, useNashmiCheer } from './system/Nashmi';
 export { Dashes } from './system/Dashes';
 export { Gallery } from './system/Gallery';
 export { Glyph, type GlyphName, LineIcon, type LineName, hasGlyph } from './system/Icon';

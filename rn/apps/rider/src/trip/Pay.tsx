@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copyText, elevation, fonts, radius, space } from '@taxo/core';
-import { Button, IconButton, InkSurface, LineIcon, type LineName, OrangeHeader, Press, Sheet, Skeleton, Txt, useUi } from '@taxo/ui';
+import { Button, IconButton, InkSurface, LineIcon, type LineName, NashmiFarewell, OrangeHeader, Press, Sheet, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import type { CliqCharge, Payment, PaymentMethod, PaymentStatus } from '@/api/types';
 import { tr } from '@/lib/i18n';
@@ -19,6 +19,8 @@ import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL } from '@/lib/labels';
 import type { PayableMethod } from '@/lib/payment';
 import { currencyLabel, currencyName, formatAmount, formatDateTime, formatMoney } from '@/lib/utils';
 
+import { useFarewellOnce, useNashmi } from '../nashmi';
+import { useAppState } from '../state';
 import { usePay } from './usePay';
 
 /** نصُّ زرّ كلِّ طريقةٍ وسطرُه — من الشاشة الحاليّة حرفاً (`CTA`) */
@@ -46,8 +48,15 @@ export function Pay({ rideId, onHome, onRate, onUnbuilt }: Props) {
   const insets = useSafeAreaInsets();
   const p = usePay(rideId);
   const state = p.state;
-  const resolved = p.resolved;
+  const resolved = p.current;
   const free = p.nothingToStart || p.commute;
+  const app = useAppState();
+  const nashmi = useNashmi(app.country);
+  const farewell = useFarewellOnce(nashmi.arrival, rideId, p.ride?.completed_at);
+  // «غيّر طريقة الدفع» على دفعةٍ معلَّقةٍ بابُه مع مفتاح الدفعات غير المؤكَّدة — ومطفأً لا يُعرض رابطٌ يردّه الخادم
+  const canSwitch = app.country?.features.unconfirmed_payments_enabled === true;
+  // لا فعلَ للراكب هنا: مدفوعةٌ، أو يدفعها غيرُه، أو عليها نزاع، أو سُلّمت للكابتن وهو من يؤكّد
+  const resting = p.settled || p.commute || p.cashByOther || p.settlement === 'disputed' || p.handed || (p.nothingToStart && !p.hand);
 
   const start = (method: PayableMethod) => {
     if (method === 'card') {
@@ -59,7 +68,7 @@ export function Pay({ rideId, onHome, onRate, onUnbuilt }: Props) {
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-pay">
-      <OrangeHeader testID="pay-header">
+      <OrangeHeader testID="pay-header" art={<NashmiFarewell testID="pay-farewell" play={farewell} />}>
         <View style={styles.head}>
           <IconButton testID="pay-back" icon="back" label={ui.pick('الرئيسيّة', 'Accueil')} onPress={onHome} onHeader />
           <Txt v="title" color={ui.c.onHeader} numberOfLines={1} style={styles.grow}>
@@ -102,7 +111,7 @@ export function Pay({ rideId, onHome, onRate, onUnbuilt }: Props) {
                       {PAYMENT_METHOD_LABEL.commute}
                     </Txt>
                   </View>
-                ) : p.nothingToStart || !resolved ? null : (
+                ) : p.settlement === 'disputed' || (p.nothingToStart && !p.hand) || !resolved ? null : (
                   <View style={styles.pill} testID="pay-method">
                     <LineIcon name={METHOD_ICON[resolved.method] ?? 'cash'} size={14} color="#FFFFFF" />
                     <Txt color="#FFFFFF" style={styles.pillText}>
@@ -174,8 +183,21 @@ export function Pay({ rideId, onHome, onRate, onUnbuilt }: Props) {
 
           {/* ——— الأزرار: ثابتةٌ عند القاع */}
           <View style={[styles.foot, { paddingBottom: insets.bottom + space.xl, backgroundColor: ui.c.ground }]}>
-            {p.settled || p.nothingToStart || p.cashByOther || p.commute ? (
-              <Button testID="pay-rate" label={tr('قيّم رحلتك')} kind="primary" onPress={onRate} />
+            {resting ? (
+              <>
+                <Button testID="pay-rate" label={tr('قيّم رحلتك')} kind="primary" onPress={onRate} />
+                {/* الكاشُ وكليك: لا زرَّ «تمّ الدفع» للراكب — الكابتنُ وحدَه يؤكّد الاستلام (قرارُ المالك ٢٥/١٢). ويبقى له أن يغيّر طريقتَه */}
+                {p.handed && canSwitch && p.available.length > 1 ? (
+                  <Press testID="pay-other" onPress={() => p.setPicking(true)} label={tr('طريقة أخرى')} style={styles.link}>
+                    <Txt color={ui.c.accentText} style={styles.linkText}>
+                      {tr('طريقة أخرى')}
+                    </Txt>
+                  </Press>
+                ) : null}
+              </>
+            ) : resolved && p.inHand && !p.autoFailed ? (
+              // تُفتح الدفعةُ وحدَها (كاش أو كليك) — لحظةٌ ثمّ يحلّ «قيّم رحلتك»
+              <Button testID="pay-opening" label={tr('قيّم رحلتك')} kind="primary" busy disabled onPress={onRate} />
             ) : resolved ? (
               <>
                 <Button testID="pay-go" label={CTA[resolved.method].label} kind="primary" busy={p.busy === resolved.method} disabled={p.busy !== null} onPress={() => start(resolved.method)} />
@@ -189,7 +211,7 @@ export function Pay({ rideId, onHome, onRate, onUnbuilt }: Props) {
                     disabled={p.busy !== null}
                     onPress={() => {
                       p.choose('cliq');
-                      void p.pay('cliq');
+                      p.pick('cliq');
                     }}
                   />
                 ) : null}
@@ -222,6 +244,7 @@ export function Pay({ rideId, onHome, onRate, onUnbuilt }: Props) {
                 selected={on}
                 onPress={() => {
                   p.choose(channel.method);
+                  p.pick(channel.method);
                   p.setPicking(false);
                 }}
                 label={PAYMENT_METHOD_LABEL[channel.method]}

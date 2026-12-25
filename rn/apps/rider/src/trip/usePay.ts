@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ApiError } from '@/api/client';
-import { getRide, getRidePayments, payRide } from '@/api/endpoints';
+import { changePaymentMethod, getRide, getRidePayments, payRide } from '@/api/endpoints';
 import type { Ride, RidePayments } from '@/api/types';
 import { roundingRow } from '@/lib/fareLines';
 import { payerScope, usePayerPreference } from '@/lib/for-other';
@@ -50,7 +50,7 @@ export function usePay(rideId: string) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [picking, setPicking] = useState(false);
-  const keys = useRef(new Map<PayableMethod, string>());
+  const keys = useRef(new Map<string, string>());
 
   const payer = ride ? payerScope(ride) : null;
   const passengerCash = payer === 'passenger_cash';
@@ -112,14 +112,27 @@ export function usePay(rideId: string) {
     [state, ride],
   );
 
-  /** يفتح دفعةً بطريقتها — والخادمُ يردّ بحال الدفع كلِّه. يعيد رابطَ صفحة البطاقة إن وُجد (تفتحه الشاشة). */
+  // **ما يُسلَّم للكابتن بيده** (كاش وكليك) — دفعتُه المعلَّقةُ إن فُتحت، والطريقةُ التي تقف عليها الشاشةُ الآن:
+  // ما اختاره الراكبُ في هذه الشاشة ⇐ وإلا طريقةُ الدفعة المعلَّقة ⇐ وإلا تفضيلُه المحفوظ.
+  const hand = awaiting.find((row) => row.method === 'cash' || row.method === 'cliq') ?? null;
+  const [picked, setPicked] = useState<PayableMethod | null>(null);
+  const current =
+    (picked ? available.find((channel) => channel.method === picked) : undefined) ??
+    (hand ? available.find((channel) => channel.method === hand.method) : undefined) ??
+    resolved;
+  /** فُتحت الدفعةُ بطريقتها ولم يبقَ على الراكب فعلٌ في التطبيق: يسلّم أو يحوّل، **والكابتنُ وحدَه يضغط «تم الاستلام»** */
+  const handed = hand !== null && current?.method === hand.method;
+
+  /** يفتح دفعةً بطريقتها — والخادمُ يردّ بحال الدفع كلِّه. يعيد رابطَ صفحة البطاقة إن وُجد (تفتحه الشاشة).
+   *  **وإن كانت دفعةُ كاشٍ أو كليك معلَّقةً فهو «غيّر طريقة الدفع»**: تُلغى وتُفتح الجديدةُ في معاملةٍ واحدة، وسقوطُ الجديدة يُبقي القديمة. */
   async function pay(method: PayableMethod, extras: { save_card?: boolean; saved_card_id?: string } = {}): Promise<string | null> {
     setBusy(method);
     setError(null);
     try {
-      const key = keys.current.get(method) ?? newIdempotencyKey(`pay-${method}-${rideId.slice(0, 8)}`);
-      keys.current.set(method, key);
-      const result = await payRide(rideId, method, key, extras);
+      const slot = `${method}:${hand?.id ?? 'new'}`;
+      const key = keys.current.get(slot) ?? newIdempotencyKey(`pay-${method}-${rideId.slice(0, 8)}`);
+      keys.current.set(slot, key);
+      const result = hand ? await changePaymentMethod(hand.id, method, key, extras) : await payRide(rideId, method, key, extras);
       setState(result);
       void refresh();
       return method === 'card' ? (result.card_order?.redirect_url ?? null) : null;
@@ -130,6 +143,22 @@ export function usePay(rideId: string) {
       setBusy(null);
     }
   }
+
+  // **الكاشُ وكليك بلا زرٍّ عند الراكب** (قرارُ المالك ٢٥/١٢، الأمرُ الخامس): الطلبُ نفسُه الذي كان يرسله زرُّ «سأدفع كاشاً» أو
+  // «ادفع بكليك» تفتحه الشاشةُ وحدَها — مرّةً لكلِّ طريقة — فيرى الراكبُ ما يسلّمه أو بياناتِ حساب الكابتن، والكابتنُ وحدَه يؤكّد
+  // الاستلام. **ولا شيءَ يُفتح للمحفظة والبطاقة**: تلك دفعٌ يفعله الراكبُ بزرِّه. وإن سقط الفتحُ عاد الزرُّ ليُعاد به.
+  const tried = useRef(new Set<string>());
+  const inHand = current?.method === 'cash' || current?.method === 'cliq';
+  const autoTag = inHand && current ? `${hand?.id ?? 'new'}:${current.method}` : null;
+  const canOpen = !loading && state !== null && ride !== null && busy === null && !commute && !cashByOther && (settlement === 'due' || (hand !== null && !handed));
+  useEffect(() => {
+    if (!canOpen || autoTag === null || !current || handed || tried.current.has(autoTag)) return;
+    tried.current.add(autoTag);
+    void pay(current.method);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canOpen, autoTag, handed]);
+  /** الفتحُ التلقائيُّ جرى لهذه الطريقة وسقط — فالزرُّ يعود */
+  const autoFailed = autoTag !== null && tried.current.has(autoTag) && !handed && busy === null && error !== null;
 
   // لم يبقَ ما يُدفع ⇒ تُطوى خاتمةُ الرحلة (فلا تعود نافذتُها عند الرجوع إلى الرئيسيّة)
   const nothingDue = state !== null && !paymentStillDue(state);
@@ -159,6 +188,12 @@ export function usePay(rideId: string) {
     nothingToStart,
     nothingDue,
     rows,
+    hand,
+    handed,
+    current,
+    inHand,
+    autoFailed,
+    pick: setPicked,
     pay,
     reload: load,
   };

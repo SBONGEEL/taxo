@@ -261,6 +261,8 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
+      // ساكنٌ ⇒ يُرسم مرّةً في نسيجٍ واحد، فطيُّ الرأس عند التمرير يبهّت نسيجاً لا طبقاتٍ (قِيس على S21: التمريرُ والمشهدُ ساكنٌ أثقلُ منه بلا هذا)
+      renderToHardwareTextureAndroid={!run}
       style={[styles.root, opacity ? { opacity } : null]}
       onLayout={(event) => setHeight(Math.round(event.nativeEvent.layout.height))}
     >
