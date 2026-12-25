@@ -13,6 +13,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, Integer, Numeric, SmallInteger, String, text
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import MONEY, Base, TimestampMixin, UUIDMixin, pg_enum
@@ -125,6 +126,10 @@ class DeliverySetting(UUIDMixin, TimestampMixin, Base):
     customer_cash_block_after_undeliverable: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=2, server_default=text("2"))
     #: مهلةُ قرار المشرف في النزاع
     dispute_decision_hours: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=48, server_default=text("48"))
+    #: **ما اعتمده المالكُ من خيارات القرار** (`dispute_options.APPROVABLE`، الترحيلة `0306`) — فارغٌ حتى يعتمد، فلا يُصرف من مال TAXO بلا إذنه
+    dispute_options: Mapped[list[str]] = mapped_column(
+        ARRAY(String(24)), nullable=False, default=list, server_default=text("'{}'::varchar[]")
+    )
     #: **كم طلباً جارياً للزبون معاً** (قرارُ المالك ٢٥/١٢: يُضبط من اللوحة، الترحيلة `0304`)
     max_open_orders: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=3, server_default=text("3"))
     #: موعدُ الوصول (`0305`): سرعةُ الكابتن في المدينة، وعرضُ المدى الذي يراه الزبون

@@ -26,7 +26,7 @@ from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder, DeliveryOrd
 from app.models.enums import CountryCode
 from app.models.merchant import Merchant
 from app.models.user import User
-from app.services import delivery_dispatch, delivery_eta, delivery_money, delivery_payments, delivery_settings, market, merchants
+from app.services import delivery_cash_block, delivery_dispatch, delivery_eta, delivery_money, delivery_payments, delivery_settings, market, merchants
 from app.services.market import CartLine
 
 logger = logging.getLogger(__name__)
@@ -48,6 +48,9 @@ TRANSITIONS: dict[tuple[str, str], frozenset[str]] = {
     # برمزٍ يقوله الزبونُ للكابتن، أو بتأكيد الزبون من تطبيقه
     ("picked_up", "delivered"): frozenset({"driver", "customer"}),
     ("picked_up", "cancelled"): frozenset({"admin"}),
+    # **تعذّر التسليم**: بلاغُ الكابتن بصورته، ثمّ قرارُ المشرف — نهايةٌ أو محاولةٌ ثانية (`delivery_disputes`)
+    ("picked_up", "pending_review"): frozenset({"driver"}),
+    ("pending_review", "picked_up"): frozenset({"admin"}),
     ("pending_review", "cancelled"): frozenset({"admin"}),
 }
 #: متى يُكتب وقتُ كلِّ حال
@@ -164,22 +167,33 @@ def event_row(order: DeliveryOrder, before: str | None, actor_type: str, actor_i
 
 
 async def move(
-    session: AsyncSession, order: DeliveryOrder, target: str, *, actor_type: str, actor_id: uuid.UUID | None = None, **meta: Any
+    session: AsyncSession,
+    order: DeliveryOrder,
+    target: str,
+    *,
+    actor_type: str,
+    actor_id: uuid.UUID | None = None,
+    refund: Decimal | None = None,
+    **meta: Any,
 ) -> None:
-    """**يُنادى على صفٍّ مقفولٍ وحدَه.** يفحص المصفوفةَ ويكتب الحالَ ووقتَها والحدث."""
+    """**يُنادى على صفٍّ مقفولٍ وحدَه.** يفحص المصفوفةَ ويكتب الحالَ ووقتَها والحدث.
+
+    **و`refund` لقرار المشرف وحدَه** (`delivery_disputes`): كم يُردّ للزبون من ثمن طلبٍ متعذّر — وبدونه يُردّ كلُّه.
+    """
     before = order.status
     if actor_type not in TRANSITIONS.get((before, target), frozenset()):
         raise InvalidOrderTransition()
     now = _now()
     order.status = target
-    if target in _STAMP:
+    # **أوّلُ مرّةٍ تُكتب ولا تُبدَّل**: طلبٌ عاد إلى الكابتن بعد تعذّرٍ استلمه حين استلمه
+    if target in _STAMP and getattr(order, _STAMP[target]) is None:
         setattr(order, _STAMP[target], now)
     session.add(event_row(order, before, actor_type, actor_id, meta))
     if target in FINAL_STATUSES:
         order.closed_at = now
         # **نهايةٌ بلا تسليمٍ تردّ ما خُصم** — هنا لا عند كلِّ مستدعٍ، فلا نهايةَ تُضاف وتنسى المال
         if target != "delivered":
-            await delivery_money.refund(session, order=order)
+            await delivery_money.refund(session, order=order, amount=order.total if refund is None else refund)
             await delivery_dispatch.withdraw(session, order.id)
 
 
@@ -234,7 +248,10 @@ async def place(
     if cart.shortfall > 0:
         raise BelowMinOrderAmount(field="items")
     # **نقدٌ لا يستطيع كابتنٌ أن يحمله لا يُرسل** — وما يخصّ المحفظةَ (المفتاحُ والتجميدُ والرصيد) يردّه `charge` باسمه
-    works = delivery_payments.cash_works(rules, merchant, money.merchant_net) if payment_method == "cash" else merchant.wallet_accepted
+    if payment_method == "cash":
+        works = delivery_payments.cash_works(rules, merchant, money.merchant_net) and not await delivery_cash_block.active(session, customer_id)
+    else:
+        works = merchant.wallet_accepted
     if not works:
         raise PaymentMethodUnavailable(field="payment_method")
     if money.total != expected_total:
@@ -334,6 +351,10 @@ async def refuse(
     await move(session, order, target, actor_type="merchant", actor_id=actor.id, reason=key)
     order.cancelled_by, order.cancel_reason, order.cancel_note = "merchant", key, text
     await session.flush()
+    # الاستيرادُ هنا: `delivery_disputes` يقرأ هذا الملفّ
+    from app.services import delivery_disputes
+
+    await delivery_disputes.after_store_cancel(session, order)
     return order
 
 

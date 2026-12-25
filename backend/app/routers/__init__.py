@@ -1,11 +1,13 @@
 from fastapi import APIRouter
 
 from app.routers import (
+    admin_delivery,
     admin_merchants,
     delivery_captain,
     delivery_orders,
     market,
     merchant,
+    merchant_dues,
     public_stores,
     admin_founders,
     admin_server_billing,
@@ -365,7 +367,9 @@ api_router.include_router(merchant.router)
 api_router.include_router(market.router)
 api_router.include_router(delivery_orders.router)
 api_router.include_router(delivery_captain.router)
+api_router.include_router(merchant_dues.router)
 api_router.include_router(admin_merchants.router)
+api_router.include_router(admin_delivery.router)
 api_router.include_router(public_stores.router)
 # مقابس التتبع تحت نفس بادئة الإصدار: /api/v1/ws/...
 api_router.include_router(ws_router)

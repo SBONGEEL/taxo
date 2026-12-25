@@ -359,4 +359,6 @@ from app.models.ride_category_change import RideCategoryChange  # noqa: E402,F40
 from app.models.merchant import Branch, Merchant, MerchantDocument, MerchantDocumentType  # noqa: E402,F401 — التوصيل: المتاجر (٢٥/١٢)
 from app.models.delivery_order import CustomerAddress, DeliveryAssignment, DeliveryOrder, DeliveryOrderEvent, DeliveryOrderItem, DeliveryOrderRating  # noqa: E402,F401 — التوصيل: الطلب
 from app.models.menu import BranchItemAvailability, ItemOption, ItemOptionGroup, MenuCategory, MenuItem  # noqa: E402,F401 — التوصيل: القائمة
+from app.models.delivery_dispute import DeliveryCashBlock, DeliveryOrderDispute  # noqa: E402,F401 — التوصيل: التعذّرُ وقرارُه
+from app.models.delivery_payout import DriverDebtPayment, MerchantSettlement  # noqa: E402,F401 — التوصيل: السدادُ والتسويات
 from app.models.delivery_setting import DeliverySetting  # noqa: E402,F401 — التوصيل: إعداداتُ الدولة

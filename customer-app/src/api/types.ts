@@ -906,7 +906,9 @@ export type WalletTransactionType =
   | "delivery_order_payment"
   | "delivery_earning"
   | "store_earning"
-  | "delivery_compensation";
+  | "delivery_compensation"
+  | "merchant_settlement"
+  | "store_charge";
 
 export interface WalletTransaction {
   id: string;

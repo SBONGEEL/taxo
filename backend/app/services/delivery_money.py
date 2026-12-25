@@ -4,6 +4,7 @@
 |---|---|---|
 | الإرسال | لا شيء | يُخصم `total` كاملاً من محفظة الزبون |
 | إلغاءٌ أو رفضٌ أو انقضاء | لا شيء | يُردّ `total` كاملاً |
+| تعذّرُ التسليم | لا شيء حتى يقرّر المشرف | لا شيء حتى يقرّر المشرف (`pay_out`) |
 | التسليم | دَينان على الكابتن: عمولةُ المتجر ورسمُ الخدمة — **ما قبضه عن TAXO** | أجرُ التوصيل للكابتن، والصافي لمحفظة المتجر |
 
 * **لا دَينَ بين الكابتن والمتجر** (§D18.3)، **ولا خصمَ على الكابتن ممّا لم يقبضه عن غيره** (§D0.7).
@@ -13,6 +14,7 @@
 
 from __future__ import annotations
 
+import uuid
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,7 +24,8 @@ from app.models.driver import Driver
 from app.models.enums import DriverDebtSource, WalletOwnerType, WalletTransactionType
 from app.models.merchant import Merchant
 from app.models.user import User
-from app.services import debts, wallet
+from app.services import debts, merchant_settlements, wallet
+from app.services.dispute_options import Outcome
 
 _ZERO = Decimal("0")
 
@@ -45,9 +48,9 @@ async def charge(session: AsyncSession, *, order: DeliveryOrder, customer: User)
     )
 
 
-async def refund(session: AsyncSession, *, order: DeliveryOrder) -> None:
-    """**ما خُصم يُردّ كاملاً** — ولا يُسأل تجميدٌ ولا مفتاح: مالُه يعود إليه ولو أُطفئت المحفظةُ بعد إرساله."""
-    if order.payment_method != "wallet" or order.total <= _ZERO:
+async def refund(session: AsyncSession, *, order: DeliveryOrder, amount: Decimal) -> None:
+    """**ما خُصم يُردّ** — كاملاً في كلِّ إلغاء، وبقدر القرار في التعذّر. ولا يُسأل تجميدٌ ولا مفتاح: مالُه يعود إليه ولو أُطفئت المحفظةُ بعده."""
+    if order.payment_method != "wallet" or amount <= _ZERO:
         return
     customer = await session.get_one(User, order.customer_user_id)
     await wallet.record(
@@ -55,7 +58,7 @@ async def refund(session: AsyncSession, *, order: DeliveryOrder) -> None:
         owner=customer,
         owner_type=WalletOwnerType.CUSTOMER,
         tx_type=WalletTransactionType.REFUND,
-        amount=order.total,
+        amount=min(amount, order.total),
         delivery_order_id=order.id,
         reference=f"ردّ طلب رقم {order.order_no}",
         idempotency_key=f"order-refund:{order.id}",
@@ -103,3 +106,50 @@ async def settle(session: AsyncSession, *, order: DeliveryOrder, driver: Driver)
         )
     # **مالٌ دخل محفظتَه يسدّد ما عليه أوّلاً** — قاعدةُ الرحلة نفسُها
     await debts.collect_from_balance(session, driver=driver, user=captain)
+
+
+async def pay_out(
+    session: AsyncSession, *, order: DeliveryOrder, driver: Driver, merchant: Merchant, dispute_id: uuid.UUID, result: Outcome
+) -> None:
+    """**ما قرّره المشرف** — بعد أن ردّ `refund` حصّةَ الزبون. والمحافظُ مقفولةٌ عند المستدعي، ومفتاحُ كلِّ قيدٍ من النزاع نفسِه."""
+    owner = await session.get_one(User, merchant.owner_user_id)
+    captain = await session.get_one(User, driver.user_id)
+    if result.store_charge > _ZERO:
+        # **لا يُؤخذ ممّا وُعد به المتجرُ في تسويةٍ صدرت** — وإلا جاء موعدُ دفعها ورصيدُه أقلّ منها
+        if await merchant_settlements.free_balance(session, merchant) < result.store_charge:
+            raise merchant_settlements.StoreBalanceShort()
+        await wallet.record(
+            session,
+            owner=owner,
+            owner_type=WalletOwnerType.MERCHANT,
+            merchant_id=merchant.id,
+            tx_type=WalletTransactionType.STORE_CHARGE,
+            amount=-result.store_charge,
+            delivery_order_id=order.id,
+            reference=f"أجر الكابتن عن طلب ملغى رقم {order.order_no}",
+            idempotency_key=f"dispute-charge:{dispute_id}",
+        )
+    if result.store > _ZERO:
+        await wallet.record(
+            session,
+            owner=owner,
+            owner_type=WalletOwnerType.MERCHANT,
+            merchant_id=merchant.id,
+            tx_type=WalletTransactionType.STORE_EARNING,
+            amount=result.store,
+            delivery_order_id=order.id,
+            reference=f"طلب رقم {order.order_no}",
+            idempotency_key=f"order-net:{order.id}",
+        )
+    if result.captain > _ZERO:
+        await wallet.record(
+            session,
+            owner=captain,
+            owner_type=WalletOwnerType.DRIVER,
+            tx_type=WalletTransactionType.DELIVERY_COMPENSATION,
+            amount=result.captain,
+            delivery_order_id=order.id,
+            reference=f"تعويض طلب رقم {order.order_no}",
+            idempotency_key=f"dispute-captain:{dispute_id}",
+        )
+        await debts.collect_from_balance(session, driver=driver, user=captain)

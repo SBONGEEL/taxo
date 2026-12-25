@@ -155,6 +155,8 @@ export const TRANSACTION_LABEL: Record<WalletTransactionType, string> = {
   delivery_earning: tr("أجر توصيل طلب"),
   store_earning: tr("صافي طلب للمتجر"),
   delivery_compensation: tr("تعويض طلب توصيل"),
+  merchant_settlement: tr("صرف مستحقات متجر"),
+  store_charge: tr("أجر كابتن على المتجر"),
 };
 
 export const TOPUP_STATUS_LABEL: Record<string, string> = {

@@ -74,6 +74,8 @@ const TX_ICON: Record<WalletTransactionType, string> = {
   delivery_earning: "account_balance_wallet",
   store_earning: "account_balance_wallet",
   delivery_compensation: "account_balance_wallet",
+  merchant_settlement: "account_balance_wallet",
+  store_charge: "account_balance_wallet",
 };
 
 /** يومُ القيد بتوقيت الجهاز `YYYY-MM-DD` — مفتاحُ التجميع وصافي اليوم. */

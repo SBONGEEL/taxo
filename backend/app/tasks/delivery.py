@@ -1,17 +1,22 @@
-"""مهمّتا التوصيل (`SPEC-DELIVERY.md` §D1.3 و§D3).
+"""مهامُّ التوصيل (`SPEC-DELIVERY.md` §D1.3 و§D3).
 
 * **طلبٌ لم يردّ عليه المتجرُ ينقضي وحدَه** — كلَّ عشرين ثانية، فالمهلةُ دقائقُ والزبونُ ينتظر أمام الشاشة.
 * **وطلبٌ بلا كابتنٍ يُعرض على التالي** — كلَّ خمس ثوانٍ، ومهلةُ العرض سبع. وكلُّ طلبٍ في جلسته: تعثّرُ واحدٍ لا يوقف ما بعده.
+* **ومستحقّاتُ المتاجر تُغلق فترتُها كلَّ ساعة** (§D18.2) — ومن أُغلقت لا تُكتب ثانية.
+* **وقاعدةُ اليوم التالي** (§D18.1) كلَّ عشر دقائق — ولا تجد أحداً ما دام المالكُ لم يشعلها.
 """
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from app.core.db import SessionLocal
 from app.core.redis_client import get_redis_client
-from app.services import delivery_dispatch, delivery_orders
+from app.services import delivery_debts, delivery_dispatch, delivery_orders, merchant_settlements
 from app.tasks.celery_app import celery_app, run_async
+
+logger = logging.getLogger(__name__)
 
 
 async def _run() -> int:
@@ -30,6 +35,42 @@ async def offer_waiting() -> int:
         async with SessionLocal() as session:
             offered += await delivery_dispatch.advance(session, redis, order_id)
     return offered
+
+
+async def close_periods() -> int:
+    """**كلُّ متجرٍ في معاملته** — تعثّرُ واحدٍ يُسجَّل ولا يؤخّر مستحقّاتِ غيره."""
+    async with SessionLocal() as session:
+        due = await merchant_settlements.due_ids(session)
+    written = 0
+    for merchant_id in due:
+        try:
+            async with SessionLocal() as session:
+                written += await merchant_settlements.close_period(session, merchant_id) is not None
+                await session.commit()
+        except Exception:  # noqa: BLE001
+            logger.exception("تعذّر إغلاقُ فترة المتجر %s", merchant_id)
+    return written
+
+
+async def block_late_captains() -> int:
+    async with SessionLocal() as session:
+        late = await delivery_debts.late_driver_ids(session)
+    blocked = 0
+    for driver_id in late:
+        async with SessionLocal() as session:
+            blocked += await delivery_debts.block_if_late(session, driver_id)
+            await session.commit()
+    return blocked
+
+
+@celery_app.task(name="app.tasks.delivery.close_settlement_periods", ignore_result=True)
+def close_settlement_periods() -> dict[str, Any]:
+    return {"written": run_async(close_periods())}
+
+
+@celery_app.task(name="app.tasks.delivery.block_unsettled_captains", ignore_result=True)
+def block_unsettled_captains() -> dict[str, Any]:
+    return {"blocked": run_async(block_late_captains())}
 
 
 @celery_app.task(name="app.tasks.delivery.offer_waiting_orders", ignore_result=True)

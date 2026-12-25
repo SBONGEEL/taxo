@@ -125,6 +125,9 @@ DEBIT_TYPES: tuple[WalletTransactionType, ...] = (
     WalletTransactionType.PACKAGE_PURCHASE,
     # **ثمنُ طلب التوصيل** (الترحيلة `0303`) — يُخصم كاملاً لحظةَ الإرسال
     WalletTransactionType.DELIVERY_ORDER_PAYMENT,
+    # **صرفُ مستحقّات المتجر، وأجرُ كابتنٍ يتحمّله** (الترحيلة `0306`)
+    WalletTransactionType.MERCHANT_SETTLEMENT,
+    WalletTransactionType.STORE_CHARGE,
 )
 
 # `adjustment` يقبل الاتجاهين — تصحيح الإدارة قد يزيد أو ينقص. **و`rounding` معه** (SPEC §٧٠-ج/٦، الترحيلة `0104`):

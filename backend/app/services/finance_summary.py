@@ -956,6 +956,8 @@ LEDGER_LABEL: dict[str, str] = {
     "delivery_earning": "أجر توصيل طلب (كابتن)",
     "store_earning": "صافي طلب للمتجر",
     "delivery_compensation": "تعويض طلب توصيل (كابتن)",
+    "merchant_settlement": "صرف مستحقات متجر",
+    "store_charge": "أجر كابتن على المتجر",
 }
 
 METHOD_LABEL: dict[str, str] = {

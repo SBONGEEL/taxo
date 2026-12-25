@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
+from app.models.delivery_dispute import DeliveryOrderDispute
 from app.models.driver import DriverDocument
 from app.models.founder import BrandAsset
 from app.models.feedback import AppFeedback
@@ -51,6 +52,8 @@ STORED_FILE_COLUMNS: tuple[InstrumentedAttribute, ...] = (
     Merchant.cover_path,
     MerchantDocument.file_path,
     MenuItem.image_path,
+    # **صورةُ «تعذّر التسليم»** (الترحيلة 0306) — دليلُ القرار، فلا يُكنس
+    DeliveryOrderDispute.photo_path,
 )
 
 

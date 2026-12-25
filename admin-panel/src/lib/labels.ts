@@ -191,6 +191,8 @@ export const WALLET_TX_LABEL: Record<WalletTransactionType, string> = {
   delivery_earning: "أجر توصيل طلب (كابتن)",
   store_earning: "صافي طلب (متجر)",
   delivery_compensation: "تعويض طلب توصيل (كابتن)",
+  merchant_settlement: "صرف مستحقات متجر",
+  store_charge: "أجر كابتن على المتجر",
 };
 
 /** **اتجاهُ التقريب** (SPEC §٧٠-ج/٢) — بنصّ المالك: «الأقرب» نصفُه للأعلى (`2.250 ⇐ 2.500`)، و«للأعلى» سقفٌ، و«للأدنى» أرضيّة. */

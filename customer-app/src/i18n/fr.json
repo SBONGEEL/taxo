@@ -2204,5 +2204,7 @@
   "دفع طلب توصيل": "Paiement d'une commande livrée",
   "أجر توصيل طلب": "Rémunération de livraison",
   "صافي طلب للمتجر": "Net de la commande pour le magasin",
-  "تعويض طلب توصيل": "Indemnité de livraison"
+  "تعويض طلب توصيل": "Indemnité de livraison",
+  "صرف مستحقات متجر": "Versement au magasin",
+  "أجر كابتن على المتجر": "Course à la charge du magasin"
 }

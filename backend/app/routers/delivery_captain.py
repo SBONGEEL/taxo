@@ -8,14 +8,26 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, File, Form, Query, UploadFile
 
+from app.core import rate_limit
 from app.core.deps import CurrentDriver, DbSession, RedisDep
+from app.core.exceptions import RateLimited
 from app.models.delivery_order import DeliveryOrder
 from app.models.driver import Driver
 from app.models.user import User
+from app.schemas.delivery_admin import DebtPaidOut, PayFromWalletIn
 from app.schemas.delivery_captain import CaptainOrderOut, CashOnHandIn, DeclineIn, DeliverIn, DeliveryStateOut, PickUpIn
-from app.services import delivery_captain, delivery_captain_views, delivery_dispatch, delivery_orders
+from app.schemas.merchant import LongText
+from app.services import (
+    delivery_admin_views,
+    delivery_captain,
+    delivery_captain_views,
+    delivery_debts,
+    delivery_disputes,
+    delivery_dispatch,
+    delivery_orders,
+)
 
 router = APIRouter(prefix="/drivers/me/delivery", tags=["delivery-captain"])
 
@@ -122,3 +134,31 @@ async def deliver_order(order_id: uuid.UUID, payload: DeliverIn, driver: Current
         raise
     await session.commit()
     return await _state(session, driver)
+
+
+@router.post("/orders/{order_id}/undeliverable", response_model=DeliveryStateOut)
+async def report_undeliverable(
+    order_id: uuid.UUID,
+    driver: CurrentDriver,
+    session: DbSession,
+    redis: RedisDep,
+    reason: Annotated[str, Form(max_length=32)],
+    note: Annotated[LongText | None, Form()] = None,
+    photo: Annotated[UploadFile | None, File(description="صورةٌ من المكان — إلزاميّة")] = None,
+) -> DeliveryStateOut:
+    """**«تعذّر التسليم»** — الطلبُ إلى المشرف، والكابتنُ حرٌّ من لحظته."""
+    limit = await rate_limit.hit(redis, f"undeliverable:{driver.id}", limit=30, window_seconds=3600)
+    if not limit.allowed:
+        raise RateLimited(retry_after=limit.retry_after)
+    await delivery_disputes.report_undeliverable(session, driver=driver, order_id=order_id, reason=reason, note=note, photo=photo)
+    await session.commit()
+    return await _state(session, driver)
+
+
+@router.post("/debt/pay-from-wallet", response_model=DebtPaidOut)
+async def pay_debt_from_wallet(payload: PayFromWalletIn, driver: CurrentDriver, session: DbSession) -> DebtPaidOut:
+    """**«سدّد من محفظتي»** — فوراً وبلا مشرف، وما لا يغطّيه رصيدُه يبقى عليه."""
+    user = await session.get_one(User, driver.user_id)
+    result = await delivery_debts.pay_from_wallet(session, driver=driver, user=user, key=payload.request_key)
+    await session.commit()
+    return delivery_admin_views.debt_paid(result, user.country_code)

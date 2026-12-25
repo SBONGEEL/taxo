@@ -48,6 +48,7 @@ class DeliveryRules:
     delivery_exception_default: bool = False
     customer_cash_block_after_undeliverable: int = 2
     dispute_decision_hours: int = 48
+    dispute_options: tuple[str, ...] = ()
     max_open_orders: int = 3
     eta_speed_kmh: int = 25
     eta_window_min: int = 10
@@ -59,7 +60,8 @@ RULE_FIELDS: tuple[str, ...] = tuple(f.name for f in fields(DeliveryRules))
 
 
 def rules_of(row: DeliverySetting) -> DeliveryRules:
-    return DeliveryRules(**{name: getattr(row, name) for name in RULE_FIELDS})
+    values = {name: getattr(row, name) for name in RULE_FIELDS}
+    return DeliveryRules(**{name: tuple(value) if isinstance(value, list) else value for name, value in values.items()})
 
 
 async def rules_for(session: AsyncSession, country: CountryCode) -> DeliveryRules:

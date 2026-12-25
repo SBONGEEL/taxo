@@ -1813,7 +1813,9 @@ export type WalletTransactionType =
   | "delivery_order_payment"
   | "delivery_earning"
   | "store_earning"
-  | "delivery_compensation";
+  | "delivery_compensation"
+  | "merchant_settlement"
+  | "store_charge";
 
 /** الرصيد **مجموعُ الدفتر** لا عمودٌ — لا كاش له في الواجهة كذلك. */
 export interface Wallet {

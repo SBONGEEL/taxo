@@ -506,6 +506,16 @@ celery_app.conf.update(
             "task": "app.tasks.delivery.offer_waiting_orders",
             "schedule": 5.0,
         },
+        # **مستحقّاتُ المتاجر** (§D18.2) — ولا متجرَ في محفظته حركةٌ ما دام التوصيلُ مطفأ
+        "close-merchant-settlement-periods": {
+            "task": "app.tasks.delivery.close_settlement_periods",
+            "schedule": crontab(minute=40),
+        },
+        # **قاعدةُ اليوم التالي** (§D18.1) — مطفأةٌ في كلِّ دولةٍ حتى يشعلها المالك
+        "block-unsettled-captains": {
+            "task": "app.tasks.delivery.block_unsettled_captains",
+            "schedule": 600.0,
+        },
         "expire-ringing-calls": {
             "task": "app.tasks.trip_comms.expire_ringing_calls",
             "schedule": 60.0,

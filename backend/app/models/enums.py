@@ -1372,6 +1372,9 @@ class WalletTransactionType(StrEnum):
     DELIVERY_EARNING = "delivery_earning"
     STORE_EARNING = "store_earning"
     DELIVERY_COMPENSATION = "delivery_compensation"
+    #: **التسويات** (§D18.2 و§D19.2، الترحيلة `0306`) — مدينان على محفظة المتجر وحدَها: ما دُفع له من مستحقّاته، وأجرُ كابتنٍ يتحمّله بقرار مشرف
+    MERCHANT_SETTLEMENT = "merchant_settlement"
+    STORE_CHARGE = "store_charge"
 
 
 class CancellationChargeStatus(StrEnum):
