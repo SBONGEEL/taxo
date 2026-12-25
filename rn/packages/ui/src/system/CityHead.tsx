@@ -10,11 +10,14 @@
 //   · **الحركةُ تقف** حين تختفي الشاشة (`moving`)، وحين يخرج المستخدمُ من التطبيق أو يُطفأ الهاتف (`AppState`)، ولمن أوقف
 //     الحركاتِ في هاتفه. وعند الكابتن تسكن حين ينقطع عن الاستقبال (`lit` و`moving` من صاحب الشاشة).
 //   · **خفيفة**: كلُّ حركةٍ `transform` أو `opacity` على الخيط الأصليّ؛ لا شيفرةَ تعمل مع كلِّ إطار، ولا مكتبةَ جديدة.
+//     **وساعةٌ واحدةٌ تخطو ٣٠ خطوةً في الثانية** تسوق الحركاتِ كلَّها (قِيس على S21 بـ2163: حلقاتٌ مستقلّةٌ كانت ترسم
+//     ١٢٠ إطاراً في الثانية وتأخذ ~٧٩٪ من نواةٍ والكابتنُ متّصل، مقابل ~٥٪ والحركاتُ موقوفة) — فالشاشةُ تُرسم حين
+//     تخطو الساعةُ وحدَه، والسرعاتُ هي سرعاتُ اللوحة.
 //
 // **الإحداثيّاتُ يساريّةٌ دائماً** (`direction:'ltr'` على الجذر): السيّارةُ عند اليسار كما في اللوحة العربيّة، وفي الفرنسيّة يُقلب
 // المشهدُ كلُّه مرآةً. والذوبانُ غطاءٌ من تدرّج الرأس نفسِه بقناعٍ ثابت — فما يتحرّك تحته لا يحتاج قناعاً يتحرّك معه.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Easing, Image, type ImageRequireSource, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { space } from '@taxo/core';
@@ -113,12 +116,14 @@ function useAppActive(): boolean {
 }
 
 /** دورةٌ خطّيّةٌ من 0 إلى 1 تتكرّر على الخيط الأصليّ — **تُكمل من حيث وقفت** فلا يقفز المشهدُ عند العودة. تعيد ما يوقفها */
-function cycle(value: Animated.Value, duration: number): () => void {
+function cycle(value: Animated.Value, duration: number, steps: number): () => void {
   let alive = true;
   let running: Animated.CompositeAnimation | null = null;
+  // **خطواتٌ لا انسياب**: القيمةُ تتبدّل `steps` مرّةً في الدورة — فما بين خطوتَين لا يتغيّر شيءٌ ولا يُرسم إطار
+  const stepped = (count: number) => (t: number) => Math.floor(t * count + 1e-6) / count;
   const loop = () => {
     value.setValue(0);
-    running = Animated.loop(Animated.timing(value, { toValue: 1, duration, easing: Easing.linear, useNativeDriver: true }));
+    running = Animated.loop(Animated.timing(value, { toValue: 1, duration, easing: stepped(steps), useNativeDriver: true }));
     running.start();
   };
   value.stopAnimation((at) => {
@@ -127,7 +132,8 @@ function cycle(value: Animated.Value, duration: number): () => void {
       loop();
       return;
     }
-    running = Animated.timing(value, { toValue: 1, duration: Math.max(1, Math.round(duration * (1 - at))), easing: Easing.linear, useNativeDriver: true });
+    const rest = Math.max(1, Math.round(duration * (1 - at)));
+    running = Animated.timing(value, { toValue: 1, duration: rest, easing: stepped(Math.max(1, Math.round(steps * (1 - at)))), useNativeDriver: true });
     running.start(({ finished }) => {
       if (finished && alive) loop();
     });
@@ -138,16 +144,12 @@ function cycle(value: Animated.Value, duration: number): () => void {
   };
 }
 
-/** نبضةٌ تذهب وتعود (0 ← 1 ← 0) تتكرّر — وعند الوقوف ترجع إلى السكون */
-function pulse(value: Animated.Value, duration: number): () => void {
-  const half = { duration: duration / 2, easing: Easing.inOut(Easing.quad), useNativeDriver: true } as const;
-  const running = Animated.loop(Animated.sequence([Animated.timing(value, { toValue: 1, ...half }), Animated.timing(value, { toValue: 0, ...half })]));
-  running.start();
-  return () => {
-    running.stop();
-    Animated.timing(value, { toValue: 0, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-  };
-}
+/** **ساعةُ المشهد**: دورةٌ واحدةٌ (٤٠ ث) بثلاثين خطوةً في الثانية — وكلُّ حركةٍ عددٌ صحيحٌ من الدورات داخلها، فتلتئم عند آخرها بلا قفزة */
+const CLOCK_MS = 40_000;
+const CLOCK_STEPS = (CLOCK_MS / 1_000) * 30;
+/** كم مرّةً تدور كلُّ حركةٍ في دورة الساعة: الأفق ٤٠ ث، الأعمدة ≈٤٫٤ ث (اللوحة ٤٫٣)، خطُّ الطريق ٠٫٨ ث، اهتزازُ السيّارة ٢٫٥ ث،
+ *  وميضُ النوافذ ≈٢٫٩ ث، ضوءُ المصباح ٤ ث، واللمعةُ تعبر في ثانيتَين من كلِّ عشر (اللوحة: من كلِّ تسع) */
+const TURNS = { lamps: 9, dash: 50, bob: 16, twinkle: 14, beam: 10, sheen: 4 } as const;
 
 export interface CitySceneProps {
   /** مضاء: الكابتنُ يستقبل الطلبات، والراكبُ دائماً. المطفأُ أخفتُ وبلا ضوء مصباحٍ ولا لمعة */
@@ -172,37 +174,29 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
   const run = moving && appActive && !reduce;
   const glowing = run && lit;
 
-  const city = useRef(new Animated.Value(0)).current;
-  const lamps = useRef(new Animated.Value(0)).current;
-  const dash = useRef(new Animated.Value(0)).current;
-  const bob = useRef(new Animated.Value(0)).current;
-  const twinkle = useRef(new Animated.Value(0)).current;
-  const beam = useRef(new Animated.Value(0)).current;
-  const sheen = useRef(new Animated.Value(0)).current;
+  const clock = useRef(new Animated.Value(0)).current;
   const arrive = useRef(new Animated.Value(0)).current;
+
+  // كلُّ حركةٍ مشتقّةٌ من الساعة على الخيط الأصليّ (ضربٌ وباقي قسمةٍ واستيفاء) — فتتبدّل كلُّها في اللحظة نفسِها، ولا إطارَ بينها
+  const parts = useMemo(() => {
+    const turn = (count: number) => Animated.modulo(Animated.multiply(clock, count), 1);
+    const swing = (count: number, rest: number, peak: number) => turn(count).interpolate({ inputRange: [0, 0.5, 1], outputRange: [rest, peak, rest] });
+    return {
+      city: clock.interpolate({ inputRange: [0, 1], outputRange: [0, CITY_PERIOD] }),
+      lamps: turn(TURNS.lamps).interpolate({ inputRange: [0, 1], outputRange: [0, LAMP_PERIOD] }),
+      dash: turn(TURNS.dash).interpolate({ inputRange: [0, 1], outputRange: [0, DASH_PERIOD] }),
+      bob: swing(TURNS.bob, 0, -1.5),
+      twinkle: [swing(TURNS.twinkle, 0.9, 0.25), swing(TURNS.twinkle, 0.35, 0.9)],
+      beam: swing(TURNS.beam, 1, 0.34),
+      // اللمعةُ تعبر في أوّل خُمس دورتها ثمّ تبقى خارج الرأس حتى الدورة التالية
+      sheen: turn(TURNS.sheen).interpolate({ inputRange: [0, 0.2, 1], outputRange: [-120, width + 60, width + 60] }),
+    };
+  }, [clock, width]);
 
   useEffect(() => {
     if (!run) return undefined;
-    const stops = [cycle(city, 40_000), cycle(lamps, 4_333), cycle(dash, 800), pulse(bob, 2_600)];
-    if (dark) stops.push(pulse(twinkle, 2_800));
-    return () => stops.forEach((stop) => stop());
-  }, [run, dark, city, lamps, dash, bob, twinkle]);
-
-  useEffect(() => {
-    if (!glowing) return undefined;
-    const stopBeam = pulse(beam, 4_000);
-    // اللمعةُ تعبر في ثانيتَين ثمّ تغيب سبعاً — كما في اللوحة (`sheen 9s`، أوّلُ ٢٢٪ منها عبور)
-    sheen.setValue(0);
-    const sweep = Animated.loop(
-      Animated.sequence([Animated.timing(sheen, { toValue: 1, duration: 1_980, easing: Easing.inOut(Easing.quad), useNativeDriver: true }), Animated.delay(7_020)]),
-    );
-    sweep.start();
-    return () => {
-      stopBeam();
-      sweep.stop();
-      sheen.setValue(0);
-    };
-  }, [glowing, beam, sheen]);
+    return cycle(clock, CLOCK_MS, CLOCK_STEPS);
+  }, [run, clock]);
 
   // السيّارةُ تدخل مرّةً، وعند تبدّلها (فئةٌ أخرى) — ولمن أوقف الحركات تظهر في مكانها
   useEffect(() => {
@@ -303,7 +297,7 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
 
               {/* أفقُ المدينة — يمرّ ببطء */}
               <View style={[styles.cityZone, { opacity: dim }]}>
-                <Animated.View style={[styles.cityStrip, { transform: [{ translateX: city.interpolate({ inputRange: [0, 1], outputRange: [0, CITY_PERIOD] }) }] }]}>
+                <Animated.View style={[styles.cityStrip, { transform: [{ translateX: parts.city }] }]}>
                   <Svg width={SKYLINE.width} height={CITY_HEIGHT}>
                     <Path d={SKYLINE.path} fill={dark ? 'rgba(0,0,0,0.34)' : 'rgba(255,255,255,0.32)'} />
                     {dark
@@ -314,7 +308,7 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
                     ? [0, 1].map((group) => (
                         <Animated.View
                           key={group}
-                          style={[styles.fill, { opacity: twinkle.interpolate({ inputRange: [0, 1], outputRange: group === 0 ? [0.9, 0.25] : [0.35, 0.9] }) }]}
+                          style={[styles.fill, { opacity: parts.twinkle[group] }]}
                         >
                           <Svg width={SKYLINE.width} height={CITY_HEIGHT}>
                             {SKYLINE.windows.map((spot, index) =>
@@ -329,7 +323,7 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
 
               {/* أعمدةُ الإنارة — تمرّ أسرع (أقربُ إلى العين) */}
               <View style={[styles.lampZone, { opacity: dim }]}>
-                <Animated.View style={[styles.lampStrip, { transform: [{ translateX: lamps.interpolate({ inputRange: [0, 1], outputRange: [0, LAMP_PERIOD] }) }] }]}>
+                <Animated.View style={[styles.lampStrip, { transform: [{ translateX: parts.lamps }] }]}>
                   <Svg width={LAMP_PERIOD * 4} height={LAMP_HEIGHT}>
                     {LAMPS.map((x) => (
                       <Path
@@ -354,7 +348,7 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
 
               {/* خطُّ الطريق المتقطّع — يجري حين الحركة */}
               <View style={[styles.dashZone, { width: Math.max(0, width - 16) }]}>
-                <Animated.View style={[styles.dashStrip, { transform: [{ translateX: dash.interpolate({ inputRange: [0, 1], outputRange: [0, DASH_PERIOD] }) }] }]}>
+                <Animated.View style={[styles.dashStrip, { transform: [{ translateX: parts.dash }] }]}>
                   <Svg width={width + DASH_PERIOD} height={4}>
                     <Path d={`M2 2H${width + DASH_PERIOD - 2}`} stroke={ink} strokeOpacity={0.85} strokeWidth={2.2} strokeLinecap="round" strokeDasharray="14 10" fill="none" />
                   </Svg>
@@ -409,7 +403,7 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
                   {
                     transform: [
                       { translateX: arrive.interpolate({ inputRange: [0, 1], outputRange: [-36, 0] }) },
-                      { translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -1.5] }) },
+                      { translateY: parts.bob },
                     ],
                   },
                 ]}
@@ -419,7 +413,7 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
 
               {/* ضوءُ المصباح الأماميّ — حين الإضاءة وحدَها */}
               {lit ? (
-                <Animated.View style={[styles.beam, { opacity: beam.interpolate({ inputRange: [0, 1], outputRange: [1, 0.34] }) }]}>
+                <Animated.View style={[styles.beam, { opacity: parts.beam }]}>
                   <Svg width={52} height={52}>
                     <Defs>
                       <RadialGradient id="city-beam" cx="26" cy="26" r="26" gradientUnits="userSpaceOnUse">
@@ -438,7 +432,7 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
               <Animated.View
                 style={[
                   styles.sheen,
-                  { height: Math.round(height * 1.4), transform: [{ translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-120, width + 60] }) }, { skewX: '-18deg' }] },
+                  { height: Math.round(height * 1.4), transform: [{ translateX: parts.sheen }, { skewX: '-18deg' }] },
                 ]}
               >
                 <Svg width={70} height="100%" preserveAspectRatio="none" viewBox="0 0 70 100">
