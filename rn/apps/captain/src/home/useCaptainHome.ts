@@ -35,10 +35,14 @@ import {
   startRide,
 } from '@/api/endpoints';
 import type { Earnings, MyProgress, MySubscription, Ride, Storefront } from '@/api/types';
+import { useFeature } from '@/lib/config';
 import { OFF_ROUTE_METERS } from '@/lib/eta';
 import { tr } from '@/lib/i18n';
 import type { RouteStep } from '@/lib/next-instruction';
 import { useRide } from '@/lib/ride';
+import { untilSent } from '@/lib/until-sent';
+
+import { useAppState } from '../state';
 
 export interface Approach {
   /** [خطُّ الطول، خطُّ العرض] — كما يرسلها الخادم */
@@ -191,28 +195,37 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
   }, []);
 
   const covered = subscription?.is_active === true;
+  const weakRetry = useFeature(useAppState().user?.country_code, 'weak_network_retry');
   const { goOnline, goOffline, clearError, setRide, dismissOffer, flushTrip } = ride;
   const offer = ride.offer;
   const current = ride.ride;
 
   // ——— أفعالُ الرحلة الجارية — نداءاتُ `screens/Home.tsx → advance` الحاليّة بترتيبها. **الزرُّ يسأل ولا يقرّر**: الحالةُ الجديدة من
-  // ردّ الخادم. (إعادةُ الإرسال في «الإنترنت الضعيف» `lib/until-sent` لم تُنقل بعد — الخطأُ يُقال والكابتنُ يعيد الضغط.)
+  // ردّ الخادم.
   /** «وصلتُ إلى الراكب» ⇐ «بدء الرحلة» (ومعه رمزُ الرحلة حين يُطلب) ⇐ «إنهاء الرحلة» */
+  // **والإنترنتُ الضعيف** (`lib/until-sent`): «وصلت» و«ابدأ» و«أنهِ» تُعاد حين تعود الشبكة، ويُقال له إنها بانتظارها
   const advance = useCallback(
     (code?: string) =>
       run(async () => {
         if (!current) return;
-        if (current.status === 'accepted') setRide(await arriveRide(current.id));
-        else if (current.status === 'arrived') setRide(await startRide(current.id, code));
+        const send = (call: () => Promise<Ride>, reached: (now: Ride) => boolean) =>
+          untilSent(call, {
+            enabled: weakRetry,
+            rideId: current.id,
+            reached,
+            onWaiting: (waiting) => setActionError(waiting ? tr('بانتظار الشبكة — سيُرسل حين تعود') : null),
+          });
+        if (current.status === 'accepted') setRide(await send(() => arriveRide(current.id), (now) => ['arrived', 'in_progress', 'at_stop'].includes(now.status)));
+        else if (current.status === 'arrived') setRide(await send(() => startRide(current.id, code), (now) => now.status === 'in_progress' || now.status === 'at_stop'));
         else if (current.status === 'in_progress' || current.status === 'at_stop') {
           // آخرُ نقاط الرحلة تُرسل أوّلاً: الأجرةُ تُقاس بما وصل الخادمَ لحظةَ الإنهاء
           await flushTrip();
-          const finished = await completeRide(current.id);
+          const finished = await send(() => completeRide(current.id), (now) => now.status === 'completed');
           setRide(null);
           onFinished(finished);
         }
       }),
-    [current, flushTrip, onFinished, run, setRide],
+    [current, flushTrip, onFinished, run, setRide, weakRetry],
   );
 
   const cancel = useCallback(

@@ -969,7 +969,6 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
               kind={support.kind}
               onBack={() => setSupport(null)}
               onOpened={(ticketId) => setSupport({ view: 'thread', ticketId })}
-              onUnbuilt={setUnbuilt}
             />
           ) : support.view === 'thread' ? (
             <SupportThread ticketId={support.ticketId} onBack={leaveSupport} />

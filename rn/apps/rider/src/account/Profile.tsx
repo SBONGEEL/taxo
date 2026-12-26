@@ -16,6 +16,8 @@ import { tr } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { useWomenService } from '@/lib/women';
 
+import { ProfilePhoto } from './ProfilePhoto';
+
 /** التفضيلُ بخياراته الثلاثة كما في الأصل */
 const PREFERENCES: { value: GenderPreference; label: string }[] = [
   { value: 'female', label: tr('إناث') },
@@ -70,9 +72,7 @@ export function Profile({ onBack, onUnbuilt }: ProfileProps) {
       <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* الصورةُ بجوار بياناته: اختياريّةٌ، ويراها كابتنُ رحلته بعد القبول وحدَه */}
         <View style={[card, styles.idcard]} testID="profile-photo">
-          <Press testID="profile-photo-circle" label={tr('صورتي')} onPress={() => onUnbuilt(tr('صورتي'))} style={[styles.avatar, { backgroundColor: ui.c.accent }]}>
-            <Txt style={[styles.avatarLetter, { color: ui.c.onAccent }]}>{initial}</Txt>
-          </Press>
+          <ProfilePhoto initial={initial} />
           <View style={styles.grow}>
             <Txt v="heading" color={ui.c.text} numberOfLines={1} testID="profile-name">
               {user.name}
@@ -189,8 +189,6 @@ const styles = StyleSheet.create({
   strong: { fontFamily: fonts.bold },
   card: { borderRadius: radius.card, borderWidth: 1, overflow: 'hidden' },
   idcard: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xxl, padding: space.xxl },
-  avatar: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
-  avatarLetter: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 56 },
   phone: { fontFamily: fonts.num, textAlign: 'left', writingDirection: 'ltr', marginBottom: space.md },
   callout: { flexDirection: 'row', alignItems: 'flex-start', gap: space.lg, borderRadius: radius.card, padding: space.xxl },
   calloutMain: { gap: space.md },

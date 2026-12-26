@@ -16,6 +16,8 @@ import { getMyTicket, listMyTickets, openTicket, postTicketMessage, type MyTicke
 import { tr } from '@/lib/i18n';
 import { DISPLAY_LOCALE } from '@/lib/utils';
 
+import { IMAGE_TYPES, type PickedFile, asUpload, pickFile } from '../files';
+
 const KIND_LABEL: Record<TicketKind, string> = {
   support: 'محادثة مع الدعم',
   lost_item: 'غرضٌ نسيته في السيارة',
@@ -277,18 +279,17 @@ export function ReportRide({
   kind,
   onBack,
   onOpened,
-  onUnbuilt,
 }: {
   rideId: string;
   kind: 'lost_item' | 'complaint';
   onBack: () => void;
   /** فُتح الطلبُ — إلى خيطه (يحلّ محلَّ هذه الصفحة كما في الأصل) */
   onOpened: (ticketId: string) => void;
-  onUnbuilt: (name: string) => void;
 }) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const [category, setCategory] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<PickedFile | null>(null);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -299,7 +300,7 @@ export function ReportRide({
     try {
       const ticket = await openTicket(
         { app: 'rider', kind, body: body.trim(), ride_id: rideId, category: kind === 'complaint' ? (category ?? undefined) : undefined },
-        null,
+        kind === 'complaint' && photo ? asUpload(photo) : null,
       );
       onOpened(ticket.id);
     } catch (cause) {
@@ -340,10 +341,10 @@ export function ReportRide({
             multiline
           />
           {kind === 'complaint' ? (
-            <Press testID="report-photo" label={tr('أرفق صورة (اختياري)')} onPress={() => onUnbuilt(tr('أرفق صورة (اختياري)'))} style={[styles.photo, { borderColor: ui.c.line }]}>
-              <LineIcon name="plus" size={18} color={ui.c.muted} />
-              <Txt v="label" color={ui.c.muted}>
-                {tr('أرفق صورة (اختياري)')}
+            <Press testID="report-photo" label={tr('أرفق صورة (اختياري)')} onPress={async () => setPhoto((await pickFile(IMAGE_TYPES).catch(() => null)) ?? photo)} style={[styles.photo, { borderColor: ui.c.line }]}>
+              <LineIcon name={photo ? 'check' : 'plus'} size={18} color={ui.c.muted} />
+              <Txt v="label" color={ui.c.muted} numberOfLines={1}>
+                {photo?.name ?? tr('أرفق صورة (اختياري)')}
               </Txt>
             </Press>
           ) : null}
