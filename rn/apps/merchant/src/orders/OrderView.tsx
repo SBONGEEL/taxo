@@ -311,6 +311,7 @@ function Past({ order }: { order: StoreOrder }) {
       </BlackBar>
       <ScrollView contentContainerStyle={[styles.body, styles.free]} showsVerticalScrollIndicator={false}>
         {order.report ? <Report order={order} report={order.report} /> : null}
+        {order.short_paid_at ? <Line alone icon={{ mark: 'shield' }} title="أبلغت أن المبلغ ناقص" note={`${ltr(clock(order.short_paid_at))}، ويراجعه مشرف TAXO`} /> : null}
         <Lines order={order} />
         <Panel>
           <Line icon={{ mark: 'clock' }} title={`${day(when)} ${ltr(clock(when))}`} note={order.customer_name} />
