@@ -14,7 +14,9 @@ import time
 SERIAL = os.environ.get("TAXO_PHONE_SERIAL", "")
 if not SERIAL:
     sys.exit("TAXO_PHONE_SERIAL غيرُ موجودٍ في البيئة")
-ALLOWED = ("ly.tajora.rider.rn", "ly.tajora.driver.rn")
+# **وغلافُ تجربة الكابتن القديم** (`.test`، يحمّل شاشاتِه من خادم التجربة وحدَه) أُضيف بأمر المالك السابع ٢٦/١٢: إثباتُ عطب
+# «الخروج من الاستقبال» على الشيفرة المنشورة نفسِها بحساب تجربة. **والتطبيقان الحقيقيّان `ly.tajora.driver` و`ly.tajora.rider` ليسا هنا ولا يُضافان.**
+ALLOWED = ("ly.tajora.rider.rn", "ly.tajora.driver.rn", "ly.tajora.driver.test")
 # نوافذُ تطفو فوق التطبيق وتأخذ اللمس: إشعارُ سامسونج المنبثق، وستارةُ الإشعارات (ومعها الإشعارُ المنبثق العاديّ)
 OVERLAYS = ("EdgeLighting", "NotificationShade", "HeadsUp", "Bubbles")
 
