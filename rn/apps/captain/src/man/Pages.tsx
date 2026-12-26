@@ -309,7 +309,11 @@ function Old({ order, onBack }: { order: CaptainOrder; onBack: () => void }) {
 
 // ------------------------------------------------------------------ المستحقّات
 
+/** سطرُ المستحقّ، ومعه لنقص المتجر: أيُّ طلبٍ وأيُّ متجرٍ ولماذا (`store_shortage`) */
+type DebtRow = DriverDebtState['rows'][number] & { order_no?: number | null; store_name?: string | null; reason?: string | null };
+
 function Debt({ onBack, onOther }: { onBack: () => void; onOther: () => void }) {
+  const ui = useUi();
   const { say } = useFeedback();
   const { refresh } = useMan();
   const [debt, setDebt] = useState<DriverDebtState | null>(null);
@@ -342,7 +346,7 @@ function Debt({ onBack, onOther }: { onBack: () => void; onOther: () => void }) 
   };
   const currency = debt?.currency ?? 'JOD';
   const none = debt !== null && isZero(debt.total);
-  const rows = (debt?.rows ?? []).filter((row) => row.status === 'outstanding');
+  const rows: DebtRow[] = (debt?.rows ?? []).filter((row) => row.status === 'outstanding');
   return (
     <Screen testID="man-debt">
       <PageHeader plain tall={debt !== null && !none} title="مستحقات التوصيل" onBack={onBack}>
@@ -372,7 +376,19 @@ function Debt({ onBack, onOther }: { onBack: () => void; onOther: () => void }) 
           <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
             <Panel>
               {rows.map((row) => (
-                <Line key={row.id} icon={{ line: 'cash' }} title={SOURCES[row.source] ?? 'مستحق لـTAXO'} note={day(row.created_at)} end={<Cash value={rest(row.amount, row.collected)} currency={currency} />} />
+                <View key={row.id}>
+                  <Line
+                    icon={row.store_name ? { mark: 'shop' } : { line: 'cash' }}
+                    title={row.store_name ? `نقص للمتجر ${row.store_name}` : (SOURCES[row.source] ?? 'مستحق لـTAXO')}
+                    note={row.store_name ? `طلب ${ltr(`#${row.order_no}`)}، ${day(row.created_at)}` : day(row.created_at)}
+                    end={<Cash value={rest(row.amount, row.collected)} currency={currency} />}
+                  />
+                  {row.reason ? (
+                    <T as="small" color={ui.c.muted} style={styles.why}>
+                      {`كتب المشرف: ${row.reason}`}
+                    </T>
+                  ) : null}
+                </View>
               ))}
             </Panel>
             <Line alone icon={{ line: 'share' }} title="سدّد بطريقة أخرى" note="من صفحة المستحقات" onPress={onOther} />
@@ -397,4 +413,5 @@ const styles = StyleSheet.create({
   /** اثنان في السطر، متساويان */
   reason: { width: '48.7%' },
   foot: { marginHorizontal: 6 },
+  why: { marginStart: 58, paddingBottom: 10 },
 });

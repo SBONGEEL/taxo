@@ -120,6 +120,35 @@ export interface DeliveryReport {
   paid_by: string | null;
 }
 
+/** **«المبلغ ناقص»** — بلاغُ المتجر، وقرارُ المشرف، وما سدّده الكابتن */
+export interface DeliveryShortage {
+  order_id: string;
+  order_no: number;
+  order_status: string;
+  country_code: CountryCode;
+  currency: Currency;
+  claimed_at: string;
+  picked_up_at: string | null;
+  /** أخذ الكابتنُ الطلبَ ولم يُقرَّر بعد */
+  can_charge: boolean;
+  merchant_id: string;
+  merchant_name: string;
+  merchant_phone: string | null;
+  /** ما كان على الكابتن دفعُه للمتجر — وهو حدُّ النقص الأعلى */
+  merchant_net: string;
+  captain: DeliveryPerson;
+  captain_shortage_count: number;
+  merchant_shortage_count: number;
+  decided_at: string | null;
+  decision: "owed" | "rejected" | null;
+  note: string | null;
+  decided_by_name: string | null;
+  amount: string;
+  paid_amount: string;
+  left_amount: string;
+  state: "waiting" | "paid" | "cancelled" | null;
+}
+
 /** ما سيقع لو قُرّر هكذا — تحسبه الخلفيّة ولا يتحرّك شيء */
 export interface DeliveryReportQuote {
   currency: Currency;
@@ -248,6 +277,8 @@ export interface CaptainDeliveryRules {
   today_orders: number;
   today_earned_amount: string;
   debt_amount: string;
+  /** ما منه للمتاجر — نقصٌ ثبت عليه */
+  store_debt_amount: string;
 }
 
 export interface CaptainRulesPatch {

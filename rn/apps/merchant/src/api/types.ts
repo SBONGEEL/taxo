@@ -1,4 +1,5 @@
 // عقدُ أبواب المتجر وجهازه — المبالغُ نصوصٌ عشريّةٌ كما تصل: **لا حسابَ مالٍ هنا**.
+import type { Party } from '@taxo/delivery/call/types';
 import type { Currency, Money, OrderLine, OrderStatus, PaymentMethod } from '@taxo/delivery/api/types';
 
 export type { Currency, Money, OrderLine, OrderStatus, PaymentMethod };
@@ -172,6 +173,8 @@ export interface LiveOrder {
 export interface StoreOrder extends LiveOrder {
   branch_id: string;
   customer_phone: string | null;
+  /** من يُكلَّم الآن من داخل التطبيق */
+  calls: Party[];
   commission_amount: Money;
   /** ما يصل المتجرَ من هذا الطلب */
   merchant_net: Money;
@@ -183,6 +186,16 @@ export interface StoreOrder extends LiveOrder {
     decision: 'full' | 'partial' | 'rejected' | null;
     decision_note: string | null;
     charged_amount: Money;
+  } | null;
+  /** قرارُ المشرف في «المبلغ ناقص» — وفارغٌ ما دام يراجعه */
+  shortage: {
+    decision: 'owed' | 'rejected';
+    note: string;
+    decided_at: string;
+    amount: Money;
+    paid_amount: Money;
+    left_amount: Money;
+    state: 'waiting' | 'paid' | 'cancelled' | null;
   } | null;
 }
 
@@ -215,6 +228,8 @@ export interface Dues {
   balance: Money;
   issued_amount: Money;
   next_amount: Money;
+  /** نقصٌ ثبت على كباتن ولم يسدّدوه بعد — ليس من الرصيد */
+  captains_owe_amount: Money;
   settlements: Settlement[];
 }
 

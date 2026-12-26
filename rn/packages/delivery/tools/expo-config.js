@@ -53,6 +53,18 @@ const withLocalServer = (config) =>
 /** ملفُّ تسجيل التطبيق في خدمة الإشعارات — من سرِّ البناء، **ولا يُودَع**. وبلا ملفٍّ يُبنى التطبيقُ بلا إشعاراتٍ ولا يعرض زرَّها */
 const google = process.env.DELIVERY_GOOGLE_SERVICES;
 
+/** **الميكروفونُ لمكالمة الطلب** — إذنٌ جديدٌ ينتظر موافقةَ المالك: بلا المفتاح يُمنع ولو جلبته المكتبة، ولا يظهر زرُّ المكالمة */
+const VOICE = ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'];
+const calls = process.env.EXPO_PUBLIC_DELIVERY_CALLS === '1';
+/** قد تجلبها مكتبةُ الصوت، ولا تلزم مكالمةً بلا صورة */
+const NOT_FOR_VOICE = [
+  'android.permission.CAMERA',
+  'android.permission.BLUETOOTH',
+  'android.permission.BLUETOOTH_CONNECT',
+  'android.permission.FOREGROUND_SERVICE',
+  'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
+];
+
 /** `{ name, slug, id, plugins }` — والمعرّفُ تجريبيٌّ حتى يقرّره المالكُ قبل أوّل نشر */
 module.exports = function deliveryConfig({ name, slug, id, plugins = [], ...rest }) {
   return {
@@ -76,8 +88,8 @@ module.exports = function deliveryConfig({ name, slug, id, plugins = [], ...rest
       ...(google ? { googleServicesFile: google } : null),
       predictiveBackGestureEnabled: false,
       allowBackup: false,
-      permissions: [],
-      blockedPermissions: BLOCKED,
+      permissions: calls ? VOICE : [],
+      blockedPermissions: [...BLOCKED, ...NOT_FOR_VOICE, ...(calls ? [] : VOICE)],
     },
     ios: { bundleIdentifier: id, supportsTablet: false },
     ...rest,

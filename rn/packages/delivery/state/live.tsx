@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 
 import { unread as fetchUnread } from '../api/account';
 import { socketUrl } from '../api/client';
+import { callNews } from '../call/types';
 import { enrol } from '../push/push';
 import { deviceId } from './device';
 import { useAccount } from './session';
@@ -56,12 +57,15 @@ export function LiveProvider({ changed: refresh, children }: { changed: () => un
       socket = mine;
       mine.onmessage = (event) => {
         try {
-          const said = JSON.parse(String(event.data)) as { type?: string; order_id?: string };
+          const said = JSON.parse(String(event.data)) as { type?: string; order_id?: string; what?: string };
           if (said.type === 'connected') {
             // ما فات والقناةُ مقطوعة
             if (tries > 0) changed.current(null);
             tries = 0;
-          } else if (said.type === 'delivery_changed') changed.current(said.order_id ?? null);
+            // وقد يكون الهاتفُ يرنّ من قبل أن تُفتح
+            callNews('new');
+          } else if (said.type === 'delivery_call') callNews(said.what === 'ringing' ? 'new' : 'moved');
+          else if (said.type === 'delivery_changed') changed.current(said.order_id ?? null);
         } catch {
           // ما لا يُفهم لا يُسقط القناة
         }

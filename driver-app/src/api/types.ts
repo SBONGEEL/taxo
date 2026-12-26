@@ -804,7 +804,10 @@ export type WalletTransactionType =
   | "store_earning"
   | "delivery_compensation"
   | "merchant_settlement"
-  | "store_charge";
+  | "store_charge"
+  // **نقصُ ما دُفع للمتجر** (الترحيلة `0311`) — يخرج من الكابتن ويدخل المتجر
+  | "shortage_payment"
+  | "shortage_received";
 
 export interface WalletTransaction {
   id: string;
@@ -1464,7 +1467,7 @@ export interface CliqSubscriptionClaim {
 // — وهو العطبُ الذي كان حيّاً قبل 2026-08-30.
 
 // **و«بين المدن» مصدرٌ ثانٍ** (§٦٣-ج/٧): السيارةُ كاملةً تُدفع له نقداً، وعمولتُها دَينٌ كعمولة رحلات النقد
-export type DriverDebtSource = "ride_commission" | "intercity_commission" | "store_commission" | "service_fee";
+export type DriverDebtSource = "ride_commission" | "intercity_commission" | "store_commission" | "service_fee" | "store_shortage";
 export type DriverDebtStatus = "outstanding" | "settled" | "written_off";
 
 export interface DriverDebtRow {
@@ -1476,6 +1479,10 @@ export interface DriverDebtRow {
   status: DriverDebtStatus;
   ride_id: string | null;
   created_at: string;
+  /** **لنقص المتجر وحدَه** (`store_shortage`): أيُّ طلبٍ وأيُّ متجرٍ، وما كتبه المشرفُ سبباً */
+  order_no: number | null;
+  store_name: string | null;
+  reason: string | null;
 }
 
 export interface DriverDebtState {

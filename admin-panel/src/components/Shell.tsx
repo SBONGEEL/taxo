@@ -187,7 +187,7 @@ export const GROUPS: NavGroup[] = [
     items: [
       { label: "التوصيل الآن", icon: "bolt", to: "/delivery" },
       { label: "المتاجر", icon: "storefront", to: "/delivery/stores", waits: (now) => now.stores_waiting },
-      { label: "البلاغات والقرارات", icon: "gavel", to: "/delivery/reports", waits: (now) => now.reports_open + now.disputes_open },
+      { label: "البلاغات والقرارات", icon: "gavel", to: "/delivery/reports", waits: (now) => now.reports_open + now.disputes_open + now.orders_short_paid },
       { label: "مستحقّات المتاجر", icon: "payments", to: "/delivery/settlements", waits: (now) => now.settlements_to_pay },
       { label: "شحن المحافظ", icon: "account_balance_wallet", to: "/delivery/topups", waits: (now) => now.topups_waiting },
       { label: "أجهزة الكاشير", icon: "point_of_sale", to: "/delivery/devices" },

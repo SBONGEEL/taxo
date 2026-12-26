@@ -69,6 +69,7 @@ from app.models.enums import (
     CancellationChargeStatus,
     CountryCode,
     Currency,
+    DriverDebtSource,
     DriverDebtStatus,
     DriverStatus,
     PaymentMethod,
@@ -541,7 +542,12 @@ def _debts(scope: Scope, *, outstanding: bool, drivers: Select | None = None) ->
         .select_from(DriverDebt)
         .join(Driver, Driver.id == DriverDebt.driver_id)
         .outerjoin(Payment, Payment.id == DriverDebt.payment_id)
-        .where(DriverDebt.country_code == scope.country, test_accounts.real_driver(DriverDebt.driver_id))
+        .where(
+            DriverDebt.country_code == scope.country,
+            test_accounts.real_driver(DriverDebt.driver_id),
+            # **نقصُ المتجر للمتجر لا لـTAXO** (الترحيلة `0311`) — وصفحتُه «البلاغات والقرارات»
+            DriverDebt.source != DriverDebtSource.STORE_SHORTAGE,
+        )
     )
     if outstanding:
         query = query.where(DriverDebt.status == DriverDebtStatus.OUTSTANDING)
@@ -958,6 +964,8 @@ LEDGER_LABEL: dict[str, str] = {
     "delivery_compensation": "تعويض طلب توصيل (كابتن)",
     "merchant_settlement": "صرف مستحقات متجر",
     "store_charge": "أجر كابتن على المتجر",
+    "shortage_payment": "سداد نقص متجر (كابتن)",
+    "shortage_received": "وصل المتجر من نقص (كابتن)",
 }
 
 METHOD_LABEL: dict[str, str] = {
@@ -975,7 +983,7 @@ METHOD_LABEL: dict[str, str] = {
 _KIND_LABEL: dict[str, dict[str, str]] = {
     FinanceRowSource.LEDGER.value: LEDGER_LABEL,
     FinanceRowSource.PAYMENT.value: {"ride_payment": "دفعةُ رحلة", "commission_returned": "عمولةٌ رُدّت مع الاسترداد"},
-    FinanceRowSource.DEBT.value: {"ride_commission": "عمولةُ رحلة", "intercity_commission": "عمولةُ رحلةٍ بين المدن", "store_commission": "عمولةُ متجرٍ قُبضت نقداً", "service_fee": "رسمُ خدمةِ طلبٍ قُبض نقداً"},
+    FinanceRowSource.DEBT.value: {"ride_commission": "عمولةُ رحلة", "intercity_commission": "عمولةُ رحلةٍ بين المدن", "store_commission": "عمولةُ متجرٍ قُبضت نقداً", "service_fee": "رسمُ خدمةِ طلبٍ قُبض نقداً", "store_shortage": "نقصُ ما دُفع لمتجر"},
     FinanceRowSource.CHARGE.value: {"cancellation_fee": "رسمُ إلغاء"},
     FinanceRowSource.POSITION.value: {"payable_now": "يُصرف الآن", "not_due": "لم يحِن بعد"},
     FinanceRowSource.RIDE_FEE.value: {"airport_fee": "رسمُ المطار", "parcel_fee": "رسمُ الطرد"},

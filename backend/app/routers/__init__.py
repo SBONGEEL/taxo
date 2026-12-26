@@ -8,6 +8,8 @@ from app.routers import (
     delivery_orders,
     customer_topups,
     delivery_reports,
+    delivery_calls,
+    delivery_shortages,
     delivery_stats,
     market,
     merchant,
@@ -373,6 +375,8 @@ api_router.include_router(merchant.router)
 api_router.include_router(market.router)
 api_router.include_router(delivery_orders.router)
 api_router.include_router(delivery_reports.router)
+api_router.include_router(delivery_shortages.router)
+api_router.include_router(delivery_calls.router)
 api_router.include_router(delivery_captain.router)
 api_router.include_router(merchant_dues.router)
 api_router.include_router(merchant_devices.router)

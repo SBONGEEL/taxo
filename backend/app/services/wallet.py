@@ -189,6 +189,11 @@ async def lock_wallet(session: AsyncSession, owner_id: uuid.UUID) -> None:
     await session.execute(select(func.pg_advisory_xact_lock(_lock_key(owner_id))))
 
 
+async def try_lock_wallet(session: AsyncSession, owner_id: uuid.UUID) -> bool:
+    """القفلُ نفسُه **بلا انتظار** — لمن يمسك محفظةً ويحتاج ثانيةً خارج الترتيب: ينصرف ولا يتقابل في جمود."""
+    return bool(await session.scalar(select(func.pg_try_advisory_xact_lock(_lock_key(owner_id)))))
+
+
 async def lock_wallets(session: AsyncSession, *owner_ids: uuid.UUID) -> None:
     """قفل عدة محافظ بترتيب ثابت — بغيره يتقابل تحويلان متعاكسان في جمود.
 

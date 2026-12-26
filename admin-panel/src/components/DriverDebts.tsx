@@ -51,6 +51,8 @@ const SOURCE: Record<DriverDebtRow["source"], string> = {
   // **التوصيل** (`0303`) — ما قبضه الكابتنُ عن TAXO في طلبٍ نقديّ
   store_commission: "عمولةُ متجرٍ قُبضت نقداً في طلب توصيل",
   service_fee: "رسمُ خدمةٍ قُبض نقداً في طلب توصيل",
+  // **للمتجر لا لـTAXO** (`0311`) — بقرار مشرفٍ من «البلاغات والقرارات»
+  store_shortage: "نقصُ ما دفعه لمتجرٍ في طلب توصيل",
 };
 
 export function DriverDebts({ onError }: { onError: (message: string) => void }) {

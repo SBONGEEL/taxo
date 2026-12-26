@@ -2499,6 +2499,9 @@
   "تعويض طلب توصيل": "Indemnité de livraison",
   "صرف مستحقات متجر": "Versement au magasin",
   "أجر كابتن على المتجر": "Course à la charge du magasin",
+  "سداد نقص للمتجر": "Règlement d'un manque au magasin",
+  "وصل من نقص سدّده الكابتن": "Manque réglé par le capitaine",
   "عمولة متجر قبضتَها نقداً عن TAXO": "Commission du magasin encaissée en espèces pour TAXO",
-  "رسم خدمة قبضتَه نقداً عن TAXO": "Frais de service encaissés en espèces pour TAXO"
+  "رسم خدمة قبضتَه نقداً عن TAXO": "Frais de service encaissés en espèces pour TAXO",
+  "نقص ما دفعتَه للمتجر": "Manque sur le paiement au magasin"
 }

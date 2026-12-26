@@ -12,6 +12,8 @@ import { Home } from './home/Home';
 import { useTyping } from '@taxo/delivery/kit/KeyboardRoom';
 import { ReachRoom } from '@taxo/delivery/kit/Reach';
 import { type Page, type Tab, Navigator, useNav, useNoticeRoute } from './nav';
+import { CallsProvider } from '@taxo/delivery/call/Calls';
+import { door, sayError } from '@taxo/delivery/call/own';
 import { Notes } from '@taxo/delivery/notes/Notes';
 import { Orders } from './orders/Orders';
 import { OrderView } from './orders/OrderView';
@@ -54,6 +56,7 @@ export function Shell() {
   const { refresh } = useOrders();
   return (
     <LiveProvider changed={refresh}>
+    <CallsProvider door={door} sayError={sayError}>
     <ReachRoom>
       <Navigator
         tabs={(tab) => <Tabs tab={tab} />}
@@ -67,6 +70,7 @@ export function Shell() {
         }
       />
     </ReachRoom>
+    </CallsProvider>
     </LiveProvider>
   );
 }

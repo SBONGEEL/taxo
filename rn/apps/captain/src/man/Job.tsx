@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineIcon, PageTexture, Press, useUi } from '@taxo/ui';
 
 import type { ApiError } from '@/api/client';
+import { CallButtons } from '@taxo/delivery/call/CallButtons';
 import { useAsk } from '@taxo/delivery/kit/Ask';
 import { useFeedback } from '@taxo/delivery/kit/feedback';
 import { Chip, Tick } from '@taxo/delivery/kit/fields';
@@ -21,7 +22,7 @@ import * as api from './api';
 import type { CaptainOrder } from './api';
 import { jobsOf, useMan } from './Man';
 import { ModeBar } from './ModeBar';
-import { BarIcon, BarText, Call, HeadLink, ManMap, Swipe } from './pieces';
+import { BarIcon, BarText, HeadLink, ManMap, Swipe } from './pieces';
 import { above, arrivedAt, change, navigate, number, passed, pickedUp, readyAt } from './words';
 
 export function Job({ order }: { order: CaptainOrder }) {
@@ -117,7 +118,7 @@ function Mission({ order, picked, here, onInside }: { order: CaptainOrder; picke
               {to?.address_text ?? ''}
             </T>
           </View>
-          <Call ink phone={to?.phone ?? null} who={picked ? 'الزبون' : 'المتجر'} />
+          <CallButtons soft ink orderId={order.id} to={picked ? 'customer' : 'store'} name={name} phone={to?.phone ?? null} calls={order.calls} />
         </View>
         <View style={[styles.money, { borderTopColor: look.barSoft }]}>
           <T as="chip" color={look.onBarSoft}>
@@ -195,7 +196,7 @@ function PickUp({ order, onBack }: { order: CaptainOrder; onBack: () => void }) 
       <BlackBar>
         <View style={styles.pad} />
         <BarText title={store.merchant_name} note={items(order.items.reduce((sum, line) => sum + line.qty, 0))} />
-        <Call ink phone={store.phone} who="المتجر" />
+        <CallButtons soft ink orderId={order.id} to="store" name={store.merchant_name} phone={store.phone} calls={order.calls} />
         <View style={styles.tail} />
       </BlackBar>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
@@ -311,7 +312,7 @@ function Door({ order, onBack }: { order: CaptainOrder; onBack: () => void }) {
                 <T as="row" style={styles.grow}>
                   {name}
                 </T>
-                <Call phone={customer?.phone ?? null} who="الزبون" />
+                <CallButtons soft orderId={order.id} to="customer" name={name} phone={customer?.phone ?? null} calls={order.calls} />
               </View>
               {cash ? (
                 <View style={styles.item}>

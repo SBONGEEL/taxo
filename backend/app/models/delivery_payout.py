@@ -18,7 +18,8 @@ from app.models.base import MONEY, Base, TimestampMixin, UUIDMixin, pg_enum
 from app.models.enums import CountryCode, Currency
 from app.models.merchant import sql_in
 
-DEBT_CHANNELS = ("wallet", "transfer", "office")
+#: `store`: سلّم الكابتنُ النقصَ للمتجر بيده (الترحيلة `0311`) — فلا قيدَ في محفظة أحد
+DEBT_CHANNELS = ("wallet", "transfer", "office", "store")
 PAYOUT_CHANNELS = ("transfer", "office", "cash")
 SETTLEMENT_STATUSES = ("pending", "paid", "settled", "disputed")
 

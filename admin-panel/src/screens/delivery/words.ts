@@ -47,6 +47,7 @@ export const ENTRY: Record<string, string> = {
   store_earning: "دُفع من المحفظة",
   store_charge: "مردود إلى الزبون، قرّره المشرف",
   refund: "مبلغ أُعيد للزبون",
+  shortage_received: "نقص سدّده الكابتن",
   adjustment: "تصحيح",
 };
 export const CANCEL_REASONS = [

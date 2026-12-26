@@ -23,7 +23,16 @@ from app.models.driver import Driver
 from app.models.enums import DriverStatus
 from app.models.ride import ACTIVE_DRIVER_STATUSES, Ride
 from app.models.user import User
-from app.services import delivery_dispatch, delivery_eta, delivery_money, delivery_orders, delivery_settings, dispatch, subscriptions
+from app.services import (
+    delivery_calls,
+    delivery_dispatch,
+    delivery_eta,
+    delivery_money,
+    delivery_orders,
+    delivery_settings,
+    dispatch,
+    subscriptions,
+)
 from app.services.delivery_mode import DriverHasActiveOrder, carries_order
 from app.services.market import DeliveryDisabledInCountry
 
@@ -254,6 +263,9 @@ async def let_go(session: AsyncSession, order: DeliveryOrder, *, actor_type: str
     event = delivery_orders.event_row(order, order.status, actor_type, actor_id, {"step": step, "driver_id": str(order.driver_id), **meta})
     order.driver_id, order.assigned_at = None, None
     session.add(event)
+    await session.flush()
+    # مكالمتُه مع الزبون تنتهي بخروج الطلب من يده
+    await delivery_calls.end_for_order(session, order)
     await session.flush()
 
 

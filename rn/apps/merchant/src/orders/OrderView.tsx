@@ -4,8 +4,9 @@ import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { LineIcon, Press, Skeleton, usePending, useUi } from '@taxo/ui';
 
 import { sayError } from '@taxo/delivery/api/client';
+import { CallLines } from '@taxo/delivery/call/CallButtons';
 import { useAsk } from '@taxo/delivery/kit/Ask';
-import { clock, day, isZero, ltr, mmss } from '@taxo/delivery/kit/format';
+import { amount, clock, day, isZero, ltr, mmss } from '@taxo/delivery/kit/format';
 import { Hero } from '@taxo/delivery/kit/Hero';
 import { Hint } from '@taxo/delivery/kit/fields';
 import { artOf } from '@taxo/delivery/kit/icons';
@@ -164,7 +165,7 @@ function More({ order, set }: Props) {
   const again = async () => void (await attempt(async () => set(await reprint(store.id, order.id)), 'يطبعه الجهاز الآن'));
   return (
     <Panel>
-      {phone ? <Line icon={{ line: 'phone' }} title="اتصل بالزبون" note={order.customer_name} onPress={() => call(phone)} /> : null}
+      {phone || order.calls.includes('customer') ? <CallLines orderId={order.id} to="customer" name={order.customer_name} phone={phone} calls={order.calls} /> : null}
       {devices.some((row) => row.is_paired && row.branch_id === order.branch_id) ? <Line icon={{ mark: 'print' }} title="اطبع ثانيةً" note="على جهاز الكاشير في متجرك" onPress={again} /> : null}
       <Line icon={{ line: 'close' }} title="لا أستطيع إكماله" note="نفد صنف أو سبب آخر" onPress={() => nav.open({ name: 'refuse', id: order.id })} />
     </Panel>
@@ -268,7 +269,7 @@ function Handing({ order, set }: Props) {
         <Lines order={order} ticks />
         {due.cash ? (
           order.short_paid_at ? (
-            <Line alone icon={{ mark: 'shield' }} title="المشرف يراجع المبلغ" note={`أبلغته ${ltr(clock(order.short_paid_at))}`} />
+            <Shortage order={order} />
           ) : (
             <Line alone icon={{ line: 'help' }} title="المبلغ ناقص؟" note="يراجعه مشرف TAXO معكما" onPress={() => void short()} />
           )
@@ -311,13 +312,47 @@ function Past({ order }: { order: StoreOrder }) {
       </BlackBar>
       <ScrollView contentContainerStyle={[styles.body, styles.free]} showsVerticalScrollIndicator={false}>
         {order.report ? <Report order={order} report={order.report} /> : null}
-        {order.short_paid_at ? <Line alone icon={{ mark: 'shield' }} title="أبلغت أن المبلغ ناقص" note={`${ltr(clock(order.short_paid_at))}، ويراجعه مشرف TAXO`} /> : null}
+        <Shortage order={order} />
         <Lines order={order} />
         <Panel>
           <Line icon={{ mark: 'clock' }} title={`${day(when)} ${ltr(clock(when))}`} note={order.customer_name} />
           {sold && !isZero(order.commission_amount) ? <Line icon={{ mark: 'doc' }} title="عمولة TAXO" end={<Cash value={order.commission_amount} currency={order.currency} size={14} />} /> : null}
         </Panel>
       </ScrollView>
+    </View>
+  );
+}
+
+const OWED = { waiting: 'ينتظر سداد الكابتن', paid: 'سُدّد', cancelled: 'أُلغي بعد المراجعة' };
+
+/** «المبلغ ناقص»: يراجعه المشرف، ثمّ كم ثبت، وأوَصل أم ينتظر */
+function Shortage({ order }: { order: StoreOrder }) {
+  const ui = useUi();
+  const look = useLook();
+  const told = order.shortage;
+  if (told === null)
+    return order.short_paid_at ? <Line alone icon={{ mark: 'shield' }} title="المشرف يراجع المبلغ" note={`أبلغته ${ltr(clock(order.short_paid_at))}`} /> : null;
+  if (told.state === null) return <Line alone icon={{ mark: 'shield' }} title="لم يثبت نقص في المبلغ" note={told.note} />;
+  const part = told.state === 'waiting' && !isZero(told.paid_amount);
+  return (
+    <View style={[styles.report, { backgroundColor: ui.c.surface, boxShadow: look.lowShadow }]}>
+      <T as="sub">المبلغ ناقص من الكابتن</T>
+      <T color={ui.c.muted}>{told.note}</T>
+      <View style={[styles.answer, { borderTopColor: ui.c.line }]}>
+        <View style={styles.grow}>
+          <T as="row">{OWED[told.state]}</T>
+          {part ? (
+            <T as="small" color={ui.c.muted}>
+              {`سدّد ${ltr(amount(told.paid_amount))}، وبقي ${ltr(amount(told.left_amount))}`}
+            </T>
+          ) : told.state === 'waiting' ? (
+            <T as="small" color={ui.c.muted}>
+              يصلك حين يسدّده
+            </T>
+          ) : null}
+        </View>
+        <Cash value={told.amount} currency={order.currency} size={16} />
+      </View>
     </View>
   );
 }

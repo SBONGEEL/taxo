@@ -26,7 +26,17 @@ from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder, DeliveryOrd
 from app.models.enums import CountryCode
 from app.models.merchant import Merchant
 from app.models.user import User
-from app.services import delivery_cash_block, delivery_dispatch, delivery_eta, delivery_money, delivery_payments, delivery_settings, market, merchants
+from app.services import (
+    delivery_calls,
+    delivery_cash_block,
+    delivery_dispatch,
+    delivery_eta,
+    delivery_money,
+    delivery_payments,
+    delivery_settings,
+    market,
+    merchants,
+)
 from app.services.market import CartLine
 
 logger = logging.getLogger(__name__)
@@ -191,6 +201,8 @@ async def move(
     session.add(event_row(order, before, actor_type, actor_id, meta))
     if target in FINAL_STATUSES:
         order.closed_at = now
+        # قبل أيِّ قفلِ محفظة: صفُّ المكالمة يلي صفَّ الطلب
+        await delivery_calls.end_for_order(session, order)
         # **نهايةٌ بلا تسليمٍ تردّ ما خُصم** — هنا لا عند كلِّ مستدعٍ، فلا نهايةَ تُضاف وتنسى المال
         if target != "delivered":
             await delivery_money.refund(session, order=order, amount=order.total if refund is None else refund)

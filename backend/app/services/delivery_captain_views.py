@@ -26,7 +26,7 @@ from app.schemas.delivery_captain import (
     OrderMoneyOut,
     StoreStopOut,
 )
-from app.services import delivery_captain, delivery_dispatch, delivery_order_views, delivery_orders, delivery_settings, stats
+from app.services import delivery_calls, delivery_captain, delivery_dispatch, delivery_order_views, delivery_orders, delivery_settings, stats
 from app.services.delivery_mode import WITH_CAPTAIN
 from app.services.pricing import as_money
 
@@ -98,12 +98,14 @@ async def for_captain(session: AsyncSession, orders: Sequence[DeliveryOrder]) ->
         return []
     stores, customers, steps = await _stores(session, orders), await _customers(session, orders), await _steps(session, orders)
     items = await delivery_orders.items_of(session, [order.id for order in orders])
+    calls = await delivery_calls.reachable_of(session, orders, delivery_calls.CAPTAIN)
     return [
         CaptainOrderOut(
             id=order.id,
             order_no=order.order_no,
             status=order.status,
-            store=stores[order.branch_id],
+            # ورقمُ المتجر للطلب الجاري وحدَه
+            store=stores[order.branch_id].model_copy(update={"phone": None}) if order.status in FINAL_STATUSES else stores[order.branch_id],
             customer=customers.get(order.id),
             money=money_of(order),
             items=[delivery_order_views.line_out(row) for row in items.get(order.id, [])],
@@ -112,6 +114,7 @@ async def for_captain(session: AsyncSession, orders: Sequence[DeliveryOrder]) ->
             steps=steps.get(order.id, []),
             code_locked=order.status == "picked_up" and order.delivery_code_attempts >= delivery_captain.MAX_CODE_ATTEMPTS,
             can_release=order.status in delivery_dispatch.WAITING,
+            calls=calls[order.id],
             closed_at=order.closed_at,
         )
         for order in orders

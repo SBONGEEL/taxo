@@ -178,6 +178,7 @@ const StoresScreen = lazy(() => import("@/screens/delivery/Stores").then((m) => 
 const StoreScreen = lazy(() => import("@/screens/delivery/Stores").then((m) => ({ default: m.StoreScreen })));
 const DeliveryDecisionsScreen = lazy(() => import("@/screens/delivery/Decisions").then((m) => ({ default: m.DeliveryDecisionsScreen })));
 const DeliveryDisputeScreen = lazy(() => import("@/screens/delivery/Decisions").then((m) => ({ default: m.DeliveryDisputeScreen })));
+const DeliveryShortageScreen = lazy(() => import("@/screens/delivery/Shortages").then((m) => ({ default: m.DeliveryShortageScreen })));
 const DeliveryReportScreen = lazy(() => import("@/screens/delivery/Decisions").then((m) => ({ default: m.DeliveryReportScreen })));
 const StoreSettlementsScreen = lazy(() => import("@/screens/delivery/Money").then((m) => ({ default: m.StoreSettlementsScreen })));
 const StoreSettlementScreen = lazy(() => import("@/screens/delivery/Money").then((m) => ({ default: m.StoreSettlementScreen })));
@@ -980,6 +981,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <DeliveryDisputeScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/delivery/reports/short/:id"
+                    element={
+                      <Guarded>
+                        <DeliveryShortageScreen />
                       </Guarded>
                     }
                   />

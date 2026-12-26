@@ -1,5 +1,6 @@
 // **أبوابُ وضع التوصيل** (`/drivers/me/delivery`) — كلُّ بابٍ يغيّر شيئاً يعيد الحالَ كلَّها، فلا تُبنى حالٌ في الهاتف.
 import { api, sendForm } from '@/api/client';
+import { type Party, callDoor } from '@taxo/delivery/call/types';
 import type { Currency, Money, OrderLine, OrderStatus, PaymentMethod } from '@taxo/delivery/api/types';
 import { type Photo, asUpload } from '@taxo/delivery/kit/photo';
 
@@ -52,6 +53,8 @@ export interface CaptainOrder {
   steps: string[];
   code_locked: boolean;
   can_release: boolean;
+  /** من يُكلَّم الآن من داخل التطبيق */
+  calls: Party[];
   closed_at: string | null;
 }
 
@@ -71,6 +74,9 @@ export interface DeliveryState {
   offer: DeliveryOffer | null;
   orders: CaptainOrder[];
 }
+
+/** مكالمةُ الطلب — بعميل الكابتن نفسِه */
+export const calls = callDoor((method, path, body) => (method === 'GET' ? api.get(path) : api.post(path, body)));
 
 const ROOT = '/drivers/me/delivery';
 const door = (id: string, verb: string, body?: unknown) => api.post<DeliveryState>(`${ROOT}/orders/${id}/${verb}`, body);

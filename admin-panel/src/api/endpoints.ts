@@ -36,7 +36,7 @@ import type { AmbassadorRevoked, GiftRow, SubscriptionPreview } from "@/api/type
 import type { CrossLimit, FxRate } from "@/api/types";
 import type {
   CaptainDeliveryRules, CaptainRulesPatch, CashierDevice, CashierDeviceCode, CashierTermsPatch, CustomerTopup, DebtPaid, DeliveryAttention,
-  DeliveryDecideBody, DeliveryDispute, DeliveryOrderDetail, DeliveryOrderRow, DeliveryReport, DeliveryReportQuote, DeliverySettings, DeliveryStats,
+  DeliveryDecideBody, DeliveryDispute, DeliveryOrderDetail, DeliveryOrderRow, DeliveryReport, DeliveryReportQuote, DeliverySettings, DeliveryShortage, DeliveryStats,
   DisputeChoice, SettlementTotals, StoreDocumentType, StoreFile, StoreList, StoreMenu, StoreSettlement, StoreSettlementDetail, StoreTermsPatch,
 } from "@/api/delivery-types";
 import type { CaptainInvitesBoard, FirstRidePage, FirstRidePreview, FirstRideValues } from "@/api/types";
@@ -4243,6 +4243,19 @@ export const quoteDeliveryReport = (id: string, decision: string, refund?: strin
 
 export const decideDeliveryReport = (id: string, body: DeliveryDecideBody) =>
   api.post<DeliveryReport>(`/admin/delivery/reports/${id}/decide`, body);
+
+export const listDeliveryShortages = (country: CountryCode, state: string) =>
+  api.get<DeliveryShortage[]>("/admin/delivery/shortages", { query: { country_code: country, state, limit: 100 } });
+
+export const getDeliveryShortage = (orderId: string) => api.get<DeliveryShortage>(`/admin/delivery/shortages/${orderId}`);
+
+/** **ما يُسجَّل على الكابتن يُسجَّل هنا وحدَه** — بمبلغه وسببه */
+export const decideDeliveryShortage = (orderId: string, body: { decision: string; amount: string | null; note: string }) =>
+  api.post<DeliveryShortage>(`/admin/delivery/shortages/${orderId}/decide`, body);
+
+/** سلّمه الكابتنُ للمتجر بيده، أو كان القرارُ خطأً */
+export const closeDeliveryShortage = (orderId: string, how: "paid_at_store" | "cancelled", note: string) =>
+  api.post<DeliveryShortage>(`/admin/delivery/shortages/${orderId}/close`, { how, note });
 
 export const listDeliveryDisputes = (country: CountryCode, state: string) =>
   api.get<DeliveryDispute[]>("/admin/delivery/disputes", { query: { country_code: country, state, limit: 100 } });

@@ -1,5 +1,6 @@
 // **عقدُ الخادم كما هو** — `backend/app/schemas/{market,delivery_order,auth}.py`. المبالغُ نصوصٌ عشريّةٌ كما تصل: **لا حسابَ مالٍ هنا**.
 
+import type { Party } from '@taxo/delivery/call/types';
 import type { Currency, Money, OpenState, OrderLine, OrderStatus, PaymentMethod } from '@taxo/delivery/api/types';
 
 export type { Currency, Money, OrderStatus, PaymentMethod, User, UserNotice } from '@taxo/delivery/api/types';
@@ -143,7 +144,10 @@ export interface Order {
   delivered_by: string | null;
   merchant_id: string;
   merchant_name: string;
+  /** أثناء الطلب وحدَه */
   merchant_phone: string | null;
+  /** من يُكلَّم الآن من داخل التطبيق */
+  calls: Party[];
   address_text: string;
   can_cancel: boolean;
   can_confirm: boolean;

@@ -38,7 +38,8 @@ function Today({ rules, onPaid }: { rules: CaptainDeliveryRules; onPaid: () => v
           ["أجره", <Mo key="e" v={rules.today_earned_amount} c={c} />],
           ["طلبات معه الآن", <N key="n">{rules.orders_carried}</N>],
           ["نقد طلبات معه الآن", <Mo key="c" v={rules.cash_out} c={c} />],
-          ["عليه", <Mo key="d" v={rules.debt_amount} c={c} />, "tot"],
+          ...(isZeroAmount(rules.store_debt_amount) ? [] : [["نقص عليه لمتاجر", <Mo key="s" v={rules.store_debt_amount} c={c} />] as const]),
+          [isZeroAmount(rules.store_debt_amount) ? "عليه" : "كل ما عليه", <Mo key="d" v={rules.debt_amount} c={c} />, "tot"],
         ]}
       />
       {owes && mayRecord ? (

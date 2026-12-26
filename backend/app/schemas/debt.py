@@ -36,6 +36,10 @@ class DriverDebtRowOut(BaseModel):
     status: DriverDebtStatus
     ride_id: uuid.UUID | None = None
     created_at: datetime
+    #: **لنقص المتجر وحدَه** (`store_shortage`): أيُّ طلبٍ وأيُّ متجرٍ، وما كتبه المشرفُ سبباً
+    order_no: int | None = None
+    store_name: str | None = None
+    reason: str | None = None
 
 
 class DriverDebtStateOut(BaseModel):

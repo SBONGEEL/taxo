@@ -15,7 +15,6 @@ import { Icon, type IconName } from '@taxo/delivery/kit/rows';
 import { Cash, N, T } from '@taxo/delivery/kit/text';
 
 import type { OrderMoney } from './api';
-import { dial } from './words';
 
 const CARS: readonly string[] = ['economy', 'comfort', 'vip', 'hatchback', 'suv', 'family', 'van', 'city_taxi', 'women'];
 /** وسطُ عمّان — حتى يصل موضعُه */
@@ -167,18 +166,6 @@ export function BarText({ title, note, bad }: { title: string; note?: string; ba
   );
 }
 
-/** لا يُرسم بلا رقم — زرٌّ لا يفعل شيئاً ليس زرّاً */
-export function Call({ phone, who, ink }: { phone: string | null; who: string; ink?: boolean }) {
-  const ui = useUi();
-  const look = useLook();
-  if (!phone) return null;
-  return (
-    <Press label={`اتصل ب${who}`} onPress={() => dial(phone)} style={[styles.call, { backgroundColor: ink ? look.barSoft : ui.c.sunken }]}>
-      <LineIcon name="phone" size={20} color={ink ? look.onBar : ui.c.text} />
-    </Press>
-  );
-}
-
 /** زرٌّ صغيرٌ في رأس الصفحة: «اترك الطلب»، «تعذّر التسليم» */
 export function HeadLink({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
   const ui = useUi();
@@ -225,7 +212,6 @@ const styles = StyleSheet.create({
   swap: { height: 68, borderRadius: 34, paddingHorizontal: 14 },
   side: { flex: 1, alignItems: 'center' },
   barIcon: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  call: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   headLink: { height: 40, borderRadius: 20, paddingHorizontal: 15, justifyContent: 'center' },
   sums: { borderRadius: 28, paddingHorizontal: 18, paddingVertical: 12 },
   sum: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 5 },

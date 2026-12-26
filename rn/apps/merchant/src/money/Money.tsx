@@ -107,6 +107,15 @@ export function Money({ active }: { active: boolean }) {
               <Row name="مبيعات اليوم" value={today.totals.subtotal} currency={currency} all />
               {isZero(today.totals.refunds_charged) ? null : <Row name="أُعيد لزبون من رصيدك" value={`-${today.totals.refunds_charged}`} currency={currency} />}
             </Card>
+            {isZero(dues.captains_owe_amount) ? null : (
+              <Line
+                alone
+                icon={{ line: 'cash' }}
+                title="ينتظر سداد الكباتن"
+                note="نقص قرّره المشرف، يصلك حين يسدّدونه"
+                end={<Cash value={dues.captains_owe_amount} currency={currency} size={15} />}
+              />
+            )}
             <Line alone icon={{ mark: 'paper' }} title="تقرير اليوم" note={`${today.totals.orders} ${orderWord(today.totals.orders)}، و${today.not_delivered} لم يكتمل`} onPress={() => nav.open({ name: 'report' })} />
             <Head>كشوف التسوية</Head>
             {dues.settlements.length === 0 ? (

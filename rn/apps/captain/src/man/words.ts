@@ -59,10 +59,6 @@ export async function navigate(to: { lat: number; lng: number }, label: string):
   return false;
 }
 
-export function dial(phone: string): void {
-  void Linking.openURL(`tel:${phone}`).catch(() => undefined);
-}
-
 /** أسبابُ تعذّر التسليم — مفاتيحُ الخادم (`dispute_options.REASONS`) */
 export const REASONS: { key: string; text: string; early?: boolean }[] = [
   { key: 'no_answer', text: 'لا يردّ' },
@@ -80,4 +76,5 @@ export const SOURCES: Record<string, string> = {
   service_fee: 'رسم الخدمة من طلب نقدي',
   ride_commission: 'عمولة رحلة نقدية',
   intercity_commission: 'عمولة رحلة بين المدن',
+  store_shortage: 'نقص ما دفعته للمتجر',
 };

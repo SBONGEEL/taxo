@@ -12,6 +12,7 @@ from decimal import Decimal
 from pydantic import BaseModel, Field
 
 from app.models.enums import Currency
+from app.schemas.delivery_call import Party
 from app.schemas.delivery_order import OrderStatus
 from app.schemas.market import CartLineOut
 from app.schemas.merchant import Money
@@ -81,6 +82,8 @@ class CaptainOrderOut(BaseModel):
     steps: list[str]
     code_locked: bool
     can_release: bool
+    #: من يكلّمه الآن من داخل التطبيق — وفارغٌ حيث المكالمةُ مطفأة
+    calls: list[Party]
     closed_at: datetime | None
 
 

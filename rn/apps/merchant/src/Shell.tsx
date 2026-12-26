@@ -5,6 +5,8 @@ import { type BarTab, FloatBar } from '@taxo/ui';
 
 import { useTyping } from '@taxo/delivery/kit/KeyboardRoom';
 import { ReachRoom } from '@taxo/delivery/kit/Reach';
+import { CallsProvider } from '@taxo/delivery/call/Calls';
+import { door, sayError } from '@taxo/delivery/call/own';
 import { Notes } from '@taxo/delivery/notes/Notes';
 import { onOpened } from '@taxo/delivery/push/push';
 import { LiveProvider } from '@taxo/delivery/state/live';
@@ -64,9 +66,11 @@ export function Shell() {
   const { refresh } = useOrders();
   return (
     <LiveProvider changed={refresh}>
-      <ReachRoom>
-        <Navigator tabs={(tab) => <Tabs tab={tab} />} page={render} over={<Opened />} />
-      </ReachRoom>
+      <CallsProvider door={door} sayError={sayError}>
+        <ReachRoom>
+          <Navigator tabs={(tab) => <Tabs tab={tab} />} page={render} over={<Opened />} />
+        </ReachRoom>
+      </CallsProvider>
     </LiveProvider>
   );
 }

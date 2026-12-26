@@ -1,12 +1,13 @@
 // **الطلبُ من الإرسال إلى الباب** — شاشةٌ واحدةٌ تتبع حالَه عند الخادم: ينتظر المتجر، يُجهَّز، في الطريق، وصل، أو لم يتمّ.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LineIcon, LiveMap, Press, Skeleton, useUi } from '@taxo/ui';
 
 import { sayError } from '@taxo/delivery/api/client';
 import { cancelOrder, confirmDelivery, rate, track as fetchTrack } from '../api/endpoints';
 import type { Order, Track } from '../api/types';
+import { CallButtons, CallLines } from '@taxo/delivery/call/CallButtons';
 import { useAsk } from '@taxo/delivery/kit/Ask';
 import { useFeedback } from '@taxo/delivery/kit/feedback';
 import { Hero } from '@taxo/delivery/kit/Hero';
@@ -31,7 +32,6 @@ import { useReorder } from './reorder';
 const number = (order: Order) => `طلب ${ltr(`#${order.order_no}`)}`;
 const window = (order: Order) => (order.eta_from && order.eta_to ? clocks(order.eta_from, order.eta_to) : null);
 const at = (order: Order, ...statuses: string[]) => order.timeline.find((row) => statuses.includes(row.status))?.at ?? null;
-const call = (phone: string) => void Linking.openURL(`tel:${phone}`).catch(() => undefined);
 
 export function OrderView({ id }: { id: string }) {
   const nav = useNav();
@@ -258,8 +258,12 @@ function Lines({ order }: { order: Order }) {
 }
 
 function CallStore({ order }: { order: Order }) {
-  const phone = order.merchant_phone;
-  return phone ? <Line alone icon={{ line: 'phone' }} title="اتصل بالمتجر" note={order.merchant_name} onPress={() => call(phone)} /> : null;
+  if (!order.merchant_phone && !order.calls.includes('store')) return null;
+  return (
+    <Panel>
+      <CallLines orderId={order.id} to="store" name={order.merchant_name} phone={order.merchant_phone} calls={order.calls} />
+    </Panel>
+  );
 }
 
 function Captain({ order }: { order: Order }) {
@@ -267,7 +271,6 @@ function Captain({ order }: { order: Order }) {
   const look = useLook();
   const captain = order.captain;
   if (captain === null) return null;
-  const phone = captain.phone;
   return (
     <View style={[styles.captain, { backgroundColor: ui.c.surface, boxShadow: look.lowShadow }]}>
       <View style={[styles.face, { backgroundColor: ui.c.sunken }]}>
@@ -291,11 +294,7 @@ function Captain({ order }: { order: Order }) {
           <N size={12}>{captain.plate_number}</N>
         </View>
       ) : null}
-      {phone ? (
-        <Press label={`اتصل بالكابتن ${captain.name}`} onPress={() => call(phone)} style={[styles.phone, { backgroundColor: ui.c.accent }]}>
-          <LineIcon name="phone" size={20} color={ui.c.onAccent} />
-        </Press>
-      ) : null}
+      <CallButtons orderId={order.id} to="captain" name={captain.name} phone={captain.phone} calls={order.calls} />
     </View>
   );
 }
@@ -644,7 +643,6 @@ const styles = StyleSheet.create({
   captain: { minHeight: 68, borderRadius: 28, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 13, paddingVertical: 11 },
   face: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   plate: { height: 32, borderRadius: 10, borderWidth: 1.5, paddingHorizontal: 10, justifyContent: 'center', direction: 'ltr' },
-  phone: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   float: { position: 'absolute', start: SIZE.page, end: SIZE.page, flexDirection: 'row' },
   sheet: { maxHeight: '62%', marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingHorizontal: 14, paddingTop: 18 },
   way: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 6 },

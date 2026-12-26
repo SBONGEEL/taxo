@@ -85,6 +85,8 @@ CREDIT_TYPES: tuple[WalletTransactionType, ...] = (
     WalletTransactionType.DELIVERY_EARNING,
     WalletTransactionType.STORE_EARNING,
     WalletTransactionType.DELIVERY_COMPENSATION,
+    # **ما سدّده الكابتنُ من نقصٍ للمتجر** (الترحيلة `0311`)
+    WalletTransactionType.SHORTAGE_RECEIVED,
 )
 
 DEBIT_TYPES: tuple[WalletTransactionType, ...] = (
@@ -128,6 +130,8 @@ DEBIT_TYPES: tuple[WalletTransactionType, ...] = (
     # **صرفُ مستحقّات المتجر، وأجرُ كابتنٍ يتحمّله** (الترحيلة `0306`)
     WalletTransactionType.MERCHANT_SETTLEMENT,
     WalletTransactionType.STORE_CHARGE,
+    # **يخرج من الكابتن إلى المتجر** (الترحيلة `0311`)
+    WalletTransactionType.SHORTAGE_PAYMENT,
 )
 
 # `adjustment` يقبل الاتجاهين — تصحيح الإدارة قد يزيد أو ينقص. **و`rounding` معه** (SPEC §٧٠-ج/٦، الترحيلة `0104`):

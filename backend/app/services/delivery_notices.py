@@ -22,7 +22,7 @@ from app.core.db import SessionLocal
 from app.models.delivery_order import DeliveryOrder, DeliveryOrderEvent
 from app.models.driver import Driver
 from app.models.merchant import Merchant
-from app.services import delivery_admin, delivery_orders, notifications
+from app.services import delivery_admin, delivery_calls, delivery_orders, notifications
 from app.services.push import PushMessage
 from app.ws import events
 
@@ -46,6 +46,15 @@ WORDS: dict[str, dict[str, tuple[str, str]]] = {
     "ready": {CAPTAIN: ("الطلبُ جاهز", "الطلب {no} ينتظرك في {store}")},
     "step:arrived_store": {STORE: ("وصل الكابتن", "جاء ليستلم الطلب {no}")},
     "step:short_paid": {CAPTAIN: ("المتجرُ يقول إن المبلغَ ناقص", "راجع نقدَ الطلب {no} مع {store}")},
+    "step:short_decided": {
+        CAPTAIN: ("قُرّر في مبلغ الطلب {no}", "افتح مستحقّات التوصيل لترى القرار"),
+        STORE: ("قُرّر في مبلغ الطلب {no}", "افتحه لترى القرار"),
+    },
+    "step:short_settled": {STORE: ("سُدّد نقصُ الطلب {no}", "افتحه لترى التفاصيل")},
+    "step:short_cancelled": {
+        CAPTAIN: ("أُلغي ما عليك عن الطلب {no}", "راجعنا القرارَ وأُلغي"),
+        STORE: ("أُلغي نقصُ الطلب {no}", "افتحه لترى التفاصيل"),
+    },
     "step:unassigned": {CAPTAIN: ("سُحب منك الطلب {no}", "نقله المشرفُ إلى كابتنٍ آخر")},
     "picked_up": {CUSTOMER: ("طلبك في الطريق إليك", "استلمه الكابتنُ من {store}")},
     "step:arrived_customer": {CUSTOMER: ("وصل الكابتن", "أعطِه رمزَ التسليم حين تستلم طلبك")},
@@ -123,6 +132,8 @@ async def _tell(redis: Redis, event_id: uuid.UUID) -> None:
             await events.publish(
                 redis, events.user_channel(user_id), {"type": "delivery_changed", "order_id": str(order.id), "status": order.status}
             )
+        # ومكالمةٌ أغلقها هذا الحدث: الشاشتان تعرفان الآن
+        await delivery_calls.tell_ended(session, redis, order.id)
         name = happened(event)
         messages = [
             (

@@ -362,6 +362,8 @@ class DriverDebtSource(StrEnum):
     #: **ما قبضه عن TAXO في طلب توصيلٍ نقديّ** (`SPEC-DELIVERY.md` §D6، الترحيلة `0303`) — عمولةُ المتجر ورسمُ الخدمة، **ولا خصمَ من أجره**
     STORE_COMMISSION = "store_commission"
     SERVICE_FEE = "service_fee"
+    #: **نقصُ ما دفعه للمتجر عند الاستلام** (الترحيلة `0311`) — بقرار مشرفٍ وحدَه، **وصاحبُه المتجرُ لا TAXO**: ما يُحصَّل منه يدخل محفظةَ المتجر
+    STORE_SHORTAGE = "store_shortage"
 
 
 class DriverDebtStatus(StrEnum):
@@ -1375,6 +1377,10 @@ class WalletTransactionType(StrEnum):
     #: **التسويات** (§D18.2 و§D19.2، الترحيلة `0306`) — مدينان على محفظة المتجر وحدَها: ما دُفع له من مستحقّاته، وأجرُ كابتنٍ يتحمّله بقرار مشرف
     MERCHANT_SETTLEMENT = "merchant_settlement"
     STORE_CHARGE = "store_charge"
+    #: **سدادُ نقصِ ما دُفع للمتجر** (أمرُ المالك ٢٦/١٢، الترحيلة `0311`) — زوجٌ يتقابل: مدينٌ من محفظة الكابتن، ودائنٌ في محفظة المتجر
+    #: بالمبلغ نفسِه. **وليس `commission`**: لا فلسَ منه إيرادٌ لـTAXO، ولا تدفع منه شيئاً
+    SHORTAGE_PAYMENT = "shortage_payment"
+    SHORTAGE_RECEIVED = "shortage_received"
 
 
 class CancellationChargeStatus(StrEnum):

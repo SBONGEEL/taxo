@@ -41,6 +41,7 @@ from app.services import (
     delivery_orders,
     delivery_settings,
     delivery_settings_admin,
+    delivery_shortages,
     dispute_options,
     merchant_settlements,
 )
@@ -181,6 +182,7 @@ async def store_dues(session: AsyncSession, merchant: Merchant, *, limit: int, o
         balance=held,
         issued_amount=issued,
         next_amount=as_money(held - issued),
+        captains_owe_amount=await delivery_shortages.waiting_for_store(session, merchant.id),
         settlements=await settlements(session, rows),
     )
 

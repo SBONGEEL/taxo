@@ -25,11 +25,12 @@ from app.schemas.delivery_order import (
     MerchantOrderOut,
     SpotOut,
     StoreReportOut,
+    StoreShortageOut,
     TimelineOut,
     TrackOut,
 )
 from app.schemas.market import CartLineOut, PickedOptionOut
-from app.services import delivery_eta, delivery_orders, delivery_ratings, delivery_reports, geo
+from app.services import delivery_calls, delivery_eta, delivery_orders, delivery_ratings, delivery_reports, delivery_shortages, geo
 from app.services.delivery_mode import WITH_CAPTAIN
 
 
@@ -165,6 +166,7 @@ async def for_customer(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
     names = select(Driver.id, User.name).join(User, User.id == Driver.user_id).where(Driver.id.in_(carried))
     captains = {row.id: row.name for row in await session.execute(names)} if carried else {}
     doors = await _at_door(session, orders)
+    calls = await delivery_calls.reachable_of(session, orders, delivery_calls.CUSTOMER)
     reports = await delivery_reports.of_orders(session, [order.id for order in orders])
     now = datetime.now(UTC)
     return [
@@ -180,7 +182,8 @@ async def for_customer(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
             delivered_by=captains.get(order.driver_id) if order.status == "delivered" else None,
             merchant_id=order.merchant_id,
             merchant_name=places[order.branch_id].name,
-            merchant_phone=places[order.branch_id].phone or places[order.branch_id].public_phone,
+            merchant_phone=None if order.status in FINAL_STATUSES else places[order.branch_id].phone or places[order.branch_id].public_phone,
+            calls=calls[order.id],
             address_text=order.customer_address_text,
             delivery_fee=order.delivery_fee,
             service_fee=order.service_fee,
@@ -206,16 +209,20 @@ async def for_merchant(session: AsyncSession, orders: Sequence[DeliveryOrder]) -
     rows = await session.execute(select(User.id, User.name, User.phone).where(User.id.in_([order.customer_user_id for order in orders])))
     people = {row.id: row for row in rows}
     reports = await delivery_reports.of_orders(session, [order.id for order in orders])
+    shortages = await delivery_shortages.of_orders(session, [order.id for order in orders])
+    calls = await delivery_calls.reachable_of(session, orders, delivery_calls.STORE)
     return [
         MerchantOrderOut(
             **shared[order.id],
             branch_id=order.branch_id,
             customer_name=people[order.customer_user_id].name,
             customer_phone=None if order.status in FINAL_STATUSES else people[order.customer_user_id].phone,
+            calls=calls[order.id],
             commission_amount=order.commission_amount,
             merchant_net=order.merchant_net,
             printed_at=order.printed_at,
             report=_store_report(told) if (told := reports.get(order.id)) else None,
+            shortage=StoreShortageOut(**found) if (found := shortages.get(order.id)) else None,
         )
         for order in orders
     ]

@@ -24,6 +24,7 @@ from app.models.delivery_report import DeliveryOrderReport
 from app.models.driver import Driver
 from app.models.enums import (
     CountryCode,
+    DriverDebtSource,
     DriverDebtStatus,
     TopupRequestStatus,
     WalletOwnerType,
@@ -219,9 +220,17 @@ async def settlement_totals(session: AsyncSession, country: CountryCode, status:
 async def captain_today(session: AsyncSession, driver: Driver, country: CountryCode) -> dict[str, Any]:
     """ما وصّله اليومَ وأجرُه، وما بقي عليه."""
     sold = await delivery_stats.totals(session, await today(session, country), [DeliveryOrder.driver_id == driver.id])
-    owed = await session.scalar(
-        select(func.coalesce(func.sum(DriverDebt.amount - DriverDebt.collected), 0)).where(
-            DriverDebt.driver_id == driver.id, DriverDebt.status == DriverDebtStatus.OUTSTANDING
+    left = func.sum(DriverDebt.amount - DriverDebt.collected)
+    owed, to_stores = (
+        await session.execute(
+            select(func.coalesce(left, 0), func.coalesce(left.filter(DriverDebt.source == DriverDebtSource.STORE_SHORTAGE), 0)).where(
+                DriverDebt.driver_id == driver.id, DriverDebt.status == DriverDebtStatus.OUTSTANDING
+            )
         )
-    )
-    return {"today_orders": sold["orders"], "today_earned_amount": sold["delivery_fee"], "debt_amount": as_money(Decimal(owed or 0))}
+    ).one()
+    return {
+        "today_orders": sold["orders"],
+        "today_earned_amount": sold["delivery_fee"],
+        "debt_amount": as_money(Decimal(owed)),
+        "store_debt_amount": as_money(Decimal(to_stores)),
+    }

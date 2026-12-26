@@ -196,6 +196,8 @@ class StoreDuesOut(BaseModel):
     issued_amount: Decimal
     #: ما يتجمّع للتسوية القادمة
     next_amount: Decimal
+    #: **ينتظره من الكباتن** — نقصٌ ثبت ولم يُسدَّد. ليس من رصيده حتى يُسدَّد
+    captains_owe_amount: Decimal
     settlements: list[SettlementOut]
 
 
@@ -232,7 +234,7 @@ class AttentionOut(BaseModel):
     #: بلاغاتُ الزبائن عن طلباتٍ وصلتهم
     reports_open: int
     reports_overdue: int
-    #: قال المتجرُ في اليوم الماضي إن الكابتنَ دفع ناقصاً
+    #: قال المتجرُ إن الكابتنَ دفع ناقصاً، ولم يقرّر فيه مشرفٌ بعد
     orders_short_paid: int
     settlements_to_pay: int
     settlements_amount: Decimal
@@ -320,6 +322,8 @@ class CaptainRulesOut(BaseModel):
     today_orders: int
     today_earned_amount: Decimal
     debt_amount: Decimal
+    #: ما منه للمتاجر — نقصٌ ثبت عليه
+    store_debt_amount: Decimal
 
 
 # ------------------------------------------------------------------ شحنُ محافظ الزبائن

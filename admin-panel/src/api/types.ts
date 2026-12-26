@@ -1815,7 +1815,10 @@ export type WalletTransactionType =
   | "store_earning"
   | "delivery_compensation"
   | "merchant_settlement"
-  | "store_charge";
+  | "store_charge"
+  // **نقصُ ما دُفع للمتجر** (الترحيلة `0311`) — يخرج من الكابتن ويدخل المتجر
+  | "shortage_payment"
+  | "shortage_received";
 
 /** الرصيد **مجموعُ الدفتر** لا عمودٌ — لا كاش له في الواجهة كذلك. */
 export interface Wallet {
@@ -2772,7 +2775,7 @@ export interface DriverDebtRow {
   currency: string;
   status: "outstanding" | "settled" | "written_off";
   // **و«بين المدن» مصدرٌ ثانٍ** (§٦٣-ج/٧): عمولةُ السيارة الكاملة قبضها الكبتنُ نقداً
-  source: "ride_commission" | "intercity_commission" | "store_commission" | "service_fee";
+  source: "ride_commission" | "intercity_commission" | "store_commission" | "service_fee" | "store_shortage";
   ride_id: string | null;
   created_at: string;
 }

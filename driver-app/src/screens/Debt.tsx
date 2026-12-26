@@ -46,6 +46,8 @@ const SOURCE_TEXT: Record<DriverDebtSource, string> = {
   // **التوصيل** (`SPEC-DELIVERY.md` §D16) — مالٌ قبضه عن TAXO، **ولا كلمةَ «عمولتك»**
   store_commission: tr("عمولة متجر قبضتَها نقداً عن TAXO"),
   service_fee: tr("رسم خدمة قبضتَه نقداً عن TAXO"),
+  // **للمتجر لا لـTAXO** (الترحيلة `0311`) — نقصٌ قرّره مشرف
+  store_shortage: tr("نقص ما دفعتَه للمتجر"),
 };
 
 export function DebtScreen() {

@@ -6,6 +6,7 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useM
 
 import { ApiError } from '@/api/client';
 import { useRide } from '@/lib/ride';
+import { CallsProvider } from '@taxo/delivery/call/Calls';
 import { AskProvider } from '@taxo/delivery/kit/Ask';
 import { FeedbackProvider, useFeedback } from '@taxo/delivery/kit/feedback';
 import { usePolling } from '@taxo/delivery/state/polling';
@@ -20,7 +21,10 @@ export type Page = { name: 'two' | 'fail' | 'history' | 'debt' } | { name: 'old'
 
 const RIDES_EVERY = 60_000;
 const DELIVERY_EVERY = 4_000;
+/** «أيرنّ؟» وبيده طلب: مقبسُ الرحلات لا يعرف مكالمةَ الطلب، ولا يُمسّ من أجلها */
+const RINGS_EVERY = 2_500;
 const CUT = 'الإنترنت لا يصل. تحقّق منه وأعد المحاولة.';
+const sayError = (error: unknown) => (error instanceof ApiError ? error.message : CUT);
 
 interface Man {
   state: DeliveryState | null;
@@ -191,7 +195,13 @@ function Provider({ user, children }: { user: string | null; children: ReactNode
     }),
     [before, cut, ended, mode, moving, offerEnds, page, refresh, send, state, switchTo],
   );
-  return <Context.Provider value={value}>{children}</Context.Provider>;
+  return (
+    <Context.Provider value={value}>
+      <CallsProvider door={api.calls} sayError={sayError} watch={(state?.orders.length ?? 0) > 0 ? RINGS_EVERY : null}>
+        {children}
+      </CallsProvider>
+    </Context.Provider>
+  );
 }
 
 /** ما بيده يعمل عليه الآن — والبلاغُ عند المشرف ليس عملاً ينتظره */

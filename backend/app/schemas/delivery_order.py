@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.models.enums import Currency
+from app.schemas.delivery_call import Party
 from app.schemas.market import CartIn, CartLineOut
 from app.schemas.merchant import LongText, Money, ShortName
 
@@ -107,7 +108,10 @@ class CustomerOrderOut(_OrderOut):
     delivered_by: str | None
     merchant_id: uuid.UUID
     merchant_name: str
+    #: **للطلب الجاري وحدَه** (قرارُ المالك ٢٦/١٢)
     merchant_phone: str | None
+    #: من يكلّمه الآن من داخل التطبيق — وفارغٌ حيث المكالمةُ مطفأة
+    calls: list[Party]
     address_text: str
     delivery_fee: Decimal
     service_fee: Decimal
@@ -136,11 +140,27 @@ class TrackOut(BaseModel):
     captain: SpotOut | None
 
 
+class StoreShortageOut(BaseModel):
+    """**قرارُ المشرف في «المبلغ ناقص»** كما يراه المتجر — كم له عند الكابتن، وكم وصله."""
+
+    #: `owed` ثبت النقص · `rejected` لم يثبت
+    decision: Literal["owed", "rejected"]
+    note: str
+    decided_at: datetime
+    amount: Decimal
+    paid_amount: Decimal
+    left_amount: Decimal
+    #: `waiting` ينتظر سدادَ الكابتن · `paid` سُدّد · `cancelled` أُلغي — وفارغٌ حين لم يثبت
+    state: Literal["waiting", "paid", "cancelled"] | None
+
+
 class MerchantOrderOut(_OrderOut):
     branch_id: uuid.UUID
     customer_name: str
     #: **للطلب الجاري وحدَه** — ورقمُ الزبون لا يبقى في سجلِّ المتجر بعده
     customer_phone: str | None
+    #: من يكلّمه الآن من داخل التطبيق — وفارغٌ حيث المكالمةُ مطفأة
+    calls: list[Party]
     commission_amount: Decimal
     #: ما يصل المتجرَ عن هذا الطلب
     merchant_net: Decimal
@@ -150,6 +170,8 @@ class MerchantOrderOut(_OrderOut):
     captain_arrived_at: datetime | None
     #: قال المتجرُ إن ما دفعه الكابتنُ ناقص
     short_paid_at: datetime | None
+    #: قرارُ المشرف فيه — وفارغٌ ما دام يُراجَع
+    shortage: StoreShortageOut | None
     report: StoreReportOut | None
     timeline: list[TimelineOut]
 

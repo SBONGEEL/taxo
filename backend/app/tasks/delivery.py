@@ -6,6 +6,7 @@
 * **وقاعدةُ اليوم التالي** (§D18.1) كلَّ عشر دقائق — ولا تجد أحداً ما دام المالكُ لم يشعلها.
 * **وما لم يُبلَّغ به أطرافُه من أحداث الطلب** كلَّ خمس ثوانٍ (`delivery_notices`) — ما وقع بلا باب، وما تعثّر.
 * **و«نبّهني حين يفتح»** كلَّ دقيقة (`store_open_alerts`) — ولا يُسأل إلا عن متجرٍ ينتظره أحد.
+* **ومكالمةُ طلبٍ لم يُجَب عنها أو انقطع طرفاها** كلَّ نصف دقيقة، وسجلُّها القديمُ كلَّ ليلة (`delivery_calls`).
 * **وضابطٌ ماليٌّ مؤجَّلٌ يسري في موعده** (§D1.9) — وكلُّ سريانٍ قيدٌ في السجلّ.
 """
 
@@ -19,6 +20,7 @@ from app.core.redis_client import get_redis_client
 from app.models.enums import AuditAction
 from app.services import (
     audit,
+    delivery_calls,
     delivery_debts,
     delivery_dispatch,
     delivery_notices,
@@ -95,6 +97,39 @@ async def start_scheduled_terms() -> int:
 
 async def tell_parties() -> int:
     return await delivery_notices.flush(get_redis_client())
+
+
+async def close_dead_calls() -> int:
+    redis = get_redis_client()
+    async with SessionLocal() as session:
+        closed = await delivery_calls.expire(session, redis)
+        await session.commit()
+        for call in closed:
+            await delivery_calls.publish_closed(session, redis, call)
+    return len(closed)
+
+
+async def purge_old_calls() -> int:
+    """دفعاتٌ كلٌّ في معاملتها — والباقي غداً."""
+    removed = 0
+    for _ in range(100):
+        async with SessionLocal() as session:
+            count = await delivery_calls.purge(session)
+            await session.commit()
+        removed += count
+        if count == 0:
+            break
+    return removed
+
+
+@celery_app.task(name="app.tasks.delivery.expire_order_calls", ignore_result=True)
+def expire_order_calls() -> dict[str, Any]:
+    return {"closed": run_async(close_dead_calls())}
+
+
+@celery_app.task(name="app.tasks.delivery.purge_order_calls", ignore_result=True)
+def purge_order_calls() -> dict[str, Any]:
+    return {"removed": run_async(purge_old_calls())}
 
 
 @celery_app.task(name="app.tasks.delivery.tell_order_parties", ignore_result=True)

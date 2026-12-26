@@ -908,7 +908,10 @@ export type WalletTransactionType =
   | "store_earning"
   | "delivery_compensation"
   | "merchant_settlement"
-  | "store_charge";
+  | "store_charge"
+  // **نقصُ ما دُفع للمتجر** (الترحيلة `0311`) — يخرج من الكابتن ويدخل المتجر
+  | "shortage_payment"
+  | "shortage_received";
 
 export interface WalletTransaction {
   id: string;

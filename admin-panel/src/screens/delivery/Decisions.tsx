@@ -29,16 +29,18 @@ import { USERS_MANAGE, useActsAsOwner, useHolds } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
 import { lines } from "./Now";
 import { Area, AskReason, Btn, Card, Chip, Empty, Kv, Line, Mo, N, Note, Opt, Page, Pills, Seg, Step, Tbl, Wait, said, tell, useAct, useLoad, useNow, written } from "./kit";
+import { Shortages } from "./Shortages";
 import { RESOLVE, deadline, no, paid, plain, when } from "./words";
 
-type Tab = "reports" | "undelivered";
+type Tab = "reports" | "undelivered" | "short";
 
 export function DeliveryDecisionsScreen() {
   const { country } = useCountry();
   const [params, setParams] = useSearchParams();
   const [done, setDone] = useState<"open" | "decided">("open");
   const waiting = useDeliveryAttention(country, true, 60);
-  const tab: Tab = params.get("tab") === "undelivered" ? "undelivered" : "reports";
+  const asked = params.get("tab");
+  const tab: Tab = asked === "undelivered" || asked === "short" ? asked : "reports";
   return (
     <Page title="البلاغات والقرارات" sub={tab === "reports" ? "كل بلاغ ينتظر قرارك" : "كل طلب ينتظر قرارك"}>
       <Seg<Tab>
@@ -47,6 +49,7 @@ export function DeliveryDecisionsScreen() {
         options={[
           { key: "reports", label: "بلاغات الزبائن", count: waiting?.reports_open },
           { key: "undelivered", label: "طلبات لم تُسلَّم", count: waiting?.disputes_open },
+          { key: "short", label: "المبلغ ناقص", count: waiting?.orders_short_paid },
         ]}
       />
       <Pills
@@ -57,7 +60,13 @@ export function DeliveryDecisionsScreen() {
           { key: "decided", label: "قُرّرت" },
         ]}
       />
-      {tab === "reports" ? <Reports key={done} country={country} state={done} /> : <Undelivered key={done} country={country} state={done} />}
+      {tab === "reports" ? (
+        <Reports key={done} country={country} state={done} />
+      ) : tab === "undelivered" ? (
+        <Undelivered key={done} country={country} state={done} />
+      ) : (
+        <Shortages key={done} country={country} state={done} />
+      )}
     </Page>
   );
 }

@@ -92,12 +92,12 @@ async def _result(session: AsyncSession, driver: Driver, paid: Decimal, *, repea
 
 
 async def pay_from_wallet(session: AsyncSession, *, driver: Driver, user: User, key: str) -> Paid:
-    """**ترتيبُ الأقفال**: صفُّ الكابتن ⇐ محفظتُه ⇐ صفوفُ دَينه — كما يفعل شحنٌ يسدّد دَيناً."""
+    """**ترتيبُ الأقفال**: صفُّ الكابتن ⇐ محفظتُه ومحافظُ متاجرَ تنتظر سدادَه ⇐ صفوفُ دَينه — كما يفعل شحنٌ يسدّد دَيناً."""
     await session.refresh(driver, with_for_update=True)
     if (done := await _written(session, driver, key)) is not None:
         return await _result(session, driver, done, repeated=True)
     wallet.require_not_frozen(user, WalletOwnerType.DRIVER)
-    await wallet.lock_wallet(session, user.id)
+    await debts.lock_wallets(session, driver)
     before = await _before(session, driver)
     if not before:
         return await _result(session, driver, _ZERO)
@@ -115,6 +115,7 @@ async def record_payment(
     await session.refresh(driver, with_for_update=True)
     if (done := await _written(session, driver, key)) is not None:
         return await _result(session, driver, done, repeated=True)
+    await debts.lock_wallets(session, driver)
     before = await _before(session, driver)
     owed = as_money(sum((row.amount - held for row, held in before), _ZERO))
     if amount <= _ZERO or amount > owed:

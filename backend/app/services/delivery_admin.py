@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.currency import currency_for_country
 from app.core.exceptions import InvalidInput
 from app.models.delivery_dispute import DeliveryOrderDispute
-from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder, DeliveryOrderEvent
+from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder
 from app.models.delivery_payout import MerchantSettlement
 from app.models.delivery_report import DeliveryOrderReport
 from app.models.driver import Driver
@@ -34,6 +34,7 @@ from app.services import (
     delivery_disputes,
     delivery_orders,
     delivery_settings,
+    delivery_shortages,
     merchant_devices,
 )
 from app.services.delivery_settings import DeliveryRules
@@ -126,14 +127,6 @@ async def attention(session: AsyncSession, country: CountryCode) -> dict[str, An
         "reports_overdue": select(func.count())
         .select_from(report)
         .where(report.country_code == country, report.decided_at.is_(None), report.decide_by <= now),
-        # «المبلغ ناقص» من متجرٍ في يومٍ مضى — يُقرأ في خطوات الطلب
-        "orders_short_paid": select(func.count(DeliveryOrderEvent.order_id.distinct()))
-        .join(order, order.id == DeliveryOrderEvent.order_id)
-        .where(
-            order.country_code == country,
-            DeliveryOrderEvent.meta["step"].astext == "short_paid",
-            DeliveryOrderEvent.at >= now - timedelta(days=1),
-        ),
         "settlements_to_pay": select(func.count()).select_from(MerchantSettlement).where(*unpaid),
     }
     counted = {name: await session.scalar(question) or 0 for name, question in questions.items()}
@@ -144,6 +137,8 @@ async def attention(session: AsyncSession, country: CountryCode) -> dict[str, An
         | await merchant_devices.attention(session, country)
         | {
             "currency": currency_for_country(country),
+            # «المبلغ ناقص» لم يقرّر فيه مشرفٌ بعد
+            "orders_short_paid": await delivery_shortages.waiting_count(session, country),
             "stuck_since": await session.scalar(select(func.min(order.ready_at)).where(*stuck)),
             "settlements_amount": as_money(Decimal(owed or 0)),
             "topups_waiting": topups,

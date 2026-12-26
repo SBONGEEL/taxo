@@ -511,6 +511,15 @@ celery_app.conf.update(
             "task": "app.tasks.delivery.tell_order_parties",
             "schedule": 5.0,
         },
+        # **مكالمةُ الطلب** — فهرسٌ جزئيٌّ فارغٌ ما دام التوصيلُ مطفأ. وسجلُّها يُكنس بعد سجلِّ الرحلات
+        "expire-delivery-order-calls": {
+            "task": "app.tasks.delivery.expire_order_calls",
+            "schedule": 30.0,
+        },
+        "purge-delivery-order-calls": {
+            "task": "app.tasks.delivery.purge_order_calls",
+            "schedule": crontab(hour=3, minute=50),
+        },
         # **«نبّهني حين يفتح»** — ولا يُسأل إلا عن متجرٍ ينتظره أحد
         "tell-opened-stores": {
             "task": "app.tasks.delivery.tell_opened_stores",

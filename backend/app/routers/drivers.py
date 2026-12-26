@@ -75,6 +75,7 @@ from app.services import (
     broadcast as broadcast_service,
     cliq_debts,
     debts as debts_service,
+    delivery_shortages,
     notifications,
     payment_requests as payment_requests_service,
     deactivation,
@@ -992,6 +993,7 @@ async def my_debt(
     rows = await debts_service.outstanding_rows(session, driver.id)
     setting = await settings_service.get_payment_settings(session, user.country_code)
     total = await debts_service.outstanding_of(session, driver.id)
+    why = await delivery_shortages.why(session, rows)
     return DriverDebtStateOut(
         total=total,
         # **«ادفع الدَّين كلَّه»** مقرَّباً للأعلى (§٧٠-ج/٦) — `cliq_debts.start_payment` يقبله فوق الدَّين بأقلَّ من وحدة
@@ -1006,7 +1008,7 @@ async def my_debt(
         pay_via="topup" if await payment_requests_service.is_enabled(session, user.country_code) else "cliq",
         review_min_minutes=setting.cliq_review_min_minutes if setting else 3,
         review_max_minutes=setting.cliq_review_max_minutes if setting else 5,
-        rows=[DriverDebtRowOut.model_validate(row) for row in rows],
+        rows=[DriverDebtRowOut.model_validate(row).model_copy(update=why.get(row.id, {})) for row in rows],
     )
 
 

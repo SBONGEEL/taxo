@@ -346,7 +346,15 @@ function OrderDrawer({ id, onClose, onChanged }: { id: string; onClose: () => vo
       >
         <Timeline order={order} now={now} />
         {order.short_paid_at ? (
-          <Note tone="wa" icon="payments">
+          <Note
+            tone="wa"
+            icon="payments"
+            action={
+              <Btn small onClick={() => go(`/delivery/reports/short/${order.id}`)}>
+                افتحه
+              </Btn>
+            }
+          >
             قال المتجر {clock(order.short_paid_at)} إن ما دفعه الكابتن ناقص.
           </Note>
         ) : null}

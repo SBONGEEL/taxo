@@ -39,6 +39,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.driver import Driver
 from app.models.enums import (
     CountryCode,
+    DriverDebtSource,
     PaymentStatus,
     RideStatus,
     WalletOwnerType,
@@ -227,6 +228,8 @@ async def _commission_incurred(
     owed = await session.scalar(
         select(func.coalesce(func.sum(DriverDebt.amount), 0)).where(
             DriverDebt.driver_id == driver_id,
+            # نقصُ متجرٍ ليس عمولة — مالُ المتجر بقي في جيبه (الترحيلة `0311`)
+            DriverDebt.source != DriverDebtSource.STORE_SHORTAGE,
             DriverDebt.created_at >= from_at,
             DriverDebt.created_at <= to_at,
         )

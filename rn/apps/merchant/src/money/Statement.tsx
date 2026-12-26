@@ -22,7 +22,7 @@ import { useStore, useTry } from '../state/store';
 import { lastDay, named, short } from './dates';
 import { Card, Row } from './Money';
 
-const KIND: Record<string, string> = { store_earning: 'طلب', refund: 'مبلغ أُعيد للزبون', store_charge: 'خصم بقرار مشرف' };
+const KIND: Record<string, string> = { store_earning: 'طلب', refund: 'مبلغ أُعيد للزبون', store_charge: 'خصم بقرار مشرف', shortage_received: 'نقص سدّده الكابتن' };
 const CHANNEL: Record<string, string> = { transfer: 'تحويل إلى حسابك', office: 'استلمته من مكتب TAXO' };
 
 function heading(it: SettlementDetail): string {
