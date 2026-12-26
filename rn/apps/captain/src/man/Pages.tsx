@@ -201,7 +201,9 @@ function Fail({ order, onBack }: { order: CaptainOrder; onBack: () => void }) {
         <Head>ما السبب؟</Head>
         <View style={styles.reasons}>
           {REASONS.filter((row) => there || row.early).map((row) => (
-            <Chip key={row.key} big text={row.text} on={reason === row.key} onPress={() => setReason(row.key)} />
+            <View key={row.key} style={styles.reason}>
+              <Chip big wide text={row.text} on={reason === row.key} onPress={() => setReason(row.key)} />
+            </View>
           ))}
         </View>
         {there ? null : <Hint icon={{ line: 'pin' }}>بقية الأسباب تظهر بعد أن تضغط «وصلت إلى الزبون»</Hint>}
@@ -391,6 +393,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   bar: { paddingHorizontal: 7, paddingEnd: 20 },
   body: { paddingHorizontal: SIZE.page, paddingTop: 16, paddingBottom: DOCK, gap: 10 },
-  reasons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  reasons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
+  /** اثنان في السطر، متساويان */
+  reason: { width: '48.7%' },
   foot: { marginHorizontal: 6 },
 });

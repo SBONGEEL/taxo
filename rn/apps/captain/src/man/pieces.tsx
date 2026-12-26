@@ -7,7 +7,7 @@ import { useDriver } from '@/lib/driver';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { useRide } from '@/lib/ride';
 import { useFeedback } from '@taxo/delivery/kit/feedback';
-import { amount } from '@taxo/delivery/kit/format';
+import { amount, sign } from '@taxo/delivery/kit/format';
 import { useLook } from '@taxo/delivery/kit/look';
 import { EASE } from '@taxo/delivery/kit/motion';
 import { BlackBar, Go } from '@taxo/delivery/kit/parts';
@@ -49,7 +49,7 @@ export function ManMap({ to, full, pulse, still }: { to?: { lat: number; lng: nu
 const KNOB = 48;
 
 /** **يُسحب ولا يُلمس**: لمسةٌ عابرةٌ لا تقول إنه دفع. ومن يستعمل قارئَ الشاشة يؤكّد بضغطته المزدوجة */
-export function Swipe({ label, money, onDone, testID }: { label: string; money?: string; onDone: () => Promise<unknown>; testID?: string }) {
+export function Swipe({ label, money, onDone, testID }: { label: string; money?: { value: string; currency: OrderMoney['currency'] }; onDone: () => Promise<unknown>; testID?: string }) {
   const ui = useUi();
   const look = useLook();
   const { say } = useFeedback();
@@ -92,7 +92,7 @@ export function Swipe({ label, money, onDone, testID }: { label: string; money?:
       onLayout={(event) => setTrack(event.nativeEvent.layout.width)}
       accessible
       accessibilityRole="button"
-      accessibilityLabel={money ? `${label} ${money}` : label}
+      accessibilityLabel={money ? `${label} ${amount(money.value)} ${sign(money.currency)}` : label}
       onAccessibilityTap={run}
       style={[styles.swipe, { backgroundColor: look.bar, borderColor: look.barLine, borderWidth: look.barLine === 'transparent' ? 0 : 1, boxShadow: look.barShadow }]}
       {...responder.panHandlers}
@@ -102,9 +102,7 @@ export function Swipe({ label, money, onDone, testID }: { label: string; money?:
           {busy ? 'لحظة…' : label}
         </T>
         {money ? (
-          <N size={16} color={look.onBar} numberOfLines={1} style={styles.still}>
-            {money}
-          </N>
+          <Cash value={money.value} currency={money.currency} size={16} color={look.onBar} />
         ) : null}
         <LineIcon name="chevrons" size={18} color={look.onBarSoft} />
       </View>
@@ -221,7 +219,6 @@ export function Sums({ money }: { money: OrderMoney }) {
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
-  still: { flexShrink: 0, paddingEnd: 4 },
   swipe: { height: 60, borderRadius: 30, justifyContent: 'center', overflow: 'hidden' },
   swipeText: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: KNOB + 20, paddingEnd: 18 },
   knob: { position: 'absolute', start: 6, top: 6 },

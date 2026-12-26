@@ -565,12 +565,12 @@ function Shop({ order, note }: { order: Order; note: string }) {
 
 /** ما حدث بكلمته — والسببُ الذي كتبه المتجرُ يُعرض كما كتبه */
 function why(order: Order): { title: string; body: string } {
-  if (order.status === 'expired') return { title: 'لم يردّ المتجر', body: 'أُلغي الطلب وحده، ولم يُخصم منك شيء.' };
-  if (order.cancelled_by === 'customer') return { title: 'ألغيت الطلب', body: 'لم يُخصم منك شيء.' };
+  if (order.status === 'expired') return { title: 'لم يردّ المتجر', body: 'أُلغي الطلب وحده، ولا كلفة عليك.' };
+  if (order.cancelled_by === 'customer') return { title: 'ألغيت الطلب', body: 'لا كلفة عليك.' };
   if (order.cancel_reason === 'undeliverable') return { title: 'لم يُسلَّم الطلب', body: 'راجعه مشرف TAXO وأغلقه.' };
   if (order.cancelled_by === 'merchant') {
     const said: Record<string, string> = {
-      out_of_stock: 'نفد صنف من طلبك، فأُلغي ولم يُخصم منك شيء.',
+      out_of_stock: 'نفد صنف من طلبك، فأُلغي ولا كلفة عليك.',
       too_busy: 'المطبخ مزدحم الآن ولا يستقبل طلباً جديداً.',
       closing: 'المتجر يغلق الآن.',
       cannot_deliver_note: 'لا يستطيع المتجر تنفيذ ملاحظتك.',

@@ -16,9 +16,11 @@ export function orders(count: number): string {
   return count <= 10 ? `${count} طلبات` : `${count} طلباً`;
 }
 
+export const passed = (iso: string) => new Date(iso).getTime() < Date.now();
+
 /** متى يجهز — وموعدٌ فات لا يُعرض موعداً */
 export function readyAt(iso: string): string {
-  return new Date(iso).getTime() < Date.now() ? 'يتأخّر قليلاً' : `يجهز ${clock(iso)}`;
+  return passed(iso) ? 'يتأخّر قليلاً' : `يجهز ${clock(iso)}`;
 }
 
 const mils = (value: Money) => Math.round(Number(value) * 1000);
@@ -63,7 +65,7 @@ export function dial(phone: string): void {
 /** أسبابُ تعذّر التسليم — مفاتيحُ الخادم (`dispute_options.REASONS`) */
 export const REASONS: { key: string; text: string; early?: boolean }[] = [
   { key: 'no_answer', text: 'لا يردّ' },
-  { key: 'not_there', text: 'لا أحد في العنوان' },
+  { key: 'not_there', text: 'لا أحد هناك' },
   { key: 'refused', text: 'رفض الاستلام' },
   { key: 'cannot_pay', text: 'ليس معه الثمن' },
   { key: 'wrong_address', text: 'العنوان خاطئ' },

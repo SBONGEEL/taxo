@@ -118,11 +118,11 @@ export function TabBar({ names, at, onPick, slide }: { names: string[]; at: numb
 }
 
 /** شريحةُ اختيارٍ بنصّها */
-export function Chip({ text, on, onPress, big }: { text: string; on: boolean; onPress: () => void; big?: boolean }) {
+export function Chip({ text, on, onPress, big, wide }: { text: string; on: boolean; onPress: () => void; big?: boolean; wide?: boolean }) {
   const ui = useUi();
   const look = useLook();
   return (
-    <Press role="tab" selected={on} label={text} onPress={onPress} style={[styles.chip, big ? styles.chipBig : null, { backgroundColor: on ? ui.c.accent : ui.c.surface, boxShadow: look.lowShadow }]}>
+    <Press role="tab" selected={on} label={text} onPress={onPress} style={[styles.chip, big ? styles.chipBig : null, wide ? styles.chipWide : null, { backgroundColor: on ? ui.c.accent : ui.c.surface, boxShadow: look.lowShadow }]}>
       <T as={on ? 'chipOn' : 'chip'} color={on ? ui.c.onAccent : ui.c.text} style={big ? styles.bigText : null}>
         {text}
       </T>
@@ -217,6 +217,8 @@ const styles = StyleSheet.create({
   tabWide: { paddingHorizontal: 18 },
   chip: { minHeight: 44, borderRadius: 22, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   chipBig: { minHeight: 60, borderRadius: 30, paddingHorizontal: 24 },
+  /** عرضُه من عمودِه */
+  chipWide: { paddingHorizontal: 8 },
   bigText: { fontSize: 18, lineHeight: 27 },
   tick: { alignItems: 'center', justifyContent: 'center' },
   stepper: { borderRadius: 28, padding: 16, alignItems: 'flex-start' },

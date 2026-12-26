@@ -22,7 +22,7 @@ import type { CaptainOrder } from './api';
 import { jobsOf, useMan } from './Man';
 import { ModeBar } from './ModeBar';
 import { BarIcon, BarText, Call, HeadLink, ManMap, Swipe } from './pieces';
-import { above, arrivedAt, change, navigate, number, pickedUp, readyAt } from './words';
+import { above, arrivedAt, change, navigate, number, passed, pickedUp, readyAt } from './words';
 
 export function Job({ order }: { order: CaptainOrder }) {
   const picked = pickedUp(order);
@@ -236,7 +236,7 @@ function PickUp({ order, onBack }: { order: CaptainOrder; onBack: () => void }) 
           <Swipe
             testID="man-picked"
             label={cash ? 'دفعت واستلمت' : 'استلمت الطلب'}
-            money={cash ? `${amount(money.pay_merchant)} ${sign(money.currency)}` : undefined}
+            money={cash ? { value: money.pay_merchant, currency: money.currency } : undefined}
             onDone={() => act(() => api.pickUp(order.id, cash))}
           />
         ) : (
@@ -245,7 +245,7 @@ function PickUp({ order, onBack }: { order: CaptainOrder; onBack: () => void }) 
             <T as="store" style={styles.grow}>
               ينتظر أن ينهيه المتجر
             </T>
-            {order.expected_ready_at ? <N size={15}>{clock(order.expected_ready_at)}</N> : null}
+            {order.expected_ready_at && !passed(order.expected_ready_at) ? <N size={15}>{clock(order.expected_ready_at)}</N> : null}
           </View>
         )}
       </CtaDock>

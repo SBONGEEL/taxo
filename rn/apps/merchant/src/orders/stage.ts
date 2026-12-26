@@ -55,7 +55,7 @@ export function told(order: LiveOrder, now: number, left: number): string {
     case 'prep':
       return when;
     case 'way':
-      return order.captain_arrived_at ? `${name(order)} وصل وينتظر` : `${when}، ${name(order)} في الطريق`;
+      return order.captain_arrived_at ? `${name(order)} وصل` : `${when}، ${name(order)} في الطريق`;
     case 'wait':
       return `جاهز، ${name(order)} في الطريق`;
     case 'late':
