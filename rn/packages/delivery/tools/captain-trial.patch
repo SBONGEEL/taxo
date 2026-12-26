@@ -1,17 +1,33 @@
 diff --git a/rn/apps/captain/app.config.ts b/rn/apps/captain/app.config.ts
-index 46a97c1..a10d9c3 100644
+index 46a97c1..4b330d4 100644
 --- a/rn/apps/captain/app.config.ts
 +++ b/rn/apps/captain/app.config.ts
-@@ -7,7 +7,7 @@ import type { ExpoConfig } from 'expo/config';
+@@ -1,4 +1,5 @@
+ import type { ExpoConfig } from 'expo/config';
++import { withAndroidManifest } from 'expo/config-plugins';
+ 
+ // **المعرّفُ التجريبيّ** `ly.tajora.driver.rn` — يُثبَّت بجانب `ly.tajora.driver` الحاليّ ولا يحلّ محلَّه (docs/rn/PLAN.md §٧).
+ // **`versionCode` = عددُ الإيداعات** كما في التطبيق الحاليّ؛ يمرّره البناءُ الآليّ، ومحلّيّاً 1.
+@@ -6,8 +7,17 @@ import type { ExpoConfig } from 'expo/config';
+ 
  const versionCode = Number(process.env.TAXO_VERSION_CODE ?? '1');
  
++// **خادمُ التجربة على الحاسوب بلا https** — يُسمح به في هذه النسخة وحدَها، وحين يكون العنوانُ محلّيّاً وحدَه
++const local = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(process.env.VITE_API_BASE_URL ?? '');
++const withLocalServer = (c: ExpoConfig) =>
++  withAndroidManifest(c, (out) => {
++    const application = out.modResults.manifest.application?.[0];
++    if (application && local) application.$['android:usesCleartextTraffic'] = 'true';
++    return out;
++  });
++
  const config: ExpoConfig = {
 -  name: 'TAXO كابتن RN',
 +  name: 'TAXO كابتن توصيل',
    slug: 'taxo-captain-rn',
    version: '0.0.1',
    orientation: 'portrait',
-@@ -17,7 +17,7 @@ const config: ExpoConfig = {
+@@ -17,7 +27,7 @@ const config: ExpoConfig = {
    // الحاليّ أصلاً** (الخريطةُ تحتاجهما لـ«أنت هنا») — فليسا إذناً جديداً، وحارسُ الأذونات يقيسهما على مرجعه.
    plugins: ['@maplibre/maplibre-react-native'],
    android: {
@@ -20,3 +36,9 @@ index 46a97c1..a10d9c3 100644
      versionCode,
      predictiveBackGestureEnabled: false,
      // رمزُ الدخول سيُحفظ في المخزن الآمن — فلا نسخَ احتياطيّاً من النظام لبيانات التطبيق
+@@ -41,4 +51,4 @@ const config: ExpoConfig = {
+   },
+ };
+ 
+-export default config;
++export default withLocalServer(config);
