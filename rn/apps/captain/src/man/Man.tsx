@@ -1,10 +1,11 @@
 // **وضعُ الكابتن: ركّابٌ أو توصيل** (قرارُ المالك ٢٦/١٢) — الخادمُ يحفظه، والهاتفُ يتذكّره ليفتح عليه قبل أن يصل الجواب.
 //
 // · في الركّاب لا يُسأل عن التوصيل إلا كلَّ دقيقة: أيظهر المفتاح؟ · وفي التوصيل تُقرأ الحالُ كلَّ ثوانٍ، فالعرضُ عمرُه ثوانٍ.
-// · والمقبسُ والاتّصالُ وموضعُ الكابتن لمزوّد الرحلات كما هي (`@/lib/ride`): هذا الملفُّ لا يلمسها.
+// · والمقبسُ والاتّصالُ وموضعُ الكابتن لمزوّد الرحلات كما هي (`@/lib/ride`) — ولا يُنادى منها هنا إلا «اتّصل»، لمن بيده طلب.
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ApiError } from '@/api/client';
+import { useRide } from '@/lib/ride';
 import { AskProvider } from '@taxo/delivery/kit/Ask';
 import { FeedbackProvider, useFeedback } from '@taxo/delivery/kit/feedback';
 import { usePolling } from '@taxo/delivery/state/polling';
@@ -74,6 +75,7 @@ export function ManProvider({ children }: { children: ReactNode }) {
 
 function Provider({ user, children }: { user: string | null; children: ReactNode }) {
   const { say } = useFeedback();
+  const { online, connecting, goOnline } = useRide();
   const [state, setState] = useState<DeliveryState | null>(null);
   const [before] = useState(() => held(user));
   const [moving, setMoving] = useState<Mode | null>(null);
@@ -155,6 +157,15 @@ function Provider({ user, children }: { user: string | null; children: ReactNode
   const mode: Mode = state ? (state.in_mode ? 'delivery' : 'rides') : (before ?? 'rides');
   const busy = (state?.orders.length ?? 0) > 0 || state?.offer != null;
   usePolling(refresh, user === null ? null : mode === 'delivery' ? (busy ? 3_000 : DELIVERY_EVERY) : RIDES_EVERY);
+
+  // **من بيده طلبٌ يبقى متّصلاً**: أُغلق التطبيقُ وفُتح، والزبونُ يتابعه على الخريطة — مرّةً لكلِّ فتح، فمن رُفض اتّصالُه لا يُعاد في حلقة
+  const working = jobsOf(state).length > 0;
+  const joined = useRef(false);
+  useEffect(() => {
+    if (!working || online || connecting || joined.current) return;
+    joined.current = true;
+    goOnline();
+  }, [connecting, goOnline, online, working]);
 
   // أُطفئ التوصيلُ وهو يحمل طلباً: سلّمه، فيعود إلى الركّاب وحدَه — ولا يعلق في وضعٍ لا مفتاحَ له
   const stranded = state !== null && state.in_mode && !state.available && state.orders.length === 0;
