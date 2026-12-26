@@ -262,7 +262,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
           {savings && (savings.enabled || savings.goals.length > 0) ? (
             <Row testID="account-savings" icon="wallet" label={tr('حصّالتي')} sub={tr('أهدافك ومالك المجمّد — تفكّه بأي وقت')} onPress={() => onPage('savings')} />
           ) : null}
-          {sellCardsOn ? <Row testID="account-sell-cards" icon="card" label={tr('بيع بطاقات TAXO')} sub={tr('اشترِ بطاقاتٍ بخصمٍ وبِعها للركّاب نقداً')} onPress={() => onUnbuilt(tr('بيع بطاقات TAXO'))} /> : null}
+          {sellCardsOn ? <Row testID="account-sell-cards" icon="card" label={tr('بيع بطاقات TAXO')} sub={tr('اشترِ بطاقاتٍ بخصمٍ وبِعها للركّاب نقداً')} onPress={() => onPage('sell-cards')} /> : null}
           {advancesOn ? <Row testID="account-advances" icon="note" label={tr('السلفة')} sub={tr('سلفةٌ تُقتطع من أرباح رحلاتك')} onPress={() => onPage('advances')} /> : null}
         </View>
 

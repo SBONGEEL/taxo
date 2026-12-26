@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
-import { space } from '@taxo/core';
+import { redeemCodeOf, space, useLinks } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { unreadCount } from '@/api/endpoints';
@@ -68,6 +68,9 @@ import { useNashmi } from './nashmi';
 const RIDER_STICKERS: readonly NashmiStickerText[] = ['دقيقة وبنزل', 'ولا يهمّك', 'يا نشمي!'];
 const NO_STICKERS: readonly NashmiStickerText[] = [];
 import type { TripDraft } from './trip/types';
+
+/** ما يفتحه رابطٌ من الخارج غيرَ صفحات `PAGE_OF_PATH` — مساراتُ `openPath` المبنيّة */
+const LINKED: ReadonlySet<string> = new Set(['/support', '/account', '/wallet', '/wallet/pay', '/payments/unconfirmed']);
 
 /** أيقونةُ كلِّ قسمٍ في الشريط بمفتاحه في `lib/nav-bar.ts` — الأقسامُ العشرةُ المسموحة للراكب */
 const BAR_ICON: Record<string, LineName> = {
@@ -238,6 +241,28 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     } else if (accountPage) setPage(accountPage);
     else setUnbuilt(title);
   }, [payRequest]);
+  // **رابطٌ من خارج التطبيق** (`core/src/links.ts`): بطاقةُ TAXO تُفتح ورمزُها مكتوب (`RedeemLink`)، وما بُني يُفتح بمساره، **والمسارُ
+  // المجهولُ إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`) — ومعه `/rate`: بطاقةُ تقييم Google لا ملحقَ لها في الراكب هنا بعد،
+  // والأصلُ يفتح الرئيسيّةَ وحدَها حيث لا ملحق. ولا يُفتح شيءٌ فوق رحلةٍ أو تذكرتها
+  const [linkedCard, setLinkedCard] = useState('');
+  useEffect(() => {
+    if (page !== 'wallet-card') setLinkedCard('');
+  }, [page]);
+  useLinks((link) => {
+    if (inTrip) return;
+    const bare = link.path.replace(/\?.*$/, '');
+    if (bare === '/redeem') {
+      setNotifsOpen(false);
+      setPage('wallet-card');
+      setLinkedCard(redeemCodeOf(link));
+    } else if (PAGE_OF_PATH[bare] || /^\/(rides|support)\/[^/]+$/.test(bare) || LINKED.has(bare)) openPath(bare, tr('الإشعارات'));
+    else {
+      setPage(null);
+      setNotifsOpen(false);
+      setTab('home');
+    }
+  });
+
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
   const [ridesSeen, setRidesSeen] = useState(false);
   useEffect(() => {
@@ -572,7 +597,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           ) : page === 'women' ? (
             <WomenServiceScreen onBack={() => setPage(null)} />
           ) : page === 'wallet-card' ? (
-            <CardRedeem onBack={toWallet} onWallet={toWallet} />
+            <CardRedeem key={linkedCard} initialCode={linkedCard} onBack={toWallet} onWallet={toWallet} />
           ) : page === 'wallet-transfer' ? (
             <Transfer onBack={toWallet} onWallet={toWallet} />
           ) : page === 'loyalty' ? (

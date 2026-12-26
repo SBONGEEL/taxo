@@ -9,6 +9,7 @@ export * from './direction';
 export * from './foundation';
 export * from './glyphs';
 export * from './legacy-migration';
+export * from './links';
 export * from './map-tokens';
 export * from './root';
 export * from './secure-refresh';

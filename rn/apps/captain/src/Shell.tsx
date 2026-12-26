@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { elevation, space } from '@taxo/core';
+import { elevation, redeemCodeOf, space, useLinks } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
@@ -38,6 +38,7 @@ import { Offers } from './account/Offers';
 import { Permissions } from './account/Permissions';
 import { Referrals } from './account/Referrals';
 import { Savings } from './account/Savings';
+import { SellCards } from './account/SellCards';
 import { Settings } from './account/Settings';
 import { Subscription } from './account/Subscription';
 import { WomenMode } from './account/WomenMode';
@@ -74,6 +75,9 @@ import { useTripChat } from './trip/useTripChat';
 /** ملصقاتُ الكابتن من العبارات الأربع المعتمدة — ما يقوله كابتنٌ لراكبه وهو متوقّفٌ عنده */
 const CAPTAIN_STICKERS: readonly NashmiStickerText[] = ['وصلت', 'ولا يهمّك'];
 const NO_STICKERS: readonly NashmiStickerText[] = [];
+
+/** ما يفتحه رابطٌ من الخارج غيرَ صفحات `PAGE_OF_PATH` — مساراتُ `openPath` المبنيّة */
+const LINKED: ReadonlySet<string> = new Set(['/support', '/wallet', '/wallet/pay', '/wallet/earnings', '/wallet/ledger', '/wallet/withdrawals', '/wallet/card', '/gift-points', '/account/debt', '/account/missions', '/payments/unconfirmed', '/card-pass']);
 
 /** أيقونةُ كلِّ قسمٍ في الشريط بمفتاحه في `lib/nav-bar.ts` — الأقسامُ العشرةُ المسموحة للكابتن */
 const BAR_ICON: Record<string, LineName> = {
@@ -269,6 +273,25 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   // **المحفظة** (تبويبُ «الأرباح»): «تفاصيل الأرباح» و«الحركات» صفحتان فوقها برجوعٍ إليها
   const [walletPage, setWalletPage] = useState<'earnings' | 'ledger' | 'withdrawals' | 'debt' | 'card' | 'gifts' | null>(null);
   const [accountDebt, setAccountDebt] = useState(false);
+
+  // **رابطٌ من خارج التطبيق** (`core/src/links.ts`): بطاقةُ TAXO تُفتح ورمزُها مكتوب (`RedeemLink`)، وما بُني يُفتح بمساره،
+  // **والمسارُ المجهولُ إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`). ولا يُفتح شيءٌ فوق طلبٍ أو رحلة
+  const [linkedCard, setLinkedCard] = useState('');
+  useEffect(() => {
+    if (walletPage !== 'card') setLinkedCard('');
+  }, [walletPage]);
+  useLinks((link) => {
+    if (urgent) return;
+    const bare = link.path.replace(/\?.*$/, '');
+    if (bare === '/redeem') {
+      setNotifsOpen(false);
+      setPage(null);
+      setTab('earnings');
+      setWalletPage('card');
+      setLinkedCard(redeemCodeOf(link));
+    } else if (bare === '/rate' || PAGE_OF_PATH[bare] || /^\/(rides|support)\/[^/]+$/.test(bare) || LINKED.has(bare)) openPath(link.path, tr('الإشعارات'));
+    else goHome();
+  });
 
   // **الدفعُ بالبطاقة ونتيجتُه** — صفحةٌ فوق ما فتحها (الاشتراكُ أو المستحقّات): «الدفع بالبطاقة المصرفية» تفتح صفحةَ الشريك في المتصفّح،
   // ومن عاد إلى التطبيق يُؤخذ إلى «نتيجة الدفع» — وهي تسأل الخادمَ عن الحقيقة. و`payRound` يعيد قراءةَ ما تحتها بعد نتيجة.
@@ -490,7 +513,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           ) : walletPage === 'debt' ? (
             <Debt key={`debt-${payRound}`} onBack={() => setWalletPage(null)} onCardPay={(handoff) => setPay({ view: 'card', handoff })} onTopUp={(amount) => payRequest({ amount })} />
           ) : walletPage === 'card' ? (
-            <CardRedeem onBack={() => setWalletPage(null)} onWallet={() => setWalletPage(null)} />
+            <CardRedeem key={linkedCard} initialCode={linkedCard} onBack={() => setWalletPage(null)} onWallet={() => setWalletPage(null)} />
           ) : walletPage === 'gifts' ? (
             // «ادعُ واربح» تُفتح فوقها، والرجوعُ منها يعود إلى النقاط
             <GiftPoints onBack={() => setWalletPage(null)} onReferrals={() => setPage('referrals')} />
@@ -552,6 +575,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
             <WomenMode onBack={() => setPage('settings')} />
           ) : page === 'advances' ? (
             <Advances onBack={backPage} />
+          ) : page === 'sell-cards' ? (
+            <SellCards onBack={backPage} />
           ) : page === 'store' ? (
             <SkinStore
               onBack={() => setPage('garage')}

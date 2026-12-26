@@ -9,6 +9,8 @@ const versionCode = Number(process.env.TAXO_VERSION_CODE ?? '1');
 const config: ExpoConfig = {
   name: 'TAXO كابتن RN',
   slug: 'taxo-captain-rn',
+  // مخطَّطُ روابط **النسخة التجريبيّة** — غيرُ `taxo-driver` المنشور فلا يخطف رابطاً له (`rn/packages/core/src/links.ts`)
+  scheme: 'taxo-driver-rn',
   version: '0.0.1',
   orientation: 'portrait',
   icon: './assets/icon.png',

@@ -1,7 +1,7 @@
 // صفحاتُ الكابتن التي تُفتح فوق الشريط — من «حسابي» ومن بلاطات الرئيسيّة ومن إشعار — والرجوعُ يعيد إلى حيث فُتحت.
 // تُزاد هنا كلُّ صفحةٍ تُبنى، فيسقط الفحصُ إن بقي لها بابٌ بلا شاشة.
 
-export type CaptainPage = 'subscription' | 'vehicle' | 'settings' | 'referrals' | 'offers' | 'feedback' | 'licenses' | 'delete' | 'permissions' | 'founder' | 'savings' | 'cards' | 'advances' | 'garage' | 'women' | 'store' | 'services' | 'guarantees' | 'commutes' | 'intercity' | 'parcels';
+export type CaptainPage = 'subscription' | 'vehicle' | 'settings' | 'referrals' | 'offers' | 'feedback' | 'licenses' | 'delete' | 'permissions' | 'founder' | 'savings' | 'cards' | 'advances' | 'garage' | 'women' | 'store' | 'services' | 'guarantees' | 'commutes' | 'intercity' | 'parcels' | 'sell-cards';
 
 /** مسارُ التطبيق الحاليّ ⇐ صفحتُه هنا (روابطُ الإشعارات تحمل المسارَ نفسَه) */
 export const PAGE_OF_PATH: Record<string, CaptainPage> = {
@@ -19,6 +19,7 @@ export const PAGE_OF_PATH: Record<string, CaptainPage> = {
   '/account/savings': 'savings',
   '/account/cards': 'cards',
   '/account/advances': 'advances',
+  '/account/sell-cards': 'sell-cards',
   '/account/garage': 'garage',
   '/account/garage/store': 'store',
   '/account/settings/women': 'women',
