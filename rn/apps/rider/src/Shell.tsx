@@ -13,7 +13,7 @@ import { type BarTab, Button, ChatSheet, FloatBar, type LineName, type NashmiSti
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 
-import { unreadCount } from '@/api/endpoints';
+import { getActiveRide, unreadCount } from '@/api/endpoints';
 import type { Airport, Coordinates, VehicleCategory } from '@/api/types';
 import { useApproachMinutes } from '@/lib/arrival';
 import { useBubbleAction } from '@/lib/bubble-actions';
@@ -157,7 +157,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   /** ما بعد الرحلة: الدفعُ ثمّ التقييم — شاشتان فوق كلِّ شيء، برقم رحلتهما (الرحلةُ نفسُها تُطوى حين يكتمل دفعُها) */
   const [after, setAfter] = useState<{ rideId: string; step: 'pay' | 'rate' } | null>(null);
   // الرحلةُ القائمة (أو خاتمتُها التي لم تُطوَ) — من الخادم والقناة الحيّة (`lib/ride` المنقول)
-  const { ride, closeOutcome, driverPing } = useRide();
+  const { ride, closeOutcome, driverPing, refresh } = useRide();
   // **محادثةُ الرحلة وملصقاتُ نشمي** (الأمرُ الخامس ٢٥/١٢، البند ٨) — لوحٌ يفتحه زرُّ «رسالة للكابتن» وحدَه، ويُغلق مع انتهاء الرحلة
   const [chatOpen, setChatOpen] = useState(false);
   const chatRideId = ride?.id ?? null;
@@ -372,6 +372,21 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // **الإشعارُ الحيّ وفقاعةُ الرحلة وودجاتُها** (`lib/ride-live` · `lib/rider-bubble` المنقولان): خلف مفاتيحها، والفقاعةُ باختيار
   // صاحبها من «الإعدادات». ما يُكتب للهاتف حالُ الرحلة وأسماءُ الأماكن وحدَها
   const tracking = isActive(ride) ? ride : null;
+  // **أثناء الرحلة وحدَها تُقرأ حالُها كلَّ 25 ثانية** فوق القناة الحيّة (قِيس على S21 في 2190): قناةٌ ماتت بلا إغلاقٍ لا تقول شيئاً،
+  // ولا سؤالَ يفشل فيظهر شريطُ الاتصال — دقيقتان منقطعتان والشاشةُ تعرض حالاً قديمة بلا خبر
+  // **ولا يُحدَّث إلا بجوابٍ وصل**: `refresh` المنقولُ يقرأ الفشلَ «لا رحلة»، فيُسأل هنا أوّلاً — وسقوطُ السؤال هو ما يُظهر الشريط
+  const onTrip = tracking !== null;
+  const shownStatus = useRef(tracking?.status);
+  shownStatus.current = tracking?.status;
+  useEffect(() => {
+    if (!onTrip) return undefined;
+    const timer = setInterval(() => {
+      getActiveRide()
+        .then((now) => (now?.status === shownStatus.current ? null : refresh()))
+        .catch(() => undefined);
+    }, 25_000);
+    return () => clearInterval(timer);
+  }, [onTrip, refresh]);
   const approach = useApproachMinutes(tracking, driverPing);
   useRideLive(app.user?.country_code, tracking, approach);
   useRiderBubbleBridge({ country: app.user?.country_code, ride: tracking, approachMinutes: approach, places, recent: recents.map((row) => row.address) });
