@@ -64,6 +64,7 @@ from app.services import (
     missed_offers,
     missions,
     notifications,
+    presence as socket_presence,
     settings_service,
     subscriptions,
     driver_break,
@@ -934,7 +935,9 @@ async def _fold(
     for driver_id, driver_user_id in held.items():
         await release_offer(redis, ride_id, driver_id)
         await cool_down(redis, ride_id, driver_id, rules)
-        missed = timed_out and await missed_offers.record_if_unseen(redis, driver_id, ride_id)
+        missed = timed_out and await missed_offers.record_if_unseen(
+            redis, driver_id, ride_id, by_push=not await socket_presence.foreground_devices(redis, driver_user_id)
+        )
         await events.publish_offer_expired(
             redis, driver_user_id=driver_user_id, ride_id=ride_id, missed=missed
         )

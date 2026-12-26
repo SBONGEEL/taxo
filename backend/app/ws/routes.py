@@ -220,6 +220,7 @@ async def _driver_reader(
     context: drivers_service.PresenceContext,
     presence: _Presence,
 ) -> None:
+    asked = False
     while True:
         message = await websocket.receive_json()
         if isinstance(message, dict) and message.get("type") == VISIBILITY:
@@ -234,6 +235,10 @@ async def _driver_reader(
         # التطبيقُ أن المقبسَ حيٌّ حقّاً، فلا يقول «متصل» على مقبسٍ مات بلا إغلاق (`driver-app/src/lib/socket-liveness.ts`)
         if isinstance(message, dict) and message.get("type") == "ping":
             await websocket.send_json({"type": "pong"})
+            # **ومن يسأل يُقرّ ببطاقاته** — يُكتب مرّةً لكلِّ مقبس، لا مع كلِّ سؤال (`missed_offers.knows`)
+            if not asked:
+                asked = True
+                await missed_offers.knows(redis, context.driver_id)
             continue
         # **«وصلتني البطاقة» و«قلتُ له فاتك»** (`services/missed_offers.py`) — بلاغان لا يغيّران عرضاً ولا رحلة
         if isinstance(message, dict) and message.get("type") == "offer_seen":

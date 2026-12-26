@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from collections.abc import Iterable
 
@@ -21,6 +22,10 @@ from redis.asyncio import Redis
 SEEN_TTL_SECONDS = 300
 #: **ما فات قبل ساعتين خبرٌ قديمٌ لا يُقال** — والكابتنُ يخرج من الاستقبال بعد دقائقَ من انقطاعه، فلا يتراكم أكثر
 MISSED_TTL_SECONDS = 7200
+#: كم بعد انقضاء عرضٍ خرج إشعاراً يُقرأ وصولُ موقعٍ «كانت شبكتُه حيّة» — أطولُ من نبضة الساكن (٦٠) بهامش
+HEARD_WINDOW_SECONDS = 90
+#: كم يُذكر أن تطبيقَه يُقرّ — ورديةٌ
+KNOWS_TTL_SECONDS = 12 * 60 * 60
 #: سقفُ ما يُرسل ويُقبل في إطارٍ واحد
 MAX_IDS = 20
 
@@ -31,6 +36,14 @@ def _seen_key(driver_id: uuid.UUID | str, ride_id: uuid.UUID | str) -> str:
 
 def _missed_key(driver_id: uuid.UUID | str) -> str:
     return f"dispatch:missed:{driver_id}"
+
+
+def _pushed_key(driver_id: uuid.UUID | str) -> str:
+    return f"dispatch:missed_pushed:{driver_id}"
+
+
+def _knows_key(driver_id: uuid.UUID | str) -> str:
+    return f"dispatch:acks_offers:{driver_id}"
 
 
 def _ids(raw: Iterable[object]) -> list[str]:
@@ -53,15 +66,41 @@ async def mark_seen(redis: Redis, driver_id: uuid.UUID, ride_id: object) -> None
         await pipe.execute()
 
 
-async def record_if_unseen(redis: Redis, driver_id: uuid.UUID, ride_id: uuid.UUID) -> bool:
-    """انقضت مهلتُه — يُسجَّل إن لم يُقَرّ به. ويقول أفات."""
+async def record_if_unseen(redis: Redis, driver_id: uuid.UUID, ride_id: uuid.UUID, *, by_push: bool = False) -> bool:
+    """انقضت مهلتُه — يُسجَّل إن لم يُقَرّ به. ويقول أفات **يقيناً**.
+
+    **و`by_push`: لا شاشةَ أمامه فخرج إشعاراً** يرسمه الهاتفُ بنفسه — ولا إقرارَ يصل من هناك. فيُعلَّق الحكم: موقعٌ يصل منه بعده
+    مباشرةً يقول إن شبكتَه كانت حيّة (`heard`)، وصمتٌ يقول إنه كان منقطعاً.
+    """
     if await redis.exists(_seen_key(driver_id, ride_id)):
+        return False
+    # **تطبيقٌ أقدمُ لا يُقرّ بشيء** — فصمتُه عن بطاقةٍ على شاشته ليس خبراً (`knows`)
+    if not by_push and not await redis.exists(_knows_key(driver_id)):
         return False
     pipe = redis.pipeline()
     pipe.sadd(_missed_key(driver_id), str(ride_id))
     pipe.expire(_missed_key(driver_id), MISSED_TTL_SECONDS)
+    if by_push:
+        pipe.zadd(_pushed_key(driver_id), {str(ride_id): time.time()})
+        pipe.expire(_pushed_key(driver_id), HEARD_WINDOW_SECONDS)
     await pipe.execute()
-    return True
+    return not by_push
+
+
+async def knows(redis: Redis, driver_id: uuid.UUID) -> None:
+    """**تطبيقُه يُقرّ بما يصله** — يُكتب مرّةً لكلِّ مقبس، مع أوّل سؤالِ «أأنت هناك؟» (لا يسأله إلا من يعرف الإقرار)."""
+    await redis.set(_knows_key(driver_id), "1", ex=KNOWS_TTL_SECONDS)
+
+
+async def heard(redis: Redis, driver_id: uuid.UUID) -> None:
+    """**وصل منه موقعٌ أو نبضة** — فشبكتُه حيّة، وما خرج إليه إشعاراً قبل قليلٍ بلغ هاتفَه: رآه وتركه، ولا يُقال له «فاتك»
+    (قِيس على S21 ٢٠٢٦-١٢-٢٦: بطاقاتٌ ظهرت فوق القفل عُدّت فائتة). ولا شيءَ معلَّقٌ ⇐ قراءةٌ واحدةٌ لا تكتب."""
+    recent = _ids(await redis.zrangebyscore(_pushed_key(driver_id), time.time() - HEARD_WINDOW_SECONDS, "+inf"))
+    if recent:
+        pipe = redis.pipeline()
+        pipe.srem(_missed_key(driver_id), *recent)
+        pipe.zrem(_pushed_key(driver_id), *recent)
+        await pipe.execute()
 
 
 async def pending(redis: Redis, driver_id: uuid.UUID) -> list[str]:

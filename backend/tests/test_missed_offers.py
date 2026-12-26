@@ -115,16 +115,70 @@ async def test_an_offer_his_screen_acknowledged_is_not_missed(
 async def test_a_live_socket_that_never_acknowledged_is_told_with_the_expiry(
     client: AsyncClient, jordan_settings: None, session_factory
 ) -> None:
-    """شبكةٌ خنقت البطاقةَ فلم يُقَرّ بها — `offer_expired` يحمل `missed`."""
+    """شبكةٌ خنقت البطاقةَ فلم يُقَرّ بها والشاشةُ أمامه — `offer_expired` يحمل `missed`."""
     driver = await approved_driver(client, session_factory)
     rider = await rider_session(client)
     async with ws_client() as sockets:
-        async with aconnect_ws(f"{WS_DRIVER}?token={driver['token']}", client=sockets) as ws:
+        async with aconnect_ws(f"{WS_DRIVER}?token={driver['token']}&device_id=phone-1", client=sockets) as ws:
             await _receive(ws, "connected")
+            await ws.send_json({"type": "ping"})
+            await _receive(ws, "pong")
             await ws.send_json({"type": "location", **NEAR_PICKUP, "heading": 0})
             ride = await request_ride(client, rider["headers"])
             expired = await _receive(ws, "offer_expired")
             assert expired == {"type": "offer_expired", "ride_id": ride["id"], "missed": True}
+
+
+async def test_an_older_app_that_never_acknowledges_is_never_told(
+    client: AsyncClient, jordan_settings: None, session_factory
+) -> None:
+    """**لا يسأل ولا يُقرّ** — فصمتُه عن بطاقةٍ على شاشته ليس خبراً، ولا يُفاجَأ بـ«فاتك» يومَ يتحدّث تطبيقُه."""
+    driver = await approved_driver(client, session_factory)
+    rider = await rider_session(client)
+    async with ws_client() as sockets:
+        async with aconnect_ws(f"{WS_DRIVER}?token={driver['token']}&device_id=phone-1", client=sockets) as ws:
+            await _receive(ws, "connected")
+            await ws.send_json({"type": "location", **NEAR_PICKUP, "heading": 0})
+            ride = await request_ride(client, rider["headers"])
+            assert await _receive(ws, "offer_expired") == {"type": "offer_expired", "ride_id": ride["id"]}
+    assert await missed_offers.pending(get_redis_client(), driver["driver_id"]) == []
+
+
+async def test_a_card_drawn_by_the_phone_itself_is_not_missed(client: AsyncClient, monkeypatch) -> None:
+    """**خرج إشعاراً وشبكتُه حيّة** (قِيس على S21: بطاقاتٌ فوق القفل عُدّت فائتة) — موقعٌ يصل بعده يُسقط «الفوات»؛
+    **ومن صمت حتى مضت المهلةُ كان منقطعاً** فيبقى له."""
+    redis = get_redis_client()
+    driver_id, shown, lost = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    assert await missed_offers.record_if_unseen(redis, driver_id, shown, by_push=True) is False
+    assert await missed_offers.pending(redis, driver_id) == [str(shown)]
+    await missed_offers.heard(redis, driver_id)
+    assert await missed_offers.pending(redis, driver_id) == []
+
+    await missed_offers.record_if_unseen(redis, driver_id, lost, by_push=True)
+    monkeypatch.setattr(missed_offers, "HEARD_WINDOW_SECONDS", -1)
+    await missed_offers.heard(redis, driver_id)
+    assert await missed_offers.pending(redis, driver_id) == [str(lost)]
+
+
+async def test_every_location_door_says_the_phone_is_alive(
+    client: AsyncClient, jordan_settings: None, session_factory
+) -> None:
+    """البابان معاً — خدمةُ الهاتف (`REST`) والمقبسُ بنبضته — يمرّان بـ`heard`."""
+    driver = await approved_driver(client, session_factory)
+    await bring_online(client, driver)
+    redis = get_redis_client()
+    await missed_offers.record_if_unseen(redis, driver["driver_id"], uuid.uuid4(), by_push=True)
+    await client.post("/drivers/me/location", json={**NEAR_PICKUP, "heading": 0}, headers=driver["headers"])
+    assert await missed_offers.pending(redis, driver["driver_id"]) == []
+
+    await missed_offers.record_if_unseen(redis, driver["driver_id"], uuid.uuid4(), by_push=True)
+    async with ws_client() as sockets:
+        async with aconnect_ws(f"{WS_DRIVER}?token={driver['token']}", client=sockets) as ws:
+            await _receive(ws, "connected")
+            await ws.send_json({"type": "heartbeat"})
+            await ws.send_json({"type": "ping"})
+            await _receive(ws, "pong")
+    assert await missed_offers.pending(redis, driver["driver_id"]) == []
 
 
 async def test_a_declined_offer_is_never_missed(
@@ -160,6 +214,7 @@ async def test_seeing_it_the_second_time_clears_it(client: AsyncClient) -> None:
     """فاته ثمّ عُرض عليه ثانيةً فرآه — لم يعد فائتاً."""
     redis = get_redis_client()
     driver_id, ride_id = uuid.uuid4(), uuid.uuid4()
+    await missed_offers.knows(redis, driver_id)
     assert await missed_offers.record_if_unseen(redis, driver_id, ride_id) is True
     await missed_offers.mark_seen(redis, driver_id, str(ride_id))
     assert await missed_offers.pending(redis, driver_id) == []

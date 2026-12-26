@@ -31,7 +31,7 @@ from app.models.user import User
 from app.models.vehicle import Vehicle
 from app.services import approach, broadcast
 from app.services import geo, route, traffic
-from app.services import presence_token
+from app.services import missed_offers, presence_token
 from app.ws import events
 
 
@@ -201,10 +201,13 @@ async def report_location(
     )
     # **«الكبتن يقترب»** (§61-ي/١١): قراءةُ مفتاحٍ واحدٍ لمن لا رحلةَ له — ولا يُسقط البثَّ بسقوطه
     await approach.check(redis, driver_id=context.driver_id, lat=lat, lng=lng)
+    # **شبكتُه حيّة** ⇐ ما خرج إليه إشعاراً قبل قليلٍ بلغه، فليس «فائتاً» (§١٧١)
+    await missed_offers.heard(redis, context.driver_id)
 
 
 async def report_heartbeat(redis: Redis, context: PresenceContext) -> bool:
     """**نبضةُ «ما زلتُ متّصلاً»** (§٧٥-ج) — يجدّد الحضورَ بلا موقع. و`False`: الحضورُ انقضى فليرسلِ التطبيقُ موقعَه الآن."""
+    await missed_offers.heard(redis, context.driver_id)
     policy = await broadcast.current_policy(redis)
     return await geo.touch(redis, driver_id=context.driver_id, ttl=policy.presence_ttl)
 
