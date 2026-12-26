@@ -32,6 +32,24 @@ export function usePolling(run: () => Promise<unknown>, every: number | null): v
   }, [every]);
 }
 
+/** يُنادى حين يعود صاحبُه إلى التطبيق بعد غيابٍ يغيّر الحال — فلا يرى متجراً مفتوحاً وقد أُغلق، ولا مغلقاً وقد فتح */
+export function useReturned(run: () => void, away = 10_000): void {
+  const held = useRef(run);
+  held.current = run;
+  useEffect(() => {
+    let left = 0;
+    const seen = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') left ||= Date.now();
+      else if (left > 0) {
+        const gone = Date.now() - left;
+        left = 0;
+        if (gone >= away) held.current();
+      }
+    });
+    return () => seen.remove();
+  }, [away]);
+}
+
 /** ثوانٍ باقيةٌ إلى موعد */
 export function useLeft(until: string | null): number {
   const count = useCallback(() => (until === null ? 0 : Math.max(0, Math.ceil((new Date(until).getTime() - Date.now()) / 1000))), [until]);

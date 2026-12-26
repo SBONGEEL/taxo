@@ -102,7 +102,7 @@ export function Swipe({ label, money, onDone, testID }: { label: string; money?:
           {busy ? 'لحظة…' : label}
         </T>
         {money ? (
-          <N size={16} color={look.onBar}>
+          <N size={16} color={look.onBar} numberOfLines={1} style={styles.still}>
             {money}
           </N>
         ) : null}
@@ -221,6 +221,7 @@ export function Sums({ money }: { money: OrderMoney }) {
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
+  still: { flexShrink: 0, paddingEnd: 4 },
   swipe: { height: 60, borderRadius: 30, justifyContent: 'center', overflow: 'hidden' },
   swipeText: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: KNOB + 20, paddingEnd: 18 },
   knob: { position: 'absolute', start: 6, top: 6 },

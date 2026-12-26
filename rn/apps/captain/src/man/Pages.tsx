@@ -120,7 +120,7 @@ function Ended({ order, before, next }: { order: CaptainOrder; before: CaptainOr
   return (
     <Screen testID="man-done">
       <PageHeader plain tall title={`طلب ${number(order.order_no)}`}>
-        <Hero over="ربحك" number title={amount(money.earning)} chip="سُلّم" sub={sign(money.currency)} store={1} captain={1} />
+        <Hero over="سُلّم، وربحك" number title={amount(money.earning)} chip={`${sign(money.currency)} من هذا الطلب`} store={1} captain={1} />
       </PageHeader>
       <BlackBar style={styles.bar}>
         <BarIcon icon={{ line: 'earnings' }} />

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { type Spot, type StoreQuery, featured, stores } from '../api/endpoints';
 import type { Dish, Featured, StoreCard, Stores } from '../api/types';
+import { useReturned } from '@taxo/delivery/state/polling';
 
 interface Held {
   key: string;
@@ -55,6 +56,18 @@ export function useStores(at: Spot | null, ask: StoreQuery): StoresView {
     void load(stop.signal);
     return () => stop.abort();
   }, [load]);
+
+  useReturned(() => {
+    if (at === null) return;
+    stores(at, ask, 0).then(
+      (fresh) => {
+        // ما مُرِّر إليه من الصفحات التالية يبقى تحت الجديد
+        const seen = new Set(fresh.stores.map((row) => row.id));
+        keep(key, { ...fresh, stores: [...fresh.stores, ...(cache.current.get(key)?.stores ?? []).slice(fresh.stores.length).filter((row) => !seen.has(row.id))] });
+      },
+      () => undefined,
+    );
+  });
 
   const refresh = useCallback(async () => {
     setRefreshing(true);

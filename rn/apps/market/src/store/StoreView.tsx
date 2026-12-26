@@ -21,6 +21,7 @@ import { Cash, T } from '@taxo/delivery/kit/text';
 import { HeroX, ItemX } from '@taxo/delivery/kit/X';
 import { useNav } from '../nav';
 import { useAskPush } from '@taxo/delivery/push/AskPush';
+import { usePolling, useReturned } from '@taxo/delivery/state/polling';
 import { type HeldStore, needsChoice, useCart } from '../state/cart';
 import { useSession } from '../state/place';
 
@@ -56,8 +57,12 @@ export function StoreView({ seed }: { seed: Seed }) {
     };
   }, [lat, lng, seed.branch_id, seed.id, tick]);
   const card = page ?? seed;
+  const again = () => setTick((n) => n + 1);
+  useReturned(again);
+  // والمغلقُ يُسأل عنه وهو أمامه: يفتح المتجرُ فتُفتح القائمة
+  usePolling(async () => again(), page?.is_open_now === false ? 30_000 : null);
   if (card.is_open_now === false) return <Closed store={card} page={page} />;
-  return <Open card={card} page={page} error={error} retry={() => setTick((n) => n + 1)} />;
+  return <Open card={card} page={page} error={error} retry={again} />;
 }
 
 function Open({ card, page, error, retry }: { card: Seed; page: StorePage | null; error: unknown; retry: () => void }) {

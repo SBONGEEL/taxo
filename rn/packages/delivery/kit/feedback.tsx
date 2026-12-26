@@ -143,5 +143,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   ltr: { direction: 'ltr' },
   flying: { position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE },
-  toast: { position: 'absolute', start: 24, end: 24, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 22 },
+  // إطارٌ وظلٌّ: قد تقع فوق شريطٍ بلونها
+  toast: { position: 'absolute', start: 24, end: 24, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 22, borderWidth: 1.5, borderColor: 'rgba(140,146,158,0.55)', boxShadow: '0 10px 28px rgba(0,0,0,0.38)' },
 });

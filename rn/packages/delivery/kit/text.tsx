@@ -40,10 +40,11 @@ export function N({ size = 14, color, style, ...rest }: Omit<Props, 'as' | 'cent
 
 /** «3.50 د.أ» */
 export function Cash({ value, currency, size = 14, color, plus }: { value: Money; currency: Currency; size?: number; color?: string; plus?: boolean }) {
+  const unit = Math.max(11, size * 0.82);
   return (
     <View style={styles.cash} accessible accessibilityLabel={`${amount(value)} ${sign(currency)}`}>
       <N size={size} color={color}>{`${plus ? '+' : ''}${amount(value)}`}</N>
-      <T as="small" color={color} style={{ fontSize: Math.max(11, size * 0.82) }}>
+      <T as="small" color={color} style={{ fontSize: unit, lineHeight: Math.max(TYPE.small.lineHeight, Math.ceil(unit * 1.6)) }}>
         {sign(currency)}
       </T>
     </View>

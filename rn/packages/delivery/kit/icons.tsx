@@ -35,6 +35,8 @@ export function artOf(category: string): ArtName {
 
 const LINES = {
   minus: 'M5 12h14',
+  /** مفتاحُ المسح — يشير إلى اليمين: الرقمُ الأخيرُ يُمحى */
+  erase: 'M4 6h10l6 6-6 6H4zM8 9.5l5 5M13 9.5l-5 5',
   clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
   shield: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z',
   out: 'M14 4h5v16h-5M4 12h11M8 8l-4 4 4 4',

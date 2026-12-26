@@ -1,6 +1,6 @@
 // **شحنُ المحفظة بكليك** — يحوّل من بنكه إلى حساب TAXO ويكتب رقمَ الحوالة، والرصيدُ يدخل حين يؤكّد المشرفُ وصولَها.
-import { useCallback, useEffect, useState } from 'react';
-import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Keyboard, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { fonts } from '@taxo/core';
 import { LineIcon, Press, Skeleton, useUi } from '@taxo/ui';
 
@@ -36,6 +36,7 @@ export function Topup() {
   const [error, setError] = useState<unknown>(null);
   const [value, setValue] = useState('10');
   const [reference, setReference] = useState('');
+  const field = useRef<TextInputInstance>(null);
   const load = useCallback(async () => {
     try {
       setWays(await topupWays());
@@ -86,6 +87,7 @@ export function Topup() {
       <PageHeader title="شحن المحفظة" onBack={nav.back} />
       <BlackBar style={styles.bar}>
         <TextInput
+          ref={field}
           value={value}
           onChangeText={(typed) => setValue(clean(typed))}
           keyboardType="decimal-pad"
@@ -97,6 +99,10 @@ export function Topup() {
         <T as="bar" color={look.onBarSoft}>
           {sign(ways.currency)}
         </T>
+        {/* الشريطُ كلُّه يفتح الكتابة لا الرقمُ وحدَه */}
+        <Press label="غيّر المبلغ" onPress={() => field.current?.focus()} outerStyle={styles.grow} style={styles.rest}>
+          {null}
+        </Press>
       </BlackBar>
       <FormScroll contentContainerStyle={styles.body}>
         <View style={styles.quick}>
@@ -159,8 +165,9 @@ export function Topup() {
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
-  bar: { paddingHorizontal: 24, direction: 'ltr' },
-  value: { flex: 1, height: SIZE.bar, padding: 0, fontFamily: fonts.bold, fontSize: 26, textAlign: 'left' },
+  bar: { paddingHorizontal: 24, gap: 8 },
+  value: { flexShrink: 1, minWidth: 30, height: SIZE.bar, padding: 0, fontFamily: fonts.bold, fontSize: 26, textAlign: 'right' },
+  rest: { height: SIZE.bar },
   body: { paddingHorizontal: SIZE.page, paddingTop: 16, paddingBottom: DOCK },
   bones: { gap: 12 },
   quick: { flexDirection: 'row', gap: 10, direction: 'ltr' },

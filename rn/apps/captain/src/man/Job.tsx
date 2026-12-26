@@ -75,7 +75,7 @@ function Mission({ order, picked, here, onInside }: { order: CaptainOrder; picke
           <BlackBar float={false} style={styles.wayBar}>
             <BarIcon icon={picked ? { line: 'pin' } : { mark: 'shop' }} />
             <BarText
-              title={picked ? `${Number(order.distance_km).toFixed(1)} كم من المتجر` : order.expected_ready_at ? `يجهز ${clock(order.expected_ready_at)}` : 'إلى المتجر'}
+              title={picked ? `${Number(order.distance_km).toFixed(1)} كم` : order.expected_ready_at ? `يجهز ${clock(order.expected_ready_at)}` : 'إلى المتجر'}
               note={`طلب ${number(order.order_no)}`}
             />
             <Press
@@ -369,7 +369,7 @@ function Door({ order, onBack }: { order: CaptainOrder; onBack: () => void }) {
             <View key={i} style={styles.keyCell}>
               {key === '' ? null : (
                 <Press testID={`key-${key}`} disabled={busy} label={key === 'x' ? 'امسح' : key} onPress={() => press(key)} outerStyle={styles.fill} style={[styles.key, { backgroundColor: ui.c.surface, boxShadow: look.lowShadow }]}>
-                  {key === 'x' ? <LineIcon name="back" size={24} /> : <N size={25}>{key}</N>}
+                  {key === 'x' ? <Mark name="erase" size={27} /> : <N size={25}>{key}</N>}
                 </Press>
               )}
             </View>

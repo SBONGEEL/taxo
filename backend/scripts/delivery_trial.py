@@ -259,9 +259,12 @@ async def seed(art: str) -> None:
 
 
 async def tick() -> None:
+    """المهامُّ الدوريّةُ التي يشغّلها celery على الخادم — هنا في حلقةٍ واحدة"""
     while True:
         await tasks._run()
         await tasks.offer_waiting()
+        await tasks.tell_parties()
+        await tasks.tell_store_openings()
         await asyncio.sleep(3)
 
 
