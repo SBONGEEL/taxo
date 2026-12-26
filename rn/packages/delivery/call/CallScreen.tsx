@@ -131,5 +131,6 @@ const styles = StyleSheet.create({
   words: { minHeight: 54, justifyContent: 'center', alignItems: 'center', marginTop: 4 },
   buttons: { flexDirection: 'row', justifyContent: 'center', gap: 44 },
   big: { alignItems: 'center', gap: 8, minWidth: 92 },
-  disc: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+  // حلقةٌ بيضاء: الأحمرُ وحدَه يذوب في رأسٍ برتقاليّ
+  disc: { width: 72, height: 72, borderRadius: 36, borderWidth: 2.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
 });

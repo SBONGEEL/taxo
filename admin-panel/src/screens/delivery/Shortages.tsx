@@ -10,7 +10,7 @@ import type { DeliveryShortage } from "@/api/delivery-types";
 import { closeDeliveryShortage, decideDeliveryShortage, getDeliveryShortage, listDeliveryShortages } from "@/api/endpoints";
 import type { CountryCode } from "@/api/types";
 import { refreshDeliveryAttention } from "@/lib/delivery-attention";
-import { currencyLabel, isZeroAmount, money } from "@/lib/format";
+import { currencyLabel, isOverAmount, isZeroAmount, money } from "@/lib/format";
 import { useHolds } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
 import { Area, AskReason, Btn, Card, Chip, Empty, Kv, Mo, N, Note, Opt, Page, Step, Tbl, Wait, tell, useAct, useLoad, written } from "./kit";
@@ -113,18 +113,23 @@ function Form({ row }: { row: DeliveryShortage }) {
   const { busy, error, act } = useAct();
   const c = row.currency;
   const owed = decision === "owed";
-  const ready = mayDecide && decision !== null && (!owed || !isZeroAmount(amount || "0")) && written(note);
+  const typed = !isZeroAmount(amount || "0");
+  const over = typed && isOverAmount(amount, row.merchant_net);
+  const priced = !owed || (typed && !over);
+  const ready = mayDecide && decision !== null && priced && written(note);
   const label = !mayDecide
     ? "القرار لمن يفصل النزاعات"
     : !decision
       ? "اختر القرار"
-      : owed && isZeroAmount(amount || "0")
+      : owed && !typed
         ? "اكتب المبلغ الناقص"
-        : !written(note)
-          ? "اكتب السبب"
-          : owed
-            ? `سجّل ${money(amount, c)} على الكابتن`
-            : "لا نقص، أغلق البلاغ";
+        : owed && over
+          ? `أكثر من ${money(row.merchant_net, c)}`
+          : !written(note)
+            ? "اكتب السبب"
+            : owed
+              ? `سجّل ${money(amount, c)} على الكابتن`
+              : "لا نقص، أغلق البلاغ";
   const send = () =>
     act(async () => {
       if (!decision) return;
@@ -135,7 +140,7 @@ function Form({ row }: { row: DeliveryShortage }) {
     });
   return (
     <Card>
-      <Step no={1} done={decision !== null && (!owed || !isZeroAmount(amount || "0"))}>
+      <Step no={1} done={decision !== null && priced}>
         هل دفع أقل ممّا عليه؟
       </Step>
       <div className="ops">

@@ -78,6 +78,15 @@ export function isZeroAmount(amount: string | null | undefined): boolean {
   return /^-?0+(\.0+)?$/.test((amount ?? "").trim());
 }
 
+/** **أيزيد مبلغٌ على حدّه؟** — نصّيّاً لا بعائم، ليُقفل زرٌّ قبل أن يرفض الخادم. والحكمُ للخادم. */
+export function isOverAmount(amount: string, limit: string): boolean {
+  const [whole = "", part = ""] = amount.trim().split(".");
+  const [most = "", rest = ""] = limit.trim().split(".");
+  const long = Math.max(whole.length, most.length);
+  const deep = Math.max(part.length, rest.length);
+  return whole.padStart(long, "0") + part.padEnd(deep, "0") > most.padStart(long, "0") + rest.padEnd(deep, "0");
+}
+
 const COUNTRY_CURRENCY = new Map<string, Currency>();
 
 /** **ويُسجَّل معها عملةُ كلِّ دولة** — من `/config` (الظاهرة) ومن `/admin/countries` (كلُّها، والمخفيّةُ منها). */

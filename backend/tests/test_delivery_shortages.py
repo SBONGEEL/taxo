@@ -188,6 +188,10 @@ async def test_closed_by_hand_moves_no_wallet(
     assert await moved(session_factory) == {"shortage_payment": D("-1.000"), "shortage_received": D("1.000")}
     assert (await client.get("/drivers/me/debt", headers=captain["headers"])).json()["total"] == "0.000"
     assert (await seen_by_store(client, shop, order))["state"] == state
+    # **القرارُ الملغى لا يُحسب على الكابتن ولا على المتجر**
+    (past,) = await rows(client, admin_headers, "decided")
+    proven = 0 if how == "cancelled" else 1
+    assert (past["captain_shortage_count"], past["merchant_shortage_count"]) == (proven, proven)
     async with session_factory() as session:
         assert await session.scalar(select(func.count()).where(AdminAuditLog.entity_type == "delivery_shortage")) == 2
 

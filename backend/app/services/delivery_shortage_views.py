@@ -10,9 +10,11 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.debt import DriverDebt
 from app.models.delivery_order import DeliveryOrder
 from app.models.delivery_shortage import DeliveryOrderShortage
 from app.models.driver import Driver
+from app.models.enums import DriverDebtSource, DriverDebtStatus
 from app.models.merchant import Branch, Merchant
 from app.models.user import User
 from app.schemas.delivery_admin import PersonOut
@@ -23,11 +25,17 @@ _NOTHING = {"amount": Decimal("0.000"), "paid_amount": Decimal("0.000"), "left_a
 
 
 async def _proven(session: AsyncSession, column: Any, ids: set[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """**وما أُلغي لأنه خطأ لا يُحسب على أحد.**"""
+    taken_back = select(DriverDebt.id).where(
+        DriverDebt.delivery_order_id == DeliveryOrderShortage.order_id,
+        DriverDebt.source == DriverDebtSource.STORE_SHORTAGE,
+        DriverDebt.status == DriverDebtStatus.WRITTEN_OFF,
+    )
     rows = await session.execute(
         select(column, func.count())
         .select_from(DeliveryOrderShortage)
         .join(DeliveryOrder, DeliveryOrder.id == DeliveryOrderShortage.order_id)
-        .where(column.in_(ids), DeliveryOrderShortage.decision == "owed")
+        .where(column.in_(ids), DeliveryOrderShortage.decision == "owed", ~taken_back.exists())
         .group_by(column)
     )
     return dict(rows.tuples().all())
