@@ -65,8 +65,8 @@ export function HeaderClip({ children }: { children: ReactNode }) {
   );
 }
 
-/** رأسُ صفحة: رجوعٌ وعنوانٌ والمظهر — وتحته ما يخصّ الصفحة. `end`: أزرارُها قبل المظهر */
-export function PageHeader({ title, onBack, children, tall, end }: { title?: string; onBack?: () => void; children?: ReactNode; tall?: boolean; end?: ReactNode }) {
+/** رأسُ صفحة: رجوعٌ وعنوانٌ والمظهر — وتحته ما يخصّ الصفحة. `end`: أزرارُها قبل المظهر. `plain`: بلا زرّ المظهر (تطبيقُ الكابتن يبدّله من رئيسيّته) */
+export function PageHeader({ title, onBack, children, tall, end, plain }: { title?: string; onBack?: () => void; children?: ReactNode; tall?: boolean; end?: ReactNode; plain?: boolean }) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   return (
@@ -80,7 +80,7 @@ export function PageHeader({ title, onBack, children, tall, end }: { title?: str
           {title ?? ''}
         </T>
         {end}
-        <ThemeButton />
+        {plain ? null : <ThemeButton />}
       </View>
       {children}
       </View>

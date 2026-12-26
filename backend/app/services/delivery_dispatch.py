@@ -73,7 +73,12 @@ def cash_out() -> ColumnElement[Decimal]:
 
 def cash_cap(rules: DeliveryRules) -> ColumnElement[Decimal]:
     """**الأدنى يحكم**: سقفُ الدولة، وما خفّضه المشرفُ لهذا الكابتن، وما أعلن أنه معه. (و`LEAST` يتخطّى الفارغ.)"""
-    return func.least(rules.driver_cash_exposure_cap_default, Driver.cash_exposure_cap_override, Driver.cash_on_hand_limit, type_=MONEY)
+    return func.least(cash_max(rules), Driver.cash_on_hand_limit, type_=MONEY)
+
+
+def cash_max(rules: DeliveryRules) -> ColumnElement[Decimal]:
+    """سقفُ الإدارة وحدَه — **أعلى ما يستطيع أن يعلنه**."""
+    return func.least(rules.driver_cash_exposure_cap_default, Driver.cash_exposure_cap_override, type_=MONEY)
 
 
 def _able(order: DeliveryOrder, rules: DeliveryRules, driver_ids: Iterable[uuid.UUID]) -> list[ColumnElement[bool]]:

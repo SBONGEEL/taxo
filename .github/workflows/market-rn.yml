@@ -1,13 +1,13 @@
-# **تطبيقا التوصيل — حزمتاهما التجريبيّتان** (أمرُ المالك ٢٥/١٢): الزبونُ `market` والمتجرُ `merchant`. تُبنى هنا لا على حاسوب أحد، والهاتفُ يثبّت من ناتجها.
+# **تطبيقات التوصيل — حزمُها التجريبيّة** (أمرُ المالك ٢٥/١٢): الزبونُ `market` والمتجرُ `merchant` ووضعُ التوصيل في الكابتن `captain`. تُبنى هنا لا على حاسوب أحد، والهاتفُ يثبّت من ناتجها.
 #
-# **لا سرَّ هنا ولا إنتاج**: التوقيعُ بمفتاح التصحيح العامّ، والمعرّفان تجريبيّان (`ly.tajora.<التطبيق>.rn`)، والخادمُ المخبوزُ عنوانُ الهاتف
+# **لا سرَّ هنا ولا إنتاج**: التوقيعُ بمفتاح التصحيح العامّ، والمعرّفاتُ تجريبيّة (`ly.tajora.<التطبيق>.rn`)، والخادمُ المخبوزُ عنوانُ الهاتف
 # نفسِه (`127.0.0.1:8010`) يوصله الحاسوبُ بخادم التجربة. **وليست بوّابةَ رفع**: بوّابةُ الرفع `CI` وحدَها.
 name: Market RN
 
 on:
   push:
     branches: ["work/delivery"]
-    paths: ["rn/apps/market/**", "rn/apps/merchant/**", "rn/packages/delivery/**", ".github/workflows/market-rn.yml"]
+    paths: ["rn/apps/market/**", "rn/apps/merchant/**", "rn/apps/captain/src/man/**", "rn/packages/delivery/**", ".github/workflows/market-rn.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -19,6 +19,8 @@ permissions:
 
 env:
   EXPO_PUBLIC_DELIVERY_API: "http://127.0.0.1:8010"
+  # الكابتنُ يقرأ عنوانَه باسم تطبيقه الحاليّ
+  VITE_API_BASE_URL: "http://127.0.0.1:8010"
 
 jobs:
   apk:
@@ -28,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [market, merchant]
+        app: [market, merchant, captain]
     env:
       APP: ${{ matrix.app }}
       # الكاشيرُ شاشةٌ عريضةٌ تُجرَّب على جهازٍ وهميٍّ قبل أن يصل جهازُها
@@ -52,6 +54,7 @@ jobs:
           GS_B64: ${{ secrets.MARKET_GOOGLE_SERVICES_B64 }}
         run: |
           set -euo pipefail
+          if [ "$APP" = captain ]; then echo "نسخةُ الكابتن التجريبيّة بلا إشعارات: تسجيلُه القائمُ لا يُمسّ"; exit 0; fi
           if [ -z "${GS_B64:-}" ]; then echo "::notice::بلا إشعارات — السرُّ MARKET_GOOGLE_SERVICES_B64 غيرُ موجود"; exit 0; fi
           out="$RUNNER_TEMP/google-services.json"
           printf '%s' "$GS_B64" | base64 -d > "$out"
@@ -107,8 +110,13 @@ jobs:
           # **لا إذنَ حسّاساً بسبب مكتبة**: ما ليس في هذه القائمة يُسقط باسمه
           "$bt/aapt2" dump permissions "$apk" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" | sort -u > "$RUNNER_TEMP/perms.txt"
           cat "$RUNNER_TEMP/perms.txt"
+          if [ "$APP" = captain ]; then
+            # الكابتنُ له موقعُه وخدمتُه أصلاً: تُقاس على أذونات تطبيقه الحاليّ، ولا إذنَ فوقها
+            node "$RUNNER_TEMP/market/rn/tools/check-permissions.mjs" "$apk" driver-app/android/app/src/main/AndroidManifest.xml ly.tajora.captain.rn
+          else
           extra="$(grep -vxE 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|VIBRATE|WAKE_LOCK|POST_NOTIFICATIONS)|com\.google\.android\.c2dm\.permission\.RECEIVE|ly\.tajora\.[a-z]+\.rn\..*' "$RUNNER_TEMP/perms.txt" || true)"
           [ -z "$extra" ] || { echo "✗ إذنٌ غيرُ مأذون: $extra"; exit 1; }
+          fi
           echo "✓ الحجم: $(stat -c%s "$apk") بايت"
           cp "$apk" "$RUNNER_TEMP/taxo-${{ matrix.app }}-rn-${{ steps.ver.outputs.code }}.apk"
 

@@ -17,9 +17,9 @@ from app.models.debt import DriverDebt
 from app.models.delivery_order import DeliveryAssignment, DeliveryOrder
 from app.models.delivery_setting import DeliverySetting
 from app.models.driver import Driver
-from app.models.enums import WalletOwnerType, WalletTransactionType
+from app.models.enums import CountryCode, WalletOwnerType, WalletTransactionType
 from app.models.wallet import WalletTransaction
-from app.services import delivery_dispatch, delivery_mode, dispatch, wallet
+from app.services import delivery_dispatch, delivery_mode, delivery_settings_admin, dispatch, wallet
 from tests.helpers import DRIVER, SECOND_DRIVER, approved_driver, bring_online, enable_features, topup_wallet
 from tests.test_delivery_orders import _do, placed, shop_with_item
 
@@ -155,18 +155,39 @@ async def test_the_button_says_which_condition_is_missing(client: AsyncClient, s
     await shop_with_item(client, session_factory, admin_headers)
     captain = await approved_driver(client, session_factory, subscribed=False)
 
-    async def refused() -> str:
-        shown = (await state_of(client, captain))["blocker"]
-        answer = await client.post(f"{CAPTAIN}/enter", headers=captain["headers"])
-        # **ما يُعرض قبل الضغط هو ما يُردّ بعده**
-        assert answer.status_code in (403, 409) and answer.json()["code"] == shown["code"] and answer.json()["message"] == shown["message"]
-        return shown["code"]
+    # **المفتاحُ يبدّل ما يصله ولا يبدأ الاستقبال**: يدخل بلا اشتراك، ويُقال له ما ينقصه — ولا يصله طلب
+    entered = (await client.post(f"{CAPTAIN}/enter", headers=captain["headers"])).json()
+    assert (entered["available"], entered["in_mode"], entered["blocker"]["code"]) == (True, True, "driver_subscription_required")
 
-    assert await refused() == "driver_subscription_required"
+    # ومشتركٌ لم يتّصل بعد: رمزٌ يخصّه، فتعرف الشاشةُ أيَّ زرٍّ تعرض
+    ready = await approved_driver(client, session_factory, SECOND_DRIVER, plate_number="AMM-2")
+    waiting = (await client.post(f"{CAPTAIN}/enter", headers=ready["headers"])).json()
+    assert (waiting["in_mode"], waiting["blocker"]["code"]) == (True, "delivery_offline")
+
+
+@pytest.mark.asyncio
+async def test_turning_the_country_off_returns_captains_to_riders(client: AsyncClient, session_factory, admin_headers: dict, jordan_settings) -> None:
+    """**لا كابتنَ يعلق في وضعٍ اختفى مفتاحُه** — ومن بيده طلبٌ يسلّمه أوّلاً."""
+    shop = await shop_with_item(client, session_factory, admin_headers, **ROOMY)
+    busy = await captain_on_duty(client, session_factory)
+    order = await accepted_order(client, shop)
+    assert (await act(client, busy, order, "accept")).status_code == 200
+    free = await captain_on_duty(client, session_factory, SECOND_DRIVER, at=A_BIT_FAR, plate="AMM-2")
+
     async with session_factory() as session:
-        await session.execute(update(DeliverySetting).values(delivery_enabled=False))
+        row = await delivery_settings_admin.locked_row(session, CountryCode.JO)
+        await delivery_settings_admin.change(session, row, {"delivery_enabled": False})
         await session.commit()
-    assert await refused() == "delivery_disabled_in_country"
+
+    shown = await state_of(client, free)
+    assert (shown["available"], shown["in_mode"], shown["blocker"]["code"]) == (False, False, "delivery_disabled_in_country")
+    assert await ride_ready(session_factory, free)
+    refused = await client.post(f"{CAPTAIN}/enter", headers=free["headers"])
+    assert (refused.status_code, refused.json()["code"]) == (403, "delivery_disabled_in_country")
+    held = await state_of(client, busy)
+    assert (held["available"], held["in_mode"], len(held["orders"])) == (False, True, 1)
+    assert (await act(client, busy, order, "release")).status_code == 200
+    assert (await client.post(f"{CAPTAIN}/leave", headers=busy["headers"])).json()["in_mode"] is False
 
 
 @pytest.mark.asyncio
@@ -191,6 +212,7 @@ async def test_the_nearest_is_asked_first_then_the_next(client: AsyncClient, ses
 
     offer = (await state_of(client, near))["offer"]
     assert offer["order_id"] == order["id"] and offer["items_count"] == 1
+    assert offer["seconds_given"] == 20 and 0 < offer["seconds_left"] <= 20
     money = offer["money"]
     assert (money["pay_merchant"], money["collect_from_customer"], money["earning"], money["owed_to_taxo"]) == (
         "8.740", "11.250", "1.500", "1.010",
@@ -269,6 +291,8 @@ async def test_cash_stops_at_the_lowest_of_three_limits(client: AsyncClient, ses
             await session.commit()
         put = await client.put(f"{CAPTAIN}/cash", json={"amount": declared}, headers=captain["headers"])
         assert put.status_code == 200 and put.json()["cash_on_hand"] == declared
+        # أعلى ما يستطيع أن يعلنه: سقفُ الإدارة وحدَه
+        assert put.json()["cash_max"] == str(min(Decimal(cap), Decimal(override or cap)))
         found = await search(session_factory, order)
         if found:
             await lapse(session_factory, captain)

@@ -12,6 +12,7 @@ for part in packages/delivery apps/market apps/merchant; do
   mkdir -p "$tmp/rn/$part"
   cp "$here/../../$part/package.json" "$tmp/rn/$part/"
 done
+patch -d "$tmp" -p1 -s < "$here/tools/captain.patch"
 (cd "$tmp/rn" && npm install --package-lock-only --no-audit --no-fund)
 cp "$tmp/rn/package-lock.json" "$here/tools/package-lock.json"
 # ما زاد على قفل اللبنات — يُقرأ قبل الإيداع

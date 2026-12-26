@@ -55,6 +55,16 @@ class DeliveryOfferExpired(Conflict):
     message = "انتهت مهلةُ هذا العرض"
 
 
+class DeliveryDebtDue(DeliveryModeNotAllowed):
+    code = "delivery_debt_due"
+    message = "عليك مبلغٌ مستحقّ — سدّده لتعود إلى العمل"
+
+
+class DeliveryOffline(DeliveryModeNotAllowed):
+    code = "delivery_offline"
+    message = "اتّصل أوّلاً لتستقبل الطلبات"
+
+
 class CashCapExceeded(Conflict):
     code = "cash_cap_exceeded"
     message = "هذا الطلبُ يتجاوز سقفَ النقد معك"
@@ -88,29 +98,43 @@ async def _lock(session: AsyncSession, driver: Driver) -> None:
 # ------------------------------------------------------------------ الوضع
 
 
-async def blocker(session: AsyncSession, *, driver: Driver, user: User) -> AppError | None:
-    """**أيُّ شرطٍ يمنعه الآن** — بالترتيب الذي يفيده: ما لا يملك تغييرَه، ثمّ ما يملكه."""
+async def closed_to(session: AsyncSession, *, driver: Driver, user: User) -> AppError | None:
+    """**أالوضعُ متاحٌ له أصلاً؟** — وإن لم يكن فلا مفتاحَ في شاشته."""
     if not (await delivery_settings.rules_for(session, user.country_code)).delivery_enabled:
         return DeliveryDisabledInCountry()
     if driver.status is not DriverStatus.APPROVED:
         return DeliveryModeNotAllowed("حسابُك لم يُعتمد بعد")
-    if driver.debt_blocked or driver.advance_blocked or driver.cancellation_carry_blocked:
-        return DeliveryModeNotAllowed("عليك مبلغٌ مستحقّ — سدّده لتعود إلى العمل")
-    if await subscriptions.current_subscription(session, driver.id) is None:
-        return DriverSubscriptionRequired()
-    if not driver.is_online:
-        return DeliveryModeNotAllowed("اتّصل أوّلاً لتستقبل الطلبات")
+    return None
+
+
+async def _riding(session: AsyncSession, driver: Driver) -> AppError | None:
     riding = select(Ride.id).where(Ride.driver_id == driver.id, Ride.status.in_(ACTIVE_DRIVER_STATUSES)).limit(1)
     if driver.current_ride_id is not None or await session.scalar(riding) is not None:
         return DeliveryModeNotAllowed("معك رحلةٌ جارية — أكملها أوّلاً")
     return None
 
 
+async def blocker(session: AsyncSession, *, driver: Driver, user: User) -> AppError | None:
+    """**لماذا لا يصله طلبٌ الآن** — بالترتيب الذي يفيده: ما لا يملك تغييرَه، ثمّ ما يملكه."""
+    closed = await closed_to(session, driver=driver, user=user)
+    if closed is not None:
+        return closed
+    if driver.debt_blocked or driver.advance_blocked or driver.cancellation_carry_blocked:
+        return DeliveryDebtDue()
+    if await subscriptions.current_subscription(session, driver.id) is None:
+        return DriverSubscriptionRequired()
+    if not driver.is_online:
+        return DeliveryOffline()
+    return await _riding(session, driver)
+
+
 async def enter(session: AsyncSession, redis: Redis, *, driver: Driver, user: User) -> None:
+    """**المفتاحُ يبدّل ما يصله، لا يبدأ الاستقبال** (قرارُ المالك ٢٦/١٢): غيرُ المتّصل ومن انتهى اشتراكُه يبدّلان، وما ينقصهما يُقال
+    داخل الوضع — والإسنادُ يفحص الشروطَ كلَّها قبل أيِّ عرض (`delivery_dispatch._able`). ولا يمنع التبديلَ إلا رحلةٌ أو عرضُها."""
     await _lock(session, driver)
     if driver.delivery_mode:
         return
-    problem = await blocker(session, driver=driver, user=user)
+    problem = await closed_to(session, driver=driver, user=user) or await _riding(session, driver)
     if problem is not None:
         raise problem
     # عرضُ رحلةٍ أمامه الآن: لو دخل لَقبله وهو في الوضع

@@ -49,6 +49,9 @@ class DeliveryOfferOut(BaseModel):
     distance_km: Decimal
     expected_ready_at: datetime | None
     expires_at: datetime
+    #: **الباقي بساعة الخادم** — وساعةُ الهاتف قد تسبقها أو تتأخّر
+    seconds_left: int
+    seconds_given: int
 
 
 class CustomerStopOut(BaseModel):
@@ -84,7 +87,18 @@ class BlockerOut(BaseModel):
     message: str
 
 
+class DeliveryTodayOut(BaseModel):
+    """يومُ الدولة. **وما أخذه نقداً غيرُ ما وصل محفظتَه** — مجموعُهما `earned`."""
+
+    orders: int
+    earned: Decimal
+    in_cash: Decimal
+    in_wallet: Decimal
+
+
 class DeliveryStateOut(BaseModel):
+    #: **`false`: لا مفتاحَ في شاشته** — التوصيلُ مطفأٌ في دولته أو حسابُه لم يُعتمد
+    available: bool
     in_mode: bool
     since: datetime | None
     #: **لماذا لا يدخل، أو لماذا لا يصله طلبٌ وهو داخل** — و`null` حين لا مانع
@@ -93,10 +107,13 @@ class DeliveryStateOut(BaseModel):
     max_orders: int
     #: أعلى ما يُؤتمن عليه نقداً الآن
     cash_cap: Decimal
+    #: سقفُ الإدارة قبل ما أعلنه هو
+    cash_max: Decimal
     cash_on_hand: Decimal | None
     #: ما دفعه للمتاجر أو سيدفعه عن طلباته الجارية
     cash_out: Decimal
     cash_left: Decimal
+    today: DeliveryTodayOut
     offer: DeliveryOfferOut | None
     orders: list[CaptainOrderOut]
 

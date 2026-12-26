@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import math
 import uuid
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -20,10 +22,11 @@ from app.schemas.delivery_captain import (
     CustomerStopOut,
     DeliveryOfferOut,
     DeliveryStateOut,
+    DeliveryTodayOut,
     OrderMoneyOut,
     StoreStopOut,
 )
-from app.services import delivery_captain, delivery_dispatch, delivery_order_views, delivery_orders, delivery_settings
+from app.services import delivery_captain, delivery_dispatch, delivery_order_views, delivery_orders, delivery_settings, stats
 from app.services.delivery_mode import WITH_CAPTAIN
 from app.services.pricing import as_money
 
@@ -127,28 +130,49 @@ async def _offer_out(session: AsyncSession, offer: DeliveryAssignment, order: De
         distance_km=order.distance_km,
         expected_ready_at=order.expected_ready_at,
         expires_at=offer.expires_at,
+        seconds_left=max(0, math.ceil((offer.expires_at - datetime.now(UTC)).total_seconds())),
+        seconds_given=round((offer.expires_at - offer.offered_at).total_seconds()),
     )
+
+
+async def _today(session: AsyncSession, driver: Driver, user: User) -> DeliveryTodayOut:
+    """من الأعمدة المجمَّدة نفسِها التي سوّى بها `delivery_money` — فلا رقمان ليومٍ واحد."""
+    since = await stats.country_day_start(session, user.country_code)
+    cash = DeliveryOrder.payment_method == "cash"
+    fee = func.sum(DeliveryOrder.delivery_fee)
+    row = await session.execute(
+        select(func.count(), func.coalesce(fee.filter(cash), 0), func.coalesce(fee.filter(~cash), 0)).where(
+            DeliveryOrder.driver_id == driver.id, DeliveryOrder.status == "delivered", DeliveryOrder.delivered_at >= since
+        )
+    )
+    count, in_cash, in_wallet = row.one()
+    return DeliveryTodayOut(orders=count, earned=as_money(in_cash + in_wallet), in_cash=as_money(in_cash), in_wallet=as_money(in_wallet))
 
 
 async def state(session: AsyncSession, *, driver: Driver, user: User) -> DeliveryStateOut:
     rules = await delivery_settings.rules_for(session, user.country_code)
-    held = select(delivery_dispatch.cash_out(), delivery_dispatch.cash_cap(rules)).where(Driver.id == driver.id)
-    out, cap = (as_money(amount) for amount in (await session.execute(held)).one())
+    held = select(delivery_dispatch.cash_out(), delivery_dispatch.cash_cap(rules), delivery_dispatch.cash_max(rules)).where(
+        Driver.id == driver.id
+    )
+    out, cap, top = (as_money(amount) for amount in (await session.execute(held)).one())
     problem = await delivery_captain.blocker(session, driver=driver, user=user)
     offer = await delivery_captain.current_offer(session, driver)
     orders = await delivery_orders.list_for(session, DeliveryOrder.driver_id == driver.id, active=True, limit=20, offset=0)
     if problem is None and driver.delivery_mode and sum(order.status in WITH_CAPTAIN for order in orders) >= driver.max_concurrent_orders:
         problem = delivery_captain.ConcurrentOrdersLimit()
     return DeliveryStateOut(
+        available=await delivery_captain.closed_to(session, driver=driver, user=user) is None,
         in_mode=driver.delivery_mode,
         since=driver.delivery_mode_since,
         blocker=BlockerOut(code=problem.code, message=problem.message) if problem else None,
         currency=currency_for_country(user.country_code),
         max_orders=driver.max_concurrent_orders,
         cash_cap=cap,
+        cash_max=top,
         cash_on_hand=driver.cash_on_hand_limit,
         cash_out=out,
         cash_left=max(cap - out, _ZERO),
+        today=await _today(session, driver, user),
         offer=await _offer_out(session, *offer) if offer else None,
         orders=await for_captain(session, orders),
     )

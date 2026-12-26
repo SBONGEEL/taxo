@@ -10,13 +10,14 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import ColumnElement, and_, or_, select
+from sqlalchemy import ColumnElement, and_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import Conflict
 from app.models.delivery_order import DeliveryOrder
 from app.models.delivery_setting import DeliverySetting
 from app.models.driver import Driver
+from app.models.enums import CountryCode
 from app.models.user import User
 
 #: طلبٌ عُيّن كابتنُه ولم يُسلَّم. **و«قيد المراجعة» ليس منها**: ينتظر قرارَ المشرف والكابتنُ يواصل عملَه (§D19)
@@ -48,3 +49,17 @@ def rides_allowed_clause() -> ColumnElement[bool]:
 async def carries_order(session: AsyncSession, driver_id: uuid.UUID) -> bool:
     held = select(DeliveryOrder.id).where(DeliveryOrder.driver_id == driver_id, DeliveryOrder.status.in_(WITH_CAPTAIN)).limit(1)
     return await session.scalar(held) is not None
+
+
+async def close_country(session: AsyncSession, country: CountryCode) -> None:
+    """**أُطفئ التوصيلُ في الدولة**: مفتاحُه يختفي من الشاشة، فمن كان في الوضع يعود إلى الركّاب — وإلا بقي بلا رحلاتٍ ولا مخرج.
+
+    ومن بيده طلبٌ يسلّمه أوّلاً، ثمّ يعود وحدَه (`delivery_captain_views.state` يقول `available=false` والتطبيقُ يخرج).
+    """
+    people = select(User.id).where(User.country_code == country)
+    await session.execute(
+        update(Driver)
+        .where(Driver.delivery_mode.is_(True), Driver.user_id.in_(people), ~has_active_order())
+        .values(delivery_mode=False, delivery_mode_since=None)
+        .execution_options(synchronize_session=False)
+    )

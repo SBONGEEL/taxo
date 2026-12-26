@@ -11,6 +11,8 @@ repo="$(git -C "$here" rev-parse --show-toplevel)"
 source="$(cd "$here/../.." && pwd)"
 out="${1:-$HOME/prj/market-build}"
 base="$(tr -d '[:space:]' < "$here/tools/base.txt")"
+# ما تبنيه وحدةُ الكابتن الأصليّة من تطبيقه الحاليّ كما هو
+native="driver-app/android/app/src/main"
 
 git -C "$repo" cat-file -e "$base^{commit}" 2>/dev/null || git -C "$repo" fetch --quiet origin work/rn-apps
 git -C "$repo" cat-file -e "$base^{commit}"
@@ -18,8 +20,8 @@ git -C "$repo" cat-file -e "$base^{commit}"
 mkdir -p "$out"
 if [ "$(cat "$out/.base" 2>/dev/null || true)" != "$base" ]; then
   # اللبناتُ وحدَها تُستبدل — والمكتباتُ المثبَّتة تبقى ما لم يتغيّر قفلُها
-  rm -rf "$out/rn/apps" "$out/rn/packages" "$out/rn/modules" "$out/rn/tools"
-  git -C "$repo" archive "$base" rn | tar -x -C "$out"
+  rm -rf "$out/rn/apps" "$out/rn/packages" "$out/rn/modules" "$out/rn/tools" "$out/driver-app"
+  git -C "$repo" archive "$base" rn "$native" | tar -x -C "$out"
   echo "$base" > "$out/.base"
 fi
 
@@ -29,6 +31,15 @@ for part in packages/delivery apps/market apps/merchant; do
   # `/android` مجلّدُ البناء المولَّدُ في جذر التطبيق وحدَه — لا مجلّدُ وحدةٍ محلّيّةٍ نحن كتبناه
   rsync -a --delete --exclude node_modules --exclude .expo --exclude /android --exclude dist "$source/$part/" "$out/rn/$part/"
 done
+# **وضعُ التوصيل في تطبيق الكابتن**: تطبيقُ وكيل التطبيقات من إيداعه + مجلّدُنا `src/man` + رقعةُ الوصل `captain.patch` (وهي نفسُها ما يُدمج).
+# و`captain-trial.patch` اسمُ النسخة التجريبيّة ومعرّفُها وحدَهما — فتسكن الهاتفَ بجانب نسخته ولا تحلّ محلّها، ولا تُدمج.
+fresh="$(mktemp -d)"
+trap 'rm -rf "$fresh"' EXIT
+git -C "$repo" archive "$base" rn/apps/captain | tar -x -C "$fresh"
+for patch in captain captain-trial; do patch -d "$fresh" -p1 -s --no-backup-if-mismatch < "$here/tools/$patch.patch"; done
+rsync -a "$source/apps/captain/src/man" "$fresh/rn/apps/captain/src/"
+rsync -a --delete --exclude node_modules --exclude .expo --exclude /android --exclude dist "$fresh/rn/apps/captain/" "$out/rn/apps/captain/"
+
 for app in market merchant; do
   icon="$out/rn/apps/$app/assets/icon.png"
   [ ! -d "$out/rn/apps/$app" ] || [ -s "$icon" ] || { mkdir -p "$(dirname "$icon")"; cp "$out/rn/apps/rider/assets/icon.png" "$icon"; }

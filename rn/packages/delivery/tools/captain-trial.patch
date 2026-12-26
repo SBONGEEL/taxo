@@ -1,0 +1,22 @@
+diff --git a/rn/apps/captain/app.config.ts b/rn/apps/captain/app.config.ts
+index 46a97c1..a10d9c3 100644
+--- a/rn/apps/captain/app.config.ts
++++ b/rn/apps/captain/app.config.ts
+@@ -7,7 +7,7 @@ import type { ExpoConfig } from 'expo/config';
+ const versionCode = Number(process.env.TAXO_VERSION_CODE ?? '1');
+ 
+ const config: ExpoConfig = {
+-  name: 'TAXO كابتن RN',
++  name: 'TAXO كابتن توصيل',
+   slug: 'taxo-captain-rn',
+   version: '0.0.1',
+   orientation: 'portrait',
+@@ -17,7 +17,7 @@ const config: ExpoConfig = {
+   // الحاليّ أصلاً** (الخريطةُ تحتاجهما لـ«أنت هنا») — فليسا إذناً جديداً، وحارسُ الأذونات يقيسهما على مرجعه.
+   plugins: ['@maplibre/maplibre-react-native'],
+   android: {
+-    package: 'ly.tajora.driver.rn',
++    package: 'ly.tajora.captain.rn',
+     versionCode,
+     predictiveBackGestureEnabled: false,
+     // رمزُ الدخول سيُحفظ في المخزن الآمن — فلا نسخَ احتياطيّاً من النظام لبيانات التطبيق

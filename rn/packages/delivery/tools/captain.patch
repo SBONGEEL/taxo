@@ -1,0 +1,142 @@
+diff --git a/rn/apps/captain/App.tsx b/rn/apps/captain/App.tsx
+index 927d2b3..89f2fb2 100644
+--- a/rn/apps/captain/App.tsx
++++ b/rn/apps/captain/App.tsx
+@@ -32,6 +32,7 @@ import { AppearanceProvider } from './src/appearance';
+ import { Pending } from './src/auth/Pending';
+ import { Register } from './src/auth/Register';
+ import { RegisterDocuments } from './src/auth/RegisterDocuments';
++import { ManProvider } from './src/man/Man';
+ import { Shell } from './src/Shell';
+ import { AppStateProvider, useAppState } from './src/state';
+ 
+@@ -196,7 +197,9 @@ function Root() {
+   if (app.phase === 'in' && !measure) {
+     return (
+       <>
+-        <Shell onMeasure={() => setMeasure(true)} />
++        <ManProvider>
++          <Shell onMeasure={() => setMeasure(true)} />
++        </ManProvider>
+         {/* أيقوناتُ شريط الحالة تتبع مظهرَ التطبيق المختار لا مظهرَ الهاتف */}
+         <StatusBar style={ui.scheme === 'dark' ? 'light' : 'dark'} />
+       </>
+diff --git a/rn/apps/captain/package.json b/rn/apps/captain/package.json
+index 31a36cf..98b24ec 100644
+--- a/rn/apps/captain/package.json
++++ b/rn/apps/captain/package.json
+@@ -16,6 +16,7 @@
+     "@expo-google-fonts/unbounded": "^0.4.1",
+     "@maplibre/maplibre-react-native": "^11.5.2",
+     "@taxo/core": "*",
++    "@taxo/delivery": "*",
+     "@taxo/ui": "*",
+     "babel-preset-expo": "~58.0.0",
+     "expo": "~58.1.5",
+diff --git a/rn/apps/captain/src/Shell.tsx b/rn/apps/captain/src/Shell.tsx
+index edab3ba..ed33160 100644
+--- a/rn/apps/captain/src/Shell.tsx
++++ b/rn/apps/captain/src/Shell.tsx
+@@ -18,7 +18,7 @@ import { useFeature } from '@/lib/config';
+ import { tr } from '@/lib/i18n';
+ import { barOf } from '@/lib/nav-bar';
+ import { RATE_FLAG, googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
+-import { useRide } from '@/lib/ride';
++import { isActive, useRide } from '@/lib/ride';
+ 
+ import { Account } from './account/Account';
+ import { type CaptainPage, PAGE_OF_PATH } from './account/pages';
+@@ -41,6 +41,10 @@ import { Vehicle } from './account/Vehicle';
+ import { Missions } from './missions/Missions';
+ import { CaptainHome, type HomeTarget } from './home/CaptainHome';
+ import { WelcomeSheet } from './home/WelcomeSheet';
++import { useMan } from './man/Man';
++import { ManHome } from './man/ManHome';
++import { ModeBar } from './man/ModeBar';
++import { ManPages } from './man/Pages';
+ import { Earnings } from './earnings/Earnings';
+ import { Notifications } from './notifications/Notifications';
+ import { Unconfirmed, UnconfirmedNote, useCaptainWaiting } from './pay/Unconfirmed';
+@@ -89,6 +93,8 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
+   const ui = useUi();
+   const app = useAppState();
+   const { online, offer, ride } = useRide();
++  // **وضعُ التوصيل** — ورحلةٌ وصلته باستثناءٍ من اللوحة تُعرض في رئيسيّة الركّاب كما هي
++  const delivering = useMan().mode === 'delivery' && offer === null && !isActive(ride);
+   // **محادثةُ الرحلة وملصقاتُ نشمي** (الأمرُ الخامس ٢٥/١٢، البند ٨): اللوحُ يفتحه زرُّ «رسالة» وحدَه — **لا شيءَ يُفتح على شاشة
+   // الكابتن من تلقاء نفسه**. وملصقاتُه ورسمُ نشمي **وهو متوقّفٌ عند الراكب فقط** (`arrived`)؛ وهو يقود تُقرأ العباراتُ نصّاً بلا رسم.
+   const [chatOpen, setChatOpen] = useState(false);
+@@ -383,13 +389,18 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
+     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} onTouchStart={greetOnFirstTouch}>
+       {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — المقبسُ والخريطةُ لا يُعاد تحميلُهما بالعودة إليها */}
+       <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
+-        <CaptainHome
+-          active={tab === 'home' && settling === null && !waitingOpen && !notifsOpen}
+-          onOpen={open}
+-          onFinished={setSettling}
+-          unreadMessages={chat.unread}
+-          strip={<UnconfirmedNote data={waiting} onOpen={() => setWaitingOpen(true)} />}
+-        />
++        {delivering ? (
++          <ManHome active={tab === 'home' && settling === null && !waitingOpen && !notifsOpen} onOpen={open} onFinished={setSettling} />
++        ) : (
++          <CaptainHome
++            active={tab === 'home' && settling === null && !waitingOpen && !notifsOpen}
++            onOpen={open}
++            onFinished={setSettling}
++            unreadMessages={chat.unread}
++            strip={<UnconfirmedNote data={waiting} onOpen={() => setWaitingOpen(true)} />}
++            bar={<ModeBar />}
++          />
++        )}
+       </View>
+       {/* **سجل الرحلات** — يبقى حيّاً بعد أوّل فتح ويقرأ الخادمَ عند كلِّ ظهور. كلُّ بطاقةٍ تفتح تفاصيلَ رحلتها (كما في
+           التطبيق الحاليّ)، وفيها تأكيدُ ما ينتظره — بابُ من أغلق التطبيقَ قبل أن يؤكّد (ظهر نقصُه في تجربة 2083) */}
+@@ -668,6 +679,9 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
+         </View>
+       ) : null}
+ 
++      {/* **ما يعلو كلَّ شيءٍ في وضع التوصيل** — العرضُ والطلبُ الذي بيده */}
++      {delivering && settling === null ? <ManPages onPayDebt={() => openPath('/account/debt', 'المستحقات')} /> : null}
++
+       <Notices />
+ 
+       <ChatSheet
+diff --git a/rn/apps/captain/src/home/CaptainHome.tsx b/rn/apps/captain/src/home/CaptainHome.tsx
+index d9222db..f31c825 100644
+--- a/rn/apps/captain/src/home/CaptainHome.tsx
++++ b/rn/apps/captain/src/home/CaptainHome.tsx
+@@ -100,6 +100,7 @@ export function CaptainHome({
+   onOpen,
+   onFinished,
+   strip,
++  bar,
+   unreadMessages = 0,
+ }: {
+   /** رسائلُ الراكب التي لم تُقرأ في الرحلة الجارية — عدّادٌ على زرّ «رسالة» */
+@@ -109,6 +110,8 @@ export function CaptainHome({
+   onFinished: (ride: Ride) => void;
+   /** سطرُ «تأكيدٌ ينتظرك» — أوّلُ ما في الصفحة، فوق زرّ الاستقبال كما في الأصل؛ ولا يُرسم بلا شيءٍ ينتظر */
+   strip?: ReactNode;
++  /** مفتاحُ «ركاب / توصيل» تحت شريط البدء — ولا يُرسم حيث لا توصيل */
++  bar?: ReactNode;
+ }) {
+   const ui = useUi();
+   const app = useAppState();
+@@ -429,6 +432,7 @@ export function CaptainHome({
+         onNo={() => setAsking(false)}
+         onYes={begin}
+       />
++      {bar}
+ 
+       <ScrollView
+         style={styles.scroll}
+@@ -619,7 +623,7 @@ interface PowerBarProps {
+ }
+ 
+ /** الشريطُ الأسود المتدلّي من حافّة الرأس (`.pw`): يُسحب زرُّه إلى الطرف ليبدأ الاستقبال، أو يُلمس فيسأل — وحين يتّصل يقول حالَه */
+-function PowerBar({ phase, asking, covered, known, liveLine, onAsk, onNo, onYes }: PowerBarProps) {
++export function PowerBar({ phase, asking, covered, known, liveLine, onAsk, onNo, onYes }: PowerBarProps) {
+   const ui = useUi();
+   const rtl = ui.direction === 'rtl';
+   const [track, setTrack] = useState(0);

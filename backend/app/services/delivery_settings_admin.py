@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import InvalidInput
 from app.models.delivery_setting import DeliverySetting
 from app.models.enums import CountryCode
-from app.services import audit
+from app.services import audit, delivery_mode
 
 Changes = dict[str, dict]
 
@@ -65,6 +65,8 @@ async def change(session: AsyncSession, row: DeliverySetting, values: dict[str, 
     if row.delivery_max_fee and row.delivery_max_fee < row.delivery_min_fee:
         raise InvalidInput("أعلى رسمٍ للتوصيل أقلُّ من أدناه", field="delivery_max_fee")
     await session.flush()
+    if "delivery_enabled" in recorded and not row.delivery_enabled:
+        await delivery_mode.close_country(session, row.country_code)
     return recorded
 
 
