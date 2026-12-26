@@ -34,15 +34,23 @@ export interface AppState {
   signOut: () => Promise<void>;
 }
 
+/** **الرحلةُ والمقبسُ بعد أن تُقرأ الجلسة لا قبلها** — كما ينتظر `Boot` في التطبيق الحاليّ (`useBooted`). كان المزوّدُ يُركَّب والجلسةُ ما
+ *  زالت تُحمَّل، فيرى `user = null` فينادي «خرج من حسابه» **فتُمحى نيّةُ الاتصال**، ولا يعود الكابتنُ متّصلاً بعد إغلاق التطبيق وفتحه
+ *  (بلاغُ وكيل التوصيل ٢٦/١٢، مقيسٌ على S21). وأثناء التحميل لا يُرسم إلا الإقلاع، وحالُ الرحلة فيه افتراضُ سياقها. */
+function LiveRide({ children }: { children: ReactNode }) {
+  const { loading } = useSession();
+  return loading ? <>{children}</> : <RideProvider>{children}</RideProvider>;
+}
+
 /** الترتيبُ ترتيبُ `App.tsx` في التطبيق الحاليّ: الرحلةُ تقرأ الجلسة، وملفُّ الكابتن يقرؤها كذلك */
 export function AppStateProvider({ children }: { children: ReactNode }) {
   return (
     <ConfigProvider>
       <SessionProvider>
         <DriverProvider>
-          <RideProvider>
+          <LiveRide>
             <GarageProvider>{children}</GarageProvider>
-          </RideProvider>
+          </LiveRide>
         </DriverProvider>
       </SessionProvider>
     </ConfigProvider>
