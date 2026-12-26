@@ -45,7 +45,7 @@ from app.schemas.driver import (
     DriverDocumentOut,
     DriverDocumentsOut,
     BroadcastPolicyOut,
-    DriverLocationIn,
+    DriverServiceLocationIn,
     DriverPointsIn,
     PointsAckOut,
     DriverOut,
@@ -724,7 +724,7 @@ async def go_offline(
 
 @router.post("/me/location", status_code=status.HTTP_204_NO_CONTENT)
 async def report_location(
-    payload: DriverLocationIn,
+    payload: DriverServiceLocationIn,
     driver: BroadcastingDriver,
     session: DbSession,
     redis: RedisDep,
@@ -751,7 +751,7 @@ async def report_location(
     await drivers_service.return_if_held(session, redis, driver)
     context = await drivers_service.presence_context(session, driver)
     await drivers_service.report_location(
-        redis, context, lat=payload.lat, lng=payload.lng, heading=payload.heading
+        redis, context, lat=payload.lat, lng=payload.lng, heading=payload.heading, shown_offers=payload.shown_offers
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

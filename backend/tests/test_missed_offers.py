@@ -12,7 +12,7 @@ from httpx import AsyncClient
 from httpx_ws import aconnect_ws
 
 from app.core.redis_client import get_redis_client
-from app.services import dispatch, missed_offers
+from app.services import dispatch, missed_offers, quality
 from tests.conftest import ws_client
 from tests.helpers import (
     NEAR_PICKUP,
@@ -160,6 +160,49 @@ async def test_a_card_drawn_by_the_phone_itself_is_not_missed(client: AsyncClien
     assert await missed_offers.pending(redis, driver_id) == [str(lost)]
 
 
+async def test_a_phone_that_names_what_it_drew_is_believed(client: AsyncClient) -> None:
+    """**هاتفٌ يقول ما رسمه** — المذكورُ رآه، وغيرُ المذكور فاته ولو وصل موقعُه بعد ثوانٍ (إشعارٌ بلغه متأخّراً فلم يُرسم)."""
+    redis = get_redis_client()
+    driver_id, drawn, late = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    for ride_id in (drawn, late):
+        await missed_offers.record_if_unseen(redis, driver_id, ride_id, by_push=True)
+    await missed_offers.heard(redis, driver_id, [])
+    assert set(await missed_offers.pending(redis, driver_id)) == {str(drawn), str(late)}
+    await missed_offers.heard(redis, driver_id, [drawn])
+    assert await missed_offers.pending(redis, driver_id) == [str(late)]
+
+
+async def _acceptance(session_factory, driver_id: uuid.UUID) -> tuple[float, dict]:
+    async with session_factory() as session:
+        parts, counts = await quality.measure(session, get_redis_client(), driver_id=driver_id)
+    return parts["acceptance"], counts
+
+
+async def test_what_the_cut_hid_is_not_held_against_him(client: AsyncClient, session_factory) -> None:
+    """**قرارُ المالك ٢٠٢٦-١٢-٢٧**: ما ضاع بالانقطاع لا يُحسب في نسبة القبول — وما رآه وتركه يُحسب، ولو ظُنّ فائتاً أوّلاً."""
+    redis = get_redis_client()
+    driver_id = uuid.uuid4()
+    for _ in range(10):
+        await quality.record(redis, "offered", driver_id)
+    for _ in range(4):
+        await quality.record(redis, "accepted", driver_id)
+    # بلا فائتٍ مسجَّل (كلُّ ما قبل هذا القرار) النسبةُ كما كانت
+    assert (await _acceptance(session_factory, driver_id))[0] == 0.4
+
+    await missed_offers.knows(redis, driver_id)
+    for _ in range(2):
+        await missed_offers.record_if_unseen(redis, driver_id, uuid.uuid4())
+    assert (await _acceptance(session_factory, driver_id))[0] == 0.5
+
+    # خرج إشعاراً ثمّ تبيّن أن الهاتفَ رسمه — يعود محسوباً، مرّةً واحدة
+    await missed_offers.record_if_unseen(redis, driver_id, uuid.uuid4(), by_push=True)
+    assert (await _acceptance(session_factory, driver_id))[1]["unseen"] == 3
+    await missed_offers.heard(redis, driver_id)
+    await missed_offers.heard(redis, driver_id)
+    ratio, counts = await _acceptance(session_factory, driver_id)
+    assert ratio == 0.5 and counts["unseen"] == 2 and counts["offered"] == 10
+
+
 async def test_every_location_door_says_the_phone_is_alive(
     client: AsyncClient, jordan_settings: None, session_factory
 ) -> None:
@@ -169,6 +212,15 @@ async def test_every_location_door_says_the_phone_is_alive(
     redis = get_redis_client()
     await missed_offers.record_if_unseen(redis, driver["driver_id"], uuid.uuid4(), by_push=True)
     await client.post("/drivers/me/location", json={**NEAR_PICKUP, "heading": 0}, headers=driver["headers"])
+    assert await missed_offers.pending(redis, driver["driver_id"]) == []
+
+    drawn = uuid.uuid4()
+    await missed_offers.record_if_unseen(redis, driver["driver_id"], drawn, by_push=True)
+    door = {**NEAR_PICKUP, "heading": 0}
+    await client.post("/drivers/me/location", json={**door, "shown_offers": []}, headers=driver["headers"])
+    assert await missed_offers.pending(redis, driver["driver_id"]) == [str(drawn)]
+    said = await client.post("/drivers/me/location", json={**door, "shown_offers": [str(drawn)]}, headers=driver["headers"])
+    assert said.status_code == 204, said.text
     assert await missed_offers.pending(redis, driver["driver_id"]) == []
 
     await missed_offers.record_if_unseen(redis, driver["driver_id"], uuid.uuid4(), by_push=True)

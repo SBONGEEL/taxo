@@ -6,7 +6,8 @@
 **وكيف يُعرف أنه لم يره؟** التطبيقُ يُقرّ بكلِّ بطاقةٍ وصلته (`offer_seen`)؛ **فما انقضى بلا إقرارٍ فات**. ولا يُسجَّل ما رفضه (خرج من الجولة)،
 ولا ما ألغاه الراكب، ولا ما سبقه إليه كابتنٌ آخر — النداءُ من انقضاء المهلة وحدَه (`dispatch._fold`).
 
-**بلاغٌ لا حساب**: لا يمسّ نسبةَ القبول ولا النقاطَ ولا التبريد، ولا يكتب في القاعدة. مفتاحان في Redis بعمرٍ قصير، ويُمحى ما قيل للكابتن
+**ولا يُحسب عليه** (قرارُ المالك ٢٠٢٦-١٢-٢٧ التاسع، ١/٢): ما لم يظهر له يُطرح من «عُرض عليه» في نسبة القبول (`quality`، عدّادُ `unseen`)؛ وما
+رآه وتركه أو رفضه كما كان، **والأيّامُ السابقةُ كما هي** — لا عدّادَ فيها يُطرح. ولا يمسّ النقاطَ ولا التبريد، ولا يكتب في القاعدة. ويُمحى ما قيل للكابتن
 حين يُقرّ التطبيقُ بأنه قاله (`missed_shown`) — لا حين أُرسل: إطارٌ أُرسل على مقبسٍ ميتٍ لم يُقَل.
 """
 
@@ -15,6 +16,7 @@ from __future__ import annotations
 import time
 import uuid
 from collections.abc import Iterable
+from datetime import UTC, datetime
 
 from redis.asyncio import Redis
 
@@ -77,13 +79,18 @@ async def record_if_unseen(redis: Redis, driver_id: uuid.UUID, ride_id: uuid.UUI
     # **تطبيقٌ أقدمُ لا يُقرّ بشيء** — فصمتُه عن بطاقةٍ على شاشته ليس خبراً (`knows`)
     if not by_push and not await redis.exists(_knows_key(driver_id)):
         return False
+    from app.services import quality
+
+    at = time.time()
     pipe = redis.pipeline()
     pipe.sadd(_missed_key(driver_id), str(ride_id))
     pipe.expire(_missed_key(driver_id), MISSED_TTL_SECONDS)
     if by_push:
-        pipe.zadd(_pushed_key(driver_id), {str(ride_id): time.time()})
+        pipe.zadd(_pushed_key(driver_id), {str(ride_id): at})
         pipe.expire(_pushed_key(driver_id), HEARD_WINDOW_SECONDS)
     await pipe.execute()
+    # **ولا يُحسب عليه في نسبة القبول** (قرارُ المالك ٢٠٢٦-١٢-٢٧) — يُطرح من «عُرض عليه»، ويُردّ إن تبيّن أنه رآه (`heard`)
+    await quality.record(redis, "unseen", driver_id, datetime.fromtimestamp(at, UTC))
     return not by_push
 
 
@@ -92,15 +99,31 @@ async def knows(redis: Redis, driver_id: uuid.UUID) -> None:
     await redis.set(_knows_key(driver_id), "1", ex=KNOWS_TTL_SECONDS)
 
 
-async def heard(redis: Redis, driver_id: uuid.UUID) -> None:
+async def heard(redis: Redis, driver_id: uuid.UUID, shown: list[uuid.UUID] | None = None) -> None:
     """**وصل منه موقعٌ أو نبضة** — فشبكتُه حيّة، وما خرج إليه إشعاراً قبل قليلٍ بلغ هاتفَه: رآه وتركه، ولا يُقال له «فاتك»
-    (قِيس على S21 ٢٠٢٦-١٢-٢٦: بطاقاتٌ ظهرت فوق القفل عُدّت فائتة). ولا شيءَ معلَّقٌ ⇐ قراءةٌ واحدةٌ لا تكتب."""
-    recent = _ids(await redis.zrangebyscore(_pushed_key(driver_id), time.time() - HEARD_WINDOW_SECONDS, "+inf"))
-    if recent:
-        pipe = redis.pipeline()
-        pipe.srem(_missed_key(driver_id), *recent)
-        pipe.zrem(_pushed_key(driver_id), *recent)
-        await pipe.execute()
+    (قِيس على S21 ٢٠٢٦-١٢-٢٦: بطاقاتٌ ظهرت فوق القفل عُدّت فائتة). ولا شيءَ معلَّقٌ ⇐ قراءةٌ واحدةٌ لا تكتب.
+
+    **و`shown`: هاتفٌ يقول ما رسمه بعينه** (النسخةُ الجديدة) — فلا يُستدلّ: ما ليس فيها لم يظهر، ولو عادت الشبكةُ بعد ثوانٍ
+    (الإشعارُ المتأخّر يصل وقد انقضى وقتُه فلا يُرسم). و`None` هاتفٌ لا يقول، فيُستدلّ بوصول موقعه كما تقدّم.
+    """
+    from app.services import quality
+
+    since = time.time() - HEARD_WINDOW_SECONDS
+    waiting = await redis.zrangebyscore(_pushed_key(driver_id), since, "+inf", withscores=True)
+    if not waiting:
+        return
+    drawn = None if shown is None else {str(ride) for ride in shown}
+    for member, at in waiting:
+        for ride in _ids([member]):
+            if drawn is not None and ride not in drawn:
+                continue
+            pipe = redis.pipeline()
+            pipe.srem(_missed_key(driver_id), ride)
+            pipe.zrem(_pushed_key(driver_id), ride)
+            _, removed = await pipe.execute()
+            # **رآها فتُحسب عليه كما كانت** — والعدُّ يُردّ في يومه، ومن سبق إلى المحو وحدَه يردّه
+            if removed:
+                await quality.forget(redis, "unseen", driver_id, datetime.fromtimestamp(float(at), UTC))
 
 
 async def pending(redis: Redis, driver_id: uuid.UUID) -> list[str]:

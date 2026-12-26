@@ -160,6 +160,7 @@ async def report_location(
     lat: float,
     lng: float,
     heading: float | None,
+    shown_offers: list[uuid.UUID] | None = None,
 ) -> None:
     """بث موقع واحد: يحدّث Redis GEO ويصل راكبَه المُسنَد إن كان في رحلة.
 
@@ -201,8 +202,8 @@ async def report_location(
     )
     # **«الكبتن يقترب»** (§61-ي/١١): قراءةُ مفتاحٍ واحدٍ لمن لا رحلةَ له — ولا يُسقط البثَّ بسقوطه
     await approach.check(redis, driver_id=context.driver_id, lat=lat, lng=lng)
-    # **شبكتُه حيّة** ⇐ ما خرج إليه إشعاراً قبل قليلٍ بلغه، فليس «فائتاً» (§١٧١)
-    await missed_offers.heard(redis, context.driver_id)
+    # **شبكتُه حيّة** ⇐ ما خرج إليه إشعاراً قبل قليلٍ بلغه، فليس «فائتاً» — أو ما يقول هاتفُه إنه رسمه بعينه (§١٧١)
+    await missed_offers.heard(redis, context.driver_id, shown_offers)
 
 
 async def report_heartbeat(redis: Redis, context: PresenceContext) -> bool:

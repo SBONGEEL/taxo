@@ -271,6 +271,13 @@ class DriverLocationIn(BaseModel):
     heading: float | None = Field(default=None, ge=0, lt=360)
 
 
+class DriverServiceLocationIn(DriverLocationIn):
+    """موقعٌ من خدمة الهاتف (`POST /drivers/me/location`) — **ومعه ما رسمه الهاتفُ بنفسه من بطاقات** (SPEC §١٧١)."""
+
+    # `None`: تطبيقٌ لا يقول، فيُستدلّ بوصول موقعه. وقائمةٌ فارغة: لم يرسم شيئاً
+    shown_offers: list[uuid.UUID] | None = Field(default=None, max_length=20)
+
+
 class TripPointIn(DriverLocationIn):
     """نقطةٌ من دفعة الرحلة (§٧٥-ج) — ومعها لحظةُ تسجيلها في الهاتف (مللي ثانية)، **تُستعمل فروقُها لا قيمتُها**."""
 
