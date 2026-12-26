@@ -2,6 +2,7 @@
 import { ltr } from '@taxo/delivery/kit/format';
 
 import type { DayKey, Hours } from '../api/types';
+import { wall } from '../money/dates';
 
 /** أسبوعُ العمل كما في اللوحة: السبتُ أوّلاً */
 export const WEEK: { key: DayKey; name: string }[] = [
@@ -16,7 +17,7 @@ export const WEEK: { key: DayKey; name: string }[] = [
 /** `Date.getDay()` ⇐ مفتاحُه */
 const OF_DATE: DayKey[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
-export const today = (now = new Date()): DayKey => OF_DATE[now.getDay()] ?? 'sun';
+export const today = (now = wall(new Date())): DayKey => OF_DATE[now.getDay()] ?? 'sun';
 export const STANDARD: [string, string] = ['10:00', '23:00'];
 
 /** «10:00 صباحاً» */
@@ -40,7 +41,7 @@ const toMinutes = (time: string) => {
 };
 
 /** متى يغلق المتجرُ المفتوحُ الآن — للعرض وحدَه، و`null` لمن يعمل طولَ اليوم أو لا مدىً يحوي الآن */
-export function openUntil(hours: Hours, now = new Date()): string | null {
+export function openUntil(hours: Hours, now = wall(new Date())): string | null {
   const minute = now.getHours() * 60 + now.getMinutes();
   const today = hours[OF_DATE[now.getDay()] as DayKey] ?? [];
   if (today.some(wholeDay)) return null;

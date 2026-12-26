@@ -15,7 +15,7 @@ import { dues as fetchDues, report as fetchReport } from '../api/endpoints';
 import type { Currency, Cycle, Dues, SalesReport, Settlement } from '../api/types';
 import { useNav } from '../nav';
 import { useStore } from '../state/store';
-import { dayKey, named, short } from './dates';
+import { dayKey, lastDay, named, short } from './dates';
 import { Three, orderWord } from './Sums';
 
 const CYCLE: Record<Cycle, string> = { daily: 'يُصرف لك كل يوم', weekly: 'يُصرف لك كل أسبوع', biweekly: 'يُصرف لك كل أسبوعين', monthly: 'يُصرف لك كل شهر' };
@@ -129,7 +129,7 @@ export function Money({ active }: { active: boolean }) {
                     key={row.id}
                     icon={{ line: row.status === 'settled' ? 'check' : row.status === 'disputed' ? 'help' : 'wallet' }}
                     title={SETTLED[row.status]}
-                    note={row.paid_at ? named(row.paid_at) : `حتى ${short(row.period_to)}`}
+                    note={row.paid_at ? named(row.paid_at) : `حتى ${short(lastDay(row.period_to))}`}
                     bad={row.status === 'disputed'}
                     end={<Cash value={row.amount} currency={row.currency} size={15} />}
                     onPress={() => nav.open({ name: 'statement', id: row.id })}

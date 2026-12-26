@@ -9,6 +9,7 @@ import { useAccount } from '@taxo/delivery/state/session';
 
 import { devices as fetchDevices, menu as fetchMenu, stores as fetchStores } from '../api/endpoints';
 import type { Branch, LiveOrder, Menu, MenuItem, Store, StoreDevice } from '../api/types';
+import { setZone } from '../money/dates';
 
 interface Stores {
   /** `null` = لم تُقرأ بعد */
@@ -42,6 +43,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<unknown>(null);
   const [chosen, setChosen] = useState(() => recallText(CHOSEN));
   const store = stores?.find((row) => row.id === chosen) ?? stores?.[0] ?? null;
+  // قبل أن تُرسم أيُّ شاشةٍ تحته: «اليوم» فيها كلِّها يومُ بلد المتجر
+  setZone(store?.timezone);
 
   const [held, setDevices] = useState<{ store: string; rows: StoreDevice[] } | null>(null);
   const open = store?.status === 'active' ? store.id : null;

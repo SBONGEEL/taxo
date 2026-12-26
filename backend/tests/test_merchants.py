@@ -108,6 +108,8 @@ async def test_a_new_store_waits_for_review_and_says_what_is_missing(client: Asy
     assert store["status"] == "pending_review" and store["settlement_cycle"] is None
     assert [kind["key"] for kind in store["to_upload"]] == ["owner_id", "storefront_photo"]
     assert store["is_taxoeat"] is True
+    # يومُ التقرير يومُ بلد المتجر، والتطبيقُ يحسبه منها
+    assert store["timezone"] == "Asia/Amman"
     branch = store["branches"][0]
     assert (round(branch["lat"], 4), round(branch["lng"], 4)) == (BRANCH["lat"], BRANCH["lng"])
     assert branch["is_open_now"] is True

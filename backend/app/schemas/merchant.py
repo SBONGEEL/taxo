@@ -160,6 +160,8 @@ class StoreOut(BaseModel):
     is_taxoeat: bool
     status: str
     country_code: CountryCode
+    #: منطقةُ بلد المتجر: يومُ تقاريره يومُها، لا يومُ هاتفٍ قد يكون في بلدٍ آخر
+    timezone: str
     description: str | None
     public_phone: str | None
     logo_url: str | None

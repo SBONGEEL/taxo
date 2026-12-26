@@ -52,6 +52,8 @@ export interface Store {
   is_taxoeat: boolean;
   status: StoreStatus;
   country_code: string;
+  /** منطقةُ بلد المتجر — يومُ تقاريره يومُها */
+  timezone: string;
   description: string | null;
   public_phone: string | null;
   logo_url: string | null;

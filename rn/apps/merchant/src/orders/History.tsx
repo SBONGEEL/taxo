@@ -59,13 +59,14 @@ export function History({ active }: { active: boolean }) {
   useEffect(() => {
     if (active) void load();
   }, [active, load]);
+  // **بيوم انتهائه كما في التقرير فوقه**: طلبٌ قبل منتصف الليل سُلّم بعده من مبيعات اليوم الجديد، في العدد وفي القائمة
   const inSpan = (order: StoreOrder) => {
-    const key = dayKey(0, new Date(order.placed_at));
+    const key = dayKey(0, new Date(order.closed_at ?? order.placed_at));
     return key >= first && key <= last;
   };
   const oldest = rows?.at(-1);
-  // يُجلب ما بعد المقروء ما دام اليومُ المطلوبُ لم يُستوفَ
-  const needs = more && oldest !== undefined && dayKey(0, new Date(oldest.placed_at)) >= first;
+  // يُجلب ما بعد المقروء ما دام اليومُ المطلوبُ لم يُستوفَ — والقائمةُ بوقت الطلب، فيُقرأ يومٌ قبله لما طُلب فيه وانتهى بعده
+  const needs = more && oldest !== undefined && dayKey(0, new Date(oldest.placed_at)) >= dayKey(span.from + 1);
   const next = async () => {
     if (!needs || paging.current || rows === null) return;
     paging.current = true;
