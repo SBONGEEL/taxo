@@ -17,6 +17,7 @@ import { AppearanceProvider } from './src/appearance';
 import { Login } from './src/auth/Login';
 import { Register } from './src/auth/Register';
 import { ConnectionBanner } from './src/ConnectionBanner';
+import { Gates } from './src/Gates';
 import { Shell } from './src/Shell';
 import { AppStateProvider, useAppState } from './src/state';
 
@@ -56,7 +57,9 @@ export default function App() {
         <AppStateProvider>
           {/* **أرضُ التطبيق ونقشُها مرّةً واحدة**: جذورُ الشاشات شفّافةٌ فوقها (`PageTexture.tsx`) */}
           <PageGround style={styles.ground}>
-            <Root />
+            <Gates>
+              <Root />
+            </Gates>
           </PageGround>
         </AppStateProvider>
       </AppearanceProvider>

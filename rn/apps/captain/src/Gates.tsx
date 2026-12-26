@@ -1,0 +1,208 @@
+// **بوّابتا الإقلاع** — بمنطق `lib/update-gate.tsx` و`lib/reconsent-gate.tsx` الحاليَّين ونصوصهما:
+//   · **التحديث**: الخادمُ يحكم برقم الحزمة ودولة صاحبها. «مطلوب» نافذةٌ لا مخرجَ منها إلا «تحديث»، و«اختياريّ» تنبيهٌ يُغلق
+//     ويسكت المدّةَ التي تقولها اللوحة. **وكلُّ سقوطٍ يُقرأ «لا جواب»**: لا يُحبس أحدٌ بسبب شبكة.
+//   · **إعادةُ الموافقة**: سياسةٌ تغيّرت ⇐ ما تغيّر ونصُّها، و«أوافق» أو الخروج.
+
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fonts, radius, space } from '@taxo/core';
+import { Button, LineIcon, PageTexture, Press, Txt, useUi } from '@taxo/ui';
+import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+
+import { ApiError } from '@/api/client';
+import { acceptPolicies, getAppVersion, pendingPolicies } from '@/api/endpoints';
+import type { AppVersion, PendingPolicy } from '@/api/types';
+import { language, tr } from '@/lib/i18n';
+
+import { useAppState } from './state';
+
+const APP = 'driver' as const;
+/** أسماءُ التخزين نفسُها — ما أسكته في التطبيق الحاليّ يبقى مُسكَتاً بعد الترقية */
+const SNOOZE_KEY = 'taxo.update.snoozed_until';
+const COUNTRY_KEY = 'taxo.update.country';
+
+const TITLE: Record<string, string> = { privacy_policy: tr('سياسة الخصوصية'), terms_of_use: tr('شروط الاستخدام') };
+
+async function askVersion(): Promise<AppVersion | null> {
+  const platform = Capacitor.getPlatform();
+  if (platform !== 'android' && platform !== 'ios') return null;
+  try {
+    const build = Number((await App.getInfo()).build);
+    return await getAppVersion(APP, Number.isFinite(build) && build > 0 ? build : null, platform, null, localStorage.getItem(COUNTRY_KEY));
+  } catch {
+    return null;
+  }
+}
+
+/** يُنادى عند الظهور — والتطبيقُ العائدُ من الخلفيّة يسأل من جديد */
+function useOnShow(run: () => void): void {
+  useEffect(() => {
+    run();
+    const shown = () => {
+      if (!document.hidden) run();
+    };
+    document.addEventListener('visibilitychange', shown);
+    return () => document.removeEventListener('visibilitychange', shown);
+  }, [run]);
+}
+
+export function Gates({ children }: { children: ReactNode }) {
+  const country = useAppState().user?.country_code;
+  const [verdict, setVerdict] = useState<AppVersion | null>(null);
+  const [muted, setMuted] = useState(() => Date.now() < (Number(localStorage.getItem(SNOOZE_KEY) ?? '0') || 0));
+  useOnShow(
+    useCallback(() => {
+      void askVersion().then((answer) => {
+        if (answer !== null) setVerdict(answer);
+      });
+    }, []),
+  );
+  // حدُّ اللوحة لكلِّ دولة — يُقرأ في الإقلاع القادم قبل أن تُعرف الجلسة
+  useEffect(() => {
+    if (country) localStorage.setItem(COUNTRY_KEY, country);
+  }, [country]);
+
+  const url = verdict?.download_url ?? null;
+  const update = () => {
+    if (url) void Linking.openURL(url).catch(() => undefined);
+  };
+  if (verdict?.state === 'forced' && url) {
+    return (
+      <Page>
+        <View style={styles.middle} testID="update-forced" accessibilityRole="alert">
+          <LineIcon name="retry" size={44} />
+          <Txt style={styles.title}>{tr('تحديثٌ مطلوبٌ للمتابعة')}</Txt>
+          <Txt style={styles.body}>{verdict.release_notes || tr('هذه النسخةُ لم تعد مدعومة، ولا يمكن استعمالُ التطبيق قبل تحديثها.')}</Txt>
+          <Button testID="update-now" label={tr('تحديث')} kind="primary" size="lg" onPress={update} style={styles.wide} />
+          <Txt style={styles.small}>{`build ${verdict.min_supported_build ?? ''} +`}</Txt>
+        </View>
+      </Page>
+    );
+  }
+  return (
+    <>
+      {children}
+      {verdict?.state === 'optional' && url && !muted ? (
+        <Offer
+          notes={verdict.release_notes}
+          onUpdate={update}
+          onLater={() => {
+            localStorage.setItem(SNOOZE_KEY, String(Date.now() + (verdict.reminder_hours ?? 24) * 3_600_000));
+            setMuted(true);
+          }}
+        />
+      ) : null}
+      {country ? <Reconsent /> : null}
+    </>
+  );
+}
+
+function Page({ children }: { children: ReactNode }) {
+  const ui = useUi();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.page, { backgroundColor: ui.c.ground, direction: ui.direction, paddingTop: insets.top + space.xxl, paddingBottom: Math.max(insets.bottom, space.xxl) }]}>
+      <PageTexture />
+      {children}
+    </View>
+  );
+}
+
+function Offer({ notes, onUpdate, onLater }: { notes: string | null; onUpdate: () => void; onLater: () => void }) {
+  const ui = useUi();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.offer, { bottom: Math.max(insets.bottom, space.xxl) + 86, backgroundColor: ui.c.surface, borderColor: ui.c.line, direction: ui.direction }]} testID="update-optional">
+      <Txt style={styles.offerTitle}>{notes || tr('حدّث الآن')}</Txt>
+      <View style={styles.pair}>
+        <Button testID="update-offer-now" label={tr('حدّث الآن')} kind="primary" size="sm" onPress={onUpdate} style={styles.grow} />
+        <Button testID="update-later" label={tr('لاحقاً')} kind="ghost" size="sm" onPress={onLater} style={styles.grow} />
+      </View>
+    </View>
+  );
+}
+
+function Reconsent() {
+  const ui = useUi();
+  const app = useAppState();
+  const [docs, setDocs] = useState<PendingPolicy[]>([]);
+  const [open, setOpen] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const ask = useCallback(() => {
+    pendingPolicies(APP)
+      .then((answer) => setDocs(answer.pending))
+      .catch(() => undefined);
+  }, []);
+  useOnShow(ask);
+  if (docs.length === 0) return null;
+  const agree = async () => {
+    setError(null);
+    try {
+      const answer = await acceptPolicies(
+        APP,
+        docs.map((doc) => doc.id),
+      );
+      setDocs(answer.pending);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : tr('تعذّر حفظ موافقتك — تحقّق من الاتصال وأعد المحاولة.'));
+      ask();
+    }
+  };
+  return (
+    <Modal visible animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => undefined}>
+      <Page>
+        <Txt style={styles.title} testID="reconsent">
+          {tr('حدّثنا شروطَنا')}
+        </Txt>
+        <ScrollView style={styles.grow} contentContainerStyle={styles.docs}>
+          {docs.map((doc) => {
+            const french = language === 'fr' && Boolean(doc.body_fr);
+            const body = french ? (doc.body_fr ?? '') : doc.body_ar;
+            const changes = french ? doc.changes_fr : doc.changes_ar;
+            const shown = open === doc.id;
+            return (
+              <View key={doc.id} style={[styles.doc, { backgroundColor: ui.c.surface }]}>
+                <Txt style={styles.offerTitle}>{`${TITLE[doc.doc_type] ?? doc.doc_type} · v${doc.version}`}</Txt>
+                {doc.accepted_version !== null ? <Txt style={styles.small}>{tr('ما تغيّر منذ النسخة {0} التي وافقتَ عليها:', { 0: String(doc.accepted_version) })}</Txt> : null}
+                {(changes ?? []).map((line) => (
+                  <Txt key={line} style={styles.body}>{`• ${line.replace(/^[-•]\s*/, '')}`}</Txt>
+                ))}
+                <Press testID={`reconsent-read-${doc.doc_type}`} onPress={() => setOpen(shown ? null : doc.id)} label={shown ? tr('إخفاء النص الكامل') : tr('اقرأ النص الكامل')} style={styles.read}>
+                  <Txt color={ui.c.accentText} style={styles.offerTitle}>
+                    {shown ? tr('إخفاء النص الكامل') : tr('اقرأ النص الكامل')}
+                  </Txt>
+                </Press>
+                {shown ? <Txt style={styles.body}>{body.trim()}</Txt> : null}
+              </View>
+            );
+          })}
+        </ScrollView>
+        {error ? (
+          <Txt color={ui.c.danger} style={styles.body}>
+            {error}
+          </Txt>
+        ) : null}
+        <Button testID="reconsent-agree" label={tr('أوافق')} kind="primary" size="lg" onPress={agree} />
+        <Button testID="reconsent-leave" label={tr('لا أوافق — تسجيل الخروج')} kind="ghost" size="md" onPress={() => void app.signOut()} />
+      </Page>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  grow: { flex: 1 },
+  wide: { alignSelf: 'stretch' },
+  page: { flex: 1, paddingHorizontal: space.page, gap: space.md },
+  middle: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xl },
+  title: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 32, textAlign: 'center' },
+  body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 23 },
+  small: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 18 },
+  offer: { position: 'absolute', left: space.page, right: space.page, borderRadius: radius.card, borderWidth: 1, padding: space.xl, gap: space.md, zIndex: 60, elevation: 60 },
+  offerTitle: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 21 },
+  pair: { flexDirection: 'row', gap: space.md },
+  docs: { gap: space.md, paddingBottom: space.md },
+  doc: { borderRadius: radius.field, padding: space.xl, gap: 6 },
+  read: { minHeight: 44, justifyContent: 'center' },
+});
