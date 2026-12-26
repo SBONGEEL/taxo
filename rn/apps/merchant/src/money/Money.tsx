@@ -105,6 +105,7 @@ export function Money({ active }: { active: boolean }) {
               <Row name="طلبات المحفظة" value={today.totals.to_settlements} currency={currency} />
               {isZero(today.totals.commission_amount) ? null : <Row name="عمولة TAXO" value={today.totals.commission_amount} currency={currency} />}
               <Row name="مبيعات اليوم" value={today.totals.subtotal} currency={currency} all />
+              {isZero(today.totals.refunds_charged) ? null : <Row name="أُعيد لزبون من رصيدك" value={`-${today.totals.refunds_charged}`} currency={currency} />}
             </Card>
             <Line alone icon={{ mark: 'paper' }} title="تقرير اليوم" note={`${today.totals.orders} ${orderWord(today.totals.orders)}، و${today.not_delivered} لم يكتمل`} onPress={() => nav.open({ name: 'report' })} />
             <Head>كشوف التسوية</Head>

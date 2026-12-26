@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 
 import { linksFor } from '@/lib/external-maps';
 import type { Money } from '@taxo/delivery/api/types';
-import { ltr } from '@taxo/delivery/kit/format';
+import { clock, ltr } from '@taxo/delivery/kit/format';
 
 import type { CaptainOrder } from './api';
 
@@ -14,6 +14,11 @@ export function orders(count: number): string {
   if (count === 1) return 'طلب واحد';
   if (count === 2) return 'طلبان';
   return count <= 10 ? `${count} طلبات` : `${count} طلباً`;
+}
+
+/** متى يجهز — وموعدٌ فات لا يُعرض موعداً */
+export function readyAt(iso: string): string {
+  return new Date(iso).getTime() < Date.now() ? 'يتأخّر قليلاً' : `يجهز ${clock(iso)}`;
 }
 
 const mils = (value: Money) => Math.round(Number(value) * 1000);

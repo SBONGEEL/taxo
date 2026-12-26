@@ -6,7 +6,7 @@ import { LineIcon, PageTexture, Press, useUi } from '@taxo/ui';
 
 import { startOfferLoop, stopOfferLoop } from '@/lib/sound';
 import { Hint } from '@taxo/delivery/kit/fields';
-import { amount, clock, isZero, items, sign } from '@taxo/delivery/kit/format';
+import { amount, isZero, items, sign } from '@taxo/delivery/kit/format';
 import { HeroChip } from '@taxo/delivery/kit/Hero';
 import { SIZE, useLook } from '@taxo/delivery/kit/look';
 import { useStill } from '@taxo/delivery/kit/motion';
@@ -18,6 +18,7 @@ import { Ribbon } from '@taxo/delivery/kit/X';
 import { type DeliveryOffer, accept, decline } from './api';
 import { jobsOf, useMan } from './Man';
 import { Swap } from './pieces';
+import { readyAt } from './words';
 
 export function Offer({ offer, onNoCash }: { offer: DeliveryOffer; onNoCash: () => void }) {
   const ui = useUi();
@@ -69,7 +70,7 @@ export function Offer({ offer, onNoCash }: { offer: DeliveryOffer; onNoCash: () 
           <Leg
             icon={{ line: 'pin' }}
             title="إلى الزبون"
-            note={`${items(offer.items_count)}${offer.expected_ready_at ? `، يجهز ${clock(offer.expected_ready_at)}` : ''}`}
+            note={`${items(offer.items_count)}${offer.expected_ready_at ? `، ${readyAt(offer.expected_ready_at)}` : ''}`}
             km={offer.distance_km}
           />
         </Panel>

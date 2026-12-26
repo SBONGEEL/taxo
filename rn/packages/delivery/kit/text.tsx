@@ -3,7 +3,7 @@ import { fonts } from '@taxo/core';
 import { useUi } from '@taxo/ui';
 
 import type { Currency, Money } from '../api/types';
-import { amount, sign } from './format';
+import { amount, ltr, sign } from './format';
 import { TYPE, type TypeName } from './look';
 
 interface Props extends TextProps {
@@ -43,7 +43,7 @@ export function Cash({ value, currency, size = 14, color, plus }: { value: Money
   const unit = Math.max(11, size * 0.82);
   return (
     <View style={styles.cash} accessible accessibilityLabel={`${amount(value)} ${sign(currency)}`}>
-      <N size={size} color={color}>{`${plus ? '+' : ''}${amount(value)}`}</N>
+      <N size={size} color={color}>{ltr(`${plus ? '+' : ''}${amount(value).replace('-', '−')}`)}</N>
       <T as="small" color={color} style={{ fontSize: unit, lineHeight: Math.max(TYPE.small.lineHeight, Math.ceil(unit * 1.6)) }}>
         {sign(currency)}
       </T>

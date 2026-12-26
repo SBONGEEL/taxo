@@ -4,7 +4,7 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useM
 import { ApiError } from '@taxo/delivery/api/client';
 import { order as fetchOrder, orders as fetchOrders } from '../api/endpoints';
 import type { Order, OrderStatus } from '../api/types';
-import { usePolling } from '@taxo/delivery/state/polling';
+import { usePolling, useReturned } from '@taxo/delivery/state/polling';
 import { onOrderChanged } from '@taxo/delivery/state/signals';
 import { useSession } from './place';
 
@@ -94,6 +94,7 @@ export function useOrder(id: string): { order: Order | null; error: unknown; set
   }, [id, reload, set]);
   const lost = error instanceof ApiError && error.status === 404;
   usePolling(reload, (order !== null && isFinal(order)) || lost ? null : order?.status === 'placed' ? 4_000 : 7_000);
-  // ما انتهى وفُتح من القائمة يُقرأ مرّةً واحدة
+  // ما انتهى وفُتح من القائمة يُقرأ مرّةً واحدة — وعند العودة إلى التطبيق: قرارُ البلاغ قد صدر وهو غائب
+  useReturned(() => void reload(), 1_000);
   return { order, error, set, reload };
 }

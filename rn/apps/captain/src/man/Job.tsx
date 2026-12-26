@@ -22,7 +22,7 @@ import type { CaptainOrder } from './api';
 import { jobsOf, useMan } from './Man';
 import { ModeBar } from './ModeBar';
 import { BarIcon, BarText, Call, HeadLink, ManMap, Swipe } from './pieces';
-import { above, arrivedAt, change, navigate, number, pickedUp } from './words';
+import { above, arrivedAt, change, navigate, number, pickedUp, readyAt } from './words';
 
 export function Job({ order }: { order: CaptainOrder }) {
   const picked = pickedUp(order);
@@ -75,7 +75,7 @@ function Mission({ order, picked, here, onInside }: { order: CaptainOrder; picke
           <BlackBar float={false} style={styles.wayBar}>
             <BarIcon icon={picked ? { line: 'pin' } : { mark: 'shop' }} />
             <BarText
-              title={picked ? `${Number(order.distance_km).toFixed(1)} كم` : order.expected_ready_at ? `يجهز ${clock(order.expected_ready_at)}` : 'إلى المتجر'}
+              title={picked ? `${Number(order.distance_km).toFixed(1)} كم` : order.expected_ready_at ? readyAt(order.expected_ready_at) : 'إلى المتجر'}
               note={`طلب ${number(order.order_no)}`}
             />
             <Press
@@ -186,7 +186,7 @@ function PickUp({ order, onBack }: { order: CaptainOrder; onBack: () => void }) 
           over="قل الرقم للمتجر"
           number
           title={number(order.order_no)}
-          chip={ready ? 'جاهز' : order.expected_ready_at ? `يجهز ${clock(order.expected_ready_at)}` : 'يُحضَّر الآن'}
+          chip={ready ? 'جاهز' : order.expected_ready_at ? readyAt(order.expected_ready_at) : 'يُحضَّر الآن'}
           store={ready ? 1 : 0.72}
           captain={0}
           waiting={ready ? null : 'store'}
