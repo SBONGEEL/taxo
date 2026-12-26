@@ -25,7 +25,9 @@ export type RiderPage =
   | 'loyalty'
   | 'gift-points'
   | 'packages'
-  | 'plans';
+  | 'plans'
+  // بلا مسارٍ في التطبيق الحاليّ — شاشةٌ جديدةٌ بقرار المالك، بابُها صفٌّ في «حسابي»
+  | 'place-cards';
 
 /** مساراتُ التطبيق الحاليّ (`customer-app/src/App.tsx`) ⇐ صفحاتُ هذه النسخة */
 export const PAGE_OF_PATH: Readonly<Record<string, RiderPage>> = {

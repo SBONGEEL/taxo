@@ -32,6 +32,7 @@ import { Legal } from './account/Legal';
 import { Licenses } from './account/Licenses';
 import { PAGE_OF_PATH, type RiderPage } from './account/pages';
 import { Permissions } from './account/Permissions';
+import { PlaceCards } from './account/PlaceCards';
 import { Places } from './account/Places';
 import { Profile } from './account/Profile';
 import { Referrals } from './account/Referrals';
@@ -600,6 +601,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             <CardRedeem key={linkedCard} initialCode={linkedCard} onBack={toWallet} onWallet={toWallet} />
           ) : page === 'wallet-transfer' ? (
             <Transfer onBack={toWallet} onWallet={toWallet} />
+          ) : page === 'place-cards' ? (
+            <PlaceCards onBack={() => setPage(null)} />
           ) : page === 'loyalty' ? (
             <Loyalty onBack={toWallet} />
           ) : page === 'plans' ? (

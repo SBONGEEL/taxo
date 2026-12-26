@@ -21,7 +21,10 @@ import { RATE_FLAG, googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { useSession } from '@/lib/session';
 import { shareApp, shareNote } from '@/lib/share-app';
 
+import { useNashmi } from '../nashmi';
+import { placeCards } from '../owner-texts';
 import { usePlaces } from '../places';
+import { useAppState } from '../state';
 
 import { PAGE_OF_PATH, type RiderPage } from './pages';
 import { WomenServiceCard } from './Women';
@@ -66,6 +69,7 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
   const hasCommutes = useHasCommutes();
   const intercity = useIntercityService();
   const hasIntercity = useHasIntercityBookings();
+  const nashmi = useNashmi(useAppState().country);
   // «ساعدنا نتحسّن» — مشتعلاً يحلّ القسمُ محلَّ «أرسل ملاحظة»، ومطفأً تبقى الصفحةُ كما كانت حرفاً
   const rateOn = useFeature(user?.country_code, RATE_FLAG);
   // «الأذونات» — خلف مفتاحه وحيث يُقرأ حالُها: صفٌّ يفتح صفحةً لا تقرأ شيئاً يُقرأ عطباً
@@ -123,7 +127,7 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
   const blocks = [
     ...GROUPS.map((group) => ({ key: group.key as string, title: group.title as string | null, rows: rows.filter((row) => row.group === group.key) })),
     { key: 'rest', title: null, rows: rows.filter((row) => !row.group) },
-  ].filter((block) => block.rows.length > 0);
+  ].filter((block) => block.rows.length > 0 || (block.key === 'rides' && nashmi.cards));
 
   const list = [styles.list, { backgroundColor: ui.c.surface, borderColor: ui.c.line }];
   const initial = (user?.name ?? '').trim().charAt(0) || tr('؟');
@@ -179,6 +183,8 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
               {block.rows.map((row) => (
                 <Row key={row.to} testID={`account-row-${row.to.replace('/account/', '').replace('/', '-')}`} icon={row.icon} label={row.label} trailing={row.trailing} onPress={() => go(row)} />
               ))}
+              {/* «بطاقات نشمي» — بمفتاحها ومفتاحِ نشمي معاً (لوحةُ الإدارة)، ومطفأةً لا أثرَ لها */}
+              {block.key === 'rides' && nashmi.cards ? <Row testID="account-row-place-cards" icon="flag" label={placeCards.title()} onPress={() => onPage('place-cards')} /> : null}
             </View>
           </View>
         ))}
