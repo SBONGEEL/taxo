@@ -16,6 +16,7 @@ import { retrySplash, splashText } from '@/lib/splash';
 import { AppearanceProvider } from './src/appearance';
 import { Login } from './src/auth/Login';
 import { Register } from './src/auth/Register';
+import { ConnectionBanner } from './src/ConnectionBanner';
 import { Shell } from './src/Shell';
 import { AppStateProvider, useAppState } from './src/state';
 
@@ -104,6 +105,7 @@ function Root() {
     return (
       <>
         <Shell onMeasure={() => setMeasure(true)} />
+        <ConnectionBanner />
         {/* أيقوناتُ شريط الحالة تتبع مظهرَ التطبيق المختار لا مظهرَ الهاتف */}
         <StatusBar style={ui.scheme === 'dark' ? 'light' : 'dark'} />
       </>

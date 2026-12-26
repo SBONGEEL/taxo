@@ -36,8 +36,9 @@ export function Txt({ v = 'body', color, center, style, ...rest }: TxtProps) {
       style={[
         { fontFamily: fonts[t.font], fontSize: t.size, lineHeight: t.line, color: color ?? ui.c.text },
         // ذيولُ الحروف (ع ح ج ق) تنزل تحت صندوق السطر الأخير فيقصّها أندرويد عند حافّة النصّ (ظهر على S21 في 2083):
-        // حشوةٌ تحتيّةٌ تُدخل الذيلَ في حدود النصّ، وهامشٌ سالبٌ بقدرها يُبقي التخطيطَ كما هو
-        styles.tail,
+        // حشوةٌ تحتيّةٌ تُدخل الذيلَ في حدود النصّ، وهامشٌ سالبٌ بقدرها يُبقي التخطيطَ كما هو. **وبقدر الخطّ لا ثابتة**: نقطتان لم
+        // تكفيا عنواناً بحجم 19 — «بيع» ظهرت مقصوصةَ العين على S21 في 2186
+        { paddingBottom: Math.ceil(t.size * 0.3), marginBottom: -Math.ceil(t.size * 0.3) },
         center ? styles.center : null,
         style,
       ]}
@@ -281,7 +282,6 @@ export function Row({ title, subtitle, leading, value, onPress, divider, testID 
 
 const styles = StyleSheet.create({
   center: { textAlign: 'center' },
-  tail: { paddingBottom: 2, marginBottom: -2 },
   disabled: { opacity: 0.45 },
   buttonLabel: { flexShrink: 1 },
   button: {

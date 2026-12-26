@@ -15,6 +15,7 @@ import type { Airport, Coordinates, VehicleCategory } from '@/api/types';
 import type { Place } from '@/lib/geocode';
 import { tr } from '@/lib/i18n';
 import { useRiderLauncher } from '@/lib/launcher';
+import { RATE_FLAG, googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { barOf } from '@/lib/nav-bar';
 import { needsRider } from '@/lib/payment';
 import { useRide } from '@/lib/ride';
@@ -244,8 +245,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     else setUnbuilt(title);
   }, [payRequest]);
   // **رابطٌ من خارج التطبيق** (`core/src/links.ts`): بطاقةُ TAXO تُفتح ورمزُها مكتوب (`RedeemLink`)، وما بُني يُفتح بمساره، **والمسارُ
-  // المجهولُ إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`) — ومعه `/rate`: بطاقةُ تقييم Google لا ملحقَ لها في الراكب هنا بعد،
-  // والأصلُ يفتح الرئيسيّةَ وحدَها حيث لا ملحق. ولا يُفتح شيءٌ فوق رحلةٍ أو تذكرتها
+  // المجهولُ إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`). ولا يُفتح شيءٌ فوق رحلةٍ أو تذكرتها
   const [linkedCard, setLinkedCard] = useState('');
   useEffect(() => {
     if (page !== 'wallet-card') setLinkedCard('');
@@ -270,6 +270,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       setPage(null);
       setNotifsOpen(false);
       setTab('home');
+      // **رابطُ «تقييمك يهمّنا»** (`RateRoute`): الرئيسيّةُ ثمّ بطاقةُ Google داخل التطبيق — ومطفأً المفتاحُ أو لا ملحقَ ⇒ الرئيسيّةُ وحدَها
+      if (bare === '/rate' && app.feature(RATE_FLAG) && googleReviewAvailable()) void rateNow('push');
     }
   });
 

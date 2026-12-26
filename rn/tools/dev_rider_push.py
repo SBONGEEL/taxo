@@ -27,6 +27,8 @@ API = "http://127.0.0.1:8000/api/v1"
 FROM = {"lat": 31.9539, "lng": 35.9106}
 TO = {"lat": 31.9750, "lng": 35.8800}
 GAP = float(sys.argv[1]) if len(sys.argv) > 1 else 12.0
+#: طريقةُ الدفع — `cliq` تترك الدفعَ لشاشة الراكب على الهاتف
+METHOD = sys.argv[2] if len(sys.argv) > 2 else "cash"
 
 
 async def login(http: httpx.AsyncClient, phone: str, app: str, keep: str) -> dict:
@@ -60,7 +62,7 @@ async def main() -> None:
             await asyncio.sleep(2)
             asked = await http.post("/rides", headers=rider, json={
                 "pickup": FROM, "dropoff": TO, "vehicle_category": "comfort", "pickup_address": "تجربة — وسط عمّان",
-                "dropoff_address": "تجربة — الوجهة", "payment_method": "cash"})
+                "dropoff_address": "تجربة — الوجهة", "payment_method": METHOD})
             if asked.status_code != 201:
                 sys.exit(f"لم تُطلب: {asked.status_code} {asked.text[:200]}")
             ride = asked.json()["id"]
@@ -76,6 +78,8 @@ async def main() -> None:
                 print(time.strftime("%H:%M:%S"), step, out.status_code, flush=True)
             beating.cancel()
         await http.post("/drivers/me/offline", headers=captain)
+        if METHOD != "cash":
+            return
         await asyncio.sleep(2)
         paid = await http.post(f"/rides/{ride}/payments", headers=rider, json={"method": "cash", "idempotency_key": str(uuid.uuid4())})
         if paid.status_code in (200, 201):
