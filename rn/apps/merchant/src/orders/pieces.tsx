@@ -151,7 +151,7 @@ export function PrepTimes({ value, onChange, big }: { value: number; onChange: (
             label={`${minutes} دقيقة`}
             selected={on}
             onPress={() => onChange(minutes)}
-            outerStyle={styles.grow}
+            outerStyle={styles.cell}
             style={[styles.prep, big ? styles.prepBig : null, { backgroundColor: on ? ui.c.accent : ui.c.surface, boxShadow: look.lowShadow }]}
           >
             <N size={big ? 26 : 20} color={on ? ui.c.onAccent : ui.c.text}>
@@ -193,6 +193,7 @@ const styles = StyleSheet.create({
   note: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingVertical: 10 },
   disc: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   discBig: { width: 54, height: 54, borderRadius: 27 },
+  cell: { flex: 1 },
   preps: { flexDirection: 'row', gap: 8 },
   prep: { height: 64, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   prepBig: { height: 78, borderRadius: 30 },

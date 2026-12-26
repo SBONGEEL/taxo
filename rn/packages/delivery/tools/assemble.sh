@@ -11,18 +11,18 @@ repo="$(git -C "$here" rev-parse --show-toplevel)"
 source="$(cd "$here/../.." && pwd)"
 out="${1:-$HOME/prj/market-build}"
 base="$(tr -d '[:space:]' < "$here/tools/base.txt")"
-# ما تبنيه وحدةُ الكابتن الأصليّة من تطبيقه الحاليّ كما هو
-native="driver-app/android/app/src/main"
+# ما تبنيه وحدةُ الكابتن الأصليّة من تطبيقه الحاليّ كما هو — الأصلُ ونكهةُ خدمات Google (بطاقةُ التقييم فيها)
+native="driver-app/android/app/src/main driver-app/android/app/src/gms"
 
 git -C "$repo" cat-file -e "$base^{commit}" 2>/dev/null || git -C "$repo" fetch --quiet origin work/rn-apps
 git -C "$repo" cat-file -e "$base^{commit}"
 
 mkdir -p "$out"
-if [ "$(cat "$out/.base" 2>/dev/null || true)" != "$base" ]; then
+if [ "$(cat "$out/.base" 2>/dev/null || true)" != "$base $native" ]; then
   # اللبناتُ وحدَها تُستبدل — والمكتباتُ المثبَّتة تبقى ما لم يتغيّر قفلُها
   rm -rf "$out/rn/apps" "$out/rn/packages" "$out/rn/modules" "$out/rn/tools" "$out/driver-app"
-  git -C "$repo" archive "$base" rn "$native" | tar -x -C "$out"
-  echo "$base" > "$out/.base"
+  git -C "$repo" archive "$base" rn $native | tar -x -C "$out"
+  echo "$base $native" > "$out/.base"
 fi
 
 for part in packages/delivery apps/market apps/merchant; do

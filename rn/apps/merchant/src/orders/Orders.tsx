@@ -102,7 +102,7 @@ export function Orders() {
             <Paused branch={branch} />
           ) : (
             <>
-              <Notice art="bag" title="بانتظار أول طلب" body={branch.is_open_now ? 'يرنّ الهاتف لحظة وصوله.' : 'متجرك خارج أوقات العمل الآن، ويراه الزبون «مغلق».'} />
+              <Notice art="bag" title="بانتظار الطلب القادم" body={branch.is_open_now ? 'يرنّ الهاتف لحظة وصوله.' : 'متجرك خارج أوقات العمل الآن، ويراه الزبون «مغلق».'} />
               <AskMerchantPush />
             </>
           )
