@@ -17,7 +17,7 @@ import { claimCaptainOpening } from '@/lib/attention';
 import { useFeature } from '@/lib/config';
 import { tr } from '@/lib/i18n';
 import { barOf } from '@/lib/nav-bar';
-import { announceAccountChanged } from '@/lib/live-refresh';
+import { useDriver } from '@/lib/driver';
 import { destinationFor } from '@/lib/notification-route';
 import { listenToPush } from '@/lib/push';
 import { RATE_FLAG, googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
@@ -227,13 +227,17 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   // يرسم شيئاً حينها — والمنقورُ يفتح وجهتَه، **ومنه الذي فتح التطبيقَ من إغلاقه** (تحفظه الوحدةُ حتى نسمع)
   const openTapped = useRef(openPath);
   openTapped.current = openPath;
+  // **وكلُّ إشعارٍ يُعيد قراءةَ حال الكابتن** — قبولُ وثيقةٍ أو اعتمادٌ يظهر فوراً (في الأصل `announceAccountChanged`)
+  const { refresh: refreshDriver } = useDriver();
+  const reread = useRef(refreshDriver);
+  reread.current = refreshDriver;
   useEffect(() => {
     let gone = false;
     let dispose: (() => void) | null = null;
     listenToPush({
       received: (data, { title, body }) => {
         presentNotice({ title, body, data });
-        announceAccountChanged();
+        reread.current().catch(() => undefined);
       },
       tapped: (data) => {
         if (routeCommsPush(data, 'tap')) return;
