@@ -195,11 +195,17 @@ async def test_orders_belong_to_their_two_sides_only(client: AsyncClient, sessio
         await client.get(f"/market/orders/{order['id']}", headers=stranger),
         await client.post(f"/market/orders/{order['id']}/cancel", headers=stranger),
         await client.get(shop["orders"], headers=other),
+        await client.get(f"{shop['orders']}/{order['id']}", headers=other),
         await client.post(f"{shop['orders']}/{order['id']}/accept", json={"prep_min": 5}, headers=other),
         # **ولا عبر متجره هو**
+        await client.get(f"/merchant/stores/{theirs['id']}/orders/{order['id']}", headers=other),
         await client.post(f"/merchant/stores/{theirs['id']}/orders/{order['id']}/accept", json={"prep_min": 5}, headers=other),
     ]
-    assert [answer.status_code for answer in answers] == [404] * 5
+    assert [answer.status_code for answer in answers] == [404] * 7
+    # وصاحبُ المتجر يفتحه من إشعاره ولو انتهى — بلا هاتف زبونه
+    await _do(client, shop, order, "refuse", {"reason": "closing"})
+    opened = (await client.get(f"{shop['orders']}/{order['id']}", headers=shop["owner"])).json()
+    assert (opened["status"], opened["customer_phone"]) == ("rejected", None)
     assert (await client.get("/market/orders", headers=shop["owner"])).status_code == 403
 
 

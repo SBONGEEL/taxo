@@ -26,7 +26,8 @@ fi
 for part in packages/delivery apps/market apps/merchant; do
   [ -d "$source/$part" ] || continue
   mkdir -p "$out/rn/$part"
-  rsync -a --delete --exclude node_modules --exclude .expo --exclude android --exclude dist "$source/$part/" "$out/rn/$part/"
+  # `/android` مجلّدُ البناء المولَّدُ في جذر التطبيق وحدَه — لا مجلّدُ وحدةٍ محلّيّةٍ نحن كتبناه
+  rsync -a --delete --exclude node_modules --exclude .expo --exclude /android --exclude dist "$source/$part/" "$out/rn/$part/"
 done
 for app in market merchant; do
   icon="$out/rn/apps/$app/assets/icon.png"

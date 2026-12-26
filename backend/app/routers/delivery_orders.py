@@ -169,6 +169,13 @@ async def _answer(session: DbSession, redis: RedisDep, order: DeliveryOrder) -> 
     return (await delivery_order_views.for_merchant(session, [order]))[0]
 
 
+@router.get(_ORDERS + "/{order_id}", response_model=MerchantOrderOut)
+async def store_order(merchant_id: uuid.UUID, order_id: uuid.UUID, owner: MerchantUser, session: DbSession) -> MerchantOrderOut:
+    """طلبٌ بعينه — ما يفتحه إشعارُ بلاغٍ أو قرار، وقد خرج من «الجارية»."""
+    merchant = await merchants.owned(session, owner=owner, merchant_id=merchant_id)
+    return (await delivery_order_views.for_merchant(session, [await delivery_orders.for_merchant(session, merchant, order_id)]))[0]
+
+
 @router.post(_ORDERS + "/{order_id}/accept", response_model=MerchantOrderOut)
 async def accept_order(
     merchant_id: uuid.UUID, order_id: uuid.UUID, payload: AcceptIn, owner: MerchantUser, session: DbSession, redis: RedisDep

@@ -65,8 +65,8 @@ export function HeaderClip({ children }: { children: ReactNode }) {
   );
 }
 
-/** رأسُ صفحة: رجوعٌ وعنوانٌ والمظهر — وتحته ما يخصّ الصفحة */
-export function PageHeader({ title, onBack, children, tall }: { title?: string; onBack?: () => void; children?: ReactNode; tall?: boolean }) {
+/** رأسُ صفحة: رجوعٌ وعنوانٌ والمظهر — وتحته ما يخصّ الصفحة. `end`: أزرارُها قبل المظهر */
+export function PageHeader({ title, onBack, children, tall, end }: { title?: string; onBack?: () => void; children?: ReactNode; tall?: boolean; end?: ReactNode }) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   return (
@@ -79,6 +79,7 @@ export function PageHeader({ title, onBack, children, tall }: { title?: string; 
         <T as="page" color={ui.c.onHeader} numberOfLines={1} style={styles.pageTitle}>
           {title ?? ''}
         </T>
+        {end}
         <ThemeButton />
       </View>
       {children}
