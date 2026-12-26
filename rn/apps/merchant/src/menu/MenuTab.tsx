@@ -1,5 +1,5 @@
 // **القائمة** — أقسامُها على الشريط الأسود، ومفتاحُ كلِّ صنفٍ في صفّه: ضغطةٌ تخفيه عن الزبائن حتى الغد.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { Press, Skeleton, Toggle, useBarClearance, useUi } from '@taxo/ui';
 
@@ -22,13 +22,17 @@ export const CURRENCY: Currency = 'JOD';
 export const isOut = (item: MenuItem) => item.sold_out_until !== null && new Date(item.sold_out_until).getTime() > Date.now();
 
 /** `onBack`: تُفتح وحدَها قبل اعتماد المتجر */
-export function MenuTab({ onBack }: { active?: boolean; onBack?: () => void }) {
+export function MenuTab({ active, onBack }: { active?: boolean; onBack?: () => void }) {
   const ui = useUi();
   const nav = useNav();
   const clearance = useBarClearance();
   const { store } = useStore();
   const { menu, menuError, loadMenu } = useMenu();
   const [at, setAt] = useState(0);
+  // ما نفد باعتذارٍ عن طلب — من هنا أو من جهاز الكاشير — يظهر نافداً حين يفتحها
+  useEffect(() => {
+    if (active) void loadMenu();
+  }, [active, loadMenu]);
   const sections = menu?.categories ?? [];
   const names = useMemo(() => ['الكل', ...(menu?.categories ?? []).map((row) => row.name)], [menu]);
   const section = at > 0 ? sections[at - 1] : undefined;

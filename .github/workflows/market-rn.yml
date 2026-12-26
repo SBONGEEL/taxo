@@ -99,7 +99,9 @@ jobs:
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           badging="$("$bt/aapt2" dump badging "$apk")"
           head -1 <<< "$badging"
-          grep -q "name='ly.tajora.$APP.rn'" <<< "$badging" || { echo "✗ المعرّفُ غيرُ المتوقَّع"; exit 1; }
+          # معرّفُ الكابتن التجريبيّ من `captain-trial.patch` — يبدأ بمعرّف تطبيقه فيقيسه فاحصُ الأذونات على المنشور
+          ID="ly.tajora.$APP.rn"; [ "$APP" != captain ] || ID=ly.tajora.driver.man
+          grep -q "name='$ID'" <<< "$badging" || { echo "✗ المعرّفُ غيرُ المتوقَّع"; exit 1; }
           grep -q "versionCode='${{ steps.ver.outputs.code }}'" <<< "$badging" || { echo "✗ versionCode غيرُ المتوقَّع"; exit 1; }
           signer="$("$bt/apksigner" verify --print-certs "$apk" | grep 'certificate DN')"
           grep -q "Android Debug" <<< "$signer" || { echo "✗ التوقيعُ ليس مفتاحَ التصحيح"; exit 1; }
@@ -112,7 +114,7 @@ jobs:
           cat "$RUNNER_TEMP/perms.txt"
           if [ "$APP" = captain ]; then
             # الكابتنُ له موقعُه وخدمتُه أصلاً: تُقاس على أذونات تطبيقه الحاليّ، ولا إذنَ فوقها
-            node "$RUNNER_TEMP/market/rn/tools/check-permissions.mjs" "$apk" driver-app/android/app/src/main/AndroidManifest.xml ly.tajora.captain.rn
+            node "$RUNNER_TEMP/market/rn/tools/check-permissions.mjs" "$apk" driver-app/android/app/src/main/AndroidManifest.xml "$ID"
           else
           extra="$(grep -vxE 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|VIBRATE|WAKE_LOCK|POST_NOTIFICATIONS)|com\.google\.android\.c2dm\.permission\.RECEIVE|ly\.tajora\.[a-z]+\.rn\..*' "$RUNNER_TEMP/perms.txt" || true)"
           [ -z "$extra" ] || { echo "✗ إذنٌ غيرُ مأذون: $extra"; exit 1; }

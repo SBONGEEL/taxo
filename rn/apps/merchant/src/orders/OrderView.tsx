@@ -133,7 +133,7 @@ function CaptainBar({ order }: { order: StoreOrder }) {
   const look = useLook();
   const captain = order.captain;
   const phone = captain?.phone;
-  const title = captain ? (order.captain_arrived_at ? `${name(order)} وصل وينتظر` : `${name(order)} في الطريق إليك`) : 'نختار أقرب كابتن';
+  const title = captain ? (order.captain_arrived_at ? `${name(order)} وصل` : `${name(order)} في الطريق`) : 'نختار أقرب كابتن';
   const about = captain ? ([captain.vehicle, captain.vehicle_color].filter(Boolean).join('، ') || 'كابتن TAXO') : 'يظهر اسمه هنا حين يقبل';
   return (
     <BlackBar style={styles.captain}>
@@ -249,20 +249,13 @@ function Handing({ order, set }: Props) {
       <ScrollView contentContainerStyle={[styles.body, styles.free]} showsVerticalScrollIndicator={false}>
         {captain ? (
           <View style={[styles.person, { backgroundColor: ui.c.surface, boxShadow: look.lowShadow }]}>
-            <View style={[styles.face, { backgroundColor: ui.c.sunken }]}>
-              <T as="group">{captain.name.trim().slice(0, 1)}</T>
-            </View>
             <View style={styles.grow}>
               <T as="row" numberOfLines={1}>
                 {captain.name}
               </T>
-              {[captain.vehicle, captain.vehicle_color].map((line, i) =>
-                line ? (
-                  <T key={i} as="small" color={ui.c.muted} numberOfLines={2}>
-                    {line}
-                  </T>
-                ) : null,
-              )}
+              <T as="small" color={ui.c.muted} numberOfLines={2}>
+                {[captain.vehicle, captain.vehicle_color].filter(Boolean).join('، ')}
+              </T>
             </View>
             {captain.plate_number ? <PlateTag text={captain.plate_number} /> : null}
             {phone ? (
@@ -368,7 +361,6 @@ const styles = StyleSheet.create({
   phone: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   disc: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   person: { minHeight: 72, borderRadius: 28, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 13, paddingVertical: 11 },
-  face: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   report: { borderRadius: 28, paddingHorizontal: 18, paddingVertical: 14, gap: 4 },
   answer: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, marginTop: 8, paddingTop: 10 },
 });

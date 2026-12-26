@@ -16,7 +16,7 @@ index 46a97c1..a10d9c3 100644
    plugins: ['@maplibre/maplibre-react-native'],
    android: {
 -    package: 'ly.tajora.driver.rn',
-+    package: 'ly.tajora.captain.rn',
++    package: 'ly.tajora.driver.man',
      versionCode,
      predictiveBackGestureEnabled: false,
      // رمزُ الدخول سيُحفظ في المخزن الآمن — فلا نسخَ احتياطيّاً من النظام لبيانات التطبيق
