@@ -309,7 +309,7 @@ export function CaptainHome({
         flush
         art={
           // المشهدُ يسكن حين ينقطع الكابتنُ عن الاستقبال، وحين تُغطّى الرئيسيّة، ويغيب حين يُطوى الرأسُ لطلبٍ أو رحلة
-          <CityScene testID="home-scene" lit={online} moving={active && online && !hasJob} car={car === 'city_taxi' ? 'taxi' : 'sedan'} opacity={fold} />
+          <CityScene testID="home-scene" lit={online} moving={active && !hasJob} car={car === 'city_taxi' ? 'taxi' : 'sedan'} opacity={fold} />
         }
       >
         <View style={styles.top}>

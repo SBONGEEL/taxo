@@ -7,8 +7,9 @@
 // **شروطُ المالك في هذا الملفّ**:
 //   · **الرقمُ الكبير لا يلمس السيّارةَ ولا المباني**: المشهدُ محصورٌ في منطقةٍ عرضُها `CITY_ZONE` عند طرف النهاية، يذوب قبل
 //     آخرها، والنصُّ يأخذ ما بقي (`cityTextWidth`) — منطقتان لا تتقاطعان، على أيِّ عرضِ شاشةٍ وأيِّ تكبيرِ خطّ.
-//   · **الحركةُ تقف** حين تختفي الشاشة (`moving`)، وحين يخرج المستخدمُ من التطبيق أو يُطفأ الهاتف (`AppState`)، ولمن أوقف
-//     الحركاتِ في هاتفه. وعند الكابتن تسكن حين ينقطع عن الاستقبال (`lit` و`moving` من صاحب الشاشة).
+//   · **بضعُ ثوانٍ عند فتح الشاشة وعند بدء الاستقبال ثمّ يسكن بنعومة** (قرارُ المالك ٢٦/١٢، للراكب والكابتن) — لا حركةَ دائمة.
+//   · **والحركةُ تقف** حين تختفي الشاشة (`moving`)، وحين يخرج المستخدمُ من التطبيق أو يُطفأ الهاتف (`AppState`)، ولمن أوقف
+//     الحركاتِ في هاتفه.
 //   · **خفيفة**: كلُّ حركةٍ `transform` أو `opacity` على الخيط الأصليّ؛ لا شيفرةَ تعمل مع كلِّ إطار، ولا مكتبةَ جديدة.
 //     **وساعةٌ واحدةٌ تخطو ٣٠ خطوةً في الثانية** تسوق الحركاتِ كلَّها (قِيس على S21 بـ2163: حلقاتٌ مستقلّةٌ كانت ترسم
 //     ١٢٠ إطاراً في الثانية وتأخذ ~٧٩٪ من نواةٍ والكابتنُ متّصل، مقابل ~٥٪ والحركاتُ موقوفة) — فالشاشةُ تُرسم حين
@@ -127,27 +128,40 @@ function useAppActive(): boolean {
   return active;
 }
 
-/** دورةٌ خطّيّةٌ من 0 إلى 1 تتكرّر على الخيط الأصليّ — **تُكمل من حيث وقفت** فلا يقفز المشهدُ عند العودة. تعيد ما يوقفها */
-function cycle(value: Animated.Value, duration: number, steps: number): () => void {
+/** **ساعةُ المشهد**: دورةٌ واحدةٌ (٤٠ ث) بثلاثين خطوةً في الثانية — وكلُّ حركةٍ عددٌ صحيحٌ من الدورات داخلها، فتلتئم عند آخرها بلا قفزة */
+const CLOCK_MS = 40_000;
+const STEPS_PER_SECOND = 30;
+/** **بضعُ ثوانٍ ثمّ يسكن** (قرارُ المالك ٢٦/١٢ السادس/٢): يسير بسرعته هذه المدّة، ثمّ تتناقص سرعتُه إلى الصفر في التي بعدها */
+const DRIVE_MS = 5_000;
+const COAST_MS = 2_000;
+
+/** مسيرةٌ واحدةٌ على الخيط الأصليّ **تبدأ من حيث وقفت** فلا يقفز المشهد: `drive` بسرعة الساعة، ثمّ `COAST_MS` تتناقص فيها السرعةُ حتى
+ *  الوقوف. و`glow` (اللمعة) يخبو مع الوقوف فلا تتجمّد لمعةٌ في وسط الرأس. تعيد ما يوقفها */
+function ride(clock: Animated.Value, glow: Animated.Value, drive: number, onStill: () => void): () => void {
   let alive = true;
   let running: Animated.CompositeAnimation | null = null;
-  // **خطواتٌ لا انسياب**: القيمةُ تتبدّل `steps` مرّةً في الدورة — فما بين خطوتَين لا يتغيّر شيءٌ ولا يُرسم إطار
-  const stepped = (count: number) => (t: number) => Math.floor(t * count + 1e-6) / count;
-  const loop = () => {
-    value.setValue(0);
-    running = Animated.loop(Animated.timing(value, { toValue: 1, duration, easing: stepped(steps), useNativeDriver: true }));
-    running.start();
-  };
-  value.stopAnimation((at) => {
+  const duration = drive + COAST_MS;
+  const steps = Math.round((duration / 1_000) * STEPS_PER_SECOND);
+  const covered = (ms: number) => (ms <= drive ? ms : ms - (ms - drive) ** 2 / (2 * COAST_MS));
+  const whole = covered(duration);
+  clock.stopAnimation((at) => {
     if (!alive) return;
-    if (!(at > 0 && at < 1)) {
-      loop();
-      return;
-    }
-    const rest = Math.max(1, Math.round(duration * (1 - at)));
-    running = Animated.timing(value, { toValue: 1, duration: rest, easing: stepped(Math.max(1, Math.round(steps * (1 - at)))), useNativeDriver: true });
+    // كلُّ الحركات دوريّةٌ في الواحد الصحيح — فإسقاطُ الدورات التامّة لا يُرى
+    const from = at % 1;
+    clock.setValue(from);
+    glow.setValue(1);
+    running = Animated.parallel([
+      Animated.timing(clock, {
+        toValue: from + whole / CLOCK_MS,
+        duration,
+        // **خطواتٌ لا انسياب**: ما بين خطوتَين لا يتغيّر شيءٌ ولا يُرسم إطار
+        easing: (t) => covered((Math.floor(t * steps + 1e-6) / steps) * duration) / whole,
+        useNativeDriver: true,
+      }),
+      Animated.timing(glow, { toValue: 0, delay: drive, duration: COAST_MS / 2, useNativeDriver: true }),
+    ]);
     running.start(({ finished }) => {
-      if (finished && alive) loop();
+      if (finished && alive) onStill();
     });
   });
   return () => {
@@ -155,10 +169,6 @@ function cycle(value: Animated.Value, duration: number, steps: number): () => vo
     running?.stop();
   };
 }
-
-/** **ساعةُ المشهد**: دورةٌ واحدةٌ (٤٠ ث) بثلاثين خطوةً في الثانية — وكلُّ حركةٍ عددٌ صحيحٌ من الدورات داخلها، فتلتئم عند آخرها بلا قفزة */
-const CLOCK_MS = 40_000;
-const CLOCK_STEPS = (CLOCK_MS / 1_000) * 30;
 /** كم مرّةً تدور كلُّ حركةٍ في دورة الساعة: الأفق ٤٠ ث، الأعمدة ≈٤٫٤ ث (اللوحة ٤٫٣)، خطُّ الطريق ٠٫٨ ث، اهتزازُ السيّارة ٢٫٥ ث،
  *  وميضُ النوافذ ≈٢٫٩ ث، ضوءُ المصباح ٤ ث، واللمعةُ تعبر في ثانيتَين من كلِّ عشر (اللوحة: من كلِّ تسع) */
 const TURNS = { lamps: 9, dash: 50, bob: 16, twinkle: 14, beam: 10, sheen: 4 } as const;
@@ -184,9 +194,13 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
   const reduce = useReduceMotion();
   const appActive = useAppActive();
   const run = moving && appActive && !reduce;
-  const glowing = run && lit;
+  /** يسير الآن — ويصير `false` حين يسكن، فيُرسم المشهدُ مرّةً ولا يُعاد */
+  const [going, setGoing] = useState(false);
+  const glowing = going && lit;
 
   const clock = useRef(new Animated.Value(0)).current;
+  const glow = useRef(new Animated.Value(0)).current;
+  const was = useRef({ run: false, lit: false, going: false });
   const arrive = useRef(new Animated.Value(0)).current;
 
   // كلُّ حركةٍ مشتقّةٌ من الساعة على الخيط الأصليّ (ضربٌ وباقي قسمةٍ واستيفاء) — فتتبدّل كلُّها في اللحظة نفسِها، ولا إطارَ بينها
@@ -194,7 +208,7 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
     const turn = (count: number) => Animated.modulo(Animated.multiply(clock, count), 1);
     const swing = (count: number, rest: number, peak: number) => turn(count).interpolate({ inputRange: [0, 0.5, 1], outputRange: [rest, peak, rest] });
     return {
-      city: clock.interpolate({ inputRange: [0, 1], outputRange: [0, CITY_PERIOD] }),
+      city: turn(1).interpolate({ inputRange: [0, 1], outputRange: [0, CITY_PERIOD] }),
       lamps: turn(TURNS.lamps).interpolate({ inputRange: [0, 1], outputRange: [0, LAMP_PERIOD] }),
       dash: turn(TURNS.dash).interpolate({ inputRange: [0, 1], outputRange: [0, DASH_PERIOD] }),
       bob: swing(TURNS.bob, 0, -1.5),
@@ -205,10 +219,22 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
     };
   }, [clock, width]);
 
+  // **يسير حين تُفتح الشاشةُ وحين يُضاء** (بدءُ الاستقبال)، ثمّ يسكن. وحين يُطفأ وهو يسير يتباطأ ويقف، وساكناً يبقى ساكناً
   useEffect(() => {
-    if (!run) return undefined;
-    return cycle(clock, CLOCK_MS, CLOCK_STEPS);
-  }, [run, clock]);
+    const before = was.current;
+    was.current = { run, lit, going: false };
+    const starts = run && (!before.run || (lit && !before.lit));
+    if (!run || (!starts && !before.going)) {
+      setGoing(false);
+      return undefined;
+    }
+    was.current.going = true;
+    setGoing(true);
+    return ride(clock, glow, starts ? DRIVE_MS : 0, () => {
+      was.current.going = false;
+      setGoing(false);
+    });
+  }, [run, lit, clock, glow]);
 
   // السيّارةُ تدخل مرّةً، وعند تبدّلها (فئةٌ أخرى) — ولمن أوقف الحركات تظهر في مكانها
   useEffect(() => {
@@ -266,7 +292,7 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
       testID={testID}
       pointerEvents="none"
       // ساكنٌ ⇒ يُرسم مرّةً في نسيجٍ واحد، فطيُّ الرأس عند التمرير يبهّت نسيجاً لا طبقاتٍ (قِيس على S21: التمريرُ والمشهدُ ساكنٌ أثقلُ منه بلا هذا)
-      renderToHardwareTextureAndroid={!run}
+      renderToHardwareTextureAndroid={!going}
       style={[styles.root, opacity ? { opacity } : null]}
       onLayout={(event) => setHeight(Math.round(event.nativeEvent.layout.height))}
     >
@@ -442,7 +468,7 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
               <Animated.View
                 style={[
                   styles.sheen,
-                  { height: Math.round(height * 1.4), transform: [{ translateX: parts.sheen }, { skewX: '-18deg' }] },
+                  { height: Math.round(height * 1.4), opacity: glow, transform: [{ translateX: parts.sheen }, { skewX: '-18deg' }] },
                 ]}
               >
                 <Svg width={70} height="100%" preserveAspectRatio="none" viewBox="0 0 70 100">
