@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- **مكوّناتُ التطبيق الحاليّ الأصليّة، بإعلاناتها كما هي** (`driver-app/android/app/src/main/AndroidManifest.xml`) —
-     ما نُقل من ملفّاتها يُعلَن هنا بالخصائص نفسِها. وما لم يُنقل بعد (خدمةُ الرسائل، مكالمةُ الرحلة، مزوّدُ الملفّات) لا يُعلَن.
+     ما نُقل من ملفّاتها يُعلَن هنا بالخصائص نفسِها. وما لم يُنقل بعد (مكالمةُ الرحلة، مزوّدُ الملفّات) لا يُعلَن.
      **والأذوناتُ كلُّها في التطبيق الحاليّ أصلاً** — حارسُ الأذونات (`rn/tools/check-permissions.mjs`) يقيسها على الحزمة الناتجة. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -17,6 +17,23 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application>
+
+        <!-- **الطلبُ والتطبيقُ مغلق** — خدمةُ الرسائل الحاليّةُ كما هي: ترسم الطلبَ وترنّ (`OfferAlert.showFromPush`) وتمرّر كلَّ رسالةٍ إلى
+             ما ترثه (`rn/modules/taxo-push`). أولويّتُها 0 فوق خدمة تلك الوحدة (-100) فتستقبل وحدَها -->
+        <service
+            android:name="ly.tajora.driver.CallMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name="ly.tajora.driver.CallDeclineReceiver"
+            android:exported="false" />
+        <!-- إشعارٌ بلا قناةٍ يقع في العامّة لا في احتياطيّة Google — تُنشئها `TaxoChannels` عند الإقلاع -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="taxo.general.beep" />
 
         <!-- بطاقةُ الطلب فوق القفل — نشاطٌ أصليٌّ كما في التطبيق الحاليّ -->
         <activity

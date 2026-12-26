@@ -126,6 +126,18 @@ jobs:
           case "$shell" in https://*) ;; *) echo "✗ نطاقُ الغلاف التجريبيّ ليس https: «$shell»"; exit 1;; esac
           echo "EXPO_PUBLIC_TAXO_LEGACY_ORIGIN=$shell" >> "$GITHUB_ENV"
 
+      # **ملفُّ خدمة الإشعارات** — تسجيلُ المعرّفَين التجريبيَّين وحدَهما (٢٦/١٢، بموافقة المالك). ولا يُطبع منه شيء
+      - name: ملفُّ خدمة الإشعارات
+        env:
+          GS_B64: ${{ secrets.RN_GOOGLE_SERVICES_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GS_B64:-}" ]; then echo "::notice::بلا إشعارات — السرُّ RN_GOOGLE_SERVICES_B64 غيرُ موجود"; exit 0; fi
+          out="$RUNNER_TEMP/google-services.json"
+          printf '%s' "$GS_B64" | base64 -d > "$out"
+          node -e 'const ids=JSON.parse(require("fs").readFileSync(process.argv[1])).client.map(c=>c.client_info.android_client_info.package_name);if(!ids.includes(process.argv[2])){console.error("✗ ليس فيه هذا التطبيق");process.exit(1)}' "$out" "${{ matrix.id }}"
+          echo "TAXO_GOOGLE_SERVICES=$out" >> "$GITHUB_ENV"
+
       # **المجلّدُ الأصليّ يُولَّد ولا يُودَع** — من `app.config.ts` وحدَه
       - name: توليدُ المشروع الأصليّ
         env:

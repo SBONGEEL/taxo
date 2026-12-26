@@ -1,0 +1,43 @@
+// **إشعاراتُ النظام للتطبيقين** (أمرا المالك السابعُ والثامن ٢٦/١٢) — مقابلُ ملحق `@capacitor/push-notifications` في التطبيقين الحاليّين.
+//
+// **ولمَ وحدةٌ هنا لا مكتبةٌ جاهزة**: المكتبةُ تجرّ ستّةَ عشرَ إذنَ «عدّادِ أيقونة» وإذنَ الإقلاع ومصدرَ التنزيل، **وتأخذ خدمةَ الرسائل
+// لنفسها** — وخدمةُ الكابتن الحاليّة (`CallMessagingService`: الطلبُ يرنّ والتطبيقُ مغلق) يجب أن تبقى هي المستقبِلة. وهنا خدمةُ
+// الملحق باسمها نفسِه، فتُبنى خدمةُ الكابتن من ملفّها كما هو.
+//
+// والمكتبةُ الوحيدةُ `firebase-messaging` بنسخة التطبيق الحاليّ (`driver-app/android/variables.gradle`) — وأذوناتُها فيه أصلاً.
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'ly.tajora.push'
+version = '0.1.0'
+
+// أيقونةُ شريط الحالة من التطبيق الحاليّ — تُنسخ عند البناء ولا تُكرَّر في المستودع
+def legacyRes = file("$projectDir/../../../../customer-app/android/app/src/main/res")
+def portedRes = new File(layout.buildDirectory.get().asFile, 'taxo-ported/res')
+if (!new File(legacyRes, 'drawable/ic_stat_taxo.xml').isFile()) {
+  throw new GradleException("taxo-push: لا أيقونةَ إشعارٍ في ${legacyRes}")
+}
+def syncPortedRes = tasks.register('syncPortedRes', Sync) {
+  from(legacyRes) { include 'drawable/ic_stat_taxo.xml' }
+  into portedRes
+}
+
+android {
+  namespace "ly.tajora.push"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+  sourceSets {
+    main { res.srcDir portedRes }
+  }
+}
+
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn(syncPortedRes) }
+
+dependencies {
+  // `api`: خدمةُ الكابتن المنقولة ترث خدمتَنا وتقرأ `RemoteMessage`
+  api 'com.google.firebase:firebase-messaging:24.1.0'
+}

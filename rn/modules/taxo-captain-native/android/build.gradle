@@ -22,7 +22,6 @@ if (!new File(legacyMain, 'java/ly/tajora/driver').isDirectory()) {
 // **ما لا يُنقل، وسببُه** — وكلُّ ما عداه في المجلّد يُبنى كما هو:
 def notPorted = [
   'MainActivity',          // نشاطُ الغلاف (يبني صفحةَ الويب) — بديلُه هنا بابٌ يفتح نشاطَ React Native، ودورةُ حياته في ShellLifecycle
-  'CallMessagingService',  // يرث خدمةَ رسائل ملحق الغلاف (Firebase) — يُنقل مع الإشعارات
   'OldWebViewInsets',      // حواشي صفحة الويب القديمة
   'SystemBarsPlugin',      // يضبط صفحةَ الويب
   'TextZoomPlugin',        // تكبيرُ نصِّ صفحة الويب
@@ -78,6 +77,8 @@ tasks.matching { it.name == 'preBuild' }.configureEach {
 }
 
 dependencies {
+  // خدمةُ رسائل الملحق باسمها — ترثها `CallMessagingService` كما هي (`rn/modules/taxo-push`)
+  implementation project(':taxo-push')
   // ما تستورده الملفّاتُ المنقولة من androidx (الإشعارات، الاختصارات، مسارات الأيقونات) — نسخةُ التطبيق الحاليّ
   implementation 'androidx.core:core:1.15.0'
   // بطاقةُ التقييم (`InAppReviewPlugin`) — المكتبةُ والنسخةُ نفسُهما في التطبيق الحاليّ (`driver-app/android/app/build.gradle`)، وبلا إذنٍ تضيفه

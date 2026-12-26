@@ -12,13 +12,17 @@ import { elevation, space } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
-import { dismissNotice, useNotices } from '@/components/PushNotices';
+import { dismissNotice, presentNotice, useNotices } from '@/components/PushNotices';
 import { claimCaptainOpening } from '@/lib/attention';
 import { useFeature } from '@/lib/config';
 import { tr } from '@/lib/i18n';
 import { barOf } from '@/lib/nav-bar';
+import { announceAccountChanged } from '@/lib/live-refresh';
+import { destinationFor } from '@/lib/notification-route';
+import { listenToPush } from '@/lib/push';
 import { RATE_FLAG, googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { useRide } from '@/lib/ride';
+import { routeCommsPush } from '@/lib/trip-comms';
 
 import { Account } from './account/Account';
 import { type CaptainPage, PAGE_OF_PATH } from './account/pages';
@@ -219,6 +223,35 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       setWalletPage(path === '/account/debt' ? 'debt' : path === '/wallet/ledger' ? 'ledger' : path === '/wallet/card' ? 'card' : path === '/gift-points' ? 'gifts' : 'withdrawals');
     } else setUnbuilt(title);
   }, [hasEarningsTab, hasMissionsTab, rateOn]);
+  // **إشعارُ النظام** (`App.tsx::PushRouter` في التطبيق الحاليّ): الواصلُ والتطبيقُ مفتوحٌ يُرسم بلاغاً من باب المقبس نفسِه — النظامُ لا
+  // يرسم شيئاً حينها — والمنقورُ يفتح وجهتَه، **ومنه الذي فتح التطبيقَ من إغلاقه** (تحفظه الوحدةُ حتى نسمع)
+  const openTapped = useRef(openPath);
+  openTapped.current = openPath;
+  useEffect(() => {
+    let gone = false;
+    let dispose: (() => void) | null = null;
+    listenToPush({
+      received: (data, { title, body }) => {
+        presentNotice({ title, body, data });
+        announceAccountChanged();
+      },
+      tapped: (data) => {
+        if (routeCommsPush(data, 'tap')) return;
+        const to = destinationFor(data.type ?? '', data);
+        if (to) openTapped.current(to, tr('الإشعارات'));
+      },
+    })
+      .then((off) => {
+        if (gone) off();
+        else dispose = off;
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+      dispose?.();
+    };
+  }, []);
+
   /** من «كل الخدمات»: يُفتح المقصد، وإن كان صفحةً فوق الشريط فرجوعُها إلى «كل الخدمات» */
   const openFromServices = useCallback(
     (path: string, title: string) => {

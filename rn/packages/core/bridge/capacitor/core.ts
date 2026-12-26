@@ -6,6 +6,7 @@ import { requireOptionalNativeModule } from 'expo';
 
 import { registerPlugin as shellPlugin, shellPluginsAvailable } from '../../src/shell-plugins';
 import { riderPermissions } from './permissions';
+import { pushAvailable } from './push-notifications';
 
 /** **نافذةُ التعرّف الصوتيّ** (`modules/taxo-speech`) — مقابلُ `SpeechInputPlugin` في تطبيق الراكب الحاليّ. `null` حيث لم تُربط
  *  الوحدة (تطبيقُ الكابتن، أو بناءٌ أقدم) — فيُجاب «غيرُ موجود» ولا يُرسم الزرّ. */
@@ -46,6 +47,8 @@ const BUILT_PLUGINS: Readonly<Record<string, () => boolean>> = {
   App: () => true,
   // ورقةُ المشاركة في النظام (`bridge/capacitor/share.ts`) — «شارك رحلتي» يسلك طريقَها لا طريقَ المتصفّح
   Share: () => true,
+  // إشعاراتُ النظام (`modules/taxo-push`) — وحزمةٌ بُنيت بلا ملفّ تسجيلها تقول «لا»
+  PushNotifications: pushAvailable,
   // هاتفٌ بلا خدمة تعرّفٍ صوتيّ لا زرَّ فيه — كغلافٍ أقدمَ بلا الملحق
   SpeechInput: speechAvailable,
   // **مركزُ الأذونات للراكب** (`bridge/capacitor/permissions.ts`) — بما في React Native وحدَه. وتطبيقُ الكابتن (وحدتُه الأصليّةُ حاضرة)

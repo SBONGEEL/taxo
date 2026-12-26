@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- **أيقونةُ ما يرسمه النظام** — أحاديّةُ اللون كما في التطبيقين الحاليّين؛ وأيقونةُ التشغيل التكيّفيّة تُسقط واجهةَ النظام على ٨٫٠ -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_taxo" />
+
+        <!-- **خدمةُ رسائلَ واحدةٌ تستقبل**: أندرويد يختار الأعلى أولويّة. هذه للتطبيق الذي لا خدمةَ له (الراكب)، وخدمةُ الكابتن
+             (`CallMessagingService`، أولويّتُها 0) تعلوها فتستقبل هي وتمرّر إليها بالوراثة. وخدمةُ المكتبة نفسِها -500 تحتهما. -->
+        <service
+            android:name="com.capacitorjs.plugins.pushnotifications.MessagingService"
+            android:exported="false">
+            <intent-filter android:priority="-100">
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

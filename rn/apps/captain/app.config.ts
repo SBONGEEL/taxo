@@ -19,6 +19,8 @@ const config: ExpoConfig = {
   android: {
     package: 'ly.tajora.driver.rn',
     versionCode,
+    // ملفُّ التسجيل في خدمة الإشعارات من سرِّ البناء (`RN_GOOGLE_SERVICES_B64`) — **لا يُودَع**؛ وبلاه تُبنى الحزمةُ بلا إشعارات
+    ...(process.env.TAXO_GOOGLE_SERVICES ? { googleServicesFile: process.env.TAXO_GOOGLE_SERVICES } : null),
     predictiveBackGestureEnabled: false,
     // رمزُ الدخول سيُحفظ في المخزن الآمن — فلا نسخَ احتياطيّاً من النظام لبيانات التطبيق
     allowBackup: false,
