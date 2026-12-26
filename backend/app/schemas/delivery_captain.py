@@ -48,6 +48,8 @@ class DeliveryOfferOut(BaseModel):
     #: من المتجر إلى الزبون
     distance_km: Decimal
     expected_ready_at: datetime | None
+    #: أنهاه المتجر — والموعدُ وحدَه يقول «يتأخّر» لطلبٍ جاهزٍ على الطاولة
+    is_ready: bool
     expires_at: datetime
     #: **الباقي بساعة الخادم** — وساعةُ الهاتف قد تسبقها أو تتأخّر
     seconds_left: int

@@ -213,6 +213,9 @@ async def test_the_nearest_is_asked_first_then_the_next(client: AsyncClient, ses
     offer = (await state_of(client, near))["offer"]
     assert offer["order_id"] == order["id"] and offer["items_count"] == 1
     assert offer["seconds_given"] == 20 and 0 < offer["seconds_left"] <= 20
+    assert offer["is_ready"] is False
+    assert (await _do(client, shop, order, "ready")).status_code == 200
+    assert (await state_of(client, near))["offer"]["is_ready"] is True
     money = offer["money"]
     assert (money["pay_merchant"], money["collect_from_customer"], money["earning"], money["owed_to_taxo"]) == (
         "8.740", "11.250", "1.500", "1.010",

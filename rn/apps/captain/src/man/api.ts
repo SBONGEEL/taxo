@@ -32,6 +32,7 @@ export interface DeliveryOffer {
   distance_to_store_km: string;
   distance_km: string;
   expected_ready_at: string | null;
+  is_ready?: boolean;
   expires_at: string;
   seconds_left: number;
   seconds_given: number;

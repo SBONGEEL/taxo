@@ -129,6 +129,7 @@ async def _offer_out(session: AsyncSession, offer: DeliveryAssignment, order: De
         distance_to_store_km=offer.distance_km,
         distance_km=order.distance_km,
         expected_ready_at=order.expected_ready_at,
+        is_ready=order.status == "ready",
         expires_at=offer.expires_at,
         seconds_left=max(0, math.ceil((offer.expires_at - datetime.now(UTC)).total_seconds())),
         seconds_given=round((offer.expires_at - offer.offered_at).total_seconds()),

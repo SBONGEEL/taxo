@@ -75,7 +75,7 @@ function Mission({ order, picked, here, onInside }: { order: CaptainOrder; picke
           <BlackBar float={false} style={styles.wayBar}>
             <BarIcon icon={picked ? { line: 'pin' } : { mark: 'shop' }} />
             <BarText
-              title={picked ? `${Number(order.distance_km).toFixed(1)} كم` : order.expected_ready_at ? readyAt(order.expected_ready_at) : 'إلى المتجر'}
+              title={picked ? `${Number(order.distance_km).toFixed(1)} كم` : order.expected_ready_at ? readyAt(order.expected_ready_at, order.status === 'ready') : 'إلى المتجر'}
               note={`طلب ${number(order.order_no)}`}
             />
             <Press

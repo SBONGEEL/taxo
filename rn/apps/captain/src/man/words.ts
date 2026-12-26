@@ -18,8 +18,9 @@ export function orders(count: number): string {
 
 export const passed = (iso: string) => new Date(iso).getTime() < Date.now();
 
-/** متى يجهز — وموعدٌ فات لا يُعرض موعداً */
-export function readyAt(iso: string): string {
+/** متى يجهز — وموعدٌ فات لا يُعرض موعداً، وما جهز لا يُقال إنه يتأخّر */
+export function readyAt(iso: string, ready = false): string {
+  if (ready) return 'الطلب جاهز';
   return passed(iso) ? 'يتأخّر قليلاً' : `يجهز ${clock(iso)}`;
 }
 

@@ -74,7 +74,7 @@ export function Offer({ offer, onNoCash }: { offer: DeliveryOffer; onNoCash: () 
           <Leg
             icon={{ line: 'pin' }}
             title="إلى الزبون"
-            note={`${items(offer.items_count)}${offer.expected_ready_at ? `، ${readyAt(offer.expected_ready_at)}` : ''}`}
+            note={`${items(offer.items_count)}${offer.expected_ready_at ? `، ${readyAt(offer.expected_ready_at, offer.is_ready)}` : ''}`}
             km={offer.distance_km}
           />
         </Panel>
