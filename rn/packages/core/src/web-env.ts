@@ -132,7 +132,12 @@ if (g.navigator && typeof g.navigator.userAgent !== 'string') {
 
 // ------------------------------------------------------------ إعادةُ التحميل
 if (g.location === undefined) {
+  // **نطاقُ شاشات الويب** — منه يبني `lib/for-other` رابطَ التتبّع العامّ (`/t/<رمز>`): يُفتح في متصفّح من وصله، لا هنا.
+  // وبناءٌ بلا نطاقٍ مخبوزٍ لا رابطَ فيه ولا زرَّه
+  const site = process.env.EXPO_PUBLIC_TAXO_LEGACY_ORIGIN ?? '';
   g.location = {
+    protocol: site.startsWith('https://') ? 'https:' : 'app:',
+    origin: site,
     pathname: '/',
     reload: () => {
       void reloadAppAsync();

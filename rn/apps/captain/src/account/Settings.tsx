@@ -59,6 +59,7 @@ import { digits } from '@/lib/utils';
 import { zoneNote } from '@/lib/zone';
 
 import { type ThemeChoice, useAppearance } from '../appearance';
+import { BubbleSettings } from './BubbleSettings';
 
 /** مفتاحُ السوق لـ«نغمة الإشعارات» (`components/NotificationTones`) */
 const TONES_FLAG = 'notification_tones_enabled';
@@ -101,6 +102,9 @@ export function Settings({ onBack, onUnbuilt, onWomen }: SettingsProps) {
   const country = useCountryConfig(code);
   const womenService = useFeature(code, 'women_service_enabled');
   const airport = useFeature(code, 'airport_enabled');
+  const bubbleRadial = useFeature(code, 'bubble_radial_menu');
+  const bubbleGoal = useFeature(code, 'bubble_goal_ring');
+  const bubbleVoice = useFeature(code, 'voice_offer_answer');
   const female = user?.gender === 'female';
   const preference: GenderPreference = profile?.driver.gender_preference ?? 'any';
   const acceptsAirport = profile?.driver.accepts_airport ?? false;
@@ -512,6 +516,15 @@ export function Settings({ onBack, onUnbuilt, onWomen }: SettingsProps) {
             />
           ) : null}
         </View>
+
+        {bubbleRadial || bubbleGoal || bubbleVoice ? (
+          <>
+            <Group label={tr('الفقاعة')} />
+            <View style={card}>
+              <BubbleSettings radial={bubbleRadial} goalOn={bubbleGoal} voiceOn={bubbleVoice} />
+            </View>
+          </>
+        ) : null}
 
         <Group label={tr('الملاحة')} />
         <View style={card}>
