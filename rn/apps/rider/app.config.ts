@@ -19,7 +19,8 @@ const config: ExpoConfig = {
   // الحاليّ أصلاً** (الخريطةُ تحتاجهما لـ«أنت هنا») — فليسا إذناً جديداً، وحارسُ الأذونات يقيسهما على مرجعه.
   plugins: ['@maplibre/maplibre-react-native', '../../tools/with-calls.js'],
   android: {
-    package: 'ly.tajora.rider.rn',
+    // `TAXO_TRIAL_APP_ID`: حزمةُ تجربة الترقية وحدَها (`rn.yml → upgraded`)
+    package: process.env.TAXO_TRIAL_APP_ID ?? 'ly.tajora.rider.rn',
     versionCode,
     // ملفُّ التسجيل في خدمة الإشعارات من سرِّ البناء (`RN_GOOGLE_SERVICES_B64`) — **لا يُودَع**؛ وبلاه تُبنى الحزمةُ بلا إشعارات
     ...(process.env.TAXO_GOOGLE_SERVICES ? { googleServicesFile: process.env.TAXO_GOOGLE_SERVICES } : null),

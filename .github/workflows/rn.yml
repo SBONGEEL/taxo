@@ -199,11 +199,22 @@ jobs:
   # والتوقيعُ من متغيّرات البيئة التي يقرؤها `build.gradle` أصلاً. **بلا Firebase** (لا عميلَ له بهذا المعرّف) ⇒ لا إشعارات.
   # **تُبنى بطلبٍ لا مع كلِّ دفع**: إيداعٌ في رسالته «[تجربة-الترقية]»، أو تشغيلٌ يدويّ.
   legacy:
-    name: تجربةُ الترقية — حزمةُ التطبيق الحاليّ بالمعرّف التجريبيّ
+    # **حزمتا الترقية بمعرّفٍ خاصّ** (`ly.tajora.<…>.up`) لا يمسّ نسختَي التجربة المثبَّتتين ولا يحتاج حذفَ شيءٍ من الهاتف
+    name: تجربةُ الترقية — التطبيقُ الحاليّ (${{ matrix.app }})
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[تجربة-الترقية]')
     needs: check
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: rider
+            id: ly.tajora.rider.up
+            legacy: customer-app
+          - app: captain
+            id: ly.tajora.driver.up
+            legacy: driver-app
     steps:
       - uses: actions/checkout@v4
         with:
@@ -225,14 +236,14 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
-          cd apps/rider
+          cd apps/${{ matrix.app }}
           npx expo prebuild --platform android --no-install
           ks="$PWD/android/app/debug.keystore"
           [ -s "$ks" ] || { echo "✗ لا مفتاحَ تصحيحٍ في المشروع المولَّد"; exit 1; }
           echo "TRIAL_KEYSTORE=$ks" >> "$GITHUB_ENV"
 
       - name: وحداتُ التطبيق الحاليّ والمزامنة — القناةُ التجريبيّة
-        working-directory: customer-app
+        working-directory: ${{ matrix.legacy }}
         run: |
           set -euo pipefail
           npm ci --silent
@@ -248,11 +259,11 @@ jobs:
           grep -q '"webContentsDebuggingEnabled": true' android/app/src/main/assets/capacitor.config.json
 
       - name: البناء — المعرّفُ التجريبيّ وتوقيعُ التصحيح
-        working-directory: customer-app/android
+        working-directory: ${{ matrix.legacy }}/android
         env:
           TAXO_CHANNEL: test
           TAXO_ALLOW_NO_FIREBASE: "1"
-          TAXO_TRIAL_APP_ID: ly.tajora.rider.rn
+          TAXO_TRIAL_APP_ID: ${{ matrix.id }}
           ANDROID_KEYSTORE_PATH: ${{ env.TRIAL_KEYSTORE }}
           ANDROID_KEYSTORE_PASSWORD: android
           ANDROID_KEY_ALIAS: androiddebugkey
@@ -262,13 +273,13 @@ jobs:
       - name: قياسُ الحزمة — المعرّفُ والرقمُ والتوقيع
         run: |
           set -euo pipefail
-          apk="$(ls customer-app/android/app/build/outputs/apk/trial/release/*.apk | head -1)"
+          apk="$(ls ${{ matrix.legacy }}/android/app/build/outputs/apk/trial/release/*.apk | head -1)"
           [ -s "$apk" ] || { echo "✗ لا حزمة"; exit 1; }
           code="$(git rev-list --count HEAD)"
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           badging="$("$bt/aapt2" dump badging "$apk" | head -1)"
           echo "$badging"
-          echo "$badging" | grep -q "name='ly.tajora.rider.rn'" || { echo "✗ المعرّفُ ليس ly.tajora.rider.rn"; exit 1; }
+          echo "$badging" | grep -q "name='${{ matrix.id }}'" || { echo "✗ المعرّفُ ليس ${{ matrix.id }}"; exit 1; }
           echo "$badging" | grep -q "versionCode='$code'" || { echo "✗ versionCode ليس $code"; exit 1; }
           signer="$("$bt/apksigner" verify --print-certs "$apk" | grep -m1 'certificate DN')"
           echo "$signer"
@@ -276,14 +287,70 @@ jobs:
           "$bt/apksigner" verify --print-certs "$apk" | grep -m1 'SHA-256'
           # الغلافُ يشير إلى نطاق القناة التجريبيّة لا الإنتاج
           unzip -p "$apk" assets/capacitor.config.json | grep -o '"url": *"[^"]*"'
-          unzip -p "$apk" assets/capacitor.config.json | grep -q "$(node -p "require('./channels.json').channels.test.apps['customer-app'].shellUrl")" \
+          unzip -p "$apk" assets/capacitor.config.json | grep -q "$(node -p "require('./channels.json').channels.test.apps['${{ matrix.legacy }}'].shellUrl")" \
             || { echo "✗ الغلافُ لا يشير إلى نطاق القناة التجريبيّة"; exit 1; }
-          cp "$apk" "$RUNNER_TEMP/taxo-rider-legacy-$code.apk"
+          cp "$apk" "$RUNNER_TEMP/taxo-${{ matrix.app }}-legacy-$code.apk"
           echo "CODE=$code" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: taxo-rider-legacy-${{ env.CODE }}
-          path: ${{ runner.temp }}/taxo-rider-legacy-${{ env.CODE }}.apk
+          name: taxo-${{ matrix.app }}-legacy-${{ env.CODE }}
+          path: ${{ runner.temp }}/taxo-${{ matrix.app }}-legacy-${{ env.CODE }}.apk
+          retention-days: 14
+          if-no-files-found: error
+
+  upgraded:
+    name: تجربةُ الترقية — النسخةُ الجديدة بالمعرّف نفسِه (${{ matrix.app }})
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[تجربة-الترقية]')
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: rider
+            id: ly.tajora.rider.up
+            legacy: customer-app
+          - app: captain
+            id: ly.tajora.driver.up
+            legacy: driver-app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: rn/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: npm ci --no-audit --no-fund
+        working-directory: rn
+      - name: البناء — القناةُ التجريبيّة، بلا إشعارات (المعرّفُ ليس في Firebase)
+        env:
+          TAXO_TRIAL_APP_ID: ${{ matrix.id }}
+        run: |
+          set -euo pipefail
+          code="$(git rev-list --count HEAD)"
+          export TAXO_VERSION_CODE="$code" EXPO_PUBLIC_TAXO_VERSION_CODE="$code"
+          export EXPO_PUBLIC_TAXO_COMMIT="$(git rev-parse --short=7 HEAD)"
+          export VITE_API_BASE_URL="$(node -p "require('./channels.json').channels.test.apiBase")"
+          export EXPO_PUBLIC_TAXO_LEGACY_ORIGIN="$(node -p "require('./channels.json').channels.test.apps['${{ matrix.legacy }}'].shellUrl")"
+          cd "rn/apps/${{ matrix.app }}"
+          npx expo prebuild --platform android --no-install
+          (cd android && ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=arm64-v8a)
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/aapt2" dump badging "$apk" | head -1 | grep -q "name='${{ matrix.id }}' versionCode='$code'" || { echo "✗ المعرّفُ أو الرقمُ ليس المطلوب"; exit 1; }
+          cp "$apk" "$RUNNER_TEMP/taxo-${{ matrix.app }}-upgraded-$code.apk"
+          echo "CODE=$code" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taxo-${{ matrix.app }}-upgraded-${{ env.CODE }}
+          path: ${{ runner.temp }}/taxo-${{ matrix.app }}-upgraded-${{ env.CODE }}.apk
           retention-days: 14
           if-no-files-found: error
