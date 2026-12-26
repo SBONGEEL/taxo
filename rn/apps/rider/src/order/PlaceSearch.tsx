@@ -71,6 +71,8 @@ interface Props {
   onPickOnMap?: () => void;
   /** «موقعي الحالي» — لحقل الانطلاق وحدَه */
   onHere?: () => void;
+  /** **«بلا وجهة»** — لطلب الساعات وحدَه */
+  onSkip?: () => void;
   /** بعد حفظ مكانٍ أو إزالته — تُقرأ المحفوظةُ من جديد */
   onPlacesChanged: () => Promise<void>;
 }
@@ -110,6 +112,7 @@ export function PlaceSearch({
   onPick,
   onPickOnMap,
   onHere,
+  onSkip,
   onPlacesChanged,
 }: Props) {
   const ui = useUi();
@@ -593,6 +596,28 @@ export function PlaceSearch({
                     </View>
                     <Txt v="bodyStrong" style={styles.rowText}>
                       {tr('موقعي الحالي')}
+                    </Txt>
+                  </Press>
+                </View>
+              ) : null}
+
+              {onSkip ? (
+                <View style={[styles.list, { backgroundColor: ui.c.surface }]}>
+                  <Press
+                    testID="search-skip"
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      onClose();
+                      onSkip();
+                    }}
+                    label={tr('بلا وجهة')}
+                    style={styles.rowPickInner}
+                  >
+                    <View style={[styles.mark, { backgroundColor: ui.c.sunken }]}>
+                      <LineIcon name="history" size={18} color={ui.c.accentText} />
+                    </View>
+                    <Txt v="bodyStrong" style={styles.rowText}>
+                      {tr('بلا وجهة — تقولها للكابتن')}
                     </Txt>
                   </Press>
                 </View>

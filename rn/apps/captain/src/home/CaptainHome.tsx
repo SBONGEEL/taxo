@@ -59,11 +59,13 @@ import { useHomeServices } from '../services/Services';
 import { useAppState } from '../state';
 import { TripCard, tripPhaseTitle } from '../trip/TripCard';
 import { RateCardHost } from './RateCard';
+import { RoadReport } from './RoadReport';
 import { type Approach, type CaptainHomeData, useCaptainHome } from './useCaptainHome';
+import { useNativeLinks } from './useNativeLinks';
 
 /** ما تفتحه الرئيسيّة — الغلافُ (`Shell`) يحسم أين يذهب كلٌّ */
 export type HomeTarget =
-  | { kind: 'earnings' | 'subscription' | 'vehicle' | 'level' | 'notifications' | 'account' | 'report' | 'call' | 'message' | 'services' }
+  | { kind: 'earnings' | 'subscription' | 'vehicle' | 'level' | 'notifications' | 'account' | 'call' | 'emergency' | 'message' | 'services' }
   | { kind: 'path'; path: string; title: string }
   | { kind: 'service'; tile: ServiceTile }
   | { kind: 'banner'; banner: PromoBanner };
@@ -125,11 +127,12 @@ export function CaptainHome({
   const heroNumHeight = Math.ceil(42 * headScale);
   const heroHeight = 6 + heroLabelHeight + 2 + heroNumHeight;
 
-  const { online, connecting, offer, position } = home;
+  const { online, connecting, reconnecting, offer, position } = home;
   // **الرحلةُ الجاريةُ وحدَها بطاقة** — رحلةٌ ألغاها الراكب تبقى في المزوِّد بحالها الأخيرة (كما في التطبيق الحاليّ: `tracking =
   // isActive(ride)`)، وقِيس على S21 (2076) أنّ رسمَها بطاقةً يُبقي «الملاحة · اتصال · رسالة» لرحلةٍ انتهت بلا مخرج
   const job = isActive(home.ride) ? home.ride : null;
-  const live = online || connecting;
+  // **انقطع ونعيد وصلَه**: يبقى في حال الاستقبال ليُقال له ما يجري ويستطيعَ الإيقاف — ولا تُقال «متّصل» (SPEC §١٧١)
+  const live = online || connecting || reconnecting;
 
   // **القبولُ التلقائيُّ للطلبات القريبة** (`screens/Home` §٦١-ط/٧): مطفأٌ افتراضاً · دون كيلومترٍ إلى الراكب · والتطبيقُ في المقدّمة وحدَه ·
   // وبالباب نفسِه الذي يضغطه الكابتن — مرّةً لكلِّ عرض. ومفتاحُه في «الإعدادات».
@@ -158,6 +161,21 @@ export function CaptainHome({
   const phase: 'off' | 'on' | 'req' | 'acc' = job ? 'acc' : offer ? 'req' : live ? 'on' : 'off';
   const hasJob = phase === 'req' || phase === 'acc';
 
+  // الزرُّ العائمُ والودجاتُ والبلاطةُ والاختصاراتُ وإشعارُ «متّصل» — كما تربطها الرئيسيّةُ الحاليّة
+  const lastRide = useNativeLinks({
+    wanting: online || connecting || reconnecting,
+    reconnecting,
+    job,
+    earnings: home.earnings,
+    onStart: () => void begin(),
+    onStop: home.stop,
+    onEarnings: () => onOpen({ kind: 'path', path: '/wallet/earnings', title: ui.pick('الأرباح', 'Gains') }),
+    onCall: () => onOpen({ kind: 'call' }),
+    onChat: () => onOpen({ kind: 'message' }),
+    onEmergency: () => onOpen({ kind: 'emergency' }),
+  });
+
+  const [reporting, setReporting] = useState(false);
   const [asking, setAsking] = useState(false);
   useEffect(() => {
     if (phase !== 'off') setAsking(false);
@@ -248,7 +266,7 @@ export function CaptainHome({
       ? { at: [dropoff.lng, dropoff.lat] as const, label: ui.pick('الوجهة', 'Destination') }
       : null;
 
-  const statusLabel = online ? ui.pick('متّصل', 'En ligne') : connecting ? ui.pick('جارٍ الاتصال…', 'Connexion…') : ui.pick('غير متّصل', 'Hors ligne');
+  const statusLabel = reconnecting ? tr('نعيد الاتصال…') : online ? ui.pick('متّصل', 'En ligne') : connecting ? ui.pick('جارٍ الاتصال…', 'Connexion…') : ui.pick('غير متّصل', 'Hors ligne');
   const liveLine =
     phase === 'acc' && job
       ? // عنوانُ الطور بلسان الكابتن («بانتظار الراكب») — قِيس على S21 (2080): `RIDE_STATUS_LABEL` قال له «الكابتن وصل»
@@ -259,7 +277,9 @@ export function CaptainHome({
           : ui.pick('طلب جديد', 'Nouvelle demande')
         : cancelledNote
           ? ui.pick('ألغى الراكب الرحلة', 'Course annulée par le client')
-          : connecting && !online
+          : reconnecting
+            ? `${tr('نعيد الاتصال…')} — ${tr('لا تصلك طلبات الآن')}`
+            : connecting && !online
             ? ui.pick('جارٍ الاتصال…', 'Connexion…')
             : position
               ? ui.pick('تستقبل الطلبات الآن', 'Vous recevez des demandes')
@@ -418,6 +438,7 @@ export function CaptainHome({
 
       <PowerBar
         phase={phase}
+        cut={reconnecting && phase === 'on'}
         asking={asking}
         covered={home.covered}
         known={home.subscription !== null}
@@ -544,7 +565,7 @@ export function CaptainHome({
             {app.feature('map_road_reports') ? (
               <Press
                 testID="home-report"
-                onPress={() => onOpen({ kind: 'report' })}
+                onPress={() => setReporting(true)}
                 label={ui.pick('بلّغ عن الطريق', 'Signaler la route')}
                 outerStyle={styles.actAlt}
                 style={[styles.act, { backgroundColor: ui.c.surface, borderColor: ui.scheme === 'dark' ? ui.c.line : 'transparent', elevation: elevation.card }]}
@@ -596,10 +617,12 @@ export function CaptainHome({
             onPause={home.pause}
             onArriveStop={home.arriveStop}
             onResumeStop={home.resumeStop}
+            onRefuseParcel={home.refuse}
           />
         ) : null}
       </ScrollView>
       {/* «تقييمك يهمّنا» — في الرئيسيّة الهادئة وحدَها (لا رحلةَ ولا عرض)، ومتى تُعرض قرارُ الخادم */}
+      <RoadReport open={reporting} position={position} onClose={() => setReporting(false)} />
       <RateCardHost calm={active && (phase === 'off' || phase === 'on')} />
     </View>
   );
@@ -608,6 +631,8 @@ export function CaptainHome({
 // ---------------------------------------------------------------------------------------------- شريطُ البدء
 interface PowerBarProps {
   phase: 'off' | 'on' | 'req' | 'acc';
+  /** انقطع ونعيد وصلَه — النقطةُ ليست خضراء */
+  cut: boolean;
   asking: boolean;
   covered: boolean;
   /** وصل جوابُ الاشتراك — قبله لا يُقال «يتطلب اشتراكاً» */
@@ -619,7 +644,7 @@ interface PowerBarProps {
 }
 
 /** الشريطُ الأسود المتدلّي من حافّة الرأس (`.pw`): يُسحب زرُّه إلى الطرف ليبدأ الاستقبال، أو يُلمس فيسأل — وحين يتّصل يقول حالَه */
-function PowerBar({ phase, asking, covered, known, liveLine, onAsk, onNo, onYes }: PowerBarProps) {
+function PowerBar({ phase, cut, asking, covered, known, liveLine, onAsk, onNo, onYes }: PowerBarProps) {
   const ui = useUi();
   const rtl = ui.direction === 'rtl';
   const [track, setTrack] = useState(0);
@@ -670,7 +695,7 @@ function PowerBar({ phase, asking, covered, known, liveLine, onAsk, onNo, onYes 
       <View style={styles.powerOuter}>
         <View style={bar} testID="home-live" accessibilityRole="text" accessibilityLiveRegion="polite">
           <View style={styles.liveRow}>
-            <View style={[styles.liveDot, { backgroundColor: GREEN }]} />
+            <View style={[styles.liveDot, cut ? { borderWidth: 2, borderColor: '#FFB48F' } : { backgroundColor: GREEN }]} />
             <Txt color="#FFFFFF" numberOfLines={1} style={styles.liveText}>
               {liveLine}
             </Txt>

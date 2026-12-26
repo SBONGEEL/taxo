@@ -70,6 +70,7 @@ import { Ledger, Wallet, Withdrawals } from './wallet/Wallet';
 import { ReportRide, SupportList, SupportThread } from './support/Support';
 import { useAppState } from './state';
 import { Collect } from './trip/Collect';
+import { EMERGENCY_EVENT } from './trip/Extras';
 import { useTripChat } from './trip/useTripChat';
 
 /** ملصقاتُ الكابتن من العبارات الأربع المعتمدة — ما يقوله كابتنٌ لراكبه وهو متوقّفٌ عنده */
@@ -424,11 +425,13 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
       case 'notifications':
         setNotifsOpen(true);
         return;
-      case 'report':
-        setUnbuilt(ui.pick('بلّغ عن الطريق', 'Signaler la route'));
-        return;
       case 'call':
         setUnbuilt(ui.pick('الاتصال بالراكب', 'Appeler le client'));
+        return;
+      case 'emergency':
+        // «طوارئ» من قائمة الزرّ العائم — صفُّها في بطاقة الرحلة
+        setTab('home');
+        window.dispatchEvent(new Event(EMERGENCY_EVENT));
         return;
       case 'message':
         setChatOpen(true);

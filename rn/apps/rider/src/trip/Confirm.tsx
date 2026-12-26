@@ -14,27 +14,33 @@ import { elevation, fonts, motion, radius, space } from '@taxo/core';
 import { Button, Dashes, Field, InkSurface, LineIcon, Press, Sheet, Skeleton, Txt, carImage, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
-import { getMyUnconfirmed, requestRide } from '@/api/endpoints';
+import { createBooking, getMyUnconfirmed, requestRide } from '@/api/endpoints';
 import type { Ride, RideEstimate, VehicleCategory } from '@/api/types';
-import type { DraftStop } from '@/components/home/StopsEditor';
 import { useConfirmRide } from '@/components/home/useConfirmRide';
 import { useNearestEta } from '@/lib/arrival';
 import { reverseArea } from '@/lib/geocode';
 import { shownCategories } from '@/lib/home-cars-core';
+import { hoursLabel } from '@/lib/hourly';
 import { tr } from '@/lib/i18n';
 import { PAYMENT_METHOD_LABEL, VEHICLE_LABEL } from '@/lib/labels';
+import { MAX_STOPS } from '@/lib/multistop';
+import { activeChips, oneLine } from '@/lib/order-sheet';
 import { UNCONFIRMED_FLAG } from '@/lib/payment';
 import { play } from '@/lib/sound';
-import { currencyLabel, formatAmount, formatMoney } from '@/lib/utils';
+import { currencyLabel, digits, formatAmount, formatMoney } from '@/lib/utils';
 import { carKey } from '@/taxo2/cars';
 
 import { useAppState } from '../state';
+import { Check } from './kit';
+import { ForOtherSheet } from './ForOther';
+import { HourlyBlock } from './Hourly';
+import { OptionsSheet, StopsList } from './Options';
 import { OrderBar } from './OrderBar';
-import type { TripDraft } from './types';
+import { ParcelSheet } from './Parcel';
+import { HOURLY_START, NO_STOPS, type TripDraft } from './types';
 
 const ORANGE = '#F05A28';
 const INK = '#14161A';
-const NO_STOPS: DraftStop[] = [];
 const nothing = () => undefined;
 
 interface Props {
@@ -45,9 +51,17 @@ interface Props {
   onRequested: (ride: Ride) => void;
   /** دفعُ رحلةٍ سابقةٍ يمنع الطلب — تُفتح شاشةُ دفعها */
   onPayDue: (rideId: string) => void;
+  /** المحطّاتُ وبياناتُ الطرد والساعاتُ في المسوّدة عند الغلاف — تبقى إن عُدّلت الوجهة */
+  onDraft: (next: TripDraft) => void;
+  /** «+ محطة» — لوحُ البحث */
+  onAddStop: () => void;
+  /** «تغيير» الانطلاق */
+  onEditPickup: () => void;
+  /** ثُبّت الحجز — إلى «رحلاتي المجدولة» */
+  onBooked: () => void;
 }
 
-export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
+export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddStop, onEditPickup, onBooked }: Props) {
   const ui = useUi();
   const app = useAppState();
   const country = app.country;
@@ -91,13 +105,17 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
   const womenOn = app.feature('women_service_enabled') && app.user?.gender === 'female';
   const categories = useMemo(() => shownCategories(country?.vehicle_categories ?? [], womenOn), [country, womenOn]);
 
+  const stops = draft.stops ?? NO_STOPS;
+  const { service } = draft;
   const c = useConfirmRide({
     pickup: draft.pickup,
-    pickupAddress: pickupLine,
+    pickupAddress: draft.pickupName ?? pickupLine,
     dropoff: draft.dropoff,
     dropoffAddress: draft.dropoffAddress,
     categories,
-    stops: NO_STOPS,
+    stops,
+    parcel: service === 'parcel' || service === 'fetch' ? { draft: draft.parcel ?? null, onChange: (parcel) => onDraft({ ...draft, parcel }), fetch: service === 'fetch' } : undefined,
+    hourly: service === 'hourly' ? { draft: draft.hourly ?? HOURLY_START, onChange: (hourly) => onDraft({ ...draft, hourly }), destination: draft.noDestination !== true } : undefined,
     countryConfig: country,
     initialCategory: draft.category,
     requesting,
@@ -114,6 +132,47 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
   });
 
   const { estimate } = c;
+
+  // ——— «تفاوض» والباقة: بشروط `ConfirmRideT2` نفسِها — وما يُختار ممّا لا يُجمع يُطفئه بعلّته لا صامتاً
+  const special = c.parcelMode || c.hourlyMode;
+  const [bargain, setBargain] = useState<string | null>(null);
+  const bargainOffered = Boolean(estimate?.negotiation_minimum) && !c.loading && !special && !c.scheduling;
+  const [packageOn, setPackageOn] = useState(false);
+  const packageOffered = estimate?.package?.eligible === true && !c.loading && !special && !c.scheduling && !c.forOther && !c.freeOffer;
+  const usingPackage = packageOn && packageOffered;
+  const bargaining = bargain !== null && bargainOffered && !c.share && !c.applied && !usingPackage;
+
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [forOtherOpen, setForOtherOpen] = useState(false);
+  // **ورقةُ الطرد تُفتح أوّلَ ما تُفتح التذكرة** ما دام لا مستلمَ مكتوب
+  const parcelPending = c.parcelMode && c.parcel === null;
+  const [parcelOpen, setParcelOpen] = useState(parcelPending);
+  const pickupText = draft.pickupName ?? pickupLine;
+
+  const [booking, setBooking] = useState(false);
+  const [bookError, setBookError] = useState<string | null>(null);
+  const book = async () => {
+    setBooking(true);
+    setBookError(null);
+    try {
+      await createBooking({
+        pickup: draft.pickup,
+        dropoff: draft.dropoff,
+        vehicle_category: c.category,
+        pickup_address: pickupText,
+        dropoff_address: draft.dropoffAddress ?? draft.dropoffName,
+        gender_preference: c.preference,
+        scheduled_at: new Date(c.when).toISOString(),
+        guaranteed: c.guaranteed || undefined,
+      });
+      setOptionsOpen(false);
+      onBooked();
+    } catch (caught) {
+      setBookError(caught instanceof ApiError ? caught.message : tr('تعذّر تثبيت الحجز'));
+    } finally {
+      setBooking(false);
+    }
+  };
   useEffect(() => {
     onQuote(estimate);
   }, [estimate, onQuote]);
@@ -132,8 +191,9 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
   }, [carIn, c.category]);
 
   const currency = estimate?.currency ?? country?.currency ?? null;
-  const fare = c.shownFare;
-  const priced = fare !== null && !c.loading;
+  const fare = bargaining ? bargain : c.shownFare;
+  const blocked = c.parcelUnavailable || c.hourlyBlocked;
+  const priced = fare !== null && fare !== '' && !c.loading && estimate !== null && !blocked;
   const women = c.preference === 'female';
   const unconfirmedOn = app.feature(UNCONFIRMED_FLAG);
 
@@ -143,22 +203,29 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
     setRequestError(null);
     setBlockedByPreference(false);
     setBlockedByPayment(false);
-    const free = c.freeOffer !== null;
+    const free = c.freeOffer !== null && !bargaining;
+    const plain = !usingPackage && !free;
     try {
-      // الحمولةُ كما يبنيها `payloadFor` في الرئيسيّة الحاليّة بحجج ورقتها (`requestArgs`) — رحلةٌ عاديّةٌ بلا محطّات
+      // الحمولةُ كما يبنيها `payloadFor` في الرئيسيّة الحاليّة بحجج ورقتها (`requestArgs`)
       const created = await requestRide({
         pickup: draft.pickup,
         dropoff: draft.dropoff,
         vehicle_category: c.category,
-        pickup_address: pickupLine,
-        dropoff_address: draft.dropoffAddress ?? draft.dropoffName,
+        pickup_address: pickupText,
+        dropoff_address: draft.noDestination ? null : (draft.dropoffAddress ?? draft.dropoffName),
         gender_preference: c.preference,
-        promo_code: free ? undefined : c.applied?.code,
-        share: false,
-        share_gender_confirmed: false,
-        payment_method: unconfirmedOn ? c.payMethod?.method : undefined,
+        promo_code: plain ? c.applied?.code : undefined,
+        share: c.shareReady && !c.forOther && !usingPackage,
+        share_gender_confirmed: c.shareReady && c.shareGuarded && !c.forOther && !usingPackage,
+        for_other: c.forOther ?? undefined,
+        parcel: c.parcel ?? undefined,
+        hourly: c.hourly ?? undefined,
+        // لا طريقةَ للساعات (محجوزُها هو طريقتُها)، ورحلةُ الباقة بقناة المحفظة
+        payment_method: !unconfirmedOn || c.hourlyMode ? undefined : usingPackage ? 'wallet' : c.payMethod?.method,
+        negotiation: bargaining && bargain ? { offer: bargain } : undefined,
+        use_package: usingPackage ? true : undefined,
         first_ride: free ? true : undefined,
-        stops: [],
+        stops: c.multiStop && !c.hourlyMode ? stops.map((stop) => ({ lat: stop.lat, lng: stop.lng, address: stop.address })) : [],
       });
       play('request');
       onRequested(created);
@@ -171,8 +238,13 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
     }
   };
 
-  const payLabel = c.payMethod ? PAYMENT_METHOD_LABEL[c.payMethod.method] : null;
-  const fareLine = fare !== null ? formatMoney(fare, currency ?? undefined) : '';
+  const payLabel = c.payMethod && !c.hourlyMode ? PAYMENT_METHOD_LABEL[c.payMethod.method] : null;
+  const fareLine = fare !== null && fare !== '' ? formatMoney(fare, currency ?? undefined) : '';
+  const serviceLabel = c.hourlyMode ? tr('اطلب بالساعة') : c.parcelFetch ? tr('اطلب إحضار غرضك') : tr('اطلب توصيل الطرد');
+  // ما اختير من «خيارات» يُقرأ على زرّها — فلا يُرسل شيءٌ لا يراه
+  const chips = activeChips({ bargain: bargaining, share: c.share && !c.parcelMode, forOther: c.forOther !== null, scheduling: c.scheduling }).map((key) =>
+    key === 'bargain' ? tr('تفاوض') : key === 'share' ? tr('مشاركة') : key === 'forOther' ? tr('لـ: {0}', { 0: c.forOther?.name ?? '' }) : tr('موعد'),
+  );
 
   return (
     <View style={styles.root} testID="trip-confirm">
@@ -211,7 +283,8 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
               ) : null}
             </View>
           </View>
-          {categories.length > 1 ? (
+          {/* الطردُ والساعاتُ بفئةٍ واحدة — لا مقطعَ فئات */}
+          {categories.length > 1 && !special ? (
             <View style={styles.seg} accessibilityRole="tablist">
               {categories.map((key: VehicleCategory) => {
                 const on = key === c.category;
@@ -282,9 +355,76 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
         </Txt>
       ) : null}
 
+      {/* ——— ما داخلَ السعر يُقال قبل الطلب ولا يُجمع إليه (§14): المطار · الطرد · الوعرة · الليلُ والذروةُ والطقس */}
+      {!c.loading && estimate ? <Included estimate={estimate} airport={app.feature('airport_enabled')} parcel={c.parcelMode} fetch={c.parcelFetch} /> : null}
+      {estimate?.offer_floor_note && !bargaining && c.freeOffer === null ? (
+        <Txt color={ui.c.muted} style={styles.note} testID="trip-floor-note">
+          {estimate.offer_floor_note}
+        </Txt>
+      ) : null}
+
+      {/* الانطلاق — عنوانُه و«تغيير» */}
+      <View style={[styles.from, { backgroundColor: ui.c.surface, elevation: elevation.card }]} testID="trip-from">
+        <LineIcon name="locate" size={17} color={ui.c.accent} />
+        <Txt numberOfLines={1} style={styles.fromText}>
+          {`${tr('من')} · ${oneLine(pickupText) || tr('نقطة الانطلاق المحددة')}`}
+        </Txt>
+        <Press testID="trip-from-change" onPress={onEditPickup} label={`${tr('نقطة الانطلاق')} — ${tr('تغيير')}`} style={styles.fromChange}>
+          <Txt color={ui.c.accentText} style={styles.optionText}>
+            {tr('تغيير')}
+          </Txt>
+        </Press>
+      </View>
+      {c.multiStop && !c.hourlyMode ? <StopsList c={c} stops={stops} onChange={(next) => onDraft({ ...draft, stops: next })} /> : null}
+      {c.hourlyMode && c.hourly && c.setHourly ? <HourlyBlock estimate={estimate} draft={c.hourly} currency={currency} onChange={c.setHourly} /> : null}
+
+      {c.parcelMode ? (
+        <Press testID="trip-parcel" onPress={() => setParcelOpen(true)} label={c.parcelFetch ? tr('بيانات الغرض') : tr('بيانات الطرد')} style={[styles.from, styles.parcel, { backgroundColor: ui.c.surface, elevation: elevation.card }]}>
+          <LineIcon name="empty" size={18} color={ui.c.accent} />
+          <Txt numberOfLines={2} style={styles.fromText}>
+            {c.parcel
+              ? c.parcelFetch
+                ? tr('من: {0} · {1}', { 0: c.parcel.recipient_name, 1: c.parcel.item ?? '' })
+                : tr('إلى: {0}', { 0: c.parcel.recipient_name })
+              : c.parcelFetch
+                ? tr('اقرأ الشروط، واكتب الغرضَ ومن يسلّمه للكابتن.')
+                : tr('اقرأ الشروط، واكتب المستلمَ ومن يدفع.')}
+          </Txt>
+          <LineIcon name="edit" size={17} color={ui.c.muted} />
+        </Press>
+      ) : null}
+
+      {estimate?.package && !c.loading && !special && !c.scheduling && !c.forOther ? <PackageRow estimate={estimate} on={usingPackage} onChange={setPackageOn} /> : null}
+
       {/* ——— الخيارات: ما هو حيٌّ في سوقه وحدَه — والمطفأُ لا يُرسم */}
-      {c.women.available || c.promoEnabled ? (
+      {c.scheduling ? null : (
         <View style={styles.options}>
+          <Press
+            testID="trip-options"
+            onPress={() => setOptionsOpen(true)}
+            label={tr('خيارات')}
+            outerStyle={styles.chipOuter}
+            style={[styles.option, { backgroundColor: ui.c.surface, borderColor: chips.length > 0 ? ui.c.text : 'transparent', elevation: elevation.card }]}
+          >
+            <LineIcon name="plus" size={15} color={ui.c.text} />
+            <Txt numberOfLines={1} style={styles.optionText}>
+              {chips.length > 0 ? `${tr('خيارات')} · ${chips.join(' · ')}` : tr('خيارات')}
+            </Txt>
+          </Press>
+          {c.multiStop && !c.hourlyMode && stops.length < MAX_STOPS ? (
+            <Press
+              testID="trip-add-stop"
+              onPress={onAddStop}
+              label={tr('إضافة محطة')}
+              outerStyle={styles.chipOuter}
+              style={[styles.option, { backgroundColor: ui.c.surface, borderColor: 'transparent', elevation: elevation.card }]}
+            >
+              <LineIcon name="pin" size={16} color={ui.c.text} />
+              <Txt numberOfLines={1} style={styles.optionText}>
+                {tr('إضافة محطة')}
+              </Txt>
+            </Press>
+          ) : null}
           {c.women.available ? (
             <Press
               testID="trip-women"
@@ -292,7 +432,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
               checked={women}
               onPress={() => c.setPreference(women ? 'any' : 'female')}
               label={ui.pick('كابتن سيّدة', 'Conductrice')}
-              outerStyle={styles.grow}
+              outerStyle={styles.chipOuter}
               style={[styles.option, { backgroundColor: ui.c.surface, borderColor: women ? ui.c.text : 'transparent', elevation: elevation.card }]}
             >
               <Txt numberOfLines={1} style={styles.optionText}>
@@ -300,12 +440,12 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
               </Txt>
             </Press>
           ) : null}
-          {c.promoEnabled ? (
+          {c.promoEnabled && !bargaining && c.freeOffer === null ? (
             <Press
               testID="trip-promo"
               onPress={() => c.setCouponOpen(true)}
               label={ui.pick('رمز العرض', 'Code promo')}
-              outerStyle={styles.grow}
+              outerStyle={styles.chipOuter}
               style={[styles.option, { backgroundColor: ui.c.surface, borderColor: c.applied ? ui.c.text : 'transparent', elevation: elevation.card }]}
             >
               <LineIcon name="offers" size={16} color={ui.c.text} />
@@ -315,7 +455,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
             </Press>
           ) : null}
         </View>
-      ) : null}
+      )}
       {women && c.preferenceNote ? (
         <Txt color={ui.c.muted} style={styles.note} testID="trip-preference-note">
           {c.preferenceNote}
@@ -352,17 +492,78 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
         </View>
       ) : null}
 
+      {blocked ? (
+        <Txt color={ui.c.danger} style={styles.note} testID="trip-service-off">
+          {c.parcelUnavailable ? (c.parcelFetch ? tr('«أحضر غرضي» غيرُ متاحةٍ في بلدك الآن.') : tr('الطرد غيرُ متاحٍ في بلدك الآن.')) : tr('الرحلةُ بالساعة غيرُ متاحةٍ في بلدك الآن.')}
+        </Txt>
+      ) : null}
+      {c.hourlyMode ? (
+        <Txt color={ui.c.muted} style={styles.note}>
+          {tr('ما زاد على الساعات أو كيلومتراتها يُحسب في النهاية بالتعرفة العاديّة. وإلغاؤك بعد وصول الكابتن يُحتسب عليه رسمُ إلغاءٍ من سعر الساعة.')}
+        </Txt>
+      ) : null}
+
+      {/* **طردٌ بلا مستلمٍ يفتح ورقتَه** لا طلباً ترفضه الخلفية — والزرُّ يقول ذلك باسمه */}
+      {parcelPending ? (
+        <View style={styles.orderBar}>
+          <Button testID="trip-parcel-fill" label={c.parcelFetch ? tr('أكمل بيانات الغرض') : tr('أكمل بيانات الطرد')} kind="primary" size="lg" disabled={c.parcelUnavailable} onPress={() => setParcelOpen(true)} />
+        </View>
+      ) : (
       <View style={styles.orderBar}>
         <OrderBar
-          slideLabel={women ? ui.pick('اسحبي لطلب كابتنة', 'Glissez pour une conductrice') : ui.pick(`اسحب لطلب ${name}`, `Glissez pour ${name}`)}
-          askLine={`${name} · ${fareLine}`}
-          spoken={ui.pick(`اطلب ${name}`, `Commander ${name}`)}
+          slideLabel={women ? ui.pick('اسحبي لطلب كابتنة', 'Glissez pour une conductrice') : special ? serviceLabel : ui.pick(`اسحب لطلب ${name}`, `Glissez pour ${name}`)}
+          askLine={`${c.hourlyMode && c.hourly ? hoursLabel(c.hourly.hours) : name} · ${fareLine}`}
+          spoken={special ? serviceLabel : ui.pick(`اطلب ${name}`, `Commander ${name}`)}
           car={car}
           disabled={!priced}
           busy={requesting}
           onOrder={order}
         />
       </View>
+      )}
+
+      <OptionsSheet
+        open={optionsOpen}
+        c={c}
+        bargain={bargain}
+        bargainOffered={bargainOffered}
+        onBargain={setBargain}
+        scheduling={booking}
+        scheduleError={bookError}
+        onSchedule={() => void book()}
+        onForOther={() => {
+          setOptionsOpen(false);
+          setForOtherOpen(true);
+        }}
+        onClose={() => {
+          // خرج بلا تثبيت: التذكرةُ تعود طلباً الآن
+          c.setScheduling(false);
+          setOptionsOpen(false);
+        }}
+      />
+      <ForOtherSheet
+        open={forOtherOpen}
+        initial={c.forOther}
+        requesterPayable={c.requesterPayable}
+        onSave={(next) => {
+          c.setForOther(next);
+          setForOtherOpen(false);
+        }}
+        onClose={() => setForOtherOpen(false)}
+      />
+      <ParcelSheet
+        open={parcelOpen && c.parcelMode}
+        terms={c.loading ? null : (estimate?.parcel_terms ?? null)}
+        failed={!c.loading && c.error !== null}
+        initial={c.parcel}
+        fetch={c.parcelFetch}
+        summary={{ from: oneLine(pickupText) || tr('نقطة الانطلاق المحددة'), to: oneLine(draft.dropoffAddress ?? draft.dropoffName) || tr('الوجهة المحددة'), fare: c.shownFare === null ? null : formatMoney(c.shownFare, currency ?? undefined), payment: payLabel }}
+        onSave={(next) => {
+          c.setParcel?.(next);
+          setParcelOpen(false);
+        }}
+        onClose={() => setParcelOpen(false)}
+      />
 
       {/* ——— طريقةُ الدفع: قنواتُ دولته الحيّةُ وحدَها */}
       <Sheet open={c.pickingPay} onClose={() => c.setPickingPay(false)} title={ui.pick('طريقة الدفع', 'Mode de paiement')} testID="trip-pay-sheet">
@@ -427,8 +628,71 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue }: Props) {
   );
 }
 
+/** «0.500» ⇐ «0.5» — كتابةُ الكيلومترات كما تكتبها الورقةُ الحاليّة */
+function shortKm(value: string): string {
+  return digits(value.includes('.') ? value.replace(/0+$/, '').replace(/\.$/, '') : value);
+}
+
+/** **ما يشمله السعرُ** بسببه ومبلغه — كما تكتبه ورقةُ الطلب الحاليّة، ولا يُجمع إليه شيء */
+function Included({ estimate, airport, parcel, fetch }: { estimate: RideEstimate; airport: boolean; parcel: boolean; fetch: boolean }) {
+  const ui = useUi();
+  const lines: string[] = [];
+  if (estimate.minimum_fare_applied) lines.push(tr('طُبِّق الحد الأدنى للأجرة'));
+  if (airport && estimate.airport_fee) lines.push(`${tr('يشمل رسمَ المطار')} ${formatMoney(estimate.airport_fee, estimate.currency)} ${tr('للكابتن')}`);
+  if (estimate.rugged_fee) lines.push(`${tr('يشمل تسعيرة المناطق الوعرة')} ${formatMoney(estimate.rugged_fee, estimate.currency)}`);
+  if (estimate.surcharge_fee && estimate.surcharge_labels?.length) lines.push(`${tr('يشمل')} ${estimate.surcharge_labels.join(' · ')} ${formatMoney(estimate.surcharge_fee, estimate.currency)}`);
+  if (parcel && estimate.parcel_fee) lines.push(`${tr('يشمل رسمَ')} ${fetch ? tr('التوصيل') : tr('الطرد')} ${formatMoney(estimate.parcel_fee, estimate.currency)} ${tr('للكابتن')}`);
+  return (
+    <>
+      {lines.map((line) => (
+        <Txt key={line} color={ui.c.muted} style={styles.note} testID="trip-included">
+          {line}
+        </Txt>
+      ))}
+    </>
+  );
+}
+
+/** **«الدفع من باقة الكيلومترات»** — الخلفيةُ تقول أتصلح وكم تخصم وكم يبقى (`PackageOptionT2`) */
+function PackageRow({ estimate, on, onChange }: { estimate: RideEstimate; on: boolean; onChange: (next: boolean) => void }) {
+  const ui = useUi();
+  const quote = estimate.package;
+  if (!quote) return null;
+  if (quote.eligible) {
+    return (
+      <View style={styles.packageRow}>
+        <Check
+          testID="trip-package"
+          on={on}
+          text={tr('الدفع من باقة الكيلومترات')}
+          body={tr('تخصم {0} كم · يبقى {1} كم', { 0: shortKm(quote.km_needed), 1: shortKm(String(Math.max(0, Number(quote.km_left) - Number(quote.km_needed)))) })}
+          onPress={() => onChange(!on)}
+        />
+      </View>
+    );
+  }
+  const paid = formatMoney(estimate.estimated_fare, estimate.currency);
+  const text =
+    quote.reason === 'insufficient'
+      ? `${tr('رصيدُ باقتك لا يكفي هذه الرحلة')} · ${tr('تحتاج {0} كم ومعك {1} كم.', { 0: shortKm(quote.km_needed), 1: shortKm(quote.km_left) })}`
+      : quote.reason === 'too_long'
+        ? tr('الباقةُ للرحلات حتى {0} كم. تُطلب هذه رحلةً عاديّةً مدفوعة · نحو {1}', { 0: shortKm(quote.max_trip_km), 1: paid })
+        : null;
+  return text ? (
+    <Txt color={ui.c.muted} style={styles.note} testID="trip-package-note">
+      {text}
+    </Txt>
+  ) : null;
+}
+
 const styles = StyleSheet.create({
   root: { gap: 0 },
+  from: { marginTop: 10, minHeight: 46, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
+  fromText: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 19 },
+  fromChange: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  parcel: { minHeight: 54 },
+  packageRow: { marginTop: 10 },
+  chipOuter: { flexGrow: 1, flexBasis: '46%' },
   grow: { flex: 1 },
   flip: { transform: [{ scaleX: -1 }] },
   // `.tk{border-radius:28;margin-top:20}` — السيّارةُ تعلو حافّتَه فلا يُقصّ هو؛ خلفيّتُه وحدَها تُقصّ بزاويته
@@ -463,7 +727,7 @@ const styles = StyleSheet.create({
   notchBottom: { bottom: -8 },
   note: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 17, marginTop: 8, paddingHorizontal: 4 },
   // `.ops{gap:8;margin-top:10}` و`.op{height:44;radius:15;font:12.5/600}` — المختارُ بحافّةٍ بلون النصّ (`.op.on`)
-  options: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   option: { height: 44, borderRadius: 15, borderWidth: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8 },
   optionText: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18 },
   errorBox: { marginTop: 10, borderRadius: radius.field, padding: space.lg, gap: space.md },

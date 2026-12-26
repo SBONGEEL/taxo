@@ -31,8 +31,9 @@ public class OnlineTileService extends TileService {
         if (tile == null) return;
         boolean enabled = prefs().getBoolean("tile", false);
         boolean online = prefs().getBoolean("online", false);
-        tile.setState(!enabled ? Tile.STATE_UNAVAILABLE : online ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
-        tile.setLabel(online ? "متّصل" : "غير متّصل");
+        boolean down = LinkState.down(prefs());
+        tile.setState(!enabled ? Tile.STATE_UNAVAILABLE : LinkState.live(online, down) ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
+        tile.setLabel(LinkState.label(online, down));
         tile.updateTile();
     }
 

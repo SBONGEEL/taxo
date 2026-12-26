@@ -1550,6 +1550,7 @@
   "جولة في التطبيق": "Visite de l’application",
   "بطاقة الذهبية أو CIB على صفحة {0} الآمنة — يُفعَّل فورَ تأكيده": "Carte Edahabia ou CIB sur la page sécurisée de {0} — activé dès confirmation",
   "بطاقة الذهبية أو CIB على صفحة {0} الآمنة — يُضاف فورَ تأكيده": "Carte Edahabia ou CIB sur la page sécurisée de {0} — crédité dès confirmation",
+  "بطاقة بنكية على صفحة {0} الآمنة — يُضاف فورَ تأكيده": "Carte bancaire sur la page sécurisée de {0} — crédité dès confirmation",
   "تحويلٌ من تطبيق BaridiMob أو حساب CCP ثمّ ترفع إيصالَه — ليس دفعاً بالبطاقة": "Virement depuis l’application BaridiMob ou un compte CCP, puis envoi du reçu — ce n’est pas un paiement par carte",
   "صفحة البطاقة صالحةٌ نحو {0} دقائق — جهّز بطاقتك وهاتفك (لرمز الرسائل) قبل أن تضغط.": "La page de carte reste valable environ {0} minutes — préparez votre carte et votre téléphone (pour le code SMS) avant d’appuyer.",
   "صفحة البطاقة تنتهي خلال {0} تقريباً — أكمل الدفع هناك، أو ابدأ دفعةً جديدةً بعد انتهائها.": "La page de carte expire dans environ {0} — terminez le paiement là-bas, ou recommencez après son expiration.",

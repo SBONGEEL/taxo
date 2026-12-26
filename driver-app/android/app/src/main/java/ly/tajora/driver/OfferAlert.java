@@ -290,6 +290,8 @@ public final class OfferAlert {
         hide(context);
         shownRide = offer.rideId;
         shownUntil = SystemClock.elapsedRealtime() + offer.seconds * 1000L;
+        // **يُقال للخادم مع الموقع التالي** (§١٧١) — فلا تُعدّ بطاقةٌ رسمها الهاتفُ فائتةً ولا تُحسب على الكابتن واحدةٌ لم يرسمها
+        DrawnOffers.add(offer.rideId, SystemClock.elapsedRealtime());
         // **نبضُ فقاعة الحال** (§١٠٣ A/1) — إن كانت ظاهرة؛ ولا شيءَ إن لم تكن
         StatusBubble.pulse();
         // **الطلبُ منطوقاً** (§١٠٣ B/14) — مفتاحُ السوق واختيارُ الكبتن معاً، وبعد الرنّة الأولى

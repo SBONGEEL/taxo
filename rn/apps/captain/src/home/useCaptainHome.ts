@@ -29,6 +29,7 @@ import {
   getRouteLine,
   getStorefront,
   getUnreadCount,
+  refuseParcel,
   resumeFromStop,
   resumePause,
   startRide,
@@ -212,6 +213,15 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     [current, run, setRide],
   );
 
+  /** «ارفض الطرد» — إلغاءٌ بلا مالٍ على أحد، والسببُ يكتبه الخادم */
+  const refuse = useCallback(
+    () =>
+      run(async () => {
+        if (current) setRide(await refuseParcel(current.id));
+      }),
+    [current, run, setRide],
+  );
+
   /** «نقطة توقف» ثمّ «استئناف» — بيد الكابتن وحدَه */
   const pause = useCallback(
     () =>
@@ -294,6 +304,7 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
       error: ride.error ?? actionError,
       errorCode: actionCode,
       advance,
+      refuse,
       cancel,
       pause,
       arriveStop,
@@ -309,7 +320,7 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
       accept,
       decline,
     }),
-    [ride, subscription, covered, earnings, storefront, progress, unread, loading, offline, busy, actionError, actionCode, advance, cancel, pause, arriveStop, resumeStop, locationDenied, offerRoute, approach, tripLine, load, start, stop, accept, decline],
+    [ride, subscription, covered, earnings, storefront, progress, unread, loading, offline, busy, actionError, actionCode, advance, refuse, cancel, pause, arriveStop, resumeStop, locationDenied, offerRoute, approach, tripLine, load, start, stop, accept, decline],
   );
 }
 

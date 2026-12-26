@@ -50,7 +50,7 @@ interface PressProps {
   onPress?: () => void | Promise<void>;
   disabled?: boolean;
   label?: string;
-  role?: 'button' | 'tab' | 'switch' | 'link';
+  role?: 'button' | 'tab' | 'switch' | 'link' | 'radio' | 'checkbox';
   selected?: boolean;
   checked?: boolean;
   testID?: string;

@@ -22,6 +22,7 @@ import { digits, formatMoney } from '@/lib/utils';
 import { useWomenService } from '@/lib/women';
 import { carKey } from '@/taxo2/cars';
 
+import { TripExtras } from './Extras';
 import { WomenNoCaptain, isWomenRide, womenApproachTitle } from './Women';
 
 const ORANGE = '#F05A28';
@@ -133,6 +134,7 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
           </Press>
           <LoadingLine />
         </View>
+        <TripExtras ride={ride} onChanged={onChanged} />
         {error}
         {sheet}
       </View>
@@ -218,6 +220,7 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
           </Txt>
         </Press>
       </View>
+      <TripExtras ride={ride} onChanged={onChanged} />
       {CANCELLABLE.has(ride.status) ? (
         <Press testID="trip-cancel" onPress={() => t.setConfirming(true)} label={ui.pick('إلغاء الرحلة', 'Annuler la course')} style={styles.link}>
           <Txt color={ui.c.muted} style={styles.linkText}>

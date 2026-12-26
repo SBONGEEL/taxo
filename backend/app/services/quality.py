@@ -2,7 +2,7 @@
 
 **خمسةُ مكوّناتٍ آخرَ ٣٠ يوماً**، كلٌّ ٠…١، بأوزانٍ من اللوحة لكلِّ دولة، **والدرجةُ ٠–١٠٠**:
 
-* **القبول** — ما قبله ÷ ما عُرض عليه. **والعروضُ لم تكن تُحفظ** فصارت عدّاداتٍ يوميّةً في Redis (`record`) تُكتب حيث يُعرض
+* **القبول** — ما قبله ÷ ما عُرض عليه **وظهر له** (ما ضاع بانقطاعه يُطرح — `missed_offers`، قرارُ المالك ٢٠٢٦-١٢-٢٧).**والعروضُ لم تكن تُحفظ** فصارت عدّاداتٍ يوميّةً في Redis (`record`) تُكتب حيث يُعرض
   ويُقبل ويُرفض؛ ٤٠ يوماً ثمّ تنقضي.
 * **الإلغاء** — ١ − ما ألغاه بعد القبول ÷ ما أُسند إليه.
 * **التقييم** — (متوسّطُ نجوم الركّاب − ١) ÷ ٤.
@@ -78,6 +78,16 @@ async def record(redis: Redis, kind: str, driver_id: uuid.UUID, now: datetime | 
         pass
 
 
+async def forget(redis: Redis, kind: str, driver_id: uuid.UUID, at: datetime) -> None:
+    """يردّ عدّةً كُتبت بـ`record` ثمّ تبيّن غيرُها — **في يومها، ولا تنزل تحت الصفر**."""
+    try:
+        key = _key(kind, driver_id, at.strftime("%Y%m%d"))
+        if int(await redis.get(key) or 0) > 0:
+            await redis.decr(key)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 async def _counter(redis: Redis, kind: str, driver_id: uuid.UUID, now: datetime) -> int:
     days = [(now - timedelta(days=offset)).strftime("%Y%m%d") for offset in range(WINDOW_DAYS)]
     values = await redis.mget([_key(kind, driver_id, day) for day in days])
@@ -102,6 +112,9 @@ async def measure(session: AsyncSession, redis: Redis, *, driver_id: uuid.UUID, 
     since = now - timedelta(days=WINDOW_DAYS)
     offered = await _counter(redis, "offered", driver_id, now)
     accepted = await _counter(redis, "accepted", driver_id, now)
+    # **ما لم يظهر له بسبب انقطاعٍ لا يُحسب عليه** (قرارُ المالك ٢٠٢٦-١٢-٢٧) — وما قبل هذا اليوم بلا عدّادٍ فنسبتُه كما كانت
+    unseen = await _counter(redis, "unseen", driver_id, now)
+    reached = max(0, offered - unseen)
     assigned = int(await session.scalar(
         select(func.count()).select_from(Ride).where(Ride.driver_id == driver_id, Ride.created_at >= since)
     ) or 0)
@@ -134,14 +147,14 @@ async def measure(session: AsyncSession, redis: Redis, *, driver_id: uuid.UUID, 
     complaints = await support_tickets.complaints_against(session, driver_user, since) if driver_user else 0
     disputes += complaints
     parts = {
-        "acceptance": min(1.0, accepted / offered) if offered >= MIN_SAMPLE["acceptance"] else NEUTRAL,
+        "acceptance": min(1.0, accepted / reached) if reached >= MIN_SAMPLE["acceptance"] else NEUTRAL,
         "cancellation": max(0.0, 1 - cancelled / assigned) if assigned >= MIN_SAMPLE["cancellation"] else NEUTRAL,
         "rating": (float(average) - 1) / 4 if average is not None and rated >= MIN_SAMPLE["rating"] else NEUTRAL,
         "complaints": max(0.0, 1 - disputes / 3),
         "completed": min(1.0, completed / FULL_VOLUME),
     }
     counts = {
-        "offered": offered, "accepted": accepted, "assigned": assigned, "cancelled": cancelled,
+        "offered": offered, "unseen": unseen, "accepted": accepted, "assigned": assigned, "cancelled": cancelled,
         "completed": completed, "rated": int(rated), "rating_average": round(float(average), 2) if average is not None else None,
         "disputes": disputes,
     }

@@ -26,6 +26,22 @@ test("الأماميّةُ أوّلُ عملٍ في onStartCommand، وتُلت�
   assert.match(compat.slice(0, 1400), /stopSelf\(\)/);
 });
 
+test("رمزُ الحضور يُنسى مع كلِّ فصل — عابرٍ أو نهائيّ — فلا يعود إلى الخدمة رمزٌ ألغاه الخادم", () => {
+  const web = readFileSync(new URL("../src/lib/online-service.ts", import.meta.url), "utf8");
+  for (const name of ["degraded", "stop"]) {
+    assert.match(web, new RegExp(`${name}: \\(\\) => \\{\\s*pending = null;\\s*call\\("${name}"\\);`), name);
+  }
+});
+
+test("انقطاعٌ يُعاد وصلُه لا يقول للهاتف «غير متّصل» — وإلا رمى الطلبَ الواصلَ إشعاراً", () => {
+  const home = readFileSync(new URL("../src/screens/t2/HomeT2.tsx", import.meta.url), "utf8");
+  const call = home.slice(home.indexOf("useDriverLauncher({"));
+  assert.match(call.slice(0, 900), /online: online \|\| reconnecting,/);
+  // والطرفُ الأصليُّ هو من يرمي — إن زال هذا الشرطُ منه زال سببُ هذا الاختبار
+  const alert = readFileSync(new URL("OfferAlert.java", dir), "utf8");
+  assert.match(alert, /getBoolean\("online", false\)\) \{\s*android\.util\.Log\.i\(OfferTone\.TAG, "push skipped: offline"\)/);
+});
+
 test("بدءُ الخدمة من الإضافة لا يرمي", () => {
   const dispatch = plugin.slice(plugin.indexOf("private void dispatch"));
   assert.match(dispatch.slice(0, 900), /try \{[\s\S]*startForegroundService[\s\S]*\} catch \(RuntimeException/);

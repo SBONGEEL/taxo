@@ -26,11 +26,13 @@ interface Props {
   /** رمزُ مزوّد الخرائط العامّ من `/config` — للعنوان حين لا تعرفه بياناتُنا */
   mapToken: string | null;
   onPick: (place: Place) => void;
+  /** ما يقف عليه الدبّوس: «وجهتك» أو «نقطة الانطلاق» أو المحطة */
+  target?: string;
   /** «ابحث عن الوجهة بالاسم» — يعود إلى لوح البحث */
   onSearch?: () => void;
 }
 
-export function MapPick({ open, onClose, start, here, mapToken, onPick, onSearch }: Props) {
+export function MapPick({ open, onClose, start, here, mapToken, onPick, target, onSearch }: Props) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   /** ما تُوجَّه إليه الخريطةُ بالشيفرة (الفتحُ وزرُّ «موقعي») — حركةُ الإصبع لا تغيّره */
@@ -134,7 +136,7 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, onSearch
           testID="map-pick-sheet"
         >
           <Txt v="label" color={ui.c.muted}>
-            {`${tr('حرّك الخريطة حتى يقف الدبوس على')} ${tr('وجهتك')}`}
+            {`${tr('حرّك الخريطة حتى يقف الدبوس على')} ${target ?? tr('وجهتك')}`}
           </Txt>
           {loading ? (
             <Skeleton height={24} width="70%" />

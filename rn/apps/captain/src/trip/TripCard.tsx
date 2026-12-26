@@ -7,8 +7,8 @@
 //
 // **كلُّ مبلغٍ من الخادم كما هو** (`current_fare` وما يليه) — لا رقمَ مالٍ يُحسب هنا.
 //
-// **لم يُبنَ بعدُ** (في الأصل وغائبٌ هنا): شريطُ التعليمة التالية، عدّادُ انتظار المحطة ورسمُه، الطردُ («ارفض الطرد» وصفُّ المستلم)،
-// «بالساعة»، صفُّ الراكب الفعليّ في رحلةٍ لغيره، الطوارئ، تفضيلاتُ الراكب، «آخر رحلة»، ثمنُ إلغاء الحجز المضمون.
+// وما يخصّ نوعَ الرحلة (الطرد · لشخصٍ آخر · بالساعة · التفضيلات) والطوارئُ في `Extras.tsx`.
+// **لم يُبنَ بعدُ** (في الأصل وغائبٌ هنا): شريطُ التعليمة التالية، عدّادُ انتظار المحطة ورسمُه، ثمنُ إلغاء الحجز المضمون.
 
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, TextInput, View } from 'react-native';
@@ -21,6 +21,7 @@ import { tr } from '@/lib/i18n';
 import { currencyLabel, digits, formatAmount } from '@/lib/utils';
 
 import type { Approach } from '../home/useCaptainHome';
+import { Emergency, HourlyCash, HourlyStrip, PartyRow, PrefsRow, RefuseParcel } from './Extras';
 
 const INK = '#14161A';
 const ORANGE = '#F05A28';
@@ -76,9 +77,10 @@ interface Props {
   onPause: () => void;
   onArriveStop: (stopId: string) => void;
   onResumeStop: (stopId: string) => void;
+  onRefuseParcel: () => void;
 }
 
-export function TripCard({ ride, approach, car, busy, error, errorCode, genderPreference, onNavigate, onCall, onMessage, unreadMessages = 0, onAdvance, onCancel, onPause, onArriveStop, onResumeStop }: Props) {
+export function TripCard({ ride, approach, car, busy, error, errorCode, genderPreference, onNavigate, onCall, onMessage, unreadMessages = 0, onAdvance, onCancel, onPause, onArriveStop, onResumeStop, onRefuseParcel }: Props) {
   const ui = useUi();
   const phases = ride.parcel_fetch ? FETCH_PHASES : PHASES;
   const phase = phases[ride.status as Phase] ?? phases.accepted;
@@ -208,6 +210,10 @@ export function TripCard({ ride, approach, car, busy, error, errorCode, genderPr
         </View>
       ) : null}
 
+      <PartyRow ride={ride} />
+      <PrefsRow ride={ride} />
+      <HourlyStrip ride={ride} />
+      <HourlyCash ride={ride} />
       <PauseStrip ride={ride} currency={cur} />
 
       {/* «نقطة توقف» بعد بدء الرحلة وحدَها */}
@@ -289,6 +295,9 @@ export function TripCard({ ride, approach, car, busy, error, errorCode, genderPr
       )}
 
       {/* الخطأُ العامّ تعرضه الرئيسيّةُ فوق البطاقة (`home-error`) — وخطأُ الرمز تحت خاناته */}
+
+      <RefuseParcel ride={ride} busy={busy} onRefuse={onRefuseParcel} />
+      <Emergency ride={ride} />
 
       {/* لا إلغاءَ بعد بدء الرحلة — الإنهاءُ مخرجُه الوحيد */}
       {riding ? null : (

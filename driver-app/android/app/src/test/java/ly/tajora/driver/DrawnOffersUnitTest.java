@@ -1,0 +1,44 @@
+package ly.tajora.driver;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Before;
+import org.junit.Test;
+
+/** **ما رسمه الهاتفُ يُقال للخادم** (SPEC §١٧١) — ولا يُسقط حقلٌ فاسدٌ بثَّ الموقع. */
+public class DrawnOffersUnitTest {
+
+    private static final String A = "11111111-1111-4111-8111-111111111111";
+    private static final String B = "22222222-2222-4222-8222-222222222222";
+
+    @Before
+    public void empty() {
+        DrawnOffers.clear();
+    }
+
+    @Test
+    public void namesWhatWasDrawnRecently() {
+        assertEquals("[]", DrawnOffers.json(0));
+        DrawnOffers.add(A, 1_000);
+        DrawnOffers.add(B, 2_000);
+        assertEquals("[\"" + A + "\",\"" + B + "\"]", DrawnOffers.json(3_000));
+        // **الأقدمُ يسقط بعمره** والأحدثُ يبقى
+        assertEquals("[\"" + B + "\"]", DrawnOffers.json(1_500 + DrawnOffers.KEEP_MS));
+    }
+
+    @Test
+    public void aBadIdNeverReachesTheServer() {
+        DrawnOffers.add("", 0);
+        DrawnOffers.add(null, 0);
+        DrawnOffers.add("test-offer", 0);
+        assertEquals("[]", DrawnOffers.json(0));
+    }
+
+    @Test
+    public void neverMoreThanTheServerAccepts() {
+        for (int i = 0; i < DrawnOffers.MAX + 5; i++) DrawnOffers.add(A, i);
+        assertEquals(DrawnOffers.MAX, DrawnOffers.json(10).split(",").length);
+        assertTrue(DrawnOffers.json(10).endsWith("]"));
+    }
+}

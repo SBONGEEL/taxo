@@ -10,7 +10,7 @@ import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { redeemCodeOf, space, useLinks } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 
 import { getActiveRide, unreadCount } from '@/api/endpoints';
@@ -19,7 +19,7 @@ import { useApproachMinutes } from '@/lib/arrival';
 import { useBubbleAction } from '@/lib/bubble-actions';
 import type { Place } from '@/lib/geocode';
 import { tr } from '@/lib/i18n';
-import { launcherAvailable, useRiderLauncher } from '@/lib/launcher';
+import { useRiderLauncher } from '@/lib/launcher';
 import { RATE_FLAG, googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { barOf } from '@/lib/nav-bar';
 import { needsRider } from '@/lib/payment';
@@ -78,10 +78,7 @@ import { useNashmi } from './nashmi';
 /** ملصقاتُ الراكب من العبارات الأربع المعتمدة — ما يقوله راكبٌ لكابتنه («وصلت» للكابتن) */
 const RIDER_STICKERS: readonly NashmiStickerText[] = ['دقيقة وبنزل', 'ولا يهمّك', 'يا نشمي!'];
 const NO_STICKERS: readonly NashmiStickerText[] = [];
-import type { TripDraft } from './trip/types';
-
-/** تفضيلاتُ الطرف الأصليّ للفقاعة والودجات — البابُ نفسُه الذي يكتبه `lib/rider-bubble` */
-const launcherPrefs = registerPlugin<{ setPrefs(options: Record<string, boolean | string | null>): Promise<void> }>('Launcher');
+import { HOURLY_START, type OrderService, type TripDraft } from './trip/types';
 
 /** ما يفتحه رابطٌ من الخارج غيرَ صفحات `PAGE_OF_PATH` — مساراتُ `openPath` المبنيّة */
 const LINKED: ReadonlySet<string> = new Set(['/support', '/account', '/wallet', '/wallet/pay', '/payments/unconfirmed']);
@@ -119,6 +116,16 @@ const SERVICE_PAGE: Partial<Record<string, RiderPage>> = {
   gift: 'gift-points',
 };
 
+/** ما عرفته الرئيسيّةُ حين بدأ الطلب، والخدمةُ التي بدأته، واسمُ الانطلاق إن اختاره هو */
+type Ordering = Searching & { category: VehicleCategory; service?: OrderService; nearName?: string | null };
+
+interface Target {
+  name: string;
+  address: string | null;
+  lat: number;
+  lng: number;
+}
+
 export function Shell({ onMeasure }: { onMeasure: () => void }) {
   return (
     <PlacesProvider>
@@ -127,7 +134,19 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   );
 }
 
+/** ما يبدأ من الرئيسيّة بلوح البحث — كما تبدؤه بلاطتُه في `Home.tsx` الحاليّة */
+const SERVICE_START: Partial<Record<string, { flag: string; service?: OrderService }>> = {
+  airport: { flag: 'airport_enabled' },
+  parcel: { flag: 'parcel_enabled', service: 'parcel' },
+  fetch: { flag: 'parcel_fetch_enabled', service: 'fetch' },
+  hourly: { flag: 'hourly_enabled', service: 'hourly' },
+};
+
+/** عمّا يسأل لوحُ البحث الآن: الوجهة · الانطلاق · محطةٌ في الطريق · مكانُ الغرض (يصير انطلاقاً) */
+type Purpose = 'dropoff' | 'pickup' | 'stop' | 'item';
+
 interface Searching {
+  purpose?: Purpose;
   near: Coordinates | null;
   /** وسطُ خريطة الرئيسيّة (موضعُه، وإلا عاصمةُ دولته) — منه تبدأ «حدّد على الخريطة» */
   center: Coordinates;
@@ -147,13 +166,19 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const [mapPick, setMapPick] = useState<Searching | null>(null);
   const [unread, setUnread] = useState(0);
   /** ما عرفته الرئيسيّةُ حين بدأ الطلب: الفئةُ المختارة وموضعُه — منهما تُبنى مسوّدةُ الرحلة حين تُختار الوجهة */
-  const [ordering, setOrdering] = useState<(Searching & { category: VehicleCategory }) | null>(null);
+  const [ordering, setOrdering] = useState<Ordering | null>(null);
+  /** بلاطةُ خدمةٍ ضُغطت — تنتظر الرئيسيّةَ لتعرف الموضعَ والفئة ثمّ يُفتح لوحُ البحث */
+  const startingService = useRef<OrderService | null>(null);
+  /** وجهةٌ اختيرت ولا موضعَ معروف — تنتظر أن يختار الانطلاقَ على الخريطة */
+  const [awaitingPickup, setAwaitingPickup] = useState<Target | null>(null);
   /** مسوّدةُ الرحلة — وجهةٌ اختيرت ولم يُطلب بعد (التذكرة) */
   const [draft, setDraft] = useState<TripDraft | null>(null);
   /** خبرٌ قصيرٌ له مخرج — غيرُ «لم يُبنَ» */
   const [notice, setNotice] = useState<string | null>(null);
   /** اسمُ وجهة الرحلة المطلوبة كما اختارها — المسوّدةُ تنتهي بالطلب، واسمُها يبقى عنواناً */
   const [rideName, setRideName] = useState<string | null>(null);
+  /** تذكرةٌ تُفتح من غير لمسِ الرئيسيّة (اختصارٌ أو ودجةٌ أو بلاطةُ خدمة) */
+  const [shortcut, setShortcut] = useState<HomeShortcut | null>(null);
   /** ما بعد الرحلة: الدفعُ ثمّ التقييم — شاشتان فوق كلِّ شيء، برقم رحلتهما (الرحلةُ نفسُها تُطوى حين يكتمل دفعُها) */
   const [after, setAfter] = useState<{ rideId: string; step: 'pay' | 'rate' } | null>(null);
   // الرحلةُ القائمة (أو خاتمتُها التي لم تُطوَ) — من الخادم والقناة الحيّة (`lib/ride` المنقول)
@@ -236,7 +261,31 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     setPay(null);
     toWallet();
   }, [toWallet]);
+  /** بلاطةُ خدمةٍ أو رابطٌ إليها (`ServiceRouteT2`): ما يبدأ طلباً يفتح لوحَ بحثه حيث مفتاحُه مشتعل، وغيرُه صفحتَه؛ والمجهولُ الرئيسيّة */
+  const startService = useCallback(
+    (key: string) => {
+      const built = SERVICE_PAGE[key];
+      if (built) {
+        setPage(built);
+        return;
+      }
+      setPage(null);
+      setNotifsOpen(false);
+      setTab('home');
+      const start = SERVICE_START[key];
+      if (!start || !app.feature(start.flag)) return;
+      startingService.current = start.service ?? null;
+      setShortcut('search');
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [app.country],
+  );
   const openPath = useCallback((path: string, title: string) => {
+    const serviceAt = /^\/services\/([^/?]+)$/.exec(path);
+    if (serviceAt?.[1]) {
+      startService(serviceAt[1]);
+      return;
+    }
     const rideAt = /^\/rides\/([^/?]+)$/.exec(path);
     const ticket = /^\/support\/([^/?]+)$/.exec(path);
     const accountPage = PAGE_OF_PATH[path];
@@ -254,7 +303,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       setTab('wallet');
     } else if (accountPage) setPage(accountPage);
     else setUnbuilt(title);
-  }, [payRequest]);
+  }, [payRequest, startService]);
   // **رابطٌ من خارج التطبيق** (`core/src/links.ts`): بطاقةُ TAXO تُفتح ورمزُها مكتوب (`RedeemLink`)، وما بُني يُفتح بمساره، **والمسارُ
   // المجهولُ إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`). ولا يُفتح شيءٌ فوق رحلةٍ أو تذكرتها
   const [linkedCard, setLinkedCard] = useState('');
@@ -278,7 +327,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       setNotifsOpen(false);
       setPage('wallet-card');
       setLinkedCard(redeemCodeOf(link));
-    } else if (PAGE_OF_PATH[bare] || /^\/(rides|support)\/[^/]+$/.test(bare) || LINKED.has(bare)) openPath(bare, tr('الإشعارات'));
+    } else if (PAGE_OF_PATH[bare] || /^\/(rides|support|services)\/[^/]+$/.test(bare) || LINKED.has(bare)) openPath(bare, tr('الإشعارات'));
     else {
       setPage(null);
       setNotifsOpen(false);
@@ -290,7 +339,6 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
   // **اختصاراتُ الأيقونة والودجاتُ وزرّا إشعار الكابتن الغنيّ** (`lib/launcher` المنقول، وطرفُه الأصليُّ `modules/taxo-rider-native`):
   // شاشاتٌ تُفتح لا أفعالٌ تُنفَّذ — والرحلةُ تبقى بتأكيد الراكب في تذكرتها. وأثناء رحلةٍ لا تُفتح تذكرةٌ فوقها
-  const [shortcut, setShortcut] = useState<HomeShortcut | null>(null);
   const shortcutDone = useCallback(() => setShortcut(null), []);
   /** تذكرةٌ تُفتح من خارج التطبيق: الرئيسيّةُ أوّلاً، وهي تفتحها حين تعرف الموضعَ والفئة */
   const fromOutside = (next: HomeShortcut) => {
@@ -390,11 +438,6 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const approach = useApproachMinutes(tracking, driverPing);
   useRideLive(app.user?.country_code, tracking, approach);
   useRiderBubbleBridge({ country: app.user?.country_code, ride: tracking, approachMinutes: approach, places, recent: recents.map((row) => row.address) });
-  // تعديلُ الوجهة أثناء الرحلة لم يُبنَ هنا — فلا زرَّ له في الفقاعة (الجسرُ المنقولُ يكتبه من مفتاح الدولة، وهذا بعده)
-  const destinationChange = app.feature('destination_change_in_ride');
-  useEffect(() => {
-    if (launcherAvailable()) void launcherPrefs.setPrefs({ rider_edit_dest: false }).catch(() => undefined);
-  }, [destinationChange]);
   useBubbleAction('where_to', () => fromOutside('search'), !inTrip);
   const recentAt = (index: number) => {
     const row = recents[index];
@@ -514,18 +557,72 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   };
 
   /** وجهةٌ اختيرت ⇒ التذكرة: من موضعه الآن إليها، بالفئة التي كانت مختارةً في الرئيسيّة */
-  const destinationPicked = (from: (Searching & { category: VehicleCategory }) | null, to: { name: string; address: string | null; lat: number; lng: number }) => {
-    // تعديلُ الوجهة من التذكرة: الانطلاقُ والفئةُ كما هما
-    const pickup = draft?.pickup ?? from?.near ?? null;
-    const category = draft?.category ?? from?.category ?? null;
+  const destinationPicked = (from: Ordering | null, to: Target) => {
+    setTab('home');
+    const dropoff = { lat: to.lat, lng: to.lng };
+    // تعديلُ الوجهة من التذكرة: الانطلاقُ والفئةُ والمحطّاتُ وبياناتُ الخدمة كما هي
+    if (draft !== null) {
+      setDraft({ ...draft, dropoff, dropoffName: to.name, dropoffAddress: to.address, noDestination: false });
+      return;
+    }
+    if (from === null) return;
+    if (from.near === null) {
+      // لا موضعَ معروف ⇐ يختار الانطلاقَ بالدبّوس (`pick-pickup` في التطبيق الحاليّ)
+      setAwaitingPickup(to);
+      setMapPick({ near: null, center: from.center, airports: from.airports, purpose: 'pickup' });
+      return;
+    }
+    setDraft({ pickup: from.near, pickupName: from.nearName ?? null, dropoff, dropoffName: to.name, dropoffAddress: to.address, category: from.category, service: from.service });
+  };
+
+  /** ما اختير من لوح البحث أو الخريطة — بحسب ما كان يُسأل عنه */
+  const placePicked = (purpose: Purpose, place: Place) => {
+    const { coordinates } = place;
+    const address = place.address.trim() ? place.address : place.name;
+    if (purpose === 'stop') {
+      if (draft !== null) setDraft({ ...draft, stops: [...(draft.stops ?? []), { ...coordinates, address }] });
+      return;
+    }
+    if (purpose === 'pickup') {
+      if (draft !== null) {
+        // ساعاتٌ بلا وجهة: وجهتُها نقطةُ انطلاقها
+        setDraft({ ...draft, pickup: coordinates, pickupName: address, dropoff: draft.noDestination ? coordinates : draft.dropoff });
+      } else if (ordering !== null && awaitingPickup !== null) {
+        destinationPicked({ ...ordering, near: coordinates, nearName: address }, awaitingPickup);
+      }
+      setAwaitingPickup(null);
+      return;
+    }
+    if (purpose === 'item') {
+      // **مكانُ الغرض انطلاقاً وموضعُه الآن وجهةً** — وبلا موضعٍ معروفٍ يُسأل إلى أين يصله
+      if (ordering === null) return;
+      const from: Ordering = { ...ordering, near: coordinates, nearName: address };
+      setOrdering(from);
+      if (ordering.near !== null) destinationPicked(from, { name: tr('موقعي الحالي'), address: null, ...ordering.near });
+      else setSearching({ near: null, center: ordering.center, airports: [], purpose: 'dropoff' });
+      return;
+    }
+    destinationPicked(ordering, { name: place.name, address, lat: coordinates.lat, lng: coordinates.lng });
+  };
+
+  /** «بلا وجهة» — ساعاتٌ تُقال وجهاتُها للكابتن؛ تُرسل نقطةُ الانطلاق مكانَها */
+  const skipDestination = () => {
+    const pickup = draft?.pickup ?? ordering?.near ?? null;
+    const category = draft?.category ?? ordering?.category ?? null;
     if (pickup === null || category === null) {
-      // اختيارُ نقطة الانطلاق يدويّاً دفعةٌ قادمة — وحتى تصل: الطلبُ من موضعه
       setNotice(ui.pick('لم نعرف موقعك بعد. فعّل خدمةَ الموقع في الهاتف لنأخذك من مكانك، ثمّ اختر الوجهة.', 'Position inconnue. Activez la localisation pour que nous venions vous chercher, puis choisissez la destination.'));
       return;
     }
     setTab('home');
-    setDraft({ pickup, dropoff: { lat: to.lat, lng: to.lng }, dropoffName: to.name, dropoffAddress: to.address, category });
+    setDraft({ hourly: HOURLY_START, ...draft, pickup, pickupName: draft?.pickupName ?? ordering?.nearName ?? null, dropoff: pickup, dropoffName: tr('بلا وجهة'), dropoffAddress: null, category, service: 'hourly', noDestination: true });
   };
+
+  const askPlace = (purpose: Purpose) => {
+    if (draft !== null) setSearching({ near: ordering?.near ?? draft.pickup, center: draft.pickup, airports: purpose === 'dropoff' ? (ordering?.airports ?? []) : [], purpose });
+  };
+  const service = draft?.service ?? ordering?.service;
+  const searchTitle = (purpose: Purpose | undefined) =>
+    purpose === 'pickup' ? tr('من أين تنطلق؟') : purpose === 'stop' ? tr('أضف محطة') : purpose === 'item' ? tr('أين غرضك؟') : service === 'fetch' ? tr('إلى أين يصلك؟') : undefined;
 
   const open = (target: HomeTarget) => {
     if (target.kind === 'account') {
@@ -534,9 +631,13 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     }
     if (target.kind === 'banner') {
       const { banner } = target;
-      // رابطٌ خارجيّ يُفتح في متصفّح الهاتف كما في التطبيق الحاليّ — والداخليُّ ينتظر شاشتَه
+      // رابطٌ خارجيّ يُفتح في متصفّح الهاتف كما في التطبيق الحاليّ — والداخليُّ يفتح شاشتَه
       if (banner.link_kind === 'external' && banner.link) {
         void Linking.openURL(banner.link).catch(() => setUnbuilt(banner.title));
+        return;
+      }
+      if (banner.link_kind === 'internal' && banner.link) {
+        openPath(banner.link, banner.title);
         return;
       }
       setUnbuilt(banner.title);
@@ -544,10 +645,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     }
     if (target.kind === 'service') {
       // **بلاطةُ خدمةٍ تفتح ما يفعله الراكبُ بها** (`t2/ServiceRouteT2.tsx`): المجدولةُ ⇐ حجوزي · بين المدن ⇐ رحلاتُها · باقاتي · نقاطُ
-      // الهدايا. وما يبدأ طلباً من الرئيسيّة (المطار · الطرد · بالساعة · «أغراضي») ينتظر ورقتَه ويُقال باسمه
-      const built = SERVICE_PAGE[target.key];
-      if (built) {
-        setPage(built);
+      // الهدايا. وما يبدأ طلباً من الرئيسيّة (المطار · الطرد · بالساعة · «أغراضي») يفتح لوحَ البحث ثمّ تذكرتَه
+      if (SERVICE_PAGE[target.key] || SERVICE_START[target.key]) {
+        startService(target.key);
         return;
       }
       const name = SERVICE_NAME[target.key];
@@ -558,18 +658,17 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       setNotifsOpen(true);
       return;
     }
-    const from = { near: target.near, center: target.center, airports: target.airports, category: target.category };
+    const started = target.chip ? undefined : (startingService.current ?? undefined);
+    startingService.current = null;
+    const from: Ordering = { near: target.near, center: target.center, airports: target.airports, category: target.category, service: started };
     setOrdering(from);
     if (target.chip) {
       const { place } = target.chip;
       destinationPicked(from, { name: target.chip.label, address: place.name, lat: place.lat, lng: place.lng });
       return;
     }
-    setSearching(from);
+    setSearching({ ...from, purpose: started === 'fetch' ? 'item' : 'dropoff' });
   };
-
-  const pickedPlace = (place: Place) =>
-    destinationPicked(ordering, { name: place.name, address: place.address.trim() ? place.address : place.name, lat: place.coordinates.lat, lng: place.coordinates.lng });
 
   const airportPicks = useMemo<Place[]>(
     () =>
@@ -608,12 +707,17 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             }}
             onPay={(rideId) => setAfter({ rideId, step: 'pay' })}
             onBack={() => setDraft(null)}
-            onEdit={() => {
-              if (draft !== null) setSearching({ near: draft.pickup, center: draft.pickup, airports: ordering?.airports ?? [] });
+            onEdit={() => askPlace('dropoff')}
+            onDraft={setDraft}
+            onAddStop={() => askPlace('stop')}
+            onEditPickup={() => askPlace('pickup')}
+            onBooked={() => {
+              setDraft(null);
+              setPage('bookings');
             }}
             onRetry={setDraft}
             onClosed={() => setDraft(null)}
-            onBell={() => setUnbuilt(ui.pick('الإشعارات', 'Notifications'))}
+            onBell={() => setNotifsOpen(true)}
             onMe={() => setTab('account')}
             onCall={() => setUnbuilt(ui.pick('الاتصال بالكابتن', 'Appeler le chauffeur'))}
             onMessage={() => setChatOpen(true)}
@@ -670,8 +774,15 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           voicePhrase={app.feature(VOICE_PHRASE_FLAG)}
           places={places}
           recents={recents}
+          title={searchTitle(searching?.purpose)}
           airports={airportPicks}
-          onPick={pickedPlace}
+          onPick={(place) => placePicked(searching?.purpose ?? 'dropoff', place)}
+          onSkip={service === 'hourly' && (searching?.purpose ?? 'dropoff') === 'dropoff' ? skipDestination : undefined}
+          onHere={
+            searching?.purpose === 'pickup' && ordering?.near && draft !== null
+              ? () => setDraft({ ...draft, pickup: ordering.near ?? draft.pickup, pickupName: null, dropoff: draft.noDestination ? (ordering.near ?? draft.pickup) : draft.dropoff })
+              : undefined
+          }
           // لوحُ البحث يُغلق نفسَه ثمّ ينادي هذا — فما كان فيه (الموضعُ والوسط) يُحمل إلى الخريطة
           onPickOnMap={() => setMapPick(searching)}
           onPlacesChanged={refreshPlaces}
@@ -681,13 +792,17 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       {mapPick !== null ? (
         <MapPick
           open
-          onClose={() => setMapPick(null)}
+          onClose={() => {
+            setMapPick(null);
+            setAwaitingPickup(null);
+          }}
+          target={mapPick.purpose === 'pickup' ? tr('نقطة الانطلاق') : undefined}
           start={mapPick.near ?? mapPick.center}
           here={mapPick.near}
           mapToken={app.config?.providers.mapbox?.public_token ?? null}
           onPick={(place) => {
             setMapPick(null);
-            pickedPlace(place);
+            placePicked(mapPick.purpose ?? 'dropoff', place);
           }}
           onSearch={() => {
             const from = mapPick;

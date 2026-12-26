@@ -13,6 +13,7 @@ import { LiveMap, type MapCar, OrangeHeader, useBarClearance, useUi } from '@tax
 import { ApiError } from '@/api/client';
 import { getRouteLine, requestRide } from '@/api/endpoints';
 import type { Ride, RideEstimate } from '@/api/types';
+import { noDestination } from '@/lib/hourly';
 import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { UNCONFIRMED_FLAG } from '@/lib/payment';
@@ -46,6 +47,10 @@ interface Props {
   onBack: () => void;
   /** «تعديل» الوجهة — يفتح لوحَ البحث */
   onEdit: () => void;
+  onDraft: (next: TripDraft) => void;
+  onAddStop: () => void;
+  onEditPickup: () => void;
+  onBooked: () => void;
   /** «اطلب من جديد» بعد خاتمةٍ بلا رحلة — بالنقطتين نفسِهما */
   onRetry: (draft: TripDraft) => void;
   /** طُويت الخاتمة — إلى الرئيسيّة */
@@ -58,7 +63,7 @@ interface Props {
   unreadMessages?: number;
 }
 
-export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, onBack, onEdit, onRetry, onClosed, onBell, onMe, onCall, onMessage, unreadMessages = 0 }: Props) {
+export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, onBack, onEdit, onDraft, onAddStop, onEditPickup, onBooked, onRetry, onClosed, onBell, onMe, onCall, onMessage, unreadMessages = 0 }: Props) {
   const ui = useUi();
   const app = useAppState();
   const clearance = useBarClearance();
@@ -154,10 +159,13 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
 
   if (pickup === null || dropoff === null) return null;
 
+  // **ساعاتٌ بلا وجهة**: نقطتان متطابقتان — لا دبّوسَ ولا «إلى»
+  const bare = ride !== null ? ride.ride_type === 'hourly' && noDestination(ride) : draft?.noDestination === true;
   const name = (ride !== null ? rideName : draft?.dropoffName) ?? ride?.dropoff_address ?? ui.pick('وجهتك', 'votre destination');
   const km = ride?.distance_km ?? quote?.distance_km ?? null;
   const minutes = ride?.duration_min ?? quote?.duration_min ?? null;
-  const sub = [ui.pick('من موقعك', 'Depuis votre position'), km !== null ? formatDistance(km) : null, minutes !== null ? formatDuration(minutes) : null].filter(Boolean).join(' · ');
+  const hourly = ride !== null ? ride.ride_type === 'hourly' : draft?.service === 'hourly';
+  const sub = hourly ? tr('بالساعة') : [draft?.pickupName ? null : ui.pick('من موقعك', 'Depuis votre position'), km !== null ? formatDistance(km) : null, minutes !== null ? formatDuration(minutes) : null].filter(Boolean).join(' · ');
   const searching = ride !== null && (ride.status === 'requested' || ride.status === 'searching');
 
   return (
@@ -168,7 +176,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
         <View style={styles.underlap} />
       </OrangeHeader>
 
-      <DestinationBar title={ui.pick(`إلى ${name}`, `Vers ${name}`)} sub={sub} onBack={ride === null ? onBack : undefined} onEdit={ride === null ? onEdit : undefined} />
+      <DestinationBar title={bare ? tr('بلا وجهة — تقولها للكابتن') : ui.pick(`إلى ${name}`, `Vers ${name}`)} sub={sub} onBack={ride === null ? onBack : undefined} onEdit={ride === null ? onEdit : undefined} />
 
       <ScrollView
         ref={scroller}
@@ -189,7 +197,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
             me={[pickup.lng, pickup.lat]}
             pulse={searching}
             route={route}
-            pin={{ at: [dropoff.lng, dropoff.lat], label: name }}
+            pin={bare ? null : { at: [dropoff.lng, dropoff.lat], label: name }}
             still
           />
         </View>
@@ -199,6 +207,10 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
             draft={draft}
             onQuote={onQuote}
             onPayDue={onPay}
+            onDraft={onDraft}
+            onAddStop={onAddStop}
+            onEditPickup={onEditPickup}
+            onBooked={onBooked}
             onRequested={(created) => {
               onRequested(draft.dropoffName);
               setRide(created);
@@ -223,6 +235,9 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
                 dropoffName: name,
                 dropoffAddress: ride.dropoff_address ?? null,
                 category: ride.vehicle_category,
+                // الطردُ والساعاتُ يعودان طرداً وساعاتٍ — بياناتُهما تُكتب من جديد (المستلمُ لا يُنسخ)
+                service: ride.parcel_fetch ? 'fetch' : ride.ride_type === 'parcel' ? 'parcel' : ride.ride_type === 'hourly' ? 'hourly' : undefined,
+                noDestination: bare,
               });
             }}
             onPay={() => onPay(ride.id)}
