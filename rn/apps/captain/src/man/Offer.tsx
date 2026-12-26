@@ -23,7 +23,7 @@ import { readyAt } from './words';
 export function Offer({ offer, onNoCash }: { offer: DeliveryOffer; onNoCash: () => void }) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
-  const { act, offerEnds, refresh, state } = useMan();
+  const { act, offerEnds, open, refresh, state } = useMan();
   const { money, store } = offer;
   const cash = money.payment_method === 'cash';
   const second = jobsOf(state).length > 0;
@@ -37,6 +37,10 @@ export function Offer({ offer, onNoCash }: { offer: DeliveryOffer; onNoCash: () 
   const answer = async (run: () => ReturnType<typeof accept>) => {
     stopOfferLoop();
     return act(run);
+  };
+  // من قَبِل يرى طلبَه: صفحةٌ كانت مفتوحةً (السجلّ أو طلبٌ قديم) لا تبقى فوقه
+  const take = async () => {
+    if (await answer(() => accept(offer.order_id))) open(null);
   };
   return (
     <View style={styles.root} testID="man-offer" accessibilityRole="alert">
@@ -84,7 +88,7 @@ export function Offer({ offer, onNoCash }: { offer: DeliveryOffer; onNoCash: () 
             <Cta quiet testID="offer-no" label="ارفض" onPress={async () => void (await answer(() => decline(offer.order_id, false)))} />
           </View>
           <View style={styles.yes}>
-            <Cta testID="offer-yes" label="اقبل" onPress={async () => void (await answer(() => accept(offer.order_id)))} />
+            <Cta testID="offer-yes" label="اقبل" onPress={take} />
           </View>
         </View>
         {cash ? (
