@@ -154,7 +154,8 @@ async def test_only_the_two_sides_ever_see_a_call(client: AsyncClient, session_f
 async def test_a_call_rings_connects_and_ends(client: AsyncClient, session_factory, admin_headers: dict) -> None:
     await enable_push_provider(session_factory)
     shop, captain, order = await trip(client, session_factory, admin_headers)
-    await register_device(client, captain["headers"], token="captain-token")
+    device = "phone-" + uuid.uuid4().hex
+    await register_device(client, captain["headers"], token=device)
     channel = await _listen_to(captain["user_id"])
     started = await ring(client, shop["customer"], order, "captain")
     assert started.status_code == 201, started.text
@@ -166,7 +167,7 @@ async def test_a_call_rings_connects_and_ends(client: AsyncClient, session_facto
     heard = [event for event in await _drain(channel) if event["type"] == "delivery_call"]
     await channel.aclose()
     assert heard == [{"type": "delivery_call", "what": "ringing", "call_id": call["id"], "order_id": order["id"]}]
-    pushed = [push for push in await pushes_to("captain-token") if call["id"] in json.dumps(push)]
+    pushed = [push for push in await pushes_to(device) if call["id"] in json.dumps(push)]
     assert len(pushed) == 1 and "delivery_incoming_call" in json.dumps(pushed)
     for phone in (CUSTOMER["phone"], DRIVER["phone"]):
         assert phone.lstrip("0") not in json.dumps([heard, pushed, call], ensure_ascii=False)
