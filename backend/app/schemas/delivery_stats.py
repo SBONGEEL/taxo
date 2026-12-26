@@ -23,12 +23,16 @@ class _Money(BaseModel):
 class SliceOut(_Money):
     delivery_fee: Decimal
     service_fee: Decimal
+    #: عمولةُ المتاجر ورسمُ الخدمة معاً
+    taxo_revenue: Decimal
 
 
 class DayOut(SliceOut):
     day: date
     #: ما أُرسل في اليوم — وصل بعدُ أم لم يصل
     placed: int
+    #: طولُ شريطه من أعلى يومٍ مبيعاً
+    bar_percent: int
 
 
 class SectionsOut(BaseModel):
@@ -49,6 +53,8 @@ class NotDeliveredOut(BaseModel):
 class TopStoreOut(SliceOut):
     id: uuid.UUID
     name: str
+    #: من أعلاها مبيعاً
+    bar_percent: int
 
 
 class TopCaptainOut(BaseModel):
@@ -61,6 +67,7 @@ class TopCaptainOut(BaseModel):
 class RefundsOut(BaseModel):
     store: Decimal
     taxo: Decimal
+    total: Decimal
 
 
 class DeliveryReportOut(BaseModel):

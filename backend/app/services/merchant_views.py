@@ -29,7 +29,7 @@ from app.schemas.merchant import (
     OptionOut,
     StoreOut,
 )
-from app.services import branch_hours, merchant_menu, merchants, stats
+from app.services import branch_hours, delivery_desk, merchant_menu, merchants, stats
 
 
 def image_url(path: str | None, address: str) -> str | None:
@@ -107,6 +107,7 @@ async def admin_store_out(session: AsyncSession, merchant: Merchant) -> AdminSto
         commission_percent_override=merchant.commission_percent_override,
         free_until=merchant.free_until,
         approved_at=merchant.approved_at,
+        **await delivery_desk.store_page(session, merchant),
     )
 
 

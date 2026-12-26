@@ -17,11 +17,13 @@ from app.models.driver import Driver
 from app.models.enums import CountryCode
 from app.models.merchant import Branch, Merchant
 from app.models.user import User
+from app.models.wallet import WalletTopupRequest
 from app.schemas.delivery_admin import (
     AdminOrderDetailOut,
     AdminOrderOut,
     CaptainRulesOut,
     CountrySettingsOut,
+    CustomerTopupOut,
     DebtPaidOut,
     DisputeOptionOut,
     DisputeOut,
@@ -34,6 +36,7 @@ from app.schemas.delivery_admin import (
 )
 from app.services import (
     delivery_admin,
+    delivery_desk,
     delivery_order_views,
     delivery_orders,
     delivery_settings,
@@ -146,19 +149,21 @@ async def disputes(session: AsyncSession, rows: Sequence[tuple[DeliveryOrderDisp
     ]
 
 
-def settlement(row: MerchantSettlement, merchant_name: str) -> SettlementOut:
-    return SettlementOut(merchant_name=merchant_name, **_settlement_fields(row))
+async def settlements(session: AsyncSession, rows: Sequence[tuple[MerchantSettlement, str]]) -> list[SettlementOut]:
+    parts = await delivery_desk.settlement_parts(session, [row for row, _ in rows])
+    return [SettlementOut(**_settlement_fields(row, name, parts[row.id])) for row, name in rows]
 
 
-def _settlement_fields(row: MerchantSettlement) -> dict:
-    return {name: getattr(row, name) for name in SettlementOut.model_fields if name != "merchant_name"}
+def _settlement_fields(row: MerchantSettlement, merchant_name: str, parts: dict) -> dict:
+    more = {"merchant_name": merchant_name, **parts}
+    return more | {name: getattr(row, name) for name in SettlementOut.model_fields if name not in more}
 
 
 async def settlement_detail(session: AsyncSession, row: MerchantSettlement) -> SettlementDetailOut:
     name = await session.scalar(select(Merchant.name).where(Merchant.id == row.merchant_id))
+    parts = await delivery_desk.settlement_parts(session, [row])
     return SettlementDetailOut(
-        merchant_name=name,
-        **_settlement_fields(row),
+        **_settlement_fields(row, name, parts[row.id]),
         entries=[
             SettlementEntryOut(at=entry.created_at, order_no=order_no, kind=entry.type.value, amount=entry.amount)
             for entry, order_no in await merchant_settlements.entries(session, row)
@@ -176,7 +181,7 @@ async def store_dues(session: AsyncSession, merchant: Merchant, *, limit: int, o
         balance=held,
         issued_amount=issued,
         next_amount=as_money(held - issued),
-        settlements=[settlement(row, name) for row, name in rows],
+        settlements=await settlements(session, rows),
     )
 
 
@@ -247,6 +252,10 @@ async def orders(session: AsyncSession, rows: Sequence[DeliveryOrder]) -> list[A
             total=order.total,
             commission_amount=order.commission_amount,
             merchant_net=order.merchant_net,
+            **{
+                name: getattr(order, name)
+                for name in ("accepted_at", "ready_at", "assigned_at", "picked_up_at", "delivered_at", "eta_to")
+            },
             is_stuck=delivery_admin.is_waiting_too_long(order, rules[order.country_code], now),
             dispute_id=waiting.get(order.id),
         )
@@ -285,6 +294,19 @@ async def captain_rules(session: AsyncSession, driver: Driver, user: User) -> Ca
         cash_on_hand_limit=driver.cash_on_hand_limit,
         orders_carried=carried,
         cash_out=as_money(out),
+        **await delivery_desk.captain_today(session, driver, user.country_code),
+    )
+
+
+def topup(request: WalletTopupRequest, owner: User) -> CustomerTopupOut:
+    return CustomerTopupOut(
+        id=request.id,
+        customer=PersonOut(id=owner.id, name=owner.name, phone=owner.phone),
+        method=request.method,
+        amount=request.amount,
+        currency=currency_for_country(owner.country_code),
+        reference_tail=request.reference[-4:] if request.reference else None,
+        created_at=request.created_at,
     )
 
 

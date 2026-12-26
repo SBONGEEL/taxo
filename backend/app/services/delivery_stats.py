@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -93,11 +94,26 @@ async def _tally(session: AsyncSession, period: Span, where: Sequence[Any], *by:
 
 
 def _money(row: Any) -> dict[str, Any]:
-    return {"orders": row.orders if row else 0} | {name: as_money(getattr(row, name) if row else Decimal(0)) for name in MONEY}
+    found = {name: as_money(getattr(row, name) if row else Decimal(0)) for name in MONEY}
+    # ما دخل TAXO من هذه الطلبات — قبل ما ردّته للزبائن من مالها (سطرُه `refunds`)
+    return {"orders": row.orders if row else 0, "taxo_revenue": as_money(found["commission_amount"] + found["service_fee"])} | found
+
+
+def _bars(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """طولُ شريط كلِّ صفٍّ من أعلاها مبيعاً (٠–١٠٠) — **يُحسب هنا فلا تقسم شاشةٌ مالاً**."""
+    most = max((row["subtotal"] for row in rows), default=Decimal(0))
+    return [row | {"bar_percent": round(row["subtotal"] * 100 / most) if most else 0} for row in rows]
 
 
 async def totals(session: AsyncSession, period: Span, where: Sequence[Any]) -> dict[str, Any]:
     return _money((await _tally(session, period, where))[0])
+
+
+async def by_store(session: AsyncSession, period: Span, merchant_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
+    """ما سلّمه كلُّ متجرٍ في الفترة — **ومن لم يبع صفرٌ لا غائب**. وهو ما يراه صاحبُه في تطبيقه."""
+    rows = await _tally(session, period, [DeliveryOrder.merchant_id.in_(merchant_ids)], DeliveryOrder.merchant_id.label("store"))
+    sold = {row.store: row for row in rows}
+    return {merchant_id: _money(sold.get(merchant_id)) for merchant_id in merchant_ids}
 
 
 async def by_day(session: AsyncSession, period: Span, where: Sequence[Any]) -> list[dict[str, Any]]:
@@ -108,7 +124,7 @@ async def by_day(session: AsyncSession, period: Span, where: Sequence[Any]) -> l
         select(day, func.count().label("placed")).where(*where, period.holds(DeliveryOrder.placed_at)).group_by("day")
     )
     placed = {row.day: row.placed for row in sent}
-    return [{"day": one, "placed": placed.get(one, 0)} | _money(done.get(one)) for one in period.days()]
+    return _bars([{"day": one, "placed": placed.get(one, 0)} | _money(done.get(one)) for one in period.days()])
 
 
 async def sections(session: AsyncSession, period: Span, where: Sequence[Any]) -> dict[str, dict[str, Any]]:
@@ -135,7 +151,7 @@ async def not_delivered(session: AsyncSession, period: Span, where: Sequence[Any
 async def top_stores(session: AsyncSession, period: Span, where: Sequence[Any]) -> list[dict[str, Any]]:
     rows = sorted(await _tally(session, period, where, DeliveryOrder.merchant_id.label("store")), key=lambda row: (-row.subtotal, str(row.store)))[:TOP]
     names = dict((await session.execute(select(Merchant.id, Merchant.name).where(Merchant.id.in_([row.store for row in rows])))).tuples().all())
-    return [{"id": row.store, "name": names[row.store]} | _money(row) for row in rows]
+    return _bars([{"id": row.store, "name": names[row.store]} | _money(row) for row in rows])
 
 
 async def top_captains(session: AsyncSession, period: Span, where: Sequence[Any]) -> list[dict[str, Any]]:
@@ -170,7 +186,8 @@ async def refunds(session: AsyncSession, period: Span, where: Sequence[Any]) -> 
         .group_by(report.paid_by)
     )
     paid = {row.paid_by: row.amount for row in rows}
-    return {who: paid.get(who, Decimal("0.000")) for who in ("store", "taxo")}
+    parts = {who: paid.get(who, Decimal("0.000")) for who in ("store", "taxo")}
+    return parts | {"total": as_money(parts["store"] + parts["taxo"])}
 
 
 async def received(session: AsyncSession, period: Span, where: Sequence[Any]) -> dict[str, Decimal]:

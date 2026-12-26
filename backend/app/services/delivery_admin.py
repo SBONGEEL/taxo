@@ -17,6 +17,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.currency import currency_for_country
 from app.core.exceptions import InvalidInput
 from app.models.delivery_dispute import DeliveryOrderDispute
 from app.models.delivery_order import FINAL_STATUSES, DeliveryOrder, DeliveryOrderEvent
@@ -26,8 +27,17 @@ from app.models.driver import Driver
 from app.models.enums import CountryCode
 from app.models.merchant import Merchant
 from app.models.user import User
-from app.services import delivery_captain, delivery_dispatch, delivery_disputes, delivery_orders, delivery_settings, merchant_devices
+from app.services import (
+    delivery_captain,
+    delivery_desk,
+    delivery_dispatch,
+    delivery_disputes,
+    delivery_orders,
+    delivery_settings,
+    merchant_devices,
+)
 from app.services.delivery_settings import DeliveryRules
+from app.services.pricing import as_money
 
 #: **أسبابُ المشرف — قائمةٌ مغلقة**
 CANCEL_REASONS: dict[str, str] = {
@@ -97,17 +107,17 @@ def is_waiting_too_long(order: DeliveryOrder, rules: DeliveryRules, now: datetim
     return order.status == "ready" and order.driver_id is None and order.ready_at is not None and order.ready_at + limit <= now
 
 
-async def attention(session: AsyncSession, country: CountryCode) -> dict[str, int]:
+async def attention(session: AsyncSession, country: CountryCode) -> dict[str, Any]:
     """**ما ينتظر يداً الآن** — أرقامٌ لرأس قسم التوصيل في اللوحة."""
     rules, now = await delivery_settings.rules_for(session, country), _now()
     order, case, report = DeliveryOrder, DeliveryOrderDispute, DeliveryOrderReport
     limit = timedelta(minutes=rules.ready_unassigned_alert_min)
+    stuck = (order.country_code == country, order.status == "ready", order.driver_id.is_(None), order.ready_at <= now - limit)
+    unpaid = (MerchantSettlement.country_code == country, MerchantSettlement.status.in_(("pending", "disputed")))
     questions = {
         "stores_waiting": select(func.count()).select_from(Merchant).where(Merchant.country_code == country, Merchant.status == "pending_review"),
         "orders_live": select(func.count()).select_from(order).where(order.country_code == country, order.status.not_in(FINAL_STATUSES)),
-        "orders_without_captain": select(func.count())
-        .select_from(order)
-        .where(order.country_code == country, order.status == "ready", order.driver_id.is_(None), order.ready_at <= now - limit),
+        "orders_without_captain": select(func.count()).select_from(order).where(*stuck),
         "disputes_open": select(func.count()).select_from(case).where(case.country_code == country, case.decided_at.is_(None)),
         "disputes_overdue": select(func.count())
         .select_from(case)
@@ -124,12 +134,22 @@ async def attention(session: AsyncSession, country: CountryCode) -> dict[str, in
             DeliveryOrderEvent.meta["step"].astext == "short_paid",
             DeliveryOrderEvent.at >= now - timedelta(days=1),
         ),
-        "settlements_to_pay": select(func.count())
-        .select_from(MerchantSettlement)
-        .where(MerchantSettlement.country_code == country, MerchantSettlement.status.in_(("pending", "disputed"))),
+        "settlements_to_pay": select(func.count()).select_from(MerchantSettlement).where(*unpaid),
     }
     counted = {name: await session.scalar(question) or 0 for name, question in questions.items()}
-    return counted | await merchant_devices.attention(session, country)
+    topups, topups_amount = await delivery_desk.topups_waiting(session, country)
+    owed = await session.scalar(select(func.coalesce(func.sum(MerchantSettlement.amount), 0)).where(*unpaid))
+    return (
+        counted
+        | await merchant_devices.attention(session, country)
+        | {
+            "currency": currency_for_country(country),
+            "stuck_since": await session.scalar(select(func.min(order.ready_at)).where(*stuck)),
+            "settlements_amount": as_money(Decimal(owed or 0)),
+            "topups_waiting": topups,
+            "topups_amount": topups_amount,
+        }
+    )
 
 
 # ------------------------------------------------------------------ الكابتن

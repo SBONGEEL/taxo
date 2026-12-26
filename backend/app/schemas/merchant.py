@@ -15,7 +15,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstr
 
 from app.core.digits import latin_digits
 from app.core.exceptions import InvalidInput
-from app.models.enums import CountryCode
+from app.models.enums import CountryCode, Currency
 
 Category = Literal["restaurant", "cafe", "bakery", "sweets", "grocery", "produce", "pharmacy", "other"]
 Cycle = Literal["daily", "weekly", "biweekly", "monthly"]
@@ -316,6 +316,16 @@ class MerchantRowOut(BaseModel):
     owner_phone: str | None
     settlement_cycle: str | None
     documents_pending: int
+    #: مطلوبةٌ لم يرفعها بعد — وصفرٌ حين اكتملت
+    documents_missing: int
+    owned_by_taxo: bool
+    currency: Currency
+    #: ما يُؤخذ منه الآن — بإعفائه وعمولته الخاصّة إن كانت
+    commission_percent: Decimal
+    today_orders: int
+    today_sales_amount: Decimal
+    #: ما له عند TAXO
+    balance: Decimal
     created_at: datetime
 
 
@@ -333,6 +343,18 @@ class AdminStoreOut(StoreOut):
     commission_percent_override: Decimal | None
     free_until: datetime | None
     approved_at: datetime | None
+    currency: Currency
+    #: ما يُؤخذ منه الآن — بإعفائه وعمولته الخاصّة إن كانت
+    commission_percent: Decimal
+    today_orders: int
+    today_sales_amount: Decimal
+    today_cash_amount: Decimal
+    #: ما اعتذر عنه أو لم يردّ عليه اليوم
+    today_refused: int
+    balance: Decimal
+    last_payout_amount: Decimal | None
+    last_payout_at: datetime | None
+    reports_this_month: int
 
 
 class DocumentReviewIn(BaseModel):

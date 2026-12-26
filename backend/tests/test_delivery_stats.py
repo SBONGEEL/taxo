@@ -45,13 +45,14 @@ async def test_the_panel_and_the_store_read_the_same_day(client: AsyncClient, se
     assert ruled.status_code == 200, ruled.text
 
     seen = await for_staff(client, admin_headers)
-    whole = ONE | {"delivery_fee": "1.500", "service_fee": "0.250"}
+    whole = ONE | {"delivery_fee": "1.500", "service_fee": "0.250", "taxo_revenue": "1.010"}
     assert seen["totals"] == whole == seen["sections"]["taxoeat"]
     assert seen["sections"]["stores"]["orders"] == 0 and seen["sections"]["stores"]["subtotal"] == "0.000"
     assert (len(seen["days"]), sum(day["placed"] for day in seen["days"])) == (7, 3)
     assert sum(Decimal(day["subtotal"]) for day in seen["days"]) == Decimal(seen["totals"]["subtotal"])
     assert seen["not_delivered"] == {"customer": 1, "merchant": 1, "driver": 0, "admin": 0, "system": 0}
-    assert (seen["not_delivered_percent"], seen["refunds"]) == ("66.7", {"store": "3.000", "taxo": "0.000"})
+    assert (seen["not_delivered_percent"], seen["refunds"]) == ("66.7", {"store": "3.000", "taxo": "0.000", "total": "3.000"})
+    assert (seen["days"][-1]["bar_percent"], seen["days"][0]["bar_percent"], seen["top_stores"][0]["bar_percent"]) == (100, 0, 100)
     assert [(row["name"], row["orders"], row["merchant_net"]) for row in seen["top_stores"]] == [(shop["store"]["name"], 1, "8.740")]
     assert [(row["orders"], row["delivery_fee"]) for row in seen["top_captains"]] == [(1, "1.500")]
 

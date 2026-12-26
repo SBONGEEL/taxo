@@ -14,8 +14,9 @@ import uuid
 from collections.abc import Collection, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
+from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency import currency_for_country
@@ -59,10 +60,16 @@ def boundary(cycle: str, today: date) -> date:
     return today.replace(day=1)
 
 
-def _earned(merchant_id: uuid.UUID) -> tuple:
+def _earned(merchant_id: Any) -> tuple:
     """قيودُ ما يستحقّه المتجر — **بلا الصرف وتصحيحِه**."""
     key = WalletTransaction.idempotency_key
     return (WalletTransaction.merchant_id == merchant_id, key.is_(None) | ~key.like(f"{PAYOUT_PREFIX}%"))
+
+
+def in_period(row, merchant_id) -> Any:
+    """قيودُ دورةٍ بعينها — **الشرطُ نفسُه للكشف ولأجزاء المبلغ**، فلا يفترقان."""
+    entry = WalletTransaction
+    return and_(*_earned(merchant_id), entry.created_at >= row.period_from, entry.created_at < row.period_to)
 
 
 async def due_ids(session: AsyncSession) -> Sequence[uuid.UUID]:
@@ -142,16 +149,21 @@ async def free_balance(session: AsyncSession, merchant: Merchant) -> Decimal:
     return as_money(await balance(session, merchant) - await promised(session, merchant.id))
 
 
+async def balances(session: AsyncSession, merchant_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
+    """`balance` لقائمةٍ بسؤالٍ واحد."""
+    held = select(WalletTransaction.merchant_id, func.sum(WalletTransaction.amount)).where(WalletTransaction.merchant_id.in_(merchant_ids))
+    has = dict((await session.execute(held.group_by(WalletTransaction.merchant_id))).tuples().all())
+    return {merchant_id: as_money(has.get(merchant_id, Decimal("0"))) for merchant_id in merchant_ids}
+
+
 async def free_balances(session: AsyncSession, merchant_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
     """`free_balance` لقائمةٍ بسؤالين — **للعرض وحدَه**: ما يُؤخذ يُسأل عنه `free_balance` تحت القفل."""
-    held = select(WalletTransaction.merchant_id, func.sum(WalletTransaction.amount)).where(WalletTransaction.merchant_id.in_(merchant_ids))
     issued = select(MerchantSettlement.merchant_id, func.sum(MerchantSettlement.amount)).where(
         MerchantSettlement.merchant_id.in_(merchant_ids), MerchantSettlement.status == "pending"
     )
-    has = dict((await session.execute(held.group_by(WalletTransaction.merchant_id))).tuples().all())
+    has = await balances(session, merchant_ids)
     owed = dict((await session.execute(issued.group_by(MerchantSettlement.merchant_id))).tuples().all())
-    zero = Decimal("0")
-    return {merchant_id: as_money(has.get(merchant_id, zero) - owed.get(merchant_id, zero)) for merchant_id in merchant_ids}
+    return {merchant_id: as_money(has[merchant_id] - owed.get(merchant_id, Decimal("0"))) for merchant_id in merchant_ids}
 
 
 # ------------------------------------------------------------------ القراءة
@@ -174,7 +186,7 @@ async def entries(session: AsyncSession, row: MerchantSettlement) -> Sequence[tu
     rows = await session.execute(
         select(WalletTransaction, DeliveryOrder.order_no)
         .outerjoin(DeliveryOrder, DeliveryOrder.id == WalletTransaction.delivery_order_id)
-        .where(*_earned(row.merchant_id), WalletTransaction.created_at >= row.period_from, WalletTransaction.created_at < row.period_to)
+        .where(in_period(row, row.merchant_id))
         .order_by(WalletTransaction.created_at, WalletTransaction.id)
     )
     return [(entry, order_no) for entry, order_no in rows.all()]

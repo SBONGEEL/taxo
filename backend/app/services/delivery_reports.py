@@ -15,6 +15,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,7 +27,16 @@ from app.models.delivery_report import DeliveryOrderReport, DeliveryOrderReportP
 from app.models.enums import CountryCode
 from app.models.merchant import Merchant
 from app.models.user import User
-from app.services import delivery_disputes, delivery_money, delivery_orders, delivery_settings, photo_clean, wallet
+from app.services import (
+    delivery_disputes,
+    delivery_money,
+    delivery_orders,
+    delivery_settings,
+    merchant_settlements,
+    photo_clean,
+    wallet,
+)
+from app.services.pricing import as_money
 
 _ZERO = Decimal("0.000")
 
@@ -196,6 +206,21 @@ def _refund(order: DeliveryOrder, decision: str, amount: Decimal | None) -> Deci
     if amount is None or not _ZERO < amount < order.total:
         raise InvalidInput("مبلغُ الردّ الجزئيّ أكبرُ من صفر وأقلُّ من ثمن الطلب", field="refund_amount")
     return amount
+
+
+async def quote(session: AsyncSession, *, report_id: uuid.UUID, decision: str, refund_amount: Decimal | None) -> dict[str, Any]:
+    """**القرارُ قبل تثبيته** — الحسابُ نفسُه الذي يفعله `decide`، بلا قيدٍ ولا قفل."""
+    order = await delivery_orders.find(session, DeliveryOrder.id == (await find(session, report_id)).order_id)
+    refund = _refund(order, decision, refund_amount)
+    free = await merchant_settlements.free_balance(session, await session.get_one(Merchant, order.merchant_id))
+    enough = free >= refund
+    return {
+        "currency": order.currency,
+        "refund_amount": refund,
+        "store_balance": free,
+        "store_can_pay": enough,
+        "store_left_amount": as_money(free - refund) if enough else free,
+    }
 
 
 async def decide(

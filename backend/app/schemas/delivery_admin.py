@@ -12,7 +12,7 @@ from typing import Annotated, ClassVar, Literal
 
 from pydantic import AwareDatetime, BaseModel, Field
 
-from app.models.enums import CountryCode, Currency
+from app.models.enums import CountryCode, Currency, TopupMethod
 from app.schemas.delivery_order import OrderStatus, _OrderOut
 from app.schemas.merchant import LongText, Money, Reason, ShortName, _Changes
 
@@ -157,6 +157,23 @@ class SettlementOut(BaseModel):
     paid_at: datetime | None
     acknowledged_at: datetime | None
     dispute_note: str | None
+    #: **من أين جاء المبلغ**: ما دُفع من محافظ الزبائن، ناقصَ عمولته وما رُدّ على المتجر، وما سواها — ومجموعُها `amount`
+    orders_count: int
+    wallet_amount: Decimal
+    commission_amount: Decimal
+    refunds_amount: Decimal
+    other_amount: Decimal
+
+
+class SettlementTotalsOut(BaseModel):
+    currency: Currency
+    settlements: int
+    orders_count: int
+    wallet_amount: Decimal
+    commission_amount: Decimal
+    refunds_amount: Decimal
+    other_amount: Decimal
+    amount: Decimal
 
 
 class SettlementEntryOut(BaseModel):
@@ -203,10 +220,13 @@ class SettlementResolveIn(BaseModel):
 class AttentionOut(BaseModel):
     """ما ينتظر يداً الآن."""
 
+    currency: Currency
     stores_waiting: int
     orders_live: int
     #: جاهزةٌ بلا كابتنٍ فوق مهلتها
     orders_without_captain: int
+    #: منذ متى ينتظر أقدمُها — وفارغٌ حين لا شيء
+    stuck_since: datetime | None
     disputes_open: int
     disputes_overdue: int
     #: بلاغاتُ الزبائن عن طلباتٍ وصلتهم
@@ -215,6 +235,10 @@ class AttentionOut(BaseModel):
     #: قال المتجرُ في اليوم الماضي إن الكابتنَ دفع ناقصاً
     orders_short_paid: int
     settlements_to_pay: int
+    settlements_amount: Decimal
+    #: حوالاتُ شحنٍ من الزبائن لم يطابقها أحد
+    topups_waiting: int
+    topups_amount: Decimal
     #: جاريةٌ لم يُقرّ جهازُ فرعها بطباعتها
     orders_not_printed: int
     #: أجهزةُ متاجرَ لم تُرَ منذ يوم
@@ -236,6 +260,16 @@ class AdminOrderOut(_OrderOut):
     total: Decimal
     commission_amount: Decimal
     merchant_net: Decimal
+    #: أوقاتُ ما مضى — **قبولُ الكابتن (`assigned_at`) غيرُ استلامه من المتجر (`picked_up_at`)**
+    accepted_at: datetime | None
+    ready_at: datetime | None
+    assigned_at: datetime | None
+    captain_arrived_at: datetime | None
+    picked_up_at: datetime | None
+    delivered_at: datetime | None
+    eta_to: datetime | None
+    #: قال المتجرُ إن ما دفعه الكابتنُ ناقص
+    short_paid_at: datetime | None
     #: جاهزٌ بلا كابتنٍ فوق مهلته
     is_stuck: bool
     #: مراجعةٌ تنتظر قرارَه
@@ -282,6 +316,26 @@ class CaptainRulesOut(BaseModel):
     #: ما بيده الآن
     orders_carried: int
     cash_out: Decimal
+    #: ما سلّمه اليومَ وأجرُه، وما بقي عليه
+    today_orders: int
+    today_earned_amount: Decimal
+    debt_amount: Decimal
+
+
+# ------------------------------------------------------------------ شحنُ محافظ الزبائن
+
+
+class CustomerTopupOut(BaseModel):
+    """حوالةُ شحنٍ تنتظر من يطابقها — **والتأكيدُ والرفضُ من بابَي الشحن القائمين** (`/admin/topups`)."""
+
+    id: uuid.UUID
+    customer: PersonOut
+    method: TopupMethod
+    amount: Decimal
+    currency: Currency
+    #: آخرُ ما كتبه من رقم الحوالة — يكفي لمطابقتها
+    reference_tail: str | None
+    created_at: datetime
 
 
 class CaptainRulesPatch(_Changes):

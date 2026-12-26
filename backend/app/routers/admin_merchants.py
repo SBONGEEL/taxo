@@ -32,7 +32,7 @@ from app.schemas.merchant import (
     ReasonIn,
     TermsPatch,
 )
-from app.services import audit, merchant_views, merchants
+from app.services import audit, delivery_desk, merchant_views, merchants
 
 router = APIRouter(prefix="/admin/merchants", tags=["admin-merchants"])
 
@@ -72,6 +72,8 @@ async def list_merchants(
         .limit(limit)
         .offset(offset)
     )
+    found = rows.all()
+    more = await delivery_desk.store_rows(session, country_code, [row for row, _, _ in found])
     total = await session.scalar(
         select(func.count()).select_from(Merchant).join(User, User.id == Merchant.owner_user_id).where(*where)
     )
@@ -87,9 +89,11 @@ async def list_merchants(
                 owner_phone=phone,
                 settlement_cycle=row.settlement_cycle,
                 documents_pending=pending,
+                owned_by_taxo=row.owned_by_taxo,
                 created_at=row.created_at,
+                **more[row.id],
             )
-            for row, phone, pending in rows.all()
+            for row, phone, pending in found
         ],
         total=total or 0,
     )

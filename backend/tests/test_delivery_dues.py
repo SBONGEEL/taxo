@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 from httpx import AsyncClient
@@ -105,7 +106,7 @@ async def earned(session_factory, shop: dict, amount: str) -> uuid.UUID:
 @pytest.fixture
 def tomorrow(monkeypatch):
     """**انتهت الفترة** — ساعةُ البلد بعد يومٍ، ومهلةُ الاستقرار لا تُنتظر. ولا قيدَ في الدفتر يُؤرَّخ من جديد."""
-    now = datetime.now(UTC) + timedelta(days=1)
+    now = datetime.now(ZoneInfo("UTC")) + timedelta(days=1)
 
     async def later(_session, _country):
         return now

@@ -14,8 +14,8 @@ from app.core.exceptions import RateLimited
 from app.models.enums import AuditAction, CountryCode
 from app.schemas.delivery_admin import DisputeState
 from app.schemas.delivery_order import CustomerOrderOut
-from app.schemas.delivery_report import AdminReportOut, ReportDecideIn
-from app.schemas.merchant import LongText
+from app.schemas.delivery_report import AdminReportOut, ReportDecideIn, ReportDecision, ReportQuoteOut
+from app.schemas.merchant import LongText, Money
 from app.services import audit, delivery_notices, delivery_order_views, delivery_report_views, delivery_reports, merchants
 
 router = APIRouter(tags=["delivery-reports"])
@@ -65,6 +65,14 @@ async def report_photo(
     )
     await session.commit()
     return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/admin/delivery/reports/{report_id}/quote", response_model=ReportQuoteOut)
+async def quote_report(
+    report_id: uuid.UUID, staff: StaffUser, session: DbSession, decision: ReportDecision, refund_amount: Money | None = None
+) -> ReportQuoteOut:
+    await merchants.require_staff_scope(session, staff, (await delivery_reports.find(session, report_id)).country_code)
+    return ReportQuoteOut(**await delivery_reports.quote(session, report_id=report_id, decision=decision, refund_amount=refund_amount))
 
 
 @router.post("/admin/delivery/reports/{report_id}/decide", response_model=AdminReportOut)

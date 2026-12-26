@@ -29,6 +29,7 @@ from app.schemas.delivery_admin import (
     CommissionIn,
     CountrySettingsOut,
     CountrySettingsPatch,
+    CustomerTopupOut,
     OrderCancelIn,
     ReasonNoteIn,
     ServiceFeeIn,
@@ -38,6 +39,7 @@ from app.services import (
     audit,
     delivery_admin,
     delivery_admin_views,
+    delivery_desk,
     delivery_dispatch,
     delivery_notices,
     delivery_orders,
@@ -140,6 +142,18 @@ async def take_order_back(
         await delivery_dispatch.advance(session, redis, order_id)
         order = await delivery_orders.find(session, DeliveryOrder.id == order_id)
     return await delivery_admin_views.order_detail(session, order)
+
+
+# ------------------------------------------------------------------ شحنُ محافظ الزبائن
+
+
+@router.get("/topups", response_model=list[CustomerTopupOut])
+async def customer_topups(
+    country_code: CountryCode, _staff: StaffUser, session: DbSession, limit: Limit = 50, offset: Offset = 0
+) -> list[CustomerTopupOut]:
+    """ما ينتظر المطابقة من زبائن هذه الدولة — والتأكيدُ والرفضُ من بابَي الشحن القائمين."""
+    rows = await delivery_desk.topup_rows(session, country_code, limit=limit, offset=offset)
+    return [delivery_admin_views.topup(request, owner) for request, owner in rows]
 
 
 # ------------------------------------------------------------------ الكابتن

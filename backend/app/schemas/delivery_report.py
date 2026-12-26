@@ -27,6 +27,17 @@ class ReportDecideIn(BaseModel):
     note: Reason
 
 
+class ReportQuoteOut(BaseModel):
+    """**ما سيقع لو قُرّر هكذا** — يُحسب هنا لا في الشاشة، ولا شيءَ يتحرّك."""
+
+    currency: Currency
+    refund_amount: Decimal
+    #: ما يمكن أن يُؤخذ من المتجر الآن، وما يبقى له بعده
+    store_balance: Decimal
+    store_can_pay: bool
+    store_left_amount: Decimal
+
+
 class AdminReportOut(BaseModel):
     id: uuid.UUID
     reason: str

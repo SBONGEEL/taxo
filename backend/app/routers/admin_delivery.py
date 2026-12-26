@@ -34,12 +34,14 @@ from app.schemas.delivery_admin import (
     SettlementPayIn,
     SettlementResolveIn,
     SettlementStatus,
+    SettlementTotalsOut,
 )
 from app.services import (
     audit,
     delivery_admin_views,
     delivery_cash_block,
     delivery_debts,
+    delivery_desk,
     delivery_disputes,
     delivery_notices,
     delivery_settings,
@@ -226,7 +228,18 @@ async def list_settlements(
     if status_is is not None:
         where.append(MerchantSettlement.status == status_is)
     rows = await merchant_settlements.listed(session, *where, limit=limit, offset=offset)
-    return [delivery_admin_views.settlement(row, name) for row, name in rows]
+    return await delivery_admin_views.settlements(session, rows)
+
+
+@router.get("/settlements/totals", response_model=SettlementTotalsOut)
+async def settlement_totals(
+    country_code: CountryCode,
+    _staff: StaffUser,
+    session: DbSession,
+    status_is: Annotated[SettlementStatus | None, Query(alias="status")] = None,
+) -> SettlementTotalsOut:
+    """سطرُ المجموع تحت الجدول — **قبل بابِ التسوية الواحدة** فلا يُقرأ «totals» رقمَ تسوية."""
+    return SettlementTotalsOut(**await delivery_desk.settlement_totals(session, country_code, status_is))
 
 
 async def _scoped(session: DbSession, staff: User, settlement_id: uuid.UUID) -> MerchantSettlement:
