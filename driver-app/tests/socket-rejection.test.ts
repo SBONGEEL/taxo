@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { afterUnauthorized } from "../src/lib/socket-rejection.ts";
 
 const socket = readFileSync(new URL("../src/lib/socket.ts", import.meta.url), "utf8");
-const onclose = socket.slice(socket.indexOf("socket.onclose = (event) => {"), socket.indexOf("socket.onerror"));
+const onclose = socket.slice(socket.indexOf("socket.onclose = (event) => {"), socket.indexOf("socket.onerror = () =>"));
 
 test("رمزٌ منتهٍ والتجديدُ نجح ⇒ يُعاد الوصل", async () => {
   let calls = 0;
@@ -55,10 +55,12 @@ test("المقبسُ يسأل القرارَ عند 4401 ولا يحكم قبل�
   assert.match(branch, /if \(this\.closed\) return;/);
 });
 
-test("4403 يبقى رفضاً لا يُعاد، وفتحُ المقبس يصفّر علامةَ التجديد", () => {
+test("4403 يبقى رفضاً لا يُعاد، وقبولُ الخادم — لا فتحُ المقبس — يصفّر علامةَ التجديد", () => {
   assert.match(onclose, /event\.code === WS_FORBIDDEN\) \{\s*this\.reject\(event\.reason\);\s*return;/);
-  const onopen = socket.slice(socket.indexOf("socket.onopen = () => {"), socket.indexOf("socket.onmessage"));
-  assert.match(onopen, /this\.renewed = false;/);
+  // **الخادمُ يفتح ثمّ يرفض**: تصفيرُها عند الفتح يجعل الحارسَ لا يحكم أبداً، فتدور حلقةُ تجديدٍ بلا نهاية
+  const welcomed = socket.slice(socket.indexOf("private welcomed() {"), socket.indexOf("private retryLater() {"));
+  assert.match(welcomed, /this\.renewed = false;/);
+  assert.equal([...socket.matchAll(/this\.renewed = false;/g)].length, 1);
   const reject = socket.slice(socket.indexOf("private reject(reason: string)"));
   assert.match(reject.slice(0, 500), /this\.closed = true;[\s\S]*onRejected[\s\S]*onClose\?\.\(true\)/);
 });

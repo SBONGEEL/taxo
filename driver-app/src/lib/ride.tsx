@@ -43,6 +43,7 @@ import { getActiveRide, goOfflineOverRest, goOnlineOverRest } from "@/api/endpoi
 import type { Coordinates, OfferDiscount, OfferNet, Ride } from "@/api/types";
 import type { CliqTransfer } from "@/components/CliqTransferSheet";
 import { useRideActivity } from "@/lib/native-ios";
+import { MissedOffers } from "@/lib/missed-offer";
 import { type BroadcastMode, DriverSocket, type DriverSocketEvent } from "@/lib/socket";
 import { useSession } from "@/lib/session"; import { tr } from "@/lib/i18n";
 
@@ -94,8 +95,11 @@ export interface Offer {
 }
 
 interface RideState {
+  /** **الخادمُ قبله والمقبسُ حيّ** — لا «ضغط الزرّ» ولا «المقبسُ مفتوح» (`socket-liveness.ts`) */
   online: boolean;
   connecting: boolean;
+  /** **كان مستقبِلاً وانقطع، ونعيد وصلَه** — لا تصله طلباتٌ الآن، ولم يُطفئ هو شيئاً */
+  reconnecting: boolean;
   ride: Ride | null;
   offer: Offer | null;
   /** حوالةُ كليك أدخل الراكب مرجعها وتنتظر قولَ الكبتن (القسم 6.2). */
@@ -117,6 +121,7 @@ interface RideState {
 const RideContext = createContext<RideState>({
   online: false,
   connecting: false,
+  reconnecting: false,
   ride: null,
   offer: null,
   transfer: null,
@@ -136,19 +141,49 @@ export function RideProvider({ children }: { children: ReactNode }) {
   const { user } = useSession();
   const [online, setOnline] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
   const [ride, setRide] = useState<Ride | null>(null);
   const [offer, setOffer] = useState<Offer | null>(null);
   const [transfer, setTransfer] = useState<CliqTransfer | null>(null);
   const [position, setPosition] = useState<Coordinates | null>(null);
   const [error, setError] = useState<string | null>(null);
   const socket = useRef<DriverSocket | null>(null);
+  /** نداءُ «خرجتُ» الذي لم يصل جوابُه — **ومن بدأ ثانيةً ينتظره**: وصولُه بعد الوصل الجديد يُخرجه عند الخادم والشاشةُ تقول «متصل» */
+  const leaving = useRef<Promise<unknown> | null>(null);
+  const missed = useRef(new MissedOffers());
+  /** ما فات والتطبيقُ خلف الشاشة — يُقال حين يعود صاحبُه إليها لا قبلها */
+  const untold = useRef<string[]>([]);
+
+  /** **«فاتك طلب»** — مرّةً، بلطف (`lib/missed-offer.ts`) */
+  const tellMissed = useCallback((rideIds: readonly string[]) => {
+    untold.current = [...new Set([...untold.current, ...rideIds])];
+    if (document.hidden || untold.current.length === 0) return;
+    const ids = untold.current;
+    untold.current = [];
+    const fresh = missed.current.toTell(ids, Date.now());
+    if (fresh.length > 0) {
+      presentNotice(
+        fresh.length === 1
+          ? { title: tr("فاتك طلب"), body: tr("انقطع الاتصال فانتهى وقته قبل أن تردّ عليه.") }
+          : { title: tr("فاتتك طلبات"), body: tr("انقطع الاتصال فانتهى وقتها قبل أن تردّ عليها.") },
+      );
+    }
+    socket.current?.acknowledgeMissed(ids);
+  }, []);
+  useEffect(() => {
+    const back = () => tellMissed([]);
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [tellMissed]);
 
   const handle = useCallback((event: DriverSocketEvent) => {
     switch (event.type) {
       case "connected":
         setRide(isActive(event.active_ride ?? null) ? event.active_ride : null);
+        if (event.missed_offers?.length) tellMissed(event.missed_offers);
         break;
       case "ride_offer":
+        missed.current.shown(event.ride.id, Date.now());
         setOffer({
           ride: event.ride,
           distanceKm: event.distance_to_pickup_km,
@@ -201,6 +236,7 @@ export function RideProvider({ children }: { children: ReactNode }) {
         stopOfferLoop();
         play("offerExpired");
         void hideOfferAlert();
+        if (event.missed) tellMissed([event.ride_id]);
         break;
       case "driver_assigned":
         setOffer(null);
@@ -274,7 +310,7 @@ export function RideProvider({ children }: { children: ReactNode }) {
       default:
         break;
     }
-  }, []);
+  }, [tellMissed]);
 
   const goOnline = useCallback(() => {
     if (socket.current || !user) return;
@@ -285,6 +321,7 @@ export function RideProvider({ children }: { children: ReactNode }) {
       onEvent: handle,
       onOpen: () => {
         setConnecting(false);
+        setReconnecting(false);
         setOnline(true);
         // **الخدمةُ تبدأ مع الاستقبال لا مع فتح التطبيق** (شرطُ المالك): لا
         // إشعارَ دائمٌ لكبتنٍ غيرِ عامل
@@ -311,8 +348,11 @@ export function RideProvider({ children }: { children: ReactNode }) {
         // **والإشعارُ يقول أيَّ الحالين**: انقطاعٌ يُعاد وصلُه، أو انتهاءٌ.
         // **وصمتٌ هنا يترك كبتناً يظنّ نفسه مستقبِلاً وليس كذلك** — وهو
         // أخطرُ من ألّا يتصل أصلاً، لأنه يعدّ الصمتَ «لا طلبات اليوم»
+        setConnecting(false);
+        // **«نعيد الاتصال» لا «غير متصل»** (أمرُ المالك ٢٠٢٦-١٢-٢٦ الثامن ٢/٢): كان الزرُّ يعود إلى «ابدأ الاستقبال» في كلِّ انقطاع —
+        // **وضغطُه لا يفعل شيئاً** لأن المقبسَ قائمٌ يحاول. والآن يُقال ما يجري، وضغطُه يوقف
+        setReconnecting(!permanent);
         if (permanent) {
-          setConnecting(false);
           socket.current = null;
           onlineService.stop();
           // **وانتهاءٌ يُنهي الحضورَ صراحةً** — فمقبسٌ أُغلق يترك
@@ -339,17 +379,32 @@ export function RideProvider({ children }: { children: ReactNode }) {
       },
     });
     socket.current = client;
-    client.open();
+    // أوقف وبدأ بين انتظارين — فلا يُفتح مقبسٌ تركه صاحبُه
+    const open = () => {
+      if (socket.current === client) client.open();
+    };
+    if (leaving.current) void leaving.current.finally(open);
+    else open();
   }, [handle, user]);
 
   const goOffline = useCallback(() => {
     // **خرج بيده** (أو خرج من حسابه) — فلا يُعاد وصلُه عند الفتح التالي (البند ٢٠)
     rememberOnline(false);
-    socket.current?.close();
-    socket.current = null;
+    if (socket.current) {
+      socket.current.close();
+      socket.current = null;
+      // **والخروجُ يُقال للخادم من هنا** لا من بلاغ إغلاق المقبس: من أوقف وهو منقطعٌ لا مقبسَ له يُغلَق، **فكان يبقى عند الخادم متّصلاً**
+      const left = goOfflineOverRest()
+        .catch(() => undefined)
+        .finally(() => {
+          if (leaving.current === left) leaving.current = null;
+        });
+      leaving.current = left;
+    }
     onlineService.stop();
     setOnline(false);
     setConnecting(false);
+    setReconnecting(false);
     // **والنغمةُ مع البطاقة** — من خرج من الاستقبال وبطاقتُه قائمةٌ لا يبقى هاتفُه يرنّ
     stopOfferLoop();
     setOffer(null);
@@ -494,6 +549,7 @@ export function RideProvider({ children }: { children: ReactNode }) {
     () => ({
       online,
       connecting,
+      reconnecting,
       ride,
       offer,
       transfer,
@@ -521,6 +577,7 @@ export function RideProvider({ children }: { children: ReactNode }) {
     [
       online,
       connecting,
+      reconnecting,
       ride,
       offer,
       transfer,
