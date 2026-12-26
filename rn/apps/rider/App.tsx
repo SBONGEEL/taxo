@@ -17,6 +17,7 @@ import { AppearanceProvider } from './src/appearance';
 import { Login } from './src/auth/Login';
 import { Register } from './src/auth/Register';
 import { ConnectionBanner } from './src/ConnectionBanner';
+import { Restore } from './src/account/Restore';
 import { Gates } from './src/Gates';
 import { Shell } from './src/Shell';
 import { AppStateProvider, useAppState } from './src/state';
@@ -102,6 +103,15 @@ function Root() {
         ) : null}
         <StatusBar style="auto" />
       </View>
+    );
+  }
+  // **حسابٌ مجدولٌ للحذف**: شاشةُ الاستعادة مكانَ كلِّ شاشة (`Guarded` في التطبيق الحاليّ)
+  if (app.phase === 'in' && !measure && app.user?.deletion_due_at) {
+    return (
+      <>
+        <Restore dueAt={app.user.deletion_due_at} />
+        <StatusBar style={ui.scheme === 'dark' ? 'light' : 'dark'} />
+      </>
     );
   }
   if (app.phase === 'in' && !measure) {

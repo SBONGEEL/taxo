@@ -25,11 +25,11 @@ export function Tour() {
   const { ride, offer } = useRide();
   const [walked, setWalked] = useState(walkDone);
   const held = isActive(ride) || offer !== null;
-  if (user && profile?.driver.status === 'approved' && !walked) return held ? null : <PermissionWalk onDone={() => setWalked(true)} />;
+  if (user && !user.deletion_due_at && profile?.driver.status === 'approved' && !walked) return held ? null : <PermissionWalk onDone={() => setWalked(true)} />;
   return (
     <AppTour
       cards={CARDS}
-      signedIn={Boolean(user)}
+      signedIn={Boolean(user) && !user?.deletion_due_at}
       held={held}
       text={{ skip: tr('تخطٍّ'), back: tr('السابق'), next: tr('التالي'), start: tr('ابدأ'), progress: (index, count) => tr('{0} من {1}', { 0: index, 1: count }) }}
     />

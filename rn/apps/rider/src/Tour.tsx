@@ -22,7 +22,7 @@ export function Tour() {
   return (
     <AppTour
       cards={CARDS}
-      signedIn={Boolean(user)}
+      signedIn={Boolean(user) && !user?.deletion_due_at}
       text={{ skip: tr('تخطٍّ'), back: tr('السابق'), next: tr('التالي'), start: tr('ابدأ'), progress: (index, count) => tr('{0} من {1}', { 0: index, 1: count }) }}
     />
   );

@@ -29,6 +29,7 @@ import { buildOpenStyle } from '@/lib/open-map-style';
 import { retrySplash, splashText } from '@/lib/splash';
 
 import { AppearanceProvider } from './src/appearance';
+import { Login } from './src/auth/Login';
 import { Pending } from './src/auth/Pending';
 import { Register } from './src/auth/Register';
 import { RegisterDocuments } from './src/auth/RegisterDocuments';
@@ -125,21 +126,22 @@ export default function App() {
   );
 }
 
-/** داخلٌ ⇒ التطبيق (الرئيسيّةُ ج). خارجٌ ⇒ شاشةُ القياس وفيها دخولُ حساب التجربة — **إلى أن تُبنى شاشاتُ الدخول** */
+/** داخلٌ ⇒ التطبيق (الرئيسيّةُ ج). خارجٌ ⇒ «الدخول» ومنه «كابتن جديد؟»؛ وشاشةُ القياس (وفيها دخولُ حساب التجربة بكلمته) بابٌ تحت
+ *  شاشة الدخول **في النسخة التجريبيّة وحدَها** — حساباتُ التجربة تدخل بكلمتها لا برمز */
 function Root() {
   const app = useAppState();
   const ui = useUi();
   // شاشةُ القياس والتجارب تُفتح من «حسابي» — ما دامت التجاربُ تُقاس
   const [measure, setMeasure] = useState(false);
-  // **التسجيل** — يُفتح من شاشة القياس إلى أن تُبنى شاشةُ الدخول، ويُغلق حين يُفتح الحساب
-  const [register, setRegister] = useState(false);
+  // خارجاً: الدخولُ أوّلاً، ثمّ ما يختاره صاحبُه — ويعود إلى أوّله حين يُفتح الحساب
+  const [gate, setGate] = useState<'login' | 'register' | 'measure'>('login');
   // من «قيد المراجعة» إلى «الوثائق» ليكمل ما ينقص — ويعود إليها
   const [documents, setDocuments] = useState(false);
   const driver = useDriver();
   const inside = app.phase === 'in';
   const approved = driver.profile?.driver.status === 'approved';
   useEffect(() => {
-    if (inside) setRegister(false);
+    if (inside) setGate('login');
     if (!inside || approved) setDocuments(false);
   }, [inside, approved]);
 
@@ -189,10 +191,17 @@ function Root() {
       </>
     );
   }
-  if (app.phase === 'out' && register) {
+  if (app.phase === 'out' && gate !== 'measure') {
     return (
       <>
-        <Register onLogin={() => setRegister(false)} />
+        {gate === 'register' ? (
+          <Register onLogin={() => setGate('login')} />
+        ) : (
+          <Login
+            onRegister={() => setGate('register')}
+            footer={<TrialButton testID="measure-open" label={language === 'fr' ? 'Version d’essai — écran de mesure' : 'نسخة تجريبيّة — شاشة القياس'} onPress={() => setGate('measure')} />}
+          />
+        )}
         <StatusBar style={ui.scheme === 'dark' ? 'light' : 'dark'} />
       </>
     );
@@ -210,9 +219,10 @@ function Root() {
   return (
     <Foundation
       inside={app.phase === 'in'}
-      onRegister={() => setRegister(true)}
+      onAuth={() => setGate('login')}
       onLeave={() => {
         setMeasure(false);
+        setGate('login');
         // ما تغيّر في شاشة القياس (دخولٌ أو خروج) يُقرأ من جديد
         void app.reload();
       }}
@@ -220,7 +230,7 @@ function Root() {
   );
 }
 
-function Foundation({ inside, onLeave, onRegister }: { inside: boolean; onLeave: () => void; onRegister: () => void }) {
+function Foundation({ inside, onLeave, onAuth }: { inside: boolean; onLeave: () => void; onAuth: () => void }) {
   const foundation = useFoundation(probe);
   // **معرضُ نظام التصميم** — شاشةُ قياس: كلُّ لبنةٍ في الفاتح والداكن قبل أن تُبنى منها الشاشات
   const [gallery, setGallery] = useState(false);
@@ -273,8 +283,7 @@ function Foundation({ inside, onLeave, onRegister }: { inside: boolean; onLeave:
         {inside ? (
           <TrialButton testID="measure-close" label={language === 'fr' ? 'Retour à l’application' : 'رجوع إلى التطبيق'} onPress={onLeave} />
         ) : (
-          // **بابُ التسجيل** — هنا إلى أن تُبنى شاشةُ الدخول: «كابتن جديد؟ سجّل بياناتك، ثم مركبتك ووثائقك.»
-          <TrialButton testID="register-open" label={language === 'fr' ? 'Nouveau capitaine : créer un compte' : 'كابتن جديد: إنشاء حساب'} onPress={onRegister} />
+          <TrialButton testID="measure-login" label={language === 'fr' ? 'Retour à la connexion' : 'رجوع إلى الدخول'} onPress={onAuth} />
         )}
         <FoundationPanel foundation={foundation} />
         <TrialButton testID="trial-map-open" label={language === 'fr' ? 'Essai : la carte' : 'تجربة: الخريطة'} onPress={() => setMap(true)} />

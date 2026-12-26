@@ -39,6 +39,7 @@ import { Licenses } from './account/Licenses';
 import { Offers } from './account/Offers';
 import { Permissions } from './account/Permissions';
 import { Referrals } from './account/Referrals';
+import { Restore } from './account/Restore';
 import { Savings } from './account/Savings';
 import { SellCards } from './account/SellCards';
 import { Settings } from './account/Settings';
@@ -47,6 +48,7 @@ import { WomenMode } from './account/WomenMode';
 import { Vehicle } from './account/Vehicle';
 import { Missions } from './missions/Missions';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
+import { GiftSheets } from './home/GiftSheets';
 import { WelcomeSheet } from './home/WelcomeSheet';
 import { Earnings } from './earnings/Earnings';
 import { Notifications } from './notifications/Notifications';
@@ -171,6 +173,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
   // **الطلبُ والرحلةُ يعلوان كلَّ تبويب** — كبطاقة الطلب في التطبيق الحاليّ: تظهر فوق أيِّ شاشة
   const urgent = offer !== null || ride !== null;
+  const barClearance = useBarClearance();
   useEffect(() => {
     if (urgent) {
       setTab('home');
@@ -537,6 +540,14 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         </View>
       ) : null}
 
+      {/* **حسابٌ مجدولٌ للحذف**: شاشةُ الاستعادة مكانَ كلِّ تبويبٍ إلا المحفظة — المهلةُ وقتُ سحب رصيده؛ والشريطُ فوقها */}
+      {app.user?.deletion_due_at && tab !== 'earnings' && !urgent ? (
+        <View style={[styles.fill, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
+          <Restore dueAt={app.user.deletion_due_at} bottom={barClearance} onWithdraw={() => setTab('earnings')} />
+        </View>
+      ) : null}
+
       {/* `calm`: حركةُ الشريط أهدأ والكابتنُ متّصل (يقود) — و`lab`: زرُّ تبديل صيغ الشريط في «حسابي» وحدَه حتى يختار المالك */}
       <FloatBar tabs={tabs} active={tab} onSelect={setTab} calm={online} lab={tab === 'account'} />
 
@@ -694,6 +705,15 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         onSubscribe={() => {
           pageFromServices.current = false;
           setPage('subscription');
+        }}
+      />
+
+      {/* **هديّةُ أوّل اشتراكٍ وهدايا الإدارة** — في الرئيسيّة الهادئة وحدَها */}
+      <GiftSheets
+        active={tab === 'home' && page === null && settling === null && !urgent && !waitingOpen && !notifsOpen && !app.user?.deletion_due_at}
+        onGarage={() => {
+          pageFromServices.current = false;
+          setPage('garage');
         }}
       />
 

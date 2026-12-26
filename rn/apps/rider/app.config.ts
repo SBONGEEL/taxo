@@ -17,7 +17,8 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   // **الخريطةُ الأصليّة** (MapLibre) — ملحقُها يضبط إعدادَ البناء. تجرّ إذنَي الموقع (الدقيق والتقريبيّ)، **وهما في التطبيق
   // الحاليّ أصلاً** (الخريطةُ تحتاجهما لـ«أنت هنا») — فليسا إذناً جديداً، وحارسُ الأذونات يقيسهما على مرجعه.
-  plugins: ['@maplibre/maplibre-react-native', '../../tools/with-calls.js'],
+  // **والدخولُ بالبصمة** — إذناه في التطبيق المنشور أصلاً (`published-permissions.json`).
+  plugins: ['@maplibre/maplibre-react-native', '../../tools/with-calls.js', ['expo-local-authentication', { faceIDPermission: 'لتسجيل الدخول السريع ببصمة الوجه بدل كتابة كلمة المرور.' }]],
   android: {
     // `TAXO_TRIAL_APP_ID`: حزمةُ تجربة الترقية وحدَها (`rn.yml → upgraded`)
     package: process.env.TAXO_TRIAL_APP_ID ?? 'ly.tajora.rider.rn',
@@ -31,10 +32,6 @@ const config: ExpoConfig = {
     blockedPermissions: [
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
-      // مكتبةُ المخزن الآمن تجرّ إذنَي البصمة (من androidx.biometric) ولا نستعمل البصمةَ بعد — يُنزعان من الحزمة
-      // (قِيس: حارسُ الأذونات أسقط «RN» ‏51444357451 بهما). يعودان بسببهما حين يُنقل «الدخول بالبصمة».
-      'android.permission.USE_BIOMETRIC',
-      'android.permission.USE_FINGERPRINT',
       // مكتبةُ الخريطة تطلب «حالة الواي فاي» ولا تحتاجه لرسم خريطة — **ليس في التطبيق المنشور** فيُنزع
       // (قِيس: حارسُ الأذونات أسقط «RN» ‏51453490754 به). «حالةُ الشبكة» معها باقٍ: التطبيقُ المنشورُ يحمله.
       'android.permission.ACCESS_WIFI_STATE',
