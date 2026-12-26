@@ -250,8 +250,16 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   useEffect(() => {
     if (page !== 'wallet-card') setLinkedCard('');
   }, [page]);
+  // **وما فُتح من خارج التطبيق يعلو ما كان مفتوحاً** — يُطوى أوّلاً (رُئي على S21 في 2186: رابطُ «المحفظة» فُتح تحت صفحة البطاقة)
+  const foldPages = () => {
+    setPage(null);
+    setDetailsId(null);
+    setSupport(null);
+    setUnconfirmedOpen(false);
+  };
   useLinks((link) => {
     if (inTrip) return;
+    foldPages();
     const bare = link.path.replace(/\?.*$/, '');
     if (bare === '/redeem') {
       setNotifsOpen(false);
@@ -270,6 +278,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const [shortcut, setShortcut] = useState<'home' | 'work' | 'airport' | null>(null);
   const shortcutDone = useCallback(() => setShortcut(null), []);
   useRiderLauncher(app.user?.country_code, (action) => {
+    foldPages();
     if (action === 'topup') topupWith();
     else if (action === 'rides') {
       setPage(null);

@@ -282,6 +282,9 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   }, [walletPage]);
   useLinks((link) => {
     if (urgent) return;
+    // ما فُتح من خارج التطبيق يعلو ما كان مفتوحاً — يُطوى أوّلاً (كما في تطبيق الراكب)
+    setPage(null);
+    setWalletPage(null);
     const bare = link.path.replace(/\?.*$/, '');
     if (bare === '/redeem') {
       setNotifsOpen(false);
