@@ -20,7 +20,8 @@
  * أن يعيد المحاولة بتوكنٍ انتهى.
  */
 
-import { WS_URL, tokens } from "@/api/client";
+import { WS_URL, refreshNow, tokens } from "@/api/client";
+import { afterUnauthorized } from "@/lib/socket-rejection";
 import { reportLocationOverRest, reportPointsOverRest } from "@/api/endpoints";
 import { onlineService } from "@/lib/online-service";
 import type { OfferDiscount, OfferNet, Ride } from "@/api/types";
@@ -149,8 +150,8 @@ function meters(a: { lat: number; lng: number }, b: { lat: number; lng: number }
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
 }
 
-// رموز الإغلاق التي تعني «لا تُعِد المحاولة» — الخلفية ترفض لسببٍ لا يزول
-// بإعادة الاتصال (`ws/routes.py`: 4401 جلسة، 4403 صلاحية)
+// رموز الإغلاق من الخلفية (`ws/routes.py`): **4403 صلاحيةٌ لا تزول بإعادة الاتصال**، و**4401 جلسة** — وهي في الغالب
+// رمزُ وصولٍ انتهى عمرُه لا جلسةٌ انتهت، **فتُجدَّد مرّةً قبل الحكم** (`lib/socket-rejection.ts`)
 const WS_UNAUTHORIZED = 4401;
 const WS_FORBIDDEN = 4403;
 
@@ -160,6 +161,8 @@ export class DriverSocket {
   private timer: number | null = null;
   private ticker: number | null = null;
   private closed = false;
+  /** **جُدّدت الجلسةُ لرفضٍ بـ4401 ولم يُفتح مقبسٌ بعدها** — رفضٌ ثانٍ بعدها حكمٌ لا رمزٌ منتهٍ (`socket-rejection.ts`) */
+  private renewed = false;
   private last: GeolocationPosition | null = null;
   private watch: number | null = null;
   /** طلبُ REST قائم — فلا يُتبَع بآخرَ فوقه على شبكةٍ ضعيفة */
@@ -414,6 +417,7 @@ export class DriverSocket {
 
     socket.onopen = () => {
       this.retries = 0;
+      this.renewed = false;
       // **والمقبسُ الجديدُ يبدأ «أمامَ صاحبه»** عند الخلفية — فيُقال له الحالُ فوراً
       this.reportVisibility();
       // **وموقعُه الآن**: مقبسٌ جديدٌ لا حضورَ له حتى أوّلِ موقع — **وكلُّ دفعةٍ لم يُقَرّ بها تُعاد عليه**
@@ -454,12 +458,29 @@ export class DriverSocket {
       this.socket = null;
 
       // رفضٌ لسببٍ لا يزول بالمحاولة: يُبلَّغ ولا يُعاد
-      if (event.code === WS_UNAUTHORIZED || event.code === WS_FORBIDDEN) {
-        this.closed = true;
-        if (this.ticker !== null) window.clearInterval(this.ticker);
-        this.ticker = null;
-        this.options.onRejected?.(event.reason || tr("تعذّر بدء الاستقبال"));
-        this.options.onClose?.(true);
+      if (event.code === WS_FORBIDDEN) {
+        this.reject(event.reason);
+        return;
+      }
+
+      // **4401 ليست نهايةً حتى تُجدَّد الجلسةُ مرّة** (أمرُ المالك ٢٠٢٦-١٢-٢٦ السابع): رمزُ الوصول ينتهي بعد نصف ساعة،
+      // والمقبسُ يعيد الوصلَ بما في الذاكرة — **فكان انقطاعٌ بعد نصف ساعةٍ من آخر تجديدٍ يُخرج الكابتنَ من الاستقبال بصمت**.
+      // وهو في هذه الأثناء منقطعٌ يُعاد وصلُه (`onClose(false)`): الشاشةُ والإشعارُ لا يقولان «متصل»
+      if (event.code === WS_UNAUTHORIZED && !this.closed) {
+        const reason = event.reason;
+        this.options.onClose?.(false);
+        void afterUnauthorized(this.renewed, refreshNow).then((verdict) => {
+          // أوقف الاستقبالَ بيده أثناء التجديد — فلا يُعاد وصلُه
+          if (this.closed) return;
+          if (verdict === "permanent") {
+            this.reject(reason);
+          } else if (verdict === "reconnect") {
+            this.renewed = true;
+            this.connect();
+          } else {
+            this.retryLater();
+          }
+        });
         return;
       }
 
@@ -469,13 +490,26 @@ export class DriverSocket {
       // **سقط المقبس ⇒ REST فوراً** (SPEC §10) — والدورةُ نفسُها تختاره ناقلاً حين لا مقبس (`sendLocation` · `flushPending`):
       // كبتنٌ غيرُ مرئيٍّ لا تصله رحلة، **ونقاطُ رحلةٍ لا تنتظر عودةَ المقبس**
       this.sendLocation();
-
-      const delay = Math.min(RETRY_BASE_MS * 2 ** this.retries, RETRY_MAX_MS);
-      this.retries += 1;
-      this.timer = window.setTimeout(() => this.connect(), delay);
+      this.retryLater();
     };
 
     socket.onerror = () => socket.close();
+  }
+
+  /** إعادةُ الوصل بمهلةٍ تتضاعف حتى سقفها — لكلِّ انقطاعٍ عابر */
+  private retryLater() {
+    const delay = Math.min(RETRY_BASE_MS * 2 ** this.retries, RETRY_MAX_MS);
+    this.retries += 1;
+    this.timer = window.setTimeout(() => this.connect(), delay);
+  }
+
+  /** **رفضٌ لا يزول بالمحاولة**: تقف الدورةُ ويُبلَّغ السببُ، ولا يُعاد الوصل */
+  private reject(reason: string) {
+    this.closed = true;
+    if (this.ticker !== null) window.clearInterval(this.ticker);
+    this.ticker = null;
+    this.options.onRejected?.(reason || tr("تعذّر بدء الاستقبال"));
+    this.options.onClose?.(true);
   }
 
   private applyPolicy(policy: BroadcastPolicy) {
