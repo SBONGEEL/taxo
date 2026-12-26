@@ -34,6 +34,11 @@ import type { MapSuggestion, RoadReportRow } from "@/api/types";
 import type { CliqPayment, CliqSettings, FinanceHome, FinancePageSummary, FinanceWaiting } from "@/api/types";
 import type { AmbassadorRevoked, GiftRow, SubscriptionPreview } from "@/api/types";
 import type { CrossLimit, FxRate } from "@/api/types";
+import type {
+  CaptainDeliveryRules, CaptainRulesPatch, CashierDevice, CashierDeviceCode, CashierTermsPatch, CustomerTopup, DebtPaid, DeliveryAttention,
+  DeliveryDecideBody, DeliveryDispute, DeliveryOrderDetail, DeliveryOrderRow, DeliveryReport, DeliveryReportQuote, DeliverySettings, DeliveryStats,
+  DisputeChoice, SettlementTotals, StoreDocumentType, StoreFile, StoreList, StoreMenu, StoreSettlement, StoreSettlementDetail, StoreTermsPatch,
+} from "@/api/delivery-types";
 import type { CaptainInvitesBoard, FirstRidePage, FirstRidePreview, FirstRideValues } from "@/api/types";
 import type {
   GiftCategory, GiftCategoryIn, GiftOrder, GiftPointsAlert, GiftPointsReport, GiftPointsSettings, GiftPointsSettingsHistory, GiftPointsSettingsIn, GiftProduct, GiftProductIn,
@@ -4206,3 +4211,165 @@ export async function exportTripInvoices(country: CountryCode, from: string, to:
   link.remove();
   URL.revokeObjectURL(link.href);
 }
+
+// ------------------------------------------------------------ التوصيل (أمرُ المالك ٢٦/١٢، `screens/delivery/`)
+
+export const getDeliveryAttention = (country: CountryCode) =>
+  api.get<DeliveryAttention>("/admin/delivery/attention", { query: { country_code: country } });
+
+export const listDeliveryOrders = (
+  country: CountryCode,
+  filters: { live?: boolean; order_no?: string; merchant_id?: string } = {},
+) => api.get<DeliveryOrderRow[]>("/admin/delivery/orders", { query: { country_code: country, limit: 100, ...filters } });
+
+export const getDeliveryOrder = (id: string) => api.get<DeliveryOrderDetail>(`/admin/delivery/orders/${id}`);
+
+export const cancelDeliveryOrder = (id: string, reason: string, note: string) =>
+  api.post<DeliveryOrderDetail>(`/admin/delivery/orders/${id}/cancel`, { reason, note });
+
+/** يُسحب من كابتنه **ويُعرض على غيره فوراً** */
+export const unassignDeliveryOrder = (id: string, note: string) =>
+  api.post<DeliveryOrderDetail>(`/admin/delivery/orders/${id}/unassign`, { note });
+
+export const listDeliveryReports = (country: CountryCode, state: string) =>
+  api.get<DeliveryReport[]>("/admin/delivery/reports", { query: { country_code: country, state, limit: 100 } });
+
+export const deliveryReportPhotoBlob = (id: string, position: number) =>
+  protectedBlob(`/admin/delivery/reports/${id}/photos/${position}`, "تعذّر فتح الصورة");
+
+/** ما سيقع لو قُرّر هكذا — **يحسبه الخادمُ ولا يتحرّك شيء** */
+export const quoteDeliveryReport = (id: string, decision: string, refund?: string) =>
+  api.get<DeliveryReportQuote>(`/admin/delivery/reports/${id}/quote`, { query: { decision, refund_amount: refund } });
+
+export const decideDeliveryReport = (id: string, body: DeliveryDecideBody) =>
+  api.post<DeliveryReport>(`/admin/delivery/reports/${id}/decide`, body);
+
+export const listDeliveryDisputes = (country: CountryCode, state: string) =>
+  api.get<DeliveryDispute[]>("/admin/delivery/disputes", { query: { country_code: country, state, limit: 100 } });
+
+export const deliveryDisputePhotoBlob = (id: string) =>
+  protectedBlob(`/admin/delivery/disputes/${id}/photo`, "تعذّر فتح الصورة");
+
+export const decideDeliveryDispute = (id: string, option: string, note: string) =>
+  api.post<DeliveryDispute>(`/admin/delivery/disputes/${id}/decide`, { option, note });
+
+export const setDeliveryCustomerCash = (customerId: string, blocked: boolean, reason: string) =>
+  api.put<{ customer_id: string; blocked: boolean; reason: string | null }>(`/admin/delivery/customers/${customerId}/cash`, {
+    blocked,
+    reason,
+  });
+
+export const listStoreSettlements = (country: CountryCode, status?: string) =>
+  api.get<StoreSettlement[]>("/admin/delivery/settlements", { query: { country_code: country, status, limit: 100 } });
+
+export const getSettlementTotals = (country: CountryCode, status?: string) =>
+  api.get<SettlementTotals>("/admin/delivery/settlements/totals", { query: { country_code: country, status } });
+
+export const getStoreSettlement = (id: string) => api.get<StoreSettlementDetail>(`/admin/delivery/settlements/${id}`);
+
+/** **تسجيلُ ما دُفع خارج اللوحة** — لا يُحوَّل مالٌ من هنا */
+export const payStoreSettlement = (id: string, channel: string, reference: string | null) =>
+  api.post<StoreSettlementDetail>(`/admin/delivery/settlements/${id}/pay`, { channel, payment_reference: reference });
+
+export const resolveStoreSettlement = (id: string, wasPaid: boolean, note: string) =>
+  api.post<StoreSettlementDetail>(`/admin/delivery/settlements/${id}/resolve`, { was_paid: wasPaid, note });
+
+/** حوالاتُ شحنٍ من زبائن التوصيل — **والتأكيدُ والرفضُ من بابَي الشحن** (`confirmTopup` · `rejectTopup`) */
+export const listCustomerTopups = (country: CountryCode) =>
+  api.get<CustomerTopup[]>("/admin/delivery/topups", { query: { country_code: country, limit: 100 } });
+
+export const getDeliveryStats = (country: CountryCode, from?: string, to?: string) =>
+  api.get<DeliveryStats>("/admin/delivery/report", { query: { country_code: country, from, to } });
+
+export const getCaptainDeliveryRules = (driverId: string) =>
+  api.get<CaptainDeliveryRules>(`/admin/delivery/drivers/${driverId}`);
+
+export const setCaptainDeliveryRules = (driverId: string, patch: CaptainRulesPatch) =>
+  api.patch<CaptainDeliveryRules>(`/admin/delivery/drivers/${driverId}`, patch);
+
+/** كابتنٌ دفع في المكتب أو بحوالة — والمفتاحُ يمنع أن تُسجَّل الضغطةُ مرّتين */
+export const recordCaptainDebtPayment = (
+  driverId: string,
+  body: { amount: string; channel: string; note: string | null; request_key: string },
+) => api.post<DebtPaid>(`/admin/delivery/drivers/${driverId}/debt-payments`, body);
+
+export const getDeliverySettings = (country: CountryCode) =>
+  api.get<DeliverySettings>(`/admin/delivery/settings/${country}`);
+
+export const saveDeliverySettings = (country: CountryCode, patch: Partial<DeliverySettings>) =>
+  api.patch<DeliverySettings>(`/admin/delivery/settings/${country}`, patch);
+
+export const setDeliveryCommission = (country: CountryCode, percent: string, startsAt: string | null) =>
+  api.put<DeliverySettings>(`/admin/delivery/settings/${country}/commission`, { percent, starts_at: startsAt });
+
+export const setDeliveryServiceFee = (
+  country: CountryCode,
+  fee: { fixed: string; percent: string; max: string },
+  startsAt: string | null,
+) => api.put<DeliverySettings>(`/admin/delivery/settings/${country}/service-fee`, { ...fee, starts_at: startsAt });
+
+export const setDeliveryBillingMode = (country: CountryCode, mode: string, startsAt: string | null) =>
+  api.put<DeliverySettings>(`/admin/delivery/settings/${country}/billing-mode`, { billing_mode: mode, starts_at: startsAt });
+
+export const dropDeliveryScheduled = (country: CountryCode, knob: string) =>
+  api.del<DeliverySettings>(`/admin/delivery/settings/${country}/scheduled/${knob}`);
+
+export const getDisputeChoices = (country: CountryCode) =>
+  api.get<DisputeChoice[]>(`/admin/delivery/settings/${country}/dispute-options`);
+
+/** **القائمةُ كاملةٌ في كلِّ حفظ** — وما غاب عنها يعود مقفلاً */
+export const approveDisputeChoices = (country: CountryCode, approved: string[]) =>
+  api.put<DisputeChoice[]>(`/admin/delivery/settings/${country}/dispute-options`, { approved });
+
+export const listCashierDevices = (country: CountryCode, filters: { status?: string; merchant_id?: string } = {}) =>
+  api.get<CashierDevice[]>("/admin/delivery/devices", { query: { country_code: country, limit: 100, ...filters } });
+
+export const addCashierDevice = (country: CountryCode, serial: string, model: string) =>
+  api.post<CashierDevice>("/admin/delivery/devices", { country_code: country, serial, model });
+
+export const setCashierTerms = (id: string, patch: CashierTermsPatch) =>
+  api.patch<CashierDevice>(`/admin/delivery/devices/${id}`, patch);
+
+/** **الرمزُ يصل هنا مرّةً واحدة** — لا بابَ يعيده */
+export const assignCashierDevice = (id: string, branchId: string) =>
+  api.post<CashierDeviceCode>(`/admin/delivery/devices/${id}/assign`, { branch_id: branchId });
+
+export const setCashierStatus = (id: string, status: string, note: string) =>
+  api.post<CashierDevice>(`/admin/delivery/devices/${id}/status`, { status, note });
+
+export const listStores = (country: CountryCode, filters: { status?: string; q?: string } = {}) =>
+  api.get<StoreList>("/admin/merchants", { query: { country_code: country, limit: 100, ...filters } });
+
+export const getStore = (id: string) => api.get<StoreFile>(`/admin/merchants/${id}`);
+
+export const getStoreMenu = (id: string) => api.get<StoreMenu>(`/admin/merchants/${id}/menu`);
+
+export const storeDocumentBlob = (id: string, documentId: string) =>
+  protectedBlob(`/admin/merchants/${id}/documents/${documentId}/file`, "تعذّر فتح الوثيقة");
+
+export const reviewStoreDocument = (id: string, documentId: string, approved: boolean, note: string | null) =>
+  api.post<StoreFile>(`/admin/merchants/${id}/documents/${documentId}/review`, { approved, note });
+
+export const approveStore = (id: string, cycle: string) =>
+  api.post<StoreFile>(`/admin/merchants/${id}/approve`, { settlement_cycle: cycle });
+
+export const rejectStore = (id: string, reason: string) =>
+  api.post<StoreFile>(`/admin/merchants/${id}/reject`, { reason });
+
+export const suspendStore = (id: string, reason: string) =>
+  api.post<StoreFile>(`/admin/merchants/${id}/suspend`, { reason });
+
+export const reactivateStore = (id: string) => api.post<StoreFile>(`/admin/merchants/${id}/reactivate`);
+
+export const setStoreTerms = (id: string, patch: StoreTermsPatch) =>
+  api.patch<StoreFile>(`/admin/merchants/${id}/terms`, patch);
+
+export const listStoreDocumentTypes = (country: CountryCode) =>
+  api.get<StoreDocumentType[]>(`/admin/merchants/document-types/${country}`);
+
+export const addStoreDocumentType = (body: { country_code: CountryCode; key: string; name: string; required: boolean }) =>
+  api.post<StoreDocumentType>("/admin/merchants/document-types", body);
+
+/** **يُطفأ ولا يُحذف** — وثائقُ متاجرَ قائمةٍ تحمل رمزَه */
+export const updateStoreDocumentType = (id: string, patch: { name?: string; required?: boolean; is_active?: boolean }) =>
+  api.patch<StoreDocumentType>(`/admin/merchants/document-types/${id}`, patch);

@@ -142,6 +142,19 @@ html.dark .ad-side { border: 1px solid var(--t2-line); }
 .ad-nav-item:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: -2px; }
 .ad-nav-item.soon { color: var(--t2-muted); cursor: default; }
 .ad-nav-soon { margin-inline-start: auto; font-size: 10.5px; }
+/* عددُ ما ينتظر — نصٌّ داكنٌ على البرتقاليّ */
+.ad-nav-count {
+  margin-inline-start: auto;
+  min-width: 22px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--t2-accent);
+  color: #14161A;
+  font: 600 11px/1.6 var(--t2-font-num);
+  text-align: center;
+}
+/* الصفحةُ المفتوحةُ في الداكن برتقاليّةٌ كلُّها، فالعددُ عليها داكنٌ ليُرى */
+html.dark .ad-nav-item.on .ad-nav-count { background: #14161A; color: #FFFFFF; }
 @media (hover: hover) {
   .ad-nav-item:not(.on):not(.soon):hover { background: var(--t2-sunken); }
 }

@@ -103,6 +103,7 @@ import { Button } from "@/components/ui/Button";
 import { DateInput, Field, FieldError, Select } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { MediaThumb, MediaViewer, useMediaCache } from "@/components/ui/MediaViewer";
+import { DeliveryCaptainCards } from "@/screens/delivery/CaptainCards";
 import { VehicleRegistrationSection } from "@/components/profile/VehicleRegistration";
 import { DocumentDecision, DocumentGrid } from "@/components/profile/DocumentGrid";
 import type { MediaCache, MediaItem } from "@/components/ui/MediaViewer";
@@ -524,6 +525,7 @@ export function DriverDrawer({
             <DriverPermissions off={row.permissions_off} reportedAt={row.permissions_reported_at} />
             <DeviceSignals signals={row.device_signals} reportedAt={row.device_signals_at} />
           </div>
+          <DeliveryCaptainCards driverId={row.driver_id} />
           <WorkHoursCard driverId={row.driver_id} />
           <QualityCard driverId={row.driver_id} />
           {page ? null : (

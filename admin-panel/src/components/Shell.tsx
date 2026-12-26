@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
+import type { DeliveryAttention } from "@/api/delivery-types";
 import { getMyTotp } from "@/api/endpoints";
 import { AlertBell } from "@/components/AlertBell";
 import { Topics } from "@/components/Topics";
@@ -28,7 +29,9 @@ import { ACTIVITY_ALERTS } from "@/lib/alerts";
 import { useCountries } from "@/lib/countries";
 import { useCountryConfig } from "@/lib/config";
 import { useCountry } from "@/lib/country";
+import { useDeliveryAttention } from "@/lib/delivery-attention";
 import { barOf } from "@/lib/nav-bar";
+import type { NavDest } from "@/lib/nav-bar";
 import { LIVE_MAP_VIEW, SECURITY_MANAGE, TRIP_CHATS_READ, useActsAsOwner, useMyPermissions } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
@@ -37,6 +40,7 @@ import { Icon, Wordmark } from "@/taxo2";
 import { FloatBar } from "@/taxo2/FloatBar";
 import { HelpBox } from "@/components/ui/Help";
 import { watchCardTables } from "@/lib/card-tables";
+import { digits } from "@/lib/utils";
 
 /** **صلاحيةُ «الملخّصات المالية»** (SPEC §٦٥-د/٧) — **لا يملكها أحدٌ افتراضاً ولا المشرفُ الكامل**، فبندُها يُرسم لمن مُنحها بالاسم وحدَه
  *  (`useMyPermissions` — بندٌ لا يُرسم قبل الجواب ولا يظهر ثمّ يختفي). **والدورُ لا يقولها**: `adminOnly` يرسم البندَ لكلِّ `admin`، وأكثرُهم يُردّ عنها. */
@@ -71,6 +75,8 @@ type NavItem = {
   /** **مجموعةُ ألسنة** (أمرُ المالك ٢٠٢٦-١٢-٠٨، البند ١٠): بنودٌ تؤدّي عملاً واحداً تُرسم في القائمة **بندًا واحداً** باسم المجموعة، وتصير
    *  ألسنةً في رأس كلِّ صفحةٍ منها. **ومساراتُها القديمةُ هي الألسنةُ نفسُها** — فلا رابطَ قديمٌ ينكسر. */
   hub?: keyof typeof HUBS;
+  /** **ما ينتظر يداً في هذه الصفحة** — عددٌ بجانب اسمها، ويُقرأ ما دامت صفحةٌ من «التوصيل» مفتوحة */
+  waits?: (attention: DeliveryAttention) => number;
   /** **من «التسويق»** (البند ١٣) — وحدَها ما يراه موظّفٌ لا يملك إلا صلاحيّةَ التسويق */
   marketing?: boolean;
 };
@@ -171,6 +177,22 @@ export const GROUPS: NavGroup[] = [
       { label: "تفضيلات الرحلة", icon: "tune", to: "/trip-preferences" },
       { label: "تقريب الأسعار وعرضها", icon: "price_change", to: "/fare-rounding", hub: "pricing" },
       { label: "مسارات بين المدن", icon: "alt_route", to: "/intercity" },
+    ],
+  },
+  {
+    // **التوصيل** (اللوحةُ المعتمدة، أمرُ المالك ٢٦/١٢)
+    id: "delivery",
+    label: "التوصيل",
+    icon: "package_2",
+    items: [
+      { label: "التوصيل الآن", icon: "bolt", to: "/delivery" },
+      { label: "المتاجر", icon: "storefront", to: "/delivery/stores", waits: (now) => now.stores_waiting },
+      { label: "البلاغات والقرارات", icon: "gavel", to: "/delivery/reports", waits: (now) => now.reports_open + now.disputes_open },
+      { label: "مستحقّات المتاجر", icon: "payments", to: "/delivery/settlements", waits: (now) => now.settlements_to_pay },
+      { label: "شحن المحافظ", icon: "account_balance_wallet", to: "/delivery/topups", waits: (now) => now.topups_waiting },
+      { label: "أجهزة الكاشير", icon: "point_of_sale", to: "/delivery/devices" },
+      { label: "تقارير التوصيل", icon: "bar_chart", to: "/delivery/stats" },
+      { label: "إعدادات التوصيل", icon: "tune", to: "/delivery/settings" },
     ],
   },
   {
@@ -366,6 +388,15 @@ export function locate(pathname: string): { group: NavGroup; item: NavItem } | n
   return null;
 }
 
+/** **الشريطُ العائم داخل «التوصيل»** — صفحاتُه الخمسُ الأكثرُ فتحاً، و«القائمة» في الترويسة كما هي */
+const DELIVERY_BAR: NavDest[] = [
+  { key: "stores", to: "/delivery/stores", label: "المتاجر", icon: "storefront", fx: "tag" },
+  { key: "decisions", to: "/delivery/reports", label: "القرارات", icon: "gavel", fx: "help" },
+  { key: "now", to: "/delivery", label: "الآن", icon: "bolt", fx: "route" },
+  { key: "dues", to: "/delivery/settlements", label: "المال", icon: "payments", fx: "cash" },
+  { key: "stats", to: "/delivery/stats", label: "التقارير", icon: "bar_chart", fx: "chart" },
+];
+
 const FOLD_KEY = "taxo.panel.nav-folded";
 
 function readFolded(): Set<string> {
@@ -560,10 +591,17 @@ export function Shell({
   const activeHub = locate(pathname)?.item.hub ?? null;
   const { country } = useCountry();
   const barKeys = useCountryConfig(country)?.nav_bars?.supervisor;
-  const bar = barOf(barKeys, (to) => {
-    const found = locate(to);
-    return found !== null && allowed(found.item, { roles: seenRoles, isAdmin, held });
-  });
+  const inDelivery = active === "delivery";
+  const bar = inDelivery
+    ? DELIVERY_BAR
+    : barOf(barKeys, (to) => {
+        const found = locate(to);
+        return found !== null && allowed(found.item, { roles: seenRoles, isAdmin, held });
+      });
+  const attention = useDeliveryAttention(country, inDelivery, 30);
+  /** صفحةُ التوصيل المفتوحة — وملفُّ متجرٍ أو كشفُه تحت بنده */
+  const herePath = inDelivery ? (locate(pathname)?.item.to ?? null) : null;
+  const waiting = (item?: NavItem): number => (attention && item?.waits ? item.waits(attention) : 0);
   const toggleGroup = (id: string) =>
     setFolded((current) => {
       const next = new Set(current);
@@ -694,13 +732,18 @@ export function Shell({
                       // `end` — «مركبات المتجر» لا تبقى نشطةً تحت «مشتريات المركبات»
                       end
                       className={({ isActive }) =>
-                        isActive || (item.hub !== undefined && item.hub === activeHub) ? "ad-nav-item on" : "ad-nav-item"
+                        isActive || item.to === herePath || (item.hub !== undefined && item.hub === activeHub) ? "ad-nav-item on" : "ad-nav-item"
                       }
                     >
                       {({ isActive }) => (
                         <>
                           <Icon name={item.icon} fill={isActive || (item.hub !== undefined && item.hub === activeHub)} />
                           <span>{item.label}</span>
+                          {waiting(item) ? (
+                            <span className="ad-nav-count" aria-label={`ينتظر: ${waiting(item)}`}>
+                              {digits(waiting(item))}
+                            </span>
+                          ) : null}
                         </>
                       )}
                     </NavLink>
@@ -819,13 +862,20 @@ export function Shell({
         <div className="ad-tabbar ad-tabbar-float" data-testid="tabbar">
           <FloatBar
             label="التنقّل السريع"
-            active={bar.findIndex((dest) => dest.to !== "" && (pathname === dest.to || pathname.startsWith(`${dest.to}/`)))}
+            active={
+              inDelivery
+                ? bar.findIndex((dest) => dest.to === herePath)
+                : bar.findIndex((dest) => dest.to !== "" && (pathname === dest.to || pathname.startsWith(`${dest.to}/`)))
+            }
             onPick={(i) => {
               const dest = bar[i];
               if (dest.key === "menu") setMenu(true);
               else if (dest.to !== pathname) navigate(dest.to);
             }}
-            items={bar.map((dest) => ({ key: dest.key, label: dest.label, icon: dest.icon, fx: dest.fx }))}
+            items={bar.map((dest) => {
+              const count = inDelivery ? waiting(locate(dest.to)?.item) : 0;
+              return { key: dest.key, label: dest.label, icon: dest.icon, fx: dest.fx, badge: count ? digits(count) : null };
+            })}
           />
         </div>
       </div>

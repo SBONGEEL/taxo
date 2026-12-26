@@ -172,6 +172,19 @@ const UnconfirmedPaymentsScreen = lazy(() =>
 const NavBarsScreen = lazy(() =>
   import("@/screens/NavBarsScreen").then((m) => ({ default: m.NavBarsScreen })),
 );
+// **التوصيل** (أمرُ المالك ٢٦/١٢) — شاشاتُه من اللوحة المعتمدة، والتوصيلُ مطفأٌ في كلِّ دولةٍ حتى يفتحه المالك
+const DeliveryNowScreen = lazy(() => import("@/screens/delivery/Now").then((m) => ({ default: m.DeliveryNowScreen })));
+const StoresScreen = lazy(() => import("@/screens/delivery/Stores").then((m) => ({ default: m.StoresScreen })));
+const StoreScreen = lazy(() => import("@/screens/delivery/Stores").then((m) => ({ default: m.StoreScreen })));
+const DeliveryDecisionsScreen = lazy(() => import("@/screens/delivery/Decisions").then((m) => ({ default: m.DeliveryDecisionsScreen })));
+const DeliveryDisputeScreen = lazy(() => import("@/screens/delivery/Decisions").then((m) => ({ default: m.DeliveryDisputeScreen })));
+const DeliveryReportScreen = lazy(() => import("@/screens/delivery/Decisions").then((m) => ({ default: m.DeliveryReportScreen })));
+const StoreSettlementsScreen = lazy(() => import("@/screens/delivery/Money").then((m) => ({ default: m.StoreSettlementsScreen })));
+const StoreSettlementScreen = lazy(() => import("@/screens/delivery/Money").then((m) => ({ default: m.StoreSettlementScreen })));
+const CustomerTopupsScreen = lazy(() => import("@/screens/delivery/Money").then((m) => ({ default: m.CustomerTopupsScreen })));
+const CashierDevicesScreen = lazy(() => import("@/screens/delivery/Devices").then((m) => ({ default: m.CashierDevicesScreen })));
+const DeliveryStatsScreen = lazy(() => import("@/screens/delivery/Stats").then((m) => ({ default: m.DeliveryStatsScreen })));
+const DeliverySettingsScreen = lazy(() => import("@/screens/delivery/Settings").then((m) => ({ default: m.DeliverySettingsScreen })));
 const SeasonalScreen = lazy(() =>
   import("@/screens/SeasonalScreen").then((m) => ({ default: m.SeasonalScreen })),
 );
@@ -927,6 +940,102 @@ export default function App() {
                     element={
                       <Guarded>
                         <NavBarsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/delivery"
+                    element={
+                      <Guarded>
+                        <DeliveryNowScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/delivery/stores"
+                    element={
+                      <Guarded>
+                        <StoresScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/delivery/stores/:id"
+                    element={
+                      <Guarded>
+                        <StoreScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/delivery/reports"
+                    element={
+                      <Guarded>
+                        <DeliveryDecisionsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/delivery/reports/undelivered/:id"
+                    element={
+                      <Guarded>
+                        <DeliveryDisputeScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/delivery/reports/:id"
+                    element={
+                      <Guarded>
+                        <DeliveryReportScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/delivery/settlements"
+                    element={
+                      <Guarded>
+                        <StoreSettlementsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/delivery/settlements/:id"
+                    element={
+                      <Guarded>
+                        <StoreSettlementScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/delivery/topups"
+                    element={
+                      <Guarded>
+                        <CustomerTopupsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/delivery/devices"
+                    element={
+                      <Guarded>
+                        <CashierDevicesScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/delivery/stats"
+                    element={
+                      <Guarded>
+                        <DeliveryStatsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/delivery/settings"
+                    element={
+                      <Guarded>
+                        <DeliverySettingsScreen />
                       </Guarded>
                     }
                   />
