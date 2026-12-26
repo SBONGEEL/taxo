@@ -180,11 +180,13 @@ function bridgePlugins(key) {
   const built = new Set();
   const captain = source.match(/const CAPTAIN_PLUGINS[^=]*=\s*new Set\(\[([\s\S]*?)\]\)/);
   if (captain && key === 'captain') for (const match of captain[1].matchAll(/^\s*'([A-Za-z0-9_]+)'/gm)) built.add(match[1]);
+  const rider = source.match(/const RIDER_PLUGINS[^=]*=\s*new Set\(\[([\s\S]*?)\]\)/);
+  if (rider && key === 'rider') for (const match of rider[1].matchAll(/^\s*'([A-Za-z0-9_]+)'/gm)) built.add(match[1]);
   const table = source.match(/const BUILT_PLUGINS[^\n]*=\s*\{\n([\s\S]*?)\n\};/);
   if (table) {
     for (const match of table[1].matchAll(/^\s*([A-Za-z0-9_]+):\s*(.+),\s*$/gm)) {
-      // `!shellPluginsAvailable()` = حيث لا وحدةَ كابتن — أي في تطبيق الراكب وحدَه
-      if (match[2].includes('!shellPluginsAvailable()') && key === 'captain') continue;
+      // `shellApp !== 'captain'` = في تطبيق الراكب وحدَه
+      if (match[2].includes("shellApp !== 'captain'") && key === 'captain') continue;
       built.add(match[1]);
     }
   }

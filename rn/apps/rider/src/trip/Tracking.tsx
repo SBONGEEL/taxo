@@ -17,9 +17,12 @@ import { useApproachMinutes } from '@/lib/arrival';
 import { tr } from '@/lib/i18n';
 import { RIDE_STATUS_LABEL, VEHICLE_LABEL } from '@/lib/labels';
 import type { DriverPing } from '@/lib/ride';
+import { useRideLive } from '@/lib/ride-live';
 import { digits, formatMoney } from '@/lib/utils';
 import { useWomenService } from '@/lib/women';
 import { carKey } from '@/taxo2/cars';
+
+import { useAppState } from '../state';
 
 import { WomenNoCaptain, isWomenRide, womenApproachTitle } from './Women';
 
@@ -234,6 +237,8 @@ function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
   const vehicle = driver?.vehicle ?? null;
   const heading = ride.status === 'accepted';
   const minutes = useApproachMinutes(ride, ping);
+  // **الإشعارُ الحيّ** (`lib/ride-live` المنقول) — سطرٌ واحدٌ صامتٌ يتبدّل بحال الرحلة، خلف مفتاحه، ويُمحى حين تُطوى هذه البطاقة
+  useRideLive(useAppState().user?.country_code, ride, minutes);
   const first = (driver?.name ?? '').trim().split(/\s+/)[0] ?? '';
   const car = vehicle ? carKey('', vehicle.category) : null;
 

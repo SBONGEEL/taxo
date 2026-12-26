@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- **مكوّناتُ تطبيق الراكب الأصليّة، بإعلاناتها كما هي** (`customer-app/android/app/src/main/AndroidManifest.xml`) — ما نُقل من
+     ملفّاتها يُعلَن هنا بالخصائص نفسِها، وما لم يُنقل (حسابُ المكالمات في النظام، مزوّدُ الملفّات) لا يُعلَن.
+     **والأذوناتُ كلُّها في التطبيق الحاليّ أصلاً** — حارسُ الأذونات (`rn/tools/check-permissions.mjs`) يقيسها على الحزمة الناتجة. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- فقاعةُ الرحلة فوق التطبيقات — باختيار صاحبها -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- رنينُ المكالمة فوق القفل -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+
+    <application>
+
+        <!-- قناةُ الافتراض وأيقونةُ ما يرسمه النظامُ والتطبيقُ في الخلفيّة -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="taxo.general.beep" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_taxo" />
+
+        <!-- **خدمةُ الرسائل الحاليّةُ كما هي**: إشعارُ الكابتن الغنيّ ورنينُ المكالمة، وتمرّر كلَّ رسالةٍ إلى ما ترثه
+             (`rn/modules/taxo-push`). أولويّتُها 0 فوق خدمة تلك الوحدة (-100) فتستقبل وحدَها -->
+        <service
+            android:name="ly.tajora.rider.CallMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name="ly.tajora.rider.CallDeclineReceiver"
+            android:exported="false" />
+
+        <!-- **بابُ «افتح التطبيق»** — الملفّاتُ المنقولةُ تفتحه باسمه، ويسلّم النيّةَ إلى نشاط React Native ثمّ ينتهي -->
+        <activity
+            android:name="ly.tajora.rider.MainActivity"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <receiver
+            android:name="ly.tajora.rider.RideWidget"
+            android:exported="false"
+            android:label="اطلب رحلة">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ride_info" />
+        </receiver>
+        <receiver
+            android:name="ly.tajora.rider.RiderQuickWidget"
+            android:exported="false"
+            android:label="TAXO — إلى أين؟">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_rider_quick_info" />
+        </receiver>
+
+        <!-- ودجاتُ الراكب — **مطفأةٌ هنا** كما في التطبيق الحاليّ، ويُظهرها `TaxoWidgets.sync` حين يشتعل مفتاحُها -->
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Request" android:enabled="false" android:exported="false" android:label="@string/tw_request_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_request" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$OnTheWay" android:enabled="false" android:exported="false" android:label="@string/tw_on_the_way_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_on_the_way" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Quick" android:enabled="false" android:exported="false" android:label="@string/tw_quick_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_quick" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Favorites" android:enabled="false" android:exported="false" android:label="@string/tw_favorites_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_favorites" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Wallet" android:enabled="false" android:exported="false" android:label="@string/tw_wallet_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_wallet" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Discount" android:enabled="false" android:exported="false" android:label="@string/tw_discount_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_discount" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Schedule" android:enabled="false" android:exported="false" android:label="@string/tw_schedule_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_schedule" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Services" android:enabled="false" android:exported="false" android:label="@string/tw_services_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_services" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Current" android:enabled="false" android:exported="false" android:label="@string/tw_current_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_current" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Home" android:enabled="false" android:exported="false" android:label="@string/tw_home_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_home" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Work" android:enabled="false" android:exported="false" android:label="@string/tw_work_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_work" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Points" android:enabled="false" android:exported="false" android:label="@string/tw_points_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_points" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Recent" android:enabled="false" android:exported="false" android:label="@string/tw_recent_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_recent" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Offers" android:enabled="false" android:exported="false" android:label="@string/tw_offers_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_offers" />
+        </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Nearest" android:enabled="false" android:exported="false" android:label="@string/tw_nearest_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_nearest" />
+        </receiver>
+    </application>
+</manifest>

@@ -95,9 +95,12 @@ interface Props {
   onOpen: (target: HomeTarget) => void;
   /** شريطُ «رحلةٌ لم يكتمل دفعها» — في أعلى الرئيسيّة كما في التطبيق الحاليّ؛ `null` حين لا شيءَ ينتظر */
   strip?: ReactElement | null;
+  /** وجهةٌ معتادةٌ طُلبت من خارج التطبيق (اختصارُ الأيقونة أو ودجة) — تُفتح تذكرتُها كلمسِ خانتها، **ولا رحلةَ تُطلب بلا تأكيده** */
+  shortcut?: QuickChip['kind'] | null;
+  onShortcutDone?: () => void;
 }
 
-export function RiderHome({ active, onOpen, strip = null }: Props) {
+export function RiderHome({ active, onOpen, strip = null, shortcut = null, onShortcutDone }: Props) {
   const ui = useUi();
   const app = useAppState();
   const clearance = useBarClearance();
@@ -259,6 +262,16 @@ export function RiderHome({ active, onOpen, strip = null }: Props) {
   const order = (chip?: QuickChip) => {
     if (selected !== null) onOpen({ kind: 'order', chip, category: selected, near: home.here, center: home.center, airports: home.airports });
   };
+  // **من اختصار الأيقونة أو الودجة**: تنتظر الموضعَ والفئةَ والأماكنَ (إقلاعٌ بارد) ثمّ تُفتح كلمسِ الخانة. والبيتُ أو العملُ غيرُ
+  // محفوظٍ يحسمه الغلافُ قبلها («أماكني»)؛ ومطارٌ غيرُ قريبٍ أو موضعٌ مرفوضٌ ⇐ لوحُ البحث — لا مكانَ يُخترع
+  const located = home.here !== null || locationOff;
+  const orderRef = useRef(order);
+  orderRef.current = order;
+  useEffect(() => {
+    if (shortcut === null || !active || selected === null || !located || placesLoading || home.loading) return;
+    orderRef.current(locationOff ? undefined : chips.find((chip) => chip.kind === shortcut));
+    onShortcutDone?.();
+  }, [shortcut, active, selected, located, locationOff, placesLoading, home.loading, chips, onShortcutDone]);
   const nearText =
     home.nearby.length === 0
       ? ui.pick('لا كباتن قريبون الآن', 'Aucun chauffeur à proximité')

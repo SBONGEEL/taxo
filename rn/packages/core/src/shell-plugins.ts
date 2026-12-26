@@ -4,7 +4,7 @@
 // والحمولة نفسِها: `registerPlugin('OfferAlert').show({...})` هنا = النداءُ نفسُه في التطبيق الحاليّ. فما يُنقل لاحقاً من
 // `lib/*.ts` الذي ينادي هذه الأبواب لا يتغيّر فيه إلا سطرُ الاستيراد.
 //
-// **وحدةُ الكابتن وحدَها**: في تطبيق الراكب لا وحدة، و`shellPluginsAvailable()` تقول ذلك قبل أيِّ نداء.
+// **ولكلِّ تطبيقٍ وحدتُه** (`taxo-captain-native` · `taxo-rider-native`) — لا تلتقيان في حزمة، و`shellApp` يقول أيُّهما.
 
 import { requireOptionalNativeModule } from 'expo';
 
@@ -19,7 +19,11 @@ interface NativeBridge {
   addListener(name: 'pluginEvent', listener: (event: { plugin: string; event: string; data: string }) => void): Subscription;
 }
 
-const native = requireOptionalNativeModule<NativeBridge>('TaxoCaptainNative');
+const captain = requireOptionalNativeModule<NativeBridge>('TaxoCaptainNative');
+const native = captain ?? requireOptionalNativeModule<NativeBridge>('TaxoRiderNative');
+
+/** وحدةُ أيِّ تطبيقٍ حاضرةٌ هنا؟ — ملحقاتُ كلٍّ منهما غيرُ ملحقات الآخر (`bridge/capacitor/core.ts`) */
+export const shellApp: 'captain' | 'rider' | null = captain ? 'captain' : native ? 'rider' : null;
 
 export function shellPluginsAvailable(): boolean {
   return native !== null;

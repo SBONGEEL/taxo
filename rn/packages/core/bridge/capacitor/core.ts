@@ -4,7 +4,7 @@
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 
-import { registerPlugin as shellPlugin, shellPluginsAvailable } from '../../src/shell-plugins';
+import { registerPlugin as shellPlugin, shellApp } from '../../src/shell-plugins';
 import { riderPermissions } from './permissions';
 import { pushAvailable } from './push-notifications';
 
@@ -24,8 +24,8 @@ function speechAvailable(): boolean {
 }
 
 /** **ملحقاتُ تطبيق الكابتن الحاليّ المبنيّةُ كما هي** في وحدته الأصليّة (`modules/taxo-captain-native` — القائمةُ قائمةُ
- *  `TaxoCaptainNativeModule.kt`)، تُنادى بأسمائها وأبوابها نفسِها عبر `src/shell-plugins`. **في تطبيق الراكب لا وحدة**
- *  (`shellPluginsAvailable()` تقول «لا») فتبقى «غيرَ موجودة» هناك. */
+ *  `TaxoCaptainNativeModule.kt`)، تُنادى بأسمائها وأبوابها نفسِها عبر `src/shell-plugins`. **ولتطبيق الراكب وحدتُه
+ *  وقائمتُه** (`RIDER_PLUGINS` أدناه) — وما ليس في قائمة التطبيق الحاضر يبقى «غيرَ موجود». */
 const CAPTAIN_PLUGINS: ReadonlySet<string> = new Set([
   'OnlineService',
   'OfferAlert',
@@ -38,8 +38,21 @@ const CAPTAIN_PLUGINS: ReadonlySet<string> = new Set([
   'InAppReview',
 ]);
 
+/** **وملحقاتُ الراكب** في وحدته (`modules/taxo-rider-native` — القائمةُ قائمةُ `TaxoRiderNativeModule.kt`) */
+const RIDER_PLUGINS: ReadonlySet<string> = new Set([
+  'ScreenSecure',
+  'NativeCrash',
+  // الإشعارُ الحيّ أثناء الرحلة
+  'RideLive',
+  // الاختصاراتُ والبلاطةُ والودجات
+  'Launcher',
+  'RiderBubble',
+  'InAppReview',
+]);
+
 function captainPlugin(name: string): boolean {
-  return CAPTAIN_PLUGINS.has(name) && shellPluginsAvailable();
+  if (shellApp === 'captain') return CAPTAIN_PLUGINS.has(name);
+  return shellApp === 'rider' && RIDER_PLUGINS.has(name);
 }
 
 /** الملحقاتُ التي بُني مقابلُها الأصليُّ هنا — **وما ليس فيها يُجاب «غيرُ موجود»** فيسلك المنقولُ طريقَه لجهازٍ بلا الملحق */
@@ -53,7 +66,7 @@ const BUILT_PLUGINS: Readonly<Record<string, () => boolean>> = {
   SpeechInput: speechAvailable,
   // **مركزُ الأذونات للراكب** (`bridge/capacitor/permissions.ts`) — بما في React Native وحدَه. وتطبيقُ الكابتن (وحدتُه الأصليّةُ حاضرة)
   // يبقى «بلا الملحق» كما كان: شاشتُه تقرأ من `OfferAlert` حتى يُبنى مقابلُ `Permissions` الأصليُّ فيه
-  Permissions: () => Platform.OS === 'android' && !shellPluginsAvailable(),
+  Permissions: () => Platform.OS === 'android' && shellApp !== 'captain',
 };
 
 export const Capacitor = {

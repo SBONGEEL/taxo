@@ -14,6 +14,7 @@ import { unreadCount } from '@/api/endpoints';
 import type { Airport, Coordinates, VehicleCategory } from '@/api/types';
 import type { Place } from '@/lib/geocode';
 import { tr } from '@/lib/i18n';
+import { useRiderLauncher } from '@/lib/launcher';
 import { barOf } from '@/lib/nav-bar';
 import { needsRider } from '@/lib/payment';
 import { useRide } from '@/lib/ride';
@@ -264,6 +265,33 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     }
   });
 
+  // **اختصاراتُ الأيقونة والودجاتُ وزرّا إشعار الكابتن الغنيّ** (`lib/launcher` المنقول، وطرفُه الأصليُّ `modules/taxo-rider-native`):
+  // شاشاتٌ تُفتح لا أفعالٌ تُنفَّذ — والرحلةُ تبقى بتأكيد الراكب في تذكرتها. وأثناء رحلةٍ لا تُفتح تذكرةٌ فوقها
+  const [shortcut, setShortcut] = useState<'home' | 'work' | 'airport' | null>(null);
+  const shortcutDone = useCallback(() => setShortcut(null), []);
+  useRiderLauncher(app.user?.country_code, (action) => {
+    if (action === 'topup') topupWith();
+    else if (action === 'rides') {
+      setPage(null);
+      setNotifsOpen(false);
+      setTab('rides');
+    } else if (action === 'wallet' || action === 'loyalty') openPath(`/${action}`, tr('الإشعارات'));
+    else if (action === 'bookings') openPath('/account/bookings', tr('الإشعارات'));
+    else if (action.startsWith('go:')) openPath(action.slice(3), tr('الإشعارات'));
+    else if (!inTrip) {
+      const kind = action === 'ride_airport' ? 'airport' : action === 'ride_work' ? 'work' : 'home';
+      // بلا بيتٍ أو عملٍ محفوظ ⇐ «أماكني» ليضيفه
+      if (kind !== 'airport' && !places.some((place) => place.icon === kind)) {
+        setPage('places');
+        return;
+      }
+      setPage(null);
+      setNotifsOpen(false);
+      setTab('home');
+      setShortcut(kind);
+    }
+  });
+
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
   const [ridesSeen, setRidesSeen] = useState(false);
   useEffect(() => {
@@ -449,6 +477,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         <RiderHome
           active={tab === 'home' && !inTrip && searching === null && mapPick === null && !unconfirmedOpen && !notifsOpen}
           onOpen={open}
+          shortcut={shortcut}
+          onShortcutDone={shortcutDone}
           strip={unconfirmed !== null && unconfirmed.items.length > 0 ? <UnconfirmedStrip data={unconfirmed} onOpen={() => setUnconfirmedOpen(true)} /> : null}
         />
       </View>
