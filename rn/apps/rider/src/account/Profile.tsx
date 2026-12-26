@@ -17,6 +17,7 @@ import { useSession } from '@/lib/session';
 import { useWomenService } from '@/lib/women';
 
 import { ProfilePhoto } from './ProfilePhoto';
+import { ProvePhone } from './ProvePhone';
 
 /** التفضيلُ بخياراته الثلاثة كما في الأصل */
 const PREFERENCES: { value: GenderPreference; label: string }[] = [
@@ -27,16 +28,16 @@ const PREFERENCES: { value: GenderPreference; label: string }[] = [
 
 export interface ProfileProps {
   onBack: () => void;
-  onUnbuilt: (title: string) => void;
 }
 
-export function Profile({ onBack, onUnbuilt }: ProfileProps) {
+export function Profile({ onBack }: ProfileProps) {
   const ui = useUi();
   const { user, signOut, refreshUser } = useSession();
   // `enabled` يفتح عرضَ الجنس، و`available` (المفتاحُ مع الإقرار) يفتح ما يَعِد بمطابقة
   const { enabled, available, defaultPreference } = useWomenService();
   const [savingPreference, setSavingPreference] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [proving, setProving] = useState(false);
 
   if (!user) return null;
   // ملاحظةُ الخصوصيّة بالإقرار وحدَه — حقيقةٌ عن بياناتها تسري والخدمةُ مطفأة
@@ -99,7 +100,8 @@ export function Profile({ onBack, onUnbuilt }: ProfileProps) {
               <Txt v="caption" color={ui.c.text}>
                 {tr('أثبت ملكية رقمك لتأمين حسابك — يُطلب مرةً واحدة.')}
               </Txt>
-              <Button testID="profile-verify" label={tr('أثبت رقمي الآن')} kind="ink" size="md" onPress={() => onUnbuilt(tr('أثبت رقمي الآن'))} />
+              <Button testID="profile-verify" label={tr('أثبت رقمي الآن')} kind="ink" size="md" onPress={() => setProving(true)} />
+              {proving ? <ProvePhone onClose={() => setProving(false)} onDone={() => setProving(false)} /> : null}
             </View>
           </View>
         ) : null}

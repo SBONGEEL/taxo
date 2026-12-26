@@ -1,24 +1,13 @@
 // **بديلُ `@aparajita/capacitor-secure-storage`** — المخزنُ الآمن (Keystore على أندرويد، Keychain على iOS) عبر `expo-secure-store`،
-// **بالمفاتيح نفسِها** التي يكتبها `lib/biometric` المنقول (`taxo.session.refresh` و`taxo.device.secret`…).
+// **بالمفاتيح نفسِها** التي يكتبها `lib/biometric` المنقول (`taxo.session.refresh` و`taxo.device.secret`، وأسماؤها في الكابتن…).
 //
-// **والخياراتُ هي خياراتُ `src/secure-refresh.ts` حرفاً** — نقلُ ما تركه التطبيقُ الحاليّ (`legacy-migration`) يكتب رمزَ التجديد بها،
-// وما كُتب بخياراتٍ يُقرأ بها: لا يخرج من هذا الجهاز مع نسخةٍ احتياطيّة، ويُقرأ بعد أوّل فتحٍ للقفل (فالتجديدُ في الخلفيّة ممكن).
-// (انظر `bridge/README.md`.)
+// **والبابُ باب `src/secure-refresh.ts` نفسُه** — الناقلُ (`legacy-migration`) يكتب منه، فلا يفترق خيارٌ عن خيار؛ وفيه كتابةُ الجاري في
+// الموضع القديم على هاتفٍ مُرقّى (طريقُ التراجع). (انظر `bridge/README.md`.)
 
-import * as SecureStore from 'expo-secure-store';
-
-const OPTIONS: SecureStore.SecureStoreOptions = {
-  keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
-};
+import { secureItems } from '../../src/secure-refresh';
 
 export const SecureStorage = {
-  getItem(key: string): Promise<string | null> {
-    return SecureStore.getItemAsync(key, OPTIONS);
-  },
-  setItem(key: string, value: string): Promise<void> {
-    return SecureStore.setItemAsync(key, value, OPTIONS);
-  },
-  removeItem(key: string): Promise<void> {
-    return SecureStore.deleteItemAsync(key, OPTIONS);
-  },
+  getItem: (key: string): Promise<string | null> => secureItems.get(key),
+  setItem: (key: string, value: string): Promise<void> => secureItems.set(key, value),
+  removeItem: (key: string): Promise<void> => secureItems.remove(key),
 };

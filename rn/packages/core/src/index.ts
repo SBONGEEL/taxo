@@ -15,6 +15,7 @@ export * from './root';
 export * from './secure-refresh';
 export * from './secure-screen';
 export * from './shell-plugins';
+export * from './tap-haptics';
 export {
   type Colors,
   type TextVariant,

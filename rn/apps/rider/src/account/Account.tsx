@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, IconButton, LineIcon, type LineName, OrangeHeader, Press, Sheet, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { Button, IconButton, LineIcon, type LineName, OrangeHeader, Press, Sheet, Txt, openAppTour, useBarClearance, useUi } from '@taxo/ui';
 
 import { getRiderSummary } from '@/api/endpoints';
 import type { RiderSummary } from '@/api/types';
@@ -218,7 +218,7 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
               {shareMessage}
             </Txt>
           ) : null}
-          <Row testID="account-tour" icon="flag" label={tr('جولة في التطبيق')} onPress={() => onUnbuilt(tr('جولة في التطبيق'))} />
+          <Row testID="account-tour" icon="flag" label={tr('جولة في التطبيق')} onPress={openAppTour} />
         </View>
 
         <Button testID="account-signout" label={tr('تسجيل الخروج')} kind="soft" size="md" onPress={() => void signOut()} />

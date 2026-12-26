@@ -26,6 +26,7 @@ import { digits } from '@/lib/utils';
 import { DOC_LABEL, REVIEW_LABEL } from '@/screens/Vehicle';
 import { countDays } from '@/screens/t2/count';
 
+import { VehicleEdit } from './VehicleEdit';
 import { RECEIPT_TYPES, asUpload, describeShrink, pickFile, shrinkImage } from '../files';
 
 /** أيقونةُ كلِّ نوع — وصورُ المركبة بالمركبة: صورةٌ تُلتقط لا وثيقةٌ تُحمل */
@@ -135,12 +136,13 @@ function viewOf(docType: DocumentType, document: DriverDocument | undefined, tod
   return { tone: 'ok', sub: tr('سارية حتى {0}', { 0: date }), valid: true, end: 'valid', alarm: false, note: null };
 }
 
-export function Vehicle({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: (title: string) => void }) {
+export function Vehicle({ onBack }: { onBack: () => void }) {
   const ui = useUi();
   const { profile, refresh } = useDriver();
   const { user } = useSession();
   const [state, setState] = useState<DriverDocuments | null>(null);
   const [busy, setBusy] = useState<DocumentType | null>(null);
+  const [editing, setEditing] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -364,7 +366,20 @@ export function Vehicle({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: 
             </Txt>
             {/* صفاتُ المراجعة قراءةً — يضعها المشرف؛ ولا تُرسم ما دامت فارغة */}
             {vehicle.seats !== null && vehicle.seats !== undefined ? <Pair label={tr('المقاعد')} value={digits(String(vehicle.seats))} /> : null}
-            <Button testID="vehicle-edit" label={tr('تعديل بيانات المركبة')} kind="soft" onPress={() => onUnbuilt(tr('تعديل بيانات المركبة'))} />
+            {editing ? (
+              <VehicleEdit
+                vehicle={vehicle}
+                approved={profile?.driver.status === 'approved'}
+                onCancel={() => setEditing(false)}
+                onSaved={(reverted) => {
+                  setEditing(false);
+                  if (reverted) setDone(tr('غُيّرت بياناتٌ في رخصة المركبة، فعاد حسابُك «قيد المراجعة» حتى يعتمدها المشرف — ولا تصلك طلباتٌ حتى ذلك.'));
+                  void refresh();
+                }}
+              />
+            ) : (
+              <Button testID="vehicle-edit" label={tr('تعديل بيانات المركبة')} kind="soft" onPress={() => setEditing(true)} />
+            )}
           </View>
         ) : (
           <Txt v="label" color={ui.c.muted} testID="vehicle-none">

@@ -5,7 +5,11 @@
 //     ومفتاحُه في Android Keystore باسم المفتاح نفسِه. المفتاحُ يبقى للتطبيق ما بقي معرّفُه وتوقيعُه.
 //   · **الإعدادات** (≈٧٠ مفتاحاً) — `localStorage` لصفحة الغلاف، محفوظةٌ عند مصدر الصفحة (نطاقُ الغلاف).
 //
-// **يقرأ ولا يكتب ولا يمحو** — النقلُ إلى بيوت النسخة الجديدة يفعله `core/src/legacy-migration.ts`، ولا شيءَ يُطبع في السجلّ.
+// **يقرأ الإعداداتِ ولا يكتبها** — النقلُ إلى بيوت النسخة الجديدة يفعله `core/src/legacy-migration.ts`، ولا شيءَ يُطبع في السجلّ.
+//
+// **ويكتب شيئاً واحداً: رمزَ التجديد الجاري** (`mirrorSecureItem`) في موضعه القديم وبمفتاحه القديم — طريقُ التراجع: الخادمُ يُبطل الرمزَ
+// السابقَ عند كلِّ تدوير، فلو عاد التطبيقُ الحاليُّ (بإصدارٍ أعلى رقماً) لوجد رمزاً ميتاً وخرج كلُّ مستخدمٍ من حسابه. **وعلى هاتفٍ مُرقّى
+// وحدَه**: لا مفتاحَ قديمٌ ⇐ لا كتابة.
 // **ولا شبكة**: صفحةُ القراءة نصٌّ فارغٌ يُحمَّل بعنوان النطاق أساساً، فلا يخرج نداءٌ إليه ولا تُوقَظ خدمةُ صفحته الخلفيّة.
 
 package ly.tajora.legacy
@@ -58,6 +62,8 @@ class TaxoLegacyModule : Module() {
 
     AsyncFunction("readSecureItem") { prefixedKey: String -> readSecure(prefixedKey) }
 
+    AsyncFunction("mirrorSecureItem") { prefixedKey: String, value: String? -> mirrorSecure(prefixedKey, value) }
+
     AsyncFunction("readLocalStorage") { origin: String, promise: Promise ->
       Handler(Looper.getMainLooper()).post { readLocalStorage(origin, promise) }
     }
@@ -76,6 +82,25 @@ class TaxoLegacyModule : Module() {
       String(cipher.doFinal(Base64.decode(parts[0], BASE64_FLAGS)), Charsets.UTF_8)
     } catch (_: Exception) {
       null
+    }
+  }
+
+  /**
+   * يكتب القيمةَ بصيغة المكتبة القديمة نفسِها، أو ينزعها (`null` — خروجٌ من الحساب). **والمفتاحُ في Keystore يبقى** فدخولٌ لاحقٌ يُكتب كذلك.
+   * يعيد `false` إن لم يكن على هذا الهاتف مفتاحٌ قديم (تثبيتٌ جديد) أو تعذّرت الكتابة.
+   */
+  private fun mirrorSecure(prefixedKey: String, value: String?): Boolean {
+    return try {
+      val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+      val entry = keyStore.getEntry(prefixedKey, null) as? KeyStore.SecretKeyEntry ?: return false
+      val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      if (value == null) return prefs.edit().remove(prefixedKey).commit()
+      val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+      cipher.init(Cipher.ENCRYPT_MODE, entry.secretKey)
+      val sealed = Base64.encodeToString(cipher.doFinal(value.toByteArray(Charsets.UTF_8)), BASE64_FLAGS)
+      prefs.edit().putString(prefixedKey, sealed + SEPARATOR + Base64.encodeToString(cipher.iv, BASE64_FLAGS)).commit()
+    } catch (_: Exception) {
+      false
     }
   }
 

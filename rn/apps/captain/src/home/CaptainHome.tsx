@@ -608,6 +608,7 @@ export function CaptainHome({
         {phase === 'acc' && job ? (
           <TripCard
             turn={turn}
+            position={position}
             ride={job}
             approach={home.approach}
             car={car}

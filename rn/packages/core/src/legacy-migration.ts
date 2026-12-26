@@ -4,14 +4,14 @@
 // الصفحة عند **نطاق الغلاف**. النسخةُ الجديدةُ تُثبَّت فوقه بالمعرّف والتوقيع نفسَيهما فترث ملفّاتِه — وهذا الملفُّ ينقلها إلى بيوتها:
 //
 //   · مفاتيحُ `localStorage` **بأسمائها** إلى `localStorage` الجديد (المنقولُ يقرؤها كما كان) — **ولا يُكتب فوق مفتاحٍ موجود**.
-//   · رمزُ التجديد إلى المخزن الآمن الجديد (`secure-refresh.ts`) — **إن لم يكن فيه رمز**.
+//   · ما في المخزن الآمن القديم (رمزُ التجديد وبيانُ دخول البصمة) إلى الجديد **بأسمائه** (`secure-refresh.ts`) — **إن لم يكن فيه رمز**.
 //
 // **يُنادى قبل تحميل أيِّ ملفٍّ منقول** (`lib/i18n` وعميلُ الخادم يقرآن `localStorage` لحظةَ تحميلهما) — من `index.ts` لكلِّ تطبيق.
-// **ولا يمحو القديم**: النقلُ نسخٌ؛ والرمزُ القديمُ يموت وحدَه عند أوّل تدويرٍ (الخادمُ يُبطل السابق). **ولا يُطبع رمزٌ ولا قيمة.**
+// **ولا يمحو القديم**: النقلُ نسخٌ؛ ورمزُ التجديد في موضعه القديم يُجدَّد مع كلِّ تدويرٍ (`secure-refresh.ts`) فيبقى طريقُ التراجع. **ولا يُطبع رمزٌ ولا قيمة.**
 
 import { requireOptionalNativeModule } from 'expo';
 
-import { refreshIsHeldSecurely, secureRefreshStore } from './secure-refresh';
+import { LEGACY_PREFIX, LEGACY_SECURE_KEYS, refreshIsHeldSecurely, secureItems } from './secure-refresh';
 
 interface LegacyNative {
   hasLegacyData(): boolean;
@@ -22,8 +22,6 @@ interface LegacyNative {
 const MARK = 'taxo.rn.legacy_migration';
 const ATTEMPTS = 'taxo.rn.legacy_attempts';
 const MAX_ATTEMPTS = 3;
-/** اسمُه في المخزن الآمن القديم: بادئةُ المكتبة + `SESSION_KEY` من `lib/biometric.ts` في التطبيق الحاليّ */
-const LEGACY_REFRESH = 'capacitor-storage_taxo.session.refresh';
 
 export interface LegacyMigrationReport {
   at: string;
@@ -89,12 +87,14 @@ export async function migrateLegacyOnce(origin: string | undefined): Promise<Leg
   // ---- رمزُ التجديد أوّلاً: هو ما يُبقي المستخدمَ داخلاً، وقراءتُه لا تعتمد على صفحة
   let refresh = false;
   try {
-    const legacy = await native.readSecureItem(LEGACY_REFRESH);
-    if (legacy) {
-      // **لا يُكتب فوق رمزٍ موجود** — محاولةٌ سابقةٌ نقلته، أو دخولٌ جديدٌ سبق النقل
-      if (!(await refreshIsHeldSecurely())) await secureRefreshStore.save(legacy);
-      refresh = await refreshIsHeldSecurely();
+    // **لا يُكتب فوق رمزٍ موجود** — محاولةٌ سابقةٌ نقلته، أو دخولٌ جديدٌ سبق النقل
+    if (!(await refreshIsHeldSecurely())) {
+      for (const key of LEGACY_SECURE_KEYS) {
+        const legacy = await native.readSecureItem(LEGACY_PREFIX + key);
+        if (legacy) await secureItems.set(key, legacy);
+      }
     }
+    refresh = await refreshIsHeldSecurely();
   } catch {
     refresh = false;
   }

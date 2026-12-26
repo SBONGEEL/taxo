@@ -22,10 +22,11 @@ type Step = 'intro' | 'balance' | 'confirm';
 
 export interface DeleteAccountProps {
   onBack: () => void;
-  onUnbuilt: (title: string) => void;
+  /** «حوّل رصيدك» — صفحةُ التحويل نفسُها */
+  onTransfer: () => void;
 }
 
-export function DeleteAccount({ onBack, onUnbuilt }: DeleteAccountProps) {
+export function DeleteAccount({ onBack, onTransfer }: DeleteAccountProps) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const { signOut } = useSession();
@@ -127,7 +128,7 @@ export function DeleteAccount({ onBack, onUnbuilt }: DeleteAccountProps) {
                 <Txt v="label" color={ui.c.muted}>
                   {T.transferBody}
                 </Txt>
-                <Button testID="delete-transfer-go" label={T.transferButton} kind="soft" size="md" onPress={() => onUnbuilt(T.transferButton)} />
+                <Button testID="delete-transfer-go" label={T.transferButton} kind="soft" size="md" onPress={onTransfer} />
               </View>
             ) : null}
             <View style={card} testID="delete-forfeit">

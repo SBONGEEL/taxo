@@ -15,13 +15,17 @@ import { Animated, Easing, StyleSheet, TextInput, View } from 'react-native';
 import { elevation, fonts, radius, space } from '@taxo/core';
 import { ApproachTrack, type CarKey, InkSurface, LineIcon, Press, Sheet, Txt, useUi } from '@taxo/ui';
 
-import type { GenderPreference, Ride } from '@/api/types';
+import type { Coordinates, GenderPreference, Ride } from '@/api/types';
 import { MINUTES, countOf } from '@/lib/arabic-count';
+import { useFeature } from '@/lib/config';
+import { metersBetween } from '@/lib/eta';
+import { useGuaranteeCancelCost } from '@/lib/guarantees';
 import { tr } from '@/lib/i18n';
 import type { NextInstruction } from '@/lib/next-instruction';
 import { currencyLabel, digits, formatAmount } from '@/lib/utils';
 
 import type { Approach } from '../home/useCaptainHome';
+import { useAppState } from '../state';
 import { StopStrip, TurnStrip } from './Guidance';
 import { Emergency, HourlyCash, HourlyStrip, PartyRow, PrefsRow, RefuseParcel } from './Extras';
 
@@ -62,6 +66,8 @@ export function tripPhaseTitle(ride: Ride): string {
 interface Props {
   /** التعليمةُ التالية — و`null` لا شريط */
   turn: NextInstruction | null;
+  /** موقعُه الآن — لمؤقّت الالتقاط */
+  position: Coordinates | null;
   ride: Ride;
   approach: Approach | null;
   /** سيّارتُه من فوق — تسير على مسار الاقتراب */
@@ -85,7 +91,7 @@ interface Props {
   onRefuseParcel: () => void;
 }
 
-export function TripCard({ turn, ride, approach, car, busy, error, errorCode, genderPreference, onNavigate, onCall, onMessage, unreadMessages = 0, onAdvance, onCancel, onPause, onArriveStop, onResumeStop, onRefuseParcel }: Props) {
+export function TripCard({ turn, position, ride, approach, car, busy, error, errorCode, genderPreference, onNavigate, onCall, onMessage, unreadMessages = 0, onAdvance, onCancel, onPause, onArriveStop, onResumeStop, onRefuseParcel }: Props) {
   const ui = useUi();
   const phases = ride.parcel_fetch ? FETCH_PHASES : PHASES;
   const phase = phases[ride.status as Phase] ?? phases.accepted;
@@ -122,6 +128,9 @@ export function TripCard({ turn, ride, approach, car, busy, error, errorCode, ge
   useEffect(() => setEnding(false), [ride.id, ride.status]);
   const [picking, setPicking] = useState(false);
   const [reason, setReason] = useState<CancelReason | null>(null);
+  // **ثمنُ الإلغاء قبل تأكيده**: رحلةٌ مضمونةٌ أكّدها ⇒ رسمُها يخرج من محفظته
+  const cancelCost = useGuaranteeCancelCost(ride.id, ride.scheduled_for !== null, picking);
+  const pickupTimer = useFeature(useAppState().user?.country_code, 'pickup_wait_timer');
   const reasons = CANCEL_REASONS.filter((option) => option.code !== 'gender_mismatch' || genderPreference !== 'any');
 
   // «حتى الآن» حين دخل العدّادَ انتظارٌ أو وقفة؛ و«سعر متفاوض عليه» لا يُكتب «تقديرياً» — كما في الأصل
@@ -221,6 +230,7 @@ export function TripCard({ turn, ride, approach, car, busy, error, errorCode, ge
       <PrefsRow ride={ride} />
       <HourlyStrip ride={ride} />
       <HourlyCash ride={ride} />
+      {pickupTimer && !riding ? <PickupWait key={ride.id} ride={ride} position={position} /> : null}
       <PauseStrip ride={ride} currency={cur} />
 
       {/* «نقطة توقف» بعد بدء الرحلة وحدَها */}
@@ -333,6 +343,11 @@ export function TripCard({ turn, ride, approach, car, busy, error, errorCode, ge
               </Press>
             );
           })}
+          {cancelCost?.cancel_penalty ? (
+            <Txt color={ui.c.danger} style={styles.sheetNote} testID="trip-cancel-penalty">
+              {`${tr('رحلةٌ مضمونةٌ أكّدتَها — إلغاؤها يأخذ من محفظتك حتى')} ${formatAmount(cancelCost.cancel_penalty, cancelCost.currency)} ${cur} ${tr('للراكب، ويُنقص تقييمَك ويُسجَّل عليك إنذار. وبلوغُ')} ${digits(String(cancelCost.ban_threshold))} ${tr('من الاعتذارات خلال')} ${digits(String(cancelCost.ban_days))} ${tr('يوماً يحجبك عن الحجوزات المضمونة.')}`}
+            </Txt>
+          ) : null}
           {reason?.code === 'gender_mismatch' ? (
             <Txt color={ui.c.muted} style={styles.sheetNote}>
               {tr('لن تُحتسب عليكِ رسوم إلغاء. ويُسجَّل بلاغٌ على حساب الراكب، وتكرارُ البلاغات يوسم الحساب للمراجعة.')}
@@ -379,6 +394,28 @@ function useElapsedMinutes(since: string | null): number {
   return Math.max(0, Math.floor((now - started) / 60_000));
 }
 
+const PICKUP_NEAR_METERS = 80;
+
+/** **مؤقّتُ الانتظار عند نقطة الالتقاط** (`PickupWaitT2`) — عرضٌ وحدَه: من بلوغ الموقع أو من زرّ «وصلت»، **الأسبقُ منهما** */
+function PickupWait({ ride, position }: { ride: Ride; position: Coordinates | null }) {
+  const [reachedAt, setReachedAt] = useState<string | null>(null);
+  const near = ride.status === 'accepted' && position !== null && metersBetween(position, ride.pickup) <= PICKUP_NEAR_METERS;
+  useEffect(() => {
+    if (near && reachedAt === null) setReachedAt(new Date().toISOString());
+  }, [near, reachedAt]);
+  const arrived = ride.status === 'arrived' ? ride.arrived_at : null;
+  const since = reachedAt && arrived ? (reachedAt < arrived ? reachedAt : arrived) : (reachedAt ?? arrived);
+  const minutes = useElapsedMinutes(since);
+  if (since === null || (ride.status !== 'accepted' && ride.status !== 'arrived')) return null;
+  return (
+    <View style={styles.strip} testID="trip-pickup-wait">
+      <Txt color="#FFE3D6" style={styles.pickupWait}>
+        {tr('عند نقطة الالتقاط منذ {0}', { 0: countOf(minutes, MINUTES, true) })}
+      </Txt>
+    </View>
+  );
+}
+
 /** **شريطُ الانتظار والوقفة** (`PauseT2` في `screens/t2/RideT2.tsx` بنصّه): «بانتظار الراكب» عند الوصول و«وقفة» في منتصف الرحلة.
  *  **العدّادُ يمشي محلّياً والمبلغُ من الخادم** — كابتنٌ يقرأ «٠ دقيقة» طوال وقوفه يظنّ أن وصولَه لم يُسجَّل. */
 function PauseStrip({ ride, currency }: { ride: Ride; currency: string }) {
@@ -414,6 +451,7 @@ const styles = StyleSheet.create({
   strip: { marginTop: 10, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.08)', paddingVertical: 9, paddingHorizontal: 12, gap: 4 },
   stripWarn: { backgroundColor: 'rgba(255,170,60,0.2)' },
   stripRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pickupWait: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18 },
   stripLabel: { flex: 1, fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18 },
   stripMin: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
   stripEnd: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 17 },

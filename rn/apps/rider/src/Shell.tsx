@@ -738,7 +738,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           <Rides
             active={tab === 'rides' && after === null}
             onHome={() => setTab('home')}
-            onUnbuilt={setUnbuilt}
+            onBookings={() => setPage('bookings')}
             // كلُّ بطاقةٍ تفتح تفاصيلَ رحلتها (كما في التطبيق الحاليّ) — ومنها «إكمال الدفع» لمن انتهت رحلتُه وهو خارج التطبيق
             onOpenRide={(item) => setDetailsId(item.ride.id)}
           />
@@ -832,15 +832,15 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
           <PageTexture />
           {page === 'profile' ? (
-            <Profile onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+            <Profile onBack={() => setPage(null)} />
           ) : page === 'help' ? (
-            <Help onBack={() => setPage(null)} onSupport={() => setSupport({ view: 'list' })} onUnbuilt={setUnbuilt} />
+            <Help onBack={() => setPage(null)} onSupport={() => setSupport({ view: 'list' })} />
           ) : page === 'legal' ? (
             <Legal onBack={() => setPage(null)} />
           ) : page === 'cards' ? (
             <Cards onBack={() => setPage(null)} />
           ) : page === 'delete' ? (
-            <DeleteAccount onBack={() => setPage(null)} onUnbuilt={setUnbuilt} />
+            <DeleteAccount onBack={() => setPage(null)} onTransfer={() => setPage('wallet-transfer')} />
           ) : page === 'settings' ? (
             <Settings onBack={() => setPage(null)} />
           ) : page === 'permissions' ? (

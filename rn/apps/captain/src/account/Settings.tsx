@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, Chip, Field, IconButton, LineIcon, type LineName, OrangeHeader, Press, Sheet, Toggle, Txt, useUi } from '@taxo/ui';
+import { Button, Chip, Field, IconButton, LineIcon, type LineName, OrangeHeader, Press, Sheet, Toggle, Txt, openAppTour, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import {
@@ -88,12 +88,11 @@ function applyDriverTone(tone: string, on: boolean): void {
 interface SettingsProps {
   onBack: () => void;
   /** بابٌ لم يُبنَ بعد — يُقال باسمه */
-  onUnbuilt: (title: string) => void;
   /** صفحةُ «الخدمة النسائية» — للكابتنة حيث الخدمةُ مشتعلة */
   onWomen: () => void;
 }
 
-export function Settings({ onBack, onUnbuilt, onWomen }: SettingsProps) {
+export function Settings({ onBack, onWomen }: SettingsProps) {
   const ui = useUi();
   const appearance = useAppearance();
   const { profile, refresh } = useDriver();
@@ -735,7 +734,7 @@ export function Settings({ onBack, onUnbuilt, onWomen }: SettingsProps) {
 
         <Group label={tr('المساعدة والخصوصيّة')} />
         <View style={card}>
-          <Press testID="settings-tour" label={tr('جولة في التطبيق')} onPress={() => onUnbuilt(tr('جولة في التطبيق'))} style={styles.row}>
+          <Press testID="settings-tour" label={tr('جولة في التطبيق')} onPress={openAppTour} style={styles.row}>
             <Tile icon="help" />
             <Txt v="label" color={ui.c.text} style={[styles.grow, styles.strong]}>
               {tr('جولة في التطبيق')}

@@ -66,10 +66,11 @@ interface Props {
   onOpenRide: (item: RideListItem) => void;
   onHome: () => void;
   /** ما لم يُبنَ بعد — يُقال باسمه */
-  onUnbuilt: (name: string) => void;
+  /** «رحلات مجدولة» — حيث يُلغى الحجز */
+  onBookings: () => void;
 }
 
-export function Rides({ active, onOpenRide, onHome, onUnbuilt }: Props) {
+export function Rides({ active, onOpenRide, onHome, onBookings }: Props) {
   const ui = useUi();
   const clearance = useBarClearance();
   const guarantee = useGuaranteedBooking();
@@ -261,7 +262,7 @@ export function Rides({ active, onOpenRide, onHome, onUnbuilt }: Props) {
                 key={booking.id}
                 testID={`rides-booking-${booking.id}`}
                 label={tr('رحلات مجدولة')}
-                onPress={() => onUnbuilt(tr('رحلات مجدولة'))}
+                onPress={onBookings}
                 style={[styles.card, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]}
               >
                 {body}

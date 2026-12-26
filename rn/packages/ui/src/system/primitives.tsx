@@ -14,7 +14,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import { type TextVariant, elevation, fonts, motion, radius, space, touch, typeScale } from '@taxo/core';
+import { type TextVariant, elevation, fonts, motion, radius, space, tapHaptic, touch, typeScale } from '@taxo/core';
 
 import { LineIcon, type LineName } from './Icon';
 import { useUi } from './theme';
@@ -57,6 +57,8 @@ interface PressProps {
   style?: StyleProp<ViewStyle>;
   /** موضعُه بين إخوته (`flex`، `alignSelf`) — على الغلاف الخارجيّ، و`style` لشكله */
   outerStyle?: StyleProp<ViewStyle>;
+  /** نقرةُ اهتزازٍ عند اللمس — الزرُّ الرئيسيُّ وحدَه */
+  haptic?: boolean;
   children: ReactNode;
 }
 
@@ -80,7 +82,7 @@ export function usePending(onPress: PressProps['onPress']): [boolean, () => void
 }
 
 /** سطحٌ يُضغط: ينكمش قليلاً تحت الإصبع (`.pr`) — حركةٌ على الخيط الأصليّ لا تُبطئ هاتفاً ضعيفاً */
-export function Press({ onPress, disabled, label, role = 'button', selected, checked, testID, style, outerStyle, children }: PressProps) {
+export function Press({ onPress, disabled, label, role = 'button', selected, checked, testID, style, outerStyle, haptic, children }: PressProps) {
   const scale = useRef(new Animated.Value(1)).current;
   const [, run] = usePending(onPress);
   const to = (value: number) =>
@@ -99,7 +101,10 @@ export function Press({ onPress, disabled, label, role = 'button', selected, che
       disabled={disabled}
       style={outerStyle}
       onPress={run}
-      onPressIn={() => to(motion.pressScale)}
+      onPressIn={() => {
+        if (haptic) tapHaptic();
+        to(motion.pressScale);
+      }}
       onPressOut={() => to(1)}
       hitSlop={6}
     >
@@ -140,6 +145,7 @@ export function Button({ label, onPress, kind = 'primary', size = 'lg', icon, di
       testID={testID}
       onPress={working ? undefined : run}
       disabled={disabled}
+      haptic={kind === 'primary' && !working}
       label={label}
       style={[
         styles.button,

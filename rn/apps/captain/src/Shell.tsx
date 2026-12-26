@@ -587,9 +587,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           ) : page === 'parcels' ? (
             <Parcels onBack={backPage} onRide={setDetailsId} />
           ) : page === 'vehicle' ? (
-            <Vehicle onBack={backPage} onUnbuilt={setUnbuilt} />
+            <Vehicle onBack={backPage} />
           ) : page === 'settings' ? (
-            <Settings onBack={backPage} onUnbuilt={setUnbuilt} onWomen={() => setPage('women')} />
+            <Settings onBack={backPage} onWomen={() => setPage('women')} />
           ) : page === 'referrals' ? (
             <Referrals onBack={backPage} onUnbuilt={setUnbuilt} />
           ) : page === 'offers' ? (

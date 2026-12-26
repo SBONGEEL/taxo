@@ -6,7 +6,7 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, setTapHaptics, space } from '@taxo/core';
 import { Button, LineIcon, PageTexture, Press, Txt, useUi } from '@taxo/ui';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -14,8 +14,10 @@ import { Capacitor } from '@capacitor/core';
 import { ApiError } from '@/api/client';
 import { acceptPolicies, getAppVersion, pendingPolicies } from '@/api/endpoints';
 import type { AppVersion, PendingPolicy } from '@/api/types';
+import { useFeature } from '@/lib/config';
 import { language, tr } from '@/lib/i18n';
 
+import { Tour } from './Tour';
 import { useAppState } from './state';
 
 const APP = 'rider' as const;
@@ -50,6 +52,8 @@ function useOnShow(run: () => void): void {
 
 export function Gates({ children }: { children: ReactNode }) {
   const country = useAppState().user?.country_code;
+  const haptics = useFeature(country, 'haptics');
+  useEffect(() => setTapHaptics(haptics), [haptics]);
   const [verdict, setVerdict] = useState<AppVersion | null>(null);
   const [muted, setMuted] = useState(() => Date.now() < (Number(localStorage.getItem(SNOOZE_KEY) ?? '0') || 0));
   useOnShow(
@@ -94,6 +98,7 @@ export function Gates({ children }: { children: ReactNode }) {
           }}
         />
       ) : null}
+      <Tour />
       {country ? <Reconsent /> : null}
     </>
   );

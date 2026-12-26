@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, IconButton, LineIcon, type LineName, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
+import { Button, IconButton, LineIcon, type LineName, OrangeHeader, Press, Skeleton, Txt, openAppTour, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import { getSiteHelp } from '@/api/endpoints';
@@ -36,10 +36,9 @@ export interface HelpProps {
   onBack: () => void;
   /** «طلباتي» — محادثاتُه مع الدعم */
   onSupport: () => void;
-  onUnbuilt: (title: string) => void;
 }
 
-export function Help({ onBack, onSupport, onUnbuilt }: HelpProps) {
+export function Help({ onBack, onSupport }: HelpProps) {
   const ui = useUi();
   const [help, setHelp] = useState<HelpData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +77,7 @@ export function Help({ onBack, onSupport, onUnbuilt }: HelpProps) {
       <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* جولةُ التطبيق تُفتح ثانيةً من هنا — قبل الأسئلة: من يسأل «كيف» يبدأ بها */}
         <View style={list}>
-          <Door testID="help-tour" icon="flag" title={tr('جولة في التطبيق')} onPress={() => onUnbuilt(tr('جولة في التطبيق'))} />
+          <Door testID="help-tour" icon="flag" title={tr('جولة في التطبيق')} onPress={openAppTour} />
         </View>
 
         {error ? (
