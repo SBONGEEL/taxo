@@ -374,7 +374,10 @@ export function HomeT2Screen() {
   const comms = useComms();
   useDriverLauncher({
     country: user?.country_code,
-    online,
+    // **يريد الاستقبال، لا «المقبسُ حيٌّ الآن»** (قِيس على S21 ٢٠٢٦-١٢-٢٦ والهاتفُ مقفل): الهاتفُ يرمي الطلبَ الواصلَ إشعاراً حين
+    // يقرأ هنا `false` («push skipped: offline»)، والصفحةُ تُوقَف بعد الانقطاع فلا تكتب `true` ثانيةً — فيعيده الخادمُ متّصلاً
+    // بموقع الخدمة وطلباتُه تُرمى بصمت. فلا يُطفأ إلا بيده أو برفضٍ نهائيّ
+    online: online || reconnecting,
     earningsText: earnings ? `${formatAmount(earnings.earned, earnings.currency)} ${CURRENCY_LABEL[earnings.currency]}` : null,
     ridesToday: earnings ? earnings.completed_rides : null,
     onAction: (action) => {
