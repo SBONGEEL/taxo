@@ -20,6 +20,8 @@ import { biometryLabel } from '@/lib/biometric';
 import { useConfig, useFeature } from '@/lib/config';
 import { crashReportsEnabled, setCrashReportsEnabled } from '@/lib/crash-reports';
 import { LANGUAGE_NAME, language, tr } from '@/lib/i18n';
+import { launcherAvailable } from '@/lib/launcher';
+import { riderBubbleChosen, setRiderBubbleChosen } from '@/lib/rider-bubble';
 import { useSession } from '@/lib/session';
 import {
   type RingTone,
@@ -67,6 +69,8 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const code = user?.country_code;
   const country = config?.countries.find((entry) => entry.country_code === code);
   const tonesOn = useFeature(code, TONES_FLAG);
+  const bubbleOn = useFeature(code, 'rider_bubble');
+  const [bubble, setBubble] = useState(riderBubbleChosen);
 
   const [marketing, setMarketing] = useState<boolean | null>(null);
   const [tones, setTones] = useState<RingTone[] | null>(null);
@@ -285,6 +289,26 @@ export function Settings({ onBack }: { onBack: () => void }) {
             />
           ) : null}
         </View>
+
+        {/* **«فقاعة الرحلة»** (`components/RiderBubbleSetting`) — اختياريّةٌ يشعلها بنفسه، وحينها وحدَها يُسأل إذنُ الظهور فوق التطبيقات */}
+        {bubbleOn && launcherAvailable() ? (
+          <>
+            <Group label={tr('فقاعة الرحلة')} />
+            <View style={card}>
+              <SwitchRow
+                testID="settings-bubble"
+                icon="nav"
+                title={tr('فقاعة الرحلة')}
+                hint={tr('فقاعةٌ صغيرةٌ فوق التطبيقات أثناء البحث والرحلة: وقتُ الوصول والمركبة، والاتصالُ والرسائلُ والمشاركة. تحتاج إذنَ «الظهور فوق التطبيقات».')}
+                on={bubble}
+                onToggle={() => {
+                  setRiderBubbleChosen(!bubble);
+                  setBubble(!bubble);
+                }}
+              />
+            </View>
+          </>
+        ) : null}
 
         {/* الدخولُ السريع لمن يملكه، وسطرٌ يقول ما يفعله من لا يملكه — والمجموعةُ باقيةٌ بتقارير الأعطال */}
         <Group label={tr('الدخول والخصوصيّة')} />

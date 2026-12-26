@@ -10,15 +10,23 @@ import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { redeemCodeOf, space, useLinks } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { PushNotifications } from '@capacitor/push-notifications';
+
 import { unreadCount } from '@/api/endpoints';
 import type { Airport, Coordinates, VehicleCategory } from '@/api/types';
+import { useApproachMinutes } from '@/lib/arrival';
+import { useBubbleAction } from '@/lib/bubble-actions';
 import type { Place } from '@/lib/geocode';
 import { tr } from '@/lib/i18n';
-import { useRiderLauncher } from '@/lib/launcher';
+import { launcherAvailable, useRiderLauncher } from '@/lib/launcher';
 import { RATE_FLAG, googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { barOf } from '@/lib/nav-bar';
 import { needsRider } from '@/lib/payment';
-import { useRide } from '@/lib/ride';
+import { isActive, useRide } from '@/lib/ride';
+import { useRideLive } from '@/lib/ride-live';
+import { useRiderBubbleBridge } from '@/lib/rider-bubble';
+import { routeCommsPush, setCommsPushRoute } from '@/lib/trip-comms';
 import { VOICE_FLAG, VOICE_PHRASE_FLAG } from '@/lib/voice-input';
 
 import { Account } from './account/Account';
@@ -39,7 +47,7 @@ import { Places } from './account/Places';
 import { Profile } from './account/Profile';
 import { Referrals } from './account/Referrals';
 import { Settings } from './account/Settings';
-import { type HomeTarget, RiderHome } from './home/RiderHome';
+import { type HomeShortcut, type HomeTarget, RiderHome } from './home/RiderHome';
 import { Notifications } from './notifications/Notifications';
 import { MapPick } from './order/MapPick';
 import { Unconfirmed, UnconfirmedStrip, useRiderUnconfirmed } from './pay/Unconfirmed';
@@ -71,6 +79,9 @@ import { useNashmi } from './nashmi';
 const RIDER_STICKERS: readonly NashmiStickerText[] = ['دقيقة وبنزل', 'ولا يهمّك', 'يا نشمي!'];
 const NO_STICKERS: readonly NashmiStickerText[] = [];
 import type { TripDraft } from './trip/types';
+
+/** تفضيلاتُ الطرف الأصليّ للفقاعة والودجات — البابُ نفسُه الذي يكتبه `lib/rider-bubble` */
+const launcherPrefs = registerPlugin<{ setPrefs(options: Record<string, boolean | string | null>): Promise<void> }>('Launcher');
 
 /** ما يفتحه رابطٌ من الخارج غيرَ صفحات `PAGE_OF_PATH` — مساراتُ `openPath` المبنيّة */
 const LINKED: ReadonlySet<string> = new Set(['/support', '/account', '/wallet', '/wallet/pay', '/payments/unconfirmed']);
@@ -146,7 +157,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   /** ما بعد الرحلة: الدفعُ ثمّ التقييم — شاشتان فوق كلِّ شيء، برقم رحلتهما (الرحلةُ نفسُها تُطوى حين يكتمل دفعُها) */
   const [after, setAfter] = useState<{ rideId: string; step: 'pay' | 'rate' } | null>(null);
   // الرحلةُ القائمة (أو خاتمتُها التي لم تُطوَ) — من الخادم والقناة الحيّة (`lib/ride` المنقول)
-  const { ride, closeOutcome } = useRide();
+  const { ride, closeOutcome, driverPing } = useRide();
   // **محادثةُ الرحلة وملصقاتُ نشمي** (الأمرُ الخامس ٢٥/١٢، البند ٨) — لوحٌ يفتحه زرُّ «رسالة للكابتن» وحدَه، ويُغلق مع انتهاء الرحلة
   const [chatOpen, setChatOpen] = useState(false);
   const chatRideId = ride?.id ?? null;
@@ -257,6 +268,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     setSupport(null);
     setUnconfirmedOpen(false);
   };
+  const foldLatest = useRef(foldPages);
+  foldLatest.current = foldPages;
   useLinks((link) => {
     if (inTrip) return;
     foldPages();
@@ -277,8 +290,15 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
   // **اختصاراتُ الأيقونة والودجاتُ وزرّا إشعار الكابتن الغنيّ** (`lib/launcher` المنقول، وطرفُه الأصليُّ `modules/taxo-rider-native`):
   // شاشاتٌ تُفتح لا أفعالٌ تُنفَّذ — والرحلةُ تبقى بتأكيد الراكب في تذكرتها. وأثناء رحلةٍ لا تُفتح تذكرةٌ فوقها
-  const [shortcut, setShortcut] = useState<'home' | 'work' | 'airport' | null>(null);
+  const [shortcut, setShortcut] = useState<HomeShortcut | null>(null);
   const shortcutDone = useCallback(() => setShortcut(null), []);
+  /** تذكرةٌ تُفتح من خارج التطبيق: الرئيسيّةُ أوّلاً، وهي تفتحها حين تعرف الموضعَ والفئة */
+  const fromOutside = (next: HomeShortcut) => {
+    foldPages();
+    setNotifsOpen(false);
+    setTab('home');
+    setShortcut(next);
+  };
   useRiderLauncher(app.user?.country_code, (action) => {
     foldPages();
     if (action === 'topup') topupWith();
@@ -296,12 +316,78 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         setPage('places');
         return;
       }
-      setPage(null);
-      setNotifsOpen(false);
-      setTab('home');
-      setShortcut(kind);
+      fromOutside(kind);
     }
   });
+
+  // **نقرةُ إشعار النظام** (`NotificationTaps` و`RideComms` في التطبيق الحاليّ): رسالةُ الكابتن تفتح المحادثة، وحملةٌ برابطٍ تفتح
+  // شاشتَها، وما عداهما يفتح التطبيقَ على رحلته كما هو. **والإقلاعُ البارد**: تُحفظ النقرةُ حتى تُقرأ الرحلةُ من الخادم
+  const [chatAsk, setChatAsk] = useState<string | null>(null);
+  useEffect(() => {
+    if (chatAsk === null || chatRideId !== chatAsk) return;
+    setChatAsk(null);
+    setTab('home');
+    foldLatest.current();
+    setChatOpen(true);
+  }, [chatAsk, chatRideId]);
+  const tapped = useRef<(link: string) => void>(() => undefined);
+  tapped.current = (link) => {
+    foldPages();
+    openPath(link, tr('الإشعارات'));
+  };
+  const chatOpenRef = useRef(chatOpen);
+  chatOpenRef.current = chatOpen;
+  useEffect(() => {
+    setCommsPushRoute((data, how) => {
+      if (how === 'received') return data.type === 'chat_message' && chatOpenRef.current;
+      if (data.type === 'chat_message') setChatAsk(data.ride_id ?? null);
+      // المكالمةُ الصوتيّةُ لم تُبنَ في هذه النسخة — تُقال ولا تُبتلع النقرة
+      else setUnbuilt(ui.pick('الاتصال بالكابتن', 'Appeler le chauffeur'));
+      return true;
+    });
+    let handle: { remove: () => Promise<void> } | null = null;
+    let gone = false;
+    if (Capacitor.isPluginAvailable('PushNotifications')) {
+      void PushNotifications.addListener('pushNotificationActionPerformed', (item) => {
+        const data = (item.notification.data ?? {}) as Record<string, string>;
+        if (routeCommsPush(data, 'tap')) return;
+        const link = data.type === 'campaign' ? data.link : undefined;
+        if (link && link.startsWith('/') && !link.startsWith('//')) tapped.current(link);
+      })
+        .then((listener) => {
+          if (gone) void listener.remove();
+          else handle = listener;
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      gone = true;
+      setCommsPushRoute(null);
+      void handle?.remove();
+    };
+    // المسجِّلُ واحدٌ ما دام الغلافُ مركّباً — وما يتبدّل يُقرأ من مراجعه
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // **الإشعارُ الحيّ وفقاعةُ الرحلة وودجاتُها** (`lib/ride-live` · `lib/rider-bubble` المنقولان): خلف مفاتيحها، والفقاعةُ باختيار
+  // صاحبها من «الإعدادات». ما يُكتب للهاتف حالُ الرحلة وأسماءُ الأماكن وحدَها
+  const tracking = isActive(ride) ? ride : null;
+  const approach = useApproachMinutes(tracking, driverPing);
+  useRideLive(app.user?.country_code, tracking, approach);
+  useRiderBubbleBridge({ country: app.user?.country_code, ride: tracking, approachMinutes: approach, places, recent: recents.map((row) => row.address) });
+  // تعديلُ الوجهة أثناء الرحلة لم يُبنَ هنا — فلا زرَّ له في الفقاعة (الجسرُ المنقولُ يكتبه من مفتاح الدولة، وهذا بعده)
+  const destinationChange = app.feature('destination_change_in_ride');
+  useEffect(() => {
+    if (launcherAvailable()) void launcherPrefs.setPrefs({ rider_edit_dest: false }).catch(() => undefined);
+  }, [destinationChange]);
+  useBubbleAction('where_to', () => fromOutside('search'), !inTrip);
+  const recentAt = (index: number) => {
+    const row = recents[index];
+    if (row) fromOutside({ kind: 'last', label: row.address, place: { id: `recent:${row.key}`, name: row.address, lat: row.point.lat, lng: row.point.lng } });
+  };
+  useBubbleAction('recent_0', () => recentAt(0), !inTrip);
+  useBubbleAction('recent_1', () => recentAt(1), !inTrip);
+  useBubbleAction('recent_2', () => recentAt(2), !inTrip);
 
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
   const [ridesSeen, setRidesSeen] = useState(false);

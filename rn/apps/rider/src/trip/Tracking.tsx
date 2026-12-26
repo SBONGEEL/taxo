@@ -14,15 +14,13 @@ import { ApproachTrack, Button, InkSurface, LineIcon, Press, Sheet, Txt, useUi }
 import type { Ride } from '@/api/types';
 import { CANCELLABLE, shareRide, useTrackingSheet } from '@/components/ride/useTrackingSheet';
 import { useApproachMinutes } from '@/lib/arrival';
+import { useBubbleAction } from '@/lib/bubble-actions';
 import { tr } from '@/lib/i18n';
 import { RIDE_STATUS_LABEL, VEHICLE_LABEL } from '@/lib/labels';
 import type { DriverPing } from '@/lib/ride';
-import { useRideLive } from '@/lib/ride-live';
 import { digits, formatMoney } from '@/lib/utils';
 import { useWomenService } from '@/lib/women';
 import { carKey } from '@/taxo2/cars';
-
-import { useAppState } from '../state';
 
 import { WomenNoCaptain, isWomenRide, womenApproachTitle } from './Women';
 
@@ -56,6 +54,9 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
   const ui = useUi();
   const women = useWomenService();
   const t = useTrackingSheet({ ride, onChanged });
+  // **زرّا الفقاعة والودجة** (`TrackingT2`): الإلغاءُ يفتح ورقتَه بتأكيدها ورسمها — لا يُلغي؛ والمشاركةُ زرُّها نفسُه
+  useBubbleAction('cancel_ride', () => t.setConfirming(true), CANCELLABLE.has(ride.status));
+  useBubbleAction('share_ride', () => void shareRide(ride, null));
   const category = VEHICLE_LABEL[ride.vehicle_category] ?? ride.vehicle_category;
   // **التقديرُ كما سيدفعه** — ما يعرضه التطبيقُ الحاليّ (`TrackingT2 → estimateShown`): ما يبقى عليه من الرحلة الأولى إن وُجد، وإلا تقديرُ
   // الخادم المقرَّب (`rider_estimate`). قِيس على S21 (2079): التذكرةُ قالت 2.24 والبحثُ قال 2.234 لأنّه قرأ `estimated_fare` الخام.
@@ -237,8 +238,6 @@ function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
   const vehicle = driver?.vehicle ?? null;
   const heading = ride.status === 'accepted';
   const minutes = useApproachMinutes(ride, ping);
-  // **الإشعارُ الحيّ** (`lib/ride-live` المنقول) — سطرٌ واحدٌ صامتٌ يتبدّل بحال الرحلة، خلف مفتاحه، ويُمحى حين تُطوى هذه البطاقة
-  useRideLive(useAppState().user?.country_code, ride, minutes);
   const first = (driver?.name ?? '').trim().split(/\s+/)[0] ?? '';
   const car = vehicle ? carKey('', vehicle.category) : null;
 

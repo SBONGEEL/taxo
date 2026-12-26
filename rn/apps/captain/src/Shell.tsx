@@ -22,7 +22,7 @@ import { destinationFor } from '@/lib/notification-route';
 import { listenToPush } from '@/lib/push';
 import { RATE_FLAG, googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { useRide } from '@/lib/ride';
-import { routeCommsPush } from '@/lib/trip-comms';
+import { routeCommsPush, setCommsPushRoute } from '@/lib/trip-comms';
 
 import { Account } from './account/Account';
 import { type CaptainPage, PAGE_OF_PATH } from './account/pages';
@@ -106,6 +106,28 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   useEffect(() => {
     if (chatRideId === null) setChatOpen(false);
   }, [chatRideId]);
+  // **نقرةُ إشعار الرسالة تفتح المحادثة** — وكانت تُبتلع: لا طبقةَ تسمعها في هذه النسخة (`setCommsPushRoute` بلا مسجِّل). **وفي
+  // الإقلاع البارد** تنتظر حتى تُقرأ الرحلةُ من الخادم. والواصلُ والمحادثةُ مفتوحةٌ لا بلاغَ له فوقها
+  const [chatAsk, setChatAsk] = useState<string | null>(null);
+  useEffect(() => {
+    if (chatAsk === null || chatRideId !== chatAsk) return;
+    setChatAsk(null);
+    setChatOpen(true);
+  }, [chatAsk, chatRideId]);
+  const chatOpenRef = useRef(chatOpen);
+  chatOpenRef.current = chatOpen;
+  useEffect(() => {
+    setCommsPushRoute((data, how) => {
+      if (how === 'received') return data.type === 'chat_message' && chatOpenRef.current;
+      if (data.type === 'chat_message') setChatAsk(data.ride_id ?? null);
+      // المكالمةُ الصوتيّةُ لم تُبنَ في هذه النسخة — تُقال ولا تُبتلع النقرة
+      else setUnbuilt(ui.pick('الاتصال بالراكب', 'Appeler le client'));
+      return true;
+    });
+    return () => setCommsPushRoute(null);
+    // المسجِّلُ واحدٌ ما دام الغلافُ مركّباً
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [tab, setTab] = useState('home');
   /** اسمُ ما ضُغط ولم يُبنَ بعد — يُقال في لوحٍ وله مخرج */
   const [unbuilt, setUnbuilt] = useState<string | null>(null);

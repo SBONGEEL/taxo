@@ -44,6 +44,7 @@ import { VEHICLE_LABEL } from '@/lib/labels';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { formatMoney } from '@/lib/utils';
 import { nearestAirport } from '@/lib/widget-core';
+import { useWidgetFeed } from '@/lib/widget-feed';
 import { carKey } from '@/taxo2/cars';
 
 import { usePlaces } from '../places';
@@ -75,6 +76,9 @@ export type HomeTarget =
 
 export type ServiceKey = ServiceArt;
 
+/** ما يُطلب من خارج التطبيق: وجهةٌ معتادةٌ بنوعها، أو وجهةٌ بعينها (من الأخيرة)، أو لوحُ البحث */
+export type HomeShortcut = QuickChip['kind'] | 'search' | QuickChip;
+
 interface ServiceRow {
   key: ServiceKey;
   name: string;
@@ -96,7 +100,7 @@ interface Props {
   /** شريطُ «رحلةٌ لم يكتمل دفعها» — في أعلى الرئيسيّة كما في التطبيق الحاليّ؛ `null` حين لا شيءَ ينتظر */
   strip?: ReactElement | null;
   /** وجهةٌ معتادةٌ طُلبت من خارج التطبيق (اختصارُ الأيقونة أو ودجة) — تُفتح تذكرتُها كلمسِ خانتها، **ولا رحلةَ تُطلب بلا تأكيده** */
-  shortcut?: QuickChip['kind'] | null;
+  shortcut?: HomeShortcut | null;
   onShortcutDone?: () => void;
 }
 
@@ -114,6 +118,10 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
   const country = app.country;
   const home = useHome(app.user?.country_code, app.feature('airport_enabled'), active);
   const { places, recents, loading: placesLoading, refresh: refreshPlaces } = usePlaces();
+
+  // ——— ودجاتُ الراكب (`lib/widget-feed` المنقول): ما تعرضه يُكتب من أبوابه الحقيقيّة حين يُفتح التطبيقُ ويعود، خلف مفتاحها
+  const nearestMinutes = Object.values(home.eta.minutes ?? {}).filter((value): value is number => typeof value === 'number');
+  useWidgetFeed(app.user?.country_code, app.user !== null, nearestMinutes.length > 0 ? Math.min(...nearestMinutes) : null, home.here ?? home.center, places);
 
   // ——— الفئات: بترتيب الدولة من `/config` — والخدمةُ النسائيّة بمنطقها (`lib/women`) تُنقل مع رحلة الراكب، فلا تُعرض هنا قبله
   const categories = useMemo(() => shownCategories(country?.vehicle_categories ?? [], false), [country]);
@@ -269,7 +277,8 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
   orderRef.current = order;
   useEffect(() => {
     if (shortcut === null || !active || selected === null || !located || placesLoading || home.loading) return;
-    orderRef.current(locationOff ? undefined : chips.find((chip) => chip.kind === shortcut));
+    const chip = typeof shortcut === 'object' ? shortcut : chips.find((row) => row.kind === shortcut);
+    orderRef.current(locationOff ? undefined : chip);
     onShortcutDone?.();
   }, [shortcut, active, selected, located, locationOff, placesLoading, home.loading, chips, onShortcutDone]);
   const nearText =
