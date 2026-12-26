@@ -588,7 +588,7 @@ async def _offline_unless_back(redis: Redis, driver_id: uuid.UUID, user_id: uuid
             driver = await session.get(Driver, driver_id, with_for_update=True)
             if driver is None or not driver.is_online:
                 return
-            await drivers_service.go_offline(session, redis, driver)
+            await drivers_service.go_offline(session, redis, driver, dropped=True)
             await session.commit()
             await notifications_service.publish_presence_lost(session, redis, user_id=user_id)
     except asyncio.CancelledError:

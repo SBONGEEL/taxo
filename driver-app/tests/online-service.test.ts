@@ -26,6 +26,13 @@ test("الأماميّةُ أوّلُ عملٍ في onStartCommand، وتُلت�
   assert.match(compat.slice(0, 1400), /stopSelf\(\)/);
 });
 
+test("رمزُ الحضور يُنسى مع كلِّ فصل — عابرٍ أو نهائيّ — فلا يعود إلى الخدمة رمزٌ ألغاه الخادم", () => {
+  const web = readFileSync(new URL("../src/lib/online-service.ts", import.meta.url), "utf8");
+  for (const name of ["degraded", "stop"]) {
+    assert.match(web, new RegExp(`${name}: \\(\\) => \\{\\s*pending = null;\\s*call\\("${name}"\\);`), name);
+  }
+});
+
 test("بدءُ الخدمة من الإضافة لا يرمي", () => {
   const dispatch = plugin.slice(plugin.indexOf("private void dispatch"));
   assert.match(dispatch.slice(0, 900), /try \{[\s\S]*startForegroundService[\s\S]*\} catch \(RuntimeException/);

@@ -747,6 +747,8 @@ async def report_location(
     if not limit.allowed:
         raise RateLimited(retry_after=limit.retry_after)
 
+    # **من أخرجه الانقطاعُ يعود بأوّل بثٍّ من خدمته** (SPEC §١٧١) — ومن أوقف بيده رمزُه مُلغًى فلا يصل هنا
+    await drivers_service.return_if_held(session, redis, driver)
     context = await drivers_service.presence_context(session, driver)
     await drivers_service.report_location(
         redis, context, lat=payload.lat, lng=payload.lng, heading=payload.heading

@@ -24,7 +24,7 @@ from sqlalchemy.orm import selectinload
 if TYPE_CHECKING:  # pragma: no cover - للتلميح فقط
     from app.schemas.party import DriverPartyOut
 
-from app.core.exceptions import Conflict, DocumentsIncomplete, PermissionDenied, RidingAsRider
+from app.core.exceptions import AppError, Conflict, DocumentsIncomplete, PermissionDenied, RidingAsRider
 from app.models.driver import Driver
 from app.models.enums import CountryCode, DriverStatus, VehicleCategory
 from app.models.user import User
@@ -106,8 +106,10 @@ async def go_online(
     return context
 
 
-async def go_offline(session: AsyncSession, redis: Redis, driver: Driver) -> None:
+async def go_offline(session: AsyncSession, redis: Redis, driver: Driver, *, dropped: bool = False) -> None:
     """خروج صريح: يسقط من الفهرس فوراً بلا انتظار انقضاء الحضور.
+
+    **و`dropped`: أخرجه الانقطاعُ لا يدُه** (SPEC §١٧١) — رمزُ حضوره يُمسَك ساعتين بدل أن يُلغى، فيعود بأوّل بثٍّ (`return_if_held`).
 
     **ويُلغى رمزُ الحضور هنا لا في الراوتر** (§23.4): هذا هو البابُ الذي تمرّ
     به كلُّ طرق إنهاء الاستقبال — ضغطةُ الكبتن، وإغلاقُ المقبس، ومسحُ
@@ -120,7 +122,35 @@ async def go_offline(session: AsyncSession, redis: Redis, driver: Driver) -> Non
     driver.is_online = False
     driver.break_until = None
     await geo.go_offline(redis, driver_id=driver.id, country_code=country_code)
-    await presence_token.revoke(redis, user_id=driver.user_id)
+    if dropped:
+        await presence_token.hold(redis, user_id=driver.user_id)
+    else:
+        await presence_token.revoke(redis, user_id=driver.user_id)
+
+
+async def return_if_held(session: AsyncSession, redis: Redis, driver: Driver) -> None:
+    """**من أخرجه الانقطاعُ يعود بأوّل موقعٍ يصل منه** (أمرُ المالك ٢٠٢٦-١٢-٢٦ الثامن، SPEC §١٧١) — ولو كانت صفحةُ التطبيق
+    موقوفةً في الخلفيّة أو خلف القفل ولا يبثّ إلا الخدمةُ الأصليّة. **ويحفظ بنفسه**.
+
+    **ومن أوقف بيده لا يعود** — لا علامةَ له (`presence_token.revoke`). **وبأهليّة الاتّصال نفسِها** (`go_online`): من لم يعد
+    يحقّ له يُلغى رمزُه، فتكفّ خدمتُه عن البثّ.
+    """
+    user_id = driver.user_id
+    if driver.is_online or not await presence_token.held(redis, user_id=user_id):
+        return
+    # **قفلُ الصفّ قبل فحص الحال** — ضغطةُ «إيقاف» قد تسبق بين القراءتين
+    locked = await session.get(Driver, driver.id, with_for_update=True, populate_existing=True)
+    if locked is None or locked.is_online or not await presence_token.held(redis, user_id=user_id):
+        await session.commit()
+        return
+    try:
+        await go_online(session, locked)
+    except AppError:
+        await session.rollback()
+        await presence_token.revoke(redis, user_id=user_id)
+        raise
+    await session.commit()
+    await presence_token.release(redis, user_id=user_id)
 
 
 async def report_location(

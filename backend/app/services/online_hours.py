@@ -163,7 +163,7 @@ async def _drop_silent(session: AsyncSession, redis: Redis, *, live: set[uuid.UU
             continue
         if await redis.exists(geo.presence_key(driver_id)):
             continue  # عاد يبثّ بين القراءة والقفل
-        await drivers_service.go_offline(session, redis, driver)
+        await drivers_service.go_offline(session, redis, driver, dropped=True)
         await session.flush()
         try:
             await notifications_service.publish_presence_lost(session, redis, user_id=user_id)
