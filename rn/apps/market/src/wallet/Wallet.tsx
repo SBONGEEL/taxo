@@ -96,7 +96,7 @@ export function Wallet({ active }: { active: boolean }) {
       <BlackBar style={styles.bar}>
         <View style={styles.grow}>
           <T as="store" color={look.onBar} numberOfLines={1}>
-            {held?.frozen ? 'محفظتك موقوفة مؤقتاً' : 'للدفع داخل TAXO Market'}
+            {held?.frozen ? 'محفظتك موقوفة مؤقتاً' : 'للدفع في التطبيق'}
           </T>
           <T as="tiny" color={look.onBarSoft} numberOfLines={1}>
             {held?.frozen ? 'رصيدك محفوظ، ولا يُدفع منه الآن' : 'وإليها يعود ما يُسترد لك'}

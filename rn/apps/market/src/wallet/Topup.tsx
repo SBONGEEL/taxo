@@ -1,6 +1,6 @@
 // **شحنُ المحفظة بكليك** — يحوّل من بنكه إلى حساب TAXO ويكتب رقمَ الحوالة، والرصيدُ يدخل حين يؤكّد المشرفُ وصولَها.
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
 import { fonts } from '@taxo/core';
 import { LineIcon, Press, Skeleton, useUi } from '@taxo/ui';
 
@@ -8,6 +8,7 @@ import { sayError } from '@taxo/delivery/api/client';
 import { sendTopup, topupWays } from '../api/endpoints';
 import type { TopupWays } from '../api/types';
 import { useFeedback } from '@taxo/delivery/kit/feedback';
+import { FormScroll } from '@taxo/delivery/kit/FormScroll';
 import { amount as show, clock, day, ltr, sign } from '@taxo/delivery/kit/format';
 import { SIZE, useLook } from '@taxo/delivery/kit/look';
 import { Notice } from '@taxo/delivery/kit/Notice';
@@ -53,6 +54,7 @@ export function Topup() {
     try {
       await sendTopup(value, reference.trim());
       setReference('');
+      Keyboard.dismiss();
       say('وصلنا رقم الحوالة. يدخل المبلغ محفظتك بعد التأكيد.');
       await load();
     } catch (failed) {
@@ -96,7 +98,7 @@ export function Topup() {
           {sign(ways.currency)}
         </T>
       </BlackBar>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <FormScroll contentContainerStyle={styles.body}>
         <View style={styles.quick}>
           {QUICK.map((quick) => {
             const on = quick === value;
@@ -147,7 +149,7 @@ export function Topup() {
             </Panel>
           </>
         ) : null}
-      </ScrollView>
+      </FormScroll>
       <CtaDock>
         <Cta label="أرسل للتأكيد" value={good ? { money: value, currency: ways.currency } : null} onPress={send} testID="topup-send" />
       </CtaDock>

@@ -242,12 +242,14 @@ interface BigXProps {
   art: ArtName;
   /** الشريطُ الذي يُنتظر الآن ينبض طرفُه */
   waiting?: 'store' | 'captain' | null;
+  /** قياسٌ غيرُ قياس الرأس — فتقف حيث توضع لا في طرف الرأس */
+  size?: number;
 }
 
 const BIG = 176;
 
 /** **قصّةُ الطلب في علامة**: الأسودُ يمتلئ والمتجرُ يعمل، والأبيضُ يمتلئ والكابتنُ يقترب، ويلتقيان عند الباب */
-export function BigX({ store, captain, uri = null, art, waiting = null }: BigXProps) {
+export function BigX({ store, captain, uri = null, art, waiting = null, size }: BigXProps) {
   const look = useLook();
   const still = useStill();
   const a = useRef(new Animated.Value(0)).current;
@@ -279,7 +281,8 @@ export function BigX({ store, captain, uri = null, art, waiting = null }: BigXPr
   }, [beat, still, waiting]);
   const box = { w: BIG, h: BIG };
   return (
-    <View pointerEvents="none" style={styles.big}>
+    <View pointerEvents="none" style={size === undefined ? styles.big : { width: size, height: size, direction: 'ltr' }}>
+      <View style={size === undefined ? styles.whole : [styles.whole, { transformOrigin: [0, 0, 0], transform: [{ scale: size / BIG }] }]}>
       <Animated.View style={[styles.layer, { opacity: waiting === 'store' ? beat : 1 }]}>
         <Ribbon box={box} width={46} length={310} above={105} angle={40} paint={look.ribEmpty} fill={{ at: a, paint: look.ribInk }} />
       </Animated.View>
@@ -300,12 +303,14 @@ export function BigX({ store, captain, uri = null, art, waiting = null }: BigXPr
       >
         {uri === null && art === 'bag' ? <Image source={ART.bag} style={styles.bag} resizeMode="contain" accessible={false} /> : <Plate uri={uri} art={art} size={140} shadow={look.plateShadow} />}
       </Animated.View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   big: { position: 'absolute', end: -12, top: -2, width: BIG, height: BIG, direction: 'ltr' },
+  whole: { width: BIG, height: BIG },
   layer: { position: 'absolute', left: 0, top: 0, width: BIG, height: BIG },
   bigPlate: { position: 'absolute', left: 18, top: 18 },
   // الكيسُ يقف على الشريطين بلا قرص، كما في اللوحة

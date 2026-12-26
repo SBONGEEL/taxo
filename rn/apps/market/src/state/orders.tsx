@@ -1,45 +1,15 @@
 // **الطلباتُ الجارية** — تُسأل ما دام التطبيقُ أمام صاحبه، وتقف حين يغيب. والحالُ من الخادم وحدَه: لا خطوةَ تُخمَّن هنا.
-import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { ApiError } from '@taxo/delivery/api/client';
 import { order as fetchOrder, orders as fetchOrders } from '../api/endpoints';
 import type { Order, OrderStatus } from '../api/types';
+import { usePolling } from '@taxo/delivery/state/polling';
 import { onOrderChanged } from '@taxo/delivery/state/signals';
 import { useSession } from './place';
 
 const FINAL: ReadonlySet<OrderStatus> = new Set(['delivered', 'cancelled', 'rejected', 'expired']);
 export const isFinal = (order: Pick<Order, 'status'>) => FINAL.has(order.status);
-
-/** يُنادى الآن ثمّ كلَّ `every` والتطبيقُ ظاهر — ولا يبدأ نداءٌ والذي قبله لم يعد */
-export function usePolling(run: () => Promise<unknown>, every: number | null): void {
-  const held = useRef(run);
-  held.current = run;
-  useEffect(() => {
-    if (every === null) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let stopped = false;
-    let running = false;
-    const go = async () => {
-      if (stopped || running) return;
-      clearTimeout(timer);
-      running = true;
-      await held.current().catch(() => undefined);
-      running = false;
-      if (!stopped && AppState.currentState === 'active') timer = setTimeout(go, every);
-    };
-    void go();
-    const seen = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void go();
-      else clearTimeout(timer);
-    });
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-      seen.remove();
-    };
-  }, [every]);
-}
 
 const changes = new Set<(order: Order) => void>();
 
@@ -126,16 +96,4 @@ export function useOrder(id: string): { order: Order | null; error: unknown; set
   usePolling(reload, (order !== null && isFinal(order)) || lost ? null : order?.status === 'placed' ? 4_000 : 7_000);
   // ما انتهى وفُتح من القائمة يُقرأ مرّةً واحدة
   return { order, error, set, reload };
-}
-
-/** ثوانٍ باقيةٌ إلى موعد */
-export function useLeft(until: string | null): number {
-  const count = useCallback(() => (until === null ? 0 : Math.max(0, Math.ceil((new Date(until).getTime() - Date.now()) / 1000))), [until]);
-  const [left, setLeft] = useState(count);
-  useEffect(() => {
-    setLeft(count());
-    const every = setInterval(() => setLeft(count()), 1000);
-    return () => clearInterval(every);
-  }, [count]);
-  return left;
 }

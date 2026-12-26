@@ -1,6 +1,6 @@
 // **«مشكلة في الطلب»** — ما الذي حدث، وأيُّ صنف، وصورةٌ حين تلزم. والقرارُ يقرؤه في شاشة الطلب نفسِها.
 import { useState } from 'react';
-import { Image, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Image, StyleSheet, TextInput, View } from 'react-native';
 import { fonts } from '@taxo/core';
 import { LineIcon, Press, usePending, useUi } from '@taxo/ui';
 
@@ -8,6 +8,7 @@ import { sayError } from '@taxo/delivery/api/client';
 import { reportOrder } from '../api/endpoints';
 import type { Order, ReportReason } from '../api/types';
 import { useFeedback } from '@taxo/delivery/kit/feedback';
+import { FormScroll } from '@taxo/delivery/kit/FormScroll';
 import { amount, isZero, ltr, sign } from '@taxo/delivery/kit/format';
 import { Mark } from '@taxo/delivery/kit/icons';
 import { SIZE, useLook } from '@taxo/delivery/kit/look';
@@ -78,7 +79,7 @@ export function Report({ order }: { order: Order }) {
           <T as="tiny" color={look.onBarSoft}>{`طلب ${ltr(`#${order.order_no}`)}`}</T>
         </View>
       </BlackBar>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <FormScroll contentContainerStyle={styles.body}>
         <View style={styles.reasons} accessibilityRole="tablist">
           {REASONS.map(({ key, name }) => {
             const on = key === reason;
@@ -144,7 +145,7 @@ export function Report({ order }: { order: Order }) {
             </Press>
           ) : null}
         </View>
-      </ScrollView>
+      </FormScroll>
       <CtaDock>
         <Cta label="أرسل البلاغ" onPress={send} testID="report-send" />
       </CtaDock>

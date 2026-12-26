@@ -9,6 +9,7 @@ import { cancelOrder, confirmDelivery, rate, track as fetchTrack } from '../api/
 import type { Order, Track } from '../api/types';
 import { useAsk } from '@taxo/delivery/kit/Ask';
 import { useFeedback } from '@taxo/delivery/kit/feedback';
+import { Hero } from '@taxo/delivery/kit/Hero';
 import { clock, clocks, day, items, ltr, mmss } from '@taxo/delivery/kit/format';
 import { Mark } from '@taxo/delivery/kit/icons';
 import { SIZE, useLook } from '@taxo/delivery/kit/look';
@@ -18,10 +19,11 @@ import { Notice } from '@taxo/delivery/kit/Notice';
 import { BlackBar, Cta, CtaDock, DOCK, Middle, PageHeader, Round } from '@taxo/delivery/kit/parts';
 import { Head, Line, Panel, Totals } from '@taxo/delivery/kit/rows';
 import { Cash, N, T } from '@taxo/delivery/kit/text';
-import { BigX, Plate } from '@taxo/delivery/kit/X';
+import { Plate } from '@taxo/delivery/kit/X';
 import { useNav } from '../nav';
 import { AskPush } from '@taxo/delivery/push/AskPush';
-import { useLeft, useOrder, usePolling } from '../state/orders';
+import { useLeft, usePolling } from '@taxo/delivery/state/polling';
+import { useOrder } from '../state/orders';
 import { STATUS } from './Orders';
 import { ReportCard } from './Report';
 import { useReorder } from './reorder';
@@ -71,31 +73,10 @@ export function OrderView({ id }: { id: string }) {
 // ------------------------------------------------------------------ ما قبل الطريق
 
 function Top({ order, title, chip, store, captain, waiting, sub }: { order: Order; title: string; chip: string | null; store: number; captain: number; waiting?: 'store' | 'captain' | null; sub?: string }) {
-  const ui = useUi();
   const nav = useNav();
   return (
     <PageHeader title={number(order)} onBack={nav.back} tall>
-      <View style={styles.hero}>
-        <View style={styles.text}>
-          <T as="hero" color={ui.c.onHeader} accessibilityRole="header" accessibilityLiveRegion="polite">
-            {title}
-          </T>
-          {chip ? (
-            <View style={[styles.chip, { backgroundColor: ui.c.headerInk }]}>
-              <View style={styles.spot} />
-              <T as="time" color="#FFFFFF">
-                {chip}
-              </T>
-            </View>
-          ) : null}
-          {sub ? (
-            <T as="chip" color={ui.c.onHeader}>
-              {sub}
-            </T>
-          ) : null}
-        </View>
-        <BigX store={store} captain={captain} art="bag" waiting={waiting ?? null} />
-      </View>
+      <Hero title={title} chip={chip} sub={sub} store={store} captain={captain} waiting={waiting ?? null} />
     </PageHeader>
   );
 }
@@ -299,7 +280,7 @@ function Captain({ order }: { order: Order }) {
         {/* الاسمُ لاتينيٌّ واللونُ عربيّ: في سطرٍ واحدٍ يختلطان ويُقصّ اللون */}
         {[captain.vehicle, captain.vehicle_color].map((line, i) =>
           line ? (
-            <T key={i} as="small" color={ui.c.muted} numberOfLines={1}>
+            <T key={i} as="small" color={ui.c.muted} numberOfLines={2}>
               {line}
             </T>
           ) : null,
@@ -645,10 +626,6 @@ function Failed({ order }: { order: Order }) {
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
-  hero: { height: 168, marginHorizontal: 16 },
-  text: { position: 'absolute', start: 0, top: 6, width: '56%', alignItems: 'flex-start', gap: 7, zIndex: 3 },
-  chip: { height: 27, borderRadius: 14, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  spot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF7A45' },
   wide: { paddingHorizontal: 24 },
   shop: { paddingStart: 7, paddingEnd: 22 },
   body: { paddingHorizontal: SIZE.page, paddingTop: 14, paddingBottom: DOCK, gap: 12 },

@@ -75,6 +75,8 @@ interface Options {
   /** أبوابُ الدخول بلا جلسة */
   open?: boolean;
   signal?: AbortSignal;
+  /** ما يعرّف جهازَ المتجر بدل الجلسة */
+  headers?: Record<string, string>;
 }
 
 // **أيصلنا الخادمُ الآن؟** — من آخر نداءٍ حقيقيّ لا من حال الشبكة: هاتفٌ موصولٌ بلا إنترنت «موصولٌ» عند أندرويد
@@ -99,7 +101,7 @@ export async function probe(): Promise<void> {
   }
 }
 
-async function send(method: string, path: string, { body, open, signal, patience }: Options): Promise<Response> {
+async function send(method: string, path: string, { body, open, signal, patience, headers }: Options): Promise<Response> {
   const timeout = AbortSignal.timeout(patience ?? TIMEOUT_MS);
   const form = body instanceof FormData;
   try {
@@ -112,6 +114,7 @@ async function send(method: string, path: string, { body, open, signal, patience
         // نموذجُ الرفع يكتب نوعَه وفاصلَه بنفسه
         ...(body === undefined || form ? null : { 'Content-Type': 'application/json' }),
         ...(open || access === null ? null : { Authorization: `Bearer ${access}` }),
+        ...headers,
       },
       body: body === undefined ? undefined : form ? body : JSON.stringify(body),
     });

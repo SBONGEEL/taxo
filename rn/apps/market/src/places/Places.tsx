@@ -1,23 +1,23 @@
 // **العناوين** — قائمتُها ووضعُ عنوانٍ جديد. **بلا إذن الموقع** حتى يأذن المالك: الدبّوسُ ثابتٌ والخريطةُ تُحرَّك تحته.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts } from '@taxo/core';
-import { type LineName, LineIcon, LiveMap, type MapStatus, Press, Skeleton, useUi } from '@taxo/ui';
+import { type LineName, LineIcon, Press, Skeleton, useUi } from '@taxo/ui';
 
 import { sayError } from '@taxo/delivery/api/client';
 import { addAddress, addresses as fetchAddresses, makeDefault, removeAddress } from '../api/endpoints';
 import type { Address } from '../api/types';
 import { useAsk } from '@taxo/delivery/kit/Ask';
 import { useFeedback } from '@taxo/delivery/kit/feedback';
+import { Field } from '@taxo/delivery/kit/fields';
+import { FormScroll } from '@taxo/delivery/kit/FormScroll';
 import { Mark } from '@taxo/delivery/kit/icons';
 import { useTyping } from '@taxo/delivery/kit/KeyboardRoom';
 import { SIZE, useLook } from '@taxo/delivery/kit/look';
-import { mapStyle } from '@taxo/delivery/kit/map';
 import { Notice } from '@taxo/delivery/kit/Notice';
-import { Cta, CtaDock, DOCK, Middle, PageHeader, Round } from '@taxo/delivery/kit/parts';
+import { Cta, CtaDock, DOCK, Middle, PageHeader } from '@taxo/delivery/kit/parts';
+import { CITY, PinMap } from '@taxo/delivery/kit/PinMap';
 import { T } from '@taxo/delivery/kit/text';
-import { XMark } from '@taxo/delivery/kit/X';
 import { useNav } from '../nav';
 import { useSession } from '../state/place';
 
@@ -133,8 +133,6 @@ export function Addresses({ choose = false }: { choose?: boolean }) {
   );
 }
 
-/** وسطُ عمّان — منه تبدأ الخريطةُ لمن لا عنوانَ له بعد */
-const START: [number, number] = [35.9106, 31.9539];
 const LABELS: { key: string; icon: LineName }[] = [
   { key: 'المنزل', icon: 'place' },
   { key: 'العمل', icon: 'work' },
@@ -142,7 +140,6 @@ const LABELS: { key: string; icon: LineName }[] = [
 
 export function NewAddress({ first = false }: { first?: boolean }) {
   const ui = useUi();
-  const look = useLook();
   const insets = useSafeAreaInsets();
   const nav = useNav();
   const { place, setPlace, leave } = useSession();
@@ -151,17 +148,15 @@ export function NewAddress({ first = false }: { first?: boolean }) {
     if (await ask({ title: 'خروج من حسابك؟', body: 'تعود إلى شاشة الدخول.', yes: 'خروج', no: 'ابقَ' })) await leave();
   };
   const { say } = useFeedback();
-  const start = useMemo<[number, number]>(() => (place ? [place.lng, place.lat] : START), [place]);
+  const start = useMemo<[number, number]>(() => (place ? [place.lng, place.lat] : CITY), [place]);
   const point = useRef(start);
   const [moved, setMoved] = useState(false);
-  const [status, setStatus] = useState<MapStatus>('loading');
   const [street, setStreet] = useState('');
   const [building, setBuilding] = useState('');
   const [flat, setFlat] = useState('');
   const [label, setLabel] = useState('المنزل');
   const [other, setOther] = useState('');
   const typing = useTyping();
-  const pin = ui.scheme === 'dark' ? '#FFFFFF' : '#14161A';
   const custom = label === '';
   const save = async () => {
     if (!moved) {
@@ -185,52 +180,20 @@ export function NewAddress({ first = false }: { first?: boolean }) {
   return (
     <View style={styles.grow}>
       <View style={styles.grow}>
-        <LiveMap
-          buildStyle={mapStyle}
-          center={start}
-          zoom={place ? 16 : 12.5}
-          cars={[]}
-          full
-          onStatus={setStatus}
-          onCenter={(center, byUser) => {
-            point.current = center;
-            if (byUser) setMoved(true);
-          }}
-        />
-        {/* وهو يكتب تصغر الخريطةُ حتى يقع الدبوسُ تحت الزرّ والتلميح */}
-        {typing ? null : (
-          <View pointerEvents="none" style={styles.pinLayer}>
-            <View style={styles.pin}>
-              <View style={[styles.pinHead, { borderColor: pin }, { boxShadow: '0 8px 18px rgba(20,22,26,0.35)' }]}>
-                <XMark size={26} />
-              </View>
-              <View style={[styles.stem, { backgroundColor: pin }]} />
-            </View>
-          </View>
-        )}
-        <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
-          <Round icon="back" label={first ? 'خروج' : 'رجوع'} onMap onPress={first ? quit : nav.back} />
-          {moved || typing || status === 'failed' ? null : (
-            <View style={[styles.tip, { backgroundColor: look.bar }]} pointerEvents="none">
-              <T as="chip" color={look.onBar}>
-                حرّك الخريطة إلى بيتك
-              </T>
-            </View>
-          )}
-        </View>
+        <PinMap start={start} zoom={place ? 16 : 12.5} point={point} moved={moved} onMoved={() => setMoved(true)} tip="حرّك الخريطة إلى بيتك" backLabel={first ? 'خروج' : 'رجوع'} onBack={first ? quit : nav.back} />
       </View>
       <View style={[styles.sheet, { backgroundColor: ui.c.ground }, typing ? styles.sheetTall : null]}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingBottom: typing ? 12 : Math.max(insets.bottom, 12) + 6 }} showsVerticalScrollIndicator={false} style={styles.sheetScroll}>
+        <FormScroll docked={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingBottom: typing ? 12 : Math.max(insets.bottom, 12) + 6 }} showsVerticalScrollIndicator={false} style={styles.sheetScroll}>
           <T as="group" accessibilityRole="header">
             أين نوصل طلبك؟
           </T>
-          <Input label="الشارع أو وصف المكان" value={street} onChange={setStreet} max={140} />
+          <Field label="الشارع أو وصف المكان" value={street} onChange={setStreet} max={140} />
           <View style={styles.two}>
             <View style={styles.wide}>
-              <Input label="البناية والطابق" value={building} onChange={setBuilding} max={80} />
+              <Field label="البناية والطابق" value={building} onChange={setBuilding} max={80} />
             </View>
             <View style={styles.grow}>
-              <Input label="الشقة" value={flat} onChange={setFlat} max={20} />
+              <Field label="الشقة" value={flat} onChange={setFlat} max={20} />
             </View>
           </View>
           <View style={styles.labels}>
@@ -239,9 +202,9 @@ export function NewAddress({ first = false }: { first?: boolean }) {
             ))}
             <Choice icon="plus" text="اسم آخر" on={custom} onPress={() => setLabel('')} />
           </View>
-          {custom ? <Input label="اسم العنوان" value={other} onChange={setOther} max={40} /> : null}
+          {custom ? <Field label="اسم العنوان" value={other} onChange={setOther} max={40} /> : null}
           <Cta label="وصّلوا إلى هنا" onPress={save} testID="address-save" />
-        </ScrollView>
+        </FormScroll>
       </View>
     </View>
   );
@@ -260,26 +223,6 @@ function Choice({ icon, text, on, onPress }: { icon: LineName; text: string; on:
   );
 }
 
-function Input({ label, value, onChange, max }: { label: string; value: string; onChange: (value: string) => void; max: number }) {
-  const ui = useUi();
-  const look = useLook();
-  return (
-    <View style={[styles.field, { backgroundColor: ui.c.surface, boxShadow: look.lowShadow }]}>
-      <T as="tiny" color={ui.c.muted}>
-        {label}
-      </T>
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        maxLength={max}
-        accessibilityLabel={label}
-        cursorColor={ui.c.accent}
-        style={[styles.input, { color: ui.c.text }]}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   list: { paddingHorizontal: SIZE.page, paddingTop: 16, paddingBottom: DOCK, gap: 12 },
@@ -290,12 +233,6 @@ const styles = StyleSheet.create({
   check: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   bin: { width: 46, height: 60, alignItems: 'center', justifyContent: 'center' },
   hint: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 },
-  pinLayer: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  pin: { alignItems: 'center', marginBottom: 72 },
-  pinHead: { width: 56, height: 56, borderRadius: 28, borderWidth: 3, backgroundColor: '#F05A28', alignItems: 'center', justifyContent: 'center' },
-  stem: { width: 4, height: 20, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 },
-  top: { position: 'absolute', start: SIZE.page, end: SIZE.page, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tip: { height: 42, borderRadius: 21, paddingHorizontal: 18, justifyContent: 'center' },
   sheet: { maxHeight: '64%', marginTop: -34, borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingTop: 18 },
   sheetTall: { maxHeight: '82%' },
   sheetScroll: { flexGrow: 0 },
@@ -303,6 +240,4 @@ const styles = StyleSheet.create({
   wide: { flex: 1.8 },
   labels: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   choice: { height: 44, borderRadius: 22, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  field: { borderRadius: 22, paddingHorizontal: 16, paddingTop: 7 },
-  input: { height: 36, padding: 0, fontFamily: fonts.semibold, fontSize: 15, textAlign: 'right' },
 });

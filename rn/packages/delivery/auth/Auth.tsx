@@ -34,6 +34,10 @@ interface Words {
   /** ما يفصل هذا الحسابَ عن غيره */
   own: string;
   nameHint: string;
+  start?: string;
+  phoneTitle?: string;
+  /** ما يفعله من له حسابٌ من قبل */
+  known?: string;
 }
 
 export function Auth(words: Words) {
@@ -58,11 +62,11 @@ export function Auth(words: Words) {
     setResend(Date.now() + (sent.resend_after ?? 60) * 1000);
     setStep('code');
   }, [phone]);
-  if (step === 'welcome') return <Welcome picture={words.picture} slogan={words.slogan} onStart={() => setStep('phone')} />;
+  if (step === 'welcome') return <Welcome picture={words.picture} slogan={words.slogan} start={words.start} onStart={() => setStep('phone')} />;
   return (
     <PageGround style={styles.grow}>
       {step === 'phone' ? (
-        <Phone own={words.own} phone={phone} setPhone={setPhone} onBack={() => setStep('welcome')} onSend={ask} />
+        <Phone own={words.own} title={words.phoneTitle} known={words.known} phone={phone} setPhone={setPhone} onBack={() => setStep('welcome')} onSend={ask} />
       ) : (
         <Code nameHint={words.nameHint} phone={phone} isNew={isNew} resendAt={resend} onAgain={ask} onBack={() => setStep('phone')} />
       )}
@@ -70,7 +74,7 @@ export function Auth(words: Words) {
   );
 }
 
-function Welcome({ picture, slogan, onStart }: Pick<Words, 'picture' | 'slogan'> & { onStart: () => void }) {
+function Welcome({ picture, slogan, start = 'ابدأ', onStart }: Pick<Words, 'picture' | 'slogan' | 'start'> & { onStart: () => void }) {
   const ui = useUi();
   const look = useLook();
   const insets = useSafeAreaInsets();
@@ -93,7 +97,7 @@ function Welcome({ picture, slogan, onStart }: Pick<Words, 'picture' | 'slogan'>
         </T>
       </View>
       <View style={[styles.start, { bottom: Math.max(insets.bottom, 12) + 6 }]}>
-        <Cta label="ابدأ" onPress={onStart} testID="welcome-start" />
+        <Cta label={start} onPress={onStart} testID="welcome-start" />
       </View>
     </View>
   );
@@ -138,7 +142,7 @@ function Fact({ icon, title, body }: { icon: MarkName; title: string; body?: str
   );
 }
 
-function Phone({ own, phone, setPhone, onBack, onSend }: { own: string; phone: string; setPhone: (value: string) => void; onBack: () => void; onSend: () => Promise<void> }) {
+function Phone({ own, title = 'رقم هاتفك', known, phone, setPhone, onBack, onSend }: { own: string; title?: string; known?: string; phone: string; setPhone: (value: string) => void; onBack: () => void; onSend: () => Promise<void> }) {
   const ui = useUi();
   const look = useLook();
   const { say } = useFeedback();
@@ -151,7 +155,7 @@ function Phone({ own, phone, setPhone, onBack, onSend }: { own: string; phone: s
   };
   return (
     <>
-      <Top title="رقم هاتفك" body="نرسل لك رمزاً برسالة" captain={0} onBack={onBack} />
+      <Top title={title} body="نرسل لك رمزاً برسالة" captain={0} onBack={onBack} />
       <BlackBar style={styles.phone}>
         <View style={[styles.country, { backgroundColor: look.barSoft }]}>
           <N size={15} color={look.onBar}>
@@ -177,6 +181,7 @@ function Phone({ own, phone, setPhone, onBack, onSend }: { own: string; phone: s
       </BlackBar>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
         <Fact icon="shield" title="حساب مستقل" body={own} />
+        {known ? <Fact icon="shop" title="مسجّل من قبل؟" body={known} /> : null}
         <T as="small" center color={ui.c.muted}>
           بالمتابعة توافق على الشروط وسياسة الخصوصية
         </T>
