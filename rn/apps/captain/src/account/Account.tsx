@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.xxl, borderRadius: radius.card, borderWidth: 1, padding: space.xxl },
   avatar: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
-  avatarLetter: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 38 },
+  avatarLetter: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 56 },
   check: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   rate: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   group: { marginTop: space.lg, paddingHorizontal: space.sm, fontFamily: fonts.bold },

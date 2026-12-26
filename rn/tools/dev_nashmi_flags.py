@@ -7,7 +7,7 @@
     docker exec -i -e TAXO_DEV_NASHMI=off taxo-backend python - < rn/tools/dev_nashmi_flags.py   # يُطفئ الأردنَ أيضاً
     docker exec -i -e TAXO_DEV_NASHMI=read taxo-backend python - < rn/tools/dev_nashmi_flags.py  # قراءةٌ فقط
 
-**يرفض أيَّ قاعدةٍ ليست قاعدةَ التجربة. بطاقاتُ الأماكن تبقى مطفأةً هنا حتى يوافق المالكُ على قائمتها وتُبنى.**
+**يرفض أيَّ قاعدةٍ ليست قاعدةَ التجربة.**
 """
 
 import asyncio
@@ -30,8 +30,8 @@ KEYS = [
     FeatureKey.NASHMI_MARK_ENABLED,
     FeatureKey.NASHMI_CARDS_ENABLED,
 ]
-#: ما يُشعَل في الأردن — البطاقاتُ خارجَه حتى تُبنى بعد موافقة المالك
-JORDAN_ON = {FeatureKey.NASHMI_ENABLED, FeatureKey.NASHMI_ARRIVAL_ENABLED, FeatureKey.NASHMI_STICKERS_ENABLED, FeatureKey.NASHMI_MARK_ENABLED}
+#: ما يُشعَل في الأردن — ومعه البطاقاتُ منذ وافق المالكُ على أماكنها (الأمرُ السادس ٢٦/١٢، قرار ١)
+JORDAN_ON = set(KEYS)
 
 
 async def guard_dev() -> None:

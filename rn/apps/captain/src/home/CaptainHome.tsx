@@ -899,7 +899,7 @@ const styles = StyleSheet.create({
   statusText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, flexShrink: 1 },
   headButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   unread: { position: 'absolute', top: 9, end: 10, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
-  initial: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
+  initial: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 32 },
   // الرأسُ المصغَّر (لوحةُ ٢٥/١٢ `.lb` `.am` `.ch`): العنوانُ وشريحتاه في سطر، والرقمُ تحته — والطولُ محسوبٌ في المكوّن
   hero: { paddingTop: 6, alignItems: 'flex-start' },
   heroLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2, maxWidth: '100%' },

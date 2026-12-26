@@ -161,7 +161,7 @@ function Card({ card, fresh }: { card: PlaceCard; fresh: boolean }) {
         </Txt>
         {fresh ? (
           <View style={[styles.fresh, { backgroundColor: ui.c.text }]}>
-            <Txt v="caption" color={ui.c.bg}>
+            <Txt v="caption" color={ui.c.surface}>
               {texts.fresh()}
             </Txt>
           </View>

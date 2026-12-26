@@ -333,7 +333,8 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   prof: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.lg },
   avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  avatarLetter: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 32 },
+  // سطرٌ واسعٌ وإلا قُصّ ذيلُ الحروف النازلة (ع، ح، ي) — رُئي على S21 في 2185
+  avatarLetter: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 48 },
   check: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   phone: { fontFamily: fonts.num, textAlign: 'left', writingDirection: 'ltr' },
   stats: { flexDirection: 'row', gap: space.md },

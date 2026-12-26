@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.card, borderWidth: 1, overflow: 'hidden' },
   idcard: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xxl, padding: space.xxl },
   avatar: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
-  avatarLetter: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 38 },
+  avatarLetter: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 56 },
   phone: { fontFamily: fonts.num, textAlign: 'left', writingDirection: 'ltr', marginBottom: space.md },
   callout: { flexDirection: 'row', alignItems: 'flex-start', gap: space.lg, borderRadius: radius.card, padding: space.xxl },
   calloutMain: { gap: space.md },

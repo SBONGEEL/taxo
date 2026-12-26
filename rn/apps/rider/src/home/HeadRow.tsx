@@ -67,5 +67,5 @@ const styles = StyleSheet.create({
   cityText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, flexShrink: 1 },
   headButton: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   unread: { position: 'absolute', top: 9, end: 10, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
-  initial: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
+  initial: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 32 },
 });
