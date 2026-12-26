@@ -9,8 +9,11 @@ package ly.tajora.sound
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
+import android.os.Build
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.concurrent.ConcurrentHashMap
@@ -87,6 +90,23 @@ class TaxoSoundModule : Module() {
     }
   }
 
+  /** **طريقُ صوت المكالمة** — سمّاعةُ الأذن أو المكبّر، وسمّاعةُ الرأس والبلوتوث كما يختارهما النظام؛ وعند الانتهاء يعود كلُّ شيء */
+  private fun routeCall(active: Boolean, speaker: Boolean) {
+    val manager = appContext.reactContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+    try {
+      manager.mode = if (active) AudioManager.MODE_IN_COMMUNICATION else AudioManager.MODE_NORMAL
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val loud = manager.availableCommunicationDevices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+        if (active && speaker && loud != null) manager.setCommunicationDevice(loud) else manager.clearCommunicationDevice()
+      } else {
+        @Suppress("DEPRECATION")
+        manager.isSpeakerphoneOn = active && speaker
+      }
+    } catch (_: Exception) {
+      // جهازٌ يرفض — يبقى ما اختاره النظام
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("TaxoSound")
 
@@ -97,6 +117,8 @@ class TaxoSoundModule : Module() {
     Function("loop") { source: String -> open(source, true) }
 
     Function("stop") { handle: Int -> release(handle) }
+
+    Function("callAudio") { active: Boolean, speaker: Boolean -> routeCall(active, speaker) }
 
     OnDestroy {
       for (handle in players.keys.toList()) release(handle)

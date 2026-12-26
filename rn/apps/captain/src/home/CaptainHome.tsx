@@ -57,6 +57,7 @@ import { useAppearance } from '../appearance';
 import { ScheduledEntries } from '../scheduled/Entries';
 import { useHomeServices } from '../services/Services';
 import { useAppState } from '../state';
+import { useNextTurn } from '../trip/Guidance';
 import { TripCard, tripPhaseTitle } from '../trip/TripCard';
 import { RateCardHost } from './RateCard';
 import { RoadReport } from './RoadReport';
@@ -103,7 +104,10 @@ export function CaptainHome({
   onFinished,
   strip,
   unreadMessages = 0,
+  canCall = false,
 }: {
+  /** أيُتاح الاتّصالُ بالراكب الآن؟ */
+  canCall?: boolean;
   /** رسائلُ الراكب التي لم تُقرأ في الرحلة الجارية — عدّادٌ على زرّ «رسالة» */
   unreadMessages?: number;
   active: boolean;
@@ -174,6 +178,8 @@ export function CaptainHome({
     onChat: () => onOpen({ kind: 'message' }),
     onEmergency: () => onOpen({ kind: 'emergency' }),
   });
+
+  const turn = useNextTurn(home.steps, position, home.thresholdM);
 
   const [reporting, setReporting] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -601,6 +607,7 @@ export function CaptainHome({
 
         {phase === 'acc' && job ? (
           <TripCard
+            turn={turn}
             ride={job}
             approach={home.approach}
             car={car}
@@ -609,7 +616,7 @@ export function CaptainHome({
             errorCode={home.errorCode}
             genderPreference={profile?.driver.gender_preference ?? 'any'}
             onNavigate={() => navigate(job)}
-            onCall={() => onOpen({ kind: 'call' })}
+            onCall={canCall ? () => onOpen({ kind: 'call' }) : undefined}
             onMessage={() => onOpen({ kind: 'message' })}
             unreadMessages={unreadMessages}
             onAdvance={home.advance}

@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
-import { redeemCodeOf, space, useLinks } from '@taxo/core';
+import { redeemCodeOf, space, useLinks, useSecureScreen } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { Capacitor } from '@capacitor/core';
@@ -26,11 +26,13 @@ import { needsRider } from '@/lib/payment';
 import { isActive, useRide } from '@/lib/ride';
 import { useRideLive } from '@/lib/ride-live';
 import { useRiderBubbleBridge } from '@/lib/rider-bubble';
-import { routeCommsPush, setCommsPushRoute } from '@/lib/trip-comms';
+import { useComms } from '@/lib/comms';
+import { routeCommsPush } from '@/lib/trip-comms';
 import { VOICE_FLAG, VOICE_PHRASE_FLAG } from '@/lib/voice-input';
 
 import { Account } from './account/Account';
 import { Bookings } from './account/Bookings';
+import { Calls, useChatShown } from './calls/Calls';
 import { CommutePlanScreen, CommutesScreen } from './account/Commute';
 import { IntercityBookingsScreen, IntercityScreen } from './account/Intercity';
 import { WomenServiceScreen } from './account/Women';
@@ -129,7 +131,9 @@ interface Target {
 export function Shell({ onMeasure }: { onMeasure: () => void }) {
   return (
     <PlacesProvider>
-      <Tabs onMeasure={onMeasure} />
+      <Calls>
+        <Tabs onMeasure={onMeasure} />
+      </Calls>
     </PlacesProvider>
   );
 }
@@ -383,16 +387,19 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     foldPages();
     openPath(link, tr('الإشعارات'));
   };
-  const chatOpenRef = useRef(chatOpen);
-  chatOpenRef.current = chatOpen;
+  // **طبقةُ الرحلة** (`calls/Calls.tsx`) تستلم نقرةَ إشعار الرسالة والمكالمة: المكالمةُ شاشتُها فيها، والمحادثةُ لوحُها هنا — فما
+  // تطلب فتحَه (نقرةٌ أو «راسِله بدلاً من ذلك») يُفتح من هنا
+  const comms = useComms();
+  const chatShown = useChatShown();
+  chatShown.current = chatOpen;
+  const asked = comms?.chat?.rideId ?? null;
+  const closeAsked = comms?.closeChat;
   useEffect(() => {
-    setCommsPushRoute((data, how) => {
-      if (how === 'received') return data.type === 'chat_message' && chatOpenRef.current;
-      if (data.type === 'chat_message') setChatAsk(data.ride_id ?? null);
-      // المكالمةُ الصوتيّةُ لم تُبنَ في هذه النسخة — تُقال ولا تُبتلع النقرة
-      else setUnbuilt(ui.pick('الاتصال بالكابتن', 'Appeler le chauffeur'));
-      return true;
-    });
+    if (asked === null) return;
+    setChatAsk(asked);
+    closeAsked?.();
+  }, [asked, closeAsked]);
+  useEffect(() => {
     let handle: { remove: () => Promise<void> } | null = null;
     let gone = false;
     if (Capacitor.isPluginAvailable('PushNotifications')) {
@@ -410,7 +417,6 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     }
     return () => {
       gone = true;
-      setCommsPushRoute(null);
       void handle?.remove();
     };
     // المسجِّلُ واحدٌ ما دام الغلافُ مركّباً — وما يتبدّل يُقرأ من مراجعه
@@ -486,6 +492,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
   // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومن التذكرة إلى الرئيسيّة (الرحلةُ المطلوبة لا تُترك به — تُلغى
   // بزرّها)، ومن الرئيسيّة يخرج التطبيقُ كعادته
+  useSecureScreen(app.feature('screen_secure') && (tab === 'wallet' || pay !== null || page?.startsWith('wallet') === true));
   const drafting = draft !== null && ride === null;
   const afterRide = after?.rideId ?? null;
   const detailsOpen = detailsId !== null;
@@ -719,7 +726,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             onClosed={() => setDraft(null)}
             onBell={() => setNotifsOpen(true)}
             onMe={() => setTab('account')}
-            onCall={() => setUnbuilt(ui.pick('الاتصال بالكابتن', 'Appeler le chauffeur'))}
+            onCall={comms?.canCall ? comms.startCall : undefined}
             onMessage={() => setChatOpen(true)}
             unreadMessages={chat.unread}
           />

@@ -35,7 +35,9 @@ import {
   startRide,
 } from '@/api/endpoints';
 import type { Earnings, MyProgress, MySubscription, Ride, Storefront } from '@/api/types';
+import { OFF_ROUTE_METERS } from '@/lib/eta';
 import { tr } from '@/lib/i18n';
+import type { RouteStep } from '@/lib/next-instruction';
 import { useRide } from '@/lib/ride';
 
 export interface Approach {
@@ -43,12 +45,15 @@ export interface Approach {
   points: [number, number][];
   minutes: number;
   km: number;
+  steps: RouteStep[];
 }
+
+const NO_STEPS: RouteStep[] = [];
 
 function approachOf(route: ApproachRoute): Approach | null {
   const points = (route.points ?? []).filter((point) => point.length >= 2).map((point) => [point[0], point[1]] as [number, number]);
   if (points.length < 2) return null;
-  return { points, minutes: Math.max(1, Math.ceil(route.duration_min)), km: route.distance_km };
+  return { points, minutes: Math.max(1, Math.ceil(route.duration_min)), km: route.distance_km, steps: route.steps ?? [] };
 }
 
 /** `onFinished`: رحلةٌ أُنهيت للتوّ — الغلافُ يعرض شاشةَ تحصيلها فوق كلِّ شيء (كما في الأصل: من أنهى رحلةً يُحصّل ثم يُقيّم قبل أن
@@ -149,8 +154,12 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
   const status = ride.ride?.status;
   const tripId = ride.ride && (status === 'arrived' || status === 'in_progress' || status === 'at_stop') ? ride.ride.id : null;
   const [tripLine, setTripLine] = useState<[number, number][] | null>(null);
+  // خطواتُ الطريق وعتبةُ الانحراف من الخادم — فارغةٌ حيث المفتاحُ مطفأ
+  const [tripSteps, setTripSteps] = useState<RouteStep[]>(NO_STEPS);
+  const [thresholdM, setThresholdM] = useState(OFF_ROUTE_METERS);
   useEffect(() => {
     setTripLine(null);
+    setTripSteps(NO_STEPS);
     if (!tripId) return undefined;
     let cancelled = false;
     getRouteLine(tripId)
@@ -158,6 +167,8 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
         if (cancelled) return;
         const points = line.points.filter((point) => point.length >= 2).map((point) => [point[0], point[1]] as [number, number]);
         setTripLine(points.length >= 2 ? points : null);
+        setTripSteps(line.steps ?? NO_STEPS);
+        if (line.deviation_threshold_m > 0) setThresholdM(line.deviation_threshold_m);
       })
       .catch(() => undefined);
     return () => {
@@ -314,13 +325,15 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
       offerRoute,
       approach,
       tripLine,
+      steps: approach?.steps ?? tripSteps,
+      thresholdM,
       reload: load,
       start,
       stop,
       accept,
       decline,
     }),
-    [ride, subscription, covered, earnings, storefront, progress, unread, loading, offline, busy, actionError, actionCode, advance, refuse, cancel, pause, arriveStop, resumeStop, locationDenied, offerRoute, approach, tripLine, load, start, stop, accept, decline],
+    [ride, subscription, covered, earnings, storefront, progress, unread, loading, offline, busy, actionError, actionCode, advance, refuse, cancel, pause, arriveStop, resumeStop, locationDenied, offerRoute, approach, tripLine, tripSteps, thresholdM, load, start, stop, accept, decline],
   );
 }
 

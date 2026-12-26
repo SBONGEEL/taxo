@@ -17,7 +17,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   // **الخريطةُ الأصليّة** (MapLibre) — ملحقُها يضبط إعدادَ البناء. تجرّ إذنَي الموقع (الدقيق والتقريبيّ)، **وهما في التطبيق
   // الحاليّ أصلاً** (الخريطةُ تحتاجهما لـ«أنت هنا») — فليسا إذناً جديداً، وحارسُ الأذونات يقيسهما على مرجعه.
-  plugins: ['@maplibre/maplibre-react-native'],
+  plugins: ['@maplibre/maplibre-react-native', '../../tools/with-calls.js'],
   android: {
     package: 'ly.tajora.driver.rn',
     versionCode,

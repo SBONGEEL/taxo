@@ -57,7 +57,8 @@ interface Props {
   onClosed: () => void;
   onBell: () => void;
   onMe: () => void;
-  onCall: () => void;
+  /** يغيب حيث لا مكالمة: المفتاحُ مطفأ، أو لا وصلة، أو خارج الرحلة */
+  onCall?: () => void;
   onMessage: () => void;
   /** رسائلُ الكابتن التي لم تُقرأ — تُعرض عدّاداً على زرّ «رسالة» */
   unreadMessages?: number;

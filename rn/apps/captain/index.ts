@@ -2,6 +2,7 @@
 import '@taxo/core/src/web-env';
 // وما يزيده الكابتن: `document` صغير (ظهورُ التطبيق وخفاؤه)، و`navigator.geolocation` فوق مزوّد الموقع الأصليّ — يقرؤهما `lib/ride` و`lib/socket`
 import './src/web-env';
+import '@taxo/core/src/web-rtc';
 
 import { registerRootComponent } from 'expo';
 import type { ComponentType } from 'react';

@@ -39,7 +39,7 @@ interface Props {
   onRetry: () => void;
   /** «الانتقال إلى الدفع» بعد رحلةٍ اكتملت */
   onPay: () => void;
-  onCall: () => void;
+  onCall?: () => void;
   onMessage: () => void;
   /** رسائلُ الكابتن التي لم تُقرأ بعد — عدّادٌ على زرّ «رسالة» وحدَه، ولا شيءَ يُفتح من تلقاء نفسه */
   unreadMessages?: number;
@@ -188,7 +188,7 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
       <Found ride={ride} ping={ping} />
       {/* `.b3{gap:8;margin-top:10}` و`.bt{height:52;radius:18;font:14/700}` — والأوّلُ بلون النصّ (`.bt.pri`) */}
       <View style={styles.buttons}>
-        <Press testID="trip-call" onPress={onCall} label={ui.pick('اتصال بالكابتن', 'Appeler le chauffeur')} outerStyle={styles.grow} style={[styles.button, { backgroundColor: ui.c.text }]}>
+        <Press testID="trip-call" disabled={!onCall} onPress={onCall} label={ui.pick('اتصال بالكابتن', 'Appeler le chauffeur')} outerStyle={styles.grow} style={[styles.button, { backgroundColor: ui.c.text, opacity: onCall ? 1 : 0.45 }]}>
           <LineIcon name="phone" size={18} color={ui.c.ground} />
           <Txt color={ui.c.ground} numberOfLines={1} style={styles.buttonText}>
             {ui.pick('اتصال', 'Appeler')}

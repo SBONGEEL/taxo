@@ -8,7 +8,7 @@
 // **كلُّ مبلغٍ من الخادم كما هو** (`current_fare` وما يليه) — لا رقمَ مالٍ يُحسب هنا.
 //
 // وما يخصّ نوعَ الرحلة (الطرد · لشخصٍ آخر · بالساعة · التفضيلات) والطوارئُ في `Extras.tsx`.
-// **لم يُبنَ بعدُ** (في الأصل وغائبٌ هنا): شريطُ التعليمة التالية، عدّادُ انتظار المحطة ورسمُه، ثمنُ إلغاء الحجز المضمون.
+// والتعليمةُ التالية وتقدّمُ المحطّات في `Guidance.tsx`. **لم يُبنَ بعدُ**: ثمنُ إلغاء الحجز المضمون.
 
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, TextInput, View } from 'react-native';
@@ -18,9 +18,11 @@ import { ApproachTrack, type CarKey, InkSurface, LineIcon, Press, Sheet, Txt, us
 import type { GenderPreference, Ride } from '@/api/types';
 import { MINUTES, countOf } from '@/lib/arabic-count';
 import { tr } from '@/lib/i18n';
+import type { NextInstruction } from '@/lib/next-instruction';
 import { currencyLabel, digits, formatAmount } from '@/lib/utils';
 
 import type { Approach } from '../home/useCaptainHome';
+import { StopStrip, TurnStrip } from './Guidance';
 import { Emergency, HourlyCash, HourlyStrip, PartyRow, PrefsRow, RefuseParcel } from './Extras';
 
 const INK = '#14161A';
@@ -58,6 +60,8 @@ export function tripPhaseTitle(ride: Ride): string {
 }
 
 interface Props {
+  /** التعليمةُ التالية — و`null` لا شريط */
+  turn: NextInstruction | null;
   ride: Ride;
   approach: Approach | null;
   /** سيّارتُه من فوق — تسير على مسار الاقتراب */
@@ -68,7 +72,8 @@ interface Props {
   /** تفضيلُ الكابتن الدائم — به وحدَه يظهر سببُ «عدم التطابق» */
   genderPreference: GenderPreference;
   onNavigate: () => void;
-  onCall: () => void;
+  /** يغيب حيث لا مكالمة: المفتاحُ مطفأ، أو لا وصلة */
+  onCall?: () => void;
   onMessage: () => void;
   /** رسائلُ الراكب التي لم تُقرأ — عدّادٌ على زرّ «رسالة» وحدَه؛ **لا شيءَ يُفتح على شاشة الكابتن من تلقاء نفسه** */
   unreadMessages?: number;
@@ -80,7 +85,7 @@ interface Props {
   onRefuseParcel: () => void;
 }
 
-export function TripCard({ ride, approach, car, busy, error, errorCode, genderPreference, onNavigate, onCall, onMessage, unreadMessages = 0, onAdvance, onCancel, onPause, onArriveStop, onResumeStop, onRefuseParcel }: Props) {
+export function TripCard({ turn, ride, approach, car, busy, error, errorCode, genderPreference, onNavigate, onCall, onMessage, unreadMessages = 0, onAdvance, onCancel, onPause, onArriveStop, onResumeStop, onRefuseParcel }: Props) {
   const ui = useUi();
   const phases = ride.parcel_fetch ? FETCH_PHASES : PHASES;
   const phase = phases[ride.status as Phase] ?? phases.accepted;
@@ -182,7 +187,7 @@ export function TripCard({ ride, approach, car, busy, error, errorCode, genderPr
             {ui.pick('الملاحة', 'Naviguer')}
           </Txt>
         </Press>
-        <Press testID="accepted-call" onPress={onCall} label={ui.pick('اتصال', 'Appeler')} outerStyle={styles.grow} style={styles.threeButton}>
+        <Press testID="accepted-call" disabled={!onCall} onPress={onCall} label={ui.pick('اتصال', 'Appeler')} outerStyle={styles.grow} style={[styles.threeButton, { opacity: onCall ? 1 : 0.45 }]}>
           <Txt color="#FFFFFF" numberOfLines={1} style={styles.threeText}>
             {ui.pick('اتصال', 'Appeler')}
           </Txt>
@@ -210,7 +215,9 @@ export function TripCard({ ride, approach, car, busy, error, errorCode, genderPr
         </View>
       ) : null}
 
+      <TurnStrip turn={turn} />
       <PartyRow ride={ride} />
+      <StopStrip ride={ride} />
       <PrefsRow ride={ride} />
       <HourlyStrip ride={ride} />
       <HourlyCash ride={ride} />

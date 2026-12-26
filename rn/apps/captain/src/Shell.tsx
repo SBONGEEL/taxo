@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { elevation, redeemCodeOf, space, useLinks } from '@taxo/core';
+import { elevation, redeemCodeOf, space, useLinks, useSecureScreen } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
@@ -22,11 +22,13 @@ import { destinationFor } from '@/lib/notification-route';
 import { listenToPush } from '@/lib/push';
 import { RATE_FLAG, googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { useRide } from '@/lib/ride';
-import { routeCommsPush, setCommsPushRoute } from '@/lib/trip-comms';
+import { useComms } from '@/lib/comms';
+import { routeCommsPush } from '@/lib/trip-comms';
 
 import { Account } from './account/Account';
 import { type CaptainPage, PAGE_OF_PATH } from './account/pages';
 import { Advances } from './account/Advances';
+import { Calls, useChatShown } from './calls/Calls';
 import { Cards } from './account/Cards';
 import { DeleteAccount } from './account/DeleteAccount';
 import { Feedback } from './account/Feedback';
@@ -95,6 +97,14 @@ const BAR_ICON: Record<string, LineName> = {
 };
 
 export function Shell({ onMeasure }: { onMeasure: () => void }) {
+  return (
+    <Calls>
+      <Tabs onMeasure={onMeasure} />
+    </Calls>
+  );
+}
+
+function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const ui = useUi();
   const app = useAppState();
   const { online, offer, ride } = useRide();
@@ -115,20 +125,17 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
     setChatAsk(null);
     setChatOpen(true);
   }, [chatAsk, chatRideId]);
-  const chatOpenRef = useRef(chatOpen);
-  chatOpenRef.current = chatOpen;
+  // طبقةُ الرحلة (`calls/Calls.tsx`) تستلم نقرةَ إشعار الرسالة والمكالمة — وما تطلب فتحَه من محادثةٍ يُفتح هنا
+  const comms = useComms();
+  const chatShown = useChatShown();
+  chatShown.current = chatOpen;
+  const asked = comms?.chat?.rideId ?? null;
+  const closeAsked = comms?.closeChat;
   useEffect(() => {
-    setCommsPushRoute((data, how) => {
-      if (how === 'received') return data.type === 'chat_message' && chatOpenRef.current;
-      if (data.type === 'chat_message') setChatAsk(data.ride_id ?? null);
-      // المكالمةُ الصوتيّةُ لم تُبنَ في هذه النسخة — تُقال ولا تُبتلع النقرة
-      else setUnbuilt(ui.pick('الاتصال بالراكب', 'Appeler le client'));
-      return true;
-    });
-    return () => setCommsPushRoute(null);
-    // المسجِّلُ واحدٌ ما دام الغلافُ مركّباً
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (asked === null) return;
+    setChatAsk(asked);
+    closeAsked?.();
+  }, [asked, closeAsked]);
   const [tab, setTab] = useState('home');
   /** اسمُ ما ضُغط ولم يُبنَ بعد — يُقال في لوحٍ وله مخرج */
   const [unbuilt, setUnbuilt] = useState<string | null>(null);
@@ -331,6 +338,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
   >(null);
   const payRequest = useCallback((handoff: PayRequestHandoff | null) => setPay({ view: 'request', handoff }), []);
   const [payRound, setPayRound] = useState(0);
+  useSecureScreen(useFeature(app.user?.country_code, 'screen_secure') && (tab === 'earnings' || (pay !== null && pay.view === 'request')));
   const showResult = useCallback((requestId: string) => setPay({ view: 'result', requestId }), []);
   const closeResult = useCallback(() => {
     setPay(null);
@@ -426,7 +434,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
         setNotifsOpen(true);
         return;
       case 'call':
-        setUnbuilt(ui.pick('الاتصال بالراكب', 'Appeler le client'));
+        if (comms?.canCall) comms.startCall();
         return;
       case 'emergency':
         // «طوارئ» من قائمة الزرّ العائم — صفُّها في بطاقة الرحلة
@@ -476,6 +484,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
           onOpen={open}
           onFinished={setSettling}
           unreadMessages={chat.unread}
+          canCall={comms?.canCall === true}
           strip={<UnconfirmedNote data={waiting} onOpen={() => setWaitingOpen(true)} />}
         />
       </View>

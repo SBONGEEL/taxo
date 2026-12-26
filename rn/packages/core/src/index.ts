@@ -13,6 +13,7 @@ export * from './links';
 export * from './map-tokens';
 export * from './root';
 export * from './secure-refresh';
+export * from './secure-screen';
 export * from './shell-plugins';
 export {
   type Colors,
