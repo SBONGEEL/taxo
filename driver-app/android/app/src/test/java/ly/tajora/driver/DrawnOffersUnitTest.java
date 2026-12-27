@@ -18,6 +18,20 @@ public class DrawnOffersUnitTest {
     }
 
     @Test
+    public void whatWasDrawnGoesOutWithTheNextFix() {
+        assertEquals(false, DrawnOffers.unsaid());
+        DrawnOffers.add(A, 1_000);
+        assertEquals(true, DrawnOffers.unsaid());
+        String sent = DrawnOffers.json(2_000);
+        // رُسمت ثانيةٌ والأولى في الطريق — فلا تُحسب مقولة
+        DrawnOffers.add(B, 2_500);
+        DrawnOffers.said(sent, 3_000);
+        assertEquals(true, DrawnOffers.unsaid());
+        DrawnOffers.said(DrawnOffers.json(4_000), 4_000);
+        assertEquals(false, DrawnOffers.unsaid());
+    }
+
+    @Test
     public void namesWhatWasDrawnRecently() {
         assertEquals("[]", DrawnOffers.json(0));
         DrawnOffers.add(A, 1_000);

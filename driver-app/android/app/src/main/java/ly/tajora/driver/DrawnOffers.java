@@ -29,6 +29,8 @@ final class DrawnOffers {
     }
 
     private static final ArrayDeque<Item> ITEMS = new ArrayDeque<>();
+    /** رُسم ما لم يُقل للخادم بعد — <b>فيخرج الموقعُ التالي ولو كان الكابتنُ واقفاً</b>، لا بعد نبضة الدقيقة وقد فتح التطبيق. */
+    private static boolean unsaid;
 
     private DrawnOffers() {}
 
@@ -41,6 +43,7 @@ final class DrawnOffers {
             return;
         }
         ITEMS.addLast(new Item(id, now));
+        unsaid = true;
         while (ITEMS.size() > MAX) ITEMS.removeFirst();
     }
 
@@ -55,7 +58,17 @@ final class DrawnOffers {
         return out.append(']').toString();
     }
 
+    static synchronized boolean unsaid() {
+        return unsaid;
+    }
+
+    /** أخذها الخادم — <b>وما رُسم أثناء الإرسال يبقى لما بعده</b>: يُقارَن بما أُرسل فعلاً. */
+    static synchronized void said(String sent, long now) {
+        if (json(now).equals(sent)) unsaid = false;
+    }
+
     static synchronized void clear() {
         ITEMS.clear();
+        unsaid = false;
     }
 }
