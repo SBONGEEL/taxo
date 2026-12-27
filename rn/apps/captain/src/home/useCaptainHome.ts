@@ -9,6 +9,7 @@
 // بلا موضع — فكابتنٌ «متّصل» لا يراه التوزيعُ ينتظر طلباتٍ لن تصله.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 import { Geolocation } from '@capacitor/geolocation';
 
 import { ApiError } from '@/api/client';
@@ -103,6 +104,14 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
 
   // **أرباحُ اليوم وعدّادُ الجرس يُعادان حين تعود الرئيسيّةُ إلى الواجهة وحين تبدأ رحلةٌ أو تنتهي**. و`active` يُغلق ما دامت شاشةُ التحصيل
   // مفتوحة: القراءةُ لحظةَ الإنهاء تسبق «تم الاستلام»، فيبقى «صافي اليوم» بلا ما قُبض للتوّ (ظهر على S21 في 2208، والأصلُ يعيدها بعده)
+  // **وحين يعود التطبيقُ من الخلفيّة**: ما قُبض أو وصل وهو خارجَه لا يعلمه إلا الخادم
+  const [backs, setBacks] = useState(0);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'active') setBacks((count) => count + 1);
+    });
+    return () => sub.remove();
+  }, []);
   const rideId = ride.ride?.id ?? null;
   useEffect(() => {
     if (!active) return;
@@ -112,7 +121,7 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     getUnreadCount()
       .then((count) => setUnread(Math.max(0, count.unread)))
       .catch(() => undefined);
-  }, [active, rideId]);
+  }, [active, rideId, backs]);
 
   // ——— طريقُ العرض: «الراكب على بُعد N دقائق» والخطُّ على الخريطة — يُطلب بعد وصول البطاقة فلا تنتظره
   const offerId = ride.offer?.ride.id ?? null;
