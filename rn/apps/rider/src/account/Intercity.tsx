@@ -88,7 +88,7 @@ export function IntercityScreen({ onBack, onBookings, onTopup }: { onBack: () =>
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-intercity">
       <Head title={tr('بين المدن')} onBack={onBack} testID="intercity" />
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Txt v="label" color={ui.c.muted} testID="intercity-lede">
           {tr('رحلاتٌ بين المدن يعلنها كباتنُ بتصريحٍ بعد فحص مركباتهم.')}{' '}
           <Txt v="label" color={ui.c.text} style={styles.strong}>
@@ -393,7 +393,7 @@ export function IntercityBookingsScreen({ onBack, onTrips }: { onBack: () => voi
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-intercity-bookings">
       <Head title={tr('حجوزاتي بين المدن')} onBack={onBack} testID="intercity-bookings" />
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {error ? <Note tone="danger" text={error} testID="intercity-bookings-error" /> : null}
         {rows === null && !error ? <Skeleton height={180} round={radius.card} /> : null}
         {rows?.length === 0 ? (

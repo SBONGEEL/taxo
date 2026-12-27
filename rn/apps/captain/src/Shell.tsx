@@ -791,7 +791,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
       {/* **من أنهى رحلةً يُحصّل ثم يُقيّم قبل أن يرى الخريطة** (كما في الأصل) — فوق الشريط وكلِّ تبويب */}
       {settling ? (
-        <View style={[styles.fill, styles.over]}>
+        <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
+          <PageTexture />
           <Collect ride={settling} onDone={() => setSettling(null)} />
         </View>
       ) : null}

@@ -101,24 +101,18 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     void load();
   }, [load]);
 
-  // **عدّادُ الجرس يُعاد حين تعود الرئيسيّةُ إلى الواجهة** — من «الإشعارات» بعد «قراءة الكل» يصير صفراً بلا إعادة فتح
-  useEffect(() => {
-    if (!active) return;
-    getUnreadCount()
-      .then((count) => setUnread(Math.max(0, count.unread)))
-      .catch(() => undefined);
-  }, [active]);
-
-  // **أرباحُ اليوم تُعاد حين تبدأ رحلةٌ أو تنتهي** — كما في الأصل: الرقمُ في الرأس يتبع ما قُبض للتوّ
+  // **أرباحُ اليوم وعدّادُ الجرس يُعادان حين تعود الرئيسيّةُ إلى الواجهة وحين تبدأ رحلةٌ أو تنتهي**. و`active` يُغلق ما دامت شاشةُ التحصيل
+  // مفتوحة: القراءةُ لحظةَ الإنهاء تسبق «تم الاستلام»، فيبقى «صافي اليوم» بلا ما قُبض للتوّ (ظهر على S21 في 2208، والأصلُ يعيدها بعده)
   const rideId = ride.ride?.id ?? null;
   useEffect(() => {
+    if (!active) return;
     getEarnings('today')
       .then(setEarnings)
       .catch(() => undefined);
     getUnreadCount()
       .then((count) => setUnread(Math.max(0, count.unread)))
       .catch(() => undefined);
-  }, [rideId]);
+  }, [active, rideId]);
 
   // ——— طريقُ العرض: «الراكب على بُعد N دقائق» والخطُّ على الخريطة — يُطلب بعد وصول البطاقة فلا تنتظره
   const offerId = ride.offer?.ride.id ?? null;

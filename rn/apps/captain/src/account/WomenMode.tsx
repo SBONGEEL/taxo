@@ -93,7 +93,7 @@ export function WomenMode({ onBack }: { onBack: () => void }) {
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={[styles.card, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]} testID="women-hero">
           <Txt v="title" color={ui.c.text}>
             {tr('استقبلي راكبات فقط.')}

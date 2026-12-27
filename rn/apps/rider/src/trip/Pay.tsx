@@ -84,7 +84,7 @@ export function Pay({ rideId, onHome, onRate, onUnbuilt }: Props) {
         </View>
       ) : (
         <>
-          <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             {/* ——— المبلغ: بطاقةُ الحبر */}
             <View style={[styles.due, { elevation: elevation.raised, borderColor: ui.c.inkBorder }]} testID="pay-due">
               <InkSurface id="taxo-pay" />

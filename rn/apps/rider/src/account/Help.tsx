@@ -74,7 +74,7 @@ export function Help({ onBack, onSupport }: HelpProps) {
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* جولةُ التطبيق تُفتح ثانيةً من هنا — قبل الأسئلة: من يسأل «كيف» يبدأ بها */}
         <View style={list}>
           <Door testID="help-tour" icon="flag" title={tr('جولة في التطبيق')} onPress={openAppTour} />

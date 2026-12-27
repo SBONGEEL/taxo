@@ -867,7 +867,7 @@ export function GiftPoints({ onBack, onReferrals }: { onBack: () => void; onRefe
         </View>
       </OrangeHeader>
 
-      <ScrollView ref={scroll} style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" ref={scroll} style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {error ? (
           <Box alert testID="gifts-error">
             <Hint>{error}</Hint>

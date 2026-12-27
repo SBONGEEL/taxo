@@ -127,7 +127,7 @@ export function Bookings({ onBack, onOpenRide }: { onBack: () => void; onOpenRid
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {error ? (
           <View style={[styles.note, { backgroundColor: ui.c.dangerSoft }]} accessibilityRole="alert" testID="bookings-error">
             <LineIcon name="alert" size={18} color={ui.c.danger} />

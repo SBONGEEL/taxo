@@ -167,7 +167,7 @@ export function CommutePlanScreen({ onBack, onCommutes, onTopup }: { onBack: () 
     return (
       <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-commute-done">
         <Head title={tr('مشوارٌ ثابت')} onBack={onBack} testID="commute" />
-        <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.done} accessibilityRole="summary">
             <View style={[styles.doneMark, { backgroundColor: ui.c.successSoft }]}>
               <LineIcon name="check" size={28} color={ui.c.success} />
@@ -441,7 +441,7 @@ export function CommutesScreen({ onBack, onNew }: { onBack: () => void; onNew: (
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-commutes">
       <Head title={tr('اشتراكاتي')} onBack={onBack} testID="commutes" />
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {error ? <Note tone="danger" text={error} testID="commutes-error" /> : null}
         {rows === null && !error ? <Skeleton height={180} round={radius.card} /> : null}
         {rows?.length === 0 ? (

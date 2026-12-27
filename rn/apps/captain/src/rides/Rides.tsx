@@ -101,7 +101,7 @@ export function Rides({ active, onOpenRide, onHome }: Props) {
           />
         </View>
       ) : (
-        <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.lg }]} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.lg }]} showsVerticalScrollIndicator={false}>
           {error ? (
             <View style={[styles.note, { backgroundColor: ui.c.dangerSoft }]} accessibilityRole="alert" testID="rides-note">
               <LineIcon name="alert" size={18} color={ui.c.danger} />

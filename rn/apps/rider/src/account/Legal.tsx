@@ -23,7 +23,7 @@ export function Legal({ onBack }: { onBack: () => void }) {
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={[styles.list, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]}>
           {legalPages(user?.country_code, language).map((page) => {
             const label = page.key === 'privacy' ? tr('سياسة الخصوصية') : tr('شروط الاستخدام');

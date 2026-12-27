@@ -132,7 +132,7 @@ export function Referrals({ onBack }: ReferralsProps) {
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {error ? (
           <View style={[styles.note, { backgroundColor: ui.c.dangerSoft }]} accessibilityRole="alert" testID="referrals-error">
             <LineIcon name="alert" size={18} color={ui.c.danger} />

@@ -107,7 +107,7 @@ export function Earnings({ onBack, active = true }: Props) {
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: (onBack ? space.section : clearance) + space.lg }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: (onBack ? space.section : clearance) + space.lg }]} showsVerticalScrollIndicator={false}>
         {error ? (
           <View style={[styles.note, { backgroundColor: ui.c.dangerSoft }]} accessibilityRole="alert" testID="earnings-error">
             <LineIcon name="alert" size={18} color={ui.c.danger} />

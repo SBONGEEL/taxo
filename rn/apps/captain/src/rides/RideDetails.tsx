@@ -185,7 +185,7 @@ export function RideDetails({ rideId, onBack, onDispute, onReport }: Props) {
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="captain-ride-details">
       {head}
-      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: space.xl }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: space.xl }]} showsVerticalScrollIndicator={false}>
         <View style={[styles.map, { backgroundColor: ui.c.sunken, elevation: elevation.card }]} testID="details-map">
           <LiveMap
             buildStyle={buildOpenStyle}

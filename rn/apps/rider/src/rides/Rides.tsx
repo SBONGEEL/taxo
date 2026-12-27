@@ -172,6 +172,7 @@ export function Rides({ active, onOpenRide, onHome, onBookings }: Props) {
         </View>
       ) : (
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           style={styles.grow}
           contentContainerStyle={[styles.content, { paddingBottom: clearance + space.xl }]}
           showsVerticalScrollIndicator={false}

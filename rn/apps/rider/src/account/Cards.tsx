@@ -59,7 +59,7 @@ export function Cards({ onBack }: { onBack: () => void }) {
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {loading ? (
           <View style={styles.stack} testID="cards-loading">
             <Skeleton height={150} round={radius.card} />

@@ -422,7 +422,7 @@ export function Subscription({ onBack, onUnbuilt, onCardPay, onPayRequest, onWal
         </View>
       </OrangeHeader>
 
-      <ScrollView ref={scroller} style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" ref={scroller} style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {loading ? (
           <View style={styles.stack} testID="sub-loading">
             <Skeleton height={170} round={radius.card} />

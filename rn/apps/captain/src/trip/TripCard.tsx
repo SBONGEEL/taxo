@@ -228,7 +228,6 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
       <RiderRow ride={ride} />
       <PartyRow ride={ride} />
       <StopStrip ride={ride} />
-      <PrefsRow ride={ride} />
       <HourlyStrip ride={ride} />
       <HourlyCash ride={ride} />
       {pickupTimer && !riding ? <PickupWait key={ride.id} ride={ride} position={position} /> : null}
@@ -314,6 +313,8 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
 
       {/* الخطأُ العامّ تعرضه الرئيسيّةُ فوق البطاقة (`home-error`) — وخطأُ الرمز تحت خاناته */}
 
+      {/* تحت الفعل لا فوقه: على S21 دفعت التفضيلاتُ «وصلتُ إلى الراكب» تحت الشاشة، فلا يراه من يقود إلا بتمرير */}
+      <PrefsRow ride={ride} />
       <RefuseParcel ride={ride} busy={busy} onRefuse={onRefuseParcel} />
       <Emergency ride={ride} />
 

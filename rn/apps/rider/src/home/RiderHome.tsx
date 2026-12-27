@@ -375,6 +375,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
       </Press>
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         style={styles.scroll}
         contentContainerStyle={[styles.content, { paddingBottom: clearance }]}
         showsVerticalScrollIndicator={false}

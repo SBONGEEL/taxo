@@ -163,7 +163,7 @@ function Reconsent() {
         <Txt style={styles.title} testID="reconsent">
           {tr('حدّثنا شروطَنا')}
         </Txt>
-        <ScrollView style={styles.grow} contentContainerStyle={styles.docs}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.docs}>
           {docs.map((doc) => {
             const french = language === 'fr' && Boolean(doc.body_fr);
             const body = french ? (doc.body_fr ?? '') : doc.body_ar;

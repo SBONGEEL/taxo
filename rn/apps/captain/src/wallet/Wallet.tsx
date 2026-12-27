@@ -151,7 +151,7 @@ export function Wallet({ active, onEarnings, onLedger, onWithdrawals, onDebt, on
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="captain-wallet">
       {head}
-      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.lg }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.lg }]} showsVerticalScrollIndicator={false}>
         {/* ── البطاقة: الكلّيُّ بارزاً، والمتاحُ والمحجوزُ وحصّتاهما ── */}
         <View style={styles.cardInk} accessibilityLabel={tr('الرصيد الكلي')} testID="wallet-card">
           <InkSurface id="taxo-wallet" />
@@ -539,7 +539,7 @@ export function Ledger({ onBack }: { onBack: () => void }) {
           ))}
         </View>
       </OrangeHeader>
-      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: space.section }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: space.section }]} showsVerticalScrollIndicator={false}>
         {w.error ? (
           <Note icon="alert" tone="danger" testID="ledger-error">
             {w.error}
@@ -614,7 +614,7 @@ export function Withdrawals({ onBack }: { onBack: () => void }) {
           </Txt>
         </View>
       </OrangeHeader>
-      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: space.section }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: space.section }]} showsVerticalScrollIndicator={false}>
         {error ? (
           <Note icon="alert" tone="danger" testID="withdrawals-error">
             {error}

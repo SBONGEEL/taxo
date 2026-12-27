@@ -214,7 +214,7 @@ export function Garage({ onBack, onStore, onSubscribe }: { onBack: () => void; o
           <Skeleton height={320} round={radius.card} />
         </View>
       ) : (
-        <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {/* **زرُّ المتجر بارزٌ في الأعلى**: الكراجُ يمتلئ من المتجر */}
           <Press testID="garage-store" label={tr('متجر المركبات')} onPress={onStore} style={[styles.door, { backgroundColor: ui.c.surface, borderColor: ui.c.accent }]}>
             <View style={[styles.tile, { backgroundColor: ui.c.sunken }]}>

@@ -400,6 +400,7 @@ export function SkinStore({ onBack, onGarage, onWallet }: { onBack: () => void; 
       ) : (
         <>
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             style={styles.grow}
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}

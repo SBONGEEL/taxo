@@ -64,7 +64,7 @@ export function Loyalty({ onBack }: { onBack: () => void }) {
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {error ? (
           <Txt v="label" color={ui.c.danger} accessibilityRole="alert" testID="loyalty-error">
             {error}

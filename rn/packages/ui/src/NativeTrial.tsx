@@ -92,7 +92,7 @@ export function NativeTrial({ actions, direction, french, onClose }: Props) {
 
   return (
     <View testID="native-trial" style={[styles.root, { backgroundColor: p.bg, direction }]}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <Text style={[styles.title, { color: p.text }]}>
           {pick('تجربة: الزرّ العائم وبطاقة الطلب', 'Essai : bouton flottant et carte de demande')}
         </Text>

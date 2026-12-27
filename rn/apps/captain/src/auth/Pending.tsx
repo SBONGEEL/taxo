@@ -138,7 +138,7 @@ export function Pending({ onDocuments, onSignOut }: { onDocuments: () => void; o
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="captain-pending">
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + space.section, paddingBottom: insets.bottom + space.section }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingTop: insets.top + space.section, paddingBottom: insets.bottom + space.section }]} showsVerticalScrollIndicator={false}>
         <View style={[styles.ring, { borderColor: rejected ? ui.c.danger : ui.c.accent, backgroundColor: rejected ? ui.c.dangerSoft : ui.c.sunken }]}>
           <LineIcon name={rejected ? 'alert' : 'history'} size={40} color={rejected ? ui.c.danger : ui.c.accent} />
         </View>

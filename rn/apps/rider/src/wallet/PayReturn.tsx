@@ -124,7 +124,7 @@ export function PayReturn({ requestId, onBack, onWallet, onRetry, onSupport }: P
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {!requestId ? (
           <Note danger text={tr('لا دفعةَ في هذا الرابط — افتح المحفظة وانظر طلباتك')} testID="pay-result-none" />
         ) : request && request.status === 'approved' ? (

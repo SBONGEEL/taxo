@@ -41,6 +41,7 @@ export function Restore({ dueAt }: { dueAt: string }) {
   const deferred = state?.deferred_reason;
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       style={styles.grow}
       contentContainerStyle={[styles.content, { direction: ui.direction, paddingTop: insets.top + space.section * 2, paddingBottom: Math.max(insets.bottom, space.xxl) }]}
       testID="account-restore"

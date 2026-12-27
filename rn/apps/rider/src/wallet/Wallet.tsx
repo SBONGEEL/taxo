@@ -208,7 +208,7 @@ export function Wallet({ stamp, onPath, onUnbuilt, onPay, topupAsk = null, onTop
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-wallet">
-      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.section }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.section }]} showsVerticalScrollIndicator={false}>
         <Txt v="display" color={ui.c.text} testID="wallet-title">
           {tr('المحفظة')}
         </Txt>

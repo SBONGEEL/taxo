@@ -159,7 +159,7 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.section }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.section }]} showsVerticalScrollIndicator={false}>
         <View style={styles.stats} testID="account-stats">
           <Stat testID="stat-rides" value={summary ? String(summary.completed_rides) : '—'} label={tr('رحلة')} />
           <Stat

@@ -290,7 +290,7 @@ export function WomenServiceScreen({ onBack }: { onBack: () => void }) {
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-women">
       <Head title={tr('الخدمة النسائية')} onBack={onBack} testID="women" />
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={[styles.hero, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]} testID="women-hero">
           <View style={[styles.heroIcon, { backgroundColor: ui.c.accent }]}>
             <LineIcon name="account" size={26} color={ui.c.onAccent} />

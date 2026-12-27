@@ -62,7 +62,7 @@ function Body({ app, mode, setMode, onClose }: Props & { mode: ThemeMode; setMod
 
   return (
     <View testID="design-gallery" style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]}>
-      <ScrollView contentContainerStyle={{ paddingBottom: clearance }} stickyHeaderIndices={[0]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: clearance }} stickyHeaderIndices={[0]}>
         <OrangeHeader testID="ds-header">
           <View style={styles.headRow}>
             <IconButton testID="ds-close" icon="close" label={t('إغلاق', 'Fermer')} onPress={onClose} onHeader />

@@ -139,7 +139,7 @@ export function Unconfirmed({ onHome, onPay, onUnbuilt }: ScreenProps) {
         </View>
       ) : (
         <>
-          <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             {/* الحدُّ وحدَه بالأحمر — حين صار الطلبُ الجديدُ ممنوعاً فعلاً */}
             {data.blocked ? <Banner tone="danger" text={LIMIT_TEXT} testID="uc-blocked" /> : null}
             {error ? <Banner tone="danger" text={error} testID="uc-error" /> : null}

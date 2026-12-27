@@ -45,7 +45,7 @@ export function Missions({ active }: { active: boolean }) {
         </Txt>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.section }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.section }]} showsVerticalScrollIndicator={false}>
         {error ? (
           <View style={[styles.note, { backgroundColor: ui.c.dangerSoft }]} accessibilityRole="alert" testID="missions-error">
             <LineIcon name="alert" size={18} color={ui.c.danger} />

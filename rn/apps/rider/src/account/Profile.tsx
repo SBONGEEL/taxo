@@ -70,7 +70,7 @@ export function Profile({ onBack }: ProfileProps) {
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* الصورةُ بجوار بياناته: اختياريّةٌ، ويراها كابتنُ رحلته بعد القبول وحدَه */}
         <View style={[card, styles.idcard]} testID="profile-photo">
           <ProfilePhoto initial={initial} />

@@ -151,7 +151,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="captain-account">
-      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, pad]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, pad]} showsVerticalScrollIndicator={false}>
         {/* ── الرأس: الحرفُ في دائرةٍ والاسمُ والرقمُ والتقييم ── */}
         <View style={[styles.hero, { backgroundColor: ui.c.surface, borderColor: founder?.founder ? ui.c.accent : ui.c.line }]} testID="profile-hero">
           {/* الصورةُ التي يراها الركّابُ الآن — وبلا صورةٍ معتمَدةٍ حرفُ اسمه؛ وتبديلُها من «المركبة والوثائق» (تُراجَع) */}

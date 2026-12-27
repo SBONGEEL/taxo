@@ -183,7 +183,7 @@ export function RideDetails({ rideId, onBack, onPay, onRate, onAgain, onReport }
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-ride-details">
       {head(chip)}
-      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, space.lg) + space.xl }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, space.lg) + space.xl }]} showsVerticalScrollIndicator={false}>
         <Txt v="label" color={ui.c.muted} testID="details-when">
           {formatDateTime(ride.created_at)}
         </Txt>

@@ -65,7 +65,7 @@ export function WelcomeSheet({ onSubscribe }: { onSubscribe: () => void }) {
 
   return (
     <Sheet open={open} onClose={close} veilCloses={false} scroll={false} testID="welcome-sheet">
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Txt v="title" testID="welcome-title">
           {WELCOME_TITLE}
         </Txt>

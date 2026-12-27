@@ -129,7 +129,7 @@ export function Permissions({ onBack }: { onBack: () => void }) {
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {!alertsAvailable() ? (
           <Callout testID="permissions-web" tone="plain" body={tr('هذه الشاشة تقرأ أذونات الهاتف، وأنت تفتح التطبيق من المتصفّح — فلا شيء هنا يُقرأ. افتحها من تطبيق الكابتن المثبَّت.')} />
         ) : null}

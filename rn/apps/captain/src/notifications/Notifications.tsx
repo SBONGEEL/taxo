@@ -150,7 +150,7 @@ export function Notifications({ onBack, onNavigate }: Props) {
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, space.lg) + space.xl }]} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, space.lg) + space.xl }]} showsVerticalScrollIndicator={false}>
         {error ? (
           <View style={[styles.note, { backgroundColor: ui.c.dangerSoft }]} accessibilityRole="alert" testID="notifs-error">
             <LineIcon name="alert" size={18} color={ui.c.danger} />

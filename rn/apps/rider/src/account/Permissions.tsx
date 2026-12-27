@@ -90,7 +90,7 @@ export function Permissions({ onBack }: { onBack: () => void }) {
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {!available ? (
           <View style={[styles.note, { backgroundColor: ui.c.sunken }]} accessibilityRole="summary" testID="permissions-unavailable">
             <LineIcon name="help" size={20} color={ui.c.muted} />

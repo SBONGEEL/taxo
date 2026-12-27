@@ -83,7 +83,7 @@ export function Founder({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: 
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {failed ? (
           <View style={[styles.note, { backgroundColor: ui.c.dangerSoft }]} accessibilityRole="alert" testID="founder-error">
             <LineIcon name="alert" size={18} color={ui.c.danger} />

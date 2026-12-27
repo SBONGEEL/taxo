@@ -192,7 +192,7 @@ export function Packages({ onBack, onHome, onTopup, onPay, onCard }: Props) {
         </View>
       </OrangeHeader>
 
-      <ScrollView ref={scroll} style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" ref={scroll} style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {error ? (
           <View style={[styles.alert, { backgroundColor: ui.c.dangerSoft }]} accessibilityRole="alert" testID="packages-error">
             <LineIcon name="alert" size={18} color={ui.c.danger} />

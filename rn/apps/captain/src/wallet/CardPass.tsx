@@ -115,7 +115,7 @@ export function CardPass({ plan, onBack }: { plan: string | null; onBack: () => 
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <SafeBar text={tr('دفعٌ آمن — بياناتُ بطاقتك لا تصل إلى TAXO')} />
         {error ? <Note danger text={error} testID="cardpass-error" /> : null}
         {country === null ? (

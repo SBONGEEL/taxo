@@ -222,7 +222,7 @@ export function Vehicle({ onBack }: { onBack: () => void }) {
         </View>
       </OrangeHeader>
 
-      <ScrollView style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {state ? (
           <View style={[styles.card, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]} testID="vehicle-sum">
             <View style={styles.line}>
