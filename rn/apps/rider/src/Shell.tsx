@@ -685,6 +685,10 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       destinationPicked(from, { name: target.chip.label, address: place.name, lat: place.lat, lng: place.lng });
       return;
     }
+    if (target.onMap && started === undefined) {
+      setMapPick({ ...from, purpose: 'dropoff' });
+      return;
+    }
     setSearching({ ...from, purpose: started === 'fetch' ? 'item' : 'dropoff' });
   };
 

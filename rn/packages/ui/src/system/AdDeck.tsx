@@ -5,11 +5,13 @@
 // **الصورةُ لا تُقصّ**: صورُ الإعلانات الحيّة عريضة (2.69:1، مقيسٌ على الإنتاج في الأصل) — وارتفاعُ الرزمة محسوبٌ من عرض الشاشة
 // على هذه النسبة، **ثابتٌ لا يقفز** بين إعلانٍ بصورةٍ وإعلانٍ بلا صورة.
 // **والدورانُ كلَّ 5 ثوانٍ يقف مع «تقليل الحركة»** في الهاتف، واللمسُ يفتح رابطَ الإعلان إن كان له رابط، وإلا يقلّب إلى التالي.
+// **والإصبعُ يقلّبها** (الأمرُ الثاني عشر، ٢): للأمام والخلف واحدةً واحدة، ومن الأخيرة إلى الأولى. السحبُ لا يفتح إعلاناً، والعموديُّ يبقى
+// لتمرير الصفحة، واللمسُ يوقف الدورانَ ثمّ يعود بعد ثوانٍ. والاتّجاهُ بلغة الواجهة: بالعربيّة التالي بالسحب إلى اليمين.
 // **المقيسُ على S21 (2064)**: سبعةَ عشرَ إعلاناً على خادم التجربة — فلا تُركَّب إلا البطاقاتُ الثلاثُ القريبة والخارجة، والشرطاتُ
 // تصير رقماً («4/17») فوق خمسة.
 
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Image, PanResponder, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { INK, elevation, fonts, motion, radius, space } from '@taxo/core';
 
@@ -33,6 +35,13 @@ export interface DeckBanner {
 export type BannerImageLoader = (bannerId: string) => Promise<Blob>;
 
 const ROTATE_MS = 5200;
+/** بعد آخر لمسةٍ يبقى ساكناً هذا القدر ثمّ يعود الدوران */
+const HOLD_MS = 7000;
+/** قطعُ هذا الجزء من العرض — أو سحبةٌ سريعة — يقلّب، وما دونه يعود إلى مكانه */
+const TURN_AT = 0.24;
+const TURN_SPEED = 0.4;
+/** أين تقف البطاقةُ الخارجة — خارج الإطار كلِّه */
+const AWAY = 1.12;
 /** شريطُ الزرّ والعدّاد في بطاقةٍ بلا صورة */
 const STRIP = 46;
 /** **حافّةٌ رفيعةٌ تحت صورة المشرف** (أمرُ المالك ٢٤/١٢ الرابع، البند ٤): الصورةُ تملأ عرضَ الإطار كاملةً بلا قصّ، وتحتها
@@ -99,23 +108,34 @@ interface FaceProps {
   index: number;
   count: number;
   height: number;
+  /** موضعُها في العمق وإزاحتُها بالإصبع — تملكهما الرزمةُ فتحرّكهما أثناء السحب */
+  at: Animated.Value;
+  x: Animated.Value;
+  /** أخرجها الإصبعُ أو أدخلها ⇐ تستقرّ في موضعها بلا حركةٍ ثانية */
+  settled: () => boolean;
   onPress: () => void;
 }
 
-function DeckCard({ banner, loadImage, tone, position, index, count, height, onPress }: FaceProps) {
+function DeckCard({ banner, loadImage, tone, position, index, count, height, at, x, settled, onPress }: FaceProps) {
   const ui = useUi();
   const paint = usePaint(tone);
-  const at = useRef(new Animated.Value(position)).current;
   const image = useBannerImage(banner.id, loadImage);
 
   useEffect(() => {
+    if (settled()) {
+      at.setValue(position);
+      x.setValue(0);
+      return;
+    }
     Animated.timing(at, {
       toValue: position,
       duration: motion.slow,
       easing: Easing.bezier(...motion.ease),
       useNativeDriver: true,
     }).start();
-  }, [at, position]);
+    // `settled` تُقرأ لحظةَ تغيّر الموضع وحدَها
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at, position, x]);
 
   const front = position === 0;
   const opens = banner.link_kind !== 'none' && banner.link !== null;
@@ -153,6 +173,7 @@ function DeckCard({ banner, loadImage, tone, position, index, count, height, onP
           transformOrigin: 'bottom',
           opacity: at.interpolate({ inputRange: [-1, 0, 2], outputRange: [0, 1, 1] }),
           transform: [
+            { translateX: x },
             { translateY: at.interpolate({ inputRange: [-1, 0, 1, 2], outputRange: [-14, 0, 9, 18] }) },
             { scale: at.interpolate({ inputRange: [-1, 0, 1, 2], outputRange: [1, 1, 0.935, 0.87] }) },
           ],
@@ -183,9 +204,8 @@ function DeckCard({ banner, loadImage, tone, position, index, count, height, onP
               <Image source={{ uri: image }} style={styles.media} resizeMode="contain" accessibilityIgnoresInvertColors />
               <View style={styles.slim}>
                 {where}
-                <Txt color={paint.text} numberOfLines={1} style={styles.slimTitle}>
-                  {banner.title}
-                </Txt>
+                {/* **بلا العنوان**: الصورةُ تقوله أصلاً فكان يُقرأ مرّتين («رأيك بهمّنا» — الأمرُ الثاني عشر، ٢). ويبقى لقارئ الشاشة في اسم البطاقة */}
+                <View style={styles.slimTitle} />
                 {opens ? <LineIcon name="arrow" size={14} color={paint.text} /> : null}
               </View>
             </>
@@ -241,8 +261,10 @@ interface DeckProps<B extends DeckBanner> {
 }
 
 export function AdDeck<B extends DeckBanner>({ banners, width, active, loadImage, onOpen }: DeckProps<B>) {
+  const ui = useUi();
   const [index, setIndex] = useState(0);
   const [calm, setCalm] = useState(false);
+  const [held, setHeld] = useState(false);
   const count = banners.length;
   const height = adDeckHeight(width) - PEEK;
 
@@ -259,22 +281,123 @@ export function AdDeck<B extends DeckBanner>({ banners, width, active, loadImage
   }, []);
 
   useEffect(() => {
-    if (!active || calm || count < 2) return undefined;
+    if (!active || calm || held || count < 2) return undefined;
     const timer = setInterval(() => setIndex((current) => (current + 1) % count), ROTATE_MS);
     return () => clearInterval(timer);
-  }, [active, calm, count]);
+  }, [active, calm, count, held]);
+
+  // ——— الإصبع: يوقف الدورانَ ما دام على الرزمة، وبعد رفعه ببضع ثوانٍ
+  const release = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hold = () => {
+    if (release.current !== null) clearTimeout(release.current);
+    release.current = null;
+    setHeld(true);
+  };
+  const letGo = () => {
+    if (release.current !== null) clearTimeout(release.current);
+    release.current = setTimeout(() => setHeld(false), HOLD_MS);
+  };
+  useEffect(
+    () => () => {
+      if (release.current !== null) clearTimeout(release.current);
+    },
+    [],
+  );
+
+  // ——— حركةُ كلِّ بطاقةٍ باسمها — تبقى معها وهي تتقدّم في الرزمة، فلا تومض حين يتبدّل دورُها
+  const moving = useRef(new Map<string, { at: Animated.Value; x: Animated.Value }>()).current;
+  const motionOf = (id: string, position: number) => {
+    let row = moving.get(id);
+    if (row === undefined) {
+      row = { at: new Animated.Value(position), x: new Animated.Value(0) };
+      moving.set(id, row);
+    }
+    return row;
+  };
+  /** ما استقرّ بالإصبع — يُقرأ مرّةً ويُنسى */
+  const byFinger = useRef(new Set<string>()).current;
+
+  // عددُ الإعلانات نقص (أطفأ المشرفُ واحداً) ⇒ الموضعُ يعود إلى ما هو موجود
+  const safeIndex = count === 0 ? 0 : index % count;
+  // ما يقرؤه الإصبعُ لحظتَه — المستجيبُ يُبنى مرّةً واحدة
+  const now = useRef({ safeIndex, count, width, banners, forward: 1 });
+  now.current = { safeIndex, count, width, banners, forward: ui.direction === 'rtl' ? 1 : -1 };
+  const busy = useRef(false);
+
+  const pan = useRef(
+    PanResponder.create({
+      // **أفقيٌّ بيّن** وإلا فالحركةُ لتمرير الصفحة
+      onMoveShouldSetPanResponderCapture: (_event, move) =>
+        !busy.current && now.current.count > 1 && Math.abs(move.dx) > 9 && Math.abs(move.dx) > Math.abs(move.dy) * 1.5,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_event, move) => {
+        const { back, front, away } = sides(move.dx);
+        if (back !== null) {
+          front.x.setValue(0);
+          back.at.setValue(0);
+          back.x.setValue(away - Math.sign(away) * Math.min(Math.abs(move.dx), Math.abs(away)));
+        } else {
+          previous()?.at.setValue(-1);
+          front.x.setValue(move.dx);
+        }
+      },
+      onPanResponderRelease: (_event, move) => finish(move.dx, move.vx),
+      onPanResponderTerminate: () => finish(0, 0),
+    }),
+  ).current;
+
+  /** السابقةُ مركَّبةٌ فوق الرزمة (شفّافة) حين تكون الإعلاناتُ أربعةً فأكثر */
+  function previous() {
+    const { safeIndex: at, count: total, banners: rows } = now.current;
+    return total > 3 ? (moving.get(rows[(at - 1 + total) % total].id) ?? null) : null;
+  }
+
+  /** إلى الأمام: الأماميّةُ تخرج مع الإصبع. وإلى الخلف: السابقةُ تدخل معه — وإن لم تكن مركَّبةً فالأماميّةُ تخرج من جهته */
+  function sides(dx: number) {
+    const { safeIndex: at, width: wide, banners: rows, forward } = now.current;
+    const front = motionOf(rows[at].id, 0);
+    const back = dx * forward < 0 ? previous() : null;
+    return { front, back, away: forward * wide * AWAY };
+  }
+
+  function finish(dx: number, speed: number) {
+    const { safeIndex: at, count: total, width: wide, banners: rows, forward } = now.current;
+    const { front, back, away } = sides(dx);
+    const turn = Math.abs(dx) > wide * TURN_AT || (Math.abs(speed) > TURN_SPEED && Math.sign(speed) === Math.sign(dx) && Math.abs(dx) > 16);
+    const slide = (value: Animated.Value, toValue: number, done?: () => void) =>
+      Animated.timing(value, { toValue, duration: 210, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(done);
+    letGo();
+    if (!turn) {
+      if (back !== null) slide(back.x, away, () => back.at.setValue(-1));
+      else slide(front.x, 0);
+      return;
+    }
+    const ahead = dx * forward > 0;
+    const next = (at + (ahead ? 1 : -1) + total) % total;
+    busy.current = true;
+    const land = () => {
+      byFinger.add(back !== null ? rows[next].id : rows[at].id);
+      busy.current = false;
+      setIndex(next);
+    };
+    if (back !== null) slide(back.x, 0, land);
+    else slide(front.x, Math.sign(dx) * wide * AWAY, land);
+  }
 
   if (count === 0) return null;
-  // عددُ الإعلانات نقص (أطفأ المشرفُ واحداً) ⇒ الموضعُ يعود إلى ما هو موجود
-  const safeIndex = index % count;
 
   return (
-    <View style={{ height: height + PEEK }} testID="home-ads">
+    <View style={{ height: height + PEEK }} testID="home-ads" onTouchStart={hold} onTouchEnd={letGo} onTouchCancel={letGo} {...pan.panHandlers}>
       {banners.map((banner, i) => {
         const ahead = (i - safeIndex + count) % count;
         // الثلاثُ القريبة تُركَّب، ومعها التي خرجت للتوّ (تذوب إلى الأعلى) — والباقي لا يُحمَّل ولا يُرسم
         const position = ahead <= 2 ? ahead : ahead === count - 1 ? -1 : null;
-        if (position === null) return null;
+        if (position === null) {
+          // خرجت من الرزمة ⇐ تُنسى حركتُها، وإلا عادت من موضعها القديم فومضت في طريقها
+          moving.delete(banner.id);
+          return null;
+        }
+        const row = motionOf(banner.id, position);
         return (
           <DeckCard
             key={banner.id}
@@ -285,6 +408,9 @@ export function AdDeck<B extends DeckBanner>({ banners, width, active, loadImage
             index={safeIndex}
             count={count}
             height={height}
+            at={row.at}
+            x={row.x}
+            settled={() => byFinger.delete(banner.id)}
             onPress={() => {
               const opens = banner.link_kind !== 'none' && banner.link !== null;
               if (opens) onOpen(banner);
@@ -309,7 +435,7 @@ const styles = StyleSheet.create({
   strip: { height: STRIP, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl },
   stripTitle: { flex: 1, minWidth: 0 },
   slim: { height: SLIM, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl },
-  slimTitle: { flex: 1, minWidth: 0, fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 16 },
+  slimTitle: { flex: 1, minWidth: 0 },
   dashes: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   dash: { height: 4, borderRadius: 2 },
   counter: { fontFamily: fonts.num, fontSize: 11, lineHeight: 16 },

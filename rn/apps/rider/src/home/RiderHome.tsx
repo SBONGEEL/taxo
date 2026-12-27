@@ -66,6 +66,8 @@ export type HomeTarget =
       kind: 'order';
       /** وجهةٌ معتادةٌ ضُغطت — وغيابُها «إلى أين؟»: يُفتح لوحُ البحث */
       chip?: QuickChip;
+      /** ضُغطت **خريطةُ الرئيسيّة** ⇐ الدبّوسُ على خريطةٍ كاملة من موضعه، لا لوحُ البحث (الأمرُ الثاني عشر، ١) */
+      onMap?: boolean;
       category: VehicleCategory;
       /** موضعُ الراكب إن عُرف — تُرتَّب به نتائجُ البحث وتُحسب المسافات */
       near: Coordinates | null;
@@ -280,8 +282,8 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
     void Promise.all([home.reload(), refreshPlaces()]).finally(() => setRefreshing(false));
   };
 
-  const order = (chip?: QuickChip) => {
-    if (selected !== null) onOpen({ kind: 'order', chip, category: selected, near: home.here, center: home.center, airports: home.airports });
+  const order = (chip?: QuickChip, onMap?: boolean) => {
+    if (selected !== null) onOpen({ kind: 'order', chip, onMap, category: selected, near: home.here, center: home.center, airports: home.airports });
   };
   // **من اختصار الأيقونة أو الودجة**: تنتظر الموضعَ والفئةَ والأماكنَ (إقلاعٌ بارد) ثمّ تُفتح كلمسِ الخانة. والبيتُ أو العملُ غيرُ
   // محفوظٍ يحسمه الغلافُ قبلها («أماكني»)؛ ومطارٌ غيرُ قريبٍ أو موضعٌ مرفوضٌ ⇐ لوحُ البحث — لا مكانَ يُخترع
@@ -424,6 +426,16 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
                 {nearText}
               </Txt>
             </View>
+            {/* **الخريطةُ كلُّها زرّ** — طبقةٌ فوقها، فالخريطةُ نفسُها ساكنةٌ لا تلمس */}
+            <Press
+              testID="home-map-open"
+              onPress={() => order(undefined, true)}
+              label={ui.pick('حدّد وجهتك على الخريطة', 'Choisir la destination sur la carte')}
+              outerStyle={StyleSheet.absoluteFill}
+              style={styles.mapHit}
+            >
+              {null}
+            </Press>
           </View>
 
           {placesLoading && places.length === 0 && recents.length === 0 ? (
@@ -593,6 +605,7 @@ const styles = StyleSheet.create({
   noticeText: { flex: 1 },
   duo: { flexDirection: 'row', gap: 10 },
   mapCard: { flex: 1, borderRadius: radius.card, overflow: 'hidden' },
+  mapHit: { flex: 1 },
   mapChip: { position: 'absolute', bottom: 10, start: 10, height: 30, paddingHorizontal: 11, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '92%' },
   live: { width: 8, height: 8, borderRadius: 4 },
   usual: { flex: 1, gap: space.md },

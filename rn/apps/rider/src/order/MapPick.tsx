@@ -155,7 +155,7 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, target, 
               {address ?? tr('حرّك الخريطة لقراءة العنوان')}
             </Txt>
           )}
-          <Button testID="map-pick-confirm" label={tr('تأكيد الموقع')} kind="primary" size="lg" onPress={confirm} />
+          <Button testID="map-pick-confirm" label={target === undefined ? ui.pick('تأكيد الوجهة', 'Confirmer la destination') : tr('تأكيد الموقع')} kind="primary" size="lg" onPress={confirm} />
           {canSuggest ? <Button testID="map-pick-suggest" label={tr('أضف مكاناً')} kind="ghost" size="md" icon="plus" onPress={() => setSuggesting(point)} /> : null}
           {onSearch ? (
             <Button testID="map-pick-search" label={tr('ابحث عن الوجهة بالاسم')} kind="ghost" size="md" icon="search" onPress={onSearch} />
