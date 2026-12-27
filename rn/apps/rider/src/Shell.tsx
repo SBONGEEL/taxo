@@ -77,7 +77,7 @@ import { Offers } from './offers/Offers';
 import { useAppState } from './state';
 import { Pay } from './trip/Pay';
 import { Rate } from './trip/Rate';
-import { RiderTrip } from './trip/RiderTrip';
+import { type RideName, RiderTrip } from './trip/RiderTrip';
 import { useTripChat } from './trip/useTripChat';
 import { useNashmi } from './nashmi';
 
@@ -184,7 +184,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   /** خبرٌ قصيرٌ له مخرج — غيرُ «لم يُبنَ» */
   const [notice, setNotice] = useState<string | null>(null);
   /** اسمُ وجهة الرحلة المطلوبة كما اختارها — المسوّدةُ تنتهي بالطلب، واسمُها يبقى عنواناً */
-  const [rideName, setRideName] = useState<string | null>(null);
+  const [rideName, setRideName] = useState<RideName | null>(null);
   /** تذكرةٌ تُفتح من غير لمسِ الرئيسيّة (اختصارٌ أو ودجةٌ أو بلاطةُ خدمة) */
   const [shortcut, setShortcut] = useState<HomeShortcut | null>(null);
   /** ما بعد الرحلة: الدفعُ ثمّ التقييم — شاشتان فوق كلِّ شيء، برقم رحلتهما (الرحلةُ نفسُها تُطوى حين يكتمل دفعُها) */

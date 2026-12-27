@@ -37,11 +37,11 @@ interface Props {
   draft: TripDraft | null;
   /** الرحلةُ المعروضة (قائمةٌ أو خاتمةٌ لم تُطوَ) — و`null` قبل الطلب */
   ride: Ride | null;
-  /** اسمُ الوجهة كما اختارها حين طلب — يبقى عنواناً للرحلة؛ و`null` لرحلةٍ وُجدت عند الفتح (فعنوانُها ما كتبه الخادم) */
-  rideName: string | null;
+  /** اسمُ الوجهة كما اختارها حين طلب، **لتلك الرحلة وتلك النقطة وحدَهما**: عُدّلت الوجهةُ أو جاءت رحلةٌ أخرى ⇐ عنوانُ الخادم. و`null` لرحلةٍ وُجدت عند الفتح */
+  rideName: RideName | null;
   unread: number;
   /** أُرسل الطلبُ وقَبِله الخادم — المسوّدةُ انتهت، والرحلةُ في `useRide` */
-  onRequested: (name: string) => void;
+  onRequested: (name: RideName) => void;
   /** «الانتقال إلى الدفع» بعد رحلةٍ اكتملت */
   onPay: (rideId: string) => void;
   /** الرجوعُ من التذكرة إلى الرئيسيّة */
@@ -63,6 +63,23 @@ interface Props {
   onMessage: () => void;
   /** رسائلُ الكابتن التي لم تُقرأ — تُعرض عدّاداً على زرّ «رسالة» */
   unreadMessages?: number;
+}
+
+/** الاسمُ الذي اختاره الراكب، ولأيِّ رحلةٍ وأيِّ نقطة */
+export interface RideName {
+  rideId: string;
+  lat: number;
+  lng: number;
+  name: string;
+}
+
+/** بضعةُ أمتار — الخادمُ يقرّب الإحداثيَّ حين يكتبه */
+const SAME_POINT = 0.0001;
+
+function chosenName(name: RideName | null, ride: Ride): string | null {
+  if (name === null || name.rideId !== ride.id) return null;
+  const near = Math.abs(Number(ride.dropoff.lat) - name.lat) < SAME_POINT && Math.abs(Number(ride.dropoff.lng) - name.lng) < SAME_POINT;
+  return near ? name.name : null;
 }
 
 export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, onBack, onEdit, onDraft, onAddStop, onEditPickup, onBooked, onRetry, onClosed, onBell, onMe, onCall, onMessage, unreadMessages = 0 }: Props) {
@@ -129,29 +146,31 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
 
   // ——— خطُّ طريق الرحلة بعد الطلب — من الخادم مرّةً لكلِّ رحلة (`/rides/{id}/route-line`)؛ ومسارٌ فارغٌ جوابٌ صحيح
   const rideId = ride?.id ?? null;
+  // **والوجهةُ جزءٌ من المفتاح**: عُدّلت أثناء البحث أو الرحلة ⇐ خطٌّ جديد، ولا يبقى القديمُ مرسوماً إلى مكانٍ لا يُذهب إليه
+  const lineKey = ride ? `${ride.id}:${ride.dropoff.lat},${ride.dropoff.lng}` : null;
   const [line, setLine] = useState<{ id: string; points: Line } | null>(null);
   useEffect(() => {
-    if (rideId === null) return undefined;
+    if (rideId === null || lineKey === null) return undefined;
     let cancelled = false;
     getRouteLine(rideId)
       .then((answer) => {
         if (cancelled) return;
         const points = (answer.points ?? []).filter((point) => point.length >= 2).map((point) => [point[0], point[1]] as [number, number]);
-        if (points.length >= 2) setLine({ id: rideId, points });
+        if (points.length >= 2) setLine({ id: lineKey, points });
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [rideId]);
+  }, [lineKey, rideId]);
 
   const route = useMemo<Line | null>(() => {
-    if (rideId !== null) return line !== null && line.id === rideId ? line.points : null;
+    if (rideId !== null) return line !== null && line.id === lineKey ? line.points : null;
     const geometry = quote?.route_geometry ?? null;
     if (!geometry) return null;
     const points = geometry.filter((point) => point.length >= 2).map((point) => [point[0], point[1]] as [number, number]);
     return points.length >= 2 ? points : null;
-  }, [line, quote, rideId]);
+  }, [line, lineKey, quote, rideId]);
 
   // ——— سيّارةُ الكابتن بموضعها المبثوث
   const driver = ride?.driver ?? null;
@@ -164,7 +183,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
 
   // **ساعاتٌ بلا وجهة**: نقطتان متطابقتان — لا دبّوسَ ولا «إلى»
   const bare = ride !== null ? ride.ride_type === 'hourly' && noDestination(ride) : draft?.noDestination === true;
-  const name = (ride !== null ? rideName : draft?.dropoffName) ?? ride?.dropoff_address ?? ui.pick('وجهتك', 'votre destination');
+  const name = (ride !== null ? chosenName(rideName, ride) : draft?.dropoffName) ?? ride?.dropoff_address ?? ui.pick('وجهتك', 'votre destination');
   const km = ride?.distance_km ?? quote?.distance_km ?? null;
   const minutes = ride?.duration_min ?? quote?.duration_min ?? null;
   const hourly = ride !== null ? ride.ride_type === 'hourly' : draft?.service === 'hourly';
@@ -216,7 +235,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
             onEditPickup={onEditPickup}
             onBooked={onBooked}
             onRequested={(created) => {
-              onRequested(draft.dropoffName);
+              onRequested({ rideId: created.id, lat: Number(created.dropoff.lat), lng: Number(created.dropoff.lng), name: draft.dropoffName });
               setRide(created);
             }}
           />

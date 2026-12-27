@@ -163,6 +163,8 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
   // ——— خطُّ الرحلة بعد الوصول إلى الراكب — ما رسمه الخادمُ من الانطلاق إلى الوجهة. فارغٌ جوابٌ صحيح: يُرسم الدبّوسُ وحدَه
   const status = ride.ride?.status;
   const tripId = ride.ride && (status === 'arrived' || status === 'in_progress' || status === 'at_stop') ? ride.ride.id : null;
+  // **والوجهةُ جزءٌ من المفتاح**: غيّرها الراكبُ أثناء الرحلة ⇐ يُجلب الخطُّ والخطواتُ الجديدة، فلا يُقاد إلى الوجهة القديمة
+  const tripGoal = tripId !== null && ride.ride ? `${ride.ride.dropoff.lat},${ride.ride.dropoff.lng}` : null;
   const [tripLine, setTripLine] = useState<[number, number][] | null>(null);
   // خطواتُ الطريق وعتبةُ الانحراف من الخادم — فارغةٌ حيث المفتاحُ مطفأ
   const [tripSteps, setTripSteps] = useState<RouteStep[]>(NO_STEPS);
@@ -184,7 +186,7 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     return () => {
       cancelled = true;
     };
-  }, [tripId]);
+  }, [tripGoal, tripId]);
 
   const run = useCallback(async (action: () => Promise<unknown>) => {
     setBusy(true);
