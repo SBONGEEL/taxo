@@ -12,6 +12,12 @@ export type LivenessVerdict = "wait" | "ping" | "drop";
 
 /** كم يُنتظر قبولُ الخادم (`connected`) من لحظة فتح المقبس */
 export const HANDSHAKE_MS = 15_000;
+/** **إطاراتٌ يجدّد بها الخادمُ حضورَ الكابتن** (`ws/routes.py`) — وما عداها (`ping` · `visibility` · `offer_seen` · `missed_shown`) لا أثرَ له
+ *  فيه، فلا يؤخّر النبضة */
+const PRESENCE_FRAMES: ReadonlySet<string> = new Set(["location", "locations", "heartbeat"]);
+export function renewsPresence(type: string): boolean {
+  return PRESENCE_FRAMES.has(type);
+}
 /** كم يُسكَت عن مقبسٍ لم يقل شيئاً قبل أن يُسأل — والتطبيقُ أمام صاحبه يرى الكلمةَ فيُسأل أسرع */
 export const QUIET_VISIBLE_MS = 15_000;
 export const QUIET_HIDDEN_MS = 45_000;
