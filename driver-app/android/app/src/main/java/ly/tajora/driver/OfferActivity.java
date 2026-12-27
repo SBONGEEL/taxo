@@ -53,8 +53,8 @@ public class OfferActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
-            KeyguardManager keyguard = getSystemService(KeyguardManager.class);
-            if (keyguard != null) keyguard.requestDismissKeyguard(this, null);
+            // **ولا يُطلب فتحُ القفل هنا**: على هاتفٍ برمزٍ كانت شاشةُ الرمز تغطّي البطاقةَ فورَ ظهورها، والمهلةُ سبعُ ثوانٍ (S21،
+            // ٢٠٢٦-١٢-٢٧). يُقبل الطلبُ من فوق القفل، والقفلُ يُسأل عنه بعد القبول وحدَه (`leave`)
         } else {
             getWindow().addFlags(
                     WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
@@ -248,7 +248,27 @@ public class OfferActivity extends Activity {
         stopVoice();
         if (timer != null) timer.cancel();
         OfferAlert.hide(this);
-        OfferApi.accept(this, offer.rideId, ok -> finishAndRemoveTask());
+        OfferApi.accept(this, offer.rideId, ok -> {
+            if (ok) leave();
+            else finishAndRemoveTask();
+        });
+    }
+
+    /** <b>بعد القبول</b>: التطبيقُ فُتح خلف القفل — فيُسأل عن الرمز الآن ليراه، ثمّ تُطوى البطاقةُ أيّاً كان جوابُه. */
+    private void leave() {
+        KeyguardManager keyguard = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? getSystemService(KeyguardManager.class) : null;
+        if (keyguard == null || !keyguard.isKeyguardLocked() || isFinishing()) {
+            finishAndRemoveTask();
+            return;
+        }
+        // نظامٌ لا يجيب لا يُبقي بطاقةً قُبلت على الشاشة
+        getWindow().getDecorView().postDelayed(this::finishAndRemoveTask, 15_000);
+        keyguard.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+            @Override public void onDismissSucceeded() { finishAndRemoveTask(); }
+            @Override public void onDismissCancelled() { finishAndRemoveTask(); }
+            @Override public void onDismissError() { finishAndRemoveTask(); }
+        });
     }
 
     private void decline(OfferData offer) {
