@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, space, useRetry } from '@taxo/core';
 import { IconButton, LineIcon, type LineName, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -89,11 +89,13 @@ export function Notifications({ onBack, onNavigate }: Props) {
 
   const load = useCallback(async () => {
     setEntries(await listNotifications());
+    setError(null);
   }, []);
 
+  const again = useRetry(error !== null && entries === null);
   useEffect(() => {
     load().catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة الإشعارات')));
-  }, [load]);
+  }, [load, again]);
 
   async function readAll() {
     try {

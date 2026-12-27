@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, space, useRetry } from '@taxo/core';
 import { Button, IconButton, LineIcon, type LineName, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -100,9 +100,10 @@ export function Notifications({ onBack, onNavigate }: Props) {
     }
   }, []);
 
+  const again = useRetry(error !== null && entries === null);
   useEffect(() => {
     void load(0);
-  }, [load]);
+  }, [load, again]);
 
   async function readAll() {
     try {

@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, space, useRetry } from '@taxo/core';
 import { IconButton, LineIcon, OrangeHeader, Press, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -69,10 +69,11 @@ export function Earnings({ onBack, active = true }: Props) {
     setData(await getEarnings(period));
   }, [period]);
 
+  const again = useRetry(active && error !== null && data === null);
   useEffect(() => {
     if (!active) return;
     load().catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة الأرباح')));
-  }, [load, active]);
+  }, [load, active, again]);
 
   // الإشارةُ من النصّ — لا طرحَ ولا مقارنةَ بصفر
   const negative = data ? data.net.trimStart().startsWith('-') : false;

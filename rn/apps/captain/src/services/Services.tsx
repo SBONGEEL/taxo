@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, space, useRetry } from '@taxo/core';
 import { IconButton, LineIcon, type LineName, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { getMyProgress, getMySubscription, getStorefront } from '@/api/endpoints';
@@ -168,9 +168,13 @@ export function Services({ onBack, onOpen }: { onBack: () => void; onOpen: (path
     return () => clearTimeout(timer);
   }, [notice]);
 
+  const again = useRetry(failed);
   useEffect(() => {
     getStorefront()
-      .then(setStorefront)
+      .then((next) => {
+        setStorefront(next);
+        setFailed(false);
+      })
       .catch(() => setFailed(true));
     getMySubscription()
       .then(setSubscription)
@@ -178,7 +182,7 @@ export function Services({ onBack, onOpen }: { onBack: () => void; onOpen: (path
     getMyProgress()
       .then(setProgress)
       .catch(() => undefined);
-  }, []);
+  }, [again]);
 
   const paint = (tone: Tag['tone']) =>
     tone === 'ok'

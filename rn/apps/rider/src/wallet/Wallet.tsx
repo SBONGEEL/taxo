@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, space, useRetry } from '@taxo/core';
 import { Button, LineIcon, type LineName, Press, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -99,7 +99,8 @@ export function Wallet({ stamp, onPath, onUnbuilt, onPay, topupAsk = null, onTop
       .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة المحفظة')))
       .finally(() => setLoading(false));
   }, []);
-  useEffect(load, [load, stamp]);
+  const again = useRetry(error !== null && wallet === null);
+  useEffect(load, [load, stamp, again]);
 
   const walletEnabled = country?.features.wallet_enabled === true;
   const cardEnabled = country?.features.card_enabled === true;

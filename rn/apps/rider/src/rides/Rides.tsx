@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, space, useRetry } from '@taxo/core';
 import { Button, Chip, LineIcon, NashmiRefreshing, OrangeHeader, Press, Skeleton, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -120,9 +120,10 @@ export function Rides({ active, onOpenRide, onHome, onBookings }: Props) {
     }
   }, []);
 
+  const again = useRetry(active && error !== null && rides.length === 0);
   useEffect(() => {
     if (active) void load(0, filter);
-  }, [active, filter, load]);
+  }, [active, filter, load, again]);
 
   const refresh = () => {
     setRefreshing(true);

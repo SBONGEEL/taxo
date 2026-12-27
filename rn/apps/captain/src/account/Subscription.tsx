@@ -11,7 +11,7 @@
 
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, space, useRetry } from '@taxo/core';
 import { Button, IconButton, LineIcon, OrangeHeader, Sheet, Skeleton, Toggle, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -171,11 +171,15 @@ export function Subscription({ onBack, onUnbuilt, onCardPay, onPayRequest, onWal
     setHistory(past);
   }, []);
 
+  const again = useRetry(error !== null && subscription === null);
   useEffect(() => {
     load()
+      .then(() => {
+        if (again > 0) setError(null);
+      })
       .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة الاشتراك')))
       .finally(() => setLoading(false));
-  }, [load]);
+  }, [load, again]);
 
   async function buy(planId: string) {
     setBuying(planId);

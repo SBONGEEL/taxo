@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, space, useRetry } from '@taxo/core';
 import { InkSurface, LineIcon, OrangeHeader, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -22,6 +22,7 @@ export function Missions({ active }: { active: boolean }) {
   const [data, setData] = useState<MyProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const again = useRetry(active && error !== null && data === null);
   useEffect(() => {
     if (!active) return;
     getMyProgress()
@@ -30,7 +31,7 @@ export function Missions({ active }: { active: boolean }) {
         setError(null);
       })
       .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة المهام')));
-  }, [active]);
+  }, [active, again]);
 
   // سلّمُ المستويات: كلُّ ما في الجدول حتى أعلاه — الاسمُ من بيته الواحد (`LEVEL_LABEL`)
   const ladder = data ? Array.from({ length: Math.max(data.max_level + 1, data.level + 1) }, (_, index) => index) : [];

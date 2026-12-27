@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { copyText, fonts, radius, space } from '@taxo/core';
+import { copyText, fonts, radius, space, useRetry } from '@taxo/core';
 import { Button, LineIcon, type LineName, Press, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -480,7 +480,8 @@ export function Offers({ onPath }: { onPath: (path: string, title: string) => vo
       .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : tr('تعذّر تحميلُ العروض')))
       .finally(() => setLoading(false));
   }, []);
-  useEffect(load, [load]);
+  const again = useRetry(error !== null && data === null);
+  useEffect(load, [load, again]);
 
   const { user } = useSession();
   const promoEnabled = usePromoCodes();

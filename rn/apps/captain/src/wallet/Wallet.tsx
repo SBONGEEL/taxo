@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, space, useRetry } from '@taxo/core';
 import { Button, IconButton, InkSurface, LineIcon, type LineName, OrangeHeader, Press, Skeleton, Txt, Wordmark, useBarClearance, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -48,10 +48,11 @@ function useCaptainWallet(active: boolean) {
     setError(null);
   }, []);
 
+  const again = useRetry(active && error !== null && wallet === null);
   useEffect(() => {
     if (!active) return;
     load().catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة المحفظة')));
-  }, [load, active]);
+  }, [load, active, again]);
 
   async function loadMore() {
     setBusy(true);

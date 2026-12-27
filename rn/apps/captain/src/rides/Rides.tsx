@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, space, useRetry } from '@taxo/core';
 import { Button, LineIcon, OrangeHeader, Press, Skeleton, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -65,9 +65,10 @@ export function Rides({ active, onOpenRide, onHome }: Props) {
     }
   }, []);
 
+  const again = useRetry(active && error !== null && rides === null);
   useEffect(() => {
     if (active) void load(0);
-  }, [active, load]);
+  }, [active, load, again]);
 
   const today = startOfToday();
   const months = byMonth(rides ?? [], (item) => item.ride.created_at);
