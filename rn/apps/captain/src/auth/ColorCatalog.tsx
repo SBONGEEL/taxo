@@ -97,7 +97,8 @@ export function ColorField({ value, error, onChange }: { value: string; error: s
                     outerStyle={styles.cell}
                     style={styles.swatch}
                   >
-                    <PaintChip hex={paint.hex} selected={on} size={38} />
+                    {/* 35 + حلقتُه = 46: يسعها سُبعُ اللوح فلا تُقصّ عند حافّته (ظهر على S21 — 2234) */}
+                    <PaintChip hex={paint.hex} selected={on} size={35} />
                     <Txt v="caption" color={on ? ui.c.text : ui.c.muted} style={[styles.name, on ? styles.strong : null]} numberOfLines={1}>
                       {nameOf(paint.key)}
                     </Txt>

@@ -164,7 +164,8 @@ export function Pay({ rideId, onHome, onRate }: Props) {
                           ? tr('سلّم {0} كاشاً للكابتن', { 0: formatMoney(row.amount, row.currency) })
                           : tr('{0} بقناة {1} بانتظار التأكيد', { 0: formatMoney(row.amount, row.currency), 1: PAYMENT_METHOD_LABEL[row.method] })
                       }
-                      body={tr('يكتمل دفعُ الرحلة حين يؤكد الكابتن استلامها في تطبيقه.')}
+                      // البطاقةُ يحسمها المزوّدُ لا الكابتن — كان النصُّ يقول «حين يؤكد الكابتن استلامها»
+                      body={row.method === 'card' ? tr('لم يحسمها المزود بعد. لا نعدّها مدفوعةً ولا ساقطة — أعد الاستعلام بعد لحظات.') : tr('يكتمل دفعُ الرحلة حين يؤكد الكابتن استلامها في تطبيقه.')}
                     />
                   ))}
               </>
@@ -187,6 +188,7 @@ export function Pay({ rideId, onHome, onRate }: Props) {
           <View style={[styles.foot, { paddingBottom: insets.bottom + space.xl, backgroundColor: ui.c.ground }]}>
             {resting ? (
               <>
+                {p.cardPage ? <Button testID="pay-card-again" label={CTA.card.label} kind="soft" size="md" onPress={() => void Linking.openURL(p.cardPage ?? '').catch(() => undefined)} /> : null}
                 <Button testID="pay-rate" label={tr('قيّم رحلتك')} kind="primary" onPress={onRate} />
                 {/* الكاشُ وكليك: لا زرَّ «تمّ الدفع» للراكب — الكابتنُ وحدَه يؤكّد الاستلام (قرارُ المالك ٢٥/١٢). ويبقى له أن يغيّر طريقتَه */}
                 {p.handed && canSwitch && p.available.length > 1 ? (

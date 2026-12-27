@@ -71,7 +71,7 @@ export function TripExtras({ ride, onChanged, onGrow }: { ride: Ride; onChanged:
   const live = ride.status === 'accepted' || ride.status === 'arrived' || ride.status === 'in_progress' || ride.status === 'at_stop';
   return (
     <>
-      <PauseNotice ride={ride} />
+      <PauseNotice ride={ride} onChanged={onChanged} />
       <ServiceInfo ride={ride} onChanged={onChanged} />
       {ride.status === 'searching' || ride.status === 'requested' ? <Negotiation ride={ride} onChanged={onChanged} /> : null}
       <ChangeDestination ride={ride} onChanged={onChanged} onGrow={onGrow} />
@@ -81,7 +81,7 @@ export function TripExtras({ ride, onChanged, onGrow }: { ride: Ride; onChanged:
 }
 
 /** **«العدّادُ يعمل ولماذا»** (`components/ride/PauseNotice.tsx`): الوقتُ يمشي هنا والمالُ من الخادم، والمهلةُ تُقال قبل أن تنتهي */
-function PauseNotice({ ride }: { ride: Ride }) {
+function PauseNotice({ ride, onChanged }: { ride: Ride; onChanged: () => void }) {
   const ui = useUi();
   const pause = ride.open_pause;
   const [now, setNow] = useState(() => Date.now());
@@ -93,10 +93,19 @@ function PauseNotice({ ride }: { ride: Ride }) {
     // العدّادُ لوقفةٍ بعينها — والرحلةُ نفسُها تُبثّ في كلِّ إطار
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pause?.id]);
+  const seconds = pause ? Math.max(0, Math.floor((now - new Date(pause.started_at).getTime()) / 1000)) : 0;
+  const billing = pause ? seconds / 60 >= pause.free_minutes : false;
+  // **المبلغُ يُحسب في الخادم حين تُسأل الرحلة** — وبلا سؤالٍ يبقى «0» والكابتنُ يرى رسماً (هاتفان ٢٧/١٢، 2234). فمتى انتهت المهلةُ يُسأل، ثمّ كلَّ نصف دقيقة
+  const refresh = useRef(onChanged);
+  refresh.current = onChanged;
+  useEffect(() => {
+    if (!billing) return undefined;
+    refresh.current();
+    const timer = setInterval(() => refresh.current(), 30_000);
+    return () => clearInterval(timer);
+  }, [billing, pause?.id]);
   if (!pause) return null;
-  const seconds = Math.max(0, Math.floor((now - new Date(pause.started_at).getTime()) / 1000));
   const free = pause.free_minutes;
-  const billing = seconds / 60 >= free;
   return (
     <Card testID="trip-pause">
       <Line strong icon="history" text={`${pause.kind === 'arrival' ? tr('الكابتن ينتظرك عند نقطة الانطلاق') : tr('الكابتن واقفٌ بطلبك')} · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`} />

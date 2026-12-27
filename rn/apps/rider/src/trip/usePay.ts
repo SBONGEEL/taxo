@@ -129,7 +129,10 @@ export function usePay(rideId: string) {
     setBusy(method);
     setError(null);
     try {
-      const slot = `${method}:${hand?.id ?? 'new'}`;
+      // **دفعةٌ سقطت لا يُعاد مفتاحُها**: عددُ الساقط بهذه الطريقة في المفتاح — وإلا ردّ الخادمُ بالساقطة نفسِها فصار «ادفع بالبطاقة» بلا أثر
+      // حين عُرف الرفضُ من قراءة الحال لا من سؤال الأمر (هواوي ٢٧/١٢، 2234)
+      const fallen = (state?.payments ?? []).filter((row) => row.method === method && row.status !== 'pending').length;
+      const slot = `${method}:${hand?.id ?? 'new'}:${fallen}`;
       const key = keys.current.get(slot) ?? newIdempotencyKey(`pay-${method}-${rideId.slice(0, 8)}`);
       keys.current.set(slot, key);
       const result = hand ? await changePaymentMethod(hand.id, method, key, extras) : await payRide(rideId, method, key, extras);
@@ -137,6 +140,7 @@ export function usePay(rideId: string) {
       void refresh();
       if (method !== 'card') return null;
       cart.current = result.card_order?.cart_id ?? null;
+      setCardPage(result.card_order?.redirect_url ?? null);
       return result.card_order?.redirect_url ?? null;
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : tr('تعذّر تنفيذ الدفع'));
@@ -149,6 +153,8 @@ export function usePay(rideId: string) {
   // **العودةُ من صفحة البطاقة ليست تأكيداً** (كما في `CardReturn` الحاليّ): الخادمُ يسأل الوسيطَ عن الأمر، ثمّ تُقرأ حالُ الدفع منه.
   // والصفحةُ تُفتح في متصفّح الهاتف، فعودةُ التطبيق إلى الظهور هي العودة — وتُعاد حتى يُحسم الأمر.
   const cart = useRef<string | null>(null);
+  /** رابطُ صفحة المزوّد للدفعة المفتوحة — من أغلقها بلا دفعٍ يفتحها ثانيةً، لا يبقى أمام «بانتظار التأكيد» بلا باب */
+  const [cardPage, setCardPage] = useState<string | null>(null);
   useEffect(() => {
     let again: ReturnType<typeof setTimeout> | undefined;
     let left = 10;
@@ -223,6 +229,7 @@ export function usePay(rideId: string) {
     recipientCash,
     commute,
     awaiting,
+    cardPage: awaiting.some((row) => row.method === 'card') ? cardPage : null,
     otherDue,
     settlement,
     settled,

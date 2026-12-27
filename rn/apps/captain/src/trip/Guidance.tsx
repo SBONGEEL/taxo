@@ -14,19 +14,44 @@ import { tr } from '@/lib/i18n';
 import { BACK_ON_ROUTE_STREAK, type NextInstruction, type RouteStep, nextInstruction } from '@/lib/next-instruction';
 import { currencyLabel, digits, formatAmount } from '@/lib/utils';
 
+/** غيابُ التوجيه دون هذا لا يُخفي سطرَه */
+const HIDE_AFTER_MS = 6_000;
+
 export function useNextTurn(steps: readonly RouteStep[], position: Coordinates | null, thresholdM: number): NextInstruction | null {
   const backOn = useRef(0);
   const [turn, setTurn] = useState<NextInstruction | null>(null);
+  // **السطرُ لا يرمش**: قراءةٌ واحدةٌ شاردةٌ (الموقعُ يهتزّ والسيّارةُ واقفة، أو طريقٌ يُعاد حسابُه) كانت تُخفيه وتعيده، فتتحرّك
+  // الأزرارُ تحت إصبع الكابتن — ومنها «نعم، أنهِ» (S21 ٢٧/١٢، 2234). فلا يُخفى إلا وقد طال غيابُه
+  const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const found = position && steps.length > 0 ? nextInstruction(steps, position, thresholdM) : null;
     if (found === null) {
       backOn.current = 0;
-      setTurn(null);
+      // لا طريقَ أصلاً (تبدّلت مرحلةُ الرحلة) ⇐ يُخفى في الحال: توجيهُ طريقٍ انتهى يُضلّ
+      if (steps.length === 0) {
+        if (hide.current) clearTimeout(hide.current);
+        hide.current = null;
+        setTurn(null);
+        return;
+      }
+      hide.current ??= setTimeout(() => {
+        hide.current = null;
+        setTurn(null);
+      }, HIDE_AFTER_MS);
       return;
     }
     backOn.current += 1;
-    if (backOn.current >= BACK_ON_ROUTE_STREAK) setTurn(found);
+    if (backOn.current < BACK_ON_ROUTE_STREAK) return;
+    if (hide.current) clearTimeout(hide.current);
+    hide.current = null;
+    setTurn(found);
   }, [position, steps, thresholdM]);
+  useEffect(
+    () => () => {
+      if (hide.current) clearTimeout(hide.current);
+    },
+    [],
+  );
   return turn;
 }
 
