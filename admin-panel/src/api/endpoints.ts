@@ -2451,6 +2451,8 @@ export const getAppVersion = (
   source: string | null = null,
   /** **آخرُ سوقٍ عرفه التطبيق** (SPEC §43، ٢٠٢٦-١١-٢٦) — يختار حدَّ تلك الدولة في اللوحة؛ `null` = الحدُّ العامّ. */
   country: string | null = null,
+  /** **الهاتفُ نفسُه** (الأمرُ العاشر) — رقمُ أندرويد، وأفيه خدماتُ Google؛ `null` = لا يُعرف فلا يُرسل. من لا يقدر على التحديث لا يُقفل. */
+  phone: { android: number | null; gms: boolean | null } = { android: null, gms: null },
 ) =>
   api.get<AppVersion>("/public/app-version", {
     anonymous: true,
@@ -2458,6 +2460,8 @@ export const getAppVersion = (
       ...(build === null ? { app, platform } : { app, build, platform }),
       ...(source === null ? {} : { source }),
       ...(country === null ? {} : { country }),
+      ...(phone.android === null ? {} : { android: phone.android }),
+      ...(phone.gms === null ? {} : { gms: phone.gms }),
     },
   });
 

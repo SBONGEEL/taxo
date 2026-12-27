@@ -32,7 +32,7 @@ import { RideComms } from "@/components/ride/RideComms";
 import { Welcome, type WelcomeNext } from "@/components/welcome/Welcome";
 import { setWelcomeOpen, subscribeWelcome, welcomeRequests } from "@/components/welcome/gate";
 import { ApiError, tokens } from "@/api/client";
-import { startGuest } from "@/api/endpoints";
+import { getActiveRide, startGuest } from "@/api/endpoints";
 import { pendingAddRole } from "@/lib/add-role";
 import { removeBootFrame } from "@/lib/splash";
 import { DemoBanner } from "@/components/DemoBanner";
@@ -61,7 +61,7 @@ import { useNavCovered } from "@/lib/navCover";
 import { isUnlocked, play, unlock } from "@/lib/sound";
 import { ThemeProvider } from "@/lib/theme";
 import { tr } from "@/lib/i18n";
-import { UpdateGate } from "@/lib/update-gate";
+import { UpdateGate, useUpdateBusy } from "@/lib/update-gate";
 import { IconSetSwitch } from "@/lib/icon-set";
 import { ToneSync } from "@/components/NotificationTones";
 import { CityGate } from "@/lib/city-gate";
@@ -365,6 +365,16 @@ function UnconfirmedOpening() {
   return null;
 }
 
+/** **التحديثُ الإلزاميُّ لا يقطع طلباً ولا رحلةً ولا دفعَها** (الأمرُ العاشر ٢٠٢٦-١٢-٢٧) — تقول للبوّابة «مشغول» ما دامت قائمة. */
+function UpdateWatch() {
+  const { ride } = useRide();
+  const { user } = useSession();
+  useUpdateBusy(isActive(ride) || ride?.status === "completed", async () =>
+    user ? !isActive(await getActiveRide()) : tokens.refresh() === null,
+  );
+  return null;
+}
+
 function NavBar() {
   const { pathname } = useLocation();
   // **ولا إشعارَ فوق قرار**: رحلةٌ جاريةٌ تعني ورقةَ تتبّعٍ فيها «إلغاء»
@@ -543,6 +553,7 @@ export default function App() {
                   <Toasts />
                   {/* **سوقُ حساب التجربة من موقعه** (§٧٤-أ/١٠) — لا يفعل شيئاً لغير حساب التجربة */}
                   <TestMarketAuto />
+                  <UpdateWatch />
                   <NotificationTaps />
                   {/* **الحركةُ فوق `Suspense` لا تحته** (`ui/Motion.tsx`):
                       البديلُ فوقها كان يستبدل الشجرةَ المتحركةَ كلَّها فيموت
