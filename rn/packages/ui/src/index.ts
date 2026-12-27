@@ -20,7 +20,7 @@ export { Face } from './system/Face';
 export { Gallery } from './system/Gallery';
 export { Glyph, type GlyphName, LineIcon, type LineName, hasGlyph } from './system/Icon';
 export { InkSurface } from './system/InkSurface';
-export { LiveMap, type MapCar, type MapStatus } from './system/LiveMap';
+export { LiveMap, type MapCar, type MapOverlay, type MapStatus } from './system/LiveMap';
 export { Fx, type FxKey, FxSwatch, isFxKey } from './system/Fx';
 export { PageGround, PageTexture } from './system/PageTexture';
 export { Qr } from './system/Qr';

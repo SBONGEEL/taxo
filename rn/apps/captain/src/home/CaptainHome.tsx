@@ -43,10 +43,12 @@ import {
 import { api } from '@/api/client';
 import type { Coordinates, PromoBanner, Ride, ServiceTile } from '@/api/types';
 import { DAYS, HOURS, MINUTES, RIDES, countOf } from '@/lib/arabic-count';
+import { useDemandHigh } from '@/lib/attention';
 import { useDriver } from '@/lib/driver';
 import { AUTO_ACCEPT_KM, autoAcceptEnabled } from '@/lib/driving-prefs';
 import { linksFor, targetFor } from '@/lib/external-maps';
 import { tr } from '@/lib/i18n';
+import { setBubbleDemand } from '@/lib/launcher';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { type Offer, isActive } from '@/lib/ride';
@@ -58,6 +60,7 @@ import { ScheduledEntries } from '../scheduled/Entries';
 import { useHomeServices } from '../services/Services';
 import { useAppState } from '../state';
 import { useNextTurn } from '../trip/Guidance';
+import { useMapOverlay } from '../map-overlay';
 import { TripCard, tripPhaseTitle } from '../trip/TripCard';
 import { Destination } from './Destination';
 import { RateCardHost } from './RateCard';
@@ -133,6 +136,11 @@ export function CaptainHome({
   const heroHeight = 6 + heroLabelHeight + 2 + heroNumHeight;
 
   const { online, connecting, reconnecting, offer, position } = home;
+  const overlay = useMapOverlay(active);
+  // «الطلب مرتفع حولك» — من عدِّ ما طُلب حوله، ومعه حرارةُ الفقاعة خلف مفتاحها
+  const demandHigh = useDemandHigh(active && online && !isActive(home.ride));
+  const bubbleHeat = app.feature('bubble_demand_heat');
+  useEffect(() => setBubbleDemand(bubbleHeat ? demandHigh : null), [bubbleHeat, demandHigh]);
   // **الرحلةُ الجاريةُ وحدَها بطاقة** — رحلةٌ ألغاها الراكب تبقى في المزوِّد بحالها الأخيرة (كما في التطبيق الحاليّ: `tracking =
   // isActive(ride)`)، وقِيس على S21 (2076) أنّ رسمَها بطاقةً يُبقي «الملاحة · اتصال · رسالة» لرحلةٍ انتهت بلا مخرج
   const job = isActive(home.ride) ? home.ride : null;
@@ -289,7 +297,9 @@ export function CaptainHome({
             : connecting && !online
             ? ui.pick('جارٍ الاتصال…', 'Connexion…')
             : position
-              ? ui.pick('تستقبل الطلبات الآن', 'Vous recevez des demandes')
+              ? demandHigh
+                ? tr('الطلب مرتفع حولك الآن')
+                : ui.pick('تستقبل الطلبات الآن', 'Vous recevez des demandes')
               : ui.pick('بانتظار إشارة الموقع…', 'En attente du GPS…');
 
   const [refreshing, setRefreshing] = useState(false);
@@ -508,6 +518,7 @@ export function CaptainHome({
               pulse={phase === 'on' && online}
               route={routePoints}
               pin={pin}
+              overlay={overlay}
               still
             />
           </View>

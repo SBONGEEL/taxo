@@ -8,7 +8,7 @@
 import { Share } from '@capacitor/share';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { fonts, radius, space } from '@taxo/core';
+import { IS_TRIAL, fonts, radius, space } from '@taxo/core';
 import { Button, IconButton, InkSurface, LineIcon, OrangeHeader, Skeleton, Toggle, Txt, useUi } from '@taxo/ui';
 
 import { getFounderSeats, getFounderWall, getMyFounder, setMyFounderWall } from '@/api/endpoints';
@@ -127,9 +127,12 @@ export function Founder({ onBack, onUnbuilt }: { onBack: () => void; onUnbuilt: 
 
             <View style={styles.actions}>
               {/* الزرُّ يأخذ عرضَ محتواه — فالنصفان بحاويتَين (ظهرا قصيرَين على S21، 2113) */}
-              <View style={styles.grow}>
-                <Button testID="founder-save" label={tr('حفظ')} kind="primary" size="lg" onPress={() => onUnbuilt(tr('البطاقة والشهادة وملصق السيارة'))} />
-              </View>
+              {/* حفظُ البطاقة والشهادة صورةً لم يُبنَ بعد — فلا زرَّ لا يعمل في حزمة الناس */}
+              {IS_TRIAL ? (
+                <View style={styles.grow}>
+                  <Button testID="founder-save" label={tr('حفظ')} kind="primary" size="lg" onPress={() => onUnbuilt(tr('البطاقة والشهادة وملصق السيارة'))} />
+                </View>
+              ) : null}
               <View style={styles.grow}>
                 <Button testID="founder-share" label={tr('مشاركة')} kind="soft" size="lg" icon="share" busy={sharing} onPress={() => void share(founder.number)} />
               </View>

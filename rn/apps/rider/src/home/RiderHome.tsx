@@ -50,6 +50,7 @@ import { nearestAirport } from '@/lib/widget-core';
 import { useWidgetFeed } from '@/lib/widget-feed';
 import { carKey } from '@/taxo2/cars';
 
+import { useMapOverlay } from '../map-overlay';
 import { usePlaces } from '../places';
 import { useAppState } from '../state';
 import { HeadRow } from './HeadRow';
@@ -144,6 +145,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
   // ——— الوجهاتُ المعتادة: أماكنُ حقيقيّةٌ وحدَها (المنطقُ المنقول `quickChips`) — وما لا وجودَ له لا سطرَ له
   // **واقتراحُ الوجهة** (`lib/smart-destination` المنقول، خلف مفتاحه): مكانٌ يذهب إليه في هذا الوقت من يومه — سجلُّه على هاتفه وحدَه. يتقدّم
   // الخاناتِ سؤالاً («إلى …؟») ولا يُكرَّر معه المكانُ نفسُه
+  const overlay = useMapOverlay(active);
   const smart = useSmartDestination(app.user?.country_code, app.user?.id, home.here ?? home.center);
   const chips = useMemo(() => {
     const saved = (icon: string) => {
@@ -411,6 +413,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
               center={[home.center.lng, home.center.lat]}
               cars={mapCars}
               me={home.here ? [home.here.lng, home.here.lat] : null}
+              overlay={overlay}
               still
             />
             <View style={[styles.mapChip, { backgroundColor: ui.c.glass }]} testID="home-nearby">

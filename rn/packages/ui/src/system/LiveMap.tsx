@@ -23,6 +23,42 @@ export interface MapCar {
 
 export type MapStatus = 'loading' | 'ready' | 'failed';
 
+/** ما فوق الخريطة من الخادم (`map-overlay.ts` في كلِّ تطبيق) — وكلُّ فارغٍ لا يُرسم */
+export interface MapOverlay {
+  /** عنوانُ مربّعات الأماكن المفتوحة — و`null` بلا أماكن */
+  placesTiles: string | null;
+  reports: readonly { id: string; lat: number; lng: number; label: string }[];
+  traffic: GeoJSON.FeatureCollection | null;
+}
+
+const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+/** ألوانُ الازدحام في التطبيق الحاليّ (`lib/open-layers.ts`) */
+const TRAFFIC = { free: '#2fa365', slow: '#f08c1a', heavy: '#d6343a' };
+
+/** **أسماءُ الأماكن تُضاف إلى النمط نفسِه** (لا مصدراً فوقه): تحت الطريق والسيّارات دائماً، وبخطّ النمط وأرقامه */
+function withPlaces(style: Record<string, unknown>, tiles: string, colors: MapColors): Record<string, unknown> {
+  const sources = style.sources as Record<string, unknown>;
+  const layers = style.layers as Record<string, unknown>[];
+  return {
+    ...style,
+    sources: { ...sources, 'taxo-open': { type: 'vector', tiles: [tiles], minzoom: 11, maxzoom: 16, attribution: '© OpenStreetMap contributors · Overture Maps Foundation' } },
+    layers: [
+      ...layers,
+      {
+        id: 'taxo-open-places',
+        type: 'symbol',
+        source: 'taxo-open',
+        'source-layer': 'places',
+        minzoom: 13,
+        // «مكان» بلا نوعٍ لا يظهر إلا قريباً جدّاً — لا يزاحم ما له نوع
+        filter: ['any', ['>=', ['zoom'], 16.5], ['!=', ['get', 'c'], 'place']],
+        layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10.5, 17, 12.5], 'text-max-width': 8, 'symbol-sort-key': ['-', 0, ['get', 'r']] },
+        paint: { 'text-color': colors.label, 'text-halo-color': colors.halo, 'text-halo-width': 1.4 },
+      },
+    ],
+  };
+}
+
 interface LiveMapProps {
   /** `buildOpenStyle` المنقول — يمرّره التطبيق (المنقولُ يخصّ كلَّ تطبيق) */
   buildStyle: (colors: MapColors, labels: boolean) => Record<string, unknown>;
@@ -40,6 +76,8 @@ interface LiveMapProps {
   route?: readonly (readonly [number, number])[] | null;
   /** **دبّوسٌ باسمه** (موضعُ الراكب) — [خطُّ الطول، خطُّ العرض] */
   pin?: { at: readonly [number, number]; label: string } | null;
+  /** الأماكنُ وبلاغاتُ الطريق والازدحام */
+  overlay?: MapOverlay;
   /** بطاقةٌ تُرى ولا تُحرَّك (الرئيسيّة) — اللمسُ يذهب لما حولها */
   still?: boolean;
   /** خريطةٌ تملأ الشاشة (تحديدُ نقطة) — بلا الحافّة الناعمة التي تخصّ البطاقة */
@@ -103,6 +141,7 @@ export function LiveMap({
   pulse,
   route,
   pin,
+  overlay,
   still,
   full,
   onCenter,
@@ -112,7 +151,19 @@ export function LiveMap({
   const ui = useUi();
   const colors = canvasMapColors(ui.scheme);
   const [status, setStatus] = useState<MapStatus>('loading');
-  const mapStyle = useMemo(() => buildStyle(colors, true) as unknown as MapProps['mapStyle'], [buildStyle, colors]);
+  const placesTiles = overlay?.placesTiles ?? null;
+  const mapStyle = useMemo(() => {
+    const base = buildStyle(colors, true);
+    return (placesTiles ? withPlaces(base, placesTiles, colors) : base) as unknown as MapProps['mapStyle'];
+  }, [buildStyle, colors, placesTiles]);
+  const reports = overlay?.reports;
+  const reportShapes = useMemo<GeoJSON.FeatureCollection>(
+    () => ({
+      type: 'FeatureCollection',
+      features: (reports ?? []).map((spot) => ({ type: 'Feature', id: spot.id, properties: { label: spot.label }, geometry: { type: 'Point', coordinates: [spot.lng, spot.lat] } })),
+    }),
+    [reports],
+  );
 
   const report = (next: MapStatus) => {
     setStatus(next);
@@ -221,6 +272,28 @@ export function LiveMap({
           <Camera center={center} zoom={zoom} duration={600} easing="ease" />
         )}
         <Images images={{ ...CAR_TOP_IMAGES }} />
+        {/* **الازدحامُ تحت الطريق، والبلاغاتُ نقطةٌ وكلمة** — المصدران حاضران دائماً وإن فرغا (ترتيبُ الطبقات لا يتبدّل، كما في `taxo-me`) */}
+        <GeoJSONSource id="taxo-traffic" data={overlay?.traffic ?? EMPTY}>
+          <Layer
+            type="line"
+            id="taxo-traffic-line"
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{
+              'line-color': ['match', ['get', 'l'], 'heavy', TRAFFIC.heavy, 'slow', TRAFFIC.slow, TRAFFIC.free],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 16, 5],
+              'line-opacity': 0.85,
+            }}
+          />
+        </GeoJSONSource>
+        <GeoJSONSource id="taxo-reports" data={reportShapes}>
+          <Layer type="circle" id="taxo-reports-dot" paint={{ 'circle-radius': 6, 'circle-color': '#D6343A', 'circle-stroke-width': 2, 'circle-stroke-color': '#FFFFFF' }} />
+          <Layer
+            type="symbol"
+            id="taxo-reports-label"
+            layout={{ 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-anchor': 'top', 'text-offset': [0, 0.9], 'text-optional': true }}
+            paint={{ 'text-color': colors.label, 'text-halo-color': colors.halo, 'text-halo-width': 1.5 }}
+          />
+        </GeoJSONSource>
         {/* خطُّ الطريق بطبقاته الثلاث في اللوحة (`.rl`): هالةٌ برتقاليّة، حافّةٌ بلون الأرض، ثمّ الخطّ */}
         <GeoJSONSource id="taxo-route" data={routeShape}>
           <Layer

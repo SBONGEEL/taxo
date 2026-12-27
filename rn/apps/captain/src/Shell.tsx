@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { elevation, redeemCodeOf, space, useLinks, useSecureScreen } from '@taxo/core';
+import { IS_TRIAL, elevation, redeemCodeOf, space, useLinks, useSecureScreen } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
@@ -550,7 +550,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       ) : null}
 
       {/* `calm`: حركةُ الشريط أهدأ والكابتنُ متّصل (يقود) — و`lab`: زرُّ تبديل صيغ الشريط في «حسابي» وحدَه حتى يختار المالك */}
-      <FloatBar tabs={tabs} active={tab} onSelect={setTab} calm={online} lab={tab === 'account'} />
+      <FloatBar tabs={tabs} active={tab} onSelect={setTab} calm={online} lab={IS_TRIAL && tab === 'account'} />
 
       {tab === 'earnings' && walletPage !== null && settling === null ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>

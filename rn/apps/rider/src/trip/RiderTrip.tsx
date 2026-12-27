@@ -23,6 +23,7 @@ import { carKey } from '@/taxo2/cars';
 
 import { HeadRow } from '../home/HeadRow';
 import { useCity } from '../home/useCity';
+import { useMapOverlay } from '../map-overlay';
 import { useAppState } from '../state';
 import { Confirm } from './Confirm';
 import { DestinationBar } from './DestinationBar';
@@ -67,6 +68,7 @@ interface Props {
 export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, onBack, onEdit, onDraft, onAddStop, onEditPickup, onBooked, onRetry, onClosed, onBell, onMe, onCall, onMessage, unreadMessages = 0 }: Props) {
   const ui = useUi();
   const app = useAppState();
+  const overlay = useMapOverlay(true);
   const clearance = useBarClearance();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const { driverPing, refresh, setRide, closeOutcome } = useRide();
@@ -199,6 +201,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
             pulse={searching}
             route={route}
             pin={bare ? null : { at: [dropoff.lng, dropoff.lat], label: name }}
+            overlay={overlay}
             still
           />
         </View>

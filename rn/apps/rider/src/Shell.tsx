@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
-import { redeemCodeOf, space, useLinks, useSecureScreen } from '@taxo/core';
+import { IS_TRIAL, redeemCodeOf, space, useLinks, useSecureScreen } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { Capacitor } from '@capacitor/core';
@@ -771,7 +771,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
       {/* `lab`: زرُّ تبديل صيغ الشريط — في النسخة التجريبيّة وحدَها حتى يختار المالك (أمرُ ٢٤/١٢ البند ٣).
           **في «حسابي» وحدَه**: قِيس على S21 (2072) أنه فوق الرئيسيّة يغطّي صفَّ الخدمات */}
-      <FloatBar tabs={tabs} active={tab} onSelect={setTab} lab={tab === 'account'} />
+      <FloatBar tabs={tabs} active={tab} onSelect={setTab} lab={IS_TRIAL && tab === 'account'} />
 
       {app.user ? (
         <PlaceSearch

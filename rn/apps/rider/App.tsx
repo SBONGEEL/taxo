@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { type FoundationProbe, applyDirection, useFoundation } from '@taxo/core';
+import { type FoundationProbe, IS_TRIAL, applyDirection, useFoundation } from '@taxo/core';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BuildScreen, Button, FoundationPanel, Gallery, MapTrial, PageGround, TrialButton, Txt, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
 
@@ -142,7 +142,7 @@ function Root() {
           <Login
             key={loginRound}
             onRegister={() => setGate('register')}
-            footer={<TrialButton testID="measure-open" label={language === 'fr' ? 'Version d’essai — écran de mesure' : 'نسخة تجريبيّة — شاشة القياس'} onPress={() => setGate('measure')} />}
+            footer={IS_TRIAL && <TrialButton testID="measure-open" label={language === 'fr' ? 'Version d’essai — écran de mesure' : 'نسخة تجريبيّة — شاشة القياس'} onPress={() => setGate('measure')} />}
           />
         )}
         <StatusBar style={ui.scheme === 'dark' ? 'light' : 'dark'} />

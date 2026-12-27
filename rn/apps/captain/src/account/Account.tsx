@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts, radius, space } from '@taxo/core';
+import { IS_TRIAL, fonts, radius, space } from '@taxo/core';
 import { Button, Chip, Face, LineIcon, type LineName, Press, Sheet, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { BecomeButton } from '../Handoff';
@@ -329,7 +329,7 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
         <Button testID="account-signout" label={tr('تسجيل الخروج')} kind="soft" size="md" onPress={() => void onSignOut()} />
         <SignOutEverywhere />
         {/* شاشةُ القياس — لحزمة التجربة وحدَها */}
-        <Button testID="account-measure" label={ui.pick('شاشة القياس والتجارب', 'Écran de mesure')} kind="ghost" size="md" onPress={onMeasure} />
+        {IS_TRIAL ? <Button testID="account-measure" label={ui.pick('شاشة القياس والتجارب', 'Écran de mesure')} kind="ghost" size="md" onPress={onMeasure} /> : null}
       </ScrollView>
     </View>
   );

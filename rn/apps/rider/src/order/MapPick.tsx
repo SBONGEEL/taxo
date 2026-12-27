@@ -16,6 +16,8 @@ import { type Place, reverseGeocode } from '@/lib/geocode';
 import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
 
+import { useMapOverlay } from '../map-overlay';
+
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -34,6 +36,8 @@ interface Props {
 
 export function MapPick({ open, onClose, start, here, mapToken, onPick, target, onSearch }: Props) {
   const ui = useUi();
+  // أسماءُ الأماكن هنا وحدَها — منها يُعرف أين تقف النقطة
+  const overlay = useMapOverlay(true, true);
   const insets = useSafeAreaInsets();
   /** ما تُوجَّه إليه الخريطةُ بالشيفرة (الفتحُ وزرُّ «موقعي») — حركةُ الإصبع لا تغيّره */
   const [aim, setAim] = useState<[number, number]>([start.lng, start.lat]);
@@ -94,6 +98,7 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, target, 
           zoom={15.6}
           cars={[]}
           me={here ? [here.lng, here.lat] : null}
+          overlay={overlay}
           full
           onCenter={(center) => setPoint({ lat: center[1], lng: center[0] })}
         />
