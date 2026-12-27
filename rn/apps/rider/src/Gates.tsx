@@ -85,7 +85,11 @@ export function Gates({ children }: { children: ReactNode }) {
 
   const url = verdict?.download_url ?? null;
   const update = () => {
-    if (url) void Linking.openURL(url).catch(() => undefined);
+    if (!url) return;
+    // **المتجرُ مباشرةً**: رابطُ الويب يسأل الهاتفَ «بأيِّ تطبيقٍ تفتح؟» (قِيس على S21) — والرابطُ لمن لا متجرَ عنده
+    const id = /play\.google\.com\/store\/apps\/details\?id=([\w.]+)/.exec(url)?.[1];
+    const store = id ? Linking.openURL(`market://details?id=${id}`) : Promise.reject(new Error('no store'));
+    void store.catch(() => Linking.openURL(url)).catch(() => undefined);
   };
   if (verdict?.state === 'forced' && url && !held) {
     return (

@@ -6,7 +6,7 @@
 // **والأسماءُ أسماءُ التطبيق الحاليّ، وهي تفترق بين التطبيقين** (`taxo.session.refresh` للراكب و`taxo.driver.session.refresh` للكابتن).
 // وُجد ٢٠٢٦-١٢-٢٧ بالقراءة: كان الناقلُ يقرأ اسمَ الراكب في التطبيقين — **فكان كلُّ كابتنٍ سيخرج من حسابه عند الترقية**.
 //
-// **وعلى هاتفٍ رُقّي يُكتب الجاري في موضعه القديم أيضاً** (`modules/taxo-legacy → mirrorSecureItem`): الخادمُ يُبطل الرمزَ السابقَ عند كلِّ
+// **ويُكتب الجاري في موضعه القديم أيضاً، على كلِّ هاتف** (`modules/taxo-legacy → mirrorSecureItem`): الخادمُ يُبطل الرمزَ السابقَ عند كلِّ
 // تدوير، فبلا هذه الكتابة يخرج كلُّ مستخدمٍ من حسابه إن رُجع إلى التطبيق الحاليّ. والمحوُ ينزعه من الموضعين.
 
 import { requireOptionalNativeModule } from 'expo';
@@ -49,7 +49,7 @@ async function mirror(key: string, value: string | null): Promise<void> {
     if (value === null) await SecureStore.deleteItemAsync(key + MIRRORED, OPTIONS);
     else await SecureStore.setItemAsync(key + MIRRORED, value, OPTIONS);
   } catch {
-    // لا مفتاحَ قديمٌ على هذا الهاتف، أو مخزنٌ تعذّرت كتابتُه
+    // مخزنٌ تعذّرت كتابتُه
   }
 }
 

@@ -70,8 +70,8 @@ function parseDump(raw: string | null): Record<string, string> | null {
 export async function migrateLegacyOnce(origin: string | undefined): Promise<LegacyMigrationReport> {
   const done = legacyMigrationReport();
   if (done) {
-    // هاتفٌ رُقّي من قبل: قد يكون رُجع إلى التطبيق الحاليّ بينهما
-    if (done.found) await adoptNewerLegacy();
+    // قد يكون رُجع إلى التطبيق الحاليّ بينهما — ولو كان الجديدُ أوّلَ ما ثُبّت على هذا الهاتف (الموضعُ القديمُ يُكتب للجميع)
+    await adoptNewerLegacy();
     return done;
   }
 

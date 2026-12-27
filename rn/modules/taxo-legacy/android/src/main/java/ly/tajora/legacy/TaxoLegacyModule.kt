@@ -18,6 +18,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -32,6 +34,8 @@ import java.io.File
 import java.security.KeyStore
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 private const val PREFS = "WSSecureStorageSharedPreferences"
@@ -87,22 +91,35 @@ class TaxoLegacyModule : Module() {
 
   /**
    * يكتب القيمةَ بصيغة المكتبة القديمة نفسِها، أو ينزعها (`null` — خروجٌ من الحساب). **والمفتاحُ في Keystore يبقى** فدخولٌ لاحقٌ يُكتب كذلك.
-   * يعيد `false` إن لم يكن على هذا الهاتف مفتاحٌ قديم (تثبيتٌ جديد) أو تعذّرت الكتابة.
+   * **وإن لم يكن مفتاحٌ أُنشئ كما تنشئه المكتبةُ القديمة** (قِيس على S21 ٢٠٢٦-١٢-٢٧): من خرج من التطبيق الحاليّ تمحو المكتبةُ مفتاحَه، ومن سجّل في
+   * الجديد لا مفتاحَ له أصلاً — فكان التراجعُ يُخرجهما من حسابيهما. يعيد `false` إن تعذّرت الكتابة.
    */
   private fun mirrorSecure(prefixedKey: String, value: String?): Boolean {
     return try {
       val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-      val entry = keyStore.getEntry(prefixedKey, null) as? KeyStore.SecretKeyEntry ?: return false
       val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
       if (value == null) return prefs.edit().remove(prefixedKey).commit()
+      val secret = (keyStore.getEntry(prefixedKey, null) as? KeyStore.SecretKeyEntry)?.secretKey ?: createSecret(prefixedKey)
       val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-      cipher.init(Cipher.ENCRYPT_MODE, entry.secretKey)
+      cipher.init(Cipher.ENCRYPT_MODE, secret)
       val sealed = Base64.encodeToString(cipher.doFinal(value.toByteArray(Charsets.UTF_8)), BASE64_FLAGS)
       prefs.edit().putString(prefixedKey, sealed + SEPARATOR + Base64.encodeToString(cipher.iv, BASE64_FLAGS)).commit()
     } catch (_: Exception) {
       false
     }
   }
+
+  /** المفتاحُ بمواصفة المكتبة القديمة حرفاً (AES/GCM بلا حشو، باسم المفتاح نفسِه) — فيقرأ به التطبيقُ الحاليّ */
+  private fun createSecret(alias: String): SecretKey =
+    KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
+      init(
+        KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+          .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+          .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+          .build(),
+      )
+      generateKey()
+    }
 
   /** أيُّ طلبٍ يخرج من صفحة القراءة (ولا يُنتظر واحد) يُجاب بالفارغ — لا شبكة. */
   private fun blank(): WebResourceResponse =
