@@ -29,7 +29,8 @@ function markSeen(): void {
   }
 }
 
-export function WelcomeSheet({ onSubscribe }: { onSubscribe: () => void }) {
+/** `hold`: طلبٌ معروضٌ أو رحلةٌ جارية ⇐ تنتظر — من دخل على هاتفٍ جديدٍ واستقبل فوراً لا تُغطّى رحلتُه بورقة ترحيب (قِيس على الحاليّ، هواوي ٢٧/١٢) */
+export function WelcomeSheet({ hold, onSubscribe }: { hold: boolean; onSubscribe: () => void }) {
   const ui = useUi();
   const [open, setOpen] = useState(false);
   const [offer, setOffer] = useState<WelcomeOffer | null>(null);
@@ -64,7 +65,7 @@ export function WelcomeSheet({ onSubscribe }: { onSubscribe: () => void }) {
   };
 
   return (
-    <Sheet open={open} onClose={close} veilCloses={false} scroll={false} testID="welcome-sheet">
+    <Sheet open={open && !hold} onClose={close} veilCloses={false} scroll={false} testID="welcome-sheet">
       <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Txt v="title" testID="welcome-title">
           {WELCOME_TITLE}

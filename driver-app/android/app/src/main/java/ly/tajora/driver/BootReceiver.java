@@ -19,6 +19,9 @@ import androidx.core.app.NotificationManagerCompat;
  * «وإبقاؤه كذبٌ مطبوعٌ في شريط الحالة». فخدمةٌ تُبعث بعد الإقلاع بلا التطبيق تقول «تستقبل» ولا شيءَ يستقبل.
  * فإن كان متّصلاً حين انطفأ الهاتف (ولم يفصل ولم يُغلق التطبيق) ومفتاحُه مشتعل: إشعارٌ «المس لتعود متّصلاً» يفتح التطبيقَ
  * بفعل {@code go_online} — والمسارُ القائمُ يفحص ما يفحصه. وفي كلِّ إقلاعٍ يُمحى «متّصل»: لا بلاطةَ تقول ما ليس قائماً.
+ *
+ * <p><b>وبعد تحديث التطبيق كذلك</b> (٢٠٢٦-١٢-٢٧، قِيس على S21): المتجرُ يحدّث والهاتفُ في الجيب فتُقتل العمليّةُ ويخرج الكابتنُ من
+ * الاستقبال <b>بلا أن يعلم</b>. فمن كان متّصلاً يُقال له — <b>ولا يتبع مفتاحَ الإقلاع</b>: ذاك راحةٌ تُختار، وهذا انقطاعٌ لم يفعله.
  */
 public class BootReceiver extends BroadcastReceiver {
 
@@ -33,7 +36,8 @@ public class BootReceiver extends BroadcastReceiver {
         boolean enabled = prefs.getBoolean("boot", false);
         prefs.edit().putBoolean("online", false).apply();
         LauncherPlugin.wake(ctx);
-        if (!wasOnline || !enabled || !Intent.ACTION_BOOT_COMPLETED.equals(action)) return;
+        boolean updated = Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);
+        if (!wasOnline || (!updated && !enabled)) return;
 
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager manager = ctx.getSystemService(NotificationManager.class);
@@ -49,7 +53,7 @@ public class BootReceiver extends BroadcastReceiver {
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         NotificationCompat.Builder note = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("أُعيد تشغيلُ هاتفك وأنت متّصل")
+            .setContentTitle(updated ? "تحدّث تطبيق TAXO وأنت متّصل" : "أُعيد تشغيلُ هاتفك وأنت متّصل")
             .setContentText("المس لتعود متّصلاً وتصلك الطلبات")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)

@@ -714,6 +714,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
       {/* **ورقةُ الترحيب** — أوّلَ فتحٍ بعد الاعتماد، مرّةً لكلِّ جهاز؛ زرُّها يقود إلى «الاشتراك» */}
       <WelcomeSheet
+        hold={urgent}
         onSubscribe={() => {
           pageFromServices.current = false;
           setPage('subscription');
