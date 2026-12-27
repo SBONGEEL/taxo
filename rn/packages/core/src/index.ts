@@ -17,6 +17,7 @@ export * from './root';
 export * from './secure-refresh';
 export * from './secure-screen';
 export * from './shell-plugins';
+export * from './store-page';
 export * from './tap-haptics';
 export * from './trial';
 export * from './update-hold';

@@ -5,9 +5,9 @@
 
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts, radius, setDisplayAllowed, setTapHaptics, space, useUpdateHold } from '@taxo/core';
+import { fonts, openStorePage, radius, setDisplayAllowed, setTapHaptics, space, useUpdateHold } from '@taxo/core';
 import { Button, LineIcon, PageTexture, Press, Txt, useUi } from '@taxo/ui';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -101,10 +101,7 @@ export function Gates({ children }: { children: ReactNode }) {
   }, [blocked, online, goOnline, goOffline]);
   const update = () => {
     if (!url) return;
-    // **المتجرُ مباشرةً**: رابطُ الويب يسأل الهاتفَ «بأيِّ تطبيقٍ تفتح؟» (قِيس على S21) — والرابطُ لمن لا متجرَ عنده
-    const id = /play\.google\.com\/store\/apps\/details\?id=([\w.]+)/.exec(url)?.[1];
-    const store = id ? Linking.openURL(`market://details?id=${id}`) : Promise.reject(new Error('no store'));
-    void store.catch(() => Linking.openURL(url)).catch(() => undefined);
+    openStorePage(url);
   };
   if (blocked && verdict) {
     return (

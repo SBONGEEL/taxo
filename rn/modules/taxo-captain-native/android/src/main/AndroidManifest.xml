@@ -5,6 +5,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- **الموقعُ طوال الوقت** — في التطبيق المنشور أصلاً. وغيابُه هنا كان يقود الكابتنَ إلى إعداداتٍ لا يجد فيها «السماح طوال الوقت»
+         (تلك لا تُعرض إلا لتطبيقٍ يعلنه)، ويُسقط الإذنَ عمّن منحه حين يُحدَّث (هواوي، أندرويد 10 — ٢٧/١٢، 2234) -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- نافذةُ «استثناء من توفير الطاقة» المباشرة — في المنشور أصلاً، وشيفرتُها (`PermissionsPlugin`) تسأل أأُعلن قبل أن تفتحها -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- خدمةُ الاستقبال الأماميّة (`OnlineService`) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />

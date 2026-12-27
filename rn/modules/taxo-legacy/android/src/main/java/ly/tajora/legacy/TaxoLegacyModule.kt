@@ -16,6 +16,8 @@ package ly.tajora.legacy
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.security.keystore.KeyGenParameterSpec
@@ -62,6 +64,19 @@ class TaxoLegacyModule : Module() {
         File(data, "app_webview/Default/Local Storage").exists() ||
         // إصداراتُ WebView الأقدم تحفظه بلا مجلّد «Default»
         File(data, "app_webview/Local Storage").exists()
+    }
+
+    // **صفحةُ التطبيق في Google Play بعينه** (`core/src/store-page.ts`) — `false` حيث لا Google Play
+    Function("openPlay") { id: String ->
+      try {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$id"))
+          .setPackage("com.android.vending")
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+        true
+      } catch (missing: Exception) {
+        false
+      }
     }
 
     AsyncFunction("readSecureItem") { prefixedKey: String -> readSecure(prefixedKey) }
