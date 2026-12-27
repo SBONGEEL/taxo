@@ -9,6 +9,7 @@ import {
   QUIET_HIDDEN_MS,
   QUIET_VISIBLE_MS,
   liveness,
+  renewsPresence,
   type Liveness,
 } from "../src/lib/socket-liveness.ts";
 
@@ -29,6 +30,39 @@ const alive: Liveness = {
   answers: true,
   hidden: false,
 };
+
+test("الكابتنُ الواقفُ تصل نبضتُه في موعدها ولو سُئل الخادمُ كلَّ ربع دقيقة", () => {
+  // خطُّ زمنٍ بثانيةٍ لكلِّ دورة: خادمٌ لا يتكلّم من نفسه ويجيب السؤالَ فوراً، وكابتنٌ لم يتحرّك — كما في `tick()` و`send()`
+  const HEARTBEAT_MS = 60_000;
+  let state: Liveness = { ...alive, now: 0, lastTickAt: 0, openedAt: 0, heardAt: 0 };
+  let lastFrameAt = 0;
+  let pings = 0;
+  const beats: number[] = [];
+  const send = (type: string, now: number) => {
+    if (renewsPresence(type)) lastFrameAt = now;
+  };
+  for (let now = 1_000; now <= 300_000; now += 1_000) {
+    state = { ...state, now };
+    if (liveness(state) === "ping") {
+      send("ping", now);
+      pings += 1;
+      state = { ...state, heardAt: now };
+    }
+    if (now - lastFrameAt >= HEARTBEAT_MS) {
+      send("heartbeat", now);
+      beats.push(now);
+    }
+    state = { ...state, lastTickAt: now };
+  }
+  assert.ok(pings >= 15, `سُئل ${pings}`);
+  assert.deepEqual(beats, [60_000, 120_000, 180_000, 240_000, 300_000]);
+});
+
+test("ما يجدّد الحضورَ هو ما يجدّده الخادم — والمقبسُ يسأل قبل أن يعدّ الإطار", () => {
+  for (const type of ["location", "locations", "heartbeat"]) assert.equal(renewsPresence(type), true, type);
+  for (const type of ["ping", "visibility", "offer_seen", "missed_shown"]) assert.equal(renewsPresence(type), false, type);
+  assert.match(socket, /if \(renewsPresence\(payload\.type\)\) this\.lastFrameAt = Date\.now\(\);/);
+});
 
 test("مقبسٌ يتكلّم لا يُسأل ولا يُسقط", () => {
   assert.equal(liveness(alive), "wait");

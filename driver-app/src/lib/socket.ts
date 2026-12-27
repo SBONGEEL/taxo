@@ -21,7 +21,7 @@
  */
 
 import { WS_URL, refreshNow, tokens } from "@/api/client";
-import { liveness } from "@/lib/socket-liveness";
+import { liveness, renewsPresence } from "@/lib/socket-liveness";
 import { afterUnauthorized } from "@/lib/socket-rejection";
 import { reportLocationOverRest, reportPointsOverRest } from "@/api/endpoints";
 import { onlineService } from "@/lib/online-service";
@@ -327,10 +327,12 @@ export class DriverSocket {
     return this.socket?.readyState === WebSocket.OPEN;
   }
 
-  private send(payload: unknown): boolean {
+  private send(payload: { type: string } & Record<string, unknown>): boolean {
     if (!this.open_()) return false;
     this.socket!.send(JSON.stringify(payload));
-    this.lastFrameAt = Date.now();
+    // **ما يجدّد الحضورَ في الخادم وحدَه يؤخّر النبضة** — «أأنت هناك؟» كلَّ ربع دقيقةٍ لا أثرَ لها فيه، فلو عُدّت إطاراً لما أُرسلت
+    // نبضةٌ أبداً وسقط الكابتنُ الواقفُ من التوزيع بعد ثوانٍ وشاشتُه تقول «متصل» (قِيس على S21 ٢٠٢٦-١٢-٢٧)
+    if (renewsPresence(payload.type)) this.lastFrameAt = Date.now();
     return true;
   }
 
