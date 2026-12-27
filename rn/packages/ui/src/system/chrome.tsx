@@ -59,7 +59,7 @@ interface SheetProps {
 }
 
 /** لوحٌ يصعد من الأسفل — يُغلق بزرّ الرجوع، وبلمس الستار، وبزرّ الإغلاق؛ **ثلاثةُ مخارج** */
-export function Sheet({ open, onClose, title, children, testID, scroll = false, veilCloses = true }: SheetProps) {
+export function Sheet({ open, onClose, title, children, testID, scroll = true, veilCloses = true }: SheetProps) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -128,7 +128,8 @@ export function Sheet({ open, onClose, title, children, testID, scroll = false, 
             </Press>
           </View>
         ) : null}
-        {/* `scroll`: لوحٌ فيه خاناتٌ قد يعلو على ما بقي فوق لوحة المفاتيح — فيُمرَّر محتواه ولا يُقصّ */}
+        {/* **كلُّ لوحٍ يُمرَّر** إلا ما فيه قائمةٌ تتمرّر بنفسها (`scroll={false}`) — ما علا على الشاشة أو على ما بقي فوق لوحة المفاتيح لا يُقصّ. ظهر على
+            S21 (2205): زرُّ حفظ الطرد تحت الشاشة ولا طريقَ إليه، لأن من كتب اللوحَ نسي أن يطلب التمرير */}
         {scroll ? (
           <ScrollView style={styles.sheetScroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {children}

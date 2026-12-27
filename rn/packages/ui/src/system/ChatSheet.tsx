@@ -103,7 +103,7 @@ export function ChatSheet({ open, onClose, title, lines, loading, notice, canWri
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title={title} testID={`${testID}-sheet`}>
+    <Sheet open={open} onClose={onClose} title={title} testID={`${testID}-sheet`} scroll={false}>
       <View style={styles.body}>
         <ScrollView ref={list} style={styles.list} contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" testID={`${testID}-list`}>
           {notice ? (

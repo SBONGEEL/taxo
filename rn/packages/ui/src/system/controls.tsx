@@ -21,7 +21,8 @@ export function Field({ label, error, hint, onFocus, onBlur, ...input }: FieldPr
   const border = error ? ui.c.danger : focused ? ui.c.accent : 'transparent';
   return (
     <View style={styles.field}>
-      <Txt v="label" color={ui.c.muted}>
+      {/* الجهةُ من لغة الواجهة لا من الصفّ — خانةُ الرقم في صفٍّ يسارُه أوّلُه فيُدفع اسمُها إلى غير موضعه */}
+      <Txt v="label" color={ui.c.muted} style={{ textAlign: ui.direction === 'rtl' ? 'right' : 'left' }}>
         {label}
       </Txt>
       <TextInput
