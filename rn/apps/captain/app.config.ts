@@ -9,6 +9,8 @@ const versionCode = Number(process.env.TAXO_VERSION_CODE ?? '1');
 /** البناءُ بمعرّف التطبيق الأخير (`EXPO_PUBLIC_TAXO_SCHEME_SUFFIX` فارغة) */
 const release = process.env.EXPO_PUBLIC_TAXO_SCHEME_SUFFIX === '';
 
+const LEGACY_ICONS = '../../../driver-app/android/app/src/main/res/mipmap-xxxhdpi';
+
 const config: ExpoConfig = {
   name: release ? 'TAXO Driver' : 'TAXO كابتن RN',
   slug: 'taxo-captain-rn',
@@ -28,6 +30,8 @@ const config: ExpoConfig = {
     versionCode,
     // ملفُّ التسجيل في خدمة الإشعارات من سرِّ البناء (`RN_GOOGLE_SERVICES_B64`) — **لا يُودَع**؛ وبلاه تُبنى الحزمةُ بلا إشعارات
     ...(process.env.TAXO_GOOGLE_SERVICES ? { googleServicesFile: process.env.TAXO_GOOGLE_SERVICES } : null),
+    // **أيقونةُ التطبيق الحاليّ نفسُها بطبقتَيها** — صورةٌ واحدةٌ بلا طبقات قصّها الهاتفُ «TAXC» (S21 في 2213)، وكانت ستتبدّل عند الناس
+    adaptiveIcon: { foregroundImage: `${LEGACY_ICONS}/ic_launcher_foreground.png`, backgroundImage: `${LEGACY_ICONS}/ic_launcher_background.png` },
     predictiveBackGestureEnabled: false,
     // رمزُ الدخول سيُحفظ في المخزن الآمن — فلا نسخَ احتياطيّاً من النظام لبيانات التطبيق
     allowBackup: false,

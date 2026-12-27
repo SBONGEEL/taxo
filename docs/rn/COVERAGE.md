@@ -17,67 +17,64 @@
 
 ## الراكب
 
-ملفّاتُ شاشاته 84 · وما تصله باستيراد (مع المنقول والجسر) 225.
+ملفّاتُ شاشاته 90 · وما تصله باستيراد (مع المنقول والجسر) 233.
 
 | البند | في الجرد | في شاشاتها | منقولٌ يُستعمل | غائب | لا يُقاس | الحاضر ٪ |
 |---|---|---|---|---|---|---|
-| نصّ | 2340 | 1519 | 444 | 377 | 0 | 84٪ |
-| باب خادم | 188 | 3 | 150 | 16 | 19 | 91٪ |
-| مفتاح إدارة يقرؤه التطبيق | 101 | 34 | 62 | 5 | 0 | 95٪ |
+| نصّ | 2340 | 1555 | 444 | 341 | 0 | 85٪ |
+| باب خادم | 188 | 4 | 151 | 14 | 19 | 92٪ |
+| مفتاح إدارة يقرؤه التطبيق | 101 | 37 | 60 | 4 | 0 | 96٪ |
 | حدث مباشر | 26 | 14 | 12 | 0 | 0 | 100٪ |
-| حفظ على الجهاز | 72 | 4 | 44 | 24 | 0 | 67٪ |
+| حفظ على الجهاز | 72 | 4 | 45 | 23 | 0 | 68٪ |
 | كود خطأ يعامله باسمه | 18 | 9 | 8 | 1 | 0 | 94٪ |
-| زرٌّ أو خانةٌ أو رابط | 665 | 425 | 0 | 82 | 158 | 84٪ |
+| زرٌّ أو خانةٌ أو رابط | 665 | 434 | 0 | 73 | 158 | 86٪ |
 | صوت | 40 | 40 | 0 | 0 | 0 | 100٪ |
 | قناة إشعار | 13 | 12 | 0 | 1 | 0 | 92٪ |
 | ودجة | 17 | 17 | 0 | 0 | 0 | 100٪ |
 | رابط عميق | 4 | 3 | 0 | 1 | 0 | 75٪ |
-| وظيفة أصليّة | 18 | 11 | 0 | 4 | 3 | 73٪ |
+| وظيفة أصليّة | 18 | 12 | 0 | 3 | 3 | 80٪ |
 
 ### الملفّاتُ الأصليّة بنصوصها — الأكثرُ غياباً أوّلاً
 
 | الملفُّ في التطبيق الحاليّ | نصوصُه | حاضر | غائب |
 |---|---|---|---|
 | `screens/t2/TrackingT2.tsx` | 75 | 41 | 34 |
-| `screens/t2/RiderHomeT2.tsx` | 53 | 25 | 28 |
+| `screens/t2/RiderHomeT2.tsx` | 53 | 27 | 26 |
 | `screens/t2/ConfirmRideT2.tsx` | 94 | 69 | 25 |
-| `components/map/PlaceSuggestSheet.tsx` | 27 | 8 | 19 |
 | `taxo2/Fx.tsx` | 24 | 6 | 18 |
-| `lib/open-layers.ts` | 25 | 9 | 16 |
 | `screens/t2/FirstRideT2.tsx` | 21 | 6 | 15 |
 | `screens/WalletTopup.tsx` | 23 | 8 | 15 |
 | `screens/t2/CommsT2.tsx` | 50 | 37 | 13 |
 | `components/home/DestinationSearch.tsx` | 16 | 7 | 9 |
 | `screens/CardReturn.tsx` | 11 | 2 | 9 |
-| `screens/Home.tsx` | 25 | 16 | 9 |
 | `lib/app-tour.tsx` | 21 | 13 | 8 |
+| `screens/Home.tsx` | 25 | 17 | 8 |
 | `components/ProfilePhoto.tsx` | 18 | 11 | 7 |
 | `screens/t2/WomenRideT2.tsx` | 26 | 19 | 7 |
 | `taxo2/Auth.tsx` | 30 | 23 | 7 |
-| `components/ui/ErrorBoundary.tsx` | 11 | 5 | 6 |
 | `components/welcome/Welcome.tsx` | 6 | 0 | 6 |
 | `lib/sofizpay-cvv.tsx` | 11 | 5 | 6 |
 | `screens/Payment.tsx` | 41 | 35 | 6 |
 | `taxo2/W1.tsx` | 11 | 5 | 6 |
 | `components/t2/TestMarket.tsx` | 5 | 0 | 5 |
 | `lib/location-help.ts` | 5 | 0 | 5 |
+| `lib/open-layers.ts` | 25 | 20 | 5 |
 | `screens/t2/PackageOptionT2.tsx` | 10 | 5 | 5 |
 | `taxo2/splash/plugin.ts` | 5 | 0 | 5 |
-| `components/PhonePendingNotice.tsx` | 4 | 0 | 4 |
 | `components/RateCard.tsx` | 6 | 2 | 4 |
 | `lib/pay-return.tsx` | 4 | 0 | 4 |
-| `screens/Settings.tsx` | 34 | 30 | 4 |
 | `screens/t2/HomeCarsT2.tsx` | 9 | 5 | 4 |
 | `screens/t2/HomeMapT2.tsx` | 16 | 12 | 4 |
 | `screens/t2/OutcomeT2.tsx` | 9 | 5 | 4 |
 | `screens/t2/PublicTrackT2.tsx` | 6 | 2 | 4 |
 | `components/home/AdBoard.tsx` | 6 | 3 | 3 |
 | `components/home/PlaceSearchV2.tsx` | 29 | 26 | 3 |
+| `components/map/PlaceSuggestSheet.tsx` | 27 | 24 | 3 |
 | `components/PackagesShortcut.tsx` | 5 | 2 | 3 |
 | `components/payment/CardChoice.tsx` | 8 | 5 | 3 |
-| `components/ride/TripInvoiceButton.tsx` | 3 | 0 | 3 |
 | `components/StaleShellNotice.tsx` | 5 | 2 | 3 |
 | `lib/reconsent-gate.tsx` | 12 | 9 | 3 |
+| `screens/Settings.tsx` | 34 | 31 | 3 |
 | `screens/t2/FeedbackT2.tsx` | 14 | 11 | 3 |
 | `screens/t2/ForOtherT2.tsx` | 33 | 30 | 3 |
 | `components/BottomNavT2.tsx` | 3 | 1 | 2 |
@@ -86,7 +83,6 @@
 | `components/map/MapView.tsx` | 5 | 3 | 2 |
 | `components/ride/DestinationChangeT2.tsx` | 16 | 14 | 2 |
 | `components/ride/StopProgress.tsx` | 4 | 2 | 2 |
-| `components/t2/AddWidgetCard.tsx` | 4 | 2 | 2 |
 | `components/t2/VerifyCode.tsx` | 20 | 18 | 2 |
 | `lib/city-gate.tsx` | 7 | 5 | 2 |
 | `lib/map-rtl.ts` | 2 | 0 | 2 |
@@ -117,9 +113,9 @@
 | `screens/t2/TripPrefsT2.tsx` | 4 | 3 | 1 |
 | `screens/t2/UnconfirmedT2.tsx` | 47 | 46 | 1 |
 
-ملفّاتٌ نصوصُها كلُّها حاضرة: 103 من 181.
+ملفّاتٌ نصوصُها كلُّها حاضرة: 107 من 181.
 
-### الغائب — نصّ (377)
+### الغائب — نصّ (341)
 
 - · {0} د — screens/t2/TrackingT2.tsx، screens/t2/WomenRideT2.tsx
 - · حكومي — lib/open-layers.ts
@@ -178,13 +174,10 @@
 - اضبط الدبّوس — screens/t2/ConfirmRideT2.tsx
 - اضغط «ابدأ الاستقبال» فتصلك الطلبات القريبة، و«إيقاف الاستقبال» حين تنهي نوبتك. — lib/app-tour.tsx
 - اضغط مرّةً أخرى للخروج — lib/hardware-back.ts
-- أضف مكاناً — components/map/PlaceSuggestSheet.tsx، screens/Home.tsx
-- أضف ودجت TAXO لشاشتك — components/t2/AddWidgetCard.tsx
 - اطلب {0} — screens/t2/ConfirmRideT2.tsx
 - اطلب الآن وادفع {0} — screens/t2/FirstRideT2.tsx
 - اطلب الآن وادفع الأجرة — screens/t2/FirstRideT2.tsx
 - اطلب رحلتك المجانية — screens/t2/FirstRideT2.tsx
-- اطلب رحلتك من الشاشة الرئيسيّة بلمسة. — screens/Settings.tsx، screens/t2/RiderHomeT2.tsx
 - اطلب مشوارك، وتابع الكابتن على الخريطة حتى يصل إليك. — components/welcome/Welcome.tsx
 - اطلب وادفع {0} — screens/t2/FirstRideT2.tsx
 - اطلبي كابتنة — screens/t2/ConfirmRideT2.tsx
@@ -202,11 +195,8 @@
 - اقرأ ما تغيّر، ثم اضغط «أوافق» للمتابعة. — lib/reconsent-gate.tsx
 - أقرب كابتن على بُعد {0} د تقريباً — screens/t2/TrackingT2.tsx
 - اكتب رسالة… — screens/t2/CommsT2.tsx
-- أكّد رقم هاتفك — components/PhonePendingNotice.tsx
-- أكّده الآن — components/PhonePendingNotice.tsx
 - إكليل — taxo2/Fx.tsx
 - الأجرة قبل القبول — lib/app-tour.tsx
-- الاسمُ الصحيح بالعربيّة — components/map/PlaceSuggestSheet.tsx
 - الاسمُ على الخريطة الآن: — components/map/PlaceSuggestSheet.tsx
 - الإشارة ضعيفة، اقترب من نافذة أو اخرج قليلاً ثم اضغط تحديث — lib/location-help.ts
 - الإلغاء الآن مجاني — screens/t2/TrackingT2.tsx
@@ -284,14 +274,12 @@
 - تحقّق من الاتصال ثمّ أعد المحاولة — أو حدّد المكان على الخريطة — components/home/PlaceSearchV2.tsx
 - تدفع عنك TAXO — screens/t2/FirstRideT2.tsx
 - ترى ما كسبته رحلةً رحلة، وتسحب من محفظتك، وتختار خطة الاشتراك التي تناسبك. — lib/app-tour.tsx
-- تسوّق — screens/t2/RiderHomeT2.tsx
 - تسوّق — TAXO MARKET — screens/t2/RiderHomeT2.tsx
 - تطلبه منك الكابتنة قبل أن تركبي — screens/t2/WomenRideT2.tsx
 - تعديل الصورة — components/ProfilePhoto.tsx
 - تعديل بيانات الطرد — screens/t2/ParcelT2.tsx
 - تعديل بيانات الغرض — screens/t2/ParcelT2.tsx
 - تعذّر إتمام الشحن — screens/WalletTopup.tsx
-- تعذّر الإرسال، حاول ثانيةً — components/map/PlaceSuggestSheet.tsx
 - تعذّر الاستعلام — screens/WalletTopup.tsx
 - تعذّر الاستعلام عن حال الدفع — screens/CardReturn.tsx
 - تعذّر الانتقال — components/t2/TestMarket.tsx
@@ -299,7 +287,6 @@
 - تعذّر الوصول — نعيد المحاولة — screens/t2/PublicTrackT2.tsx
 - تعذّر بدء التجربة — تحقّق من الاتصال وأعد المحاولة — App.tsx
 - تعذّر تثبيتُ السعر — screens/Home.tsx
-- تعذّر تجهيز الفاتورة — أعد المحاولة — components/ride/TripInvoiceButton.tsx
 - تعذّر تعديل التفضيل — screens/Home.tsx
 - تعذّر تغيير طريقة الدفع — screens/t2/TrackingT2.tsx
 - تعذّر حفظ الصورة — components/ProfilePhoto.tsx
@@ -312,33 +299,26 @@
 - تم العثور على كابتن — screens/t2/TrackingT2.tsx
 - تم تفعيل الوضع النسائي — يمكنك إطفاؤه من الإعدادات — components/WomenModeNotice.tsx
 - تمت العملية — سيظهر الرصيد خلال لحظات. — screens/WalletTopup.tsx
-- تنزيل الفاتورة PDF — components/ride/TripInvoiceButton.tsx
 - توسيع — components/home/MapCard.tsx
 - توهّج — taxo2/Fx.tsx
 - توهّج المؤسِّس — taxo2/Fx.tsx
 - جارٍ البحث عن كابتن — components/map/MapView.tsx
 - جارٍ الحفظ… — components/ProfilePhoto.tsx
-- جارٍ تجهيز الفاتورة… — components/ride/TripInvoiceButton.tsx
 - جارٍ تحديد موقعك… — screens/t2/RiderHomeT2.tsx
 - جارٍ… — screens/Payment.tsx
-- جامعة — components/map/PlaceSuggestSheet.tsx، lib/open-layers.ts
 - جرّب اسماً أقصر، أو اختر من أماكنك المحفوظة — components/home/DestinationSearch.tsx
 - جرّب اسماً أقصر، أو حدّد الوجهة على الخريطة — components/home/DestinationSearch.tsx
 - حاول مرة ثانية — screens/t2/FirstRideT2.tsx
-- حدث خطأ في هذه الشاشة — components/ui/ErrorBoundary.tsx
 - حدّد نقطة الانطلاق — screens/Home.tsx
 - حدّدها على الخريطة بالدبوس — components/home/DestinationSearch.tsx
 - حرّك الصورةَ وكبّرها لتملأ الدائرة — components/ProfilePhoto.tsx
 - حسابُ تجربة — تصل كلَّ سوقٍ ولو كان مغلقاً، ورصيدُه «رصيد تجريبي» لا يغادر المنصّة — components/t2/TestMarket.tsx
-- حسابك موقوف — components/PhonePendingNotice.tsx
-- حكومي — lib/open-layers.ts
 - حوالة يدوية — screens/WalletTopup.tsx
 - حوّل ثم أدخل المرجع — تؤكده الإدارة — screens/WalletTopup.tsx
 - حوّل عبر كليك — screens/WalletTopup.tsx
 - حوّلتُ — تحقّق الآن — screens/WalletTopup.tsx
 - ختم المؤسِّس — taxo2/Fx.tsx
 - خدمة الكابتنات غير مفعّلة في بلدك الآن — screens/t2/ConfirmRideT2.tsx
-- دائرة حكومية — components/map/PlaceSuggestSheet.tsx، lib/open-layers.ts
 - دفع الساعات المحجوزة — screens/t2/HourlyT2.tsx
 - دوّامة — taxo2/Fx.tsx
 - رأيك بـ TAXO بفرق معنا وبساعدنا نتحسّن. قيّمنا على Google Play من هون، بثواني وبدون ما تطلع من التطبيق. — components/RateCard.tsx
@@ -356,14 +336,12 @@
 - رمز الرحلة — screens/t2/WomenRideT2.tsx
 - رمز الرحلة {0} — screens/t2/WomenRideT2.tsx
 - رمز الكوبون — screens/t2/ConfirmRideT2.tsx
-- سجّلتَ ببريدك، والرقمُ محجوزٌ باسمك ولم يُثبَت بعد — فلا طلبَ رحلةٍ ولا محفظةَ حتى تؤكّده. — components/PhonePendingNotice.tsx
 - سجّلنا طلبك — يظهر الرصيد بعد أن تؤكده الإدارة. — screens/WalletTopup.tsx
 - سطرٌ يوضّح ما وقع (اختياريّ) — screens/t2/CommsT2.tsx
 - سعرٌ ثابتٌ ليلاً ونهاراً — بلا زيادة الليل والذروة — components/PackagesShortcut.tsx
 - سوق التجربة — components/t2/TestMarket.tsx
 - سيارة إلى وجهتك — screens/t2/RiderHomeT2.tsx
 - سيارة بالساعة — screens/t2/RiderHomeT2.tsx
-- سيُرسل التقرير حين تعود الشبكة. — components/ui/ErrorBoundary.tsx
 - شارك رحلتك مع شخص تثق به — screens/t2/TrackingT2.tsx
 - شاركي رحلتك مع من تثقين — screens/t2/TrackingT2.tsx
 - شحن المحفظة بالبطاقة — screens/t2/WalletT2.tsx
@@ -373,14 +351,11 @@
 - شفق — taxo2/Fx.tsx
 - صغّر الورقة — screens/t2/SheetT2.tsx
 - صورة الشاشة المرفقة — screens/t2/FeedbackT2.tsx
-- صيدلية — lib/open-layers.ts
 - طردك في الطريق — screens/t2/TrackingT2.tsx
 - ظهر البطاقة: الأرقام الثلاثة الأخيرة بجانب شريط التوقيع هي CVV2 — lib/sofizpay-cvv.tsx
 - عُدتَ من صفحة الدفع — lib/pay-return.tsx
 - عرضك يبقى كما هو. — screens/t2/FirstRideT2.tsx
 - عندي كوبون خصم — screens/t2/ConfirmRideT2.tsx
-- عيادة — lib/open-layers.ts
-- عيادة / صيدلية — components/map/PlaceSuggestSheet.tsx
 - غرضك في الطريق إليك — screens/t2/TrackingT2.tsx
 - فئات المركبات — screens/t2/HomeCarsT2.tsx
 - فئة الطلب التالي — screens/t2/HomeCarsT2.tsx
@@ -388,7 +363,6 @@
 - فتح إعدادات الموقع — lib/location-help.ts
 - فتح الخريطة — screens/t2/RiderHomeT2.tsx
 - فجر — taxo2/Fx.tsx
-- فندق — components/map/PlaceSuggestSheet.tsx، lib/open-layers.ts
 - فهمت — lib/sofizpay-cvv.tsx، screens/t2/RiderHomeT2.tsx
 - فوق الساعات المحجوزة — screens/t2/TrackingT2.tsx
 - في حسابك تفضيلٌ محفوظ بطلب كابتنة، ولا يمكن تنفيذه هنا — فتُرفض كل رحلة. أعِد التفضيل إلى «أي كابتن» لتتمكّني من الطلب، ويبقى بإمكانك تغييره متى عادت الخدمة. — screens/t2/ConfirmRideT2.tsx
@@ -405,14 +379,12 @@
 - لا تظهر صفحة الدفع؟ افتحها كاملةً — lib/sofizpay-cvv.tsx
 - لا تُظهرها مجدداً — components/RateCard.tsx
 - لا تغيير في المضمون سوى تاريخ التحديث. — lib/reconsent-gate.tsx
-- لا تكتب رقمك أو رمز التحقق — تُحجب هذه تلقائياً قبل الحفظ. — components/ui/ErrorBoundary.tsx
 - لا رسائلَ بعد — اكتب لـ — screens/t2/CommsT2.tsx
 - لا شيء عليك في هذه الرحلة — screens/t2/FirstRideT2.tsx
 - لا كابتن من الذكور متاحٌ قريباً الآن. يمكنك طلب رحلةٍ جديدة بعد قليل، أو قبول أي كابتن متاح الآن — الاختيار لك. — screens/t2/OutcomeT2.tsx
 - لا كابتنة متاحة قريبة الآن. يمكنك طلب رحلةٍ جديدة بعد قليل، أو قبول أي كابتن متاح الآن — الاختيار لكِ. — screens/t2/OutcomeT2.tsx
 - لا معرّف عملية في الرابط — افتح شاشة الدفع مجدداً. — screens/CardReturn.tsx
 - لا نتائج لهذا البحث — components/home/DestinationSearch.tsx
-- لا يظهر شيءٌ على الخريطة قبل موافقة فريق TAXO، ولا يظهر اسمُك. — components/map/PlaceSuggestSheet.tsx
 - لافتة {0} — components/home/PromoBanners.tsx
 - لديّ حساب — دخول — taxo2/W1.tsx
 - لدي حساب بالفعل — taxo2/Auth.tsx
@@ -426,27 +398,18 @@
 - لم نتمكن من تحديد موقعك الحالي. تأكد أن زر الموقع (GPS) مفعّل في هاتفك، ثم اضغط تحديث الموقع — lib/location-help.ts
 - لم يحسمها المزود بعد. لا نعدّها مدفوعةً ولا ساقطة — أعد الاستعلام بعد لحظات. — screens/CardReturn.tsx
 - لم يصل الجواب بعد — components/StaleShellNotice.tsx
-- لم يقبل المشغِّلُ الطلب — أضفها من قائمة الودجات في هاتفك — components/t2/AddWidgetCard.tsx
 - لم يُقرأ رمزُ QR — قرّب الكاميرا أو اكتب الرمز — screens/t2/CardRedeemT2.tsx
-- لم يقع شيءٌ على حسابك أو رحلتك — المشكلة في العرض وحده. أعد المحاولة، وإن تكررت أبلغ الدعم. — components/ui/ErrorBoundary.tsx
 - لنخدمك أفضل ونرسل لك العروضَ التي تهمّك في مدينتك — وتغيّرها متى شئت من حسابك. — lib/city-gate.tsx
 - ما يحتاج أن يعرفه. — screens/t2/CommsT2.tsx
-- ماذا كنت تفعل حين توقفت الشاشة؟ — components/ui/ErrorBoundary.tsx
 - متابعة إلى صفحة الدفع — components/payment/CardChoice.tsx
 - محطة وقود — lib/open-layers.ts
 - محفوظة لك — screens/t2/FirstRideT2.tsx
 - مدار — taxo2/Fx.tsx
-- مدرسة — components/map/PlaceSuggestSheet.tsx، lib/open-layers.ts
 - مذنّب — taxo2/Fx.tsx
-- مركز تسوّق — components/map/PlaceSuggestSheet.tsx، lib/open-layers.ts
-- مستشفى — components/map/PlaceSuggestSheet.tsx، lib/open-layers.ts
-- مسجد — components/map/PlaceSuggestSheet.tsx، lib/open-layers.ts
 - مطاعم ومتاجر قريبة، يوصلها كباتن TAXO. — screens/t2/RiderHomeT2.tsx
 - مطبّق — screens/t2/ConfirmRideT2.tsx
-- مطعم — components/map/PlaceSuggestSheet.tsx، lib/open-layers.ts
 - مغلقة للعموم — components/t2/TestMarket.tsx
 - مقهى — lib/open-layers.ts
-- ملاحظة (اختياري) — components/map/PlaceSuggestSheet.tsx
 - ملاحظة (اختيارية) — ما الذي أعجبك أو يمكن تحسينه؟ — screens/t2/RatingT2.tsx
 - منارة — taxo2/Fx.tsx
 - مواصلات — lib/open-layers.ts
@@ -481,15 +444,12 @@
 - هوية خدمة التوصيل النسائي. أطفئيها متى شئتِ — الشاشة يراها من حولك. — screens/Settings.tsx
 - وجهات أخيرة — components/home/DestinationSearch.tsx
 - وسّع الورقة — screens/t2/SheetT2.tsx
-- وصل اقتراحك، شكراً — components/map/PlaceSuggestSheet.tsx
-- وصل التقرير — شكراً لك. — components/ui/ErrorBoundary.tsx
 - وصل بلاغُك، وسيراجعه فريقُ TAXO. — screens/t2/CommsT2.tsx
 - وصلت الحوالة — شُحن رصيدك. — screens/WalletTopup.tsx
 - وصلت الكابتنة — screens/t2/WomenRideT2.tsx
 - وضع تجريبي — components/DemoBanner.tsx
 - وقتٌ زائد · — screens/t2/TrackingT2.tsx
 - يا كابتن، رأيك بـ TAXO بفرق معنا وبساعدنا نتحسّن. قيّمنا على Google Play من هون، بثواني وبدون ما تطلع من التطبيق. — components/RateCard.tsx
-- يراجعه فريقُ TAXO، ويظهر على الخريطة بعد الموافقة. — components/map/PlaceSuggestSheet.tsx
 - يصل خلال {0} د — screens/t2/ConfirmRideT2.tsx
 - يلتقي الركّابُ عادةً على بُعد {m} م من دبّوسك — screens/t2/ConfirmRideT2.tsx
 - يمكنك المحاولة بقناة أخرى. — screens/CardReturn.tsx
@@ -499,7 +459,7 @@
 - index.html بلا <!--taxo-splash--> — مكانُ الافتتاحيّة — taxo2/splash/plugin.ts
 - TAXO غيرُ متاحٍ في منطقتك بعد — taxo2/W1.tsx
 
-### الغائب — باب خادم (35)
+### الغائب — باب خادم (33)
 
 - GET /auth/method — getAuthMethod
 - GET /auth/test-markets — getTestMarkets
@@ -507,10 +467,8 @@
 - GET /places/reverse — ownReverse
 - GET /public/track/{} — getPublicTrack
 - GET /rating-prompt/me — getRatePrompt
-- GET /social-links — socialLinks
 - GET /wallet/me/topups/cliq/{} — checkCliqTopup
 - POST /auth/test-markets/{} — switchTestMarket
-- POST /map/suggestions — PlaceSuggestSheet
 - POST /payments/card/mock/{} — simulateMockCard
 - POST /payments/{}/cliq-reference — submitCliqReference
 - POST /places/health — reportMapDisplayFailure
@@ -537,15 +495,14 @@
 - PUT /auth/me/photo — (لم يُعرف نداؤه في الأصل آليّاً)
 - WS /rider — (لم يُعرف نداؤه في الأصل آليّاً)
 
-### الغائب — مفتاح إدارة يقرؤه التطبيق (5)
+### الغائب — مفتاح إدارة يقرؤه التطبيق (4)
 
 - dpay_trip_enabled
 - open_map_display
 - icons_v2
-- map_place_suggestions
 - home_cars
 
-### الغائب — حفظ على الجهاز (24)
+### الغائب — حفظ على الجهاز (23)
 
 - taxo.card
 - taxo.card_return_ride
@@ -557,7 +514,6 @@
 - taxo.home
 - taxo.map.traffic
 - taxo.pay.return
-- taxo.pin
 - taxo.pink
 - taxo.pink.active
 - taxo.pink.notice
@@ -576,11 +532,8 @@
 
 - first_ride_unavailable
 
-### الغائب — زرٌّ أو خانةٌ أو رابط (82)
+### الغائب — زرٌّ أو خانةٌ أو رابط (73)
 
-- رابط «أكّده الآن» — components/PhonePendingNotice.tsx
-- رابط «أكّده الآن» — components/PhonePendingNotice.tsx
-- رابط «أكّده الآن» — components/PhonePendingNotice.tsx
 - زرّ «التقاط صورة» — components/ProfilePhoto.tsx
 - خانة «التكبير» — components/ProfilePhoto.tsx
 - زرّ «جارٍ الحفظ…» — components/ProfilePhoto.tsx
@@ -593,13 +546,8 @@
 - زرّ «إغلاق الخريطة» — components/home/MapCard.tsx
 - زرّ «بلا وجهة — تقولها للكابتن في الطريق» — components/home/PlaceSearchV2.tsx
 - زرّ «تحريك لأسفل» — components/home/StopsEditor.tsx
-- خانة «الاسمُ الصحيح بالعربيّة» — components/map/PlaceSuggestSheet.tsx
-- خانة «ملاحظة (اختياري)» — components/map/PlaceSuggestSheet.tsx
 - زرّ «بطاقة جديدة» — components/payment/CardChoice.tsx
-- زرّ «تنزيل الفاتورة PDF» — components/ride/TripInvoiceButton.tsx
-- زرّ «أضف ودجت TAXO لشاشتك» — components/t2/AddWidgetCard.tsx
 - زرّ «حسابُ تجربة — تصل كلَّ سوقٍ ولو كان مغلقاً، ورصيدُه «رصيد تجريبي» لا يغادر المنصّة» — components/t2/TestMarket.tsx
-- خانة «ماذا كنت تفعل حين توقفت الشاشة؟» — components/ui/ErrorBoundary.tsx
 - زرّ «إعادة المحاولة» — components/welcome/Welcome.tsx
 - رابط «افتح تطبيق TAXO» — lib/pay-return.tsx
 - زرّ «لا تظهر صفحة الدفع؟ افتحها كاملةً» — lib/sofizpay-cvv.tsx
@@ -607,7 +555,6 @@
 - زرّ «3 أرقام بجانب شريط التوقيع خلف بطاقتك — ليست رمز PIN الذي تستعمله في الصرّاف.» — lib/sofizpay-cvv.tsx
 - زرّ «فهمت» — lib/sofizpay-cvv.tsx
 - زرّ «أعد الاستعلام» — screens/CardReturn.tsx
-- زرّ «أضف مكاناً» — screens/Home.tsx
 - زرّ «اذهب إلى هنا» — screens/Home.tsx
 - زرّ «انطلق من هنا» — screens/Home.tsx
 - زرّ «اقترح تصحيحاً» — screens/Home.tsx
@@ -669,31 +616,30 @@
 
 - taxo-rider://pay
 
-### الغائب — وظيفة أصليّة (4)
+### الغائب — وظيفة أصليّة (3)
 
 - AppUpdate
 - SmsConsent
 - HmsPush
-- InstallReferrer
 
 ## الكابتن
 
-ملفّاتُ شاشاته 84 · وما تصله باستيراد (مع المنقول والجسر) 215.
+ملفّاتُ شاشاته 89 · وما تصله باستيراد (مع المنقول والجسر) 223.
 
 | البند | في الجرد | في شاشاتها | منقولٌ يُستعمل | غائب | لا يُقاس | الحاضر ٪ |
 |---|---|---|---|---|---|---|
-| نصّ | 2694 | 1826 | 474 | 394 | 0 | 85٪ |
-| باب خادم | 237 | 3 | 190 | 13 | 31 | 94٪ |
-| مفتاح إدارة يقرؤه التطبيق | 102 | 42 | 56 | 4 | 0 | 96٪ |
+| نصّ | 2694 | 1840 | 474 | 380 | 0 | 86٪ |
+| باب خادم | 237 | 3 | 191 | 12 | 31 | 94٪ |
+| مفتاح إدارة يقرؤه التطبيق | 102 | 44 | 54 | 4 | 0 | 96٪ |
 | حدث مباشر | 30 | 18 | 12 | 0 | 0 | 100٪ |
-| حفظ على الجهاز | 70 | 5 | 42 | 23 | 0 | 67٪ |
+| حفظ على الجهاز | 70 | 5 | 45 | 20 | 0 | 71٪ |
 | كود خطأ يعامله باسمه | 20 | 13 | 7 | 0 | 0 | 100٪ |
-| زرٌّ أو خانةٌ أو رابط | 732 | 487 | 0 | 62 | 183 | 89٪ |
+| زرٌّ أو خانةٌ أو رابط | 732 | 489 | 0 | 60 | 183 | 89٪ |
 | صوت | 28 | 28 | 0 | 0 | 0 | 100٪ |
 | قناة إشعار | 14 | 14 | 0 | 0 | 0 | 100٪ |
 | ودجة | 7 | 7 | 0 | 0 | 0 | 100٪ |
 | رابط عميق | 3 | 2 | 0 | 1 | 0 | 67٪ |
-| وظيفة أصليّة | 17 | 9 | 0 | 5 | 3 | 64٪ |
+| وظيفة أصليّة | 17 | 10 | 0 | 4 | 3 | 71٪ |
 
 ### الملفّاتُ الأصليّة بنصوصها — الأكثرُ غياباً أوّلاً
 
@@ -701,7 +647,7 @@
 |---|---|---|---|
 | `lib/founder-art.ts` | 36 | 7 | 29 |
 | `screens/t2/OfferT2.tsx` | 39 | 16 | 23 |
-| `screens/t2/HomeT2.tsx` | 60 | 38 | 22 |
+| `screens/t2/HomeT2.tsx` | 60 | 39 | 21 |
 | `screens/t2/CommitmentT2.tsx` | 22 | 4 | 18 |
 | `taxo2/Fx.tsx` | 24 | 6 | 18 |
 | `lib/open-layers.ts` | 25 | 8 | 17 |
@@ -714,7 +660,6 @@
 | `screens/t2/YourCarT2.tsx` | 14 | 5 | 9 |
 | `lib/app-tour.tsx` | 21 | 13 | 8 |
 | `screens/t2/WomenRideT2.tsx` | 8 | 0 | 8 |
-| `components/ui/ErrorBoundary.tsx` | 11 | 4 | 7 |
 | `screens/Subscription.tsx` | 52 | 45 | 7 |
 | `components/home/CaptainHome.tsx` | 12 | 6 | 6 |
 | `lib/sofizpay-cvv.tsx` | 11 | 5 | 6 |
@@ -734,20 +679,16 @@
 | `screens/t2/PlansPreviewT2.tsx` | 9 | 5 | 4 |
 | `components/BottomNavT2.tsx` | 3 | 0 | 3 |
 | `components/StaleShellNotice.tsx` | 5 | 2 | 3 |
-| `components/TripInvoiceButton.tsx` | 3 | 0 | 3 |
 | `lib/follow.ts` | 3 | 0 | 3 |
 | `lib/reconsent-gate.tsx` | 12 | 9 | 3 |
 | `screens/t2/ForOtherT2.tsx` | 6 | 3 | 3 |
 | `screens/t2/ParcelT2.tsx` | 13 | 10 | 3 |
-| `screens/t2/SettingsT2.tsx` | 69 | 66 | 3 |
 | `components/ActiveRide.tsx` | 39 | 37 | 2 |
 | `components/home/MapCard.tsx` | 2 | 0 | 2 |
 | `components/home/PromoBanners.tsx` | 3 | 1 | 2 |
 | `components/LocationHelpNotice.tsx` | 2 | 0 | 2 |
 | `components/OfferSheet.tsx` | 14 | 12 | 2 |
 | `components/PermissionNotice.tsx` | 3 | 1 | 2 |
-| `components/PhonePendingNotice.tsx` | 4 | 2 | 2 |
-| `components/t2/AddWidgetCard.tsx` | 4 | 2 | 2 |
 | `components/t2/CliqAliasCard.tsx` | 4 | 2 | 2 |
 | `components/t2/VerifyCode.tsx` | 20 | 18 | 2 |
 | `lib/map-rtl.ts` | 2 | 0 | 2 |
@@ -756,6 +697,7 @@
 | `screens/Register.tsx` | 24 | 22 | 2 |
 | `screens/t2/FounderT2.tsx` | 18 | 16 | 2 |
 | `screens/t2/GiftPointsT2.tsx` | 88 | 86 | 2 |
+| `screens/t2/SettingsT2.tsx` | 69 | 67 | 2 |
 | `screens/t2/SubscriptionT2.tsx` | 47 | 45 | 2 |
 | `App.tsx` | 1 | 0 | 1 |
 | `components/city/CityField.tsx` | 15 | 14 | 1 |
@@ -764,6 +706,7 @@
 | `components/map/MapView.tsx` | 4 | 3 | 1 |
 | `components/t2/CountryPick.tsx` | 10 | 9 | 1 |
 | `components/t2/RegisterTop.tsx` | 5 | 4 | 1 |
+| `components/ui/ErrorBoundary.tsx` | 11 | 10 | 1 |
 | `components/vehicle/VehiclePickers.tsx` | 23 | 22 | 1 |
 | `components/WomenModeNotice.tsx` | 2 | 1 | 1 |
 | `lib/crash-reports.ts` | 2 | 1 | 1 |
@@ -786,9 +729,9 @@
 | `screens/t2/WalletT2.tsx` | 47 | 46 | 1 |
 | `taxo2/DateField.tsx` | 2 | 1 | 1 |
 
-ملفّاتٌ نصوصُها كلُّها حاضرة: 126 من 212.
+ملفّاتٌ نصوصُها كلُّها حاضرة: 129 من 212.
 
-### الغائب — نصّ (394)
+### الغائب — نصّ (380)
 
 - — حتى {0} — screens/Subscription.tsx، screens/t2/SubscriptionT2.tsx
 - — يتبقّى {0} — screens/Home.tsx
@@ -858,7 +801,6 @@
 - أشكالٌ جديدة لمركبتك — screens/t2/YourCarT2.tsx
 - اضغط مرّةً أخرى للخروج — lib/hardware-back.ts
 - أضف عنوان كليك — components/t2/CliqAliasCard.tsx
-- أضف ودجت TAXO لشاشتك — components/t2/AddWidgetCard.tsx
 - اطلب رحلتك بلمسة — lib/app-tour.tsx
 - اطلب مشوارك من وين ما كنت — lib/invite-sticker.ts
 - اطلبي من الراكبة رمز الرحلة — screens/t2/RideT2.tsx
@@ -877,7 +819,6 @@
 - افتح في الملاحة — screens/t2/HomeT2.tsx
 - اقرأ ما تغيّر، ثم اضغط «أوافق» للمتابعة. — lib/reconsent-gate.tsx
 - اكتب رسالة… — screens/t2/CommsT2.tsx
-- أكّد رقم هاتفك — components/PhonePendingNotice.tsx
 - إكليل — taxo2/Fx.tsx
 - الاتّصالُ بيدك — components/welcome/Welcome.tsx
 - الاستراحةُ الواحدة {0} على الأكثر، ومجموعُها {1}، ولا تُؤخذ دفعةً واحدة. — screens/t2/CommitmentT2.tsx
@@ -962,7 +903,6 @@
 - تعذّر الحفظ — حاول مرّةً أخرى — screens/t2/FounderT2.tsx
 - تعذّر إلغاء الطلب — screens/t2/WalletT2.tsx
 - تعذّر بدء التجربة — تحقّق من الاتصال وأعد المحاولة — App.tsx
-- تعذّر تجهيز الفاتورة — أعد المحاولة — components/TripInvoiceButton.tsx
 - تعذّر تنزيل الملصق — screens/Referrals.tsx
 - تعذّر حذف الصورة — components/ProfilePhoto.tsx
 - تعذّر حفظ الصورة — components/ProfilePhoto.tsx
@@ -972,20 +912,16 @@
 - تعطّلٌ أصليّ في أندرويد — {0} — lib/crash-reports.ts
 - تم تفعيل الوضع النسائي — يمكنك إطفاؤه من الإعدادات — components/WomenModeNotice.tsx
 - تنتهي في {0} — screens/t2/SubscriptionCardT2.tsx
-- تنزيل الفاتورة PDF — components/TripInvoiceButton.tsx
 - توسيع — components/home/MapCard.tsx، screens/t2/HomeT2.tsx
 - توهّج — taxo2/Fx.tsx
 - توهّج المؤسِّس — taxo2/Fx.tsx
 - جارٍ البحث — screens/t2/DestinationSearchT2.tsx
 - جارٍ الحفظ… — components/ProfilePhoto.tsx
-- جارٍ تجهيز الفاتورة… — components/TripInvoiceButton.tsx
 - جارٍ تحديد موقعك… — components/LocationHelpNotice.tsx
 - جارٍ قراءة العنوان… — screens/t2/HomeT2.tsx
 - جامعة — lib/open-layers.ts
-- حالتك واشتراكك على الشاشة الرئيسيّة بلمسة. — screens/t2/HomeT2.tsx، screens/t2/SettingsT2.tsx
 - حتى الراكب — components/OfferSheet.tsx، screens/t2/OfferT2.tsx
 - حتى مكان الغرض — screens/t2/OfferT2.tsx
-- حدث خطأ في هذه الشاشة — components/ui/ErrorBoundary.tsx
 - حرّك الصورةَ وكبّرها لتملأ الدائرة — components/ProfilePhoto.tsx
 - حركة المحفظة: — screens/t2/HomeT2.tsx
 - حسابُ تجربة — تصل كلَّ سوقٍ ولو كان مغلقاً، ورصيدُه «رصيد تجريبي» لا يغادر المنصّة — components/t2/TestMarket.tsx
@@ -1013,12 +949,10 @@
 - سبتمبر — lib/founder-art.ts
 - ستُحذف صورتك، ويظهر حرفُ اسمك بدلاً منها. — components/ProfilePhoto.tsx
 - سجّل الدخول بحساب الكابتن، ثمّ افتح هذا الرابط من جديد. — screens/t2/CardPassT2.tsx
-- سجّلتَ ببريدك، والرقمُ محجوزٌ باسمك ولم يُثبَت بعد — فلا محفظةَ حتى تؤكّده، ولا اعتمادَ لوثائقك. — components/PhonePendingNotice.tsx
 - سطرٌ يوضّح ما وقع (اختياريّ) — screens/t2/CommsT2.tsx
 - سوق التجربة — components/t2/TestMarket.tsx
 - سيارة TAXO — screens/t2/YourCarT2.tsx
 - سيارة TAXO بلون مركبتك — screens/t2/YourCarT2.tsx
-- سيُرسل التقرير حين تعود الشبكة. — components/ui/ErrorBoundary.tsx
 - شرر — taxo2/Fx.tsx
 - شفق — taxo2/Fx.tsx
 - شهادةُ كابتنٍ مؤسِّس — lib/founder-art.ts
@@ -1067,7 +1001,6 @@
 - لا تبدأ الرحلة قبل أن يطابق الرمز. — screens/t2/RideT2.tsx
 - لا تظهر صفحة الدفع؟ افتحها كاملةً — lib/sofizpay-cvv.tsx
 - لا تغيير في المضمون سوى تاريخ التحديث. — lib/reconsent-gate.tsx
-- لا تكتب رقمك أو رمز التحقق — تُحجب هذه تلقائياً قبل الحفظ. — components/ui/ErrorBoundary.tsx
 - لا رسائلَ بعد — اكتب لـ — screens/t2/CommsT2.tsx
 - لا طلبَ مرتفعاً في مدينتك الآن — screens/t2/HomeT2.tsx
 - لا معرّف عملية في الرابط — افتح شاشة الاشتراك مجدداً. — screens/CardReturn.tsx
@@ -1088,15 +1021,12 @@
 - لم يُخصم من بطاقتك شيء. جرّب مرة أخرى أو ادفع من محفظتك. — screens/CardReturn.tsx
 - لم يصل الجواب بعد — components/StaleShellNotice.tsx
 - لم يصل جواب المزود بعد. لا تدفع مرة أخرى — أعد الاستعلام بعد لحظات. — screens/CardReturn.tsx
-- لم يقبل المشغِّلُ الطلب — أضفها من قائمة الودجات في هاتفك — components/t2/AddWidgetCard.tsx
 - لم يُقرأ رمزُ QR — قرّب الكاميرا أو اكتب الرمز — screens/t2/CardRedeemT2.tsx
-- لم يقع شيءٌ على حسابك أو رحلتك — المشكلة في العرض وحده. أعد المحاولة، وإن تكررت أبلغ الدعم. — components/ui/ErrorBoundary.tsx
 - لن تستقبل طلبات قبل الاعتماد وقبل شراء اشتراك ساري. سيصلك إشعار عند اعتماد الحساب. — screens/Pending.tsx
 - لنخدمك أفضل ونرسل لك العروضَ التي تهمّك — لا تحدّد أين تعمل، وتغيّرها متى شئت من حسابك. — screens/CityAsk.tsx
 - ليدفع لك الركّابُ بكليك مباشرةً إلى حسابك البنكيّ — يظهر لهم «ادفع بكليك» حين يكون لك عنوان. — components/t2/CliqAliasCard.tsx
 - ليلي — screens/Settings.tsx
 - ما يحتاج أن يعرفه. — screens/t2/CommsT2.tsx
-- ماذا كنت تفعل حين توقفت الشاشة؟ — components/ui/ErrorBoundary.tsx
 - مارس — lib/founder-art.ts
 - مالك TAXO — lib/founder-art.ts
 - مايو — lib/founder-art.ts
@@ -1155,7 +1085,6 @@
 - هوية خدمة التوصيل النسائي. أطفئيها متى شئتِ — الشاشة يراها من حولك. — screens/Settings.tsx، screens/t2/SettingsT2.tsx
 - وجّه كاميرا جوّالك عالكود — lib/invite-sticker.ts
 - وخلّي مشوارك الجاي معي — lib/invite-sticker.ts
-- وصل التقرير — شكراً لك. — components/ui/ErrorBoundary.tsx
 - وصل بلاغُك، وسيراجعه فريقُ TAXO. — screens/t2/CommsT2.tsx
 - وصلتني الحوالة — screens/Collect.tsx
 - وضع تجريبي — components/DemoBanner.tsx
@@ -1185,7 +1114,7 @@
 - index.html بلا <!--taxo-splash--> — مكانُ الافتتاحيّة — taxo2/splash/plugin.ts
 - TAXO غيرُ متاحٍ في منطقتك بعد — taxo2/W1.tsx
 
-### الغائب — باب خادم (44)
+### الغائب — باب خادم (43)
 
 - DELETE /drivers/me/photo — deleteMyPhoto
 - GET /auth/method — getAuthMethod
@@ -1194,7 +1123,6 @@
 - GET /drivers/me/nearby — listNearbyColleagues
 - GET /map-places — mapPlaces
 - GET /payments/card/orders/{} — getCardOrder
-- GET /social-links — socialLinks
 - POST /auth/test-markets/{} — switchTestMarket
 - POST /drivers/me/launch-campaign/ack — acknowledgeLaunchPartner
 - POST /places/health — reportMapDisplayFailure
@@ -1239,7 +1167,7 @@
 - map_place_suggestions
 - home_cars
 
-### الغائب — حفظ على الجهاز (23)
+### الغائب — حفظ على الجهاز (20)
 
 - taxo.access_token
 - taxo.chunk-retry
@@ -1252,20 +1180,17 @@
 - taxo.founder
 - taxo.pay.return
 - taxo.permissions.reported
-- taxo.pin
 - taxo.redeem.code
 - taxo.review.asked
 - taxo.review.rides
 - taxo.shell.open_map
-- taxo.source
-- taxo.source.referrer-read
 - taxo.splash.build
 - taxo.test.market.auto
 - taxo.tour.v1
 - taxo.update.play
 - taxo.welcome.seen
 
-### الغائب — زرٌّ أو خانةٌ أو رابط (62)
+### الغائب — زرٌّ أو خانةٌ أو رابط (60)
 
 - زرّ «جارٍ تحديد موقعك…» — components/LocationHelpNotice.tsx
 - زرّ «افتح الإعداد» — components/PermissionNotice.tsx
@@ -1281,10 +1206,8 @@
 - زرّ «تبديل المظهر» — components/home/CaptainHome.tsx
 - زرّ «توسيع» — components/home/MapCard.tsx
 - زرّ «إغلاق الخريطة» — components/home/MapCard.tsx
-- زرّ «أضف ودجت TAXO لشاشتك» — components/t2/AddWidgetCard.tsx
 - زرّ «حسابُ تجربة — تصل كلَّ سوقٍ ولو كان مغلقاً، ورصيدُه «رصيد تجريبي» لا يغادر المنصّة» — components/t2/TestMarket.tsx
 - زرّ «العودة للرئيسية» — components/ui/ErrorBoundary.tsx
-- خانة «ماذا كنت تفعل حين توقفت الشاشة؟» — components/ui/ErrorBoundary.tsx
 - رابط «افتح تطبيق TAXO» — lib/pay-return.tsx
 - زرّ «لا تظهر صفحة الدفع؟ افتحها كاملةً» — lib/sofizpay-cvv.tsx
 - زرّ «3 أرقام بجانب شريط التوقيع خلف بطاقتك — ليست رمز PIN الذي تستعمله في الصرّاف.» — lib/sofizpay-cvv.tsx
@@ -1334,11 +1257,10 @@
 
 - taxo-driver://pay
 
-### الغائب — وظيفة أصليّة (5)
+### الغائب — وظيفة أصليّة (4)
 
 - AppUpdate
 - SmsConsent
 - HmsPush
-- InstallReferrer
 - Permissions
 
