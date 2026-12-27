@@ -90,6 +90,10 @@ class TaxoRiderNativeModule : Module() {
       plugins().callLater(plugin, method, args, delayMs.toLong())
     }
 
+    Function("toBackground") {
+      appContext.currentActivity?.moveTaskToBack(true) ?: false
+    }
+
     Function("listen") { plugin: String, event: String ->
       plugins().listen(plugin, event)
     }

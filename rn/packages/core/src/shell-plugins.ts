@@ -16,6 +16,7 @@ interface NativeBridge {
   call(plugin: string, method: string, args: string): Promise<string | null>;
   callLater(plugin: string, method: string, args: string, delayMs: number): void;
   listen(plugin: string, event: string): string[];
+  toBackground?(): boolean;
   addListener(name: 'pluginEvent', listener: (event: { plugin: string; event: string; data: string }) => void): Subscription;
 }
 
@@ -36,6 +37,12 @@ function parse(json: string | null | undefined): unknown {
   } catch {
     return undefined;
   }
+}
+
+/** **زرُّ الرجوع من الرئيسيّة ينزل بالتطبيق إلى الخلفيّة ولا يُنهيه.** قِيس على S21 (2217): كان يهدم الشاشةَ كلَّها، فيعود الراكبُ من رحلةٍ انتهت
+ *  بلا شاشتها، وينقطع مقبسُ الكابتن وهو «متّصل». `false` ⇐ لا وحدةَ أصليّة، فيمضي النظامُ بعادته. */
+export function toBackground(): boolean {
+  return native?.toBackground?.() ?? false;
 }
 
 export interface ShellPluginListener {

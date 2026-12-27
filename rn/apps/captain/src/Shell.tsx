@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IS_TRIAL, elevation, noteScreen, redeemCodeOf, space, useLinks, useSecureScreen } from '@taxo/core';
+import { IS_TRIAL, elevation, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
@@ -366,7 +366,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     return () => sub.remove();
   }, [showResult]);
 
-  // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها يخرج التطبيقُ كعادته
+  // زرُّ الرجوع في الهاتف: من أيِّ تبويبٍ إلى الرئيسيّة، ومنها إلى الخلفيّة — والتطبيقُ باقٍ متّصلاً
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       // من «ركّابٌ ينتظرون تأكيدك»: «لاحقاً»
@@ -414,7 +414,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         setAccountDebt(false);
         return true;
       }
-      if (tab === 'home') return false;
+      if (tab === 'home') return toBackground();
       setTab('home');
       return true;
     });

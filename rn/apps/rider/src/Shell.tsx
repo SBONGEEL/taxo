@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
-import { IS_TRIAL, noteScreen, redeemCodeOf, space, useLinks, useSecureScreen } from '@taxo/core';
+import { IS_TRIAL, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { Capacitor } from '@capacitor/core';
@@ -560,7 +560,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         setDraft(null);
         return true;
       }
-      return false;
+      return toBackground();
     });
     return () => sub.remove();
   }, [tab, drafting, afterRide, closeOutcome, unconfirmedOpen, notifsOpen, detailsOpen, supportOpen, leaveSupport, pageOpen, payOpen]);

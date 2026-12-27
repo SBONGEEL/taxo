@@ -95,6 +95,11 @@ class TaxoCaptainNativeModule : Module() {
       plugins().callLater(plugin, method, args, delayMs.toLong())
     }
 
+    // زرُّ الرجوع من الرئيسيّة: إلى الخلفيّة، والشاشةُ باقيةٌ بحالها — كفعل النظام مع نشاط البداية (`shell-plugins.ts → toBackground`)
+    Function("toBackground") {
+      appContext.currentActivity?.moveTaskToBack(true) ?: false
+    }
+
     // الواجهةُ بدأت تسمع حدثاً — يُعاد ما حُفظ له قبل أن تسمع (فعلُ الإقلاع من اختصارٍ أو ودجة)
     Function("listen") { plugin: String, event: String ->
       plugins().listen(plugin, event)
