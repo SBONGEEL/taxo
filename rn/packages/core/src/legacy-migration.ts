@@ -11,7 +11,7 @@
 
 import { requireOptionalNativeModule } from 'expo';
 
-import { LEGACY_PREFIX, LEGACY_SECURE_KEYS, refreshIsHeldSecurely, secureItems } from './secure-refresh';
+import { LEGACY_PREFIX, LEGACY_SECURE_KEYS, adoptNewerLegacy, refreshIsHeldSecurely, secureItems } from './secure-refresh';
 
 interface LegacyNative {
   hasLegacyData(): boolean;
@@ -69,7 +69,11 @@ function parseDump(raw: string | null): Record<string, string> | null {
 /** `origin`: نطاقُ غلاف التطبيق الحاليّ لهذه القناة (من `channels.json`، مخبوزٌ عند البناء). بلا نطاقٍ لا نقل. */
 export async function migrateLegacyOnce(origin: string | undefined): Promise<LegacyMigrationReport> {
   const done = legacyMigrationReport();
-  if (done) return done;
+  if (done) {
+    // هاتفٌ رُقّي من قبل: قد يكون رُجع إلى التطبيق الحاليّ بينهما
+    if (done.found) await adoptNewerLegacy();
+    return done;
+  }
 
   const now = new Date().toISOString();
   const nothing: LegacyMigrationReport = { at: now, found: false, keys: 0, refresh: false, settingsRead: false };

@@ -63,7 +63,8 @@ export function PhoneField({ draft, label, error, testID }: { draft: ReturnType<
       <View style={[styles.dial, { backgroundColor: ui.c.sunken }]} accessibilityLabel={COUNTRY_LABEL[draft.code]}>
         <Txt style={styles.dialText}>{`‪+${draft.dialCode ?? ''}‬`}</Txt>
       </View>
-      <View style={styles.grow}>
+      {/* الصفُّ يسارُه أوّلُه (مفتاحُ الدولة ثمّ الرقم) — والخانةُ بجهة الواجهة، وإلا وقف اسمُها في الجهة الأخرى */}
+      <View style={[styles.grow, { direction: ui.direction }]}>
         <Field
           testID={testID}
           label={label}

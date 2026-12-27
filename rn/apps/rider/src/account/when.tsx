@@ -35,7 +35,8 @@ export function TimeBoxes({ value, onChange, label, testID }: { value: string; o
     setHour(h0);
     setMinute(m0);
   };
-  const box = [styles.box, { backgroundColor: ui.c.sunken, color: ui.c.text, fontFamily: fonts.num }];
+  // حدٌّ يُرى: في لوح الخيارات تقف الخانةُ على لونها نفسِه فتُقرأ نصّاً لا خانةً تُكتب (S21 في 2213)
+  const box = [styles.box, { backgroundColor: ui.c.surface, borderColor: ui.c.line, color: ui.c.text, fontFamily: fonts.num }];
 
   return (
     <View style={styles.time} accessibilityLabel={`${label}: ${value}`} testID={testID}>
@@ -126,7 +127,7 @@ export function DayStrip({
 
 const styles = StyleSheet.create({
   time: { flexDirection: 'row', alignItems: 'center', gap: space.sm, direction: 'ltr' },
-  box: { width: 56, minHeight: 48, borderRadius: radius.chip, textAlign: 'center', fontSize: 17, paddingVertical: 0 },
+  box: { borderWidth: 1, width: 56, minHeight: 48, borderRadius: radius.chip, textAlign: 'center', fontSize: 17, paddingVertical: 0 },
   strip: { gap: space.md, paddingVertical: 2 },
   day: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radius.field, paddingHorizontal: space.lg },
   strong: { fontFamily: fonts.bold },

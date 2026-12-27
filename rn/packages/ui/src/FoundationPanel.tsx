@@ -15,6 +15,9 @@ export function FoundationPanel({ foundation }: { foundation: Foundation }) {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [country, setCountry] = useState<(typeof COUNTRIES)[number]>('JO');
+  // **أيصل تقريرُ العطل؟** — ثلاثةُ أعطالٍ مقصودةٍ تُقاس بها أبوابُ الإبلاغ (`core/src/crash.ts`)، في شاشة القياس وحدَها
+  const [broken, setBroken] = useState(false);
+  if (broken) throw new Error('trial: render');
 
   return (
     <View style={styles.root}>
@@ -96,6 +99,26 @@ export function FoundationPanel({ foundation }: { foundation: Foundation }) {
           <Text style={[styles.ghostText, { color: p.text }]}>{fr ? 'Se déconnecter' : 'خروج'}</Text>
         </Pressable>
       ) : null}
+
+      <View style={styles.chips}>
+        {(
+          [
+            ['render', fr ? 'Erreur : écran' : 'عطل: شاشة', () => setBroken(true)],
+            [
+              'tap',
+              fr ? 'Erreur : bouton' : 'عطل: زرّ',
+              () => {
+                throw new Error('trial: tap');
+              },
+            ],
+            ['promise', fr ? 'Erreur : promesse' : 'عطل: وعد', () => void Promise.reject(new Error('trial: promise'))],
+          ] as const
+        ).map(([key, label, onPress]) => (
+          <Pressable key={key} accessibilityRole="button" testID={`foundation-crash-${key}`} onPress={onPress} style={[styles.chip, { backgroundColor: p.sunken }]}>
+            <Text style={[styles.chipText, { color: p.text }]}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }

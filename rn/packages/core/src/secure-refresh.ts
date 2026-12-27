@@ -34,13 +34,20 @@ const OPTIONS: SecureStore.SecureStoreOptions = {
 
 interface LegacyMirror {
   mirrorSecureItem?(prefixedKey: string, value: string | null): Promise<boolean>;
+  readSecureItem?(prefixedKey: string): Promise<string | null>;
 }
+
+/** آخرُ ما كُتب في الموضع القديم بنجاح — به يُعرف إن كتب فيه التطبيقُ الحاليُّ بعدنا */
+const MIRRORED = '.mirrored';
 
 /** سقوطُه لا يُسقط الحفظ: طريقُ تراجعٍ لا بيتُ الرمز */
 async function mirror(key: string, value: string | null): Promise<void> {
   if (!LEGACY_SECURE_KEYS.includes(key)) return;
   try {
-    await requireOptionalNativeModule<LegacyMirror>('TaxoLegacy')?.mirrorSecureItem?.(LEGACY_PREFIX + key, value);
+    const written = await requireOptionalNativeModule<LegacyMirror>('TaxoLegacy')?.mirrorSecureItem?.(LEGACY_PREFIX + key, value);
+    if (!written) return;
+    if (value === null) await SecureStore.deleteItemAsync(key + MIRRORED, OPTIONS);
+    else await SecureStore.setItemAsync(key + MIRRORED, value, OPTIONS);
   } catch {
     // لا مفتاحَ قديمٌ على هذا الهاتف، أو مخزنٌ تعذّرت كتابتُه
   }
@@ -60,6 +67,24 @@ export const secureItems = {
     await mirror(key, null);
   },
 };
+
+/** **من رُجع إلى التطبيق الحاليّ ثمّ رُقّي ثانية** (وُجد على S21 ٢٠٢٦-١٢-٢٧): القديمُ يدوّر رمزَه وحدَه، فما عندنا أُبطل عند الخادم — وكان يخرج من
+ *  حسابه. فإن كان في الموضع القديم **غيرُ ما كتبناه فيه آخرَ مرّة** فقد كتبه القديمُ بعدنا، فهو الجاري. وإن اختلف عمّا عندنا وهو ما كتبناه
+ *  نحن، فالكتابةُ الأخيرةُ لم تبلغه وما عندنا أحدث. */
+export async function adoptNewerLegacy(): Promise<void> {
+  const native = requireOptionalNativeModule<LegacyMirror>('TaxoLegacy');
+  if (!native?.readSecureItem) return;
+  for (const key of LEGACY_SECURE_KEYS) {
+    try {
+      const legacy = await native.readSecureItem(LEGACY_PREFIX + key);
+      if (!legacy || legacy === (await SecureStore.getItemAsync(key + MIRRORED, OPTIONS))) continue;
+      if (legacy !== (await SecureStore.getItemAsync(key, OPTIONS))) await SecureStore.setItemAsync(key, legacy, OPTIONS);
+      await SecureStore.setItemAsync(key + MIRRORED, legacy, OPTIONS);
+    } catch {
+      // مفتاحٌ أُبطل بتغيير قفل الهاتف — يبقى ما عندنا
+    }
+  }
+}
 
 /** **للقياس والناقل**: أفي المخزن الآمن رمزُ تجديد؟ — لا يعيد الرمزَ نفسَه. ومخزنٌ تعذّرت قراءتُه يُقرأ «لا رمز». */
 export async function refreshIsHeldSecurely(): Promise<boolean> {
