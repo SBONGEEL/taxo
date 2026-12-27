@@ -3,6 +3,7 @@
 //
 // **فرقٌ يُقال**: منتقي النظام يعرض الصورَ والملفّات، ولا يعرض «التقط صورة» — من أراد تصويرَ إيصالٍ صوّره بكاميرا هاتفه ثمّ اختاره.
 
+import { IS_TRIAL } from '@taxo/core';
 import * as DocumentPicker from 'expo-document-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
@@ -31,8 +32,27 @@ function typeOf(name: string, given: string | undefined): string {
   return given ?? 'application/octet-stream';
 }
 
+// ——— **بناءُ التجربة وحدَه**: صورةٌ من خادم التجربة بدل ملفّات الهاتف — التجربةُ على هاتفٍ شخصيٍّ لا تفتح صورَ صاحبه (الأمرُ العاشر ٢٠٢٦-١٢-٢٧).
+// تُشغَّل من شاشة القياس، ولا شاشةَ قياسٍ في حزمة الناس.
+const SAMPLE_KEY = 'taxo.trial.sample-file';
+const SAMPLE_URL = 'https://dev-driver.tajora.ly/icons/icon-512.png';
+
+export function toggleSampleFile(): boolean {
+  const on = localStorage.getItem(SAMPLE_KEY) !== '1';
+  if (on) localStorage.setItem(SAMPLE_KEY, '1');
+  else localStorage.removeItem(SAMPLE_KEY);
+  return on;
+}
+
+async function sampleFile(): Promise<PickedFile | null> {
+  const image = await ImageManipulator.manipulate(SAMPLE_URL).renderAsync();
+  const saved = await image.saveAsync({ compress: QUALITY, format: SaveFormat.JPEG });
+  return { uri: saved.uri, name: 'sample.jpg', type: 'image/jpeg', size: null };
+}
+
 /** يفتح منتقي النظام ويعيد الملفَّ المختار، أو `null` إن أغلقه صاحبُه بلا اختيار */
 export async function pickFile(types: readonly string[]): Promise<PickedFile | null> {
+  if (IS_TRIAL && localStorage.getItem(SAMPLE_KEY) === '1') return sampleFile();
   const result = await DocumentPicker.getDocumentAsync({ type: [...types], copyToCacheDirectory: true, multiple: false });
   if (result.canceled) return null;
   const asset = result.assets[0];

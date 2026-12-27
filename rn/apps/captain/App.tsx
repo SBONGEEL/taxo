@@ -38,6 +38,7 @@ import { Register } from './src/auth/Register';
 import { RegisterDocuments } from './src/auth/RegisterDocuments';
 import { ConnectionBanner } from './src/ConnectionBanner';
 import { Gates } from './src/Gates';
+import { toggleSampleFile } from './src/files';
 import { useHandoff } from './src/Handoff';
 import { Shell } from './src/Shell';
 import { AppStateProvider, useAppState } from './src/state';
@@ -262,6 +263,7 @@ function Foundation({ inside, onLeave, onAuth }: { inside: boolean; onLeave: () 
   ];
   // **تجربةُ الخريطة** (الثانيةُ من الثلاث) تُفتح من هنا — شاشةُ قياسٍ لا تصميم
   const [map, setMap] = useState(false);
+  const [sample, setSample] = useState(false);
   // **تجربةُ الأصليّ المنقول** (الثالثة): الزرُّ العائم وبطاقةُ الطلب فوق القفل
   const [native, setNative] = useState(false);
 
@@ -306,6 +308,11 @@ function Foundation({ inside, onLeave, onAuth }: { inside: boolean; onLeave: () 
           <TrialButton testID="measure-login" label={language === 'fr' ? 'Retour à la connexion' : 'رجوع إلى الدخول'} onPress={onAuth} />
         )}
         <FoundationPanel foundation={foundation} />
+        <TrialButton
+          testID="trial-sample-file"
+          label={sample ? 'صورةُ التجربة: مشغَّلة' : 'تجربة: صورةٌ جاهزة بدل ملفّات الهاتف'}
+          onPress={() => setSample(toggleSampleFile())}
+        />
         <TrialButton testID="trial-map-open" label={language === 'fr' ? 'Essai : la carte' : 'تجربة: الخريطة'} onPress={() => setMap(true)} />
         <TrialButton
           testID="trial-native-open"
