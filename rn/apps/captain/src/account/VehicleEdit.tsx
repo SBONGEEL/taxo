@@ -13,9 +13,10 @@ import { useConfig } from '@/lib/config';
 import { tr } from '@/lib/i18n';
 import { rulesFor } from '@/lib/validation';
 import { useVehicleCatalog } from '@/lib/vehicle-catalog';
-import { VEHICLE_COLORS, vehicleYears } from '@/lib/vehicle-options';
+import { vehicleYears } from '@/lib/vehicle-options';
 
-import { ColorField, MakeField, ModelField, YearField } from '../auth/VehiclePickers';
+import { ColorField } from '../auth/ColorCatalog';
+import { MakeField, ModelField, YearField } from '../auth/VehiclePickers';
 import { useAppState } from '../state';
 
 interface Props {
@@ -65,7 +66,7 @@ export function VehicleEdit({ vehicle, approved, onCancel, onSaved }: Props) {
       />
       <ModelField makes={catalog.rows} make={make} value={model} onChange={setModel} />
       <YearField years={years} value={year} onChange={setYear} />
-      <ColorField options={VEHICLE_COLORS} value={color} error={null} onChange={setColor} />
+      <ColorField value={color} error={null} onChange={setColor} />
       <Field testID="vehicle-form-plate" label={tr('رقم اللوحة')} value={plate} autoCorrect={false} autoCapitalize="characters" onChangeText={setPlate} />
       {identity && approved ? (
         <Txt color={ui.c.warning} testID="vehicle-form-warning">

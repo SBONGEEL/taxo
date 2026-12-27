@@ -26,12 +26,13 @@ import { tr } from '@/lib/i18n';
 import { hasCliqPayout } from '@/lib/payout';
 import { checkForm, rulesFor } from '@/lib/validation';
 import { useVehicleCatalog } from '@/lib/vehicle-catalog';
-import { VEHICLE_COLORS, vehicleYears } from '@/lib/vehicle-options';
+import { vehicleYears } from '@/lib/vehicle-options';
 
 import { type PickedFile, RECEIPT_TYPES, asUpload, describeShrink, pickFile, shrinkImage } from '../files';
 import { AuthHeader, Banner, DateBoxes } from './parts';
 import { SIGNUP_STEPS } from './Register';
-import { ColorField, MakeField, ModelField, PLATE_PARTS, PlateField, YearField } from './VehiclePickers';
+import { ColorField } from './ColorCatalog';
+import { MakeField, ModelField, PLATE_PARTS, PlateField, YearField } from './VehiclePickers';
 
 const DOC_LABEL: Record<DocumentType, string> = {
   driving_license: tr('رخصة القيادة'),
@@ -460,7 +461,7 @@ export function RegisterDocuments({ onBack }: { onBack?: () => void }) {
             <FieldError text={errorFor('year')} testID="vehicle-year-error" />
           </View>
 
-          <ColorField options={VEHICLE_COLORS} value={color} error={errorFor('color')} onChange={setColor} />
+          <ColorField value={color} error={errorFor('color')} onChange={setColor} />
 
           <View style={styles.block}>
             <Txt v="label" color={ui.c.muted}>

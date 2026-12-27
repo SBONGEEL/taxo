@@ -3,6 +3,8 @@
 // كلُّ نصٍّ هنا يحمل **قرارَه وتاريخَه** وصيغتَيه (العربيّة والفرنسيّة). ولا يُضاف هنا نصٌّ بلا قرارٍ مكتوبٍ في `design/` —
 // ما عداه يُكتب بـ`tr()` من الأصل حرفاً، ويحرسه `rn/tools/check-texts.mjs`.
 
+import type { PaintKey } from '@taxo/ui';
+
 import { language } from '@/lib/i18n';
 
 type Vars = Readonly<Record<string | number, unknown>>;
@@ -13,6 +15,29 @@ function fill(text: string, vars?: Vars): string {
 }
 
 const pick = (ar: string, fr: string, vars?: Vars) => fill(language === 'fr' ? fr : ar, vars);
+
+/** **كتالوجُ ألوان المركبة** (قرارُ المالك ٢٧/١٢، `design/OWNER-2026-12-27-COLOR-CATALOG.md`) — الأسماءُ في اللغتين، والقيمةُ المحفوظةُ اسمُ اللون */
+const PAINT_NAMES: Readonly<Record<PaintKey, readonly [ar: string, fr: string]>> = {
+  white: ['أبيض', 'Blanc'],
+  silver: ['فضّي', 'Argent'],
+  gray: ['رمادي', 'Gris'],
+  black: ['أسود', 'Noir'],
+  navy: ['كحلي', 'Marine'],
+  blue: ['أزرق', 'Bleu'],
+  green: ['أخضر', 'Vert'],
+  maroon: ['خمري', 'Bordeaux'],
+  red: ['أحمر', 'Rouge'],
+  orange: ['برتقالي', 'Orange'],
+  yellow: ['أصفر', 'Jaune'],
+  gold: ['ذهبي', 'Doré'],
+  beige: ['بيج', 'Beige'],
+  brown: ['بنّي', 'Marron'],
+};
+export const paintName = (key: PaintKey, lang: 'ar' | 'fr') => PAINT_NAMES[key][lang === 'fr' ? 1 : 0];
+export const colorSheetTitle = () => pick('لون المركبة', 'Couleur du véhicule');
+export const colorApply = () => pick('اعتماد اللون', 'Valider la couleur');
+export const colorNotHere = () => pick('لون مركبتي ليس هنا', 'Ma couleur n’est pas ici');
+export const colorWrite = () => pick('اكتب لون مركبتك', 'Écrivez la couleur');
 
 /** **«الذهبية أو CIB» للجزائر وحدَها** (قرارُ المالك ٢٥/١٢، `design/OWNER-2026-12-25-RN-CLOSE-PENDING.md` البند ٥) — وللأردن وليبيا نصٌّ عامّ «بطاقة بنكية». */
 export const isAlgeria = (country: string | null | undefined) => country === 'DZ';

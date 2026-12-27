@@ -266,19 +266,7 @@ export function YearField({ years, value, invalid, disabled, onChange }: { years
   );
 }
 
-/** **اللون** — يُكتب، وتحته ألوانٌ شائعةٌ تُلمس (مكانَ `datalist`): اقتراحٌ لا حصر */
-export function ColorField({ options, value, error, onChange }: { options: readonly string[]; value: string; error: string | null; onChange: (color: string) => void }) {
-  return (
-    <View style={styles.block}>
-      <Field testID="vehicle-color" label={tr('اللون')} placeholder={tr('مثال: أبيض')} value={value} onChangeText={onChange} error={error ?? undefined} autoCorrect={false} />
-      <View style={styles.years}>
-        {options.map((option) => (
-          <Chip key={option} testID={`vehicle-color-${option}`} label={option} selected={option === value} onPress={() => onChange(option)} />
-        ))}
-      </View>
-    </View>
-  );
-}
+// **اللون** في `ColorCatalog.tsx` — كتالوجُ المالك (٢٧/١٢)
 
 /** أجزاءُ اللوحة لكلِّ دولة — أطوالٌ من اليسار، والنصُّ يُحفظ واحداً بـ«-» */
 export const PLATE_PARTS: Record<string, number[]> = { JO: [2, 5], LY: [2, 6], DZ: [6, 3, 2] };
@@ -323,7 +311,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   strong: { fontFamily: fonts.bold },
   stack: { gap: space.lg },
-  block: { gap: space.md },
   pick: { flexDirection: 'row', alignItems: 'center', gap: space.lg, minHeight: 56, borderRadius: radius.field, borderWidth: 1.5, paddingHorizontal: space.xl },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.lg, minHeight: 56, borderRadius: radius.field, borderWidth: 1, paddingHorizontal: space.xl, paddingVertical: space.md },
   write: { gap: space.md, borderTopWidth: 1, paddingTop: space.lg },

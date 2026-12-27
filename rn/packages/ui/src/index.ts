@@ -25,6 +25,8 @@ export { LiveMap, type MapCar, type MapOverlay, type MapStatus } from './system/
 export { Fx, type FxKey, FxSwatch, isFxKey } from './system/Fx';
 export { useOwnKeyboard } from './system/keyboard';
 export { PageGround, PageTexture } from './system/PageTexture';
+export { PAINTS, type Paint, type PaintKey } from './system/paints';
+export { PaintChip, PaintStage } from './system/PaintStage';
 export { Qr } from './system/Qr';
 export { CAR_TOP_IMAGES, type CarKey, carImage, carTopImage } from './system/cars';
 export { SERVICE_ART, type ServiceArt } from './system/service-art';
