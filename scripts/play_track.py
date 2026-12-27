@@ -1,12 +1,20 @@
-"""الكبتن: `python3 scripts/play_track.py internal <aab> <name> <notes.json> [--apply]` يرفع الحزمةَ إلى **المسار الداخليّ** للتجربة على Note 20،
+"""**`--app rider` للراكب، وبلا هذه الوسيطة الكبتن.** الكبتن: `python3 scripts/play_track.py internal <aab> <name> <notes.json> [--apply]` يرفع الحزمةَ إلى **المسار الداخليّ** للتجربة على Note 20،
 و`python3 scripts/play_track.py production <versionCode> <name> <notes.json> [--apply]` **يرقّي الرمزَ نفسَه** إلى الإنتاج ١٠٠٪ بلا رفعٍ ثانٍ.
 الفحصُ يسبق الرفعَ ويوقفه (كـpa_prod.py)، **والمسارُ المغلقُ لا يُمسّ**. بلا --apply: كلُّ شيءٍ ثمّ حذفُ التعديل بلا commit."""
 import json, pathlib, sys, urllib.error, urllib.request, zipfile
-sys.path.insert(0, "/home/loly3/prj/TAXO/scripts")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import play_api as pa
 
-PKG = "ly.tajora.driver"
-mode, target, name, notes_file = sys.argv[1:5]
+args = list(sys.argv[1:])
+APP = "driver"
+if "--app" in args:
+    at = args.index("--app")
+    APP = args[at + 1]
+    del args[at:at + 2]
+if APP not in ("rider", "driver"):
+    raise SystemExit("--app rider|driver")
+PKG = f"ly.tajora.{APP}"
+mode, target, name, notes_file = args[:4]
 apply = "--apply" in sys.argv
 notes = json.loads(pathlib.Path(notes_file).read_text(encoding="utf-8"))
 t = pa.access_token()
@@ -33,7 +41,7 @@ def check(aab: str) -> None:
     res = z.read("base/resources.pb") if "base/resources.pb" in z.namelist() else b""
     if not (b"google_app_id" in res and b"gcm_defaultSenderId" in res):
         print("  ✗ Firebase غائب"); ok = False
-    if b"taxo_offer_beep" not in res:
+    if APP == "driver" and b"taxo_offer_beep" not in res:
         print("  ✗ نغمةُ «بيب بيب» غائبةٌ من الموارد"); ok = False
     for n in z.namelist():
         if n.endswith("capacitor.config.json"):
