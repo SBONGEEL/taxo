@@ -6,14 +6,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, FxSwatch, Sheet, Txt, useUi } from '@taxo/ui';
+import { Button, FxSwatch, Press, Sheet, Txt, useUi } from '@taxo/ui';
 
-import { claimGift, getPendingGifts } from '@/api/endpoints';
-import type { PendingGift } from '@/api/types';
+import { claimFounderCar, claimGift, getFounderCar, getPendingGifts } from '@/api/endpoints';
+import type { FounderCar, PendingGift } from '@/api/types';
 import { DAYS, countOf } from '@/lib/arabic-count';
 import { useGarage } from '@/lib/garage';
 import { tr } from '@/lib/i18n';
 import { RARITY_LABEL, skinAssetUrl, visibilityNote } from '@/lib/skins';
+import { digits } from '@/lib/utils';
 
 import { SkinArt } from '../account/Garage';
 
@@ -27,7 +28,123 @@ function durationLine(days: number | null): string {
 export function GiftSheets({ active, onGarage }: { active: boolean; onGarage: () => void }) {
   const { garage } = useGarage();
   if (!active) return null;
-  return garage?.celebrate ? <Celebration onGarage={onGarage} /> : <GiftCard />;
+  return garage?.celebrate ? (
+    <Celebration onGarage={onGarage} />
+  ) : (
+    <>
+      <GiftCard />
+      <FounderCarCard onGarage={onGarage} />
+    </>
+  );
+}
+
+/** «لاحقاً» لهذه الفتحة وحدَها — تعود في الفتح التالي حتى يستلم */
+let founderLater = false;
+
+/** **هديّةُ المؤسِّسين** (`components/skins/FounderGiftCard.tsx`): سيّارةٌ مرقّمةٌ يختار لونَها مرّةً. **والخادمُ وحدَه يقرّر الأهليّة** */
+function FounderCarCard({ onGarage }: { onGarage: () => void }) {
+  const ui = useUi();
+  const { refresh } = useGarage();
+  const [car, setCar] = useState<FounderCar | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(founderLater);
+  const [error, setError] = useState<string | null>(null);
+  const [claimed, setClaimed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    getFounderCar()
+      .then((value) => {
+        if (!live) return;
+        setCar(value);
+        setPicked(value.colours[0]?.skin_id ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  const colour = car?.colours.find((item) => item.skin_id === picked) ?? car?.colours[0];
+  if (hidden || !car?.available || !colour || (car.claimed_skin_id && !claimed)) return null;
+  const later = () => {
+    founderLater = true;
+    setHidden(true);
+  };
+  const claim = async () => {
+    setError(null);
+    try {
+      setCar(await claimFounderCar(colour.skin_id));
+      setClaimed(true);
+      await refresh().catch(() => undefined);
+    } catch (caught) {
+      setError(caught instanceof Error && caught.message ? caught.message : tr('تعذّر الاستلام الآن — حاول بعد قليل.'));
+    }
+  };
+  return (
+    <Sheet open onClose={later} veilCloses={false} testID="founder-car">
+      <View style={styles.body}>
+        <Txt v="label" color={ui.c.muted} center>
+          {tr('هديّةُ المؤسِّسين')}
+        </Txt>
+        <Txt center style={styles.title}>
+          {claimed ? tr('سيّارتُك الآن على الطريق') : tr('سيّارتُك المرقّمة وصلت')}
+        </Txt>
+        <View style={[styles.car, { backgroundColor: ui.c.sunken }]}>
+          <Image source={{ uri: skinAssetUrl(colour.store_image_url) }} accessibilityLabel={colour.name} resizeMode="contain" style={styles.carImage} />
+          <Txt style={styles.number}>{car.number === null ? tr('تجربة') : `#${digits(String(car.number).padStart(3, '0'))}`}</Txt>
+        </View>
+        <Txt center color={ui.c.muted}>
+          {claimed
+            ? tr('فعّلناها لك. يراها راكبُك على الخريطة بعد قبول الرحلة، وتبدّلها متى شئت من «مركباتي».')
+            : tr('شكراً لأنّك من أوائل كباتن TAXO. رقمُك لا يتكرّر، ويراه الراكبُ على سيّارتك بعد قبول الرحلة.')}
+        </Txt>
+        {claimed ? null : (
+          <>
+            <Txt v="label">{tr('اختر اللون')}</Txt>
+            <View style={styles.swatches}>
+              {car.colours.map((item) => (
+                <Press
+                  key={item.skin_id}
+                  testID={`founder-colour-${item.skin_id}`}
+                  role="radio"
+                  checked={item.skin_id === colour.skin_id}
+                  label={item.name}
+                  onPress={() => setPicked(item.skin_id)}
+                  style={[styles.swatch, { backgroundColor: ui.c.sunken, borderColor: item.skin_id === colour.skin_id ? ui.c.accent : 'transparent' }]}
+                >
+                  <Image source={{ uri: skinAssetUrl(item.map_image_url) }} resizeMode="contain" style={styles.swatchImage} />
+                </Press>
+              ))}
+            </View>
+          </>
+        )}
+        {error ? (
+          <Txt center color={ui.c.danger}>
+            {error}
+          </Txt>
+        ) : null}
+        {claimed ? (
+          <>
+            <Button testID="founder-done" label={tr('رائع')} kind="primary" size="md" onPress={() => setHidden(true)} />
+            <Button
+              testID="founder-garage"
+              label={tr('مركباتي')}
+              kind="ghost"
+              size="md"
+              onPress={() => {
+                setHidden(true);
+                onGarage();
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <Button testID="founder-claim" label={tr('استلم سيّارتك')} kind="primary" size="md" onPress={claim} />
+            <Button testID="founder-later" label={tr('لاحقاً')} kind="ghost" size="md" onPress={later} />
+          </>
+        )}
+      </View>
+    </Sheet>
+  );
 }
 
 function Celebration({ onGarage }: { onGarage: () => void }) {
@@ -151,4 +268,10 @@ const styles = StyleSheet.create({
   message: { borderRadius: radius.field, padding: space.lg, gap: 2 },
   row: { flexDirection: 'row', gap: space.md },
   grow: { flex: 1 },
+  car: { borderRadius: radius.card, padding: space.lg, alignItems: 'center' },
+  carImage: { width: '100%', height: 150 },
+  number: { fontFamily: fonts.num, fontSize: 18, lineHeight: 26 },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, justifyContent: 'center' },
+  swatch: { width: 56, height: 56, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  swatchImage: { width: 40, height: 40 },
 });

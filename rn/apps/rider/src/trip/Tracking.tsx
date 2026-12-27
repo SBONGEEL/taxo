@@ -12,8 +12,8 @@ import { elevation, fonts, radius, space } from '@taxo/core';
 import { ApproachTrack, Button, Face, InkSurface, LineIcon, Press, Sheet, Txt, useUi } from '@taxo/ui';
 
 import { api } from '@/api/client';
-import { getRideDriverStats } from '@/api/endpoints';
-import type { Ride } from '@/api/types';
+import { getRideDriverStats, getRideOfferNote } from '@/api/endpoints';
+import type { Ride, RideOfferNote } from '@/api/types';
 import { CANCELLABLE, shareRide, useTrackingSheet } from '@/components/ride/useTrackingSheet';
 import { useApproachMinutes } from '@/lib/arrival';
 import { useBubbleAction } from '@/lib/bubble-actions';
@@ -53,6 +53,25 @@ interface Props {
   retryError: string | null;
 }
 
+/** **ما يُقال عن خصم مشواره** (`useRideOfferNote`) — يُقرأ ثانيةً كلّما تغيّرت حالُه: القبولُ يؤكّد الخصمَ أو يرفعه */
+function useRideOfferNote(rideId: string, status: string): RideOfferNote | null {
+  const [note, setNote] = useState<RideOfferNote | null>(null);
+  useEffect(() => {
+    let alive = true;
+    getRideOfferNote(rideId)
+      .then((answer) => {
+        if (alive) setNote(answer.note);
+      })
+      .catch(() => {
+        if (alive) setNote(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [rideId, status]);
+  return note;
+}
+
 export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCall, onMessage, unreadMessages = 0, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
   const ui = useUi();
   const women = useWomenService();
@@ -63,8 +82,18 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
   const category = VEHICLE_LABEL[ride.vehicle_category] ?? ride.vehicle_category;
   // **التقديرُ كما سيدفعه** — ما يعرضه التطبيقُ الحاليّ (`TrackingT2 → estimateShown`): ما يبقى عليه من الرحلة الأولى إن وُجد، وإلا تقديرُ
   // الخادم المقرَّب (`rider_estimate`). قِيس على S21 (2079): التذكرةُ قالت 2.24 والبحثُ قال 2.234 لأنّه قرأ `estimated_fare` الخام.
-  // (خصمُ العرض المعلَّق قبل القبول `useRideOfferNote` لم يُنقل بعد.)
-  const fare = formatMoney(ride.final_fare ?? ride.due_amount ?? ride.rider_estimate, ride.currency);
+  // **ولا وعدَ بخصمٍ قبل القبول**: عرضٌ معلَّقٌ حتى يقبل كابتنٌ مشارك ⇐ التقديرُ بلا خصمه (`fare_without`) وسطرٌ يقول متى يُطبَّق.
+  // قِيس على S21 (2201): التذكرةُ قالت 4.13 والبحثُ قال 3.31 — وعدٌ لم يقله الخادم.
+  const offerNote = useRideOfferNote(ride.id, ride.status);
+  const estimate = ride.due_amount ?? (offerNote?.pending_until_accept && offerNote.fare_without ? offerNote.fare_without : ride.rider_estimate);
+  const fare = formatMoney(ride.final_fare ?? estimate, ride.currency);
+  const offerLine = !offerNote
+    ? null
+    : offerNote.confirmed
+      ? tr('«{0}» مطبَّق — نحو {1}', { 0: offerNote.title, 1: formatMoney(offerNote.estimate, ride.currency) })
+      : offerNote.pending_until_accept
+        ? tr('«{0}»: الخصم يُطبَّق عند قبول كابتنٍ مشارك', { 0: offerNote.title })
+        : tr('«{0}» مطبَّق على مشوارك', { 0: offerNote.title });
 
   const confirmText = t.afterAccept
     ? ride.status === 'arrived'
@@ -109,6 +138,13 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
     </Sheet>
   );
 
+  const offer = offerLine ? (
+    <View style={[styles.offer, { backgroundColor: ui.c.surface, elevation: elevation.card }]} testID="trip-offer-note">
+      <LineIcon name="offers" size={18} color={ui.c.accent} />
+      <Txt style={styles.offerText}>{offerLine}</Txt>
+    </View>
+  ) : null;
+
   const error = t.error ? (
     <Txt color={ui.c.danger} style={styles.error} testID="trip-cancel-error">
       {t.error}
@@ -136,6 +172,7 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
           </Press>
           <LoadingLine />
         </View>
+        {offer}
         <TripExtras ride={ride} onChanged={onChanged} />
         {error}
         {sheet}
@@ -222,6 +259,7 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
           </Txt>
         </Press>
       </View>
+      {offer}
       <TripExtras ride={ride} onChanged={onChanged} />
       {CANCELLABLE.has(ride.status) ? (
         <Press testID="trip-cancel" onPress={() => t.setConfirming(true)} label={ui.pick('إلغاء الرحلة', 'Annuler la course')} style={styles.link}>
@@ -372,7 +410,7 @@ function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
           {line}
         </Txt>
         <Txt color="rgba(255,255,255,0.74)" numberOfLines={1} style={styles.trackText}>
-          {ride.status === 'in_progress' || ride.status === 'at_stop' ? ui.pick('الوجهة', 'Destination') : ui.pick('موقعك', 'Vous')}
+          {ride.status === 'in_progress' || ride.status === 'at_stop' ? ui.pick('الوجهة', 'Destination') : tr('نقطة الانطلاق')}
         </Txt>
       </View>
     </View>
@@ -417,6 +455,8 @@ function LoadingLine() {
 }
 
 const styles = StyleSheet.create({
+  offer: { marginTop: 10, borderRadius: radius.field, paddingVertical: space.lg, paddingHorizontal: space.xl, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  offerText: { flex: 1, fontFamily: fonts.medium, fontSize: 13, lineHeight: 19 },
   grow: { flex: 1 },
   center: { textAlign: 'center' },
   // `.cps{margin-top:6;height:76;radius:38;gap:12;padding-inline:8}`

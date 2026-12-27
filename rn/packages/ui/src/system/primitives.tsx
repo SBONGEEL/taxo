@@ -140,6 +140,8 @@ export function Button({ label, onPress, kind = 'primary', size = 'lg', icon, di
     danger: { bg: ui.c.danger, fg: ui.c.onDanger, border: 'transparent' },
   }[kind];
   const height = size === 'lg' ? touch.primary : size === 'md' ? touch.button : touch.min;
+  // **النموُّ في الصفّ للغلاف الخارجيّ لا للزرّ نفسِه**: `flex` على الداخليّ ينمو عموديّاً فيمحو ارتفاعَه (ظهر على S21 — 2201: زرُّ الجولة خطٌّ رفيع)
+  const { flex, flexGrow, flexBasis, ...own } = StyleSheet.flatten(style) ?? {};
   return (
     <Press
       testID={testID}
@@ -151,8 +153,9 @@ export function Button({ label, onPress, kind = 'primary', size = 'lg', icon, di
         styles.button,
         { height, backgroundColor: paint.bg, borderColor: paint.border, borderRadius: size === 'sm' ? radius.chip : radius.button },
         kind === 'primary' && disabled !== true ? { elevation: elevation.raised, shadowColor: ui.c.accent } : null,
-        style,
+        own,
       ]}
+      outerStyle={{ flex, flexGrow, flexBasis }}
     >
       {working ? (
         <ActivityIndicator color={paint.fg} />

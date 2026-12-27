@@ -166,7 +166,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
   const km = ride?.distance_km ?? quote?.distance_km ?? null;
   const minutes = ride?.duration_min ?? quote?.duration_min ?? null;
   const hourly = ride !== null ? ride.ride_type === 'hourly' : draft?.service === 'hourly';
-  const sub = hourly ? tr('بالساعة') : [draft?.pickupName ? null : ui.pick('من موقعك', 'Depuis votre position'), km !== null ? formatDistance(km) : null, minutes !== null ? formatDuration(minutes) : null].filter(Boolean).join(' · ');
+  const sub = hourly ? tr('بالساعة') : [ride || draft?.pickupName ? null : ui.pick('من موقعك', 'Depuis votre position'), km !== null ? formatDistance(km) : null, minutes !== null ? formatDuration(minutes) : null].filter(Boolean).join(' · ');
   const searching = ride !== null && (ride.status === 'requested' || ride.status === 'searching');
 
   return (
@@ -232,6 +232,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
               closeOutcome(ride.id);
               onRetry({
                 pickup: ride.pickup,
+                pickupName: ride.pickup_address ?? null,
                 dropoff: ride.dropoff,
                 dropoffName: name,
                 dropoffAddress: ride.dropoff_address ?? null,
