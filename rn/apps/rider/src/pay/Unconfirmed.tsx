@@ -68,10 +68,9 @@ interface ScreenProps {
   /** «ادفع الآن» لأجرةٍ مستحقّةٍ بلا دفعة — شاشةُ الدفع برقم رحلتها */
   onPay: (rideId: string) => void;
   /** ما لم يُبنَ بعد — يُقال باسمه */
-  onUnbuilt: (name: string) => void;
 }
 
-export function Unconfirmed({ onHome, onPay, onUnbuilt }: ScreenProps) {
+export function Unconfirmed({ onHome, onPay }: ScreenProps) {
   const ui = useUi();
   const app = useAppState();
   const insets = useSafeAreaInsets();
@@ -180,8 +179,10 @@ export function Unconfirmed({ onHome, onPay, onUnbuilt }: ScreenProps) {
             setDone(message);
           }}
           onCard={() => {
+            // شاشةُ الدفع نفسُها تفتح صفحةَ البطاقة وتسأل عنها عند العودة
+            const ride = changing.ride_id;
             setChanging(null);
-            onUnbuilt(tr('ادفع بالبطاقة'));
+            onPay(ride);
           }}
         />
       ) : null}

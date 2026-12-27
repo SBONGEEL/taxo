@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ApiError } from '@/api/client';
-import { changePaymentMethod, getRide, getRidePayments, payRide } from '@/api/endpoints';
+import { changePaymentMethod, getCardOrder, getRide, getRidePayments, payRide } from '@/api/endpoints';
 import type { Ride, RidePayments } from '@/api/types';
 import { roundingRow } from '@/lib/fareLines';
 import { payerScope, usePayerPreference } from '@/lib/for-other';
@@ -135,7 +135,9 @@ export function usePay(rideId: string) {
       const result = hand ? await changePaymentMethod(hand.id, method, key, extras) : await payRide(rideId, method, key, extras);
       setState(result);
       void refresh();
-      return method === 'card' ? (result.card_order?.redirect_url ?? null) : null;
+      if (method !== 'card') return null;
+      cart.current = result.card_order?.cart_id ?? null;
+      return result.card_order?.redirect_url ?? null;
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : tr('تعذّر تنفيذ الدفع'));
       return null;
@@ -143,6 +145,45 @@ export function usePay(rideId: string) {
       setBusy(null);
     }
   }
+
+  // **العودةُ من صفحة البطاقة ليست تأكيداً** (كما في `CardReturn` الحاليّ): الخادمُ يسأل الوسيطَ عن الأمر، ثمّ تُقرأ حالُ الدفع منه.
+  // والصفحةُ تُفتح في متصفّح الهاتف، فعودةُ التطبيق إلى الظهور هي العودة — وتُعاد حتى يُحسم الأمر.
+  const cart = useRef<string | null>(null);
+  useEffect(() => {
+    let again: ReturnType<typeof setTimeout> | undefined;
+    let left = 10;
+    const ask = () => {
+      const id = cart.current;
+      if (document.hidden || id === null) return;
+      getCardOrder(id)
+        .then((order) => {
+          // لم يحسمها المزوّدُ بعد — لا تُعدّ مدفوعةً ولا ساقطة، ويُعاد السؤال
+          if (order.status === 'created') {
+            left -= 1;
+            if (left > 0) again = setTimeout(ask, 3_000);
+            return undefined;
+          }
+          cart.current = null;
+          // دفعةٌ سقطت لا يُعاد مفتاحُها: المحاولةُ التالية أمرٌ جديد
+          if (order.status !== 'paid') {
+            for (const slot of [...keys.current.keys()]) if (slot.startsWith('card:')) keys.current.delete(slot);
+            setError(`${tr('لم تكتمل العملية')} — ${order.failure_reason ?? tr('يمكنك المحاولة بقناة أخرى.')}`);
+          }
+          return load();
+        })
+        .catch(() => undefined);
+    };
+    const shown = () => {
+      clearTimeout(again);
+      left = 10;
+      ask();
+    };
+    document.addEventListener('visibilitychange', shown);
+    return () => {
+      clearTimeout(again);
+      document.removeEventListener('visibilitychange', shown);
+    };
+  }, [load]);
 
   // **الكاشُ وكليك بلا زرٍّ عند الراكب** (قرارُ المالك ٢٥/١٢، الأمرُ الخامس): الطلبُ نفسُه الذي كان يرسله زرُّ «سأدفع كاشاً» أو
   // «ادفع بكليك» تفتحه الشاشةُ وحدَها — مرّةً لكلِّ طريقة — فيرى الراكبُ ما يسلّمه أو بياناتِ حساب الكابتن، والكابتنُ وحدَه يؤكّد

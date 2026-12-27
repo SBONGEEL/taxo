@@ -946,7 +946,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       {unconfirmedOpen && after === null ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
           <PageTexture />
-          <Unconfirmed onHome={closeUnconfirmed} onPay={(rideId) => setAfter({ rideId, step: 'pay' })} onUnbuilt={setUnbuilt} />
+          <Unconfirmed onHome={closeUnconfirmed} onPay={(rideId) => setAfter({ rideId, step: 'pay' })} />
         </View>
       ) : null}
 
@@ -1001,7 +1001,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
           <PageTexture />
           {after.step === 'pay' ? (
-            <Pay rideId={after.rideId} onHome={leaveAfter} onRate={() => setAfter({ rideId: after.rideId, step: 'rate' })} onUnbuilt={setUnbuilt} />
+            <Pay rideId={after.rideId} onHome={leaveAfter} onRate={() => setAfter({ rideId: after.rideId, step: 'rate' })} />
           ) : (
             <Rate rideId={after.rideId} onHome={leaveAfter} />
           )}

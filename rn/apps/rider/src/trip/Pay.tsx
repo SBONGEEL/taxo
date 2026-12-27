@@ -40,10 +40,9 @@ interface Props {
   /** «قيّم رحلتك» */
   onRate: () => void;
   /** ما لم يُبنَ بعد (الدفعُ بالبطاقة) — يُقال باسمه */
-  onUnbuilt: (name: string) => void;
 }
 
-export function Pay({ rideId, onHome, onRate, onUnbuilt }: Props) {
+export function Pay({ rideId, onHome, onRate }: Props) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   // **الدفعُ لا يقطعه تحديثٌ إجباريّ**
@@ -62,7 +61,8 @@ export function Pay({ rideId, onHome, onRate, onUnbuilt }: Props) {
 
   const start = (method: PayableMethod) => {
     if (method === 'card') {
-      onUnbuilt(ui.pick('الدفع بالبطاقة', 'Paiement par carte'));
+      // صفحةُ الوسيط في متصفّح الهاتف: لا تمرّ بياناتُ البطاقة بالتطبيق ولا بخوادم TAXO
+      void p.pay('card').then((url) => (url ? Linking.openURL(url) : undefined)).catch(() => undefined);
       return;
     }
     void p.pay(method);
