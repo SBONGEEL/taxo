@@ -507,7 +507,10 @@ function UpdateWatch() {
   const { ride, offer, online } = useRide();
   const { user } = useSession();
   const collecting = useNavCovered();
-  useUpdateBusy(isActive(ride) || offer !== null || collecting, async () =>
+  const { pathname } = useLocation();
+  // **ومن يدفع اشتراكَه أو يؤكّد نقدَه يكمله**
+  const settling = /^\/(payments\/|wallet\/(pay|card-pay))/.test(pathname);
+  useUpdateBusy(isActive(ride) || offer !== null || collecting || settling, async () =>
     user ? !isActive(await getActiveRide()) : tokens.refresh() === null,
   );
   const receiving = useRef(online);
