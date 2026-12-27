@@ -720,7 +720,7 @@ function PowerBar({ phase, cut, asking, covered, known, liveLine, onAsk, onNo, o
         <View style={bar} testID="home-live" accessibilityRole="text" accessibilityLiveRegion="polite">
           <View style={styles.liveRow}>
             <View style={[styles.liveDot, cut ? { borderWidth: 2, borderColor: '#FFB48F' } : { backgroundColor: GREEN }]} />
-            <Txt color="#FFFFFF" numberOfLines={1} style={styles.liveText}>
+            <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.liveText}>
               {liveLine}
             </Txt>
           </View>
