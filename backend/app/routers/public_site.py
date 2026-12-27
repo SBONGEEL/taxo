@@ -168,6 +168,8 @@ async def app_version(
     platform: ReleasePlatform = ReleasePlatform.ANDROID,
     source: ReleaseSource = ReleaseSource.DEFAULT,
     country: Annotated[str | None, Query(pattern=r"^[A-Za-z]{2}$")] = None,
+    android: Annotated[int | None, Query(ge=1, le=99)] = None,
+    gms: bool | None = None,
 ) -> AppVersionOut:
     """ماذا يفعل التطبيقُ عند الإقلاع — **البند ٨ (§39٫٨، §43)**.
 
@@ -186,9 +188,12 @@ async def app_version(
 
     **و`country` اختياريةٌ كذلك** (٢٠٢٦-١١-٢٦): آخرُ سوقٍ عرفه التطبيق — **يختار حدَّ تلك الدولة إن كُتب في اللوحة**،
     وغيابُها يعني الحدَّ العامّ. فلا تُقفل دولةٌ بحدِّ أخرى، ولا يُقفل من لا تُعرف دولتُه.
+
+    **و`android` و`gms` يصفان الهاتف** (الأمرُ العاشر ٢٠٢٦-١٢-٢٧): من لا تدعمه النسخةُ الجديدة أو لا متجرَ فيه **لا يُقفل**.
     """
     verdict = await releases_service.verdict_for(
-        session, app=app, build=build, platform=platform, source=source, country=country
+        session, app=app, build=build, platform=platform, source=source, country=country,
+        android=android, gms=gms,
     )
     # **عدُّ من رأى رسالةَ المفتاح القديم ومن انتقل** (SPEC §١١٦) — عنوانٌ مختوم، ولا يُسقط الجوابَ إن سقط
     await releases_service.note_old_key_audience(
