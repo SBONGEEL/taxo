@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { type FoundationProbe, IS_TRIAL, applyDirection, useFoundation } from '@taxo/core';
+import { type FoundationProbe, GO_EVENT, IS_TRIAL, applyDirection, useFoundation } from '@taxo/core';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BuildScreen, Button, FoundationPanel, Gallery, MapTrial, PageGround, TrialButton, Txt, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
 
@@ -9,11 +9,14 @@ import { BuildScreen, Button, FoundationPanel, Gallery, MapTrial, PageGround, Tr
 import { API_URL, hydrateTokens, tokens } from '@/api/client';
 import { getConfig, getMe, login, logout } from '@/api/endpoints';
 import type { CountryCode } from '@/api/types';
+import { installCrashReports } from '@/lib/crash-reports';
 import { language, setLanguage } from '@/lib/i18n';
+import { listenForInvite } from '@/lib/invite';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { retrySplash, splashText } from '@/lib/splash';
 
 import { AppearanceProvider } from './src/appearance';
+import { Boundary } from './src/Boundary';
 import { Login } from './src/auth/Login';
 import { Register } from './src/auth/Register';
 import { ConnectionBanner } from './src/ConnectionBanner';
@@ -27,6 +30,10 @@ import { AppStateProvider, useAppState } from './src/state';
 // بالمفتاح نفسِه (`bridge/aparajita/secure-storage`)، فمن دخل قبل هذا البناء يبقى داخلاً.
 
 const direction = applyDirection(language);
+
+// كما في `main.tsx` للتطبيق الحاليّ: تقاريرُ الأعطال، ورمزُ الدعوة (رابطٌ أو مُحيلُ المتجر) — **مرّةً عند الإقلاع قبل أيِّ شاشة**
+installCrashReports('rider');
+listenForInvite();
 
 const probe: FoundationProbe = {
   language,
@@ -59,9 +66,11 @@ export default function App() {
         <AppStateProvider>
           {/* **أرضُ التطبيق ونقشُها مرّةً واحدة**: جذورُ الشاشات شفّافةٌ فوقها (`PageTexture.tsx`) */}
           <PageGround style={styles.ground}>
-            <Gates>
-              <Root />
-            </Gates>
+            <Boundary>
+              <Gates>
+                <Root />
+              </Gates>
+            </Boundary>
           </PageGround>
         </AppStateProvider>
       </AppearanceProvider>
@@ -86,6 +95,14 @@ function Root() {
       setLoginRound((round) => round + 1);
     }, []),
   );
+  // رابطُ دعوةٍ فتح التطبيقَ ولا جلسة ⇒ «أنشئ حسابك» والرمزُ مكتوبٌ فيه (`lib/invite`)
+  useEffect(() => {
+    const go = (event: Event) => {
+      if ((event as Event & { path?: string }).path?.startsWith('/register')) setGate('register');
+    };
+    globalThis.addEventListener(GO_EVENT, go);
+    return () => globalThis.removeEventListener(GO_EVENT, go);
+  }, []);
   // دخل ⇒ البوّابةُ تعود إلى أوّلها: من خرج بعد تسجيلٍ يجد «الدخول» لا «أنشئ حساباً» (قِيس على S21 في 2140)
   useEffect(() => {
     if (app.phase === 'in') setGate('login');

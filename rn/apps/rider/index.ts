@@ -1,5 +1,7 @@
 // **أوّلُ سطر**: ما يأخذه المنقولُ من المتصفّح — قبل أيِّ ملفٍّ منقول (`lib/i18n` يقرأ `localStorage` لحظةَ تحميله).
 import '@taxo/core/src/web-env';
+// وما يحتاجه مُبلِّغُ الأعطال (بصمةُ الجهاز، والأخطاءُ التي لم تُمسك، وفتاتُ التنقّل)
+import '@taxo/core/src/crash';
 import '@taxo/core/src/web-rtc';
 
 import { registerRootComponent } from 'expo';

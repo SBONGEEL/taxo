@@ -10,6 +10,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import ly.tajora.rider.CallBridgePlugin
 import ly.tajora.rider.InAppReviewPlugin
+import ly.tajora.rider.InstallReferrerPlugin
 import ly.tajora.rider.LauncherPlugin
 import ly.tajora.rider.NativeCrashPlugin
 import ly.tajora.rider.RideLivePlugin
@@ -40,6 +41,7 @@ class TaxoRiderNativeModule : Module() {
     created.register(LauncherPlugin::class.java)
     created.register(RiderBubblePlugin::class.java)
     created.register(InAppReviewPlugin::class.java)
+    created.register(InstallReferrerPlugin::class.java)
     created.register(CallBridgePlugin::class.java)
     // يرى المفاتيحَ من `KeyWatch` — يُعلَّق بنشاط React Native عند كلِّ ظهور
     created.register(VolumeTriggerPlugin::class.java)

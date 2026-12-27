@@ -20,6 +20,7 @@ import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
 import { currencyLabel, formatAmount, formatDistance, formatMoney, formatTime } from '@/lib/utils';
 
 import { useFarewellOnce, useNashmi } from '../nashmi';
+import { InvoiceButton } from './InvoiceButton';
 import { useAppState } from '../state';
 
 const ORANGE = '#F05A28';
@@ -182,6 +183,8 @@ export function Rate({ rideId, onHome }: Props) {
             )}
           </View>
         ) : null}
+
+        <InvoiceButton rideId={rideId} />
 
         {/* **العلامةُ الصغيرة** — سطرٌ لها وحدَها في مجرى الصفحة: كاملةٌ تحت الرأس البرتقاليّ لا خلفه، وفوق السؤال فلا تغطّي اسمَ الكابتن
             ولا النجوم (تصحيحُ المالك، البند ٣). ومكانُ «شكراً لتقييمك» محجوزٌ فلا تقفز الصفحةُ حين يظهر. */}

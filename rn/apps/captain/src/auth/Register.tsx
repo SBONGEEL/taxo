@@ -7,7 +7,7 @@
 //
 // **ما لم يُبنَ ويُقال**:
 //  · شاشةُ الدخول في هذه النسخة ما زالت شاشةَ القياس — فمن لرقمه حسابٌ يُقال له ذلك بنصِّ الدخول ويُعاد إليها؛
-//  · رمزُ رابط التتبّع (`lib/source`، مُحيلُ التثبيت) لا يُرسل؛ وتنبيهُ «تطبيقُ الراكب على هذا الهاتف» لا يُسأل عنه.
+//  · تنبيهُ «تطبيقُ الراكب على هذا الهاتف» لا يُسأل عنه.
 
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -18,6 +18,7 @@ import { ApiError } from '@/api/client';
 import { checkSignupPhone, getFounderSeats, registerAccount, startSignupChallenge, uploadDocument } from '@/api/endpoints';
 import type { FounderSeats, OtpChannel } from '@/api/types';
 import { useAuthCountry, useConfig, usePhoneCountry } from '@/lib/config';
+import { forgetSource, pendingSource } from '@/lib/source';
 import { deviceId } from '@/lib/device';
 import { tr } from '@/lib/i18n';
 import { looksComplete, toE164, toNational } from '@/lib/phone';
@@ -151,7 +152,10 @@ export function Register({ onLogin }: { onLogin: () => void }) {
         referral_code: invite.trim() ? invite.trim() : undefined,
         city_id: city || undefined,
         date_of_birth: birth || undefined,
+        // رمزُ رابط التتبّع — للنتائج لا لصاحب الحساب، ويُرسل مرّةً ثمّ يُنسى
+        source: pendingSource(),
       });
+      forgetSource();
       signIn(opened);
       // الصورةُ بعد فتح الحساب — وثيقةٌ كغيرها تُراجَع؛ وفشلُ رفعها لا يُسقط التسجيل: تبقى «مطلوبة» في شبكة الوثائق
       if (photo) {

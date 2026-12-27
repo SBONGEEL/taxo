@@ -18,6 +18,8 @@ import { elevation, fonts, radius, space } from '@taxo/core';
 import { Button, InkSurface, LineIcon, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
+import { InvoiceButton } from './InvoiceButton';
+
 import { confirmPayment, getRidePayments, openTicket, rateRide } from '@/api/endpoints';
 import { refreshAfterConfirm } from '@/lib/attention';
 import type { Payment, PaymentMethod, Ride, RidePayments } from '@/api/types';
@@ -296,6 +298,8 @@ export function Collect({ ride, onDone }: { ride: Ride; onDone: () => void }) {
             {note}
           </Txt>
         </View>
+
+        <InvoiceButton rideId={ride.id} />
 
         {/* التقييمُ اختياريّ — ونجمةٌ تُضغط ثانيةً تُلغى */}
         <View style={[styles.rate, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]} testID="collect-rate">

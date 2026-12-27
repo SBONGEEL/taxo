@@ -6,6 +6,9 @@ import type { ExpoConfig } from 'expo/config';
 
 const versionCode = Number(process.env.TAXO_VERSION_CODE ?? '1');
 
+/** البناءُ بمعرّف التطبيق الأخير (`EXPO_PUBLIC_TAXO_SCHEME_SUFFIX` فارغة) — روابطُ الدعوة الموثَّقة له وحدَه: التوثيقُ بمعرّف الحزمة وتوقيعها */
+const release = process.env.EXPO_PUBLIC_TAXO_SCHEME_SUFFIX === '';
+
 const config: ExpoConfig = {
   name: 'TAXO راكب RN',
   slug: 'taxo-rider-rn',
@@ -26,6 +29,10 @@ const config: ExpoConfig = {
     // ملفُّ التسجيل في خدمة الإشعارات من سرِّ البناء (`RN_GOOGLE_SERVICES_B64`) — **لا يُودَع**؛ وبلاه تُبنى الحزمةُ بلا إشعارات
     ...(process.env.TAXO_GOOGLE_SERVICES ? { googleServicesFile: process.env.TAXO_GOOGLE_SERVICES } : null),
     predictiveBackGestureEnabled: false,
+    // `https://taxo.tajora.ly/i/<الرمز>` — رابطُ دعوة الصديق كما في التطبيق الحاليّ (ملفُّ التوثيق على الموقع أصلاً)
+    intentFilters: release
+      ? [{ action: 'VIEW', autoVerify: true, category: ['BROWSABLE', 'DEFAULT'], data: [{ scheme: 'https', host: 'taxo.tajora.ly', pathPrefix: '/i/' }] }]
+      : [],
     // رمزُ الدخول سيُحفظ في المخزن الآمن — فلا نسخَ احتياطيّاً من النظام لبيانات التطبيق
     allowBackup: false,
     permissions: [],

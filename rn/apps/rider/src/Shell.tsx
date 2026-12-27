@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
-import { IS_TRIAL, redeemCodeOf, space, useLinks, useSecureScreen } from '@taxo/core';
+import { IS_TRIAL, noteScreen, redeemCodeOf, space, useLinks, useSecureScreen } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { Capacitor } from '@capacitor/core';
@@ -51,6 +51,8 @@ import { Referrals } from './account/Referrals';
 import { Settings } from './account/Settings';
 import { type HomeShortcut, type HomeTarget, RiderHome } from './home/RiderHome';
 import { Notifications } from './notifications/Notifications';
+import { PhoneNotice } from './PhoneNotice';
+import { useNativeCrashReports } from '@/lib/native-crash';
 import { MapPick } from './order/MapPick';
 import { useRecordDestination } from '@/lib/smart-destination';
 import { useVolumeEmergency } from './trip/VolumeEmergency';
@@ -192,6 +194,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // زرُّ الصوت ثلاثاً للطوارئ، وسجلُّ الوجهات لاقتراحها — كلٌّ خلف مفتاحه
   useVolumeEmergency(ride);
   useRecordDestination(app.user?.country_code, app.user?.id, ride);
+  // تعطّلٌ أصليٌّ وقع في فتحةٍ سابقة يُرسل الآن — خلف مفتاحه `native_crash_reports`
+  useNativeCrashReports(app.user?.country_code);
   // **محادثةُ الرحلة وملصقاتُ نشمي** (الأمرُ الخامس ٢٥/١٢، البند ٨) — لوحٌ يفتحه زرُّ «رسالة للكابتن» وحدَه، ويُغلق مع انتهاء الرحلة
   const [chatOpen, setChatOpen] = useState(false);
   const chatRideId = ride?.id ?? null;
@@ -227,6 +231,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const [notifsOpen, setNotifsOpen] = useState(false);
   /** صفحةٌ من صفحات «حسابي» مفتوحةٌ فوق الشريط */
   const [page, setPage] = useState<RiderPage | null>(null);
+  // أين هو الآن — يُكتب في تقرير العطل إن وقع
+  useEffect(() => noteScreen(page ? `/account/${page}` : inTrip ? '/trip' : `/${tab}`), [page, tab, inTrip]);
   /** يزيد بعد كلِّ فعلٍ يغيّر الرصيد (بطاقةٌ شُحنت، تحويلٌ أُرسل) — فتقرأ «المحفظة» الخادمَ من جديد */
   const [walletStamp, setWalletStamp] = useState(0);
   const toWallet = useCallback(() => {
@@ -702,7 +708,14 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           onOpen={open}
           shortcut={shortcut}
           onShortcutDone={shortcutDone}
-          strip={unconfirmed !== null && unconfirmed.items.length > 0 ? <UnconfirmedStrip data={unconfirmed} onOpen={() => setUnconfirmedOpen(true)} /> : null}
+          strip={
+            (unconfirmed !== null && unconfirmed.items.length > 0) || app.user?.suspension || app.user?.phone_pending ? (
+              <>
+                <PhoneNotice onOpen={() => setPage('profile')} />
+                <UnconfirmedStrip data={unconfirmed} onOpen={() => setUnconfirmedOpen(true)} />
+              </>
+            ) : null
+          }
         />
       </View>
       {/* **الرحلة** مكانَ الرئيسيّة: من التذكرة حتى تُطوى الخاتمة — والشريطُ السفليُّ فوقها كما في اللوحة */}

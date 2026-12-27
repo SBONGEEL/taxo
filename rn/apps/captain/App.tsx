@@ -24,11 +24,14 @@ import { API_URL, hydrateTokens, tokens } from '@/api/client';
 import { getConfig, getMe, login, logout } from '@/api/endpoints';
 import type { CountryCode } from '@/api/types';
 import { useDriver } from '@/lib/driver';
+import { installCrashReports } from '@/lib/crash-reports';
 import { language, setLanguage } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
+import { listenForSource } from '@/lib/source';
 import { retrySplash, splashText } from '@/lib/splash';
 
 import { AppearanceProvider } from './src/appearance';
+import { Boundary } from './src/Boundary';
 import { Login } from './src/auth/Login';
 import { Pending } from './src/auth/Pending';
 import { Register } from './src/auth/Register';
@@ -43,6 +46,10 @@ import { AppStateProvider, useAppState } from './src/state';
 // بالمفتاح نفسِه (`bridge/aparajita/secure-storage`)، فمن دخل قبل هذا البناء يبقى داخلاً.
 
 const direction = applyDirection(language);
+
+// كما في `main.tsx` للتطبيق الحاليّ: تقاريرُ الأعطال، ورمزُ رابط التتبّع (مُحيلُ المتجر) — **مرّةً عند الإقلاع قبل أيِّ شاشة**
+installCrashReports('driver');
+listenForSource();
 
 const probe: FoundationProbe = {
   language,
@@ -117,9 +124,11 @@ export default function App() {
         <AppStateProvider>
           {/* **أرضُ التطبيق ونقشُها مرّةً واحدة**: جذورُ الشاشات شفّافةٌ فوقها (`PageTexture.tsx`) */}
           <PageGround style={styles.ground}>
-            <Gates>
-              <Root />
-            </Gates>
+            <Boundary>
+              <Gates>
+                <Root />
+              </Gates>
+            </Boundary>
           </PageGround>
         </AppStateProvider>
       </AppearanceProvider>

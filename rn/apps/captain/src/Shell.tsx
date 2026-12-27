@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IS_TRIAL, elevation, redeemCodeOf, space, useLinks, useSecureScreen } from '@taxo/core';
+import { IS_TRIAL, elevation, noteScreen, redeemCodeOf, space, useLinks, useSecureScreen } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
@@ -53,6 +53,8 @@ import { CliqTransfer } from './pay/CliqTransfer';
 import { WelcomeSheet } from './home/WelcomeSheet';
 import { Earnings } from './earnings/Earnings';
 import { Notifications } from './notifications/Notifications';
+import { PhoneNotice } from './PhoneNotice';
+import { useNativeCrashReports } from '@/lib/native-crash';
 import { Unconfirmed, UnconfirmedNote, useCaptainWaiting } from './pay/Unconfirmed';
 import { Dispute } from './rides/Dispute';
 import { RideDetails } from './rides/RideDetails';
@@ -194,6 +196,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const waiting = useCaptainWaiting(tab === 'home' && settling === null);
   const [waitingOpen, setWaitingOpen] = useState(false);
   const owner = app.user?.id ?? null;
+  // تعطّلٌ أصليٌّ وقع في فتحةٍ سابقة يُرسل الآن — خلف مفتاحه `native_crash_reports`
+  useNativeCrashReports(app.user?.country_code);
   const hasWaiting = (waiting?.items ?? []).length > 0;
   useEffect(() => {
     if (owner === null || !hasWaiting || urgent || tab !== 'home' || settling !== null) return;
@@ -206,6 +210,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const [notifsOpen, setNotifsOpen] = useState(false);
   // **الاشتراك** — صفحةٌ فوق الشريط تُفتح من بلاطة الرئيسيّة ومن «حسابي» ومن إشعار، والرجوعُ يعيد إلى حيث كان
   const [page, setPage] = useState<CaptainPage | null>(null);
+  // أين هو الآن — يُكتب في تقرير العطل إن وقع
+  useEffect(() => noteScreen(page ? `/account/${page}` : `/${tab}`), [page, tab]);
   const hasEarningsTab = bar.some((dest) => dest.key === 'earnings');
   const hasMissionsTab = bar.some((dest) => dest.key === 'missions');
   const rateOn = useFeature(app.user?.country_code, RATE_FLAG);
@@ -489,7 +495,12 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           onFinished={setSettling}
           unreadMessages={chat.unread}
           canCall={comms?.canCall === true}
-          strip={<UnconfirmedNote data={waiting} onOpen={() => setWaitingOpen(true)} />}
+          strip={
+            <>
+              <PhoneNotice onOpen={() => setPage('settings')} />
+              <UnconfirmedNote data={waiting} onOpen={() => setWaitingOpen(true)} />
+            </>
+          }
         />
       </View>
       {/* **سجل الرحلات** — يبقى حيّاً بعد أوّل فتح ويقرأ الخادمَ عند كلِّ ظهور. كلُّ بطاقةٍ تفتح تفاصيلَ رحلتها (كما في

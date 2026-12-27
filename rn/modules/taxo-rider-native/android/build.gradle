@@ -29,7 +29,6 @@ def notPorted = [
   'SplashDots',            // افتتاحيّةٌ فوق صفحة الويب
   'PermissionsPlugin',     // مركزُ الأذونات بُني بما في React Native (`packages/core/bridge/capacitor/permissions.ts`)
   'SpeechInputPlugin',     // بُني في وحدته (`modules/taxo-speech`)
-  'InstallReferrerPlugin', // رمزُ الدعوة من المتجر — يُنقل مع رابط التتبّع
 ]
 
 def portedJava = new File(layout.buildDirectory.get().asFile, 'taxo-ported/java')
@@ -86,4 +85,6 @@ dependencies {
   implementation 'androidx.core:core:1.15.0'
   // بطاقةُ التقييم (`InAppReviewPlugin`) — المكتبةُ والنسخةُ نفسُهما في التطبيق الحاليّ، وبلا إذنٍ تضيفه
   implementation 'com.google.android.play:review:2.0.2'
+  // مُحيلُ التثبيت (`InstallReferrerPlugin`) — المكتبةُ والنسخةُ نفسُهما في التطبيق الحاليّ
+  implementation 'com.android.installreferrer:installreferrer:2.2'
 }

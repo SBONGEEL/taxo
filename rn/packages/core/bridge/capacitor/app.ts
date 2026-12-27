@@ -1,7 +1,7 @@
 // **بديلُ `@capacitor/app`** — رقمُ البناء، وحالُ التطبيق (أمامٌ/خلف)، وزرُّ الرجوع.
 // (انظر `bridge/README.md`.)
 
-import { AppState, BackHandler } from 'react-native';
+import { AppState, BackHandler, Linking } from 'react-native';
 
 interface Handle {
   remove: () => Promise<void>;
@@ -9,13 +9,13 @@ interface Handle {
 
 export const App = {
   /** **`build` = `versionCode` المخبوزُ في الحزمة** (عددُ الإيداعات) — وهو ما يقيس به المنقولُ «أيحمل هذا الغلافُ الميزة؟».
-   *  **و`version` فارغٌ بقصد**: اسمُ الإصدار يُرسل للخادم عند تسجيل الجهاز للإشعارات، ولم تُبنَ بعد — يُملأ معها. */
+   *  **و`version` يقول إنها النسخةُ الجديدة**: يُكتب مع تسجيل الجهاز ومع تقرير العطل، فيُفرَّق عطلُها عن عطل التطبيق الحاليّ بلمحة. */
   async getInfo(): Promise<{ name: string; id: string; build: string; version: string }> {
     return {
       name: 'TAXO',
       id: '',
       build: process.env.EXPO_PUBLIC_TAXO_VERSION_CODE ?? '0',
-      version: '',
+      version: 'rn',
     };
   },
 
@@ -38,13 +38,19 @@ export const App = {
       });
       return { remove: async () => sub.remove() };
     }
-    // حدثٌ لا مقابلَ له هنا بعد (روابطُ الفتح…) — لا يُنادى، والمستمعُ يُزال بلا أثر
+    // رابطٌ فتح التطبيقَ وهو يعمل — `lib/invite` (رمزُ الدعوة) يسمعه
+    if (event === 'appUrlOpen') {
+      const sub = Linking.addEventListener('url', ({ url }) => call({ url }));
+      return { remove: async () => sub.remove() };
+    }
+    // حدثٌ لا مقابلَ له هنا — لا يُنادى، والمستمعُ يُزال بلا أثر
     return { remove: async () => undefined };
   },
 
-  /** الرابطُ الذي فُتح به التطبيقُ بارداً — **روابطُ الفتح لم تُربط بعد** في هذه النسخة، فلا رابطَ يُعاد (والمنقولُ يعامل الغيابَ كأن لا رابط). */
+  /** الرابطُ الذي فُتح به التطبيقُ بارداً — و`undefined` لفتحٍ عاديّ */
   async getLaunchUrl(): Promise<{ url: string } | undefined> {
-    return undefined;
+    const url = await Linking.getInitialURL();
+    return url ? { url } : undefined;
   },
 
   async exitApp(): Promise<void> {

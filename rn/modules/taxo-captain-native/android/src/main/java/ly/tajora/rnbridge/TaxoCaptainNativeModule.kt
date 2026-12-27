@@ -14,6 +14,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import ly.tajora.driver.CallBridgePlugin
 import ly.tajora.driver.InAppReviewPlugin
+import ly.tajora.driver.InstallReferrerPlugin
 import ly.tajora.driver.LauncherPlugin
 import ly.tajora.driver.MediaSavePlugin
 import ly.tajora.driver.NativeCrashPlugin
@@ -46,6 +47,7 @@ class TaxoCaptainNativeModule : Module() {
     created.register(NativeCrashPlugin::class.java)
     created.register(MediaSavePlugin::class.java)
     created.register(InAppReviewPlugin::class.java)
+    created.register(InstallReferrerPlugin::class.java)
     plugins = created
     return created
   }
