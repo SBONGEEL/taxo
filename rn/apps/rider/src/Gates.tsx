@@ -6,16 +6,17 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts, radius, setDisplayAllowed, setTapHaptics, space } from '@taxo/core';
+import { fonts, radius, setDisplayAllowed, setTapHaptics, space, useUpdateHold } from '@taxo/core';
 import { Button, LineIcon, PageTexture, Press, Txt, useUi } from '@taxo/ui';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 
-import { ApiError } from '@/api/client';
-import { acceptPolicies, getAppVersion, pendingPolicies } from '@/api/endpoints';
+import { ApiError, tokens } from '@/api/client';
+import { acceptPolicies, getActiveRide, getAppVersion, pendingPolicies } from '@/api/endpoints';
 import type { AppVersion, PendingPolicy } from '@/api/types';
 import { useFeature } from '@/lib/config';
 import { language, tr } from '@/lib/i18n';
+import { isActive, useRide } from '@/lib/ride';
 
 import { Tour } from './Tour';
 import { useAppState } from './state';
@@ -51,7 +52,13 @@ function useOnShow(run: () => void): void {
 }
 
 export function Gates({ children }: { children: ReactNode }) {
-  const country = useAppState().user?.country_code;
+  const user = useAppState().user;
+  const country = user?.country_code;
+  // **الإجباريُّ لا يقطع طلباً ولا رحلةً ولا دفعَها** (الأمرُ العاشر) — يظهر لحظةَ يفرغ
+  const { ride } = useRide();
+  const held = useUpdateHold(isActive(ride) || ride?.status === 'completed', async () =>
+    user ? !isActive(await getActiveRide()) : tokens.refresh() === null,
+  );
   const haptics = useFeature(country, 'haptics');
   useEffect(() => setTapHaptics(haptics), [haptics]);
   const display = useFeature(country, 'display_accessibility');
@@ -74,7 +81,7 @@ export function Gates({ children }: { children: ReactNode }) {
   const update = () => {
     if (url) void Linking.openURL(url).catch(() => undefined);
   };
-  if (verdict?.state === 'forced' && url) {
+  if (verdict?.state === 'forced' && url && !held) {
     return (
       <Page>
         <View style={styles.middle} testID="update-forced" accessibilityRole="alert">

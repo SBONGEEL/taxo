@@ -3,19 +3,20 @@
 //     ويسكت المدّةَ التي تقولها اللوحة. **وكلُّ سقوطٍ يُقرأ «لا جواب»**: لا يُحبس أحدٌ بسبب شبكة.
 //   · **إعادةُ الموافقة**: سياسةٌ تغيّرت ⇐ ما تغيّر ونصُّها، و«أوافق» أو الخروج.
 
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts, radius, setDisplayAllowed, setTapHaptics, space } from '@taxo/core';
+import { fonts, radius, setDisplayAllowed, setTapHaptics, space, useUpdateHold } from '@taxo/core';
 import { Button, LineIcon, PageTexture, Press, Txt, useUi } from '@taxo/ui';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 
-import { ApiError } from '@/api/client';
-import { acceptPolicies, getAppVersion, pendingPolicies } from '@/api/endpoints';
+import { ApiError, tokens } from '@/api/client';
+import { acceptPolicies, getActiveRide, getAppVersion, pendingPolicies } from '@/api/endpoints';
 import type { AppVersion, PendingPolicy } from '@/api/types';
 import { useFeature } from '@/lib/config';
 import { language, tr } from '@/lib/i18n';
+import { isActive, useRide } from '@/lib/ride';
 
 import { Tour } from './Tour';
 import { useAppState } from './state';
@@ -24,6 +25,8 @@ const APP = 'driver' as const;
 /** أسماءُ التخزين نفسُها — ما أسكته في التطبيق الحاليّ يبقى مُسكَتاً بعد الترقية */
 const SNOOZE_KEY = 'taxo.update.snoozed_until';
 const COUNTRY_KEY = 'taxo.update.country';
+/** نيّةُ الاتصال كما يكتبها `lib/ride` */
+const INTENT_KEY = 'taxo.driver.online-intent';
 
 const TITLE: Record<string, string> = { privacy_policy: tr('سياسة الخصوصية'), terms_of_use: tr('شروط الاستخدام') };
 
@@ -51,7 +54,13 @@ function useOnShow(run: () => void): void {
 }
 
 export function Gates({ children }: { children: ReactNode }) {
-  const country = useAppState().user?.country_code;
+  const user = useAppState().user;
+  const country = user?.country_code;
+  // **الإجباريُّ لا يقطع رحلةً ولا طلباً ولا تحصيلاً** (الأمرُ العاشر) — يظهر لحظةَ يفرغ
+  const { ride, offer, online, goOnline, goOffline } = useRide();
+  const held = useUpdateHold(isActive(ride) || offer !== null, async () =>
+    user ? !isActive(await getActiveRide()) : tokens.refresh() === null,
+  );
   const haptics = useFeature(country, 'haptics');
   useEffect(() => setTapHaptics(haptics), [haptics]);
   const display = useFeature(country, 'display_accessibility');
@@ -71,10 +80,23 @@ export function Gates({ children }: { children: ReactNode }) {
   }, [country]);
 
   const url = verdict?.download_url ?? null;
+  const blocked = verdict?.state === 'forced' && url !== null && !held;
+  // **المحجوبُ يخرج من الاستقبال**: لا يُعرض طلبٌ على شاشةٍ لا تقبله. **ونيّتُه تبقى** فيعود متّصلاً بعد التحديث، أو لحظةَ يُطفأ الإجبار
+  const paused = useRef(false);
+  useEffect(() => {
+    if (blocked && online) {
+      paused.current = true;
+      goOffline();
+      localStorage.setItem(INTENT_KEY, '1');
+    } else if (!blocked && paused.current) {
+      paused.current = false;
+      goOnline();
+    }
+  }, [blocked, online, goOnline, goOffline]);
   const update = () => {
     if (url) void Linking.openURL(url).catch(() => undefined);
   };
-  if (verdict?.state === 'forced' && url) {
+  if (blocked && verdict) {
     return (
       <Page>
         <View style={styles.middle} testID="update-forced" accessibilityRole="alert">

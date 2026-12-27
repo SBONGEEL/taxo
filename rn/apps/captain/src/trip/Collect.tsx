@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { elevation, fonts, radius, space } from '@taxo/core';
+import { elevation, fonts, radius, space, useHoldUpdate } from '@taxo/core';
 import { Button, InkSurface, LineIcon, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -53,6 +53,8 @@ function collectView(state: RidePayments, ride: Ride) {
 export function Collect({ ride, onDone }: { ride: Ride; onDone: () => void }) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
+  // **التحصيلُ لا يقطعه تحديثٌ إجباريّ**
+  useHoldUpdate();
   const cur = currencyLabel(ride.currency);
 
   // ——— الدفعاتُ: تُقرأ وتُعاد كلَّ خمس ثوانٍ — الراكبُ قد يختار قناته بعد أن فُتحت الشاشة، ولا حدثَ لذلك على المقبس
