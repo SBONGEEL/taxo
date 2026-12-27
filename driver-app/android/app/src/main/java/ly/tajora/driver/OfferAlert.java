@@ -372,6 +372,8 @@ public final class OfferAlert {
 
     /** يطوي كلَّ ما قد يكون ظاهراً — <b>الثلاثةَ معاً ونغمتَها</b>، فلا يبقى أثر. */
     public static void hide(Context context) {
+        // بطاقةٌ لمعت واختفت (وصلت مع انقضائها حين عادت الشبكة) لم يرها — فلا يُقال للخادم إنها رُسمت
+        DrawnOffers.hidden(shownRide, SystemClock.elapsedRealtime());
         shownRide = null;
         OfferSpeech.stop();
         OfferTone.stop();
