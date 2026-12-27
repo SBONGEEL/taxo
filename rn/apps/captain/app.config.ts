@@ -10,7 +10,7 @@ const config: ExpoConfig = {
   name: 'TAXO كابتن RN',
   slug: 'taxo-captain-rn',
   // مخطَّطُ روابط **النسخة التجريبيّة** — غيرُ `taxo-driver` المنشور فلا يخطف رابطاً له (`rn/packages/core/src/links.ts`)
-  scheme: 'taxo-driver-rn',
+  scheme: `taxo-driver${process.env.EXPO_PUBLIC_TAXO_SCHEME_SUFFIX ?? '-rn'}`,
   version: '0.0.1',
   orientation: 'portrait',
   icon: './assets/icon.png',

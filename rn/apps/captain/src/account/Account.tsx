@@ -8,11 +8,12 @@ import { useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, Chip, LineIcon, type LineName, Press, Sheet, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { Button, Chip, Face, LineIcon, type LineName, Press, Sheet, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
 
+import { BecomeButton } from '../Handoff';
 import { type ThemeChoice, useAppearance } from '../appearance';
 
-import { getFounderSeats, getMyFounder, getMySavings, getMySubscription } from '@/api/endpoints';
+import { getFounderSeats, getMyFounder, getMyLivePhoto, getMySavings, getMySubscription } from '@/api/endpoints';
 import type { DriverStatus, FounderSeats, MyFounder, MySavings, MySubscription } from '@/api/types';
 import { DAYS, countOf } from '@/lib/arabic-count';
 import { useCountryConfig, useFeature } from '@/lib/config';
@@ -153,9 +154,8 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
       <ScrollView style={styles.grow} contentContainerStyle={[styles.content, pad]} showsVerticalScrollIndicator={false}>
         {/* ── الرأس: الحرفُ في دائرةٍ والاسمُ والرقمُ والتقييم ── */}
         <View style={[styles.hero, { backgroundColor: ui.c.surface, borderColor: founder?.founder ? ui.c.accent : ui.c.line }]} testID="profile-hero">
-          <View style={[styles.avatar, { backgroundColor: ui.c.accent }]}>
-            <Txt style={[styles.avatarLetter, { color: ui.c.headerInk }]}>{(user.name ?? '').trim().charAt(0) || 'T'}</Txt>
-          </View>
+          {/* الصورةُ التي يراها الركّابُ الآن — وبلا صورةٍ معتمَدةٍ حرفُ اسمه؛ وتبديلُها من «المركبة والوثائق» (تُراجَع) */}
+          <Face id={user.id} load={getMyLivePhoto} name={user.name ?? 'T'} size={64} background={ui.c.accent} color={ui.c.headerInk} testID="account-face" />
           <View style={styles.grow}>
             <View style={styles.line}>
               <Txt v="heading" color={ui.c.text} numberOfLines={1} style={styles.shrink} testID="account-name">
@@ -192,6 +192,9 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
             </View>
           </View>
         </View>
+
+        {/* ── «كن راكباً» — تحت الاسم مباشرةً، في سوقٍ مفتوحٍ وحدَه ── */}
+        <BecomeButton />
 
         {/* ── بطاقاتُ المؤسِّس، أو المقاعدُ الباقيةُ لغيره ── */}
         {founder?.founder ? (
@@ -464,8 +467,6 @@ const styles = StyleSheet.create({
   num: { fontFamily: fonts.num },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   hero: { flexDirection: 'row', alignItems: 'center', gap: space.xxl, borderRadius: radius.card, borderWidth: 1, padding: space.xxl },
-  avatar: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
-  avatarLetter: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 56 },
   check: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   rate: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   group: { marginTop: space.lg, paddingHorizontal: space.sm, fontFamily: fonts.bold },

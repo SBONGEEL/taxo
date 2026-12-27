@@ -7,6 +7,7 @@
       "@/*": ["../../packages/core/ported/rider/*", "../../packages/core/bridge/rider/*", "../../packages/core/bridge/*"],
       "@capacitor/core": ["../../packages/core/bridge/capacitor/core.ts"],
       "@capacitor/app": ["../../packages/core/bridge/capacitor/app.ts"],
+      "@capacitor/app-launcher": ["../../packages/core/bridge/capacitor/app-launcher.ts"],
       "@capacitor/push-notifications": ["../../packages/core/bridge/capacitor/push-notifications.ts"],
       "@capacitor/share": ["../../packages/core/bridge/capacitor/share.ts"],
       "@aparajita/capacitor-secure-storage": ["../../packages/core/bridge/aparajita/secure-storage.ts"],

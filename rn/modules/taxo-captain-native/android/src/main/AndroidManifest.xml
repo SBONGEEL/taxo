@@ -18,6 +18,18 @@
     <!-- إشعارُ ما بعد الإقلاع (`BootReceiver`) -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- أمثبَّتٌ تطبيقُ الراكب؟ («كن راكباً») — بمخطَّطه الخاصّ في القناتين -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="taxo-rider" android:host="handoff" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="taxo-rider-rn" android:host="handoff" />
+        </intent>
+    </queries>
+
     <application>
 
         <!-- **الطلبُ والتطبيقُ مغلق** — خدمةُ الرسائل الحاليّةُ كما هي: ترسم الطلبَ وترنّ (`OfferAlert.showFromPush`) وتمرّر كلَّ رسالةٍ إلى

@@ -603,7 +603,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           ) : page === 'settings' ? (
             <Settings onBack={backPage} onWomen={() => setPage('women')} />
           ) : page === 'referrals' ? (
-            <Referrals onBack={backPage} onUnbuilt={setUnbuilt} />
+            <Referrals onBack={backPage} />
           ) : page === 'offers' ? (
             <Offers onBack={backPage} />
           ) : page === 'feedback' ? (

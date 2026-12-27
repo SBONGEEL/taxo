@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { type FoundationProbe, applyDirection, callShellPluginLater, registerPlugin, useFoundation } from '@taxo/core';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -35,6 +35,7 @@ import { Register } from './src/auth/Register';
 import { RegisterDocuments } from './src/auth/RegisterDocuments';
 import { ConnectionBanner } from './src/ConnectionBanner';
 import { Gates } from './src/Gates';
+import { useHandoff } from './src/Handoff';
 import { Shell } from './src/Shell';
 import { AppStateProvider, useAppState } from './src/state';
 
@@ -139,6 +140,14 @@ function Root() {
   const [documents, setDocuments] = useState(false);
   const driver = useDriver();
   const inside = app.phase === 'in';
+  // جلسةٌ من تطبيق الراكب («كن سائقاً») — ومن لا ملفَّ له يُفتح دخولُه ورقمُه مكتوب
+  const [loginRound, setLoginRound] = useState(0);
+  useHandoff(
+    useCallback(() => {
+      setGate('login');
+      setLoginRound((round) => round + 1);
+    }, []),
+  );
   const approved = driver.profile?.driver.status === 'approved';
   useEffect(() => {
     if (inside) setGate('login');
@@ -198,6 +207,7 @@ function Root() {
           <Register onLogin={() => setGate('login')} />
         ) : (
           <Login
+            key={loginRound}
             onRegister={() => setGate('register')}
             footer={<TrialButton testID="measure-open" label={language === 'fr' ? 'Version d’essai — écran de mesure' : 'نسخة تجريبيّة — شاشة القياس'} onPress={() => setGate('measure')} />}
           />

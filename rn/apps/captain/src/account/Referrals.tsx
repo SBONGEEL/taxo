@@ -11,11 +11,11 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Share } from '@capacitor/share';
-import { copyText, fonts, radius, space } from '@taxo/core';
+import { copyText, fonts, radius, registerPlugin, space } from '@taxo/core';
 import { Button, IconButton, LineIcon, type LineName, OrangeHeader, Qr, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
-import { getMyCaptainOffers, getMyInvite, getMyReferrals } from '@/api/endpoints';
+import { getMyCaptainOffers, getMyInvite, getMyReferrals, getMyStickerPdf } from '@/api/endpoints';
 import type { MyInvite, MyReferrals, ReferralStage } from '@/api/types';
 import { POINTS, RIDES, countOf } from '@/lib/arabic-count';
 import { useCountryConfig } from '@/lib/config';
@@ -42,10 +42,21 @@ function stageOf(row: ReferralStage): { text: string; tone: Tone } {
 
 interface ReferralsProps {
   onBack: () => void;
-  onUnbuilt: (title: string) => void;
 }
 
-export function Referrals({ onBack, onUnbuilt }: ReferralsProps) {
+/** حفظُ الملفّ في «التنزيلات» — ملحقُ التطبيق الحاليّ نفسُه (`MediaSavePlugin.java`)، وبلا إذنِ تخزين */
+const mediaSave = registerPlugin<{ save(options: { data: string; fileName: string; mime: string }): Promise<{ saved: boolean; folder: string }> }>('MediaSave');
+
+function base64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(String(reader.result).split(',')[1] ?? '');
+    reader.onerror = () => reject(reader.error ?? new Error('read'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export function Referrals({ onBack }: ReferralsProps) {
   const ui = useUi();
   const { user } = useSession();
   const code = useCountryConfig(user?.country_code)?.currency;
@@ -55,6 +66,18 @@ export function Referrals({ onBack, onUnbuilt }: ReferralsProps) {
   const [error, setError] = useState<string | null>(null);
   const [inviteRules, setInviteRules] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+  // ملصقُ السيارة PDF يُرسم في الخادم. (صورتُه PNG يرسمها التطبيقُ الحاليُّ على لوحة ويب — لا مقابلَ لها هنا، والملفُّ واحد)
+  const sticker = async (code: string) => {
+    setSaved(null);
+    setError(null);
+    try {
+      const { folder } = await mediaSave.save({ data: await base64(await getMyStickerPdf(ui.scheme)), fileName: `taxo-sticker-${code}.pdf`, mime: 'application/pdf' });
+      setSaved(folder);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : tr('تعذّر الحفظ'));
+    }
+  };
 
   useEffect(() => {
     getMyCaptainOffers()
@@ -178,10 +201,12 @@ export function Referrals({ onBack, onUnbuilt }: ReferralsProps) {
                 <Txt v="label" color={ui.c.muted}>
                   {tr('اطبعه A5 والزقه على الشبّاك — فيه كودك واسمك.')}
                 </Txt>
-                <View style={styles.pair}>
-                  <Button testID="referrals-sticker-pdf" kind="soft" size="md" label={tr('نزّل PDF')} onPress={() => onUnbuilt(tr('ملصق سيارتك'))} style={styles.grow} />
-                  <Button testID="referrals-sticker-png" kind="soft" size="md" label={tr('نزّل صورة')} onPress={() => onUnbuilt(tr('ملصق سيارتك'))} style={styles.grow} />
-                </View>
+                <Button testID="referrals-sticker-pdf" kind="soft" size="md" label={tr('نزّل PDF')} onPress={() => sticker(invite.code)} />
+                {saved ? (
+                  <Txt v="label" color={ui.c.success} testID="referrals-sticker-saved">
+                    {tr('حُفظ في {0}', { 0: saved })}
+                  </Txt>
+                ) : null}
               </View>
             ) : null}
 

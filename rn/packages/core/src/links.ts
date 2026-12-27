@@ -6,6 +6,9 @@
 import { useEffect, useRef } from 'react';
 import { Linking } from 'react-native';
 
+/** لاحقةُ مخطَّط هذه القناة (`app.config.ts`): `-rn` للتجريبيّ، وفارغةٌ يومَ يحمل التطبيقُ معرّفَه الأخير */
+export const SCHEME_SUFFIX = process.env.EXPO_PUBLIC_TAXO_SCHEME_SUFFIX ?? '-rn';
+
 export interface AppLink {
   /** المسارُ كما في التطبيق الحاليّ، ببادئته ومعاملاته */
   path: string;

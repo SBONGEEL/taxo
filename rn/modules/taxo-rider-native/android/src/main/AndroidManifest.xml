@@ -13,6 +13,18 @@
     <!-- مكالمةُ الرحلة يعرفها النظام — إذنٌ عاديٌّ في التطبيق الحاليّ -->
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
 
+    <!-- أمثبَّتٌ تطبيقُ الكابتن؟ («كن سائقاً») — بمخطَّطه الخاصّ في القناتين -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="taxo-driver" android:host="handoff" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="taxo-driver-rn" android:host="handoff" />
+        </intent>
+    </queries>
+
     <application>
 
         <!-- قناةُ الافتراض وأيقونةُ ما يرسمه النظامُ والتطبيقُ في الخلفيّة -->

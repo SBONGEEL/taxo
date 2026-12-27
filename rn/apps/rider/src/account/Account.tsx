@@ -9,9 +9,9 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, IconButton, LineIcon, type LineName, OrangeHeader, Press, Sheet, Txt, openAppTour, useBarClearance, useUi } from '@taxo/ui';
+import { Button, Face, IconButton, LineIcon, type LineName, OrangeHeader, Press, Sheet, Txt, openAppTour, useBarClearance, useUi } from '@taxo/ui';
 
-import { getRiderSummary } from '@/api/endpoints';
+import { getMyPhoto, getRiderSummary } from '@/api/endpoints';
 import type { RiderSummary } from '@/api/types';
 import { useCommuteService, useHasCommutes, useHasIntercityBookings, useIntercityService, useScheduledRides } from '@/lib/bookings';
 import { useFeature } from '@/lib/config';
@@ -21,6 +21,7 @@ import { RATE_FLAG, googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { useSession } from '@/lib/session';
 import { shareApp, shareNote } from '@/lib/share-app';
 
+import { BecomeButton } from '../Handoff';
 import { useNashmi } from '../nashmi';
 import { placeCards } from '../owner-texts';
 import { usePlaces } from '../places';
@@ -136,9 +137,7 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-account">
       <OrangeHeader testID="account-header">
         <View style={styles.prof}>
-          <View style={[styles.avatar, { backgroundColor: ui.c.headerChip }]}>
-            <Txt style={[styles.avatarLetter, { color: ui.c.onHeader }]}>{initial}</Txt>
-          </View>
+          <Face id={user?.id ?? 'guest'} load={getMyPhoto} name={initial} size={60} background={ui.c.headerChip} color={ui.c.onHeader} testID="account-face" />
           <View style={styles.grow}>
             <View style={styles.line}>
               <Txt v="title" color={ui.c.onHeader} numberOfLines={1} style={styles.shrink} testID="account-name">
@@ -171,6 +170,9 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
           />
           <Stat testID="stat-since" value={since !== null ? String(since) : '—'} label={tr('معنا منذ')} />
         </View>
+
+        {/* «كن سائقاً» — في سوقٍ مفتوحٍ وحدَه */}
+        <BecomeButton />
 
         {/* بطاقةُ الخدمة النسائيّة بين الأرقام والصفوف كما في الأصل — بمفتاحها وحالتها، وتحجب نفسَها حيث لا تُعرض */}
         <WomenServiceCard onOpen={() => onPage('women')} />
