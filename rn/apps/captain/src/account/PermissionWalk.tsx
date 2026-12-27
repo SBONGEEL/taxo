@@ -83,7 +83,9 @@ export function PermissionWalk({ onDone }: { onDone: () => void }) {
         style={[styles.root, { backgroundColor: ui.c.ground, direction: ui.direction, paddingTop: insets.top + space.section, paddingBottom: Math.max(insets.bottom, space.xxl) }]}
       >
         <PageTexture />
-        <Txt v="label" color={ui.c.muted} testID="permission-walk-step">{`${at + 1} / ${steps.length}`}</Txt>
+        <Txt v="label" color={ui.c.muted} testID="permission-walk-step">
+          {tr('{0} من {1}', { 0: at + 1, 1: steps.length })}
+        </Txt>
         <View style={styles.middle}>
           <View style={[styles.mark, { backgroundColor: ui.c.accent }]}>
             <LineIcon name={STEP_ICON[step.key] ?? 'shield'} size={36} color={ui.c.onAccent} />

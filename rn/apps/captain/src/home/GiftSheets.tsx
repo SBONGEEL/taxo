@@ -13,6 +13,7 @@ import type { FounderCar, PendingGift } from '@/api/types';
 import { DAYS, countOf } from '@/lib/arabic-count';
 import { useGarage } from '@/lib/garage';
 import { tr } from '@/lib/i18n';
+import { walkDone } from '@/lib/permission-walk';
 import { RARITY_LABEL, skinAssetUrl, visibilityNote } from '@/lib/skins';
 import { digits } from '@/lib/utils';
 
@@ -27,7 +28,8 @@ function durationLine(days: number | null): string {
 
 export function GiftSheets({ active, onGarage }: { active: boolean; onGarage: () => void }) {
   const { garage } = useGarage();
-  if (!active) return null;
+  // وجولةُ الأذونات أوّلاً — ورقةٌ فوقها كانت تحجب أوّلَ ما يُسأل عنه (ظهرت على S21 — 2204)
+  if (!active || !walkDone()) return null;
   return garage?.celebrate ? (
     <Celebration onGarage={onGarage} />
   ) : (
