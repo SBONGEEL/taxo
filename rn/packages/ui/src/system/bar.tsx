@@ -19,6 +19,7 @@ import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'rea
 import { fonts, space } from '@taxo/core';
 
 import { LineIcon, type LineName } from './Icon';
+import { usePageKeyboard } from './keyboard';
 import { Txt } from './primitives';
 import { useUi } from './theme';
 
@@ -242,6 +243,8 @@ export function FloatBar({ tabs, active, onSelect, variant, lab, calm = false }:
   const home = tabs.findIndex((tab) => tab.home === true);
   /** «القطرة» و«المسار» يفترضان الرئيسيّةَ في الوسط (يفرضه الخادم) — وإلا فالموجة */
   const centred = n >= 3 && n % 2 === 1 && home === (n - 1) / 2;
+  /** من يكتب في الشاشة لا يحتاج الشريط — ولا يصعد فوق لوحة المفاتيح فيأكل ما بقي من الشاشة */
+  const typing = usePageKeyboard() > 0;
   const wanted = variant ?? stored;
   const mode: BarVariant = wanted !== 'classic' && wanted !== 'wave' && !centred ? 'wave' : wanted;
   /** القرصُ يسافر والرئيسيّةُ قسمٌ كغيره — وفي البقيّة قرصُ الرئيسيّة ثابتٌ في الوسط */
@@ -522,6 +525,7 @@ export function FloatBar({ tabs, active, onSelect, variant, lab, calm = false }:
     </View>
   );
 
+  if (typing) return null;
   return (
     <View
       pointerEvents="box-none"

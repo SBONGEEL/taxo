@@ -7,6 +7,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { elevation, motion, radius, space } from '@taxo/core';
 
 import { LineIcon } from './Icon';
+import { useOwnKeyboard } from './keyboard';
 import { Press, Txt } from './primitives';
 import { useUi } from './theme';
 
@@ -77,6 +78,7 @@ export function Sheet({ open, onClose, title, children, testID, scroll = true, v
   }, []);
   const at = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(open);
+  useOwnKeyboard(mounted);
   useEffect(() => {
     if (open) setMounted(true);
     Animated.timing(at, {

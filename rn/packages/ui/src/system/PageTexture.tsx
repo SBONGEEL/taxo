@@ -16,6 +16,9 @@
 import { type ReactNode, useMemo } from 'react';
 import { Image, type ImageRequireSource, type StyleProp, StyleSheet, View, type ViewProps, type ViewStyle, useWindowDimensions } from 'react-native';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { usePageKeyboard } from './keyboard';
 import { useUi } from './theme';
 
 /* eslint-disable-next-line @typescript-eslint/no-require-imports */
@@ -56,15 +59,19 @@ interface GroundProps extends Omit<ViewProps, 'style'> {
 /** أرضُ الصفحة: لونُها المصمتُ والنقشُ فوقه، وما بداخلها فوقهما. */
 export function PageGround({ style, children, ...rest }: GroundProps) {
   const ui = useUi();
+  const insets = useSafeAreaInsets();
+  const keyboard = usePageKeyboard();
   return (
     <View {...rest} style={[style, { backgroundColor: ui.c.ground }]}>
       <PageTexture />
-      {children}
+      {/* مكانُ لوحة المفاتيح يُترك هنا مرّةً للشاشات كلِّها (`keyboard.ts`) */}
+      <View style={[styles.room, keyboard > 0 ? { marginBottom: keyboard + insets.bottom } : null]}>{children}</View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
+  room: { flex: 1 },
   tile: { position: 'absolute', width: TILE_SIZE, height: TILE_SIZE },
 });

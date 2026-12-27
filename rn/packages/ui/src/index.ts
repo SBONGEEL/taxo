@@ -23,6 +23,7 @@ export { Glyph, type GlyphName, LineIcon, type LineName, hasGlyph } from './syst
 export { InkSurface } from './system/InkSurface';
 export { LiveMap, type MapCar, type MapOverlay, type MapStatus } from './system/LiveMap';
 export { Fx, type FxKey, FxSwatch, isFxKey } from './system/Fx';
+export { useOwnKeyboard } from './system/keyboard';
 export { PageGround, PageTexture } from './system/PageTexture';
 export { Qr } from './system/Qr';
 export { CAR_TOP_IMAGES, type CarKey, carImage, carTopImage } from './system/cars';
