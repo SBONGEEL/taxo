@@ -32,6 +32,17 @@ public class DrawnOffersUnitTest {
     }
 
     @Test
+    public void aGlimpseIsNotSeen() {
+        DrawnOffers.add(A, 1_000);
+        DrawnOffers.hidden(A, 1_400);
+        assertEquals("[]", DrawnOffers.json(1_500));
+        DrawnOffers.add(B, 2_000);
+        DrawnOffers.hidden(B, 2_000 + DrawnOffers.GLIMPSE_MS);
+        DrawnOffers.hidden(null, 9_000);
+        assertEquals("[\"" + B + "\"]", DrawnOffers.json(9_000));
+    }
+
+    @Test
     public void namesWhatWasDrawnRecently() {
         assertEquals("[]", DrawnOffers.json(0));
         DrawnOffers.add(A, 1_000);

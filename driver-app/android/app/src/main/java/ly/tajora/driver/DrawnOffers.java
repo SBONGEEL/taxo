@@ -15,6 +15,8 @@ final class DrawnOffers {
 
     /** أطولُ من نافذة الخادم (٩٠ ثانية) بهامش */
     static final long KEEP_MS = 120_000L;
+    /** بقيت أقلَّ من هذا — <b>لم تُرَ</b>: الحدُّ نفسُه في {@code missed-offer.ts} ({@code GLIMPSE_MS}) */
+    static final long GLIMPSE_MS = 3_000L;
     /** سقفُ الخادم للقائمة */
     static final int MAX = 20;
 
@@ -45,6 +47,12 @@ final class DrawnOffers {
         ITEMS.addLast(new Item(id, now));
         unsaid = true;
         while (ITEMS.size() > MAX) ITEMS.removeFirst();
+    }
+
+    /** اختفت — وما لمع لمعاً يخرج من القائمة. */
+    static synchronized void hidden(String ride, long now) {
+        if (ride == null) return;
+        ITEMS.removeIf(item -> item.ride.equalsIgnoreCase(ride) && now - item.at < GLIMPSE_MS);
     }
 
     /** مصفوفةُ JSON ممّا رُسم قبل قليل — <b>والفارغةُ خبرٌ</b>: «لم أرسم شيئاً». */
