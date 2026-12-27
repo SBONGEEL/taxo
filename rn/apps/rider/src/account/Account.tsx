@@ -22,6 +22,7 @@ import { useSession } from '@/lib/session';
 import { shareApp, shareNote } from '@/lib/share-app';
 
 import { BecomeButton } from '../Handoff';
+import { FollowUs } from './FollowUs';
 import { useNashmi } from '../nashmi';
 import { placeCards } from '../owner-texts';
 import { usePlaces } from '../places';
@@ -222,6 +223,8 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
           ) : null}
           <Row testID="account-tour" icon="flag" label={tr('جولة في التطبيق')} onPress={openAppTour} />
         </View>
+
+        <FollowUs country={user?.country_code} app="rider" />
 
         <Button testID="account-signout" label={tr('تسجيل الخروج')} kind="soft" size="md" onPress={() => void signOut()} />
         <SignOutEverywhere />

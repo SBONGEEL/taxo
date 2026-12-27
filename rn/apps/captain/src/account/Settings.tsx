@@ -60,6 +60,7 @@ import { zoneNote } from '@/lib/zone';
 
 import { type ThemeChoice, useAppearance } from '../appearance';
 import { BubbleSettings } from './BubbleSettings';
+import { WidgetRow } from './WidgetRow';
 
 /** مفتاحُ السوق لـ«نغمة الإشعارات» (`components/NotificationTones`) */
 const TONES_FLAG = 'notification_tones_enabled';
@@ -102,6 +103,7 @@ export function Settings({ onBack, onWomen }: SettingsProps) {
   const country = useCountryConfig(code);
   const womenService = useFeature(code, 'women_service_enabled');
   const airport = useFeature(code, 'airport_enabled');
+  const widgetsPlus = useFeature(code, 'driver_widgets_plus');
   const bubbleRadial = useFeature(code, 'bubble_radial_menu');
   const bubbleGoal = useFeature(code, 'bubble_goal_ring');
   const bubbleVoice = useFeature(code, 'voice_offer_answer');
@@ -645,11 +647,13 @@ export function Settings({ onBack, onWomen }: SettingsProps) {
         </View>
 
         {display.allowed ? (
-          <>
+          <View style={card}>
             <SwitchRow testID="settings-big-text" icon="search" title={tr('نص كبير')} hint={tr('يكبّر كلَّ نصوص التطبيق ليُقرأ أسهل.')} on={display.big} onToggle={() => setDisplayChoice('big', !display.big)} />
             <SwitchRow testID="settings-contrast" icon="sun" title={tr('تباين عالٍ')} hint={tr('يجعل النصوصَ الباهتة والحوافَّ أوضح.')} on={display.contrast} onToggle={() => setDisplayChoice('contrast', !display.contrast)} />
-          </>
+          </View>
         ) : null}
+
+        <WidgetRow kind="status" enabled={widgetsPlus} body={tr('حالتك واشتراكك على الشاشة الرئيسيّة بلمسة.')} />
 
         <Group label={tr('اللغة والمدينة')} />
         <View style={card}>

@@ -11,6 +11,7 @@ import { IS_TRIAL, fonts, radius, space } from '@taxo/core';
 import { Button, Chip, Face, LineIcon, type LineName, Press, Sheet, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { BecomeButton } from '../Handoff';
+import { FollowUs } from './FollowUs';
 import { type ThemeChoice, useAppearance } from '../appearance';
 
 import { getFounderSeats, getMyFounder, getMyLivePhoto, getMySavings, getMySubscription } from '@/api/endpoints';
@@ -326,6 +327,8 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
         <View style={list}>
           <Row testID="account-delete" icon="close" label={tr('حذف الحساب')} sub={tr('يُحذف نهائياً بعد 30 يوماً — واسحب رصيدك خلالها')} onPress={() => onPage('delete')} />
         </View>
+
+        <FollowUs country={code} app="captain" />
 
         <Button testID="account-signout" label={tr('تسجيل الخروج')} kind="soft" size="md" onPress={() => void onSignOut()} />
         <SignOutEverywhere />

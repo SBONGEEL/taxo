@@ -17,6 +17,8 @@ import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
 
 import { useMapOverlay } from '../map-overlay';
+import { useAppState } from '../state';
+import { PlaceSuggest } from './PlaceSuggest';
 
 interface Props {
   open: boolean;
@@ -39,6 +41,9 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, target, 
   // أسماءُ الأماكن هنا وحدَها — منها يُعرف أين تقف النقطة
   const overlay = useMapOverlay(true, true);
   const insets = useSafeAreaInsets();
+  // «أضف مكاناً» — خلف مفتاح السوق، ولمن له حساب
+  const canSuggest = useAppState().feature('map_place_suggestions');
+  const [suggesting, setSuggesting] = useState<Coordinates | null>(null);
   /** ما تُوجَّه إليه الخريطةُ بالشيفرة (الفتحُ وزرُّ «موقعي») — حركةُ الإصبع لا تغيّره */
   const [aim, setAim] = useState<[number, number]>([start.lng, start.lat]);
   const [point, setPoint] = useState<Coordinates>(start);
@@ -151,10 +156,12 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, target, 
             </Txt>
           )}
           <Button testID="map-pick-confirm" label={tr('تأكيد الموقع')} kind="primary" size="lg" onPress={confirm} />
+          {canSuggest ? <Button testID="map-pick-suggest" label={tr('أضف مكاناً')} kind="ghost" size="md" icon="plus" onPress={() => setSuggesting(point)} /> : null}
           {onSearch ? (
             <Button testID="map-pick-search" label={tr('ابحث عن الوجهة بالاسم')} kind="ghost" size="md" icon="search" onPress={onSearch} />
           ) : null}
         </View>
+        <PlaceSuggest at={suggesting} onClose={() => setSuggesting(null)} />
       </View>
     </Modal>
   );

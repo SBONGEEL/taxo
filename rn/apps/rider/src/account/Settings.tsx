@@ -37,6 +37,7 @@ import {
 
 import { useAppearance } from '../appearance';
 import { VolumeEmergencySetting } from '../trip/VolumeEmergency';
+import { WidgetRow } from './WidgetRow';
 
 /** مفتاحُ السوق لـ«نغمة الإشعارات» (`components/NotificationTones`) */
 const TONES_FLAG = 'notification_tones_enabled';
@@ -132,6 +133,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
     }
   }
 
+  const widgetsPlus = useFeature(user?.country_code, 'rider_widgets_plus');
   const card = [styles.card, { backgroundColor: ui.c.surface, borderColor: ui.c.line }];
   const theme = THEMES.find((entry) => entry.value === appearance.choice) ?? THEMES[0];
 
@@ -269,11 +271,13 @@ export function Settings({ onBack }: { onBack: () => void }) {
         </View>
 
         {display.allowed ? (
-          <>
+          <View style={card}>
             <SwitchRow testID="settings-big-text" icon="search" title={tr('نص كبير')} hint={tr('يكبّر كلَّ نصوص التطبيق ليُقرأ أسهل.')} on={display.big} onToggle={() => setDisplayChoice('big', !display.big)} />
             <SwitchRow testID="settings-contrast" icon="sun" title={tr('تباين عالٍ')} hint={tr('يجعل النصوصَ الباهتة والحوافَّ أوضح.')} on={display.contrast} onToggle={() => setDisplayChoice('contrast', !display.contrast)} />
-          </>
+          </View>
         ) : null}
+
+        <WidgetRow kind="request" enabled={widgetsPlus} body={tr('اطلب رحلتك من الشاشة الرئيسيّة بلمسة.')} />
 
         <VolumeEmergencySetting />
 
