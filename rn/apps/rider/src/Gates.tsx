@@ -3,6 +3,7 @@
 //     ويسكت المدّةَ التي تقولها اللوحة. **وكلُّ سقوطٍ يُقرأ «لا جواب»**: لا يُحبس أحدٌ بسبب شبكة.
 //   · **إعادةُ الموافقة**: سياسةٌ تغيّرت ⇐ ما تغيّر ونصُّها، و«أوافق» أو الخروج.
 
+import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,7 +48,12 @@ function useOnShow(run: () => void): void {
       if (!document.hidden) run();
     };
     document.addEventListener('visibilitychange', shown);
-    return () => document.removeEventListener('visibilitychange', shown);
+    // ومن أقلع بلا شبكةٍ يُسأل حين تعود
+    globalThis.addEventListener('online', run);
+    return () => {
+      document.removeEventListener('visibilitychange', shown);
+      globalThis.removeEventListener('online', run);
+    };
   }, [run]);
 }
 
@@ -87,9 +93,10 @@ export function Gates({ children }: { children: ReactNode }) {
         <View style={styles.middle} testID="update-forced" accessibilityRole="alert">
           <LineIcon name="retry" size={44} />
           <Txt style={styles.title}>{tr('تحديثٌ مطلوبٌ للمتابعة')}</Txt>
-          <Txt style={styles.body}>{verdict.release_notes || tr('هذه النسخةُ لم تعد مدعومة، ولا يمكن استعمالُ التطبيق قبل تحديثها.')}</Txt>
-          <Button testID="update-now" label={tr('تحديث')} kind="primary" size="lg" onPress={update} style={styles.wide} />
-          <Txt style={styles.small}>{`build ${verdict.min_supported_build ?? ''} +`}</Txt>
+          <Txt style={styles.notes}>{verdict.release_notes || tr('هذه النسخةُ لم تعد مدعومة، ولا يمكن استعمالُ التطبيق قبل تحديثها.')}</Txt>
+          <View style={styles.wide}>
+            <Button testID="update-now" label={tr('تحديث')} kind="primary" size="lg" onPress={update} />
+          </View>
         </View>
       </Page>
     );
@@ -118,6 +125,7 @@ function Page({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.page, { backgroundColor: ui.c.ground, direction: ui.direction, paddingTop: insets.top + space.xxl, paddingBottom: Math.max(insets.bottom, space.xxl) }]}>
+      <StatusBar style={ui.scheme === 'dark' ? 'light' : 'dark'} />
       <PageTexture />
       {children}
     </View>
@@ -212,6 +220,7 @@ const styles = StyleSheet.create({
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xl },
   title: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 32, textAlign: 'center' },
   body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 23 },
+  notes: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 26, textAlign: 'center' },
   small: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 18 },
   offer: { position: 'absolute', left: space.page, right: space.page, borderRadius: radius.card, borderWidth: 1, padding: space.xl, gap: space.md, zIndex: 60, elevation: 60 },
   offerTitle: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 21 },

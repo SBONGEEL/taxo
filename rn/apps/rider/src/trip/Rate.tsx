@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { elevation, fonts, radius, space } from '@taxo/core';
+import { elevation, fonts, radius, space, useHoldUpdate } from '@taxo/core';
 import { Button, Chip, Field, InkSurface, LineIcon, Nashmi, NashmiFarewell, OrangeHeader, Press, Txt, useNashmiCheer, useUi } from '@taxo/ui';
 
 import { getRide, getRidePayments } from '@/api/endpoints';
@@ -51,6 +51,7 @@ export function Rate({ rideId, onHome }: Props) {
   const ui = useUi();
   const app = useAppState();
   const insets = useSafeAreaInsets();
+  useHoldUpdate();
   const r = useRating(rideId);
 
   const [ride, setRide] = useState<Ride | null>(null);

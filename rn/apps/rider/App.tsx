@@ -111,6 +111,7 @@ function Root() {
   if (app.phase === 'boot') {
     return (
       <View style={[styles.boot, { backgroundColor: ui.c.bg }]} testID="app-boot">
+        <StatusBar style={ui.scheme === 'dark' ? 'light' : 'dark'} />
         <Wordmark size={30} color={ui.c.text} back={ui.c.accent} front={ui.c.text} />
         <ActivityIndicator color={ui.c.accent} />
         {/* حالُ الوصول إلى الخادم بنصوص التطبيق الحاليّ الثلاثة — ومع «متوقّف» رمزٌ فنّيٌّ قصير، ولكلٍّ زرُّ إعادة */}

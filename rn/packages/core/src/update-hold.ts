@@ -9,6 +9,8 @@ const KEY = 'taxo.update.busy';
 const MAX_MS = 6 * 60 * 60 * 1000;
 const BEAT_MS = 5 * 60 * 1000;
 const ASK_MS = 5_000;
+/** **بين نهاية الرحلة وشاشة التحصيل لحظة** (قِيس على S21، بناء 2226): ظهرت النافذةُ فيها فلم تُفتح شاشةُ التحصيل. فالفراغُ يُصدَّق بعد مهلة */
+const GRACE_MS = 10_000;
 
 function stored(): boolean {
   const age = Date.now() - Number(localStorage.getItem(KEY) ?? 'NaN');
@@ -59,9 +61,11 @@ export function useUpdateHold(busy: boolean, idle: () => Promise<boolean>): bool
       return () => clearInterval(beat);
     }
     if (was.current) {
-      was.current = false;
-      clear();
-      return undefined;
+      const grace = setTimeout(() => {
+        was.current = false;
+        clear();
+      }, GRACE_MS);
+      return () => clearTimeout(grace);
     }
     if (!stored()) {
       setKept(false);

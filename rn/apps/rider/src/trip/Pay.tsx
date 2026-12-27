@@ -10,7 +10,7 @@
 import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { copyText, elevation, fonts, radius, space } from '@taxo/core';
+import { copyText, elevation, fonts, radius, space, useHoldUpdate } from '@taxo/core';
 import { Button, IconButton, InkSurface, LineIcon, type LineName, NashmiFarewell, OrangeHeader, Press, Sheet, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import type { CliqCharge, Payment, PaymentMethod, PaymentStatus } from '@/api/types';
@@ -46,6 +46,8 @@ interface Props {
 export function Pay({ rideId, onHome, onRate, onUnbuilt }: Props) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
+  // **الدفعُ لا يقطعه تحديثٌ إجباريّ**
+  useHoldUpdate();
   const p = usePay(rideId);
   const state = p.state;
   const resolved = p.current;
