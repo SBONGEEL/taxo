@@ -55,6 +55,9 @@ export interface Approach {
 
 const NO_STEPS: RouteStep[] = [];
 
+/** رمزُ الخادم لعرضٍ انتهت مهلتُه (`RideOfferExpired`) */
+const EXPIRED = 'ride_offer_expired';
+
 function approachOf(route: ApproachRoute): Approach | null {
   const points = (route.points ?? []).filter((point) => point.length >= 2).map((point) => [point[0], point[1]] as [number, number]);
   if (points.length < 2) return null;
@@ -197,6 +200,16 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     }
   }, []);
 
+  // **«انتهت مهلةُ هذا الطلب» خبرٌ لا حال** — يُقرأ ويزول، فلا يبقى على الرئيسيّة وهو يستقبل غيرَه
+  useEffect(() => {
+    if (actionCode !== EXPIRED) return undefined;
+    const timer = setTimeout(() => {
+      setActionError(null);
+      setActionCode(null);
+    }, 6_000);
+    return () => clearTimeout(timer);
+  }, [actionCode]);
+
   const covered = subscription?.is_active === true;
   const weakRetry = useFeature(useAppState().user?.country_code, 'weak_network_retry');
   const { goOnline, goOffline, clearError, setRide, dismissOffer, flushTrip } = ride;
@@ -310,7 +323,12 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     () =>
       run(async () => {
         if (!offer) return;
-        await declineRide(offer.ride.id);
+        try {
+          await declineRide(offer.ride.id);
+        } catch (caught) {
+          // **رفضٌ فاتت مهلتُه رفضٌ**: ما أراده وقع — ولا يُقال له خطأ (بقي أحمرَ على رئيسيّته دقائق، S21 ٢٧/١٢)
+          if (!(caught instanceof ApiError && caught.code === EXPIRED)) throw caught;
+        }
         dismissOffer();
       }),
     [dismissOffer, offer, run],
