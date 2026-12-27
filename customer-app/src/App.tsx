@@ -369,7 +369,10 @@ function UnconfirmedOpening() {
 function UpdateWatch() {
   const { ride } = useRide();
   const { user } = useSession();
-  useUpdateBusy(isActive(ride) || ride?.status === "completed", async () =>
+  const { pathname } = useLocation();
+  // **ودفعُ الرحلة وتقييمُها منها** — من فتحهما يكملهما
+  const settling = /^\/(rides\/[^/]+\/(pay|rate)|payments\/|wallet\/pay)/.test(pathname);
+  useUpdateBusy(isActive(ride) || ride?.status === "completed" || settling, async () =>
     user ? !isActive(await getActiveRide()) : tokens.refresh() === null,
   );
   return null;
