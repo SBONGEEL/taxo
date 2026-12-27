@@ -77,9 +77,15 @@ export async function adoptNewerLegacy(): Promise<void> {
   for (const key of LEGACY_SECURE_KEYS) {
     try {
       const legacy = await native.readSecureItem(LEGACY_PREFIX + key);
-      if (!legacy || legacy === (await SecureStore.getItemAsync(key + MIRRORED, OPTIONS))) continue;
-      if (legacy !== (await SecureStore.getItemAsync(key, OPTIONS))) await SecureStore.setItemAsync(key, legacy, OPTIONS);
-      await SecureStore.setItemAsync(key + MIRRORED, legacy, OPTIONS);
+      const mirrored = await SecureStore.getItemAsync(key + MIRRORED, OPTIONS);
+      const current = await SecureStore.getItemAsync(key, OPTIONS);
+      if (legacy && legacy !== mirrored) {
+        if (legacy !== current) await SecureStore.setItemAsync(key, legacy, OPTIONS);
+        await SecureStore.setItemAsync(key + MIRRORED, legacy, OPTIONS);
+      } else if (current !== null && legacy !== current) {
+        // **وما لم يبلغ الموضعَ القديم يُكتب الآن** — الكتابةُ كانت عند التجديد وحدَه، فمن دخل ولم يُجدَّد رمزُه بلا طريق رجوع (قِيس على S21)
+        await mirror(key, current);
+      }
     } catch {
       // مفتاحٌ أُبطل بتغيير قفل الهاتف — يبقى ما عندنا
     }
