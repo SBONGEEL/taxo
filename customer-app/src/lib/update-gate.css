@@ -78,10 +78,3 @@
   margin-top: 22px;
   text-decoration: none;
 }
-
-.t2-update-build {
-  flex: none;
-  margin: 12px 0 0;
-  font-size: 10.5px;
-  color: var(--t2-faint);
-}

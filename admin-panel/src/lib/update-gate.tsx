@@ -110,6 +110,9 @@ const BUSY_MAX_MS = 6 * 60 * 60 * 1000;
 const BUSY_BEAT_MS = 5 * 60 * 1000;
 /** بعد إقلاعٍ والعلامةُ محفوظة: يُسأل الخادمُ أفي رحلةٍ هو — **ولا جوابَ ليس «لا»**، فيُعاد السؤال. */
 const BUSY_ASK_MS = 5_000;
+/** **بين نهاية الرحلة وشاشة التحصيل لحظة** (قِيس على S21، بناء 2226): رُفعت الشجرةُ فيها فلم تُفتح شاشةُ التحصيل، وكابتنُ النقد لا
+ *  يؤكّد ماله. فالفراغُ يُصدَّق بعد مهلة، وما فُتح فيها من تحصيلٍ أو دفعٍ أو تقييمٍ يعيد «مشغول». */
+const BUSY_GRACE_MS = 10_000;
 const busyListeners = new Set<() => void>();
 /** تخزينٌ محجوبٌ لا يُسقط الحمايةَ في الفتحة نفسِها. */
 let busyNow = false;
@@ -154,9 +157,11 @@ export function useUpdateBusy(busy: boolean, idle: () => Promise<boolean>): void
       return () => window.clearInterval(beat);
     }
     if (was.current) {
-      was.current = false;
-      writeBusy(false);
-      return;
+      const grace = window.setTimeout(() => {
+        was.current = false;
+        writeBusy(false);
+      }, BUSY_GRACE_MS);
+      return () => window.clearTimeout(grace);
     }
     if (!updateBusy()) return;
     let alive = true;
@@ -393,9 +398,12 @@ export function UpdateGate({
       if (document.visibilityState === "visible") check();
     };
     document.addEventListener("visibilitychange", onVisible);
+    // **ومن أقلع بلا شبكةٍ يُسأل حين تعود** — وإلا بقي بلا حكمٍ حتى يخرج ويعود
+    window.addEventListener("online", check);
     return () => {
       alive = false;
       window.clearTimeout(timer);
+      window.removeEventListener("online", check);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [app]);
@@ -473,11 +481,6 @@ function Blocking({ verdict }: { verdict: AppVersion }) {
         >
           {tr("تحديث")}
         </a>
-        {/* **الرقمُ مُعرِّفٌ لا كمّية** فيبقى لاتينياً: يُقارَن بما تعرضه شاشةُ
-            «حول التطبيق» وبما يقوله المشرف على الهاتف */}
-        <p className="t2-update-build t2-num" dir="ltr">
-          build {verdict.min_supported_build} +
-        </p>
       </div>
     </div>
   );
