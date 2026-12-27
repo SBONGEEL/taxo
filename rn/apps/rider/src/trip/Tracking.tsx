@@ -56,7 +56,7 @@ interface Props {
 }
 
 /** **ما يُقال عن خصم مشواره** (`useRideOfferNote`) — يُقرأ ثانيةً كلّما تغيّرت حالُه: القبولُ يؤكّد الخصمَ أو يرفعه */
-function useRideOfferNote(rideId: string, status: string): RideOfferNote | null {
+function useRideOfferNote(rideId: string, status: string, fare: string): RideOfferNote | null {
   const [note, setNote] = useState<RideOfferNote | null>(null);
   useEffect(() => {
     let alive = true;
@@ -70,7 +70,8 @@ function useRideOfferNote(rideId: string, status: string): RideOfferNote | null 
     return () => {
       alive = false;
     };
-  }, [rideId, status]);
+    // **والسعرُ مفتاح**: عُدّلت الوجهةُ فتغيّر التقدير ⇐ يُجلب «بلا الخصم» الجديد (قِيس على هواوي 2243: الخادمُ 2.582 والشاشةُ 2.06)
+  }, [fare, rideId, status]);
   return note;
 }
 
@@ -86,7 +87,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
   // الخادم المقرَّب (`rider_estimate`). قِيس على S21 (2079): التذكرةُ قالت 2.24 والبحثُ قال 2.234 لأنّه قرأ `estimated_fare` الخام.
   // **ولا وعدَ بخصمٍ قبل القبول**: عرضٌ معلَّقٌ حتى يقبل كابتنٌ مشارك ⇐ التقديرُ بلا خصمه (`fare_without`) وسطرٌ يقول متى يُطبَّق.
   // قِيس على S21 (2201): التذكرةُ قالت 4.13 والبحثُ قال 3.31 — وعدٌ لم يقله الخادم.
-  const offerNote = useRideOfferNote(ride.id, ride.status);
+  const offerNote = useRideOfferNote(ride.id, ride.status, ride.estimated_fare);
   const estimate = ride.due_amount ?? (offerNote?.pending_until_accept && offerNote.fare_without ? offerNote.fare_without : ride.rider_estimate);
   const fare = formatMoney(ride.final_fare ?? estimate, ride.currency);
   const offerLine = !offerNote
