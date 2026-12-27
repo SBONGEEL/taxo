@@ -4,8 +4,8 @@
 
 import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import { space } from '@taxo/core';
-import { Button, Field, Toggle, Txt, useUi } from '@taxo/ui';
+import { radius, space } from '@taxo/core';
+import { Button, Field, LineIcon, Toggle, Txt, useUi } from '@taxo/ui';
 import { Capacitor, type PluginListenerHandle, registerPlugin } from '@capacitor/core';
 
 import { createTrackLink, pressEmergency } from '@/api/endpoints';
@@ -87,11 +87,16 @@ export function VolumeEmergencySetting() {
     if (next) setExplained(false);
   };
   return (
-    <View style={styles.root} testID="settings-volume">
+    <View style={[styles.root, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]} testID="settings-volume">
       <View style={styles.row}>
+        <View style={[styles.tile, { backgroundColor: ui.c.sunken }]}>
+          <LineIcon name="shield" size={20} />
+        </View>
         <View style={styles.main}>
-          <Txt v="bodyStrong">{tr('زرّ الصوت للطوارئ')}</Txt>
-          <Txt v="label" color={ui.c.muted}>
+          <Txt v="label" color={ui.c.text} style={styles.strong}>
+            {tr('زرّ الصوت للطوارئ')}
+          </Txt>
+          <Txt v="caption" color={ui.c.muted}>
             {tr('اضغط «خفض الصوت» ثلاث مرّات سريعاً أثناء الرحلة والتطبيق مفتوح.')}
           </Txt>
         </View>
@@ -126,7 +131,9 @@ export function VolumeEmergencySetting() {
 }
 
 const styles = StyleSheet.create({
-  root: { gap: space.md, paddingVertical: space.md },
+  root: { borderRadius: radius.card, borderWidth: 1, paddingHorizontal: space.xxl, paddingVertical: space.xl, gap: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  tile: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  strong: { fontWeight: '700' },
   main: { flex: 1, minWidth: 0 },
 });
