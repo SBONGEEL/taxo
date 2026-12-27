@@ -117,8 +117,9 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
   // **الرأسُ المصغَّر «أضواء المدينة»** (قرارُ المالك ٢٥/١٢): اسمُ الفئة ودقائقُها في سطر، وتبديلُ الفئة تحته — والمشهدُ عند
   // طرف النهاية. الطولُ يُحسب من تكبير خطّ الهاتف (إلى حدّه) فلا يُقصّ الاسمُ ولا يطول الرأسُ بلا حاجة
   const headScale = Math.min(Math.max(fontScale, 1), HEAD_FONT_CAP);
-  const heroNameHeight = Math.ceil(32 * headScale);
-  const heroHeight = 4 + heroNameHeight + 4 + 32;
+  // سطرُ الاسم بارتفاعه كاملاً (40) والمسافتان داخله — كان السطرُ يفيض عن صفّه فيُقصّ ذيلُ الحاء في «مريح» على أندرويد 10 (هواوي، ٢٧/١٢)
+  const heroNameHeight = Math.ceil(40 * headScale);
+  const heroHeight = heroNameHeight + 32;
   const country = app.country;
   const home = useHome(app.user?.country_code, app.feature('airport_enabled'), active);
   const { places, recents, loading: placesLoading, refresh: refreshPlaces } = usePlaces();
@@ -567,10 +568,10 @@ const styles = StyleSheet.create({
   cityText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
   // الرأسُ المصغَّر (لوحةُ ٢٥/١٢ `.svn` `.sw`): الصفُّ العلويّ ٤٤، ثمّ اسمُ الفئة ودقائقُها في سطر وتبديلُ الفئة تحته — والطولُ
   // محسوبٌ في المكوّن. وحافّةُ الرأس تمرّ بمنتصف شريط «إلى أين؟»
-  hero: { paddingTop: 4, alignItems: 'flex-start', gap: 4 },
+  hero: { alignItems: 'flex-start' },
   heroLine: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' },
   // سطرٌ أعلى من حاجته ثمّ يُستردّ بالهامش — سطرٌ بقدر الخطّ يقصّ نقطتَي الياء (مقيسٌ على S21: «اقتصادي» بلا نقطتَيها)
-  heroName: { fontFamily: fonts.bold, fontSize: 23, lineHeight: 40, marginVertical: -4, flexShrink: 1 },
+  heroName: { fontFamily: fonts.bold, fontSize: 23, lineHeight: 40, flexShrink: 1 },
   // دقائقُ أقرب كابتن بجوار اسم الفئة — رقماً قصيراً («3 د») ليسعه السطر، ونصُّه الكاملُ لقارئ الشاشة
   eta: { height: 24, paddingHorizontal: 9, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 0 },
   etaDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF7A45' },
