@@ -48,6 +48,10 @@ def _knows_key(driver_id: uuid.UUID | str) -> str:
     return f"dispatch:acks_offers:{driver_id}"
 
 
+def _names_key(driver_id: uuid.UUID | str) -> str:
+    return f"dispatch:names_drawn:{driver_id}"
+
+
 def _ids(raw: Iterable[object]) -> list[str]:
     """معرّفاتٌ صالحةٌ وحدَها — **وما يصل من هاتفٍ لا يصير جزءاً من مفتاحٍ قبل أن يُقرأ UUID**."""
     out: list[str] = []
@@ -104,13 +108,21 @@ async def heard(redis: Redis, driver_id: uuid.UUID, shown: list[uuid.UUID] | Non
     (قِيس على S21 ٢٠٢٦-١٢-٢٦: بطاقاتٌ ظهرت فوق القفل عُدّت فائتة). ولا شيءَ معلَّقٌ ⇐ قراءةٌ واحدةٌ لا تكتب.
 
     **و`shown`: هاتفٌ يقول ما رسمه بعينه** (النسخةُ الجديدة) — فلا يُستدلّ: ما ليس فيها لم يظهر، ولو عادت الشبكةُ بعد ثوانٍ
-    (الإشعارُ المتأخّر يصل وقد انقضى وقتُه فلا يُرسم). و`None` هاتفٌ لا يقول، فيُستدلّ بوصول موقعه كما تقدّم.
+    (الإشعارُ المتأخّر يصل وقد انقضى وقتُه فلا يُرسم). و`None` بابٌ لا يقول، فيُستدلّ بوصول موقعه كما تقدّم.
+
+    **ومن قال هاتفُه مرّةً ما رسمه لا يُستدلّ عليه من بابٍ آخر** (قِيس على S21 ٢٠٢٦-١٢-٢٧): شاشةُ التطبيق ترسل موقعَها لحظةَ تعود الشبكة،
+    بلا قائمة، قبل خدمة الهاتف — فمُحي طلبٌ ضاع بالانقطاع وعاد محسوباً عليه. **وما رُسم يُكتب مرئيّاً فوراً** ولو لم تنقضِ مهلتُه بعد.
     """
     from app.services import quality
 
+    if shown is not None:
+        await redis.set(_names_key(driver_id), "1", ex=KNOWS_TTL_SECONDS)
+        for ride in _ids(shown):
+            await redis.set(_seen_key(driver_id, ride), "1", ex=SEEN_TTL_SECONDS)
+
     since = time.time() - HEARD_WINDOW_SECONDS
     waiting = await redis.zrangebyscore(_pushed_key(driver_id), since, "+inf", withscores=True)
-    if not waiting:
+    if not waiting or (shown is None and await redis.exists(_names_key(driver_id))):
         return
     drawn = None if shown is None else {str(ride) for ride in shown}
     for member, at in waiting:

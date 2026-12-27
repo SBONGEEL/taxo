@@ -170,6 +170,14 @@ async def test_a_phone_that_names_what_it_drew_is_believed(client: AsyncClient) 
     assert set(await missed_offers.pending(redis, driver_id)) == {str(drawn), str(late)}
     await missed_offers.heard(redis, driver_id, [drawn])
     assert await missed_offers.pending(redis, driver_id) == [str(late)]
+    # **وموقعُ الشاشة بعده بلا قائمة لا يمحو ما لم يُرسم** — هو أوّلُ ما يصل حين تعود الشبكة
+    await missed_offers.heard(redis, driver_id)
+    assert await missed_offers.pending(redis, driver_id) == [str(late)]
+    # وما قيل إنه رُسم قبل انقضاء مهلته لا يُسجَّل فائتاً أصلاً
+    early = uuid.uuid4()
+    await missed_offers.heard(redis, driver_id, [early])
+    await missed_offers.record_if_unseen(redis, driver_id, early, by_push=True)
+    assert await missed_offers.pending(redis, driver_id) == [str(late)]
 
 
 async def _acceptance(session_factory, driver_id: uuid.UUID) -> tuple[float, dict]:
@@ -223,6 +231,8 @@ async def test_every_location_door_says_the_phone_is_alive(
     assert said.status_code == 204, said.text
     assert await missed_offers.pending(redis, driver["driver_id"]) == []
 
+    # هاتفٌ لا يسمّي ما رسمه (تطبيقٌ أقدم): نبضةُ مقبسه تقول إنه حيّ
+    await redis.delete(f"dispatch:names_drawn:{driver['driver_id']}")
     await missed_offers.record_if_unseen(redis, driver["driver_id"], uuid.uuid4(), by_push=True)
     async with ws_client() as sockets:
         async with aconnect_ws(f"{WS_DRIVER}?token={driver['token']}", client=sockets) as ws:

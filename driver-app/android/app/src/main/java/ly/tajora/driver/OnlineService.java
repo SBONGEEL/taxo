@@ -305,6 +305,7 @@ public class OnlineService extends Service {
      * لحقيقةٍ لها كاتب.
      */
     private boolean wantsToSend(Location fix) {
+        if (DrawnOffers.unsaid()) return true;
         android.content.SharedPreferences prefs = getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE);
         float moved = lastSent == null ? -1f : fix.distanceTo(lastSent);
         return shouldSend(prefs.getBoolean("motion_aware_location", false), prefs.getBoolean("ride_active", false),
@@ -359,10 +360,12 @@ public class OnlineService extends Service {
     }
 
     private void post(Location fix) {
+        final String drawn = DrawnOffers.json(SystemClock.elapsedRealtime());
         final String body =
             "{\"lat\":" + fix.getLatitude()
             + ",\"lng\":" + fix.getLongitude()
             + ",\"heading\":" + (fix.hasBearing() ? String.valueOf(fix.getBearing()) : "null")
+            + ",\"shown_offers\":" + drawn
             + "}";
         final String url = endpoint;
         final String bearer = token;
@@ -388,6 +391,7 @@ public class OnlineService extends Service {
                 if (code >= 200 && code < 300) {
                     lastPing = SystemClock.elapsedRealtime();
                     unauthorized = 0;
+                    DrawnOffers.said(drawn, lastPing);
                 } else if (code == HttpURLConnection.HTTP_UNAUTHORIZED && bearer.equals(token)) {
                     unauthorized++;
                 }
