@@ -10,7 +10,7 @@
 
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, setDisplayChoice, space, useDisplayChoices } from '@taxo/core';
 import { Button, Chip, Field, IconButton, LineIcon, type LineName, OrangeHeader, Press, Sheet, Toggle, Txt, openAppTour, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -97,6 +97,7 @@ export function Settings({ onBack, onWomen }: SettingsProps) {
   const appearance = useAppearance();
   const { profile, refresh } = useDriver();
   const { user, biometry, setBiometric } = useSession();
+  const display = useDisplayChoices();
   const code = user?.country_code;
   const country = useCountryConfig(code);
   const womenService = useFeature(code, 'women_service_enabled');
@@ -642,6 +643,13 @@ export function Settings({ onBack, onWomen }: SettingsProps) {
             </View>
           </View>
         </View>
+
+        {display.allowed ? (
+          <>
+            <SwitchRow testID="settings-big-text" icon="search" title={tr('نص كبير')} hint={tr('يكبّر كلَّ نصوص التطبيق ليُقرأ أسهل.')} on={display.big} onToggle={() => setDisplayChoice('big', !display.big)} />
+            <SwitchRow testID="settings-contrast" icon="sun" title={tr('تباين عالٍ')} hint={tr('يجعل النصوصَ الباهتة والحوافَّ أوضح.')} on={display.contrast} onToggle={() => setDisplayChoice('contrast', !display.contrast)} />
+          </>
+        ) : null}
 
         <Group label={tr('اللغة والمدينة')} />
         <View style={card}>

@@ -48,6 +48,9 @@ const RIDER_PLUGINS: ReadonlySet<string> = new Set([
   'Launcher',
   'RiderBubble',
   'InAppReview',
+  // حسابُ المكالمة في النظام (البلوتوث والسيّارة) وزرُّ الصوت ثلاثاً للطوارئ
+  'CallBridge',
+  'VolumeTrigger',
 ]);
 
 function captainPlugin(name: string): boolean {

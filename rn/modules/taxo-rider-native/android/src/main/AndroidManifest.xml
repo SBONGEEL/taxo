@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- **مكوّناتُ تطبيق الراكب الأصليّة، بإعلاناتها كما هي** (`customer-app/android/app/src/main/AndroidManifest.xml`) — ما نُقل من
-     ملفّاتها يُعلَن هنا بالخصائص نفسِها، وما لم يُنقل (حسابُ المكالمات في النظام، مزوّدُ الملفّات) لا يُعلَن.
+     ملفّاتها يُعلَن هنا بالخصائص نفسِها، وما لم يُنقل (مزوّدُ الملفّات) لا يُعلَن.
      **والأذوناتُ كلُّها في التطبيق الحاليّ أصلاً** — حارسُ الأذونات (`rn/tools/check-permissions.mjs`) يقيسها على الحزمة الناتجة. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- رنينُ المكالمة فوق القفل -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- مكالمةُ الرحلة يعرفها النظام — إذنٌ عاديٌّ في التطبيق الحاليّ -->
+    <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
 
     <application>
 
@@ -33,6 +35,16 @@
         <receiver
             android:name="ly.tajora.rider.CallDeclineReceiver"
             android:exported="false" />
+
+        <!-- **مكالمةُ الرحلة يعرفها النظام**: حسابٌ مُدارٌ ذاتيّاً — الصوتُ إلى البلوتوث والسيّارة، والشاشةُ شاشةُ التطبيق -->
+        <service
+            android:name="ly.tajora.rider.TaxoConnectionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.ConnectionService" />
+            </intent-filter>
+        </service>
 
         <!-- **بابُ «افتح التطبيق»** — الملفّاتُ المنقولةُ تفتحه باسمه، ويسلّم النيّةَ إلى نشاط React Native ثمّ ينتهي -->
         <activity

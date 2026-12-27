@@ -6,6 +6,7 @@ export * from './brand';
 export * from './build';
 export * from './clipboard';
 export * from './direction';
+export * from './display-choice';
 export * from './foundation';
 export * from './glyphs';
 export * from './legacy-migration';

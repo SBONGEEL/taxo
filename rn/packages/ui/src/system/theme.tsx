@@ -6,7 +6,7 @@
 import { type ReactNode, createContext, useContext, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 import { useFonts } from 'expo-font';
-import { type Colors, type Direction, type Theme, themeOf } from '@taxo/core';
+import { type Colors, type Direction, type Theme, textScaleOf, themeOf, useDisplayChoices } from '@taxo/core';
 
 import Readex400 from '@expo-google-fonts/readex-pro/400Regular/ReadexPro_400Regular.ttf';
 import Readex500 from '@expo-google-fonts/readex-pro/500Medium/ReadexPro_500Medium.ttf';
@@ -31,6 +31,8 @@ export interface Ui extends Omit<Theme, 'c'> {
   c: UiColors;
   direction: Direction;
   french: boolean;
+  /** «نص كبير» — يُضرب فيه مقاسُ كلِّ نصّ (`Txt`) */
+  textScale: number;
   /** نصٌّ بلغة الواجهة — للنصوص التي يكتبها النظامُ نفسُه (حالاتُ الخطأ والفراغ)؛ نصوصُ الشاشات من ملفّات الترجمة المنقولة */
   pick: (ar: string, fr: string) => string;
 }
@@ -63,10 +65,15 @@ interface ProviderProps {
 export function UiProvider({ mode = 'system', direction, french, children }: ProviderProps) {
   const system = useColorScheme();
   const scheme = mode === 'system' ? system : mode;
+  const choices = useDisplayChoices();
+  const textScale = textScaleOf(choices);
+  const contrast = choices.allowed && choices.contrast;
   const value = useMemo<Ui>(() => {
     const theme = themeOf(scheme);
-    return { ...theme, c: { ...theme.c, bg: 'transparent', ground: theme.c.bg }, direction, french, pick: (ar, fr) => (french ? fr : ar) };
-  }, [scheme, direction, french]);
+    // «تباين عالٍ»: الباهتُ والحوافُّ وحدَهما — بلونَي `html.hc` في التطبيق الحاليّ
+    const sharp = !contrast ? null : theme.scheme === 'dark' ? { muted: '#d2d6dc', line: '#5d636c' } : { muted: '#3f3d38', line: '#8d8676' };
+    return { ...theme, c: { ...theme.c, ...sharp, bg: 'transparent', ground: theme.c.bg }, direction, french, textScale, pick: (ar, fr) => (french ? fr : ar) };
+  }, [scheme, direction, french, textScale, contrast]);
   return <UiContext.Provider value={value}>{children}</UiContext.Provider>;
 }
 

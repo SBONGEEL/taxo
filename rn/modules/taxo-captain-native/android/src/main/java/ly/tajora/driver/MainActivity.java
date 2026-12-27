@@ -18,7 +18,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        // نشاطُ React Native بفعله (`tools/with-app-id.js`) — وقد يكون هذا البابُ نفسُه نشاطَ البداية، فلا يُسأل عنه أوّلاً
+        Intent launch = new Intent("ly.tajora.action.OPEN").setPackage(getPackageName());
+        if (launch.resolveActivity(getPackageManager()) == null) launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch != null) {
             Intent from = getIntent();
             if (from != null) {

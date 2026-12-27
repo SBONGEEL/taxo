@@ -30,7 +30,6 @@ def notPorted = [
   'PermissionsPlugin',     // مركزُ الأذونات بُني بما في React Native (`packages/core/bridge/capacitor/permissions.ts`)
   'SpeechInputPlugin',     // بُني في وحدته (`modules/taxo-speech`)
   'InstallReferrerPlugin', // رمزُ الدعوة من المتجر — يُنقل مع رابط التتبّع
-  'VolumeTriggerPlugin',   // يحتاج أزرارَ النشاط (`dispatchKeyEvent`) — لم يُنقل بعد
 ]
 
 def portedJava = new File(layout.buildDirectory.get().asFile, 'taxo-ported/java')

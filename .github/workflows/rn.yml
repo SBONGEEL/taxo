@@ -312,9 +312,11 @@ jobs:
           - app: rider
             id: ly.tajora.rider.up
             legacy: customer-app
+            door: ly.tajora.rider.MainActivity
           - app: captain
             id: ly.tajora.driver.up
             legacy: driver-app
+            door: ly.tajora.driver.MainActivity
     steps:
       - uses: actions/checkout@v4
         with:
@@ -332,7 +334,7 @@ jobs:
         working-directory: rn
       - name: البناء — القناةُ التجريبيّة، بلا إشعارات (المعرّفُ ليس في Firebase)
         env:
-          TAXO_TRIAL_APP_ID: ${{ matrix.id }}
+          TAXO_APP_ID: ${{ matrix.id }}
         run: |
           set -euo pipefail
           code="$(git rev-list --count HEAD)"
@@ -346,6 +348,8 @@ jobs:
           apk=android/app/build/outputs/apk/release/app-release.apk
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           "$bt/aapt2" dump badging "$apk" | head -1 | grep -q "name='${{ matrix.id }}' versionCode='$code'" || { echo "✗ المعرّفُ أو الرقمُ ليس المطلوب"; exit 1; }
+          # **نشاطُ البداية باسمه في التطبيق الحاليّ** — وإلا اختفت أيقونتُه من شاشة صاحبه بعد التحديث
+          "$bt/aapt2" dump badging "$apk" | grep -q "launchable-activity: name='${{ matrix.door }}'" || { echo "✗ نشاطُ البداية تبدّل اسمُه"; exit 1; }
           cp "$apk" "$RUNNER_TEMP/taxo-${{ matrix.app }}-upgraded-$code.apk"
           echo "CODE=$code" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4

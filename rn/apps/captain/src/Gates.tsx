@@ -6,7 +6,7 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts, radius, setTapHaptics, space } from '@taxo/core';
+import { fonts, radius, setDisplayAllowed, setTapHaptics, space } from '@taxo/core';
 import { Button, LineIcon, PageTexture, Press, Txt, useUi } from '@taxo/ui';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -54,6 +54,8 @@ export function Gates({ children }: { children: ReactNode }) {
   const country = useAppState().user?.country_code;
   const haptics = useFeature(country, 'haptics');
   useEffect(() => setTapHaptics(haptics), [haptics]);
+  const display = useFeature(country, 'display_accessibility');
+  useEffect(() => setDisplayAllowed(display), [display]);
   const [verdict, setVerdict] = useState<AppVersion | null>(null);
   const [muted, setMuted] = useState(() => Date.now() < (Number(localStorage.getItem(SNOOZE_KEY) ?? '0') || 0));
   useOnShow(

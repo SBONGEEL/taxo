@@ -10,7 +10,7 @@
 
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, setDisplayChoice, space, useDisplayChoices } from '@taxo/core';
 import { Chip, Field, IconButton, LineIcon, type LineName, OrangeHeader, Press, Sheet, Toggle, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -36,6 +36,7 @@ import {
 } from '@/lib/sound';
 
 import { useAppearance } from '../appearance';
+import { VolumeEmergencySetting } from '../trip/VolumeEmergency';
 
 /** مفتاحُ السوق لـ«نغمة الإشعارات» (`components/NotificationTones`) */
 const TONES_FLAG = 'notification_tones_enabled';
@@ -65,6 +66,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const ui = useUi();
   const appearance = useAppearance();
   const { user, biometry, setBiometric, refreshUser } = useSession();
+  const display = useDisplayChoices();
   const { config } = useConfig();
   const code = user?.country_code;
   const country = config?.countries.find((entry) => entry.country_code === code);
@@ -265,6 +267,15 @@ export function Settings({ onBack }: { onBack: () => void }) {
             </View>
           </View>
         </View>
+
+        {display.allowed ? (
+          <>
+            <SwitchRow testID="settings-big-text" icon="search" title={tr('نص كبير')} hint={tr('يكبّر كلَّ نصوص التطبيق ليُقرأ أسهل.')} on={display.big} onToggle={() => setDisplayChoice('big', !display.big)} />
+            <SwitchRow testID="settings-contrast" icon="sun" title={tr('تباين عالٍ')} hint={tr('يجعل النصوصَ الباهتة والحوافَّ أوضح.')} on={display.contrast} onToggle={() => setDisplayChoice('contrast', !display.contrast)} />
+          </>
+        ) : null}
+
+        <VolumeEmergencySetting />
 
         <Group label={tr('اللغة والمدينة')} />
         <View style={card}>

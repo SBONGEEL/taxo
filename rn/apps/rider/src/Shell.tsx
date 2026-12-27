@@ -52,6 +52,8 @@ import { Settings } from './account/Settings';
 import { type HomeShortcut, type HomeTarget, RiderHome } from './home/RiderHome';
 import { Notifications } from './notifications/Notifications';
 import { MapPick } from './order/MapPick';
+import { useRecordDestination } from '@/lib/smart-destination';
+import { useVolumeEmergency } from './trip/VolumeEmergency';
 import { Unconfirmed, UnconfirmedStrip, useRiderUnconfirmed } from './pay/Unconfirmed';
 import { PlaceSearch } from './order/PlaceSearch';
 import { PlacesProvider, usePlaces } from './places';
@@ -187,6 +189,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const [after, setAfter] = useState<{ rideId: string; step: 'pay' | 'rate' } | null>(null);
   // الرحلةُ القائمة (أو خاتمتُها التي لم تُطوَ) — من الخادم والقناة الحيّة (`lib/ride` المنقول)
   const { ride, closeOutcome, driverPing, refresh } = useRide();
+  // زرُّ الصوت ثلاثاً للطوارئ، وسجلُّ الوجهات لاقتراحها — كلٌّ خلف مفتاحه
+  useVolumeEmergency(ride);
+  useRecordDestination(app.user?.country_code, app.user?.id, ride);
   // **محادثةُ الرحلة وملصقاتُ نشمي** (الأمرُ الخامس ٢٥/١٢، البند ٨) — لوحٌ يفتحه زرُّ «رسالة للكابتن» وحدَه، ويُغلق مع انتهاء الرحلة
   const [chatOpen, setChatOpen] = useState(false);
   const chatRideId = ride?.id ?? null;

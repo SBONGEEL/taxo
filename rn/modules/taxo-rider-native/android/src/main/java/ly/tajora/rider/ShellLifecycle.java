@@ -1,5 +1,6 @@
 package ly.tajora.rider;
 
+import android.app.Activity;
 import android.content.Context;
 
 /**
@@ -28,5 +29,6 @@ public final class ShellLifecycle {
     public static void onResume(Context context) {
         CallAlert.onAppShown(context);
         RiderBubble.onAppShown(context);
+        if (context instanceof Activity) KeyWatch.attach((Activity) context);
     }
 }

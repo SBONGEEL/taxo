@@ -40,8 +40,11 @@ import { api } from '@/api/client';
 import { estimateRide, getMyKmPackages } from '@/api/endpoints';
 import type { Airport, Coordinates, PromoBanner, VehicleCategory } from '@/api/types';
 import { type QuickChip, quickChips, shownCategories } from '@/lib/home-cars-core';
+import { tr } from '@/lib/i18n';
 import { VEHICLE_LABEL } from '@/lib/labels';
 import { buildOpenStyle } from '@/lib/open-map-style';
+import { useSmartDestination } from '@/lib/smart-destination';
+import { metersApart } from '@/lib/smart-destination-core';
 import { formatMoney } from '@/lib/utils';
 import { nearestAirport } from '@/lib/widget-core';
 import { useWidgetFeed } from '@/lib/widget-feed';
@@ -139,6 +142,9 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
   const hereLng = home.here?.lng;
 
   // ——— الوجهاتُ المعتادة: أماكنُ حقيقيّةٌ وحدَها (المنطقُ المنقول `quickChips`) — وما لا وجودَ له لا سطرَ له
+  // **واقتراحُ الوجهة** (`lib/smart-destination` المنقول، خلف مفتاحه): مكانٌ يذهب إليه في هذا الوقت من يومه — سجلُّه على هاتفه وحدَه. يتقدّم
+  // الخاناتِ سؤالاً («إلى …؟») ولا يُكرَّر معه المكانُ نفسُه
+  const smart = useSmartDestination(app.user?.country_code, app.user?.id, home.here ?? home.center);
   const chips = useMemo(() => {
     const saved = (icon: string) => {
       const place = places.find((row) => row.icon === icon);
@@ -147,14 +153,18 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
     const airport = home.airports.length > 0 ? nearestAirport(home.airports, home.center, places) : null;
     // «آخرُ وجهة» من الوجهات الأخيرة نفسِها التي يعرضها لوحُ البحث: داخل سوقه، وليست مكاناً محفوظاً
     const last = recents[0] ?? null;
-    return quickChips({
+    const usual = quickChips({
       home: saved('home'),
       work: saved('work'),
       airport,
       last: last ? { id: `recent:${last.key}`, name: last.address, lat: last.point.lat, lng: last.point.lng } : null,
       labels: { home: ui.pick('المنزل', 'Domicile'), work: ui.pick('العمل', 'Travail'), airport: ui.pick('المطار', 'Aéroport') },
-    }).slice(0, 3);
-  }, [places, recents, home.airports, home.center, ui]);
+    });
+    const asked: QuickChip[] = smart ? [{ kind: 'last', label: tr('إلى {0}؟', { 0: smart.address }), place: { id: `smart:${smart.lat},${smart.lng}`, name: smart.address, lat: smart.lat, lng: smart.lng } }] : [];
+    return [...asked, ...usual.filter((chip) => !smart || metersApart(chip.place, smart) > 150)].slice(0, 3);
+    // الاقتراحُ يعود كائناً جديداً مع كلِّ رسم — الحكمُ بنقطته
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [places, recents, home.airports, home.center, ui, smart?.lat, smart?.lng]);
 
   // ——— سعرُ كلِّ وجهةٍ معتادة: **من الخادم** (`POST /rides/estimate` — تقديرٌ بلا تثبيتٍ ولا كتابة) من موضعه إليها بالفئة المختارة.
   // **لا يُحسب هنا رقم**: ما لم يُجب الخادم (خارج السوق، بلا موضع، انقطاع) لا سعرَ على الخانة. والسؤالُ مرّةً لكلِّ

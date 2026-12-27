@@ -18,10 +18,10 @@ const config: ExpoConfig = {
   // **الخريطةُ الأصليّة** (MapLibre) — ملحقُها يضبط إعدادَ البناء. تجرّ إذنَي الموقع (الدقيق والتقريبيّ)، **وهما في التطبيق
   // الحاليّ أصلاً** (الخريطةُ تحتاجهما لـ«أنت هنا») — فليسا إذناً جديداً، وحارسُ الأذونات يقيسهما على مرجعه.
   // **والدخولُ بالبصمة** — إذناه في التطبيق المنشور أصلاً (`published-permissions.json`).
-  plugins: ['@maplibre/maplibre-react-native', '../../tools/with-calls.js', ['expo-local-authentication', { faceIDPermission: 'لتسجيل الدخول السريع ببصمة الوجه بدل كتابة كلمة المرور.' }]],
+  plugins: ['@maplibre/maplibre-react-native', '../../tools/with-calls.js', ['../../tools/with-app-id.js', { door: 'ly.tajora.driver.MainActivity' }], ['expo-local-authentication', { faceIDPermission: 'لتسجيل الدخول السريع ببصمة الوجه بدل كتابة كلمة المرور.' }]],
   android: {
-    // `TAXO_TRIAL_APP_ID`: حزمةُ تجربة الترقية وحدَها (`rn.yml → upgraded`)
-    package: process.env.TAXO_TRIAL_APP_ID ?? 'ly.tajora.driver.rn',
+    // معرّفُ تجربة الترقية (`rn.yml → upgraded`) يأتي من `TAXO_APP_ID` ولا يغيّر هذا السطر — `tools/with-app-id.js`
+    package: 'ly.tajora.driver.rn',
     versionCode,
     // ملفُّ التسجيل في خدمة الإشعارات من سرِّ البناء (`RN_GOOGLE_SERVICES_B64`) — **لا يُودَع**؛ وبلاه تُبنى الحزمةُ بلا إشعارات
     ...(process.env.TAXO_GOOGLE_SERVICES ? { googleServicesFile: process.env.TAXO_GOOGLE_SERVICES } : null),

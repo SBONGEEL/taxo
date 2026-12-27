@@ -8,6 +8,7 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import ly.tajora.rider.CallBridgePlugin
 import ly.tajora.rider.InAppReviewPlugin
 import ly.tajora.rider.LauncherPlugin
 import ly.tajora.rider.NativeCrashPlugin
@@ -15,6 +16,7 @@ import ly.tajora.rider.RideLivePlugin
 import ly.tajora.rider.RiderBubblePlugin
 import ly.tajora.rider.ScreenSecurePlugin
 import ly.tajora.rider.ShellLifecycle
+import ly.tajora.rider.VolumeTriggerPlugin
 
 private const val EVENT = "pluginEvent"
 
@@ -32,13 +34,15 @@ class TaxoRiderNativeModule : Module() {
       { plugin, event, json -> sendEvent(EVENT, mapOf("plugin" to plugin, "event" to event, "data" to json)) },
     )
     // الأسماءُ نفسُها التي يسجّلها نشاطُ الغلاف — وما لم يُنقل مذكورٌ بسببه في `android/build.gradle`.
-    // **و`CallBridge` لا يُسجَّل**: يحتاج حسابَ مكالماتٍ في النظام، والمكالمةُ الصوتيّةُ لم تُبنَ في هذه النسخة بعد.
     created.register(ScreenSecurePlugin::class.java)
     created.register(NativeCrashPlugin::class.java)
     created.register(RideLivePlugin::class.java)
     created.register(LauncherPlugin::class.java)
     created.register(RiderBubblePlugin::class.java)
     created.register(InAppReviewPlugin::class.java)
+    created.register(CallBridgePlugin::class.java)
+    // يرى المفاتيحَ من `KeyWatch` — يُعلَّق بنشاط React Native عند كلِّ ظهور
+    created.register(VolumeTriggerPlugin::class.java)
     plugins = created
     return created
   }

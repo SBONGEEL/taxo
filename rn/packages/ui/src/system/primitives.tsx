@@ -30,6 +30,7 @@ interface TxtProps extends TextProps {
 export function Txt({ v = 'body', color, center, style, ...rest }: TxtProps) {
   const ui = useUi();
   const t = typeScale[v];
+  const big = ui.textScale > 1 ? scaled(StyleSheet.flatten([{ fontSize: t.size, lineHeight: t.line }, style]) ?? {}, ui.textScale) : null;
   return (
     <Text
       {...rest}
@@ -41,9 +42,15 @@ export function Txt({ v = 'body', color, center, style, ...rest }: TxtProps) {
         { paddingBottom: Math.ceil(t.size * 0.3), marginBottom: -Math.ceil(t.size * 0.3) },
         center ? styles.center : null,
         style,
+        big,
       ]}
     />
   );
+}
+
+/** «نص كبير»: المقاسُ والسطرُ معاً — وإلا قُصّ النصُّ في سطرٍ لم يكبر */
+function scaled(own: TextStyle, by: number): TextStyle {
+  return { fontSize: Math.round((own.fontSize ?? 15) * by), lineHeight: own.lineHeight === undefined ? undefined : Math.round(own.lineHeight * by) };
 }
 
 interface PressProps {

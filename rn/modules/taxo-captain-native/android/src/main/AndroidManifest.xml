@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- **مكوّناتُ التطبيق الحاليّ الأصليّة، بإعلاناتها كما هي** (`driver-app/android/app/src/main/AndroidManifest.xml`) —
-     ما نُقل من ملفّاتها يُعلَن هنا بالخصائص نفسِها. وما لم يُنقل بعد (مكالمةُ الرحلة، مزوّدُ الملفّات) لا يُعلَن.
+     ما نُقل من ملفّاتها يُعلَن هنا بالخصائص نفسِها. وما لم يُنقل بعد (مزوّدُ الملفّات) لا يُعلَن.
      **والأذوناتُ كلُّها في التطبيق الحاليّ أصلاً** — حارسُ الأذونات (`rn/tools/check-permissions.mjs`) يقيسها على الحزمة الناتجة. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- بطاقةُ الطلب فوق القفل -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- مكالمةُ الرحلة يعرفها النظام — إذنٌ عاديٌّ في التطبيق الحاليّ -->
+    <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
     <!-- إشعارُ ما بعد الإقلاع (`BootReceiver`) -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
@@ -46,6 +48,16 @@
             android:showWhenLocked="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:configChanges="orientation|keyboardHidden|screenSize|uiMode" />
+
+        <!-- **مكالمةُ الرحلة يعرفها النظام**: حسابٌ مُدارٌ ذاتيّاً — الصوتُ إلى البلوتوث والسيّارة، والشاشةُ شاشةُ التطبيق -->
+        <service
+            android:name="ly.tajora.driver.TaxoConnectionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.ConnectionService" />
+            </intent-filter>
+        </service>
 
         <!-- **بابُ «افتح التطبيق»**: الملفّاتُ المنقولةُ تفتح `ly.tajora.driver.MainActivity` باسمه — وهو هنا بابٌ بلا شاشة
              يسلّم النيّةَ (وما تحمله من فعل) إلى نشاط React Native ثمّ ينتهي -->
