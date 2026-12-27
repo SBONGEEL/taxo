@@ -299,6 +299,88 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  # **بروفةُ حزمة الناس** (الأمرُ التاسع ٢٧/١٢، ثالثاً/٥): المعرّفُ الحقيقيّ، والاسم، وعنوانُ الخادم العامّ، وكلُّ المعالجات، وصيغةُ Google Play —
+  # **ولا تُرفع ولا يمكن رفعُها**: موقَّعةٌ بمفتاح التصحيح العامّ لا بمفتاح النشر، فيرفضها المتجرُ والهاتفُ الذي عليه المنشور. تُكشف بها مشاكلُ
+  # البناء والأذونات والحجم قبل يوم الإصدار لا فيه. **تُبنى بطلبٍ**: إيداعٌ في رسالته «[بروفة-الإصدار]».
+  rehearsal:
+    name: بروفةُ الإصدار (${{ matrix.app }})
+    if: contains(github.event.head_commit.message, '[بروفة-الإصدار]')
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: rider
+            id: ly.tajora.rider
+            legacy: customer-app
+            door: ly.tajora.rider.MainActivity
+          - app: captain
+            id: ly.tajora.driver
+            legacy: driver-app
+            door: ly.tajora.driver.MainActivity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: rn/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: npm ci --no-audit --no-fund
+        working-directory: rn
+      - name: البناء — بالمعرّف الحقيقيّ وبمفتاح التصحيح
+        env:
+          TAXO_APP_ID: ${{ matrix.id }}
+          EXPO_PUBLIC_TAXO_RELEASE: "1"
+          EXPO_PUBLIC_TAXO_SCHEME_SUFFIX: ""
+        run: |
+          set -euo pipefail
+          code="$(git rev-list --count HEAD)"
+          export TAXO_VERSION_CODE="$code" EXPO_PUBLIC_TAXO_VERSION_CODE="$code"
+          export EXPO_PUBLIC_TAXO_COMMIT="$(git rev-parse --short=7 HEAD)"
+          export VITE_API_BASE_URL="$(node -p "require('./channels.json').channels.public.apiBase")"
+          export EXPO_PUBLIC_TAXO_LEGACY_ORIGIN="$(node -p "require('./channels.json').channels.public.apps['${{ matrix.legacy }}'].shellUrl")"
+          cd "rn/apps/${{ matrix.app }}"
+          npx expo prebuild --platform android --no-install
+          (cd android && ./gradlew --no-daemon bundleRelease)
+          cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/app.aab"
+          cp android/app/debug.keystore "$RUNNER_TEMP/debug.keystore"
+          echo "CODE=$code" >> "$GITHUB_ENV"
+      - name: القياس — الاسمُ والمعرّفُ والبابُ والأذوناتُ والحجم
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh release download 1.18.1 --repo google/bundletool --pattern 'bundletool-all-*.jar' --output bundletool.jar
+          sign=(--ks=debug.keystore --ks-pass=pass:android --ks-key-alias=androiddebugkey --key-pass=pass:android)
+          java -jar bundletool.jar build-apks --bundle=app.aab --output=all.apks --mode=universal "${sign[@]}"
+          unzip -p all.apks universal.apk > universal.apk
+          java -jar bundletool.jar build-apks --bundle=app.aab --output=split.apks "${sign[@]}"
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/aapt2" dump badging universal.apk > badging.txt
+          grep -E "^package|^sdkVersion|^targetSdkVersion|^application-label:|launchable|native-code" badging.txt
+          grep -q "name='${{ matrix.id }}' versionCode='$CODE'" badging.txt || { echo "✗ المعرّفُ أو الرقم"; exit 1; }
+          grep -q "launchable-activity: name='${{ matrix.door }}'" badging.txt || { echo "✗ نشاطُ البداية تبدّل اسمُه"; exit 1; }
+          want="$(node -p "require('$GITHUB_WORKSPACE/channels.json').channels.public.apps['${{ matrix.legacy }}'].appName")"
+          grep -q "^application-label:'$want'" badging.txt || { echo "✗ الاسمُ ليس «$want»"; exit 1; }
+          # الشيفرةُ تخاطب العامَّ وحدَه، ولا أثرَ لخادم التجربة
+          unzip -p universal.apk assets/index.android.bundle > bundle.bin
+          prod="$(node -p "require('$GITHUB_WORKSPACE/channels.json').channels.public.apiBase")"
+          test="$(node -p "require('$GITHUB_WORKSPACE/channels.json').channels.test.apiBase")"
+          grep -a -q "$prod" bundle.bin || { echo "✗ عنوانُ الخادم العامّ ليس في الشيفرة"; exit 1; }
+          if grep -a -q "$test" bundle.bin; then echo "✗ عنوانُ خادم التجربة في حزمة الناس"; exit 1; fi
+          echo "— ما ينزّله هاتفٌ واحد (بايت):"; java -jar bundletool.jar get-size total --apks=split.apks
+          echo "— حجمُ ملفّ Google Play: $(stat -c%s app.aab)"
+          node "$GITHUB_WORKSPACE/rn/tools/check-permissions.mjs" universal.apk "$GITHUB_WORKSPACE/${{ matrix.legacy }}/android/app/src/main/AndroidManifest.xml" "${{ matrix.id }}"
+
   upgraded:
     name: تجربةُ الترقية — النسخةُ الجديدة بالمعرّف نفسِه (${{ matrix.app }})
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[تجربة-الترقية]')

@@ -6,12 +6,15 @@ import type { ExpoConfig } from 'expo/config';
 
 const versionCode = Number(process.env.TAXO_VERSION_CODE ?? '1');
 
+/** البناءُ بمعرّف التطبيق الأخير (`EXPO_PUBLIC_TAXO_SCHEME_SUFFIX` فارغة) */
+const release = process.env.EXPO_PUBLIC_TAXO_SCHEME_SUFFIX === '';
+
 const config: ExpoConfig = {
-  name: 'TAXO كابتن RN',
+  name: release ? 'TAXO Driver' : 'TAXO كابتن RN',
   slug: 'taxo-captain-rn',
   // مخطَّطُ روابط **النسخة التجريبيّة** — غيرُ `taxo-driver` المنشور فلا يخطف رابطاً له (`rn/packages/core/src/links.ts`)
   scheme: `taxo-driver${process.env.EXPO_PUBLIC_TAXO_SCHEME_SUFFIX ?? '-rn'}`,
-  version: '0.0.1',
+  version: release ? '3.0' : '0.0.1',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
