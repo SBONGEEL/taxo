@@ -55,16 +55,21 @@ def check(aab: str) -> None:
     print(f"  ✓ الفحص · {badge.get('version_code')} · {pathlib.Path(aab).stat().st_size} بايت")
 
 
+# **الفحصُ قبل فتح التعديل**: يقرأ حالَ المتجر بتعديلٍ له، وفتحُ ثانٍ يُسقط الأوّل («This Edit has been deleted» — ٢٨/١٢)
+if mode == "internal":
+    check(target)
 eid = pa.call(t, "POST", f"{PKG}/edits")["id"]
 try:
     alpha_before = pa.call(t, "GET", f"{PKG}/edits/{eid}/tracks/alpha")
     if mode == "internal":
-        check(target)
         req = urllib.request.Request(f"https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{PKG}/edits/{eid}/bundles?uploadType=media",
                                      method="POST", data=pathlib.Path(target).read_bytes(),
                                      headers={"Authorization": f"Bearer {t}", "Content-Type": "application/octet-stream"})
-        with urllib.request.urlopen(req, timeout=900) as r:
-            vc = str(json.load(r)["versionCode"])
+        try:
+            with urllib.request.urlopen(req, timeout=900) as r:
+                vc = str(json.load(r)["versionCode"])
+        except urllib.error.HTTPError as e:
+            raise SystemExit(f"✗ رفضُ الحزمة {e.code}: {(e.read() or b'')[:600].decode(errors='replace')}")
         print(f"✓ الحزمةُ رُفعت: {vc}")
         mapping = pathlib.Path(target).parents[2] / "mapping" / pathlib.Path(target).parent.name / "mapping.txt"
         if mapping.is_file():
