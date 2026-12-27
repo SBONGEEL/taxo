@@ -10,8 +10,10 @@ name: RN
 on:
   push:
     branches: ["work/rn-apps"]
+    # حزمةُ المتجر الموقَّعة — وظيفةُ `play` وحدَها
+    tags: ["rn-rider-v*", "rn-captain-v*"]
     # **ومعها شيفرةُ التطبيقَين الحاليَّين**: المنقولُ نسخةٌ منها، فتغيّرُ الأصل يجب أن يشغّل حارسَ المنقول
-    paths: ["rn/**", ".github/workflows/rn.yml", "customer-app/src/**", "driver-app/src/**"]
+    paths: ["rn/**", ".github/workflows/rn.yml", "customer-app/src/**", "driver-app/src/**", "driver-app/android/app/src/main/**", "customer-app/android/app/src/main/**"]
   workflow_dispatch:
 
 concurrency:
@@ -66,6 +68,7 @@ jobs:
 
   apk:
     name: الحزمةُ التجريبيّة (${{ matrix.app }})
+    if: "!startsWith(github.ref, 'refs/tags/')"
     needs: check
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -388,6 +391,113 @@ jobs:
           echo "— ما ينزّله هاتفٌ واحد (بايت):"; java -jar bundletool.jar get-size total --apks=split.apks
           echo "— حجمُ ملفّ Google Play: $(stat -c%s app.aab)"
           node "$GITHUB_WORKSPACE/rn/tools/check-permissions.mjs" universal.apk "$GITHUB_WORKSPACE/${{ matrix.legacy }}/android/app/src/main/AndroidManifest.xml" "${{ matrix.id }}"
+
+  # **حزمةُ المتجر الموقَّعة** (الأمرُ الحادي عشر ٢٧/١٢، ثالثاً): بوسمٍ وحدَه — `rn-rider-v<رقم>` أو `rn-captain-v<رقم>` — لا مع أيِّ دفعٍ آخر.
+  # المعرّفُ الحقيقيّ، والقناةُ العامّة، وملفُّ Firebase للناس، ومفتاحُ الرفع نفسُه الذي يوقّع التطبيقين الحاليّين (`ci.yml → packages`).
+  # **ولا تُرفع من هنا**: تُنزَّل وتُفحص وتُرفع بـ`scripts/play_api.py` كما كانت.
+  play:
+    name: حزمةُ المتجر
+    if: startsWith(github.ref, 'refs/tags/rn-')
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: أيُّ تطبيقٍ — من الوسم، والرقمُ من التاريخ
+        run: |
+          set -euo pipefail
+          code="$(git rev-list --count HEAD)"
+          case "$GITHUB_REF_NAME" in
+            "rn-rider-v$code") app=rider; id=ly.tajora.rider; legacy=customer-app; door=ly.tajora.rider.MainActivity ;;
+            "rn-captain-v$code") app=captain; id=ly.tajora.driver; legacy=driver-app; door=ly.tajora.driver.MainActivity ;;
+            *) echo "✗ الوسمُ $GITHUB_REF_NAME لا يطابق rn-rider-v$code ولا rn-captain-v$code"; exit 1 ;;
+          esac
+          { echo "CODE=$code"; echo "APP=$app"; echo "APP_ID=$id"; echo "LEGACY=$legacy"; echo "DOOR=$door"; } >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: rn/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: npm ci --no-audit --no-fund
+        working-directory: rn
+      # **المفتاحُ خارج الشجرة، وكلمتُه في إعداد gradle للمجرى** — لا في سطر أمرٍ ولا في سجلّ. وغيابُ سرٍّ يوقف باسمه
+      - name: مفتاحُ التوقيع وملفُّ Firebase
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GS_B64: ${{ secrets.GOOGLE_SERVICES_B64 }}
+        run: |
+          set -euo pipefail
+          for v in KS_B64 KS_PASS KEY_PASS KEY_ALIAS GS_B64; do [ -n "${!v:-}" ] || { echo "SECRET_MISSING $v"; exit 1; }; done
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/taxo-release.jks"
+          mkdir -p "$HOME/.gradle"; umask 077
+          {
+            echo "android.injected.signing.store.file=$RUNNER_TEMP/taxo-release.jks"
+            echo "android.injected.signing.store.password=$KS_PASS"
+            echo "android.injected.signing.key.alias=$KEY_ALIAS"
+            echo "android.injected.signing.key.password=$KEY_PASS"
+          } >> "$HOME/.gradle/gradle.properties"
+          printf '%s' "$GS_B64" | base64 -d > "$RUNNER_TEMP/google-services.json"
+          node -e 'const ids=JSON.parse(require("fs").readFileSync(process.argv[1])).client.map(c=>c.client_info.android_client_info.package_name);if(!ids.includes(process.argv[2])){console.error("✗ ليس في ملفّ Firebase هذا التطبيق");process.exit(1)}' "$RUNNER_TEMP/google-services.json" "$APP_ID"
+          echo "TAXO_GOOGLE_SERVICES=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+      - name: البناء
+        env:
+          EXPO_PUBLIC_TAXO_RELEASE: "1"
+          EXPO_PUBLIC_TAXO_SCHEME_SUFFIX: ""
+        run: |
+          set -euo pipefail
+          export TAXO_APP_ID="$APP_ID" TAXO_VERSION_CODE="$CODE" EXPO_PUBLIC_TAXO_VERSION_CODE="$CODE"
+          export EXPO_PUBLIC_TAXO_COMMIT="$(git rev-parse --short=7 HEAD)"
+          export VITE_API_BASE_URL="$(node -p "require('./channels.json').channels.public.apiBase")"
+          export EXPO_PUBLIC_TAXO_LEGACY_ORIGIN="$(node -p "require('./channels.json').channels.public.apps['$LEGACY'].shellUrl")"
+          cd "rn/apps/$APP"
+          npx expo prebuild --platform android --no-install
+          (cd android && ./gradlew --no-daemon bundleRelease)
+          mkdir -p "$RUNNER_TEMP/out"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/taxo-$APP-$CODE.aab"
+          cp android/app/build/generated/sourcemaps/react/release/*.map "$RUNNER_TEMP/out/" || echo "::warning::لا خريطةَ شيفرة"
+          cp android/app/debug.keystore "$RUNNER_TEMP/debug.keystore"
+      - name: القياس — الشهادةُ والمعرّفُ والبابُ والخادمُ والأذونات
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          aab="$RUNNER_TEMP/out/taxo-$APP-$CODE.aab"; cd "$RUNNER_TEMP"
+          keytool -printcert -jarfile "$aab" | grep -E 'Owner:|SHA256:' | head -2 | tee cert.txt
+          grep -q "SHA256:" cert.txt || { echo "✗ الحزمةُ بلا توقيع"; exit 1; }
+          if grep -q "Android Debug" cert.txt; then echo "✗ موقَّعةٌ بمفتاح التصحيح"; exit 1; fi
+          gh release download 1.18.1 --repo google/bundletool --pattern 'bundletool-all-*.jar' --output bundletool.jar
+          java -jar bundletool.jar build-apks --bundle="$aab" --output=all.apks --mode=universal --ks=debug.keystore --ks-pass=pass:android --ks-key-alias=androiddebugkey --key-pass=pass:android
+          unzip -p all.apks universal.apk > universal.apk
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/aapt2" dump badging universal.apk > badging.txt
+          grep -E "^package|^sdkVersion|^targetSdkVersion|^application-label:|launchable|native-code" badging.txt
+          grep -q "name='$APP_ID' versionCode='$CODE'" badging.txt || { echo "✗ المعرّفُ أو الرقم"; exit 1; }
+          grep -q "launchable-activity: name='$DOOR'" badging.txt || { echo "✗ نشاطُ البداية تبدّل اسمُه"; exit 1; }
+          want="$(node -p "require('$GITHUB_WORKSPACE/channels.json').channels.public.apps['$LEGACY'].appName")"
+          grep -q "^application-label:'$want'" badging.txt || { echo "✗ الاسمُ ليس «$want»"; exit 1; }
+          if grep -q "application-debuggable" badging.txt; then echo "✗ حزمةُ تصحيح"; exit 1; fi
+          unzip -p universal.apk assets/index.android.bundle > bundle.bin
+          prod="$(node -p "require('$GITHUB_WORKSPACE/channels.json').channels.public.apiBase")"
+          test="$(node -p "require('$GITHUB_WORKSPACE/channels.json').channels.test.apiBase")"
+          grep -a -q "$prod" bundle.bin || { echo "✗ عنوانُ الخادم العامّ ليس في الشيفرة"; exit 1; }
+          if grep -a -q "$test" bundle.bin; then echo "✗ عنوانُ خادم التجربة في حزمة الناس"; exit 1; fi
+          "$bt/aapt2" dump resources universal.apk | grep -q "string/google_app_id" || { echo "✗ Firebase غائب — لا إشعارات"; exit 1; }
+          node "$GITHUB_WORKSPACE/rn/tools/check-permissions.mjs" universal.apk "$GITHUB_WORKSPACE/$LEGACY/android/app/src/main/AndroidManifest.xml" "$APP_ID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-${{ env.APP }}-${{ env.CODE }}
+          path: ${{ runner.temp }}/out/
+          retention-days: 90
+          if-no-files-found: error
 
   upgraded:
     name: تجربةُ الترقية — النسخةُ الجديدة بالمعرّف نفسِه (${{ matrix.app }})
