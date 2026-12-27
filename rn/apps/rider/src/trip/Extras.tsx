@@ -1,7 +1,7 @@
 // **ما يزيد على شاشة المتابعة بحسب نوع الرحلة** — من `ParcelTrackT2` · `HourlyTrackT2` · `ForOtherTrackT2` · `NegotiationTrackT2` ·
 // `DestinationChangeT2` · `EmergencyT2` الحاليّة، بنصوصها ونداءاتها. **والرحلةُ تُقرأ من صفّها لا من المفتاح**: ما طُلب يكمل ولو أُطفئ.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Share, StyleSheet, View } from 'react-native';
 import { elevation, fonts, radius, space } from '@taxo/core';
 import { Button, Field, type LineName, LineIcon, Press, SosPanel, Txt, useUi } from '@taxo/ui';
@@ -66,15 +66,16 @@ function Failed({ text }: { text: string | null }) {
   ) : null;
 }
 
-export function TripExtras({ ride, onChanged }: { ride: Ride; onChanged: () => void }) {
+/** `onGrow`: ظهر تحت الشاشة ما يُضغط — صاحبُها يُنزل القائمةَ إليه */
+export function TripExtras({ ride, onChanged, onGrow }: { ride: Ride; onChanged: () => void; onGrow?: () => void }) {
   const live = ride.status === 'accepted' || ride.status === 'arrived' || ride.status === 'in_progress' || ride.status === 'at_stop';
   return (
     <>
       <PauseNotice ride={ride} />
       <ServiceInfo ride={ride} onChanged={onChanged} />
       {ride.status === 'searching' || ride.status === 'requested' ? <Negotiation ride={ride} onChanged={onChanged} /> : null}
-      <ChangeDestination ride={ride} onChanged={onChanged} />
-      {live ? <Emergency ride={ride} /> : null}
+      <ChangeDestination ride={ride} onChanged={onChanged} onGrow={onGrow} />
+      {live ? <Emergency ride={ride} onGrow={onGrow} /> : null}
     </>
   );
 }
@@ -261,7 +262,7 @@ function Negotiation({ ride, onChanged }: { ride: Ride; onChanged: () => void })
 }
 
 /** **«تعديل الوجهة»** — السعرُ أوّلاً ولا يتغيّر شيءٌ قبل «تأكيد»؛ والزرُّ حيث يسمح نوعُ الرحلة ومفتاحُ طورها وحدَه */
-function ChangeDestination({ ride, onChanged }: { ride: Ride; onChanged: () => void }) {
+function ChangeDestination({ ride, onChanged, onGrow }: { ride: Ride; onChanged: () => void; onGrow?: () => void }) {
   const ui = useUi();
   const app = useAppState();
   const { places, recents, refresh } = usePlaces();
@@ -350,7 +351,10 @@ function ChangeDestination({ ride, onChanged }: { ride: Ride; onChanged: () => v
           setBusy(true);
           setError(null);
           quoteDestination(ride.id, { lat: place.coordinates.lat, lng: place.coordinates.lng, address: place.address || place.name || null })
-            .then(setQuote)
+            .then((next) => {
+              setQuote(next);
+              onGrow?.();
+            })
             .catch((caught: unknown) => setError(caught instanceof ApiError ? caught.message : tr('تعذّر حساب السعر الجديد — حاول مرة أخرى')))
             .finally(() => setBusy(false));
         }}
@@ -359,12 +363,18 @@ function ChangeDestination({ ride, onChanged }: { ride: Ride; onChanged: () => v
   );
 }
 
-function Emergency({ ride }: { ride: Ride }) {
+function Emergency({ ride, onGrow }: { ride: Ride; onGrow?: () => void }) {
   const [open, setOpen] = useState(false);
   const [number, setNumber] = useState<string | null>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState<string | null>(null);
   useBubbleAction('emergency', () => setOpen(true));
+  // أزرارُها تُرسم تحت الشريط السفليّ: تُنزل القائمةُ إليها لحظةَ تُفتح
+  const grow = useRef(onGrow);
+  grow.current = onGrow;
+  useEffect(() => {
+    if (open) grow.current?.();
+  }, [open]);
   useEffect(() => {
     if (!open || number !== null) return;
     supportContacts(ride.country_code)

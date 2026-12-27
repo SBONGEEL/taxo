@@ -227,6 +227,10 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
             onChanged={() => {
               void refresh();
             }}
+            // سعرُ الوجهة الجديدة وأزرارُ الطوارئ تُرسم تحت الشريط السفليّ — قِيس على S21 (2220): لمسةُ «تأكيد» أصابت «الرئيسية»
+            onGrow={() => {
+              setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 80);
+            }}
             onClose={() => {
               closeOutcome(ride.id);
               onClosed();

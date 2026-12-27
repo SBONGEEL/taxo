@@ -35,6 +35,8 @@ interface Props {
   ping: DriverPing | null;
   /** أُلغيت — تُسأل الحالةُ من الخادم */
   onChanged: () => void;
+  /** ظهر تحت الشاشة ما يُضغط (سعرُ الوجهة الجديدة، أزرارُ الطوارئ) */
+  onGrow?: () => void;
   /** طيُّ الخاتمة والعودةُ إلى الرئيسيّة */
   onClose: () => void;
   /** «اطلب من جديد» بعد إلغاء الكابتن أو تعذّر إيجاده — إلى التذكرة بالنقطتين نفسِهما */
@@ -72,7 +74,7 @@ function useRideOfferNote(rideId: string, status: string): RideOfferNote | null 
   return note;
 }
 
-export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCall, onMessage, unreadMessages = 0, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
+export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPay, onCall, onMessage, unreadMessages = 0, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
   const ui = useUi();
   const women = useWomenService();
   const t = useTrackingSheet({ ride, onChanged });
@@ -173,7 +175,7 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
           <LoadingLine />
         </View>
         {offer}
-        <TripExtras ride={ride} onChanged={onChanged} />
+        <TripExtras ride={ride} onChanged={onChanged} onGrow={onGrow} />
         {error}
         {sheet}
       </View>
@@ -260,7 +262,7 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
         </Press>
       </View>
       {offer}
-      <TripExtras ride={ride} onChanged={onChanged} />
+      <TripExtras ride={ride} onChanged={onChanged} onGrow={onGrow} />
       {CANCELLABLE.has(ride.status) ? (
         <Press testID="trip-cancel" onPress={() => t.setConfirming(true)} label={ui.pick('إلغاء الرحلة', 'Annuler la course')} style={styles.link}>
           <Txt color={ui.c.muted} style={styles.linkText}>
