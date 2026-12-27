@@ -772,6 +772,63 @@ async def test_a_country_code_is_two_latin_letters(
     assert refused.status_code == 422, refused.text
 
 
+PLAY = "https://play.google.com/store/apps/details?id=ly.tajora.rider"
+
+
+async def _phone(client: AsyncClient, build: int, **phone: Any) -> dict:
+    """سؤالُ هاتفٍ يصف نفسَه: رقمُ أندرويد، وأفيه خدماتُ Google."""
+    response = await client.get(
+        "/public/app-version", params={"app": "rider", "platform": "android", "build": build, **phone}
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+async def test_a_phone_that_cannot_update_is_never_locked(
+    client: AsyncClient, admin_headers: dict, links
+) -> None:
+    """**قفلٌ بلا مخرجٍ لا يُكتب** (الأمرُ العاشر ٢٠٢٦-١٢-٢٧) — أندرويد لا تدعمه النسخة، وهاتفٌ بلا متجر Google."""
+    created = await _create(
+        client, admin_headers, build=400, min_supported_build=400, download_url=PLAY
+    )
+    assert created.status_code == 201, created.text
+
+    # من يقدر يُقفل — ومن لا نعرف هاتفَه يُحكم بما كان
+    assert (await _phone(client, 390))["state"] == "forced"
+    assert (await _phone(client, 390, android=7, gms="true"))["state"] == "forced"
+
+    # أندرويد 6: لا نسخةَ تعمل عليه ⇐ لا قفلَ ولا تنبيه
+    assert (await _phone(client, 390, android=6))["state"] == "ok"
+
+    # بلا خدمات Google: تنبيهٌ يُغلق إلى صفحة التحميل
+    huawei = await _phone(client, 390, android=12, gms="false")
+    assert huawei["state"] == "optional"
+    assert huawei["download_url"] == releases_service.SITE_DOWNLOAD_URL
+
+
+async def test_a_withdrawn_release_forces_nobody(
+    client: AsyncClient, admin_headers: dict, links
+) -> None:
+    """**التراجعُ مع الإجبار**: يُرفع صفُّ النسخة الموقوفة فيعود الحكمُ السابقُ فوراً، ثمّ تُكتب نسخةُ التراجع برقمٍ أعلى."""
+    old = await _create(client, admin_headers, build=300, min_supported_build=200)
+    assert old.status_code == 201, old.text
+    new = await _create(client, admin_headers, build=400, min_supported_build=400)
+    assert new.status_code == 201, new.text
+    assert (await _phone(client, 300))["state"] == "forced"
+
+    gone = await client.delete(f"/admin/releases/{new.json()['id']}", headers=admin_headers)
+    assert gone.status_code == 204, gone.text
+    assert (await _phone(client, 300))["state"] == "ok"
+    # من وصلته النسخةُ الموقوفةُ لا يُقفل كذلك
+    assert (await _phone(client, 400))["state"] == "ok"
+
+    # نسخةُ التراجع: اختياريّةٌ للجميع، ولا تُجبر إلا إن رُفع حدُّها
+    back = await _create(client, admin_headers, build=410, min_supported_build=200)
+    assert back.status_code == 201, back.text
+    assert (await _phone(client, 400))["state"] == "optional"
+    assert (await _phone(client, 410))["state"] == "ok"
+
+
 async def test_zero_hours_means_every_open(
     client: AsyncClient, admin_headers: dict, links
 ) -> None:
