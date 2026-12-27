@@ -152,7 +152,7 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
             </View>
             {/* الرقمُ لا يُحرَّر ولا يُعرَّب — معرَّفٌ يُقارَن ويُملى */}
             <Txt v="label" color={ui.c.onHeader} style={styles.phone} testID="account-phone">
-              {user?.phone ?? ''}
+              {user?.phone ? `\u2066${user.phone}\u2069` : ''}
             </Txt>
           </View>
           <IconButton testID="account-edit" icon="edit" label={tr('بياناتي')} onPress={() => onPage('profile')} onHeader />

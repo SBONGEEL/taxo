@@ -402,7 +402,7 @@ function TripCard({
                 >
                   <LineIcon name="phone" size={16} color={ui.c.accentText} />
                   <Txt v="caption" color={ui.c.text} style={styles.ltr}>
-                    {person.phone}
+                    {`\u2066${person.phone}\u2069`}
                   </Txt>
                 </Press>
               ) : null}

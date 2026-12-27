@@ -79,7 +79,7 @@ export function Profile({ onBack }: ProfileProps) {
               {user.name}
             </Txt>
             <Txt v="label" color={ui.c.muted} style={styles.phone} testID="profile-phone">
-              {user.phone ?? ''}
+              {user.phone ? `\u2066${user.phone}\u2069` : ''}
             </Txt>
             <Txt v="label" color={ui.c.text} style={styles.strong}>
               {tr('صورتي')}

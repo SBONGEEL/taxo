@@ -178,7 +178,8 @@ export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMe
             {/* الرقمُ معرّفٌ يُقارَن ويُملى — والرقمُ والتقييمُ سطرٌ واحدٌ تحت الاسم */}
             <View style={styles.line}>
               <Txt v="caption" color={ui.c.muted} style={styles.num} testID="account-phone">
-                {user.phone ? (country ? forDisplay(user.phone, country.dial_code) : user.phone) : '—'}
+                {/* الرقمُ يُعزل باتّجاهه — وإلا قلب السطرُ العربيُّ علامةَ «+» إلى آخره (ظهر على S21) */}
+                {user.phone ? `\u2066${country ? forDisplay(user.phone, country.dial_code) : user.phone}\u2069` : '—'}
               </Txt>
               {/* ولا «★ 0.00» لمن لم يُقيَّم بعد */}
               {rating ? (
