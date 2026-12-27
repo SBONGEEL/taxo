@@ -5,10 +5,10 @@
 import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { fonts, space } from '@taxo/core';
-import { Button, LineIcon, Press, Sheet, SosPanel, Txt, useUi } from '@taxo/ui';
+import { Button, Face, LineIcon, Press, Sheet, SosPanel, Txt, useUi } from '@taxo/ui';
 
-import { ApiError } from '@/api/client';
-import { confirmPayment, getRidePayments, pressEmergency, supportContacts } from '@/api/endpoints';
+import { ApiError, api } from '@/api/client';
+import { confirmPayment, getRidePayments, pressEmergency, reportRiderPhoto, supportContacts } from '@/api/endpoints';
 import type { Payment, Ride } from '@/api/types';
 import { tr } from '@/lib/i18n';
 import { currencyLabel, digits, formatAmount } from '@/lib/utils';
@@ -19,6 +19,60 @@ const SOFT = 'rgba(255,255,255,0.74)';
 
 /** تفتحه «طوارئ» من قائمة الزرّ العائم — ولا رحلةَ ⇐ لا صفَّ ولا أثر */
 export const EMERGENCY_EVENT = 'taxo:emergency-open';
+
+/** **صورةُ الراكب** (`components/ride/RiderAvatar.tsx`) — من باب الرحلة لكابتنها وحدَه، ولمسُها يكبّرها وفيها بلاغٌ يحجبها فوراً عن
+ *  الجميع. **ولا تُعرض في الطرد ولا في رحلةٍ لغير صاحبها**: صورةُ المرسل ليست وجهَ أحدٍ في السيارة */
+export function RiderRow({ ride }: { ride: Ride }) {
+  const ui = useUi();
+  const [round, setRound] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (ride.for_other || ride.ride_type === 'parcel') return null;
+  const photo = () => api.blob(`/rides/${ride.id}/rider/photo`);
+  const id = `${ride.id}-${round}`;
+  const close = () => {
+    setOpen(false);
+    setAsking(false);
+    setError(null);
+  };
+  const report = async () => {
+    setError(null);
+    try {
+      await reportRiderPhoto(ride.id);
+      // البابُ نفسُه يردّ الحرفَ بعد البلاغ — تُسأل ثانيةً ويُعرض ما وصل
+      setRound((value) => value + 1);
+      close();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : tr('تعذّر إرسال البلاغ'));
+    }
+  };
+  return (
+    <View style={styles.row} testID="trip-rider">
+      <Press testID="trip-rider-face" label={tr('صورة الراكب')} onPress={() => setOpen(true)}>
+        <Face id={id} load={photo} size={46} background="rgba(255,255,255,0.14)" color="#FFFFFF" />
+      </Press>
+      <Txt color="#FFFFFF" style={[styles.title, styles.grow]}>
+        {tr('راكب TAXO')}
+      </Txt>
+      <Sheet open={open} onClose={close} title={tr('صورة الراكب')} testID="trip-rider-sheet">
+        <View style={styles.sheet}>
+          <Face id={`${id}-big`} load={photo} size={170} background={ui.c.sunken} color={ui.c.text} style={styles.bigFace} testID="trip-rider-big" />
+          {error ? <Txt color={ui.c.danger}>{error}</Txt> : null}
+          {asking ? (
+            <>
+              <Txt color={ui.c.warning}>{tr('ستُحجب صورةُ هذا الراكب فوراً عن الجميع، ويُعرض البلاغُ على مشرفٍ يفصل فيه. ولا يُلغى البلاغُ بعد إرساله.')}</Txt>
+              <Button testID="trip-rider-report-yes" label={tr('تأكيد البلاغ')} kind="danger" size="md" onPress={report} />
+              <Button testID="trip-rider-report-no" label={tr('تراجع')} kind="ghost" size="md" onPress={() => setAsking(false)} />
+            </>
+          ) : (
+            <Button testID="trip-rider-report" label={tr('بلّغ عن هذه الصورة')} kind="ghost" size="md" onPress={() => setAsking(true)} />
+          )}
+        </View>
+      </Sheet>
+    </View>
+  );
+}
 
 /** **الطرفُ الآخر**: مستلمُ الطرد أو مُسلِّمُ الغرض، أو الراكبُ الفعليّ في رحلةٍ لغير صاحبها — باسمه وعنوانه ورقمه من القبول حتى
  *  الانتهاء (الخادمُ لا ينشرها بعده) */
@@ -276,4 +330,5 @@ const styles = StyleSheet.create({
   gotText: { fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 21 },
   refuse: { marginTop: 6, height: 42, alignItems: 'center', justifyContent: 'center' },
   sheet: { gap: space.md, paddingBottom: space.md },
+  bigFace: { alignSelf: 'center' },
 });

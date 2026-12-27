@@ -27,7 +27,7 @@ import { currencyLabel, digits, formatAmount } from '@/lib/utils';
 import type { Approach } from '../home/useCaptainHome';
 import { useAppState } from '../state';
 import { StopStrip, TurnStrip } from './Guidance';
-import { Emergency, HourlyCash, HourlyStrip, PartyRow, PrefsRow, RefuseParcel } from './Extras';
+import { Emergency, HourlyCash, HourlyStrip, PartyRow, PrefsRow, RefuseParcel, RiderRow } from './Extras';
 
 const INK = '#14161A';
 const ORANGE = '#F05A28';
@@ -225,6 +225,7 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
       ) : null}
 
       <TurnStrip turn={turn} />
+      <RiderRow ride={ride} />
       <PartyRow ride={ride} />
       <StopStrip ride={ride} />
       <PrefsRow ride={ride} />

@@ -21,6 +21,7 @@ import {
   supportContacts,
 } from '@/api/endpoints';
 import type { DestinationChange, NegotiationState, Ride } from '@/api/types';
+import { MINUTES, countOf } from '@/lib/arabic-count';
 import { useBubbleAction } from '@/lib/bubble-actions';
 import { DESTINATION_CHANGE_IN_RIDE_FLAG, DESTINATION_CHANGE_SEARCHING_FLAG, canChangeDestination } from '@/lib/destination-change';
 import { payerLine, trackUrl } from '@/lib/for-other';
@@ -69,11 +70,45 @@ export function TripExtras({ ride, onChanged }: { ride: Ride; onChanged: () => v
   const live = ride.status === 'accepted' || ride.status === 'arrived' || ride.status === 'in_progress' || ride.status === 'at_stop';
   return (
     <>
+      <PauseNotice ride={ride} />
       <ServiceInfo ride={ride} onChanged={onChanged} />
       {ride.status === 'searching' || ride.status === 'requested' ? <Negotiation ride={ride} onChanged={onChanged} /> : null}
       <ChangeDestination ride={ride} onChanged={onChanged} />
       {live ? <Emergency ride={ride} /> : null}
     </>
+  );
+}
+
+/** **«العدّادُ يعمل ولماذا»** (`components/ride/PauseNotice.tsx`): الوقتُ يمشي هنا والمالُ من الخادم، والمهلةُ تُقال قبل أن تنتهي */
+function PauseNotice({ ride }: { ride: Ride }) {
+  const ui = useUi();
+  const pause = ride.open_pause;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!pause) return undefined;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+    // العدّادُ لوقفةٍ بعينها — والرحلةُ نفسُها تُبثّ في كلِّ إطار
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pause?.id]);
+  if (!pause) return null;
+  const seconds = Math.max(0, Math.floor((now - new Date(pause.started_at).getTime()) / 1000));
+  const free = pause.free_minutes;
+  const billing = seconds / 60 >= free;
+  return (
+    <Card testID="trip-pause">
+      <Line strong icon="history" text={`${pause.kind === 'arrival' ? tr('الكابتن ينتظرك عند نقطة الانطلاق') : tr('الكابتن واقفٌ بطلبك')} · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`} />
+      <Line
+        icon="cash"
+        text={`${billing ? tr('رسم الانتظار حتى الآن') : tr('أول {0} مجاناً', { 0: countOf(free, MINUTES, true) })} · ${formatAmount(ride.pause_charge, ride.currency)} ${currencyLabel(ride.currency)}`}
+      />
+      {pause.over_max ? (
+        <Txt color={ui.c.warning} style={styles.text}>
+          {tr('تجاوز الانتظارُ الحدَّ المسموح — العدّادُ ما زال يعمل، وللكابتن أن يُنهي الرحلة عند هذه النقطة.')}
+        </Txt>
+      ) : null}
+    </Card>
   );
 }
 

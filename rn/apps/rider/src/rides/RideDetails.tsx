@@ -8,9 +8,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, fonts, radius, space } from '@taxo/core';
-import { Button, IconButton, InkSurface, LineIcon, LiveMap, OrangeHeader, Press, Skeleton, StateView, Txt, useUi } from '@taxo/ui';
+import { Button, Face, IconButton, InkSurface, LineIcon, LiveMap, OrangeHeader, Press, Skeleton, StateView, Txt, useUi } from '@taxo/ui';
 
-import { ApiError } from '@/api/client';
+import { ApiError, api } from '@/api/client';
 import { getRecordedRoute, getRide, getRidePayments, listRideRatings } from '@/api/endpoints';
 import type { Rating, Ride, RidePayments, RideStatus } from '@/api/types';
 import { fareLineRows } from '@/lib/fareLines';
@@ -286,11 +286,7 @@ export function RideDetails({ rideId, onBack, onPay, onRate, onAgain, onReport }
 
         {ride.driver ? (
           <View style={[styles.card, styles.driver, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]} testID="details-driver">
-            <View style={[styles.avatar, { backgroundColor: ui.c.sunken }]}>
-              <Txt color={ui.c.text} style={styles.avatarText}>
-                {ride.driver.name.trim().charAt(0)}
-              </Txt>
-            </View>
+            <Face id={ride.id} load={() => api.blob(`/rides/${ride.id}/driver/photo`)} name={ride.driver.name} size={46} background={ui.c.sunken} color={ui.c.text} />
             <View style={styles.grow}>
               <Txt v="label" color={ui.c.text} style={styles.strong} numberOfLines={1}>
                 {ride.driver.name}
@@ -379,8 +375,6 @@ const styles = StyleSheet.create({
   stat: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.field, borderWidth: StyleSheet.hairlineWidth, paddingVertical: space.lg, paddingHorizontal: space.lg, gap: 2 },
   statValue: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
   driver: { flexDirection: 'row', alignItems: 'center' },
-  avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24 },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   plate: { borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 4, paddingHorizontal: 10, alignItems: 'center' },
   plateNo: { fontFamily: fonts.num, fontSize: 15, lineHeight: 20 },

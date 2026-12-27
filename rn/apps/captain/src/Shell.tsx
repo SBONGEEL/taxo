@@ -49,6 +49,7 @@ import { Vehicle } from './account/Vehicle';
 import { Missions } from './missions/Missions';
 import { CaptainHome, type HomeTarget } from './home/CaptainHome';
 import { GiftSheets } from './home/GiftSheets';
+import { CliqTransfer } from './pay/CliqTransfer';
 import { WelcomeSheet } from './home/WelcomeSheet';
 import { Earnings } from './earnings/Earnings';
 import { Notifications } from './notifications/Notifications';
@@ -705,6 +706,14 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         onSubscribe={() => {
           pageFromServices.current = false;
           setPage('subscription');
+        }}
+      />
+
+      {/* **حوالةُ كليك** — تصل من المقبس؛ «لم تصلني» تفتح صفحةَ النزاع فوق تفاصيل رحلتها */}
+      <CliqTransfer
+        onDispute={(rideId) => {
+          setDetailsId(rideId);
+          setDisputing(true);
         }}
       />
 

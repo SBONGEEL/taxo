@@ -16,6 +16,7 @@ export { ConnectionPill } from './system/ConnectionPill';
 export { Landmark, type LandmarkName, isLandmark } from './system/Landmark';
 export { NASHMI_STICKERS, Nashmi, NashmiFarewell, type NashmiKind, type NashmiProps, NashmiRefreshing, NashmiSticker, type NashmiStickerText, NashmiToast, isNashmiSticker, nashmiHeight, useNashmiCheer } from './system/Nashmi';
 export { Dashes } from './system/Dashes';
+export { Face } from './system/Face';
 export { Gallery } from './system/Gallery';
 export { Glyph, type GlyphName, LineIcon, type LineName, hasGlyph } from './system/Icon';
 export { InkSurface } from './system/InkSurface';

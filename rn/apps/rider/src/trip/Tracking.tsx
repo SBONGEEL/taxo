@@ -9,8 +9,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { elevation, fonts, radius, space } from '@taxo/core';
-import { ApproachTrack, Button, InkSurface, LineIcon, Press, Sheet, Txt, useUi } from '@taxo/ui';
+import { ApproachTrack, Button, Face, InkSurface, LineIcon, Press, Sheet, Txt, useUi } from '@taxo/ui';
 
+import { api } from '@/api/client';
+import { getRideDriverStats } from '@/api/endpoints';
 import type { Ride } from '@/api/types';
 import { CANCELLABLE, shareRide, useTrackingSheet } from '@/components/ride/useTrackingSheet';
 import { useApproachMinutes } from '@/lib/arrival';
@@ -18,7 +20,7 @@ import { useBubbleAction } from '@/lib/bubble-actions';
 import { tr } from '@/lib/i18n';
 import { RIDE_STATUS_LABEL, VEHICLE_LABEL } from '@/lib/labels';
 import type { DriverPing } from '@/lib/ride';
-import { digits, formatMoney } from '@/lib/utils';
+import { DISPLAY_LOCALE, digits, formatMoney } from '@/lib/utils';
 import { useWomenService } from '@/lib/women';
 import { carKey } from '@/taxo2/cars';
 
@@ -234,6 +236,13 @@ export function Tracking({ ride, ping, onChanged, onClose, onRetry, onPay, onCal
   );
 }
 
+function ridesLabel(count: number): string {
+  if (count === 1) return tr('رحلة واحدة');
+  if (count === 2) return tr('رحلتان');
+  const tail = count % 100;
+  return `${new Intl.NumberFormat(DISPLAY_LOCALE).format(count)} ${tail >= 3 && tail <= 10 ? tr('رحلات') : tr('رحلة')}`;
+}
+
 /** بطاقةُ الكابتن — `.fd` */
 function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
   const ui = useUi();
@@ -242,6 +251,24 @@ function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
   const heading = ride.status === 'accepted';
   const minutes = useApproachMinutes(ride, ping);
   const first = (driver?.name ?? '').trim().split(/\s+/)[0] ?? '';
+  // ما أكمله من رحلات — ولا يُرسم صفرٌ لكابتنٍ في أوّل رحلاته
+  const [driverRides, setDriverRides] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    getRideDriverStats(ride.id)
+      .then((stats) => {
+        if (alive) setDriverRides(stats.completed_rides);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [ride.id]);
+  const badges = [
+    driver?.founder_number ? tr('كابتن مؤسِّس #{0}', { 0: digits(String(driver.founder_number)) }) : null,
+    driver?.ambassador ? tr('سفير TAXO') : null,
+    driverRides > 0 ? ridesLabel(driverRides) : null,
+  ].filter(Boolean);
   const car = vehicle ? carKey('', vehicle.category) : null;
 
   // ——— المسار: يمتلئ بقدر ما قُطع من دقائق الاقتراب — من أوّل رقمٍ وصل إلى الصفر؛ وعند الوصول يكتمل
@@ -290,11 +317,8 @@ function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
     <View style={[styles.found, { elevation: elevation.raised, borderColor: ui.c.inkBorder }]} testID="trip-captain">
       <InkSurface id="taxo-found" />
       <View style={styles.foundRow}>
-        <View style={styles.avatar}>
-          <Txt color={INK} style={styles.avatarText}>
-            {(driver?.name ?? '').trim().charAt(0)}
-          </Txt>
-        </View>
+        {/* وجهُ الكابتن من باب الرحلة — ليعرف الراكبُ من يصعد معه */}
+        <Face id={ride.id} load={() => api.blob(`/rides/${ride.id}/driver/photo`)} name={driver?.name} size={52} background={ORANGE} color={INK} testID="trip-captain-face" />
         <View style={styles.foundText}>
           <View style={styles.nameRow}>
             <Txt color="#FFFFFF" numberOfLines={1} style={styles.name} testID="trip-captain-name">
@@ -309,6 +333,11 @@ function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
               </View>
             ) : null}
           </View>
+          {badges.length > 0 ? (
+            <Txt color="#FFB48F" numberOfLines={1} style={styles.vehicle} testID="trip-captain-badges">
+              {badges.join(' · ')}
+            </Txt>
+          ) : null}
           <View style={styles.vehicleRow}>
             {sub ? (
               <Txt color="rgba(255,255,255,0.74)" numberOfLines={1} style={styles.vehicle} testID="trip-captain-car">
@@ -408,8 +437,6 @@ const styles = StyleSheet.create({
   found: { marginTop: 6, borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', padding: 14 },
   foundRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   // `.av{46×46;background:#F05A28;color:#14161A;font:18/700}`
-  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24 },
   foundText: { flex: 1, minWidth: 0, gap: 3 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, flexShrink: 1 },

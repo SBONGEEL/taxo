@@ -59,6 +59,7 @@ import { useHomeServices } from '../services/Services';
 import { useAppState } from '../state';
 import { useNextTurn } from '../trip/Guidance';
 import { TripCard, tripPhaseTitle } from '../trip/TripCard';
+import { Destination } from './Destination';
 import { RateCardHost } from './RateCard';
 import { RoadReport } from './RoadReport';
 import { type Approach, type CaptainHomeData, useCaptainHome } from './useCaptainHome';
@@ -539,6 +540,9 @@ export function CaptainHome({
             </View>
           ) : null}
         </View>
+
+        {/* «وجهتي» — الجاريةُ بزرّ إلغائها، أو بابُ وضعها ما بقي له استعمالٌ اليوم */}
+        <Destination active={active && (phase === 'off' || phase === 'on')} position={position} />
 
         {/* مداخلُ العمل المجدول (الحجوزُ المضمونة · المشاويرُ الثابتة · بين المدن) — في وضع الرئيسيّة وحدَه كما في الأصل، ولا مدخلَ فارغٌ يُرسم */}
         <ScheduledEntries active={active && (phase === 'off' || phase === 'on')} onOpen={(path, title) => onOpen({ kind: 'path', path, title })} />
