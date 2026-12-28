@@ -20,6 +20,7 @@ export { NASHMI_STICKERS, Nashmi, NashmiFarewell, type NashmiKind, type NashmiPr
 export { Dashes } from './system/Dashes';
 export { Face } from './system/Face';
 export { Gallery } from './system/Gallery';
+export { GiftRoad, type GiftStage, PointsPill } from './system/GiftRoad';
 export { Glyph, type GlyphName, LineIcon, type LineName, hasGlyph } from './system/Icon';
 export { InkSurface } from './system/InkSurface';
 export { LiveMap, type MapCar, type MapOverlay, type MapStatus } from './system/LiveMap';

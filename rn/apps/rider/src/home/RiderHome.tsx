@@ -53,9 +53,11 @@ import { carKey } from '@/taxo2/cars';
 import { useMapOverlay } from '../map-overlay';
 import { usePlaces } from '../places';
 import { useAppState } from '../state';
+import { GiftRoadRow } from './GiftRoadRow';
 import { HeadRow } from './HeadRow';
 import { useCity } from './useCity';
 import { useHome } from './useHome';
+import { useGiftRoad } from './useGiftRoad';
 
 /** صورةُ إعلان المشرف من الخادم — بابُها في التطبيق الحاليّ (`/storefront/banners/{id}/image`) */
 const bannerImage = (bannerId: string) => api.blob(`/storefront/banners/${bannerId}/image`);
@@ -269,7 +271,9 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
   const [aboveHeight, setAboveHeight] = useState(0);
   const [belowHeight, setBelowHeight] = useState(0);
   const locationOff = home.location === 'denied' || home.location === 'unavailable';
-  const hasAbove = home.offline || locationOff || strip !== null;
+  const gift = useGiftRoad(app.user?.id, active);
+  const openGifts = () => onOpen({ kind: 'service', key: 'gift' });
+  const hasAbove = gift !== null || home.offline || locationOff || strip !== null;
   const hasBelow = home.loading || (home.storefront?.banners.length ?? 0) > 0 || services.length > 0;
   const duoHeight = useMemo(() => {
     if (viewHeight <= 0 || (hasBelow && belowHeight <= 0)) return DUO_MIN + 12;
@@ -279,6 +283,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
   }, [aboveHeight, belowHeight, clearance, hasAbove, hasBelow, viewHeight]);
   const refresh = () => {
     setRefreshing(true);
+    gift?.reload();
     void Promise.all([home.reload(), refreshPlaces()]).finally(() => setRefreshing(false));
   };
 
@@ -315,7 +320,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
           <CityScene testID="home-scene" lit moving={active} car={car === 'city_taxi' ? 'taxi' : 'sedan'} />
         }
       >
-        <HeadRow city={city} unread={home.unread} onBell={() => onOpen({ kind: 'notifications' })} onMe={() => onOpen({ kind: 'account' })} />
+        <HeadRow city={city} unread={home.unread} gift={gift} onGifts={openGifts} onBell={() => onOpen({ kind: 'notifications' })} onMe={() => onOpen({ kind: 'account' })} />
 
         {/* **النصُّ لا يلمس السيّارةَ ولا المباني** (شرطُ المالك): عرضُه ما بقي بعد منطقة المشهد */}
         <View style={[styles.hero, { height: heroHeight, maxWidth: cityTextWidth(windowWidth) }]}>
@@ -387,6 +392,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
       >
         {hasAbove ? (
         <View style={styles.stack} onLayout={(event) => setAboveHeight(event.nativeEvent.layout.height)}>
+        {gift !== null ? <GiftRoadRow gift={gift} onPress={openGifts} /> : null}
         {strip}
         {home.offline ? <OfflineBanner testID="home-offline" onRetry={home.reload} /> : null}
 

@@ -9,6 +9,7 @@ export { GO_EVENT, noteScreen } from './crash';
 export * from './direction';
 export * from './display-choice';
 export * from './foundation';
+export * from './gift-goal';
 export * from './glyphs';
 export * from './legacy-migration';
 export * from './links';

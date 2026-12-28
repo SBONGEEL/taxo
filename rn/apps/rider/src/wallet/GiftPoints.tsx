@@ -9,7 +9,7 @@
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Image, type LayoutChangeEvent, Modal, PanResponder, ScrollView, Share, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { fonts, radius, space } from '@taxo/core';
+import { fonts, radius, setGiftGoal, space, useGiftGoal } from '@taxo/core';
 import { Button, IconButton, LineIcon, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { API_PREFIX, API_URL } from '@/api/client';
@@ -18,6 +18,8 @@ import type { GiftCardCode, GiftHistoryRow, GiftItem, GiftOrderRow, GiftRole, Gi
 import { POINTS, countOf } from '@/lib/arabic-count';
 import { tr } from '@/lib/i18n';
 import { DISPLAY_LOCALE, currencyLabel, digits, formatAmount } from '@/lib/utils';
+
+import { useAppState } from '../state';
 
 const ROLE: GiftRole = 'rider';
 
@@ -271,6 +273,29 @@ function ItemState({ item, available, onPick }: { item: GiftItem; available: num
   );
 }
 
+/** **«هديتي القادمة»** — تُختار هدفاً لطريق الهدية في الرئيسيّة، وتُلغى بضغطةٍ ثانية. الاختيارُ على هاتفه وحدَه */
+function GoalToggle({ item }: { item: GiftItem }) {
+  const ui = useUi();
+  const userId = useAppState().user?.id;
+  const goal = useGiftGoal(userId);
+  if (!userId || item.state !== 'available' || item.points === null) return null;
+  const on = goal === item.id;
+  return (
+    <Press
+      testID={`gifts-goal-${item.id}`}
+      label={on ? ui.pick('هديتك القادمة', 'Votre prochain cadeau') : ui.pick('اجعلها هديتي القادمة', 'En faire mon prochain cadeau')}
+      selected={on}
+      onPress={() => setGiftGoal(userId, on ? null : item.id)}
+      style={[styles.goal, { backgroundColor: on ? ui.c.accent : 'transparent', borderColor: on ? ui.c.accent : ui.c.line }]}
+    >
+      <LineIcon name={on ? 'check' : 'pin'} size={14} color={on ? ui.c.onAccent : ui.c.text} />
+      <Txt v="caption" color={on ? ui.c.onAccent : ui.c.text} numberOfLines={1} style={styles.strong}>
+        {on ? ui.pick('هديتك القادمة', 'Mon prochain') : ui.pick('اخترها هدفاً', 'Choisir')}
+      </Txt>
+    </Press>
+  );
+}
+
 function FewLeft({ item }: { item: GiftItem }) {
   const ui = useUi();
   if (!item.limited || item.state !== 'available' || item.left <= 0 || item.left > FEW) return null;
@@ -294,6 +319,7 @@ function ProductCard({ item, store, icon, wide, onPick, onView }: { item: GiftIt
         <FewLeft item={item} />
       </Press>
       <ItemState item={item} available={store.available} onPick={onPick} />
+      <GoalToggle item={item} />
     </View>
   );
 }
@@ -328,6 +354,7 @@ function CardTile({ item, store, onPick, onView }: { item: GiftItem; store: Gift
         <FewLeft item={item} />
       </Press>
       <ItemState item={item} available={store.available} onPick={onPick} />
+      <GoalToggle item={item} />
     </View>
   );
 }
@@ -596,6 +623,7 @@ function ProductView({ item, store, onPick }: { item: GiftItem; store: GiftStore
               : tr('تستلمها من مكتب TAXO أو وكيلها — نُجهّزها ونخبرك حين تصبح جاهزةً للاستلام.')}
         </Hint>
       </Box>
+      <GoalToggle item={item} />
       {item.state === 'available' && enough && item.points !== null ? (
         <Button testID="gifts-product-redeem" label={tr('استبدل بـ{0}', { 0: countOf(item.points, POINTS, true) })} kind="primary" size="lg" onPress={() => onPick(item)} />
       ) : (
@@ -999,5 +1027,6 @@ const styles = StyleSheet.create({
   logRow: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.md },
   zoom: { flex: 1, backgroundColor: 'rgba(0,0,0,0.94)' },
   zoomClose: { position: 'absolute', top: 40, right: 16 },
+  goal: { minHeight: 36, borderRadius: 18, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 10 },
   strong: { fontFamily: fonts.bold },
 });

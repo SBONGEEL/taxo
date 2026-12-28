@@ -3,12 +3,15 @@
 
 import { StyleSheet, View } from 'react-native';
 import { elevation, fonts, space } from '@taxo/core';
-import { LineIcon, Press, Txt, Wordmark, useUi } from '@taxo/ui';
+import { LineIcon, PointsPill, Press, Txt, useUi, Wordmark } from '@taxo/ui';
 
 import { useAppearance } from '../appearance';
 import { useAppState } from '../state';
 
 interface Props {
+  /** رصيدُ نقاط الهدايا — وغيابُه لا عدّاد */
+  gift?: { points: number; gained: number } | null;
+  onGifts?: () => void;
   /** اسمُ المدينة من الخادم — وما لم يُعرف لا تُرسم شريحتُه */
   city: string | null;
   unread: number;
@@ -16,7 +19,7 @@ interface Props {
   onMe: () => void;
 }
 
-export function HeadRow({ city, unread, onBell, onMe }: Props) {
+export function HeadRow({ city, unread, gift = null, onGifts, onBell, onMe }: Props) {
   const ui = useUi();
   const app = useAppState();
   const appearance = useAppearance();
@@ -24,7 +27,10 @@ export function HeadRow({ city, unread, onBell, onMe }: Props) {
   return (
     <View style={styles.top}>
       <Wordmark />
-      {city ? (
+      {/* العدّادُ والمدينةُ لا يتّسع لهما السطرُ معاً على 360 ⇐ من له طريقُ هديّةٍ يرى عدّادَه */}
+      {gift !== null && onGifts ? (
+        <PointsPill points={gift.points} gained={gift.gained} label={ui.pick(`نقاط الهدايا: ${gift.points}`, `Points cadeaux : ${gift.points}`)} onPress={onGifts} />
+      ) : city ? (
         <View style={[styles.city, { backgroundColor: ui.c.headerChip }]} testID="home-city">
           <LineIcon name="pin" size={15} color={ui.c.onHeader} />
           <Txt color={ui.c.onHeader} numberOfLines={1} style={styles.cityText}>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>TAXO — ثلاث افتتاحيات ولعبة القهوة</title>
+<meta name="claude:search" content="Arabic review page for the TAXO rider and captain apps with three full motion-graphic openings that end inside the real home screen, plus one playable game where the player draws a road for a car carrying coffee.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap">
+<style>
+:root{--pg:#E9EBF0;--ink:#14161A;--mut:#5B616E;--line:#D3D7E0;--card:#fff;--acc:#F05A28}
+@media (prefers-color-scheme:dark){:root{--pg:#0B0C0F;--ink:#F4F5F7;--mut:#A3A9B6;--line:#2A2E37;--card:#181B21}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--ink);font:400 16px/1.7 "Readex Pro",system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:26px 18px 60px}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.3;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2{font-size:22px;margin:42px 0 4px}
+main>p{margin:0 0 10px;max-width:62ch;color:var(--mut)}
+.bar{position:sticky;top:0;z-index:20;display:flex;gap:10px;flex-wrap:wrap;padding:10px 0;background:var(--pg)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:var(--ink);font:600 15px "Readex Pro";padding:0 15px;min-height:44px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--acc);color:#14161A}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.row{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 2px 18px}
+.item{flex:0 0 min(84vw,350px);min-width:0;scroll-snap-align:center}
+.item h3{margin:12px 0 0;font-size:18px}.item small{display:block;color:var(--mut);font-size:14px;line-height:1.65}
+.phone{display:block;aspect-ratio:390/845;border-radius:38px;overflow:hidden;position:relative;background:#08090B;box-shadow:0 0 0 7px #1B1D22,0 18px 40px rgba(0,0,0,.25);margin:7px;width:calc(100% - 14px);cursor:pointer}
+.stage{position:absolute;top:0;left:0;width:390px;height:845px;transform-origin:0 0;overflow:hidden;direction:ltr;--or:linear-gradient(165deg,#FF9550,#F05A28 48%,#D9440F)}
+.dk .stage{--or:linear-gradient(165deg,#A8481C,#7E3010 48%,#4F1C08)}
+.real,.lay{position:absolute;inset:0}.real{background-size:390px auto;background-repeat:no-repeat}
+.pan{position:absolute;left:0;top:-60px;width:390px;height:905px;background:var(--or);border-radius:0 0 34px 34px;will-change:transform}
+.mid{position:absolute;left:195px;top:422.5px;width:0;height:0}
+.mid>*{position:absolute;will-change:transform,opacity}
+.lt{font:700 60px/90px Unbounded,sans-serif;height:90px;margin-top:-45px;white-space:nowrap}
+#gm{width:min(100%,366px,calc((100svh - 28px)*.4615));margin:14px auto 0}
+#gm .phone{cursor:auto}
+#gm canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;z-index:2;top:5.2%;left:4%;right:4%;display:flex;justify-content:space-between;pointer-events:none}
+.hud>*{pointer-events:auto;min-height:44px;min-width:44px;border-radius:22px;border:0;background:rgba(20,22,26,.88);color:#fff;font:700 16px Unbounded;padding:0 14px;display:grid;place-items:center}
+.hud button{cursor:pointer}
+.msg{position:absolute;z-index:3;left:8%;right:8%;top:35%;background:#14161A;color:#fff;border-radius:28px;padding:24px 20px;text-align:center;direction:rtl;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.msg b{display:block;font-size:22px;line-height:1.4}.msg i{display:block;font:800 44px/1.3 Unbounded;color:#FF8A50;margin:4px 0}.msg span{display:block;color:#C3C8D2;font-size:15px}
+.msg button{margin-top:16px;width:100%;min-height:52px;border:0;border-radius:26px;background:#F05A28;color:#14161A;font:700 17px "Readex Pro";cursor:pointer}
+.cups{display:flex;justify-content:center;gap:12px;margin-top:14px}.cups u{width:26px;height:26px;border-radius:50%;border:4px solid;text-decoration:none}.cups u.no{opacity:.25}
+ul{max-width:62ch;color:var(--mut);padding-inline-start:20px;margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>ثلاث افتتاحيات، ولعبة واحدة</h1>
+<p>اضغط أي هاتف ليعيد الافتتاحية من أولها. الشاشة تحتها هي الرئيسية الحقيقية من الهاتف.</p>
+<section>
+<div class="bar">
+ <div class="seg" role="group" aria-label="التطبيق"><button data-k="app" data-v="r" aria-pressed="true">الراكب</button><button data-k="app" data-v="c" aria-pressed="false">الكابتن</button></div>
+ <div class="seg" role="group" aria-label="المظهر"><button data-k="th" data-v="l" aria-pressed="true">فاتح</button><button data-k="th" data-v="d" aria-pressed="false">داكن</button></div>
+ <div class="seg" role="group" aria-label="السرعة"><button data-k="sp" data-v="1" aria-pressed="true">السرعة الحقيقية</button><button data-k="sp" data-v=".35" aria-pressed="false">بطيء</button></div>
+ <div class="seg"><button id="snd" aria-pressed="false">الصوت</button></div>
+</div>
+<h2>الافتتاحية</h2>
+<div class="row" id="intro"></div>
+<ul><li>تظهر عند فتح التطبيق من الصفر فقط، ولمسة واحدة تتخطاها.</li><li>تُلغى فوراً إن وصل طلب للكابتن، أو فتحتَ التطبيق من إشعار.</li><li>الصوت نقرات خفيفة، ويتبع إعداد الأصوات في التطبيق. لا يعمل والهاتف صامت.</li></ul>
+</section>
+<h2>اللعبة: لا تسكبها</h2>
+<p>ضع إصبعك على السيارة وارسم لها الطريق إلى الزبون. المنحنى الناعم يحفظ القهوة، والزاوية الحادة تسكبها.</p>
+<div id="gm"><div class="phone"><canvas width="780" height="1690"></canvas><div class="hud"><button id="mute" aria-label="صوت اللعبة"></button><div id="sc">0</div></div></div></div>
+<ul><li>السرعة تزيد مع كل توصيلة، والشوارع تضيق.</li><li>المفاجآت تدخل واحدة واحدة: مطبّات، ثم بركة ماء، ثم قطة تعبر، ثم حفريات تقطع طريقك.</li><li>توصيلة بلا نقطة مسكوبة ترفع المضاعف حتى ×5. ومكعبات السكر تعيد بعض القهوة.</li><li>أفضل نتيجة تُحفظ على الهاتف وحده، وتفتح شكل كوب جديداً. لا نقاط ولا جوائز.</li><li>في التطبيق تُفتح بالضغط على سيارة الرأس. ولا تُفتح للكابتن أثناء رحلة أو قيادة، وتُغلق فوراً عند وصول طلب.</li></ul>
+</main>
+<script src="scenes.js"></script>
+<script>
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+const st={app:'r',th:'l',sp:1,snd:false},calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TOP=new Image();TOP.src='car-top.webp';
+let AC=null;const tone=(f,g=.12,d=.12)=>{try{AC=AC||new AudioContext();const n=AC.currentTime,o=AC.createOscillator(),a=AC.createGain();o.type='sine';o.frequency.setValueAtTime(f*1.6,n);o.frequency.exponentialRampToValueAtTime(f,n+.03);a.gain.setValueAtTime(g,n);a.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(a).connect(AC.destination);o.start(n);o.stop(n+d)}catch{}};
+/* مكانُ العلامة وحدودُ الرأس في الشاشة الحقيقيّة */
+const HEAD=()=>st.app==='r'?{x:334.5,y:58.6,w:79,b:201}:{x:333,y:61.6,w:82,b:206};
+const bg=()=>`${st.app==='r'?'rider':'captain'}-${st.th}.webp`;
+/** مواضعُ الحروف كما يرسمها الخطُّ نفسُه */
+function geo(){const F=60,u=.055*F,probe=document.createElement('div');probe.style.cssText='position:absolute;visibility:hidden;direction:ltr;letter-spacing:.5px;font:700 60px/90px Unbounded;white-space:nowrap';probe.textContent='TA';document.body.append(probe);
+ const n=probe.firstChild,R=(a,b)=>{const r=document.createRange();r.setStart(n,a);r.setEnd(n,b);return r.getBoundingClientRect()},t=R(0,1),a=R(1,2),L=t.left;const taW=a.right-L,xw=1.1*F;probe.textContent='O';const o=probe.getBoundingClientRect();probe.remove();
+ const c=document.createElement('canvas').getContext('2d');c.font='700 60px Unbounded';const m=c.measureText('O'),ow=m.actualBoundingBoxLeft+m.actualBoundingBoxRight,oh=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
+ const W=taW+1+xw+1+o.width,h=W/2,T={x:t.width/2-h},A={x:(a.left-L)+a.width/2-h},X={x:taW+1+xw/2-h,y:0},Ox=taW+2+xw+o.width/2-h;
+ const e=[-h-13,(a.left-L)-h+1,taW-h+3,taW+1+xw-h+1,h+13];
+ return{F,u,W,T,A,X,O:{x:Ox-.25,y:(90/2)-(45)+(m.actualBoundingBoxDescent-m.actualBoundingBoxAscent)/2+21.6,w:ow,h:oh,r:oh/2,b:F*.19},cell:[0,1,2,3].map(i=>e[i+1]-e[i]),cellX:[0,1,2,3].map(i=>(e[i]+e[i+1])/2),cellH:F*1.75,ink:st.th==='d'?'#FFF3EA':INK,top:'car-top.webp'}}
+let G=null;
+function build(ph,i){const s=$('.stage',ph),sc=SCENES[i].f(G);s.innerHTML=`<div class="real" style="background-image:url(${bg()})"></div><div class="pan"></div>${sc.dark0?'<div class="lay ink0" style="background:#14161A"></div>':''}<div class="mid"></div>`;
+ const mid=$('.mid',s),els=[];
+ for(const e of sc.els){if(e.ground)continue;const list=e.oc?[e,{...e,c:'#FF8A4C',oc:0,o:[[1480,1],[1640,0]]}]:[e];for(const q of list){let d;
+  if(q.t){d=document.createElement('div');d.className='lt';d.textContent=q.t;d.style.color=q.tc||G.ink;mid.append(d);d.style.marginLeft=-d.offsetWidth/2+'px'}
+  else{d=document.createElement(q.img?'img':'div');if(q.img)d.src=q.img;d.style.cssText=`width:${q.w}px;height:${q.h}px;margin:${-q.h/2}px 0 0 ${-q.w/2}px;`+(q.ring?`border:${q.b}px solid ${q.c};border-radius:${q.r}px`:q.q?`background:${q.c};border-radius:${q.r}px 0 0 0`:q.img?'':`background:${q.c};border-radius:${q.r}px`);mid.append(d)}
+  els.push([d,q])}}
+ return{sc,els,mid,pan:$('.pan',s),ink:$('.ink0',s)}}
+function frame(b,t){for(const[d,e]of b.els){const v=(k,z)=>e[k]===undefined?z:val(e[k],t),s=v('s',1),o=v('o',1);d.style.opacity=o;if(o>0)d.style.transform=`translate(${v('x',0)}px,${v('y',0)}px) rotate(${v('rot',0)}deg) scale(${s*v('sx',1)},${s*v('sy',1)})`}
+ if(b.ink)b.ink.style.opacity=t<1885?1:0;const H=HEAD(),L=b.sc.land,q=EASE.io(clampT((t-L)/(b.sc.dur-L-80))),k=1+(H.w/G.W-1)*q;
+ b.mid.style.transform=`translate(${(H.x-195)*q}px,${(H.y-422.5)*q}px) scale(${k})`;b.pan.style.transform=`translateY(${-(845-H.b)*q}px)`;const f=1-clampT((t-(b.sc.dur-90))/90);b.pan.style.opacity=f;b.mid.style.opacity=f}
+const clampT=v=>Math.max(0,Math.min(1,v));
+function play(ph,i){cancelAnimationFrame(ph.r);if(!G)return;const b=build(ph,i);if(calm){frame(b,b.sc.dur);return}let t0=0,n=0;frame(b,0);const run=x=>{t0=t0||x;const t=(x-t0)*st.sp;if(st.snd&&ph.vis)while(n<b.sc.beats.length&&b.sc.beats[n][0]<=t){tone(b.sc.beats[n][1],b.sc.beats[n][2]*.6,.16);n++}frame(b,Math.min(t,b.sc.dur));if(t<b.sc.dur+20)ph.r=requestAnimationFrame(run)};ph.r=requestAnimationFrame(run)}
+SCENES.forEach((x,i)=>{const d=document.createElement('div');d.className='item';d.innerHTML=`<div class="phone" role="button" tabindex="0" aria-label="شغّل ${x.n}"><div class="stage"></div></div><h3>${i+1}. ${x.n}</h3><small>${x.d}</small><small><b>${x.s}</b></small>`;$('#intro').append(d);const ph=$('.phone',d);ph.go=()=>play(ph,i);ph.at=t=>{cancelAnimationFrame(ph.r);frame(build(ph,i),t)};ph.onclick=ph.go;ph.onkeydown=e=>{if(e.key==='Enter')ph.go()};
+ new ResizeObserver(()=>{$('.stage',ph).style.transform=`scale(${ph.clientWidth/390})`}).observe(ph);new IntersectionObserver(e=>{ph.vis=e[0].isIntersecting;if(ph.vis)ph.go()},{threshold:.55}).observe(ph)});
+const all=()=>{document.body.classList.toggle('dk',st.th==='d');G=geo();$$('#intro .phone').forEach(p=>p.go())};
+$$('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;st[k]=k==='sp'?+b.dataset.v:b.dataset.v;$$(`[data-k=${k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b));all();if(!game.run)game.paint()});
+$('#snd').onclick=e=>{st.snd=!st.snd;e.currentTarget.setAttribute('aria-pressed',st.snd);if(st.snd)tone(660)};
+</script>
+<script src="game.js"></script>
+<script>
+const game=(()=>{const ph=$('#gm .phone'),cv=$('canvas',ph),c=cv.getContext('2d');c.scale(2,2);let on=false,last=0;const K='taxo.coffee';const rd=()=>{try{return+localStorage.getItem(K)||0}catch{return 0}};
+ const g=new Coffee(rd()),S={run:false,g,paint:()=>g.draw(c,st.th==='d')};
+ const icon=()=>{$('#mute').innerHTML=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/>${on?'<path d="M16.5 8.500a5 5 0 0 1 0 7"/>':'<path d="M17 9.500l5 5M22 9.500l-5 5"/>'}</svg>`};icon();$('#mute').onclick=()=>{on=!on;icon();if(on)tone(600)};
+ const SFX={spill:[190,.04,.06],hump:[120,.16,.12],cat:[880,.1,.2],sugar:[990,.09,.1],win:[740,.14,.22],dig:[150,.16,.2],block:[160,.08,.08],end:[110,.2,.4]};
+ const box=h=>{$('.msg',ph)?.remove();if(h)ph.insertAdjacentHTML('beforeend',`<div class="msg">${h}</div>`)};
+ const cups=b=>`<div class="cups" aria-label="الأكواب">${CUPS.map(k=>`<u class="${b>=k.at?'':'no'}" style="background:${k.c};border-color:${k.b}"></u>`).join('')}</div>`;
+ const end=()=>{const old=g.best,rec=g.score>old;if(rec){g.best=g.score;try{localStorage.setItem(K,g.best)}catch{}}const nx=CUPS.find(k=>k.at>g.best);box(`<b>${rec&&old?'رقم جديد!':g.over}</b><i>${g.score}</i><span>${rec||!old?(g.done?`توصيلات: ${g.done}`:'ارسم منحنى أنعم هذه المرة'):`بقي ${old-g.score+1} لتكسر رقمك ${old}`}</span>${cups(g.best)}${nx?`<span>الكوب التالي عند ${nx.at}</span>`:''}<button>مرة أخرى</button>`);$('.msg button',ph).onclick=start};
+ const loop=n=>{if(!S.run)return;const dt=Math.min(.033,(n-last)/1000||.016);last=n;for(let i=0;i<2;i++)g.step(dt/2);if(on)for(const e of new Set(g.ev))if(e!=='spill'||Math.random()<.25)tone(...SFX[e]);g.ev=[];S.paint();$('#sc').textContent=g.score;if(g.over){S.run=false;setTimeout(end,450);return}requestAnimationFrame(loop)};
+ function start(){box('');g.reset();S.run=true;last=performance.now();requestAnimationFrame(loop)}S.start=start;
+ const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*390/r.width,(e.clientY-r.top)*845/r.height]};
+ cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);g.down(...pos(e))};cv.onpointermove=e=>{for(const q of e.getCoalescedEvents?.()||[e])g.move(...pos(q))};cv.onpointerup=cv.onpointercancel=()=>g.up();
+ new IntersectionObserver(e=>{if(!e[0].isIntersecting&&S.run){S.run=false;box('<b>توقفت مؤقتاً</b><button>أكمل</button>');$('.msg button',ph).onclick=()=>{box('');S.run=true;last=performance.now();requestAnimationFrame(loop)}}},{threshold:.2}).observe(ph);
+ box(`<b>لا تسكبها</b><span>ارسم الطريق بإصبعك من السيارة إلى الزبون</span>${cups(g.best)}<button>ابدأ</button>`);$('.msg button',ph).onclick=start;TOP.complete?S.paint():TOP.onload=S.paint;return S})();
+Promise.all([document.fonts.load('700 60px Unbounded'),document.fonts.load('700 17px "Readex Pro"')]).then(()=>document.fonts.ready).then(()=>{all();game.paint()});
+</script>
+</body>
+</html>

@@ -28,7 +28,7 @@ import {
   Dashes,
   InkSurface,
   OrangeHeader,
-  Press,
+  PointsPill, Press,
   SERVICE_ART,
   type ServiceArt,
   Skeleton,
@@ -64,9 +64,11 @@ import { useMapOverlay } from '../map-overlay';
 import { TripCard, tripPhaseTitle } from '../trip/TripCard';
 import { Destination } from './Destination';
 import { RateCardHost } from './RateCard';
+import { GiftRoadRow } from './GiftRoadRow';
 import { PlaceSuggest } from './PlaceSuggest';
 import { RoadReport } from './RoadReport';
 import { type Approach, type CaptainHomeData, useCaptainHome } from './useCaptainHome';
+import { useGiftRoad } from './useGiftRoad';
 import { useNativeLinks } from './useNativeLinks';
 
 /** ما تفتحه الرئيسيّة — الغلافُ (`Shell`) يحسم أين يذهب كلٌّ */
@@ -192,6 +194,9 @@ export function CaptainHome({
   const turn = useNextTurn(home.steps, position, home.thresholdM);
 
   const [reporting, setReporting] = useState(false);
+  // طريقُ الهدية وعدّادُه — في الرئيسيّة الهادئة وحدَها: لا مع عرضٍ ولا في رحلة
+  const gift = useGiftRoad(app.user?.id, active);
+  const openGifts = () => onOpen({ kind: 'path', path: '/gift-points', title: ui.pick('نقاط الهدايا', 'Cadeaux') });
   /** موضعُه لحظةَ ضغط «أضف مكاناً» — يثبت وإن تحرّكت السيّارة */
   const [suggestAt, setSuggestAt] = useState<Coordinates | null>(null);
   const [asking, setAsking] = useState(false);
@@ -434,6 +439,11 @@ export function CaptainHome({
                   ) : null}
                 </View>
               ) : null}
+              {gift !== null ? (
+                <View style={styles.giftPill}>
+                  <PointsPill points={gift.points} gained={gift.gained} label={ui.pick(`نقاط الهدايا: ${gift.points}`, `Points cadeaux : ${gift.points}`)} onPress={openGifts} />
+                </View>
+              ) : null}
             </View>
             {/* **الرقمُ الكبير لا يلمس السيّارةَ ولا المباني** (شرطُ المالك): عرضُه ما بقي بعد منطقة المشهد، وما زاد يصغر خطُّه */}
             {earnings ? (
@@ -478,6 +488,12 @@ export function CaptainHome({
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ui.c.accent} colors={[ui.c.accent]} progressViewOffset={30} />}
       >
+        {/* **مسافةٌ تحت زرّ الاستقبال** (أمرُ المالك ٢٨/١٢): من يسحبه لا يقع إصبعُه على الهديّة */}
+        {gift !== null && (phase === 'off' || phase === 'on') ? (
+          <View style={styles.giftRoad}>
+            <GiftRoadRow gift={gift} onPress={openGifts} />
+          </View>
+        ) : null}
         {home.offline ? <OfflineBanner testID="home-offline" onRetry={home.reload} /> : null}
 
         {strip}
@@ -966,6 +982,8 @@ const styles = StyleSheet.create({
   initial: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 32 },
   // الرأسُ المصغَّر (لوحةُ ٢٥/١٢ `.lb` `.am` `.ch`): العنوانُ وشريحتاه في سطر، والرقمُ تحته — والطولُ محسوبٌ في المكوّن
   hero: { paddingTop: 6, alignItems: 'flex-start' },
+  giftRoad: { marginTop: 14 },
+  giftPill: { marginStart: 'auto' },
   heroLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2, maxWidth: '100%' },
   // القرارُ الثامن: النصُّ الصغير فوق البرتقاليّ بحبرٍ كاملٍ وخطٍّ أثقل ليُقرأ تحت الشمس
   heroLabel: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 19, flexShrink: 0 },
