@@ -70,6 +70,7 @@ import { PayReturn } from './wallet/PayReturn';
 import { Plans } from './wallet/Plans';
 import { Transfer } from './wallet/Transfer';
 import { Wallet } from './wallet/Wallet';
+import { type TopupHandoff, WalletTopup } from './wallet/WalletTopup';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
 import { ReportRide, SupportList, SupportThread } from './support/Support';
@@ -87,7 +88,7 @@ const NO_STICKERS: readonly NashmiStickerText[] = [];
 import { HOURLY_START, type OrderService, type TripDraft } from './trip/types';
 
 /** ما يفتحه رابطٌ من الخارج غيرَ صفحات `PAGE_OF_PATH` — مساراتُ `openPath` المبنيّة */
-const LINKED: ReadonlySet<string> = new Set(['/support', '/account', '/wallet', '/wallet/pay', '/payments/unconfirmed']);
+const LINKED: ReadonlySet<string> = new Set(['/support', '/account', '/account/notifications', '/notifications', '/wallet', '/wallet/pay', '/wallet/topup', '/payments/unconfirmed', '/offers', '/rides']);
 
 /** أيقونةُ كلِّ قسمٍ في الشريط بمفتاحه في `lib/nav-bar.ts` — الأقسامُ العشرةُ المسموحة للراكب */
 const BAR_ICON: Record<string, LineName> = {
@@ -103,18 +104,7 @@ const BAR_ICON: Record<string, LineName> = {
   support: 'help',
 };
 
-const SERVICE_NAME: Record<string, { ar: string; fr: string }> = {
-  airport: { ar: 'المطار', fr: 'Aéroport' },
-  scheduled: { ar: 'الرحلات المجدولة', fr: 'Courses planifiées' },
-  hourly: { ar: 'بالساعة', fr: 'À l’heure' },
-  parcel: { ar: 'طرد', fr: 'Colis' },
-  fetch: { ar: 'أغراضي', fr: 'Coursier' },
-  intercity: { ar: 'بين المدن', fr: 'Interurbain' },
-  packages: { ar: 'باقاتي', fr: 'Forfaits' },
-  gift: { ar: 'نقاط الهدايا', fr: 'Cadeaux' },
-};
-
-/** ما بُني من شاشات الخدمات — بلاطتُها تفتحه */
+/** خدماتٌ لها صفحة — بلاطتُها تفتحها */
 const SERVICE_PAGE: Partial<Record<string, RiderPage>> = {
   scheduled: 'bookings',
   intercity: 'intercity',
@@ -167,7 +157,6 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const { places, recents, refresh: refreshPlaces } = usePlaces();
   const [tab, setTab] = useState('home');
   /** اسمُ ما ضُغط ولم يُبنَ بعد — يُقال في لوحٍ وله مخرج */
-  const [unbuilt, setUnbuilt] = useState<string | null>(null);
   /** لوحُ البحث عن الوجهة مفتوح — بما عرفته الرئيسيّةُ من موضعٍ ومطارات */
   const [searching, setSearching] = useState<Searching | null>(null);
   /** «حدّد على الخريطة» مفتوحة — بما كان في لوح البحث حين ضُغطت */
@@ -241,6 +230,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     setTab('wallet');
     setWalletStamp((stamp) => stamp + 1);
   }, []);
+  /** الرجوعُ من صفحةٍ مالُها في المحفظة: إلى المحفظة إن فُتحت منها، وإلا إلى حيث فُتحت (الرئيسيّة أو «حسابي») */
+  const fromWallet = useCallback(() => (tab === 'wallet' ? toWallet() : setPage(null)), [tab, toWallet]);
   /** **«شحن الرصيد» بطرق السوق ونتيجتُه** — صفحتان فوق ما فتحهما. وصفحةُ المزوّد تُفتح في متصفّح الهاتف: حين يعود صاحبُها إلى
    *  التطبيق بأيِّ طريقٍ يُؤخذ إلى «نتيجة الدفع»، وهي تسأل الخادمَ عن الحال الحقيقيّة (العودةُ ليست تأكيداً) */
   const [pay, setPay] = useState<{ view: 'request'; handoff: PayRequestHandoff | null; round: number } | { view: 'result'; requestId: string } | null>(null);
@@ -296,7 +287,21 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     [app.country],
   );
   const rateOn = app.feature(RATE_FLAG);
-  const openPath = useCallback((path: string, title: string) => {
+  /** صفحةُ القنوات القديمة (`/wallet/topup`) — وحيث نظامُ الدفع الموحّد مشتعلٌ تُفتح صفحتُه بالمبلغ نفسِه */
+  const [channelAsk, setChannelAsk] = useState<TopupHandoff | null>(null);
+  const channelTopup = useCallback(
+    (handoff: TopupHandoff | null) => {
+      if (app.feature('payment_requests_enabled')) {
+        payRequest(handoff?.amount ? { amount: handoff.amount } : null);
+        return;
+      }
+      setChannelAsk(handoff);
+      setPage('wallet-topup');
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [app.country, payRequest],
+  );
+  const openPath = useCallback((path: string) => {
     const serviceAt = /^\/services\/([^/?]+)$/.exec(path);
     if (serviceAt?.[1]) {
       startService(serviceAt[1]);
@@ -305,11 +310,19 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     const rideAt = /^\/rides\/([^/?]+)$/.exec(path);
     const ticket = /^\/support\/([^/?]+)$/.exec(path);
     const accountPage = PAGE_OF_PATH[path];
+    const afterAt = /^\/rides\/([^/?]+)\/(pay|rate|report)$/.exec(path);
     if (rideAt?.[1]) setDetailsId(rideAt[1]);
+    // «ادفع» و«قيّم» لرحلةٍ بعينها — والبلاغُ من تفاصيلها حيث يُختار نوعُه
+    else if (afterAt?.[1]) {
+      if (afterAt[2] === 'report') setDetailsId(afterAt[1]);
+      else setAfter({ rideId: afterAt[1], step: afterAt[2] === 'pay' ? 'pay' : 'rate' });
+    }
     else if (ticket?.[1]) setSupport({ view: 'thread', ticketId: ticket[1] });
     else if (path === '/support') setSupport({ view: 'list' });
     else if (path === '/payments/unconfirmed') setUnconfirmedOpen(true);
     else if (path === '/wallet/pay') payRequest(null);
+    // سوقٌ بنظام الدفع الموحّد يُحوَّل إلى صفحته، وغيرُه إلى القنوات القديمة — كما في الأصل
+    else if (path === '/wallet/topup') channelTopup(null);
     else if (path === '/') setNotifsOpen(false);
     else if (path === '/account') {
       setNotifsOpen(false);
@@ -327,10 +340,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     else if (path === '/rate') {
       if (rateOn && googleReviewAvailable()) void rateNow('push');
     } else if (accountPage) setPage(accountPage);
-    // **ومسارٌ لا نعرفه إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`) — واسمُه يُقال في بناء التجربة وحدَه
-    else if (IS_TRIAL) setUnbuilt(title);
+    // **ومسارٌ لا نعرفه إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`)
     else setTab('home');
-  }, [payRequest, rateOn, startService]);
+  }, [channelTopup, payRequest, rateOn, startService]);
   // **رابطٌ من خارج التطبيق** (`core/src/links.ts`): بطاقةُ TAXO تُفتح ورمزُها مكتوب (`RedeemLink`)، وما بُني يُفتح بمساره، **والمسارُ
   // المجهولُ إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`). ولا يُفتح شيءٌ فوق رحلةٍ أو تذكرتها
   const [linkedCard, setLinkedCard] = useState('');
@@ -354,7 +366,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       setNotifsOpen(false);
       setPage('wallet-card');
       setLinkedCard(redeemCodeOf(link));
-    } else if (PAGE_OF_PATH[bare] || /^\/(rides|support|services)\/[^/]+$/.test(bare) || LINKED.has(bare)) openPath(bare, tr('الإشعارات'));
+    } else if (PAGE_OF_PATH[bare] || /^\/(rides|support|services)\/[^/]+$/.test(bare) || /^\/rides\/[^/]+\/(pay|rate|report)$/.test(bare) || LINKED.has(bare)) openPath(bare);
     else {
       setPage(null);
       setNotifsOpen(false);
@@ -381,9 +393,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       setPage(null);
       setNotifsOpen(false);
       setTab('rides');
-    } else if (action === 'wallet' || action === 'loyalty') openPath(`/${action}`, tr('الإشعارات'));
-    else if (action === 'bookings') openPath('/account/bookings', tr('الإشعارات'));
-    else if (action.startsWith('go:')) openPath(action.slice(3), tr('الإشعارات'));
+    } else if (action === 'wallet' || action === 'loyalty') openPath(`/${action}`);
+    else if (action === 'bookings') openPath('/account/bookings');
+    else if (action.startsWith('go:')) openPath(action.slice(3));
     else if (!inTrip) {
       const kind = action === 'ride_airport' ? 'airport' : action === 'ride_work' ? 'work' : 'home';
       // بلا بيتٍ أو عملٍ محفوظ ⇐ «أماكني» ليضيفه
@@ -408,7 +420,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const tapped = useRef<(link: string) => void>(() => undefined);
   tapped.current = (link) => {
     foldPages();
-    openPath(link, tr('الإشعارات'));
+    openPath(link);
   };
   // **طبقةُ الرحلة** (`calls/Calls.tsx`) تستلم نقرةَ إشعار الرسالة والمكالمة: المكالمةُ شاشتُها فيها، والمحادثةُ لوحُها هنا — فما
   // تطلب فتحَه (نقرةٌ أو «راسِله بدلاً من ذلك») يُفتح من هنا
@@ -486,6 +498,13 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // (`lib/nav-bar.ts`): ما لا يُعرف يُسقط، وما لا يصحّ يعود إلى الافتراضيّ (رحلاتي · المحفظة · الرئيسيّة · عروضي · حسابي)
   const navKeys = app.country?.nav_bars?.rider;
   const bar = useMemo(() => barOf(navKeys), [navKeys]);
+  /** **أقسامٌ يضعها المشرفُ في الشريط ولها صفحةٌ لا لسان** (نقاطي · أماكني · الدعوات · الإشعارات · المساعدة) — تُفتح فوقه، والرجوعُ إلى ما كان */
+  const selectTab = useCallback((key: string) => {
+    if (key === 'loyalty' || key === 'places' || key === 'referrals') setPage(key);
+    else if (key === 'notifications') setNotifsOpen(true);
+    else if (key === 'support') setSupport({ view: 'list' });
+    else setTab(key);
+  }, []);
 
   // **قراءةٌ عند كلِّ تنقّل** لا استفتاءٌ دوريّ — كالشريط الحاليّ؛ وشريطٌ بلا شارةٍ أهونُ من خطأ
   useEffect(() => {
@@ -666,7 +685,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         void Linking.openURL(banner.link).catch(() => undefined);
         return;
       }
-      if (banner.link_kind === 'internal' && banner.link) openPath(banner.link, banner.title);
+      // **«اطلب الآن» و«اعرف السعر»** — رابطُها الرئيسيّةُ وهو فيها: تُفتح «إلى أين؟» بدل ضغطةٍ لا تفعل شيئاً
+      if (banner.link_kind === 'internal' && banner.link === '/') setShortcut('search');
+      else if (banner.link_kind === 'internal' && banner.link) openPath(banner.link);
       // بطاقةُ Google الرسميّة داخل التطبيق وحدَها — لا متجرَ ولا رابط، وإن لم يُظهرها Google فلا شيء
       else if (banner.link_kind === 'in_app_review') void rateNow('board');
       return;
@@ -674,12 +695,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     if (target.kind === 'service') {
       // **بلاطةُ خدمةٍ تفتح ما يفعله الراكبُ بها** (`t2/ServiceRouteT2.tsx`): المجدولةُ ⇐ حجوزي · بين المدن ⇐ رحلاتُها · باقاتي · نقاطُ
       // الهدايا. وما يبدأ طلباً من الرئيسيّة (المطار · الطرد · بالساعة · «أغراضي») يفتح لوحَ البحث ثمّ تذكرتَه
-      if (SERVICE_PAGE[target.key] || SERVICE_START[target.key]) {
-        startService(target.key);
-        return;
-      }
-      const name = SERVICE_NAME[target.key];
-      setUnbuilt(name ? ui.pick(name.ar, name.fr) : target.key);
+      startService(target.key);
       return;
     }
     if (target.kind === 'notifications') {
@@ -776,29 +792,28 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           />
         </View>
       ) : null}
-      {/* **حسابي** — صفوفُه تفتح صفحاتِها فوق الشريط؛ وما لم تُبنَ شاشتُه يقول ذلك باسمه */}
+      {/* **حسابي** — صفوفُه تفتح صفحاتِها فوق الشريط */}
       {tab === 'account' ? (
         <View style={styles.fill}>
-          <Account onUnbuilt={setUnbuilt} onPage={setPage} onNotifications={() => setNotifsOpen(true)} onMeasure={onMeasure} />
+          <Account onPage={setPage} onNotifications={() => setNotifsOpen(true)} onMeasure={onMeasure} />
         </View>
       ) : null}
-      {/* **المحفظة** — القراءةُ كاملةً؛ وأبوابُها تفتح ما بُني وتقول باسمه ما لم يُبنَ */}
+      {/* **المحفظة** — القراءةُ كاملةً، وأبوابُها تفتح صفحاتِها */}
       {tab === 'wallet' ? (
         <View style={styles.fill}>
-          <Wallet stamp={walletStamp} onPath={openPath} onUnbuilt={setUnbuilt} onPay={payRequest} topupAsk={topupAsk} onTopupAskTaken={() => setTopupAsk(null)} />
+          <Wallet stamp={walletStamp} onPath={openPath} onChannel={(amount, channel) => channelTopup({ amount, channel })} onPay={payRequest} topupAsk={topupAsk} onTopupAskTaken={() => setTopupAsk(null)} />
         </View>
       ) : null}
       {/* **عروضي** — زرُّ كلِّ عرضٍ إلى حيث يُستعمل: الرئيسيّةُ لطلب مشوار، وصفحةُ الدعوة */}
       {tab === 'offers' ? (
         <View style={styles.fill}>
-          <Offers onPath={(path, title) => (path === '/' ? setTab('home') : openPath(path, title))} />
+          <Offers onPath={(path) => (path === '/' ? setTab('home') : openPath(path))} />
         </View>
       ) : null}
-      {tab !== 'home' && tab !== 'rides' && tab !== 'account' && tab !== 'wallet' && tab !== 'offers' ? <Unbuilt title={tabs.find((entry) => entry.key === tab)?.label ?? ''} onHome={() => setTab('home')} /> : null}
 
       {/* `lab`: زرُّ تبديل صيغ الشريط — في النسخة التجريبيّة وحدَها حتى يختار المالك (أمرُ ٢٤/١٢ البند ٣).
           **في «حسابي» وحدَه**: قِيس على S21 (2072) أنه فوق الرئيسيّة يغطّي صفَّ الخدمات */}
-      <FloatBar tabs={tabs} active={tab} onSelect={setTab} lab={IS_TRIAL && tab === 'account'} />
+      <FloatBar tabs={tabs} active={tab} onSelect={selectTab} lab={IS_TRIAL && tab === 'account'} />
 
       {app.user ? (
         <PlaceSearch
@@ -895,17 +910,19 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             <WomenServiceScreen onBack={() => setPage(null)} />
           ) : page === 'wallet-card' ? (
             <CardRedeem key={linkedCard} initialCode={linkedCard} onBack={toWallet} onWallet={toWallet} />
+          ) : page === 'wallet-topup' ? (
+            <WalletTopup handoff={channelAsk} onBack={fromWallet} onWallet={toWallet} />
           ) : page === 'wallet-transfer' ? (
             <Transfer onBack={toWallet} onWallet={toWallet} />
           ) : page === 'place-cards' ? (
             <PlaceCards onBack={() => setPage(null)} />
           ) : page === 'loyalty' ? (
-            <Loyalty onBack={toWallet} />
+            <Loyalty onBack={fromWallet} />
           ) : page === 'plans' ? (
-            <Plans onBack={toWallet} />
+            <Plans onBack={fromWallet} />
           ) : page === 'packages' ? (
             <Packages
-              onBack={toWallet}
+              onBack={fromWallet}
               onHome={() => {
                 setPage(null);
                 setTab('home');
@@ -916,7 +933,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             />
           ) : page === 'gift-points' ? (
             // الرجوعُ إلى حيث فُتحت: من طريق الهدية في الرئيسيّة إلى الرئيسيّة (كان يذهب إلى المحفظة — هواوي، 2260)
-            <GiftPoints onBack={() => (tab === 'wallet' ? toWallet() : setPage(null))} onReferrals={() => setPage('referrals')} />
+            <GiftPoints onBack={fromWallet} onReferrals={() => setPage('referrals')} />
           ) : page === 'feedback' || page === 'feedback-mine' ? (
             <Feedback key={page} mine={page === 'feedback-mine'} onBack={() => setPage(null)} />
           ) : (
@@ -1049,47 +1066,6 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         onSend={chat.send}
         onReport={chat.report}
       />
-
-      <Sheet open={unbuilt !== null} onClose={() => setUnbuilt(null)} title={unbuilt ?? ''} testID="unbuilt-sheet">
-        <View style={styles.sheetBody}>
-          <Txt v="body" color={ui.c.muted}>
-            {ui.pick(
-              'هذه الشاشة لم تُبنَ بعد في النسخة التجريبيّة — تصل في دفعةٍ قادمة. الزرُّ هنا لتُرى الرئيسيّةُ كاملة.',
-              'Cet écran n’est pas encore construit dans la version d’essai — il arrive dans un prochain lot.',
-            )}
-          </Txt>
-          <Button testID="unbuilt-ok" label={ui.pick('حسناً', 'D’accord')} kind="ink" size="md" onPress={() => setUnbuilt(null)} />
-        </View>
-      </Sheet>
-    </View>
-  );
-}
-
-interface UnbuiltProps {
-  title: string;
-  onHome: () => void;
-}
-
-/** تبويبٌ لم تصله الدفعاتُ بعد — عنوانُه في الرأس، ونصٌّ صريح، ومخرجٌ إلى الرئيسيّة */
-function Unbuilt({ title, onHome }: UnbuiltProps) {
-  const ui = useUi();
-  const clearance = useBarClearance();
-  return (
-    <View style={[styles.fill, { backgroundColor: ui.c.bg }]} testID="unbuilt-tab">
-      <OrangeHeader>
-        <Txt v="display" color={ui.c.onHeader} numberOfLines={1}>
-          {title}
-        </Txt>
-      </OrangeHeader>
-      <View style={[styles.unbuiltBody, { paddingBottom: clearance }]}>
-        <StateView
-          kind="empty"
-          testID="unbuilt-state"
-          title={ui.pick('لم تُبنَ بعد في النسخة التجريبيّة', 'Pas encore construit dans la version d’essai')}
-          body={ui.pick('تصل هذه الشاشة في دفعةٍ قادمة.', 'Cet écran arrive dans un prochain lot.')}
-          action={{ label: ui.pick('الرئيسيّة', 'Accueil'), onPress: onHome }}
-        />
-      </View>
     </View>
   );
 }
@@ -1101,5 +1077,4 @@ const styles = StyleSheet.create({
   // فوق الشريط العائم (الشريطُ مرفوعٌ بظلّه) — الدفعُ والتقييمُ بلا شريط
   over: { zIndex: 50, elevation: 50 },
   sheetBody: { gap: space.xxl, paddingBottom: space.md },
-  unbuiltBody: { flex: 1, justifyContent: 'center', paddingHorizontal: space.xxl, gap: space.xxl },
 });

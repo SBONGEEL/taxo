@@ -21,6 +21,7 @@ export type RiderPage =
   | 'feedback'
   | 'feedback-mine'
   | 'wallet-card'
+  | 'wallet-topup'
   | 'wallet-transfer'
   | 'loyalty'
   | 'gift-points'

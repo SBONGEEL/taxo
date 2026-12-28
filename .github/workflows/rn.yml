@@ -46,6 +46,12 @@ jobs:
           node rn/tools/check-texts.mjs driver-app/src rn/apps/captain/src
           node rn/tools/check-texts.mjs customer-app/src rn/apps/rider/src
       # **ألوانُ الخريطة تساوي رموزَ التطبيق الحاليّ** — الويبُ يقرؤها من الصفحة، والنسخةُ الجديدةُ تكتبها
+      # **لا رسالةَ «لم تُبنَ» ولا بابَ بلا شاشة** (أمرُ المالك ٢٨/١٢) — وحزمةُ المتجر تعتمد على هذه الوظيفة
+      - name: حارسُ الصفحات الناقصة
+        run: |
+          node rn/tools/check-unbuilt.mjs rider
+          node rn/tools/check-unbuilt.mjs captain ${{ startsWith(github.ref, 'refs/tags/rn-captain') && ' ' || '--warn' }}
+
       - name: حارسُ ألوان الخريطة
         run: node rn/tools/check-map-tokens.mjs
       - name: الأنواع

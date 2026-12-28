@@ -66,7 +66,8 @@ interface WalletProps {
   stamp: number;
   /** بابٌ من أبواب المحفظة بمساره في التطبيق الحاليّ — ما بُني يُفتح، وما لم يُبنَ يُقال باسمه */
   onPath: (path: string, title: string) => void;
-  onUnbuilt: (title: string) => void;
+  /** قناةٌ قديمةٌ من ورقة الشحن — إلى صفحتها بالمبلغ */
+  onChannel: (amount: string, channel: 'card' | 'cliq') => void;
   /** صفحةُ الدفع بطرق السوق (`/wallet/pay`) — بما اختير في ورقة الشحن */
   onPay: (handoff: { amount?: string; methodId: string }) => void;
   /** طلبُ فتح ورقة «شحن الرصيد» بمبلغٍ مكتوب («اشحن الفرق» في «باقاتي») — كلُّ `round` جديدٍ فتحٌ واحد */
@@ -75,7 +76,7 @@ interface WalletProps {
   onTopupAskTaken?: () => void;
 }
 
-export function Wallet({ stamp, onPath, onUnbuilt, onPay, topupAsk = null, onTopupAskTaken }: WalletProps) {
+export function Wallet({ stamp, onPath, onChannel, onPay, topupAsk = null, onTopupAskTaken }: WalletProps) {
   const ui = useUi();
   const clearance = useBarClearance();
   const { user } = useSession();
@@ -503,9 +504,9 @@ export function Wallet({ stamp, onPath, onUnbuilt, onPay, topupAsk = null, onTop
           setTopupOpen(false);
           onPath('/wallet/card', tr('شحن ببطاقة TAXO'));
         }}
-        onUnbuilt={(title) => {
+        onChannel={(amount, channel) => {
           setTopupOpen(false);
-          onUnbuilt(title);
+          onChannel(amount, channel);
         }}
       />
     </View>

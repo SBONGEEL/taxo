@@ -4,7 +4,7 @@
 // لا نظامَ دفعٍ جديداً (ومعه لا مبالغَ مقترحة إلا ما ضبطه السوق)، والقناةُ معطّلةٌ ما دام المبلغُ صفراً أو غيرَ مضاعفٍ لوحدة التقريب،
 // والقناةُ الغائبةُ لا تُرسم. **ولا حسابَ مالٍ هنا.**
 //
-// **ما لم يُبنَ بعدُ ويُقال باسمه عند الضغط**: قناتا «بطاقة» و«كليك» القديمتان (`/wallet/topup`).
+// وقناتا «بطاقة» و«كليك» القديمتان تُسلَّمان إلى صفحتهما (`WalletTopup.tsx`) بالمبلغ والقناة.
 
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -49,11 +49,11 @@ interface Props {
   onPay: (handoff: { amount?: string; methodId: string }) => void;
   /** «شحن ببطاقة TAXO» (`/wallet/card`) */
   onCard: () => void;
-  /** قناةٌ قديمةٌ لم تُبنَ صفحتُها بعد — تُقال باسمها */
-  onUnbuilt: (title: string) => void;
+  /** القناتان القديمتان (`/wallet/topup`) — بالمبلغ والقناة */
+  onChannel: (amount: string, channel: 'card' | 'cliq') => void;
 }
 
-export function TopupSheet({ open, onClose, currency, unit, cardEnabled, cliqEnabled, methods, choices = [], whopCard = null, cardOnTop = false, cryptoPay = null, cryptoOnTop = false, startAmount, onPay, onCard, onUnbuilt }: Props) {
+export function TopupSheet({ open, onClose, currency, unit, cardEnabled, cliqEnabled, methods, choices = [], whopCard = null, cardOnTop = false, cryptoPay = null, cryptoOnTop = false, startAmount, onPay, onCard, onChannel }: Props) {
   const ui = useUi();
   // المبلغُ الذي جاءت به شاشةٌ أخرى («اشحن الفرق» في «باقاتي») يُكتب أوّلاً — كما يحمله `state.amount` في الأصل
   const fresh = startAmount ?? (methods ? '' : '10');
@@ -168,8 +168,8 @@ export function TopupSheet({ open, onClose, currency, unit, cardEnabled, cliqEna
               ),
         )}
 
-        {cardEnabled ? row('old-card', 'card', tr('بطاقة'), tr('شحن فوري عبر صفحة الدفع الآمنة'), !valid, () => onUnbuilt(tr('بطاقة'))) : null}
-        {cliqEnabled ? row('old-cliq', 'phone', tr('كليك'), tr('حوّل ثم يُضاف بعد التأكد'), !valid, () => onUnbuilt(tr('كليك'))) : null}
+        {cardEnabled ? row('old-card', 'card', tr('بطاقة'), tr('شحن فوري عبر صفحة الدفع الآمنة'), !valid, () => onChannel(amount, 'card')) : null}
+        {cliqEnabled ? row('old-cliq', 'phone', tr('كليك'), tr('حوّل ثم يُضاف بعد التأكد'), !valid, () => onChannel(amount, 'cliq')) : null}
         {cardOnTop ? null : whopRow}
         {cryptoOnTop ? null : cryptoRow}
       </View>

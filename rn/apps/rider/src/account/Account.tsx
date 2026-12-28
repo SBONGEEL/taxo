@@ -52,7 +52,6 @@ const GROUPS: { key: RowGroup; title: string }[] = [
 
 export interface AccountProps {
   /** صفٌّ لم تُبنَ شاشتُه — يُقال باسمه */
-  onUnbuilt: (title: string) => void;
   /** صفحةٌ مبنيّةٌ تُفتح فوق الشريط */
   onPage: (page: RiderPage) => void;
   /** «الإشعارات» — صفحتُها المبنيّة */
@@ -61,7 +60,7 @@ export interface AccountProps {
   onMeasure: () => void;
 }
 
-export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: AccountProps) {
+export function Account({ onPage, onNotifications, onMeasure }: AccountProps) {
   const ui = useUi();
   const clearance = useBarClearance();
   const { user, signOut } = useSession();
@@ -122,8 +121,8 @@ export function Account({ onUnbuilt, onPage, onNotifications, onMeasure }: Accou
       return;
     }
     const page = PAGE_OF_PATH[row.to];
+    // كلُّ صفٍّ له صفحة — ويحرسه `rn/tools/check-unbuilt.mjs`
     if (page) onPage(page);
-    else onUnbuilt(row.label);
   };
 
   const blocks = [
