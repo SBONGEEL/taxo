@@ -589,6 +589,13 @@ export function CaptainHome({
               active={active && phase === 'off'}
               loadImage={bannerImage}
               onOpen={(banner) => {
+                // **«ابدأ الاستقبال»** — رابطُها الرئيسيّةُ وهو فيها: تسأل سؤالَ زرِّ البدء نفسَه بدل ضغطةٍ لا تفعل شيئاً
+                if (banner.link_kind === 'internal' && banner.link === '/') {
+                  if (phase !== 'off') return;
+                  if (home.covered) setAsking(true);
+                  else onOpen({ kind: 'subscription' });
+                  return;
+                }
                 if (banner.link_kind === 'in_app_review') {
                   // بطاقةُ Google الرسميّة داخل التطبيق وحدَها — لا متجرَ ولا رابط؛ وإن لم يُظهرها Google فلا شيء
                   setRated((ids) => [...ids, banner.id]);

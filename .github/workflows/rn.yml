@@ -50,7 +50,8 @@ jobs:
       - name: حارسُ الصفحات الناقصة
         run: |
           node rn/tools/check-unbuilt.mjs rider
-          node rn/tools/check-unbuilt.mjs captain ${{ startsWith(github.ref, 'refs/tags/rn-captain') && ' ' || '--warn' }}
+          node rn/tools/check-unbuilt.mjs captain
+          node rn/tools/founder-art.mjs --check
 
       - name: حارسُ ألوان الخريطة
         run: node rn/tools/check-map-tokens.mjs

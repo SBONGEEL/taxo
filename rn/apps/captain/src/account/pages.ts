@@ -7,6 +7,8 @@ export type CaptainPage = 'subscription' | 'vehicle' | 'settings' | 'referrals' 
 export const PAGE_OF_PATH: Record<string, CaptainPage> = {
   '/subscription': 'subscription',
   '/account/vehicle': 'vehicle',
+  // «وثائقك» لكابتنٍ معتمد: المركبةُ ووثائقُها — ومن لم يُعتمد بعدُ يفتح له الدخولُ خطوةَ الوثائق نفسَها
+  '/register/documents': 'vehicle',
   '/account/settings': 'settings',
   '/account/referrals': 'referrals',
   '/account/offers': 'offers',

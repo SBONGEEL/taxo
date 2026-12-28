@@ -18,6 +18,9 @@ const QUIET = 4;
 const DARK = '#14161a';
 const LIGHT = '#ffffff';
 
+/** خاناتُ الرمز وحدَها — لمن يرسمها بغير هذا المكوّن (شهادةُ المؤسِّس) */
+export const qrCells = (value: string): boolean[] => Array.from(toQR(value), (cell) => cell === 1);
+
 export function Qr({ value, size, label, testID }: QrProps) {
   const drawn = useMemo(() => {
     try {

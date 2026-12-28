@@ -44,7 +44,6 @@ const STATUS_LINE: Record<DriverStatus, { text: string; tone: Tone; icon: LineNa
 
 export interface AccountProps {
   /** صفٌّ لم تُبنَ شاشتُه — يُقال باسمه */
-  onUnbuilt: (title: string) => void;
   onSupport: () => void;
   onDebt: () => void;
   /** صفحةٌ مبنيّةٌ تُفتح فوق الشريط */
@@ -57,7 +56,7 @@ export interface AccountProps {
 
 const MODES: readonly ThemeChoice[] = ['dark', 'light', 'auto'];
 
-export function Account({ onUnbuilt, onSupport, onDebt, onPage, onMissions, onMeasure, onSignOut }: AccountProps) {
+export function Account({ onSupport, onDebt, onPage, onMissions, onMeasure, onSignOut }: AccountProps) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const clearance = useBarClearance();

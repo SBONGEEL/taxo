@@ -85,7 +85,7 @@ const CAPTAIN_STICKERS: readonly NashmiStickerText[] = ['وصلت', 'ولا يه
 const NO_STICKERS: readonly NashmiStickerText[] = [];
 
 /** ما يفتحه رابطٌ من الخارج غيرَ صفحات `PAGE_OF_PATH` — مساراتُ `openPath` المبنيّة */
-const LINKED: ReadonlySet<string> = new Set(['/support', '/wallet', '/wallet/pay', '/wallet/earnings', '/wallet/ledger', '/wallet/withdrawals', '/wallet/card', '/gift-points', '/account/debt', '/account/missions', '/payments/unconfirmed', '/card-pass']);
+const LINKED: ReadonlySet<string> = new Set(['/support', '/wallet', '/wallet/pay', '/wallet/earnings', '/wallet/ledger', '/wallet/withdrawals', '/wallet/card', '/gift-points', '/account/debt', '/account/missions', '/payments/unconfirmed', '/card-pass', '/account', '/rides', '/notifications', '/account/notifications']);
 
 /** أيقونةُ كلِّ قسمٍ في الشريط بمفتاحه في `lib/nav-bar.ts` — الأقسامُ العشرةُ المسموحة للكابتن */
 const BAR_ICON: Record<string, LineName> = {
@@ -143,7 +143,6 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   }, [asked, closeAsked]);
   const [tab, setTab] = useState('home');
   /** اسمُ ما ضُغط ولم يُبنَ بعد — يُقال في لوحٍ وله مخرج */
-  const [unbuilt, setUnbuilt] = useState<string | null>(null);
   /** رحلةٌ أُنهيت للتوّ — شاشةُ تحصيلها تعلو كلَّ شيء حتى يُغلقها */
   const [settling, setSettling] = useState<Ride | null>(null);
   /** تفاصيلُ رحلةٍ مفتوحة (من «رحلاتي») */
@@ -165,6 +164,13 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // (`lib/nav-bar.ts`): ما لا يُعرف يُسقط، وما لا يصحّ يعود إلى الافتراضيّ
   const navKeys = app.country?.nav_bars?.captain;
   const bar = useMemo(() => barOf(navKeys), [navKeys]);
+  /** **أقسامٌ يضعها المشرفُ في الشريط ولها صفحةٌ لا لسان** (الاشتراك · المرآب · ادعُ واربح · الإشعارات · المساعدة) — تُفتح فوقه */
+  const selectTab = useCallback((key: string) => {
+    if (key === 'subscription' || key === 'garage' || key === 'referrals') setPage(key);
+    else if (key === 'notifications') setNotifsOpen(true);
+    else if (key === 'support') setSupport({ view: 'list' });
+    else setTab(key);
+  }, []);
   const tabs: BarTab[] = bar.map((dest) => ({
     key: dest.key,
     label: dest.label,
@@ -180,7 +186,6 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   useEffect(() => {
     if (urgent) {
       setTab('home');
-      setUnbuilt(null);
       setDetailsId(null);
       setDisputing(false);
       setSupport(null);
@@ -212,8 +217,6 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const [page, setPage] = useState<CaptainPage | null>(null);
   // أين هو الآن — يُكتب في تقرير العطل إن وقع
   useEffect(() => noteScreen(page ? `/account/${page}` : `/${tab}`), [page, tab]);
-  const hasEarningsTab = bar.some((dest) => dest.key === 'earnings');
-  const hasMissionsTab = bar.some((dest) => dest.key === 'missions');
   const rateOn = useFeature(app.user?.country_code, RATE_FLAG);
   // صفحةٌ فُتحت من «كل الخدمات» يعود رجوعُها إليها (كما يعود سجلُّ التنقّل في الأصل) — وغيرُها إلى حيث فُتحت
   const pageFromServices = useRef(false);
@@ -229,12 +232,30 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     setPage(null);
     setTab('home');
   }, []);
-  const openPath = useCallback((rawPath: string, title: string) => {
+  /** مطالبةُ كليك من رابطها — تُفتح في «الاشتراك» أو «المستحقّات» */
+  const [claim, setClaim] = useState<{ of: 'subscription' | 'debt'; id: string } | null>(null);
+  const openPath = useCallback((rawPath: string) => {
     // `/services/<خدمة>` عنوانٌ واحدٌ في التطبيقَين — يُحوَّل هنا إلى شاشة الكابتن (`ServiceRouteT2`)
     const path = serviceTarget(rawPath) ?? rawPath;
     const ride = /^\/rides\/([^/?]+)$/.exec(path);
     const ticket = /^\/support\/([^/?]+)$/.exec(path);
+    const rideAct = /^\/rides\/([^/?]+)\/(dispute|report)$/.exec(path);
+    const cliq = /^\/(subscription|debt)\/cliq\/([^/?]+)$/.exec(path);
+    setClaim(cliq?.[2] ? { of: cliq[1] === 'debt' ? 'debt' : 'subscription', id: cliq[2] } : null);
     if (ride?.[1]) setDetailsId(ride[1]);
+    // «لم تصلني» والبلاغُ من تفاصيل الرحلة حيث تُقرأ دفعتُها أوّلاً
+    else if (rideAct?.[1]) {
+      setDetailsId(rideAct[1]);
+      if (rideAct[2] === 'dispute') setDisputing(true);
+    } else if (cliq?.[1] === 'subscription') {
+      setNotifsOpen(false);
+      setPage('subscription');
+    } else if (cliq?.[1] === 'debt') {
+      setNotifsOpen(false);
+      setPage(null);
+      setTab('earnings');
+      setWalletPage('debt');
+    }
     else if (ticket?.[1]) setSupport({ view: 'thread', ticketId: ticket[1] });
     else if (path === '/payments/unconfirmed') setWaitingOpen(true);
     else if (path === '/wallet/pay') setPay({ view: 'request', handoff: null });
@@ -250,19 +271,23 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     } else if (path === '/support') {
       setNotifsOpen(false);
       setSupport({ view: 'list' });
-    } else if (path === '/account/missions' && hasMissionsTab) {
+    } else if (path === '/account') {
+      setNotifsOpen(false);
+      setPage(null);
+      setTab('account');
+    } else if (path === '/account/missions') {
       setNotifsOpen(false);
       setPage(null);
       setTab('missions');
     } else if (PAGE_OF_PATH[path]) {
       setNotifsOpen(false);
       setPage(PAGE_OF_PATH[path] ?? null);
-    } else if ((path === '/wallet' || path.startsWith('/wallet/earnings')) && hasEarningsTab) {
+    } else if (path === '/wallet' || path.startsWith('/wallet/earnings')) {
       setNotifsOpen(false);
       setPage(null);
       setTab('earnings');
       setWalletPage(path === '/wallet' ? null : 'earnings');
-    } else if ((path === '/account/debt' || path === '/wallet/withdrawals' || path === '/wallet/ledger' || path === '/wallet/card' || path === '/gift-points') && hasEarningsTab) {
+    } else if (path === '/account/debt' || path === '/wallet/withdrawals' || path === '/wallet/ledger' || path === '/wallet/card' || path === '/gift-points') {
       setNotifsOpen(false);
       setPage(null);
       setTab('earnings');
@@ -272,10 +297,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       setPage(null);
       setTab('rides');
     } else if (path === '/notifications' || path === '/account/notifications') setNotifsOpen(true);
-    // **ومسارٌ لا نعرفه إلى الرئيسيّة** — واسمُه يُقال في بناء التجربة وحدَه
-    else if (IS_TRIAL) setUnbuilt(title);
+    // **ومسارٌ لا نعرفه إلى الرئيسيّة** — كما في التطبيق السابق (`path="*"`)
     else setTab('home');
-  }, [hasEarningsTab, hasMissionsTab, rateOn]);
+  }, [rateOn]);
   // **إشعارُ النظام** (`App.tsx::PushRouter` في التطبيق الحاليّ): الواصلُ والتطبيقُ مفتوحٌ يُرسم بلاغاً من باب المقبس نفسِه — النظامُ لا
   // يرسم شيئاً حينها — والمنقورُ يفتح وجهتَه، **ومنه الذي فتح التطبيقَ من إغلاقه** (تحفظه الوحدةُ حتى نسمع)
   const openTapped = useRef(openPath);
@@ -295,7 +319,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       tapped: (data) => {
         if (routeCommsPush(data, 'tap')) return;
         const to = destinationFor(data.type ?? '', data);
-        if (to) openTapped.current(to, tr('الإشعارات'));
+        if (to) openTapped.current(to);
       },
     })
       .then((off) => {
@@ -311,10 +335,10 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
   /** من «كل الخدمات»: يُفتح المقصد، وإن كان صفحةً فوق الشريط فرجوعُها إلى «كل الخدمات» */
   const openFromServices = useCallback(
-    (path: string, title: string) => {
+    (path: string) => {
       const target = PAGE_OF_PATH[serviceTarget(path) ?? path];
       pageFromServices.current = target !== undefined && target !== 'services';
-      openPath(path, title);
+      openPath(path);
     },
     [openPath],
   );
@@ -346,7 +370,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       setTab('earnings');
       setWalletPage('card');
       setLinkedCard(redeemCodeOf(link));
-    } else if (bare === '/rate' || PAGE_OF_PATH[bare] || /^\/(rides|support)\/[^/]+$/.test(bare) || LINKED.has(bare)) openPath(link.path, tr('الإشعارات'));
+    } else if (bare === '/rate' || PAGE_OF_PATH[bare] || /^\/(rides|support|services)\/[^/]+$/.test(bare) || /^\/rides\/[^/]+\/(dispute|report)$/.test(bare) || /^\/(subscription|debt)\/cliq\/[^/]+$/.test(bare) || LINKED.has(bare)) openPath(link.path);
     else goHome();
   });
 
@@ -441,12 +465,10 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         setTab('account');
         return;
       case 'earnings':
-        if (bar.some((dest) => dest.key === 'earnings')) setTab('earnings');
-        else setUnbuilt(ui.pick('الأرباح', 'Gains'));
+        setTab('earnings');
         return;
       case 'level':
-        if (bar.some((dest) => dest.key === 'missions')) setTab('missions');
-        else setUnbuilt(ui.pick('المستوى', 'Niveau'));
+        setTab('missions');
         return;
       case 'subscription':
         setPage('subscription');
@@ -475,12 +497,12 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       case 'path':
         pageFromServices.current = false;
         giftsFromHome.current = target.path === '/gift-points';
-        openPath(target.path, target.title);
+        openPath(target.path);
         return;
       case 'service':
-        // بلاطةُ خدمةٍ تفتح مقصدَها (`/services/<خدمة>` ⇐ شاشتُها) — وما لم يُبنَ يقول ذلك باسمه
-        if (target.tile.destination) openPath(target.tile.destination, target.tile.title);
-        else if (IS_TRIAL) setUnbuilt(target.tile.title);
+        // بلاطةُ خدمةٍ تفتح مقصدَها (`/services/<خدمة>` ⇐ شاشتُها) — وبلاطةٌ بلا مقصدٍ في «كل الخدمات» حيث يُقال حالُها
+        if (target.tile.destination) openPath(target.tile.destination);
+        else setPage('services');
         return;
       case 'banner': {
         const { banner } = target;
@@ -491,7 +513,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         }
         if (banner.link_kind === 'internal' && banner.link) {
           pageFromServices.current = false;
-          openPath(banner.link, banner.title);
+          openPath(banner.link);
         }
         return;
       }
@@ -546,16 +568,13 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       ) : null}
       {tab === 'account' && settling === null ? (
         <View style={styles.fill}>
-          <Account onUnbuilt={setUnbuilt} onSupport={() => setSupport({ view: 'list' })} onDebt={() => setAccountDebt(true)} onPage={setPage} onMissions={() => setTab('missions')} onMeasure={onMeasure} onSignOut={app.signOut} />
+          <Account onSupport={() => setSupport({ view: 'list' })} onDebt={() => setAccountDebt(true)} onPage={setPage} onMissions={() => setTab('missions')} onMeasure={onMeasure} onSignOut={app.signOut} />
         </View>
       ) : null}
       {tab === 'missions' && settling === null ? (
         <View style={styles.fill}>
           <Missions active />
         </View>
-      ) : null}
-      {tab !== 'home' && tab !== 'rides' && tab !== 'earnings' && tab !== 'account' && tab !== 'missions' ? (
-        <Unbuilt title={tabs.find((entry) => entry.key === tab)?.label ?? ''} onHome={() => setTab('home')} />
       ) : null}
       {/* «المستحقّات» من «حسابي» — فوق الشريط، والرجوعُ يعيد إلى «حسابي» */}
       {tab === 'account' && accountDebt && settling === null ? (
@@ -574,7 +593,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       ) : null}
 
       {/* `calm`: حركةُ الشريط أهدأ والكابتنُ متّصل (يقود) — و`lab`: زرُّ تبديل صيغ الشريط في «حسابي» وحدَه حتى يختار المالك */}
-      <FloatBar tabs={tabs} active={tab} onSelect={setTab} calm={online} lab={IS_TRIAL && tab === 'account'} />
+      <FloatBar tabs={tabs} active={tab} onSelect={selectTab} calm={online} lab={IS_TRIAL && tab === 'account'} />
 
       {tab === 'earnings' && walletPage !== null && settling === null ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
@@ -584,7 +603,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           ) : walletPage === 'ledger' ? (
             <Ledger onBack={() => setWalletPage(null)} />
           ) : walletPage === 'debt' ? (
-            <Debt key={`debt-${payRound}`} onBack={() => setWalletPage(null)} onCardPay={(handoff) => setPay({ view: 'card', handoff })} onTopUp={(amount) => payRequest({ amount })} />
+            <Debt key={`debt-${payRound}`} claim={claim?.of === 'debt' ? claim.id : null} onBack={() => setWalletPage(null)} onCardPay={(handoff) => setPay({ view: 'card', handoff })} onTopUp={(amount) => payRequest({ amount })} />
           ) : walletPage === 'card' ? (
             <CardRedeem key={linkedCard} initialCode={linkedCard} onBack={() => setWalletPage(null)} onWallet={() => setWalletPage(null)} />
           ) : walletPage === 'gifts' ? (
@@ -603,13 +622,13 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             <Subscription
               key={`sub-${payRound}`}
               onBack={backPage}
-              onUnbuilt={setUnbuilt}
+              claim={claim?.of === 'subscription' ? claim.id : null}
               onCardPay={(handoff) => setPay({ view: 'card', handoff })}
               onPayRequest={payRequest}
               onWallet={() => {
                 setPage(null);
                 setWalletPage(null);
-                if (hasEarningsTab) setTab('earnings');
+                setTab('earnings');
               }}
             />
           ) : page === 'services' ? (
@@ -639,7 +658,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           ) : page === 'permissions' ? (
             <Permissions onBack={backPage} />
           ) : page === 'founder' ? (
-            <Founder onBack={backPage} onUnbuilt={setUnbuilt} />
+            <Founder onBack={backPage} />
           ) : page === 'savings' ? (
             <Savings onBack={backPage} />
           ) : page === 'cards' ? (
@@ -682,13 +701,13 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
                 setPage(null);
                 setAccountDebt(false);
                 setWalletPage(null);
-                if (hasEarningsTab) setTab('earnings');
+                setTab('earnings');
               }}
               onCard={() => {
                 setPay(null);
                 setPage(null);
                 setAccountDebt(false);
-                if (hasEarningsTab) setTab('earnings');
+                setTab('earnings');
                 setWalletPage('card');
               }}
               onSupport={() => {
@@ -705,7 +724,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
                 setPage(null);
                 setAccountDebt(false);
                 setWalletPage(null);
-                if (hasEarningsTab) setTab('earnings');
+                setTab('earnings');
               }}
               onSubscription={() => {
                 closeResult();
@@ -841,18 +860,6 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         onSend={chat.send}
         onReport={chat.report}
       />
-
-      <Sheet open={unbuilt !== null} onClose={() => setUnbuilt(null)} title={unbuilt ?? ''} testID="unbuilt-sheet">
-        <View style={styles.sheetBody}>
-          <Txt v="body" color={ui.c.muted}>
-            {ui.pick(
-              'هذه الشاشة لم تُبنَ بعد في النسخة التجريبيّة — تصل في دفعةٍ قادمة. الزرُّ هنا لتُرى الرئيسيّةُ كاملة.',
-              'Cet écran n’est pas encore construit dans la version d’essai — il arrive dans un prochain lot.',
-            )}
-          </Txt>
-          <Button testID="unbuilt-ok" label={ui.pick('حسناً', 'D’accord')} kind="ink" size="md" onPress={() => setUnbuilt(null)} />
-        </View>
-      </Sheet>
     </View>
   );
 }
@@ -892,42 +899,12 @@ function Notices() {
   );
 }
 
-interface UnbuiltProps {
-  title: string;
-  onHome: () => void;
-}
-
-/** تبويبٌ لم تصله الدفعاتُ بعد — عنوانُه في الرأس، ونصٌّ صريح، ومخرجٌ إلى الرئيسيّة */
-function Unbuilt({ title, onHome }: UnbuiltProps) {
-  const ui = useUi();
-  const clearance = useBarClearance();
-  return (
-    <View style={[styles.fill, { backgroundColor: ui.c.bg }]} testID="unbuilt-tab">
-      <OrangeHeader>
-        <Txt v="display" color={ui.c.onHeader} numberOfLines={1}>
-          {title}
-        </Txt>
-      </OrangeHeader>
-      <View style={[styles.unbuiltBody, { paddingBottom: clearance }]}>
-        <StateView
-          kind="empty"
-          testID="unbuilt-state"
-          title={ui.pick('لم تُبنَ بعد في النسخة التجريبيّة', 'Pas encore construit dans la version d’essai')}
-          body={ui.pick('تصل هذه الشاشة في دفعةٍ قادمة.', 'Cet écran arrive dans un prochain lot.')}
-          action={{ label: ui.pick('الرئيسيّة', 'Accueil'), onPress: onHome }}
-        />
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1 },
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   hidden: { opacity: 0 },
   over: { zIndex: 50, elevation: 50 },
   sheetBody: { gap: space.xxl, paddingBottom: space.md },
-  unbuiltBody: { flex: 1, justifyContent: 'center', paddingHorizontal: space.xxl, gap: space.xxl },
   notices: { position: 'absolute', left: space.page, right: space.page, gap: space.md, zIndex: 20 },
   notice: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.lg, paddingStart: space.xl, paddingEnd: space.md },
   noticeText: { flex: 1, minWidth: 0 },

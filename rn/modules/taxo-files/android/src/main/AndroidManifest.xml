@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- لا إذن: الحفظُ عبر MediaStore والمشاركةُ بملفٍّ من الذاكرة المؤقّتة. -->
+  <application>
+    <provider
+      android:name="ly.tajora.files.TaxoFilesProvider"
+      android:authorities="${applicationId}.taxofiles"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/taxo_files_paths" />
+    </provider>
+  </application>
+</manifest>

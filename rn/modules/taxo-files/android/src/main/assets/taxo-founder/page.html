@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <!-- خطوطُ القوالب نفسُها كما في driver-app/index.html — وما تعذّر يُرسم بخطّ النظام ولا يُسقط الرسم -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300..700&family=Unbounded:wght@500..800&display=swap" />
+  </head>
+  <body>
+    <script>
+      /*FOUNDER*/
+    </script>
+    <script>
+      (async () => {
+        try {
+          const ask = JSON.parse(Host.input());
+          QR_CELLS = ask.qr;
+          const image = (uri) =>
+            uri
+              ? new Promise((done) => {
+                  const node = new Image();
+                  node.onload = () => done(node);
+                  node.onerror = () => done(null);
+                  node.src = uri;
+                })
+              : null;
+          const art = { ...ask.art, photo: await image(ask.photo), signature: await image(ask.signature) };
+          // الخطوطُ تُنتظر قليلاً لا إلى الأبد: هاتفٌ بلا شبكةٍ يرسم بخطّه
+          await Promise.race([fontsReady(), new Promise((done) => setTimeout(done, 6000))]);
+          if (ask.preview) {
+            const full = await drawTemplate(art, ask.template);
+            const width = Math.min(ask.preview, full.width);
+            const small = document.createElement('canvas');
+            small.width = width;
+            small.height = Math.round((full.height * width) / full.width);
+            small.getContext('2d').drawImage(full, 0, 0, small.width, small.height);
+            Host.done(small.toDataURL('image/png').split(',')[1]);
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => Host.done(String(reader.result).split(',')[1]);
+          reader.onerror = () => Host.fail('read');
+          reader.readAsDataURL(await renderTemplate(art, ask.template));
+        } catch (error) {
+          Host.fail(String(error));
+        }
+      })();
+    </script>
+  </body>
+</html>

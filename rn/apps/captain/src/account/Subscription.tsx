@@ -10,13 +10,14 @@
 // **ما لم يُبنَ بعدُ ويُقال** (صفحةُ الدفع الموحّدة): الدفعُ ببطاقة (المحفوظة)، «بتحويلٍ أو نقداً»، و«اشحن الفرق».
 
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space, useRetry } from '@taxo/core';
 import { Button, IconButton, LineIcon, OrangeHeader, Sheet, Skeleton, Toggle, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import {
   buySubscription,
+  buySubscriptionWithCard,
   buySubscriptionWithCredit,
   getMyCommitment,
   getMyLaunchCampaign,
@@ -27,7 +28,7 @@ import {
   payySubscriptionWithCliq,
   updateDriver,
 } from '@/api/endpoints';
-import type { CliqSubscriptionClaim, DriverSubscription, MySubscription, PayMethod, SubscriptionDuration, SubscriptionPlan } from '@/api/types';
+import type { CardOrder, CliqSubscriptionClaim, DriverSubscription, MySubscription, PayMethod, SubscriptionDuration, SubscriptionPlan } from '@/api/types';
 import { useCountryConfig, useFeature } from '@/lib/config';
 import { useDriver } from '@/lib/driver';
 import { tr } from '@/lib/i18n';
@@ -39,6 +40,7 @@ import { COPY, formatRange, stateOf, type State } from '@/screens/Subscription';
 import { bankCardMethod, cardFits, cryptoMethod } from '@/screens/t2/CardPayT2';
 import { countDays, countHours } from '@/screens/t2/count';
 
+import { CardOrderPage } from '../pay/CardOrder';
 import { CliqClaimView } from '../pay/CliqClaim';
 import { bankCardVia, isAlgeria } from '../owner-texts';
 import type { CardPayHandoff } from '../wallet/CardPay';
@@ -107,7 +109,8 @@ function useFreeUntil(): string | null {
 
 interface SubscriptionProps {
   onBack: () => void;
-  onUnbuilt: (title: string) => void;
+  /** مطالبةُ كليك تُفتح من رابطها (`/subscription/cliq/:id`) */
+  claim?: string | null;
   /** «الدفع بالبطاقة المصرفية» و«بالعملات الرقمية» (`/wallet/card-pay`) — بالباقة ومبلغِها كما حسبه الخادم */
   onCardPay: (handoff: CardPayHandoff) => void;
   /** «اشحن الفرق» و«الدفع ببطاقة» عبر وسيط السوق و«الدفع بتحويلٍ أو نقداً» (`/wallet/pay`) */
@@ -116,7 +119,7 @@ interface SubscriptionProps {
   onWallet: () => void;
 }
 
-export function Subscription({ onBack, onUnbuilt, onCardPay, onPayRequest, onWallet }: SubscriptionProps) {
+export function Subscription({ onBack, claim = null, onCardPay, onPayRequest, onWallet }: SubscriptionProps) {
   const ui = useUi();
   const { user } = useSession();
   const country = user?.country_code;
@@ -202,7 +205,7 @@ export function Subscription({ onBack, onUnbuilt, onCardPay, onPayRequest, onWal
 
   // ── الدفعُ بكليك: يفتح مطالبةً يدويّةً ثمّ صفحةَ الدفع — ولا اشتراكَ قبل تأكيد المشرف ──
   const [claims, setClaims] = useState<CliqSubscriptionClaim[]>([]);
-  const [claimId, setClaimId] = useState<string | null>(null);
+  const [claimId, setClaimId] = useState<string | null>(claim);
   const loadClaims = useCallback(async () => {
     setClaims(await listMyCliqClaims());
   }, []);
@@ -221,6 +224,37 @@ export function Subscription({ onBack, onUnbuilt, onCardPay, onPayRequest, onWal
     }
   }
 
+  // من رابطها: تُقرأ المطالباتُ فتظهر هي
+  useEffect(() => {
+    if (claim !== null) void loadClaims().catch(() => undefined);
+  }, [claim, loadClaims]);
+
+  // ── الدفعُ ببطاقةٍ بعقد المزوّد القديم (`POST /subscriptions/card`): صفحتُه في المتصفّح، والحسمُ يُسأل عنه الخادم ──
+  const [cardOrder, setCardOrder] = useState<CardOrder | null>(null);
+  async function buyWithCard(planId: string) {
+    setBuying(planId);
+    setError(null);
+    setDone(null);
+    try {
+      const order = await buySubscriptionWithCard(planId);
+      if (!order.redirect_url) {
+        // لا اشتراكَ يُنشأ قبل جواب المزوّد، فغيابُ الرابط ليس نصفَ شراء
+        setError(tr('تعذّر فتح صفحة الدفع — جرّب مرة أخرى أو ادفع من محفظتك.'));
+        return;
+      }
+      setCardOrder(order);
+      await Linking.openURL(order.redirect_url);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : tr('تعذّر فتح صفحة الدفع'));
+    } finally {
+      setBuying(null);
+    }
+  }
+  const closeCard = useCallback(() => {
+    setCardOrder(null);
+    void load().catch(() => undefined);
+  }, [load]);
+
   const open = claimId === null ? null : (claims.find((row) => row.id === claimId) ?? null);
   const openPending = open?.status === 'created';
   // المطالبةُ المعلّقةُ المفتوحة: يُستعلَم كلَّ ١٥ ثانية، ويتوقف عند أيِّ حالٍ نهائية
@@ -238,13 +272,14 @@ export function Subscription({ onBack, onUnbuilt, onCardPay, onPayRequest, onWal
 
   // زرُّ الرجوع في الهاتف يغلق صفحةَ المطالبة أوّلاً
   useEffect(() => {
-    if (claimId === null) return undefined;
+    if (claimId === null && cardOrder === null) return undefined;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      closeClaim();
+      if (cardOrder !== null) closeCard();
+      else closeClaim();
       return true;
     });
     return () => sub.remove();
-  }, [claimId, closeClaim]);
+  }, [cardOrder, claimId, closeCard, closeClaim]);
 
   // رصيدُ الاشتراك من نقاط الالتزام — يُعرض زرُّه حيث الرصيدُ غيرُ صفر، والكفايةُ يحكم بها الخادم
   const [credit, setCredit] = useState<{ amount: string; currency: string } | null>(null);
@@ -308,6 +343,7 @@ export function Subscription({ onBack, onUnbuilt, onCardPay, onPayRequest, onWal
   const cryptoFirst = config?.crypto_first === true;
   const cardGoesFirst = cardFirst(features ? config?.payment_method_order : null);
 
+  if (cardOrder !== null) return <CardOrderPage key={cardOrder.cart_id} opened={cardOrder} onBack={closeCard} />;
   if (open !== null) {
     return (
       <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="captain-sub-claim">
@@ -365,12 +401,6 @@ export function Subscription({ onBack, onUnbuilt, onCardPay, onPayRequest, onWal
       : null;
   const bankCardLeads = cardGoesFirst && bankCardRow && !bankCardFloor;
   const topUpLeads = shortfall !== null;
-
-  /** ما لم يُبنَ بعد: تُغلق الورقةُ ويُقال باسمه */
-  const unbuilt = (title: string) => {
-    setConfirming(null);
-    onUnbuilt(title);
-  };
 
   /** صفحةُ البطاقة (أو العملات الرقميّة) للباقة المختارة — تُغلق الورقةُ وتُفتح الصفحةُ فوق الاشتراك */
   const cardPay = (chosen: SubscriptionPlan, viaCrypto: boolean) => {
@@ -778,9 +808,12 @@ export function Subscription({ onBack, onUnbuilt, onCardPay, onPayRequest, onWal
                 kind="soft"
                 disabled={(!cardEnabled && !cardViaGateway) || buying !== null}
                 onPress={() => {
-                  // وسيطُ السوق: صفحةُ الدفع بالباقة وطريقتُه مختارةٌ سلفاً. والبطاقةُ بعقد المزوّد القديم (صفحتُه وعودتُها) لم تُبنَ بعد — يُقال
+                  // وسيطُ السوق: صفحةُ الدفع بالباقة وطريقتُه مختارةٌ سلفاً؛ وإلا فالبطاقةُ بعقد المزوّد (صفحتُه وعودتُها)
                   if (cardViaGateway && gatewayMethod) payRequest(plan, gatewayMethod.id);
-                  else unbuilt(tr('الدفع ببطاقة'));
+                  else {
+                    setConfirming(null);
+                    void buyWithCard(plan.id);
+                  }
                 }}
               />
             )}

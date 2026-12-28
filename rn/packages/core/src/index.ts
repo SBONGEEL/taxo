@@ -5,6 +5,7 @@
 export * from './brand';
 export * from './build';
 export * from './clipboard';
+export * from './files';
 export { GO_EVENT, noteScreen } from './crash';
 export * from './direction';
 export * from './display-choice';

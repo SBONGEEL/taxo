@@ -41,13 +41,15 @@ const SOURCE_TEXT: Record<DriverDebtSource, string> = {
 
 interface DebtProps {
   onBack: () => void;
+  /** مطالبةُ كليك تُفتح من رابطها (`/debt/cliq/:id`) */
+  claim?: string | null;
   /** «الدفع بالبطاقة المصرفية» و«بالعملات الرقمية» (`/wallet/card-pay`) — بالمبلغ المكتوب */
   onCardPay: (handoff: CardPayHandoff) => void;
   /** سوقٌ بصفحة الدفع الموحّدة: «سدّد الآن» يفتح «شحن الرصيد» بالمبلغ نفسِه (`/wallet/pay`) */
   onTopUp: (amount: string) => void;
 }
 
-export function Debt({ onBack, onCardPay, onTopUp }: DebtProps) {
+export function Debt({ onBack, claim: asked = null, onCardPay, onTopUp }: DebtProps) {
   const ui = useUi();
   const [state, setState] = useState<DriverDebtState | null>(null);
   const [claims, setClaims] = useState<DebtClaim[]>([]);
@@ -55,7 +57,7 @@ export function Debt({ onBack, onCardPay, onTopUp }: DebtProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** مطالبةٌ مفتوحةٌ تفاصيلُها — صفحةُ «سداد المستحقّات» */
-  const [claimId, setClaimId] = useState<string | null>(null);
+  const [claimId, setClaimId] = useState<string | null>(asked);
 
   const load = useCallback(async () => {
     const [next, rows] = await Promise.all([getDebtState(), listMyDebtClaims()]);

@@ -29,7 +29,7 @@ export { useOwnKeyboard } from './system/keyboard';
 export { PageGround, PageTexture } from './system/PageTexture';
 export { PAINTS, type Paint, type PaintKey } from './system/paints';
 export { PaintChip, PaintStage } from './system/PaintStage';
-export { Qr } from './system/Qr';
+export { Qr, qrCells } from './system/Qr';
 export { CAR_TOP_IMAGES, type CarKey, carImage, carTopImage } from './system/cars';
 export { SERVICE_ART, type ServiceArt } from './system/service-art';
 export { SocialGlyph, type SocialNetworkName, isSocialNetwork } from './system/SocialGlyph';

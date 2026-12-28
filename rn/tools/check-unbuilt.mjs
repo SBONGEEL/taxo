@@ -94,6 +94,8 @@ if (from < 0 || routes.length < 30) bad.push(`الحارسُ لا يقرأ ما 
 for (const route of routes) {
   if (EXEMPT[route]) continue;
   const sample = route.replace(/:\w+/g, 'x1');
+  // `/services/<خدمة>` للكابتن تُترجم إلى مسار شاشتها قبل البحث (`serviceTarget`)، والمجهولةُ إلى «خدماتك»
+  if (route === '/services/:service' && opener.includes('serviceTarget(')) continue;
   if (literals.has(route) || patterns.some((rule) => rule.test(sample))) continue;
   if (app === 'captain' && [...literals].some((path) => opener.includes(`path.startsWith('${path}`) && sample.startsWith(path) && path !== '/')) continue;
   bad.push(`مسارٌ في التطبيق السابق بلا باب: ${route}`);
