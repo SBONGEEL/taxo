@@ -103,19 +103,25 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
   const stopAction = ride.status === 'in_progress' && nextStop !== undefined ? { label: tr('وصلتُ المحطة {0}', { 0: digits(String(nextStop.sequence)) }), stop: nextStop } : null;
 
   const title = riding ? (ride.dropoff_address ?? tr('الوجهة')) : (ride.pickup_address ?? tr('نقطة الانطلاق'));
-  const sub = heading && approach ? ui.pick(`${digits(approach.km.toFixed(1))} كم إليه`, `à ${approach.km.toFixed(1)} km`) : null;
+  // ——— **ما بقي إلى الراكب من موقعه الآن**: بنسبة ما قُطع من المسافة بين حيث قبل وبين الراكب، على كيلومترات الطريق ودقائقه من الخادم.
+  // وكانت الثلاثةُ لا تتبع مكانَه: السيّارةُ تمشي بالساعة وهو واقف، والرقمان على حالهما وهو يقترب (قِيس على S21 ٢٨/١٢)
+  const from = approach?.points[0];
+  const whole = from ? metersBetween({ lng: from[0], lat: from[1] }, ride.pickup) : 0;
+  const left = position && whole > 30 ? Math.min(1, metersBetween(position, ride.pickup) / whole) : 1;
+  const kmLeft = approach ? approach.km * left : 0;
+  const sub = heading && approach ? ui.pick(`${digits(kmLeft.toFixed(1))} كم إليه`, `à ${kmLeft.toFixed(1)} km`) : null;
   const cur = currencyLabel(ride.currency);
 
-  // ——— مسارُ الاقتراب: يمتلئ بقدر ما مضى من دقائق الطريق المقدَّرة — تقديرٌ بصريٌّ لا قياس، ويقف عند أربعة أخماسه
+  // ——— مسارُ الاقتراب: يمتلئ بقدر ما قطعه فعلاً، وتنزلق السيّارةُ إلى موضعها الجديد مع كلِّ قراءة
   const progress = useRef(new Animated.Value(0)).current;
-  const minutes = approach?.minutes ?? null;
+  const minutes = approach ? Math.max(1, Math.ceil(approach.minutes * left)) : null;
+  const gone = Math.min(0.94, Math.max(0.04, 1 - left));
   useEffect(() => {
-    if (!heading || minutes === null) return undefined;
-    progress.setValue(0);
-    const run = Animated.timing(progress, { toValue: 0.8, duration: minutes * 60_000, easing: Easing.linear, useNativeDriver: true });
+    if (!heading) return undefined;
+    const run = Animated.timing(progress, { toValue: gone, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true });
     run.start();
     return () => run.stop();
-  }, [heading, minutes, progress, ride.id]);
+  }, [heading, gone, progress, ride.id]);
 
   // ——— رمزُ الرحلة: عند الوصول لرحلةٍ تطلبه، ولا بدءَ قبل خاناته الأربع؛ ويُمحى إن تبدّلت الرحلة
   const needsCode = ride.status === 'arrived' && ride.start_code_required;

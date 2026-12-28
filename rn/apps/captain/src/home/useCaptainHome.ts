@@ -8,7 +8,7 @@
 // **إذنُ الموقع يُطلب عند «ابدأ الاستقبال» لا قبله** (سلوكُ `lib/location-gate` الحاليّ): المرفوضُ يرى سببَه وزرَّه، ولا يُفتح مقبسٌ
 // بلا موضع — فكابتنٌ «متّصل» لا يراه التوزيعُ ينتظر طلباتٍ لن تصله.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { Geolocation } from '@capacitor/geolocation';
 
@@ -218,6 +218,22 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
   const offer = ride.offer;
   const current = ride.ride;
 
+  // **شاشةُ التحصيل بأوّل خبرٍ يصل، مرّةً واحدة** (قِيس على S21 ٢٨/١٢، 2257): الخادمُ يبثّ «اكتملت» بعد الحفظ مباشرةً ثمّ يرسل الإشعارات ثمّ
+  // يردّ على الزرّ — فكانت الرئيسيّةُ تظهر ثانيتين بين «نعم، أنهِ» والتحصيل. ولا تُفتح إلا لرحلةٍ أنهاها هذا الزرّ
+  const finishing = useRef<string | null>(null);
+  const finish = useCallback(
+    (finished: Ride) => {
+      if (finishing.current !== finished.id) return;
+      finishing.current = null;
+      setRide(null);
+      onFinished(finished);
+    },
+    [onFinished, setRide],
+  );
+  useEffect(() => {
+    if (current?.status === 'completed') finish(current);
+  }, [current, finish]);
+
   // ——— أفعالُ الرحلة الجارية — نداءاتُ `screens/Home.tsx → advance` الحاليّة بترتيبها. **الزرُّ يسأل ولا يقرّر**: الحالةُ الجديدة من
   // ردّ الخادم.
   /** «وصلتُ إلى الراكب» ⇐ «بدء الرحلة» (ومعه رمزُ الرحلة حين يُطلب) ⇐ «إنهاء الرحلة» */
@@ -238,12 +254,18 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
         else if (current.status === 'in_progress' || current.status === 'at_stop') {
           // آخرُ نقاط الرحلة تُرسل أوّلاً: الأجرةُ تُقاس بما وصل الخادمَ لحظةَ الإنهاء
           await flushTrip();
-          const finished = await send(() => completeRide(current.id), (now) => now.status === 'completed');
-          setRide(null);
-          onFinished(finished);
+          finishing.current = current.id;
+          try {
+            finish(await send(() => completeRide(current.id), (now) => now.status === 'completed'));
+          } catch (caught) {
+            // بلغنا «اكتملت» على المقبس وسقط الردُّ وحدَه ⇐ فُتح التحصيل، ولا خطأَ يُقال
+            if (finishing.current === null) return;
+            finishing.current = null;
+            throw caught;
+          }
         }
       }),
-    [current, flushTrip, onFinished, run, setRide, weakRetry],
+    [current, finish, flushTrip, run, setRide, weakRetry],
   );
 
   const cancel = useCallback(
