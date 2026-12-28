@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>تحميل TAXO لأندرويد — الراكب والكبتن</title>
-<meta name="description" content="تطبيقا TAXO للراكب والكبتن لأندرويد: ملفٌّ مباشرٌ من خادمنا عبر HTTPS، ومعه الإصدار وتاريخ البناء والحجم وبصمة SHA-256 كاملة.">
+<meta name="description" content="تطبيقا TAXO لأندرويد: الراكب من Google Play، والكبتن ملفٌّ مباشرٌ من خادمنا عبر HTTPS، ومعه الإصدار وتاريخ البناء والحجم وبصمة SHA-256 كاملة.">
 <link rel="icon" href="/assets/favicon.png">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f1ea">
@@ -35,7 +35,7 @@
     <section class="hero">
       <p class="eyebrow">التحميل · أندرويد</p>
       <h1>حمّل <span dir="ltr" class="ltr">TAXO</span></h1>
-      <p class="lede">تطبيقا الراكب والكبتن لأندرويد.<span data-apk-only> ملفٌّ مباشرٌ من خادمنا عبر <span dir="ltr" class="ltr">HTTPS</span>، ومعه رقمُ إصداره وبصمتُه كاملةً.</span></p>
+      <p class="lede">تطبيقا الراكب والكبتن لأندرويد.<span data-apk-only> الراكبُ من <span dir="ltr" class="ltr">Google Play</span>، والكبتنُ ملفٌّ مباشرٌ من خادمنا عبر <span dir="ltr" class="ltr">HTTPS</span>، ومعه رقمُ إصداره وبصمتُه كاملةً.</span></p>
       <!-- **رسالتا الحال بلا نصٍّ مخبوز** (٢٠٢٦-١٢-٢٢): نصٌّ مخفيٌّ يقرؤه قارئُ النصّ بلا تشغيلٍ كأنه الحال — فيكتبه `download.js` حين يقع -->
       <p class="status" data-status hidden></p>
     </section>
@@ -52,31 +52,11 @@
           </div>
         </header>
 
-        <a class="get" data-get href="/downloads/taxo-rider.apk" download>
+        <!-- **الراكبُ من Google Play وحدَه** (أمرُ المالك ٢٠٢٦-١٢-٢٨): تطبيقُه الجديد حزمةٌ لكلِّ هاتفٍ بمقاسه، والمتجرُ يحدّثها. والكبتنُ كما هو -->
+        <a class="get" href="https://play.google.com/store/apps/details?id=ly.tajora.rider" rel="noopener">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v11M7 10.5 12 15.5 17 10.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>تنزيل <span dir="ltr" class="ltr">TAXO</span></span>
+          <span>تنزيل <span dir="ltr" class="ltr">TAXO</span> من <span dir="ltr" class="ltr">Google Play</span></span>
         </a>
-        <p class="missing" data-missing hidden></p>
-
-        <dl class="facts" data-apk-only>
-          <div><dt>الإصدار</dt><dd class="num" dir="ltr" data-field="version_name"><!--# include virtual="/downloads/facts/rider.version_name.txt" --></dd></div>
-          <div><dt>رمز الإصدار</dt><dd class="num" dir="ltr" data-field="version_code"><!--# include virtual="/downloads/facts/rider.version_code.txt" --></dd></div>
-          <div><dt>تاريخ البناء</dt><dd data-field="built_at"><!--# include virtual="/downloads/facts/rider.built_at.txt" --></dd></div>
-          <div><dt>الحجم</dt><dd data-field="size"><!--# include virtual="/downloads/facts/rider.size.txt" --></dd></div>
-        </dl>
-
-        <div class="sha" data-apk-only>
-          <div class="sha-head">
-            <span class="sha-label">بصمة <span dir="ltr" class="ltr">SHA-256</span></span>
-            <button type="button" class="copy" data-copy hidden aria-label="نسخ بصمة تطبيق الراكب">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 5.5V5a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 5v8A1.5 1.5 0 0 0 6 14.5h.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-              <span data-copy-text>نسخ</span>
-            </button>
-          </div>
-          <code class="hash" dir="ltr" data-field="sha256"><!--# include virtual="/downloads/facts/rider.sha256.txt" --></code>
-        </div>
-
-        <p class="play" data-play hidden><a data-play-link rel="noopener">أو افتحه على <span dir="ltr" class="ltr">Google Play</span></a></p>
       </article>
 
       <article class="app" id="driver" data-app="driver">
@@ -125,7 +105,7 @@
 
       <section class="card signing">
         <h2>التوقيعُ والتحديث</h2>
-        <p>ملفُّ هذه الصفحة هو نسخةُ <span dir="ltr" class="ltr">Google Play</span> نفسُها، بتوقيع <span dir="ltr" class="ltr">Google</span> — فمن ثبّته من هنا يحدّثه المتجر، ومن ثبّت من المتجر يثبّت هذا الملفَّ فوقه مباشرةً.</p>
+        <p>ملفُّ الكبتن في هذه الصفحة هو نسخةُ <span dir="ltr" class="ltr">Google Play</span> نفسُها، بتوقيع <span dir="ltr" class="ltr">Google</span> — فمن ثبّته من هنا يحدّثه المتجر، ومن ثبّت من المتجر يثبّت هذا الملفَّ فوقه مباشرةً.</p>
         <ul class="rows">
           <li data-apk-only><strong>ثبّتَه من <span dir="ltr" class="ltr">Google Play</span>؟</strong> لا تحتاج هذه الصفحة — المتجرُ يحدّثه، وملفُّها يُثبَّت فوقه إن أردت.</li>
           <li><strong>ثبّتَه من هذه الصفحة قبل 19 أكتوبر 2026؟</strong> تلك النسخةُ موقَّعةٌ بمفتاحنا لا بمفتاح <span dir="ltr" class="ltr">Google</span>، فيرفض الهاتفُ تحديثَها من المتجر ومن هذه الصفحة: احذفها أوّلاً ثم ثبّت من جديد — وتذهب معها بياناتُها على الهاتف كالدخول والإعدادات، ويبقى حسابُك كما هو. مرّةً واحدةً لا تتكرّر.</li>

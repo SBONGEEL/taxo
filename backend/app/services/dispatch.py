@@ -61,8 +61,10 @@ from app.services import (
     categories,
     negotiation,
     geo,
+    missed_offers,
     missions,
     notifications,
+    presence as socket_presence,
     settings_service,
     subscriptions,
     driver_break,
@@ -919,16 +921,25 @@ async def _fold(
     ride_id: uuid.UUID,
     held: dict[uuid.UUID, uuid.UUID],
     rules: DispatchRules,
+    *,
+    timed_out: bool = False,
 ) -> None:
-    """يطوي بطاقاتِ دورةٍ انتهت، ويضع أصحابَها في تبريدهم."""
+    """يطوي بطاقاتِ دورةٍ انتهت، ويضع أصحابَها في تبريدهم.
+
+    **و`timed_out` لانقضاء المهلة وحدَه** — لا لإلغاء الراكب ولا لمن سبقه غيرُه: عندها يُسأل أبلغته البطاقةُ أصلاً، وما لم يبلغه
+    يُحفظ «فاتك طلب» (`missed_offers`). **ولا أثرَ له في غير البلاغ.**
+    """
     if not held:
         return
     await redis.srem(broadcast_key(ride_id), *[str(d) for d in held])
     for driver_id, driver_user_id in held.items():
         await release_offer(redis, ride_id, driver_id)
         await cool_down(redis, ride_id, driver_id, rules)
+        missed = timed_out and await missed_offers.record_if_unseen(
+            redis, driver_id, ride_id, by_push=not await socket_presence.foreground_devices(redis, driver_user_id)
+        )
         await events.publish_offer_expired(
-            redis, driver_user_id=driver_user_id, ride_id=ride_id
+            redis, driver_user_id=driver_user_id, ride_id=ride_id, missed=missed
         )
 
 
@@ -1169,8 +1180,8 @@ async def _run(ride_id: uuid.UUID) -> None:
                 await _expire_counter(redis, ride_id, countered)
                 # **وانقضاؤه رفضٌ** بالوعد نفسِه: جولةٌ كاملةٌ للتالي ولو استنفد الانتظارُ مهلةَ البحث
                 deadline = max(deadline, time.monotonic() + rules.offer_timeout_seconds)
-            # صمتوا أو رفضوا: تُطوى البطاقاتُ ويدخل أصحابُها التبريد
-            await _fold(redis, ride_id, held, rules)
+            # صمتوا أو رفضوا: تُطوى البطاقاتُ ويدخل أصحابُها التبريد — **ومن رفض خرج من `held`، فالباقي صمتَ أو لم تصله**
+            await _fold(redis, ride_id, held, rules, timed_out=True)
             held = {}
 
         await _mark_no_driver_found(redis, ride_id)
