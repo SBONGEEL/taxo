@@ -18,7 +18,8 @@ const KINDS = [
   { key: 'jam', label: tr('ازدحام') },
 ] as const;
 
-export function RoadReport({ open, position, onClose }: { open: boolean; position: Coordinates | null; onClose: () => void }) {
+/** `onSuggest`: «أضف مكاناً على الخريطة» — يغيب حيث مفتاحُه مطفأ */
+export function RoadReport({ open, position, onClose, onSuggest }: { open: boolean; position: Coordinates | null; onClose: () => void; onSuggest?: () => void }) {
   const ui = useUi();
   const [note, setNote] = useState<string | null>(null);
   const close = () => {
@@ -45,7 +46,24 @@ export function RoadReport({ open, position, onClose }: { open: boolean; positio
         ) : position === null ? (
           <Txt color={ui.c.muted}>{ui.pick('بانتظار إشارة الموقع…', 'En attente du GPS…')}</Txt>
         ) : (
-          KINDS.map((kind) => <Button key={kind.key} testID={`road-report-${kind.key}`} label={kind.label} kind="soft" size="md" onPress={() => send(kind.key)} />)
+          <>
+            {KINDS.map((kind) => (
+              <Button key={kind.key} testID={`road-report-${kind.key}`} label={kind.label} kind="soft" size="md" onPress={() => send(kind.key)} />
+            ))}
+            {onSuggest ? (
+              <Button
+                testID="road-report-suggest"
+                label={ui.pick('أضف مكاناً على الخريطة', 'Ajouter un lieu sur la carte')}
+                kind="ghost"
+                size="md"
+                icon="plus"
+                onPress={() => {
+                  close();
+                  onSuggest();
+                }}
+              />
+            ) : null}
+          </>
         )}
       </View>
     </Sheet>

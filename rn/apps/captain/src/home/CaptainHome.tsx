@@ -64,6 +64,7 @@ import { useMapOverlay } from '../map-overlay';
 import { TripCard, tripPhaseTitle } from '../trip/TripCard';
 import { Destination } from './Destination';
 import { RateCardHost } from './RateCard';
+import { PlaceSuggest } from './PlaceSuggest';
 import { RoadReport } from './RoadReport';
 import { type Approach, type CaptainHomeData, useCaptainHome } from './useCaptainHome';
 import { useNativeLinks } from './useNativeLinks';
@@ -191,6 +192,8 @@ export function CaptainHome({
   const turn = useNextTurn(home.steps, position, home.thresholdM);
 
   const [reporting, setReporting] = useState(false);
+  /** موضعُه لحظةَ ضغط «أضف مكاناً» — يثبت وإن تحرّكت السيّارة */
+  const [suggestAt, setSuggestAt] = useState<Coordinates | null>(null);
   const [asking, setAsking] = useState(false);
   useEffect(() => {
     if (phase !== 'off') setAsking(false);
@@ -646,7 +649,13 @@ export function CaptainHome({
         ) : null}
       </ScrollView>
       {/* «تقييمك يهمّنا» — في الرئيسيّة الهادئة وحدَها (لا رحلةَ ولا عرض)، ومتى تُعرض قرارُ الخادم */}
-      <RoadReport open={reporting} position={position} onClose={() => setReporting(false)} />
+      <RoadReport
+        open={reporting}
+        position={position}
+        onClose={() => setReporting(false)}
+        onSuggest={app.feature('map_place_suggestions') && position !== null ? () => setSuggestAt({ lat: position.lat, lng: position.lng }) : undefined}
+      />
+      <PlaceSuggest at={suggestAt} onClose={() => setSuggestAt(null)} />
       <RateCardHost calm={active && (phase === 'off' || phase === 'on')} />
     </View>
   );
