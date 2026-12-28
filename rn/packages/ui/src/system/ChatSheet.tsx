@@ -134,8 +134,8 @@ export function ChatSheet({ open, onClose, title, lines, loading, notice, canWri
                     <Txt style={styles.bubbleText}>{line.body}</Txt>
                   </Pressable>
                 ) : (
-                  <View style={[styles.bubble, { backgroundColor: line.mine ? MINE : ui.c.sunken }]}>
-                    <Txt color={line.mine ? ON_MINE : undefined} style={styles.bubbleText}>
+                  <View style={[styles.bubble, { backgroundColor: line.mine ? ui.c.brand : ui.c.sunken }]}>
+                    <Txt color={line.mine ? ui.c.onBrand : undefined} style={styles.bubbleText}>
                       {line.body}
                     </Txt>
                   </View>
@@ -177,9 +177,9 @@ export function ChatSheet({ open, onClose, title, lines, loading, notice, canWri
                         testID={`${testID}-report-${option.value}`}
                         onPress={() => setReason(option.value)}
                         label={ui.pick(option.ar, option.fr)}
-                        style={[styles.reason, { backgroundColor: on ? MINE : ui.c.surface }]}
+                        style={[styles.reason, { backgroundColor: on ? ui.c.brand : ui.c.surface }]}
                       >
-                        <Txt color={on ? ON_MINE : undefined} style={styles.reasonText}>
+                        <Txt color={on ? ui.c.onBrand : undefined} style={styles.reasonText}>
                           {ui.pick(option.ar, option.fr)}
                         </Txt>
                       </Press>
@@ -201,8 +201,8 @@ export function ChatSheet({ open, onClose, title, lines, loading, notice, canWri
                   </Txt>
                 ) : null}
                 <View style={styles.reportActions}>
-                  <Press testID={`${testID}-report-send`} disabled={busy} onPress={() => void sendReport()} label={ui.pick('أبلغ', 'Signaler')} outerStyle={styles.grow} style={[styles.reportGo, { backgroundColor: MINE, opacity: busy ? 0.5 : 1 }]}>
-                    <Txt color={ON_MINE} style={styles.sendText}>
+                  <Press testID={`${testID}-report-send`} disabled={busy} onPress={() => void sendReport()} label={ui.pick('أبلغ', 'Signaler')} outerStyle={styles.grow} style={[styles.reportGo, { backgroundColor: ui.c.brand, opacity: busy ? 0.5 : 1 }]}>
+                    <Txt color={ui.c.onBrand} style={styles.sendText}>
                       {ui.pick('أبلغ', 'Signaler')}
                     </Txt>
                   </Press>
@@ -235,8 +235,8 @@ export function ChatSheet({ open, onClose, title, lines, loading, notice, canWri
                 placeholderTextColor={ui.c.muted}
                 style={[styles.input, { color: ui.c.text, textAlign: ui.direction === 'rtl' ? 'right' : 'left' }]}
               />
-              <Press testID={`${testID}-send`} disabled={busy || text.trim() === ''} onPress={() => void send(text, true)} label={ui.pick('إرسال', 'Envoyer')} style={[styles.send, { backgroundColor: MINE, opacity: busy || text.trim() === '' ? 0.45 : 1 }]}>
-                <Txt color={ON_MINE} style={styles.sendText}>
+              <Press testID={`${testID}-send`} disabled={busy || text.trim() === ''} onPress={() => void send(text, true)} label={ui.pick('إرسال', 'Envoyer')} style={[styles.send, { backgroundColor: ui.c.brand, opacity: busy || text.trim() === '' ? 0.45 : 1 }]}>
+                <Txt color={ui.c.onBrand} style={styles.sendText}>
                   {ui.pick('إرسال', 'Envoyer')}
                 </Txt>
               </Press>
@@ -252,9 +252,7 @@ export function ChatSheet({ open, onClose, title, lines, loading, notice, canWri
   );
 }
 
-const MINE = '#F05A28';
 /** النصُّ على البرتقاليّ داكنٌ دائماً */
-const ON_MINE = '#14161A';
 
 const styles = StyleSheet.create({
   // **القائمةُ وحدَها تنكمش** (S21، ٢٨/١٢): بلا هذا كانت لوحةُ المفاتيح تغطّي خانةَ الكتابة و«إرسال» متى كثرت الرسائل

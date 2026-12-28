@@ -5,6 +5,8 @@ import { type ReactNode, createContext, useCallback, useContext, useMemo, useSta
 import type { Direction } from '@taxo/core';
 import { type ThemeMode, UiProvider } from '@taxo/ui';
 
+import { womenTheme } from './women-theme';
+
 const KEY = 'taxo.theme';
 
 interface Appearance {
@@ -25,10 +27,11 @@ export function AppearanceProvider({ direction, french, children }: { direction:
     localStorage.setItem(KEY, next);
     setStored(next);
   }, []);
+  const women = womenTheme.use().on;
   const value = useMemo<Appearance>(() => ({ choice, setChoice }), [choice, setChoice]);
   return (
     <AppearanceContext.Provider value={value}>
-      <UiProvider mode={choice} direction={direction} french={french}>
+      <UiProvider mode={choice} direction={direction} french={french} women={women}>
         {children}
       </UiProvider>
     </AppearanceContext.Provider>

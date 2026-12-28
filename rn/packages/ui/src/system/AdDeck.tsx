@@ -81,9 +81,10 @@ interface Paint {
 
 function usePaint(tone: Tone): Paint {
   const ui = useUi();
-  if (tone === 'ink') return { stops: [ui.c.ink, ui.c.inkDeep, ui.c.inkDeep], text: '#FFFFFF', pillBg: '#F05A28', pillText: INK };
+  if (tone === 'ink') return { stops: [ui.c.ink, ui.c.inkDeep, ui.c.inkDeep], text: '#FFFFFF', pillBg: ui.c.brand, pillText: ui.c.onBrand };
+  if (tone === 'orange' && ui.women) return { stops: ['#B5478A', '#9C2C6E', '#741B50'], text: '#FFFFFF', pillBg: INK, pillText: '#FFFFFF' };
   if (tone === 'orange') return { stops: ['#FF8A50', '#F05A28', '#D9440F'], text: INK, pillBg: INK, pillText: '#FFFFFF' };
-  return { stops: ['#FFFFFF', '#FFFFFF', '#FFD3BF'], text: INK, pillBg: INK, pillText: '#FFFFFF' };
+  return { stops: ['#FFFFFF', '#FFFFFF', ui.women ? '#F7D3E6' : '#FFD3BF'], text: INK, pillBg: INK, pillText: '#FFFFFF' };
 }
 
 /** **الصورةُ تُجلب مرّةً للجلسة** — البطاقةُ تُركَّب من جديد كلّما دار دورُها، ونسختُها الخلفيّةُ تقرأ الصورةَ نفسَها */
@@ -276,8 +277,8 @@ function DeckCard({ banner, loadImage, tone, place, front, under, index, count, 
                     <Wordmark
                       size={22}
                       color={paint.text}
-                      back={tone === 'ink' ? '#F05A28' : INK}
-                      front={tone === 'light' ? '#F05A28' : '#FFFFFF'}
+                      back={tone === 'ink' ? ui.c.brand : INK}
+                      front={tone === 'light' ? (ui.women ? '#9C2C6E' : '#F05A28') : '#FFFFFF'}
                     />
                   )}
                 </View>

@@ -23,7 +23,6 @@ import { useFarewellOnce, useNashmi } from '../nashmi';
 import { InvoiceButton } from './InvoiceButton';
 import { useAppState } from '../state';
 
-const ORANGE = '#F05A28';
 
 /** وسومُ ما أعجبه — من الشاشة الحاليّة حرفاً */
 const RATING_TAGS: { tag: RatingTag; label: string }[] = [
@@ -114,7 +113,7 @@ export function Rate({ rideId, onHome }: Props) {
       <OrangeHeader testID="rate-header" art={<NashmiFarewell testID="rate-farewell" play={farewell} offset={r.done ? 14 : 96} />}>
         <View style={styles.head}>
           <View style={[styles.check, { backgroundColor: ui.c.headerInk }]}>
-            <LineIcon name="check" size={22} color="#FF7A45" />
+            <LineIcon name="check" size={22} color={ui.c.inkAccent} />
           </View>
           <View style={styles.grow}>
             <Txt v="title" color={ui.c.onHeader} numberOfLines={1} testID="rate-title">
@@ -213,7 +212,7 @@ export function Rate({ rideId, onHome }: Props) {
             const on = value <= r.stars;
             return (
               <Press key={value} testID={`rate-star-${value}`} disabled={r.done} selected={r.stars === value} onPress={() => r.setStars(value)} label={tr('{0} من 5', { 0: value })} style={styles.star}>
-                <LineIcon name="star" size={36} color={on ? ORANGE : ui.c.line} filled={on} />
+                <LineIcon name="star" size={36} color={on ? ui.c.brand : ui.c.line} filled={on} />
               </Press>
             );
           })}

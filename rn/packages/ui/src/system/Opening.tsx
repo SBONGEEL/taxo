@@ -21,6 +21,8 @@ const OR = '#F05A28';
 const INK = '#14161A';
 const WH = '#FFFFFF';
 const PALETTE = [OR, INK, WH, '#FF8A4C'] as const;
+/** والوضعُ النسائيّ: المشهدُ نفسُه، والبرتقاليّان برقوقٌ وورديّ (الأمرُ العشرون، البند ٣) */
+const WOMEN = ['#9C2C6E', INK, WH, '#F08CC0'] as const;
 /** نقراتُ الإيقاع ونهايةُ المشهد وبدءُ الصعود — من اللوحة */
 const B = [0, 300, 560, 820, 1080, 1340] as const;
 const DUR = 2950;
@@ -81,7 +83,7 @@ interface Shape {
 }
 
 /** الفسيفساء — `sceneBeat` حرفاً بمقاس الهاتف */
-function mosaic(width: number, height: number): Shape[] {
+function mosaic(width: number, height: number, palette: readonly string[]): Shape[] {
   const out: Shape[] = [];
   const tw = width / COLS;
   const th = height / ROWS;
@@ -96,8 +98,8 @@ function mosaic(width: number, height: number): Shape[] {
       const col = c % 2 ? 1 : -1;
       const fold = B[4] + Math.abs(r - 3.5) * 26;
       const slide = (end: number): Key[] => [[B[3], y], [B[4] - 30, y + col * th, 'io'], [fold, y + col * th], [end, 0, 'io']];
-      out.push({ key: `g${r}-${c}`, w: tw + 1, h: th + 1, r: 0, color: PALETTE[ground], x, y: slide(fold + 230), sx: [[d, 0], [d + 230, 1, 'exp']], sy: [[0, 1], [fold, 1], [fold + 230, 0.02, 'io']], o: [[fold + 225, 1], [fold + 231, 0]] });
-      out.push({ key: `d${r}-${c}`, w: tw * 0.82, h: tw * 0.82, r: tw * 0.41, color: PALETTE[figure], x, y: slide(fold + 200), s: [[B[1] + d * 0.6 - 40, 0], [B[1] + d * 0.6 + 150, 1, 'back'], [B[2] - 20, 1], [B[2] + 120, 0, 'in']] });
+      out.push({ key: `g${r}-${c}`, w: tw + 1, h: th + 1, r: 0, color: palette[ground], x, y: slide(fold + 230), sx: [[d, 0], [d + 230, 1, 'exp']], sy: [[0, 1], [fold, 1], [fold + 230, 0.02, 'io']], o: [[fold + 225, 1], [fold + 231, 0]] });
+      out.push({ key: `d${r}-${c}`, w: tw * 0.82, h: tw * 0.82, r: tw * 0.41, color: palette[figure], x, y: slide(fold + 200), s: [[B[1] + d * 0.6 - 40, 0], [B[1] + d * 0.6 + 150, 1, 'back'], [B[2] - 20, 1], [B[2] + 120, 0, 'in']] });
       const turn = ((c + r) % 4) * 90;
       out.push({
         key: `q${r}-${c}`,
@@ -105,7 +107,7 @@ function mosaic(width: number, height: number): Shape[] {
         h: tw,
         r: tw,
         quarter: true,
-        color: PALETTE[figure],
+        color: palette[figure],
         x,
         y: slide(fold + 200),
         rot: [[B[2] + 60, turn - 90], [B[2] + 240, turn, 'back'], [B[3] - 20, turn], [B[3] + 190, turn + ((c + r) % 2 ? 90 : -90), 'back']],
@@ -198,7 +200,7 @@ function Play({ onDone, onStart }: { onDone: () => void; onStart?: () => void })
 
   const shapes = useMemo(
     () =>
-      mosaic(width, height).map((shape) => (
+      mosaic(width, height, ui.women ? WOMEN : PALETTE).map((shape) => (
         <Animated.View
           key={shape.key}
           style={[

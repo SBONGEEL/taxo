@@ -6,6 +6,8 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useM
 import type { Direction } from '@taxo/core';
 import { UiProvider } from '@taxo/ui';
 
+import { womenTheme } from './women-theme';
+
 const KEY = 'taxo.driver.theme';
 
 export type ThemeChoice = 'dark' | 'light' | 'auto';
@@ -48,13 +50,14 @@ export function AppearanceProvider({ direction, french, children }: { direction:
   }, []);
 
   const dark = choice === 'dark' || (choice === 'auto' && night);
+  const women = womenTheme.use().on;
   const value = useMemo<Appearance>(
     () => ({ choice, dark, setChoice, toggle: () => setChoice(dark ? 'light' : 'dark') }),
     [choice, dark, setChoice],
   );
   return (
     <AppearanceContext.Provider value={value}>
-      <UiProvider mode={dark ? 'dark' : 'light'} direction={direction} french={french}>
+      <UiProvider mode={dark ? 'dark' : 'light'} direction={direction} french={french} women={women}>
         {children}
       </UiProvider>
     </AppearanceContext.Provider>

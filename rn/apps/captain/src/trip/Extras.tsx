@@ -13,8 +13,6 @@ import type { Payment, Ride } from '@/api/types';
 import { tr } from '@/lib/i18n';
 import { currencyLabel, digits, formatAmount } from '@/lib/utils';
 
-const INK = '#14161A';
-const ORANGE = '#F05A28';
 const SOFT = 'rgba(255,255,255,0.74)';
 
 /** تفتحه «طوارئ» من قائمة الزرّ العائم — ولا رحلةَ ⇐ لا صفَّ ولا أثر */
@@ -77,6 +75,7 @@ export function RiderRow({ ride }: { ride: Ride }) {
 /** **الطرفُ الآخر**: مستلمُ الطرد أو مُسلِّمُ الغرض، أو الراكبُ الفعليّ في رحلةٍ لغير صاحبها — باسمه وعنوانه ورقمه من القبول حتى
  *  الانتهاء (الخادمُ لا ينشرها بعده) */
 export function PartyRow({ ride }: { ride: Ride }) {
+  const ui = useUi();
   const parcel = ride.ride_type === 'parcel' && ride.recipient_name !== null;
   const name = parcel ? ride.recipient_name : ride.for_other ? ride.passenger_name : null;
   if (!name) return null;
@@ -95,8 +94,8 @@ export function PartyRow({ ride }: { ride: Ride }) {
         ))}
       </View>
       {phone ? (
-        <Press testID="trip-party-call" onPress={() => void Linking.openURL(`tel:${phone}`).catch(() => undefined)} label={call} style={styles.call}>
-          <LineIcon name="phone" size={19} color={INK} />
+        <Press testID="trip-party-call" onPress={() => void Linking.openURL(`tel:${phone}`).catch(() => undefined)} label={call} style={[styles.call, { backgroundColor: ui.c.brand }]}>
+          <LineIcon name="phone" size={19} color={ui.c.onBrand} />
         </Press>
       ) : null}
     </View>
@@ -181,6 +180,7 @@ export function HourlyStrip({ ride }: { ride: Ride }) {
 
 /** **نقدُ الساعات المحجوزة** — دفعةٌ معلَّقةٌ فتحها البدءُ، تُقرأ من دفعات الرحلة وتُؤكَّد بباب الكاش القائم */
 export function HourlyCash({ ride }: { ride: Ride }) {
+  const ui = useUi();
   const due = ride.ride_type === 'hourly' && ride.hourly_prepay_method === 'cash' && (ride.status === 'in_progress' || ride.status === 'at_stop');
   const [pending, setPending] = useState<Payment | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -221,9 +221,9 @@ export function HourlyCash({ ride }: { ride: Ride }) {
           }
         }}
         label={`${tr('استلمتُ')} ${amount}`}
-        style={styles.got}
+        style={[styles.got, { backgroundColor: ui.c.brand }]}
       >
-        <Txt color={INK} style={styles.gotText}>{`${tr('استلمتُ')} ${amount}`}</Txt>
+        <Txt color={ui.c.onBrand} style={styles.gotText}>{`${tr('استلمتُ')} ${amount}`}</Txt>
       </Press>
     </View>
   );
@@ -325,8 +325,8 @@ const styles = StyleSheet.create({
   warn: { backgroundColor: 'rgba(255,170,60,0.2)' },
   title: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 20 },
   line: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 18 },
-  call: { width: 46, height: 46, borderRadius: 23, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
-  got: { marginTop: 6, height: 48, borderRadius: 17, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  call: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  got: { marginTop: 6, height: 48, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   gotText: { fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 21 },
   refuse: { marginTop: 6, height: 42, alignItems: 'center', justifyContent: 'center' },
   sheet: { gap: space.md, paddingBottom: space.md },

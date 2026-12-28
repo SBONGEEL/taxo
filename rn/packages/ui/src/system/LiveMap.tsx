@@ -300,7 +300,7 @@ export function LiveMap({
             type="line"
             id="taxo-route-glow"
             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#F05A28', 'line-opacity': 0.2, 'line-width': 13 }}
+            paint={{ 'line-color': ui.c.brand, 'line-opacity': 0.2, 'line-width': 13 }}
           />
           <Layer
             type="line"
@@ -312,7 +312,7 @@ export function LiveMap({
             type="line"
             id="taxo-route-line"
             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': '#F05A28', 'line-width': 4.2 }}
+            paint={{ 'line-color': ui.c.brand, 'line-width': 4.2 }}
           />
         </GeoJSONSource>
         <GeoJSONSource id="taxo-me" data={meShape}>
@@ -336,7 +336,7 @@ export function LiveMap({
           <Layer
             type="circle"
             id="taxo-pin-dot"
-            paint={{ 'circle-radius': 6, 'circle-color': '#F05A28', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#FFFFFF' }}
+            paint={{ 'circle-radius': 6, 'circle-color': ui.c.brand, 'circle-stroke-width': 2.5, 'circle-stroke-color': '#FFFFFF' }}
           />
         </GeoJSONSource>
         {/* **اسمُ الدبّوس كبسولةٌ بساقٍ كاللوحة (`.pinb .lb`)** — عنصرُ واجهةٍ مثبَّتٌ عند النقطة لا نصٌّ بهالة: قِيس على S21 (2076)

@@ -450,8 +450,8 @@ export function FloatBar({ tabs, active, onSelect, variant, lab, calm = false }:
   const surface = ui.c.surface;
   const edge = dark ? 'rgba(255,255,255,0.10)' : 'rgba(20,22,26,0.07)';
   const barShadow = dark ? '0 10 28 0 rgba(0,0,0,0.55)' : '0 10 28 0 rgba(20,22,26,0.16)';
-  const discShadow = dark ? '0 6 16 0 rgba(0,0,0,0.5)' : '0 6 14 0 rgba(240,90,40,0.36)';
-  const halo = dark ? 'rgba(255,106,51,0.20)' : 'rgba(240,90,40,0.14)';
+  const discShadow = dark ? '0 6 16 0 rgba(0,0,0,0.5)' : ui.women ? `0 6 14 0 ${ui.c.brandGlow}` : '0 6 14 0 rgba(240,90,40,0.36)';
+  const halo = ui.women ? ui.c.brandSoft : dark ? 'rgba(255,106,51,0.20)' : 'rgba(240,90,40,0.14)';
 
   // ── ما يُشتقّ من الرحلة ──────────────────────────────────────────────────────────────────────────────────────
   const waves = useMemo(() => classicWave(flight.crossed), [flight.crossed]);

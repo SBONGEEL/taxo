@@ -80,11 +80,11 @@ export function OrderBar({ slideLabel, askLine, spoken, car, disabled, busy, onO
 
   if (asking) {
     return (
-      <View style={[styles.bar, styles.askRow]} testID="trip-ask" accessibilityRole="alert">
+      <View style={[[styles.bar, { backgroundColor: ui.c.brand }], styles.askRow]} testID="trip-ask" accessibilityRole="alert">
         <Press testID="trip-ask-no" onPress={() => setAsking(false)} label={ui.pick('إلغاء', 'Annuler')} style={styles.askNo}>
-          <LineIcon name="close" size={20} color={INK} />
+          <LineIcon name="close" size={20} color={ui.c.onBrand} />
         </Press>
-        <Txt color={INK} numberOfLines={1} adjustsFontSizeToFit style={styles.askText} testID="trip-ask-line">
+        <Txt color={ui.c.onBrand} numberOfLines={1} adjustsFontSizeToFit style={styles.askText} testID="trip-ask-line">
           {askLine}
         </Txt>
         <Press
@@ -107,7 +107,7 @@ export function OrderBar({ slideLabel, askLine, spoken, car, disabled, busy, onO
 
   return (
     <View
-      style={[styles.bar, disabled ? styles.dim : null]}
+      style={[[styles.bar, { backgroundColor: ui.c.brand }], disabled ? styles.dim : null]}
       testID="trip-order"
       onLayout={(event) => setTrack(event.nativeEvent.layout.width)}
       accessible
@@ -122,13 +122,13 @@ export function OrderBar({ slideLabel, askLine, spoken, car, disabled, busy, onO
     >
       <View style={styles.slideText} pointerEvents="none">
         <View style={styles.slideLine}>
-          <Txt color={INK} numberOfLines={1} adjustsFontSizeToFit style={styles.slideMain}>
+          <Txt color={ui.c.onBrand} numberOfLines={1} adjustsFontSizeToFit style={styles.slideMain}>
             {busy ? ui.pick('نرسل طلبك…', 'Envoi de la demande…') : slideLabel}
           </Txt>
           {busy ? null : <LineIcon name="chevrons" size={18} color="rgba(20,22,26,0.55)" />}
         </View>
         {busy ? null : (
-          <Txt color={INK} numberOfLines={1} style={styles.slideSub}>
+          <Txt color={ui.c.onBrand} numberOfLines={1} style={styles.slideSub}>
             {ui.pick('أو اضغط ثمّ أكّد', 'ou appuyez puis confirmez')}
           </Txt>
         )}
@@ -150,7 +150,7 @@ export function OrderBar({ slideLabel, askLine, spoken, car, disabled, busy, onO
 
 const styles = StyleSheet.create({
   // `.sld{height:62;radius:31;background:#F05A28;box-shadow:0 14px 28px rgba(240,90,40,.38)}`
-  bar: { height: 62, borderRadius: 31, backgroundColor: ORANGE, overflow: 'hidden', justifyContent: 'center', elevation: 8, shadowColor: ORANGE },
+  bar: { height: 62, borderRadius: 31, overflow: 'hidden', justifyContent: 'center', elevation: 8, shadowColor: ORANGE },
   dim: { opacity: 0.6 },
   knob: { position: 'absolute', top: 6, start: 6, width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: INK, alignItems: 'center', justifyContent: 'center', elevation: 4 },
   knobCar: { width: 20, height: 40 },

@@ -37,6 +37,7 @@ export { SosPanel } from './system/SosPanel';
 export { Opening } from './system/Opening';
 export { dismissOpening } from './system/opening-target';
 export { HomeMark, Wordmark } from './system/Wordmark';
+export { WomenNotice } from './system/WomenNotice';
 export { BAR_VARIANTS, type BarTab, type BarVariant, FloatBar, setBarVariant, useBarClearance, useBarVariant } from './system/bar';
 export { OrangeHeader, Sheet } from './system/chrome';
 export { Field, Toggle } from './system/controls';

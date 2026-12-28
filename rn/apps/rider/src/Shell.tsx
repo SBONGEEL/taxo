@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { IS_TRIAL, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
-import { type BarTab, Button, ChatSheet, dismissOpening, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { type BarTab, Button, ChatSheet, dismissOpening, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice } from '@taxo/ui';
 
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
@@ -73,6 +73,7 @@ import { Wallet } from './wallet/Wallet';
 import { type TopupHandoff, WalletTopup } from './wallet/WalletTopup';
 import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
+import { womenTheme } from './women-theme';
 import { ReportRide, SupportList, SupportThread } from './support/Support';
 import { Offers } from './offers/Offers';
 import { useAppState } from './state';
@@ -194,6 +195,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     if (chatRideId === null) setChatOpen(false);
   }, [chatRideId]);
   const inTrip = ride !== null || draft !== null;
+  const women = womenTheme.use();
+  const noticeAt = useBarClearance();
   useEffect(() => {
     if (inTrip) dismissOpening();
   }, [inTrip]);
@@ -815,6 +818,11 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         <View style={styles.fill}>
           <Offers onPath={(path) => (path === '/' ? setTab('home') : openPath(path))} />
         </View>
+      ) : null}
+
+      {/* مرّةً في عمر الجهاز، **وعلى الرئيسيّة وحدَها ولا رحلة** — لا يغطّي طلباً ولا ورقة */}
+      {women.notice && tab === 'home' && !inTrip ? (
+        <WomenNotice text={tr('تم تفعيل الوضع النسائي — يمكنك إطفاؤه من الإعدادات')} closeLabel={tr('إغلاق')} bottom={noticeAt + 6} onClose={womenTheme.dismiss} />
       ) : null}
 
       {/* `lab`: زرُّ تبديل صيغ الشريط — في النسخة التجريبيّة وحدَها حتى يختار المالك (أمرُ ٢٤/١٢ البند ٣).

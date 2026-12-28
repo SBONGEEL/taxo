@@ -74,12 +74,13 @@ const leanOf = (deg: number) => (deg > 0 ? deg - 180 : deg + 180);
 
 /** الهديّة: صندوقٌ برتقاليٌّ بشريطٍ وعقدة، والغطاءُ يرتفع حين يصل صاحبُها */
 function Gift({ open, off }: { open: boolean; off: boolean }) {
+  const ui = useUi();
   const box = off ? '#8A909C' : '#FFFFFF';
   const lid = off ? '#6C727E' : INK;
   return (
     <Svg width={25} height={25} viewBox="0 0 26 26">
       <Rect x={4} y={12} width={18} height={11} rx={2.5} fill={box} />
-      <Path d="M13 12v11" stroke={off ? '#6C727E' : '#F05A28'} strokeWidth={2.6} />
+      <Path d="M13 12v11" stroke={off ? '#6C727E' : ui.c.brand} strokeWidth={2.6} />
       <Path
         transform={open ? 'rotate(-20 4 12) translate(0 -3)' : undefined}
         d="M4.5 7.500h17a2 2 0 0 1 2 2v1.500a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2V9.500a2 2 0 0 1 2-2z"
@@ -164,8 +165,8 @@ export function GiftRoad({ stage, progress, title, left, cta, gained, label, onP
               <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
                 <Defs>
                   <LinearGradient id="taxo-gift-road" x1="1" y1="0" x2="0" y2="0">
-                    <Stop offset="0" stopColor="#FFB27A" />
-                    <Stop offset="1" stopColor="#F05A28" />
+                    <Stop offset="0" stopColor={ui.c.inkAccentSoft} />
+                    <Stop offset="1" stopColor={ui.c.brand} />
                   </LinearGradient>
                 </Defs>
                 <Path d={ROAD} fill="none" stroke="url(#taxo-gift-road)" strokeWidth={THICK} strokeLinecap="round" />
@@ -185,8 +186,8 @@ export function GiftRoad({ stage, progress, title, left, cta, gained, label, onP
             {title}
           </Txt>
           {cta ? (
-            <View style={[styles.cta, off || stage === 'none' ? { backgroundColor: ui.c.ink } : null]} testID={`${testID}-cta`}>
-              <Txt color={off || stage === 'none' ? '#FFFFFF' : INK} numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.ctaText}>
+            <View style={[styles.cta, { backgroundColor: ui.c.brand }, off || stage === 'none' ? { backgroundColor: ui.c.ink } : null]} testID={`${testID}-cta`}>
+              <Txt color={off || stage === 'none' ? '#FFFFFF' : ui.c.onBrand} numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.ctaText}>
                 {cta}
               </Txt>
             </View>
@@ -201,7 +202,7 @@ export function GiftRoad({ stage, progress, title, left, cta, gained, label, onP
           pointerEvents="none"
           style={[
             styles.gift,
-            { top: 24 * k, backgroundColor: off ? ui.c.sunken : '#F05A28' },
+            { top: 24 * k, backgroundColor: off ? ui.c.sunken : ui.c.brand },
             { transform: [{ rotate: nod.interpolate({ inputRange: [0, 0.25, 0.75, 1], outputRange: ['0deg', '-7deg', '7deg', '0deg'] }) }, { scale: nod.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.1, 1] }) }] },
           ]}
         >
@@ -251,7 +252,7 @@ export function PointsPill({ points, gained = 0, label, onPress, testID = 'home-
   return (
     <Press testID={testID} onPress={onPress} label={label} style={[styles.pill, { backgroundColor: ui.c.headerInk }]}>
       <Svg width={15} height={15} viewBox="0 0 26 26">
-        <Rect x={4} y={12} width={18} height={11} rx={2.5} fill="#F05A28" />
+        <Rect x={4} y={12} width={18} height={11} rx={2.5} fill={ui.c.brand} />
         <Path d="M13 12v11" stroke="#FFFFFF" strokeWidth={2.6} />
         <Rect x={2.5} y={7.5} width={21} height={5.5} rx={2} fill="#FFFFFF" />
         <Path d="M13 7.500C9.500 7.500 7 6 7.800 4 8.600 2.200 12 3 13 7.500 14 3 17.400 2.200 18.200 4 19 6 16.500 7.500 13 7.500z" fill="#FFB27A" />
@@ -279,7 +280,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 20, flexShrink: 1 },
   left: { marginStart: 'auto', fontSize: 13, lineHeight: 20, flexShrink: 0 },
   number: { fontFamily: fonts.num, fontSize: 13, lineHeight: 20 },
-  cta: { height: 28, borderRadius: 14, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: '#F05A28' },
+  cta: { height: 28, borderRadius: 14, paddingHorizontal: 14, justifyContent: 'center' },
   ctaText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
   gift: { position: 'absolute', end: 0, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   gained: { position: 'absolute', start: '34%', top: -4, height: 26, borderRadius: 13, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: '#FFB27A' },

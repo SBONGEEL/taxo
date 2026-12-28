@@ -5,7 +5,7 @@
 // وهذا الملفُّ **وجهٌ رقيقٌ فوقها** لشاشات هذه النسخة: يجمع الإعدادات والجلسة في «مرحلة» واحدة (إقلاع · خارج · داخل) ولا يحمل
 // منطقاً. الشاشاتُ تقرأ `useRide()` و`useDriver()` المنقولَين مباشرةً — المصدرُ واحد.
 
-import { type ReactNode, useCallback, useMemo } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo } from 'react';
 
 import { tokens } from '@/api/client';
 import type { AppConfig, CountryConfig, User } from '@/api/types';
@@ -16,6 +16,8 @@ import { RideProvider } from '@/lib/ride';
 import { SessionProvider, useSession } from '@/lib/session';
 import { shellAllows, useShellAllows } from '@/lib/shell-features';
 import { type SplashStatus, useSplashStatus } from '@/lib/splash';
+
+import { womenTheme } from './women-theme';
 
 export type Phase = 'boot' | 'out' | 'in';
 
@@ -43,10 +45,19 @@ function LiveRide({ children }: { children: ReactNode }) {
 }
 
 /** الترتيبُ ترتيبُ `App.tsx` في التطبيق الحاليّ: الرحلةُ تقرأ الجلسة، وملفُّ الكابتن يقرؤها كذلك */
+/** الجلسةُ تقول للوضع النسائيّ من صاحبةُ الحساب — والمظهرُ فوقها في الشجرة فلا يقرؤها بنفسه */
+function WomenAccount() {
+  const { user, loading } = useSession();
+  const gender = user?.gender;
+  useEffect(() => womenTheme.account(loading, gender), [loading, gender]);
+  return null;
+}
+
 export function AppStateProvider({ children }: { children: ReactNode }) {
   return (
     <ConfigProvider>
       <SessionProvider>
+        <WomenAccount />
         <DriverProvider>
           <LiveRide>
             <GarageProvider>{children}</GarageProvider>

@@ -60,6 +60,7 @@ import { digits } from '@/lib/utils';
 import { zoneNote } from '@/lib/zone';
 
 import { type ThemeChoice, useAppearance } from '../appearance';
+import { womenTheme } from '../women-theme';
 import { BubbleSettings } from './BubbleSettings';
 import { WidgetRow } from './WidgetRow';
 
@@ -105,6 +106,7 @@ function changeLanguage(next: Language) {
 export function Settings({ onBack, onWomen }: SettingsProps) {
   const ui = useUi();
   const appearance = useAppearance();
+  const women = womenTheme.use();
   const { profile, refresh } = useDriver();
   const { user, biometry, setBiometric } = useSession();
   const display = useDisplayChoices();
@@ -654,6 +656,19 @@ export function Settings({ onBack, onWomen }: SettingsProps) {
             </View>
           </View>
         </View>
+
+        {women.available ? (
+          <View style={card}>
+            <SwitchRow
+              testID="settings-women-theme"
+              icon="group"
+              title={tr('السِمة الوردية')}
+              hint={tr('هوية خدمة التوصيل النسائي. أطفئيها متى شئتِ — الشاشة يراها من حولك.')}
+              on={women.on}
+              onToggle={() => womenTheme.set(!women.on)}
+            />
+          </View>
+        ) : null}
 
         {display.allowed ? (
           <View style={card}>

@@ -5,7 +5,7 @@
 // وهذا الملفُّ **وجهٌ رقيقٌ فوقهما** لشاشات هذه النسخة: يجمع الاثنين في «مرحلة» واحدة (إقلاع · خارج · داخل) ولا يحمل منطقاً من عنده.
 // والمنقولُ من منطق الشاشات (`useConfirmRide` وأخواتُه) يقرأ `useConfig`/`useSession`/`useFeature` مباشرةً — المصدرُ واحد.
 
-import { type ReactNode, useCallback, useMemo } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo } from 'react';
 
 import { tokens } from '@/api/client';
 import type { AppConfig, CountryConfig, User } from '@/api/types';
@@ -14,6 +14,8 @@ import { RideProvider } from '@/lib/ride';
 import { SessionProvider, useSession } from '@/lib/session';
 import { shellAllows, useShellAllows } from '@/lib/shell-features';
 import { type SplashStatus, useSplashStatus } from '@/lib/splash';
+
+import { womenTheme } from './women-theme';
 
 export type Phase = 'boot' | 'out' | 'in';
 
@@ -32,10 +34,19 @@ export interface AppState {
   signOut: () => Promise<void>;
 }
 
+/** الجلسةُ تقول للوضع النسائيّ من صاحبةُ الحساب — والمظهرُ فوقها في الشجرة فلا يقرؤها بنفسه */
+function WomenAccount() {
+  const { user, loading } = useSession();
+  const gender = user?.gender;
+  useEffect(() => womenTheme.account(loading, gender), [loading, gender]);
+  return null;
+}
+
 export function AppStateProvider({ children }: { children: ReactNode }) {
   return (
     <ConfigProvider>
       <SessionProvider>
+        <WomenAccount />
         {/* الرحلةُ الجاريةُ ومقبسُها وبلاغاتُها — `lib/ride.tsx` المنقولُ كما هو، وترتيبُه ترتيبُ التطبيق الحاليّ */}
         <RideProvider>{children}</RideProvider>
       </SessionProvider>

@@ -9,7 +9,6 @@ import { Animated, Image, StyleSheet, View } from 'react-native';
 import { type CarKey, carTopImage } from './cars';
 import { useUi } from './theme';
 
-const ORANGE = '#F05A28';
 const INSET = 8;
 const CAR_LONG = 30;
 const CAR_WIDE = 15;
@@ -32,7 +31,7 @@ export function ApproachTrack({ progress, car, testID }: Props) {
   return (
     <View style={styles.wrap} onLayout={(event) => setWidth(event.nativeEvent.layout.width)} testID={testID}>
       <View style={styles.rail}>
-        <Animated.View style={[styles.fill, { transform: [{ scaleX: progress }], transformOrigin: rtl ? 'right' : 'left' }]} />
+        <Animated.View style={[[styles.fill, { backgroundColor: ui.c.brand }], { transform: [{ scaleX: progress }], transformOrigin: rtl ? 'right' : 'left' }]} />
       </View>
       <View style={styles.end} />
       {car && width > 0 ? (
@@ -49,7 +48,7 @@ const styles = StyleSheet.create({
   // `.trk{height:30px;margin-top:10px}` — الخطُّ في وسطه
   wrap: { height: 30, marginTop: 10, justifyContent: 'center' },
   rail: { marginHorizontal: INSET, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
-  fill: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: ORANGE },
+  fill: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },
   end: { position: 'absolute', end: 2, top: 8, width: 14, height: 14, borderRadius: 7, backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: 'rgba(255,255,255,0.4)' },
   // مركزُ السيّارة عند رأس المقطوع: صندوقُها بعرض طولها، يبدأ من طرف البداية ناقصَ نصفِه
   car: { position: 'absolute', start: INSET - CAR_LONG / 2, top: 0, width: CAR_LONG, height: 30, alignItems: 'center', justifyContent: 'center' },

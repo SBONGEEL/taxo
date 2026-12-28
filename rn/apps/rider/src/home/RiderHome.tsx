@@ -392,8 +392,8 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
         <Txt color="#FFFFFF" numberOfLines={1} style={styles.whereText}>
           {ui.pick('إلى أين؟', 'Où allez-vous ?')}
         </Txt>
-        <View style={[styles.go, { backgroundColor: '#F05A28' }]}>
-          <LineIcon name="arrow" size={22} color="#14161A" />
+        <View style={[styles.go, { backgroundColor: ui.c.brand }]}>
+          <LineIcon name="arrow" size={22} color={ui.c.onBrand} />
         </View>
       </Press>
 
@@ -477,7 +477,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
                   outerStyle={styles.usualOuter}
                   style={[styles.usualRow, { backgroundColor: ui.c.surface, borderColor: ui.scheme === 'dark' ? ui.c.line : 'transparent', elevation: elevation.card }]}
                 >
-                  <View style={styles.usualIcon}>
+                  <View style={[styles.usualIcon, { backgroundColor: ui.c.brandSoft }]}>
                     <LineIcon name={CHIP_ICON[chip.kind]} size={15} color={ui.c.accent} />
                   </View>
                   <Txt numberOfLines={1} style={styles.usualName}>
@@ -534,7 +534,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
                 {/* مربّعاتُ اللوحة الأربعة (الأوّلُ برتقاليّ) على حبرٍ داكن — `.svi.all` */}
                 <View style={[styles.serviceArt, styles.allArt, { backgroundColor: ui.scheme === 'dark' ? ui.c.sunken : '#14161A', borderColor: ui.scheme === 'dark' ? ui.c.line : 'transparent', elevation: elevation.card }]}>
                   {[0, 1, 2, 3].map((cell) => (
-                    <View key={cell} style={[styles.allCell, { backgroundColor: cell === 0 ? '#F05A28' : 'rgba(255,255,255,0.92)' }]} />
+                    <View key={cell} style={[styles.allCell, { backgroundColor: cell === 0 ? ui.c.brand : 'rgba(255,255,255,0.92)' }]} />
                   ))}
                   <View style={[styles.count, { backgroundColor: ui.c.accent, borderColor: ui.c.ground }]}>
                     <Txt color={ui.c.onAccent} style={styles.countText}>
@@ -639,7 +639,7 @@ const styles = StyleSheet.create({
   usual: { flex: 1, gap: space.md },
   usualOuter: { flex: 1 },
   usualRow: { flex: 1, borderRadius: radius.field, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingStart: 7, paddingEnd: 9, borderWidth: StyleSheet.hairlineWidth },
-  usualIcon: { width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(240,90,40,0.14)', alignItems: 'center', justifyContent: 'center' },
+  usualIcon: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   usualName: { flex: 1, fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 18 },
   // `.uf` في اللوحة: السعرُ بخطّ الأرقام وبلون العلامة عند طرف الخانة
   usualFare: { fontFamily: fonts.num, fontSize: 11, lineHeight: 16, flexShrink: 0 },

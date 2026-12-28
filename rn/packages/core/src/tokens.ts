@@ -27,6 +27,15 @@ export interface Colors {
   accentText: string;
   /** النصُّ فوق البرتقاليّ — **داكنٌ في الوضعَين** */
   onAccent: string;
+  /** **لونُ العلامة على الأسطح الكبيرة** — `#F05A28` في الوضعَين، **والبرقوقُ في الوضع النسائيّ** — وما يُكتب فوقه */
+  brand: string;
+  onBrand: string;
+  /** هالةٌ خافتةٌ بلون العلامة (رادار، دائرةُ أيقونة، ظلُّ القرص) */
+  brandSoft: string;
+  brandGlow: string;
+  /** لونُ العلامة **نصّاً على الزرّ والبطاقة الداكنين** — ظاهرٌ وخافت */
+  inkAccent: string;
+  inkAccentSoft: string;
   /** الزرُّ الداكن: أعلاه وأسفله وحدُّه (`--k1` `--k2` `--kb`) */
   ink: string;
   inkDeep: string;
@@ -72,6 +81,12 @@ export const colors: Record<Scheme, Colors> = {
     accent: '#F05A28',
     accentText: '#B8400F',
     onAccent: INK,
+    brand: '#F05A28',
+    onBrand: INK,
+    brandSoft: 'rgba(240,90,40,0.16)',
+    brandGlow: 'rgba(240,90,40,0.5)',
+    inkAccent: '#FF7A45',
+    inkAccentSoft: '#FFB48F',
     ink: '#20232A',
     inkDeep: '#0C0D10',
     inkBorder: 'transparent',
@@ -102,6 +117,12 @@ export const colors: Record<Scheme, Colors> = {
     accent: '#FF6A33',
     accentText: '#FF8A5C',
     onAccent: INK,
+    brand: '#F05A28',
+    onBrand: INK,
+    brandSoft: 'rgba(240,90,40,0.16)',
+    brandGlow: 'rgba(240,90,40,0.5)',
+    inkAccent: '#FF7A45',
+    inkAccentSoft: '#FFB48F',
     ink: '#262A33',
     inkDeep: '#15171C',
     inkBorder: 'rgba(255,255,255,0.09)',
@@ -121,6 +142,40 @@ export const colors: Record<Scheme, Colors> = {
     onDanger: '#0E1013',
     warning: '#EAB452',
     warningSoft: '#3A3019',
+  },
+};
+
+/**
+ * **الوضعُ النسائيّ** — ما يتبدّل من اللوحة وحدَه، والباقي كما هو (`html.pink` في `taxo2/tokens.css`: البرقوقُ `#9C2C6E` نهاراً و`#F08CC0`
+ * ليلاً، وما فوقه أبيضُ نهاراً وإسفلتٌ ليلاً — القيمُ المعتمدةُ نفسُها). **والسطوحُ والنصُّ والنجاحُ والخطرُ لا تُصبغ**: اللونُ للعلامة والفعل.
+ */
+export const womenColors: Record<Scheme, Partial<Colors>> = {
+  light: {
+    accent: '#9C2C6E',
+    accentText: '#9C2C6E',
+    onAccent: '#FFFFFF',
+    brand: '#9C2C6E',
+    onBrand: '#FFFFFF',
+    brandSoft: 'rgba(156,44,110,0.14)',
+    brandGlow: 'rgba(156,44,110,0.5)',
+    inkAccent: '#F08CC0',
+    inkAccentSoft: '#F5B8D9',
+    header: ['#B5478A', '#9C2C6E', '#741B50'],
+    headerChip: 'rgba(20,22,26,0.24)',
+    onHeader: '#FFFFFF',
+  },
+  dark: {
+    accent: '#F08CC0',
+    accentText: '#F08CC0',
+    onAccent: '#0E1013',
+    brand: '#F08CC0',
+    onBrand: '#0E1013',
+    brandSoft: 'rgba(240,140,192,0.16)',
+    brandGlow: 'rgba(240,140,192,0.5)',
+    inkAccent: '#F08CC0',
+    inkAccentSoft: '#F5B8D9',
+    header: ['#7D2C5C', '#5C1D43', '#360F27'],
+    onHeader: '#FFECF6',
   },
 };
 

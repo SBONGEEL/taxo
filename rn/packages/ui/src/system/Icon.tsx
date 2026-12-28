@@ -125,11 +125,13 @@ export function LineIcon({ name, size = 22, color, filled }: LineProps) {
 export type GlyphName = keyof typeof GLYPHS_C & string;
 
 /** أدوارُ النمط C بقيم `taxo2/glyphs.css` (`--ixc-*`) */
-function glyphRoles(dark: boolean, surface: string) {
+function glyphRoles(dark: boolean, surface: string, women: boolean) {
+  // الوضعُ النسائيّ: الرسمُ نفسُه بدرجات البرقوق الثلاث
+  const ink = women ? (dark ? { b: '#f08cc0', k: '#7d2c5c', d: '#b5478a' } : { b: '#9c2c6e', k: '#f3c3dd', d: '#741b50' }) : { b: '#f05a28', k: dark ? '#8f2f10' : '#ffb595', d: '#b8401a' };
   return {
-    b: 'fill="#f05a28"',
-    k: `fill="${dark ? '#8f2f10' : '#ffb595'}"`,
-    d: 'fill="#b8401a"',
+    b: `fill="${ink.b}"`,
+    k: `fill="${ink.k}"`,
+    d: `fill="${ink.d}"`,
     c: `fill="${surface}"`,
     g: `fill="${dark ? '#000000' : '#1f2433'}" opacity="${dark ? 0.45 : 0.12}"`,
   } as const;
@@ -144,10 +146,10 @@ export function Glyph({ name, size = 40 }: { name: string; size?: number }) {
   const xml = useMemo(() => {
     const body = GLYPHS_C[name];
     if (body === undefined) return null;
-    const roles = glyphRoles(ui.scheme === 'dark', ui.c.surface);
+    const roles = glyphRoles(ui.scheme === 'dark', ui.c.surface, ui.women);
     const painted = body.replace(/class="([bkdcg])"/g, (_all, role: keyof typeof roles) => roles[role]);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${painted}</svg>`;
-  }, [name, ui.scheme, ui.c.surface]);
+  }, [name, ui.scheme, ui.c.surface, ui.women]);
   if (xml === null) return null;
   return <SvgXml xml={xml} width={size} height={size} />;
 }

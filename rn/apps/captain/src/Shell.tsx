@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_TRIAL, elevation, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
-import { type BarTab, Button, ChatSheet, dismissOpening, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { type BarTab, Button, ChatSheet, dismissOpening, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
 import { dismissNotice, presentNotice, useNotices } from '@/components/PushNotices';
@@ -65,6 +65,7 @@ import { Intercity } from './scheduled/Intercity';
 import { Parcels } from './services/Parcels';
 import { Services, serviceTarget } from './services/Services';
 import { greetOnFirstTouch } from './sound-greeting';
+import { womenTheme } from './women-theme';
 import { CardPass } from './wallet/CardPass';
 import { CardPay, type CardPayHandoff } from './wallet/CardPay';
 import { CardRedeem } from './wallet/CardRedeem';
@@ -183,6 +184,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // **الطلبُ والرحلةُ يعلوان كلَّ تبويب** — كبطاقة الطلب في التطبيق الحاليّ: تظهر فوق أيِّ شاشة
   const urgent = offer !== null || ride !== null;
   const barClearance = useBarClearance();
+  const women = womenTheme.use();
   useEffect(() => {
     if (urgent) {
       setTab('home');
@@ -591,6 +593,11 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           <PageTexture />
           <Restore dueAt={app.user.deletion_due_at} bottom={barClearance} onWithdraw={() => setTab('earnings')} />
         </View>
+      ) : null}
+
+      {/* مرّةً في عمر الجهاز، **فوق زرّ الاستقبال لا عليه، ولا مع طلبٍ أو رحلة** */}
+      {women.notice && tab === 'home' && !urgent ? (
+        <WomenNotice text={tr('تم تفعيل الوضع النسائي — يمكنك إطفاؤه من الإعدادات')} closeLabel={tr('إغلاق')} bottom={barClearance + 86} onClose={womenTheme.dismiss} />
       ) : null}
 
       {/* `calm`: حركةُ الشريط أهدأ والكابتنُ متّصل (يقود) — و`lab`: زرُّ تبديل صيغ الشريط في «حسابي» وحدَه حتى يختار المالك */}

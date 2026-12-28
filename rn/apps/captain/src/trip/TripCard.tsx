@@ -29,8 +29,6 @@ import { useAppState } from '../state';
 import { StopStrip, TurnStrip } from './Guidance';
 import { Emergency, HourlyCash, HourlyStrip, PartyRow, PrefsRow, RefuseParcel, RiderRow } from './Extras';
 
-const INK = '#14161A';
-const ORANGE = '#F05A28';
 
 export interface CancelReason {
   label: string;
@@ -155,7 +153,7 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
       <InkSurface id="taxo-accepted" />
       <View style={styles.head}>
         <View style={styles.headText}>
-          <Txt color="#FF8A5C" numberOfLines={1} style={styles.label} testID="trip-phase">
+          <Txt color={ui.c.inkAccent} numberOfLines={1} style={styles.label} testID="trip-phase">
             {heading ? ui.pick('قبلت الطلب', 'Demande acceptée') : phase.title}
           </Txt>
           <Txt color="#FFFFFF" numberOfLines={1} style={styles.title} testID="accepted-address">
@@ -168,11 +166,11 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
           ) : null}
         </View>
         {heading && minutes !== null ? (
-          <View style={styles.eta} testID="accepted-eta">
-            <Txt color={INK} style={styles.etaNum}>
+          <View style={[styles.eta, { backgroundColor: ui.c.brand }]} testID="accepted-eta">
+            <Txt color={ui.c.onBrand} style={styles.etaNum}>
               {digits(String(minutes))}
             </Txt>
-            <Txt color={INK} style={styles.etaUnit}>
+            <Txt color={ui.c.onBrand} style={styles.etaUnit}>
               {ui.pick(minutes > 10 ? 'دقيقة' : 'دقائق', 'min')}
             </Txt>
           </View>
@@ -196,9 +194,9 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
       {heading && minutes !== null ? <ApproachTrack progress={progress} car={car} testID="accepted-track" /> : null}
 
       <View style={styles.three}>
-        <Press testID="accepted-nav" onPress={onNavigate} label={ui.pick('الملاحة', 'Navigation')} outerStyle={styles.grow} style={[styles.threeButton, { backgroundColor: ORANGE }]}>
-          <LineIcon name="nav" size={17} color={INK} />
-          <Txt color={INK} numberOfLines={1} style={styles.threeText}>
+        <Press testID="accepted-nav" onPress={onNavigate} label={ui.pick('الملاحة', 'Navigation')} outerStyle={styles.grow} style={[styles.threeButton, { backgroundColor: ui.c.brand }]}>
+          <LineIcon name="nav" size={17} color={ui.c.onBrand} />
+          <Txt color={ui.c.onBrand} numberOfLines={1} style={styles.threeText}>
             {ui.pick('الملاحة', 'Naviguer')}
           </Txt>
         </Press>
@@ -212,8 +210,8 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
             {ui.pick('رسالة', 'Message')}
           </Txt>
           {unreadMessages > 0 ? (
-            <View style={styles.unread} testID="accepted-message-unread">
-              <Txt color={INK} maxFontSizeMultiplier={1.1} style={styles.unreadText}>
+            <View style={[styles.unread, { backgroundColor: ui.c.brand }]} testID="accepted-message-unread">
+              <Txt color={ui.c.onBrand} maxFontSizeMultiplier={1.1} style={styles.unreadText}>
                 {unreadMessages > 9 ? '+9' : String(unreadMessages)}
               </Txt>
             </View>
@@ -249,8 +247,8 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
       ) : null}
 
       {stopAction ? (
-        <Press testID="trip-stop" disabled={busy} onPress={() => onArriveStop(stopAction.stop.id)} label={stopAction.label} style={[styles.action, { backgroundColor: ORANGE }]}>
-          <Txt color={INK} style={styles.actionText}>
+        <Press testID="trip-stop" disabled={busy} onPress={() => onArriveStop(stopAction.stop.id)} label={stopAction.label} style={[styles.action, { backgroundColor: ui.c.brand }]}>
+          <Txt color={ui.c.onBrand} style={styles.actionText}>
             {stopAction.label}
           </Txt>
         </Press>
@@ -290,15 +288,15 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
             <Txt color="#FFFFFF" numberOfLines={1} style={styles.askLine}>
               {ui.pick('تنهي الرحلة الآن؟', 'Terminer la course ?')}
             </Txt>
-            <Press testID="trip-end-yes" disabled={busy} onPress={() => onAdvance()} label={ui.pick('نعم، أنهِ الرحلة', 'Oui, terminer')} style={styles.askYes}>
-              <Txt color={INK} style={styles.askYesText}>
+            <Press testID="trip-end-yes" disabled={busy} onPress={() => onAdvance()} label={ui.pick('نعم، أنهِ الرحلة', 'Oui, terminer')} style={[styles.askYes, { backgroundColor: ui.c.brand }]}>
+              <Txt color={ui.c.onBrand} style={styles.askYesText}>
                 {ui.pick('نعم، أنهِ', 'Oui')}
               </Txt>
             </Press>
           </View>
         ) : (
-          <Press testID="trip-advance" disabled={busy} onPress={() => setEnding(true)} label={phase.action} style={[styles.action, stopAction ? styles.actionGhost : { backgroundColor: ORANGE }]}>
-            <Txt color={stopAction ? '#FFFFFF' : INK} style={styles.actionText}>
+          <Press testID="trip-advance" disabled={busy} onPress={() => setEnding(true)} label={phase.action} style={[styles.action, stopAction ? styles.actionGhost : { backgroundColor: ui.c.brand }]}>
+            <Txt color={stopAction ? '#FFFFFF' : ui.c.onBrand} style={styles.actionText}>
               {phase.action}
             </Txt>
           </Press>
@@ -309,9 +307,9 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
           disabled={busy || (needsCode && code.length < 4)}
           onPress={() => (waiting ? onResumeStop(waiting.id) : onAdvance(needsCode ? code : undefined))}
           label={phase.action}
-          style={[styles.action, { backgroundColor: ORANGE, opacity: needsCode && code.length < 4 ? 0.5 : 1 }]}
+          style={[styles.action, { backgroundColor: ui.c.brand, opacity: needsCode && code.length < 4 ? 0.5 : 1 }]}
         >
-          <Txt color={INK} style={styles.actionText}>
+          <Txt color={ui.c.onBrand} style={styles.actionText}>
             {phase.action}
           </Txt>
         </Press>
@@ -471,7 +469,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 18 },
   title: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 27 },
   sub: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17 },
-  eta: { width: 66, height: 62, borderRadius: 20, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center', elevation: 4 },
+  eta: { width: 66, height: 62, borderRadius: 20, alignItems: 'center', justifyContent: 'center', elevation: 4 },
   etaNum: { fontFamily: fonts.num, fontSize: 22, lineHeight: 28 },
   etaUnit: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 15 },
   fare: { alignItems: 'flex-end' },
@@ -482,7 +480,7 @@ const styles = StyleSheet.create({
   three: { flexDirection: 'row', gap: space.md, marginTop: 12 },
   threeButton: { height: 54, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.12)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   threeText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
-  unread: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  unread: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   unreadText: { fontFamily: fonts.num, fontSize: 11.5, lineHeight: 16 },
   note: { marginTop: 10, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.08)', paddingVertical: 9, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   noteText: { flex: 1, fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18 },
@@ -495,7 +493,7 @@ const styles = StyleSheet.create({
   ask: { marginTop: 10, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.12)', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 6 },
   askNo: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   askLine: { flex: 1, textAlign: 'center', fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
-  askYes: { height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  askYes: { height: 44, paddingHorizontal: 18, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   askYesText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
   code: { marginTop: 10, gap: 6 },
   codeLabel: { fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18 },

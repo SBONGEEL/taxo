@@ -42,7 +42,6 @@ import { OrderBar } from './OrderBar';
 import { ParcelSheet } from './Parcel';
 import { HOURLY_START, NO_STOPS, type TripDraft } from './types';
 
-const ORANGE = '#F05A28';
 const INK = '#14161A';
 const nothing = () => undefined;
 /** أعطالُ الطريق لا رفضُ الخادم — بنصوص `@/api/client` نفسِها (المنطقُ المنقول يعيد نصّاً لا رمزاً)، وباللغة الحاضرة */
@@ -343,9 +342,9 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
                     onPress={() => c.setCategory(key)}
                     label={label}
                     outerStyle={styles.grow}
-                    style={[styles.segItem, on ? styles.segOn : null]}
+                    style={[styles.segItem, on ? [styles.segOn, { backgroundColor: ui.c.brand }] : null]}
                   >
-                    <Txt color={on ? INK : 'rgba(255,255,255,0.8)'} numberOfLines={1} adjustsFontSizeToFit style={styles.segText}>
+                    <Txt color={on ? ui.c.onBrand : 'rgba(255,255,255,0.8)'} numberOfLines={1} adjustsFontSizeToFit style={styles.segText}>
                       {label}
                     </Txt>
                   </Press>
@@ -788,7 +787,7 @@ const styles = StyleSheet.create({
   // `.seg{gap:6;padding:4;radius:17;background:rgba(255,255,255,.1)}` و`.sg{height:36;radius:13;font:12.5/700}`
   seg: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.1)' },
   segItem: { height: 36, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  segOn: { backgroundColor: ORANGE },
+  segOn: {  },
   segText: { fontFamily: fonts.bold, fontSize: 12.5, lineHeight: 18 },
   // `.stub{width:98;gap:2;padding:10 4}` · `.stp{font-size:25}` · `.stc{11.5/600}` · `.stw{margin-top:6;height:24;padding:0 9;radius:12}`
   stub: { width: 98, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 4 },

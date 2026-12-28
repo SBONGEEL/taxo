@@ -30,7 +30,6 @@ import { FirstRideBusy } from './FirstRide';
 import { RideCode } from './RideCode';
 import { WomenNoCaptain, isWomenRide, womenApproachTitle } from './Women';
 
-const ORANGE = '#F05A28';
 const INK = '#14161A';
 
 interface Props {
@@ -262,8 +261,8 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
             {ui.pick('رسالة', 'Message')}
           </Txt>
           {unreadMessages > 0 ? (
-            <View style={styles.unread} testID="trip-message-unread">
-              <Txt color="#14161A" maxFontSizeMultiplier={1.1} style={styles.unreadText}>
+            <View style={[styles.unread, { backgroundColor: ui.c.brand }]} testID="trip-message-unread">
+              <Txt color={ui.c.onBrand} maxFontSizeMultiplier={1.1} style={styles.unreadText}>
                 {unreadMessages > 9 ? '+9' : String(unreadMessages)}
               </Txt>
             </View>
@@ -380,7 +379,7 @@ function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
       <InkSurface id="taxo-found" />
       <View style={styles.foundRow}>
         {/* وجهُ الكابتن من باب الرحلة — ليعرف الراكبُ من يصعد معه */}
-        <Face id={ride.id} load={() => api.blob(`/rides/${ride.id}/driver/photo`)} name={driver?.name} size={52} background={ORANGE} color={INK} testID="trip-captain-face" />
+        <Face id={ride.id} load={() => api.blob(`/rides/${ride.id}/driver/photo`)} name={driver?.name} size={52} background={ui.c.brand} color={ui.c.onBrand} testID="trip-captain-face" />
         <View style={styles.foundText}>
           <View style={styles.nameRow}>
             <Txt color="#FFFFFF" numberOfLines={1} style={styles.name} testID="trip-captain-name">
@@ -388,15 +387,15 @@ function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
             </Txt>
             {rating ? (
               <View style={styles.rate} accessibilityLabel={ui.pick(`التقييم ${rating}`, `Note ${rating}`)}>
-                <LineIcon name="star" size={10} color="#FFB48F" filled />
-                <Txt color="#FFB48F" style={styles.rateText}>
+                <LineIcon name="star" size={10} color={ui.c.inkAccentSoft} filled />
+                <Txt color={ui.c.inkAccentSoft} style={styles.rateText}>
                   {rating}
                 </Txt>
               </View>
             ) : null}
           </View>
           {badges.length > 0 ? (
-            <Txt color="#FFB48F" numberOfLines={1} style={styles.vehicle} testID="trip-captain-badges">
+            <Txt color={ui.c.inkAccentSoft} numberOfLines={1} style={styles.vehicle} testID="trip-captain-badges">
               {badges.join(' · ')}
             </Txt>
           ) : null}
@@ -416,11 +415,11 @@ function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
           </View>
         </View>
         {heading && minutes !== null ? (
-          <View style={styles.eta} testID="trip-eta-box" accessibilityLabel={ui.pick(`يصل خلال ${minutes} دقائق`, `Arrive dans ${minutes} min`)}>
-            <Txt color={INK} style={styles.etaNum}>
+          <View style={[styles.eta, { backgroundColor: ui.c.brand }]} testID="trip-eta-box" accessibilityLabel={ui.pick(`يصل خلال ${minutes} دقائق`, `Arrive dans ${minutes} min`)}>
+            <Txt color={ui.c.onBrand} style={styles.etaNum}>
               {digits(String(minutes))}
             </Txt>
-            <Txt color={INK} style={styles.etaUnit}>
+            <Txt color={ui.c.onBrand} style={styles.etaUnit}>
               {ui.pick('د', 'min')}
             </Txt>
           </View>
@@ -443,6 +442,7 @@ function Found({ ride, ping }: { ride: Ride; ping: DriverPing | null }) {
 
 /** الرادار — `.rdr`: قوسٌ برتقاليٌّ يدور حول نقطة (`v3spin 1.6s linear infinite`) */
 function Radar() {
+  const ui = useUi();
   const spin = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 1600, easing: Easing.linear, useNativeDriver: true }));
@@ -450,9 +450,9 @@ function Radar() {
     return () => loop.stop();
   }, [spin]);
   return (
-    <View style={styles.radar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Animated.View style={[styles.radarArc, { transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]} />
-      <View style={styles.radarDot} />
+    <View style={[styles.radar, { backgroundColor: ui.c.brandSoft, borderColor: ui.c.brandGlow }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Animated.View style={[styles.radarArc, { borderTopColor: ui.c.brand }, { transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]} />
+      <View style={[styles.radarDot, { backgroundColor: ui.c.brand }]} />
     </View>
   );
 }
@@ -472,7 +472,7 @@ function LoadingLine() {
   return (
     <View style={styles.lineTrack} pointerEvents="none" onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
       <Animated.View
-        style={[styles.lineBar, { width: span, transform: [{ translateX: move.interpolate({ inputRange: [0, 1], outputRange: [side * -span, side * width] }) }] }]}
+        style={[[styles.lineBar, { backgroundColor: ui.c.brand }], { width: span, transform: [{ translateX: move.interpolate({ inputRange: [0, 1], outputRange: [side * -span, side * width] }) }] }]}
       />
     </View>
   );
@@ -486,9 +486,9 @@ const styles = StyleSheet.create({
   // `.cps{margin-top:6;height:76;radius:38;gap:12;padding-inline:8}`
   capsule: { marginTop: 6, height: 76, borderRadius: 38, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8 },
   // `.rdr{width:60;height:60;background:rgba(240,90,40,.16);inset 0 0 0 1.5px rgba(240,90,40,.5)}` ونقطتُه `inset:23`
-  radar: { width: 60, height: 60, borderRadius: 30, backgroundColor: 'rgba(240,90,40,0.16)', borderWidth: 1.5, borderColor: 'rgba(240,90,40,0.5)', alignItems: 'center', justifyContent: 'center' },
-  radarArc: { position: 'absolute', width: 54, height: 54, borderRadius: 27, borderWidth: 4, borderColor: 'transparent', borderTopColor: ORANGE },
-  radarDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: ORANGE, borderWidth: 0 },
+  radar: { width: 60, height: 60, borderRadius: 30, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  radarArc: { position: 'absolute', width: 54, height: 54, borderRadius: 27, borderWidth: 4, borderColor: 'transparent' },
+  radarDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 0 },
   capsuleText: { flex: 1, minWidth: 0 },
   capsuleMain: { fontFamily: fonts.bold, fontSize: 15.5, lineHeight: 21 },
   capsuleSub: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 17 },
@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
   capsuleCancel: { height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   capsuleCancelText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18 },
   lineTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, overflow: 'hidden' },
-  lineBar: { position: 'absolute', start: 0, top: 0, bottom: 0, backgroundColor: ORANGE, borderRadius: 2 },
+  lineBar: { position: 'absolute', start: 0, top: 0, bottom: 0, borderRadius: 2 },
   // `.fd{radius:28;padding:14;margin-top:6}` و`.fdr{gap:10}`
   found: { marginTop: 6, borderRadius: 28, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', padding: 14 },
   foundRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
   plate: { paddingVertical: 2, paddingHorizontal: 7, borderRadius: 6, backgroundColor: '#FFFFFF' },
   plateText: { fontFamily: fonts.num, fontSize: 10, lineHeight: 14 },
   // `.etb{height:50;padding:0 14;radius:18;background:#F05A28;color:#14161A}` ورقمُه 22
-  eta: { height: 50, paddingHorizontal: 14, borderRadius: 18, backgroundColor: ORANGE, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 3, paddingTop: 10 },
+  eta: { height: 50, paddingHorizontal: 14, borderRadius: 18, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 3, paddingTop: 10 },
   etaNum: { fontFamily: fonts.num, fontSize: 22, lineHeight: 28 },
   etaUnit: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 17 },
   // `.trk{height:30;margin-top:12}` و`.trc{margin-top:2;font-size:11.5}`
@@ -523,7 +523,7 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', gap: 8, marginTop: 10 },
   button: { height: 52, borderRadius: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 6 },
   buttonText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
-  unread: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: '#F05A28', alignItems: 'center', justifyContent: 'center' },
+  unread: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   unreadText: { fontFamily: fonts.num, fontSize: 11.5, lineHeight: 16 },
   // `.lnk{height:36;font:12.5/600;color:var(--mu)}`
   link: { height: 36, alignItems: 'center', justifyContent: 'center', marginTop: 2 },

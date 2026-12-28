@@ -36,6 +36,7 @@ import {
 } from '@/lib/sound';
 
 import { useAppearance } from '../appearance';
+import { womenTheme } from '../women-theme';
 import { VolumeEmergencySetting } from '../trip/VolumeEmergency';
 import { WidgetRow } from './WidgetRow';
 
@@ -74,6 +75,7 @@ function changeLanguage(next: Language) {
 export function Settings({ onBack }: { onBack: () => void }) {
   const ui = useUi();
   const appearance = useAppearance();
+  const women = womenTheme.use();
   const { user, biometry, setBiometric, refreshUser } = useSession();
   const display = useDisplayChoices();
   const { config } = useConfig();
@@ -277,6 +279,19 @@ export function Settings({ onBack }: { onBack: () => void }) {
             </View>
           </View>
         </View>
+
+        {women.available ? (
+          <View style={card}>
+            <SwitchRow
+              testID="settings-women-theme"
+              icon="group"
+              title={tr('السِمة الوردية')}
+              hint={tr('هوية خدمة التوصيل النسائي. أطفئيها متى شئتِ — الشاشة يراها من حولك.')}
+              on={women.on}
+              onToggle={() => womenTheme.set(!women.on)}
+            />
+          </View>
+        ) : null}
 
         {display.allowed ? (
           <View style={card}>

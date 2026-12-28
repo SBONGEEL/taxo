@@ -86,7 +86,6 @@ export type HomeTarget =
   | { kind: 'banner'; banner: PromoBanner };
 
 const INK = '#14161A';
-const ORANGE = '#F05A28';
 const GREEN = '#2BD07F';
 /** مركزٌ افتراضيّ حين لا موضعَ بعد — قيمُ `lib/geocode.ts` الحاليّ حرفاً */
 const DEFAULT_CENTER: Record<string, Coordinates> = {
@@ -416,7 +415,7 @@ export function CaptainHome({
             label={ui.pick('حسابي', 'Mon compte')}
             style={[styles.headButton, { backgroundColor: chipInk, elevation: elevation.card }]}
           >
-            <Txt color="#FF7A45" style={styles.initial}>
+            <Txt color={ui.c.inkAccent} style={styles.initial}>
               {initial}
             </Txt>
           </Press>
@@ -795,8 +794,8 @@ function PowerBar({ phase, cut, asking, covered, known, liveLine, onAsk, onNo, o
             <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={styles.askText}>
               {ui.pick('تبدأ الاستقبال الآن؟', 'Commencer maintenant ?')}
             </Txt>
-            <Press testID="home-ask-yes" onPress={onYes} label={ui.pick('نعم، ابدأ', 'Oui, commencer')} style={styles.askYes}>
-              <Txt color={INK} numberOfLines={1} style={styles.askYesText}>
+            <Press testID="home-ask-yes" onPress={onYes} label={ui.pick('نعم، ابدأ', 'Oui, commencer')} style={[styles.askYes, { backgroundColor: ui.c.brand }]}>
+              <Txt color={ui.c.onBrand} numberOfLines={1} style={styles.askYesText}>
                 {ui.pick('نعم، ابدأ', 'Oui')}
               </Txt>
             </Press>
@@ -841,9 +840,9 @@ function PowerBar({ phase, cut, asking, covered, known, liveLine, onAsk, onNo, o
         </View>
         <Animated.View
           pointerEvents="none"
-          style={[styles.knob, { transform: [{ translateX: pull.interpolate({ inputRange: [0, Math.max(1, max)], outputRange: [0, (rtl ? -1 : 1) * Math.max(1, max)] }) }] }]}
+          style={[[styles.knob, { backgroundColor: ui.c.brand }], { transform: [{ translateX: pull.interpolate({ inputRange: [0, Math.max(1, max)], outputRange: [0, (rtl ? -1 : 1) * Math.max(1, max)] }) }] }]}
         >
-          <LineIcon name="power" size={22} color={INK} />
+          <LineIcon name="power" size={22} color={ui.c.onBrand} />
         </Animated.View>
       </View>
     </View>
@@ -965,14 +964,14 @@ function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter
     <View style={[styles.card, { elevation: elevation.raised, borderColor: ui.c.inkBorder }]} testID="home-request" accessibilityRole="alert">
       <InkSurface id="taxo-request" />
       <View style={styles.countdown}>
-        <Animated.View style={[styles.countdownFill, { transform: [{ scaleX: left }], transformOrigin: ui.direction === 'rtl' ? 'right' : 'left' }]} />
+        <Animated.View style={[[styles.countdownFill, { backgroundColor: ui.c.brand }], { transform: [{ scaleX: left }], transformOrigin: ui.direction === 'rtl' ? 'right' : 'left' }]} />
       </View>
 
       <View style={styles.ticket}>
         <View style={styles.ticketMain}>
           <View style={styles.requestHead}>
-            <View style={styles.newChip}>
-              <Txt color={INK} style={styles.newText}>
+            <View style={[styles.newChip, { backgroundColor: ui.c.brand }]}>
+              <Txt color={ui.c.onBrand} style={styles.newText}>
                 {ui.pick('طلب جديد', 'Nouvelle')}
               </Txt>
             </View>
@@ -982,7 +981,7 @@ function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter
           </View>
           <View style={styles.requestRoute}>
             <View style={styles.routeRail}>
-              <View style={styles.railFrom} />
+              <View style={[styles.railFrom, { backgroundColor: ui.c.brand }]} />
               <View style={styles.railLine} />
               <View style={styles.railTo} />
             </View>
@@ -1070,8 +1069,8 @@ function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter
           </Press>
         ) : null}
         {offer.countered ? null : (
-          <Press testID="request-accept" onPress={busy ? undefined : onAccept} disabled={busy} label={bargain ? tr('قبول بسعره') : tr('قبول')} outerStyle={styles.grow} style={styles.accept}>
-            <Txt color={INK} style={styles.acceptText}>
+          <Press testID="request-accept" onPress={busy ? undefined : onAccept} disabled={busy} label={bargain ? tr('قبول بسعره') : tr('قبول')} outerStyle={styles.grow} style={[styles.accept, { backgroundColor: ui.c.brand }]}>
+            <Txt color={ui.c.onBrand} style={styles.acceptText}>
               {bargain ? tr('قبول بسعره') : ui.pick('اقبل', 'Accepter')}
             </Txt>
           </Press>
@@ -1113,7 +1112,7 @@ const styles = StyleSheet.create({
   // `.pw{margin:-30px 14px -30px;height:60;radius:30}`
   powerOuter: { marginTop: -30, marginHorizontal: space.page, zIndex: 5 },
   power: { height: 60, borderRadius: 30, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', justifyContent: 'center' },
-  knob: { position: 'absolute', top: 6, start: 6, width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center', elevation: 4 },
+  knob: { position: 'absolute', top: 6, start: 6, width: KNOB, height: KNOB, borderRadius: KNOB / 2, alignItems: 'center', justifyContent: 'center', elevation: 4 },
   slideText: { alignItems: 'center', justifyContent: 'center', paddingStart: 60, paddingEnd: 16 },
   slideLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   slideMain: { fontFamily: fonts.bold, fontSize: 15.5, lineHeight: 21 },
@@ -1121,7 +1120,7 @@ const styles = StyleSheet.create({
   askRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 },
   askNo: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.13)', alignItems: 'center', justifyContent: 'center' },
   askText: { flex: 1, fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 20, textAlign: 'center' },
-  askYes: { height: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center', elevation: 4 },
+  askYes: { height: 48, paddingHorizontal: 18, borderRadius: 24, alignItems: 'center', justifyContent: 'center', elevation: 4 },
   askYesText: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21 },
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 20, paddingEnd: 14 },
   liveDot: { width: 10, height: 10, borderRadius: 5 },
@@ -1154,16 +1153,16 @@ const styles = StyleSheet.create({
   // `.rq{radius:30;padding:16px 14px 14px}`
   card: { borderRadius: 30, paddingTop: 16, paddingHorizontal: 14, paddingBottom: 14, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
   countdown: { position: 'absolute', top: 0, left: 22, right: 22, height: 4, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: 'rgba(255,255,255,0.16)', overflow: 'hidden' },
-  countdownFill: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: ORANGE },
+  countdownFill: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },
   ticket: { flexDirection: 'row' },
   ticketMain: { flex: 1, minWidth: 0, gap: space.md, paddingEnd: 12 },
   requestHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  newChip: { height: 26, paddingHorizontal: 11, borderRadius: 13, backgroundColor: ORANGE, justifyContent: 'center' },
+  newChip: { height: 26, paddingHorizontal: 11, borderRadius: 13, justifyContent: 'center' },
   newText: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 17 },
   requestMeta: { flex: 1, fontFamily: fonts.semibold, fontSize: 12.5, lineHeight: 18 },
   requestRoute: { flexDirection: 'row', gap: 12, marginTop: 2 },
   routeRail: { alignItems: 'center', paddingVertical: 6 },
-  railFrom: { width: 12, height: 12, borderRadius: 6, backgroundColor: ORANGE },
+  railFrom: { width: 12, height: 12, borderRadius: 6 },
   railLine: { flex: 1, width: 2, backgroundColor: 'rgba(255,255,255,0.22)', marginVertical: 3 },
   railTo: { width: 12, height: 12, borderRadius: 3, backgroundColor: '#FFFFFF' },
   routeText: { flex: 1, minWidth: 0, gap: space.md },
@@ -1183,7 +1182,7 @@ const styles = StyleSheet.create({
   requestActions: { flexDirection: 'row', gap: space.md, marginTop: 12 },
   decline: { width: 104, height: 64, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   declineText: { fontFamily: fonts.bold, fontSize: 15.5, lineHeight: 22 },
-  accept: { height: 64, borderRadius: 22, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
+  accept: { height: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   acceptText: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 27 },
   sheetList: { gap: space.md, paddingBottom: space.md },
   sheetRow: { minHeight: 60, borderRadius: radius.field, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl, paddingVertical: space.md },

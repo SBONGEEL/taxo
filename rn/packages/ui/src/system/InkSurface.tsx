@@ -9,7 +9,6 @@ import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-nat
 
 import { useUi } from './theme';
 
-const ORANGE = '#F05A28';
 
 interface Props {
   /** اسمٌ فريدٌ للبطاقة — معرّفاتُ التدرّج في الرسم تُبنى منه فلا تتصادم بطاقتان على الشاشة */
@@ -29,8 +28,8 @@ export function InkSurface({ id, glow = 0.5 }: Props) {
           <Stop offset="1" stopColor={ui.c.inkDeep} />
         </LinearGradient>
         <RadialGradient id={`${id}-glow`} cx={side} cy={30} rx={46} ry={80} fx={side} fy={30} gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={ORANGE} stopOpacity={glow} />
-          <Stop offset="1" stopColor={ORANGE} stopOpacity="0" />
+          <Stop offset="0" stopColor={ui.c.brand} stopOpacity={glow} />
+          <Stop offset="1" stopColor={ui.c.brand} stopOpacity="0" />
         </RadialGradient>
       </Defs>
       <Rect x="0" y="0" width="100" height="100" fill={`url(#${id}-ink)`} />
