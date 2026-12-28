@@ -711,7 +711,7 @@ function PackageRow({ estimate, on, onChange }: { estimate: RideEstimate; on: bo
 }
 
 const styles = StyleSheet.create({
-  hint: { borderRadius: radius.field, borderWidth: 1, padding: space.lg, gap: space.md },
+  hint: { marginTop: 10, borderRadius: radius.field, borderWidth: 1, padding: space.lg, gap: space.md },
   hintRow: { flexDirection: 'row', gap: space.md },
   root: { gap: 0 },
   from: { marginTop: 10, minHeight: 46, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { elevation, fonts, radius, space } from '@taxo/core';
-import { Button, Field, LineIcon, Press, Sheet, Txt, useUi } from '@taxo/ui';
+import { Button, Chip, Field, LineIcon, Press, Sheet, Txt, useUi } from '@taxo/ui';
 
 import { type TripPreferences, myTripPreferences, saveTripPreferences } from '@/api/endpoints';
 import type { DraftStop } from '@/components/home/StopsEditor';
@@ -20,6 +20,12 @@ import { PAYER_SHORT } from './ForOther';
 import { Check, Head } from './kit';
 
 export type Confirming = ReturnType<typeof useConfirmRide>;
+
+const PREFERENCES = [
+  { value: 'female', label: tr('إناث') },
+  { value: 'male', label: tr('ذكور') },
+  { value: 'any', label: tr('الجميع') },
+] as const;
 
 interface Props {
   open: boolean;
@@ -58,6 +64,21 @@ function Body({ c, bargain, bargainOffered, onBargain, scheduling, scheduleError
         : null;
   return (
     <View style={styles.body}>
+      {/* **تفضيلُ الكابتن لهذه الرحلة** — لمن عُرضت عليها الخدمةُ وحدَها (`lib/women.ts`)، ويبدأ من افتراضيِّ ملفّها */}
+      {c.women.available ? (
+        <View style={styles.prefBox} testID="trip-preference">
+          <Head text={tr('تفضيل الكابتن')} />
+          <View style={styles.pair} accessibilityRole="radiogroup">
+            {PREFERENCES.map((option) => (
+              <Chip key={option.value} testID={`trip-preference-${option.value}`} label={option.label} selected={option.value === c.preference} onPress={() => c.setPreference(option.value)} />
+            ))}
+          </View>
+          <Txt color={ui.c.muted} style={styles.fine}>
+            {c.preferenceNote}
+          </Txt>
+        </View>
+      ) : null}
+
       <TripPrefs />
 
       {bargainOffered && estimate ? (
@@ -348,6 +369,7 @@ export function StopsList({ c, stops, onChange }: { c: Confirming; stops: DraftS
 }
 
 const styles = StyleSheet.create({
+  prefBox: { gap: space.md },
   grow: { flex: 1 },
   body: { gap: space.md, paddingBottom: space.md },
   fine: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 18 },

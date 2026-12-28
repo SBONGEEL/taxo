@@ -524,7 +524,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     const withBadge = dest.key === 'account' && unread > 0;
     return {
       key: dest.key,
-      label: dest.label,
+      // قاموسُ الفرنسيّة بلا «عروضي» — كانت تبقى عربيّةً وحدَها بين أخواتها (هواوي، 2266)
+      label: dest.key === 'offers' ? ui.pick(dest.label, 'Offres') : dest.label,
       icon: BAR_ICON[dest.key] ?? 'grid',
       home: dest.key === 'home',
       badge: withBadge ? badge : null,
