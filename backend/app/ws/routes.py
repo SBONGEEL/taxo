@@ -45,6 +45,7 @@ from app.services import (
     dispatch,
     drivers as drivers_service,
     geo as geo_service,
+    missed_offers,
     notifications as notifications_service,
     presence as socket_presence,
     ride_calls,
@@ -219,6 +220,7 @@ async def _driver_reader(
     context: drivers_service.PresenceContext,
     presence: _Presence,
 ) -> None:
+    asked = False
     while True:
         message = await websocket.receive_json()
         if isinstance(message, dict) and message.get("type") == VISIBILITY:
@@ -228,6 +230,22 @@ async def _driver_reader(
         if isinstance(message, dict) and message.get("type") == "heartbeat":
             if not await drivers_service.report_heartbeat(redis, context):
                 await websocket.send_json({"type": "location_request"})
+            continue
+        # **«أأنت هناك؟»** (أمرُ المالك ٢٠٢٦-١٢-٢٦ الثامن ٢/٢) — جوابٌ فوريٌّ بلا قاعدةٍ ولا Redis ولا أثرٍ في الحضور: به يعرف
+        # التطبيقُ أن المقبسَ حيٌّ حقّاً، فلا يقول «متصل» على مقبسٍ مات بلا إغلاق (`driver-app/src/lib/socket-liveness.ts`)
+        if isinstance(message, dict) and message.get("type") == "ping":
+            await websocket.send_json({"type": "pong"})
+            # **ومن يسأل يُقرّ ببطاقاته** — يُكتب مرّةً لكلِّ مقبس، لا مع كلِّ سؤال (`missed_offers.knows`)
+            if not asked:
+                asked = True
+                await missed_offers.knows(redis, context.driver_id)
+            continue
+        # **«وصلتني البطاقة» و«قلتُ له فاتك»** (`services/missed_offers.py`) — بلاغان لا يغيّران عرضاً ولا رحلة
+        if isinstance(message, dict) and message.get("type") == "offer_seen":
+            await missed_offers.mark_seen(redis, context.driver_id, message.get("ride_id"))
+            continue
+        if isinstance(message, dict) and message.get("type") == "missed_shown":
+            await missed_offers.told(redis, context.driver_id, message.get("ride_ids"))
             continue
         # **دفعةُ نقاط الرحلة** (§٧٥-ج) — وإقرارُها برقمها، فما لم يُقَرَّ به يبقى في الهاتف ويُعاد
         if isinstance(message, dict) and message.get("type") == "locations":
@@ -315,9 +333,14 @@ async def driver_socket(
             ringing = await _ringing_now(active, user.id)
             policy = await broadcast_service.current_policy(redis)
             # آخر حالة معروفة مع أول رسالة — عليها يعتمد الاسترجاع بعد انقطاع، **ومعها السياسةُ التي يبثّ بها** (§٧٥-ج)
-            await websocket.send_json(
-                money_wire.normalize({"type": "connected", "active_ride": snapshot, "broadcast": policy.frame()})
-            )
+            connected: dict[str, Any] = {"type": "connected", "active_ride": snapshot, "broadcast": policy.frame()}
+            # **وما فاته وهو منقطع** (`services/missed_offers.py`) — والحقلُ يغيب حين لا شيءَ فات، فالإطارُ كما كان؛ **وطلبٌ يُعرض عليه
+            # الآنَ ثانيةً ليس فائتاً**
+            offered_now = str(pending["ride"]["id"]) if pending is not None else None
+            missed = [ride for ride in await missed_offers.pending(redis, driver.id) if ride != offered_now]
+            if missed:
+                connected["missed_offers"] = missed
+            await websocket.send_json(money_wire.normalize(connected))
             if pending is not None:
                 await websocket.send_json(money_wire.normalize(pending))
             if ringing is not None:
@@ -570,7 +593,7 @@ async def _offline_unless_back(redis: Redis, driver_id: uuid.UUID, user_id: uuid
             driver = await session.get(Driver, driver_id, with_for_update=True)
             if driver is None or not driver.is_online:
                 return
-            await drivers_service.go_offline(session, redis, driver)
+            await drivers_service.go_offline(session, redis, driver, dropped=True)
             await session.commit()
             await notifications_service.publish_presence_lost(session, redis, user_id=user_id)
     except asyncio.CancelledError:
