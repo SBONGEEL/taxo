@@ -8,6 +8,7 @@ export { TrialButton } from './TrialButton';
 export { AdDeck, type BannerImageLoader, type DeckBanner, adDeckHeight } from './system/AdDeck';
 export { ApproachTrack } from './system/ApproachTrack';
 export { AppTour, type TourCard, openAppTour } from './system/AppTour';
+export { Celebrate } from './system/Celebrate';
 export { CITY_BELOW, CITY_RISE, CITY_ZONE, CityScene, type CitySceneProps, cityTextWidth } from './system/CityHead';
 export { type CallAction, CallPanel, CallStrip } from './system/CallPanel';
 export { NoticeStack } from './system/NoticeStack';

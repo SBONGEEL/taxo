@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, IconButton, LineIcon, type LineName, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
+import { Button, Celebrate, IconButton, LineIcon, type LineName, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import { cancelPaymentRequest, getMySubscription, refreshPaymentRequest } from '@/api/endpoints';
@@ -255,6 +255,7 @@ export function PayReturn({ requestId, onBack, onWallet, onSubscription, onRetry
           <Button testID="pay-result-support-go" label={tr('الدعم')} kind="ghost" size="sm" icon="help" onPress={onSupport} />
         </View>
       </ScrollView>
+      {request?.status === 'approved' ? <Celebrate testID="pay-result-celebrate" /> : null}
     </View>
   );
 }

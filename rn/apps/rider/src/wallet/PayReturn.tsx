@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { radius, space } from '@taxo/core';
-import { Button, IconButton, LineIcon, type LineName, OrangeHeader, Skeleton, Txt, useUi } from '@taxo/ui';
+import { Button, Celebrate, IconButton, LineIcon, type LineName, OrangeHeader, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import { refreshPaymentRequest } from '@/api/endpoints';
@@ -162,6 +162,7 @@ export function PayReturn({ requestId, onBack, onWallet, onRetry, onSupport }: P
 
         <SupportLine onSupport={onSupport} testID="pay-result-support" />
       </ScrollView>
+      {request?.status === 'approved' ? <Celebrate testID="pay-result-celebrate" /> : null}
     </View>
   );
 }

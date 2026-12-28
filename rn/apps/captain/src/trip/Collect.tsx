@@ -15,7 +15,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, fonts, radius, space, useHoldUpdate } from '@taxo/core';
-import { Button, InkSurface, LineIcon, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
+import { Button, Celebrate, InkSurface, LineIcon, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import { InvoiceButton } from './InvoiceButton';
@@ -367,6 +367,7 @@ export function Collect({ ride, onDone }: { ride: Ride; onDone: () => void }) {
       <View style={[styles.foot, { paddingBottom: insets.bottom + space.xl, backgroundColor: ui.c.ground }]}>
         <Button testID="collect-done" label={toConfirm ? tr('تم الاستلام') : stars > 0 ? tr('إرسال التقييم') : tr('إنهاء')} kind="primary" busy={busy} onPress={finish} />
       </View>
+      <Celebrate testID="collect-celebrate" />
     </View>
   );
 }

@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, fonts, radius, space, useHoldUpdate } from '@taxo/core';
-import { Button, Chip, Field, InkSurface, LineIcon, Nashmi, NashmiFarewell, OrangeHeader, Press, Txt, useNashmiCheer, useUi } from '@taxo/ui';
+import { Button, Celebrate, Chip, Field, InkSurface, LineIcon, Nashmi, NashmiFarewell, OrangeHeader, Press, Txt, useNashmiCheer, useUi } from '@taxo/ui';
 
 import { getRide, getRidePayments } from '@/api/endpoints';
 import type { RatingTag, Ride, RidePayments } from '@/api/types';
@@ -285,6 +285,7 @@ export function Rate({ rideId, onHome }: Props) {
           <Button testID="rate-send" label={tr('إرسال التقييم')} kind="primary" disabled={r.stars === 0} busy={r.busy} onPress={r.submit} />
         )}
       </View>
+      <Celebrate testID="rate-celebrate" />
     </View>
   );
 }

@@ -9,7 +9,7 @@ import { Share } from '@capacitor/share';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, Chip, Field, IconButton, InkSurface, LineIcon, type LineName, OrangeHeader, Press, Sheet, Skeleton, Toggle, Txt, useUi } from '@taxo/ui';
+import { Button, Celebrate, Chip, Field, IconButton, InkSurface, LineIcon, type LineName, OrangeHeader, Press, Sheet, Skeleton, Toggle, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import {
@@ -551,6 +551,7 @@ export function Savings({ onBack }: { onBack: () => void }) {
               onPress={() => shareText(tr('حقّقت هدفي مع TAXO 🏆'))}
             />
             <Button testID="savings-reached-close" label={tr('إغلاق')} kind="ghost" size="md" onPress={() => setReached(null)} />
+            <Celebrate testID="savings-celebrate" />
           </View>
         ) : null}
       </Sheet>
