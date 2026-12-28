@@ -105,7 +105,7 @@ export function ChatSheet({ open, onClose, title, lines, loading, notice, canWri
   return (
     <Sheet open={open} onClose={onClose} title={title} testID={`${testID}-sheet`} scroll={false}>
       <View style={styles.body}>
-        <ScrollView ref={list} style={styles.list} contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" testID={`${testID}-list`}>
+        <ScrollView ref={list} onLayout={() => list.current?.scrollToEnd({ animated: false })} style={styles.list} contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" testID={`${testID}-list`}>
           {notice ? (
             <Txt color={ui.c.muted} center style={styles.notice} testID={`${testID}-notice`}>
               {notice}
@@ -257,8 +257,9 @@ const MINE = '#F05A28';
 const ON_MINE = '#14161A';
 
 const styles = StyleSheet.create({
-  body: { gap: space.lg },
-  list: { maxHeight: 300 },
+  // **القائمةُ وحدَها تنكمش** (S21، ٢٨/١٢): بلا هذا كانت لوحةُ المفاتيح تغطّي خانةَ الكتابة و«إرسال» متى كثرت الرسائل
+  body: { gap: space.lg, flexShrink: 1 },
+  list: { maxHeight: 300, flexShrink: 1 },
   listContent: { gap: space.md, paddingVertical: space.xs },
   notice: { fontFamily: fonts.medium, fontSize: 11.5, lineHeight: 17 },
   empty: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 19, paddingVertical: space.xl },
