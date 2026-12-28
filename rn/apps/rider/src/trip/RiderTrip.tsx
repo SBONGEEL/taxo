@@ -17,6 +17,7 @@ import { noDestination } from '@/lib/hourly';
 import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { UNCONFIRMED_FLAG } from '@/lib/payment';
+import { useFirstRide } from '@/lib/first-ride';
 import { useRide } from '@/lib/ride';
 import { formatDistance, formatDuration } from '@/lib/utils';
 import { carKey } from '@/taxo2/cars';
@@ -44,6 +45,8 @@ interface Props {
   onRequested: (name: RideName) => void;
   /** «الانتقال إلى الدفع» بعد رحلةٍ اكتملت */
   onPay: (rideId: string) => void;
+  /** رحلةٌ لا شيءَ فيها يُدفع — إلى تقييمها */
+  onRate: (rideId: string) => void;
   /** الرجوعُ من التذكرة إلى الرئيسيّة */
   onBack: () => void;
   /** «تعديل» الوجهة — يفتح لوحَ البحث */
@@ -82,7 +85,7 @@ function chosenName(name: RideName | null, ride: Ride): string | null {
   return near ? name.name : null;
 }
 
-export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, onBack, onEdit, onDraft, onAddStop, onEditPickup, onBooked, onRetry, onClosed, onBell, onMe, onCall, onMessage, unreadMessages = 0 }: Props) {
+export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, onRate, onBack, onEdit, onDraft, onAddStop, onEditPickup, onBooked, onRetry, onClosed, onBell, onMe, onCall, onMessage, unreadMessages = 0 }: Props) {
   const ui = useUi();
   const app = useAppState();
   const overlay = useMapOverlay(true);
@@ -124,6 +127,33 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
               payment_method: unconfirmedOn ? (previous.payment_method_hint ?? undefined) : undefined,
             },
       );
+      closeOutcome(previous.id);
+      setRide(created);
+    } catch (caught) {
+      setRetryError(caught instanceof ApiError ? caught.message : tr('تعذّر إرسال الطلب'));
+    } finally {
+      resending.current = false;
+    }
+  };
+  // **الرحلةُ الأولى من جديد** (`repeatFirstRide` في الرئيسيّة الحاليّة حرفاً): الطلبُ نفسُه بنقطتيه ومحطّاته وتفضيله — بالعرض، أو مدفوعاً
+  // **والعرضُ باقٍ** (تكتبه الخلفية)
+  const first = useFirstRide(app.user !== null, ride ? `${ride.id}:${ride.status}` : null).offer;
+  const repeatFirst = async (previous: Ride, free: boolean) => {
+    if (resending.current) return;
+    resending.current = true;
+    setRetryError(null);
+    try {
+      const created = await requestRide({
+        pickup: previous.pickup,
+        dropoff: previous.dropoff,
+        vehicle_category: previous.vehicle_category,
+        pickup_address: previous.pickup_address,
+        dropoff_address: previous.dropoff_address,
+        gender_preference: previous.gender_preference,
+        stops: previous.stops.map((stop) => ({ lat: stop.lat, lng: stop.lng, address: stop.address })),
+        payment_method: unconfirmedOn ? (previous.payment_method_hint ?? undefined) : undefined,
+        first_ride: free ? true : undefined,
+      });
       closeOutcome(previous.id);
       setRide(created);
     } catch (caught) {
@@ -269,6 +299,9 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
               });
             }}
             onPay={() => onPay(ride.id)}
+            onRate={() => onRate(ride.id)}
+            onRepeatFirst={(free) => repeatFirst(ride, free)}
+            busyMessage={first?.busy_message ?? null}
             onCall={onCall}
             onMessage={onMessage}
             unreadMessages={unreadMessages}

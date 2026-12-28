@@ -34,6 +34,7 @@ import { carKey } from '@/taxo2/cars';
 
 import { useAppState } from '../state';
 import { Check } from './kit';
+import { FirstRideQuote, firstRideCta } from './FirstRide';
 import { ForOtherSheet } from './ForOther';
 import { HourlyBlock } from './Hourly';
 import { OptionsSheet, StopsList } from './Options';
@@ -275,6 +276,8 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
       setRequestError(caught instanceof ApiError ? caught.message : ui.pick('تعذّر إرسال الطلب', 'Impossible d’envoyer la demande'));
       setBlockedByPreference(caught instanceof ApiError && caught.code === 'women_service_unavailable');
       setBlockedByPayment(caught instanceof ApiError && caught.code === 'unconfirmed_payment_blocked');
+      // **العرضُ لم يعد له** — يُسأل السعرُ من جديد كاملاً، فلا يطلب على رقمٍ لا يقع
+      if (caught instanceof ApiError && caught.code === 'first_ride_unavailable') setAsked((n) => n + 1);
     } finally {
       setRequesting(false);
     }
@@ -381,6 +384,8 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
         <View style={[styles.notch, styles.notchBottom, { backgroundColor: ui.c.ground }]} pointerEvents="none" />
       </View>
 
+      {/* **كم تدفع TAXO وكم يدفع هو — قبل الطلب** */}
+      {c.freeOffer !== null && !bargaining && !c.loading && estimate ? <FirstRideQuote estimate={estimate} method={c.payMethod?.method ?? null} /> : null}
       {c.error ? (
         <>
           <Txt color={ui.c.danger} style={styles.note} testID="trip-fare-error">
@@ -578,7 +583,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
       ) : (
       <View style={styles.orderBar}>
         <OrderBar
-          slideLabel={women ? ui.pick('اسحبي لطلب كابتنة', 'Glissez pour une conductrice') : special ? serviceLabel : ui.pick(`اسحب لطلب ${name}`, `Glissez pour ${name}`)}
+          slideLabel={women ? ui.pick('اسحبي لطلب كابتنة', 'Glissez pour une conductrice') : special ? serviceLabel : c.freeOffer !== null && !bargaining && estimate ? firstRideCta(estimate) : ui.pick(`اسحب لطلب ${name}`, `Glissez pour ${name}`)}
           askLine={`${c.hourlyMode && c.hourly ? hoursLabel(c.hourly.hours) : name} · ${fareLine}`}
           spoken={special ? serviceLabel : ui.pick(`اطلب ${name}`, `Commander ${name}`)}
           car={car}

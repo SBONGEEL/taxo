@@ -51,9 +51,13 @@ import { nearestAirport } from '@/lib/widget-core';
 import { useWidgetFeed } from '@/lib/widget-feed';
 import { carKey } from '@/taxo2/cars';
 
+import { useFirstRide } from '@/lib/first-ride';
+import { useRide } from '@/lib/ride';
+
 import { useMapOverlay } from '../map-overlay';
 import { usePlaces } from '../places';
 import { useAppState } from '../state';
+import { FirstRideTicket } from '../trip/FirstRide';
 import { CashbackChip } from './Cashback';
 import { RateCardHost } from './RateCard';
 import { GiftRoadRow } from './GiftRoadRow';
@@ -130,6 +134,9 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
   const country = app.country;
   const home = useHome(app.user?.country_code, app.feature('airport_enabled'), active);
   const { places, recents, loading: placesLoading, refresh: refreshPlaces } = usePlaces();
+  // **«رحلتك الأولى علينا»** — يُسأل ثانيةً مع كلِّ حالٍ للرحلة: ما أُخذ لا يبقى على الرئيسيّة، وما أُلغي يعود
+  const { ride: lastRide } = useRide();
+  const first = useFirstRide(app.user !== null, lastRide ? `${lastRide.id}:${lastRide.status}` : null).offer;
 
   // ——— ودجاتُ الراكب (`lib/widget-feed` المنقول): ما تعرضه يُكتب من أبوابه الحقيقيّة حين يُفتح التطبيقُ ويعود، خلف مفتاحها
   const nearestMinutes = Object.values(home.eta.minutes ?? {}).filter((value): value is number => typeof value === 'number');
@@ -276,7 +283,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
   const locationOff = home.location === 'denied' || home.location === 'unavailable';
   const gift = useGiftRoad(app.user?.id, active);
   const openGifts = () => onOpen({ kind: 'service', key: 'gift' });
-  const hasAbove = gift !== null || home.offline || locationOff || strip !== null;
+  const hasAbove = first !== null || gift !== null || home.offline || locationOff || strip !== null;
   const [rated, setRated] = useState<readonly string[]>([]);
   const banners = useMemo(
     () => (home.storefront?.banners ?? []).filter((banner) => banner.link_kind !== 'in_app_review' || (googleReviewAvailable() && !rated.includes(banner.id))),
@@ -400,6 +407,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
       >
         {hasAbove ? (
         <View style={styles.stack} onLayout={(event) => setAboveHeight(event.nativeEvent.layout.height)}>
+        {first !== null && selected !== null ? <FirstRideTicket offer={first} icon={selectedFace?.icon ?? ''} category={selected} onPress={() => order()} /> : null}
         {gift !== null ? <GiftRoadRow gift={gift} onPress={openGifts} /> : null}
         {strip}
         {home.offline ? <OfflineBanner testID="home-offline" onRetry={home.reload} /> : null}

@@ -17,6 +17,7 @@ import type { Ride, RideOfferNote } from '@/api/types';
 import { CANCELLABLE, shareRide, useTrackingSheet } from '@/components/ride/useTrackingSheet';
 import { useApproachMinutes } from '@/lib/arrival';
 import { useBubbleAction } from '@/lib/bubble-actions';
+import { isFirstRide, nothingDue } from '@/lib/first-ride';
 import { tr } from '@/lib/i18n';
 import { RIDE_STATUS_LABEL, VEHICLE_LABEL } from '@/lib/labels';
 import type { DriverPing } from '@/lib/ride';
@@ -25,6 +26,7 @@ import { useWomenService } from '@/lib/women';
 import { carKey } from '@/taxo2/cars';
 
 import { TripExtras } from './Extras';
+import { FirstRideBusy } from './FirstRide';
 import { RideCode } from './RideCode';
 import { WomenNoCaptain, isWomenRide, womenApproachTitle } from './Women';
 
@@ -44,6 +46,12 @@ interface Props {
   onRetry: () => void;
   /** «الانتقال إلى الدفع» بعد رحلةٍ اكتملت */
   onPay: () => void;
+  /** رحلةٌ أولى دفعتها TAXO كلَّها — إلى التقييم مباشرةً: لا شيءَ يُدفع */
+  onRate: () => void;
+  /** **الرحلةُ الأولى من جديد** حين «الكباتن مشغولون» — بالعرض، أو مدفوعةً والعرضُ باقٍ */
+  onRepeatFirst: (free: boolean) => Promise<void>;
+  /** نصُّ «الكباتن مشغولون» من اللوحة */
+  busyMessage: string | null;
   onCall?: () => void;
   onMessage: () => void;
   /** رسائلُ الكابتن التي لم تُقرأ بعد — عدّادٌ على زرّ «رسالة» وحدَه، ولا شيءَ يُفتح من تلقاء نفسه */
@@ -76,7 +84,7 @@ function useRideOfferNote(rideId: string, status: string, fare: string): RideOff
   return note;
 }
 
-export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPay, onCall, onMessage, unreadMessages = 0, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
+export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPay, onRate, onRepeatFirst, busyMessage, onCall, onMessage, unreadMessages = 0, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
   const ui = useUi();
   const women = useWomenService();
   const t = useTrackingSheet({ ride, onChanged });
@@ -191,11 +199,18 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
     return <WomenNoCaptain onDismiss={onClose} onAcceptAnyDriver={onAcceptAnyDriver} onWidenSearch={onWidenSearch} error={retryError} />;
   }
 
+  if (ride.status === 'no_driver_found' && isFirstRide(ride)) {
+    return <FirstRideBusy ride={ride} message={busyMessage} onRepeat={onRepeatFirst} onClose={onClose} error={retryError} />;
+  }
+
+  // **لا شيءَ على الراكب** ⇒ لا «الانتقال إلى الدفع»: خبرٌ وتقييم
+  const covered = ride.status === 'completed' && isFirstRide(ride) && nothingDue(ride.due_amount);
+
   if (ride.status === 'completed' || ride.status === 'cancelled_by_rider' || ride.status === 'cancelled_by_driver' || ride.status === 'no_driver_found') {
     const again = ride.status === 'cancelled_by_driver' || ride.status === 'no_driver_found';
     const title = RIDE_STATUS_LABEL[ride.status];
     // الخاتمةُ كما في التطبيق الحاليّ (`OutcomeT2`): المكتملةُ بأجرتها النهائيّة ثمّ «الانتقال إلى الدفع»، وغيرُها بسببها إن كُتب
-    const body = ride.status === 'completed' ? `${tr('الأجرة النهائية')} · ${fare}` : (ride.cancelled_reason ?? tr('يمكنك طلب رحلة جديدة الآن.'));
+    const body = covered ? `${tr('رحلتك الأولى علينا')} — ${tr('لا شيء عليك في هذه الرحلة')}` : ride.status === 'completed' ? `${tr('الأجرة النهائية')} · ${fare}` : (ride.cancelled_reason ?? tr('يمكنك طلب رحلة جديدة الآن.'));
     return (
       <View testID="trip-outcome">
         <View style={[styles.outcome, { backgroundColor: ui.c.surface, elevation: elevation.card }]}>
@@ -212,7 +227,11 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
           ) : null}
         </View>
         <View style={styles.outcomeButtons}>
-          {ride.status === 'completed' ? <Button testID="trip-outcome-pay" label={tr('الانتقال إلى الدفع')} kind="primary" size="md" onPress={onPay} /> : null}
+          {covered ? (
+            <Button testID="trip-outcome-rate" label={tr('قيّم رحلتك')} kind="primary" size="md" onPress={onRate} />
+          ) : ride.status === 'completed' ? (
+            <Button testID="trip-outcome-pay" label={tr('الانتقال إلى الدفع')} kind="primary" size="md" onPress={onPay} />
+          ) : null}
           {again ? <Button testID="trip-outcome-again" label={ui.pick('اطلب من جديد', 'Commander à nouveau')} kind="primary" size="md" onPress={onRetry} /> : null}
           <Button
             testID="trip-outcome-done"

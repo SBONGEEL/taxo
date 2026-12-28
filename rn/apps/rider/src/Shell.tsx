@@ -762,6 +762,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
               setDraft(null);
             }}
             onPay={(rideId) => setAfter({ rideId, step: 'pay' })}
+            onRate={(rideId) => setAfter({ rideId, step: 'rate' })}
             onBack={() => setDraft(null)}
             onEdit={() => askPlace('dropoff')}
             onDraft={setDraft}
