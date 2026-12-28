@@ -31,6 +31,8 @@ class PromoPreviewOut(BaseModel):
     discount: Decimal
     fare_after: Decimal
     currency: str
+    #: **الخصمُ يُحسم عند قبول الكابتن** (عرضٌ يتحمّله كابتنُ الفترة المجّانيّة): `fare_after` هنا الأجرةُ كاملةً — لا يرى الراكبُ سعراً ثمّ يُرفع عليه
+    on_accept: bool = False
 
 
 class PromoCodeCreate(BaseModel):

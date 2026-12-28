@@ -247,13 +247,14 @@ async def test_one_device_and_one_verified_rider(client: AsyncClient, jordan_set
     assert not await _available(client, second), "رقمٌ موثَّقٌ شرط"
 
 
-async def test_an_earlier_rider_is_not_new(client: AsyncClient, jordan_settings: None, session_factory) -> None:
+async def test_an_earlier_rider_takes_it_too(client: AsyncClient, jordan_settings: None, session_factory) -> None:
+    """**لكلِّ راكبٍ — القديمُ والجديد** (الأمرُ النهائيّ ٢٨/١٢): من ركب قبل العرض يأخذه."""
     captain = await approved_driver(client, session_factory)
     await bring_online(client, captain, NEAR_PICKUP)
     rider = await _rider(client)
     await completed_ride(client, rider["headers"], captain)
     await _offer(session_factory)
-    assert not await _available(client, rider)
+    assert await _available(client, rider)
 
 
 async def test_a_free_ride_is_not_a_paid_first_ride_for_the_inviter(

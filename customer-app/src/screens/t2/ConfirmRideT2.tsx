@@ -332,6 +332,7 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
         <div className="t2-promo-detail">
           <span>
             {tr("خصم")}{" "}{formatMoney(c.applied.discount, c.applied.currency)}
+            {c.applied.on_accept ? ` — ${tr("عند قبول كابتنٍ مشارك")}` : ""}
           </span>
           <button
             type="button"

@@ -2203,5 +2203,8 @@
   "الكباتن مشغولون حالياً، حاول بعد قليل": "Les capitaines sont occupés pour le moment، réessayez dans un instant",
   "تشمل كل خدمات الرحلات.": "Valable pour tous les services de course.",
   "يدفع المستلم": "Le destinataire paie",
-  "يدفع الراكب": "Le passager paie"
+  "يدفع الراكب": "Le passager paie",
+  "رحلة مجانية": "Une course",
+  "رحلة مجانية علينا": "Une course offerte",
+  "رحلة مجانية علينا، حتى {0}": "Une course offerte, jusqu’à {0}"
 }

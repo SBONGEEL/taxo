@@ -223,6 +223,8 @@ export interface PromoPreview {
   discount: string;
   fare_after: string;
   currency: Currency;
+  /** **يُحسم عند قبول الكابتن** — `fare_after` هنا الأجرةُ كاملةً، وتنزل بعد القبول ولا ترتفع */
+  on_accept?: boolean;
 }
 
 /** البقشيش (المرحلة 12-و) — **والخلفيةُ تقرّر أن يُعرض أصلاً**. */
@@ -440,6 +442,8 @@ export interface FirstRideOffer {
 export interface FirstRideShare {
   covered_amount: string;
   due_amount: string;
+  /** حدُّ العرض — يُكتب في اسمه */
+  max_amount?: string | null;
 }
 
 export interface RideEstimate {

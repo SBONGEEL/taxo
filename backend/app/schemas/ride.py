@@ -68,6 +68,8 @@ class FirstRideQuoteOut(BaseModel):
 
     covered_amount: Decimal
     due_amount: Decimal
+    #: حدُّ العرض — يُكتب في اسمه («حتى 3 دنانير»)
+    max_amount: Decimal | None = None
 
 
 class FirstRideOfferOut(BaseModel):

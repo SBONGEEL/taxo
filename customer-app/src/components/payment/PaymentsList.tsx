@@ -54,7 +54,7 @@ export function PaymentsList({ payments, firstRide = false }: { payments: Paymen
                 <Icon name={ICON.promo} />
               </span>
               <span className="t2-m-pay-main">
-                <span className="t2-m-pay-title">{firstRide ? tr("رحلتك الأولى علينا") : PAYMENT_METHOD_LABEL.promo}</span>
+                <span className="t2-m-pay-title">{firstRide ? tr("رحلة مجانية علينا") : PAYMENT_METHOD_LABEL.promo}</span>
               </span>
               <span className="t2-m-pay-amt">−{formatMoney(payment.amount, payment.currency)}</span>
             </div>

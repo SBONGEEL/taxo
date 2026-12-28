@@ -1,10 +1,11 @@
-"""**«رحلتك الأولى علينا»** — من يأخذها، ومن ينفّذها، وكيف تُدفع (أمرُ المالك ٢٢–٢٣/١٢، `design/OWNER-2026-12-22-FIRST-RIDE-OFFER.md`).
+"""**«رحلة مجانية علينا، حتى 3 دنانير»** (وكان اسمُها «رحلتك الأولى علينا») — من يأخذها، ومن ينفّذها، وكيف تُدفع (أمرُ المالك ٢٢–٢٣/١٢، `design/OWNER-2026-12-22-FIRST-RIDE-OFFER.md`).
 
 * **الراكبُ يختارها صراحةً** (`request_ride(first_ride=True)`): ما قرأه في شاشة التأكيد هو ما يقع — فإن لم تعد متاحةً يُردّ الطلبُ ولا تبدأ رحلةٌ
-  بسعرٍ غير الذي رآه. **مرّةً واحدة**: حسابٌ برقمٍ موثَّق، لم يكمّل رحلةً تُحسب، ولم يأخذها حسابٌ آخرُ من جهازه.
+  بسعرٍ غير الذي رآه. **مرّةً واحدة لكلِّ راكب — القديمُ والجديد** (الأمرُ النهائيّ ٢٨/١٢، `design/OWNER-2026-12-28-OFFERS-FINAL-ORDER.md`): رحلاتُه
+  السابقةُ وعروضُه لا تمنعها، والشرطُ أنه لم يأخذها: لا بحسابه، ولا برقمه وقد حُذف حسابُه وعاد، ولا بحسابٍ ثانٍ من جهازه.
 * **ولكلِّ خدمات الرحلات** (قرارُ المالك ٢٨/١٢، `design/OWNER-2026-12-28-FIRST-RIDE-ALL-SERVICES.md`): العاديّةُ والمطارُ ولشخصٍ آخر والنسائيّةُ والطردُ
   و«أغراضي» وبالساعة والمشتركة. **والمشتركةُ**: خصمُها أوّلاً ثمّ العرضُ على ما بقي. **وبالساعة**: يُطرح العرضُ من المحجوز عند البدء، ولا أقلَّ مسافةٍ لها.
-* **ولا تجتمع مع خصمٍ آخر** على الرحلة نفسِها؛ والرحلةُ المدفوعةُ التي طلبها صاحبُ العرض تُكتب `kept` فلا يضيع عرضُه بها.
+* **ولا تجتمع مع خصمٍ آخر** على الرحلة نفسِها؛ والرحلةُ المدفوعةُ لا تمسّ عرضَه.
 * **الكابتنُ يراها رحلةً عاديّة** دُفعت إلكترونيّاً: ما تتحمّله TAXO صفُّ دفعةٍ على الرحلة يُسوّى من الباب الواحد نفسِه، فتدخل محفظتَه أجرةَ رحلة.
   وحدودُه (عددُ الرحلات ومجموعُها، ولا رحلةَ مع من دعاه) **شروطٌ في التوزيع** يعرفها الخادمُ واللوحةُ وحدَهما.
 * **المبلغُ يُجمَّد على الرحلة** (`rides.first_ride_cover_at_ride`) عند الطلب ثمّ عند القبول، ولا يُقرأ الإعدادُ بعدها.
@@ -13,6 +14,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -23,7 +26,9 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.core.config import settings
 from app.core.exceptions import AppError
+from app.core.i18n import translate
 from app.models.auth_session import AuthSession
 from app.models.device import DeviceToken
 from app.models.driver import Driver
@@ -44,7 +49,7 @@ class FirstRideUnavailable(AppError):
 
     status_code = 409
     code = "first_ride_unavailable"
-    message = "عرض الرحلة الأولى لم يعد متاحاً لهذه الرحلة"
+    message = "عرض الرحلة المجانية لم يعد متاحاً لهذه الرحلة"
 
 
 class CaptainNotEligible(AppError):
@@ -113,7 +118,29 @@ def _counted(use=FirstRideUse, ride=Ride) -> ColumnElement[bool]:
     return and_(use.kind == USE_FREE, ride.status.in_(COUNTED_STATUSES))
 
 
-async def _is_new_rider(session: AsyncSession, rider: User, setting: FirstRideSetting) -> bool:
+def phone_mark(phone: str) -> str:
+    """**بصمةُ الرقم لا الرقم** — تبقى في دفتر الاستعمال بعد حذف الحساب (`account_deletion`)، فمن أخذها ثمّ حذف حسابَه وعاد برقمه يُعرف.
+
+    بسرِّ الخادم فلا تُحزر بتجربة الأرقام، ولا تقول لقارئ القاعدة شيئاً. وتُحفظ مع أجهزته في القائمة نفسِها: «من أخذها»."""
+    return "p:" + hmac.new(settings.jwt_secret.encode("utf-8"), f"first-ride:{phone}".encode("utf-8"), hashlib.sha256).hexdigest()[:60]
+
+
+async def _marks_of(session: AsyncSession, rider: User) -> list[str]:
+    """أجهزتُه وبصمةُ رقمه — ما يُسأل عنه «أأُخذت من قبل؟» وما يُكتب مع كلِّ استعمال."""
+    return [*await _devices_of(session, rider.id), *([phone_mark(rider.phone)] if rider.phone else [])]
+
+
+async def remember_after_deletion(session: AsyncSession, rider: User) -> None:
+    """**قبل أن يُمحى رقمُ الحساب المحذوف** تُكتب بصمتُه على ما أخذه — يُنادى من `account_deletion._anonymize`."""
+    if not rider.phone:
+        return
+    mark = phone_mark(rider.phone)
+    for use in await session.scalars(select(FirstRideUse).where(FirstRideUse.rider_id == rider.id, FirstRideUse.kind == USE_FREE)):
+        if mark not in use.device_ids:
+            use.device_ids = [*use.device_ids, mark]
+
+
+async def _may_take(session: AsyncSession, rider: User, setting: FirstRideSetting) -> bool:
     if not rider.phone_verified:
         return False
     used = await session.scalar(
@@ -123,28 +150,15 @@ async def _is_new_rider(session: AsyncSession, rider: User, setting: FirstRideSe
     )
     if int(used or 0) >= setting.rides_per_rider:
         return False
-    # **رحلةٌ سابقةٌ تُحسب ولم يمسّها العرض** — لم يعد راكباً جديداً. والقصيرةُ لا تُحسب
-    rode = await session.scalar(
-        select(
-            exists().where(
-                Ride.rider_id == rider.id,
-                Ride.status == RideStatus.COMPLETED,
-                func.coalesce(Ride.actual_distance_km, Ride.distance_km) >= setting.min_ride_km,
-                ~exists().where(FirstRideUse.ride_id == Ride.id),
-            )
-        )
-    )
-    if rode:
-        return False
-    devices = await _devices_of(session, rider.id)
-    if not devices:
+    marks = await _marks_of(session, rider)
+    if not marks:
         return True
     shared = await session.scalar(
         select(
             exists().where(
                 FirstRideUse.ride_id == Ride.id,
                 FirstRideUse.rider_id != rider.id,
-                FirstRideUse.device_ids.overlap(cast(devices, ARRAY(String(64)))),
+                FirstRideUse.device_ids.overlap(cast(marks, ARRAY(String(64)))),
                 _counted(),
             )
         )
@@ -167,7 +181,7 @@ async def for_rider(session: AsyncSession, rider: User) -> RiderOffer | None:
     from app.core.currency import currency_for_country
 
     setting = await settings_for(session, rider.country_code)
-    if not is_open(setting, test=rider.is_test) or not await _is_new_rider(session, rider, setting):
+    if not is_open(setting, test=rider.is_test) or not await _may_take(session, rider, setting):
         return None
     return RiderOffer(
         max_amount=setting.max_amount, min_ride_km=setting.min_ride_km, currency=currency_for_country(rider.country_code),
@@ -182,7 +196,7 @@ def min_km_for(minimum: Decimal, *, hourly: bool) -> Decimal:
 async def attach(session: AsyncSession, *, ride: Ride, rider: User) -> FirstRideUse:
     """**يُجمّد العرضَ على رحلةٍ لم تُدرج بعد** — أو يردّ الطلب. والصفُّ يُضاف بعد أن يصير للرحلة معرّف (`request_ride`)."""
     setting = await settings_for(session, ride.country_code)
-    if not is_open(setting, test=rider.is_test) or not await _is_new_rider(session, rider, setting):
+    if not is_open(setting, test=rider.is_test) or not await _may_take(session, rider, setting):
         raise FirstRideUnavailable()
     # **بالساعة لا مسافةَ تُشترط**: أقلُّها ساعةٌ مدفوعة، وقد تُطلب بلا وجهة
     least = min_km_for(setting.min_ride_km, hourly=ride.ride_type == "hourly")
@@ -190,19 +204,52 @@ async def attach(session: AsyncSession, *, ride: Ride, rider: User) -> FirstRide
         raise FirstRideUnavailable()
     ride.first_ride_cover_at_ride = setting.max_amount
     return FirstRideUse(
-        rider_id=rider.id, country_code=ride.country_code, kind=USE_FREE, device_ids=await _devices_of(session, rider.id),
+        rider_id=rider.id, country_code=ride.country_code, kind=USE_FREE, device_ids=await _marks_of(session, rider),
         min_ride_km_at_ride=least,
     )
 
 
-async def keep_for_later(session: AsyncSession, *, ride: Ride, rider: User) -> FirstRideUse | None:
-    """**رحلةٌ يدفعها صاحبُ العرض** — يبقى عرضُه لرحلةٍ قادمة. و`None` لمن لا عرضَ له (وهو كلُّ الركّاب والعرضُ مطفأ: قراءةٌ واحدة)."""
-    setting = await settings_for(session, ride.country_code)
-    if not is_open(setting, test=rider.is_test) or not await _is_new_rider(session, rider, setting):
+async def my_card(session: AsyncSession, rider: User) -> dict | None:
+    """**بطاقتُها في «عروضي»** — بشكل بطاقات لوحة العروض نفسِه (`offer_view.rider_items`)، فتعرضها النسخُ المنشورةُ كما هي.
+
+    `used` لمن أخذها، و`None` حيث العرضُ مطفأ."""
+    setting = await settings_for(session, rider.country_code)
+    if not is_open(setting, test=rider.is_test):
         return None
-    return FirstRideUse(
-        rider_id=rider.id, country_code=ride.country_code, kind=USE_KEPT, device_ids=[], min_ride_km_at_ride=setting.min_ride_km
-    )
+    limit = spoken_limit(setting)
+    open_now = await _may_take(session, rider, setting)
+    return {
+        "kind": "board",
+        "key": CARD_KEY,
+        "label": translate(f"رحلة مجانية علينا، حتى {limit}"),
+        "subtitle": translate("مرة واحدة، في أي رحلة تختارها"),
+        "rules": translate(
+            f"إذا كانت الأجرة {limit} أو أقل لا تدفع شيئاً، وإذا زادت تدفع الفرق فقط. تُستعمل مرة واحدة، ولا تجتمع مع عرض آخر."
+        ),
+        "starts_at": setting.starts_at.isoformat() if setting.starts_at else None,
+        "ends_at": setting.ends_at.isoformat() if setting.ends_at else None,
+        "discount_type": "fixed",
+        "discount_value": f"{setting.max_amount.normalize():f}",
+        "max_discount": None,
+        "on_accept": False,
+        "badge": False,
+        "state": "available" if open_now else "used",
+    }
+
+
+#: مفتاحُ البطاقة في «عروضي»
+CARD_KEY = "free_ride"
+
+
+def spoken_limit(setting: FirstRideSetting) -> str:
+    """«3 دنانير» — الحدُّ بكلمات الراكب."""
+    from app.core.arabic_count import count_of
+    from app.core.currency import CURRENCY_NAME, currency_for_country
+
+    amount = setting.max_amount
+    if setting.country_code is CountryCode.JO and amount == amount.to_integral_value():
+        return count_of(int(amount), "dinar")
+    return f"{amount.normalize():f} {CURRENCY_NAME[currency_for_country(setting.country_code)].split()[0]}"
 
 
 # ------------------------------------------------------------- المبلغ

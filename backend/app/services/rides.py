@@ -745,7 +745,7 @@ async def request_ride(
         first_ride_use = await first_ride_service.attach(session, ride=ride, rider=rider)
         offers_allowed = False
     else:
-        first_ride_use = await first_ride_service.keep_for_later(session, ride=ride, rider=rider)
+        first_ride_use = None
     session.add(ride)
 
     # **الكوبونُ يُجمَّد قبل الـflush** (12-ز): الرمزُ يُتحقق منه تحت قفل صفّه،

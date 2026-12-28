@@ -472,7 +472,7 @@ async def publish_ride_event(
         elif event is RideEvent.RIDE_COMPLETED and ride.final_fare is not None:
             paid_whole = first_ride.cover_on(ride, ride.final_fare) >= ride.final_fare
             if paid_whole:
-                text = (text[0], "رحلتك الأولى علينا — لا شيء عليك")
+                text = (text[0], "رحلة مجانية علينا — لا شيء عليك")
 
     message = PushMessage(
         title=text[0],

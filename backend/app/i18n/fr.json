@@ -1033,6 +1033,11 @@
  "لا رمزَ دعوةٍ لهذا الحساب": "Ce compte n'a pas de code d'invitation",
  "السحب يبدأ من رصيد {0}": "Le retrait est possible à partir d'un solde de {0}",
  "لم تبدأ رحلتك بعد": "Votre course n'a pas encore commencé",
- "رحلتك الأولى علينا — لا شيء عليك": "Votre première course est offerte — rien à payer",
- "دُفعت الأجرة إلكترونياً وقُيّدت في محفظتك": "La course a été payée électroniquement et créditée sur votre portefeuille"
+ "رحلة مجانية علينا — لا شيء عليك": "Votre première course est offerte — rien à payer",
+ "دُفعت الأجرة إلكترونياً وقُيّدت في محفظتك": "La course a été payée électroniquement et créditée sur votre portefeuille",
+ "رحلة مجانية علينا، حتى {0}": "Une course offerte, jusqu’à {0}",
+ "مرة واحدة، في أي رحلة تختارها": "Une seule fois, pour la course de votre choix",
+ "إذا كانت الأجرة {0} أو أقل لا تدفع شيئاً، وإذا زادت تدفع الفرق فقط. تُستعمل مرة واحدة، ولا تجتمع مع عرض آخر.": "Si le prix est de {0} ou moins, vous ne payez rien ; au-delà, vous ne payez que la différence. Utilisable une seule fois, non cumulable avec une autre offre.",
+ "{0} دنانير": "{0} dinars",
+ "عرض الرحلة المجانية لم يعد متاحاً لهذه الرحلة": "L’offre de course offerte n’est plus disponible pour cette course"
 }

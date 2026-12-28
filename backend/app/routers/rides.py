@@ -150,7 +150,9 @@ async def _first_ride_quote(session, rider: User, payload: RideEstimateRequest, 
         return None
     covered = pricing.round_money(min(offer.max_amount, fare), quote.currency)
     left = fare - covered
-    return FirstRideQuoteOut(covered_amount=covered, due_amount=rounding.rounded(left, policy) if left > 0 else Decimal("0.000"))
+    return FirstRideQuoteOut(
+        covered_amount=covered, due_amount=rounding.rounded(left, policy) if left > 0 else Decimal("0.000"), max_amount=offer.max_amount
+    )
 
 
 @router.get("/first-ride", response_model=FirstRideOfferOut)
@@ -1341,12 +1343,20 @@ async def validate_promo(
         rider=rider,
         fare=fare,
     )
+    # **رمزٌ يتحمّله كابتنُ الفترة المجّانيّة لا يُعرض سعراً مخفَّضاً قبل القبول** (الأمرُ النهائيّ ٢٨/١٢، سادساً/٢): كان يُرى ٧ في التأكيد ثمّ يعود ٨ إن
+    # قبله كابتنٌ خارج فترته. فالسعرُ كاملٌ هنا، وينزل بعد القبول ولا يرتفع
+    from app.models.offer import BEARER_FREE_CAPTAINS
+    from app.services import offer_board
+
+    offer = await offer_board.offer_for_promo(session, promo.id)
+    on_accept = offer is not None and offer.bearer_mode == BEARER_FREE_CAPTAINS
     return PromoPreviewOut(
         code=promo.code,
         discount_type=promo.discount_type,
         discount=discount,
+        on_accept=on_accept,
         fare_after=rounding.rounded(
-            pricing.round_money(fare - discount, currency_for_country(payload.country_code)), policy
+            pricing.round_money(fare if on_accept else fare - discount, currency_for_country(payload.country_code)), policy
         ),
         currency=currency_for_country(payload.country_code).value,
     )

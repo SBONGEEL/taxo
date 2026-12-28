@@ -397,6 +397,11 @@ async def _anonymize(
     files: list[str] = []
     uid = user.id
 
+    # ── **الرحلةُ المجانيّةُ مرّةً واحدة** (الأمرُ النهائيّ ٢٨/١٢): بصمةُ رقمه تبقى على ما أخذه — قبل أن تُمحى أجهزتُه ورقمُه
+    from app.services import first_ride
+
+    await first_ride.remember_after_deletion(session, user)
+
     # ── الكبتن: ما يعرّفه على صفِّه، ووثائقُه وملفّاتُها
     if driver is not None:
         documents = (
