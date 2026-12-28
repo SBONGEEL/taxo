@@ -168,7 +168,7 @@ public class OfferActivity extends Activity {
         TextView note = OfferUi.text(
                 this,
                 locked
-                        ? "القبول يفتح التطبيق مباشرة دون فتح القفل يدوياً."
+                        ? "اقبل من هنا مباشرة. وقد يطلب هاتفك رمزَه بعدها ليعرض الرحلة."
                         : "الفقاعة معطّلة الآن — لا تظهران معاً.",
                 10.5f, p.mut, false);
         note.setGravity(Gravity.CENTER);
@@ -206,8 +206,11 @@ public class OfferActivity extends Activity {
                 ? OfferUi.box(p.acc, Color.TRANSPARENT, this, side / 2f)
                 : OfferUi.box(p.sur2, p.brd, this, side / 2f));
         column.addView(badge);
-        column.addView(OfferUi.text(
-                this, label, primary ? 12.5f : 11.5f, primary ? p.tx : p.mut, primary));
+        // عرضُها عرضُ العمود — فتُوسَّط هي وإلا انزاحت عن زرّها إلى طرفه (قِيس على S21 ٢٠٢٦-١٢-٢٨)
+        TextView word = OfferUi.text(
+                this, label, primary ? 12.5f : 11.5f, primary ? p.tx : p.mut, primary);
+        word.setGravity(Gravity.CENTER);
+        column.addView(word);
         return column;
     }
 

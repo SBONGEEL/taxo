@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>TAXO — صفحات الخدمات والعمل في المطار</title>
+<meta name="claude:search" content="Arabic design review page for TAXO service pages. Working mock-ups of the airport booking page, the captain airport work page and the admin airport settings, one page per service, a table of what exists and what is missing, and the money questions the owner must answer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap">
+<style>
+:root{--pg:#E9EBF0;--ink:#14161A;--mut:#5B616E;--line:#D3D7E0;--card:#fff;--acc:#F05A28}
+@media (prefers-color-scheme:dark){:root{--pg:#0B0C0F;--ink:#F4F5F7;--mut:#A3A9B6;--line:#2A2E37;--card:#181B21}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--ink);font:400 16px/1.7 "Readex Pro",system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.3;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2{font-size:22px;margin:48px 0 4px;line-height:1.4}
+main>p,.item p{margin:0 0 10px;max-width:64ch;color:var(--mut)}
+.bar{position:sticky;top:0;z-index:20;padding:10px 0;background:var(--pg)}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:var(--ink);font:600 15px "Readex Pro";padding:0 18px;min-height:44px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#14161A}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:24px;overflow-x:auto;padding:14px 4px 20px;scroll-snap-type:x proximity}
+.item{flex:0 0 min(86vw,352px);min-width:0;scroll-snap-align:center}
+.item h3{margin:0 0 8px;font-size:18px}
+.item p{font-size:14.5px;margin-top:12px}
+/* الهاتف */
+.ph{--g:#EEF0F4;--s:#fff;--t:#14161A;--m:#5C6370;--k:#E4E7EE;--ht:#14161A;--or:linear-gradient(165deg,#FF9550,#F05A28 48%,#D9440F);--ok:#186F4A;--oks:#DCEEE4;
+ background:var(--g);color:var(--t);border-radius:36px;overflow:hidden;box-shadow:0 0 0 7px #1B1D22,0 18px 40px rgba(0,0,0,.22);margin:7px;font-size:14.5px;line-height:1.5;padding-bottom:18px}
+body[data-t=dark] .ph{--g:#08090B;--s:#191C23;--t:#F4F5F7;--m:#A2A8B4;--k:#2A2E37;--ht:#FFF3EA;--or:linear-gradient(165deg,#A8481C,#7E3010 48%,#4F1C08);--ok:#5FD39A;--oks:#1D3A2C}
+.hd{background:var(--or);color:var(--ht);padding:30px 18px 20px;border-radius:0 0 34px 34px;display:flex;align-items:center;gap:12px;font-weight:700;font-size:19px}
+.hd i{width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.14);display:grid;place-items:center;flex:none}
+.hd svg{width:20px;height:20px}
+.bd{padding:14px 14px 0;display:grid;gap:11px}
+.c{background:var(--s);border-radius:22px;padding:13px 15px}
+.l{color:var(--m);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.op{min-height:46px;border-radius:16px;border:1.5px solid var(--k);background:var(--s);color:var(--t);font:600 14.5px "Readex Pro";cursor:pointer;padding:6px 10px}
+.op[aria-pressed=true]{background:#F05A28;border-color:#F05A28;color:#14161A}
+.ln{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.ln+.ln{border-top:1px solid var(--k)}
+.n{font-family:Unbounded,"Readex Pro";font-weight:700;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.st{display:flex;align-items:center;gap:10px}
+.st button{width:44px;height:44px;border-radius:50%;border:0;background:var(--k);color:var(--t);font:700 20px Unbounded;cursor:pointer}
+.sw{width:54px;height:32px;border-radius:16px;border:0;background:var(--k);position:relative;cursor:pointer;flex:none;padding:0}
+.sw::before{content:"";position:absolute;inset:-6px}
+.sw::after{content:"";position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .16s}
+.sw[aria-checked=true]{background:#F05A28}.sw[aria-checked=true]::after{transform:translateX(-22px)}
+.ink{background:#14161A;color:#fff}.ink .l{color:#B9BEC9}.ink .ln+.ln{border-color:#30343D}
+.go{min-height:54px;border:0;border-radius:27px;background:#F05A28;color:#14161A;font:700 16px "Readex Pro";cursor:pointer;width:100%}
+.tag{display:inline-block;border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:600;background:var(--k);color:var(--t)}
+.tag.ok{background:var(--oks);color:var(--ok)}
+.fld{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;border-radius:15px;background:var(--g);padding:0 13px}
+.days{display:flex;justify-content:space-between;gap:4px}
+.days button{flex:1;min-width:0;height:44px;border-radius:14px;border:0;background:var(--g);color:var(--t);font:600 13px "Readex Pro";cursor:pointer;padding:0}
+.days button[aria-pressed=true]{background:#F05A28;color:#14161A}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;margin:14px 0}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:15px}
+th,td{text-align:start;padding:12px 14px;vertical-align:top;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}th{font-weight:600;color:var(--mut);font-size:14px}
+td:first-child{font-weight:600;white-space:nowrap}
+.q{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:12px 0}
+.q h3{margin:0 0 6px;font-size:17px}.q p{margin:0;color:var(--mut);max-width:68ch}.q p b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-t="light">
+<main>
+<h1>صفحة لكل خدمة، والعمل في المطار</h1>
+<p>لا شيء هنا مبنيّ بعد. الشاشات تعمل باللمس لترى الفكرة. ما كُتب بجانبه «مقترح» ليس سعراً معتمداً، ولن يظهر لأي راكب حتى تحدّده أنت من اللوحة.</p>
+<div class="bar"><div class="seg" role="group" aria-label="المظهر"><button data-th="light" aria-pressed="true">فاتح</button><button data-th="dark" aria-pressed="false">داكن</button></div></div>
+
+<h2>المطار</h2>
+<p>جرّب: بدّل الاتجاه، وزد الحقائب، وأضف كرسي الأطفال، وانظر كيف يتغير المجموع والكابتن المناسب.</p>
+<div class="row">
+ <div class="item"><h3>الراكب — صفحة المطار</h3><div class="ph" id="rid"></div><p>أجرة الطريق في المثال رقم توضيحي. رسم المطار 1 دينار هو المضبوط اليوم في لوحتك.</p></div>
+ <div class="item"><h3>الراكب — لا يوجد كابتن مناسب</h3><div class="ph" id="none"></div><p>لا ينتظر الراكب بلا فائدة. نقول له ما الذي يمنع، ونقترح أقرب تعديل ينجح.</p></div>
+ <div class="item"><h3>الكابتن — العمل في المطار</h3><div class="ph" id="cap"></div><p>مطفأ حتى يفعّله الكابتن. الكرسي ولوحة الاسم يظهران للركاب بعد مراجعتك.</p></div>
+ <div class="item"><h3>الكابتن — بطاقة الطلب</h3><div class="ph" id="off"></div><p>يعرف المطلوب كله قبل أن يقبل، وكم يأخذ من كل إضافة.</p></div>
+ <div class="item"><h3>الإدارة — إعداد كل مطار</h3><div class="ph" id="adm"></div><p>لكل مطار أسعاره وخدماته. خدمة بلا سعر لا تظهر للراكب.</p></div>
+</div>
+
+<h2>الخدمات الأخرى</h2>
+<p>كل صفحة تبدأ بالسؤال الأهم لهذه الخدمة، والسعر يظهر قبل الطلب. الأسعار هنا هي المضبوطة في لوحة الأردن اليوم.</p>
+<div class="row">
+ <div class="item"><h3>بالساعة</h3><div class="ph" id="hour"></div><p>تبدأ بعدد الساعات والسعر الحيّ، ثم من أين. الجديد: كتابة الأماكن التي تنوي زيارتها ليراها الكابتن.</p></div>
+ <div class="item"><h3>مجدولة</h3><div class="ph" id="sch"></div><p>تبدأ باليوم والساعة. الجديد: الحجز المضمون ظاهر من البداية بسعره وشروطه، لا في آخر الخيارات.</p></div>
+ <div class="item"><h3>طرد</h3><div class="ph" id="par"></div><p>الجديد: حجم الطرد، ليعرف الكابتن قبل أن يقبل. الحجم لا يغيّر السعر.</p></div>
+ <div class="item"><h3>أغراضي</h3><div class="ph" id="fet"></div><p>الجديد: سؤال واضح «هل الغرض مدفوع؟». الكابتن لا يشتري ولا يدفع عنك.</p></div>
+ <div class="item"><h3>بين المدن</h3><div class="ph" id="int"></div><p>الجديد: اختيار اليوم أولاً، وعدد الحقائب مع كل مقعد.</p></div>
+ <div class="item"><h3>باقاتي (مشوار ثابت)</h3><div class="ph" id="com"></div><p>الجديد: تقويم الشهر يبيّن ما تمّ وما بقي وما عُلّق.</p></div>
+</div>
+
+<h2>ما الموجود، وما الناقص، وما أقترحه</h2>
+<div class="tw"><table>
+<thead><tr><th>الخدمة</th><th>الموجود اليوم</th><th>الناقص</th><th>أقترح إضافته</th></tr></thead>
+<tbody>
+<tr><td>المطار</td><td>يفتح البحث العادي ويقترح المطار. رسم المطار سطر منفصل في السعر (الأردن 1، ليبيا 3، الجزائر 130) ويصل للكابتن كاملاً.</td><td>لا صفحة خاصة. لا اتجاه، ولا رقم رحلة، ولا حقائب، ولا إضافات.</td><td>الصفحات الخمس أعلاه.</td></tr>
+<tr><td>مجدولة</td><td>يُختار الموعد من خيارات شاشة السعر. الحجز المضمون برسم 1 دينار، ويُردّ إن لم نجد كابتناً أو تأخّر.</td><td>البلاطة تفتح قائمة الحجوزات، لا صفحة حجز جديد.</td><td>صفحة تبدأ بالموعد. وتكرار الحجز لأيام.</td></tr>
+<tr><td>بالساعة</td><td>8 دنانير للساعة مع 15 كم، حتى 8 ساعات. تُدفع عند البدء من المحفظة أو نقداً، والزيادة في النهاية.</td><td>عدد الساعات داخل شاشة السعر العادية.</td><td>صفحة تبدأ بالساعات. وقائمة أماكن اختيارية.</td></tr>
+<tr><td>طرد</td><td>رسم 0.500 للكابتن. الشروط والممنوعات، وبيانات المستلم، ومن يدفع.</td><td>الكابتن لا يعرف الحجم قبل القبول. ولا يُحجز لموعد.</td><td>ثلاثة أحجام. وطلب الطرد لوقت لاحق.</td></tr>
+<tr><td>أغراضي</td><td>رسم 0.500 للكابتن. اسم من يسلّم الغرض ورقمه ووصف الغرض.</td><td>لا يُسأل هل الغرض مدفوع، فيقع خلاف عند الاستلام.</td><td>سؤال «هل الغرض مدفوع؟»، والطلب لا يمضي إن لم يكن مدفوعاً.</td></tr>
+<tr><td>بين المدن</td><td>مساران مفعّلان. مقعد من المحفظة، أو السيارة كاملة نقداً. يعود المال كاملاً عند الإلغاء قبل الانطلاق.</td><td>لا اختيار لليوم، ولا ذكر للحقائب.</td><td>شريط أيام، وحقيبة واحدة لكل مقعد ما لم يقل الكابتن غير ذلك.</td></tr>
+<tr><td>باقاتي</td><td>شهر بسعر ثابت وخصم 10%. تعليق حتى 4 أيام، وما لا يُستعمل يعود للمحفظة.</td><td>لا يرى الراكب الشهر كله في نظرة واحدة.</td><td>تقويم الشهر.</td></tr>
+</tbody></table></div>
+
+<h2>أسئلة المال — أحتاج جوابك عليها</h2>
+<div class="q"><h3>1. أسعار إضافات المطار في الأردن</h3><p>لا شيء منها يظهر حتى تقول الرقم. <b>مقترحي للنقاش:</b></p>
+<div class="tw"><table style="min-width:520px"><thead><tr><th>الإضافة</th><th>مقترح</th><th>لماذا</th></tr></thead><tbody>
+<tr><td>كرسي أطفال</td><td><span class="n">1.500</span> د.أ</td><td>الكابتن يشتري الكرسي ويحمله معه.</td></tr>
+<tr><td>استقبال بلوحة اسم</td><td><span class="n">2.000</span> د.أ</td><td>يترك السيارة ويدخل القاعة.</td></tr>
+<tr><td>الانتظار بعد الهبوط</td><td>45 دقيقة مجاناً</td><td>وقت الحقائب والجوازات. وما بعدها بسعر دقيقة الانتظار المضبوط لديك الآن، بلا سعر جديد.</td></tr>
+<tr><td>الحقائب</td><td>بلا رسم</td><td>نختار سيارة تسعها فقط.</td></tr>
+</tbody></table></div></div>
+<div class="q"><h3>2. من يأخذ قيمة الإضافات؟</h3><p><b>مقترحي: الكابتن كاملة، بلا عمولة.</b> هكذا يعمل رسم المطار ورسم الطرد اليوم بقرارك.</p></div>
+<div class="q"><h3>3. إن لم يقدّم الكابتن ما طُلب؟</h3><p><b>مقترحي:</b> يضغط الراكب «لم أحصل عليها» خلال 24 ساعة. تُحذف قيمتها من الفاتورة إن لم يدفع بعد، أو تعود إلى محفظته ويُسجَّل المبلغ على الكابتن. ومرّتان في شهر توقفان هذه الإضافة عنده حتى تراجعها أنت.</p></div>
+<div class="q"><h3>4. متابعة الطائرة</h3><p>المتابعة الآلية تحتاج خدمة مدفوعة شهرياً. <b>مقترحي أن نبدأ من دونها:</b> يكتب الراكب رقم الرحلة ووقت الهبوط، ويؤخّر الموعد بلمسة إن تأخرت الطائرة، ويرى الكابتن التعديل فوراً.</p></div>
+<div class="q"><h3>5. عدد الكباتن في المطار قليل اليوم</h3><p>في الأردن 10 كباتن فقط من 77 فعّلوا «طلبات المطار». وفي ليبيا 1 من 3، وفي الجزائر لا أحد. <b>مقترحي:</b> رسالة واحدة لكباتن الأردن قبل الإطلاق تشرح أن رسم المطار لهم كاملاً وتدعوهم لتفعيلها. لن أرسلها قبل موافقتك على نصها.</p></div>
+
+<h2>ما يُضاف إلى قاعدة البيانات</h2>
+<p>إضافة فقط، ولا يتغيّر شيء موجود. لا أبدأ بها قبل موافقتك.</p>
+<div class="tw"><table style="min-width:560px"><thead><tr><th>الإضافة</th><th>ماذا تحفظ</th></tr></thead><tbody>
+<tr><td>خدمات المطار</td><td>لكل مطار: اسم الخدمة، سعرها، مفعّلة أم لا، ودقائق الانتظار المجانية.</td></tr>
+<tr><td>ما يقدّمه الكابتن</td><td>الخدمات التي فعّلها، وعدد الحقائب، وحال المراجعة.</td></tr>
+<tr><td>تفاصيل طلب المطار</td><td>الاتجاه، رقم الرحلة، وقت الهبوط، الحقائب، والإضافات بأسعارها لحظة الطلب.</td></tr>
+<tr><td>الطرد وأغراضي</td><td>الحجم، وهل الغرض مدفوع.</td></tr>
+<tr><td>بالساعة</td><td>الأماكن التي كتبها الراكب.</td></tr>
+</tbody></table></div>
+</main>
+<script>
+const $=s=>document.querySelector(s), m=v=>v.toFixed(3).replace(/\.?0+$/,'')+'';
+const P={
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>'};
+const head=t=>`<div class="hd"><i>${P.back}</i>${t}</div>`;
+const sw=(k,on,l)=>`<button class="sw" role="switch" aria-checked="${on}" aria-label="${l}" data-k="${k}"></button>`;
+const step=(k,v,l)=>`<div class="st"><button data-s="${k}:-1" aria-label="${l}: أقل">−</button><b class="n">${v}</b><button data-s="${k}:1" aria-label="${l}: أكثر">+</button></div>`;
+const op=(k,v,cur,t)=>`<button class="op" data-o="${k}:${v}" aria-pressed="${cur===v}">${t}</button>`;
+const line=(a,b,c='')=>`<div class="ln"><span class="${c}">${a}</span><span>${b}</span></div>`;
+const jd=v=>`<b class="n">${m(v)}</b> <span class="l">د.أ</span>`;
+const S={dir:'from',when:'later',bags:3,seat:true,sign:false,wait:true, work:true,cs:true,cn:true,cw:true,cb:4,h:3,pay:'wallet',day:1,g:true,size:'m',paid:'yes',seats:2,iday:0,wd:[1,1,1,1,1,0,0]};
+const D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function draw(){
+ const from=S.dir==='from', road=18, fee=1, ex=(S.seat?1.5:0)+(from&&S.sign?2:0);
+ $('#rid').innerHTML=head('المطار')+`<div class="bd">
+  <div class="two">${op('dir','to',S.dir,'إلى المطار')}${op('dir','from',S.dir,'من المطار')}</div>
+  <div class="c">${line('<span class="l">'+(from?'من':'إلى')+'</span>','<b>مطار الملكة علياء الدولي</b>')}${line('<span class="l">'+(from?'إلى':'من')+'</span>','<b>المنزل — الدوار السابع</b>')}</div>
+  <div class="c">${from?`<div class="ln"><span>رقم الرحلة</span><b class="n">RJ 112</b></div><div class="ln"><span>وقت الهبوط</span><b>غداً <span class="n">14:20</span></b></div>`:`<div class="ln"><span>موعد الانطلاق</span><b>غداً <span class="n">06:30</span></b></div>`}
+   <div class="ln"><span>الحقائب</span>${step('bags',S.bags,'الحقائب')}</div></div>
+  <div class="c"><div class="ln"><span>كرسي أطفال<br><span class="l">1.5 د.أ · مقترح</span></span>${sw('seat',S.seat,'كرسي أطفال')}</div>
+   ${from?`<div class="ln"><span>استقبال بلوحة اسم<br><span class="l">2 د.أ · مقترح</span></span>${sw('sign',S.sign,'استقبال بلوحة اسم')}</div><div class="ln"><span>انتظار بعد الهبوط</span><span class="tag ok">45 دقيقة مجاناً</span></div>`:''}</div>
+  <div class="c ink">${line('أجرة الطريق',jd(road),'l')}${line('رسم المطار',jd(fee),'l')}${S.seat?line('كرسي أطفال',jd(1.5),'l'):''}${from&&S.sign?line('لوحة اسم',jd(2),'l'):''}${line('<b>المجموع</b>','<b class="n" style="font-size:22px;color:#FF8A50">'+m(road+fee+ex)+'</b> <span class="l">د.أ</span>')}</div>
+  <button class="go">احجز</button></div>`;
+ $('#none').innerHTML=head('المطار')+`<div class="bd"><div class="c"><b style="font-size:17px">لا كابتن يقدّم كل هذا الآن</b><div class="l" style="margin-top:4px">أقرب كابتن يسع 3 حقائب، وأنت اخترت 5 مع كرسي أطفال.</div></div>
+  <button class="op" style="text-align:start;min-height:58px">اطلب سيارة أكبر<br><span class="l">تسع 5 حقائب · المجموع 24 د.أ</span></button>
+  <button class="op" style="text-align:start;min-height:58px">من دون كرسي الأطفال<br><span class="l">كابتن يصل خلال 9 دقائق</span></button>
+  <button class="op" style="text-align:start;min-height:58px">أخّر الموعد إلى 15:00<br><span class="l">كابتن يقدّم كل ما اخترته</span></button>
+  <button class="go">غيّر الطلب بنفسك</button></div>`;
+ $('#cap').innerHTML=head('العمل في المطار')+`<div class="bd"><div class="c"><div class="ln"><b>أستقبل طلبات المطار</b>${sw('work',S.work,'أستقبل طلبات المطار')}</div><div class="l">رسم المطار لك كاملاً، بلا عمولة.</div></div>
+  ${S.work?`<div class="c"><div class="l">ما أقدّمه</div>
+   <div class="ln"><span>كرسي أطفال ${S.cs?'<br><span class="tag">بانتظار المراجعة</span>':''}</span>${sw('cs',S.cs,'كرسي أطفال')}</div>
+   <div class="ln"><span>استقبال بلوحة اسم ${S.cn?'<br><span class="tag ok">تمت الموافقة</span>':''}</span>${sw('cn',S.cn,'لوحة اسم')}</div>
+   <div class="ln"><span>انتظار الطائرة إن تأخرت</span>${sw('cw',S.cw,'انتظار الطائرة')}</div></div>
+  <div class="c"><div class="ln"><span>كم حقيبة كبيرة تسع سيارتك؟</span>${step('cb',S.cb,'حقائب السيارة')}</div></div>
+  <div class="c"><div class="ln"><span>المطار</span><b>الملكة علياء</b></div></div>`:'<div class="c l">فعّلها لتصلك طلبات المطار. ويمكنك إيقافها متى شئت.</div>'}</div>`;
+ $('#off').innerHTML=head('طلب جديد')+`<div class="bd"><div class="c ink"><div class="ln"><span><b style="font-size:17px">من المطار</b><br><span class="l">الهبوط غداً 14:20 · RJ 112</span></span><b class="n" style="font-size:24px;color:#FF8A50">22.5</b></div>
+  ${line('كرسي أطفال',jd(1.5)+' <span class="l">لك</span>')}${line('لوحة اسم: «أحمد»',jd(2)+' <span class="l">لك</span>')}${line('رسم المطار',jd(1)+' <span class="l">لك</span>')}${line('الحقائب','<b class="n">3</b> <span class="l">وسيارتك تسع 4</span>')}</div>
+  <div class="c">${line('<span class="l">من</span>','<b>مطار الملكة علياء الدولي</b>')}${line('<span class="l">إلى</span>','<b>الدوار السابع</b>')}</div><div class="two"><button class="op">ليس الآن</button><button class="go" style="min-height:46px;border-radius:16px">اقبل</button></div></div>`;
+ $('#adm').innerHTML=head('مطار الملكة علياء')+`<div class="bd"><div class="c"><div class="ln"><span>رسم المطار</span><span class="fld">${jd(1)}</span></div><div class="ln"><span>انتظار مجاني</span><span class="fld"><b class="n">45</b> دقيقة</span></div></div>
+  <div class="c"><div class="l">الخدمات</div><div class="ln"><span>كرسي أطفال</span><span class="fld l">بلا سعر — مخفية</span></div><div class="ln"><span>لوحة اسم</span><span class="fld l">بلا سعر — مخفية</span></div><button class="op" style="width:100%;margin-top:8px">أضف خدمة</button></div>
+  <div class="c"><div class="l">بانتظار مراجعتك</div><div class="ln"><span>كابتن — كرسي أطفال<br><span class="l">صورة الكرسي مرفقة</span></span><span class="two"><button class="op">ارفض</button><button class="op" aria-pressed="true">وافق</button></span></div></div></div>`;
+ $('#hour').innerHTML=head('بالساعة')+`<div class="bd"><div class="c" style="text-align:center"><div class="l">كم ساعة تحتاج الكابتن؟</div><div class="st" style="justify-content:center;gap:22px;margin:8px 0"><button data-s="h:-1" aria-label="ساعة أقل">−</button><b class="n" style="font-size:44px">${S.h}</b><button data-s="h:1" aria-label="ساعة أكثر">+</button></div><div class="l">حتى ${S.h*15} كم. والزيادة بالتعرفة العادية.</div></div>
+  <div class="c"><div class="ln"><span class="l">من</span><b>موقعي الحالي</b></div><div class="ln"><span class="l">أماكن سأزورها</span><span class="tag">أضف مكاناً</span></div></div>
+  <div class="two">${op('pay','wallet',S.pay,'من المحفظة')}${op('pay','cash',S.pay,'نقداً عند البدء')}</div>
+  <div class="c ink">${line(`${S.h} × 8 د.أ`,'<b class="n" style="font-size:22px;color:#FF8A50">'+S.h*8+'</b> <span class="l">د.أ</span>')}</div><button class="go">اطلب الآن</button></div>`;
+ $('#sch').innerHTML=head('رحلة مجدولة')+`<div class="bd"><div class="c"><div class="l" style="margin-bottom:8px">أي يوم؟</div><div class="days">${['اليوم','غداً','الأربعاء','الخميس'].map((d,i)=>`<button data-o="day:${i}" aria-pressed="${S.day===i}">${d}</button>`).join('')}</div><div class="ln" style="margin-top:6px"><span>الساعة</span><b class="n" style="font-size:20px">07:30</b></div></div>
+  <div class="c"><div class="ln"><span class="l">من</span><b>المنزل</b></div><div class="ln"><span class="l">إلى</span><b>العمل</b></div></div>
+  <div class="c"><div class="ln"><span><b>حجز مضمون</b><br><span class="l">كابتن محجوز لك مسبقاً · 1 د.أ</span></span>${sw('g',S.g,'حجز مضمون')}</div>${S.g?'<div class="l">يعود المبلغ إن لم نجد كابتناً أو تأخّر أكثر من 10 دقائق.</div>':''}</div>
+  <button class="go">ثبّت الحجز</button><button class="op">حجوزاتي (2)</button></div>`;
+ $('#par').innerHTML=head('إرسال طرد')+`<div class="bd"><div class="c"><div class="l" style="margin-bottom:8px">ما حجمه؟</div><div class="two" style="grid-template-columns:repeat(3,1fr)">${op('size','s',S.size,'ظرف')}${op('size','m',S.size,'حقيبة يد')}${op('size','l',S.size,'صندوق')}</div></div>
+  <div class="c"><div class="ln"><span class="l">من</span><b>موقعي الحالي</b></div><div class="ln"><span class="l">إلى</span><b>اختر المكان</b></div><div class="ln"><span class="l">المستلم</span><b>الاسم والرقم</b></div></div>
+  <div class="c"><div class="l" style="margin-bottom:8px">من يدفع؟</div><div class="two"><button class="op" aria-pressed="true">أنا</button><button class="op">المستلم نقداً</button></div></div>
+  <div class="c l">ممنوع: النقود، المجوهرات، الأدوية، وما يشتعل.</div><button class="go">اعرف السعر</button></div>`;
+ $('#fet').innerHTML=head('أحضر غرضي')+`<div class="bd"><div class="c"><div class="l">ما الغرض؟</div><div class="fld" style="margin-top:6px"><b>شاحن هاتف على طاولة المدخل</b></div></div>
+  <div class="c"><div class="l" style="margin-bottom:8px">هل الغرض مدفوع؟</div><div class="two">${op('paid','yes',S.paid,'نعم، مدفوع')}${op('paid','no',S.paid,'لا')}</div>${S.paid==='no'?'<div class="l" style="margin-top:8px">ادفع ثمنه للبائع أولاً. الكابتن يستلم ويوصل فقط، ولا يدفع عنك.</div>':''}</div>
+  <div class="c"><div class="ln"><span class="l">أين هو؟</span><b>اختر المكان</b></div><div class="ln"><span class="l">من يسلّمه؟</span><b>الاسم والرقم</b></div></div>
+  <button class="go" ${S.paid==='no'?'disabled style="opacity:.45"':''}>اعرف السعر</button></div>`;
+ $('#int').innerHTML=head('بين المدن')+`<div class="bd"><div class="c"><div class="days">${['اليوم','غداً','الأربعاء','الخميس'].map((d,i)=>`<button data-o="iday:${i}" aria-pressed="${S.iday===i}">${d}</button>`).join('')}</div></div>
+  <div class="c"><b style="font-size:16px">من المدينة أ إلى المدينة ب</b><div class="ln"><span class="l">الانطلاق</span><b class="n">09:00</b></div><div class="ln"><span class="l">المقاعد الباقية</span><b class="n">3</b></div><div class="ln"><span class="l">الحقائب</span><b>واحدة لكل مقعد</b></div></div>
+  <div class="c"><div class="ln"><span>كم مقعداً؟</span>${step('seats',S.seats,'المقاعد')}</div><div class="l">سعر المقعد من لوحتك، ويعود كاملاً إن ألغيت قبل الانطلاق.</div></div>
+  <button class="go">احجز ${S.seats===1?'مقعداً':S.seats===2?'مقعدين':S.seats+' مقاعد'}</button></div>`;
+ const n=S.wd.filter(Boolean).length;
+ $('#com').innerHTML=head('باقاتي')+`<div class="bd"><div class="c"><div class="l" style="margin-bottom:8px">أيام مشوارك</div><div class="days">${D.map((d,i)=>`<button data-w="${i}" aria-pressed="${!!S.wd[i]}" aria-label="${d}">${d.replace('ال','').slice(0,3)}</button>`).join('')}</div><div class="l" style="margin-top:8px">${n} أيام في الأسبوع، ذهاب وعودة</div></div>
+  <div class="c"><div class="ln"><span class="l">الذهاب</span><b class="n">07:30</b></div><div class="ln"><span class="l">العودة</span><b class="n">16:00</b></div></div>
+  <div class="c"><div class="l" style="margin-bottom:8px">شهرك</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px">${Array.from({length:28},(_,i)=>{const on=S.wd[i%7];const c=!on?'var(--g)':i<9?'#F05A28':i===11?'var(--k)':'rgba(240,90,40,.28)';return `<span style="height:26px;border-radius:9px;background:${c}"></span>`}).join('')}</div><div class="l" style="margin-top:8px">الغامق تمّ، والفاتح باقٍ، والرمادي معلّق</div></div>
+  <div class="c ink">${line('خصم الاشتراك','<b class="n">10%</b>')}</div><button class="go">اعرف السعر</button></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.th){document.body.dataset.t=d.th;document.querySelectorAll('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+ const lim={bags:[0,8],cb:[1,8],h:[1,8],seats:[1,3]};
+ const id=b.closest('.ph')?.id, sel=d.k?`[data-k="${d.k}"]`:d.s?`[data-s="${d.s}"]`:d.o?`[data-o="${d.o}"]`:d.w?`[data-w="${d.w}"]`:null;
+ if(d.k)S[d.k]=!S[d.k];else if(d.s){const[k,v]=d.s.split(':');S[k]=Math.min(lim[k][1],Math.max(lim[k][0],S[k]+ +v))}
+ else if(d.o){const[k,v]=d.o.split(':');S[k]=k==='day'||k==='iday'?+v:v}else if(d.w)S.wd[d.w]=S.wd[d.w]?0:1;else return;
+ draw();if(id&&sel)document.querySelector('#'+id+' '+sel)?.focus({preventScroll:true})});
+draw();
+</script>
+</body>
+</html>
