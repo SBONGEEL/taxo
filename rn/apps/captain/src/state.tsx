@@ -44,7 +44,6 @@ function LiveRide({ children }: { children: ReactNode }) {
   return loading ? <>{children}</> : <RideProvider>{children}</RideProvider>;
 }
 
-/** الترتيبُ ترتيبُ `App.tsx` في التطبيق الحاليّ: الرحلةُ تقرأ الجلسة، وملفُّ الكابتن يقرؤها كذلك */
 /** الجلسةُ تقول للوضع النسائيّ من صاحبةُ الحساب — والمظهرُ فوقها في الشجرة فلا يقرؤها بنفسه */
 function WomenAccount() {
   const { user, loading } = useSession();
@@ -53,6 +52,7 @@ function WomenAccount() {
   return null;
 }
 
+/** الترتيبُ ترتيبُ `App.tsx` في التطبيق الحاليّ: الرحلةُ تقرأ الجلسة، وملفُّ الكابتن يقرؤها كذلك */
 export function AppStateProvider({ children }: { children: ReactNode }) {
   return (
     <ConfigProvider>

@@ -72,10 +72,10 @@ export default function App() {
                 <Root />
               </Gates>
             </Boundary>
-            {/* فوق كلِّ شيءٍ مرّةً لكلِّ إقلاعٍ بارد — والتطبيقُ يُحمَّل تحتها */}
-            <Opening onStart={openingSound} />
           </PageGround>
         </AppStateProvider>
+        {/* فوق كلِّ شيءٍ مرّةً لكلِّ إقلاعٍ بارد — **خارجَ حال التطبيق**: شجرةُ الكابتن تُعاد حين تُقرأ الجلسة (`LiveRide`) فكانت تقطعها (S21، 2279) */}
+        <Opening onStart={openingSound} />
       </AppearanceProvider>
     </SafeAreaProvider>
   );
