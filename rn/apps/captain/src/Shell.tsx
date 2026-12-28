@@ -222,6 +222,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     pageFromServices.current = false;
   }, []);
   /** إلى الرئيسيّة مباشرةً — بعد «أكّد: في الطريق» تُفتح على الرحلة نفسِها */
+  /** متجرُ الهدايا فُتح من طريق الهدية في الرئيسيّة ⇐ الرجوعُ إليها لا إلى المحفظة */
+  const giftsFromHome = useRef(false);
   const goHome = useCallback(() => {
     pageFromServices.current = false;
     setPage(null);
@@ -319,6 +321,11 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
 
   // **المحفظة** (تبويبُ «الأرباح»): «تفاصيل الأرباح» و«الحركات» صفحتان فوقها برجوعٍ إليها
   const [walletPage, setWalletPage] = useState<'earnings' | 'ledger' | 'withdrawals' | 'debt' | 'card' | 'gifts' | null>(null);
+  const leaveWalletPage = useCallback(() => {
+    if (giftsFromHome.current) setTab('home');
+    giftsFromHome.current = false;
+    setWalletPage(null);
+  }, []);
   const [accountDebt, setAccountDebt] = useState(false);
 
   // **رابطٌ من خارج التطبيق** (`core/src/links.ts`): بطاقةُ TAXO تُفتح ورمزُها مكتوب (`RedeemLink`)، وما بُني يُفتح بمساره،
@@ -413,7 +420,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       }
       // من «تفاصيل الأرباح» أو «الحركات»: إلى المحفظة
       if (tab === 'earnings' && walletPage !== null) {
-        setWalletPage(null);
+        leaveWalletPage();
         return true;
       }
       // من «المستحقّات»: إلى «حسابي»
@@ -426,7 +433,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       return true;
     });
     return () => sub.remove();
-  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, walletPage, accountDebt, page, leaveSupport, pay, closeResult, backPage]);
+  }, [tab, detailsOpen, disputing, supportOpen, waitingOpen, notifsOpen, walletPage, accountDebt, page, leaveSupport, pay, closeResult, backPage, leaveWalletPage]);
 
   const open = (target: HomeTarget) => {
     switch (target.kind) {
@@ -467,6 +474,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         return;
       case 'path':
         pageFromServices.current = false;
+        giftsFromHome.current = target.path === '/gift-points';
         openPath(target.path, target.title);
         return;
       case 'service':
@@ -581,7 +589,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             <CardRedeem key={linkedCard} initialCode={linkedCard} onBack={() => setWalletPage(null)} onWallet={() => setWalletPage(null)} />
           ) : walletPage === 'gifts' ? (
             // «ادعُ واربح» تُفتح فوقها، والرجوعُ منها يعود إلى النقاط
-            <GiftPoints onBack={() => setWalletPage(null)} onReferrals={() => setPage('referrals')} />
+            <GiftPoints onBack={leaveWalletPage} onReferrals={() => setPage('referrals')} />
           ) : (
             <Withdrawals onBack={() => setWalletPage(null)} />
           )}

@@ -915,7 +915,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
               onCard={() => setPage('wallet-card')}
             />
           ) : page === 'gift-points' ? (
-            <GiftPoints onBack={toWallet} onReferrals={() => setPage('referrals')} />
+            // الرجوعُ إلى حيث فُتحت: من طريق الهدية في الرئيسيّة إلى الرئيسيّة (كان يذهب إلى المحفظة — هواوي، 2260)
+            <GiftPoints onBack={() => (tab === 'wallet' ? toWallet() : setPage(null))} onReferrals={() => setPage('referrals')} />
           ) : page === 'feedback' || page === 'feedback-mine' ? (
             <Feedback key={page} mine={page === 'feedback-mine'} onBack={() => setPage(null)} />
           ) : (
