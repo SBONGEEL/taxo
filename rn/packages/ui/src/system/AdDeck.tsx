@@ -155,6 +155,9 @@ function DeckCard({ banner, loadImage, tone, place, front, under, index, count, 
   const ui = useUi();
   const paint = usePaint(tone);
   const image = useBannerImage(banner.id, loadImage);
+  // صورةٌ بنسبة الإطار (2.69 بفرقٍ ضئيل) تملؤه تماماً — `contain` كان يترك خطّاً رفيعاً من لون البطاقة على حافّتيها (هواوي، 2260)؛
+  // وصورةٌ بنسبةٍ أخرى تبقى كاملةً بلا قصّ
+  const [fits, setFits] = useState(true);
 
   // كلُّ ما يُرى منها دالّةٌ في موضعها وحدَه — يُبنى مرّةً لكلِّ بطاقة، ويحرّكه الهاتف
   const look = useMemo(() => {
@@ -234,7 +237,16 @@ function DeckCard({ banner, loadImage, tone, place, front, under, index, count, 
           {image ? (
             <>
               {/* الصورةُ بنسبتها (2.69) تملأ العرضَ تماماً — `contain` يحمي صورةً بنسبةٍ أخرى من القصّ */}
-              <Image source={{ uri: image }} style={styles.media} resizeMode="contain" accessibilityIgnoresInvertColors />
+              <Image
+                source={{ uri: image }}
+                style={styles.media}
+                resizeMode={fits ? 'cover' : 'contain'}
+                onLoad={(event) => {
+                  const { width: wide, height: tall } = event.nativeEvent.source;
+                  if (tall > 0) setFits(Math.abs(wide / tall / MEDIA_RATIO - 1) < 0.04);
+                }}
+                accessibilityIgnoresInvertColors
+              />
               <View style={styles.slim}>
                 {where}
                 {/* **بلا العنوان**: الصورةُ تقوله أصلاً فكان يُقرأ مرّتين («رأيك بهمّنا» — الأمرُ الثاني عشر، ٢). ويبقى لقارئ الشاشة في اسم البطاقة */}
