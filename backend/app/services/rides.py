@@ -735,15 +735,12 @@ async def request_ride(
     offers_allowed = await offer_floor.ride_qualifies(session, ride.country_code, ride.estimated_fare)
 
     # **«رحلتك الأولى علينا»** (أمرُ المالك ٢٢–٢٣/١٢، `services/first_ride.py`) — يختارها الراكبُ صراحةً من شاشة التأكيد فيُردّ الطلبُ إن لم
-    # تعد له، **ولا تجتمع مع خصمٍ ولا مع غير الرحلة الفوريّة العاديّة**. ومن دفع رحلتَه وله العرضُ يبقى له. **وتُقرأ قبل `session.add`**
+    # تعد له، **ولا تجتمع مع كوبونٍ ولا تفاوضٍ ولا باقة** — ومعها الطردُ وبالساعة والمشتركة (قرارُ المالك ٢٨/١٢). ومن دفع رحلتَه وله العرضُ يبقى له. **وتُقرأ قبل `session.add`**
     # للعلّة التي فوقها
     from app.services import first_ride as first_ride_service
 
     if first_ride:
-        if (
-            scheduled_for is not None or hourly is not None or parcel is not None or share or use_package
-            or negotiation_offer is not None
-        ):
+        if scheduled_for is not None or use_package or negotiation_offer is not None:
             raise first_ride_service.FirstRideUnavailable()
         first_ride_use = await first_ride_service.attach(session, ride=ride, rider=rider)
         offers_allowed = False

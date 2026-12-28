@@ -432,11 +432,22 @@ export interface FirstRideOffer {
   min_ride_km: string | null;
   currency: Currency | null;
   busy_message: string | null;
+  /** يشمل كلَّ خدمات الرحلات — فتقولها التذكرة */
+  all_services?: boolean;
+}
+
+/** ما تتحمّله TAXO من رحلةٍ وما يبقى على صاحبها — **من الخلفية** */
+export interface FirstRideShare {
+  covered_amount: string;
+  due_amount: string;
 }
 
 export interface RideEstimate {
   /** **كم تدفع TAXO من هذه الرحلة وكم يبقى على الراكب** — محسوبَين في الخلفية؛ و`null` حيث لا عرضَ ينطبق */
-  first_ride?: { covered_amount: string; due_amount: string } | null;
+  first_ride?: FirstRideShare | null;
+  /** والعرضُ على سعر المشاركة · وعلى حجزٍ لموعد (يُحجز له العرض) — وغيابُهما «لا ينطبق» */
+  first_ride_share?: FirstRideShare | null;
+  first_ride_booking?: FirstRideShare | null;
   /** **السعرُ مثبَّتٌ عشرَ دقائق** (§٨٨/١) — مع `lock_price` وحدَه */
   quote_id?: string | null;
   locked_until?: string | null;

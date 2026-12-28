@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 
 import { estimateRide } from "@/api/endpoints";
-import type { FirstRideOffer, Ride, RideEstimate, VehicleCategory } from "@/api/types";
+import type { FirstRideOffer, FirstRideShare, Ride, VehicleCategory } from "@/api/types";
 import { useBackLayer } from "@/lib/back-layers";
 import { busyLines, nothingDue, spokenAmount } from "@/lib/first-ride";
 import { tr } from "@/lib/i18n";
@@ -61,7 +61,10 @@ export function FirstRideTicketT2({ offer, category, onWhereTo }: { offer: First
           </button>
         </div>
       </div>
-      <p className="fr-fine">{tr("إذا زادت الأجرة عن {0} تدفع الفرق فقط.", { 0: limit })}</p>
+      <p className="fr-fine">
+        {tr("إذا زادت الأجرة عن {0} تدفع الفرق فقط.", { 0: limit })}
+        {offer.all_services ? ` ${tr("تشمل كل خدمات الرحلات.")}` : ""}
+      </p>
     </>
   );
 }
@@ -78,10 +81,23 @@ function Money({ amount, currency, minus = false }: { amount: string; currency: 
   );
 }
 
+export interface FirstRideQuoteProps {
+  quote: FirstRideShare;
+  /** الأجرةُ التي يُطرح منها (`useConfirmRide.freeFare`) */
+  fare: string;
+  currency: string;
+  method: PayableMethod | null;
+  /** من يدفع الباقي حين ليس صاحبَ الطلب */
+  payer?: "recipient" | "passenger" | null;
+}
+
+/** من يدفع الباقي — باسمه */
+export function firstRidePayer(payer: "recipient" | "passenger" | null): string {
+  return payer === "recipient" ? tr("يدفع المستلم") : payer === "passenger" ? tr("يدفع الراكب") : tr("تدفع أنت");
+}
+
 /** **التأكيد** — ثلاثةُ أرقامٍ: الأجرةُ، وما تدفعه TAXO، **وما يدفعه الراكبُ كبيراً**. */
-export function FirstRideQuoteT2({ estimate, method }: { estimate: RideEstimate; method: PayableMethod | null }) {
-  const quote = estimate.first_ride;
-  if (!quote) return null;
+export function FirstRideQuoteT2({ quote, fare, currency, method, payer = null }: FirstRideQuoteProps) {
   const free = nothingDue(quote.due_amount);
   return (
     <>
@@ -92,20 +108,21 @@ export function FirstRideQuoteT2({ estimate, method }: { estimate: RideEstimate;
         </div>
         <div className="fr-quote-row">
           <span>{tr("أجرة الرحلة")}</span>
-          <Money amount={estimate.estimated_fare} currency={estimate.currency} />
+          <Money amount={fare} currency={currency} />
         </div>
         <div className="fr-quote-row ours">
           <span>{tr("تدفع عنك TAXO")}</span>
-          <Money amount={quote.covered_amount} currency={estimate.currency} minus />
+          {/* لا شيءَ عليه ⇒ السطران برقمٍ واحد: الأجرةُ معروضةٌ مقرَّبة، والدفعةُ بدقّتها */}
+          <Money amount={free ? fare : quote.covered_amount} currency={currency} minus />
         </div>
         <div className="fr-tear" aria-hidden="true" />
         <div className="fr-quote-due">
-          <span>{tr("تدفع أنت")}</span>
-          <Money amount={quote.due_amount} currency={estimate.currency} />
+          <span>{firstRidePayer(payer)}</span>
+          <Money amount={quote.due_amount} currency={currency} />
         </div>
       </section>
       <p className="fr-quote-note">
-        <span>{free ? tr("لا شيء عليك في هذه الرحلة") : method === "cash" || method === null ? tr("الفرق فقط، نقداً للكابتن") : tr("الفرق فقط — {0}", { 0: PAYMENT_METHOD_LABEL[method] })}</span>
+        <span>{free ? tr("لا شيء عليك في هذه الرحلة") : method === "cash" || method === null || payer !== null ? tr("الفرق فقط، نقداً للكابتن") : tr("الفرق فقط — {0}", { 0: PAYMENT_METHOD_LABEL[method] })}</span>
         <Icon name={free ? "verified" : "payments"} />
       </p>
     </>
@@ -113,11 +130,11 @@ export function FirstRideQuoteT2({ estimate, method }: { estimate: RideEstimate;
 }
 
 /** ما يقوله زرُّ الطلب حين تحمل الرحلةُ العرض. */
-export function firstRideCta(estimate: RideEstimate): string {
-  const due = estimate.first_ride?.due_amount ?? null;
+export function firstRideCta(quote: FirstRideShare, currency: string): string {
+  const due = quote.due_amount;
   return nothingDue(due)
     ? tr("اطلب رحلتك المجانية")
-    : tr("اطلب وادفع {0}", { 0: `${compactAmount(formatAmount(due, estimate.currency))} ${currencyLabel(estimate.currency)}` });
+    : tr("اطلب وادفع {0}", { 0: `${compactAmount(formatAmount(due, currency))} ${currencyLabel(currency)}` });
 }
 
 /** **«الكباتن مشغولون حالياً»** — لا «لم نجد كابتناً»: العرضُ باقٍ، وله أن يحاول ثانيةً أو يطلب الآن ويدفع (**ولا يضيع عرضُه بها**). */

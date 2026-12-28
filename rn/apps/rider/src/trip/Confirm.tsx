@@ -206,6 +206,8 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
         gender_preference: c.preference,
         scheduled_at: new Date(c.when).toISOString(),
         guaranteed: c.guaranteed || undefined,
+        // **العرضُ يُحجز لهذا الموعد** — حين رأى ما يدفعه وحدَه
+        first_ride: c.freeOffer !== null ? true : undefined,
       });
       setOptionsOpen(false);
       onBooked();
@@ -384,7 +386,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
       </View>
 
       {/* **كم تدفع TAXO وكم يدفع هو — قبل الطلب** */}
-      {c.freeOffer !== null && !bargaining && !c.loading && estimate ? <FirstRideQuote estimate={estimate} method={c.payMethod?.method ?? null} /> : null}
+      {c.freeOffer !== null && c.freeFare !== null && !bargaining && !c.loading && estimate ? <FirstRideQuote quote={c.freeOffer} fare={c.freeFare} currency={estimate.currency} method={c.hourlyMode ? (c.hourly?.prepay ?? null) : (c.payMethod?.method ?? null)} payer={c.freePayer} /> : null}
       {c.error ? (
         <>
           <Txt color={ui.c.danger} style={styles.note} testID="trip-fare-error">
@@ -582,7 +584,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
       ) : (
       <View style={styles.orderBar}>
         <OrderBar
-          slideLabel={women ? ui.pick('اسحبي لطلب كابتنة', 'Glissez pour une conductrice') : special ? serviceLabel : c.freeOffer !== null && !bargaining && estimate ? firstRideCta(estimate) : ui.pick(`اسحب لطلب ${name}`, `Glissez pour ${name}`)}
+          slideLabel={women ? ui.pick('اسحبي لطلب كابتنة', 'Glissez pour une conductrice') : special ? serviceLabel : c.freeOffer !== null && !bargaining && estimate ? firstRideCta(c.freeOffer, estimate.currency) : ui.pick(`اسحب لطلب ${name}`, `Glissez pour ${name}`)}
           askLine={`${c.hourlyMode && c.hourly ? hoursLabel(c.hourly.hours) : name} · ${fareLine}`}
           spoken={special ? serviceLabel : ui.pick(`اطلب ${name}`, `Commander ${name}`)}
           car={car}

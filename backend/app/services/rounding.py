@@ -543,7 +543,7 @@ def _frozen_discounts(ride: Ride, fare: Decimal, *, with_promo: bool = True) -> 
     from app.services import first_ride, pricing, promo, sharing
 
     if ride.first_ride_cover_at_ride is not None:
-        return first_ride.cover_on(ride, fare)
+        return first_ride.cover_on(ride, fare) + first_ride.share_on(ride, fare)
     base = pricing.discountable(fare, ride.captain_fees_at_ride)
     discounts = promo.discount_on_ride(ride, base) if with_promo else Decimal("0.000")
     if ride.share_discount_percent_at_ride > 0:

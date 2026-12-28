@@ -8,7 +8,7 @@ import { elevation, fonts, radius, space } from '@taxo/core';
 import { Button, LineIcon, Press, Txt, carImage, useUi } from '@taxo/ui';
 
 import { estimateRide } from '@/api/endpoints';
-import type { FirstRideOffer, Ride, RideEstimate, VehicleCategory } from '@/api/types';
+import type { FirstRideOffer, FirstRideShare, Ride, VehicleCategory } from '@/api/types';
 import { busyLines, nothingDue, spokenAmount } from '@/lib/first-ride';
 import { tr } from '@/lib/i18n';
 import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
@@ -38,7 +38,7 @@ export function FirstRideTicket({ offer, icon, category, onPress }: { offer: Fir
         <Image source={carImage(carKey(icon, category))} style={[styles.car, ui.direction === 'rtl' ? styles.flip : null]} resizeMode="contain" accessibilityIgnoresInvertColors />
       </Press>
       <Txt color={ui.c.muted} style={styles.fine}>
-        {tr('إذا زادت الأجرة عن {0} تدفع الفرق فقط.', { 0: limit })}
+        {`${tr('إذا زادت الأجرة عن {0} تدفع الفرق فقط.', { 0: limit })}${offer.all_services ? ` ${tr('تشمل كل خدمات الرحلات.')}` : ''}`}
       </Txt>
     </View>
   );
@@ -58,10 +58,8 @@ function Line({ label, amount, currency, minus = false, tone }: { label: string;
 }
 
 /** **التأكيد** — ثلاثةُ أرقام: الأجرةُ، وما تدفعه TAXO، **وما يدفعه الراكبُ كبيراً** */
-export function FirstRideQuote({ estimate, method }: { estimate: RideEstimate; method: PayableMethod | null }) {
+export function FirstRideQuote({ quote, fare, currency, method, payer }: { quote: FirstRideShare; fare: string; currency: string; method: PayableMethod | null; payer: 'recipient' | 'passenger' | null }) {
   const ui = useUi();
-  const quote = estimate.first_ride;
-  if (!quote) return null;
   const free = nothingDue(quote.due_amount);
   return (
     <View style={[styles.quote, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]} testID="first-ride-quote">
@@ -71,17 +69,17 @@ export function FirstRideQuote({ estimate, method }: { estimate: RideEstimate; m
         </Txt>
       </View>
       <View style={styles.quoteBody}>
-        <Line label={tr('أجرة الرحلة')} amount={estimate.estimated_fare} currency={estimate.currency} tone={ui.c.muted} />
-        <Line label={tr('تدفع عنك TAXO')} amount={free ? estimate.estimated_fare : quote.covered_amount} currency={estimate.currency} minus tone={ui.c.success} />
+        <Line label={tr('أجرة الرحلة')} amount={fare} currency={currency} tone={ui.c.muted} />
+        <Line label={tr('تدفع عنك TAXO')} amount={free ? fare : quote.covered_amount} currency={currency} minus tone={ui.c.success} />
         <View style={[styles.tear, { borderColor: ui.c.line }]} />
         <View style={styles.row}>
-          <Txt style={styles.due}>{tr('تدفع أنت')}</Txt>
+          <Txt style={styles.due}>{payer === 'recipient' ? tr('يدفع المستلم') : payer === 'passenger' ? tr('يدفع الراكب') : tr('تدفع أنت')}</Txt>
           <Txt style={styles.dueAmount} testID="first-ride-due">
-            {`‪${formatAmount(quote.due_amount, estimate.currency)}‬ ${currencyLabel(estimate.currency)}`}
+            {`‪${formatAmount(quote.due_amount, currency)}‬ ${currencyLabel(currency)}`}
           </Txt>
         </View>
         <Txt color={ui.c.muted} style={styles.fine}>
-          {free ? tr('لا شيء عليك في هذه الرحلة') : method === 'cash' || method === null ? tr('الفرق فقط، نقداً للكابتن') : tr('الفرق فقط — {0}', { 0: PAYMENT_METHOD_LABEL[method] })}
+          {free ? tr('لا شيء عليك في هذه الرحلة') : method === 'cash' || method === null || payer !== null ? tr('الفرق فقط، نقداً للكابتن') : tr('الفرق فقط — {0}', { 0: PAYMENT_METHOD_LABEL[method] })}
         </Txt>
       </View>
     </View>
@@ -89,9 +87,9 @@ export function FirstRideQuote({ estimate, method }: { estimate: RideEstimate; m
 }
 
 /** ما يقوله زرُّ الطلب حين تحمل الرحلةُ العرض */
-export function firstRideCta(estimate: RideEstimate): string {
-  const due = estimate.first_ride?.due_amount ?? null;
-  return nothingDue(due) ? tr('اطلب رحلتك المجانية') : tr('اطلب وادفع {0}', { 0: `${formatAmount(due, estimate.currency)} ${currencyLabel(estimate.currency)}` });
+export function firstRideCta(quote: FirstRideShare, currency: string): string {
+  const due = quote.due_amount;
+  return nothingDue(due) ? tr('اطلب رحلتك المجانية') : tr('اطلب وادفع {0}', { 0: `${formatAmount(due, currency)} ${currencyLabel(currency)}` });
 }
 
 /** **«الكباتن مشغولون حالياً»** — لا «لم نجد كابتناً»: العرضُ باقٍ، وله أن يحاول ثانيةً أو يطلب الآن ويدفع (**ولا يضيع عرضُه بها**) */

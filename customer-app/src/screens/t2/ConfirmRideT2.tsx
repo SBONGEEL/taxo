@@ -511,7 +511,7 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
                 type="button"
                 className="t2-button primary"
                 disabled={!c.when}
-                onClick={() => props.onSchedule(c.category, c.preference, c.when, c.guaranteed)}
+                onClick={() => props.onSchedule(c.category, c.preference, c.when, c.guaranteed, free)}
               >
                 {/* **الاسمُ واحدٌ في الحالين** — «ثبّت الحجز المضمون» يلتفّ سطرين في نصف الصفّ، والمفتاحُ فوقه يقول أيَّهما */}
                 {tr("ثبّت الحجز")}
@@ -608,7 +608,7 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
                       : bargaining
                         ? tr("تفاوض")
                       : free && c.estimate
-                        ? firstRideCta(c.estimate)
+                        ? firstRideCta(c.freeOffer ?? { covered_amount: "0", due_amount: "0" }, c.estimate.currency)
                       : women
                         ? tr("اطلبي كابتنة")
                         : tr("اطلب {0}", { 0: VEHICLE_LABEL[c.category] })}
@@ -713,7 +713,9 @@ export function ConfirmRideT2(props: ConfirmRideProps) {
       ) : null}
 
       {/* **التذكرةُ تحت المسار مباشرةً** — ما يدفعه أوّلُ ما يُقرأ، والفئاتُ تحتها تغيّره */}
-      {free && c.estimate ? <FirstRideQuoteT2 estimate={c.estimate} method={c.payMethod?.method ?? null} /> : null}
+      {free && c.estimate && c.freeOffer && c.freeFare ? (
+        <FirstRideQuoteT2 quote={c.freeOffer} fare={c.freeFare} currency={c.estimate.currency} method={c.payMethod?.method ?? null} payer={c.freePayer} />
+      ) : null}
 
       {/* **كتلةُ الساعات مكانَ الفئات** (§٦٣-ج/٥) — الاقتصاديُّ وحدَه، والعدّادُ ومن أين يُدفع المحجوز؛ والمسوّدةُ عند `Home` */}
       {c.hourlyMode && c.hourly && c.setHourly ? (

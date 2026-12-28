@@ -349,6 +349,17 @@ async def join_group(session: AsyncSession, *, ride: Ride, lead: Ride) -> Ride:
     ):
         raise ShareGroupFull()
 
+    # **ومن حمل «رحلتك الأولى» يُسأل له رصيدُ الكابتن هنا** — الالتحاقُ قبولٌ لا يمرّ من `accept_ride`. ومن لا يصلح له الكابتنُ لا يلتحق ويمضي في
+    # التوزيع العاديّ. **بعد قفل الأولى**: مجمَّدُها محسوبٌ في الرصيد
+    if joiner.first_ride_cover_at_ride is not None:
+        from app.services import first_ride
+
+        captain = await session.get(Driver, locked_lead.driver_id)
+        try:
+            await first_ride.freeze_for(session, ride=joiner, driver=captain)
+        except first_ride.CaptainNotEligible as refused:
+            raise ShareGroupFull() from refused
+
     joiner.driver_id = locked_lead.driver_id
     joiner.share_group_id = locked_lead.share_group_id
     joiner.share_seat = SHARE_SEAT_PARTNER

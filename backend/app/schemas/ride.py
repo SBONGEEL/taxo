@@ -79,6 +79,8 @@ class FirstRideOfferOut(BaseModel):
     currency: Currency | None = None
     #: نصُّ «الكباتن مشغولون» كما ضُبط في اللوحة
     busy_message: str | None = None
+    #: يشمل كلَّ خدمات الرحلات — تقولها التذكرةُ حين تصحّ وحدَها
+    all_services: bool = False
 
 
 class RideEstimateOut(BaseModel):
@@ -86,6 +88,10 @@ class RideEstimateOut(BaseModel):
 
     #: **«رحلتك الأولى علينا»** — `null` لمن لا عرضَ له أو لرحلةٍ لا ينطبق عليها، فالشاشةُ كما كانت حرفاً
     first_ride: FirstRideQuoteOut | None = None
+    #: والعرضُ على سعر المشاركة — `null` حيث لا مشاركةَ أو لا عرض
+    first_ride_share: FirstRideQuoteOut | None = None
+    #: وعلى حجزٍ لموعد — **`null` حتى يُحجز العرضُ للموعد نفسِه** (يحتاج إضافةً في القاعدة تنتظر إذنَ المالك ٢٨/١٢)
+    first_ride_booking: FirstRideQuoteOut | None = None
 
     country_code: CountryCode
     vehicle_category: CategoryKey
@@ -661,10 +667,11 @@ class RideOut(BaseModel):
         if ride.first_ride_cover_at_ride is not None:
             owed = ride.final_fare if ride.final_fare is not None else current_fare
             electronic = first_ride.cover_on(ride, owed)
+            shared = first_ride.share_on(ride, owed)
 
         return cls(
             electronic_amount=electronic,
-            due_amount=None if electronic is None else owed - electronic,
+            due_amount=None if electronic is None else owed - electronic - shared,
             stops=stops,
             current_leg=ride.current_leg,
             share_discount_percent=ride.share_discount_percent_at_ride,
