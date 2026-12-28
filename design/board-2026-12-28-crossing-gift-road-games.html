@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>TAXO — التقاطع وطريق الهدية ولعبة السيارة</title>
+<meta name="claude:search" content="Arabic design review page for the TAXO rider and captain apps. It plays the first and two refined versions of the X-crossing opening, shows two refined gift-road strips in every state over the real home screen, and has three small one-finger car games to try. The viewer switches app and theme and picks one of each.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap">
+<style>
+:root{--pg:#E9EBF0;--ink:#14161A;--mut:#5B616E;--line:#D3D7E0;--card:#fff;--acc:#F05A28}
+@media (prefers-color-scheme:dark){:root{--pg:#0B0C0F;--ink:#F4F5F7;--mut:#A3A9B6;--line:#2A2E37;--card:#181B21}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--ink);font:400 16px/1.7 "Readex Pro",system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.3;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2{font-size:22px;margin:44px 0 4px}
+p{margin:0 0 10px;max-width:62ch;color:var(--mut)}
+.bar{position:sticky;top:0;z-index:20;display:flex;gap:10px;flex-wrap:wrap;padding:10px 0;background:var(--pg)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;max-width:100%;overflow-x:auto}
+.seg button{border:0;background:none;color:var(--ink);font:600 15px "Readex Pro";padding:0 16px;min-height:44px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--acc);color:#14161A}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.row{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 2px 18px}
+.item{flex:0 0 min(84vw,350px);min-width:0;scroll-snap-align:center}
+.item h3{margin:12px 0 0;font-size:18px}
+.item small{display:block;color:var(--mut);font-size:14px;line-height:1.65}
+.phone{display:block;aspect-ratio:390/845;border-radius:38px;overflow:hidden;position:relative;border:0;padding:0;background:#08090B;box-shadow:0 0 0 7px #1B1D22,0 18px 40px rgba(0,0,0,.25);margin:7px;width:calc(100% - 14px);text-align:start;touch-action:pan-y}
+.stage{position:absolute;top:0;left:0;width:390px;height:845px;transform-origin:0 0;overflow:hidden;font:500 14px/1.4 "Readex Pro",sans-serif;direction:rtl;
+ --g:#EEF0F4;--s:#fff;--t:#14161A;--m:#5C6370;--k:#E4E7EE;--h1:#FF9550;--h2:#F05A28;--h3:#D9440F;--ht:#14161A;--or:linear-gradient(165deg,#FF9550,#F05A28 48%,#D9440F)}
+.stage.dk{--g:#08090B;--s:#191C23;--t:#F4F5F7;--m:#A2A8B4;--k:#2A2E37;--ht:#FFF3EA;--or:linear-gradient(165deg,#A8481C,#7E3010 48%,#4F1C08)}
+.real{position:absolute;inset:0;background-size:390px auto;background-repeat:no-repeat}
+.sl{position:absolute;left:0;width:390px;background-size:390px auto;background-repeat:no-repeat}
+.wm{display:inline-flex;align-items:center;direction:ltr;font:700 1em/1 Unbounded,sans-serif;gap:.05em;white-space:nowrap;color:var(--ht)}
+.wm svg{height:1em;width:1.1em;overflow:visible}
+.ov{position:absolute;inset:0;z-index:5;overflow:hidden}.ov>*{position:absolute}
+.arm{left:145px;top:-28px;width:100px;height:900px;border-radius:50px}
+/* طريق الهدية */
+.lane{position:absolute;left:16px;right:16px;height:58px;border-radius:22px;background:var(--s);box-shadow:0 3px 12px rgba(0,0,0,.08);overflow:hidden;z-index:2;color:var(--t)}
+.lane .tx{position:absolute;right:16px;top:7px;font-size:13px;font-weight:600}
+.lane .rt{position:absolute;left:58px;top:7px;font-size:12.5px;color:var(--m)}.lane .rt b{font:700 12.5px Unbounded;color:var(--t)}
+.lane svg.rd{position:absolute;left:0;top:0;width:358px;height:58px}
+.lane .car,.slim .car{position:absolute;top:0;right:0;width:46px;transform-origin:50% 90%}
+.gb{position:absolute;left:9px;top:9px;width:40px;height:40px;border-radius:14px;background:rgba(240,90,40,.14);display:grid;place-items:center}
+.gb svg{width:25px;height:25px;overflow:visible}
+.cta{position:absolute;left:58px;top:14px;height:30px;border-radius:15px;padding:0 14px;background:#F05A28;color:#14161A;font:700 13px/30px "Readex Pro"}
+.slim{position:absolute;left:16px;right:16px;height:46px;z-index:2;color:var(--t)}
+.slim svg.rd{position:absolute;inset:0;width:358px;height:46px;overflow:visible}
+.slim .tx{position:absolute;right:4px;top:-1px;font-size:12.5px;font-weight:600}
+.slim .rt{position:absolute;left:44px;top:-1px;font-size:12.5px;color:var(--m)}.slim .rt b{font:700 12px Unbounded;color:var(--t)}
+.slim .gb{left:0;top:4px;width:38px;height:38px;border-radius:50%;background:#F05A28}
+.slim .cta{left:46px;top:12px;height:28px;line-height:28px}
+.cnt{position:absolute;z-index:3;height:30px;border-radius:15px;background:#14161A;color:#fff;display:flex;align-items:center;gap:6px;padding:0 11px 0 9px;font:700 12.5px Unbounded}
+.cnt svg{width:15px;height:15px}
+.pt{position:absolute;z-index:8;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFD0A8,#F05A28 60%)}
+.end{position:absolute;left:16px;right:16px;bottom:96px;height:96px;border-radius:28px;background:#14161A;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px;z-index:7;box-shadow:0 14px 34px rgba(0,0,0,.35);opacity:0}
+.end b{font-size:18px;display:block}.end span{font-size:13px;opacity:.75}.end i{font:800 24px Unbounded;color:#FF8A50;direction:ltr}
+.gsm{position:absolute;inset:0;z-index:9;display:none}
+.gsm canvas{position:absolute;inset:0;width:390px;height:845px;touch-action:none}
+.hud{position:absolute;z-index:2;top:40px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.hud button,.hud div{pointer-events:auto;height:44px;min-width:44px;border-radius:22px;border:0;background:rgba(20,22,26,.86);color:#fff;font:700 16px Unbounded;padding:0 14px;display:grid;place-items:center}
+.hud button{cursor:pointer;font-family:"Readex Pro"}
+.msg{position:absolute;z-index:3;left:28px;right:28px;top:300px;background:#14161A;color:#fff;border-radius:28px;padding:22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.msg b{display:block;font-size:20px}.msg span{display:block;font-size:14.5px;opacity:.8;margin:6px 0 14px;line-height:1.6}
+.msg button{border:0;border-radius:24px;height:48px;padding:0 28px;background:#F05A28;color:#14161A;font:700 16px "Readex Pro";cursor:pointer}
+.tapcar{position:absolute;z-index:4;left:6px;top:108px;width:152px;height:60px;border:0;background:none;cursor:pointer;border-radius:20px}
+.tapcar:after{content:"";position:absolute;inset:-4px;border-radius:24px;border:2px solid #fff;opacity:.0;animation:hint 2.4s ease-in-out infinite}
+@keyframes hint{0%,100%{opacity:0;transform:scale(.96)}50%{opacity:.9;transform:scale(1)}}
+.note{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:8px}.note ul{margin:0;padding-inline-start:20px}.note li{margin:4px 0}
+@media (min-width:1180px){.row{overflow:visible;justify-content:space-between}}
+@media (prefers-reduced-motion:reduce){.tapcar:after{animation:none;opacity:.7}}
+</style>
+</head>
+<body><main>
+<h1>النسخ المطوّرة، ولعبة السيارة</h1>
+<p>الخلفية هي الرئيسية الحقيقية من الهاتف. اضغط أي هاتف ليعيد حركته، واسحب جانبياً لترى البقية.</p>
+<div class="bar"><div class="seg" role="group" aria-label="التطبيق"><button data-app="r" aria-pressed="true">الراكب</button><button data-app="c" aria-pressed="false">الكابتن</button></div>
+<div class="seg" role="group" aria-label="المظهر"><button data-th="l" aria-pressed="true">فاتح</button><button data-th="d" aria-pressed="false">داكن</button></div></div>
+
+<h2>«التقاطع»</h2>
+<p>النسخة الأولى للمقارنة، ثم نسختان مطوّرتان.</p>
+<div class="row" id="intro"></div>
+
+<h2>«طريق الهدية»</h2>
+<p>اختر الحالة لتراها في الأشكال الثلاثة. الأرقام هنا مثال، وفي التطبيق من الرصيد الحقيقي.</p>
+<div class="seg" role="group" aria-label="حالة الهدية" id="states"></div>
+<div class="row" id="gift"></div>
+
+<h2>لعبة السيارة</h2>
+<p>اضغط السيارة في الرأس لتدخل اللعبة، و✕ للخروج. كلها بإصبع واحد، والجولة 45 ثانية.</p>
+<div class="row" id="game"></div>
+
+<h2>قواعد ثابتة</h2>
+<div class="note"><ul>
+<li>الافتتاحية عند التشغيل من الصفر فقط، وتُلغى فوراً عند وصول طلب أو ضغط إشعار، ولون أول إطار هو لون شاشة النظام.</li>
+<li>الكابتن: لا تفتح اللعبة في رحلة أو في الطريق إلى راكب أو والسيارة تتحرك. الطلب يغلقها فوراً ويظهر كاملاً بصوته ومهلته.</li>
+<li>الراكب: قبول الكابتن ووصوله والمكالمة تظهر فوق اللعبة فوراً.</li>
+<li>اللعبة بلا إنترنت، وصوتها مطفأ أول مرة، ولا نقاط ولا جوائز فيها، وللإدارة مفتاح يطفئها.</li>
+</ul></div>
+</main>
+<script>
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+const st={app:'r',th:'l',g:1};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const bg=()=>st.app==='r'?(st.th==='d'?'rider-d.webp':'rider-l.webp'):(st.th==='d'?'captain-d.webp':'captain-l.webp');
+const A=(e,k,o)=>e.animate(k,{fill:'both',easing:'cubic-bezier(.22,.9,.24,1)',...o});
+const X=(b,f)=>`<svg viewBox="0 0 20 18"><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(40 10 9)" fill="${b}"/><rect x="7.6" y="-1.5" width="4.8" height="21" rx="2.4" transform="rotate(-40 10 9)" fill="${f}"/></svg>`;
+const wm=()=>`<span class="wm"><span class="ta">TA</span>${X('#14161A','#fff')}<span class="o">O</span></span>`;
+/* مكانُ العلامة وحدودُ الرأس في الشاشة الحقيقيّة (بوحدة 390) */
+const HEAD=()=>st.app==='r'?{x:334.5,y:58.6,w:79,b:201}:{x:333,y:61.6,w:82,b:206};
+function realHome(){return `<div class="real" style="background-image:url(${bg()})"></div>`}
+/** الرئيسيّةُ كما ستكون: الحقيقيّةُ وفيها طريقُ الهديّة ساكناً */
+function full(s){const g=st.g;st.g=1;s.innerHTML=base()+gift(1);place(s,.63);st.g=g}
+const base=()=>st.app==='r'?realHome()+'<div class="sl" style="top:246px;height:60px;background:var(--g)"></div>':split();
+const at=(s,el)=>{const a=s.getBoundingClientRect(),k=a.width/390,r=el.getBoundingClientRect();return{x:(r.left-a.left)/k+r.width/k/2,y:(r.top-a.top)/k+r.height/k/2,w:r.width/k}};
+function toHead(s,mk,delay,duration){const a=at(s,mk),b=HEAD();return A(mk,[{transform:'translate(0,0) scale(1)'},{transform:`translate(${b.x-a.x}px,${b.y-a.y}px) scale(${b.w/a.w})`}],{delay,duration,easing:'cubic-bezier(.62,0,.16,1)'})}
+const letters=(mk,d,t)=>{A($('.ta',mk),[{transform:'translateX(56px)',opacity:0},{transform:'none',opacity:1}],{delay:d,duration:t});A($('.o',mk),[{transform:'translateX(-56px)',opacity:0},{transform:'none',opacity:1}],{delay:d,duration:t})};
+const mount=(s,h)=>{const o=document.createElement('div');o.className='ov';o.innerHTML=h;s.append(o);return o};
+const MK='<div class="mk" style="left:0;right:0;top:394px;display:grid;place-items:center;font-size:56px">'+wm()+'</div>';
+const toHeader=(f,delay,duration)=>{const b=845-HEAD().b;return A(f,[{clipPath:'inset(0px 0px 0px 0px round 0px 0px 0px 0px)'},{clipPath:`inset(0px 0px ${b}px 0px round 0px 0px 34px 34px)`}],{delay,duration,easing:'cubic-bezier(.62,0,.16,1)'})};
+const INTRO=[
+/* الأولى */s=>{const o=mount(s,`<div class="f" style="inset:0;background:var(--or)"></div><div class="big" style="inset:0"><div class="arm p1" style="position:absolute;background:#14161A;rotate:40deg"></div><div class="arm p2" style="position:absolute;background:#fff;rotate:-40deg"></div></div>${MK}`),mk=$('.mk .wm',o),c=at(s,$('svg',mk));
+ A($('.p1',o),[{transform:'translateY(-1100px)'},{transform:'none'}],{duration:430});A($('.p2',o),[{transform:'translateY(1100px)'},{transform:'none'}],{delay:90,duration:430});
+ A($('.big',o),[{transform:'none'},{transform:`translate(${c.x-195}px,${c.y-422}px) scale(.0735)`}],{delay:560,duration:340,easing:'cubic-bezier(.6,0,.2,1)'});A($('.big',o),[{opacity:1},{opacity:0}],{delay:895,duration:10});A($('svg',mk),[{opacity:0},{opacity:1}],{delay:890,duration:10});
+ letters(mk,800,260);toHeader($('.f',o),1130,470);toHead(s,mk,1130,470);return[o,1600]},
+/* أ — ضوء وعمق */s=>{const o=mount(s,`<div class="f" style="inset:0;background:var(--or)"><div class="abs gl" style="position:absolute;left:-155px;top:72px;width:700px;height:700px;background:radial-gradient(circle,rgba(255,226,196,.95),rgba(255,170,110,.35) 32%,transparent 62%)"></div></div>
+ <div class="big" style="inset:0"><div class="sh1 arm" style="position:absolute;background:#5b1a02;opacity:.35;filter:blur(16px);rotate:40deg;translate:12px 22px"></div><div class="arm p1" style="position:absolute;background:linear-gradient(90deg,#2b2f38,#14161A 38%,#07080a);rotate:40deg"></div><div class="sh2 arm" style="position:absolute;background:#000;opacity:.38;filter:blur(18px);rotate:-40deg;translate:10px 24px"></div><div class="arm p2" style="position:absolute;background:linear-gradient(90deg,#fff,#fff 55%,#e3e6ec);overflow:hidden;rotate:-40deg"><div class="sw" style="position:absolute;left:0;right:0;height:240px;background:linear-gradient(transparent,rgba(255,150,90,.55),transparent)"></div></div></div>
+ <div class="rg" style="left:95px;top:322px;width:200px;height:200px;border-radius:50%;border:3px solid #fff"></div>${MK}<div class="bm" style="left:-150px;top:380px;width:120px;height:80px;filter:blur(7px);background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-20deg)"></div>`),mk=$('.mk .wm',o),c=at(s,$('svg',mk));
+ A($('.gl',o),[{transform:'scale(.2)',opacity:0},{transform:'scale(.35)',opacity:0,offset:.42},{transform:'scale(1)',opacity:1,offset:.56},{transform:'scale(1.25)',opacity:0}],{duration:1050,easing:'linear'});
+ const a={duration:520,easing:'cubic-bezier(.12,.86,.18,1)'};
+ for(const q of ['.p1','.sh1'])A($(q,o),[{transform:'translateY(-1250px) scale(1.5)'},{transform:'none'}],a);
+ for(const q of ['.p2','.sh2'])A($(q,o),[{transform:'translateY(1250px) scale(1.5)'},{transform:'none'}],{...a,delay:70});
+ A($('.sw',o),[{transform:'translateY(900px)'},{transform:'translateY(-260px)'}],{delay:380,duration:460,easing:'cubic-bezier(.4,0,.3,1)'});
+ A($('.big',o),[{transform:'scale(1.06) rotate(-3deg)'},{transform:'none',offset:.42},{transform:'none',offset:.5,easing:'cubic-bezier(.7,0,.12,1)'},{transform:`translate(${c.x-195}px,${c.y-422}px) scale(.0735)`}],{duration:1040,easing:'linear'});
+ A($('.rg',o),[{transform:'scale(.1)',opacity:0},{transform:'scale(.5)',opacity:.8,offset:.2},{transform:'scale(3.2)',opacity:0}],{delay:470,duration:560,easing:'cubic-bezier(.1,.7,.3,1)'});
+ A($('.big',o),[{opacity:1},{opacity:0}],{delay:1036,duration:8});A($('svg',mk),[{opacity:0},{opacity:1}],{delay:1032,duration:8});A($('svg',mk),[{transform:'scale(1)'},{transform:'scale(1.16)'},{transform:'scale(1)'}],{delay:1040,duration:300,easing:'ease-out',fill:'none'});
+ letters(mk,960,330);A($('.bm',o),[{transform:'translateX(0) skewX(-20deg)'},{transform:'translateX(700px) skewX(-20deg)'}],{delay:1130,duration:420,easing:'cubic-bezier(.4,0,.3,1)'});
+ toHeader($('.f',o),1390,520);toHead(s,mk,1390,520);return[o,1910]},
+/* ب — مسارا ضوء يصيران باباً */s=>{const o=mount(s,`<div class="f" style="inset:0;background:var(--g)"></div><div class="tr" style="inset:0"><div style="position:absolute;left:187px;top:-128px;width:16px;height:1100px;rotate:40deg"><div class="l1" style="height:1100px;border-radius:8px;background:linear-gradient(#FFB27A,#F05A28 40%,#F05A28);box-shadow:0 0 34px 6px rgba(240,90,40,.55)"></div></div><div style="position:absolute;left:187px;top:-128px;width:16px;height:1100px;rotate:-40deg"><div class="l2" style="height:1100px;border-radius:8px;background:linear-gradient(#F05A28,#F05A28 60%,#FFB27A);box-shadow:0 0 34px 6px rgba(240,90,40,.55)"></div></div></div><div class="h" style="inset:0;background:var(--or);clip-path:inset(0 0 845px 0)"></div><div class="mk" style="left:0;right:0;top:394px;display:grid;place-items:center;font-size:56px">${wm()}</div>`),mk=$('.mk .wm',o),v=st.th==='d'?'#F4F5F7':'#14161A';
+ mk.style.color=v;$$('rect',mk).forEach((r,i)=>r.setAttribute('fill',i?v:'#F05A28'));
+ A($('.l1',o),[{transform:'scaleY(0)',transformOrigin:'50% 0'},{transform:'scaleY(1)',transformOrigin:'50% 0'}],{duration:420,easing:'cubic-bezier(.5,0,.1,1)'});A($('.l2',o),[{transform:'scaleY(0)',transformOrigin:'50% 100%'},{transform:'scaleY(1)',transformOrigin:'50% 100%'}],{delay:80,duration:420,easing:'cubic-bezier(.5,0,.1,1)'});
+ const c=at(s,$('svg',mk));A($('.tr',o),[{transform:'none',opacity:1},{transform:`translate(${c.x-195}px,${c.y-422}px) scale(.062)`,opacity:1,offset:.98},{transform:`translate(${c.x-195}px,${c.y-422}px) scale(.062)`,opacity:0}],{delay:470,duration:420,easing:'cubic-bezier(.7,0,.12,1)'});
+ A($('svg',mk),[{opacity:0,transform:'scale(.7) rotate(-90deg)'},{opacity:1,transform:'none'}],{delay:800,duration:340});letters(mk,860,330);
+ A($('.h',o),[{clipPath:'inset(0px 0px 845px 0px round 0px 0px 34px 34px)'},{clipPath:`inset(0px 0px ${845-HEAD().b}px 0px round 0px 0px 34px 34px)`}],{delay:1240,duration:430,easing:'cubic-bezier(.5,0,.1,1)'});
+ A($('.f',o),[{opacity:1},{opacity:0}],{delay:1430,duration:300,easing:'ease'});
+ A(mk,[{color:v},{color:getComputedStyle(s).getPropertyValue('--ht')}],{delay:1290,duration:220});$$('rect',mk).forEach((r,i)=>A(r,[{fill:i?v:'#F05A28'},{fill:i?'#fff':'#14161A'}],{delay:1290,duration:220}));
+ toHead(s,mk,1190,520);return[o,1740]}];
+function playIntro(ph,n){const s=$('.stage',ph);clearTimeout(ph.t);full(s);if(calm)return;const[o,ms]=INTRO[n](s);ph.t=setTimeout(()=>{A(o,[{opacity:1},{opacity:0}],{duration:140,easing:'linear'}).onfinish=()=>o.remove()},ms)}
+
+/* ——— طريق الهدية */
+const S=[['اختر هديتك','none',0],['في الطريق','way',.63],['اقتربت','near',.94],['وصلت','done',1],['نفدت','out',.63],['بعد الرحلة','earn',.63]];
+const GIFT=(open,off)=>`<svg viewBox="0 0 26 26"><g fill="none" stroke-linejoin="round" ${off?'opacity=".45"':''}><rect x="4" y="12" width="18" height="11" rx="2.5" fill="${off?'#8A909C':'#F05A28'}"/><path d="M13 12v11" stroke="#fff" stroke-width="2.6"/><g class="lid" style="transform-origin:4px 12px;transform:${open?'rotate(-22deg) translateY(-3px)':'none'}"><rect x="2.5" y="7.5" width="21" height="5.5" rx="2" fill="${off?'#6C727E':'#14161A'}"/><path d="M13 7.5C9.5 7.5 7 6 7.8 4 8.6 2.2 12 3 13 7.5 14 3 17.4 2.2 18.2 4 19 6 16.5 7.5 13 7.5z" fill="#FFB27A" stroke="#14161A" stroke-width="1"/></g></g></svg>`;
+const N=v=>v.toLocaleString('en');
+const info={none:['هدية بانتظارك','' ],way:['في الطريق إلى هديتك','بقي <b>740</b> نقطة'],near:['اقتربت من هديتك','بقي <b>120</b> نقطة'],done:['وصلت إلى هديتك',''],out:['نفدت هذه الهدية','نقاطك محفوظة'],earn:['في الطريق إلى هديتك','بقي <b>740</b> نقطة']};
+const bal={none:1260,way:1260,near:1880,done:2010,out:1260,earn:1260};
+/* الطريقُ منحنٍ — البدايةُ يميناً والهديّةُ يساراً */
+const PATH={1:'M346 44 C 300 34, 262 52, 214 44 S 120 36, 60 44',2:'M352 33 C 300 24, 250 40, 200 32 S 96 24, 44 30'};
+let uid=0;
+function gift(v){const id='tr'+(++uid),s=S[st.g][1],p=S[st.g][2],i=info[s],cta=s==='none'?'اختر':s==='done'?'استبدلها الآن':s==='out'?'اختر غيرها':'';
+ const y=st.app==='r'?249:245, cls=v===2?'slim':'lane',h=v===2?46:58;
+ const c=st.app==='r'?{x:178,y:44}:{x:18,y:92};
+ if(v===0)return `<div class="cnt" style="left:${c.x}px;top:${c.y}px">${GIFT()}<span class="num">${N(bal[s])}</span></div><div class="lane" style="top:${y}px"><div class="tx">${i[0]}</div>${cta?'':`<div class="rt">${i[1]}</div>`}<div style="position:absolute;left:58px;right:16px;bottom:13px;height:3px;background:repeating-linear-gradient(90deg,var(--m) 0 9px,transparent 9px 17px);opacity:.5"></div><div class="tl" style="position:absolute;right:16px;bottom:13px;height:3px;width:${p*250}px;background:#F05A28"></div><img class="v0" src="sedan-side.webp" alt="" style="position:absolute;bottom:13px;width:44px;right:${p*245}px"><div class="gb">${GIFT(s==='done',s==='out')}</div></div>`;
+ const flags=[.25,.5,.75].map(t=>`<g class="fl" data-t="${t}"><circle r="${v===2?3.2:4}" fill="var(--s)" stroke="${t<=p?'#F05A28':'var(--m)'}" stroke-width="2"/></g>`).join('');
+ return `<div class="cnt" style="left:${c.x}px;top:${c.y}px">${GIFT()}<span class="num">${N(bal[s])}</span></div><div class="${cls}" style="top:${y+(v===2?6:0)}px">
+ <svg class="rd" viewBox="0 0 358 ${h}"><defs><linearGradient id="${id}" x1="1" x2="0"><stop offset="0" stop-color="#FFB27A"/><stop offset="1" stop-color="#F05A28"/></linearGradient></defs>
+ <path d="${PATH[v]}" fill="none" stroke="${st.th==='d'?'#0D0F13':'#DDE1E9'}" stroke-width="${v===2?13:15}" stroke-linecap="round"/><path class="ds" d="${PATH[v]}" fill="none" stroke="${st.th==='d'?'#6C727E':'#fff'}" stroke-width="1.8" stroke-dasharray="7 7"/><path class="pr" d="${PATH[v]}" fill="none" stroke="url(#${id})" stroke-width="${v===2?13:15}" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200" ${s==='out'?'opacity=".35"':''}/>${flags}</svg>
+ <div class="tx">${i[0]}</div>${cta?`<div class="cta" style="${s==='done'?`left:${v===2?96:112}px;box-shadow:0 0 0 5px rgba(240,90,40,.22)`:''}">${cta}</div>`:`<div class="rt">${i[1]}</div>`}
+ <img class="car" src="sedan-side.webp" alt="" ${s==='out'?'style="filter:grayscale(.8)"':''}><div class="gb" ${v===2&&s==='out'?'style="background:var(--k)"':''}>${v===2?GIFT(s==='done',s==='out').replace('fill="#F05A28"','fill="#fff"').replace('stroke="#fff"','stroke="#F05A28"'):GIFT(s==='done',s==='out')}</div></div>`}
+function place(root,t){const p=$('.pr',root);if(!p)return;const L=p.getTotalLength(),d=Math.max(.05,Math.min(.985,t))*L,a=p.getPointAtLength(d),b=p.getPointAtLength(Math.min(L,d+3)),ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI+180;p.setAttribute('stroke-dasharray',`${t*100} 200`);
+ const c=$('.car',root);c.style.right='auto';c.style.left=a.x-23+'px';c.style.top=a.y-15.5+'px';c.style.transform=`rotate(${ang>180?ang-360:ang}deg)`;$$('.fl',root).forEach(f=>{const q=p.getPointAtLength(+f.dataset.t*L);f.setAttribute('transform',`translate(${q.x} ${q.y})`);f.firstChild.setAttribute('stroke',+f.dataset.t<=t?'#F05A28':'var(--m)')})}
+function split(){/* رئيسيّةُ الكابتن: لا شريطَ فارغاً فيها ⇐ يُفسح المكانُ ويُختصر سطرُ «بين المدن» */
+ const u=bg(),k=390/780,z=(y0,y1,top)=>`<div class="sl" style="top:${top}px;height:${y1-y0}px;background-image:url(${u});background-position:0 -${y0}px"></div>`;
+ return `<div class="real" style="background:var(--g)"></div>${z(0,249,0)}${z(256,487,310)}${z(487,545,541)}<div style="position:absolute;left:16px;right:16px;top:598px;height:52px;border-radius:26px;background:var(--s);color:var(--t);display:flex;align-items:center;gap:14px;padding:0 20px;font-size:17px;font-weight:700"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF6A33" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 18-8-5-8 5z"/></svg><span style="flex:1">بين المدن</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--m)" stroke-width="3"><path d="M15 4l-8 8 8 8"/></svg></div>${z(660,770,664)}${z(764,867,742)}`}
+function playGift(ph,v){const s=$('.stage',ph),k=S[st.g][1],p=S[st.g][2];clearTimeout(ph.t);cancelAnimationFrame(ph.r);s.innerHTML=base()+gift(v);
+ const run=(from,to,ms,done)=>{const t0=performance.now();(function f(n){const q=Math.min(1,(n-t0)/ms),e=1-(1-q)**3;const t=from+(to-from)*e;if(v)place(s,t);if(q<1)ph.r=requestAnimationFrame(f);else done&&done()})(t0)};
+ const gb=$('.gb svg',s);
+ if(v)run(calm||k==='out'?p:Math.max(0,p-.35),p||.05,calm?1:900,()=>{if(k==='near')A($('.gb',s),[{transform:'none'},{transform:'scale(1.12) rotate(-4deg)'},{transform:'scale(1.12) rotate(4deg)'},{transform:'none'}],{duration:620,iterations:3,easing:'ease-in-out',fill:'none'});
+  if(k==='done')for(let i=0;i<16;i++){const d=document.createElement('i');d.className='pt';const g=at(s,gb);d.style.cssText=`left:${g.x-4}px;top:${g.y-4}px;width:${5+i%4*2}px;height:${5+i%4*2}px;background:${['#F05A28','#FFB27A','#14161A','#fff'][i%4]}`;s.append(d);const a=i/16*6.28;A(d,[{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*(46+i%3*22)}px,${Math.sin(a)*(34+i%3*16)}px) scale(.3)`,opacity:0}],{duration:900}).onfinish=()=>d.remove()}});
+ if(k==='earn'){s.insertAdjacentHTML('beforeend','<div class="end"><div><b>انتهت الرحلة</b><span>وصلت بالسلامة</span></div><i>+45</i></div>');const e=$('.end',s),src=at(s,$('.end i',s)),dst=at(s,$('.num',s));
+  A(e,[{transform:'translateY(70px)',opacity:0},{transform:'none',opacity:1}],{delay:500,duration:460});A($('.end i',s),[{transform:'scale(.5)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{delay:850,duration:420,easing:'ease-out'});
+  for(let i=0;i<9;i++){const d=document.createElement('i');d.className='pt';d.style.cssText=`left:${src.x-6}px;top:${src.y-6}px`;s.append(d);const w=(i%2?1:-1)*(24+i*7);const f=[];for(let j=0;j<=10;j++){const t=j/10;f.push({transform:`translate(${(dst.x-src.x)*t+Math.sin(t*3.14)*w}px,${(dst.y-src.y)*t}px) scale(${1-.45*t})`,opacity:j===0?0:j===10?0:1})}A(d,f,{delay:1400+i*55,duration:calm?1:760,easing:'cubic-bezier(.45,0,.4,1)'}).onfinish=()=>d.remove()}
+  ph.t=setTimeout(()=>{const num=$('.num',s),lf=$('.rt b',s),t0=performance.now();A($('.cnt',s),[{transform:'none'},{transform:'scale(1.16)'},{transform:'none'}],{duration:460,easing:'ease',fill:'none'});A(e,[{opacity:1},{opacity:0}],{delay:900,duration:300,fill:'forwards'});
+   (function f(n){const q=Math.min(1,Math.max(0,(n-t0)/800)),x=1-(1-q)**3;num.textContent=N(Math.round(1260+45*x));lf.textContent=Math.round(740-45*x);if(v)place(s,.63+.055*x);else{$('.tl',s).style.width=(.63+.055*x)*250+'px';$('.v0',s).style.right=(.63+.055*x)*245+'px'}if(q<1)ph.r=requestAnimationFrame(f)})(t0)},2120)}}
+
+/* ——— الألعاب: محرّكٌ واحدٌ صغير */
+let AC=null;const snd={on:false,p(f,d=.09,t='sine'){if(!this.on)return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch{}}};
+const spk=()=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/>${snd.on?'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/>':'<path d="M17 9.500l5 5M22 9.500l-5 5"/>'}</svg>`;
+const img=u=>{const i=new Image();i.src=u;return i},SIDE=img('sedan-side.webp'),TOP=img('comfort-top-white-96.webp');
+const best=(k,v)=>{try{const o=+localStorage.getItem('taxo.game.'+k)||0;if(v>o)localStorage.setItem('taxo.game.'+k,v);return Math.max(o,v||0)}catch{return v||0}};
+const RR=(c,x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
+const GAMES=[
+{name:'1. قهوة على الطريق',d:'اضغط لتسير واترك لتبطئ. الطريق تلال، والقهوة على السطح: قُد بنعومة حتى لا تنسكب.',how:'اضغط باستمرار لتسير، واترك لتبطئ. لا تسكب القهوة.',unit:'م',
+ init:g=>Object.assign(g,{x:0,v:0,cup:100,sl:0,sv:0,down:false}),
+ hill:x=>560+Math.sin(x/170)*34+Math.sin(x/71+2)*Math.min(26,8+x/900),
+ step(g,dt){const a=g.down?190:-150,sl=(this.hill(g.x+8)-this.hill(g.x-8))/16;const acc=a+sl*260;g.v=Math.max(0,Math.min(420,g.v+acc*dt));if(!g.down&&g.v<6)g.v=0;g.x+=g.v*dt;g.sv+=(-g.sl*70-g.sv*3.2-acc*.0135*60*dt*4)*dt*3;g.sl+=g.sv*dt*6;const t=Math.abs(g.sl);if(t>.42){g.cup-=(t-.42)*95*dt;if(Math.random()<dt*14){g.fx.push({x:195+g.sl*30,y:-1,vx:g.sl*90,vy:-90,l:.7});snd.p(260,.05)}}g.score=Math.floor(g.x/12);if(g.cup<=0)g.over('انسكبت القهوة')},
+ draw(g,c,W,H){const gr=c.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#FF9550');gr.addColorStop(.55,'#F05A28');gr.addColorStop(1,'#B9380A');c.fillStyle=gr;c.fillRect(0,0,W,H);c.fillStyle='rgba(255,236,214,.35)';c.beginPath();c.arc(300,190,58,0,7);c.fill();
+  c.fillStyle='rgba(20,22,26,.16)';for(let i=-1;i<9;i++){const x=i*70-(g.x*.25%70),h=60+((i+Math.floor(g.x*.25/70))*37%5+5)%5*22;RR(c,x,520-h,52,h+80,8)}
+  c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=6)c.lineTo(x,this.hill(g.x+x-195));c.lineTo(W,H);c.fillStyle='#14161A';c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.setLineDash([16,14]);c.lineDashOffset=g.x%30;c.beginPath();for(let x=0;x<=W;x+=6)c.lineTo(x,this.hill(g.x+x-195)+16);c.stroke();c.setLineDash([]);
+  const y=this.hill(g.x),an=Math.atan2(this.hill(g.x+30)-this.hill(g.x-30),60);c.save();c.translate(195,y);c.rotate(an);c.scale(-1,1);c.drawImage(SIDE,-70,-48,140,49);c.scale(-1,1);c.translate(-4,-46);c.fillStyle='#fff';c.beginPath();c.moveTo(-15,-34);c.lineTo(15,-34);c.lineTo(11,0);c.lineTo(-11,0);c.fill();c.fillStyle='#F05A28';RR(c,-13,-22,26,9,2);c.save();c.beginPath();c.moveTo(-15,-34);c.lineTo(15,-34);c.lineTo(12,-10);c.lineTo(-12,-10);c.clip();c.rotate(Math.max(-.7,Math.min(.7,g.sl)));c.fillStyle='#5B2A12';c.fillRect(-40,-34+(100-g.cup)*.2,80,8);c.restore();c.restore();
+  c.fillStyle='#5B2A12';g.fx=g.fx.filter(p=>p.l>0);for(const p of g.fx){if(p.y===-1)p.y=y-80;c.beginPath();c.arc(p.x,p.y,4,0,7);c.fill()}
+  c.fillStyle='rgba(20,22,26,.3)';RR(c,40,112,310,14,7);c.fillStyle=g.cup>35?'#fff':'#FFD0A8';RR(c,40,112,Math.max(14,310*g.cup/100),14,7)}},
+{name:'2. ارسم المشوار',d:'ارسم بإصبعك الطريق من السيارة إلى الراكب ثم إلى وجهته، وتسير السيارة عليه. كم مشواراً تنهي؟',how:'ارسم من السيارة إلى الراكب، ثم إلى العلم. تجنّب المباني.',unit:'مشوار',
+ init(g){Object.assign(g,{cx:195,cy:640,an:-1.57,path:[],draw:false,has:false,score:0});this.next(g)},
+ blocks:[[34,150,100,92],[176,150,84,92],[300,150,64,150],[34,290,60,150],[136,290,122,64],[136,400,122,64],[300,346,64,118],[34,490,100,84],[176,512,84,62],[300,512,64,150],[34,622,100,92],[176,690,188,46]],
+ hit(x,y,m=7){return x<14||x>376||y<136||y>760||this.blocks.some(b=>x>b[0]-m&&x<b[0]+b[2]+m&&y>b[1]-m&&y<b[1]+b[3]+m)},
+ spot(g){for(let i=0;i<300;i++){const x=20+Math.random()*350,y=142+Math.random()*610;if(!this.hit(x,y,15)&&Math.hypot(x-g.cx,y-g.cy)>150)return{x,y}}return{x:276,y:480}},
+ next(g){g.goal=this.spot(g)},
+ downAt(g,x,y){if(Math.hypot(x-g.cx,y-g.cy)<60){g.draw=true;g.path=[]}},
+ moveAt(g,x,y){if(!g.draw)return;const l=g.path.at(-1)||{x:g.cx,y:g.cy},d=Math.hypot(x-l.x,y-l.y),n=Math.ceil(d/6);for(let i=1;i<=n;i++){const q={x:l.x+(x-l.x)*i/n,y:l.y+(y-l.y)*i/n};if(this.hit(q.x,q.y)){g.draw=false;snd.p(150,.1);return}g.path.push(q)}},
+ step(g,dt){let m=235*dt;while(m>0&&g.path.length){const q=g.path[0],d=Math.hypot(q.x-g.cx,q.y-g.cy);if(d>0.5)g.an=Math.atan2(q.y-g.cy,q.x-g.cx);if(d<=m){g.cx=q.x;g.cy=q.y;m-=d;g.path.shift()}else{g.cx+=(q.x-g.cx)/d*m;g.cy+=(q.y-g.cy)/d*m;m=0}}
+  if(Math.hypot(g.cx-g.goal.x,g.cy-g.goal.y)<24){for(let i=0;i<10;i++)g.fx.push({x:g.goal.x,y:g.goal.y,vx:Math.cos(i*.63)*90,vy:Math.sin(i*.63)*90,l:.6});if(g.has){g.score++;snd.p(760,.14)}else snd.p(540,.1);g.has=!g.has;this.next(g)}},
+ draw(g,c,W,H){c.fillStyle='#E9ECF2';c.fillRect(0,0,W,H);c.strokeStyle='#fff';c.lineWidth=2;for(const b of this.blocks){c.fillStyle='#D5DAE4';RR(c,b[0]+3,b[1]+5,b[2],b[3],14);c.fillStyle='#fff';RR(c,b[0],b[1],b[2],b[3],14)}
+  c.strokeStyle='#F05A28';c.lineWidth=9;c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(g.cx,g.cy);for(const p of g.path)c.lineTo(p.x,p.y);c.stroke();
+  const p=g.goal,t=Math.sin(g.t*5)*3;c.fillStyle='rgba(240,90,40,.2)';c.beginPath();c.arc(p.x,p.y,24+t,0,7);c.fill();c.fillStyle=g.has?'#14161A':'#F05A28';c.beginPath();c.arc(p.x,p.y,14,0,7);c.fill();c.fillStyle='#fff';if(g.has){c.fillRect(p.x-4,p.y-8,2.5,16);c.fillRect(p.x-2,p.y-8,9,7)}else{c.beginPath();c.arc(p.x,p.y-3.5,3.8,0,7);c.fill();c.beginPath();c.arc(p.x,p.y+7,6.5,3.14,0);c.fill()}
+  c.save();c.translate(g.cx,g.cy);c.rotate(g.an+1.57);c.drawImage(TOP,-15,-30,30,60);c.restore();if(g.has){c.fillStyle='#F05A28';c.beginPath();c.arc(g.cx,g.cy,5,0,7);c.fill()}
+  c.fillStyle='#F05A28';for(const f of g.fx){c.beginPath();c.arc(f.x,f.y,4*f.l+1,0,7);c.fill()}}},
+{name:'3. إشارة خضراء',d:'السيارات تعبر التقاطع من كل جهة. اضغط لتنطلق في الفجوة، واترك لتقف. كم تقاطعاً تعبر؟',how:'اضغط لتنطلق، واترك لتقف عند الخط. اعبر بين السيارات.',unit:'تقاطع',
+ init:g=>Object.assign(g,{y:0,v:0,down:false,cars:[],seed:0,safe:0,score:0}),
+ step(g,dt){g.v+=((g.down?330:0)-g.v)*Math.min(1,dt*(g.down?5:9));g.y+=g.v*dt;const n=Math.floor(g.y/300);while(g.seed<n+4){const i=++g.seed,dir=i%2?1:-1,sp=(90+Math.min(110,i*7))*dir,gap=190-Math.min(60,i*3);for(let k=0;k<4;k++)g.cars.push({i,x:k*gap+Math.random()*50-60,sp,gap,h:i*300,c:(i+k)%3})}
+  g.cars=g.cars.filter(q=>q.h>g.y-300);for(const q of g.cars){q.x+=q.sp*dt;if(q.x>470)q.x-=4*q.gap;if(q.x<-80)q.x+=4*q.gap;const dy=Math.abs(q.h-g.y);if(dy<38&&Math.abs(q.x-195)<43)return g.over('اصطدام خفيف، حاول ثانية')}if(n>g.score){g.score=n;snd.p(620+n*14,.1)}},
+ draw(g,c,W,H){c.fillStyle='#1B1E25';c.fillRect(0,0,W,H);c.fillStyle='#2A2E37';c.fillRect(145,0,100,H);const Y=h=>600-(h-g.y);c.strokeStyle='rgba(255,255,255,.4)';c.lineWidth=3;c.setLineDash([18,18]);c.lineDashOffset=-(g.y%36);c.beginPath();c.moveTo(195,0);c.lineTo(195,H);c.stroke();c.setLineDash([]);
+  for(let i=Math.floor(g.y/300)-1;i<g.y/300+4;i++){if(i<1)continue;const y=Y(i*300);c.fillStyle='#2A2E37';c.fillRect(0,y-36,W,72);c.fillStyle='#fff';for(let k=0;k<6;k++)c.fillRect(150+k*16,y+42,9,14);c.fillStyle='#F05A28';c.save();c.translate(195,y);c.globalAlpha=.16;for(const a of [.7,-.7]){c.rotate(a);RR(c,-9,-48,18,96,9);c.rotate(-a)}c.restore();c.globalAlpha=1}
+  for(const q of g.cars){const y=Y(q.h);if(y<-60||y>H+60)continue;c.save();c.translate(q.x,y);c.rotate(q.sp>0?1.57:-1.57);c.fillStyle=['#8A909C','#5C6370','#B9BEC9'][q.c];RR(c,-16,-30,32,60,11);c.fillStyle='rgba(20,22,26,.65)';RR(c,-12,-14,24,12,4);RR(c,-12,12,24,9,4);c.fillStyle='#FFE2B8';c.fillRect(-12,-30,7,4);c.fillRect(5,-30,7,4);c.restore()}
+  const gl=c.createLinearGradient(0,470,0,575);gl.addColorStop(0,'rgba(255,210,160,0)');gl.addColorStop(1,'rgba(255,210,160,.35)');c.fillStyle=gl;c.beginPath();c.moveTo(185,572);c.lineTo(150,470);c.lineTo(240,470);c.lineTo(205,572);c.fill();c.drawImage(TOP,176,562,38,76)}}];
+function openGame(ph,n){const s=$('.stage',ph),G=GAMES[n],b=$('.gsm',s);if(ph.g)return;b.style.display='block';b.innerHTML=`<canvas width="780" height="1690"></canvas><div class="hud"><button class="x" aria-label="خروج">✕</button><div class="sc">0</div><button class="so" aria-label="الصوت">${spk()}</button></div>`;
+ const cv=$('canvas',b),c=cv.getContext('2d');c.scale(2,2);const g={t:0,left:45,fx:[],score:0,run:false,over(m){if(!this.run)return;this.run=false;end(m)}};G.init(g);
+ /* سيّارةُ الرأس نفسُها تدخل اللعبة */
+ const f=document.createElement('img');f.src='sedan-side.webp';f.style.cssText='position:absolute;z-index:12;left:15px;top:118px;width:134px';s.append(f);G.draw(g,c,390,845);A(b,[{clipPath:'circle(40px at 82px 142px)'},{clipPath:'circle(1000px at 82px 142px)'}],{duration:calm?1:560,easing:'cubic-bezier(.6,0,.2,1)'});A(f,[{transform:'none',opacity:1},{transform:'translate(113px,390px) scale(1.05)',opacity:1,offset:.8},{transform:'translate(113px,390px) scale(1.05)',opacity:0}],{duration:calm?1:620,easing:'cubic-bezier(.6,0,.2,1)'}).onfinish=()=>f.remove();
+ const box=h=>{$('.msg',b)?.remove();if(h)b.insertAdjacentHTML('beforeend',`<div class="msg">${h}</div>`)};
+ const go=()=>{box('');Object.assign(g,{t:0,left:45,fx:[],score:0});G.init(g);g.run=true;last=performance.now();loop(last)};
+ const end=m=>{const r=best(n,g.score);box(`<b>${m}</b><span>${N(g.score)} ${G.unit}<br>أفضل نتيجة على هذا الهاتف: ${N(r)}</span><button>مرة أخرى</button>`);$('.msg button',b).onclick=go};
+ let last=0;const loop=n2=>{if(!ph.g||!g.run)return;const dt=Math.min(.033,(n2-last)/1000);last=n2;g.t+=dt;g.left-=dt;G.step(g,dt);for(const q of g.fx){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=(n===0?500:0)*dt;q.l-=dt}g.fx=g.fx.filter(q=>q.l>0);G.draw(g,c,390,845);$('.sc',b).textContent=`${N(g.score)} · ${Math.max(0,Math.ceil(g.left))}ث`;if(g.left<=0)g.over('انتهى الوقت');if(g.run)requestAnimationFrame(loop)};
+ const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*390/r.width,(e.clientY-r.top)*845/r.height]};
+ cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);g.down=true;G.downAt?.(g,...pos(e))};cv.onpointermove=e=>{if(g.down)G.moveAt?.(g,...pos(e))};cv.onpointerup=cv.onpointercancel=()=>{g.down=false;g.draw=false};
+ $('.so',b).onclick=e=>{snd.on=!snd.on;e.currentTarget.innerHTML=spk();snd.p(600)};
+ $('.x',b).onclick=()=>{ph.g=null;g.run=false;A(b,[{clipPath:'circle(1000px at 82px 142px)'},{clipPath:'circle(0px at 82px 142px)'}],{duration:calm?1:420,easing:'cubic-bezier(.5,0,.2,1)'}).onfinish=()=>{b.style.display='none';b.innerHTML=''}};
+ ph.g=g;box(`<b>${G.name.slice(3)}</b><span>${G.how}</span><button>ابدأ</button>`);$('.msg button',b).onclick=go}
+function drawGame(ph,n){if(ph.g)return;const s=$('.stage',ph);full(s);s.insertAdjacentHTML('beforeend',`<button class="tapcar" aria-label="افتح ${GAMES[n].name}"></button><div class="gsm"></div>`);$('.tapcar',s).onclick=()=>openGame(ph,n)}
+
+const T={intro:[['النسخة الأولى','كما اخترتها، للمقارنة.','1.7 ثانية'],['أ. ضوء وعمق','للشريطين حجم وظل ولمعة، وومضة عند التقائهما، ثم يصير البرتقالي رأس الشاشة.','2 ثانية — أقترحها'],['ب. مسارا ضوء','خطا ضوء يعبران الشاشة ويلتقيان في الـX، ثم ينزل الرأس البرتقالي. أخف وأهدأ.','1.9 ثانية']],
+gift:[['النسخة الأولى','فوق الرئيسية الحقيقية، للمقارنة.',''],['أ. البطاقة','طريق منحنٍ بمحطات، والسيارة تميل معه، والهدية تنفتح عند الوصول.','أقترحها'],['ب. الطريق المفتوح','بلا بطاقة: الطريق نفسه تحت «إلى أين؟». أخف على الشاشة.','']],
+game:GAMES.map((g,i)=>[g.name,g.d,['مناسبة للاثنين — أقترحها للراكب','أقترحها للكابتن','أسرعها وأبسطها'][i]])};
+const P={intro:playIntro,gift:playGift,game:drawGame};
+for(const id in T)T[id].forEach((t,i)=>{const d=document.createElement('div');d.className='item';d.innerHTML=`<div class="phone"><div class="stage"></div></div><h3>${t[0]}</h3><small>${t[1]}</small>${t[2]?`<small><b>${t[2]}</b></small>`:''}`;$('#'+id).append(d);const ph=$('.phone',d);ph.play=()=>P[id](ph,i);if(id!=='game')ph.onclick=ph.play;
+ new ResizeObserver(()=>{$('.stage',ph).style.transform=`scale(${ph.clientWidth/390})`}).observe(ph);new IntersectionObserver(e=>{if(e[0].isIntersecting)ph.play()},{threshold:.55}).observe(ph)});
+const seen=p=>{const r=p.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0&&r.left<innerWidth&&r.right>0};
+const paint=()=>{$$('.stage').forEach(s=>s.classList.toggle('dk',st.th==='d'));$$('.phone').forEach(p=>{if(p.g){p.g.run=false;p.g=null}p.play()})};
+$('#states').innerHTML=S.map((x,i)=>`<button data-g="${i}" aria-pressed="${i===1}">${x[0]}</button>`).join('');
+$$('[data-g]').forEach(b=>b.onclick=()=>{st.g=+b.dataset.g;$$('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));$$('#gift .phone').forEach(p=>p.play())});
+$$('[data-app],[data-th]').forEach(b=>b.onclick=()=>{const k=b.dataset.app?'app':'th';st[k]=b.dataset[k];$$(`[data-${k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b));paint()});
+paint();
+</script>
+</body></html>

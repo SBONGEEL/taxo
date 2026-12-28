@@ -676,6 +676,12 @@ function PowerBar({ phase, cut, asking, covered, known, liveLine, onAsk, onNo, o
   const max = Math.max(0, track - KNOB - 12);
   const latest = useRef({ max, rtl, onAsk, onYes, covered });
   latest.current = { max, rtl, onAsk, onYes, covered };
+  // **المقبضُ في مكانه كلّما عاد الشريط**: من سحب فاتّصل يختفي الشريطُ وسطَ رجوع المقبض، فكان يبقى حيث توقّف — ويظهر بعد «أوقف الاستقبال»
+  // في الوسط فوق الكلام (قِيس على S21، 2247)
+  useEffect(() => {
+    pull.stopAnimation();
+    pull.setValue(0);
+  }, [phase, pull]);
 
   const responder = useMemo(
     () =>
