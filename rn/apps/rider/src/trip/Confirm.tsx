@@ -8,7 +8,7 @@
 // **ما في اللوحة ولم يُبنَ، بقصد**: «ملاحظة للكابتن» — لا مقابلَ لها في التطبيق الحاليّ ولا في الخادم (ميزةٌ جديدة تحتاج إذنَ
 // المالك). مكانَها «رمز العرض» الموجود، حيث مفتاحُه مشتعل.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import { elevation, fonts, motion, radius, space } from '@taxo/core';
 import { Button, Chip, Dashes, Field, InkSurface, LineIcon, Press, Sheet, Skeleton, Txt, carImage, useUi } from '@taxo/ui';
@@ -18,6 +18,7 @@ import { createBooking, getMyUnconfirmed, requestRide } from '@/api/endpoints';
 import type { Ride, RideEstimate, VehicleCategory } from '@/api/types';
 import { useConfirmRide } from '@/components/home/useConfirmRide';
 import { useNearestEta } from '@/lib/arrival';
+import { useConnection } from '@/lib/connection';
 import { reverseArea } from '@/lib/geocode';
 import { shownCategories } from '@/lib/home-cars-core';
 import { hoursLabel } from '@/lib/hourly';
@@ -43,6 +44,12 @@ import { HOURLY_START, NO_STOPS, type TripDraft } from './types';
 const ORANGE = '#F05A28';
 const INK = '#14161A';
 const nothing = () => undefined;
+/** أعطالُ الطريق لا رفضُ الخادم — بنصوص `@/api/client` نفسِها (المنطقُ المنقول يعيد نصّاً لا رمزاً)، وباللغة الحاضرة */
+const transient = (error: string) =>
+  error === tr('اتصالك بالإنترنت ضعيف أو غير مستقر — نعيد المحاولة تلقائياً') ||
+  error === tr('لا يوجد اتصال بالإنترنت') ||
+  error === tr('تعذّر الاتصال بالخادم') ||
+  error === tr('تعذّر حساب السعر');
 
 interface Props {
   draft: TripDraft;
@@ -108,8 +115,12 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
 
   const stops = draft.stops ?? NO_STOPS;
   const { service } = draft;
+  // **إعادةُ السعر** (قِيس على هواوي ٢٨/١٢): سقط الخادمُ لحظةً فقالت الشاشةُ «نعيد المحاولة تلقائياً» ولم يُسأل ثانيةً — والمنطقُ
+  // المنقول يسأل حين تتبدّل مدخلاتُه وحدَها. فنسخةٌ جديدةٌ من نقطة الانطلاق نفسِها تعيد السؤال، بلا مسٍّ للمنقول
+  const [asked, setAsked] = useState(0);
+  const pickup = useMemo(() => (asked >= 0 ? { ...draft.pickup } : draft.pickup), [draft.pickup, asked]);
   const c = useConfirmRide({
-    pickup: draft.pickup,
+    pickup,
     pickupAddress: draft.pickupName ?? pickupLine,
     dropoff: draft.dropoff,
     dropoffAddress: draft.dropoffAddress,
@@ -133,6 +144,32 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
   });
 
   const { estimate } = c;
+
+  // انقطاعٌ لا رفض: يُعاد وحدَه بمهلةٍ تطول (٣ ثمّ ٦ ثمّ ١٢ ثمّ كلَّ ٢٠ ثانية)، وفوراً حين تعود الشبكة. وما رفضه الخادمُ بنصّه لا يُكرَّر إلا بزرّه
+  const connection = useConnection();
+  const failures = useRef(0);
+  const wasDown = useRef(false);
+  const lost = c.error !== null && transient(c.error);
+  useEffect(() => {
+    if (c.loading) return undefined;
+    if (!lost) {
+      failures.current = 0;
+      return undefined;
+    }
+    const timer = setTimeout(() => setAsked((n) => n + 1), Math.min(20_000, 3_000 * 2 ** failures.current));
+    failures.current += 1;
+    return () => clearTimeout(timer);
+  }, [c.loading, lost]);
+  useEffect(() => {
+    if (connection !== 'ok') {
+      wasDown.current = true;
+      return;
+    }
+    if (!wasDown.current) return;
+    wasDown.current = false;
+    failures.current = 0;
+    if (lost) setAsked((n) => n + 1);
+  }, [connection, lost]);
 
   // ——— «تفاوض» والباقة: بشروط `ConfirmRideT2` نفسِها — وما يُختار ممّا لا يُجمع يُطفئه بعلّته لا صامتاً
   const special = c.parcelMode || c.hourlyMode;
@@ -343,9 +380,12 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
       </View>
 
       {c.error ? (
-        <Txt color={ui.c.danger} style={styles.note} testID="trip-fare-error">
-          {c.error}
-        </Txt>
+        <>
+          <Txt color={ui.c.danger} style={styles.note} testID="trip-fare-error">
+            {c.error}
+          </Txt>
+          <Button testID="trip-fare-retry" label={tr('أعد المحاولة')} kind="soft" size="md" busy={c.loading} disabled={c.loading} onPress={() => setAsked((n) => n + 1)} />
+        </>
       ) : null}
       {c.walletNote ? (
         <Txt color={ui.c.warning} style={styles.note} testID="trip-wallet-note">

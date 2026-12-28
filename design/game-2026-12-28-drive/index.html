@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>TAXO — نموذج لعبة القيادة</title>
+<meta name="claude:search" content="Playable prototype of a small original 3D taxi driving game for the TAXO apps, in Arabic: a steering wheel and pedals on screen, one full game ride from accepting to drop-off in a small neighbourhood, with a rotating mini map and a route line.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@700;800&display=swap">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#F6D9BC;color:#14161A;font:500 16px/1.5 "Readex Pro",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.top{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;gap:8px;pointer-events:none}
+.tag{background:#6B4FD8;color:#fff;border-radius:999px;padding:0 16px;min-height:44px;display:flex;align-items:center;font-weight:700}
+.stars{margin-inline-start:auto;background:#fff;border-radius:999px;min-height:44px;padding:0 14px;display:flex;align-items:center;gap:6px;font:800 17px Unbounded}
+.top button{pointer-events:auto;width:44px;height:44px;border:0;border-radius:50%;background:#fff;display:grid;place-items:center;cursor:pointer}
+#goal{position:fixed;top:calc(max(12px,env(safe-area-inset-top)) + 54px);left:50%;transform:translateX(-50%);background:#fff;border-radius:22px;padding:9px 18px;text-align:center;font-weight:600;max-width:calc(100% - 24px);transition:opacity .25s}
+#goal b{font:800 18px Unbounded,"Readex Pro";unicode-bidi:isolate}
+#goal small{display:block;color:#5B616E;font-size:14px}
+#toast{position:fixed;top:31%;left:50%;transform:translate(-50%,0) scale(.9);background:#14161A;color:#fff;border-radius:999px;padding:9px 20px;font-weight:700;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0) scale(1)}#toast.good{background:#2E8F86}
+.pad{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));height:178px;pointer-events:none;direction:ltr}
+.pad>*{position:absolute;pointer-events:auto;touch-action:none}
+#wheel{left:12px;bottom:8px;width:148px;height:148px}
+#map{left:50%;bottom:4px;width:104px;height:104px;margin-left:-44px;border-radius:30px;border:4px solid #fff;pointer-events:none}
+#kmh{left:50%;bottom:112px;width:104px;margin-left:-44px;text-align:center;font:800 21px/1.1 Unbounded;color:#14161A;pointer-events:none;background:#fff;border-radius:16px;padding:5px 0 4px}
+#kmh small{display:block;font:600 14px "Readex Pro";color:#5B616E}
+.ped{border:0;border-radius:18px;color:#fff;font:700 15px "Readex Pro";display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;cursor:pointer}
+#gas{right:12px;bottom:8px;width:58px;height:128px;background:linear-gradient(#3AA79C,#227268)}
+#brk{right:78px;bottom:8px;width:60px;height:92px;background:linear-gradient(#D9604C,#A83A2A)}
+.ped.on{transform:translateY(5px) scale(.96);filter:brightness(1.15)}
+#gear{right:12px;bottom:144px;width:126px;height:44px;border:0;border-radius:22px;background:#fff;color:#14161A;font:700 15px "Readex Pro";cursor:pointer}
+#gear.r{background:#14161A;color:#fff}
+/* بطاقةُ اللعبة: فقّاعةُ كلامٍ بنفسجيّةٌ من راكبٍ كرتونيّ — لا تذكرةٌ داكنةٌ ولا برتقاليٌّ ولا عدّادُ ثوانٍ كطلب الكابتن */
+.bub{position:fixed;left:50%;top:27%;transform:translateX(-50%);width:min(340px,calc(100% - 32px));background:#fff;border:4px solid #6B4FD8;border-radius:34px;padding:18px 18px 16px;text-align:center;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.bub:after{content:"";position:absolute;bottom:-21px;right:52px;width:34px;height:34px;background:#fff;border:4px solid #6B4FD8;border-width:0 0 4px 4px;transform:rotate(-45deg);border-radius:0 0 0 8px}
+.bub.end:after{display:none}
+.bub em{font-style:normal;background:#EDE8FF;color:#4B35A8;border-radius:999px;padding:4px 14px;font-weight:700;display:inline-block}
+.bub h2{font-size:22px;line-height:1.35;margin:10px 0 2px}.bub p{margin:0 0 12px;color:#4A505C}
+.bub button{width:100%;min-height:54px;border:0;border-radius:27px;background:#6B4FD8;color:#fff;font:700 18px "Readex Pro";cursor:pointer}
+.bub .s{display:flex;justify-content:center;gap:6px;margin:8px 0 6px}
+@keyframes pop{from{transform:translateX(-50%) scale(.8);opacity:0}}
+button:focus-visible{outline:3px solid #14161A;outline-offset:3px}
+@media (orientation:landscape) and (max-height:520px){#wheel{left:26px}#gas{right:26px}#brk{right:96px}#gear{right:26px}#goal{top:12px}.bub{top:8%}.bub:after{display:none}#toast{top:26%}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="لعبة القيادة"></canvas>
+<div class="top"><span class="tag">لعبة</span><button id="snd" aria-label="الصوت"></button><button id="bz" aria-label="الاهتزاز"></button><span class="stars"><svg width="20" height="20" viewBox="0 0 24 24" fill="#F2A93B" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.100 1.100-6.500L2.600 9.400l6.500-.9z"/></svg><b id="tot">0</b></span></div>
+<div id="goal" hidden></div><div id="toast" role="status"></div>
+<div class="pad"><canvas id="wheel" width="296" height="296" aria-label="المقود"></canvas><div id="kmh"><span id="spd">0</span><small>كم/س</small></div><canvas id="map" width="208" height="208" aria-label="الخريطة"></canvas><button class="ped" id="brk">فرامل</button><button class="ped" id="gas">بنزين</button><button id="gear" aria-label="ناقل الحركة">للأمام</button></div>
+<script src="world.js"></script>
+<script src="drive.js"></script>
+<script src="play.js"></script>
+</body>
+</html>
