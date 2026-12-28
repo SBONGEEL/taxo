@@ -295,6 +295,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [app.country],
   );
+  const rateOn = app.feature(RATE_FLAG);
   const openPath = useCallback((path: string, title: string) => {
     const serviceAt = /^\/services\/([^/?]+)$/.exec(path);
     if (serviceAt?.[1]) {
@@ -316,9 +317,20 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     } else if (path === '/wallet') {
       setNotifsOpen(false);
       setTab('wallet');
+    } else if (path === '/offers' || path === '/rides') {
+      // **«عروضي» و«رحلاتي» لسانان لا صفحتان** — وكانت سبعُ بطاقاتٍ حيّةٍ تفتح `/offers` فتقول «لم تُبنَ بعد» (وُجد على هواوي ٢٨/١٢، وهو
+      // في المنشور 2247)
+      setNotifsOpen(false);
+      setPage(null);
+      setTab(path === '/offers' ? 'offers' : 'rides');
+    } else if (path === '/notifications' || path === '/account/notifications') setNotifsOpen(true);
+    else if (path === '/rate') {
+      if (rateOn && googleReviewAvailable()) void rateNow('push');
     } else if (accountPage) setPage(accountPage);
-    else setUnbuilt(title);
-  }, [payRequest, startService]);
+    // **ومسارٌ لا نعرفه إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`) — واسمُه يُقال في بناء التجربة وحدَه
+    else if (IS_TRIAL) setUnbuilt(title);
+    else setTab('home');
+  }, [payRequest, rateOn, startService]);
   // **رابطٌ من خارج التطبيق** (`core/src/links.ts`): بطاقةُ TAXO تُفتح ورمزُها مكتوب (`RedeemLink`)، وما بُني يُفتح بمساره، **والمسارُ
   // المجهولُ إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`). ولا يُفتح شيءٌ فوق رحلةٍ أو تذكرتها
   const [linkedCard, setLinkedCard] = useState('');
@@ -651,14 +663,12 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       const { banner } = target;
       // رابطٌ خارجيّ يُفتح في متصفّح الهاتف كما في التطبيق الحاليّ — والداخليُّ يفتح شاشتَه
       if (banner.link_kind === 'external' && banner.link) {
-        void Linking.openURL(banner.link).catch(() => setUnbuilt(banner.title));
+        void Linking.openURL(banner.link).catch(() => undefined);
         return;
       }
-      if (banner.link_kind === 'internal' && banner.link) {
-        openPath(banner.link, banner.title);
-        return;
-      }
-      setUnbuilt(banner.title);
+      if (banner.link_kind === 'internal' && banner.link) openPath(banner.link, banner.title);
+      // بطاقةُ Google الرسميّة داخل التطبيق وحدَها — لا متجرَ ولا رابط، وإن لم يُظهرها Google فلا شيء
+      else if (banner.link_kind === 'in_app_review') void rateNow('board');
       return;
     }
     if (target.kind === 'service') {

@@ -265,7 +265,14 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       setPage(null);
       setTab('earnings');
       setWalletPage(path === '/account/debt' ? 'debt' : path === '/wallet/ledger' ? 'ledger' : path === '/wallet/card' ? 'card' : path === '/gift-points' ? 'gifts' : 'withdrawals');
-    } else setUnbuilt(title);
+    } else if (path === '/rides') {
+      setNotifsOpen(false);
+      setPage(null);
+      setTab('rides');
+    } else if (path === '/notifications' || path === '/account/notifications') setNotifsOpen(true);
+    // **ومسارٌ لا نعرفه إلى الرئيسيّة** — واسمُه يُقال في بناء التجربة وحدَه
+    else if (IS_TRIAL) setUnbuilt(title);
+    else setTab('home');
   }, [hasEarningsTab, hasMissionsTab, rateOn]);
   // **إشعارُ النظام** (`App.tsx::PushRouter` في التطبيق الحاليّ): الواصلُ والتطبيقُ مفتوحٌ يُرسم بلاغاً من باب المقبس نفسِه — النظامُ لا
   // يرسم شيئاً حينها — والمنقورُ يفتح وجهتَه، **ومنه الذي فتح التطبيقَ من إغلاقه** (تحفظه الوحدةُ حتى نسمع)
@@ -465,21 +472,19 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       case 'service':
         // بلاطةُ خدمةٍ تفتح مقصدَها (`/services/<خدمة>` ⇐ شاشتُها) — وما لم يُبنَ يقول ذلك باسمه
         if (target.tile.destination) openPath(target.tile.destination, target.tile.title);
-        else setUnbuilt(target.tile.title);
+        else if (IS_TRIAL) setUnbuilt(target.tile.title);
         return;
       case 'banner': {
         const { banner } = target;
         // رابطٌ خارجيّ يُفتح في متصفّح الهاتف كما في التطبيق الحاليّ — والداخليُّ يفتح شاشتَه (وما لم يُبنَ منها يقول ذلك باسمه)
         if (banner.link_kind === 'external' && banner.link) {
-          void Linking.openURL(banner.link).catch(() => setUnbuilt(banner.title));
+          void Linking.openURL(banner.link).catch(() => undefined);
           return;
         }
         if (banner.link_kind === 'internal' && banner.link) {
           pageFromServices.current = false;
           openPath(banner.link, banner.title);
-          return;
         }
-        setUnbuilt(banner.title);
         return;
       }
     }

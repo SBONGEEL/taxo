@@ -41,6 +41,7 @@ import { estimateRide, getMyKmPackages } from '@/api/endpoints';
 import type { Airport, Coordinates, PromoBanner, VehicleCategory } from '@/api/types';
 import { type QuickChip, quickChips, shownCategories } from '@/lib/home-cars-core';
 import { tr } from '@/lib/i18n';
+import { googleReviewAvailable } from '@/lib/rate-prompt';
 import { VEHICLE_LABEL } from '@/lib/labels';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { useSmartDestination } from '@/lib/smart-destination';
@@ -274,7 +275,12 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
   const gift = useGiftRoad(app.user?.id, active);
   const openGifts = () => onOpen({ kind: 'service', key: 'gift' });
   const hasAbove = gift !== null || home.offline || locationOff || strip !== null;
-  const hasBelow = home.loading || (home.storefront?.banners.length ?? 0) > 0 || services.length > 0;
+  const [rated, setRated] = useState<readonly string[]>([]);
+  const banners = useMemo(
+    () => (home.storefront?.banners ?? []).filter((banner) => banner.link_kind !== 'in_app_review' || (googleReviewAvailable() && !rated.includes(banner.id))),
+    [home.storefront, rated],
+  );
+  const hasBelow = home.loading || banners.length > 0 || services.length > 0;
   const duoHeight = useMemo(() => {
     if (viewHeight <= 0 || (hasBelow && belowHeight <= 0)) return DUO_MIN + 12;
     const above = hasAbove ? aboveHeight + space.xl : 0;
@@ -486,14 +492,18 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
         <View style={styles.below} onLayout={(event) => setBelowHeight(event.nativeEvent.layout.height)}>
         {home.loading ? (
           <Skeleton height={adDeckHeight(contentWidth)} round={radius.card} style={styles.block} />
-        ) : home.storefront && home.storefront.banners.length > 0 ? (
+        ) : banners.length > 0 ? (
           <View style={styles.block}>
             <AdDeck
-              banners={home.storefront.banners}
+              // إعلانُ «قيّم داخل التطبيق» لا يُرسم حيث لا بطاقةَ Google تُفتح، ومن نقره الآن لا يراه حتى يُعاد الجلب
+              banners={banners}
               width={contentWidth}
               active={active}
               loadImage={bannerImage}
-              onOpen={(banner) => onOpen({ kind: 'banner', banner })}
+              onOpen={(banner) => {
+                if (banner.link_kind === 'in_app_review') setRated((ids) => [...ids, banner.id]);
+                onOpen({ kind: 'banner', banner });
+              }}
             />
           </View>
         ) : null}
