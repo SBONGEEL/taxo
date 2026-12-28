@@ -402,6 +402,6 @@ const styles = StyleSheet.create({
   report: { gap: space.md },
   input: { minHeight: 64, borderRadius: radius.field, borderWidth: 1, paddingHorizontal: space.xl, paddingVertical: space.lg, fontFamily: fonts.regular, fontSize: 14, lineHeight: 21, textAlignVertical: 'top' },
   link: { height: 44, alignItems: 'center', justifyContent: 'center' },
-  linkText: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 19, textDecorationLine: 'underline' },
+  linkText: { fontFamily: fonts.semibold, fontSize: 13.5, lineHeight: 19 },
   foot: { paddingHorizontal: space.page, paddingTop: space.lg },
 });

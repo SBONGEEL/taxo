@@ -147,7 +147,8 @@ export function VerifyCode({ phone, method, otpLength, requestChallenge, onProve
     <View style={styles.stack} testID="verify-code">
       <View style={styles.sent}>
         <Txt v="label" color={ui.c.muted} style={styles.center} testID="verify-sent">
-          {sentLine}
+          {/* **لا يُقال «أرسلنا» قبل أن يُرسل** (٢٨/١٢): كان يبقى فوق سبب الفشل، فيقرأ من لا واتسابَ له أنّ رمزاً في الطريق */}
+          {channel ? sentLine : null}
           {/* الرقمُ من اليسار كما يُكتب */}
           <Txt v="label" color={ui.c.text} style={styles.strong}>{`‪${channel === 'email_otp' && sentTo ? sentTo : phone}‬`}</Txt>
         </Txt>

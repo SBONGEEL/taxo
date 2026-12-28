@@ -380,5 +380,5 @@ const styles = StyleSheet.create({
   plateNo: { fontFamily: fonts.num, fontSize: 15, lineHeight: 20 },
   actions: { gap: space.md, marginTop: space.sm },
   link: { alignSelf: 'center', paddingVertical: space.md, paddingHorizontal: space.lg },
-  linkText: { fontFamily: fonts.semibold, textDecorationLine: 'underline' },
+  linkText: { fontFamily: fonts.semibold },
 });

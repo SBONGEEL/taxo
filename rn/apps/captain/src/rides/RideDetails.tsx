@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   valueStrong: { fontFamily: fonts.num, fontSize: 15, lineHeight: 21 },
   note: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radius.field, paddingVertical: space.md, paddingHorizontal: space.lg },
   link: { alignSelf: 'center', paddingVertical: space.md, paddingHorizontal: space.lg },
-  linkText: { fontFamily: fonts.semibold, textDecorationLine: 'underline' },
+  linkText: { fontFamily: fonts.semibold },
   foot: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.lg, paddingHorizontal: space.page, gap: space.md },
   acts: { flexDirection: 'row', gap: space.md },
 });

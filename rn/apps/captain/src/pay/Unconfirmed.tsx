@@ -524,5 +524,5 @@ const styles = StyleSheet.create({
   stripTall: { alignItems: 'flex-start' },
   stripStack: { gap: space.sm },
   stripLink: { alignSelf: 'flex-start', paddingVertical: space.xs },
-  linkText: { fontFamily: fonts.bold, textDecorationLine: 'underline' },
+  linkText: { fontFamily: fonts.bold },
 });

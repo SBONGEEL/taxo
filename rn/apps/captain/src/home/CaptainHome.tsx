@@ -1012,7 +1012,7 @@ function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter
           </Txt>
           {method ? (
             <View style={styles.cash}>
-              <Txt color="#FFFFFF" numberOfLines={1} style={styles.cashText}>
+              <Txt color="#FFFFFF" numberOfLines={2} style={styles.cashText}>
                 {method}
               </Txt>
             </View>
@@ -1168,8 +1168,8 @@ const styles = StyleSheet.create({
   stub: { width: 92, alignItems: 'center', justifyContent: 'center', gap: 2, paddingStart: 6 },
   stubNum: { fontFamily: fonts.num, fontSize: 24, lineHeight: 32 },
   stubCur: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 16 },
-  cash: { height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.13)', justifyContent: 'center', marginTop: 6 },
-  cashText: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 17 },
+  cash: { minHeight: 28, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.13)', justifyContent: 'center', marginTop: 6 },
+  cashText: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   facts: { gap: 4, marginTop: 10 },
   fact: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 20 },
