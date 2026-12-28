@@ -138,8 +138,16 @@ export function WalletT2Screen() {
               <span className="wc-part-num" dir="ltr">{formatAmount(free, wallet.currency)}</span>{" "}
               <span className="wc-part-cur">{currency}</span>
             </div>
+            {/* **ما فوق المجمّد وتحت حدِّ السحب** (أمرُ المالك ٢٨/١٢): له في رصيده العاديّ، ويُفتح سحبُه عند الحدّ */}
+            {block === "below_minimum" && Number(wallet.available_for_withdrawal) > 0 ? (
+              <div className="wc-part">
+                <span className="wc-part-label">{tr("العادي")}</span>
+                <span className="wc-part-num" dir="ltr">{formatAmount(wallet.available_for_withdrawal, wallet.currency)}</span>{" "}
+                <span className="wc-part-cur">{currency}</span>
+              </div>
+            ) : null}
             <div className="wc-part">
-              <span className="wc-part-label">{tr("محجوز")}</span>
+              <span className="wc-part-label">{tr("المجمّد")}</span>
               <span className="wc-part-num" dir="ltr">{formatAmount(wallet.reserved_amount, wallet.currency)}</span>{" "}
               <span className="wc-part-cur">{currency}</span>
             </div>
@@ -190,11 +198,12 @@ export function WalletT2Screen() {
               {Number(wallet.balance) > 0 ? tr("رصيدك كلُّه محجوز — التفصيل أدناه.") : null}
             </span>
           </div>
-        ) : block === null && (hasMinimum || hasReserve) ? (
-          <p className="wc-rule">
-            {hasMinimum ? tr("السحب يبدأ من رصيد {0}.", { 0: minimum }) : null}{" "}
-            {hasReserve ? tr("المحجوز لك، ويعود عند إغلاق حسابك.") : null}
-          </p>
+        ) : block === null && hasMinimum ? (
+          <p className="wc-rule">{tr("السحب يبدأ من رصيد {0}.", { 0: minimum })}</p>
+        ) : null}
+        {/* **سببُ التجميد يُقال دائماً** لا بعد بلوغ الحدّ وحدَه */}
+        {hasReserve ? (
+          <p className="wc-rule">{tr("أول {0} في محفظتك مجمّدة: هي لك، وتعود إليك عند إغلاق حسابك.", { 0: `${formatAmount(wallet.withdrawal_reserve_amount, wallet.currency)} ${currency}` })}</p>
         ) : null}
 
         {/* ── ما يُقال عن الرصيد حين يقع — كما كان ── */}

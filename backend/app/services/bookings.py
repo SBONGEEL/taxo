@@ -164,6 +164,7 @@ async def create(
     gender_preference: GenderPreference | None = None,
     payment_method_hint: PaymentMethod | None = None,
     guaranteed: bool = False,
+    first_ride: bool = False,
 ) -> RideBooking:
     """يكتب حجزاً واحداً. الـcommit للراوتر.
 
@@ -222,6 +223,7 @@ async def create(
     if guaranteed and not categories.is_builtin(vehicle_category):
         raise InvalidInput("الحجزُ المضمون لـ«اقتصادي» و«مريح» وحدهما الآن")
     estimate: Decimal | None = None
+    distance: Decimal | None = None
     try:
         quote = await pricing.estimate(
             session,
@@ -231,6 +233,7 @@ async def create(
             dropoff=dropoff,
         )
         estimate = quote.fare
+        distance = quote.route.distance_km if quote.route is not None else None
     except (AppError, HTTPError) as caught:
         logger.warning("تعذّر تقدير أجرة حجزٍ لـ%s: %s", rider.id, caught)
 
@@ -248,6 +251,11 @@ async def create(
         status=BookingStatus.PENDING,
         estimated_fare_at_booking=estimate,
     )
+    # **«رحلتك الأولى علينا» تُحجز لهذا الموعد** (قرارُ المالك ٢٨/١٢) — قبل الإضافة: حجزٌ يُردّ لا يترك صفّاً
+    if first_ride:
+        from app.services import first_ride as first_ride_service
+
+        await first_ride_service.hold_for(session, booking=booking, rider=rider, distance_km=distance)
     session.add(booking)
     await session.flush()
     # **الحجزُ المضمون يحفظ رسمَه في المعاملة نفسِها** (§٦٣-ج/٣) — ويُرفض الحجزُ كلُّه إن لم يكفِ الرصيد
@@ -319,6 +327,8 @@ async def create_ride_for(session: AsyncSession, booking: RideBooking) -> Ride:
         dropoff_address=booking.dropoff_address,
         gender_preference=preference,
         scheduled_for=booking.scheduled_at,
+        first_ride=booking.first_ride_cover_at_booking is not None,
+        first_ride_held=booking if booking.first_ride_cover_at_booking is not None else None,
     )
 
 
@@ -419,6 +429,8 @@ async def execute(
             # **ما عُرض على الكبتن يُجمَّد على الرحلة**: الشارةُ تُقرأ من الرحلة
             # لا من الحجز، فتبقى صحيحةً وإن تغيّر أصلُها (قرارُ المالك)
             scheduled_for=booking.scheduled_at,
+            first_ride=booking.first_ride_cover_at_booking is not None,
+            first_ride_held=booking if booking.first_ride_cover_at_booking is not None else None,
         )
     except (RideAlreadyActive, UnconfirmedPaymentBlocked) as refused:
         # **صاحبُه في رحلةٍ الآن**: الفهرسُ يمنع الثانية، فيصير الحجزُ `missed`

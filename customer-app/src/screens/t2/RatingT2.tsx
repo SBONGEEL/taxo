@@ -109,7 +109,7 @@ export function RatingT2Screen() {
     for (const row of payments?.payments ?? []) {
       if ((row.method === "promo" || row.method === "share") && row.status === "confirmed")
         extras.push({
-          label: row.method === "promo" ? (isFirstRide(ride) ? tr("رحلتك الأولى علينا") : tr("خصم الكوبون")) : tr("خصم المشاركة"),
+          label: row.method === "promo" ? (isFirstRide(ride) ? tr("رحلة مجانية علينا") : tr("خصم الكوبون")) : tr("خصم المشاركة"),
           value: formatMoney(row.amount, payments?.currency),
         });
     }

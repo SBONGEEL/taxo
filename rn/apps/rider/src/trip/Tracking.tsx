@@ -209,7 +209,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
     const again = ride.status === 'cancelled_by_driver' || ride.status === 'no_driver_found';
     const title = RIDE_STATUS_LABEL[ride.status];
     // الخاتمةُ كما في التطبيق الحاليّ (`OutcomeT2`): المكتملةُ بأجرتها النهائيّة ثمّ «الانتقال إلى الدفع»، وغيرُها بسببها إن كُتب
-    const body = covered ? `${tr('رحلتك الأولى علينا')} — ${tr('لا شيء عليك في هذه الرحلة')}` : ride.status === 'completed' ? `${tr('الأجرة النهائية')} · ${fare}` : (ride.cancelled_reason ?? tr('يمكنك طلب رحلة جديدة الآن.'));
+    const body = covered ? `${tr('رحلة مجانية علينا')} — ${tr('لا شيء عليك في هذه الرحلة')}` : ride.status === 'completed' ? `${tr('الأجرة النهائية')} · ${fare}` : (ride.cancelled_reason ?? tr('يمكنك طلب رحلة جديدة الآن.'));
     return (
       <View testID="trip-outcome">
         <View style={[styles.outcome, { backgroundColor: ui.c.surface, elevation: elevation.card }]}>

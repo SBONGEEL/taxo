@@ -183,9 +183,18 @@ export function Wallet({ active, onEarnings, onLedger, onWithdrawals, onDebt, on
               </Txt>
               <Txt style={[styles.partNum, { color: block === null ? ui.c.onInk : ui.c.muted }]}>{`${formatAmount(free, wallet.currency)} ${currency}`}</Txt>
             </View>
+            {/* ما فوق المجمّد وتحت حدِّ السحب: له في رصيده العاديّ، ويُفتح سحبُه عند الحدّ (أمرُ المالك ٢٨/١٢) */}
+            {block === 'below_minimum' && Number(wallet.available_for_withdrawal) > 0 ? (
+              <View style={styles.part} testID="wallet-plain">
+                <Txt v="caption" color={ui.c.onInk} style={styles.dim}>
+                  {tr('العادي')}
+                </Txt>
+                <Txt style={[styles.partNum, { color: ui.c.onInk }]}>{`${formatAmount(wallet.available_for_withdrawal, wallet.currency)} ${currency}`}</Txt>
+              </View>
+            ) : null}
             <View style={styles.part} testID="wallet-held">
               <Txt v="caption" color={ui.c.onInk} style={styles.dim}>
-                {tr('محجوز')}
+                {tr('المجمّد')}
               </Txt>
               <Txt style={[styles.partNum, { color: ui.c.onInk }]}>{`${formatAmount(wallet.reserved_amount, wallet.currency)} ${currency}`}</Txt>
             </View>
@@ -226,9 +235,15 @@ export function Wallet({ active, onEarnings, onLedger, onWithdrawals, onDebt, on
           <Note icon="alert" testID="wallet-why">
             {`${tr('لا يوجد متاح للسحب الآن.')}${Number(wallet.balance) > 0 ? ` ${tr('رصيدك كلُّه محجوز — التفصيل أدناه.')}` : ''}`}
           </Note>
-        ) : block === null && (hasMinimum || hasReserve) ? (
+        ) : block === null && hasMinimum ? (
           <Txt v="caption" color={ui.c.muted} testID="wallet-rule">
-            {`${hasMinimum ? tr('السحب يبدأ من رصيد {0}.', { 0: minimum }) : ''} ${hasReserve ? tr('المحجوز لك، ويعود عند إغلاق حسابك.') : ''}`.trim()}
+            {tr('السحب يبدأ من رصيد {0}.', { 0: minimum })}
+          </Txt>
+        ) : null}
+        {/* **سببُ التجميد يُقال دائماً** لا بعد بلوغ الحدّ وحدَه */}
+        {hasReserve ? (
+          <Txt v="caption" color={ui.c.muted} testID="wallet-frozen-why">
+            {tr('أول {0} في محفظتك مجمّدة: هي لك، وتعود إليك عند إغلاق حسابك.', { 0: `${formatAmount(wallet.withdrawal_reserve_amount, wallet.currency)} ${currency}` })}
           </Txt>
         ) : null}
 

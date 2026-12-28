@@ -135,8 +135,9 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
   const home = useHome(app.user?.country_code, app.feature('airport_enabled'), active);
   const { places, recents, loading: placesLoading, refresh: refreshPlaces } = usePlaces();
   // **«رحلتك الأولى علينا»** — يُسأل ثانيةً مع كلِّ حالٍ للرحلة: ما أُخذ لا يبقى على الرئيسيّة، وما أُلغي يعود
+  // **ومع كلِّ عودةٍ إليها**: حجزٌ لموعدٍ يأخذه وإلغاؤه يعيده، ولا رحلةَ تتغيّر بهما (هواوي، ٢٨/١٢)
   const { ride: lastRide } = useRide();
-  const first = useFirstRide(app.user !== null, lastRide ? `${lastRide.id}:${lastRide.status}` : null).offer;
+  const first = useFirstRide(app.user !== null, `${lastRide ? `${lastRide.id}:${lastRide.status}` : ''}:${active ? 'on' : 'off'}`).offer;
 
   // ——— ودجاتُ الراكب (`lib/widget-feed` المنقول): ما تعرضه يُكتب من أبوابه الحقيقيّة حين يُفتح التطبيقُ ويعود، خلف مفتاحها
   const nearestMinutes = Object.values(home.eta.minutes ?? {}).filter((value): value is number => typeof value === 'number');

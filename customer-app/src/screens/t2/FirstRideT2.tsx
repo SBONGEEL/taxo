@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 
 import { estimateRide } from "@/api/endpoints";
-import type { FirstRideOffer, FirstRideShare, Ride, VehicleCategory } from "@/api/types";
+import type { Currency, FirstRideOffer, FirstRideShare, Ride, VehicleCategory } from "@/api/types";
 import { useBackLayer } from "@/lib/back-layers";
 import { busyLines, nothingDue, spokenAmount } from "@/lib/first-ride";
 import { tr } from "@/lib/i18n";
@@ -33,7 +33,7 @@ function TicketFace({ category }: { category: VehicleCategory }) {
     <>
       <TicketCar category={category} />
       <h2 className="fr-title">
-        {tr("رحلتك الأولى")}
+        {tr("رحلة مجانية")}
         <br />
         {tr("علينا")}
       </h2>
@@ -101,9 +101,9 @@ export function FirstRideQuoteT2({ quote, fare, currency, method, payer = null }
   const free = nothingDue(quote.due_amount);
   return (
     <>
-      <section className="fr-quote" aria-label={tr("رحلتك الأولى علينا")} data-testid="first-ride-quote">
+      <section className="fr-quote" aria-label={tr("رحلة مجانية علينا")} data-testid="first-ride-quote">
         <div className="fr-quote-head">
-          <span>{tr("رحلتك الأولى علينا")}</span>
+          <span>{quote.max_amount ? tr("رحلة مجانية علينا، حتى {0}", { 0: spokenAmount(quote.max_amount, currency as Currency) }) : tr("رحلة مجانية علينا")}</span>
           <Icon name="confirmation_number" />
         </div>
         <div className="fr-quote-row">

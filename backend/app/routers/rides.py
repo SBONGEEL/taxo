@@ -278,6 +278,14 @@ async def estimate_ride(
         **locked,
         first_ride=await _first_ride_quote(session, rider, payload, quote, policy, quote.fare),
         first_ride_share=await _first_ride_quote(session, rider, payload, quote, policy, shared_exact),
+        # **الموعدُ رحلةٌ عاديّةٌ بسعرها** — لا طردَ ولا ساعاتٍ فيه
+        first_ride_booking=(
+            await _first_ride_quote(session, rider, payload, quote, policy, quote.fare)
+            if not payload.is_parcel
+            and not payload.hourly_hours
+            and await settings_service.is_feature_enabled(session, rider.country_code, FeatureKey.SCHEDULED_RIDES_ENABLED)
+            else None
+        ),
         offer_floor_note=await offer_floor.estimate_note(session, quote.country_code, quote.fare),
         package=package_quote.as_json() if package_quote is not None else None,
         share_discount=shared[0] if shared else None,

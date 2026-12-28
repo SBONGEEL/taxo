@@ -31,6 +31,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Numeric,
     String,
     text,
 )
@@ -156,6 +157,11 @@ class RideBooking(UUIDMixin, TimestampMixin, Base):
     estimated_fare_at_booking: Mapped[Decimal | None] = mapped_column(
         MONEY, nullable=True
     )
+
+    #: **«رحلتك الأولى علينا» محجوزةٌ لهذا الموعد** (قرارُ المالك ٢٨/١٢) — ما تتحمّله TAXO وأقلُّ مسافةٍ كما كانا لحظةَ الحجز. وفارغٌ بلا عرض.
+    #: والحجزُ المنتظرُ به يمنع العرضَ عن طلبٍ آخر؛ وإلغاؤه يعيده بلا كتابةٍ ثانية (`first_ride._holding`)
+    first_ride_cover_at_booking: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
+    first_ride_min_km_at_booking: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
 
     cancelled_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

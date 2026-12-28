@@ -405,6 +405,7 @@ async def request_ride(
     preferences: "trip_preference_schemas.TripPreferencesIn | None" = None,
     use_package: bool = False,
     first_ride: bool = False,
+    first_ride_held: "RideBooking | None" = None,
 ) -> Ride:
     """ينشئ رحلة بحالة `requested`.
 
@@ -740,9 +741,10 @@ async def request_ride(
     from app.services import first_ride as first_ride_service
 
     if first_ride:
-        if scheduled_for is not None or use_package or negotiation_offer is not None:
+        # **وموعدٌ بلا حجزٍ للعرض لا يحمله** — يأتي من الحجز وحدَه (`bookings.execute`)
+        if (scheduled_for is not None and first_ride_held is None) or use_package or negotiation_offer is not None:
             raise first_ride_service.FirstRideUnavailable()
-        first_ride_use = await first_ride_service.attach(session, ride=ride, rider=rider)
+        first_ride_use = await first_ride_service.attach(session, ride=ride, rider=rider, held=first_ride_held)
         offers_allowed = False
     else:
         first_ride_use = await first_ride_service.keep_for_later(session, ride=ride, rider=rider)
@@ -846,14 +848,14 @@ async def take_countered(session: AsyncSession, ride_id: uuid.UUID, driver: Driv
     return await _take(session, ride_id, driver, agreed=amount)
 
 
-async def take_reserved(session: AsyncSession, ride_id: uuid.UUID, driver: Driver) -> Ride:
+async def take_reserved(session: AsyncSession, ride_id: uuid.UUID, driver: Driver, *, booking_id: uuid.UUID | None = None) -> Ride:
     """**الكبتنُ المحجوزُ يأخذ رحلةَ حجزه المضمون بلا عرض** (§٦٣-ج/٣) — «نعم» قبل الموعد بساعة هي قبولُه.
 
     **والقبولُ نفسُه** (`_take`): القفلُ والعمولةُ المجمَّدةُ ورمزُ الرحلة — بلا شرط العرض وحدَه، فلا يفترق الطريقان.
     """
     if driver.status != DriverStatus.APPROVED:
         raise PermissionDenied("حساب الكابتن غير معتمد بعد")
-    return await _take(session, ride_id, driver, reserved=True)
+    return await _take(session, ride_id, driver, reserved=True, booking_id=booking_id)
 
 
 async def _take(
@@ -863,6 +865,7 @@ async def _take(
     *,
     reserved: bool = False,
     agreed: Decimal | None = None,
+    booking_id: uuid.UUID | None = None,
 ) -> Ride:
     if await _driver_has_active_ride(session, driver.id):
         raise RideAlreadyActive("لديك رحلة جارية بالفعل")
@@ -933,7 +936,8 @@ async def _take(
     # **والرحلةُ الأولى يُسأل رصيدُ منفِّذها ثانيةً تحت القفل** — والأوّلُ في `dispatch._eligible_levels`
     from app.services import first_ride as first_ride_service
 
-    await first_ride_service.freeze_for(session, ride=ride, driver=driver)
+    # **وحجزُه نفسُه لا يُحسب عليه مرّتين** — ما زال منتظراً حتى تُكتب رحلتُه
+    await first_ride_service.freeze_for(session, ride=ride, driver=driver, booking_id=booking_id or first_ride_service.NO_BOOKING)
 
     # **رمزُ الرحلة** (§٦٢-ج/٥): لرحلةٍ نسائيةٍ في سوقٍ أشعل مفتاحَه — **يُولَّد عند القبول لا عند الطلب**، فلا رمزَ لرحلةٍ لم يقبلها
     # أحد، **وتحت قفل الصفّ نفسِه**. و`secrets` لا `random`: رمزٌ يُتوقَّع يُفرغ الشرطَ من معناه

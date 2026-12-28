@@ -187,6 +187,13 @@ export function BookingsScreen() {
             </div>
             {/* **حجزٌ مضمونٌ يُرى ضمانُه ولو أُطفئت الخدمةُ بعده** — رسمُه محفوظٌ في محفظة صاحبه، فحالُ مالِه تُقال (§٦٣-ج/٣) */}
             {booking.guaranteed ? <GuaranteeBlock booking={booking} /> : null}
+            {/* **العرضُ محجوزٌ لهذا الموعد** — وما يبقى عليه من التقدير */}
+            {booking.first_ride ? (
+              <p className="t2-note">
+                <Icon name="confirmation_number" />
+                {tr("رحلة مجانية علينا")} · {tr("تدفع أنت")} {formatMoney(booking.first_ride.due_amount, booking.currency)}
+              </p>
+            ) : null}
             <div className="t2-bk-foot">
               <span>
                 {kind} ·{" "}

@@ -18,16 +18,17 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import ColumnElement, String, and_, cast, desc, exists, func, select
+from sqlalchemy import ColumnElement, String, and_, cast, desc, exists, func, or_, select, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.core.exceptions import AppError
 from app.models.auth_session import AuthSession
+from app.models.booking import RideBooking
 from app.models.device import DeviceToken
 from app.models.driver import Driver
-from app.models.enums import Currency, CountryCode, DriverStatus, PaymentMethod, PaymentStatus, RideStatus
+from app.models.enums import BookingStatus, Currency, CountryCode, DriverStatus, PaymentMethod, PaymentStatus, RideStatus
 from app.models.first_ride import DEFAULT_BUSY_MESSAGE, USE_FREE, USE_KEPT, FirstRideSetting, FirstRideUse
 from app.models.payment import Payment
 from app.models.referral import Referral
@@ -113,8 +114,24 @@ def _counted(use=FirstRideUse, ride=Ride) -> ColumnElement[bool]:
     return and_(use.kind == USE_FREE, ride.status.in_(COUNTED_STATUSES))
 
 
-async def _is_new_rider(session: AsyncSession, rider: User, setting: FirstRideSetting) -> bool:
+def _held() -> list[ColumnElement[bool]]:
+    """**حجزٌ منتظرٌ حُجز له العرض** — ويعود لصاحبه وحدَه حين يُلغى أو يفوت: الحالُ هي الحكم ولا كتابةَ ثانية."""
+    return [RideBooking.status == BookingStatus.PENDING, RideBooking.first_ride_cover_at_booking.is_not(None)]
+
+
+async def holds_booking(session: AsyncSession, rider_id: uuid.UUID) -> bool:
+    return bool(await session.scalar(select(exists().where(RideBooking.rider_id == rider_id, *_held()))))
+
+
+async def lock_offer(session: AsyncSession, rider_id: uuid.UUID) -> None:
+    """**قفلُ عرض الراكب قبل السؤال عنه** — حجزان معاً، أو حجزٌ وطلبٌ معاً، يأخذه واحد. (الطلبان الفوريّان يحرسهما `uq_rides_active_rider`.)"""
+    await session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": f"first_ride:{rider_id}"})
+
+
+async def _is_new_rider(session: AsyncSession, rider: User, setting: FirstRideSetting, *, ignore_held: bool = False) -> bool:
     if not rider.phone_verified:
+        return False
+    if not ignore_held and await holds_booking(session, rider.id):
         return False
     used = await session.scalar(
         select(func.count(FirstRideUse.id)).join(Ride, Ride.id == FirstRideUse.ride_id).where(
@@ -139,6 +156,12 @@ async def _is_new_rider(session: AsyncSession, rider: User, setting: FirstRideSe
     devices = await _devices_of(session, rider.id)
     if not devices:
         return True
+    # **وحجزٌ منتظرٌ لحسابٍ آخر من الجهاز نفسِه** — يُؤخذ به العرضُ كرحلةٍ جارية
+    near = select(AuthSession.user_id).where(AuthSession.device_id.in_(devices)).union(
+        select(DeviceToken.user_id).where(DeviceToken.device_id.in_(devices))
+    )
+    if await session.scalar(select(exists().where(RideBooking.rider_id.in_(near), RideBooking.rider_id != rider.id, *_held()))):
+        return False
     shared = await session.scalar(
         select(
             exists().where(
@@ -179,8 +202,28 @@ def min_km_for(minimum: Decimal, *, hourly: bool) -> Decimal:
     return ZERO if hourly else minimum
 
 
-async def attach(session: AsyncSession, *, ride: Ride, rider: User) -> FirstRideUse:
+async def hold_for(session: AsyncSession, *, booking: RideBooking, rider: User, distance_km: Decimal | None) -> None:
+    """**يحجز العرضَ لموعد** — بالشروط نفسِها التي يُطلب بها الآن، أو يردّ الحجزَ كلَّه: لا يُثبَّت موعدٌ بسعرٍ غير الذي رآه."""
+    await lock_offer(session, rider.id)
+    setting = await settings_for(session, booking.country_code)
+    if not is_open(setting, test=rider.is_test) or not await _is_new_rider(session, rider, setting):
+        raise FirstRideUnavailable()
+    if distance_km is None or distance_km < setting.min_ride_km:
+        raise FirstRideUnavailable()
+    booking.first_ride_cover_at_booking = setting.max_amount
+    booking.first_ride_min_km_at_booking = setting.min_ride_km
+
+
+async def attach(session: AsyncSession, *, ride: Ride, rider: User, held: RideBooking | None = None) -> FirstRideUse:
     """**يُجمّد العرضَ على رحلةٍ لم تُدرج بعد** — أو يردّ الطلب. والصفُّ يُضاف بعد أن يصير للرحلة معرّف (`request_ride`)."""
+    if held is not None and held.first_ride_cover_at_booking is not None:
+        # **محجوزٌ لهذا الموعد**: لا يُسأل ثانيةً أهو جديد — وُعد به وحُجز له، ولم يستطع أخذَه بغيره
+        ride.first_ride_cover_at_ride = held.first_ride_cover_at_booking
+        return FirstRideUse(
+            rider_id=rider.id, country_code=ride.country_code, kind=USE_FREE, device_ids=await _devices_of(session, rider.id),
+            min_ride_km_at_ride=held.first_ride_min_km_at_booking or ZERO,
+        )
+    await lock_offer(session, rider.id)
     setting = await settings_for(session, ride.country_code)
     if not is_open(setting, test=rider.is_test) or not await _is_new_rider(session, rider, setting):
         raise FirstRideUnavailable()
@@ -198,7 +241,8 @@ async def attach(session: AsyncSession, *, ride: Ride, rider: User) -> FirstRide
 async def keep_for_later(session: AsyncSession, *, ride: Ride, rider: User) -> FirstRideUse | None:
     """**رحلةٌ يدفعها صاحبُ العرض** — يبقى عرضُه لرحلةٍ قادمة. و`None` لمن لا عرضَ له (وهو كلُّ الركّاب والعرضُ مطفأ: قراءةٌ واحدة)."""
     setting = await settings_for(session, ride.country_code)
-    if not is_open(setting, test=rider.is_test) or not await _is_new_rider(session, rider, setting):
+    # **ومن حجزه لموعدٍ ثمّ دفع رحلةً قبله** يبقى عرضُه: رحلتُه هذه «محفوظة» فلا تُسقطه إن أُلغي الموعد
+    if not is_open(setting, test=rider.is_test) or not await _is_new_rider(session, rider, setting, ignore_held=True):
         return None
     return FirstRideUse(
         rider_id=rider.id, country_code=ride.country_code, kind=USE_KEPT, device_ids=[], min_ride_km_at_ride=setting.min_ride_km
@@ -244,7 +288,11 @@ def _use_amount(use=FirstRideUse, ride=Ride) -> ColumnElement[Decimal]:
     return func.coalesce(use.amount, ride.first_ride_cover_at_ride, 0)
 
 
-async def credit_of(session: AsyncSession, driver_id: uuid.UUID, setting: FirstRideSetting) -> Credit:
+#: لا حجزَ يُستثنى
+NO_BOOKING = uuid.UUID(int=0)
+
+
+async def credit_of(session: AsyncSession, driver_id: uuid.UUID, setting: FirstRideSetting, *, ignore: uuid.UUID = NO_BOOKING) -> Credit:
     count, total = (
         await session.execute(
             select(func.count(FirstRideUse.id), func.coalesce(func.sum(_use_amount()), 0))
@@ -252,7 +300,17 @@ async def credit_of(session: AsyncSession, driver_id: uuid.UUID, setting: FirstR
             .where(Ride.driver_id == driver_id, _counted())
         )
     ).one()
-    return Credit(rides_left=setting.rides_per_captain - int(count), amount_left=setting.captain_total - Decimal(total))
+    # **وحجزٌ مضمونٌ قبله ولم يحن** يُحسب من رصيده — وإلا وُعد راكبان بباقٍ واحد
+    booked, held = (
+        await session.execute(
+            select(func.count(RideBooking.id), func.coalesce(func.sum(RideBooking.first_ride_cover_at_booking), 0)).where(
+                RideBooking.driver_id == driver_id, RideBooking.id != ignore, *_held()
+            )
+        )
+    ).one()
+    return Credit(
+        rides_left=setting.rides_per_captain - int(count) - int(booked), amount_left=setting.captain_total - Decimal(total) - Decimal(held)
+    )
 
 
 def _invited_by(rider_id: uuid.UUID, user_id: ColumnElement) -> ColumnElement[bool]:
@@ -270,21 +328,33 @@ async def captain_conditions(session: AsyncSession, ride: Ride) -> list[ColumnEl
         .where(taken.driver_id == Driver.id, _counted(use, taken)).correlate(Driver)
     )
     spent = base.with_only_columns(func.coalesce(func.sum(_use_amount(use, taken)), 0))
+    booked = select(func.count(RideBooking.id)).where(RideBooking.driver_id == Driver.id, *_held()).correlate(Driver)
+    held = booked.with_only_columns(func.coalesce(func.sum(RideBooking.first_ride_cover_at_booking), 0))
     return [
-        base.scalar_subquery() < setting.rides_per_captain,
-        spent.scalar_subquery() < setting.captain_total,
+        base.scalar_subquery() + booked.scalar_subquery() < setting.rides_per_captain,
+        spent.scalar_subquery() + held.scalar_subquery() < setting.captain_total,
         ~_invited_by(ride.rider_id, Driver.user_id),
     ]
 
 
-async def freeze_for(session: AsyncSession, *, ride: Ride, driver: Driver) -> None:
+async def may_take_booking(session: AsyncSession, *, booking: RideBooking, driver: Driver) -> bool:
+    """**حجزٌ مضمونٌ يحمل العرض** — أيصلح له هذا الكابتن؟ (رصيدُه يتّسع **لما وُعد به الراكبُ كاملاً**، ولم يدعُه) — وبلا عرضٍ نعم دائماً."""
+    if booking.first_ride_cover_at_booking is None:
+        return True
+    credit = await credit_of(session, driver.id, await settings_for(session, booking.country_code), ignore=booking.id)
+    if credit.rides_left <= 0 or credit.amount_left < booking.first_ride_cover_at_booking:
+        return False
+    return not await session.scalar(select(_invited_by(booking.rider_id, driver.user_id)))
+
+
+async def freeze_for(session: AsyncSession, *, ride: Ride, driver: Driver, booking_id: uuid.UUID = NO_BOOKING) -> None:
     """**عند القبول وتحت قفل صفِّ الرحلة**: رصيدُ الكابتن يُسأل ثانيةً، ويُجمَّد ما بقي منه إن كان أقلَّ من العرض — والفرقُ على الراكب.
 
     ولا سباقَ على الرصيد: لكلِّ كابتنٍ رحلةٌ جاريةٌ واحدة (`uq_rides_active_driver`)، فلا يقبل اثنتين معاً. **والمقعدُ الثاني في رحلةٍ مشتركة**
     يدخل من `sharing.join_group` **بعد قفل الرحلة الأولى**، والأولى محسوبةٌ هنا بمجمَّدها."""
     if ride.first_ride_cover_at_ride is None:
         return
-    credit = await credit_of(session, driver.id, await settings_for(session, ride.country_code))
+    credit = await credit_of(session, driver.id, await settings_for(session, ride.country_code), ignore=booking_id)
     if not credit.open or await session.scalar(select(_invited_by(ride.rider_id, driver.user_id))):
         raise CaptainNotEligible()
     ride.first_ride_cover_at_ride = min(ride.first_ride_cover_at_ride, credit.amount_left)

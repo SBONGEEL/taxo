@@ -16,6 +16,7 @@ import { MAX_STOPS } from '@/lib/multistop';
 import { digits, formatMoney } from '@/lib/utils';
 
 import { DayStrip, TimeBoxes } from '../account/when';
+import { FirstRideQuote } from './FirstRide';
 import { PAYER_SHORT } from './ForOther';
 import { Check, Head } from './kit';
 
@@ -237,6 +238,10 @@ function Schedule({ c, busy, error, onSchedule }: { c: Confirming; busy: boolean
       <Txt color={ui.c.muted} style={styles.fine}>
         {`${tr('نبدأ البحث عن كابتنٍ قبل موعدك بعشر دقائق.')} ${tr('والسعر يُحسب عند التنفيذ')} ${tr('— الرقمُ أعلاه تقديرُ اليوم.')}`}
       </Txt>
+      {/* **ما يدفعه لهذا الموعد يُقرأ قبل «ثبّت الحجز»** — الورقةُ تغطّي بطاقةَ السعر تحتها */}
+      {c.freeOffer !== null && c.freeFare !== null && c.estimate ? (
+        <FirstRideQuote quote={c.freeOffer} fare={c.freeFare} currency={c.estimate.currency} method={c.payMethod?.method ?? null} payer={c.freePayer} />
+      ) : null}
       {error ? (
         <Txt color={ui.c.danger} style={styles.fine} testID="trip-schedule-error">
           {error}

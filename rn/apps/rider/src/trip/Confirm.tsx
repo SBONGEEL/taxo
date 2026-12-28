@@ -402,7 +402,8 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
       ) : null}
       {c.applied ? (
         <Txt color={ui.c.accentText} style={styles.note} testID="trip-promo-applied">
-          {ui.pick(`طُبّق الرمز ${c.applied.code}`, `Code ${c.applied.code} appliqué`)}
+          {/* **خصمٌ يُحسم عند القبول يُقال قبله** — والسعرُ المعروضُ كاملٌ فلا يرتفع بعد الطلب */}
+          {`${ui.pick(`طُبّق الرمز ${c.applied.code}`, `Code ${c.applied.code} appliqué`)}${c.applied.on_accept ? ` · ${tr('خصم')} ${formatMoney(c.applied.discount, c.applied.currency)} ${tr('عند قبول كابتنٍ مشارك')}` : ''}`}
         </Txt>
       ) : null}
 

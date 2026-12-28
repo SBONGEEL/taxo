@@ -68,6 +68,8 @@ class FirstRideQuoteOut(BaseModel):
 
     covered_amount: Decimal
     due_amount: Decimal
+    #: حدُّ العرض — يُكتب في اسمه («حتى 3 دنانير»)
+    max_amount: Decimal | None = None
 
 
 class FirstRideOfferOut(BaseModel):
@@ -90,7 +92,7 @@ class RideEstimateOut(BaseModel):
     first_ride: FirstRideQuoteOut | None = None
     #: والعرضُ على سعر المشاركة — `null` حيث لا مشاركةَ أو لا عرض
     first_ride_share: FirstRideQuoteOut | None = None
-    #: وعلى حجزٍ لموعد — **`null` حتى يُحجز العرضُ للموعد نفسِه** (يحتاج إضافةً في القاعدة تنتظر إذنَ المالك ٢٨/١٢)
+    #: وعلى حجزٍ لموعد — يُحجز العرضُ له (`first_ride.hold_for`)
     first_ride_booking: FirstRideQuoteOut | None = None
 
     country_code: CountryCode

@@ -206,6 +206,15 @@ export function Bookings({ onBack, onOpenRide }: { onBack: () => void; onOpenRid
                 </View>
               ) : null}
 
+              {/* **العرضُ محجوزٌ لهذا الموعد** — وما يبقى عليه من التقدير */}
+              {booking.first_ride ? (
+                <View style={[styles.guarantee, { backgroundColor: ui.c.brandSoft }]} testID={`booking-${booking.id}-first-ride`}>
+                  <Txt v="caption" color={ui.c.text} style={styles.strong}>
+                    {`${tr('رحلة مجانية علينا')} · ${tr('تدفع أنت')} ${formatMoney(booking.first_ride.due_amount, booking.currency)}`}
+                  </Txt>
+                </View>
+              ) : null}
+
               <View style={styles.foot}>
                 {/* تقديرٌ لا أجرة — والسعرُ يُحسب عند التنفيذ */}
                 <Txt v="caption" color={ui.c.muted} style={styles.grow}>

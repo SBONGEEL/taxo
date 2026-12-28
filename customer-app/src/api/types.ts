@@ -223,6 +223,8 @@ export interface PromoPreview {
   discount: string;
   fare_after: string;
   currency: Currency;
+  /** **يُحسم عند قبول الكابتن** — `fare_after` هنا الأجرةُ كاملةً، وتنزل بعد القبول ولا ترتفع */
+  on_accept?: boolean;
 }
 
 /** البقشيش (المرحلة 12-و) — **والخلفيةُ تقرّر أن يُعرض أصلاً**. */
@@ -440,6 +442,8 @@ export interface FirstRideOffer {
 export interface FirstRideShare {
   covered_amount: string;
   due_amount: string;
+  /** حدُّ العرض — يُكتب في اسمه */
+  max_amount?: string | null;
 }
 
 export interface RideEstimate {
@@ -1147,6 +1151,8 @@ export interface Booking {
   awaiting_choice: boolean;
   cancelled_at: string | null;
   created_at: string;
+  /** **«رحلتك الأولى علينا» محجوزةٌ لهذا الموعد** — ما تتحمّله TAXO وما يبقى عليه من التقدير؛ `null` بلا عرض */
+  first_ride?: FirstRideShare | null;
   // ---- الحجزُ المضمون (§٦٣-ج/٣) — **ولا يُعرض شيءٌ منها حيث المفتاحُ مطفأ**
   guaranteed: boolean;
   /** **الرسمُ المجمَّدُ لحظةَ الحجز** — لا رقمَ قبله: لا بابَ عامٌّ ينشر الرسمَ قبل أن يُحجز. و`null` لحجزٍ غيرِ مضمون. */

@@ -8,7 +8,7 @@ import { elevation, fonts, radius, space } from '@taxo/core';
 import { Button, LineIcon, Press, Txt, carImage, useUi } from '@taxo/ui';
 
 import { estimateRide } from '@/api/endpoints';
-import type { FirstRideOffer, FirstRideShare, Ride, VehicleCategory } from '@/api/types';
+import type { Currency, FirstRideOffer, FirstRideShare, Ride, VehicleCategory } from '@/api/types';
 import { busyLines, nothingDue, spokenAmount } from '@/lib/first-ride';
 import { tr } from '@/lib/i18n';
 import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
@@ -24,10 +24,10 @@ export function FirstRideTicket({ offer, icon, category, onPress }: { offer: Fir
   const limit = spokenAmount(offer.max_amount, offer.currency);
   return (
     <View style={styles.block} testID="first-ride-ticket">
-      <Press testID="first-ride-go" onPress={onPress} label={`${tr('رحلتك الأولى علينا')} — ${tr('حتى {0}', { 0: limit })}`} style={[[styles.ticket, { backgroundColor: ui.c.brand }], { elevation: elevation.card }]}>
+      <Press testID="first-ride-go" onPress={onPress} label={`${tr('رحلة مجانية علينا')} — ${tr('حتى {0}', { 0: limit })}`} style={[[styles.ticket, { backgroundColor: ui.c.brand }], { elevation: elevation.card }]}>
         <View style={styles.grow}>
           <Txt color={ui.c.onBrand} style={styles.title}>
-            {tr('رحلتك الأولى علينا')}
+            {tr('رحلة مجانية علينا')}
           </Txt>
           <View style={styles.limit}>
             <Txt color="#FFFFFF" style={styles.limitText}>
@@ -65,7 +65,7 @@ export function FirstRideQuote({ quote, fare, currency, method, payer }: { quote
     <View style={[styles.quote, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]} testID="first-ride-quote">
       <View style={[styles.quoteHead, { backgroundColor: ui.c.brand }]}>
         <Txt color={ui.c.onBrand} style={styles.quoteTitle}>
-          {tr('رحلتك الأولى علينا')}
+          {quote.max_amount ? tr('رحلة مجانية علينا، حتى {0}', { 0: spokenAmount(quote.max_amount, currency as Currency) }) : tr('رحلة مجانية علينا')}
         </Txt>
       </View>
       <View style={styles.quoteBody}>
@@ -122,7 +122,7 @@ export function FirstRideBusy({ ride, message, onRepeat, onClose, error }: { rid
         <View style={[styles.kept, { backgroundColor: ui.c.brand }]}>
           <LineIcon name="check" size={18} color={ui.c.onBrand} />
           <Txt color={ui.c.onBrand} style={styles.limitText}>
-            {`${tr('رحلتك الأولى علينا')} · ${tr('محفوظة لك')}`}
+            {`${tr('رحلة مجانية علينا')} · ${tr('محفوظة لك')}`}
           </Txt>
         </View>
         <Txt v="title" style={styles.center} testID="first-ride-busy-title">
