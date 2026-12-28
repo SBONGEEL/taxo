@@ -139,17 +139,17 @@ async def _priced_for_preview(redis, rider_id: uuid.UUID, fare: Decimal, policy)
     return Decimal(priced) if priced else fare
 
 
-async def _first_ride_quote(session, rider: User, payload: RideEstimateRequest, quote, policy) -> FirstRideQuoteOut | None:
-    """**كم يدفع الراكبُ من رحلته الأولى** — للرحلة الفوريّة العاديّة وحدَها، وبالشروط نفسِها التي يتحقّق عليها الطلب."""
+async def _first_ride_quote(session, rider: User, payload: RideEstimateRequest, quote, policy, fare: Decimal | None) -> FirstRideQuoteOut | None:
+    """**كم يدفع الراكبُ من رحلته الأولى** — لكلِّ خدمةٍ فوريّة، على ما بقي بعد خصم المشاركة (`fare`)، وبالشروط نفسِها التي يتحقّق عليها الطلب."""
     from app.services import first_ride
 
-    if payload.hourly_hours or payload.is_parcel or quote.route is None:
+    if quote.route is None or fare is None:
         return None
     offer = await first_ride.for_rider(session, rider)
-    if offer is None or quote.route.distance_km < offer.min_ride_km:
+    if offer is None or quote.route.distance_km < first_ride.min_km_for(offer.min_ride_km, hourly=bool(payload.hourly_hours)):
         return None
-    covered = pricing.round_money(min(offer.max_amount, quote.fare), quote.currency)
-    left = quote.fare - covered
+    covered = pricing.round_money(min(offer.max_amount, fare), quote.currency)
+    left = fare - covered
     return FirstRideQuoteOut(covered_amount=covered, due_amount=rounding.rounded(left, policy) if left > 0 else Decimal("0.000"))
 
 
@@ -227,6 +227,7 @@ async def estimate_ride(
     # **والسعران المعروضان مقرَّبان بقاعدة السوق** (SPEC §٧٠-ج/٤): النسبةُ أوّلاً على الدقيقة ثمّ يُقرَّب ما سيدفعه الراكب مرّةً.
     # **والدقيقةُ تُنشر معهما** (`priced_fare`) فتُحسب منها معاينةُ القسيمة. ومطفأً الثلاثةُ كما كانت حرفاً
     policy = await rounding.fare_policy_for(session, rider.country_code, rounding.FareSurface.ESTIMATE)
+    shared_exact = pricing.round_money(shared[1] + quote.captain_fees, quote.currency) if shared else None
     if shared:
         shared = (
             shared[0],
@@ -275,7 +276,8 @@ async def estimate_ride(
 
     return RideEstimateOut(
         **locked,
-        first_ride=await _first_ride_quote(session, rider, payload, quote, policy),
+        first_ride=await _first_ride_quote(session, rider, payload, quote, policy, quote.fare),
+        first_ride_share=await _first_ride_quote(session, rider, payload, quote, policy, shared_exact),
         offer_floor_note=await offer_floor.estimate_note(session, quote.country_code, quote.fare),
         package=package_quote.as_json() if package_quote is not None else None,
         share_discount=shared[0] if shared else None,

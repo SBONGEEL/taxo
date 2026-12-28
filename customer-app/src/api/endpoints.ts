@@ -640,6 +640,8 @@ export const createBooking = (body: {
   /** **حجزٌ مضمون** (§٦٣-ج/٣) — رسمُه من المحفظة لحظةَ الحجز، **ويُرفض الحجزُ كلُّه** إن لم يكفِ الرصيد أو كان أقربَ
    *  من ساعتين. وغيابُه حجزٌ عاديٌّ كما كان. */
   guaranteed?: boolean;
+  /** **«رحلتك الأولى علينا»** — يُحجز العرضُ لهذا الموعد؛ يُرسل حين رأى صاحبُه ما يدفعه وحدَه */
+  first_ride?: boolean;
 }) => api.post<Booking>("/me/bookings", body);
 
 export const cancelBooking = (bookingId: string) =>

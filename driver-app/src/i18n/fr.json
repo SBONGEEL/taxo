@@ -2492,5 +2492,8 @@
   "داخل": "Entrées",
   "خارج": "Sorties",
   "لا يمكن السحب الآن: السحبُ يبدأ من رصيد": "Retrait impossible pour le moment : il est possible à partir d'un solde de",
-  "، ورصيدك": ", et votre solde est de"
+  "، ورصيدك": ", et votre solde est de",
+  "المجمّد": "Bloqué",
+  "العادي": "Solde courant",
+  "أول {0} في محفظتك مجمّدة: هي لك، وتعود إليك عند إغلاق حسابك.": "Les premiers {0} de votre portefeuille sont bloqués : ils sont à vous et vous sont rendus à la fermeture du compte."
 }

@@ -2,6 +2,8 @@
 
 * **الراكبُ يختارها صراحةً** (`request_ride(first_ride=True)`): ما قرأه في شاشة التأكيد هو ما يقع — فإن لم تعد متاحةً يُردّ الطلبُ ولا تبدأ رحلةٌ
   بسعرٍ غير الذي رآه. **مرّةً واحدة**: حسابٌ برقمٍ موثَّق، لم يكمّل رحلةً تُحسب، ولم يأخذها حسابٌ آخرُ من جهازه.
+* **ولكلِّ خدمات الرحلات** (قرارُ المالك ٢٨/١٢، `design/OWNER-2026-12-28-FIRST-RIDE-ALL-SERVICES.md`): العاديّةُ والمطارُ ولشخصٍ آخر والنسائيّةُ والطردُ
+  و«أغراضي» وبالساعة والمشتركة. **والمشتركةُ**: خصمُها أوّلاً ثمّ العرضُ على ما بقي. **وبالساعة**: يُطرح العرضُ من المحجوز عند البدء، ولا أقلَّ مسافةٍ لها.
 * **ولا تجتمع مع خصمٍ آخر** على الرحلة نفسِها؛ والرحلةُ المدفوعةُ التي طلبها صاحبُ العرض تُكتب `kept` فلا يضيع عرضُه بها.
 * **الكابتنُ يراها رحلةً عاديّة** دُفعت إلكترونيّاً: ما تتحمّله TAXO صفُّ دفعةٍ على الرحلة يُسوّى من الباب الواحد نفسِه، فتدخل محفظتَه أجرةَ رحلة.
   وحدودُه (عددُ الرحلات ومجموعُها، ولا رحلةَ مع من دعاه) **شروطٌ في التوزيع** يعرفها الخادمُ واللوحةُ وحدَهما.
@@ -173,17 +175,23 @@ async def for_rider(session: AsyncSession, rider: User) -> RiderOffer | None:
     )
 
 
+def min_km_for(minimum: Decimal, *, hourly: bool) -> Decimal:
+    return ZERO if hourly else minimum
+
+
 async def attach(session: AsyncSession, *, ride: Ride, rider: User) -> FirstRideUse:
     """**يُجمّد العرضَ على رحلةٍ لم تُدرج بعد** — أو يردّ الطلب. والصفُّ يُضاف بعد أن يصير للرحلة معرّف (`request_ride`)."""
     setting = await settings_for(session, ride.country_code)
     if not is_open(setting, test=rider.is_test) or not await _is_new_rider(session, rider, setting):
         raise FirstRideUnavailable()
-    if ride.distance_km < setting.min_ride_km:
+    # **بالساعة لا مسافةَ تُشترط**: أقلُّها ساعةٌ مدفوعة، وقد تُطلب بلا وجهة
+    least = min_km_for(setting.min_ride_km, hourly=ride.ride_type == "hourly")
+    if ride.distance_km < least:
         raise FirstRideUnavailable()
     ride.first_ride_cover_at_ride = setting.max_amount
     return FirstRideUse(
         rider_id=rider.id, country_code=ride.country_code, kind=USE_FREE, device_ids=await _devices_of(session, rider.id),
-        min_ride_km_at_ride=setting.min_ride_km,
+        min_ride_km_at_ride=least,
     )
 
 
@@ -205,7 +213,17 @@ def cover_on(ride: Ride, fare: Decimal) -> Decimal:
     cover = ride.first_ride_cover_at_ride
     if cover is None or fare <= 0:
         return ZERO
-    return pricing.round_money(min(cover, fare), ride.currency)
+    left = fare - share_on(ride, fare)
+    return pricing.round_money(min(cover, left), ride.currency) if left > 0 else ZERO
+
+
+def share_on(ride: Ride, fare: Decimal) -> Decimal:
+    """**خصمُ المشاركة المجمَّد على أجرةٍ ما** — بقاعدته نفسِها (`sharing.discount_on`): العرضُ على ما بقي بعده، فلا يتجاوز مجموعُهما الأجرة."""
+    from app.services import sharing
+
+    if not ride.share_discount_percent_at_ride:
+        return ZERO
+    return sharing.discount_on(pricing.discountable(fare, ride.captain_fees_at_ride), ride.share_discount_percent_at_ride, ride.currency)
 
 
 # ------------------------------------------------------------- الكابتن
@@ -262,7 +280,8 @@ async def captain_conditions(session: AsyncSession, ride: Ride) -> list[ColumnEl
 async def freeze_for(session: AsyncSession, *, ride: Ride, driver: Driver) -> None:
     """**عند القبول وتحت قفل صفِّ الرحلة**: رصيدُ الكابتن يُسأل ثانيةً، ويُجمَّد ما بقي منه إن كان أقلَّ من العرض — والفرقُ على الراكب.
 
-    ولا سباقَ على الرصيد: لكلِّ كابتنٍ رحلةٌ جاريةٌ واحدة (`uq_rides_active_driver`)، فلا يقبل اثنتين معاً."""
+    ولا سباقَ على الرصيد: لكلِّ كابتنٍ رحلةٌ جاريةٌ واحدة (`uq_rides_active_driver`)، فلا يقبل اثنتين معاً. **والمقعدُ الثاني في رحلةٍ مشتركة**
+    يدخل من `sharing.join_group` **بعد قفل الرحلة الأولى**، والأولى محسوبةٌ هنا بمجمَّدها."""
     if ride.first_ride_cover_at_ride is None:
         return
     credit = await credit_of(session, driver.id, await settings_for(session, ride.country_code))

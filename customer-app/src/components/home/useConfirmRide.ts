@@ -165,6 +165,8 @@ export interface ConfirmRideProps {
     when: string,
     /** **حجزٌ مضمون** (§٦٣-ج/٣) — `true` حيث المفتاحُ مشتعلٌ واختاره **والموعدُ يتّسع له** وحدَه. */
     guaranteed: boolean,
+    /** رأى «رحلتك الأولى» وما يدفعه لهذا الموعد — يُحجز العرضُ له */
+    firstRide?: boolean,
   ) => void;
   /** «رجوع» من التصميم — يترك التخطيطَ كلَّه ويعود إلى «إلى أين؟». */
   onBack: () => void;
@@ -408,9 +410,13 @@ export function useConfirmRide({
   const shareGuarded = preference !== "any";
   // **ولا مشاركةَ في طرد** (§٦٣-ج/٤) **ولا في ساعات** (§٦٣-ج/٥) — اختيارٌ بقي قبل البدء لا يُرسل ولا يغيّر السعرَ المعروض
   const shareReady = share && (!shareGuarded || shareGendered) && !special;
-  // **«رحلتك الأولى علينا»** (`lib/first-ride.ts`) — للرحلة الفوريّة العاديّة وحدَها، **ولا تجتمع مع خصمٍ آخر**: من اختار المشاركةَ أو الموعدَ
-  // عادت الورقةُ بسعرها، وعرضُه باقٍ
-  const freeOffer = !share && !scheduling && !special ? (estimate?.first_ride ?? null) : null;
+  // **«رحلتك الأولى علينا»** (`lib/first-ride.ts`) — **لكلِّ خدمة** (قرارُ المالك ٢٨/١٢): الخادمُ يقول لكلِّ حالٍ ما يُدفع (الآن · مشاركةً · لموعد)،
+  // وغيابُه «لا ينطبق» فتبقى الورقةُ بسعرها وعرضُه باقٍ. **ولا يجتمع مع خصمٍ آخر**
+  const freeOffer = (scheduling ? estimate?.first_ride_booking : shareReady ? estimate?.first_ride_share : estimate?.first_ride) ?? null;
+  /** الأجرةُ التي يُطرح منها العرض — سعرُ المشاركة لمن شارك */
+  const freeFare = (shareReady && !scheduling ? estimate?.share_fare : null) ?? estimate?.estimated_fare ?? null;
+  /** من يدفع الباقي حين ليس صاحبَ الطلب: المستلمُ أو الراكبُ الفعليّ */
+  const freePayer = parcel?.payer === "recipient_cash" ? ("recipient" as const) : forOther?.payer === "passenger_cash" ? ("passenger" as const) : null;
   const shownFare =
     freeOffer?.due_amount ??
     (shareReady ? estimate?.share_fare : null) ??
@@ -521,6 +527,8 @@ export function useConfirmRide({
     shareGuarded,
     shareReady,
     freeOffer,
+    freeFare,
+    freePayer,
     shownFare,
     // **سطرُ المحفظة بحكم الطلب** — الساعاتُ لا تُدفع بعد الرحلة بل عند بدئها، فسطرُها غيرُ سطر الأجرة
     walletNote: hourlyMode ? hourlyWalletNote : walletNote,

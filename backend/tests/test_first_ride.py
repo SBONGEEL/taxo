@@ -44,6 +44,7 @@ from tests.helpers import (
     rider_session,
     topup_wallet,
     wait_for_status,
+    wait_until,
     wallet_of,
 )
 
@@ -160,7 +161,11 @@ async def test_a_captain_takes_two_and_only_the_remainder_of_the_total(
     ride = await request_ride(client, third["headers"], extra=FREE)
     ended = await wait_for_status(client, third["headers"], ride["id"], "no_driver_found")
     assert ended["electronic_amount"] is not None
-    texts = [row.body for row in await inbox_of(session_factory, third["user"]["id"])]
+    # **الحالةُ تُثبَّت ثمّ يُكتب الإشعار** (`dispatch._mark_no_driver_found`) — يُنتظر، ولا تُقرأ اللحظةُ بينهما غياباً (سقط بها CI مرّتين)
+    async def _told():
+        return [row.body for row in await inbox_of(session_factory, third["user"]["id"])] or None
+
+    texts = await wait_until(_told, message="لم يصل الراكبَ شيء")
     assert "الكباتن مشغولون حالياً، حاول بعد قليل" in texts and not any("لم يقبل أي كابتن" in body for body in texts)
     assert await _available(client, third), "ما لم يُنفَّذ لا يُستهلك"
 

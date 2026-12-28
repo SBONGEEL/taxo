@@ -705,6 +705,7 @@ export function HomeScreen() {
     preference: GenderPreference,
     when: string,
     guaranteed: boolean,
+    firstRide?: boolean,
   ) {
     if (!pickup || !dropoff) return;
     setRequesting(true);
@@ -725,6 +726,8 @@ export function HomeScreen() {
         // **الحجزُ المضمون يُرسل حين اختير وحدَه** (§٦٣-ج/٣) — فحمولةُ الحجز العاديّ هي هي كما كانت. ورفضُه
         // (رصيدٌ لا يكفي الرسم · موعدٌ أقربُ من ساعتين · خدمةٌ مطفأة) يرفض الحجزَ كلَّه ويُقال نصُّه تحت الزرّ
         guaranteed: guaranteed || undefined,
+        // **العرضُ يُحجز لهذا الموعد** — حين رأى التذكرةَ وما يدفعه وحدَه
+        first_ride: firstRide ? true : undefined,
       });
       setPhase("idle");
       setDropoff(null);

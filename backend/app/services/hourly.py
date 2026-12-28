@@ -145,9 +145,12 @@ async def prepay_on_start(session: AsyncSession, ride: Ride) -> None:
     # يقرؤها من هنا أيضاً، فيعرض ما سيُحسب
     policy = await rounding.fare_policy_for(session, ride.country_code, rounding.FareSurface.FINAL)
     rounding.freeze_on(ride, policy)
-    amount, _ = rounding.round_amount(
-        booked(ride.hourly_hours or 0, ride.hourly_rate_at_ride or Decimal(0)), policy
-    )
+    # **وما تتحمّله TAXO من «رحلتك الأولى» يُطرح من المحجوز** (قرارُ المالك ٢٨/١٢): لا يدفع الراكبُ الآن ما وُعد به ثمّ يُردّ — وصفُّه يُفتح عند
+    # الإنهاء على الأجرة كلِّها (`first_ride.open_payment`)، فالمقدَّمُ والعرضُ والباقي = الأجرة
+    from app.services import first_ride
+
+    due = booked(ride.hourly_hours or 0, ride.hourly_rate_at_ride or Decimal(0))
+    amount, _ = rounding.round_amount(due - first_ride.cover_on(ride, due), policy)
     if amount <= 0:
         return
     key = prepay_key(ride.id)
