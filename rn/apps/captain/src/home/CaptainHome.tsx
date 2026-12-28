@@ -21,6 +21,7 @@ import {
   CITY_BELOW,
   type CarKey,
   CityScene,
+  Field,
   Glyph,
   LineIcon,
   LiveMap,
@@ -59,15 +60,19 @@ import { useAppearance } from '../appearance';
 import { ScheduledEntries } from '../scheduled/Entries';
 import { useHomeServices } from '../services/Services';
 import { useAppState } from '../state';
+import { hoursLabel } from '../trip/Extras';
 import { useNextTurn } from '../trip/Guidance';
 import { useMapOverlay } from '../map-overlay';
 import { TripCard, tripPhaseTitle } from '../trip/TripCard';
 import { Destination } from './Destination';
+import { CommitmentCard } from './Commitment';
+import { LaunchPartner } from './LaunchPartner';
 import { RateCardHost } from './RateCard';
 import { GiftRoadRow } from './GiftRoadRow';
 import { PlaceSuggest } from './PlaceSuggest';
 import { RoadReport } from './RoadReport';
 import { type Approach, type CaptainHomeData, useCaptainHome } from './useCaptainHome';
+import { useColleagues } from './useColleagues';
 import { useGiftRoad } from './useGiftRoad';
 import { useNativeLinks } from './useNativeLinks';
 
@@ -278,6 +283,7 @@ export function CaptainHome({
 
   // ——— ما يُرسم على الخريطة: طريقُ العرض ثمّ طريقُ الاقتراب، ودبّوسُ الراكب
   // بعد الوصول: خطُّ الرحلة نفسُه (`/rides/{id}/route-line`) ودبّوسُ الوجهة — كما يرسم التطبيقُ الحاليّ بعد بدء الرحلة
+  const colleagues = useColleagues(profile?.user.country_code, active && (phase === 'off' || phase === 'on'), position);
   const riding = phase === 'acc' && job !== null && (job.status === 'in_progress' || job.status === 'at_stop');
   const routePoints: [number, number][] | null =
     phase === 'req' ? (home.offerRoute?.points ?? null) : phase === 'acc' ? (job?.status === 'accepted' ? (home.approach?.points ?? null) : home.tripLine) : null;
@@ -532,7 +538,7 @@ export function CaptainHome({
             <LiveMap
               buildStyle={buildOpenStyle}
               center={[center.lng, center.lat]}
-              cars={[]}
+              cars={colleagues}
               me={position ? [position.lng, position.lat] : null}
               meCar={{ car, heading: null }}
               pulse={phase === 'on' && online}
@@ -608,6 +614,8 @@ export function CaptainHome({
           ) : null
         ) : null}
 
+        {phase === 'off' || phase === 'on' ? <CommitmentCard active={active} /> : null}
+
         {phase === 'on' ? (
           <View style={styles.acts} testID="home-on-actions">
             {app.feature('map_road_reports') ? (
@@ -645,7 +653,7 @@ export function CaptainHome({
           </View>
         ) : null}
 
-        {phase === 'req' && offer ? <RequestCard offer={offer} route={home.offerRoute} busy={home.busy} onAccept={home.accept} onDecline={home.decline} /> : null}
+        {phase === 'req' && offer ? <RequestCard offer={offer} route={home.offerRoute} busy={home.busy} error={home.error} onAccept={home.accept} onDecline={home.decline} onCounter={home.counter} /> : null}
 
         {phase === 'acc' && job ? (
           <TripCard
@@ -679,6 +687,7 @@ export function CaptainHome({
         onSuggest={app.feature('map_place_suggestions') && position !== null ? () => setSuggestAt({ lat: position.lat, lng: position.lng }) : undefined}
       />
       <PlaceSuggest at={suggestAt} onClose={() => setSuggestAt(null)} />
+      <LaunchPartner calm={active && (phase === 'off' || phase === 'on')} />
       <RateCardHost calm={active && (phase === 'off' || phase === 'on')} />
     </View>
   );
@@ -842,9 +851,12 @@ interface RequestProps {
   busy: boolean;
   onAccept: () => void | Promise<void>;
   onDecline: () => void | Promise<void>;
+  /** رفضُ الخلفية لسعرك المقابل بنصّها */
+  error: string | null;
+  onCounter: (amount: string) => void | Promise<void>;
 }
 
-function RequestCard({ offer, route, busy, onAccept, onDecline }: RequestProps) {
+function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter }: RequestProps) {
   const ui = useUi();
   const { ride } = offer;
 
@@ -863,7 +875,14 @@ function RequestCard({ offer, route, busy, onAccept, onDecline }: RequestProps) 
   // ما يُقرأ **قبل** القبول — شاراتُ البطاقة الحاليّة بنصوصها: وصفُ الطلب لا هويّةُ صاحبه
   const stops = (ride.stops ?? []).length;
   const badges: string[] = [];
-  if (ride.gender_preference !== 'any') badges.push(tr('طلب نسائي'));
+  // نسائيٌّ ما طُلبت فيه كابتنةٌ وحدَه — لا كلُّ تفضيل (من طلب كابتناً رجلاً طلبُه عاديّ)
+  if (ride.gender_preference === 'female') badges.push(tr('رحلة نسائية'));
+  // مدفوعةٌ مقدّماً من اشتراك راكبها — فلا نقدَ يُستلم
+  if (ride.commute) badges.push(tr('مشوارٌ ثابت — مدفوعة مقدّماً'));
+  if (ride.ride_type === 'parcel') badges.push(ride.parcel_fetch ? tr('أحضر غرضي') : tr('طرد'));
+  if (ride.ride_type === 'hourly') badges.push(tr('بالساعة'));
+  if (ride.airport) badges.push(tr('مطار'));
+  if (ride.for_other) badges.push(tr('لشخص آخر'));
   if (Number(ride.share_discount_percent) > 0) badges.push(tr('مشتركة — قد ينضم راكب ثانٍ'));
   if (ride.scheduled_for) badges.push(`${tr('محجوزة —')} ${bookedTime(ride.scheduled_for)}`);
   if (stops > 0) badges.push(stops === 1 ? tr('محطة وسيطة واحدة') : tr('{0} محطات وسيطة', { 0: digits(String(stops)) }));
@@ -871,11 +890,65 @@ function RequestCard({ offer, route, busy, onAccept, onDecline }: RequestProps) 
     badges.push(`${tr('تحمل')} ${formatAmount(ride.carried_cancellation_fee ?? '0', ride.currency)} ${currencyLabel(ride.currency)} ${tr('لكابتنٍ آخر')}`);
   }
   // طريقةُ الدفع كما أرسلها الخادم مع الطلب — و`null` حين لم تُرسل: **لا تُخترع**
-  const method = ride.payment_method_hint ? METHOD_LABEL[ride.payment_method_hint] : null;
+  const hint = ride.payment_method_hint ? METHOD_LABEL[ride.payment_method_hint] : null;
+  // وما دُفع إلكترونيّاً يُقال قبل القبول — كلُّ الأجرة، أو بعضُها والباقي يُحصَّل بطريقته
+  const electronic = ride.electronic_amount !== null && ride.electronic_amount !== undefined;
+  const method = electronic && Number(ride.due_amount) === 0 ? METHOD_LABEL.promo : hint;
+  const money = (value: string) => formatAmount(value, ride.currency);
+  const unit = currencyLabel(ride.currency);
+  // «تفاوض»: سعرُ الراكب هو الرقمُ الكبير وقبولُك قبولٌ به، والمقدَّرُ سطرٌ تحته
+  const bargain = ride.negotiation_offer;
+  const [counter, setCounter] = useState<string | null>(null);
+
+  // ——— **ما يغيّر حسابَه يُقرأ قبل القبول** (أمرُ المالك ٢٤/١١): الخصمُ ومن يتحمّله، والإضافةُ وسببُها، وصافيه، ومن يدفع —
+  // كلُّه من الخادم كما وصل مع العرض، ولا حسابَ هنا
+  const facts: { key: string; text: string; warn?: boolean }[] = [];
+  if (bargain) {
+    facts.push({
+      key: 'bargain',
+      text: `${offer.countered ? tr('عرضك في التفاوض — بانتظار جواب الراكب على') : tr('عرض الراكب في التفاوض — المقدَّر')} ${money(offer.countered ? bargain : ride.current_fare)} ${unit}`,
+    });
+  }
+  if (electronic && Number(ride.due_amount) !== 0) {
+    facts.push({ key: 'electronic', text: tr('{0} إلكترونياً · {1} {2}', { 0: money(ride.electronic_amount ?? '0'), 1: money(ride.due_amount ?? '0'), 2: hint ?? METHOD_LABEL.cash }) });
+  }
+  if (offer.discount) {
+    const { label, discount, captain_bears: mine, net_estimate: net } = offer.discount;
+    facts.push({
+      key: 'discount',
+      warn: mine,
+      text: !mine
+        ? tr('{0}: خصم {1} {2} على الراكب — لا يُنقص أجرتك', { 0: label, 1: money(discount), 2: unit })
+        : offer.net
+          ? tr('{0}: خصم {1} {2} تتحمّله', { 0: label, 1: money(discount), 2: unit })
+          : tr('{0}: خصم {1} {2} تتحمّله — صافيك تقريباً {3} {2}', { 0: label, 1: money(discount), 2: unit, 3: money(net) }),
+    });
+  }
+  if (offer.net) {
+    if (offer.net.labels.length > 0 && offer.net.surcharge) facts.push({ key: 'surcharge', text: tr('{0}: +{1} {2}', { 0: offer.net.labels.join(' · '), 1: money(offer.net.surcharge), 2: unit }) });
+    facts.push({ key: 'net', text: tr('صافيك تقريباً {0} {1} بعد عمولة {2}٪', { 0: money(offer.net.net_estimate), 1: unit, 2: digits(offer.net.commission_percent) }) });
+  }
+  if (ride.for_other || ride.payer === 'recipient_cash') {
+    facts.push(
+      ride.payer === 'recipient_cash'
+        ? { key: 'payer', text: tr('يدفع المستلمُ نقداً عند التسليم') }
+        : ride.payer === 'requester'
+          ? { key: 'payer', warn: true, text: `${tr('مدفوعة من صاحب الطلب —')} ${tr('لا تستلم شيئاً')}` }
+          : { key: 'payer', text: tr('يدفع الراكبُ نقداً عند الوصول') },
+    );
+  }
+  const prefs = ride.preferences;
+  if (prefs && (prefs.items.length > 0 || prefs.note)) {
+    facts.push({ key: 'prefs', text: `${tr('تفضيلاتُ الراكب')}: ${[...prefs.items.map((item) => tr(item.label)), ...(prefs.note ? [`«${prefs.note}»`] : [])].join(' · ')}` });
+  }
+  const hours = ride.ride_type === 'hourly' ? ride.hourly_hours : null;
+  const openEnded = hours !== null && ride.dropoff.lat === ride.pickup.lat && ride.dropoff.lng === ride.pickup.lng;
   const toPickup = route
     ? ui.pick(`${digits(String(route.minutes))} د · ${km} كم إليك`, `${route.minutes} min · ${km} km`)
     : ui.pick(`${km} كم إليك`, `à ${km} km`);
-  const trip = ui.pick(
+  const trip = hours !== null
+    ? `${hoursLabel(hours)}${ride.hourly_included_km !== null ? tr(' · حتى {0} كم', { 0: digits(ride.hourly_included_km) }) : ''}`
+    : ui.pick(
     `${digits(Number(ride.distance_km).toFixed(1))} كم · ${digits(String(Math.max(1, Math.round(Number(ride.duration_min)))))} د`,
     `${Number(ride.distance_km).toFixed(1)} km · ${Math.max(1, Math.round(Number(ride.duration_min)))} min`,
   );
@@ -916,7 +989,7 @@ function RequestCard({ offer, route, busy, onAccept, onDecline }: RequestProps) 
               </View>
               <View>
                 <Txt color="#FFFFFF" numberOfLines={1} style={styles.routeName} testID="request-dropoff">
-                  {ride.dropoff_address ?? tr('الوجهة')}
+                  {openEnded ? tr('الوجهاتُ يقولها الراكب') : (ride.dropoff_address ?? tr('الوجهة'))}
                 </Txt>
                 <Txt color="rgba(255,255,255,0.72)" numberOfLines={1} style={styles.routeSub}>
                   {trip}
@@ -928,7 +1001,8 @@ function RequestCard({ offer, route, busy, onAccept, onDecline }: RequestProps) 
         <Dashes color="rgba(255,255,255,0.26)" />
         <View style={styles.stub}>
           <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={styles.stubNum} testID="request-fare">
-            {formatAmount(ride.estimated_fare, ride.currency)}
+            {/* ما سيقبضه مقرَّباً كما يُعرض على الراكب (`current_fare`) — لا المقدَّرةُ الدقيقة */}
+            {money(offer.countered ?? bargain ?? ride.current_fare)}
           </Txt>
           <Txt color="rgba(255,255,255,0.8)" style={styles.stubCur}>
             {currencyLabel(ride.currency)}
@@ -955,17 +1029,45 @@ function RequestCard({ offer, route, busy, onAccept, onDecline }: RequestProps) 
         </View>
       ) : null}
 
+      {facts.length > 0 ? (
+        <View style={styles.facts} testID="request-facts">
+          {facts.map((fact) => (
+            <Txt key={fact.key} color={fact.warn ? '#FFB48F' : 'rgba(255,255,255,0.92)'} style={styles.fact} testID={`request-fact-${fact.key}`}>
+              {fact.text}
+            </Txt>
+          ))}
+        </View>
+      ) : null}
+
+      {bargain && !offer.countered && counter !== null ? (
+        <View style={styles.counter} testID="request-counter">
+          <View style={styles.grow}>
+            <Field testID="request-counter-amount" label={tr('عرضك في التفاوض')} value={counter} onChangeText={(text) => setCounter(text.trim())} keyboardType="decimal-pad" autoFocus error={error ?? undefined} />
+          </View>
+          <Button testID="request-counter-send" size="md" label={tr('أرسل عرضي')} disabled={busy || counter === ''} onPress={() => void onCounter(counter)} />
+        </View>
+      ) : null}
+
       <View style={styles.requestActions}>
-        <Press testID="request-decline" onPress={busy ? undefined : onDecline} disabled={busy} label={tr('رفض')} style={styles.decline}>
+        <Press testID="request-decline" onPress={busy ? undefined : onDecline} disabled={busy} label={offer.countered ? tr('اسحب عرضي') : tr('رفض')} outerStyle={offer.countered ? styles.grow : undefined} style={styles.decline}>
           <Txt color="#FFFFFF" style={styles.declineText}>
-            {ui.pick('ارفض', 'Refuser')}
+            {offer.countered ? tr('اسحب عرضي') : ui.pick('ارفض', 'Refuser')}
           </Txt>
         </Press>
-        <Press testID="request-accept" onPress={busy ? undefined : onAccept} disabled={busy} label={tr('قبول')} outerStyle={styles.grow} style={styles.accept}>
-          <Txt color={INK} style={styles.acceptText}>
-            {ui.pick('اقبل', 'Accepter')}
-          </Txt>
-        </Press>
+        {bargain && !offer.countered && counter === null ? (
+          <Press testID="request-counter-open" onPress={() => setCounter('')} disabled={busy} label={tr('عرض آخر')} style={styles.decline}>
+            <Txt color="#FFFFFF" style={styles.declineText}>
+              {tr('عرض آخر')}
+            </Txt>
+          </Press>
+        ) : null}
+        {offer.countered ? null : (
+          <Press testID="request-accept" onPress={busy ? undefined : onAccept} disabled={busy} label={bargain ? tr('قبول بسعره') : tr('قبول')} outerStyle={styles.grow} style={styles.accept}>
+            <Txt color={INK} style={styles.acceptText}>
+              {bargain ? tr('قبول بسعره') : ui.pick('اقبل', 'Accepter')}
+            </Txt>
+          </Press>
+        )}
       </View>
     </View>
   );
@@ -1066,6 +1168,9 @@ const styles = StyleSheet.create({
   cash: { height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.13)', justifyContent: 'center', marginTop: 6 },
   cashText: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 17 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  facts: { gap: 4, marginTop: 10 },
+  fact: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 20 },
+  counter: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md, marginTop: 10, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.08)', padding: 10 },
   badge: { height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.13)', justifyContent: 'center', maxWidth: '100%' },
   requestActions: { flexDirection: 'row', gap: space.md, marginTop: 12 },
   decline: { width: 104, height: 64, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },

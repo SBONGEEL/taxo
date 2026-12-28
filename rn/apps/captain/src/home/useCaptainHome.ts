@@ -21,6 +21,7 @@ import {
   beginPause,
   cancelRide,
   completeRide,
+  counterFare,
   declineRide,
   getApproach,
   getEarnings,
@@ -31,13 +32,14 @@ import {
   getStorefront,
   getUnreadCount,
   refuseParcel,
+  rerouteRide,
   resumeFromStop,
   resumePause,
   startRide,
 } from '@/api/endpoints';
 import type { Earnings, MyProgress, MySubscription, Ride, Storefront } from '@/api/types';
 import { useFeature } from '@/lib/config';
-import { OFF_ROUTE_METERS } from '@/lib/eta';
+import { OFF_ROUTE_METERS, OFF_ROUTE_STREAK, offRouteMeters } from '@/lib/eta';
 import { tr } from '@/lib/i18n';
 import type { RouteStep } from '@/lib/next-instruction';
 import { useRide } from '@/lib/ride';
@@ -188,6 +190,34 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     };
   }, [tripGoal, tripId]);
 
+  // **إعادةُ رسم الطريق** — خرج عن الخطّ أبعدَ من الحدّ ثلاثَ قراءاتٍ متتالية ⇐ يُطلب من الخادم خطٌّ من موضعه، بسقفٍ يحرسه
+  // (`reroutes_left` يُسكت الطلبَ راحةً لا حراسة). وفشلُه صامت: الخطُّ القديم باقٍ، وكابتنٌ يقود لا يُقاطَع برسالة خطأ
+  const drift = useRef(0);
+  const [reroutesLeft, setReroutesLeft] = useState<number | null>(null);
+  useEffect(() => {
+    drift.current = 0;
+    setReroutesLeft(null);
+  }, [tripId]);
+  const drivingAt = ride.position;
+  useEffect(() => {
+    if (!tripId || !drivingAt || !tripLine || reroutesLeft === 0) return;
+    const away = offRouteMeters(tripLine, drivingAt);
+    if (away === null || away < OFF_ROUTE_METERS) {
+      drift.current = 0;
+      return;
+    }
+    drift.current += 1;
+    if (drift.current < OFF_ROUTE_STREAK) return;
+    drift.current = 0;
+    rerouteRide(tripId)
+      .then((line) => {
+        const points = line.points.filter((point) => point.length >= 2).map((point) => [point[0], point[1]] as [number, number]);
+        if (points.length >= 2) setTripLine(points);
+        setReroutesLeft(line.reroutes_left ?? null);
+      })
+      .catch(() => undefined);
+  }, [drivingAt, reroutesLeft, tripId, tripLine]);
+
   const run = useCallback(async (action: () => Promise<unknown>) => {
     setBusy(true);
     setActionError(null);
@@ -214,7 +244,7 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
 
   const covered = subscription?.is_active === true;
   const weakRetry = useFeature(useAppState().user?.country_code, 'weak_network_retry');
-  const { goOnline, goOffline, clearError, setRide, dismissOffer, flushTrip } = ride;
+  const { goOnline, goOffline, clearError, setRide, dismissOffer, holdOffer, flushTrip } = ride;
   const offer = ride.offer;
   const current = ride.ride;
 
@@ -358,9 +388,21 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     [dismissOffer, offer, run],
   );
 
+  /** **«سعر آخر»** — يُرسل كما كُتب، والبطاقةُ تبقى بمهلة جواب الراكب؛ ورفضُه يصل بنصّ الخلفية (`error`) */
+  const counter = useCallback(
+    (amount: string) =>
+      run(async () => {
+        if (!offer) return;
+        const sent = await counterFare(offer.ride.id, amount);
+        holdOffer(sent.amount, sent.expires_in_seconds);
+      }),
+    [holdOffer, offer, run],
+  );
+
   return useMemo(
     () => ({
       ...ride,
+      counter,
       subscription,
       covered,
       earnings,
@@ -391,7 +433,7 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
       accept,
       decline,
     }),
-    [ride, subscription, covered, earnings, storefront, progress, unread, loading, offline, busy, actionError, actionCode, advance, refuse, cancel, pause, arriveStop, resumeStop, locationDenied, offerRoute, approach, tripLine, tripSteps, thresholdM, load, start, stop, accept, decline],
+    [ride, subscription, covered, earnings, storefront, progress, unread, loading, offline, busy, actionError, actionCode, advance, refuse, cancel, pause, arriveStop, resumeStop, locationDenied, offerRoute, approach, tripLine, tripSteps, thresholdM, load, start, stop, accept, decline, counter],
   );
 }
 

@@ -22,6 +22,7 @@ import { useSession } from '@/lib/session';
 import { TRANSACTION_LABEL, WITHDRAWAL_METHOD_LABEL, WITHDRAWAL_STATUS_LABEL, isDebit, unsigned, withdrawalTone } from '@/lib/walletFormat';
 import { startOfToday, whenParts } from '@/screens/t2/when';
 
+import { PayRequests } from './PayRequests';
 import { WithdrawSheet } from './Withdraw';
 
 const PAGE_SIZE = 20;
@@ -283,6 +284,9 @@ export function Wallet({ active, onEarnings, onLedger, onWithdrawals, onDebt, on
             {tr('محفظتك مجمّدة — راجع الدعم. الرصيد محفوظ ولا يُسحب حتى ترفع الإدارة التجميد.')}
           </Note>
         ) : null}
+
+        {/* طلباتُ الدفع بحالها وسببها — حيث مفتاحُ الدفع بطرق السوق مشتعلٌ وحدَه */}
+        {payRequests ? <PayRequests active={active} /> : null}
 
         {/* «عمولة TAXO» بنصّ الشاشة القائمة وشرطِه — والنسبةُ تُقرأ من بابها لا تُكتب هنا */}
         <Txt v="caption" color={ui.c.muted} testID="wallet-commission">

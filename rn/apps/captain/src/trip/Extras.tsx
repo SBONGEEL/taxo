@@ -119,7 +119,7 @@ export function PrefsRow({ ride }: { ride: Pick<Ride, 'preferences'> }) {
   );
 }
 
-function hoursLabel(count: number): string {
+export function hoursLabel(count: number): string {
   if (count === 1) return tr('ساعة واحدة');
   if (count === 2) return tr('ساعتان');
   if (count <= 10) return tr('{0} ساعات', { 0: digits(count) });
