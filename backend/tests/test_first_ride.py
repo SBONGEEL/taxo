@@ -128,7 +128,7 @@ async def test_the_rider_pays_only_what_is_above_the_limit(
     await bring_online(client, captain, NEAR_PICKUP)
     rider = await _rider(client)
     quote = (await client.post("/rides/estimate", json=ESTIMATE, headers=rider["headers"])).json()
-    assert quote["first_ride"] == {"covered_amount": "3.000", "due_amount": "5.000"}
+    assert quote["first_ride"] == {"covered_amount": "3.000", "due_amount": "5.000", "max_amount": "3.000"}
 
     ride = await completed_ride(client, rider["headers"], captain, extra=FREE)
     state = await payments_of(client, rider["headers"], ride["id"])
