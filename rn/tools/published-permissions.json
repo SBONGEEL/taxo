@@ -1,9 +1,0 @@
-{
-  "why": "أذوناتٌ يحملها التطبيقُ المنشورُ فعلاً ولا يكتبها ملفُّ أذوناته في المصدر — تدخله من مكتباته عند البناء. حارسُ الأذونات يقيس على ملفّ المصدر، فهو أضيقُ من الحزمة التي في أيدي الناس؛ وما في هذه القائمة ليس «إذناً جديداً» عليهم. تُضاف قيمةٌ هنا بقياسٍ من حزمةٍ منشورةٍ وحدَه، ويُكتب القياسُ معها.",
-  "measured": "2026-12-23 و2026-12-26 — S21، `dumpsys package` للحزمتَين المنشورتَين ly.tajora.rider وly.tajora.driver، versionCode 2010",
-  "push": "WAKE_LOCK وc2dm RECEIVE من firebase-messaging (الإشعارات) — قِيسا في الحزمتَين المنشورتَين ٢٦/١٢ وهما granted=true",
-  "biometric": "USE_BIOMETRIC وUSE_FINGERPRINT من مكتبة الدخول بالبصمة — قِيسا على S21 ٢٧/١٢ في الحزمتَين المنشورتَين وهما granted=true",
-  "referrer": "BIND_GET_INSTALL_REFERRER_SERVICE من مكتبة مُحيل التثبيت — قِيس على S21 ٢٧/١٢ في الحزمتَين المنشورتَين (requested permissions)",
-  "rider": ["com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE", "android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT", "android.permission.ACCESS_NETWORK_STATE", "android.permission.WAKE_LOCK", "com.google.android.c2dm.permission.RECEIVE"],
-  "captain": ["com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE", "android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT", "android.permission.ACCESS_NETWORK_STATE", "android.permission.WAKE_LOCK", "com.google.android.c2dm.permission.RECEIVE"]
-}

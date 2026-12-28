@@ -888,13 +888,6 @@ async def save_product(
 # ═════════════════════════════════════════════════════ الكنس: الكسبُ والدمجُ والانتهاءُ والتنبيه
 
 
-def long_enough(setting: GiftPointsSetting, ride=Ride):
-    """**مشوارٌ يبلغ أقلَّ مسافةٍ تُحسب** — شرطُ كلِّ نقطةٍ عن مشوار (رحلةٌ · ترحيبٌ · دعوة)، والرقمُ من اللوحة (`min_ride_km`، الآن ١ كم).
-
-    المسافةُ الفعليّةُ إن قيست وإلا المقدَّرة. **والمشوارُ نفسُه مشوارٌ عاديّ**: أجرتُه وقيودُه كما هي — النقاطُ وحدَها لا تُكتب."""
-    return func.coalesce(ride.actual_distance_km, ride.distance_km) >= setting.min_ride_km
-
-
 def _paid():
     return exists().where(Payment.ride_id == Ride.id, Payment.status == PaymentStatus.CONFIRMED)
 
@@ -933,7 +926,7 @@ async def _earn_rides(session: AsyncSession, country: CountryCode, setting: Gift
             Ride.status == RideStatus.COMPLETED,
             Ride.completed_at >= since,
             Ride.final_fare > 0,
-            long_enough(setting),
+            func.coalesce(Ride.actual_distance_km, Ride.distance_km) >= setting.min_ride_km,
             Driver.user_id != Ride.rider_id,
             test_accounts.real_ride(),
             _paid(),
@@ -994,7 +987,7 @@ async def _earn_welcome(session: AsyncSession, country: CountryCode, setting: Gi
             Ride.status == RideStatus.COMPLETED,
             Ride.completed_at >= since,
             Ride.final_fare > 0,
-            long_enough(setting),
+            func.coalesce(Ride.actual_distance_km, Ride.distance_km) >= setting.min_ride_km,
             Driver.user_id != Ride.rider_id,
             test_accounts.real_ride(),
             _paid(),
@@ -1016,8 +1009,6 @@ async def _earn_welcome(session: AsyncSession, country: CountryCode, setting: Gi
                 select(exists().where(
                     column == value, earlier.c.status == RideStatus.COMPLETED, earlier.c.final_fare > 0,
                     earlier.c.completed_at < completed_at,
-                    # **ومشوارٌ قصيرٌ قبلها لا يحرمه**: لم يُعدّ مشواراً في النقاط، فلا يجعل الحسابَ قديماً
-                    func.coalesce(earlier.c.actual_distance_km, earlier.c.distance_km) >= setting.min_ride_km,
                 ))
             )
             if not before:
@@ -1049,19 +1040,11 @@ async def _earn_referrals(session: AsyncSession, country: CountryCode, setting: 
     if setting.referral_points <= 0:
         return 0
     from app.models.device_login import DeviceLogin
-    from app.services import first_ride as first_ride_offer
 
     frozen = await _frozen_ids(session)
     first_ride = (
-        select(Ride.id, Ride.completed_at, Ride.driver_id)
-        .where(
-            Ride.rider_id == Referral.referred_user_id, Ride.status == RideStatus.COMPLETED, Ride.final_fare > 0, _paid(),
-            # **والمشوارُ القصيرُ لا يُعدّ أوّلَ مشوار** (أمرُ المالك ٢٢/١٢: «لا نقاط رحلةٍ ولا نقاط دعوة»): كان يُنبَّه عليه ويُمنح.
-            # والحدُّ من إعداد اللوحة نفسِه (`min_ride_km`) الذي تشترطه نقاطُ الرحلة — رقمٌ واحدٌ لا رقمان
-            long_enough(setting),
-            # **والرحلةُ التي تحمّلتها TAXO ليست «مشواراً مدفوعاً»** (أمرُ المالك ٢٢/١٢، البند ٣) — ينتظر الداعي ما بعدها
-            ~first_ride_offer.was_free(),
-        )
+        select(Ride.id, Ride.completed_at, Ride.driver_id, func.coalesce(Ride.actual_distance_km, Ride.distance_km).label("km"))
+        .where(Ride.rider_id == Referral.referred_user_id, Ride.status == RideStatus.COMPLETED, Ride.final_fare > 0, _paid())
         .order_by(Ride.completed_at)
         .limit(1)
         .correlate(Referral)
@@ -1070,7 +1053,7 @@ async def _earn_referrals(session: AsyncSession, country: CountryCode, setting: 
     referrer = User.__table__.alias("referrer")
     rows = await session.execute(
         select(Referral.id, Referral.referrer_user_id, Referral.referred_user_id, first_ride.c.id, first_ride.c.completed_at,
-               first_ride.c.driver_id)
+               first_ride.c.driver_id, first_ride.c.km)
         .join(referrer, referrer.c.id == Referral.referrer_user_id)
         .join(first_ride, true())
         .where(
@@ -1085,7 +1068,7 @@ async def _earn_referrals(session: AsyncSession, country: CountryCode, setting: 
     hold = timedelta(days=setting.hold_days)
     month_start, month_end = await month_window(session, country, now)
     written = 0
-    for referral_id, referrer_id, referred_id, ride_id, completed_at, driver_id in rows.all():
+    for referral_id, referrer_id, referred_id, ride_id, completed_at, driver_id, km in rows.all():
         if referrer_id in frozen:
             continue
         driver_user = await session.scalar(select(Driver.user_id).where(Driver.id == driver_id))
@@ -1103,6 +1086,9 @@ async def _earn_referrals(session: AsyncSession, country: CountryCode, setting: 
             await _alert(session, country=country, user_id=referrer_id, kind="referral_same_device",
                          key=f"referral_same_device:{referral_id}", details={"referred": str(referred_id)})
             continue
+        if km is not None and Decimal(km) < Decimal("1"):
+            await _alert(session, country=country, user_id=referrer_id, kind="referral_short_ride",
+                         key=f"referral_short_ride:{referral_id}", details={"referred": str(referred_id), "km": str(km)})
         counted = await session.scalar(
             select(func.count()).select_from(GiftPointsEntry).where(
                 GiftPointsEntry.user_id == referrer_id, GiftPointsEntry.kind == "referral",

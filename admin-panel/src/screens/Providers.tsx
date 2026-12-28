@@ -47,7 +47,7 @@ import { cn,
   DISPLAY_LOCALE,
   digits,
 } from "@/lib/utils";
-import { useOverlay } from "@/components/ui/useOverlay";
+import { useBackLayer } from "@/lib/back-layers";
 
 /** المزودُ الذي يقبل رقماً للاختبار — إرسالٌ مدفوع لا يقع بالصدفة. */
 const TESTS_WITH_PHONE = "sms";
@@ -298,7 +298,7 @@ function CredentialModal({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
-  const shade = useOverlay(true, onClose);
+  useBackLayer(true, onClose);
   const [values, setValues] = useState<Record<string, string | boolean>>(() =>
     Object.fromEntries(
       spec.fields.map((field) => [
@@ -325,10 +325,11 @@ function CredentialModal({
     <FormErrors value={form.field}>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-dim px-20"
-      {...shade}
+      onClick={onClose}
     >
       <div
         className="scr max-h-[86vh] w-modal max-w-full rounded-20 border border-line bg-surface p-24"
+        onClick={(event) => event.stopPropagation()}
       >
         <h2 className="mb-4 text-16 font-bold text-ink">{spec.label}</h2>
         <p className="mb-16 text-12 leading-note text-muted">

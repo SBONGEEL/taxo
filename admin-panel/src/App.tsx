@@ -55,12 +55,6 @@ const PromoCodesScreen = lazy(() =>
 const ReferralsScreen = lazy(() =>
   import("@/screens/Incentives").then((m) => ({ default: m.ReferralsScreen })),
 );
-const FirstRideScreen = lazy(() =>
-  import("@/screens/Incentives").then((m) => ({ default: m.FirstRideScreen })),
-);
-const CaptainInvitesScreen = lazy(() =>
-  import("@/screens/Incentives").then((m) => ({ default: m.CaptainInvitesScreen })),
-);
 const LevelsScreen = lazy(() =>
   import("@/screens/Incentives").then((m) => ({ default: m.LevelsScreen })),
 );
@@ -76,10 +70,6 @@ const GiftPointsScreen = lazy(() =>
 // **«حاسبة الهدايا»** (أمرُ المالك ١٩/١٢ §٤) — للمالك، محاكاةٌ في المتصفّح بلا بابِ كتابة
 const GiftCalculatorScreen = lazy(() =>
   import("@/screens/GiftCalculator").then((m) => ({ default: m.GiftCalculatorScreen })),
-);
-// **«العمولة والإطلاق»** (أمرُ المالك ٢١/١٢ الثاني، البند ٢) — للمالك، لكلِّ دولةٍ في مكانٍ واحد، والحفظُ بعد المعاينة
-const CommissionLaunchScreen = lazy(() =>
-  import("@/screens/CommissionLaunch").then((m) => ({ default: m.CommissionLaunchScreen })),
 );
 // **الرئيسيّة** (البند ٣-أ، ٢٠٢٦-١٢-٠٧) — على `/overview` نفسِه: الإشاراتُ المحفوظةُ وكلُّ «*» تقع عليها
 const HomeScreen = lazy(() =>
@@ -676,22 +666,6 @@ export default function App() {
                     }
                   />
                   <Route
-                    path="/first-ride"
-                    element={
-                      <Guarded>
-                        <FirstRideScreen />
-                      </Guarded>
-                    }
-                  />
-                  <Route
-                    path="/invites"
-                    element={
-                      <Guarded>
-                        <CaptainInvitesScreen />
-                      </Guarded>
-                    }
-                  />
-                  <Route
                     path="/levels"
                     element={
                       <Guarded>
@@ -728,14 +702,6 @@ export default function App() {
                     element={
                       <Guarded>
                         <GiftCalculatorScreen />
-                      </Guarded>
-                    }
-                  />
-                  <Route
-                    path="/commission-launch"
-                    element={
-                      <Guarded>
-                        <CommissionLaunchScreen />
                       </Guarded>
                     }
                   />

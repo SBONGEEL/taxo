@@ -354,10 +354,8 @@ function RiderDrawer({
     try {
       await action();
       onChanged(message);
-      return true;
     } catch (caught) {
       form.capture(caught, "تعذّر التنفيذ");
-      return false;
     } finally {
       setBusy(false);
     }
@@ -393,12 +391,6 @@ function RiderDrawer({
   const city = useCityName(user.country_code, user.city_id);
   // **صورتُه في الرأس** (أمرُ المالك ١٦/١٢ الثاني) — من الحساب الحيّ، فتتبع رفعَه وحذفَه عند كلِّ فتح
   const photo = useUserPhoto(user.id, live.photo_rev);
-  /** فعلٌ وقع وأُبلغ به الأبُ: النافذةُ تُغلق وحدَها، ونتيجتُه في رأس الملفّ، والحسابُ يُعاد. */
-  const settled = (message: string, close: () => void) => {
-    setNote(message);
-    setRound((value) => value + 1);
-    close();
-  };
   const acted = (message: string, close?: () => void) => {
     setNote(message);
     setRound((value) => value + 1);
@@ -430,12 +422,12 @@ function RiderDrawer({
             icon: "lock",
             danger: !live.is_blocked,
             title: "حظرُ الحساب",
-            sheet: (close: () => void) => (
+            sheet: () => (
               <div className="ad-drawer-reason">
                 {reasonField}
                 <ErrorNote message={error} />
             <div className="ad-decide">
-              {live.is_blocked ? (
+              {user.is_blocked ? (
                 <Button
                   size="md"
                   variant="secondary"
@@ -444,7 +436,7 @@ function RiderDrawer({
                     void run(
                       () => unblockUser(user.id, reason.trim() || undefined),
                       "رُفع الحظر عن الحساب",
-                    ).then((ok) => ok && settled("رُفع الحظر عن الحساب", close))
+                    )
                   }
                 >
                   رفع الحظر
@@ -458,7 +450,7 @@ function RiderDrawer({
                     void run(
                       () => blockUser(user.id, reason.trim()),
                       "حُظر الحساب — لا يدخل ولا يطلب رحلة",
-                    ).then((ok) => ok && settled("حُظر الحساب — لا يدخل ولا يطلب رحلة", close))
+                    )
                   }
                 >
                   حظر الحساب

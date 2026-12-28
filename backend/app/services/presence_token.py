@@ -31,9 +31,6 @@ Redis لبابٍ بعينه، لا رمزٌ يحمل هوية**.
 **وعند تسجيل الخروج** في `auth.logout`. فما من طريقٍ يُنهي عملَ الكبتن ويترك
 الرمزَ حيّاً.
 
-**إلا الانقطاعَ وحدَه** (أمرُ المالك ٢٠٢٦-١٢-٢٦ الثامن، SPEC §١٧١): من سقط اتّصالُه ولم
-يوقف الاستقبالَ لم يُنهِ عملَه — فيبقى رمزُه `HOLD_SECONDS` (`hold`) وبه يعود.
-
 **ورمزٌ واحدٌ لكلِّ كبتن**: إصدارُ ثانٍ يُبطل الأول. فجهازٌ أُخذ منه لا يبقى
 يبثّ بعد أن يدخل صاحبُه من جهازٍ آخر — **وهي الخاصيّةُ التي تجعل «الإلغاء»
 فعلاً لا وعداً**.
@@ -54,10 +51,6 @@ TTL_SECONDS = 12 * 60 * 60
 
 _TOKEN_KEY = "presence:token:{digest}"
 _OWNER_KEY = "presence:owner:{user_id}"
-#: **خرج بالانقطاع لا بيده** (SPEC §١٧١) — ما دامت قائمةً يعيده أوّلُ بثٍّ من خدمته (`drivers.return_if_held`)
-_HELD_KEY = "presence:held:{user_id}"
-#: كم يبقى رمزُ من انقطع — نفقٌ أو قريةٌ بلا تغطية، لا وردية
-HOLD_SECONDS = 2 * 60 * 60
 
 
 def _digest(token: str) -> str:
@@ -103,30 +96,4 @@ async def revoke(redis: Redis, *, user_id: uuid.UUID) -> None:
     if digest is not None:
         text = digest.decode() if isinstance(digest, bytes) else str(digest)
         await redis.delete(_TOKEN_KEY.format(digest=text))
-    await redis.delete(owner_key, _HELD_KEY.format(user_id=user_id))
-
-
-async def hold(redis: Redis, *, user_id: uuid.UUID) -> None:
-    """**انقطع ولم يخرج** — رمزُه يبقى `HOLD_SECONDS` لا اثنتي عشرةَ ساعة، ومعه علامةُ أنه خرج بالانقطاع لا بيده.
-
-    **العلّةُ مقيسةٌ على S21 (٢٠٢٦-١٢-٢٦)**: النظامُ يوقف صفحةَ التطبيق بعد نحو دقيقةٍ في الخلفيّة، فلا يبقى يبثّ إلا الخدمةُ
-    الأصليّةُ بهذا الرمز؛ وإلغاؤه عند الانقطاع كان يردّ بثَّها ٤٠١ إلى الأبد، **فلا يعود الكابتنُ حتى يفتح التطبيقَ بيده**.
-    """
-    owner_key = _OWNER_KEY.format(user_id=user_id)
-    digest = await redis.get(owner_key)
-    if digest is None:
-        return
-    text = digest.decode() if isinstance(digest, bytes) else str(digest)
-    await redis.expire(_TOKEN_KEY.format(digest=text), HOLD_SECONDS)
-    await redis.expire(owner_key, HOLD_SECONDS)
-    await redis.set(_HELD_KEY.format(user_id=user_id), "1", ex=HOLD_SECONDS)
-
-
-async def held(redis: Redis, *, user_id: uuid.UUID) -> bool:
-    """أخرجه الانقطاعُ وحدَه؟ — **ومن ضغط «إيقاف» أو خرج من حسابه لا علامةَ له** (`revoke` يمحوها)."""
-    return bool(await redis.exists(_HELD_KEY.format(user_id=user_id)))
-
-
-async def release(redis: Redis, *, user_id: uuid.UUID) -> None:
-    """عاد — تُمحى العلامةُ ويبقى الرمز."""
-    await redis.delete(_HELD_KEY.format(user_id=user_id))
+    await redis.delete(owner_key)

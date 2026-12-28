@@ -143,8 +143,6 @@ class Account:
         self.lat = center[0] + random.uniform(-SPREAD_DEG, SPREAD_DEG)
         self.lng = center[1] + random.uniform(-SPREAD_DEG, SPREAD_DEG)
         self.busy = False
-        #: **راكبٌ عليه رسمُ إلغاءٍ أو دفعٌ معلَّق** (٤٠٢) — يخرج من المجموعة ولا يُطلب له ثانية (أمرُ المالك ٢١/١٢ الثاني، البند ٣)
-        self.blocked = False
         # ── البثُّ المتكيّف (§٧٥-ج)
         self.policy: dict = dict(DEFAULT_POLICY)
         self.mode = "available"
@@ -205,14 +203,6 @@ class Shard:
             return None
         elapsed = (time.perf_counter() - start) * 1000
         self.metrics.http[label].append(elapsed)
-        # **٤٠٢ حالُ حسابِ التجربة لا عطبُ الخادم** (أمرُ المالك ٢١/١٢ الثاني، البند ٣: «حتى لا تكون الأخطاءُ من الرصيد»):
-        # رسمُ إلغاءٍ متراكمٌ من ليالٍ سابقة أو دفعٌ معلَّق — يُعدّ وحدَه، ويخرج الراكبُ من المجموعة، ولا يُحسب خطأً يوقف الاختبار.
-        # **ولا يُشحن رصيدٌ ولا يُمسّ دفتر**: ركّابُ التجربة كثيرون، ومن عليه دينٌ يُترك.
-        if response.status_code == 402:
-            who.blocked = True
-            self.metrics.counts["riders_blocked_402"] += 1
-            self.note(elapsed, False, label)
-            return response
         if response.status_code >= 400:
             self.metrics.errors[f"{label} ⇐ {response.status_code}"] += 1
         # **٤٠٩ سباقٌ تجاريٌّ لا عطب** (كبتنان على عرضٍ واحد، إلغاءٌ بعد الإسناد) — يُعدّ في التقرير ولا يُوقف الاختبار
@@ -623,12 +613,12 @@ class Shard:
         pickup = {"lat": who.lat, "lng": who.lng}
         dropoff = {"lat": who.lat + random.uniform(0.01, 0.02), "lng": who.lng + random.uniform(-0.015, 0.015)}
         await self.call(http, "POST", "/rides/estimate", who,
-                        {"pickup": pickup, "dropoff": dropoff, "vehicle_category": self.args.category}, label="POST rides/estimate")
+                        {"pickup": pickup, "dropoff": dropoff, "vehicle_category": "economy"}, label="POST rides/estimate")
         t0 = time.monotonic()
         will_cancel = random.random() < self.args.cancel_share
         self.pending_cancel_decisions += 1
         created = await self.call(http, "POST", "/rides", who,
-                                  {"pickup": pickup, "dropoff": dropoff, "vehicle_category": self.args.category, "payment_method": "cash"},
+                                  {"pickup": pickup, "dropoff": dropoff, "vehicle_category": "economy", "payment_method": "cash"},
                                   label="POST rides")
         if created is None or created.status_code != 201:
             self.pending_cancel_decisions -= 1
@@ -665,7 +655,7 @@ class Shard:
     async def scheduler(self, http) -> None:
         await asyncio.sleep(10)  # **المقابسُ تُفتح أوّلاً**
         while time.monotonic() < self.deadline and not self.stop.is_set():
-            idle = [r for r in self.riders if not r.busy and not r.blocked]
+            idle = [r for r in self.riders if not r.busy]
             while len(self.active) + self.launching < self.trips and idle:
                 who = idle.pop(random.randrange(len(idle)))
                 self.launching += 1
@@ -726,9 +716,6 @@ def main() -> int:
     parser.add_argument("--tokens", type=Path, required=True)
     parser.add_argument("--stage", required=True, help="كباتن:ركّاب:رحلاتٌ متزامنة — مثل 100:200:20")
     parser.add_argument("--minutes", type=float, default=5)
-    # **إلزاميٌّ بلا افتراض** (أمرُ المالك ٢١/١٢ البند ٤): «اقتصادي» الثابتةُ أسقطت اختبارَ ٢٠/١٢ بعد إطفائها في الأردن —
-    # والمشغّلُ (`night_server.sh`) يمرّر الفئةَ الأساسيّةَ للسوق من `categories.base_key`
-    parser.add_argument("--category", required=True, help="فئةُ الطلب — الفئةُ الأساسيّةُ للسوق (مريح في الأردن)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--api", default="https://api.tajora.ly/api/v1")
     parser.add_argument("--shards", type=int, default=4)

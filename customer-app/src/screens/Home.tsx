@@ -16,7 +16,6 @@
 
 import { useWidgetFeed } from "@/lib/widget-feed";
 import { nearestAirport } from "@/lib/widget-core";
-import { isFirstRide, nothingDue, useFirstRide } from "@/lib/first-ride";
 import { isOutcomeClosed, outcomeDecision } from "@/lib/outcome";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -373,9 +372,6 @@ export function HomeScreen() {
   // رحلةٌ انتهت أو أُلغيت تبقى على الشاشة حتى يراها صاحبها: شاشة الدفع تلي
   // `completed` مباشرةً في تدفّق القسم 5، و«لم نجد كبتناً» خبرٌ يُقرأ لا حالةٌ
   // تختفي. ويطويها المستخدم بيده
-  // **«رحلتك الأولى علينا»** (`lib/first-ride`) — تُسأل ثانيةً مع كلِّ حالٍ للرحلة؛ و`quoteTurn` يبني ورقةَ التأكيد من جديد إن لم تعد له
-  const first = useFirstRide(user !== null && user !== undefined, ride ? `${ride.id}:${ride.status}` : null);
-  const [quoteTurn, setQuoteTurn] = useState(0);
   // **ولا تُفتح نافذةُ الدفع إلا لما يقول الخادمُ الآن إنه مستحقّ** (SPEC §٧٦-س، `lib/outcome`): رحلةٌ دُفعت لا تعيدها عودةٌ إلى هنا
   const finished = ride && !tracking ? ride : null;
   const checked = finished && outcomeCheck?.id === finished.id ? outcomeCheck.payments : undefined;
@@ -391,11 +387,7 @@ export function HomeScreen() {
     };
   }, [finished?.id, finished?.status]);
   useEffect(() => {
-    if (!finished || decision !== "forget") return;
-    // **رحلةٌ أولى دُفعت كلُّها** لا شاشةَ دفعٍ توصل إلى التقييم — فيُفتح مباشرةً، مرّةً واحدة
-    const rate = finished.status === "completed" && isFirstRide(finished) && nothingDue(finished.due_amount) && !isOutcomeClosed(finished.id);
-    closeOutcome(finished.id);
-    if (rate) navigate(`/rides/${finished.id}/rate`);
+    if (finished && decision === "forget") closeOutcome(finished.id);
   }, [finished, decision, closeOutcome]);
   const outcome = finished && decision === "show" ? finished : null;
   // **الورقةُ تغطّي الشريطَ ما دامت مفتوحة**، وتكشفه حين تُطوى — لا «ما دامت رحلةٌ معروضة» (`navBarHidden`)
@@ -753,7 +745,6 @@ export function HomeScreen() {
     paymentMethod?: PayableMethod,
     negotiationOffer?: string,
     usePackage?: boolean,
-    firstRide?: boolean,
   ) {
     // **ساعاتٌ بلا وجهةٍ تُرسل نقطةَ الانطلاق وجهةً** (§٦٣-ج/٥، عقدُ `HourlyIn`) — وكلُّ طلبٍ غيرِها بوجهته كما كان
     const target = dropoff ?? (hourly ? pickup : null);
@@ -790,8 +781,6 @@ export function HomeScreen() {
       negotiation: negotiationOffer ? { offer: negotiationOffer } : undefined,
       // **الدفعُ من باقة الكيلومترات** (SPEC §١٦٧) — يُرسل حين اختاره وحدَه، فطلبٌ بلا باقةٍ حمولتُه هي هي حرفاً
       use_package: usePackage ? true : undefined,
-      // **«رحلتك الأولى علينا»** — يُرسل حين رأى التذكرةَ وما يدفعه وحدَه
-      first_ride: firstRide ? true : undefined,
       stops: stops.map((stop) => ({
         lat: stop.lat,
         lng: stop.lng,
@@ -811,7 +800,6 @@ export function HomeScreen() {
     paymentMethod?: PayableMethod,
     negotiationOffer?: string,
     usePackage?: boolean,
-    firstRide?: boolean,
   ) {
     const payload = payloadFor(
       category,
@@ -824,7 +812,6 @@ export function HomeScreen() {
       paymentMethod,
       negotiationOffer,
       usePackage,
-      firstRide,
     );
     if (!payload) return;
     setRequesting(true);
@@ -853,11 +840,6 @@ export function HomeScreen() {
       );
       // **ومنعُ الدفع السابق رفضٌ له مخرج** (§٧) — النصُّ من الخلفية أعلاه، والزرُّ إلى البطاقة في الورقة
       setBlockedByPayment(caught instanceof ApiError && caught.code === "unconfirmed_payment_blocked");
-      // **عرضُ الرحلة الأولى لم يعد له** — تُبنى الورقةُ من جديد بسعرها الكامل، فلا يطلب على رقمٍ لا يقع
-      if (caught instanceof ApiError && caught.code === "first_ride_unavailable") {
-        setQuoteTurn((turn) => turn + 1);
-        first.reload();
-      }
     } finally {
       setRequesting(false);
     }
@@ -994,28 +976,6 @@ export function HomeScreen() {
         gender_preference: "any",
         // **بالطريقة التي أُرسلت مع الأولى** (§٢-١) — ما اختاره قبل دقائق لا يُسأل عنه ثانيةً، ومطفأً لا شيء
         payment_method: unconfirmedOn ? (previous.payment_method_hint ?? undefined) : undefined,
-      });
-      closeOutcome(previous.id);
-      setRide(created);
-    } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : tr("تعذّر إرسال الطلب"));
-    }
-  }
-
-  /** **الرحلةُ الأولى من جديد** — الطلبُ نفسُه بنقطتيه ومحطاته وتفضيله: بالعرض، أو مدفوعاً **والعرضُ باقٍ** (تكتبه الخلفية). */
-  async function repeatFirstRide(previous: Ride, free: boolean) {
-    setError(null);
-    try {
-      const created = await requestRide({
-        pickup: previous.pickup,
-        dropoff: previous.dropoff,
-        vehicle_category: previous.vehicle_category,
-        pickup_address: previous.pickup_address,
-        dropoff_address: previous.dropoff_address,
-        gender_preference: previous.gender_preference,
-        stops: previous.stops.map((stop) => ({ lat: stop.lat, lng: stop.lng, address: stop.address })),
-        payment_method: unconfirmedOn ? (previous.payment_method_hint ?? undefined) : undefined,
-        first_ride: free ? true : undefined,
       });
       closeOutcome(previous.id);
       setRide(created);
@@ -1240,7 +1200,6 @@ export function HomeScreen() {
     currency: countryConfig?.currency ?? "",
     nearby: drivers.length,
     eta: nearestEta.minutes,
-    firstRide: first.offer,
     homeCars: homeCarsOn
       ? (() => {
           const categories = shownCategories(countryConfig?.vehicle_categories ?? ["economy"], homeWomen.available);
@@ -1778,11 +1737,6 @@ export function HomeScreen() {
                     : undefined
                 }
                 onNegotiateAgain={outcome.negotiation_offer ? () => negotiateAgain(outcome) : undefined}
-                firstRide={{
-                  message: first.offer?.busy_message ?? null,
-                  onRetry: () => repeatFirstRide(outcome, true),
-                  onPay: () => repeatFirstRide(outcome, false),
-                }}
                 error={error}
               />
             ) : picking ? (
@@ -1804,7 +1758,7 @@ export function HomeScreen() {
                 }
               />
             ) : phase === "confirm" && confirmProps ? (
-              <ConfirmRideT2 key={quoteTurn} {...confirmProps} />
+              <ConfirmRideT2 {...confirmProps} />
             ) : (
               <WhereToSheetT2
                 places={places}

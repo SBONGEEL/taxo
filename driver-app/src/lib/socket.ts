@@ -20,9 +20,7 @@
  * أن يعيد المحاولة بتوكنٍ انتهى.
  */
 
-import { WS_URL, refreshNow, tokens } from "@/api/client";
-import { liveness, renewsPresence } from "@/lib/socket-liveness";
-import { afterUnauthorized } from "@/lib/socket-rejection";
+import { WS_URL, tokens } from "@/api/client";
 import { reportLocationOverRest, reportPointsOverRest } from "@/api/endpoints";
 import { onlineService } from "@/lib/online-service";
 import type { OfferDiscount, OfferNet, Ride } from "@/api/types";
@@ -32,8 +30,7 @@ import { demoActive } from "@/demo/mode";
 import type { TripCommsEvent } from "@/lib/trip-comms"; import { tr } from "@/lib/i18n";
 
 export type DriverSocketEvent =
-  // **`missed_offers`**: طلباتٌ انقضت وهو منقطع ولم تُقَل له بعد (`lib/missed-offer.ts`) — وغائبٌ حين لا شيء، أو من خادمٍ أقدم
-  | { type: "connected"; active_ride: Ride | null; missed_offers?: string[] }
+  | { type: "connected"; active_ride: Ride | null }
   | {
       type: "ride_offer";
       ride: Ride;
@@ -44,7 +41,7 @@ export type DriverSocketEvent =
       /** **صافيك وأسبابُ الإضافة قبل القبول** (§١٤٥/٥) — وغائبٌ حيث لا عمولةَ ولا إضافة */
       offer_net?: OfferNet;
     }
-  | { type: "offer_expired"; ride_id: string; missed?: boolean }
+  | { type: "offer_expired"; ride_id: string }
   | {
       type:
         | "driver_assigned"
@@ -82,7 +79,7 @@ export type DriverSocketEvent =
 
 interface Options {
   onEvent: (event: DriverSocketEvent) => void;
-  /** بعد كل اتصالٍ **قبله الخادم** — مكانُ الاسترجاع عبر REST، ومن هنا وحدَه «متصل». */
+  /** بعد كل اتصالٍ ناجح — مكانُ الاسترجاع عبر REST. */
   onOpen?: () => void;
   /** بإغلاقٍ نهائي أو مؤقت — عليه تُرسم حالة «متصل/غير متصل». */
   onClose?: (permanent: boolean) => void;
@@ -152,8 +149,8 @@ function meters(a: { lat: number; lng: number }, b: { lat: number; lng: number }
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
 }
 
-// رموز الإغلاق من الخلفية (`ws/routes.py`): **4403 صلاحيةٌ لا تزول بإعادة الاتصال**، و**4401 جلسة** — وهي في الغالب
-// رمزُ وصولٍ انتهى عمرُه لا جلسةٌ انتهت، **فتُجدَّد مرّةً قبل الحكم** (`lib/socket-rejection.ts`)
+// رموز الإغلاق التي تعني «لا تُعِد المحاولة» — الخلفية ترفض لسببٍ لا يزول
+// بإعادة الاتصال (`ws/routes.py`: 4401 جلسة، 4403 صلاحية)
 const WS_UNAUTHORIZED = 4401;
 const WS_FORBIDDEN = 4403;
 
@@ -163,17 +160,6 @@ export class DriverSocket {
   private timer: number | null = null;
   private ticker: number | null = null;
   private closed = false;
-  /** **جُدّدت الجلسةُ لرفضٍ بـ4401 ولم يقبلنا الخادمُ بعدها** — رفضٌ ثانٍ بعدها حكمٌ لا رمزٌ منتهٍ (`socket-rejection.ts`) */
-  private renewed = false;
-  /** **قال الخادمُ `connected` على هذا المقبس** — وفتحُه وحدَه ليس قبولاً: الخادمُ يفتحه ثمّ يفحص الجلسةَ والاعتماد (`ws/routes.py`) */
-  private accepted = false;
-  // ── أحيٌّ المقبس؟ (`socket-liveness.ts`)
-  private openedAt = 0;
-  private heardAt = 0;
-  private askedAt: number | null = null;
-  private unanswered = 0;
-  private answers = false;
-  private lastTickAt = 0;
   private last: GeolocationPosition | null = null;
   private watch: number | null = null;
   /** طلبُ REST قائم — فلا يُتبَع بآخرَ فوقه على شبكةٍ ضعيفة */
@@ -203,30 +189,8 @@ export class DriverSocket {
   /** **ظهورُ التطبيق لصاحبه يُبلَّغ به المقبس** (§٦١-ل/٣): المقبسُ يبقى حيّاً
    *  والتطبيقُ في الخلفية — والخدمةُ الأماميةُ تُبقيه عمداً — **فكانت الخلفيةُ
    *  تحجب الإشعارَ عن هاتفٍ في الجيب**. فيُبلَّغ عند كلِّ تبدّلٍ وعند كلِّ اتصال. */
-  private readonly reportVisibility = () => {
+  private readonly reportVisibility = () =>
     this.send({ type: "visibility", visible: !document.hidden });
-    // **عاد صاحبُه إلى الشاشة** — والهاتفُ قد نام والشبكةُ قد تبدّلت: يُسأل الخادمُ الآن لا بعد ربع دقيقة
-    if (!document.hidden) this.wake();
-  };
-
-  /** **النظامُ قال إن لا شبكة** — فالمقبسُ ميتٌ الآن ولو ظنّه المتصفّحُ مفتوحاً */
-  private readonly networkGone = () => {
-    if (this.socket) this.lost();
-  };
-
-  /** **عادت الشبكةُ أو تبدّلت أو عاد صاحبُه**: منتظرٌ محاولتَه يحاول الآن، وقائمٌ يُسأل أحيٌّ هو. **ولا يُمسّ تجديدُ جلسةٍ جارٍ** —
-   *  لا مؤقّتَ حينها، ومحاولةٌ بالرمز القديم تُرفض ثانيةً. */
-  private readonly wake = () => {
-    if (this.closed) return;
-    if (this.timer !== null) {
-      window.clearTimeout(this.timer);
-      this.timer = null;
-      this.retries = 0;
-      this.connect();
-    } else if (this.accepted && this.askedAt === null) {
-      this.ask();
-    }
-  };
 
   open() {
     this.closed = false;
@@ -240,10 +204,7 @@ export class DriverSocket {
       return;
     }
     document.addEventListener("visibilitychange", this.reportVisibility);
-    window.addEventListener("offline", this.networkGone);
-    window.addEventListener("online", this.wake);
     this.startWatching();
-    this.lastTickAt = Date.now();
     this.connect();
     // **الدورةُ تعمل والمقبسُ ساقط** — فالقرارُ واحدٌ والناقلُ يُختار عند الإرسال (المقبس أو REST)
     if (this.ticker === null) this.ticker = window.setInterval(() => this.tick(), TICK_MS);
@@ -253,24 +214,13 @@ export class DriverSocket {
     this.closed = true;
     this.demo?.();
     this.demo = null;
-    this.unlisten();
+    document.removeEventListener("visibilitychange", this.reportVisibility);
     if (this.timer !== null) window.clearTimeout(this.timer);
     if (this.ticker !== null) window.clearInterval(this.ticker);
     if (this.watch !== null) navigator.geolocation?.clearWatch(this.watch);
     this.timer = this.ticker = this.watch = null;
-    // **يُفصل عن مستمعيه ثمّ يُغلق**: من أوقف ثمّ بدأ سريعاً كان بلاغُ إغلاق القديم يصل بعد فتح الجديد فيُخرجه (`ride.tsx`)
-    if (this.socket) {
-      this.socket.onmessage = this.socket.onclose = this.socket.onerror = null;
-      this.socket.close();
-    }
+    this.socket?.close();
     this.socket = null;
-    this.accepted = false;
-  }
-
-  private unlisten() {
-    document.removeEventListener("visibilitychange", this.reportVisibility);
-    window.removeEventListener("offline", this.networkGone);
-    window.removeEventListener("online", this.wake);
   }
 
   /** آخر موقعٍ معروف — ترسمه الخريطة قبل أول بثّ. */
@@ -327,12 +277,10 @@ export class DriverSocket {
     return this.socket?.readyState === WebSocket.OPEN;
   }
 
-  private send(payload: { type: string } & Record<string, unknown>): boolean {
+  private send(payload: unknown): boolean {
     if (!this.open_()) return false;
     this.socket!.send(JSON.stringify(payload));
-    // **ما يجدّد الحضورَ في الخادم وحدَه يؤخّر النبضة** — «أأنت هناك؟» كلَّ ربع دقيقةٍ لا أثرَ لها فيه، فلو عُدّت إطاراً لما أُرسلت
-    // نبضةٌ أبداً وسقط الكابتنُ الواقفُ من التوزيع بعد ثوانٍ وشاشتُه تقول «متصل» (قِيس على S21 ٢٠٢٦-١٢-٢٧)
-    if (renewsPresence(payload.type)) this.lastFrameAt = Date.now();
+    this.lastFrameAt = Date.now();
     return true;
   }
 
@@ -351,9 +299,7 @@ export class DriverSocket {
   private tick() {
     if (this.closed) return;
     const now = Date.now();
-    this.checkAlive(now);
-    // **والخدمةُ الأماميّةُ تقول «متصل» بهذه النبضة** — فلا تُرسل إلا على مقبسٍ قبله الخادم
-    if (now - this.lastPulseAt >= PULSE_MS && this.accepted && this.open_()) {
+    if (now - this.lastPulseAt >= PULSE_MS && this.open_()) {
       this.lastPulseAt = now;
       onlineService.start(this.policy.available_seconds, this.policy.heartbeat_seconds, this.policy.move_meters);
     }
@@ -381,61 +327,6 @@ export class DriverSocket {
       if (!moved && now - this.sent.at >= interval) this.holding = true;
     }
     if (now - this.lastFrameAt >= this.policy.heartbeat_seconds * 1000) this.heartbeat();
-  }
-
-  /** **أحيٌّ المقبس؟** (`socket-liveness.ts`) — يُسأل الخادمُ حين يطول صمتُه، **ومن لا يجيب يُسقَط ويُعاد الوصل** فلا يبقى «متصل» كذباً */
-  private checkAlive(now: number) {
-    const lastTickAt = this.lastTickAt;
-    this.lastTickAt = now;
-    if (!this.socket) return;
-    const verdict = liveness({
-      now,
-      lastTickAt,
-      openedAt: this.openedAt,
-      accepted: this.accepted,
-      heardAt: this.heardAt,
-      askedAt: this.askedAt,
-      unanswered: this.unanswered,
-      answers: this.answers,
-      hidden: document.hidden,
-    });
-    if (verdict === "ping") this.ask();
-    else if (verdict === "drop") this.lost();
-  }
-
-  private ask() {
-    this.askedAt = Date.now();
-    this.unanswered += 1;
-    this.send({ type: "ping" });
-  }
-
-  /** **مقبسٌ مات بلا إغلاق** — يُفصل عن مستمعيه قبل أن يُغلق: إغلاقُه على شبكةٍ ميتةٍ لا يُبلَّغ إلا بعد دقائق، ثمّ يصل بلاغُه فوق
-   *  المقبس الجديد فيُسقطه */
-  private lost() {
-    const socket = this.socket;
-    if (socket) {
-      socket.onmessage = socket.onclose = socket.onerror = null;
-      socket.close();
-    }
-    this.dropped();
-  }
-
-  /** ما يُفعل بعد كلِّ انقطاعٍ عابر — أغلقه الطرفُ الآخر أو أسقطناه */
-  private dropped() {
-    this.socket = null;
-    this.accepted = false;
-    this.options.onClose?.(this.closed);
-    if (this.closed) return;
-
-    // **سقط المقبس ⇒ REST فوراً** (SPEC §10) — والدورةُ نفسُها تختاره ناقلاً حين لا مقبس (`sendLocation` · `flushPending`):
-    // كبتنٌ غيرُ مرئيٍّ لا تصله رحلة، **ونقاطُ رحلةٍ لا تنتظر عودةَ المقبس**
-    this.sendLocation();
-    this.retryLater();
-  }
-
-  /** **قاله له التطبيق** («فاتك طلب») — فيمحوه الخادمُ ولا يعيده */
-  acknowledgeMissed(rideIds: string[]) {
-    this.send({ type: "missed_shown", ride_ids: rideIds });
   }
 
   /** موقعٌ واحدٌ الآن — **بالمقبس، وإلا بـREST** */
@@ -520,18 +411,21 @@ export class DriverSocket {
 
     const socket = new WebSocket(url.toString());
     this.socket = socket;
-    this.accepted = this.answers = false;
-    this.askedAt = null;
-    this.unanswered = 0;
-    this.openedAt = this.heardAt = Date.now();
 
-    // **ولا `onopen` هنا بقصد** (قِيس ٢٠٢٦-١٢-٢٦): الخادمُ يفتح المقبسَ ثمّ يفحص الجلسةَ والاعتماد، فكان الفتحُ يقول «متصل» لحظةً لمن
-    // سيُرفض، **ويصفّر حارسَ التجديد قبل كلِّ رفض**. القبولُ إطارُ `connected` وحدَه
+    socket.onopen = () => {
+      this.retries = 0;
+      // **والمقبسُ الجديدُ يبدأ «أمامَ صاحبه»** عند الخلفية — فيُقال له الحالُ فوراً
+      this.reportVisibility();
+      // **وموقعُه الآن**: مقبسٌ جديدٌ لا حضورَ له حتى أوّلِ موقع — **وكلُّ دفعةٍ لم يُقَرّ بها تُعاد عليه**
+      this.sent = null;
+      this.sendLocation();
+      for (const batch of this.pending) batch.sentAt = 0;
+      onlineService.start(this.policy.available_seconds, this.policy.heartbeat_seconds, this.policy.move_meters);
+      this.lastPulseAt = Date.now();
+      this.options.onOpen?.();
+    };
+
     socket.onmessage = (message) => {
-      // **كلُّ ما يصل دليلُ حياة** — ولو كان تالفاً
-      this.heardAt = Date.now();
-      this.askedAt = null;
-      this.unanswered = 0;
       let event: Record<string, unknown>;
       try {
         event = JSON.parse(message.data) as Record<string, unknown>;
@@ -540,18 +434,7 @@ export class DriverSocket {
         return;
       }
       // **إطاراتُ البثّ تُستهلك هنا** ولا تصل الشاشة (§٧٥-ج)
-      if (event.type === "connected") {
-        if (event.broadcast) this.applyPolicy(event.broadcast as BroadcastPolicy);
-        this.welcomed();
-      }
-      if (event.type === "pong") {
-        this.answers = true;
-        return;
-      }
-      // **«وصلتني البطاقة»** — يُقال قبل أن تُرسم: ما لم يُقَرّ به ينقضي عند الخادم «فائتاً» (`services/missed_offers.py`)
-      if (event.type === "ride_offer") {
-        this.send({ type: "offer_seen", ride_id: (event.ride as Ride | undefined)?.id });
-      }
+      if (event.type === "connected" && event.broadcast) this.applyPolicy(event.broadcast as BroadcastPolicy);
       if (event.type === "broadcast_policy") {
         this.applyPolicy(event as unknown as BroadcastPolicy);
         return;
@@ -569,78 +452,30 @@ export class DriverSocket {
 
     socket.onclose = (event) => {
       this.socket = null;
-      this.accepted = false;
 
       // رفضٌ لسببٍ لا يزول بالمحاولة: يُبلَّغ ولا يُعاد
-      if (event.code === WS_FORBIDDEN) {
-        this.reject(event.reason);
+      if (event.code === WS_UNAUTHORIZED || event.code === WS_FORBIDDEN) {
+        this.closed = true;
+        if (this.ticker !== null) window.clearInterval(this.ticker);
+        this.ticker = null;
+        this.options.onRejected?.(event.reason || tr("تعذّر بدء الاستقبال"));
+        this.options.onClose?.(true);
         return;
       }
 
-      // **4401 ليست نهايةً حتى تُجدَّد الجلسةُ مرّة** (أمرُ المالك ٢٠٢٦-١٢-٢٦ السابع): رمزُ الوصول ينتهي بعد نصف ساعة،
-      // والمقبسُ يعيد الوصلَ بما في الذاكرة — **فكان انقطاعٌ بعد نصف ساعةٍ من آخر تجديدٍ يُخرج الكابتنَ من الاستقبال بصمت**.
-      // وهو في هذه الأثناء منقطعٌ يُعاد وصلُه (`onClose(false)`): الشاشةُ والإشعارُ لا يقولان «متصل»
-      if (event.code === WS_UNAUTHORIZED && !this.closed) {
-        const reason = event.reason;
-        this.options.onClose?.(false);
-        void afterUnauthorized(this.renewed, refreshNow).then((verdict) => {
-          // أوقف الاستقبالَ بيده أثناء التجديد — فلا يُعاد وصلُه
-          if (this.closed) return;
-          if (verdict === "permanent") {
-            this.reject(reason);
-          } else if (verdict === "reconnect") {
-            this.renewed = true;
-            this.connect();
-          } else {
-            this.retryLater();
-          }
-        });
-        return;
-      }
+      this.options.onClose?.(this.closed);
+      if (this.closed) return;
 
-      this.dropped();
+      // **سقط المقبس ⇒ REST فوراً** (SPEC §10) — والدورةُ نفسُها تختاره ناقلاً حين لا مقبس (`sendLocation` · `flushPending`):
+      // كبتنٌ غيرُ مرئيٍّ لا تصله رحلة، **ونقاطُ رحلةٍ لا تنتظر عودةَ المقبس**
+      this.sendLocation();
+
+      const delay = Math.min(RETRY_BASE_MS * 2 ** this.retries, RETRY_MAX_MS);
+      this.retries += 1;
+      this.timer = window.setTimeout(() => this.connect(), delay);
     };
 
     socket.onerror = () => socket.close();
-  }
-
-  /** **قبلنا الخادم** (`connected`) — ومن هنا وحدَه يُقال «متصل» */
-  private welcomed() {
-    this.accepted = true;
-    this.retries = 0;
-    this.renewed = false;
-    // **والمقبسُ الجديدُ يبدأ «أمامَ صاحبه»** عند الخلفية — فيُقال له الحالُ فوراً. **ومعه أوّلُ سؤال**: جوابُه يقول إن هذا الخادمَ
-    // يجيب، فيُحكم على صمته بعدها
-    this.reportVisibility();
-    if (this.askedAt === null) this.ask();
-    // **وموقعُه الآن**: مقبسٌ جديدٌ لا حضورَ له حتى أوّلِ موقع — **وكلُّ دفعةٍ لم يُقَرّ بها تُعاد عليه**
-    this.sent = null;
-    this.sendLocation();
-    for (const batch of this.pending) batch.sentAt = 0;
-    onlineService.start(this.policy.available_seconds, this.policy.heartbeat_seconds, this.policy.move_meters);
-    this.lastPulseAt = Date.now();
-    this.options.onOpen?.();
-  }
-
-  /** إعادةُ الوصل بمهلةٍ تتضاعف حتى سقفها — لكلِّ انقطاعٍ عابر */
-  private retryLater() {
-    const delay = Math.min(RETRY_BASE_MS * 2 ** this.retries, RETRY_MAX_MS);
-    this.retries += 1;
-    this.timer = window.setTimeout(() => {
-      // **يُمحى قبل المحاولة** — فوجودُه يعني «ينتظر»، وعليه يحكم `wake`
-      this.timer = null;
-      this.connect();
-    }, delay);
-  }
-
-  /** **رفضٌ لا يزول بالمحاولة**: تقف الدورةُ ويُبلَّغ السببُ، ولا يُعاد الوصل */
-  private reject(reason: string) {
-    this.closed = true;
-    this.unlisten();
-    if (this.ticker !== null) window.clearInterval(this.ticker);
-    this.ticker = null;
-    this.options.onRejected?.(reason || tr("تعذّر بدء الاستقبال"));
-    this.options.onClose?.(true);
   }
 
   private applyPolicy(policy: BroadcastPolicy) {

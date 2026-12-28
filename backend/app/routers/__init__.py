@@ -22,7 +22,6 @@ from app.routers import (
     admin_subscription_bulk,
     admin_captain_map,
     admin_demand_stats,
-    captain_invites,
     catalog,
     admin_campaigns,
     admin_countries,
@@ -58,7 +57,6 @@ from app.routers import (
     admin_live_map,
     admin_payments,
     admin_unconfirmed_payments,
-    admin_first_ride,
     admin_offer_board,
     admin_offers,
     admin_promo,
@@ -90,12 +88,10 @@ from app.routers import (
     admin_rider_plans,
     rider_plans,
     admin_points_launch,
-    admin_commission_launch,
     admin_captain_campaigns,
     points_launch,
     admin_loyalty,
     loyalty,
-    place_cards,
     admin_gift_points,
     gift_points,
     admin_map_community,
@@ -180,9 +176,6 @@ api_router.include_router(pickup_spots.router)
 api_router.include_router(airports.router)
 api_router.include_router(missions.router)
 api_router.include_router(referrals.router)
-# «ادعُ زبائنك» (أمرُ المالك ٢٢/١٢): رابطُ الكابتن وملصقُه، وفتحاتُ رابط الدعوة من نجينكس
-api_router.include_router(captain_invites.router)
-api_router.include_router(captain_invites.public)
 api_router.include_router(rides.router)
 # **محادثةُ الرحلة ومكالمتُها** (SPEC §٦٦) — موجّهٌ لكلِّ بابٍ في ملفِّه: الطرفان، واللوحة
 api_router.include_router(trip_chat.router)
@@ -217,12 +210,10 @@ api_router.include_router(admin_price_experiments.router)
 api_router.include_router(admin_rider_plans.router)
 api_router.include_router(rider_plans.router)
 api_router.include_router(admin_points_launch.router)
-api_router.include_router(admin_commission_launch.router)
 api_router.include_router(admin_captain_campaigns.router)
 api_router.include_router(points_launch.router)
 api_router.include_router(admin_loyalty.router)
 api_router.include_router(loyalty.router)
-api_router.include_router(place_cards.router)
 api_router.include_router(admin_gift_points.router)
 api_router.include_router(gift_points.router)
 api_router.include_router(guarantees.router)
@@ -237,7 +228,6 @@ api_router.include_router(admin_verification_campaigns.router)
 api_router.include_router(admin_providers.router)
 api_router.include_router(admin_offers.router)
 api_router.include_router(admin_offer_board.router)
-api_router.include_router(admin_first_ride.router)
 api_router.include_router(admin_promo.router)
 api_router.include_router(admin_backups.router)
 api_router.include_router(admin_missions.router)

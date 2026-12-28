@@ -141,6 +141,7 @@
  "الحجزُ المضمون قبل موعده بساعتين على الأقل": "La réservation garantie se fait au moins deux heures avant l’heure",
  "الحجزُ المضمون لـ«اقتصادي» و«مريح» وحدهما الآن": "La réservation garantie est réservée à « Économique » et « Confort » pour le moment",
  "الحجوزاتُ المضمونةُ للكباتن المشتركين": "Les réservations garanties sont réservées aux capitaines abonnés",
+ "الحد الأدنى للسحب {0}": "Retrait minimum : {0}",
  "الحدُّ الأدنى فوق رقم الإصدار — يُقفل صاحبُ أحدث حزمةٍ بلا مخرج.": "Le minimum dépasse le numéro de version — le détenteur du paquet le plus récent serait bloqué sans issue.",
  "الحساب غير موجود": "Compte introuvable",
  "الحكمُ «غيرُ مدفوع» على إتمامٍ آليٍّ لم يُبنَ قيدُه المقابلُ بعد — احكم «مدفوع» أو انتظر بناءه": "Le verdict « non payé » sur une finalisation automatique dont l’écriture inverse n’est pas encore construite — tranchez « payé » ou attendez sa construction",
@@ -944,7 +945,7 @@
  "موضعٌ غيرُ صالح": "Position invalide",
  "درجتك تحتاج انتباهاً": "Votre score demande votre attention",
  "افتح «درجتي» لترى ما يرفعها.": "Ouvrez « Mon score » pour voir ce qui l'améliore.",
- "اقبل ما يصلك من طلباتٍ أكثر — كلُّ عرضٍ يظهر لك ويمرّ بلا ردٍّ يُحسب.": "Acceptez davantage de demandes — chaque offre affichée et laissée sans réponse est comptée.",
+ "اقبل ما يصلك من طلباتٍ أكثر — كلُّ عرضٍ يمرّ بلا ردٍّ يُحسب.": "Acceptez davantage de demandes — chaque offre laissée sans réponse est comptée.",
  "لا تلغِ بعد القبول إلا لضرورة — الإلغاءُ يؤخّر الراكبَ ويُحسب عليك.": "N'annulez après acceptation qu'en cas de nécessité — l'annulation retarde le passager et compte contre vous.",
  "اعتنِ بنظافة السيارة والتحيّة والقيادة الهادئة — التقييمُ يأتي منها.": "Soignez la propreté du véhicule, l'accueil et une conduite calme — c'est de là que viennent les notes.",
  "اتّفق مع الراكب على الدفع بوضوحٍ قبل نهاية الرحلة — الاعتراضاتُ تُحسب عليك.": "Mettez-vous clairement d'accord sur le paiement avant la fin de la course — les litiges comptent contre vous.",
@@ -1029,10 +1030,5 @@
  "نقطتين": "2 points",
  "{0} نقاط": "{0} points",
  "{0} نقطةً": "{0} points",
- "{0} نقطة": "{0} points",
- "لا رمزَ دعوةٍ لهذا الحساب": "Ce compte n'a pas de code d'invitation",
- "السحب يبدأ من رصيد {0}": "Le retrait est possible à partir d'un solde de {0}",
- "لم تبدأ رحلتك بعد": "Votre course n'a pas encore commencé",
- "رحلتك الأولى علينا — لا شيء عليك": "Votre première course est offerte — rien à payer",
- "دُفعت الأجرة إلكترونياً وقُيّدت في محفظتك": "La course a été payée électroniquement et créditée sur votre portefeuille"
+ "{0} نقطة": "{0} points"
 }

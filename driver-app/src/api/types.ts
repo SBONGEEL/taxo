@@ -615,9 +615,6 @@ export interface Ride {
   /** **طريقةُ الدفع التي اختارها الراكبُ مع الطلب** (`design/PAYMENTS-UNCONFIRMED.md` §٢-١، SPEC §٦٤-ز) — «الدفع: كاش» على بطاقة
    *  العرض كما يرى الفئة. **و`null` حين لم تُرسل أو المفتاحُ مطفأ** — فلا يُرسم سطرٌ لطريقةٍ لا يُعرف عنها شيء. */
   payment_method_hint: PaymentMethod | null;
-  /** **ما دُفع من الأجرة إلكترونيّاً وما بقي منها يُحصَّل** — و`null` حيث الأجرةُ كلُّها بطريقة الراكب */
-  electronic_amount: string | null;
-  due_amount: string | null;
 
   current_leg: number;
   waiting_charge: string;
@@ -712,14 +709,6 @@ export interface DriverWallet extends Wallet {
   min_withdrawal_amount: string;
   /** يبقى في المحفظة ولا يُسحب — يخرج عند إلغاء التفعيل (البند ١٣). */
   withdrawal_reserve_amount: string;
-  /** **لمَ لا يُسحب الآن** — من الخلفية: تحت حدِّ السحب (وما ينقصه معه) · كلُّه محجوز · مجمّدة؛ و`null` يُسحب */
-  withdrawal_block: "below_minimum" | "nothing_available" | "frozen" | null;
-  withdrawal_missing_amount: string | null;
-  /** المحجوزُ من رصيده فعلاً — لا يزيد عليه */
-  reserved_amount: string;
-  /** حصّتا المتاح والمحجوز من الرصيد (٠…١) — يُرسم بهما شريطُ البطاقة */
-  available_share: number;
-  reserved_share: number;
   /** مجموعُ «عمولة TAXO» في الشهر الجاري — **تقويميّاً** بمِنطقة الدولة، لا
    *  ثلاثين يوماً متدحرجة: من يقرأ «هذا الشهر» يعدّ من أوّله. */
   commission_this_month: string;
@@ -731,12 +720,6 @@ export interface DriverWallet extends Wallet {
   in_transit?: string;
   /** متى يصير كلُّ مبلغٍ متاحاً — والساعةُ مقرَّبةٌ للأعلى */
   in_transit_releases?: { available_at: string; amount: string }[];
-}
-
-/** صافي يومٍ من الدفتر بيوم الدولة (`GET /wallet/me/driver/days`). */
-export interface LedgerDay {
-  day: string;
-  net_amount: string;
 }
 
 export type WalletTransactionType =
@@ -1101,26 +1084,6 @@ export interface MyReferrals {
   paid_this_month: number;
   total_rewarded: string;
   referrals: ReferralStage[];
-}
-
-/** **«ادعُ واربح»** (أمرُ المالك ٢٠٢٦-١٢-٢٢) — رابطُ الكابتن لدعوة الركّاب وعدّاداتُه، **والنقاطُ وسقفُها من الإعدادات كما هي**. */
-export interface MyInvite {
-  code: string;
-  /** `https://taxo.tajora.ly/i/<الرمز>` — يفتح تطبيقَ الراكب أو متجرَه والرمزُ مكتوب */
-  url: string | null;
-  registered: number;
-  first_ride: number;
-  /** ما وصله فعلاً من نقاط الدعوة */
-  points: number;
-  /** **النقاطُ مشتعلةٌ في دولته؟** — وإلا لا يُذكر رقمٌ ولا وعد */
-  points_enabled: boolean;
-  /** **قيمةُ نقاط الدعوة الحاليّة** من إعدادات النقاط — لا رقمَ في الشاشة لا تقوله الخلفية */
-  referral_points: number;
-  monthly_referral_cap: number;
-  /** **أقلُّ مسافةٍ تُحسب** — مشوارٌ أقصرُ منها لا يعطي أيَّ نقاط (أمرُ المالك ٢٢/١٢) */
-  min_ride_km: string;
-  /** الأحدثُ أوّلاً، **والاسمُ الأوّلُ وحدَه** */
-  friends: { name: string; state: "registered" | "first_ride"; points: number }[];
 }
 
 /** حالُ طلب إلغاء التفعيل وموانعُه (البند ١٣). */

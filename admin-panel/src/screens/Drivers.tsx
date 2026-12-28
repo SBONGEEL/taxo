@@ -1216,15 +1216,6 @@ function QualityCard({ driverId }: { driverId: string }) {
                     .join(" · ")}
                 </span>
               </div>
-              {/* ما ضاع بانقطاع اتّصاله قبل أن يظهر له — لا يُحسب عليه في القبول (قرارُ المالك ٢٠٢٦-١٢-٢٧) */}
-              {counts.unseen ? (
-                <div className="ad-kv-row">
-                  <span className="ad-kv-label">منها لم يظهر له (انقطاع)</span>
-                  <span className="ad-kv-value" dir="ltr">
-                    {digits(String(counts.unseen))}
-                  </span>
-                </div>
-              ) : null}
               {data.history.length ? (
                 <div className="ad-kv-row">
                   <span className="ad-kv-label">آخر الأيام</span>

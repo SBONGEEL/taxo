@@ -220,17 +220,16 @@ public class OnlineService extends Service {
         boolean degraded = intent != null && ACTION_DEGRADED.equals(intent.getAction());
         // **كلُّ نداءٍ سليمٍ نبضة**: الويبُ ينادي `start` مع كلِّ بثِّ موقعٍ
         // ناجح، فسكوتُه يُقرأ انقطاعاً بلا أن يحتاج رمزاً ولا شبكة
-        if (!degraded) lastPing = SystemClock.elapsedRealtime();
-        degradedNow = degraded;
-        markLink(degraded);
+        if (!degraded) {
+            lastPing = SystemClock.elapsedRealtime();
+            degradedNow = false;
+        }
         // **الأماميّةُ أوّلَ شيء** (تعطّلان أصليّان ٨ و٩/١٢: `ForegroundServiceDidNotStartInTimeException` و`RuntimeException` في
         // `handleServiceArgs`): `startForegroundService` يُلزم بـ`startForeground` في ثوانٍ، فلا عملَ قبله؛ وإن رفضه النظامُ (لا إذنَ موقع،
         // أو بدءٌ من الخلفية في أندرويد ١٤) **تتوقّف الخدمةُ بهدوءٍ ولا يسقط التطبيق** — والويبُ يعيد طلبَها مع البثّ التالي
         if (!startForegroundCompat(buildNotification(degraded || degradedNow))) {
             return START_NOT_STICKY;
         }
-        // **«أُعيد تشغيلُ هاتفك وأنت متّصل» و«تحدّث تطبيق TAXO…» يُطويان وقد عاد متّصلاً** — كان الإشعارُ يبقى يدعوه إلى ما فعله (S21 ٢٨/١٢)
-        androidx.core.app.NotificationManagerCompat.from(this).cancel(BootReceiver.NOTICE_ID);
         if (intent != null) {
             String url = intent.getStringExtra("endpoint");
             String bearer = intent.getStringExtra("token");
@@ -281,7 +280,7 @@ public class OnlineService extends Service {
     @Override
     public void onDestroy() {
         // **«متّصل» يموت مع الخدمة** (SPEC §١٠٣/4–6): البلاطةُ والأداةُ تقرآنه — ولا تقولان ما ليس قائماً
-        getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE).edit().putBoolean("online", false).remove(LinkState.DOWN).apply();
+        getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE).edit().putBoolean("online", false).apply();
         LauncherPlugin.wake(this);
         getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(rideLineWatch);
         stopTracking();
@@ -306,7 +305,6 @@ public class OnlineService extends Service {
      * لحقيقةٍ لها كاتب.
      */
     private boolean wantsToSend(Location fix) {
-        if (DrawnOffers.unsaid()) return true;
         android.content.SharedPreferences prefs = getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE);
         float moved = lastSent == null ? -1f : fix.distanceTo(lastSent);
         return shouldSend(prefs.getBoolean("motion_aware_location", false), prefs.getBoolean("ride_active", false),
@@ -361,12 +359,10 @@ public class OnlineService extends Service {
     }
 
     private void post(Location fix) {
-        final String drawn = DrawnOffers.json(SystemClock.elapsedRealtime());
         final String body =
             "{\"lat\":" + fix.getLatitude()
             + ",\"lng\":" + fix.getLongitude()
             + ",\"heading\":" + (fix.hasBearing() ? String.valueOf(fix.getBearing()) : "null")
-            + ",\"shown_offers\":" + drawn
             + "}";
         final String url = endpoint;
         final String bearer = token;
@@ -392,20 +388,11 @@ public class OnlineService extends Service {
                 if (code >= 200 && code < 300) {
                     lastPing = SystemClock.elapsedRealtime();
                     unauthorized = 0;
-                    DrawnOffers.said(drawn, lastPing);
-                    // **الخادمُ أخذ موقعَه** ⇐ الوصلةُ حيّة، ولو كانت صفحةُ التطبيق موقوفة (§١٧١)
-                    beacon.post(() -> linkChanged(false));
                 } else if (code == HttpURLConnection.HTTP_UNAUTHORIZED && bearer.equals(token)) {
                     unauthorized++;
-                    beacon.post(() -> linkChanged(true));
                 }
-            } catch (Exception failed) {
-                // **شبكةٌ ساقطة تُقال الآن** لا بعد تسعين ثانية، والموقعُ يُعاد في الدورة التالية لا بعد نبضة الساكن —
-                // فيعود الكابتنُ خلال فاصلٍ واحدٍ من عودة الشبكة
-                beacon.post(() -> {
-                    lastSent = null;
-                    linkChanged(true);
-                });
+            } catch (Exception ignored) {
+                // شبكةٌ ساقطة — والصمتُ نفسُه هو ما يقلب الإشعار بعد ٩٠ ثانية
             } finally {
                 if (connection != null) connection.disconnect();
             }
@@ -428,24 +415,12 @@ public class OnlineService extends Service {
     private void checkSilence() {
         boolean silent =
             lastPing > 0 && SystemClock.elapsedRealtime() - lastPing > SILENCE_MS;
-        if (silent) linkChanged(true);
+        if (silent && !degradedNow) {
+            degradedNow = true;
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification(true));
+        }
         armWatchdog();
-    }
-
-    /** <b>تبدّلت الوصلة</b> — الإشعارُ والعلامةُ معاً، ولا شيءَ حين لم يتبدّل شيء. على الخيط الرئيسيّ. */
-    private void linkChanged(boolean down) {
-        if (!started || degradedNow == down) return;
-        degradedNow = down;
-        markLink(down);
-        refreshNotification();
-    }
-
-    /** يكتبها لمن يقرؤها ({@link LinkState}) ويوقظ البلاطةَ والودجات — حين تتبدّل وحدَها. */
-    private void markLink(boolean down) {
-        SharedPreferences prefs = getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE);
-        if (LinkState.down(prefs) == down) return;
-        prefs.edit().putBoolean(LinkState.DOWN, down).apply();
-        LauncherPlugin.wake(this);
     }
 
     /** <b>تصير الخدمةُ أماميّةً أو تتوقّف</b> — ولا ترمي أبداً: رميةٌ هنا تُسقط التطبيقَ كلَّه (`handleServiceArgs`). */

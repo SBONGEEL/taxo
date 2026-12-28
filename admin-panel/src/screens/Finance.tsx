@@ -62,7 +62,7 @@ import { FormErrors, useFormError } from "@/lib/form-errors";
 import { digits, cn,
   DISPLAY_LOCALE,
 } from "@/lib/utils";
-import { useOverlay } from "@/components/ui/useOverlay";
+import { useBackLayer } from "@/lib/back-layers";
 
 const WITHDRAWAL_LABEL: Record<WithdrawalStatus, string> = {
   pending: "معلّق",
@@ -524,7 +524,7 @@ function ConfirmClaimModal({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
-  const shade = useOverlay(true, onClose);
+  useBackLayer(true, onClose);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const short = amount.trim() !== "" && Number(amount) < Number(claim.amount);
@@ -532,10 +532,11 @@ function ConfirmClaimModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-dim px-20"
-      {...shade}
+      onClick={onClose}
     >
       <div
         className="w-modal max-w-full rounded-20 border border-line bg-surface p-24"
+        onClick={(event) => event.stopPropagation()}
       >
         <h2 className="mb-4 text-16 font-bold text-ink">تأكيد الدفع</h2>
         <p className="mb-16 rounded-14 border border-warn bg-surface-2 px-14 py-12 text-12 leading-note text-ink">
@@ -634,7 +635,7 @@ function ConfirmTopupModal({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
-  const shade = useOverlay(true, onClose);
+  useBackLayer(true, onClose);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const differs = amount.trim() !== "" && amount.trim() !== request.amount;
@@ -642,10 +643,11 @@ function ConfirmTopupModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-dim px-20"
-      {...shade}
+      onClick={onClose}
     >
       <div
         className="w-modal max-w-full rounded-20 border border-line bg-surface p-24"
+        onClick={(event) => event.stopPropagation()}
       >
         <h2 className="mb-4 text-16 font-bold text-ink">تأكيد الشحنة</h2>
 
@@ -726,7 +728,7 @@ function PayoutModal({
   onClose: () => void;
   onPaid: (message: string) => void;
 }) {
-  const shade = useOverlay(true, onClose);
+  useBackLayer(true, onClose);
   const [reference, setReference] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -734,10 +736,11 @@ function PayoutModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-dim px-20"
-      {...shade}
+      onClick={onClose}
     >
       <div
         className="w-modal max-w-full rounded-20 border border-line bg-surface p-24"
+        onClick={(event) => event.stopPropagation()}
       >
         <h2 className="mb-4 text-16 font-bold text-ink">تسجيل التحويل</h2>
         <p className="mb-16 text-12 leading-note text-muted">

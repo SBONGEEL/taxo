@@ -92,10 +92,6 @@ run "backup-fetch"          bash scripts/tests/backup-fetch.test.sh
 # **والبوّابةُ ٦ تعدّ الخطأَ الحقيقيَّ وحدَه** (قرارُ المالك ٢٠٢٦-١٢-٠٨): مسارُ `/telemetry/errors` في سطر الوصول أوقف رفعاً والخادمُ سليم —
 # فالمسارُ لا يُقرأ خطأً، **وردُّ 5xx يُعدّ جديداً**. البلاغُ القديمُ مُعادٌ إنتاجُه والأخطاءُ الحقيقيّةُ كلُّها تُعدّ — بلا خادم.
 run "log-errors"            bash scripts/tests/log-errors.test.sh
-# **وصفحةُ التحميل تُقرأ بلا تشغيل** (أمرُ المالك ٢٠٢٦-١٢-٢٢): حقائقُها من البيان نصّاً، و«—» لما لم يُقرأ لا رقمٌ مخترع — بلا خادم
-run "download-facts"        bash scripts/tests/download-facts.test.sh
-# **والأسماءُ الخاصّةُ لا تُرفع** (قرارُ المالك ٢٠٢٦-١٢-٢٢): الخطّافُ نفسُه يُقاس في الاتجاهين بقائمةٍ وهميّة
-run "private-names"         bash scripts/tests/private-names.test.sh
 run "permissions-plugin"    node tools/check-permissions-plugin.mjs
 
 # ── لكلِّ تطبيقٍ حرّاسُه الساكنون ───────────────────────────────────────────

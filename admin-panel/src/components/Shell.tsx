@@ -233,10 +233,6 @@ export const GROUPS: NavGroup[] = [
       { label: "العروض", icon: "sell", to: "/marketing/offers", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "العروض والكوبونات", icon: "confirmation_number", to: "/promo-codes", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "الإحالات", icon: "share", to: "/referrals", permission: MARKETING, marketing: true, hub: "marketing" },
-      // **«عرض الراكب الجديد»** (أمرُ المالك ٢٣/١٢) — أوّلُ رحلةٍ على TAXO؛ وفيه مال، فللمشرف العامّ
-      { label: "عرض الراكب الجديد", icon: "person_add",to: "/first-ride", adminOnly: true, hub: "marketing" },
-      // **«الدعوات»** (أمرُ المالك ٢٢/١٢) — الكباتنُ يدعون الركّاب: الترتيبُ وملصقاتُ السيارات
-      { label: "الدعوات", icon: "forward_to_inbox", to: "/invites", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "اللافتات", icon: "image", to: "/marketing/banners", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "النتائج", icon: "insights", to: "/marketing/results", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "حملات الكباتن", icon: "workspace_premium", to: "/marketing/captain-campaigns", permission: MARKETING, marketing: true, hub: "marketing" },
@@ -271,8 +267,6 @@ export const GROUPS: NavGroup[] = [
     icon: "settings",
     items: [
       { label: "الإعدادات العامّة", icon: "settings", to: "/settings" },
-      // **«العمولة والإطلاق»** (أمرُ المالك ٢١/١٢ الثاني، البند ٢) — للمالك، لكلِّ دولةٍ في مكانٍ واحد
-      { label: "العمولة والإطلاق", icon: "price_change", to: "/commission-launch", roles: ["owner"] },
       { label: "الدول والحدود", icon: "public", to: "/markets" },
       { label: "المدن وصانعو السيارات وطرازاتها", icon: "location_city", to: "/catalog" },
       { label: "متطلّبات الوثائق", icon: "rule", to: "/document-requirements" },

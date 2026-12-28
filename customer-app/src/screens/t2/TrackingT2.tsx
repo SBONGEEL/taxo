@@ -213,9 +213,7 @@ export function TrackingSheetT2({
   const prepaySwitch = useHourlyPrepaySwitch(ride, onChanged);
   // **خصمُ العرض** (لوحةُ العروض ١٢/١٢، البند ٤) — معلَّقٌ حتى يقبل كابتنٌ مشارك، ويُقرأ ثانيةً مع كلِّ حال
   const offerNote = useRideOfferNote(ride.id, ride.status);
-  // **والرحلةُ الأولى بما يبقى على الراكب منها** — صفرٌ أو الفرقُ وحدَه (`due_amount`)
-  const estimateShown =
-    ride.due_amount ?? (offerNote?.pending_until_accept && offerNote.fare_without ? offerNote.fare_without : ride.rider_estimate);
+  const estimateShown = offerNote?.pending_until_accept && offerNote.fare_without ? offerNote.fare_without : ride.rider_estimate;
   // **المشوارُ الثابت** (§٦٣-ج/٦) — مدفوعةٌ من الاشتراك: **لا قناةَ تُعرض ولا تُبدَّل**، بل «مدفوعة من اشتراكك». ومن الصفّ
   const commute = ride.commute;
   const [pickingPay, setPickingPay] = useState(false);

@@ -198,7 +198,7 @@ public final class StatusBubble {
             restyle(c);
             listener = (p, key) -> {
                 if (key == null) return;
-                if (DEMAND.equals(key) || "online".equals(key) || LinkState.DOWN.equals(key) ||key.startsWith("bubble_") || "break_until".equals(key)
+                if (DEMAND.equals(key) || "online".equals(key) || key.startsWith("bubble_") || "break_until".equals(key)
                         || "today_earned".equals(key) || "sub_days".equals(key)) {
                     main().post(() -> restyle(c));
                 }
@@ -383,9 +383,7 @@ public final class StatusBubble {
         if (view == null) return;
         SharedPreferences shared = prefs(c);
         Face f = view;
-        // **«متّصل» تعني الوصلةَ حيّةً الآن** (`LinkState`) — والزرُّ يبقى ظاهراً أثناء الانقطاع رماديّاً
-        f.online = LinkState.live(shared.getBoolean("online", false), LinkState.down(shared));
-        f.cut = shared.getBoolean("online", false) && !f.online;
+        f.online = shared.getBoolean("online", false);
         f.hot = showsHeat(f.online, shared.getBoolean(DEMAND, false));
         f.goal = shared.getBoolean("bubble_goal_ring", false)
                 ? BubbleLogic.goalFraction(shared.getString("today_earned", null), shared.getString("bubble_goal", null)) : -1f;
@@ -435,8 +433,7 @@ public final class StatusBubble {
         boolean live = centerText(c);
         Face f = view;
         f.setContentDescription(f.hot ? "متصل — منطقة طلب عالٍ — المس للقائمة"
-                : f.online ? "متصل — المس للقائمة"
-                : f.cut ? "انقطع الاتصال — لا تصلك طلبات الآن — المس للقائمة" : "غير متصل — المس لفتح التطبيق");
+                : f.online ? "متصل — المس للقائمة" : "غير متصل — المس لفتح التطبيق");
         f.invalidate();
         if (!live) return;
         ticker = () -> {
@@ -476,8 +473,6 @@ public final class StatusBubble {
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF oval = new RectF();
         boolean online;
-        /** يريد الاستقبالَ والوصلةُ منقطعة */
-        boolean cut;
         boolean hot;
         float goal = -1f;
         float sub = -1f;

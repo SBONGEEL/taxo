@@ -131,7 +131,7 @@ import { maybeAskForReview, noteCompletedRide } from "@/lib/in-app-review";
 const CRITICAL_ONLINE: readonly PermissionKey[] = ["location", "notifications"];
 
 export function HomeT2Screen() {
-  const { holdOffer, reconnecting } = useRide();
+  const { holdOffer } = useRide();
   const {
     navigate,
     user,
@@ -316,10 +316,7 @@ export function HomeT2Screen() {
     else if (online) {
       goOffline();
       maybeAskForReview();
-    }
-    // **من انقطع ونعيد وصلَه يستطيع أن يوقف** — لم يُطفئ شيئاً، والمقبسُ يحاول
-    else if (reconnecting) goOffline();
-    else void attemptOnline();
+    } else void attemptOnline();
   };
   // **المُطلِق** (SPEC §١٠٣ المرحلة A/4–6، 10): البلاطةُ والأداةُ والاختصاراتُ وإشعارُ ما بعد الإقلاع تحمل فعلاً — **وهنا يُنفَّذ بزرِّ
   // الاستقبال نفسِه** (`toggleOnline`)، فلا بابَ ثانياً يتجاوز الاشتراكَ والأذونات. ونصُّ الأداة نصُّ «أرباح اليوم» أدناه بحرفه
@@ -374,15 +371,10 @@ export function HomeT2Screen() {
   const comms = useComms();
   useDriverLauncher({
     country: user?.country_code,
-    // **يريد الاستقبال، لا «المقبسُ حيٌّ الآن»** (قِيس على S21 ٢٠٢٦-١٢-٢٦ والهاتفُ مقفل): الهاتفُ يرمي الطلبَ الواصلَ إشعاراً حين
-    // يقرأ هنا `false` («push skipped: offline»)، والصفحةُ تُوقَف بعد الانقطاع فلا تكتب `true` ثانيةً — فيعيده الخادمُ متّصلاً
-    // بموقع الخدمة وطلباتُه تُرمى بصمت. فلا يُطفأ إلا بيده أو برفضٍ نهائيّ
-    online: online || reconnecting,
+    online,
     earningsText: earnings ? `${formatAmount(earnings.earned, earnings.currency)} ${CURRENCY_LABEL[earnings.currency]}` : null,
     ridesToday: earnings ? earnings.completed_rides : null,
     onAction: (action) => {
-      // **«اتصل الآن» ونحن نعيد وصلَه**: ما طلبه جارٍ — والزرُّ حينها يوقف، فلا يُنادى
-      if (action === "go_online" && reconnecting) return;
       if (action === "go_online" || action === "go_offline") toggleOnline();
       else if (action === "earnings") navigate("/wallet/earnings");
       // **بمسار الشاشة نفسِه** — المكالمةُ بأرقامٍ مخفيّة، والدردشةُ كما تُفتح من زرّها
@@ -646,8 +638,7 @@ export function HomeT2Screen() {
             <GoPill
               online={online}
               connecting={connecting}
-              reconnecting={reconnecting}
-              locating={locationGate.locating && !online && !reconnecting}
+              locating={locationGate.locating && !online}
               located={position !== null}
               awaitedOffer={awaitedOffer}
               goLabel={goLabel}
@@ -937,7 +928,6 @@ function TapCard({
 function GoPill({
   online,
   connecting: connectingSocket,
-  reconnecting,
   locating = false,
   located,
   awaitedOffer,
@@ -948,8 +938,6 @@ function GoPill({
 }: {
   online: boolean;
   connecting: boolean;
-  /** **انقطع ونعيد وصلَه** (أمرُ المالك ٢٠٢٦-١٢-٢٦) — يُقال ما يجري وما يعنيه، والضغطُ يوقف */
-  reconnecting: boolean;
   /** **سؤالُ الموقع قبل الاتصال** (`useLocationGate`) — أثرٌ فوريٌّ على الزرّ من أوّل لمسة (أمرُ المالك ١٨/١٢: كانت النقرةُ تنتظر
    *  عشرَ ثوانٍ والزرُّ كما هو، فتُقرأ «لم يحدث شيء» ويُنقر ثانيةً). */
   locating?: boolean;
@@ -963,12 +951,7 @@ function GoPill({
   women?: boolean;
 }) {
   const connecting = connectingSocket || locating;
-  // **«نعيد الاتصال» نصٌّ واحدٌ للوضعين** — لا تذكيرَ فيه ولا تأنيث
-  const shown = reconnecting
-    ? { title: tr("نعيد الاتصال…"), sub: tr("لا تصلك طلبات الآن") }
-    : women
-      ? womenGoText({ online, connecting, located, awaitedOffer, goLabel })
-      : null;
+  const shown = women ? womenGoText({ online, connecting, located, awaitedOffer, goLabel }) : null;
   const title = locating && !connectingSocket
     ? tr("نحدّد موقعك…")
     : shown
@@ -989,11 +972,7 @@ function GoPill({
       onClick={onToggle}
       disabled={connecting}
       // **الفعلُ يُقال لقارئ الشاشة مع الحال** — الحبّةُ تقول «متصل»، والضغطةُ «إيقاف الاستقبال»
-      aria-label={
-        online || reconnecting
-          ? tr("{0}{1}، {2}", { 0: title, 1: online ? (demand ? tr("، {0}", { 0: demand }) : "") : tr("، {0}", { 0: sub }), 2: goLabel })
-          : undefined
-      }
+      aria-label={online ? tr("{0}{1}، {2}", { 0: title, 1: demand ? tr("، {0}", { 0: demand }) : "", 2: goLabel }) : undefined}
     >
       <span className="t2-hm-go-dot" aria-hidden="true">
         {online ? <i className="pulse" /> : null}

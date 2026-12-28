@@ -13,7 +13,7 @@ import { useLocation } from "react-router-dom";
 
 import { ContactButtons } from "@/components/profile/ContactButtons";
 import { Sheet, SheetRow } from "@/components/ui/Sheet";
-import { useOverlay } from "@/components/ui/useOverlay";
+import { useBackLayer } from "@/lib/back-layers";
 import { cn, digits } from "@/lib/utils";
 import { Icon } from "@/taxo2";
 
@@ -76,14 +76,11 @@ export function ProfileShell({
   /** طبقاتٌ فوق الملفّ (عارضُ الوثائق). */
   overlay?: ReactNode;
 }) {
-  const shade = useOverlay(!page, onClose);
+  useBackLayer(!page, onClose);
   const { hash } = useLocation();
   const anchored = useMemo(() => tabs.find((tab) => hash && tab.anchors?.includes(hash.slice(1)))?.key, [tabs, hash]);
   const [active, setActive] = useState<string>(anchored ?? tabs[0]?.key ?? "");
-  // **مفتاحُ الفعل لا نسختُه** (٢٣/١٢): نسخةُ لحظةِ الفتح تحمل حقولَها القديمة — فكان «سبب الحظر» لا يظهر فيه ما يُكتب ويبقى زرُّه مطفأ
-  const [sheetKey, setSheetKey] = useState<string | null>(null);
-  const sheet = actions.find((action) => action.key === sheetKey) ?? null;
-  const closeSheet = () => setSheetKey(null);
+  const [sheet, setSheet] = useState<ProfileAction | null>(null);
   const [more, setMore] = useState(false);
   const panel = useRef<HTMLElement>(null);
 
@@ -112,15 +109,13 @@ export function ProfileShell({
   useEffect(() => {
     if (anchored) setActive(anchored);
   }, [anchored]);
-  // **نتيجةُ الفعل تُرى حين تُغلق نافذتُه** («أُرسلت…») — والمشرفُ قد يكون نازلاً في الملفّ
-  const noticeBox = useRef<HTMLDivElement>(null);
-  const wasOpen = useRef(false);
   useEffect(() => {
-    if (wasOpen.current && sheetKey === null && noticeBox.current?.childElementCount) {
-      noticeBox.current.scrollIntoView({ block: "center", behavior: "smooth" });
-    }
-    wasOpen.current = sheetKey !== null;
-  }, [sheetKey]);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !page && sheet === null && !more) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose, page, sheet, more]);
   // تبويبٌ اختفى (بطاقاتُ المؤسس لمن لا يملك صلاحيّتَها) ⇐ الأوّل
   const current = tabs.find((tab) => tab.key === active) ?? tabs[0];
 
@@ -128,8 +123,8 @@ export function ProfileShell({
   const rest = actions.slice(shown.length);
 
   return (
-    <div className={page ? "ad-drawer ad-drawer-page ad-pf-page" : "ad-drawer ad-pf-wrap"} {...(page ? {} : shade)}>
-      <aside ref={panel} className="ad-drawer-panel ad-pf" role="dialog" aria-modal={!page} aria-label={name}>
+    <div className={page ? "ad-drawer ad-drawer-page ad-pf-page" : "ad-drawer ad-pf-wrap"} onClick={page ? undefined : onClose}>
+      <aside ref={panel} className="ad-drawer-panel ad-pf" role="dialog" aria-modal={!page} aria-label={name} onClick={(event) => event.stopPropagation()}>
         <div className="ad-pf-scroll">
           {/* **الشريطُ اللاصق** — سهمُ الرجوع والاسم، يبقى ظاهراً مهما نزل المشرف */}
           <div className="ad-pf-bar">
@@ -172,7 +167,7 @@ export function ProfileShell({
           {actions.length > 0 ? (
             <nav className="ad-pf-actions" aria-label="أفعال الحساب">
               {shown.map((action) => (
-                <button key={action.key} type="button" className={cn("ad-pf-act", action.danger && "danger")} onClick={() => setSheetKey(action.key)}>
+                <button key={action.key} type="button" className={cn("ad-pf-act", action.danger && "danger")} onClick={() => setSheet(action)}>
                   <Icon name={action.icon} />
                   <span>{action.label}</span>
                 </button>
@@ -202,7 +197,7 @@ export function ProfileShell({
           </div>
 
           <div className="ad-pf-body" role="tabpanel" aria-label={current?.label}>
-            <div ref={noticeBox} role="status">{notice}</div>
+            {notice}
             {current?.content}
           </div>
         </div>
@@ -217,7 +212,7 @@ export function ProfileShell({
               danger={action.danger}
               onClick={() => {
                 setMore(false);
-                setSheetKey(action.key);
+                setSheet(action);
               }}
             >
               {action.label}
@@ -226,8 +221,8 @@ export function ProfileShell({
         </Sheet>
       ) : null}
       {sheet ? (
-        <Sheet title={sheet.title ?? sheet.label} onClose={closeSheet}>
-          <div className="ad-pf-sheet">{sheet.sheet(closeSheet)}</div>
+        <Sheet title={sheet.title ?? sheet.label} onClose={() => setSheet(null)}>
+          <div className="ad-pf-sheet">{sheet.sheet(() => setSheet(null))}</div>
         </Sheet>
       ) : null}
     </div>

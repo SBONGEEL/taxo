@@ -3,13 +3,14 @@
  * **بيتٌ واحدٌ لدرجين** (الكباتن والركّاب): كانا يكتبان الغلافَ نفسَه بيدين — ظلٌّ ولوحٌ وعرضٌ ورأسٌ وزرُّ إغلاق — **ونسختان
  * تفترقان أوّلَ تعديل** (الشكلُ الثامن). **والمحتوى للشاشة**: الدرجُ لا يعرف أقسامَه ولا قراراتِه.
  *
- * **والنقرُ على الظلّ يُغلق، والنقرُ في اللوح لا يغلقه** (`useOverlay`) — كما كانا. **وEsc يُغلق** كالحوار.
+ * **والنقرُ على الظلّ يُغلق، والنقرُ في اللوح لا يصعد** (`stopPropagation`) — كما كانا. **وEsc يُغلق** كالحوار.
  */
 
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 
 import { Icon } from "@/taxo2";
-import { useOverlay } from "@/components/ui/useOverlay";
+import { useBackLayer } from "@/lib/back-layers";
 
 export function Drawer({
   name,
@@ -30,15 +31,23 @@ export function Drawer({
   page?: boolean;
 }) {
   // **درجٌ طبقة، وصفحةٌ ليست طبقة** — الرجوعُ من الصفحة يعود في التاريخ كأيِّ صفحة
-  const shade = useOverlay(!page, onClose);
+  useBackLayer(!page, onClose);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !page) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose, page]);
 
   return (
-    <div className={page ? "ad-drawer ad-drawer-page" : "ad-drawer"} {...(page ? {} : shade)}>
+    <div className={page ? "ad-drawer ad-drawer-page" : "ad-drawer"} onClick={page ? undefined : onClose}>
       <aside
         className="ad-drawer-panel"
         role="dialog"
         aria-modal="true"
         aria-label={name}
+        onClick={(event) => event.stopPropagation()}
       >
         <div className="ad-drawer-head">
           <span className="ad-drawer-avatar" aria-hidden="true">

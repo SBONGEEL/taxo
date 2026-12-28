@@ -23,7 +23,6 @@ import { bankCardMethod, cryptoMethod } from "@/screens/t2/CardPayT2";
 import { Spinner } from "@/components/ui/Feedback";
 import { useGoBack } from "@/lib/back";
 import { useCountryConfig } from "@/lib/config";
-import { namesEdahabiaOrCib } from "@/lib/localCards";
 import { cardFirst } from "@/lib/pay-order";
 import { CURRENCY_LABEL } from "@/lib/rideFormat";
 import { notMultipleMessage, roundingUnit, unitHint } from "@/lib/rounding";
@@ -214,10 +213,7 @@ export function DebtScreen() {
                 {state.pay_via === "topup" ? (
                   <>
                     {" "}
-                    {namesEdahabiaOrCib(user?.country_code)
-                      ? tr("سدّده من «سدّد الآن» بالبطاقة الذهبية أو CIB، أو بتحويل BaridiMob.")
-                      : // **«الذهبية أو CIB» وBaridiMob للجزائر وحدَها** (قرارُ المالك ٢٥/١٢)
-                        tr("سدّده من «سدّد الآن» ببطاقة بنكية أو بإحدى طرق الدفع في سوقك.")}
+                    {tr("سدّده من «سدّد الآن» بالبطاقة الذهبية أو CIB، أو بتحويل BaridiMob.")}
                   </>
                 ) : state.cliq_alias ? (
                   <>
@@ -289,9 +285,7 @@ export function DebtScreen() {
               ) : null}
               {state.pay_via === "topup" ? (
                 <p className="t2-fld-hint">
-                  {namesEdahabiaOrCib(user?.country_code)
-                    ? tr("تُفتح صفحة الدفع: البطاقة الذهبية أو CIB أوّلاً، ثم تحويل BaridiMob. يُخصم المبلغ من مستحقّاتك فور تأكيد الدفع، ويعود استقبال الطلبات حين تبلغ صفراً.")
-                    : tr("تُفتح صفحة الدفع بطرق سوقك (بطاقة بنكية أو غيرها). يُخصم المبلغ من مستحقّاتك فور تأكيد الدفع، ويعود استقبال الطلبات حين تبلغ صفراً.")}
+                  {tr("تُفتح صفحة الدفع: البطاقة الذهبية أو CIB أوّلاً، ثم تحويل BaridiMob. يُخصم المبلغ من مستحقّاتك فور تأكيد الدفع، ويعود استقبال الطلبات حين تبلغ صفراً.")}
                 </p>
               ) : (
                 <p className="t2-fld-hint">

@@ -53,8 +53,8 @@ public class OfferActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
-            // **ولا يُطلب فتحُ القفل هنا**: على هاتفٍ برمزٍ كانت شاشةُ الرمز تغطّي البطاقةَ فورَ ظهورها، والمهلةُ سبعُ ثوانٍ (S21،
-            // ٢٠٢٦-١٢-٢٧). يُقبل الطلبُ من فوق القفل، والقفلُ يُسأل عنه بعد القبول وحدَه (`leave`)
+            KeyguardManager keyguard = getSystemService(KeyguardManager.class);
+            if (keyguard != null) keyguard.requestDismissKeyguard(this, null);
         } else {
             getWindow().addFlags(
                     WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
@@ -168,7 +168,7 @@ public class OfferActivity extends Activity {
         TextView note = OfferUi.text(
                 this,
                 locked
-                        ? "اقبل من هنا مباشرة. وقد يطلب هاتفك رمزَه بعدها ليعرض الرحلة."
+                        ? "القبول يفتح التطبيق مباشرة دون فتح القفل يدوياً."
                         : "الفقاعة معطّلة الآن — لا تظهران معاً.",
                 10.5f, p.mut, false);
         note.setGravity(Gravity.CENTER);
@@ -206,11 +206,8 @@ public class OfferActivity extends Activity {
                 ? OfferUi.box(p.acc, Color.TRANSPARENT, this, side / 2f)
                 : OfferUi.box(p.sur2, p.brd, this, side / 2f));
         column.addView(badge);
-        // عرضُها عرضُ العمود — فتُوسَّط هي وإلا انزاحت عن زرّها إلى طرفه (قِيس على S21 ٢٠٢٦-١٢-٢٨)
-        TextView word = OfferUi.text(
-                this, label, primary ? 12.5f : 11.5f, primary ? p.tx : p.mut, primary);
-        word.setGravity(Gravity.CENTER);
-        column.addView(word);
+        column.addView(OfferUi.text(
+                this, label, primary ? 12.5f : 11.5f, primary ? p.tx : p.mut, primary));
         return column;
     }
 
@@ -251,27 +248,7 @@ public class OfferActivity extends Activity {
         stopVoice();
         if (timer != null) timer.cancel();
         OfferAlert.hide(this);
-        OfferApi.accept(this, offer.rideId, ok -> {
-            if (ok) leave();
-            else finishAndRemoveTask();
-        });
-    }
-
-    /** <b>بعد القبول</b>: التطبيقُ فُتح خلف القفل — فيُسأل عن الرمز الآن ليراه، ثمّ تُطوى البطاقةُ أيّاً كان جوابُه. */
-    private void leave() {
-        KeyguardManager keyguard = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                ? getSystemService(KeyguardManager.class) : null;
-        if (keyguard == null || !keyguard.isKeyguardLocked() || isFinishing()) {
-            finishAndRemoveTask();
-            return;
-        }
-        // نظامٌ لا يجيب لا يُبقي بطاقةً قُبلت على الشاشة
-        getWindow().getDecorView().postDelayed(this::finishAndRemoveTask, 15_000);
-        keyguard.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
-            @Override public void onDismissSucceeded() { finishAndRemoveTask(); }
-            @Override public void onDismissCancelled() { finishAndRemoveTask(); }
-            @Override public void onDismissError() { finishAndRemoveTask(); }
-        });
+        OfferApi.accept(this, offer.rideId, ok -> finishAndRemoveTask());
     }
 
     private void decline(OfferData offer) {

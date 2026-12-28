@@ -462,18 +462,6 @@ async def publish_ride_event(
 
     from app.services import rounding
 
-    # **الرحلةُ الأولى** (`services/first_ride.py`): «مشغولون» بنصّ اللوحة لا «لم نجد كابتناً»، وما غطّته TAXO كلَّه لا شاشةَ دفعٍ تنتظره
-    paid_whole = False
-    if ride.first_ride_cover_at_ride is not None:
-        from app.services import first_ride
-
-        if event is RideEvent.NO_DRIVER_FOUND:
-            text = ("لم تبدأ رحلتك بعد", (await first_ride.settings_for(session, ride.country_code)).busy_message)
-        elif event is RideEvent.RIDE_COMPLETED and ride.final_fare is not None:
-            paid_whole = first_ride.cover_on(ride, ride.final_fare) >= ride.final_fare
-            if paid_whole:
-                text = (text[0], "رحلتك الأولى علينا — لا شيء عليك")
-
     message = PushMessage(
         title=text[0],
         body=text[1],
@@ -498,8 +486,6 @@ async def publish_ride_event(
     driver_text = DRIVER_RIDE_EVENT_TEXT.get(event, text)
     if driver_text is None:
         return
-    if paid_whole:
-        driver_text = (driver_text[0], "دُفعت الأجرة إلكترونياً وقُيّدت في محفظتك")
     await _safe_notify(
         session,
         redis,
@@ -2439,7 +2425,7 @@ async def publish_weekly_digest(session: AsyncSession, redis: Redis, *, user_id:
 
 #: **نصائحُ درجة الجودة** (البند ٣) — لكلِّ مكوّنٍ جملةٌ ثابتةٌ لها مفتاحٌ في `fr.json`؛ والإنذارُ يحمل نصيحةَ أضعفها
 QUALITY_TIPS = {
-    "acceptance": "اقبل ما يصلك من طلباتٍ أكثر — كلُّ عرضٍ يظهر لك ويمرّ بلا ردٍّ يُحسب.",
+    "acceptance": "اقبل ما يصلك من طلباتٍ أكثر — كلُّ عرضٍ يمرّ بلا ردٍّ يُحسب.",
     "cancellation": "لا تلغِ بعد القبول إلا لضرورة — الإلغاءُ يؤخّر الراكبَ ويُحسب عليك.",
     "rating": "اعتنِ بنظافة السيارة والتحيّة والقيادة الهادئة — التقييمُ يأتي منها.",
     "complaints": "اتّفق مع الراكب على الدفع بوضوحٍ قبل نهاية الرحلة — الاعتراضاتُ تُحسب عليك.",

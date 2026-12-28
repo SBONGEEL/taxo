@@ -290,8 +290,6 @@ public final class OfferAlert {
         hide(context);
         shownRide = offer.rideId;
         shownUntil = SystemClock.elapsedRealtime() + offer.seconds * 1000L;
-        // **يُقال للخادم مع الموقع التالي** (§١٧١) — فلا تُعدّ بطاقةٌ رسمها الهاتفُ فائتةً ولا تُحسب على الكابتن واحدةٌ لم يرسمها
-        DrawnOffers.add(offer.rideId, SystemClock.elapsedRealtime());
         // **نبضُ فقاعة الحال** (§١٠٣ A/1) — إن كانت ظاهرة؛ ولا شيءَ إن لم تكن
         StatusBubble.pulse();
         // **الطلبُ منطوقاً** (§١٠٣ B/14) — مفتاحُ السوق واختيارُ الكبتن معاً، وبعد الرنّة الأولى
@@ -372,8 +370,6 @@ public final class OfferAlert {
 
     /** يطوي كلَّ ما قد يكون ظاهراً — <b>الثلاثةَ معاً ونغمتَها</b>، فلا يبقى أثر. */
     public static void hide(Context context) {
-        // بطاقةٌ لمعت واختفت (وصلت مع انقضائها حين عادت الشبكة) لم يرها — فلا يُقال للخادم إنها رُسمت
-        DrawnOffers.hidden(shownRide, SystemClock.elapsedRealtime());
         shownRide = null;
         OfferSpeech.stop();
         OfferTone.stop();

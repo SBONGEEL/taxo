@@ -945,12 +945,6 @@ export type FeatureKey =
   // **حارسا المال** (2026-08-23): تجميدُ التسعير وإيقافُ الصرف. غيابُ صفِّهما
   // **يعمل**، وإطفاؤهما يحتاج سبباً مكتوباً — `design/KILL-SWITCHES.md`
   | "pricing_writes_enabled"
-  // **نشمي** (أمرُ المالك الخامس ٢٠٢٦-١٢-٢٥) — مفتاحُ السوق ثمّ مفتاحٌ لكلِّ فكرة
-  | "nashmi_enabled"
-  | "nashmi_arrival_enabled"
-  | "nashmi_stickers_enabled"
-  | "nashmi_mark_enabled"
-  | "nashmi_cards_enabled"
   | "withdrawal_payout_enabled";
 
 /** دولةٌ كما تراها اللوحةُ وحدَها — **بحالها لا مصفاةً** (SPEC §24).
@@ -1029,28 +1023,6 @@ export interface RideSharingSetting {
 }
 
 /** مجاميعُ سوقٍ واحد — **من الخلفية**: جمعُ صفحةٍ مقصوصةٍ هنا يكذب بعنوانه. */
-/** **«الدعوات»** (أمرُ المالك ٢٠٢٦-١٢-٢٢) — `GET /admin/referrals/captains`. */
-export interface CaptainInviteRow {
-  rank: number;
-  driver_id: string;
-  name: string;
-  code: string | null;
-  city: string | null;
-  city_id: string | null;
-  /** فتحوا الرابط (فتحاتُ `/i/<الرمز>`) */
-  opens: number;
-  registered: number;
-  first_ride: number;
-  points: number;
-}
-
-export interface CaptainInvitesBoard {
-  country_code: string;
-  period: "month" | "all";
-  totals: { opens: number; registered: number; first_ride: number; points: number; captains: number };
-  rows: CaptainInviteRow[];
-}
-
 export interface ReferralSummary {
   country_code: CountryCode;
   total_rewarded: string;
@@ -5666,72 +5638,6 @@ export interface OfferLogRow {
   at: string;
   actor: string | null;
   changes: Record<string, { old: unknown; new: unknown }>;
-}
-
-/** **«عرض الراكب الجديد»** (أمرُ المالك ٢٣/١٢، `/admin/first-ride`) — قيمُه كلُّها، وحدُّ السحب والمحجوزُ من إعداد المحفظة نفسِه. */
-export interface FirstRideValues {
-  enabled: boolean;
-  max_amount: string;
-  rides_per_rider: number;
-  rides_per_captain: number;
-  captain_total: string;
-  min_ride_km: string;
-  busy_message: string;
-  starts_at: string | null;
-  ends_at: string | null;
-  min_withdrawal_amount: string;
-  withdrawal_reserve_amount: string;
-}
-
-export interface FirstRideChange {
-  field: string;
-  before: string | number | boolean | null;
-  after: string | number | boolean | null;
-}
-
-export interface FirstRidePreview {
-  changes: FirstRideChange[];
-  effect: {
-    country_code: CountryCode;
-    captains_total: number;
-    captains_open_before: number;
-    captains_open_after: number;
-    highest_before_total: string;
-    highest_after_total: string;
-    spent_total: string;
-  };
-}
-
-export interface FirstRidePeriod {
-  label: string;
-  rides: number;
-  cost_amount: string;
-}
-
-export interface FirstRidePage {
-  country_code: CountryCode;
-  currency: Currency;
-  values: FirstRideValues;
-  open_now: boolean;
-  captains_total: number;
-  captains_open: number;
-  highest_total: string;
-  today: FirstRidePeriod;
-  month: FirstRidePeriod;
-  total: FirstRidePeriod;
-  days: FirstRidePeriod[];
-  months: FirstRidePeriod[];
-  cities: FirstRidePeriod[];
-  captains: {
-    driver_id: string;
-    name: string;
-    city: string | null;
-    rides: number;
-    received_amount: string;
-    rides_left: number;
-    left_amount: string;
-  }[];
-  log: { id: string; at: string; actor: string | null; changes: FirstRideChange[]; undo_of: string | null }[];
 }
 
 export interface CaptainInvitesRow {

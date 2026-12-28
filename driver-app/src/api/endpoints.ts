@@ -57,11 +57,9 @@ import type {
   DriverStatus,
   DriverSubscription,
   DriverWallet,
-  LedgerDay,
   Earnings,
   GenderPreference,
   LoginResponse,
-  MyInvite,
   MyReferrals,
   MySubscription,
   NearbyDriver,
@@ -553,9 +551,6 @@ export const listWalletTransactions = (limit = 20, offset = 0) =>
     query: { limit, offset },
   });
 
-/** صافي كلِّ يومٍ في «الحركات» — بيوم الدولة. */
-export const listLedgerDays = () => api.get<LedgerDay[]>("/wallet/me/driver/days");
-
 export const listWithdrawals = (limit = 20, offset = 0) =>
   api.get<Withdrawal[]>("/wallet/me/withdrawals", { query: { limit, offset } });
 
@@ -658,12 +653,6 @@ export const uploadDocument = (
  *  التسجيل، والدفعُ مهمةٌ دورية — فلا زرَّ «اطلب مكافأتي» يصير باباً ثانياً. */
 export const getMyReferrals = () =>
   api.get<MyReferrals>("/me/referrals");
-
-/** **«ادعُ واربح»** (أمرُ المالك ٢٠٢٦-١٢-٢٢) — رابطي لدعوة الركّاب وعدّاداتُه ومن دعوتُهم. */
-export const getMyInvite = () => api.get<MyInvite>("/drivers/me/invite");
-
-/** **ملصقُ السيارة PDF** بهويّة TAXO وQR رابطي — يُرسم في الخلفية بالخطوط نفسِها. */
-export const getMyStickerPdf = (theme: "light" | "dark" = "light") => api.blob(`/drivers/me/invite/sticker.pdf?theme=${theme}`);
 
 /** شكلُ مسار الرحلة على الطرق — نفسُ الخطِّ الذي يراه الراكب (البند ٨).
  *
@@ -952,8 +941,6 @@ export const getAppVersion = (
   source: string | null = null,
   /** **آخرُ سوقٍ عرفه التطبيق** (SPEC §43، ٢٠٢٦-١١-٢٦) — يختار حدَّ تلك الدولة في اللوحة؛ `null` = الحدُّ العامّ. */
   country: string | null = null,
-  /** **الهاتفُ نفسُه** (الأمرُ العاشر) — رقمُ أندرويد، وأفيه خدماتُ Google؛ `null` = لا يُعرف فلا يُرسل. من لا يقدر على التحديث لا يُقفل. */
-  phone: { android: number | null; gms: boolean | null } = { android: null, gms: null },
 ) =>
   api.get<AppVersion>("/public/app-version", {
     anonymous: true,
@@ -961,8 +948,6 @@ export const getAppVersion = (
       ...(build === null ? { app, platform } : { app, build, platform }),
       ...(source === null ? {} : { source }),
       ...(country === null ? {} : { country }),
-      ...(phone.android === null ? {} : { android: phone.android }),
-      ...(phone.gms === null ? {} : { gms: phone.gms }),
     },
   });
 

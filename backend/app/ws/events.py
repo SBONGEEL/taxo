@@ -292,16 +292,14 @@ async def publish_ride_offer(
 
 
 async def publish_offer_expired(
-    redis: Redis, *, driver_user_id: uuid.UUID, ride_id: uuid.UUID, missed: bool = False
+    redis: Redis, *, driver_user_id: uuid.UUID, ride_id: uuid.UUID
 ) -> None:
-    """انتهت المهلة أو رفض الكبتن — تُطوى البطاقة من شاشته.
-
-    **و`missed`**: انقضت ولم يُقرّ تطبيقُه بأنها وصلته (`services/missed_offers.py`) — والحقلُ يغيب في كلِّ ما عداه، فالإطارُ كما كان.
-    """
-    frame: dict[str, Any] = {"type": RideEvent.OFFER_EXPIRED.value, "ride_id": str(ride_id)}
-    if missed:
-        frame["missed"] = True
-    await publish(redis, user_channel(driver_user_id), frame)
+    """انتهت المهلة أو رفض الكبتن — تُطوى البطاقة من شاشته."""
+    await publish(
+        redis,
+        user_channel(driver_user_id),
+        {"type": RideEvent.OFFER_EXPIRED.value, "ride_id": str(ride_id)},
+    )
 
 
 async def publish_fare_counter(

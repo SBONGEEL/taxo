@@ -50,7 +50,6 @@ import type {
   IntercityBooking,
   IntercityTrip,
   LoginResponse,
-  FirstRideOffer,
   MyReferrals,
   NearbyDriver,
   NotificationPreferences,
@@ -319,8 +318,6 @@ export const requestRide = (payload: {
   negotiation?: { offer: string };
   /** **الدفعُ من باقة الكيلومترات** (SPEC §١٦٧) — والكابتنُ يرى «محفظة» وحدَها؛ ورحلةٌ لا تصلح لها الباقةُ تُردّ بنصّ الخلفية */
   use_package?: boolean;
-  /** **خذ عرضَ الرحلة الأولى** — حين قرأ الراكبُ ما يدفعه به؛ ويُردّ الطلبُ إن لم يعد له */
-  first_ride?: boolean;
 }) => api.post<Ride>("/rides", payload);
 
 /** **حالُ «تفاوض»** — عرضُ الراكب، وما اتُّفق عليه، والعرضُ المقابلُ المعلَّقُ بمهلته (§٩٢). */
@@ -736,9 +733,6 @@ export const getRecordedRoute = (rideId: string) =>
 export const getRideDriverStats = (rideId: string) =>
   api.get<RideDriverStats>(`/rides/${rideId}/driver/stats`);
 
-/** **«رحلتك الأولى علينا»** — أهي لصاحب الحساب الآن؟ */
-export const getFirstRide = () => api.get<FirstRideOffer>("/rides/first-ride");
-
 /** رمزُ الإحالة ومن سجّل به — **منفذٌ واحدٌ للتطبيقين** (`/me/` لا `/drivers/me/`):
  *  الرمزُ صار لكل حساب، ومسارٌ تحت `/drivers` بابٌ لا يفتح للراكب أصلاً. */
 export const getMyReferrals = () => api.get<MyReferrals>("/me/referrals");
@@ -800,8 +794,6 @@ export const getAppVersion = (
   source: string | null = null,
   /** **آخرُ سوقٍ عرفه التطبيق** (SPEC §43، ٢٠٢٦-١١-٢٦) — يختار حدَّ تلك الدولة في اللوحة؛ `null` = الحدُّ العامّ. */
   country: string | null = null,
-  /** **الهاتفُ نفسُه** (الأمرُ العاشر) — رقمُ أندرويد، وأفيه خدماتُ Google؛ `null` = لا يُعرف فلا يُرسل. من لا يقدر على التحديث لا يُقفل. */
-  phone: { android: number | null; gms: boolean | null } = { android: null, gms: null },
 ) =>
   api.get<AppVersion>("/public/app-version", {
     anonymous: true,
@@ -809,8 +801,6 @@ export const getAppVersion = (
       ...(build === null ? { app, platform } : { app, build, platform }),
       ...(source === null ? {} : { source }),
       ...(country === null ? {} : { country }),
-      ...(phone.android === null ? {} : { android: phone.android }),
-      ...(phone.gms === null ? {} : { gms: phone.gms }),
     },
   });
 

@@ -116,7 +116,6 @@ export function useHomeScreen() {
   const {
     online,
     connecting,
-    reconnecting,
     ride,
     offer,
     transfer,
@@ -449,7 +448,7 @@ export function useHomeScreen() {
     ? tr("ابدأ الاستقبال — يتطلب اشتراكاً سارياً")
     : connecting
       ? tr("جارٍ الاتصال…")
-      : online || reconnecting
+      : online
         ? tr("إيقاف الاستقبال")
         : tr("ابدأ الاستقبال");
 

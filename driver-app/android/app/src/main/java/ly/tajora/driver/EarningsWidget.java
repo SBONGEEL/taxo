@@ -51,9 +51,8 @@ public class EarningsWidget extends AppWidgetProvider {
         boolean online = enabled && prefs.getBoolean("online", false);
         String earnings = enabled ? prefs.getString("widget_earnings", null) : null;
         String rides = enabled ? prefs.getString("widget_rides", null) : null;
-        boolean down = LinkState.down(prefs);
-        views.setImageViewResource(R.id.tw_dot, LinkState.live(online, down) ? R.drawable.tw_dot_ok : R.drawable.tw_dot_off);
-        views.setTextViewText(R.id.tw_title, !enabled ? "افتح التطبيق" : LinkState.label(online, down));
+        views.setImageViewResource(R.id.tw_dot, online ? R.drawable.tw_dot_ok : R.drawable.tw_dot_off);
+        views.setTextViewText(R.id.tw_title, !enabled ? "افتح التطبيق" : online ? "متّصل" : "غير متّصل");
         boolean amount = earnings != null && !earnings.isEmpty();
         views.setViewVisibility(R.id.tw_bigrow, amount ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.tw_sub, amount ? View.GONE : View.VISIBLE);

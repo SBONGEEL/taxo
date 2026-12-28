@@ -34,7 +34,6 @@ import type { MapSuggestion, RoadReportRow } from "@/api/types";
 import type { CliqPayment, CliqSettings, FinanceHome, FinancePageSummary, FinanceWaiting } from "@/api/types";
 import type { AmbassadorRevoked, GiftRow, SubscriptionPreview } from "@/api/types";
 import type { CrossLimit, FxRate } from "@/api/types";
-import type { CaptainInvitesBoard, FirstRidePage, FirstRidePreview, FirstRideValues } from "@/api/types";
 import type {
   GiftCategory, GiftCategoryIn, GiftOrder, GiftPointsAlert, GiftPointsReport, GiftPointsSettings, GiftPointsSettingsHistory, GiftPointsSettingsIn, GiftProduct, GiftProductIn,
   GiftProductImage, CosmeticGift, CosmeticGiftAudience, CosmeticGiftIn, CosmeticGiftList, CosmeticGiftPreview,
@@ -995,49 +994,6 @@ export const listReferrals = (
   api.get<AdminReferralRow[]>("/admin/referrals", {
     query: { country_code: country, rewarded, q },
   });
-
-/** **«عرض الراكب الجديد»** (أمرُ المالك ٢٣/١٢) — ولا حفظَ قبل معاينة، والتراجعُ بالطريق نفسِه. */
-export const getFirstRideOffer = (country: CountryCode) => api.get<FirstRidePage>(`/admin/first-ride/${country}`);
-export const previewFirstRide = (country: CountryCode, values: FirstRideValues) =>
-  api.post<FirstRidePreview>(`/admin/first-ride/${country}/preview`, values);
-export const saveFirstRide = (country: CountryCode, values: FirstRideValues) =>
-  api.put<FirstRidePage>(`/admin/first-ride/${country}`, values);
-export const previewFirstRideUndo = (country: CountryCode, entryId: string) =>
-  api.post<FirstRidePreview>(`/admin/first-ride/${country}/changes/${entryId}/undo/preview`);
-export const undoFirstRide = (country: CountryCode, entryId: string) =>
-  api.post<FirstRidePage>(`/admin/first-ride/${country}/changes/${entryId}/undo`);
-
-/** **«الدعوات» — ترتيبُ الكباتن دعوةً للركّاب** (أمرُ المالك ٢٠٢٦-١٢-٢٢ البند ٣). المجموعُ في القاعدة، وبلا حسابات التجربة افتراضاً. */
-export const getRiderInvitesBoard = (
-  country: CountryCode,
-  options: { cityId?: string | null; period?: "month" | "all"; includeTest?: boolean } = {},
-) =>
-  api.get<CaptainInvitesBoard>("/admin/referrals/captains", {
-    query: {
-      country_code: country,
-      city_id: options.cityId ?? undefined,
-      period: options.period ?? "month",
-      include_test: options.includeTest ? true : undefined,
-    },
-  });
-
-/** **ملصقاتُ الكباتن المعتمدين PDF** — صفحةٌ لكلِّ كابتن، أو كابتنٌ واحدٌ بـ`driverId` (البند ٢). */
-export async function captainStickersPdf(
-  country: CountryCode,
-  options: { cityId?: string | null; driverId?: string | null; theme?: "light" | "dark" } = {},
-): Promise<Blob> {
-  const query = new URLSearchParams({ country_code: country, theme: options.theme ?? "light" });
-  if (options.cityId) query.set("city_id", options.cityId);
-  if (options.driverId) query.set("driver_id", options.driverId);
-  const answer = await fetch(`${API_URL}/admin/referrals/captains/stickers.pdf?${query.toString()}`, {
-    headers: { Authorization: `Bearer ${tokens.access() ?? ""}` },
-  });
-  if (!answer.ok) {
-    const body = (await answer.json().catch(() => null)) as { detail?: unknown } | null;
-    throw new Error(typeof body?.detail === "string" ? body.detail : "تعذّر تنزيل الملصقات");
-  }
-  return answer.blob();
-}
 
 // ------------------------------------------------------------ العقود
 
@@ -2451,8 +2407,6 @@ export const getAppVersion = (
   source: string | null = null,
   /** **آخرُ سوقٍ عرفه التطبيق** (SPEC §43، ٢٠٢٦-١١-٢٦) — يختار حدَّ تلك الدولة في اللوحة؛ `null` = الحدُّ العامّ. */
   country: string | null = null,
-  /** **الهاتفُ نفسُه** (الأمرُ العاشر) — رقمُ أندرويد، وأفيه خدماتُ Google؛ `null` = لا يُعرف فلا يُرسل. من لا يقدر على التحديث لا يُقفل. */
-  phone: { android: number | null; gms: boolean | null } = { android: null, gms: null },
 ) =>
   api.get<AppVersion>("/public/app-version", {
     anonymous: true,
@@ -2460,8 +2414,6 @@ export const getAppVersion = (
       ...(build === null ? { app, platform } : { app, build, platform }),
       ...(source === null ? {} : { source }),
       ...(country === null ? {} : { country }),
-      ...(phone.android === null ? {} : { android: phone.android }),
-      ...(phone.gms === null ? {} : { gms: phone.gms }),
     },
   });
 
@@ -3562,48 +3514,6 @@ export const getCommitmentFlags = (country: CountryCode) =>
   api.get<DutyDayAdmin[]>(`/admin/commitment/flags?country_code=${country}`);
 export const getCommitmentDriverDays = (driverId: string) =>
   api.get<DutyDayAdmin[]>(`/admin/commitment/drivers/${driverId}/days`);
-
-// ── **العمولةُ والإطلاق في مكانٍ واحد** (أمرُ المالك ٢٠٢٦-١٢-٢١ الثاني، البند ٢) — للمالك وحدَه
-export interface CommissionLaunchSchedule {
-  country_code: CountryCode;
-  commission_enabled: boolean;
-  commission_percent: string;
-  applies_to: string;
-  campaign_enabled: boolean;
-  zero_commission: boolean;
-  launch_date: string;
-  pre_launch_ends_on: string | null;
-  pre_free_until: string;
-  post_launch_free_days: number;
-  starts_for_pre_launch: string | null;
-  starts_after_approval_days: number | null;
-  nobody_before: string | null;
-  charging_now: boolean;
-  summary: string;
-  approved_captains: number;
-  approved_before_launch: number;
-}
-export interface CommissionLaunchInput {
-  commission_enabled?: boolean;
-  commission_percent?: string;
-  campaign_enabled?: boolean;
-  zero_commission?: boolean;
-  launch_date?: string;
-  post_launch_free_days?: number;
-  pre_launch_ends_on?: string;
-}
-export interface CommissionLaunchPreview {
-  before: CommissionLaunchSchedule;
-  after: CommissionLaunchSchedule;
-  changes: string[];
-  warnings: string[];
-}
-export const getCommissionLaunch = (country: CountryCode) =>
-  api.get<CommissionLaunchSchedule>("/admin/commission-launch", { query: { country_code: country } });
-export const previewCommissionLaunch = (country: CountryCode, body: CommissionLaunchInput) =>
-  api.post<CommissionLaunchPreview>(`/admin/commission-launch/preview?country_code=${country}`, body);
-export const applyCommissionLaunch = (country: CountryCode, body: CommissionLaunchInput) =>
-  api.post<CommissionLaunchSchedule>(`/admin/commission-launch?country_code=${country}`, body);
 
 export const getLaunchCampaign = (country: CountryCode) =>
   api.get<LaunchCampaignAdmin>(`/admin/launch-campaign?country_code=${country}`);

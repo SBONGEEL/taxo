@@ -182,8 +182,7 @@ public final class TaxoWidgets {
         String earned = p.getString("today_earned", null);
         switch (kind) {
             case "status":
-                c.text(R.id.tw_title, LinkState.label(online, LinkState.down(p)))
-                        .img(R.id.tw_dot, LinkState.live(online, LinkState.down(p)) ? R.drawable.tw_dot_ok : R.drawable.tw_dot_off);
+                c.text(R.id.tw_title, online ? "متّصل" : "غير متّصل").img(R.id.tw_dot, online ? R.drawable.tw_dot_ok : R.drawable.tw_dot_off);
                 if (earned != null) {
                     c.show(R.id.tw_bigrow, true).text(R.id.tw_big, earned).text(R.id.tw_unit, unit).text(R.id.tw_sub, "أرباح اليوم" + rides(p));
                 } else {

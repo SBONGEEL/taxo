@@ -49,17 +49,11 @@
  * **والاختياريُّ يُغلق ويسكت `reminder_hours`** — رقمٌ من الخلفية لا من هنا.
  * **والكتمُ في `localStorage` لا في الحالة**: من أغلق تنبيهاً ثم أقلع من جديد
  * بعد دقيقةٍ يراه ثانيةً، **وتنبيهٌ يعود في كلِّ إقلاعٍ يُقرأ عطباً**.
- *
- * ## ولا يقطع رحلةً ولا طلباً (الأمرُ العاشر، ٢٠٢٦-١٢-٢٧)
- *
- * **الإلزاميُّ ينتظر من هو في رحلةٍ أو طلبٍ أو تحصيل**: التطبيقُ يقول «مشغول» (`useUpdateBusy`)، **وتُحفظ لإقلاعٍ قادم** — فمن
- * أُغلق تطبيقُه وسط رحلته وفتحه يعود إلى رحلته لا إلى شاشة تحديث. وتظهر النافذةُ لحظةَ يفرغ. **وللمحفوظ عمر** (`BUSY_MAX_MS`):
- * علامةٌ نُسيت لا تعفي أحداً إلى الأبد.
  */
 
 import { App } from "@capacitor/app";
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { MouseEvent, ReactNode } from "react";
 
 import { getAppVersion } from "@/api/endpoints";
@@ -100,85 +94,6 @@ function lastCountry(): string | null {
   } catch {
     return null;
   }
-}
-
-/** **«مشغول» — في رحلةٍ أو طلبٍ أو تحصيل** (الأمرُ العاشر ٢٠٢٦-١٢-٢٧): لحظةٌ لا راية، فما نُسي ينقضي وحدَه. */
-const BUSY_KEY = "taxo.update.busy";
-/** أطولُ من أيِّ رحلة، وأقصرُ من أن تعفي أحداً يوماً. */
-const BUSY_MAX_MS = 6 * 60 * 60 * 1000;
-/** تُجدَّد وهو مشغول — فرحلةٌ طويلةٌ لا تنقضي علامتُها وهي جارية. */
-const BUSY_BEAT_MS = 5 * 60 * 1000;
-/** بعد إقلاعٍ والعلامةُ محفوظة: يُسأل الخادمُ أفي رحلةٍ هو — **ولا جوابَ ليس «لا»**، فيُعاد السؤال. */
-const BUSY_ASK_MS = 5_000;
-/** **بين نهاية الرحلة وشاشة التحصيل لحظة** (قِيس على S21، بناء 2226): رُفعت الشجرةُ فيها فلم تُفتح شاشةُ التحصيل، وكابتنُ النقد لا
- *  يؤكّد ماله. فالفراغُ يُصدَّق بعد مهلة، وما فُتح فيها من تحصيلٍ أو دفعٍ أو تقييمٍ يعيد «مشغول». */
-const BUSY_GRACE_MS = 10_000;
-const busyListeners = new Set<() => void>();
-/** تخزينٌ محجوبٌ لا يُسقط الحمايةَ في الفتحة نفسِها. */
-let busyNow = false;
-
-function updateBusy(): boolean {
-  if (busyNow) return true;
-  try {
-    const age = Date.now() - Number(localStorage.getItem(BUSY_KEY) ?? "NaN");
-    return age >= 0 && age < BUSY_MAX_MS;
-  } catch {
-    return false;
-  }
-}
-
-function writeBusy(on: boolean): void {
-  busyNow = on;
-  try {
-    if (on) localStorage.setItem(BUSY_KEY, String(Date.now()));
-    else localStorage.removeItem(BUSY_KEY);
-  } catch {
-    // تخزينٌ محجوب — تبقى علامةُ هذه الفتحة وحدَها
-  }
-  for (const listener of busyListeners) listener();
-}
-
-function subscribeBusy(listener: () => void): () => void {
-  busyListeners.add(listener);
-  return () => busyListeners.delete(listener);
-}
-
-/** **يقول للبوّابة «لا تقطعني الآن»** — يُنادى من مكوّنٍ واحدٍ تحت الرحلة. و`idle` تسأل الخادم: **أفرغ حقّاً؟** (`true` = لا رحلة)،
- *  وتُنادى بعد إقلاعٍ وجد العلامةَ محفوظةً وحدَه؛ وسقوطُها يُقرأ «لا نعرف» فتبقى العلامةُ حتى يُعرف. */
-export function useUpdateBusy(busy: boolean, idle: () => Promise<boolean>): void {
-  const was = useRef(false);
-  const ask = useRef(idle);
-  ask.current = idle;
-  useEffect(() => {
-    if (busy) {
-      was.current = true;
-      writeBusy(true);
-      const beat = window.setInterval(() => writeBusy(true), BUSY_BEAT_MS);
-      return () => window.clearInterval(beat);
-    }
-    if (was.current) {
-      const grace = window.setTimeout(() => {
-        was.current = false;
-        writeBusy(false);
-      }, BUSY_GRACE_MS);
-      return () => window.clearTimeout(grace);
-    }
-    if (!updateBusy()) return;
-    let alive = true;
-    let timer = 0;
-    const settle = () => {
-      void ask.current().then((free) => free, () => false).then((free) => {
-        if (!alive) return;
-        if (free) writeBusy(false);
-        else timer = window.setTimeout(settle, BUSY_ASK_MS);
-      });
-    };
-    timer = window.setTimeout(settle, BUSY_ASK_MS);
-    return () => {
-      alive = false;
-      window.clearTimeout(timer);
-    };
-  }, [busy]);
 }
 
 /** **كم يُنتظر الحكمُ قبل رسم التطبيق على الهاتف** — سؤالٌ عامٌّ بلا جلسةٍ يجيب
@@ -254,20 +169,10 @@ const INSTALLERS: Record<string, ReleaseSource> = {
 
 let storeSource: ReleaseSource = "default";
 
-/** **أفي الهاتف خدماتُ Google؟** — `null` ما لم يُجب الغلاف. هاتفٌ بلاها لا يفتح Play، **فلا يُقفل بابٌ مفتاحُه هناك** (الخادمُ يحكم). */
-let hasPlayServices: boolean | null = null;
-
-/** **رقمُ أندرويد كما يقوله المتصفّح** — ما دون ما تدعمه النسخةُ الجديدة لا يُقفل: لا شيءَ يُنزّله ليخرج. */
-function androidMajor(): number | null {
-  const found = /Android (\d+)/.exec(navigator.userAgent);
-  return found ? Number(found[1]) : null;
-}
-
 async function sourceOf(): Promise<ReleaseSource> {
   if (Capacitor.getPlatform() !== "android" || !Capacitor.isPluginAvailable("AppUpdate")) return "default";
   try {
     const answer = await appUpdate.source();
-    hasPlayServices = typeof answer.gms === "boolean" ? answer.gms : null;
     return INSTALLERS[answer.installer ?? ""] ?? "default";
   } catch {
     // غلافٌ قبل الدالّة — يبقى ما كان
@@ -352,10 +257,7 @@ async function ask(app: UpdateApp): Promise<AppVersion | null> {
   storeSource = await sourceOf();
 
   try {
-    return await getAppVersion(app, build, platform, storeSource === "default" ? null : storeSource, lastCountry(), {
-      android: platform === "android" ? androidMajor() : null,
-      gms: hasPlayServices,
-    });
+    return await getAppVersion(app, build, platform, storeSource === "default" ? null : storeSource, lastCountry());
   } catch {
     return null;
   }
@@ -372,8 +274,6 @@ export function UpdateGate({
   // **في المتصفّح لا سؤالَ فلا انتظار**؛ وعلى الهاتف يُنتظر الحكمُ أو المهلة
   const [settled, setSettled] = useState(() => !Capacitor.isNativePlatform());
   const [muted, setMuted] = useState(() => Date.now() < snoozedUntil());
-  // **من في رحلةٍ أو طلبٍ لا يُقطع** — تظهر النافذةُ لحظةَ يفرغ
-  const busy = useSyncExternalStore(subscribeBusy, updateBusy);
 
   useEffect(() => {
     let alive = true;
@@ -398,12 +298,9 @@ export function UpdateGate({
       if (document.visibilityState === "visible") check();
     };
     document.addEventListener("visibilitychange", onVisible);
-    // **ومن أقلع بلا شبكةٍ يُسأل حين تعود** — وإلا بقي بلا حكمٍ حتى يخرج ويعود
-    window.addEventListener("online", check);
     return () => {
       alive = false;
       window.clearTimeout(timer);
-      window.removeEventListener("online", check);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [app]);
@@ -421,7 +318,7 @@ export function UpdateGate({
     setMuted(true);
   }, [verdict]);
 
-  if (verdict?.state === "forced" && verdict.download_url && !busy) {
+  if (verdict?.state === "forced" && verdict.download_url) {
     return <Blocking verdict={verdict} />;
   }
   if (!settled) return null;
@@ -481,6 +378,11 @@ function Blocking({ verdict }: { verdict: AppVersion }) {
         >
           {tr("تحديث")}
         </a>
+        {/* **الرقمُ مُعرِّفٌ لا كمّية** فيبقى لاتينياً: يُقارَن بما تعرضه شاشةُ
+            «حول التطبيق» وبما يقوله المشرف على الهاتف */}
+        <p className="t2-update-build t2-num" dir="ltr">
+          build {verdict.min_supported_build} +
+        </p>
       </div>
     </div>
   );

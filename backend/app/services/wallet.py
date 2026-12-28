@@ -18,10 +18,10 @@ from __future__ import annotations
 import hashlib
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import desc, func, inspect, select
+from sqlalchemy import func, inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency import amount_text, currency_for_country
@@ -244,21 +244,6 @@ async def history(
     return (await session.scalars(stmt.limit(limit).offset(offset))).all()
 
 
-async def daily_net(
-    session: AsyncSession, owner_id: uuid.UUID, owner_type: WalletOwnerType, *, zone: str, days: int
-) -> list[tuple[date, Decimal]]:
-    """صافي كلِّ يومٍ فيه حركة — بتوقيت الدولة، والأحدثُ أوّلاً."""
-    day = func.date(func.timezone(zone, WalletTransaction.created_at)).label("day")
-    rows = await session.execute(
-        select(day, func.sum(WalletTransaction.amount))
-        .where(WalletTransaction.owner_id == owner_id, WalletTransaction.owner_type == owner_type)
-        .group_by("day")
-        .order_by(desc("day"))
-        .limit(days)
-    )
-    return [(row[0], as_money(row[1])) for row in rows.all()]
-
-
 async def find_by_idempotency_key(
     session: AsyncSession, owner_id: uuid.UUID, key: str
 ) -> WalletTransaction | None:
@@ -471,15 +456,9 @@ async def transfer(
 
     await _check_transfer_limits(session, sender, amount)
 
-    # **القيدان يسمّيان محفظةَ الراكب صراحةً** (قرارُ المالك ٢٠٢٦-١٢-٢٥): التحويلُ
-    # من محفظة الراكب وحدَها وإليها، **ومحفظةُ الكبتن وديونُه وأرباحُه لا تدخله
-    # أبداً**. وكان النداءُ بلا تسمية، فمن حمل الدورين ارتدّ بـ`wallet_owner_undecided`
-    # مرسلاً ومستلماً — **والعمليةُ هي التي تعلن محفظتَها، وهذه عمليةُ راكبين**
-    # (الشرطُ فوق، و`cross_transfer` يسمّيها كذلك منذ بُني).
     out_entry = await record(
         session,
         owner=sender,
-        owner_type=WalletOwnerType.RIDER,
         tx_type=WalletTransactionType.TRANSFER_OUT,
         amount=-amount,
         reference=recipient.phone,
@@ -489,7 +468,6 @@ async def transfer(
     await record(
         session,
         owner=recipient,
-        owner_type=WalletOwnerType.RIDER,
         tx_type=WalletTransactionType.TRANSFER_IN,
         amount=amount,
         reference=sender.phone,

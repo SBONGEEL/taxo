@@ -257,8 +257,6 @@ function makeRide(draft: RideDraft): Ride {
     commute: false,
     search_widened: false,
     payment_method_hint: draft.payment_method ?? "cash",
-    electronic_amount: null,
-    due_amount: null,
     fare_lines: [{ kind: "base", amount: fare }],
     stops: [],
     open_pause: null,
@@ -680,8 +678,6 @@ export function demoRequest(
 
   // الرحلات
   if (is("GET", /^\/rides\/eta$/)) return ok({ enabled: true, categories: categories.map((key, k) => ({ vehicle_category: key, minutes: 3 + k })) });
-  // **العرضُ لا يَعِد ضيفاً بشيء** — «رحلتك الأولى علينا» لصاحب حسابٍ برقمٍ موثَّق. **وقبل `/rides/{id}`** وإلا قُرئ معرّفاً
-  if (is("GET", /^\/rides\/first-ride$/)) return ok({ available: false, max_amount: null, min_ride_km: null, currency: null, busy_message: null });
   if (is("POST", /^\/rides\/estimate$/)) {
     const pickup = b.pickup as Coordinates;
     const dropoff = (b.dropoff as Coordinates) ?? pickup;

@@ -55,7 +55,7 @@ import { RestoreAccountScreen } from "@/screens/RestoreAccount";
 import { WelcomeSheet } from "@/components/WelcomeSheet";
 import { CityAskScreen } from "@/screens/CityAsk";
 import { ApiError } from "@/api/client";
-import { getActiveRide, goOfflineOverRest, startGuest } from "@/api/endpoints";
+import { startGuest } from "@/api/endpoints";
 import { DemoBanner } from "@/components/DemoBanner";
 import { enterDemo } from "@/demo/mode";
 import { deviceId } from "@/lib/device";
@@ -71,8 +71,7 @@ import { BottomNavT2, useCaptainBar } from "@/components/BottomNavT2";
 import { RideComms } from "@/components/ride/RideComms";
 import { showsNav } from "@/lib/tabs";
 import { ThemeProvider } from "@/lib/theme";
-import { onlineService } from "@/lib/online-service";
-import { UpdateGate, useUpdateBusy } from "@/lib/update-gate";
+import { UpdateGate } from "@/lib/update-gate";
 import { IconSetSwitch } from "@/lib/icon-set";
 import { ToneSync } from "@/components/NotificationTones";
 import { NEW_DEFAULT } from "@/lib/sound";
@@ -146,9 +145,6 @@ const PlansPreviewT2Screen = lazy(() =>
 );
 const VehicleT2Screen = lazy(() =>
   import("@/screens/t2/VehicleT2").then((m) => ({ default: m.VehicleT2Screen })),
-);
-const LedgerT2Screen = lazy(() =>
-  import("@/screens/t2/LedgerT2").then((m) => ({ default: m.LedgerT2Screen })),
 );
 const WalletT2Screen = lazy(() =>
   import("@/screens/t2/WalletT2").then((m) => ({ default: m.WalletT2Screen })),
@@ -499,33 +495,6 @@ function PushRouter() {
 /** المساراتُ التي ترسمها لوحةُ TAXO 2.0 **بلا شريط تبويب** — «C10» زرُّها في القاع، والرجوعُ يعيد إلى الشريط. **في المظهرين**. */
 const T2_COVERING = ["/subscription"];
 
-/** **التحديثُ الإلزاميُّ لا يقطع رحلةً ولا طلباً ولا تحصيلاً** (الأمرُ العاشر ٢٠٢٦-١٢-٢٧) — تقول للبوّابة «مشغول» ما دامت قائمة.
- *
- *  **ومن حُجب يخرج من الاستقبال**: الشجرةُ تُرفع والمقبسُ يُغلق، **لكنّ خدمةَ أندرويد تبقى تبثّ «متّصل»** — فيُعرض عليه طلبٌ
- *  لا شاشةَ يقبله فيها، وراكبٌ ينتظر. **ونيّةُ الاتصال تبقى** (`wantsOnline`) فيعود متّصلاً وحدَه بعد التحديث. */
-function UpdateWatch() {
-  const { ride, offer, online } = useRide();
-  const { user } = useSession();
-  const collecting = useNavCovered();
-  const { pathname } = useLocation();
-  // **ومن يدفع اشتراكَه أو يؤكّد نقدَه يكمله**
-  const settling = /^\/(payments\/|wallet\/(pay|card-pay))/.test(pathname);
-  useUpdateBusy(isActive(ride) || offer !== null || collecting || settling, async () =>
-    user ? !isActive(await getActiveRide()) : tokens.refresh() === null,
-  );
-  const receiving = useRef(online);
-  receiving.current = online;
-  useEffect(
-    () => () => {
-      if (!receiving.current) return;
-      onlineService.stop();
-      void goOfflineOverRest().catch(() => undefined);
-    },
-    [],
-  );
-  return null;
-}
-
 function NavBar() {
   const { pathname } = useLocation();
   const bar = useCaptainBar();
@@ -696,7 +665,6 @@ export default function App() {
                         عطبٌ ماليٌّ كذلك يوماً كاملاً */}
                     {/* **سوقُ حساب التجربة من موقعه** (§٧٤-أ/١٠) — لا يفعل شيئاً لغير حساب التجربة */}
                     <TestMarketAuto />
-                    <UpdateWatch />
                     <BoundaryByRoute>
                     <RouteTransition>
                       {(animated) => (
@@ -906,14 +874,6 @@ export default function App() {
                           element={
                             <Guarded>
                               <WithdrawalsScreen />
-                            </Guarded>
-                          }
-                        />
-                        <Route
-                          path="/wallet/ledger"
-                          element={
-                            <Guarded>
-                              <LedgerT2Screen />
                             </Guarded>
                           }
                         />

@@ -14,7 +14,7 @@ import hashlib
 import hmac
 import time
 import uuid
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 import httpx
 from sqlalchemy import select
@@ -104,29 +104,6 @@ async def note_old_key_audience(
         return
 
 
-#: **من لا يقدر على التحديث لا يُقفل** (الأمرُ العاشر ٢٠٢٦-١٢-٢٧): أدنى أندرويد تعمل عليه حزمُنا — `minSdkVersion = 24` في
-#: التطبيقين الحاليَّين والجديدَين. وما دونه غلافٌ قديمٌ (قبل 872) لا نسخةَ له: **لا قفلَ ولا تنبيهَ إلى زرٍّ لا يثبّت شيئاً**.
-MIN_ANDROID_MAJOR = 7
-#: هاتفٌ بلا خدمات Google (هواوي) لا يفتح Play — **فالإلزاميُّ عليه تنبيهٌ يُغلق، ورابطُه صفحةُ التحميل**
-SITE_DOWNLOAD_URL = "https://taxo.tajora.ly/#download"
-
-
-def spare_who_cannot_update(
-    verdict: VersionVerdict, *, platform: ReleasePlatform, android: int | None, gms: bool | None
-) -> VersionVerdict:
-    """**قفلٌ بلا مخرجٍ لا يُكتب**: الهاتفُ الذي لا تدعمه النسخةُ أو لا متجرَ فيه لا يقف أمام شاشةٍ مقفلة.
-
-    **ولا يمسّ من لا نعرف هاتفَه** (`None`): الحكمُ ما كان. ولا iOS — له صفُّه.
-    """
-    if platform != ReleasePlatform.ANDROID or verdict.state == "ok":
-        return verdict
-    if android is not None and 0 < android < MIN_ANDROID_MAJOR:
-        return replace(verdict, state="ok")
-    if verdict.state == "forced" and gms is False and "play.google.com" in (verdict.download_url or ""):
-        return replace(verdict, state="optional", download_url=SITE_DOWNLOAD_URL)
-    return verdict
-
-
 NO_POLICY = VersionVerdict(
     state="ok",
     latest_build=None,
@@ -180,8 +157,6 @@ async def verdict_for(
     platform: ReleasePlatform = ReleasePlatform.ANDROID,
     source: ReleaseSource = ReleaseSource.DEFAULT,
     country: str | None = None,
-    android: int | None = None,
-    gms: bool | None = None,
 ) -> VersionVerdict:
     """ماذا يفعل التطبيقُ عند الإقلاع.
 
@@ -214,7 +189,7 @@ async def verdict_for(
     else:
         state = "optional"
 
-    verdict = VersionVerdict(
+    return VersionVerdict(
         state=state,
         latest_build=release.build,
         min_supported_build=minimum,
@@ -223,7 +198,6 @@ async def verdict_for(
         reminder_hours=release.reminder_hours,
         open_map=open_map_allowed(release, build),
     )
-    return spare_who_cannot_update(verdict, platform=platform, android=android, gms=gms)
 
 
 def effective_minimum(release: AppRelease, country: str | None) -> int:
