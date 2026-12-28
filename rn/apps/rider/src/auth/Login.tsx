@@ -8,7 +8,7 @@
 // وعدُّ قفل التحقّق الحيّ في خطوة الرمز (`outerRetryAfter`) — يُقال بنصّ الخادم.
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, space } from '@taxo/core';
 import { Button, Press, Txt, useUi } from '@taxo/ui';
 
@@ -148,6 +148,7 @@ export function Login({ onRegister, footer }: { onRegister: () => void; footer?:
           await addProfile(caught.extra.enroll_token);
           return;
         }
+        Keyboard.dismiss();
         setOffer(caught.extra.enroll_token);
         return;
       }
@@ -180,7 +181,15 @@ export function Login({ onRegister, footer }: { onRegister: () => void; footer?:
       <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-login-verify">
         <AuthHeader testID="login-header" title={tr('رمز التحقق')} step={2} total={2} onBack={() => setStep('phone')} />
         <ScrollView style={styles.grow} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <VerifyCode
+          {/* **العرضُ مكانَ خانة الرمز لا تحتها** (٢٨/١٢، من سجلّ الإنتاج): الرمزُ صُرف، وكان العرضُ تحت لوحة المفاتيح فيُضغط «دخول»
+              ثانيةً ويُقال «رمزٌ خاطئ» ثمّ يُقفل الرقم */}
+          {offer ? (
+            <>
+              <Banner tone="info" testID="login-offer" text={tr('رقمُك مسجّلٌ في التطبيق الآخر. أضِف هذا الملفّ إلى حسابك نفسِه — رقمٌ واحد، ومحفظةٌ منفصلةٌ لكلِّ ملفّ.')} />
+              <Button testID="login-offer-add" label={tr('أضف ملفّ الراكب إلى حسابي')} kind="primary" size="lg" busy={busy} disabled={busy} onPress={() => void addProfile()} />
+            </>
+          ) : (
+            <VerifyCode
             phone={e164}
             method={verification}
             otpLength={entry?.otp_length ?? null}
@@ -190,7 +199,7 @@ export function Login({ onRegister, footer }: { onRegister: () => void; footer?:
             outerError={failure?.field === null ? failure.message : null}
             busy={busy}
           />
-          {offerBanner}
+          )}
         </ScrollView>
       </View>
     );
