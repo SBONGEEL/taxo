@@ -8,7 +8,7 @@
 import { Share } from '@capacitor/share';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { fonts, radius, space } from '@taxo/core';
+import { drawSavings, fonts, radius, shareDrawn, space } from '@taxo/core';
 import { Button, Celebrate, Chip, Field, IconButton, InkSurface, LineIcon, type LineName, OrangeHeader, Press, Sheet, Skeleton, Toggle, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -111,11 +111,22 @@ export function Savings({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const shareText = (text: string) => {
-    void Share.share({ text: `${text}\n${DOWNLOAD_URL}`, dialogTitle: tr('شارك') }).catch(() => undefined);
-  };
-
   const label = data ? CURRENCY_LABEL[data.currency] : '';
+  /** بطاقةُ حالة واتساب صورةً ومعها النصّ والرابط — وإن تعذّر رسمُها فالنصُّ وحدَه */
+  const shareCard = async (card: Parameters<typeof drawSavings>[0], name: string, text: string) => {
+    const words = `${text}\n${DOWNLOAD_URL}`;
+    try {
+      await drawSavings(card, name);
+      await shareDrawn(name, 'image/png', words);
+    } catch {
+      await Share.share({ text: words, dialogTitle: tr('شارك') }).catch(() => undefined);
+    }
+  };
+  const shareWeek = () => {
+    if (data) void shareCard({ week: [formatAmount(data.week_saved, data.currency), label, data.streak_weeks] }, 'taxo-savings-week.png', tr('حصّالتي هذا الأسبوع في TAXO'));
+  };
+  const shareGoal = (goal: { name: string; target_amount: string }) =>
+    void shareCard({ goal: [goal.name, formatAmount(goal.target_amount, data?.currency), label] }, 'taxo-goal.png', tr('حقّقت هدفي مع TAXO 🏆'));
   const money = (value: string) => `${formatAmount(value, data?.currency)} ${label}`;
   const canFreeze = data?.enabled ?? false;
 
@@ -253,7 +264,7 @@ export function Savings({ onBack }: { onBack: () => void }) {
               <Press
                 testID="savings-week"
                 label={tr('بطاقة الأسبوع')}
-                onPress={() => shareText(tr('حصّالتي هذا الأسبوع في TAXO'))}
+                onPress={shareWeek}
                 outerStyle={styles.grow}
                 style={[styles.stat, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]}
               >
@@ -341,7 +352,7 @@ export function Savings({ onBack }: { onBack: () => void }) {
                       kind="soft"
                       size="sm"
                       icon="share"
-                      onPress={() => shareText(tr('حقّقت هدفي مع TAXO 🏆'))}
+                      onPress={() => shareGoal(goal)}
                     />
                   ) : null}
                   <View style={styles.grow} />
@@ -548,7 +559,7 @@ export function Savings({ onBack }: { onBack: () => void }) {
               kind="primary"
               size="lg"
               icon="share"
-              onPress={() => shareText(tr('حقّقت هدفي مع TAXO 🏆'))}
+              onPress={() => shareGoal(reached)}
             />
             <Button testID="savings-reached-close" label={tr('إغلاق')} kind="ghost" size="md" onPress={() => setReached(null)} />
             <Celebrate testID="savings-celebrate" />

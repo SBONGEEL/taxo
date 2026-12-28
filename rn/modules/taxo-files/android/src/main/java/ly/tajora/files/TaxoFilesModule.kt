@@ -1,7 +1,7 @@
-// **«حفظ» و«مشاركة» بالملفّ نفسِه، ورسمُ قوالب «كابتن مؤسِّس»** — بديلُ `MediaSavePlugin.java` و`lib/founder-art.ts` في التطبيق السابق.
+// **«حفظ» و«مشاركة» بالملفّ نفسِه، والرسمُ في الجهاز** (قوالبُ «كابتن مؤسِّس» وملصقُ الدعوة وبطاقتا الحصّالة) — بديلُ `MediaSavePlugin.java` و`lib/founder-art.ts` في التطبيق السابق.
 //
-// **القالبُ لا يُعاد كتابتُه**: `assets/taxo-founder/founder.js` هو `driver-app/src/lib/founder-art.ts` نفسُه (يولّده ويحرسه
-// `rn/tools/founder-art.mjs`)، يُرسم على لوحة رسمٍ في عارضٍ لا يُرى ثمّ يُهدم — فما يحفظه الكابتنُ هو ما تنزّله لوحةُ الإدارة.
+// **القالبُ لا يُعاد كتابتُه**: `assets/taxo-art/*.js` هي ملفّاتُ الرسم في `driver-app/src/lib` نفسُها (يولّدها ويحرسها
+// `rn/tools/device-art.mjs`)، تُرسم على لوحة رسمٍ في عارضٍ لا يُرى ثمّ يُهدم — فما يحفظه الكابتنُ هو ما تنزّله لوحةُ الإدارة.
 // الصورُ إلى `Pictures/TAXO` والـPDF إلى `Download/TAXO` عبر `MediaStore` **بلا إذن تخزين** (أندرويد ١٠ فما فوق)، وما دونه إلى مجلّد
 // التطبيق. والمشاركةُ تعطي ورقةَ النظام الملفَّ بـ`FileProvider`.
 
@@ -46,9 +46,9 @@ class TaxoFilesModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("TaxoFiles")
 
-    /** يرسم القالبَ ويكتبه في الذاكرة المؤقّتة — يعيد مسارَه. `input` نصُّ JSON: بياناتُ المؤسِّس والقالبُ وعرضُ المعاينة */
-    AsyncFunction("founder") { input: String, name: String, promise: Promise ->
-      main.post { draw(input, name, promise) }
+    /** يرسم ويكتب في الذاكرة المؤقّتة — يعيد مسارَ الملفّ. `art` اسمُ ملفّ الرسم، و`input` نصُّ JSON بما يحتاجه */
+    AsyncFunction("draw") { art: String, input: String, name: String, promise: Promise ->
+      main.post { draw(art, input, name, promise) }
     }
 
     AsyncFunction("save") { name: String, mime: String ->
@@ -102,7 +102,7 @@ class TaxoFilesModule : Module() {
 
   /** عارضٌ لا يُرى لرسمٍ واحد — يُهدم عند الجواب أو بعد نصف دقيقة، والوعدُ يُحسم مرّةً واحدة */
   @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
-  private fun draw(input: String, name: String, promise: Promise) {
+  private fun draw(art: String, input: String, name: String, promise: Promise) {
     var view: WebView? = null
     var settled = false
     fun finish(done: () -> Unit) {
@@ -113,8 +113,8 @@ class TaxoFilesModule : Module() {
       done()
     }
     try {
-      val script = context().assets.open("taxo-founder/founder.js").bufferedReader().use { it.readText() }
-      val page = context().assets.open("taxo-founder/page.html").bufferedReader().use { it.readText() }
+      val script = context().assets.open("taxo-art/${safeName(art)}.js").bufferedReader().use { it.readText() }
+      val page = context().assets.open("taxo-art/page.html").bufferedReader().use { it.readText() }
       val target = shared(name)
       val web = WebView(context())
       view = web
@@ -132,20 +132,20 @@ class TaxoFilesModule : Module() {
               target.writeBytes(Base64.decode(data, Base64.DEFAULT))
               "file://" + target.absolutePath
             }
-            main.post { finish { written.fold({ promise.resolve(it) }, { promise.reject("founder_write", it.message, it) }) } }
+            main.post { finish { written.fold({ promise.resolve(it) }, { promise.reject("art_write", it.message, it) }) } }
           }
 
           @JavascriptInterface
           fun fail(why: String) {
-            main.post { finish { promise.reject("founder_draw", why, null) } }
+            main.post { finish { promise.reject("art_draw", why, null) } }
           }
         },
         "Host",
       )
-      main.postDelayed({ finish { promise.reject("founder_timeout", "timeout", null) } }, 30_000)
-      web.loadDataWithBaseURL("https://taxo.tajora.ly/", page.replace("/*FOUNDER*/", script), "text/html", "utf-8", null)
+      main.postDelayed({ finish { promise.reject("art_timeout", "timeout", null) } }, 30_000)
+      web.loadDataWithBaseURL("https://taxo.tajora.ly/", page.replace("/*ART*/", script), "text/html", "utf-8", null)
     } catch (error: Exception) {
-      finish { promise.reject("founder_view", error.message, error) }
+      finish { promise.reject("art_view", error.message, error) }
     }
   }
 }

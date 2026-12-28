@@ -1,4 +1,4 @@
-// مولَّدٌ من driver-app/src/lib/founder-art.ts — لا يُحرَّر باليد (rn/tools/founder-art.mjs)
+// مولَّدٌ من driver-app/src/lib/founder-art.ts — لا يُحرَّر باليد (rn/tools/device-art.mjs)
 let QR_CELLS = [];
 const QRCode = {
   create() {
@@ -8,7 +8,7 @@ const QRCode = {
 };
 /** أرقامٌ لاتينيّةٌ دائماً — كما في lib/utils.ts */
 const digits = (value) =>
-  value.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+  String(value ?? '').replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 const CHARCOAL = "#0B0B0D";
 const IVORY = "#ECEDF0";
 const ACCENT = "#FF6A2F";

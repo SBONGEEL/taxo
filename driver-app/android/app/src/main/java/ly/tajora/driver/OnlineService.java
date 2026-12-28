@@ -229,6 +229,8 @@ public class OnlineService extends Service {
         if (!startForegroundCompat(buildNotification(degraded || degradedNow))) {
             return START_NOT_STICKY;
         }
+        // **«أُعيد تشغيلُ هاتفك وأنت متّصل» و«تحدّث تطبيق TAXO…» يُطويان وقد عاد متّصلاً** — كان الإشعارُ يبقى يدعوه إلى ما فعله (S21 ٢٨/١٢)
+        androidx.core.app.NotificationManagerCompat.from(this).cancel(BootReceiver.NOTICE_ID);
         if (intent != null) {
             String url = intent.getStringExtra("endpoint");
             String bearer = intent.getStringExtra("token");

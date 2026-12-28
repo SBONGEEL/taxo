@@ -5,14 +5,14 @@
 // **وقواعدُها الأربع باقيةٌ**: الرمزُ لاتينيٌّ بلا تحويل خانات · لا يُذكر مبلغٌ ولا نقاطٌ حيث لم تُحدَّد أو لم تُشعَل · البرنامجان يُشرحان معاً ·
 // والسقفُ يُعلن قبل أن يدعو.
 //
-// **ما لم يُبنَ بعدُ ويُقال**: تنزيلُ الملصق (PDF وصورة — يحتاج حفظَ ملفٍّ على الهاتف). و«انسخ» بحافظة النظام (`copyText`) كما في الأصل: الرابطُ إن
+// والملصقُ PDF من الخادم وصورةٌ تُرسم في الجهاز بقالب `lib/invite-sticker.ts` نفسِه. و«انسخ» بحافظة النظام (`copyText`) كما في الأصل: الرابطُ إن
 // وُجد وإلا الرمز، ونسخٌ فاشلٌ لا يُبلَّغ خطأً — الرمزُ معروضٌ أمامه ويُنسخ بالضغط المطوّل.
 
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Share } from '@capacitor/share';
-import { copyText, fonts, radius, registerPlugin, space } from '@taxo/core';
-import { Button, IconButton, LineIcon, type LineName, OrangeHeader, Qr, Skeleton, Txt, useUi } from '@taxo/ui';
+import { copyText, drawSticker, fonts, radius, registerPlugin, saveDrawn, space } from '@taxo/core';
+import { Button, IconButton, LineIcon, type LineName, OrangeHeader, Qr, Skeleton, Txt, qrCells, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import { getMyCaptainOffers, getMyInvite, getMyReferrals, getMyStickerPdf } from '@/api/endpoints';
@@ -67,15 +67,25 @@ export function Referrals({ onBack }: ReferralsProps) {
   const [inviteRules, setInviteRules] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
-  // ملصقُ السيارة PDF يُرسم في الخادم. (صورتُه PNG يرسمها التطبيقُ الحاليُّ على لوحة ويب — لا مقابلَ لها هنا، والملفُّ واحد)
-  const sticker = async (code: string) => {
+  const [busy, setBusy] = useState<'pdf' | 'png' | null>(null);
+  /** ملصقُ السيارة: PDF يُرسم في الخادم إلى التنزيلات، والصورةُ تُرسم في الجهاز إلى المعرض */
+  const sticker = async (kind: 'pdf' | 'png', inviteCode: string, url: string) => {
+    setBusy(kind);
     setSaved(null);
     setError(null);
+    const name = `taxo-sticker-${inviteCode}.${kind}`;
     try {
-      const { folder } = await mediaSave.save({ data: await base64(await getMyStickerPdf(ui.scheme)), fileName: `taxo-sticker-${code}.pdf`, mime: 'application/pdf' });
-      setSaved(folder);
+      if (kind === 'pdf') {
+        const { folder } = await mediaSave.save({ data: await base64(await getMyStickerPdf(ui.scheme)), fileName: name, mime: 'application/pdf' });
+        setSaved(folder);
+      } else {
+        await drawSticker({ name: user?.name ?? '', code: inviteCode, url, country: user?.country_code ?? 'JO' }, qrCells(url), name);
+        setSaved(await saveDrawn(name, 'image/png'));
+      }
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : tr('تعذّر الحفظ'));
+      setError(caught instanceof ApiError ? caught.message : tr('تعذّر تنزيل الملصق'));
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -201,10 +211,13 @@ export function Referrals({ onBack }: ReferralsProps) {
                 <Txt v="label" color={ui.c.muted}>
                   {tr('اطبعه A5 والزقه على الشبّاك — فيه كودك واسمك.')}
                 </Txt>
-                <Button testID="referrals-sticker-pdf" kind="soft" size="md" label={tr('نزّل PDF')} onPress={() => sticker(invite.code)} />
+                <View style={styles.stickerRow}>
+                  <Button testID="referrals-sticker-pdf" kind="soft" size="md" label={tr('نزّل PDF')} busy={busy === 'pdf'} disabled={busy !== null} onPress={() => void sticker('pdf', invite.code, invite.url ?? '')} style={styles.grow} />
+                  <Button testID="referrals-sticker-png" kind="soft" size="md" label={tr('نزّل صورة')} busy={busy === 'png'} disabled={busy !== null} onPress={() => void sticker('png', invite.code, invite.url ?? '')} style={styles.grow} />
+                </View>
                 {saved ? (
                   <Txt v="label" color={ui.c.success} testID="referrals-sticker-saved">
-                    {tr('حُفظ في {0}', { 0: saved })}
+                    {tr('حُفظ الملصق في {0}', { 0: saved })}
                   </Txt>
                 ) : null}
               </View>
@@ -409,6 +422,7 @@ function Amount({ value, currency }: { value: string; currency: string }) {
 }
 
 const styles = StyleSheet.create({
+  stickerRow: { flexDirection: 'row', gap: space.lg },
   root: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
   head: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.lg },

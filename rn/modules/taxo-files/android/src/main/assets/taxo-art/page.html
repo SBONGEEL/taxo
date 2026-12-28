@@ -8,13 +8,13 @@
   </head>
   <body>
     <script>
-      /*FOUNDER*/
+      /*ART*/
     </script>
     <script>
       (async () => {
         try {
           const ask = JSON.parse(Host.input());
-          QR_CELLS = ask.qr;
+          QR_CELLS = ask.qr ?? [];
           const image = (uri) =>
             uri
               ? new Promise((done) => {
@@ -24,9 +24,28 @@
                   node.src = uri;
                 })
               : null;
-          const art = { ...ask.art, photo: await image(ask.photo), signature: await image(ask.signature) };
+          const blobOut = (blob) => {
+            const reader = new FileReader();
+            reader.onload = () => Host.done(String(reader.result).split(',')[1]);
+            reader.onerror = () => Host.fail('read');
+            reader.readAsDataURL(blob);
+          };
+          const canvasOut = (canvas) => Host.done(canvas.toDataURL('image/png').split(',')[1]);
           // الخطوطُ تُنتظر قليلاً لا إلى الأبد: هاتفٌ بلا شبكةٍ يرسم بخطّه
-          await Promise.race([fontsReady(), new Promise((done) => setTimeout(done, 6000))]);
+          const wait = (ready) => Promise.race([ready, new Promise((done) => setTimeout(done, 6000))]);
+          if (ask.sticker) {
+            await wait(fontsReady());
+            blobOut(await stickerPng(ask.sticker));
+            return;
+          }
+          if (ask.week || ask.goal) {
+            document.body.style.fontFamily = '"Readex Pro", system-ui, sans-serif';
+            await wait(Promise.all(['500', '600', '700'].map((weight) => document.fonts.load(`${weight} 60px "Readex Pro"`, 'حصّالتي TAXO 2026'))).catch(() => undefined));
+            canvasOut(ask.week ? await drawWeekCard(...ask.week) : await drawGoalCard(...ask.goal));
+            return;
+          }
+          const art = { ...ask.art, photo: await image(ask.photo), signature: await image(ask.signature) };
+          await wait(fontsReady());
           if (ask.preview) {
             const full = await drawTemplate(art, ask.template);
             const width = Math.min(ask.preview, full.width);
@@ -34,13 +53,10 @@
             small.width = width;
             small.height = Math.round((full.height * width) / full.width);
             small.getContext('2d').drawImage(full, 0, 0, small.width, small.height);
-            Host.done(small.toDataURL('image/png').split(',')[1]);
+            canvasOut(small);
             return;
           }
-          const reader = new FileReader();
-          reader.onload = () => Host.done(String(reader.result).split(',')[1]);
-          reader.onerror = () => Host.fail('read');
-          reader.readAsDataURL(await renderTemplate(art, ask.template));
+          blobOut(await renderTemplate(art, ask.template));
         } catch (error) {
           Host.fail(String(error));
         }

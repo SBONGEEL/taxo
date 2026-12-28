@@ -24,6 +24,8 @@ import androidx.core.app.NotificationManagerCompat;
  * الاستقبال <b>بلا أن يعلم</b>. فمن كان متّصلاً يُقال له — <b>ولا يتبع مفتاحَ الإقلاع</b>: ذاك راحةٌ تُختار، وهذا انقطاعٌ لم يفعله.
  */
 public class BootReceiver extends BroadcastReceiver {
+    static final int NOTICE_ID = 6101;
+
 
     private static final String CHANNEL = "taxo_resume";
 
@@ -59,7 +61,7 @@ public class BootReceiver extends BroadcastReceiver {
             .setAutoCancel(true)
             .setContentIntent(tap);
         try {
-            NotificationManagerCompat.from(ctx).notify(6101, note.build());
+            NotificationManagerCompat.from(ctx).notify(NOTICE_ID, note.build());
         } catch (SecurityException ignored) {
             // الإشعاراتُ مطفأة — مركزُ الأذونات يقول ذلك
         }
