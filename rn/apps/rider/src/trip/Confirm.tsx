@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import { elevation, fonts, motion, radius, space } from '@taxo/core';
-import { Button, Dashes, Field, InkSurface, LineIcon, Press, Sheet, Skeleton, Txt, carImage, useUi } from '@taxo/ui';
+import { Button, Chip, Dashes, Field, InkSurface, LineIcon, Press, Sheet, Skeleton, Txt, carImage, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import { createBooking, getMyUnconfirmed, requestRide } from '@/api/endpoints';
@@ -21,7 +21,8 @@ import { useNearestEta } from '@/lib/arrival';
 import { reverseArea } from '@/lib/geocode';
 import { shownCategories } from '@/lib/home-cars-core';
 import { hoursLabel } from '@/lib/hourly';
-import { tr } from '@/lib/i18n';
+import { language, tr } from '@/lib/i18n';
+import { usePickupSuggestion } from '@/lib/pickup-suggestion';
 import { PAYMENT_METHOD_LABEL, VEHICLE_LABEL } from '@/lib/labels';
 import { MAX_STOPS } from '@/lib/multistop';
 import { activeChips, oneLine } from '@/lib/order-sheet';
@@ -148,6 +149,8 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
   const parcelPending = c.parcelMode && c.parcel === null;
   const [parcelOpen, setParcelOpen] = useState(parcelPending);
   const pickupText = draft.pickupName ?? pickupLine;
+  const hint = usePickupSuggestion(draft.pickup, !c.parcelMode);
+  const hintName = (language === 'fr' ? hint.suggestion?.name_en : null) ?? hint.suggestion?.name_ar ?? null;
 
   const [booking, setBooking] = useState(false);
   const [bookError, setBookError] = useState<string | null>(null);
@@ -375,6 +378,28 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
           </Txt>
         </Press>
       </View>
+      {/* **نقطةُ التقاطٍ أسهل** — الراكبُ يقبلها أو يُبقي دبّوسه، و«أبقِ دبّوسي» يُسكتها لذلك الدبّوس وحدَه */}
+      {hint.suggestion ? (
+        <View style={[styles.hint, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]} accessibilityLabel={tr('نقطة التقاط أسهل')} testID="trip-pickup-hint">
+          <Txt v="label" color={ui.c.text}>
+            {hintName
+              ? tr('نقطة التقاط أسهل: «{name}» على بُعد {m} م', { name: hintName, m: digits(hint.suggestion.distance_m) })
+              : tr('يلتقي الركّابُ عادةً على بُعد {m} م من دبّوسك', { m: digits(hint.suggestion.distance_m) })}
+          </Txt>
+          <View style={styles.hintRow}>
+            <Chip
+              testID="trip-pickup-hint-use"
+              label={tr('استعملها')}
+              selected
+              onPress={() => {
+                const chosen = hint.suggestion;
+                if (chosen) onDraft({ ...draft, pickup: { lat: chosen.lat, lng: chosen.lng }, pickupName: hintName ?? tr('نقطة الالتقاط المقترحة') });
+              }}
+            />
+            <Chip testID="trip-pickup-hint-keep" label={tr('أبقِ دبّوسي')} onPress={hint.keep} />
+          </View>
+        </View>
+      ) : null}
       {c.multiStop && !c.hourlyMode ? <StopsList c={c} stops={stops} onChange={(next) => onDraft({ ...draft, stops: next })} /> : null}
       {c.hourlyMode && c.hourly && c.setHourly ? <HourlyBlock estimate={estimate} draft={c.hourly} currency={currency} onChange={c.setHourly} /> : null}
 
@@ -686,6 +711,8 @@ function PackageRow({ estimate, on, onChange }: { estimate: RideEstimate; on: bo
 }
 
 const styles = StyleSheet.create({
+  hint: { borderRadius: radius.field, borderWidth: 1, padding: space.lg, gap: space.md },
+  hintRow: { flexDirection: 'row', gap: space.md },
   root: { gap: 0 },
   from: { marginTop: 10, minHeight: 46, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
   fromText: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, lineHeight: 19 },

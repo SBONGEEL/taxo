@@ -54,6 +54,8 @@ import { carKey } from '@/taxo2/cars';
 import { useMapOverlay } from '../map-overlay';
 import { usePlaces } from '../places';
 import { useAppState } from '../state';
+import { CashbackChip } from './Cashback';
+import { RateCardHost } from './RateCard';
 import { GiftRoadRow } from './GiftRoadRow';
 import { HeadRow } from './HeadRow';
 import { useCity } from './useCity';
@@ -539,9 +541,11 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
             ) : null}
           </View>
         ) : null}
+        <CashbackChip />
         </View>
         ) : null}
       </ScrollView>
+      <RateCardHost calm={active && !allServices} />
 
       <Sheet open={allServices} onClose={() => setAllServices(false)} title={ui.pick('كلّ الخدمات', 'Tous les services')} testID="home-services-sheet">
         <View style={styles.grid}>

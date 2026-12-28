@@ -6,7 +6,7 @@
 // المعروضُ إلى ما في الملفّ.
 //
 // **ما لم يُبنَ بعدُ**: الفقاعةُ والودجت والنصُّ الكبير والتباينُ العالي والسِمةُ الورديّة وصفحةُ الخدمة النسائيّة و«جولة في التطبيق» وسوقُ
-// التجربة — لا صفَّ لما لا يوجد في هذه النسخة، وما له صفٌّ ولم يُبنَ بابُه يقول «قريباً». **واللغة** تُعرض ولا تُبدَّل: تبديلُها يعيد تشغيلَ التطبيق.
+// التجربة — لا صفَّ لما لا يوجد في هذه النسخة، وما له صفٌّ ولم يُبنَ بابُه يقول «قريباً».
 
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -22,6 +22,7 @@ import {
   setMyCity,
   setNotificationPreferences,
   setNotificationTone,
+  updateMyLanguage,
   setServesLower,
   updateDriver,
 } from '@/api/endpoints';
@@ -31,7 +32,7 @@ import { useCountryConfig, useFeature } from '@/lib/config';
 import { crashReportsEnabled, setCrashReportsEnabled } from '@/lib/crash-reports';
 import { useDriver } from '@/lib/driver';
 import { NAV_APPS, type NavApp, autoAcceptEnabled, navApp, setAutoAccept, setNavApp } from '@/lib/driving-prefs';
-import { LANGUAGE_NAME, language, tr } from '@/lib/i18n';
+import { LANGUAGES, LANGUAGE_NAME, type Language, language, setLanguage, tr } from '@/lib/i18n';
 import { offerSpeechChosen, setOfferSpeech } from '@/lib/launcher';
 import { alertsAvailable, permissionStatus, setNativeOfferTone, setSilentRing, testOfferTone } from '@/lib/offer-alert';
 import { hasCliqPayout } from '@/lib/payout';
@@ -91,6 +92,14 @@ interface SettingsProps {
   /** بابٌ لم يُبنَ بعد — يُقال باسمه */
   /** صفحةُ «الخدمة النسائية» — للكابتنة حيث الخدمةُ مشتعلة */
   onWomen: () => void;
+}
+
+/** **تُحفظ في الحساب ثمّ يُعاد تشغيلُ التطبيق** — وإن تعثّر الحفظُ بُدّلت على هذا الجهاز كما في الأصل */
+function changeLanguage(next: Language) {
+  if (next === language) return;
+  void updateMyLanguage(next)
+    .catch(() => undefined)
+    .finally(() => setLanguage(next));
 }
 
 export function Settings({ onBack, onWomen }: SettingsProps) {
@@ -662,9 +671,12 @@ export function Settings({ onBack, onWomen }: SettingsProps) {
             <Txt v="label" color={ui.c.text} style={[styles.grow, styles.strong]}>
               {tr('اللغة')}
             </Txt>
-            <Txt v="label" color={ui.c.muted} testID="settings-language-value">
-              {LANGUAGE_NAME[language]}
-            </Txt>
+            {/* تُحفظ في الحساب (بها تُكتب إشعاراتُه) ثمّ يُعاد تشغيلُ التطبيق — وتعثّرُ الحفظ لا يمنع التبديل على هذا الجهاز */}
+            <View style={styles.langs}>
+              {LANGUAGES.map((code) => (
+                <Chip key={code} testID={`settings-language-${code}`} label={LANGUAGE_NAME[code]} selected={language === code} onPress={() => changeLanguage(code)} />
+              ))}
+            </View>
           </View>
           {code ? <CityRow country={code} current={profile?.driver.city_id ?? null} save={async (cityId) => {
             await setMyCity(cityId);
@@ -1026,6 +1038,7 @@ function SoonRow({ testID, icon, title }: { testID: string; icon: LineName; titl
 }
 
 const styles = StyleSheet.create({
+  langs: { flexDirection: 'row', gap: space.sm },
   root: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
   head: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.lg },

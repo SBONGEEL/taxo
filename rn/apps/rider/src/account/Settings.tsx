@@ -6,7 +6,7 @@
 // **وساعاتُ الهدوء تُقرأ من إعداد السوق لا تُكتب هنا.**
 //
 // **ما لم يُبنَ بعدُ**: السِمةُ الورديّة، والنصُّ الكبير والتباينُ العالي، وبطاقةُ الودجت، وفقاعةُ الرحلة، وزرُّ الصوت للطوارئ، وسوقُ التجربة —
-// لا صفَّ لما لا يوجد في هذه النسخة. **واللغة** تُعرض ولا تُبدَّل: تبديلُها يعيد تشغيلَ التطبيق.
+// لا صفَّ لما لا يوجد في هذه النسخة.
 
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -14,12 +14,12 @@ import { fonts, radius, setDisplayChoice, space, useDisplayChoices } from '@taxo
 import { Chip, Field, IconButton, LineIcon, type LineName, OrangeHeader, Press, Sheet, Toggle, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
-import { citiesOf, getNotificationPreferences, setMyAccountCity, setNotificationPreferences, setNotificationTone } from '@/api/endpoints';
+import { citiesOf, getNotificationPreferences, setMyAccountCity, setNotificationPreferences, setNotificationTone, updateMyLanguage } from '@/api/endpoints';
 import type { CatalogCity } from '@/api/types';
 import { biometryLabel } from '@/lib/biometric';
 import { useConfig, useFeature } from '@/lib/config';
 import { crashReportsEnabled, setCrashReportsEnabled } from '@/lib/crash-reports';
-import { LANGUAGE_NAME, language, tr } from '@/lib/i18n';
+import { LANGUAGES, LANGUAGE_NAME, type Language, language, setLanguage, tr } from '@/lib/i18n';
 import { launcherAvailable } from '@/lib/launcher';
 import { riderBubbleChosen, setRiderBubbleChosen } from '@/lib/rider-bubble';
 import { useSession } from '@/lib/session';
@@ -62,6 +62,14 @@ const THEMES = [
   { value: 'light' as const, label: tr('فاتح'), caption: tr('فاتح دائماً') },
   { value: 'dark' as const, label: tr('داكن'), caption: tr('داكن دائماً') },
 ];
+
+/** **تُحفظ في الحساب ثمّ يُعاد تشغيلُ التطبيق** — وإن تعثّر الحفظُ بُدّلت على هذا الجهاز كما في الأصل */
+function changeLanguage(next: Language) {
+  if (next === language) return;
+  void updateMyLanguage(next)
+    .catch(() => undefined)
+    .finally(() => setLanguage(next));
+}
 
 export function Settings({ onBack }: { onBack: () => void }) {
   const ui = useUi();
@@ -288,9 +296,12 @@ export function Settings({ onBack }: { onBack: () => void }) {
             <Txt v="label" color={ui.c.text} style={[styles.grow, styles.strong]}>
               {tr('اللغة')}
             </Txt>
-            <Txt v="label" color={ui.c.muted} testID="settings-language-value">
-              {LANGUAGE_NAME[language]}
-            </Txt>
+            {/* تُحفظ في الحساب (بها تُكتب إشعاراتُه) ثمّ يُعاد تشغيلُ التطبيق — وتعثّرُ الحفظ لا يمنع التبديل على هذا الجهاز */}
+            <View style={styles.langs}>
+              {LANGUAGES.map((code) => (
+                <Chip key={code} testID={`settings-language-${code}`} label={LANGUAGE_NAME[code]} selected={language === code} onPress={() => changeLanguage(code)} />
+              ))}
+            </View>
           </View>
           {/* المدينة: تُعرض وتُغيَّر من قائمة دولته وتُحفظ */}
           {user ? (
@@ -547,6 +558,7 @@ function SwitchRow({ testID, icon, title, hint, on, disabled, onToggle }: { test
 }
 
 const styles = StyleSheet.create({
+  langs: { flexDirection: 'row', gap: space.sm },
   root: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
   head: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.lg },

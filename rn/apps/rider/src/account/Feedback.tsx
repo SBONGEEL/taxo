@@ -2,11 +2,10 @@
 // - ومفتاحُ التقييم (`RATE_FLAG`) **مطفأ** ⇐ «أرسل ملاحظة» القديمة: نصٌّ (٢٠٠٠ حرف) ومعه إصدارُ التطبيق والمنصّة والمسار.
 // - **مشتعلاً** ⇐ «شاركنا ملاحظاتك»: النوعُ (اقتراح · مشكلة · شكر) والنصُّ (١٠٠٠ حرف) ومعه نسخةُ التطبيق وطرازُ الجهاز وحدَهما — لا موقعَ ولا
 //   مسارَ ولا شيءَ آخر — ثمّ «ملاحظاتي» بحالها (وصلت · قيد المتابعة · تمّ الرد) وردِّ الدعم.
-//
-// **ما لم يُبنَ بعدُ**: «أرفق صورة شاشة» في القديمة — تطبيقُ الراكب بلا منتقي ملفّاتٍ بعد (يُضاف مع إيصال الشحن)، فلا زرَّ لما لا يعمل.
+//   و«أرفق صورة شاشة» في القديمة بمنتقي ملفّات النظام (`files.ts`) — بلا إذن.
 
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { App } from '@capacitor/app';
 import { fonts, radius, space } from '@taxo/core';
 import { Button, Chip, Field, IconButton, LineIcon, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
@@ -17,6 +16,8 @@ import { useFeature } from '@/lib/config';
 import { tr } from '@/lib/i18n';
 import { RATE_FLAG } from '@/lib/rate-prompt';
 import { useSession } from '@/lib/session';
+
+import { IMAGE_TYPES, type PickedFile, asUpload, pickFile } from '../files';
 
 const FEEDBACK_APP = 'rider' as const;
 const OLD_MAX = 2000;
@@ -96,6 +97,7 @@ function OldForm({ onBack }: { onBack: () => void }) {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [photo, setPhoto] = useState<PickedFile | null>(null);
 
   const busy = progress !== null;
   const ready = message.trim().length > 0 && !busy;
@@ -107,11 +109,12 @@ function OldForm({ onBack }: { onBack: () => void }) {
     try {
       await sendFeedback(
         { app: FEEDBACK_APP, message: message.trim(), app_version: await appVersion(), platform: Platform.OS, route: '/account/feedback' },
-        null,
+        photo ? asUpload(photo) : null,
         { onProgress: setProgress },
       );
       setSent(true);
       setMessage('');
+      setPhoto(null);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : tr('تعذّر إرسالُ الملاحظة — أعد المحاولة'));
     } finally {
@@ -152,6 +155,25 @@ function OldForm({ onBack }: { onBack: () => void }) {
           <Txt v="caption" color={ui.c.muted} style={styles.count} testID="feedback-count">
             {`${message.length}/${OLD_MAX}`}
           </Txt>
+          {photo ? (
+            <View style={styles.photo}>
+              <Image source={{ uri: photo.uri }} accessibilityLabel={tr('صورة الشاشة المرفقة')} resizeMode="cover" style={[styles.thumb, { borderColor: ui.c.line }]} />
+              <Button testID="feedback-photo-clear" kind="ghost" size="md" label={tr('أزل الصورة')} disabled={busy} onPress={() => setPhoto(null)} />
+            </View>
+          ) : (
+            <Button
+              testID="feedback-photo"
+              kind="soft"
+              size="md"
+              label={tr('أرفق صورة شاشة (اختياري)')}
+              disabled={busy}
+              onPress={() =>
+                void pickFile(IMAGE_TYPES)
+                  .then((file) => (file ? setPhoto(file) : undefined))
+                  .catch(() => undefined)
+              }
+            />
+          )}
           <ErrorNote message={error} />
           <Button testID="feedback-send" label={busy ? tr('يُرسل… {0}٪', { 0: progress ?? 0 }) : tr('أرسل')} disabled={!ready} onPress={() => void send()} />
         </>
@@ -295,6 +317,8 @@ function Mine({ sent, onBack }: { sent: boolean; onBack: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  photo: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  thumb: { width: 72, height: 96, borderRadius: radius.field, borderWidth: 1 },
   root: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
   head: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.lg },

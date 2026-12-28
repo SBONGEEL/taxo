@@ -25,6 +25,7 @@ import { useWomenService } from '@/lib/women';
 import { carKey } from '@/taxo2/cars';
 
 import { TripExtras } from './Extras';
+import { RideCode } from './RideCode';
 import { WomenNoCaptain, isWomenRide, womenApproachTitle } from './Women';
 
 const ORANGE = '#F05A28';
@@ -228,6 +229,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
   return (
     <View testID="trip-found">
       <Found ride={ride} ping={ping} />
+      <RideCode ride={ride} />
       {/* `.b3{gap:8;margin-top:10}` و`.bt{height:52;radius:18;font:14/700}` — والأوّلُ بلون النصّ (`.bt.pri`) */}
       <View style={styles.buttons}>
         <Press testID="trip-call" disabled={!onCall} onPress={onCall} label={ui.pick('اتصال بالكابتن', 'Appeler le chauffeur')} outerStyle={styles.grow} style={[styles.button, { backgroundColor: ui.c.text, opacity: onCall ? 1 : 0.45 }]}>
