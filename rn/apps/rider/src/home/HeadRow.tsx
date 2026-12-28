@@ -3,7 +3,7 @@
 
 import { StyleSheet, View } from 'react-native';
 import { elevation, fonts, space } from '@taxo/core';
-import { LineIcon, PointsPill, Press, Txt, useUi, Wordmark } from '@taxo/ui';
+import { HomeMark, LineIcon, PointsPill, Press, Txt, useUi } from '@taxo/ui';
 
 import { useAppearance } from '../appearance';
 import { useAppState } from '../state';
@@ -26,7 +26,7 @@ export function HeadRow({ city, unread, gift = null, onGifts, onBell, onMe }: Pr
   const initial = (app.user?.name ?? '').trim().charAt(0);
   return (
     <View style={styles.top}>
-      <Wordmark />
+      <HomeMark />
       {/* العدّادُ والمدينةُ لا يتّسع لهما السطرُ معاً على 360 ⇐ من له طريقُ هديّةٍ يرى عدّادَه */}
       {gift !== null && onGifts ? (
         <PointsPill points={gift.points} gained={gift.gained} label={ui.pick(`نقاط الهدايا: ${gift.points}`, `Points cadeaux : ${gift.points}`)} onPress={onGifts} />

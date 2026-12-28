@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_TRIAL, elevation, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
-import { type BarTab, Button, ChatSheet, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { type BarTab, Button, ChatSheet, dismissOpening, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
 import { dismissNotice, presentNotice, useNotices } from '@/components/PushNotices';
@@ -235,6 +235,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   /** مطالبةُ كليك من رابطها — تُفتح في «الاشتراك» أو «المستحقّات» */
   const [claim, setClaim] = useState<{ of: 'subscription' | 'debt'; id: string } | null>(null);
   const openPath = useCallback((rawPath: string) => {
+    dismissOpening();
     // `/services/<خدمة>` عنوانٌ واحدٌ في التطبيقَين — يُحوَّل هنا إلى شاشة الكابتن (`ServiceRouteT2`)
     const path = serviceTarget(rawPath) ?? rawPath;
     const ride = /^\/rides\/([^/?]+)$/.exec(path);

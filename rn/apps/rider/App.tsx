@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { type FoundationProbe, GO_EVENT, IS_TRIAL, applyDirection, useFoundation } from '@taxo/core';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { BuildScreen, Button, FoundationPanel, Gallery, MapTrial, PageGround, TrialButton, Txt, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
+import { BuildScreen, Button, FoundationPanel, Gallery, MapTrial, Opening, PageGround, TrialButton, Txt, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
 
 // **المنقولُ كما هو** — عميلُ الخادم وعقدُه واللغة من التطبيق الحاليّ (`rn/packages/core/ported/rider`)
 import { API_URL, hydrateTokens, tokens } from '@/api/client';
@@ -24,6 +24,7 @@ import { Restore } from './src/account/Restore';
 import { Gates } from './src/Gates';
 import { useHandoff } from './src/Handoff';
 import { Shell } from './src/Shell';
+import { openingSound } from './src/sound-greeting';
 import { AppStateProvider, useAppState } from './src/state';
 
 // **بيتُ رمز التجديد** يحقنه `lib/session` المنقولُ نفسُه لحظةَ تحميله (`setRefreshStore(nativeRefreshStore)`) — وتحته المخزنُ الآمن
@@ -71,6 +72,8 @@ export default function App() {
                 <Root />
               </Gates>
             </Boundary>
+            {/* فوق كلِّ شيءٍ مرّةً لكلِّ إقلاعٍ بارد — والتطبيقُ يُحمَّل تحتها */}
+            <Opening onStart={openingSound} />
           </PageGround>
         </AppStateProvider>
       </AppearanceProvider>

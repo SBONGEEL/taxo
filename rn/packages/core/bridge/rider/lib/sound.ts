@@ -26,6 +26,8 @@ export type Cue =
   | 'error'
   | 'notify'
   | 'signature'
+  // **الافتتاحيّة** (الأمرُ العشرون ٢٨/١٢) — ليست في الأصل: نقراتُ الفسيفساء، بإعداد الأصوات نفسِه
+  | 'opening'
   | 'callRing'
   | 'callDial'
   | 'callEnd';
@@ -42,6 +44,7 @@ const FILES: Record<Cue, string> = {
   error: 'sounds/error.mp3',
   notify: 'sounds/taxo-beep.mp3',
   signature: 'sounds/welcome.mp3',
+  opening: 'sounds/opening.wav',
   callRing: 'sounds/request.mp3',
   callDial: 'sounds/confirm.mp3',
   callEnd: 'sounds/ended.mp3',
@@ -60,6 +63,7 @@ const ASSETS: Readonly<Record<string, readonly [asset: number, seconds: number]>
   'sounds/error.mp3': [require('../../../sounds/error.mp3'), 0.862],
   'sounds/taxo-beep.mp3': [require('../../../sounds/taxo-beep.mp3'), 1.104],
   'sounds/welcome.mp3': [require('../../../sounds/welcome.mp3'), 1.776],
+  'sounds/opening.wav': [require('../../../sounds/opening.wav'), 2.1],
   'sounds/request.mp3': [require('../../../sounds/request.mp3'), 2.247],
   'sounds/tones/update_1.mp3': [require('../../../sounds/tones/update_1.mp3'), 0.84],
   'sounds/tones/update_2.mp3': [require('../../../sounds/tones/update_2.mp3'), 0.744],

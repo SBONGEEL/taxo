@@ -11,6 +11,7 @@ import {
   MapTrial,
   NativeTrial,
   type NativeTrialActions,
+  Opening,
   PageGround,
   TrialButton,
   Txt,
@@ -41,6 +42,7 @@ import { Gates } from './src/Gates';
 import { toggleSampleFile } from './src/files';
 import { useHandoff } from './src/Handoff';
 import { Shell } from './src/Shell';
+import { openingSound } from './src/sound-greeting';
 import { AppStateProvider, useAppState } from './src/state';
 
 // **بيتُ رمز التجديد** يحقنه `lib/session` المنقولُ نفسُه لحظةَ تحميله (`setRefreshStore(nativeRefreshStore)`) — وتحته المخزنُ الآمن
@@ -130,6 +132,8 @@ export default function App() {
                 <Root />
               </Gates>
             </Boundary>
+            {/* فوق كلِّ شيءٍ مرّةً لكلِّ إقلاعٍ بارد — والتطبيقُ يُحمَّل تحتها */}
+            <Opening onStart={openingSound} />
           </PageGround>
         </AppStateProvider>
       </AppearanceProvider>

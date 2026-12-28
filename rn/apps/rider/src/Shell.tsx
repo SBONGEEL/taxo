@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { IS_TRIAL, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
-import { type BarTab, Button, ChatSheet, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { type BarTab, Button, ChatSheet, dismissOpening, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
@@ -194,6 +194,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     if (chatRideId === null) setChatOpen(false);
   }, [chatRideId]);
   const inTrip = ride !== null || draft !== null;
+  useEffect(() => {
+    if (inTrip) dismissOpening();
+  }, [inTrip]);
   // **«رحلةٌ لم يكتمل دفعها»** — صفحتُها تُفتح مرّةً عند فتح التطبيق إن كان بيده ما يفعله (موضعُها قبل الرئيسيّة في التطبيق الحاليّ:
   // `App.tsx::UnconfirmedOpening`)، و«لاحقاً» يُخفيها لهذه الفتحة وحدَها؛ وبعدها بابُها شريطُ الرئيسيّة
   const unconfirmed = useRiderUnconfirmed();
@@ -302,6 +305,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     [app.country, payRequest],
   );
   const openPath = useCallback((path: string) => {
+    dismissOpening();
     const serviceAt = /^\/services\/([^/?]+)$/.exec(path);
     if (serviceAt?.[1]) {
       startService(serviceAt[1]);

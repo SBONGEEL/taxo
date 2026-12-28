@@ -34,7 +34,8 @@ import {
   type ServiceArt,
   Skeleton,
   Txt,
-  Wordmark,
+  HomeMark,
+  dismissOpening,
   adDeckHeight,
   cityTextWidth,
   useBarClearance,
@@ -213,6 +214,10 @@ export function CaptainHome({
   const [rated, setRated] = useState<string[]>([]);
 
   // ——— البطلُ يُطوى حين يصل طلبٌ (`.fold` في اللوحة): الطريقُ والبطاقةُ أولى بالمكان
+  // **طلبٌ أو رحلةٌ ⇒ لا افتتاحيّة** — تُزال في لحظتها إن كانت تُعرض
+  useEffect(() => {
+    if (hasJob) dismissOpening();
+  }, [hasJob]);
   const fold = useRef(new Animated.Value(hasJob ? 0 : 1)).current;
   useEffect(() => {
     Animated.timing(fold, { toValue: hasJob ? 0 : 1, duration: motion.slow, easing: Easing.bezier(...motion.ease), useNativeDriver: false }).start();
@@ -365,7 +370,7 @@ export function CaptainHome({
         }
       >
         <View style={styles.top}>
-          <Wordmark />
+          <HomeMark />
           <View
             style={[
               styles.status,

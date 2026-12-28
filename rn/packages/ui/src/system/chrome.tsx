@@ -8,6 +8,7 @@ import { elevation, motion, radius, space } from '@taxo/core';
 
 import { LineIcon } from './Icon';
 import { useOwnKeyboard } from './keyboard';
+import { openingTarget } from './opening-target';
 import { Press, Txt } from './primitives';
 import { useUi } from './theme';
 
@@ -29,7 +30,12 @@ export function OrangeHeader({
   const insets = useSafeAreaInsets();
   const [from, mid, to] = ui.c.header;
   return (
-    <View testID={testID} style={[styles.header, flush ? styles.flush : null, { paddingTop: insets.top + space.md, elevation: elevation.raised }]}>
+    <View
+      testID={testID}
+      // حافّةُ رأس الرئيسيّة — إليها ترتفع أرضُ الافتتاحيّة
+      onLayout={testID === 'home-header' ? (event) => (openingTarget.header = event.nativeEvent.layout.height) : undefined}
+      style={[styles.header, flush ? styles.flush : null, { paddingTop: insets.top + space.md, elevation: elevation.raised }]}
+    >
       <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
           {/* 160° في اللوحة: من أعلى البداية إلى أسفل النهاية */}

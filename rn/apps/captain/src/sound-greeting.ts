@@ -4,6 +4,12 @@
 
 import { isUnlocked, play, unlock } from '@/lib/sound';
 
+/** **نغمةُ الافتتاحيّة** — تقوم مقامَ الترحيب في تلك الجلسة: التوقيعُ مرّةٌ واحدة */
+export function openingSound(): void {
+  unlock();
+  if (isUnlocked()) play('opening');
+}
+
 export function greetOnFirstTouch(): void {
   const first = !isUnlocked();
   unlock();

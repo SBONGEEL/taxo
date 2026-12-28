@@ -1,10 +1,12 @@
 // **علامةُ TAXO** كما في لوحة ج (`.logo`): الحرفان بخطّ الهويّة، و«X» التقاطع — شريطان مدوَّران متصالبان، الخلفيُّ بالحبر والأماميُّ أبيض.
 // تُكتب من اليسار دائماً (اسمٌ لاتينيّ)، وتُقرأ لقارئ الشاشة «TAXO».
 
+import { type ComponentRef, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { fonts } from '@taxo/core';
 
+import { openingTarget } from './opening-target';
 import { Txt } from './primitives';
 import { useUi } from './theme';
 
@@ -33,6 +35,24 @@ export function Wordmark({ size = 19, color, back, front = '#FFFFFF' }: Wordmark
       <Txt color={ink} style={style}>
         O
       </Txt>
+    </View>
+  );
+}
+
+/** **علامةُ رأس الرئيسيّة** — هي نفسُها، ويُقاس موضعُها لتهبط الافتتاحيّةُ عليه */
+export function HomeMark() {
+  const box = useRef<ComponentRef<typeof View>>(null);
+  return (
+    <View
+      ref={box}
+      collapsable={false}
+      onLayout={() =>
+        box.current?.measureInWindow((x, y, w, h) => {
+          if (w > 0) openingTarget.mark = { x, y, w, h };
+        })
+      }
+    >
+      <Wordmark />
     </View>
   );
 }

@@ -34,7 +34,9 @@ export { CAR_TOP_IMAGES, type CarKey, carImage, carTopImage } from './system/car
 export { SERVICE_ART, type ServiceArt } from './system/service-art';
 export { SocialGlyph, type SocialNetworkName, isSocialNetwork } from './system/SocialGlyph';
 export { SosPanel } from './system/SosPanel';
-export { Wordmark } from './system/Wordmark';
+export { Opening } from './system/Opening';
+export { dismissOpening } from './system/opening-target';
+export { HomeMark, Wordmark } from './system/Wordmark';
 export { BAR_VARIANTS, type BarTab, type BarVariant, FloatBar, setBarVariant, useBarClearance, useBarVariant } from './system/bar';
 export { OrangeHeader, Sheet } from './system/chrome';
 export { Field, Toggle } from './system/controls';

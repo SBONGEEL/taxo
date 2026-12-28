@@ -28,6 +28,8 @@ export type Cue =
   | 'error'
   | 'notify'
   | 'signature'
+  // **الافتتاحيّة** (الأمرُ العشرون ٢٨/١٢) — ليست في الأصل: نقراتُ الفسيفساء، بإعداد الأصوات نفسِه
+  | 'opening'
   | 'turn'
   | 'callRing'
   | 'callDial'
@@ -45,6 +47,7 @@ const FILES: Record<Cue, string> = {
   driverArrived: 'sounds/own-arrived.mp3',
   subscriptionEnding: 'sounds/subscription.mp3',
   signature: 'sounds/welcome.mp3',
+  opening: 'sounds/opening.wav',
   turn: 'sounds/turn.mp3',
   callRing: 'sounds/request.mp3',
   callDial: 'sounds/confirm.mp3',
@@ -65,6 +68,7 @@ const ASSETS: Readonly<Record<string, readonly [asset: number, seconds: number]>
   'sounds/own-arrived.mp3': [require('../../../sounds/own-arrived.mp3'), 1.254],
   'sounds/subscription.mp3': [require('../../../sounds/subscription.mp3'), 1.384],
   'sounds/welcome.mp3': [require('../../../sounds/welcome.mp3'), 1.776],
+  'sounds/opening.wav': [require('../../../sounds/opening.wav'), 2.1],
   'sounds/turn.mp3': [require('../../../sounds/turn.mp3'), 1.202],
   'sounds/request.mp3': [require('../../../sounds/request.mp3'), 2.247],
   'sounds/confirm.mp3': [require('../../../sounds/confirm.mp3'), 0.758],
@@ -191,6 +195,7 @@ export function play(cue: Cue): void {
 }
 
 function buzz(cue: Cue): void {
+  if (cue === 'opening') return;
   if (cue === 'turn') return;
   vibratePattern(cue === 'offer' || cue === 'callRing' ? [350, 200, 350] : [120]);
 }
