@@ -58,7 +58,7 @@ export function HeadRow({ city, unread, gift = null, onGifts, onBell, onMe }: Pr
         {unread > 0 ? <View style={[styles.unread, { backgroundColor: ui.c.headerInk, borderColor: ui.c.header[1] }]} testID="home-bell-dot" /> : null}
       </Press>
       <Press testID="home-me" onPress={onMe} label={ui.pick('حسابي', 'Mon compte')} style={[styles.headButton, { backgroundColor: ui.c.headerInk, elevation: elevation.card }]}>
-        <Txt color="#FF7A45" style={styles.initial}>
+        <Txt color={ui.c.inkAccent} style={styles.initial}>
           {initial}
         </Txt>
       </Press>

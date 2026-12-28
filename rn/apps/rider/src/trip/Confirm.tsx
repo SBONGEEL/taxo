@@ -292,6 +292,8 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
     key === 'bargain' ? tr('تفاوض') : key === 'share' ? tr('مشاركة') : key === 'forOther' ? tr('لـ: {0}', { 0: c.forOther?.name ?? '' }) : tr('موعد'),
   );
 
+  const freeQuote = c.freeOffer !== null && c.freeFare !== null && !bargaining && !c.loading && estimate ? <FirstRideQuote quote={c.freeOffer} fare={c.freeFare} currency={estimate.currency} method={c.hourlyMode ? (c.hourly?.prepay ?? null) : (c.payMethod?.method ?? null)} payer={c.freePayer} /> : null;
+
   return (
     <View style={styles.root} testID="trip-confirm">
       {/* ——— التذكرة */}
@@ -385,8 +387,8 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
         <View style={[styles.notch, styles.notchBottom, { backgroundColor: ui.c.ground }]} pointerEvents="none" />
       </View>
 
-      {/* **كم تدفع TAXO وكم يدفع هو — قبل الطلب** */}
-      {c.freeOffer !== null && c.freeFare !== null && !bargaining && !c.loading && estimate ? <FirstRideQuote quote={c.freeOffer} fare={c.freeFare} currency={estimate.currency} method={c.hourlyMode ? (c.hourly?.prepay ?? null) : (c.payMethod?.method ?? null)} payer={c.freePayer} /> : null}
+      {/* **كم تدفع TAXO وكم يدفع هو — قبل الطلب** — وفي الطرد وبالساعة فوق الزرّ مباشرة: كتلتُهما تدفعها إلى أعلى فلا تُرى (هواوي، 2283) */}
+      {special ? null : freeQuote}
       {c.error ? (
         <>
           <Txt color={ui.c.danger} style={styles.note} testID="trip-fare-error">
@@ -577,6 +579,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
         </Txt>
       ) : null}
 
+      {special && !parcelPending ? freeQuote : null}
       {/* **طردٌ بلا مستلمٍ يفتح ورقتَه** لا طلباً ترفضه الخلفية — والزرُّ يقول ذلك باسمه */}
       {parcelPending ? (
         <View style={styles.orderBar}>
@@ -585,7 +588,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
       ) : (
       <View style={styles.orderBar}>
         <OrderBar
-          slideLabel={women ? ui.pick('اسحبي لطلب كابتنة', 'Glissez pour une conductrice') : special ? serviceLabel : c.freeOffer !== null && !bargaining && estimate ? firstRideCta(c.freeOffer, estimate.currency) : ui.pick(`اسحب لطلب ${name}`, `Glissez pour ${name}`)}
+          slideLabel={women ? ui.pick('اسحبي لطلب كابتنة', 'Glissez pour une conductrice') : special && c.freeOffer !== null && estimate ? `${serviceLabel} · ${tr('تدفع أنت')} ${formatMoney(c.freeOffer.due_amount, estimate.currency)}` : special ? serviceLabel : c.freeOffer !== null && !bargaining && estimate ? firstRideCta(c.freeOffer, estimate.currency) : ui.pick(`اسحب لطلب ${name}`, `Glissez pour ${name}`)}
           askLine={`${c.hourlyMode && c.hourly ? hoursLabel(c.hourly.hours) : name} · ${fareLine}`}
           spoken={special ? serviceLabel : ui.pick(`اطلب ${name}`, `Commander ${name}`)}
           car={car}

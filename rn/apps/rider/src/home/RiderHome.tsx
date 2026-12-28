@@ -353,7 +353,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
                     accessibilityLabel={ui.pick(`يصل خلال ${minutes} د`, `Arrive dans ${minutes} min`)}
                     testID="home-eta"
                   >
-                    <View style={styles.etaDot} />
+                    <View style={[styles.etaDot, { backgroundColor: ui.c.inkAccent }]} />
                     <Txt color="#FFFFFF" numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.etaText}>
                       {ui.pick(`${minutes} د`, `${minutes} min`)}
                     </Txt>
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
   heroName: { fontFamily: fonts.bold, fontSize: 23, lineHeight: 40, flexShrink: 1 },
   // دقائقُ أقرب كابتن بجوار اسم الفئة — رقماً قصيراً («3 د») ليسعه السطر، ونصُّه الكاملُ لقارئ الشاشة
   eta: { height: 24, paddingHorizontal: 9, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 0 },
-  etaDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF7A45' },
+  etaDot: { width: 7, height: 7, borderRadius: 4 },
   etaText: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17 },
   switch: { height: 32, paddingStart: 9, paddingEnd: 12, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
   underlap: { height: CITY_BELOW + 4 },
