@@ -26,6 +26,12 @@ export interface WomenThemeStore {
   account: (loading: boolean, gender: string | null | undefined) => void;
 }
 
+/**
+ * **ينتظر تحديثَه** (أمرُ السرعة ٢٨/١٢، أولاً/٣: «الوضع النسائيّ… في تحديثاتٍ بعدها») — مبنيٌّ ومرئيٌّ على هواوي، ومطفأٌ في نسختَي الليلة:
+ * لا لونَ ولا مفتاحَ ولا إشعار. ويُشعَل بهذا السطر وحدَه.
+ */
+export const WOMEN_THEME_ON = false;
+
 export function createWomenTheme(key: string): WomenThemeStore {
   const noticeKey = `${key}.notice`;
   const activeKey = `${key}.active`;
@@ -35,6 +41,7 @@ export function createWomenTheme(key: string): WomenThemeStore {
   let value: WomenTheme | null = null;
 
   const compute = (): WomenTheme => {
+    if (!WOMEN_THEME_ON) return { on: false, available: false, notice: false };
     const raw = localStorage.getItem(key);
     const on = loading ? localStorage.getItem(activeKey) === '1' : available && raw !== 'off';
     return { on, available, notice: !loading && on && raw === null && localStorage.getItem(noticeKey) !== '1' };
@@ -68,6 +75,7 @@ export function createWomenTheme(key: string): WomenThemeStore {
       publish();
     },
     account: (nextLoading, gender) => {
+      if (!WOMEN_THEME_ON) return;
       loading = nextLoading;
       available = gender === 'female';
       publish();
