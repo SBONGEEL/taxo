@@ -504,7 +504,7 @@ export function CaptainHome({
         {home.offline ? <OfflineBanner testID="home-offline" onRetry={home.reload} /> : null}
 
         {strip}
-        {phase === 'off' || phase === 'on' ? <PermissionNotice /> : null}
+        {phase === 'off' || phase === 'on' ? <PermissionNotice country={profile?.user.country_code} /> : null}
 
         {home.locationDenied ? (
           <View style={[styles.notice, { backgroundColor: ui.c.warningSoft }]} testID="home-location-off">

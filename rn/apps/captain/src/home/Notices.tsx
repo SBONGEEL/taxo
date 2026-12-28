@@ -17,10 +17,13 @@ import { useDriver } from '@/lib/driver';
 import { tr } from '@/lib/i18n';
 import { type PermissionStatus, alertsAvailable, permissionStatus } from '@/lib/offer-alert';
 import { ROWS, type Row } from '@/lib/permission-rows';
+import { usePermissionsReport } from '@/lib/permissions-report';
 
-export function PermissionNotice() {
+export function PermissionNotice({ country }: { country: CountryCode | undefined }) {
   const ui = useUi();
   const [state, setState] = useState<PermissionStatus | null>(null);
+  // بلاغُ المطفأ إلى اللوحة — خلف `permissions_center`، ويُكتب حين تتغيّر الحالُ وحدَها
+  usePermissionsReport(country, state);
   const read = useCallback(async () => setState(await permissionStatus()), []);
   useEffect(() => {
     void read();

@@ -3,11 +3,13 @@
 //   node rn/tools/check-unbuilt.mjs rider|captain [--warn]
 //
 // وقع مقيساً: الراكبُ 2247 نُشر وفيه سبعُ بطاقاتٍ تفتح `/offers` فتقول «لم تُبنَ بعد» — لأن رابطَ البطاقة يأتي من اللوحة لا من الشيفرة، فلا
-// يراه فحصُ الأنواع. فيُسأل هنا أربعة:
+// يراه فحصُ الأنواع. فيُسأل هنا خمسة:
 //   ١) لا نصَّ مؤقّتاً يُرسم («لم تُبنَ» · «دفعةٍ قادمة» · «النسخة التجريبيّة» …) ولا معالجَ اسمُه Unbuilt.
 //   ٢) كلُّ مسارٍ في التطبيق السابق (`App.tsx`) له بابٌ في الجديد، أو استثناءٌ مكتوبٌ بعلّته هنا.
 //   ٣) كلُّ قسمٍ يستطيع المشرفُ وضعَه في الشريط (`lib/nav-bar.ts`) يُفتح.
 //   ٤) لا زرَّ معالجُه فارغ.
+//   ٥) كلُّ نداءٍ للخادم يستعمله التطبيقُ السابق يستعمله الجديد، أو علّةُ غيابه مكتوبةٌ هنا — فميزةٌ تغيب بصمتٍ (لا رسالةَ ولا مسار)
+//      لا يراها ما قبله: «رمز الرحلة» للكابتنة غاب هكذا، والرحلةُ لا تبدأ بغيره (٢٨/١٢).
 // والمقيسُ منه في الاتّجاهين: أعد سطرَ `setUnbuilt` أو احذف `/offers` من `openPath` ⇐ يسقط.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -113,7 +115,41 @@ for (const key of keys)
 for (const hit of bare(read(`rn/apps/${app}/src/account/Account.tsx`)).matchAll(/\bto: '(\/[^']+)'/g))
   if (!literals.has(hit[1])) bad.push(`صفٌّ في «حسابي» بلا صفحة: ${hit[1]}`);
 
-const sum = `${app}: ${files} ملفّاً · ${routes.length} مساراً (${Object.keys(EXEMPT).length} باستثناءٍ معلَّل) · ${keys.length} أقسامِ شريط`;
+// ---- ٥: نداءاتُ الخادم
+const GONE = {
+  rider: {
+    startGuest: 'الدخولُ كضيفٍ لحسابات العرض — ليس في النسخة الجديدة',
+    getPublicTrack: 'صفحةُ المتابعة العامّة تُفتح في المتصفّح',
+    getTestMarkets: 'أسواقُ التجربة لفريق TAXO وحدَه',
+    switchTestMarket: 'أسواقُ التجربة لفريق TAXO وحدَه',
+    reportMapDisplayFailure: 'الرجوعُ إلى Mapbox في صفحة الويب — خريطةُ الجهاز محرّكٌ واحد',
+  },
+  captain: {
+    startGuest: 'الدخولُ كضيفٍ لحسابات العرض — ليس في النسخة الجديدة',
+    getTestMarkets: 'أسواقُ التجربة لفريق TAXO وحدَه',
+    switchTestMarket: 'أسواقُ التجربة لفريق TAXO وحدَه',
+    reportMapDisplayFailure: 'الرجوعُ إلى Mapbox في صفحة الويب — خريطةُ الجهاز محرّكٌ واحد',
+    mapPlaces: 'أسماءُ الأماكن على الخريطة تأتي من طبقة الخريطة المفتوحة',
+    getHeatmap: 'طبقةٌ على الخريطة الموسَّعة — والتصميمُ المعتمَد خريطتُه بطاقة؛ والفقاعةُ تقول «الطلب مرتفع»',
+    deleteMyPhoto: 'الصورةُ الشخصيّةُ مطلوبةٌ للعمل فلا تُحذف — والمُعفاةُ تطلبها من الدعم',
+    locateCity: 'المدينةُ تُختار من قائمتها — لا إذنَ موقعٍ في التسجيل',
+  },
+}[app];
+const calls = [...bare(read(`${OLD}/src/api/endpoints.ts`)).matchAll(/export (?:const|async function|function) (\w+)/g)].map((hit) => hit[1]);
+const oldCode = walk(`${OLD}/src`)
+  .filter((file) => !/[\\/](api|demo)[\\/]|\.test\./.test(file))
+  .map((file) => bare(read(file)))
+  .join('\n');
+const newCode = [...walk(`rn/apps/${app}/src`), ...walk(`rn/packages/core/ported/${app}`).filter((file) => !/[\\/]api[\\/]/.test(file))].map((file) => bare(read(file))).join('\n');
+const usedBefore = calls.filter((name) => new RegExp(`\\b${name}\\b`).test(oldCode));
+if (usedBefore.length < 100) bad.push(`الحارسُ لا يقرأ نداءاتِ الخادم: ${usedBefore.length}`);
+for (const name of usedBefore) {
+  const here = new RegExp(`\\b${name}\\b`).test(newCode);
+  if (!here && !GONE[name]) bad.push(`نداءٌ للخادم في التطبيق السابق غاب عن الجديد: ${name}`);
+  if (here && GONE[name]) bad.push(`علّةُ غيابٍ لنداءٍ حاضر — احذفها: ${name}`);
+}
+
+const sum = `${app}: ${files} ملفّاً · ${routes.length} مساراً (${Object.keys(EXEMPT).length} باستثناءٍ معلَّل) · ${keys.length} أقسامِ شريط · ${usedBefore.length} نداءً للخادم (${Object.keys(GONE).length} بعلّة غيابها)`;
 if (bad.length) {
   console.log(`${warn ? '⚠' : '✗'} ${sum} — ${bad.length} ناقصة:`);
   for (const line of bad) console.log(`  · ${line}`);

@@ -314,9 +314,10 @@ function CliqPanel({ charge }: { charge: CliqCharge }) {
       <CopyRow label={tr('المرجع (اكتبه في ملاحظة الحوالة)')} value={charge.reference} copied={copied === 'reference'} onCopy={() => copy(charge.reference, 'reference')} testID="pay-cliq-reference" />
       <CopyRow
         label={tr('المبلغ بالضبط ({0})', { 0: formatMoney(charge.amount, charge.currency) })}
-        value={charge.amount}
+        // بخانات العملة كما في العنوان فوقه — كان «1.790» تحت «1.79 د.أ»
+        value={formatAmount(charge.amount, charge.currency)}
         copied={copied === 'amount'}
-        onCopy={() => copy(charge.amount, 'amount')}
+        onCopy={() => copy(formatAmount(charge.amount, charge.currency), 'amount')}
         testID="pay-cliq-amount"
       />
       {charge.captain_name ? (
