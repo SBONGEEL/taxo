@@ -8,6 +8,7 @@
  * `GET /rides/me/active` — لأن ما فات أثناء الانقطاع لا يُبثّ ثانيةً.
  */
 
+import { isFirstRide, nothingDue } from "@/lib/first-ride";
 import { rememberClosedOutcome } from "@/lib/outcome";
 import { Capacitor } from "@capacitor/core";
 import {
@@ -284,6 +285,9 @@ export function RideProvider({ children }: { children: ReactNode }) {
                 tr("لم نجد كابتناً من الذكور"),
                 tr("لا كابتن من الذكور قريبٌ الآن — يمكنك المحاولة بعد قليل، أو طلب أي كابتن."),
               );
+            } else if (event.type === "ride_completed" && isFirstRide(withRide.ride) && nothingDue(withRide.ride?.due_amount)) {
+              // **رحلةٌ لا شيءَ عليه فيها لا تُنتظر لها شاشةُ دفع** (وُجد في تجربة الهاتفين ٢٨/١٢)
+              notify(toast.title, tr("لا شيء عليك في هذه الرحلة"));
             } else {
               notify(toast.title, toast.body);
             }

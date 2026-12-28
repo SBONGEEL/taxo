@@ -716,7 +716,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     setOrdering(from);
     if (target.chip) {
       const { place } = target.chip;
-      destinationPicked(from, { name: target.chip.label, address: place.name, lat: place.lat, lng: place.lng });
+      // خانةُ «إلى العمل؟» سؤالٌ لا اسم — الوجهةُ باسم مكانها
+      destinationPicked(from, { name: target.chip.kind === 'last' ? place.name : target.chip.label, address: place.name, lat: place.lat, lng: place.lng });
       return;
     }
     if (target.onMap && started === undefined) {
