@@ -47,7 +47,7 @@ import type { CardPayHandoff } from '../wallet/CardPay';
 import type { PayRequestHandoff } from '../wallet/PayRequest';
 
 /** مدّةُ الخطة كما كتبتها اللوحة (C10) */
-const DURATION_T2: Record<SubscriptionDuration, string> = {
+export const DURATION_T2: Record<SubscriptionDuration, string> = {
   daily: tr('24 ساعة من لحظة الشراء'),
   weekly: tr('7 أيام'),
   monthly: tr('30 يوماً'),

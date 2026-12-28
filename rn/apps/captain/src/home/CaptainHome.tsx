@@ -67,6 +67,7 @@ import { TripCard, tripPhaseTitle } from '../trip/TripCard';
 import { Destination } from './Destination';
 import { CommitmentCard } from './Commitment';
 import { LaunchPartner } from './LaunchPartner';
+import { CliqAliasCard, PermissionNotice } from './Notices';
 import { RateCardHost } from './RateCard';
 import { GiftRoadRow } from './GiftRoadRow';
 import { PlaceSuggest } from './PlaceSuggest';
@@ -503,6 +504,7 @@ export function CaptainHome({
         {home.offline ? <OfflineBanner testID="home-offline" onRetry={home.reload} /> : null}
 
         {strip}
+        {phase === 'off' || phase === 'on' ? <PermissionNotice /> : null}
 
         {home.locationDenied ? (
           <View style={[styles.notice, { backgroundColor: ui.c.warningSoft }]} testID="home-location-off">
@@ -614,6 +616,7 @@ export function CaptainHome({
           ) : null
         ) : null}
 
+        {phase === 'off' ? <CliqAliasCard country={profile?.user.country_code} onSettings={() => onOpen({ kind: 'path', path: '/account/settings', title: tr('الإعدادات') })} /> : null}
         {phase === 'off' || phase === 'on' ? <CommitmentCard active={active} /> : null}
 
         {phase === 'on' ? (

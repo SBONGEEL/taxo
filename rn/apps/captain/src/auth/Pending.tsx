@@ -3,12 +3,10 @@
 // بابُ ما ينقص بشرطه، وتسجيلُ الخروج. وحالُ الرفض بلا خطٍّ زمنيٍّ يقول «جارٍ الآن» عمّا رُفض.
 //
 // **حيٌّ لا لقطة**: يُعاد قراءةُ الملف والمستندات عند العودة إلى المقدّمة وكلَّ ٣٠ ثانية — اعتمادُ المشرف يفتح الرئيسيّةَ بلا إعادة تشغيل.
-//
-// **ما لم يُبنَ ويُقال**: لافتةُ حملة الإطلاق وعدُّها التنازليّ (`LaunchCampaignT2`)، ورابطُ «عرض الباقات» (صفحةُ العرض بلا شراء C32) — يُرسم
-// الرابطُ حين تُبنى صفحتُه.
+// و«عرض الباقات» صفحةُ عرضٍ بلا شراء (`PlansPreview.tsx`).
 
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, radius, space } from '@taxo/core';
 import { Button, LineIcon, type LineName, Press, Txt, useUi } from '@taxo/ui';
@@ -21,6 +19,8 @@ import { tr } from '@/lib/i18n';
 import { DISPLAY_LOCALE, digits } from '@/lib/utils';
 import { DOC_LABEL } from '@/screens/Vehicle';
 
+import { DURATION_T2 } from '../account/Subscription';
+import { PlansPreview } from './PlansPreview';
 import { useLivePulse } from './RegisterDocuments';
 
 const DOC_ICON: Record<DocumentType, LineName> = {
@@ -79,6 +79,7 @@ export function Pending({ onDocuments, onSignOut }: { onDocuments: () => void; o
   const [documents, setDocuments] = useState<DriverDocument[]>([]);
   // ما ينقص للاعتماد — من الخلفيّة لا من قائمةٍ في الشاشة
   const [missing, setMissing] = useState<DocumentType[]>([]);
+  const [plansOpen, setPlansOpen] = useState(false);
 
   const load = useCallback(
     () =>
@@ -93,6 +94,15 @@ export function Pending({ onDocuments, onSignOut }: { onDocuments: () => void; o
   useEffect(() => {
     void load();
   }, [load]);
+  const closePlans = useCallback(() => setPlansOpen(false), []);
+  useEffect(() => {
+    if (!plansOpen) return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      closePlans();
+      return true;
+    });
+    return () => sub.remove();
+  }, [closePlans, plansOpen]);
   useLivePulse(() => {
     void load();
     return refresh();
@@ -136,6 +146,7 @@ export function Pending({ onDocuments, onSignOut }: { onDocuments: () => void; o
     </View>
   );
 
+  if (plansOpen) return <PlansPreview onBack={closePlans} durations={DURATION_T2} />;
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="captain-pending">
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingTop: insets.top + space.section, paddingBottom: insets.bottom + space.section }]} showsVerticalScrollIndicator={false}>
@@ -223,6 +234,9 @@ export function Pending({ onDocuments, onSignOut }: { onDocuments: () => void; o
         {missing.length > 0 || rejected ? (
           <Button testID="pending-complete" label={rejected ? tr('أعد رفع المستندات') : tr('أكمِل ما ينقص')} kind="primary" size="lg" onPress={onDocuments} />
         ) : null}
+
+        {/* لمن ينتظر لا لمن رُفض */}
+        {rejected ? null : <Button testID="pending-plans" label={tr('عرض الباقات')} kind="soft" size="md" onPress={() => setPlansOpen(true)} />}
 
         <Press testID="pending-signout" label={tr('تسجيل الخروج')} onPress={() => void onSignOut()} style={styles.signout}>
           <Txt v="label" color={ui.c.muted} style={styles.strong}>
