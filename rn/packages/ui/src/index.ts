@@ -9,7 +9,7 @@ export { AdDeck, type BannerImageLoader, type DeckBanner, adDeckHeight } from '.
 export { ApproachTrack } from './system/ApproachTrack';
 export { AppTour, type TourCard, openAppTour } from './system/AppTour';
 export { Celebrate } from './system/Celebrate';
-export { CITY_BELOW, CITY_RISE, CITY_ZONE, CityScene, type CitySceneProps, cityTextWidth } from './system/CityHead';
+export { CITY_BELOW, CITY_RISE, CITY_ZONE, CityScene, type CitySceneProps, SceneCarButton, cityTextWidth } from './system/CityHead';
 export { type CallAction, CallPanel, CallStrip } from './system/CallPanel';
 export { NoticeStack } from './system/NoticeStack';
 export { type ChatLine, type ChatReportKey, ChatSheet, type ChatSheetProps } from './system/ChatSheet';
@@ -18,6 +18,7 @@ export { ErrorBoundary, type ErrorTexts } from './system/ErrorBoundary';
 export { Landmark, type LandmarkName, isLandmark } from './system/Landmark';
 export { NASHMI_STICKERS, Nashmi, NashmiFarewell, type NashmiKind, type NashmiProps, NashmiRefreshing, NashmiSticker, type NashmiStickerText, NashmiToast, isNashmiSticker, nashmiHeight, useNashmiCheer } from './system/Nashmi';
 export { Dashes } from './system/Dashes';
+export { DriveGame } from './system/DriveGame';
 export { Face } from './system/Face';
 export { Gallery } from './system/Gallery';
 export { GiftRoad, type GiftStage, PointsPill } from './system/GiftRoad';

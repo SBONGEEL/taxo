@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { IS_TRIAL, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
-import { type BarTab, Button, ChatSheet, dismissOpening, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice } from '@taxo/ui';
+import { type BarTab, Button, ChatSheet, dismissOpening, DriveGame, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice } from '@taxo/ui';
 
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
@@ -57,6 +57,7 @@ import { MapPick } from './order/MapPick';
 import { useRecordDestination } from '@/lib/smart-destination';
 import { useVolumeEmergency } from './trip/VolumeEmergency';
 import { Unconfirmed, UnconfirmedStrip, useRiderUnconfirmed } from './pay/Unconfirmed';
+import { useDriveGame } from './game';
 import { ChosenOfferProvider, INVITE_FRIEND, OfferBar, type Chosen, chosenOf, orderable, useChosenOffer } from './offers/chosen';
 import { PlaceSearch } from './order/PlaceSearch';
 import { PlacesProvider, usePlaces } from './places';
@@ -229,6 +230,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const [notifsOpen, setNotifsOpen] = useState(false);
   /** صفحةٌ من صفحات «حسابي» مفتوحةٌ فوق الشريط */
   const [page, setPage] = useState<RiderPage | null>(null);
+  const gameOn = app.feature('drive_game_rider_enabled');
+  const game = useDriveGame(gameOn, ride, after !== null);
   // أين هو الآن — يُكتب في تقرير العطل إن وقع
   useEffect(() => noteScreen(page ? `/account/${page}` : inTrip ? '/trip' : `/${tab}`), [page, tab, inTrip]);
   /** يزيد بعد كلِّ فعلٍ يغيّر الرصيد (بطاقةٌ شُحنت، تحويلٌ أُرسل) — فتقرأ «المحفظة» الخادمَ من جديد */
@@ -494,6 +497,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // **طبقةُ الرحلة** (`calls/Calls.tsx`) تستلم نقرةَ إشعار الرسالة والمكالمة: المكالمةُ شاشتُها فيها، والمحادثةُ لوحُها هنا — فما
   // تطلب فتحَه (نقرةٌ أو «راسِله بدلاً من ذلك») يُفتح من هنا
   const comms = useComms();
+  const calling = comms?.call != null;
   const chatShown = useChatShown();
   chatShown.current = chatOpen;
   const asked = comms?.chat?.rideId ?? null;
@@ -809,6 +813,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           onOpen={open}
           shortcut={shortcut}
           onShortcutDone={shortcutDone}
+          onPlay={gameOn ? game.start : undefined}
           strip={
             (unconfirmed !== null && unconfirmed.items.length > 0) || app.user?.suspension || app.user?.phone_pending || chosen !== null ? (
               <>
@@ -845,6 +850,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             }}
             onRetry={setDraft}
             onClosed={() => setDraft(null)}
+            onPlay={gameOn ? game.start : undefined}
             onBell={() => setNotifsOpen(true)}
             onMe={() => setTab('account')}
             onCall={comms?.canCall ? comms.startCall : undefined}
@@ -1140,6 +1146,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           )}
         </View>
       ) : null}
+
+      {/* **لعبةُ القيادة** — تحت المكالمة والبلاغات، والقبولُ والوصولُ بطاقةٌ فوقها */}
+      {game.playing ? <DriveGame onClose={game.close} interrupt={game.interrupt} hold={calling} /> : null}
 
       <Sheet open={notice !== null} onClose={() => setNotice(null)} title={ui.pick('موقعك', 'Votre position')} testID="notice-sheet">
         <View style={styles.sheetBody}>

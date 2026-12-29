@@ -35,6 +35,7 @@ import {
 import Svg, { Circle, Defs, LinearGradient, Mask, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { space } from '@taxo/core';
 
+import { Press, Txt } from './primitives';
 import { useUi } from './theme';
 
 /** من خطّ الطريق إلى أسفل الرأس — فيه يتدلّى نصفُ الشريط الأسود (٣٠) وفوقه ٦ */
@@ -47,6 +48,19 @@ export const CITY_RISE = 50;
 /** أقصى عرضٍ لسطرٍ يجاور المشهد (الرقمُ الكبير، اسمُ الفئة): ما بقي من عرض الشاشة بعد منطقة المشهد وحشوة الصفحة */
 export function cityTextWidth(windowWidth: number): number {
   return Math.max(120, Math.floor(windowWidth - CITY_ZONE - space.page - 4));
+}
+
+/** **سيّارةُ الرأس تُلمس فتفتح اللعبة** (أمرُ المالك ٢٨/١٢ السابعَ عشر، ثانياً ٨) — آخرُ ما يُرسم في الرأس، فوق السيّارة وحدَها */
+export function SceneCarButton({ onPress, label, word }: { onPress: () => void; label: string; word: string }) {
+  return (
+    <Press testID="home-scene-car" onPress={onPress} label={label} style={styles.carButton}>
+      <View style={styles.carChip}>
+        <Txt v="caption" color="#FFFFFF">
+          {word}
+        </Txt>
+      </View>
+    </Press>
+  );
 }
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -507,6 +521,8 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
 }
 
 const styles = StyleSheet.create({
+  carButton: { position: 'absolute', end: 8, bottom: CITY_BELOW - 4, width: 142, height: 74, alignItems: 'flex-end', justifyContent: 'flex-start' },
+  carChip: { backgroundColor: '#14161A', borderRadius: 12, minHeight: 24, paddingHorizontal: 10, justifyContent: 'center' },
   // **يساريٌّ دائماً**: `left` هنا يسارُ الشاشة أيّاً كانت اللغة — والفرنسيّةُ تقلب المشهدَ مرآةً
   root: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, direction: 'ltr' },
   fill: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },

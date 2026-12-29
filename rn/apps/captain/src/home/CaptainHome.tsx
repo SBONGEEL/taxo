@@ -29,6 +29,7 @@ import {
   Dashes,
   InkSurface,
   OrangeHeader,
+  SceneCarButton,
   PointsPill, Press,
   SERVICE_ART,
   type ServiceArt,
@@ -118,7 +119,10 @@ export function CaptainHome({
   strip,
   unreadMessages = 0,
   canCall = false,
+  onPlay,
 }: {
+  /** سيّارةُ الرأس تفتح لعبةَ القيادة — ولا تُمرَّر حيث المفتاحُ مطفأ أو له طلبٌ أو رحلة */
+  onPlay?: () => void;
   /** أيُتاح الاتّصالُ بالراكب الآن؟ */
   canCall?: boolean;
   /** رسائلُ الراكب التي لم تُقرأ في الرحلة الجارية — عدّادٌ على زرّ «رسالة» */
@@ -493,6 +497,7 @@ export function CaptainHome({
         </Animated.View>
         {/* تحت الرقم: خطُّ الطريق ثمّ مكانُ نصف شريط البدء الذي يتدلّى من حافّة الرأس — ويتّسع قليلاً حين يُطوى الرأس */}
         <Animated.View style={{ height: fold.interpolate({ inputRange: [0, 1], outputRange: [46, CITY_BELOW + 4] }) }} />
+        {onPlay && !hasJob ? <SceneCarButton onPress={onPlay} label={ui.pick('العب لعبة القيادة', 'Jouer au jeu de conduite')} word={ui.pick('العب', 'Jouer')} /> : null}
       </OrangeHeader>
 
       <PowerBar

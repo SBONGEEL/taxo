@@ -37,7 +37,7 @@ const config: ExpoConfig = {
     ['expo-font', { fonts: FONTS }],
     // نافذةُ البداية بلون الافتتاحيّة — كانت بيضاءَ نصفَ ثانية
     ['../../tools/with-launch-color.js', { color: '#F05A28' }],
-    '@maplibre/maplibre-react-native', '../../tools/with-calls.js', ['../../tools/with-app-id.js', { door: 'ly.tajora.driver.MainActivity' }], ['expo-local-authentication', { faceIDPermission: 'لتسجيل الدخول السريع ببصمة الوجه بدل كتابة كلمة المرور.' }]],
+    '@maplibre/maplibre-react-native', '../../tools/with-calls.js', '../../tools/with-lean-webview.js', ['../../tools/with-app-id.js', { door: 'ly.tajora.driver.MainActivity' }], ['expo-local-authentication', { faceIDPermission: 'لتسجيل الدخول السريع ببصمة الوجه بدل كتابة كلمة المرور.' }]],
   android: {
     // معرّفُ تجربة الترقية (`rn.yml → upgraded`) يأتي من `TAXO_APP_ID` ولا يغيّر هذا السطر — `tools/with-app-id.js`
     package: 'ly.tajora.driver.rn',

@@ -57,6 +57,8 @@ interface Props {
   onBooked: () => void;
   /** «اطلب من جديد» بعد خاتمةٍ بلا رحلة — بالنقطتين نفسِهما */
   onRetry: (draft: TripDraft) => void;
+  /** «العب وأنت تنتظر» — في شاشة البحث، حيث مفتاحُ اللعبة مشتعل */
+  onPlay?: () => void;
   /** طُويت الخاتمة — إلى الرئيسيّة */
   onClosed: () => void;
   onBell: () => void;
@@ -85,7 +87,7 @@ function chosenName(name: RideName | null, ride: Ride): string | null {
   return near ? name.name : null;
 }
 
-export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, onRate, onBack, onEdit, onDraft, onAddStop, onEditPickup, onBooked, onRetry, onClosed, onBell, onMe, onCall, onMessage, unreadMessages = 0 }: Props) {
+export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, onRate, onBack, onEdit, onDraft, onAddStop, onEditPickup, onBooked, onRetry, onClosed, onBell, onMe, onCall, onMessage, unreadMessages = 0, onPlay }: Props) {
   const ui = useUi();
   const app = useAppState();
   const overlay = useMapOverlay(true);
@@ -278,6 +280,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
         ) : ride !== null ? (
           <Tracking
             ride={ride}
+            onPlay={onPlay}
             ping={driverPing}
             onChanged={() => {
               void refresh();

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_TRIAL, elevation, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
-import { holdSheets, type BarTab, Button, ChatSheet, dismissOpening, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice } from '@taxo/ui';
+import { holdSheets, type BarTab, Button, ChatSheet, dismissOpening, DriveGame, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
 import { dismissNotice, presentNotice, useNotices } from '@/components/PushNotices';
@@ -80,6 +80,7 @@ import { useAppState } from './state';
 import { Collect } from './trip/Collect';
 import { EMERGENCY_EVENT } from './trip/Extras';
 import { useTripChat } from './trip/useTripChat';
+import { useDriveGame } from './game';
 import { NearbyRequest } from './nearby/NearbyRequest';
 
 /** ملصقاتُ الكابتن من العبارات الأربع المعتمدة — ما يقوله كابتنٌ لراكبه وهو متوقّفٌ عنده */
@@ -331,6 +332,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // **إشعارُ النظام** (`App.tsx::PushRouter` في التطبيق الحاليّ): الواصلُ والتطبيقُ مفتوحٌ يُرسم بلاغاً من باب المقبس نفسِه — النظامُ لا
   // يرسم شيئاً حينها — والمنقورُ يفتح وجهتَه، **ومنه الذي فتح التطبيقَ من إغلاقه** (تحفظه الوحدةُ حتى نسمع)
   const [nearbyId, setNearbyId] = useState<string | null>(null);
+  // **اللعبةُ وهو متوقّفٌ وبلا طلبٍ ولا رحلة** — والطلبُ وإشعارُ الطلب القريب يغلقانها في الرسمة نفسِها
+  const gameOn = app.feature('drive_game_captain_enabled');
+  const game = useDriveGame(gameOn && !urgent && nearbyId === null && settling === null);
   const openTapped = useRef(openPath);
   openTapped.current = openPath;
   // **وكلُّ إشعارٍ يُعيد قراءةَ حال الكابتن** — قبولُ وثيقةٍ أو اعتمادٌ يظهر فوراً (في الأصل `announceAccountChanged`)
@@ -562,6 +566,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           active={tab === 'home' && settling === null && !waitingOpen && !notifsOpen}
           onOpen={open}
           onFinished={setSettling}
+          onPlay={gameOn && !urgent ? game.start : undefined}
           unreadMessages={chat.unread}
           canCall={comms?.canCall === true}
           strip={
@@ -893,6 +898,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         </View>
       ) : null}
 
+      {game.playing ? <DriveGame onClose={game.close} /> : null}
+
       <Notices />
 
       <ChatSheet
@@ -957,7 +964,7 @@ const styles = StyleSheet.create({
   hidden: { opacity: 0 },
   over: { zIndex: 50, elevation: 50 },
   sheetBody: { gap: space.xxl, paddingBottom: space.md },
-  notices: { position: 'absolute', left: space.page, right: space.page, gap: space.md, zIndex: 20 },
+  notices: { position: 'absolute', left: space.page, right: space.page, gap: space.md, zIndex: 70, elevation: 70 },
   notice: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.lg, paddingStart: space.xl, paddingEnd: space.md },
   noticeText: { flex: 1, minWidth: 0 },
   noticeClose: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },

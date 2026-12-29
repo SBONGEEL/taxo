@@ -55,6 +55,8 @@ interface Props {
   onRepeatFirst: (free: boolean) => Promise<void>;
   /** نصُّ «الكباتن مشغولون» من اللوحة */
   busyMessage: string | null;
+  /** «العب وأنت تنتظر» — في البحث وحدَه */
+  onPlay?: () => void;
   onCall?: () => void;
   onMessage: () => void;
   /** رسائلُ الكابتن التي لم تُقرأ بعد — عدّادٌ على زرّ «رسالة» وحدَه، ولا شيءَ يُفتح من تلقاء نفسه */
@@ -115,7 +117,7 @@ function useSettled(rideId: string, ask: boolean): { paid: boolean; due: string 
   return { paid: settled, due: due !== null && due !== state?.final_fare && Number(due) > 0 ? due : null };
 }
 
-export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPay, onRate, onRepeatFirst, busyMessage, onCall, onMessage, unreadMessages = 0, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
+export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPay, onRate, onRepeatFirst, busyMessage, onPlay, onCall, onMessage, unreadMessages = 0, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
   const ui = useUi();
   const women = useWomenService();
   const t = useTrackingSheet({ ride, onChanged });
@@ -247,6 +249,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
           <Txt color={ui.c.muted} style={styles.waitText}>
             {searching.leave()}
           </Txt>
+          {onPlay ? <Button testID="trip-search-play" label={ui.pick('العب وأنت تنتظر', 'Jouer en attendant')} kind="soft" size="md" onPress={onPlay} /> : null}
         </View>
         {offer}
         <TripExtras ride={ride} onChanged={onChanged} onGrow={onGrow} />

@@ -1,0 +1,141 @@
+// **لعبةُ القيادة** (أوامرُ المالك ٢٨/١٢ السابعَ عشر والثامنَ عشر، و٢٩/١٢ ليلاً ثالثاً) — تُفتح من سيّارة الرأس، بلا إنترنتٍ ولا مالٍ ولا نقاط.
+//
+// صفحةٌ واحدةٌ مجموعةٌ في التطبيق (`packages/core/game`) تعمل في متصفّحٍ داخليّ **يُنشأ حين تُفتح ويُهدم حين تُغلق**: لا يمسّ فتحَ التطبيق،
+// ولا يبقى منه شيءٌ يعمل بعدها. **وصاحبُ الشاشة يقرّر متى تُغلق** (طلبٌ واردٌ، رحلةٌ، سيّارةٌ تتحرّك)؛ وما يعلوها يوقفها فيُسمع ويُقرأ.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, BackHandler, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+
+import { elevation, space } from '@taxo/core';
+
+import { Button, Press, Txt } from './primitives';
+import { useUi } from './theme';
+
+const KEY = 'taxo.drive';
+
+interface Props {
+  onClose: () => void;
+  /** ما يعلو اللعبةَ الآن (قبِل الكابتن، وصل…) — توقف اللعبةُ وتظهر بطاقتُه، وزرُّها يعيد إلى الرحلة */
+  interrupt?: { key: string; title: string } | null;
+  /** شيءٌ آخرُ فوقها (مكالمة) — توقف وحدَها */
+  hold?: boolean;
+}
+
+export function DriveGame({ onClose, interrupt = null, hold = false }: Props) {
+  const ui = useUi();
+  const insets = useSafeAreaInsets();
+  const web = useRef<WebView<object>>(null);
+  const [ready, setReady] = useState(false);
+  /** بطاقةٌ أُغلقت بـ«أكمل اللعب» — لا تعود هي نفسُها؛ وما كان معروفاً لحظةَ فتح اللعبة لا يقطعها */
+  const [passed, setPassed] = useState<string | null>(interrupt?.key ?? null);
+  const [away, setAway] = useState(false);
+  const shown = interrupt && interrupt.key !== passed ? interrupt : null;
+
+  const html = useMemo(() => {
+    // **الصفحةُ تُقرأ حين تُفتح اللعبةُ لا حين يُفتح التطبيق**
+    const { GAME_HTML } = require('@taxo/core/game/html') as { GAME_HTML: string };
+    let saved = '{}';
+    try {
+      saved = JSON.stringify(JSON.parse(globalThis.localStorage?.getItem(KEY) ?? '{}'));
+    } catch {
+      saved = '{}';
+    }
+    return GAME_HTML.replace('/*TAXO_GAME*/', () => `window.TAXO_GAME={saved:${saved.replace(/</g, '\\u003c')},top:${Math.round(insets.top)},bottom:${Math.round(insets.bottom)}};`);
+    // الحشوةُ والمحفوظُ كما كانا لحظةَ الفتح
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const still = away || hold || shown !== null;
+  useEffect(() => {
+    if (ready) web.current?.injectJavaScript(`window.taxoGame&&taxoGame.hold(${still ? 'true' : 'false'});true;`);
+  }, [ready, still]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (next) => setAway(next !== 'active'));
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onClose]);
+
+  const onMessage = useCallback(
+    (event: WebViewMessageEvent) => {
+      let message: { type?: string; saved?: unknown };
+      try {
+        message = JSON.parse(event.nativeEvent.data) as typeof message;
+      } catch {
+        return;
+      }
+      if (message.type === 'close') onClose();
+      else if (message.type === 'ready') setReady(true);
+      else if (message.type === 'saved') {
+        try {
+          globalThis.localStorage?.setItem(KEY, JSON.stringify(message.saved));
+        } catch {
+          // نجومٌ لم تُحفظ — واللعبةُ تمضي
+        }
+      }
+    },
+    [onClose],
+  );
+
+  return (
+    <View style={styles.root} testID="drive-game">
+      <WebView<object>
+        ref={web}
+        source={{ html }}
+        style={styles.web}
+        onMessage={onMessage}
+        originWhitelist={['about:blank']}
+        // لا بابَ منها إلى أيِّ مكان
+        onShouldStartLoadWithRequest={(request) => request.url === 'about:blank' || request.url.startsWith('data:')}
+        setSupportMultipleWindows={false}
+        javaScriptCanOpenWindowsAutomatically={false}
+        cacheEnabled={false}
+        geolocationEnabled={false}
+        allowFileAccess={false}
+        scrollEnabled={false}
+        bounces={false}
+        overScrollMode="never"
+        textZoom={100}
+        mediaPlaybackRequiresUserAction={false}
+        onRenderProcessGone={onClose}
+        onError={onClose}
+      />
+      {!ready ? (
+        <View style={styles.loading} testID="drive-game-loading">
+          <Txt v="title" color="#14161A">
+            {ui.pick('نجهّز الشوارع…', 'On prépare les rues…')}
+          </Txt>
+          <Button testID="drive-game-leave" label={ui.pick('إغلاق', 'Fermer')} kind="ink" size="md" onPress={onClose} />
+        </View>
+      ) : null}
+      {shown ? (
+        <View style={[styles.interrupt, { top: insets.top + space.md, backgroundColor: ui.c.surface, borderColor: ui.c.accent, elevation: elevation.floating }]} accessibilityRole="alert" testID="drive-game-interrupt">
+          <Txt v="title">{shown.title}</Txt>
+          <Button testID="drive-game-to-ride" label={ui.pick('إلى رحلتي', 'Vers ma course')} kind="primary" size="lg" onPress={onClose} />
+          <Press testID="drive-game-continue" onPress={() => setPassed(shown.key)} label={ui.pick('أكمل اللعب', 'Continuer à jouer')} style={styles.continue}>
+            <Txt v="bodyStrong" color={ui.c.muted}>
+              {ui.pick('أكمل اللعب', 'Continuer à jouer')}
+            </Txt>
+          </Press>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // تحت البلاغات والمكالمة (٧٠)، وفوق الشريط
+  root: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 55, elevation: 55, backgroundColor: '#CFE2EF' },
+  web: { flex: 1, backgroundColor: '#CFE2EF' },
+  loading: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: space.xxl, backgroundColor: '#CFE2EF' },
+  interrupt: { position: 'absolute', left: space.page, right: space.page, borderRadius: 28, borderWidth: 2, padding: space.xxl, gap: space.lg },
+  continue: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+});

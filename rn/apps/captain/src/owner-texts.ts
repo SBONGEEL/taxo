@@ -14,7 +14,7 @@ function fill(text: string, vars?: Vars): string {
   return text.replace(/\{(\w+)\}/g, (whole, key: string) => (key in vars ? String(vars[key]) : whole));
 }
 
-const pick = (ar: string, fr: string, vars?: Vars) => fill(language === 'fr' ? fr : ar, vars);
+export const pick = (ar: string, fr: string, vars?: Vars) => fill(language === 'fr' ? fr : ar, vars);
 
 /** **كتالوجُ ألوان المركبة** (قرارُ المالك ٢٧/١٢، `design/OWNER-2026-12-27-COLOR-CATALOG.md`) — الأسماءُ في اللغتين، والقيمةُ المحفوظةُ اسمُ اللون */
 const PAINT_NAMES: Readonly<Record<PaintKey, readonly [ar: string, fr: string]>> = {
