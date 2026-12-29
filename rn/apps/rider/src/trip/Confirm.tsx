@@ -34,6 +34,8 @@ import { carKey } from '@/taxo2/cars';
 
 import { useAppState } from '../state';
 import { Check } from './kit';
+import { ChosenQuote, FREE_RIDE, OfferBar, OfferPicker, RIDE_FOR_OTHER, useChosenOffer } from '../offers/chosen';
+import { chosenOffer as offerWords } from '../owner-texts';
 import { FirstRideQuote, firstRideCta } from './FirstRide';
 import { ForOtherSheet } from './ForOther';
 import { HourlyBlock } from './Hourly';
@@ -121,7 +123,13 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
   // المنقول يسأل حين تتبدّل مدخلاتُه وحدَها. فنسخةٌ جديدةٌ من نقطة الانطلاق نفسِها تعيد السؤال، بلا مسٍّ للمنقول
   const [asked, setAsked] = useState(0);
   const pickup = useMemo(() => (asked >= 0 ? { ...draft.pickup } : draft.pickup), [draft.pickup, asked]);
+  // **العرضُ الذي ضغطه يصل معه** — هو وحدَه على هذا الطلب، ومن أزاله لا تتقدّم عنده المجّانيّة
+  const { chosen, choose, removed, remove, forOther: askedForOther, askForOther } = useChosenOffer();
+  const boardKey = chosen !== null && chosen.key !== FREE_RIDE ? chosen.key : null;
+  const [pickingOffer, setPickingOffer] = useState(false);
   const c = useConfirmRide({
+    offerKey: boardKey,
+    withoutFree: removed || boardKey !== null,
     pickup,
     pickupAddress: draft.pickupName ?? pickupLine,
     dropoff: draft.dropoff,
@@ -183,7 +191,11 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
   const bargaining = bargain !== null && bargainOffered && !c.share && !c.applied && !usingPackage;
 
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [forOtherOpen, setForOtherOpen] = useState(false);
+  // «مشوارٌ لغيرك» يفتح ورقةَ «لشخص آخر» معه
+  const [forOtherOpen, setForOtherOpen] = useState(chosen?.key === RIDE_FOR_OTHER || askedForOther);
+  useEffect(() => {
+    if (askedForOther) askForOther(false);
+  }, [askedForOther, askForOther]);
   // **ورقةُ الطرد تُفتح أوّلَ ما تُفتح التذكرة** ما دام لا مستلمَ مكتوب
   const parcelPending = c.parcelMode && c.parcel === null;
   const [parcelOpen, setParcelOpen] = useState(parcelPending);
@@ -210,6 +222,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
         first_ride: c.freeOffer !== null ? true : undefined,
       });
       setOptionsOpen(false);
+      choose(null);
       onBooked();
     } catch (caught) {
       setBookError(caught instanceof ApiError ? caught.message : tr('تعذّر تثبيت الحجز'));
@@ -241,6 +254,17 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
   const women = c.preference === 'female';
   const unconfirmedOn = app.feature(UNCONFIRMED_FLAG);
 
+  // ——— العرضُ المختار: ينطبق أو سببُه (`chosen_offer` في التقدير) — ولا يجتمع مع «تفاوض» ولا الباقة ولا رمزٍ مكتوب
+  const verdict = c.loading || bargaining || usingPackage ? null : c.chosenOffer;
+  const offerOn = boardKey !== null && verdict?.applies === true;
+  const { applied, setApplied } = c;
+  useEffect(() => {
+    if (boardKey !== null && applied !== null) setApplied(null);
+  }, [boardKey, applied, setApplied]);
+  const offerFare = (c.shareReady ? estimate?.share_fare : null) ?? estimate?.estimated_fare ?? null;
+  const offerDue = c.shareReady ? (verdict?.due_share ?? null) : (verdict?.due_amount ?? null);
+  const freeShown = c.freeOffer !== null && !bargaining && !c.scheduling;
+
   const order = async () => {
     if (!priced || requesting) return;
     setRequesting(true);
@@ -248,7 +272,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
     setBlockedByPreference(false);
     setBlockedByPayment(false);
     const free = c.freeOffer !== null && !bargaining;
-    const plain = !usingPackage && !free;
+    const plain = !usingPackage && !free && !offerOn;
     try {
       // الحمولةُ كما يبنيها `payloadFor` في الرئيسيّة الحاليّة بحجج ورقتها (`requestArgs`)
       const created = await requestRide({
@@ -269,16 +293,19 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
         negotiation: bargaining && bargain ? { offer: bargain } : undefined,
         use_package: usingPackage ? true : undefined,
         first_ride: free ? true : undefined,
+        // **الذي رآه مطبَّقاً هو الذي يُرسل** — وما لا ينطبق يُطلب بلا اسمه
+        offer_key: offerOn ? (boardKey ?? undefined) : undefined,
         stops: c.multiStop && !c.hourlyMode ? stops.map((stop) => ({ lat: stop.lat, lng: stop.lng, address: stop.address })) : [],
       });
       play('request');
+      choose(null);
       onRequested(created);
     } catch (caught) {
       setRequestError(caught instanceof ApiError ? caught.message : ui.pick('تعذّر إرسال الطلب', 'Impossible d’envoyer la demande'));
       setBlockedByPreference(caught instanceof ApiError && caught.code === 'women_service_unavailable');
       setBlockedByPayment(caught instanceof ApiError && caught.code === 'unconfirmed_payment_blocked');
       // **العرضُ لم يعد له** — يُسأل السعرُ من جديد كاملاً، فلا يطلب على رقمٍ لا يقع
-      if (caught instanceof ApiError && caught.code === 'first_ride_unavailable') setAsked((n) => n + 1);
+      if (caught instanceof ApiError && (caught.code === 'first_ride_unavailable' || caught.code === 'offer_not_applicable')) setAsked((n) => n + 1);
     } finally {
       setRequesting(false);
     }
@@ -292,7 +319,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
     key === 'bargain' ? tr('تفاوض') : key === 'share' ? tr('مشاركة') : key === 'forOther' ? tr('لـ: {0}', { 0: c.forOther?.name ?? '' }) : tr('موعد'),
   );
 
-  const freeQuote = c.freeOffer !== null && c.freeFare !== null && !bargaining && !c.loading && estimate ? <FirstRideQuote quote={c.freeOffer} fare={c.freeFare} currency={estimate.currency} method={c.hourlyMode ? (c.hourly?.prepay ?? null) : (c.payMethod?.method ?? null)} payer={c.freePayer} /> : null;
+  const freeQuote = c.freeOffer !== null && c.freeFare !== null && !bargaining && !c.loading && estimate ? <FirstRideQuote quote={c.freeOffer} fare={c.freeFare} currency={estimate.currency} method={c.hourlyMode ? (c.hourly?.prepay ?? null) : (c.payMethod?.method ?? null)} payer={c.freePayer} bare={freeShown} /> : null;
 
   return (
     <View style={styles.root} testID="trip-confirm">
@@ -388,7 +415,21 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
       </View>
 
       {/* **كم تدفع TAXO وكم يدفع هو — قبل الطلب** — وفي الطرد وبالساعة فوق الزرّ مباشرة: كتلتُهما تدفعها إلى أعلى فلا تُرى (هواوي، 2283) */}
+      {!c.scheduling && !bargaining && !usingPackage && (chosen !== null || freeShown) ? (
+        <View style={styles.offerBar}>
+          {/* **ويبقى العرضُ ظاهراً ويُغيَّر ويُزال من هنا** */}
+          {boardKey !== null || !freeShown ? (
+            <OfferBar onChange={() => setPickingOffer(true)} />
+          ) : (
+            <OfferBar name={tr('رحلة مجانية علينا')} worth={c.freeOffer?.max_amount ? offerWords.upTo(formatMoney(c.freeOffer.max_amount, currency ?? undefined)) : undefined} onChange={() => setPickingOffer(true)} />
+          )}
+        </View>
+      ) : null}
+      {verdict && estimate && offerFare !== null ? (
+        <ChosenQuote verdict={verdict} fare={offerFare} due={offerDue} currency={estimate.currency} onOther={(next) => (next.key === FREE_RIDE ? choose(null) : choose(next))} />
+      ) : null}
       {special ? null : freeQuote}
+      <OfferPicker open={pickingOffer} onClose={() => setPickingOffer(false)} currency={currency ?? undefined} selected={boardKey ?? (freeShown ? FREE_RIDE : null)} onPick={(next) => choose(next)} onNone={remove} />
       {c.error ? (
         <>
           <Txt color={ui.c.danger} style={styles.note} testID="trip-fare-error">
@@ -411,7 +452,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
 
       {/* ——— ما داخلَ السعر يُقال قبل الطلب ولا يُجمع إليه (§14): المطار · الطرد · الوعرة · الليلُ والذروةُ والطقس */}
       {!c.loading && estimate ? <Included estimate={estimate} airport={app.feature('airport_enabled')} parcel={c.parcelMode} fetch={c.parcelFetch} /> : null}
-      {estimate?.offer_floor_note && !bargaining && c.freeOffer === null ? (
+      {estimate?.offer_floor_note && !bargaining && c.freeOffer === null && verdict === null ? (
         <Txt color={ui.c.muted} style={styles.note} testID="trip-floor-note">
           {estimate.offer_floor_note}
         </Txt>
@@ -516,7 +557,21 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
               </Txt>
             </Press>
           ) : null}
-          {c.promoEnabled && !bargaining && c.freeOffer === null ? (
+          {c.promoEnabled && !bargaining && c.freeOffer === null && boardKey === null ? (
+            <Press
+              testID="trip-offers"
+              onPress={() => setPickingOffer(true)}
+              label={offerWords.pickTitle()}
+              outerStyle={styles.chipOuter}
+              style={[styles.option, { backgroundColor: ui.c.surface, borderColor: 'transparent', elevation: elevation.card }]}
+            >
+              <LineIcon name="offers" size={16} color={ui.c.text} />
+              <Txt numberOfLines={1} style={styles.optionText}>
+                {tr('عروضي')}
+              </Txt>
+            </Press>
+          ) : null}
+          {c.promoEnabled && !bargaining && c.freeOffer === null && boardKey === null ? (
             <Press
               testID="trip-promo"
               onPress={() => c.setCouponOpen(true)}
@@ -619,7 +674,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
         }}
       />
       <ForOtherSheet
-        open={forOtherOpen}
+        open={forOtherOpen && c.forOtherOffered}
         initial={c.forOther}
         requesterPayable={c.requesterPayable}
         onSave={(next) => {
@@ -763,6 +818,7 @@ function PackageRow({ estimate, on, onChange }: { estimate: RideEstimate; on: bo
 }
 
 const styles = StyleSheet.create({
+  offerBar: { marginTop: space.lg },
   hint: { marginTop: 10, borderRadius: radius.field, borderWidth: 1, padding: space.lg, gap: space.md },
   hintRow: { flexDirection: 'row', gap: space.md },
   root: { gap: 0 },

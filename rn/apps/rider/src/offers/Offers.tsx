@@ -7,8 +7,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { copyText, fonts, radius, space, useRetry } from '@taxo/core';
-import { Button, LineIcon, type LineName, Press, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { StatusScrim, Button, LineIcon, type LineName, Press, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import { getMyRiderOffers, registerWomenInterest, type MyRiderOffers } from '@/api/endpoints';
@@ -18,6 +19,9 @@ import { tr } from '@/lib/i18n';
 import { peekPendingPromo, savePendingPromo, usePromoCodes } from '@/lib/promo';
 import { useSession } from '@/lib/session';
 import { DISPLAY_LOCALE, digits, formatMoney } from '@/lib/utils';
+
+import { chosenOffer as words } from '../owner-texts';
+import { RIDE_FOR_OTHER, chosenOf, orderable, type Chosen } from './chosen';
 
 type Offer = MyRiderOffers['offers'][number];
 type Coupon = MyRiderOffers['coupons'][number];
@@ -59,11 +63,14 @@ function stateOf(offer: Pick<Offer, 'state' | 'ends_at'>, now: number): State {
   return state;
 }
 
-/** **زرُّ كلِّ عرضٍ إلى حيث يُستعمل** — الدعوةُ إلى صفحة الدعوات، وما سواها إلى طلب مشوار */
-function offerAction(key: string | null | undefined): { label: string; to: string } {
-  if (key === 'invite_friend') return { label: tr('ادعُ صديقاً'), to: '/account/referrals' };
-  if (key === 'ride_for_other') return { label: tr('اطلب لشخصٍ آخر'), to: '/' };
-  return { label: tr('اطلب مشواراً'), to: '/' };
+/**
+ * **زرُّ كلِّ عرضٍ إلى حيث يُستعمل** — الدعوةُ إلى صفحة الدعوات، وما سواها إلى الطلب **والعرضُ معه** (أمرُ المالك ٢٩/١٢). و`null` لما لا
+ * يُضغط: بطاقةُ أختامٍ لم تمتلئ.
+ */
+function offerAction(offer: Offer): { label: string; to: string | null } | null {
+  if (offer.key === 'invite_friend') return { label: tr('ادعُ صديقاً'), to: '/account/referrals' };
+  if (!orderable(offer)) return null;
+  return { label: offer.key === RIDE_FOR_OTHER ? tr('اطلب لشخصٍ آخر') : tr('اطلب مشواراً'), to: null };
 }
 
 /** **القيمةُ في كعب التذكرة** — «20٪» أو المبلغُ بعملة السوق، وسقفُها تحتها */
@@ -208,11 +215,11 @@ function Floor({ text }: { text: string }) {
   );
 }
 
-function OfferTicket({ offer, currency, now, index, onGo }: { offer: Offer; currency: string | undefined; now: number; index: number; onGo: (to: string, title: string) => void }) {
+function OfferTicket({ offer, currency, now, index, onGo, onUse }: { offer: Offer; currency: string | undefined; now: number; index: number; onGo: (to: string, title: string) => void; onUse: (chosen: Chosen) => void }) {
   const ui = useUi();
   const state = stateOf(offer, now);
   const live = state === 'available' || state === 'soon';
-  const action = offerAction(offer.key);
+  const action = offerAction(offer);
   const stub = stubOf(offer, currency);
   const progress = offer.progress ?? null;
   const subtitle = offer.subtitle && offer.subtitle !== offer.rules ? offer.subtitle : null;
@@ -256,7 +263,7 @@ function OfferTicket({ offer, currency, now, index, onGo }: { offer: Offer; curr
         {live && progress && offer.key === STAMP_CARD ? <Stamps done={progress.done} need={progress.need} /> : null}
         {live && progress && offer.key === FIRST_TWO ? (
           <Txt v="caption" color={ui.c.text}>
-            {tr('بقي {0} بخصم', { 0: countOf(Math.max(0, progress.need - progress.done), RIDES, true) })}
+            {words.ridesLeft(countOf(Math.max(0, progress.need - progress.done), RIDES))}
           </Txt>
         ) : null}
         <View style={styles.metas}>
@@ -264,7 +271,7 @@ function OfferTicket({ offer, currency, now, index, onGo }: { offer: Offer; curr
           {live ? <Meta icon="check" text={offer.on_accept ? tr('عند قبول كابتنٍ مشارك') : tr('يُطبَّق تلقائيّاً')} /> : null}
         </View>
         {live && offer.code ? <CopyCode code={offer.code} testID={id} /> : null}
-        {live && !offer.code && offer.key !== STAMP_CARD ? <Button testID={`${id}-go`} label={action.label} kind="soft" size="md" onPress={() => onGo(action.to, action.label)} /> : null}
+        {live && action ? <Button testID={`${id}-go`} label={action.label} kind="soft" size="md" onPress={() => (action.to === null ? onUse(chosenOf(offer, currency)) : onGo(action.to, action.label))} /> : null}
         {offer.rules ? <Rules text={offer.rules} testID={`${id}-rules`} /> : null}
         {/* شرطُ الحدّ ظاهرٌ بلطف — من لوحة العروض، ولا يُرسم حيث لا حدّ */}
         {offer.min_fare_terms && state !== 'used' && state !== 'ended' ? <Floor text={offer.min_fare_terms} /> : null}
@@ -465,9 +472,10 @@ function Section({ title, count }: { title: string; count?: number }) {
   );
 }
 
-export function Offers({ onPath }: { onPath: (path: string, title: string) => void }) {
+export function Offers({ onPath, onUse }: { onPath: (path: string, title: string) => void; onUse: (chosen: Chosen) => void }) {
   const ui = useUi();
   const clearance = useBarClearance();
+  const insets = useSafeAreaInsets();
   const [data, setData] = useState<MyRiderOffers | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -505,7 +513,8 @@ export function Offers({ onPath }: { onPath: (path: string, title: string) => vo
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-offers">
-      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.section }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <StatusScrim />
+      <ScrollView style={styles.grow} contentContainerStyle={[styles.content, { paddingTop: insets.top + space.lg, paddingBottom: clearance + space.section }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Txt v="display" color={ui.c.text} testID="offers-title">
           {tr('عروضي')}
         </Txt>
@@ -525,7 +534,7 @@ export function Offers({ onPath }: { onPath: (path: string, title: string) => vo
         ) : (
           <>
             <Txt v="label" color={ui.c.muted} testID="offers-intro">
-              {tr('خصمٌ واحدٌ في المشوار — الأكبرُ يُطبَّق وحدَه.')}
+              {words.intro()}
             </Txt>
             {promoEnabled ? <CodeBox /> : null}
 
@@ -542,7 +551,7 @@ export function Offers({ onPath }: { onPath: (path: string, title: string) => vo
               <>
                 <Section title={tr('متاحٌ الآن')} count={live.length + coupons.length} />
                 {live.map((offer, index) => (
-                  <OfferTicket key={offer.key ?? offer.kind + offer.label} offer={offer} currency={currency} now={now} index={index} onGo={onPath} />
+                  <OfferTicket key={offer.key ?? offer.kind + offer.label} offer={offer} currency={currency} now={now} index={index} onGo={onPath} onUse={onUse} />
                 ))}
                 {coupons.map((coupon) => (
                   <CouponTicket key={coupon.id} coupon={coupon} now={now} />
@@ -576,7 +585,7 @@ export function Offers({ onPath }: { onPath: (path: string, title: string) => vo
               <>
                 <Section title={tr('قادم')} count={upcoming.length} />
                 {upcoming.map((offer, index) => (
-                  <OfferTicket key={offer.key ?? offer.kind + offer.label} offer={offer} currency={currency} now={now} index={index} onGo={onPath} />
+                  <OfferTicket key={offer.key ?? offer.kind + offer.label} offer={offer} currency={currency} now={now} index={index} onGo={onPath} onUse={onUse} />
                 ))}
               </>
             ) : null}
@@ -592,7 +601,7 @@ export function Offers({ onPath }: { onPath: (path: string, title: string) => vo
                 {closedOpen ? (
                   <>
                     {closed.map((offer, index) => (
-                      <OfferTicket key={offer.key ?? offer.kind + offer.label} offer={offer} currency={currency} now={now} index={index} onGo={onPath} />
+                      <OfferTicket key={offer.key ?? offer.kind + offer.label} offer={offer} currency={currency} now={now} index={index} onGo={onPath} onUse={onUse} />
                     ))}
                     {closedCoupons.map((coupon) => (
                       <CouponTicket key={coupon.id} coupon={coupon} now={now} />

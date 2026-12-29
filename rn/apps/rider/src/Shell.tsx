@@ -13,7 +13,7 @@ import { type BarTab, Button, ChatSheet, dismissOpening, FloatBar, type LineName
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 
-import { getActiveRide, unreadCount } from '@/api/endpoints';
+import { getActiveRide, getMyRiderOffers, unreadCount } from '@/api/endpoints';
 import type { Airport, Coordinates, VehicleCategory } from '@/api/types';
 import { useApproachMinutes } from '@/lib/arrival';
 import { useBubbleAction } from '@/lib/bubble-actions';
@@ -57,6 +57,7 @@ import { MapPick } from './order/MapPick';
 import { useRecordDestination } from '@/lib/smart-destination';
 import { useVolumeEmergency } from './trip/VolumeEmergency';
 import { Unconfirmed, UnconfirmedStrip, useRiderUnconfirmed } from './pay/Unconfirmed';
+import { ChosenOfferProvider, INVITE_FRIEND, OfferBar, type Chosen, chosenOf, orderable, useChosenOffer } from './offers/chosen';
 import { PlaceSearch } from './order/PlaceSearch';
 import { PlacesProvider, usePlaces } from './places';
 import { RideDetails } from './rides/RideDetails';
@@ -126,9 +127,11 @@ interface Target {
 export function Shell({ onMeasure }: { onMeasure: () => void }) {
   return (
     <PlacesProvider>
-      <Calls>
-        <Tabs onMeasure={onMeasure} />
-      </Calls>
+      <ChosenOfferProvider>
+        <Calls>
+          <Tabs onMeasure={onMeasure} />
+        </Calls>
+      </ChosenOfferProvider>
     </PlacesProvider>
   );
 }
@@ -307,8 +310,44 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [app.country, payRequest],
   );
+  // **العرضُ يفتح الطلبَ وهو معه** (أمرُ المالك ٢٩/١٢): «إلى أين؟» مباشرةً — ومن كانت تذكرتُه مفتوحةً يعود إليها والعرضُ عليها
+  const { chosen, choose, askForOther } = useChosenOffer();
+  const draftOpen = draft !== null;
+  const startOrder = useCallback(() => {
+    setPage(null);
+    setNotifsOpen(false);
+    setTab('home');
+    if (!draftOpen) setShortcut('search');
+  }, [draftOpen]);
+  const takeOffer = useCallback(
+    (next: Chosen) => {
+      choose(next);
+      startOrder();
+    },
+    [choose, startOrder],
+  );
+  const currencyNow = app.country?.currency ?? undefined;
   const openPath = useCallback((path: string) => {
     dismissOpening();
+    // **رابطٌ يسمّي عرضَه** (`/offers?use=quiet_hours`) يفتح الطلبَ به — وما لم يعد متاحاً يفتح «عروضي»
+    const wanted = /^\/offers\?use=([a-z_]+)$/.exec(path)?.[1];
+    if (wanted) {
+      getMyRiderOffers()
+        .then((data) => {
+          const offer = data.offers.find((row) => row.key === wanted);
+          if (offer && orderable(offer)) takeOffer(chosenOf(offer, currencyNow));
+          else if (wanted === INVITE_FRIEND) setPage('referrals');
+          else setTab('offers');
+        })
+        .catch(() => setTab('offers'));
+      return;
+    }
+    // «احجز مشوار لغيرك» — التذكرةُ ومعها ورقةُ «لشخص آخر»
+    if (path === '/?for=other') {
+      askForOther(true);
+      startOrder();
+      return;
+    }
     const serviceAt = /^\/services\/([^/?]+)$/.exec(path);
     if (serviceAt?.[1]) {
       startService(serviceAt[1]);
@@ -349,7 +388,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     } else if (accountPage) setPage(accountPage);
     // **ومسارٌ لا نعرفه إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`)
     else setTab('home');
-  }, [channelTopup, payRequest, rateOn, startService]);
+  }, [channelTopup, payRequest, rateOn, startService, takeOffer, startOrder, askForOther, currencyNow]);
   // **رابطٌ من خارج التطبيق** (`core/src/links.ts`): بطاقةُ TAXO تُفتح ورمزُها مكتوب (`RedeemLink`)، وما بُني يُفتح بمساره، **والمسارُ
   // المجهولُ إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`). ولا يُفتح شيءٌ فوق رحلةٍ أو تذكرتها
   const [linkedCard, setLinkedCard] = useState('');
@@ -748,8 +787,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           shortcut={shortcut}
           onShortcutDone={shortcutDone}
           strip={
-            (unconfirmed !== null && unconfirmed.items.length > 0) || app.user?.suspension || app.user?.phone_pending ? (
+            (unconfirmed !== null && unconfirmed.items.length > 0) || app.user?.suspension || app.user?.phone_pending || chosen !== null ? (
               <>
+                <OfferBar />
                 <PhoneNotice onOpen={() => setPage('profile')} />
                 <UnconfirmedStrip data={unconfirmed} onOpen={() => setUnconfirmedOpen(true)} />
               </>
@@ -817,7 +857,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       {/* **عروضي** — زرُّ كلِّ عرضٍ إلى حيث يُستعمل: الرئيسيّةُ لطلب مشوار، وصفحةُ الدعوة */}
       {tab === 'offers' ? (
         <View style={styles.fill}>
-          <Offers onPath={(path) => (path === '/' ? setTab('home') : openPath(path))} />
+          <Offers onPath={openPath} onUse={takeOffer} />
         </View>
       ) : null}
 

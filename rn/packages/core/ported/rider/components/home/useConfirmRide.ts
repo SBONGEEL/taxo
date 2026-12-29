@@ -194,6 +194,10 @@ export interface ConfirmRideProps {
    *  الساعاتُ ومن أين يُدفع محجوزُها تبقى إن طُويت الورقةُ لتعديل الوجهة. و`destination` **أاختار الراكبُ وجهةً** — وبلاها
    *  `dropoff` نقطةُ الانطلاق نفسُها بعقد الخلفية. */
   hourly?: { draft: RideHourly; onChange: (next: RideHourly) => void; destination: boolean };
+  /** **العرضُ الذي ضغطه الراكب** (أمرُ المالك ٢٩/١٢) — مفتاحُه؛ و`null` لم يختر */
+  offerKey?: string | null;
+  /** أزال العرضَ أو اختار غيرَه — فلا تتقدّم الرحلةُ المجّانيّة على هذا الطلب */
+  withoutFree?: boolean;
 }
 
 export function useConfirmRide({
@@ -207,6 +211,8 @@ export function useConfirmRide({
   initialScheduling,
   parcel: parcelProp,
   hourly: hourlyProp,
+  offerKey = null,
+  withoutFree = false,
 }: ConfirmRideProps) {
   // **الطرد** (§٦٣-ج/٤): طلبٌ بدأته البلاطة **وحيث المفتاحُ مشتعلٌ وحدَه** — مفتاحٌ أُطفئ بعد البدء يعيد الورقةَ رحلةً عاديّة
   // ولا يُرسل طرداً سيُرفض. **وفئتُه الاقتصاديُّ وحدَه** (الخلفيةُ ترفض غيرَها)، **ولا يُجمع مع «لشخص آخر» ولا المشاركة ولا الحجز**
@@ -347,6 +353,9 @@ export function useConfirmRide({
       // **وتقديرُ ساعاتٍ بعددها** (§٦٣-ج/٥) — «الساعات × سعرها» من الخلفية، ويُعاد السؤالُ بكلِّ ضغطةٍ على العدّاد
       hourly_hours: hourly?.hours,
       with_route: (sheetV2 && !hourly) || undefined,
+      offer_key: offerKey ?? undefined,
+      offer_for_other: (offerKey !== null && forOther !== null) || undefined,
+      offer_female: (offerKey !== null && preference === "female") || undefined,
     })
       .then((value) => !cancelled && setEstimate(value))
       .catch(
@@ -361,11 +370,11 @@ export function useConfirmRide({
     };
     // المحطاتُ في التبعيات: إضافةُ محطةٍ أو ترتيبُها يغيّر المسار والرسم،
     // فيُعاد السؤال — ولا يُجمع فرقٌ في الواجهة
-  }, [pickup, dropoff, category, stops, parcelMode, parcelFetch, hourly?.hours, sheetV2]);
+  }, [pickup, dropoff, category, stops, parcelMode, parcelFetch, hourly?.hours, sheetV2, offerKey, offerKey !== null && forOther !== null, offerKey !== null && preference === "female"]);
 
   // **رمزٌ حُفظ في «عروضي»** (أمرُ المالك ١٨/١٢) — يُطبَّق أوّلَ ما يصل التقدير بتحقّق الخلفية نفسِه، ومرفوضاً يبقى في الحقل بنصّ رفضه
   useEffect(() => {
-    if (!promoEnabled || estimate === null || applied !== null) return;
+    if (!promoEnabled || estimate === null || applied !== null || offerKey !== null) return;
     const pending = takePendingPromo();
     if (!pending) return;
     let cancelled = false;
@@ -412,7 +421,7 @@ export function useConfirmRide({
   const shareReady = share && (!shareGuarded || shareGendered) && !special;
   // **«رحلتك الأولى علينا»** (`lib/first-ride.ts`) — **لكلِّ خدمة** (قرارُ المالك ٢٨/١٢): الخادمُ يقول لكلِّ حالٍ ما يُدفع (الآن · مشاركةً · لموعد)،
   // وغيابُه «لا ينطبق» فتبقى الورقةُ بسعرها وعرضُه باقٍ. **ولا يجتمع مع خصمٍ آخر**
-  const freeOffer = (scheduling ? estimate?.first_ride_booking : shareReady ? estimate?.first_ride_share : estimate?.first_ride) ?? null;
+  const freeOffer = (withoutFree || offerKey !== null ? null : scheduling ? estimate?.first_ride_booking : shareReady ? estimate?.first_ride_share : estimate?.first_ride) ?? null;
   /** الأجرةُ التي يُطرح منها العرض — سعرُ المشاركة لمن شارك */
   const freeFare = (shareReady && !scheduling ? estimate?.share_fare : null) ?? estimate?.estimated_fare ?? null;
   /** من يدفع الباقي حين ليس صاحبَ الطلب: المستلمُ أو الراكبُ الفعليّ */
@@ -526,6 +535,8 @@ export function useConfirmRide({
     shareOffered,
     shareGuarded,
     shareReady,
+    // **العرضُ المختار على هذا التقدير** — لا لموعد: خصمُه يُقرأ ساعةَ الرحلة لا الآن
+    chosenOffer: offerKey === null || scheduling ? null : (estimate?.chosen_offer ?? null),
     freeOffer,
     freeFare,
     freePayer,

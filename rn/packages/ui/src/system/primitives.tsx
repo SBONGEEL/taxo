@@ -30,6 +30,9 @@ interface TxtProps extends TextProps {
 export function Txt({ v = 'body', color, center, style, ...rest }: TxtProps) {
   const ui = useUi();
   const t = typeScale[v];
+  // **بحجم الخطّ المرسوم لا بحجم صنفه** (أمرُ المالك ٢٩/١٢ البند ٩): نصٌّ كبّره موضعُه أو إعدادُ الخطّ الكبير كانت حشوتُه أقصرَ من ذيله
+  const drawn = Math.round((StyleSheet.flatten(style)?.fontSize ?? t.size) * Math.max(1, ui.textScale));
+  const tail = Math.ceil(drawn * 0.34);
   const big = ui.textScale > 1 ? scaled(StyleSheet.flatten([{ fontSize: t.size, lineHeight: t.line }, style]) ?? {}, ui.textScale) : null;
   return (
     <Text
@@ -39,7 +42,7 @@ export function Txt({ v = 'body', color, center, style, ...rest }: TxtProps) {
         // ذيولُ الحروف (ع ح ج ق) تنزل تحت صندوق السطر الأخير فيقصّها أندرويد عند حافّة النصّ (ظهر على S21 في 2083):
         // حشوةٌ تحتيّةٌ تُدخل الذيلَ في حدود النصّ، وهامشٌ سالبٌ بقدرها يُبقي التخطيطَ كما هو. **وبقدر الخطّ لا ثابتة**: نقطتان لم
         // تكفيا عنواناً بحجم 19 — «بيع» ظهرت مقصوصةَ العين على S21 في 2186
-        { paddingBottom: Math.ceil(t.size * 0.3), marginBottom: -Math.ceil(t.size * 0.3) },
+        { paddingBottom: tail, marginBottom: -tail },
         center ? styles.center : null,
         style,
         big,

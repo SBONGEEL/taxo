@@ -279,6 +279,10 @@ export const estimateRide = (payload: {
   lock_price?: boolean;
   /** **شكلُ مسار الأجرة مع التقدير** (SPEC §١٠٢) — يُعاد حيث `rider_order_sheet_v2` مشتعلٌ وحدَه، ومن نداء التسعير نفسِه */
   with_route?: boolean;
+  /** **العرضُ الذي ضغطه الراكب** (أمرُ المالك ٢٩/١٢) — فيعود `chosen_offer` بقيمته وما يُدفع أو بسببه */
+  offer_key?: string;
+  offer_for_other?: boolean;
+  offer_female?: boolean;
 }) => api.post<RideEstimate>("/rides/estimate", payload);
 
 export const requestRide = (payload: {
@@ -321,6 +325,8 @@ export const requestRide = (payload: {
   use_package?: boolean;
   /** **خذ عرضَ الرحلة الأولى** — حين قرأ الراكبُ ما يدفعه به؛ ويُردّ الطلبُ إن لم يعد له */
   first_ride?: boolean;
+  /** **العرضُ الذي ضغطه الراكب** — هو وحدَه يُطبَّق، ويُردّ الطلبُ بسببه إن لم يعد ينطبق (`offer_not_applicable`) */
+  offer_key?: string;
 }) => api.post<Ride>("/rides", payload);
 
 /** **حالُ «تفاوض»** — عرضُ الراكب، وما اتُّفق عليه، والعرضُ المقابلُ المعلَّقُ بمهلته (§٩٢). */

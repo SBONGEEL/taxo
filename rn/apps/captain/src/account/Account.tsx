@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_TRIAL, fonts, radius, space } from '@taxo/core';
-import { Button, Chip, Face, LineIcon, type LineName, Press, Sheet, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { StatusScrim, Button, Chip, Face, LineIcon, type LineName, Press, Sheet, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { BecomeButton } from '../Handoff';
 import { FollowUs } from './FollowUs';
@@ -151,6 +151,7 @@ export function Account({ onSupport, onDebt, onPage, onMissions, onMeasure, onSi
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="captain-account">
+      <StatusScrim />
       <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, pad]} showsVerticalScrollIndicator={false}>
         {/* ── الرأس: الحرفُ في دائرةٍ والاسمُ والرقمُ والتقييم ── */}
         <View style={[styles.hero, { backgroundColor: ui.c.surface, borderColor: founder?.founder ? ui.c.accent : ui.c.line }]} testID="profile-hero">

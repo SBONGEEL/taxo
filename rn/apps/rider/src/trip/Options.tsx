@@ -16,6 +16,8 @@ import { MAX_STOPS } from '@/lib/multistop';
 import { digits, formatMoney } from '@/lib/utils';
 
 import { DayStrip, TimeBoxes } from '../account/when';
+import { FREE_RIDE, useChosenOffer } from '../offers/chosen';
+import { chosenOffer as offerWords } from '../owner-texts';
 import { FirstRideQuote } from './FirstRide';
 import { PAYER_SHORT } from './ForOther';
 import { Check, Head } from './kit';
@@ -186,6 +188,7 @@ const FIRST = 30 * 60_000;
  *  ثلاثين يوماً. والحجزُ المضمونُ حيث مفتاحُه مشتعل، ومعطَّلٌ بعلّته لموعدٍ أقربَ من ساعتين. */
 function Schedule({ c, busy, error, onSchedule }: { c: Confirming; busy: boolean; error: string | null; onSchedule: () => void }) {
   const ui = useUi();
+  const { chosen: picked } = useChosenOffer();
   const [today] = useState(() => new Date());
   const days = useMemo(() => Array.from({ length: MAX_HORIZON_DAYS }, (_unused, index) => isoDay(new Date(today.getFullYear(), today.getMonth(), today.getDate() + index))), [today]);
   const off = c.forOther !== null || c.parcelMode || c.hourlyMode;
@@ -235,12 +238,23 @@ function Schedule({ c, busy, error, onSchedule }: { c: Confirming; busy: boolean
           onPress={() => c.setGuaranteed(!c.guaranteed)}
         />
       ) : null}
+      {/* **رسمُ الضمان بمبلغه قبل التثبيت** (أمرُ المالك ٢٩/١٢: «الراكب يرى قبل التأكيد ما سيدفعه بالضبط، ومنه رسم الضمان») */}
+      {c.guaranteed && c.estimate?.guarantee_fee ? (
+        <Txt style={styles.personName} testID="trip-guarantee-fee">
+          {offerWords.guaranteeFee(formatMoney(c.estimate.guarantee_fee, c.estimate.currency))}
+        </Txt>
+      ) : null}
+      {picked !== null && picked.key !== FREE_RIDE ? (
+        <Txt color={ui.c.muted} style={styles.fine} testID="trip-schedule-offer">
+          {offerWords.notScheduled()}
+        </Txt>
+      ) : null}
       <Txt color={ui.c.muted} style={styles.fine}>
         {`${tr('نبدأ البحث عن كابتنٍ قبل موعدك بعشر دقائق.')} ${tr('والسعر يُحسب عند التنفيذ')} ${tr('— الرقمُ أعلاه تقديرُ اليوم.')}`}
       </Txt>
       {/* **ما يدفعه لهذا الموعد يُقرأ قبل «ثبّت الحجز»** — الورقةُ تغطّي بطاقةَ السعر تحتها */}
       {c.freeOffer !== null && c.freeFare !== null && c.estimate ? (
-        <FirstRideQuote quote={c.freeOffer} fare={c.freeFare} currency={c.estimate.currency} method={c.payMethod?.method ?? null} payer={c.freePayer} />
+        <FirstRideQuote quote={c.freeOffer} fare={c.freeFare} currency={c.estimate.currency} method={c.payMethod?.method ?? null} payer={c.freePayer} guaranteeFee={c.guaranteed ? (c.estimate.guarantee_fee ?? null) : null} />
       ) : null}
       {error ? (
         <Txt color={ui.c.danger} style={styles.fine} testID="trip-schedule-error">

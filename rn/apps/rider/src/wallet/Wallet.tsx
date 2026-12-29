@@ -14,8 +14,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, radius, space, useRetry } from '@taxo/core';
-import { Button, LineIcon, type LineName, Press, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
+import { StatusScrim, Button, LineIcon, type LineName, Press, Skeleton, Txt, useBarClearance, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import { cancelPaymentRequest, getMyKmPackages, getWallet, listMyPaymentRequests, listPaymentMethods, listTopups, listTransactions, receiptLink, resumePaymentCheckout } from '@/api/endpoints';
@@ -79,6 +80,7 @@ interface WalletProps {
 export function Wallet({ stamp, onPath, onChannel, onPay, topupAsk = null, onTopupAskTaken }: WalletProps) {
   const ui = useUi();
   const clearance = useBarClearance();
+  const insets = useSafeAreaInsets();
   const { user } = useSession();
   const country = useCountryConfig(user?.country_code);
 
@@ -210,7 +212,8 @@ export function Wallet({ stamp, onPath, onChannel, onPay, topupAsk = null, onTop
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-wallet">
-      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, { paddingBottom: clearance + space.section }]} showsVerticalScrollIndicator={false}>
+      <StatusScrim />
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.grow} contentContainerStyle={[styles.content, { paddingTop: insets.top + space.lg, paddingBottom: clearance + space.section }]} showsVerticalScrollIndicator={false}>
         <Txt v="display" color={ui.c.text} testID="wallet-title">
           {tr('المحفظة')}
         </Txt>

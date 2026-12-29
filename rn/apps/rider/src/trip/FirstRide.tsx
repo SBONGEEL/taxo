@@ -16,6 +16,8 @@ import type { PayableMethod } from '@/lib/payment';
 import { currencyLabel, formatAmount } from '@/lib/utils';
 import { carKey } from '@/taxo2/cars';
 
+import { chosenOffer as words } from '../owner-texts';
+
 const INK = '#14161A';
 
 /** **الرئيسيّة** — تذكرةٌ تُضغط فتفتح «إلى أين؟»، وتحتها ما يُدفع إن زادت الأجرة */
@@ -58,16 +60,18 @@ function Line({ label, amount, currency, minus = false, tone }: { label: string;
 }
 
 /** **التأكيد** — ثلاثةُ أرقام: الأجرةُ، وما تدفعه TAXO، **وما يدفعه الراكبُ كبيراً** */
-export function FirstRideQuote({ quote, fare, currency, method, payer }: { quote: FirstRideShare; fare: string; currency: string; method: PayableMethod | null; payer: 'recipient' | 'passenger' | null }) {
+export function FirstRideQuote({ quote, fare, currency, method, payer, bare = false, guaranteeFee = null }: { quote: FirstRideShare; fare: string; currency: string; method: PayableMethod | null; payer: 'recipient' | 'passenger' | null; /** الاسمُ فوقه في شريط العرض */ bare?: boolean; /** رسمُ الضمان يُدفع من المحفظة ولا تغطّيه المجّانيّة — فيُقال معها */ guaranteeFee?: string | null }) {
   const ui = useUi();
   const free = nothingDue(quote.due_amount);
   return (
     <View style={[styles.quote, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]} testID="first-ride-quote">
+      {bare ? null : (
       <View style={[styles.quoteHead, { backgroundColor: ui.c.brand }]}>
         <Txt color={ui.c.onBrand} style={styles.quoteTitle}>
           {quote.max_amount ? tr('رحلة مجانية علينا، حتى {0}', { 0: spokenAmount(quote.max_amount, currency as Currency) }) : tr('رحلة مجانية علينا')}
         </Txt>
       </View>
+      )}
       <View style={styles.quoteBody}>
         <Line label={tr('أجرة الرحلة')} amount={fare} currency={currency} tone={ui.c.muted} />
         <Line label={tr('تدفع عنك TAXO')} amount={free ? fare : quote.covered_amount} currency={currency} minus tone={ui.c.success} />
@@ -79,7 +83,7 @@ export function FirstRideQuote({ quote, fare, currency, method, payer }: { quote
           </Txt>
         </View>
         <Txt color={ui.c.muted} style={styles.fine}>
-          {free ? tr('لا شيء عليك في هذه الرحلة') : method === 'cash' || method === null || payer !== null ? tr('الفرق فقط، نقداً للكابتن') : tr('الفرق فقط — {0}', { 0: PAYMENT_METHOD_LABEL[method] })}
+          {free ? (guaranteeFee ? words.freeWithFee() : tr('لا شيء عليك في هذه الرحلة')) : method === 'cash' || method === null || payer !== null ? tr('الفرق فقط، نقداً للكابتن') : tr('الفرق فقط — {0}', { 0: PAYMENT_METHOD_LABEL[method] })}
         </Txt>
       </View>
     </View>

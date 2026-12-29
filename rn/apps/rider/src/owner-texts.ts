@@ -51,6 +51,28 @@ export const placeName = (key: string): string | null => {
   return names ? pick(names[0], names[1]) : null;
 };
 
+/** **العرضُ المختار** (أمرُ المالك ٢٩/١٢، `design/OWNER-2026-12-29-OFFERS-PAGE-ORDER.md`) */
+export const chosenOffer = {
+  upTo: (amount: string) => pick('حتى {0}', 'jusqu’à {0}', { 0: amount }),
+  change: () => pick('تغيير', 'Changer'),
+  remove: () => pick('إزالة العرض', 'Retirer l’offre'),
+  fare: () => pick('السعر', 'Prix'),
+  value: () => pick('قيمة العرض', 'Réduction'),
+  youPay: () => pick('تدفع أنت', 'Vous payez'),
+  onAccept: (full: string) => pick('الخصم حين يقبل كابتن مشارك. وإن قبل غيره تدفع {0}.', 'Réduction si un chauffeur participant accepte. Sinon vous payez {0}.', { 0: full }),
+  notHere: () => pick('هذا العرض لا ينطبق على هذه الرحلة', 'Cette offre ne s’applique pas à cette course'),
+  without: () => pick('يمكنك أن تطلب بلا هذا العرض، ويبقى لك لرحلة أخرى.', 'Vous pouvez commander sans cette offre ; elle reste à vous.'),
+  useOther: (title: string, amount: string) => pick('استعمل «{0}»: خصم {1}', 'Utiliser « {0} » : −{1}', { 0: title, 1: amount }),
+  pickTitle: () => pick('اختر عرضاً لهذه الرحلة', 'Choisir une offre'),
+  none: () => pick('بلا عرض', 'Sans offre'),
+  retry: () => pick('أعد المحاولة', 'Réessayer'),
+  notScheduled: () => pick('هذا العرض للطلب الآن. وللموعد يُطبَّق أكبر خصم متاح وقتها.', 'Cette offre vaut pour une demande immédiate.'),
+  intro: () => pick('خصم واحد في المشوار: الذي تختاره. وإن لم تختر فالأكبر.', 'Une seule réduction par course : celle que vous choisissez, sinon la plus grande.'),
+  guaranteeFee: (amount: string) => pick('رسم الضمان {0} يُحجز الآن من محفظتك.', 'Frais de garantie {0} retenus maintenant sur votre portefeuille.', { 0: amount }),
+  freeWithFee: () => pick('لا شيء عليك في هذه الرحلة غير رسم الضمان', 'Rien à payer hormis les frais de garantie'),
+  ridesLeft: (rides: string) => pick('بقيت لك {0} بخصم', 'Encore {0} avec réduction', { 0: rides }),
+};
+
 /** سطرُ طريقة الوسيط في «شحن الرصيد» — لغير الجزائر (الأصلُ يسمّي الذهبية وCIB لكلِّ سوق) */
 export const bankCardOnPage = (gateway: string) =>
   pick('بطاقة بنكية على صفحة {0} الآمنة — يُضاف فورَ تأكيده', 'Carte bancaire sur la page sécurisée de {0} — crédité dès confirmation', { 0: gateway });

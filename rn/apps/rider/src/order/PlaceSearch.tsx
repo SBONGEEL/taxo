@@ -35,6 +35,7 @@ import {
   samePoint,
 } from '@/lib/place-search';
 import { listen, voiceAvailable } from '@/lib/voice-input';
+import { OfferBar } from '../offers/chosen';
 
 export interface RecentDestination {
   key: string;
@@ -511,6 +512,7 @@ export function PlaceSearch({
           </Txt>
         </View>
 
+        <OfferBar />
         <View style={[styles.field, { backgroundColor: ui.c.surface, borderColor: ui.c.accent }]}>
           <LineIcon name="search" size={20} color={ui.c.muted} />
           <TextInput

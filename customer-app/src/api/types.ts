@@ -446,7 +446,32 @@ export interface FirstRideShare {
   max_amount?: string | null;
 }
 
+/** **عرضٌ على هذا التقدير** (أمرُ المالك ٢٩/١٢) — القيمةُ وما يُدفع من الخادم وحدَه (§14) */
+export interface ChosenOfferBrief {
+  key: string;
+  title: string | null;
+  discount_type: string | null;
+  discount_value: string | null;
+  max_discount: string | null;
+  /** يُطبَّق عند قبول كابتنٍ مشارك */
+  on_accept: boolean;
+  discount: string | null;
+  due_amount: string | null;
+  due_share: string | null;
+}
+
+/** العرضُ الذي ضغطه الراكب — وإن لم ينطبق فسببُه بجملةٍ وعرضٌ آخر ينطبق */
+export interface ChosenOffer extends ChosenOfferBrief {
+  applies: boolean;
+  reason: string | null;
+  other: ChosenOfferBrief | null;
+}
+
 export interface RideEstimate {
+  /** رسمُ الحجز المضمون في سوقه — غائبٌ من خادمٍ أقدم، و`null` حيث لا ضمان */
+  guarantee_fee?: string | null;
+  /** العرضُ الذي ضغطه الراكب على هذا التقدير — غائبٌ من خادمٍ أقدم، و`null` لمن لم يختر */
+  chosen_offer?: ChosenOffer | null;
   /** **كم تدفع TAXO من هذه الرحلة وكم يبقى على الراكب** — محسوبَين في الخلفية؛ و`null` حيث لا عرضَ ينطبق */
   first_ride?: FirstRideShare | null;
   /** والعرضُ على سعر المشاركة · وعلى حجزٍ لموعد (يُحجز له العرض) — وغيابُهما «لا ينطبق» */

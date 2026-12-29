@@ -19,6 +19,7 @@ import { buildOpenStyle } from '@/lib/open-map-style';
 import { useMapOverlay } from '../map-overlay';
 import { useAppState } from '../state';
 import { PlaceSuggest } from './PlaceSuggest';
+import { OfferBar } from '../offers/chosen';
 
 interface Props {
   open: boolean;
@@ -145,6 +146,7 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, target, 
           style={[styles.sheet, { backgroundColor: ui.c.surface, paddingBottom: Math.max(insets.bottom, space.xxl), elevation: elevation.floating }]}
           testID="map-pick-sheet"
         >
+          <OfferBar />
           <Txt v="label" color={ui.c.muted}>
             {`${tr('حرّك الخريطة حتى يقف الدبوس على')} ${target ?? tr('وجهتك')}`}
           </Txt>

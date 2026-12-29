@@ -12,6 +12,13 @@ import { openingTarget } from './opening-target';
 import { Press, Txt } from './primitives';
 import { useUi } from './theme';
 
+/** **ستارةٌ تحت الساعة والبطاريّة** (أمرُ المالك ٢٩/١٢ البند ١٠) — لصفحةٍ بلا رأسٍ ثابت: ما يُمرَّر لا يمرّ تحتهما نصّاً على نصّ */
+export function StatusScrim() {
+  const ui = useUi();
+  const insets = useSafeAreaInsets();
+  return <View pointerEvents="none" testID="status-scrim" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: ui.c.ground, zIndex: 5 }} />;
+}
+
 /** الرأسُ البرتقاليّ: تدرّجٌ بثلاث محطّاتٍ وزاويتان سفليّتان مدوَّرتان — **أخفتُ ليلاً** (إصلاحُ ج الأوّل)، والنصُّ فوقه داكنٌ دائماً */
 export function OrangeHeader({
   children,

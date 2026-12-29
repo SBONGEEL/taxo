@@ -61,6 +61,11 @@ class RideEstimateRequest(BaseModel):
     hourly_hours: int | None = Field(default=None, ge=1, le=24)
     #: **«اشحن مبلغ الرحلة الآن»** (SPEC §٨٨/١) — يثبّت هذا التقديرَ عشرَ دقائق ويعيد معرّفَه وما ينقص المحفظة
     lock_price: bool = False
+    #: **العرضُ الذي ضغطه الراكب** (أمرُ المالك ٢٩/١٢) — مفتاحُه من `GET /rider-offers`؛ و`null` = لم يختر، فالطلبُ كما كان
+    offer_key: str | None = Field(default=None, max_length=40)
+    #: ما تسأل عنه شروطُه في التقدير وحدَه: أالطلبُ لغيره؟ أتطلب كابتنة؟ أمشاركة؟
+    offer_for_other: bool = False
+    offer_female: bool = False
 
 
 class FirstRideQuoteOut(BaseModel):
@@ -70,6 +75,30 @@ class FirstRideQuoteOut(BaseModel):
     due_amount: Decimal
     #: حدُّ العرض — يُكتب في اسمه («حتى 3 دنانير»)
     max_amount: Decimal | None = None
+
+
+class ChosenOfferBrief(BaseModel):
+    """عرضٌ على هذا التقدير — القيمةُ وما يُدفع محسوبان في الخلفية (§١٤)."""
+
+    key: str
+    title: str | None = None
+    discount_type: str | None = None
+    discount_value: Decimal | None = None
+    max_discount: Decimal | None = None
+    #: يُطبَّق عند قبول كابتنٍ مشارك — فلا يُقال مؤكَّداً قبله
+    on_accept: bool = False
+    discount: Decimal | None = None
+    due_amount: Decimal | None = None
+    #: وما يُدفع إن اختار المشاركة معه
+    due_share: Decimal | None = None
+
+
+class ChosenOfferOut(ChosenOfferBrief):
+    """**العرضُ المختار** — `applies=false` معه السببُ بجملةٍ قصيرة، وعرضٌ آخر ينطبق إن وُجد."""
+
+    applies: bool
+    reason: str | None = None
+    other: ChosenOfferBrief | None = None
 
 
 class FirstRideOfferOut(BaseModel):
@@ -94,6 +123,10 @@ class RideEstimateOut(BaseModel):
     first_ride_share: FirstRideQuoteOut | None = None
     #: وعلى حجزٍ لموعد — يُحجز العرضُ له (`first_ride.hold_for`)
     first_ride_booking: FirstRideQuoteOut | None = None
+    #: **رسمُ الحجز المضمون** في سوقه — يُقال بمبلغه قبل التثبيت؛ و`null` حيث لا ضمان
+    guarantee_fee: Decimal | None = None
+    #: **العرضُ الذي ضغطه الراكب** على هذا التقدير — `null` لمن لم يختر
+    chosen_offer: ChosenOfferOut | None = None
 
     country_code: CountryCode
     vehicle_category: CategoryKey
