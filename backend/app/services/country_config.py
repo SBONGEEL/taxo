@@ -16,7 +16,7 @@ from app.core.i18n import translate
 from app.core.phone import dial_code_for, mobile_prefixes_for, national_length_for
 from app.models.enums import CountryCode, FeatureKey
 from app.schemas.config import CountryConfigOut
-from app.services import campaigns, categories, markets, nav_bars, otp, settings_service, verification
+from app.services import campaigns, categories, dispatch_settings, markets, nav_bars, otp, settings_service, verification
 
 
 def _area(country: CountryCode) -> list[float]:
@@ -68,6 +68,7 @@ async def build(session, country: CountryCode) -> CountryConfigOut:
         signup=await markets.signup_state(session, country),
         area=_area(country),
         currency=currency,
+        search_seconds=(await dispatch_settings.rules_for(session, country)).total_timeout_seconds,
         # **بلغة الطلب** (§٧٦-ع/٢) — «DA» في الواجهة الفرنسيّة لا «د.ج»
         currency_label=translate(CURRENCY_LABEL[currency]),
         currency_name=translate(CURRENCY_NAME[currency]),

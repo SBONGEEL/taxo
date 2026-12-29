@@ -12,7 +12,7 @@ function fill(text: string, vars?: Vars): string {
   return text.replace(/\{(\w+)\}/g, (whole, key: string) => (key in vars ? String(vars[key]) : whole));
 }
 
-const pick = (ar: string, fr: string, vars?: Vars) => fill(language === 'fr' ? fr : ar, vars);
+export const pick = (ar: string, fr: string, vars?: Vars) => fill(language === 'fr' ? fr : ar, vars);
 
 /** **«الذهبية أو CIB» للجزائر وحدَها** (قرارُ المالك ٢٥/١٢، `design/OWNER-2026-12-25-RN-CLOSE-PENDING.md` البند ٥) — وللأردن وليبيا نصٌّ عامّ «بطاقة بنكية». */
 export const isAlgeria = (country: string | null | undefined) => country === 'DZ';
@@ -72,6 +72,22 @@ export const chosenOffer = {
   guaranteeFee: (amount: string) => pick('رسم الضمان {0} يُحجز الآن من محفظتك.', 'Frais de garantie {0} retenus maintenant sur votre portefeuille.', { 0: amount }),
   freeWithFee: () => pick('لا شيء عليك في هذه الرحلة غير رسم الضمان', 'Rien à payer hormis les frais de garantie'),
   ridesLeft: (rides: string) => pick('بقيت لك {0} بخصم', 'Encore {0} avec réduction', { 0: rides }),
+};
+
+/** **شاشةُ البحث عن كابتن** (أمرُ الجودة ٢٩/١٢، رابعاً) — أكثرُ الإلغاءات في نصف الدقيقة الأولى والشاشةُ لا تقول كم يستمرّ البحث */
+export const searching = {
+  first: () => pick('نرسل طلبك إلى أقرب كابتن', 'Envoi au chauffeur le plus proche'),
+  firstWoman: () => pick('نرسل طلبك إلى أقرب كابتنة', 'Envoi à la conductrice la plus proche'),
+  still: () => pick('ننتظر قبول كابتن قريب', 'En attente d’un chauffeur proche'),
+  stillWoman: () => pick('ننتظر قبول كابتنة قريبة', 'En attente d’une conductrice proche'),
+  late: () => pick('لم يقبل أحد بعد، نواصل البحث', 'Personne n’a encore accepté, on continue'),
+  upTo: (time: string) => pick('يستمر البحث حتى {0}', 'La recherche dure jusqu’à {0}', { 0: time }),
+  leave: () => pick('يمكنك إغلاق التطبيق، ويصلك إشعار حين يقبل كابتن.', 'Vous pouvez fermer l’application, vous serez averti dès qu’un chauffeur accepte.'),
+  left: (time: string) => pick('بقي {0}', 'Reste {0}', { 0: time }),
+  cancelTitle: () => pick('إلغاء الطلب؟', 'Annuler la demande ?'),
+  cancelText: (time: string) => pick('ما زلنا نبحث لك، وبقي {0}. الإلغاء الآن مجاني.', 'Nous cherchons encore, il reste {0}. Annuler maintenant est gratuit.', { 0: time }),
+  keep: () => pick('تابع البحث', 'Continuer la recherche'),
+  cancel: () => pick('إلغاء الطلب', 'Annuler la demande'),
 };
 
 /** **«الكباتن مشغولون»** (أمرُ المالك ٢٩/١٢) — بدل «لم نجد كابتناً»، ومعه زرُّ الإعادة */

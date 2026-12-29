@@ -7,7 +7,9 @@
 // ودقائقُ الاقتراب `useApproachMinutes` (مسارُ الاقتراب من الخادم مرّةً، والباقي من موضع الكابتن المبثوث).
 
 import { useEffect, useRef, useState } from 'react';
-import { captainsBusy } from '../owner-texts';
+import { captainsBusy, searching } from '../owner-texts';
+import { searchLeft, searchSeconds, useSearchElapsed } from './search-time';
+import { useAppState } from '../state';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { elevation, fonts, radius, space } from '@taxo/core';
 import { ApproachTrack, Button, Face, InkSurface, LineIcon, Press, Sheet, Txt, useUi } from '@taxo/ui';
@@ -88,6 +90,8 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
   const ui = useUi();
   const women = useWomenService();
   const t = useTrackingSheet({ ride, onChanged });
+  const total = searchSeconds(useAppState().country, ride.search_widened);
+  const elapsed = useSearchElapsed(ride, t.searching, total);
   // **زرّا الفقاعة والودجة** (`TrackingT2`): الإلغاءُ يفتح ورقتَه بتأكيدها ورسمها — لا يُلغي؛ والمشاركةُ زرُّها نفسُه
   useBubbleAction('cancel_ride', () => t.setConfirming(true), CANCELLABLE.has(ride.status));
   useBubbleAction('share_ride', () => void shareRide(ride, null));
@@ -111,10 +115,10 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
     ? ride.status === 'arrived'
       ? tr('الكابتن عندك — قد تُطبَّق رسوم إلغاء.')
       : tr('الكابتن في طريقه إليك — قد تُطبَّق رسوم إلغاء.')
-    : tr('سيتوقف البحث عن كابتن. متأكد؟');
+    : searching.cancelText(searchLeft(total - elapsed));
 
   const sheet = (
-    <Sheet open={t.confirming} onClose={() => t.setConfirming(false)} title={ui.pick('إلغاء الرحلة', 'Annuler la course')} testID="trip-cancel-sheet">
+    <Sheet open={t.confirming} onClose={() => t.setConfirming(false)} title={t.afterAccept ? ui.pick('إلغاء الرحلة', 'Annuler la course') : searching.cancelTitle()} testID="trip-cancel-sheet">
       <View style={styles.sheetList}>
         <Txt style={styles.confirmText} testID="trip-cancel-text">
           {confirmText}
@@ -144,8 +148,17 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
             ) : null}
           </View>
         ) : null}
-        <Button testID="trip-cancel-yes" label={tr('نعم، ألغِ الرحلة')} kind="danger" size="md" busy={t.busy} onPress={t.cancel} />
-        <Button testID="trip-cancel-no" label={tr('تراجع')} kind="ghost" size="md" onPress={() => t.setConfirming(false)} />
+        {t.afterAccept ? (
+          <>
+            <Button testID="trip-cancel-yes" label={tr('نعم، ألغِ الرحلة')} kind="danger" size="md" busy={t.busy} onPress={t.cancel} />
+            <Button testID="trip-cancel-no" label={tr('تراجع')} kind="ghost" size="md" onPress={() => t.setConfirming(false)} />
+          </>
+        ) : (
+          <>
+            <Button testID="trip-cancel-no" label={searching.keep()} kind="primary" size="md" onPress={() => t.setConfirming(false)} />
+            <Button testID="trip-cancel-yes" label={searching.cancel()} kind="soft" size="md" busy={t.busy} onPress={t.cancel} />
+          </>
+        )}
       </View>
     </Sheet>
   );
@@ -171,7 +184,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
           <Radar />
           <View style={styles.capsuleText}>
             <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={styles.capsuleMain} testID="trip-search-line">
-              {isWomenRide(ride) ? ui.pick('نبحث عن أقرب كابتنة…', 'Recherche d’une conductrice…') : ui.pick('نبحث عن أقرب كابتن…', 'Recherche du chauffeur le plus proche…')}
+              {searchLine(elapsed, isWomenRide(ride))}
             </Txt>
             <Txt color="rgba(255,255,255,0.72)" numberOfLines={1} style={styles.capsuleSub} testID="trip-search-fare">
               {`${category} · ${fare}`}
@@ -182,7 +195,19 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
               {ui.pick('إلغاء', 'Annuler')}
             </Txt>
           </Press>
-          <LoadingLine />
+          <SearchLine part={elapsed / total} />
+        </View>
+        {/* **كم يستمرّ، وماذا يفعل** — ما لا يُقال يُقرأ «عالق»: قِيس على الإنتاج، عشرةٌ من اثني عشر ألغوا قبل 36 ثانية */}
+        <View style={[styles.wait, { backgroundColor: ui.c.surface, elevation: elevation.card }]} testID="trip-search-wait">
+          <View style={styles.waitRow}>
+            <Txt style={[styles.waitTitle, styles.grow]}>{searching.upTo(searchLeft(total))}</Txt>
+            <Txt color={ui.c.accentText} style={styles.waitLeft} testID="trip-search-left">
+              {searching.left(searchLeft(total - elapsed))}
+            </Txt>
+          </View>
+          <Txt color={ui.c.muted} style={styles.waitText}>
+            {searching.leave()}
+          </Txt>
         </View>
         {offer}
         <TripExtras ride={ride} onChanged={onChanged} onGrow={onGrow} />
@@ -459,29 +484,30 @@ function Radar() {
   );
 }
 
-/** خطُّ التحميل عند قاع الكبسولة — `.cpb i`: شريطٌ برتقاليٌّ يعبرها (`3.4s`) */
-function LoadingLine() {
+/** ما يُقال في الكبسولة — يتبدّل بما يجري فعلاً على الخادم: عرضٌ على الأقرب، ثمّ من بعده */
+function searchLine(elapsed: number, woman: boolean): string {
+  if (elapsed < 15) return woman ? searching.firstWoman() : searching.first();
+  if (elapsed < 60) return woman ? searching.stillWoman() : searching.still();
+  return searching.late();
+}
+
+/** **خطُّ ما مضى من البحث** — كان خطّاً يدور بلا نهاية */
+function SearchLine({ part }: { part: number }) {
   const ui = useUi();
-  const [width, setWidth] = useState(0);
-  const move = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(Animated.timing(move, { toValue: 1, duration: 3400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
-  }, [move]);
-  const span = width * 0.4;
-  const side = ui.direction === 'rtl' ? -1 : 1;
   return (
-    <View style={styles.lineTrack} pointerEvents="none" onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-      <Animated.View
-        style={[[styles.lineBar, { backgroundColor: ui.c.brand }], { width: span, transform: [{ translateX: move.interpolate({ inputRange: [0, 1], outputRange: [side * -span, side * width] }) }] }]}
-      />
+    <View style={styles.lineTrack} pointerEvents="none">
+      <View style={[styles.lineBar, { backgroundColor: ui.c.brand, width: `${Math.round(Math.min(1, Math.max(0.02, part)) * 100)}%` }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   offer: { marginTop: 10, borderRadius: radius.field, paddingVertical: space.lg, paddingHorizontal: space.xl, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  wait: { marginTop: 10, borderRadius: radius.field, paddingVertical: space.lg, paddingHorizontal: space.xl, gap: 2 },
+  waitRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  waitTitle: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 21 },
+  waitLeft: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 19 },
+  waitText: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 20 },
   offerText: { flex: 1, fontFamily: fonts.medium, fontSize: 13, lineHeight: 19 },
   grow: { flex: 1 },
   center: { textAlign: 'center' },
