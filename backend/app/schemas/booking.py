@@ -15,7 +15,7 @@ from app.models.enums import (
     PaymentMethod,
     RideStatus,
 )
-from app.schemas.ride import CoordinatesIn
+from app.schemas.ride import CoordinatesIn, FirstRideQuoteOut
 from app.schemas.category import CategoryKey
 
 
@@ -36,6 +36,8 @@ class BookingCreate(BaseModel):
     payment_method_hint: PaymentMethod | None = None
     # **حجزٌ مضمون** (§٦٣-ج/٣) — رسمُه من المحفظة لحظةَ الحجز، ولا يُطلب قبل ساعتين من موعده
     guaranteed: bool = False
+    #: **«رحلتك الأولى علينا»** — يُحجز العرضُ لهذا الموعد؛ يُرسل حين رأى صاحبُه ما يدفعه
+    first_ride: bool = False
 
 
 class BookingOut(BaseModel):
@@ -71,6 +73,8 @@ class BookingOut(BaseModel):
     awaiting_choice: bool = False
     cancelled_at: datetime | None
     created_at: datetime
+    #: **ما تتحمّله TAXO من هذا الموعد وما يبقى عليه من التقدير** — `null` بلا عرض
+    first_ride: FirstRideQuoteOut | None = None
     # ---- الحجزُ المضمون (§٦٣-ج/٣)
     guaranteed: bool = False
     #: الرسمُ المحفوظ — **وحالُه** (`held` · `paid` · `refunded`) فيرى صاحبُه أين مالُه

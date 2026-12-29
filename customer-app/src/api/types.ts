@@ -1151,6 +1151,8 @@ export interface Booking {
   awaiting_choice: boolean;
   cancelled_at: string | null;
   created_at: string;
+  /** **«رحلتك الأولى علينا» محجوزةٌ لهذا الموعد** — ما تتحمّله TAXO وما يبقى عليه من التقدير؛ `null` بلا عرض */
+  first_ride?: FirstRideShare | null;
   // ---- الحجزُ المضمون (§٦٣-ج/٣) — **ولا يُعرض شيءٌ منها حيث المفتاحُ مطفأ**
   guaranteed: boolean;
   /** **الرسمُ المجمَّدُ لحظةَ الحجز** — لا رقمَ قبله: لا بابَ عامٌّ ينشر الرسمَ قبل أن يُحجز. و`null` لحجزٍ غيرِ مضمون. */

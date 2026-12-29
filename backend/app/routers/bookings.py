@@ -21,6 +21,7 @@ from app.models.enums import FeatureKey
 from app.models.booking import RideBooking
 from app.models.ride import Ride
 from app.schemas.booking import BookingCreate, BookingOut
+from app.schemas.ride import FirstRideQuoteOut
 from app.services import bookings as bookings_service
 from app.services import markets, rounding, settings_service
 from app.services.directions import Coordinates
@@ -35,7 +36,19 @@ async def _out(session, booking: RideBooking) -> BookingOut:
         if booking.ride_id is not None
         else None
     )
+    shown = (
+        booking.estimated_fare_at_booking
+        if booking.commute_id is not None
+        else await rounding.fare_shown_in(session, booking.country_code, booking.estimated_fare_at_booking)
+    )
+    first = None
+    if booking.first_ride_cover_at_booking is not None and shown is not None:
+        covered = min(booking.first_ride_cover_at_booking, shown)
+        first = FirstRideQuoteOut(
+            covered_amount=covered, due_amount=shown - covered, max_amount=booking.first_ride_cover_at_booking
+        )
     return BookingOut(
+        first_ride=first,
         **{
             field: getattr(booking, field)
             for field in (
@@ -59,11 +72,7 @@ async def _out(session, booking: RideBooking) -> BookingOut:
         ride_status=ride_status,
         # **التقديرُ معروضاً كما سيُدفع** (SPEC §٧٠-ج/٤، مراجعةُ المال البند ١٣): المحفوظُ بدقّته، والمعروضُ مقرَّباً بإعداد السوق
         # الآن — كالتقدير قبل الطلب. **وحجزُ المشوار الثابت بسعره المجمَّد** (مدفوعٌ مع الاشتراك، لا يُقرَّب ثانيةً). ومطفأً كما كان
-        estimated_fare_at_booking=(
-            booking.estimated_fare_at_booking
-            if booking.commute_id is not None
-            else await rounding.fare_shown_in(session, booking.country_code, booking.estimated_fare_at_booking)
-        ),
+        estimated_fare_at_booking=shown,
         awaiting_choice=bookings_service.awaiting_choice(
             booking,
             await settings_service.is_feature_enabled(
@@ -119,6 +128,7 @@ async def create_booking(
         gender_preference=payload.gender_preference,
         payment_method_hint=payload.payment_method_hint,
         guaranteed=payload.guaranteed,
+        first_ride=payload.first_ride,
     )
     await session.commit()
     await session.refresh(booking)

@@ -217,7 +217,7 @@ async def open_offers(session: AsyncSession, *, driver: Driver, user: User) -> l
         return []
     categories = select(Vehicle.category).where(Vehicle.driver_id == driver.id)
     now = _now()
-    return list(
+    rows = list(
         await session.scalars(
             select(RideBooking)
             .join(User, User.id == RideBooking.rider_id)
@@ -237,6 +237,10 @@ async def open_offers(session: AsyncSession, *, driver: Driver, user: User) -> l
             .limit(50)
         )
     )
+    # ما لا يصلح له لا يُعرض عليه — بلا سببٍ يُقال (`first_ride.may_take_booking`)
+    from app.services import first_ride
+
+    return [booking for booking in rows if await first_ride.may_take_booking(session, booking=booking, driver=driver)]
 
 
 async def accept(session: AsyncSession, *, booking_id: uuid.UUID, driver: Driver, user: User) -> RideBooking:
@@ -256,6 +260,11 @@ async def accept(session: AsyncSession, *, booking_id: uuid.UUID, driver: Driver
     if booking.driver_id is not None:
         if booking.driver_id == driver.id:
             return booking
+        raise GuaranteeTaken()
+    # **وحجزٌ يحمل «رحلتك الأولى»** لمن يتّسع له رصيدُه منها — **ولا يُقال له السبب** (`first_ride`)
+    from app.services import first_ride
+
+    if not await first_ride.may_take_booking(session, booking=booking, driver=driver):
         raise GuaranteeTaken()
     booking.driver_id = driver.id
     booking.accepted_at = _now()
@@ -448,7 +457,7 @@ async def confirm(session: AsyncSession, *, booking_id: uuid.UUID, driver: Drive
         # مراجعةُ ٢٠٢٦-١٠-٠٧): كان يصله ردُّ الراكب حرفاً — «لا يمكن طلبُ رحلةٍ جديدةٍ…» — **وفي جسمه معرّفا دفعةِ رحلةٍ أخرى
         # للراكب**. فيُقال له ما يخصّه، **بلا معرّفٍ من مال غيره**؛ والحجزُ يبقى كما هو — دورةُ التنفيذ تحكم فيه عند موعده
         raise Conflict("لا يمكن تأكيدُ هذا الحجز الآن — على الراكب دفعٌ لم يُحسم بعد") from blocked
-    ride = await rides_service.take_reserved(session, ride.id, driver)
+    ride = await rides_service.take_reserved(session, ride.id, driver, booking_id=booking.id)
     booking.ride_id = ride.id
     booking.status = BookingStatus.DISPATCHED
     booking.confirmed_at = _now()
