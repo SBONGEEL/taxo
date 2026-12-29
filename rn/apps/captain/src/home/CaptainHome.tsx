@@ -796,7 +796,7 @@ function PowerBar({ phase, cut, asking, covered, known, liveLine, onAsk, onNo, o
       <View style={styles.powerOuter}>
         <View style={bar} testID="home-live" accessibilityRole="text" accessibilityLiveRegion="polite">
           <View style={styles.liveRow}>
-            <View style={[styles.liveDot, cut ? { borderWidth: 2, borderColor: '#FFB48F' } : { backgroundColor: GREEN }]} />
+            <View style={[styles.liveDot, cut ? { borderWidth: 2, borderColor: (ui.women ? '#F3B6D6' : '#FFB48F') } : { backgroundColor: GREEN }]} />
             <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.liveText}>
               {liveLine}
             </Txt>
@@ -1062,7 +1062,7 @@ function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter
       {facts.length > 0 ? (
         <View style={styles.facts} testID="request-facts">
           {facts.map((fact) => (
-            <Txt key={fact.key} color={fact.warn ? '#FFB48F' : 'rgba(255,255,255,0.92)'} style={styles.fact} testID={`request-fact-${fact.key}`}>
+            <Txt key={fact.key} color={fact.warn ? (ui.women ? '#F3B6D6' : '#FFB48F') : 'rgba(255,255,255,0.92)'} style={styles.fact} testID={`request-fact-${fact.key}`}>
               {fact.text}
             </Txt>
           ))}

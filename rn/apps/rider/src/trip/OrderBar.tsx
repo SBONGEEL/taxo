@@ -80,7 +80,7 @@ export function OrderBar({ slideLabel, askLine, spoken, car, disabled, busy, onO
 
   if (asking) {
     return (
-      <View style={[[styles.bar, { backgroundColor: ui.c.brand }], styles.askRow]} testID="trip-ask" accessibilityRole="alert">
+      <View style={[[styles.bar, { backgroundColor: ui.c.brand, shadowColor: ui.c.brand }], styles.askRow]} testID="trip-ask" accessibilityRole="alert">
         <Press testID="trip-ask-no" onPress={() => setAsking(false)} label={ui.pick('إلغاء', 'Annuler')} style={styles.askNo}>
           <LineIcon name="close" size={20} color={ui.c.onBrand} />
         </Press>
@@ -107,7 +107,7 @@ export function OrderBar({ slideLabel, askLine, spoken, car, disabled, busy, onO
 
   return (
     <View
-      style={[[styles.bar, { backgroundColor: ui.c.brand }], disabled ? styles.dim : null]}
+      style={[[styles.bar, { backgroundColor: ui.c.brand, shadowColor: ui.c.brand }], disabled ? styles.dim : null]}
       testID="trip-order"
       onLayout={(event) => setTrack(event.nativeEvent.layout.width)}
       accessible

@@ -76,7 +76,7 @@ export function TurnStrip({ turn }: { turn: NextInstruction | null }) {
   if (turn === null) return null;
   const angle = turn.icon !== null ? ANGLE[turn.icon] : undefined;
   return (
-    <View style={styles.turn} testID="trip-turn" accessibilityLiveRegion="polite">
+    <View style={[styles.turn, ui.women ? { backgroundColor: '#F3B6D6' } : null]} testID="trip-turn" accessibilityLiveRegion="polite">
       {angle !== undefined ? (
         // سهمُ الملاحة (`nav`) يشير إلى أعلى في أصله فيُدار بزاوية المناورة
         <View style={{ transform: [{ rotate: `${angle}deg` }] }}>
@@ -111,7 +111,7 @@ export function StopStrip({ ride }: { ride: Ride }) {
         const here = stop === waiting;
         return (
           <View key={stop.id} style={styles.stop}>
-            <LineIcon name={done ? 'check' : 'pin'} size={15} color={done ? '#2BD07F' : here ? '#FF8A5C' : 'rgba(255,255,255,0.6)'} />
+            <LineIcon name={done ? 'check' : 'pin'} size={15} color={done ? '#2BD07F' : here ? (ui.women ? '#F28CC4' : '#FF8A5C') : 'rgba(255,255,255,0.6)'} />
             <Txt color={done ? 'rgba(255,255,255,0.6)' : '#FFFFFF'} numberOfLines={1} style={styles.stopText}>
               {`${digits(String(stop.sequence))}. ${stop.address ?? tr('محطة {0}', { 0: digits(String(stop.sequence)) })}`}
             </Txt>
