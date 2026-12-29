@@ -66,7 +66,8 @@ def _below(floor: Decimal, country: CountryCode) -> str:
 def _clock(minute: int) -> str:
     hour, rest = divmod(minute, 60)
     spoken = f"{hour % 12 or 12}" + (f":{rest:02d}" if rest else "")
-    return f"{spoken} {translate('صباحاً') if hour < 12 else translate('مساءً')}"
+    part = "صباحاً" if hour < 12 else "ظهراً" if hour < 15 else "عصراً" if hour < 18 else "مساءً"
+    return f"{spoken} {translate(part)}"
 
 
 async def _why_not(session: AsyncSession, offer: Offer, ride: Ride, rider: User) -> str:
@@ -158,6 +159,8 @@ async def quote(
     for_other: bool = False, gender: GenderPreference | None = None, share_percent: Decimal | None = None,
 ) -> dict:
     """**معاينةُ العرض المختار على تقديرٍ بعينه** — القيمةُ وما يُدفع، أو السببُ وعرضٌ آخر ينطبق. والأرقامُ كلُّها من هنا (§١٤)."""
+    from app.services import rounding
+
     def on_paper() -> Ride:
         return probe(rider=rider, fare=fare, fees=fees, currency=currency, for_other=for_other, gender=gender)
 
@@ -168,7 +171,9 @@ async def quote(
             "max_discount": offer.max_discount, "on_accept": offer.bearer_mode != BEARER_COMPANY,
         } if offer is not None else {"key": key}
         if verdict.reason is None and verdict.promo is not None:
-            body |= {"discount": verdict.discount, "due_amount": due(on_paper(), verdict.promo, policy)}
+            pays = due(on_paper(), verdict.promo, policy)
+            # **الثلاثةُ تُجمع كما تُقرأ**: القيمةُ فرقُ السعرين المعروضين — لا «0.446» بين رقمين بخانتين
+            body |= {"discount": max(rounding.rounded(fare, policy) - pays, Decimal("0.000")), "due_amount": pays}
             if share_percent:
                 body["due_share"] = due(on_paper(), verdict.promo, policy, share_percent=share_percent)
         return body

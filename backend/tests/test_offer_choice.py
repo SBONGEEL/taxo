@@ -219,3 +219,10 @@ async def test_the_guarantee_fee_is_named_before_booking(
         await session.execute(update(ServiceSetting).where(ServiceSetting.country_code == "JO").values(guarantee_fee=Decimal("1.000")))
         await session.commit()
     assert Decimal((await _ask(client, rider, None))["guarantee_fee"]) == 1
+
+
+def test_the_hour_is_said_as_people_say_it() -> None:
+    from app.services.offer_choice import _clock
+
+    assert [_clock(h * 60) for h in (10, 12, 15, 20)] == ["10 صباحاً", "12 ظهراً", "3 عصراً", "8 مساءً"]
+    assert _clock(10 * 60 + 30) == "10:30 صباحاً"
