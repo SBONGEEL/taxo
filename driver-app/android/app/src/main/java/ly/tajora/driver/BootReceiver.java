@@ -33,6 +33,9 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context ctx, Intent intent) {
         String action = intent.getAction();
         if (!Intent.ACTION_BOOT_COMPLETED.equals(action) && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) return;
+        // **أندرويد 15 يرسل «اكتمل الإقلاع» أيضاً لتطبيقٍ أُوقف قسراً ثمّ فُتح** (قِيس على S21 ٢٩/١٢: «أُعيد تشغيلُ هاتفك» والهاتفُ لم يُطفأ،
+        // ومُحي «متّصل» وهو يتّصل). فلا يُصدَّق إلا والهاتفُ أقلع قبل دقائق حقّاً
+        if (Intent.ACTION_BOOT_COMPLETED.equals(action) && android.os.SystemClock.elapsedRealtime() > 10 * 60_000L) return;
         SharedPreferences prefs = ctx.getSharedPreferences(LauncherPlugin.PREFS, Context.MODE_PRIVATE);
         boolean wasOnline = prefs.getBoolean("online", false);
         boolean enabled = prefs.getBoolean("boot", false);

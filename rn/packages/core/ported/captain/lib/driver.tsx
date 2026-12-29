@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import { ApiError } from "@/api/client";
 import { getDriverProfile } from "@/api/endpoints";
 import type { DriverProfile } from "@/api/types";
+import { readBoot, writeBoot } from "@/lib/boot-cache";
 import { tr } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 
@@ -59,6 +60,7 @@ export function DriverProvider({ children }: { children: ReactNode }) {
     getDriverProfile()
       .then((next) => {
         setProfile(next);
+        writeBoot("driver", next);
         setError(null);
       })
       // **جلبٌ متعثّرٌ لا يمسح ملفاً قائماً** (قِيس في تشغيل المرحلة 13):
@@ -78,6 +80,10 @@ export function DriverProvider({ children }: { children: ReactNode }) {
       setError(null);
       return;
     }
+    // **آخرُ ملفٍّ عرفه هاتفُه، وهو معتمَد** (أمرُ الجودة ٢٩/١٢: كانت الرئيسيّةُ تنتظر الشبكةَ ثانيتين) — يُرسم به الآن ويحلّ جوابُ
+    // الخادم محلَّه. **ولا يقول «متصل»**: تلك من المقبس وحدَه (`lib/ride`). وغيرُ المعتمَد ينتظر الخادم: شاشتُه حكمٌ لا رسم
+    const known = readBoot<DriverProfile>("driver");
+    if (known !== null && known.user.id === userId && known.driver.status === "approved") setProfile(known);
     load();
   }, [userId, load]);
 
