@@ -62,6 +62,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#CFE2EF;color:#14161A;
 button:focus-visible{outline:3px solid #14161A;outline-offset:3px}
 /* أفقيٌّ: الوسطُ كلُّه للطريق */
 .land #B{width:200px}.land .bub{top:calc(var(--top) + 6px);z-index:3}.land .bub h2{margin:4px 0 0}.land .bub p{margin:0 0 6px}
+.land #set{width:min(640px,calc(100% - 32px));grid-template-columns:1fr 1fr}.land #set h2,.land #set .ok{grid-column:1/-1}
 .land #map{height:112px}.land #gas{height:122px}.land #brk{height:96px}.land #toast{top:calc(var(--top) + 4px)}
 @media (max-height:640px){#app:not(.land) #map{height:104px}#app:not(.land) #wheel{width:132px;height:132px}#app:not(.land) #gas{height:112px}#app:not(.land) #brk{height:88px}}
 </style>

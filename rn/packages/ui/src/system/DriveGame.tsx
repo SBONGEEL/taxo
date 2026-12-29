@@ -116,8 +116,9 @@ export function DriveGame({ onClose, interrupt = null, hold = false }: Props) {
           <Button testID="drive-game-leave" label={ui.pick('إغلاق', 'Fermer')} kind="ink" size="md" onPress={onClose} />
         </View>
       ) : null}
+      {/* تحت بلاغَي النظام لا خلفهما — «قبِل كابتنٌ رحلتك» يعلوها ستَّ ثوانٍ */}
       {shown ? (
-        <View style={[styles.interrupt, { top: insets.top + space.md, backgroundColor: ui.c.surface, borderColor: ui.c.accent, elevation: elevation.floating }]} accessibilityRole="alert" testID="drive-game-interrupt">
+        <View style={[styles.interrupt, { top: insets.top + 132, backgroundColor: ui.c.surface, borderColor: ui.c.accent, elevation: elevation.floating }]} accessibilityRole="alert" testID="drive-game-interrupt">
           <Txt v="title">{shown.title}</Txt>
           <Button testID="drive-game-to-ride" label={ui.pick('إلى رحلتي', 'Vers ma course')} kind="primary" size="lg" onPress={onClose} />
           <Press testID="drive-game-continue" onPress={() => setPassed(shown.key)} label={ui.pick('أكمل اللعب', 'Continuer à jouer')} style={styles.continue}>

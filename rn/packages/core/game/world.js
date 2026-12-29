@@ -120,7 +120,7 @@ const chevGeo=()=>{const k=hx('#FFFFFF'),g=new Geo();for(const s of[-1,1])g.quad
 const pinGeo=col=>{const g=new Geo(),k=hx(col);g.ball(0,1.2,0,.75,k,1,12);for(let i=0;i<12;i++){const a=i/12*6.283,b=(i+1)/12*6.283;g.tri([Math.cos(b)*.6,.8,Math.sin(b)*.6],[Math.cos(a)*.6,.8,Math.sin(a)*.6],[0,-.6,0],k)}return g};
 /* ——— الإشارة: عمودٌ بعد التقاطع وذراعٌ فوق حارتي ورأسٌ كبيرٌ معلَّق — يراه من يقف عند الخطّ ومن يأتي من بعيد. الشكلُ في إطار التقاطع: الأمامُ ‎-z */
 const LX=LO,LZ=-(RW/2+1.1),LY=q=>6.62-q*.66,LAMP=['#FF3B2A','#FFB81F','#21D06B'];
-const lightGeo=()=>{const g=new Geo(),k=hx('#20242C'),o=-LZ;g.box(o,.1,LZ,.24,7.1,.24,k);g.box((o+LX-.4)/2,6.95,LZ,o-LX+.4,.16,.16,k);g.box(LX,4.86,LZ-.06,1.12,2.42,.1,hx('#F4F1EA'));g.box(LX,4.96,LZ+.12,.92,2.2,.34,k);['#5A1A14','#5C4412','#0F4A2A'].forEach((c,q)=>g.ell(LX,LY(q),LZ+.3,.27,.27,.1,hx(c),null,12));return g};
+const lightGeo=()=>{const g=new Geo(),k=hx('#20242C'),o=-LZ;g.box(o,.1,LZ,.24,7.1,.24,k);g.box((o+LX-.4)/2,6.95,LZ,o-LX+.4,.16,.16,k);g.box(LX,4.86,LZ-.08,1.12,2.42,.1,k);g.quad([LX-.56,4.86,LZ+.04],[LX+.56,4.86,LZ+.04],[LX+.56,7.28,LZ+.04],[LX-.56,7.28,LZ+.04],hx('#F4F1EA'),[0,0,1]);g.box(LX,4.96,LZ+.12,.92,2.2,.34,k);['#5A1A14','#5C4412','#0F4A2A'].forEach((c,q)=>g.ell(LX,LY(q),LZ+.3,.27,.27,.1,hx(c),null,12));return g};
 const bulb=(col,q)=>new Geo().ell(LX,LY(q),LZ+.32,.3,.3,.14,hx(col),LIT,14);
 const haloGeo=(col,q)=>{const g=new Geo(),k=hx(col),n=20,p=(a,r)=>[LX+Math.cos(a)*r,LY(q)+Math.sin(a)*r,LZ+.5];for(let i=0;i<n;i++)g.tri([LX,LY(q),LZ+.5],p(i/n*6.2832,1.35),p((i+1)/n*6.2832,1.35),k,[0,0,1],[[.62,0,-5],[0,0,-5],[0,0,-5]]);return g};
 
