@@ -163,6 +163,7 @@ public final class OfferAlert {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;
+        createScreen(manager);
         createBeep(context, manager, CHANNEL_V3, "طلبات الرحلات",
                 "«TAXO بيب بيب» — تصيح ولو كان الهاتفُ صامتاً.", AudioAttributes.USAGE_ALARM);
         createBeep(context, manager, CHANNEL_V3_QUIET, "طلبات الرحلات · تتبع الوضع الصامت",
@@ -185,6 +186,23 @@ public final class OfferAlert {
                         .setUsage(AudioAttributes.USAGE_ALARM)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build());
+        manager.createNotificationChannel(channel);
+    }
+
+    /**
+     * <b>قناةُ شاشة الطلب بلا صوتٍ ولا اهتزاز</b> — النغمةُ نغمةُ {@link OfferTone} نفسُها، فلا يرنّ اثنان. وأهميّتُها قصوى: بغيرها لا يفتح
+     * النظامُ ملءَ الشاشة.
+     */
+    private static final String CHANNEL_SCREEN = "taxo.offer.screen";
+
+    private static void createScreen(NotificationManager manager) {
+        if (manager.getNotificationChannel(CHANNEL_SCREEN) != null) return;
+        NotificationChannel channel = new NotificationChannel(CHANNEL_SCREEN, "شاشة الطلب", NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription("تعرض الطلب فوق الشاشة المقفلة — والتطبيق يرن بنغمته.");
+        channel.setSound(null, null);
+        channel.enableVibration(false);
+        channel.setShowBadge(true);
+        channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         manager.createNotificationChannel(channel);
     }
 
@@ -329,8 +347,11 @@ public final class OfferAlert {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return false;
 
+        // **نرنّ بأنفسنا لا بصوت القناة** (S21 مقفلٌ وصامت، ٢٩/١٢: ظهر الطلبُ خمساً ولم يرنّ ولا مرّة): سامسونج يُسكت صوتَ القناة في الوضع الصامت
+        // ولو كانت على مجرى المنبّه، والإعدادُ يَعِد «حتى في الوضع الصامت». ونغمةُ الورقة والفقاعة نفسُها ترنّ هناك. **فإن تعذّرت يعود صوتُ القناة**
+        boolean ours = OfferTone.start(context, offer.seconds) && OfferTone.handled();
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                ? new Notification.Builder(context, channelFor(context))
+                ? new Notification.Builder(context, ours ? CHANNEL_SCREEN : channelFor(context))
                 : new Notification.Builder(context);
         builder.setContentTitle("طلب رحلة جديد")
                 // **المهلةُ والأجرةُ في نصِّ الإشعار** (قرارُ المالك): «إشعارٌ
@@ -354,7 +375,7 @@ public final class OfferAlert {
         // **ويتكرّر صوتُ القناة حتى يُطوى الإشعار** (§٦١-ل/٥): منبّهُ الهاتف الذي
         // كان طويلٌ بطبعه، **وصوتُ الطلب ثانيتان** — فبلا التكرار يرنّ مرّةً ويسكت
         // والمهلةُ تجري. **والطيُّ مضمونٌ**: `hide` عند كلِّ نهاية، و`setTimeoutAfter` بالمهلة
-        notification.flags |= Notification.FLAG_INSISTENT;
+        if (!ours) notification.flags |= Notification.FLAG_INSISTENT;
         manager.notify(NOTIFICATION_ID, notification);
 
         // **ولا شاشةَ فارغة**: من مُنح ملءَ الشاشة يُفتح له النشاطُ مباشرةً
@@ -366,7 +387,7 @@ public final class OfferAlert {
                 // إطلاقٌ من الخلفية قد يُمنع — والإشعارُ هو الطريقُ الثاني
             }
         }
-        // **والصوتُ صوتُ القناة** — يرنّ ما دام الإشعارُ قائماً، ولو مُنع النشاط
+        // **والصوتُ نغمتُنا** (أو صوتُ القناة إن تعذّرت) — ترنّ ما دام العرضُ قائماً ولو مُنع النشاط، وتقف بـ`hide` أو بانقضاء المهلة
         return true;
     }
 

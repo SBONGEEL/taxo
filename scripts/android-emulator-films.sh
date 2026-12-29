@@ -127,11 +127,11 @@ adb shell am kill "$PKG"; sleep 2
 [ -z "$(adb shell pidof "$PKG" | tr -d '\r')" ] && say "✓ العمليّةُ ميتة قبل الطلب" || say "· العمليّةُ ما زالت حيّة"
 ring beep-closed 10; expect "التطبيقُ مغلق" "start usage=alarm"
 adb logcat -c; probe --es mode hide; sleep 1
-# هـ) الشاشةُ مقفلة — ملءُ الشاشة بصوت قناة `taxo.offer.v3` مكرَّراً (FLAG_INSISTENT)
+# هـ) الشاشةُ مقفلة — ملءُ الشاشة على `taxo.offer.screen` الصامتة، والنغمةُ نغمةُ `OfferTone` (٢٩/١٢: صوتُ القناة أسكته هاتفٌ صامت)
 adb shell input keyevent KEYCODE_SLEEP; sleep 2
 ring beep-locked 10
 adb shell dumpsys notification --noredact > "$OUT/beep-locked-notification.txt" 2>&1
-if grep -q "channel=taxo.offer.v3\b\|taxo.offer.v3 " "$OUT/beep-locked-notification.txt"; then say "✓ بيب: الشاشةُ مقفلة — إشعارُ ملء الشاشة على taxo.offer.v3"; else say "✗ بيب: الشاشةُ مقفلة — لا إشعارَ على taxo.offer.v3"; fi
+if grep -q "taxo.offer.screen" "$OUT/beep-locked-notification.txt"; then say "✓ بيب: الشاشةُ مقفلة — إشعارُ ملء الشاشة على taxo.offer.screen"; else say "✗ بيب: الشاشةُ مقفلة — لا إشعارَ على taxo.offer.screen"; fi
 grep -m3 -E "fullscreenIntent|flags=0x|mSound|sound=" "$OUT/beep-locked-notification.txt" >> "$LOG" || true
 adb shell dumpsys audio > "$OUT/beep-locked-audio.txt" 2>&1
 grep -iE "usage=USAGE_ALARM" "$OUT/beep-locked-audio.txt" | head -3 >> "$LOG" || true

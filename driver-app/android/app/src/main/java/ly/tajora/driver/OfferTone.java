@@ -38,17 +38,21 @@ final class OfferTone {
     private static final long[] PULSE = {0, 350, 200, 350, 900};
     private static MediaPlayer player;
     private static Vibrator vibrator;
+    /** **أدّى ما يريده الكبتن؟** يعزف، أو اختار الاهتزازَ وحدَه وهاتفُه صامت — و{@code false} تعذّر الصوتُ فيرنّ غيرُه */
+    private static boolean handled;
 
     private OfferTone() {}
 
     /** يبدأ النغمةَ والاهتزازَ مكرَّرَين حتى {@link #stop} أو انقضاء {@code seconds}. <b>و{@code true} = يرنّ أو يهتزّ بنفسه</b>. */
     static synchronized boolean start(Context context, int seconds) {
         stop();
+        handled = false;
         boolean loud = OfferAlert.silentRing(context);
         buzz(context);
         MAIN.postDelayed(EXPIRE, Math.max(1, seconds) * 1000L);
         if (!loud && quietPhone(context)) {
             // **الكبتنُ أطفأ «حتى في الصامت» وهاتفُه صامت** — يهتزّ ولا يصيح، وهو ما اختاره
+            handled = true;
             Log.i(TAG, "start vibrate-only seconds=" + seconds);
             return true;
         }
@@ -71,6 +75,7 @@ final class OfferTone {
             return vibrator != null;
         }
         player = next;
+        handled = true;
         return true;
     }
 
@@ -115,6 +120,10 @@ final class OfferTone {
         }
         player.release();
         player = null;
+    }
+
+    static synchronized boolean handled() {
+        return handled;
     }
 
     /** **أيعزف الآن؟** — للمسبار وللسجلّ، والمشغّلُ المحرَّرُ لا يعزف */
