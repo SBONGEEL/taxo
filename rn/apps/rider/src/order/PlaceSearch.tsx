@@ -550,12 +550,12 @@ export function PlaceSearch({
             testID="search-voice"
             onPress={speak}
             disabled={listening}
-            label={listening ? tr('يستمع…') : tr('قل وجهتك بصوتك')}
+            label={listening ? tr('يستمع…') : title === undefined ? tr('قل وجهتك بصوتك') : ui.pick('قل المكان بصوتك', 'Dites le lieu')}
             style={[styles.voice, { backgroundColor: ui.c.accent, opacity: listening ? 0.7 : 1 }]}
           >
             <LineIcon name="mic" size={20} color={ui.c.onAccent} />
             <Txt v="bodyStrong" color={ui.c.onAccent} numberOfLines={1}>
-              {listening ? tr('يستمع…') : tr('قل وجهتك بصوتك')}
+              {listening ? tr('يستمع…') : title === undefined ? tr('قل وجهتك بصوتك') : ui.pick('قل المكان بصوتك', 'Dites le lieu')}
             </Txt>
           </Press>
         ) : null}

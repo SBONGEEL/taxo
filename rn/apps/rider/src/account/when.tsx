@@ -43,9 +43,9 @@ export function TimeBoxes({ value, onChange, label, testID }: { value: string; o
       <LineIcon name="history" size={18} color={ui.c.muted} />
       <TextInput
         testID={`${testID}-hour`}
-        accessibilityLabel={`${label} — HH`}
+        accessibilityLabel={`${label} — ${ui.pick('ساعة', 'HH')}`}
         value={hour}
-        placeholder="HH"
+        placeholder={ui.pick('ساعة', 'HH')}
         placeholderTextColor={ui.c.muted}
         keyboardType="number-pad"
         maxLength={2}
@@ -65,9 +65,9 @@ export function TimeBoxes({ value, onChange, label, testID }: { value: string; o
       <TextInput
         ref={minuteRef}
         testID={`${testID}-minute`}
-        accessibilityLabel={`${label} — MM`}
+        accessibilityLabel={`${label} — ${ui.pick('دقيقة', 'MM')}`}
         value={minute}
-        placeholder="MM"
+        placeholder={ui.pick('دقيقة', 'MM')}
         placeholderTextColor={ui.c.muted}
         keyboardType="number-pad"
         maxLength={2}

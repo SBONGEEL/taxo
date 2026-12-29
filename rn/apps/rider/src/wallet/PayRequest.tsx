@@ -474,7 +474,7 @@ export function PayRequest({ handoff, onBack, onWallet, onSupport }: Props) {
                     maxLength={10}
                     value={transferDate}
                     onChangeText={setTransferDate}
-                    placeholder="YYYY-MM-DD"
+                    placeholder={new Date().toISOString().slice(0, 10)}
                   />
                 ) : null}
                 <Press

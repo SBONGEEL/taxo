@@ -495,9 +495,9 @@ export function DateBoxes({
       <LineIcon name="calendar" size={20} color={ui.c.muted} />
       <TextInput
         testID={`${testID}-day`}
-        accessibilityLabel={`${label} — DD`}
+        accessibilityLabel={`${label} — ${ui.pick('يوم', 'JJ')}`}
         value={day}
-        placeholder="DD"
+        placeholder={ui.pick('يوم', 'JJ')}
         placeholderTextColor={ui.c.muted}
         keyboardType="number-pad"
         maxLength={2}
@@ -514,9 +514,9 @@ export function DateBoxes({
       <TextInput
         ref={monthRef}
         testID={`${testID}-month`}
-        accessibilityLabel={`${label} — MM`}
+        accessibilityLabel={`${label} — ${ui.pick('شهر', 'MM')}`}
         value={month}
-        placeholder="MM"
+        placeholder={ui.pick('شهر', 'MM')}
         placeholderTextColor={ui.c.muted}
         keyboardType="number-pad"
         maxLength={2}
@@ -533,9 +533,9 @@ export function DateBoxes({
       <TextInput
         ref={yearRef}
         testID={`${testID}-year`}
-        accessibilityLabel={`${label} — YYYY`}
+        accessibilityLabel={`${label} — ${ui.pick('سنة', 'AAAA')}`}
         value={year}
-        placeholder="YYYY"
+        placeholder={ui.pick('سنة', 'AAAA')}
         placeholderTextColor={ui.c.muted}
         keyboardType="number-pad"
         maxLength={4}

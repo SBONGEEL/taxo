@@ -532,7 +532,7 @@ export function PayRequest({ handoff, onBack, onWallet, onCard, onSupport }: Pro
               <View style={styles.stack}>
                 <Field testID="pay-reference" label={tr('رقم التحويل')} hint={tr('كما يظهر في الإيصال')} autoCapitalize="none" autoCorrect={false} value={reference} onChangeText={setReference} />
                 {isBaridi ? (
-                  <Field testID="pay-date" label={tr('تاريخ التحويل')} keyboardType="numbers-and-punctuation" autoCorrect={false} maxLength={10} value={transferDate} onChangeText={setTransferDate} placeholder="YYYY-MM-DD" />
+                  <Field testID="pay-date" label={tr('تاريخ التحويل')} keyboardType="numbers-and-punctuation" autoCorrect={false} maxLength={10} value={transferDate} onChangeText={setTransferDate} placeholder={new Date().toISOString().slice(0, 10)} />
                 ) : null}
                 <Press
                   testID="pay-receipt"

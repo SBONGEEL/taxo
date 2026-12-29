@@ -200,9 +200,9 @@ function PostForm({
         <LineIcon name="history" size={20} color={ui.c.muted} />
         <TextInput
           testID="intercity-hour"
-          accessibilityLabel={`${tr('موعد الانطلاق')} — HH`}
+          accessibilityLabel={`${tr('موعد الانطلاق')} — ${ui.pick('ساعة', 'HH')}`}
           value={hour}
-          placeholder="HH"
+          placeholder={ui.pick('ساعة', 'HH')}
           placeholderTextColor={ui.c.muted}
           keyboardType="number-pad"
           maxLength={2}
@@ -219,9 +219,9 @@ function PostForm({
         <TextInput
           ref={minuteRef}
           testID="intercity-minute"
-          accessibilityLabel={`${tr('موعد الانطلاق')} — MM`}
+          accessibilityLabel={`${tr('موعد الانطلاق')} — ${ui.pick('دقيقة', 'MM')}`}
           value={minute}
-          placeholder="MM"
+          placeholder={ui.pick('دقيقة', 'MM')}
           placeholderTextColor={ui.c.muted}
           keyboardType="number-pad"
           maxLength={2}
