@@ -13,7 +13,7 @@ import { holdSheets, type BarTab, Button, ChatSheet, dismissOpening, FloatBar, L
 
 import type { Ride } from '@/api/types';
 import { dismissNotice, presentNotice, useNotices } from '@/components/PushNotices';
-import { claimCaptainOpening } from '@/lib/attention';
+import { claimCaptainOpening, UNCONFIRMED_FLAG, refreshCaptainUnconfirmed } from '@/lib/attention';
 import { useFeature } from '@/lib/config';
 import { tr } from '@/lib/i18n';
 import { barOf } from '@/lib/nav-bar';
@@ -222,6 +222,19 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     if (claimCaptainOpening(owner)) setWaitingOpen(true);
   }, [owner, hasWaiting, urgent, tab, settling]);
   const closeWaiting = useCallback(() => setWaitingOpen(false), []);
+  // **يختار الراكبُ طريقةَ الدفع بعد أن يغلق الكابتنُ شاشةَ التحصيل** (حجزٌ مجدول، S21 ٢٩/١٢: دفعةٌ تنتظر تأكيدَه والرئيسيّةُ لا تقول) —
+  // فبعد كلِّ تحصيلٍ يُسأل الخادمُ على فتراتٍ تطول خمسَ دقائق، ثمّ يقف
+  const settledOnce = useRef(false);
+  const asksWaiting = app.feature(UNCONFIRMED_FLAG);
+  useEffect(() => {
+    if (settling !== null) {
+      settledOnce.current = true;
+      return undefined;
+    }
+    if (!settledOnce.current || owner === null || !asksWaiting) return undefined;
+    const timers = [10, 25, 50, 100, 180, 300].map((seconds) => setTimeout(() => void refreshCaptainUnconfirmed(owner).catch(() => undefined), seconds * 1000));
+    return () => timers.forEach(clearTimeout);
+  }, [settling, owner, asksWaiting]);
 
   // **الإشعارات** — صفحةٌ فوق الرئيسيّة؛ وما يفتحه صفٌّ منها يعلوها، فالرجوعُ منه يعود إليها (كما في الأصل).
   // وجهةُ الصفّ مسارٌ من مسارات التطبيق الحاليّ: ما بُني يُفتح، وما لم يُبنَ يقول ذلك باسمه

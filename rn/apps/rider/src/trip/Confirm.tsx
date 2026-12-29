@@ -230,6 +230,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
         guaranteed: c.guaranteed || undefined,
         // **العرضُ يُحجز لهذا الموعد** — حين رأى ما يدفعه وحدَه
         first_ride: c.freeOffer !== null ? true : undefined,
+        payment_method_hint: unconfirmedOn ? c.payMethod?.method : undefined,
       });
       setOptionsOpen(false);
       choose(null);

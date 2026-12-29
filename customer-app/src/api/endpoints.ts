@@ -648,6 +648,8 @@ export const createBooking = (body: {
   guaranteed?: boolean;
   /** **«رحلتك الأولى علينا»** — يُحجز العرضُ لهذا الموعد؛ يُرسل حين رأى صاحبُه ما يدفعه وحدَه */
   first_ride?: boolean;
+  /** **طريقةُ الدفع التي على التذكرة** (٢٩/١٢: حجزٌ بلاها ⇐ دفعتُه لا تولد مع نهاية الرحلة ولا تظهر في «ينتظرون تأكيدك») */
+  payment_method_hint?: PaymentMethod;
 }) => api.post<Booking>("/me/bookings", body);
 
 export const cancelBooking = (bookingId: string) =>
