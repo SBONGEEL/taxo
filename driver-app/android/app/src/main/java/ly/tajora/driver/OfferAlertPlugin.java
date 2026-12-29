@@ -195,6 +195,8 @@ public class OfferAlertPlugin extends Plugin {
     @PluginMethod
     public void hide(PluginCall call) {
         OfferAlert.hide(getContext());
+        // **السحبُ من هنا وحدَه** — لا من `hide` العامّ: عودةُ التطبيق إلى الواجهة تناديه، وقد تقع لحظةَ إضاءة الشاشة بالطلب نفسِه
+        OfferActivity.withdraw();
         call.resolve();
     }
 }

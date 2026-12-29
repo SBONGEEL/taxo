@@ -2,6 +2,7 @@ package ly.tajora.driver;
 
 import android.app.Activity;
 import android.app.KeyguardManager;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -12,6 +13,8 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import java.lang.ref.WeakReference;
 
 /**
  * <b>الشاشة ٠٣ (شاشةٌ مقفلة) والشاشة ٠٤-البديل — نمطُ المكالمة الواردة.</b>
@@ -45,6 +48,21 @@ public class OfferActivity extends Activity {
     private RingView ring;
     private boolean settled = false;
 
+    /** الشاشةُ المعروضةُ الآن — واحدةٌ أبداً ({@code singleTask}). */
+    private static WeakReference<OfferActivity> shown = new WeakReference<>(null);
+
+    /**
+     * <b>طلبٌ سُحب تُغلق شاشتُه معه</b> — كان إلغاءُ الراكب يمحو الإشعارَ وحدَه، فتبقى البطاقةُ فوق القفل حتى آخر عدّادها (S21، ٢٠٢٦-١٢-٢٩).
+     * <b>ولا يمسّ ما ضُغط فيه</b>: قبولٌ في طريقه يُكمل حتى يُفتح القفل ({@link #leave}).
+     */
+    static void withdraw() {
+        OfferActivity screen = shown.get();
+        if (screen == null) return;
+        screen.runOnUiThread(() -> {
+            if (!screen.settled && !screen.isFinishing()) screen.finishAndRemoveTask();
+        });
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -63,8 +81,24 @@ public class OfferActivity extends Activity {
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        OfferData offer = OfferData.from(getIntent());
-        boolean locked = getIntent().getBooleanExtra(EXTRA_LOCKED, true);
+        shown = new WeakReference<>(this);
+        draw(getIntent());
+    }
+
+    /** <b>طلبٌ جديدٌ والشاشةُ قائمة</b>: النظامُ يسلّمه هنا لا إلى شاشةٍ ثانية — وبلا هذا بقيت بطاقةُ القديم، و«اقبل» فيها يقبل ما ذهب. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (timer != null) timer.cancel();
+        stopVoice();
+        settled = false;
+        draw(intent);
+    }
+
+    private void draw(Intent intent) {
+        OfferData offer = OfferData.from(intent);
+        boolean locked = intent.getBooleanExtra(EXTRA_LOCKED, true);
         OfferPalette p = OfferPalette.of(this);
         setContentView(build(offer, p, locked));
         start(offer);
@@ -252,6 +286,7 @@ public class OfferActivity extends Activity {
         if (timer != null) timer.cancel();
         OfferAlert.hide(this);
         OfferApi.accept(this, offer.rideId, ok -> {
+            if (superseded(offer)) return;
             if (ok) leave();
             else finishAndRemoveTask();
         });
@@ -280,7 +315,14 @@ public class OfferActivity extends Activity {
         stopVoice();
         if (timer != null) timer.cancel();
         OfferAlert.hide(this);
-        OfferApi.decline(this, offer.rideId, ok -> finishAndRemoveTask());
+        OfferApi.decline(this, offer.rideId, ok -> {
+            if (!superseded(offer)) finishAndRemoveTask();
+        });
+    }
+
+    /** جوابُ طلبٍ سابقٍ وصل وقد حلّ محلَّه غيرُه — لا يطوي بطاقةَ الجديد. */
+    private boolean superseded(OfferData offer) {
+        return !offer.rideId.equals(OfferData.from(getIntent()).rideId);
     }
 
     /** <b>فقاعةُ الحال لا تُغطّي الطلبَ بملء الشاشة</b> (§١٠٣ A/1، قِيس على محاكي CI ٢٠٢٦-١١-١٨: كانت فوق شارة TAXO) — وتعود بعده. */
@@ -298,6 +340,7 @@ public class OfferActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (shown.get() == this) shown.clear();
         if (timer != null) timer.cancel();
         stopVoice();
         super.onDestroy();

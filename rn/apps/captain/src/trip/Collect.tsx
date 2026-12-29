@@ -59,13 +59,17 @@ export function Collect({ ride, onDone }: { ride: Ride; onDone: () => void }) {
 
   // ——— الدفعاتُ: تُقرأ وتُعاد كلَّ خمس ثوانٍ — الراكبُ قد يختار قناته بعد أن فُتحت الشاشة، ولا حدثَ لذلك على المقبس
   const [state, setState] = useState<RidePayments | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setError] = useState<string | null>(null);
+  // خطأُ القراءة وحدَه يزول بقراءةٍ تنجح — كانت «اتصالك ضعيف» تبقى بعد عودة الشبكة وتأكيد المال (٢٨/١٢)
+  const [readError, setReadError] = useState<string | null>(null);
+  const error = failed ?? readError;
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try {
       setState(await getRidePayments(ride.id));
+      setReadError(null);
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة الدفعة'));
+      setReadError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة الدفعة'));
     }
   }, [ride.id]);
   useEffect(() => {
