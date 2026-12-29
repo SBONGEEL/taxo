@@ -45,7 +45,7 @@ export function Face({ id, load, name, size, background, color, style, testID }:
     <View style={[styles.face, { width: size, height: size, borderRadius: size / 2, backgroundColor: background }, style]} testID={testID}>
       {uri ? (
         // الاسمُ مكتوبٌ بجانبها — ووصفٌ يكرّره يجعل قارئَ الشاشة يقوله مرّتين
-        <Image source={{ uri }} style={{ width: size, height: size }} resizeMode="cover" accessible={false} testID={testID ? `${testID}-image` : undefined} />
+        <Image source={{ uri }} style={{ width: size, height: size }} resizeMode="cover" resizeMethod="resize" accessible={false} testID={testID ? `${testID}-image` : undefined} />
       ) : (
         <Txt color={color} style={{ fontFamily: fonts.bold, fontSize: Math.round(size * 0.4), lineHeight: Math.round(size * 0.56) }}>
           {(name ?? '').trim().charAt(0)}

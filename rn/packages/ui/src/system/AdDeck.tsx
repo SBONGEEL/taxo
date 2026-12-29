@@ -13,11 +13,13 @@
 // **قيمةٌ واحدةٌ للرزمة كلِّها** (`pos`) لا تعود إلى الصفر أبداً: موضعُ البطاقة `j` هو `j − pos`، ومنه وحدَه مكانُها وحجمُها وظلُّها — فلا قفزةَ
 // حين يتبدّل دورُها، والحركةُ على محرّك الهاتف. و«خلف المجموعة» نسخةٌ ثانيةٌ للبطاقة تحتها: تُبدَّل بها عند أقصى الجانب حيث لا تتراكبان.
 //
+// **ثلاثُ صورٍ جاهزةٍ تُحرَّك ولا تُرسم** (أمرُ الجودة ٢٩/١٢، مقيسٌ على هواوي 2356): كان التدرّجُ يُرسم على المعالج والظلُّ يُحسب مع كلِّ إطار،
+// فتأخّرت إطاراتُ التقليب كلُّها. الآن أرضُ البطاقة بظلِّها نسيجٌ، ومحتواها نسيج، والعتمةُ فوقهما — ويتبدّل الموضعُ والشفافيّةُ وحدَهما.
+//
 // **المقيسُ على S21 (2064)**: سبعةَ عشرَ إعلاناً على خادم التجربة — فلا يُركَّب إلا ما حول الأماميّة، والشرطاتُ تصير رقماً («4/17») فوق خمسة.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, PanResponder, StyleSheet, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { INK, fonts, radius, space } from '@taxo/core';
 
 import { LineIcon } from './Icon';
@@ -58,6 +60,8 @@ const STRIP = 46;
  *  عدّادُ الرزمة وعنوانُ الإعلان بسطرٍ صغير — فارتفاعُ البطاقة ارتفاعُ بطاقة اللوحة (≈148 على عرض 332)، لا أطول.
  *  قِيس على S21 (2072): شريطُ الـ46 جعل الرزمةَ أطولَ من اللوحة بعشرين فنزلت الخدماتُ تحت الشريط السفليّ. */
 const SLIM = 28;
+/** ما يحتاجه ظلُّ البطاقة حولها */
+const SHADE = 24;
 /** ما يظهر من البطاقتَين الخلفيّتَين تحت الأماميّة */
 const PEEK = 18;
 /** نسبةُ صور الإعلانات الحيّة (قيمةُ `AdBoard` الحاليّ) — عليها يُحسب ارتفاعُ الرزمة */
@@ -223,7 +227,6 @@ function DeckCard({ banner, loadImage, tone, place, front, under, index, count, 
   }, [place, pos, side, under, width]);
 
   const opens = banner.link_kind !== 'none' && banner.link !== null;
-  const gradientId = `taxo-ad-${place}-${under ? 'u' : 't'}`;
   const where =
     count < 2 ? null : count > MAX_DASHES ? (
       <Txt color={paint.text} style={styles.counter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -256,20 +259,23 @@ function DeckCard({ banner, loadImage, tone, place, front, under, index, count, 
         testID={front && !under ? 'home-ad-front' : undefined}
         onPress={onPress}
         label={banner.body ? `${banner.title}، ${banner.body}` : banner.title}
-        style={[styles.card, { height, borderColor: ui.scheme === 'dark' && tone === 'ink' ? ui.c.inkBorder : 'transparent' }]}
+        style={{ height }}
       >
-        <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
-          <Defs>
-            <LinearGradient id={gradientId} x1="0.1" y1="0" x2="0.9" y2="1">
-              <Stop offset="0" stopColor={paint.stops[0]} />
-              <Stop offset="0.52" stopColor={paint.stops[1]} />
-              <Stop offset="1" stopColor={paint.stops[2]} />
-            </LinearGradient>
-          </Defs>
-          <Rect x="0" y="0" width="100" height="100" fill={`url(#${gradientId})`} />
-        </Svg>
+        {/* الأرضُ وظلُّها — الهامشُ حولها كي لا يُقصّ الظلُّ في نسيجها */}
+        <View pointerEvents="none" renderToHardwareTextureAndroid style={styles.groundRoom}>
+          <View
+            style={[
+              styles.ground,
+              {
+                backgroundColor: paint.stops[1],
+                experimental_backgroundImage: `linear-gradient(150deg, ${paint.stops[0]} 0%, ${paint.stops[1]} 52%, ${paint.stops[2]} 100%)`,
+                borderColor: ui.scheme === 'dark' && tone === 'ink' ? ui.c.inkBorder : 'transparent',
+              },
+            ]}
+          />
+        </View>
         {/* ما خلف الأماميّة حافّةٌ لونيّةٌ فقط — نصُّها لا يُقرأ ولا يتزاحم */}
-        <Animated.View style={[styles.cardBody, { opacity: look.body }]}>
+        <Animated.View renderToHardwareTextureAndroid style={[styles.cardBody, { opacity: look.body }]}>
           {image ? (
             <>
               {/* الصورةُ بنسبتها (2.69) تملأ العرضَ تماماً — `contain` يحمي صورةً بنسبةٍ أخرى من القصّ */}
@@ -277,6 +283,7 @@ function DeckCard({ banner, loadImage, tone, place, front, under, index, count, 
                 source={{ uri: image }}
                 style={styles.media}
                 resizeMode={fits ? 'cover' : 'contain'}
+                resizeMethod="resize"
                 onLoad={(event) => {
                   const { width: wide, height: tall } = event.nativeEvent.source;
                   if (tall > 0) setFits(Math.abs(wide / tall / MEDIA_RATIO - 1) < 0.04);
@@ -502,10 +509,11 @@ export function AdDeck<B extends DeckBanner>({ banners, width, active, loadImage
 
 const styles = StyleSheet.create({
   // ظلٌّ مرسومٌ لا `elevation`: الارتفاعُ في أندرويد يغلب ترتيبَ الرسم فتطفو الخلفيّةُ فوق الأماميّة
-  cardWrap: { position: 'absolute', left: 0, right: 0, top: 0, borderRadius: radius.card, transformOrigin: 'bottom', boxShadow: '0px 6px 16px rgba(20, 22, 26, 0.16)' },
-  dim: { backgroundColor: '#000000' },
-  card: { borderRadius: radius.card, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
-  cardBody: { flex: 1 },
+  cardWrap: { position: 'absolute', left: 0, right: 0, top: 0, borderRadius: radius.card, transformOrigin: 'bottom' },
+  dim: { backgroundColor: '#000000', borderRadius: radius.card },
+  groundRoom: { position: 'absolute', left: -SHADE, right: -SHADE, top: -SHADE, bottom: -SHADE, padding: SHADE },
+  ground: { flex: 1, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, boxShadow: '0px 6px 16px rgba(20, 22, 26, 0.16)' },
+  cardBody: { flex: 1, borderRadius: radius.card, overflow: 'hidden' },
   media: { flex: 1, width: '100%' },
   textRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: 18, paddingTop: space.lg },
   textCol: { flex: 1, minWidth: 0, gap: space.xs },
