@@ -346,6 +346,11 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     let dispose: (() => void) | null = null;
     listenToPush({
       received: (data, { title, body }) => {
+        // **«طلب قريب» والتطبيقُ أمامه** — بطاقتُه مباشرةً، وتُغلق اللعبةُ في الرسمة نفسِها؛ ولا يُقبل شيءٌ بلا ضغطته
+        if (data.type === 'nearby_request' && data.alert_id) {
+          setNearbyId(data.alert_id);
+          return;
+        }
         presentNotice({ title, body, data });
         reread.current().catch(() => undefined);
       },

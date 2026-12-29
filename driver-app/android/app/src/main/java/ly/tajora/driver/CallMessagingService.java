@@ -30,7 +30,12 @@ public class CallMessagingService extends MessagingService {
     public void onMessageReceived(@NonNull RemoteMessage remoteMessage) {
         Map<String, String> data = remoteMessage.getData();
         String type = data.get("type");
-        // **«طلب قريب» لغير المتّصل** — ترسمه وتمحوه الحزمةُ وحدَها، ولا يمضي إلى الواجهة: لا بلاغَ له داخل التطبيق
+        // **«طلب قريب» لغير المتّصل** — ترسمه وتمحوه الحزمةُ وحدَها. **والتطبيقُ أمامه** (يقرأ أو يلعب) يفتح بطاقتَه من الواجهة: إشعارٌ في
+        // الشريط لا يراه من ينظر إلى الشاشة
+        if (NearbyAlert.REQUEST.equals(type) && CallAlert.appInFront(this)) {
+            super.onMessageReceived(remoteMessage);
+            return;
+        }
         if (NearbyAlert.handles(type)) {
             NearbyAlert.handle(this, data, remoteMessage.getMessageId());
             return;
