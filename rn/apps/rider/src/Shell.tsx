@@ -911,7 +911,15 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             setMapPick(null);
             setAwaitingPickup(null);
           }}
-          target={mapPick.purpose === 'pickup' ? tr('نقطة الانطلاق') : undefined}
+          target={
+            mapPick.purpose === 'pickup'
+              ? tr('نقطة الانطلاق')
+              : mapPick.purpose === 'item'
+                ? ui.pick('مكان غرضك', 'l’endroit de votre objet')
+                : mapPick.purpose === 'stop'
+                  ? ui.pick('المحطة', 'l’arrêt')
+                  : undefined
+          }
           start={mapPick.near ?? mapPick.center}
           here={mapPick.near}
           mapToken={app.config?.providers.mapbox?.public_token ?? null}

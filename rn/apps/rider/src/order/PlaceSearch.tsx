@@ -347,8 +347,10 @@ export function PlaceSearch({
       });
     }
     Keyboard.dismiss();
-    onPick({ id: row.id, name: row.name, address: row.address, coordinates: row.coordinates });
+    // **يُغلق أوّلاً ثمّ يختار** — كأخواته. كان العكس، فمن سأله الاختيارُ سؤالاً ثانياً («أغراضي» بلا موقع: «إلى أين يصلك؟») محاه الإغلاقُ
+    // وعاد إلى الرئيسيّة بلا كلمة (هواوي ٢٩/١٢، 2345)
     onClose();
+    onPick({ id: row.id, name: row.name, address: row.address, coordinates: row.coordinates });
   }
 
   async function toggleStar(row: Row) {
