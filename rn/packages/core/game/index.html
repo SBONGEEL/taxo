@@ -3,56 +3,78 @@
 <head>
 <meta charset="utf-8">
 <title>TAXO — نموذج لعبة القيادة</title>
-<meta name="claude:search" content="Playable prototype of a small original 3D taxi driving game for the TAXO apps, in Arabic: a steering wheel and pedals on screen, one full game ride from accepting to drop-off in a small neighbourhood, with a rotating mini map and a route line.">
+<meta name="claude:search" content="Playable prototype of a small original 3D taxi driving game for the TAXO apps, in Arabic: a steering wheel and pedals on screen, one full game ride from accepting to drop-off in a small neighbourhood, with a rotating mini map and a route line. Portrait and landscape.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@700;800&display=swap">
 <style>
-:root{--top:max(12px,env(safe-area-inset-top));--bottom:max(14px,env(safe-area-inset-bottom))}
+:root{--top:max(12px,env(safe-area-inset-top));--bottom:max(12px,env(safe-area-inset-bottom));--ltop:12px;--lend:12px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#CFE2EF;color:#14161A;font:500 16px/1.5 "Readex Pro",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
-#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
-.top{position:fixed;top:var(--top);left:12px;right:12px;display:flex;align-items:center;gap:8px;pointer-events:none}
-.tag{background:#6B4FD8;color:#fff;border-radius:999px;padding:0 16px;min-height:44px;display:flex;align-items:center;font-weight:700}
-.stars{margin-inline-start:auto;background:#fff;border-radius:999px;min-height:44px;padding:0 14px;display:flex;align-items:center;gap:6px;font:800 17px Unbounded}
+#app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden}
+/* أفقيٌّ داخل التطبيق: الشاشةُ كلُّها رُبعُ دورة — أعلى الهاتف يصير يسارَ اللعبة */
+#app.turned{width:100vh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--l:var(--ltop);--r:var(--lend);--top:10px;--bottom:10px}
+#app{--l:12px;--r:12px}
+#app.land:not(.turned){--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right))}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.top{position:absolute;top:var(--top);left:var(--l);right:var(--r);display:flex;align-items:center;gap:8px;pointer-events:none}
+.tag{background:#6B4FD8;color:#fff;border-radius:999px;padding:0 14px;min-height:36px;display:flex;align-items:center;font-weight:700}
+.stars{margin-inline-start:auto;background:#fff;border-radius:999px;min-height:36px;padding:0 12px;display:flex;align-items:center;gap:5px;font:800 16px Unbounded}
 .top button[hidden]{display:none}
 .top button{pointer-events:auto;width:44px;height:44px;border:0;border-radius:50%;background:#fff;display:grid;place-items:center;cursor:pointer}
-#goal{position:fixed;top:calc(var(--top) + 56px);right:12px;left:189px;background:#6B4FD8;color:#fff;border-radius:24px;padding:12px 14px;font-weight:600;line-height:1.35;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-#goal[hidden]{display:none}
-#goal b{font:800 18px Unbounded,"Readex Pro";unicode-bidi:isolate}
-#goal small{display:block;color:#fff;font-size:15px;margin-top:2px}
-#toast{position:fixed;top:calc(var(--top) + 266px);left:50%;transform:translate(-50%,0) scale(.9);background:#14161A;color:#fff;border-radius:999px;padding:9px 20px;font-weight:700;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
-#toast.on{opacity:1;transform:translate(-50%,0) scale(1)}#toast.good{background:#2E8F86}
-.pad{position:fixed;left:0;right:0;bottom:var(--bottom);height:178px;pointer-events:none;direction:ltr}
-.pad>*{position:absolute;pointer-events:auto;touch-action:none}
-#wheel{left:12px;bottom:8px;width:148px;height:148px}
-#map{position:fixed;left:12px;top:calc(var(--top) + 56px);width:165px;height:190px;border-radius:26px;border:4px solid #fff;pointer-events:none}
-#kmh{position:fixed;left:20px;top:calc(var(--top) + 178px);width:60px;height:60px;display:grid;place-content:center;text-align:center;font:800 19px/1.05 Unbounded,"Readex Pro";color:#14161A;pointer-events:none;background:#fff;border-radius:50%}
-#kmh small{display:block;font:600 11px "Readex Pro";color:#4A505C}
-.ped{border:0;border-radius:18px;color:#fff;font:700 15px "Readex Pro";display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;cursor:pointer}
-#gas{right:12px;bottom:8px;width:58px;height:128px;background:linear-gradient(#3AA79C,#227268)}
-#brk{right:78px;bottom:8px;width:60px;height:92px;background:linear-gradient(#D9604C,#A83A2A)}
-.ped.on{transform:translateY(5px) scale(.96);filter:brightness(1.15)}
-#gear{right:12px;bottom:144px;width:126px;height:44px;border:0;border-radius:22px;background:#fff;color:#14161A;font:700 15px "Readex Pro";cursor:pointer}
+/* **النصفُ الأعلى كلُّه للطريق**: عمودان في الأسفل — المقودُ وخريطتُه، والدوّاساتُ واتّجاهُ الطريق — ويتبادلان الجهتين */
+.side{position:absolute;bottom:var(--bottom);display:flex;flex-direction:column;gap:8px;direction:ltr;pointer-events:none}
+.side>*{pointer-events:auto;touch-action:none}
+#A{left:var(--l);width:150px;align-items:center}
+#B{right:var(--r);width:calc(100% - var(--l) - var(--r) - 162px);max-width:210px}
+.swap #A{left:auto;right:var(--r)}.swap #B{right:auto;left:var(--l)}
+#map{width:150px;height:125px;border-radius:24px;border:3px solid #fff;pointer-events:none}
+#wheel{width:150px;height:150px}
+#goal{direction:rtl;background:#6B4FD8;color:#fff;border-radius:20px;min-height:58px;padding:7px 11px;font-weight:600;line-height:1.3;display:flex;align-items:center;gap:8px;pointer-events:none}
+#goal span{flex:1;min-width:0}#goal svg{flex:none}
+#goal b{display:block;font:700 16px/1.3 "Readex Pro";white-space:nowrap}
+#goal small{display:block;color:#fff;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#goal i{flex:none;width:32px;height:32px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;font:800 14px Unbounded;font-style:normal;color:#14161A}
+.row{display:flex;gap:8px}
+#kmh{background:#fff;border-radius:18px;flex:1;height:44px;display:flex;align-items:center;justify-content:center;gap:4px;direction:rtl;font:800 18px Unbounded,"Readex Pro";pointer-events:none}
+#kmh small{font:600 12px "Readex Pro";color:#4A505C}
+#gear{flex:1;height:44px;border:0;border-radius:18px;background:#fff;color:#14161A;font:700 15px "Readex Pro";cursor:pointer}
 #gear.r{background:#14161A;color:#fff}
+.peds{align-items:flex-end}
+.ped{border:0;border-radius:18px;color:#fff;font:700 16px "Readex Pro";display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;cursor:pointer;flex:1}
+#gas{height:132px;background:linear-gradient(#3AA79C,#227268)}
+#brk{height:104px;background:linear-gradient(#D9604C,#A83A2A)}
+.ped.on{transform:translateY(5px) scale(.97);filter:brightness(1.15)}
+#toast{position:absolute;top:calc(var(--top) + 54px);left:50%;transform:translate(-50%,0) scale(.9);background:#14161A;color:#fff;border-radius:999px;padding:7px 18px;font-weight:700;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0) scale(1)}#toast.good{background:#2E8F86}
 /* بطاقةُ اللعبة: فقّاعةُ كلامٍ بنفسجيّةٌ من راكبٍ كرتونيّ — لا تذكرةٌ داكنةٌ ولا برتقاليٌّ ولا عدّادُ ثوانٍ كطلب الكابتن */
-.bub{position:fixed;left:50%;top:calc(var(--top) + 266px);transform:translateX(-50%);width:min(340px,calc(100% - 32px));background:#fff;border:4px solid #6B4FD8;border-radius:34px;padding:18px 18px 16px;text-align:center;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
-.bub:after{content:"";position:absolute;bottom:-21px;right:52px;width:34px;height:34px;background:#fff;border:4px solid #6B4FD8;border-width:0 0 4px 4px;transform:rotate(-45deg);border-radius:0 0 0 8px}
-.bub.end:after{display:none}
-.bub em{font-style:normal;background:#EDE8FF;color:#4B35A8;border-radius:999px;padding:4px 14px;font-weight:700;display:inline-block}
-.bub h2{font-size:22px;line-height:1.35;margin:10px 0 2px}.bub p{margin:0 0 12px;color:#4A505C}
-.bub button{position:relative;z-index:1;width:100%;min-height:54px;border:0;border-radius:27px;background:#6B4FD8;color:#fff;font:700 18px "Readex Pro";cursor:pointer}
-.bub .s{display:flex;justify-content:center;gap:6px;margin:8px 0 6px}
+.bub{position:absolute;left:50%;top:calc(var(--top) + 64px);transform:translateX(-50%);width:min(330px,calc(100% - 32px));background:#fff;border:4px solid #6B4FD8;border-radius:32px;padding:14px 16px;text-align:center;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.bub em{font-style:normal;background:#EDE8FF;color:#4B35A8;border-radius:999px;padding:3px 14px;font-weight:700;display:inline-block}
+.bub h2{font-size:21px;line-height:1.35;margin:8px 0 2px}.bub p{margin:0 0 10px;color:#4A505C}
+.bub button,#set .ok{width:100%;min-height:52px;border:0;border-radius:26px;background:#6B4FD8;color:#fff;font:700 18px "Readex Pro";cursor:pointer}
+.bub .s{display:flex;justify-content:center;gap:6px;margin:6px 0 4px}
 @keyframes pop{from{transform:translateX(-50%) scale(.8);opacity:0}}
+#set{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100% - 32px));max-height:calc(100% - 24px);overflow:auto;background:#fff;border-radius:28px;padding:16px;display:grid;gap:8px;z-index:5}
+#set[hidden]{display:none}#set h2{margin:0 0 4px;font-size:20px;text-align:center}
+#set [data-i]{min-height:52px;border:0;border-radius:18px;background:#EEF0F4;color:#14161A;font:600 16px "Readex Pro";display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;text-align:start;cursor:pointer}
+#set [data-i] i{flex:none;width:48px;height:28px;border-radius:14px;background:#B9BFCA;position:relative;transition:.2s}
+#set [data-i] i:after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+#set [aria-checked=true] i{background:#6B4FD8}#set [aria-checked=true] i:after{right:23px}
 button:focus-visible{outline:3px solid #14161A;outline-offset:3px}
-@media (orientation:landscape) and (max-height:520px){#wheel{left:26px}#gas{right:26px}#brk{right:96px}#gear{right:26px}#goal{top:68px;left:auto;width:220px}.bub{top:8%}.bub:after{display:none}#toast{top:26%}}
+/* أفقيٌّ: الوسطُ كلُّه للطريق */
+.land #B{width:200px}.land .bub{top:calc(var(--top) + 6px);z-index:3}.land .bub h2{margin:4px 0 0}.land .bub p{margin:0 0 6px}
+.land #map{height:112px}.land #gas{height:122px}.land #brk{height:96px}.land #toast{top:calc(var(--top) + 4px)}
+@media (max-height:640px){#app:not(.land) #map{height:104px}#app:not(.land) #wheel{width:132px;height:132px}#app:not(.land) #gas{height:112px}#app:not(.land) #brk{height:88px}}
 </style>
 </head>
 <body>
+<div id="app">
 <canvas id="cv" aria-label="لعبة القيادة"></canvas>
-<div class="top"><button id="x" aria-label="إغلاق اللعبة" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="tag">لعبة</span><button id="snd" aria-label="الصوت"></button><button id="bz" aria-label="الاهتزاز"></button><span class="stars"><svg width="20" height="20" viewBox="0 0 24 24" fill="#F2A93B" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.100 1.100-6.500L2.600 9.400l6.500-.9z"/></svg><b id="tot">0</b></span></div>
-<div id="goal" hidden></div><div id="toast" role="status"></div>
-<canvas id="map" width="330" height="380" aria-label="الخريطة"></canvas><div id="kmh"><span id="spd">0</span><small>كم/س</small></div>
-<div class="pad"><canvas id="wheel" width="296" height="296" aria-label="المقود"></canvas><button class="ped" id="brk">فرامل</button><button class="ped" id="gas">بنزين</button><button id="gear" aria-label="ناقل الحركة">للأمام</button></div>
+<div class="top"><button id="x" aria-label="إغلاق اللعبة" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="tag">لعبة</span><span class="stars"><svg width="18" height="18" viewBox="0 0 24 24" fill="#F2A93B" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.100 1.100-6.500L2.600 9.400l6.500-.9z"/></svg><b id="tot">0</b></span><button id="opt" aria-label="إعدادات اللعبة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
+<div class="side" id="A"><canvas id="map" width="300" height="250" aria-label="الخريطة"></canvas><canvas id="wheel" width="296" height="296" aria-label="المقود"></canvas></div>
+<div class="side" id="B"><div id="goal"></div><div class="row"><div id="kmh"><span id="spd">0</span><small>كم/س</small></div><button id="gear" aria-label="ناقل الحركة">للأمام</button></div><div class="row peds"><button class="ped" id="brk">فرامل</button><button class="ped" id="gas">بنزين</button></div></div>
+<div id="toast" role="status"></div>
+<div id="set" role="dialog" aria-label="إعدادات اللعبة" hidden></div>
+</div>
 <script src="world.js"></script>
 <script src="drive.js"></script>
 <script src="play.js"></script>

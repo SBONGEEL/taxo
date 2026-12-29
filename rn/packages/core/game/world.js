@@ -118,8 +118,11 @@ const armGeo=shirt=>new Geo().box(0,0,0,.14,.62,.16,hx(shirt)).box(0,.6,0,.15,.1
 function ringGeo(col){const g=new Geo(),k=hx(col),n=40;for(let i=0;i<n;i++){const a=i/n*6.283,b=(i+1)/n*6.283,p=(t,r,y)=>[Math.cos(t)*r,y,Math.sin(t)*r];g.quad(p(b,2.6,.05),p(a,2.6,.05),p(a,3.2,.05),p(b,3.2,.05),k,[0,1,0]);g.quad(p(a,3.2,.05),p(b,3.2,.05),p(b,3.2,1),p(a,3.2,1),k.map(v=>v*.9+.1),[0,1,0])}return g}
 const chevGeo=()=>{const k=hx('#FFFFFF'),g=new Geo();for(const s of[-1,1])g.quad([0,.05,-.9],[0,.05,-.2],[s*1.1,.05,.7],[s*1.1,.05,0],k,[0,1,0]);return g};
 const pinGeo=col=>{const g=new Geo(),k=hx(col);g.ball(0,1.2,0,.75,k,1,12);for(let i=0;i<12;i++){const a=i/12*6.283,b=(i+1)/12*6.283;g.tri([Math.cos(b)*.6,.8,Math.sin(b)*.6],[Math.cos(a)*.6,.8,Math.sin(a)*.6],[0,-.6,0],k)}return g};
-const lightGeo=()=>new Geo().box(0,.18,0,.18,4.6,.18,hx('#20242C')).box(0,4.0,0,.5,1.5,.42,hx('#20242C'));
-const bulb=col=>new Geo().ball(0,0,0,.2,hx(col),1,8);
+/* ——— الإشارة: عمودٌ بعد التقاطع وذراعٌ فوق حارتي ورأسٌ كبيرٌ معلَّق — يراه من يقف عند الخطّ ومن يأتي من بعيد. الشكلُ في إطار التقاطع: الأمامُ ‎-z */
+const LX=LO,LZ=-(RW/2+1.1),LY=q=>6.62-q*.66,LAMP=['#FF3B2A','#FFB81F','#21D06B'];
+const lightGeo=()=>{const g=new Geo(),k=hx('#20242C'),o=-LZ;g.box(o,.1,LZ,.24,7.1,.24,k);g.box((o+LX-.4)/2,6.95,LZ,o-LX+.4,.16,.16,k);g.box(LX,4.86,LZ-.06,1.12,2.42,.1,hx('#F4F1EA'));g.box(LX,4.96,LZ+.12,.92,2.2,.34,k);['#5A1A14','#5C4412','#0F4A2A'].forEach((c,q)=>g.ell(LX,LY(q),LZ+.3,.27,.27,.1,hx(c),null,12));return g};
+const bulb=(col,q)=>new Geo().ell(LX,LY(q),LZ+.32,.3,.3,.14,hx(col),LIT,14);
+const haloGeo=(col,q)=>{const g=new Geo(),k=hx(col),n=20,p=(a,r)=>[LX+Math.cos(a)*r,LY(q)+Math.sin(a)*r,LZ+.5];for(let i=0;i<n;i++)g.tri([LX,LY(q),LZ+.5],p(i/n*6.2832,1.35),p((i+1)/n*6.2832,1.35),k,[0,0,1],[[.62,0,-5],[0,0,-5],[0,0,-5]]);return g};
 
 /** خطُّ الطريق على الشارع: شريطٌ عريضٌ بحافّةٍ بيضاء، يُبنى من نقاط الطريق */
 function ribbonGeo(pts,from=0){const g=new Geo(),n=pts.length;if(n-from<2)return g;const at=[];for(let i=from;i<n;i++){const a=pts[Math.max(from,i-1)],b=pts[Math.min(n-1,i+1)],d=unit([b[0]-a[0],0,b[1]-a[1]]);at.push([pts[i][0],pts[i][1],-d[2],d[0]])}const W=hx('#FFFFFF'),K=hx('#6B4FD8'),q=(o,i,y)=>[at[i][0]+at[i][2]*o,y,at[i][1]+at[i][3]*o];for(let i=0;i<at.length-1;i++)for(const[a,b,k,y]of[[-.78,-.58,W,.034],[-.58,.58,K,.034],[.58,.78,W,.034]]){let f=[q(a,i,y),q(b,i,y),q(b,i+1,y),q(a,i+1,y)];g.quad(...(cross(sub(f[1],f[0]),sub(f[2],f[0]))[1]<0?f.reverse():f),k,[0,1,0])}return g}

@@ -8,6 +8,10 @@ const EDGE=RW/2+1.4;
 function bend(i,j,d,e,k){const a=lane(i-DIR[d][0],j-DIR[d][1],d,P-EDGE),b=lane(i,j,e,EDGE);if(d===e)return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k];const c=d%2?[b[0],a[1]]:[a[0],b[1]],u=1-k;return[u*u*a[0]+2*u*k*c[0]+k*k*b[0],u*u*a[1]+2*u*k*c[1]+k*k*b[1]]}
 /** الإشارةُ لمن يسير بالاتّجاه d عند العقدة: 0 حمراء · 1 صفراء · 2 خضراء */
 const signal=(i,j,d,t)=>{const p=(t+((i+j)%2)*9)%18,v=d%2===0;return v?(p<7.6?2:p<9?1:0):(p>=9&&p<16.6?2:p>=16.6?1:0)};
+/** كم ثانيةً بقيت على تبدّل الإشارة */
+const signalLeft=(i,j,d,t)=>{const p=(t+((i+j)%2)*9)%18;return d%2===0?(p<7.6?7.6-p:p<9?9-p:18-p):(p<9?9-p:p<16.6?16.6-p:18-p)};
+/** أقصى زاويةٍ للعجلتين عند هذه السرعة — قويّةٌ في الحيّ، وتهدأ مع السرعة ولا تضعف */
+const lock=v=>.68/(1+Math.max(0,Math.abs(v)-4)*.07);
 const PEOPLE=[['سلمى','#E8763F'],['أبو أحمد','#3E6FA8'],['ليان','#B9524A'],['يوسف','#2E8F86'],['هناء','#8A5FA8']],PLACES=['المخبز','الحديقة','المدرسة','السوق','المكتبة','النادي','بيت الجدّة'];
 
 class Drive{
@@ -28,7 +32,7 @@ class Drive{
  accept(){if(this.phase!=='ask')return;this.goal=this.place('fetch');this.phase='fetch';this.plan();this.say('go')}
  step(dt){this.t+=dt;const c=this.car;
   /* المقودُ والدوّاستان */
-  const lim=.62/(1+Math.max(0,Math.abs(c.v)-3)*.115),want=clamp(this.wheel,-1,1)*lim;c.st+=clamp(want-c.st,-3.2*dt,3.2*dt);
+  const want=clamp(this.wheel,-1,1)*lock(c.v);c.st+=(want-c.st)*Math.min(1,dt*13);
   const top=17.5,f=this.gear,pull=this.gas*(6.2*(1-Math.min(1,Math.abs(c.v)/top))+.4);let ac=pull*f-Math.sign(c.v)*(.55+.012*c.v*c.v)*(Math.abs(c.v)>.05?1:0);if(this.brake){const b=11*this.brake;ac-=Math.sign(c.v)*Math.min(b,Math.abs(c.v)/dt)}
   const v0=c.v;c.v+=ac*dt;if(!this.gas&&Math.abs(c.v)<.12)c.v=0;if(f>0&&c.v<0&&!this.gas)c.v=Math.min(0,c.v+4*dt);c.v=clamp(c.v,-4.5,top);const acc=(c.v-v0)/dt;c.pitch+=(clamp(acc*.0045,-.05,.04)-c.pitch)*Math.min(1,dt*8);const yaw=c.v/2.7*Math.tan(c.st);c.a=wrap(c.a+yaw*dt);c.roll+=(clamp(yaw*c.v*.0045,-.05,.05)-c.roll)*Math.min(1,dt*7);
   c.x+=Math.sin(c.a)*c.v*dt;c.z-=Math.cos(c.a)*c.v*dt;c.spin+=c.v*dt/.33;
@@ -60,7 +64,7 @@ class Drive{
   if(this.phase==='leave'){c.v*=.8;this.anim+=dt/1.6;if(this.anim>=1){this.phase='rated';this.stars=Math.round(this.rate*2)/2;this.total+=this.stars;this.done++;this.goal=null;this.route=[];this.say('rated')}}}
  next(){this.phase='roam';this.wait=1.6;this.ride=null}
  /** قائدٌ آليٌّ للتجربة: يتبع الخطَّ ويحترم الإشارةَ والسيّارات */
- auto(){const c=this.car;this.gear=1;if(!this.route.length||!['fetch','carry'].includes(this.phase)){this.gas=0;this.brake=1;this.wheel=0;return}let k=this.ri,d=0;const ahead=5+Math.abs(c.v)*.55;while(k<this.route.length-1&&d<ahead){d+=Math.hypot(this.route[k+1][0]-this.route[k][0],this.route[k+1][1]-this.route[k][1]);k++}const q=this.route[k],h=wrap(Math.atan2(q[0]-c.x,-(q[1]-c.z))-c.a),lim=.62/(1+Math.max(0,Math.abs(c.v)-3)*.115);this.wheel=clamp(Math.atan(2*2.7*Math.sin(h)/Math.max(4,d))/lim,-1,1);
+ auto(){const c=this.car;this.gear=1;if(!this.route.length||!['fetch','carry'].includes(this.phase)){this.gas=0;this.brake=1;this.wheel=0;return}let k=this.ri,d=0;const ahead=5+Math.abs(c.v)*.55;while(k<this.route.length-1&&d<ahead){d+=Math.hypot(this.route[k+1][0]-this.route[k][0],this.route[k+1][1]-this.route[k][1]);k++}const q=this.route[k],h=wrap(Math.atan2(q[0]-c.x,-(q[1]-c.z))-c.a),lim=lock(c.v);this.wheel=clamp(Math.atan(2*2.7*Math.sin(h)/Math.max(4,d))/lim,-1,1);
   let v=11;const f=this.route[Math.min(this.route.length-1,this.ri+7)],e=Math.abs(wrap(Math.atan2(f[0]-c.x,-(f[1]-c.z))-c.a));if(e>.2)v=5.4;if(this.left<30)v=Math.min(v,Math.sqrt(Math.max(0,this.left-1.2)*5));const s=this.ahead;if(s&&s.c!==2&&s.far>-.5&&s.far<26&&!(s.c===1&&s.far<6))v=Math.min(v,Math.sqrt(Math.max(0,s.far-3.2)*6));const fx=Math.sin(c.a),fz=-Math.cos(c.a);for(const o of this.cars){const dx=o.x-c.x,dz=o.z-c.z,a=dx*fx+dz*fz,l=Math.abs(-dx*fz+dz*fx);if(a>0&&a<22&&l<2.2)v=Math.min(v,Math.sqrt(Math.max(0,a-6.2)*6))}
   if(this.left<2.6)v=0;this.gas=c.v<v?clamp((v-c.v)*.8,0,1):0;this.brake=c.v>v+.3?clamp((c.v-v)*.35,.05,.75):v===0?.5:0}
 }
