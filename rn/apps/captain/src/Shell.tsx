@@ -80,7 +80,7 @@ import { useAppState } from './state';
 import { Collect } from './trip/Collect';
 import { EMERGENCY_EVENT } from './trip/Extras';
 import { useTripChat } from './trip/useTripChat';
-import { useDriveGame } from './game';
+import { setTrialSpeed, useDriveGame } from './game';
 import { NearbyRequest } from './nearby/NearbyRequest';
 
 /** ملصقاتُ الكابتن من العبارات الأربع المعتمدة — ما يقوله كابتنٌ لراكبه وهو متوقّفٌ عنده */
@@ -355,6 +355,10 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         reread.current().catch(() => undefined);
       },
       tapped: (data) => {
+        if (data.type === 'trial_speed') {
+          setTrialSpeed(data.speed);
+          return;
+        }
         // **«طلب قريب» وهو غيرُ متّصل** — الضغطةُ تفتح بطاقتَه ولا تقبله
         if (data.type === 'nearby_request' && data.alert_id) {
           setNearbyId(data.alert_id);

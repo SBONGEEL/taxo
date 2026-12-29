@@ -1,15 +1,24 @@
 // **متى تُفتح لعبةُ القيادة للكابتن** (أمرُ المالك ٢٨/١٢ السابعَ عشر، ثانياً ٥): «لا تُفتح للكابتن أثناء رحلة أو والسيارة تتحرك».
 //
-// قبل الفتح يُسأل الهاتفُ عن سرعته، وما دامت مفتوحةً تُراقَب: متران ونصفٌ في الثانية (٩ كم/س) مرّتين ⇐ تُغلق وحدَها ويُقال لماذا.
+// قبل الفتح يُسأل الهاتفُ عن سرعته، وما دامت مفتوحةً تُراقَب (`moving.ts`) ⇐ تُغلق وحدَها ويُقال لماذا.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { IS_TRIAL } from '@taxo/core';
 
 import { presentNotice } from '@/components/PushNotices';
 
+import { MOVING, motionWatch } from './moving';
 import { pick } from './owner-texts';
 
-/** م/ث — فوقها سيرٌ بسيّارةٍ لا وقوفٌ ولا مشي */
-const MOVING = 2.5;
+/** **نسخةُ التجربة وحدَها**: سرعةٌ تُعطى من خارج التطبيق (`am start … --es type trial_speed --es speed 12`) — لهاتفٍ على مكتب لا يمشي */
+let trialSpeed: number | null = null;
+const TRIAL_EVENT = 'taxo-trial-speed';
+export function setTrialSpeed(value: string | undefined): void {
+  if (!IS_TRIAL) return;
+  trialSpeed = value === undefined || value === '' ? null : Number(value);
+  globalThis.dispatchEvent(new Event(TRIAL_EVENT));
+}
 
 const say = () =>
   presentNotice({
@@ -25,14 +34,17 @@ export function useDriveGame(allowed: boolean) {
   useEffect(() => {
     if (!allowed) setOpen(false);
   }, [allowed]);
+  const still = useRef(allowed);
+  still.current = allowed;
 
   const start = useCallback(() => {
     let done = false;
     const go = (speed: number | null | undefined) => {
       if (done) return;
       done = true;
-      if ((speed ?? 0) > MOVING) say();
-      else setOpen(true);
+      if ((trialSpeed ?? speed ?? 0) > MOVING) say();
+      // وصل طلبٌ بين الضغطة والجواب ⇒ لا تُفتح بعده
+      else if (still.current) setOpen(true);
     };
     const timer = setTimeout(() => go(null), 1500);
     navigator.geolocation.getCurrentPosition(
@@ -51,19 +63,27 @@ export function useDriveGame(allowed: boolean) {
   const playing = open && allowed;
   useEffect(() => {
     if (!playing) return undefined;
-    let fast = 0;
+    const moving = motionWatch();
+    const feed = (lat: number, lng: number, speed: number | null, accuracy: number) => {
+      if (!moving({ lat, lng, speed, accuracy, at: Date.now() })) return;
+      setOpen(false);
+      say();
+    };
     const id = navigator.geolocation.watchPosition(
-      (fix) => {
-        fast = (fix.coords.speed ?? 0) > MOVING ? fast + 1 : 0;
-        if (fast >= 2) {
-          setOpen(false);
-          say();
-        }
-      },
+      (fix) => feed(fix.coords.latitude, fix.coords.longitude, trialSpeed ?? fix.coords.speed, fix.coords.accuracy),
       () => undefined,
       { enableHighAccuracy: true },
     );
-    return () => navigator.geolocation.clearWatch(id);
+    const tried = () => {
+      if (trialSpeed === null) return;
+      feed(0, 0, trialSpeed, 1000);
+      feed(0, 0, trialSpeed, 1000);
+    };
+    if (IS_TRIAL) globalThis.addEventListener(TRIAL_EVENT, tried);
+    return () => {
+      navigator.geolocation.clearWatch(id);
+      if (IS_TRIAL) globalThis.removeEventListener(TRIAL_EVENT, tried);
+    };
   }, [playing]);
 
   return { playing, start, close };
