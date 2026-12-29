@@ -606,6 +606,9 @@ async def request_ride(
         # **رحلةُ حساب تجربةٍ معلَّمةٌ على صفّها** (§٦٥-ج/٧) — فلا يتّكئ العدُّ على وسم الحساب وحدَه
         is_test=bool(rider.is_test),
         country_code=rider.country_code,
+        # **محطّاتُها قائمةٌ محمَّلةٌ من لحظة بنائها**: عرضٌ يُطبَّق قبل إلحاقها يُفلش الرحلة، فتصير قراءةُ `ride.stops` بعده استعلاماً
+        # خارج سياق async (`MissingGreenlet` ⇐ 500 لكلِّ طلبٍ بمحطّةٍ وخصم — هواوي ٢٩/١٢)
+        stops=[],
         vehicle_category=vehicle_category,
         # موعدُ الحجز مجمَّداً على الرحلة (12-ط) — و`None` للطلب الفوري
         scheduled_for=scheduled_for,

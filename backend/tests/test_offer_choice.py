@@ -226,3 +226,23 @@ def test_the_hour_is_said_as_people_say_it() -> None:
 
     assert [_clock(h * 60) for h in (10, 12, 15, 20)] == ["10 صباحاً", "12 ظهراً", "3 عصراً", "8 مساءً"]
     assert _clock(10 * 60 + 30) == "10:30 صباحاً"
+
+
+@pytest.mark.parametrize("which", ["auto", "pressed", "free"])
+async def test_a_stop_and_an_offer_in_one_order(
+    client: AsyncClient, jordan_settings: None, jordan_wallet: None, admin_headers: dict, owner_headers: dict, session_factory, which: str
+) -> None:
+    """**محطّةٌ وعرضٌ في طلبٍ واحد** (هواوي ٢٩/١٢: «خطأ في الخادم — أعد المحاولة»): العرضُ يُفلش الرحلةَ قبل محطّاتها، فصارت قراءةُ
+    `ride.stops` استعلاماً خارج سياق async — 500 لكلِّ راكبٍ له خصمٌ وأضاف محطّة."""
+    await enable_features(session_factory, "promo_codes_enabled", "multi_stop_enabled")
+    if which == "free":
+        await _free_ride(session_factory)
+    else:
+        await _on(client, admin_headers, board.FIRST_TWO)
+    await _free_captain(client, session_factory, owner_headers)
+    rider = await rider_session(client)
+    STOP_A = {"lat": 31.9600, "lng": 35.9050, "address": "الصيدلية"}
+    extra = {"stops": [STOP_A]} | ({"first_ride": True} if which == "free" else {})
+    made = await _order(client, rider, board.FIRST_TWO if which == "pressed" else None, **extra)
+    assert made.status_code == 201, made.text
+    assert [row["sequence"] for row in made.json()["stops"]] == [1]
