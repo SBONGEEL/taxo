@@ -38,6 +38,8 @@ WHOLE_FILES = (
     "services/payment_reasons.py",
     # **صيغُ العدد مع معدوده** (أمرُ المالك ٢٠٢٦-١١-٢٥) — تُرسم داخل قوالبَ مترجَمة، فتُترجم هي أيضاً
     "core/arabic_count.py",
+    # **سببُ العرض الذي لا ينطبق** (أمرُ المالك ٢٩/١٢) — يصل الراكبَ في التقدير لا خطأً وحدَه
+    "services/offer_choice.py",
 )
 WHOLE_DIRS = ("services/push",)
 LOGGER = {"debug", "info", "warning", "error", "exception", "critical", "log"}

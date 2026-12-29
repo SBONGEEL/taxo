@@ -406,6 +406,7 @@ async def request_ride(
     use_package: bool = False,
     first_ride: bool = False,
     first_ride_held: "RideBooking | None" = None,
+    offer_key: str | None = None,
 ) -> Ride:
     """ينشئ رحلة بحالة `requested`.
 
@@ -748,11 +749,31 @@ async def request_ride(
         offers_allowed = False
     else:
         first_ride_use = None
+    # **العرضُ الذي ضغطه الراكب** (أمرُ المالك ٢٩/١٢، `services/offer_choice.py`) — هو وحدَه، أو يُردّ الطلبُ بسببه **قبل أن يُضاف الصفّ**.
+    # ومن لم يختر عرضاً فطلبُه كما كان
+    if offer_key is not None:
+        from app.services import offer_choice
+
+        if first_ride or promo_code or use_package or negotiation_offer is not None or scheduled_for is not None:
+            raise offer_choice.OfferNotApplicable()
+        chosen = await offer_choice.judge(session, key=offer_key, ride=ride, rider=rider)
+        if chosen.reason is not None:
+            raise offer_choice.OfferNotApplicable(chosen.reason)
     session.add(ride)
 
     # **الكوبونُ يُجمَّد قبل الـflush** (12-ز): الرمزُ يُتحقق منه تحت قفل صفّه،
     # فطلبان متزامنان بنفس الرمز لا يتجاوزان حدَّ المستخدم ولا الميزانية. ولا
     # مبلغَ يُكتب — الأجرةُ النهائية لا تُعرف قبل الإنهاء (القسم 6.6)
+    if offer_key is not None:
+        from app.services import offer_choice
+
+        try:
+            await offer_choice.apply(session, key=offer_key, ride=ride, rider=rider)
+        except IntegrityError as exc:
+            # طلبان متزامنان من الراكب نفسِه — `uq_rides_active_rider` كما أدناه
+            await session.rollback()
+            raise RideAlreadyActive() from exc
+        offers_allowed = False
     if not offers_allowed:
         pass
     elif promo_code:

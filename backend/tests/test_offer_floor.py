@@ -42,7 +42,7 @@ def test_the_rule_is_strictly_more_than_the_floor(fare: Decimal, applies: bool) 
 
 
 def test_the_terms_read_in_the_riders_words() -> None:
-    assert offer_floor.terms_text(FLOOR, CountryCode.JO) == "يُطبَّق على الرحلات التي تزيد أجرتها على 2 دينار"
+    assert offer_floor.terms_text(FLOOR, CountryCode.JO) == "يُطبَّق على الرحلات التي تزيد أجرتها على دينارين"
     assert offer_floor.floor_text(Decimal("2.500"), CountryCode.JO) == "2.5 دينار"
 
 
@@ -159,7 +159,7 @@ async def test_preview_says_the_condition_and_consumes_nothing(
         assert response.status_code == 422, response.text
         body = response.json()
         assert body["code"] == "promo_below_min_fare"
-        assert "تزيد أجرتها على 2 دينار" in body["message"]
+        assert "تزيد أجرتها على دينارين" in body["message"]
 
 
 async def test_a_cheap_ride_does_not_eat_the_first_rides_offer(
@@ -241,7 +241,7 @@ async def test_offers_page_shows_the_condition_under_each_discount(
     rider = await rider_session(client)
     page = (await client.get("/rider-offers", headers=rider["headers"])).json()
     item = next(row for row in page["offers"] if row.get("key") == board.FIRST_TWO)
-    assert item["min_fare_terms"] == "يُطبَّق على الرحلات التي تزيد أجرتها على 2 دينار"
+    assert item["min_fare_terms"] == "يُطبَّق على الرحلات التي تزيد أجرتها على دينارين"
 
 
 async def test_the_panel_sets_and_clears_the_floor_with_an_audit_row(

@@ -18,7 +18,7 @@ from app.core import storage
 from app.core.exceptions import Conflict, NotFound, OnlineAsCaptain, PermissionDenied, RideOfferExpired
 from app.models.driver import Driver
 from app.models.user import User
-from app.models.enums import CancelReasonCode, CancellationChargeStatus, DriverStatus, FeatureKey, RideStatus, UserRole
+from app.models.enums import CancelReasonCode, CancellationChargeStatus, DriverStatus, FeatureKey, GenderPreference, RideStatus, UserRole
 from app.models.vehicle import Vehicle
 from app.models.ride import ACTIVE_DRIVER_STATUSES, TERMINAL_STATUSES, Ride
 from app.schemas.rating import RatingCreate, RatingOut
@@ -274,10 +274,28 @@ async def estimate_ride(
         if not payload.hourly_hours and not payload.is_parcel and quote.route is not None
         else None
     )
-    from app.services import offer_floor
+    from app.services import offer_choice, offer_floor
 
+    chosen = (
+        await offer_choice.quote(
+            session,
+            key=payload.offer_key,
+            rider=rider,
+            fare=quote.fare,
+            fees=quote.captain_fees,
+            currency=quote.currency,
+            policy=policy,
+            for_other=payload.offer_for_other,
+            gender=GenderPreference.FEMALE if payload.offer_female else None,
+            # النسبةُ لا المبلغ — تُحسب مع خصم العرض على الدقيقة ثمّ يُقرَّب الباقي مرّة
+            share_percent=(await sharing.settings_for(session, rider.country_code)).discount_percent if shared else None,
+        )
+        if payload.offer_key
+        else None
+    )
     return RideEstimateOut(
         **locked,
+        chosen_offer=chosen,
         first_ride=await _first_ride_quote(session, rider, payload, quote, policy, quote.fare),
         first_ride_share=await _first_ride_quote(session, rider, payload, quote, policy, shared_exact),
         # **الموعدُ رحلةٌ عاديّةٌ بسعرها** — لا طردَ ولا ساعاتٍ فيه
@@ -393,6 +411,7 @@ async def request_ride(
         quote_id=payload.quote_id,
         negotiation_offer=payload.negotiation.offer if payload.negotiation is not None else None,
         first_ride=payload.first_ride,
+        offer_key=payload.offer_key,
         passenger=(
             ride_for_other.PassengerRequest(
                 name=payload.for_other.name,

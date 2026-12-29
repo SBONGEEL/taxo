@@ -1035,5 +1035,19 @@
  "لم تبدأ رحلتك بعد": "Votre course n'a pas encore commencé",
  "رحلة مجانية علينا — لا شيء عليك": "Votre première course est offerte — rien à payer",
  "دُفعت الأجرة إلكترونياً وقُيّدت في محفظتك": "La course a été payée électroniquement et créditée sur votre portefeuille",
- "{0} دنانير": "{0} dinars"
+ "{0} دنانير": "{0} dinars",
+ "هذا العرض لا ينطبق على هذه الرحلة": "Cette offre ne s’applique pas à cette course",
+ "هذا الخصم للرحلات فوق {0}": "Cette réduction concerne les courses de plus de {0}",
+ "هذا الخصم من {0} حتى {1}": "Cette réduction est valable de {0} à {1}",
+ "هذا الخصم ليس لهذا الوقت": "Cette réduction n’est pas valable à cette heure",
+ "صباحاً": "du matin",
+ "مساءً": "du soir",
+ "استعملت خصم مشواريك الأولين": "Vous avez utilisé la réduction de vos deux premières courses",
+ "بقي لك {0} حتى هذا الخصم": "Encore {0} avant cette réduction",
+ "هذا الخصم حين تطلب لشخص آخر": "Cette réduction vaut quand vous commandez pour quelqu’un d’autre",
+ "هذا الخصم لأول مشوار مع كابتنة": "Cette réduction vaut pour la première course avec une capitaine",
+ "تنال هذا الخصم بعد أول مشوار لصديقك": "Vous l’obtenez après la première course de votre ami",
+ "هذا العرض لم يعد متاحاً": "Cette offre n’est plus disponible",
+ "هذا العرض لم يبدأ بعد": "Cette offre n’a pas encore commencé",
+ "استعملت هذا العرض من قبل": "Vous avez déjà utilisé cette offre"
 }
