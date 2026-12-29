@@ -16,7 +16,7 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const VERSION = 1;
 
 /** ما يُحفظ — أسماءُ مواضعَ على الجهاز لا قيمُ عقد */
-const SLOTS = { config: "config", user: "user", storefront: "storefront", places: "places", driver: "driver" } as const;
+const SLOTS = { config: "config", user: "user", storefront: "storefront", places: "places", driver: "driver", gifts: "gifts" } as const;
 type Slot = keyof typeof SLOTS;
 
 export function readBoot<T>(slot: Slot, now: number = Date.now()): T | null {
@@ -49,6 +49,7 @@ export function clearBootUser(): void {
     localStorage.removeItem(`${PREFIX}storefront`);
     localStorage.removeItem(`${PREFIX}places`);
     localStorage.removeItem(`${PREFIX}driver`);
+    localStorage.removeItem(`${PREFIX}gifts`);
   } catch {
     // لا مخزن — فلا شيءَ يُمحى
   }

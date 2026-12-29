@@ -6,6 +6,7 @@ import { type GiftRoadState, giftRoadOf, takeGiftGain, useGiftGoal } from '@taxo
 
 import { getGiftStanding, getGiftStore } from '@/api/endpoints';
 import type { GiftItem, GiftStanding, GiftStore } from '@/api/types';
+import { readBoot, writeBoot } from '@/lib/boot-cache';
 import { digits } from '@/lib/utils';
 
 export interface GiftView {
@@ -20,8 +21,11 @@ export interface GiftView {
 export const giftNumber = (value: number) => digits(value.toLocaleString('en-US'));
 
 export function useGiftRoad(userId: string | undefined, active: boolean): GiftView | null {
-  const [standing, setStanding] = useState<GiftStanding | null>(null);
-  const [store, setStore] = useState<GiftStore | null>(null);
+  // آخرُ ما عرفه الهاتفُ لصاحبه — السطرُ يُرسم مع الرئيسيّة لا بعدها بثانيتين فيُنزل ما تحته (هواوي ٢٩/١٢)
+  const [known] = useState(() => readBoot<{ user: string; standing: GiftStanding; store: GiftStore }>('gifts'));
+  const own = known !== null && known.user === userId ? known : null;
+  const [standing, setStanding] = useState<GiftStanding | null>(own?.standing ?? null);
+  const [store, setStore] = useState<GiftStore | null>(own?.store ?? null);
   const [gained, setGained] = useState(0);
   const goal = useGiftGoal(userId);
 
@@ -34,6 +38,7 @@ export function useGiftRoad(userId: string | undefined, active: boolean): GiftVi
         if (!alive) return;
         setStanding(mine);
         setStore(shop);
+        writeBoot('gifts', { user: userId, standing: mine, store: shop });
         if (mine.enabled) setGained(takeGiftGain(userId, mine.available + mine.pending));
       })
       .catch(() => undefined);
