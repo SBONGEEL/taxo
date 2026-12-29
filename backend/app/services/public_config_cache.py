@@ -51,6 +51,8 @@ WATCHED: frozenset[str] = frozenset(
         "nav_bar_settings",
         "notification_settings",
         "payment_providers",
+        # `search_seconds` (٢٩/١٢): مدّةُ البحث عن كابتن من إعداد التوزيع
+        "dispatch_settings",
     }
 )
 
