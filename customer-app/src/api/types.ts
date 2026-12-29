@@ -468,6 +468,8 @@ export interface ChosenOffer extends ChosenOfferBrief {
 }
 
 export interface RideEstimate {
+  /** رسمُ الحجز المضمون في سوقه — غائبٌ من خادمٍ أقدم، و`null` حيث لا ضمان */
+  guarantee_fee?: string | null;
   /** العرضُ الذي ضغطه الراكب على هذا التقدير — غائبٌ من خادمٍ أقدم، و`null` لمن لم يختر */
   chosen_offer?: ChosenOffer | null;
   /** **كم تدفع TAXO من هذه الرحلة وكم يبقى على الراكب** — محسوبَين في الخلفية؛ و`null` حيث لا عرضَ ينطبق */

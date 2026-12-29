@@ -293,9 +293,20 @@ async def estimate_ride(
         if payload.offer_key
         else None
     )
+    # **رسمُ الضمان** (أمرُ المالك ٢٩/١٢) — لرحلةٍ تُحجز لموعدٍ مضمون: لا طردَ ولا ساعات
+    guarantee_fee = None
+    if (
+        not payload.is_parcel
+        and not payload.hourly_hours
+        and await settings_service.is_feature_enabled(session, rider.country_code, FeatureKey.GUARANTEED_BOOKING_ENABLED)
+    ):
+        from app.services import guarantees
+
+        guarantee_fee = await guarantees.fee_for(session, rider.country_code)
     return RideEstimateOut(
         **locked,
         chosen_offer=chosen,
+        guarantee_fee=guarantee_fee if guarantee_fee and guarantee_fee > 0 else None,
         first_ride=await _first_ride_quote(session, rider, payload, quote, policy, quote.fare),
         first_ride_share=await _first_ride_quote(session, rider, payload, quote, policy, shared_exact),
         # **الموعدُ رحلةٌ عاديّةٌ بسعرها** — لا طردَ ولا ساعاتٍ فيه

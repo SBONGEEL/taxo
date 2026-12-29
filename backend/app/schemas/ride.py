@@ -123,6 +123,8 @@ class RideEstimateOut(BaseModel):
     first_ride_share: FirstRideQuoteOut | None = None
     #: وعلى حجزٍ لموعد — يُحجز العرضُ له (`first_ride.hold_for`)
     first_ride_booking: FirstRideQuoteOut | None = None
+    #: **رسمُ الحجز المضمون** في سوقه — يُقال بمبلغه قبل التثبيت؛ و`null` حيث لا ضمان
+    guarantee_fee: Decimal | None = None
     #: **العرضُ الذي ضغطه الراكب** على هذا التقدير — `null` لمن لم يختر
     chosen_offer: ChosenOfferOut | None = None
 

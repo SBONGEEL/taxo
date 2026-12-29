@@ -204,3 +204,18 @@ async def test_two_things_at_once_are_refused(
     rider = await rider_session(client)
     assert (await _order(client, rider, board.FIRST_TWO, first_ride=True)).status_code == 409
     assert (await _order(client, rider, board.FIRST_TWO, promo_code="TAXOJO")).status_code == 409
+
+
+async def test_the_guarantee_fee_is_named_before_booking(
+    client: AsyncClient, jordan_settings: None, session_factory
+) -> None:
+    """**ما سيدفعه بالضبط، ومنه رسمُ الضمان** (٢٩/١٢) — بمبلغه في التقدير، وغائبٌ حيث لا ضمان."""
+    from sqlalchemy import update
+
+    rider = await rider_session(client)
+    assert (await _ask(client, rider, None))["guarantee_fee"] is None
+    await enable_features(session_factory, "guaranteed_booking_enabled")
+    async with session_factory() as session:
+        await session.execute(update(ServiceSetting).where(ServiceSetting.country_code == "JO").values(guarantee_fee=Decimal("1.000")))
+        await session.commit()
+    assert Decimal((await _ask(client, rider, None))["guarantee_fee"]) == 1
