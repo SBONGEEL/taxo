@@ -16,7 +16,7 @@ import { ApproachTrack, Button, Face, InkSurface, LineIcon, Press, Sheet, Txt, u
 
 import { api } from '@/api/client';
 import { getRideDriverStats, getRideOfferNote, getRidePayments } from '@/api/endpoints';
-import type { Ride, RideOfferNote } from '@/api/types';
+import type { Ride, RideOfferNote, RidePayments } from '@/api/types';
 import { CANCELLABLE, shareRide, useTrackingSheet } from '@/components/ride/useTrackingSheet';
 import { useApproachMinutes } from '@/lib/arrival';
 import { useBubbleAction } from '@/lib/bubble-actions';
@@ -88,15 +88,16 @@ function useRideOfferNote(rideId: string, status: string, fare: string): RideOff
 
 /** **أدُفعت الرحلةُ المنتهية؟** — يُسأل الخادمُ كلَّ خمس ثوانٍ والخاتمةُ مفتوحة (أمرُ الجودة ٢٩/١٢: أكّد الكابتنُ الاستلامَ ووصل الراكبَ «اكتمل دفع رحلتك»،
  *  وبقي زرُّه «الانتقال إلى الدفع») */
-function useSettled(rideId: string, ask: boolean): boolean {
-  const [settled, setSettled] = useState(false);
+function useSettled(rideId: string, ask: boolean): { paid: boolean; due: string | null } {
+  const [state, setState] = useState<RidePayments | null>(null);
+  const settled = state?.settlement === 'settled';
   useEffect(() => {
     if (!ask || settled) return undefined;
     let alive = true;
     const read = () => {
       getRidePayments(rideId)
-        .then((state) => {
-          if (alive && state.settlement === 'settled') setSettled(true);
+        .then((answer) => {
+          if (alive) setState(answer);
         })
         .catch(() => undefined);
     };
@@ -107,7 +108,10 @@ function useSettled(rideId: string, ask: boolean): boolean {
       clearInterval(timer);
     };
   }, [rideId, ask, settled]);
-  return settled;
+  // **ما يسلّمه بيده هو الدفعةُ المفتوحة** لا الأجرةُ كلُّها: المشتركةُ أجرتُها 1 وعليه 0.85 (S21 وهواوي ٢٩/١٢). ومن الخادم كما وصل
+  const open = state?.payments.find((row) => row.status === 'pending') ?? null;
+  const due = settled || state === null ? null : (open?.amount ?? state.outstanding);
+  return { paid: settled, due: due !== null && due !== state?.final_fare && Number(due) > 0 ? due : null };
 }
 
 export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPay, onRate, onRepeatFirst, busyMessage, onCall, onMessage, unreadMessages = 0, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
@@ -125,7 +129,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
   // **ولا وعدَ بخصمٍ قبل القبول**: عرضٌ معلَّقٌ حتى يقبل كابتنٌ مشارك ⇐ التقديرُ بلا خصمه (`fare_without`) وسطرٌ يقول متى يُطبَّق.
   // قِيس على S21 (2201): التذكرةُ قالت 4.13 والبحثُ قال 3.31 — وعدٌ لم يقله الخادم.
   const offerNote = useRideOfferNote(ride.id, ride.status, ride.estimated_fare);
-  const paid = useSettled(ride.id, ride.status === 'completed');
+  const { paid, due } = useSettled(ride.id, ride.status === 'completed');
   const estimate = ride.due_amount ?? (offerNote?.pending_until_accept && offerNote.fare_without ? offerNote.fare_without : ride.rider_estimate);
   const fare = formatMoney(ride.final_fare ?? estimate, ride.currency);
   const offerLine = !offerNote
@@ -261,7 +265,10 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
     const unserved = ride.status === 'no_driver_found';
     const title = unserved ? captainsBusy.title() : RIDE_STATUS_LABEL[ride.status];
     // الخاتمةُ كما في التطبيق الحاليّ (`OutcomeT2`): المكتملةُ بأجرتها النهائيّة ثمّ «الانتقال إلى الدفع»، وغيرُها بسببها إن كُتب
-    const body = unserved ? captainsBusy.body() : covered ? `${tr('رحلة مجانية علينا')} — ${tr('لا شيء عليك في هذه الرحلة')}` : ride.status === 'completed' ? `${tr('الأجرة النهائية')} · ${fare}${paid ? ` · ${ui.pick('تمّ الدفع', 'payée')}` : ''}` : (ride.cancelled_reason ?? tr('يمكنك طلب رحلة جديدة الآن.'));
+    const body = unserved ? captainsBusy.body() : covered ? `${tr('رحلة مجانية علينا')} — ${tr('لا شيء عليك في هذه الرحلة')}` : ride.status === 'completed' ? due !== null
+            ? ui.pick(`المطلوب منك ${formatMoney(due, ride.currency)} · الأجرة ${fare} قبل الخصم`, `À payer ${formatMoney(due, ride.currency)} · course ${fare} avant remise`)
+            : `${tr('الأجرة النهائية')} · ${fare}${paid ? ` · ${ui.pick('تمّ الدفع', 'payée')}` : ''}`
+          : (ride.cancelled_reason ?? tr('يمكنك طلب رحلة جديدة الآن.'));
     return (
       <View testID="trip-outcome">
         <View style={[styles.outcome, { backgroundColor: ui.c.surface, elevation: elevation.card }]}>

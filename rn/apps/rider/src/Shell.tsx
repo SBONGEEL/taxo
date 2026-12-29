@@ -243,7 +243,24 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const fromWallet = useCallback(() => (tab === 'wallet' ? toWallet() : setPage(null)), [tab, toWallet]);
   /** **«شحن الرصيد» بطرق السوق ونتيجتُه** — صفحتان فوق ما فتحهما. وصفحةُ المزوّد تُفتح في متصفّح الهاتف: حين يعود صاحبُها إلى
    *  التطبيق بأيِّ طريقٍ يُؤخذ إلى «نتيجة الدفع»، وهي تسأل الخادمَ عن الحال الحقيقيّة (العودةُ ليست تأكيداً) */
+  // **رحلتُه تأتي إليه** (أمرُ الجودة ٢٩/١٢): حجزٌ مجدولٌ قبله كابتنٌ وصاحبُه على «رحلاتي المجدولة» — مرّت الرحلةُ كلُّها ودفعُها وهو على الصفحة،
+  // ولم يُفتح له شيء (هاتفان، 2353). فعند القبول وعند الانتهاء تُطوى الصفحةُ إلى الرحلة — **إلا ما يكتب فيه أو يدفع**: لا يُقطع
+  const brought = useRef('');
+  const payOpenNow = useRef(false);
+  const rideStep = ride !== null && (ride.status === 'accepted' || ride.status === 'completed') ? `${ride.id}:${ride.status}` : '';
+  useEffect(() => {
+    if (rideStep === '' || brought.current === rideStep) return;
+    brought.current = rideStep;
+    if (searching !== null || mapPick !== null || support !== null || payOpenNow.current || after !== null) return;
+    setPage(null);
+    setNotifsOpen(false);
+    setDetailsId(null);
+    setTab('home');
+    // الحكمُ لحظةَ تبدّل الرحلة وحدَها — لا كلّما فُتح شيءٌ وأُغلق
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rideStep]);
   const [pay, setPay] = useState<{ view: 'request'; handoff: PayRequestHandoff | null; round: number } | { view: 'result'; requestId: string } | null>(null);
+  payOpenNow.current = pay !== null;
   const payRound = useRef(0);
   const payRequest = useCallback((handoff: PayRequestHandoff | null) => {
     payRound.current += 1;

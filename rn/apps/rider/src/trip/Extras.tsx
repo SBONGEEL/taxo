@@ -72,6 +72,7 @@ export function TripExtras({ ride, onChanged, onGrow }: { ride: Ride; onChanged:
   return (
     <>
       <PauseNotice ride={ride} onChanged={onChanged} />
+      <Stops ride={ride} onChanged={onChanged} />
       <ServiceInfo ride={ride} onChanged={onChanged} />
       {ride.status === 'searching' || ride.status === 'requested' ? <Negotiation ride={ride} onChanged={onChanged} /> : null}
       <ChangeDestination ride={ride} onChanged={onChanged} onGrow={onGrow} />
@@ -117,6 +118,50 @@ function PauseNotice({ ride, onChanged }: { ride: Ride; onChanged: () => void })
         <Txt color={ui.c.warning} style={styles.text}>
           {tr('تجاوز الانتظارُ الحدَّ المسموح — العدّادُ ما زال يعمل، وللكابتن أن يُنهي الرحلة عند هذه النقطة.')}
         </Txt>
+      ) : null}
+    </Card>
+  );
+}
+
+/** **محطّاتُه في الطريق** (أمرُ الجودة ٢٩/١٢: كان الراكبُ لا يراها بعد القبول) — ما مرّ وما بقي، والكابتنُ الواقفُ عندها الآن.
+ *  الوقتُ يمشي هنا **والرسمُ من الخادم**: متى انتهت المهلةُ المجّانيّة يُسأل، ثمّ كلَّ نصف دقيقة — كعدّاد الوقفة */
+function Stops({ ride, onChanged }: { ride: Ride; onChanged: () => void }) {
+  const ui = useUi();
+  const waiting = ride.stops.find((stop) => stop.arrived_at !== null && stop.resumed_at === null);
+  const since = waiting?.arrived_at ?? null;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (since === null) return undefined;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [since]);
+  const seconds = since === null ? 0 : Math.max(0, Math.floor((now - Date.parse(since)) / 1000));
+  const billing = since !== null && seconds / 60 >= ride.stop_free_minutes;
+  const refresh = useRef(onChanged);
+  refresh.current = onChanged;
+  useEffect(() => {
+    if (!billing) return undefined;
+    refresh.current();
+    const timer = setInterval(() => refresh.current(), 30_000);
+    return () => clearInterval(timer);
+  }, [billing, since]);
+  if (ride.stops.length === 0) return null;
+  return (
+    <Card testID="trip-stops-progress">
+      {ride.stops.map((stop) => {
+        const passed = stop.resumed_at !== null;
+        const name = stop.address ?? tr('محطة {0}', { 0: digits(String(stop.sequence)) });
+        const state = passed ? ui.pick('مررتَ بها', 'passé') : stop === waiting ? ui.pick('أنتم فيها الآن', 'vous y êtes') : null;
+        return <Line key={stop.id} strong={stop === waiting} icon={passed ? 'check' : 'pin'} text={`${digits(String(stop.sequence))}. ${name}${state ? ` · ${state}` : ''}`} />;
+      })}
+      {waiting ? (
+        <Line
+          icon="cash"
+          text={`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · ${
+            billing ? `${tr('رسم الانتظار حتى الآن')} · ${formatAmount(ride.waiting_charge, ride.currency)} ${currencyLabel(ride.currency)}` : tr('أول {0} مجاناً', { 0: countOf(ride.stop_free_minutes, MINUTES, true) })
+          }`}
+        />
       ) : null}
     </Card>
   );

@@ -72,6 +72,19 @@ function captainLine(booking: Booking): string | null {
   return booking.status === 'pending' ? tr('نبحث عن كابتنٍ يضمن حجزك') : null;
 }
 
+/** ما طال عن هذا لا يقف بجانب التاريخ */
+const LONG_STATE = 14;
+
+function StateChip({ id, text, bg, ink }: { id: string; text: string; bg: string; ink: string }) {
+  return (
+    <View style={[styles.chip, { backgroundColor: bg }]}>
+      <Txt v="caption" color={ink} style={styles.strong} testID={`booking-${id}-state`}>
+        {text}
+      </Txt>
+    </View>
+  );
+}
+
 function when(iso: string): string {
   const date = new Date(iso);
   return digits(date.toLocaleString(DISPLAY_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
@@ -84,7 +97,10 @@ export function Bookings({ onBack, onOpenRide, onAgain }: { onBack: () => void; 
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setRows(await listBookings());
+    // **القادمُ أوّلاً** (كان تحت القديم الملغى): ما ينتظر أو يجري بأقربها موعداً، ثمّ ما مضى بأحدثه
+    const at = (row: Booking) => Date.parse(row.scheduled_at);
+    const open = (row: Booking) => row.status === 'pending' || (row.ride_id !== null && !ENDED.has(row.ride_status ?? ''));
+    setRows([...(await listBookings())].sort((a, b) => (open(a) !== open(b) ? (open(a) ? -1 : 1) : open(a) ? at(a) - at(b) : at(b) - at(a))));
   }, []);
 
   // **حجزٌ حلّ موعدُه والصفحةُ مفتوحة** — تُقرأ حالُه وحدَها ما دام فيها ما ينتظر (كانت تبقى «بانتظار موعده» والرحلةُ بدأت، ٢٩/١٢)
@@ -168,17 +184,15 @@ export function Bookings({ onBack, onOpenRide, onAgain }: { onBack: () => void; 
           const rideId = booking.ride_id;
           return (
             <View key={booking.id} style={[styles.card, { backgroundColor: ui.c.surface, borderColor: pending ? ui.c.accent : ui.c.line }]} testID={`booking-${booking.id}`}>
-              <View style={[styles.top, styles.wrap]}>
+              <View style={styles.top}>
                 <LineIcon name="calendar" size={18} color={ui.c.text} />
-                <Txt v="label" color={ui.c.text} style={[styles.when, styles.strong]} testID={`booking-${booking.id}-when`}>
+                <Txt v="label" color={ui.c.text} style={[styles.grow, styles.strong]} testID={`booking-${booking.id}-when`}>
                   {when(booking.scheduled_at)}
                 </Txt>
-                <View style={[styles.chip, { backgroundColor: chip.bg }]}>
-                  <Txt v="caption" color={chip.ink} style={styles.strong} testID={`booking-${booking.id}-state`}>
-                    {state.text}
-                  </Txt>
-                </View>
+                {state.text.length <= LONG_STATE ? <StateChip id={booking.id} text={state.text} bg={chip.bg} ink={chip.ink} /> : null}
               </View>
+              {/* كلمةُ حالٍ طويلةٌ تنزل سطراً وحدَها — بجانب التاريخ كانت تكسره ثلاثةَ أسطر */}
+              {state.text.length > LONG_STATE ? <StateChip id={booking.id} text={state.text} bg={chip.bg} ink={chip.ink} /> : null}
 
               <View style={styles.route}>
                 <View style={styles.stop}>
@@ -301,9 +315,6 @@ export function Bookings({ onBack, onOpenRide, onAgain }: { onBack: () => void; 
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexWrap: 'wrap', rowGap: 6 },
-  /** ما دون هذا العرض ينزل ما بجانبه سطراً */
-  when: { flexGrow: 1, flexShrink: 1, flexBasis: 190 },
   root: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
   head: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.lg },
@@ -311,7 +322,7 @@ const styles = StyleSheet.create({
   stack: { gap: space.xl },
   card: { borderRadius: radius.card, borderWidth: 1, padding: space.xxl, gap: space.lg },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  chip: { borderRadius: 999, paddingHorizontal: space.lg, paddingVertical: 4 },
+  chip: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: space.lg, paddingVertical: 4 },
   route: { gap: space.md },
   stop: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
