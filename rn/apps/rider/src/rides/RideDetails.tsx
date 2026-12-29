@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { elevation, fonts, radius, space } from '@taxo/core';
+import { elevation, fonts, radius, roundEstimate, space } from '@taxo/core';
 import { Button, Face, IconButton, InkSurface, LineIcon, LiveMap, OrangeHeader, Press, Skeleton, StateView, Txt, useUi } from '@taxo/ui';
 
 import { ApiError, api } from '@/api/client';
@@ -17,7 +17,7 @@ import { fareLineRows } from '@/lib/fareLines';
 import { tr } from '@/lib/i18n';
 import { RIDE_STATUS_LABEL, VEHICLE_LABEL } from '@/lib/labels';
 import { buildOpenStyle } from '@/lib/open-map-style';
-import { currencyLabel, formatAmount, formatDateTime, formatDistance, formatDuration, formatMoney } from '@/lib/utils';
+import { currencyLabel, displayDecimals, formatAmount, formatDateTime, formatDistance, formatDuration, formatMoney } from '@/lib/utils';
 
 import { PaymentsList } from '../trip/Pay';
 
@@ -164,7 +164,7 @@ export function RideDetails({ rideId, onBack, onPay, onRate, onAgain, onReport }
   const rows: { label: string; value: string }[] = lines ?? [];
   const extras: { label: string; value: string }[] = [];
   const after = lines ? extras : rows;
-  if (ride.final_fare && !ride.negotiated_fare) after.push({ label: tr('السعر المقدّر'), value: formatMoney(ride.estimated_fare, ride.currency) });
+  if (ride.final_fare && !ride.negotiated_fare) after.push({ label: tr('السعر المقدّر'), value: formatMoney(roundEstimate(ride.estimated_fare, displayDecimals(ride.currency)), ride.currency) });
   if (!lines && Number(ride.stops_charge) > 0) rows.push({ label: tr('رسم المحطات ({0})', { 0: ride.stops.length }), value: formatMoney(ride.stops_charge, ride.currency) });
   if (!lines && Number(ride.waiting_charge) > 0) rows.push({ label: tr('رسم الانتظار عند المحطات'), value: formatMoney(ride.waiting_charge, ride.currency) });
   if (!lines && Number(ride.pause_charge) > 0) rows.push({ label: tr('رسم الوقفات أثناء الرحلة'), value: formatMoney(ride.pause_charge, ride.currency) });

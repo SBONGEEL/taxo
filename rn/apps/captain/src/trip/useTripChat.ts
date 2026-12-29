@@ -17,7 +17,7 @@ import { DISPLAY_LOCALE } from '@/lib/utils';
 
 function clock(iso: string): string {
   const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? '' : at.toLocaleTimeString(DISPLAY_LOCALE, { hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(at.getTime()) ? '' : at.toLocaleTimeString(DISPLAY_LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
 export function useTripChat(rideId: string | null, open: boolean, side: CommsSide) {

@@ -12,7 +12,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, TextInput, View } from 'react-native';
-import { elevation, fonts, radius, space } from '@taxo/core';
+import { elevation, fonts, radius, roundEstimate, space } from '@taxo/core';
 import { ApproachTrack, type CarKey, InkSurface, LineIcon, Press, Sheet, Txt, useUi } from '@taxo/ui';
 
 import type { Coordinates, GenderPreference, Ride } from '@/api/types';
@@ -22,7 +22,7 @@ import { metersBetween } from '@/lib/eta';
 import { useGuaranteeCancelCost } from '@/lib/guarantees';
 import { tr } from '@/lib/i18n';
 import type { NextInstruction } from '@/lib/next-instruction';
-import { currencyLabel, digits, formatAmount } from '@/lib/utils';
+import { currencyLabel, digits, displayDecimals, formatAmount } from '@/lib/utils';
 
 import type { Approach } from '../home/useCaptainHome';
 import { useAppState } from '../state';
@@ -171,14 +171,14 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
               {digits(String(minutes))}
             </Txt>
             <Txt color={ui.c.onBrand} style={styles.etaUnit}>
-              {ui.pick(minutes > 10 ? 'دقيقة' : 'دقائق', 'min')}
+              {ui.pick(minutes > 10 || minutes === 1 ? 'دقيقة' : 'دقائق', 'min')}
             </Txt>
           </View>
         ) : (
           <View style={styles.fare} testID="trip-fare">
             <View style={styles.fareRow}>
               <Txt color="#FFFFFF" style={styles.fareNum}>
-                {formatAmount(ride.current_fare, ride.currency)}
+                {formatAmount(ride.negotiated_fare ? ride.current_fare : roundEstimate(ride.current_fare, displayDecimals(ride.currency)), ride.currency)}
               </Txt>
               <Txt color="rgba(255,255,255,0.8)" style={styles.fareCur}>
                 {cur}
@@ -404,6 +404,7 @@ const PICKUP_NEAR_METERS = 80;
 
 /** **مؤقّتُ الانتظار عند نقطة الالتقاط** (`PickupWaitT2`) — عرضٌ وحدَه: من بلوغ الموقع أو من زرّ «وصلت»، **الأسبقُ منهما** */
 function PickupWait({ ride, position }: { ride: Ride; position: Coordinates | null }) {
+  const ui = useUi();
   const [reachedAt, setReachedAt] = useState<string | null>(null);
   const near = ride.status === 'accepted' && position !== null && metersBetween(position, ride.pickup) <= PICKUP_NEAR_METERS;
   useEffect(() => {
@@ -416,7 +417,7 @@ function PickupWait({ ride, position }: { ride: Ride; position: Coordinates | nu
   return (
     <View style={styles.strip} testID="trip-pickup-wait">
       <Txt color="#FFE3D6" style={styles.pickupWait}>
-        {tr('عند نقطة الالتقاط منذ {0}', { 0: countOf(minutes, MINUTES, true) })}
+        {minutes === 0 ? ui.pick('وصلتَ الآن إلى نقطة الالتقاط', 'Vous venez d’arriver au point de prise en charge') : tr('عند نقطة الالتقاط منذ {0}', { 0: countOf(minutes, MINUTES, true) })}
       </Txt>
     </View>
   );

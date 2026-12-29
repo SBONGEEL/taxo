@@ -11,11 +11,11 @@ import { captainsBusy, searching } from '../owner-texts';
 import { searchLeft, searchSeconds, useSearchElapsed } from './search-time';
 import { useAppState } from '../state';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { elevation, fonts, radius, space } from '@taxo/core';
+import { elevation, fonts, radius, roundEstimate, space } from '@taxo/core';
 import { ApproachTrack, Button, Face, InkSurface, LineIcon, Press, Sheet, Txt, useUi } from '@taxo/ui';
 
 import { api } from '@/api/client';
-import { getRideDriverStats, getRideOfferNote } from '@/api/endpoints';
+import { getRideDriverStats, getRideOfferNote, getRidePayments } from '@/api/endpoints';
 import type { Ride, RideOfferNote } from '@/api/types';
 import { CANCELLABLE, shareRide, useTrackingSheet } from '@/components/ride/useTrackingSheet';
 import { useApproachMinutes } from '@/lib/arrival';
@@ -24,7 +24,7 @@ import { isFirstRide, nothingDue } from '@/lib/first-ride';
 import { tr } from '@/lib/i18n';
 import { RIDE_STATUS_LABEL, VEHICLE_LABEL } from '@/lib/labels';
 import type { DriverPing } from '@/lib/ride';
-import { DISPLAY_LOCALE, digits, formatMoney } from '@/lib/utils';
+import { DISPLAY_LOCALE, digits, displayDecimals, formatMoney } from '@/lib/utils';
 import { useWomenService } from '@/lib/women';
 import { carKey } from '@/taxo2/cars';
 
@@ -86,6 +86,30 @@ function useRideOfferNote(rideId: string, status: string, fare: string): RideOff
   return note;
 }
 
+/** **أدُفعت الرحلةُ المنتهية؟** — يُسأل الخادمُ كلَّ خمس ثوانٍ والخاتمةُ مفتوحة (أمرُ الجودة ٢٩/١٢: أكّد الكابتنُ الاستلامَ ووصل الراكبَ «اكتمل دفع رحلتك»،
+ *  وبقي زرُّه «الانتقال إلى الدفع») */
+function useSettled(rideId: string, ask: boolean): boolean {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!ask || settled) return undefined;
+    let alive = true;
+    const read = () => {
+      getRidePayments(rideId)
+        .then((state) => {
+          if (alive && state.settlement === 'settled') setSettled(true);
+        })
+        .catch(() => undefined);
+    };
+    read();
+    const timer = setInterval(read, 5_000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [rideId, ask, settled]);
+  return settled;
+}
+
 export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPay, onRate, onRepeatFirst, busyMessage, onCall, onMessage, unreadMessages = 0, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
   const ui = useUi();
   const women = useWomenService();
@@ -101,12 +125,13 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
   // **ولا وعدَ بخصمٍ قبل القبول**: عرضٌ معلَّقٌ حتى يقبل كابتنٌ مشارك ⇐ التقديرُ بلا خصمه (`fare_without`) وسطرٌ يقول متى يُطبَّق.
   // قِيس على S21 (2201): التذكرةُ قالت 4.13 والبحثُ قال 3.31 — وعدٌ لم يقله الخادم.
   const offerNote = useRideOfferNote(ride.id, ride.status, ride.estimated_fare);
+  const paid = useSettled(ride.id, ride.status === 'completed');
   const estimate = ride.due_amount ?? (offerNote?.pending_until_accept && offerNote.fare_without ? offerNote.fare_without : ride.rider_estimate);
   const fare = formatMoney(ride.final_fare ?? estimate, ride.currency);
   const offerLine = !offerNote
     ? null
     : offerNote.confirmed
-      ? tr('«{0}» مطبَّق — نحو {1}', { 0: offerNote.title, 1: formatMoney(offerNote.estimate, ride.currency) })
+      ? tr('«{0}» مطبَّق — نحو {1}', { 0: offerNote.title, 1: formatMoney(roundEstimate(offerNote.estimate, displayDecimals(ride.currency)), ride.currency) })
       : offerNote.pending_until_accept
         ? tr('«{0}»: الخصم يُطبَّق عند قبول كابتنٍ مشارك', { 0: offerNote.title })
         : tr('«{0}» مطبَّق على مشوارك', { 0: offerNote.title });
@@ -236,7 +261,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
     const unserved = ride.status === 'no_driver_found';
     const title = unserved ? captainsBusy.title() : RIDE_STATUS_LABEL[ride.status];
     // الخاتمةُ كما في التطبيق الحاليّ (`OutcomeT2`): المكتملةُ بأجرتها النهائيّة ثمّ «الانتقال إلى الدفع»، وغيرُها بسببها إن كُتب
-    const body = unserved ? captainsBusy.body() : covered ? `${tr('رحلة مجانية علينا')} — ${tr('لا شيء عليك في هذه الرحلة')}` : ride.status === 'completed' ? `${tr('الأجرة النهائية')} · ${fare}` : (ride.cancelled_reason ?? tr('يمكنك طلب رحلة جديدة الآن.'));
+    const body = unserved ? captainsBusy.body() : covered ? `${tr('رحلة مجانية علينا')} — ${tr('لا شيء عليك في هذه الرحلة')}` : ride.status === 'completed' ? `${tr('الأجرة النهائية')} · ${fare}${paid ? ` · ${ui.pick('تمّ الدفع', 'payée')}` : ''}` : (ride.cancelled_reason ?? tr('يمكنك طلب رحلة جديدة الآن.'));
     return (
       <View testID="trip-outcome">
         <View style={[styles.outcome, { backgroundColor: ui.c.surface, elevation: elevation.card }]}>
@@ -253,7 +278,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
           ) : null}
         </View>
         <View style={styles.outcomeButtons}>
-          {covered ? (
+          {covered || paid ? (
             <Button testID="trip-outcome-rate" label={tr('قيّم رحلتك')} kind="primary" size="md" onPress={onRate} />
           ) : ride.status === 'completed' ? (
             <Button testID="trip-outcome-pay" label={tr('الانتقال إلى الدفع')} kind="primary" size="md" onPress={onPay} />
@@ -261,7 +286,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
           {again ? <Button testID="trip-outcome-again" label={ui.pick('اطلب من جديد', 'Commander à nouveau')} kind="primary" size="md" onPress={onRetry} /> : null}
           <Button
             testID="trip-outcome-done"
-            label={ride.status === 'completed' ? tr('لاحقاً') : tr('حسناً')}
+            label={ride.status === 'completed' && !paid ? tr('لاحقاً') : tr('حسناً')}
             kind={again || ride.status === 'completed' ? 'ghost' : 'primary'}
             size="md"
             onPress={onClose}

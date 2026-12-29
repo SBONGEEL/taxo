@@ -444,7 +444,7 @@ function dayTitle(key: string): string {
   return digits(new Date(`${key}T12:00:00`).toLocaleDateString(DISPLAY_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }));
 }
 
-const timeOf = (iso: string) => digits(new Date(iso).toLocaleTimeString(DISPLAY_LOCALE, { hour: 'numeric', minute: '2-digit' }));
+const timeOf = (iso: string) => digits(new Date(iso).toLocaleTimeString(DISPLAY_LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
 
 /** صافي الأيّام من الخادم — وتعذّرُه يترك الأيّامَ بلا رقمٍ لا بلا حركات */
 function useDayNets(version: number): Record<string, string> {

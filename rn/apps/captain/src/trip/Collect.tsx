@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { elevation, fonts, radius, space, useHoldUpdate } from '@taxo/core';
+import { elevation, fonts, radius, roundEstimate, space, useHoldUpdate } from '@taxo/core';
 import { Button, Celebrate, InkSurface, LineIcon, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -26,7 +26,7 @@ import type { Payment, PaymentMethod, Ride, RidePayments } from '@/api/types';
 import { tr } from '@/lib/i18n';
 import { METHOD_LABEL, roundingLine, trimDistance } from '@/lib/rideFormat';
 import { play } from '@/lib/sound';
-import { DISPLAY_LOCALE, currencyLabel, digits, formatAmount } from '@/lib/utils';
+import { DISPLAY_LOCALE, currencyLabel, digits, displayDecimals, formatAmount } from '@/lib/utils';
 
 /** ما لا يمرّ بالمنصّة فيبقى في يد الكابتن (`DIRECTLY_COLLECTED_METHODS`) — وانتظارُ تأكيده حالُه `pending` والقناةُ هي ما يفرّقه */
 const IN_HAND: ReadonlySet<PaymentMethod> = new Set(['cash', 'cliq']);
@@ -176,7 +176,7 @@ export function Collect({ ride, onDone }: { ride: Ride; onDone: () => void }) {
 
   // «سيتي مول · 10:26 ص · 6.8 كم» — الوجهةُ بأوّل مقطعٍ منها، ووقتُ الإنهاء، والمسافةُ الفعليّة حين تُقاس
   const place = (ride.dropoff_address ?? tr('الوجهة')).split('،')[0];
-  const time = ride.completed_at ? digits(new Date(ride.completed_at).toLocaleTimeString(DISPLAY_LOCALE, { hour: 'numeric', minute: '2-digit' })) : null;
+  const time = ride.completed_at ? digits(new Date(ride.completed_at).toLocaleTimeString(DISPLAY_LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })) : null;
   const sub = [place, time, ride.actual_distance_km ? tr('{0} كم', { 0: trimDistance(ride.actual_distance_km) }) : null].filter(Boolean).join(' · ');
 
   // العنوانُ بالبرتقاليّ حين يكون المالُ بيده — «حصّل» على مالٍ لا يُحصَّل تُقرأ أمراً بقبض ما قُبض
@@ -223,7 +223,7 @@ export function Collect({ ride, onDone }: { ride: Ride; onDone: () => void }) {
 
   const rows: { key: string; label: string; value: string; tone?: 'strong' | 'ok' }[] = [];
   // المقدَّرُ حين يخالف النهائيَّ وحدَه — والمساويه سطرٌ يكرّر رقماً
-  if (ride.estimated_fare !== final) rows.push({ key: 'estimated', label: tr('السعر المقدّر'), value: formatAmount(ride.estimated_fare, ride.currency) });
+  if (ride.estimated_fare !== final) rows.push({ key: 'estimated', label: tr('السعر المقدّر'), value: formatAmount(roundEstimate(ride.estimated_fare, displayDecimals(ride.currency)), ride.currency) });
   if (rounding !== null) rows.push({ key: 'rounding', label: tr('تقريب'), value: rounding });
   rows.push({ key: 'final', label: tr('الأجرة النهائية'), value: formatAmount(final, ride.currency) });
   if (mixed) {

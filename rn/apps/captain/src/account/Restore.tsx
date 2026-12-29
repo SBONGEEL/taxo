@@ -15,7 +15,7 @@ import { tr } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { DISPLAY_LOCALE, currencyLabel, digits, formatAmount } from '@/lib/utils';
 
-const DATE = new Intl.DateTimeFormat(DISPLAY_LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
+const DATE = new Intl.DateTimeFormat(DISPLAY_LOCALE, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' });
 const money = (amount: string, currency: string) => `${formatAmount(amount, currency)} ${currencyLabel(currency)}`;
 
 export function Restore({ dueAt, bottom, onWithdraw }: { dueAt: string; bottom: number; onWithdraw: () => void }) {

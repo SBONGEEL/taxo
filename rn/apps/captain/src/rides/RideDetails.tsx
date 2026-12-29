@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { elevation, fonts, radius, space } from '@taxo/core';
+import { elevation, fonts, radius, roundEstimate, space } from '@taxo/core';
 import { Button, IconButton, LineIcon, LiveMap, OrangeHeader, Press, Skeleton, StateView, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
@@ -21,7 +21,7 @@ import { countOf, MINUTES } from '@/lib/arabic-count';
 import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { CURRENCY_LABEL, METHOD_LABEL, RIDE_STATUS_LABEL, formatWhen, roundingLine, statusTone, trimDistance } from '@/lib/rideFormat';
-import { digits, formatAmount } from '@/lib/utils';
+import { digits, displayDecimals, formatAmount } from '@/lib/utils';
 import { startOfToday, whenParts } from '@/screens/t2/when';
 
 const RESOLUTION_LABEL: Record<'paid' | 'unpaid', string> = {
@@ -238,7 +238,7 @@ export function RideDetails({ rideId, onBack, onDispute, onReport }: Props) {
           {tr('تفصيل السعر')}
         </Txt>
         <View style={[styles.card, { backgroundColor: ui.c.surface, borderColor: ui.c.line }]} testID="details-price">
-          <Row label={tr('السعر المقدّر')} value={formatAmount(ride.estimated_fare, ride.currency)} />
+          <Row label={tr('السعر المقدّر')} value={formatAmount(roundEstimate(ride.estimated_fare, displayDecimals(ride.currency)), ride.currency)} />
           <Row
             label={ride.actual_distance_km ? tr('المسافة الفعلية') : tr('المسافة المقدّرة')}
             value={tr('{0} كم', { 0: trimDistance(ride.actual_distance_km ?? ride.distance_km) })}

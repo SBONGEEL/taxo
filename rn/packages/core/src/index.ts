@@ -24,6 +24,7 @@ export * from './store-page';
 export * from './tap-haptics';
 export * from './trial';
 export * from './update-hold';
+export * from './estimate-money';
 export * from './women-theme';
 export {
   type Colors,

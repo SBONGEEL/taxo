@@ -186,6 +186,7 @@ export function formatDuration(minutes: string | number | null | undefined) {
 const DATE_FORMAT = new Intl.DateTimeFormat(DISPLAY_LOCALE, {
   dateStyle: "medium",
   timeStyle: "short",
+  hourCycle: "h23",
 });
 
 export function formatDateTime(iso: string | null | undefined) {
@@ -195,7 +196,7 @@ export function formatDateTime(iso: string | null | undefined) {
 
 export function formatTime(iso: string | null | undefined) {
   if (!iso) return "—";
-  return digits(new Intl.DateTimeFormat(DISPLAY_LOCALE, { timeStyle: "short" }).format(new Date(iso)));
+  return digits(new Intl.DateTimeFormat(DISPLAY_LOCALE, { timeStyle: "short", hourCycle: "h23" }).format(new Date(iso)));
 }
 
 /** مفتاح عدم تكرار للدفع والتحويل (SPEC القسم 14) — يُولَّد مرةً ويُعاد

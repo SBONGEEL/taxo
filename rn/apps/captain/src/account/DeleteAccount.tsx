@@ -18,7 +18,7 @@ import { DISPLAY_LOCALE, currencyLabel, digits, formatAmount } from '@/lib/utils
 
 type Step = 'intro' | 'balance' | 'confirm';
 
-const DATE = new Intl.DateTimeFormat(DISPLAY_LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
+const DATE = new Intl.DateTimeFormat(DISPLAY_LOCALE, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' });
 
 function formatDue(iso: string): string {
   return digits(DATE.format(new Date(iso)));

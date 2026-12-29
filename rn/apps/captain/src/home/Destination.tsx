@@ -68,7 +68,7 @@ export function Destination({ active, position }: { active: boolean; position: C
   if (!active || !dest) return null;
   const row = [styles.row, { backgroundColor: ui.c.surface, borderColor: ui.c.line }];
   if (dest.lat !== null) {
-    const until = dest.expires_at ? digits(new Date(dest.expires_at).toLocaleTimeString(DISPLAY_LOCALE, { hour: '2-digit', minute: '2-digit' })) : null;
+    const until = dest.expires_at ? digits(new Date(dest.expires_at).toLocaleTimeString(DISPLAY_LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })) : null;
     return (
       <View style={row} testID="home-destination">
         <LineIcon name="flag" size={22} color={ui.c.accent} />
