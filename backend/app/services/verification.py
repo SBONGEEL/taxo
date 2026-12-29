@@ -490,10 +490,14 @@ async def _whatsapp_by_plan(
 
     مكتبةٌ ساقطةٌ معروفةٌ لا تُطرق؛ وما سقطت عند السؤال أو الإرسال تُعلَّم دقيقتين ويُنبَّه المالكُ ويُجرَّب ما بعدها. **و«ليس على
     واتساب» يقف عند أوّل مكتبةٍ تقوله**: هو خبرٌ عن الرقم لا عن المكتبة، فلا تُسأل أخرى عنه.
+
+    **و«لم يُجب» ليس خبراً عن الرقم** (٢٩/١٢: ستُّ مرّاتٍ في يومٍ رُدّ فيها صاحبُ الرقم والمكتبةُ الثانيةُ مشتعلةٌ لم تُسأل): تُسأل التالية،
+    ولا تُعلَّم الأولى ساقطةً — هي تعمل لغيره. ومن سكتت عنه كلُّها يُقال له السببُ نفسُه.
     """
     from app.services.whatsapp import WhatsAppError, WhatsAppNumberUnanswered, WhatsAppNumberUnknown
 
     fallback = _next_code_channel(methods, WHATSAPP_OTP)
+    silent: WhatsAppNumberUnanswered | None = None
     for index, engine in enumerate(engines):
         channel_id = f"{otp_channels.WA_PREFIX}{engine}"
         following = (
@@ -515,12 +519,8 @@ async def _whatsapp_by_plan(
                 reason="not_on_channel",
             ) from None
         except WhatsAppNumberUnanswered as exc:
-            raise VerificationSendFailed(
-                channel=WHATSAPP_OTP,
-                fallback=fallback,
-                detail="لم يُجب واتساب عن حالة هذا الرقم — تأكّد من الرقم أو جرّب رقماً آخر عليه واتساب.",
-                reason="number_unanswered",
-            ) from exc
+            silent = exc
+            continue
         except WhatsAppError as exc:
             await otp_channels.mark_down(redis, channel_id)
             await otp_channels.note_failure(
@@ -532,12 +532,8 @@ async def _whatsapp_by_plan(
                 session, redis, phone, country=market, sender=bound, purpose=purpose, account_kind=account_kind
             )
         except WhatsAppNumberUnanswered as exc:
-            raise VerificationSendFailed(
-                channel=WHATSAPP_OTP,
-                fallback=fallback,
-                detail="لم يُجب واتساب عن حالة هذا الرقم — تأكّد من الرقم أو جرّب رقماً آخر عليه واتساب.",
-                reason="number_unanswered",
-            ) from exc
+            silent = exc
+            continue
         except WhatsAppError as exc:
             await otp_channels.mark_down(redis, channel_id)
             await otp_channels.note_failure(
@@ -551,6 +547,13 @@ async def _whatsapp_by_plan(
             resend_after=sent.resend_after,
             channel=WHATSAPP_OTP,
         )
+    if silent is not None:
+        raise VerificationSendFailed(
+            channel=WHATSAPP_OTP,
+            fallback=fallback,
+            detail="لم يُجب واتساب عن حالة هذا الرقم — تأكّد من الرقم أو جرّب رقماً آخر عليه واتساب.",
+            reason="number_unanswered",
+        ) from silent
     raise VerificationSendFailed(
         channel=WHATSAPP_OTP,
         fallback=fallback,

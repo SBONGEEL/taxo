@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
@@ -142,6 +143,42 @@ async def test_a_failing_library_hands_the_code_to_the_next(
     assert again.status_code == 200, again.text
     assert used == ["baileys-legacy"]
     assert [k for k, _ in shipped] == ["otp_channel_switch"]
+    await _flush()
+
+
+@pytest.mark.parametrize("where", ["check_number", "send_code"])
+async def test_silence_about_a_number_asks_the_next_library(
+    client: AsyncClient, admin_headers: dict, session_factory, monkeypatch, where: str
+) -> None:
+    """**«لم يُجب واتساب عن هذا الرقم» ليس حكماً عليه** (٢٩/١٢: رُدّ أصحابُه والمكتبةُ الثانيةُ مشتعلةٌ لم تُسأل): تُسأل التالية ويصل الرمز،
+    ولا تُعلَّم الأولى ساقطةً. وإن سكتت كلُّها قيل السببُ نفسُه لا «القناةُ ساقطة»."""
+    from app.services import otp_channels
+    from app.services.whatsapp import MockWhatsAppProvider
+    from app.services.whatsapp.base import WhatsAppNumberUnanswered
+
+    await _flush()
+    await _whatsapp_on(client, admin_headers, session_factory)
+    await _plan(client, admin_headers, [{"id": "wa:baileys", "enabled": True}, {"id": "wa:baileys-legacy", "enabled": True}])
+    silent = {"baileys"}
+    original = getattr(MockWhatsAppProvider, where)
+
+    async def _ask(self, *args: object, **kw: object):
+        if self.engine in silent:
+            raise WhatsAppNumberUnanswered("لم يُجب واتساب عن هذا الرقم")
+        return await original(self, *args, **kw)
+
+    monkeypatch.setattr(MockWhatsAppProvider, where, _ask)
+
+    sent = await client.post("/auth/challenge", json={"phone": PHONE, "country_code": "JO"})
+    assert sent.status_code == 200, sent.text
+    assert (sent.json()["sent"], sent.json()["channel"]) == (True, "whatsapp_otp")
+    assert not await otp_channels.known_down(get_redis_client(), "wa:baileys")
+
+    silent.add("baileys-legacy")
+    await _reset_limits()
+    refused = await client.post("/auth/challenge", json={"phone": PHONE, "country_code": "JO"})
+    assert refused.status_code == 502, refused.text
+    assert refused.json()["reason"] == "number_unanswered", refused.text
     await _flush()
 
 
