@@ -391,7 +391,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
         </View>
         {/* تحت النصّ: خطُّ الطريق ثمّ مكانُ نصف شريط «إلى أين؟» الذي يتدلّى من حافّة الرأس */}
         <View style={styles.underlap} />
-        {onPlay ? <SceneCarButton onPress={onPlay} label={ui.pick('العب لعبة القيادة', 'Jouer au jeu de conduite')} word={ui.pick('العب', 'Jouer')} /> : null}
+        {onPlay ? <SceneCarButton onPress={onPlay} label={ui.pick('العب لعبة القيادة', 'Jouer au jeu de conduite')} /> : null}
       </OrangeHeader>
 
       <Press

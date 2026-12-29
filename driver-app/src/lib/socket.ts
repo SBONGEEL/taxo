@@ -321,6 +321,15 @@ export class DriverSocket {
       () => undefined,
       { enableHighAccuracy: true, maximumAge: 2_000, timeout: 10_000 },
     );
+    // **وأوّلُ بثٍّ لا ينتظر التقاطاً جديداً** (قِيس على S21 ٢٩/١٢/٢٠٢٦ داخل مبنى): الشاشةُ تعرف موضعَه من قراءةٍ قبل الاتّصال فتقول
+    // «تستقبل الطلبات الآن»، والخادمُ لا موضعَ عنده فلا يصله طلب. فتُبذر بآخر ما يعرفه الهاتف (دقيقتان) والمراقبةُ تصحّحه
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        this.last ??= position;
+      },
+      () => undefined,
+      { timeout: 10_000, maximumAge: 120_000 },
+    );
   }
 
   private open_(): boolean {

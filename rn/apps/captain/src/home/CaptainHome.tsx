@@ -497,7 +497,7 @@ export function CaptainHome({
         </Animated.View>
         {/* تحت الرقم: خطُّ الطريق ثمّ مكانُ نصف شريط البدء الذي يتدلّى من حافّة الرأس — ويتّسع قليلاً حين يُطوى الرأس */}
         <Animated.View style={{ height: fold.interpolate({ inputRange: [0, 1], outputRange: [46, CITY_BELOW + 4] }) }} />
-        {onPlay && !hasJob ? <SceneCarButton onPress={onPlay} label={ui.pick('العب لعبة القيادة', 'Jouer au jeu de conduite')} word={ui.pick('العب', 'Jouer')} /> : null}
+        {onPlay && !hasJob ? <SceneCarButton onPress={onPlay} label={ui.pick('العب لعبة القيادة', 'Jouer au jeu de conduite')} /> : null}
       </OrangeHeader>
 
       <PowerBar
