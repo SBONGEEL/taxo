@@ -154,7 +154,7 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, target, 
             <Skeleton height={24} width="70%" />
           ) : (
             <Txt v="heading" numberOfLines={2} testID="map-pick-address">
-              {address ?? tr('حرّك الخريطة لقراءة العنوان')}
+              {address ?? ui.pick('لا نعرف اسم هذا المكان — أكّده، والكابتن يصل إلى النقطة نفسها', 'Lieu sans nom — confirmez : le capitaine va à ce point exact')}
             </Txt>
           )}
           <Button testID="map-pick-confirm" label={target === undefined ? ui.pick('تأكيد الوجهة', 'Confirmer la destination') : tr('تأكيد الموقع')} kind="primary" size="lg" onPress={confirm} />

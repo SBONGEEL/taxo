@@ -31,7 +31,7 @@ import { currencyLabel, digits, formatAmount, formatMoney } from '@/lib/utils';
 import { VOICE_FLAG, VOICE_PHRASE_FLAG } from '@/lib/voice-input';
 
 import { deviceFix } from '../home/useHome';
-import { PlaceSearch } from '../order/PlaceSearch';
+import { PlaceSearchAndMap } from '../order/PlaceSearchAndMap';
 import { usePlaces } from '../places';
 import { useAppState } from '../state';
 
@@ -387,7 +387,8 @@ function ChangeDestination({ ride, onChanged, onGrow }: { ride: Ride; onChanged:
         <Button testID="trip-destination-edit" label={ui.pick('تعديل الوجهة', 'Modifier la destination')} kind="ghost" size="md" icon="pin" busy={busy} onPress={() => setSearching(true)} />
       )}
       <Failed text={error} />
-      <PlaceSearch
+      <PlaceSearchAndMap
+        center={ride.dropoff}
         open={searching}
         onClose={() => setSearching(false)}
         title={tr('إلى أين الآن؟')}

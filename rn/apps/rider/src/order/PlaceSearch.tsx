@@ -70,6 +70,8 @@ interface Props {
   airports?: readonly Place[];
   onPick: (place: Place) => void;
   onPickOnMap?: () => void;
+  /** الخريطةُ يفتحها الغلافُ نفسُه (`PlaceSearchAndMap`) — فلا يُقال لصاحبها إنّ اللوحَ أُغلق */
+  mapInside?: boolean;
   /** «موقعي الحالي» — لحقل الانطلاق وحدَه */
   onHere?: () => void;
   /** **«بلا وجهة»** — لطلب الساعات وحدَه */
@@ -112,6 +114,7 @@ export function PlaceSearch({
   airports,
   onPick,
   onPickOnMap,
+  mapInside = false,
   onHere,
   onSkip,
   onPlacesChanged,
@@ -457,6 +460,12 @@ export function PlaceSearch({
     );
   };
 
+  const onMap = () => {
+    Keyboard.dismiss();
+    if (!mapInside) onClose();
+    onPickOnMap?.();
+  };
+
   const section = (name: string, children: ReactNode) => (
     <View style={styles.section}>
       <Txt v="label" color={ui.c.muted} style={styles.sectionTitle}>
@@ -565,6 +574,18 @@ export function PlaceSearch({
           <Txt v="label" color={ui.c.muted} style={styles.heard} testID="search-heard">
             {tr('سمعنا «{0}» — اختر وجهتك من النتائج', { 0: heard })}
           </Txt>
+        ) : null}
+
+        {/* **«حدّد المكان على الخريطة» ثابتٌ فوق القائمة** (راكبةُ «إسكان النويران» ٢٩/١٢): كان آخرَ القائمة، فأخفته عشرُ نتائجَ ولوحةُ المفاتيح —
+            وراكبٌ لا يعرف البحثُ مكانَه ظنّ أن لا سبيل */}
+        {!savingAs && onPickOnMap && status !== 'empty' ? (
+          <Press testID="search-on-map" onPress={onMap} label={ui.pick('حدّد المكان على الخريطة', 'Choisir le lieu sur la carte')} style={[styles.mapRow, { backgroundColor: ui.c.surface, borderColor: ui.c.accent }]}>
+            <LineIcon name="map" size={20} color={ui.c.accentText} />
+            <Txt v="bodyStrong" color={ui.c.accentText} style={styles.rowText} numberOfLines={1}>
+              {ui.pick('حدّد المكان على الخريطة', 'Choisir le lieu sur la carte')}
+            </Txt>
+            <LineIcon name="forward" size={18} color={ui.c.accentText} />
+          </Press>
         ) : null}
 
         {savingAs ? (
@@ -698,8 +719,13 @@ export function PlaceSearch({
                 {tr('لم نجد هذا المكان')}
               </Txt>
               <Txt v="body" color={ui.c.muted} center>
-                {ui.pick('تأكّد من الإملاء أو جرّب اسماً أقصر أو جزءاً من الاسم.', 'Vérifiez l’orthographe ou essayez un nom plus court.')}
+                {onPickOnMap && !savingAs
+                  ? ui.pick('حدّده بنفسك على الخريطة وأكمل طلبك، أو جرّب اسماً أقصر.', 'Choisissez-le vous-même sur la carte, ou essayez un nom plus court.')
+                  : ui.pick('تأكّد من الإملاء أو جرّب اسماً أقصر أو جزءاً من الاسم.', 'Vérifiez l’orthographe ou essayez un nom plus court.')}
               </Txt>
+              {onPickOnMap && !savingAs ? (
+                <Button testID="search-empty-map" label={ui.pick('حدّد المكان على الخريطة', 'Choisir le lieu sur la carte')} kind="primary" size="lg" icon="map" onPress={onMap} />
+              ) : null}
             </View>
           ) : (
             <View style={[styles.list, { backgroundColor: ui.c.surface, opacity: status === 'loading' ? 0.55 : 1 }]} testID="search-results">
@@ -712,28 +738,6 @@ export function PlaceSearch({
               ) : null}
             </View>
           )}
-
-          {/* «حدّد على الخريطة» في آخر القائمة دائماً — قبل الكتابة، ومع النتائج، وبلا نتيجة، وعند الانقطاع */}
-          {!savingAs && onPickOnMap ? (
-            <Press
-              testID="search-on-map"
-              onPress={() => {
-                Keyboard.dismiss();
-                onClose();
-                onPickOnMap();
-              }}
-              label={tr('حدّد على الخريطة')}
-              style={[styles.mapRow, { backgroundColor: ui.c.surface }]}
-            >
-              <View style={[styles.mark, { backgroundColor: ui.c.sunken }]}>
-                <LineIcon name="map" size={18} color={ui.c.accentText} />
-              </View>
-              <Txt v="bodyStrong" style={styles.rowText}>
-                {tr('حدّد على الخريطة')}
-              </Txt>
-              <LineIcon name="forward" size={18} color={ui.c.muted} />
-            </Press>
-          ) : null}
         </ScrollView>
       </View>
     </Modal>
@@ -772,5 +776,5 @@ const styles = StyleSheet.create({
   emptyBox: { alignItems: 'center', gap: space.lg, paddingVertical: space.xxl * 2, paddingHorizontal: space.xxl },
   emptyIcon: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
   credit: { paddingHorizontal: space.lg, paddingVertical: space.md, writingDirection: 'ltr', textAlign: 'left' },
-  mapRow: { minHeight: 60, borderRadius: radius.field, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingHorizontal: space.lg },
+  mapRow: { marginTop: space.md, minHeight: 52, borderRadius: 26, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingHorizontal: space.xxl },
 });

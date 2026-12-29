@@ -37,7 +37,7 @@ import { formatMoney } from '@/lib/utils';
 import { VOICE_FLAG, VOICE_PHRASE_FLAG } from '@/lib/voice-input';
 
 import { deviceFix } from '../home/useHome';
-import { PlaceSearch } from '../order/PlaceSearch';
+import { PlaceSearchAndMap } from '../order/PlaceSearchAndMap';
 import { usePlaces } from '../places';
 import { useAppState } from '../state';
 import { Blank } from './Blank';
@@ -394,7 +394,10 @@ export function CommutePlanScreen({ onBack, onCommutes, onTopup }: { onBack: () 
         />
       </ScrollView>
 
-      <PlaceSearch
+      <PlaceSearchAndMap
+        center={DEFAULT_CENTER[country]}
+        here={here}
+        target={searching === 'pickup' ? tr('نقطة الانطلاق') : undefined}
         open={searching !== null}
         onClose={() => setSearching(null)}
         title={searching === 'pickup' ? tr('من أين تنطلق؟') : tr('إلى أين؟')}
