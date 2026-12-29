@@ -41,7 +41,7 @@ public final class OfferData {
         this.currency = or(currency, "");
         this.method = or(method, "");
         this.category = or(category, "");
-        this.distance = or(distance, "");
+        this.distance = readable(or(distance, ""));
         this.pickup = or(pickup, "");
         this.drop = or(drop, "");
         this.seconds = seconds > 0 ? seconds : 7;
@@ -92,5 +92,18 @@ public final class OfferData {
                 intent.getStringExtra("drop"),
                 intent.getIntExtra("seconds", 7)
         );
+    }
+
+    /**
+     * <b>مسافةٌ تُقرأ بنظرة</b>: «0.163 كم» ⇐ «160 م»، و«1.234 كم» ⇐ «1.2 كم» — من الطريقين (المقبس والإشعار)، وما لا يُعرف شكلُه يبقى كما هو.
+     */
+    static String readable(String raw) {
+        java.util.regex.Matcher found = java.util.regex.Pattern.compile("^([0-9]+(?:\\.[0-9]+)?)\\s*(كم|km)$").matcher(raw.trim());
+        if (!found.matches()) return raw;
+        double km = Double.parseDouble(found.group(1));
+        boolean french = "km".equals(found.group(2));
+        if (km < 0.95) return Math.max(10, Math.round(km * 100) * 10) + (french ? " m" : " م");
+        String shown = String.format(java.util.Locale.ROOT, "%.1f", km);
+        return (shown.endsWith(".0") ? shown.substring(0, shown.length() - 2) : shown) + " " + found.group(2);
     }
 }

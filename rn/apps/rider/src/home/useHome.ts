@@ -13,6 +13,7 @@ import { LocationManager } from '@maplibre/maplibre-react-native';
 
 import { ApiError } from '@/api/client';
 import { getAirports, getStorefront, getWallet, nearbyDrivers, unreadCount } from '@/api/endpoints';
+import { readBoot, sameOr, writeBoot } from '@/lib/boot-cache';
 import type { Airport, Coordinates, CountryCode, NearbyDriver, Storefront, Wallet } from '@/api/types';
 import { type NearestState, useNearestEta } from '@/lib/arrival';
 
@@ -93,11 +94,12 @@ export function useHome(country: CountryCode | undefined, airportOn: boolean, ac
   const [location, setLocation] = useState<LocationStatus>('checking');
   const [here, setHere] = useState<Coordinates | null>(null);
   const [nearby, setNearby] = useState<NearbyDriver[]>([]);
-  const [storefront, setStorefront] = useState<Storefront | null>(null);
+  // **آخرُ واجهةٍ عرفها الهاتف تُرسم الآن** والواصلةُ تحلّ محلَّها — كانت الخدماتُ والبطاقاتُ هياكلَ رماديّةً حتى يصل أبطأُ أربعةِ نداءات
+  const [storefront, setStorefront] = useState<Storefront | null>(() => readBoot<Storefront>('storefront'));
   const [airports, setAirports] = useState<Airport[]>([]);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [unread, setUnread] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(storefront === null);
   const [offline, setOffline] = useState(false);
   const alive = useRef(true);
 
@@ -137,18 +139,22 @@ export function useHome(country: CountryCode | undefined, airportOn: boolean, ac
   }, [locate]);
 
   const reload = useCallback(async () => {
+    // **كلُّ جوابٍ يُرسم حين يصل** — لا ينتظر السريعُ البطيء
+    const put = <T,>(asked: Promise<T>, take: (value: T) => void) =>
+      asked.then((value) => {
+        if (alive.current) take(value);
+      });
     const results = await Promise.allSettled([
-      getStorefront(),
-      getWallet(),
-      unreadCount(),
-      airportOn ? getAirports() : Promise.resolve([] as Airport[]),
+      put(getStorefront(), (value) => {
+        setStorefront((before) => sameOr(before, value));
+        writeBoot('storefront', value);
+        setLoading(false);
+      }),
+      put(getWallet(), setWallet),
+      put(unreadCount(), (bell) => setUnread(bell.unread)),
+      airportOn ? put(getAirports(), setAirports) : Promise.resolve(setAirports([])),
     ]);
     if (!alive.current) return;
-    const [front, money, bell, ports] = results;
-    if (front.status === 'fulfilled') setStorefront(front.value);
-    if (money.status === 'fulfilled') setWallet(money.value);
-    if (bell.status === 'fulfilled') setUnread(bell.value.unread);
-    if (ports.status === 'fulfilled') setAirports(ports.value);
     // **انقطاع** = سقطت كلُّها بلا جوابٍ من الخادم (حالةُ 0) — لا «خطأ» لعطبٍ في بابٍ واحد
     const allDown = results.every((r) => r.status === 'rejected' && (!(r.reason instanceof ApiError) || r.reason.status === 0));
     setOffline(allDown);

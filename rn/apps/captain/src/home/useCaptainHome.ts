@@ -37,6 +37,7 @@ import {
   resumePause,
   startRide,
 } from '@/api/endpoints';
+import { readBoot, sameOr, writeBoot } from '@/lib/boot-cache';
 import type { Earnings, MyProgress, MySubscription, Ride, Storefront } from '@/api/types';
 import { useFeature } from '@/lib/config';
 import { OFF_ROUTE_METERS, OFF_ROUTE_STREAK, offRouteMeters } from '@/lib/eta';
@@ -72,7 +73,8 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
   const ride = useRide();
   const [subscription, setSubscription] = useState<MySubscription | null>(null);
   const [earnings, setEarnings] = useState<Earnings | null>(null);
-  const [storefront, setStorefront] = useState<Storefront | null>(null);
+  // آخرُ واجهةٍ عرفها الهاتف — والواصلةُ تحلّ محلَّها
+  const [storefront, setStorefront] = useState<Storefront | null>(() => readBoot<Storefront>('storefront'));
   const [progress, setProgress] = useState<MyProgress | null>(null);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -88,7 +90,10 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     // الاشتراكُ يحكم زرَّ البدء — هو ما يُنتظر؛ والباقي يصل حين يصل
     const [sub] = await Promise.allSettled([
       getMySubscription(),
-      getStorefront().then(setStorefront),
+      getStorefront().then((value) => {
+        setStorefront((before) => sameOr(before, value));
+        writeBoot('storefront', value);
+      }),
       getMyProgress().then(setProgress),
       getEarnings('today').then(setEarnings),
       getUnreadCount().then((count) => setUnread(Math.max(0, count.unread))),

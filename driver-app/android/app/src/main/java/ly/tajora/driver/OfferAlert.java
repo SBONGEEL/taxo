@@ -337,7 +337,7 @@ public final class OfferAlert {
                 // بأهمّية قصوى فيه المهلة والأجرة وزرٌّ يفتح التطبيق»
                 .setContentText(offer.fare + " " + offer.currency
                         + " · " + offer.meta(true)
-                        + " · " + offer.seconds + " ث")
+                        + " · " + offer.seconds + " ثانية")
                 // **أيقونةُ الشريط أحاديّةُ اللون** (`ic_stat_taxo`): أيقونةُ التشغيل التكيّفيّة هنا تُسقط واجهةَ النظام على أندرويد ٨٫٠
                 .setSmallIcon(R.drawable.ic_stat_taxo)
                 .setAutoCancel(true)

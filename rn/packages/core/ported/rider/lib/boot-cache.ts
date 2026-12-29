@@ -2,7 +2,7 @@
  *
  * كان لا يُرسم شيءٌ قبل `GET /config` و`GET /auth/me` معاً: على هواوي ثلاثُ ثوانٍ ونصف، وعلى شبكةٍ ضعيفة أكثر.
  *
- * * **لا مالَ ولا رحلةَ فيها**: الإعداداتُ وصاحبُ الحساب وحدَهما؛ والأرصدةُ والأسعارُ والرحلةُ الجارية من الخادم كما كانت.
+ * * **لا مالَ ولا رحلةَ فيها**: الإعداداتُ وصاحبُ الحساب وواجهةُ الرئيسيّة (خدماتٌ وبطاقات)؛ والأرصدةُ والأسعارُ والرحلةُ الجارية من الخادم كما كانت.
  * * **والخادمُ يبقى الحكم**: يُسأل في الفتح نفسِه، وما ردّه يحلّ محلَّها في الحال — وجلسةٌ رفضها تُغلق كما كانت.
  * * **تُمحى مع الجلسة** (خروجٌ أو رفض)، ولا يُقرأ حسابٌ بلا رمزِ جلسةٍ على الجهاز.
  * * **على الجهاز وحدَه** (`isNativePlatform`)، وأقدمُ من أسبوعٍ تُهمل.
@@ -16,7 +16,7 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const VERSION = 1;
 
 /** ما يُحفظ — أسماءُ مواضعَ على الجهاز لا قيمُ عقد */
-const SLOTS = { config: "config", user: "user" } as const;
+const SLOTS = { config: "config", user: "user", storefront: "storefront" } as const;
 type Slot = keyof typeof SLOTS;
 
 export function readBoot<T>(slot: Slot, now: number = Date.now()): T | null {
@@ -45,6 +45,8 @@ export function writeBoot(slot: Slot, value: unknown, now: number = Date.now()):
 export function clearBootUser(): void {
   try {
     localStorage.removeItem(`${PREFIX}user`);
+    // الواجهةُ واجهةُ سوق صاحبها
+    localStorage.removeItem(`${PREFIX}storefront`);
   } catch {
     // لا مخزن — فلا شيءَ يُمحى
   }

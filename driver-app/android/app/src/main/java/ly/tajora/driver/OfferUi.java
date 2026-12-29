@@ -162,7 +162,8 @@ public final class OfferUi {
         row.setGravity(Gravity.BOTTOM);
         row.addView(text(c, offer.fare, sp, p.tx, true));
         TextView currency = text(c, offer.currency, currencySp, p.mut, false);
-        currency.setPadding(dp(c, 5), 0, 0, dp(c, 2));
+        // **من جهة الرقم في الاتّجاهين** — `setPadding` يعدّ اليسارَ يساراً فالتصقت العملةُ بالرقم في العربيّة («1.86د.أ»، قِيس على S21 ٢٩/١٢)
+        currency.setPaddingRelative(dp(c, 5), 0, 0, dp(c, 2));
         row.addView(currency);
         return row;
     }
