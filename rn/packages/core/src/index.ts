@@ -40,3 +40,4 @@ export {
   type as typeScale,
   womenColors,
 } from './tokens';
+export { perfMark } from './perf-mark';

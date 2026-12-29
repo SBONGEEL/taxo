@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>TAXO — إيقاع المدينة ولا تسكبها، النسخة المطوّرة</title>
+<meta name="claude:search" content="Arabic review page with the refined TAXO opening, a car driving through a city whose tower, sloped building, sun and light beams become the TAXO wordmark and settle into the real home header, and the refined coffee delivery game, each next to its first version.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Unbounded:wght@600;700;800&display=swap">
+<style>
+:root{--pg:#E9EBF0;--ink:#14161A;--mut:#5B616E;--line:#D3D7E0;--card:#fff;--acc:#F05A28}
+@media (prefers-color-scheme:dark){:root{--pg:#0B0C0F;--ink:#F4F5F7;--mut:#A3A9B6;--line:#2A2E37;--card:#181B21}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--ink);font:400 16px/1.7 "Readex Pro",system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:26px 18px 60px}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.3;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2{font-size:22px;margin:42px 0 4px}
+main>p,section>p{margin:0 0 10px;max-width:62ch;color:var(--mut)}
+.bar{position:sticky;top:0;z-index:20;display:flex;gap:10px;flex-wrap:wrap;padding:10px 0;background:var(--pg)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:var(--ink);font:600 15px "Readex Pro";padding:0 15px;min-height:44px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--acc);color:#14161A}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.row{display:flex;gap:26px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 2px 18px;justify-content:safe center}
+.item{flex:0 0 min(84vw,350px);min-width:0;scroll-snap-align:center}
+.item.old{flex-basis:min(62vw,240px);align-self:center}
+.item h3{margin:12px 0 0;font-size:18px}.item small{display:block;color:var(--mut);font-size:14px;line-height:1.65}
+.phone{display:block;aspect-ratio:390/845;border-radius:38px;overflow:hidden;position:relative;background:#08090B;box-shadow:0 0 0 7px #1B1D22,0 18px 40px rgba(0,0,0,.25);margin:7px;width:calc(100% - 14px);cursor:pointer}
+.stage{position:absolute;top:0;left:0;width:390px;height:845px;transform-origin:0 0;overflow:hidden;direction:ltr;--or:linear-gradient(165deg,#FF9550,#F05A28 48%,#D9440F)}
+.dk .stage{--or:linear-gradient(165deg,#A8481C,#7E3010 48%,#4F1C08)}
+.real,.lay{position:absolute;inset:0}.real{background-size:390px auto;background-repeat:no-repeat}
+.pan{position:absolute;left:0;top:-60px;width:390px;height:905px;background:var(--or);border-radius:0 0 34px 34px;will-change:transform}
+.mid{position:absolute;left:195px;top:422.5px;width:0;height:0}
+/* ما خلف الحروف يُقصّ عند خطّ الطريق: لا شمسَ ولا أفقَ تحته */
+.sky{position:absolute;left:0;top:-400px;width:390px;height:926.5px;overflow:hidden}.sky .mid{top:822.5px}
+.mid>*{position:absolute;max-width:none;will-change:transform,opacity}
+.lt{font-family:Unbounded,sans-serif;font-weight:700;white-space:nowrap}
+.gm{width:min(100%,366px,calc((100svh - 28px)*.4615));margin:14px auto 0}
+.gm .phone{cursor:auto}
+.gm canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;z-index:2;top:4.6%;left:4%;right:4%;display:flex;justify-content:space-between;pointer-events:none;gap:8px}
+.hud>*{pointer-events:auto;min-height:44px;min-width:44px;border-radius:22px;border:0;background:rgba(20,22,26,.88);color:#fff;font:700 16px Unbounded;padding:0 13px;display:grid;place-items:center}
+.hud button{cursor:pointer}.hud span{flex:1;background:none;pointer-events:none}
+.msg{position:absolute;z-index:3;left:7%;right:7%;top:29%;background:#14161A;color:#fff;border-radius:30px;padding:22px 20px;text-align:center;direction:rtl;box-shadow:0 20px 50px rgba(0,0,0,.45);animation:pop .34s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{from{transform:scale(.86);opacity:0}}
+.msg b{display:block;font-size:22px;line-height:1.4}.msg i{display:block;font:800 46px/1.25 Unbounded;color:#FF8A50;margin:2px 0}.msg span{display:block;color:#C3C8D2;font-size:15px}
+.msg .ok{color:#FFB27A;font-weight:600}
+.msg button{margin-top:14px;width:100%;min-height:52px;border:0;border-radius:26px;background:#F05A28;color:#14161A;font:700 17px "Readex Pro";cursor:pointer}
+.cups{display:flex;justify-content:center;gap:10px;margin-top:12px}.cups u{width:28px;height:28px;border-radius:50%;border:4px solid;text-decoration:none}.cups u.no{opacity:.22}
+ul{max-width:62ch;color:var(--mut);padding-inline-start:20px;margin:8px 0}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+</style>
+</head>
+<body>
+<main>
+<h1>«إيقاع المدينة» و«لا تسكبها» بعد التطوير</h1>
+<p>اضغط الهاتف ليعيد الافتتاحية من أولها. النسخة الأولى بجانبها للمقارنة.</p>
+<section>
+<div class="bar">
+ <div class="seg" role="group" aria-label="التطبيق"><button data-k="app" data-v="r" aria-pressed="true">الراكب</button><button data-k="app" data-v="c" aria-pressed="false">الكابتن</button></div>
+ <div class="seg" role="group" aria-label="المظهر"><button data-k="th" data-v="l" aria-pressed="true">فاتح</button><button data-k="th" data-v="d" aria-pressed="false">داكن</button></div>
+ <div class="seg" role="group" aria-label="السرعة"><button data-k="sp" data-v="1" aria-pressed="true">السرعة الحقيقية</button><button data-k="sp" data-v=".35" aria-pressed="false">بطيء</button></div>
+ <div class="seg"><button id="snd" aria-pressed="false">الصوت</button></div>
+</div>
+<h2>الافتتاحية</h2>
+<div class="row" id="intro"></div>
+<ul><li>سيارة TAXO تقود المشهد من أول لحظة، والمدينة تقوم خلفها على الإيقاع.</li><li>الحروف من المدينة نفسها: البرج يصير T، والبناء المائل A، والشمس O، وشعاعا الضوء X.</li><li>المدينة تهبط والاسم يبقى، فلا فراغ بين مشهد ومشهد.</li><li>وفي النهاية تصل السيارة والطريق والأفق إلى مكانها الحقيقي في رأس الرئيسية.</li><li>تظهر عند الفتح من الصفر فقط، ولمسة تتخطاها، وتُلغى فوراً عند طلب أو إشعار.</li></ul>
+</section>
+<h2>اللعبة: لا تسكبها</h2>
+<p>ضع إصبعك على السيارة وارسم لها الطريق إلى الزبون. المنحنى الناعم يحفظ القهوة، والزاوية الحادة تسكبها.</p>
+<div class="gm" id="gm2"><div class="phone"><canvas width="780" height="1690" aria-label="لعبة لا تسكبها"></canvas><div class="hud"><button class="so" aria-label="الصوت"></button><button class="bz" aria-label="الاهتزاز"></button><span></span><div class="sc">0</div></div></div></div>
+<ul>
+<li><b>خمسة أحياء</b>، ثلاث توصيلات في كل حي: صباح هادئ، ووسط البلد بسياراته، والغروب وقططه، والليل بمطبّاته وحفرياته، ثم المطر.</li>
+<li><b>طريق ناعم مضمون دائماً:</b> اللعبة تقود كل توصيلة لنفسها قبل أن تعرضها، وتفتح الحي أكثر إن ضاق.</li>
+<li><b>هدف يومي</b> وأيام متتالية، ومدينة اليوم الأولى واحدة للجميع. ولا نقاط ولا جوائز.</li>
+<li><b>عند الخسارة</b> تقول لك أين انسكبت أكثر قهوتك.</li>
+<li>كل شيء محفوظ على الهاتف، وتعمل بلا إنترنت. الصوت مطفأ أول مرة، والاهتزاز يُطفأ من زره.</li>
+</ul>
+<details><summary>العب النسخة الأولى للمقارنة</summary><div class="gm"><div class="phone"><iframe title="النسخة الأولى" src="old.html" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div></div></details>
+</main>
+<script src="scenes.js"></script>
+<script src="stage.js"></script>
+<script src="city.js"></script>
+<script>
+const LIST=[{n:'النسخة المطوّرة',d:'المدينة تبني الاسم، ثم تصير رأس الرئيسية.',s:'3 ثوانٍ',make:sceneCity,F:76},{n:'النسخة الأولى',d:'للمقارنة.',s:'2.9 ثانية',make:sceneBeat,F:60,old:1}];
+LIST.forEach(x=>{const d=document.createElement('div');d.className='item'+(x.old?' old':'');d.innerHTML=`<div class="phone" role="button" tabindex="0" aria-label="شغّل ${x.n}"><div class="stage"></div></div><h3>${x.n}</h3><small>${x.d}</small><small><b>${x.s}</b></small>`;$('#intro').append(d);const ph=$('.phone',d);ph.make=x.make;ph.F=x.F;ph.go=()=>ready&&play(ph);ph.at=t=>{cancelAnimationFrame(ph.r);frame(build(ph,ph.make,ph.F),t)};ph.onclick=ph.go;ph.onkeydown=e=>{if(e.key==='Enter')ph.go()};
+ new ResizeObserver(()=>{$('.stage',ph).style.transform=`scale(${ph.clientWidth/390})`}).observe(ph);new IntersectionObserver(e=>{ph.vis=e[0].isIntersecting;if(ph.vis)ph.go()},{threshold:.5}).observe(ph)});
+let ready=false;const all=()=>{document.body.classList.toggle('dk',st.th==='d');$$('#intro .phone').forEach(p=>p.go())};
+$$('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;st[k]=k==='sp'?+b.dataset.v:b.dataset.v;$$(`[data-k=${k}]`).forEach(x=>x.setAttribute('aria-pressed',x===b));all();window.dispatchEvent(new Event('taxo-look'))});
+$('#snd').onclick=e=>{st.snd=!st.snd;e.currentTarget.setAttribute('aria-pressed',st.snd);if(st.snd){tone(588,.3,'bell');all()}};
+Promise.all([document.fonts.load('700 60px Unbounded'),document.fonts.load('700 17px "Readex Pro"')]).then(()=>document.fonts.ready).then(()=>{ready=true;all();window.dispatchEvent(new Event('taxo-look'))});
+</script>
+<script src="game2.js"></script>
+<script src="paint.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

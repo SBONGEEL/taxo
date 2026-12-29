@@ -11,6 +11,15 @@ const release = process.env.EXPO_PUBLIC_TAXO_SCHEME_SUFFIX === '';
 
 const LEGACY_ICONS = '../../../customer-app/android/app/src/main/res/mipmap-xxxhdpi';
 
+const FONTS = [
+  '../../node_modules/@expo-google-fonts/readex-pro/400Regular/ReadexPro_400Regular.ttf',
+  '../../node_modules/@expo-google-fonts/readex-pro/500Medium/ReadexPro_500Medium.ttf',
+  '../../node_modules/@expo-google-fonts/readex-pro/600SemiBold/ReadexPro_600SemiBold.ttf',
+  '../../node_modules/@expo-google-fonts/readex-pro/700Bold/ReadexPro_700Bold.ttf',
+  '../../node_modules/@expo-google-fonts/unbounded/600SemiBold/Unbounded_600SemiBold.ttf',
+  '../../node_modules/@expo-google-fonts/unbounded/800ExtraBold/Unbounded_800ExtraBold.ttf',
+];
+
 const config: ExpoConfig = {
   name: release ? 'TAXO' : 'TAXO راكب RN',
   slug: 'taxo-rider-rn',
@@ -23,7 +32,10 @@ const config: ExpoConfig = {
   // **الخريطةُ الأصليّة** (MapLibre) — ملحقُها يضبط إعدادَ البناء. تجرّ إذنَي الموقع (الدقيق والتقريبيّ)، **وهما في التطبيق
   // الحاليّ أصلاً** (الخريطةُ تحتاجهما لـ«أنت هنا») — فليسا إذناً جديداً، وحارسُ الأذونات يقيسهما على مرجعه.
   // **والدخولُ بالبصمة** — إذناه في التطبيق المنشور أصلاً (`published-permissions.json`).
-  plugins: ['@maplibre/maplibre-react-native', '../../tools/with-calls.js', ['../../tools/with-app-id.js', { door: 'ly.tajora.rider.MainActivity' }], ['expo-local-authentication', { faceIDPermission: 'لتسجيل الدخول السريع ببصمة الوجه بدل كتابة كلمة المرور.' }]],
+  plugins: [
+    // **الخطوطُ في الحزمة نفسِها** — كانت تُحمَّل ملفّاً ملفّاً عند كلِّ فتحٍ ولا يُرسم شيءٌ قبلها
+    ['expo-font', { fonts: FONTS }],
+    '@maplibre/maplibre-react-native', '../../tools/with-calls.js', ['../../tools/with-app-id.js', { door: 'ly.tajora.rider.MainActivity' }], ['expo-local-authentication', { faceIDPermission: 'لتسجيل الدخول السريع ببصمة الوجه بدل كتابة كلمة المرور.' }]],
   android: {
     // `TAXO_TRIAL_APP_ID`: حزمةُ تجربة الترقية وحدَها (`rn.yml → upgraded`)
     package: 'ly.tajora.rider.rn',

@@ -14,7 +14,7 @@
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Image, Linking, PanResponder, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { elevation, fonts, motion, radius, space } from '@taxo/core';
+import { elevation, fonts, motion, radius, space, perfMark } from '@taxo/core';
 import {
   AdDeck,
   Button,
@@ -134,6 +134,10 @@ export function CaptainHome({
   const appearance = useAppearance();
   const { profile } = useDriver();
   const home = useCaptainHome(onFinished, active);
+  useEffect(() => perfMark('home'), []);
+  useEffect(() => {
+    if (!home.loading) perfMark('home-data');
+  }, [home.loading]);
   const clearance = useBarClearance();
   const { width, fontScale } = useWindowDimensions();
   const contentWidth = width - space.page * 2;

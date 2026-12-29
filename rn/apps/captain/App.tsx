@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { type FoundationProbe, IS_TRIAL, applyDirection, callShellPluginLater, registerPlugin, useFoundation } from '@taxo/core';
+import { type FoundationProbe, IS_TRIAL, applyDirection, callShellPluginLater, registerPlugin, useFoundation, perfMark } from '@taxo/core';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   BuildScreen,
@@ -121,6 +121,7 @@ const nativeTrial: NativeTrialActions = {
 export default function App() {
   const fontsReady = useTaxoFonts();
   if (!fontsReady) return null;
+  perfMark('fonts');
   return (
     <SafeAreaProvider>
       <AppearanceProvider direction={direction.wanted} french={language === 'fr'}>

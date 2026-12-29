@@ -26,6 +26,22 @@ const WOMEN = ['#9C2C6E', INK, WH, '#F08CC0'] as const;
 /** نقراتُ الإيقاع ونهايةُ المشهد وبدءُ الصعود — من اللوحة */
 const B = [0, 300, 560, 820, 1080, 1340] as const;
 const DUR = 2950;
+/** **القصيرة** (أمرُ الجودة ٢٩/١٢): الكاملةُ أوّلَ فتحةٍ في اليوم، وفي بقيّتها خاتمتُها وحدَها — الحروفُ ثمّ الصعود — بمرّةٍ ونصف سرعتها: ثانيةٌ بدل ثلاث */
+const SHORT_FROM = 1340;
+const SHORT_RATE = 1.5;
+const DAY_KEY = 'taxo.opening.day';
+
+/** أأوّلُ فتحةٍ اليوم؟ — وتُكتب معها. وبلا مخزنٍ: الكاملة */
+function firstToday(): boolean {
+  try {
+    const today = new Date().toDateString();
+    if (localStorage.getItem(DAY_KEY) === today) return false;
+    localStorage.setItem(DAY_KEY, today);
+  } catch {
+    // لا مخزن
+  }
+  return true;
+}
 const LAND = 2170;
 const COLS = 4;
 const ROWS = 8;
@@ -136,10 +152,13 @@ export function Opening({ onStart }: Props) {
 function Play({ onDone, onStart }: { onDone: () => void; onStart?: () => void }) {
   const ui = useUi();
   const { width, height } = useWindowDimensions();
-  const time = useRef(new Animated.Value(0)).current;
+  const [full] = useState(firstToday);
+  const from0 = full ? 0 : SHORT_FROM;
+  const real = (ms: number) => (full ? ms : ms / SHORT_RATE);
+  const time = useRef(new Animated.Value(from0)).current;
   const lift = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(1)).current;
-  const [tiles, setTiles] = useState(true);
+  const [tiles, setTiles] = useState(full);
   const [word, setWord] = useState<{ w: number } | null>(null);
   const [landing, setLanding] = useState<{ x: number; y: number; k: number; rise: number } | null>(null);
   const done = useRef(onDone);
@@ -157,7 +176,7 @@ function Play({ onDone, onStart }: { onDone: () => void; onStart?: () => void })
         if (calm) finish();
       });
     onStart?.();
-    Animated.timing(time, { toValue: DUR, duration: DUR, easing: Easing.linear, useNativeDriver: true }).start();
+    Animated.timing(time, { toValue: DUR, duration: real(DUR - from0), easing: Easing.linear, useNativeDriver: true }).start();
     // الفسيفساءُ انطوت — تُزال عناصرُها فلا يحملها الهاتفُ إلى آخر المشهد
     timers.push(setTimeout(() => live && setTiles(false), 1500));
     timers.push(
@@ -167,16 +186,16 @@ function Play({ onDone, onStart }: { onDone: () => void; onStart?: () => void })
         if (at && wordWidth.current > 0) {
           // إلى موضع العلامة في رأس الرئيسيّة كما قِيس على هذا الهاتف، والأرضُ ترتفع إلى حافّة الرأس
           setLanding({ x: at.x + at.w / 2 - width / 2, y: at.y + at.h / 2 - height / 2, k: at.w / wordWidth.current, rise: height - openingTarget.header });
-          Animated.timing(lift, { toValue: 1, duration: DUR - 80 - LAND, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
-          Animated.timing(fade, { toValue: 0, duration: 90, delay: DUR - 90 - LAND, useNativeDriver: true }).start(finish);
+          Animated.timing(lift, { toValue: 1, duration: real(DUR - 80 - LAND), easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
+          Animated.timing(fade, { toValue: 0, duration: 90, delay: real(DUR - 90 - LAND), useNativeDriver: true }).start(finish);
         } else {
           // لا رئيسيّةَ بعد (دخولٌ أو تحميل) — تختفي في مكانها ولا تنتظر
           Animated.timing(fade, { toValue: 0, duration: 260, useNativeDriver: true }).start(finish);
         }
-      }, LAND),
+      }, real(LAND - from0)),
     );
     // مهما وقع: لا تبقى فوق التطبيق
-    timers.push(setTimeout(finish, DUR + 400));
+    timers.push(setTimeout(finish, real(DUR - from0) + 400));
     return () => {
       live = false;
       timers.forEach(clearTimeout);

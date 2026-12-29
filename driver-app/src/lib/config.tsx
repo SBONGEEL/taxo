@@ -23,6 +23,7 @@ import { getConfig } from "@/api/endpoints";
 import { registerCategoryFaces } from "@/lib/rideFormat";
 import { registerCurrencies } from "@/lib/utils";
 import { cacheRules } from "@/lib/validation";
+import { readBoot, sameOr, writeBoot } from "@/lib/boot-cache";
 import type { AppConfig, CountryCode, CountryConfig } from "@/api/types";
 import { onSplashRetry, setSplashStatus } from "@/lib/splash";
 import { flushCrashReports, reportNetworkFailure } from "@/lib/crash-reports";
@@ -65,8 +66,17 @@ function reachCode(error: unknown): string {
   return "NETWORK";
 }
 
+/** **آخرُ إعداداتٍ وصلت** — تُسمّى فئاتُها وعملاتُها قبل أوّلِ رسمٍ كما تُسمّى الواصلة (`lib/boot-cache`) */
+function bootConfig(): AppConfig | null {
+  const saved = readBoot<AppConfig>("config");
+  if (saved === null || !Array.isArray(saved.countries)) return null;
+  registerCategoryFaces(saved.countries.flatMap((country) => country.ride_categories ?? []));
+  registerCurrencies(saved.countries);
+  return saved;
+}
+
 export function ConfigProvider({ children }: { children: ReactNode }) {
-  const [config, setConfig] = useState<AppConfig | null>(null);
+  const [config, setConfig] = useState<AppConfig | null>(bootConfig);
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -106,7 +116,8 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
         registerCategoryFaces(value.countries.flatMap((country) => country.ride_categories ?? []));
         // **والعملاتُ كذلك** (SPEC §٧٣-ج/١٢) — علامتُها وخاناتُها من الخلفية قبل أن يُرسم مبلغ
         registerCurrencies(value.countries);
-        setConfig(value);
+        setConfig((before) => sameOr(before, value));
+        writeBoot("config", value);
         // **وضعُ الثلج يُحفظ لفتحة الافتتاحيّة التالية** (٢٠٢٦-١٢-١٠) — لا ينتظره شيء
         rememberSnow(value.seasonal?.snow);
         // **آخرُ نسخةٍ من القواعد تُخزَّن لحظةَ وصولها** (SPEC ١٧.٣): بها

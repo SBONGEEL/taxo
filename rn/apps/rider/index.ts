@@ -6,13 +6,18 @@ import '@taxo/core/src/web-rtc';
 
 import { registerRootComponent } from 'expo';
 import type { ComponentType } from 'react';
-import { gatedRoot } from '@taxo/core';
+import { gatedRoot, perfMark } from '@taxo/core';
 
 // **`./App` لا يُستورد في رأس الملفّ**: يُحمَّل بعد أن يُحسم نقلُ ما تركه التطبيقُ الحاليّ (`core/src/root.ts`).
 // ونطاقُ غلاف التطبيق الحاليّ من `channels.json`، يخبزه البناءُ الآليّ (`rn.yml`).
+perfMark('js');
 registerRootComponent(
   gatedRoot(
-    () => (require('./App') as { default: ComponentType }).default,
+    () => {
+      const loaded = (require('./App') as { default: ComponentType }).default;
+      perfMark('app');
+      return loaded;
+    },
     process.env.EXPO_PUBLIC_TAXO_LEGACY_ORIGIN,
   ),
 );

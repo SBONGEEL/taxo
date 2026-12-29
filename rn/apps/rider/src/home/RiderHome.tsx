@@ -12,7 +12,7 @@
 
 import { type ReactElement, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { elevation, fonts, radius, space } from '@taxo/core';
+import { elevation, fonts, radius, space, perfMark } from '@taxo/core';
 import {
   AdDeck,
   Button,
@@ -135,6 +135,10 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
   const heroHeight = heroNameHeight + 32;
   const country = app.country;
   const home = useHome(app.user?.country_code, app.feature('airport_enabled'), active);
+  useEffect(() => perfMark('home'), []);
+  useEffect(() => {
+    if (!home.loading) perfMark('home-data');
+  }, [home.loading]);
   const { places, recents, loading: placesLoading, refresh: refreshPlaces } = usePlaces();
   // **«رحلتك الأولى علينا»** — يُسأل ثانيةً مع كلِّ حالٍ للرحلة: ما أُخذ لا يبقى على الرئيسيّة، وما أُلغي يعود
   // **ومع كلِّ عودةٍ إليها**: حجزٌ لموعدٍ يأخذه وإلغاؤه يعيده، ولا رحلةَ تتغيّر بهما (هواوي، ٢٨/١٢)

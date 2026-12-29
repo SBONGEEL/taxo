@@ -51,6 +51,7 @@ import { deviceId, platform } from "@/lib/device";
 import { requestPushToken } from "@/lib/firebase";
 import { channelSet, markPushReady, registerNativePush } from "@/lib/push";
 import { shellCarriesWidgets } from "@/lib/shell-features";
+import { clearBootUser, readBoot, sameOr, writeBoot } from "@/lib/boot-cache";
 import { setSplashStatus } from "@/lib/splash"; import { tr } from "@/lib/i18n";
 
 /** **عطبٌ عابرٌ لا حكمٌ على الجلسة**: شبكةٌ (`status 0`) أو خادمٌ ساقطٌ (`5xx`)،
@@ -107,6 +108,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const registered = useRef(false);
   const [biometry, setBiometry] = useState<BiometryStatus | null>(null);
 
+  // **ذاكرةُ الإقلاع تتبع الجلسة**: ما صار حسابَ هذا الجهاز يُحفظ، وما خرج يُمحى — ولا تُمحى قبل أن تُقرأ (`loading`)
+  useEffect(() => {
+    if (user) writeBoot("user", user);
+    else if (!loading) clearBootUser();
+  }, [user, loading]);
+
   // انتهاء الجلسة يقع في عمق عميل HTTP؛ هذا ما يترجمه إلى «عد لشاشة الدخول»
   useEffect(() => {
     setSessionLostHandler(() => {
@@ -130,7 +137,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         .then((me) => {
           if (cancelled) return;
           setSplashStatus(null);
-          setUser(me);
+          setUser((before) => sameOr(before, me));
           setLoading(false);
         })
         .catch((error: unknown) => {
@@ -142,6 +149,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             return;
           }
           tokens.clear();
+          // حكمُ الخادم على جلسةٍ رُسمت من الذاكرة — تُغلق كما كانت ستُغلق
+          setUser(null);
           setLoading(false);
         });
     };
@@ -150,8 +159,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void hydrateTokens().then(() => {
       if (cancelled) return;
       if (!tokens.access() && !tokens.refresh()) {
+        clearBootUser();
         setLoading(false);
         return;
+      }
+      // **آخرُ حسابٍ عرفه هذا الجهاز، والجلسةُ عليه** — تُرسم الرئيسيّةُ به الآن، و`load` يسأل الخادمَ ويحلّ جوابُه محلَّه
+      const known = readBoot<User>("user");
+      if (known !== null) {
+        setUser(known);
+        setLoading(false);
       }
       load();
     });

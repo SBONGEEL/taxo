@@ -1,7 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { type FoundationProbe, GO_EVENT, IS_TRIAL, applyDirection, useFoundation } from '@taxo/core';
+import { type FoundationProbe, GO_EVENT, IS_TRIAL, applyDirection, useFoundation, perfMark } from '@taxo/core';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BuildScreen, Button, FoundationPanel, Gallery, MapTrial, Opening, PageGround, TrialButton, Txt, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
 
@@ -61,6 +61,7 @@ const probe: FoundationProbe = {
 export default function App() {
   const fontsReady = useTaxoFonts();
   if (!fontsReady) return null;
+  perfMark('fonts');
   return (
     <SafeAreaProvider>
       <AppearanceProvider direction={direction.wanted} french={language === 'fr'}>
