@@ -80,6 +80,7 @@ import { useAppState } from './state';
 import { Collect } from './trip/Collect';
 import { EMERGENCY_EVENT } from './trip/Extras';
 import { useTripChat } from './trip/useTripChat';
+import { NearbyRequest } from './nearby/NearbyRequest';
 
 /** ملصقاتُ الكابتن من العبارات الأربع المعتمدة — ما يقوله كابتنٌ لراكبه وهو متوقّفٌ عنده */
 const CAPTAIN_STICKERS: readonly NashmiStickerText[] = ['وصلت', 'ولا يهمّك'];
@@ -329,6 +330,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   }, [rateOn]);
   // **إشعارُ النظام** (`App.tsx::PushRouter` في التطبيق الحاليّ): الواصلُ والتطبيقُ مفتوحٌ يُرسم بلاغاً من باب المقبس نفسِه — النظامُ لا
   // يرسم شيئاً حينها — والمنقورُ يفتح وجهتَه، **ومنه الذي فتح التطبيقَ من إغلاقه** (تحفظه الوحدةُ حتى نسمع)
+  const [nearbyId, setNearbyId] = useState<string | null>(null);
   const openTapped = useRef(openPath);
   openTapped.current = openPath;
   // **وكلُّ إشعارٍ يُعيد قراءةَ حال الكابتن** — قبولُ وثيقةٍ أو اعتمادٌ يظهر فوراً (في الأصل `announceAccountChanged`)
@@ -344,6 +346,11 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         reread.current().catch(() => undefined);
       },
       tapped: (data) => {
+        // **«طلب قريب» وهو غيرُ متّصل** — الضغطةُ تفتح بطاقتَه ولا تقبله
+        if (data.type === 'nearby_request' && data.alert_id) {
+          setNearbyId(data.alert_id);
+          return;
+        }
         if (routeCommsPush(data, 'tap')) return;
         const to = destinationFor(data.type ?? '', data);
         if (to) openTapped.current(to);
@@ -784,6 +791,17 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         onSubscribe={() => {
           pageFromServices.current = false;
           setPage('subscription');
+        }}
+      />
+
+      {/* **«طلب قريب»** — من إشعارٍ وصله وهو غيرُ متّصل؛ وطلبٌ واردٌ أو رحلةٌ يعلوانه */}
+      <NearbyRequest
+        alertId={urgent ? null : nearbyId}
+        onClose={() => setNearbyId(null)}
+        onAccepted={() => {
+          setNearbyId(null);
+          goHome();
+          presentNotice({ title: ui.pick('الطلب لك. انطلق إلى الراكب', 'La demande est à vous. Rejoignez le passager'), data: {} });
         }}
       />
 

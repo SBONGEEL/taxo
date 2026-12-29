@@ -30,6 +30,11 @@ public class CallMessagingService extends MessagingService {
     public void onMessageReceived(@NonNull RemoteMessage remoteMessage) {
         Map<String, String> data = remoteMessage.getData();
         String type = data.get("type");
+        // **«طلب قريب» لغير المتّصل** — ترسمه وتمحوه الحزمةُ وحدَها، ولا يمضي إلى الواجهة: لا بلاغَ له داخل التطبيق
+        if (NearbyAlert.handles(type)) {
+            NearbyAlert.handle(this, data, remoteMessage.getMessageId());
+            return;
+        }
         if (CallAlert.STOP.equals(type)) {
             CallAlert.cancel(this, data.get(CallAlert.EXTRA_CALL_ID));
             return;

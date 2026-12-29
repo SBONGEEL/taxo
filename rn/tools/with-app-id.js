@@ -22,6 +22,8 @@ module.exports = function withAppId(config, { door }) {
       ...(main['intent-filter'] ?? []).filter((filter) => !id || !isLauncher(filter)),
       { action: [{ $: { 'android:name': OPEN } }], category: [{ $: { 'android:name': 'android.intent.category.DEFAULT' } }] },
     ];
+    // **نسخةُ التجربة وحدَها** (بلا `TAXO_APP_ID`) تظهر فوق القفل: يُجرَّب وصولُ الطلب على هاتفٍ مقفلٍ لا أحدَ عنده يفتحه — وحزمةُ المتجر بلا هذا
+    if (!id) main.$['android:showWhenLocked'] = 'true';
     if (id) {
       app.activity = [
         ...app.activity.filter((entry) => entry.$['android:name'] !== door),

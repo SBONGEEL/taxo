@@ -67,6 +67,7 @@ final class TaxoChannels {
         // **المجموعةُ الثامنة: النغمةُ المختارةُ بالاسم** (أمرُ المالك ١٥/١٢ الثاني، ٣) — والمكالمةُ قناةٌ جديدة؛ آخرُها شاهدُها
         createCall(context, manager, CALL_V2);
         createNamedToned(context, manager, ENDED, "انتهاء الرحلة", tones(new int[] {R.raw.taxo2_ended_1, R.raw.taxo2_ended_2, R.raw.taxo2_ended_3, R.raw.taxo2_ended_4, R.raw.taxo2_ended_5}, update));
+        createBeep(context, manager, NEARBY, "طلبات قريبة وأنت غير متصل", NotificationManager.IMPORTANCE_DEFAULT);
         createNamedToned(context, manager, PAYMENT, "المدفوعات", tones(new int[] {R.raw.taxo2_payment_1, R.raw.taxo2_payment_2, R.raw.taxo2_payment_3, R.raw.taxo2_payment_4, R.raw.taxo2_payment_5}, update));
     }
 
@@ -82,6 +83,9 @@ final class TaxoChannels {
     static final String CALL_V2 = "taxo.call.v2";
     /** <b>شاهدُ المجموعة الثامنة</b> — آخرُ ما يُنشأ ({@code src/lib/push.ts → NAMED_TONE_CHANNEL}). */
     static final String TONE_WITNESS = PAYMENT + TONE + "s1_3";
+    /** <b>المجموعةُ التاسعة: «طلب قريب» لغير المتّصل</b> ({@link NearbyAlert}، أمرُ المالك ٢٩/١٢ ليلاً) — صوتُ الإشعار العاديّ على مجراه، يحترم الصامت؛
+     *  وجودُها شاهدٌ على أنّ الحزمةَ ترسمه وتمحوه وتفتح بطاقتَه ({@code push.ts → NEARBY_CHANNEL}). */
+    static final String NEARBY = "taxo.nearby";
 
     private static void createNamedToned(Context context, NotificationManager manager, String base, String name, int[] raws) {
         for (int i = 0; i < TONES.length; i++) {

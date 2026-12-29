@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { captainsBusy, searching } from '../owner-texts';
+import { useNearbyTold } from './nearby-told';
 import { searchLeft, searchSeconds, useSearchElapsed } from './search-time';
 import { useAppState } from '../state';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
@@ -118,8 +119,17 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
   const ui = useUi();
   const women = useWomenService();
   const t = useTrackingSheet({ ride, onChanged });
-  const total = searchSeconds(useAppState().country, ride.search_widened);
-  const elapsed = useSearchElapsed(ride, t.searching, total);
+  const base = searchSeconds(useAppState().country, ride.search_widened);
+  // **أُبلغ كباتنُ قريبون** ⇒ البحثُ امتدّ لهم، والعدّادُ يقول ما بقي فعلاً
+  const toldUntil = useNearbyTold(ride.id, t.searching);
+  const [stretched, setStretched] = useState(0);
+  const elapsed = useSearchElapsed(ride, t.searching, Math.max(base, stretched));
+  const total = Math.max(base, stretched);
+  const elapsedNow = useRef(elapsed);
+  elapsedNow.current = elapsed;
+  useEffect(() => {
+    if (toldUntil !== null) setStretched(Math.round(elapsedNow.current + (toldUntil - Date.now()) / 1000));
+  }, [toldUntil]);
   // **زرّا الفقاعة والودجة** (`TrackingT2`): الإلغاءُ يفتح ورقتَه بتأكيدها ورسمها — لا يُلغي؛ والمشاركةُ زرُّها نفسُه
   useBubbleAction('cancel_ride', () => t.setConfirming(true), CANCELLABLE.has(ride.status));
   useBubbleAction('share_ride', () => void shareRide(ride, null));
@@ -213,7 +223,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
           <Radar />
           <View style={styles.capsuleText}>
             <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={styles.capsuleMain} testID="trip-search-line">
-              {searchLine(elapsed, isWomenRide(ride))}
+              {toldUntil !== null ? ui.pick('نبلّغ كباتن قريبين منك الآن', 'Nous informons des capitaines proches') : searchLine(elapsed, isWomenRide(ride))}
             </Txt>
             <Txt color="rgba(255,255,255,0.72)" numberOfLines={1} style={styles.capsuleSub} testID="trip-search-fare">
               {`${category} · ${fare}`}

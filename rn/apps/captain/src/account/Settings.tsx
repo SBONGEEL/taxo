@@ -60,6 +60,7 @@ import { digits } from '@/lib/utils';
 import { zoneNote } from '@/lib/zone';
 
 import { type ThemeChoice, useAppearance } from '../appearance';
+import { type NearbyPref, getNearbyPref, setNearbyPref } from '../nearby/api';
 import { womenTheme } from '../women-theme';
 import { BubbleSettings } from './BubbleSettings';
 import { WidgetRow } from './WidgetRow';
@@ -132,6 +133,13 @@ export function Settings({ onBack, onWomen }: SettingsProps) {
   const speechReady = country?.features.offer_tts === true && speechShell;
 
   // ——— تفضيلاتُ الجهاز: تُقرأ مرّةً وتُكتب مع كلِّ تبديل
+  const [nearby, setNearby] = useState<NearbyPref | null>(null);
+  const [savingNearby, setSavingNearby] = useState(false);
+  useEffect(() => {
+    getNearbyPref()
+      .then(setNearby)
+      .catch(() => undefined);
+  }, []);
   const [autoAccept, setAutoAcceptState] = useState(autoAcceptEnabled);
   const [nav, setNavState] = useState<NavApp>(navApp);
   const [picking, setPicking] = useState(false);
@@ -330,6 +338,24 @@ export function Settings({ onBack, onWomen }: SettingsProps) {
               setAutoAcceptState(!autoAccept);
             }}
           />
+          {/* «طلب قريب» وهو غيرُ متّصل — حيث الخدمةُ مشتعلةٌ في سوقه */}
+          {nearby?.available ? (
+            <SwitchRow
+              testID="settings-nearby"
+              icon="bell"
+              title={ui.pick('أخبرني بالطلبات القريبة وأنا غير متصل', 'M’informer des demandes proches quand je suis hors ligne')}
+              hint={ui.pick('يصلك إشعار هادئ حين يوجد طلب قريب ولا يوجد كابتن متصل', 'Une notification discrète quand une demande est proche et qu’aucun capitaine n’est en ligne')}
+              on={nearby.enabled}
+              disabled={savingNearby}
+              onToggle={() => {
+                setSavingNearby(true);
+                setNearbyPref(!nearby.enabled)
+                  .then(setNearby)
+                  .catch(() => undefined)
+                  .finally(() => setSavingNearby(false));
+              }}
+            />
+          ) : null}
           {/* «الأعلى يأخذ الأدنى» باختيار الكابتن — في النمط أ وحدَه */}
           {lower !== null && lower.mode === 'choice'
             ? (lower.choices ?? []).map((choice) => (

@@ -113,6 +113,8 @@ const SHORT_BEEP_CHANNEL = "taxo.general.beep";
 /** **شاهدُ المجموعة الثامنة** (أمرُ المالك ١٥/١٢ الثاني، ٣) — قنواتُ النغمة المختارة والمكالمة **بعنوانِ صوتٍ بالاسم** (`TaxoChannels.java
  *  → TONE_WITNESS`، آخرُ ما يُنشأ): القديمةُ حفظت رقمَ الملفّ فانزاح، فيسمع صاحبُ النغمة ملفّاً آخر */
 const NAMED_TONE_CHANNEL = "taxo.payment.tone.s1_3";
+/** **شاهدُ المجموعة التاسعة** (أمرُ المالك ٢٩/١٢/٢٠٢٦) — «طلب قريب» لغير المتّصل: الحزمةُ ترسمه وتمحوه وتفتح بطاقتَه (`NearbyAlert.java`) */
+const NEARBY_CHANNEL = "taxo.nearby";
 
 /** **ما أجاب به `channelSet` آخرَ مرّة** — وهو ما يُرسَل مع رمز الجهاز (`session.tsx`). */
 let reported: number | undefined;
@@ -132,7 +134,9 @@ export async function channelSet(): Promise<number | undefined> {
     reported = present.has(BEEP_CHANNEL)
       ? present.has(SHORT_BEEP_CHANNEL)
         ? present.has(NAMED_TONE_CHANNEL)
-          ? 8
+          ? present.has(NEARBY_CHANNEL)
+            ? 9
+            : 8
           : 7
         : 6
       : present.has(TONE_CHANNEL)
