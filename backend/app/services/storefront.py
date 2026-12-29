@@ -24,6 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import InvalidInput, NotFound
+from app.models.user import User
 from app.models.enums import (
     BannerLinkKind,
     CampaignAudience,
@@ -101,6 +102,11 @@ SERVICE_DESTINATIONS: dict[str, tuple[UserRole, ...]] = {
     "/": (UserRole.RIDER, UserRole.DRIVER),
     # ── الراكب وحدَه
     "/account/bookings": (UserRole.RIDER,),
+    #: مقاصدُ بطاقات ٢٩/١٢: الطلبُ لشخصٍ آخر، والحجزُ لموعدٍ **نفسُه** لا قائمةُ الرحلات، والهدايا، والمشوارُ الثابت
+    "/?for=other": (UserRole.RIDER,),
+    "/?when=later": (UserRole.RIDER,),
+    "/gift-points": (UserRole.RIDER,),
+    "/account/commute": (UserRole.RIDER,),
     "/account/help": (UserRole.RIDER,),
     "/account/places": (UserRole.RIDER,),
     "/account/profile": (UserRole.RIDER,),
@@ -122,6 +128,7 @@ SERVICE_DESTINATIONS: dict[str, tuple[UserRole, ...]] = {
     "/account/debt": (UserRole.DRIVER,),
     "/account/permissions": (UserRole.DRIVER,),
     "/account/vehicle": (UserRole.DRIVER,),
+    "/account/savings": (UserRole.DRIVER,),
     "/wallet/withdrawals": (UserRole.DRIVER,),
     "/wallet/earnings": (UserRole.DRIVER,),
 }
@@ -300,8 +307,12 @@ async def list_tiles(
 # ─────────────────────────────────────────────────────────────── اللافتات
 
 
+#: **«رحلة مجانية علينا»** مفتاحُ لافتةٍ لا عرضٌ في اللوحة — تتبع **صاحبَها** لا الدولةَ وحدَها (أمرُ المالك ٢٩/١٢)
+FREE_RIDE_KEY = "free_ride"
+
+
 async def banners_for(
-    session: AsyncSession, *, country: CountryCode, role: UserRole
+    session: AsyncSession, *, country: CountryCode, role: UserRole, rider: User | None = None
 ) -> list[PromoBanner]:
     """**الحيّةُ الآن في هذا السوق لهذا الدور** — والنافذةُ تُقاس هنا.
 
@@ -323,6 +334,12 @@ async def banners_for(
     if not any(row.offer_key for row in rows):
         return rows
     live = await live_offer_keys(session, country)
+    if FREE_RIDE_KEY in live and any(row.offer_key == FREE_RIDE_KEY for row in rows):
+        # **تختفي عمّن أخذها، ولا تخرج للكابتن أبداً** — ولو كُتب جمهورُها «الجميع» في اللوحة
+        from app.services import first_ride
+
+        if role is not UserRole.RIDER or rider is None or await first_ride.for_rider(session, rider) is None:
+            live = live - {FREE_RIDE_KEY}
     return [row for row in rows if row.offer_key is None or row.offer_key in live]
 
 
@@ -336,7 +353,12 @@ async def live_offer_keys(session: AsyncSession, country: CountryCode) -> set[st
 
     women = await board.women_state(session, country)
     rows = await session.scalars(select(Offer).where(Offer.country_code == country))
-    return {row.key for row in rows if board.status_of(row, women=women) == board.STATUS_ACTIVE}
+    keys = {row.key for row in rows if board.status_of(row, women=women) == board.STATUS_ACTIVE}
+    from app.services import first_ride
+
+    if first_ride.is_open(await first_ride.settings_for(session, country)):
+        keys.add(FREE_RIDE_KEY)
+    return keys
 
 
 def require_offer_key(key: str | None) -> str | None:
@@ -344,7 +366,7 @@ def require_offer_key(key: str | None) -> str | None:
     from app.services import offer_board as board
 
     key = (key or "").strip() or None
-    if key is not None and key not in board.DEFAULTS:
+    if key is not None and key != FREE_RIDE_KEY and key not in board.DEFAULTS:
         raise InvalidInput(f"العرض «{key}» ليس في لوحة العروض")
     return key
 

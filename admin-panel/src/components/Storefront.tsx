@@ -896,6 +896,7 @@ function BannerEditor({
           onChange={(e) => setForm((f) => ({ ...f, offer_key: e.target.value }))}
         >
           <option value="">— لا تتبع عرضاً —</option>
+          <option value="free_ride">رحلة مجانية علينا (للراكب وحدَه، وتختفي عمّن أخذها)</option>
           {offers.map((offer) => (
             <option key={offer.key} value={offer.key}>
               {offer.title} ({offer.status_label})

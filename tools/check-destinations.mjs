@@ -82,7 +82,8 @@ for (const [destination, roles] of table) {
       faults.push(`«${destination}» تُعلن دوراً لا أعرفه: ${role}`);
       continue;
     }
-    if (!routes[role].has(destination)) {
+    // `/?for=other` شاشةٌ مبنيّةٌ بحالٍ يُفتح عليها — والشاشةُ ما قبل السؤال
+    if (!routes[role].has(destination.split("?")[0])) {
       const who = role === "driver" ? "الكبتن" : "الراكب";
       faults.push(
         `«${destination}» مُعلَنٌ لـ${who} — **ولا مسارَ له في ${APPS[role]}/src/App.tsx**`,

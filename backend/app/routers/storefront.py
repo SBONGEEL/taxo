@@ -115,7 +115,7 @@ async def my_storefront(
         session, country=user.country_code, role=surface
     )
     banners = await storefront.banners_for(
-        session, country=user.country_code, role=surface
+        session, country=user.country_code, role=surface, rider=user
     )
     banners = await _without_spent_review(session, user=user, surface=surface, banners=banners)
     return StorefrontOut(
