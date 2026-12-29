@@ -953,6 +953,8 @@ export type FeatureKey =
   | "nashmi_stickers_enabled"
   | "nashmi_mark_enabled"
   | "nashmi_cards_enabled"
+  | "drive_game_rider_enabled"
+  | "drive_game_captain_enabled"
   | "withdrawal_payout_enabled";
 
 /** دولةٌ كما تراها اللوحةُ وحدَها — **بحالها لا مصفاةً** (SPEC §24).

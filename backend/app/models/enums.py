@@ -1213,6 +1213,10 @@ class FeatureKey(StrEnum):
     NASHMI_MARK_ENABLED = "nashmi_mark_enabled"
     # بطاقاتُ الأماكن — بطاقةٌ عند أوّل رحلةٍ مكتملةٍ إلى المكان، بلا نقاطٍ ولا قيمةٍ ماليّة
     NASHMI_CARDS_ENABLED = "nashmi_cards_enabled"
+    # **لعبةُ القيادة** (أمرُ المالك ٢٨/١٢ السابعَ عشر ثانياً و٢٩/١٢ ليلاً ثالثاً) — «للإدارة مفتاحٌ يطفئها لكلِّ تطبيقٍ ولكلِّ دولة». تُلعب
+    # على الهاتف وحدَه بلا إنترنت: لا مالَ ولا نقاطَ ولا جائزة، **ولا يقرأ الخادمُ المفتاحَين في أيِّ حساب**. مطفآن افتراضاً
+    DRIVE_GAME_RIDER_ENABLED = "drive_game_rider_enabled"
+    DRIVE_GAME_CAPTAIN_ENABLED = "drive_game_captain_enabled"
 
 
 class MapPlaceCategory(StrEnum):
