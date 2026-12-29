@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { MapOverlay } from '@taxo/ui';
 
 import { api } from '@/api/client';
-import { openPlacesTiles } from '@/api/endpoints';
+import { getHeatmap, openPlacesTiles } from '@/api/endpoints';
 import { useFeature } from '@/lib/config';
 import { tr } from '@/lib/i18n';
 
@@ -48,6 +48,32 @@ function useEvery<T>(path: string, on: boolean): T | null {
     };
   }, [path, on]);
   return data;
+}
+
+/** **خريطةُ الطلب** — مطفأةً لا نداء، ومشتعلةً كلَّ دقيقة (`HomeT2` الحاليّ حرفاً). `null` = مطفأةٌ أو لم تصل */
+export function useDemandHeat(on: boolean): { lat: number; lng: number; weight: number }[] | null {
+  const [heat, setHeat] = useState<{ lat: number; lng: number; weight: number }[] | null>(null);
+  useEffect(() => {
+    if (!on) {
+      setHeat(null);
+      return undefined;
+    }
+    let live = true;
+    const load = () => {
+      getHeatmap()
+        .then((cells) => {
+          if (live) setHeat(cells.map((cell) => ({ lat: cell.lat, lng: cell.lng, weight: cell.level / 3 })));
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const timer = setInterval(load, 60_000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [on]);
+  return heat;
 }
 
 /** `places`: أسماءُ الأماكن — للخريطة التي يُختار منها مكان، لا لبطاقة الرئيسيّة الصغيرة */

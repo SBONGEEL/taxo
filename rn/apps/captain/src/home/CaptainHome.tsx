@@ -63,7 +63,7 @@ import { useHomeServices } from '../services/Services';
 import { useAppState } from '../state';
 import { hoursLabel } from '../trip/Extras';
 import { useNextTurn } from '../trip/Guidance';
-import { useMapOverlay } from '../map-overlay';
+import { useDemandHeat, useMapOverlay } from '../map-overlay';
 import { TripCard, tripPhaseTitle } from '../trip/TripCard';
 import { Destination } from './Destination';
 import { CommitmentCard } from './Commitment';
@@ -146,6 +146,8 @@ export function CaptainHome({
 
   const { online, connecting, reconnecting, offer, position } = home;
   const overlay = useMapOverlay(active);
+  const [heatOn, setHeatOn] = useState(false);
+  const heat = useDemandHeat(active && heatOn);
   // «الطلب مرتفع حولك» — من عدِّ ما طُلب حوله، ومعه حرارةُ الفقاعة خلف مفتاحها
   const demandHigh = useDemandHigh(active && online && !isActive(home.ride));
   const bubbleHeat = app.feature('bubble_demand_heat');
@@ -550,9 +552,28 @@ export function CaptainHome({
               pulse={phase === 'on' && online}
               route={routePoints}
               pin={pin}
-              overlay={overlay}
+              overlay={{ ...overlay, heat }}
+              zoom={heatOn ? 11 : undefined}
               still
             />
+            {/* **خريطةُ الطلب** — أين يكثر الطلبُ الآن؛ والفارغُ يُقال ولا يُترك لوناً غائباً */}
+            <Press
+              testID="home-heat"
+              onPress={() => setHeatOn((value) => !value)}
+              label={tr('خريطة الطلب')}
+              selected={heatOn}
+              outerStyle={styles.heat}
+              style={[styles.heatChip, { backgroundColor: heatOn ? ui.c.brand : ui.c.surface, elevation: elevation.card }]}
+            >
+              <LineIcon name="fire" size={18} color={heatOn ? ui.c.onBrand : ui.c.accentText} />
+            </Press>
+            {heatOn && heat !== null && heat.length === 0 ? (
+              <View style={[styles.heatNote, { backgroundColor: ui.c.surface }]} pointerEvents="none" testID="home-heat-none">
+                <Txt v="caption" center>
+                  {tr('لا طلبَ مرتفعاً في مدينتك الآن')}
+                </Txt>
+              </View>
+            ) : null}
           </View>
           {!duoBig ? (
             <View style={styles.tiles} testID="home-tiles">
@@ -1134,6 +1155,9 @@ const styles = StyleSheet.create({
   // `.duo{flex:1 0 120px;grid:1fr 1fr;gap:10}` — وفي الحالات الحيّة الخريطةُ وحدَها
   duo: { flexGrow: 1, flexBasis: 236, minHeight: 200, flexDirection: 'row', gap: 10 },
   duoBig: { flexBasis: 150, minHeight: 138 },
+  heat: { position: 'absolute', top: space.md, start: space.md },
+  heatChip: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  heatNote: { position: 'absolute', bottom: space.md, start: space.md, end: space.md, borderRadius: radius.field, paddingVertical: space.sm, paddingHorizontal: space.md },
   mapCard: { flex: 1, borderRadius: radius.card, overflow: 'hidden' },
   tiles: { flex: 1, gap: space.md },
   tileOuter: { flex: 1 },

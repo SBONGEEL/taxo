@@ -29,6 +29,8 @@ export interface MapOverlay {
   placesTiles: string | null;
   reports: readonly { id: string; lat: number; lng: number; label: string }[];
   traffic: GeoJSON.FeatureCollection | null;
+  /** **خريطةُ الطلب** عند الكابتن — مراكزُ خلايا بمستوىً لا عدد (`/drivers/me/heatmap`)، والوزنُ 0…1 */
+  heat?: readonly { lat: number; lng: number; weight: number }[] | null;
 }
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -157,6 +159,11 @@ export function LiveMap({
     return (placesTiles ? withPlaces(base, placesTiles, colors) : base) as unknown as MapProps['mapStyle'];
   }, [buildStyle, colors, placesTiles]);
   const reports = overlay?.reports;
+  const heat = overlay?.heat;
+  const heatShape = useMemo<GeoJSON.FeatureCollection>(
+    () => ({ type: 'FeatureCollection', features: (heat ?? []).map((cell) => ({ type: 'Feature', properties: { w: cell.weight }, geometry: { type: 'Point', coordinates: [cell.lng, cell.lat] } })) }),
+    [heat],
+  );
   const reportShapes = useMemo<GeoJSON.FeatureCollection>(
     () => ({
       type: 'FeatureCollection',
@@ -272,6 +279,20 @@ export function LiveMap({
           <Camera center={center} zoom={zoom} duration={600} easing="ease" />
         )}
         <Images images={{ ...CAR_TOP_IMAGES }} />
+        {/* **حرارةُ الطلب تحت كلِّ شيء** — بألوان `lib/heat-layer.ts` وقيمِها */}
+        <GeoJSONSource id="taxo-heat" data={heatShape}>
+          <Layer
+            type="heatmap"
+            id="taxo-heat-layer"
+            paint={{
+              'heatmap-weight': ['get', 'w'],
+              'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 9, 0.7, 14, 1.4],
+              'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 9, 18, 13, 42, 16, 80],
+              'heatmap-opacity': 0.75,
+              'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255, 140, 50, 0)', 0.3, 'rgba(255, 170, 60, 0.45)', 0.6, 'rgba(255, 110, 40, 0.7)', 1, 'rgba(215, 40, 20, 0.9)'],
+            }}
+          />
+        </GeoJSONSource>
         {/* **الازدحامُ تحت الطريق، والبلاغاتُ نقطةٌ وكلمة** — المصدران حاضران دائماً وإن فرغا (ترتيبُ الطبقات لا يتبدّل، كما في `taxo-me`) */}
         <GeoJSONSource id="taxo-traffic" data={overlay?.traffic ?? EMPTY}>
           <Layer
