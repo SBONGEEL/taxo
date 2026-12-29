@@ -43,13 +43,17 @@ interface Value {
   /** بطاقةُ «احجز لغيرك» بلا عرض — تُفتح ورقةُ «لشخص آخر» مع التذكرة القادمة */
   forOther: boolean;
   askForOther: (on: boolean) => void;
+  /** بطاقةُ «احجز لموعد» — يُفتح الموعدُ نفسُه مع التذكرة القادمة لا قائمةُ الرحلات (أمرُ المالك ٢٩/١٢) */
+  later: boolean;
+  askLater: (on: boolean) => void;
 }
 
-const Context = createContext<Value>({ chosen: null, choose: () => undefined, removed: false, remove: () => undefined, forOther: false, askForOther: () => undefined });
+const Context = createContext<Value>({ chosen: null, choose: () => undefined, removed: false, remove: () => undefined, forOther: false, askForOther: () => undefined, later: false, askLater: () => undefined });
 
 export function ChosenOfferProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Chosen | null>(null);
   const [forOther, askForOther] = useState(false);
+  const [later, askLater] = useState(false);
   const value = useMemo<Value>(
     () => ({
       chosen: state === null || state.key === NO_OFFER ? null : state,
@@ -58,8 +62,10 @@ export function ChosenOfferProvider({ children }: { children: ReactNode }) {
       remove: () => setState({ key: NO_OFFER, label: '', worth: '' }),
       forOther,
       askForOther,
+      later,
+      askLater,
     }),
-    [state, forOther],
+    [state, forOther, later],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

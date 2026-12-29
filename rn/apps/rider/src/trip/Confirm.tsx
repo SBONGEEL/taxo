@@ -39,7 +39,7 @@ import { chosenOffer as offerWords } from '../owner-texts';
 import { FirstRideQuote, firstRideCta } from './FirstRide';
 import { ForOtherSheet } from './ForOther';
 import { HourlyBlock } from './Hourly';
-import { OptionsSheet, StopsList } from './Options';
+import { OptionsSheet, StopsList, firstSlot } from './Options';
 import { OrderBar } from './OrderBar';
 import { ParcelSheet } from './Parcel';
 import { HOURLY_START, NO_STOPS, type TripDraft } from './types';
@@ -124,7 +124,7 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
   const [asked, setAsked] = useState(0);
   const pickup = useMemo(() => (asked >= 0 ? { ...draft.pickup } : draft.pickup), [draft.pickup, asked]);
   // **العرضُ الذي ضغطه يصل معه** — هو وحدَه على هذا الطلب، ومن أزاله لا تتقدّم عنده المجّانيّة
-  const { chosen, choose, removed, remove, forOther: askedForOther, askForOther } = useChosenOffer();
+  const { chosen, choose, removed, remove, forOther: askedForOther, askForOther, later: askedLater, askLater } = useChosenOffer();
   const boardKey = chosen !== null && chosen.key !== FREE_RIDE ? chosen.key : null;
   const [pickingOffer, setPickingOffer] = useState(false);
   const c = useConfirmRide({
@@ -196,6 +196,16 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
   useEffect(() => {
     if (askedForOther) askForOther(false);
   }, [askedForOther, askForOther]);
+  // «احجز لموعد» — الموعدُ مفتوحٌ من أوّل لحظة؛ وحيث الحجزُ مطفأٌ أو الخدمةُ لا تحمله تبقى التذكرةُ كما هي
+  const { scheduled: canSchedule, setWhen, setScheduling } = c;
+  useEffect(() => {
+    if (!askedLater) return;
+    askLater(false);
+    if (!canSchedule || special) return;
+    setWhen(firstSlot());
+    setScheduling(true);
+    setOptionsOpen(true);
+  }, [askedLater, askLater, canSchedule, special, setWhen, setScheduling]);
   // **ورقةُ الطرد تُفتح أوّلَ ما تُفتح التذكرة** ما دام لا مستلمَ مكتوب
   const parcelPending = c.parcelMode && c.parcel === null;
   const [parcelOpen, setParcelOpen] = useState(parcelPending);

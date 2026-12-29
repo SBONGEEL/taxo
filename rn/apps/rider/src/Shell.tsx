@@ -311,7 +311,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     [app.country, payRequest],
   );
   // **العرضُ يفتح الطلبَ وهو معه** (أمرُ المالك ٢٩/١٢): «إلى أين؟» مباشرةً — ومن كانت تذكرتُه مفتوحةً يعود إليها والعرضُ عليها
-  const { chosen, choose, askForOther } = useChosenOffer();
+  const { chosen, choose, askForOther, askLater } = useChosenOffer();
   const draftOpen = draft !== null;
   const startOrder = useCallback(() => {
     setPage(null);
@@ -345,6 +345,12 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     // «احجز مشوار لغيرك» — التذكرةُ ومعها ورقةُ «لشخص آخر»
     if (path === '/?for=other') {
       askForOther(true);
+      startOrder();
+      return;
+    }
+    // «احجز لموعد» — الوجهةُ ثمّ التذكرةُ واليومُ والساعةُ مفتوحان
+    if (path === '/?when=later') {
+      askLater(true);
       startOrder();
       return;
     }
@@ -388,7 +394,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     } else if (accountPage) setPage(accountPage);
     // **ومسارٌ لا نعرفه إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`)
     else setTab('home');
-  }, [channelTopup, payRequest, rateOn, startService, takeOffer, startOrder, askForOther, currencyNow]);
+  }, [channelTopup, payRequest, rateOn, startService, takeOffer, startOrder, askForOther, askLater, currencyNow]);
   // **رابطٌ من خارج التطبيق** (`core/src/links.ts`): بطاقةُ TAXO تُفتح ورمزُها مكتوب (`RedeemLink`)، وما بُني يُفتح بمساره، **والمسارُ
   // المجهولُ إلى الرئيسيّة** كما في التطبيق الحاليّ (`path="*"`). ولا يُفتح شيءٌ فوق رحلةٍ أو تذكرتها
   const [linkedCard, setLinkedCard] = useState('');

@@ -184,6 +184,9 @@ function Body({ c, bargain, bargainOffered, onBargain, scheduling, scheduleError
 
 const FIRST = 30 * 60_000;
 
+/** أوّلُ موعدٍ يُقترح: بعد ساعةٍ، بخمس دقائقَ كاملة — والحدُّ الأدنى نصفُ ساعة */
+export const firstSlot = () => localInputValue(new Date(Math.ceil((Date.now() + 2 * FIRST) / 300_000) * 300_000));
+
 /** **«حدّد موعداً»** — اليومُ من شريطٍ والوقتُ في خانتين (كما في «مشوارك الثابت»)، والموعدُ في مدى الخلفية: بعد نصف ساعةٍ وقبل
  *  ثلاثين يوماً. والحجزُ المضمونُ حيث مفتاحُه مشتعل، ومعطَّلٌ بعلّته لموعدٍ أقربَ من ساعتين. */
 function Schedule({ c, busy, error, onSchedule }: { c: Confirming; busy: boolean; error: string | null; onSchedule: () => void }) {
@@ -209,9 +212,7 @@ function Schedule({ c, busy, error, onSchedule }: { c: Confirming; busy: boolean
                 : undefined
         }
         onPress={() => {
-          // بعد ساعةٍ، بخمس دقائقَ كاملة — والحدُّ الأدنى نصفُ ساعة
-          const start = new Date(Math.ceil((Date.now() + 2 * FIRST) / 300_000) * 300_000);
-          c.setWhen(localInputValue(start));
+          c.setWhen(firstSlot());
           c.setScheduling(true);
         }}
       />
