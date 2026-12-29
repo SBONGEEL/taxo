@@ -120,6 +120,8 @@ export interface SecurityPolicy {
 }
 
 export interface CountryConfig {
+  /** **كم يستمرّ البحثُ عن كابتن** في هذا السوق بالثواني (إعدادُ التوزيع في اللوحة) — تقوله شاشةُ البحث للراكب */
+  search_seconds?: number;
   country_code: CountryCode;
   /** **اسمُ الدولة بلغة الطلب** (SPEC §٧٤-أ/٤) — منه يُسمّي مُختارُ الدولة كلَّ سوقٍ بلا نصٍّ مكتوبٍ في التطبيق. */
   name: string;
