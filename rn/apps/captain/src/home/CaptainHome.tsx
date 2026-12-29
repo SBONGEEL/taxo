@@ -306,7 +306,19 @@ export function CaptainHome({
       ? { at: [dropoff.lng, dropoff.lat] as const, label: ui.pick('الوجهة', 'Destination') }
       : null;
 
-  const statusLabel = reconnecting ? tr('نعيد الاتصال…') : online ? ui.pick('متّصل', 'En ligne') : connecting ? ui.pick('جارٍ الاتصال…', 'Connexion…') : ui.pick('غير متّصل', 'Hors ligne');
+  // **متّصلٌ بلا موقعٍ لا يصله طلب** (S21 ٢٩/١٢: سُحب الإذنُ فبقيت «متّصل» خضراءَ فوق «لا تصلك طلبات الآن»). ثماني ثوانٍ تكفي الموقعَ الأوّلَ
+  // عند الفتح — فلا تومض الكلمةُ في كلِّ مرّة
+  const [blind, setBlind] = useState(false);
+  const lost = online && position === null;
+  useEffect(() => {
+    if (!lost) {
+      setBlind(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setBlind(true), 8000);
+    return () => clearTimeout(timer);
+  }, [lost]);
+  const statusLabel = reconnecting ? tr('نعيد الاتصال…') : online ? (blind ? ui.pick('بلا موقع', 'Sans position') : ui.pick('متّصل', 'En ligne')) : connecting ? ui.pick('جارٍ الاتصال…', 'Connexion…') : ui.pick('غير متّصل', 'Hors ligne');
   const liveLine =
     phase === 'acc' && job
       ? // عنوانُ الطور بلسان الكابتن («بانتظار الراكب») — قِيس على S21 (2080): `RIDE_STATUS_LABEL` قال له «الكابتن وصل»
@@ -390,7 +402,7 @@ export function CaptainHome({
             <View
               style={[
                 styles.statusDot,
-                online ? { backgroundColor: GREEN } : { borderWidth: 2, borderColor: ui.scheme === 'dark' ? 'rgba(255,243,234,0.8)' : 'rgba(20,22,26,0.7)' },
+                online ? { backgroundColor: blind ? '#F5B83D' : GREEN } : { borderWidth: 2, borderColor: ui.scheme === 'dark' ? 'rgba(255,243,234,0.8)' : 'rgba(20,22,26,0.7)' },
               ]}
             />
             <Txt color={online ? '#FFFFFF' : ui.c.onHeader} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82} style={styles.statusText}>

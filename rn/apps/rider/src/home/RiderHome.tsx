@@ -457,7 +457,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
             />
             <View style={[styles.mapChip, { backgroundColor: ui.c.glass }]} testID="home-nearby">
               <View style={[styles.live, { backgroundColor: home.nearby.length > 0 ? ui.c.online : ui.c.muted }]} />
-              <Txt v="label" numberOfLines={1}>
+              <Txt v="label" numberOfLines={1} maxFontSizeMultiplier={1.15} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {nearText}
               </Txt>
             </View>

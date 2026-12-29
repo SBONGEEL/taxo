@@ -676,8 +676,9 @@ export function SkinStore({ onBack, onGarage, onWallet }: { onBack: () => void; 
                         </Txt>
                       </View>
                       {skin.perk ? (
-                        <Txt v="caption" color={ui.c.accentText} numberOfLines={2} style={styles.centerText}>
-                          {skin.perk}
+                        // الفئةُ مكتوبةٌ فوقها — فتُحذف من أوّل السطر، وكان يُقطع بها («ممتازة — توهّجٌ بنفسج…»)
+                        <Txt v="caption" color={ui.c.accentText} numberOfLines={3} style={styles.centerText}>
+                          {skin.perk.split(' — ').slice(-1)[0]}
                         </Txt>
                       ) : null}
                       {skin.active ? (

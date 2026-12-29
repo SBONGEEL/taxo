@@ -182,7 +182,7 @@ export function GiftRoad({ stage, progress, title, left, cta, gained, label, onP
         </View>
 
         <View style={styles.line}>
-          <Txt numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.title} testID={`${testID}-title`}>
+          <Txt numberOfLines={1} maxFontSizeMultiplier={1.1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.title} testID={`${testID}-title`}>
             {title}
           </Txt>
           {cta ? (

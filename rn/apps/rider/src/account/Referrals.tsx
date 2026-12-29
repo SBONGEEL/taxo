@@ -130,7 +130,7 @@ export function Referrals({ onBack }: { onBack: () => void }) {
               <Txt v="caption" color={ui.c.onInk} style={styles.dim}>
                 {tr('رمز الدعوة الخاص بك')}
               </Txt>
-              <Txt v="display" color={ui.c.onInk} style={styles.code} selectable testID="referrals-code">
+              <Txt v="display" color={ui.c.onInk} numberOfLines={1} adjustsFontSizeToFit style={styles.code} selectable testID="referrals-code">
                 {data.code}
               </Txt>
               <View style={styles.pair}>

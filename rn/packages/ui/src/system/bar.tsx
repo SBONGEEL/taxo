@@ -873,6 +873,7 @@ export function FloatBar({ tabs, active, onSelect, variant, lab, calm = false }:
                         v="tab"
                         center
                         numberOfLines={1}
+                        maxFontSizeMultiplier={1.1}
                         adjustsFontSizeToFit
                         minimumFontScale={0.72}
                         // في «الدمج» و«القوس» للقسم المختار قرصُه — فاسمُ الرئيسيّة يهدأ حين لا تكون هي المختارة، ولا يُقرأ اسمان مختارَين

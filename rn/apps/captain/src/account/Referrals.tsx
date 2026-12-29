@@ -170,7 +170,7 @@ export function Referrals({ onBack }: ReferralsProps) {
                   {tr('كودك لدعوة الركّاب والكباتن')}
                 </Txt>
                 {/* الرمزُ لاتينيٌّ بلا تحويلِ خانات — ويُنسخ بالضغط المطوّل */}
-                <Txt v="title" color={ui.c.headerInk} style={styles.code} selectable testID="referrals-code">
+                <Txt v="title" color={ui.c.headerInk} numberOfLines={1} adjustsFontSizeToFit style={styles.code} selectable testID="referrals-code">
                   {myCode}
                 </Txt>
                 <Button testID="referrals-share" kind="ink" size="md" icon="share" label={tr('شارك الرابط')} onPress={share} />
