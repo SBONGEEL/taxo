@@ -26,11 +26,8 @@ export interface WomenThemeStore {
   account: (loading: boolean, gender: string | null | undefined) => void;
 }
 
-/**
- * **ينتظر تحديثَه** (أمرُ السرعة ٢٨/١٢، أولاً/٣: «الوضع النسائيّ… في تحديثاتٍ بعدها») — مبنيٌّ ومرئيٌّ على هواوي، ومطفأٌ في نسختَي الليلة:
- * لا لونَ ولا مفتاحَ ولا إشعار. ويُشعَل بهذا السطر وحدَه.
- */
-export const WOMEN_THEME_ON = false;
+/** **مُشعَلٌ منذ نسخة الإضافات** (٢٩/١٢، أمرُ المالك ٠٥:٣٥ سادساً/١) — بهذا السطر وحدَه يُطفأ اللونُ والمفتاحُ والإشعار. */
+export const WOMEN_THEME_ON = true;
 
 export function createWomenTheme(key: string): WomenThemeStore {
   const noticeKey = `${key}.notice`;
