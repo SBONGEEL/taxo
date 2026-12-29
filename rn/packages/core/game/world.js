@@ -36,7 +36,7 @@ class Geo{constructor(){this.v=[]}
  seg(a,b,z,t,k,m){const d=unit([b[0]-a[0],b[1]-a[1],0]),n=[-d[1]*t/2,d[0]*t/2],q=[[a[0]-n[0],a[1]-n[1],z],[b[0]-n[0],b[1]-n[1],z],[b[0]+n[0],b[1]+n[1],z],[a[0]+n[0],a[1]+n[1],z]];return this.quad(...q,k,[0,0,1],m)}}
 
 /** المدينة: حجرٌ فاتحٌ وشبابيكُ وشرفات، ودكاكينُ بمظلّاتٍ مخطّطة، وحدائقُ بسروٍ وزيتون، وأعمدةٌ أثريّة، وتلالٌ مأهولةٌ حولها */
-function buildCity(seed){const r=rng3(seed),g=new Geo(),sh=new Geo(),pick=a=>a[r()*a.length|0],WALL=['#F4EBDC','#EFE2CC','#F7F1E6','#E9DCC6','#F2E4D2','#FBF6EC','#EBD3BC','#DDE4E8','#F6D9C2'].map(hx),ROOF=['#D9CCB8','#CFC2AE','#E2D6C4','#C7B8A2'].map(hx),SHOP=['#E8622E','#2B8C82','#3B6DA6','#D79F3B','#B4483F','#6A8F4E'].map(hx),ASPH=hx('#565B66'),LINE=hx('#F6F3EC'),EDGE_Y=hx('#E9BE57'),WALK=hx('#DDD6CA'),CURB=hx('#C2BAAD'),GRASS=hx('#86B86F'),SAND=hx('#CDC6A2'),TRUNK=hx('#7A5A3E'),INKC=hx('#2A2F38'),WHITE=hx('#FBFAF6'),STONE=hx('#EADBC0');
+function buildCity(seed){let g=new Geo();const ground=g,blocks=[];const r=rng3(seed),sh=new Geo(),pick=a=>a[r()*a.length|0],WALL=['#F4EBDC','#EFE2CC','#F7F1E6','#E9DCC6','#F2E4D2','#FBF6EC','#EBD3BC','#DDE4E8','#F6D9C2'].map(hx),ROOF=['#D9CCB8','#CFC2AE','#E2D6C4','#C7B8A2'].map(hx),SHOP=['#E8622E','#2B8C82','#3B6DA6','#D79F3B','#B4483F','#6A8F4E'].map(hx),ASPH=hx('#565B66'),LINE=hx('#F6F3EC'),EDGE_Y=hx('#E9BE57'),WALK=hx('#DDD6CA'),CURB=hx('#C2BAAD'),GRASS=hx('#86B86F'),SAND=hx('#CDC6A2'),TRUNK=hx('#7A5A3E'),INKC=hx('#2A2F38'),WHITE=hx('#FBFAF6'),STONE=hx('#EADBC0');
  const mid=WORLD/2,HF=RW/2;g.flat(mid,mid,WORLD+1500,WORLD+1500,-.08,SAND);
  for(let i=0;i<=N;i++){for(let j=0;j<N;j++){const c=(j+.5)*P;g.flat(c,i*P,P-RW,RW,0,ASPH,ASPHALT);g.flat(i*P,c,RW,P-RW,0,ASPH,ASPHALT)}for(let j=0;j<=N;j++)g.flat(j*P,i*P,RW,RW,0,ASPH,ASPHALT)}
  /* وسطُ الشارع متقطّعٌ، وحافتاه خطٌّ أصفرُ رفيع، وعند كلِّ تقاطعٍ ممرُّ مشاةٍ وخطُّ وقوف */
@@ -57,7 +57,7 @@ function buildCity(seed){const r=rng3(seed),g=new Geo(),sh=new Geo(),pick=a=>a[r
   dx?g.box(x+dx*.12,3.45,z,.24,.75,l*.9,c.map(v=>v*.9)):g.box(x,3.45,z+dz*.12,l*.9,.75,.24,c.map(v=>v*.9))};
  const balcony=(x,y,z,l,dx,dz,k)=>{dx?g.box(x+dx*.55,y,z,1.1,.16,l,k):g.box(x,y,z+dz*.55,l,.16,1.1,k);dx?g.box(x+dx*1.05,y+.16,z,.07,.85,l,INKC):g.box(x,y+.16,z+dz*1.05,l,.85,.07,INKC)};
  const solids=[],parks=[];let ruin=false;
- for(let i=0;i<N;i++)for(let j=0;j<N;j++){const cx=(i+.5)*P,cz=(j+.5)*P,park=(i*5+j*3+seed)%7===2;g.box(cx,0,cz,BL,.18,BL,CURB,park?GRASS:WALK);parks.push(park);
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){g=new Geo();const cx=(i+.5)*P,cz=(j+.5)*P,park=(i*5+j*3+seed)%7===2;g.box(cx,0,cz,BL,.18,BL,CURB,park?GRASS:WALK);parks.push(park);
   /* الرصيفُ أبيضُ وأسودُ عند الزوايا */
   for(const s of[-1,1])for(const e of[-1,1])for(let k=0;k<5;k++){const t=e*(BL/2-1-k*1.7),K=k%2?INKC:WHITE;g.box(cx+t,.004,cz+s*(BL/2-.06),1.7,.2,.2,K);g.box(cx+s*(BL/2-.06),.004,cz+t,.2,.2,1.7,K)}
   if(park){g.flat(cx,cz,BL-6,3.4,.2,WALK);g.flat(cx,cz,3.4,BL-6,.2,WALK);
@@ -73,12 +73,13 @@ function buildCity(seed){const r=rng3(seed),g=new Geo(),sh=new Geo(),pick=a=>a[r
     for(const[x,z,l,dx,dz]of face){awning(x,z,l*.9,dx,dz,pick(SHOP));if(r()<.75){const col=r()<.5?-.24:.24;for(let q=1;q<fl;q++)balcony(x+(dx?0:l*col),3.4+q*3.1+.1,z+(dx?l*col:0),2.6,dx,dz,trim)}}shade3(bx,bz,w,d,h)}
    for(let k=0;k<4;k++){const t=(k+.5)/4*BL-BL/2;for(const s of[-1,1]){if(r()<.6)tree(cx+t,cz+s*(BL/2-1.8),.7);if(r()<.3)(r()<.5?cypress:tree)(cx+s*(BL/2-1.8),cz+t,.62)}}}
   for(const s of[-1,1]){lamp(cx+s*BL*.25,cz-BL/2+.7,0,-1);lamp(cx-BL/2+.7,cz+s*BL*.25,-1,0)}
-  solids.push([cx-BL/2,cz-BL/2,cx+BL/2,cz+BL/2])}
+  solids.push([cx-BL/2,cz-BL/2,cx+BL/2,cz+BL/2]);blocks.push({x:cx,z:cz,g})}
+ g=ground;
  /* حولَ الأطراف خضرةٌ وبيوت */
  for(let k=0;k<130;k++){const s=k%4,t=r()*(WORLD+60)-30,o=HF+5+r()*34,x=s===0?-o:s===1?WORLD+o:t,z=s===2?-o:s===3?WORLD+o:t;r()<.45?tree(x,z,1+r()*.7):r()<.5?cypress(x,z,1+r()*.6):g.box(x,-.05,z,8+r()*6,6+r()*10,8+r()*6,pick(WALL),pick(ROOF),1+r()*90)}
  /* تلالٌ بيوتُها فوق بعضها، كما تُرى المدينةُ من شارعها */
  for(let k=0;k<9;k++){const a=k/9*6.2832+.3,R=WORLD*.5+215+r()*60,hx0=mid+Math.cos(a)*R,hz=mid+Math.sin(a)*R,rx=95+r()*40,ry=36+r()*26;g.ell(hx0,-6,hz,rx,ry,rx,hx(k%2?'#B9BE93':'#C9C09C'),null,16);for(let q=0;q<46;q++){const f=a+Math.PI+(r()-.5)*2.4,t=.18+r()*.72,x=hx0+Math.cos(f)*rx*t,z=hz+Math.sin(f)*rx*t,y=-6+ry*Math.sqrt(Math.max(0,1-t*t));g.box(x,y-5,z,8+r()*7,9+r()*7,8+r()*7,pick(WALL),pick(ROOF),1+r()*90)}}
- return{g,sh,solids,parks}}
+ return{g,sh,blocks,solids,parks}}
 /** قبّةُ السماء وغيومُها — تُرسم حول الكاميرا وتتبعها */
 function skyGeo(){const g=new Geo(),S=[[-12,'#E9E4D8'],[0,'#F6E3CB'],[6,'#E9E6DC'],[14,'#C6DEEE'],[30,'#93C4E8'],[58,'#66A7DD'],[90,'#5297D4']].map(([a,c])=>[a*Math.PI/180,hx(c)]),R=560,n=28,p=(a,t)=>[Math.cos(a)*Math.cos(t)*R,Math.sin(a)*R,Math.cos(a)*Math.sin(t)*R];
  for(let i=0;i<S.length-1;i++)for(let q=0;q<4;q++){const m=k=>{const f=k/4;return[S[i][0]+(S[i+1][0]-S[i][0])*f,S[i][1].map((v,c)=>v+(S[i+1][1][c]-v)*f)]},[a,ka]=m(q),[b]=m(q+1);for(let j=0;j<n;j++){const t=j/n*6.2832,u=(j+1)/n*6.2832;g.quad(p(a,t),p(a,u),p(b,u),p(b,t),ka,[0,1,0],LIT)}}

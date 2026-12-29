@@ -809,7 +809,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — العودةُ إليها بلا إعادة تحميل، ولا تسأل الخادمَ وهي مغطّاة */}
       <View style={[styles.fill, tab === 'home' && !inTrip ? null : styles.hidden]} pointerEvents={tab === 'home' && !inTrip ? 'auto' : 'none'}>
         <RiderHome
-          active={tab === 'home' && page === null && !inTrip && searching === null && mapPick === null && !unconfirmedOpen && !notifsOpen}
+          active={tab === 'home' && page === null && !inTrip && searching === null && mapPick === null && !unconfirmedOpen && !notifsOpen && !game.playing}
           onOpen={open}
           shortcut={shortcut}
           onShortcutDone={shortcutDone}

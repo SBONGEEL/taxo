@@ -572,7 +572,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       {/* الرئيسيّةُ تبقى حيّةً تحت التبويبات الأخرى — المقبسُ والخريطةُ لا يُعاد تحميلُهما بالعودة إليها */}
       <View style={[styles.fill, tab === 'home' ? null : styles.hidden]} pointerEvents={tab === 'home' ? 'auto' : 'none'}>
         <CaptainHome
-          active={tab === 'home' && settling === null && !waitingOpen && !notifsOpen}
+          active={tab === 'home' && settling === null && !waitingOpen && !notifsOpen && !game.playing}
           onOpen={open}
           onFinished={setSettling}
           onPlay={gameOn && !urgent ? game.start : undefined}
