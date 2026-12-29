@@ -436,6 +436,21 @@ async def notify_subscription_paid(
 # ------------------------------------------------------- أحداث الرحلة
 
 
+async def _paid_already(session: AsyncSession, ride: Ride) -> bool:
+    """**أغطّت الدفعاتُ المؤكَّدةُ الأجرةَ النهائيّة؟** — المؤكَّدةُ وحدَها: المعلَّقةُ نقداً ما زالت تُسلَّم."""
+    from sqlalchemy import func
+
+    from app.models.enums import PaymentStatus
+    from app.models.payment import Payment
+
+    if ride.final_fare is None:
+        return False
+    paid = await session.scalar(
+        _select(func.coalesce(func.sum(Payment.amount), 0)).where(Payment.ride_id == ride.id, Payment.status == PaymentStatus.CONFIRMED)
+    )
+    return ride.final_fare > 0 and paid >= ride.final_fare
+
+
 async def publish_ride_event(
     session: AsyncSession, redis: Redis, ride: Ride, event: RideEvent
 ) -> None:
@@ -474,6 +489,10 @@ async def publish_ride_event(
             paid_whole = first_ride.cover_on(ride, ride.final_fare) >= ride.final_fare
             if paid_whole:
                 text = (text[0], "رحلة مجانية علينا — لا شيء عليك")
+    # **دُفعت قبل أن تنتهي** (الساعاتُ المحجوزةُ عند البدء، والمشوارُ الثابت — S21 وهواوي ٢٩/١٢): لا شاشةَ دفعٍ تنتظر أحداً
+    paid_before = event is RideEvent.RIDE_COMPLETED and not paid_whole and await _paid_already(session, ride)
+    if paid_before:
+        text = (text[0], "الدفع مكتمل — شكراً لك")
 
     message = PushMessage(
         title=text[0],
@@ -501,6 +520,8 @@ async def publish_ride_event(
         return
     if paid_whole:
         driver_text = (driver_text[0], "دُفعت الأجرة إلكترونياً وقُيّدت في محفظتك")
+    elif paid_before:
+        driver_text = (driver_text[0], "الدفع مكتمل — لا شيء بانتظارك")
     await _safe_notify(
         session,
         redis,

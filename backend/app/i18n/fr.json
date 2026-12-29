@@ -1034,6 +1034,8 @@
  "لم تبدأ رحلتك بعد": "Votre course n'a pas encore commencé",
  "رحلة مجانية علينا — لا شيء عليك": "Votre première course est offerte — rien à payer",
  "دُفعت الأجرة إلكترونياً وقُيّدت في محفظتك": "La course a été payée électroniquement et créditée sur votre portefeuille",
+ "الدفع مكتمل — شكراً لك": "Paiement effectué — merci",
+ "الدفع مكتمل — لا شيء بانتظارك": "Paiement effectué — rien à encaisser",
  "{0} دنانير": "{0} dinars",
  "هذا العرض لا ينطبق على هذه الرحلة": "Cette offre ne s’applique pas à cette course",
  "هذا الخصم للرحلات فوق {0}": "Cette réduction concerne les courses de plus de {0}",

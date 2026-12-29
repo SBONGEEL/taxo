@@ -21,7 +21,9 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import func, select
 
+from app.models.driver import Driver
 from app.models.enums import FeatureKey, WalletTransactionType
+from app.models.notification import UserNotification
 from app.models.payment import Payment
 from app.models.ride import Ride
 from app.models.service_setting import ServiceSetting
@@ -174,6 +176,37 @@ async def test_extra_time_is_charged_at_completion_and_only_the_remainder_is_owe
             select(func.coalesce(func.sum(Payment.amount), 0)).where(Payment.ride_id == uuid.UUID(ride["id"]))
         )
     assert covered == Decimal("8.000")
+    # بقي عليه ما زاد ⇐ شاشةُ الدفع تنتظره حقّاً
+    assert await _ended_text(session_factory, session["user"]["id"]) == "شاشة الدفع بانتظارك"
+
+
+async def _ended_text(session_factory, user_id: str) -> str:
+    async with session_factory() as db:
+        return await db.scalar(
+            select(UserNotification.body)
+            .where(UserNotification.user_id == uuid.UUID(user_id), UserNotification.title == "انتهت الرحلة")
+            .order_by(UserNotification.created_at.desc())
+            .limit(1)
+        )
+
+
+async def test_hours_paid_at_the_start_do_not_send_anyone_to_a_payment_screen(
+    client: AsyncClient, admin_headers: dict, jordan_settings: None, jordan_wallet: None, session_factory
+) -> None:
+    """**دُفعت عند البدء كاملةً** (قِيس على هواوي وS21 ٢٩/١٢): كان الإشعارُ «شاشة الدفع بانتظارك» وللكابتن «بانتظار اختيار الراكب طريقةَ الدفع»."""
+    await enable_features(session_factory, FLAG)
+    driver = await _captain(client, session_factory)
+    session = await rider_session(client)
+    await topup_wallet(client, admin_headers, session["user"]["id"], "50.000")
+    ride = await _arrived(client, session["headers"], driver, hours=1)
+    for step in ("start", "complete"):
+        done = await client.post(f"/rides/{ride['id']}/{step}", headers=driver["headers"])
+        assert done.status_code == 200, done.text
+    assert done.json()["final_fare"] == "8.000"
+    assert await _ended_text(session_factory, session["user"]["id"]) == "الدفع مكتمل — شكراً لك"
+    async with session_factory() as db:
+        captain = await db.scalar(select(Driver.user_id).where(Driver.id == driver["driver_id"]))
+    assert await _ended_text(session_factory, str(captain)) == "الدفع مكتمل — لا شيء بانتظارك"
 
 
 async def test_cancelling_after_arrival_costs_half_an_hour(
