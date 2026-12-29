@@ -32,7 +32,7 @@ public class CallMessagingService extends MessagingService {
         String type = data.get("type");
         // **«طلب قريب» لغير المتّصل** — ترسمه وتمحوه الحزمةُ وحدَها. **والتطبيقُ أمامه** (يقرأ أو يلعب) يفتح بطاقتَه من الواجهة: إشعارٌ في
         // الشريط لا يراه من ينظر إلى الشاشة
-        if (NearbyAlert.REQUEST.equals(type) && CallAlert.appInFront(this)) {
+        if (NearbyAlert.REQUEST.equals(type) && CallAlert.appInView(this)) {
             super.onMessageReceived(remoteMessage);
             return;
         }

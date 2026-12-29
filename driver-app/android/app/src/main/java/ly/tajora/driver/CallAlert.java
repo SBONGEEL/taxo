@@ -125,6 +125,12 @@ public final class CallAlert {
         return inApp && !locked(context);
     }
 
+    /** **أينظر صاحبُه إلى شاشة التطبيق الآن؟** — ظاهرةٌ والهاتفُ مضاء؛ ونشاطُنا الظاهرُ فوق القفل ظاهرٌ (نسخةُ التجربة) */
+    static boolean appInView(Context context) {
+        PowerManager power = context.getSystemService(PowerManager.class);
+        return inApp && (power == null || power.isInteractive());
+    }
+
     private static boolean locked(Context context) {
         KeyguardManager keyguard = context.getSystemService(KeyguardManager.class);
         PowerManager power = context.getSystemService(PowerManager.class);
