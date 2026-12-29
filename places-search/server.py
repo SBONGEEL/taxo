@@ -117,6 +117,23 @@ EASTERN = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 WESTERN = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
 
 
+#: **نوعُ المكان لا اسمُه** — مع `COMMON` و`STREET_WORDS` و`ROUNDABOUT_WORDS`: لا تكفي وحدَها لتجعل مكاناً نتيجةً لغيره
+TYPE_WORDS = {"اسكان", "اسكانات", "ضاحيه", "منطقه", "مدينه", "قريه", "بلده", "مخيم", "جبل", "وادي", "مجمع", "عماره", "برج", "شقق", "ام", "ابو",
+              "housing", "district", "city", "village", "camp", "jabal", "wadi", "complex", "tower", "abu", "umm", "um", "the"}
+
+
+def _named(query: str, nalt: str) -> bool:
+    """**أفي الاسم شيءٌ ممّا يميّز المطلوب؟** (راكبةٌ من «إسكان النويران» ٢٩/١٢): كلمةُ «إسكان» وحدَها أعادت عشرة إسكاناتٍ في السلط
+    وإربد والعقبة، فلم ترَ أنّ مكانَها غيرُ موجودٍ ولا زرَّ الخريطة تحتها. ومن كتب النوعَ وحدَه («إسكان») يبقى له كلُّ ما طابقه."""
+    light = COMMON | STREET_WORDS | ROUNDABOUT_WORDS | TYPE_WORDS
+    own = [w for w in (_bare(w) for w in query.split()) if len(w) >= 2 and w not in light]
+    if not own:
+        return True
+    have = {_bare(w) for w in nalt.replace(" | ", " ").split()}
+    joined = nalt.replace(" ", "")
+    return any(w in joined or any(difflib.SequenceMatcher(None, w, n).ratio() >= 0.72 for n in have) for w in own)
+
+
 def _numbers(text: str) -> set[str]:
     return {str(int(d)) for d in re.findall(r"\d+", text)}
 
@@ -422,7 +439,7 @@ def _search(db: sqlite3.Connection, query: str, q: str, cc: str, near: tuple[flo
     for row in found.values():
         names = row["nalt"].split(" | ")
         sim = _similarity(query, names)
-        if sim < 0.55:
+        if sim < 0.55 or not _named(query, row["nalt"]):
             continue
         score = sim + KIND_BONUS.get(row["kind"], 0) + row["rank"] * 0.01
         if wanted:

@@ -184,6 +184,20 @@ def _edit_distance(a: str, b: str, limit: int) -> int:
     return previous[-1]
 
 
+def _words_close(needle: str, span: str) -> bool:
+    """**التسامحُ لكلِّ كلمةٍ بطولها لا بطول الجملة** (٢٩/١٢): «اسكان عاليه» طابقت «اسكان ضاحيه» لأن الجملةَ طويلةٌ فسُمح بحرفين، و«النويران»
+    طابقت «الحويان». حرفٌ لما دون الثمانية بلا «ال»، وما دون الأربعة تحكمه الجملةُ كما كانت."""
+    mine, theirs = needle.split(), span.split()
+    if len(mine) != len(theirs):  # «citymal» بلا مسافةٍ هو «city mall» — والحكمُ للجملة كما كان
+        return True
+    for word, other in zip(mine, theirs, strict=False):
+        word, other = word.removeprefix("ال"), other.removeprefix("ال")
+        limit = 2 if len(word) >= 8 else 1
+        if len(word) >= 4 and _edit_distance(word, other[: len(word) + limit], limit) > limit:
+            return False
+    return True
+
+
 def fuzzy_score(needle: str, names: list[str]) -> int | None:
     """**0 يبدأ به · 1 يحويه · 2 قريبٌ إملائيّاً** — و`None` لا يطابق. **والتسامحُ بطول النصّ**: حرفٌ لأربعةٍ فأكثر، حرفان لثمانيةٍ فأكثر."""
     if len(needle) < 2:
@@ -201,7 +215,7 @@ def fuzzy_score(needle: str, names: list[str]) -> int | None:
         if limit:
             words = name.split()
             spans = [" ".join(words[i : i + len(needle.split())]) for i in range(len(words))] + [name]
-            if any(_edit_distance(needle, span[: len(needle) + limit], limit) <= limit for span in spans):
+            if any(_edit_distance(needle, span[: len(needle) + limit], limit) <= limit and _words_close(needle, span) for span in spans):
                 best = 2 if best is None else min(best, 2)
     return best
 
@@ -407,7 +421,19 @@ async def search(
         for result in items:
             if result.distance_m is None and result.lat is not None and result.lng is not None:
                 result.distance_m = int(approach.distance_m(near[0], near[1], result.lat, result.lng))
+    if len(needle) >= 4:
+        await _count_search(country, found=bool(items))
     return SearchAnswer(items=items[:20], attribution=attribution)
+
+
+async def _count_search(country: CountryCode, *, found: bool) -> None:
+    """**كم بحثاً لم يجد شيئاً؟** (المالك ٢٩/١٢) — عددان لكلِّ سوقٍ ويوم، ستّين يوماً. **لا نصَّ بحثٍ ولا صاحبَه**، وفشلُ العدّ لا يُسقط بحثاً."""
+    try:
+        redis, key = _redis(), f"maps:searches:{country.value}:{datetime.now(UTC):%Y-%m-%d}"
+        await redis.hincrby(key, "found" if found else "missed", 1)
+        await redis.expire(key, 60 * 86400)
+    except Exception:  # pragma: no cover
+        pass
 
 
 #: **المكانُ نفسُه من مصدرين** (أمرُ المالك §١٠٤/٧) — الاسمُ نفسُه في كيلومتر: وجهةٌ أخيرةٌ ونتيجةُ مزوّدٍ بها، أو مكانُ TAXO

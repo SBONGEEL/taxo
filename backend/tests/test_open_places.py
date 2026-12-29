@@ -271,3 +271,37 @@ async def test_generic_address_is_only_a_city_and_its_admin_parts() -> None:
     assert maps.is_generic_address("طرابلس، شعبية طرابلس، ليبيا")
     assert maps.is_generic_address(None)
     assert not maps.is_generic_address("شارع الشط، تاجوراء، طرابلس")
+
+
+async def test_tolerance_is_per_word_not_per_sentence() -> None:
+    """**«اسكان عالية» ليست «اسكان ضاحية …»** (راكبةُ «إسكان النويران» ٢٩/١٢): طولُ الجملة كان يسمح بحرفين في كلمةٍ واحدة."""
+    from app.services.map_places import normalize
+    from app.services.maps import fuzzy_score
+
+    def score(query: str, name: str) -> int | None:
+        return fuzzy_score(normalize(query), [normalize(name)])
+
+    assert score("اسكان عالية", "اسكان ضاحية الحسين") is None
+    assert score("النويران", "دوار الحويان") is None
+    assert score("النويران", "أم الحيران") is None
+    # وما كان يُسامح يبقى: حرفٌ ناقصٌ أو زائدٌ في كلمة
+    assert score("سيتي مول", "ستي مول") == 2
+    assert score("الصويفيه", "الصويفية") == 0
+    assert score("مرج الحمم", "مرج الحمام") is not None
+
+
+async def test_searches_are_counted_without_their_text(client: AsyncClient, open_fake: OpenFake, mapbox: list) -> None:
+    """**كم بحثاً لم يجد شيئاً؟** — عددان لكلِّ سوقٍ ويوم، بلا نصٍّ ولا صاحب."""
+    from datetime import UTC, datetime
+
+    from app.core.redis_client import get_redis_client
+
+    redis, key = get_redis_client(), f"maps:searches:JO:{datetime.now(UTC):%Y-%m-%d}"
+    before = await redis.hgetall(key)
+    rider = await rider_session(client)
+    done = await client.get("/places/search", params={"q": "سيتي مول"}, headers=rider["headers"])
+    assert done.status_code == 200, done.text
+    after = await redis.hgetall(key)
+    count = lambda rows: sum(int(v) for v in rows.values())  # noqa: E731
+    assert count(after) == count(before) + 1
+    assert {k.decode() if isinstance(k, bytes) else k for k in after} <= {"found", "missed"}
