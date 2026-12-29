@@ -125,7 +125,7 @@ DRIVER_RIDE_EVENT_TEXT: dict[RideEvent, tuple[str, str] | None] = {
 #
 # **و«الكبتن يقترب»** (§61-ي/١١): لحظةٌ تمضي بعد دقيقتين — وصفٌّ يبقى يقول «يقترب» لكبتنٍ وصل لا يُقرأ.
 EPHEMERAL_KINDS: frozenset[str] = frozenset(
-    {RideEvent.RIDE_OFFER.value, RideEvent.DRIVER_APPROACHING.value}
+    {RideEvent.RIDE_OFFER.value, RideEvent.DRIVER_APPROACHING.value, *channels.NEARBY_KINDS}
 )
 
 # **ما يرسمه التطبيقُ المفتوحُ من حدثه هو بصوته** (SPEC §٦١-ل/٣، ٢٠٢٦-١٠-٠٥) — فلا بلاغَ ثانٍ له.
@@ -146,6 +146,7 @@ RENDERED_IN_APP: frozenset[str] = frozenset(
         RideEvent.RIDE_CANCELLED.value,
         RideEvent.NO_DRIVER_FOUND.value,
         events.PaymentEvent.CLIQ_TRANSFER_SUBMITTED.value,
+        *channels.NEARBY_KINDS,
     }
 )
 
@@ -214,7 +215,8 @@ async def notify_user(
     message = await in_language_of(session, user_id, message)
 
     kind = message.data.get("type")
-    if kind in channels.NATIVE_ONLY_KINDS:
+    # **والطلبُ القريبُ لغير المتّصل كذلك**: يرسمه الهاتفُ ويمحوه، ولا بلاغَ له داخل التطبيق يحلّ محلَّه
+    if kind in channels.NATIVE_ONLY_KINDS or kind in channels.NEARBY_KINDS:
         open_devices: set[str] = set()
     elif kind == RideEvent.RIDE_OFFER.value:
         open_devices = await presence.active_devices(redis, user_id)

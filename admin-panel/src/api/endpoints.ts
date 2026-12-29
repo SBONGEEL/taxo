@@ -28,6 +28,7 @@ import type { CategoryBoard, CategoryChange, PendingGroup, RetireImpact, UndoImp
 import type { AcceptAllResult, DocumentSettings, DocumentSettingsInput, DriverExceptional, ExpiringDocumentRow } from "@/api/types";
 import type { EmergencyRow, SupportContacts } from "@/api/types";
 import type { DriverQuality, QualitySetting } from "@/api/types";
+import type { NearbyReport, NearbySetting } from "@/api/types";
 import type { AdminTicketDetail, AdminTicketPage, TicketStats } from "@/api/types";
 import type { CardPayLimits, CardPayLive, CardPayOverview, WhopLive, WhopMethod, WhopOverview } from "@/api/types";
 import type { MapSuggestion, RoadReportRow } from "@/api/types";
@@ -3292,6 +3293,15 @@ export const getQuickReplies = (country: CountryCode) =>
 
 export const saveQuickReplies = (country: CountryCode, body: { driver_texts: string[]; rider_texts: string[] }) =>
   api.put<QuickReplySettings>(`/admin/quick-replies/${country}`, body);
+
+/** **«طلب قريب» للكباتن غير المتّصلين** (أمرُ المالك ٢٠٢٦-١٢-٢٩ ليلاً) — كلُّ دولة، والغائبةُ بالافتراضيّ المطفأ. */
+export const listNearbySettings = () => api.get<NearbySetting[]>("/admin/nearby-alerts/settings");
+
+export const updateNearbySettings = (country: CountryCode, payload: Partial<Omit<NearbySetting, "country_code">>) =>
+  api.patch<NearbySetting>(`/admin/nearby-alerts/settings/${country}`, payload);
+
+export const getNearbyReport = (country: CountryCode, days: number) =>
+  api.get<NearbyReport>(`/admin/nearby-alerts/report/${country}`, { query: { days } });
 
 /** **درجةُ جودة الكبتن** (البند ٣) — كلُّ دولة، والغائبةُ بالافتراضيّ المطفأ. */
 export const listQualitySettings = () => api.get<QualitySetting[]>("/admin/quality/settings");

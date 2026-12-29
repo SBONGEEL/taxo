@@ -112,11 +112,19 @@ BEEP = "beep"
 CHANNELS_V8 = 8
 NAMED_TONE = "tone"
 
+#: **المجموعةُ التاسعة: الطلبُ القريبُ لغير المتّصل** (أمرُ المالك ٢٩/١٢ ليلاً، ثانياً) — حزمةُ الكابتن التي تُنشئ `taxo.nearby` (صوتُ الإشعار العاديّ،
+#: يحترم الصامت، بلا رنينٍ ولا شاشةٍ كاملة) **وترسمه بنفسها وتمحوه حين يُؤخذ الطلب**. والأقدمُ لا يصله شيءٌ منه: ضغطتُه لا تجد بطاقة
+CHANNELS_V9 = 9
+NEARBY = "taxo.nearby"
+NEARBY_KINDS: frozenset[str] = frozenset({"nearby_request", "nearby_gone"})
+
 
 def level_of(push_channels: int | None) -> int:
     """المجموعةُ التي يُرسَل بها — **ما دون الثانية أقدمُ كلُّه**، فلا يُخترع لها وسط. **وما فوق الرابعة رابعةٌ**
     حتى تُعرَّف خامسة: حزمةٌ أحدثُ من هذا الخادم تحمل ما تحمله الرابعةُ على الأقلّ."""
     value = push_channels or 0
+    if value >= CHANNELS_V9:
+        return CHANNELS_V9
     if value >= CHANNELS_V8:
         return CHANNELS_V8
     if value >= CHANNELS_V7:
@@ -157,6 +165,11 @@ def for_level(message: PushMessage, level: int, tone: str | None = None, rich: b
     النظامُ يرسمه**، ونصٌّ واحدٌ في الخادم لا نسخةٌ في كلِّ تطبيق — ومعه ما للجهاز الراسم وحدَه (`native_data`).
     """
     kind = message.data.get("type", "")
+    if kind in NEARBY_KINDS:
+        if level < CHANNELS_V9:
+            return None
+        tray = {"title": message.title, "body": message.body} if message.title else {}
+        return replace(message, data={**message.data, **tray}, data_only=True, android_channel_id=NEARBY)
     if level >= CHANNELS_V3 and (kind in EVENT_CHANNELS_V3 or kind in NATIVE_ONLY_KINDS):
         tray = {"title": message.title, "body": message.body} if message.title else {}
         return replace(

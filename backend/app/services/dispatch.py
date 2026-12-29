@@ -60,6 +60,7 @@ from app.services import (
     quality,
     categories,
     negotiation,
+    nearby_alerts,
     geo,
     missed_offers,
     missions,
@@ -403,6 +404,7 @@ async def _eligible_levels(
     country: CountryCode | None = None,
     rider_user_id: uuid.UUID | None = None,
     extra: Sequence[ColumnElement[bool]] = (),
+    online: bool = True,
 ) -> dict[uuid.UUID, int]:
     """من بين الحاضرين جغرافياً: من يحق له استقبال طلب الآن — **ومستواه معه**.
 
@@ -451,7 +453,8 @@ async def _eligible_levels(
         # **عالمُ الطالب وحدَه** (§٦٥-ج) — انظر آخرَ الشرح فوق
         User.is_test.is_(test),
         Driver.status == DriverStatus.APPROVED,
-        Driver.is_online.is_(True),
+        # **و`online=False` لإشعار «طلب قريب» وحدَه** (`nearby_alerts.alert`): الشروطُ كلُّها هي هي، والفرقُ أنه غيرُ متّصل
+        Driver.is_online.is_(online),
         Driver.current_ride_id.is_(None),
         # **موقوفٌ لدَينِ سلفةٍ تجاوز مهلته** (البند ١٥): عمودٌ محضَّرٌ تكتبه
         # المهمّةُ الدورية وتطفئه لحظةُ السداد — وجمعُ دفترٍ هنا يضع حساباً
@@ -974,6 +977,9 @@ async def _run(ride_id: uuid.UUID) -> None:
     # مهلتُها (عطبٌ قِيس 2026-08-30).
     held: dict[uuid.UUID, uuid.UUID] = {}
     rules: DispatchRules = _DEFAULTS
+    # **«طلب قريب» لغير المتّصلين** (أمرُ المالك ٢٩/١٢ ليلاً): `alerted` جُرّب مرّةً لهذا الطلب، و`reached` كم أُبلغ فعلاً
+    alerted, reached = False, 0
+    began = time.monotonic()
 
     # `requested → searching`: من هنا فصاعداً الراكب يرى «نبحث عن كبتن»
     async with SessionLocal() as session:
@@ -984,6 +990,7 @@ async def _run(ride_id: uuid.UUID) -> None:
         # **تُقرأ القواعدُ مرّةً هنا** — والتبديلُ حيّاً يسري على الرحلة
         # التالية لا على هذه (انظر `services/dispatch_settings.py`)
         rules = await rules_for(session, locked.country_code)
+        country = locked.country_code
         widened = locked.search_widened
         # **عالمُ الراكب يُقرأ مرّةً هنا** (SPEC §٦٥-ج): الوسمُ لا يتبدّل أثناء
         # بحثٍ عمرُه دقيقتان — لا بابَ في التطبيقات يكتبه — فقراءتُه في كلِّ
@@ -1003,6 +1010,7 @@ async def _run(ride_id: uuid.UUID) -> None:
             )
         await session.commit()
 
+    nearby_rules = await nearby_alerts.rules_for_dispatch(country)
     # **«انتظري، نوسّع البحث»** (§٦٤-ج/٤-٣): دقائقُ أكثر بمحاولاتٍ أكثر — اختارت أن تنتظر
     extra = WIDEN_EXTRA_SECONDS if widened else 0
     max_attempts = rules.max_attempts * (2 if widened else 1)
@@ -1017,7 +1025,8 @@ async def _run(ride_id: uuid.UUID) -> None:
         return
 
     try:
-        while attempts < max_attempts and time.monotonic() < deadline:
+        # **وبعد أن أُبلغ غيرُ المتّصلين ينتظرهم البحثُ إلى مهلته** ولو نفدت محاولاتُ المتّصلين
+        while (attempts < max_attempts or reached) and time.monotonic() < deadline:
             async with SessionLocal() as session:
                 ride = await _load_ride(session, ride_id)
                 # أُلغيت أو قُبلت من مسار آخر — لا شأن للتوزيع بها بعد الآن
@@ -1063,6 +1072,19 @@ async def _run(ride_id: uuid.UUID) -> None:
                             )
                         ).all()
                     }
+
+            # **المتّصلون أوّلاً**: لا متّصلَ قريباً ⇐ يُبلَّغ غيرُهم فوراً، وإلا بعد الثواني المضبوطة بلا قبول. مرّةً لكلِّ طلب
+            if nearby_rules.enabled and not alerted and (not chosen or time.monotonic() - began >= nearby_rules.wait_seconds):
+                alerted = True
+                reached = await nearby_alerts.alert(redis, ride_id)
+                if reached:
+                    deadline = max(deadline, time.monotonic() + nearby_rules.extra_search_seconds)
+                    await nearby_alerts.tell_rider(redis, ride, count=reached, seconds_left=int(deadline - time.monotonic()))
+
+            if attempts >= max_attempts:
+                # المتّصلون استُنفدوا — وما بقي انتظارُ من أُبلغ
+                await asyncio.sleep(IDLE_POLL_SECONDS)
+                continue
 
             # لا أحد قريب بعد — ننتظر ظهور كبتن، والانتظار خارج الجلسة حتى لا
             # يُحجز اتصال بالقاعدة طوال المهلة. ولا تُحتسب محاولةٌ على غيابهم.
@@ -1192,6 +1214,9 @@ async def _run(ride_id: uuid.UUID) -> None:
         if held:
             with contextlib.suppress(Exception):
                 await _fold(redis, ride_id, held, rules)
+        # **ويختفي الإشعارُ عند الباقين** بأيِّ نهاية: قُبل أو أُلغي أو انتهى البحث
+        if reached:
+            await nearby_alerts.withdraw(redis, ride_id)
 
 
 async def _guarded(ride_id: uuid.UUID) -> None:

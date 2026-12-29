@@ -197,6 +197,10 @@ async def report_location(
     from app.services import commitment
 
     await commitment.touch(redis, driver_id=context.driver_id, country=context.country_code, lat=lat, lng=lng)
+    # **آخرُ مكانٍ له وهو متّصل** (أمرُ ٢٩/١٢ ليلاً) — من البثّ نفسِه، ويزول بعد يوم؛ ولا يُسأل عنه وهو غيرُ متّصل
+    from app.services import nearby_alerts
+
+    await nearby_alerts.touch(redis, driver_id=context.driver_id, country=context.country_code, lat=lat, lng=lng)
     await events.publish_driver_location(
         redis, driver_id=context.driver_id, lat=lat, lng=lng, heading=heading
     )
@@ -254,6 +258,9 @@ async def report_points(
         path=[(p.lat, p.lng, p.heading, last.t - p.t) for p in ordered],
     )
     await approach.check(redis, driver_id=context.driver_id, lat=last.lat, lng=last.lng)
+    from app.services import nearby_alerts
+
+    await nearby_alerts.touch(redis, driver_id=context.driver_id, country=context.country_code, lat=last.lat, lng=last.lng)
     return True
 
 

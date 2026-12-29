@@ -37,6 +37,7 @@ import { DurationField, MoneyField } from "@/components/ui/Inputs";
 import { Storefront } from "@/components/Storefront";
 import { VerificationCampaign } from "@/components/VerificationCampaign";
 import { BroadcastSettings } from "@/components/BroadcastSettings";
+import { NearbyAlertSettings } from "@/components/NearbyAlertSettings";
 import { QualitySettings } from "@/components/QualitySettings";
 import {
   listCommission,
@@ -1339,6 +1340,7 @@ export function SettingsScreen() {
           </section>
 
           {/* **درجةُ جودة الكبتن** (البند ٣) — مطفأةٌ حتى تُشعَل هنا لكلِّ دولة */}
+          <NearbyAlertSettings key={"nearby-" + country} country={country} disabled={!isAdmin} onError={setError} onSaved={setDone} />
           <QualitySettings key={"quality-" + country} country={country} disabled={!isAdmin} onError={setError} onSaved={setDone} />
 
           {/* **«تفاوض»** (SPEC §٩٢-ب) — مطفأٌ حتى يُشعَل هنا لكلِّ دولة */}

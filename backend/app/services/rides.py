@@ -872,6 +872,14 @@ async def take_countered(session: AsyncSession, ride_id: uuid.UUID, driver: Driv
     return await _take(session, ride_id, driver, agreed=amount)
 
 
+async def take_nearby(session: AsyncSession, ride_id: uuid.UUID, driver: Driver) -> Ride:
+    """**من بلغه إشعارُ «طلب قريب» وهو غيرُ متّصلٍ فقبل** (`nearby_alerts.take`) — القبولُ نفسُه (`_take`) بلا شرط العرض: الطلبُ لم يُعرض عليه
+    في دوره بل أُبلغ به. **والأوّلُ يأخذه** تحت قفل الصفّ، متّصلاً كان أو من الإشعار."""
+    if driver.status != DriverStatus.APPROVED:
+        raise PermissionDenied("حساب الكابتن غير معتمد بعد")
+    return await _take(session, ride_id, driver)
+
+
 async def take_reserved(session: AsyncSession, ride_id: uuid.UUID, driver: Driver, *, booking_id: uuid.UUID | None = None) -> Ride:
     """**الكبتنُ المحجوزُ يأخذ رحلةَ حجزه المضمون بلا عرض** (§٦٣-ج/٣) — «نعم» قبل الموعد بساعة هي قبولُه.
 
@@ -895,8 +903,10 @@ async def _take(
         raise RideAlreadyActive("لديك رحلة جارية بالفعل")
 
     # قفل الصف: كبتنان يضغطان «قبول» في نفس اللحظة لا يفوزان معاً
+    # **و`populate_existing`**: من قرأ الرحلةَ في جلسته قبل القفل (`nearby_alerts.take`) يرى حالَها **بعده** لا نسختَه القديمة — وبلاه قُبلت
+    # رحلةٌ مرّتين (أمسكه `test_two_captains_press_accept_together`)
     ride = await session.scalar(
-        select(Ride).where(Ride.id == ride_id).with_for_update()
+        select(Ride).where(Ride.id == ride_id).with_for_update().execution_options(populate_existing=True)
     )
     if ride is None:
         raise NotFound("الرحلة غير موجودة")

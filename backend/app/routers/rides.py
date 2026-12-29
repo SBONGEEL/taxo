@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Query, Response, status
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency import currency_for_country
@@ -571,6 +572,22 @@ async def get_ride(ride_id: uuid.UUID, user: CurrentUser, session: DbSession) ->
     return _to_out(ride)
 
 
+class SearchStateOut(BaseModel):
+    #: أُبلغ كباتنُ قريبون غيرُ متّصلين فعلاً — ومنه جملةُ الشاشة
+    nearby_alerted: bool
+    seconds_left: int | None = None
+
+
+@router.get("/{ride_id}/search-state", response_model=SearchStateOut)
+async def get_search_state(ride_id: uuid.UUID, user: CurrentUser, session: DbSession, redis: RedisDep) -> SearchStateOut:
+    """**حالُ البحث لشاشة الراكب** — لمن أعاد فتحَ التطبيق وسط بحثٍ امتدّ (`nearby_alerted` فاته على المقبس)."""
+    from app.services import nearby_alerts
+
+    ride = await rides_service.get_ride_for_user(session, ride_id, user)
+    left = await nearby_alerts.told(redis, ride.id)
+    return SearchStateOut(nearby_alerted=left is not None, seconds_left=left)
+
+
 @router.get("/{ride_id}/route-line", response_model=RouteLineOut)
 async def get_route_line(
     ride_id: uuid.UUID, user: CurrentUser, session: DbSession
@@ -830,14 +847,21 @@ async def accept_ride(
 ) -> RideOut:
     """قبول الطلب المعروض — لا يقبله غير المعروض عليه (SPEC القسم 5.3)."""
     ride = await rides_service.accept_ride(session, redis, ride_id, driver)
+    driver_id = driver.id
     await session.commit()
 
-    # إيقاظ مهمة التوزيع لتتوقف، ثم إعلام الطرفين — كلاهما بعد الـ commit
     from app.services import quality
 
-    await quality.record(redis, "accepted", driver.id)
+    await quality.record(redis, "accepted", driver_id)
+    return await finish_accept(session, redis, ride=ride, driver_id=driver_id)
+
+
+async def finish_accept(session, redis, *, ride: Ride, driver_id: uuid.UUID) -> RideOut:
+    """**ما يلي القبولَ بعد أن التزم** — بابٌ واحدٌ للعرض وللإشعار القريب (`routers/nearby_alerts.py`)، فلا يُنسى فيه شيءٌ في أحدهما."""
+    ride_id = ride.id
+    # إيقاظ مهمة التوزيع لتتوقف، ثم إعلام الطرفين — كلاهما بعد الـ commit
     await dispatch.notify_accepted(redis, ride_id)
-    await dispatch.release_offer(redis, ride_id, driver.id)
+    await dispatch.release_offer(redis, ride_id, driver_id)
     await notifications.publish_ride_event(
         session, redis, ride, events.RideEvent.DRIVER_ASSIGNED
     )
@@ -852,7 +876,7 @@ async def accept_ride(
     await approach.arm(
         redis,
         session,
-        driver_id=driver.id,
+        driver_id=driver_id,
         ride_id=out.id,
         country_code=out.country_code,
         pickup_lat=out.pickup.lat,

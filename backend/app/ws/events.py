@@ -291,6 +291,11 @@ async def publish_ride_offer(
     await publish(redis, user_channel(driver_user_id), frame)
 
 
+async def publish_nearby_alerted(redis: Redis, *, rider_user_id: uuid.UUID, ride_id: uuid.UUID, seconds_left: int) -> None:
+    """**«نبلّغ كباتن قريبين»** — أُبلغوا فعلاً، والبحثُ يمتدّ بما بقي. وتطبيقٌ أقدمُ لا يعرف النوعَ يتجاهله."""
+    await publish(redis, user_channel(rider_user_id), {"type": "nearby_alerted", "ride_id": str(ride_id), "seconds_left": seconds_left})
+
+
 async def publish_offer_expired(
     redis: Redis, *, driver_user_id: uuid.UUID, ride_id: uuid.UUID, missed: bool = False
 ) -> None:

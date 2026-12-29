@@ -302,6 +302,7 @@ from app.models.signup_country import SignupAttemptDaily, SignupCountry  # noqa:
 from app.models.document_setting import DocumentSetting  # noqa: F401  — متابعةُ الوثائق لكلِّ دولة (البندان ١ و٢)
 from app.models.support import EmergencyAlert, QuickReplySetting, SupportSetting  # noqa: F401  — الطوارئُ وأرقامُ التواصل والردودُ السريعة
 from app.models.eta_sample import EtaSample
+from app.models.nearby_alert import NearbyAlert, NearbyAlertPref, NearbyAlertSetting  # noqa: F401  — الطلبُ القريبُ لغير المتّصلين
 from app.models.quality import DriverQualityScore, QualitySetting  # noqa: F401  — درجةُ الجودة (البند ٣)
 from app.models.support_ticket import SupportMessage, SupportTicket  # noqa: F401  — التذاكر (البندان ٨ و٩)
 from app.models.driver_goal import DriverGoal, DriverGoalAward  # noqa: F401  — أهدافُ الكبتن (البند ١٦)

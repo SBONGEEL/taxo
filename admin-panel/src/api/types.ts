@@ -4411,6 +4411,42 @@ export interface SupportContacts {
 }
 
 /** **درجةُ جودة الكبتن** (البند ٣) — الأوزانُ والمفتاحُ لكلِّ دولة؛ والمطفأُ يُحسب ولا يؤثّر. */
+/** إعدادُ «طلب قريب» لدولة — والنصُّ ما يصل الكابتنَ فعلاً (المعتمدُ حيث لم يُعدَّل) */
+export interface NearbySetting {
+  country_code: CountryCode;
+  enabled: boolean;
+  radius_km: number;
+  spot_max_age_hours: number;
+  distance_fresh_minutes: number;
+  wait_seconds: number;
+  extra_search_seconds: number;
+  batch_size: number;
+  daily_limit: number;
+  gap_minutes: number;
+  quiet_from: number;
+  quiet_to: number;
+  ignored_streak: number;
+  ignored_daily_limit: number;
+  title: string;
+  body: string;
+  scheduled_title: string;
+  scheduled_body: string;
+  last_line: string;
+}
+
+export interface NearbyReport {
+  days: number;
+  sent: number;
+  opened: number;
+  accepted: number;
+  not_now: number;
+  taken: number;
+  cancelled: number;
+  far: number;
+  rides: number;
+  captains: number;
+}
+
 export interface QualitySetting {
   country_code: CountryCode;
   enabled: boolean;
