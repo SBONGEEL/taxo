@@ -47,6 +47,7 @@ from app.models.enums import (
     FeatureKey,
     GenderPreference,
     PaymentMethod,
+    RidePayer,
     RideStatus,
 )
 from app.models.ride import Ride, make_point
@@ -305,6 +306,23 @@ async def cancel(
 # ------------------------------------------------------------------ التنفيذ
 
 
+async def _payment_method(session: AsyncSession, rider: User, booking: RideBooking) -> PaymentMethod | None:
+    """**طريقةُ الدفع التي اختارها عند الحجز، إن بقيت صالحةً له الآن** (٢٩/١٢، S21 وهواوي: حُفظت على الحجز ولم تصل الرحلةَ قطّ — فلا
+    دفعةَ تولد مع نهايتها، ولا سطرَ للكابتن في «ينتظرون تأكيدك»، ولا تذكير).
+
+    **ولا يسقط بها موعد**: قناةٌ أُغلقت أو نقدٌ مُنع عنه بين الحجز والموعد ⇐ رحلةٌ بلا طريقةٍ كما كانت، ويختار بعدها.
+    """
+    from app.services import unconfirmed_payments
+
+    try:
+        return await unconfirmed_payments.validate_hint(
+            session, rider=rider, method=booking.payment_method_hint, for_other=False, payer=RidePayer.REQUESTER
+        )
+    except AppError as refused:
+        logger.info("طريقةُ دفع الحجز %s لم تعد صالحة: %s", booking.id, refused)
+        return None
+
+
 async def create_ride_for(session: AsyncSession, booking: RideBooking) -> Ride:
     """رحلةُ الحجز من بابها (`rides.request_ride`) — **لتأكيد الضمان** (§٦٣-ج/٣) حيث تُسند إلى كبتنها مباشرةً.
 
@@ -329,6 +347,7 @@ async def create_ride_for(session: AsyncSession, booking: RideBooking) -> Ride:
         scheduled_for=booking.scheduled_at,
         first_ride=booking.first_ride_cover_at_booking is not None,
         first_ride_held=booking if booking.first_ride_cover_at_booking is not None else None,
+        payment_method=await _payment_method(session, rider, booking),
     )
 
 
@@ -431,6 +450,7 @@ async def execute(
             scheduled_for=booking.scheduled_at,
             first_ride=booking.first_ride_cover_at_booking is not None,
             first_ride_held=booking if booking.first_ride_cover_at_booking is not None else None,
+            payment_method=await _payment_method(session, rider, booking),
         )
     except (RideAlreadyActive, UnconfirmedPaymentBlocked) as refused:
         # **صاحبُه في رحلةٍ الآن**: الفهرسُ يمنع الثانية، فيصير الحجزُ `missed`

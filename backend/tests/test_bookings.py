@@ -15,7 +15,8 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, update
 
 from app.models.booking import RideBooking
-from app.models.enums import BookingStatus, RideStatus
+from app.models.enums import BookingStatus, PaymentMethod, RideStatus
+from app.models.feature_flag import FeatureFlag
 from app.models.ride import Ride
 from app.services import bookings as bookings_service
 from tests.helpers import (
@@ -256,6 +257,42 @@ async def test_execution_creates_the_ride_through_the_one_door(
     assert row["ride_id"] == str(ride.id)
     # **حالُ الرحلة مقروءةٌ من الرحلة** لا من عمودٍ على الحجز
     assert row["ride_status"] in {"requested", "searching"}
+
+
+async def _run_booking(session_factory, booking_id: str) -> Ride:
+    from app.core.redis_client import get_redis_client
+
+    async with session_factory() as session:
+        ride = await bookings_service.execute(session, get_redis_client(), uuid.UUID(booking_id))
+        await session.commit()
+    assert ride is not None
+    return ride
+
+
+async def test_the_payment_method_chosen_with_the_booking_reaches_its_ride(
+    client: AsyncClient, session_factory, jordan_settings
+):
+    """**حُفظت على الحجز ولم تصل الرحلةَ قطّ** (٢٩/١٢، هاتفان) — فلا دفعةَ تولد مع نهايتها ولا تظهر للكابتن في «ينتظرون تأكيدك».
+
+    وقناةٌ أُغلقت بين الحجز والموعد **لا تُسقط الموعد**: رحلةٌ بلا طريقة، كما كانت.
+    """
+    await enable_features(session_factory, "scheduled_rides_enabled", "unconfirmed_payments_enabled", "cliq_enabled")
+    driver = await approved_driver(client, session_factory)
+    await bring_online(client, driver)
+    rider = await rider_session(client)
+    _status, cash = await _book(client, rider["headers"], payment_method_hint="cash")
+    await _due_now(session_factory, cash["id"])
+    ride = await _run_booking(session_factory, cash["id"])
+    assert ride.payment_method_hint == PaymentMethod.CASH
+    cancelled = await client.post(f"/rides/{ride.id}/cancel", json={"reason": "تجربة"}, headers=rider["headers"])
+    assert cancelled.status_code == 200, cancelled.text
+
+    _status, cliq = await _book(client, rider["headers"], payment_method_hint="cliq")
+    async with session_factory() as session:
+        await session.execute(update(FeatureFlag).where(FeatureFlag.feature_key == "cliq_enabled").values(enabled=False))
+        await session.commit()
+    await _due_now(session_factory, cliq["id"])
+    assert (await _run_booking(session_factory, cliq["id"])).payment_method_hint is None
 
 
 async def test_the_booked_time_is_frozen_on_the_ride_and_reaches_the_offer(
