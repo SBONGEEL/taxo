@@ -133,6 +133,26 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
       .catch(() => undefined);
   }, [active, rideId, backs]);
 
+  // **وما يدفعه الراكبُ من محفظته يصل بعد دقائق والكابتنُ على الرئيسيّة** (S21 ٢٩/١٢: دُفع الدينارُ وبقي «صافي اليوم» كما كان) —
+  // فبعد كلِّ رحلةٍ تُعاد القراءةُ على فتراتٍ تطول خمسَ دقائق، ثمّ تقف: لا سؤالَ دائماً يأكل البطّارية
+  const hadRide = useRef(false);
+  useEffect(() => {
+    if (rideId !== null) {
+      hadRide.current = true;
+      return undefined;
+    }
+    if (!active || !hadRide.current) return undefined;
+    const timers = [10, 25, 50, 100, 180, 300].map((seconds) =>
+      setTimeout(() => {
+        if (AppState.currentState === 'active')
+          getEarnings('today')
+            .then(setEarnings)
+            .catch(() => undefined);
+      }, seconds * 1000),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [active, rideId]);
+
   // ——— طريقُ العرض: «الراكب على بُعد N دقائق» والخطُّ على الخريطة — يُطلب بعد وصول البطاقة فلا تنتظره
   const offerId = ride.offer?.ride.id ?? null;
   const [offerRoute, setOfferRoute] = useState<Approach | null>(null);
