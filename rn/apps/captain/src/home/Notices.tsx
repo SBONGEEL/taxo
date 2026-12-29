@@ -64,7 +64,8 @@ export function PermissionNotice({ country }: { country: CountryCode | undefined
   };
   return (
     <>
-      {block('blocking', tr('لا تصلك طلبات الآن'))}
+      {/* بلا الموقع لا يصله شيء؛ وبلا الإشعارات تصله وهو داخل التطبيق — فلا تُكذَّب «تستقبل الطلبات الآن» فوقها (S21 ٢٩/١٢) */}
+      {block('blocking', missing.some((row) => row.key === 'location') ? tr('لا تصلك طلبات الآن') : ui.pick('لا تصلك الطلبات وأنت خارج التطبيق', 'Hors de l’application, vous ne recevez pas de demandes'))}
       {block('advisory', tr('ينقص ما يقوّي وصولَ الطلب'))}
     </>
   );

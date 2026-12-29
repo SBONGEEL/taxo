@@ -179,7 +179,7 @@ export function Permissions({ onBack }: { onBack: () => void }) {
               <Callout
                 testID="permissions-blocked"
                 tone="danger"
-                title={tr('لا تصلك طلبات الآن')}
+                title={missing.some((row) => row.key === 'location') ? tr('لا تصلك طلبات الآن') : ui.pick('لا تصلك الطلبات وأنت خارج التطبيق', 'Hors de l’application, vous ne recevez pas de demandes')}
                 body={`${missing.map((row) => row.label).join(' · ')} ${tr('— امنح ما ينقص أدناه ثم عد.')}`}
               />
             ) : (

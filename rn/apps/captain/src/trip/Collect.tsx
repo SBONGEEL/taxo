@@ -20,9 +20,9 @@ import { Button, Celebrate, InkSurface, LineIcon, OrangeHeader, Press, Skeleton,
 import { ApiError } from '@/api/client';
 import { InvoiceButton } from './InvoiceButton';
 
-import { confirmPayment, getRidePayments, openTicket, rateRide } from '@/api/endpoints';
+import { confirmPayment, getRidePayments, listWalletTransactions, openTicket, rateRide } from '@/api/endpoints';
 import { refreshAfterConfirm } from '@/lib/attention';
-import type { Payment, PaymentMethod, Ride, RidePayments } from '@/api/types';
+import type { Payment, PaymentMethod, Ride, RidePayments, WalletTransaction } from '@/api/types';
 import { tr } from '@/lib/i18n';
 import { METHOD_LABEL, roundingLine, trimDistance } from '@/lib/rideFormat';
 import { play } from '@/lib/sound';
@@ -77,6 +77,22 @@ export function Collect({ ride, onDone }: { ride: Ride; onDone: () => void }) {
     const timer = setInterval(() => void load(), 5_000);
     return () => clearInterval(timer);
   }, [load]);
+
+  // ——— **رسمُ الحجز المضمون** (الجودة ٢٩/١٢، 43): يُقيَّد في محفظته لحظةَ الإنهاء، والشاشةُ كانت تسكت عنه. يُقرأ القيدُ نفسُه من الدفتر —
+  // فلا يُقال وصل إلا وقد وصل (رحلةٌ تأخّر عنها يُردّ رسمُها للراكب)
+  const [guarantee, setGuarantee] = useState<WalletTransaction | null>(null);
+  useEffect(() => {
+    if (ride.scheduled_for == null) return undefined;
+    let alive = true;
+    void listWalletTransactions(10)
+      .then((rows) => {
+        if (alive) setGuarantee(rows.find((row) => row.type === 'guarantee_fee' && row.ride_id === ride.id) ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [ride.id, ride.scheduled_for]);
 
   // ——— التقييمُ اختياريّ: رحلةٌ بلا تقييمٍ رحلةٌ مكتملة؛ ونجمةٌ تُضغط ثانيةً تُلغى
   const [stars, setStars] = useState(0);
@@ -234,6 +250,7 @@ export function Collect({ ride, onDone }: { ride: Ride; onDone: () => void }) {
   } else if (creditedFirst) {
     rows.push({ key: 'credited', label: tr('قُيّد في محفظتك'), value: formatAmount(creditedFirst.amount, creditedFirst.currency), tone: 'ok' });
   }
+  if (guarantee) rows.push({ key: 'guarantee', label: ui.pick('رسم الضمان — وصل محفظتك', 'Frais de garantie — dans votre portefeuille'), value: formatAmount(guarantee.amount, ride.currency), tone: 'ok' });
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="captain-collect">
