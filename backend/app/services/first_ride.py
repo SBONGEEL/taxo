@@ -35,6 +35,7 @@ from app.models.device import DeviceToken
 from app.models.driver import Driver
 from app.models.enums import BookingStatus, Currency, CountryCode, DriverStatus, PaymentMethod, PaymentStatus, RideStatus
 from app.models.first_ride import DEFAULT_BUSY_MESSAGE, USE_FREE, USE_KEPT, FirstRideSetting, FirstRideUse
+from app.models.intercity import IntercityBooking, IntercityTrip
 from app.models.payment import Payment
 from app.models.referral import Referral
 from app.models.ride import Ride
@@ -139,6 +140,14 @@ async def remember_after_deletion(session: AsyncSession, rider: User) -> None:
     for use in await session.scalars(select(FirstRideUse).where(FirstRideUse.rider_id == rider.id, FirstRideUse.kind == USE_FREE)):
         if mark not in use.device_ids:
             use.device_ids = [*use.device_ids, mark]
+    for seat in await session.scalars(select(IntercityBooking).where(IntercityBooking.rider_id == rider.id, _seat_counted())):
+        if mark not in (seat.first_ride_marks or []):
+            seat.first_ride_marks = [*(seat.first_ride_marks or []), mark]
+
+
+def _seat_counted(seat=IntercityBooking) -> ColumnElement[bool]:
+    """**حجزُ مقعدٍ بين المدن حمل العرض** وهو قائمٌ أو مكتمل — والملغى والمردودُ يعود عرضُه لصاحبه بحاله وحدَها."""
+    return and_(seat.first_ride_cover_at_booking.is_not(None), seat.status.in_(("booked", "completed")))
 
 
 def _held() -> list[ColumnElement[bool]]:
@@ -165,7 +174,8 @@ async def _may_take(session: AsyncSession, rider: User, setting: FirstRideSettin
             FirstRideUse.rider_id == rider.id, _counted()
         )
     )
-    if int(used or 0) >= setting.rides_per_rider:
+    seats = await session.scalar(select(func.count(IntercityBooking.id)).where(IntercityBooking.rider_id == rider.id, _seat_counted()))
+    if int(used or 0) + int(seats or 0) >= setting.rides_per_rider:
         return False
     marks = await _marks_of(session, rider)
     if not marks:
@@ -187,7 +197,17 @@ async def _may_take(session: AsyncSession, rider: User, setting: FirstRideSettin
             )
         )
     )
-    return not shared
+    if shared:
+        return False
+    return not await session.scalar(
+        select(
+            exists().where(
+                IntercityBooking.rider_id != rider.id,
+                IntercityBooking.first_ride_marks.overlap(cast(marks, ARRAY(String(64)))),
+                _seat_counted(),
+            )
+        )
+    )
 
 
 @dataclass(frozen=True)
@@ -355,9 +375,55 @@ async def credit_of(session: AsyncSession, driver_id: uuid.UUID, setting: FirstR
             )
         )
     ).one()
+    # **ومقاعدُ بين المدن من الرصيد نفسِه** — قائمةً ومكتملة
+    seats, seat_total = (
+        await session.execute(
+            select(func.count(IntercityBooking.id), func.coalesce(func.sum(IntercityBooking.first_ride_cover_at_booking), 0))
+            .join(IntercityTrip, IntercityTrip.id == IntercityBooking.trip_id)
+            .where(IntercityTrip.driver_id == driver_id, _seat_counted())
+        )
+    ).one()
     return Credit(
-        rides_left=setting.rides_per_captain - int(count) - int(booked), amount_left=setting.captain_total - Decimal(total) - Decimal(held)
+        rides_left=setting.rides_per_captain - int(count) - int(booked) - int(seats),
+        amount_left=setting.captain_total - Decimal(total) - Decimal(held) - Decimal(seat_total),
     )
+
+
+async def lock_captain(session: AsyncSession, driver_id: uuid.UUID) -> None:
+    """**رصيدُ الكابتن يُسأل ويُؤخذ واحداً واحداً** — راكبان يحجزان عنده معاً لا يأخذان باقياً واحداً."""
+    await session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": f"first_ride_captain:{driver_id}"})
+
+
+async def seat_cover(
+    session: AsyncSession, *, rider: User, setting: FirstRideSetting, driver_id: uuid.UUID, amount: Decimal, currency: Currency
+) -> Decimal | None:
+    """**ما تتحمّله TAXO من ثمن حجزٍ بين المدن عند هذا الكابتن** — أو `None` حيث لا يتّسع رصيدُه له أو كان هو من دعا الراكب.
+
+    و**لا يُنقَص ليتّسع**: ما يقرؤه الراكبُ هو العرضُ كاملاً أو لا شيء. واستحقاقُ الراكب نفسِه يُسأل قبله (`for_rider`)."""
+    cover = pricing.round_money(min(setting.max_amount, amount), currency)
+    if cover <= 0:
+        return None
+    credit = await credit_of(session, driver_id, setting)
+    if credit.rides_left <= 0 or credit.amount_left < cover:
+        return None
+    if await session.scalar(select(exists().where(Driver.id == driver_id, _invited_by(rider.id, Driver.user_id)))):
+        return None
+    return cover
+
+
+async def take_seat(
+    session: AsyncSession, *, rider: User, driver_id: uuid.UUID, amount: Decimal, currency: Currency
+) -> tuple[Decimal, list[str]]:
+    """**يأخذ العرضَ لحجزٍ بين المدن** تحت قفل الراكب ثمّ الكابتن — المبلغُ والبصمات، أو يردّ الحجزَ كلَّه: لا يُحجز بسعرٍ غير الذي رآه."""
+    await lock_offer(session, rider.id)
+    setting = await settings_for(session, rider.country_code)
+    if not is_open(setting, test=rider.is_test) or not await _may_take(session, rider, setting):
+        raise FirstRideUnavailable()
+    await lock_captain(session, driver_id)
+    cover = await seat_cover(session, rider=rider, setting=setting, driver_id=driver_id, amount=amount, currency=currency)
+    if cover is None:
+        raise FirstRideUnavailable()
+    return cover, await _marks_of(session, rider)
 
 
 def _invited_by(rider_id: uuid.UUID, user_id: ColumnElement) -> ColumnElement[bool]:
@@ -377,9 +443,14 @@ async def captain_conditions(session: AsyncSession, ride: Ride) -> list[ColumnEl
     spent = base.with_only_columns(func.coalesce(func.sum(_use_amount(use, taken)), 0))
     booked = select(func.count(RideBooking.id)).where(RideBooking.driver_id == Driver.id, *_held()).correlate(Driver)
     held = booked.with_only_columns(func.coalesce(func.sum(RideBooking.first_ride_cover_at_booking), 0))
+    seats = (
+        select(func.count(IntercityBooking.id)).select_from(IntercityBooking).join(IntercityTrip, IntercityTrip.id == IntercityBooking.trip_id)
+        .where(IntercityTrip.driver_id == Driver.id, _seat_counted()).correlate(Driver)
+    )
+    seat_total = seats.with_only_columns(func.coalesce(func.sum(IntercityBooking.first_ride_cover_at_booking), 0))
     return [
-        base.scalar_subquery() + booked.scalar_subquery() < setting.rides_per_captain,
-        spent.scalar_subquery() + held.scalar_subquery() < setting.captain_total,
+        base.scalar_subquery() + booked.scalar_subquery() + seats.scalar_subquery() < setting.rides_per_captain,
+        spent.scalar_subquery() + held.scalar_subquery() + seat_total.scalar_subquery() < setting.captain_total,
         ~_invited_by(ride.rider_id, Driver.user_id),
     ]
 
@@ -401,6 +472,7 @@ async def freeze_for(session: AsyncSession, *, ride: Ride, driver: Driver, booki
     يدخل من `sharing.join_group` **بعد قفل الرحلة الأولى**، والأولى محسوبةٌ هنا بمجمَّدها."""
     if ride.first_ride_cover_at_ride is None:
         return
+    await lock_captain(session, driver.id)
     credit = await credit_of(session, driver.id, await settings_for(session, ride.country_code), ignore=booking_id)
     if not credit.open or await session.scalar(select(_invited_by(ride.rider_id, driver.user_id))):
         raise CaptainNotEligible()
@@ -521,7 +593,49 @@ async def report(session: AsyncSession, country: CountryCode, setting: FirstRide
             .order_by(rides.desc(), spent.desc(), User.name)
         )
     ).all()
-    captains = [CaptainRow(row[0], row[1] or "", row[2], int(row[3]), pricing.as_money(Decimal(row[4]))) for row in captain_rows]
+    # **وحجوزُ بين المدن** — كلفتُها يومَ تكتمل، ورصيدُ الكابتن منها من لحظة الحجز
+    seat_day = func.date(func.timezone(zone, IntercityTrip.completed_at))
+    seat_rows = (
+        await session.execute(
+            select(IntercityTrip.driver_id, IntercityBooking.status, seat_day, func.count(IntercityBooking.id), func.sum(IntercityBooking.first_ride_cover_at_booking))
+            .join(IntercityTrip, IntercityTrip.id == IntercityBooking.trip_id)
+            .join(User, User.id == IntercityBooking.rider_id)
+            .where(User.country_code == country, User.is_test.is_(False), _seat_counted())
+            .group_by(IntercityTrip.driver_id, IntercityBooking.status, seat_day)
+        )
+    ).all()
+    seat_of: dict[uuid.UUID, tuple[int, Decimal]] = {}
+    for driver_id, _state, _day, count, cost in seat_rows:
+        seen = seat_of.get(driver_id, (0, ZERO))
+        seat_of[driver_id] = (seen[0] + int(count), seen[1] + Decimal(cost))
+    finished = [(day, int(count), Decimal(cost)) for _driver, state, day, count, cost in seat_rows if state == "completed" and day is not None]
+
+    def with_seats(rows: list[PeriodRow], extra: dict[str, tuple[int, Decimal]]) -> list[PeriodRow]:
+        merged = {row.label: (row.rides, row.cost) for row in rows}
+        for label, (count, cost) in extra.items():
+            had = merged.get(label, (0, ZERO))
+            merged[label] = (had[0] + count, had[1] + cost)
+        return [PeriodRow(label, rides_, pricing.as_money(cost_)) for label, (rides_, cost_) in sorted(merged.items(), reverse=True)]
+
+    def summed(key) -> dict[str, tuple[int, Decimal]]:
+        out: dict[str, tuple[int, Decimal]] = {}
+        for day, count, cost in finished:
+            label = key(day)
+            if label is not None:
+                had = out.get(label, (0, ZERO))
+                out[label] = (had[0] + count, had[1] + cost)
+        return out
+
+    days = with_seats(days, summed(lambda day: day.isoformat() if day >= today - timedelta(days=29) else None))
+    months = with_seats(months, summed(lambda day: day.strftime("%Y-%m")))
+    seats_done, seats_cost = sum(row[1] for row in finished), sum((row[2] for row in finished), ZERO)
+    captains = [
+        CaptainRow(
+            row[0], row[1] or "", row[2], int(row[3]) + seat_of.get(row[0], (0, ZERO))[0],
+            pricing.as_money(Decimal(row[4]) + seat_of.get(row[0], (0, ZERO))[1]),
+        )
+        for row in captain_rows
+    ]
     left = sum(1 for row in captains if row.rides < setting.rides_per_captain and row.amount < setting.captain_total)
     by_day = {row.label: row for row in days}
     by_month = {row.label: row for row in months}
@@ -529,7 +643,7 @@ async def report(session: AsyncSession, country: CountryCode, setting: FirstRide
         captains=captains, captains_total=len(captains), captains_open=left,
         today=by_day.get(today.isoformat(), PeriodRow(today.isoformat(), 0, ZERO)),
         month=by_month.get(today.strftime("%Y-%m"), PeriodRow(today.strftime("%Y-%m"), 0, ZERO)),
-        total=PeriodRow("total", int(whole[0]), pricing.as_money(Decimal(whole[1]))),
+        total=PeriodRow("total", int(whole[0]) + seats_done, pricing.as_money(Decimal(whole[1]) + seats_cost)),
         days=days, months=months,
         cities=[PeriodRow(row[0] or "—", int(row[1]), pricing.as_money(Decimal(row[2]))) for row in city_rows.all()],
     )
