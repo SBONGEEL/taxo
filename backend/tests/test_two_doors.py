@@ -152,6 +152,11 @@ def test_every_multi_door_computed_payload_is_classified() -> None:
 
 #: التصنيفُ بعلّته — والعلّةُ نصٌّ يُقرأ لا مجرّد وجودٍ في قائمة.
 CLASSIFIED: dict[str, str] = {
+    # **«طلب قريب»** (أمرُ المالك ٢٩/١٢ ليلاً): بابُ الفتح يملأ البطاقةَ لـ`open`، وبابُ القبول يعيد الرحلةَ المقبولة
+    "NearbyAlertOut": (
+        "حالان لا بانيان: `open` يحمل البطاقةَ ومسافتَها ومهلتَها وصافيَها، و`accept` يحمل الرحلةَ وحدَها بعد القبول — "
+        "وما سوى `open` و`accepted` حالٌ بلا بطاقةٍ بقصد (`taken` و`cancelled` و`far` و`ended`)."
+    ),
     # **رحلةُ بين المدن** (0263): `cash_due` و`to_wallet` للكبتن وحدَه، وأبوابُه الخمسةُ وبابُ الراكب كلُّها من بانٍ واحد (`intercity_common.trip_out`)
     "TripOut": (
         "بانٍ واحد: `intercity_common.trip_out` ⇐ `intercity.captain_money` — وفارغان في باب الراكب بقصد"

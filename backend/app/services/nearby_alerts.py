@@ -271,7 +271,7 @@ async def _message(session: AsyncSession, ride: Ride, rules: Rules, alert_id: uu
     return PushMessage(
         title=title,
         body=f"{body}\n{rules.text('last_line')}",
-        data={"type": REQUEST_KIND, "ride_id": str(ride.id), "alert_id": str(alert_id), "path": f"/nearby/{alert_id}"},
+        data={"type": REQUEST_KIND, "ride_id": str(ride.id), "alert_id": str(alert_id)},
         # **ينبّه حالاً ولا يصيح**: الأولويّةُ للوصول في نافذة البحث، والصوتُ صوتُ قناته الهادئة (`taxo.nearby`) — يحترم الصامت
         high_priority=True,
     )

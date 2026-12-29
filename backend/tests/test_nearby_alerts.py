@@ -303,17 +303,26 @@ async def test_a_broken_feature_never_stops_dispatch(client: AsyncClient, sessio
     assert taken.status_code == 200, taken.text
 
 
+async def _dump(redis, pattern: str) -> dict:
+    """كلُّ مفتاحٍ ومحتواه خاماً — أيّاً كان نوعُه (اختباراتٌ أخرى تترك مجموعاتٍ وعدّادات)."""
+    read = {
+        "hash": redis.hgetall, "set": redis.smembers, "string": redis.get,
+        "zset": lambda key: redis.zrange(key, 0, -1, withscores=True), "list": lambda key: redis.lrange(key, 0, -1),
+    }
+    return {key: await read[await redis.type(key)](key) for key in sorted([k async for k in redis.scan_iter(pattern)])}
+
+
 async def test_ignoring_it_touches_no_quality_number(client: AsyncClient, session_factory, searching: uuid.UUID) -> None:
     """**الرفضُ أو التجاهلُ لا يؤثّر على تقييمه** — لا يُحصى عرضاً ولا رفضاً."""
     redis = get_redis_client()
     driver = await _offline_near(client, session_factory, DRIVER, "calm")
     await _switch(session_factory)
-    before = {key: await redis.hgetall(key) for key in [k async for k in redis.scan_iter("quality:*")]}
+    quality = lambda: _dump(redis, "quality:*")  # noqa: E731
+    before = await quality()
     assert await nearby_alerts.alert(redis, searching) == 1
     alert_id = (await _first("calm"))["data"]["alert_id"]
     await client.post(f"/drivers/me/nearby-alerts/{alert_id}/dismiss", headers=driver["headers"])
-    after = {key: await redis.hgetall(key) for key in [k async for k in redis.scan_iter("quality:*")]}
-    assert before == after
+    assert await quality() == before
 
 
 def test_a_missing_value_drops_its_part_and_is_never_guessed() -> None:

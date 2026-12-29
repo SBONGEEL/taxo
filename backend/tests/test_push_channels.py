@@ -259,12 +259,14 @@ async def test_an_open_app_gets_a_notice_for_what_it_does_not_draw(
 
 def test_every_drawn_kind_is_a_known_event() -> None:
     """**ما يُستثنى من البلاغ أحداثٌ لها اسمٌ في الخلفية** — لا نصٌّ يُكتب بيدٍ فيفترق."""
+    from app.services.push import channels
     from app.ws import events
 
     known = {event.value for event in events.RideEvent} | {
         event.value for event in events.PaymentEvent
     }
-    assert notifications.RENDERED_IN_APP <= known
+    # **و«طلب قريب» يرسمه الجزءُ الأصليُّ لمن ليس متّصلاً** — لا حدثَ مقبسٍ له، واسمُه في `channels`
+    assert notifications.RENDERED_IN_APP <= known | channels.NEARBY_KINDS
     # **وما لا يُحفظ يُرسم** — العابرُ بلا صفٍّ في الصندوق، فبلا بلاغٍ يمرّ بلا أثر
     assert notifications.EPHEMERAL_KINDS <= notifications.RENDERED_IN_APP
 
@@ -296,7 +298,8 @@ def test_the_chosen_tone_is_a_channel_of_its_own_for_the_fourth_set_only() -> No
     assert channels.for_level(general, channels.CHANNELS_V4, "s1_2").android_channel_id is None
     assert channels.level_of(4) == channels.CHANNELS_V4 and channels.level_of(5) == channels.CHANNELS_V5
     assert channels.level_of(6) == channels.CHANNELS_V6  # السادسةُ («بيب بيب»، ٢٦/١١) فوقهما
-    assert channels.level_of(7) == channels.CHANNELS_V7 and channels.level_of(9) == channels.CHANNELS_V8  # والثامنةُ (النغمةُ بالاسم، ١٥/١٢) فوق الكلّ
+    assert channels.level_of(7) == channels.CHANNELS_V7 and channels.level_of(8) == channels.CHANNELS_V8  # والثامنةُ (النغمةُ بالاسم، ١٥/١٢)
+    assert channels.level_of(10) == channels.CHANNELS_V9  # والتاسعةُ («طلب قريب»، ٢٩/١٢) فوق الكلّ
 
 
 def test_the_sixth_set_gets_the_offer_as_data_for_the_app_to_ring() -> None:
