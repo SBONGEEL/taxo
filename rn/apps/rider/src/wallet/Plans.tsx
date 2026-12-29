@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, IconButton, OrangeHeader, Skeleton, Txt, useUi } from '@taxo/ui';
+import { Button, IconButton, OrangeHeader, Skeleton, StateView, Txt, useUi } from '@taxo/ui';
 
 import { getMyPlans, subscribePlan, type MyPlans } from '@/api/endpoints';
 import { DAYS, countOf } from '@/lib/arabic-count';
@@ -120,9 +120,7 @@ export function Plans({ onBack }: { onBack: () => void }) {
           : null}
 
         {data && !data.enabled && !data.current ? (
-          <Txt v="label" color={ui.c.muted} testID="plans-off">
-            {tr('الاشتراكات غير متاحة في بلدك حالياً.')}
-          </Txt>
+          <StateView testID="plans-off" kind="empty" title={tr('الاشتراكات غير متاحة في بلدك حالياً.')} action={{ label: tr('رجوع'), onPress: onBack }} />
         ) : null}
       </ScrollView>
     </View>

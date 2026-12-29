@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, IconButton, OrangeHeader, Skeleton, Txt, useUi } from '@taxo/ui';
+import { Button, IconButton, OrangeHeader, Skeleton, StateView, Txt, useUi } from '@taxo/ui';
 
 import { getMyLoyalty, redeemLoyalty, type MyLoyalty } from '@/api/endpoints';
 import { POINTS, countOf } from '@/lib/arabic-count';
@@ -117,9 +117,7 @@ export function Loyalty({ onBack }: { onBack: () => void }) {
             ) : null}
           </>
         ) : data ? (
-          <Txt v="label" color={ui.c.muted} testID="loyalty-off">
-            {tr('نقاط الولاء غير متاحة في بلدك حالياً.')}
-          </Txt>
+          <StateView testID="loyalty-off" kind="empty" title={tr('نقاط الولاء غير متاحة في بلدك حالياً.')} action={{ label: tr('رجوع'), onPress: onBack }} />
         ) : null}
       </ScrollView>
     </View>

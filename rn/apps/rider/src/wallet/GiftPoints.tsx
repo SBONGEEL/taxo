@@ -10,7 +10,7 @@ import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } 
 import { BackHandler, Image, type LayoutChangeEvent, Modal, PanResponder, ScrollView, Share, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { fonts, radius, setGiftGoal, space, useGiftGoal } from '@taxo/core';
-import { Button, IconButton, LineIcon, OrangeHeader, Press, Skeleton, Txt, useUi } from '@taxo/ui';
+import { Button, IconButton, LineIcon, OrangeHeader, Press, Skeleton, StateView, Txt, useUi } from '@taxo/ui';
 
 import { API_PREFIX, API_URL } from '@/api/client';
 import { chargeGiftCard, getGiftCardCode, getGiftStanding, getGiftStore, listGiftHistory, listMyGifts, redeemGift } from '@/api/endpoints';
@@ -910,7 +910,7 @@ export function GiftPoints({ onBack, onReferrals }: { onBack: () => void; onRefe
             <Skeleton height={260} round={radius.card} />
           </View>
         ) : null}
-        {standing && !standing.enabled ? <Hint testID="gifts-off">{tr('نقاط الهدايا غير متاحة في بلدك حالياً.')}</Hint> : null}
+        {standing && !standing.enabled ? <StateView testID="gifts-off" kind="empty" title={tr('نقاط الهدايا غير متاحة في بلدك حالياً.')} action={{ label: tr('رجوع'), onPress: onBack }} /> : null}
         {standing && standing.enabled && !inside ? <Balance standing={standing} available={available} onHistory={toLog} /> : null}
         {standing && standing.enabled && !inside ? (
           <View style={[styles.tabs, { backgroundColor: ui.c.sunken }]} accessibilityRole="tablist">
