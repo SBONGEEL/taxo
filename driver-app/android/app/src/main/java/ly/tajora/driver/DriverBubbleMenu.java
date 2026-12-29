@@ -347,7 +347,8 @@ final class DriverBubbleMenu {
         } catch (Exception ignored) {
             // لا يقع
         }
-        BubbleNet.post(c, "/road-reports", body, (code, answer) -> done(c, code, "شكراً — وصل البلاغ", null));
+        // **`/map/road-reports` — بابُ التطبيق نفسُه** (`RoadReportButton.tsx`): كان `/road-reports` فيرتدّ ٤٠٤ ولا يصل بلاغ (٢٣/١٢)
+        BubbleNet.post(c, "/map/road-reports", body, (code, answer) -> done(c, code, "شكراً — وصل البلاغ", null));
     }
 
     /** <b>الطوارئ</b> (البند ٥٣) بعد العدّ التنازليّ — بباب الطوارئ القائم، ومعه الرحلةُ والموقعُ إن عُرفا. */

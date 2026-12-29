@@ -226,6 +226,15 @@ const apkTool = readFileSync(join(ROOT, "tools", "apk-manifest.mjs"), "utf8");
   for (const [, key, body] of cards) {
     if (!published.has(key)) bad.push(`download.html: بطاقةُ «${key}» لا تطبيقَ لها في APPS (tools/apk-manifest.mjs)`);
     if (!names.has(key)) bad.push(`download.html: بطاقةُ «${key}» بلا اسمٍ في NAMES (download.js)`);
+    // **بطاقةُ متجرٍ لا ملفّ** (أمرُ المالك ٢٠٢٦-١٢-٢٨: الراكبُ من Google Play وحدَه) — **إمّا هذا وإمّا ذاك**: زرُّها رابطُ تطبيقها هي
+    // بمعرّفه حرفاً، **ولا زرَّ ملفٍّ ولا خانةَ حقائقٍ تبقى فيها** (رقمُ حزمةٍ لا تُنزَّل من هنا كذبٌ مطبوع)
+    const stored = /<a\b[^>]*\bclass="get"[^>]*\shref="(https:\/\/play\.google\.com\/[^"]*)"/.exec(body)?.[1];
+    if (stored !== undefined) {
+      const shop = `https://play.google.com/store/apps/details?id=ly.tajora.${key}`;
+      if (stored !== shop) bad.push(`download.html: زرُّ متجر «${key}» إلى ${stored} — والمطلوبُ ${shop}`);
+      if (/\bdata-get\b|\bdata-field=|\/downloads\//.test(body)) bad.push(`download.html: «${key}» بطاقةُ متجرٍ وفيها بقايا ملفّ — **إمّا هذا وإمّا ذاك**`);
+      continue;
+    }
     const get = /<a\b[^>]*\bdata-get\b[^>]*>/.exec(body)?.[0] ?? "";
     const href = /\shref="([^"]+)"/.exec(get)?.[1];
     const want = published.has(key) ? `/downloads/${published.get(key)}` : null;

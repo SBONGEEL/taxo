@@ -106,10 +106,10 @@ async def test_a_booking_holds_the_offer_and_the_ride_pays_what_was_promised(
     await _offer(session_factory)
     rider = await rider_session(client)
     quote = (await client.post("/rides/estimate", json=BODY, headers=rider["headers"])).json()
-    assert quote["first_ride_booking"] == {"covered_amount": "3.000", "due_amount": "5.000"}
+    assert quote["first_ride_booking"] == {"covered_amount": "3.000", "due_amount": "5.000", "max_amount": "3.000"}
     booked = await _book(client, rider)
     assert booked.status_code == 201, booked.text
-    assert booked.json()["first_ride"] == {"covered_amount": "3.000", "due_amount": "5.000"}
+    assert booked.json()["first_ride"] == {"covered_amount": "3.000", "due_amount": "5.000", "max_amount": "3.000"}
 
     assert not await _available(client, rider), "محجوزٌ لذلك الموعد"
     again = (await client.post("/rides/estimate", json=BODY, headers=rider["headers"])).json()

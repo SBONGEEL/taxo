@@ -265,7 +265,12 @@ async def preview(
     if not offer_floor.qualifies(fare, floor):
         raise PromoBelowMinFare(offer_floor.below_text(floor, country))
 
-    await _check_limits(session, promo, rider, fare=fare)
+    # **والميزانيّةُ بقاعدة الطلب نفسِها** (`apply_to_ride`): رمزُ لوحةٍ يتحمّله الكابتنُ ميزانيّتُه صفرٌ ولا تُقاس — كان زرُّ «طبّق» يردّ TAXOJO
+    # بـ«انتهت صلاحية هذا العرض» والطلبُ يقبله، فلم يستعمله أحدٌ منذ ١٢/١٢ (وُجد ٢٨/١٢)
+    from app.services import offer_board
+
+    offer = await offer_board.offer_for_promo(session, promo.id)
+    await _check_limits(session, promo, rider, fare=fare, check_budget=offer is None or offer.bearer_mode == "company")
     return promo, discount_for(
         discount_type=promo.discount_type,
         value=promo.discount_value,

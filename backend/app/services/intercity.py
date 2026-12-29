@@ -7,6 +7,9 @@
 (`intercity_earning`) **وعليه العمولةُ بنسبته المجمَّدة لحظةَ الإعلان** بقيد `commission` القائم؛ **والسيارةُ كاملةً نقداً في يده** وعمولتُها
 دَينٌ كعمولة رحلات النقد — **ونطاقُ السوق «غيرُ النقدية» يعفيها**.
 
+**و«رحلة مجانية علينا»** (0263، أمرُ المالك ٢٩/١٢): الراكبُ يدفع الباقي وحدَه (`rider_pays`) **ويُردّ إليه ما دفعه وحدَه**؛ والكبتنُ يصله
+ثمنُ الحجز كاملاً كما لو دُفع كلُّه: ما تتحمّله TAXO في محفظته، والباقي كما كان — **ولا شيءَ عنده يقول إنها مجانيّة**.
+
 **والأقفالُ في ترتيب `CLAUDE.md`**: صفُّ الرحلة أوّلاً (بمنزلة الرحلة) ثمّ الحجز ثمّ الكبتن ثمّ المحفظة.
 """
 
@@ -41,7 +44,7 @@ from app.models.intercity import IntercityBooking, IntercityPermit, IntercityRou
 from app.models.service_setting import ServiceSetting
 from app.models.user import User
 from app.models.vehicle import Vehicle
-from app.services import debts, rounding, settings_service, test_accounts, wallet
+from app.services import debts, first_ride, rounding, settings_service, test_accounts, wallet
 from app.services.pricing import as_money, round_money
 
 MIN_VEHICLE_YEAR = 2015
@@ -164,7 +167,7 @@ async def booked_seats(session: AsyncSession, trip_id: uuid.UUID) -> int:
 
 
 async def _refund_all(session: AsyncSession, trip: IntercityTrip) -> list[uuid.UUID]:
-    """**كلُّ حجزٍ يُردّ كاملاً** — المقعدُ من المحفظة يعود إليها، والسيارةُ النقديّةُ لم يُدفع عنها شيء."""
+    """**كلُّ حجزٍ يُردّ ما دُفع فيه كاملاً** — المقعدُ من المحفظة يعود إليها، والسيارةُ النقديّةُ لم يُدفع عنها شيء."""
     riders = []
     rows = list(
         await session.scalars(
@@ -178,7 +181,7 @@ async def _refund_all(session: AsyncSession, trip: IntercityTrip) -> list[uuid.U
 
 
 async def _refund(session: AsyncSession, booking: IntercityBooking) -> None:
-    if booking.payment == "wallet":
+    if booking.payment == "wallet" and booking.due > 0:
         rider = await session.get(User, booking.rider_id)
         assert rider is not None
         await wallet.lock_wallet(session, rider.id)
@@ -187,7 +190,7 @@ async def _refund(session: AsyncSession, booking: IntercityBooking) -> None:
             owner=rider,
             owner_type=WalletOwnerType.RIDER,
             tx_type=WalletTransactionType.INTERCITY_REFUND,
-            amount=booking.amount,
+            amount=booking.due,
             created_by=None,
             idempotency_key=f"intercity-refund:{booking.id}",
         )
@@ -258,17 +261,22 @@ async def complete(session: AsyncSession, *, trip_id: uuid.UUID, driver: Driver)
             select(IntercityBooking).where(IntercityBooking.trip_id == trip.id, IntercityBooking.status == "booked").with_for_update()
         )
     )
-    held = as_money(sum((b.amount for b in rows if b.payment == "wallet"), Decimal(0)))
-    cash = as_money(sum((b.amount for b in rows if b.payment == "cash"), Decimal(0)))
+    # **ما تتحمّله TAXO من سيارةٍ نقديّةٍ يصل محفظتَه مع المقاعد**، والنقدُ ما يدفعه الراكبُ في يده وحدَه (0263)
+    held = as_money(sum((b.amount if b.payment == "wallet" else b.cover for b in rows), Decimal(0)))
+    cash = as_money(sum((b.due for b in rows if b.payment == "cash"), Decimal(0)))
     currency = currency_for_country(route.country_code)
     # **والعمولةُ على المسعَّر لا على المقرَّب** (SPEC §٧٠-ج/٤ و/٧، مراجعةُ المال البند ٤): الكبتنُ يقبض ما دفعه الركّابُ مقرَّباً،
     # **وفرقُ تقريب كلِّ حجزٍ له أو عليه** — فيُطرح من وعاء العمولة، **المحفظةُ وحدَها والنقدُ وحدَه**. ومن السجلّ لا من عمودٍ ثانٍ؛
     # **وبلا صفٍّ (مطفأٌ أو مضاعفٌ أصلاً) الوعاءُ هو المبلغُ حرفاً كما كان**
     differences = await _booking_differences(session, [b.id for b in rows])
 
+    def _channel(booking: IntercityBooking) -> str:
+        """قناةُ الفرق: النقدُ حيث بقي نقدٌ يُحصَّل، وإلا المحفظة."""
+        return "cash" if booking.payment == "cash" and booking.due > 0 else "wallet"
+
     def _priced(total: Decimal, channel: str) -> Decimal:
         return as_money(
-            total - sum((differences.get(b.id, Decimal(0)) for b in rows if b.payment == channel), Decimal(0))
+            total - sum((differences.get(b.id, Decimal(0)) for b in rows if _channel(b) == channel), Decimal(0))
         )
 
     held_priced, cash_priced = _priced(held, "wallet"), _priced(cash, "cash")
@@ -335,8 +343,66 @@ class Booked:
     trip: IntercityTrip
 
 
+@dataclass(frozen=True, slots=True)
+class Quote:
+    """ما سيُدفع في حجزٍ بعينه **قبل تثبيته** — بحساب `book` نفسِه، فلا تجمع الشاشةُ شيئاً."""
+
+    seats: int
+    whole_car: bool
+    amount: Decimal
+    first_ride_cover: Decimal
+    due: Decimal
+
+
+def _price(trip: IntercityTrip, *, seats: int, whole_car: bool) -> Decimal:
+    return trip.price_car_at_trip if whole_car else as_money(trip.price_seat_at_trip * seats)
+
+
+async def quotes(session: AsyncSession, *, rider: User, trips: list[IntercityTrip]) -> dict[uuid.UUID, list[Quote]]:
+    """**لكلِّ رحلةٍ ثمنُ كلِّ ما يمكن حجزُه منها** — والعرضُ مطروحٌ حيث ينطبق لهذا الراكب عند هذا الكابتن."""
+    policy = await rounding.policy_for(session, rider.country_code)
+    currency = currency_for_country(rider.country_code)
+    setting = await first_ride.settings_for(session, rider.country_code)
+    mine = await first_ride.for_rider(session, rider) is not None
+    out: dict[uuid.UUID, list[Quote]] = {}
+    for trip in trips:
+        taken = await booked_seats(session, trip.id)
+        options = [(seats, False) for seats in range(1, trip.seats_offered - taken + 1)]
+        if taken == 0:
+            options.append((trip.seats_offered, True))
+        rows = []
+        for seats, whole_car in options:
+            amount = rounding.rounded(_price(trip, seats=seats, whole_car=whole_car), policy)
+            cover = (
+                await first_ride.seat_cover(session, rider=rider, setting=setting, driver_id=trip.driver_id, amount=amount, currency=currency)
+                if mine else None
+            ) or Decimal("0.000")
+            rows.append(Quote(seats=seats, whole_car=whole_car, amount=amount, first_ride_cover=cover, due=as_money(amount - cover)))
+        out[trip.id] = rows
+    return out
+
+
+@dataclass(frozen=True, slots=True)
+class CaptainMoney:
+    cash: Decimal
+    wallet: Decimal
+
+
+async def captain_money(session: AsyncSession, trip_id: uuid.UUID) -> CaptainMoney:
+    """**ما يحصّله الكبتنُ نقداً وما يصل محفظتَه** من حجوزات رحلته — رقمان بلا سبب: لا يُقال له إن حجزاً حمل عرضاً."""
+    rows = list(
+        await session.scalars(
+            select(IntercityBooking).where(IntercityBooking.trip_id == trip_id, IntercityBooking.status.in_(("booked", "completed")))
+        )
+    )
+    return CaptainMoney(
+        cash=as_money(sum((b.due for b in rows if b.payment == "cash"), Decimal(0))),
+        wallet=as_money(sum((b.amount if b.payment == "wallet" else b.cover for b in rows), Decimal(0))),
+    )
+
+
 async def book(
-    session: AsyncSession, *, rider: User, trip_id: uuid.UUID, seats: int, whole_car: bool
+    session: AsyncSession, *, rider: User, trip_id: uuid.UUID, seats: int, whole_car: bool, use_first_ride: bool = False
 ) -> IntercityBooking:
     """**قفلُ الرحلة قبل عدِّ مقاعدها** — حجزان معاً على آخر مقعدٍ لا يفوزان معاً. **والمقعدُ من المحفظة، والسيارةُ نقداً** (§٦٣-د/٨)."""
     await require_enabled(session, rider.country_code)
@@ -355,17 +421,24 @@ async def book(
     if whole_car:
         if taken > 0:
             raise Conflict("حُجزت مقاعدُ في هذه الرحلة — احجز مقعداً")
-        seats, precise, payment = trip.seats_offered, trip.price_car_at_trip, "cash"
+        seats, payment = trip.seats_offered, "cash"
     else:
         if not 1 <= seats <= trip.seats_offered - taken:
             raise Conflict(f"المتاح {trip.seats_offered - taken} مقعداً")
-        precise, payment = as_money(trip.price_seat_at_trip * seats), "wallet"
+        payment = "wallet"
+    precise = _price(trip, seats=seats, whole_car=whole_car)
     # **ما يدفعه الراكبُ يُقرَّب مرّةً على مجموعه** (SPEC §٧٠-ج/٥) — المقاعدُ × السعر ثمّ التقريب، لا كلُّ مقعدٍ وحدَه؛ **والسيارةُ
     # النقديّةُ كذلك** (نقدٌ في يد الكبتن). **وردُّه وأجرُ الكبتن منه بعينه** (`_refund` · `complete`) بلا تقريبٍ ثانٍ، والعمولةُ
     # عليه بدقّتها (§٧٠-ج/٧). ومطفأً كما كان حرفاً
     policy = await rounding.policy_for(session, rider.country_code)
     amount = rounding.rounded(precise, policy)
     booking = IntercityBooking(trip_id=trip.id, rider_id=rider.id, seats=seats, whole_car=whole_car, amount=amount, payment=payment)
+    if use_first_ride:
+        cover, marks = await first_ride.take_seat(
+            session, rider=rider, driver_id=trip.driver_id, amount=amount, currency=currency_for_country(rider.country_code)
+        )
+        booking.first_ride_cover_at_booking, booking.first_ride_marks = cover, marks
+        booking.rider_pays = as_money(amount - cover)
     session.add(booking)
     await session.flush()
     await rounding.record(
@@ -380,16 +453,17 @@ async def book(
     )
     if payment == "wallet":
         wallet.require_not_frozen(rider, WalletOwnerType.RIDER)
+    if payment == "wallet" and booking.due > 0:
         await wallet.lock_wallet(session, rider.id)
         balance = await wallet.balance_of(session, rider, declared=WalletOwnerType.RIDER)
-        if balance < amount:
+        if balance < booking.due:
             raise InsufficientBalance("رصيدُك لا يغطّي المقاعد — اشحن محفظتك أولاً")
         await wallet.record(
             session,
             owner=rider,
             owner_type=WalletOwnerType.RIDER,
             tx_type=WalletTransactionType.INTERCITY_HOLD,
-            amount=-amount,
+            amount=-booking.due,
             created_by=rider.id,
             idempotency_key=f"intercity-hold:{booking.id}",
         )

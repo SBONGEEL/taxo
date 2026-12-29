@@ -138,6 +138,51 @@ function appCalls(dir) {
     }
   };
   walk(join(ROOT, dir, "src"));
+  return calls.concat(nativeCalls(dir));
+}
+
+/** **ما يناديه الكودُ الأصليُّ بنفسه** (أمرُ المالك ٢٠٢٦-١٢-٢٣) — الفقاعةُ وبطاقةُ الطلب تنادي الخادمَ من Java والتطبيقُ مغلق.
+ *
+ * **العطبُ الذي أنشأه**: «بلّغ عن الطريق» في فقاعة الكابتن كان يرسل إلى `/road-reports`، والبابُ `/map/road-reports` — **٤٠٤ في كلِّ مرّة**،
+ * ولم يره هذا الحارسُ لأنه كان يقرأ TypeScript وحدَه. وهو بعينه شكلُ العطب الذي في رأس الملفّ، في لغةٍ أخرى.
+ *
+ * يقرأ نداءَي الغلافين: `BubbleNet.get|post|put|delete(ctx, "/x" [+ id + "/y"])` و`call(ctx, "/x" + id + "/y", …)` في `OfferApi` (وفعلُه من
+ * `setRequestMethod` في الملفّ نفسِه). **وحدُّه مُعلَن**: مسارٌ يُبنى من متغيّرٍ كاملٍ لا يُرى — كما في TypeScript.
+ */
+function nativeCalls(dir) {
+  const calls = [];
+  const base = join(ROOT, dir, "android", "app", "src", "main", "java");
+  const walk = (d) => {
+    let entries;
+    try {
+      entries = readdirSync(d, { withFileTypes: true });
+    } catch {
+      return; // تطبيقٌ بلا غلافٍ أصليّ
+    }
+    for (const entry of entries) {
+      const p = join(d, entry.name);
+      if (entry.isDirectory()) {
+        walk(p);
+        continue;
+      }
+      if (!/\.(java|kt)$/.test(entry.name)) continue;
+      const src = stripComments(readFileSync(p, "utf-8"));
+      const rel = p.slice(ROOT.length).replace(/\\/g, "/");
+      const own = src.match(/setRequestMethod\(\s*"([A-Z]+)"\s*\)/)?.[1] ?? "POST";
+      const re = /(?:\bBubbleNet\.(get|post|put|delete)|(?<![.\w])(call))\(\s*\w+\s*,\s*"(\/[^"]*)"(?:\s*\+\s*[\w.()]+\s*\+\s*"([^"]*)")?/g;
+      let m;
+      while ((m = re.exec(src)) !== null) {
+        calls.push({
+          verb: m[1] ? m[1].toUpperCase() : own,
+          raw: m[3] + (m[4] !== undefined ? "${id}" + m[4] : ""),
+          file: rel,
+          line: lineOf(src, m.index),
+          note: "من الكود الأصليّ",
+        });
+      }
+    }
+  };
+  walk(base);
   return calls;
 }
 
