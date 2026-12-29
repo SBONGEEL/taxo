@@ -23,6 +23,7 @@ import { VEHICLE_LABEL } from '@/lib/labels';
 import { DISPLAY_LOCALE, digits, formatMoney } from '@/lib/utils';
 
 import { Blank } from './Blank';
+import { captainsBusy } from '../owner-texts';
 
 type Tone = 'plain' | 'warn' | 'live' | 'danger' | 'ok' | 'women';
 
@@ -41,7 +42,7 @@ function stateOf(booking: Booking): { text: string; tone: Tone } {
   // سُلّم للتوزيع: الرحلةُ تقول الباقي
   switch (booking.ride_status) {
     case 'no_driver_found':
-      return { text: tr('لم نجد كابتناً'), tone: 'danger' };
+      return { text: captainsBusy.title(), tone: 'warn' };
     case 'completed':
       return { text: tr('اكتملت'), tone: 'ok' };
     case 'cancelled_by_rider':
@@ -54,6 +55,8 @@ function stateOf(booking: Booking): { text: string; tone: Tone } {
       return { text: tr('رحلتك جارية'), tone: 'ok' };
   }
 }
+
+const ENDED: ReadonlySet<string> = new Set(['completed', 'cancelled_by_rider', 'cancelled_by_driver', 'no_driver_found']);
 
 /** **أين رسمُ الضمان** — نصُّ كلِّ حال */
 const GUARANTEE_FEE: Record<NonNullable<Booking['guarantee_state']>, string> = {
@@ -74,7 +77,7 @@ function when(iso: string): string {
   return digits(date.toLocaleString(DISPLAY_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
 }
 
-export function Bookings({ onBack, onOpenRide }: { onBack: () => void; onOpenRide: (rideId: string) => void }) {
+export function Bookings({ onBack, onOpenRide, onAgain }: { onBack: () => void; onOpenRide: (rideId: string) => void; /** «اطلب من جديد» لموعدٍ لم يجد كابتناً — التذكرةُ بنقطتيه */ onAgain: (booking: Booking) => void }) {
   const ui = useUi();
   const [rows, setRows] = useState<Booking[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,6 +86,14 @@ export function Bookings({ onBack, onOpenRide }: { onBack: () => void; onOpenRid
   const load = useCallback(async () => {
     setRows(await listBookings());
   }, []);
+
+  // **حجزٌ حلّ موعدُه والصفحةُ مفتوحة** — تُقرأ حالُه وحدَها ما دام فيها ما ينتظر (كانت تبقى «بانتظار موعده» والرحلةُ بدأت، ٢٩/١٢)
+  const waiting = (rows ?? []).some((row) => row.status === 'pending' || (row.ride_id !== null && !ENDED.has(row.ride_status ?? '')));
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = setInterval(() => void load().catch(() => undefined), 15_000);
+    return () => clearInterval(timer);
+  }, [waiting, load]);
 
   useEffect(() => {
     load().catch((caught) => setError(caught instanceof ApiError ? caught.message : tr('تعذّر قراءة الحجوزات')));
@@ -234,6 +245,15 @@ export function Bookings({ onBack, onOpenRide }: { onBack: () => void; onOpenRid
                   </Press>
                 ) : null}
               </View>
+
+              {booking.ride_status === 'no_driver_found' ? (
+                <View style={[styles.guarantee, { backgroundColor: ui.c.sunken }]} testID={`booking-${booking.id}-busy`}>
+                  <Txt v="label" color={ui.c.text}>
+                    {captainsBusy.body()}
+                  </Txt>
+                  <Button testID={`booking-${booking.id}-again`} kind="primary" size="md" label={captainsBusy.again()} onPress={() => onAgain(booking)} />
+                </View>
+              ) : null}
 
               {awaiting ? (
                 <View style={[styles.guarantee, { backgroundColor: ui.c.sunken }]} testID={`booking-${booking.id}-choice`}>

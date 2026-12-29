@@ -7,6 +7,7 @@
 // ودقائقُ الاقتراب `useApproachMinutes` (مسارُ الاقتراب من الخادم مرّةً، والباقي من موضع الكابتن المبثوث).
 
 import { useEffect, useRef, useState } from 'react';
+import { captainsBusy } from '../owner-texts';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { elevation, fonts, radius, space } from '@taxo/core';
 import { ApproachTrack, Button, Face, InkSurface, LineIcon, Press, Sheet, Txt, useUi } from '@taxo/ui';
@@ -207,9 +208,10 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
 
   if (ride.status === 'completed' || ride.status === 'cancelled_by_rider' || ride.status === 'cancelled_by_driver' || ride.status === 'no_driver_found') {
     const again = ride.status === 'cancelled_by_driver' || ride.status === 'no_driver_found';
-    const title = RIDE_STATUS_LABEL[ride.status];
+    const unserved = ride.status === 'no_driver_found';
+    const title = unserved ? captainsBusy.title() : RIDE_STATUS_LABEL[ride.status];
     // الخاتمةُ كما في التطبيق الحاليّ (`OutcomeT2`): المكتملةُ بأجرتها النهائيّة ثمّ «الانتقال إلى الدفع»، وغيرُها بسببها إن كُتب
-    const body = covered ? `${tr('رحلة مجانية علينا')} — ${tr('لا شيء عليك في هذه الرحلة')}` : ride.status === 'completed' ? `${tr('الأجرة النهائية')} · ${fare}` : (ride.cancelled_reason ?? tr('يمكنك طلب رحلة جديدة الآن.'));
+    const body = unserved ? captainsBusy.body() : covered ? `${tr('رحلة مجانية علينا')} — ${tr('لا شيء عليك في هذه الرحلة')}` : ride.status === 'completed' ? `${tr('الأجرة النهائية')} · ${fare}` : (ride.cancelled_reason ?? tr('يمكنك طلب رحلة جديدة الآن.'));
     return (
       <View testID="trip-outcome">
         <View style={[styles.outcome, { backgroundColor: ui.c.surface, elevation: elevation.card }]}>

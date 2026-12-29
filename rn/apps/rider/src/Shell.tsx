@@ -952,7 +952,22 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           ) : page === 'referrals' ? (
             <Referrals onBack={() => setPage(null)} />
           ) : page === 'bookings' ? (
-            <Bookings onBack={() => setPage(null)} onOpenRide={setDetailsId} />
+            <Bookings
+              onBack={() => setPage(null)}
+              onOpenRide={setDetailsId}
+              onAgain={(booking) => {
+                setPage(null);
+                setTab('home');
+                setDraft({
+                  pickup: { lat: booking.pickup_lat, lng: booking.pickup_lng },
+                  pickupName: booking.pickup_address,
+                  dropoff: { lat: booking.dropoff_lat, lng: booking.dropoff_lng },
+                  dropoffName: booking.dropoff_address ?? tr('نقطة على الخريطة'),
+                  dropoffAddress: booking.dropoff_address,
+                  category: booking.vehicle_category,
+                });
+              }}
+            />
           ) : page === 'commute' ? (
             <CommutePlanScreen onBack={() => setPage(null)} onCommutes={() => setPage('commutes')} onTopup={() => topupWith()} />
           ) : page === 'commutes' ? (

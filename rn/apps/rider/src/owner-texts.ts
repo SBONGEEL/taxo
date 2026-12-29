@@ -73,6 +73,13 @@ export const chosenOffer = {
   ridesLeft: (rides: string) => pick('بقيت لك {0} بخصم', 'Encore {0} avec réduction', { 0: rides }),
 };
 
+/** **«الكباتن مشغولون»** (أمرُ المالك ٢٩/١٢) — بدل «لم نجد كابتناً»، ومعه زرُّ الإعادة */
+export const captainsBusy = {
+  title: () => pick('الكباتن مشغولون حالياً', 'Les chauffeurs sont occupés'),
+  body: () => pick('جرّب بعد قليل. لم يُخصم منك شيء.', 'Réessayez dans un instant. Rien ne vous a été prélevé.'),
+  again: () => pick('اطلب من جديد', 'Commander à nouveau'),
+};
+
 /** سطرُ طريقة الوسيط في «شحن الرصيد» — لغير الجزائر (الأصلُ يسمّي الذهبية وCIB لكلِّ سوق) */
 export const bankCardOnPage = (gateway: string) =>
   pick('بطاقة بنكية على صفحة {0} الآمنة — يُضاف فورَ تأكيده', 'Carte bancaire sur la page sécurisée de {0} — crédité dès confirmation', { 0: gateway });
