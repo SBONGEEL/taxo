@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { fonts } from '@taxo/core';
-import { LineIcon, Txt } from '@taxo/ui';
+import { LineIcon, Txt, useUi } from '@taxo/ui';
 
 import type { Coordinates, Ride } from '@/api/types';
 import { MINUTES, countOf } from '@/lib/arabic-count';
@@ -73,6 +73,7 @@ const ANGLE: Record<string, number> = {
 };
 
 export function TurnStrip({ turn }: { turn: NextInstruction | null }) {
+  const ui = useUi();
   if (turn === null) return null;
   const angle = turn.icon !== null ? ANGLE[turn.icon] : undefined;
   return (
@@ -93,6 +94,7 @@ export function TurnStrip({ turn }: { turn: NextInstruction | null }) {
 
 /** تقدّمُ المحطّات، وعدّادُ الواقف عندها الآن برسمه من الخادم */
 export function StopStrip({ ride }: { ride: Ride }) {
+  const ui = useUi();
   const waiting = ride.stops.find((stop) => stop.arrived_at !== null && stop.resumed_at === null);
   const since = waiting?.arrived_at ?? null;
   const [now, setNow] = useState(() => Date.now());
