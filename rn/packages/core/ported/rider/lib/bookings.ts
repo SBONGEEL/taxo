@@ -482,18 +482,18 @@ export function useIntercityBooking(): {
   busy: boolean;
   failure: { message: string; topup: boolean } | null;
   booked: IntercityBooking | null;
-  book: (trip: IntercityTrip, seats: number, wholeCar: boolean) => Promise<boolean>;
+  book: (trip: IntercityTrip, seats: number, wholeCar: boolean, firstRide?: boolean) => Promise<boolean>;
   reset: () => void;
 } {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<{ message: string; topup: boolean } | null>(null);
   const [booked, setBooked] = useState<IntercityBooking | null>(null);
 
-  const book = useCallback(async (trip: IntercityTrip, seats: number, wholeCar: boolean) => {
+  const book = useCallback(async (trip: IntercityTrip, seats: number, wholeCar: boolean, firstRide = false) => {
     setBusy(true);
     setFailure(null);
     try {
-      setBooked(await bookIntercity({ trip_id: trip.id, seats, whole_car: wholeCar }));
+      setBooked(await bookIntercity({ trip_id: trip.id, seats, whole_car: wholeCar, ...(firstRide ? { first_ride: true } : {}) }));
       return true;
     } catch (caught) {
       setFailure({

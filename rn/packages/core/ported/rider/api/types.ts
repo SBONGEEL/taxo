@@ -1276,6 +1276,16 @@ export interface IntercityTrip {
   currency: Currency;
   status: "open" | "departed" | "completed" | "cancelled";
   passengers: Array<{ name: string; seats: number; phone: string | null }>;
+  /** **ثمنُ كلِّ خيارٍ متاحٍ كما سيُدفع** (0263) — مقاعدُ أو السيارةُ كاملة، و«رحلة مجانية علينا» مطروحةٌ حيث تنطبق. لا يُضرب سعرٌ في عددٍ هنا */
+  quotes?: IntercityQuote[];
+}
+
+export interface IntercityQuote {
+  seats: number;
+  whole_car: boolean;
+  amount: string;
+  first_ride_cover: string;
+  due: string;
 }
 
 /** **حجزُ راكبٍ** (`BookingOut`) — المقاعدُ **من المحفظة مقدّماً** (`wallet`)، أو السيارةُ كاملةً **نقداً للكبتن** (`cash`). و`amount`
@@ -1286,6 +1296,9 @@ export interface IntercityBooking {
   seats: number;
   whole_car: boolean;
   amount: string;
+  /** ما تحمّلته TAXO، وما دفعه الراكبُ أو يدفعه (0263) */
+  first_ride_cover?: string;
+  due?: string;
   payment: "wallet" | "cash";
   status: "booked" | "cancelled" | "refunded" | "completed";
 }

@@ -691,7 +691,7 @@ export const listIntercityTrips = () => api.get<IntercityTrip[]>("/intercity/tri
 
 /** **الحجز** — المقاعدُ تُخصم من المحفظة لحظتَها (رصيدٌ لا يغطّي ٤٠٩ `insufficient_balance`)، **أو السيارةُ كاملةً نقداً للكبتن**
  *  حين لا مقعدَ محجوزٌ بعد. **والمبلغُ يُحسب هناك** ويعود في `amount` — لا يُرسل ولا يُضرب هنا. */
-export const bookIntercity = (body: { trip_id: string; seats: number; whole_car: boolean }) =>
+export const bookIntercity = (body: { trip_id: string; seats: number; whole_car: boolean; first_ride?: boolean }) =>
   api.post<IntercityBooking>("/intercity/bookings", body);
 
 /** **حجوزاتي** — كلُّها بأحوالها، الأحدثُ أوّلاً. **ويُقرأ ولو أُطفئت الخدمة**: مالُ القائم محفوظ. */

@@ -28,7 +28,9 @@ import {
 import { tr } from '@/lib/i18n';
 import { formatMoney } from '@/lib/utils';
 
+import { chosenOffer as words, intercityOffer } from '../owner-texts';
 import { useAppState } from '../state';
+import { FirstRideQuote } from '../trip/FirstRide';
 import { Blank } from './Blank';
 import { Head, Note } from './Commute';
 
@@ -190,12 +192,15 @@ function BookSheet({
   const { busy, failure, booked, book, reset } = useIntercityBooking();
   const [seats, setSeats] = useState(1);
   const [wholeCar, setWholeCar] = useState(false);
+  // **«رحلة مجانية علينا» مطروحةٌ حيث تنطبق** — وله أن يحتفظ بها لرحلةٍ أخرى
+  const [keep, setKeep] = useState(false);
   const sending = useRef(false);
 
   const close = () => {
     reset();
     setSeats(1);
     setWholeCar(false);
+    setKeep(false);
     onClose();
   };
 
@@ -203,6 +208,9 @@ function BookSheet({
   // **السيارةُ كاملةً لرحلةٍ لم يُحجز فيها مقعد** — والخادمُ يرفض غيرَها برسالته على أيِّ حال
   const carOpen = trip !== null && trip.seats_booked === 0;
   const car = wholeCar && carOpen;
+  const quote = trip?.quotes?.find((row) => row.whole_car === car && (car || row.seats === seats)) ?? null;
+  const offered = quote !== null && Number(quote.first_ride_cover) > 0;
+  const free = offered && !keep;
 
   const choice = (on: boolean) => [styles.choice, { backgroundColor: ui.c.surface, borderColor: on ? ui.c.accent : ui.c.line, borderWidth: on ? 2 : 1 }];
 
@@ -299,6 +307,33 @@ function BookSheet({
               : tr('يُخصم ثمنُ المقاعد من محفظتك لحظةَ الحجز، ويعود كاملاً إن ألغيتَ قبل الانطلاق أو أُلغيت الرحلة.')}
           </Txt>
 
+          {/* **ما سيدفعه بالضبط قبل أن يضغط** — من الخادم لهذا الخيار بعينه */}
+          {quote && trip && free ? (
+            <FirstRideQuote
+              quote={{ covered_amount: quote.first_ride_cover, due_amount: quote.due, max_amount: null }}
+              fare={quote.amount}
+              currency={trip.currency}
+              method={car ? 'cash' : 'wallet'}
+              payer={null}
+            />
+          ) : quote && trip ? (
+            <View style={styles.line}>
+              <Txt v="label" color={ui.c.text} style={[styles.grow, styles.strong]}>
+                {tr('تدفع أنت')}
+              </Txt>
+              <Txt v="title" color={ui.c.text} style={styles.num} testID="intercity-due">
+                {formatMoney(quote.amount, trip.currency)}
+              </Txt>
+            </View>
+          ) : null}
+          {offered ? (
+            <Press testID="intercity-offer-toggle" label={keep ? intercityOffer.use() : words.remove()} onPress={() => setKeep((value) => !value)} style={styles.link}>
+              <Txt v="label" color={ui.c.accentText} style={styles.strong}>
+                {keep ? intercityOffer.use() : words.remove()}
+              </Txt>
+            </Press>
+          ) : null}
+
           {failure ? (
             <Note tone="danger" text={failure.message} testID="intercity-failure">
               {failure.topup ? (
@@ -321,7 +356,7 @@ function BookSheet({
             onPress={() => {
               if (sending.current) return;
               sending.current = true;
-              void book(trip, seats, car)
+              void book(trip, seats, car, free)
                 .then((ok) => {
                   if (ok) onBooked();
                 })
@@ -340,7 +375,9 @@ function BookSheet({
 function BookedNote({ booked, onMine, onDone }: { booked: IntercityBooking; onMine: () => void; onDone: () => void }) {
   const ui = useUi();
   const trip = booked.trip;
-  const amount = formatMoney(booked.amount, trip.currency);
+  const due = booked.due ?? booked.amount;
+  const amount = formatMoney(due, trip.currency);
+  const nothing = Number(due) === 0;
   return (
     <View style={styles.sheet} testID="intercity-booked">
       <View style={styles.done} accessibilityRole="summary">
@@ -351,11 +388,18 @@ function BookedNote({ booked, onMine, onDone }: { booked: IntercityBooking; onMi
           {booked.whole_car ? tr('حُجزت السيارةُ كاملة') : tr('حُجز لك {0}', { 0: seatsCount(booked.seats) })}
         </Txt>
         <Txt v="label" color={ui.c.muted} center testID="intercity-booked-body">
-          {booked.payment === 'wallet' ? tr('خُصم') : tr('تدفع')}{' '}
-          <Txt v="label" color={ui.c.text} style={styles.num}>
-            {amount}
-          </Txt>{' '}
-          {booked.payment === 'wallet' ? tr('من محفظتك.') : tr('نقداً للكابتن عند الانطلاق.')} {tr('تلتقي الكابتنَ في')}{' '}
+          {nothing ? (
+            intercityOffer.nothing()
+          ) : (
+            <>
+              {booked.payment === 'wallet' ? tr('خُصم') : tr('تدفع')}{' '}
+              <Txt v="label" color={ui.c.text} style={styles.num}>
+                {amount}
+              </Txt>{' '}
+              {booked.payment === 'wallet' ? tr('من محفظتك.') : tr('نقداً للكابتن عند الانطلاق.')}
+            </>
+          )}
+          {nothing ? '.' : ''} {tr('تلتقي الكابتنَ في')}{' '}
           <Txt v="label" color={ui.c.text} style={styles.strong}>
             {trip.route.from_point}
           </Txt>{' '}
@@ -476,9 +520,9 @@ function BookingCard({
         </Txt>
         <Txt v="label" color={ui.c.muted} testID={`intercity-booking-${row.id}-amount`}>
           <Txt v="label" color={ui.c.text} style={styles.num}>
-            {formatMoney(row.amount, row.trip.currency)}
+            {formatMoney(row.due ?? row.amount, row.trip.currency)}
           </Txt>{' '}
-          · {row.payment === 'wallet' ? tr('من محفظتك') : tr('نقداً للكابتن')}
+          · {Number(row.due ?? row.amount) === 0 ? tr('رحلة مجانية علينا') : row.payment === 'wallet' ? tr('من محفظتك') : tr('نقداً للكابتن')}
         </Txt>
       </View>
       {why ? (
