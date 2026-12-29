@@ -26,6 +26,8 @@ class Geo{constructor(){this.v=[]}
   for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const e=1e-3,u=i/nu,v=j/nv,a=sub(pos(Math.min(1,u+e),v),pos(Math.max(0,u-e),v)),b=sub(pos(u,v+e),pos(u,v-e));let n=unit(cross(a,b));if(dot(n,sub(P[i][j],mid(u)))<0)n=n.map(q=>-q);M[i].push(n)}
   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const c=col((i+.5)/nu,(j+.5)/nv);if(!c)continue;let q=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];const p=q.map(([a,b])=>P[a][b]),f=cross(sub(p[2],p[0]),sub(p[3],p[1]));if(dot(f,sub(p[0].map((v,d)=>(v+p[2][d])/2),mid((i+.5)/nu)))<0)q=q.reverse();this.quad(...q.map(([a,b])=>P[a][b]),c[0],q.map(([a,b])=>M[a][b]),c[1])}return this}
  ell(x,y,z,rx,ry,rz,k,m,n=10){const pos=(u,v)=>{const t=u*Math.PI,f=v*6.2832;return[x+Math.sin(t)*Math.cos(f)*rx,y+Math.cos(t)*ry,z+Math.sin(t)*Math.sin(f)*rz]};for(let i=0;i<n/2;i++)for(let j=0;j<n;j++){const q=[[i,j+1],[i,j],[i+1,j],[i+1,j+1]].map(([a,b])=>pos(a/(n/2),b/n));this.quad(...q,k,q.map(p=>unit([(p[0]-x)/rx/rx,(p[1]-y)/ry/ry,(p[2]-z)/rz/rz])),m)}return this}
+ /** شكلٌ آخرُ موضوعاً ومُداراً حول الرأسيّ — ليصير جزءاً من هذا فلا يُرسم وحدَه */
+ add(o,x,z,a){const c=Math.cos(-a),n=Math.sin(-a),v=o.v;for(let i=0;i<v.length;i+=12)this.v.push(c*v[i]+n*v[i+2]+x,v[i+1],-n*v[i]+c*v[i+2]+z,c*v[i+3]+n*v[i+5],v[i+4],-n*v[i+3]+c*v[i+5],v[i+6],v[i+7],v[i+8],v[i+9],v[i+10],v[i+11]);return this}
  ball(x,y,z,r,k,sy=1,n=8){return this.ell(x,y,z,r,r*sy,r,k,null,n)}
  /** قرصٌ على مستوى x؛ s وجهُه */
  disc(x,y,z,r0,r1,k,s,m,n=18,a0=0,a1=6.2832){for(let i=0;i<n;i++){const a=a0+(a1-a0)*i/n,b=a0+(a1-a0)*(i+1)/n,p=(t,r)=>[x,y+Math.sin(t)*r,z+Math.cos(t)*r],q=[p(a,r0),p(b,r0),p(b,r1),p(a,r1)];this.quad(...(s>0?q:q.reverse()),k,[s,0,0],m)}return this}
@@ -75,6 +77,8 @@ function buildCity(seed){let g=new Geo();const ground=g,blocks=[];const r=rng3(s
   for(const s of[-1,1]){lamp(cx+s*BL*.25,cz-BL/2+.7,0,-1);lamp(cx-BL/2+.7,cz+s*BL*.25,-1,0)}
   solids.push([cx-BL/2,cz-BL/2,cx+BL/2,cz+BL/2]);blocks.push({x:cx,z:cz,g})}
  g=ground;
+ /* أعمدةُ الإشارات من المدينة: لكلِّ تقاطعٍ أربعةٌ توضع في أقرب كتلة */
+ const post=lightGeo();for(let i=0;i<=N;i++)for(let j=0;j<=N;j++)for(const[x,z]of[[0,-1],[1,0],[0,1],[-1,0]])if(i-x>=0&&j-z>=0&&i-x<=N&&j-z<=N)blocks[Math.min(i,N-1)*N+Math.min(j,N-1)].g.add(post,i*P,j*P,Math.atan2(x,-z));
  /* حولَ الأطراف خضرةٌ وبيوت */
  for(let k=0;k<130;k++){const s=k%4,t=r()*(WORLD+60)-30,o=HF+5+r()*34,x=s===0?-o:s===1?WORLD+o:t,z=s===2?-o:s===3?WORLD+o:t;r()<.45?tree(x,z,1+r()*.7):r()<.5?cypress(x,z,1+r()*.6):g.box(x,-.05,z,8+r()*6,6+r()*10,8+r()*6,pick(WALL),pick(ROOF),1+r()*90)}
  /* تلالٌ بيوتُها فوق بعضها، كما تُرى المدينةُ من شارعها */
@@ -120,8 +124,8 @@ const chevGeo=()=>{const k=hx('#FFFFFF'),g=new Geo();for(const s of[-1,1])g.quad
 const pinGeo=col=>{const g=new Geo(),k=hx(col);g.ball(0,1.2,0,.75,k,1,12);for(let i=0;i<12;i++){const a=i/12*6.283,b=(i+1)/12*6.283;g.tri([Math.cos(b)*.6,.8,Math.sin(b)*.6],[Math.cos(a)*.6,.8,Math.sin(a)*.6],[0,-.6,0],k)}return g};
 /* ——— الإشارة: عمودٌ بعد التقاطع وذراعٌ فوق حارتي ورأسٌ كبيرٌ معلَّق — يراه من يقف عند الخطّ ومن يأتي من بعيد. الشكلُ في إطار التقاطع: الأمامُ ‎-z */
 const LX=LO,LZ=-(RW/2+1.1),LY=q=>6.62-q*.66,LAMP=['#FF3B2A','#FFB81F','#21D06B'];
-const lightGeo=()=>{const g=new Geo(),k=hx('#20242C'),o=-LZ;g.box(o,.1,LZ,.24,7.1,.24,k);g.box((o+LX-.4)/2,6.95,LZ,o-LX+.4,.16,.16,k);g.box(LX,4.86,LZ-.08,1.12,2.42,.1,k);g.quad([LX-.56,4.86,LZ+.04],[LX+.56,4.86,LZ+.04],[LX+.56,7.28,LZ+.04],[LX-.56,7.28,LZ+.04],hx('#F4F1EA'),[0,0,1]);g.box(LX,4.96,LZ+.12,.92,2.2,.34,k);['#5A1A14','#5C4412','#0F4A2A'].forEach((c,q)=>g.ell(LX,LY(q),LZ+.3,.27,.27,.1,hx(c),null,12));return g};
-const bulb=(col,q)=>new Geo().ell(LX,LY(q),LZ+.32,.3,.3,.14,hx(col),LIT,14);
+const lightGeo=()=>{const g=new Geo(),k=hx('#20242C'),o=-LZ;g.box(o,.1,LZ,.24,7.1,.24,k);g.box((o+LX-.4)/2,6.95,LZ,o-LX+.4,.16,.16,k);g.box(LX,4.86,LZ-.08,1.12,2.42,.1,k);g.quad([LX-.56,4.86,LZ+.04],[LX+.56,4.86,LZ+.04],[LX+.56,7.28,LZ+.04],[LX-.56,7.28,LZ+.04],hx('#F4F1EA'),[0,0,1]);g.box(LX,4.96,LZ+.12,.92,2.2,.34,k);['#5A1A14','#5C4412','#0F4A2A'].forEach((c,q)=>g.ell(LX,LY(q),LZ+.3,.27,.27,.1,hx(c),null,8));return g};
+const bulb=(col,q)=>new Geo().ell(LX,LY(q),LZ+.32,.3,.3,.14,hx(col),LIT,10);
 const haloGeo=(col,q)=>{const g=new Geo(),k=hx(col),n=20,p=(a,r)=>[LX+Math.cos(a)*r,LY(q)+Math.sin(a)*r,LZ+.5];for(let i=0;i<n;i++)g.tri([LX,LY(q),LZ+.5],p(i/n*6.2832,1.35),p((i+1)/n*6.2832,1.35),k,[0,0,1],[[.62,0,-5],[0,0,-5],[0,0,-5]]);return g};
 
 /** خطُّ الطريق على الشارع: شريطٌ عريضٌ بحافّةٍ بيضاء، يُبنى من نقاط الطريق */
