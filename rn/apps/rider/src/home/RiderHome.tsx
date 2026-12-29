@@ -324,13 +324,15 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
     onShortcutDone?.();
   }, [shortcut, active, selected, located, locationOff, placesLoading, home.loading, chips, onShortcutDone]);
   const nearText =
-    home.nearby.length === 0
+    !home.nearbyKnown
+      ? ui.pick('حدّد على الخريطة', 'Choisir sur la carte')
+      : home.nearby.length === 0
       ? ui.pick('لا كباتن قريبون الآن', 'Aucun chauffeur à proximité')
       : home.nearby.length === 1
         ? ui.pick('كابتن واحد حولك', '1 chauffeur à proximité')
         : home.nearby.length === 2
           ? ui.pick('كابتنان حولك', '2 chauffeurs à proximité')
-          : ui.pick(`${home.nearby.length} كباتن حولك`, `${home.nearby.length} chauffeurs à proximité`);
+          : ui.pick(home.nearby.length > 10 ? `${home.nearby.length} كابتناً حولك` : `${home.nearby.length} كباتن حولك`, `${home.nearby.length} chauffeurs à proximité`);
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="rider-home">

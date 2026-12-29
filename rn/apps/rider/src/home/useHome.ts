@@ -44,6 +44,8 @@ export interface HomeData {
   center: Coordinates;
   askLocation: () => Promise<void>;
   nearby: NearbyDriver[];
+  /** أجاب الخادمُ عن **موضعه هو** — وإلا فلا يُقال «لا كباتن قريبون» */
+  nearbyKnown: boolean;
   eta: NearestState;
   storefront: Storefront | null;
   airports: Airport[];
@@ -94,6 +96,8 @@ export function useHome(country: CountryCode | undefined, airportOn: boolean, ac
   const [location, setLocation] = useState<LocationStatus>('checking');
   const [here, setHere] = useState<Coordinates | null>(null);
   const [nearby, setNearby] = useState<NearbyDriver[]>([]);
+  /** أجاب الخادمُ عمّن حوله؟ — قبلها لا يُقال «لا كباتن» */
+  const [nearbyKnown, setNearbyKnown] = useState(false);
   // **آخرُ واجهةٍ عرفها الهاتف تُرسم الآن** والواصلةُ تحلّ محلَّها — كانت الخدماتُ والبطاقاتُ هياكلَ رماديّةً حتى يصل أبطأُ أربعةِ نداءات
   const [storefront, setStorefront] = useState<Storefront | null>(() => readBoot<Storefront>('storefront'));
   const [airports, setAirports] = useState<Airport[]>([]);
@@ -179,7 +183,9 @@ export function useHome(country: CountryCode | undefined, airportOn: boolean, ac
       if (NativeAppState.currentState !== 'active') return;
       nearbyDrivers(lat, lng)
         .then((list) => {
-          if (!cancelled) setNearby(list);
+          if (cancelled) return;
+          setNearby(list);
+          setNearbyKnown(true);
         })
         // لقطةٌ فاشلةٌ لا تُعلن شيئاً — التاليةُ بعد لحظة
         .catch(() => undefined);
@@ -203,5 +209,5 @@ export function useHome(country: CountryCode | undefined, airportOn: boolean, ac
   // **دقائقُ أقرب كابتن من المنقول كما هو** — يسأل `GET /rides/eta` بخليّته وتوقيته، و`null` حيث المفتاحُ مطفأ
   const eta = useNearestEta(here, active && here !== null);
 
-  return { location, here, center, askLocation, nearby, eta, storefront, airports, wallet, unread, loading, offline, reload };
+  return { location, here, center, askLocation, nearby, nearbyKnown: nearbyKnown && here !== null, eta, storefront, airports, wallet, unread, loading, offline, reload };
 }
