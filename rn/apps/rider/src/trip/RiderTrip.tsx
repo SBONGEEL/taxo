@@ -183,6 +183,8 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
   // **والوجهةُ جزءٌ من المفتاح**: عُدّلت أثناء البحث أو الرحلة ⇐ خطٌّ جديد، ولا يبقى القديمُ مرسوماً إلى مكانٍ لا يُذهب إليه
   const lineKey = ride ? `${ride.id}:${ride.dropoff.lat},${ride.dropoff.lng}` : null;
   const [line, setLine] = useState<{ id: string; points: Line } | null>(null);
+  // **ويُسأل ثانيةً حين يُقبل** (هواوي ٢٩/١٢): الخادمُ يكتب المسارَ مع القبول، فسؤالُه لحظةَ الطلب فارغٌ — وكانت الخريطةُ بلا خطٍّ إلى آخر الرحلة
+  const taken = ride?.driver != null;
   useEffect(() => {
     if (rideId === null || lineKey === null) return undefined;
     let cancelled = false;
@@ -196,7 +198,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
     return () => {
       cancelled = true;
     };
-  }, [lineKey, rideId]);
+  }, [lineKey, rideId, taken]);
 
   const route = useMemo<Line | null>(() => {
     if (rideId !== null) return line !== null && line.id === lineKey ? line.points : null;
