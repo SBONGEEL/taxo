@@ -426,10 +426,13 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
         </View>
       ) : null}
       {verdict && estimate && offerFare !== null ? (
-        <ChosenQuote verdict={verdict} fare={offerFare} due={offerDue} currency={estimate.currency} onOther={(next) => (next.key === FREE_RIDE ? choose(null) : choose(next))} />
+        <ChosenQuote verdict={verdict} fare={offerFare} due={offerDue} currency={estimate.currency} onOther={choose} onFree={(c.shareReady ? estimate.first_ride_share : estimate.first_ride) ? () => choose(null) : undefined} />
       ) : null}
       {special ? null : freeQuote}
-      <OfferPicker open={pickingOffer} onClose={() => setPickingOffer(false)} currency={currency ?? undefined} selected={boardKey ?? (freeShown ? FREE_RIDE : null)} onPick={(next) => choose(next)} onNone={remove} />
+      <OfferPicker open={pickingOffer} onClose={() => setPickingOffer(false)} currency={currency ?? undefined} selected={boardKey ?? (freeShown ? FREE_RIDE : null)} onPick={(next) => {
+          choose(next.key === FREE_RIDE ? null : next);
+          if (next.key === RIDE_FOR_OTHER && c.forOther === null) setForOtherOpen(true);
+        }} onNone={remove} />
       {c.error ? (
         <>
           <Txt color={ui.c.danger} style={styles.note} testID="trip-fare-error">

@@ -65,6 +65,7 @@ import { HeadRow } from './HeadRow';
 import { useCity } from './useCity';
 import { useHome } from './useHome';
 import { useGiftRoad } from './useGiftRoad';
+import { useChosenOffer } from '../offers/chosen';
 
 /** صورةُ إعلان المشرف من الخادم — بابُها في التطبيق الحاليّ (`/storefront/banners/{id}/image`) */
 const bannerImage = (bannerId: string) => api.blob(`/storefront/banners/${bannerId}/image`);
@@ -120,6 +121,7 @@ interface Props {
 }
 
 export function RiderHome({ active, onOpen, strip = null, shortcut = null, onShortcutDone }: Props) {
+  const { choose } = useChosenOffer();
   const ui = useUi();
   const app = useAppState();
   const clearance = useBarClearance();
@@ -408,7 +410,11 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
       >
         {hasAbove ? (
         <View style={styles.stack} onLayout={(event) => setAboveHeight(event.nativeEvent.layout.height)}>
-        {first !== null && selected !== null ? <FirstRideTicket offer={first} icon={selectedFace?.icon ?? ''} category={selected} onPress={() => order()} /> : null}
+        {first !== null && selected !== null ? <FirstRideTicket offer={first} icon={selectedFace?.icon ?? ''} category={selected} onPress={() => {
+          // **ضغط المجّانيّة فهي عرضُه** — ولو كان قبلها غيرُها
+          choose(null);
+          order();
+        }} /> : null}
         {gift !== null ? <GiftRoadRow gift={gift} onPress={openGifts} /> : null}
         {strip}
         {home.offline ? <OfflineBanner testID="home-offline" onRetry={home.reload} /> : null}

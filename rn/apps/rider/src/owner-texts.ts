@@ -63,6 +63,7 @@ export const chosenOffer = {
   notHere: () => pick('هذا العرض لا ينطبق على هذه الرحلة', 'Cette offre ne s’applique pas à cette course'),
   without: () => pick('يمكنك أن تطلب بلا هذا العرض، ويبقى لك لرحلة أخرى.', 'Vous pouvez commander sans cette offre ; elle reste à vous.'),
   useOther: (title: string, amount: string) => pick('استعمل «{0}»: خصم {1}', 'Utiliser « {0} » : −{1}', { 0: title, 1: amount }),
+  useFree: () => pick('استعمل رحلتك المجانية', 'Utiliser votre course offerte'),
   pickTitle: () => pick('اختر عرضاً لهذه الرحلة', 'Choisir une offre'),
   none: () => pick('بلا عرض', 'Sans offre'),
   retry: () => pick('أعد المحاولة', 'Réessayer'),

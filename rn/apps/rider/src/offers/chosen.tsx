@@ -132,7 +132,7 @@ function Line({ label, amount, currency, minus = false, tone }: { label: string;
  * **قبل التأكيد**: السعرُ، وقيمةُ العرض، وما سيدفعه — أو السببُ بجملةٍ وعرضٌ آخر ينطبق.
  * **وما يُحسم عند قبول كابتنٍ مشاركٍ يُقال كذلك**: لا يُعرض رقمٌ مؤكَّداً وقد يُرفع.
  */
-export function ChosenQuote({ verdict, fare, due, currency, onOther }: { verdict: ChosenOffer; fare: string; due: string | null; currency: string; onOther: (next: Chosen) => void }) {
+export function ChosenQuote({ verdict, fare, due, currency, onOther, onFree }: { verdict: ChosenOffer; fare: string; due: string | null; currency: string; onOther: (next: Chosen) => void; /** رحلتُه المجّانيّةُ تنطبق هنا — هي أوّلُ ما يُقترح */ onFree?: () => void }) {
   const ui = useUi();
   if (!verdict.applies || verdict.discount === null || due === null) {
     const other = verdict.other;
@@ -144,7 +144,9 @@ export function ChosenQuote({ verdict, fare, due, currency, onOther }: { verdict
         <Txt color={ui.c.muted} style={styles.fine}>
           {words.without()}
         </Txt>
-        {other && other.discount !== null ? (
+        {onFree ? (
+          <Button testID="offer-other-free" label={words.useFree()} kind="soft" size="md" onPress={onFree} />
+        ) : other && other.discount !== null ? (
           <Button
             testID="offer-other"
             label={words.useOther(other.title ?? '', formatMoney(other.discount, currency))}
