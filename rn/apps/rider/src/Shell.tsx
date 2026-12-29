@@ -724,7 +724,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   };
   const service = draft?.service ?? ordering?.service;
   const searchTitle = (purpose: Purpose | undefined) =>
-    purpose === 'pickup' ? tr('من أين تنطلق؟') : purpose === 'stop' ? tr('أضف محطة') : purpose === 'item' ? tr('أين غرضك؟') : service === 'fetch' ? tr('إلى أين يصلك؟') : undefined;
+    purpose === 'pickup' ? tr('من أين تنطلق؟') : purpose === 'stop' ? tr('أضف محطة') : purpose === 'item' ? tr('أين غرضك؟') : service === 'fetch' ? tr('إلى أين يصلك؟') : service === 'parcel' ? ui.pick('إلى أين نوصل الطرد؟', 'Où livrer le colis ?') : service === 'hourly' ? ui.pick('سيارة بالساعة: إلى أين؟', 'À l’heure : où allez-vous ?') : undefined;
 
   const open = (target: HomeTarget) => {
     if (target.kind === 'account') {

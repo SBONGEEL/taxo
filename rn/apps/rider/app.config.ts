@@ -35,6 +35,8 @@ const config: ExpoConfig = {
   plugins: [
     // **الخطوطُ في الحزمة نفسِها** — كانت تُحمَّل ملفّاً ملفّاً عند كلِّ فتحٍ ولا يُرسم شيءٌ قبلها
     ['expo-font', { fonts: FONTS }],
+    // نافذةُ البداية بلون الافتتاحيّة — كانت بيضاءَ نصفَ ثانية
+    ['../../tools/with-launch-color.js', { color: '#F05A28' }],
     '@maplibre/maplibre-react-native', '../../tools/with-calls.js', ['../../tools/with-app-id.js', { door: 'ly.tajora.rider.MainActivity' }], ['expo-local-authentication', { faceIDPermission: 'لتسجيل الدخول السريع ببصمة الوجه بدل كتابة كلمة المرور.' }]],
   android: {
     // `TAXO_TRIAL_APP_ID`: حزمةُ تجربة الترقية وحدَها (`rn.yml → upgraded`)

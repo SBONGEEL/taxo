@@ -90,6 +90,40 @@ function usePaint(tone: Tone): Paint {
 /** **الصورةُ تُجلب مرّةً للجلسة** — البطاقةُ تُركَّب من جديد كلّما دار دورُها، ونسختُها الخلفيّةُ تقرأ الصورةَ نفسَها */
 const images = new Map<string, Promise<string | null>>();
 
+/** **أوّلُ البطاقات على الهاتف** (أمرُ الجودة ٢٩/١٢): كانت تُرسم نصّاً ثمّ تنقلب صورةً في كلِّ فتح. تُرسم المحفوظةُ فوراً، والواصلةُ تحلّ
+ *  محلَّها إن بدّلها المشرف. ثلاثٌ وحدَها — ما بعدها يصل قبل دوره */
+const KEPT = 'taxo.ad-images';
+const KEEP = 3;
+const KEEP_MAX = 400_000;
+
+function keptImages(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(KEPT) ?? '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+let kept: Record<string, string> | null = null;
+const keptImage = (id: string): string | null => (kept ??= keptImages())[id] ?? null;
+
+function keepImages(ids: string[]): void {
+  void Promise.all(ids.slice(0, KEEP).map(async (id) => [id, (await images.get(id)) ?? null] as const)).then((rows) => {
+    const next: Record<string, string> = {};
+    for (const [id, uri] of rows) {
+      const value = uri ?? keptImage(id);
+      if (value !== null && value.length <= KEEP_MAX) next[id] = value;
+    }
+    if (JSON.stringify(next) === JSON.stringify(kept ?? {})) return;
+    kept = next;
+    try {
+      localStorage.setItem(KEPT, JSON.stringify(next));
+    } catch {
+      // لا مخزن — تُجلب كما كانت
+    }
+  });
+}
+
 function readImage(bannerId: string, loadImage: BannerImageLoader): Promise<string | null> {
   const known = images.get(bannerId);
   if (known !== undefined) return known;
@@ -114,11 +148,12 @@ function readImage(bannerId: string, loadImage: BannerImageLoader): Promise<stri
 
 /** صورةُ الإعلان من الخادم — **الفشلُ هو الحالُ العاديّة لا عطب**: أكثرُ اللافتات بلا صورة */
 function useBannerImage(bannerId: string, loadImage: BannerImageLoader): string | null {
-  const [uri, setUri] = useState<string | null>(null);
+  const [uri, setUri] = useState<string | null>(() => keptImage(bannerId));
   useEffect(() => {
     let cancelled = false;
+    setUri(keptImage(bannerId));
     void readImage(bannerId, loadImage).then((found) => {
-      if (!cancelled) setUri(found);
+      if (!cancelled && found !== null) setUri(found);
     });
     return () => {
       cancelled = true;
@@ -317,6 +352,18 @@ export function AdDeck<B extends DeckBanner>({ banners, width, active, loadImage
   const pos = useRef(new Animated.Value(0)).current;
   const side = useRef(new Animated.Value(1)).current;
   const count = banners.length;
+  const front = banners.slice(0, KEEP).map((row) => row.id).join(' ');
+  // بعد أن تُطلب صورُ الأماميّات — فالوعدُ موجودٌ حين يُقرأ
+  useEffect(() => {
+    if (front === '') return undefined;
+    const timer = setTimeout(() => {
+      const ids = front.split(' ');
+      for (const id of ids) void readImage(id, loadImage);
+      keepImages(ids);
+    }, 1500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [front]);
   const height = adDeckHeight(width) - PEEK;
   const forward = ui.direction === 'rtl' ? 1 : -1;
 

@@ -38,7 +38,8 @@ export const POINTS: CountUnit = { one: "نقطة واحدة", two: "نقطتا�
 /** «يوم واحد» · «يومان» · «3 أيام» · «11 يوماً» · «100 يوم» — والعددُ بخاناتٍ لاتينيّة. */
 export function countOf(value: number | string, unit: CountUnit, after = false): string {
   const n = Number(value);
-  const shown = { 0: digits(String(value)) };
+  // الألوفُ بفاصلتها كما في بقيّة الشاشات («15,000» لا «15000»)
+  const shown = { 0: digits(Number.isInteger(n) && Math.abs(n) >= 1000 ? n.toLocaleString("en-US") : String(value)) };
   if (language === "fr") return `${shown[0]} ${Math.abs(n) < 2 ? unit.fr[0] : unit.fr[1]}`;
   if (!Number.isFinite(n) || !Number.isInteger(n)) return tr(unit.base, shown);
   const whole = Math.abs(n);

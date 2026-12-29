@@ -1,4 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
+import { setBackgroundColorAsync } from 'expo-system-ui';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { type FoundationProbe, IS_TRIAL, applyDirection, callShellPluginLater, registerPlugin, useFoundation, perfMark } from '@taxo/core';
@@ -147,6 +148,10 @@ export default function App() {
 function Root() {
   const app = useAppState();
   const ui = useUi();
+  // نافذةُ البداية برتقاليّة (`with-launch-color.js`) — وبعد أوّل رسمٍ تعود إلى أرض التطبيق، فلا تظهر خلف لوحة المفاتيح
+  useEffect(() => {
+    void setBackgroundColorAsync(ui.c.ground).catch(() => undefined);
+  }, [ui.c.ground]);
   // شاشةُ القياس والتجارب تُفتح من «حسابي» — ما دامت التجاربُ تُقاس
   const [measure, setMeasure] = useState(false);
   // خارجاً: الدخولُ أوّلاً، ثمّ ما يختاره صاحبُه — ويعود إلى أوّله حين يُفتح الحساب

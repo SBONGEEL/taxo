@@ -42,7 +42,7 @@ const CATEGORIES: { key: string; label: string }[] = [
 ];
 
 function when(iso: string): string {
-  return new Intl.DateTimeFormat(DISPLAY_LOCALE, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+  return new Intl.DateTimeFormat(DISPLAY_LOCALE, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' }).format(new Date(iso));
 }
 
 function authorLabel(role: string, mine: 'user' | 'party'): string {

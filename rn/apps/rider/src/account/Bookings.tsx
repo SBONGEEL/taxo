@@ -74,7 +74,7 @@ function captainLine(booking: Booking): string | null {
 
 function when(iso: string): string {
   const date = new Date(iso);
-  return digits(date.toLocaleString(DISPLAY_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
+  return digits(date.toLocaleString(DISPLAY_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
 }
 
 export function Bookings({ onBack, onOpenRide, onAgain }: { onBack: () => void; onOpenRide: (rideId: string) => void; /** «اطلب من جديد» لموعدٍ لم يجد كابتناً — التذكرةُ بنقطتيه */ onAgain: (booking: Booking) => void }) {
@@ -168,9 +168,9 @@ export function Bookings({ onBack, onOpenRide, onAgain }: { onBack: () => void; 
           const rideId = booking.ride_id;
           return (
             <View key={booking.id} style={[styles.card, { backgroundColor: ui.c.surface, borderColor: pending ? ui.c.accent : ui.c.line }]} testID={`booking-${booking.id}`}>
-              <View style={styles.top}>
+              <View style={[styles.top, styles.wrap]}>
                 <LineIcon name="calendar" size={18} color={ui.c.text} />
-                <Txt v="label" color={ui.c.text} style={[styles.grow, styles.strong]} testID={`booking-${booking.id}-when`}>
+                <Txt v="label" color={ui.c.text} style={[styles.when, styles.strong]} testID={`booking-${booking.id}-when`}>
                   {when(booking.scheduled_at)}
                 </Txt>
                 <View style={[styles.chip, { backgroundColor: chip.bg }]}>
@@ -301,6 +301,9 @@ export function Bookings({ onBack, onOpenRide, onAgain }: { onBack: () => void; 
 }
 
 const styles = StyleSheet.create({
+  wrap: { flexWrap: 'wrap', rowGap: 6 },
+  /** ما دون هذا العرض ينزل ما بجانبه سطراً */
+  when: { flexGrow: 1, flexShrink: 1, flexBasis: 190 },
   root: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
   head: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.lg },

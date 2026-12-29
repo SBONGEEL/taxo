@@ -10,6 +10,7 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useM
 import { ApiError } from '@/api/client';
 import { listMyRides, listPlaces } from '@/api/endpoints';
 import type { Coordinates, SavedPlace } from '@/api/types';
+import { readBoot, writeBoot } from '@/lib/boot-cache';
 import { tr } from '@/lib/i18n';
 
 import { useAppState } from './state';
@@ -47,8 +48,11 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
   const { user } = useAppState();
   const userId = user?.id;
   const userCountry = user?.country_code;
-  const [places, setPlaces] = useState<SavedPlace[]>([]);
-  const [recents, setRecents] = useState<RecentDestination[]>([]);
+  // **آخرُ ما عرفه الهاتف يُرسم فوراً** ويحلّ محلَّه جوابُ الخادم — كانت ثلاثةُ هياكلَ رماديّةٍ في كلِّ فتح. ولصاحبه وحدَه
+  const [saved] = useState(() => readBoot<{ user: string; places: SavedPlace[]; recents: RecentDestination[] }>('places'));
+  const own = saved !== null && saved.user === userId ? saved : null;
+  const [places, setPlaces] = useState<SavedPlace[]>(own?.places ?? []);
+  const [recents, setRecents] = useState<RecentDestination[]>(own?.recents ?? []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,6 +88,7 @@ export function PlacesProvider({ children }: { children: ReactNode }) {
           if (found.length === RECENT_LIMIT) break;
         }
         setRecents(found);
+        if (saved_.status === 'fulfilled') writeBoot('places', { user: userId, places: saved_.value, recents: found });
       }
     } finally {
       setLoading(false);
