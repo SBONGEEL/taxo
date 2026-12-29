@@ -6,10 +6,10 @@
 // نسخةٍ تجريبيّة** تُزال واحدةً واحدةً مع كلِّ دفعة، ولا يبقى منها شيءٌ قبل أن يُقال «جاهز».
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
+import { Keyboard, AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_TRIAL, elevation, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
-import { type BarTab, Button, ChatSheet, dismissOpening, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice } from '@taxo/ui';
+import { holdSheets, type BarTab, Button, ChatSheet, dismissOpening, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
 import { dismissNotice, presentNotice, useNotices } from '@/components/PushNotices';
@@ -193,8 +193,19 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       setSupport(null);
       setWaitingOpen(false);
       setNotifsOpen(false);
+      Keyboard.dismiss();
     }
   }, [urgent]);
+  const offered = offer !== null;
+  useEffect(() => {
+    holdSheets(offered);
+    return () => holdSheets(false);
+  }, [offered]);
+  // قبِل فصار في رحلة ⇒ ما كان مفتوحاً مضى؛ ولا تعود صفحتُه بعد الإنهاء
+  const riding = ride !== null;
+  useEffect(() => {
+    if (riding) setPage(null);
+  }, [riding]);
   const detailsOpen = detailsId !== null;
   const supportOpen = support !== null;
 
@@ -623,7 +634,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         </View>
       ) : null}
 
-      {page !== null && settling === null ? (
+      {/* **الطلبُ يعلو كلَّ صفحة** — عيبٌ في 2292 وُجد ٢٩/١٢: كانت الصفحةُ المفتوحة (الاشتراك، الإعدادات، بين المدن…) تبقى فوق بطاقة
+          الطلب فلا يراها الكابتن. تُطوى ما دام طلبٌ أو رحلة، وتعود إن مضى الطلب */}
+      {page !== null && settling === null && !urgent ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
           <PageTexture />
           {page === 'subscription' ? (
@@ -693,7 +706,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       ) : null}
 
       {/* **الدفعُ بالبطاقة ونتيجتُه** — فوق الصفحة التي فتحته */}
-      {pay !== null && settling === null ? (
+      {pay !== null && settling === null && !urgent ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>
           <PageTexture />
           {pay.view === 'card' ? (

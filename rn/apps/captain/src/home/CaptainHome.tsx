@@ -147,7 +147,6 @@ export function CaptainHome({
   const { online, connecting, reconnecting, offer, position } = home;
   const overlay = useMapOverlay(active);
   const [heatOn, setHeatOn] = useState(false);
-  const heat = useDemandHeat(active && heatOn);
   // «الطلب مرتفع حولك» — من عدِّ ما طُلب حوله، ومعه حرارةُ الفقاعة خلف مفتاحها
   const demandHigh = useDemandHigh(active && online && !isActive(home.ride));
   const bubbleHeat = app.feature('bubble_demand_heat');
@@ -184,6 +183,7 @@ export function CaptainHome({
   /** الحالاتُ الخمس — والطلبُ يعلو المتّصل، والرحلةُ تعلو الطلب */
   const phase: 'off' | 'on' | 'req' | 'acc' = job ? 'acc' : offer ? 'req' : live ? 'on' : 'off';
   const hasJob = phase === 'req' || phase === 'acc';
+  const heat = useDemandHeat(active && heatOn && !hasJob);
 
   // الزرُّ العائمُ والودجاتُ والبلاطةُ والاختصاراتُ وإشعارُ «متّصل» — كما تربطها الرئيسيّةُ الحاليّة
   const lastRide = useNativeLinks({
@@ -553,10 +553,11 @@ export function CaptainHome({
               route={routePoints}
               pin={pin}
               overlay={{ ...overlay, heat }}
-              zoom={heatOn ? 11 : undefined}
+              zoom={heat !== null ? 11 : undefined}
               still
             />
             {/* **خريطةُ الطلب** — أين يكثر الطلبُ الآن؛ والفارغُ يُقال ولا يُترك لوناً غائباً */}
+            {phase === 'off' || phase === 'on' ? (
             <Press
               testID="home-heat"
               onPress={() => setHeatOn((value) => !value)}
@@ -567,7 +568,8 @@ export function CaptainHome({
             >
               <LineIcon name="fire" size={18} color={heatOn ? ui.c.onBrand : ui.c.accentText} />
             </Press>
-            {heatOn && heat !== null && heat.length === 0 ? (
+            ) : null}
+            {heat !== null && heat.length === 0 ? (
               <View style={[styles.heatNote, { backgroundColor: ui.c.surface }]} pointerEvents="none" testID="home-heat-none">
                 <Txt v="caption" center>
                   {tr('لا طلبَ مرتفعاً في مدينتك الآن')}

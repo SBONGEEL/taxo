@@ -171,7 +171,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
           <Radar />
           <View style={styles.capsuleText}>
             <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={styles.capsuleMain} testID="trip-search-line">
-              {ui.pick('نبحث عن أقرب كابتن…', 'Recherche du chauffeur le plus proche…')}
+              {isWomenRide(ride) ? ui.pick('نبحث عن أقرب كابتنة…', 'Recherche d’une conductrice…') : ui.pick('نبحث عن أقرب كابتن…', 'Recherche du chauffeur le plus proche…')}
             </Txt>
             <Txt color="rgba(255,255,255,0.72)" numberOfLines={1} style={styles.capsuleSub} testID="trip-search-fare">
               {`${category} · ${fare}`}
