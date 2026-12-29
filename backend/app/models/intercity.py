@@ -12,7 +12,6 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey, Numeric, SmallInteger, String, text
-from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import MONEY, Base, TimestampMixin, UUIDMixin, pg_enum
@@ -98,17 +97,3 @@ class IntercityBooking(UUIDMixin, TimestampMixin, Base):
     payment: Mapped[str] = mapped_column(String(8), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="booked", server_default=text("'booked'"))
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    # **«رحلة مجانية علينا» على هذا الحجز** (0263) — فارغةٌ لكلِّ حجزٍ سواه. `amount` ثمنُ المقاعد كاملاً ويصل الكبتنَ كلُّه؛ و`rider_pays`
-    # ما خُصم من الراكب فعلاً (وهو وحدَه ما يُردّ)؛ والبصماتُ أجهزتُه ورقمُه لحظةَ الحجز، فلا يأخذه حسابٌ ثانٍ من الجهاز نفسِه
-    first_ride_cover_at_booking: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
-    rider_pays: Mapped[Decimal | None] = mapped_column(MONEY, nullable=True)
-    first_ride_marks: Mapped[list[str] | None] = mapped_column(ARRAY(String(64)), nullable=True)
-
-    @property
-    def due(self) -> Decimal:
-        """ما على الراكب — الثمنُ كاملاً حيث لا عرض."""
-        return self.amount if self.rider_pays is None else self.rider_pays
-
-    @property
-    def cover(self) -> Decimal:
-        return self.first_ride_cover_at_booking or Decimal("0.000")

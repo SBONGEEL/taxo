@@ -75,11 +75,6 @@ export const chosenOffer = {
 };
 
 /** **«الكباتن مشغولون»** (أمرُ المالك ٢٩/١٢) — بدل «لم نجد كابتناً»، ومعه زرُّ الإعادة */
-export const intercityOffer = {
-  use: () => pick('استعمل رحلتك المجانية', 'Utiliser votre course offerte'),
-  nothing: () => pick('رحلة مجانية علينا، لا شيء عليك', 'Course offerte, rien à payer'),
-};
-
 export const captainsBusy = {
   title: () => pick('الكباتن مشغولون حالياً', 'Les chauffeurs sont occupés'),
   body: () => pick('جرّب بعد قليل. لم يُخصم منك شيء.', 'Réessayez dans un instant. Rien ne vous a été prélevé.'),

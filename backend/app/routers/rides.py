@@ -18,7 +18,7 @@ from app.core import storage
 from app.core.exceptions import Conflict, NotFound, OnlineAsCaptain, PermissionDenied, RideOfferExpired
 from app.models.driver import Driver
 from app.models.user import User
-from app.models.enums import CancelReasonCode, CancellationChargeStatus, DriverStatus, FeatureKey, GenderPreference, RideStatus, UserRole
+from app.models.enums import CancelReasonCode, CancellationChargeStatus, DriverStatus, FeatureKey, RideStatus, UserRole
 from app.models.vehicle import Vehicle
 from app.models.ride import ACTIVE_DRIVER_STATUSES, TERMINAL_STATUSES, Ride
 from app.schemas.rating import RatingCreate, RatingOut
@@ -150,9 +150,7 @@ async def _first_ride_quote(session, rider: User, payload: RideEstimateRequest, 
         return None
     covered = pricing.round_money(min(offer.max_amount, fare), quote.currency)
     left = fare - covered
-    return FirstRideQuoteOut(
-        covered_amount=covered, due_amount=rounding.rounded(left, policy) if left > 0 else Decimal("0.000"), max_amount=offer.max_amount
-    )
+    return FirstRideQuoteOut(covered_amount=covered, due_amount=rounding.rounded(left, policy) if left > 0 else Decimal("0.000"))
 
 
 @router.get("/first-ride", response_model=FirstRideOfferOut)
@@ -274,39 +272,10 @@ async def estimate_ride(
         if not payload.hourly_hours and not payload.is_parcel and quote.route is not None
         else None
     )
-    from app.services import offer_choice, offer_floor
+    from app.services import offer_floor
 
-    chosen = (
-        await offer_choice.quote(
-            session,
-            key=payload.offer_key,
-            rider=rider,
-            fare=quote.fare,
-            fees=quote.captain_fees,
-            currency=quote.currency,
-            policy=policy,
-            for_other=payload.offer_for_other,
-            gender=GenderPreference.FEMALE if payload.offer_female else None,
-            # النسبةُ لا المبلغ — تُحسب مع خصم العرض على الدقيقة ثمّ يُقرَّب الباقي مرّة
-            share_percent=(await sharing.settings_for(session, rider.country_code)).discount_percent if shared else None,
-        )
-        if payload.offer_key
-        else None
-    )
-    # **رسمُ الضمان** (أمرُ المالك ٢٩/١٢) — لرحلةٍ تُحجز لموعدٍ مضمون: لا طردَ ولا ساعات
-    guarantee_fee = None
-    if (
-        not payload.is_parcel
-        and not payload.hourly_hours
-        and await settings_service.is_feature_enabled(session, rider.country_code, FeatureKey.GUARANTEED_BOOKING_ENABLED)
-    ):
-        from app.services import guarantees
-
-        guarantee_fee = await guarantees.fee_for(session, rider.country_code)
     return RideEstimateOut(
         **locked,
-        chosen_offer=chosen,
-        guarantee_fee=guarantee_fee if guarantee_fee and guarantee_fee > 0 else None,
         first_ride=await _first_ride_quote(session, rider, payload, quote, policy, quote.fare),
         first_ride_share=await _first_ride_quote(session, rider, payload, quote, policy, shared_exact),
         # **الموعدُ رحلةٌ عاديّةٌ بسعرها** — لا طردَ ولا ساعاتٍ فيه
@@ -422,7 +391,6 @@ async def request_ride(
         quote_id=payload.quote_id,
         negotiation_offer=payload.negotiation.offer if payload.negotiation is not None else None,
         first_ride=payload.first_ride,
-        offer_key=payload.offer_key,
         passenger=(
             ride_for_other.PassengerRequest(
                 name=payload.for_other.name,
@@ -1381,20 +1349,12 @@ async def validate_promo(
         rider=rider,
         fare=fare,
     )
-    # **رمزٌ يتحمّله كابتنُ الفترة المجّانيّة لا يُعرض سعراً مخفَّضاً قبل القبول** (الأمرُ النهائيّ ٢٨/١٢، سادساً/٢): كان يُرى ٧ في التأكيد ثمّ يعود ٨ إن
-    # قبله كابتنٌ خارج فترته. فالسعرُ كاملٌ هنا، وينزل بعد القبول ولا يرتفع
-    from app.models.offer import BEARER_FREE_CAPTAINS
-    from app.services import offer_board
-
-    offer = await offer_board.offer_for_promo(session, promo.id)
-    on_accept = offer is not None and offer.bearer_mode == BEARER_FREE_CAPTAINS
     return PromoPreviewOut(
         code=promo.code,
         discount_type=promo.discount_type,
         discount=discount,
-        on_accept=on_accept,
         fare_after=rounding.rounded(
-            pricing.round_money(fare if on_accept else fare - discount, currency_for_country(payload.country_code)), policy
+            pricing.round_money(fare - discount, currency_for_country(payload.country_code)), policy
         ),
         currency=currency_for_country(payload.country_code).value,
     )

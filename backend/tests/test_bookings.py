@@ -530,24 +530,3 @@ async def test_turning_the_flag_off_does_not_break_a_standing_promise(
     # ولا حجزَ جديدٌ يُقبل بعد الإطفاء
     status, _body = await _book(client, rider["headers"], minutes=300)
     assert status == 403
-
-
-async def test_the_workers_cycle_returns_only_after_its_dispatch_has_ended(
-    client: AsyncClient, session_factory, jordan_settings
-):
-    """**حلقةُ عامل المهام تقف بعودة مهمّته** — فدورةٌ تعود والتوزيعُ معلَّقٌ تترك الرحلةَ «مطلوبةً» إلى الأبد ولا يراها كابتن."""
-    from app.services import dispatch
-    from app.tasks import bookings as task
-
-    await enable_features(session_factory, "scheduled_rides_enabled")
-    rider = await rider_session(client)
-    _status, booking = await _book(client, rider["headers"])
-    await _due_now(session_factory, booking["id"])
-
-    tally = await task._run()
-
-    assert tally["dispatched"] == 1
-    assert not dispatch._tasks, "عادت الدورةُ وتوزيعُها ما زال معلَّقاً"
-    async with session_factory() as session:
-        ride = await session.scalar(select(Ride).join(RideBooking, RideBooking.ride_id == Ride.id))
-    assert ride is not None and ride.status is RideStatus.NO_DRIVER_FOUND

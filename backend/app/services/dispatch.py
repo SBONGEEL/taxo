@@ -1212,16 +1212,6 @@ def start(ride_id: uuid.UUID) -> None:
     _tasks[ride_id] = asyncio.create_task(_guarded(ride_id), name=f"dispatch:{ride_id}")
 
 
-async def settle() -> None:
-    """ينتظر كلَّ توزيعٍ بدأته **هذه العمليّة** حتى يكتمل — لعامل المهام وحدَه.
-
-    **`start` يعلّق مهمّةً على الحلقة ويعود**، وذلك صحيحٌ في الخلفية لأن حلقتها لا تقف. **أمّا عاملُ المهام فحلقتُه تقف لحظةَ تنتهي
-    مهمّتُه** (`run_async`): فكان الحجزُ المجدولُ يصير رحلةً ثمّ يتجمّد توزيعُه في أوّل خطوةٍ ولا يصل كابتناً (وُجد في تجربة الهاتفين ٢٨/١٢).
-    """
-    while running := list(_tasks.values()):
-        await asyncio.gather(*running, return_exceptions=True)
-
-
 async def stop(ride_id: uuid.UUID, *, local_only: bool = False) -> None:
     """إيقاف التوزيع عند إلغاء الراكب رحلته وهي في `searching`.
 

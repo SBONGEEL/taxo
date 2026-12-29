@@ -63,7 +63,7 @@ import { useHomeServices } from '../services/Services';
 import { useAppState } from '../state';
 import { hoursLabel } from '../trip/Extras';
 import { useNextTurn } from '../trip/Guidance';
-import { useDemandHeat, useMapOverlay } from '../map-overlay';
+import { useMapOverlay } from '../map-overlay';
 import { TripCard, tripPhaseTitle } from '../trip/TripCard';
 import { Destination } from './Destination';
 import { CommitmentCard } from './Commitment';
@@ -146,7 +146,6 @@ export function CaptainHome({
 
   const { online, connecting, reconnecting, offer, position } = home;
   const overlay = useMapOverlay(active);
-  const [heatOn, setHeatOn] = useState(false);
   // «الطلب مرتفع حولك» — من عدِّ ما طُلب حوله، ومعه حرارةُ الفقاعة خلف مفتاحها
   const demandHigh = useDemandHigh(active && online && !isActive(home.ride));
   const bubbleHeat = app.feature('bubble_demand_heat');
@@ -183,7 +182,6 @@ export function CaptainHome({
   /** الحالاتُ الخمس — والطلبُ يعلو المتّصل، والرحلةُ تعلو الطلب */
   const phase: 'off' | 'on' | 'req' | 'acc' = job ? 'acc' : offer ? 'req' : live ? 'on' : 'off';
   const hasJob = phase === 'req' || phase === 'acc';
-  const heat = useDemandHeat(active && heatOn && !hasJob);
 
   // الزرُّ العائمُ والودجاتُ والبلاطةُ والاختصاراتُ وإشعارُ «متّصل» — كما تربطها الرئيسيّةُ الحاليّة
   const lastRide = useNativeLinks({
@@ -552,30 +550,9 @@ export function CaptainHome({
               pulse={phase === 'on' && online}
               route={routePoints}
               pin={pin}
-              overlay={{ ...overlay, heat }}
-              zoom={heat !== null ? 11 : undefined}
+              overlay={overlay}
               still
             />
-            {/* **خريطةُ الطلب** — أين يكثر الطلبُ الآن؛ والفارغُ يُقال ولا يُترك لوناً غائباً */}
-            {phase === 'off' || phase === 'on' ? (
-            <Press
-              testID="home-heat"
-              onPress={() => setHeatOn((value) => !value)}
-              label={tr('خريطة الطلب')}
-              selected={heatOn}
-              outerStyle={styles.heat}
-              style={[styles.heatChip, { backgroundColor: heatOn ? ui.c.brand : ui.c.surface, elevation: elevation.card }]}
-            >
-              <LineIcon name="fire" size={18} color={heatOn ? ui.c.onBrand : ui.c.accentText} />
-            </Press>
-            ) : null}
-            {heat !== null && heat.length === 0 ? (
-              <View style={[styles.heatNote, { backgroundColor: ui.c.surface }]} pointerEvents="none" testID="home-heat-none">
-                <Txt v="caption" center>
-                  {tr('لا طلبَ مرتفعاً في مدينتك الآن')}
-                </Txt>
-              </View>
-            ) : null}
           </View>
           {!duoBig ? (
             <View style={styles.tiles} testID="home-tiles">
@@ -796,7 +773,7 @@ function PowerBar({ phase, cut, asking, covered, known, liveLine, onAsk, onNo, o
       <View style={styles.powerOuter}>
         <View style={bar} testID="home-live" accessibilityRole="text" accessibilityLiveRegion="polite">
           <View style={styles.liveRow}>
-            <View style={[styles.liveDot, cut ? { borderWidth: 2, borderColor: (ui.women ? '#F3B6D6' : '#FFB48F') } : { backgroundColor: GREEN }]} />
+            <View style={[styles.liveDot, cut ? { borderWidth: 2, borderColor: '#FFB48F' } : { backgroundColor: GREEN }]} />
             <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.liveText}>
               {liveLine}
             </Txt>
@@ -1062,7 +1039,7 @@ function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter
       {facts.length > 0 ? (
         <View style={styles.facts} testID="request-facts">
           {facts.map((fact) => (
-            <Txt key={fact.key} color={fact.warn ? (ui.women ? '#F3B6D6' : '#FFB48F') : 'rgba(255,255,255,0.92)'} style={styles.fact} testID={`request-fact-${fact.key}`}>
+            <Txt key={fact.key} color={fact.warn ? '#FFB48F' : 'rgba(255,255,255,0.92)'} style={styles.fact} testID={`request-fact-${fact.key}`}>
               {fact.text}
             </Txt>
           ))}
@@ -1157,9 +1134,6 @@ const styles = StyleSheet.create({
   // `.duo{flex:1 0 120px;grid:1fr 1fr;gap:10}` — وفي الحالات الحيّة الخريطةُ وحدَها
   duo: { flexGrow: 1, flexBasis: 236, minHeight: 200, flexDirection: 'row', gap: 10 },
   duoBig: { flexBasis: 150, minHeight: 138 },
-  heat: { position: 'absolute', top: space.md, start: space.md },
-  heatChip: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  heatNote: { position: 'absolute', bottom: space.md, start: space.md, end: space.md, borderRadius: radius.field, paddingVertical: space.sm, paddingHorizontal: space.md },
   mapCard: { flex: 1, borderRadius: radius.card, overflow: 'hidden' },
   tiles: { flex: 1, gap: space.md },
   tileOuter: { flex: 1 },

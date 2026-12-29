@@ -38,12 +38,9 @@ cat > "$T/html/downloads/manifest.json" <<JSON
 JSON
 python3 scripts/download_facts.py "$T/html/downloads" >/dev/null; chmod -R a+rX "$T"
 page="$(get /download)"
-# **الراكبُ من Google Play وحدَه** (أمرُ المالك ٢٠٢٦-١٢-٢٨): زرُّه المخبوزُ إلى تطبيقه في المتجر، ولا ملفَّ له في الصفحة ولا رقمَ حزمةٍ في المعاينة
-[ "$(printf '%s' "$page" | grep -c 'class="get" href="https://play.google.com/store/apps/details?id=ly.tajora.rider"')" = 1 ] && ok "زرُّ الراكب إلى Google Play" || bad "زرُّ الراكب ليس إلى المتجر"
-! printf '%s' "$page" | grep -q 'taxo-rider.apk' && ok "ولا رابطَ لملفّ الراكب" || bad "رابطُ ملفّ الراكب ما زال في الصفحة"
-[ "$(printf '%s' "$page" | grep -oE 'data-field="version_name"[^>]*>9\.8\.7654<' | wc -l)" = 1 ] && ok "الإصدارُ في نصِّ بطاقة الكبتن وحدَها بلا تشغيل" || bad "الإصدارُ ليس في نصِّ الصفحة"
-[ "$(printf '%s' "$page" | grep -o ">$sha<" | wc -l)" = 1 ] && ok "والبصمةُ كاملةً فيها" || bad "البصمةُ ليست في نصِّ الصفحة"
-printf '%s' "$page" | grep -E 'og:description' | grep -v 'الراكب 9.8' | grep -q 'الكبتن 9.8.7654 (7654)' && ok "ومعاينةُ الرابط (og:description) بالإصدار" || bad "og:description: $(printf '%s' "$page" | grep 'og:description')"
+[ "$(printf '%s' "$page" | grep -oE 'data-field="version_name"[^>]*>9\.8\.7654<' | wc -l)" = 2 ] && ok "الإصدارُ في نصِّ البطاقتين بلا تشغيل" || bad "الإصدارُ ليس في نصِّ الصفحة"
+[ "$(printf '%s' "$page" | grep -o ">$sha<" | wc -l)" = 2 ] && ok "والبصمةُ كاملةً فيهما" || bad "البصمةُ ليست في نصِّ الصفحة"
+printf '%s' "$page" | grep -E 'og:description' | grep -q 'الراكب 9.8.7654 (7654)' && ok "ومعاينةُ الرابط (og:description) بالإصدار" || bad "og:description: $(printf '%s' "$page" | grep 'og:description')"
 ! printf '%s' "$page" | grep -q '<!--#' && ok "ولا أمرَ إدراجٍ يصل الزائر" || bad "أمرُ إدراجٍ وصل الزائر"
 ! printf '%s' "$page" | grep -q 'لم يُنشر ملفُّ\|تعذّرت قراءةُ بيانات' && ok "ولا «لم يُنشر» في النصّ" || bad "نصُّ «لم يُنشر» ما زال في الصفحة"
 [ "$(code /downloads/facts/rider.version_name.txt)" = 404 ] && ok "ملفُّ الحقائق لا يُطلب من الخارج" || bad "ملفُّ الحقائق مكشوف: $(code /downloads/facts/rider.version_name.txt)"

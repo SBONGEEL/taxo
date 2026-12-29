@@ -43,7 +43,7 @@ router = APIRouter(prefix="/intercity", tags=["intercity"])
 @router.get("/trips", response_model=list[TripOut])
 async def open_trips(rider: RiderUser, session: DbSession) -> list[TripOut]:
     await intercity.require_enabled(session, rider.country_code)
-    rows = list(await session.scalars(
+    rows = await session.scalars(
         select(IntercityTrip)
         .join(IntercityRoute, IntercityRoute.id == IntercityTrip.route_id)
         .join(Driver, Driver.id == IntercityTrip.driver_id)
@@ -58,17 +58,14 @@ async def open_trips(rider: RiderUser, session: DbSession) -> list[TripOut]:
         )
         .order_by(IntercityTrip.departs_at)
         .limit(100)
-    ))
-    quoted = await intercity.quotes(session, rider=rider, trips=rows)
-    return [await trip_out(session, row, quotes=quoted[row.id]) for row in rows]
+    )
+    return [await trip_out(session, row) for row in rows]
 
 
 @router.post("/bookings", response_model=IntercityBookingOut, status_code=status.HTTP_201_CREATED)
 async def book(payload: BookingIn, rider: RiderUser, session: DbSession) -> IntercityBookingOut:
     await markets.require_open_for(session, rider, door="intercity")  # **المغلقُ لا يُحجز فيه** (§٧٤-أ/٢)
-    row = await intercity.book(
-        session, rider=rider, trip_id=payload.trip_id, seats=payload.seats, whole_car=payload.whole_car, use_first_ride=payload.first_ride
-    )
+    row = await intercity.book(session, rider=rider, trip_id=payload.trip_id, seats=payload.seats, whole_car=payload.whole_car)
     await session.commit()
     return await booking_out(session, row)
 

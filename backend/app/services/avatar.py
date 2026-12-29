@@ -31,7 +31,6 @@ from __future__ import annotations
 
 import hashlib
 import io
-from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -45,9 +44,6 @@ SIZE = 256
 FRAME_BYTES = 65_536
 
 _QUALITIES = (75, 60, 45, 30, 20)
-
-#: **خطُّ الهويّة يعرف العربيّة واللاتينيّة** (٢٨/١٢، مقيسٌ على هاتف): خطُّ المكتبة الافتراضيُّ بلا محرفٍ عربيّ، فكان الحرفُ مربّعاً فارغاً
-_FONT = Path(__file__).resolve().parent.parent / "assets" / "fonts" / "ReadexPro-700.ttf"
 
 #: ألوانُ الخلفية — من لوحة التصميم، **ومشتقةٌ من الاسم لا عشوائية**: الأيقونةُ
 #: نفسُها لصاحبها في كلِّ رحلة، فلا يُقرأ تبدّلُ اللون تبدّلَ شخص.
@@ -69,7 +65,12 @@ def _letter_image(name: str) -> Image.Image:
     canvas = Image.new("RGB", (SIZE, SIZE), background)
     draw = ImageDraw.Draw(canvas)
     letter = _initial(name)
-    font = ImageFont.truetype(str(_FONT), SIZE // 2)
+    # **خطُّ المكتبة الافتراضيُّ يكفي**: حرفٌ واحدٌ في دائرة، ولا نحمّل الصورةَ
+    # ملفَّ خطٍّ عربيٍّ لأجل محرفٍ واحد
+    try:
+        font = ImageFont.load_default(size=SIZE // 2)
+    except TypeError:  # pragma: no cover - نسخةٌ أقدم لا تقبل الحجم
+        font = ImageFont.load_default()
     box = draw.textbbox((0, 0), letter, font=font)
     draw.text(
         ((SIZE - (box[2] - box[0])) / 2 - box[0], (SIZE - (box[3] - box[1])) / 2 - box[1]),

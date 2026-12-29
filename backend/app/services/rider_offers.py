@@ -491,12 +491,6 @@ async def rider_view(session: AsyncSession, rider: User) -> RiderOffersView:
         for item in offers + [row for row in later if row.get("state") == "upcoming"]:
             if not item.get("badge"):
                 item["min_fare_terms"] = terms
-    # **«رحلة مجانية علينا» أوّلُ الصفحة** (الأمرُ النهائيّ ٢٨/١٢، رابعاً/٢) — **وبعد سطر الحدّ**: هي لأيِّ أجرة
-    from app.services import first_ride
-
-    card = await first_ride.my_card(session, rider)
-    if card is not None:
-        (offers if card["state"] == "available" else later).insert(0, card)
     return RiderOffersView(
         later=later,
         women_service=women["state"],

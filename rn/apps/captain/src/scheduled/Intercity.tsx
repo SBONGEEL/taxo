@@ -381,16 +381,6 @@ function TripCard({
         second={`${formatAmount(trip.price_seat, trip.currency)} ${cur} ${tr('للمقعد ·')} ${formatAmount(trip.price_car, trip.currency)} ${cur} ${tr('للسيارة')}`}
       />
 
-      {/* **ما يقبضه من هذه الرحلة وكيف** (0263) — رقما الخادم: نقداً بيده، وما يصل محفظتَه حين ينهيها (قبل العمولة) */}
-      {Number(trip.cash_due ?? 0) > 0 || Number(trip.to_wallet ?? 0) > 0 ? (
-        <View testID={`intercity-${trip.id}-money`}>
-          <MoneyLines
-            first={`${ui.pick('تحصّل نقداً', 'À encaisser')} ${formatAmount(trip.cash_due ?? '0', trip.currency)} ${cur}`}
-            second={`${ui.pick('ويصل محفظتك', 'Sur votre portefeuille')} ${formatAmount(trip.to_wallet ?? '0', trip.currency)} ${cur}`}
-          />
-        </View>
-      ) : null}
-
       {/* الركّابُ كما ينشرهم الباب: الاسمُ قبل الانطلاق بساعة، والرقمُ عند الانطلاق وحدَه — فلا يُطلب ما لم يصل */}
       {trip.passengers.length > 0 ? (
         <View style={styles.people} accessibilityLabel={tr('الركّاب')} testID={`intercity-${trip.id}-people`}>

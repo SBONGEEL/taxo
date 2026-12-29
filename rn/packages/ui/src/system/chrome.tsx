@@ -1,6 +1,6 @@
 // **هيكلُ الشاشة** — الرأسُ البرتقاليّ واللوحُ الصاعد. من لوحة ج المعتمدة (`.hbg` `.sht`). والشريطُ السفليُّ العائم في `bar.tsx`.
 
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Keyboard, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -60,23 +60,6 @@ export function OrangeHeader({
   );
 }
 
-// **الطلبُ الوارد يعلو كلَّ لوح** — النافذةُ (`Modal`) تُرسم فوق التطبيق كلِّه، فلوحٌ مفتوحٌ في الرئيسيّة كان يغطّي بطاقةَ الطلب.
-// يكتبه غلافُ الكابتن (`Shell`) ما دام طلبٌ معروضاً، ولا يبقى مرسوماً إلا لوحُ الطلب نفسِه (`urgent`)؛ وغيرُه يعود كما كان إن مضى.
-let sheetsHeld = false;
-const heldListeners = new Set<() => void>();
-export function holdSheets(on: boolean): void {
-  if (sheetsHeld === on) return;
-  sheetsHeld = on;
-  heldListeners.forEach((listener) => listener());
-}
-const subscribeHeld = (listener: () => void) => {
-  heldListeners.add(listener);
-  return () => {
-    heldListeners.delete(listener);
-  };
-};
-const readHeld = () => sheetsHeld;
-
 interface SheetProps {
   open: boolean;
   onClose: () => void;
@@ -87,13 +70,10 @@ interface SheetProps {
   scroll?: boolean;
   /** `false`: لمسُ الستار لا يُغلق — لورقةٍ تُعرض مرّةً واحدةً فلا تُحذف بلمسةٍ عارضة (ورقةُ الترحيب). زرُّ الرجوع يبقى مخرجاً */
   veilCloses?: boolean;
-  /** من الطلب نفسِه أو الرحلة — لا يحجبه وصولُ طلب */
-  urgent?: boolean;
 }
 
 /** لوحٌ يصعد من الأسفل — يُغلق بزرّ الرجوع، وبلمس الستار، وبزرّ الإغلاق؛ **ثلاثةُ مخارج** */
-export function Sheet({ open, onClose, title, children, testID, scroll = true, veilCloses = true, urgent = false }: SheetProps) {
-  const held = useSyncExternalStore(subscribeHeld, readHeld, readHeld) && !urgent;
+export function Sheet({ open, onClose, title, children, testID, scroll = true, veilCloses = true }: SheetProps) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -123,7 +103,7 @@ export function Sheet({ open, onClose, title, children, testID, scroll = true, v
       if (finished && !open) setMounted(false);
     });
   }, [at, open]);
-  if (!mounted || held) return null;
+  if (!mounted) return null;
   return (
     <Modal transparent visible statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: ui.c.veil, opacity: at }]}>

@@ -1773,9 +1773,6 @@ export interface IntercityTrip {
   currency: Currency;
   status: "open" | "departed" | "completed" | "cancelled";
   passengers: IntercityPassenger[];
-  /** **ما يحصّله نقداً وما يصل محفظتَه** من حجوزات الرحلة (0263) — من الخادم */
-  cash_due?: string | null;
-  to_wallet?: string | null;
 }
 
 // ═════════════════════════ محادثةُ الرحلة ومكالمتُها (SPEC §٦٦) — مرايا `schemas/trip_chat.py` و`schemas/ride_call.py`

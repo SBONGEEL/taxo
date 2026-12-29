@@ -53,7 +53,7 @@ export function RiderRow({ ride }: { ride: Ride }) {
       <Txt color="#FFFFFF" style={[styles.title, styles.grow]}>
         {tr('راكب TAXO')}
       </Txt>
-      <Sheet urgent open={open} onClose={close} title={tr('صورة الراكب')} testID="trip-rider-sheet">
+      <Sheet open={open} onClose={close} title={tr('صورة الراكب')} testID="trip-rider-sheet">
         <View style={styles.sheet}>
           <Face id={`${id}-big`} load={photo} size={170} background={ui.c.sunken} color={ui.c.text} style={styles.bigFace} testID="trip-rider-big" />
           {error ? <Txt color={ui.c.danger}>{error}</Txt> : null}
@@ -242,7 +242,7 @@ export function RefuseParcel({ ride, busy, onRefuse }: { ride: Ride; busy: boole
           {label}
         </Txt>
       </Press>
-      <Sheet urgent open={asking} onClose={() => setAsking(false)} title={label} testID="trip-refuse-sheet">
+      <Sheet open={asking} onClose={() => setAsking(false)} title={label} testID="trip-refuse-sheet">
         <View style={styles.sheet}>
           <Txt color={ui.c.muted}>{tr('تُلغى الرحلةُ بلا مالٍ على أحد.')}</Txt>
           <Button

@@ -37,7 +37,7 @@ def test_days_take_the_right_form(n: int, after: bool, expected: str) -> None:
 def test_every_unit_has_six_forms() -> None:
     from app.core.arabic_count import UNITS
 
-    assert set(UNITS) == {"day", "dinar", "hour", "minute", "ride", "point"}
+    assert set(UNITS) == {"day", "hour", "minute", "ride", "point"}
     assert count_of(1, "minute") == "دقيقة واحدة" and count_of(2, "hour", after=True) == "ساعتين"
     assert count_of(15, "minute") == "15 دقيقةً" and count_of(5, "ride") == "5 رحلات"
 

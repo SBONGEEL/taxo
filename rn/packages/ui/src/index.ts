@@ -39,7 +39,7 @@ export { dismissOpening } from './system/opening-target';
 export { HomeMark, Wordmark } from './system/Wordmark';
 export { WomenNotice } from './system/WomenNotice';
 export { BAR_VARIANTS, type BarTab, type BarVariant, FloatBar, setBarVariant, useBarClearance, useBarVariant } from './system/bar';
-export { OrangeHeader, StatusScrim, Sheet, holdSheets } from './system/chrome';
+export { OrangeHeader, StatusScrim, Sheet } from './system/chrome';
 export { Field, Toggle } from './system/controls';
 export { Button, type ButtonKind, Card, Chip, IconButton, Press, Row, Txt, usePending } from './system/primitives';
 export { OfflineBanner, Skeleton, SkeletonList, type StateKind, StateView } from './system/states';

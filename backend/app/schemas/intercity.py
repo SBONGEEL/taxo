@@ -76,18 +76,6 @@ class TripIn(BaseModel):
     min_seats: int = Field(ge=1, le=8)
 
 
-class QuoteOut(BaseModel):
-    """ثمنُ خيارٍ بعينه للراكب — مقاعدُ أو السيارةُ كاملة، وما يُطرح منه وما يدفعه."""
-
-    model_config = {"from_attributes": True}
-
-    seats: int
-    whole_car: bool
-    amount: Decimal
-    first_ride_cover: Decimal
-    due: Decimal
-
-
 class TripOut(BaseModel):
     id: uuid.UUID
     route: RouteOut
@@ -101,19 +89,12 @@ class TripOut(BaseModel):
     status: str
     #: **أسماءُ الركّاب للكبتن قبل الانطلاق بساعة، وأرقامُهم عند الانطلاق وحدَه** (§٦٣-هـ) — وفارغةٌ لغيره
     passengers: list[dict] = []
-    #: **للراكب وحدَه**: ثمنُ كلِّ خيارٍ متاح
-    quotes: list[QuoteOut] = []
-    #: **للكبتن وحدَه**: ما يحصّله نقداً وما يصل محفظتَه
-    cash_due: Decimal | None = None
-    to_wallet: Decimal | None = None
 
 
 class BookingIn(BaseModel):
     trip_id: uuid.UUID
     seats: int = Field(default=1, ge=1, le=8)
     whole_car: bool = False
-    #: **«رحلة مجانية علينا»** — باختيار الراكب صراحةً
-    first_ride: bool = False
 
 
 class IntercityBookingOut(BaseModel):
@@ -125,7 +106,5 @@ class IntercityBookingOut(BaseModel):
     seats: int
     whole_car: bool
     amount: Decimal
-    first_ride_cover: Decimal
-    due: Decimal
     payment: str
     status: str

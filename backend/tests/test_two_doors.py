@@ -152,10 +152,6 @@ def test_every_multi_door_computed_payload_is_classified() -> None:
 
 #: التصنيفُ بعلّته — والعلّةُ نصٌّ يُقرأ لا مجرّد وجودٍ في قائمة.
 CLASSIFIED: dict[str, str] = {
-    # **رحلةُ بين المدن** (0263): `cash_due` و`to_wallet` للكبتن وحدَه، وأبوابُه الخمسةُ وبابُ الراكب كلُّها من بانٍ واحد (`intercity_common.trip_out`)
-    "TripOut": (
-        "بانٍ واحد: `intercity_common.trip_out` ⇐ `intercity.captain_money` — وفارغان في باب الراكب بقصد"
-    ),
     # ✅ بانٍ واحد — «الفئات والتسعيرة» (أمرُ المالك ١٩/١٢)
     "ChangeOut": (
         "بانٍ واحد: `services.category_board._change_out` يبني كلَّ صفِّ سجلٍّ لأبوابه الخمسة (السجلّ، والإطفاء، والإشعال، والتراجع، "

@@ -75,9 +75,8 @@ RIDE_EVENT_TEXT: dict[RideEvent, tuple[str, str]] = {
     RideEvent.RIDE_COMPLETED: ("انتهت الرحلة", "شاشة الدفع بانتظارك"),
     RideEvent.RIDE_CANCELLED: ("أُلغيت الرحلة", "تم إلغاء الرحلة"),
     RideEvent.NO_DRIVER_FOUND: (
-        # نصُّ المالك (٢٩/١٢) — لا «لم نجد»: يعرف متى يعيد، وأنّ شيئاً لم يُؤخذ منه
-        "الكباتن مشغولون حالياً",
-        "جرّب بعد قليل. لم يُخصم منك شيء.",
+        "لم نجد كابتناً متاحاً",
+        "لم يقبل أي كابتن الطلب — حاول مرة أخرى",
     ),
     # المحطات الوسيطة (المرحلة 12-ب). و`stop_wait_exceeded` **ليس هنا**: نصُّه
     # يختلف بين الطرفين — الراكبُ يُقال له إن العدّاد صار يُحتسب، والكبتنُ إن
@@ -473,7 +472,7 @@ async def publish_ride_event(
         elif event is RideEvent.RIDE_COMPLETED and ride.final_fare is not None:
             paid_whole = first_ride.cover_on(ride, ride.final_fare) >= ride.final_fare
             if paid_whole:
-                text = (text[0], "رحلة مجانية علينا — لا شيء عليك")
+                text = (text[0], "رحلتك الأولى علينا — لا شيء عليك")
 
     message = PushMessage(
         title=text[0],
@@ -1218,8 +1217,8 @@ async def publish_booking_no_driver(
         redis,
         user_id=rider_id,
         message=PushMessage(
-            title="الكباتن مشغولون حالياً",
-            body="لم يبدأ مشوارك المحجوز. جرّب بعد قليل، ولم يُخصم منك شيء.",
+            title="لم نجد كابتناً لحجزك",
+            body="لم يقبل أيُّ كابتنٍ رحلتَك المجدولة. جرّب الطلبَ الآن.",
             data={
                 "type": "booking_no_driver",
                 "booking_id": str(booking_id),

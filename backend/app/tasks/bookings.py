@@ -14,7 +14,7 @@ import logging
 
 from app.core.db import SessionLocal
 from app.core.redis_client import get_redis_client
-from app.services import bookings, dispatch
+from app.services import bookings
 from app.tasks.celery_app import celery_app, run_async
 
 logger = logging.getLogger(__name__)
@@ -23,15 +23,10 @@ logger = logging.getLogger(__name__)
 async def _run() -> dict[str, int]:
     async with SessionLocal() as session:
         # `run_due` تُنهي معاملةَ كلِّ حجزٍ بنفسها وتُطلق التوزيعَ بعد الـcommit
-        tally = await bookings.run_due(session, get_redis_client())
-    # **ولا تعود المهمّةُ قبل أن يكتمل التوزيعُ الذي بدأته** — الحلقةُ تقف بعودتها فيتجمّد معها، ولا يصل الطلبُ كابتناً.
-    # والجلسةُ أُغلقت قبله: انتظارُ دقائقَ لا يُمسك اتصالَ قاعدة. والدورةُ التالية في عمليّةٍ أخرى لا تنتظر هذه
-    await dispatch.settle()
-    return tally
+        return await bookings.run_due(session, get_redis_client())
 
 
-# **وحدُّ وقتها أوسعُ من العامّ** (٣٠٠ ث): البحثُ عن كابتنٍ دقائق، والرفضُ والعرضُ المقابل يمدّانه
-@celery_app.task(name="app.tasks.bookings.run_due_bookings", soft_time_limit=1500, time_limit=1560)
+@celery_app.task(name="app.tasks.bookings.run_due_bookings")
 def run_due_bookings() -> dict[str, int]:
     tally = run_async(_run())
     if any(count for key, count in tally.items() if key != "missed") or tally["missed"]:

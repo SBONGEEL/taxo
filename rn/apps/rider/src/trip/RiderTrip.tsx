@@ -17,7 +17,7 @@ import { noDestination } from '@/lib/hourly';
 import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { UNCONFIRMED_FLAG } from '@/lib/payment';
-import { isFirstRide, useFirstRide } from '@/lib/first-ride';
+import { useFirstRide } from '@/lib/first-ride';
 import { useRide } from '@/lib/ride';
 import { formatDistance, formatDuration } from '@/lib/utils';
 import { carKey } from '@/taxo2/cars';
@@ -115,8 +115,6 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
               gender_preference: previous.gender_preference,
               stops: previous.stops.map((stop) => ({ lat: stop.lat, lng: stop.lng, address: stop.address })),
               widen_search: true,
-              // **ما رأته قبل الطلب هو ما يُعاد به** — الرحلةُ المجّانيّة لا تسقط بإعادة البحث (عيبٌ وُجد ٢٩/١٢: كانت 0 فصارت 2.23)
-              first_ride: isFirstRide(previous) || undefined,
             }
           : {
               pickup: previous.pickup,
@@ -125,8 +123,6 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
               pickup_address: previous.pickup_address,
               dropoff_address: previous.dropoff_address,
               gender_preference: 'any',
-              stops: previous.stops.map((stop) => ({ lat: stop.lat, lng: stop.lng, address: stop.address })),
-              first_ride: isFirstRide(previous) || undefined,
               // بالطريقة التي أُرسلت مع الأولى — ما اختارته قبل دقائق لا تُسأل عنه ثانيةً، ومطفأً لا شيء
               payment_method: unconfirmedOn ? (previous.payment_method_hint ?? undefined) : undefined,
             },

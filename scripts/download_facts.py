@@ -23,8 +23,6 @@ from datetime import datetime
 from pathlib import Path
 
 APPS = ("rider", "driver")
-#: **ما يُنزَّل ملفُّه من الصفحة** — والراكبُ من Google Play وحدَه (أمرُ المالك ٢٠٢٦-١٢-٢٨)، فلا رقمَ حزمةٍ له في المعاينة: رقمُ المتجر غيرُه
-FILES = ("driver",)
 FIELDS = ("version_name", "version_code", "built_at", "size", "sha256")
 DASH = "—"
 NAMES = {"rider": "الراكب", "driver": "الكبتن"}
@@ -66,7 +64,7 @@ def summary(apps: dict[str, dict]) -> str:
     """**سطرُ معاينة الرابط** — الإصدارُ ورمزُه لكلِّ تطبيقٍ منشور، وتاريخُ البناء."""
     parts = []
     built = None
-    for key in FILES:
+    for key in APPS:
         values = facts(apps.get(key))
         if values["version_name"] == DASH:
             continue

@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import uuid
 from decimal import Decimal
 
@@ -234,32 +233,3 @@ async def test_the_second_seat_never_exceeds_the_captains_total(
     assert joined.share_seat == 2 and joined.first_ride_cover_at_ride == Decimal("1.000")
     async with session_factory() as session:
         assert (await session.get(Ride, uuid.UUID(lead["id"]))).first_ride_cover_at_ride == THREE
-
-
-@pytest.mark.parametrize(
-    ("before", "after"),
-    # (رصيدُه قبلها) ⇐ (الرصيد، المجمّد، العاديّ) بعد رحلةٍ أولى بثلاثة
-    [("0", ("3.000", "3.000", "0.000")), ("3.000", ("6.000", "5.000", "1.000")), ("5.000", ("8.000", "5.000", "3.000"))],
-)
-async def test_the_cover_fills_the_frozen_five_first_and_once_even_when_completed_twice(
-    client: AsyncClient, admin_headers: dict, jordan_settings: None, jordan_wallet: None, session_factory, before: str, after: tuple
-) -> None:
-    """**لحظةَ الإنهاء تدخل محفظةَ الكابتن بلا ضغطة** — المجمّدُ أوّلاً حتى خمسة، وما زاد عاديّ (أمرُ المالك ٢٨/١٢، ثالثاً). وإنهاءان معاً قيدٌ واحد."""
-    await _open(session_factory)
-    patched = await client.patch(
-        "/admin/settings/wallet/JO", json={"withdrawal_reserve_amount": "5.000", "min_withdrawal_amount": "10.000"}, headers=admin_headers
-    )
-    assert patched.status_code == 200, patched.text
-    driver = await approved_driver(client, session_factory)
-    if Decimal(before) > 0:
-        await topup_wallet(client, admin_headers, driver["user_id"], before)
-    await bring_online(client, driver, NEAR_PICKUP)
-    rider = await rider_session(client)
-    ride = await _accept(client, rider, driver, BASE)
-    for step in ("arrive", "start"):
-        assert (await client.post(f"/rides/{ride['id']}/{step}", headers=driver["headers"])).status_code == 200
-    twice = await asyncio.gather(*(client.post(f"/rides/{ride['id']}/complete", headers=driver["headers"]) for _ in range(2)))
-    assert sorted(answer.status_code for answer in twice) == [200, 409]
-    wallet = (await client.get("/wallet/me/driver", headers=driver["headers"])).json()
-    assert (wallet["balance"], wallet["reserved_amount"], wallet["available_for_withdrawal"]) == after
-    assert wallet["withdrawal_block"] == "below_minimum", "لا سحبَ تحت عشرة"

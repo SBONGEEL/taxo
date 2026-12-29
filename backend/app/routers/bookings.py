@@ -44,9 +44,7 @@ async def _out(session, booking: RideBooking) -> BookingOut:
     first = None
     if booking.first_ride_cover_at_booking is not None and shown is not None:
         covered = min(booking.first_ride_cover_at_booking, shown)
-        first = FirstRideQuoteOut(
-            covered_amount=covered, due_amount=shown - covered, max_amount=booking.first_ride_cover_at_booking
-        )
+        first = FirstRideQuoteOut(covered_amount=covered, due_amount=shown - covered)
     return BookingOut(
         first_ride=first,
         **{

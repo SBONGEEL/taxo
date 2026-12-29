@@ -99,15 +99,10 @@ async def estimate_note(session: AsyncSession, country: CountryCode, fare: Decim
 
 
 def floor_text(floor: Decimal, country: CountryCode) -> str:
-    """**الحدُّ بكلمات الراكب** — «دينارين» لا «2.000 JOD»: الأصفارُ الزائدةُ تُحذف، والعملةُ باسمها."""
-    from app.core.arabic_count import count_of
-
+    """**الحدُّ بكلمات الراكب** — «2 دينار» لا «2.000 JOD»: الأصفارُ الزائدةُ تُحذف، والعملةُ باسمها."""
     plain = format(floor.normalize(), "f")
     if "." in plain:
         plain = plain.rstrip("0").rstrip(".")
-    # **والعددُ مع معدوده** (أمرُ المالك ٢٩/١٢): «دينارين» لا «2 دينار»
-    if country is CountryCode.JO and "." not in plain:
-        return count_of(int(plain), "dinar", after=True)
     # «دينار» لا «دينار أردني» — بنصِّ المالك؛ والسوقُ معروفٌ للراكب
     name = CURRENCY_NAME[currency_for_country(country)].split()[0]
     return f"{plain} {name}"

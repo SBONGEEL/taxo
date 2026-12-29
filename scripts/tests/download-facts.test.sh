@@ -26,8 +26,7 @@ run
 [ "$(val rider.built_at)" = "21 ديسمبر 2026" ] && ok "التاريخُ كما تكتبه الصفحة" || bad "التاريخ: $(val rider.built_at)"
 [ "$(val driver.size)" = "10.0 م.ب" ] && ok "الحجمُ بالميغابايت" || bad "الحجم: $(val driver.size)"
 [ "$(val rider.sha256)" = "$SHA_R" ] && ok "البصمةُ كاملة" || bad "البصمة: $(val rider.sha256)"
-# الراكبُ من المتجر وحدَه (أمرُ المالك ٢٠٢٦-١٢-٢٨) — فلا رقمَ حزمةٍ له في المعاينة
-grep -qF ' — الإصدار: الكبتن 2.0.2010 (2010)، بتاريخ 21 ديسمبر 2026' "$T/facts/summary.txt" && ! grep -q 'الراكب' "$T/facts/summary.txt" && ok "سطرُ المعاينة بإصدار الكبتن وحدَه" || bad "المعاينة: $(cat "$T/facts/summary.txt")"
+grep -q 'الراكب 2.0.2010 (2010) · الكبتن 2.0.2010 (2010)، بتاريخ 21 ديسمبر 2026' "$T/facts/summary.txt" && ok "سطرُ المعاينة بالإصدارين" || bad "المعاينة: $(cat "$T/facts/summary.txt")"
 ! grep -qxF -- '—' "$T"/facts/rider.*.txt "$T"/facts/driver.*.txt && ok "لا شَرطةَ وكلُّ شيءٍ مقروء" || bad "شَرطةٌ في بيانٍ كامل"
 
 cat > "$T/manifest.json" <<JSON

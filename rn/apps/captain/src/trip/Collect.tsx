@@ -240,7 +240,7 @@ export function Collect({ ride, onDone }: { ride: Ride; onDone: () => void }) {
       <OrangeHeader testID="collect-header">
         <View style={styles.head}>
           <View style={[styles.check, { backgroundColor: ui.c.headerInk }]}>
-            <LineIcon name="check" size={22} color={ui.women ? '#F28CC4' : '#FF7A45'} />
+            <LineIcon name="check" size={22} color="#FF7A45" />
           </View>
           <View style={styles.grow}>
             <Txt v="title" color={ui.c.onHeader} numberOfLines={1} testID="collect-title">
@@ -256,7 +256,7 @@ export function Collect({ ride, onDone }: { ride: Ride; onDone: () => void }) {
       <ScrollView style={styles.grow} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={[styles.due, { elevation: elevation.raised, borderColor: ui.c.inkBorder }]} testID="collect-due">
           <InkSurface id="taxo-collect" />
-          <Txt color={inHand ? (ui.women ? '#F28CC4' : '#FF8A5C') : 'rgba(255,255,255,0.75)'} style={styles.caption} testID="collect-caption">
+          <Txt color={inHand ? '#FF8A5C' : 'rgba(255,255,255,0.75)'} style={styles.caption} testID="collect-caption">
             {caption}
           </Txt>
           <View style={styles.amountRow}>

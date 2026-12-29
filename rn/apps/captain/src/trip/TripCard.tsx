@@ -331,7 +331,7 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
         </Press>
       )}
 
-      <Sheet urgent open={picking} onClose={() => setPicking(false)} title={tr('سبب الإلغاء')} testID="trip-cancel-sheet">
+      <Sheet open={picking} onClose={() => setPicking(false)} title={tr('سبب الإلغاء')} testID="trip-cancel-sheet">
         <View style={styles.sheet}>
           {reasons.map((option, index) => {
             const on = reason?.label === option.label;

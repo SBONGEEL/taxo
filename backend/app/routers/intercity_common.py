@@ -23,7 +23,6 @@ from app.schemas.intercity import (
     IntercityBookingOut,
     PermitIn,
     PermitOut,
-    QuoteOut,
     RouteIn,
     RouteOut,
     RoutePatch,
@@ -33,7 +32,7 @@ from app.schemas.intercity import (
 from app.services import audit, intercity, rounding
 
 
-async def trip_out(session, trip: IntercityTrip, *, for_driver: bool = False, quotes: list[intercity.Quote] | None = None) -> TripOut:
+async def trip_out(session, trip: IntercityTrip, *, for_driver: bool = False) -> TripOut:
     route = await session.get(IntercityRoute, trip.route_id)
     passengers: list[dict] = []
     if for_driver and trip.status in ("open", "departed") and trip.departs_at - intercity._now() <= timedelta(hours=1):
@@ -44,7 +43,6 @@ async def trip_out(session, trip: IntercityTrip, *, for_driver: bool = False, qu
         )
         for name, phone, seats in rows:
             passengers.append({"name": name, "seats": seats, "phone": phone if trip.status == "departed" else None})
-    money = await intercity.captain_money(session, trip.id) if for_driver else None
     return TripOut(
         id=trip.id,
         route=RouteOut.model_validate(route),
@@ -60,9 +58,6 @@ async def trip_out(session, trip: IntercityTrip, *, for_driver: bool = False, qu
         currency=currency_for_country(route.country_code),
         status=trip.status,
         passengers=passengers,
-        quotes=[QuoteOut.model_validate(row) for row in quotes or []],
-        cash_due=money.cash if money else None,
-        to_wallet=money.wallet if money else None,
     )
 
 
@@ -73,8 +68,6 @@ async def booking_out(session, row: IntercityBooking) -> IntercityBookingOut:
         seats=row.seats,
         whole_car=row.whole_car,
         amount=row.amount,
-        first_ride_cover=row.cover,
-        due=row.due,
         payment=row.payment,
         status=row.status,
     )

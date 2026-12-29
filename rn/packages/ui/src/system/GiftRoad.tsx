@@ -214,7 +214,6 @@ export function GiftRoad({ stage, progress, title, left, cta, gained, label, onP
             pointerEvents="none"
             style={[
               styles.gained,
-              ui.women ? { backgroundColor: '#F3B6D6' } : null,
               {
                 opacity: rise.interpolate({ inputRange: [0, 0.08, 0.75, 1], outputRange: [0, 1, 1, 0] }),
                 transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [10, -6] }) }],
