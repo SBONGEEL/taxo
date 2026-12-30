@@ -160,12 +160,15 @@ async def _first_ride_quote(session, rider: User, payload: RideEstimateRequest, 
 async def my_first_ride(rider: RiderUser, session: DbSession) -> FirstRideOfferOut:
     """**«رحلتك الأولى علينا»** — أهي لهذا الراكب الآن؟ (`services/first_ride.py`)"""
     from app.services import first_ride
+    from app.services.notifications import CAPTAINS_BUSY
 
     offer = await first_ride.for_rider(session, rider)
     if offer is None:
         return FirstRideOfferOut(available=False)
     return FirstRideOfferOut(
-        available=True, max_amount=offer.max_amount, min_ride_km=offer.min_ride_km, currency=offer.currency, busy_message=offer.busy_message,
+        available=True, max_amount=offer.max_amount, min_ride_km=offer.min_ride_km, currency=offer.currency,
+        # **الرسالةُ واحدةٌ لكلِّ سبب** (أمرُ المالك ٣٠/١٢) — والنسخُ المنشورةُ ترسم ما يصلها هنا
+        busy_message="، ".join(CAPTAINS_BUSY),
     )
 
 

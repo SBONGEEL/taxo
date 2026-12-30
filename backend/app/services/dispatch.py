@@ -555,6 +555,7 @@ async def _ranked_candidates(
     tried: set[uuid.UUID],
     gender: GenderMatch | None = None,
     test: bool = False,
+    rules: DispatchRules | None = None,
 ) -> list[geo.DriverPresence]:
     """المؤهَّلون مرتَّبين من الأقرب — **قائمةٌ لا واحد**.
 
@@ -562,20 +563,14 @@ async def _ranked_candidates(
     2026-08-30)، **والتسلسليُّ يأخذ أوّلَها** — فترتيبٌ واحدٌ للنمطين، ولا
     دالّتان تُرتِّبان بطريقتين تفترقان أوّلَ تعديل.
 
-    يبدأ البحث بثلاثة كيلومترات ويتوسع لسبعة إن خلت الدائرة (SPEC القسم 5.3)
-    — **وإلى عشرة في الطلب المجنَّس** (المرحلة 10-ج)، لأن دائرة المرشَّحين فيه
-    أضيق ابتداءً فالتوسعةُ هي ما يفرق بين كبتنةٍ على بعد ثمانية كيلومترات
-    و«لم نجد كبتناً».
+    يبدأ البحث بنطاق الدولة ويتوسع إن خلت الدائرة من مؤهَّل (SPEC القسم 5.3، وأمرُ المالك ٣٠/١٢: ١٥ ثمّ ٢٥ ثمّ ٣٥ كم)
+    — `DispatchRules.radii`، ومنها دوائرُ الطلب المجنَّس.
     """
     gendered = gender is not None and gender.preference is not GenderPreference.ANY
-    widest = (
-        # **«انتظري، نوسّع البحث»** (§٦٤-ج/٤-٣): أوسعُ للطلب النسائيّ وحدَه — **وشرطُ الجنس هو هو**، فلا يقع على رجل
-        geo.GENDERED_WIDENED_SEARCH_RADIUS_KM
-        if gendered and ride.search_widened
-        else geo.GENDERED_MAX_SEARCH_RADIUS_KM
-        if gendered
-        else geo.MAX_SEARCH_RADIUS_KM
-    )
+    # **الدوائرُ من إعداد الدولة** (أمرُ المالك ٣٠/١٢) — والبحثُ يقرأها مرّةً عند بدئه، فالتعديلُ من اللوحة يسري على الطلب التالي
+    if rules is None:
+        rules = await rules_for(session, ride.country_code)
+    radii = rules.radii(gendered=gendered, waiting=ride.search_widened)
     # **فئاتُ المركبة المقبولةُ من الحضور** (§٦٧-ج/٣ و§٩١-ب/٩): المدمجةُ ومن فوقها ممّن أُشعل فيه «الأعلى يأخذ الأدنى»؛ و`None` لا تصفية
     accepted_keys = await categories.presence_keys(session, ride.country_code, ride.vehicle_category)
     # **«راكب مميّز» بأولويّة المطابقة** (SPEC §١١٤-د/هـ): يبدأ بحثُه من الدائرة الواسعة فيُعرض على أكثرِ الكباتن من أوّل جولة —
@@ -584,7 +579,7 @@ async def _ranked_candidates(
 
     rider = await session.get(User, ride.rider_id)
     premium = rider is not None and await rider_offers.priority_for(session, rider)
-    for radius in (widest,) if premium else (geo.SEARCH_RADIUS_KM, widest):
+    for radius in radii[-1:] if premium else radii:
         presences = [
             presence
             for presence in await geo.nearby(
@@ -593,6 +588,7 @@ async def _ranked_candidates(
                 lat=ride.pickup_lat,
                 lng=ride.pickup_lng,
                 radius_km=radius,
+                limit=geo.DISPATCH_LIMIT,
             )
             if presence.driver_id not in tried
             # **فئةُ المركبة في الحضور تحسم المدمجتين وحدهما** (§٦٧-ج/٣) — والجديدةُ يحسمها شرطُها في `_eligible_levels`
@@ -650,6 +646,14 @@ async def _ranked_candidates(
         penalties = await categories.higher_penalties(
             session, ride.country_code, ride.vehicle_category, [p.driver_id for p in ranked]
         )
+        # **و«أوّلاً» في القرب وحدَه** (أمرُ المالك ٣٠/١٢: «الأقرب يبقى أولاً دائماً»): الدائرةُ صارت ١٥ كم، فكابتنُ الفئة على ١٤ كم
+        # كان سيسبق من هو على نصف كيلو. فمن بَعُد من فئة الطلب فوق ٣ كم — الدائرةِ الأولى يومَ كُتبت القاعدة — يُرتَّب بالأقرب مع غيره
+        if penalties:
+            penalties = {
+                p.driver_id: categories.STRICT_HIGHER_PENALTY_METERS
+                for p in ranked
+                if p.driver_id in penalties or p.distance_km > SAME_CATEGORY_NEAR_KM
+            }
         if discounts or boosts or penalties:
             ranked.sort(
                 key=lambda p: (
@@ -669,6 +673,9 @@ async def _ranked_candidates(
 
     return []
 
+
+#: **إلى أيِّ بُعدٍ يسبق كابتنُ الفئة المطلوبة من هو أعلى وأقرب** (§١٢٠/٣)
+SAME_CATEGORY_NEAR_KM = 3.0
 
 #: **دقّةُ التوزيع بفواصل طويلة** (§٧٥-ج): كم مرشّحاً من الأقرب يُستحدث موقعُه، ومتى يُعدّ الموقعُ قديماً، وكم يُنتظر الجواب
 FRESH_CANDIDATES = 5
@@ -1053,6 +1060,7 @@ async def _run(ride_id: uuid.UUID) -> None:
                     tried=await cooled_drivers(redis, ride_id),
                     gender=match,
                     test=test,
+                    rules=rules,
                 )
                 wanted = (
                     rules.broadcast_batch_size

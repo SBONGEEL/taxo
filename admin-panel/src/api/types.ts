@@ -4414,6 +4414,22 @@ export interface SupportContacts {
 
 /** **درجةُ جودة الكبتن** (البند ٣) — الأوزانُ والمفتاحُ لكلِّ دولة؛ والمطفأُ يُحسب ولا يؤثّر. */
 /** إعدادُ «طلب قريب» لدولة — والنصُّ ما يصل الكابتنَ فعلاً (المعتمدُ حيث لم يُعدَّل) */
+/** **«نطاق الكباتن»** (أمرُ المالك ٣٠/١٢) — الدوائرُ الثلاثُ ونطاقُ غير المتّصلين، والمتّصلون الآن وطلباتُ اليوم بلا كابتن */
+export interface CaptainRange {
+  country_code: CountryCode;
+  search_radius_km: number;
+  expanded_radius_km: number;
+  max_radius_km: number;
+  gendered_wait_radius_km: number;
+  offline_radius_km: number;
+  offline_enabled: boolean;
+  online_captains: number;
+  no_captain_today: number;
+  last_change: { at: string; by: string | null; changes: Record<string, { before: number; after: number }> } | null;
+}
+
+export type CaptainRangeUpdate = Pick<CaptainRange, "search_radius_km" | "expanded_radius_km" | "max_radius_km" | "offline_radius_km">;
+
 export interface NearbySetting {
   country_code: CountryCode;
   enabled: boolean;

@@ -62,7 +62,7 @@ VARIABLES = ("area", "distance", "fare", "time")
 @dataclass(frozen=True)
 class Rules:
     enabled: bool = False
-    radius_km: int = 7
+    radius_km: int = 25
     spot_max_age_hours: int = 24
     distance_fresh_minutes: int = 60
     wait_seconds: int = 20

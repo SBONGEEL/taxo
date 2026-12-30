@@ -12,10 +12,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 
 from app.core.deps import DbSession, SettingsWriter, StaffUser
-from app.core.exceptions import InvalidInput
-from app.models.enums import AuditAction, CountryCode
+from app.core.exceptions import InvalidInput, PermissionDenied
+from app.models.enums import AdminPermission, AuditAction, CountryCode
 from app.models.nearby_alert import NearbyAlertSetting
-from app.services import audit, nearby_alerts
+from app.services import audit, nearby_alerts, permissions
 
 router = APIRouter(prefix="/admin/nearby-alerts", tags=["admin"])
 
@@ -49,7 +49,7 @@ class NearbySettingUpdate(BaseModel):
     """**النصُّ الفارغُ يعيد المعتمد** — والمجهولُ من المتغيّرات يُرفض فلا يصل الكابتنَ قوسٌ."""
 
     enabled: bool | None = None
-    radius_km: int | None = Field(default=None, ge=1, le=30)
+    radius_km: int | None = Field(default=None, ge=1, le=50)
     spot_max_age_hours: int | None = Field(default=None, ge=1, le=72)
     distance_fresh_minutes: int | None = Field(default=None, ge=0, le=1440)
     wait_seconds: int | None = Field(default=None, ge=0, le=120)
@@ -114,6 +114,9 @@ async def update_settings(country_code: CountryCode, payload: NearbySettingUpdat
             values[name] = text if text and text != nearby_alerts.TEXTS[name] else None
     if any(value is None for name, value in values.items() if name not in nearby_alerts.TEXTS):
         raise InvalidInput("الرقمُ مطلوب")
+    # **والنطاقُ للمالك ومن يأذن له** (أمرُ المالك ٣٠/١٢) — من بطاقته أو من هنا، والبابان بصلاحيّةٍ واحدة
+    if values.get("radius_km", row.radius_km) != row.radius_km and not await permissions.holds(session, admin_user, AdminPermission.MARKETS_MANAGE):
+        raise PermissionDenied("تعديل النطاق للمالك ومن يأذن له")
     changed = audit.apply_changes(row, values)
     await session.flush()
     if changed:

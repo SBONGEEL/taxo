@@ -168,3 +168,19 @@ async def test_an_economy_request_reaches_comfort_only_when_no_economy_captain_t
     body = accepted.json()
     assert body["vehicle_category"] == "economy"
     assert body["estimated_fare"] == quoted
+
+
+async def test_a_far_captain_of_the_same_category_does_not_jump_the_near_one(
+    client: AsyncClient, session_factory, admin_headers: dict
+) -> None:
+    """**«الأقرب يبقى أولاً دائماً»** (أمرُ المالك ٣٠/١٢): الدائرةُ الأولى صارت ١٥ كم، فاقتصاديٌّ على ١٠ كم لا يسبق مريحاً على ٧٠٠ م."""
+    comfort = await approved_driver(client, session_factory, DRIVER, category="comfort")
+    economy = await approved_driver(client, session_factory, SECOND_DRIVER, plate_number="AMM-4343")
+    await _comfort_row(session_factory)
+    await _set_mode(client, admin_headers, serves_lower_mode="mandatory", serves_lower_order="same_first")
+    await bring_online(client, comfort)
+    await bring_online(client, economy, {"lat": 31.9539 + 10 / 111.2, "lng": 35.9106})
+    ride = await request_ride(client, (await rider_session(client))["headers"], category="economy")
+    await wait_for_offer(ride["id"], uuid.UUID(str(comfort["driver_id"])))
+    assert (await client.post(f"/rides/{ride['id']}/decline", headers=comfort["headers"])).status_code == 204
+    await wait_for_offer(ride["id"], uuid.UUID(str(economy["driver_id"])))

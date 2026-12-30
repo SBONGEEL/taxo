@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import Boolean, CheckConstraint, Integer, String, UniqueConstraint, text
+from sqlalchemy import Boolean, CheckConstraint, Integer, SmallInteger, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UUIDMixin, pg_enum
@@ -58,9 +58,20 @@ class DispatchSetting(UUIDMixin, TimestampMixin, Base):
     serves_lower_order: Mapped[str] = mapped_column(String(16), nullable=False, server_default=text("'same_first'"))
     #: ما يُعدّ «تقارباً» في `same_first` — يُضاف إلى مسافة كابتن الفئة الأعلى عند الترتيب
     serves_lower_margin_meters: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("500"))
+    #: **نطاقُ الكباتن** (أمرُ المالك ٣٠/١٢، الترحيلة `0265`) — البدايةُ ثمّ التوسعةُ الأولى ثمّ الأقصى، بالكيلومتر. تُعدَّل من بطاقة الرئيسيّة
+    search_radius_km: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("15"))
+    expanded_radius_km: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("25"))
+    max_radius_km: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("35"))
+    #: الطلبُ النسائيُّ بعد «انتظري، نوسّع البحث» — وقبلها يقف عند التوسعة الأولى
+    gendered_wait_radius_km: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("40"))
 
     __table_args__ = (
         UniqueConstraint("country_code", name="dispatch_settings_country"),
+        CheckConstraint(
+            "search_radius_km BETWEEN 1 AND 50 AND expanded_radius_km BETWEEN search_radius_km AND 50"
+            " AND max_radius_km BETWEEN expanded_radius_km AND 50 AND gendered_wait_radius_km BETWEEN 1 AND 50",
+            name="dispatch_radius_range",
+        ),
         CheckConstraint(
             "offer_timeout_seconds BETWEEN 3 AND 120",
             name="dispatch_offer_timeout_range",

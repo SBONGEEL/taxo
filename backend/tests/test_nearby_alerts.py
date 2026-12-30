@@ -35,7 +35,7 @@ from tests.helpers import (
     wait_until,
 )
 
-FAR_AWAY = {"lat": 32.0600, "lng": 35.9106}  # ~11.8 كم
+FAR_AWAY = {"lat": 32.2000, "lng": 35.9106}  # ~27 كم: خارج نطاق غير المتّصلين (25)
 
 
 async def _switch(session_factory, **values) -> None:

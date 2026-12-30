@@ -155,6 +155,8 @@ import type {
   CampaignActivity,
   CampaignStats,
   CampaignAudience,
+  CaptainRange,
+  CaptainRangeUpdate,
   CancellationChargeRow,
   CancellationChargeStatus,
   CancellationSetting,
@@ -3293,6 +3295,12 @@ export const getQuickReplies = (country: CountryCode) =>
 
 export const saveQuickReplies = (country: CountryCode, body: { driver_texts: string[]; rider_texts: string[] }) =>
   api.put<QuickReplySettings>(`/admin/quick-replies/${country}`, body);
+
+/** **«نطاق الكباتن»** (أمرُ المالك ٣٠/١٢) — القراءةُ للطاقم، **والكتابةُ `markets.manage`**: للمالك ومن يأذن له، والخادمُ يردّ غيرَه */
+export const listCaptainRanges = () => api.get<CaptainRange[]>("/admin/captain-range");
+
+export const updateCaptainRange = (country: CountryCode, payload: CaptainRangeUpdate) =>
+  api.patch<CaptainRange>(`/admin/captain-range/${country}`, payload);
 
 /** **«طلب قريب» للكباتن غير المتّصلين** (أمرُ المالك ٢٠٢٦-١٢-٢٩ ليلاً) — كلُّ دولة، والغائبةُ بالافتراضيّ المطفأ. */
 export const listNearbySettings = () => api.get<NearbySetting[]>("/admin/nearby-alerts/settings");

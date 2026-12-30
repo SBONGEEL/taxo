@@ -292,7 +292,7 @@ async def nearby_available(
     from app.services import dispatch, map_settings
 
     # **حدُّ الخريطةِ من إعداداتها لا من ثوابت التوزيع** (قرارُ المالك
-    # 2026-08-22): `geo.SEARCH_RADIUS_KM` قاعدةُ مواصفةٍ للتوزيع، وهذه تفضيلُ
+    # 2026-08-22): `dispatch_settings` قاعدةُ التوزيع، وهذه تفضيلُ
     # عرضٍ لسوق. وخلطُهما يجعل حقلَ عرضٍ في اللوحة يغيّر **من يصله الطلب**.
     limits = await map_settings.limits_for(session, country_code)
     presences = await geo.nearby(
@@ -344,14 +344,17 @@ async def nearby_categories(redis: Redis, session: AsyncSession, *, rider: User,
     ولا كلفة: حضورُ Redis ثمّ سؤالُ «المؤهَّل» نفسِه الذي يسأله التوزيع (`dispatch.eligible_driver_ids`) **لكلِّ فئةٍ بشرطها** —
     و`driver_clause` فيه يحمل «الأعلى يأخذ الأدنى» (`categories.takers`)، فكبتنُ «مريح» يجعل «اقتصادي» متاحاً حيث أُشعل وحدَه.
 
-    **و«قريب» نصفُ قطر الخريطة** (`map_settings`) — ما يُرسم سياراتٍ هو ما يُقال متاحاً، فلا تقول الورقةُ «غير متاح» وسيارةٌ من
-    الفئة على الخريطة تحتها. **والتفضيلُ والعالمُ كما في الخريطة** (`nearby_available`): تفضيلُ الملف، ووسمُ التجربة.
+    **و«قريب» بدايةُ نطاق التوزيع** (أمرُ المالك ٣٠/١٢) — من يصله الطلبُ من أوّل دائرةٍ متاحٌ ولو لم تُرسم سيارتُه، ولا تقلّ عن نصف
+    قطر الخريطة فلا تقول الورقةُ «غير متاح» وسيارةٌ من الفئة على الخريطة تحتها. **والتفضيلُ والعالمُ كما في الخريطة** (`nearby_available`): تفضيلُ الملف، ووسمُ التجربة.
     """
-    from app.services import categories, dispatch, map_settings
+    from app.services import categories, dispatch, dispatch_settings, map_settings
 
     country = rider.country_code
     limits = await map_settings.limits_for(session, country)
-    presences = await geo.nearby(redis, country_code=country, lat=lat, lng=lng, radius_km=limits.radius_km)
+    rules = await dispatch_settings.rules_for(session, country)
+    presences = await geo.nearby(
+        redis, country_code=country, lat=lat, lng=lng, radius_km=max(limits.radius_km, rules.search_radius_km), limit=geo.DISPATCH_LIMIT
+    )
     if not presences:
         return []
     match = await dispatch.gender_match(

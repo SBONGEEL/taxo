@@ -68,17 +68,16 @@ logger = logging.getLogger(__name__)
 # مخرجُ التوزيع الذي لا يعرفه الراكب بغير بثّ. ما ليس هنا يبقى على WebSocket
 # وحده: `ride_offer` له دالته (أولوية عالية)، وأحداثُ انقطاع الكبتن تخص
 # شاشةً مفتوحة أثناء رحلة جارية.
+#: **الرسالةُ الواحدةُ حين لا كابتن، لأيِّ سببٍ كان** (أمرُ المالك ٣٠/١٢: «لا رسالة غيرها») — فوريّةً أو محجوزةً أو الرحلةَ الأولى
+CAPTAINS_BUSY = ("الكباتن مشغولون حالياً", "جرّب بعد قليل")
+
 RIDE_EVENT_TEXT: dict[RideEvent, tuple[str, str]] = {
     RideEvent.DRIVER_ASSIGNED: ("تم قبول رحلتك", "الكابتن في طريقه إلى نقطة الانطلاق"),
     RideEvent.DRIVER_ARRIVED: ("وصل الكابتن", "الكابتن بانتظارك في نقطة الانطلاق"),
     RideEvent.RIDE_STARTED: ("بدأت الرحلة", "رحلة موفقة"),
     RideEvent.RIDE_COMPLETED: ("انتهت الرحلة", "شاشة الدفع بانتظارك"),
     RideEvent.RIDE_CANCELLED: ("أُلغيت الرحلة", "تم إلغاء الرحلة"),
-    RideEvent.NO_DRIVER_FOUND: (
-        # نصُّ المالك (٢٩/١٢) — لا «لم نجد»: يعرف متى يعيد، وأنّ شيئاً لم يُؤخذ منه
-        "الكباتن مشغولون حالياً",
-        "جرّب بعد قليل. لم يُخصم منك شيء.",
-    ),
+    RideEvent.NO_DRIVER_FOUND: CAPTAINS_BUSY,
     # المحطات الوسيطة (المرحلة 12-ب). و`stop_wait_exceeded` **ليس هنا**: نصُّه
     # يختلف بين الطرفين — الراكبُ يُقال له إن العدّاد صار يُحتسب، والكبتنُ إن
     # له مخرجاً — فبابُه `publish_stop_wait_exceeded` كما لانقضاء مهلة كليك
@@ -480,14 +479,12 @@ async def publish_ride_event(
 
     from app.services import rounding
 
-    # **الرحلةُ الأولى** (`services/first_ride.py`): «مشغولون» بنصّ اللوحة لا «لم نجد كابتناً»، وما غطّته TAXO كلَّه لا شاشةَ دفعٍ تنتظره
+    # **الرحلةُ الأولى** (`services/first_ride.py`): ما غطّته TAXO كلَّه لا شاشةَ دفعٍ تنتظره
     paid_whole = False
     if ride.first_ride_cover_at_ride is not None:
         from app.services import first_ride
 
-        if event is RideEvent.NO_DRIVER_FOUND:
-            text = ("لم تبدأ رحلتك بعد", (await first_ride.settings_for(session, ride.country_code)).busy_message)
-        elif event is RideEvent.RIDE_COMPLETED and ride.final_fare is not None:
+        if event is RideEvent.RIDE_COMPLETED and ride.final_fare is not None:
             paid_whole = first_ride.cover_on(ride, ride.final_fare) >= ride.final_fare
             if paid_whole:
                 text = (text[0], "رحلة مجانية علينا — لا شيء عليك")
@@ -1241,8 +1238,8 @@ async def publish_booking_no_driver(
         redis,
         user_id=rider_id,
         message=PushMessage(
-            title="الكباتن مشغولون حالياً",
-            body="لم يبدأ مشوارك المحجوز. جرّب بعد قليل، ولم يُخصم منك شيء.",
+            title=CAPTAINS_BUSY[0],
+            body=CAPTAINS_BUSY[1],
             data={
                 "type": "booking_no_driver",
                 "booking_id": str(booking_id),

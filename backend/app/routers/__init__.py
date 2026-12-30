@@ -70,6 +70,7 @@ from app.routers import (
     admin_facebook,
     agent_facebook,
     admin_sharing,
+    admin_captain_range,
     admin_nearby_alerts,
     admin_providers,
     admin_rides,
@@ -174,6 +175,7 @@ api_router.include_router(notifications.router)
 api_router.include_router(account.router)
 api_router.include_router(nearby_alerts.router)
 api_router.include_router(admin_nearby_alerts.router)
+api_router.include_router(admin_captain_range.router)
 api_router.include_router(drivers.router)
 api_router.include_router(bookings.router)
 api_router.include_router(places.router)

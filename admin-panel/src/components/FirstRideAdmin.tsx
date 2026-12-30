@@ -211,9 +211,6 @@ export function FirstRideAdmin({ onError, isAdmin }: { onError: (message: string
             <DateInput name="ends_at" label="النهاية (اختياري)" kind="datetime-local" value={draft.ends_at} onChange={(next) => set("ends_at", next)} />
           </div>
         </div>
-        <div className="mt-12">
-          <Field name="busy_message" label="الرسالة للراكب حين لا يبقى كابتن له رصيد" maxLength={160} value={draft.busy_message} disabled={!isAdmin} onChange={(event) => set("busy_message", event.target.value)} />
-        </div>
         {isAdmin ? (
           <div className="mt-14 flex flex-wrap items-center gap-12">
             <Button size="md" loading={busy && review === null} onClick={() => void open(null)}>

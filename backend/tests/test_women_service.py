@@ -313,18 +313,20 @@ async def test_the_flag_is_published_and_defaults_off(client: AsyncClient) -> No
 
 
 async def test_the_search_radii_are_published_from_dispatch_itself(client: AsyncClient) -> None:
-    """**«ضمن نطاق 10 كم بدل 7» من مصدره** (§٦٢-ب/٤٨): ورقةُ الطلب تبني نصَّها من `/config`، فالرقمان هما ما يبحث فيه التوزيع."""
-    from app.services import geo
+    """**نطاقُ البحث من مصدره** (§٦٢-ب/٤٨): ورقةُ الطلب تبني نصَّها من `/config`، فالأرقامُ هي ما يبحث فيه التوزيع."""
+    from app.services.dispatch_settings import DEFAULTS
 
     response = await client.get("/config", params={"country_code": "JO"})
     assert response.status_code == 200
     assert response.json()["dispatch"] == {
-        "search_radius_km": geo.SEARCH_RADIUS_KM,
-        "max_search_radius_km": geo.MAX_SEARCH_RADIUS_KM,
-        "gendered_max_search_radius_km": geo.GENDERED_MAX_SEARCH_RADIUS_KM,
+        "search_radius_km": 15,
+        "max_search_radius_km": 35,
+        "gendered_max_search_radius_km": 25,
     }
-    # **والطلبُ المجنَّسُ أوسعُ فعلاً** — وإلا كذب «بدل»
-    assert geo.GENDERED_MAX_SEARCH_RADIUS_KM > geo.MAX_SEARCH_RADIUS_KM
+    # **وإلى ٤٠ لمن اختارت الانتظار** — وغيرُ المجنَّس لا يتبعها
+    assert DEFAULTS.radii(gendered=True, waiting=False) == (15, 25)
+    assert DEFAULTS.radii(gendered=True, waiting=True) == (15, 25, 40)
+    assert DEFAULTS.radii(gendered=False, waiting=False) == (15, 25, 35)
 
 
 # ------------------------------------------------------- التفضيل الافتراضي
@@ -719,20 +721,20 @@ async def test_the_flag_is_a_question_about_the_count(
 
 # --------------------------------------------------------- المدى الأوسع
 
-# ~8.5 كم شمال نقطة الانطلاق: **خارج** دائرة السبعة و**داخل** العشرة
-BEYOND_SEVEN_KM = {"lat": 32.0300, "lng": 35.9106}
+# ~30 كم شمال نقطة الانطلاق: **خارج** نطاق الطلب النسائيّ (٢٥) و**داخل** نطاق غيره (٣٥) — أمرُ المالك ٣٠/١٢
+THIRTY_KM = {"lat": 32.2239, "lng": 35.9106}
 
 
-BEYOND_TEN_KM = {"lat": 32.0740, "lng": 35.9106}  # ~١٣ كم: خارج دائرة الطلب النسائيّ وداخل الموسَّعة
+THIRTY_EIGHT_KM = {"lat": 32.2956, "lng": 35.9106}  # ~٣٨ كم: لا تبلغه إلا من اختارت الانتظار (٤٠)
 
 
 async def test_waiting_widens_the_search_among_women_only(
     client: AsyncClient, jordan_settings: None, session_factory
 ) -> None:
-    """**«انتظري، نوسّع البحث» بين الكبتنات وحدهنّ** (§٦٤-ج/٤-٣): كبتنةٌ على ~١٣ كم لا يصلها الطلبُ النسائيّ ويصلها الموسَّع —
+    """**«انتظري، نوسّع البحث» بين الكبتنات وحدهنّ** (§٦٤-ج/٤-٣): كبتنةٌ على ~٣٨ كم لا يصلها الطلبُ النسائيّ ويصلها الموسَّع —
     **وكبتنٌ رجلٌ بجانب الراكبة لا يُعرض عليه أيٌّ منهما**. والتوسيعُ على طلبٍ بلا تفضيلٍ يُردّ."""
     female = await _driver_with(client, session_factory, DRIVER, plate_number="AMM-1", gender=Gender.FEMALE)
-    await bring_online(client, female, BEYOND_TEN_KM)
+    await bring_online(client, female, THIRTY_EIGHT_KM)
     male = await _driver_with(client, session_factory, SECOND_DRIVER, plate_number="AMM-2", gender=Gender.MALE)
     await bring_online(client, male, NEAR_PICKUP)
     await enable_features(session_factory, WOMEN)
@@ -777,13 +779,12 @@ async def test_a_rider_declares_her_gender_once_and_cannot_change_it_herself(
     assert me.json()["gender"] == "female"
 
 
-async def test_a_gendered_request_reaches_further_than_seven_kilometres(
+async def test_a_gendered_request_stops_at_the_first_widening_and_the_plain_one_goes_on(
     client: AsyncClient, jordan_settings: None, session_factory
 ) -> None:
-    """كبتنةٌ على ~٨٫٥ كم: يصلها الطلبُ المجنَّس ولا يصلها العادي.
+    """كبتنةٌ على ~٣٠ كم: لا يصلها الطلبُ المجنَّس (١٥ ثمّ ٢٥) ويصلها العاديّ (إلى ٣٥) — أمرُ المالك ٣٠/١٢.
 
-    والاختبارُ يفرّق الحالتين بنفس السائقة ونفس الموقع، فما يتغيّر هو التفضيل
-    وحده — ولو كان الاتساعُ مطبَّقاً على الطلبات كلها لسقط النصف الثاني.
+    والاختبارُ يفرّق الحالتين بنفس السائقة ونفس الموقع، فما يتغيّر هو التفضيل وحده.
     """
     driver = await _driver_with(
         client,
@@ -792,15 +793,12 @@ async def test_a_gendered_request_reaches_further_than_seven_kilometres(
         plate_number="AMM-1",
         gender=Gender.FEMALE,
     )
-    await bring_online(client, driver, BEYOND_SEVEN_KM)
+    await bring_online(client, driver, THIRTY_KM)
     await enable_features(session_factory, WOMEN)
 
     rider = await _rider(client, gender="female")
     gendered = await _request(client, rider["headers"], "female")
-    assert await wait_for_offer(gendered["id"]) == driver["driver_id"]
-
-    cancelled = await _cancel(client, rider["headers"], gendered["id"])
-    assert cancelled.status_code == 200, cancelled.text
+    await wait_for_status(client, rider["headers"], gendered["id"], "no_driver_found")
 
     plain = await _request(client, rider["headers"], "any")
-    await wait_for_status(client, rider["headers"], plain["id"], "no_driver_found")
+    assert await wait_for_offer(plain["id"]) == driver["driver_id"]

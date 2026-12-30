@@ -84,9 +84,9 @@ async def test_offer_goes_to_the_nearest_driver_first(
 async def test_search_expands_to_the_wider_radius(
     client: AsyncClient, jordan_settings: None, session_factory
 ) -> None:
-    """كبتن على ~5 كم خارج الدائرة الأولى — يُعرض عليه بعد التوسّع لسبعة."""
+    """كبتن على ~32 كم خارج الدائرتين الأوليين — يُعرض عليه بعد التوسّع إلى الأقصى (35)."""
     far = await _driver(
-        client, session_factory, plate_number="AMM-9", location=FAR_PICKUP
+        client, session_factory, plate_number="AMM-9", location={"lat": 32.2417, "lng": 35.9106}
     )
 
     ride = await request_ride(client, await _rider(client))
@@ -298,7 +298,7 @@ async def test_silent_driver_falls_out_of_the_index(
     await redis.delete(geo.presence_key(driver["driver_id"]))
 
     found = await geo.nearby(
-        redis, country_code=CountryCode.JO, lat=PICKUP["lat"], lng=PICKUP["lng"]
+        redis, country_code=CountryCode.JO, lat=PICKUP["lat"], lng=PICKUP["lng"], radius_km=7
     )
     assert found == []
     assert await redis.zscore(geo.geo_key(CountryCode.JO), str(driver["driver_id"])) is None

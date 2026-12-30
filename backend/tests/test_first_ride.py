@@ -166,7 +166,8 @@ async def test_a_captain_takes_two_and_only_the_remainder_of_the_total(
         return [row.body for row in await inbox_of(session_factory, third["user"]["id"])] or None
 
     texts = await wait_until(_told, message="لم يصل الراكبَ شيء")
-    assert "الكباتن مشغولون حالياً، حاول بعد قليل" in texts and not any("لم يقبل أي كابتن" in body for body in texts)
+    # **رسالةٌ واحدةٌ لكلِّ سبب** (أمرُ المالك ٣٠/١٢) — والرحلةُ الأولى كغيرها
+    assert "جرّب بعد قليل" in texts and not any("لم يقبل أي كابتن" in body for body in texts)
     assert await _available(client, third), "ما لم يُنفَّذ لا يُستهلك"
 
     # **ومن اختار الدفعَ وُجد له الكابتنُ نفسُه — وعرضُه باقٍ**

@@ -13,7 +13,7 @@ from app.models.enums import SignupState
 from app.schemas.config import AppLinksOut, ConfigOut, DispatchOut, SeasonalOut, SignupCountryOut, SnowOut
 from app.services import signup_countries
 from app.schemas.guest import GuestModeOut
-from app.services import country_config, geo, guest, otp, public_config_cache, seasonal, verification
+from app.services import country_config, dispatch_settings, guest, otp, public_config_cache, seasonal, verification
 from app.services import site as site_service
 from app.services.providers import credentials as credentials_service
 from app.services.providers.registry import PROVIDERS
@@ -102,6 +102,7 @@ async def _build(session, country_code: CountryCode | None) -> ConfigOut:
     if opened and default not in opened:
         default = opened[0]
 
+    range_rules = await dispatch_settings.rules_for(session, country_code or default)
     return ConfigOut(
         app=settings.app_name,
         default_country_code=default,
@@ -113,11 +114,11 @@ async def _build(session, country_code: CountryCode | None) -> ConfigOut:
         # مُشتقّةٌ من المخططات عند كل نداء — لا جدولَ حدودٍ يُكتب بجانبها ويبرد
         # **وبلغة الطلب** — النصُّ نفسُه الذي يُجاب به الـ422 مترجَماً (`i18n.translate_tree`)
         validation=translate_tree(validation_rules.published_rules()),
-        # **من `geo` نفسِه** — ما تقوله ورقةُ الطلب عن نطاق البحث هو ما يبحث فيه التوزيعُ فعلاً (§٦٢-ب/٤٨)
+        # **من إعداد الدولة نفسِه** — ما تقوله ورقةُ الطلب عن نطاق البحث هو ما يبحث فيه التوزيعُ فعلاً (§٦٢-ب/٤٨)
         dispatch=DispatchOut(
-            search_radius_km=geo.SEARCH_RADIUS_KM,
-            max_search_radius_km=geo.MAX_SEARCH_RADIUS_KM,
-            gendered_max_search_radius_km=geo.GENDERED_MAX_SEARCH_RADIUS_KM,
+            search_radius_km=range_rules.search_radius_km,
+            max_search_radius_km=range_rules.max_radius_km,
+            gendered_max_search_radius_km=range_rules.radii(gendered=True, waiting=False)[-1],
         ),
         # **رابطا التنزيل من إعدادات الموقع** (زرُّ «كن سائقاً»، ٢٠٢٦-١١-٠٢) — يتبدّلان من اللوحة بلا إصدار
         app_links=AppLinksOut.model_validate(await site_service.app_links(session)),

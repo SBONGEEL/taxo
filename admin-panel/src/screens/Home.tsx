@@ -28,6 +28,7 @@ import type { LiveSelection } from "@/components/LiveCanvas";
 import { LiveMapView, useLiveHeatState } from "@/components/LiveMapView";
 import { useLiveMapPoll } from "@/lib/live-map";
 import { LIVE_MAP_VIEW, useHolds } from "@/lib/permissions";
+import { CaptainRangeCard } from "@/components/CaptainRangeCard";
 import { QuickNotifyCard } from "@/components/QuickNotify";
 import { ServerBillingCard } from "@/components/ServerBillingCard";
 import { useCountry } from "@/lib/country";
@@ -143,6 +144,8 @@ export function HomeScreen() {
   return (
     <Shell title="الرئيسيّة" subtitle="ما يجري الآن، وما ينتظرك، والطريقُ إلى كلِّ شيء">
       <ErrorNote message={error} />
+      {/* **«نطاق الكباتن» أوّلاً** (أمرُ المالك ٣٠/١٢) — ظاهرةٌ دون تمرير، ولا تنتظر أرقامَ اليوم */}
+      {onFirstTopic ? <CaptainRangeCard /> : null}
       {data === null ? (
         error ? null : (
           <div className="ad-sec-loading">

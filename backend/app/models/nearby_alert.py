@@ -27,7 +27,7 @@ class NearbyAlertSetting(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "nearby_alert_settings"
     __table_args__ = (
         UniqueConstraint("country_code", name="nearby_alert_settings_country"),
-        CheckConstraint("radius_km BETWEEN 1 AND 30", name="nearby_alert_radius_range"),
+        CheckConstraint("radius_km BETWEEN 1 AND 50", name="nearby_alert_radius_range"),
         CheckConstraint("spot_max_age_hours BETWEEN 1 AND 72", name="nearby_alert_spot_age_range"),
         CheckConstraint("distance_fresh_minutes BETWEEN 0 AND 1440", name="nearby_alert_distance_fresh_range"),
         CheckConstraint("wait_seconds BETWEEN 0 AND 120", name="nearby_alert_wait_range"),
@@ -41,7 +41,7 @@ class NearbyAlertSetting(UUIDMixin, TimestampMixin, Base):
 
     country_code: Mapped[CountryCode] = mapped_column(pg_enum(CountryCode, "country_code"), nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
-    radius_km: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("7"))
+    radius_km: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("25"))
     spot_max_age_hours: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("24"))
     #: **أقدمُ من هذا لا تُذكر مسافتُه** — «إن لم تكن المسافة مؤكدة لأن الموقع قديم، فاحذفها»
     distance_fresh_minutes: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("60"))

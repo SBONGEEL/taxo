@@ -48,6 +48,23 @@ class DispatchRules:
     serves_lower_choice_default: bool = True
     serves_lower_order: str = "same_first"
     serves_lower_margin_meters: int = 500
+    #: **نطاقُ الكباتن بالكيلومتر** (أمرُ المالك ٣٠/١٢) — كان 3 ثمّ 7 ثابتين في `geo`
+    search_radius_km: int = 15
+    expanded_radius_km: int = 25
+    max_radius_km: int = 35
+    gendered_wait_radius_km: int = 40
+
+    def radii(self, *, gendered: bool, waiting: bool) -> tuple[int, ...]:
+        """دوائرُ البحث من الأضيق إلى الأوسع — **ولا تُجرَّب واسعةٌ إلا وما قبلها بلا مؤهَّل**، فالأقربُ أوّلاً دائماً.
+
+        والطلبُ النسائيّ يقف عند التوسعة الأولى، وإلى `gendered_wait_radius_km` إن اختارت الراكبةُ الانتظار — وشرطُ الجنس هو هو في كلِّ دائرة.
+        """
+        rings = [self.search_radius_km, self.expanded_radius_km]
+        if not gendered:
+            rings.append(self.max_radius_km)
+        elif waiting:
+            rings.append(max(self.gendered_wait_radius_km, self.expanded_radius_km))
+        return tuple(sorted(set(rings)))
 
 
 #: **الافتراضيُّ يُقرأ من هنا لا من القاعدة**: سوقٌ بلا صفٍّ يوزّع كسوقٍ بصفّ.
@@ -81,4 +98,8 @@ async def rules_for(session: AsyncSession, country: CountryCode) -> DispatchRule
         serves_lower_choice_default=row.serves_lower_choice_default,
         serves_lower_order=row.serves_lower_order,
         serves_lower_margin_meters=row.serves_lower_margin_meters,
+        search_radius_km=row.search_radius_km,
+        expanded_radius_km=row.expanded_radius_km,
+        max_radius_km=row.max_radius_km,
+        gendered_wait_radius_km=row.gendered_wait_radius_km,
     )
