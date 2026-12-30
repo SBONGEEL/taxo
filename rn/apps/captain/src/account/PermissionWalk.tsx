@@ -3,11 +3,11 @@
 // الموقع العاديّ. **ما مُنح لا يُسأل عنه، ومن اكتملت أذونُه لا يراها**؛ والحالُ تُقرأ من النظام بعد كلِّ طلبٍ وعند كلِّ عودة.
 // **ورفضان يقفلان حوارَ النظام** — فالزرُّ بعدهما يقول «فتح الإعدادات». وعلى هاتفٍ مُرقّى تبقى «تمّت» كما كانت (الاسمُ نفسُه).
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, Modal, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, radius, space } from '@taxo/core';
-import { Button, LineIcon, type LineName, PageTexture, Txt, useUi } from '@taxo/ui';
+import { Button, LineIcon, type LineName, PageTexture, Txt, onOpeningPlaying, openingPlaying, useUi } from '@taxo/ui';
 
 import { tr } from '@/lib/i18n';
 import { type PermissionStatus, alertsAvailable, openAppSettings, permissionStatus } from '@/lib/offer-alert';
@@ -28,6 +28,8 @@ export function PermissionWalk({ onDone }: { onDone: () => void }) {
   const [index, setIndex] = useState(0);
   /** مفتاحُ الخطوة التي نفد حوارُها — تُنسب إلى خطوتها لا إلى الشاشة */
   const [blocked, setBlocked] = useState<string | null>(null);
+  // لا صفحةَ أذوناتٍ فوق الافتتاحيّة — تنتظرها
+  const waiting = useSyncExternalStore(onOpeningPlaying, openingPlaying, openingPlaying);
 
   const read = useCallback(async () => {
     const next = await permissionStatus();
@@ -57,7 +59,7 @@ export function PermissionWalk({ onDone }: { onDone: () => void }) {
 
   const at = Math.min(index, steps.length - 1);
   const step = steps[at];
-  if (!step) return null;
+  if (!step || waiting) return null;
   // **بعد رفضين لا حوارَ يفتحه النظام** — فالزرُّ يقول الحقيقةَ ويفتح الإعداد
   const exhausted = blocked === step.key || (step.kind === 'dialog' && refusalsOf(step.key) >= REFUSAL_LIMIT);
 

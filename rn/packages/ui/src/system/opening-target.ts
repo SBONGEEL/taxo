@@ -14,6 +14,26 @@ export function dismissOpening(): void {
 
 export const openingDismissed = (): boolean => dismissed;
 
+// **ولا نافذةَ فوق الافتتاحيّة** (وُجد على نسخة المتجر 2377 عند كابتنٍ مؤسِّس ٣٠/١٢): ورقةُ «سيّارتُك المرقّمة وصلت» صعدت وسطَها فقطعت آخرَها.
+// الأوراقُ والنوافذُ الترحيبيّة تنتظر هذه العلامة — وما يخصّ طلباً أو رحلةً لا ينتظر (وهو نفسُه يُزيل الافتتاحيّة).
+let playing = false;
+const watchers = new Set<() => void>();
+
+export function setOpeningPlaying(on: boolean): void {
+  if (playing === on) return;
+  playing = on;
+  watchers.forEach((watcher) => watcher());
+}
+
+export const openingPlaying = (): boolean => playing;
+
+export function onOpeningPlaying(watcher: () => void): () => void {
+  watchers.add(watcher);
+  return () => {
+    watchers.delete(watcher);
+  };
+}
+
 /** الشاشةُ أُغلقت (أُزيل التطبيقُ من القائمة) والعمليّةُ باقيةٌ لاستقبال الطلبات — فالفتحةُ التالية تشغيلٌ جديدٌ له افتتاحيّتُه */
 export function resetOpening(): void {
   dismissed = false;

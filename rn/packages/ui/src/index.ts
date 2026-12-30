@@ -36,7 +36,7 @@ export { SERVICE_ART, type ServiceArt } from './system/service-art';
 export { SocialGlyph, type SocialNetworkName, isSocialNetwork } from './system/SocialGlyph';
 export { SosPanel } from './system/SosPanel';
 export { Opening } from './system/Opening';
-export { dismissOpening } from './system/opening-target';
+export { dismissOpening, onOpeningPlaying, openingPlaying } from './system/opening-target';
 export { HomeMark, Wordmark } from './system/Wordmark';
 export { WomenNotice } from './system/WomenNotice';
 export { BAR_VARIANTS, type BarTab, type BarVariant, FloatBar, setBarVariant, useBarClearance, useBarVariant } from './system/bar';

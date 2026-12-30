@@ -14,7 +14,7 @@ import { AccessibilityInfo, Animated, Easing, Linking, Pressable, StyleSheet, Vi
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { fonts, radius } from '@taxo/core';
 
-import { onOpeningDismissed, openingDismissed, openingTarget, resetOpening } from './opening-target';
+import { onOpeningDismissed, openingDismissed, openingTarget, resetOpening, setOpeningPlaying } from './opening-target';
 import { Txt } from './primitives';
 import { useUi } from './theme';
 
@@ -132,6 +132,11 @@ export function Opening({ onStart }: Props) {
   const [on, setOn] = useState(() => !shown && !openingDismissed());
   shown = true;
   useEffect(() => onOpeningDismissed(() => setOn(false)), []);
+  // قبل أن تُرسم أيُّ ورقة — ومهما أنهاها (تمّت، لُمست، أُلغيت، أُغلقت الشاشة) تُرفع العلامة
+  useLayoutEffect(() => {
+    setOpeningPlaying(on);
+    return () => setOpeningPlaying(false);
+  }, [on]);
   // جذرُ التطبيق أُزيل والعمليّةُ باقية ⇒ الفتحةُ التالية تبدأ من أوّلها
   useLayoutEffect(
     () => () => {

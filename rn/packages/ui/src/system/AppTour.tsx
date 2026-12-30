@@ -7,6 +7,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { fonts, radius, space } from '@taxo/core';
 
 import { LineIcon, type LineName } from './Icon';
+import { onOpeningPlaying, openingPlaying } from './opening-target';
 import { Button, Press, Txt } from './primitives';
 import { useUi } from './theme';
 
@@ -73,6 +74,8 @@ interface AppTourProps {
 
 export function AppTour({ cards, signedIn, held = false, text }: AppTourProps) {
   const ui = useUi();
+  // لا جولةَ فوق الافتتاحيّة — تنتظرها
+  const waiting = useSyncExternalStore(onOpeningPlaying, openingPlaying, openingPlaying);
   const asked = useSyncExternalStore(subscribe, () => requests);
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
@@ -94,7 +97,7 @@ export function AppTour({ cards, signedIn, held = false, text }: AppTourProps) {
     setOpen(false);
   };
   const card = cards[index];
-  if (!open || held || !card) return null;
+  if (!open || held || waiting || !card) return null;
   const last = index === cards.length - 1;
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>

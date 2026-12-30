@@ -9,7 +9,7 @@ import { elevation, motion, radius, space } from '@taxo/core';
 import { useAppFront } from './front';
 import { LineIcon } from './Icon';
 import { useOwnKeyboard } from './keyboard';
-import { openingTarget } from './opening-target';
+import { onOpeningPlaying, openingPlaying, openingTarget } from './opening-target';
 import { Press, Txt } from './primitives';
 import { useUi } from './theme';
 
@@ -94,7 +94,8 @@ interface SheetProps {
 
 /** لوحٌ يصعد من الأسفل — يُغلق بزرّ الرجوع، وبلمس الستار، وبزرّ الإغلاق؛ **ثلاثةُ مخارج** */
 export function Sheet({ open, onClose, title, children, testID, scroll = true, veilCloses = true, urgent = false }: SheetProps) {
-  const held = useSyncExternalStore(subscribeHeld, readHeld, readHeld) && !urgent;
+  const waiting = useSyncExternalStore(onOpeningPlaying, openingPlaying, openingPlaying);
+  const held = (useSyncExternalStore(subscribeHeld, readHeld, readHeld) || waiting) && !urgent;
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
