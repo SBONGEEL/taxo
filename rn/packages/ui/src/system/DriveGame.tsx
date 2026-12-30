@@ -8,7 +8,7 @@ import { AppState, BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
-import { elevation, space } from '@taxo/core';
+import { IS_TRIAL, elevation, space } from '@taxo/core';
 
 import { Button, Press, Txt } from './primitives';
 import { useUi } from './theme';
@@ -51,6 +51,14 @@ export function DriveGame({ onClose, interrupt = null, hold = false }: Props) {
   useEffect(() => {
     if (ready) web.current?.injectJavaScript(`window.taxoGame&&taxoGame.hold(${still ? 'true' : 'false'});true;`);
   }, [ready, still]);
+
+  // **نسخةُ التجربة وحدَها**: القائدُ الآليُّ في اللعبة نفسِها — رحلةٌ كاملةٌ على الهاتف بلا يدٍ على المقود
+  useEffect(() => {
+    if (!IS_TRIAL || !ready) return undefined;
+    const drive = () => web.current?.injectJavaScript("window.taxoGame&&taxoGame.auto(true);document.querySelector('.bub button')?.click();true;");
+    globalThis.addEventListener('taxo-trial-drive', drive);
+    return () => globalThis.removeEventListener('taxo-trial-drive', drive);
+  }, [ready]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => setAway(next !== 'active'));

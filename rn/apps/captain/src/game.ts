@@ -16,6 +16,10 @@ let trialSpeed: number | null = null;
 const TRIAL_EVENT = 'taxo-trial-speed';
 export function setTrialSpeed(value: string | undefined): void {
   if (!IS_TRIAL) return;
+  if (value === 'auto') {
+    globalThis.dispatchEvent(new Event('taxo-trial-drive'));
+    return;
+  }
   trialSpeed = value === undefined || value === '' ? null : Number(value);
   globalThis.dispatchEvent(new Event(TRIAL_EVENT));
 }
