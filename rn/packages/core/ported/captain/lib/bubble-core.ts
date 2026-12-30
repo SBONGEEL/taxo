@@ -5,7 +5,9 @@ interface Ride {
   status: string;
   arrived_at: string | null;
   pickup: { lat: number; lng: number };
+  pickup_address?: string | null;
   dropoff: { lat: number; lng: number };
+  dropoff_address?: string | null;
 }
 
 /** **الهدفُ رقمٌ موجبٌ بثلاث منازل على الأكثر** — وما عداه «بلا هدف». خالصٌ ومختبَر. */
@@ -18,7 +20,7 @@ export function cleanGoal(raw: string): string {
 
 /** **ما تعرفه الفقاعةُ عن الرحلة** — المعرّفُ والحالُ ووقتُ الوصول ووجهةُ الملاحة؛ **ولا رقمَ هاتفٍ ولا اسمَ لم يصل التطبيقَ أصلاً**.
  *  خالصٌ ومختبَر. */
-export function bubbleRide(ride: Pick<Ride, "id" | "status" | "arrived_at" | "pickup" | "dropoff"> | null): string | null {
+export function bubbleRide(ride: Pick<Ride, "id" | "status" | "arrived_at" | "pickup" | "pickup_address" | "dropoff" | "dropoff_address"> | null): string | null {
   if (!ride) return null;
   const status = ride.status;
   if (status !== "accepted" && status !== "arrived" && status !== "in_progress") return null;
@@ -30,5 +32,7 @@ export function bubbleRide(ride: Pick<Ride, "id" | "status" | "arrived_at" | "pi
     arrived_at: ride.arrived_at,
     nav_lat: to.lat,
     nav_lng: to.lng,
+    // عنوانُ الوجهة الحاضرة لودجة «رحلتي الآن» — يُمحى مع الرحلة
+    place: (status === "in_progress" ? ride.dropoff_address : ride.pickup_address) ?? "",
   });
 }

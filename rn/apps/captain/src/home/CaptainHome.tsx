@@ -12,7 +12,7 @@
 // ملفّه، الإعلاناتُ والخدماتُ من `/storefront`، الطلبُ من المقبس، وطريقُه ودقائقُه من `/rides/{id}/offer-route` و`/approach`.
 // **ولا يُذكر للكابتن عرضُ الرحلة الأولى في أيِّ موضع** (أمرُ المالك)، ولا تُخترع طريقةُ دفعٍ لم يرسلها الخادم.
 
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Image, Linking, PanResponder, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { elevation, fonts, motion, ownEdges, radius, space, perfMark } from '@taxo/core';
 import {
@@ -212,6 +212,7 @@ export function CaptainHome({
     onChat: () => onOpen({ kind: 'message' }),
     onEmergency: () => onOpen({ kind: 'emergency' }),
     onSubscribe: () => onOpen({ kind: 'subscription' }),
+    onPath: (path, title) => onOpen({ kind: 'path', path, title }),
     onLocationOff: () => setGpsOff(true),
   });
 
@@ -829,8 +830,11 @@ function PowerBar({ flat, phase, cut, asking, covered, known, liveLine, onAsk, o
   const ui = useUi();
   const rtl = ui.direction === 'rtl';
   const [track, setTrack] = useState(0);
+  const screen = useWindowDimensions();
   const pull = useRef(new Animated.Value(0)).current;
-  const max = Math.max(0, track - KNOB - 12);
+  const line = useRef<ComponentRef<typeof View>>(null);
+  // ولو لم يصل قياسُ الشريط بعدُ: من عرض الشاشة — وإلا جمد المقبضُ والضغطُ وحدَه يعمل
+  const max = Math.max(0, (track > 0 ? track : screen.width - 2 * space.page) - KNOB - 12);
   const latest = useRef({ max, rtl, onAsk, onYes, covered });
   latest.current = { max, rtl, onAsk, onYes, covered };
   // **المقبضُ في مكانه كلّما عاد الشريط**: من سحب فاتّصل يختفي الشريطُ وسطَ رجوع المقبض، فكان يبقى حيث توقّف — ويظهر بعد «أوقف الاستقبال»
@@ -845,6 +849,8 @@ function PowerBar({ flat, phase, cut, asking, covered, known, liveLine, onAsk, o
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dx) > 6 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+        // الشريطُ داخل قائمةٍ تُمرَّر — من بدأ السحبَ عليه يُكمله ولا تخطفه القائمة
+        onPanResponderTerminationRequest: () => false,
         onPanResponderMove: (_event, gesture) => {
           const now = latest.current;
           const along = (now.rtl ? -1 : 1) * gesture.dx;
@@ -929,9 +935,12 @@ function PowerBar({ flat, phase, cut, asking, covered, known, liveLine, onAsk, o
       <View
         style={bar}
         testID="home-start"
-        ref={ownEdges}
+        ref={line}
         collapsable={false}
-        onLayout={(event) => setTrack(event.nativeEvent.layout.width)}
+        onLayout={(event) => {
+          setTrack(event.nativeEvent.layout.width);
+          ownEdges(line.current);
+        }}
         accessible
         accessibilityRole="button"
         accessibilityLabel={blocked ? tr('ابدأ الاستقبال — يتطلب اشتراكاً سارياً') : ui.pick('ابدأ الاستقبال', 'Commencer la réception')}

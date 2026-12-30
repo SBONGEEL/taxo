@@ -43,6 +43,8 @@ public class CallMessagingService extends MessagingService {
                 // لا يُسقط الرسمُ ما بعده — الرحلةُ تُقرأ حين يُفتح التطبيق
             }
         }
+        // **«رحلتي الآن» على الشاشة الرئيسيّة تتبع الرحلةَ والتطبيقُ مغلق**
+        WidgetFeed.fromPush(this, data);
         if (CallAlert.RING.equals(type)
                 && remoteMessage.getNotification() == null
                 && !CallAlert.appInFront(this)) {

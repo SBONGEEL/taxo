@@ -337,7 +337,7 @@ def put(name, title, html, x, y, w=390, h=H):
 
 
 for k, (T, nm) in enumerate([(LIGHT, "فاتح"), (DARK, "داكن"), (WOMEN, "الوضع النسائي"), (WOMEND, "النسائي الداكن")]):
-    put("Main" if k == 0 else f"Rider1-{T['name']}", f"الراكب · {nm}", phone(T, r1(T), f"ودجات الراكب {nm}"), X * k, 0)
+    put(f"Rider1-{T['name']}", f"الراكب · {nm}", phone(T, r1(T), f"ودجات الراكب {nm}"), X * k, 0)
     put(f"Rider2-{T['name']}", f"الراكب · مقاسات أخرى · {nm}", phone(T, r2(T), f"مقاسات الراكب {nm}", False), X * k, H + 120)
 for k, (T, nm) in enumerate([(LIGHT, "فاتح"), (DARK, "داكن")]):
     put(f"Captain1-{T['name']}", f"الكابتن · {nm}", phone(T, c1(T), f"ودجات الكابتن {nm}"), X * k, 2440)
@@ -357,9 +357,90 @@ for k, (T, nm) in enumerate([(LIGHT, "فاتح"), (DARK, "داكن")]):
         note(T, "بعد تسجيل الخروج: لا بيانات", "", two(out(T), out(T, False))),
         note(T, "الرحلة: وصل الكابتن، ثم في الطريق", "", ride42(T, "arrived"), ride42(T, "in")),
         note(T, "لا شيء بعد: يقول ذلك ويدلّ على الخطوة", "", empty(T, "cal", "لا موعد لك بعد", "احجز مشوار الغد من الآن", "احجز"), empty(T, "ticket", "لا عرض لك الآن", "نخبرك حين يصلك واحد", "عروضي"), empty(T, "nav", "لا رحلة الآن", "تظهر هنا حين تقبل طلباً", "افتح"))]), X * k, 5080, 390, 1240)
+# ═════════ الصفحةُ التي يُفتح عليها الرابط: على الهاتف بحجمها الحقيقيّ — الراكبُ أو الكابتن، والمظهر
+def inner(name):
+    h = open(f"{ROOT}/{name}.dc.html", encoding="utf-8").read()
+    return h.split("</helmet>")[1].split("</x-dc>")[0].strip()
+
+
+def seg(items, cur):
+    return '<div style="display:flex;gap:6px;background:#1F2229;border-radius:26px;padding:4px">' + "".join(
+        f'<button type="button" onClick="{{{{ {fn} }}}}" aria-pressed="{{{{ {on}P }}}}" style="flex:1 1 0;min-width:0;height:46px;border:0;border-radius:23px;font:600 15px/1.2 \'Readex Pro\',sans-serif;white-space:nowrap;background:{{{{ {on}B }}}};color:{{{{ {on}C }}}}">{x}</button>' for x, fn, on in items) + "</div>"
+
+
+def block(flag, title, line, name):
+    return f'<sc-if value="{{{{ {flag} }}}}" hint-placeholder-val="{{{{ true }}}}"><section style="display:flex;flex-direction:column;gap:10px;width:{{{{ w }}}}px"><h2 style="margin:0;padding:0 14px;font-size:21px;line-height:1.4;font-weight:700">{title}</h2><p style="margin:0 0 4px;padding:0 14px;font-size:15px;line-height:1.6;color:#C6CBD4">{line}</p><div style="zoom:{{{{ z }}}}">{inner(name)}</div></section></sc-if>'
+
+
+bl = []
+for T, nm in ((LIGHT, "light"), (DARK, "dark"), (WOMEN, "women"), (WOMEND, "womendark")):
+    bl += [block(f"r_{nm}", "على شاشتك", "اطلب، ورحلتك الآن، وموعدك، وهديتك، وعرضك.", f"Rider1-{nm}"), block(f"r_{nm}", "مقاسات أخرى", "كل ودجت بأكثر من مقاس، فتختار ما يناسب شاشتك.", f"Rider2-{nm}")]
+for nm in ("light", "dark"):
+    bl += [block(f"c_{nm}", "على شاشتك", "حالك، ورحلتك، وأرباح اليوم، واشتراكك، وموعدك.", f"Captain1-{nm}"), block(f"c_{nm}", "مقاسات أخرى", "ومعها متصلاً، والمبلغ مخفيّاً.", f"Captain2-{nm}")]
+for nm in ("light", "dark"):
+    bl += [block(f"ri_{nm}", "من عندي: ثلاث أفكار", "اختر منها ما يعجبك.", f"Ideas-rider-{nm}"), block(f"ci_{nm}", "من عندي: ثلاث أفكار", "اختر منها ما يعجبك.", f"Ideas-captain-{nm}"), block(f"s_{nm}", "حين لا شبكة، أو بلا حساب", "لا فراغ ولا رقم قديم كأنه جديد.", f"States-{nm}")]
+page = f"""<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ودجات TAXO</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600;700&family=Unbounded:wght@700;800&display=swap">
+<style>
+body{{margin:0;background:#101216}}
+button{{cursor:pointer}}
+button:focus-visible{{outline:3px solid #FF7A45;outline-offset:2px}}
+</style>
+</helmet>
+<div style="min-height:100vh;box-sizing:border-box;direction:rtl;font-family:'Readex Pro',sans-serif;background:#101216;color:#F3F4F6;padding:22px 0 60px">
+<header style="max-width:760px;margin:0 auto;padding:0 14px 16px;display:flex;flex-direction:column;gap:8px">
+{wm("#FFFFFF", "#FF7A45", 22)}
+<h1 style="margin:4px 0 0;font-size:27px;line-height:1.35;font-weight:700">ودجات جديدة: سيارتك على الطريق</h1>
+<p style="margin:0;font-size:16px;line-height:1.7;color:#C6CBD4">موضع السيارة هو الرقم نفسه: كم بقي ليصل الكابتن، ولهديتك، ولاشتراكك. الأرقام والأسماء هنا أمثلة للعرض.</p>
+</header>
+<nav aria-label="اختر ما تراه" style="position:sticky;top:0;z-index:5;background:#101216;padding:8px 10px 10px"><div style="max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:6px">
+{seg([("الراكب", "rider", "ri"), ("الكابتن", "captain", "ca")], 0)}
+{seg([("فاتح", "tl", "tl"), ("داكن", "td", "td"), ("نسائي", "tw", "tw"), ("نسائي داكن", "twd", "twd")], 0)}
+</div></nav>
+<main style="display:flex;flex-wrap:wrap;gap:34px 24px;justify-content:center;align-items:flex-start;padding-top:14px">
+{"".join(bl)}
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":1280,"height":1500}}}}'>
+class Component extends DCLogic {{
+constructor(p) {{ super(p); this.state = {{ app: 'r', th: 'light', w: 390 }}; this.fit = () => this.setState({{ w: Math.min(390, document.documentElement.clientWidth || 390) }}); }}
+componentDidMount() {{ this.fit(); window.addEventListener('resize', this.fit); }}
+componentWillUnmount() {{ window.removeEventListener('resize', this.fit); }}
+renderVals() {{
+const s = this.state, women = s.th.startsWith('women'), base = s.th.endsWith('dark') ? 'dark' : 'light';
+const out = {{ w: s.w, z: s.w / 390 }};
+for (const n of ['light', 'dark', 'women', 'womendark']) out['r_' + n] = s.app === 'r' && s.th === n;
+for (const n of ['light', 'dark']) {{ out['c_' + n] = s.app === 'c' && base === n; out['ri_' + n] = s.app === 'r' && base === n; out['ci_' + n] = s.app === 'c' && base === n; out['s_' + n] = base === n; }}
+const mark = (k, on) => {{ out[k + 'P'] = on ? 'true' : 'false'; out[k + 'B'] = on ? '#F05A28' : 'transparent'; out[k + 'C'] = on ? '#14161A' : '#E6E8EC'; }};
+mark('ri', s.app === 'r'); mark('ca', s.app === 'c'); mark('tl', s.th === 'light'); mark('td', s.th === 'dark'); mark('tw', s.th === 'women'); mark('twd', s.th === 'womendark');
+const top = (n) => () => {{ this.setState(n); }};
+out.rider = top({{ app: 'r' }}); out.captain = () => this.setState((q) => ({{ app: 'c', th: q.th.endsWith('dark') ? 'dark' : 'light' }}));
+out.tl = top({{ th: 'light' }}); out.td = top({{ th: 'dark' }}); out.tw = top({{ th: 'women', app: 'r' }}); out.twd = top({{ th: 'womendark', app: 'r' }});
+return out;
+}}
+}}
+</script>
+</body>
+</html>
+"""
+for name in list(boards):
+    boards[name]["page"] = "all"
+open(f"{ROOT}/Main.dc.html", "w", encoding="utf-8", newline="\n").write(page)
+boards["Main.dc.html"] = dict(x=0, y=0, w=1280, h=1500, title="ودجات TAXO: كلها في صفحة واحدة", page="view", expand="fill", is_interactive=True)
+order.insert(0, "Main.dc.html")
 W4 = X * 4 - 80
-canvas = dict(v=3, createdOnFiles=dict(v=1, at="2026-12-30T00:10:00Z"), title="TAXO — ودجات الشاشة الرئيسية", launch=dict(view="canvas"), pages=[], boards=boards, order=order, designSystems=[], notes={
-    "t1": dict(x=0, y=-320, text="ودجات الراكب", kind="title1", maxW=W4), "t2": dict(x=0, y=2110, text="ودجات الكابتن", kind="title1", maxW=W4),
-    "t3": dict(x=0, y=3500, text="من عندي: ثلاث أفكار لكل تطبيق", kind="title1", maxW=W4), "t4": dict(x=0, y=4760, text="حين لا شبكة، أو لا رحلة، أو بلا حساب", kind="title1", maxW=W4)})
+canvas = dict(v=3, createdOnFiles=dict(v=1, at="2026-12-30T00:10:00Z"), title="TAXO — ودجات الشاشة الرئيسية", launch=dict(view="focused", file="Main.dc.html"), pages=[dict(id="view", name="للاطلاع"), dict(id="all", name="اللوحات مفردة")], boards=boards, order=order, designSystems=[], notes={
+    "t1": dict(x=0, y=-320, text="ودجات الراكب", kind="title1", maxW=W4, page="all"), "t2": dict(x=0, y=2110, text="ودجات الكابتن", kind="title1", maxW=W4, page="all"),
+    "t3": dict(x=0, y=3500, text="من عندي: ثلاث أفكار لكل تطبيق", kind="title1", maxW=W4, page="all"), "t4": dict(x=0, y=4760, text="حين لا شبكة، أو لا رحلة، أو بلا حساب", kind="title1", maxW=W4, page="all")})
 json.dump(canvas, open(f"{ROOT}/canvas.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print(len(order), "لوحاً", sum(os.path.getsize(f"{ROOT}/{f}") for f in order) // 1024, "ك.ب")

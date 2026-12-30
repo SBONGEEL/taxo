@@ -156,7 +156,10 @@ public class LauncherPlugin extends Plugin {
             else if (value == null || value == JSONObject.NULL) edit.remove(key);
             else edit.putString(key, String.valueOf(value));
         }
+        // **من خرج من حسابه لا يبقى له رقمٌ ولا عنوانٌ في ودجة**
+        if (Boolean.FALSE.equals(data.opt("signed_in"))) WidgetFeed.clear(edit);
         edit.apply();
+        WidgetFeed.refresh(ctx, null);
         wake(ctx);
         call.resolve();
     }

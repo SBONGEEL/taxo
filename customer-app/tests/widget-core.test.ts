@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { km, nearestAirport, thinRoute } from "../src/lib/widget-core.ts";
+import { km, nearestAirport } from "../src/lib/widget-core.ts";
 
 // إحداثيّاتٌ تقريبيّةٌ لمطارين ومدينتين — لاختبار المسافة لا لعرضها
 const AMMAN = { lat: 31.95, lng: 35.91 };
@@ -37,15 +37,4 @@ test("المكانُ المحفوظُ للمطار يغلب — باسمه أو 
   assert.equal(nearestAirport(AIRPORTS, AQABA_CITY, near)?.id, "place:p2");
   const far = [{ id: "p3", label: "البيت", lat: 31.95, lng: 35.91 }];
   assert.equal(nearestAirport(AIRPORTS, AMMAN, far)?.id, "airport:a1");
-});
-
-test("المسار: الأولى والأخيرة دائماً، وسقفُ النقاط، وأقلُّ من نقطتين ⇐ null", () => {
-  const long = Array.from({ length: 1000 }, (_, i) => [35.9 + i * 1e-4, 31.9 + i * 1e-4]);
-  const thin = thinRoute(long, 120)!;
-  assert.ok(thin.length <= 120, String(thin.length));
-  assert.deepEqual(thin[0], [35.9, 31.9]);
-  assert.deepEqual(thin[thin.length - 1], [Math.round((35.9 + 999e-4) * 1e5) / 1e5, Math.round((31.9 + 999e-4) * 1e5) / 1e5]);
-  assert.equal(thinRoute([[35.9, 31.9]]), null);
-  assert.equal(thinRoute(null), null);
-  assert.equal(thinRoute([[35.9, 31.9], [Number.NaN, 1], [35.91, 31.91]])!.length, 2);
 });

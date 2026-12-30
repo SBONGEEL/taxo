@@ -1,23 +1,14 @@
 package ly.tajora.rider;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** **ودجاتُ الأمر الثامن** (٢٠/١١) — المقاسُ من الأبعاد، وثلاثُ درجاتٍ لا تتداخل. */
+/** الأجزاءُ الخالصة من ودجات الراكب (لوحةُ المالك المعتمدة ٣٠/١٢) — والرسمُ نفسُه يُرى على الهاتف. */
 public class TaxoWidgetsUnitTest {
-
-    @Test
-    public void sizeClassFromDimensions() {
-        assertEquals(0, TaxoWidgets.sizeClass(110, 110));
-        assertEquals(0, TaxoWidgets.sizeClass(180, 200));
-        assertEquals(1, TaxoWidgets.sizeClass(250, 110));
-        assertEquals(1, TaxoWidgets.sizeClass(240, 200));
-        // 4×2 في Pixel 7 (قِيس ٢١/١١) متوسّطةٌ لا كبيرة — والكبيرةُ من 4×3
-        assertEquals(1, TaxoWidgets.sizeClass(373, 200));
-        assertEquals(1, TaxoWidgets.sizeClass(250, 180));
-        assertEquals(2, TaxoWidgets.sizeClass(373, 300));
-    }
 
     @Test
     public void everyKindHasItsOwnProvider() {
@@ -26,43 +17,63 @@ public class TaxoWidgetsUnitTest {
         assertEquals(TaxoWidgets.KINDS.length, seen.size());
     }
 
-    /** العددُ كما يُقال بالعربيّة — لا «2 عروض» ولا «11 عروض». */
+    /** من وضع ودجةً قديمةً يرى الجديدةَ المقابلة — ولا نوعَ بلا رسم. */
     @Test
-    public void offersLineCountsInArabic() {
-        assertEquals("لا عروض الآن", TaxoWidgets.offersLine(0));
-        assertEquals("عرضٌ واحد متاح", TaxoWidgets.offersLine(1));
-        assertEquals("عرضان متاحان", TaxoWidgets.offersLine(2));
-        assertEquals("3 عروض متاحة", TaxoWidgets.offersLine(3));
-        assertEquals("10 عروض متاحة", TaxoWidgets.offersLine(10));
-        assertEquals("11 عرضاً متاحاً", TaxoWidgets.offersLine(11));
+    public void oldKindsDrawTheNewOnes() {
+        assertEquals("ask", TaxoWidgets.art("quick"));
+        assertEquals("ask", TaxoWidgets.art("nearest"));
+        assertEquals("ride", TaxoWidgets.art("current"));
+        assertEquals("offer", TaxoWidgets.art("discount"));
+        assertEquals("gift", TaxoWidgets.art("points"));
+        assertEquals("wallet", TaxoWidgets.art("wallet"));
     }
 
     @Test
-    public void minutesUnitByCount() {
-        assertEquals("دقيقة", TaxoWidgets.minutesUnit(1));
-        assertEquals("دقائق", TaxoWidgets.minutesUnit(2));
-        assertEquals("دقائق", TaxoWidgets.minutesUnit(10));
-        assertEquals("دقيقة", TaxoWidgets.minutesUnit(11));
-    }
-
-    /** خريطةُ المسار: كلُّ النقاط داخل الهوامش، والشمالُ إلى الأعلى، ونسبةٌ واحدةٌ للمحورين. */
-    @Test
-    public void routeProjectionStaysInsideAndKeepsNorthUp() {
-        double[][] pts = {{35.90, 31.95}, {35.92, 31.97}, {35.95, 31.96}};
-        float[] xy = RouteArt.project(pts, 300, 200, 20, 30, 40);
-        assertEquals(6, xy.length);
-        for (int i = 0; i < xy.length; i += 2) {
-            org.junit.Assert.assertTrue(xy[i] >= 20 - 0.01f && xy[i] <= 280 + 0.01f);
-            org.junit.Assert.assertTrue(xy[i + 1] >= 30 - 0.01f && xy[i + 1] <= 160 + 0.01f);
-        }
-        org.junit.Assert.assertTrue("الأشملُ أعلى", xy[3] < xy[1]);
-        org.junit.Assert.assertTrue("الأشرقُ أيمن", xy[4] > xy[0]);
+    public void listedReadsTheAppsList() {
+        assertTrue(TaxoWidgets.listed("[\"request\",\"smart\"]", "smart"));
+        assertFalse(TaxoWidgets.listed("[\"request\"]", "smart"));
+        assertFalse(TaxoWidgets.listed("تالف", "request"));
+        assertFalse(TaxoWidgets.listed(null, "request"));
     }
 
     @Test
-    public void routeProjectionRefusesTooFewPointsOrNoRoom() {
-        org.junit.Assert.assertNull(RouteArt.project(null, 300, 200, 20, 30, 40));
-        org.junit.Assert.assertNull(RouteArt.project(new double[][] {{35.9, 31.9}}, 300, 200, 20, 30, 40));
-        org.junit.Assert.assertNull(RouteArt.project(new double[][] {{35.9, 31.9}, {35.91, 31.91}}, 30, 200, 20, 30, 40));
+    public void smartSuggestsOnlySavedPlaces() {
+        assertEquals("work", TaxoWidgets.suggest(8, true, true));
+        assertNull(TaxoWidgets.suggest(8, true, false));
+        assertEquals("home", TaxoWidgets.suggest(17, true, true));
+        assertEquals("home", TaxoWidgets.suggest(1, true, false));
+        assertNull(TaxoWidgets.suggest(17, false, true));
+        assertNull(TaxoWidgets.suggest(12, true, true));
+    }
+
+    /** الرحلةُ من إشعار الخادم والتطبيقُ مغلق. */
+    @Test
+    public void ridePhaseFollowsThePush() {
+        assertEquals("assigned", WidgetFeed.phase("driver_assigned"));
+        assertEquals("assigned", WidgetFeed.phase("driver_approaching"));
+        assertEquals("arrived", WidgetFeed.phase("driver_arrived"));
+        assertEquals("in_progress", WidgetFeed.phase("ride_started"));
+        assertEquals("", WidgetFeed.phase("ride_completed"));
+        assertEquals("", WidgetFeed.phase("ride_cancelled"));
+        assertNull(WidgetFeed.phase("promo"));
+        assertNull(WidgetFeed.phase(null));
+        assertEquals("محمد", WidgetFeed.first(" محمد أحمد "));
+    }
+
+    @Test
+    public void pastDayByName() {
+        java.util.Calendar noon = java.util.Calendar.getInstance();
+        noon.set(2026, java.util.Calendar.DECEMBER, 30, 12, 0, 0);
+        long now = noon.getTimeInMillis();
+        assertEquals("", WidgetHost.past(now - 3_600_000L, now));
+        assertEquals("أمس", WidgetHost.past(now - 24 * 3_600_000L, now));
+        assertEquals("20/12", WidgetHost.past(now - 10 * 86_400_000L, now));
+    }
+
+    @Test
+    public void joinSkipsTheMissing() {
+        assertEquals("محمد · كورولا", TaxoWidgets.join("محمد", "كورولا", " · "));
+        assertEquals("كورولا", TaxoWidgets.join("", "كورولا", " · "));
+        assertEquals("محمد", TaxoWidgets.join("محمد", "", " · "));
     }
 }

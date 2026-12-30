@@ -32,6 +32,6 @@ test("الرحلةُ للفقاعة: الملاحةُ إلى الالتقاط ق
 
 test("لا رقمَ هاتفٍ ولا اسمَ في ما يصل الفقاعة (SPEC §٦١-ز)", () => {
   const ride = JSON.parse(bubbleRide({ ...base, status: "arrived", arrived_at: "2026-11-20T10:00:00Z" })!);
-  assert.deepEqual(Object.keys(ride).sort(), ["arrived_at", "id", "nav_lat", "nav_lng", "rider", "status"]);
+  assert.deepEqual(Object.keys(ride).sort(), ["arrived_at", "id", "nav_lat", "nav_lng", "place", "rider", "status"]);
   assert.equal(ride.rider, "الراكب");
 });

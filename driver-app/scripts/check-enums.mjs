@@ -22,6 +22,8 @@ const SRC = join(process.cwd(), "src");
 /** اتحاداتُ واجهةٍ خالصة تشترك في أسماءٍ مع تعدادات الخلفية بالمصادفة.
  *  كلُّ إعفاءٍ هنا يذكر لماذا هو اتحادُ عرضٍ لا مرآةُ عقد. */
 const UI_UNIONS = new Set([
+  // **فعلُ ودجةٍ أو اختصارٍ أو زرٍّ عائم** (`lib/launcher.ts`) — يصل من الهاتف نفسِه لا من الخلفيّة؛ و«unconfirmed» يوافق قيمةً فيها بالصدفة
+  "LauncherAction",
   // **حالُ بطاقة الوثيقة** (`components/t2/DocumentRow.tsx`، أمرُ المالك ١٣/١٢ — خمسُ حالات) — «pending/approved» تُشتقّ من
   // `DocumentReviewStatus`، و«missing» (لا صفَّ له) و«refused» (اسمُ عرضٍ للمرفوضة وسببِها) لا وجودَ لهما في القاعدة عمداً
   "DocumentState",

@@ -149,8 +149,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
   const first = useFirstRide(app.user !== null, `${lastRide ? `${lastRide.id}:${lastRide.status}` : ''}:${active ? 'on' : 'off'}`).offer;
 
   // ——— ودجاتُ الراكب (`lib/widget-feed` المنقول): ما تعرضه يُكتب من أبوابه الحقيقيّة حين يُفتح التطبيقُ ويعود، خلف مفتاحها
-  const nearestMinutes = Object.values(home.eta.minutes ?? {}).filter((value): value is number => typeof value === 'number');
-  useWidgetFeed(app.user?.country_code, app.user !== null, nearestMinutes.length > 0 ? Math.min(...nearestMinutes) : null, home.here ?? home.center, places);
+  useWidgetFeed(app.user?.country_code, app.user !== null, ui.women, lastRide ? `${lastRide.id}:${lastRide.status}` : '');
 
   // ——— الفئات: بترتيب الدولة من `/config` — والخدمةُ النسائيّة بمنطقها (`lib/women`) تُنقل مع رحلة الراكب، فلا تُعرض هنا قبله
   const categories = useMemo(() => shownCategories(country?.vehicle_categories ?? [], false), [country]);

@@ -26,6 +26,8 @@ import java.util.concurrent.Executors;
  */
 public final class BubbleNet {
 
+    /** الجوابُ قائمةٌ — تصل تحت هذا الاسم */
+    static final String LIST = "list";
     private static final String SESSION = "taxo.offer.session";
     private static final ExecutorService NET = Executors.newSingleThreadExecutor();
 
@@ -95,6 +97,7 @@ public final class BubbleNet {
                     in.close();
                     String text = buffer.toString("UTF-8").trim();
                     if (text.startsWith("{")) parsed = new JSONObject(text);
+                    else if (text.startsWith("[")) parsed = new JSONObject().put(LIST, new org.json.JSONArray(text));
                 }
             } catch (Exception ignored) {
                 // شبكةٌ ساقطة — code يبقى 0

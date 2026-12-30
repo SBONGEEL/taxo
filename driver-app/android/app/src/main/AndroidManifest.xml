@@ -205,7 +205,7 @@
                 <action android:name="android.telecom.ConnectionService" />
             </intent-filter>
         </service>
-        <!-- **ودجاتُ الكابتن الخمس** (أمرُ المالك ٢٠/١١ الثامن) — **مطفأةٌ هنا**، ويُظهرها `TaxoWidgets.sync` في المنتقي حين يشتعل
+        <!-- **ودجاتُ الكابتن الثماني** (لوحةُ المالك المعتمدة ٣٠/١٢) — **مطفأةٌ هنا**، ويُظهرها `TaxoWidgets.sync` في المنتقي حين يشتعل
              `driver_widgets_plus` لبلد الكابتن ومفتاحُ بياناتها؛ فمن لم يُشعَل له شيءٌ لا يرى ودجةً جديدة -->
         <receiver
             android:name=".TaxoWidgets$Status"
@@ -261,6 +261,39 @@
                 <action android:name="ly.tajora.LAUNCHER_CHANGED" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_ride" />
+        </receiver>
+        <receiver
+            android:name=".TaxoWidgets$Earnings"
+            android:enabled="false"
+            android:exported="false"
+            android:label="@string/tw_earnings_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_earnings" />
+        </receiver>
+        <receiver
+            android:name=".TaxoWidgets$Booking"
+            android:enabled="false"
+            android:exported="false"
+            android:label="@string/tw_booking_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_booking" />
+        </receiver>
+        <receiver
+            android:name=".TaxoWidgets$Unconfirmed"
+            android:enabled="false"
+            android:exported="false"
+            android:label="@string/tw_unconfirmed_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_unconfirmed" />
         </receiver>
     </application>
 

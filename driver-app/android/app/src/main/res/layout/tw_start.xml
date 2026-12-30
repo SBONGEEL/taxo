@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- **قبل أوّل رسم** (لحظةُ وضعها، أو بعد إقلاع الهاتف وقبل أن يصل نداءُ التطبيق): العلامةُ على برتقاليّها — لا مربّعَ فارغ -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/tw_start_bg">
+
+    <ImageView
+        android:layout_width="86dp"
+        android:layout_height="30dp"
+        android:layout_gravity="center"
+        android:contentDescription="TAXO"
+        android:scaleType="fitCenter"
+        android:src="@drawable/tw_wordmark_white" />
+</FrameLayout>

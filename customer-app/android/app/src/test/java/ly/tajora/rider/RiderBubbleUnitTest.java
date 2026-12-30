@@ -52,10 +52,7 @@ public class RiderBubbleUnitTest {
     }
 
     @Test
-    public void clockAndWidgetSizes() {
+    public void clock() {
         assertEquals("01:05", RiderBubbleLogic.clock(65));
-        assertEquals(0, RiderQuickWidget.sizeClass(180, 70));
-        assertEquals(1, RiderQuickWidget.sizeClass(260, 70));
-        assertEquals(2, RiderQuickWidget.sizeClass(260, 180));
     }
 }

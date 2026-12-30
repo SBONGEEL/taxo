@@ -178,7 +178,8 @@ final class DriverBubbleMenu {
                 if (code != 200 || body == null) return;
                 SharedPreferences.Editor e = p.edit()
                         .putString("today_earned", body.optString("earned", null))
-                        .putString("today_rides", String.valueOf(body.optInt("completed_rides", 0)));
+                        .putString("today_rides", String.valueOf(body.optInt("completed_rides", 0)))
+                        .putString("today_at", String.valueOf(System.currentTimeMillis()));
                 if (body.isNull("online_minutes")) e.remove("today_minutes");
                 else e.putString("today_minutes", String.valueOf(body.optInt("online_minutes")));
                 e.apply();
@@ -199,7 +200,7 @@ final class DriverBubbleMenu {
                 if (code != 200 || body == null) return;
                 JSONObject area = body.optJSONObject("area");
                 if (area == null) p.edit().remove("busy_json").apply();
-                else p.edit().putString("busy_json", area.toString()).apply();
+                else p.edit().putString("busy_json", area.toString()).putString("busy_at", String.valueOf(System.currentTimeMillis())).apply();
                 afterRefresh(c);
             });
         }

@@ -5,9 +5,8 @@
     android:minHeight="70dp"
     android:targetCellWidth="4"
     android:targetCellHeight="1"
-    android:updatePeriodMillis="0"
-    android:initialLayout="@layout/tw_bar_earn"
-    android:previewLayout="@layout/tw_bar_earn"
-    android:previewImage="@drawable/tw_prev_bar_earn"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/tw_start"
+    android:previewImage="@drawable/tw_prev_earnings"
     android:resizeMode="horizontal"
     android:widgetCategory="home_screen" />

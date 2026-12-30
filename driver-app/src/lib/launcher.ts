@@ -16,7 +16,7 @@ import { tr } from "@/lib/i18n";
 import { rememberOnline } from "@/lib/online-intent";
 
 /** و`call` · `chat` · `last_ride` · `emergency` من القائمة الدائريّة والودجة (أمرُ المالك ٢٠/١١ الرابع، SPEC §١١٠) */
-export type LauncherAction = "go_online" | "go_offline" | "earnings" | "home" | "call" | "chat" | "last_ride" | "emergency" | "subscribe" | "location_off";
+export type LauncherAction = "go_online" | "go_offline" | "earnings" | "home" | "call" | "chat" | "last_ride" | "emergency" | "subscribe" | "location_off" | "bookings" | "goal" | "unconfirmed";
 
 interface NativeLauncher {
   /** و`intent` ما قرّره من الزرّ العائم أو الإشعار والتطبيقُ مغلق (`BubbleSwitch.java`): «on» أو «off» */
@@ -95,7 +95,7 @@ export function launcherAvailable(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("Launcher");
 }
 
-const ACTIONS: ReadonlySet<string> = new Set(["go_online", "go_offline", "earnings", "home", "call", "chat", "last_ride", "emergency", "subscribe", "location_off"]);
+const ACTIONS: ReadonlySet<string> = new Set(["go_online", "go_offline", "earnings", "home", "call", "chat", "last_ride", "emergency", "subscribe", "location_off", "bookings", "goal", "unconfirmed"]);
 
 /** **فعلٌ يُنفَّذ أو لا** — ما يطلب الحالَ القائمةَ يُتجاهل (`go_online` وهو متّصل)، والمجهولُ يُتجاهل. خالصٌ ومختبَر. */
 export function resolveAction(raw: string | null | undefined, online: boolean): LauncherAction | null {

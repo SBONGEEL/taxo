@@ -164,6 +164,13 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_work" />
         </receiver>
+        <receiver android:name="ly.tajora.rider.TaxoWidgets$Smart" android:enabled="false" android:exported="false" android:label="@string/tw_smart_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="ly.tajora.LAUNCHER_CHANGED" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/tw_info_smart" />
+        </receiver>
         <receiver android:name="ly.tajora.rider.TaxoWidgets$Points" android:enabled="false" android:exported="false" android:label="@string/tw_points_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

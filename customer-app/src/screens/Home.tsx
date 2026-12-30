@@ -1167,8 +1167,7 @@ export function HomeScreen() {
   const nearestEta = useNearestEta(pickup ?? center, browsing || phase === "confirm");
   const approachMinutes = useApproachMinutes(tracking ? ride : null, driverPing);
   // **ودجاتُ الأمر الثامن** (٢٠/١١): أقربُ كبتنٍ متاحٍ من نقطة الرئيسيّة بأقلِّ دقائق فئاتها — ولا رقمَ حيث لا جواب
-  const nearestValues = Object.values(nearestEta.minutes ?? {}).filter((value): value is number => typeof value === "number");
-  useWidgetFeed(user?.country_code, user !== null && user !== undefined, nearestValues.length ? Math.min(...nearestValues) : null, pickup ?? center, places);
+  useWidgetFeed(user?.country_code, user !== null && user !== undefined, false, ride ? `${ride.id}:${ride.status}` : "");
 
   // **اختصارا الأيقونة** (SPEC §١٠٣/10): «البيت» يمرّ بـ`pickPlace` نفسِه، وبلا بيتٍ محفوظٍ ⇐ «أماكني» ليضيفه
   // **الاهتزازُ الخفيف** (SPEC §١٠٣/11) — مستمعٌ واحدٌ على الأزرار الرئيسيّة، خلف `haptics`
@@ -1219,7 +1218,6 @@ export function HomeScreen() {
     approachMinutes,
     places,
     recent: recentPlaces.map((place) => place.name),
-    routePoints: routeLine,
   });
   useBubbleAction("where_to", () => openSearch("dropoff"), !tracking);
   const pickRecent = (index: number) => {

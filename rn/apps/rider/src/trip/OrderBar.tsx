@@ -2,7 +2,7 @@
 // ✕ · «مريح · 3.40 د.أ» · «اطلب». **طريقان لا واحد**: السحبُ يطلب فوراً، واللمسةُ تسأل أوّلاً — فلا يُطلب بلمسةٍ خاطئة،
 // ولا يُحرم من لا يستطيع السحب (قارئُ الشاشة يسلك طريقَ اللمس).
 
-import { useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, PanResponder, StyleSheet, View } from 'react-native';
 import { fonts, motion, ownEdges } from '@taxo/core';
 import { type CarKey, LineIcon, Press, Txt, carTopImage, useUi } from '@taxo/ui';
@@ -32,6 +32,7 @@ export function OrderBar({ slideLabel, askLine, spoken, car, disabled, busy, onO
   const [asking, setAsking] = useState(false);
   const [track, setTrack] = useState(0);
   const pull = useRef(new Animated.Value(0)).current;
+  const line = useRef<ComponentRef<typeof View>>(null);
   const max = Math.max(0, track - KNOB - 12);
   const latest = useRef({ max, rtl, disabled, onOrder });
   latest.current = { max, rtl, disabled, onOrder };
@@ -109,9 +110,12 @@ export function OrderBar({ slideLabel, askLine, spoken, car, disabled, busy, onO
     <View
       style={[[styles.bar, { backgroundColor: ui.c.brand, shadowColor: ui.c.brand }], disabled ? styles.dim : null]}
       testID="trip-order"
-      ref={ownEdges}
+      ref={line}
       collapsable={false}
-      onLayout={(event) => setTrack(event.nativeEvent.layout.width)}
+      onLayout={(event) => {
+        setTrack(event.nativeEvent.layout.width);
+        ownEdges(line.current);
+      }}
       accessible
       accessibilityRole="button"
       accessibilityLabel={spoken}

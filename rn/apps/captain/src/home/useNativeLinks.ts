@@ -11,6 +11,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { Earnings, Ride } from '@/api/types';
 import { useBubbleBridge } from '@/lib/bubble-bridge';
 import { useFeature } from '@/lib/config';
+import { tr } from '@/lib/i18n';
 import { useDeviceSignals } from '@/lib/device-signals';
 import { useDriver } from '@/lib/driver';
 import { type LauncherAction, setOnlineConfirmed, setRideActive, setRideLine, useDriverLauncher } from '@/lib/launcher';
@@ -38,11 +39,13 @@ interface Options {
   onEmergency: () => void;
   /** من الزرّ العائم: الاشتراكُ منتهٍ، أو الموقعُ مغلقٌ في الهاتف */
   onSubscribe: () => void;
+  /** من ودجةٍ: موعدُه، أو هدفُ يومه، أو دفعاتٌ تنتظر تأكيدَه */
+  onPath: (path: string, title: string) => void;
   onLocationOff: () => void;
 }
 
 /** يعيد `true` ما دام الكابتنُ جعل رحلتَه الجارية الأخيرة */
-export function useNativeLinks({ wanting, online, reconnecting, job, earnings, onStart, onStop, onEarnings, onCall, onChat, onEmergency, onSubscribe, onLocationOff }: Options): boolean {
+export function useNativeLinks({ wanting, online, reconnecting, job, earnings, onStart, onStop, onEarnings, onCall, onChat, onEmergency, onSubscribe, onPath, onLocationOff }: Options): boolean {
   const app = useAppState();
   const country = app.user?.country_code;
   const { profile } = useDriver();
@@ -104,6 +107,9 @@ export function useNativeLinks({ wanting, online, reconnecting, job, earnings, o
       else if (action === 'last_ride' && lastRideOn) setLastRide(true);
       else if (action === 'emergency') onEmergency();
       else if (action === 'subscribe') onSubscribe();
+      else if (action === 'bookings') onPath('/guarantees', tr('الحجوز المضمونة'));
+      else if (action === 'goal') onPath('/account/settings', tr('الإعدادات'));
+      else if (action === 'unconfirmed') onPath('/payments/unconfirmed', '');
       else if (action === 'location_off') onLocationOff();
     },
   });

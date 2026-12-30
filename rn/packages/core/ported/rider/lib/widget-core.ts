@@ -63,14 +63,3 @@ export function nearestAirport(
   }
   return best && bestKm <= AIRPORT_MAX_KM ? { id: `airport:${best.id}`, name: best.name, lat: best.lat, lng: best.lng } : null;
 }
-
-/** **مسارٌ للودجة**: ≤ `max` نقطة (الأولى والأخيرة دائماً)، مقرَّبةً إلى خمس خانات (~١ م) — وأقلُّ من نقطتين ⇐ `null`. */
-export function thinRoute(points: number[][] | null | undefined, max = 120): number[][] | null {
-  const valid = (points ?? []).filter((p) => p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]));
-  if (valid.length < 2) return null;
-  const step = Math.max(1, Math.ceil((valid.length - 1) / (max - 1)));
-  const out: number[][] = [];
-  for (let i = 0; i < valid.length - 1; i += step) out.push(valid[i]);
-  out.push(valid[valid.length - 1]);
-  return out.map(([lng, lat]) => [Math.round(lng * 1e5) / 1e5, Math.round(lat * 1e5) / 1e5]);
-}

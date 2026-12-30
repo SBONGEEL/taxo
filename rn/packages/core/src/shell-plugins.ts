@@ -47,7 +47,8 @@ export function toBackground(): boolean {
   return native?.toBackground?.() ?? false;
 }
 
-/** **السحبُ على هذا العنصر له لا لإيماءة «رجوع»** — يُعطى `ref`: المقبضُ قربَ حافّة الشاشة. بلا وحدةٍ أصليّة لا شيء. */
+/** **السحبُ على هذا العنصر له لا لإيماءة «رجوع»** — المقبضُ قربَ حافّة الشاشة. **يُنادى من `onLayout`** لا من `ref`: ذاك يسبق وضعَ
+ *  العنصر على الشاشة فيضيع الحجزُ كلّما أُعيد بناؤه (Note 20). بلا وحدةٍ أصليّة لا شيء. */
 export function ownEdges(bar: Parameters<typeof findNodeHandle>[0]): void {
   const tag = findNodeHandle(bar);
   if (tag) void native?.ownEdges?.(tag).catch(() => undefined);

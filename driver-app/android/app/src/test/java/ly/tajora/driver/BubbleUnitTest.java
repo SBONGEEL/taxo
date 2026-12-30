@@ -176,11 +176,4 @@ public class BubbleUnitTest {
         assertTrue(StatusBubble.overTarget(200, 700, 200, 710, 64));
         assertFalse(StatusBubble.overTarget(200, 500, 200, 710, 64));
     }
-
-    @Test
-    public void widgetSizes() {
-        assertEquals(0, DriverWidget.sizeClass(110, 60));
-        assertEquals(1, DriverWidget.sizeClass(250, 60));
-        assertEquals(2, DriverWidget.sizeClass(260, 160));
-    }
 }

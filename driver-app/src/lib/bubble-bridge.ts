@@ -111,7 +111,7 @@ export function setSignedIn(on: boolean): void {
 
 interface Options {
   country: CountryCode | undefined;
-  ride: Pick<Ride, "id" | "status" | "arrived_at" | "pickup" | "dropoff"> | null;
+  ride: Pick<Ride, "id" | "status" | "arrived_at" | "pickup" | "pickup_address" | "dropoff" | "dropoff_address"> | null;
   currencyLabel: string | null;
   breakUntil: string | null;
 }
@@ -136,6 +136,9 @@ export function useBubbleBridge({ country, ride, currencyLabel, breakUntil }: Op
     useFeature(country, "voice_offer_answer"),
     useFeature(country, "driver_widgets_plus"),
   ];
+  // **ودجتا «موعدي» و«ينتظر تأكيدك»** تُعرضان حيث الخدمتان في بلده وحدَه
+  const hasBookings = useFeature(country, "guaranteed_booking_enabled");
+  const hasUnconfirmed = useFeature(country, "unconfirmed_payments_enabled");
   const rideJson = bubbleRide(ride);
   const flagsKey = values.map((on) => (on ? "1" : "0")).join("");
 
@@ -143,10 +146,12 @@ export function useBubbleBridge({ country, ride, currencyLabel, breakUntil }: Op
     if (!launcherAvailable()) return;
     const prefs: Record<string, boolean | string | null> = { signed_in: true };
     BUBBLE_FLAGS.forEach((key, i) => (prefs[key] = values[i]));
+    prefs.w_has_bookings = hasBookings;
+    prefs.w_has_unconfirmed = hasUnconfirmed;
     void native.setPrefs(prefs).catch(() => undefined);
     pushSettings(readSettings());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- البصمةُ تجمع المفاتيح
-  }, [flagsKey]);
+  }, [flagsKey, hasBookings, hasUnconfirmed]);
 
   useEffect(() => {
     if (!launcherAvailable()) return;

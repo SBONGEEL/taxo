@@ -4,16 +4,22 @@
     <string name="title_activity_main">TAXO Driver</string>
     <string name="package_name">ly.tajora.driver</string>
     <string name="custom_url_scheme">ly.tajora.driver</string>
-    <string name="widget_driver_desc">حالك وأرباح اليوم وأقرب منطقة مزدحمة</string>
+    <string name="widget_driver_desc">متصل أو متوقف، وزر البدء</string>
     <!-- ودجاتُ الأمر الثامن (٢٠/١١) -->
-    <string name="tw_status_label">حالي وأرباح اليوم</string>
-    <string name="tw_status_desc">متّصلٌ أو غيرُ متّصلٍ مع أرباح اليوم</string>
-    <string name="tw_goal_label">هدفي اليومي</string>
-    <string name="tw_goal_desc">حلقةُ هدفك اليوميّ من أرباحك</string>
+    <string name="tw_status_label">حالي</string>
+    <string name="tw_status_desc">متصل أو متوقف، وزر البدء</string>
+    <string name="tw_goal_label">هدف اليوم</string>
+    <string name="tw_goal_desc">كم بقي على هدف يومك</string>
     <string name="tw_subscription_label">اشتراكي</string>
-    <string name="tw_subscription_desc">الأيّامُ الباقيةُ من اشتراكك</string>
-    <string name="tw_busy_label">أقرب منطقة مزدحمة</string>
-    <string name="tw_busy_desc">أين الطلبُ الآن، و«اذهب إليها»</string>
-    <string name="tw_ride_label">رحلتي الحالية</string>
-    <string name="tw_ride_desc">حالُ رحلتك أثناءها</string>
+    <string name="tw_subscription_desc">كم بقي من اشتراكك</string>
+    <string name="tw_busy_label">أين الطلب الآن</string>
+    <string name="tw_busy_desc">أقرب منطقة عليها طلب، وزر «اذهب»</string>
+    <string name="tw_ride_label">رحلتي الآن</string>
+    <string name="tw_ride_desc">إلى أين تتجه، وزر الملاحة</string>
+    <string name="tw_earnings_label">أرباح اليوم</string>
+    <string name="tw_earnings_desc">أرباحك ورحلاتك، وزر يخفي المبلغ</string>
+    <string name="tw_booking_label">موعدي القادم</string>
+    <string name="tw_booking_desc">وقت حجزك القادم ومكانه</string>
+    <string name="tw_unconfirmed_label">ينتظر تأكيدك</string>
+    <string name="tw_unconfirmed_desc">دفعات تنتظر أن تؤكدها</string>
 </resources>
