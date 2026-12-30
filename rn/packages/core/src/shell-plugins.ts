@@ -7,6 +7,7 @@
 // **ولكلِّ تطبيقٍ وحدتُه** (`taxo-captain-native` · `taxo-rider-native`) — لا تلتقيان في حزمة، و`shellApp` يقول أيُّهما.
 
 import { requireOptionalNativeModule } from 'expo';
+import { findNodeHandle } from 'react-native';
 
 interface Subscription {
   remove(): void;
@@ -17,6 +18,7 @@ interface NativeBridge {
   callLater(plugin: string, method: string, args: string, delayMs: number): void;
   listen(plugin: string, event: string): string[];
   toBackground?(): boolean;
+  ownEdges?(tag: number): Promise<boolean>;
   addListener(name: 'pluginEvent', listener: (event: { plugin: string; event: string; data: string }) => void): Subscription;
 }
 
@@ -43,6 +45,12 @@ function parse(json: string | null | undefined): unknown {
  *  بلا شاشتها، وينقطع مقبسُ الكابتن وهو «متّصل». `false` ⇐ لا وحدةَ أصليّة، فيمضي النظامُ بعادته. */
 export function toBackground(): boolean {
   return native?.toBackground?.() ?? false;
+}
+
+/** **السحبُ على هذا العنصر له لا لإيماءة «رجوع»** — يُعطى `ref`: المقبضُ قربَ حافّة الشاشة. بلا وحدةٍ أصليّة لا شيء. */
+export function ownEdges(bar: Parameters<typeof findNodeHandle>[0]): void {
+  const tag = findNodeHandle(bar);
+  if (tag) void native?.ownEdges?.(tag).catch(() => undefined);
 }
 
 export interface ShellPluginListener {

@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { radius, space } from '@taxo/core';
-import { Button, LineIcon, Sheet, Txt, useUi } from '@taxo/ui';
+import { Button, LineIcon, Sheet, Txt, useTourWaiting, useUi } from '@taxo/ui';
 
 import { getMySubscription } from '@/api/endpoints';
 import { useCountryConfig } from '@/lib/config';
@@ -32,6 +32,8 @@ function markSeen(): void {
 /** `hold`: طلبٌ معروضٌ أو رحلةٌ جارية ⇐ تنتظر — من دخل على هاتفٍ جديدٍ واستقبل فوراً لا تُغطّى رحلتُه بورقة ترحيب (قِيس على الحاليّ، هواوي ٢٧/١٢) */
 export function WelcomeSheet({ hold, onSubscribe }: { hold: boolean; onSubscribe: () => void }) {
   const ui = useUi();
+  // الجولةُ أوّلاً ثمّ هذه — لا نافذتان معاً
+  const touring = useTourWaiting();
   const [open, setOpen] = useState(false);
   const [offer, setOffer] = useState<WelcomeOffer | null>(null);
   const { profile } = useDriver();
@@ -65,7 +67,7 @@ export function WelcomeSheet({ hold, onSubscribe }: { hold: boolean; onSubscribe
   };
 
   return (
-    <Sheet open={open && !hold} onClose={close} veilCloses={false} scroll={false} testID="welcome-sheet">
+    <Sheet open={open && !hold && !touring} onClose={close} veilCloses={false} scroll={false} testID="welcome-sheet">
       <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Txt v="title" testID="welcome-title">
           {WELCOME_TITLE}

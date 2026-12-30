@@ -103,6 +103,25 @@ final class DriverBubbleMenu {
         return BubbleLogic.driverItems(flags(p), p.getBoolean("online", false), status, onBreak, busy(p) != null);
     }
 
+    private static int number(String text) {
+        try {
+            return Integer.parseInt(text);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /** «19 رحلة» و«3 رحلات» و«لا رحلات» — و«—» لما لم يصل. */
+    static String ridesText(String rides) {
+        int n = number(rides);
+        return n < 0 ? "— رحلات" : n == 0 ? "لا رحلات" : BubbleLogic.counted(n, "رحلة واحدة", "رحلتان", "رحلات", "رحلة");
+    }
+
+    static String daysText(String days) {
+        int n = number(days);
+        return n < 0 ? days : BubbleLogic.counted(n, "يوم واحد", "يومان", "أيام", "يوماً");
+    }
+
     /** سطورُ البطاقة — <b>ما يُعرف وحدَه</b>: سطرٌ لم تصل أرقامُه لا يُرسم. */
     static List<String> header(Context c) {
         SharedPreferences p = prefs(c);
@@ -130,17 +149,17 @@ final class DriverBubbleMenu {
             } catch (NumberFormatException ignored) {
                 // «لم يُقَس» — شرطة
             }
-            lines.add(String.format(Locale.ROOT, "اليوم %s %s · %s رحلات · %s", earned, currency, rides, BubbleLogic.workTime(minutes)));
+            lines.add("اليوم " + OfferData.plain(earned) + " " + currency + " · " + ridesText(rides) + " · " + BubbleLogic.workTime(minutes));
         }
         String goal = p.getString("bubble_goal", null);
         if (Boolean.TRUE.equals(on.get("bubble_goal_ring")) && goal != null && earned != null) {
             lines.add(BubbleLogic.goalReached(earned, goal)
                     ? "🎉 بلغتَ هدفَ اليوم " + goal + " " + currency
-                    : "الهدف: " + earned + " من " + goal + " " + currency);
+                    : "الهدف: " + OfferData.plain(earned) + " من " + OfferData.plain(goal) + " " + currency);
         }
         String days = p.getString("sub_days", null);
         if (Boolean.TRUE.equals(on.get("bubble_subscription_ring")) && days != null) {
-            lines.add("الاشتراك: باقٍ " + days + " " + ("1".equals(days) ? "يوم" : "أيام"));
+            lines.add("الاشتراك: باقٍ " + daysText(days));
         }
         JSONObject area = busy(p);
         if (Boolean.TRUE.equals(on.get("bubble_busy_area")) && ride == null && p.getBoolean("online", false)) {

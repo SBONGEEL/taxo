@@ -63,6 +63,24 @@ export interface TourCard {
   body: string;
 }
 
+// **نافذةٌ واحدةٌ في المرّة**: ورقةُ الترحيب كانت تُفتح تحت الجولة لمن دخل أوّلَ مرّة (Note 20، ٣٠/١٢) — تنتظر من يسأل هنا
+const doneListeners = new Set<() => void>();
+const waitingTour = (): boolean => read() === 'pending';
+
+/** الجولةُ لم تُرَ بعد — ومن له ورقةٌ ترحيبيّةٌ ينتظرها */
+export function useTourWaiting(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      doneListeners.add(listener);
+      return () => {
+        doneListeners.delete(listener);
+      };
+    },
+    waitingTour,
+    waitingTour,
+  );
+}
+
 interface AppTourProps {
   cards: readonly TourCard[];
   /** جلسةٌ قائمة (داخلٌ أو ضيف) — شرطُ الفتحة الأولى */
@@ -95,6 +113,7 @@ export function AppTour({ cards, signedIn, held = false, text }: AppTourProps) {
   const close = () => {
     write('done');
     setOpen(false);
+    for (const listener of doneListeners) listener();
   };
   const card = cards[index];
   if (!open || held || waiting || !card) return null;

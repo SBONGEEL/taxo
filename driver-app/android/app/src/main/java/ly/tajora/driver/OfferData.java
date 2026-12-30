@@ -24,6 +24,13 @@ public final class OfferData {
         String two = text.substring(0, text.length() - 1);
         return two.endsWith(".00") ? two.substring(0, two.length() - 3) : two;
     }
+
+    /** <b>السعرُ المقدّرُ كما تكتبه بطاقةُ التطبيق نفسِه</b> ({@code roundEstimate} في {@code estimate-money.ts}): «2.399» ⇐ «2.40» — كانت البطاقةُ
+     * العائمةُ تكتب الأوّلَ والتطبيقُ الثاني للطلب نفسِه (Note 20، ٣٠/١٢). تقريبُ عرضٍ لتقديرٍ، لا مبلغٌ يُدفع. */
+    static String estimate(String text) {
+        if (!text.matches("\\d+\\.\\d{3}")) return text;
+        return plain(new java.math.BigDecimal(text).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + "0");
+    }
     public final String currency;
     public final String method;
     public final String category;
@@ -44,7 +51,7 @@ public final class OfferData {
             int seconds
     ) {
         this.rideId = or(rideId, "");
-        this.fare = plain(or(fare, ""));
+        this.fare = estimate(or(fare, ""));
         this.currency = or(currency, "");
         this.method = or(method, "");
         this.category = or(category, "");

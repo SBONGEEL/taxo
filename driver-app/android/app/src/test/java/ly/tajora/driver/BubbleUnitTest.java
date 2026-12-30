@@ -115,6 +115,17 @@ public class BubbleUnitTest {
         assertEquals("1.875", OfferData.plain("1.875"));
         assertEquals("350", OfferData.plain("350"));
         assertEquals("", OfferData.plain(""));
+        // كما تكتبه بطاقةُ التطبيق للطلب نفسِه
+        assertEquals("2.40", OfferData.estimate("2.399"));
+        assertEquals("1.84", OfferData.estimate("1.844"));
+        assertEquals("3", OfferData.estimate("2.996"));
+        assertEquals("2.50", OfferData.estimate("2.500"));
+        assertEquals("350", OfferData.estimate("350"));
+        assertEquals("2.75", OfferData.estimate("2.75"));
+        assertEquals("19 رحلة", DriverBubbleMenu.ridesText("19"));
+        assertEquals("3 رحلات", DriverBubbleMenu.ridesText("3"));
+        assertEquals("27 يوماً", DriverBubbleMenu.daysText("27"));
+        assertEquals("يوم واحد", DriverBubbleMenu.daysText("1"));
     }
 
     @Test

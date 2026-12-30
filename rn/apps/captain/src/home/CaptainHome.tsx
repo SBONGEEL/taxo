@@ -14,7 +14,7 @@
 
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Image, Linking, PanResponder, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { elevation, fonts, motion, radius, space, perfMark } from '@taxo/core';
+import { elevation, fonts, motion, ownEdges, radius, space, perfMark } from '@taxo/core';
 import {
   AdDeck,
   Button,
@@ -929,6 +929,8 @@ function PowerBar({ flat, phase, cut, asking, covered, known, liveLine, onAsk, o
       <View
         style={bar}
         testID="home-start"
+        ref={ownEdges}
+        collapsable={false}
         onLayout={(event) => setTrack(event.nativeEvent.layout.width)}
         accessible
         accessibilityRole="button"

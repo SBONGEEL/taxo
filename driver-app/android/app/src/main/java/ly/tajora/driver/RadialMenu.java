@@ -289,7 +289,7 @@ public final class RadialMenu {
         void layoutSpots() {
             Context c = getContext();
             if (getWidth() == 0) return;
-            spots = positions(items.size(), cx, cy, getWidth(), getHeight(), dp(c, 104), dp(c, 180), itemR, dp(c, 14));
+            spots = positions(items.size(), cx, cy, getWidth(), getHeight(), dp(c, 122), dp(c, 212), itemR, dp(c, 27));
         }
 
         @Override
@@ -316,7 +316,13 @@ public final class RadialMenu {
                 fill.setStyle(Paint.Style.FILL);
                 float g = r * 1.05f;
                 BubbleGlyphs.draw(canvas, item.glyph, x - g / 2f, y - g / 2f, g, dark, item.danger ? p.acc : p.sur, glyphPaint);
-                String text = i == armed ? "تأكيد؟" : item.label;
+            }
+            // **الأسماءُ بعد الدوائر كلِّها**: كانت أيقونةُ «آخر رحلة» تُرسم فوق كلمة «إيقاف» (Note 20، ٣٠/١٢)
+            for (int i = 0; i < items.size() && i < spots.length; i++) {
+                float x = cx + (spots[i][0] - cx) * progress;
+                float y = cy + (spots[i][1] - cy) * progress;
+                float r = itemR * (0.6f + 0.4f * progress);
+                String text = i == armed ? "تأكيد؟" : items.get(i).label;
                 float pillW = Math.min(label.measureText(text) + dp(getContext(), 12), dp(getContext(), 120));
                 float top = y + r + dp(getContext(), 4);
                 RectF pill = new RectF(x - pillW / 2f, top, x + pillW / 2f, top + dp(getContext(), 20));

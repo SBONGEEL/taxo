@@ -8,8 +8,12 @@
 package ly.tajora.rnbridge
 
 import android.content.Context
+import android.graphics.Rect
+import android.os.Build
+import android.view.View
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import ly.tajora.driver.CallBridgePlugin
@@ -50,6 +54,10 @@ class TaxoCaptainNativeModule : Module() {
     created.register(InstallReferrerPlugin::class.java)
     plugins = created
     return created
+  }
+
+  private fun ownEdges(view: View) {
+    if (Build.VERSION.SDK_INT >= 29) view.systemGestureExclusionRects = listOf(Rect(0, 0, view.width, view.height))
   }
 
   override fun definition() = ModuleDefinition {
@@ -104,6 +112,16 @@ class TaxoCaptainNativeModule : Module() {
     Function("toBackground") {
       appContext.currentActivity?.moveTaskToBack(true) ?: false
     }
+
+    // **السحبُ على هذا الشريط له لا لإيماءة «رجوع»**: على هاتفٍ رُفعت فيه حساسيّةُ الحافّة كان سحبُ «ابدأ الاستقبال» يُخرج التطبيق (Note 20)
+    AsyncFunction("ownEdges") { tag: Int ->
+      val view = if (Build.VERSION.SDK_INT >= 29) appContext.findView<View>(tag) else null
+      if (view != null) {
+        ownEdges(view)
+        view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> ownEdges(view) }
+      }
+      view != null
+    }.runOnQueue(Queues.MAIN)
 
     // الواجهةُ بدأت تسمع حدثاً — يُعاد ما حُفظ له قبل أن تسمع (فعلُ الإقلاع من اختصارٍ أو ودجة)
     Function("listen") { plugin: String, event: String ->

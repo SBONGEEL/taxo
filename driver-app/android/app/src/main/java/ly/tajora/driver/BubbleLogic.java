@@ -104,6 +104,14 @@ final class BubbleLogic {
         return h > 0 ? String.format(Locale.ROOT, "%dس %dد", h, m) : String.format(Locale.ROOT, "%dد", m);
     }
 
+    /** العددُ كما يُقال: واحد، اثنان، جمعٌ من ٣ إلى ١٠، ومفردٌ منصوبٌ بعدها. */
+    static String counted(int n, String one, String two, String few, String many) {
+        if (n == 1) return one;
+        if (n == 2) return two;
+        int tail = n % 100;
+        return n + " " + (tail >= 3 && tail <= 10 ? few : many);
+    }
+
     /** «الشميساني · 2.1 كم تقريباً» — خطٌّ مستقيمٌ فيُقال «تقريباً»؛ وبلا اسمٍ «منطقة مزدحمة». */
     static String busyLine(String name, double km) {
         String where = name == null || name.trim().isEmpty() ? "منطقة مزدحمة" : name.trim();

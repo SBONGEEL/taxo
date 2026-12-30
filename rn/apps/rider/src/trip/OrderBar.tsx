@@ -4,7 +4,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, PanResponder, StyleSheet, View } from 'react-native';
-import { fonts, motion } from '@taxo/core';
+import { fonts, motion, ownEdges } from '@taxo/core';
 import { type CarKey, LineIcon, Press, Txt, carTopImage, useUi } from '@taxo/ui';
 
 const ORANGE = '#F05A28';
@@ -109,6 +109,8 @@ export function OrderBar({ slideLabel, askLine, spoken, car, disabled, busy, onO
     <View
       style={[[styles.bar, { backgroundColor: ui.c.brand, shadowColor: ui.c.brand }], disabled ? styles.dim : null]}
       testID="trip-order"
+      ref={ownEdges}
+      collapsable={false}
       onLayout={(event) => setTrack(event.nativeEvent.layout.width)}
       accessible
       accessibilityRole="button"
