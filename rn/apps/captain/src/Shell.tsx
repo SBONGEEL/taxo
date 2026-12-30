@@ -6,7 +6,7 @@
 // نسخةٍ تجريبيّة** تُزال واحدةً واحدةً مع كلِّ دفعة، ولا يبقى منها شيءٌ قبل أن يُقال «جاهز».
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
+import { Keyboard, AppState, BackHandler, Image, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_TRIAL, elevation, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
 import { holdSheets, type BarTab, Button, ChatSheet, dismissOpening, DriveGame, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice } from '@taxo/ui';
@@ -950,7 +950,7 @@ function Notices() {
           style={[styles.notice, { backgroundColor: ui.c.surface, borderColor: ui.c.line, elevation: elevation.floating }]}
           accessibilityRole="alert"
         >
-          <LineIcon name="bell" size={20} color={ui.c.accent} />
+          {notice.image ? <Image source={{ uri: notice.image }} style={styles.noticeImage} resizeMode="cover" testID="notice-image" accessibilityIgnoresInvertColors /> : <LineIcon name="bell" size={20} color={ui.c.accent} />}
           <View style={styles.noticeText}>
             <Txt v="bodyStrong" numberOfLines={2}>
               {notice.title}
@@ -978,6 +978,7 @@ const styles = StyleSheet.create({
   sheetBody: { gap: space.xxl, paddingBottom: space.md },
   notices: { position: 'absolute', left: space.page, right: space.page, gap: space.md, zIndex: 70, elevation: 70 },
   notice: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.lg, paddingStart: space.xl, paddingEnd: space.md },
+  noticeImage: { width: 104, height: 58, borderRadius: 12 },
   noticeText: { flex: 1, minWidth: 0 },
   noticeClose: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
 });

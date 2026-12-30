@@ -131,6 +131,7 @@ const GONE = {
     reportMapDisplayFailure: 'الرجوعُ إلى Mapbox في صفحة الويب — خريطةُ الجهاز محرّكٌ واحد',
     deleteMyPhoto: 'الصورةُ الشخصيّةُ مطلوبةٌ للعمل فلا تُحذف — والمُعفاةُ تطلبها من الدعم',
     locateCity: 'المدينةُ تُختار من قائمتها — لا إذنَ موقعٍ في التسجيل',
+    getHeatmap: 'حلّ محلَّه بابُ «طلبات اليوم» (`/drivers/me/demand-map`، أمرُ المالك ٣٠/١٢)',
   },
 }[app];
 const calls = [...bare(read(`${OLD}/src/api/endpoints.ts`)).matchAll(/export (?:const|async function|function) (\w+)/g)].map((hit) => hit[1]);

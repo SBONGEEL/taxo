@@ -24,7 +24,7 @@ export const RIDE_STATUS_LABEL: Record<RideStatus, string> = {
   completed: tr("انتهت الرحلة"),
   cancelled_by_rider: tr("ألغيتَ الرحلة"),
   cancelled_by_driver: tr("ألغى الكابتن الرحلة"),
-  no_driver_found: tr("لم نجد كابتناً متاحاً"),
+  no_driver_found: tr("الكباتن مشغولون حالياً"),
 };
 
 /** مرآةُ `ACTIVE_RIDER_STATUSES` في `models/ride.py` — و**نقصُها يُنهي رحلةً

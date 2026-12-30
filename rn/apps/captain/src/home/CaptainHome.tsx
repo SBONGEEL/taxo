@@ -64,7 +64,7 @@ import { useHomeServices } from '../services/Services';
 import { useAppState } from '../state';
 import { hoursLabel } from '../trip/Extras';
 import { useNextTurn } from '../trip/Guidance';
-import { useDemandHeat, useMapOverlay } from '../map-overlay';
+import { useDemandDay, useMapOverlay } from '../map-overlay';
 import { TripCard, tripPhaseTitle } from '../trip/TripCard';
 import { Destination } from './Destination';
 import { CommitmentCard } from './Commitment';
@@ -195,7 +195,6 @@ export function CaptainHome({
   /** الحالاتُ الخمس — والطلبُ يعلو المتّصل، والرحلةُ تعلو الطلب */
   const phase: 'off' | 'on' | 'req' | 'acc' = job ? 'acc' : offer ? 'req' : live ? 'on' : 'off';
   const hasJob = phase === 'req' || phase === 'acc';
-  const heat = useDemandHeat(active && heatOn && !hasJob);
 
   // الزرُّ العائمُ والودجاتُ والبلاطةُ والاختصاراتُ وإشعارُ «متّصل» — كما تربطها الرئيسيّةُ الحاليّة
   const lastRide = useNativeLinks({
@@ -258,6 +257,17 @@ export function CaptainHome({
   const car = carOf(vehicle?.category);
   const country = app.user?.country_code;
   const center = position ?? (country ? DEFAULT_CENTER[country] : undefined) ?? DEFAULT_CENTER.JO;
+  const demandDay = useDemandDay(active && heatOn && !hasJob, center);
+  const heat = demandDay?.heat ?? null;
+  // **«طلباتُ اليوم»** لا «الطلب»: طلباتٌ جاءت لا طلباتٌ تنتظره (أمرُ المالك ٣٠/١٢)
+  const demandLabel =
+    demandDay === null
+      ? null
+      : demandDay.heat.length === 0
+        ? ui.pick('لا طلبات اليوم ولا أمس', 'Aucune demande aujourd’hui ni hier')
+        : demandDay.day === 'today'
+          ? ui.pick('طلبات اليوم', 'Demandes du jour')
+          : ui.pick('طلبات أمس', 'Demandes d’hier');
 
   const earnings = home.earnings;
   const currency = earnings?.currency ?? app.country?.currency ?? null;
@@ -632,12 +642,12 @@ export function CaptainHome({
               route={routePoints}
               pin={pin}
               overlay={{ ...overlay, heat }}
-              zoom={heat !== null ? 11 : undefined}
+              area={demandDay?.area ?? null}
               still
             />
             {/* **لمستُها تفتحها كاملةَ الشاشة** (أمرُ المالك ٣٠/١٢، ثانياً) */}
             {phase === 'req' ? null : <Press testID="home-map-open" onPress={() => setMapOpen(true)} label={ui.pick('افتح الخريطة كاملة', 'Ouvrir la carte')} outerStyle={StyleSheet.absoluteFill} style={styles.mapOpen}><View /></Press>}
-            {/* **خريطةُ الطلب** — أين يكثر الطلبُ الآن؛ والفارغُ يُقال ولا يُترك لوناً غائباً */}
+            {/* **«طلباتُ اليوم»** — والفارغُ يُقال ولا يُترك لوناً غائباً */}
             {phase === 'off' || phase === 'on' ? (
             <Press
               testID="home-heat"
@@ -650,10 +660,10 @@ export function CaptainHome({
               <LineIcon name="fire" size={18} color={heatOn ? ui.c.onBrand : ui.c.accentText} />
             </Press>
             ) : null}
-            {heat !== null && heat.length === 0 ? (
-              <View style={[styles.heatNote, { backgroundColor: ui.c.surface }]} pointerEvents="none" testID="home-heat-none">
+            {demandLabel !== null ? (
+              <View style={[styles.heatNote, { backgroundColor: ui.c.surface }]} pointerEvents="none" testID="home-heat-day">
                 <Txt v="caption" center>
-                  {tr('لا طلبَ مرتفعاً في مدينتك الآن')}
+                  {demandLabel}
                 </Txt>
               </View>
             ) : null}
@@ -793,13 +803,12 @@ export function CaptainHome({
             route: routePoints,
             pin,
             overlay: { ...overlay, heat },
-            zoom: heat !== null ? 11 : undefined,
           }}
           center={[center.lng, center.lat]}
           status={statusLabel}
           live={online}
           power={power(true)}
-          heat={phase === 'acc' ? null : { on: heatOn, toggle: () => setHeatOn((value) => !value) }}
+          heat={phase === 'acc' ? null : { on: heatOn, toggle: () => setHeatOn((value) => !value), area: demandDay?.area ?? null, label: demandLabel }}
           onClose={closeMap}
         />
       ) : null}

@@ -1,6 +1,6 @@
 // **بلاغٌ صغيرٌ أعلى الشاشة** — «الكابتن في طريقه إليك»، «رسالةٌ جديدة»: يُقرأ ثمّ يُطوى بلمسة، ولا يحجب ما تحته. نصُّه وعمرُه من صاحبه.
 
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, fonts, space } from '@taxo/core';
 
@@ -12,6 +12,8 @@ interface Notice {
   id: number;
   title: string;
   body?: string;
+  /** صورةُ الحملة — رابطٌ عامّ؛ وما لم يصل منها لا يترك فراغاً */
+  image?: string;
 }
 
 export function NoticeStack({ notices, dismissLabel, onDismiss }: { notices: readonly Notice[]; dismissLabel: string; onDismiss: (id: number) => void }) {
@@ -29,7 +31,7 @@ export function NoticeStack({ notices, dismissLabel, onDismiss }: { notices: rea
           label={`${notice.title}${notice.body ? ` — ${notice.body}` : ''} — ${dismissLabel}`}
           style={[styles.card, { backgroundColor: ui.c.surface, borderColor: ui.c.line, elevation: elevation.floating }]}
         >
-          <LineIcon name="bell" size={18} color={ui.c.accent} />
+          {notice.image ? <Image source={{ uri: notice.image }} style={styles.image} resizeMode="cover" testID="notice-image" accessibilityIgnoresInvertColors /> : <LineIcon name="bell" size={18} color={ui.c.accent} />}
           <View style={styles.text}>
             <Txt numberOfLines={2} style={styles.title}>
               {notice.title}
@@ -49,6 +51,7 @@ export function NoticeStack({ notices, dismissLabel, onDismiss }: { notices: rea
 const styles = StyleSheet.create({
   root: { position: 'absolute', left: space.page, right: space.page, gap: 8, zIndex: 70, elevation: 70 },
   card: { minHeight: 54, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 14 },
+  image: { width: 104, height: 58, borderRadius: 12 },
   text: { flex: 1, minWidth: 0 },
   title: { fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 20 },
   body: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 18 },

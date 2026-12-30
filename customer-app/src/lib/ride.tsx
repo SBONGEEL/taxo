@@ -49,6 +49,8 @@ export interface Toast {
   id: number;
   title: string;
   body?: string;
+  /** صورةُ الحملة (`data.image`) — النظامُ لا يرسم إشعاراً والتطبيقُ مفتوح، فتُرسم في البلاغ */
+  image?: string;
 }
 
 interface RideState {
@@ -58,7 +60,7 @@ interface RideState {
   connected: boolean;
   toasts: Toast[];
   dismissToast: (id: number) => void;
-  notify: (title: string, body?: string) => void;
+  notify: (title: string, body?: string, image?: string) => void;
   setViewport: (center: Coordinates) => void;
   /** يعيد قراءة الرحلة الجارية من REST — بعد طلبٍ أو إلغاءٍ أو دفع. */
   refresh: () => Promise<Ride | null>;
@@ -106,8 +108,9 @@ const EVENT_TOAST: Record<string, { title: string; body?: string }> = {
   ride_completed: { title: tr("انتهت الرحلة"), body: tr("شاشة الدفع بانتظارك") },
   ride_cancelled: { title: tr("أُلغيت الرحلة") },
   no_driver_found: {
-    title: tr("لم نجد كابتناً متاحاً"),
-    body: tr("لم يقبل أي كابتن الطلب — حاول مرة أخرى"),
+    // **رسالةٌ واحدةٌ لأيِّ سبب** (أمرُ المالك ٣٠/١٢: «لا رسالة غيرها») — وللطلب النسائيّ وطلب الذكور مثلها
+    title: tr("الكباتن مشغولون حالياً"),
+    body: tr("جرّب بعد قليل"),
   },
   driver_connection_lost: {
     title: tr("انقطع اتصال الكابتن"),
@@ -159,9 +162,9 @@ export function RideProvider({ children }: { children: ReactNode }) {
    *  ثانيةٍ واحدةٍ على أوّل رسمة). */
   const snapshotting = useRef(false);
 
-  const notify = useCallback((title: string, body?: string) => {
+  const notify = useCallback((title: string, body?: string, image?: string) => {
     const id = ++toastId.current;
-    setToasts((current) => [...current, { id, title, body }]);
+    setToasts((current) => [...current, { id, title, body, image }]);
     window.setTimeout(
       () => setToasts((current) => current.filter((toast) => toast.id !== id)),
       6_000,
@@ -187,7 +190,7 @@ export function RideProvider({ children }: { children: ReactNode }) {
       // **إشعارُ المحادثة والمكالمة لا يُرسم بلاغاً عامّاً** (§٦٦): رسالةٌ تُعدّ في شارتها، ومكالمةٌ ترنّ على شاشتها
       if (routeCommsPush(payload.data, "received")) return;
       if (!firstSighting(payload.title, payload.body)) return;
-      notify(payload.title, payload.body);
+      notify(payload.title, payload.body, payload.data?.image?.startsWith("https://") ? payload.data.image : undefined);
       play(EVENT_SOUND[payload.data?.type ?? ""] ?? "notify");
     },
     [notify],
@@ -270,22 +273,7 @@ export function RideProvider({ children }: { children: ReactNode }) {
 
           const toast = (withRide.ride?.parcel_fetch ? FETCH_TOAST[event.type] : undefined) ?? EVENT_TOAST[event.type];
           if (toast) {
-            // «لم نجد كبتناً» على طلبٍ نسائي يحتاج سببَه: نصٌّ عامّ يقول
-            // «لم يقبل أحد» يُقرأ رفضاً شخصياً، والصحيحُ أن المتاحات كنّ
-            // بعيداتٍ أو مشغولات — ومعه المخرجُ الفعلي (المرحلة 10-ج)
-            const preference = withRide.ride?.gender_preference ?? "any";
-            if (event.type === "no_driver_found" && preference === "female") {
-              notify(
-                tr("لم نجد كابتنة متاحة"),
-                tr("لا كابتنة قريبة الآن. جرّبي بعد قليل، أو اطلبي أي كابتن."),
-              );
-            } else if (event.type === "no_driver_found" && preference === "male") {
-              // **و«ذكور» ليس طلبَ كبتنة** (§٦٢-ب/٤٧) — ويختاره الرجلُ في ملفّه أيضاً، فلا يُخاطَب بالمؤنّث
-              notify(
-                tr("لم نجد كابتناً من الذكور"),
-                tr("لا كابتن من الذكور قريبٌ الآن — يمكنك المحاولة بعد قليل، أو طلب أي كابتن."),
-              );
-            } else if (event.type === "ride_completed" && isFirstRide(withRide.ride) && nothingDue(withRide.ride?.due_amount)) {
+            if (event.type === "ride_completed" && isFirstRide(withRide.ride) && nothingDue(withRide.ride?.due_amount)) {
               // **رحلةٌ لا شيءَ عليه فيها لا تُنتظر لها شاشةُ دفع** (وُجد في تجربة الهاتفين ٢٨/١٢)
               notify(toast.title, tr("لا شيء عليك في هذه الرحلة"));
             } else {

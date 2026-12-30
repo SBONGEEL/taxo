@@ -75,6 +75,8 @@ interface LiveMapProps {
   route?: readonly (readonly [number, number])[] | null;
   /** **دبّوسٌ باسمه** (موضعُ الراكب) — [خطُّ الطول، خطُّ العرض] */
   pin?: { at: readonly [number, number]; label: string } | null;
+  /** **منطقةٌ تُعرض كاملةً** (مدينةُ الكابتن في «طلبات اليوم») — [غرب، جنوب، شرق، شمال]؛ تُؤطَّر مرّةً ثمّ يحرّكها كما يشاء */
+  area?: [number, number, number, number] | null;
   /** الأماكنُ وبلاغاتُ الطريق والازدحام */
   overlay?: MapOverlay;
   /** بطاقةٌ تُرى ولا تُحرَّك (الرئيسيّة) — اللمسُ يذهب لما حولها */
@@ -170,7 +172,7 @@ export function LiveMap({
   pulse,
   route,
   pin,
-  overlay,
+  area = null, overlay,
   still,
   full,
   onCenter,
@@ -336,21 +338,24 @@ export function LiveMap({
       >
         {frame ? (
           <Camera bounds={frame} padding={{ top: 54, right: 44, bottom: 44, left: 44 }} duration={850} easing="ease" />
+        ) : area ? (
+          <Camera bounds={area} duration={600} easing="ease" />
         ) : (
           <Camera center={center} zoom={zoom} duration={600} easing="ease" />
         )}
         <Images images={images} />
-        {/* **حرارةُ الطلب تحت كلِّ شيء** — بألوان `lib/heat-layer.ts` وقيمِها */}
+        {/* **«طلباتُ اليوم»** (أمرُ المالك ٣٠/١٢) — كلُّ طلبٍ يلوّن نحو ٣ كم حوله بمقاسٍ أرضيٍّ لا بمقاس الشاشة، والمساحاتُ تندمج: واحدٌ خفيف،
+            وكثيرٌ أقوى. نصفُ القطر ٤٫٥ كم لأن لونَه يذوب قبل حافّته، ويقف عند التكبير ١٣ (ما بعده يملأ الشاشةَ أصلاً) */}
         <GeoJSONSource id="taxo-heat" data={heatShape}>
           <Layer
             type="heatmap"
             id="taxo-heat-layer"
             paint={{
               'heatmap-weight': ['get', 'w'],
-              'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 9, 0.7, 14, 1.4],
-              'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 9, 18, 13, 42, 16, 80],
-              'heatmap-opacity': 0.75,
-              'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255, 140, 50, 0)', 0.3, 'rgba(255, 170, 60, 0.45)', 0.6, 'rgba(255, 110, 40, 0.7)', 1, 'rgba(215, 40, 20, 0.9)'],
+              'heatmap-intensity': 1,
+              'heatmap-radius': ['interpolate', ['exponential', 2], ['zoom'], 5, 2.2, 13, 555],
+              'heatmap-opacity': 0.9,
+              'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255, 190, 80, 0)', 0.008, 'rgba(255, 190, 80, 0)', 0.022, 'rgba(255, 190, 80, 0.3)', 0.14, 'rgba(255, 160, 50, 0.5)', 0.3, 'rgba(250, 110, 35, 0.62)', 0.6, 'rgba(228, 60, 25, 0.72)', 1, 'rgba(190, 20, 20, 0.8)'],
             }}
           />
         </GeoJSONSource>

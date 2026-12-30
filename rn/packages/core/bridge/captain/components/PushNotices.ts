@@ -13,6 +13,8 @@ export interface Notice {
   id: number;
   title: string;
   body?: string;
+  /** صورةُ الحملة — النظامُ لا يرسم إشعاراً والتطبيقُ مفتوح (أمرُ المالك ٣٠/١٢) */
+  image?: string;
 }
 
 let notices: Notice[] = [];
@@ -24,9 +26,9 @@ function emit(next: Notice[]): void {
   for (const listener of listeners) listener();
 }
 
-function showPushNotice(title: string, body?: string): void {
+function showPushNotice(title: string, body?: string, image?: string): void {
   const id = ++nextId;
-  emit([...notices, { id, title, body }]);
+  emit([...notices, { id, title, body, image }]);
   setTimeout(() => emit(notices.filter((notice) => notice.id !== id)), 6_000);
 }
 
@@ -35,7 +37,7 @@ export function presentNotice(notice: { title?: string; body?: string; data?: Re
   if (!title || document.hidden || data?.type === 'ride_offer') return;
   if (routeCommsPush(data, 'received')) return;
   if (!firstSighting(title, body)) return;
-  showPushNotice(title, body);
+  showPushNotice(title, body, data?.image?.startsWith('https://') ? data.image : undefined);
   play(data?.type === 'tip_received' ? 'credited' : 'notify');
 }
 

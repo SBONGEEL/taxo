@@ -17,7 +17,8 @@ interface Props {
   live: boolean;
   /** شريطُ التشغيل والإيقاف نفسُه */
   power: ReactNode;
-  heat: { on: boolean; toggle: () => void } | null;
+  /** «طلباتُ اليوم»: تُعرض مدينتُه كاملةً عند إشعالها، ومكتوبٌ عليها أيُّ يوم */
+  heat: { on: boolean; toggle: () => void; area: [number, number, number, number] | null; label: string | null } | null;
   onClose: () => void;
 }
 
@@ -42,6 +43,13 @@ export function FullMap({ map, center, status, live, power, heat, onClose }: Pro
     return () => sub.remove();
   }, [onClose]);
 
+  const area = heat?.area ?? null;
+  /** المدينةُ كاملةً حتى يطلب «موقعي» — وتحريكُه الخريطةَ لا يعيدها */
+  const [wide, setWide] = useState(true);
+  useEffect(() => {
+    if (area !== null) setWide(true);
+  }, [area]);
+
   const round = [styles.round, { backgroundColor: ui.c.surface, elevation: elevation.raised }];
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg }]} testID="captain-map">
@@ -49,6 +57,7 @@ export function FullMap({ map, center, status, live, power, heat, onClose }: Pro
         {...map}
         center={at}
         zoom={map.zoom ?? 15}
+        area={wide ? area : null}
         full
         onCenter={(_center, byUser) => {
           if (!byUser) return;
@@ -82,6 +91,11 @@ export function FullMap({ map, center, status, live, power, heat, onClose }: Pro
           </Txt>
         </Press>
       ) : null}
+      {heat?.label && touched === null ? (
+        <View style={[styles.day, { bottom: insets.bottom + space.xxl, backgroundColor: ui.c.surface, elevation: elevation.raised }]} pointerEvents="none" testID="captain-map-heat-day">
+          <Txt v="bodyStrong">{heat.label}</Txt>
+        </View>
+      ) : null}
       <View style={[styles.side, { bottom: insets.bottom + space.xxl }]} pointerEvents="box-none">
         {heat ? (
           <Press
@@ -94,7 +108,10 @@ export function FullMap({ map, center, status, live, power, heat, onClose }: Pro
             <LineIcon name="fire" size={20} color={heat.on ? ui.c.onBrand : ui.c.accentText} />
           </Press>
         ) : null}
-        <Press testID="captain-map-me" onPress={() => setFollow(true)} label={ui.pick('موقعي', 'Ma position')} selected={follow} style={round}>
+        <Press testID="captain-map-me" onPress={() => {
+            setWide(false);
+            setFollow(true);
+          }} label={ui.pick('موقعي', 'Ma position')} selected={follow && !(wide && area !== null)} style={round}>
           <LineIcon name="locate" size={20} color={follow ? ui.c.accentText : ui.c.text} />
         </Press>
       </View>
@@ -114,6 +131,7 @@ const styles = StyleSheet.create({
   dotOff: { borderWidth: 2, borderColor: 'rgba(255,243,234,0.8)' },
   statusText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
   side: { position: 'absolute', end: space.page, gap: space.md },
+  day: { position: 'absolute', start: space.page, height: 48, borderRadius: 24, paddingHorizontal: space.xl, justifyContent: 'center' },
   // تترك حافّةَ النهاية لزرَّي «موقعي» و«خريطة الطلب»
   place: { position: 'absolute', start: space.page, end: space.page + 60 },
   placeCard: { borderRadius: 18, paddingHorizontal: space.xl, paddingVertical: space.lg, gap: 2 },

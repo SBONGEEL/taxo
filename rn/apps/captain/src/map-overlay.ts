@@ -3,11 +3,11 @@
 // دقيقتين ما دامت الشاشةُ معروضة). كلٌّ خلف مفتاحه لسوق صاحب الحساب. **والأماكنُ على كلِّ خريطة** (أمرُ المالك ٣٠/١٢، ثانياً).
 // والرسمُ في `@taxo/ui → LiveMap` (`overlay`).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MapOverlay, OwnPlace } from '@taxo/ui';
 
 import { api } from '@/api/client';
-import { getHeatmap, mapPlaces, openPlacesTiles } from '@/api/endpoints';
+import { mapPlaces, openPlacesTiles } from '@/api/endpoints';
 import { arabicOnlyExpression, arabicPart } from '@/lib/arabic-name';
 import { useFeature } from '@/lib/config';
 import { tr } from '@/lib/i18n';
@@ -56,19 +56,47 @@ function useEvery<T>(path: string, on: boolean): T | null {
   return data;
 }
 
-/** **خريطةُ الطلب** — مطفأةً لا نداء، ومشتعلةً كلَّ دقيقة (`HomeT2` الحاليّ حرفاً). `null` = مطفأةٌ أو لم تصل */
-export function useDemandHeat(on: boolean): { lat: number; lng: number; weight: number }[] | null {
-  const [heat, setHeat] = useState<{ lat: number; lng: number; weight: number }[] | null>(null);
+/** **«طلباتُ اليوم»** (أمرُ المالك ٣٠/١٢) — `/drivers/me/demand-map`: مناطقُ بمستوىً لا عدد، و`day` يُكتب على الخريطة */
+export interface DemandDay {
+  day: 'today' | 'yesterday';
+  heat: { lat: number; lng: number; weight: number }[];
+  /** مدينتُه كاملةً — [غرب، جنوب، شرق، شمال] */
+  area: [number, number, number, number];
+}
+interface DemandAnswer {
+  day: 'today' | 'yesterday';
+  cells: { lat: number; lng: number; level: number }[];
+  city: { lat: number; lng: number; radius_km: number } | null;
+}
+const WEIGHT = [0, 0.35, 0.7, 1];
+/** بلا مركزٍ مضبوطٍ لمدينته يؤطَّر حول موضعه بهذا البعد */
+const AROUND_KM = 14;
+
+function areaOf(at: { lat: number; lng: number }, km: number): DemandDay['area'] {
+  const lat = km / 111.2;
+  const lng = lat / Math.max(0.2, Math.cos((at.lat * Math.PI) / 180));
+  return [at.lng - lng, at.lat - lat, at.lng + lng, at.lat + lat];
+}
+
+/** مطفأةً لا نداء، ومشتعلةً كلَّ دقيقة. `null` = مطفأةٌ أو لم تصل. والمنطقةُ تُحسب مرّةً عند فتحها فلا تقفز الخريطةُ مع حركته */
+export function useDemandDay(on: boolean, here: { lat: number; lng: number }): DemandDay | null {
+  const [data, setData] = useState<DemandDay | null>(null);
+  const at = useRef(here);
+  at.current = here;
   useEffect(() => {
     if (!on) {
-      setHeat(null);
+      setData(null);
       return undefined;
     }
     let live = true;
+    let area: DemandDay['area'] | null = null;
     const load = () => {
-      getHeatmap()
-        .then((cells) => {
-          if (live) setHeat(cells.map((cell) => ({ lat: cell.lat, lng: cell.lng, weight: cell.level / 3 })));
+      api
+        .get<DemandAnswer>('/drivers/me/demand-map')
+        .then((answer) => {
+          if (!live) return;
+          area ??= answer.city ? areaOf(answer.city, Math.min(25, Math.max(8, answer.city.radius_km))) : areaOf(at.current, AROUND_KM);
+          setData({ day: answer.day, area, heat: answer.cells.map((cell) => ({ lat: cell.lat, lng: cell.lng, weight: WEIGHT[cell.level] ?? 1 })) });
         })
         .catch(() => undefined);
     };
@@ -79,7 +107,7 @@ export function useDemandHeat(on: boolean): { lat: number; lng: number; weight: 
       clearInterval(timer);
     };
   }, [on]);
-  return heat;
+  return data;
 }
 
 /** **قراءةٌ واحدةٌ تتشاركها الخرائط** في نافذتها — وتعذُّرُها يُبقي ما كان ولا يُحفظ جواباً، فتُعاد مع أوّل خريطةٍ بعدها */
