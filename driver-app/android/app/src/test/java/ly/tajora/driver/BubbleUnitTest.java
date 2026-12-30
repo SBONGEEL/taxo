@@ -90,7 +90,8 @@ public class BubbleUnitTest {
         List<String> going = ids(BubbleLogic.driverItems(all(), true, "accepted", false, true));
         assertTrue(going.containsAll(Arrays.asList("call", "chat", "arrived", "navigate", "quick")));
         // الإيقافُ أثناء الرحلة يُطبَّق بعدها (أمرُ المالك ٣٠/١٢)، ولا استراحةَ فيها
-        assertEquals("offline", going.get(0));
+        assertTrue(going.contains("offline"));
+        assertFalse(going.contains("last_ride"));
         assertTrue(BubbleSwitch.afterRide(true, false));
         assertTrue(BubbleSwitch.afterRide(false, true));
         assertFalse(BubbleSwitch.afterRide(false, false));
@@ -104,6 +105,16 @@ public class BubbleUnitTest {
         Map<String, Boolean> noReports = all();
         noReports.put("map_road_reports", false);
         assertFalse(ids(BubbleLogic.driverItems(noReports, true, null, false, true)).contains("road"));
+    }
+
+    @Test
+    public void theFareReadsAsTheAppWritesIt() {
+        assertEquals("1.87", OfferData.plain("1.870"));
+        assertEquals("0.80", OfferData.plain("0.800"));
+        assertEquals("2", OfferData.plain("2.000"));
+        assertEquals("1.875", OfferData.plain("1.875"));
+        assertEquals("350", OfferData.plain("350"));
+        assertEquals("", OfferData.plain(""));
     }
 
     @Test

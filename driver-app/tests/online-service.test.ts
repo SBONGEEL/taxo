@@ -43,6 +43,6 @@ test("انقطاعٌ يُعاد وصلُه لا يقول للهاتف «غير �
 });
 
 test("بدءُ الخدمة من الإضافة لا يرمي", () => {
-  const dispatch = plugin.slice(plugin.indexOf("private void dispatch"));
+  const dispatch = plugin.slice(plugin.indexOf("static boolean dispatch("));
   assert.match(dispatch.slice(0, 900), /try \{[\s\S]*startForegroundService[\s\S]*\} catch \(RuntimeException/);
 });

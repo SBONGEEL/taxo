@@ -148,9 +148,9 @@ final class BubbleLogic {
     static List<RadialMenu.Item> driverItems(Map<String, Boolean> on, boolean online, String ride, boolean onBreak, boolean hasBusy) {
         List<RadialMenu.Item> items = new ArrayList<>();
         // **التشغيلُ والإيقافُ أوّلُ الأزرار وبنقرةٍ واحدة** (أمرُ المالك ٣٠/١٢، رابعاً) — وفي الرحلة يُطبَّق الإيقافُ بعدها
-        if (is(on, "bubble_online_toggle")) {
-            if (online) items.add(new RadialMenu.Item("offline", "power", ride == null ? "أوقف الاستقبال" : "أوقف بعد الرحلة", false, true));
-            else if (ride == null) items.add(new RadialMenu.Item("online", "power", "ابدأ الاستقبال"));
+        boolean toggle = is(on, "bubble_online_toggle");
+        if (toggle && ride == null) {
+            items.add(online ? new RadialMenu.Item("offline", "power", "إيقاف", false, true) : new RadialMenu.Item("online", "power", "تشغيل"));
         }
         if (ride != null && is(on, "bubble_ride_panel")) {
             items.add(new RadialMenu.Item("call", "call", "اتصال"));
@@ -170,7 +170,9 @@ final class BubbleLogic {
         if (ride == null && online && hasBusy && is(on, "bubble_busy_area")) {
             items.add(new RadialMenu.Item("busy", "flame", "اذهب إليها"));
         }
-        if (online && is(on, "bubble_last_ride")) items.add(new RadialMenu.Item("last_ride", "flag", "آخر رحلة", true, false));
+        // **وفي الرحلة زرٌّ واحدٌ يقولها**: «أوقف بعدها» — وهو «آخر رحلة» نفسُها، فلا يُرسم الاثنان
+        if (toggle && online && ride != null) items.add(new RadialMenu.Item("offline", "power", "أوقف بعدها", false, true));
+        else if (online && is(on, "bubble_last_ride")) items.add(new RadialMenu.Item("last_ride", "flag", "آخر رحلة", true, false));
         if (online && is(on, "bubble_road_report") && is(on, "map_road_reports")) {
             items.add(new RadialMenu.Item("road", "road_closed", "بلاغ طريق"));
         }

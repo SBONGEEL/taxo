@@ -207,7 +207,7 @@ public final class OfferBubble {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(OfferUi.brandChip(c, p, 10.5f));
-        TextView title = OfferUi.text(c, "الفقاعة موسّعة", 11.5f, p.mut, true);
+        TextView title = OfferUi.text(c, "طلب جديد", 11.5f, p.mut, true);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         titleLp.setMarginStart(OfferUi.dp(c, 9));

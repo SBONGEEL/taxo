@@ -10,7 +10,7 @@
 // هاتفه تقليلَ الحركة (ووضعُ توفير الطاقة يفعلها) يرى الاسمَ ساكناً لحظةً ثمّ الرئيسيّة.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { fonts, radius } from '@taxo/core';
 
@@ -171,6 +171,13 @@ function Play({ onDone, onStart }: { onDone: () => void; onStart?: () => void })
         setTiles(false);
         timers.push(setTimeout(finish, CALM_MS));
       });
+    // **فُتح من طلبٍ قُبل أو رابط**: رحلتُه تنتظره — لا افتتاحيّةَ بينه وبينها (قِيس على S21، 2378: غطّتها ثانيتين)
+    Linking.getInitialURL().then(
+      (url) => {
+        if (url) finish();
+      },
+      () => undefined,
+    );
     onStart?.();
     Animated.timing(time, { toValue: DUR, duration: DUR, easing: Easing.linear, useNativeDriver: true }).start();
     // الفسيفساءُ انطوت — تُزال عناصرُها فلا يحملها الهاتفُ إلى آخر المشهد

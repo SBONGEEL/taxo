@@ -17,6 +17,13 @@ public final class OfferData {
 
     public final String rideId;
     public final String fare;
+
+    /** <b>الأجرةُ كما تكتبها بطاقةُ التطبيق</b>: «1.870» ⇐ «1.87» و«2.000» ⇐ «2» — والخانةُ الثالثةُ تبقى حين تقول شيئاً. عرضٌ لا حساب. */
+    static String plain(String text) {
+        if (!text.matches("\\d+\\.\\d{2}0")) return text;
+        String two = text.substring(0, text.length() - 1);
+        return two.endsWith(".00") ? two.substring(0, two.length() - 3) : two;
+    }
     public final String currency;
     public final String method;
     public final String category;
@@ -37,7 +44,7 @@ public final class OfferData {
             int seconds
     ) {
         this.rideId = or(rideId, "");
-        this.fare = or(fare, "");
+        this.fare = plain(or(fare, ""));
         this.currency = or(currency, "");
         this.method = or(method, "");
         this.category = or(category, "");
