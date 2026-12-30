@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { elevation, motion, radius, space } from '@taxo/core';
 
+import { useAppFront } from './front';
 import { LineIcon } from './Icon';
 import { useOwnKeyboard } from './keyboard';
 import { openingTarget } from './opening-target';
@@ -123,7 +124,14 @@ export function Sheet({ open, onClose, title, children, testID, scroll = true, v
       if (finished && !open) setMounted(false);
     });
   }, [at, open]);
-  if (!mounted || held) return null;
+  // **لا يظهر ولا يتبدّل ما فيه والتطبيقُ غائب** (`front.ts`): يُرسم أوّلَ مرّةٍ وهو ظاهر، ويبقى محتواه على آخر ما رُسم حتى يعود، فيتبدّل مرّةً واحدة
+  const front = useAppFront();
+  const appeared = useRef(false);
+  const last = useRef({ title, children });
+  if (front) last.current = { title, children };
+  if (!mounted) appeared.current = false;
+  else if (front) appeared.current = true;
+  if (!mounted || held || !appeared.current) return null;
   return (
     <Modal transparent visible statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: ui.c.veil, opacity: at }]}>
@@ -152,11 +160,11 @@ export function Sheet({ open, onClose, title, children, testID, scroll = true, v
         ]}
       >
         <View style={[styles.handle, { backgroundColor: ui.c.line }]} />
-        {title ? (
+        {last.current.title ? (
           <View style={styles.sheetHead}>
             {/* سطران: عنوانٌ يحمل اسماً طويلاً لا يُقصّ (ظهر على S21 — 2104: «تأكيد شراء TAXO X30 — ش…») */}
             <Txt v="title" style={styles.sheetTitle} numberOfLines={2}>
-              {title}
+              {last.current.title}
             </Txt>
             <Press testID={testID ? `${testID}-close` : undefined} onPress={onClose} label={ui.pick('إغلاق', 'Fermer')} style={[styles.sheetClose, { backgroundColor: ui.c.sunken }]}>
               <LineIcon name="close" size={18} />
@@ -167,10 +175,10 @@ export function Sheet({ open, onClose, title, children, testID, scroll = true, v
             S21 (2205): زرُّ حفظ الطرد تحت الشاشة ولا طريقَ إليه، لأن من كتب اللوحَ نسي أن يطلب التمرير */}
         {scroll ? (
           <ScrollView style={styles.sheetScroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            {children}
+            {last.current.children}
           </ScrollView>
         ) : (
-          children
+          last.current.children
         )}
       </Animated.View>
     </Modal>
