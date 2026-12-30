@@ -177,7 +177,7 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, onPickup
           )}
           <Button testID="map-pick-confirm" label={target === undefined ? ui.pick('تأكيد الوجهة', 'Confirmer la destination') : tr('تأكيد الموقع')} kind="primary" size="lg" onPress={confirm} />
           {touched !== null && onPickup ? <Button testID="map-pick-from" label={ui.pick('انطلق من هنا', 'Partir d’ici')} kind="soft" size="md" onPress={() => onPickup(chosen())} /> : null}
-          {canSuggest ? <Button testID="map-pick-suggest" label={tr('أضف مكاناً')} kind="ghost" size="md" icon="plus" onPress={() => setSuggesting(point)} /> : null}
+          {canSuggest && touched === null ? <Button testID="map-pick-suggest" label={tr('أضف مكاناً')} kind="ghost" size="md" icon="plus" onPress={() => setSuggesting(point)} /> : null}
           {onSearch ? (
             <Button testID="map-pick-search" label={target === undefined ? tr('ابحث عن الوجهة بالاسم') : ui.pick('ابحث عن المكان بالاسم', 'Chercher le lieu par son nom')} kind="ghost" size="md" icon="search" onPress={onSearch} />
           ) : null}
