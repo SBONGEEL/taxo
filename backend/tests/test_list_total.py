@@ -42,3 +42,17 @@ async def test_every_panel_list_says_its_total(client: AsyncClient, session_fact
     answer = await client.get(path, params={"limit": 1, "offset": 0}, headers=owner_headers)
     assert answer.status_code == 200, answer.text
     assert int(answer.headers[HEADER]) >= len(answer.json())
+
+
+def test_the_counter_never_stands_in_front_of_a_live_socket() -> None:
+    """**المقبسُ لا طلبَ فيه** — اعتمادٌ على الراوتر يطلب `Request` يرفض كلَّ اتّصالٍ حيٍّ بـ٥٠٠ (وُجد على S21 ٣٠/١٢ قبل النشر)."""
+    from starlette.testclient import TestClient
+    from starlette.websockets import WebSocketDisconnect
+
+    from app.main import app
+
+    # بلا رمزٍ يُرفض برمز المصادقة لا بخطأ خادم — ولا يُفتح عمرُ التطبيق (قاعدةٌ وredis) هنا
+    for path in ("/api/v1/ws/driver", "/api/v1/ws/rider"):
+        with pytest.raises(WebSocketDisconnect) as refused, TestClient(app).websocket_connect(path) as socket:
+            socket.receive_json()
+        assert refused.value.code != 1011

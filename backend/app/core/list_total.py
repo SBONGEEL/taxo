@@ -9,9 +9,10 @@ from __future__ import annotations
 from contextvars import ContextVar
 from dataclasses import dataclass
 
-from fastapi import Request, Response
+from fastapi import Response
 from sqlalchemy import Select, event, func, select
 from sqlalchemy.orm import ORMExecuteState, Session
+from starlette.requests import HTTPConnection
 
 HEADER = "X-Total-Count"
 
@@ -25,9 +26,12 @@ class _Wanted:
 _wanted: ContextVar[_Wanted | None] = ContextVar("list_total_wanted", default=None)
 
 
-async def total_header(request: Request, response: Response) -> None:
-    """اعتمادٌ على مسارات `/admin` كلِّها — ولا يفعل شيئاً إلا لقراءةٍ مرقَّمة."""
-    paged = request.method == "GET" and "/admin/" in request.url.path and "offset" in request.query_params
+async def total_header(connection: HTTPConnection, response: Response) -> None:
+    """اعتمادٌ على الراوتر كلِّه — ولا يفعل شيئاً إلا لقراءةٍ مرقَّمةٍ في `/admin`.
+
+    **`HTTPConnection` لا `Request`**: الراوترُ يحمل المقابسَ أيضاً، و`Request` لا يُحقن في مقبس — فكان كلُّ اتّصالٍ حيٍّ يُرفض ٥٠٠
+    (وُجد على S21 قبل النشر، ٣٠/١٢)."""
+    paged = connection.scope.get("method") == "GET" and "/admin/" in connection.url.path and "offset" in connection.query_params
     _wanted.set(_Wanted(response) if paged else None)
 
 
