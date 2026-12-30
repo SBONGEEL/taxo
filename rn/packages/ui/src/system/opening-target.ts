@@ -14,6 +14,11 @@ export function dismissOpening(): void {
 
 export const openingDismissed = (): boolean => dismissed;
 
+/** الشاشةُ أُغلقت (أُزيل التطبيقُ من القائمة) والعمليّةُ باقيةٌ لاستقبال الطلبات — فالفتحةُ التالية تشغيلٌ جديدٌ له افتتاحيّتُه */
+export function resetOpening(): void {
+  dismissed = false;
+}
+
 export function onOpeningDismissed(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

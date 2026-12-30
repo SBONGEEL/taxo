@@ -5,15 +5,16 @@
 // **الأزمنةُ والألوانُ والترتيبُ أرقامُ اللوحة حرفاً**، والمقاسُ مقاسُ الهاتف. وكلُّها على محرّك الهاتف (`useNativeDriver`) فلا تتقطّع
 // والتطبيقُ يُحمَّل تحتها — فالمسارُ المتسارعُ يُقطَّع نقاطاً خطّيّةً مسبقاً، لأنّ المحرّكَ لا يعرف التسارع.
 //
-// **ولا تؤخّر شيئاً**: مرّةً واحدةً لكلِّ إقلاعٍ بارد · لمسةٌ تتخطّاها · وتُلغى فوراً حين يصل طلبٌ أو تُفتح من رابطٍ أو إشعار (`dismissOpening`)
-// · ومن طلب من هاتفه تقليلَ الحركة لا يراها.
+// **كاملةً عند كلِّ تشغيلٍ جديد** (أمرُ المالك ٣٠/١٢ — وكانت كاملةً أوّلَ فتحةٍ في اليوم وحدَها فقال «لا تظهر»)، ومنه الفتحُ بعد إزالة التطبيق من
+// القائمة والعمليّةُ باقية (الكابتنُ المتّصل). لمسةٌ تتخطّاها · وتُلغى فوراً حين يصل طلبٌ أو تُفتح من رابطٍ أو إشعار (`dismissOpening`) · ومن طلب من
+// هاتفه تقليلَ الحركة (ووضعُ توفير الطاقة يفعلها) يرى الاسمَ ساكناً لحظةً ثمّ الرئيسيّة.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { fonts, radius } from '@taxo/core';
 
-import { onOpeningDismissed, openingDismissed, openingTarget } from './opening-target';
+import { onOpeningDismissed, openingDismissed, openingTarget, resetOpening } from './opening-target';
 import { Txt } from './primitives';
 import { useUi } from './theme';
 
@@ -26,22 +27,8 @@ const WOMEN = ['#9C2C6E', INK, WH, '#F08CC0'] as const;
 /** نقراتُ الإيقاع ونهايةُ المشهد وبدءُ الصعود — من اللوحة */
 const B = [0, 300, 560, 820, 1080, 1340] as const;
 const DUR = 2950;
-/** **القصيرة** (أمرُ الجودة ٢٩/١٢): الكاملةُ أوّلَ فتحةٍ في اليوم، وفي بقيّتها خاتمتُها وحدَها — الحروفُ ثمّ الصعود — بمرّةٍ ونصف سرعتها: ثانيةٌ بدل ثلاث */
-const SHORT_FROM = 1340;
-const SHORT_RATE = 1.5;
-const DAY_KEY = 'taxo.opening.day';
-
-/** أأوّلُ فتحةٍ اليوم؟ — وتُكتب معها. وبلا مخزنٍ: الكاملة */
-function firstToday(): boolean {
-  try {
-    const today = new Date().toDateString();
-    if (localStorage.getItem(DAY_KEY) === today) return false;
-    localStorage.setItem(DAY_KEY, today);
-  } catch {
-    // لا مخزن
-  }
-  return true;
-}
+/** بلا حركة: الاسمُ ساكناً هذه المدّة */
+const CALM_MS = 900;
 const LAND = 2170;
 const COLS = 4;
 const ROWS = 8;
@@ -145,6 +132,14 @@ export function Opening({ onStart }: Props) {
   const [on, setOn] = useState(() => !shown && !openingDismissed());
   shown = true;
   useEffect(() => onOpeningDismissed(() => setOn(false)), []);
+  // جذرُ التطبيق أُزيل والعمليّةُ باقية ⇒ الفتحةُ التالية تبدأ من أوّلها
+  useLayoutEffect(
+    () => () => {
+      shown = false;
+      resetOpening();
+    },
+    [],
+  );
   if (!on) return null;
   return <Play onDone={() => setOn(false)} onStart={onStart} />;
 }
@@ -152,13 +147,10 @@ export function Opening({ onStart }: Props) {
 function Play({ onDone, onStart }: { onDone: () => void; onStart?: () => void }) {
   const ui = useUi();
   const { width, height } = useWindowDimensions();
-  const [full] = useState(firstToday);
-  const from0 = full ? 0 : SHORT_FROM;
-  const real = (ms: number) => (full ? ms : ms / SHORT_RATE);
-  const time = useRef(new Animated.Value(from0)).current;
+  const time = useRef(new Animated.Value(0)).current;
   const lift = useRef(new Animated.Value(0)).current;
   const fade = useRef(new Animated.Value(1)).current;
-  const [tiles, setTiles] = useState(full);
+  const [tiles, setTiles] = useState(true);
   const [word, setWord] = useState<{ w: number } | null>(null);
   const [landing, setLanding] = useState<{ x: number; y: number; k: number; rise: number } | null>(null);
   const done = useRef(onDone);
@@ -173,10 +165,14 @@ function Play({ onDone, onStart }: { onDone: () => void; onStart?: () => void })
     void AccessibilityInfo.isReduceMotionEnabled()
       .catch(() => false)
       .then((calm) => {
-        if (calm) finish();
+        if (!calm || !live) return;
+        time.stopAnimation();
+        time.setValue(LAND);
+        setTiles(false);
+        timers.push(setTimeout(finish, CALM_MS));
       });
     onStart?.();
-    Animated.timing(time, { toValue: DUR, duration: real(DUR - from0), easing: Easing.linear, useNativeDriver: true }).start();
+    Animated.timing(time, { toValue: DUR, duration: DUR, easing: Easing.linear, useNativeDriver: true }).start();
     // الفسيفساءُ انطوت — تُزال عناصرُها فلا يحملها الهاتفُ إلى آخر المشهد
     timers.push(setTimeout(() => live && setTiles(false), 1500));
     timers.push(
@@ -186,16 +182,16 @@ function Play({ onDone, onStart }: { onDone: () => void; onStart?: () => void })
         if (at && wordWidth.current > 0) {
           // إلى موضع العلامة في رأس الرئيسيّة كما قِيس على هذا الهاتف، والأرضُ ترتفع إلى حافّة الرأس
           setLanding({ x: at.x + at.w / 2 - width / 2, y: at.y + at.h / 2 - height / 2, k: at.w / wordWidth.current, rise: height - openingTarget.header });
-          Animated.timing(lift, { toValue: 1, duration: real(DUR - 80 - LAND), easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
-          Animated.timing(fade, { toValue: 0, duration: 90, delay: real(DUR - 90 - LAND), useNativeDriver: true }).start(finish);
+          Animated.timing(lift, { toValue: 1, duration: DUR - 80 - LAND, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
+          Animated.timing(fade, { toValue: 0, duration: 90, delay: DUR - 90 - LAND, useNativeDriver: true }).start(finish);
         } else {
           // لا رئيسيّةَ بعد (دخولٌ أو تحميل) — تختفي في مكانها ولا تنتظر
           Animated.timing(fade, { toValue: 0, duration: 260, useNativeDriver: true }).start(finish);
         }
-      }, real(LAND - from0)),
+      }, LAND),
     );
     // مهما وقع: لا تبقى فوق التطبيق
-    timers.push(setTimeout(finish, real(DUR - from0) + 400));
+    timers.push(setTimeout(finish, DUR + 400));
     return () => {
       live = false;
       timers.forEach(clearTimeout);

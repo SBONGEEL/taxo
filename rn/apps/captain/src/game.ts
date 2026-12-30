@@ -46,7 +46,8 @@ export function useDriveGame(allowed: boolean) {
       // وصل طلبٌ بين الضغطة والجواب ⇒ لا تُفتح بعده
       else if (still.current) setOpen(true);
     };
-    const timer = setTimeout(() => go(null), 1500);
+    // سؤالٌ قصير: ضغطةٌ لا يتبعها شيءٌ تُقرأ «لا تعمل» — ومن تحرّك بعدها أغلقتها المراقبةُ أدناه
+    const timer = setTimeout(() => go(null), 600);
     navigator.geolocation.getCurrentPosition(
       (fix) => {
         clearTimeout(timer);
@@ -56,7 +57,7 @@ export function useDriveGame(allowed: boolean) {
         clearTimeout(timer);
         go(null);
       },
-      { timeout: 1500, maximumAge: 5000 },
+      { timeout: 600, maximumAge: 5000 },
     );
   }, []);
 
