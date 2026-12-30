@@ -265,7 +265,8 @@ export class CallSession {
  *  ومتصفّحُه لا يعرضان اختيارَ المخرج** (`setSinkId` غائبةٌ أو بمخرجٍ واحد)، فيختفي الزرُّ ولا يَعِد بما لا يقع — **والمكبّرُ
  *  هناك يحتاج ملحقاً أصليّاً** (`AudioManager.setSpeakerphoneOn`) يُبنى مع حزمة المكالمة. */
 export async function speakerOutput(): Promise<string | null> {
-  const probe = (typeof document !== "undefined" ? document.createElement("audio") : null) as
+  // **والتطبيقُ الجديدُ فيه `document` بلا `createElement`** (`web-env`) — كان يرمي في كلِّ مكالمةٍ تتّصل (٣٠/١٢)
+  const probe = (typeof document !== "undefined" && typeof document.createElement === "function" ? document.createElement("audio") : null) as
     | (HTMLAudioElement & { setSinkId?: unknown })
     | null;
   if (!probe || typeof probe.setSinkId !== "function") return null;

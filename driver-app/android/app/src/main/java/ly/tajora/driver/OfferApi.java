@@ -4,6 +4,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -32,11 +35,19 @@ import java.util.concurrent.Executors;
  * التطبيقُ على البطاقة نفسِها</b> (<code>?offer=</code>)، فلا يبقى الكبتنُ
  * أمام زرٍّ ضغطه ولم يحدث شيء. <b>وهذا هو الفرقُ بين تسليمٍ يفشل بصمتٍ
  * وتسليمٍ يعرف طريقَه الثاني.</b>
+ *
+ * <p><b>ورمزٌ منتهٍ يُجدَّد وتُعاد الضغطةُ مرّةً واحدة</b> (٣٠/١٢ — رفضان على الإنتاج رُدّا ٤٠١ فانتظر الراكبُ المهلةَ كاملة):
+ * الشيفرةُ الحيّةُ تُسأل أن تجدّد ({@link LauncherPlugin#beat})، و«قبول» يفتح التطبيقَ فيجدّد عند إقلاعه؛ ثمّ يُنتظر الرمزُ الجديد
+ * {@link #RENEW_MS}. <b>والإعادةُ لا تأخذ ما ليس له</b>: الخادمُ لا يقبل إلا ممّن العرضُ عنده الآن.
  */
 public final class OfferApi {
 
     private static final String PREFS = "taxo.offer.session";
     private static final ExecutorService NET = Executors.newSingleThreadExecutor();
+
+    /** كم يُنتظر رمزٌ جديد — إقلاعُ التطبيق وتجديدُه، ودون مهلة العرض. */
+    private static final long RENEW_MS = 6_000L;
+    private static final long RENEW_STEP_MS = 200L;
 
     private OfferApi() {}
 
@@ -67,18 +78,29 @@ public final class OfferApi {
 
     /** <b>يقبل ثم يفتح</b> — والفتحُ يقع في الحالين، والقبولُ قد يسبقه. */
     public static void accept(Context context, String rideId, Done done) {
-        call(context, "/rides/" + rideId + "/accept", ok -> {
+        final boolean[] opened = {false};
+        call(context, "/rides/" + rideId + "/accept", () -> {
+            opened[0] = true;
             openApp(context, rideId);
+        }, ok -> {
+            if (!opened[0]) openApp(context, rideId);
             done.onDone(ok);
         });
     }
 
     /** <b>والرفضُ لا يفتح شيئاً</b> — «الرفض يعيدك إلى ما كنت فيه فوراً». */
     public static void decline(Context context, String rideId, Done done) {
-        call(context, "/rides/" + rideId + "/decline", done::onDone);
+        call(context, "/rides/" + rideId + "/decline", () -> {}, done);
     }
 
-    private static void call(Context context, String path, Done done) {
+    /** خالصة: <b>أهذا رمزٌ غيرُ الذي رُدّ؟</b> — وخروجٌ من الحساب ({@code null}) ليس رمزاً جديداً. */
+    static boolean renewed(String refused, String now) {
+        return now != null && !now.equals(refused);
+    }
+
+    /** {@code stale}: ردّ الخادمُ الرمزَ — يُنادى مرّةً على الخيط الرئيس قبل انتظار الجديد. */
+    private static void call(Context context, String path, Runnable stale, Done done) {
+        final Handler main = new Handler(Looper.getMainLooper());
         final String url = base(context);
         final String bearer = token(context);
         if (url == null || bearer == null) {
@@ -86,30 +108,56 @@ public final class OfferApi {
             return;
         }
         NET.execute(() -> {
-            HttpURLConnection connection = null;
-            boolean ok = false;
-            try {
-                connection = (HttpURLConnection) new URL(url + path).openConnection();
-                connection.setRequestMethod("POST");
-                connection.setConnectTimeout(8_000);
-                connection.setReadTimeout(8_000);
-                connection.setRequestProperty("Content-Type", "application/json");
-                connection.setRequestProperty("Authorization", "Bearer " + bearer);
-                connection.setDoOutput(true);
-                try (OutputStream out = connection.getOutputStream()) {
-                    out.write("{}".getBytes("UTF-8"));
-                }
-                int code = connection.getResponseCode();
-                ok = code >= 200 && code < 300;
-            } catch (Exception ignored) {
-                // شبكةٌ ساقطة — والفتحُ هو الطريقُ الثاني
-            } finally {
-                if (connection != null) connection.disconnect();
+            final int code = send(url + path, bearer);
+            if (code != 401) {
+                main.post(() -> done.onDone(code >= 200 && code < 300));
+                return;
             }
-            final boolean result = ok;
-            new android.os.Handler(android.os.Looper.getMainLooper())
-                    .post(() -> done.onDone(result));
+            main.post(() -> {
+                LauncherPlugin.beat();
+                stale.run();
+                retry(context, main, url + path, bearer, SystemClock.elapsedRealtime() + RENEW_MS, done);
+            });
         });
+    }
+
+    /** ينتظر الرمزَ الجديد بلا أن يحبس خيطَ الشبكة — طلبٌ آخرُ قد يُقبل في هذه الثواني — ثمّ يعيد النداءَ مرّةً واحدة. */
+    private static void retry(Context context, Handler main, String address, String refused, long until, Done done) {
+        final String fresh = token(context);
+        if (renewed(refused, fresh)) {
+            NET.execute(() -> {
+                final int code = send(address, fresh);
+                main.post(() -> done.onDone(code >= 200 && code < 300));
+            });
+            return;
+        }
+        if (SystemClock.elapsedRealtime() >= until) {
+            done.onDone(false);
+            return;
+        }
+        main.postDelayed(() -> retry(context, main, address, refused, until, done), RENEW_STEP_MS);
+    }
+
+    /** جوابُ الخادم، و{@code 0} لشبكةٍ ساقطة — والفتحُ هو الطريقُ الثاني. */
+    private static int send(String address, String bearer) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(address).openConnection();
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(8_000);
+            connection.setReadTimeout(8_000);
+            connection.setRequestProperty("Content-Type", "application/json");
+            connection.setRequestProperty("Authorization", "Bearer " + bearer);
+            connection.setDoOutput(true);
+            try (OutputStream out = connection.getOutputStream()) {
+                out.write("{}".getBytes("UTF-8"));
+            }
+            return connection.getResponseCode();
+        } catch (Exception ignored) {
+            return 0;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
     }
 
     /**
