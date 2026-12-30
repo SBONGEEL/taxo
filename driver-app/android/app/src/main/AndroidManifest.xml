@@ -143,6 +143,10 @@
         <receiver
             android:name=".CallDeclineReceiver"
             android:exported="false" />
+        <!-- «إيقاف الاستقبال» في إشعار «أنت متصل» — بلا فتح التطبيق -->
+        <receiver
+            android:name=".OnlineStopReceiver"
+            android:exported="false" />
         <!-- **المُطلِق** (SPEC §١٠٣ المرحلة A/4–6): البلاطةُ والأداةُ وإشعارُ ما بعد الإقلاع — كلُّها تفتح التطبيقَ بفعلٍ
              ينفّذه الويبُ بمساره القائم، ومطفأةٌ لدولتها حتى يكتب الويبُ مفتاحَها (`Launcher.setPrefs`) -->
         <service

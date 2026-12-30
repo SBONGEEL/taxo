@@ -27,7 +27,10 @@ import org.json.JSONObject;
 
 /**
  * <b>فقاعةُ الحال العائمة</b> (SPEC §١٠٣ المرحلة A/1، أمرُ المالك ٢٠٢٦-١١-١٦؛ <b>وموسَّعةً بأمر ٢٠/١١ الرابع، SPEC §١١٠</b>): دائرةٌ
- * فوق التطبيقات <b>والكبتنُ متّصلٌ خارجَ التطبيق</b> — تقول «متصل» أو «غير متصل»، <b>وتنبض عند طلبٍ جديد</b>.
+ * فوق التطبيقات <b>والكبتنُ خارجَ التطبيق</b> — تقول «متصل» أو «متوقف»، <b>وتنبض عند طلبٍ جديد</b>.
+ *
+ * <p><b>ومنذ ٣٠/١٢</b> (أمرُ المالك، رابعاً): تبقى بعد الإيقاف وتقول «متوقف»، ويبدأ منها ويُوقف بلا فتح التطبيق ({@link BubbleSwitch}).
+ * <b>وتختفي في حالتين</b>: سحبُها إلى أسفل الشاشة، ومسحُ التطبيق من القائمة — <b>وتعود حين يُفتح التطبيق</b>. وإخفاؤها لا يغيّر حالَ الكبتن.
  *
  * <p><b>ومنذ ٢٠/١١</b>، كلٌّ خلف مفتاحه:
  * <ul>
@@ -46,10 +49,13 @@ public final class StatusBubble {
 
     /** مفتاحُ السوق كما يكتبه الويب. */
     static final String PREF = "status_bubble";
-    /** «أخفاها بالسحب» — يُمحى عند كلِّ اتّصالٍ جديد ({@link #resetDismissed}). */
+    /** «أخفاها» بالسحب أو بمسح التطبيق من القائمة — يُمحى حين يُفتح التطبيق ({@link #resetDismissed}). */
     static final String DISMISSED = "status_bubble_dismissed";
     /** <b>«منطقةُ طلبٍ عالٍ»</b> (SPEC §١٠٣ C/29) — يكتبه الويبُ من جواب {@code /drivers/me/demand}، و{@code null} حين يُطفأ المفتاح. */
     static final String DEMAND = "bubble_demand";
+
+    /** <b>أكّده الخادمُ منذ بدأ؟</b> — تكتبه الواجهةُ حين يقبلها المقبسُ و{@link BubbleSwitch} حين يأخذ الخادمُ موقعَه؛ وقبله «جارٍ الاتصال». */
+    static final String CONFIRMED = "online_confirmed";
 
     static final long SOS_SECONDS = 3;
 
@@ -72,11 +78,11 @@ public final class StatusBubble {
         return c.getSharedPreferences(LauncherPlugin.PREFS, Context.MODE_PRIVATE);
     }
 
-    /** <b>أتُرسم الآن؟</b> — المفتاحُ، والاتّصالُ، وإذنُ التراكب، ولم تُخفَ بالسحب. */
+    /** <b>أتُرسم الآن؟</b> — المفتاحُ، وجلسةٌ قائمة، وإذنُ التراكب، ولم تُخفَ. <b>والمتوقّفُ يراها كالمتّصل</b> — منها يبدأ. */
     static boolean wanted(Context c) {
         SharedPreferences p = prefs(c);
         return p.getBoolean(PREF, false)
-                && p.getBoolean("online", false)
+                && BubbleNet.ready(c)
                 && !p.getBoolean(DISMISSED, false)
                 && Settings.canDrawOverlays(c);
     }
@@ -113,9 +119,9 @@ public final class StatusBubble {
         return dx * dx + dy * dy <= r * r;
     }
 
-    /** الخُمسُ الأسفلُ من الشاشة — <b>بقي لما قبل ✕</b> (الفقاعةُ القديمة) ومختبَر. */
+    /** <b>أسفلُ الشاشة</b> — الإفلاتُ فيه يخفيها ولو لم يُصب ✕ (أمرُ المالك ٣٠/١٢: «سحبه إلى أسفل الشاشة»). */
     static boolean inDismissZone(float rawY, int screenHeight) {
-        return screenHeight > 0 && rawY >= screenHeight * 0.8f;
+        return screenHeight > 0 && rawY >= screenHeight * 0.88f;
     }
 
     /** يُنادى حين يخرج الكبتنُ من التطبيق. */
@@ -134,7 +140,13 @@ public final class StatusBubble {
         });
     }
 
-    /** اتّصالٌ جديد — <b>ما أُخفي بالسحب يعود</b>، فالإخفاءُ لجلسةٍ واحدة. */
+    /** <b>مُسح التطبيقُ من القائمة</b> — تختفي حتى يُفتح، وحالُ الكبتن كما هي. */
+    static void dismiss(Context context) {
+        prefs(context).edit().putBoolean(DISMISSED, true).apply();
+        hide(context);
+    }
+
+    /** فُتح التطبيق — <b>ما أُخفي يعود</b>. */
     public static void resetDismissed(Context context) {
         prefs(context).edit().remove(DISMISSED).apply();
     }
@@ -198,7 +210,7 @@ public final class StatusBubble {
             restyle(c);
             listener = (p, key) -> {
                 if (key == null) return;
-                if (DEMAND.equals(key) || "online".equals(key) || LinkState.DOWN.equals(key) ||key.startsWith("bubble_") || "break_until".equals(key)
+                if (DEMAND.equals(key) || "online".equals(key) || CONFIRMED.equals(key) || BubbleSwitch.AFTER_RIDE.equals(key) || LinkState.DOWN.equals(key) ||key.startsWith("bubble_") || "break_until".equals(key)
                         || "today_earned".equals(key) || "sub_days".equals(key)) {
                     main().post(() -> restyle(c));
                 }
@@ -269,6 +281,8 @@ public final class StatusBubble {
                         if (!moved) {
                             if (root.sosLeft >= 0) {
                                 cancelSos(c);
+                            } else if (BubbleSwitch.switching()) {
+                                DriverBubbleMenu.toast(c, "لحظة…");
                             } else if (DriverBubbleMenu.enabled(c)) {
                                 DriverBubbleMenu.open(c, params.x + root.getWidth() / 2f, params.y + root.getHeight() / 2f);
                             } else {
@@ -292,7 +306,7 @@ public final class StatusBubble {
         DisplayMetrics m = c.getResources().getDisplayMetrics();
         float tx = m.widthPixels / 2f;
         float ty = m.heightPixels - OfferUi.dp(c, 96);
-        return overTarget(x, y, tx, ty, OfferUi.dp(c, 64));
+        return inDismissZone(y, m.heightPixels) || overTarget(x, y, tx, ty, OfferUi.dp(c, 64));
     }
 
     /** يحفظ الموضع، ويلصقها بالحافّة إن اختار الكبتنُ ذلك (الافتراض: نعم). */
@@ -384,8 +398,12 @@ public final class StatusBubble {
         SharedPreferences shared = prefs(c);
         Face f = view;
         // **«متّصل» تعني الوصلةَ حيّةً الآن** (`LinkState`) — والزرُّ يبقى ظاهراً أثناء الانقطاع رماديّاً
-        f.online = LinkState.live(shared.getBoolean("online", false), LinkState.down(shared));
-        f.cut = shared.getBoolean("online", false) && !f.online;
+        boolean wants = shared.getBoolean("online", false);
+        boolean confirmed = shared.getBoolean(CONFIRMED, true);
+        f.online = confirmed && LinkState.live(wants, LinkState.down(shared));
+        f.cut = confirmed && wants && !f.online;
+        // **بلا تأكيد الخادم لا «متّصل»** (أمرُ المالك ٣٠/١٢) — قوسٌ يدور
+        f.turning = BubbleSwitch.switching() || (wants && !confirmed);
         f.hot = showsHeat(f.online, shared.getBoolean(DEMAND, false));
         f.goal = shared.getBoolean("bubble_goal_ring", false)
                 ? BubbleLogic.goalFraction(shared.getString("today_earned", null), shared.getString("bubble_goal", null)) : -1f;
@@ -424,7 +442,7 @@ public final class StatusBubble {
             f.center = "☕ " + BubbleLogic.clock((until - now) / 1000);
             return true;
         }
-        f.center = "TAXO";
+        f.center = f.turning ? "…" : f.online || f.cut ? "TAXO" : STOPPED;
         return false;
     }
 
@@ -434,9 +452,9 @@ public final class StatusBubble {
         if (view == null) return;
         boolean live = centerText(c);
         Face f = view;
-        f.setContentDescription(f.hot ? "متصل — منطقة طلب عالٍ — المس للقائمة"
+        f.setContentDescription(f.turning ? "جارٍ الاتصال" : f.hot ? "متصل — منطقة طلب عالٍ — المس للقائمة"
                 : f.online ? "متصل — المس للقائمة"
-                : f.cut ? "انقطع الاتصال — لا تصلك طلبات الآن — المس للقائمة" : "غير متصل — المس لفتح التطبيق");
+                : f.cut ? "انقطع الاتصال — لا تصلك طلبات الآن — المس للقائمة" : "متوقف — المس لتبدأ الاستقبال");
         f.invalidate();
         if (!live) return;
         ticker = () -> {
@@ -470,14 +488,20 @@ public final class StatusBubble {
         view = null;
     }
 
+    /** ما في الوسط وهو متوقّف — يُرسم زرَّ تشغيلٍ وتحته الكلمة. */
+    static final String STOPPED = "متوقف";
+
     /** الوجه: دائرةٌ ونقطةُ حال، وحلقتان، ونصٌّ في الوسط — منظرٌ واحدٌ يرسم كلَّ شيء. */
     static final class Face extends View {
+        private static final int INK = android.graphics.Color.parseColor("#14161A");
         final OfferPalette p;
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF oval = new RectF();
         boolean online;
         /** يريد الاستقبالَ والوصلةُ منقطعة */
         boolean cut;
+        /** ينتظر الخادم — لا «متّصل» ولا «متوقف» */
+        boolean turning;
         boolean hot;
         float goal = -1f;
         float sub = -1f;
@@ -502,12 +526,23 @@ public final class StatusBubble {
             float cy = h / 2f;
             boolean sos = sosLeft >= 0;
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(sos || hot ? p.acc : p.sur);
+            // **متّصلٌ أسودُ بحلقةٍ برتقاليّة، ومتوقّفٌ رماديٌّ بلا لون** — يُعرف الحالُ من الشكل قبل القراءة
+            boolean idle = !online && !cut && !turning && !sos;
+            paint.setColor(sos || hot ? p.acc : idle ? p.sur2 : INK);
             canvas.drawCircle(cx, cy, r, paint);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(stroke);
             paint.setColor(online ? p.acc : p.mut);
+            if (turning) paint.setAlpha(90);
             canvas.drawCircle(cx, cy, r, paint);
+            paint.setAlpha(255);
+            if (turning) {
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                paint.setColor(p.acc);
+                oval.set(cx - r, cy - r, cx + r, cy + r);
+                canvas.drawArc(oval, (System.currentTimeMillis() % 1_100L) * 360f / 1_100f, 100, false, paint);
+                postInvalidateOnAnimation();
+            }
             // **حلقةُ الهدف** — خارجيّة، البرتقاليّ يمتلئ مع صافي اليوم
             float outer = Math.min(w, h) / 2f - ring / 2f;
             oval.set(cx - outer, cy - outer, cx + outer, cy + outer);
@@ -532,17 +567,38 @@ public final class StatusBubble {
                 paint.setAlpha(255);
             }
             paint.setStrokeCap(Paint.Cap.BUTT);
-            // نقطةُ الحال
             paint.setStyle(Paint.Style.FILL);
+            if (STOPPED.equals(center)) {
+                power(canvas, cx, cy - r * 0.2f, r * 0.34f);
+                return;
+            }
+            // نقطةُ الحال
             paint.setColor(online ? p.ok : p.mut);
             float dot = OfferUi.dp(getContext(), 5.5f);
             canvas.drawCircle(cx + r * 0.72f, cy - r * 0.72f, dot, paint);
             // النصّ
-            paint.setColor(sos || hot ? p.inv : p.tx);
+            paint.setColor(sos || hot ? INK : android.graphics.Color.WHITE);
             paint.setTypeface(Typeface.DEFAULT_BOLD);
             float size = "TAXO".equals(center) ? r * 0.42f : r * 0.36f;
             paint.setTextSize(size);
             canvas.drawText(center, cx, cy + size * 0.36f, paint);
+        }
+
+        /** زرُّ التشغيل وتحته «متوقف». */
+        private void power(Canvas canvas, float cx, float cy, float q) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeWidth(q * 0.3f);
+            paint.setColor(p.mut);
+            oval.set(cx - q, cy - q, cx + q, cy + q);
+            canvas.drawArc(oval, -50, 280, false, paint);
+            canvas.drawLine(cx, cy - q * 1.15f, cx, cy - q * 0.1f, paint);
+            paint.setStrokeCap(Paint.Cap.BUTT);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setTypeface(Typeface.DEFAULT_BOLD);
+            paint.setColor(p.tx);
+            paint.setTextSize(q * 1.15f);
+            canvas.drawText(center, cx, cy + q * 2.45f, paint);
         }
     }
 

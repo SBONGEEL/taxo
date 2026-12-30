@@ -49,6 +49,10 @@
         <receiver
             android:name="ly.tajora.driver.CallDeclineReceiver"
             android:exported="false" />
+        <!-- «إيقاف الاستقبال» في إشعار «أنت متصل» — بلا فتح التطبيق -->
+        <receiver
+            android:name="ly.tajora.driver.OnlineStopReceiver"
+            android:exported="false" />
         <!-- إشعارٌ بلا قناةٍ يقع في العامّة لا في احتياطيّة Google — تُنشئها `TaxoChannels` عند الإقلاع -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"

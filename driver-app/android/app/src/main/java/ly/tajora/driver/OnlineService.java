@@ -35,12 +35,9 @@ import java.util.concurrent.Executors;
  * <b>والتوزيعُ لا يعرض على غير الحاضر</b>. فالكبتنُ الذي غادر التطبيق خارجٌ
  * من التوزيع، <b>ولا إشعارَ يوقظه لأن لا عرضَ يُصنع له</b>.
  *
- * <p><b>وحدُّها يُقال قبل أن تُصدَّق</b>: هي تبقي <b>العمليةَ</b> حيّةً —
- * فتعمل والشاشةُ مطفأةٌ والتطبيقُ في الخلفية. <b>ولا تعمل بعد أن يُزيح
- * الكبتنُ التطبيقَ من قائمة المهامّ</b>: المقبسُ يعيش في الـWebView، وإزالةُ
- * المهمّة تقتله. ولذلك {@link #onTaskRemoved} <b>يوقف الخدمة</b> بدل أن يترك
- * إشعاراً يقول «تستقبل» وهو لا يستقبل — <b>وكبتنٌ يظنّ نفسه متصلاً وليس كذلك
- * أخطرُ من كبتنٍ يعرف أنه غيرُ متصل</b>.
+ * <p><b>وتبقى بعد أن يُزيح الكبتنُ التطبيقَ من قائمة المهامّ</b> (أمرُ المالك ٢٠٢٦-١٢-٣٠، رابعاً — وكانت توقف نفسَها): المقبسُ يموت مع
+ * الشاشة، <b>والخدمةُ تبثّ موقعَه بنفسها</b> فيبقى حاضراً عند الخادم، والطلبُ يصله إشعاراً يرنّ. <b>ومخرجُه</b> زرُّ «إيقاف الاستقبال» في إشعارها.
+ * <b>وما تقوله هو ما يعرفه الخادم</b>: موقعٌ رُدّ أو لم يصل ⇐ «انقطع الاتصال».
  *
  * <p><b>والإشعارُ يقول ما ينفع</b>: «متصل — تستقبل الطلبات»، وضغطُه يفتح
  * التطبيق. وأهميتُه {@code LOW} فلا صوتَ له: إشعارٌ دائمٌ يرنّ يُطفئه صاحبُه،
@@ -122,7 +119,9 @@ public class OnlineService extends Service {
     static final String RIDE_FEATURE = "ride_live_notification";
     static final String RIDE_LINE = "ride_line";
     private final SharedPreferences.OnSharedPreferenceChangeListener rideLineWatch = (prefs, key) -> {
-        if (RIDE_LINE.equals(key) || RIDE_FEATURE.equals(key)) refreshNotification();
+        if (RIDE_LINE.equals(key) || RIDE_FEATURE.equals(key) || BubbleSwitch.AFTER_RIDE.equals(key)) refreshNotification();
+        // **أوقف أثناء رحلة وانتهت** — يُطبَّق الآن
+        if ("ride_active".equals(key) && !prefs.getBoolean("ride_active", false)) beacon.post(() -> BubbleSwitch.rideEnded(this));
     };
 
     /** <b>عنوانُ الإشعار أثناء الرحلة</b> — خالصٌ ومختبَر: مطفأً أو بلا سطرٍ أو والاتصالُ منقطع ⇐ {@code null} فيبقى ما كان حرفاً. */
@@ -253,29 +252,37 @@ public class OnlineService extends Service {
         if (!started) {
             started = true;
             getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(rideLineWatch);
-            // **اتّصالٌ جديد**: فقاعةُ الحال المُخفاةُ بالسحب تعود (§١٠٣ A/1) — الإخفاءُ لجلسةٍ واحدة
-            StatusBubble.resetDismissed(this);
         }
         // الإشعارُ بعد قراءة النداء — نصُّه قد يتبع ما تغيّر فيه
         refreshNotification();
         armWatchdog();
         armBeacon();
-        // **`START_STICKY` لا `START_NOT_STICKY`**: إن قتل النظامُ الخدمةَ
-        // لضغطِ ذاكرةٍ أعادها — وهي الحالُ التي يكون فيها الكبتنُ عاملاً ولا
-        // يدري أنه خرج. وما لا يغطّيه هذا مكتوبٌ في رأس الملف.
-        return START_STICKY;
+        // **`START_REDELIVER_INTENT`**: إن قتل النظامُ الخدمةَ لضغطِ ذاكرةٍ أعادها **ومعها آخرُ نداء** — ففيه العنوانُ والرمزُ اللذان تبثّ
+        // بهما ولا واجهةَ تعطيها إيّاهما من جديد (وكان `START_STICKY` يعيدها فارغةً لا تبثّ)
+        return START_REDELIVER_INTENT;
     }
 
     /**
-     * أُزيل التطبيقُ من قائمة المهامّ — <b>فالمقبسُ مات ولو بقيت الخدمة</b>.
+     * أُزيل التطبيقُ من قائمة المهامّ — <b>الزرُّ العائمُ يختفي، والكبتنُ يبقى متّصلاً</b> (أمرُ المالك ٣٠/١٢).
      *
-     * <p>فتُوقَف الخدمةُ ويُزال إشعارُها. <b>وإبقاؤه هنا كذبٌ مطبوعٌ في شريط
-     * الحالة</b>: يقول «تستقبل الطلبات» بينما لا شيءَ يستقبل.
+     * <p>المقبسُ يُغلق مع الشاشة فيُخرجه الخادمُ «بالانقطاع»، <b>وأوّلُ بثٍّ من هنا يعيده</b> ({@code return_if_held}، §١٧١) — فيُبثّ ثلاثاً في
+     * الثواني الأولى ولو كان واقفاً، ولا يُنتظر الفاصل.
      */
     @Override
     public void onTaskRemoved(Intent rootIntent) {
-        stopSelf();
+        StatusBubble.dismiss(this);
+        if (getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE).getBoolean("online", false)) {
+            for (long wait : new long[] {2_000L, 6_000L, 14_000L}) watchdog.postDelayed(this::sendNow, wait);
+        } else {
+            stopSelf();
+        }
         super.onTaskRemoved(rootIntent);
+    }
+
+    /** بثٌّ الآن ولو لم يتحرّك. */
+    private void sendNow() {
+        lastSent = null;
+        broadcast();
     }
 
     @Override
@@ -285,7 +292,8 @@ public class OnlineService extends Service {
         LauncherPlugin.wake(this);
         getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(rideLineWatch);
         stopTracking();
-        StatusBubble.hide(this);
+        // **الزرُّ يبقى ويقول «متوقف»** — منه يبدأ ثانيةً
+        StatusBubble.refresh(this);
         watchdog.removeCallbacksAndMessages(null);
         beacon.removeCallbacksAndMessages(null);
         network.shutdownNow();
@@ -318,7 +326,15 @@ public class OnlineService extends Service {
         beacon.postDelayed(this::broadcast, intervalMs);
     }
 
+    /** كلَّ عشر دقائق نبضةٌ للشيفرة الحيّة — تُجدّد الجلسةَ فلا يسقط «اقبل» برمزٍ منتهٍ والتطبيقُ غائب. */
+    private static final long BEAT_MS = 600_000L;
+    private long lastBeat = SystemClock.elapsedRealtime();
+
     private void broadcast() {
+        if (SystemClock.elapsedRealtime() - lastBeat >= BEAT_MS) {
+            lastBeat = SystemClock.elapsedRealtime();
+            LauncherPlugin.beat();
+        }
         try {
             if (endpoint != null && token != null && tokenAlive(unauthorized)) {
                 Location fix = lastKnownFix();
@@ -502,15 +518,21 @@ public class OnlineService extends Service {
         SharedPreferences prefs = getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE);
         String ride = rideTitle(prefs.getBoolean(RIDE_FEATURE, false), prefs.getString(RIDE_LINE, null), degraded);
         return new NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(ride != null ? ride : degraded ? "انقطع الاتصال" : "متصل — تستقبل الطلبات")
+            .setContentTitle(ride != null ? ride : degraded ? "انقطع الاتصال" : "أنت متصل")
             .setContentText(
-                ride != null
+                prefs.getBoolean(BubbleSwitch.AFTER_RIDE, false)
+                    ? "تتوقّف بعد انتهاء هذه الرحلة"
+                    : ride != null
                     ? "اضغط للعودة إلى الرحلة"
                     : degraded
                     ? "افتح التطبيق لإعادة الاستقبال"
-                    : "اضغط لفتح التطبيق"
+                    : "تستقبل الطلبات — اضغط لفتح التطبيق"
             )
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setSmallIcon(R.drawable.ic_stat_taxo)
+            .setColor(android.graphics.Color.parseColor("#F05A28"))
+            // **الإيقافُ من الإشعار بلا فتح التطبيق** (أمرُ المالك ٣٠/١٢) — مخرجُ من مسح التطبيقَ والزرَّ
+            .addAction(0, "إيقاف الاستقبال", PendingIntent.getBroadcast(
+                this, 0, new Intent(this, OnlineStopReceiver.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
             .setContentIntent(tap)
             .setOngoing(true)
             .setSilent(true)

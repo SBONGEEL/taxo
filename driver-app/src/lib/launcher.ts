@@ -10,17 +10,21 @@ import { useEffect, useRef } from "react";
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
 import type { CountryCode } from "@/api/types";
+import { refreshNow, tokens } from "@/api/client";
 import { useFeature } from "@/lib/config";
 import { tr } from "@/lib/i18n";
+import { rememberOnline } from "@/lib/online-intent";
 
 /** و`call` · `chat` · `last_ride` · `emergency` من القائمة الدائريّة والودجة (أمرُ المالك ٢٠/١١ الرابع، SPEC §١١٠) */
-export type LauncherAction = "go_online" | "go_offline" | "earnings" | "home" | "call" | "chat" | "last_ride" | "emergency";
+export type LauncherAction = "go_online" | "go_offline" | "earnings" | "home" | "call" | "chat" | "last_ride" | "emergency" | "subscribe" | "location_off";
 
 interface NativeLauncher {
-  consume(): Promise<{ action?: string | null }>;
+  /** و`intent` ما قرّره من الزرّ العائم أو الإشعار والتطبيقُ مغلق (`BubbleSwitch.java`): «on» أو «off» */
+  consume(): Promise<{ action?: string | null; intent?: string | null }>;
   setShortcuts(options: { items: { id: string; label: string; action: LauncherAction }[] }): Promise<void>;
   setPrefs(options: Record<string, boolean | string | null>): Promise<void>;
   addListener(event: "action", handler: (data: { action: string }) => void): Promise<PluginListenerHandle>;
+  addListener(event: "beat", handler: () => void): Promise<PluginListenerHandle>;
 }
 
 const native = registerPlugin<NativeLauncher>("Launcher");
@@ -60,11 +64,38 @@ export function setRideLine(line: string | null): void {
   if (launcherAvailable()) void native.setPrefs({ ride_line: line }).catch(() => undefined);
 }
 
+/** **أكّده الخادم؟** (أمرُ المالك ٣٠/١٢: «لا يظهر متصل إلا بعد تأكيد الخادم») — قبله يقول الزرُّ العائم «جارٍ الاتصال» */
+export function setOnlineConfirmed(on: boolean): void {
+  if (launcherAvailable()) void native.setPrefs({ online_confirmed: on }).catch(() => undefined);
+}
+
+/** ما بقي من عمر رمز الوصول بالثواني — و`0` لما لا يُقرأ. خالصٌ */
+export function secondsLeft(token: string | null, now: number): number {
+  try {
+    const part = (token ?? "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const exp = (JSON.parse(atob(part)) as { exp?: number }).exp ?? 0;
+    return Math.max(0, exp - now / 1000);
+  } catch {
+    return 0;
+  }
+}
+
+/** **الجلسةُ تبقى طازجةً والتطبيقُ غائب** (أمرُ المالك ٣٠/١٢، رابعاً): الطلبُ يُقبل من الأصليّ برمز الوصول وعمرُه نصفُ ساعة، ومن مسح
+ *  التطبيقَ وبقي متّصلاً لا شاشةَ تجدّده — فالخدمةُ تنبض كلَّ عشر دقائق ويُجدَّد هنا بالباب القائم. يُنادى مرّةً عند الإقلاع. */
+export function keepSessionFresh(): void {
+  if (!launcherAvailable()) return;
+  void native
+    .addListener("beat", () => {
+      if (tokens.access() && secondsLeft(tokens.access(), Date.now()) < 15 * 60) void refreshNow().catch(() => undefined);
+    })
+    .catch(() => undefined);
+}
+
 export function launcherAvailable(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("Launcher");
 }
 
-const ACTIONS: ReadonlySet<string> = new Set(["go_online", "go_offline", "earnings", "home", "call", "chat", "last_ride", "emergency"]);
+const ACTIONS: ReadonlySet<string> = new Set(["go_online", "go_offline", "earnings", "home", "call", "chat", "last_ride", "emergency", "subscribe", "location_off"]);
 
 /** **فعلٌ يُنفَّذ أو لا** — ما يطلب الحالَ القائمةَ يُتجاهل (`go_online` وهو متّصل)، والمجهولُ يُتجاهل. خالصٌ ومختبَر. */
 export function resolveAction(raw: string | null | undefined, online: boolean): LauncherAction | null {
@@ -107,11 +138,22 @@ export function useDriverLauncher({ country, online, earningsText, ridesToday, o
       const action = resolveAction(raw, latest.current.online);
       if (action) latest.current.onAction(action);
     };
-    void native.consume().then((answer) => run(answer.action)).catch(() => undefined);
+    // **شاشةٌ تسمع** — فما يقع في الزرّ العائم يصلها، وحين تُزال يُحفظ لها (`LauncherPlugin.tell`)
+    void native.setPrefs({ ui_alive: true }).catch(() => undefined);
+    void native
+      .consume()
+      .then((answer) => {
+        if (answer.intent) rememberOnline(answer.intent === "on");
+        run(answer.action ?? (answer.intent === "on" ? "go_online" : answer.intent === "off" ? "go_offline" : null));
+      })
+      .catch(() => undefined);
     let handle: PluginListenerHandle | null = null;
     void native.addListener("action", (data) => run(data.action)).then((h) => (handle = h))
       .catch(() => undefined);
-    return () => void handle?.remove();
+    return () => {
+      void native.setPrefs({ ui_alive: false }).catch(() => undefined);
+      void handle?.remove();
+    };
   }, []);
 
   // **ما يقرؤه الطرفُ الأصليّ** — المفاتيحُ والحالُ ونصُّ الأداة

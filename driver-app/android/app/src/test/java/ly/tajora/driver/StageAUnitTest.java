@@ -25,8 +25,8 @@ public class StageAUnitTest {
     @Test
     public void bubbleHidesOnlyInBottomFifth() {
         assertFalse(StatusBubble.inDismissZone(100f, 2000));
-        assertFalse(StatusBubble.inDismissZone(1599f, 2000));
-        assertTrue(StatusBubble.inDismissZone(1600f, 2000));
+        assertFalse(StatusBubble.inDismissZone(1759f, 2000));
+        assertTrue(StatusBubble.inDismissZone(1760f, 2000));
         assertFalse(StatusBubble.inDismissZone(1900f, 0));
     }
 

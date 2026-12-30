@@ -147,6 +147,11 @@ final class BubbleLogic {
      */
     static List<RadialMenu.Item> driverItems(Map<String, Boolean> on, boolean online, String ride, boolean onBreak, boolean hasBusy) {
         List<RadialMenu.Item> items = new ArrayList<>();
+        // **التشغيلُ والإيقافُ أوّلُ الأزرار وبنقرةٍ واحدة** (أمرُ المالك ٣٠/١٢، رابعاً) — وفي الرحلة يُطبَّق الإيقافُ بعدها
+        if (is(on, "bubble_online_toggle")) {
+            if (online) items.add(new RadialMenu.Item("offline", "power", ride == null ? "أوقف الاستقبال" : "أوقف بعد الرحلة", false, true));
+            else if (ride == null) items.add(new RadialMenu.Item("online", "power", "ابدأ الاستقبال"));
+        }
         if (ride != null && is(on, "bubble_ride_panel")) {
             items.add(new RadialMenu.Item("call", "call", "اتصال"));
             items.add(new RadialMenu.Item("chat", "chat", "دردشة"));
@@ -168,9 +173,6 @@ final class BubbleLogic {
         if (online && is(on, "bubble_last_ride")) items.add(new RadialMenu.Item("last_ride", "flag", "آخر رحلة", true, false));
         if (online && is(on, "bubble_road_report") && is(on, "map_road_reports")) {
             items.add(new RadialMenu.Item("road", "road_closed", "بلاغ طريق"));
-        }
-        if (ride == null && online && is(on, "bubble_online_toggle")) {
-            items.add(new RadialMenu.Item("offline", "power", "أوقف الاستقبال", true, true));
         }
         items.add(new RadialMenu.Item("open", "home", "افتح TAXO"));
         return items;

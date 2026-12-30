@@ -332,6 +332,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // **إشعارُ النظام** (`App.tsx::PushRouter` في التطبيق الحاليّ): الواصلُ والتطبيقُ مفتوحٌ يُرسم بلاغاً من باب المقبس نفسِه — النظامُ لا
   // يرسم شيئاً حينها — والمنقورُ يفتح وجهتَه، **ومنه الذي فتح التطبيقَ من إغلاقه** (تحفظه الوحدةُ حتى نسمع)
   const [nearbyId, setNearbyId] = useState<string | null>(null);
+  /** خريطةُ الرئيسيّة كاملةَ الشاشة (`FullMap`) — بلا الشريط السفليّ */
+  const [mapOpen, setMapOpen] = useState(false);
   // **اللعبةُ وهو متوقّفٌ وبلا طلبٍ ولا رحلة** — والطلبُ وإشعارُ الطلب القريب يغلقانها في الرسمة نفسِها
   const gameOn = app.feature('drive_game_captain_enabled');
   const game = useDriveGame(gameOn && !urgent && nearbyId === null && settling === null);
@@ -576,6 +578,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           onOpen={open}
           onFinished={setSettling}
           onPlay={gameOn && !urgent ? game.start : undefined}
+          onFullMap={setMapOpen}
           unreadMessages={chat.unread}
           canCall={comms?.canCall === true}
           strip={
@@ -646,7 +649,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       ) : null}
 
       {/* `calm`: حركةُ الشريط أهدأ والكابتنُ متّصل (يقود) — و`lab`: زرُّ تبديل صيغ الشريط في «حسابي» وحدَه حتى يختار المالك */}
-      <FloatBar tabs={tabs} active={tab} onSelect={selectTab} calm={online} lab={IS_TRIAL && tab === 'account'} />
+      {mapOpen && tab === 'home' ? null : <FloatBar tabs={tabs} active={tab} onSelect={selectTab} calm={online} lab={IS_TRIAL && tab === 'account'} />}
 
       {tab === 'earnings' && walletPage !== null && settling === null ? (
         <View style={[styles.fill, styles.over, { backgroundColor: ui.c.ground }]}>

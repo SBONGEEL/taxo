@@ -12,7 +12,7 @@
 // ملفّه، الإعلاناتُ والخدماتُ من `/storefront`، الطلبُ من المقبس، وطريقُه ودقائقُه من `/rides/{id}/offer-route` و`/approach`.
 // **ولا يُذكر للكابتن عرضُ الرحلة الأولى في أيِّ موضع** (أمرُ المالك)، ولا تُخترع طريقةُ دفعٍ لم يرسلها الخادم.
 
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Image, Linking, PanResponder, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { elevation, fonts, motion, radius, space, perfMark } from '@taxo/core';
 import {
@@ -77,6 +77,7 @@ import { RoadReport } from './RoadReport';
 import { type Approach, type CaptainHomeData, useCaptainHome } from './useCaptainHome';
 import { useColleagues } from './useColleagues';
 import { useGiftRoad } from './useGiftRoad';
+import { FullMap } from './FullMap';
 import { useNativeLinks } from './useNativeLinks';
 
 /** ما تفتحه الرئيسيّة — الغلافُ (`Shell`) يحسم أين يذهب كلٌّ */
@@ -120,7 +121,10 @@ export function CaptainHome({
   unreadMessages = 0,
   canCall = false,
   onPlay,
+  onFullMap,
 }: {
+  /** الخريطةُ الكاملة فُتحت أو أُغلقت — الشريطُ السفليُّ يغيب معها */
+  onFullMap?: (open: boolean) => void;
   /** سيّارةُ الرأس تفتح لعبةَ القيادة — ولا تُمرَّر حيث المفتاحُ مطفأ أو له طلبٌ أو رحلة */
   onPlay?: () => void;
   /** أيُتاح الاتّصالُ بالراكب الآن؟ */
@@ -196,15 +200,19 @@ export function CaptainHome({
   // الزرُّ العائمُ والودجاتُ والبلاطةُ والاختصاراتُ وإشعارُ «متّصل» — كما تربطها الرئيسيّةُ الحاليّة
   const lastRide = useNativeLinks({
     wanting: online || connecting || reconnecting,
+    online,
     reconnecting,
     job,
     earnings: home.earnings,
-    onStart: () => void begin(),
+    // إقلاعٌ باردٌ لم يصل اشتراكُه بعد: يُنتظر، وإلا فُتحت صفحةُ الاشتراك لمن اشتراكُه سارٍ
+    onStart: () => (home.subscription === null ? setStartDue(true) : void begin()),
     onStop: home.stop,
     onEarnings: () => onOpen({ kind: 'path', path: '/wallet/earnings', title: ui.pick('الأرباح', 'Gains') }),
     onCall: () => onOpen({ kind: 'call' }),
     onChat: () => onOpen({ kind: 'message' }),
     onEmergency: () => onOpen({ kind: 'emergency' }),
+    onSubscribe: () => onOpen({ kind: 'subscription' }),
+    onLocationOff: () => setGpsOff(true),
   });
 
   const turn = useNextTurn(home.steps, position, home.thresholdM);
@@ -216,6 +224,19 @@ export function CaptainHome({
   /** موضعُه لحظةَ ضغط «أضف مكاناً» — يثبت وإن تحرّكت السيّارة */
   const [suggestAt, setSuggestAt] = useState<Coordinates | null>(null);
   const [asking, setAsking] = useState(false);
+  /** «ابدأ» من خارج التطبيق قبل أن يصل اشتراكُه */
+  const [startDue, setStartDue] = useState(false);
+  /** الموقعُ مغلقٌ في الهاتف — من الزرّ العائم */
+  const [gpsOff, setGpsOff] = useState(false);
+  /** الخريطةُ كاملةَ الشاشة (أمرُ المالك ٣٠/١٢) — وطلبٌ يصل يغلقها فتظهر بطاقتُه */
+  const [mapOpen, setMapOpen] = useState(false);
+  useEffect(() => {
+    if (phase === 'req' || !active) setMapOpen(false);
+  }, [phase, active]);
+  useEffect(() => {
+    onFullMap?.(mapOpen);
+    return mapOpen ? () => onFullMap?.(false) : undefined;
+  }, [mapOpen, onFullMap]);
   useEffect(() => {
     if (phase !== 'off') setAsking(false);
   }, [phase]);
@@ -358,6 +379,15 @@ export function CaptainHome({
     await home.start();
   };
 
+  const loadedPlan = home.subscription !== null;
+  useEffect(() => {
+    if (!startDue || !loadedPlan) return;
+    setStartDue(false);
+    if (phase === 'off') void begin();
+    // حين يصل الاشتراك مرّةً واحدة
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startDue, loadedPlan]);
+
   const navigate = (ride: Ride) => {
     const target = targetFor(ride);
     if (!target) return;
@@ -375,10 +405,31 @@ export function CaptainHome({
     })();
   };
 
+  const closeMap = useCallback(() => setMapOpen(false), []);
   const headChip = ui.scheme === 'dark' ? 'rgba(0,0,0,0.28)' : 'rgba(20,22,26,0.14)';
   const chipInk = ui.scheme === 'dark' ? '#0E0F12' : INK;
   const duoBig = phase !== 'off';
   const showAds = phase === 'off' && (home.loading || (home.storefront?.banners.length ?? 0) > 0);
+
+  // **زرُّ التشغيل والإيقاف في الأعلى دائماً** (أمرُ المالك ٣٠/١٢، ثالثاً) — خارجَ ما يُمرَّر، وهو نفسُه في الخريطة الكاملة
+  const power = (flat: boolean) => (
+    <PowerBar
+      flat={flat}
+      phase={phase}
+      cut={phase === 'on' && !online}
+      asking={asking}
+      covered={home.covered}
+      known={home.subscription !== null}
+      liveLine={liveLine}
+      onAsk={() => {
+        if (!home.covered) onOpen({ kind: 'subscription' });
+        else setAsking(true);
+      }}
+      onNo={() => setAsking(false)}
+      onYes={begin}
+      onStop={home.stop}
+    />
+  );
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="captain-home">
@@ -500,20 +551,7 @@ export function CaptainHome({
         {onPlay && !hasJob ? <SceneCarButton onPress={onPlay} label={ui.pick('العب لعبة القيادة', 'Jouer au jeu de conduite')} /> : null}
       </OrangeHeader>
 
-      <PowerBar
-        phase={phase}
-        cut={reconnecting && phase === 'on'}
-        asking={asking}
-        covered={home.covered}
-        known={home.subscription !== null}
-        liveLine={liveLine}
-        onAsk={() => {
-          if (!home.covered) onOpen({ kind: 'subscription' });
-          else setAsking(true);
-        }}
-        onNo={() => setAsking(false)}
-        onYes={begin}
-      />
+      {power(false)}
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -553,6 +591,25 @@ export function CaptainHome({
           </View>
         ) : null}
 
+        {gpsOff && phase === 'off' ? (
+          <View style={[styles.notice, { backgroundColor: ui.c.warningSoft }]} testID="home-gps-off" accessibilityRole="alert">
+            <LineIcon name="locate" size={20} color={ui.c.warning} />
+            <Txt v="label" color={ui.c.text} style={styles.noticeText}>
+              {ui.pick('الموقع مغلق في هاتفك. شغّله ثم ابدأ الاستقبال.', 'La localisation est coupée. Activez-la puis commencez.')}
+            </Txt>
+            <Button
+              testID="home-gps-open"
+              size="sm"
+              kind="primary"
+              label={ui.pick('شغّل الموقع', 'Activer')}
+              onPress={() => {
+                setGpsOff(false);
+                void Linking.sendIntent('android.settings.LOCATION_SOURCE_SETTINGS').catch(() => undefined);
+              }}
+            />
+          </View>
+        ) : null}
+
         {home.error ? (
           <View style={[styles.notice, { backgroundColor: ui.c.dangerSoft }]} testID="home-error" accessibilityRole="alert">
             <LineIcon name="alert" size={20} color={ui.c.danger} />
@@ -577,6 +634,8 @@ export function CaptainHome({
               zoom={heat !== null ? 11 : undefined}
               still
             />
+            {/* **لمستُها تفتحها كاملةَ الشاشة** (أمرُ المالك ٣٠/١٢، ثانياً) */}
+            {phase === 'req' ? null : <Press testID="home-map-open" onPress={() => setMapOpen(true)} label={ui.pick('افتح الخريطة كاملة', 'Ouvrir la carte')} outerStyle={StyleSheet.absoluteFill} style={styles.mapOpen}><View /></Press>}
             {/* **خريطةُ الطلب** — أين يكثر الطلبُ الآن؛ والفارغُ يُقال ولا يُترك لوناً غائباً */}
             {phase === 'off' || phase === 'on' ? (
             <Press
@@ -667,9 +726,9 @@ export function CaptainHome({
         {phase === 'off' ? <CliqAliasCard country={profile?.user.country_code} onSettings={() => onOpen({ kind: 'path', path: '/account/settings', title: tr('الإعدادات') })} /> : null}
         {phase === 'off' || phase === 'on' ? <CommitmentCard active={active} /> : null}
 
-        {phase === 'on' ? (
+        {phase === 'on' && app.feature('map_road_reports') ? (
           <View style={styles.acts} testID="home-on-actions">
-            {app.feature('map_road_reports') ? (
+            {
               <Press
                 testID="home-report"
                 onPress={() => setReporting(true)}
@@ -682,25 +741,7 @@ export function CaptainHome({
                   {ui.pick('بلّغ عن الطريق', 'Signaler')}
                 </Txt>
               </Press>
-            ) : null}
-            {/* القرارُ الثامن: لا سطحَ أبيضَ ساطعاً أمام الكابتن ليلاً — زرُّ الإيقاف في الداكن سطحٌ مرفوعٌ بحلقةٍ فاتحة */}
-            <Press
-              testID="home-stop"
-              onPress={home.stop}
-              label={ui.pick('أوقف الاستقبال', 'Arrêter')}
-              outerStyle={styles.actPri}
-              style={[
-                styles.act,
-                ui.scheme === 'dark'
-                  ? { backgroundColor: '#2B2E35', borderColor: 'rgba(255,255,255,0.24)', borderWidth: 1.5 }
-                  : { backgroundColor: ui.c.text, borderColor: 'transparent', elevation: elevation.raised },
-              ]}
-            >
-              <LineIcon name="power" size={19} color={ui.scheme === 'dark' ? '#FFFFFF' : ui.c.ground} />
-              <Txt color={ui.scheme === 'dark' ? '#FFFFFF' : ui.c.ground} numberOfLines={1} style={styles.actText}>
-                {ui.pick('أوقف الاستقبال', 'Arrêter la réception')}
-              </Txt>
-            </Press>
+            }
           </View>
         ) : null}
 
@@ -739,13 +780,36 @@ export function CaptainHome({
       />
       <PlaceSuggest at={suggestAt} onClose={() => setSuggestAt(null)} />
       <LaunchPartner calm={active && (phase === 'off' || phase === 'on')} />
-      <RateCardHost calm={active && (phase === 'off' || phase === 'on')} />
+      <RateCardHost calm={active && !mapOpen && (phase === 'off' || phase === 'on')} />
+      {mapOpen && phase !== 'req' ? (
+        <FullMap
+          map={{
+            buildStyle: buildOpenStyle,
+            cars: colleagues,
+            me: position ? [position.lng, position.lat] : null,
+            meCar: { car, heading: null },
+            pulse: phase === 'on' && online,
+            route: routePoints,
+            pin,
+            overlay: { ...overlay, heat },
+            zoom: heat !== null ? 11 : undefined,
+          }}
+          center={[center.lng, center.lat]}
+          status={statusLabel}
+          live={online}
+          power={power(true)}
+          heat={phase === 'acc' ? null : { on: heatOn, toggle: () => setHeatOn((value) => !value) }}
+          onClose={closeMap}
+        />
+      ) : null}
     </View>
   );
 }
 
 // ---------------------------------------------------------------------------------------------- شريطُ البدء
 interface PowerBarProps {
+  /** فوق الخريطة الكاملة: بلا تدلٍّ من حافّة الرأس */
+  flat: boolean;
   phase: 'off' | 'on' | 'req' | 'acc';
   /** انقطع ونعيد وصلَه — النقطةُ ليست خضراء */
   cut: boolean;
@@ -757,10 +821,11 @@ interface PowerBarProps {
   onAsk: () => void;
   onNo: () => void;
   onYes: () => void | Promise<void>;
+  onStop: () => void;
 }
 
 /** الشريطُ الأسود المتدلّي من حافّة الرأس (`.pw`): يُسحب زرُّه إلى الطرف ليبدأ الاستقبال، أو يُلمس فيسأل — وحين يتّصل يقول حالَه */
-function PowerBar({ phase, cut, asking, covered, known, liveLine, onAsk, onNo, onYes }: PowerBarProps) {
+function PowerBar({ flat, phase, cut, asking, covered, known, liveLine, onAsk, onNo, onYes, onStop }: PowerBarProps) {
   const ui = useUi();
   const rtl = ui.direction === 'rtl';
   const [track, setTrack] = useState(0);
@@ -810,17 +875,26 @@ function PowerBar({ phase, cut, asking, covered, known, liveLine, onAsk, onNo, o
     [pull],
   );
 
+  const outer = flat ? null : styles.powerOuter;
   const bar = [styles.power, { backgroundColor: ui.scheme === 'dark' ? '#1D2027' : INK, borderColor: ui.c.inkBorder, elevation: elevation.floating }];
 
   if (phase !== 'off') {
     return (
-      <View style={styles.powerOuter}>
-        <View style={bar} testID="home-live" accessibilityRole="text" accessibilityLiveRegion="polite">
-          <View style={styles.liveRow}>
+      <View style={outer}>
+        <View style={bar} testID="home-live">
+          <View style={[styles.liveRow, phase === 'on' ? styles.liveWithStop : null]} accessibilityLiveRegion="polite">
             <View style={[styles.liveDot, cut ? { borderWidth: 2, borderColor: (ui.women ? '#F3B6D6' : '#FFB48F') } : { backgroundColor: GREEN }]} />
-            <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.liveText}>
+            <Txt color="#FFFFFF" numberOfLines={cut ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.liveText}>
               {liveLine}
             </Txt>
+            {phase === 'on' ? (
+              <Press testID="home-stop" onPress={onStop} label={ui.pick('أوقف الاستقبال', 'Arrêter la réception')} style={styles.stop}>
+                <LineIcon name="power" size={18} color="#FFFFFF" />
+                <Txt color="#FFFFFF" numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.stopText}>
+                  {ui.pick('إيقاف', 'Arrêter')}
+                </Txt>
+              </Press>
+            ) : null}
           </View>
         </View>
       </View>
@@ -829,7 +903,7 @@ function PowerBar({ phase, cut, asking, covered, known, liveLine, onAsk, onNo, o
 
   if (asking) {
     return (
-      <View style={styles.powerOuter}>
+      <View style={outer}>
         <View style={bar} testID="home-ask" accessibilityRole="alert">
           <View style={styles.askRow}>
             <Press testID="home-ask-no" onPress={onNo} label={ui.pick('إلغاء', 'Annuler')} style={styles.askNo}>
@@ -851,7 +925,7 @@ function PowerBar({ phase, cut, asking, covered, known, liveLine, onAsk, onNo, o
 
   const blocked = known && !covered;
   return (
-    <View style={styles.powerOuter}>
+    <View style={outer}>
       <View
         style={bar}
         testID="home-start"
@@ -1167,6 +1241,10 @@ const styles = StyleSheet.create({
   askYes: { height: 48, paddingHorizontal: 18, borderRadius: 24, alignItems: 'center', justifyContent: 'center', elevation: 4 },
   askYesText: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21 },
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 20, paddingEnd: 14 },
+  liveWithStop: { paddingEnd: 7 },
+  stop: { height: 46, borderRadius: 23, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.28)' },
+  stopText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
+  mapOpen: { flex: 1 },
   liveDot: { width: 10, height: 10, borderRadius: 5 },
   liveText: { flex: 1, fontFamily: fonts.bold, fontSize: 15, lineHeight: 21 },
   scroll: { flex: 1 },
@@ -1194,7 +1272,6 @@ const styles = StyleSheet.create({
   // `.acts{grid:1fr 1.25fr;gap:8}` و`.b2{height:60;radius:21;font:14.5/700}`
   acts: { flexDirection: 'row', gap: space.md },
   actAlt: { flex: 1 },
-  actPri: { flex: 1.25 },
   act: { height: 60, borderRadius: 21, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: space.md },
   actText: { fontFamily: fonts.bold, fontSize: 14.5, lineHeight: 20 },
   // `.rq{radius:30;padding:16px 14px 14px}`

@@ -40,6 +40,7 @@ import { dispatchTripComms } from "@/lib/trip-comms";
 import { presentNotice } from "@/components/PushNotices";
 
 import { getActiveRide, goOfflineOverRest, goOnlineOverRest } from "@/api/endpoints";
+import { rememberOnline, wantsOnline } from "@/lib/online-intent";
 import type { Coordinates, OfferDiscount, OfferNet, Ride } from "@/api/types";
 import type { CliqTransfer } from "@/components/CliqTransferSheet";
 import { useRideActivity } from "@/lib/native-ios";
@@ -57,24 +58,6 @@ const ACTIVE: ReadonlySet<string> = new Set([
   "at_stop",
 ]);
 
-
-/** **نيّةُ الاتصال على الجهاز** (البند ٢٠) — تُكتب بزرّ «ابدأ» وتُمحى بزرّ «توقّف» أو الخروج من الحساب. والتخزينُ قد يُمنع فيُبلع. */
-const ONLINE_INTENT_KEY = "taxo.driver.online-intent";
-function rememberOnline(on: boolean): void {
-  try {
-    if (on) localStorage.setItem(ONLINE_INTENT_KEY, "1");
-    else localStorage.removeItem(ONLINE_INTENT_KEY);
-  } catch {
-    /* تخزينٌ ممنوع — يبقى الزرُّ كما كان */
-  }
-}
-function wantsOnline(): boolean {
-  try {
-    return localStorage.getItem(ONLINE_INTENT_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
 
 export function isActive(ride: Ride | null): ride is Ride {
   return ride !== null && ACTIVE.has(ride.status);

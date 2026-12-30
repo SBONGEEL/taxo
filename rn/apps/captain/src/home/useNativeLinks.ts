@@ -13,7 +13,7 @@ import { useBubbleBridge } from '@/lib/bubble-bridge';
 import { useFeature } from '@/lib/config';
 import { useDeviceSignals } from '@/lib/device-signals';
 import { useDriver } from '@/lib/driver';
-import { type LauncherAction, setRideActive, setRideLine, useDriverLauncher } from '@/lib/launcher';
+import { type LauncherAction, setOnlineConfirmed, setRideActive, setRideLine, useDriverLauncher } from '@/lib/launcher';
 import { rideNoticeLine } from '@/lib/ride-notice';
 import { currencyLabel, formatAmount } from '@/lib/utils';
 
@@ -24,6 +24,8 @@ const screen = registerPlugin<{ keepOn(options: { on: boolean }): Promise<void> 
 interface Options {
   /** يستقبل، أو انقطع ونعيد وصلَه */
   wanting: boolean;
+  /** قبله الخادمُ والمقبسُ حيّ */
+  online: boolean;
   reconnecting: boolean;
   /** الرحلةُ الجارية وحدَها — `null` بعد انتهائها */
   job: Ride | null;
@@ -34,10 +36,13 @@ interface Options {
   onCall: () => void;
   onChat: () => void;
   onEmergency: () => void;
+  /** من الزرّ العائم: الاشتراكُ منتهٍ، أو الموقعُ مغلقٌ في الهاتف */
+  onSubscribe: () => void;
+  onLocationOff: () => void;
 }
 
 /** يعيد `true` ما دام الكابتنُ جعل رحلتَه الجارية الأخيرة */
-export function useNativeLinks({ wanting, reconnecting, job, earnings, onStart, onStop, onEarnings, onCall, onChat, onEmergency }: Options): boolean {
+export function useNativeLinks({ wanting, online, reconnecting, job, earnings, onStart, onStop, onEarnings, onCall, onChat, onEmergency, onSubscribe, onLocationOff }: Options): boolean {
   const app = useAppState();
   const country = app.user?.country_code;
   const { profile } = useDriver();
@@ -76,6 +81,12 @@ export function useNativeLinks({ wanting, reconnecting, job, earnings, onStart, 
     hadRide.current = false;
   }, [riding, lastRide, wanting]);
 
+  // **«متّصل» في الزرّ العائم بعد تأكيد الخادم** — يبقى مؤكَّداً في انقطاعٍ عابر (تقوله الخدمةُ من نفسها) ويبدأ من جديدٍ بعد كلِّ إيقاف
+  useEffect(() => {
+    if (!wanting) setOnlineConfirmed(false);
+    else if (online) setOnlineConfirmed(true);
+  }, [wanting, online]);
+
   useBubbleBridge({ country, ride: job, currencyLabel: currency, breakUntil: profile?.driver.break_until ?? null });
   useDriverLauncher({
     country,
@@ -92,6 +103,8 @@ export function useNativeLinks({ wanting, reconnecting, job, earnings, onStart, 
       else if (action === 'chat') onChat();
       else if (action === 'last_ride' && lastRideOn) setLastRide(true);
       else if (action === 'emergency') onEmergency();
+      else if (action === 'subscribe') onSubscribe();
+      else if (action === 'location_off') onLocationOff();
     },
   });
   return lastRide;

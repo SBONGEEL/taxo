@@ -1,5 +1,6 @@
 package ly.tajora.driver;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
@@ -40,7 +41,7 @@ public class OnlinePlugin extends Plugin {
         if (heartbeat != null) intent.putExtra("heartbeat_ms", heartbeat * 1000L);
         Integer move = call.getInt("move_meters");
         if (move != null) intent.putExtra("move_meters", (int) move);
-        dispatch(intent);
+        dispatch(getContext(), intent);
         call.resolve();
     }
 
@@ -70,20 +71,23 @@ public class OnlinePlugin extends Plugin {
     private void send(String action) {
         Intent intent = new Intent(getContext(), OnlineService.class);
         if (action != null) intent.setAction(action);
-        dispatch(intent);
+        dispatch(getContext(), intent);
     }
 
-    private void dispatch(Intent intent) {
+    /** {@code false} حين رفض النظامُ البدء. */
+    static boolean dispatch(Context context, Intent intent) {
         // **لا يرمي**: أندرويد ١٢+ يرفض بدءَ خدمةٍ أماميّةٍ من الخلفية (`ForegroundServiceStartNotAllowedException`) — والويبُ يعيد الطلبَ
         // مع البثّ التالي حين يعود التطبيقُ إلى الواجهة؛ ورميةٌ هنا كانت تُسقط التطبيق
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                getContext().startForegroundService(intent);
+                context.startForegroundService(intent);
             } else {
-                getContext().startService(intent);
+                context.startService(intent);
             }
+            return true;
         } catch (RuntimeException refused) {
             // لا شيء — تبقى الحالُ كما هي حتى النداء التالي
+            return false;
         }
     }
 }

@@ -89,14 +89,32 @@ public class BubbleUnitTest {
         assertFalse(resting.contains("break_15"));
         List<String> going = ids(BubbleLogic.driverItems(all(), true, "accepted", false, true));
         assertTrue(going.containsAll(Arrays.asList("call", "chat", "arrived", "navigate", "quick")));
-        // لا إيقافَ ولا استراحةَ أثناء الرحلة
-        assertFalse(going.contains("offline"));
+        // الإيقافُ أثناء الرحلة يُطبَّق بعدها (أمرُ المالك ٣٠/١٢)، ولا استراحةَ فيها
+        assertEquals("offline", going.get(0));
+        assertTrue(BubbleSwitch.afterRide(true, false));
+        assertTrue(BubbleSwitch.afterRide(false, true));
+        assertFalse(BubbleSwitch.afterRide(false, false));
+        // المتوقّفُ يبدأ من الزرّ
+        List<String> off = ids(BubbleLogic.driverItems(all(), false, null, false, true));
+        assertEquals("online", off.get(0));
+        assertFalse(off.contains("offline"));
         assertFalse(going.contains("break_15"));
         assertFalse(ids(BubbleLogic.driverItems(all(), true, "in_progress", false, true)).contains("arrived"));
         // بلاغُ الطريق يحتاج مفتاحَه ومفتاحَ البلاغات القائم معاً
         Map<String, Boolean> noReports = all();
         noReports.put("map_road_reports", false);
         assertFalse(ids(BubbleLogic.driverItems(noReports, true, null, false, true)).contains("road"));
+    }
+
+    @Test
+    public void theServerDecidesWhatTheSwitchSays() {
+        assertEquals("ok", BubbleSwitch.verdict(200));
+        assertEquals("ok", BubbleSwitch.verdict(204));
+        assertEquals("net", BubbleSwitch.verdict(0));
+        assertEquals("app", BubbleSwitch.verdict(401));
+        assertEquals("no", BubbleSwitch.verdict(403));
+        assertEquals("no", BubbleSwitch.verdict(409));
+        assertEquals("no", BubbleSwitch.verdict(500));
     }
 
     @Test

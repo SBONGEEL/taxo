@@ -283,6 +283,8 @@ function Play({ onDone, onStart }: { onDone: () => void; onStart?: () => void })
           </Defs>
           <Rect x="0" y="0" width="100" height="100" fill="url(#taxo-opening)" />
         </Svg>
+        {/* **من لون نافذة البداية إلى أرض المشهد بلا قفزة** — في الداكن والنسائيّ تختلفان فكانت ومضة (S21، 2377) */}
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: OR, opacity: track([[0, 1], [520, 0, 'io']], 0) }]} />
       </Animated.View>
       {tiles ? <View style={styles.middle}>{shapes}</View> : null}
       <Animated.View

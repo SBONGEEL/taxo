@@ -72,6 +72,11 @@ class TaxoCaptainNativeModule : Module() {
       appContext.reactContext?.let { ShellLifecycle.onPause(appContext.currentActivity ?: it) }
     }
 
+    // إزالةُ التطبيق من القائمة تُنهي النشاط — وتبديلُ الشاشة لا يُنهيه
+    OnActivityDestroys {
+      if (appContext.currentActivity?.isFinishing != false) appContext.reactContext?.let { ShellLifecycle.onGone(it) }
+    }
+
     OnNewIntent { intent ->
       plugins().newIntent(intent)
     }

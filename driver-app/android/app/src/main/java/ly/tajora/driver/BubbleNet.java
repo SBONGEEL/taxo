@@ -40,6 +40,12 @@ public final class BubbleNet {
         return s.getString("base", null) != null && s.getString("token", null) != null;
     }
 
+    /** عنوانُ بابٍ كاملاً — للخدمة التي تبثّ إليه؛ و{@code null} بلا جلسة. */
+    static String url(Context c, String path) {
+        String base = c.getSharedPreferences(SESSION, Context.MODE_PRIVATE).getString("base", null);
+        return base == null ? null : base + path;
+    }
+
     public static void get(Context c, String path, Done done) {
         call(c, "GET", path, null, done);
     }

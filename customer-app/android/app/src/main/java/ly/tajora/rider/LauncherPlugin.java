@@ -45,8 +45,30 @@ public class LauncherPlugin extends Plugin {
 
     private String pending;
 
+    /** <b>الملحقُ الحيّ</b> — لما يقع خارج الشاشة (الزرُّ العائم، الإشعار) ويجب أن تعلمه الواجهةُ إن كانت حيّة. */
+    private static volatile LauncherPlugin live;
+    /** <b>أفي الذاكرة شاشةٌ تسمع؟</b> — تقولها الواجهةُ حين تُرسم وحين تُزال ({@code setPrefs({ui_alive})})؛ والعمليّةُ قد تبقى بلا شاشة. */
+    private static volatile boolean uiAlive;
+
+    /** يُبلغ الواجهةَ فعلاً وهي حيّة — و{@code false} حين لا شاشةَ تسمعه. */
+    static boolean tell(String action) {
+        LauncherPlugin plugin = live;
+        if (plugin == null || !uiAlive) return false;
+        JSObject data = new JSObject();
+        data.put("action", action);
+        plugin.notifyListeners("action", data, true);
+        return true;
+    }
+
+    /** نبضةٌ للشيفرة الحيّة بلا شاشة — تُجدّد بها الجلسةَ فيبقى رمزُ القبول صالحاً. */
+    static void beat() {
+        LauncherPlugin plugin = live;
+        if (plugin != null) plugin.notifyListeners("beat", new JSObject(), false);
+    }
+
     @Override
     public void load() {
+        live = this;
         if (getActivity() != null) capture(getActivity().getIntent());
         // **ودجاتُ الأمر الثامن** (٢٠/١١): عند كلِّ إقلاعٍ تتبع ما كُتب آخرَ مرّة — بعد التحديث وقبل أن يكتب الويب؛
         // **وبلا `w_kinds` أو بمفتاحٍ مطفأ لا يُظهر شيئاً** (البيانُ يُطفئها)
@@ -83,6 +105,10 @@ public class LauncherPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("action", pending);
         pending = null;
+        // **ما قرّره صاحبُه من خارج التطبيق وهو مغلق** («أوقف» أو «ابدأ» من الزرّ العائم أو الإشعار) — يُعطى مرّةً ثمّ يُنسى
+        SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        ret.put("intent", prefs.getString("online_intent", null));
+        prefs.edit().remove("online_intent").apply();
         call.resolve(ret);
     }
 
@@ -122,6 +148,10 @@ public class LauncherPlugin extends Plugin {
         while (keys.hasNext()) {
             String key = keys.next();
             Object value = data.opt(key);
+            if ("ui_alive".equals(key)) {
+                uiAlive = Boolean.TRUE.equals(value);
+                continue;
+            }
             if (value instanceof Boolean) edit.putBoolean(key, (Boolean) value);
             else if (value == null || value == JSONObject.NULL) edit.remove(key);
             else edit.putString(key, String.valueOf(value));

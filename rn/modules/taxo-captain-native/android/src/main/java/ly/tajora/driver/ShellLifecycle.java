@@ -31,6 +31,13 @@ public final class ShellLifecycle {
         OfferAlert.hide(context);
         CallAlert.onAppShown(context);
         StatusBubble.hide(context);
+        // **ويعود الزرُّ الذي أُخفي** — حين يخرج من التطبيق هذه المرّة
+        StatusBubble.resetDismissed(context);
+    }
+
+    /** <b>أُزيل التطبيقُ من القائمة</b> — الزرُّ يختفي حتى يُفتح التطبيق؛ والمتّصلُ يبقى متّصلاً ({@code OnlineService.onTaskRemoved}). */
+    public static void onGone(Context context) {
+        StatusBubble.dismiss(context);
     }
 
     /** {@code MainActivity.onWindowFocusChanged(true)}. */

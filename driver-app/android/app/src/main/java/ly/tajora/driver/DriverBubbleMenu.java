@@ -26,7 +26,7 @@ import java.util.Map;
  * <p><b>ثلاثةُ طرقٍ لا رابعَ لها</b>:
  * <ul>
  *   <li><b>نداءٌ خفيفٌ من هنا</b> ({@link BubbleNet}) لأبوابٍ قائمة: الاستراحة، «وصلت»، الردُّ السريع، بلاغُ الطريق، الطوارئ.</li>
- *   <li><b>فتحُ التطبيق على فعلٍ</b> ({@code taxo_action}) لما يمرّ بمسار الويب وفحوصه: إيقافُ الاستقبال، «آخر رحلة»، الاتّصال، الدردشة
+ *   <li><b>فتحُ التطبيق على فعلٍ</b> ({@code taxo_action}) لما يمرّ بمسار الويب وفحوصه: «آخر رحلة»، الاتّصال، الدردشة
  *       — <b>فلا بابَ ثانياً</b> يتجاوز فحصَ الاشتراك أو إخفاءَ الأرقام.</li>
  *   <li><b>الملاحةُ</b> بتطبيق الخرائط في الهاتف: وجهةُ الرحلة أو المنطقةُ المزدحمة.</li>
  * </ul>
@@ -116,6 +116,7 @@ final class DriverBubbleMenu {
             String phase = "accepted".equals(status) ? "في الطريق إليه" : "arrived".equals(status) ? "وصلتَ — بانتظاره" : "في الرحلة";
             lines.add((rider.isEmpty() ? "الراكب" : rider) + " · " + phase);
         }
+        if (p.getBoolean(BubbleSwitch.AFTER_RIDE, false)) lines.add("تتوقّف بعد انتهاء هذه الرحلة");
         long until = breakUntil(p);
         if (until > System.currentTimeMillis()) {
             lines.add("استراحة — باقٍ " + BubbleLogic.clock((until - System.currentTimeMillis()) / 1000));
@@ -227,7 +228,10 @@ final class DriverBubbleMenu {
                 openApp(c, id);
                 return;
             case "offline":
-                openApp(c, "go_offline");
+                BubbleSwitch.stop(c);
+                return;
+            case "online":
+                BubbleSwitch.start(c);
                 return;
             case "navigate":
                 if (ride != null && ride.has("nav_lat")) navigate(c, ride.optDouble("nav_lat"), ride.optDouble("nav_lng"));

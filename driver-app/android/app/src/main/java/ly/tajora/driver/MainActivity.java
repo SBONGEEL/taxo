@@ -112,6 +112,7 @@ public class MainActivity extends BridgeActivity {
         OfferAlert.hide(this);
         CallAlert.onAppShown(this);
         StatusBubble.hide(this);
+        StatusBubble.resetDismissed(this);
     }
 
     /**
