@@ -59,6 +59,8 @@ final class WidgetFeed {
                 next.put("phase", phase).put("eta_min", -1);
                 put(next, "driver", first(data.get("driver_name")));
                 put(next, "car", data.get("vehicle"));
+                // مركبةُ الإشعار تحمل لونَها — وإلا قيل «أبيض أبيض»
+                if (data.get("vehicle") != null && !data.get("vehicle").isEmpty()) next.put("color", "");
                 put(next, "plate", data.get("plate"));
                 e.putString("rider_ride", next.toString()).putString("rider_ride_at", String.valueOf(System.currentTimeMillis()));
             } catch (org.json.JSONException impossible) {
