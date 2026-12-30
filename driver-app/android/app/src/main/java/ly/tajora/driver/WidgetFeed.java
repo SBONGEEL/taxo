@@ -23,9 +23,12 @@ final class WidgetFeed {
 
     private static final long GAP_MS = 60_000L;
     private static final long LIMIT_MS = 9_000L;
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static long last = -GAP_MS;
     private static boolean waiting;
+
+    private static Handler main() {
+        return new Handler(Looper.getMainLooper());
+    }
 
     /** ما تعرفه الودجاتُ عن صاحبها — يُمحى كلُّه حين يخرج من حسابه. */
     private static final String[] PERSONAL = {
@@ -50,7 +53,7 @@ final class WidgetFeed {
         if (rest > 0) {
             if (!waiting) {
                 waiting = true;
-                MAIN.postDelayed(() -> {
+                main().postDelayed(() -> {
                     waiting = false;
                     refresh(c, null);
                 }, rest);
@@ -78,7 +81,7 @@ final class WidgetFeed {
         Runnable one = () -> {
             if (--left[0] <= 0) finish.run();
         };
-        MAIN.postDelayed(finish, LIMIT_MS);
+        main().postDelayed(finish, LIMIT_MS);
 
         BubbleNet.get(c, "/drivers/me/earnings?period=today", (code, body) -> {
             if (ok(p, code, body) && !body.isNull("earned")) {

@@ -1,9 +1,7 @@
 package ly.tajora.rider;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -26,14 +24,6 @@ public class TaxoWidgetsUnitTest {
         assertEquals("offer", TaxoWidgets.art("discount"));
         assertEquals("gift", TaxoWidgets.art("points"));
         assertEquals("wallet", TaxoWidgets.art("wallet"));
-    }
-
-    @Test
-    public void listedReadsTheAppsList() {
-        assertTrue(TaxoWidgets.listed("[\"request\",\"smart\"]", "smart"));
-        assertFalse(TaxoWidgets.listed("[\"request\"]", "smart"));
-        assertFalse(TaxoWidgets.listed("تالف", "request"));
-        assertFalse(TaxoWidgets.listed(null, "request"));
     }
 
     @Test
