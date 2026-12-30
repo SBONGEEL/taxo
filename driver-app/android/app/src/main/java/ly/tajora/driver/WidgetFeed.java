@@ -22,6 +22,7 @@ final class WidgetFeed {
     private WidgetFeed() {}
 
     private static final long GAP_MS = 60_000L;
+    private static final long RETRY_MS = 4_000L;
     private static final long LIMIT_MS = 9_000L;
     private static long last = -GAP_MS;
     private static boolean waiting;
@@ -72,9 +73,12 @@ final class WidgetFeed {
         boolean waits = p.getBoolean("w_has_unconfirmed", false);
         int[] left = {2 + (busy ? 1 : 0) + (booking ? 1 : 0) + (waits ? 1 : 0)};
         boolean[] over = {false};
+        boolean[] got = {false};
         Runnable finish = () -> {
             if (over[0]) return;
             over[0] = true;
+            // **لم يصل شيء** (رمزٌ انتهى والتطبيقُ لم يجدّده بعد، أو لا شبكة): لا تُحسب محاولة — يُعاد مع أوّل تغيّرٍ بعد ثوانٍ
+            if (!got[0]) last = SystemClock.elapsedRealtime() - GAP_MS + RETRY_MS;
             TaxoWidgets.sync(c);
             if (done != null) done.run();
         };
@@ -85,6 +89,7 @@ final class WidgetFeed {
 
         BubbleNet.get(c, "/drivers/me/earnings?period=today", (code, body) -> {
             if (ok(p, code, body) && !body.isNull("earned")) {
+                got[0] = true;
                 SharedPreferences.Editor e = p.edit()
                         .putString("today_earned", body.optString("earned"))
                         .putString("today_rides", String.valueOf(body.optInt("completed_rides", 0)))

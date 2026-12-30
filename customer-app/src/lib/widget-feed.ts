@@ -55,7 +55,8 @@ export function buildWidgetFeed(input: FeedInputs): WidgetFeed {
   const upcoming = (input.bookings ?? [])
     .filter((row) => row.status === "pending" && Date.parse(row.scheduled_at) > input.now)
     .sort((a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at))[0];
-  const banner = input.banners.find((row) => row.headline) ?? input.banners[0];
+  // **العرضُ ما كتب له المشرفُ رقماً أو كلمةً كبيرة** («20%») — ودعوةُ «وين بدك تروح؟» ليست عرضاً
+  const banner = input.banners.find((row) => row.headline);
   return {
     at: input.now,
     wallet: input.wallet ? { amount: formatAmount(input.wallet.balance, input.wallet.currency), unit: currencyLabel(input.wallet.currency) } : null,

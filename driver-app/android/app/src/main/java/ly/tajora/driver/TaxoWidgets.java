@@ -214,7 +214,7 @@ public final class TaxoWidgets {
             action = "subscribe";
         } else if ("busy".equals(kind)) {
             JSONObject area = DriverBubbleMenu.busy(p);
-            big = area == null ? "أين الطلب؟" : area.isNull("name") || area.optString("name").isEmpty() ? "منطقة قريبة" : area.optString("name");
+            big = area == null ? "أين الطلب؟" : area.isNull("name") || area.optString("name").isEmpty() ? "منطقة قريبة" : place(area);
             label = area == null ? online ? "لا منطقة مزدحمة" : "اضغط لتبدأ" : "الطلب الآن";
         } else if ("goal".equals(kind)) {
             String goal = p.getString("bubble_goal", null);
@@ -509,6 +509,11 @@ public final class TaxoWidgets {
         a.hit(all, go(a, "subscription", "subscribe", 1), line);
     }
 
+    /** أوّلُ مقطعٍ من اسم المنطقة — «طرابلس» لا «طرابلس، شعبية طرابلس، ليبيا». */
+    private static String place(JSONObject area) {
+        return area.isNull("name") ? "" : area.optString("name", "").split("[،,]")[0].trim();
+    }
+
     // ——— أين الطلبُ الآن
     private static void busy(WidgetArt a, int shape, SharedPreferences p, RectF all) {
         JSONObject area = DriverBubbleMenu.busy(p);
@@ -517,7 +522,7 @@ public final class TaxoWidgets {
             hint(a, shape, "busy", all, WidgetArt.FLAME, "أين الطلب الآن؟", online ? "لا منطقة مزدحمة قريبة" : "ابدأ العمل لترى", online ? "افتح" : "ابدأ", online ? null : "go_online");
             return;
         }
-        String name = area.optString("name", "");
+        String name = place(area);
         String title = "الطلب الآن في " + (name.isEmpty() || "null".equals(name) ? "منطقة قريبة" : name);
         long at = WidgetHost.at(p, "busy_at");
         String sub = String.format(Locale.US, "على بعد %.0f كم", Math.max(1, area.optDouble("distance_km", 0))) + (at > 0 ? " · حتى " + WidgetHost.hour(at) : "");

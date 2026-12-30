@@ -454,6 +454,10 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   /** تذكرةٌ تُفتح من خارج التطبيق: الرئيسيّةُ أوّلاً، وهي تفتحها حين تعرف الموضعَ والفئة */
   const fromOutside = (next: HomeShortcut) => {
     foldPages();
+    // **وتذكرةٌ لم تُرسل أو بحثٌ مفتوحٌ لا يحجبان ما طلبه الآن** — كانت الودجةُ تُلمس ولا يحدث شيء (Note 20، ٣٠/١٢)
+    setDraft(null);
+    setSearching(null);
+    setMapPick(null);
     setNotifsOpen(false);
     setTab('home');
     setShortcut(next);
@@ -468,7 +472,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     } else if (action === 'wallet' || action === 'loyalty') openPath(`/${action}`);
     else if (action === 'bookings') openPath('/account/bookings');
     else if (action.startsWith('go:')) openPath(action.slice(3));
-    else if (!inTrip) {
+    else if (ride === null) {
       const kind = action === 'ride_airport' ? 'airport' : action === 'ride_work' ? 'work' : 'home';
       // بلا بيتٍ أو عملٍ محفوظ ⇐ «أماكني» ليضيفه
       if (kind !== 'airport' && !places.some((place) => place.icon === kind)) {
@@ -552,14 +556,14 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const approach = useApproachMinutes(tracking, driverPing);
   useRideLive(app.user?.country_code, tracking, approach);
   useRiderBubbleBridge({ country: app.user?.country_code, ride: tracking, approachMinutes: approach, places, recent: recents.map((row) => row.address) });
-  useBubbleAction('where_to', () => fromOutside('search'), !inTrip);
+  useBubbleAction('where_to', () => fromOutside('search'), ride === null);
   const recentAt = (index: number) => {
     const row = recents[index];
     if (row) fromOutside({ kind: 'last', label: row.address, place: { id: `recent:${row.key}`, name: row.address, lat: row.point.lat, lng: row.point.lng } });
   };
-  useBubbleAction('recent_0', () => recentAt(0), !inTrip);
-  useBubbleAction('recent_1', () => recentAt(1), !inTrip);
-  useBubbleAction('recent_2', () => recentAt(2), !inTrip);
+  useBubbleAction('recent_0', () => recentAt(0), ride === null);
+  useBubbleAction('recent_1', () => recentAt(1), ride === null);
+  useBubbleAction('recent_2', () => recentAt(2), ride === null);
 
   /** «رحلاتي» فُتحت مرّةً — فتبقى مركّبةً بعدها */
   const [ridesSeen, setRidesSeen] = useState(false);

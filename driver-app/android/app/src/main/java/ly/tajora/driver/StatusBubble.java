@@ -8,7 +8,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -578,8 +577,9 @@ public final class StatusBubble {
             canvas.drawCircle(cx + r * 0.72f, cy - r * 0.72f, dot, paint);
             // النصّ
             paint.setColor(sos || hot ? INK : android.graphics.Color.WHITE);
-            paint.setTypeface(Typeface.DEFAULT_BOLD);
-            float size = "TAXO".equals(center) ? r * 0.42f : r * 0.36f;
+            boolean brand = "TAXO".equals(center);
+            paint.setTypeface(WidgetArt.face(getContext(), brand ? WidgetArt.BRAND : WidgetArt.BOLD));
+            float size = brand ? r * 0.35f : r * 0.36f;
             paint.setTextSize(size);
             canvas.drawText(center, cx, cy + size * 0.36f, paint);
         }
@@ -595,7 +595,7 @@ public final class StatusBubble {
             canvas.drawLine(cx, cy - q * 1.15f, cx, cy - q * 0.1f, paint);
             paint.setStrokeCap(Paint.Cap.BUTT);
             paint.setStyle(Paint.Style.FILL);
-            paint.setTypeface(Typeface.DEFAULT_BOLD);
+            paint.setTypeface(WidgetArt.face(getContext(), WidgetArt.BOLD));
             paint.setColor(p.tx);
             paint.setTextSize(q * 1.15f);
             canvas.drawText(center, cx, cy + q * 2.45f, paint);

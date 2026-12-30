@@ -61,6 +61,12 @@ public class TaxoWidgetsUnitTest {
     }
 
     @Test
+    public void pointsAreGrouped() {
+        assertEquals("15,000", TaxoWidgets.many(15000));
+        assertEquals("35", TaxoWidgets.many(35));
+    }
+
+    @Test
     public void joinSkipsTheMissing() {
         assertEquals("محمد · كورولا", TaxoWidgets.join("محمد", "كورولا", " · "));
         assertEquals("كورولا", TaxoWidgets.join("", "كورولا", " · "));

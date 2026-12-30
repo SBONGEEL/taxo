@@ -106,7 +106,8 @@ final class WidgetArt {
     static final int BRAND = 8;
     private static final Map<Integer, Typeface> FACES = new HashMap<>();
 
-    private static Typeface face(Context c, int weight) {
+    /** خطُّ TAXO بوزنه — وللبطاقات والأزرار العائمة أيضاً. وإن غاب الملفُّ فخطُّ الهاتف. */
+    static Typeface face(Context c, int weight) {
         Typeface known = FACES.get(weight);
         if (known != null) return known;
         String file = weight == BRAND ? "Unbounded_800ExtraBold" : weight == BOLD ? "ReadexPro_700Bold" : weight == SEMI ? "ReadexPro_600SemiBold" : "ReadexPro_500Medium";
@@ -323,7 +324,8 @@ final class WidgetArt {
         TextPaint pen = pen(fit, weight, color);
         float wide = Layout.getDesiredWidth(s, pen);
         if (wide > max) {
-            fit = Math.max(size * 0.78f, size * max / wide);
+            // **الرقمُ لا يُقصّ أبداً** — «150…» بدل «15000» رقمٌ آخر؛ يصغر حتى يسع. والكلامُ يصغر قليلاً ثمّ يُختصر
+            fit = Math.max(size * (weight == BRAND ? 0.3f : 0.78f), size * max / wide * 0.995f);
             pen.setTextSize(fit);
             wide = Layout.getDesiredWidth(s, pen);
         }

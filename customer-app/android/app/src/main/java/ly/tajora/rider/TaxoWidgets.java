@@ -463,10 +463,10 @@ public final class TaxoWidgets {
         long at = feed.optLong("at", 0);
         PendingIntent open = go(a, kind, "go:/gift-points", 0);
         boolean ready = need > 0 && left == 0;
-        String title = need <= 0 ? "معك " + have + " نقطة" : ready ? "هديتك جاهزة، اخترها" : "بقي " + left + " " + unit + " على هديتك";
+        String title = need <= 0 ? "معك " + many(have) + " نقطة" : ready ? "هديتك جاهزة، اخترها" : "بقي " + many(left) + " " + unit + " على هديتك";
         a.says = title;
         if (shape == WidgetHost.TINY) {
-            WidgetHost.tiny(a, need <= 0 ? String.valueOf(have) : ready ? "جاهزة" : left + " " + unit, need <= 0, a.t.act, need <= 0 ? "نقاطك" : ready ? "هديتك، اخترها" : "وتصل هديتك", open);
+            WidgetHost.tiny(a, need <= 0 ? many(have) : ready ? "جاهزة" : many(left) + " " + unit, need <= 0, a.t.act, need <= 0 ? "نقاطك" : ready ? "هديتك، اخترها" : "وتصل هديتك", open);
             return;
         }
         float pct = need <= 0 ? 0f : Math.min(1f, (float) have / need);
@@ -476,7 +476,7 @@ public final class TaxoWidgets {
             a.text("هديتي", a.w - 14, 25, a.w - 28, 15, WidgetArt.SEMI, a.t.mu);
             if (ready) a.text("جاهزة", a.w - 14, a.h - 92, a.w - 28, 28, WidgetArt.BOLD, a.t.act);
             else {
-                float used = a.text(String.valueOf(need <= 0 ? have : left), a.w - 14, a.h - 92, 110, 38, WidgetArt.BRAND, a.t.act);
+                float used = a.text(many(need <= 0 ? have : left), a.w - 14, a.h - 92, a.w - 28 - 48, 38, WidgetArt.BRAND, a.t.act);
                 a.text(need <= 0 ? "نقطة" : unit, a.w - 21 - used, a.h - 87, a.w - 40 - used, 15, WidgetArt.SEMI, a.t.tx);
             }
             a.text(need <= 0 ? "معك الآن" : ready ? "اخترها الآن" : "وتصل هديتك", a.w - 14, a.h - 61, a.w - 28, 15, WidgetArt.SEMI, a.t.tx);
@@ -485,13 +485,18 @@ public final class TaxoWidgets {
             float mid = a.h / 2;
             a.image(R.drawable.w_gift, a.w - 66, mid - 27, 54);
             a.text(title, a.w - 76, mid - 11, a.w - 92, 17, WidgetArt.BOLD, a.t.tx);
-            a.text(need <= 0 ? "حتى " + stamp(at) : "معك " + have + " من " + need, a.w - 76, mid + 12, a.w - 92, 14, WidgetArt.MEDIUM, a.t.mu);
+            a.text(need <= 0 ? "حتى " + stamp(at) : "معك " + many(have) + " من " + many(need), a.w - 76, mid + 12, a.w - 92, 14, WidgetArt.MEDIUM, a.t.mu);
         } else {
             a.image(R.drawable.w_gift, 16, 13, 66);
             a.text(title, a.w - 16, 32, a.w - 110, 19, WidgetArt.BOLD, a.t.tx);
-            a.text(need <= 0 ? "حتى " + stamp(at) : "معك " + have + " من " + need + " نقطة", a.w - 16, 58, a.w - 110, 14, WidgetArt.MEDIUM, a.t.mu);
+            a.text(need <= 0 ? "حتى " + stamp(at) : "معك " + many(have) + " من " + many(need) + " نقطة", a.w - 16, 58, a.w - 110, 14, WidgetArt.MEDIUM, a.t.mu);
             a.road(16, a.h - 7, a.w - 32, pct, 82, car(a), WidgetArt.END_FLAG, a.t.road, a.t.ac, 0);
         }
+    }
+
+    /** «15,000» */
+    static String many(int n) {
+        return String.format(java.util.Locale.US, "%,d", n);
     }
 
     // ——— عرضي

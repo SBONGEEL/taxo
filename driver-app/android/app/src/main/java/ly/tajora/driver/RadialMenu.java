@@ -7,7 +7,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -272,10 +271,10 @@ public final class RadialMenu {
             this.dark = p.dark;
             this.itemR = dp(c, 32);
             label.setTextSize(dp(c, 12));
-            label.setTypeface(Typeface.DEFAULT_BOLD);
+            label.setTypeface(WidgetArt.face(c, WidgetArt.SEMI));
             label.setTextAlign(Paint.Align.CENTER);
             head.setTextSize(dp(c, 14));
-            head.setTypeface(Typeface.DEFAULT_BOLD);
+            head.setTypeface(WidgetArt.face(c, WidgetArt.SEMI));
             head.setTextAlign(Paint.Align.CENTER);
             setContentDescription("قائمة الفقاعة");
         }

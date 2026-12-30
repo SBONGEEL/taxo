@@ -2,7 +2,6 @@ package ly.tajora.driver;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -39,7 +38,7 @@ public final class OfferUi {
         view.setText(value);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         view.setTextColor(color);
-        if (bold) view.setTypeface(Typeface.DEFAULT_BOLD);
+        view.setTypeface(WidgetArt.face(c, bold ? WidgetArt.BOLD : WidgetArt.MEDIUM));
         return view;
     }
 
