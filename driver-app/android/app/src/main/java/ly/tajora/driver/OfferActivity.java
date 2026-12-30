@@ -160,7 +160,16 @@ public class OfferActivity extends Activity {
         fare.setGravity(Gravity.CENTER);
         middle.addView(fare);
 
-        TextView meta = OfferUi.text(this, offer.meta(true), 12.5f, p.mut, false);
+        // **بُعدُ الراكب بخطٍّ يُقرأ بنظرة** (أمرُ المالك ٣٠/١٢) — وتحته الطريقةُ والفئة
+        TextView away = OfferUi.text(this, offer.away(), 19f, p.tx, true);
+        LinearLayout.LayoutParams awayLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        awayLp.topMargin = OfferUi.dp(this, 9);
+        away.setLayoutParams(awayLp);
+        if (!offer.away().isEmpty()) middle.addView(away);
+
+        TextView meta = OfferUi.text(this, offer.terms(true), 12.5f, p.mut, false);
         LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -330,6 +339,8 @@ public class OfferActivity extends Activity {
     protected void onResume() {
         super.onResume();
         StatusBubble.hide(this);
+        // البطاقةُ أمامه — فإشعارُها المنبثقُ أعلى الشاشة يغطّي رأسَها ولا يقول جديداً
+        OfferAlert.settle(this, OfferData.from(getIntent()));
     }
 
     @Override

@@ -19,6 +19,7 @@ import { RIDE_STATUS_LABEL, VEHICLE_LABEL } from '@/lib/labels';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { currencyLabel, displayDecimals, formatAmount, formatDateTime, formatDistance, formatDuration, formatMoney } from '@/lib/utils';
 
+import { useMapOverlay } from '../map-overlay';
 import { PaymentsList } from '../trip/Pay';
 
 const UNSERVED: RideStatus[] = ['cancelled_by_rider', 'cancelled_by_driver', 'no_driver_found'];
@@ -52,6 +53,8 @@ function frameOf(ride: Ride, route: number[][] | null): { center: [number, numbe
 
 export function RideDetails({ rideId, onBack, onPay, onRate, onAgain, onReport }: Props) {
   const ui = useUi();
+  // الأماكنُ والأسماءُ وحدَها — رحلةٌ مضت لا ازدحامَ لها
+  const overlay = useMapOverlay(false);
   const insets = useSafeAreaInsets();
   const [ride, setRide] = useState<Ride | null>(null);
   const [payments, setPayments] = useState<RidePayments | null>(null);
@@ -198,6 +201,7 @@ export function RideDetails({ rideId, onBack, onPay, onRate, onAgain, onReport }
             me={[ride.pickup.lng, ride.pickup.lat]}
             route={line}
             pin={{ at: [ride.dropoff.lng, ride.dropoff.lat], label: tr('الوجهة') }}
+            overlay={overlay}
             still
           />
         </View>

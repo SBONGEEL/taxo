@@ -53,8 +53,6 @@ interface Props {
   onRate: () => void;
   /** **الرحلةُ الأولى من جديد** حين «الكباتن مشغولون» — بالعرض، أو مدفوعةً والعرضُ باقٍ */
   onRepeatFirst: (free: boolean) => Promise<void>;
-  /** نصُّ «الكباتن مشغولون» من اللوحة */
-  busyMessage: string | null;
   /** «العب وأنت تنتظر» — في البحث وحدَه */
   onPlay?: () => void;
   onCall?: () => void;
@@ -117,7 +115,7 @@ function useSettled(rideId: string, ask: boolean): { paid: boolean; due: string 
   return { paid: settled, due: due !== null && due !== state?.final_fare && Number(due) > 0 ? due : null };
 }
 
-export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPay, onRate, onRepeatFirst, busyMessage, onPlay, onCall, onMessage, unreadMessages = 0, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
+export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPay, onRate, onRepeatFirst, onPlay, onCall, onMessage, unreadMessages = 0, onAcceptAnyDriver, onWidenSearch, retryError }: Props) {
   const ui = useUi();
   const women = useWomenService();
   const t = useTrackingSheet({ ride, onChanged });
@@ -267,7 +265,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
   }
 
   if (ride.status === 'no_driver_found' && isFirstRide(ride)) {
-    return <FirstRideBusy ride={ride} message={busyMessage} onRepeat={onRepeatFirst} onClose={onClose} error={retryError} />;
+    return <FirstRideBusy ride={ride} onRepeat={onRepeatFirst} onClose={onClose} error={retryError} />;
   }
 
   // **لا شيءَ على الراكب** ⇒ لا «الانتقال إلى الدفع»: خبرٌ وتقييم

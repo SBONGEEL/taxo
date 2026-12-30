@@ -56,6 +56,7 @@ import { useFirstRide } from '@/lib/first-ride';
 import { useRide } from '@/lib/ride';
 
 import { useMapOverlay } from '../map-overlay';
+import { captainsBusy } from '../owner-texts';
 import { usePlaces } from '../places';
 import { useAppState } from '../state';
 import { FirstRideTicket } from '../trip/FirstRide';
@@ -329,7 +330,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
     !home.nearbyKnown
       ? ui.pick('حدّد على الخريطة', 'Choisir sur la carte')
       : home.nearby.length === 0
-      ? ui.pick('لا كباتن قريبون الآن', 'Aucun chauffeur à proximité')
+      ? captainsBusy.line()
       : home.nearby.length === 1
         ? ui.pick('كابتن واحد حولك', '1 chauffeur à proximité')
         : home.nearby.length === 2
@@ -456,6 +457,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
               cars={mapCars}
               me={home.here ? [home.here.lng, home.here.lat] : null}
               overlay={overlay}
+              creditAt={styles.credit}
               still
             />
             <View style={[styles.mapChip, { backgroundColor: ui.c.glass }]} testID="home-nearby">
@@ -650,6 +652,8 @@ const styles = StyleSheet.create({
   duo: { flexDirection: 'row', gap: 10 },
   mapCard: { flex: 1, borderRadius: radius.card, overflow: 'hidden' },
   mapHit: { flex: 1 },
+  // الشارةُ في أسفل البطاقة، فنسبةُ المصادر في أعلاها
+  credit: { top: 5, bottom: undefined },
   mapChip: { position: 'absolute', bottom: 10, start: 10, height: 30, paddingHorizontal: 11, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '92%' },
   live: { width: 8, height: 8, borderRadius: 4 },
   usual: { flex: 1, gap: space.md },

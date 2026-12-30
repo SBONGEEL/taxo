@@ -5,7 +5,7 @@ import { type ComponentProps, type ReactNode, useEffect, useState } from 'react'
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, fonts, space } from '@taxo/core';
-import { LineIcon, LiveMap, Press, Txt, useUi } from '@taxo/ui';
+import { LineIcon, LiveMap, Press, type TappedPlace, Txt, useUi } from '@taxo/ui';
 
 type MapProps = ComponentProps<typeof LiveMap>;
 
@@ -28,6 +28,8 @@ export function FullMap({ map, center, status, live, power, heat, onClose }: Pro
   const [follow, setFollow] = useState(true);
   const [at, setAt] = useState(center);
   const [lng, lat] = center;
+  /** مكانٌ لمسه على الخريطة — اسمُه ونوعُه، ويُطوى بلمسةٍ أو بتحريكها */
+  const [touched, setTouched] = useState<TappedPlace | null>(null);
   useEffect(() => {
     if (follow) setAt([lng, lat]);
   }, [follow, lng, lat]);
@@ -49,8 +51,12 @@ export function FullMap({ map, center, status, live, power, heat, onClose }: Pro
         zoom={map.zoom ?? 15}
         full
         onCenter={(_center, byUser) => {
-          if (byUser) setFollow(false);
+          if (!byUser) return;
+          setFollow(false);
+          setTouched(null);
         }}
+        onPlace={setTouched}
+        creditAt={{ left: undefined, right: 8, bottom: insets.bottom + 6 }}
       />
       <View style={[styles.top, { paddingTop: insets.top + space.md, direction: ui.direction }]} pointerEvents="box-none">
         <View style={styles.row} pointerEvents="box-none">
@@ -66,6 +72,16 @@ export function FullMap({ map, center, status, live, power, heat, onClose }: Pro
         </View>
         {power}
       </View>
+      {touched !== null ? (
+        <Press testID="captain-map-place" onPress={() => setTouched(null)} label={`${touched.name} — ${touched.kind}`} outerStyle={[styles.place, { bottom: insets.bottom + space.xxl }]} style={[styles.placeCard, { backgroundColor: ui.c.surface, elevation: elevation.raised, direction: ui.direction }]}>
+          <Txt v="heading" numberOfLines={2}>
+            {touched.name}
+          </Txt>
+          <Txt v="label" color={ui.c.accentText}>
+            {touched.kind}
+          </Txt>
+        </Press>
+      ) : null}
       <View style={[styles.side, { bottom: insets.bottom + space.xxl }]} pointerEvents="box-none">
         {heat ? (
           <Press
@@ -98,4 +114,7 @@ const styles = StyleSheet.create({
   dotOff: { borderWidth: 2, borderColor: 'rgba(255,243,234,0.8)' },
   statusText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
   side: { position: 'absolute', end: space.page, gap: space.md },
+  // تترك حافّةَ النهاية لزرَّي «موقعي» و«خريطة الطلب»
+  place: { position: 'absolute', start: space.page, end: space.page + 60 },
+  placeCard: { borderRadius: 18, paddingHorizontal: space.xl, paddingVertical: space.lg, gap: 2 },
 });

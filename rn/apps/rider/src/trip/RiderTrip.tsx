@@ -17,7 +17,7 @@ import { noDestination } from '@/lib/hourly';
 import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { UNCONFIRMED_FLAG } from '@/lib/payment';
-import { isFirstRide, useFirstRide } from '@/lib/first-ride';
+import { isFirstRide } from '@/lib/first-ride';
 import { useRide } from '@/lib/ride';
 import { formatDistance, formatDuration } from '@/lib/utils';
 import { carKey } from '@/taxo2/cars';
@@ -143,7 +143,6 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
   };
   // **الرحلةُ الأولى من جديد** (`repeatFirstRide` في الرئيسيّة الحاليّة حرفاً): الطلبُ نفسُه بنقطتيه ومحطّاته وتفضيله — بالعرض، أو مدفوعاً
   // **والعرضُ باقٍ** (تكتبه الخلفية)
-  const first = useFirstRide(app.user !== null, ride ? `${ride.id}:${ride.status}` : null).offer;
   const repeatFirst = async (previous: Ride, free: boolean) => {
     if (resending.current) return;
     resending.current = true;
@@ -214,7 +213,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
   const driver = ride?.driver ?? null;
   const cars = useMemo<MapCar[]>(() => {
     if (ride === null || driver === null || driverPing === null) return [];
-    return [{ id: driver.id, lat: driverPing.lat, lng: driverPing.lng, heading: driverPing.heading, car: carKey('', driver.vehicle?.category ?? ride.vehicle_category) }];
+    return [{ id: driver.id, lat: driverPing.lat, lng: driverPing.lng, heading: driverPing.heading, path: driverPing.path, car: carKey('', driver.vehicle?.category ?? ride.vehicle_category) }];
   }, [driver, driverPing, ride]);
 
   if (pickup === null || dropoff === null) return null;
@@ -310,7 +309,6 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
             onPay={() => onPay(ride.id)}
             onRate={() => onRate(ride.id)}
             onRepeatFirst={(free) => repeatFirst(ride, free)}
-            busyMessage={first?.busy_message ?? null}
             onCall={onCall}
             onMessage={onMessage}
             unreadMessages={unreadMessages}

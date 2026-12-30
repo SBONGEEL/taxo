@@ -25,6 +25,7 @@ export { GiftRoad, type GiftStage, PointsPill } from './system/GiftRoad';
 export { Glyph, type GlyphName, LineIcon, type LineName, hasGlyph } from './system/Icon';
 export { InkSurface } from './system/InkSurface';
 export { LiveMap, type MapCar, type MapOverlay, type MapStatus } from './system/LiveMap';
+export type { OwnPlace, TappedPlace } from './system/map-places';
 export { Fx, type FxKey, FxSwatch, isFxKey } from './system/Fx';
 export { useOwnKeyboard } from './system/keyboard';
 export { PageGround, PageTexture } from './system/PageTexture';

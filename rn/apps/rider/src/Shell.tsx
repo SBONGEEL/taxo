@@ -954,6 +954,20 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             setMapPick(null);
             placePicked(mapPick.purpose ?? 'dropoff', place);
           }}
+          // **«انطلق من هنا»** على مكانٍ لُمس (كما في التطبيق القديم) — ثمّ يُسأل عن الوجهة إن لم تُختر بعد
+          onPickup={
+            (mapPick.purpose ?? 'dropoff') === 'dropoff' && ordering !== null && ordering.service === undefined
+              ? ({ coordinates, name }) => {
+                  setMapPick(null);
+                  if (draft !== null) {
+                    setDraft({ ...draft, pickup: coordinates, pickupName: name });
+                    return;
+                  }
+                  setOrdering({ ...ordering, near: coordinates, nearName: name });
+                  setSearching({ near: coordinates, center: coordinates, airports: ordering.airports, purpose: 'dropoff' });
+                }
+              : undefined
+          }
           onSearch={() => {
             const from = mapPick;
             setMapPick(null);

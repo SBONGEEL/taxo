@@ -1079,9 +1079,8 @@ function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter
   }
   const hours = ride.ride_type === 'hourly' ? ride.hourly_hours : null;
   const openEnded = hours !== null && ride.dropoff.lat === ride.pickup.lat && ride.dropoff.lng === ride.pickup.lng;
-  const toPickup = route
-    ? ui.pick(`${digits(String(route.minutes))} د · ${km} كم إليك`, `${route.minutes} min · ${km} km`)
-    : ui.pick(`${km} كم إليك`, `à ${km} km`);
+  // **بُعدُ الراكب بكلمةٍ وخطٍّ يُقرأ بنظرة** (أمرُ المالك ٣٠/١٢) — النطاقُ صار إلى 35 كم، فهو أوّلُ ما يُقرَّر به القبول
+  const toPickup = ui.pick(`يبعد عنك ${km} كم`, `À ${km} km de vous`) + (route ? ui.pick(` · ${digits(String(route.minutes))} د`, ` · ${route.minutes} min`) : '');
   const trip = hours !== null
     ? `${hoursLabel(hours)}${ride.hourly_included_km !== null ? tr(' · حتى {0} كم', { 0: digits(ride.hourly_included_km) }) : ''}`
     : ui.pick(
@@ -1119,7 +1118,7 @@ function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter
                 <Txt color="#FFFFFF" numberOfLines={1} style={styles.routeName} testID="request-pickup">
                   {ride.pickup_address ?? tr('نقطة الانطلاق')}
                 </Txt>
-                <Txt color="rgba(255,255,255,0.72)" numberOfLines={1} style={styles.routeSub}>
+                <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.away} testID="request-away">
                   {toPickup}
                 </Txt>
               </View>
@@ -1303,6 +1302,7 @@ const styles = StyleSheet.create({
   routeText: { flex: 1, minWidth: 0, gap: space.md },
   routeName: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 23 },
   routeSub: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17 },
+  away: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21 },
   // `.stub{width:92;border-inline-start:2px dashed}`
   stub: { width: 92, alignItems: 'center', justifyContent: 'center', gap: 2, paddingStart: 6 },
   stubNum: { fontFamily: fonts.num, fontSize: 24, lineHeight: 32 },

@@ -9,14 +9,14 @@ import { Button, LineIcon, Press, Txt, carImage, useUi } from '@taxo/ui';
 
 import { estimateRide } from '@/api/endpoints';
 import type { Currency, FirstRideOffer, FirstRideShare, Ride, VehicleCategory } from '@/api/types';
-import { busyLines, nothingDue, spokenAmount } from '@/lib/first-ride';
+import { nothingDue, spokenAmount } from '@/lib/first-ride';
 import { tr } from '@/lib/i18n';
 import { PAYMENT_METHOD_LABEL } from '@/lib/labels';
 import type { PayableMethod } from '@/lib/payment';
 import { currencyLabel, formatAmount } from '@/lib/utils';
 import { carKey } from '@/taxo2/cars';
 
-import { chosenOffer as words } from '../owner-texts';
+import { captainsBusy, chosenOffer as words } from '../owner-texts';
 
 const INK = '#14161A';
 
@@ -97,7 +97,7 @@ export function firstRideCta(quote: FirstRideShare, currency: string): string {
 }
 
 /** **«الكباتن مشغولون حالياً»** — لا «لم نجد كابتناً»: العرضُ باقٍ، وله أن يحاول ثانيةً أو يطلب الآن ويدفع (**ولا يضيع عرضُه بها**) */
-export function FirstRideBusy({ ride, message, onRepeat, onClose, error }: { ride: Ride; message: string | null; onRepeat: (free: boolean) => Promise<void>; onClose: () => void; error: string | null }) {
+export function FirstRideBusy({ ride, onRepeat, onClose, error }: { ride: Ride; onRepeat: (free: boolean) => Promise<void>; onClose: () => void; error: string | null }) {
   const ui = useUi();
   const [busy, setBusy] = useState<'free' | 'pay' | null>(null);
   // **سعرُ «الآن وادفع» يُسأل من جديد** — الطلبُ التالي رحلةٌ جديدةٌ بسعرها، ولا يُعرض رقمُ الرحلة التي انتهت
@@ -114,7 +114,6 @@ export function FirstRideBusy({ ride, message, onRepeat, onClose, error }: { rid
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ride.id]);
-  const { title, hint } = busyLines(message);
   const run = (kind: 'free' | 'pay') => {
     if (busy !== null) return;
     setBusy(kind);
@@ -130,10 +129,10 @@ export function FirstRideBusy({ ride, message, onRepeat, onClose, error }: { rid
           </Txt>
         </View>
         <Txt v="title" style={styles.center} testID="first-ride-busy-title">
-          {title}
+          {captainsBusy.title()}
         </Txt>
         <Txt color={ui.c.muted} style={styles.center}>
-          {hint ? tr('{0}، وعرضك يبقى كما هو.', { 0: hint }) : tr('عرضك يبقى كما هو.')}
+          {captainsBusy.body()}
         </Txt>
       </View>
       {error ? (

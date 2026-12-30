@@ -80,6 +80,19 @@ public final class OfferData {
         return out.toString();
     }
 
+    /** <b>بُعدُ الراكب عن الكابتن وحدَه، بكلمةٍ تقوله</b> (أمرُ المالك ٣٠/١٢): «يبعد عنك 12.4 كم» — كان رقماً صغيراً بين الطريقة والفئة، والنطاقُ صار
+     * إلى 35 كم. وفارغٌ حين لا مسافة. */
+    public String away() {
+        if (distance.isEmpty()) return "";
+        return distance.endsWith("m") ? "À " + distance + " de vous" : "يبعد عنك " + distance;
+    }
+
+    /** ما يبقى بجانبه: الطريقةُ والفئة. */
+    public String terms(boolean withCategory) {
+        if (method.isEmpty()) return withCategory ? category : "";
+        return withCategory && !category.isEmpty() ? method + " · " + category : method;
+    }
+
     public Bundle toBundle() {
         Bundle b = new Bundle();
         b.putString("ride_id", rideId);

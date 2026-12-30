@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { elevation, radius, space } from '@taxo/core';
-import { Button, LineIcon, LiveMap, Press, Skeleton, Txt, useUi } from '@taxo/ui';
+import { Button, LineIcon, LiveMap, Press, Skeleton, type TappedPlace, Txt, useUi } from '@taxo/ui';
 
 import type { Coordinates } from '@/api/types';
 import { type Place, reverseGeocode } from '@/lib/geocode';
@@ -31,16 +31,17 @@ interface Props {
   /** رمزُ مزوّد الخرائط العامّ من `/config` — للعنوان حين لا تعرفه بياناتُنا */
   mapToken: string | null;
   onPick: (place: Place) => void;
+  /** لُمس مكانٌ والخريطةُ تسأل عن الوجهة — «انطلق من هنا» يجعله نقطةَ الانطلاق */
+  onPickup?: (place: Place) => void;
   /** ما يقف عليه الدبّوس: «وجهتك» أو «نقطة الانطلاق» أو المحطة */
   target?: string;
   /** «ابحث عن الوجهة بالاسم» — يعود إلى لوح البحث */
   onSearch?: () => void;
 }
 
-export function MapPick({ open, onClose, start, here, mapToken, onPick, target, onSearch }: Props) {
+export function MapPick({ open, onClose, start, here, mapToken, onPick, onPickup, target, onSearch }: Props) {
   const ui = useUi();
-  // أسماءُ الأماكن هنا وحدَها — منها يُعرف أين تقف النقطة
-  const overlay = useMapOverlay(true, true);
+  const overlay = useMapOverlay(true);
   const insets = useSafeAreaInsets();
   // «أضف مكاناً» — خلف مفتاح السوق، ولمن له حساب
   const canSuggest = useAppState().feature('map_place_suggestions');
@@ -51,6 +52,8 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, target, 
   const [address, setAddress] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const asking = useRef<AbortController | null>(null);
+  /** مكانٌ لُمس على الخريطة — يُختار باسمه، ويُنسى حين تتحرّك الخريطةُ بإصبعه */
+  const [touched, setTouched] = useState<TappedPlace | null>(null);
 
   // كلُّ فتحٍ يبدأ من نقطة البداية — لا من حيث تُركت الخريطةُ آخرَ مرّة
   useEffect(() => {
@@ -58,6 +61,7 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, target, 
     setAim([start.lng, start.lat]);
     setPoint(start);
     setAddress(null);
+    setTouched(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -85,14 +89,11 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, target, 
 
   if (!open) return null;
 
-  const confirm = () => {
-    onPick({
-      id: `pin:${lat.toFixed(6)},${lng.toFixed(6)}`,
-      name: address ?? tr('نقطة على الخريطة'),
-      address: address ?? '',
-      coordinates: { lat, lng },
-    });
-  };
+  const chosen = (): Place =>
+    touched !== null
+      ? { id: `map:${touched.lat.toFixed(6)},${touched.lng.toFixed(6)}`, name: touched.name, address: touched.name, coordinates: { lat: touched.lat, lng: touched.lng } }
+      : { id: `pin:${lat.toFixed(6)},${lng.toFixed(6)}`, name: address ?? tr('نقطة على الخريطة'), address: address ?? '', coordinates: { lat, lng } };
+  const confirm = () => onPick(chosen());
 
   return (
     <Modal visible animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
@@ -106,7 +107,15 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, target, 
           me={here ? [here.lng, here.lat] : null}
           overlay={overlay}
           full
-          onCenter={(center) => setPoint({ lat: center[1], lng: center[0] })}
+          onCenter={(center, byUser) => {
+            if (byUser) setTouched(null);
+            setPoint({ lat: center[1], lng: center[0] });
+          }}
+          onPlace={(place) => {
+            setTouched(place);
+            setAim([place.lng, place.lat]);
+          }}
+          creditAt={{ top: insets.top + space.md + 56, bottom: undefined }}
         />
 
         {/* الدبّوسُ ثابتٌ في وسط الشاشة — رأسُه فوق النقطة وطرفُ ساقه عليها */}
@@ -150,7 +159,16 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, target, 
           <Txt v="label" color={ui.c.muted}>
             {`${tr('حرّك الخريطة حتى يقف الدبوس على')} ${target ?? tr('وجهتك')}`}
           </Txt>
-          {loading ? (
+          {touched !== null ? (
+            <View testID="map-pick-place">
+              <Txt v="heading" numberOfLines={2}>
+                {touched.name}
+              </Txt>
+              <Txt v="label" color={ui.c.accentText}>
+                {touched.kind}
+              </Txt>
+            </View>
+          ) : loading ? (
             <Skeleton height={24} width="70%" />
           ) : (
             <Txt v="heading" numberOfLines={2} testID="map-pick-address">
@@ -158,6 +176,7 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, target, 
             </Txt>
           )}
           <Button testID="map-pick-confirm" label={target === undefined ? ui.pick('تأكيد الوجهة', 'Confirmer la destination') : tr('تأكيد الموقع')} kind="primary" size="lg" onPress={confirm} />
+          {touched !== null && onPickup ? <Button testID="map-pick-from" label={ui.pick('انطلق من هنا', 'Partir d’ici')} kind="soft" size="md" onPress={() => onPickup(chosen())} /> : null}
           {canSuggest ? <Button testID="map-pick-suggest" label={tr('أضف مكاناً')} kind="ghost" size="md" icon="plus" onPress={() => setSuggesting(point)} /> : null}
           {onSearch ? (
             <Button testID="map-pick-search" label={target === undefined ? tr('ابحث عن الوجهة بالاسم') : ui.pick('ابحث عن المكان بالاسم', 'Chercher le lieu par son nom')} kind="ghost" size="md" icon="search" onPress={onSearch} />

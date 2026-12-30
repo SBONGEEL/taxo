@@ -90,15 +90,17 @@ export const searching = {
   cancel: () => pick('إلغاء الطلب', 'Annuler la demande'),
 };
 
-/** **«الكباتن مشغولون»** (أمرُ المالك ٢٩/١٢) — بدل «لم نجد كابتناً»، ومعه زرُّ الإعادة */
 export const intercityOffer = {
   use: () => pick('استعمل رحلتك المجانية', 'Utiliser votre course offerte'),
   nothing: () => pick('رحلة مجانية علينا، لا شيء عليك', 'Course offerte, rien à payer'),
 };
 
+/** **الرسالةُ الواحدةُ حين لا كابتن، لأيِّ سبب** (أمرُ المالك ٣٠/١٢: «لا رسالة غيرها») — ومعها زرُّ الإعادة */
 export const captainsBusy = {
   title: () => pick('الكباتن مشغولون حالياً', 'Les chauffeurs sont occupés'),
-  body: () => pick('جرّب بعد قليل. لم يُخصم منك شيء.', 'Réessayez dans un instant. Rien ne vous a été prélevé.'),
+  body: () => pick('جرّب بعد قليل', 'Réessayez dans un instant'),
+  /** في سطرٍ واحد */
+  line: () => pick('الكباتن مشغولون حالياً، جرّب بعد قليل', 'Les chauffeurs sont occupés, réessayez dans un instant'),
   again: () => pick('اطلب من جديد', 'Commander à nouveau'),
 };
 

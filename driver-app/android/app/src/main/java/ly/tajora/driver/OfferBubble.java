@@ -135,7 +135,7 @@ public final class OfferBubble {
         card.addView(ring);
 
         card.addView(OfferUi.text(c, offer.fare, 17f, p.tx, true));
-        TextView dist = OfferUi.text(c, offer.distance, 10f, p.mut, false);
+        TextView dist = OfferUi.text(c, offer.distance, 14f, p.tx, true);
         LinearLayout.LayoutParams distLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -226,7 +226,7 @@ public final class OfferBubble {
         card.addView(head);
 
         card.addView(OfferUi.fare(c, p, offer, 26f, 12f));
-        TextView meta = OfferUi.text(c, offer.meta(false), 11.5f, p.mut, false);
+        TextView meta = OfferUi.text(c, offer.away().isEmpty() ? offer.terms(false) : offer.away(), 14f, p.tx, true);
         LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);

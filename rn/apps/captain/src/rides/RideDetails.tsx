@@ -24,6 +24,8 @@ import { CURRENCY_LABEL, METHOD_LABEL, RIDE_STATUS_LABEL, formatWhen, roundingLi
 import { digits, displayDecimals, formatAmount } from '@/lib/utils';
 import { startOfToday, whenParts } from '@/screens/t2/when';
 
+import { useMapOverlay } from '../map-overlay';
+
 const RESOLUTION_LABEL: Record<'paid' | 'unpaid', string> = {
   paid: tr('فصلت الإدارة: المبلغ وصلك'),
   unpaid: tr('فصلت الإدارة: المبلغ لم يصلك'),
@@ -72,6 +74,8 @@ interface Props {
 
 export function RideDetails({ rideId, onBack, onDispute, onReport }: Props) {
   const ui = useUi();
+  // الأماكنُ والأسماءُ وحدَها — رحلةٌ مضت لا ازدحامَ لها
+  const overlay = useMapOverlay(false);
   const insets = useSafeAreaInsets();
   const [ride, setRide] = useState<Ride | null>(null);
   const [payments, setPayments] = useState<RidePayments | null>(null);
@@ -195,6 +199,7 @@ export function RideDetails({ rideId, onBack, onDispute, onReport }: Props) {
             me={[ride.pickup.lng, ride.pickup.lat]}
             route={line}
             pin={{ at: [ride.dropoff.lng, ride.dropoff.lat], label: tr('الوجهة') }}
+            overlay={overlay}
             still
           />
         </View>

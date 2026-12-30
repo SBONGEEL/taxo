@@ -110,7 +110,8 @@ public final class OfferSheetWindow {
         LinearLayout column = new LinearLayout(c);
         column.setOrientation(LinearLayout.VERTICAL);
         column.addView(OfferUi.fare(c, p, offer, 23f, 12f));
-        column.addView(OfferUi.text(c, offer.meta(false), 11.5f, p.mut, false));
+        if (!offer.away().isEmpty()) column.addView(OfferUi.text(c, offer.away(), 15f, p.tx, true));
+        if (!offer.terms(false).isEmpty()) column.addView(OfferUi.text(c, offer.terms(false), 11.5f, p.mut, false));
         money.addView(column);
         LinearLayout.LayoutParams moneyLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,

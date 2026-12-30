@@ -195,6 +195,41 @@ public final class OfferAlert {
      */
     private static final String CHANNEL_SCREEN = "taxo.offer.screen";
 
+    /**
+     * <b>الإشعارُ بعد أن ظهرت شاشةُ الطلب</b> (رآه المالكُ على هاتفٍ مقفل، ٣٠/١٢: الإشعارُ المنبثقُ يغطّي أعلى البطاقة). أهميّتُه منخفضةٌ فلا ينبثق،
+     * ويبقى في القائمة مدخلاً إلى الطلب إن خرج من شاشته قبل أن تنتهي مهلتُه.
+     */
+    private static final String CHANNEL_OPEN = "taxo.offer.open";
+
+    /** ما نُشر آخرَ مرّةٍ لملء الشاشة — و{@code null} حين يرنّ صوتُ القناة نفسِها: طيُّ الإشعار حينها يُسكتها. */
+    private static PendingIntent screenIntent;
+
+    /** <b>يُنادى والشاشةُ ظاهرة</b>: يُطوى المنبثقُ ويعود الإشعارُ نفسُه هادئاً بما بقي من المهلة. ولا يمسّ النغمةَ ولا العرض. */
+    static void settle(Context context, OfferData offer) {
+        PendingIntent open = screenIntent;
+        if (open == null || !offer.rideId.equals(shownRide)) return;
+        screenIntent = null;
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null) return;
+        manager.cancel(NOTIFICATION_ID);
+        long left = shownUntil - SystemClock.elapsedRealtime();
+        if (left < 1500 || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        if (manager.getNotificationChannel(CHANNEL_OPEN) == null) {
+            NotificationChannel channel = new NotificationChannel(CHANNEL_OPEN, "الطلب المعروض", NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("يبقى في القائمة ما دامت شاشة الطلب مفتوحة، بلا صوت ولا ظهور فوقها.");
+            channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            manager.createNotificationChannel(channel);
+        }
+        manager.notify(NOTIFICATION_ID, new Notification.Builder(context, CHANNEL_OPEN)
+                .setContentTitle("طلب رحلة جديد")
+                .setContentText(offer.fare + " " + offer.currency + " · " + offer.meta(true))
+                .setSmallIcon(R.drawable.ic_stat_taxo)
+                .setAutoCancel(true)
+                .setContentIntent(open)
+                .setTimeoutAfter(left)
+                .build());
+    }
+
     private static void createScreen(NotificationManager manager) {
         if (manager.getNotificationChannel(CHANNEL_SCREEN) != null) return;
         NotificationChannel channel = new NotificationChannel(CHANNEL_SCREEN, "شاشة الطلب", NotificationManager.IMPORTANCE_HIGH);
@@ -377,6 +412,7 @@ public final class OfferAlert {
         // والمهلةُ تجري. **والطيُّ مضمونٌ**: `hide` عند كلِّ نهاية، و`setTimeoutAfter` بالمهلة
         if (!ours) notification.flags |= Notification.FLAG_INSISTENT;
         manager.notify(NOTIFICATION_ID, notification);
+        screenIntent = ours ? pending : null;
 
         // **ولا شاشةَ فارغة**: من مُنح ملءَ الشاشة يُفتح له النشاطُ مباشرةً
         // أيضاً — والإشعارُ يبقى مدخلَه إن كان النظامُ منع الإطلاق
@@ -396,6 +432,7 @@ public final class OfferAlert {
         // بطاقةٌ لمعت واختفت (وصلت مع انقضائها حين عادت الشبكة) لم يرها — فلا يُقال للخادم إنها رُسمت
         DrawnOffers.hidden(shownRide, SystemClock.elapsedRealtime());
         shownRide = null;
+        screenIntent = null;
         OfferSpeech.stop();
         OfferTone.stop();
         OfferBubble.hide(context);

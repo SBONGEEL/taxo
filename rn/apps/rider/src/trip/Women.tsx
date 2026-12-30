@@ -1,6 +1,6 @@
 // **الخدمةُ النسائيّة في الرحلة** — بمنطق `screens/t2/WomenRideT2.tsx` ونصوصِها حرفاً.
 //
-// **«لا توجد كابتنة قريبة الآن»** مكانَ خاتمة الرحلة لطلب «كابتنة» انتهى بلا كابتنة: **خياراتٌ تختارها هي، ولا شيءَ يقع قبل «متابعة»**،
+// **الرسالةُ الواحدة «الكباتن مشغولون حالياً، جرّب بعد قليل»** (أمرُ المالك ٣٠/١٢) مكانَ خاتمة الرحلة لطلب «كابتنة» انتهى بلا كابتنة: **خياراتٌ تختارها هي، ولا شيءَ يقع قبل «متابعة»**،
 // ولا خيارَ مختارٌ سلفاً — قولُ المالك: «كابتنةٌ فقط، والراكبةُ نفسُها تختار «أي كابتن»… ولا يبدّلها التطبيقُ بنفسه».
 //   · «انتظري، نوسّع البحث»: طلبٌ جديدٌ بالرحلة نفسِها بـ`widen_search` — بين الكابتنات وحدهنّ، بلا عددٍ ولا نصفِ قطر.
 //   · «اطلبي رحلة عادية»: طلبٌ جديدٌ بالنقطتين نفسيهما بتفضيل «أي كابتن».
@@ -15,6 +15,8 @@ import type { Ride } from '@/api/types';
 import { useScheduledRides } from '@/lib/bookings';
 import { tr } from '@/lib/i18n';
 import { useWomenService } from '@/lib/women';
+
+import { captainsBusy } from '../owner-texts';
 
 /** **رحلةُ الخدمة النسائيّة** = ما طُلبت فيه كابتنة — تفضيلُ الطلب لا جنسُ أحد. */
 export function isWomenRide(ride: Pick<Ride, 'gender_preference'>): boolean {
@@ -84,10 +86,10 @@ export function WomenNoCaptain({
           </View>
           <View style={styles.grow}>
             <Txt v="heading" color={ui.c.text} testID="trip-women-none-title">
-              {tr('لا توجد كابتنة قريبة الآن')}
+              {captainsBusy.title()}
             </Txt>
             <Txt v="label" color={ui.c.muted}>
-              {tr('بحثنا حولك ولم نجد كابتنةً متاحة. اختاري ما يناسبك:')}
+              {captainsBusy.body()}
             </Txt>
           </View>
         </View>
