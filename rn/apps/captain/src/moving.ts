@@ -6,7 +6,7 @@
 /** م/ث — ٩ كم/س: فوقها سيرٌ بسيّارةٍ لا وقوفٌ ولا مشي */
 export const MOVING = 2.5;
 /** التقاطٌ أسوأُ من هذا بالأمتار لا تُحسب منه سرعة */
-const EXACT = 35;
+export const EXACT = 35;
 
 export interface SpeedFix {
   lat: number;
@@ -29,7 +29,8 @@ export function motionWatch(): (fix: SpeedFix) => boolean {
   let last: SpeedFix | null = null;
   let fast = 0;
   return (fix) => {
-    let speed = fix.speed ?? 0;
+    // وسرعةٌ يقولها التقاطٌ رديءٌ لا تُصدَّق وحدَها — كانت تُغلق اللعبةَ على جالسٍ في بيته
+    let speed = fix.accuracy <= EXACT ? (fix.speed ?? 0) : 0;
     if (last && fix.accuracy <= EXACT && last.accuracy <= EXACT) {
       const seconds = (fix.at - last.at) / 1000;
       const gone = metersOf(last, fix) - (fix.accuracy + last.accuracy) / 2;

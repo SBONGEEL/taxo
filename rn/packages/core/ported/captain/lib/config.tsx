@@ -51,6 +51,10 @@ const SLOW_AFTER_MS = 4_000;
  *  والمحاولةُ تتكرّر بالتباعد نفسِه في الحالين. والانقطاعُ الذي يعرفه المتصفّح (`offline`) يُقال فوراً لأنه حقيقة. */
 const FAILURES_BEFORE_ERROR = 3;
 
+/** القراءةُ الهادئة: لا أقربَ من دقيقةٍ بين اثنتين (الخادمُ يحفظ جوابَه نصفَ دقيقة)، وكلَّ عشر دقائق لمن بقي مفتوحاً */
+const QUIET_EVERY_MS = 60_000;
+const LONG_OPEN_MS = 600_000;
+
 /** **رمزٌ فنّيٌّ قصيرٌ ممّا يُعرف يقيناً — لا تشخيصٌ ولا تخمين.**
  *
  * يُقرأ عند الشكوى فيعرف من يسمعه **أين ينظر**: `HTTP 503` خادمٌ يردّ،
@@ -172,6 +176,32 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener("online", back);
     return () => window.removeEventListener("online", back);
+  }, []);
+
+  // **ما يُشعله المشرفُ يصل من بقي تطبيقُه مفتوحاً** (أمرُ المالك ٣١/١٢): كان الإعدادُ يُقرأ عند الإقلاع وحدَه — كابتنٌ يترك
+  // التطبيقَ أمامه طول دوامه لا يعرف بمفتاحٍ أُشعل حتى يغلقه. **فيُقرأ بهدوءٍ عند كلِّ ظهور، وكلَّ عشر دقائق وهو ظاهر**؛
+  // ولا شاشةَ وصولٍ ولا خطأَ منها: ما سقط يبقى القديمُ معروضاً
+  useEffect(() => {
+    let asked = Date.now();
+    const quiet = () => {
+      if (document.hidden || Date.now() - asked < QUIET_EVERY_MS) return;
+      asked = Date.now();
+      getConfig()
+        .then((value) => {
+          registerCategoryFaces(value.countries.flatMap((country) => country.ride_categories ?? []));
+          registerCurrencies(value.countries);
+          setConfig((before) => sameOr(before, value));
+          writeBoot("config", value);
+          cacheRules(value.validation);
+        })
+        .catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", quiet);
+    const timer = window.setInterval(quiet, LONG_OPEN_MS);
+    return () => {
+      document.removeEventListener("visibilitychange", quiet);
+      window.clearInterval(timer);
+    };
   }, []);
 
   // زرُّ «إعادة المحاولة» على الشاشة الترحيبية

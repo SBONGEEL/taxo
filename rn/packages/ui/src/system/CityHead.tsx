@@ -53,7 +53,9 @@ export function cityTextWidth(windowWidth: number): number {
 /** **سيّارةُ الرأس تُلمس فتفتح اللعبة** (أمرُ المالك ٢٨/١٢ السابعَ عشر، ثانياً ٨) — آخرُ ما يُرسم في الرأس، فوق السيّارة وحدَها */
 export function SceneCarButton({ onPress, label }: { onPress: () => void; label: string }) {
   return (
-    <Press testID="home-scene-car" onPress={onPress} label={label} style={styles.carButton}>
+    // **الموضعُ والمقاسُ على الغلاف الخارجيّ** — هو ما يقيسه النظامُ منطقةَ لمس. كانا على الداخليّ، فمساحةُ الخارجيّ صفرٌ في مكانٍ آخر:
+    // لمسةٌ آليّةٌ ثابتةٌ تنجح، **وكلُّ إصبعٍ يتحرّك بضعة بكسلاتٍ تُلغى ضغطتُه بصمت** (قِيس على S21 ٣١/١٢؛ `tools/check-press-area.mjs` يحرسه)
+    <Press testID="home-scene-car" onPress={onPress} label={label} outerStyle={styles.carButton} style={styles.carFace}>
       {/* مقودٌ صغيرٌ خلف السيّارة — يقول إنّها تُلمس، ولا يزاحم النصَّ ولا العدّادات */}
       <View style={styles.wheel}>
         <Svg width={18} height={18} viewBox="0 0 24 24">
@@ -524,8 +526,10 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
 }
 
 const styles = StyleSheet.create({
-  carButton: { position: 'absolute', end: 8, bottom: CITY_BELOW - 4, width: 162, height: 52, alignItems: 'flex-start', justifyContent: 'flex-end' },
-  wheel: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#14161A', alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  // السيّارةُ والمقودُ كلُّهما إلى حافّة الشاشة — وفوق شريط «إلى أين؟» وزرِّ الاستقبال (يتدلّيان ٣٠ في الرأس) وتحت حبّات الرأس
+  carButton: { position: 'absolute', end: 0, bottom: CITY_BELOW - 6, width: 178, height: 54 },
+  carFace: { flex: 1, paddingStart: 8, alignItems: 'flex-start', justifyContent: 'flex-end' },
+  wheel: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#14161A', alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   // **يساريٌّ دائماً**: `left` هنا يسارُ الشاشة أيّاً كانت اللغة — والفرنسيّةُ تقلب المشهدَ مرآةً
   root: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, direction: 'ltr' },
   fill: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },

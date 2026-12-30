@@ -13,6 +13,7 @@ import { holdSheets, type BarTab, Button, ChatSheet, dismissOpening, DriveGame, 
 
 import type { Ride } from '@/api/types';
 import { dismissNotice, presentNotice, useNotices } from '@/components/PushNotices';
+import { reportGameProblem } from '@/lib/crash-reports';
 import { claimCaptainOpening, UNCONFIRMED_FLAG, refreshCaptainUnconfirmed } from '@/lib/attention';
 import { useFeature } from '@/lib/config';
 import { tr } from '@/lib/i18n';
@@ -336,7 +337,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const [mapOpen, setMapOpen] = useState(false);
   // **اللعبةُ وهو متوقّفٌ وبلا طلبٍ ولا رحلة** — والطلبُ وإشعارُ الطلب القريب يغلقانها في الرسمة نفسِها
   const gameOn = app.feature('drive_game_captain_enabled');
-  const game = useDriveGame(gameOn && !urgent && nearbyId === null && settling === null);
+  const canPlay = gameOn && !urgent && nearbyId === null && settling === null;
+  const game = useDriveGame(canPlay);
   const openTapped = useRef(openPath);
   openTapped.current = openPath;
   // **وكلُّ إشعارٍ يُعيد قراءةَ حال الكابتن** — قبولُ وثيقةٍ أو اعتمادٌ يظهر فوراً (في الأصل `announceAccountChanged`)
@@ -577,7 +579,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           active={tab === 'home' && settling === null && !waitingOpen && !notifsOpen && !game.playing}
           onOpen={open}
           onFinished={setSettling}
-          onPlay={gameOn && !urgent ? game.start : undefined}
+          // **المقودُ يظهر حين تعمل الضغطةُ وحدَه** (أمرُ المالك ٣١/١٢: «لا ضغطة بلا جواب»)
+          onPlay={canPlay ? game.start : undefined}
           onFullMap={setMapOpen}
           unreadMessages={chat.unread}
           canCall={comms?.canCall === true}
@@ -910,7 +913,15 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         </View>
       ) : null}
 
-      {game.playing ? <DriveGame onClose={game.close} /> : null}
+      {game.playing ? <DriveGame onClose={game.close} onProblem={reportGameProblem} /> : null}
+      <Sheet open={game.blocked} onClose={game.unblock} title={ui.pick('اللعبة وأنت متوقف فقط', 'Le jeu, uniquement à l’arrêt')} testID="game-moving">
+        <View style={styles.sheetBody}>
+          <Txt v="body" color={ui.c.muted}>
+            {ui.pick('السيارة تتحرك الآن. لسلامتك تفتح اللعبة حين تقف.', 'La voiture roule. Pour votre sécurité, le jeu s’ouvre à l’arrêt.')}
+          </Txt>
+          <Button testID="game-moving-ok" label={ui.pick('حسناً', 'D’accord')} kind="ink" size="md" onPress={game.unblock} />
+        </View>
+      </Sheet>
 
       <Notices />
 

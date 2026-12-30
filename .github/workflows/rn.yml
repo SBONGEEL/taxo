@@ -52,6 +52,8 @@ jobs:
           node rn/tools/check-unbuilt.mjs rider
           node rn/tools/check-unbuilt.mjs captain
           node rn/tools/device-art.mjs --check
+          node rn/tools/check-press-area.mjs
+          node rn/tools/build-game.mjs --check
 
       - name: حارسُ ألوان الخريطة
         run: node rn/tools/check-map-tokens.mjs

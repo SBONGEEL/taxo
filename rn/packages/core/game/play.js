@@ -76,4 +76,4 @@ const hold=v=>{if(held===v)return;held=v;if(v){if(eg)eg.gain.value=0;AC?.suspend
 window.taxoGame={hold,auto:v=>{auto=v;wake()},G,aim:()=>aim};
 if(IN){for(const[k,v,m]of[['--top',IN.top,8],['--bottom',IN.bottom,10],['--ltop',IN.top,8],['--lend',IN.bottom,8]])document.documentElement.style.setProperty(k,Math.max(12,(v||0)+m)+'px');$('#x').hidden=false;$('#x').onclick=()=>tell({type:'close'})}
 document.addEventListener('visibilitychange',()=>hold(document.hidden));
-let shown=0;const ready=()=>{if(++shown<3)requestAnimationFrame(ready);else tell({type:'ready'})};requestAnimationFrame(ready);
+let shown=0;const ready=()=>{if(++shown<3)requestAnimationFrame(ready);else{window.taxoGuard?.ready();tell({type:'ready'})}};requestAnimationFrame(ready);

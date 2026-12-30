@@ -8,7 +8,7 @@ import { IS_TRIAL } from '@taxo/core';
 
 import { presentNotice } from '@/components/PushNotices';
 
-import { MOVING, motionWatch } from './moving';
+import { EXACT, MOVING, motionWatch } from './moving';
 import { pick } from './owner-texts';
 
 /** **نسخةُ التجربة وحدَها**: سرعةٌ تُعطى من خارج التطبيق (`am start … --es type trial_speed --es speed 12`) — لهاتفٍ على مكتب لا يمشي */
@@ -33,10 +33,15 @@ const say = () =>
 
 export function useDriveGame(allowed: boolean) {
   const [open, setOpen] = useState(false);
+  /** ضغط والسيّارةُ تتحرّك — لوحٌ يقول السبب **مع كلِّ ضغطة** (البلاغُ العائم لا يتكرّر في عشر ثوانٍ، فالثانيةُ كانت بلا جواب) */
+  const [blocked, setBlocked] = useState(false);
+  const unblock = useCallback(() => setBlocked(false), []);
   const close = useCallback(() => setOpen(false), []);
   // **الطلبُ والرحلةُ يغلقانها في الرسمة نفسِها** — `open && allowed` لا أثرٌ لاحق
   useEffect(() => {
-    if (!allowed) setOpen(false);
+    if (allowed) return;
+    setOpen(false);
+    setBlocked(false);
   }, [allowed]);
   const still = useRef(allowed);
   still.current = allowed;
@@ -46,7 +51,7 @@ export function useDriveGame(allowed: boolean) {
     const go = (speed: number | null | undefined) => {
       if (done) return;
       done = true;
-      if ((trialSpeed ?? speed ?? 0) > MOVING) say();
+      if ((trialSpeed ?? speed ?? 0) > MOVING) setBlocked(still.current);
       // وصل طلبٌ بين الضغطة والجواب ⇒ لا تُفتح بعده
       else if (still.current) setOpen(true);
     };
@@ -55,7 +60,8 @@ export function useDriveGame(allowed: boolean) {
     navigator.geolocation.getCurrentPosition(
       (fix) => {
         clearTimeout(timer);
-        go(fix.coords.speed);
+        // **لا يُمنع إلا من يتحرّك فعلاً**: سرعةٌ من التقاطٍ رديءٍ داخل مبنىً ليست سيراً — ومن سار حقّاً تغلقها المراقبةُ أدناه
+        go(fix.coords.accuracy <= EXACT ? fix.coords.speed : null);
       },
       () => {
         clearTimeout(timer);
@@ -91,5 +97,5 @@ export function useDriveGame(allowed: boolean) {
     };
   }, [playing]);
 
-  return { playing, start, close };
+  return { playing, start, close, blocked: blocked && allowed, unblock };
 }

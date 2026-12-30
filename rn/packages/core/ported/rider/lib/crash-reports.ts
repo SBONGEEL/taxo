@@ -376,6 +376,14 @@ export function reportCitiesProblem(reason: "empty" | "error", country: string):
   capture("error", error, null);
 }
 
+/** **لعبةُ القيادة لم تعمل** (أمرُ المالك ٣١/١٢) — رمزٌ فنّيٌّ قصيرٌ وحدَه (`webgl_0`، `memory_1`…)؛ **لا هويّةَ ولا موقع**، وكلُّ رمزٍ مجموعةٌ تُعدّ. */
+export function reportGameProblem(reason: string): void {
+  const error = new Error(`game ${reason.replace(/[^a-z0-9_]/gi, "").slice(0, 32)}`);
+  error.name = "GameProblem";
+  error.stack = undefined;
+  capture("error", error, null);
+}
+
 /** يُفرِغ الطابورَ من خارج الوحدة — بعد أن ينجح أوّلُ نداء. */
 export function flushCrashReports(): void {
   void flush();

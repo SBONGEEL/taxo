@@ -15,6 +15,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 
 import { getActiveRide, getMyRiderOffers, unreadCount } from '@/api/endpoints';
 import type { Airport, Coordinates, VehicleCategory } from '@/api/types';
+import { reportGameProblem } from '@/lib/crash-reports';
 import { useApproachMinutes } from '@/lib/arrival';
 import { useBubbleAction } from '@/lib/bubble-actions';
 import type { Place } from '@/lib/geocode';
@@ -817,7 +818,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           onOpen={open}
           shortcut={shortcut}
           onShortcutDone={shortcutDone}
-          onPlay={gameOn ? game.start : undefined}
+          // **المقودُ يظهر حين تعمل الضغطةُ وحدَه** (أمرُ المالك ٣١/١٢: «لا ضغطة بلا جواب»)
+          onPlay={gameOn && after === null ? game.start : undefined}
           strip={
             (unconfirmed !== null && unconfirmed.items.length > 0) || app.user?.suspension || app.user?.phone_pending || chosen !== null ? (
               <>
@@ -1166,7 +1168,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       ) : null}
 
       {/* **لعبةُ القيادة** — تحت المكالمة والبلاغات، والقبولُ والوصولُ بطاقةٌ فوقها */}
-      {game.playing ? <DriveGame onClose={game.close} interrupt={game.interrupt} hold={calling} /> : null}
+      {game.playing ? <DriveGame onClose={game.close} interrupt={game.interrupt} hold={calling} onProblem={reportGameProblem} /> : null}
 
       <Sheet open={notice !== null} onClose={() => setNotice(null)} title={ui.pick('موقعك', 'Votre position')} testID="notice-sheet">
         <View style={styles.sheetBody}>

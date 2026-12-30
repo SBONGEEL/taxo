@@ -21,13 +21,41 @@ interface Props {
   interrupt?: { key: string; title: string } | null;
   /** شيءٌ آخرُ فوقها (مكالمة) — توقف وحدَها */
   hold?: boolean;
+  /** لم تعمل — سببٌ فنّيٌّ قصيرٌ يُعدّ في «الأعطال»، بلا شيءٍ عن صاحبه */
+  onProblem?: (reason: string) => void;
 }
 
-export function DriveGame({ onClose, interrupt = null, hold = false }: Props) {
+/** ما بعده يُقال «لم تعمل» — أبطأُ هاتفٍ قِيس يجهّزها في ٤ ثوانٍ */
+const READY_MS = 15_000;
+
+export function DriveGame({ onClose, interrupt = null, hold = false, onProblem }: Props) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const web = useRef<WebView<object>>(null);
   const [ready, setReady] = useState(false);
+  /** **كلُّ ضغطةٍ لها جواب** (أمرُ المالك ٣١/١٢): ما فشل يُعاد مرّةً وحدَه، ثمّ يُقال — كان يُغلقها بصمتٍ فتُقرأ الضغطةُ «لا تعمل» */
+  const [turn, setTurn] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const problem = useRef(onProblem);
+  problem.current = onProblem;
+  const spent = useRef(-1);
+  const fail = useCallback(
+    (reason: string) => {
+      // المحاولةُ الواحدةُ قد تقول فشلَها مرّتين (خطأُ الصفحة ثمّ سقوطُ العمليّة)
+      if (spent.current === turn) return;
+      spent.current = turn;
+      problem.current?.(`${reason}_${Math.min(turn, 9)}`);
+      setReady(false);
+      if (turn % 2 === 0) setTurn(turn + 1);
+      else setFailed(true);
+    },
+    [turn],
+  );
+  useEffect(() => {
+    if (ready || failed) return undefined;
+    const timer = setTimeout(() => fail('timeout'), READY_MS);
+    return () => clearTimeout(timer);
+  }, [ready, failed, fail]);
   /** بطاقةٌ أُغلقت بـ«أكمل اللعب» — لا تعود هي نفسُها؛ وما كان معروفاً لحظةَ فتح اللعبة لا يقطعها */
   const [passed, setPassed] = useState<string | null>(interrupt?.key ?? null);
   const [away, setAway] = useState(false);
@@ -74,7 +102,7 @@ export function DriveGame({ onClose, interrupt = null, hold = false }: Props) {
 
   const onMessage = useCallback(
     (event: WebViewMessageEvent) => {
-      let message: { type?: string; saved?: unknown };
+      let message: { type?: string; saved?: unknown; reason?: unknown };
       try {
         message = JSON.parse(event.nativeEvent.data) as typeof message;
       } catch {
@@ -82,6 +110,7 @@ export function DriveGame({ onClose, interrupt = null, hold = false }: Props) {
       }
       if (message.type === 'close') onClose();
       else if (message.type === 'ready') setReady(true);
+      else if (message.type === 'failed') fail(typeof message.reason === 'string' ? message.reason : 'page');
       else if (message.type === 'saved') {
         try {
           globalThis.localStorage?.setItem(KEY, JSON.stringify(message.saved));
@@ -90,12 +119,14 @@ export function DriveGame({ onClose, interrupt = null, hold = false }: Props) {
         }
       }
     },
-    [onClose],
+    [onClose, fail],
   );
 
   return (
     <View style={styles.root} testID="drive-game">
+      {failed ? null : (
       <WebView<object>
+        key={turn}
         ref={web}
         source={{ html }}
         style={styles.web}
@@ -113,10 +144,31 @@ export function DriveGame({ onClose, interrupt = null, hold = false }: Props) {
         overScrollMode="never"
         textZoom={100}
         mediaPlaybackRequiresUserAction={false}
-        onRenderProcessGone={onClose}
-        onError={onClose}
+        onRenderProcessGone={(event) => fail(event.nativeEvent.didCrash ? 'crash' : 'memory')}
+        onError={() => fail('load')}
       />
-      {!ready ? (
+      )}
+      {failed ? (
+        <View style={styles.loading} testID="drive-game-failed" accessibilityRole="alert">
+          <Txt v="title" color="#14161A" center>
+            {ui.pick('اللعبة لم تعمل على هاتفك الآن', 'Le jeu n’a pas pu s’ouvrir')}
+          </Txt>
+          <Txt v="body" color="#3C4350" center>
+            {ui.pick('أغلق التطبيقات المفتوحة الأخرى ثم جرّب مرة ثانية.', 'Fermez les autres applications ouvertes, puis réessayez.')}
+          </Txt>
+          <Button
+            testID="drive-game-retry"
+            label={ui.pick('جرّب مرة ثانية', 'Réessayer')}
+            kind="ink"
+            size="md"
+            onPress={() => {
+              setFailed(false);
+              setTurn(turn + 1);
+            }}
+          />
+          <Button testID="drive-game-failed-close" label={ui.pick('إغلاق', 'Fermer')} kind="ghost" size="md" onPress={onClose} />
+        </View>
+      ) : !ready ? (
         <View style={styles.loading} testID="drive-game-loading">
           <Txt v="title" color="#14161A">
             {ui.pick('نجهّز الشوارع…', 'On prépare les rues…')}
@@ -144,7 +196,7 @@ const styles = StyleSheet.create({
   // تحت البلاغات والمكالمة (٧٠)، وفوق الشريط
   root: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 55, elevation: 55, backgroundColor: '#CFE2EF' },
   web: { flex: 1, backgroundColor: '#CFE2EF' },
-  loading: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: space.xxl, backgroundColor: '#CFE2EF' },
+  loading: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: space.xxl, paddingHorizontal: space.section, backgroundColor: '#CFE2EF' },
   interrupt: { position: 'absolute', left: space.page, right: space.page, borderRadius: 28, borderWidth: 2, padding: space.xxl, gap: space.lg },
   continue: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
 });
