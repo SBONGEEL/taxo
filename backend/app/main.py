@@ -11,6 +11,7 @@ from app.core.db import engine
 from app.core.exceptions import register_exception_handlers
 from app.core.client_device import ClientDeviceMiddleware
 from app.core.i18n import LanguageMiddleware
+from app.core.list_total import HEADER as LIST_TOTAL_HEADER
 from app.core.log_redaction import install as install_log_redaction
 from app.core.money_wire import MoneyWireMiddleware
 from app.core.redis_client import close_redis_client, get_redis_client
@@ -66,7 +67,7 @@ app.add_middleware(
     # يصل، وأدواتُ المطوّر تعرضه، **و`response.headers.get` تُرجع `null`**
     # لأن CORS يحجب ما لم يُذكر. فبغير هذا السطر يخرج الرقمُ المرجعيُّ من
     # الخادم ولا يبلغ التطبيقَ أبداً.
-    expose_headers=[REQUEST_ID_HEADER],
+    expose_headers=[REQUEST_ID_HEADER, LIST_TOTAL_HEADER],
 )
 
 # **فوق CORS في الترتيب، فيعمّ الردودَ كلَّها** — بما فيها ما يردّه CORS نفسُه

@@ -48,7 +48,7 @@ export function ChatReportsScreen() {
     setRows(null);
     setError(null);
     try {
-      setRows(await listChatReports({ status: status === "all" ? undefined : status, country_code: country, limit: 200 }));
+      setRows(await listChatReports({ status: status === "all" ? undefined : status, country_code: country }));
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 403) setRefused(true);
       else setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة البلاغات");

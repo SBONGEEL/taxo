@@ -22,7 +22,7 @@ function useQueue() {
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     try {
-      setQueue(await listDrivers({ status: "pending", country_code: country, limit: 200 }));
+      setQueue(await listDrivers({ status: "pending", country_code: country }));
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة القائمة");
     }

@@ -25,6 +25,7 @@ import { useCountry } from "@/lib/country";
 import { money } from "@/lib/format";
 import { useActsAsOwner } from "@/lib/permissions";
 import { digits } from "@/lib/utils";
+import { MoreRows, TotalLine, useMore } from "@/lib/more";
 import { Icon } from "@/taxo2";
 
 const NOT_SET = "لا ينطبق — لم يقرّره المالك";
@@ -138,10 +139,11 @@ export function TripInvoicesScreen() {
   const [open, setOpen] = useState<TripInvoiceDetail | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const list = useMore(rows, (row) => row.id);
   const load = useCallback(() => {
     setRows(null);
     setError(null);
-    getTripInvoices({ country_code: country, from, to, limit: 200 })
+    getTripInvoices({ country_code: country, from, to })
       .then(setRows)
       .catch((caught) => setError(message(caught, "تعذّر قراءة الفواتير")));
   }, [country, from, to]);
@@ -187,7 +189,8 @@ export function TripInvoicesScreen() {
             <p className="ad-tone-muted">لا فواتيرَ في هذه الفترة.</p>
           ) : (
             <div className="ad-inv-list">
-              {rows.map((row) => (
+              <TotalLine list={list} />
+              {(list.rows ?? []).map((row) => (
                 <div key={row.id} className="ad-inv-row">
                   <button type="button" className="ad-inv-open" onClick={() => void getTripInvoice(row.id).then(setOpen)}>
                     <b dir="ltr">{row.number}</b>
@@ -205,6 +208,7 @@ export function TripInvoicesScreen() {
                   </Button>
                 </div>
               ))}
+              <MoreRows list={list} />
             </div>
           )}
         </div>

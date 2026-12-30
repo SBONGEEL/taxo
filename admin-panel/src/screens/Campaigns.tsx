@@ -63,6 +63,7 @@ import { NO_RESULTS, useSearch } from "@/lib/search";
 import { digits, cn,
   DISPLAY_LOCALE,
 } from "@/lib/utils";
+import { MoreRows, TotalLine, useMore } from "@/lib/more";
 
 const AUDIENCE_LABEL: Record<CampaignAudience, string> = {
   all_riders: "كل الركّاب",
@@ -112,6 +113,7 @@ export function CampaignsScreen() {
 
   const search = useSearch();
 
+  const page = useMore(rows, (row) => row.id);
   const load = useCallback(async () => {
     setRows(await listCampaigns(undefined, search.term));
   }, [search.term]);
@@ -177,6 +179,7 @@ export function CampaignsScreen() {
             onChange={search.setText}
             placeholder="عنوانُ الحملة أو نصُّها…"
           />
+          <TotalLine list={page} />
         </div>
         <div className="grid grid-cols-[2fr_1fr_1fr_1fr_0.8fr_auto] gap-10 bg-surface-2 px-18 py-10 text-11 font-semibold text-muted">
           <span>العنوان</span>
@@ -205,7 +208,7 @@ export function CampaignsScreen() {
           )
         ) : null}
 
-        {(rows ?? []).map((campaign) => (
+        {(page.rows ?? []).map((campaign) => (
           <div
             key={campaign.id}
             className="grid grid-cols-[2fr_1fr_1fr_1fr_0.8fr_auto] items-center gap-10 border-t border-line px-18 py-12 text-12.5"
@@ -262,6 +265,7 @@ export function CampaignsScreen() {
             </span>
           </div>
         ))}
+        <MoreRows list={page} />
       </div>
 
       {composing ? (

@@ -1,4 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+
+from app.core.list_total import total_header
 
 from app.routers import (
     admin_founders,
@@ -166,7 +168,8 @@ from app.routers import (
 )
 from app.ws.routes import ws_router
 
-api_router = APIRouter()
+# **العددُ الحقيقيُّ لكلِّ قائمةٍ مرقَّمة في اللوحة** (`core/list_total.py`)
+api_router = APIRouter(dependencies=[Depends(total_header)])
 api_router.include_router(config.router)
 api_router.include_router(storefront.router)
 api_router.include_router(auth.router)

@@ -24,6 +24,7 @@ import { useCountry } from "@/lib/country";
 import { NO_RESULTS, useSearch } from "@/lib/search";
 import { currencyOf, day, money } from "@/lib/format";
 import { digits } from "@/lib/utils";
+import { MoreRows, TotalLine, useMore } from "@/lib/more";
 
 /** أينَ وصلت — أوّلُ شرطٍ ناقصٍ هو الجواب، فسردُ الثلاثة يخفي المطلوب الآن.
  *
@@ -60,6 +61,7 @@ export function Referrals({ onError }: { onError: (message: string) => void }) {
   const [summary, setSummary] = useState<ReferralSummary | null>(null);
   const search = useSearch();
 
+  const page = useMore(rows, (row) => row.id);
   const load = useCallback(async () => {
     setRows(null);
     try {
@@ -145,6 +147,7 @@ export function Referrals({ onError }: { onError: (message: string) => void }) {
         </p>
       ) : (
         <div className="mt-14 overflow-x-auto">
+          <TotalLine list={page} />
           {/* **على الهاتف بطاقات** — القاعدةُ العامّةُ لكلِّ جدولٍ خام (`lib/card-tables.ts`) */}
           <table className="w-full min-w-[52rem] text-12.5">
             <thead>
@@ -159,7 +162,7 @@ export function Referrals({ onError }: { onError: (message: string) => void }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
+              {(page.rows ?? []).map((row) => {
                 const where = stage(row);
                 return (
                   <tr key={row.id} className="border-t border-line">
@@ -215,6 +218,7 @@ export function Referrals({ onError }: { onError: (message: string) => void }) {
               })}
             </tbody>
           </table>
+          <MoreRows list={page} />
         </div>
       )}
     </section>

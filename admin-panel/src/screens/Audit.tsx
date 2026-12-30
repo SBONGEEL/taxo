@@ -104,7 +104,6 @@ export function AuditScreen() {
         action: action === "all" ? undefined : action,
         entity_type: applied || undefined,
         q: search.term,
-        limit: 200,
       }),
     );
   }, [action, applied, search.term]);

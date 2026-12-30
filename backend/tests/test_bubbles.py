@@ -90,20 +90,18 @@ async def test_only_fifteen_or_thirty_and_only_while_online(client: AsyncClient,
 # ─────────────────────────────── ٤٥ أقربُ منطقةٍ مزدحمة
 
 
-def test_the_nearest_busy_cell_skips_the_light_ones() -> None:
+def test_the_busiest_area_around_the_captain_comes_first_then_the_nearest_anywhere() -> None:
     cells = [
-        heatmap.Cell(lat=31.96, lng=35.91, requests=3, unserved=0),  # خفيفةٌ (٣ من ١٠) وقريبة — لا تُعدّ
-        heatmap.Cell(lat=31.99, lng=35.88, requests=10, unserved=1),  # مرتفعة
-        heatmap.Cell(lat=31.90, lng=35.95, requests=6, unserved=0),  # متوسّطة
+        heatmap.Cell(lat=31.96, lng=35.92, requests=1, unserved=0),  # قريبةٌ وطلبٌ واحد
+        heatmap.Cell(lat=32.00, lng=35.88, requests=5, unserved=1),  # الأنشطُ على نحو ٦ كم
+        heatmap.Cell(lat=32.56, lng=35.84, requests=9, unserved=0),  # مدينةٌ أخرى
     ]
     best = busy_area.nearest(cells, lat=31.955, lng=35.91)
-    assert best is not None and best.level >= 2
-    assert (best.lat, best.lng) in {(31.99, 35.88), (31.90, 35.95)}
+    assert best is not None and (best.lat, best.lng, best.level) == (32.0, 35.88, 3)
     assert best.distance_km == round(best.distance_km, 1) and best.distance_km > 0
-
-
-def test_no_busy_area_when_everything_is_light_or_below_the_floor() -> None:
-    assert busy_area.nearest([heatmap.Cell(lat=31.96, lng=35.91, requests=2, unserved=0)], lat=31.95, lng=35.91) is None
+    # **طلبٌ واحدٌ يكفي**، وما بَعُد يُقال حين لا شيءَ حوله
+    assert busy_area.nearest(cells[2:], lat=31.955, lng=35.91).level == 3
+    assert busy_area.nearest(cells[:1], lat=31.955, lng=35.91).level == 1
     assert busy_area.nearest([], lat=31.95, lng=35.91) is None
 
 
@@ -119,18 +117,18 @@ async def test_the_busy_area_door(client: AsyncClient, session_factory, monkeypa
     await bring_online(client, driver)
 
     async def cells(*_args, **_kwargs):
-        return [heatmap.Cell(lat=31.97, lng=35.92, requests=8, unserved=0)]
+        return "today", [heatmap.Cell(lat=31.96, lng=35.92, requests=8, unserved=0)]
 
     async def reverse(*_args, **_kwargs):
         return "الشميساني", "test"
 
     from app.services import maps
 
-    monkeypatch.setattr(heatmap, "cells", cells)
+    monkeypatch.setattr(heatmap, "for_driver", cells)
     monkeypatch.setattr(maps, "reverse", reverse)
     found = await client.get("/drivers/me/busy-area", headers=driver["headers"])
     area = found.json()["area"]
-    assert area["lat"] == 31.97 and area["level"] == 3 and area["name"] == "الشميساني" and area["distance_km"] > 0
+    assert area["lat"] == 31.96 and area["level"] == 3 and area["name"] == "الشميساني" and area["distance_km"] > 0
 
 
 # ─────────────────────────────── ٥٠ الردودُ السريعة

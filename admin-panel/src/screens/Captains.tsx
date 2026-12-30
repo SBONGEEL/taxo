@@ -44,6 +44,7 @@ import {
   RequestAllButton,
 } from "@/components/ExceptionalApproval";
 import { PendingDeletions } from "@/components/PendingDeletions";
+import { CountryTotals } from "@/components/CountryTotals";
 import { Shell } from "@/components/Shell";
 import { BulkDaysCard } from "@/components/SubscriptionGrants";
 import { Pills, Table, TableSearch } from "@/components/Table";
@@ -229,6 +230,14 @@ function DocsProgress({ row }: { row: AdminDriverRow }) {
   );
 }
 
+const COUNTRIES: CountryCode[] = ["JO", "LY", "DZ"];
+
+/** المجموعُ وكلُّ دولةٍ — من عدّاد الألسنة نفسِه */
+async function captainTotals() {
+  const counts = await Promise.all(COUNTRIES.map((country) => driverTabCounts({ country_code: country })));
+  return { total: counts.reduce((sum, row) => sum + row.all, 0), by_country: Object.fromEntries(COUNTRIES.map((country, index) => [country, counts[index].all])) };
+}
+
 export function CaptainsScreen() {
   const { country } = useCountry();
   const { isAdmin } = useSession();
@@ -303,7 +312,7 @@ export function CaptainsScreen() {
   const load = useCallback(async () => {
     setRows(null);
     try {
-      const [list, tally] = await Promise.all([listDrivers({ ...filter, limit: 200 }), driverTabCounts(base)]);
+      const [list, tally] = await Promise.all([listDrivers(filter), driverTabCounts(base)]);
       setRows(list);
       setCounts(tally);
     } catch (caught) {
@@ -375,6 +384,7 @@ export function CaptainsScreen() {
 
       {view === "list" ? (
         <>
+          <CountryTotals label="كلُّ الكباتن" read={captainTotals} />
           <Pills
             label="الحال"
             value={tab}

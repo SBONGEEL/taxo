@@ -48,6 +48,7 @@ import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 import { EmptyNote, Spinner } from "@/components/ui/Feedback";
 import { Sheet, SheetRow, useNarrow } from "@/components/ui/Sheet";
+import { MoreRows, TotalLine, useMore } from "@/lib/more";
 import { foldSearch, rowText } from "@/lib/table-search";
 import { cn, digits } from "@/lib/utils";
 import { Icon } from "@/taxo2";
@@ -164,7 +165,7 @@ export interface TableSelection<T> {
 export function Table<T>({
   columns,
   headers,
-  rows,
+  rows: given,
   keyOf,
   render,
   empty,
@@ -173,6 +174,7 @@ export function Table<T>({
   toolbar,
   selection,
   search,
+  onExtra,
   height: mode = "viewport",
 }: {
   /** قيمةُ `grid-template-columns` — واحدةٌ للرأس والصفوف معاً. */
@@ -203,11 +205,20 @@ export function Table<T>({
    *   فسقفٌ من السلّم وشريطُ تمريرٍ خاصّ.
    * - `auto` — يمتدّ بمحتواه: لبطاقةٍ من ثلاثة صفوفٍ داخل شبكة. */
   height?: "viewport" | "compact" | "auto";
+  /** ما حُمّل بعد الصفحة الأولى — لشاشةٍ تقرأ شيئاً لكلِّ صفحة (رحلاتُ الركّاب) */
+  onExtra?: (rows: T[]) => void;
 }) {
+  // **القائمةُ كاملةً بعددها الحقيقيّ** (أمرُ المالك ٣٠/١٢) — لكلِّ قائمةٍ جاءت من `api.list`
+  const list = useMore(given, keyOf, onExtra);
+  let rows = list.rows;
   const { ref, height } = useViewportHeight<HTMLDivElement>();
   const [query, setQuery] = useState("");
   const needle = foldSearch(query);
   const filtering = Boolean(search && needle);
+  // **بحثٌ في الصفوف نفسِها يحمّل الباقيَ أوّلاً** — وإلا قال «لا نتائج» عن صفٍّ موجود
+  useEffect(() => {
+    if (filtering && list.more && !list.busy && !list.failed) list.next();
+  }, [filtering, list]);
   const textOf = search === true || !search ? rowText : search.text;
   if (filtering && rows) rows = rows.filter((row) => foldSearch(textOf(row)).includes(needle));
   if (filtering) {
@@ -353,7 +364,12 @@ export function Table<T>({
       className={cn("ad-table", `ad-table-${mode}`)}
       style={mode === "viewport" && height ? { height } : undefined}
     >
-      {tools ? <div className="ad-table-tools">{tools}</div> : null}
+      {tools || list.total !== null ? (
+        <div className="ad-table-tools">
+          {tools}
+          <TotalLine list={list} />
+        </div>
+      ) : null}
       {/* **شريطُ الاختيار فوق الرأس وثابتٌ معه** — لا ينزلق مع الصفوف:
           من اختار خمسةً ثمّ نزل يقرأ السادسَ يفقد زرَّ الفعل من الشاشة */}
       {selection && chosen > 0 ? (
@@ -380,7 +396,10 @@ export function Table<T>({
       <div className="ad-table-x">
         <div className="ad-table-headwrap">{head}</div>
         {/* **الصفوفُ وحدَها تنزلق رأسياً** — بشريطها لا بشريط الصفحة */}
-        <div className="ad-table-body">{body}</div>
+        <div className="ad-table-body">
+          {body}
+          <MoreRows list={list} />
+        </div>
       </div>
     </div>
   );

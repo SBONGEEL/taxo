@@ -717,6 +717,9 @@ async def _send_batch(
             **({"image": image_url} if image_url else {}),
         },
         image_url=image_url,
+        # **الصورةُ يجلبها الهاتفُ لحظةَ الوصول** (قِيس على S21 ٣٠/١٢): بأولويّةٍ عاديّةٍ والهاتفُ في توفير الطاقة لا شبكةَ للتطبيق فيُرسم
+        # النصُّ بلا صورته؛ والأولويّةُ العالية تفتح له الشبكةَ ثوانيَ تكفي
+        high_priority=image_url is not None,
     )
     now = _now()
 

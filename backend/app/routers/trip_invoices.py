@@ -30,6 +30,7 @@ from app.core.config import settings
 from app.core.deps import DbSession, OwnerUser, RedisDep, _any_perm
 from app.core.deps import CurrentUser
 from app.core.exceptions import InvalidInput, NotFound
+from app.core.list_total import HEADER as LIST_TOTAL_HEADER
 from app.models.driver import Driver
 from app.models.enums import AdminPermission, CountryCode
 from app.models.ride import Ride
@@ -167,11 +168,14 @@ async def _window(session, country: CountryCode | None, start: date | None, end:
 
 @router.get("/admin/trip-invoices", response_model=list[AdminInvoiceRow])
 async def admin_list(
-    admin: FinanceViewer, session: DbSession, country_code: CountryCode | None = None,
+    admin: FinanceViewer, session: DbSession, response: Response, country_code: CountryCode | None = None,
     start: date | None = Query(default=None, alias="from"), end: date | None = Query(default=None, alias="to"),
     limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
 ) -> list[AdminInvoiceRow]:
-    return [_row(invoice) for invoice in (await _window(session, country_code, start, end))[:limit]]
+    found = await _window(session, country_code, start, end)
+    response.headers[LIST_TOTAL_HEADER] = str(len(found))
+    return [_row(invoice) for invoice in found[offset : offset + limit]]
 
 
 class InvoiceSettingsOut(BaseModel):

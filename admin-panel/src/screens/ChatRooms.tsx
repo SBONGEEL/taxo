@@ -52,7 +52,6 @@ export function ChatRoomsScreen() {
           country_code: country,
           q: applied || undefined,
           only_reported: scope === "reported" ? true : undefined,
-          limit: 200,
         }),
       );
     } catch (caught) {

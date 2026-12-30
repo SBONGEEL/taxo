@@ -312,11 +312,42 @@ class HeatCellOut(BaseModel):
 
 @router.get("/me/heatmap", response_model=list[HeatCellOut])
 async def my_heatmap(driver: CurrentDriver, user: CurrentUser, session: DbSession) -> list[HeatCellOut]:
-    """**خريطةُ الطلب** (البند ١٨، ٢٠٢٦-١١-١٠) — خلايا بنحو كيلومترٍ في سوقه وعالمِه، آخرَ نصف ساعة، **بمستوىً لا عدد**."""
+    """**خريطةُ الطلب** (البند ١٨، ٢٠٢٦-١١-١٠) — طلباتُ اليوم في سوقه وعالمِه، **بمستوىً لا عدد**. للنسخ المنشورة؛ والجديدةُ `demand-map`."""
     from app.services import heatmap
 
-    found = await heatmap.cells(session, country=user.country_code, now=datetime.now(UTC), test=user.is_test)
+    _, found = await heatmap.for_driver(session, country=user.country_code, now=datetime.now(UTC), test=user.is_test)
     return [HeatCellOut(lat=lat, lng=lng, level=level) for lat, lng, level in heatmap.levels_for_driver(found)]
+
+
+class DemandCityOut(BaseModel):
+    lat: float
+    lng: float
+    radius_km: float
+
+
+class DemandMapOut(BaseModel):
+    #: `today` · `yesterday` (لم يأتِ اليومَ طلبٌ بعد) — يُكتب على الخريطة فلا تُظنّ طلباتٍ تنتظره الآن
+    day: Literal["today", "yesterday"]
+    cells: list[HeatCellOut]
+    #: مدينةُ الكابتن كاملةً عند الفتح — و`null` إن لم يُضبط مركزُها، فيؤطّر التطبيقُ حول موضعه
+    city: DemandCityOut | None
+
+
+@router.get("/me/demand-map", response_model=DemandMapOut)
+async def my_demand_map(driver: CurrentDriver, user: CurrentUser, session: DbSession) -> DemandMapOut:
+    """**«طلباتُ اليوم»** (أمرُ المالك ٣٠/١٢) — كلُّ طلبٍ منذ منتصف ليل بلده منطقةً ملوّنة، ولو واحداً؛ لا موضعَ راكبٍ ولا اسم."""
+    from app.models.catalog import City
+    from app.services import heatmap
+
+    day, found = await heatmap.for_driver(session, country=user.country_code, now=datetime.now(UTC), test=user.is_test)
+    city = await session.get(City, driver.city_id) if driver.city_id else None
+    return DemandMapOut(
+        day=day,
+        cells=[HeatCellOut(lat=lat, lng=lng, level=level) for lat, lng, level in heatmap.levels_for_driver(found)],
+        city=DemandCityOut(lat=float(city.center_lat), lng=float(city.center_lng), radius_km=float(city.radius_km or 15))
+        if city is not None and city.center_lat is not None and city.center_lng is not None
+        else None,
+    )
 
 
 class QualityTipOut(BaseModel):
@@ -1091,7 +1122,7 @@ class BusyAreaPointOut(BaseModel):
 class BusyAreaOut(BaseModel):
     enabled: bool
     area: BusyAreaPointOut | None
-    #: لمَ لا منطقة: `no_position` (لا موقعَ مبثوث) · `quiet` (لا خليةَ بالمستوى ٢ الآن)
+    #: لمَ لا منطقة: `no_position` (لا موقعَ مبثوث) · `quiet` (لا طلبَ اليومَ ولا أمس)
     reason: str | None = None
 
 
@@ -1105,7 +1136,7 @@ async def my_busy_area(driver: CurrentDriver, user: CurrentUser, session: DbSess
     here = await geo.last_position(redis, driver_id=driver.id, country_code=user.country_code)
     if here is None:
         return BusyAreaOut(enabled=True, area=None, reason="no_position")
-    found = await heatmap.cells(session, country=user.country_code, now=datetime.now(UTC), test=user.is_test)
+    _, found = await heatmap.for_driver(session, country=user.country_code, now=datetime.now(UTC), test=user.is_test)
     best = busy_area.nearest(found, lat=here.lat, lng=here.lng)
     if best is None:
         return BusyAreaOut(enabled=True, area=None, reason="quiet")

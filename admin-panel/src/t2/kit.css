@@ -688,6 +688,13 @@ html:not(.dark) .ad-drawer-avatar { background: var(--t2-surface); box-shadow: 0
 .ad-table-head { min-height: 42px; font-size: 12px; font-weight: 600; color: var(--t2-muted); }
 .ad-table-row { min-height: 60px; padding-block: 10px; font-size: 13.5px; }
 .ad-table-body { min-height: 0; }
+/* **العددُ الحقيقيُّ فوق القائمة، وما بعدها بالتمرير** (أمرُ المالك ٣٠/١٢) */
+.ad-total { margin-top: 10px; font-size: 13px; color: var(--t2-muted); }
+.ad-table-tools > .ad-total:first-child { margin-top: 0; }
+.ad-total b { color: var(--t2-text); font-size: 15px; }
+.ad-totals { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 14px; font-size: 14px; color: var(--t2-muted); }
+.ad-totals b { color: var(--t2-text); font-size: 16px; }
+.ad-more-rows { display: flex; justify-content: center; padding: 16px; }
 .ad-table-viewport .ad-table-body { flex: 1; overflow-y: auto; }
 .ad-table-compact .ad-table-body { max-height: 320px; overflow-y: auto; }
 .ad-table-pickcell { display: flex; align-items: center; }

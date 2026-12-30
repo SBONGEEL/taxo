@@ -506,7 +506,7 @@ export const revokeAllSessions = () => api.post<void>("/auth/sessions/revoke-all
 // ------------------------------------------------------------ الحملات
 
 export const listCampaigns = (status?: string, q?: string) =>
-  api.get<Campaign[]>("/admin/campaigns", { query: { status, q } });
+  api.list<Campaign>("/admin/campaigns", { query: { status, q } });
 
 export const createCampaign = (payload: {
   title: string;
@@ -622,7 +622,7 @@ export const listDrivers = (
     limit?: number;
     offset?: number;
   } = {},
-) => api.get<AdminDriverRow[]>("/admin/drivers", { query: params });
+) => api.list<AdminDriverRow>("/admin/drivers", { query: params });
 
 /** **أعدادُ ألسنة «الكباتن»** (أمرُ ٢٠٢٦-١٢-٠٨، البند ٤) */
 export const driverTabCounts = (params: import("@/api/types").DriverListFilter) =>
@@ -782,7 +782,7 @@ export const setDriverGender = (driverId: string, gender: Gender, reason?: strin
 // ------------------------------------------------------------ المالية
 
 export const listTopups = (status?: TopupStatus, q?: string) =>
-  api.get<TopupRequest[]>("/admin/topups", { query: { status, q } });
+  api.list<TopupRequest>("/admin/topups", { query: { status, q } });
 
 /** **المبلغُ مبلغُ المشرف** — ما وصل الحسابَ فعلاً، لا ما ادّعاه المستخدم.
  *  و`undefined` تعني «بمبلغه كما هو» لمن طابق ما وصل. */
@@ -795,7 +795,7 @@ export const rejectTopup = (id: string, note?: string) =>
   api.post<TopupRequest>(`/admin/topups/${id}/reject`, { note: note ?? null });
 
 export const listWithdrawals = (status?: WithdrawalStatus, q?: string) =>
-  api.get<Withdrawal[]>("/admin/withdrawals", { query: { status, q } });
+  api.list<Withdrawal>("/admin/withdrawals", { query: { status, q } });
 
 export const approveWithdrawal = (id: string) =>
   api.post<Withdrawal>(`/admin/withdrawals/${id}/approve`, {});
@@ -816,7 +816,7 @@ export const listPayments = (
   country?: CountryCode,
   q?: string,
 ) =>
-  api.get<Payment[]>("/admin/payments", {
+  api.list<Payment>("/admin/payments", {
     query: { status, country_code: country, q },
   });
 
@@ -995,7 +995,7 @@ export const listReferrals = (
   rewarded?: boolean,
   q?: string,
 ) =>
-  api.get<AdminReferralRow[]>("/admin/referrals", {
+  api.list<AdminReferralRow>("/admin/referrals", {
     query: { country_code: country, rewarded, q },
   });
 
@@ -1120,13 +1120,17 @@ export const listRides = (
     limit?: number;
     offset?: number;
   } = {},
-) => api.get<AdminRideRow[]>("/admin/rides", { query: params });
+) => api.list<AdminRideRow>("/admin/rides", { query: params });
 
 /** التفاصيلُ ومعها **المسار الفعلي** — دليلُ النزاع (القسم 5.7/13.4). */
 export const getRide = (rideId: string) =>
   api.get<AdminRideDetail>(`/admin/rides/${rideId}`);
 
 // ------------------------------------------------------------ الحسابات
+
+/** **كم راكباً في كلِّ دولة** — بلا حسابات التجربة */
+export const getUserCounts = (role: UserRole) =>
+  api.get<{ total: number; by_country: Record<CountryCode, number> }>("/admin/users/counts", { query: { role } });
 
 export const listUsers = (
   params: {
@@ -1141,7 +1145,7 @@ export const listUsers = (
     limit?: number;
     offset?: number;
   } = {},
-) => api.get<User[]>("/admin/users", { query: params });
+) => api.list<User>("/admin/users", { query: params });
 
 /** حسابٌ واحدٌ بحاله — **قسمُ «الحساب» في الملفِّ الشخصيّ** (§37).
  *
@@ -1262,7 +1266,7 @@ export const listSubscriptions = (
     limit?: number;
     offset?: number;
   } = {},
-) => api.get<Subscription[]>("/admin/subscriptions", { query: params });
+) => api.list<Subscription>("/admin/subscriptions", { query: params });
 
 /** تسجيلُ اشتراكٍ **قُبض** كاشاً أو كليكاً — بعد وصول المال لا قبله. */
 export const recordSubscription = (payload: {
@@ -1467,7 +1471,7 @@ export const listAuditLogs = (
     limit?: number;
     offset?: number;
   } = {},
-) => api.get<AuditLog[]>("/admin/settings/audit-logs", { query: params });
+) => api.list<AuditLog>("/admin/settings/audit-logs", { query: params });
 
 /** طلباتُ إلغاء التفعيل — والمعلّقةُ أولاً بحكم ترتيب الخلفية (البند ١٣). */
 /** **الحساباتُ في مهلة الحذف** (SPEC §59) — قراءةٌ لا قرار. */
@@ -1581,7 +1585,7 @@ export const listCancellationCharges = (
    *  الذي هو `drivers.id`. */
   userId?: string,
 ) =>
-  api.get<CancellationChargeRow[]>("/admin/cancellation-charges", {
+  api.list<CancellationChargeRow>("/admin/cancellation-charges", {
     query: { country_code: country, status, q, user_id: userId },
   });
 
@@ -1610,7 +1614,7 @@ export const listAdvances = (
   q?: string,
   driverId?: string,
 ) =>
-  api.get<AdvanceRow[]>("/admin/drivers/advances", {
+  api.list<AdvanceRow>("/admin/drivers/advances", {
     query: { status, q, driver_id: driverId },
   });
 
@@ -2030,7 +2034,7 @@ export const listChatRooms = (filters: {
   only_reported?: boolean;
   limit?: number;
   offset?: number;
-}) => api.get<AdminChatRoom[]>("/admin/chat-rooms", { query: filters });
+}) => api.list<AdminChatRoom>("/admin/chat-rooms", { query: filters });
 
 /** «الرسائلُ المبلَّغُ عنها» — المفتوحُ أوّلاً، **وفتحُ القائمة يُدقَّق** (فيها نصوصُ محادثات). */
 export const listChatReports = (filters: {
@@ -2038,7 +2042,7 @@ export const listChatReports = (filters: {
   country_code?: CountryCode;
   limit?: number;
   offset?: number;
-}) => api.get<AdminChatReport[]>("/admin/chat-reports", { query: filters });
+}) => api.list<AdminChatReport>("/admin/chat-reports", { query: filters });
 
 /** «عولج» بسطرٍ اختياريّ — مرّةً واحدة، **ومعه يبدأ عدّادُ حذف المحادثة**. */
 export const handleChatReport = (reportId: string, note: string) =>
@@ -2914,7 +2918,7 @@ export const listPaymentRequests = (params: {
   status?: PaymentRequestStatus;
   country?: CountryCode;
   q?: string;
-}) => api.get<AdminPaymentRequest[]>("/admin/payment-requests", { query: params });
+}) => api.list<AdminPaymentRequest>("/admin/payment-requests", { query: params });
 
 /** **الإيصالُ للموظّف الماليّ وحدَه** — فيه حسابُ صاحب الدفعة. */
 export const paymentReceiptBlob = (id: string) =>
@@ -2939,7 +2943,7 @@ export const cancelPaymentRequest = (id: string, reason: string) =>
 
 /** **طابورُ المراجعة** — BaridiMob في الجزائر وحدَه؛ للمراجع والمالك */
 export const listTransfers = (params: { status?: PaymentRequestStatus; all?: boolean; country_code?: CountryCode }) =>
-  api.get<AdminTransfer[]>("/admin/transfers", { query: params });
+  api.list<AdminTransfer>("/admin/transfers", { query: params });
 
 /** **الإيصالُ للمراجع والمالك وحدَهما** — من `blob:` بالجلسة، لا رابطَ عامّاً */
 export const transferReceiptBlob = (id: string) =>
@@ -3328,7 +3332,7 @@ export const listTickets = (query: {
   waiting?: boolean;
   limit?: number;
   offset?: number;
-}) => api.get<AdminTicketPage>("/admin/support/tickets", { query });
+}) => api.pagedItems<AdminTicketPage["items"][number], AdminTicketPage>("/admin/support/tickets", { query });
 
 export const getTicket = (ticketId: string) => api.get<AdminTicketDetail>(`/admin/support/tickets/${ticketId}`);
 
@@ -4105,7 +4109,7 @@ export const addAccountsExpense = (
 
 /** **الطابور** — الأقدمُ أوّلاً؛ للموظّف الماليّ */
 export const listCliqPayments = (params: { status?: PaymentRequestStatus; all?: boolean }) =>
-  api.get<CliqPayment[]>("/admin/cliq", { query: params });
+  api.list<CliqPayment>("/admin/cliq", { query: params });
 
 /** **الإيصالُ للموظّف الماليّ وحدَه** — من `blob:` بالجلسة، لا رابطَ عامّاً */
 export const cliqReceiptBlob = (id: string) => protectedBlob(`/admin/cliq/${id}/receipt`, "تعذّر فتح الإيصال");
@@ -4187,7 +4191,7 @@ export interface TripInvoiceSettings {
   fixed_subscription_commission: string | null;
 }
 export const getTripInvoices = (query: { country_code: CountryCode; from?: string; to?: string; limit?: number }) =>
-  api.get<TripInvoiceRow[]>("/admin/trip-invoices", { query });
+  api.list<TripInvoiceRow>("/admin/trip-invoices", { query });
 export const getTripInvoice = (id: string) => api.get<TripInvoiceDetail>(`/admin/trip-invoices/${id}`);
 export const tripInvoiceAdminLink = (id: string) =>
   api.post<{ url: string; number: string; expires_in: number }>(`/admin/trip-invoices/${id}/link`, {});

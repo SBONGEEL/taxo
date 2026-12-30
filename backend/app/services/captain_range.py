@@ -12,6 +12,7 @@ from datetime import datetime
 
 from redis.asyncio import Redis
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import InvalidInput
@@ -90,22 +91,20 @@ async def read(session: AsyncSession, redis: Redis, country: CountryCode) -> Cou
     )
 
 
+async def _locked(session: AsyncSession, model, country: CountryCode):
+    """صفُّ الدولة مقفولاً، ويُنشأ بافتراضاته إن غاب — **وحفظان معاً أوّلَ مرّةٍ لا يتصادمان**: الثاني ينتظر الأوّل ويقرأ ما كتب."""
+    await session.execute(insert(model).values(country_code=country).on_conflict_do_nothing(index_elements=["country_code"]))
+    return await session.scalar(
+        select(model).where(model.country_code == country).with_for_update().execution_options(populate_existing=True)
+    )
+
+
 async def save(session: AsyncSession, country: CountryCode, *, actor: User, rings: dict[str, int], offline_radius_km: int) -> bool:
     """يكتب الأربعةَ معاً ويعيد أتغيّر شيء — **والحفظُ على المستدعي**. وصفٌّ غائبٌ يُكتب بافتراضاته نفسِها فلا يتغيّر سواها."""
     if not rings["search_radius_km"] <= rings["expanded_radius_km"] <= rings["max_radius_km"]:
         raise RangeOrder()
-    row = await session.scalar(select(DispatchSetting).where(DispatchSetting.country_code == country).with_for_update())
-    if row is None:
-        row = DispatchSetting(country_code=country)
-        session.add(row)
-        await session.flush()
-        await session.refresh(row)
-    offline = await session.scalar(select(NearbyAlertSetting).where(NearbyAlertSetting.country_code == country).with_for_update())
-    if offline is None:
-        offline = NearbyAlertSetting(country_code=country)
-        session.add(offline)
-        await session.flush()
-        await session.refresh(offline)
+    row = await _locked(session, DispatchSetting, country)
+    offline = await _locked(session, NearbyAlertSetting, country)
     changed = audit.apply_changes(row, rings)
     moved = audit.apply_changes(offline, {"radius_km": offline_radius_km})
     if moved:

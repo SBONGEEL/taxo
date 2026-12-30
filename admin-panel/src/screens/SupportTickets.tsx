@@ -17,6 +17,7 @@ import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { Segmented } from "@/components/ui/Segmented";
 import { moment } from "@/lib/format";
 import { useOpenParam } from "@/lib/open-param";
+import { MoreRows, TotalLine, useMore } from "@/lib/more";
 
 type StatusFilter = "active" | "resolved" | "rejected" | "all";
 type KindFilter = "any" | TicketKind;
@@ -339,12 +340,12 @@ export function SupportTicketsScreen() {
     if (openMissing) setOpen(openMissing);
   }, [openMissing]);
 
+  const list = useMore(rows, (row) => row.id);
   const load = useCallback(async () => {
     try {
       const page = await listTickets({
         status: status === "all" ? undefined : status,
         kind: kind === "any" ? undefined : kind,
-        limit: 100,
       });
       setRows(page.items);
       setWaiting(page.waiting);
@@ -400,7 +401,8 @@ export function SupportTicketsScreen() {
         <p className="ad-mini-empty">لا طلبات هنا.</p>
       ) : (
         <div className="flex flex-col gap-8">
-          {rows.map((row) => (
+          <TotalLine list={list} />
+          {(list.rows ?? []).map((row) => (
             <button
               key={row.id}
               type="button"
@@ -423,6 +425,7 @@ export function SupportTicketsScreen() {
               <p className="text-11.5 text-muted">آخرُ رسالة {moment(row.last_message_at)}</p>
             </button>
           ))}
+          <MoreRows list={list} />
         </div>
       )}
       {open ? (

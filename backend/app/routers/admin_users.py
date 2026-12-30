@@ -175,6 +175,24 @@ async def list_users(
     return [UserOut.model_validate(row) for row in rows]
 
 
+class UserCountsOut(BaseModel):
+    total: int
+    by_country: dict[CountryCode, int]
+
+
+@router.get("/users/counts", response_model=UserCountsOut)
+async def user_counts(_reader: ListReader, session: DbSession, role: UserRole = UserRole.RIDER) -> UserCountsOut:
+    """**كم راكباً في كلِّ دولة** (أمرُ المالك ٣٠/١٢، رابعاً) — بلا حسابات التجربة، كالقائمة نفسِها."""
+    rows = await session.execute(
+        select(User.country_code, func.count())
+        .where(User.is_test.is_(False), has_role_clause(role))
+        .group_by(User.country_code)
+    )
+    found = dict(rows.all())
+    by_country = {country: int(found.get(country, 0)) for country in CountryCode}
+    return UserCountsOut(total=sum(by_country.values()), by_country=by_country)
+
+
 @router.get("/users/{user_id}", response_model=UserOut)
 async def get_user(
     user_id: uuid.UUID, _staff: StaffUser, session: DbSession

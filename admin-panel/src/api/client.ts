@@ -347,6 +347,8 @@ const PANEL_LANGUAGE = "ar"; async function send<T>(
   } catch {
     throw unexpectedResponse();
   }
+  const total = response.headers.get("x-total-count");
+  if (total !== null && typeof data === "object" && data !== null) TOTALS.set(data, Number(total));
   if (offlineEnabled()) announce(null);
   if (offlineKey) void remember(offlineKey, data);
   return data;
@@ -498,7 +500,42 @@ export async function upload<T>(
   });
 }
 
+/** العددُ الحقيقيُّ لما طابق (`X-Total-Count`) — معلَّقاً بالردّ نفسِه */
+const TOTALS = new WeakMap<object, number>();
+
+/** **صفحةٌ تعرف ما بعدها** (أمرُ المالك ٣٠/١٢، رابعاً: «كلُّ القوائم تظهر كاملةً بالعدد الحقيقي») — معلَّقةٌ بمصفوفة الصفحة الأولى، فالشاشةُ
+ *  تضع الصفوفَ كما كانت و`Table` (أو `useMore`) يكمل الباقيَ من الباب نفسِه بمرشّحاته. */
+export interface PageInfo<T> {
+  /** الطلبُ نفسُه بمرشّحاته — تجديدٌ صامتٌ للصفحة الأولى لا يُضيّع ما حُمّل بعدها */
+  key: string;
+  total: number | null;
+  size: number;
+  load: (offset: number) => Promise<T[]>;
+}
+const PAGES = new WeakMap<object, PageInfo<unknown>>();
+export const pageOf = <T>(rows: T[]): PageInfo<T> | null => (PAGES.get(rows) as PageInfo<T> | undefined) ?? null;
+const PAGE_SIZE = 100;
+
+async function firstPage<T, R = T[]>(path: string, query: RequestOptions["query"], rowsOf: (body: R) => T[], totalIn?: (body: R) => number): Promise<R> {
+  const { limit, offset, ...filters } = (query ?? {}) as Record<string, string | number | boolean | undefined>;
+  const size = typeof limit === "number" ? limit : PAGE_SIZE;
+  const at = (start: number) => request<R>(path, { method: "GET", query: { ...filters, limit: size, offset: start } });
+  const body = await at(typeof offset === "number" ? offset : 0);
+  PAGES.set(rowsOf(body), {
+    key: buildUrl(path, { ...filters, limit: size }),
+    total: totalIn ? totalIn(body) : (TOTALS.get(body as object) ?? null),
+    size,
+    load: async (start) => rowsOf(await at(start)),
+  });
+  return body;
+}
+
 export const api = {
+  /** قائمةٌ تكتمل بالتمرير — انظر `PageInfo` */
+  list: <T>(path: string, options: { query?: RequestOptions["query"] } = {}) => firstPage<T>(path, options.query, (rows) => rows),
+  /** ومثلُها لبابٍ يردّ `{items, total}` */
+  pagedItems: <T, R extends { items: T[]; total: number }>(path: string, options: { query?: RequestOptions["query"] } = {}) =>
+    firstPage<T, R>(path, options.query, (body) => body.items, (body) => body.total),
   get: <T>(
     path: string,
     options: Omit<RequestOptions, "method" | "body"> = {},

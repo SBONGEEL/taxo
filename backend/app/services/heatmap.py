@@ -3,9 +3,10 @@
 **والأمرُ يعلو قرارَ «عدٌّ لا خريطة»** (`demand.py`، §٦٢-ج/٤٣) بشرطه: **«مجمَّعة»**. فلا نقطةَ راكبٍ تخرج من الباب:
 
 * **شبكةُ خلايا بنحو كيلومتر** (`CELL_DEG` = ٠٫٠١ درجة) — مركزُ الخلية لا موضعُ الطلب.
-* **آخرُ نصف ساعة** (`WINDOW_MINUTES`) بطلبات الرحلات في سوق السائل وعالمِه (§٦٥-ج: التجربةُ لا تُعدّ للحقيقيّ ولا العكس).
-* **للكبتن مستوىً لا عدد** (١…٣ من أكبر خليةٍ في السوق)، **ولا خليةَ دون `MIN_FOR_DRIVER` طلبات** — خليةٌ بطلبٍ واحدٍ موضعُ راكبٍ
-  واحدٍ بتقريب كيلومتر.
+* **في سوق السائل وعالمِه** (§٦٥-ج: التجربةُ لا تُعدّ للحقيقيّ ولا العكس).
+* **للكابتن «طلباتُ اليوم» كلُّها** (أمرُ المالك ٣٠/١٢، يحلّ محلَّ نصف الساعة والحدِّ الأدنى ٣): كلُّ طلبٍ منذ منتصف ليل بلده أيّاً صار حالُه، ولو
+  واحداً؛ وإن لم يأتِ طلبٌ بعد فطلباتُ أمس (`for_driver`). **مستوىً لا عدد، وفي خلايا أوسع** (`DRIVER_CELL_DEG`، نحو كيلومترين): الطلبُ
+  الواحدُ يُرسم منطقةً بنحو ٣ كم، فلا يخرج موضعُ راكب.
 * **وللّوحة العددُ و«غيرُ المخدوم»**: ما انتهى «لم يُعثر على كبتن» أو ما زال يبحث منذ أكثر من ثلاث دقائق — **المناطقُ غيرُ المغطّاة**.
 """
 
@@ -23,7 +24,8 @@ from app.models.user import User
 
 CELL_DEG = 0.01
 WINDOW_MINUTES = 30
-MIN_FOR_DRIVER = 3
+#: خليةُ ما يراه الكابتن — أوسعُ من خلية اللوحة: بلا حدٍّ أدنى صارت الخليةُ قد تكون راكباً واحداً
+DRIVER_CELL_DEG = 0.02
 #: بحثٌ أطولُ من هذا بلا كبتنٍ يُعدّ «غيرَ مخدوم» وإن لم ينتهِ بعد
 SEARCH_STALE = timedelta(minutes=3)
 MAX_CELLS = 400
@@ -38,9 +40,16 @@ class Cell:
 
 
 async def cells(
-    session: AsyncSession, *, country: CountryCode, now: datetime, minutes: int = WINDOW_MINUTES, test: bool = False
+    session: AsyncSession,
+    *,
+    country: CountryCode,
+    now: datetime,
+    minutes: int = WINDOW_MINUTES,
+    test: bool = False,
+    since: datetime | None = None,
+    until: datetime | None = None,
 ) -> list[Cell]:
-    since = now - timedelta(minutes=minutes)
+    since = since if since is not None else now - timedelta(minutes=minutes)
     lat_cell = func.round(_latitude(Ride.pickup_point) / CELL_DEG)
     lng_cell = func.round(_longitude(Ride.pickup_point) / CELL_DEG)
     unserved = func.sum(
@@ -62,7 +71,9 @@ async def cells(
         await session.execute(
             select(lat_cell.label("la"), lng_cell.label("lo"), func.count().label("n"), unserved.label("u"))
             .join(User, User.id == Ride.rider_id)
-            .where(Ride.country_code == country, Ride.created_at >= since, User.is_test.is_(test))
+            .where(
+                Ride.country_code == country, Ride.created_at >= since, Ride.created_at < (until or now), User.is_test.is_(test)
+            )
             .group_by("la", "lo")
             .order_by(func.count().desc())
             .limit(MAX_CELLS)
@@ -74,14 +85,24 @@ async def cells(
     ]
 
 
+async def for_driver(session: AsyncSession, *, country: CountryCode, now: datetime, test: bool = False) -> tuple[str, list[Cell]]:
+    """**طلباتُ اليوم** من منتصف ليل البلد — و`yesterday` حين لم يأتِ اليومَ طلبٌ بعد."""
+    from app.services import stats
+
+    midnight = await stats.country_day_start(session, country)
+    found = await cells(session, country=country, now=now, test=test, since=midnight)
+    if found:
+        return "today", found
+    return "yesterday", await cells(session, country=country, now=now, test=test, since=midnight - timedelta(days=1), until=midnight)
+
+
 def levels_for_driver(found: list[Cell]) -> list[tuple[float, float, int]]:
-    """**مستوىً لا عدد** — ١ خفيف · ٢ متوسّط · ٣ مرتفع، نسبةً إلى أكبر خليةٍ في السوق؛ وما دون الحدّ لا يُرسم."""
-    shown = [cell for cell in found if cell.requests >= MIN_FOR_DRIVER]
-    if not shown:
-        return []
-    peak = max(cell.requests for cell in shown)
-    out = []
-    for cell in shown:
-        share = cell.requests / peak
-        out.append((cell.lat, cell.lng, 3 if share >= 0.66 else 2 if share >= 0.33 else 1))
-    return out
+    """**مستوىً لا عدد** — ١ طلبٌ واحد · ٢ طلبان أو ثلاثة · ٣ أربعةٌ فأكثر، في خلايا الكابتن الأوسع؛ **ولا شيءَ يُحجب لقلّته**."""
+    wide: dict[tuple[int, int], int] = {}
+    for cell in found:
+        key = (round(cell.lat / DRIVER_CELL_DEG), round(cell.lng / DRIVER_CELL_DEG))
+        wide[key] = wide.get(key, 0) + cell.requests
+    return [
+        (round(la * DRIVER_CELL_DEG, 4), round(lo * DRIVER_CELL_DEG, 4), 3 if n >= 4 else 2 if n >= 2 else 1)
+        for (la, lo), n in sorted(wide.items(), key=lambda item: -item[1])
+    ]

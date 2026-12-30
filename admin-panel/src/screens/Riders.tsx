@@ -30,6 +30,7 @@ import {
   freezeWallet,
   getUser,
   getRiderStats,
+  getUserCounts,
   getWallet,
   listUsers,
   listWalletTransactions,
@@ -48,6 +49,7 @@ import { ProfileShell, TabColumns, type ProfileAction, type ProfileTab } from "@
 import { AuditHistory, OverviewStats, RecentActivity, useAccount, useCityName, useUserPhoto } from "@/components/profile/ProfileData";
 import { countryName } from "@/lib/founder-art";
 import { BulkNotify } from "@/components/BulkNotify";
+import { CountryTotals } from "@/components/CountryTotals";
 import { Shell } from "@/components/Shell";
 import { Pills, Table, TableSearch } from "@/components/Table";
 import { Badge } from "@/components/ui/Badge";
@@ -93,6 +95,8 @@ function RiderLine({ stats }: { stats: RiderStats | undefined }) {
   );
 }
 
+const riderTotals = () => getUserCounts("rider");
+
 export function RidersScreen() {
   const { country } = useCountry();
   const { isAdmin } = useSession();
@@ -125,6 +129,16 @@ export function RidersScreen() {
       alive = false;
     };
   }, [rows, country]);
+  // وما حُمّل بالتمرير تُقرأ رحلاتُه معه — صفحةً صفحة
+  const moreStats = useCallback(
+    (extra: User[]) => {
+      if (extra.length === 0) return;
+      getRiderStats(country, extra.map((row) => row.id))
+        .then((found) => setRiderStats((current) => new Map([...current, ...found.map((row) => [row.user_id, row] as const)])))
+        .catch(() => undefined);
+    },
+    [country],
+  );
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   // **الاختيارُ يُمسح كلَّما تغيّرت القائمة** (تحت، في `load`): من اختار
@@ -197,6 +211,7 @@ export function RidersScreen() {
       title="الركّاب"
       subtitle="حظرُ الحساب وتجميدُ المحفظة بابان مختلفان — والأول يغلق كل شيء والثاني يوقف المال وحده"
     >
+      <CountryTotals label="كلُّ الركّاب" read={riderTotals} />
       <Pills
         value={filter}
         onPick={(key) => setFilter(key)}
@@ -227,6 +242,7 @@ export function RidersScreen() {
           columns={COLUMNS}
           headers={["الراكب", "الهاتف", "الحالة", "منذ", "رحلاته", ""]}
           rows={rows}
+          onExtra={moreStats}
           keyOf={(row) => row.id}
           // **الاختيارُ للمشرف وحدَه**: الإرسالُ يحتاج `users.manage`،
           // **وعمودٌ يُرى ثمّ يرتدّ ٤٠٣ يعلّم إعادةَ المحاولة** بدل أن يقول
