@@ -59,6 +59,8 @@ export interface User {
   email: string | null;
   marketing_push_enabled: boolean;
   created_at: string;
+  /** **حسابُه كابتناً معتمداً** (`drivers.id`) — في صفوف القائمة وحدَها، برقمٍ واحدٍ أو بحسابٍ بدورَين (أمرُ المالك ٣١/١٢) */
+  approved_driver_id?: string | null;
   /** **مدينةُ السكن** (§١٣١) — `null` لم تُحدَّد */
   city_id?: string | null;
 }

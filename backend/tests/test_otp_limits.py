@@ -121,14 +121,12 @@ async def test_the_daily_cap_stops_someone_who_waits_out_the_window(
     assert caught.value.extra["retry_after"] > 0
 
 
-async def test_the_registration_cap_is_not_bought_by_waiting(
+async def test_the_registration_cap_locks_even_when_the_other_counters_are_gone(
     session_factory,
 ) -> None:
-    """السقفُ الثالث — **وهو الذي لا يُشترى بالصبر**.
+    """السقفُ الثالث: يقفل ولو مُحي عدّادا النافذة واليوم — **وبعد القفل محاولاتٌ جديدةٌ فعلاً** (أمرُ المالك ٣١/١٢/٢٠٢٦).
 
-    من طلب عشرةَ رموزٍ على رقمٍ ولم يُكمل تسجيلاً مرةً ليس مستخدماً متعثّراً،
-    وانتظارُه يوماً لا يجعله كذلك: «التسجيلُ حدثٌ مرةً لا حدثٌ متكرر».
-    فتُمحى النافذةُ واليوميُّ معاً — ويبقى الرفض.
+    كان عدّادُه يبقى بعد القفل ثلاثين يوماً، فيُقفل الرقمُ من جديدٍ عند أوّل طلبٍ بلا رمزٍ واحد. **والردعُ في تدرّج القفل**.
     """
     redis = get_redis_client()
     await _policy(
@@ -151,11 +149,20 @@ async def test_the_registration_cap_is_not_bought_by_waiting(
         await _request(session_factory, JO_PHONE)
     assert "التسجيل" in caught.value.message
 
-    # **وإنشاءُ الحساب يمحوه** — لأن موضوعَه زال: التسجيلُ وقع. **والرفضُ قفل درجةٍ على السلّم** (١٣/١٢)،
-    # فيُمحى القفلُ كأن مدّتَه انقضت
-    await otp_limits.clear_for_registration(redis, JO_PHONE)
+    first = caught.value.extra["retry_after"]
+
+    # انتهى القفل ⇐ الحصّةُ كلُّها من جديد، لا محاولةٌ واحدةٌ ولا قفلٌ فوريّ
     await redis.delete(otp_limits.LOCK_KEY.format(phone=JO_PHONE))
-    await _request(session_factory, JO_PHONE)
+    for _ in range(3):
+        await _request(session_factory, JO_PHONE)
+        await _clear_resend(JO_PHONE)
+    # **والحمايةُ باقية**: من كرّرها يُقفل مدّةً أطول
+    with pytest.raises(RateLimited) as again:
+        await _request(session_factory, JO_PHONE)
+    assert again.value.extra["retry_after"] > first
+    # وأثناء القفل لا رمزَ يخرج
+    with pytest.raises(RateLimited):
+        await _request(session_factory, JO_PHONE)
 
 
 async def test_the_post_deploy_canary_is_never_counted_nor_locked(session_factory) -> None:

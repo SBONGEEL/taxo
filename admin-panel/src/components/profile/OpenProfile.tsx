@@ -35,6 +35,7 @@ export function OpenProfile({
   id,
   search,
   className,
+  label = OPEN_PROFILE_LABEL,
 }: {
   /** **الوجهةُ لا الدور**: أيُّ ملفٍّ يُفتح، لا ماذا يكون هذا الإنسان. */
   kind: "rider" | "driver";
@@ -50,6 +51,8 @@ export function OpenProfile({
    * (`admin_search.person_clause`). */
   search?: string | null;
   className?: string;
+  /** نصُّ الشارة حين يفتح الزرُّ **حساباً آخر للشخص نفسِه** («كابتن معتمد» في صفِّ الراكب) */
+  label?: string;
 }) {
   const navigate = useNavigate();
 
@@ -69,7 +72,7 @@ export function OpenProfile({
       // **رابطُ الهوية** (`.ad-open` في `t2/kit.css`): خافتٌ بخطٍّ تحته، ويشتدّ حين يُمرّ عليه
       className={className ?? "ad-open"}
     >
-      {OPEN_PROFILE_LABEL}
+      {label}
     </button>
   );
 }

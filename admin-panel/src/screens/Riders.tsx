@@ -64,7 +64,7 @@ import { NO_RESULTS, useSearch } from "@/lib/search";
 import { useSession } from "@/lib/session";
 import { useActsAsOwner } from "@/lib/permissions";
 import { WALLET_TX_LABEL } from "@/lib/labels";
-import { OPEN_PROFILE_LABEL } from "@/components/profile/OpenProfile";
+import { OPEN_PROFILE_LABEL, OpenProfile } from "@/components/profile/OpenProfile";
 import { CityEditor } from "@/components/profile/CityEditor";
 import { digits, cn } from "@/lib/utils";
 
@@ -74,7 +74,7 @@ import { digits, cn } from "@/lib/utils";
  * حقيقيةً بقيمةٍ مخترعة — وهي بصمةُ الاتحاد المنسوخ ثم المزيد عليه. وإعفاءٌ
  * بالاسم كان سيُطفئ الحارسَ عن كل اتحادٍ يُسمّى `Filter` بعدها.
  */
-type RiderFilter = "only_active" | "only_blocked" | "only_unverified" | "only_test";
+type RiderFilter = "only_active" | "only_blocked" | "only_unverified" | "only_approved_captain" | "only_test";
 
 // **من `lib/labels.ts`** — و**بمرآةِ التعداد لا `Record<string, string>`**:
 // الشكلُ الفضفاضُ كان يمرّر نوعاً جديداً بلا ترجمةٍ فيُعرض خاماً في كشفٍ ماليّ
@@ -193,6 +193,7 @@ export function RidersScreen() {
               : undefined,
         phone_verified: filter === "only_unverified" ? false : undefined,
         test_only: filter === "only_test" ? true : undefined,
+        approved_captain: filter === "only_approved_captain" ? true : undefined,
         q: search.term,
       }),
     );
@@ -220,6 +221,8 @@ export function RidersScreen() {
           { key: "only_active", label: "نشطون" },
           { key: "only_blocked", label: "محظورون" },
           { key: "only_unverified", label: "رقمٌ غير مُثبت" },
+          // **المعتمدُ وحدَه** — لا بانتظارٍ ولا مرفوضٌ ولا موقوف (أمرُ المالك ٣١/١٢، ثالثاً)
+          { key: "only_approved_captain", label: "لديهم حساب كابتن معتمد" },
           // **حساباتُ التجربة بمرشّحها المنفصل وحدَه** (أمرُ المالك ١٦/١٢، ٣ب) — لصاحب كلِّ الصلاحيّات؛ والقوائمُ الأخرى بلاها
           ...(actsAsOwner ? [{ key: "only_test" as const, label: "حسابات التجربة" }] : []),
         ]}
@@ -274,6 +277,16 @@ export function RidersScreen() {
                 </span>
                 <span className="ad-person-text">
                   <span className="ad-person-name">{row.name}</span>
+                  {/* **الشارةُ بابٌ**: تفتح ملفَّ الكابتن نفسِه */}
+                  {row.approved_driver_id ? (
+                    <OpenProfile
+                      kind="driver"
+                      id={row.approved_driver_id}
+                      search={row.phone}
+                      label="كابتن معتمد"
+                      className="t2-chip ad-chip ad-chip-link"
+                    />
+                  ) : null}
                 </span>
               </span>
 

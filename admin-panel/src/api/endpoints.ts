@@ -1138,6 +1138,8 @@ export const listUsers = (
     country_code?: CountryCode;
     phone_verified?: boolean;
     is_blocked?: boolean;
+    /** من لهم حسابُ كابتنٍ **معتمدٌ** وحدَهم (أمرُ المالك ٣١/١٢، ثالثاً) */
+    approved_captain?: boolean;
     q?: string;
     /** مع حسابات التجربة / حساباتُ التجربة وحدَها — **للمالك ونظيره الكامل**، والخادمُ يتجاهلها لغيرهما (أمرُ المالك ١٦/١٢، ٣ب) */
     include_test?: boolean;

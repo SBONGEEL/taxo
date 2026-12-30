@@ -311,6 +311,13 @@ class UserOut(BaseModel):
     created_at: datetime
 
 
+class UserRow(UserOut):
+    """صفُّ قائمة الحسابات في اللوحة — **ومعه حسابُ الكابتن المعتمد لصاحب الرقم نفسِه** (أمرُ المالك ٣١/١٢/٢٠٢٦، ثالثاً)."""
+
+    #: `drivers.id` — تفتح به اللوحةُ ملفَّ الكابتن. **`null` لمن لا حسابَ كابتنٍ له أو حسابُه غيرُ معتمد** (بانتظارٍ أو مرفوضٌ أو موقوف)
+    approved_driver_id: uuid.UUID | None = None
+
+
 class UserBlockUpdate(BaseModel):
     """حظرُ حسابٍ أو رفعُ الحظر (SPEC القسم 13/3) — **بسببٍ إلزامي عند الحظر**.
 

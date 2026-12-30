@@ -110,6 +110,25 @@ async def test_a_lock_gives_a_fresh_quota_after_it_ends(session_factory) -> None
         await otp_limits.guard(session, redis, PHONE, CountryCode.JO)
 
 
+async def test_whoever_waits_out_any_lock_gets_real_attempts_and_the_daily_cap_still_holds(session_factory) -> None:
+    """**أمرُ المالك ٣١/١٢/٢٠٢٦، رابعاً**: بأيِّ سببٍ كان القفل، ما بعده محاولاتٌ فعليّة. تسعةُ رموزٍ متفرّقةٌ عبر الأيّام ثمّ قفلُ «رموزٌ
+    خاطئة» كانت تترك محاولةً واحدةً ثمّ قفلَ تسجيل — **والحدُّ اليوميُّ يقفل كما كان**."""
+    await _policy(session_factory, max_per_window=0, max_per_day=4, max_per_registration=10)
+    redis = get_redis_client()
+    await redis.set(otp_limits.REGISTRATION_KEY.format(phone=PHONE), 9, ex=otp_limits.REGISTRATION_TTL_SECONDS)
+    async with session_factory() as session:
+        await otp_limits.wrong_codes(session, redis, PHONE, CountryCode.JO)
+        await redis.delete(otp_limits.LOCK_KEY.format(phone=PHONE))
+        for _ in range(4):
+            await otp_limits.guard(session, redis, PHONE, CountryCode.JO)
+            await otp_limits.record(session, redis, PHONE, CountryCode.JO)
+            await redis.delete(otp_limits.RESEND_KEY.format(phone=PHONE))
+        with pytest.raises(RateLimited) as caught:
+            await otp_limits.guard(session, redis, PHONE, CountryCode.JO)
+    assert "اليومي" in caught.value.message
+    assert caught.value.extra["retry_after"] == 300
+
+
 async def test_a_failed_send_counts_nothing(session_factory) -> None:
     class Broken:
         provider_name = "broken"

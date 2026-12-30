@@ -67,6 +67,7 @@ from app.schemas.auth import (
     UserMessageIn,
     UserOut,
     UserProfileUpdate,
+    UserRow,
 )
 from app.schemas.vehicle_registration import (
     ClearDocumentsIn,
@@ -121,7 +122,27 @@ from app.services import (
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
-@router.get("/users", response_model=list[UserOut])
+def _approved_captain_of(account: type[User]):
+    """**حسابُ الكابتن المعتمدُ لصاحب هذا الحساب** (أمرُ المالك ٣١/١٢/٢٠٢٦، ثالثاً) — بالشكلين معاً: حسابٌ واحدٌ بدورَين، أو حسابان
+    برقمٍ واحد. **استعلامٌ فرعيٌّ لا ضمّ** فلا يتكرّر صفٌّ ولا يفترق العدد، والأقدمُ اعتماداً إن وُجد اثنان."""
+    owner = aliased(User)
+    return (
+        select(Driver.id)
+        .join(owner, owner.id == Driver.user_id)
+        .where(
+            Driver.status == DriverStatus.APPROVED,
+            owner.deleted_at.is_(None),
+            # حسابُ تجربةٍ لا يَسِم راكباً حقيقيّاً: قائمةُ الكباتن تخفيه فلا يُفتح ملفُّه
+            owner.is_test == account.is_test,
+            or_(owner.id == account.id, and_(account.phone.is_not(None), owner.phone == account.phone)),
+        )
+        .order_by((owner.id == account.id).desc(), Driver.created_at)
+        .limit(1)
+        .correlate(account)
+    )
+
+
+@router.get("/users", response_model=list[UserRow])
 async def list_users(
     # **`read.only` لا `StaffUser`** (§٤٧٫١٠): الدورانِ يملكانها اليومَ حرفاً،
     # **فلا جوابَ يتبدّل** — والذي يتبدّل أنها صارت **تُنزع بالاسم**
@@ -134,12 +155,13 @@ async def list_users(
         description="فلترة الحسابات غير المحققة — تُعالَج أولاً بعد إعادة تفعيل المفتاح",
     ),
     is_blocked: bool | None = None,
+    approved_captain: bool = Query(default=False, description="من لهم حسابُ كابتنٍ معتمدٌ وحدَهم — برقمٍ واحدٍ أو بحسابٍ بدورَين"),
     q: str | None = Query(default=None, max_length=120, description="اسمٌ أو رقم"),
     include_test: bool = Query(default=False, description="مع حسابات التجربة — للمالك ونظيره الكامل وحدَهما"),
     test_only: bool = Query(default=False, description="حساباتُ التجربة وحدَها — مرشّحُها المنفصل، للمالك ونظيره الكامل"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-) -> list[UserOut]:
+) -> list[UserRow]:
     """قائمة الحسابات بوسم التحقق — و`UserOut.phone_verified` هو الوسم.
 
     **وحساباتُ التجربة خارجها** (أمرُ المالك ٢٠٢٦-١٢-١٦، ٣ب): حساباتُ الحمل (٧٠١ راكب) وحسابا التجربة لا تظهر في قائمةٍ عاديّة —
@@ -162,6 +184,8 @@ async def list_users(
         stmt = stmt.where(User.phone_verified_at.is_(None))
     if is_blocked is not None:
         stmt = stmt.where(User.is_blocked.is_(is_blocked))
+    if approved_captain:
+        stmt = stmt.where(_approved_captain_of(User).exists())
     if (q or "").strip():
         # البحثُ على الاسم والرقم معاً — والرقمُ يُبحث كما هو مخزَّن (E.164)
         # وكما قد يكتبه المشرف محلياً، فـ`ilike` بالاحتواء لا بالبادئة
@@ -172,7 +196,10 @@ async def list_users(
         stmt = stmt.where(admin_search.person_clause(q.strip()))
 
     rows = (await session.scalars(stmt.limit(limit).offset(offset))).all()
-    return [UserOut.model_validate(row) for row in rows]
+    captains = dict(
+        (await session.execute(select(User.id, _approved_captain_of(User).scalar_subquery()).where(User.id.in_([row.id for row in rows])))).all()
+    )
+    return [UserRow.model_validate(row).model_copy(update={"approved_driver_id": captains.get(row.id)}) for row in rows]
 
 
 class UserCountsOut(BaseModel):

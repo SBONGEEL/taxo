@@ -198,6 +198,10 @@ button.ad-check::after { content: ""; position: absolute; inset: -12px; }
   line-height: 16px;
 }
 .ad-chip.ink { color: var(--t2-text); }
+/* شارةٌ تفتح ملفّاً («كابتن معتمد» في صفِّ الراكب): زرٌّ بهيئة شارة، ومساحةُ لمسه أكبرُ من رسمه للهاتف */
+.ad-chip-link { position: relative; margin-top: 4px; border: 0; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; color: var(--t2-text); text-decoration: underline; text-underline-offset: 3px; }
+.ad-chip-link::after { content: ""; position: absolute; inset: -10px -8px; }
+.ad-chip-link:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: 2px; }
 
 /* ── سطورُ الحال: خطأٌ ونجاحٌ وتنبيه (بلاغُ الهوية) ─────────────────────────────────────────── */
 .ad-note {
