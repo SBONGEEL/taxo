@@ -12,7 +12,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { pub } from "@/taxo2/public-url";
 
 /** لِمَ لم يُفتح: محميّ · تالف · تعذّر (شبكةٌ أو ذاكرة، فيُعاد) */
-export type PdfFailure = "password" | "broken" | "failed";
+export type PdfFailure = "locked" | "broken" | "failed";
 
 export class PdfError extends Error {
   constructor(readonly kind: PdfFailure) {
@@ -64,7 +64,7 @@ export async function openPdf(url: string): Promise<{ doc: PDFDocumentProxy; clo
   } catch (caught) {
     port?.terminate();
     const name = (caught as Error)?.name ?? "";
-    if (name === "PasswordException") throw new PdfError("password");
+    if (name === "PasswordException") throw new PdfError("locked");
     if (name === "InvalidPDFException" || name === "MissingPDFException" || name === "FormatError") throw new PdfError("broken");
     engine = null;
     throw new PdfError("failed");
