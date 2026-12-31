@@ -14,6 +14,7 @@ import {
   type NativeTrialActions,
   Opening,
   PageGround,
+  QuietBoundary,
   TrialButton,
   Txt,
   Wordmark,
@@ -26,7 +27,7 @@ import { API_URL, hydrateTokens, tokens } from '@/api/client';
 import { getConfig, getMe, login, logout } from '@/api/endpoints';
 import type { CountryCode } from '@/api/types';
 import { useDriver } from '@/lib/driver';
-import { installCrashReports } from '@/lib/crash-reports';
+import { installCrashReports, reportBoundary } from '@/lib/crash-reports';
 import { language, setLanguage } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { listenForSource } from '@/lib/source';
@@ -140,7 +141,9 @@ export default function App() {
           </PageGround>
         </AppStateProvider>
         {/* فوق كلِّ شيءٍ مرّةً لكلِّ إقلاعٍ بارد — **خارجَ حال التطبيق**: شجرةُ الكابتن تُعاد حين تُقرأ الجلسة (`LiveRide`) فكانت تقطعها (S21، 2279) */}
-        <Opening onStart={openingSound} />
+        <QuietBoundary onCaught={reportBoundary}>
+          <Opening onStart={openingSound} />
+        </QuietBoundary>
       </AppearanceProvider>
     </SafeAreaProvider>
   );

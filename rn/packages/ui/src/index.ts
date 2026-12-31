@@ -14,7 +14,7 @@ export { type CallAction, CallPanel, CallStrip } from './system/CallPanel';
 export { NoticeStack } from './system/NoticeStack';
 export { type ChatLine, type ChatReportKey, ChatSheet, type ChatSheetProps } from './system/ChatSheet';
 export { ConnectionPill } from './system/ConnectionPill';
-export { ErrorBoundary, type ErrorTexts } from './system/ErrorBoundary';
+export { ErrorBoundary, QuietBoundary, type ErrorTexts } from './system/ErrorBoundary';
 export { Landmark, type LandmarkName, isLandmark } from './system/Landmark';
 export { NASHMI_STICKERS, Nashmi, NashmiFarewell, type NashmiKind, type NashmiProps, NashmiRefreshing, NashmiSticker, type NashmiStickerText, NashmiToast, isNashmiSticker, nashmiHeight, useNashmiCheer } from './system/Nashmi';
 export { Dashes } from './system/Dashes';

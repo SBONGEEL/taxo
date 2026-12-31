@@ -4,13 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { type FoundationProbe, GO_EVENT, IS_TRIAL, applyDirection, useFoundation, perfMark } from '@taxo/core';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { BuildScreen, Button, FoundationPanel, Gallery, MapTrial, Opening, PageGround, TrialButton, Txt, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
+import { BuildScreen, Button, FoundationPanel, Gallery, MapTrial, Opening, PageGround, QuietBoundary, TrialButton, Txt, Wordmark, useTaxoFonts, useUi } from '@taxo/ui';
 
 // **المنقولُ كما هو** — عميلُ الخادم وعقدُه واللغة من التطبيق الحاليّ (`rn/packages/core/ported/rider`)
 import { API_URL, hydrateTokens, tokens } from '@/api/client';
 import { getConfig, getMe, login, logout } from '@/api/endpoints';
 import type { CountryCode } from '@/api/types';
-import { installCrashReports } from '@/lib/crash-reports';
+import { installCrashReports, reportBoundary } from '@/lib/crash-reports';
 import { language, setLanguage } from '@/lib/i18n';
 import { listenForInvite } from '@/lib/invite';
 import { buildOpenStyle } from '@/lib/open-map-style';
@@ -77,7 +77,9 @@ export default function App() {
           </PageGround>
         </AppStateProvider>
         {/* فوق كلِّ شيءٍ مرّةً لكلِّ إقلاعٍ بارد — **خارجَ حال التطبيق**: شجرةُ الكابتن تُعاد حين تُقرأ الجلسة (`LiveRide`) فكانت تقطعها (S21، 2279) */}
-        <Opening onStart={openingSound} />
+        <QuietBoundary onCaught={reportBoundary}>
+          <Opening onStart={openingSound} />
+        </QuietBoundary>
       </AppearanceProvider>
     </SafeAreaProvider>
   );

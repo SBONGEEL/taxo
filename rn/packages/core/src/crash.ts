@@ -66,6 +66,18 @@ function tell(type: 'error' | 'unhandledrejection', field: 'error' | 'reason', v
   }
 }
 
+/** **خطأُ رسمٍ خارج شاشات التطبيق** (`root.ts`) — من الباب نفسِه، ومعه أين وقع */
+export function tellRender(error: unknown, where: string | null): void {
+  if (error instanceof Error && where) {
+    try {
+      error.stack = `${error.stack ?? ''}\n--${where.slice(0, 1500)}`;
+    } catch {
+      // مكدّسٌ لا يُكتب — يُرسل كما هو
+    }
+  }
+  tell('error', 'error', error);
+}
+
 const previous = g.ErrorUtils?.getGlobalHandler();
 g.ErrorUtils?.setGlobalHandler((error, fatal) => {
   tell('error', 'error', error);

@@ -58,6 +58,23 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 }
 
+/** **ما ليس لازماً لا يُسقط ما هو لازم** — الافتتاحيةُ إن أخطأت تختفي وحدَها ويبقى التطبيق، والخطأُ يُبلَّغ */
+export class QuietBoundary extends Component<{ children: ReactNode; onCaught: Props['onCaught'] }, { down: boolean }> {
+  state = { down: false };
+
+  static getDerivedStateFromError() {
+    return { down: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo): void {
+    this.props.onCaught(error, info.componentStack ?? null);
+  }
+
+  render(): ReactNode {
+    return this.state.down ? null : this.props.children;
+  }
+}
+
 function ErrorScreen({ texts, onRetry, onSend }: { texts: ErrorTexts; onRetry: () => void; onSend: (note: string) => Promise<boolean> }) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
