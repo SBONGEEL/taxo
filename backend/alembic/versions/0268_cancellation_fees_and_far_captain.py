@@ -7,7 +7,8 @@ Create Date: 2026-12-31
 - `cancellation_settings.enabled` — **مطفأٌ افتراضاً في كلِّ دولة**: لا رسمَ حتى يشغّله المالك من «التسعير».
 - `dispatch_settings.far_ask_km` (10) و`far_ask_minutes` (20) و`far_answer_seconds` (45) — فوق أيِّ الحدّين يُسأل الراكبُ قبل أن تثبت الرحلة.
 - `dispatch_settings.no_show_wait_minutes` (5) — كم ينتظر الكابتنُ عند النقطة قبل «الراكب غير موجود».
-- `rides.pickup_reached_at` و`captain_km_at_accept` و`captain_minutes_at_accept` — متى بلغ النقطةَ فعلاً، وكم كان بُعدُه لحظةَ القبول.
+- `rides.pickup_reached_at` و`captain_km_at_accept` و`captain_minutes_at_accept` — متى بلغ النقطةَ فعلاً، وكم كان بُعدُه لحظةَ القبول،
+  وأين كان (`captain_lat_at_accept` · `captain_lng_at_accept`، أمرُ خرائط اللوحة ٣١/١٢).
 
 **إضافةٌ وحدَها**، ولا جدولَ مال، ولا صفَّ يُعدَّل.
 """
@@ -34,9 +35,13 @@ def upgrade() -> None:
     op.add_column("rides", sa.Column("pickup_reached_at", sa.DateTime(timezone=True), nullable=True))
     op.add_column("rides", sa.Column("captain_km_at_accept", sa.Numeric(6, 1), nullable=True))
     op.add_column("rides", sa.Column("captain_minutes_at_accept", sa.SmallInteger(), nullable=True))
+    op.add_column("rides", sa.Column("captain_lat_at_accept", sa.Float(), nullable=True))
+    op.add_column("rides", sa.Column("captain_lng_at_accept", sa.Float(), nullable=True))
 
 
 def downgrade() -> None:
+    op.drop_column("rides", "captain_lng_at_accept")
+    op.drop_column("rides", "captain_lat_at_accept")
     op.drop_column("rides", "captain_minutes_at_accept")
     op.drop_column("rides", "captain_km_at_accept")
     op.drop_column("rides", "pickup_reached_at")

@@ -959,6 +959,7 @@ async def _take(
     ride.accepted_at = _now()
     if reach is not None:
         ride.captain_km_at_accept, ride.captain_minutes_at_accept = Decimal(str(reach.km)), reach.minutes
+        ride.captain_lat_at_accept, ride.captain_lng_at_accept = reach.lat, reach.lng
     driver.current_ride_id = ride.id
     # **«تفاوض»: السعرُ يُتّفق عليه تحت قفل الصفّ نفسِه** (§٩٢-ج) — قبولُ الكبتن بعرض الراكب كما هو الآن، أو قبولُ الراكب بعرضه المقابل
     if ride.negotiation_offer is not None:

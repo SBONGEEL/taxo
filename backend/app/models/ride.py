@@ -24,6 +24,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy import Float
 from sqlalchemy.dialects.postgresql import JSONB, UUID as PgUUID
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
@@ -578,6 +579,9 @@ class Ride(UUIDMixin, TimestampMixin, Base):
     #: كم كان بُعدُه بالطريق ومدّتُه لحظةَ القبول — دليلٌ يبقى حين تُلغى الرحلة
     captain_km_at_accept: Mapped[Decimal | None] = mapped_column(Numeric(6, 1), nullable=True)
     captain_minutes_at_accept: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    #: **وأين كان لحظتَها** — تُرسم في خريطة الرحلة عند المشرف وحدَه
+    captain_lat_at_accept: Mapped[float | None] = mapped_column(Float, nullable=True)
+    captain_lng_at_accept: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     # قيم محسوبة لا أعمدة — تُقرأ مع الصف بلا استعلام إضافي
     pickup_lat: Mapped[float] = column_property(_latitude(pickup_point))

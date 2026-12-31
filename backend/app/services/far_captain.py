@@ -40,6 +40,9 @@ ROAD_FACTOR, ROAD_KMH = 1.35, 40
 class Reach:
     km: float
     minutes: int
+    #: أين كان حين قيس — يُكتب على الرحلة (`captain_lat_at_accept`)
+    lat: float | None = None
+    lng: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,9 +86,9 @@ async def reach_of(session: AsyncSession, redis: Redis, *, ride: Ride, driver_id
     if straight > NEAR_KM:
         packed = await eta.offer_route(session, redis, ride=ride, driver_id=driver_id, at=at)
         if packed is not None:
-            return Reach(round(float(packed["distance_km"]), 1), max(1, math.ceil(float(packed["duration_min"]))))
+            return Reach(round(float(packed["distance_km"]), 1), max(1, math.ceil(float(packed["duration_min"]))), here.lat, here.lng)
     road = straight * ROAD_FACTOR
-    return Reach(round(road, 1), max(1, math.ceil(road / ROAD_KMH * 60)))
+    return Reach(round(road, 1), max(1, math.ceil(road / ROAD_KMH * 60)), here.lat, here.lng)
 
 
 async def can_answer(session: AsyncSession, rider_id: uuid.UUID) -> bool:
@@ -107,7 +110,7 @@ def _parse(raw) -> Question | None:
         data = json.loads(raw)
         return Question(
             driver_id=uuid.UUID(data["driver_id"]),
-            reach=Reach(float(data["km"]), int(data["minutes"])),
+            reach=Reach(float(data["km"]), int(data["minutes"]), data.get("lat"), data.get("lng")),
             alert_id=uuid.UUID(data["alert_id"]) if data.get("alert_id") else None,
             lat=data.get("lat"),
             lng=data.get("lng"),
@@ -154,7 +157,7 @@ async def guard(
         json.dumps(
             {
                 "driver_id": str(driver.id), "km": reach.km, "minutes": reach.minutes,
-                "alert_id": str(alert_id) if alert_id else None, "lat": at.lat if at else None, "lng": at.lng if at else None,
+                "alert_id": str(alert_id) if alert_id else None, "lat": reach.lat, "lng": reach.lng,
             }
         ),
         nx=True,

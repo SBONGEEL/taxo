@@ -68,6 +68,7 @@ async def test_a_near_captain_is_assigned_at_once_and_his_distance_is_kept(clien
     assert answer.status_code == 200, answer.text
     kept = await _ride(session_factory, ride["id"])
     assert kept.captain_km_at_accept is not None and kept.captain_km_at_accept < 3 and kept.captain_minutes_at_accept >= 1
+    assert abs(kept.captain_lat_at_accept - NEAR["lat"]) < 0.001, "وأين كان لحظتَها"
 
 
 async def test_a_far_captain_waits_for_the_rider_who_agrees(client: AsyncClient, session_factory, jordan_settings, capable, monkeypatch) -> None:
@@ -86,6 +87,7 @@ async def test_a_far_captain_waits_for_the_rider_who_agrees(client: AsyncClient,
     assert agreed.json()["status"] == "accepted"
     kept = await _ride(session_factory, ride["id"])
     assert kept.driver_id == uuid.UUID(str(captain["driver_id"])) and kept.captain_km_at_accept > Decimal(10)
+    assert abs(kept.captain_lat_at_accept - FAR["lat"]) < 0.001
     again = await client.post(f"/rides/{ride['id']}/far-captain", json={"accept": False}, headers=rider["headers"])
     assert again.status_code == 409, "الجوابُ مرّةً واحدة"
 

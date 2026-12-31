@@ -819,6 +819,8 @@ class ApproachOut(BaseModel):
     steps: list[RouteStepOut] = []
     duration_min: float
     distance_km: float
+    #: **ينتظر الكابتنُ موافقةَ الراكب** (أمرُ المالك ٣١/١٢، `far_captain`) — ما بقي من مهلتها، ومنه تعرفها البطاقةُ ولو قَبِل من نافذته العائمة
+    awaiting_seconds: int | None = None
 
 
 class EtaCategoryOut(BaseModel):

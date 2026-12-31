@@ -702,7 +702,9 @@ async def get_offer_route(
     packed = await eta.offer_route(session, redis, ride=ride, driver_id=driver.id)
     if packed is None:
         raise NotFound("لا مسارَ لهذا العرض")
-    return ApproachOut(**packed)
+    asking = await far_captain.pending(redis, ride_id)
+    waits = asking is not None and asking[0].driver_id == driver.id
+    return ApproachOut(**packed, awaiting_seconds=asking[1] if waits else None)
 
 
 @router.get("/{ride_id}/approach", response_model=ApproachOut)
