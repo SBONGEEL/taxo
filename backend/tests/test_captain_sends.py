@@ -164,6 +164,7 @@ async def test_an_offline_captain_is_told_and_his_twenty_seconds_start_when_he_o
     assert await _last_state(client, owner_headers, ride["id"]) == "notified"
     opened = await _here(client, away, alert_id, "open", {**NEAREST, "show": True})
     assert opened["state"] == "open" and opened["card_seconds"] == 5
+    assert (await client.get("/admin/waiting-rides?country_code=JO", headers=owner_headers)).json()[0]["offered"] == 1, "فتح بطاقتَه ⇒ عُرض عليه"
     assert await _last_state(client, owner_headers, ride["id"]) == "on_screen"
     assert (await _here(client, away, alert_id, "accept"))["state"] == "accepted"
     async with session_factory() as session:

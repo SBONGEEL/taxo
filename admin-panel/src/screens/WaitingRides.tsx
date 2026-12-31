@@ -80,7 +80,7 @@ export function WaitingRidesScreen() {
   const list = (
     <div className="ad-wait-list" data-testid="waiting-list">
       {rides === null ? (
-        <Spinner />
+        error ? null : <Spinner />
       ) : rides.length === 0 ? (
         <p className="ad-home-empty">لا أحد ينتظر كابتناً الآن. تتحدّث القائمة وحدها.</p>
       ) : (

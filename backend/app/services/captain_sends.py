@@ -33,6 +33,7 @@ from app.core.exceptions import Conflict, NotFound
 from app.models.captain_send import OPEN, CaptainSend
 from app.models.driver import Driver
 from app.models.enums import AuditAction, CountryCode, DriverStatus, RideStatus, VehicleCategory
+from app.models.nearby_alert import NearbyAlert
 from app.models.ride import Ride
 from app.models.user import User
 from app.models.vehicle import Vehicle
@@ -309,10 +310,16 @@ async def waiting(session: AsyncSession, redis: Redis, country: CountryCode, *, 
     sends = await _sends(session, redis, [ride.id for ride, _ in rows])
     rules = await dispatch_settings.rules_for(session, country)
     now = datetime.now(UTC)
+    # **وغيرُ المتّصل الذي فتح بطاقتَه عُرض عليه كغيره** — لا يمرّ على `served_drivers`
+    opened: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for ride_id, driver_id in await session.execute(
+        select(NearbyAlert.ride_id, NearbyAlert.driver_id).where(NearbyAlert.ride_id.in_([ride.id for ride, _ in rows]), NearbyAlert.opened_at.is_not(None))
+    ):
+        opened.setdefault(ride_id, set()).add(driver_id)
     out = []
     for ride, rider in rows:
         searching = ride.status in WAITING
-        offered = set(await dispatch.served_drivers(redis, ride.id)) | await dispatch.broadcast_members(redis, ride.id)
+        offered = set(await dispatch.served_drivers(redis, ride.id)) | await dispatch.broadcast_members(redis, ride.id) | opened.get(ride.id, set())
         total = rules.total_timeout_seconds + (dispatch.WIDEN_EXTRA_SECONDS if ride.search_widened else 0)
         ends = ride.created_at + timedelta(seconds=total) if searching else ride.updated_at + timedelta(minutes=KEEP_MINUTES)
         out.append(
