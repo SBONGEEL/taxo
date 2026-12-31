@@ -76,6 +76,7 @@ class CandidateOut(BaseModel):
     category: str | None
     reason: str | None
     missed: bool
+    outside: bool
 
 
 class SendIn(BaseModel):

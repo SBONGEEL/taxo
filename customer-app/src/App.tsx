@@ -41,6 +41,7 @@ import { deviceId } from "@/lib/device";
 import { StaleShellNotice } from "@/components/StaleShellNotice";
 import { ConnectionBanner } from "@/components/ConnectionBanner";
 import { WomenModeNotice } from "@/components/WomenModeNotice";
+import { IphonePush } from "@/components/IphoneGuide";
 import { Toasts } from "@/components/Toasts";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
 import { RouteTransition } from "@/components/ui/Motion";
@@ -554,6 +555,7 @@ export default function App() {
                     ترنّ في أيِّ شاشة، وطبقتُها مرسومةٌ داخلها (`CommsLayerT2`) */}
                 <RideComms>
                   <Toasts />
+                  <IphonePush />
                   {/* **سوقُ حساب التجربة من موقعه** (§٧٤-أ/١٠) — لا يفعل شيئاً لغير حساب التجربة */}
                   <TestMarketAuto />
                   <UpdateWatch />

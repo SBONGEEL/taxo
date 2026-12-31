@@ -4451,6 +4451,13 @@ export interface CaptainRange {
   offline_enabled: boolean;
   online_captains: number;
   no_captain_today: number;
+  requests_today: number;
+  found_today: number;
+  /** انتهى بحثُها أو ألغاها صاحبُها وهو ينتظر */
+  without_today: number;
+  /** طلباتٌ انتهى بحثُها وكان كابتنٌ يصلح لها خارج النطاق، وأقربُ أولئك */
+  outside_today: number;
+  outside_nearest_km: number | null;
   last_change: { at: string; by: string | null; changes: Record<string, { before: number; after: number }> } | null;
 }
 
@@ -6046,6 +6053,8 @@ export interface CaptainCandidate {
   /** `null` يصلح — وإلا السببُ كما يُقرأ */
   reason: string | null;
   missed: boolean;
+  /** أبعدُ من نطاق الدولة — يُسأل الراكبُ عن بُعده قبل أن تثبت الرحلة */
+  outside: boolean;
 }
 
 // ------------------------------------------------- التحديثُ المباشرُ للتطبيقين — `routers/admin_app_updates.py`

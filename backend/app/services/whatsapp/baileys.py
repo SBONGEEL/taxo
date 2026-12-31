@@ -22,6 +22,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import typing
 
@@ -31,6 +32,7 @@ from redis.asyncio import Redis
 from app.core import rate_limit
 from app.core.exceptions import AppError
 from app.services.whatsapp.base import (
+    WhatsAppUnreachable,
     REQUEST_TIMEOUT_SECONDS,
     WhatsAppError,
     WhatsAppNumberUnanswered,
@@ -40,6 +42,10 @@ from app.services.whatsapp.base import (
 # مهلةُ البوابة أطولُ من مهلة ميتا: بينها وبين واتساب طابورُ تباعدٍ عشوائي
 # (ثانيتان إلى ستّ)، فمهلةٌ بطول مهلة Graph تقطع نداءً ينتظر دورَه لا نداءً عالقاً
 GATEWAY_TIMEOUT_SECONDS = REQUEST_TIMEOUT_SECONDS + 30.0
+
+#: كم يُنتظر رجوعُ بوّابةٍ تُعاد قبل أن يُقال «تعذّر» — إقلاعُها نحوُ ثلاث ثوانٍ
+GATEWAY_PATIENCE_SECONDS = 8.0
+GATEWAY_RETRY_SECONDS = 0.8
 
 # **السقفان الافتراضيان**، ويُعدَّلان من حقلي العقد. والقيمُ محافظةٌ عمداً:
 # رمزٌ واحدٌ لرقمٍ كلَّ ساعةٍ يكفي التسجيلَ واستعادةَ كلمة المرور معاً (ومهلةُ
@@ -131,6 +137,16 @@ class BaileysGatewayProvider:
 
     # ------------------------------------------------------------ الأسلاك
 
+    async def _patient(self, method: str, path: str, **kwargs: typing.Any) -> tuple[int, dict]:
+        """**ما ينتظره إنسان** (٣١/١٢): بوّابةٌ تُعاد تعود في ثوانٍ، فيُعاد النداءُ حتى `GATEWAY_PATIENCE_SECONDS` بدل أن يُردّ صاحبُ الرقم.
+        **ولتعذّرِ الاتّصال وحدَه** — لم يصل شيءٌ فلا رمزَ يُرسل مرّتين؛ وما انقطع بعد أن وصل لا يُعاد."""
+        for _ in range(int(GATEWAY_PATIENCE_SECONDS / GATEWAY_RETRY_SECONDS)):
+            try:
+                return await self._call(method, path, **kwargs)
+            except WhatsAppUnreachable:
+                await asyncio.sleep(GATEWAY_RETRY_SECONDS)
+        return await self._call(method, path, **kwargs)
+
     async def _call(
         self,
         method: str,
@@ -155,6 +171,8 @@ class BaileysGatewayProvider:
                     params=params,
                 )
                 body = response.json() if response.content else {}
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            raise WhatsAppUnreachable("تعذّر الوصول إلى بوابة واتساب") from exc
         except httpx.HTTPError as exc:
             # **البوابةُ ساقطةٌ حالٌ متوقعة لا مفاجأة**: حاويةٌ تُعاد أو جلسةٌ
             # تُربط من جديد. والارتدادُ إلى القناة التالية هو الجواب
@@ -228,7 +246,7 @@ class BaileysGatewayProvider:
         """
         await self._guard_limits(to)
 
-        status, response = await self._call(
+        status, response = await self._patient(
             "POST",
             "/send",
             json={
@@ -264,7 +282,7 @@ class BaileysGatewayProvider:
         **ولا منطقَ هنا**: البوّابةُ تملك المقبسَ وتسأل واتساب، **وهذا نقلُ
         جوابٍ لا حكمٌ ثانٍ**. وحكمٌ ثانٍ يفترق عن الأوّل يوماً.
         """
-        status, response = await self._call(
+        status, response = await self._patient(
             "GET", "/check", params=self._with_engine({"to": to})
         )
         if status == 200:

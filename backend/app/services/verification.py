@@ -377,6 +377,8 @@ async def challenge(
         if exc.extra.get("channel") != WHATSAPP_OTP:
             raise
         market = country_for_phone(phone)
+        if not (email or "").strip() and await _email_would_help(session, phone, account_kind, market):
+            exc.extra["email_possible"] = "yes"
         plan = await otp_channels.stored_plan(session, market)
         if plan is not None:
             # **الترتيبُ المحفوظ يقرّر ما بعد واتساب** (البند ٥-ب): رسائلُ ثمّ بريد، أو العكس، أو أحدُهما
@@ -474,6 +476,22 @@ async def _after_whatsapp(
     return None
 
 
+def _down_for(exc: AppError) -> int:
+    from app.services.whatsapp.base import WhatsAppUnreachable
+
+    return otp_channels.UNREACHABLE_SECONDS if isinstance(exc, WhatsAppUnreachable) else otp_channels.DOWN_SECONDS
+
+
+async def _email_would_help(session: AsyncSession, phone: str, account_kind: AccountKind, market: CountryCode | None) -> bool:
+    """**أيُعرض على صاحب الرقم أن يكتب بريدَه؟** (أمرُ المالك ٣١/١٢: «ينتقل الرمزُ إلى قناةٍ أخرى متاحة») — لرقمٍ **لا حسابَ عليه** وحدَه:
+    ما كُتب لرقمٍ عليه حسابٌ لا يُرسل إليه رمزٌ أبداً (`_fallback_email`، SPEC §١٥٦)، فلا يُعرض بابٌ لا يفتح."""
+    from sqlalchemy import exists, select
+
+    if not await email_signup_available(session, market):
+        return False
+    return not await session.scalar(select(exists().where(User.phone == phone, User.account_kind == account_kind)))
+
+
 async def _whatsapp_by_plan(
     session: AsyncSession,
     redis: Redis,
@@ -522,7 +540,7 @@ async def _whatsapp_by_plan(
             silent = exc
             continue
         except WhatsAppError as exc:
-            await otp_channels.mark_down(redis, channel_id)
+            await otp_channels.mark_down(redis, channel_id, seconds=_down_for(exc))
             await otp_channels.note_failure(
                 session, redis, market, channel_id, reason=exc.message, next_channel=following
             )
@@ -535,7 +553,7 @@ async def _whatsapp_by_plan(
             silent = exc
             continue
         except WhatsAppError as exc:
-            await otp_channels.mark_down(redis, channel_id)
+            await otp_channels.mark_down(redis, channel_id, seconds=_down_for(exc))
             await otp_channels.note_failure(
                 session, redis, market, channel_id, reason=exc.message, next_channel=following
             )

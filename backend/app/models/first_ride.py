@@ -25,7 +25,7 @@ USE_FREE = "free"
 #: رحلةٌ دفعها صاحبُ العرض كاملةً وبقي عرضُه لرحلةٍ قادمة
 USE_KEPT = "kept"
 
-DEFAULT_BUSY_MESSAGE = "الكباتن مشغولون حالياً، حاول بعد قليل"
+DEFAULT_BUSY_MESSAGE = "منعتذر منك، ما قدرنا نوصلك بكابتن قريب هالمرة. جرّب مرة ثانية بأي وقت"
 
 
 class FirstRideSetting(UUIDMixin, TimestampMixin, Base):

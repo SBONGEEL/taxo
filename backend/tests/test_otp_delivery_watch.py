@@ -130,3 +130,21 @@ async def test_the_minute_counter_is_written_with_the_daily_one() -> None:
     series = await otp_channels.by_minute(redis, minutes=2)
     assert any(buckets.get("XX", {}).get("wa:baileys", {}).get("failed") == 1 for _, buckets in series)
     await _flush()
+
+
+async def test_a_gateway_that_keeps_restarting_is_said_once(session_factory, monkeypatch) -> None:
+    """بوّابةٌ «مرتبطة» في كلِّ قراءةٍ وتُقلع كلَّ مرّة — إقلاعُ الرفع وحدَه لا يُقال، وتكرارُه يُقال مرّةً."""
+    redis = get_redis_client()
+    await redis.delete(wa_tasks.BOOT_KEY, wa_tasks.RESTARTS_KEY, wa_tasks.RESTARTS_ALERT_KEY)
+    gateway = _Gateway({"baileys": "linked"})
+    alerts = _wire(monkeypatch, gateway)
+
+    async def _engines() -> dict:
+        return {"available": [], "boot": boots.pop(0)}
+
+    boots = ["a", "a", "b", "b", "c", "d"]
+    gateway.session_engines = _engines
+    async with session_factory() as session:
+        said = [await wa_tasks._watch_restarts(session, redis) for _ in range(6)]
+    assert said == [False, False, False, False, True, False]
+    assert len(alerts) == 1

@@ -278,6 +278,7 @@ function Send({ ride, onSent }: { ride: WaitingRide; onSent: () => void }) {
                   {row.distance_km !== null ? ` · ${n(row.distance_km)} كم · نحو ${n(row.minutes ?? 1)} د` : " · مكانه غير معروف"}
                   {row.missed ? " · فاته هذا الطلب" : ""}
                 </span>
+                {row.outside && !row.reason ? <span className="ad-wait-outside">خارج النطاق — نسأل الراكب عن بُعده قبل أن تثبت الرحلة</span> : null}
                 {row.vehicle ? (
                   <span>
                     {row.vehicle}

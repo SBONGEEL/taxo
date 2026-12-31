@@ -75,6 +75,7 @@ async def _watch() -> str:
 
         if state.engines:
             await _watch_engines(session, redis, list(state.engines))
+        await _watch_restarts(session, redis)
 
         previous_raw = await redis.get(STATE_KEY)
         previous = (
@@ -116,6 +117,40 @@ async def _watch() -> str:
             "whatsapp session %s -> %s (notified)", previous, state.state
         )
         return state.state
+
+
+BOOT_KEY = "whatsapp:gateway:boot"
+RESTARTS_KEY = "whatsapp:gateway:restarts"
+RESTARTS_ALERT_KEY = "whatsapp:gateway:restarts:alerted"
+#: إقلاعان جديدان في ربع ساعة: الرفعُ يُقلعها مرّةً، والساقطةُ مراراً
+RESTARTS_LIMIT = 2
+RESTARTS_WINDOW_SECONDS = 900
+RESTARTS_ALERT_SECONDS = 3600
+
+
+async def _watch_restarts(session, redis) -> bool:
+    """**بوّابةٌ تسقط وتعود** (عطبُ ٢٠٢٦-١٢-٣١): سقطت أكثرَ من مئةِ مرّةٍ و«مرتبطة» في كلِّ قراءة — كلُّ مراقبةٍ هنا تقرأ الحال، والحالُ لحظةَ
+    السؤال سليم. فيُقارَن وقتُ إقلاعها بما قبله، وتكرارُه تنبيهٌ للمالك مرّةً في الساعة."""
+    from app.services import otp_channels
+
+    provider = await whatsapp_session._provider(session)  # noqa: SLF001 - القارئُ الوحيدُ لعقد البوّابة
+    if provider is None:
+        return False
+    boot = (await provider.session_engines()).get("boot")
+    if not boot:
+        return False
+    previous = await redis.getset(BOOT_KEY, str(boot))
+    if previous is None or (previous.decode() if isinstance(previous, bytes) else previous) == str(boot):
+        return False
+    restarts = int(await redis.incr(RESTARTS_KEY))
+    if restarts == 1:
+        await redis.expire(RESTARTS_KEY, RESTARTS_WINDOW_SECONDS)
+    if restarts < RESTARTS_LIMIT or not await redis.set(RESTARTS_ALERT_KEY, "1", nx=True, ex=RESTARTS_ALERT_SECONDS):
+        return False
+    await otp_channels.alert(
+        session, "whatsapp_engine_down", None, "خدمةُ رمز الدخول بواتساب تسقط وتعود — قد لا يصل الرمزُ لبعض الناس. افتح «قنوات رمز التحقّق»"
+    )
+    return True
 
 
 ENGINE_STATE_KEY = "whatsapp:engine:{}:last_state"

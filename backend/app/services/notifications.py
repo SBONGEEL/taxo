@@ -54,7 +54,7 @@ from app.core.i18n import translate
 
 from app.models.driver import Driver, DriverDocument
 from app.core.currency import amount_text
-from app.models.enums import Currency, DocumentReviewStatus, DocumentType
+from app.models.enums import CountryCode, Currency, DocumentReviewStatus, DocumentType
 from app.models.payment import Payment
 from app.models.ride import Ride, RideStop
 from app.services import devices, documents, inbox, presence
@@ -68,8 +68,25 @@ logger = logging.getLogger(__name__)
 # مخرجُ التوزيع الذي لا يعرفه الراكب بغير بثّ. ما ليس هنا يبقى على WebSocket
 # وحده: `ride_offer` له دالته (أولوية عالية)، وأحداثُ انقطاع الكبتن تخص
 # شاشةً مفتوحة أثناء رحلة جارية.
-#: **الرسالةُ الواحدةُ حين لا كابتن، لأيِّ سببٍ كان** (أمرُ المالك ٣٠/١٢: «لا رسالة غيرها») — فوريّةً أو محجوزةً أو الرحلةَ الأولى
-CAPTAINS_BUSY = ("الكباتن مشغولون حالياً", "جرّب بعد قليل")
+#: **حين لا يُقبل الطلب** (أمرُ المالك ٣١/١٢ الأخير، يحلّ محلَّ «الرسالة الواحدة» ٣٠/١٢) — عُرض على كباتن فلم يلحقوه ⇐ «كانوا مشغولين»، ولم
+#: يكن قريبٌ يُعرض عليه ⇐ «ما قدرنا نوصلك». **ولا يُقال «لا يوجد كباتن» أبداً.** وبلهجة الأردن في الأردن وحدَها
+CAPTAINS_BUSY = ('الكباتن كانوا مشغولين وقت طلبك', 'منعتذر منك. جرّب مرة ثانية بعد شوي 🧡')
+NO_CAPTAIN_NEAR = ('منعتذر منك', 'ما قدرنا نوصلك بكابتن قريب هالمرة. أسطول الكباتن بكبر كل يوم، وجرّب مرة ثانية بأي وقت 🧡')
+CAPTAINS_BUSY_ELSEWHERE = ('الكباتن كانوا مشغولين وقت طلبك', 'نعتذر منك. جرّب مرة أخرى بعد قليل 🧡')
+NO_CAPTAIN_NEAR_ELSEWHERE = ('نعتذر منك', 'لم نستطع إيصالك بكابتن قريب هذه المرة. أسطول الكباتن يكبر كل يوم، وجرّب مرة أخرى في أي وقت 🧡')
+
+
+def unserved_text(country: CountryCode, *, busy: bool) -> tuple[str, str]:
+    if country is CountryCode.JO:
+        return CAPTAINS_BUSY if busy else NO_CAPTAIN_NEAR
+    return CAPTAINS_BUSY_ELSEWHERE if busy else NO_CAPTAIN_NEAR_ELSEWHERE
+
+
+async def was_offered(redis: Redis, ride_id: uuid.UUID) -> bool:
+    """أعُرض هذا الطلبُ على أحد؟ — رآه كباتنُ فلم يلحقوه أو رفضوه، وإلا فلم يكن قريبٌ يُعرض عليه."""
+    from app.services import dispatch
+
+    return bool(await dispatch.served_drivers(redis, ride_id) or await dispatch.refused_drivers(redis, ride_id))
 
 RIDE_EVENT_TEXT: dict[RideEvent, tuple[str, str]] = {
     RideEvent.DRIVER_ASSIGNED: ("تم قبول رحلتك", "الكابتن في طريقه إلى نقطة الانطلاق"),
@@ -77,7 +94,7 @@ RIDE_EVENT_TEXT: dict[RideEvent, tuple[str, str]] = {
     RideEvent.RIDE_STARTED: ("بدأت الرحلة", "رحلة موفقة"),
     RideEvent.RIDE_COMPLETED: ("انتهت الرحلة", "شاشة الدفع بانتظارك"),
     RideEvent.RIDE_CANCELLED: ("أُلغيت الرحلة", "تم إلغاء الرحلة"),
-    RideEvent.NO_DRIVER_FOUND: CAPTAINS_BUSY,
+    RideEvent.NO_DRIVER_FOUND: NO_CAPTAIN_NEAR,
     # المحطات الوسيطة (المرحلة 12-ب). و`stop_wait_exceeded` **ليس هنا**: نصُّه
     # يختلف بين الطرفين — الراكبُ يُقال له إن العدّاد صار يُحتسب، والكبتنُ إن
     # له مخرجاً — فبابُه `publish_stop_wait_exceeded` كما لانقضاء مهلة كليك
@@ -481,6 +498,8 @@ async def publish_ride_event(
 
     from app.services import rounding
 
+    if event is RideEvent.NO_DRIVER_FOUND:
+        text = unserved_text(ride.country_code, busy=await was_offered(redis, ride.id))
     # **الرحلةُ الأولى** (`services/first_ride.py`): ما غطّته TAXO كلَّه لا شاشةَ دفعٍ تنتظره
     paid_whole = False
     if ride.first_ride_cover_at_ride is not None:
@@ -1266,13 +1285,17 @@ async def publish_booking_no_driver(
     صاحبُه على الشاشة وهو ينتظر، وهذا يوقظ من حجز موعدَ مطارٍ ونام. فالنصُّ
     يقول «حجزك»، والحمولةُ تحمل `booking_id` كي يفتح الضغطُ الحجزَ لا الرحلة.
     """
+    from app.models.user import User
+
+    country = await session.scalar(_select(User.country_code).where(User.id == rider_id))
+    said = unserved_text(country or CountryCode.JO, busy=await was_offered(redis, ride_id))
     await _safe_notify(
         session,
         redis,
         user_id=rider_id,
         message=PushMessage(
-            title=CAPTAINS_BUSY[0],
-            body=CAPTAINS_BUSY[1],
+            title=said[0],
+            body=said[1],
             data={
                 "type": "booking_no_driver",
                 "booking_id": str(booking_id),

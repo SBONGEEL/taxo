@@ -56,6 +56,8 @@ DEFAULT_SMS_DAILY = 150
 DEFAULT_SMS_PER_MINUTE = 4
 
 DOWN_SECONDS = 120
+#: بوّابةٌ لا تُبلَغ تعود في ثوانٍ — علامتُها قصيرة (`WhatsAppUnreachable`)
+UNREACHABLE_SECONDS = 5
 _STATS_TTL = 40 * 86400
 _SWITCH_TTL = 600
 
@@ -183,9 +185,9 @@ async def known_down(redis: Redis, channel: str) -> bool:
         return False
 
 
-async def mark_down(redis: Redis, channel: str) -> None:
+async def mark_down(redis: Redis, channel: str, *, seconds: int = DOWN_SECONDS) -> None:
     try:
-        await redis.set(_down_key(channel), "1", ex=DOWN_SECONDS)
+        await redis.set(_down_key(channel), "1", ex=seconds)
     except Exception:  # pragma: no cover
         logger.warning("تعذّرت كتابةُ سقوط القناة %s", channel)
 

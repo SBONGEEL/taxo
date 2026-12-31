@@ -118,3 +118,26 @@ async def test_two_saves_at_once_queue_and_each_records_what_it_replaced(client:
     changes = [found for item in details if (found := ((item or {}).get("changes") or {}).get("max_radius_km"))]
     [second] = [change for change in changes if change["before"] in (40, 45)]
     assert len(changes) == 2 and second["after"] == row["max_radius_km"] and {second["before"], second["after"]} == {40, 45}
+
+
+async def test_the_card_says_what_the_range_did_today(client: AsyncClient, session_factory, jordan_settings, owner_headers: dict) -> None:
+    """كم طلبَ، وكم وجد، وكم بقي بلا كابتن، وكم كان أقربُ متّصلٍ خارجَ النطاق (أمرُ المالك ٣١/١٢ الأخير، البند ٥)."""
+    await _captain(client, session_factory, DRIVER, "AMM-1", 8)
+    rider = auth(await register(client, RIDER))
+    short = await client.patch("/admin/settings/dispatch/JO", json={"offer_timeout_seconds": 3, "total_timeout_seconds": 10}, headers=owner_headers)
+    assert short.status_code == 200, short.text
+    saved = await client.patch(f"{URL}/JO", json={"search_radius_km": 2, "expanded_radius_km": 3, "max_radius_km": 5, "offline_radius_km": 5}, headers=owner_headers)
+    assert saved.status_code == 200, saved.text
+    ride = await request_ride(client, rider)
+
+    async def _jo() -> dict:
+        return next(row for row in (await client.get(URL, headers=owner_headers)).json() if row["country_code"] == "JO")
+
+    async def _measured() -> bool:
+        return (await _jo())["outside_today"] == 1
+
+    await wait_until(_measured, timeout=25)
+    row = await _jo()
+    assert (await client.get(f"/rides/{ride['id']}", headers=rider)).json()["status"] == "no_driver_found"
+    assert (row["requests_today"], row["found_today"], row["without_today"]) == (1, 0, 1)
+    assert 7.5 < row["outside_nearest_km"] < 8.5

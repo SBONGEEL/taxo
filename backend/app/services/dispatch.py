@@ -951,6 +951,9 @@ async def _mark_no_driver_found(redis: Redis, ride_id: uuid.UUID) -> None:
             return  # قُبلت أو أُلغيت بيننا وبين آخر فحص
         ride = await rides_service.mark_no_driver_found(session, locked)
         await session.commit()
+        from app.services import captain_range
+
+        await captain_range.note_outside(session, redis, ride)
         await notifications.publish_ride_event(
             session, redis, ride, events.RideEvent.NO_DRIVER_FOUND
         )

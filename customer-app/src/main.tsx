@@ -1,3 +1,4 @@
+import { IphoneGuide } from "@/components/IphoneGuide";
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -36,6 +37,8 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
     <Mounted />
+    {/* **الآيفونُ وحدَه** — `null` على غيره */}
+    <IphoneGuide />
     <ScreenEdges />
   </StrictMode>,
 );

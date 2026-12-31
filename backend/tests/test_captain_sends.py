@@ -228,3 +228,42 @@ async def test_a_busy_captain_and_an_ended_request_say_why(
     await wait_for_status(client, other["headers"], ride["id"], "searching")
     [listed] = (await client.get(f"/admin/waiting-rides/{ride['id']}/captains", headers=owner_headers)).json()
     assert listed["reason"] == "في رحلة الآن"
+
+
+async def test_a_captain_outside_the_range_is_sent_and_the_rider_is_asked_first(
+    client: AsyncClient, session_factory, jordan_settings, monkeypatch, shown, owner_headers  # noqa: F811
+) -> None:
+    """**خارج النطاق يُرسَل إليه ويُسأل الراكبُ قبل أن تثبت** (أمرُ المالك ٣١/١٢ الأخير، البند ٥) — سبعةُ كيلومتراتٍ دون حدِّ «البعيد» العامّ،
+    ونطاقُ الدولة خمسة. وتطبيقٌ لا يستطيع الموافقة لا يُرسَل له."""
+    from app.services import far_captain
+
+    _rules(monkeypatch, offer_timeout_seconds=6, total_timeout_seconds=60, search_radius_km=2, expanded_radius_km=3, max_radius_km=5)
+    able = {"yes": False}
+
+    async def can(session, rider_id) -> bool:
+        return able["yes"]
+
+    monkeypatch.setattr(far_captain, "can_answer", can)
+    far = await _captain(client, session_factory, DRIVER, {"lat": 31.9539 + 6 / 111.2, "lng": 35.9106}, "AMM-1")
+    rider = await rider_session(client)
+    ride = await request_ride(client, rider["headers"])
+
+    async def listed() -> bool:
+        return any(row["id"] == ride["id"] for row in await _waiting(client, owner_headers))
+
+    await wait_until(listed, timeout=5)
+    [row] = (await client.get(f"/admin/waiting-rides/{ride['id']}/captains", headers=owner_headers)).json()
+    assert row["outside"] is True and 5.5 < row["distance_km"] < 6.5 and "قديم" in row["reason"]
+    assert (await _send(client, owner_headers, ride["id"], far)).status_code == 409
+
+    able["yes"] = True
+    [row] = (await client.get(f"/admin/waiting-rides/{ride['id']}/captains", headers=owner_headers)).json()
+    assert row["outside"] is True and row["reason"] is None
+    assert (await _send(client, owner_headers, ride["id"], far)).status_code == 201
+    await wait_for_offer(ride["id"], far["driver_id"])
+    answer = await client.post(f"/rides/{ride['id']}/accept", headers=far["headers"])
+    assert answer.status_code == 409 and answer.json()["code"] == "awaiting_rider", answer.text
+    assert (await client.get(f"/rides/{ride['id']}", headers=rider["headers"])).json()["status"] == "searching"
+    agreed = await client.post(f"/rides/{ride['id']}/far-captain", json={"accept": True}, headers=rider["headers"])
+    assert agreed.status_code < 300, agreed.text
+    assert (await client.get(f"/rides/{ride['id']}", headers=rider["headers"])).json()["status"] == "accepted"

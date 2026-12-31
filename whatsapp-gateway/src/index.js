@@ -40,6 +40,8 @@ const KEY = String(process.env.WA_GATEWAY_KEY || "").trim();
 // الجسمُ مسقوف: هذا الباب يقبل رقماً ورمزاً، وأيُّ حجمٍ أكبر خطأٌ أو عبث
 const MAX_BODY_BYTES = 4096;
 
+const BOOT = new Date().toISOString();
+
 /** **المحرّكات البديلة** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢): مكتبتان مفتوحتا
  *  المصدر وثلاثةُ محرّكات، **ولكلٍّ مجلّدُ مصادقته** — فالتبديلُ لا يمسّ ربطَ
  *  غيره، ومن عاد إلى محرّكٍ وجد جلسته.
@@ -441,7 +443,8 @@ const server = http.createServer((req, res) => {
         return null;
       }
     })();
-    return send(res, 200, { current, order, available: listEngines() });
+    // **وقتُ الإقلاع** — منه تعرف الخلفيةُ بوّابةً تسقط وتعود والحالُ في كلِّ قراءةٍ «مرتبطة» (٣١/١٢)
+    return send(res, 200, { current, order, boot: BOOT, available: listEngines() });
   }
 
   // **تشغيلٌ وإطفاءٌ لكلِّ مكتبة** — و`{engine}` وحدَه (اللوحةُ الأقدم) يعني

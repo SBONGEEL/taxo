@@ -334,3 +334,40 @@ async def test_a_refused_switch_raises_so_the_panel_says_why(monkeypatch) -> Non
     with pytest.raises(WhatsAppError) as caught:
         await provider.session_set_engine("nope")
     assert "غيرُ معروف" in caught.value.message
+
+
+async def test_a_gateway_that_is_restarting_is_waited_for_not_refused(monkeypatch) -> None:
+    """**ثلاثُ ثوانٍ من الإقلاع لا تردّ صاحبَ الرقم** (عطبُ ٢٠٢٦-١٢-٣١) — ولا يُعاد إلا ما لم يصل أصلاً."""
+    import httpx
+    import pytest
+
+    from app.core.redis_client import get_redis_client
+    from app.services.whatsapp import baileys
+    from app.services.whatsapp.base import WhatsAppError, WhatsAppUnreachable
+
+    monkeypatch.setattr(baileys, "GATEWAY_RETRY_SECONDS", 0.01)
+    monkeypatch.setattr(baileys, "GATEWAY_PATIENCE_SECONDS", 0.05)
+    calls: list[str] = []
+    state = {"error": httpx.ConnectError("refused"), "until": 3}
+
+    async def _request(self, method, url, **_):
+        calls.append(url)
+        if len(calls) <= state["until"]:
+            raise state["error"]
+        return httpx.Response(200, json={})
+
+    monkeypatch.setattr(httpx.AsyncClient, "request", _request)
+    provider = baileys.BaileysGatewayProvider(base_url="http://gw", gateway_key="k", redis=get_redis_client())
+    await provider.check_number("+962790000000")
+    assert len(calls) == 4
+
+    calls.clear()
+    state["until"] = 99
+    with pytest.raises(WhatsAppUnreachable):
+        await provider.check_number("+962790000000")
+
+    calls.clear()
+    state["error"] = httpx.ReadTimeout("slow")
+    with pytest.raises(WhatsAppError):
+        await provider.check_number("+962790000000")
+    assert len(calls) == 1, "ما وصل قد يكون أُرسل — لا يُعاد"

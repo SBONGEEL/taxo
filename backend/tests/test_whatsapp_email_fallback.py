@@ -276,3 +276,28 @@ async def test_a_dead_whatsapp_with_no_exit_is_still_counted_and_alerted(
     assert await redis.exists(otp_channels._switch_key(CountryCode.JO, "wa:auto"))
     await redis.delete(otp_channels._switch_key(CountryCode.JO, "wa:auto"))
     await _clear_marks()
+
+
+async def test_a_failure_offers_the_email_only_to_a_number_without_an_account(
+    client: AsyncClient, admin_headers: dict, session_factory, monkeypatch
+) -> None:
+    """**«اكتب بريدك ونرسل الرمز إليه»** (أمرُ المالك ٣١/١٢): يُعرض لمن يسجّل، ولا يُعرض لرقمٍ عليه حساب — ما كُتب له لا يُرسل إليه أبداً."""
+    from app.services.whatsapp import MockWhatsAppProvider
+    from app.services.whatsapp.base import WhatsAppError
+    from tests import helpers
+
+    await _clear_marks()
+    # الحسابُ القائمُ قبل أن تُشعل قناةُ واتساب التجريبيّة — رمزُ تسجيله من القناة الافتراضيّة
+    taken = await helpers.rider_session(client)
+    await _whatsapp_on(client, admin_headers, session_factory)
+    await fast_forward_otp_cooldown(taken["user"]["phone"])
+
+    async def _boom(self, to: str, code: str, **_: object) -> str:
+        raise WhatsAppError("تعذّر الوصول إلى بوابة واتساب")
+
+    monkeypatch.setattr(MockWhatsAppProvider, "send_code", _boom)
+    fresh = await client.post("/auth/challenge", json={"phone": PHONE, "country_code": "JO"})
+    assert fresh.status_code == 502, fresh.text
+    assert '"email_possible":"yes"' in fresh.text.replace(" ", "")
+    has_account = await client.post("/auth/challenge", json={"phone": taken["user"]["phone"], "country_code": "JO"})
+    assert "email_possible" not in has_account.text

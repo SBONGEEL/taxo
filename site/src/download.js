@@ -33,12 +33,16 @@
  */
 
 import { playBadge, readDoor, trademark } from "./door.js";
+import { iphoneCard } from "./iphone.js";
 import { track } from "./stats.js";
 
 // **«الإحصاءات»** — زيارةٌ وضغطُ تحميلٍ بلا كوكي ولا معرّف (`stats.js`)
 track();
 
 const $ = (sel, root = document) => root.querySelector(sel);
+
+// **الآيفونُ لا يثبّت حزمةَ أندرويد** — رابطُه وخطواتُه مكانَها
+iphoneCard(document.querySelector(".apps"), document.querySelectorAll(".apps, .more, [data-apk-only]"));
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 //: **الخاناتُ التي تُملأ من البيان** — و`check:site` يقرأ هذه القائمةَ نفسَها
