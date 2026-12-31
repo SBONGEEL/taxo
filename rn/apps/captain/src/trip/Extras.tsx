@@ -9,7 +9,7 @@ import { Button, Face, LineIcon, Press, Sheet, SosPanel, Txt, useUi } from '@tax
 
 import { ApiError, api } from '@/api/client';
 import { confirmPayment, getRidePayments, pressEmergency, reportRiderPhoto, supportContacts } from '@/api/endpoints';
-import type { Payment, Ride } from '@/api/types';
+import type { CountryCode, Payment, Ride } from '@/api/types';
 import { tr } from '@/lib/i18n';
 import { currencyLabel, digits, formatAmount } from '@/lib/utils';
 
@@ -274,28 +274,33 @@ function here(): Promise<{ lat: number; lng: number } | null> {
   });
 }
 
-export function Emergency({ ride }: { ride: Ride }) {
+/** `ride` فارغةً: من «حسابي ← الدعم» خارجَ رحلة — بدولة صاحب الحساب */
+export function Emergency({ ride, country, onInk = true }: { ride: Ride | null; country?: CountryCode; onInk?: boolean }) {
+  const ui = useUi();
   const [open, setOpen] = useState(false);
   const [number, setNumber] = useState<string | null>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState<string | null>(null);
+  const riding = ride !== null;
   useEffect(() => {
+    if (!riding) return undefined;
     const show = () => setOpen(true);
     window.addEventListener(EMERGENCY_EVENT, show);
     return () => window.removeEventListener(EMERGENCY_EVENT, show);
-  }, []);
+  }, [riding]);
+  const at = ride?.country_code ?? country;
   useEffect(() => {
-    if (!open || number !== null) return;
-    supportContacts(ride.country_code)
+    if (!open || number !== null || !at) return;
+    supportContacts(at)
       .then((row) => setNumber(row.emergency_number))
       .catch(() => undefined);
-  }, [open, number, ride.country_code]);
+  }, [open, number, at]);
   const alert = async () => {
     setState('sending');
     setError(null);
     try {
       const spot = await here();
-      const sent = await pressEmergency({ app: 'driver', ride_id: ride.id, ...(spot ?? {}) });
+      const sent = await pressEmergency({ app: 'driver', ...(ride ? { ride_id: ride.id } : {}), ...(spot ?? {}) });
       if (sent.emergency_number) setNumber(sent.emergency_number);
       setState('sent');
     } catch (caught) {
@@ -305,7 +310,7 @@ export function Emergency({ ride }: { ride: Ride }) {
   };
   return (
     <SosPanel
-      onInk
+      onInk={onInk}
       open={open}
       onToggle={() => setOpen((value) => !value)}
       state={state}
@@ -313,7 +318,7 @@ export function Emergency({ ride }: { ride: Ride }) {
       error={error}
       onAlert={() => void alert()}
       onCall={() => void Linking.openURL(`tel:${number}`).catch(() => undefined)}
-      texts={{ title: tr('طوارئ'), alert: tr('نبّه فريق TAXO الآن'), sending: tr('يُرسل…'), sent: tr('وصل التنبيه — فريق TAXO يتابع رحلتك الآن.'), call: tr('اتّصل بالطوارئ') }}
+      texts={{ title: tr('طوارئ'), alert: tr('نبّه فريق TAXO الآن'), sending: tr('يُرسل…'), sent: ride ? tr('وصل التنبيه — فريق TAXO يتابع رحلتك الآن.') : ui.pick('وصل التنبيه — فريق TAXO يتواصل معك الآن.', 'Alerte reçue — l’équipe TAXO vous contacte.'), call: tr('اتّصل بالطوارئ') }}
     />
   );
 }

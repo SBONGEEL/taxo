@@ -63,7 +63,12 @@ public class LauncherPlugin extends Plugin {
     /** نبضةٌ للشيفرة الحيّة بلا شاشة — تُجدّد بها الجلسةَ فيبقى رمزُ القبول صالحاً. */
     static void beat() {
         LauncherPlugin plugin = live;
-        if (plugin != null) plugin.notifyListeners("beat", new JSObject(), false);
+        if (plugin == null) return;
+        try {
+            plugin.notifyListeners("beat", new JSObject(), false);
+        } catch (RuntimeException gone) {
+            // **الواجهةُ أُغلقت والخدمةُ باقية** (تعطّلٌ مقيسٌ ٣١/١٢، 2414): لا مستمعَ للنبضة — ولا تُسقط الخدمةَ التي تُبقي الكابتنَ متّصلاً
+        }
     }
 
     @Override

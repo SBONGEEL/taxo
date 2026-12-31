@@ -141,6 +141,9 @@ interface Batch {
   sentAt: number;
 }
 
+/** قراءةُ موقعٍ أقدمُ من هذا تُرسل بعمرها */
+const OLD_FIX_SECONDS = 15 * 60;
+
 /** إعادةُ دفعةٍ لم يُقَرّ بها — والإقرارُ يصل في أجزاءٍ من الثانية عادةً */
 const RESEND_MS = 5_000;
 
@@ -452,7 +455,9 @@ export class DriverSocket {
     const fix = this.fix();
     if (!fix) return;
     this.holding = false;
-    const sentOverSocket = this.send({ type: "location", ...fix });
+    // **وعمرُ القراءة معها** (أمرُ المالك ١/١/٢٠٢٧) — من توقّف GPS عنده لا يُقرأ «هنا الآن»: فوق ربع ساعةٍ يعرفه الخادمُ قديماً
+    const age = Math.floor((Date.now() - (this.last?.timestamp ?? Date.now())) / 1000);
+    const sentOverSocket = this.send({ type: "location", ...fix, ...(age >= OLD_FIX_SECONDS ? { age: Math.min(age, 86_400) } : {}) });
     if (!sentOverSocket) {
       if (this.restInFlight) return;
       this.restInFlight = true;

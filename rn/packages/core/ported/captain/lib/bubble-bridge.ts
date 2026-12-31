@@ -140,6 +140,10 @@ export function useBubbleBridge({ country, ride, currencyLabel, breakUntil }: Op
   const hasBookings = useFeature(country, "guaranteed_booking_enabled");
   const hasUnconfirmed = useFeature(country, "unconfirmed_payments_enabled");
   const rideJson = bubbleRide(ride);
+  // **طوارئُ الزرّ العائم في الرحلة وحدَها** (أمرُ المالك ١/١/٢٠٢٧): ضغطةٌ مطوّلةٌ عليه وهو في الجيب أو يُسحب كانت ترسل طوارئَ بلا رحلة —
+  // أربعٌ في أسبوع كلُّها كذلك. وخارجَ الرحلة بابُها في «حسابي ← الدعم»
+  const sosAt = BUBBLE_FLAGS.indexOf("bubble_sos");
+  values[sosAt] = values[sosAt] && ride !== null;
   const flagsKey = values.map((on) => (on ? "1" : "0")).join("");
 
   useEffect(() => {

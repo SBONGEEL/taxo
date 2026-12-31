@@ -12,6 +12,8 @@
 import { PermissionsAndroid, Platform } from 'react-native';
 import { LocationManager } from '@maplibre/maplibre-react-native';
 
+import { steady } from './steady-fix';
+
 type Globals = Record<string, unknown> & { navigator?: Record<string, unknown> };
 const g = globalThis as unknown as Globals;
 
@@ -88,7 +90,7 @@ if (g.navigator && g.navigator.geolocation === undefined) {
       /** مراقبةٌ مستمرّة — **بلا طلب إذن**: الإذنُ يُطلب في موضعه («ابدأ الاستقبال»)، وغيرُ الممنوح يُجاب «مرفوض» كالمتصفّح */
       watchPosition(onFix: OnFix, onFail?: OnFail): number {
         const id = nextWatch++;
-        const listener = (fix: NativeFix) => onFix(toPosition(fix));
+        const listener = (fix: NativeFix) => onFix(steady(toPosition(fix)));
         watches.set(id, listener);
         void locationGranted().then((granted) => {
           if (!watches.has(id)) return;
@@ -119,7 +121,7 @@ if (g.navigator && g.navigator.geolocation === undefined) {
             done = true;
             clearTimeout(timer);
             LocationManager.removeListener(listener);
-            if (fix) onFix(toPosition(fix));
+            if (fix) onFix(steady(toPosition(fix)));
             else onFail?.(TIMED_OUT);
           };
           const listener = (fix: NativeFix) => finish(fix);

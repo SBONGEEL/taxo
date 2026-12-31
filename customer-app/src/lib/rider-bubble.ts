@@ -65,7 +65,9 @@ export function useRiderBubbleBridge({ country, ride, approachMinutes, places, r
   const bubble = useFeature(country, "rider_bubble");
   const widgets = useFeature(country, "rider_widgets_plus");
   const quick = useFeature(country, "quick_replies");
-  const sos = useFeature(country, "bubble_sos");
+  // طوارئُ الزرّ العائم في الرحلة وحدَها (أمرُ المالك ١/١/٢٠٢٧) — لا بلاغَ من ضغطةٍ وهو في الجيب
+  const sosOn = useFeature(country, "bubble_sos");
+  const sos = sosOn && ride !== null;
   const editDest = useFeature(country, "destination_change_in_ride");
   // **أوّلُ وقت وصولٍ عُرف لهذه الرحلة** — منه تمتلئ حلقةُ الاقتراب
   const first = useRef<{ id: string; eta: number } | null>(null);

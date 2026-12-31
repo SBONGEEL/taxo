@@ -29,6 +29,7 @@ import { googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
 import { DISPLAY_LOCALE, digits, ratedAverage } from '@/lib/utils';
 
 import type { CaptainPage } from './pages';
+import { Emergency } from '../trip/Extras';
 
 type Tone = 'ok' | 'warn' | 'danger';
 
@@ -302,6 +303,8 @@ export function Account({ onSupport, onDebt, onPage, onMissions, onMeasure, onSi
         </View>
 
         <Group>{tr('الدعم')}</Group>
+        {/* **الطوارئُ خارجَ الرحلة** (أمرُ المالك ١/١/٢٠٢٧) — وفي الرحلة بابُها في بطاقتها */}
+        <Emergency ride={null} country={code} onInk={false} />
         <View style={list}>
           <Row testID="account-support" icon="chat" label={tr('طلباتي')} sub={tr('محادثاتك مع الدعم والمفقودات والشكاوى')} onPress={onSupport} />
           {/* «تواصل معنا» على واتساب — رقمُ دولتك من اللوحة، وبلا رقمٍ لا صفّ */}

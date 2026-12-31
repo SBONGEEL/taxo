@@ -66,7 +66,7 @@ public class NativeCrashPlugin extends Plugin {
     /** خالصة: «الصنف.الدالّة(الملف:السطر)» سطراً سطراً — بلا نصِّ رسالة. <b>والسقفُ لكلِّ استثناءٍ لا للمكدَّس كلِّه</b> (قِيس في CI
      *  ٢٠٢٦-١١-١٨): سقفٌ واحدٌ يستنفده المكدَّسُ الخارجيّ — إطاراتُ النظام — <b>فلا يبلغ «Caused by»، وهو العلّة</b>. */
     static String framesOf(Throwable error) {
-        StringBuilder out = new StringBuilder();
+        StringBuilder out = new StringBuilder(saidByScript(error));
         Throwable current = error;
         int guard = 0;
         while (current != null && guard++ < MAX_CAUSES) {
@@ -82,6 +82,22 @@ public class NativeCrashPlugin extends Plugin {
             current = current.getCause() == current ? null : current.getCause();
         }
         return out.toString();
+    }
+
+    /**
+     * <b>خطأُ شيفرة الواجهة نصُّه هو العلّة</b> (٣١/١٢: راكبان أُغلق عندهما ولم يُعرف سببٌ — الإطاراتُ كلُّها إطاراتُ المكتبة). فلهذا الصنف وحدَه يُحفظ
+     * أوّلُ نصّه <b>وأرقامُه محجوبة</b>؛ وما سواه بلا نصٍّ كما كان.
+     */
+    static String saidByScript(Throwable error) {
+        Throwable current = error;
+        for (int guard = 0; current != null && guard < 10; guard++) {
+            if (current.getClass().getSimpleName().equals("JavascriptException") && current.getMessage() != null) {
+                String text = current.getMessage().replaceAll("(?<![:@.\\w])\\+?\\d{5,}", "#").replaceAll("[\\w.+-]+@[\\w-]+\\.[\\w.]+", "#");
+                return (text.length() > 1400 ? text.substring(0, 1400) : text) + '\n';
+            }
+            current = current.getCause() == current ? null : current.getCause();
+        }
+        return "";
     }
 
     @PluginMethod
