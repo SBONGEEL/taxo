@@ -29,6 +29,7 @@ const FIRST_MS = 25_000;
 const SPREAD_MS = 60_000;
 const EVERY_MS = 60 * 60 * 1000;
 const RETURN_MS = 20 * 60 * 1000;
+const SETTLE_MS = 2_500;
 const AWAY_MS = IS_TRIAL ? 10_000 : 3 * 60 * 1000;
 
 interface Boot {
@@ -64,6 +65,12 @@ export const liveUpdateId = (): string | null => (Updates.isEnabled && !Updates.
 
 /** **قبل تحميل التطبيق**: ثالثُ إقلاعٍ لم يكتمل من التحديث نفسِه ⇒ يُطلب الرجوعُ ويُعاد التشغيل. ومن أغلقه بيده لا يُعدّ عليه */
 export async function guardLiveBoot(): Promise<void> {
+  // حزمةُ تجربةٍ تُنسي الهاتفَ أنه رأى تعريفَ اللعبة — مرّةً لكلِّ رقم
+  if (IS_TRIAL && process.env.EXPO_PUBLIC_TAXO_TRIAL_INTRO === '1' && store.get('taxo.trial.intro') !== process.env.EXPO_PUBLIC_TAXO_VERSION_CODE) {
+    store.set('taxo.trial.intro', process.env.EXPO_PUBLIC_TAXO_VERSION_CODE ?? '0');
+    store.set('taxo.game-intro', null);
+    store.set('taxo.drive', null);
+  }
   // تجربةُ السقوط على خادم التجربة: حزمةٌ تُبنى بهذا المتغيّر تسقط بعد أن تُرسم
   if (IS_TRIAL && process.env.EXPO_PUBLIC_TAXO_TRIAL_CRASH === '1') setTimeout(() => {
     throw new Error('تجربةُ تحديثٍ معطوب');
@@ -153,6 +160,7 @@ export function useLiveUpdate({ hold, onRunning }: Options): void {
     let busy = false;
     let asked = 0;
     let left = 0;
+    let settle: ReturnType<typeof setTimeout> | undefined;
     const ask = async () => {
       if (busy || ready || now.current || AppState.currentState !== 'active') return;
       busy = true;
@@ -180,14 +188,19 @@ export function useLiveUpdate({ hold, onRunning }: Options): void {
       }
       const away = left === 0 ? 0 : Date.now() - left;
       left = 0;
-      if (ready && away >= AWAY_MS && !now.current && !keep) {
-        void Updates.reloadAsync().catch(() => undefined);
+      // **ولا فورَ العودة**: من عاد بضغطة إشعار (طلبٌ قريب، رحلة) تُفتح شاشتُه بعد لحظة — فيُسأل من جديدٍ بعدها، وإلا ضاع ما ضغطه
+      if (ready && away >= AWAY_MS) {
+        clearTimeout(settle);
+        settle = setTimeout(() => {
+          if (AppState.currentState === 'active' && !now.current && !keep) void Updates.reloadAsync().catch(() => undefined);
+        }, SETTLE_MS);
         return;
       }
       if (Date.now() - asked > RETURN_MS) setTimeout(() => void ask(), 5000 + Math.random() * SPREAD_MS);
     });
     return () => {
       clearTimeout(first);
+      clearTimeout(settle);
       clearInterval(every);
       globalThis.removeEventListener?.('taxo-trial-update', trial);
       sub.remove();

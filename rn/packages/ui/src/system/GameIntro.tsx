@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, type ImageRequireSource, StyleSheet, View } from 'react-native';
-import { elevation, space } from '@taxo/core';
+import { elevation, fonts, space } from '@taxo/core';
 
 import { LineIcon } from './Icon';
 import { Press, Txt } from './primitives';
@@ -131,12 +131,12 @@ const styles = StyleSheet.create({
   thumb: { width: 74, height: 74, borderRadius: 16, overflow: 'hidden', backgroundColor: '#CFE2EF' },
   picture: { width: 74, height: 74 },
   tag: { position: 'absolute', top: 5, start: 5, paddingHorizontal: 8, borderRadius: 10, backgroundColor: '#6B4FD8' },
-  tagText: { fontSize: 11, lineHeight: 18 },
+  tagText: { fontSize: 11, lineHeight: 18, fontFamily: fonts.semibold },
   text: { flex: 1, gap: 3 },
-  title: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  title: { fontSize: 16, lineHeight: 22, fontFamily: fonts.bold },
   line: { fontSize: 12.5, lineHeight: 18 },
   side: { alignItems: 'flex-end', gap: 8 },
   close: { width: 32, height: 28, alignItems: 'center', justifyContent: 'center' },
   play: { minHeight: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: '#FF6B35', alignItems: 'center', justifyContent: 'center' },
-  playText: { fontSize: 14, lineHeight: 20, fontWeight: '700' },
+  playText: { fontSize: 14, lineHeight: 20, fontFamily: fonts.bold },
 });

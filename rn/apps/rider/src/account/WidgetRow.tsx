@@ -4,7 +4,7 @@
 
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { radius, space } from '@taxo/core';
+import { fonts, radius, space } from '@taxo/core';
 import { LineIcon, Press, Txt, useUi } from '@taxo/ui';
 
 import { tr } from '@/lib/i18n';
@@ -47,5 +47,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   tile: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   main: { flex: 1, minWidth: 0 },
-  strong: { fontWeight: '700' },
+  strong: { fontFamily: fonts.bold },
 });

@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import { radius, space } from '@taxo/core';
+import { fonts, radius, space } from '@taxo/core';
 import { Button, Field, LineIcon, Toggle, Txt, useUi } from '@taxo/ui';
 import { Capacitor, type PluginListenerHandle, registerPlugin } from '@capacitor/core';
 
@@ -134,6 +134,6 @@ const styles = StyleSheet.create({
   root: { borderRadius: radius.card, borderWidth: 1, paddingHorizontal: space.xxl, paddingVertical: space.xl, gap: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   tile: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  strong: { fontWeight: '700' },
+  strong: { fontFamily: fonts.bold },
   main: { flex: 1, minWidth: 0 },
 });
