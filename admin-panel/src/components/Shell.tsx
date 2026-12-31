@@ -232,6 +232,8 @@ export const GROUPS: NavGroup[] = [
       { label: "الجمهور", icon: "groups", to: "/audience", permission: MARKETING, marketing: true, hub: "marketing" },
       // **«العروض»** (أمرُ المالك ١٢/١٢ الثالث) — عروضُ الركّاب والكباتن بحالاتها ومن يتحمّل خصمَها
       { label: "العروض", icon: "sell", to: "/marketing/offers", permission: MARKETING, marketing: true, hub: "marketing" },
+      // **«ادعُ 100 صديق»** (أمرُ المالك ٣١/١٢ الثالث) — المكافأةُ مالٌ من TAXO، فالقرارُ له
+      { label: "دعوات الأصدقاء", icon: "group", to: "/invite-goals", roles: ["owner"], hub: "marketing" },
       { label: "العروض والكوبونات", icon: "confirmation_number", to: "/promo-codes", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "الإحالات", icon: "share", to: "/referrals", permission: MARKETING, marketing: true, hub: "marketing" },
       // **«عرض الراكب الجديد»** (أمرُ المالك ٢٣/١٢) — أوّلُ رحلةٍ على TAXO؛ وفيه مال، فللمشرف العامّ

@@ -1,19 +1,17 @@
 /** **الرئيسيّة** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً، البند ٣-أ — `design/OWNER-2026-12-07-NIGHT-PHONE-DEEPLINKS-PANEL.md`).
  *
- * **أربعةُ أشياءَ ولا شيءَ غيرها**، بنصِّ المالك:
- *   ١. **بطاقاتُ أرقامٍ صغيرة، كلُّ بطاقةٍ تفتح صفحتَها** — متّصلون الآن · رحلاتٌ جارية · اكتملت اليوم · تسجيلاتُ اليوم · ينتظرون المراجعة ·
- *      وثائقُ تنتظر · طلباتٌ وشكاوى مفتوحة · قنواتُ الرمز.
- *   ٢. **اختصاراتٌ كبيرة** — على الهاتف شبكةُ أزرارٍ كبيرة.
- *   ٣. **«يحتاج انتباهي»** — ما ينتظر وحدَه، ولكلِّ بندٍ زرُّ فعلٍ واحد. **وفارغاً يقول «لا شيءَ ينتظرك»** لا يختفي: غيابُه لا يُقرأ.
- *   ٤. **بطاقةُ أعطالٍ صغيرة.**
+ * **الترتيبُ من لوحة المالك** (٣١/١٢/٢٠٢٦، https://claude.ai/artifact/8HPssR9vRBXqxSXzGBFN36، وأمرُه الأخير: «الطوارئ في الأعلى»):
+ *   الطوارئ ⇐ من ينتظر كابتناً وأربعةُ أرقامٍ الآن ⇐ ما ينتظر موافقتك (وبجانبه الخريطةُ على الحاسوب) ⇐ اختصاراتُ ما يُستعمل كثيراً ⇐ النطاقُ
+ *   والإشعارُ السريع ⇐ أرقامُ اليوم والمال ⇐ الأعطال ⇐ «المزيد». **ولا شيءَ حُذف**: كلُّ ما كان في الرئيسيّة هنا، وكلٌّ بصلاحيّته.
+ *   **وبلا ألسنة**: عناوينُها `role="heading"` لا `h2` — `Topics` يجعل كلَّ `h2` لساناً يُخفى، والشاشةُ هنا تُقرأ نزولاً.
  *
  * **وما كان هنا انتقل ولم يُحذف**: الإيرادُ والرسمان وتوزيعُ الدفع وسعةُ الخادم في «أرقام السوق» (`/numbers`) — صفحةٌ لموضوعٍ واحد.
  *
  * **وكلُّ رقمٍ يصل جاهزاً** (§14): العدُّ في `services/stats.py` (`overview`)، ولا يُجمع هنا رقمان. **ولا يُرسم ما لا يملكه الداخل**: كلُّ بطاقةٍ
  * واختصارٍ وبندِ انتباهٍ يمرّ بـ`useNavAccess` — الشرطُ نفسُه الذي يرسم القائمة (البند ٣-ج).
  */
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { type ReactNode, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 
 import { ApiError } from "@/api/client";
@@ -53,6 +51,7 @@ interface Card {
   to: string;
   hint?: string;
   bad?: boolean;
+  icon?: string;
 }
 
 interface Shortcut {
@@ -61,17 +60,50 @@ interface Shortcut {
   to: string;
 }
 
-const SHORTCUTS: Shortcut[] = [
-  // **«الكباتن» اختصارٌ واحد** (أمرُ ٢٠٢٦-١٢-٠٨، البند ٧) — كانت ثلاثةً لصفحةٍ واحدة
+/** **ما يُستعمل كثيراً** — `to` صفحة، أو `at` قسمٌ في هذه الشاشة نفسِها */
+const WORK: (Omit<Shortcut, "to"> & { to: string; at?: string })[] = [
   { label: "الكباتن", icon: "badge", to: "/drivers" },
-  { label: "قائمة الركّاب", icon: "group", to: "/riders" },
-  { label: "الرحلات الحيّة", icon: "map", to: "/live-map" },
-  { label: "التسويق", icon: "campaign", to: "/campaigns" },
-  { label: "إضافة أيّامٍ مجّانيّة", icon: "workspace_premium", to: "/subscriptions/gifts" },
-  { label: "حسابٌ جديد", icon: "person_add", to: "/accounts/new" },
-  { label: "الشكاوى والطلبات", icon: "support_agent", to: "/support" },
-  { label: "قنوات رمز التحقّق", icon: "sms", to: "/otp-channels" },
+  { label: "الركّاب", icon: "group", to: "/riders" },
+  { label: "الخريطة الحيّة", icon: "map", to: "/live-map" },
+  { label: "الشكاوى", icon: "support_agent", to: "/support" },
+  { label: "نطاق الكباتن", icon: "route", to: "/", at: "home-range" },
+  { label: "إشعار سريع", icon: "campaign", to: "/campaigns", at: "home-notify" },
+  { label: "سجل الرحلات", icon: "receipt_long", to: "/rides" },
+  { label: "التسعير", icon: "payments", to: "/categories-pricing" },
 ];
+
+/** ما قلّ استعمالُه — باقٍ كلُّه، بعد ما يحتاج تصرّفاً */
+const MORE: Shortcut[] = [
+  { label: "حساب جديد", icon: "person_add", to: "/accounts/new" },
+  { label: "أيام مجانية", icon: "workspace_premium", to: "/subscriptions/gifts" },
+  { label: "التسويق", icon: "campaign", to: "/campaigns" },
+  { label: "دعوات الأصدقاء", icon: "group", to: "/invite-goals" },
+  { label: "قنوات الرمز", icon: "sms", to: "/otp-channels" },
+  { label: "كل الأعطال", icon: "bug_report", to: "/errors" },
+];
+
+/** عنوانُ قسمٍ بلا `h2` — انظر رأسَ الملفّ */
+function Heading({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <p id={id} className="ad-home-box-title" role="heading" aria-level={2}>
+      {children}
+    </p>
+  );
+}
+
+const WIDE = "(min-width: 1024px)";
+
+/** **الخريطةُ على الحاسوب وحدَه** — على الهاتف اختصارُها، فلا تُجلب مواقعُ أحدٍ لشاشةٍ لا تعرضها */
+function useWide(): boolean {
+  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
+  useEffect(() => {
+    const query = window.matchMedia(WIDE);
+    const change = () => setWide(query.matches);
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  }, []);
+  return wide;
+}
 
 export function HomeScreen() {
   const navigate = useNavigate();
@@ -80,7 +112,9 @@ export function HomeScreen() {
   const [data, setData] = useState<Overview | null>(null);
   const [channels, setChannels] = useState<OtpChannels | null>(null);
   const [emergencies, setEmergencies] = useState<number | null>(null);
+  const [errors, setErrors] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const wide = useWide();
 
   useEffect(() => {
     let alive = true;
@@ -97,6 +131,7 @@ export function HomeScreen() {
     // **ما لا يملكه الداخلُ لا يُسأل عنه** — والخادمُ يردّه على كلِّ حال، فالخطأُ هنا صمتٌ لا سطرٌ أحمر
     if (can("/otp-channels")) getOtpChannels(country).then((value) => alive && setChannels(value)).catch(() => undefined);
     if (can("/emergencies")) listEmergencies("open").then((rows) => alive && setEmergencies(rows.length)).catch(() => undefined);
+    if (can("/errors")) listErrorGroups({ status: "open", sort: "users", hours: 24 * 7, limit: 100 }).then((rows) => alive && setErrors(rows.length)).catch(() => undefined);
     return () => {
       alive = false;
     };
@@ -105,129 +140,166 @@ export function HomeScreen() {
 
   const otp = channelState(channels);
   const n = (value: number) => digits(String(value));
-  const cards: Card[] = data
+  /** **ما ينتظر موافقته** — بندٌ بعددٍ صفرٍ لا يُرسم، ولكلِّ بندٍ زرٌّ واحد */
+  const waiting = data
     ? [
-        { label: "كباتن متّصلون الآن", value: n(data.online_drivers), to: can("/live-map") ? "/live-map" : "/drivers" },
-        { label: "رحلاتٌ جارية", value: n(data.active_rides), to: can("/live-map") ? "/live-map" : "/rides" },
-        { label: "رحلاتٌ اكتملت اليوم", value: n(data.completed_rides), to: "/rides" },
-        {
-          label: "تسجيلاتُ اليوم",
-          value: n(data.new_accounts),
-          hint: `منهم ${n(data.new_drivers)} كابتن`,
-          to: "/riders",
-        },
-        { label: "ينتظرون المراجعة", value: n(data.pending_review), to: "/drivers?tab=review", bad: data.pending_review > 0 },
-        { label: "وثائقُ تنتظر", value: n(data.pending_documents), to: "/drivers?tab=docs_pending", bad: data.pending_documents > 0 },
-        { label: "طلباتٌ وشكاوى مفتوحة", value: n(data.open_tickets), to: "/support", bad: data.open_tickets > 0 },
-        ...(otp ? [{ label: "قنواتُ الرمز", value: otp.text, to: "/otp-channels", bad: otp.bad }] : []),
+        { count: data.pending_review, title: "كباتن ينتظرون المراجعة", action: "راجِع", to: "/drivers?tab=review" },
+        { count: data.pending_documents, title: "وثائق تنتظر القرار", action: "افتح", to: "/drivers?tab=docs_pending" },
+        { count: data.pending_withdrawals, title: "طلبات سحب", action: "راجِع", to: "/finance" },
+        { count: data.open_tickets, title: "شكاوى مفتوحة", action: "ردّ", to: "/support" },
+        { count: data.open_disputes, title: "نزاعات", action: "افصل", to: "/disputes" },
+      ].filter((item) => item.count > 0 && can(item.to))
+    : [];
+  const pending = waiting.reduce((sum, item) => sum + item.count, 0);
+
+  const live = can("/live-map") ? "/live-map" : null;
+  const now: Card[] = data
+    ? [
+        { label: "رحلات جارية", value: n(data.active_rides), to: live ?? "/rides", icon: "directions_car" },
+        { label: "كباتن متصلون", value: n(data.online_drivers), to: live ?? "/drivers", icon: "badge" },
+        ...(errors !== null ? [{ label: "أعطال مفتوحة", value: errors >= 100 ? `${n(100)}+` : n(errors), to: "/errors", icon: "bug_report", bad: errors > 0 }] : []),
+        { label: "ينتظر موافقتك", value: n(pending), to: waiting[0]?.to ?? "/drivers", icon: "pending_actions" },
+      ].filter((card) => can(card.to))
+    : [];
+  const today: Card[] = data
+    ? [
+        { label: "رحلات اكتملت اليوم", value: n(data.completed_rides), to: "/rides" },
+        { label: "تسجيلات اليوم", value: n(data.new_accounts), hint: `منهم ${n(data.new_drivers)} كابتن`, to: "/riders" },
+        ...(otp ? [{ label: "قنوات الرمز", value: otp.text, to: "/otp-channels", bad: otp.bad }] : []),
       ].filter((card) => can(card.to))
     : [];
 
-  /** **ما ينتظر وحدَه** — بندٌ بعددٍ صفرٍ لا يُرسم، ولكلِّ بندٍ زرٌّ واحد */
-  const waiting = data
-    ? [
-        { count: emergencies ?? 0, title: "حالاتُ طوارئ مفتوحة", action: "افتح", to: "/emergencies", urgent: true },
-        { count: otp?.bad ? 1 : 0, title: `قنواتُ الرمز: ${otp?.text ?? ""}`, action: "أصلِح", to: "/otp-channels", urgent: true },
-        { count: data.pending_review, title: "كباتنُ ينتظرون المراجعة", action: "راجِع", to: "/drivers?tab=review" },
-        { count: data.pending_documents, title: "وثائقُ تنتظر القرار", action: "افتح الوثائق", to: "/drivers?tab=docs_pending" },
-        { count: data.open_disputes, title: "نزاعاتٌ مفتوحة", action: "افصل", to: "/disputes" },
-        { count: data.open_tickets, title: "طلباتٌ وشكاوى مفتوحة", action: "ردّ", to: "/support" },
-        { count: data.pending_withdrawals, title: "طلباتُ سحبٍ تنتظر", action: "راجِع", to: "/finance" },
-      ].filter((item) => item.count > 0 && can(item.to))
-    : [];
-
-  const shortcuts = SHORTCUTS.filter((item) => can(item.to));
-  /** **أرقامُ اليوم والوصولُ السريع في الرئيسيّة وحدَها** (أمرُ المالك ١٦/١٢، ٣أ): كان كلُّ زرٍّ في الشريط يُبقيهما فوق صفحته فتأتي
-   *  في آخرها بعد تمريرٍ طويل. **فيُرسمان مع الزرّ الأوّل (الافتراضيّ) وحدَه** — والشريطُ نفسُه (`Topics`) وأقسامُه كما هي. */
-  const [params] = useSearchParams();
-  const onFirstTopic = (params.get("topic") ?? "0") === "0";
+  // «نطاق الكباتن» بطاقتُه ظاهرةٌ لكلِّ من يرى الرئيسيّة — فاختصارُه مثلُها
+  const work = WORK.filter((item) => item.at === "home-range" || can(item.to));
+  const more = MORE.filter((item) => can(item.to));
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
     <Shell title="الرئيسيّة" subtitle="ما يجري الآن، وما ينتظرك، والطريقُ إلى كلِّ شيء">
       <ErrorNote message={error} />
-      {/* **«نطاق الكباتن» أوّلاً** (أمرُ المالك ٣٠/١٢) — ظاهرةٌ دون تمرير، ولا تنتظر أرقامَ اليوم */}
-      {/* **ومن ينتظر كابتناً قبل كلِّ شيء** (أمرُ المالك ٣١/١٢ الثاني) */}
-      {onFirstTopic ? <WaitingRidesCard /> : null}
-      {onFirstTopic ? <CaptainRangeCard /> : null}
-      {data === null ? (
-        error ? null : (
-          <div className="ad-sec-loading">
-            <Spinner />
-          </div>
-        )
-      ) : (
-        <>
-          {/* **الأهمُّ أوّلاً** (أمرُ المالك ١٥/١٢، لوحةُ https://claude.ai/artifact/CNo3CSUa2zfMAMriLjaRPq): «يحتاج انتباهي» ⇐ موعدُ دفع الخادم
-              (للمالك وحدَه) ⇐ أرقامُ اليوم ⇐ الوصولُ السريع ⇐ الخريطةُ الحيّة ⇐ الأعطال. **تغيّر الترتيبُ وحدَه**: كلُّ قسمٍ بصلاحيّته كما كان
-              (`can(...)`)، والأرقامُ من الحساب نفسِه. */}
-          {/* **أيقونةُ كلِّ زرٍّ في الشريط** (موافقةُ المالك ١٦/١٢، ١) — `data-topic-icon` على القسم، يقرؤها `Topics`؛ وأقسامٌ بلاها (إعداداتُ المشرف) كما هي */}
-          <section className="ad-home-box attention" aria-labelledby="home-attention" data-testid="home-attention" data-topic-icon="pending_actions">
-            <h2 id="home-attention" className="ad-home-box-title">
-              يحتاج انتباهي
-            </h2>
-            {waiting.length === 0 ? (
-              <p className="ad-home-empty">لا شيءَ ينتظرك الآن.</p>
-            ) : (
-              <ul className="ad-home-waits">
-                {waiting.map((item) => (
-                  <li key={item.title} className={item.urgent ? "ad-home-wait urgent" : "ad-home-wait"}>
-                    <span className="ad-home-wait-count">{n(item.count)}</span>
-                    <span className="ad-home-wait-title">{item.title}</span>
-                    <Button size="sm" variant={item.urgent ? "primary" : "secondary"} onClick={() => navigate(item.to)}>
-                      {item.action}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+      <div className="ad-home2">
+        {/* **الطوارئُ فوق كلِّ شيء** — وبلا طوارئَ سطرٌ هادئٌ يقول ذلك، فغيابُها لا يُقرأ */}
+        {emergencies !== null ? (
+          <Link to="/emergencies" className={emergencies > 0 ? "ad-sos on" : "ad-sos"} data-testid="home-emergencies">
+            <Icon name="sos" />
+            <b>{emergencies > 0 ? `${n(emergencies)} ${emergencies === 1 ? "حالة طوارئ مفتوحة" : "حالات طوارئ مفتوحة"}` : "لا حالات طوارئ الآن"}</b>
+            {emergencies > 0 ? <span className="ad-sos-go">افتح الآن</span> : null}
+          </Link>
+        ) : null}
 
-          {/* **المال** (إضافةُ المالك ١٨/١٢، ٣) — زرُّ «المالية» في تطبيق المشرف وبطاقةُ «المال الآن» على الويب، لمن له صلاحيّةٌ ماليّة وحدَه */}
-          <FinanceHomeCard />
+        <div className="ad-now">
+          <WaitingRidesCard />
+          {now.map((card) => (
+            <Link key={card.label} to={card.to} className={card.bad ? "ad-now-tile bad" : "ad-now-tile"}>
+              <span>
+                <strong>{card.value}</strong>
+                {card.icon ? <Icon name={card.icon} /> : null}
+              </span>
+              <span>{card.label}</span>
+            </Link>
+          ))}
+        </div>
 
-          {/* **موعدُ دفع الخادم** (أمرُ المالك ١٥/١٢ الثاني، ٦) — للمالك وحدَه، تُخفي نفسَها لغيره */}
-          <ServerBillingCard />
-
-          {onFirstTopic ? (
+        {data === null ? (
+          error ? null : (
+            <div className="ad-sec-loading">
+              <Spinner />
+            </div>
+          )
+        ) : (
           <>
-          {cards.length ? <h2 className="ad-home-sec">أرقامُ اليوم</h2> : null}
-          <div className="ad-home-kpis" data-testid="home-kpis">
-            {cards.map((card) => (
-              <button
-                key={card.label}
-                type="button"
-                className={card.bad ? "ad-home-kpi bad" : "ad-home-kpi"}
-                onClick={() => navigate(card.to)}
-              >
-                <span className="ad-home-kpi-label">{card.label}</span>
-                <span className="ad-home-kpi-value">{card.value}</span>
-                {card.hint ? <span className="ad-home-kpi-hint">{card.hint}</span> : null}
-              </button>
-            ))}
-          </div>
+            <div className="ad-home2-duo">
+              {wide ? <HomeLiveMap /> : null}
+              <section className="ad-home-box attention" aria-labelledby="home-attention" data-testid="home-attention">
+                <Heading id="home-attention">ينتظر موافقتك</Heading>
+                {waiting.length === 0 ? (
+                  <p className="ad-home-empty">لا شيء ينتظرك الآن.</p>
+                ) : (
+                  <ul className="ad-home-waits">
+                    {waiting.map((item) => (
+                      <li key={item.title} className="ad-home-wait">
+                        <span className="ad-home-wait-count">{n(item.count)}</span>
+                        <span className="ad-home-wait-title">{item.title}</span>
+                        <Button size="sm" variant="secondary" onClick={() => navigate(item.to)}>
+                          {item.action}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
 
-          {shortcuts.length || can("/campaigns") ? <h2 className="ad-home-sec">الوصولُ السريع</h2> : null}
-          {shortcuts.length ? (
-            <nav className="ad-home-shortcuts" aria-label="اختصارات" data-testid="home-shortcuts">
-              {shortcuts.map((item) => (
-                <Link key={item.label} to={item.to} className="ad-home-shortcut">
-                  <Icon name={item.icon} />
-                  <span>{item.label}</span>
-                </Link>
-              ))}
-            </nav>
-          ) : null}
+            {work.length ? (
+              <nav aria-labelledby="home-work" data-testid="home-shortcuts">
+                <Heading id="home-work">عمل اليوم</Heading>
+                <div className="ad-work">
+                  {work.map((item) =>
+                    item.at ? (
+                      <button key={item.label} type="button" onClick={() => jump(item.at ?? "")}>
+                        <Icon name={item.icon} />
+                        <span>{item.label}</span>
+                      </button>
+                    ) : (
+                      <Link key={item.label} to={item.to}>
+                        <Icon name={item.icon} />
+                        <span>{item.label}</span>
+                      </Link>
+                    ),
+                  )}
+                </div>
+              </nav>
+            ) : null}
+
+            <div className="ad-home2-duo even">
+              <div id="home-range">
+                <CaptainRangeCard />
+              </div>
+              {/* **«إرسال إشعار»** (أمرُ ٠٨/١٢ الثالث/٣) — لمن يرى الحملات وحدَه، والبابُ بابُها */}
+              {can("/campaigns") ? (
+                <div id="home-notify">
+                  <QuickNotifyCard />
+                </div>
+              ) : null}
+            </div>
+
+            <div className="ad-home2-duo money">
+              <section className="ad-home-box" aria-labelledby="home-today" data-testid="home-kpis">
+                <Heading id="home-today">أرقام اليوم</Heading>
+                <div className="ad-today">
+                  {today.map((card) => (
+                    <Link key={card.label} to={card.to} className={card.bad ? "bad" : undefined}>
+                      <strong>{card.value}</strong>
+                      <span>{card.label}</span>
+                      {card.hint ? <span className="ad-home-kpi-hint">{card.hint}</span> : null}
+                    </Link>
+                  ))}
+                </div>
+              </section>
+              {/* **المال** (إضافةُ المالك ١٨/١٢، ٣) — لمن له صلاحيّةٌ ماليّة وحدَه */}
+              <FinanceHomeCard />
+            </div>
+
+            {/* **موعدُ دفع الخادم** (أمرُ المالك ١٥/١٢ الثاني، ٦) — للمالك وحدَه، تُخفي نفسَها لغيره */}
+            <ServerBillingCard />
+            {can("/errors") ? <ErrorsCard /> : null}
+
+            {more.length ? (
+              <nav className="ad-home-box" aria-labelledby="home-more" data-testid="home-more">
+                <Heading id="home-more">المزيد</Heading>
+                <div className="ad-more">
+                  {more.map((item) => (
+                    <Link key={item.label} to={item.to}>
+                      <Icon name={item.icon} />
+                      <span>{item.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </nav>
+            ) : null}
           </>
-          ) : null}
-
-          {/* **«إرسال إشعار»** (أمرُ ٠٨/١٢ الثالث/٣) — لمن يرى الحملات وحدَه، والبابُ بابُها */}
-          {can("/campaigns") ? <QuickNotifyCard /> : null}
-
-          <HomeLiveMap />
-
-          {can("/errors") ? <ErrorsCard /> : null}
-        </>
-      )}
+        )}
+      </div>
     </Shell>
   );
 }
@@ -290,9 +362,9 @@ function FinanceHomeCard() {
 
   return (
     <section className="ad-home-box" aria-labelledby="home-finance" data-testid="home-finance" data-topic-icon="account_balance_wallet">
-      <h2 id="home-finance" className="ad-home-box-title">
+      <Heading id="home-finance">
         المال الآن
-      </h2>
+      </Heading>
       <div className="ad-fin-tiles">
         {tiles.map((tile) => (
           <Link key={tile.label} to={tile.to} className={tile.value > 0 && tile.to !== "/payment-system" ? "ad-home-kpi bad" : "ad-home-kpi"}>
@@ -330,9 +402,9 @@ function ErrorsCard() {
   if (rows === null) return null;
   return (
     <section className="ad-home-box ad-home-errors" aria-labelledby="home-errors" data-testid="home-errors" data-topic-icon="bug_report">
-      <h2 id="home-errors" className="ad-home-box-title">
+      <Heading id="home-errors">
         الأعطال المفتوحة — آخر 7 أيّام
-      </h2>
+      </Heading>
       {rows.length === 0 ? (
         <p className="ad-home-empty">لا أعطالَ مفتوحة.</p>
       ) : (
@@ -362,9 +434,9 @@ function HomeLiveMap() {
   if (!allowed) return null;
   return (
     <section className="ad-home-box ad-home-live" aria-labelledby="home-live" data-topic-icon="map">
-      <h2 id="home-live" className="ad-home-box-title">
+      <Heading id="home-live">
         الخريطة الحيّة
-      </h2>
+      </Heading>
       <div className="ad-home-live-map">
         {data === null ? (
           <div className="ad-sec-loading">

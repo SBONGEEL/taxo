@@ -24,6 +24,11 @@ from app.models.enums import CountryCode
 USE_FREE = "free"
 #: رحلةٌ دفعها صاحبُ العرض كاملةً وبقي عرضُه لرحلةٍ قادمة
 USE_KEPT = "kept"
+#: رحلةٌ حملت مكافأةَ «ادعُ 100 صديق» (`services/invite_goals.py`) — الدفترُ واحدٌ لأنّ الدفعَ واحد
+USE_INVITE = "invite"
+USE_INVITE_SMALL = "invite20"
+#: مكافآتُ الدعوات — وما عداها الرحلةُ المجانيّةُ نفسُها
+INVITE_USES = (USE_INVITE, USE_INVITE_SMALL)
 
 DEFAULT_BUSY_MESSAGE = "الكباتن مشغولون حالياً، حاول بعد قليل"
 
@@ -54,7 +59,7 @@ class FirstRideSetting(UUIDMixin, TimestampMixin, Base):
 
 class FirstRideUse(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "first_ride_uses"
-    __table_args__ = (CheckConstraint(f"kind IN ('{USE_FREE}', '{USE_KEPT}')", name="first_ride_use_kind"),)
+    __table_args__ = (CheckConstraint(f"kind IN ('{USE_FREE}', '{USE_KEPT}', '{USE_INVITE}', '{USE_INVITE_SMALL}')", name="first_ride_use_kind"),)
 
     ride_id: Mapped[uuid.UUID] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("rides.id", ondelete="CASCADE"), nullable=False, unique=True

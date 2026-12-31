@@ -93,6 +93,9 @@ const AlertSettingsScreen = lazy(() =>
 const AlertPreviewScreen = lazy(() =>
   import("@/screens/AlertPreview").then((m) => ({ default: m.AlertPreviewScreen })),
 );
+const InviteGoalsScreen = lazy(() =>
+  import("@/screens/InviteGoals").then((m) => ({ default: m.InviteGoalsScreen })),
+);
 const WaitingRidesScreen = lazy(() =>
   import("@/screens/WaitingRides").then((m) => ({ default: m.WaitingRidesScreen })),
 );
@@ -771,6 +774,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <OverviewScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/invite-goals"
+                    element={
+                      <Guarded>
+                        <InviteGoalsScreen />
                       </Guarded>
                     }
                   />

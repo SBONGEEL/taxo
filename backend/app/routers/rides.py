@@ -140,16 +140,16 @@ async def _priced_for_preview(redis, rider_id: uuid.UUID, fare: Decimal, policy)
     return Decimal(priced) if priced else fare
 
 
-async def _first_ride_quote(session, rider: User, payload: RideEstimateRequest, quote, policy, fare: Decimal | None) -> FirstRideQuoteOut | None:
+async def _first_ride_quote(session, rider: User, payload: RideEstimateRequest, quote, policy, fare: Decimal | None, *, booking: bool = False) -> FirstRideQuoteOut | None:
     """**كم يدفع الراكبُ من رحلته الأولى** — لكلِّ خدمةٍ فوريّة، على ما بقي بعد خصم المشاركة (`fare`)، وبالشروط نفسِها التي يتحقّق عليها الطلب."""
     from app.services import first_ride
 
     if quote.route is None or fare is None:
         return None
-    offer = await first_ride.for_rider(session, rider)
+    offer = await first_ride.quote_for(session, rider, fare, quote.currency, booking=booking)
     if offer is None or quote.route.distance_km < first_ride.min_km_for(offer.min_ride_km, hourly=bool(payload.hourly_hours)):
         return None
-    covered = pricing.round_money(min(offer.max_amount, fare), quote.currency)
+    covered = offer.amount
     left = fare - covered
     return FirstRideQuoteOut(
         covered_amount=covered, due_amount=rounding.rounded(left, policy) if left > 0 else Decimal("0.000"), max_amount=offer.max_amount
@@ -315,7 +315,7 @@ async def estimate_ride(
         first_ride_share=await _first_ride_quote(session, rider, payload, quote, policy, shared_exact),
         # **الموعدُ رحلةٌ عاديّةٌ بسعرها** — لا طردَ ولا ساعاتٍ فيه
         first_ride_booking=(
-            await _first_ride_quote(session, rider, payload, quote, policy, quote.fare)
+            await _first_ride_quote(session, rider, payload, quote, policy, quote.fare, booking=True)
             if not payload.is_parcel
             and not payload.hourly_hours
             and await settings_service.is_feature_enabled(session, rider.country_code, FeatureKey.SCHEDULED_RIDES_ENABLED)

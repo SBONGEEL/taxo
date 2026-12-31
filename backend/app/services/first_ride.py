@@ -34,7 +34,7 @@ from app.models.booking import RideBooking
 from app.models.device import DeviceToken
 from app.models.driver import Driver
 from app.models.enums import BookingStatus, Currency, CountryCode, DriverStatus, PaymentMethod, PaymentStatus, RideStatus
-from app.models.first_ride import DEFAULT_BUSY_MESSAGE, USE_FREE, USE_KEPT, FirstRideSetting, FirstRideUse
+from app.models.first_ride import DEFAULT_BUSY_MESSAGE, INVITE_USES, USE_FREE, USE_KEPT, FirstRideSetting, FirstRideUse
 from app.models.intercity import IntercityBooking, IntercityTrip
 from app.models.payment import Payment
 from app.models.referral import Referral
@@ -233,6 +233,28 @@ async def for_rider(session: AsyncSession, rider: User) -> RiderOffer | None:
     )
 
 
+@dataclass(frozen=True)
+class Cover:
+    """**ما تتحمّله TAXO من هذه الأجرة الآن** — الرحلةُ المجانيّةُ إن كانت له، وإلا مكافأةُ دعواته (`invite_goals`)."""
+
+    amount: Decimal
+    max_amount: Decimal
+    min_ride_km: Decimal
+
+
+async def quote_for(session: AsyncSession, rider: User, fare: Decimal, currency: Currency, *, booking: bool = False) -> Cover | None:
+    """`booking`: موعدٌ لاحق — تُحجز له الرحلةُ المجانيّةُ وحدَها (`hold_for`)؛ ومكافأةُ الدعوات لها أيّامُها فتُستعمل الآن."""
+    from app.services import invite_goals
+
+    offer = await for_rider(session, rider)
+    if offer is not None:
+        return Cover(amount=pricing.round_money(min(offer.max_amount, fare), currency), max_amount=offer.max_amount, min_ride_km=offer.min_ride_km)
+    goal = None if booking else await invite_goals.reward_for(session, rider)
+    if goal is None:
+        return None
+    return Cover(amount=pricing.round_money(min(invite_goals.cover_for(goal, fare, currency), fare), currency), max_amount=goal.max_amount, min_ride_km=ZERO)
+
+
 def min_km_for(minimum: Decimal, *, hourly: bool) -> Decimal:
     return ZERO if hourly else minimum
 
@@ -261,7 +283,7 @@ async def attach(session: AsyncSession, *, ride: Ride, rider: User, held: RideBo
     await lock_offer(session, rider.id)
     setting = await settings_for(session, ride.country_code)
     if not is_open(setting, test=rider.is_test) or not await _may_take(session, rider, setting):
-        raise FirstRideUnavailable()
+        return await _attach_reward(session, ride=ride, rider=rider)
     # **بالساعة لا مسافةَ تُشترط**: أقلُّها ساعةٌ مدفوعة، وقد تُطلب بلا وجهة
     least = min_km_for(setting.min_ride_km, hourly=ride.ride_type == "hourly")
     if ride.distance_km < least:
@@ -271,6 +293,21 @@ async def attach(session: AsyncSession, *, ride: Ride, rider: User, held: RideBo
         rider_id=rider.id, country_code=ride.country_code, kind=USE_FREE, device_ids=await _marks_of(session, rider),
         min_ride_km_at_ride=least,
     )
+
+
+async def _attach_reward(session: AsyncSession, *, ride: Ride, rider: User) -> FirstRideUse:
+    """**مكافأةُ «ادعُ 100 صديق»** تحت القفل نفسِه — النسبةُ من الأجرة المقدَّرة حتى السقف تُجمَّد هنا، ولا أقلَّ مسافةٍ لها."""
+    from app.services import invite_goals
+
+    goal = await invite_goals.reward_for(session, rider)
+    if goal is None:
+        raise FirstRideUnavailable()
+    ride.first_ride_cover_at_ride = invite_goals.cover_for(goal, ride.estimated_fare, ride.currency)
+    return FirstRideUse(rider_id=rider.id, country_code=ride.country_code, kind=invite_goals.USE_OF[goal.offer], device_ids=[], min_ride_km_at_ride=ZERO)
+
+
+async def _is_reward(session: AsyncSession, ride: Ride) -> bool:
+    return await session.scalar(select(FirstRideUse.kind).where(FirstRideUse.ride_id == ride.id)) in INVITE_USES
 
 
 async def my_card(session: AsyncSession, rider: User) -> dict | None:
@@ -430,10 +467,17 @@ def _invited_by(rider_id: uuid.UUID, user_id: ColumnElement) -> ColumnElement[bo
     return exists().where(Referral.referred_user_id == rider_id, Referral.referrer_user_id == user_id)
 
 
+def _invited_by_rider(rider_id: uuid.UUID, user_id: ColumnElement) -> ColumnElement[bool]:
+    return exists().where(Referral.referrer_user_id == rider_id, Referral.referred_user_id == user_id)
+
+
 async def captain_conditions(session: AsyncSession, ride: Ride) -> list[ColumnElement[bool]]:
     """**شروطُ من يُعرض عليه طلبٌ يحمل العرض** — تُضاف إلى شروط الأهليّة نفسِها (`dispatch._eligible_levels`)، وفارغةٌ لكلِّ طلبٍ سواه."""
     if ride.first_ride_cover_at_ride is None:
         return []
+    if await _is_reward(session, ride):
+        # **رصيدُ الكابتن للرحلة المجانيّة الأولى وحدَها**؛ والمكافأةُ راجعها المالكُ — ويبقى أن لا تُدفع لمن دعاه أو من دعاهم
+        return [~_invited_by(ride.rider_id, Driver.user_id), ~_invited_by_rider(ride.rider_id, Driver.user_id)]
     setting = await settings_for(session, ride.country_code)
     use, taken = aliased(FirstRideUse), aliased(Ride)
     base = (
@@ -471,6 +515,10 @@ async def freeze_for(session: AsyncSession, *, ride: Ride, driver: Driver, booki
     ولا سباقَ على الرصيد: لكلِّ كابتنٍ رحلةٌ جاريةٌ واحدة (`uq_rides_active_driver`)، فلا يقبل اثنتين معاً. **والمقعدُ الثاني في رحلةٍ مشتركة**
     يدخل من `sharing.join_group` **بعد قفل الرحلة الأولى**، والأولى محسوبةٌ هنا بمجمَّدها."""
     if ride.first_ride_cover_at_ride is None:
+        return
+    if await _is_reward(session, ride):
+        if await session.scalar(select(_invited_by(ride.rider_id, driver.user_id) | _invited_by_rider(ride.rider_id, driver.user_id))):
+            raise CaptainNotEligible()
         return
     await lock_captain(session, driver.id)
     credit = await credit_of(session, driver.id, await settings_for(session, ride.country_code), ignore=booking_id)
@@ -510,7 +558,7 @@ async def open_payment(session: AsyncSession, ride: Ride) -> Payment | None:
 
 def was_free(ride=Ride) -> ColumnElement[bool]:
     """**رحلةٌ حملت العرض ليست «مشواراً مدفوعاً»** — شرطُ نقاط الدعوة وعدّاد «أوّل مشوار» عند الداعي."""
-    return exists().where(FirstRideUse.ride_id == ride.id, FirstRideUse.kind == USE_FREE)
+    return exists().where(FirstRideUse.ride_id == ride.id, FirstRideUse.kind.in_((USE_FREE, USE_INVITE)))
 
 
 # ------------------------------------------------------------- أرقامُ اللوحة
