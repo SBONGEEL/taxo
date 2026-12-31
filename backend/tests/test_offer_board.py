@@ -279,7 +279,14 @@ async def test_my_offers_page_reads_progress_codes_and_what_comes_later_without_
     later = {row["key"]: row for row in page["later"]}
     assert live[board.STAMP_CARD]["progress"] == {"done": 0, "need": 5} and live[board.STAMP_CARD]["state"] == "available"
     assert live[board.FIRST_TWO]["progress"] == {"done": 0, "need": 2}
-    assert live[board.PAGE_CODE]["code"] == "TAXOJO"
+    # **«رمزُ صفحاتنا» لا يظهر ورمزُه صالح** (أمرُ المالك ٣١/١٢ الثالث، ١) — ويعود ظاهراً بـ`params.shown`
+    assert board.PAGE_CODE not in live and board.PAGE_CODE not in later
+    typed = await client.post("/rides/promo/validate", json={"code": "TAXOJO", "country_code": "JO", "fare": "5.000"}, headers=rider["headers"])
+    assert typed.status_code == 200, typed.text
+    shown = await _patch(client, admin_headers, _offer(data, board.PAGE_CODE)["id"], {"params": {"code": "TAXOJO", "shown": True}})
+    assert shown.status_code == 200, shown.text
+    again = (await client.get("/rider-offers", headers=rider["headers"])).json()["offers"]
+    assert next(row for row in again if row.get("key") == board.PAGE_CODE)["code"] == "TAXOJO"
     assert later[board.QUIET_HOURS]["state"] == "upcoming" and later[board.QUIET_HOURS]["starts_at"]
     assert later[board.RIDE_FOR_OTHER]["state"] == "ended"
     assert board.QUIET_HOURS not in live and board.RIDE_FOR_OTHER not in live

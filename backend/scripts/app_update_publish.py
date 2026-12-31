@@ -23,6 +23,8 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 
+from sqlalchemy import select
+
 from app.core.db import SessionLocal
 from app.models.app_update import AppUpdate
 from app.services import app_updates
@@ -65,6 +67,13 @@ def load(folder: Path) -> tuple[dict, int]:
 async def publish(folder: Path, check: bool) -> None:
     data, size = load(folder)
     manifest = json.loads(data["body"])
+    # **ما أُرجع لا يصير «سابقاً»**: من ضغط «ارجع للسابق» بعد هذا التحديث يعود إلى سليمٍ لا إلى المعطوب نفسِه
+    if data.get("undo_body"):
+        back = json.loads(data["undo_body"])["launchAsset"]["hash"]
+        async with SessionLocal() as session:
+            for row in await session.scalars(select(AppUpdate).where(AppUpdate.app == data["app"], AppUpdate.state == "reverted")):
+                if json.loads(row.body)["launchAsset"]["hash"] == back:
+                    raise SystemExit(f"✗ السابقُ في هذه الحزمة أُرجع ({row.bundle}) — وقّعها على ما قبله: TAXO_LIVE_PREVIOUS")
     print(f"✓ التواقيعُ والبصمات: {data['app']} {data['bundle']} · {len(manifest['assets']) + 1} ملفّاً · {size} بايت")
     if check:
         return

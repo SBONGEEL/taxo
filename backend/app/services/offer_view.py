@@ -45,6 +45,8 @@ async def rider_items(session: AsyncSession, rider: User, *, completed: int) -> 
 
     now = datetime.now(UTC)
     for row in rows:
+        if board.unlisted(row):
+            continue
         status = board.status_of(row, women=women, now=now)
         if status == board.STATUS_ACTIVE:
             state = "available"

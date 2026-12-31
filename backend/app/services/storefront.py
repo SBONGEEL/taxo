@@ -353,7 +353,7 @@ async def live_offer_keys(session: AsyncSession, country: CountryCode) -> set[st
 
     women = await board.women_state(session, country)
     rows = await session.scalars(select(Offer).where(Offer.country_code == country))
-    keys = {row.key for row in rows if board.status_of(row, women=women) == board.STATUS_ACTIVE}
+    keys = {row.key for row in rows if not board.unlisted(row) and board.status_of(row, women=women) == board.STATUS_ACTIVE}
     from app.services import first_ride
 
     if first_ride.is_open(await first_ride.settings_for(session, country)):

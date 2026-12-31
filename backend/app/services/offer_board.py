@@ -178,6 +178,15 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+#: **ما أوقف المالكُ ظهورَه للركّاب ورمزُه باقٍ** (أمرُ المالك ٣١/١٢ الثالث، ١): «رمزُ صفحاتنا». إيقافُ عرضٍ من اللوحة يُميت رمزَه (`sync_promo`)،
+#: والأمرُ «إيقافٌ من الظهور فقط» — فمن كتبه لمشواره يبقى له. ويعود ظاهراً بـ`params.shown = true`
+UNLISTED = (PAGE_CODE,)
+
+
+def unlisted(row: Offer) -> bool:
+    return row.key in UNLISTED and not (row.params or {}).get("shown")
+
+
 # ===================================================================== الإنشاءُ والقراءة
 
 
