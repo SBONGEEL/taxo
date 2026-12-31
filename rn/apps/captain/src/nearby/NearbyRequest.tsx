@@ -5,7 +5,7 @@
 // **و«اقبل الطلب» يجعله متّصلاً ويأخذه** بمعاملةٍ واحدة في الخادم: سبقه غيرُه ⇐ لا يتغيّر عليه شيء.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, AppState, Easing, StyleSheet, View } from 'react-native';
 import { fonts, radius, roundEstimate, space } from '@taxo/core';
 import { Button, InkSurface, LineIcon, Sheet, Skeleton, Txt, useUi } from '@taxo/ui';
 
@@ -82,6 +82,15 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
     const timer = setTimeout(() => setView({ step: 'lapsed' }), Math.max(0, until - Date.now()));
     return () => clearTimeout(timer);
   }, [until, busy]);
+  // **وما زال أمامها والطلبُ يدور ⇒ تعود إليه وحدَها** بعد ثوانٍ كما تعود للمتّصل — والزرُّ لمن لا ينتظر
+  const lapsed = view.step === 'lapsed';
+  useEffect(() => {
+    if (!lapsed || alertId === null) return undefined;
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void read(alertId);
+    }, 10_000);
+    return () => clearInterval(timer);
+  }, [lapsed, alertId, read]);
   useEffect(() => {
     if (openId === null) return undefined;
     const timer = setInterval(() => {
