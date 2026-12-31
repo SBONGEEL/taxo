@@ -44,6 +44,7 @@ import { ConfirmDelete } from "@/components/ui/ConfirmDelete";
 import { Field, Select } from "@/components/ui/Field";
 import { ErrorNote, SuccessNote } from "@/components/ui/Feedback";
 import { GuestModeCard } from "@/components/GuestModeCard";
+import { LiveUpdatesCard } from "@/components/LiveUpdatesCard";
 import { FormErrors, useFormError } from "@/lib/form-errors";
 import { moment } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -274,6 +275,9 @@ export function ReleasesScreen() {
       >
         <ErrorNote message={form.message} />
         <SuccessNote message={done} />
+
+        {/* **ما يصل بلا متجر** (أمرُ المالك ٣١/١٢ الرابع) */}
+        <LiveUpdatesCard />
 
         {/* **وضعُ الضيف لكلِّ تطبيق** (SPEC §٧٦-ن/٤) */}
         <GuestModeCard />

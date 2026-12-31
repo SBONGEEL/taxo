@@ -6025,3 +6025,33 @@ export interface CaptainCandidate {
   reason: string | null;
   missed: boolean;
 }
+
+// ------------------------------------------------- التحديثُ المباشرُ للتطبيقين — `routers/admin_app_updates.py`
+
+export type AppUpdateState = "live" | "stopped" | "reverted";
+
+export interface AppUpdateRow {
+  id: string;
+  app: "rider" | "captain";
+  runtime: string;
+  bundle: number;
+  commit: string;
+  notes: string;
+  size_bytes: number;
+  state: AppUpdateState;
+  published_at: string;
+  state_at: string | null;
+  /** أحدثُ ما في حزمته — وعليه وحدَه يعمل الإيقافُ والرجوع */
+  newest: boolean;
+  on_it: number;
+  of: number;
+  by_country: Partial<Record<CountryCode, number>>;
+}
+
+export interface AppUpdatePerson {
+  user_id: string;
+  name: string;
+  country_code: CountryCode;
+  build: number;
+  seen_at: string;
+}

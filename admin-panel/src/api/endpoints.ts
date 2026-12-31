@@ -5,6 +5,9 @@
  */
 
 import type {
+  AppUpdatePerson,
+  AppUpdateRow,
+  AppUpdateState,
   CaptainCandidate,
   CaptainSendState,
   WaitingRide,
@@ -4248,3 +4251,9 @@ export const listRideCaptains = (rideId: string, q?: string) =>
   api.get<CaptainCandidate[]>(`/admin/waiting-rides/${rideId}/captains`, { query: { q: q || undefined } });
 export const sendCaptain = (rideId: string, driverId: string) =>
   api.post<{ id: string; state: CaptainSendState }>(`/admin/waiting-rides/${rideId}/send`, { driver_id: driverId });
+
+// ------------------------------------------------- التحديثُ المباشرُ للتطبيقين (أمرُ المالك ٣١/١٢/٢٠٢٦ الرابع)
+
+export const listAppUpdates = () => api.get<AppUpdateRow[]>("/admin/app-updates");
+export const listAppUpdatePeople = (id: string) => api.get<AppUpdatePerson[]>(`/admin/app-updates/${id}/people`);
+export const setAppUpdateState = (id: string, state: AppUpdateState) => api.post<AppUpdateRow>(`/admin/app-updates/${id}/state`, { state });

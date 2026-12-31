@@ -73,7 +73,9 @@ from app.routers import (
     agent_facebook,
     admin_sharing,
     admin_captain_range,
+    admin_app_updates,
     admin_captain_sends,
+    app_updates,
     admin_nearby_alerts,
     admin_providers,
     admin_rides,
@@ -180,6 +182,8 @@ api_router.include_router(account.router)
 api_router.include_router(nearby_alerts.router)
 api_router.include_router(admin_nearby_alerts.router)
 api_router.include_router(admin_captain_sends.router)
+api_router.include_router(app_updates.router)
+api_router.include_router(admin_app_updates.router)
 api_router.include_router(admin_captain_range.router)
 api_router.include_router(drivers.router)
 api_router.include_router(bookings.router)
