@@ -27,7 +27,8 @@ import { DOC_LABEL, REVIEW_LABEL } from '@/screens/Vehicle';
 import { countDays } from '@/screens/t2/count';
 
 import { VehicleEdit } from './VehicleEdit';
-import { RECEIPT_TYPES, asUpload, describeShrink, pickFile, shrinkImage } from '../files';
+import { CheckFile } from '../CheckFile';
+import { type PickedFile, RECEIPT_TYPES, asUpload, describeShrink, pickFile, shrinkImage } from '../files';
 
 /** أيقونةُ كلِّ نوع — وصورُ المركبة بالمركبة: صورةٌ تُلتقط لا وثيقةٌ تُحمل */
 const DOC_ICON: Record<DocumentType, LineName> = {
@@ -154,7 +155,8 @@ export function Vehicle({ onBack }: { onBack: () => void }) {
   }, [load]);
 
   /** رفعُ مستندٍ يستبدل صفَّه ويعيد المعتمَدَ «قيد المراجعة» — من منتقي ملفّات النظام، والصورةُ تُصغَّر قبل الرفع */
-  const replace = async (docType: DocumentType) => {
+  const [checking, setChecking] = useState<{ doc: DocumentType; file: PickedFile } | null>(null);
+  const choose = async (docType: DocumentType) => {
     if (busy !== null) return;
     let picked;
     try {
@@ -162,7 +164,11 @@ export function Vehicle({ onBack }: { onBack: () => void }) {
     } catch {
       return;
     }
-    if (!picked) return;
+    // **يراها قبل أن تُرسل** (أمرُ المالك ٣١/١٢)
+    if (picked) setChecking({ doc: docType, file: picked });
+  };
+  const replace = async (docType: DocumentType, picked: PickedFile) => {
+    if (busy !== null) return;
     setBusy(docType);
     setError(null);
     setDone(null);
@@ -213,6 +219,21 @@ export function Vehicle({ onBack }: { onBack: () => void }) {
 
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="captain-vehicle">
+      <CheckFile
+        file={checking?.file ?? null}
+        title={checking ? DOC_LABEL[checking.doc] : ''}
+        onClose={() => setChecking(null)}
+        onAgain={() => {
+          const doc = checking?.doc;
+          setChecking(null);
+          if (doc) void choose(doc);
+        }}
+        onSend={(file) => {
+          const doc = checking?.doc;
+          setChecking(null);
+          if (doc) void replace(doc, file);
+        }}
+      />
       <OrangeHeader testID="vehicle-header">
         <View style={styles.head}>
           <IconButton testID="vehicle-back" icon="back" label={tr('رجوع')} onPress={onBack} onHeader />
@@ -284,7 +305,7 @@ export function Vehicle({ onBack }: { onBack: () => void }) {
                     testID={`vehicle-doc-${docType}`}
                     label={`${label} — ${view.end === 'upload' ? tr('ارفع') : tr('استبدال الملف')}`}
                     disabled={busy !== null}
-                    onPress={() => void replace(docType)}
+                    onPress={() => void choose(docType)}
                     style={[styles.doc, { backgroundColor: ui.c.surface, borderColor: view.alarm ? ui.c.danger : ui.c.line }]}
                   >
                     <View style={[styles.docIcon, { backgroundColor: toneBack(view.tone) }]}>

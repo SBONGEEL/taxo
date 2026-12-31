@@ -29,6 +29,7 @@ import { useVehicleCatalog } from '@/lib/vehicle-catalog';
 import { vehicleYears } from '@/lib/vehicle-options';
 
 import { type PickedFile, RECEIPT_TYPES, asUpload, describeShrink, pickFile, shrinkImage } from '../files';
+import { CheckFile } from '../CheckFile';
 import { AuthHeader, Banner, DateBoxes } from './parts';
 import { SIGNUP_STEPS } from './Register';
 import { ColorField } from './ColorCatalog';
@@ -146,6 +147,7 @@ export function RegisterDocuments({ onBack }: { onBack?: () => void }) {
   const uploadAbort = useRef<AbortController | null>(null);
   // آخرُ محاولةٍ فاشلةٍ تبقى محفوظةً ليكون للخطأ زرٌّ لا نصٌّ وحدَه
   const [retry, setRetry] = useState<{ doc: DocumentType; file: PickedFile; message: string } | null>(null);
+  const [checking, setChecking] = useState<{ doc: DocumentType; file: PickedFile } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [shrunkNote, setShrunkNote] = useState<Partial<Record<DocumentType, string>>>({});
   const [fieldError, setFieldError] = useState<{ field: string; message: string } | null>(null);
@@ -231,7 +233,8 @@ export function RegisterDocuments({ onBack }: { onBack?: () => void }) {
     } catch {
       return;
     }
-    if (picked) await send(docType, picked);
+    // **يراها قبل أن تُرسل** (أمرُ المالك ٣١/١٢) — والإرسالُ بزرّه
+    if (picked) setChecking({ doc: docType, file: picked });
   }
 
   const missing = ORDER.filter((doc) => required.includes(doc) && !uploaded.has(doc));
@@ -486,6 +489,21 @@ export function RegisterDocuments({ onBack }: { onBack?: () => void }) {
   const doneCount = requiredAll.length - missingAll;
   return (
     <View style={[styles.root, { backgroundColor: ui.c.bg, direction: ui.direction }]} testID="captain-register-documents">
+      <CheckFile
+        file={checking?.file ?? null}
+        title={checking ? DOC_LABEL[checking.doc] : ''}
+        onClose={() => setChecking(null)}
+        onAgain={() => {
+          const doc = checking?.doc;
+          setChecking(null);
+          if (doc) void pick(doc);
+        }}
+        onSend={(file) => {
+          const doc = checking?.doc;
+          setChecking(null);
+          if (doc) void send(doc, file);
+        }}
+      />
       <AuthHeader
         testID="register-header"
         title={tr('رفع الوثائق')}
