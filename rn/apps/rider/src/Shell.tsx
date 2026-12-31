@@ -78,6 +78,7 @@ import { Rides } from './rides/Rides';
 import { greetOnFirstTouch } from './sound-greeting';
 import { womenTheme } from './women-theme';
 import { ReportRide, SupportList, SupportThread } from './support/Support';
+import { InviteGoalPage, InviteGoalSheet, useInviteGoals } from './offers/InviteGoal';
 import { Offers } from './offers/Offers';
 import { useAppState } from './state';
 import { Pay } from './trip/Pay';
@@ -239,6 +240,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // **التعريفُ باللعبة** (اللوحةُ المعتمدة ٣١/١٢) — والرئيسيّةُ أمامه وحدَها: لا طلبَ ولا رحلةَ ولا صفحةَ ولا لوحَ فوقها
   const calm = app.user !== null && tab === 'home' && !inTrip && ride === null && after === null && page === null && searching === null && mapPick === null && !unconfirmedOpen && !notifsOpen && support === null && detailsId === null && !game.playing;
   const intro = useGameIntro(gameOn && calm);
+  // بطاقةُ الفتح لعرضٍ واحد: الأوّلُ الذي ما زال مفتوحاً
+  const inviteGoals = useInviteGoals(calm);
+  const inviteGoal = inviteGoals.find((goal) => goal.state === 'open') ?? null;
   const { start: startGame } = game;
   const { end: endIntro } = intro;
   const play = useCallback(() => {
@@ -547,7 +551,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           readyAgain.current(data.ride_id);
           return;
         }
-        const link = data.type === 'campaign' ? data.link : undefined;
+        const link = data.type === 'campaign' ? data.link : data.type === 'invite_reward' ? '/offers/invite-goal' : undefined;
         if (link && link.startsWith('/') && !link.startsWith('//')) tapped.current(link);
       })
         .then((listener) => {
@@ -923,7 +927,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       {/* **عروضي** — زرُّ كلِّ عرضٍ إلى حيث يُستعمل: الرئيسيّةُ لطلب مشوار، وصفحةُ الدعوة */}
       {tab === 'offers' ? (
         <View style={styles.fill}>
-          <Offers onPath={openPath} onUse={takeOffer} />
+          <Offers onPath={openPath} onUse={takeOffer} onInviteGoal={(offer) => setPage(offer === 'big' ? 'invite-goal' : 'invite-goal-small')} />
         </View>
       ) : null}
 
@@ -1039,6 +1043,15 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             <Places onBack={() => setPage(null)} />
           ) : page === 'referrals' ? (
             <Referrals onBack={() => setPage(null)} />
+          ) : page === 'invite-goal' || page === 'invite-goal-small' ? (
+            <InviteGoalPage
+              offer={page === 'invite-goal' ? 'big' : 'small'}
+              onBack={() => setPage(null)}
+              onRide={() => {
+                setPage(null);
+                setTab('home');
+              }}
+            />
           ) : page === 'bookings' ? (
             <Bookings
               onBack={() => setPage(null)}
@@ -1209,6 +1222,9 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           <Button testID="notice-ok" label={ui.pick('حسناً', 'D’accord')} kind="ink" size="md" onPress={() => setNotice(null)} />
         </View>
       </Sheet>
+
+      {/* **بطاقةٌ واحدةٌ عند الفتح** — لا فوق تعريف اللعبة ولا ورقةٍ أخرى، ولا أثناء طلبٍ أو رحلة (`calm`) */}
+      <InviteGoalSheet goal={inviteGoal} calm={calm && !intro.visible && notice === null} onOpen={() => setPage(inviteGoal?.offer === 'small' ? 'invite-goal-small' : 'invite-goal')} />
 
       <ChatSheet
         testID="trip-chat"

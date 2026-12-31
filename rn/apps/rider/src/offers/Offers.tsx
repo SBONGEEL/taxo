@@ -22,6 +22,7 @@ import { DISPLAY_LOCALE, digits, formatMoney } from '@/lib/utils';
 
 import { chosenOffer as words } from '../owner-texts';
 import { RIDE_FOR_OTHER, chosenOf, orderable, type Chosen } from './chosen';
+import { InviteGoalCard, type InviteOffer, useInviteGoals } from './InviteGoal';
 
 type Offer = MyRiderOffers['offers'][number];
 type Coupon = MyRiderOffers['coupons'][number];
@@ -472,7 +473,7 @@ function Section({ title, count }: { title: string; count?: number }) {
   );
 }
 
-export function Offers({ onPath, onUse }: { onPath: (path: string, title: string) => void; onUse: (chosen: Chosen) => void }) {
+export function Offers({ onPath, onUse, onInviteGoal }: { onPath: (path: string, title: string) => void; onUse: (chosen: Chosen) => void; onInviteGoal: (offer: InviteOffer) => void }) {
   const ui = useUi();
   const clearance = useBarClearance();
   const insets = useSafeAreaInsets();
@@ -480,6 +481,7 @@ export function Offers({ onPath, onUse }: { onPath: (path: string, title: string
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [closedOpen, setClosedOpen] = useState(false);
+  const goals = useInviteGoals(true);
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
@@ -537,8 +539,11 @@ export function Offers({ onPath, onUse }: { onPath: (path: string, title: string
               {words.intro()}
             </Txt>
             {promoEnabled ? <CodeBox /> : null}
+            {goals.map((goal) => (
+              <InviteGoalCard key={goal.offer} goal={goal} onOpen={() => onInviteGoal(goal.offer)} />
+            ))}
 
-            {!hasAnything(data) ? (
+            {!hasAnything(data) && goals.length === 0 ? (
               <View style={styles.empty} testID="offers-empty">
                 <LineIcon name="empty" size={28} color={ui.c.muted} />
                 <Txt v="label" color={ui.c.muted}>

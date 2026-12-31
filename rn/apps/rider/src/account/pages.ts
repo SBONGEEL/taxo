@@ -28,7 +28,10 @@ export type RiderPage =
   | 'packages'
   | 'plans'
   // بلا مسارٍ في التطبيق الحاليّ — شاشةٌ جديدةٌ بقرار المالك، بابُها صفٌّ في «حسابي»
-  | 'place-cards';
+  | 'place-cards'
+  // «ادعُ 100 صديق» (أمرُ المالك ٣١/١٢) — بابُه بطاقتُه في «عروضي» وبطاقةُ الفتح وإشعارُ مكافأته
+  | 'invite-goal'
+  | 'invite-goal-small';
 
 /** مساراتُ التطبيق الحاليّ (`customer-app/src/App.tsx`) ⇐ صفحاتُ هذه النسخة */
 export const PAGE_OF_PATH: Readonly<Record<string, RiderPage>> = {
@@ -56,4 +59,5 @@ export const PAGE_OF_PATH: Readonly<Record<string, RiderPage>> = {
   '/gift-points': 'gift-points',
   '/packages': 'packages',
   '/plans': 'plans',
+  '/offers/invite-goal': 'invite-goal',
 };
