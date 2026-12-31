@@ -75,7 +75,7 @@ import { RateCardHost } from './RateCard';
 import { GiftRoadRow } from './GiftRoadRow';
 import { PlaceSuggest } from './PlaceSuggest';
 import { RoadReport } from './RoadReport';
-import { type Approach, type CaptainHomeData, useCaptainHome } from './useCaptainHome';
+import { FAR_KM, FAR_MINUTES, type Approach, type CaptainHomeData, useCaptainHome } from './useCaptainHome';
 import { useColleagues } from './useColleagues';
 import { useGiftRoad } from './useGiftRoad';
 import { FullMap } from './FullMap';
@@ -998,10 +998,6 @@ function PowerBar({ flat, phase, cut, asking, covered, known, liveLine, onAsk, o
 
 // ---------------------------------------------------------------------------------------------- بطاقةُ الطلب
 // سطحُ البطاقتَين الداكن (`.rqb`): `InkSurface` المشترك في `@taxo/ui` — تذكرةُ الراكب تستعمله نفسَه
-
-/** ما فوقه يُلوَّن وتُقال موافقةُ الراكب — والحكمُ في الخادم بحدَّي اللوحة */
-const FAR_KM = 10;
-const FAR_MINUTES = 20;
 
 interface RequestProps {
   offer: Offer;

@@ -56,6 +56,10 @@ export interface Approach {
   steps: RouteStep[];
 }
 
+/** ما فوقه يُلوَّن وتُقال موافقةُ الراكب — والحكمُ في الخادم بحدَّي اللوحة */
+export const FAR_KM = 10;
+export const FAR_MINUTES = 20;
+
 /** جوابُ الخادم حين يُسأل الراكبُ أوّلاً (`far_captain.AwaitingRider`) */
 const AWAITING = 'awaiting_rider';
 
@@ -410,6 +414,28 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
       }),
     [dismissOffer, holdOffer, offer, run, setRide],
   );
+  // **قَبِل من النافذة العائمة** (الحزمةُ الأصليّة تخاطب الخادمَ وحدَها) — فالبطاقةُ تسأل عن انتظارها ما دام الراكبُ بعيداً، وإلا بقي زرُّ «اقبل»
+  const farAway = offerRoute !== null && (offerRoute.km > FAR_KM || offerRoute.minutes > FAR_MINUTES);
+  const askable = farAway && offerId !== null && awaiting !== offerId;
+  const fare = offer?.ride.current_fare ?? '0';
+  useEffect(() => {
+    if (!askable || offerId === null) return undefined;
+    let live = true;
+    const timer = setInterval(() => {
+      getOfferRoute(offerId)
+        .then((route) => {
+          const left = (route as { awaiting_seconds?: number | null }).awaiting_seconds ?? 0;
+          if (!live || left <= 0) return;
+          setAwaiting(offerId);
+          holdOffer(fare, left);
+        })
+        .catch(() => undefined);
+    }, 2_000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [askable, fare, holdOffer, offerId]);
   // **طُويت بطاقتُه وهو ينتظر ولا رحلةَ له** ⇐ اختار الراكبُ أقرب — يُقال ثوانيَ ولا يُترك يخمّن
   const takenId = ride.ride?.id ?? null;
   useEffect(() => {
