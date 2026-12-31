@@ -66,6 +66,16 @@ class TaxoLegacyModule : Module() {
         File(data, "app_webview/Local Storage").exists()
     }
 
+    // **رقمُ الحزمة المثبَّتة** — من النظام: الشيفرةُ قد تكون أحدثَ منها (التحديثُ المباشر)، وحكمُ «حدّث من المتجر» وميزاتُ الغلاف بالحزمة لا بالشيفرة
+    Function("build") {
+      try {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode.toString() else @Suppress("DEPRECATION") info.versionCode.toString()
+      } catch (missing: Exception) {
+        ""
+      }
+    }
+
     // **صفحةُ التطبيق في Google Play بعينه** (`core/src/store-page.ts`) — `false` حيث لا Google Play
     Function("openPlay") { id: String ->
       try {

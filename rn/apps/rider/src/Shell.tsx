@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
-import { IS_TRIAL, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
+import { IS_TRIAL, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen, useKeepApp } from '@taxo/core';
 import { type BarTab, Button, ChatSheet, dismissOpening, DriveGame, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice, useGameIntro } from '@taxo/ui';
 
 import { Capacitor } from '@capacitor/core';
@@ -237,9 +237,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const gameOn = app.feature('drive_game_rider_enabled');
   const game = useDriveGame(gameOn, ride, after !== null);
   // **التعريفُ باللعبة** (اللوحةُ المعتمدة ٣١/١٢) — والرئيسيّةُ أمامه وحدَها: لا طلبَ ولا رحلةَ ولا صفحةَ ولا لوحَ فوقها
-  const intro = useGameIntro(
-    gameOn && app.user !== null && tab === 'home' && !inTrip && ride === null && after === null && page === null && searching === null && mapPick === null && !unconfirmedOpen && !notifsOpen && support === null && detailsId === null && !game.playing,
-  );
+  const calm = app.user !== null && tab === 'home' && !inTrip && ride === null && after === null && page === null && searching === null && mapPick === null && !unconfirmedOpen && !notifsOpen && support === null && detailsId === null && !game.playing;
+  const intro = useGameIntro(gameOn && calm);
   const { start: startGame } = game;
   const { end: endIntro } = intro;
   const play = useCallback(() => {
@@ -649,6 +648,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const supportOpen = support !== null;
   const pageOpen = page !== null;
   const payOpen = pay !== null;
+  // **والتحديثُ المباشرُ لا يعيد التشغيلَ إلا والرئيسيّةُ وحدَها أمامه** — لا دفعَ ينتظر عودتَه ولا صفحةَ يكتب فيها
+  useKeepApp(!calm || payOpen);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       // من صفحة الدفع أو نتيجته: إلى ما تحتها (والمحفظةُ تقرأ الخادمَ ثانيةً)

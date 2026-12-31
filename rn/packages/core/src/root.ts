@@ -8,6 +8,7 @@
 import { type ComponentType, createElement, useEffect, useState } from 'react';
 
 import { migrateLegacyOnce } from './legacy-migration';
+import { guardLiveBoot } from './live-update';
 
 /** `loadApp`: `() => require('./App').default` — تحميلٌ مؤجَّل، لا `import` في رأس الملفّ. */
 export function gatedRoot(loadApp: () => ComponentType, legacyOrigin: string | undefined): ComponentType {
@@ -17,7 +18,8 @@ export function gatedRoot(loadApp: () => ComponentType, legacyOrigin: string | u
     useEffect(() => {
       if (App) return undefined;
       let alive = true;
-      void migrateLegacyOnce(legacyOrigin).finally(() => {
+      // **وتحديثٌ مباشرٌ سقط ثلاثاً يُعاد ما قبله قبل أن يُحمَّل** (`live-update.ts`) — وفي الحال العاديّة لا ينتظر شيئاً
+      void guardLiveBoot().catch(() => undefined).then(() => migrateLegacyOnce(legacyOrigin)).finally(() => {
         // سقط النقلُ أو نجح: التطبيقُ يُفتح — النقلُ لا يحبس أحداً خارج تطبيقه
         if (alive) setApp(() => loadApp());
       });

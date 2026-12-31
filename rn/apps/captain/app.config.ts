@@ -20,6 +20,11 @@ const FONTS = [
   '../../node_modules/@expo-google-fonts/unbounded/800ExtraBold/Unbounded_800ExtraBold.ttf',
 ];
 
+// **التحديثُ المباشر** (أمرُ المالك ٣١/١٢ الرابع، `packages/core/src/live-update.ts`): من خادم القناة نفسِها، **وموقَّعٌ بمفتاحنا** — الشهادةُ في الحزمة.
+// والمفتاحُ الخاصُّ خارج المستودع والخادم معاً. وبلا عنوانِ خادم (تشغيلٌ محلّيّ) لا تحديث.
+const RUNTIME = (require('../../runtime.json') as Record<string, string>).captain;
+const API = process.env.VITE_API_BASE_URL;
+
 const config: ExpoConfig = {
   name: release ? 'TAXO Driver' : 'TAXO كابتن RN',
   slug: 'taxo-captain-rn',
@@ -38,6 +43,17 @@ const config: ExpoConfig = {
     // نافذةُ البداية بلون الافتتاحيّة — كانت بيضاءَ نصفَ ثانية
     ['../../tools/with-launch-color.js', { color: '#F05A28' }],
     '@maplibre/maplibre-react-native', '../../tools/with-calls.js', '../../tools/with-lean-webview.js', ['../../tools/with-app-id.js', { door: 'ly.tajora.driver.MainActivity' }], ['expo-local-authentication', { faceIDPermission: 'لتسجيل الدخول السريع ببصمة الوجه بدل كتابة كلمة المرور.' }]],
+  runtimeVersion: RUNTIME,
+  updates: API
+    ? {
+        url: `${API}/api/v1/app-updates/captain/manifest`,
+        // الإقلاعُ لا ينتظر شبكةً أبداً: يُفتح بما في الهاتف، والسؤالُ من `live-update.ts` بعد أن تهدأ أوّلُ دقيقة
+        fallbackToCacheTimeout: 0,
+        checkAutomatically: 'ON_ERROR_RECOVERY',
+        codeSigningCertificate: '../../certs/live-update.crt',
+        codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' },
+      }
+    : { enabled: false },
   android: {
     // معرّفُ تجربة الترقية (`rn.yml → upgraded`) يأتي من `TAXO_APP_ID` ولا يغيّر هذا السطر — `tools/with-app-id.js`
     package: 'ly.tajora.driver.rn',

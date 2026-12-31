@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, AppState, BackHandler, Image, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IS_TRIAL, elevation, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
+import { IS_TRIAL, elevation, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen, useKeepApp } from '@taxo/core';
 import { holdSheets, type BarTab, Button, ChatSheet, dismissOpening, DriveGame, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice, useGameIntro } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
@@ -340,9 +340,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const canPlay = gameOn && !urgent && nearbyId === null && settling === null;
   const game = useDriveGame(canPlay);
   // **التعريفُ باللعبة** (اللوحةُ المعتمدة ٣١/١٢) — والرئيسيّةُ أمامه وحدَها، بلا طلبٍ ولا رحلة، **وسيّارتُه واقفة**
-  const intro = useGameIntro(
-    canPlay && app.user !== null && tab === 'home' && page === null && !waitingOpen && !notifsOpen && !supportOpen && !detailsOpen && !mapOpen && !game.playing,
-  );
+  const calm = !urgent && nearbyId === null && settling === null && app.user !== null && tab === 'home' && page === null && !waitingOpen && !notifsOpen && !supportOpen && !detailsOpen && !mapOpen && !game.playing;
+  const intro = useGameIntro(canPlay && calm);
   const driving = useMoving(intro.visible);
   const { start: startGame } = game;
   const { end: endIntro } = intro;
@@ -447,6 +446,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     | null
   >(null);
   const payRequest = useCallback((handoff: PayRequestHandoff | null) => setPay({ view: 'request', handoff }), []);
+  // **والتحديثُ المباشرُ لا يعيد التشغيلَ وهو يستقبل** — ولا وشيءٌ فوق الرئيسيّة: لا يخرج من الاستقبال ولا يضيع عليه طلب ولا دفع
+  useKeepApp(online || !calm || pay !== null);
   const [payRound, setPayRound] = useState(0);
   useSecureScreen(useFeature(app.user?.country_code, 'screen_secure') && (tab === 'earnings' || (pay !== null && pay.view === 'request')));
   const showResult = useCallback((requestId: string) => setPay({ view: 'result', requestId }), []);

@@ -7,7 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts, openStorePage, radius, setDisplayAllowed, setTapHaptics, space, useUpdateHold } from '@taxo/core';
+import { fonts, openStorePage, radius, setDisplayAllowed, setTapHaptics, space, useLiveUpdate, useUpdateHold } from '@taxo/core';
 import { Button, LineIcon, PageTexture, Press, Txt, useUi } from '@taxo/ui';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -19,6 +19,7 @@ import { useFeature } from '@/lib/config';
 import { language, tr } from '@/lib/i18n';
 import { isActive, useRide } from '@/lib/ride';
 
+import { reportAppUpdate } from './live-report';
 import { Tour } from './Tour';
 import { useAppState } from './state';
 
@@ -67,6 +68,8 @@ export function Gates({ children }: { children: ReactNode }) {
   const held = useUpdateHold(isActive(ride) || offer !== null, async () =>
     user ? !isActive(await getActiveRide()) : tokens.refresh() === null,
   );
+  // **التحديثُ المباشر** — لا يُسأل ولا يُركَّب حيث لا يظهر «حدّث» أيضاً: رحلةٌ أو طلبٌ أو تحصيل
+  useLiveUpdate({ hold: held, onRunning: user ? (update, bundle) => reportAppUpdate(APP, update, bundle) : undefined });
   const haptics = useFeature(country, 'haptics');
   useEffect(() => setTapHaptics(haptics), [haptics]);
   const display = useFeature(country, 'display_accessibility');

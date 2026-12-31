@@ -11,7 +11,8 @@ on:
   push:
     branches: ["work/rn-apps"]
     # حزمةُ المتجر الموقَّعة — وظيفةُ `play` وحدَها
-    tags: ["rn-rider-v*", "rn-captain-v*"]
+    # و`live-*` للتحديث المباشر — وظيفةُ `live` وحدَها
+    tags: ["rn-rider-v*", "rn-captain-v*", "live-rider-v*", "live-captain-v*"]
     # **ومعها شيفرةُ التطبيقَين الحاليَّين**: المنقولُ نسخةٌ منها، فتغيّرُ الأصل يجب أن يشغّل حارسَ المنقول
     paths: ["rn/**", ".github/workflows/rn.yml", "customer-app/src/**", "driver-app/src/**", "driver-app/android/app/src/main/**", "customer-app/android/app/src/main/**"]
   workflow_dispatch:
@@ -54,6 +55,7 @@ jobs:
           node rn/tools/device-art.mjs --check
           node rn/tools/check-press-area.mjs
           node rn/tools/build-game.mjs --check
+          node rn/tools/check-runtime.mjs
 
       - name: حارسُ ألوان الخريطة
         run: node rn/tools/check-map-tokens.mjs
@@ -212,6 +214,75 @@ jobs:
           path: ${{ runner.temp }}/taxo-${{ matrix.app }}-rn-${{ steps.ver.outputs.code }}.apk
           retention-days: 14
           if-no-files-found: error
+
+  # **التحديثُ المباشر** (أمرُ المالك ٣١/١٢ الرابع): الشيفرةُ والصورُ وحدَها، بقيم البناء نفسِها — تُنزَّل وتُوقَّع على حاسوبنا (`rn/tools/live-pack.mjs`)
+  # **ولا مفتاحَ توقيعٍ هنا**. من الفرع: لخادم التجربة. ومن وسمٍ `live-rider-v<رقم>` أو `live-captain-v<رقم>`: للناس.
+  live:
+    name: التحديثُ المباشر (${{ matrix.app }})
+    needs: check
+    if: "!startsWith(github.ref, 'refs/tags/rn-')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: rider
+            id: ly.tajora.rider
+            legacy: customer-app
+          - app: captain
+            id: ly.tajora.driver
+            legacy: driver-app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: rn/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: rn
+      - name: التصديرُ والقياس
+        if: "!startsWith(github.ref, 'refs/tags/') || startsWith(github.ref_name, format('live-{0}-v', matrix.app))"
+        run: |
+          set -euo pipefail
+          code="$(git rev-list --count HEAD)"
+          channel=test; other=public
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$GITHUB_REF_NAME" = "live-${{ matrix.app }}-v$code" ] || { echo "✗ الوسمُ $GITHUB_REF_NAME والرقمُ $code"; exit 1; }
+            channel=public; other=test
+            export TAXO_APP_ID="${{ matrix.id }}" EXPO_PUBLIC_TAXO_RELEASE=1 EXPO_PUBLIC_TAXO_SCHEME_SUFFIX=""
+          fi
+          export VITE_API_BASE_URL="$(node -p "require('./channels.json').channels['$channel'].apiBase")"
+          export EXPO_PUBLIC_TAXO_LEGACY_ORIGIN="$(node -p "require('./channels.json').channels['$channel'].apps['${{ matrix.legacy }}'].shellUrl")"
+          export TAXO_VERSION_CODE="$code" EXPO_PUBLIC_TAXO_VERSION_CODE="$code" EXPO_PUBLIC_TAXO_COMMIT="$(git rev-parse --short=7 HEAD)"
+          out="$RUNNER_TEMP/live"; not="$(node -p "require('./channels.json').channels['$other'].apiBase")"
+          cd "rn/apps/${{ matrix.app }}"
+          npx expo export --platform android --dump-sourcemap --output-dir "$out"
+          npx expo config --type public --json > "$out/expoConfig.json"
+          bundle="$(ls "$out"/_expo/static/js/android/*.hbc)"
+          grep -a -q "$VITE_API_BASE_URL" "$bundle" || { echo "✗ عنوانُ الخادم ليس في الشيفرة"; exit 1; }
+          if grep -a -q "$not" "$bundle"; then echo "✗ عنوانُ القناة الأخرى في الشيفرة"; exit 1; fi
+          grep -q "$VITE_API_BASE_URL/api/v1/app-updates/${{ matrix.app }}/manifest" "$out/expoConfig.json" || { echo "✗ عنوانُ التحديث"; exit 1; }
+          echo "  ✓ $channel $code: $(stat -c%s "$bundle") بايت"
+          mkdir -p "$RUNNER_TEMP/maps"; mv "$out"/_expo/static/js/android/*.map "$RUNNER_TEMP/maps/"
+          echo "CODE=$code" >> "$GITHUB_ENV"; echo "CHANNEL=$channel" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: env.CODE != ''
+        with:
+          name: live-${{ matrix.app }}-${{ env.CHANNEL }}-${{ env.CODE }}
+          path: ${{ runner.temp }}/live
+          retention-days: 30
+          if-no-files-found: error
+          include-hidden-files: true
+      - uses: actions/upload-artifact@v4
+        if: env.CODE != ''
+        with:
+          name: live-map-${{ matrix.app }}-${{ env.CHANNEL }}-${{ env.CODE }}
+          path: ${{ runner.temp }}/maps
+          retention-days: 90
 
   # **تجربةُ الترقية — الأولى من الثلاث** (docs/rn/PLAN.md §٦-ب): حزمةٌ من **التطبيق الحاليّ كما هو** (غلافُ القناة التجريبيّة)
   # بمعرّف نسخة React Native التجريبيّ وبمفتاح التصحيح نفسِه — يدخلها حسابُ تجربةٍ على الهاتف، ثمّ تُثبَّت حزمةُ RN فوقها

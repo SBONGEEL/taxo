@@ -1,6 +1,7 @@
 // **بديلُ `@capacitor/app`** — رقمُ البناء، وحالُ التطبيق (أمامٌ/خلف)، وزرُّ الرجوع.
 // (انظر `bridge/README.md`.)
 
+import { requireOptionalNativeModule } from 'expo';
 import { AppState, BackHandler, Linking } from 'react-native';
 
 interface Handle {
@@ -8,15 +9,13 @@ interface Handle {
 }
 
 export const App = {
-  /** **`build` = `versionCode` المخبوزُ في الحزمة** (عددُ الإيداعات) — وهو ما يقيس به المنقولُ «أيحمل هذا الغلافُ الميزة؟».
+  /** **`build` رقمُ الحزمة المثبَّتة من النظام** — ومن التحديث المباشر شيفرةٌ أحدثُ عليها، فيقول `version` رقمَها: `rn.2410` على حزمة 2400.
+   *  وحيث لا جسرَ أصليّاً: `versionCode` المخبوزُ في الحزمة (عددُ الإيداعات) — وهو ما يقيس به المنقولُ «أيحمل هذا الغلافُ الميزة؟».
    *  **و`version` يقول إنها النسخةُ الجديدة**: يُكتب مع تسجيل الجهاز ومع تقرير العطل، فيُفرَّق عطلُها عن عطل التطبيق الحاليّ بلمحة. */
   async getInfo(): Promise<{ name: string; id: string; build: string; version: string }> {
-    return {
-      name: 'TAXO',
-      id: '',
-      build: process.env.EXPO_PUBLIC_TAXO_VERSION_CODE ?? '0',
-      version: 'rn',
-    };
+    const baked = process.env.EXPO_PUBLIC_TAXO_VERSION_CODE ?? '0';
+    const installed = requireOptionalNativeModule<{ build?: () => string }>('TaxoLegacy')?.build?.() || baked;
+    return { name: 'TAXO', id: '', build: installed, version: installed === baked ? 'rn' : `rn.${baked}` };
   },
 
   async addListener(event: string, listener: (state: never) => void): Promise<Handle> {
