@@ -1682,6 +1682,10 @@ html.ad-map-full-open, html.ad-map-full-open body { overflow: hidden; }
 .cl-confirm { border: 2px solid var(--t2-text); }
 .cl-confirm ul { margin: 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.7; color: var(--t2-text); }
 .cl-warn { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--t2-warning-soft); color: var(--t2-warning); font-size: 13px; line-height: 1.6; }
+.ad-range-today { margin: 6px 0 0; font-size: 13px; line-height: 1.9; color: var(--t2-muted); }
+.ad-range-today b { color: var(--t2-text); }
+.ad-range-today .bad, .ad-range-today .bad b { color: var(--t2-danger); }
+.ad-wait-outside { color: var(--t2-warning); font-weight: 700; }
 
 /* ═══ الرئيسيّةُ الجديدة (لوحةُ المالك ٣١/١٢، https://claude.ai/artifact/8HPssR9vRBXqxSXzGBFN36) — نزولاً على الهاتف، وصفوفاً على الحاسوب */
 .ad-home2 { display: flex; flex-direction: column; gap: 14px; }

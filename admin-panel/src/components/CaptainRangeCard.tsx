@@ -140,15 +140,25 @@ export function CaptainRangeCard() {
               <span className="ad-range-stat">
                 <b>{n(row.online_captains)}</b> متصل
               </span>
-              <span className={row.no_captain_today > 0 ? "ad-range-stat bad" : "ad-range-stat"}>
-                <b>{n(row.no_captain_today)}</b> بلا كابتن اليوم
-              </span>
               {may && open !== row.country_code ? (
                 <Button size="sm" variant="secondary" onClick={() => setOpen(row.country_code)} aria-label={`عدّل نطاق ${NAME[row.country_code] ?? row.country_code}`}>
                   عدّل
                 </Button>
               ) : null}
             </div>
+            {/* **أثرُ النطاق بجانبه** (أمرُ المالك ٣١/١٢): كم طلبَ، وكم وجد، وكم بقي، وكم كان أقربُ كابتنٍ خارجَه */}
+            <p className="ad-range-today" data-testid={`range-today-${row.country_code}`}>
+              طلبات اليوم <b>{n(row.requests_today)}</b> · وجدت كابتناً <b>{n(row.found_today)}</b> ·{" "}
+              <span className={row.without_today > 0 ? "bad" : ""}>
+                بقيت بلا كابتن <b>{n(row.without_today)}</b>
+              </span>
+              {row.outside_nearest_km !== null ? (
+                <>
+                  <br />
+                  أقرب كابتن متصل كان خارج النطاق: <b>{n(row.outside_nearest_km)} كم</b> (وُجد مثله في {n(row.outside_today)} من الطلبات التي انتهى بحثها)
+                </>
+              ) : null}
+            </p>
             {open === row.country_code ? (
               <Editor
                 row={row}

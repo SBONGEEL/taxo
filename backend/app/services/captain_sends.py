@@ -37,7 +37,7 @@ from app.models.nearby_alert import NearbyAlert
 from app.models.ride import Ride
 from app.models.user import User
 from app.models.vehicle import Vehicle
-from app.services import admin_search, approach, audit, dispatch, dispatch_settings, first_ride, geo, missed_offers, nearby_alerts
+from app.services import admin_search, approach, audit, dispatch, dispatch_settings, far_captain, first_ride, geo, missed_offers, nearby_alerts
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +52,9 @@ SAME_PLACE_M = 1500
 ENTITY = "captain_send"
 
 WAITING = (RideStatus.REQUESTED, RideStatus.SEARCHING)
+
+#: لا زرَّ موافقةٍ في تطبيقه — ولا يُثبَّت له كابتنٌ خارج النطاق بلا سؤاله
+OLD_RIDER_APP = "تطبيق هذا الراكب قديم ولا يستطيع أن يوافق على كابتن خارج النطاق"
 
 
 class NotWaiting(Conflict):
@@ -361,6 +364,8 @@ class Candidate:
     reason: str | None
     #: عُرض عليه هذا الطلبُ وفاته
     missed: bool
+    #: أبعدُ من نطاق الدولة — يُرسَل إليه ويُسأل الراكبُ عن بُعده قبل أن تثبت الرحلة
+    outside: bool = False
 
 
 def _minutes(km: float) -> int:
@@ -410,6 +415,8 @@ async def candidates(session: AsyncSession, redis: Redis, ride_id: uuid.UUID, *,
         car.driver_id: car for car in await session.scalars(select(Vehicle).where(Vehicle.driver_id.in_(ids)).order_by(Vehicle.created_at))
     }
     missed = set(await dispatch.served_drivers(redis, ride.id))
+    limit = (await dispatch_settings.rules_for(session, ride.country_code)).max_radius_km
+    asks = await far_captain.can_answer(session, ride.rider_id)
     out = []
     for driver, user in rows:
         km, lat, lng = spots.get(driver.id, (None, None, None))
@@ -417,13 +424,16 @@ async def candidates(session: AsyncSession, redis: Redis, ride_id: uuid.UUID, *,
         reason = reasons.get(driver.id)
         if reason is None and not online and driver.id not in reachable:
             reason = "غير متصل ولا يصله الإشعار"
+        outside = km is not None and km > limit
+        if reason is None and outside and not asks:
+            reason = OLD_RIDER_APP
         car = cars.get(driver.id)
         out.append(
             Candidate(
                 driver_id=driver.id, name=user.name, phone=user.phone, online=online, distance_km=round(km, 1) if km is not None else None,
                 minutes=_minutes(km) if km is not None else None, lat=lat, lng=lng,
                 vehicle=" ".join(part for part in (car.make, car.model, car.color) if part) if car else None, plate=car.plate_number if car else None,
-                category=car.category if car else None, reason=reason, missed=driver.id in missed,
+                category=car.category if car else None, reason=reason, missed=driver.id in missed, outside=outside,
             )
         )
     out.sort(key=lambda c: (c.reason is not None, c.distance_km is None, c.distance_km or 0, not c.online))
@@ -457,6 +467,9 @@ async def send(session: AsyncSession, redis: Redis, *, ride_id: uuid.UUID, drive
         spots = await redis.geopos(nearby_alerts._spots(ride.country_code), str(driver_id))
         if spots and spots[0] is not None:
             distance = int(approach.distance_m(ride.pickup_lat, ride.pickup_lng, float(spots[0][1]), float(spots[0][0])))
+    limit = (await dispatch_settings.rules_for(session, ride.country_code)).max_radius_km
+    if distance is not None and distance > limit * 1000 and not await far_captain.can_answer(session, ride.rider_id):
+        raise NotFit(OLD_RIDER_APP)
     row = CaptainSend(
         ride_id=ride.id, driver_id=driver_id, country_code=ride.country_code, sent_by=staff.id, online=presence is not None, distance_m=distance,
         state="sent" if ride.status in WAITING else "waiting_rider",

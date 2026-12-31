@@ -62,6 +62,21 @@ else
   fi
 fi
 
+# كم رقماً حقيقيّاً أثبته صاحبُه برمزٍ وصله في ثلاث ساعات — عددٌ وحدَه
+proven() {
+  docker exec -i -w /app -e PYTHONPATH=/app taxo-backend python - <<'PY' 2>/dev/null || echo 0
+import asyncio
+from datetime import UTC, datetime, timedelta
+from sqlalchemy import func, select
+from app.core.db import SessionLocal
+from app.models.user import User
+async def main():
+    async with SessionLocal() as s:
+        print(int(await s.scalar(select(func.count(User.id)).where(User.is_test.is_(False), User.phone_verified_at > datetime.now(UTC) - timedelta(hours=3))) or 0))
+asyncio.run(main())
+PY
+}
+
 # ── ٣) الكناري — **عبر ترتيب دولة الرقم نفسِه** (قرارُ المالك ٢٠٢٦-١٢-١٢): بابُ طلب الرمز العامّ كما يطلبه الناس، لا البوّابةُ مباشرة؛
 #     **ثمّ إيصالُ التسليم** (`status 3`) من سجلّ المحرّك. ولا يُطبع الرقمُ ولا الرمز.
 CANARY_FILE=/home/taxo/secrets/otp-canary.txt
@@ -126,6 +141,10 @@ PY
     echo "  · نسبةُ الوصول في ٤٨ ساعة (عدا الكناري): وصل $DONE_N من $OUT_N · إقرارُ خادم واتساب بالكناري: $([ "$SERVER_ACK" = 1 ] && echo نعم || echo لا)"
     if [ "$SERVER_ACK" = 1 ] && [ "$OUT_N" -ge 5 ] && [ $((DONE_N * 100)) -ge $((OUT_N * 80)) ]; then
       echo "  ⚠ تنبيهٌ للمالك: رمزُ الكناري أُرسل وأقرّ به واتساب ولم يصل إيصالُ تسليمه في ٢٠ ثانية — والوصولُ الأخير سليم، فلا يُوقَف الرفع. تأكّد أن الرمزَ وصل هاتفَ الرقم الاحتياطيّ."
+    elif [ "$SERVER_ACK" = 1 ] && [ "$OUT_N" -lt 5 ] && [ "$(proven)" -ge 2 ]; then
+      # **الرفعُ نفسُه أعاد بوّابةَ واتساب فمُحي سجلُّ الوصول** (الرفعُ ١١٣ب، ٣١/١٢: «وصل ٠ من ٠» وراكبٌ سجّل برمزه قبل ربع ساعة) — فالشاهدُ
+      # أقوى منه: ناسٌ **كتبوا الرمزَ** الذي وصلهم في الساعات الثلاث الأخيرة. ولمن له سجلٌّ يُحكم بسجلّه كما كان
+      echo "  ⚠ تنبيه: لم يصل إيصالُ الكناري وسجلُّ البوّابة جديد — ورقمان أو أكثرُ أُثبتا برمزهما في ثلاث ساعات، فلا يُوقَف الرفع."
     else
       echo "  ✗ رمزُ الكناري أُرسل ولم يصل إيصالُ تسليمه في ٢٠ ثانية، ولا يشهد إقرارُ الخادم ونسبةُ الوصول الأخيرة بسلامته"
       FAIL=1

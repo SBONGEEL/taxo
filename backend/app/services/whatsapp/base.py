@@ -63,6 +63,11 @@ class WhatsAppError(AppError):
     message = "تعذّر إرسال رمز واتساب"
 
 
+class WhatsAppUnreachable(WhatsAppError):
+    """**البوّابةُ نفسُها لا تُبلَغ** (٣١/١٢) — حاويةٌ تُعاد، تعود في ثوانٍ. فلا تُعلَّم مكتباتُها ساقطةً دقيقتين:
+    سقوطُ ثلاث ثوانٍ كان يردّ كلَّ من يطلب رمزاً بعده بدقيقتين."""
+
+
 class WhatsAppNumberUnanswered(WhatsAppError):
     """**سُئل واتساب عن هذا الرقم فلم يُجب عنه** — ثالثةٌ بين الاثنتين.
 

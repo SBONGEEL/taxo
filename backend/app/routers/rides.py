@@ -160,15 +160,15 @@ async def _first_ride_quote(session, rider: User, payload: RideEstimateRequest, 
 async def my_first_ride(rider: RiderUser, session: DbSession) -> FirstRideOfferOut:
     """**«رحلتك الأولى علينا»** — أهي لهذا الراكب الآن؟ (`services/first_ride.py`)"""
     from app.services import first_ride
-    from app.services.notifications import CAPTAINS_BUSY
+    from app.services.notifications import unserved_text
 
     offer = await first_ride.for_rider(session, rider)
     if offer is None:
         return FirstRideOfferOut(available=False)
     return FirstRideOfferOut(
         available=True, max_amount=offer.max_amount, min_ride_km=offer.min_ride_km, currency=offer.currency,
-        # **الرسالةُ واحدةٌ لكلِّ سبب** (أمرُ المالك ٣٠/١٢) — والنسخُ المنشورةُ ترسم ما يصلها هنا
-        busy_message="، ".join(CAPTAINS_BUSY),
+        # النسخُ المنشورةُ ترسم ما يصلها هنا — ما قبل الفاصلة عنوانٌ وما بعدها ما يُفعل
+        busy_message="، ".join(unserved_text(rider.country_code, busy=False)),
     )
 
 
@@ -598,6 +598,8 @@ class SearchStateOut(BaseModel):
     seconds_left: int | None = None
     #: **كابتنٌ بعيدٌ قَبِل وينتظر موافقتَه** (أمرُ المالك ٣١/١٢) — `None` ما لم يُسأل
     far_captain: FarCaptainOut | None = None
+    #: انتهى بلا كابتن: عُرض على كباتن فلم يلحقوه؟ — و`None` ما لم ينتهِ كذلك (أمرُ المالك ٣١/١٢ الأخير)
+    captains_were_busy: bool | None = None
 
 
 @router.get("/{ride_id}/search-state", response_model=SearchStateOut)
@@ -607,6 +609,10 @@ async def get_search_state(ride_id: uuid.UUID, user: CurrentUser, session: DbSes
     ride = await rides_service.get_ride_for_user(session, ride_id, user)
     left = await nearby_alerts.told(redis, ride.id)
     out = SearchStateOut(nearby_alerted=left is not None, seconds_left=left)
+    if ride.status is RideStatus.NO_DRIVER_FOUND:
+        from app.services.notifications import was_offered
+
+        out.captains_were_busy = await was_offered(redis, ride.id)
     asking = await far_captain.pending(redis, ride.id)
     if asking is not None and ride.status is RideStatus.SEARCHING and ride.rider_id == user.id:
         question, seconds = asking

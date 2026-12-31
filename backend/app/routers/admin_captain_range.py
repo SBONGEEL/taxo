@@ -39,6 +39,11 @@ class CaptainRangeOut(BaseModel):
     online_captains: int
     no_captain_today: int
     last_change: LastChangeOut | None
+    requests_today: int
+    found_today: int
+    without_today: int
+    outside_today: int
+    outside_nearest_km: float | None
 
 
 class CaptainRangeUpdate(BaseModel):

@@ -17,6 +17,7 @@
  */
 
 import { isStoreUrl, playBadge, readDoor, trademark } from "./door.js";
+import { iphoneCard } from "./iphone.js";
 import { track } from "./stats.js";
 
 // **«الإحصاءات»** — زيارةٌ وضغطُ تحميلٍ بلا كوكي ولا معرّف (`stats.js`)
@@ -26,6 +27,11 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const desktopMq = window.matchMedia("(min-width: 1024px)");
+
+// **زائرُ الآيفون** — بطاقتُه بعد أوّل قسمٍ مباشرةً، وأزرارُ «حمّل» كلُّها تقود إليها، وبطاقتا أندرويد تُخفيان له وحدَه (أمرُ المالك ٣١/١٢)
+if (iphoneCard($$("section")[1], $$(".dl-cards, .to-download, #download .lead"))) {
+  for (const link of $$('a[href="#download"], a[href^="/download"]')) link.setAttribute("href", "#iphone");
+}
 
 /* ═══════════════════ القيمُ من الباب ═══════════════════════════════════ */
 

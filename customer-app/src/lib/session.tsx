@@ -49,6 +49,7 @@ import type { AuthResponse, User } from "@/api/types";
 import { firebaseConfigOf, useConfig } from "@/lib/config";
 import { deviceId, platform } from "@/lib/device";
 import { requestPushToken } from "@/lib/firebase";
+import { PUSH_ALLOWED_EVENT, pushNeedsTap } from "@/lib/iphone";
 import { channelSet, markPushReady, registerNativePush } from "@/lib/push";
 import { shellCarriesWidgets } from "@/lib/shell-features";
 import { setSplashStatus } from "@/lib/splash"; import { tr } from "@/lib/i18n";
@@ -104,6 +105,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const { config } = useConfig();
+  const [pushAllowed, setPushAllowed] = useState(0);
   const registered = useRef(false);
   const [biometry, setBiometry] = useState<BiometryStatus | null>(null);
 
@@ -199,6 +201,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const fcm = firebaseConfigOf(config?.providers.fcm);
     const vapid = config?.providers.fcm?.vapid_key;
     if (!fcm || !vapid) return;
+    // **الآيفونُ يرفض السؤالَ بلا لمسة** — يُنتظر زرُّ `IphonePush`، ثمّ يُعاد هذا الأثر
+    if (pushNeedsTap()) return;
 
     registered.current = true;
     requestPushToken(fcm, vapid)
@@ -208,7 +212,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         markPushReady();
       })
       .catch((error) => console.warn("تعذّر تسجيل الجهاز للإشعارات", error));
-  }, [user, config]);
+  }, [user, config, pushAllowed]);
+
+  useEffect(() => {
+    const allowed = () => setPushAllowed((value) => value + 1);
+    window.addEventListener(PUSH_ALLOWED_EVENT, allowed);
+    return () => window.removeEventListener(PUSH_ALLOWED_EVENT, allowed);
+  }, []);
 
   const refreshBiometry = useCallback(async () => {
     setBiometry(await biometryStatus());

@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -23,6 +24,8 @@ from app.models.nearby_alert import NearbyAlertSetting
 from app.models.ride import Ride
 from app.models.user import User
 from app.services import audit, dispatch_settings, nearby_alerts, stats, test_accounts
+
+logger = logging.getLogger(__name__)
 
 ENTITY = "captain_range"
 RINGS = ("search_radius_km", "expanded_radius_km", "max_radius_km")
@@ -52,6 +55,52 @@ class CountryRange:
     online_captains: int
     no_captain_today: int
     last_change: LastChange | None
+    #: طلباتُ اليوم الحقيقيّة · من وجد كابتناً · ومن بقي بلا كابتن (انتهى بحثُه أو ألغى وهو ينتظر)
+    requests_today: int = 0
+    found_today: int = 0
+    without_today: int = 0
+    #: كم طلباً انتهى وكان كابتنٌ متّصلٌ يصلح له خارج النطاق — وأقربُ أولئك
+    outside_today: int = 0
+    outside_nearest_km: float | None = None
+
+
+#: أبعدُ ما يُنظر إليه، وعمرُ ما يُحفظ
+OUTSIDE_KM = 100
+OUTSIDE_TTL_SECONDS = 3 * 24 * 3600
+
+
+def _outside_key(country: CountryCode, day: datetime) -> str:
+    return f"range:outside:{country.value}:{day:%Y%m%d}"
+
+
+async def note_outside(session: AsyncSession, redis: Redis, ride: Ride) -> None:
+    """**انتهى بحثٌ بلا كابتن ⇐ يُكتب بُعدُ أقرب متّصلٍ يصلح له خارج النطاق** (أمرُ المالك ٣١/١٢ الأخير، البند ٥) — رقمٌ بلا اسم، يومين
+    في Redis. **ولا يرفع**: قياسٌ لا يُسقط نهايةَ بحث."""
+    from app.services import dispatch, geo
+
+    try:
+        if await test_accounts.is_test_user(session, ride.rider_id):
+            return
+        limit = (await dispatch_settings.rules_for(session, ride.country_code)).max_radius_km
+        around = [
+            row for row in await geo.nearby(redis, country_code=ride.country_code, lat=ride.pickup_lat, lng=ride.pickup_lng, radius_km=OUTSIDE_KM, limit=50)
+            if row.distance_km > limit
+        ]
+        if not around:
+            return
+        reasons = await dispatch.why_not(
+            session, [row.driver_id for row in around], ride.vehicle_category,
+            gender=await dispatch.gender_match_for(session, ride=ride, gender=await dispatch.rider_gender(session, ride.rider_id)),
+            airport=ride.facility_id is not None, country=ride.country_code, rider_user_id=ride.rider_id,
+        )
+        nearest = next((row for row in around if reasons.get(row.driver_id, "") is None), None)
+        if nearest is None:
+            return
+        name = _outside_key(ride.country_code, await stats.country_day_start(session, ride.country_code))
+        await redis.hset(name, str(ride.id), f"{nearest.distance_km:.1f}")
+        await redis.expire(name, OUTSIDE_TTL_SECONDS)
+    except Exception:  # noqa: BLE001
+        logger.exception("nearest captain outside the range not measured ride=%s", ride.id)
 
 
 async def _last_change(session: AsyncSession, country: CountryCode) -> LastChange | None:
@@ -70,16 +119,21 @@ async def _last_change(session: AsyncSession, country: CountryCode) -> LastChang
 async def read(session: AsyncSession, redis: Redis, country: CountryCode) -> CountryRange:
     rules = await dispatch_settings.rules_for(session, country)
     offline = await nearby_alerts.rules_for(session, country)
-    missed = await session.scalar(
-        select(func.count())
-        .select_from(Ride)
-        .where(
-            Ride.country_code == country,
-            Ride.status == RideStatus.NO_DRIVER_FOUND,
-            Ride.created_at >= await stats.country_day_start(session, country),
-            test_accounts.real_ride(),
+    since = await stats.country_day_start(session, country)
+    waiting = Ride.status.in_((RideStatus.REQUESTED, RideStatus.SEARCHING))
+    missed, total, found, still = (
+        await session.execute(
+            select(
+                func.count().filter(Ride.status == RideStatus.NO_DRIVER_FOUND),
+                func.count(),
+                func.count().filter(Ride.accepted_at.is_not(None)),
+                func.count().filter(waiting),
+            )
+            .select_from(Ride)
+            .where(Ride.country_code == country, Ride.created_at >= since, test_accounts.real_ride())
         )
-    )
+    ).one()
+    outside = [float(value) for value in (await redis.hgetall(_outside_key(country, since))).values()]
     return CountryRange(
         country_code=country,
         **{name: getattr(rules, name) for name in (*RINGS, "gendered_wait_radius_km")},
@@ -88,6 +142,11 @@ async def read(session: AsyncSession, redis: Redis, country: CountryCode) -> Cou
         online_captains=await stats.online_driver_count(redis, country, exclude=await test_accounts.marked_driver_ids(session)),
         no_captain_today=int(missed or 0),
         last_change=await _last_change(session, country),
+        requests_today=int(total),
+        found_today=int(found),
+        without_today=int(total) - int(found) - int(still),
+        outside_today=len(outside),
+        outside_nearest_km=min(outside, default=None),
     )
 
 

@@ -167,7 +167,7 @@ async def test_a_captain_takes_two_and_only_the_remainder_of_the_total(
 
     texts = await wait_until(_told, message="لم يصل الراكبَ شيء")
     # **رسالةٌ واحدةٌ لكلِّ سبب** (أمرُ المالك ٣٠/١٢) — والرحلةُ الأولى كغيرها
-    assert "جرّب بعد قليل" in texts and not any("لم يقبل أي كابتن" in body for body in texts)
+    assert any("جرّب مرة ثانية" in body for body in texts) and not any("لم يقبل أي كابتن" in body for body in texts)
     assert await _available(client, third), "ما لم يُنفَّذ لا يُستهلك"
 
     # **ومن اختار الدفعَ وُجد له الكابتنُ نفسُه — وعرضُه باقٍ**

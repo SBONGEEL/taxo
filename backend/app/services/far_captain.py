@@ -43,6 +43,8 @@ class Reach:
     #: أين كان حين قيس — يُكتب على الرحلة (`captain_lat_at_accept`)
     lat: float | None = None
     lng: float | None = None
+    #: الخطُّ المستقيم — بهذا يُقاس «داخل النطاق» كما يقيسه التوزيع
+    straight: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,9 +76,9 @@ async def reach_of(session: AsyncSession, redis: Redis, *, ride: Ride, driver_id
     if straight > NEAR_KM:
         packed = await eta.offer_route(session, redis, ride=ride, driver_id=driver_id, at=at)
         if packed is not None:
-            return Reach(round(float(packed["distance_km"]), 1), max(1, math.ceil(float(packed["duration_min"]))), here.lat, here.lng)
+            return Reach(round(float(packed["distance_km"]), 1), max(1, math.ceil(float(packed["duration_min"]))), here.lat, here.lng, straight)
     road = straight * ROAD_FACTOR
-    return Reach(round(road, 1), max(1, math.ceil(road / ROAD_KMH * 60)), here.lat, here.lng)
+    return Reach(round(road, 1), max(1, math.ceil(road / ROAD_KMH * 60)), here.lat, here.lng, straight)
 
 
 async def can_answer(session: AsyncSession, rider_id: uuid.UUID) -> bool:
@@ -124,13 +126,17 @@ async def guard(
     session: AsyncSession, redis: Redis, *, ride: Ride, driver: Driver, at: geo.Position | None = None, alert_id: uuid.UUID | None = None
 ) -> Reach | None:
     """**قبل أن تثبت الرحلة**: قريبٌ ⇐ يمضي ومعه بُعدُه ليُكتب على الرحلة؛ وبعيدٌ ⇐ يُسأل الراكبُ ويُقال للكابتن إننا ننتظره."""
-    from app.services import dispatch, notifications
+    from app.services import captain_sends, dispatch, notifications
 
     if ride.status is not RideStatus.SEARCHING:
         return None  # وحالُها يقولها القبولُ نفسُه برسالته
     rules = await rules_for(session, ride.country_code)
     reach = await reach_of(session, redis, ride=ride, driver_id=driver.id, at=at)
-    if reach is None or not is_far(reach, rules):
+    if reach is None:
+        return reach
+    # **من أرسله المشرفُ وهو خارج النطاق يُسأل عنه الراكبُ ولو كان دون حدِّ «البعيد»** (أمرُ المالك ٣١/١٢ الأخير، البند ٥)
+    outside = reach.straight is not None and reach.straight > rules.max_radius_km and await captain_sends.is_sent(session, ride.id, driver.id)
+    if not is_far(reach, rules) and not outside:
         return reach
     if driver.id in await dispatch.refused_drivers(redis, ride.id):
         raise RideOfferExpired("اختار الراكب انتظار كابتن أقرب")

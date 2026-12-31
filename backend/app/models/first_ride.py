@@ -30,7 +30,7 @@ USE_INVITE_SMALL = "invite20"
 #: مكافآتُ الدعوات — وما عداها الرحلةُ المجانيّةُ نفسُها
 INVITE_USES = (USE_INVITE, USE_INVITE_SMALL)
 
-DEFAULT_BUSY_MESSAGE = "الكباتن مشغولون حالياً، حاول بعد قليل"
+DEFAULT_BUSY_MESSAGE = "منعتذر منك، ما قدرنا نوصلك بكابتن قريب هالمرة. جرّب مرة ثانية بأي وقت"
 
 
 class FirstRideSetting(UUIDMixin, TimestampMixin, Base):
