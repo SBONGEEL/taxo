@@ -32,6 +32,7 @@ const { Session, logger, MESSAGE, AUTH_DIR } = require("./session");
 const template = require("./template");
 const { plan, maskCode } = template;
 const { SendQueue } = require("./queue");
+const { catchStrayRejections } = require("./stray");
 
 const PORT = Number(process.env.WA_PORT || 8080);
 const KEY = String(process.env.WA_GATEWAY_KEY || "").trim();
@@ -517,6 +518,8 @@ if (!KEY) {
   logger.error("WA_GATEWAY_KEY غير مضبوط — البوابةُ لا تعمل بلا مفتاح");
   process.exit(1);
 }
+
+catchStrayRejections(logger);
 
 server.listen(PORT, "0.0.0.0", () => {
   logger.info({ port: PORT, engines: order }, "بوابةُ واتساب تستمع");
