@@ -181,7 +181,7 @@ export function HomeScreen() {
         {/* **الطوارئُ فوق كلِّ شيء** — وبلا طوارئَ سطرٌ هادئٌ يقول ذلك، فغيابُها لا يُقرأ */}
         {emergencies !== null ? (
           <Link to="/emergencies" className={emergencies > 0 ? "ad-sos on" : "ad-sos"} data-testid="home-emergencies">
-            <Icon name="sos" />
+            <Icon name="warning" />
             <b>{emergencies > 0 ? `${n(emergencies)} ${emergencies === 1 ? "حالة طوارئ مفتوحة" : "حالات طوارئ مفتوحة"}` : "لا حالات طوارئ الآن"}</b>
             {emergencies > 0 ? <span className="ad-sos-go">افتح الآن</span> : null}
           </Link>
