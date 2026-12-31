@@ -145,11 +145,12 @@ async def save(
     target_dir = root() / folder
     await anyio.to_thread.run_sync(lambda: target_dir.mkdir(parents=True, exist_ok=True))
 
-    max_bytes = max_bytes or settings.document_max_bytes
     first = await reader.read(CHUNK_BYTES)
     if not first:
         raise UnsupportedDocument("الملف فارغ")
     content_type, extension = sniffer(first)
+    if max_bytes is None:
+        max_bytes = settings.document_pdf_max_bytes if content_type == "application/pdf" else settings.document_max_bytes
 
     handle = await anyio.to_thread.run_sync(
         lambda: tempfile.NamedTemporaryFile(

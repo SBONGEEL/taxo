@@ -44,6 +44,7 @@ import {
   driverDocumentBlob,
   driverDocumentDownload,
   markDocumentViewed,
+  reviewDocument,
   getDriverActivity,
   getDriverQuality,
   getDriverDocuments,
@@ -359,6 +360,15 @@ export function DriverDrawer({
         load: () => driverDocumentBlob(row.driver_id, document.id),
         save: () => driverDocumentDownload(row.driver_id, document.id),
         viewed: () => void markDocumentViewed(row.driver_id, document.id),
+        // **ملفٌّ لا يُفتح ⇐ يُطلب وحدَه من جديد** (أمرُ المالك ٣١/١٢) — بضغطة من يراجع، وبالباب نفسِه الذي يرفض وثيقةً واحدة
+        resend: canDecide
+          ? async () => {
+              if (document.review_status !== "pending") throw new Error("قُرّر في هذه الوثيقة من قبل، فلا يُعاد طلبها من هنا");
+              await reviewDocument(row.driver_id, document.id, false, "الملف لا يفتح. أعد إرسال هذه الوثيقة وحدها");
+              await decided(document.id, `طُلبت إعادة إرسال «${DOC_LABEL[document.doc_type]}»`);
+              return "طُلبت إعادة إرسالها، ووصل الكابتن إشعار.";
+            }
+          : undefined,
         extra: (
           <>
             <ExpiryField

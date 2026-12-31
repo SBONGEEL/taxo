@@ -22,8 +22,10 @@ import type {
 import { createPortal } from "react-dom";
 
 import { Icon } from "@/taxo2";
+import { PDF_FAILURE, PdfPages } from "@/components/ui/PdfPages";
 import { useOverlay } from "@/components/ui/useOverlay";
-import { saveFile } from "@/lib/media-save";
+import type { PdfFailure } from "@/lib/pdf";
+import { nativeFiles, openSaved, saveFile } from "@/lib/media-save";
 
 export type LoadedMedia = { url: string; type: string };
 
@@ -32,6 +34,8 @@ export type MediaItem = {
   key: string;
   label: string;
   load: () => Promise<LoadedMedia>;
+  /** **«اطلب إعادة إرسال هذا الملف»** — يظهر حين لا يُفتح الملفُّ وحدَه، ويعيد ما يُقال بعد نجاحه. ولا يقع إلا بضغطة المشرف */
+  resend?: () => Promise<string>;
   /** ما يُرسم تحت الملفّ في العارض — حقلُ تاريخ الانتهاء للوثيقة: يُقرأ الرقمُ ويُكتب في نظرةٍ واحدة. */
   extra?: ReactNode;
   /** **التنزيلُ من مصدره** (أمرُ ١٢/١٢، البند ٧): الوثيقةُ من بابها المسجَّل باسمها وجودتها — وبغيره يُحفظ الملفُّ المعروض. */
@@ -198,8 +202,12 @@ export function MediaViewer({
     [count, index, onIndex],
   );
 
+  // **PDF لا يُعدّ معروضاً بوصوله بل برسمه** — ملفٌّ تالفٌ وصل ولم يره أحد
+  const [broken, setBroken] = useState<{ key: string; kind: PdfFailure } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const failure = broken && item && broken.key === item.key ? broken.kind : null;
   useEffect(() => {
-    if (loaded.state === "ready" && item) onShown?.(item.key);
+    if (loaded.state === "ready" && item && !isPdf(loaded.media)) onShown?.(item.key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded.state, item?.key]);
 
@@ -358,7 +366,6 @@ export function MediaViewer({
     maxWidth: `${Math.max(0, sideways ? stage.height : stage.width)}px`,
     maxHeight: `${Math.max(0, sideways ? stage.width : stage.height)}px`,
   };
-  const pdfInline = typeof navigator !== "undefined" && (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled !== false;
   const fileName = item ? `${item.label}${ready ? EXTENSION[ready.type] ?? "" : ""}` : "";
   // **التنزيلُ حفظٌ حقيقيّ** (أمرُ ١٢/١٢، البند ٧): رابطُ `download` على `blob:` لا أثرَ له في WebView تطبيق المشرف — فيُحفظ بـ`media-save`
   // (أصليٌّ في التطبيق، وتنزيلٌ في المتصفّح)، **وتظهر النتيجةُ أو الخطأُ نصّاً** لا ضغطةً بلا أثر
@@ -371,13 +378,14 @@ export function MediaViewer({
       item.viewed?.();
     }
   }, [item, ready]);
-  const onSave = async () => {
+  const onSave = async (thenOpen = false) => {
     if (!item || !ready || savingHere?.state === "busy") return;
     const key = item.key;
     setSaving({ key, state: "busy", text: "يُنزَّل…" });
     try {
       const file = item.save ? await item.save() : { blob: await (await fetch(ready.url)).blob(), fileName };
       const saved = await saveFile(file.blob, file.fileName);
+      if (thenOpen) await openSaved(saved);
       setSaving({ key, state: "done", text: saved.folder ? `حُفظ في ${saved.folder}` : `نُزِّل: ${file.fileName}` });
     } catch (caught) {
       setSaving({ key, state: "failed", text: caught instanceof Error ? caught.message : "تعذّر التنزيل" });
@@ -407,7 +415,7 @@ export function MediaViewer({
           ) : null}
         </div>
         <div className="ad-mv-tools">
-          {canTransform ? (
+          {canTransform || (pdf && failure === null) ? (
             <>
               <button type="button" className="ad-mv-btn" onClick={() => zoomBy(1 / 1.4)} disabled={view.scale <= MIN_SCALE} aria-label="تصغير">
                 <Icon name="zoom_out" />
@@ -425,9 +433,16 @@ export function MediaViewer({
           ) : null}
           {ready ? (
             <>
-              <a className="ad-mv-btn" href={ready.url} target="_blank" rel="noopener" aria-label="افتح الأصل في تبويبٍ جديد" title="افتح الأصل في تبويبٍ جديد">
-                <Icon name="open_in_new" />
-              </a>
+              {nativeFiles() ? (
+                // **في تطبيق المشرف لا تبويبَ جديد** — يُحفظ الملفُّ ويُفتح بتطبيق الهاتف
+                <button type="button" className="ad-mv-btn" onClick={() => void onSave(true)} aria-label="فتح في تطبيق آخر" title="فتح في تطبيق آخر">
+                  <Icon name="open_in_new" />
+                </button>
+              ) : (
+                <a className="ad-mv-btn" href={ready.url} target="_blank" rel="noopener" aria-label="فتح في صفحة جديدة" title="فتح في صفحة جديدة">
+                  <Icon name="open_in_new" />
+                </a>
+              )}
               <button
                 type="button"
                 className="ad-mv-btn"
@@ -464,22 +479,37 @@ export function MediaViewer({
       >
         {loaded.state === "loading" ? <span className="ad-mv-note">جارٍ الفتح…</span> : null}
         {loaded.state === "failed" ? <span className="ad-mv-note danger">{loaded.message}</span> : null}
-        {ready && pdf ? (
-          pdfInline ? (
-            <iframe className="ad-mv-pdf" src={ready.url} title={item?.label} />
-          ) : (
-            // **متصفّحُ الهاتف لا يرسم PDF داخل إطار** (Chrome أندرويد) — فلا مربّعَ فارغاً يُقرأ «لا ملف»
-            <div className="ad-mv-pdf-card" onClick={(event) => event.stopPropagation()}>
-              <Icon name="picture_as_pdf" />
-              <p>هذا المتصفّح لا يعرض PDF داخل الصفحة.</p>
-              <a className="ad-mv-open" href={ready.url} target="_blank" rel="noopener">
-                افتح الملف
-              </a>
-              <button type="button" className="ad-mv-open ghost" onClick={() => void onSave()}>
-                نزّل الملف
-              </button>
-            </div>
-          )
+        {ready && pdf && item && failure === null ? (
+          <PdfPages
+            key={`${item.key}:${attempt}`}
+            url={ready.url}
+            title={item.label}
+            scale={view.scale}
+            turn={view.turn}
+            onScale={(next) => setView((current) => ({ ...current, scale: clamp(next, MIN_SCALE, MAX_SCALE) }))}
+            onReady={() => onShown?.(item.key)}
+            onFailed={(kind) => setBroken({ key: item.key, kind })}
+          />
+        ) : null}
+        {ready && pdf && item && failure !== null ? (
+          <div className="ad-mv-pdf-card" role="alert" onClick={(event) => event.stopPropagation()}>
+            <Icon name="error" />
+            <p>{PDF_FAILURE[failure]}</p>
+            <button
+              type="button"
+              className="ad-mv-open"
+              onClick={() => {
+                setBroken(null);
+                setAttempt((value) => value + 1);
+              }}
+            >
+              أعد المحاولة
+            </button>
+            <button type="button" className="ad-mv-open ghost" onClick={() => void onSave()}>
+              تنزيل
+            </button>
+            {item.resend && failure !== "failed" ? <Resend key={item.key} send={item.resend} /> : null}
+          </div>
         ) : null}
         {ready && !pdf ? (
           <img
@@ -530,5 +560,41 @@ export function MediaViewer({
       ) : null}
     </div>,
     document.body,
+  );
+}
+
+/** **«اطلب إعادة إرسال هذه الوثيقة»** — بضغطتين: الأولى تقول ما سيقع، والثانيةُ تفعله. ولا شيءَ يُرفض من نفسه (أمرُ المالك ٣١/١٢). */
+function Resend({ send }: { send: () => Promise<string> }) {
+  const [step, setStep] = useState<"ask" | "sure" | "busy" | "done" | "failed">("ask");
+  const [said, setSaid] = useState("");
+  if (step === "done") return <p role="status">{said}</p>;
+  return (
+    <>
+      {step === "sure" || step === "busy" ? <p>يصل الكابتنَ إشعارٌ ليعيد إرسال هذه الوثيقة وحدها. وبقية وثائقه كما هي.</p> : null}
+      {step === "failed" ? <p className="danger">{said}</p> : null}
+      <button
+        type="button"
+        className="ad-mv-open ghost"
+        disabled={step === "busy"}
+        onClick={() => {
+          if (step !== "sure") {
+            setStep("sure");
+            return;
+          }
+          setStep("busy");
+          send()
+            .then((message) => {
+              setSaid(message);
+              setStep("done");
+            })
+            .catch((caught: unknown) => {
+              setSaid(caught instanceof Error ? caught.message : "تعذّر الإرسال");
+              setStep("failed");
+            });
+        }}
+      >
+        {step === "busy" ? "يُرسَل…" : step === "sure" ? "نعم، اطلبها" : "اطلب إعادة إرسال هذه الوثيقة"}
+      </button>
+    </>
   );
 }

@@ -151,6 +151,23 @@ async def test_size_cap_is_enforced_by_reading_not_by_the_header(
     assert too_big.json()["code"] == "document_too_large"
 
 
+async def test_a_scanned_pdf_has_its_own_wider_cap(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """**PDF لا يُصغَّر على الهاتف** (أمرُ المالك ٣١/١٢) — فله سقفُه؛ والصورةُ بسقفها كما كانت."""
+    from app.core.config import settings
+
+    assert settings.document_pdf_max_bytes == 8 * 1024 * 1024 > settings.document_max_bytes
+    monkeypatch.setattr(settings, "document_max_bytes", 64)
+    monkeypatch.setattr(settings, "document_pdf_max_bytes", 4096)
+    headers = auth(await register(client, DRIVER))
+    for size, wanted in ((1024, 200), (8192, 413)):
+        sent = await client.put(
+            "/drivers/me/documents/driving_license",
+            files={"file": ("licence.pdf", b"%PDF-1.7\n" + b"0" * size, "application/pdf")},
+            headers=headers,
+        )
+        assert sent.status_code == wanted, sent.text
+
+
 async def test_client_filename_never_reaches_the_disk(
     client: AsyncClient, session_factory, document_storage: Path
 ) -> None:

@@ -152,6 +152,7 @@ def test_every_multi_door_computed_payload_is_classified() -> None:
 
 #: التصنيفُ بعلّته — والعلّةُ نصٌّ يُقرأ لا مجرّد وجودٍ في قائمة.
 CLASSIFIED: dict[str, str] = {
+    "ApproachOut": "بابان لسؤالين: مسارُ العرض قبل القبول (وفيه `awaiting_seconds` — ينتظر موافقةَ الراكب) ومسارُ الاقتراب بعده، ولا انتظارَ فيه فيبقى فارغاً",
     "CancellationFeesOut": "بانٍ واحدٌ للبابين (`cancellation_fees.read`): القراءةُ وجوابُ الحفظ دالّةٌ واحدة",
     # **«طلب قريب»** (أمرُ المالك ٢٩/١٢ ليلاً): بابُ الفتح يملأ البطاقةَ لـ`open`، وبابُ القبول يعيد الرحلةَ المقبولة
     "NearbyAlertOut": (

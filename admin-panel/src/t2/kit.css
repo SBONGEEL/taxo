@@ -1012,7 +1012,20 @@ html:not(.dark) .ad-drawer-avatar { background: var(--t2-surface); box-shadow: 0
   -webkit-user-drag: none;
 }
 .ad-mv-stage.zoomed .ad-mv-img { transition: none; }
-.ad-mv-pdf { width: 100%; height: 100%; border: 0; border-radius: 8px; background: #fff; }
+/* **صفحاتُ PDF** (أمرُ المالك ٣١/١٢) — تمريرٌ أصليّ بالإصبع، و`ltr` ليكون للتمرير الأفقيّ اتّجاهٌ واحد */
+.ad-pdf { position: relative; width: 100%; height: 100%; min-height: 0; }
+.ad-pdf-scroll {
+  position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; direction: ltr;
+  touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; outline: none; display: flex; flex-direction: column; gap: 10px;
+}
+.ad-pdf-scroll > .ad-mv-note { margin: auto; }
+.ad-pdf-page { position: relative; flex: none; margin-inline: auto; background: #fff; border-radius: 4px; overflow: hidden; }
+.ad-pdf-page canvas { display: block; width: 100%; height: 100%; }
+.ad-pdf-bad { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; direction: rtl; color: #14161a; font-size: 13.5px; }
+.ad-pdf-count {
+  position: absolute; bottom: 10px; inset-inline-start: 50%; transform: translateX(50%); padding: 4px 12px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72); color: #fff; font-size: 12.5px; font-weight: 600; pointer-events: none; white-space: nowrap;
+}
 .ad-mv-pdf-card {
   display: flex;
   flex-direction: column;
