@@ -7,6 +7,7 @@
 // ودقائقُ الاقتراب `useApproachMinutes` (مسارُ الاقتراب من الخادم مرّةً، والباقي من موضع الكابتن المبثوث).
 
 import { useEffect, useRef, useState } from 'react';
+import { useCancelFees } from '../cancel-fee';
 import { captainsBusy, searching } from '../owner-texts';
 import { useNearbyTold } from './nearby-told';
 import { searchLeft, searchSeconds, useSearchElapsed } from './search-time';
@@ -120,6 +121,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
   const women = useWomenService();
   const t = useTrackingSheet({ ride, onChanged });
   const base = searchSeconds(useAppState().country, ride.search_widened);
+  const fees = useCancelFees();
   // **أُبلغ كباتنُ قريبون** ⇒ البحثُ امتدّ لهم، والعدّادُ يقول ما بقي فعلاً
   const toldUntil = useNearbyTold(ride.id, t.searching);
   const [stretched, setStretched] = useState(0);
@@ -152,8 +154,12 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
 
   const confirmText = t.afterAccept
     ? ride.status === 'arrived'
-      ? tr('الكابتن عندك — قد تُطبَّق رسوم إلغاء.')
-      : tr('الكابتن في طريقه إليك — قد تُطبَّق رسوم إلغاء.')
+      ? fees
+        ? tr('الكابتن عندك — قد تُطبَّق رسوم إلغاء.')
+        : ui.pick('الكابتن عندك. هل تريد إلغاء الرحلة؟', 'Le capitaine est là. Annuler la course ?')
+      : fees
+        ? tr('الكابتن في طريقه إليك — قد تُطبَّق رسوم إلغاء.')
+        : ui.pick('الكابتن في طريقه إليك. هل تريد إلغاء الرحلة؟', 'Le capitaine est en route vers vous. Annuler la course ?')
     : searching.cancelText(searchLeft(total - elapsed));
 
   const sheet = (
@@ -182,7 +188,9 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
             })}
             {t.reason?.code === 'gender_mismatch' ? (
               <Txt color={ui.c.muted} style={styles.reasonNote}>
-                {tr('بلا رسوم إلغاء على أيٍّ من الطرفين. ويُسجَّل بلاغٌ على الحساب الآخر، وتكرارُ البلاغات يوسم الحساب للمراجعة.')}
+                {fees
+                  ? tr('بلا رسوم إلغاء على أيٍّ من الطرفين. ويُسجَّل بلاغٌ على الحساب الآخر، وتكرارُ البلاغات يوسم الحساب للمراجعة.')
+                  : ui.pick('يُسجَّل بلاغٌ على الحساب الآخر، وتكرارُ البلاغات يوسم الحساب للمراجعة.', 'Un signalement est enregistré sur l’autre compte, et des signalements répétés le marquent pour vérification.')}
               </Txt>
             ) : null}
           </View>
@@ -357,7 +365,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
       {CANCELLABLE.has(ride.status) ? (
         <Press testID="trip-cancel" onPress={() => t.setConfirming(true)} label={ui.pick('إلغاء الرحلة', 'Annuler la course')} style={styles.link}>
           <Txt color={ui.c.muted} style={styles.linkText}>
-            {tr('إلغاء الرحلة · قد تُطبَّق رسوم')}
+            {fees ? tr('إلغاء الرحلة · قد تُطبَّق رسوم') : ui.pick('إلغاء الرحلة', 'Annuler la course')}
           </Txt>
         </Press>
       ) : null}

@@ -23,6 +23,7 @@ import { VEHICLE_LABEL } from '@/lib/labels';
 import { DISPLAY_LOCALE, digits, formatMoney } from '@/lib/utils';
 
 import { Blank } from './Blank';
+import { useCancelFees } from '../cancel-fee';
 import { captainsBusy } from '../owner-texts';
 
 type Tone = 'plain' | 'warn' | 'live' | 'danger' | 'ok' | 'women';
@@ -92,6 +93,7 @@ function when(iso: string): string {
 
 export function Bookings({ onBack, onOpenRide, onAgain }: { onBack: () => void; onOpenRide: (rideId: string) => void; /** «اطلب من جديد» لموعدٍ لم يجد كابتناً — التذكرةُ بنقطتيه */ onAgain: (booking: Booking) => void }) {
   const ui = useUi();
+  const fees = useCancelFees();
   const [rows, setRows] = useState<Booking[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -296,9 +298,11 @@ export function Bookings({ onBack, onOpenRide, onAgain }: { onBack: () => void; 
                       />
                     </View>
                   </View>
-                  <Txt v="caption" color={ui.c.muted}>
-                    {tr('الإلغاءُ بلا رسم — لم تُطلب رحلةٌ بعد.')}
-                  </Txt>
+                  {fees ? (
+                    <Txt v="caption" color={ui.c.muted}>
+                      {tr('الإلغاءُ بلا رسم — لم تُطلب رحلةٌ بعد.')}
+                    </Txt>
+                  ) : null}
                   {choice.errors[booking.id] ? (
                     <Txt v="caption" color={ui.c.danger} testID={`booking-${booking.id}-choice-error`}>
                       {choice.errors[booking.id]}

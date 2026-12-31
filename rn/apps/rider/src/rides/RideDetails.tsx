@@ -19,6 +19,7 @@ import { RIDE_STATUS_LABEL, VEHICLE_LABEL } from '@/lib/labels';
 import { buildOpenStyle } from '@/lib/open-map-style';
 import { currencyLabel, displayDecimals, formatAmount, formatDateTime, formatDistance, formatDuration, formatMoney } from '@/lib/utils';
 
+import { useCancelFees } from '../cancel-fee';
 import { useMapOverlay } from '../map-overlay';
 import { PaymentsList } from '../trip/Pay';
 
@@ -53,6 +54,7 @@ function frameOf(ride: Ride, route: number[][] | null): { center: [number, numbe
 
 export function RideDetails({ rideId, onBack, onPay, onRate, onAgain, onReport }: Props) {
   const ui = useUi();
+  const fees = useCancelFees();
   // الأماكنُ والأسماءُ وحدَها — رحلةٌ مضت لا ازدحامَ لها
   const overlay = useMapOverlay(false);
   const insets = useSafeAreaInsets();
@@ -171,7 +173,7 @@ export function RideDetails({ rideId, onBack, onPay, onRate, onAgain, onReport }
   if (!lines && Number(ride.stops_charge) > 0) rows.push({ label: tr('رسم المحطات ({0})', { 0: ride.stops.length }), value: formatMoney(ride.stops_charge, ride.currency) });
   if (!lines && Number(ride.waiting_charge) > 0) rows.push({ label: tr('رسم الانتظار عند المحطات'), value: formatMoney(ride.waiting_charge, ride.currency) });
   if (!lines && Number(ride.pause_charge) > 0) rows.push({ label: tr('رسم الوقفات أثناء الرحلة'), value: formatMoney(ride.pause_charge, ride.currency) });
-  if (ride.cancellation_fee) after.push({ label: tr('رسوم الإلغاء'), value: formatMoney(ride.cancellation_fee, ride.currency) });
+  if (fees && Number(ride.cancellation_fee ?? 0) > 0) after.push({ label: tr('رسوم الإلغاء'), value: formatMoney(ride.cancellation_fee, ride.currency) });
 
   const stats = [
     { label: tr('المسافة المقدّرة'), value: formatDistance(ride.distance_km) },

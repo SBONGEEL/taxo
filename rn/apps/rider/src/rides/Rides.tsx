@@ -20,6 +20,7 @@ import { formatDistance, formatMoney } from '@/lib/utils';
 import { aheadParts, byMonth, startOfToday, whenParts } from '@/screens/t2/when';
 
 import { useNashmi } from '../nashmi';
+import { useCancelFees } from '../cancel-fee';
 import { useAppState } from '../state';
 
 const PAGE = 20;
@@ -49,13 +50,13 @@ const ENDED_UNSERVED: RideStatus[] = ['cancelled_by_rider', 'cancelled_by_driver
 
 /** نصُّ شارة الحالة ونبرتُها: «مكتملة» بالأخضر، ونصُّ الإلغاء نصُّ السجلّ بالأحمر — ومعه «بلا رسوم» حين لم يُقدَّر رسم، **ولا رقمَ حين
  *  قُدِّر**: الرسمُ قد يُعفى منه بعد التقدير، فالمبلغُ يُقرأ في التفاصيل لا هنا */
-function statusChip(item: RideListItem): { text: string; tone: 'ok' | 'danger' | 'plain' } {
+function statusChip(item: RideListItem, fees: boolean): { text: string; tone: 'ok' | 'danger' | 'plain' } {
   const { ride } = item;
   if (ride.status === 'completed') return { text: tr('مكتملة'), tone: 'ok' };
   if (ENDED_UNSERVED.includes(ride.status)) {
     const fee = ride.cancellation_fee;
     const free = fee === null || Number(fee) === 0;
-    return { text: free ? tr('{0} · بلا رسوم', { 0: RIDE_STATUS_LABEL[ride.status] }) : RIDE_STATUS_LABEL[ride.status], tone: 'danger' };
+    return { text: fees && free ? tr('{0} · بلا رسوم', { 0: RIDE_STATUS_LABEL[ride.status] }) : RIDE_STATUS_LABEL[ride.status], tone: 'danger' };
   }
   return { text: RIDE_STATUS_LABEL[ride.status], tone: 'plain' };
 }
@@ -76,6 +77,7 @@ export function Rides({ active, onOpenRide, onHome, onBookings }: Props) {
   const guarantee = useGuaranteedBooking();
   // علامةُ نشمي في القائمة الفارغة — بمفتاحَي الدولة والفكرة (الأمرُ الخامس ٢٥/١٢، البند ٩)
   const nashmi = useNashmi(useAppState().country);
+  const fees = useCancelFees();
   const [filter, setFilter] = useState<Filter>('all');
   const [rides, setRides] = useState<RideListItem[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -253,9 +255,11 @@ export function Rides({ active, onOpenRide, onHome, onBookings }: Props) {
                       <Button label={tr('ألغي الحجز')} kind="soft" size="sm" disabled={busy} onPress={() => choice.cancel(booking)} />
                     </View>
                   </View>
-                  <Txt v="label" color={ui.c.muted}>
-                    {tr('الإلغاءُ بلا رسم — لم تُطلب رحلةٌ بعد.')}
-                  </Txt>
+                  {fees ? (
+                    <Txt v="label" color={ui.c.muted}>
+                      {tr('الإلغاءُ بلا رسم — لم تُطلب رحلةٌ بعد.')}
+                    </Txt>
+                  ) : null}
                 </View>
               );
             }
@@ -280,7 +284,7 @@ export function Rides({ active, onOpenRide, onHome, onBookings }: Props) {
               {month.items.map((item) => {
                 const { ride, has_open_dispute, payment_methods, settlement } = item;
                 const at = whenParts(ride.created_at, today);
-                const chip = statusChip(item);
+                const chip = statusChip(item, fees);
                 const unserved = ENDED_UNSERVED.includes(ride.status);
                 const kind = ride.gender_preference === 'female' ? tr('نسائية') : VEHICLE_LABEL[ride.vehicle_category];
                 const meta = [

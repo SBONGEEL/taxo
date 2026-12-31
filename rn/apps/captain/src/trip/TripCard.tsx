@@ -135,6 +135,8 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
   // **ثمنُ الإلغاء قبل تأكيده**: رحلةٌ مضمونةٌ أكّدها ⇒ رسمُها يخرج من محفظته
   const cancelCost = useGuaranteeCancelCost(ride.id, ride.scheduled_for !== null, picking);
   const pickupTimer = useFeature(useAppState().user?.country_code, 'pickup_wait_timer');
+  // رسومُ الإلغاء متوقّفةٌ ⇐ لا يُقال عنها شيء (أمرُ المالك ٣١/١٢)
+  const fees = useFeature(useAppState().user?.country_code, 'cancellation_fee_enabled');
   const reasons = CANCEL_REASONS.filter((option) => option.code !== 'gender_mismatch' || genderPreference !== 'any');
 
   // «حتى الآن» حين دخل العدّادَ انتظارٌ أو وقفة؛ و«سعر متفاوض عليه» لا يُكتب «تقديرياً» — كما في الأصل
@@ -356,7 +358,9 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
           ) : null}
           {reason?.code === 'gender_mismatch' ? (
             <Txt color={ui.c.muted} style={styles.sheetNote}>
-              {tr('لن تُحتسب عليكِ رسوم إلغاء. ويُسجَّل بلاغٌ على حساب الراكب، وتكرارُ البلاغات يوسم الحساب للمراجعة.')}
+              {fees
+                ? tr('لن تُحتسب عليكِ رسوم إلغاء. ويُسجَّل بلاغٌ على حساب الراكب، وتكرارُ البلاغات يوسم الحساب للمراجعة.')
+                : ui.pick('يُسجَّل بلاغٌ على حساب الراكب، وتكرارُ البلاغات يوسم الحساب للمراجعة.', 'Un signalement est enregistré sur le compte du client, et des signalements répétés le marquent pour vérification.')}
             </Txt>
           ) : null}
           <Press

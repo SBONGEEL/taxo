@@ -32,6 +32,7 @@ import { play } from '@/lib/sound';
 import { currencyLabel, digits, formatAmount, formatMoney } from '@/lib/utils';
 import { carKey } from '@/taxo2/cars';
 
+import { useCancelFees } from '../cancel-fee';
 import { useAppState } from '../state';
 import { Check } from './kit';
 import { ChosenQuote, FREE_RIDE, OfferBar, OfferPicker, RIDE_FOR_OTHER, useChosenOffer } from '../offers/chosen';
@@ -76,6 +77,7 @@ interface Props {
 export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddStop, onEditPickup, onBooked }: Props) {
   const ui = useUi();
   const app = useAppState();
+  const fees = useCancelFees();
   const country = app.country;
   const token = app.config?.providers.mapbox?.public_token ?? null;
 
@@ -644,7 +646,9 @@ export function Confirm({ draft, onQuote, onRequested, onPayDue, onDraft, onAddS
       ) : null}
       {c.hourlyMode ? (
         <Txt color={ui.c.muted} style={styles.note}>
-          {tr('ما زاد على الساعات أو كيلومتراتها يُحسب في النهاية بالتعرفة العاديّة. وإلغاؤك بعد وصول الكابتن يُحتسب عليه رسمُ إلغاءٍ من سعر الساعة.')}
+          {fees
+            ? tr('ما زاد على الساعات أو كيلومتراتها يُحسب في النهاية بالتعرفة العاديّة. وإلغاؤك بعد وصول الكابتن يُحتسب عليه رسمُ إلغاءٍ من سعر الساعة.')
+            : ui.pick('ما زاد على الساعات أو كيلومتراتها يُحسب في النهاية بالتعرفة العاديّة.', 'Ce qui dépasse les heures ou leurs kilomètres est compté à la fin au tarif normal.')}
         </Txt>
       ) : null}
 
