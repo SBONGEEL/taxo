@@ -113,7 +113,7 @@ async def _wants_steps(session: AsyncSession, ride: Ride) -> bool:
 
 
 async def offer_route(
-    session: AsyncSession, redis: Redis, *, ride: Ride, driver_id: uuid.UUID
+    session: AsyncSession, redis: Redis, *, ride: Ride, driver_id: uuid.UUID, at: geo.Position | None = None
 ) -> dict[str, Any] | None:
     """مسارُ الكبتن المعروضِ عليه إلى نقطة الالتقاء (C05) — **مخزَّنٌ لـ`OFFER_FRESH_S`** فيصير اقترابَه إن قَبِل."""
     if not await enabled(session, ride.country_code):
@@ -121,7 +121,7 @@ async def offer_route(
     cached = await redis.get(_offer_key(ride.id, driver_id))
     if cached:
         return json.loads(cached)
-    here = await geo.last_position(redis, driver_id=driver_id, country_code=ride.country_code)
+    here = at or await geo.last_position(redis, driver_id=driver_id, country_code=ride.country_code)
     if here is None:
         return None
     route = await _route(

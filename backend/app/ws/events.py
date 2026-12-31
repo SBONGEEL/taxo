@@ -56,6 +56,9 @@ class RideEvent(StrEnum):
     FARE_COUNTER_EXPIRED = "fare_counter_expired"
     # **«تعديل الوجهة»** (§١٠٩-أ/٥) — للطرفين بالرحلة كاملةً بعد تأكيد الراكب: الوجهةُ والأجرةُ الجديدتان والمسار
     DESTINATION_CHANGED = "ride_destination_changed"
+    # **الكابتنُ البعيد** (أمرُ المالك ٣١/١٢، `services/far_captain.py`) — للراكب: وافِق أو ابحث عن أقرب؛ وللكابتن: وافق الراكب
+    CAPTAIN_FAR = "captain_far"
+    FAR_APPROVED = "far_approved"
 
 
 class PaymentEvent(StrEnum):

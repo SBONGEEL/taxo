@@ -10,8 +10,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 from app.models.enums import (
     CancellationChargeStatus,
@@ -21,28 +22,40 @@ from app.models.enums import (
 )
 
 
-class CancellationSettingOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class CancellationFeeAmount(BaseModel):
+    """مبلغُ فئةٍ واحدة — باسمها كما يراه الراكب."""
+
+    category: str
+    name: str
+    amount: Decimal
+
+
+class CancellationFeesOut(BaseModel):
+    """**قسمُ «رسوم الإلغاء» لدولةٍ واحدة** — المفتاحُ والمبالغُ والاستثناءاتُ والحالُ الآن، ومن عدّل آخرَ مرّةٍ ومتى."""
 
     country_code: CountryCode
+    currency: Currency
+    enabled: bool
+    state: str
+    amounts: list[CancellationFeeAmount]
+    #: الرحلةُ بالساعة: كم دقيقةً من سعر الساعة تُحسب على من ألغى بعد وصول الكابتن
+    hourly_minutes: int
     exempt_within_meters: int
     exempt_when_location_unknown: bool
     block_after_unpaid: int
     carrier_grace_hours: int
     unpaid_after_days: int
     unpaid_outcome: UnpaidCancellationOutcome
-    #: `None` لدولةٍ بلا صفٍّ بعد
-    updated_at: datetime | None = None
+    changed_by: str | None = None
+    changed_at: datetime | None = None
 
 
-class CancellationSettingUpdate(BaseModel):
-    """ما يُرسَل يُطبَّق وحدَه — والحقلُ الغائب لا يُلمس (نمطُ بقية الإعدادات).
+class CancellationFeesUpdate(BaseModel):
+    """ما يُرسَل يُطبَّق وحدَه — والحقلُ الغائب لا يُلمس. **وأصفارُ السياسة «لم يُضبط» لا «صفراً»**: لا إيقاف، ولا مهلة، ولا إجراءَ على دَينٍ قديم."""
 
-    **وأصفارُها الثلاثةُ تعني «لم يُضبط» لا «صفراً»**: لا إيقاف، ولا مهلةَ
-    للحامل، ولا إجراءَ على دَينٍ قديم — وهي حالُ التركيب الأول حتى يقرّر
-    المالك، كأصفار `wallet_settings` ومبالغِ البقشيش.
-    """
-
+    enabled: bool | None = None
+    amounts: dict[str, Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=3)]] | None = None
+    hourly_minutes: int | None = Field(default=None, ge=0, le=240)
     exempt_within_meters: int | None = Field(default=None, ge=0, le=20_000)
     exempt_when_location_unknown: bool | None = None
     block_after_unpaid: int | None = Field(default=None, ge=0, le=100)

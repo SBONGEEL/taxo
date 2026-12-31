@@ -202,6 +202,8 @@ export function TrackingSheetT2({
   const t = useTrackingSheet({ ride, onChanged });
   const driverRides = useDriverRides(ride);
   const countryConfig = useCountryConfig(ride.country_code);
+  // **رسومُ الإلغاء بيد المالك** (أمرُه ٣١/١٢) — متوقّفةٌ ⇐ لا يُقال عنها حرف
+  const fees = countryConfig?.features.cancellation_fee_enabled === true;
   // **طريقةُ الدفع تفضيلٌ محلّي** كما في ورقة الطلب — تُعرض هنا وتُبدَّل، **ولا تُرسل مع الرحلة** (`lib/payment`).
   // **ومضيَّقةٌ بالدافع في رحلةٍ لغيره** (§٦٣-ج/١): المحفظةُ والبطاقةُ وحدهما، **ولا قناةَ تُعرض** إن دفع الراكبُ نقداً —
   // فسطرُ الدافع في كتلتها (`ForOtherTrackT2`) هو ما يُقال بدلها. **وطردٌ يدفعه مستلمُه كذلك** (`ParcelTrackT2`)
@@ -275,7 +277,11 @@ export function TrackingSheetT2({
         {/* **وللساعات رسمُ ما بعد الوصول من سعرها** (§٦٣-ج/٥، `hourly.cancel_fee`) — يُقال قبل «نعم» **بلا رقم**: الرحلةُ لا تنشر
             دقائقَه، ورقمٌ يُخمَّن هنا يفترق عمّا جُمِّد عليها */}
         {t.afterAccept
-          ? hourly && ride.status === "arrived"
+          ? !fees
+            ? ride.status === "arrived"
+              ? tr("الكابتن عندك. هل تريد إلغاء الرحلة؟")
+              : tr("الكابتن في طريقه إليك. هل تريد إلغاء الرحلة؟")
+            : hourly && ride.status === "arrived"
             ? tr("الكابتن عندك — إلغاؤك بعد وصول الكابتن يُحتسب عليه رسمُ إلغاءٍ من سعر الساعة.")
             : hourly
               ? tr("الكابتن في طريقه إليك — قد تُطبَّق رسوم إلغاء، وإلغاؤك بعد وصوله يُحتسب عليه رسمُ إلغاءٍ من سعر الساعة.")
@@ -621,7 +627,7 @@ export function TrackingSheetT2({
                 disabled={t.busy}
                 onClick={() => t.setConfirming(true)}
               >
-                {tr("إلغاء الرحلة · قد تُطبَّق رسوم")}
+                {fees ? tr("إلغاء الرحلة · قد تُطبَّق رسوم") : tr("إلغاء الرحلة")}
               </button>
             )
           : null

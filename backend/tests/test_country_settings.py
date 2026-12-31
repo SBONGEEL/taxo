@@ -27,7 +27,7 @@ pytestmark = pytest.mark.asyncio
 DOORS = {
     "commission_settings": "/admin/settings/commission",
     "advance_settings": "/admin/settings/advances",
-    "cancellation_settings": "/admin/settings/cancellation",
+    "cancellation_settings": "/admin/cancellation-fees",
     "map_settings": "/admin/settings/map",
     "otp_settings": "/admin/settings/otp",
     "dispatch_settings": "/admin/settings/dispatch",

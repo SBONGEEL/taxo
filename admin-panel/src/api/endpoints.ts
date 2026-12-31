@@ -165,7 +165,8 @@ import type {
   CaptainRangeUpdate,
   CancellationChargeRow,
   CancellationChargeStatus,
-  CancellationSetting,
+  CancellationFees,
+  CancellationFeesUpdate,
   ServiceSetting,
   CommissionAppliesTo,
   CommissionSetting,
@@ -1404,7 +1405,6 @@ export const createPricing = (payload: {
   price_per_km: string;
   price_per_min: string;
   minimum_fare: string;
-  cancellation_fee: string;
   stop_fee: string;
   stop_free_minutes: number;
   stop_price_per_min: string;
@@ -1418,7 +1418,6 @@ export const updatePricing = (
     price_per_km: string;
     price_per_min: string;
     minimum_fare: string;
-    cancellation_fee: string;
     stop_fee: string;
     stop_free_minutes: number;
     stop_price_per_min: string;
@@ -1558,20 +1557,11 @@ export const unlockOtpLock = (id: string) =>
 export const listOtpExhausted = () =>
   api.get<OtpExhausted>("/admin/settings/otp/exhausted");
 
-/** سياسةُ رسم الإلغاء (`design/CANCELLATION-FEE.md`). */
-export const listCancellationSettings = () =>
-  api.get<CancellationSetting[]>("/admin/settings/cancellation");
+/** «رسوم الإلغاء» — المكانُ الواحد (أمرُ المالك ٣١/١٢). */
+export const listCancellationFees = () => api.get<CancellationFees[]>("/admin/cancellation-fees");
 
-export const updateCancellationSettings = (
-  country: CountryCode,
-  payload: Partial<Omit<CancellationSetting, "country_code">>,
-) =>
-  api.patch<CancellationSetting>(
-    `/admin/settings/cancellation/${country}`,
-    payload,
-  );
-
-// ── الخدماتُ الجديدة (§٦٣) — **صفٌّ لكلِّ سوق** ولو لم يُضبط بعد (بافتراضاته)
+export const updateCancellationFees = (country: CountryCode, payload: CancellationFeesUpdate) =>
+  api.patch<CancellationFees>(`/admin/cancellation-fees/${country}`, payload);
 
 export const listServiceSettings = () =>
   api.get<ServiceSetting[]>("/admin/settings/services");

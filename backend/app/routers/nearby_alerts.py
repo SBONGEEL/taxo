@@ -97,12 +97,17 @@ async def open_alert(alert_id: uuid.UUID, payload: OpenIn, driver: CurrentDriver
 
 @router.post("/{alert_id}/accept", response_model=NearbyAlertOut)
 async def accept_alert(alert_id: uuid.UUID, payload: HereIn, driver: CurrentDriver, session: DbSession, redis: RedisDep) -> NearbyAlertOut:
-    """**«اقبل الطلب»** — يصير متّصلاً ويأخذ الطلب، بمعاملةٍ واحدة. وسبقه غيرُه ⇐ لا يتغيّر عليه شيء."""
+    """**«اقبل الطلب»** — يصير متّصلاً ويأخذ الطلب، بمعاملةٍ واحدة. وسبقه غيرُه ⇐ لا يتغيّر عليه شيء. **وبعيدٌ ⇐ يوافق الراكبُ أوّلاً.**"""
+    return await complete_accept(session, redis, driver, alert_id, lat=payload.lat, lng=payload.lng)
+
+
+async def complete_accept(session, redis, driver: Driver, alert_id: uuid.UUID, *, lat: float, lng: float, agreed=None) -> NearbyAlertOut:
+    """القبولُ من الإشعار — من ضغطة الكابتن القريب، أو بعد موافقة الراكب على البعيد (`agreed`، `POST /rides/{id}/far-captain`)."""
     from app.routers.rides import finish_accept
     from app.services import drivers as drivers_service
 
     driver_id = driver.id
-    state, ride = await nearby_alerts.take(session, driver, alert_id, lat=payload.lat, lng=payload.lng)
+    state, ride = await nearby_alerts.take(session, redis, driver, alert_id, lat=lat, lng=lng, agreed=agreed)
     if state == "raced":
         await session.rollback()
         return NearbyAlertOut(state="taken")
@@ -113,7 +118,7 @@ async def accept_alert(alert_id: uuid.UUID, payload: HereIn, driver: CurrentDriv
     ride_id = ride.id
     await session.commit()
     # **مكانُه في التوزيع من لحظته** — الراكبُ يرى سيّارتَه قبل أوّل بثّ. وفشلُه لا يمسّ قبولاً التزم
-    await drivers_service.report_location(redis, context, lat=payload.lat, lng=payload.lng, heading=None)
+    await drivers_service.report_location(redis, context, lat=lat, lng=lng, heading=None)
     out = await finish_accept(session, redis, ride=ride, driver_id=driver_id)
     await dispatch.release_offer(redis, ride_id, driver_id)
     return NearbyAlertOut(state="accepted", ride=out)

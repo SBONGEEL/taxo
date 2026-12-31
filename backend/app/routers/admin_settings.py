@@ -15,7 +15,6 @@ from app.core.currency import currency_for_country, decimals_of
 from app.core.deps import MarketingOrSettings, OtpUnlocker, SettingsWriter, DbSession, StaffUser
 from app.core.exceptions import Conflict, InvalidInput, NotFound
 from app.models.audit import AdminAuditLog
-from app.models.cancellation import CancellationSetting
 from app.models.commission import CommissionSetting
 from app.services import country_settings
 from app.models.map_setting import MapSetting
@@ -29,10 +28,6 @@ from app.models.user import User
 from app.models.payment_setting import PaymentSetting
 from app.models.wallet_setting import WalletSetting
 from app.schemas.audit import AuditLogOut
-from app.schemas.cancellation import (
-    CancellationSettingOut,
-    CancellationSettingUpdate,
-)
 from app.schemas.storefront import (
     AdminPromoBannerOut,
     AdminServiceTileOut,
@@ -684,54 +679,6 @@ async def update_advance_settings(
     )
     await _commit(session, setting)
     return AdvanceSettingOut.model_validate(setting)
-
-
-# --------------------------------------------------- سياسة رسم الإلغاء
-
-
-@router.get("/cancellation", response_model=list[CancellationSettingOut])
-async def list_cancellation_settings(
-    _staff: StaffUser, session: DbSession
-) -> list[CancellationSettingOut]:
-    rows = await country_settings.for_every_country(session, "cancellation_settings")
-    return [CancellationSettingOut.model_validate(row) for row in rows]
-
-
-@router.patch("/cancellation/{country_code}", response_model=CancellationSettingOut)
-async def update_cancellation_settings(
-    country_code: CountryCode,
-    payload: CancellationSettingUpdate,
-    admin: SettingsWriter,
-    session: DbSession,
-) -> CancellationSettingOut:
-    """سياسةُ رسم الإلغاء لكل دولة (`design/CANCELLATION-FEE.md`).
-
-    **وما يُعدَّل هنا يحكم ما يأتي لا ما وقع**: مبلغُ الرسم مجمَّدٌ على الرحلة
-    لحظةَ إلغائها، ومهلةُ الحامل مجمَّدةٌ لحظةَ قبضه — فتقصيرُ المهلة اليوم لا
-    يُقصّر مهلةً ينظر إليها كبتنٌ في شاشته الآن.
-
-    **واثنان يُقرآن حيّين عمداً**: حدُّ الإيقاف ومدّةُ الدَّين القديم. كلاهما
-    **سؤالٌ عن سياسةٍ تُراجَع** لا وعدٌ قيل لأحد، فرفعُ الحدِّ يُطلق سراحَ من
-    كان ممنوعاً بلا لمس صفٍّ واحد — قاعدةُ «flagged» في تقارير عدم التطابق.
-    """
-    setting = await session.get(CancellationSetting, country_code)
-    if setting is None:
-        setting = CancellationSetting(country_code=country_code)
-        session.add(setting)
-        await session.flush()
-    changed = _apply_updates(setting, payload.model_dump(exclude_unset=True))
-
-    await audit.record(
-        session,
-        actor=admin,
-        action=AuditAction.UPDATE,
-        entity_type="cancellation_setting",
-        entity_id=None,
-        details={"country_code": country_code.value},
-        changes=changed,
-    )
-    await _commit(session, setting)
-    return CancellationSettingOut.model_validate(setting)
 
 
 # ------------------------------------------------------- الخدماتُ الجديدة (§٦٣)

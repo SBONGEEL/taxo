@@ -1708,7 +1708,7 @@ export interface RidePoint {
 
 /** سببُ الإلغاء المصنَّف — مرآةُ `CancelReasonCode`. و`parcel_refused` **رفضُ الكبتن الطردَ عند الاستلام** (§٦٣-ج/٤): بلا مالٍ
  *  على أحد، ويُقرأ نصُّه في `cancelled_reason` كما كتبته الخلفية. */
-export type CancelReasonCode = "gender_mismatch" | "other" | "parcel_refused";
+export type CancelReasonCode = "gender_mismatch" | "other" | "parcel_refused" | "rider_no_show";
 
 /** محطةٌ وسيطة كما ينشرها بابُ اللوحة — **مرآةُ `RideStopOut` بحرفها**،
  *  ومصدرُها البانِي نفسُه الذي يقرؤه التطبيقان (`schemas/ride.stops_of`). */
@@ -2165,19 +2165,27 @@ export interface AdvanceSetting {
   max_multiplier_percent: number;
 }
 
-/** سياسةُ رسم الإلغاء لدولة (`design/CANCELLATION-FEE.md`) — **ولا حقلَ
- *  للمبلغ**: قيمةُ الرسم في `pricing_rules` لأنها **لكل فئةِ مركبة**، ونقلُها
- *  إلى هنا يجعلها رقماً واحداً لدولةٍ فيُفقد ما يميّزها. وما هنا سياسةٌ: متى
- *  يُستحقّ، ومتى يُعفى، وماذا يقع إن لم يُسدَّد. */
-export interface CancellationSetting {
+/** **«رسوم الإلغاء» لدولةٍ واحدة** (أمرُ المالك ٣١/١٢، `CancellationFeesOut`) — المفتاحُ والمبالغُ والاستثناءاتُ والحالُ الآن. */
+export interface CancellationFees {
   country_code: CountryCode;
+  currency: Currency;
+  enabled: boolean;
+  state: string;
+  amounts: { category: string; name: string; amount: string }[];
+  hourly_minutes: number;
   exempt_within_meters: number;
   exempt_when_location_unknown: boolean;
   block_after_unpaid: number;
   carrier_grace_hours: number;
   unpaid_after_days: number;
   unpaid_outcome: UnpaidCancellationOutcome;
+  changed_by: string | null;
+  changed_at: string | null;
 }
+
+export type CancellationFeesUpdate = Partial<
+  Omit<CancellationFees, "country_code" | "currency" | "state" | "amounts" | "changed_by" | "changed_at"> & { amounts: Record<string, string> }
+>;
 
 /** **إعداداتُ الخدمات الجديدة لسوقٍ واحد** (§٦٣، `ServiceSettingOut`) — والحجزُ المضمونُ أوّلُها.
  *
@@ -2209,7 +2217,6 @@ export interface ServiceSetting {
    *  **وتُجمَّد الثلاثةُ الأولى على الرحلة لحظةَ طلبها** — فتعديلُها يحكم ما يأتي. */
   hourly_rate: string;
   hourly_km_per_hour: number;
-  hourly_cancel_minutes: number;
   hourly_max_hours: number;
   /** **المشوارُ الثابت** (§٦٣-ج/٦) — **الخصمُ نسبةٌ** نصّاً (٠ إلى ما دون ١٠٠) يتقاسمه الكبتنُ وTAXO بقدر نسبة العمولة، **وصفرُه يُخفي
    *  الخدمة** ولو اشتعل مفتاحُها؛ **وحافزُ الكبتن المعتمد لكلِّ رحلةٍ** مالاً بثلاث خاناتٍ من TAXO (صفرٌ لا حافز)؛ **وأقصى أيام التعليق**
@@ -2823,6 +2830,11 @@ export interface DispatchSetting {
   offer_timeout_seconds: number;
   /** بطاقةُ غير المتّصل — تبدأ حين يفتح الإشعار (أمرُ المالك ٣١/١٢ الثاني) */
   offline_offer_timeout_seconds: number;
+  /** **الكابتنُ البعيد و«الراكب غير موجود»** (أمرُ المالك ٣١/١٢) */
+  far_ask_km: number;
+  far_ask_minutes: number;
+  far_answer_seconds: number;
+  no_show_wait_minutes: number;
   max_attempts: number;
   total_timeout_seconds: number;
   /** **تبريدٌ لا استبعادٌ دائم** — والصفرُ ممنوعٌ في القاعدة. */

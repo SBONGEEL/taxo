@@ -74,6 +74,7 @@ from app.routers import (
     admin_sharing,
     admin_captain_range,
     admin_app_updates,
+    admin_cancellation_fees,
     admin_captain_sends,
     app_updates,
     admin_nearby_alerts,
@@ -184,6 +185,7 @@ api_router.include_router(admin_nearby_alerts.router)
 api_router.include_router(admin_captain_sends.router)
 api_router.include_router(app_updates.router)
 api_router.include_router(admin_app_updates.router)
+api_router.include_router(admin_cancellation_fees.router)
 api_router.include_router(admin_captain_range.router)
 api_router.include_router(drivers.router)
 api_router.include_router(bookings.router)

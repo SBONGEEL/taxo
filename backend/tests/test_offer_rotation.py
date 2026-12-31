@@ -27,6 +27,7 @@ from tests.helpers import (
     wait_for_status,
     wait_until,
 )
+from tests.helpers import rider_can_answer_far
 from tests.test_nearby_alerts import _alerts, _first, _here, _offline_near, _switch
 
 NEAREST = {"lat": 31.9560, "lng": 35.9106}
@@ -137,6 +138,7 @@ async def test_a_new_captain_comes_before_who_missed_it_even_if_farther(
     client: AsyncClient, session_factory, jordan_settings, monkeypatch, shown
 ) -> None:
     """**الأولويّةُ لمن لم يُعرض عليه** — ولو كان أبعد، ولو في الدائرة التالية."""
+    rider_can_answer_far(monkeypatch)
     _rules(monkeypatch, offer_timeout_seconds=2)
     near = await _captain(client, session_factory, DRIVER, NEAREST, "AMM-1")
     rider = await rider_session(client)

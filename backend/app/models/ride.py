@@ -573,6 +573,12 @@ class Ride(UUIDMixin, TimestampMixin, Base):
         DateTime(timezone=True), nullable=True
     )
 
+    #: **متى بلغ الكابتنُ نقطةَ الراكب فعلاً** (بالموقع لا بالضغطة) — ومنه يُعدّ انتظارُ «الراكب غير موجود»
+    pickup_reached_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    #: كم كان بُعدُه بالطريق ومدّتُه لحظةَ القبول — دليلٌ يبقى حين تُلغى الرحلة
+    captain_km_at_accept: Mapped[Decimal | None] = mapped_column(Numeric(6, 1), nullable=True)
+    captain_minutes_at_accept: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+
     # قيم محسوبة لا أعمدة — تُقرأ مع الصف بلا استعلام إضافي
     pickup_lat: Mapped[float] = column_property(_latitude(pickup_point))
     pickup_lng: Mapped[float] = column_property(_longitude(pickup_point))

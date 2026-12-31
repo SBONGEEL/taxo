@@ -35,7 +35,8 @@ import { WomenPausedChoiceT2 } from "./WomenRideT2";
 
 import "@/taxo2";
 import "./t2.css";
-import "./women.css"; import { tr } from "@/lib/i18n";
+import "./women.css"; import { useCountryConfig } from "@/lib/config";
+import { tr } from "@/lib/i18n";
 
 const PAGE = 20;
 
@@ -65,13 +66,13 @@ const ENDED_UNSERVED: RideStatus[] = ["cancelled_by_rider", "cancelled_by_driver
 /** نصُّ شارة الحالة ونبرتُها: «مكتملة» بالأخضر كما في اللوحة، **ونصُّ الإلغاء نصُّ السجلّ** بالأحمر —
  *  ومعه «بلا رسوم» حين لم يُقدَّر رسم (`cancellation_fee` صفرٌ أو غائب)، **ولا رقمَ حين قُدِّر**: الرسمُ
  *  قد يُعفى منه بعد التقدير، فالمبلغُ يُقرأ في التفاصيل لا هنا. */
-function statusChip(item: RideListItem): { text: string; tone: "ok" | "danger" | "plain" } {
+function statusChip(item: RideListItem, fees: boolean): { text: string; tone: "ok" | "danger" | "plain" } {
   const { ride } = item;
   if (ride.status === "completed") return { text: tr("مكتملة"), tone: "ok" };
   if (ENDED_UNSERVED.includes(ride.status)) {
     const fee = ride.cancellation_fee;
     const free = fee === null || Number(fee) === 0;
-    return { text: free ? tr("{0} · بلا رسوم", { 0: RIDE_STATUS_LABEL[ride.status] }) : RIDE_STATUS_LABEL[ride.status], tone: "danger" };
+    return { text: fees && free ? tr("{0} · بلا رسوم", { 0: RIDE_STATUS_LABEL[ride.status] }) : RIDE_STATUS_LABEL[ride.status], tone: "danger" };
   }
   return { text: RIDE_STATUS_LABEL[ride.status], tone: "plain" };
 }
@@ -81,6 +82,8 @@ export function RidesT2Screen() {
   const guarantee = useGuaranteedBooking();
   const [filter, setFilter] = useState<Filter>("all");
   const [rides, setRides] = useState<RideListItem[]>([]);
+  // **رسومُ الإلغاء بيد المالك** (أمرُه ٣١/١٢) — متوقّفةٌ ⇐ لا يُقال عنها حرف
+  const fees = useCountryConfig(rides[0]?.ride.country_code)?.features.cancellation_fee_enabled === true;
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -226,7 +229,7 @@ export function RidesT2Screen() {
                 {month.items.map((item) => {
                   const { ride, has_open_dispute, payment_methods, settlement } = item;
                   const when = whenParts(ride.created_at, today);
-                  const chip = statusChip(item);
+                  const chip = statusChip(item, fees);
                   const unserved = ENDED_UNSERVED.includes(ride.status);
                   // «نسائية» مكانَ الفئة كما في اللوحة — **وصفٌ للطلب لا لصاحبته** (`TrackingSheet`)
                   const kind = ride.gender_preference === "female" ? tr("نسائية") : VEHICLE_LABEL[ride.vehicle_category];

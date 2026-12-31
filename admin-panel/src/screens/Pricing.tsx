@@ -62,7 +62,6 @@ const FIELDS = [
   { key: "price_per_km", label: "لكل كيلومتر" },
   { key: "price_per_min", label: "لكل دقيقة" },
   { key: "minimum_fare", label: "الحد الأدنى" },
-  { key: "cancellation_fee", label: "رسوم الإلغاء" },
 ] as const;
 
 /** حقولُ المحطات الوسيطة (المرحلة 12-ب) — **مجموعةٌ على حدة** لأنها لا تُقرأ
@@ -105,7 +104,6 @@ const EMPTY: Record<FieldKey, string> = {
   price_per_km: "",
   price_per_min: "",
   minimum_fare: "",
-  cancellation_fee: "",
   stop_fee: "0",
   stop_free_minutes: "0",
   stop_price_per_min: "0",
@@ -214,15 +212,6 @@ function explain(
             : short.minimum_fare_applied
               ? <>أجرتُها {amount(short.fare)}، منها تكملةٌ {amount(lineAmount(short, "minimum"))}.</>
               : <>أجرتُها {amount(short.fare)} — فوق الحدّ الأدنى فلا تكملة.</>}
-        </>
-      );
-    case "cancellation_fee":
-      return (
-        <>
-          <b>ما هو:</b> رسمٌ على الراكب إن ألغى بعد أن قَبِل الكابتنُ الطلبَ أو وصل.
-          <br /><b>كيف يدخل:</b> ليس جزءاً من أجرة رحلة — يُستحقّ عند الإلغاء وحدَه. ولا رسمَ على إلغاءٍ قبل القبول، ولا على الراكب إن ألغى الكابتن، والإعفاءاتُ في «الإعدادات › الإلغاء».
-          <br /><b>لماذا:</b> يعوّض الكابتنَ عن طريقٍ قطعه إلى راكبٍ ألغى.
-          <br /><b>مثال:</b> راكبٌ ألغى بعد وصول الكابتن يُستحقّ عليه {amount(values.cancellation_fee.trim() || null)}.
         </>
       );
     case "stop_fee":
@@ -533,7 +522,6 @@ export function CategoryCard({
             price_per_km: rule.price_per_km,
             price_per_min: rule.price_per_min,
             minimum_fare: rule.minimum_fare,
-            cancellation_fee: rule.cancellation_fee,
             stop_fee: rule.stop_fee,
             stop_free_minutes: String(rule.stop_free_minutes),
             stop_price_per_min: rule.stop_price_per_min,
@@ -571,7 +559,6 @@ export function CategoryCard({
       price_per_km: values.price_per_km,
       price_per_min: values.price_per_min,
       minimum_fare: values.minimum_fare,
-      cancellation_fee: values.cancellation_fee,
       stop_fee: values.stop_fee || "0",
       stop_price_per_min: values.stop_price_per_min || "0",
       stop_free_minutes: Number(values.stop_free_minutes || 0),

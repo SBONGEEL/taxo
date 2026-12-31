@@ -2206,5 +2206,8 @@
   "يدفع الراكب": "Le passager paie",
   "رحلة مجانية": "Une course",
   "رحلة مجانية علينا": "Une course offerte",
-  "رحلة مجانية علينا، حتى {0}": "Une course offerte, jusqu’à {0}"
+  "رحلة مجانية علينا، حتى {0}": "Une course offerte, jusqu’à {0}",
+  "الكابتن عندك. هل تريد إلغاء الرحلة؟": "Le capitaine est là. Annuler la course ?",
+  "الكابتن في طريقه إليك. هل تريد إلغاء الرحلة؟": "Le capitaine est en route vers vous. Annuler la course ?",
+  "إلغاء الرحلة": "Annuler la course"
 }

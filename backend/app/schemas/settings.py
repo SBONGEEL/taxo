@@ -46,7 +46,7 @@ class PricingRuleCreate(BaseModel):
     price_per_km: Decimal = Money
     price_per_min: Decimal = Money
     minimum_fare: Decimal = Money
-    cancellation_fee: Decimal = Money
+    #: يُكتب من «رسوم الإلغاء» وحدَها (`cancellation_fees`) — تسعيرةٌ جديدةٌ تبدأ بلا رسم
 
     stop_fee: Decimal = Field(default=Decimal("0"), ge=0, max_digits=12, decimal_places=3)
     stop_free_minutes: int = StopMinutes
@@ -68,7 +68,6 @@ class PricingRuleUpdate(BaseModel):
     price_per_km: Decimal | None = OptionalMoney
     price_per_min: Decimal | None = OptionalMoney
     minimum_fare: Decimal | None = OptionalMoney
-    cancellation_fee: Decimal | None = OptionalMoney
 
     stop_fee: Decimal | None = OptionalMoney
     stop_free_minutes: int | None = Field(default=None, ge=0, le=240)
@@ -532,6 +531,10 @@ class DispatchSettingOut(BaseModel):
     broadcast_batch_size: int
     #: بطاقةُ غير المتّصل — تبدأ حين يفتح الإشعار
     offline_offer_timeout_seconds: int = 20
+    far_ask_km: int = 10
+    far_ask_minutes: int = 20
+    far_answer_seconds: int = 45
+    no_show_wait_minutes: int = 5
     destination_daily_uses: int
     destination_detour_percent: int
     serves_lower_mode: ServesLowerMode = ServesLowerMode.OFF
@@ -578,6 +581,11 @@ class DispatchSettingUpdate(BaseModel):
     #: **ثلاثُ دقائقَ أقصاها** (أمرُ المالك ٣١/١٢ الثاني)
     total_timeout_seconds: int | None = Field(default=None, ge=10, le=180)
     offline_offer_timeout_seconds: int | None = Field(default=None, ge=5, le=120)
+    #: **الكابتنُ البعيد و«الراكب غير موجود»** (أمرُ المالك ٣١/١٢)
+    far_ask_km: int | None = Field(default=None, ge=1, le=50)
+    far_ask_minutes: int | None = Field(default=None, ge=1, le=180)
+    far_answer_seconds: int | None = Field(default=None, ge=15, le=120)
+    no_show_wait_minutes: int | None = Field(default=None, ge=0, le=60)
     #: **لا يُقرأ منذ ٣١/١٢** (ولا `max_attempts`): من فاتته البطاقةُ لا يُبرَّد — ويُقبل من لوحةٍ أقدم ولا أثرَ له
     cooldown_seconds: int | None = Field(default=None, ge=1, le=600)
     broadcast_batch_size: int | None = Field(default=None, ge=1, le=20)

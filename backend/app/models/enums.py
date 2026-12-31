@@ -770,6 +770,8 @@ class CancelReasonCode(StrEnum):
     OTHER = "other"
     #: **الكبتنُ يرفض الطردَ عند الاستلام** (§٦٣-ج/٤) — في طور «وصل» وحدَه، **بلا مالٍ على أحد** حتى جواب §٦٣-د/٦
     PARCEL_REFUSED = "parcel_refused"
+    #: **«الراكب غير موجود»** (أمرُ المالك ٣١/١٢) — لا يُقبل إلا بعد وصولٍ فعليٍّ وانتظار (`rides.cancel_ride`)
+    RIDER_NO_SHOW = "rider_no_show"
 
 
 class RidePayer(StrEnum):

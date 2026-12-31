@@ -1050,5 +1050,20 @@
  "هذا العرض لم يبدأ بعد": "Cette offre n’a pas encore commencé",
  "استعملت هذا العرض من قبل": "Vous avez déjà utilisé cette offre",
  "ظهراً": "de l’après-midi",
- "عصراً": "de l’après-midi"
+ "عصراً": "de l’après-midi",
+ "الراكب بعيد عنك. أرسلنا له مدة وصولك، وننتظر موافقته": "Le client est loin de vous. Nous lui avons envoyé votre délai d’arrivée et attendons son accord",
+ "الراكب بعيد عنك، فلم تثبت الرحلة. يصلك طلب أقرب": "Le client est trop loin, la course n’est pas confirmée. Une demande plus proche vous parviendra",
+ "اختار الراكب انتظار كابتن أقرب": "Le client préfère attendre un capitaine plus proche",
+ "الراكب يقرر الآن على كابتن آخر": "Le client décide en ce moment pour un autre capitaine",
+ "انتهت مهلة الجواب، والبحث مستمر": "Le délai de réponse est écoulé, la recherche continue",
+ "لم يعد هذا الكابتن متاحاً، والبحث مستمر": "Ce capitaine n’est plus disponible, la recherche continue",
+ "لا يمكن اختيار «الراكب غير موجود» قبل أن تصل إلى نقطة الراكب": "« Passager introuvable » n’est possible qu’après votre arrivée au point du client",
+ "لا يمكن اختيار «الراكب غير موجود» قبل أن تصل إلى نقطة الراكب وتضغط «وصلت»": "« Passager introuvable » n’est possible qu’après votre arrivée au point du client et l’appui sur « Arrivé »",
+ "أنت بعيد عن نقطة الراكب. اذهب إليها أولاً ثم انتظره": "Vous êtes loin du point du client. Allez-y d’abord, puis attendez-le",
+ "انتظر الراكب {0} دقائق عند النقطة ثم اختر «الراكب غير موجود»": "Attendez le client {0} minutes au point, puis choisissez « Passager introuvable »",
+ "انتظر الراكب {0} دقائق أخرى عند النقطة ثم اختر «الراكب غير موجود»": "Attendez encore le client {0} minutes au point, puis choisissez « Passager introuvable »",
+ "وجدنا كابتناً، لكنه بعيد عنك": "Un capitaine est trouvé, mais il est loin de vous",
+ "يصلك خلال نحو {0} دقيقة. افتح التطبيق ووافق عليه أو ابحث عن أقرب.": "Il arrive dans environ {0} minutes. Ouvrez l’application pour l’accepter ou chercher plus près.",
+ "وافق الراكب، انطلق إليه": "Le client a accepté, allez-y",
+ "الرحلة لك الآن.": "La course est à vous."
 }

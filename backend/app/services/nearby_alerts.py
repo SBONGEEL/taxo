@@ -25,6 +25,7 @@ from __future__ import annotations
 import logging
 import time
 import uuid
+from typing import TYPE_CHECKING
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -42,6 +43,9 @@ from app.models.enums import CountryCode, RideStatus
 from app.models.nearby_alert import NearbyAlert, NearbyAlertPref, NearbyAlertSetting
 from app.models.ride import Ride
 from app.models.user import User
+
+if TYPE_CHECKING:
+    from app.services import far_captain
 
 logger = logging.getLogger(__name__)
 
@@ -548,7 +552,9 @@ async def dismiss(session: AsyncSession, driver: Driver, alert_id: uuid.UUID) ->
     return row.ride_id
 
 
-async def take(session: AsyncSession, driver: Driver, alert_id: uuid.UUID, *, lat: float, lng: float) -> tuple[str, Ride | None]:
+async def take(
+    session: AsyncSession, redis: Redis, driver: Driver, alert_id: uuid.UUID, *, lat: float, lng: float, agreed: "far_captain.Reach | None" = None
+) -> tuple[str, Ride | None]:
     """**«اقبل الطلب»: يصير متّصلاً ويأخذ الطلب** — بمعاملةٍ واحدة: سبقه غيرُه ⇐ لا اتّصالَ ولا رحلة. والحفظُ على المستدعي.
 
     **الأهليّةُ تُفحص ثانيةً بشروط التوزيع نفسِها** بعد أن صار متّصلاً: اشتراكٌ انتهى بين الإشعار والضغطة لا يأخذ رحلة.
@@ -569,6 +575,10 @@ async def take(session: AsyncSession, driver: Driver, alert_id: uuid.UUID, *, la
         if row.outcome is None and state != "mine":
             row.outcome, row.answered_at = state, datetime.now(UTC)
         return state, ride
+    # **بعيدٌ ⇐ يوافق الراكبُ أوّلاً** (`far_captain`) — و`agreed` بُعدُه الذي وافق عليه
+    from app.services import far_captain, geo
+
+    reach = agreed or await far_captain.guard(session, redis, ride=ride, driver=driver, at=geo.Position(lat=lat, lng=lng), alert_id=alert_id)
     if not driver.is_online:
         await drivers.go_online(session, driver)
         await session.flush()
@@ -581,7 +591,7 @@ async def take(session: AsyncSession, driver: Driver, alert_id: uuid.UUID, *, la
     if driver.id not in eligible:
         raise NotEligible()
     try:
-        taken = await rides_service.take_nearby(session, row.ride_id, driver)
+        taken = await rides_service.take_nearby(session, row.ride_id, driver, reach=reach)
     except InvalidRideTransition:
         # **سبقه كابتنٌ بين القراءة والقفل** — المعاملةُ تُلغى كلُّها عند المستدعي، فلا يبقى متّصلاً بلا أن يختار
         return "raced", None

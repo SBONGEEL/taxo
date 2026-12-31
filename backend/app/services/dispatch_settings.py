@@ -55,6 +55,12 @@ class DispatchRules:
     gendered_wait_radius_km: int = 40
     #: **بطاقةُ غير المتّصل** (أمرُ المالك ٣١/١٢ الثاني) — تبدأ حين يفتح الإشعار
     offline_offer_timeout_seconds: int = 20
+    #: **الكابتنُ البعيد** (أمرُ المالك ٣١/١٢، `far_captain`) — فوق أيِّ الحدّين يوافق الراكبُ أوّلاً
+    far_ask_km: int = 10
+    far_ask_minutes: int = 20
+    far_answer_seconds: int = 45
+    #: دقائقُ الانتظار عند النقطة قبل «الراكب غير موجود»
+    no_show_wait_minutes: int = 5
 
     def radii(self, *, gendered: bool, waiting: bool) -> tuple[int, ...]:
         """دوائرُ البحث من الأضيق إلى الأوسع — **ولا تُجرَّب واسعةٌ إلا وما قبلها بلا مؤهَّل**، فالأقربُ أوّلاً دائماً.
@@ -106,4 +112,8 @@ async def rules_for(session: AsyncSession, country: CountryCode) -> DispatchRule
         max_radius_km=row.max_radius_km,
         gendered_wait_radius_km=row.gendered_wait_radius_km,
         offline_offer_timeout_seconds=row.offline_offer_timeout_seconds,
+        far_ask_km=row.far_ask_km,
+        far_ask_minutes=row.far_ask_minutes,
+        far_answer_seconds=row.far_answer_seconds,
+        no_show_wait_minutes=row.no_show_wait_minutes,
     )

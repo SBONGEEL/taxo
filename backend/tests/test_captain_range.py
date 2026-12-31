@@ -15,6 +15,14 @@ from tests.helpers import DRIVER, RIDER, SECOND_DRIVER, approved_driver, auth, b
 URL = "/admin/captain-range"
 RANGE = {"search_radius_km": 15, "expanded_radius_km": 25, "max_radius_km": 35, "offline_radius_km": 25}
 
+from tests.helpers import rider_can_answer_far  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _able(monkeypatch: pytest.MonkeyPatch) -> None:
+    """النطاقُ كلُّه لتطبيقٍ فيه زرُّ الموافقة على البعيد (أمرُ المالك ٣١/١٢، `far_captain`) — والأقدمُ منه اختبارُه في `test_far_captain`."""
+    rider_can_answer_far(monkeypatch)
+
 
 def _north(km: float) -> dict:
     """نقطةٌ شمال `PICKUP` بهذا البعد"""

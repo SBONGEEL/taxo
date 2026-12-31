@@ -81,6 +81,9 @@ class CancellationSetting(TimestampMixin, Base):
         pg_enum(CountryCode, "country_code"), primary_key=True
     )
 
+    #: **مفتاحُ المالك** (أمرُه ٣١/١٢) — مطفأٌ ⇐ الإلغاءُ مجّانيّ مهما كان المبلغ، ولا يعود وحدَه
+    enabled: Mapped[bool] = mapped_column(nullable=False, server_default=text("false"))
+
     # الإعفاءُ بالقرب (القسم ٣): يُقاس من **آخر موقعٍ مبثوث** لا من موقعه
     # لحظةَ القبول — من قَبِل بعيداً ثم قطع نصفَ الطريق تحرّك فعلاً
     exempt_within_meters: Mapped[int] = mapped_column(

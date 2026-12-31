@@ -541,6 +541,7 @@ async def jordan_settings(session_factory) -> None:
     """تسعيرة الأردن + عقد Mapbox مفعّل — أدنى ما تحتاجه رحلة."""
     from decimal import Decimal
 
+    from app.models.cancellation import CancellationSetting
     from app.models.enums import CountryCode, ProviderKey, VehicleCategory
     from app.models.pricing import PricingRule
     from app.services.providers import credentials as credentials_service
@@ -559,6 +560,8 @@ async def jordan_settings(session_factory) -> None:
                     cancellation_fee=Decimal(CANCELLATION_FEE),
                 )
             )
+        # **رسومُ الإلغاء مشتعلةٌ في سوق الاختبار** — وهي مطفأةٌ افتراضاً (أمرُ المالك ٣١/١٢)، واختبارُ إطفائها `test_cancellation_fees_switch`
+        session.add(CancellationSetting(country_code=CountryCode.JO, enabled=True))
         await credentials_service.upsert(
             session,
             provider_key=ProviderKey.MAPBOX,

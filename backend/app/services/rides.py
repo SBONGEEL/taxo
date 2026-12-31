@@ -7,10 +7,12 @@
 from __future__ import annotations
 
 import hmac
+import math
 import secrets
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -23,6 +25,7 @@ from sqlalchemy.orm import selectinload
 from app.core.currency import currency_for_country
 from app.schemas import trip_preference as trip_preference_schemas
 from app.core.exceptions import (
+    Conflict,
     AccountDeletionPending,
     CancelReasonNotApplicable,
     CancellationDebtBlocked,
@@ -58,12 +61,15 @@ from app.models.ride import (
     make_point,
 )
 from app.models.user import User
-from app.services import cancellation
+from app.services import cancellation, cancellation_fees, place_names
 from app.services import dispatch, pricing, route, settings_service, verification
 from app.services import categories, markets, negotiation, parcels, pricing_zones, ride_for_other, test_accounts
 from app.services import hourly as hourly_service
 from app.services.directions import Coordinates, Route
 from app.core.exceptions import AmbiguousRole
+
+if TYPE_CHECKING:
+    from app.services import far_captain
 
 @dataclass(frozen=True, slots=True)
 class StopRequest:
@@ -601,6 +607,10 @@ async def request_ride(
     # **وانتظارُ الليل بسعره** (ترحيلة ٠٢٣٠) — الساعةُ نفسُها التي اختارت أسعارَ التقدير، فيُجمَّد ما رآه الراكب
     rule = await pricing.rule_at(session, rule, None)
 
+    # **والعنوانُ كما يفهمه الكابتن** (أمرُ المالك ٣١/١٢، البند ٥): «Hay Al Rasheed» بلا مدينةٍ قُرئ حيّاً في عمّان وهو في الرصيفة
+    pickup_address = await place_names.clear(session, rider.country_code, pickup.lat, pickup.lng, pickup_address)
+    dropoff_address = await place_names.clear(session, rider.country_code, dropoff.lat, dropoff.lng, dropoff_address)
+
     ride = Ride(
         rider_id=rider.id,
         # **رحلةُ حساب تجربةٍ معلَّمةٌ على صفّها** (§٦٥-ج/٧) — فلا يتّكئ العدُّ على وسم الحساب وحدَه
@@ -861,7 +871,19 @@ async def accept_ride(
     if driver.status != DriverStatus.APPROVED:
         raise PermissionDenied("حساب الكابتن غير معتمد بعد")
     await dispatch.require_offer(redis, ride_id, driver.id)
-    return await _take(session, ride_id, driver)
+    # **بعيدٌ ⇐ يوافق الراكبُ أوّلاً** (أمرُ المالك ٣١/١٢، `far_captain`) — ويُردّ الكابتنُ بـ`awaiting_rider` حتى يجيب
+    from app.services import far_captain
+
+    offered = await session.get(Ride, ride_id)
+    reach = await far_captain.guard(session, redis, ride=offered, driver=driver) if offered is not None else None
+    return await _take(session, ride_id, driver, reach=reach)
+
+
+async def take_far(session: AsyncSession, ride_id: uuid.UUID, driver: Driver, reach: "far_captain.Reach") -> Ride:
+    """**وافق الراكبُ على كابتنٍ بعيد** — القبولُ نفسُه (`_take`)، والسؤالُ أُخذ مرّةً قبله (`far_captain.take_question`)."""
+    if driver.status != DriverStatus.APPROVED:
+        raise PermissionDenied("حساب الكابتن غير معتمد بعد")
+    return await _take(session, ride_id, driver, reach=reach)
 
 
 async def take_countered(session: AsyncSession, ride_id: uuid.UUID, driver: Driver, amount: Decimal) -> Ride:
@@ -872,7 +894,7 @@ async def take_countered(session: AsyncSession, ride_id: uuid.UUID, driver: Driv
     return await _take(session, ride_id, driver, agreed=amount)
 
 
-async def take_nearby(session: AsyncSession, ride_id: uuid.UUID, driver: Driver) -> Ride:
+async def take_nearby(session: AsyncSession, ride_id: uuid.UUID, driver: Driver, *, reach: "far_captain.Reach | None" = None) -> Ride:
     """**من بلغه إشعارُ «طلب قريب» وهو غيرُ متّصلٍ فقبل** (`nearby_alerts.take`) — القبولُ نفسُه (`_take`) بلا شرط العرض: الطلبُ لم يُعرض عليه
     في دوره بل أُبلغ به. **والأوّلُ يأخذه** تحت قفل الصفّ، متّصلاً كان أو من الإشعار."""
     if driver.status != DriverStatus.APPROVED:
@@ -898,6 +920,7 @@ async def _take(
     reserved: bool = False,
     agreed: Decimal | None = None,
     booking_id: uuid.UUID | None = None,
+    reach: "far_captain.Reach | None" = None,
 ) -> Ride:
     if await _driver_has_active_ride(session, driver.id):
         raise RideAlreadyActive("لديك رحلة جارية بالفعل")
@@ -934,6 +957,8 @@ async def _take(
     ride.driver_id = driver.id
     ride.status = RideStatus.ACCEPTED
     ride.accepted_at = _now()
+    if reach is not None:
+        ride.captain_km_at_accept, ride.captain_minutes_at_accept = Decimal(str(reach.km)), reach.minutes
     driver.current_ride_id = ride.id
     # **«تفاوض»: السعرُ يُتّفق عليه تحت قفل الصفّ نفسِه** (§٩٢-ج) — قبولُ الكبتن بعرض الراكب كما هو الآن، أو قبولُ الراكب بعرضه المقابل
     if ride.negotiation_offer is not None:
@@ -1004,9 +1029,10 @@ async def mark_arrived(session: AsyncSession, ride: Ride) -> Ride:
 
     from app.services import pauses
 
-    await pauses.begin_arrival_wait(
-        session, ride, within_radius=await _driver_at_pickup(session, ride)
-    )
+    near = await _driver_at_pickup(session, ride)
+    if near:
+        ride.pickup_reached_at = ride.arrived_at
+    await pauses.begin_arrival_wait(session, ride, within_radius=near)
     # **وتُفرَّغ العلاقةُ بعد إنشاء الوقفة** — انظر `routers/rides.begin_pause`:
     # `ride.pauses` محمَّلةٌ مع الصفّ، وصفٌّ يُضاف بعدها لا يظهر فيها
     await session.flush()
@@ -1464,6 +1490,36 @@ async def _locked_stop(
 # غيرَه، ووسمُ حسابٍ من أول بلاغٍ يجعل الوسمَ سلاحاً بيد من يريد الإضرار
 GENDER_MISMATCH_FLAG_THRESHOLD = 3
 
+#: **ما يرسله تطبيقُ الكابتن نصّاً** — نسخُه القديمةُ بلا رمز، وبلغتيه
+NO_SHOW_REASONS = frozenset({"الراكب غير موجود", "Passager introuvable"})
+
+
+class NoShowTooEarly(Conflict):
+    """**«الراكب غير موجود» ممّن لم يصل** (أمرُ المالك ٣١/١٢، البند ٦) — رحلةٌ أُلغيت به بعد ٨٠ ثانيةً من القبول والكابتنُ لم يبلغ النقطة."""
+
+    code = "no_show_too_early"
+    message = "لا يمكن اختيار «الراكب غير موجود» قبل أن تصل إلى نقطة الراكب"
+
+
+async def _require_no_show(session: AsyncSession, ride: Ride) -> None:
+    """**وصولٌ فعليٌّ بالموقع، ثمّ انتظارُ المدّة المضبوطة** (`dispatch_settings.no_show_wait_minutes`)."""
+    from app.services.dispatch_settings import rules_for
+
+    if ride.status is not RideStatus.ARRIVED:
+        raise NoShowTooEarly("لا يمكن اختيار «الراكب غير موجود» قبل أن تصل إلى نقطة الراكب وتضغط «وصلت»")
+    wait = (await rules_for(session, ride.country_code)).no_show_wait_minutes
+    if ride.pickup_reached_at is None:
+        if not await _driver_at_pickup(session, ride):
+            raise NoShowTooEarly("أنت بعيد عن نقطة الراكب. اذهب إليها أولاً ثم انتظره")
+        # **ضغط «وصلت» بعيداً ثمّ بلغها**: من الآن يُعدّ انتظارُه — ويُحفظ قبل الردّ، فالرفضُ يُلغي ما لم يُحفظ
+        ride.pickup_reached_at = _now()
+        if wait > 0:
+            await session.commit()
+            raise NoShowTooEarly(f"انتظر الراكب {wait} دقائق عند النقطة ثم اختر «الراكب غير موجود»", minutes_left=wait)
+    left = math.ceil(wait - (_now() - ride.pickup_reached_at).total_seconds() / 60)
+    if left > 0:
+        raise NoShowTooEarly(f"انتظر الراكب {left} دقائق أخرى عند النقطة ثم اختر «الراكب غير موجود»", minutes_left=left)
+
 
 def _gender_mismatch_applies(ride: Ride, driver: Driver | None, by_role: UserRole) -> bool:
     """هل لهذا السبب محلٌّ في هذه الرحلة أصلاً؟
@@ -1506,6 +1562,10 @@ async def cancel_ride(
     )
     _require_transition(ride, target)
 
+    if by_role == UserRole.DRIVER and (reason_code is CancelReasonCode.RIDER_NO_SHOW or (reason or "").strip() in NO_SHOW_REASONS):
+        await _require_no_show(session, ride)
+        reason_code = CancelReasonCode.RIDER_NO_SHOW
+
     driver = (
         await session.get(Driver, ride.driver_id)
         if ride.driver_id is not None
@@ -1539,6 +1599,8 @@ async def cancel_ride(
         and not guarantee_free
         and not mismatch
         and ride.status in (RideStatus.ACCEPTED, RideStatus.ARRIVED)
+        # **مفتاحُ المالك فوق كلِّ مبلغ** (أمرُه ٣١/١٢) — متوقّفةٌ ⇐ الإلغاءُ مجّانيٌّ لكلِّ رحلة، والساعيّةُ منها
+        and await cancellation_fees.active_for(session, ride.country_code)
     ):
         rule = await pricing.get_rule(session, ride.country_code, ride.vehicle_category)
         fee = pricing.round_money(rule.cancellation_fee, ride.currency)

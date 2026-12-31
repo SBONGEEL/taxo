@@ -59,6 +59,7 @@ from app.services import (
     destination,
     quality,
     categories,
+    far_captain,
     negotiation,
     nearby_alerts,
     geo,
@@ -98,6 +99,8 @@ _SIGNAL_STOP = "stop"
 _SIGNAL_COUNTERED = "countered"
 #: **«أرسل لهذا الكابتن» من اللوحة** (أمرُ المالك ٣١/١٢ الثاني، البند ٢) — يوقظ الحلقةَ فتصله بطاقتُه فوراً (`captain_sends`)
 _SIGNAL_PICKED = "picked"
+#: **كابتنٌ بعيدٌ قَبِل فسُئل الراكب** (أمرُ المالك ٣١/١٢، `far_captain`) — بطاقتُه تبقى بمهلة جواب الراكب
+_SIGNAL_ASKED = "asked"
 _SIGNAL_TTL_SECONDS = 60
 
 #: **هامشُ الشبكة**: البطاقةُ تعرض مدّتَها كما هي، والخادمُ ينتظر بعدها ثانيتين — فقبولٌ في آخر ثانيةٍ يصل ويُقبل
@@ -340,6 +343,11 @@ async def notify_picked(redis: Redis, ride_id: uuid.UUID) -> None:
 async def notify_countered(redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUID) -> None:
     """عرضٌ مقابلٌ عُلِّق (`negotiation.counter`) — توقظ الحلقةَ فتمدّ الدورةَ بمهلة الراكب."""
     await _signal(redis, ride_id, f"{_SIGNAL_COUNTERED}:{driver_id}")
+
+
+async def notify_asked(redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUID) -> None:
+    """سُئل الراكبُ عن كابتنٍ بعيد (`far_captain.guard`) — تمتدّ بطاقتُه بمهلة الجواب."""
+    await _signal(redis, ride_id, f"{_SIGNAL_ASKED}:{driver_id}")
 
 
 async def _clear_signals(redis: Redis, ride_id: uuid.UUID) -> bool:
@@ -1012,6 +1020,10 @@ async def pending_offer_frame(
         "distance_to_pickup_km": distance,
         "expires_in_seconds": int(remaining),
     }
+    # **وينتظر موافقةَ الراكب** — من عاد من انقطاعٍ لا يرى زرَّ قبولٍ ضغطه
+    asking = await far_captain.pending(redis, ride.id)
+    if asking is not None and asking[0].driver_id == driver.id:
+        frame["awaiting_rider"] = {"km": asking[0].reach.km, "minutes": asking[0].reach.minutes}
     # **وخصمُ العرض في الإطار المستعاد كما في المبثوث** (§١١٤-د) — بابان ينشران الشيءَ نفسَه لا يفترقان
     from app.services import rider_offers
 
@@ -1142,6 +1154,16 @@ async def _run(ride_id: uuid.UUID) -> None:
                 rules,
                 mode=DispatchMode.SEQUENTIAL,
                 offer_timeout_seconds=bargain.driver_timeout_seconds,
+            )
+        # **تطبيقٌ بلا زرّ موافقةٍ لا يُعرض طلبُه على بعيد** (`far_captain`): سؤالٌ لا يُجاب انتظارٌ ضائع
+        if not await far_captain.can_answer(session, locked.rider_id):
+            near = rules.far_ask_km
+            rules = dataclasses.replace(
+                rules,
+                search_radius_km=min(rules.search_radius_km, near),
+                expanded_radius_km=min(rules.expanded_radius_km, near),
+                max_radius_km=min(rules.max_radius_km, near),
+                gendered_wait_radius_km=min(rules.gendered_wait_radius_km, near),
             )
         await session.commit()
 
@@ -1295,6 +1317,12 @@ async def _run(ride_id: uuid.UUID) -> None:
             # **المختارُ قبل الدور** — وإلا أخذ الدورُ مكانَه عشرَ ثوانٍ
             await show_picked()
 
+            # **الراكبُ يُسأل الآن عن كابتنٍ بعيدٍ قَبِل من إشعاره** — لا ينتهي البحثُ وسؤالُه أمامه
+            if not held and (asking := await far_captain.pending(redis, ride_id)) is not None:
+                if await pause(min(max(asking[1], 0.2), 1)):
+                    return
+                continue
+
             if not held and not room or time.monotonic() >= deadline and not held:
                 # **انتهت المدّة** — إلا بطاقةً فتحها غيرُ متّصلٍ الآن: تكتمل مدّتُها له، **وواحدةٌ لا أكثر**: من يعيد فتحَها لا يطيل البحث
                 late = time.monotonic() - deadline
@@ -1323,6 +1351,8 @@ async def _run(ride_id: uuid.UUID) -> None:
             accepted = False
             #: **عرضٌ مقابلٌ لم يُجَب بعد** — يُقرأ لحظةَ إشارته، ويُمحى بأيِّ جوابٍ من الراكب (القبولُ يُنهي الجولة، والرفضُ إشارةُ رفض)
             countered: tuple[uuid.UUID, Decimal] | None = None
+            #: **كابتنٌ بعيدٌ ينتظر موافقةَ الراكب**
+            asked: uuid.UUID | None = None
             while held:
                 now = time.monotonic()
                 over = {driver_id: held[driver_id] for driver_id, end in ends.items() if end <= now}
@@ -1333,6 +1363,15 @@ async def _run(ride_id: uuid.UUID) -> None:
                         countered = None
                         # **وانقضاؤه رفضٌ** بالوعد نفسِه: جولةٌ كاملةٌ للتالي ولو استنفد الانتظارُ مهلةَ البحث
                         deadline = max(deadline, time.monotonic() + rules.offer_timeout_seconds + GRACE_SECONDS)
+                    if asked in over:
+                        # **لم يجب الراكبُ عن البعيد** — كرفضه: لا يعود إليه، والتالي له جولةٌ كاملة
+                        await redis.delete(far_captain.key(ride_id))
+                        await mark_refused(redis, ride_id, asked)
+                        deadline = max(deadline, time.monotonic() + rules.offer_timeout_seconds + GRACE_SECONDS)
+                        await close({asked: over.pop(asked)}, refused=True)
+                        asked = None
+                        if not over:
+                            continue
                     # صمتوا: تُطوى بطاقاتُهم ويصيرون آخرَ الدور
                     await close(over, timed_out=True)
                     continue
@@ -1349,6 +1388,13 @@ async def _run(ride_id: uuid.UUID) -> None:
                     # **ورحلةُ التفاوض كابتنٌ واحدٌ في كلِّ مرّة** — يُعرض على المختار بعد من بيده البطاقة
                     if bargain is None:
                         await show_picked()
+                    continue
+                if signal.startswith(_SIGNAL_ASKED):
+                    _, _, raw = signal.partition(":")
+                    if (waiting := next((d for d in held if str(d) == raw), None)) is not None:
+                        asked = waiting
+                        ends[waiting] = time.monotonic() + rules.far_answer_seconds + 1
+                        deadline = max(deadline, ends[waiting])
                     continue
                 if signal.startswith(_SIGNAL_COUNTERED) and bargain is not None:
                     # **جوابُ الراكب له مهلتُه كاملة** — والثانيةُ الزائدةُ ليسبق انقضاءُ العرض المقابل طيَّ البطاقة
@@ -1370,6 +1416,10 @@ async def _run(ride_id: uuid.UUID) -> None:
                         refuser = uuid.UUID(raw)
                     except ValueError:  # pragma: no cover - قيمة تالفة
                         continue
+                    if refuser == asked:
+                        # **«ابحث عن أقرب» يَعِد بالتالي** — فلا تأكل مهلةُ جوابه جولةَ من بعده
+                        deadline = max(deadline, time.monotonic() + rules.offer_timeout_seconds + GRACE_SECONDS)
+                        asked = None
                     if refuser in held:
                         await close({refuser: held[refuser]}, refused=True)
 

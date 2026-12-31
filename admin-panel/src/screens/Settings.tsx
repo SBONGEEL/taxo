@@ -50,13 +50,11 @@ import {
   listDispatchSettings,
   listNegotiationSettings,
   listRideCategories,
-  listCancellationSettings,
   listServiceSettings,
   updateServiceSettings,
   listOtpExhausted,
   listOtpSettings,
   updateOtpSettings,
-  updateCancellationSettings,
   listWalletSettings,
   updateAdvanceSettings,
   updateDispatchSettings,
@@ -80,12 +78,10 @@ import type { PaymentOrderKey,
   DispatchSetting,
   NegotiationSetting,
   RideCategory,
-  CancellationSetting,
   ServiceSetting,
   OtpExhausted,
   MapSetting,
   OtpSetting,
-  UnpaidCancellationOutcome,
   CommissionSetting,
   CountryFeatureFlags,
   FeatureKey,
@@ -961,7 +957,6 @@ export function SettingsScreen() {
   const [advance, setAdvance] = useState<AdvanceSetting[]>([]);
   const [dispatchRows, setDispatchRows] = useState<DispatchSetting[]>([]);
   const [negotiationRows, setNegotiationRows] = useState<NegotiationSetting[]>([]);
-  const [cancel, setCancel] = useState<CancellationSetting[]>([]);
   const [services, setServices] = useState<ServiceSetting[]>([]);
   const [otp, setOtp] = useState<OtpSetting[]>([]);
   const [mapRows, setMapRows] = useState<MapSetting[]>([]);
@@ -979,7 +974,7 @@ export function SettingsScreen() {
   const [done, setDone] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const [f, c, w, p, r, rr, sh, adv, dsp, cxl, svc, otpRows, mapRows, spent] =
+    const [f, c, w, p, r, rr, sh, adv, dsp, svc, otpRows, mapRows, spent] =
       await Promise.all([
       listFeatureFlags(),
       listCommission(),
@@ -992,7 +987,6 @@ export function SettingsScreen() {
       getSharingSettings(country),
       listAdvanceSettings(),
       listDispatchSettings(),
-      listCancellationSettings(),
       listServiceSettings(),
       listOtpSettings(),
       listMapSettings(),
@@ -1007,7 +1001,6 @@ export function SettingsScreen() {
     setSharing(sh);
     setAdvance(adv);
     setDispatchRows(dsp);
-    setCancel(cxl);
     setServices(svc);
     setOtp(otpRows);
     setMapRows(mapRows);
@@ -1033,7 +1026,6 @@ export function SettingsScreen() {
   const walletRow = wallet.find((row) => row.country_code === country);
   const paymentRow = payment.find((row) => row.country_code === country);
   const advanceRow = advance.find((row) => row.country_code === country);
-  const cancellationRow = cancel.find((row) => row.country_code === country);
   const serviceRow = services.find((row) => row.country_code === country);
   const otpRow = otp.find((row) => row.country_code === country);
   const mapRow = mapRows.find((row) => row.country_code === country);
@@ -1466,38 +1458,6 @@ export function SettingsScreen() {
                 </p>
               )}
             </div>
-          </section>
-
-          {/* سياسةُ رسم الإلغاء (`design/CANCELLATION-FEE.md`) — **ولا حقلَ
-              للمبلغ هنا**: قيمتُه في «التسعيرة» لأنها لكل فئةِ مركبة، وهذه
-              سياسةٌ لا سعر */}
-          <section className="rounded-16 border border-line bg-surface p-18">
-            <h2 className="mb-4 text-14 font-bold text-ink">رسم الإلغاء</h2>
-            <p className="mb-12 text-11 leading-snug text-muted">
-              <b className="text-ink">تعويضٌ لا غرامة</b> — يقبضه الكابتنُ الذي
-              تحرّك، لا الشركة. <b className="text-ink">ولا رسمَ على إلغاءٍ لم
-              يُتعِب أحداً</b>: يُقاس القربُ من آخر موقعٍ بثّه الكابتن، فمن لم
-              يبرح مكانَه لا يُحصَّل له شيء. <b className="text-ink">وقيمةُ الرسم
-              في «التسعيرة»</b> لأنها لكل فئةِ مركبة. والأصفارُ هنا تعني «لم
-              يُضبط» لا «صفراً»: لا إيقاف، ولا مهلةَ للحامل، ولا إجراءَ على
-              دَينٍ قديم.
-            </p>
-            {cancellationRow ? (
-              <CancellationForm
-                key={cancellationRow.country_code}
-                row={cancellationRow}
-                disabled={!isAdmin}
-                onSaved={(message) => {
-                  setDone(message);
-                  void load();
-                }}
-                onError={(caught) => form.capture(caught, "تعذّر الحفظ")}
-              />
-            ) : (
-              <p className="text-12.5 text-muted">
-                لا سياسةَ إلغاءٍ لهذه الدولة بعد — تُكتب بأول حفظ.
-              </p>
-            )}
           </section>
 
           {/* **الخدماتُ الجديدة** (§٦٣، `service_settings`) — بطاقةٌ لجدولها كبقية البطاقات، **والحجزُ المضمونُ أوّلُها**.
@@ -3062,136 +3022,6 @@ function AdvanceForm({
   );
 }
 
-/** سياسةُ رسم الإلغاء — **ولا حقلَ للمبلغ**: قيمتُه في «التسعيرة» لأنها لكل
- *  فئةِ مركبة (`design/CANCELLATION-FEE.md`).
- *
- *  **و`key={country}` عليه كبقية النماذج**: بغيره تبقى أرقامُ السوق السابق في
- *  الحقول بعد تبديل الرأس، فيُحفظ إعدادُ الأردن في ليبيا.
- */
-function CancellationForm({
-  row,
-  disabled,
-  onSaved,
-  onError,
-}: {
-  row: CancellationSetting;
-  disabled: boolean;
-  onSaved: (message: string) => void;
-  onError: (caught: unknown) => void;
-}) {
-  const [metres, setMetres] = useState(String(row.exempt_within_meters));
-  const [silent, setSilent] = useState(row.exempt_when_location_unknown);
-  const [block, setBlock] = useState(String(row.block_after_unpaid));
-  const [grace, setGrace] = useState(row.carrier_grace_hours);
-  const [days, setDays] = useState(row.unpaid_after_days);
-  const [outcome, setOutcome] = useState<UnpaidCancellationOutcome>(
-    row.unpaid_outcome,
-  );
-  const [busy, setBusy] = useState(false);
-
-  const digits = (value: string) => value.replace(/[^0-9]/g, "");
-
-  return (
-    <>
-      <div className="grid grid-cols-2 gap-10">
-        <Field
-          name="exempt_within_meters"
-          label="مسافة الإعفاء (متراً)"
-          dir="ltr"
-          inputMode="numeric"
-          value={metres}
-          disabled={disabled}
-          onChange={(event) => setMetres(digits(event.target.value))}
-        />
-        <Field
-          name="block_after_unpaid"
-          label="عدد الرسوم قبل إيقاف الطلب"
-          dir="ltr"
-          inputMode="numeric"
-          value={block}
-          disabled={disabled}
-          onChange={(event) => setBlock(digits(event.target.value))}
-        />
-        <DurationField
-          name="carrier_grace_hours"
-          label="مهلة الكابتن الحامل"
-          wire="hour"
-          value={grace}
-          disabled={disabled}
-          onChange={setGrace}
-        />
-        <DurationField
-          name="unpaid_after_days"
-          label="مدة الدَّين قبل الإجراء"
-          wire="day"
-          value={days}
-          disabled={disabled}
-          onChange={setDays}
-        />
-      </div>
-
-      <div className="mt-10">
-        <Select
-          label="مآل الدَّين بعد المدة"
-          value={outcome}
-          disabled={disabled}
-          onChange={(event) =>
-            setOutcome(event.target.value as UnpaidCancellationOutcome)
-          }
-        >
-          <option value="keep_pending">يبقى معلّقاً — لا إجراء</option>
-          <option value="admin_decides">تشطبه الإدارة يدوياً</option>
-          <option value="company_bears">تتحمّله الشركة ويصل الكابتن</option>
-        </Select>
-      </div>
-
-      {/* **الصمتُ حالةٌ ثالثةٌ لا حالتان**: «لم يتحرك» واقعةٌ مقيسة، و«لا نعرف
-          أين كان» جهلٌ — وخلطُهما يجعل مشرفاً يظن أنه يضبط رقماً واحداً */}
-      <div className="mt-12">
-        <Checkbox checked={silent} disabled={disabled} onChange={setSilent}>
-          <span className="text-12.5 text-ink">
-            أعفِ الراكب إن لم يكن للكابتن موقعٌ مبثوث
-          </span>
-        </Checkbox>
-      </div>
-      <p className="mt-6 text-11 leading-note text-muted">
-        بلا موقعٍ مبثوثٍ <b className="text-ink">لا دليلَ على تحرّك</b>، والشكُّ
-        لمن سيُخصم منه — ومن تحرّك فعلاً يعترض، فتُعفيه في «رسوم الإلغاء».
-        وإطفاؤه يجعل البعدَ يُقاس من نقطة الالتقاء فيُحصَّل على كابتنٍ انقطع
-        اتصالُه. <b className="text-ink">ومهلةُ الحامل مجمَّدةٌ لحظةَ قبضه</b>،
-        فتقصيرُها هنا يحكم ما يأتي لا ما ينظر إليه كابتنٌ في شاشته الآن.
-      </p>
-
-      <Button
-        className="mt-14"
-        size="sm"
-        disabled={disabled || metres === ""}
-        loading={busy}
-        onClick={() => {
-          setBusy(true);
-          updateCancellationSettings(row.country_code, {
-            exempt_within_meters: Number(metres),
-            exempt_when_location_unknown: silent,
-            block_after_unpaid: Number(block),
-            carrier_grace_hours: grace,
-            unpaid_after_days: days,
-            unpaid_outcome: outcome,
-          })
-            .then(() =>
-              onSaved("حُفظت السياسة — تسري على ما يقع بعدها لا على رسمٍ قائم"),
-            )
-            .catch((caught) =>
-              onError(caught),
-            )
-            .finally(() => setBusy(false));
-        }}
-      >
-        حفظ
-      </Button>
-    </>
-  );
-}
-
 /** **الحجزُ المضمون** (§٦٣-ج/٣) — سبعةُ أرقامٍ لسوقٍ واحد: الرسمُ مالاً، والستّةُ مُدَداً وعدّاً.
  *
  * **ويُرسل ما تغيّر وحدَه** (`PATCH` جزئيّ): حقلٌ لم يلمسه المشرفُ لا يُكتب فوق ما كتبه غيرُه بين القراءة والحفظ، **وسجلُّ
@@ -3412,7 +3242,6 @@ function HourlyForm({
 }) {
   const [rate, setRate] = useState(row.hourly_rate);
   const [km, setKm] = useState(String(row.hourly_km_per_hour));
-  const [cancelMinutes, setCancelMinutes] = useState(row.hourly_cancel_minutes);
   const [maxHours, setMaxHours] = useState(String(row.hourly_max_hours));
   const [busy, setBusy] = useState(false);
 
@@ -3420,7 +3249,6 @@ function HourlyForm({
   const changes: Partial<Omit<ServiceSetting, "country_code">> = {};
   if (rate.trim() !== row.hourly_rate) changes.hourly_rate = rate.trim();
   if (Number(km) !== row.hourly_km_per_hour) changes.hourly_km_per_hour = Number(km);
-  if (cancelMinutes !== row.hourly_cancel_minutes) changes.hourly_cancel_minutes = cancelMinutes;
   if (Number(maxHours) !== row.hourly_max_hours) changes.hourly_max_hours = Number(maxHours);
   const dirty = Object.keys(changes).length > 0;
 
@@ -3449,15 +3277,6 @@ function HourlyForm({
           />
           <p className="ad-hint">المشمولةُ في سعر الساعة — وما زاد بسعر الكيلومتر العاديّ</p>
         </div>
-        <DurationField
-          name="hourly_cancel_minutes"
-          label="رسم إلغاء الراكب"
-          wire="minute"
-          value={cancelMinutes}
-          disabled={disabled}
-          onChange={setCancelMinutes}
-          hint="إلغاءُ الراكب بعد وصول الكابتن: هذه الدقائقُ من سعر الساعة للكابتن"
-        />
         <div>
           <Field
             name="hourly_max_hours"
@@ -4206,6 +4025,11 @@ function DispatchForm({
   const [offer, setOffer] = useState(row?.offer_timeout_seconds ?? 10);
   const [offline, setOffline] = useState(row?.offline_offer_timeout_seconds ?? 20);
   const [total, setTotal] = useState(row?.total_timeout_seconds ?? 180);
+  // **الكابتنُ البعيد و«الراكب غير موجود»** (أمرُ المالك ٣١/١٢)
+  const [farKm, setFarKm] = useState(String(row?.far_ask_km ?? 10));
+  const [farMinutes, setFarMinutes] = useState(String(row?.far_ask_minutes ?? 20));
+  const [farAnswer, setFarAnswer] = useState(row?.far_answer_seconds ?? 45);
+  const [noShow, setNoShow] = useState(String(row?.no_show_wait_minutes ?? 5));
   const [batch, setBatch] = useState(String(row?.broadcast_batch_size ?? 4));
   const [destUses, setDestUses] = useState(String(row?.destination_daily_uses ?? 2));
   const [detour, setDetour] = useState(String(row?.destination_detour_percent ?? 30));
@@ -4263,6 +4087,17 @@ function DispatchForm({
           onChange={setTotal}
         />
       </div>
+      <h3 className="mt-14 text-12.5 font-bold text-ink">الكابتن البعيد</h3>
+      <div className="mt-8 grid grid-cols-2 gap-10">
+        <Field name="far_ask_km" label="يوافق الراكب إن كان أبعد من (كم)" dir="ltr" inputMode="numeric" value={farKm} disabled={disabled} onChange={(event) => setFarKm(digits(event.target.value))} />
+        <Field name="far_ask_minutes" label="أو يصل بعد أكثر من (دقيقة)" dir="ltr" inputMode="numeric" value={farMinutes} disabled={disabled} onChange={(event) => setFarMinutes(digits(event.target.value))} />
+        <DurationField name="far_answer_seconds" label="مهلة جواب الراكب" value={farAnswer} disabled={disabled} onChange={setFarAnswer} />
+        <Field name="no_show_wait_minutes" label="«الراكب غير موجود» بعد انتظار (دقيقة)" dir="ltr" inputMode="numeric" value={noShow} disabled={disabled} onChange={(event) => setNoShow(digits(event.target.value))} />
+      </div>
+      <p className="mt-6 text-11 leading-note text-muted">
+        يكفي أحد الحدين: يرى الراكب مدة وصول الكابتن ويوافق قبل أن تثبت الرحلة، وإن رفض أو لم يجب يستمر البحث. و«الراكب غير موجود» لا تُقبل
+        إلا بعد أن يصل الكابتن فعلاً إلى نقطة الراكب وينتظر هذه المدة.
+      </p>
       <div className="mt-10 grid grid-cols-2 gap-10">
         <Field
           name="destination_daily_uses"
@@ -4337,7 +4172,7 @@ function DispatchForm({
         className="mt-14"
         size="sm"
         // `offer_timeout_seconds` ge=3 و`offline_…` ge=5 و`total_…` من 10 إلى 180 (`schemas/settings.py`)
-        disabled={disabled || offer < 3 || offline < 5 || total < 10 || total > 180}
+        disabled={disabled || offer < 3 || offline < 5 || total < 10 || total > 180 || Number(farKm) < 1 || Number(farKm) > 50 || Number(farMinutes) < 1 || Number(farMinutes) > 180 || farAnswer < 15 || farAnswer > 120 || noShow === "" || Number(noShow) > 60}
         loading={busy}
         onClick={() => {
           setBusy(true);
@@ -4346,6 +4181,10 @@ function DispatchForm({
             offer_timeout_seconds: offer,
             offline_offer_timeout_seconds: offline,
             total_timeout_seconds: total,
+            far_ask_km: Number(farKm),
+            far_ask_minutes: Number(farMinutes),
+            far_answer_seconds: farAnswer,
+            no_show_wait_minutes: Number(noShow),
             broadcast_batch_size: Number(batch),
             destination_daily_uses: Number(destUses),
             destination_detour_percent: Number(detour),

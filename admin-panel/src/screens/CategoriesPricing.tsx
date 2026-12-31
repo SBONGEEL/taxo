@@ -39,6 +39,7 @@ import type {
   RideCategory,
   UndoImpact,
 } from "@/api/types";
+import { CancellationFees } from "@/components/CancellationFees";
 import { GuardBanner } from "@/components/GuardBanner";
 import { PriceExperiments } from "@/components/PriceExperiments";
 import { RiderPlans } from "@/components/RiderPlans";
@@ -266,6 +267,9 @@ export function CategoriesPricingScreen() {
             );
           })}
         </nav>
+
+        {/* **رسومُ الإلغاء في مكانٍ واحد** (أمرُ المالك ٣١/١٢) — فوق الفئات، فيُرى الحالُ الآن بلا تمرير */}
+        <CancellationFees country={country} />
 
         {board === null ? (
           <Spinner className="mx-auto my-38" />

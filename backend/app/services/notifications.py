@@ -124,7 +124,7 @@ DRIVER_RIDE_EVENT_TEXT: dict[RideEvent, tuple[str, str] | None] = {
 #
 # **و«الكبتن يقترب»** (§61-ي/١١): لحظةٌ تمضي بعد دقيقتين — وصفٌّ يبقى يقول «يقترب» لكبتنٍ وصل لا يُقرأ.
 EPHEMERAL_KINDS: frozenset[str] = frozenset(
-    {RideEvent.RIDE_OFFER.value, RideEvent.DRIVER_APPROACHING.value, *channels.NEARBY_KINDS}
+    {RideEvent.RIDE_OFFER.value, RideEvent.DRIVER_APPROACHING.value, RideEvent.CAPTAIN_FAR.value, RideEvent.FAR_APPROVED.value, *channels.NEARBY_KINDS}
 )
 
 # **ما يرسمه التطبيقُ المفتوحُ من حدثه هو بصوته** (SPEC §٦١-ل/٣، ٢٠٢٦-١٠-٠٥) — فلا بلاغَ ثانٍ له.
@@ -144,6 +144,8 @@ RENDERED_IN_APP: frozenset[str] = frozenset(
         RideEvent.RIDE_COMPLETED.value,
         RideEvent.RIDE_CANCELLED.value,
         RideEvent.NO_DRIVER_FOUND.value,
+        RideEvent.CAPTAIN_FAR.value,
+        RideEvent.FAR_APPROVED.value,
         events.PaymentEvent.CLIQ_TRANSFER_SUBMITTED.value,
         *channels.NEARBY_KINDS,
     }
@@ -588,6 +590,37 @@ async def publish_ride_offer(
             # `OfferAlert.CHANNEL_ID` حرفاً** — واختلافُ حرفٍ يُسقط الإشعارَ
             # إلى قناةٍ افتراضيةٍ صامتةٍ بلا خطأٍ يظهر.
             android_channel_id="taxo.offer",
+        ),
+    )
+
+
+async def publish_captain_far(session: AsyncSession, redis: Redis, *, rider_id: uuid.UUID, ride_id: uuid.UUID, km: float, minutes: int) -> None:
+    """**كابتنٌ قَبِل وهو بعيد** (أمرُ المالك ٣١/١٢، `far_captain`) — يُسأل الراكبُ قبل أن تثبت الرحلة."""
+    await events.publish(redis, events.user_channel(rider_id), {"type": RideEvent.CAPTAIN_FAR.value, "ride_id": str(ride_id)})
+    await _safe_notify(
+        session,
+        redis,
+        user_id=rider_id,
+        message=PushMessage(
+            title="وجدنا كابتناً، لكنه بعيد عنك",
+            body=f"يصلك خلال نحو {minutes} دقيقة. افتح التطبيق ووافق عليه أو ابحث عن أقرب.",
+            data={"type": RideEvent.CAPTAIN_FAR.value, "ride_id": str(ride_id), "minutes": str(minutes), "km": str(km)},
+            high_priority=True,
+        ),
+    )
+
+
+async def publish_far_approved(session: AsyncSession, redis: Redis, *, driver_user_id: uuid.UUID, ride_id: uuid.UUID) -> None:
+    """**وافق الراكبُ على البعيد** — والكابتنُ قد أغلق شاشتَه وهو ينتظر."""
+    await _safe_notify(
+        session,
+        redis,
+        user_id=driver_user_id,
+        message=PushMessage(
+            title="وافق الراكب، انطلق إليه",
+            body="الرحلة لك الآن.",
+            data={"type": RideEvent.FAR_APPROVED.value, "ride_id": str(ride_id)},
+            high_priority=True,
         ),
     )
 

@@ -87,6 +87,7 @@ def _cancellation(country: CountryCode) -> CancellationSetting:
     # `cancellation.settings_for` حين يغيب الصفّ
     return CancellationSetting(
         country_code=country,
+        enabled=False,
         exempt_within_meters=DEFAULT_EXEMPT_WITHIN_METERS,
         exempt_when_location_unknown=True,
         block_after_unpaid=DEFAULT_BLOCK_AFTER_UNPAID,

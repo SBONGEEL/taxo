@@ -551,7 +551,7 @@ async def test_guarantee_and_cancellation_fees(
         session_factory, FeatureKey.GUARANTEED_BOOKING_ENABLED.value, FeatureKey.SCHEDULED_RIDES_ENABLED.value
     )
     async with session_factory() as session:
-        session.add(CancellationSetting(country_code=CountryCode.JO, exempt_within_meters=300))
+        (await session.get(CancellationSetting, CountryCode.JO)).exempt_within_meters = 300
         await session.commit()
     driver = await approved_driver(client, session_factory, DRIVER)
     await bring_online(client, driver)

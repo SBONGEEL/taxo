@@ -16,7 +16,7 @@ from sqlalchemy import select
 
 from app.core.deps import CurrentDriver, CurrentUser, DbSession, RedisDep, RiderUser
 from app.core import storage
-from app.core.exceptions import Conflict, NotFound, OnlineAsCaptain, PermissionDenied, RideOfferExpired
+from app.core.exceptions import Conflict, InvalidRideTransition, NotFound, OnlineAsCaptain, PermissionDenied, RideAlreadyActive, RideOfferExpired
 from app.models.driver import Driver
 from app.models.user import User
 from app.models.enums import CancelReasonCode, CancellationChargeStatus, DriverStatus, FeatureKey, GenderPreference, RideStatus, UserRole
@@ -53,7 +53,7 @@ from app.schemas.ride import (
     DestinationChangeOut,
     DestinationQuoteIn,
 )
-from app.services import approach, avatar, cancellation, rider_photo
+from app.services import approach, avatar, cancellation, dispatch_settings, far_captain, nearby_alerts, rider_photo
 from app.services import destination_change
 from app.services import eta, markets, negotiation, surcharges
 from app.services import (
@@ -579,20 +579,87 @@ async def get_ride(ride_id: uuid.UUID, user: CurrentUser, session: DbSession) ->
     return _to_out(ride)
 
 
+class FarCaptainOut(BaseModel):
+    km: float
+    minutes: int
+    seconds_left: int
+    total_seconds: int
+    #: اسمٌ أوّلُ وتقييمٌ ومركبة — ولا رقمَ قبل أن تثبت الرحلة
+    driver: dict
+
+
+class FarAnswerIn(BaseModel):
+    accept: bool
+
+
 class SearchStateOut(BaseModel):
     #: أُبلغ كباتنُ قريبون غيرُ متّصلين فعلاً — ومنه جملةُ الشاشة
     nearby_alerted: bool
     seconds_left: int | None = None
+    #: **كابتنٌ بعيدٌ قَبِل وينتظر موافقتَه** (أمرُ المالك ٣١/١٢) — `None` ما لم يُسأل
+    far_captain: FarCaptainOut | None = None
 
 
 @router.get("/{ride_id}/search-state", response_model=SearchStateOut)
 async def get_search_state(ride_id: uuid.UUID, user: CurrentUser, session: DbSession, redis: RedisDep) -> SearchStateOut:
     """**حالُ البحث لشاشة الراكب** — لمن أعاد فتحَ التطبيق وسط بحثٍ امتدّ (`nearby_alerted` فاته على المقبس)."""
-    from app.services import nearby_alerts
 
     ride = await rides_service.get_ride_for_user(session, ride_id, user)
     left = await nearby_alerts.told(redis, ride.id)
-    return SearchStateOut(nearby_alerted=left is not None, seconds_left=left)
+    out = SearchStateOut(nearby_alerted=left is not None, seconds_left=left)
+    asking = await far_captain.pending(redis, ride.id)
+    if asking is not None and ride.status is RideStatus.SEARCHING and ride.rider_id == user.id:
+        question, seconds = asking
+        driver = await session.get(Driver, question.driver_id)
+        if driver is not None:
+            rules = await dispatch_settings.rules_for(session, ride.country_code)
+            out.far_captain = FarCaptainOut(
+                km=question.reach.km, minutes=question.reach.minutes, seconds_left=seconds, total_seconds=rules.far_answer_seconds,
+                driver=await _counter_driver(session, driver),
+            )
+    return out
+
+
+@router.post("/{ride_id}/far-captain", response_model=RideOut)
+async def answer_far_captain(ride_id: uuid.UUID, payload: FarAnswerIn, rider: RiderUser, session: DbSession, redis: RedisDep) -> RideOut:
+    """**جوابُ الراكب عن كابتنٍ بعيد** (أمرُ المالك ٣١/١٢، البند ٤): «أوافق» تُسندها له، و«ابحث عن أقرب» يمضي بها البحث."""
+    ride = await rides_service.get_ride(session, ride_id)
+    if ride.rider_id != rider.id:
+        raise NotFound("الرحلة غير موجودة")
+    question = await far_captain.take_question(redis, ride_id)
+    if question is None:
+        raise RideOfferExpired("انتهت مهلة الجواب، والبحث مستمر")
+    if not payload.accept:
+        await far_captain.refuse(session, redis, ride_id=ride_id, question=question)
+        return _to_out(ride)
+    driver = await session.get(Driver, question.driver_id)
+    if driver is None:  # pragma: no cover - صفٌّ اختفى
+        raise RideOfferExpired("لم يعد هذا الكابتن متاحاً، والبحث مستمر")
+    driver_user_id = driver.user_id
+    try:
+        if question.alert_id is not None:
+            from app.routers.nearby_alerts import complete_accept
+
+            answer = await complete_accept(
+                session, redis, driver, question.alert_id, lat=question.lat, lng=question.lng, agreed=question.reach
+            )
+            out = answer.ride
+        else:
+            taken = await rides_service.take_far(session, ride_id, driver, question.reach)
+            await session.commit()
+            from app.services import quality
+
+            await quality.record(redis, "accepted", question.driver_id)
+            out = await finish_accept(session, redis, ride=taken, driver_id=question.driver_id)
+    except (RideAlreadyActive, InvalidRideTransition, PermissionDenied, nearby_alerts.NotEligible):
+        out = None
+        await session.rollback()
+    if out is None:
+        # **صار مشغولاً أو أُخذت** بين سؤاله وجواب الراكب — يمضي البحث
+        await far_captain.refuse(session, redis, ride_id=ride_id, question=question)
+        raise RideOfferExpired("لم يعد هذا الكابتن متاحاً، والبحث مستمر")
+    await notifications.publish_far_approved(session, redis, driver_user_id=driver_user_id, ride_id=ride_id)
+    return out
 
 
 @router.get("/{ride_id}/route-line", response_model=RouteLineOut)

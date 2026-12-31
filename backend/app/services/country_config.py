@@ -42,6 +42,10 @@ async def effective_flags(session, country: CountryCode) -> dict[str, bool]:
     from app.services import cliq_pay
 
     flags["cliq_pay_enabled"] = await cliq_pay.is_live(session, country)
+    # **رسومُ الإلغاء** (أمرُ المالك ٣١/١٢): مشتقٌّ من قسمها في «التسعير» لا مفتاحٌ ثانٍ — ومتوقّفةٌ ⇐ لا كلمةَ عنها في التطبيقين
+    from app.services import cancellation_fees
+
+    flags[cancellation_fees.FLAG] = await cancellation_fees.shown_to_apps(session, country)
     return flags
 
 

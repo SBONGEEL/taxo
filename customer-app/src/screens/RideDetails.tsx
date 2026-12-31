@@ -37,7 +37,8 @@ import {
 import { fareLineRows } from "@/lib/fareLines";
 import { Icon } from "@/taxo2";
 import { BannerT2, HeadT2 } from "@/screens/t2/MoneyT2";
-import "@/screens/t2/support.css"; import { tr } from "@/lib/i18n";
+import "@/screens/t2/support.css"; import { useCountryConfig } from "@/lib/config";
+import { tr } from "@/lib/i18n";
 
 /** **ما يغطّي الشريطَ من حوافّه** — الرجوعُ وشريطُ الحالة فوق، والورقةُ تعلو قاعَه بثلاثين: فيُضبط الإطارُ على ما يُرى منه. */
 const STRIP_PADDING = { top: 76, bottom: 54, left: 48, right: 48 };
@@ -63,6 +64,8 @@ export function RideDetailsScreen() {
   const goBack = useGoBack("/");
 
   const [ride, setRide] = useState<Ride | null>(null);
+  // **رسومُ الإلغاء بيد المالك** (أمرُه ٣١/١٢) — متوقّفةٌ ⇐ لا يُقال عنها حرف
+  const fees = useCountryConfig(ride?.country_code)?.features.cancellation_fee_enabled === true;
   const [payments, setPayments] = useState<RidePayments | null>(null);
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -177,7 +180,7 @@ export function RideDetailsScreen() {
     rows.push({ label: tr("رسم الانتظار عند المحطات"), value: formatMoney(ride.waiting_charge, ride.currency) });
   if (!lines && Number(ride.pause_charge) > 0)
     rows.push({ label: tr("رسم الوقفات أثناء الرحلة"), value: formatMoney(ride.pause_charge, ride.currency) });
-  if (ride.cancellation_fee) after.push({ label: tr("رسوم الإلغاء"), value: formatMoney(ride.cancellation_fee, ride.currency) });
+  if (fees && Number(ride.cancellation_fee ?? 0) > 0) after.push({ label: tr("رسوم الإلغاء"), value: formatMoney(ride.cancellation_fee, ride.currency) });
 
   const stats = [
     { label: tr("المسافة المقدّرة"), value: formatDistance(ride.distance_km) },

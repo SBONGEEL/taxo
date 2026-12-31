@@ -92,7 +92,6 @@ class ServiceSettingUpdate(BaseModel):
     parcel_fetch_fee: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=3)
     hourly_rate: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=3)
     hourly_km_per_hour: int | None = Field(default=None, ge=0, le=200)
-    hourly_cancel_minutes: int | None = Field(default=None, ge=0, le=240)
     hourly_max_hours: int | None = Field(default=None, ge=1, le=24)
     commute_discount_percent: Decimal | None = Field(default=None, ge=0, lt=100, max_digits=5, decimal_places=2)
     commute_captain_incentive: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=3)

@@ -67,7 +67,19 @@ class DispatchSetting(UUIDMixin, TimestampMixin, Base):
     #: **بطاقةُ غير المتّصل** — تبدأ حين يفتح الإشعارَ وتظهر أمامه (أمرُ المالك ٣١/١٢ الثاني، الترحيلة `0266`)
     offline_offer_timeout_seconds: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("20"))
 
+    #: **الكابتنُ البعيد** (أمرُ المالك ٣١/١٢، الترحيلة `0268`): فوق أيِّ الحدّين يوافق الراكبُ قبل أن تثبت الرحلة، وله هذه المهلةُ ليجيب
+    far_ask_km: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("10"))
+    far_ask_minutes: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("20"))
+    far_answer_seconds: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("45"))
+    #: **«الراكب غير موجود»** بعد وصولٍ فعليٍّ وهذا الانتظار
+    no_show_wait_minutes: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("5"))
+
     __table_args__ = (
+        CheckConstraint(
+            "far_ask_km BETWEEN 1 AND 50 AND far_ask_minutes BETWEEN 1 AND 180 AND far_answer_seconds BETWEEN 15 AND 120",
+            name="dispatch_far_ask_range",
+        ),
+        CheckConstraint("no_show_wait_minutes BETWEEN 0 AND 60", name="dispatch_no_show_wait_range"),
         UniqueConstraint("country_code", name="dispatch_settings_country"),
         CheckConstraint(
             "search_radius_km BETWEEN 1 AND 50 AND expanded_radius_km BETWEEN search_radius_km AND 50"

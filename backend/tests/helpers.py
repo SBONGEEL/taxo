@@ -1108,3 +1108,13 @@ async def grant_live_map(session_factory: Any, phone: str) -> None:
         for permission in permissions.default_for(user) | {AdminPermission.LIVE_MAP_VIEW}:
             session.add(AdminPermissionGrant(user_id=user.id, permission=permission))
         await session.commit()
+
+
+def rider_can_answer_far(monkeypatch: Any) -> None:
+    """**تطبيقُ الراكب فيه زرُّ الموافقة على كابتنٍ بعيد** (`services/far_captain.py`) — وبلاه لا يُعرض طلبُه على من فوق الحدّ."""
+    from app.services import far_captain
+
+    async def yes(session, rider_id) -> bool:
+        return True
+
+    monkeypatch.setattr(far_captain, "can_answer", yes)
