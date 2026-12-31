@@ -113,6 +113,7 @@ celery_app = Celery(
         "app.tasks.levels",
         "app.tasks.referrals",
         "app.tasks.stops",
+        "app.tasks.searches",
         "app.tasks.subscriptions",
         "app.tasks.document_expiry",
         "app.tasks.whatsapp",
@@ -290,6 +291,8 @@ celery_app.conf.update(
         },
         # كل دقيقة: السقفُ يُقاس بالدقائق، ودورةٌ كل خمسٍ تجعل تنبيهاً عن
         # تجاوزٍ يصل بعد خمس دقائق من وقوعه — والراكب واقفٌ يقرأ عدّاده
+        # **بحثٌ قطعته إعادةُ الخلفيّة يُنهى** (٣١/١٢) — وإلا بقي طلبُ الراكب معلَّقاً ومنعه من غيره
+        "end-abandoned-searches": {"task": "app.tasks.searches.end_abandoned", "schedule": 60.0},
         "sweep-stop-waiting": {
             "task": "app.tasks.stops.sweep_stop_waiting",
             "schedule": STOP_WAIT_INTERVAL_SECONDS,

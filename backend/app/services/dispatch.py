@@ -29,6 +29,7 @@ import time
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from redis.asyncio import Redis
@@ -1505,6 +1506,43 @@ async def stop(ride_id: uuid.UUID, *, local_only: bool = False) -> None:
     task.cancel()
     with contextlib.suppress(asyncio.CancelledError):
         await task
+
+
+#: فوق أطول بحثٍ ممكن (مدّتُه وتوسيعُه وسؤالُ الراكب عن البعيد) قبل أن يُقال «انقطع»
+ABANDONED_GRACE_SECONDS = 150
+
+
+async def end_abandoned(now: datetime | None = None) -> int:
+    """**بحثٌ انقطع لا يبقى معلَّقاً على شاشة الراكب** (وُجد ٣١/١٢: رفعٌ أعاد الخلفيّةَ وسطَ بحثٍ فبقي طلبُه «نبحث عن كابتن» ساعةً، ولا يستطيع
+    أن يطلب غيرَه). التوزيعُ مهمّةٌ في ذاكرة العمليّة، فإن أُعيدت ضاع؛ وهنا يُنهى بالنهاية نفسِها التي كان سيبلغها: «لم يُقبل» ورسالتُها.
+
+    **ولا يمسّ بحثاً حيّاً**: الحدُّ فوق أطول مدّةٍ في الدول كلِّها، والمهمّةُ التي في هذه العمليّة تُترك، والقفلُ يعيد فحصَ الحال.
+    """
+    from app.services import rides as rides_service
+
+    now = now or datetime.now(UTC)
+    ended = 0
+    async with SessionLocal() as session:
+        waiting = (
+            await session.execute(
+                select(Ride.id, Ride.country_code, Ride.updated_at).where(Ride.status.in_((RideStatus.REQUESTED, RideStatus.SEARCHING))).limit(200)
+            )
+        ).all()
+        limits = {country: (await rules_for(session, country)).total_timeout_seconds for country in {row[1] for row in waiting}}
+    for ride_id, country, touched in waiting:
+        if ride_id in _tasks or (now - touched).total_seconds() < limits[country] + WIDEN_EXTRA_SECONDS + ABANDONED_GRACE_SECONDS:
+            continue
+        try:
+            async with SessionLocal() as session:
+                locked = await _locked_ride(session, ride_id)
+                if locked is not None and locked.status == RideStatus.REQUESTED:
+                    await rides_service.mark_searching(session, locked)
+                    await session.commit()
+            await _mark_no_driver_found(get_redis_client(), ride_id)
+            ended += 1
+        except Exception:  # pragma: no cover - رحلةٌ تتعثّر لا تُسقط الباقي
+            logger.exception("تعذّر إنهاءُ بحثٍ منقطعٍ للرحلة %s", ride_id)
+    return ended
 
 
 async def shutdown() -> None:

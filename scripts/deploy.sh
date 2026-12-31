@@ -1045,6 +1045,10 @@ ATTIC_EOF
 # أحدٌ أنه بائت. و`|| true` لأن الخدماتِ غيرُ معرَّفةٍ في التشغيل المحلّيّ،
 # **وغيابُها ليس عطباً هناك**.
 CONF_MOUNTED='cloudflared landing customer-app driver-app admin-panel'
+# **ولا يُقطع بحثٌ جارٍ عن كابتن** (٣١/١٢: الرفع ١١٥ أعاد الخلفيّةَ وراكبٌ في بحثه فبقي طلبُه معلَّقاً) — التوزيعُ في ذاكرة العمليّة، فيُنتظر حتى
+# لا يبقى طلبٌ يبحث، **بسقف أربع دقائق** (أطولُ بحثٍ معتاد). وما بقي بعدها يُنهيه الخادمُ نفسُه: `dispatch.end_abandoned`.
+QUIET="$(_ssh "cd $REMOTE && for i in \$(seq 1 48); do n=\$(docker compose $COMPOSE_FILES exec -T db psql -U taxo -d taxo -tAc \"SELECT count(*) FROM rides WHERE status IN ('requested','searching') AND created_at > now() - interval '15 minutes';\" 2>/dev/null | tr -d '\\r '); [ \"\${n:-0}\" = 0 ] && break; sleep 5; done; echo \"\${n:-?} \$i\"" 2>/dev/null | tr -d '\r' || true)"
+say "  طلباتٌ تبحث عن كابتن الآن: ${QUIET%% *} (بعد ${QUIET##* } قراءة)"
 say "  الترحيلةُ والحاوياتُ في اتصالٍ واحد…"
 RESULT="$(_ssh "cd $REMOTE && \
   { [ '${PENDING:-x}' = '${TREE_HEAD:-y}' ] || docker compose $COMPOSE_FILES run --rm --no-deps -T backend alembic upgrade head >/dev/null 2>&1; } && \
