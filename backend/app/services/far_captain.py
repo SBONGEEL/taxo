@@ -20,7 +20,7 @@ from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import Conflict, RideOfferExpired
+from app.core.exceptions import AwaitingRider, CaptainTooFar, RideOfferExpired
 from app.models.device import DeviceToken
 from app.models.driver import Driver
 from app.models.enums import RideStatus
@@ -53,18 +53,6 @@ class Question:
     alert_id: uuid.UUID | None = None
     lat: float | None = None
     lng: float | None = None
-
-
-class AwaitingRider(Conflict):
-    """**ليس رفضاً**: الراكبُ يُسأل الآن — ومعه البُعدُ والمدّةُ ومهلةُ جوابه."""
-
-    code = "awaiting_rider"
-    message = "الراكب بعيد عنك. أرسلنا له مدة وصولك، وننتظر موافقته"
-
-
-class CaptainTooFar(Conflict):
-    code = "captain_too_far"
-    message = "الراكب بعيد عنك، فلم تثبت الرحلة. يصلك طلب أقرب"
 
 
 def key(ride_id: uuid.UUID | str) -> str:

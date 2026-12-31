@@ -540,6 +540,25 @@ class RideOfferExpired(Conflict):
     message = "انتهت مهلة هذا الطلب أو عُرض على كابتن آخر"
 
 
+class AwaitingRider(Conflict):
+    """**ليس رفضاً**: الراكبُ يُسأل الآن — ومعه البُعدُ والمدّةُ ومهلةُ جوابه."""
+
+    code = "awaiting_rider"
+    message = "الراكب بعيد عنك. أرسلنا له مدة وصولك، وننتظر موافقته"
+
+
+class CaptainTooFar(Conflict):
+    code = "captain_too_far"
+    message = "الراكب بعيد عنك، فلم تثبت الرحلة. يصلك طلب أقرب"
+
+
+class NoShowTooEarly(Conflict):
+    """**«الراكب غير موجود» ممّن لم يصل** (أمرُ المالك ٣١/١٢، البند ٦) — رحلةٌ أُلغيت به بعد ٨٠ ثانيةً من القبول والكابتنُ لم يبلغ النقطة."""
+
+    code = "no_show_too_early"
+    message = "لا يمكن اختيار «الراكب غير موجود» قبل أن تصل إلى نقطة الراكب"
+
+
 class FeatureDisabled(AppError):
     """ميزة مبنيّة لكنها مطفأة لهذه الدولة من `feature_flags`.
 

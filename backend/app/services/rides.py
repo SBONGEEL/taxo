@@ -25,7 +25,7 @@ from sqlalchemy.orm import selectinload
 from app.core.currency import currency_for_country
 from app.schemas import trip_preference as trip_preference_schemas
 from app.core.exceptions import (
-    Conflict,
+    NoShowTooEarly,
     AccountDeletionPending,
     CancelReasonNotApplicable,
     CancellationDebtBlocked,
@@ -1493,13 +1493,6 @@ GENDER_MISMATCH_FLAG_THRESHOLD = 3
 
 #: **ما يرسله تطبيقُ الكابتن نصّاً** — نسخُه القديمةُ بلا رمز، وبلغتيه
 NO_SHOW_REASONS = frozenset({"الراكب غير موجود", "Passager introuvable"})
-
-
-class NoShowTooEarly(Conflict):
-    """**«الراكب غير موجود» ممّن لم يصل** (أمرُ المالك ٣١/١٢، البند ٦) — رحلةٌ أُلغيت به بعد ٨٠ ثانيةً من القبول والكابتنُ لم يبلغ النقطة."""
-
-    code = "no_show_too_early"
-    message = "لا يمكن اختيار «الراكب غير موجود» قبل أن تصل إلى نقطة الراكب"
 
 
 async def _require_no_show(session: AsyncSession, ride: Ride) -> None:
