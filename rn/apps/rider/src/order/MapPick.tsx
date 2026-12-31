@@ -17,6 +17,7 @@ import { tr } from '@/lib/i18n';
 import { buildOpenStyle } from '@/lib/open-map-style';
 
 import { useMapOverlay } from '../map-overlay';
+import { deviceFix } from '../home/useHome';
 import { useAppState } from '../state';
 import { PlaceSuggest } from './PlaceSuggest';
 import { OfferBar } from '../offers/chosen';
@@ -28,6 +29,8 @@ interface Props {
   start: Coordinates;
   /** موضعُ الراكب إن عُرف — نقطتُه على الخريطة وزرُّ العودة إليه */
   here: Coordinates | null;
+  /** **لم يُعرف مكانُه** — الخريطةُ تبدأ من وسط العاصمة لأن لا بدّ من بداية: لا يُسمّى ذاك مكانَه ولا يُؤكَّد حتى يحرّكها أو يصل موضعُه */
+  startUnknown?: boolean;
   /** رمزُ مزوّد الخرائط العامّ من `/config` — للعنوان حين لا تعرفه بياناتُنا */
   mapToken: string | null;
   onPick: (place: Place) => void;
@@ -39,7 +42,7 @@ interface Props {
   onSearch?: () => void;
 }
 
-export function MapPick({ open, onClose, start, here, mapToken, onPick, onPickup, target, onSearch }: Props) {
+export function MapPick({ open, onClose, start, here: known, startUnknown = false, mapToken, onPick, onPickup, target, onSearch }: Props) {
   const ui = useUi();
   const overlay = useMapOverlay(true);
   const insets = useSafeAreaInsets();
@@ -54,6 +57,30 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, onPickup
   const asking = useRef<AbortController | null>(null);
   /** مكانٌ لُمس على الخريطة — يُختار باسمه، ويُنسى حين تتحرّك الخريطةُ بإصبعه */
   const [touched, setTouched] = useState<TappedPlace | null>(null);
+  const [found, setFound] = useState<Coordinates | null>(null);
+  const [moved, setMoved] = useState(false);
+  const here = known ?? found;
+  const lost = startUnknown && here === null && !moved && touched === null;
+
+  // **موضعُه يُنتظر والخريطةُ مفتوحة** — وصل ولم يحرّكها بعدُ ⇐ تذهب إليه (شكوى ٣١/١٢: «يعطي لوكيشن في زهران»)
+  const still = useRef(true);
+  still.current = !moved && touched === null;
+  useEffect(() => {
+    if (!open || !startUnknown || found !== null) return undefined;
+    let live = true;
+    const ask = () =>
+      void deviceFix().then((spot) => {
+        if (!live || spot === null) return;
+        setFound(spot);
+        if (still.current) setAim([spot.lng, spot.lat]);
+      });
+    ask();
+    const timer = setInterval(ask, 10_000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [open, startUnknown, found]);
 
   // كلُّ فتحٍ يبدأ من نقطة البداية — لا من حيث تُركت الخريطةُ آخرَ مرّة
   useEffect(() => {
@@ -62,6 +89,8 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, onPickup
     setPoint(start);
     setAddress(null);
     setTouched(null);
+    setFound(null);
+    setMoved(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -108,7 +137,10 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, onPickup
           overlay={overlay}
           full
           onCenter={(center, byUser) => {
-            if (byUser) setTouched(null);
+            if (byUser) {
+              setTouched(null);
+              setMoved(true);
+            }
             setPoint({ lat: center[1], lng: center[0] });
           }}
           onPlace={(place) => {
@@ -168,6 +200,10 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, onPickup
                 {touched.kind}
               </Txt>
             </View>
+          ) : lost ? (
+            <Txt v="heading" testID="map-pick-lost">
+              {ui.pick('لم نعرف مكانك بعد. حرّك الخريطة إلى مكانك.', 'Position inconnue. Déplacez la carte jusqu’à vous.')}
+            </Txt>
           ) : loading ? (
             <Skeleton height={24} width="70%" />
           ) : (
@@ -175,7 +211,7 @@ export function MapPick({ open, onClose, start, here, mapToken, onPick, onPickup
               {address ?? ui.pick('لا نعرف اسم هذا المكان — أكّده، والكابتن يصل إلى النقطة نفسها', 'Lieu sans nom — confirmez : le capitaine va à ce point exact')}
             </Txt>
           )}
-          <Button testID="map-pick-confirm" label={target === undefined ? ui.pick('تأكيد الوجهة', 'Confirmer la destination') : tr('تأكيد الموقع')} kind="primary" size="lg" onPress={confirm} />
+          <Button testID="map-pick-confirm" label={target === undefined ? ui.pick('تأكيد الوجهة', 'Confirmer la destination') : tr('تأكيد الموقع')} kind="primary" size="lg" disabled={lost} onPress={confirm} />
           {touched !== null && onPickup ? <Button testID="map-pick-from" label={ui.pick('انطلق من هنا', 'Partir d’ici')} kind="soft" size="md" onPress={() => onPickup(chosen())} /> : null}
           {canSuggest && touched === null ? <Button testID="map-pick-suggest" label={tr('أضف مكاناً')} kind="ghost" size="md" icon="plus" onPress={() => setSuggesting(point)} /> : null}
           {onSearch ? (

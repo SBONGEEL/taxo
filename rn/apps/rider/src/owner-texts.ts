@@ -95,12 +95,20 @@ export const intercityOffer = {
   nothing: () => pick('رحلة مجانية علينا، لا شيء عليك', 'Course offerte, rien à payer'),
 };
 
-/** **الرسالةُ الواحدةُ حين لا كابتن، لأيِّ سبب** (أمرُ المالك ٣٠/١٢: «لا رسالة غيرها») — ومعها زرُّ الإعادة */
+/** **حين لا يُقبل الطلب** (أمرُ المالك ٣١/١٢ الأخير، يحلّ محلَّ «الرسالة الواحدة» ٣٠/١٢) — ومعها زرُّ الإعادة. **ولا يُقال «لا يوجد كباتن» أبداً.**
+ *  `busy`: عُرض على كباتن فلم يلحقوه — يقولها الخادم (`captains_were_busy`)، وما لم يقلها فالمعنى العامّ. وبلهجة الأردن في الأردن وحدَها. */
 export const captainsBusy = {
-  title: () => pick('الكباتن مشغولون حالياً', 'Les chauffeurs sont occupés'),
-  body: () => pick('جرّب بعد قليل', 'Réessayez dans un instant'),
-  /** في سطرٍ واحد */
-  line: () => pick('الكباتن مشغولون حالياً، جرّب بعد قليل', 'Les chauffeurs sont occupés, réessayez dans un instant'),
+  title: (busy = false, jordan = true) =>
+    busy ? pick('الكباتن كانوا مشغولين وقت طلبك', 'Les chauffeurs étaient occupés') : pick(jordan ? 'منعتذر منك' : 'نعتذر منك', 'Toutes nos excuses'),
+  body: (busy = false, jordan = true) =>
+    busy
+      ? pick(jordan ? 'منعتذر منك. جرّب مرة ثانية بعد شوي 🧡' : 'نعتذر منك. جرّب مرة أخرى بعد قليل 🧡', 'Toutes nos excuses. Réessayez dans un moment 🧡')
+      : pick(
+          jordan ? 'ما قدرنا نوصلك بكابتن قريب هالمرة. أسطول الكباتن بكبر كل يوم، وجرّب مرة ثانية بأي وقت 🧡' : 'لم نستطع إيصالك بكابتن قريب هذه المرة. أسطول الكباتن يكبر كل يوم، وجرّب مرة أخرى في أي وقت 🧡',
+          'Nous n’avons pas pu trouver un chauffeur proche cette fois. Notre flotte grandit chaque jour, réessayez quand vous voulez 🧡',
+        ),
+  /** على الرئيسيّة قبل أن يطلب — ولا قريبَ على الخريطة */
+  line: () => pick('اطلب، ونبحث لك عن أقرب كابتن', 'Commandez, nous cherchons le chauffeur le plus proche'),
   again: () => pick('اطلب من جديد', 'Commander à nouveau'),
 };
 

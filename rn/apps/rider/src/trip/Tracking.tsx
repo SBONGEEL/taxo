@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useCancelFees } from '../cancel-fee';
 import { captainsBusy, searching } from '../owner-texts';
 import { FarCaptain } from './FarCaptain';
-import { useSearchState } from './nearby-told';
+import { useSearchState, useWereBusy } from './nearby-told';
 import { searchLeft, searchSeconds, useSearchElapsed } from './search-time';
 import { useAppState } from '../state';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
@@ -125,6 +125,8 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
   const fees = useCancelFees();
   // **أُبلغ كباتنُ قريبون** ⇒ البحثُ امتدّ لهم، والعدّادُ يقول ما بقي فعلاً
   const { toldUntil, far, settleFar } = useSearchState(ride.id, t.searching);
+  const wereBusy = useWereBusy(ride.id, ride.status === 'no_driver_found');
+  const jordan = ride.country_code === 'JO';
   const [stretched, setStretched] = useState(0);
   const elapsed = useSearchElapsed(ride, t.searching, Math.max(base, stretched));
   const total = Math.max(base, stretched);
@@ -284,9 +286,9 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
   if (ride.status === 'completed' || ride.status === 'cancelled_by_rider' || ride.status === 'cancelled_by_driver' || ride.status === 'no_driver_found') {
     const again = ride.status === 'cancelled_by_driver' || ride.status === 'no_driver_found';
     const unserved = ride.status === 'no_driver_found';
-    const title = unserved ? captainsBusy.title() : RIDE_STATUS_LABEL[ride.status];
+    const title = unserved ? captainsBusy.title(wereBusy, jordan) : RIDE_STATUS_LABEL[ride.status];
     // الخاتمةُ كما في التطبيق الحاليّ (`OutcomeT2`): المكتملةُ بأجرتها النهائيّة ثمّ «الانتقال إلى الدفع»، وغيرُها بسببها إن كُتب
-    const body = unserved ? captainsBusy.body() : covered ? `${tr('رحلة مجانية علينا')} — ${tr('لا شيء عليك في هذه الرحلة')}` : ride.status === 'completed' ? due !== null
+    const body = unserved ? captainsBusy.body(wereBusy, jordan) : covered ? `${tr('رحلة مجانية علينا')} — ${tr('لا شيء عليك في هذه الرحلة')}` : ride.status === 'completed' ? due !== null
             ? ui.pick(`المطلوب منك ${formatMoney(due, ride.currency)} · الأجرة ${fare} قبل الخصم`, `À payer ${formatMoney(due, ride.currency)} · course ${fare} avant remise`)
             : `${tr('الأجرة النهائية')} · ${fare}${paid ? ` · ${ui.pick('تمّ الدفع', 'payée')}` : ''}`
           : (ride.cancelled_reason ?? tr('يمكنك طلب رحلة جديدة الآن.'));

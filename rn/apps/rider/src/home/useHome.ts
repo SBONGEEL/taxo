@@ -26,6 +26,33 @@ const DEFAULT_CENTER: Record<string, Coordinates> = {
 
 const NEARBY_EVERY_MS = 15_000;
 const FIX_WAIT_MS = 9_000;
+/** **آخرُ ما يعرفه الهاتف ليس مكانَه الآن** (شكوى ٣١/١٢: راكبٌ في الهاشميّ وُضع في زهران) — يُقبل فوراً إن كان طازجاً ودقيقاً وحدَه */
+const FRESH_MS = 2 * 60_000;
+const GOOD_METERS = 120;
+/** بلا موضعٍ يُسأل من جديدٍ ما دامت الرئيسيّةُ أمامه — ومع موضعٍ يُحسَّن قليلاً ثمّ يسكن */
+const RETRY_MS = 12_000;
+const REFINE_MS = 20_000;
+/** أقلُّ فرقٍ يستحقّ أن تتحرّك له الخريطة */
+const MOVED_METERS = 60;
+
+interface Fix {
+  coords: { latitude: number; longitude: number; accuracy?: number | null };
+  timestamp?: number;
+}
+
+const pointOf = (fix: Fix): Coordinates => ({ lat: fix.coords.latitude, lng: fix.coords.longitude });
+const accuracyOf = (fix: Fix) => (typeof fix.coords.accuracy === 'number' && fix.coords.accuracy > 0 ? fix.coords.accuracy : GOOD_METERS);
+
+/** أيُوثق به بلا انتظار؟ — حسابٌ وحدَه */
+export function trusted(fix: Fix, now: number): boolean {
+  return accuracyOf(fix) <= GOOD_METERS && (fix.timestamp === undefined || now - fix.timestamp <= FRESH_MS);
+}
+
+function metersApart(a: Coordinates, b: Coordinates): number {
+  const x = ((b.lng - a.lng) * Math.PI) / 180 * Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
+  const y = ((b.lat - a.lat) * Math.PI) / 180;
+  return Math.sqrt(x * x + y * y) * 6_371_000;
+}
 
 export type LocationStatus =
   /** يُسأل النظام */
@@ -65,10 +92,11 @@ async function hasLocationPermission(): Promise<boolean> {
   return PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION);
 }
 
-/** موضعٌ واحد: آخرُ ما يعرفه الهاتف، وإلا أوّلُ تحديثٍ يصل قبل انقضاء المهلة */
+/** موضعٌ واحد: ما يعرفه الهاتف **إن كان طازجاً دقيقاً**، وإلا أوّلُ تحديثٍ يصل، وإن انقضت المهلةُ فأفضلُ ما كان */
 function firstFix(): Promise<Coordinates | null> {
   return new Promise((resolve) => {
     let done = false;
+    let kept: Coordinates | null = null;
     const finish = (point: Coordinates | null) => {
       if (done) return;
       done = true;
@@ -76,12 +104,14 @@ function firstFix(): Promise<Coordinates | null> {
       clearTimeout(timer);
       resolve(point);
     };
-    const onUpdate = (position: { coords: { latitude: number; longitude: number } }) =>
-      finish({ lat: position.coords.latitude, lng: position.coords.longitude });
-    const timer = setTimeout(() => finish(null), FIX_WAIT_MS);
+    const onUpdate = (position: Fix) => {
+      if (trusted(position, Date.now())) finish(pointOf(position));
+      else kept = pointOf(position);
+    };
+    const timer = setTimeout(() => finish(kept), FIX_WAIT_MS);
     LocationManager.addListener(onUpdate);
     void LocationManager.getCurrentPosition().then((position) => {
-      if (position) finish({ lat: position.coords.latitude, lng: position.coords.longitude });
+      if (position) onUpdate(position as Fix);
     });
   });
 }
@@ -169,6 +199,44 @@ export function useHome(country: CountryCode | undefined, airportOn: boolean, ac
     void locate();
     void reload();
   }, [locate, reload]);
+
+  // **لم يُعرف مكانُه ⇐ يُسأل من جديدٍ وحدَه** — كان يُسأل مرّةً عند الفتح، فمن شغّل الموقعَ بعدها بقيت خريطتُه على وسط العاصمة
+  useEffect(() => {
+    if (!active || here !== null) return undefined;
+    const timer = setInterval(() => {
+      if (NativeAppState.currentState === 'active') void locate();
+    }, RETRY_MS);
+    const back = NativeAppState.addEventListener('change', (state) => {
+      if (state === 'active') void locate();
+    });
+    return () => {
+      clearInterval(timer);
+      back.remove();
+    };
+  }, [active, here, locate]);
+
+  // **وأوّلُ موضعٍ يُحسَّن** — الهاتفُ يبدأ بتقديرٍ من الأبراج ثمّ يدقّ بعد ثوانٍ؛ ثمّ يسكن فلا تُستنزف البطّاريّة
+  const refined = useRef(false);
+  useEffect(() => {
+    if (!active || here === null || refined.current) return undefined;
+    refined.current = true;
+    let best = Number.POSITIVE_INFINITY;
+    const onUpdate = (position: Fix) => {
+      const accuracy = accuracyOf(position);
+      if (!alive.current || accuracy > best) return;
+      best = accuracy;
+      const next = pointOf(position);
+      setHere((before) => (before !== null && metersApart(before, next) < MOVED_METERS ? before : next));
+    };
+    LocationManager.addListener(onUpdate);
+    const timer = setTimeout(() => LocationManager.removeListener(onUpdate), REFINE_MS);
+    return () => {
+      clearTimeout(timer);
+      LocationManager.removeListener(onUpdate);
+    };
+    // يُحسَّن مرّةً بعد أوّل موضع — والموضعُ المتغيّرُ لا يعيده
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, here === null]);
 
   const fallback = DEFAULT_CENTER[country ?? 'JO'] ?? DEFAULT_CENTER.JO;
   const center = here ?? fallback;

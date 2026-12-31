@@ -18,7 +18,26 @@ export interface FarCaptainAsk {
 interface SearchState {
   nearby_alerted: boolean;
   seconds_left: number | null;
+  captains_were_busy?: boolean | null;
   far_captain?: { km: number; minutes: number; seconds_left: number; total_seconds: number; driver: FarCaptainAsk['driver'] } | null;
+}
+
+/** انتهى البحثُ بلا كابتن — أعُرض على كباتن فلم يلحقوه؟ يُسأل مرّةً، وبلا جوابٍ يبقى المعنى العامّ */
+export function useWereBusy(rideId: string, unserved: boolean): boolean {
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setBusy(false);
+    if (!unserved) return undefined;
+    let live = true;
+    api
+      .get<SearchState>(`/rides/${rideId}/search-state`)
+      .then((state) => live && setBusy(state.captains_were_busy === true))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [rideId, unserved]);
+  return busy;
 }
 
 export const answerFarCaptain = (rideId: string, accept: boolean) => api.post<Ride>(`/rides/${rideId}/far-captain`, { accept });

@@ -986,6 +986,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           }
           start={mapPick.near ?? mapPick.center}
           here={mapPick.near}
+          startUnknown={mapPick.near === null && mapPick.purpose === 'pickup' && draft === null}
           mapToken={app.config?.providers.mapbox?.public_token ?? null}
           onPick={(place) => {
             setMapPick(null);
