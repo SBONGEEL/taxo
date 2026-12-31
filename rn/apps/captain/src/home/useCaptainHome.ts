@@ -56,6 +56,9 @@ export interface Approach {
   steps: RouteStep[];
 }
 
+/** جوابُ الخادم حين يُسأل الراكبُ أوّلاً (`far_captain.AwaitingRider`) */
+const AWAITING = 'awaiting_rider';
+
 const NO_STEPS: RouteStep[] = [];
 
 /** رمزُ الخادم لعرضٍ انتهت مهلتُه (`RideOfferExpired`) */
@@ -259,7 +262,7 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
 
   // **«انتهت مهلةُ هذا الطلب» خبرٌ لا حال** — يُقرأ ويزول، فلا يبقى على الرئيسيّة وهو يستقبل غيرَه
   useEffect(() => {
-    if (actionCode !== EXPIRED) return undefined;
+    if (actionCode !== EXPIRED && actionCode !== 'captain_too_far') return undefined;
     const timer = setTimeout(() => {
       setActionError(null);
       setActionCode(null);
@@ -388,15 +391,39 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     goOffline();
   }, [clearError, goOffline]);
 
+  /** **ينتظر موافقةَ الراكب** (أمرُ المالك ٣١/١٢، البند ٤) — قَبِل وهو بعيد: البطاقةُ تبقى بمهلة جواب الراكب بلا زرّ قبول */
+  const [awaiting, setAwaiting] = useState<string | null>(null);
+  const [preferredNearer, setPreferredNearer] = useState(false);
   const accept = useCallback(
     () =>
       run(async () => {
         if (!offer) return;
-        setRide(await acceptRide(offer.ride.id));
+        try {
+          setRide(await acceptRide(offer.ride.id));
+        } catch (caught) {
+          if (!(caught instanceof ApiError && caught.code === AWAITING)) throw caught;
+          setAwaiting(offer.ride.id);
+          holdOffer(offer.ride.current_fare, Number(caught.extra.expires_in_seconds) || 45);
+          return;
+        }
         dismissOffer();
       }),
-    [dismissOffer, offer, run, setRide],
+    [dismissOffer, holdOffer, offer, run, setRide],
   );
+  // **طُويت بطاقتُه وهو ينتظر ولا رحلةَ له** ⇐ اختار الراكبُ أقرب — يُقال ثوانيَ ولا يُترك يخمّن
+  const takenId = ride.ride?.id ?? null;
+  useEffect(() => {
+    if (awaiting === null || offerId === awaiting) return undefined;
+    setAwaiting(null);
+    if (takenId === awaiting) return undefined;
+    setPreferredNearer(true);
+    return undefined;
+  }, [awaiting, offerId, takenId]);
+  useEffect(() => {
+    if (!preferredNearer) return undefined;
+    const timer = setTimeout(() => setPreferredNearer(false), 7_000);
+    return () => clearTimeout(timer);
+  }, [preferredNearer]);
 
   const decline = useCallback(
     () =>
@@ -428,6 +455,8 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     () => ({
       ...ride,
       counter,
+      awaiting: awaiting !== null && awaiting === offerId,
+      preferredNearer,
       subscription,
       covered,
       earnings,
@@ -458,7 +487,7 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
       accept,
       decline,
     }),
-    [ride, subscription, covered, earnings, storefront, progress, unread, loading, offline, busy, actionError, actionCode, advance, refuse, cancel, pause, arriveStop, resumeStop, locationDenied, offerRoute, approach, tripLine, tripSteps, thresholdM, load, start, stop, accept, decline, counter],
+    [awaiting, offerId, preferredNearer, ride, subscription, covered, earnings, storefront, progress, unread, loading, offline, busy, actionError, actionCode, advance, refuse, cancel, pause, arriveStop, resumeStop, locationDenied, offerRoute, approach, tripLine, tripSteps, thresholdM, load, start, stop, accept, decline, counter],
   );
 }
 

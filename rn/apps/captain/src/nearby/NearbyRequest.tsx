@@ -42,6 +42,8 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
   const [view, setView] = useState<Shown>({ step: 'loading' });
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  /** قَبِل وهو بعيد — وننتظر موافقةَ الراكب (أمرُ المالك ٣١/١٢، البند ٤) */
+  const [waiting, setWaiting] = useState(false);
   const here = useRef<Here | null>(null);
   const current = useRef<string | null>(null);
   current.current = alertId;
@@ -55,6 +57,7 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
     async (id: string) => {
       setView({ step: 'loading' });
       setFailed(null);
+      setWaiting(false);
       try {
         here.current = await readHere();
         const answer = await openNearby(id, here.current, true);
@@ -79,9 +82,9 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
   const until = view.step === 'open' ? view.until : null;
   useEffect(() => {
     if (until === null || busy) return undefined;
-    const timer = setTimeout(() => setView({ step: 'lapsed' }), Math.max(0, until - Date.now()));
+    const timer = setTimeout(() => setView(waiting ? { step: 'closed', state: 'nearer' } : { step: 'lapsed' }), Math.max(0, until - Date.now()));
     return () => clearTimeout(timer);
-  }, [until, busy]);
+  }, [until, busy, waiting]);
   // **وما زال أمامها والطلبُ يدور ⇒ تعود إليه وحدَها** بعد ثوانٍ كما تعود للمتّصل — والزرُّ لمن لا ينتظر
   const lapsed = view.step === 'lapsed';
   useEffect(() => {
@@ -102,9 +105,9 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
           else setView({ step: 'closed', state: answer.state });
         })
         .catch(() => undefined);
-    }, 5000);
+    }, waiting ? 2500 : 5000);
     return () => clearInterval(timer);
-  }, [openId, busy, onAccepted]);
+  }, [openId, busy, onAccepted, waiting]);
 
   const accept = async () => {
     if (!alertId || busy) return;
@@ -123,7 +126,11 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
         onAccepted();
       } else setView({ step: 'closed', state: answer.state === 'open' ? 'ended' : answer.state });
     } catch (caught) {
-      setFailed(wrong(caught));
+      if (caught instanceof ApiError && caught.code === 'awaiting_rider') {
+        const seconds = Number(caught.extra.expires_in_seconds) || 45;
+        setWaiting(true);
+        setView((now) => (now.step === 'open' ? { ...now, until: Date.now() + (seconds + 3) * 1000, total: seconds + 3 } : now));
+      } else setFailed(wrong(caught));
     } finally {
       setBusy(false);
     }
@@ -143,6 +150,7 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
     cancelled: ui.pick('ألغى الراكب هذا الطلب', 'Le passager a annulé cette demande'),
     far: ui.pick('أنت الآن بعيد عن هذا الطلب', 'Vous êtes maintenant loin de cette demande'),
     ended: ui.pick('انتهى وقت هذا الطلب', 'Cette demande a expiré'),
+    nearer: ui.pick('اختار الراكب انتظار كابتن أقرب', 'Le client attend un capitaine plus proche'),
   };
   const title = view.step === 'open' && view.ride.scheduled_for ? ui.pick('رحلة محجوزة قريبة منك', 'Course réservée près de vous') : ui.pick('طلب رحلة قريب منك', 'Demande près de vous');
 
@@ -187,14 +195,16 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
             </Txt>
           </View>
           <Txt color={ui.c.muted} center style={styles.note} testID="nearby-note">
-            {ui.pick('عند القبول ستصبح متصلاً وتستقبل الطلبات', 'En acceptant, vous passez en ligne et recevez les demandes')}
+            {waiting
+              ? ui.pick('الراكب بعيد عنك. أرسلنا له مدة وصولك وننتظر موافقته', 'Le client est loin. Nous attendons son accord')
+              : ui.pick('عند القبول ستصبح متصلاً وتستقبل الطلبات', 'En acceptant, vous passez en ligne et recevez les demandes')}
           </Txt>
           {failed ? (
             <Txt color={ui.c.danger} center style={styles.note} testID="nearby-error">
               {failed}
             </Txt>
           ) : null}
-          <Button testID="nearby-accept" label={ui.pick('اقبل الطلب', 'Accepter la demande')} kind="primary" size="lg" busy={busy} onPress={() => void accept()} />
+          {waiting ? null : <Button testID="nearby-accept" label={ui.pick('اقبل الطلب', 'Accepter la demande')} kind="primary" size="lg" busy={busy} onPress={() => void accept()} />}
           <Button testID="nearby-not-now" label={ui.pick('ليس الآن', 'Pas maintenant')} kind="ghost" size="md" disabled={busy} onPress={notNow} />
         </View>
       ) : view.step === 'lapsed' ? (

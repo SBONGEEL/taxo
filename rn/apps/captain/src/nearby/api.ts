@@ -5,7 +5,7 @@ import { api } from '@/api/client';
 import type { Ride } from '@/api/types';
 
 /** حالُ الطلب الآن: `open` يُعرض، وما عداه جملةٌ وزرّان */
-export type NearbyState = 'open' | 'accepted' | 'mine' | 'taken' | 'cancelled' | 'far' | 'ended';
+export type NearbyState = 'open' | 'accepted' | 'mine' | 'taken' | 'cancelled' | 'far' | 'ended' | 'nearer';
 
 export interface NearbyAnswer {
   state: NearbyState;

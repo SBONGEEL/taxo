@@ -364,11 +364,15 @@ export function CaptainHome({
       ? // عنوانُ الطور بلسان الكابتن («بانتظار الراكب») — قِيس على S21 (2080): `RIDE_STATUS_LABEL` قال له «الكابتن وصل»
         tripPhaseTitle(job)
       : phase === 'req'
-        ? home.offerRoute
+        ? home.awaiting
+          ? ui.pick('ننتظر موافقة الراكب', 'En attente de l’accord du client')
+          : home.offerRoute
           ? ui.pick(`الراكب على بُعد ${countOf(home.offerRoute.minutes, MINUTES, true)}`, `Client à ${home.offerRoute.minutes} min`)
           : ui.pick('طلب جديد', 'Nouvelle demande')
         : cancelledNote
           ? ui.pick('ألغى الراكب الرحلة', 'Course annulée par le client')
+          : home.preferredNearer
+          ? ui.pick('اختار الراكب انتظار كابتن أقرب', 'Le client attend un capitaine plus proche')
           : reconnecting
             ? `${tr('نعيد الاتصال…')} — ${tr('لا تصلك طلبات الآن')}`
             : connecting && !online
@@ -761,7 +765,7 @@ export function CaptainHome({
           </View>
         ) : null}
 
-        {phase === 'req' && offer ? <RequestCard offer={offer} route={home.offerRoute} busy={home.busy} error={home.error} onAccept={home.accept} onDecline={home.decline} onCounter={home.counter} /> : null}
+        {phase === 'req' && offer ? <RequestCard offer={offer} awaiting={home.awaiting} route={home.offerRoute} busy={home.busy} error={home.error} onAccept={home.accept} onDecline={home.decline} onCounter={home.counter} /> : null}
 
         {phase === 'acc' && job ? (
           <TripCard
@@ -995,9 +999,15 @@ function PowerBar({ flat, phase, cut, asking, covered, known, liveLine, onAsk, o
 // ---------------------------------------------------------------------------------------------- بطاقةُ الطلب
 // سطحُ البطاقتَين الداكن (`.rqb`): `InkSurface` المشترك في `@taxo/ui` — تذكرةُ الراكب تستعمله نفسَه
 
+/** ما فوقه يُلوَّن وتُقال موافقةُ الراكب — والحكمُ في الخادم بحدَّي اللوحة */
+const FAR_KM = 10;
+const FAR_MINUTES = 20;
+
 interface RequestProps {
   offer: Offer;
   route: Approach | null;
+  /** قَبِل وهو بعيد — وننتظر موافقةَ الراكب */
+  awaiting: boolean;
   busy: boolean;
   onAccept: () => void | Promise<void>;
   onDecline: () => void | Promise<void>;
@@ -1006,7 +1016,7 @@ interface RequestProps {
   onCounter: (amount: string) => void | Promise<void>;
 }
 
-function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter }: RequestProps) {
+function RequestCard({ offer, awaiting, route, busy, error, onAccept, onDecline, onCounter }: RequestProps) {
   const ui = useUi();
   const { ride } = offer;
 
@@ -1021,7 +1031,9 @@ function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter
     return () => run.stop();
   }, [left, offer.expiresAt, offer.totalSeconds]);
 
-  const km = digits(offer.distanceKm.toFixed(1));
+  // **بالطريق متى وصل المسار** (أمرُ المالك ٣١/١٢): 34.7 كم بالخطّ كانت 52 كم و51 دقيقة — والخطُّ وحدَه يُقال «نحو»
+  const km = digits((route ? route.km : offer.distanceKm).toFixed(1));
+  const distant = (route ? route.km : offer.distanceKm) > FAR_KM || (route !== null && route.minutes > FAR_MINUTES);
   // ما يُقرأ **قبل** القبول — شاراتُ البطاقة الحاليّة بنصوصها: وصفُ الطلب لا هويّةُ صاحبه
   const stops = (ride.stops ?? []).length;
   const badges: string[] = [];
@@ -1053,6 +1065,11 @@ function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter
   // ——— **ما يغيّر حسابَه يُقرأ قبل القبول** (أمرُ المالك ٢٤/١١): الخصمُ ومن يتحمّله، والإضافةُ وسببُها، وصافيه، ومن يدفع —
   // كلُّه من الخادم كما وصل مع العرض، ولا حسابَ هنا
   const facts: { key: string; text: string; warn?: boolean }[] = [];
+  if (awaiting) {
+    facts.push({ key: 'awaiting', warn: true, text: ui.pick('الراكب بعيد عنك. أرسلنا له مدة وصولك وننتظر موافقته، فلا تتحرك قبلها', 'Le client est loin. Nous attendons son accord, ne partez pas avant') });
+  } else if (distant) {
+    facts.push({ key: 'far', warn: true, text: ui.pick('بعيد عنك: يوافق الراكب على مدة وصولك قبل أن تثبت الرحلة', 'Loin de vous : le client doit accepter votre délai avant confirmation') });
+  }
   if (bargain) {
     facts.push({
       key: 'bargain',
@@ -1094,7 +1111,9 @@ function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter
   const hours = ride.ride_type === 'hourly' ? ride.hourly_hours : null;
   const openEnded = hours !== null && ride.dropoff.lat === ride.pickup.lat && ride.dropoff.lng === ride.pickup.lng;
   // **بُعدُ الراكب بكلمةٍ وخطٍّ يُقرأ بنظرة** (أمرُ المالك ٣٠/١٢) — النطاقُ صار إلى 35 كم، فهو أوّلُ ما يُقرَّر به القبول
-  const toPickup = ui.pick(`يبعد عنك ${km} كم`, `À ${km} km de vous`) + (route ? ui.pick(` · ${digits(String(route.minutes))} د`, ` · ${route.minutes} min`) : '');
+  const toPickup = route
+    ? ui.pick(`الراكب على ${km} كم · تصله بعد ${countOf(route.minutes, MINUTES, true)}`, `Client à ${km} km · ${route.minutes} min de route`)
+    : ui.pick(`الراكب على نحو ${km} كم منك`, `Client à environ ${km} km`);
   const trip = hours !== null
     ? `${hoursLabel(hours)}${ride.hourly_included_km !== null ? tr(' · حتى {0} كم', { 0: digits(ride.hourly_included_km) }) : ''}`
     : ui.pick(
@@ -1132,7 +1151,7 @@ function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter
                 <Txt color="#FFFFFF" numberOfLines={1} style={styles.routeName} testID="request-pickup">
                   {ride.pickup_address ?? tr('نقطة الانطلاق')}
                 </Txt>
-                <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.away} testID="request-away">
+                <Txt color={distant ? '#FFB48F' : '#FFFFFF'} numberOfLines={2} style={styles.away} testID="request-away">
                   {toPickup}
                 </Txt>
               </View>
@@ -1198,9 +1217,9 @@ function RequestCard({ offer, route, busy, error, onAccept, onDecline, onCounter
       ) : null}
 
       <View style={styles.requestActions}>
-        <Press testID="request-decline" onPress={busy ? undefined : onDecline} disabled={busy} label={offer.countered ? tr('اسحب عرضي') : tr('رفض')} outerStyle={offer.countered ? styles.grow : undefined} style={styles.decline}>
+        <Press testID="request-decline" onPress={busy ? undefined : onDecline} disabled={busy} label={awaiting ? ui.pick('لا أريد الانتظار', 'Ne pas attendre') : offer.countered ? tr('اسحب عرضي') : tr('رفض')} outerStyle={offer.countered ? styles.grow : undefined} style={styles.decline}>
           <Txt color="#FFFFFF" style={styles.declineText}>
-            {offer.countered ? tr('اسحب عرضي') : ui.pick('ارفض', 'Refuser')}
+            {awaiting ? ui.pick('لا أريد الانتظار', 'Ne pas attendre') : offer.countered ? tr('اسحب عرضي') : ui.pick('ارفض', 'Refuser')}
           </Txt>
         </Press>
         {bargain && !offer.countered && counter === null ? (

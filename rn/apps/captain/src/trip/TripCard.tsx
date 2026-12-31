@@ -36,8 +36,9 @@ export interface CancelReason {
   code?: 'gender_mismatch';
 }
 
-/** أسبابُ إلغاء الكابتن — من `components/ActiveRide.tsx` حرفاً */
-const CANCEL_REASONS: CancelReason[] = [{ label: tr('الراكب غير موجود') }, { label: tr('الراكب ليس أنثى — عدم تطابق'), code: 'gender_mismatch' }, { label: tr('سلوك غير لائق') }];
+const NO_SHOW: CancelReason = { label: tr('الراكب غير موجود') };
+/** أسبابُ إلغاء الكابتن */
+const CANCEL_REASONS: CancelReason[] = [NO_SHOW, { label: tr('الراكب ليس أنثى — عدم تطابق'), code: 'gender_mismatch' }, { label: tr('سلوك غير لائق') }];
 
 const PHASES = {
   accepted: { title: tr('في الطريق إلى الراكب'), action: tr('وصلتُ إلى الراكب') },
@@ -137,7 +138,14 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
   const pickupTimer = useFeature(useAppState().user?.country_code, 'pickup_wait_timer');
   // رسومُ الإلغاء متوقّفةٌ ⇐ لا يُقال عنها شيء (أمرُ المالك ٣١/١٢)
   const fees = useFeature(useAppState().user?.country_code, 'cancellation_fee_enabled');
-  const reasons = CANCEL_REASONS.filter((option) => option.code !== 'gender_mismatch' || genderPreference !== 'any');
+  // **«الراكب غير موجود» بعد الوصول وحدَه** (أمرُ المالك ٣١/١٢، البند ٦) — والخادمُ يحرسها بموقعه وانتظاره. وقبله أسبابٌ صادقةٌ بدلها:
+  // كابتنٌ بعيدٌ لم يجد سبباً يصف حالَه فاختارها بعد 80 ثانية ولم يصل
+  const reasons: CancelReason[] = [
+    ...CANCEL_REASONS.filter((option) => (option.code !== 'gender_mismatch' || genderPreference !== 'any') && (option !== NO_SHOW || ride.status === 'arrived')),
+    { label: ui.pick('الراكب بعيد عني', 'Client trop loin') },
+    { label: ui.pick('الراكب طلب الإلغاء', 'Le client a demandé l’annulation') },
+    { label: ui.pick('عطل في السيارة أو ظرف طارئ', 'Panne ou imprévu') },
+  ];
 
   // «حتى الآن» حين دخل العدّادَ انتظارٌ أو وقفة؛ و«سعر متفاوض عليه» لا يُكتب «تقديرياً» — كما في الأصل
   const fareNote = Number(ride.waiting_charge) > 0 || Number(ride.pause_charge) > 0 ? tr('حتى الآن') : ride.negotiated_fare ? tr('سعر متفاوض عليه') : tr('تقديرياً');

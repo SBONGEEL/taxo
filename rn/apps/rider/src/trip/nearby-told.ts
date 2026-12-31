@@ -1,37 +1,66 @@
-// **«نبلّغ كباتن قريبين»** (أمرُ المالك ٢٩/١٢ ليلاً، ثانياً/٧) — تُقال بعد أن أبلغهم الخادمُ فعلاً، ومعها ما بقي من البحث الذي امتدّ لهم.
-// تُسأل كلَّ ثماني ثوانٍ ما دام البحث؛ وخادمٌ لا يعرف البابَ يُترك من أوّل جواب.
+// **حالُ البحث من الخادم** — «نبلّغ كباتن قريبين» وما بقي منه (أمرُ المالك ٢٩/١٢ ليلاً، ثانياً/٧)، **وكابتنٌ بعيدٌ قَبِل وينتظر موافقتَه** (أمرُه ٣١/١٢،
+// البند ٤). تُسأل كلَّ ثلاث ثوانٍ ما دام البحث: السؤالُ له مهلةٌ، وما تأخّر ظهورُه يأكل منها. وخادمٌ لا يعرف البابَ يُترك من أوّل جواب.
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError, api } from '@/api/client';
+import type { Ride } from '@/api/types';
+
+export interface FarCaptainAsk {
+  km: number;
+  minutes: number;
+  /** اللحظةُ التي ينتهي عندها السؤال — والبحثُ يمضي بعدها وحدَه */
+  until: number;
+  total: number;
+  driver: { name: string; rating: string | null; vehicle: string | null; color: string | null };
+}
 
 interface SearchState {
   nearby_alerted: boolean;
   seconds_left: number | null;
+  far_captain?: { km: number; minutes: number; seconds_left: number; total_seconds: number; driver: FarCaptainAsk['driver'] } | null;
 }
 
-/** اللحظةُ التي ينتهي عندها البحثُ الممتدّ — و`null` ما لم يُبلَّغ أحد */
-export function useNearbyTold(rideId: string, searching: boolean): number | null {
-  const [endsAt, setEndsAt] = useState<number | null>(null);
+export const answerFarCaptain = (rideId: string, accept: boolean) => api.post<Ride>(`/rides/${rideId}/far-captain`, { accept });
+
+export function useSearchState(rideId: string, searching: boolean): { toldUntil: number | null; far: FarCaptainAsk | null; settleFar: () => void } {
+  const [toldUntil, setToldUntil] = useState<number | null>(null);
+  const [far, setFar] = useState<FarCaptainAsk | null>(null);
+  // **أجاب ⇐ لا تعود الورقةُ بجوابٍ قرأناه قبل جوابه** — تُنتظر حتى يقول الخادمُ «لا سؤال»
+  const answered = useRef(false);
+  const settleFar = useCallback(() => {
+    answered.current = true;
+    setFar(null);
+  }, []);
   useEffect(() => {
-    setEndsAt(null);
+    setToldUntil(null);
+    setFar(null);
+    answered.current = false;
     if (!searching) return undefined;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const read = async () => {
       try {
-        const answer = await api.get<SearchState>(`/rides/${rideId}/search-state`);
-        if (live && answer.nearby_alerted && answer.seconds_left !== null) setEndsAt(Date.now() + answer.seconds_left * 1000);
+        const state = await api.get<SearchState>(`/rides/${rideId}/search-state`);
+        if (!live) return;
+        if (state.nearby_alerted && state.seconds_left !== null) setToldUntil(Date.now() + state.seconds_left * 1000);
+        const ask = state.far_captain ?? null;
+        if (ask === null) {
+          answered.current = false;
+          setFar(null);
+        } else if (!answered.current) {
+          setFar({ km: ask.km, minutes: ask.minutes, driver: ask.driver, total: ask.total_seconds, until: Date.now() + ask.seconds_left * 1000 });
+        }
       } catch (caught) {
         if (caught instanceof ApiError && caught.status === 404) return;
       }
-      if (live) timer = setTimeout(() => void read(), 8000);
+      if (live) timer = setTimeout(() => void read(), 3000);
     };
-    timer = setTimeout(() => void read(), 4000);
+    timer = setTimeout(() => void read(), 2000);
     return () => {
       live = false;
       if (timer !== null) clearTimeout(timer);
     };
   }, [rideId, searching]);
-  return endsAt;
+  return { toldUntil, far, settleFar };
 }

@@ -9,7 +9,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCancelFees } from '../cancel-fee';
 import { captainsBusy, searching } from '../owner-texts';
-import { useNearbyTold } from './nearby-told';
+import { FarCaptain } from './FarCaptain';
+import { useSearchState } from './nearby-told';
 import { searchLeft, searchSeconds, useSearchElapsed } from './search-time';
 import { useAppState } from '../state';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
@@ -123,7 +124,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
   const base = searchSeconds(useAppState().country, ride.search_widened);
   const fees = useCancelFees();
   // **أُبلغ كباتنُ قريبون** ⇒ البحثُ امتدّ لهم، والعدّادُ يقول ما بقي فعلاً
-  const toldUntil = useNearbyTold(ride.id, t.searching);
+  const { toldUntil, far, settleFar } = useSearchState(ride.id, t.searching);
   const [stretched, setStretched] = useState(0);
   const elapsed = useSearchElapsed(ride, t.searching, Math.max(base, stretched));
   const total = Math.max(base, stretched);
@@ -261,6 +262,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
         <TripExtras ride={ride} onChanged={onChanged} onGrow={onGrow} />
         {error}
         {sheet}
+        <FarCaptain rideId={ride.id} ask={t.confirming ? null : far} onSettled={settleFar} onChanged={onChanged} />
       </View>
     );
   }
