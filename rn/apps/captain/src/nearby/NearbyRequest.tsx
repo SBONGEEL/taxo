@@ -5,7 +5,7 @@
 // **و«اقبل الطلب» يجعله متّصلاً ويأخذه** بمعاملةٍ واحدة في الخادم: سبقه غيرُه ⇐ لا يتغيّر عليه شيء.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { fonts, radius, roundEstimate, space } from '@taxo/core';
 import { Button, InkSurface, LineIcon, Sheet, Skeleton, Txt, useUi } from '@taxo/ui';
 
@@ -33,7 +33,8 @@ function readHere(): Promise<Here | null> {
   });
 }
 
-type Shown = { step: 'loading' } | { step: 'open'; ride: Ride; km: number | null } | { step: 'closed'; state: Exclude<NearbyState, 'open' | 'accepted' | 'mine'> } | { step: 'error'; message: string };
+/** `until`: متى تنتهي بطاقتُه — و`null` خادمٌ أقدمُ لا يعدّ · `lapsed`: انتهت والطلبُ ما زال يدور، فله أن يراها من جديد */
+type Shown = { step: 'loading' } | { step: 'open'; ride: Ride; km: number | null; until: number | null; total: number } | { step: 'lapsed' } | { step: 'closed'; state: Exclude<NearbyState, 'open' | 'accepted' | 'mine'> } | { step: 'error'; message: string };
 
 export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: string | null; onClose: () => void; onAccepted: () => void }) {
   const ui = useUi();
@@ -56,10 +57,10 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
       setFailed(null);
       try {
         here.current = await readHere();
-        const answer = await openNearby(id, here.current);
+        const answer = await openNearby(id, here.current, true);
         if (current.current !== id) return;
         if (answer.state === 'mine' || answer.state === 'accepted') onAccepted();
-        else if (answer.state === 'open' && answer.ride) setView({ step: 'open', ride: answer.ride, km: answer.distance_to_pickup_km });
+        else if (answer.state === 'open' && answer.ride) setView({ step: 'open', ride: answer.ride, km: answer.distance_to_pickup_km, until: answer.card_seconds ? Date.now() + answer.card_seconds * 1000 : null, total: answer.card_total ?? 20 });
         else setView({ step: 'closed', state: answer.state === 'open' ? 'ended' : answer.state });
       } catch (caught) {
         if (current.current === id) setView({ step: 'error', message: wrong(caught) });
@@ -73,7 +74,14 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
   }, [alertId, read]);
 
   // **وهو مفتوحٌ يُسأل عن حاله** — أُخذ أو أُلغي وهو يقرأ ⇒ الجملةُ بدل بطاقةٍ لا تُقبل
-  const openId = view.step === 'open' ? alertId : null;
+  const openId = view.step === 'open' || view.step === 'lapsed' ? alertId : null;
+  // **انتهت مدّتُه ⇒ لا تبقى بطاقةٌ تُضغط** — ومن ضغط «اقبل» قبلها يُنتظر جوابُه
+  const until = view.step === 'open' ? view.until : null;
+  useEffect(() => {
+    if (until === null || busy) return undefined;
+    const timer = setTimeout(() => setView({ step: 'lapsed' }), Math.max(0, until - Date.now()));
+    return () => clearTimeout(timer);
+  }, [until, busy]);
   useEffect(() => {
     if (openId === null) return undefined;
     const timer = setInterval(() => {
@@ -113,7 +121,7 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
   };
 
   const notNow = () => {
-    if (alertId && view.step === 'open') void dismissNearby(alertId).catch(() => undefined);
+    if (alertId && (view.step === 'open' || view.step === 'lapsed')) void dismissNearby(alertId).catch(() => undefined);
     onClose();
   };
   const start = () => {
@@ -140,6 +148,7 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
         <View style={styles.gap}>
           <View style={[styles.card, { borderColor: ui.c.inkBorder }]} testID="nearby-card">
             <InkSurface id="taxo-nearby" />
+            {view.until !== null ? <Countdown until={view.until} total={view.total} /> : null}
             <View style={styles.fareRow}>
               <Txt color="#FFFFFF" style={styles.fare} testID="nearby-fare">
                 {formatAmount(roundEstimate(view.ride.current_fare, displayDecimals(view.ride.currency)), view.ride.currency)}
@@ -179,6 +188,17 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
           <Button testID="nearby-accept" label={ui.pick('اقبل الطلب', 'Accepter la demande')} kind="primary" size="lg" busy={busy} onPress={() => void accept()} />
           <Button testID="nearby-not-now" label={ui.pick('ليس الآن', 'Pas maintenant')} kind="ghost" size="md" disabled={busy} onPress={notNow} />
         </View>
+      ) : view.step === 'lapsed' ? (
+        <View style={styles.gap} testID="nearby-lapsed">
+          <View style={[styles.mark, { backgroundColor: ui.c.sunken }]}>
+            <LineIcon name="note" size={28} color={ui.c.muted} />
+          </View>
+          <Txt v="heading" center>
+            {ui.pick('انتهى وقت البطاقة، وما زال الراكب ينتظر', 'Le temps est écoulé, le passager attend toujours')}
+          </Txt>
+          <Button testID="nearby-again" label={ui.pick('أرني الطلب من جديد', 'Revoir la demande')} kind="primary" size="lg" onPress={() => (alertId ? void read(alertId) : undefined)} />
+          <Button testID="nearby-not-now" label={ui.pick('ليس الآن', 'Pas maintenant')} kind="ghost" size="md" onPress={notNow} />
+        </View>
       ) : view.step === 'closed' ? (
         <View style={styles.gap} testID={`nearby-${view.state}`}>
           <View style={[styles.mark, { backgroundColor: ui.c.sunken }]}>
@@ -203,6 +223,33 @@ export function NearbyRequest({ alertId, onClose, onAccepted }: { alertId: strin
   );
 }
 
+/** **العدّاد** — شريطٌ ينكمش وثوانٍ تُقرأ، من لحظة انتهاء البطاقة نفسِها فلا ينجرف مع إعادة الرسم */
+function Countdown({ until, total }: { until: number; total: number }) {
+  const ui = useUi();
+  const left = useRef(new Animated.Value(1)).current;
+  const [seconds, setSeconds] = useState(() => Math.max(0, Math.ceil((until - Date.now()) / 1000)));
+  useEffect(() => {
+    const remaining = Math.max(0, until - Date.now());
+    left.setValue(Math.min(1, remaining / (Math.max(1, total) * 1000)));
+    Animated.timing(left, { toValue: 0, duration: remaining, easing: Easing.linear, useNativeDriver: true }).start();
+    const timer = setInterval(() => setSeconds(Math.max(0, Math.ceil((until - Date.now()) / 1000))), 250);
+    return () => {
+      clearInterval(timer);
+      left.stopAnimation();
+    };
+  }, [left, until, total]);
+  return (
+    <View style={styles.count} accessibilityLabel={ui.pick(`بقي ${seconds} ثانية`, `${seconds} s restantes`)}>
+      <View style={styles.track}>
+        <Animated.View style={[styles.fill, { backgroundColor: ui.c.brand, transform: [{ scaleX: left }], transformOrigin: ui.direction === 'rtl' ? 'right' : 'left' }]} />
+      </View>
+      <Txt color="#FFFFFF" style={styles.unit} testID="nearby-seconds">
+        {ui.pick(`${digits(String(seconds))} ث`, `${seconds} s`)}
+      </Txt>
+    </View>
+  );
+}
+
 function Spot({ icon, text }: { icon: 'locate' | 'pin'; text: string }) {
   return (
     <View style={styles.spot}>
@@ -218,6 +265,9 @@ const styles = StyleSheet.create({
   gap: { gap: space.lg },
   grow: { flex: 1 },
   card: { borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', padding: space.xxl, gap: space.md },
+  count: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  track: { flex: 1, height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.16)' },
+  fill: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },
   fareRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   fare: { fontFamily: fonts.brand, fontSize: 34, lineHeight: 44 },
   unit: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 20 },

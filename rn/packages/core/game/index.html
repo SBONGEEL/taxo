@@ -66,6 +66,20 @@ button:focus-visible{outline:3px solid #14161A;outline-offset:3px}
 .land #set{width:min(640px,calc(100% - 32px));grid-template-columns:1fr 1fr}.land #set h2,.land #set .ok{grid-column:1/-1}
 .land #map{height:112px}.land #gas{height:122px}.land #brk{height:96px}.land #toast{top:calc(var(--top) + 4px)}
 @media (max-height:640px){#app:not(.land) #map{height:104px}#app:not(.land) #wheel{width:132px;height:132px}#app:not(.land) #gas{height:112px}#app:not(.land) #brk{height:88px}}
+/* الفرنسيّةُ من اليسار حيث الكلامُ سطرٌ وراءَ أيقونة */
+.fr #goal,.fr #kmh,.fr #set,.fr .bub{direction:ltr}
+/* ——— الشرحُ أوّلَ مرّة */
+.coach{position:absolute;inset:0;z-index:6;overflow:hidden}
+.coach .hole{position:absolute;border:3px solid #fff;border-radius:24px;box-shadow:0 0 0 1200px rgba(20,22,26,.6);pointer-events:none}.coach .hole.round{border-radius:50%}
+.coach section{position:absolute;left:16px;right:16px;max-width:380px;margin:0 auto;padding:16px;border:4px solid #6B4FD8;border-radius:26px;background:#fff;display:flex;flex-direction:column;gap:6px;animation:rise .3s ease-out}
+.coach header{display:flex;align-items:center;justify-content:space-between;gap:10px}.coach h2{margin:0;font-size:19px;line-height:26px}
+.coach p{margin:0;font-size:15px;line-height:23px;color:#3C4350}.coach small{font-size:12.5px;line-height:18px;color:#4B3D9E}
+.coach .dots{display:flex;gap:5px;align-items:center}.coach .dots b{width:7px;height:7px;border-radius:4px;background:#D5CEF3}.coach .dots b.on{width:18px;background:#6B4FD8}
+.coach footer{display:flex;gap:8px;margin-top:6px}.coach button{min-height:46px;border:0;border-radius:23px;font:700 16px "Readex Pro";cursor:pointer}.coach .nx{flex:1;background:#6B4FD8;color:#fff}.coach .sk{padding:0 16px;background:#F0EDFB;color:#4B3D9E;font-size:14px;font-weight:600}
+.coach .fg{position:absolute;width:34px;height:34px;margin:0;border:3px solid #fff;border-radius:50%;background:rgba(255,107,53,.85)}.coach .ar{position:absolute;width:0;height:0;animation:arc 2.4s ease-in-out infinite}.coach .ar .fg{left:-17px}
+.coach .p2{animation:press 2.6s ease-in-out infinite}.coach .p1{animation:press 2.6s ease-in-out 1.3s infinite}.coach .go{position:absolute;left:calc(50% - 14px);top:calc(50% - 14px);animation:flow 1.7s linear infinite}
+@keyframes rise{from{transform:translateY(-8px);opacity:0}}@keyframes arc{0%,100%{transform:rotate(-38deg)}50%{transform:rotate(38deg)}}@keyframes press{0%,45%,100%{transform:scale(1)}20%{transform:scale(.8)}}@keyframes flow{from{transform:translateY(34px);opacity:0}25%,75%{opacity:1}to{transform:translateY(-34px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.coach *{animation:none!important}}
 </style>
 </head>
 <body>

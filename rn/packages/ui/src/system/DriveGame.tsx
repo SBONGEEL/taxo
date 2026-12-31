@@ -14,6 +14,8 @@ import { Button, Press, Txt } from './primitives';
 import { useUi } from './theme';
 
 const KEY = 'taxo.drive';
+/** رأى الشرحَ أو تخطّاه — أوّلَ مرّةٍ وحدَها */
+const COACHED = 'taxo.drive.coached';
 
 interface Props {
   onClose: () => void;
@@ -23,12 +25,14 @@ interface Props {
   hold?: boolean;
   /** لم تعمل — سببٌ فنّيٌّ قصيرٌ يُعدّ في «الأعطال»، بلا شيءٍ عن صاحبه */
   onProblem?: (reason: string) => void;
+  /** تطبيقُ الكابتن — يقول له الشرحُ إن طلباً حقيقيّاً يغلقها فوراً */
+  captain?: boolean;
 }
 
 /** ما بعده يُقال «لم تعمل» — أبطأُ هاتفٍ قِيس يجهّزها في ٤ ثوانٍ */
 const READY_MS = 15_000;
 
-export function DriveGame({ onClose, interrupt = null, hold = false, onProblem }: Props) {
+export function DriveGame({ onClose, interrupt = null, hold = false, onProblem, captain = false }: Props) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
   const web = useRef<WebView<object>>(null);
@@ -65,12 +69,16 @@ export function DriveGame({ onClose, interrupt = null, hold = false, onProblem }
     // **الصفحةُ تُقرأ حين تُفتح اللعبةُ لا حين يُفتح التطبيق**
     const { GAME_HTML } = require('@taxo/core/game/html') as { GAME_HTML: string };
     let saved = '{}';
+    // **الشرحُ لمن لم يلعب قطّ** — ومن أكمل توصيلةً قبل أن يوجد الشرحُ يعرف ما فيه
+    let coach = false;
     try {
-      saved = JSON.stringify(JSON.parse(globalThis.localStorage?.getItem(KEY) ?? '{}'));
+      const kept = JSON.parse(globalThis.localStorage?.getItem(KEY) ?? '{}') as { done?: number };
+      saved = JSON.stringify(kept);
+      coach = !kept.done && !globalThis.localStorage?.getItem(COACHED);
     } catch {
       saved = '{}';
     }
-    return GAME_HTML.replace('/*TAXO_GAME*/', () => `window.TAXO_GAME={saved:${saved.replace(/</g, '\\u003c')},top:${Math.round(insets.top)},bottom:${Math.round(insets.bottom)}};`);
+    return GAME_HTML.replace('/*TAXO_GAME*/', () => `window.TAXO_GAME={saved:${saved.replace(/</g, '\\u003c')},top:${Math.round(insets.top)},bottom:${Math.round(insets.bottom)},lang:'${ui.french ? 'fr' : 'ar'}',captain:${captain ? 'true' : 'false'},coach:${coach ? 'true' : 'false'}};`);
     // الحشوةُ والمحفوظُ كما كانا لحظةَ الفتح
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -79,6 +87,14 @@ export function DriveGame({ onClose, interrupt = null, hold = false, onProblem }
   useEffect(() => {
     if (ready) web.current?.injectJavaScript(`window.taxoGame&&taxoGame.hold(${still ? 'true' : 'false'});true;`);
   }, [ready, still]);
+
+  // **نسخةُ التجربة وحدَها**: لوحُ «لم تعمل» يُرى على هاتفٍ تعمل فيه — فشلٌ يُطلب من خارج التطبيق
+  useEffect(() => {
+    if (!IS_TRIAL) return undefined;
+    const broken = () => fail('trial');
+    globalThis.addEventListener('taxo-trial-gamefail', broken);
+    return () => globalThis.removeEventListener('taxo-trial-gamefail', broken);
+  }, [fail]);
 
   // **نسخةُ التجربة وحدَها**: القائدُ الآليُّ في اللعبة نفسِها — رحلةٌ كاملةٌ على الهاتف بلا يدٍ على المقود
   useEffect(() => {
@@ -111,7 +127,13 @@ export function DriveGame({ onClose, interrupt = null, hold = false, onProblem }
       if (message.type === 'close') onClose();
       else if (message.type === 'ready') setReady(true);
       else if (message.type === 'failed') fail(typeof message.reason === 'string' ? message.reason : 'page');
-      else if (message.type === 'saved') {
+      else if (message.type === 'coached') {
+        try {
+          globalThis.localStorage?.setItem(COACHED, '1');
+        } catch {
+          // لم يُحفظ — يراه مرّةً أخرى
+        }
+      } else if (message.type === 'saved') {
         try {
           globalThis.localStorage?.setItem(KEY, JSON.stringify(message.saved));
         } catch {

@@ -19,6 +19,7 @@ export { Landmark, type LandmarkName, isLandmark } from './system/Landmark';
 export { NASHMI_STICKERS, Nashmi, NashmiFarewell, type NashmiKind, type NashmiProps, NashmiRefreshing, NashmiSticker, type NashmiStickerText, NashmiToast, isNashmiSticker, nashmiHeight, useNashmiCheer } from './system/Nashmi';
 export { Dashes } from './system/Dashes';
 export { DriveGame } from './system/DriveGame';
+export { GameIntro, INTRO_TIMES, type IntroMemory, introStep, useGameIntro } from './system/GameIntro';
 export { Face } from './system/Face';
 export { Gallery } from './system/Gallery';
 export { GiftRoad, type GiftStage, PointsPill } from './system/GiftRoad';

@@ -51,13 +51,14 @@ export function cityTextWidth(windowWidth: number): number {
 }
 
 /** **سيّارةُ الرأس تُلمس فتفتح اللعبة** (أمرُ المالك ٢٨/١٢ السابعَ عشر، ثانياً ٨) — آخرُ ما يُرسم في الرأس، فوق السيّارة وحدَها */
-export function SceneCarButton({ onPress, label }: { onPress: () => void; label: string }) {
+export function SceneCarButton({ onPress, label, hint = false }: { onPress: () => void; label: string; hint?: boolean }) {
   return (
     // **الموضعُ والمقاسُ على الغلاف الخارجيّ** — هو ما يقيسه النظامُ منطقةَ لمس. كانا على الداخليّ، فمساحةُ الخارجيّ صفرٌ في مكانٍ آخر:
     // لمسةٌ آليّةٌ ثابتةٌ تنجح، **وكلُّ إصبعٍ يتحرّك بضعة بكسلاتٍ تُلغى ضغطتُه بصمت** (قِيس على S21 ٣١/١٢؛ `tools/check-press-area.mjs` يحرسه)
     <Press testID="home-scene-car" onPress={onPress} label={label} outerStyle={styles.carButton} style={styles.carFace}>
       {/* مقودٌ صغيرٌ خلف السيّارة — يقول إنّها تُلمس، ولا يزاحم النصَّ ولا العدّادات */}
       <View style={styles.wheel}>
+        {hint ? <WheelPulse /> : null}
         <Svg width={18} height={18} viewBox="0 0 24 24">
           <Circle cx="12" cy="12" r="9" stroke="#FFFFFF" strokeWidth="2.6" fill="none" />
           <Circle cx="12" cy="12" r="2.6" fill="#FFFFFF" />
@@ -65,6 +66,35 @@ export function SceneCarButton({ onPress, label }: { onPress: () => void; label:
         </Svg>
       </View>
     </Press>
+  );
+}
+
+/** حلقةٌ تتّسع حول المقود — تقول أين اللعبة ما دامت بطاقتُها ظاهرة (`GameIntro`). ولمن أوقف الحركات: لا شيء */
+function WheelPulse() {
+  const wave = useRef(new Animated.Value(0)).current;
+  const [still, setStill] = useState(true);
+  useEffect(() => {
+    let live = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduced) => live && setStill(reduced)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (still) return undefined;
+    const loop = Animated.loop(Animated.timing(wave, { toValue: 1, duration: 1800, easing: Easing.out(Easing.ease), useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [still, wave]);
+  if (still) return null;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.pulse,
+        { opacity: wave.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.95, 0, 0] }), transform: [{ scale: wave.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.9, 1.9, 1.9] }) }] },
+      ]}
+    />
   );
 }
 
@@ -528,6 +558,7 @@ export function CityScene({ lit, moving, car = 'sedan', opacity, testID }: CityS
 const styles = StyleSheet.create({
   // السيّارةُ والمقودُ كلُّهما إلى حافّة الشاشة — وفوق شريط «إلى أين؟» وزرِّ الاستقبال (يتدلّيان ٣٠ في الرأس) وتحت حبّات الرأس
   carButton: { position: 'absolute', end: 0, bottom: CITY_BELOW - 6, width: 178, height: 54 },
+  pulse: { position: 'absolute', start: -1, top: -1, width: 30, height: 30, borderRadius: 15, borderWidth: 3, borderColor: '#FFFFFF' },
   carFace: { flex: 1, paddingStart: 8, alignItems: 'flex-start', justifyContent: 'flex-end' },
   wheel: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#14161A', alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   // **يساريٌّ دائماً**: `left` هنا يسارُ الشاشة أيّاً كانت اللغة — والفرنسيّةُ تقلب المشهدَ مرآةً

@@ -8,12 +8,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { IS_TRIAL, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
-import { type BarTab, Button, ChatSheet, dismissOpening, DriveGame, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice } from '@taxo/ui';
+import { type BarTab, Button, ChatSheet, dismissOpening, DriveGame, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice, useGameIntro } from '@taxo/ui';
 
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 
-import { getActiveRide, getMyRiderOffers, unreadCount } from '@/api/endpoints';
+import { getActiveRide, getMyRiderOffers, unreadCount, getRide } from '@/api/endpoints';
 import type { Airport, Coordinates, VehicleCategory } from '@/api/types';
 import { reportGameProblem } from '@/lib/crash-reports';
 import { useApproachMinutes } from '@/lib/arrival';
@@ -89,10 +89,13 @@ import { useNashmi } from './nashmi';
 /** ملصقاتُ الراكب من العبارات الأربع المعتمدة — ما يقوله راكبٌ لكابتنه («وصلت» للكابتن) */
 const RIDER_STICKERS: readonly NashmiStickerText[] = ['دقيقة وبنزل', 'ولا يهمّك', 'يا نشمي!'];
 const NO_STICKERS: readonly NashmiStickerText[] = [];
-import { HOURLY_START, type OrderService, type TripDraft } from './trip/types';
+import { HOURLY_START, type OrderService, type TripDraft, draftOfRide } from './trip/types';
 
 /** ما يفتحه رابطٌ من الخارج غيرَ صفحات `PAGE_OF_PATH` — مساراتُ `openPath` المبنيّة */
 const LINKED: ReadonlySet<string> = new Set(['/support', '/account', '/account/notifications', '/notifications', '/wallet', '/wallet/pay', '/wallet/topup', '/payments/unconfirmed', '/offers', '/rides']);
+
+/** رحلةٌ انتهت بأيِّ نهاية — لا شيءَ منها يجري */
+const ENDED: ReadonlySet<string> = new Set(['completed', 'cancelled_by_rider', 'cancelled_by_driver', 'no_driver_found']);
 
 /** أيقونةُ كلِّ قسمٍ في الشريط بمفتاحه في `lib/nav-bar.ts` — الأقسامُ العشرةُ المسموحة للراكب */
 const BAR_ICON: Record<string, LineName> = {
@@ -233,6 +236,16 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const [page, setPage] = useState<RiderPage | null>(null);
   const gameOn = app.feature('drive_game_rider_enabled');
   const game = useDriveGame(gameOn, ride, after !== null);
+  // **التعريفُ باللعبة** (اللوحةُ المعتمدة ٣١/١٢) — والرئيسيّةُ أمامه وحدَها: لا طلبَ ولا رحلةَ ولا صفحةَ ولا لوحَ فوقها
+  const intro = useGameIntro(
+    gameOn && app.user !== null && tab === 'home' && !inTrip && ride === null && after === null && page === null && searching === null && mapPick === null && !unconfirmedOpen && !notifsOpen && support === null && detailsId === null && !game.playing,
+  );
+  const { start: startGame } = game;
+  const { end: endIntro } = intro;
+  const play = useCallback(() => {
+    endIntro();
+    startGame();
+  }, [endIntro, startGame]);
   // أين هو الآن — يُكتب في تقرير العطل إن وقع
   useEffect(() => noteScreen(page ? `/account/${page}` : inTrip ? '/trip' : `/${tab}`), [page, tab, inTrip]);
   /** يزيد بعد كلِّ فعلٍ يغيّر الرصيد (بطاقةٌ شُحنت، تحويلٌ أُرسل) — فتقرأ «المحفظة» الخادمَ من جديد */
@@ -499,6 +512,18 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
     foldPages();
     openPath(link);
   };
+  // **«وجدنا لك كابتناً»** (أمرُ المالك ٣١/١٢ الثاني) — بعد بحثٍ انتهى بلا أحد: ضغطتُه تفتح تأكيدَ الرحلة نفسِها جاهزاً، **ولا تطلبها وحدَها**
+  const readyAgain = useRef<(rideId: string) => void>(() => undefined);
+  readyAgain.current = (rideId) => {
+    if (ride !== null && !ENDED.has(ride.status)) return;
+    getRide(rideId)
+      .then((last) => {
+        foldPages();
+        setTab('home');
+        setDraft(draftOfRide(last, last.dropoff_address ?? tr('نقطة على الخريطة')));
+      })
+      .catch(() => undefined);
+  };
   // **طبقةُ الرحلة** (`calls/Calls.tsx`) تستلم نقرةَ إشعار الرسالة والمكالمة: المكالمةُ شاشتُها فيها، والمحادثةُ لوحُها هنا — فما
   // تطلب فتحَه (نقرةٌ أو «راسِله بدلاً من ذلك») يُفتح من هنا
   const comms = useComms();
@@ -519,6 +544,10 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       void PushNotifications.addListener('pushNotificationActionPerformed', (item) => {
         const data = (item.notification.data ?? {}) as Record<string, string>;
         if (routeCommsPush(data, 'tap')) return;
+        if (data.type === 'captain_ready' && data.ride_id) {
+          readyAgain.current(data.ride_id);
+          return;
+        }
         const link = data.type === 'campaign' ? data.link : undefined;
         if (link && link.startsWith('/') && !link.startsWith('//')) tapped.current(link);
       })
@@ -819,7 +848,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           shortcut={shortcut}
           onShortcutDone={shortcutDone}
           // **المقودُ يظهر حين تعمل الضغطةُ وحدَه** (أمرُ المالك ٣١/١٢: «لا ضغطة بلا جواب»)
-          onPlay={gameOn && after === null ? game.start : undefined}
+          onPlay={gameOn && after === null ? play : undefined}
+          intro={intro.visible ? { onPlay: play, onClose: intro.end } : null}
           strip={
             (unconfirmed !== null && unconfirmed.items.length > 0) || app.user?.suspension || app.user?.phone_pending || chosen !== null ? (
               <>
@@ -856,7 +886,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
             }}
             onRetry={setDraft}
             onClosed={() => setDraft(null)}
-            onPlay={gameOn ? game.start : undefined}
+            onPlay={gameOn ? play : undefined}
             onBell={() => setNotifsOpen(true)}
             onMe={() => setTab('account')}
             onCall={comms?.canCall ? comms.startCall : undefined}

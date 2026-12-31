@@ -30,6 +30,7 @@ import { Confirm } from './Confirm';
 import { DestinationBar } from './DestinationBar';
 import { Tracking } from './Tracking';
 import type { TripDraft } from './types';
+import { draftOfRide } from './types';
 
 type Line = readonly (readonly [number, number])[];
 
@@ -294,17 +295,7 @@ export function RiderTrip({ draft, ride, rideName, unread, onRequested, onPay, o
             }}
             onRetry={() => {
               closeOutcome(ride.id);
-              onRetry({
-                pickup: ride.pickup,
-                pickupName: ride.pickup_address ?? null,
-                dropoff: ride.dropoff,
-                dropoffName: name,
-                dropoffAddress: ride.dropoff_address ?? null,
-                category: ride.vehicle_category,
-                // الطردُ والساعاتُ يعودان طرداً وساعاتٍ — بياناتُهما تُكتب من جديد (المستلمُ لا يُنسخ)
-                service: ride.parcel_fetch ? 'fetch' : ride.ride_type === 'parcel' ? 'parcel' : ride.ride_type === 'hourly' ? 'hourly' : undefined,
-                noDestination: bare,
-              });
+              onRetry(draftOfRide(ride, name, bare));
             }}
             onPay={() => onPay(ride.id)}
             onRate={() => onRate(ride.id)}

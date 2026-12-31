@@ -1,6 +1,6 @@
 // **مسوّدةُ الرحلة** — ما اختاره الراكبُ قبل أن يطلب: من أين وإلى أين وبأيِّ فئةٍ بدأ. تعيش في الغلاف (`Shell`) حتى يُطلب أو يُرجع.
 
-import type { Coordinates, RideHourly, RideParcel, VehicleCategory } from '@/api/types';
+import type { Coordinates, Ride, RideHourly, RideParcel, VehicleCategory } from '@/api/types';
 import type { DraftStop } from '@/components/home/StopsEditor';
 
 /** ما يبدأ من بلاطته في الرئيسيّة: الطرد · «أحضر غرضي» · بالساعة (`Home.tsx` الحاليّة: `parcelMode` · `parcelFetch` · `hourlyMode`) */
@@ -26,6 +26,21 @@ export interface TripDraft {
   hourly?: RideHourly;
   /** **ساعاتٌ بلا وجهة**: تُرسل نقطةُ الانطلاق مكانَها (عقدُ `HourlyIn`) ولا يُرسم دبّوس */
   noDestination?: boolean;
+}
+
+/** **الرحلةُ نفسُها من جديد** — من «اطلب من جديد»، ومن «وجدنا لك كابتناً» بعد بحثٍ انتهى. الطردُ والساعاتُ يعودان طرداً وساعاتٍ، وبياناتُهما
+ *  تُكتب من جديد (المستلمُ لا يُنسخ) */
+export function draftOfRide(ride: Ride, dropoffName: string, noDestination = false): TripDraft {
+  return {
+    pickup: ride.pickup,
+    pickupName: ride.pickup_address ?? null,
+    dropoff: ride.dropoff,
+    dropoffName,
+    dropoffAddress: ride.dropoff_address ?? null,
+    category: ride.vehicle_category,
+    service: ride.parcel_fetch ? 'fetch' : ride.ride_type === 'parcel' ? 'parcel' : ride.ride_type === 'hourly' ? 'hourly' : undefined,
+    noDestination,
+  };
 }
 
 export const HOURLY_START: RideHourly = { hours: 1, prepay: 'wallet' };

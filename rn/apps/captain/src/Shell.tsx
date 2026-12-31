@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, AppState, BackHandler, Image, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_TRIAL, elevation, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen } from '@taxo/core';
-import { holdSheets, type BarTab, Button, ChatSheet, dismissOpening, DriveGame, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice } from '@taxo/ui';
+import { holdSheets, type BarTab, Button, ChatSheet, dismissOpening, DriveGame, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice, useGameIntro } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
 import { dismissNotice, presentNotice, useNotices } from '@/components/PushNotices';
@@ -81,7 +81,7 @@ import { useAppState } from './state';
 import { Collect } from './trip/Collect';
 import { EMERGENCY_EVENT } from './trip/Extras';
 import { useTripChat } from './trip/useTripChat';
-import { setTrialSpeed, useDriveGame } from './game';
+import { setTrialSpeed, useDriveGame, useMoving } from './game';
 import { NearbyRequest } from './nearby/NearbyRequest';
 
 /** ملصقاتُ الكابتن من العبارات الأربع المعتمدة — ما يقوله كابتنٌ لراكبه وهو متوقّفٌ عنده */
@@ -339,6 +339,17 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const gameOn = app.feature('drive_game_captain_enabled');
   const canPlay = gameOn && !urgent && nearbyId === null && settling === null;
   const game = useDriveGame(canPlay);
+  // **التعريفُ باللعبة** (اللوحةُ المعتمدة ٣١/١٢) — والرئيسيّةُ أمامه وحدَها، بلا طلبٍ ولا رحلة، **وسيّارتُه واقفة**
+  const intro = useGameIntro(
+    canPlay && app.user !== null && tab === 'home' && page === null && !waitingOpen && !notifsOpen && !supportOpen && !detailsOpen && !mapOpen && !game.playing,
+  );
+  const driving = useMoving(intro.visible);
+  const { start: startGame } = game;
+  const { end: endIntro } = intro;
+  const play = useCallback(() => {
+    endIntro();
+    startGame();
+  }, [endIntro, startGame]);
   const openTapped = useRef(openPath);
   openTapped.current = openPath;
   // **وكلُّ إشعارٍ يُعيد قراءةَ حال الكابتن** — قبولُ وثيقةٍ أو اعتمادٌ يظهر فوراً (في الأصل `announceAccountChanged`)
@@ -580,7 +591,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           onOpen={open}
           onFinished={setSettling}
           // **المقودُ يظهر حين تعمل الضغطةُ وحدَه** (أمرُ المالك ٣١/١٢: «لا ضغطة بلا جواب»)
-          onPlay={canPlay ? game.start : undefined}
+          onPlay={canPlay ? play : undefined}
+          intro={intro.visible && !driving ? { onPlay: play, onClose: intro.end } : null}
           onFullMap={setMapOpen}
           unreadMessages={chat.unread}
           canCall={comms?.canCall === true}
@@ -913,7 +925,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         </View>
       ) : null}
 
-      {game.playing ? <DriveGame onClose={game.close} onProblem={reportGameProblem} /> : null}
+      {game.playing ? <DriveGame onClose={game.close} onProblem={reportGameProblem} captain /> : null}
       <Sheet open={game.blocked} onClose={game.unblock} title={ui.pick('اللعبة وأنت متوقف فقط', 'Le jeu, uniquement à l’arrêt')} testID="game-moving">
         <View style={styles.sheetBody}>
           <Txt v="body" color={ui.c.muted}>

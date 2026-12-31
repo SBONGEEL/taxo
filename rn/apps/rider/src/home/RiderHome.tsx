@@ -35,6 +35,7 @@ import {
   cityTextWidth,
   useBarClearance,
   useUi,
+  GameIntro,
 } from '@taxo/ui';
 
 import { api } from '@/api/client';
@@ -122,9 +123,11 @@ interface Props {
   onShortcutDone?: () => void;
   /** سيّارةُ الرأس تفتح لعبةَ القيادة — ولا تُمرَّر حيث المفتاحُ مطفأ */
   onPlay?: () => void;
+  /** «العب بسيارتك» — بطاقةُ التعريف باللعبة، و`null` حين لا تظهر */
+  intro?: { onPlay: () => void; onClose: () => void } | null;
 }
 
-export function RiderHome({ active, onOpen, strip = null, shortcut = null, onShortcutDone, onPlay }: Props) {
+export function RiderHome({ active, onOpen, strip = null, shortcut = null, onShortcutDone, onPlay, intro = null }: Props) {
   const { choose } = useChosenOffer();
   const ui = useUi();
   const app = useAppState();
@@ -391,7 +394,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
         </View>
         {/* تحت النصّ: خطُّ الطريق ثمّ مكانُ نصف شريط «إلى أين؟» الذي يتدلّى من حافّة الرأس */}
         <View style={styles.underlap} />
-        {onPlay ? <SceneCarButton onPress={onPlay} label={ui.pick('العب لعبة القيادة', 'Jouer au jeu de conduite')} /> : null}
+        {onPlay ? <SceneCarButton onPress={onPlay} label={ui.pick('العب لعبة القيادة', 'Jouer au jeu de conduite')} hint={intro !== null} /> : null}
       </OrangeHeader>
 
       <Press
@@ -418,6 +421,7 @@ export function RiderHome({ active, onOpen, strip = null, shortcut = null, onSho
         onLayout={(event) => setViewHeight(event.nativeEvent.layout.height)}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ui.c.accent} colors={[ui.c.accent]} progressViewOffset={30} />}
       >
+        {intro ? <GameIntro onPlay={intro.onPlay} onClose={intro.onClose} /> : null}
         {hasAbove ? (
         <View style={styles.stack} onLayout={(event) => setAboveHeight(event.nativeEvent.layout.height)}>
         {first !== null && selected !== null ? <FirstRideTicket offer={first} icon={selectedFace?.icon ?? ''} category={selected} onPress={() => {

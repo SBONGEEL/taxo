@@ -12,6 +12,9 @@ export interface NearbyAnswer {
   ride: Ride | null;
   distance_to_pickup_km: number | null;
   seconds_left: number | null;
+  /** ما بقي من بطاقته هو، ومدّتُها كلُّها — تبدأ حين يفتح الإشعار (أمرُ المالك ٣١/١٢ الثاني). وخادمٌ أقدمُ لا يقولهما ⇐ بلا عدّاد */
+  card_seconds?: number | null;
+  card_total?: number | null;
 }
 
 export interface NearbyPref {
@@ -25,7 +28,8 @@ interface Here {
 }
 
 const base = '/drivers/me/nearby-alerts';
-export const openNearby = (id: string, here: Here | null) => api.post<NearbyAnswer>(`${base}/${id}/open`, here ?? {});
+/** `show`: فتحه بيده ⇐ بطاقةٌ كاملة؛ وبلاه سؤالٌ عن الحال لا يمدّها */
+export const openNearby = (id: string, here: Here | null, show = false) => api.post<NearbyAnswer>(`${base}/${id}/open`, { ...(here ?? {}), show });
 export const acceptNearby = (id: string, here: Here) => api.post<NearbyAnswer>(`${base}/${id}/accept`, here);
 export const dismissNearby = (id: string) => api.post<void>(`${base}/${id}/dismiss`, {});
 export const getNearbyPref = () => api.get<NearbyPref>(base);

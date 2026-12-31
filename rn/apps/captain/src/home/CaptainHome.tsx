@@ -41,6 +41,7 @@ import {
   cityTextWidth,
   useBarClearance,
   useUi,
+  GameIntro,
 } from '@taxo/ui';
 
 import { api } from '@/api/client';
@@ -121,8 +122,11 @@ export function CaptainHome({
   unreadMessages = 0,
   canCall = false,
   onPlay,
+  intro = null,
   onFullMap,
 }: {
+  /** «العب بسيارتك» — بطاقةُ التعريف باللعبة، و`null` حين لا تظهر */
+  intro?: { onPlay: () => void; onClose: () => void } | null;
   /** الخريطةُ الكاملة فُتحت أو أُغلقت — الشريطُ السفليُّ يغيب معها */
   onFullMap?: (open: boolean) => void;
   /** سيّارةُ الرأس تفتح لعبةَ القيادة — ولا تُمرَّر حيث المفتاحُ مطفأ أو له طلبٌ أو رحلة */
@@ -559,7 +563,7 @@ export function CaptainHome({
         </Animated.View>
         {/* تحت الرقم: خطُّ الطريق ثمّ مكانُ نصف شريط البدء الذي يتدلّى من حافّة الرأس — ويتّسع قليلاً حين يُطوى الرأس */}
         <Animated.View style={{ height: fold.interpolate({ inputRange: [0, 1], outputRange: [46, CITY_BELOW + 4] }) }} />
-        {onPlay && !hasJob ? <SceneCarButton onPress={onPlay} label={ui.pick('العب لعبة القيادة', 'Jouer au jeu de conduite')} /> : null}
+        {onPlay && !hasJob ? <SceneCarButton onPress={onPlay} label={ui.pick('العب لعبة القيادة', 'Jouer au jeu de conduite')} hint={intro !== null} /> : null}
       </OrangeHeader>
 
       {power(false)}
@@ -571,6 +575,7 @@ export function CaptainHome({
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ui.c.accent} colors={[ui.c.accent]} progressViewOffset={30} />}
       >
+        {intro && !hasJob ? <GameIntro onPlay={intro.onPlay} onClose={intro.onClose} /> : null}
         {/* **مسافةٌ تحت زرّ الاستقبال** (أمرُ المالك ٢٨/١٢): من يسحبه لا يقع إصبعُه على الهديّة */}
         {gift !== null && (phase === 'off' || phase === 'on') ? (
           <View style={styles.giftRoad}>

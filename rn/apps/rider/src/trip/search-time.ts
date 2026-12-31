@@ -1,6 +1,6 @@
 // **زمنُ البحث عن كابتن** — كم مضى وكم بقي، من لحظة إنشاء الطلب على الخادم.
 //
-// والمدّةُ من إعداد السوق في اللوحة (`countries[].search_seconds`)؛ ونسخةُ خادمٍ لا تنشرها ⇐ دقيقتان، وهي المضبوطةُ في الدول الثلاث.
+// والمدّةُ من إعداد السوق في اللوحة (`countries[].search_seconds`)؛ ونسخةُ خادمٍ لا تنشرها ⇐ ثلاثُ دقائق، وهي المضبوطةُ في الدول الثلاث (أمرُ المالك ٣١/١٢).
 
 import { useEffect, useState } from 'react';
 
@@ -8,7 +8,7 @@ import type { CountryConfig, Ride } from '@/api/types';
 
 import { pick } from '../owner-texts';
 
-const DEFAULT_SECONDS = 120;
+const DEFAULT_SECONDS = 180;
 /** «انتظري، نوسّع البحث» — زيادةُ الخادم نفسُها (`dispatch.WIDEN_EXTRA_SECONDS`) */
 const WIDEN_EXTRA = 180;
 

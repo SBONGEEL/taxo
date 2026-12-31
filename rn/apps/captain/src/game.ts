@@ -6,16 +6,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { IS_TRIAL } from '@taxo/core';
 
-import { presentNotice } from '@/components/PushNotices';
-
 import { EXACT, MOVING, motionWatch } from './moving';
-import { pick } from './owner-texts';
 
 /** **نسخةُ التجربة وحدَها**: سرعةٌ تُعطى من خارج التطبيق (`am start … --es type trial_speed --es speed 12`) — لهاتفٍ على مكتب لا يمشي */
 let trialSpeed: number | null = null;
 const TRIAL_EVENT = 'taxo-trial-speed';
 export function setTrialSpeed(value: string | undefined): void {
   if (!IS_TRIAL) return;
+  if (value === 'fail') {
+    globalThis.dispatchEvent(new Event('taxo-trial-gamefail'));
+    return;
+  }
   if (value === 'auto') {
     globalThis.dispatchEvent(new Event('taxo-trial-drive'));
     return;
@@ -23,13 +24,6 @@ export function setTrialSpeed(value: string | undefined): void {
   trialSpeed = value === undefined || value === '' ? null : Number(value);
   globalThis.dispatchEvent(new Event(TRIAL_EVENT));
 }
-
-const say = () =>
-  presentNotice({
-    title: pick('اللعبة وأنت متوقف فقط', 'Le jeu, uniquement à l’arrêt'),
-    body: pick('السيارة تتحرك الآن. العب حين تقف.', 'La voiture roule. Jouez quand vous êtes arrêté.'),
-    data: {},
-  });
 
 export function useDriveGame(allowed: boolean) {
   const [open, setOpen] = useState(false);
@@ -78,7 +72,8 @@ export function useDriveGame(allowed: boolean) {
     const feed = (lat: number, lng: number, speed: number | null, accuracy: number) => {
       if (!moving({ lat, lng, speed, accuracy, at: Date.now() })) return;
       setOpen(false);
-      say();
+      // **اللوحُ نفسُه لا بلاغٌ عائم** — لا يتكرّر البلاغُ في عشر ثوانٍ، فمن أعاد فتحها وأُغلقت لا يعرف لماذا
+      setBlocked(true);
     };
     const id = navigator.geolocation.watchPosition(
       (fix) => feed(fix.coords.latitude, fix.coords.longitude, trialSpeed ?? fix.coords.speed, fix.coords.accuracy),
@@ -98,4 +93,35 @@ export function useDriveGame(allowed: boolean) {
   }, [playing]);
 
   return { playing, start, close, blocked: blocked && allowed, unblock };
+}
+
+/** **أسيّارتُه تتحرّك الآن؟** — تُراقَب ما دام `on` (بطاقةُ التعريف ظاهرة) لا أكثر. وأوّلُ جوابٍ «نعم» حتى يقول الهاتفُ إنها واقفة أو يصمت ثانية:
+ *  بطاقةٌ لا تظهر لمن يقود ولو لحظة */
+export function useMoving(on: boolean): boolean {
+  const [moving, setMoving] = useState(true);
+  useEffect(() => {
+    if (!on) {
+      setMoving(true);
+      return undefined;
+    }
+    const watch = motionWatch();
+    const quiet = setTimeout(() => setMoving(false), 1200);
+    const id = navigator.geolocation.watchPosition(
+      (fix) => {
+        const speed = trialSpeed ?? fix.coords.speed;
+        const sure = trialSpeed !== null || fix.coords.accuracy <= EXACT;
+        if (watch({ lat: fix.coords.latitude, lng: fix.coords.longitude, speed, accuracy: trialSpeed !== null ? 5 : fix.coords.accuracy, at: Date.now() }) || (sure && (speed ?? 0) > MOVING)) {
+          clearTimeout(quiet);
+          setMoving(true);
+        } else if (sure) setMoving(false);
+      },
+      () => undefined,
+      { enableHighAccuracy: true },
+    );
+    return () => {
+      clearTimeout(quiet);
+      navigator.geolocation.clearWatch(id);
+    };
+  }, [on]);
+  return moving;
 }
