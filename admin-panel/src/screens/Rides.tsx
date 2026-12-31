@@ -50,13 +50,13 @@ import type {
 import { OpenProfile } from "@/components/profile/OpenProfile";
 import { RideCallsSection, RideChatTab } from "@/components/RideComms";
 import { RouteCanvas } from "@/components/RouteCanvas";
+import { usePlannedLine } from "@/lib/planned-line";
 import { Shell } from "@/components/Shell";
 import { Pills, Table, TableSearch } from "@/components/Table";
 import { Badge } from "@/components/ui/Badge";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { Segmented } from "@/components/ui/Segmented";
 import { TestAccountBadge } from "@/components/ui/TestAccountBadge";
-import { useConfig } from "@/lib/config";
 import { useCountry } from "@/lib/country";
 import { TRIP_CHATS_READ, useMyPermissions } from "@/lib/permissions";
 import { moment, money } from "@/lib/format";
@@ -370,8 +370,7 @@ function RideModal({
 }
 
 function RideBody({ ride }: { ride: AdminRideDetail }) {
-  const { config } = useConfig();
-  const token = config?.providers.mapbox?.public_token ?? null;
+  const planned = usePlannedLine(ride.id);
   // **الحكمُ يصل محسوباً** (`settlement`، من `services/settlement.py`): كانت
   // المقارنةُ هنا `Number(fare) > Number(paid_amount)` فتقرأ رحلةً ملغاةً
   // بلا أجرةٍ نهائية «مسدَّدة»، ودفعةً منتظِرةً «ناقصة» بلا تمييزٍ عن نزاع
@@ -413,11 +412,14 @@ function RideBody({ ride }: { ride: AdminRideDetail }) {
           // **الدليلُ يُرى لا يُعدّ** — المسارُ الفعليُّ بين الدائرة والمربّع (A04b)، وبلا عقد Mapbox سطرٌ يقول السبب
           <div className="ad-sheet-map">
             <RouteCanvas
-              token={token}
               pickup={{ lat: ride.pickup_lat, lng: ride.pickup_lng }}
               dropoff={{ lat: ride.dropoff_lat, lng: ride.dropoff_lng }}
               route={ride.route}
               position={null}
+              pickupName={ride.pickup_address}
+              dropoffName={ride.dropoff_address}
+              planned={planned}
+              accepted={ride.captain_at_accept}
             />
           </div>
         }
@@ -428,6 +430,13 @@ function RideBody({ ride }: { ride: AdminRideDetail }) {
           label="المسافة المقدَّرة"
           value={`${digits(ride.distance_km)} كم`}
         />
+        {ride.accepted_at ? (
+          <Row
+            label="بُعد الكابتن لحظة القبول"
+            value={ride.captain_at_accept?.km ? `${digits(ride.captain_at_accept.km)} كم${ride.captain_at_accept.minutes ? `، ${digits(String(ride.captain_at_accept.minutes))} دقيقة` : ""}` : "لم يُسجَّل"}
+            hint={ride.captain_at_accept ? undefined : "يُسجَّل من تحديث 31 ديسمبر 2026 وما بعده"}
+          />
+        ) : null}
         {/* فارغةٌ لا صفر حين لا تكفي النقاط — صفرٌ يُقرأ «سار صفر كيلومتر» */}
         <Row
           label="المسافة الفعلية"

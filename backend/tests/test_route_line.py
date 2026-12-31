@@ -159,3 +159,25 @@ async def test_a_failed_provider_call_leaves_the_ride_alone(
     )
     assert response.status_code == 200
     assert response.json()["points"] == []
+
+
+async def test_the_panel_reads_the_planned_line_even_without_a_captain(
+    client: AsyncClient, session_factory, admin_headers: dict, drawn: list[dict]
+) -> None:
+    """خرائطُ اللوحة (أمرُ المالك ٣١/١٢): الطريقُ المقدَّر لرحلةٍ لم يقبلها أحد — نداءٌ واحدٌ ثمّ من المحفوظ، ولا يُكتب على الرحلة."""
+    rider = await helpers.rider_session(client)
+    ride = await helpers.request_ride(client, rider["headers"])
+    drawn.clear()
+
+    first = await client.get(f"/admin/rides/{ride['id']}/planned-line", headers=admin_headers)
+    again = await client.get(f"/admin/rides/{ride['id']}/planned-line", headers=admin_headers)
+    assert first.status_code == 200, first.text
+    assert first.json()["points"] == again.json()["points"] == LINE
+    assert len(drawn) == 1 and drawn[0]["with_geometry"] is True
+
+    async with session_factory() as session:
+        stored = await session.scalar(select(Ride.route_polyline).where(Ride.id == ride["id"]))
+    assert stored is None, "نظرةُ مشرفٍ لا تغيّر رحلة"
+
+    denied = await client.get(f"/admin/rides/{ride['id']}/planned-line", headers=rider["headers"])
+    assert denied.status_code == 403

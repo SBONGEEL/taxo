@@ -29,7 +29,6 @@ import { ErrorNote, SuccessNote } from "@/components/ui/Feedback";
 import { Field, Switch } from "@/components/ui/Field";
 import { MoneyField } from "@/components/ui/Inputs";
 import { Modal } from "@/components/ui/Modal";
-import { useConfig } from "@/lib/config";
 import { useCountry } from "@/lib/country";
 import { FormErrors, useFormError } from "@/lib/form-errors";
 import { currencyOf, day, money } from "@/lib/format";
@@ -200,9 +199,7 @@ function FacilityEditor({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
-  const { config } = useConfig();
   // **التوكنُ من حيث تأخذه الخريطةُ الحيّة** — لا مصدرَ ثانٍ
-  const token = config?.providers.mapbox?.public_token ?? null;
   const market = facility?.country_code ?? country;
 
   const [name, setName] = useState(facility?.name ?? "");
@@ -311,7 +308,6 @@ function FacilityEditor({
             </div>
             <div className="ad-fac-map">
               <AreaCanvas
-                token={token}
                 center={facility?.area[0] ?? AIRPORT_CENTER[market]}
                 points={points}
                 onChange={setPoints}

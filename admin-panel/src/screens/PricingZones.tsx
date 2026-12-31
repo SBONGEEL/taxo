@@ -18,7 +18,7 @@ import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { Field, Switch } from "@/components/ui/Field";
 import { MoneyField } from "@/components/ui/Inputs";
 import { Segmented } from "@/components/ui/Segmented";
-import { useConfig, useCountryConfig } from "@/lib/config";
+import { useCountryConfig } from "@/lib/config";
 import { useCountry } from "@/lib/country";
 import { useSession } from "@/lib/session";
 
@@ -186,9 +186,7 @@ function ZoneEditor({
 export function PricingZonesScreen() {
   const { country } = useCountry();
   const { isAdmin } = useSession();
-  const { config } = useConfig();
   const described = useCountryConfig(country);
-  const token = config?.providers.mapbox?.public_token ?? null;
   const [data, setData] = useState<PricingZones | null>(null);
   const [map, setMap] = useState<GeoJSON.FeatureCollection | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -228,7 +226,7 @@ export function PricingZonesScreen() {
       ) : (
         <div className="mt-12 grid gap-16 lg:grid-cols-2">
           <div className="flex flex-col gap-12">
-            {token ? <ZonesCanvas token={token} data={map} picked={picked} onPick={setPicked} /> : null}
+            <ZonesCanvas data={map} picked={picked} onPick={setPicked} />
             {data.attribution ? <p className="text-10.5 text-muted">{data.attribution}</p> : null}
             <div className="flex items-center gap-8">
               <Field label="بحث" name="zone-search" value={query} placeholder="اسمُ الولاية أو رقمُها" onChange={(event) => setQuery(event.target.value)} />

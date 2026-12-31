@@ -54,7 +54,6 @@ import { Button } from "@/components/ui/Button";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { Checkbox, DateInput, Field, Select } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
-import { useConfig } from "@/lib/config";
 import { useCountries } from "@/lib/countries";
 import { currencyOf, money } from "@/lib/format";
 import { FormErrors, useFormError } from "@/lib/form-errors";
@@ -118,7 +117,6 @@ export function VehicleSkinsScreen() {
   // والسؤالُ عنهما بيتُه `useActsAsOwner()` لا سؤالُ الدور (`tests/owner-like.test.ts`)
   const actsAsOwner = useActsAsOwner();
   const canGift = useHolds(COSMETIC_GIFTS_GRANT) === true || actsAsOwner;
-  const { config } = useConfig();
   const { rows: markets } = useCountries();
   const form = useFormError();
 
@@ -141,7 +139,6 @@ export function VehicleSkinsScreen() {
   const [art, setArt] = useState<Record<string, string>>({});
   const opened = useRef<string[]>([]);
 
-  const token = config?.providers.mapbox?.public_token ?? null;
 
   const load = useCallback(async () => {
     const [catalogue, summary] = await Promise.all([
@@ -541,7 +538,6 @@ export function VehicleSkinsScreen() {
                   <Spinner className="mx-auto my-38" />
                 ) : (
                   <SkinMapPreview
-                    token={token}
                     rotates={draft.map_rotates}
                     mapImage={preview?.map_image ?? null}
                     neighbours={neighbours}
@@ -640,7 +636,6 @@ export function VehicleSkinsScreen() {
           <ReplaceArtwork
             row={replacing}
             assets={assets}
-            token={token}
             neighbours={neighbours}
             onClose={() => setReplacing(null)}
             onError={(message) => form.setMessage(message)}
@@ -665,7 +660,6 @@ export function VehicleSkinsScreen() {
 function ReplaceArtwork({
   row,
   assets,
-  token,
   neighbours,
   onClose,
   onError,
@@ -673,7 +667,6 @@ function ReplaceArtwork({
 }: {
   row: AdminSkin;
   assets: BundledSkinAsset[];
-  token: string | null;
   neighbours: string[];
   onClose: () => void;
   onError: (message: string) => void;
@@ -746,7 +739,6 @@ function ReplaceArtwork({
 
       <div className="mt-14">
         <SkinMapPreview
-          token={token}
           rotates={row.map_rotates}
           mapImage={preview?.map_image ?? null}
           neighbours={neighbours}

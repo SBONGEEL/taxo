@@ -12,7 +12,6 @@ import type { CountryCode, LiveDriver, LiveHeatCell, LiveHeatLayer, LiveHeatPeri
 import { LiveCanvas, type LiveSelection } from "@/components/LiveCanvas";
 import { COUNTRY_FRAME } from "@/lib/map-frame";
 import type { HeatPoint } from "@/lib/heat-layer";
-import { useConfig } from "@/lib/config";
 import { countsOf, ridesOf, useHeatPrefs, type HeatPrefs } from "@/lib/live-map";
 import { useSession } from "@/lib/session";
 import { cn, digits } from "@/lib/utils";
@@ -137,9 +136,7 @@ export function LiveMapView({
 }) {
   const heatCells = heat.cells;
   const heatOn = heat.prefs.on;
-  const { config } = useConfig();
   const navigate = useNavigate();
-  const token = config?.providers.mapbox?.public_token ?? null;
   const allDrivers = data?.drivers;
   const drivers = useMemo(() => (allDrivers ?? []).filter((row) => layers[DRIVER_LAYER[row.state]]), [allDrivers, layers]);
   const rides = useMemo(
@@ -162,7 +159,6 @@ export function LiveMapView({
   return (
     <div className={cn("ad-lmv", compact && "compact")} data-testid={compact ? "home-live-map" : "live-map"}>
       <LiveCanvas
-        token={token}
         center={CENTER[country]}
         area={COUNTRY_FRAME[country]}
         drivers={drivers}

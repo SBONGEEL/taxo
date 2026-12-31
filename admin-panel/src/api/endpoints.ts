@@ -1133,6 +1133,10 @@ export const listRides = (
 export const getRide = (rideId: string) =>
   api.get<AdminRideDetail>(`/admin/rides/${rideId}`);
 
+/** الطريقُ المقدَّر من الانطلاق إلى الوجهة — ولو لم يُسنَد كابتن (أمرُ المالك ٣١/١٢، خرائطُ اللوحة) */
+export const getPlannedLine = (rideId: string) =>
+  api.get<{ points: number[][] }>(`/admin/rides/${rideId}/planned-line`);
+
 // ------------------------------------------------------------ الحسابات
 
 /** **كم راكباً في كلِّ دولة** — بلا حسابات التجربة */

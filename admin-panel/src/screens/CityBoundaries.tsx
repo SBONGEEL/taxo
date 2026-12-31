@@ -17,7 +17,6 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { Field, Select, Switch } from "@/components/ui/Field";
-import { useConfig } from "@/lib/config";
 import { useCountry } from "@/lib/country";
 import { useSession } from "@/lib/session";
 
@@ -251,8 +250,6 @@ function NewBoundary({
 export function CityBoundariesScreen() {
   const { country } = useCountry();
   const { isAdmin } = useSession();
-  const { config } = useConfig();
-  const token = config?.providers.mapbox?.public_token ?? null;
   const [data, setData] = useState<CityBoundaries | null>(null);
   const [map, setMap] = useState<GeoJSON.FeatureCollection | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -292,7 +289,7 @@ export function CityBoundariesScreen() {
       ) : (
         <div className="mt-12 grid gap-16 lg:grid-cols-2">
           <div className="flex flex-col gap-12">
-            {token && data.boundaries.length ? <ZonesCanvas token={token} data={map} picked={picked} onPick={setPicked} /> : null}
+            {data.boundaries.length ? <ZonesCanvas data={map} picked={picked} onPick={setPicked} /> : null}
             {data.attribution ? <p className="text-10.5 text-muted">{data.attribution}</p> : null}
             <span className="text-12 text-muted">
               <span className="num">{data.boundaries.length}</span> حدّاً · <span className="num">{counted}</span> يُعدّ في الإحصاءات

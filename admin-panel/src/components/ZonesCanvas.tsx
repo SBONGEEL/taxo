@@ -4,14 +4,13 @@
  * **خامسُ ملفٍّ يعرف `mapbox-gl`، ولا يُدمج بأحدها** (علّةُ `AreaCanvas` نفسُها): ذاك يكتب، وهذا يعرض مجموعةً كاملة. **وقاعدتاه من أخيه**:
  * الطبقةُ تُعاد بعد كلِّ `setStyle` (`style.load`)، والألوانُ من رموز السمة لا ثوابت.
  */
-import mapboxgl from "mapbox-gl";
+import { MapShell, useMapAttempt } from "@/components/MapShell";
+import gl from "@/lib/gl";
 import { foldedAttribution } from "@/lib/map-attribution";
 import { useEffect, useRef } from "react";
 
-import "mapbox-gl/dist/mapbox-gl.css";
 
-import { MAP_LANGUAGE } from "@/lib/map-rtl";
-import { MAP_STYLE_DARK, MAP_STYLE_LIGHT, taxoLook, tokenColour } from "@/lib/taxo-map";
+import { openTransformRequest, panelStyle, tokenColour } from "@/lib/taxo-map";
 import { useTheme } from "@/lib/theme";
 
 const SOURCE = "pricing-zones";
@@ -20,7 +19,6 @@ const LINE = "pricing-zones-line";
 const PICKED = "pricing-zones-picked";
 
 interface Props {
-  token: string;
   data: GeoJSON.FeatureCollection | null;
   picked: string | null;
   onPick: (zoneId: string) => void;
@@ -29,7 +27,8 @@ interface Props {
 function paint(instance: mapboxgl.Map, data: GeoJSON.FeatureCollection, picked: string | null, host: HTMLElement | null) {
   const accent = tokenColour(host, "--t2-accent") || "#f05a28";
   const ink = tokenColour(host, "--t2-text") || "#14161a";
-  const faint = tokenColour(host, "--t2-faint") || "#a8a398";
+  // **الحدُّ يُرى فوق الشوارع في الثيمين** — كان بلون الرمز الخافت فتبتلعه الخريطةُ الداكنة
+  const line = tokenColour(host, "--ad-map-zone");
   const source = instance.getSource(SOURCE) as mapboxgl.GeoJSONSource | undefined;
   if (source) source.setData(data);
   else {
@@ -38,13 +37,13 @@ function paint(instance: mapboxgl.Map, data: GeoJSON.FeatureCollection, picked: 
       id: FILL,
       type: "fill",
       source: SOURCE,
-      paint: { "fill-color": ["case", ["get", "rugged"], accent, faint], "fill-opacity": ["case", ["get", "rugged"], 0.28, 0.06] },
+      paint: { "fill-color": ["case", ["get", "rugged"], accent, line], "fill-opacity": ["case", ["get", "rugged"], 0.28, 0.08] },
     });
     instance.addLayer({
       id: LINE,
       type: "line",
       source: SOURCE,
-      paint: { "line-color": ["case", ["get", "rugged"], accent, faint], "line-width": 1 },
+      paint: { "line-color": ["case", ["get", "rugged"], accent, line], "line-width": 1.8 },
     });
     instance.addLayer({
       id: PICKED,
@@ -86,11 +85,12 @@ function frame(instance: mapboxgl.Map, data: GeoJSON.FeatureCollection) {
   if (bounds) instance.fitBounds(bounds, { padding: 24, duration: 0 });
 }
 
-export function ZonesCanvas({ token, data, picked, onPick }: Props) {
+export function ZonesCanvas({ data, picked, onPick }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const { dark } = useTheme();
-  const shown = useRef<string | null>(null);
+  const shown = useRef<boolean | null>(null);
+  const state = useMapAttempt();
   const framed = useRef<GeoJSON.FeatureCollection | null>(null);
   const latest = useRef({ data, picked });
   latest.current = { data, picked };
@@ -98,13 +98,12 @@ export function ZonesCanvas({ token, data, picked, onPick }: Props) {
   report.current = onPick;
 
   useEffect(() => {
-    if (!token || !holder.current || map.current) return;
-    mapboxgl.accessToken = token;
+    if (!holder.current || map.current) return;
     const host = holder.current;
-    const style = dark ? MAP_STYLE_DARK : MAP_STYLE_LIGHT;
-    shown.current = style;
-    const instance = new mapboxgl.Map({ container: host, style, language: MAP_LANGUAGE, center: [2.6, 28.0], zoom: 3.6, attributionControl: false });
-    foldedAttribution(instance, mapboxgl.AttributionControl);
+    const instance = state.open(() => new gl.Map({ container: host, style: panelStyle(host, dark), center: [2.6, 28.0], zoom: 3.6, attributionControl: false, transformRequest: openTransformRequest, }));
+    if (!instance) return;
+    shown.current = dark;
+    foldedAttribution(instance, gl.AttributionControl);
     map.current = instance;
     const draw = () => {
       if (latest.current.data) paint(instance, latest.current.data, latest.current.picked, host);
@@ -117,7 +116,6 @@ export function ZonesCanvas({ token, data, picked, onPick }: Props) {
       }
     });
     instance.on("style.load", () => {
-      taxoLook(instance, host);
       draw();
     });
     instance.on("click", FILL, (event) => {
@@ -131,14 +129,13 @@ export function ZonesCanvas({ token, data, picked, onPick }: Props) {
       map.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [state.attempt]);
 
   useEffect(() => {
     const instance = map.current;
-    const style = dark ? MAP_STYLE_DARK : MAP_STYLE_LIGHT;
-    if (!instance || shown.current === style) return;
-    shown.current = style;
-    instance.setStyle(style, { diff: false } as Parameters<mapboxgl.Map["setStyle"]>[1]);
+    if (!instance || !holder.current || shown.current === dark) return;
+    shown.current = dark;
+    instance.setStyle(panelStyle(holder.current, dark), { diff: false } as Parameters<mapboxgl.Map["setStyle"]>[1]);
   }, [dark]);
 
   useEffect(() => {
@@ -151,5 +148,9 @@ export function ZonesCanvas({ token, data, picked, onPick }: Props) {
     }
   }, [data, picked]);
 
-  return <div ref={holder} className="h-[420px] w-full overflow-hidden rounded-16 border border-line" role="img" aria-label="خريطةُ مناطق التسعير" />;
+  return (
+    <MapShell className="h-[420px] w-full overflow-hidden rounded-16 border border-line" state={state}>
+      <div ref={holder} className="ad-map" role="img" aria-label="خريطةُ مناطق التسعير" />
+    </MapShell>
+  );
 }

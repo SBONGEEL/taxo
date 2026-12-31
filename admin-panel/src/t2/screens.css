@@ -511,8 +511,6 @@ button.ad-live-row:focus-visible { outline: 2px solid var(--t2-accent); outline-
 .ad-sheet-body { flex: 1; min-height: 0; padding: 0 24px calc(24px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
 .ad-sheet .ad-dh { margin: 16px 0 8px; font-size: 14px; }
 .ad-sheet-map { margin-bottom: 8px; }
-.ad-sheet-map .ad-map.route,
-.ad-sheet-map .ad-map-off.route { height: 200px; border-radius: 16px; }
 /* صفوفُ مفتاحٍ وقيمة في بطاقة — والتلميحُ تحت القيمة */
 .ad-kv { padding: 2px 14px; border-radius: 16px; background: var(--t2-surface); }
 .ad-kv-row { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--t2-divider); }

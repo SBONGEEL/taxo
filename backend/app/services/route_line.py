@@ -24,6 +24,7 @@ import json
 import logging
 import uuid
 
+from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -230,4 +231,40 @@ async def ensure(session: AsyncSession, ride_id: uuid.UUID) -> list[list[float]]
     if route.steps:
         ride.route_steps = json.dumps(route.steps, separators=(",", ":"))
     await session.flush()
+    return route.geometry
+
+
+#: ما رُسم لمشرفٍ مرّةً لا يُدفع له ثانيةً — نصفُ سنة
+PLANNED_TTL_SECONDS = 180 * 24 * 3600
+
+
+async def planned(session: AsyncSession, redis: Redis, ride: Ride) -> list[list[float]]:
+    """**الطريقُ المقدَّر لعين المشرف** (أمرُ المالك ٣١/١٢، خرائطُ اللوحة) — ولو أُلغيت الرحلةُ قبل أن يقبلها أحد.
+
+    **ولا يُكتب على الرحلة**: تفاصيلُ رحلةٍ مضت لا تتغيّر لأن مشرفاً نظر إليها — فما لم يُحفظ عليها يُحفظ في Redis. **ونداءٌ واحدٌ لكلِّ رحلةٍ تُفتح**،
+    ضمن حصّة Mapbox المجّانيّة، ولا نداءَ لما قُبل (مسارُه مكتوبٌ من لحظة القبول). وفشلُه فراغٌ لا خطأ.
+    """
+    stored = decode(ride.route_polyline)
+    if stored is not None:
+        return stored
+    key = f"ride:{ride.id}:planned-line"
+    kept = decode(await redis.get(key))
+    if kept is not None:
+        return kept
+    stops = (await session.scalars(select(RideStop).where(RideStop.ride_id == ride.id).order_by(RideStop.sequence))).all()
+    try:
+        route = await directions.route_between(
+            session,
+            directions.Coordinates(lat=ride.pickup_lat, lng=ride.pickup_lng),
+            directions.Coordinates(lat=ride.dropoff_lat, lng=ride.dropoff_lng),
+            country_code=ride.country_code,
+            stops=[directions.Coordinates(lat=stop.lat, lng=stop.lng) for stop in stops],
+            with_geometry=True,
+        )
+    except AppError as exc:
+        logger.warning("تعذّر الطريقُ المقدَّر للرحلة %s: %s", ride.id, exc.code)
+        return []
+    if not route.geometry:
+        return []
+    await redis.set(key, json.dumps(route.geometry, separators=(",", ":")), ex=PLANNED_TTL_SECONDS)
     return route.geometry

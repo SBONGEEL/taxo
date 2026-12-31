@@ -10,7 +10,7 @@ import { LiveMapScreen } from "@/screens/LiveMap";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
-import { useConfig, useCountryConfig } from "@/lib/config";
+import { useCountryConfig } from "@/lib/config";
 import { useCountry } from "@/lib/country";
 import { digits } from "@/lib/utils";
 
@@ -76,8 +76,6 @@ export function CaptainsMapScreen() {
  *  «الخريطة الحيّة»** (`showMap`) — فلا يضيع عن المشرف شيءٌ كان يراه. */
 export function CaptainsMapBody({ showMap }: { showMap: boolean }) {
   const { country } = useCountry();
-  const { config } = useConfig();
-  const token = config?.providers.mapbox?.public_token ?? null;
   const [days, setDays] = useState(7);
   const [layer, setLayer] = useState<Layer>("requests");
   const [data, setData] = useState<CaptainMap | null>(null);
@@ -178,7 +176,6 @@ export function CaptainsMapBody({ showMap }: { showMap: boolean }) {
           {showMap ? (
             <div className="ad-live-map">
               <LiveCanvas
-                token={token}
                 center={CENTER[country]}
                 drivers={[]}
                 rides={[]}

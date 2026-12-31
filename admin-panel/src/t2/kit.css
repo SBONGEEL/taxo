@@ -877,7 +877,54 @@ html:not(.dark) .ad-drawer-avatar { background: var(--t2-surface); box-shadow: 0
  * الانطلاق ومربّعُ الوجهة بحافّةٍ بيضاء — **والحالُ في جسم السيارة**: متفرّغٌ بلون النصّ، وفي رحلةٍ بالنجاح، ومن توقّف بثُّه
  * بالتنبيه خافتاً. **والمختارُ بهالة الجمر** (`--t2-map-me-halo`). */
 .ad-map { width: 100%; height: 100%; }
-.ad-map.route { height: 170px; border-radius: 14px; }
+/* **ألوانُ خرائط اللوحة** (أمرُ المالك ٢٠٢٦-١٢-٣١): الشارعُ يُرى فوق أرضه في الثيمين — كان الفرقُ بينهما ليلاً لا تلتقطه العين. تُقرأ في `lib/taxo-map.ts` */
+.ad-map {
+  --ad-map-land: #ece7dc; --ad-map-park: #cbdcb9; --ad-map-water: #a9cbdc; --ad-map-building: #ddd5c6; --ad-map-edge: #b3aa99;
+  --ad-map-road: #ffffff; --ad-map-road-minor: #fdfbf7; --ad-map-label: #1d1f24; --ad-map-label-minor: #4a4741; --ad-map-halo: #f8f5ee;
+  --ad-map-planned: #d4460f; --ad-map-driven: #0f7a4d; --ad-map-zone: #3d4654;
+}
+.ad-map[data-map="dark"] {
+  --ad-map-land: #14181e; --ad-map-park: #1b3026; --ad-map-water: #17405c; --ad-map-building: #20262e; --ad-map-edge: #0b0d11;
+  --ad-map-road: #6b7686; --ad-map-road-minor: #465060; --ad-map-label: #f6f3ec; --ad-map-label-minor: #d0cbc0; --ad-map-halo: #0d1014;
+  --ad-map-planned: #ff7a3d; --ad-map-driven: #3ddc97; --ad-map-zone: #e9d9a6;
+}
+.ad-map-shell { position: relative; width: 100%; height: 100%; }
+.ad-map-shell.route { height: 300px; border-radius: 16px; overflow: hidden; }
+.ad-map-shell.full { height: 100%; }
+.ad-map-failed {
+  position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 16px; background: var(--t2-surface); color: var(--t2-text); text-align: center;
+}
+.ad-map-failed .t2-icon { font-size: 30px; color: var(--t2-muted); }
+.ad-map-failed p { margin: 0; font-size: 13.5px; line-height: 1.8; }
+.ad-map-retry { min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--t2-accent); color: var(--t2-on-accent); font-weight: 700; font-size: 14px; }
+.ad-route { position: relative; }
+.ad-map-full-btn {
+  position: absolute; z-index: 2; top: 10px; inset-inline-start: 10px; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
+  border: 0; border-radius: 12px; background: var(--t2-surface); color: var(--t2-text); font-size: 12.5px; font-weight: 700; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+.ad-route-full { position: fixed; inset: 0; z-index: 95; background: var(--t2-bg); }
+.ad-route-full .ad-map-full-btn { top: calc(12px + env(safe-area-inset-top, 0px)); }
+.ad-route-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 2px 0; font-size: 12.5px; color: var(--t2-text); }
+.ad-route-legend li { display: inline-flex; align-items: center; gap: 7px; }
+.ad-route-legend i { width: 22px; height: 0; border-top: 4px solid #0f7a4d; border-radius: 2px; }
+.ad-route-legend i.planned { border-top: 4px dashed #e8622c; border-radius: 0; }
+.ad-route-legend i.driven { border-top-color: #22a871; }
+.ad-route-legend i.captain { width: 12px; height: 12px; border: 3px solid #fff; border-radius: 50%; background: #2f6fed; }
+.ad-route-full .ad-route-legend { position: absolute; z-index: 2; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); inset-inline: 12px 60px; padding: 8px 12px; border-radius: 12px; background: var(--t2-surface); }
+/* **اسمُ النقطة مكتوبٌ بجانبها** — لا تلميحٌ لا يظهر على هاتف */
+.ad-map-name {
+  position: absolute; inset-inline-start: 50%; transform: translateX(50%); padding: 3px 9px; border-radius: 9px; background: #14161a; color: #fff;
+  font-family: var(--t2-font, inherit); font-size: 12px; font-weight: 700; line-height: 1.5; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); direction: rtl;
+}
+/* الاتّجاهان بالجهات الأربع لا بالقراءة: الخريطةُ شمالُها فوقُ في كلِّ لغة */
+.ad-map-name.west { inset-inline: auto; left: -6px; transform: none; }
+.ad-map-name.east { inset-inline: auto; right: -6px; transform: none; }
+.ad-map-name.up { bottom: calc(100% + 6px); }
+.ad-map-name.down { top: calc(100% + 6px); }
+.ad-map-accept { display: block; width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: #2f6fed; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+.ad-map .maplibregl-ctrl-group { background: var(--t2-surface); }
+.ad-map[data-map="dark"] .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
 .ad-map-off {
   display: flex;
   height: 100%;

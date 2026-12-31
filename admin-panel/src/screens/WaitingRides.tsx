@@ -18,7 +18,6 @@ import { Button } from "@/components/ui/Button";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
 import { useNarrow } from "@/components/ui/Sheet";
 import { useBackLayer } from "@/lib/back-layers";
-import { useConfig } from "@/lib/config";
 import { useCountry } from "@/lib/country";
 import { money } from "@/lib/format";
 import { useActsAsOwner } from "@/lib/permissions";
@@ -170,8 +169,6 @@ function Send({ ride, onSent }: { ride: WaitingRide; onSent: () => void }) {
   }, [ride.id]);
   const waiting = ride.sends.find((send) => OPEN.has(send.state)) ?? null;
   const left = useTicking(ride.seconds_left, -1);
-  const { config } = useConfig();
-  const token = config?.providers.mapbox?.public_token ?? null;
 
   const send = async (captain: CaptainCandidate) => {
     setBusy(captain.driver_id);
@@ -255,7 +252,6 @@ function Send({ ride, onSent }: { ride: WaitingRide; onSent: () => void }) {
       <ErrorNote message={failed ?? error} />
       <div className="ad-wait-map">
         <LiveCanvas
-          token={token}
           center={{ lat: ride.pickup.lat, lng: ride.pickup.lng }}
           drivers={onMap}
           rides={spot}

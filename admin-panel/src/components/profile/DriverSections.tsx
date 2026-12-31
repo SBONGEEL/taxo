@@ -44,8 +44,8 @@ import {
   useLoader,
 } from "@/components/Profile";
 import { RouteCanvas } from "@/components/RouteCanvas";
+import { usePlannedLine } from "@/lib/planned-line";
 import { Badge } from "@/components/ui/Badge";
-import { useConfig } from "@/lib/config";
 import { day, days, daysUntil, moment, money } from "@/lib/format";
 import {
   ADVANCE_STATUS_LABEL,
@@ -560,8 +560,7 @@ function ActiveRide({
   ride: DriverLiveRide | null;
   reload: () => void;
 }) {
-  const { config } = useConfig();
-  const token = config?.providers.mapbox?.public_token ?? null;
+  const planned = usePlannedLine(ride?.ride_id ?? null);
   const latest = useRef(reload);
   latest.current = reload;
 
@@ -599,15 +598,15 @@ function ActiveRide({
         )}
       </div>
 
-      <div className="ad-route">
       <RouteCanvas
-        token={token}
         pickup={{ lat: ride.pickup_lat, lng: ride.pickup_lng }}
         dropoff={{ lat: ride.dropoff_lat, lng: ride.dropoff_lng }}
         route={ride.route}
         position={ride.position}
+        pickupName={ride.pickup_address}
+        dropoffName={ride.dropoff_address}
+        planned={planned}
       />
-      </div>
 
       <div className="mt-8">
         <Facts

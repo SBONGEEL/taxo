@@ -1700,6 +1700,14 @@ export interface RideRating {
 }
 
 /** نقطةٌ من المسار الفعلي — و`created_at` هو زمنُها (لا عمود `recorded_at`). */
+/** **الكابتنُ لحظةَ القبول** (`captain_lat_at_accept` وأخواتها) — المسافةُ نصٌّ بخانةٍ والدقائقُ عدد */
+export interface CaptainAtAccept {
+  lat: number;
+  lng: number;
+  km: string | null;
+  minutes: number | null;
+}
+
 export interface RidePoint {
   lat: number;
   lng: number;
@@ -1755,6 +1763,8 @@ export interface AdminRideDetail extends AdminRideRow {
   route: RidePoint[];
   /** المسارُ الطويل يُقصّ — والقصُّ يُقال، فدليلٌ ناقصٌ يُقرأ كاملاً يكذب. */
   route_truncated: boolean;
+  /** أين كان الكابتنُ لحظةَ قبل وبُعدُه بالطريق — `null` لما قُبل قبل تسجيله */
+  captain_at_accept: CaptainAtAccept | null;
 }
 
 // ------------------------------------------------------------ المحافظ

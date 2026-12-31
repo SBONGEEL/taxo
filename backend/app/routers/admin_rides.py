@@ -17,11 +17,13 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, Query
 
-from app.core.deps import DbSession, ListReader, StaffUser
+from app.core.deps import DbSession, ListReader, RedisDep, StaffUser
 from app.core.exceptions import NotFound
 from app.models.enums import CountryCode, RideStatus
 from app.models.ride import Ride
 from app.schemas.admin_ride import (
+    CaptainAtAcceptOut,
+    PlannedLineOut,
     AdminRideDetail,
     AdminRideRow,
     RidePaymentOut,
@@ -30,7 +32,7 @@ from app.schemas.admin_ride import (
 )
 from app.schemas.party import DriverPartyOut, PartyOut
 from app.schemas.ride import stops_of
-from app.services import pricing, ride_log, rides as rides_service, rounding
+from app.services import pricing, ride_log, rides as rides_service, rounding, route_line
 
 router = APIRouter(prefix="/admin/rides", tags=["admin"])
 
@@ -179,4 +181,20 @@ async def get_ride(
             for point in route
         ],
         route_truncated=truncated,
+        captain_at_accept=(
+            CaptainAtAcceptOut(
+                lat=ride.captain_lat_at_accept, lng=ride.captain_lng_at_accept, km=ride.captain_km_at_accept, minutes=ride.captain_minutes_at_accept
+            )
+            if ride.captain_lat_at_accept is not None and ride.captain_lng_at_accept is not None
+            else None
+        ),
     )
+
+
+@router.get("/{ride_id}/planned-line", response_model=PlannedLineOut)
+async def planned_line(ride_id: uuid.UUID, _staff: StaffUser, session: DbSession, redis: RedisDep) -> PlannedLineOut:
+    """**الطريقُ المقدَّر ولو لم يُسنَد كابتن** (أمرُ المالك ٣١/١٢، خرائطُ اللوحة) — المحفوظُ على الرحلة، وإلا نداءٌ واحدٌ يُحفظ بعده."""
+    ride = await ride_log.get_ride(session, ride_id)
+    if ride is None:
+        raise NotFound("الرحلة غير موجودة")
+    return PlannedLineOut(points=await route_line.planned(session, redis, ride))

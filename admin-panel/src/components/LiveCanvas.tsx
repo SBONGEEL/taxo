@@ -2,7 +2,7 @@
  *
  * **وكان مكتوباً هنا «الملفُّ الوحيد»، فبلي ولم يُصحَّح** (قِيس 2026-09-03):
  * `SkinMapPreview` يستورده منذ دفعة المتجر، و`RouteCanvas` منذ البند ٦. وثلاثتُها
- * تشترك في `lib/map-rtl` وحدَه — **وهو الوحيد الذي يجب أن يبقى واحداً**، لأن
+ * تشترك في `lib/gl` وحدَه — **وهو الوحيد الذي يجب أن يبقى واحداً**، لأن
  * `setRTLTextPlugin` عامٌّ على الوحدة ويرمي إن نُودي مرّتين.
  *
  * وهو **ليس** نسخةً من `MapView` في تطبيق الراكب رغم تشابه نصف عمله: ذاك يرسم
@@ -34,20 +34,16 @@
  * 4. **اللمسُ يختار ولا يفتح**: الاختيارُ يرفع بطاقةً فوق الخريطة (`LiveMapView`) بالاسم والسيّارة والحال وزرِّ الملفّ.
  * **وكلُّها تعود مع كلِّ ستايل** (`style.load`) كالحرارة — تبديلُ السمة يمسح المصادرَ والطبقات.
  */
-import mapboxgl from "mapbox-gl";
+import { MapShell, useMapAttempt } from "@/components/MapShell";
+import gl from "@/lib/gl";
 import type { GeoJSONSource, Map as MapboxMap } from "mapbox-gl";
 import { foldedAttribution } from "@/lib/map-attribution";
 import { useEffect, useRef } from "react";
 
-import "mapbox-gl/dist/mapbox-gl.css";
 
-// **تشكيلُ العربية قبل إنشاء الخريطة** — للوحدة أثرٌ جانبيٌّ (تسجيلُ الملحق)
-// **يقع باستيراد الاسم كما يقع بالاستيراد المجرَّد**: الوحدةُ تُقيَّم مرّةً
-// عند أوّل استيرادٍ أياً كانت صيغتُه، فيسبق كلَّ `new mapboxgl.Map` هنا.
-import { MAP_LANGUAGE } from "@/lib/map-rtl";
 
 import type { LiveActiveRide, LiveDriver } from "@/api/types";
-import { MAP_STYLE_DARK, MAP_STYLE_LIGHT, taxoLook } from "@/lib/taxo-map";
+import { openTransformRequest, panelStyle } from "@/lib/taxo-map";
 import { useTheme } from "@/lib/theme";
 import { drawHeat, type HeatPoint } from "@/lib/heat-layer";
 import { declutter } from "@/taxo2/mapCars";
@@ -56,7 +52,6 @@ import { contains, frameOf, shouldReframe, type Box } from "@/lib/map-frame";
 export type LiveSelection = { kind: "driver"; id: string } | { kind: "ride"; id: string };
 
 interface Props {
-  token: string | null;
   center: { lat: number; lng: number };
   drivers: LiveDriver[];
   /** **الطلباتُ المنتظرةُ والرحلاتُ الجارية** — نقطةٌ وخطٌّ إلى الوجهة */
@@ -240,13 +235,14 @@ function ensureLayers(instance: MapboxMap, host: HTMLElement, drivers: LiveDrive
   }
 }
 
-export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, onSelect, heat = null, compact = false, area }: Props) {
+export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = null, compact = false, area }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const driverMarkers = useRef(new Map<string, { marker: mapboxgl.Marker; shown: boolean }>());
   const { dark } = useTheme();
   // **الستايلُ المعروضُ الآن** — يُقارَن به قبل التبديل (تحت)
-  const shown = useRef<string | null>(null);
+  const shown = useRef<boolean | null>(null);
+  const state = useMapAttempt();
   const heatRef = useRef(heat);
   heatRef.current = heat;
   const driversRef = useRef(drivers);
@@ -282,22 +278,20 @@ export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, 
   };
 
   useEffect(() => {
-    if (!mapToken || !holder.current || map.current) return;
-    mapboxgl.accessToken = mapToken;
+    if (!holder.current || map.current) return;
     const host = holder.current;
-    const style = dark ? MAP_STYLE_DARK : MAP_STYLE_LIGHT;
-    shown.current = style;
     // **تفتح على حدود الدولة لا على مدينةٍ ولا بعيدةً** (أمرُ المالك ٢٠/١٢ §ج٢: كانت تُظهر لبنانَ وسوريا والأردنُّ صغير) —
     // والمركزُ والتقريبُ للدولة التي لا حدودَ لها هنا وحدَها
-    const instance = new mapboxgl.Map({
+    const instance = state.open(() => new gl.Map({
       container: host,
-      style,
-      language: MAP_LANGUAGE,
+      style: panelStyle(host, dark),
       ...(area
         ? { bounds: area, fitBoundsOptions: { padding: compact ? 12 : 28 } }
         : { center: [center.lng, center.lat] as [number, number], zoom: compact ? 10 : 11 }),
-      attributionControl: false,
-    });
+      attributionControl: false, transformRequest: openTransformRequest,
+    }));
+    if (!instance) return;
+    shown.current = dark;
     // **يدُ المشرف تُطفئ الاتّساعَ التلقائيّ** — خريطةٌ تعيد تأطيرَ نفسِها وهو يقرّب تنتزع التحكّمَ من يده
     // (`zoomstart` في أنواع mapbox-gl بلا `originalEvent` وهو يحمله من اليد — فيُقرأ بلا افتراضٍ عن نوعه)
     const touched = (event: object) => {
@@ -311,11 +305,10 @@ export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, 
       const frame = framed.current;
       if (frame && !frame.touched) instance.fitBounds(frame.box, { padding: compact ? 12 : 28, maxZoom: 13, duration: 0 });
     });
-    foldedAttribution(instance, mapboxgl.AttributionControl);
+    foldedAttribution(instance, gl.AttributionControl);
     map.current = instance;
     // **صبغُ «TaxoMap» مع كلِّ ستايلٍ يُحمَّل** — تبديلُ المظهر يمسح الصبغَ كما يمسح الطبقات
     instance.on("style.load", () => {
-      taxoLook(instance, host);
       // **وخريطةُ الطلب تعود مع كلِّ ستايل** — تبديلُ السمة يمسحها كما يمسح الصبغ
       if (heatRef.current) drawHeat(instance, heatRef.current);
       ensureLayers(instance, host, driversRef.current, ridesRef.current);
@@ -329,8 +322,8 @@ export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, 
       const clusterId = feature?.properties?.cluster_id;
       if (!feature || clusterId === undefined) return;
       const source = instance.getSource(DRIVERS) as GeoJSONSource | undefined;
-      source?.getClusterExpansionZoom(clusterId, (error, zoom) => {
-        if (error || zoom === null || zoom === undefined) return;
+      // **وعدٌ لا مُستدعًى** في هذا المحرّك — والنوعُ نوعُ أخيه
+      void (source as unknown as { getClusterExpansionZoom(id: number): Promise<number> } | undefined)?.getClusterExpansionZoom(clusterId).then((zoom) => {
         instance.easeTo({ center: (feature.geometry as GeoJSON.Point).coordinates as [number, number], zoom });
       });
     });
@@ -350,19 +343,16 @@ export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, 
     // التوكن والمركز الأولّيان وحدهما ينشئان الخريطة — وإلا أُعيد بناؤها
     // كلما تحرّك المشرف
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapToken]);
+  }, [state.attempt]);
 
   // **يُبدَّل الستايلُ حين تتبدّل السمةُ لا عند التركيب** (قِيس في المرحلة الثانية): كان يُنادى بالستايل نفسِه أوّلَ مرّة، **و`setStyle`
   // بالستايل نفسِه «يُفرّق» عليه** — فيعيد ألوانَ Mapbox فوق صبغ «TaxoMap» ولا يطلق `style.load` يعيده (بقيت الخريطةُ الفاتحةُ رماديّة).
   // **و`diff: false`**: التبديلُ تحميلٌ كاملٌ يطلق `style.load`، فيعود الصبغُ (وما يُرسم عليه) مع كلِّ سمة.
   useEffect(() => {
     const instance = map.current;
-    const style = dark ? MAP_STYLE_DARK : MAP_STYLE_LIGHT;
-    if (!instance || shown.current === style) return;
-    shown.current = style;
-    // **الحقلان الآخران في نوع `SetStyleOptions` إلزاميّان خطأً** (mapbox-gl 3.28): تمريرُهما `undefined` يمحو خطَّ المحرف المحلّيّ
-    // الافتراضيّ، **فالتحويلُ هنا لا قيمةٌ مخترعة**
-    instance.setStyle(style, { diff: false } as Parameters<mapboxgl.Map["setStyle"]>[1]);
+    if (!instance || !holder.current || shown.current === dark) return;
+    shown.current = dark;
+    instance.setStyle(panelStyle(holder.current, dark), { diff: false } as Parameters<mapboxgl.Map["setStyle"]>[1]);
   }, [dark]);
 
   useEffect(() => {
@@ -402,7 +392,7 @@ export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, 
       // **الموضع قبل `addTo`**: الإضافة ترسم فوراً وتقرأ إحداثياتِ العلامة، فعلامةٌ بلا موضعٍ تُسقط الشاشة كلَّها — وهو ما وقع فعلاً.
       // **ولا `addTo` هنا**: `syncMarkers` يضيفها حين تنفرد
       driverMarkers.current.set(driver.driver_id, {
-        marker: new mapboxgl.Marker({ element }).setLngLat([driver.lng, driver.lat]),
+        marker: new gl.Marker({ element }).setLngLat([driver.lng, driver.lat]),
         shown: false,
       });
     }
@@ -441,7 +431,7 @@ export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, 
     // **أوّلُ إطارٍ للدولة نفسِها صنعه المُنشئ** — لا قفزةَ ثانيةَ إلى المكان نفسِه
     if (first && contains(area, want) && contains(want, area)) return;
     instance.fitBounds(want, { padding: compact ? 12 : 28, maxZoom: 13, duration: first ? 0 : 400 });
-  }, [area, drivers, heat, compact, mapToken]);
+  }, [area, drivers, heat, compact, state.attempt]);
 
   // التوسيطُ على ما اختاره المشرف يقع **مرةً عند الاختيار** لا عند كل استعلام:
   // خريطةٌ تعيد التوسيط كل خمس ثوانٍ تنتزع التحكم من يده وهو ينظر
@@ -460,17 +450,9 @@ export function LiveCanvas({ token: mapToken, center, drivers, rides, selected, 
     }
   }, [selected, drivers, rides]);
 
-  if (!mapToken) {
-    return (
-      <div className="ad-map-off">
-        <p>
-          عقدُ Mapbox غير مفعّل لهذه الدولة، فلا خريطة.
-          <br />
-          القائمةُ إلى الجانب كاملةٌ — فيها كلُّ ما ترسمه الخريطة.
-        </p>
-      </div>
-    );
-  }
-
-  return <div ref={holder} className="ad-map" />;
+  return (
+    <MapShell className="fill" state={state}>
+      <div ref={holder} className="ad-map" />
+    </MapShell>
+  );
 }

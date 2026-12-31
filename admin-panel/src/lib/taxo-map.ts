@@ -1,64 +1,59 @@
-/** **لغةُ «TaxoMap» على خرائط اللوحة** (A03 · A04) — الأرضُ والحدائقُ والطرقُ من رموز الهوية (`--t2-map-*`).
+/** **خريطةُ TAXO في اللوحة** (أمرُ المالك ٢٠٢٦-١٢-٣١) — نمطُ التطبيقين نفسُه (`open-map-style.ts`، منسوخٌ حرفاً) بفروقٍ تخصّ من يراقب:
  *
- * **كما يصبغ التطبيقان خرائطَهما** (`MapView` عند الراكب والكبتن: قاعدةُ Mapbox الهادئة ثمّ الصبغُ عند كلِّ تحميلٍ للستايل)،
- * **بفرقٍ واحدٍ مقصود**: اللوحةُ أداةُ مراقبة، **ومشرفٌ يرى سيارةً بلا اسمِ حيٍّ أو شارعٍ حولها لا يعرف أين هي** — فتبقى أسماءُ
- * الطرق والأحياء وتُخفى المعالمُ والمباني والحدود كما في الهوية. **ولا لونَ يُكتب هنا**: `paint` في mapbox لا يقرأ `var()`،
- * فتُقرأ القيمُ من الرموز على الحاوية — **وبلا رموزٍ لا صبغ**، فتبقى القاعدةُ كما هي.
+ * - **الشوارعُ تُرى في الثيمين**: كانت `#252a32` فوق أرضٍ `#13161b` — لا تُرى؛ فألوانُ اللوحة من رموزها (`--ad-map-*` في `t2/kit.css`)، ولكلِّ شارعٍ حافّة.
+ * - **والأسماءُ والمعالمُ أبكر** ممّا يراها الراكب: مشرفٌ ينظر إلى رحلةٍ كاملةٍ من بعيدٍ يحتاج أن يعرف الأحياءَ والشوارع.
+ *
+ * **والسمةُ تُكتب على الحاوية** (`data-map`) قبل أن تُقرأ ألوانُها — فلا يسبق التبديلُ وصولَ السمة إلى الصفحة.
  */
+import type { StyleSpecification } from "mapbox-gl";
 
-import type { Map as MapboxMap } from "mapbox-gl";
+import { buildOpenStyle, openTransformRequest, type OpenMapColors } from "@/lib/open-map-style";
 
-/** القاعدتان الهادئتان — والصبغُ فوقهما. */
-export const MAP_STYLE_LIGHT = "mapbox://styles/mapbox/light-v11";
-export const MAP_STYLE_DARK = "mapbox://styles/mapbox/dark-v11";
+export { openTransformRequest };
 
-/** الطرقُ الكبرى بلون الطريق والصغرى أخفت — كما ترسمهما «TaxoMap». */
-const MAJOR_ROADS = [
-  "motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link",
-  "secondary", "secondary_link", "tertiary", "tertiary_link",
-];
+type Layer = { id: string; type: string; minzoom?: number; paint?: Record<string, unknown>; layout?: Record<string, unknown> } & Record<string, unknown>;
 
-/** ما يبقى من الأسماء: الطرقُ والأحياءُ والمدن — **والمعالمُ تُخفى** كما في الهوية. */
-const KEEP_LABELS = /road-label|settlement|place-/;
+/** متى تظهر الأسماءُ هنا — أبكرُ من التطبيقين */
+const EARLIER: Record<string, number> = { "poi-label": 13, "road-label": 11.5, "settlement-subdivision-label": 10.5, "road-minor": 11.5 };
 
-export function taxoLook(instance: MapboxMap, host: HTMLElement) {
+/** **والأسماءُ أكبرُ وأكثفُ** — لوحةٌ على هاتفٍ تُقرأ من بُعد ذراع */
+const LAYOUT: Record<string, Record<string, unknown>> = {
+  "road-label": { "text-size": ["interpolate", ["linear"], ["zoom"], 11.5, 11, 14, 12.5, 18, 16], "symbol-spacing": 170, "text-max-angle": 45, "text-padding": 1 },
+  "settlement-subdivision-label": { "text-size": ["interpolate", ["linear"], ["zoom"], 10.5, 12, 16, 16] },
+  "poi-label": { "text-size": 12 },
+};
+
+export function panelStyle(host: HTMLElement, dark: boolean): StyleSpecification {
+  host.dataset.map = dark ? "dark" : "light";
   const css = getComputedStyle(host);
-  const token = (name: string) => css.getPropertyValue(name).trim();
-  const land = token("--t2-map-land");
-  const park = token("--t2-map-park");
-  const road = token("--t2-map-road");
-  const minor = token("--t2-map-road-minor");
-  if (!land || !park || !road || !minor) return;
-  const clutter = /building|^admin|waterway|-case|road-(path|steps|pedestrian|rail|construction)|aeroway|ferry|aerialway|transit|hillshade|contour/;
-  for (const layer of instance.getStyle()?.layers ?? []) {
-    const { id, type } = layer;
-    try {
-      if (type === "symbol") {
-        if (!KEEP_LABELS.test(id)) instance.setLayoutProperty(id, "visibility", "none");
-      } else if (clutter.test(id)) {
-        instance.setLayoutProperty(id, "visibility", "none");
-      } else if (type === "background") {
-        instance.setPaintProperty(id, "background-color", land);
-      } else if (type === "fill" && id === "land") {
-        instance.setPaintProperty(id, "fill-color", land);
-      } else if (type === "fill" && (id.startsWith("landcover") || id.startsWith("national-park"))) {
-        instance.setPaintProperty(id, "fill-color", park);
-      } else if (type === "fill" && id.startsWith("landuse")) {
-        instance.setPaintProperty(id, "fill-color", [
-          "match", ["get", "class"],
-          ["park", "pitch", "grass", "wood", "scrub", "garden", "national_park", "cemetery"], park,
-          land,
-        ]);
-      } else if (type === "line" && /^(road|bridge|tunnel)-/.test(id)) {
-        instance.setPaintProperty(id, "line-color", ["match", ["get", "class"], MAJOR_ROADS, road, minor]);
-      }
-    } catch {
-      // طبقةٌ لا تحمل هذه الخاصّية — تُترك كما هي
+  const color = (name: string) => css.getPropertyValue(`--ad-map-${name}`).trim();
+  const colors: OpenMapColors = {
+    land: color("land"),
+    park: color("park"),
+    water: color("water"),
+    building: color("building"),
+    road: color("road"),
+    roadMinor: color("road-minor"),
+    label: color("label"),
+    labelMinor: color("label-minor"),
+    halo: color("halo"),
+  };
+  const style = buildOpenStyle(colors, true) as { layers: Layer[] };
+  const layers: Layer[] = [];
+  for (const layer of style.layers) {
+    const next: Layer = { ...layer, ...(EARLIER[layer.id] !== undefined ? { minzoom: EARLIER[layer.id] } : {}) };
+    if (LAYOUT[layer.id]) next.layout = { ...next.layout, ...LAYOUT[layer.id] };
+    if (next.type === "symbol") next.paint = { ...next.paint, "text-halo-width": 1.8 };
+    if (layer.id === "road-major" || layer.id === "road-minor") {
+      const { "line-width": width, "line-color": _color, ...rest } = layer.paint ?? {};
+      layers.push({ ...next, id: `${layer.id}-edge`, paint: { ...rest, "line-color": color("edge"), "line-gap-width": width, "line-width": 1 } });
     }
+    layers.push(next);
   }
+  return { ...style, layers } as unknown as StyleSpecification;
 }
 
-/** **لونٌ من رمزٍ على الحاوية** — للخطوط التي ترسمها mapbox (لا تقرأ `var()`). */
+/** **لونٌ من رمزٍ على الحاوية** — للخطوط التي ترسمها المكتبة (لا تقرأ `var()`). */
 export function tokenColour(host: HTMLElement | null, name: string): string {
   if (!host) return "";
   return getComputedStyle(host).getPropertyValue(name).trim();

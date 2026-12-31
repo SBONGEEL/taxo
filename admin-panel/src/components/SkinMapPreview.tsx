@@ -25,20 +25,16 @@
  * ويظهر مكانَ الخريطة سببٌ مكتوب — فالمعاينةُ تفقد نصفَها ولا تختفي.
  */
 
-import mapboxgl from "mapbox-gl";
+import { MapShell, useMapAttempt } from "@/components/MapShell";
+import gl from "@/lib/gl";
 import { foldedAttribution } from "@/lib/map-attribution";
 import { useEffect, useMemo, useRef } from "react";
 
-import "mapbox-gl/dist/mapbox-gl.css";
 
-// **تشكيلُ العربية قبل إنشاء الخريطة** — للوحدة أثرٌ جانبيٌّ (تسجيلُ الملحق)
-// **يقع باستيراد الاسم كما يقع بالاستيراد المجرَّد**: الوحدةُ تُقيَّم مرّةً
-// عند أوّل استيرادٍ أياً كانت صيغتُه، فيسبق كلَّ `new mapboxgl.Map` هنا.
-import { MAP_LANGUAGE } from "@/lib/map-rtl";
 
 // **بلغة «TaxoMap» كخريطة الراكب** (٢٠٢٦-١٠-٠٧، §٦٢-ب/٥١): كانت `streets-v12` بألوانها ومعالمها — **والسؤالُ هنا «أتُقرأ المركبةُ وسط
 // ما على خريطة الراكب؟»**، وخريطةُ الراكب صارت «TaxoMap» في المظهرين (§٦٢-ب/٤٣). فقاعدةُ اللوحة الهادئةُ وصبغُها (`lib/taxo-map`)
-import { MAP_STYLE_DARK, MAP_STYLE_LIGHT, taxoLook } from "@/lib/taxo-map";
+import { openTransformRequest, panelStyle } from "@/lib/taxo-map";
 import { useTheme } from "@/lib/theme";
 
 /** **مقاسُ علامة الكبتن على خريطة الراكب** — ٣٠ بكسل CSS.
@@ -66,7 +62,6 @@ interface Props {
   onScaleChange: (next: number) => void;
   /** رسوماتُ مركباتٍ أخرى في الكتالوج — **لتُقرأ هذه بينها**. */
   neighbours?: string[];
-  token: string | null;
   rotates: boolean;
 }
 
@@ -81,13 +76,13 @@ export function SkinMapPreview({
   scalePercent,
   onScaleChange,
   neighbours = [],
-  token,
   rotates,
 }: Props) {
   const holder = useRef<HTMLDivElement | null>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   // **الستايلُ المعروضُ الآن** — يُقارَن به قبل التبديل، كـ`LiveCanvas`
-  const shown = useRef<string | null>(null);
+  const shown = useRef<boolean | null>(null);
+  const state = useMapAttempt();
   const subject = useRef<mapboxgl.Marker | null>(null);
   const extras = useRef<mapboxgl.Marker[]>([]);
   const { dark } = useTheme();
@@ -107,39 +102,34 @@ export function SkinMapPreview({
   }, [size]);
 
   useEffect(() => {
-    if (!token || !holder.current || map.current) return;
-    mapboxgl.accessToken = token;
+    if (!holder.current || map.current) return;
     const host = holder.current;
-    const style = dark ? MAP_STYLE_DARK : MAP_STYLE_LIGHT;
-    shown.current = style;
-    const instance = new mapboxgl.Map({
+    const instance = state.open(() => new gl.Map({
       container: host,
-      style,
-      language: MAP_LANGUAGE,
+      style: panelStyle(host, dark),
       center: CENTER,
       zoom: 15.4,
-      attributionControl: false,
-    });
-    foldedAttribution(instance, mapboxgl.AttributionControl);
+      attributionControl: false, transformRequest: openTransformRequest,
+    }));
+    if (!instance) return;
+    shown.current = dark;
+    foldedAttribution(instance, gl.AttributionControl);
     map.current = instance;
-    // **الصبغُ مع كلِّ ستايلٍ يُحمَّل** — تبديلُ المظهر يمسحه كما يمسح الطبقات
-    instance.on("style.load", () => taxoLook(instance, host));
     return () => {
       map.current?.remove();
       map.current = null;
     };
     // السمةُ تُبدَّل في أثرٍ منفصل — إعادةُ البناء عليها تُفقد الموضع
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [state.attempt]);
 
   // **يُبدَّل حين تتبدّل السمةُ لا عند التركيب** — `setStyle` بالستايل نفسِه «يُفرّق» عليه فيعيد ألوانَ Mapbox فوق الصبغ بلا `style.load`
   // يعيده (قاعدةُ `LiveCanvas` بعلّتها، ومثلُها أُصلح في معاينة الكبتن af9e7a4)؛ و`diff: false` تحميلٌ كاملٌ يطلق `style.load`
   useEffect(() => {
     const instance = map.current;
-    const style = dark ? MAP_STYLE_DARK : MAP_STYLE_LIGHT;
-    if (!instance || shown.current === style) return;
-    shown.current = style;
-    instance.setStyle(style, { diff: false } as Parameters<mapboxgl.Map["setStyle"]>[1]);
+    if (!instance || !holder.current || shown.current === dark) return;
+    shown.current = dark;
+    instance.setStyle(panelStyle(holder.current, dark), { diff: false } as Parameters<mapboxgl.Map["setStyle"]>[1]);
   }, [dark]);
 
   // **العلامةُ تُحدَّث ولا تُعاد** — قاعدةُ `LiveCanvas` نفسُها: إعادةُ بنائها
@@ -149,7 +139,7 @@ export function SkinMapPreview({
     if (!instance) return;
 
     if (!subject.current) {
-      subject.current = new mapboxgl.Marker({ element: shell() })
+      subject.current = new gl.Marker({ element: shell() })
         .setLngLat(CENTER)
         .addTo(instance);
     }
@@ -175,7 +165,7 @@ export function SkinMapPreview({
       face.style.border = "2px dashed currentColor";
       face.style.opacity = "0.5";
     }
-  }, [mapImage, size, rotates, token]);
+  }, [mapImage, size, rotates, state.attempt]);
 
   useEffect(() => {
     const instance = map.current;
@@ -213,22 +203,17 @@ export function SkinMapPreview({
         face.style.boxShadow = "0 0 0 4px rgba(255,255,255,.35)";
       }
       extras.current.push(
-        new mapboxgl.Marker({ element: node }).setLngLat(position).addTo(instance),
+        new gl.Marker({ element: node }).setLngLat(position).addTo(instance),
       );
     });
-  }, [neighbours, token]);
+  }, [neighbours, state.attempt]);
 
   return (
     <div>
       <div className="overflow-hidden rounded-14 border border-line">
-        {token ? (
-          <div ref={holder} className="h-170 w-full" />
-        ) : (
-          <div className="flex h-170 items-center justify-center bg-stripe px-20 text-center text-11.5 leading-note text-muted">
-            عقدُ Mapbox غيرُ مفعَّل، فلا خريطةَ تحت المركبة — والسحّابُ يعمل،
-            لكنّ الحكمَ على «أتُقرأ بين العلامات؟» يحتاج ما تحتها.
-          </div>
-        )}
+        <MapShell className="h-170 w-full" state={state}>
+          <div ref={holder} className="ad-map" />
+        </MapShell>
       </div>
 
       <div className="mt-12 flex items-center gap-12">

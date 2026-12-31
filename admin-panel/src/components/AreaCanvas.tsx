@@ -5,7 +5,7 @@
  * يجعل الخريطةَ الحيّةَ يوماً تضيف نقطةً بنقرةٍ منسيّة.
  *
  * **والتوكنُ من حيث يأخذه أخواه** (`config.providers.mapbox.public_token` يمرّره المستدعي) — لا مصدرَ ثانٍ. **والملحقُ العربيُّ**
- * من `lib/map-rtl` الواحد، لأن `setRTLTextPlugin` عامٌّ على الوحدة ويرمي إن نُودي مرّتين.
+ * من `lib/gl` الواحد، لأن `setRTLTextPlugin` عامٌّ على الوحدة ويرمي إن نُودي مرّتين.
  *
  * ## ثلاثُ قواعدَ كلُّها من واقع الأداة لا من الذوق
  *
@@ -20,18 +20,15 @@
  * هو ما رسمه المشرفُ بلا تكرار — والخلفيةُ تُغلقه (`services/facilities.py::_ring_wkt`).
  */
 
-import mapboxgl from "mapbox-gl";
+import { MapShell, useMapAttempt } from "@/components/MapShell";
+import gl from "@/lib/gl";
 import { foldedAttribution } from "@/lib/map-attribution";
 import { useEffect, useRef } from "react";
 
-import "mapbox-gl/dist/mapbox-gl.css";
 
-// **تشكيلُ العربية قبل إنشاء الخريطة** — للوحدة أثرٌ جانبيٌّ (تسجيلُ الملحق)
-// يقع عند أوّل استيرادٍ أياً كانت صيغتُه، فيسبق كلَّ `new mapboxgl.Map` هنا.
-import { MAP_LANGUAGE } from "@/lib/map-rtl";
 
 import type { LngLat } from "@/api/types";
-import { MAP_STYLE_DARK, MAP_STYLE_LIGHT, taxoLook, tokenColour } from "@/lib/taxo-map";
+import { openTransformRequest, panelStyle, tokenColour } from "@/lib/taxo-map";
 import { useTheme } from "@/lib/theme";
 
 const AREA_SOURCE = "facility-area";
@@ -39,7 +36,6 @@ const AREA_FILL = "facility-area-fill";
 const AREA_LINE = "facility-area-line";
 
 interface Props {
-  token: string | null;
   /** مركزُ البداية حين لا مضلّعَ بعد — **مطارُ العاصمة** يمرّره المستدعي لسوقه. */
   center: LngLat;
   points: LngLat[];
@@ -61,13 +57,14 @@ function paintVertex(shell: HTMLElement, index: number) {
   face.title = `النقطة ${index + 1} — اسحبها لتحرّكها`;
 }
 
-export function AreaCanvas({ token, center, points, onChange }: Props) {
+export function AreaCanvas({ center, points, onChange }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const vertices = useRef<mapboxgl.Marker[]>([]);
   const { dark } = useTheme();
   // **الستايلُ المعروضُ الآن** — يُقارَن به قبل التبديل (تحت)
-  const shown = useRef<string | null>(null);
+  const shown = useRef<boolean | null>(null);
+  const state = useMapAttempt();
 
   // **آخرُ النقاط والمُبلِّغ في مرجعين**: مُصغيا `click` و`dragend` يعيشان أطولَ من الرسمة التي سجّلتهما، **فقراءتُهما من
   // إغلاقهما تبني على نقاطِ لحظةِ التسجيل** — فتمحو النقرةُ الثالثةُ الثانية.
@@ -77,27 +74,25 @@ export function AreaCanvas({ token, center, points, onChange }: Props) {
   report.current = onChange;
 
   useEffect(() => {
-    if (!token || !holder.current || map.current) return;
-    mapboxgl.accessToken = token;
+    if (!holder.current || map.current) return;
     const host = holder.current;
-    const style = dark ? MAP_STYLE_DARK : MAP_STYLE_LIGHT;
-    shown.current = style;
-    const instance = new mapboxgl.Map({
+    const instance = state.open(() => new gl.Map({
       container: host,
-      style,
-      language: MAP_LANGUAGE,
+      style: panelStyle(host, dark),
       center,
       zoom: 12,
-      attributionControl: false,
-    });
-    foldedAttribution(instance, mapboxgl.AttributionControl);
+      attributionControl: false, transformRequest: openTransformRequest,
+    }));
+    if (!instance) return;
+    shown.current = dark;
+    foldedAttribution(instance, gl.AttributionControl);
     map.current = instance;
     // **مؤشّرُ الرسم** — النقرُ هنا يضيف، ولا يُقرأ يداً تسحب الخريطة
     instance.getCanvas().style.cursor = "crosshair";
 
     // **المجالُ مرّةً على المضلّع القائم** (رأسُ الملفّ ٣) — ومضلّعٌ جديدٌ يبدأ من المطار
     if (latest.current.length > 0) {
-      const bounds = new mapboxgl.LngLatBounds();
+      const bounds = new gl.LngLatBounds();
       for (const point of latest.current) bounds.extend(point);
       instance.fitBounds(bounds, { padding: 48, maxZoom: 16, duration: 0 });
     }
@@ -106,14 +101,13 @@ export function AreaCanvas({ token, center, points, onChange }: Props) {
     instance.on("load", paint);
     // **يُعاد بعد كلِّ تبديل سمة**: `setStyle` يمسح المصادرَ والطبقات — **والصبغُ معه** («TaxoMap»)
     instance.on("style.load", () => {
-      taxoLook(instance, host);
       paint();
     });
 
     instance.on("click", (event) => {
       // **النقرةُ على رأسٍ قائمٍ ليست نقطة** (رأسُ الملفّ ٢)
       const target = event.originalEvent.target as HTMLElement | null;
-      if (target?.closest(".mapboxgl-marker")) return;
+      if (target?.closest(".maplibregl-marker, .mapboxgl-marker")) return;
       // **ستُّ خاناتٍ عشرية** — ما تردّه الخلفيةُ نفسُها (`area_points`)، فلا يُقرأ المضلّعُ «تغيّر» لفرقٍ تحت المتر
       const point: LngLat = [
         Number(event.lngLat.lng.toFixed(6)),
@@ -129,16 +123,15 @@ export function AreaCanvas({ token, center, points, onChange }: Props) {
     };
     // التوكنُ وحدَه ينشئ الخريطة — والسمةُ والمركزُ الأوّليّان يُقرآن مرّةً
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [state.attempt]);
 
   // **يُبدَّل الستايلُ حين تتبدّل السمةُ لا عند التركيب** — وبـ`diff: false` تحميلٌ كاملٌ يطلق `style.load` فيعود الصبغُ
   // والمضلّع (العلّةُ مقيسةٌ ومكتوبةٌ في `RouteCanvas`)
   useEffect(() => {
     const instance = map.current;
-    const style = dark ? MAP_STYLE_DARK : MAP_STYLE_LIGHT;
-    if (!instance || shown.current === style) return;
-    shown.current = style;
-    instance.setStyle(style, { diff: false } as Parameters<mapboxgl.Map["setStyle"]>[1]);
+    if (!instance || !holder.current || shown.current === dark) return;
+    shown.current = dark;
+    instance.setStyle(panelStyle(holder.current, dark), { diff: false } as Parameters<mapboxgl.Map["setStyle"]>[1]);
   }, [dark]);
 
   // ── المضلّع ─────────────────────────────────────────────────────────────
@@ -163,7 +156,7 @@ export function AreaCanvas({ token, center, points, onChange }: Props) {
       const element = vertexShell();
       paintVertex(element, index);
       // **الموضع قبل `addTo`**: الإضافةُ ترسم فوراً وتقرأ الإحداثيات، فعلامةٌ بلا موضعٍ ترمي داخل تأثيرٍ وتُبيّض الشاشة
-      const marker = new mapboxgl.Marker({ element, draggable: true })
+      const marker = new gl.Marker({ element, draggable: true })
         .setLngLat(point)
         .addTo(instance);
       marker.on("dragend", () => {
@@ -180,19 +173,11 @@ export function AreaCanvas({ token, center, points, onChange }: Props) {
     while (list.length > points.length) list.pop()?.remove();
   }, [points]);
 
-  if (!token) {
-    return (
-      <div className="ad-map-off">
-        <p>
-          عقدُ Mapbox غير مفعّل لهذه الدولة، فلا خريطةَ تُرسم عليها المنطقة.
-          <br />
-          الاسمُ والرسمُ والتفعيلُ تُحفظ، والمنطقةُ القائمةُ تبقى كما هي.
-        </p>
-      </div>
-    );
-  }
-
-  return <div ref={holder} className="ad-map" />;
+  return (
+    <MapShell className="fill" state={state}>
+      <div ref={holder} className="ad-map" />
+    </MapShell>
+  );
 }
 
 /** يضيف مصدرَ المنطقة وطبقتيه إن غابت، ثمّ يكتب فيها — **لا يبنيها مرّتين**.

@@ -110,6 +110,19 @@ class RidePointOut(BaseModel):
     created_at: datetime
 
 
+class CaptainAtAcceptOut(BaseModel):
+    lat: float
+    lng: float
+    km: Decimal | None
+    minutes: int | None
+
+
+class PlannedLineOut(BaseModel):
+    """الطريقُ المقدَّر `[[lng, lat]…]` — وفارغٌ إن تعذّر، فتبقى النقطتان."""
+
+    points: list[list[float]]
+
+
 class AdminRideDetail(AdminRideRow):
     pickup_lat: float
     pickup_lng: float
@@ -153,3 +166,5 @@ class AdminRideDetail(AdminRideRow):
     # مسارٌ ناقصٌ مساراً كاملاً
     route: list[RidePointOut]
     route_truncated: bool
+    #: **أين كان الكابتنُ لحظةَ قبل** (أمرُ المالك ٣١/١٢، خرائطُ اللوحة) — `None` لرحلةٍ قُبلت قبل أن يُسجَّل
+    captain_at_accept: CaptainAtAcceptOut | None = None
