@@ -187,6 +187,12 @@ async def test_the_last_second_still_accepts_and_the_card_says_its_real_time(
     rider = await rider_session(client)
     ride = await request_ride(client, rider["headers"])
     await wait_for_offer(ride["id"], driver["driver_id"])
+
+    async def on_screen() -> bool:
+        return len(shown) >= 1
+
+    # الحجزُ يسبق الإرسالَ بلحظة
+    await wait_until(on_screen, timeout=10, message="لم تصل البطاقة")
     assert shown[0][2] == 4
     ttl = await get_redis_client().ttl(dispatch.driver_offer_key(driver["driver_id"]))
     assert 4 <= ttl <= 5
