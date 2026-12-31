@@ -27,13 +27,13 @@ class DispatchSetting(UUIDMixin, TimestampMixin, Base):
         server_default=text("'sequential'"),
     )
     offer_timeout_seconds: Mapped[int] = mapped_column(
-        Integer, nullable=False, server_default=text("7")
+        Integer, nullable=False, server_default=text("10")
     )
     max_attempts: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text("5")
     )
     total_timeout_seconds: Mapped[int] = mapped_column(
-        Integer, nullable=False, server_default=text("120")
+        Integer, nullable=False, server_default=text("180")
     )
     #: **تبريدٌ لا استبعادٌ دائم** — والصفرُ ممنوعٌ في القاعدة
     cooldown_seconds: Mapped[int] = mapped_column(
@@ -64,6 +64,8 @@ class DispatchSetting(UUIDMixin, TimestampMixin, Base):
     max_radius_km: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("35"))
     #: الطلبُ النسائيُّ بعد «انتظري، نوسّع البحث» — وقبلها يقف عند التوسعة الأولى
     gendered_wait_radius_km: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("40"))
+    #: **بطاقةُ غير المتّصل** — تبدأ حين يفتح الإشعارَ وتظهر أمامه (أمرُ المالك ٣١/١٢ الثاني، الترحيلة `0266`)
+    offline_offer_timeout_seconds: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("20"))
 
     __table_args__ = (
         UniqueConstraint("country_code", name="dispatch_settings_country"),
@@ -72,6 +74,7 @@ class DispatchSetting(UUIDMixin, TimestampMixin, Base):
             " AND max_radius_km BETWEEN expanded_radius_km AND 50 AND gendered_wait_radius_km BETWEEN 1 AND 50",
             name="dispatch_radius_range",
         ),
+        CheckConstraint("offline_offer_timeout_seconds BETWEEN 5 AND 120", name="dispatch_offline_offer_timeout_range"),
         CheckConstraint(
             "offer_timeout_seconds BETWEEN 3 AND 120",
             name="dispatch_offer_timeout_range",

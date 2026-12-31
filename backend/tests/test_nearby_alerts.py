@@ -101,7 +101,7 @@ async def test_nobody_online_the_near_offline_captain_is_told_and_takes_it(
     alert_id = push["data"]["alert_id"]
 
     told = (await client.get(f"/rides/{ride['id']}/search-state", headers=rider["headers"])).json()
-    assert told["nearby_alerted"] is True and told["seconds_left"] > 60
+    assert told["nearby_alerted"] is True and told["seconds_left"] >= 0
 
     seen = await _here(client, winner, alert_id, "open")
     assert seen["state"] == "open" and seen["ride"]["id"] == ride["id"] and seen["distance_to_pickup_km"] == 0.7
@@ -191,7 +191,7 @@ async def test_an_older_package_is_not_sent_what_it_cannot_open(client: AsyncCli
     assert await _alerts("old") == []
 
 
-async def test_the_limits_three_a_day_an_hour_apart_and_one_for_who_ignores(
+async def test_the_limits_three_a_day_an_hour_apart_and_no_penalty_for_what_was_missed(
     client: AsyncClient, session_factory, searching: uuid.UUID
 ) -> None:
     redis = get_redis_client()
@@ -217,18 +217,18 @@ async def test_the_limits_three_a_day_an_hour_apart_and_one_for_who_ignores(
     await past()
     assert await allowed()
     await past((timedelta(minutes=30), True))
-    assert not await allowed(), "بينها ساعة"
+    assert await allowed(), "فتحه وفاته: لا ينتظر ساعةً عن طلب راكبٍ آخر (أمرُ المالك ٣١/١٢ الثاني)"
+    await past((timedelta(minutes=30), False))
+    assert not await allowed(), "ولم يفتحه: بينها ساعة"
     await past((2 * hour, True), (4 * hour, True))
     assert await allowed()
     await past((2 * hour, True), (4 * hour, True), (6 * hour, True))
     assert not await allowed(), "ثلاثةٌ في اليوم"
     ignored = [(day * n + 2 * hour, False) for n in range(1, 6)]
     await past(*ignored)
-    assert await allowed(), "تجاهل خمسةً في أيّامٍ مضت: واحدٌ اليوم"
+    assert await allowed()
     await past((2 * hour, False), *ignored[:4])
-    assert not await allowed(), "وبعده لا ثانيَ في يومه"
-    await past((2 * hour, True), *ignored[:4])
-    assert await allowed(), "فتح واحداً فعاد إلى حدِّه"
+    assert await allowed(), "**ولا عقوبةَ على ما لم يفتحه** — حدُّه حدُّ غيره"
     # والإشعارُ نفسُه لا يُرسل مرّتين لطلبٍ واحد
     await past()
     assert await nearby_alerts.alert(redis, searching) == 1

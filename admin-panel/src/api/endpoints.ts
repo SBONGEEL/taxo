@@ -5,6 +5,9 @@
  */
 
 import type {
+  CaptainCandidate,
+  CaptainSendState,
+  WaitingRide,
   AdminAppInfo,
   LaunchGift,
   BoardOffer, CaptainInvitesRow, OfferLogRow, OffersBoard, WomenServiceState,
@@ -4234,3 +4237,14 @@ export async function exportTripInvoices(country: CountryCode, from: string, to:
   link.remove();
   URL.revokeObjectURL(link.href);
 }
+
+// ------------------------------------------------- «أرسل لهذا الكابتن» (أمرُ المالك ٣١/١٢/٢٠٢٦ الثاني) — بصلاحيّة `captain.send`
+
+export const listWaitingRides = (country_code: CountryCode, test_only?: boolean) =>
+  api.get<WaitingRide[]>("/admin/waiting-rides", { query: { country_code, test_only } });
+export const countWaitingRides = (country_code: CountryCode) =>
+  api.get<{ waiting: number }>("/admin/waiting-rides/count", { query: { country_code } });
+export const listRideCaptains = (rideId: string, q?: string) =>
+  api.get<CaptainCandidate[]>(`/admin/waiting-rides/${rideId}/captains`, { query: { q: q || undefined } });
+export const sendCaptain = (rideId: string, driverId: string) =>
+  api.post<{ id: string; state: CaptainSendState }>(`/admin/waiting-rides/${rideId}/send`, { driver_id: driverId });

@@ -93,6 +93,9 @@ const AlertSettingsScreen = lazy(() =>
 const AlertPreviewScreen = lazy(() =>
   import("@/screens/AlertPreview").then((m) => ({ default: m.AlertPreviewScreen })),
 );
+const WaitingRidesScreen = lazy(() =>
+  import("@/screens/WaitingRides").then((m) => ({ default: m.WaitingRidesScreen })),
+);
 const LiveMapScreen = lazy(() =>
   import("@/screens/LiveMap").then((m) => ({ default: m.LiveMapScreen })),
 );
@@ -768,6 +771,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <OverviewScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/waiting-rides"
+                    element={
+                      <Guarded>
+                        <WaitingRidesScreen />
                       </Guarded>
                     }
                   />

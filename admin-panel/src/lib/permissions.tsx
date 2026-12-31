@@ -31,6 +31,8 @@ export const COSMETIC_GIFTS_GRANT = "cosmetic_gifts.grant";
 export const LIVE_MAP_VIEW = "live_map.view";
 /** **إدارةُ المستخدمين** — مرآةُ `AdminPermission.USERS_MANAGE`: ومعها تصحيحُ هويّة مركبة الكابتن (SPEC §١٤٢) */
 export const USERS_MANAGE = "users.manage";
+/** **«إرسال كابتن لراكب»** — مرآةُ `AdminPermission.CAPTAIN_SEND` (أمرُ المالك ٣١/١٢ الثاني، البند ٢): حسّاسةٌ، بالاسم وحدَه */
+export const CAPTAIN_SEND = "captain.send";
 /** **نطاقُ الدولة** — مرآةُ `AdminPermission.COUNTRY_*` (الأمرُ الثاني/١): لا شيءَ منها = كلُّ الدول */
 export const COUNTRY_SCOPE: Record<string, string> = { JO: "country.jo", LY: "country.ly", DZ: "country.dz" };
 /** **الاستماعُ إلى تسجيلات المكالمات** — مرآةُ `AdminPermission.CALL_RECORDINGS_LISTEN`. */

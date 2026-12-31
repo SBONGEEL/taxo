@@ -45,6 +45,11 @@ from app.models.user import User
 
 logger = logging.getLogger(__name__)
 
+#: كم بعد انتهاء بطاقةٍ فاتته يعود إليه إشعارُها — والطلبُ ما زال يدور
+AGAIN_SECONDS = 10
+#: هامشُ الشبكة بعد آخر ثانيةٍ في البطاقة — أخو `dispatch.GRACE_SECONDS`
+GRACE_SECONDS = 2
+
 REQUEST_KIND = "nearby_request"
 GONE_KIND = "nearby_gone"
 
@@ -190,7 +195,10 @@ def quiet(rules: Rules, hour: int) -> bool:
 
 
 async def _within_limits(session: AsyncSession, driver_ids: list[uuid.UUID], rules: Rules, day_start: datetime) -> set[uuid.UUID]:
-    """**الحدُّ اليوميُّ والفاصلُ وعقوبةُ التجاهل** — من سجلِّ ما أُرسل نفسِه."""
+    """**الحدُّ اليوميُّ والفاصل** — من سجلِّ ما أُرسل نفسِه، ليهدأ الهاتف.
+
+    **ولا عقوبةَ على ما فاته** (أمرُ المالك ٣١/١٢ الثاني، يلغي «عقوبةَ التجاهل» من أمر ٢٩/١٢): من لم يفتح إشعاراتٍ سابقةً يصله ما يصل غيرَه،
+    **ومن فتح الأخيرَ وفاته لا ينتظر الفاصل** — طلبُ راكبٍ آخرَ يصله. وعمودا `ignored_*` باقيان ولا يُقرآن."""
     now = datetime.now(UTC)
     allowed: set[uuid.UUID] = set()
     today = dict(
@@ -206,15 +214,13 @@ async def _within_limits(session: AsyncSession, driver_ids: list[uuid.UUID], rul
     recent = select(NearbyAlert.driver_id, NearbyAlert.sent_at, NearbyAlert.opened_at, NearbyAlert.answered_at, rank).where(
         NearbyAlert.driver_id.in_(driver_ids)
     ).subquery()
-    last: dict[uuid.UUID, list] = {}
-    for row in (await session.execute(select(recent).where(recent.c.n <= rules.ignored_streak).order_by(recent.c.n))).all():
-        last.setdefault(row.driver_id, []).append(row)
+    last = {row.driver_id: row for row in (await session.execute(select(recent).where(recent.c.n == 1))).all()}
     for driver_id in driver_ids:
-        rows = last.get(driver_id, [])
-        if rows and rows[0].sent_at > now - timedelta(minutes=rules.gap_minutes):
+        row = last.get(driver_id)
+        missed = row is not None and row.opened_at is not None and row.answered_at is None
+        if row is not None and not missed and row.sent_at > now - timedelta(minutes=rules.gap_minutes):
             continue
-        ignored = len(rows) >= rules.ignored_streak and all(row.opened_at is None and row.answered_at is None for row in rows)
-        if today.get(driver_id, 0) < (min(rules.ignored_daily_limit, rules.daily_limit) if ignored else rules.daily_limit):
+        if today.get(driver_id, 0) < rules.daily_limit:
             allowed.add(driver_id)
     return allowed
 
@@ -344,6 +350,91 @@ async def alert(redis: Redis, ride_id: uuid.UUID) -> int:
         return 0
 
 
+def _cards(ride_id: uuid.UUID | str) -> str:
+    """**بطاقاتُ غير المتّصلين المفتوحةُ الآن** — معرّفُ الإشعار ولحظةُ انتهاء بطاقته."""
+    return f"nearby:cards:{ride_id}"
+
+
+async def card_left(redis: Redis, ride_id: uuid.UUID, alert_id: uuid.UUID, seconds: int, *, start: bool) -> int:
+    """**بطاقتُه تبدأ حين يفتح الإشعارَ وتظهر أمامه** (أمرُ المالك ٣١/١٢ الثاني) — ويعيد ما بقي منها. و`start` فتحٌ بيده: من انتهت بطاقتُه
+    والطلبُ ما زال يدور يأخذ بطاقةً جديدةً كاملة؛ وسؤالُ التطبيق عن حالها كلَّ ثوانٍ لا يمدّها."""
+    now = time.time()
+    end = await redis.zscore(_cards(ride_id), str(alert_id))
+    if end is None or (start and end <= now):
+        end = now + seconds
+        pipe = redis.pipeline()
+        pipe.zadd(_cards(ride_id), {str(alert_id): end})
+        pipe.expire(_cards(ride_id), 1800)
+        await pipe.execute()
+    return max(0, round(end - now))
+
+
+async def open_left(redis: Redis, ride_id: uuid.UUID) -> float:
+    """كم بقي من أطول بطاقةٍ مفتوحة — **البحثُ لا ينتهي وبيد أحدٍ بطاقةٌ حيّة**."""
+    top = await redis.zrange(_cards(ride_id), -1, -1, withscores=True)
+    return max(0.0, top[0][1] + GRACE_SECONDS - time.time()) if top else 0.0
+
+
+async def again(redis: Redis, ride_id: uuid.UUID) -> int:
+    """**فتح وفاته الوقت ⇐ يعود إليه الطلبُ وهو يدور** — إشعارُه نفسُه من جديد، بعد `AGAIN_SECONDS` من انتهاء بطاقته. ولا يرفع."""
+    from app.services import maps, notifications
+
+    try:
+        ended = await redis.zrangebyscore(_cards(ride_id), "-inf", time.time() - AGAIN_SECONDS)
+        if not ended:
+            return 0
+        ids = [uuid.UUID(item.decode() if isinstance(item, bytes) else item) for item in ended]
+        async with SessionLocal() as session:
+            ride = await session.get(Ride, ride_id)
+            if ride is None or ride.status is not RideStatus.SEARCHING:
+                return 0
+            rules = await rules_for(session, ride.country_code)
+            rows = (
+                await session.execute(
+                    select(NearbyAlert, Driver.user_id).join(Driver, Driver.id == NearbyAlert.driver_id)
+                    .where(NearbyAlert.id.in_(ids), NearbyAlert.outcome.is_(None), Driver.is_online.is_(False))
+                )
+            ).all()
+            await redis.zrem(_cards(ride_id), *ended)
+            if not rows:
+                return 0
+            around = await maps._open_nearby(ride.country_code, ride.pickup_lat, ride.pickup_lng)
+            local = await _local_now(session, ride.country_code)
+            sending = [
+                (user_id, await _message(session, ride, rules, row.id, (around or {}).get("area"), Spot(row.driver_id, row.distance_m or 0, 0), local))
+                for row, user_id in rows
+            ]
+            for user_id, message in sending:
+                await notifications._safe_notify(session, redis, user_id=user_id, message=message)
+            return len(sending)
+    except Exception:  # noqa: BLE001 - إشعارٌ متعثّرٌ لا يُسقط توزيعاً
+        logger.exception("nearby again failed ride=%s", ride_id)
+        return 0
+
+
+async def alert_one(session: AsyncSession, redis: Redis, *, ride: Ride, driver: Driver, distance_m: int | None) -> uuid.UUID:
+    """**من اختاره المشرفُ وهو غيرُ متّصل** (`captain_sends`) — الإشعارُ نفسُه، بلا حدٍّ يوميٍّ ولا ساعاتِ هدوء: إنسانٌ اختاره لراكبٍ ينتظر الآن.
+    وأُبلغ به من قبل ⇐ إشعارُه نفسُه من جديد. **ويُلتزم هنا قبل الإرسال**: ضغطتُه قد تسبق الالتزام."""
+    from app.services import maps, notifications
+
+    rules = await rules_for(session, ride.country_code)
+    alert_id = await session.scalar(
+        pg_insert(NearbyAlert)
+        .values(
+            id=uuid.uuid4(), ride_id=ride.id, driver_id=driver.id, country_code=ride.country_code,
+            scheduled=ride.scheduled_for is not None, distance_m=distance_m,
+        )
+        .on_conflict_do_update(constraint="nearby_alerts_once_per_ride", set_={"outcome": None, "answered_at": None})
+        .returning(NearbyAlert.id)
+    )
+    around = await maps._open_nearby(ride.country_code, ride.pickup_lat, ride.pickup_lng)
+    fresh = Spot(driver.id, distance_m or 0, 0 if distance_m is not None else rules.distance_fresh_minutes * 60 + 1)
+    message = await _message(session, ride, rules, alert_id, (around or {}).get("area"), fresh, await _local_now(session, ride.country_code))
+    await session.commit()
+    await notifications._safe_notify(session, redis, user_id=driver.user_id, message=message)
+    return alert_id
+
+
 async def withdraw(redis: Redis, ride_id: uuid.UUID) -> None:
     """**يختفي الإشعارُ عند الباقين** — أُخذ الطلبُ أو أُلغي أو انتهى بحثُه. ولا يرفع."""
     from app.services import notifications
@@ -420,7 +511,12 @@ async def _state(session: AsyncSession, ride: Ride | None, driver: Driver, rules
     if lat is None or lng is None:
         return "open", None
     metres = int(approach.distance_m(lat, lng, ride.pickup_lat, ride.pickup_lng))
-    return ("far" if metres > rules.radius_km * 1000 else "open"), metres
+    # **ومن اختاره المشرفُ رآه على الخريطة ببُعده** — فلا «بعيد» له
+    from app.services import captain_sends
+
+    if metres > rules.radius_km * 1000 and not await captain_sends.is_sent(session, ride.id, driver.id):
+        return "far", metres
+    return "open", metres
 
 
 async def look(session: AsyncSession, driver: Driver, alert_id: uuid.UUID, *, lat: float | None, lng: float | None) -> tuple[str, Ride | None, int | None]:
@@ -440,12 +536,13 @@ async def look(session: AsyncSession, driver: Driver, alert_id: uuid.UUID, *, la
     return state, ride, metres
 
 
-async def dismiss(session: AsyncSession, driver: Driver, alert_id: uuid.UUID) -> None:
-    """«ليس الآن» — جوابٌ لا تجاهل، **ولا أثرَ له على تقييمه**."""
+async def dismiss(session: AsyncSession, driver: Driver, alert_id: uuid.UUID) -> uuid.UUID:
+    """«ليس الآن» — جوابٌ لا تجاهل، **ولا أثرَ له على تقييمه**. ويعيد معرّفَ الطلب: لا يعود إليه وهو يدور."""
     row = await _mine(session, driver, alert_id, lock=True)
     if row.outcome is None:
         row.outcome, row.answered_at = "not_now", datetime.now(UTC)
     row.opened_at = row.opened_at or datetime.now(UTC)
+    return row.ride_id
 
 
 async def take(session: AsyncSession, driver: Driver, alert_id: uuid.UUID, *, lat: float, lng: float) -> tuple[str, Ride | None]:
@@ -459,7 +556,9 @@ async def take(session: AsyncSession, driver: Driver, alert_id: uuid.UUID, *, la
     row = await _mine(session, driver, alert_id, lock=True)
     ride = await session.get(Ride, row.ride_id)
     rules = await rules_for(session, row.country_code)
-    if not rules.enabled:
+    from app.services import captain_sends
+
+    if not rules.enabled and not await captain_sends.is_sent(session, row.ride_id, driver.id):
         raise NearbyAlertsOff()
     state, _ = await _state(session, ride, driver, rules, lat, lng)
     if state != "open" or ride is None:

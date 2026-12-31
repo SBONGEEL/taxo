@@ -72,7 +72,7 @@ async def mark_seen(redis: Redis, driver_id: uuid.UUID, ride_id: object) -> None
         await pipe.execute()
 
 
-async def record_if_unseen(redis: Redis, driver_id: uuid.UUID, ride_id: uuid.UUID, *, by_push: bool = False) -> bool:
+async def record_if_unseen(redis: Redis, driver_id: uuid.UUID, ride_id: uuid.UUID, *, by_push: bool = False, counted: bool = True) -> bool:
     """انقضت مهلتُه — يُسجَّل إن لم يُقَرّ به. ويقول أفات **يقيناً**.
 
     **و`by_push`: لا شاشةَ أمامه فخرج إشعاراً** يرسمه الهاتفُ بنفسه — ولا إقرارَ يصل من هناك. فيُعلَّق الحكم: موقعٌ يصل منه بعده
@@ -94,7 +94,9 @@ async def record_if_unseen(redis: Redis, driver_id: uuid.UUID, ride_id: uuid.UUI
         pipe.expire(_pushed_key(driver_id), HEARD_WINDOW_SECONDS)
     await pipe.execute()
     # **ولا يُحسب عليه في نسبة القبول** (قرارُ المالك ٢٠٢٦-١٢-٢٧) — يُطرح من «عُرض عليه»، ويُردّ إن تبيّن أنه رآه (`heard`)
-    await quality.record(redis, "unseen", driver_id, datetime.fromtimestamp(at, UTC))
+    # **ومرّةً للطلب الواحد مهما دار** — كما يُعدّ «عُرض عليه» مرّة (`dispatch._offer_to`)
+    if counted:
+        await quality.record(redis, "unseen", driver_id, datetime.fromtimestamp(at, UTC))
     return not by_push
 
 

@@ -39,6 +39,16 @@ from tests.helpers import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _room_for_every_card(monkeypatch: pytest.MonkeyPatch) -> None:
+    """**بطاقةُ التفاوض عشرون ثانيةً ولا تبدأ ناقصة** — ومدّةُ البحث في الاختبارات خمس، فتُرفع هنا كما هي في السوق."""
+    from dataclasses import replace
+
+    from app.services import dispatch_settings
+
+    monkeypatch.setattr(dispatch_settings, "DEFAULTS", replace(dispatch_settings.DEFAULTS, total_timeout_seconds=90))
+
+
 @pytest.fixture
 async def negotiation_on(session_factory, jordan_settings: None) -> None:
     async with session_factory() as session:
@@ -299,7 +309,7 @@ async def test_negotiation_is_sequential_even_in_a_broadcast_market(
     ride = (await _negotiate(client, rider, offer)).json()
     offered = await wait_for_offer(ride["id"])
     redis = get_redis_client()
-    assert await dispatch.broadcast_members(redis, uuid.UUID(ride["id"])) == set()
+    assert await dispatch.broadcast_members(redis, uuid.UUID(ride["id"])) == {offered}
     other = second["driver_id"] if offered == first["driver_id"] else first["driver_id"]
     # **الآخرُ غيرُ محجوز** — لا عرضَ عليه ولا حجز
     assert await redis.get(dispatch.driver_offer_key(other)) is None

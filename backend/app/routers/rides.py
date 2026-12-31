@@ -469,6 +469,10 @@ async def request_ride(
     await price_lock.release(get_redis_client(), rider_id=rider.id, quote_id=payload.quote_id)
     # قراءة جديدة: خطا العرض والطول محسوبان في القاعدة ولا يعودان مع INSERT
     body = _to_out(await rides_service.get_ride(session, ride.id))
+    # **وكابتنٌ أعدّه له مشرفٌ بعد بحثٍ انتهى بلا أحد** (أمرُ المالك ٣١/١٢ الثاني، البند ٢): طلبُه من جديد هو موافقتُه، فتصله البطاقةُ أوّلاً
+    from app.services import captain_sends
+
+    await captain_sends.follow(body.id)
     # التوزيع بعد الـ commit وحده (مهمته تقرأ الرحلة من جلسة أخرى) وبعد بناء
     # الرد، فلا تسبق `searching` الجوابَ الذي يقول `requested`
     dispatch.start(ride.id)
@@ -862,6 +866,10 @@ async def accept_ride(
 async def finish_accept(session, redis, *, ride: Ride, driver_id: uuid.UUID) -> RideOut:
     """**ما يلي القبولَ بعد أن التزم** — بابٌ واحدٌ للعرض وللإشعار القريب (`routers/nearby_alerts.py`)، فلا يُنسى فيه شيءٌ في أحدهما."""
     ride_id = ride.id
+    from app.services import captain_sends
+
+    # **ومن أرسله مشرفٌ يرى المشرفُ قبولَه** — قبل إيقاظ التوزيع، فهو من يغلق ما بقي مفتوحاً
+    await captain_sends.mark(ride_id, driver_id, "accepted")
     # إيقاظ مهمة التوزيع لتتوقف، ثم إعلام الطرفين — كلاهما بعد الـ commit
     await dispatch.notify_accepted(redis, ride_id)
     await dispatch.release_offer(redis, ride_id, driver_id)
@@ -910,9 +918,17 @@ async def decline_ride(
     """رفض الطلب أو تجاهله قبل انتهاء العدّاد (SPEC القسم 12.3).
 
     لا يمس حالة الرحلة: ينهي دور هذا الكبتن فقط فينتقل التوزيع للتالي بلا
-    انتظار بقية المهلة.
+    انتظار بقية المهلة. **ومن رفض بيده لا يعود إليه الطلبُ نفسُه** (أمرُ المالك ٣١/١٢ الثاني) — وطلبٌ جديدٌ من الراكب نفسِه يصله كغيره.
     """
-    await dispatch.require_offer(redis, ride_id, driver.id)
+    try:
+        await dispatch.require_offer(redis, ride_id, driver.id)
+    except RideOfferExpired:
+        # **رفضٌ وصل بعد انقضاء بطاقته بلحظة** — والطلبُ يدور وسيعود إليه: يُؤخذ رفضُه ولا يُردّ بخطأ
+        if not await dispatch.was_offered(redis, ride_id, driver.id):
+            raise
+        await dispatch.mark_refused(redis, ride_id, driver.id)
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    await dispatch.mark_refused(redis, ride_id, driver.id)
     # **ورفضُ عرضِ «تفاوض» يُسجَّل** (§٩٢-د) — سجلُّ اللوحة وما يُقاس عليه الإساءة
     offer = await session.scalar(select(Ride.negotiation_offer).where(Ride.id == ride_id))
     if offer is not None:
@@ -1044,7 +1060,7 @@ async def change_offer(
     await dispatch.stop(ride_id)
     await dispatch.withdraw_offer(session, redis, ride_id)
     await negotiation.take_counter(redis, ride_id)
-    await redis.delete(dispatch.cooldown_key(ride_id))
+    await dispatch.forget_rotation(redis, ride_id)
     body = _to_out(await rides_service.get_ride(session, ride_id))
     dispatch.start(ride_id)
     return body

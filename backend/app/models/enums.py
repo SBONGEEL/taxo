@@ -1755,6 +1755,9 @@ class AdminPermission(StrEnum):
     #: وإلغاؤه. **بنصّ المالك «صلاحيةٌ منفصلة، مطفأةٌ افتراضاً لغيره»** — فلا يملكها أحدٌ افتراضاً ولا المشرفُ الكامل
     #: (`permissions.SENSITIVE`)، وتُمنح بالاسم، وكلُّ فعلٍ بسببٍ في التدقيق.
     DRIVERS_EXCEPTIONAL = "drivers.exceptional"
+    #: **«إرسال كابتن لراكب»** (أمرُ المالك ٣١/١٢/٢٠٢٦ الثاني، البند ٢) — صفحةُ الركّاب المنتظرين (أسماؤهم ومواقعُ الكباتن حولهم) والإرسالُ منها.
+    #: «صلاحيّةٌ خاصّةٌ بها» — فلا يملكها أحدٌ افتراضاً ولا المشرفُ الكامل بلا منح (`permissions.SENSITIVE`)، وكلُّ إرسالٍ في التدقيق.
+    CAPTAIN_SEND = "captain.send"
     #: **نطاقُ الدولة** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً — تطبيقُ المشرف، الأمرُ الثاني/١، الترحيلة 0206): «الموظّفُ لا يرى إلا الدولَ التي
     #: تسمح بها صلاحيّاتُه». **من لا يملك أيّاً منها يرى الكلَّ كما كان** — فلا يتغيّر جوابٌ يومَ النشر — ومن مُنح بعضَها حُصر فيها
     #: (`permissions.allowed_countries`، ويحرسها `require_roles` على كلِّ بابٍ يحمل الدولة).
@@ -1938,3 +1941,19 @@ class GiftAudience(StrEnum):
     RIDER = "rider"
     CAPTAIN = "captain"
     BOTH = "both"
+
+
+class CaptainSendState(StrEnum):
+    """**حالُ «أرسل لهذا الكابتن»** (أمرُ المالك ٣١/١٢/٢٠٢٦ الثاني) — كما يراها المشرف (`models/captain_send.py`)."""
+
+    #: انتهى البحثُ ويُنتظر أن يطلب الراكبُ من جديد
+    WAITING_RIDER = "waiting_rider"
+    SENT = "sent"
+    #: إشعارٌ لغير متّصلٍ لم يُفتح
+    NOTIFIED = "notified"
+    ON_SCREEN = "on_screen"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+    EXPIRED = "expired"
+    UNFIT = "unfit"
+    ENDED = "ended"

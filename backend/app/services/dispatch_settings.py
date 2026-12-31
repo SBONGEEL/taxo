@@ -53,6 +53,8 @@ class DispatchRules:
     expanded_radius_km: int = 25
     max_radius_km: int = 35
     gendered_wait_radius_km: int = 40
+    #: **بطاقةُ غير المتّصل** (أمرُ المالك ٣١/١٢ الثاني) — تبدأ حين يفتح الإشعار
+    offline_offer_timeout_seconds: int = 20
 
     def radii(self, *, gendered: bool, waiting: bool) -> tuple[int, ...]:
         """دوائرُ البحث من الأضيق إلى الأوسع — **ولا تُجرَّب واسعةٌ إلا وما قبلها بلا مؤهَّل**، فالأقربُ أوّلاً دائماً.
@@ -68,12 +70,13 @@ class DispatchRules:
 
 
 #: **الافتراضيُّ يُقرأ من هنا لا من القاعدة**: سوقٌ بلا صفٍّ يوزّع كسوقٍ بصفّ.
-#: والأرقامُ هي التي أمر بها المالك 2026-08-30 — ٧ للمهلة و٣٠ للتبريد.
+#: والأرقامُ أمرُ المالك ٣١/١٢ الثاني: ١٠ ثوانٍ للبطاقة، وثلاثُ دقائقَ للبحث يدور فيها الطلب. **و`max_attempts` و`cooldown_seconds` لا يُقرآن**
+#: منذه — الدورانُ توقفه المدّةُ وحدَها، ومن فاتته البطاقةُ لا يُبرَّد — وعمودُهما باقٍ (لا هدم).
 DEFAULTS = DispatchRules(
     mode=DispatchMode.SEQUENTIAL,
-    offer_timeout_seconds=7,
+    offer_timeout_seconds=10,
     max_attempts=5,
-    total_timeout_seconds=120,
+    total_timeout_seconds=180,
     cooldown_seconds=30,
     broadcast_batch_size=4,
 )
@@ -102,4 +105,5 @@ async def rules_for(session: AsyncSession, country: CountryCode) -> DispatchRule
         expanded_radius_km=row.expanded_radius_km,
         max_radius_km=row.max_radius_km,
         gendered_wait_radius_km=row.gendered_wait_radius_km,
+        offline_offer_timeout_seconds=row.offline_offer_timeout_seconds,
     )

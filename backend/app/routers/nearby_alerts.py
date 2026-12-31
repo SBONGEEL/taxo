@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from app.core.deps import CurrentDriver, CurrentUser, DbSession, RedisDep
 from app.schemas.ride import RideOut
-from app.services import dispatch, nearby_alerts
+from app.services import captain_sends, dispatch, dispatch_settings, nearby_alerts
 
 router = APIRouter(prefix="/drivers/me/nearby-alerts", tags=["drivers"])
 
@@ -20,6 +20,11 @@ router = APIRouter(prefix="/drivers/me/nearby-alerts", tags=["drivers"])
 class SpotIn(BaseModel):
     lat: float | None = Field(default=None, ge=-90, le=90)
     lng: float | None = Field(default=None, ge=-180, le=180)
+
+
+class OpenIn(SpotIn):
+    #: **فتحه بيده** — من انتهت بطاقتُه والطلبُ ما زال يدور يأخذ بطاقةً جديدة. والسؤالُ الدوريُّ عن حالها بلاها
+    show: bool = False
 
 
 class HereIn(BaseModel):
@@ -35,6 +40,9 @@ class NearbyAlertOut(BaseModel):
     distance_to_pickup_km: float | None = None
     #: ما بقي من بحث الراكب — ينتهي فلا يُقبل
     seconds_left: int | None = None
+    #: **ما بقي من بطاقته هو** (أمرُ المالك ٣١/١٢ الثاني) — تبدأ حين يفتح الإشعار، ومدّتُها كلُّها معها ليُرسم العدّاد
+    card_seconds: int | None = None
+    card_total: int | None = None
     offer_net: dict | None = None
 
 
@@ -63,7 +71,7 @@ async def set_pref(payload: PrefIn, driver: CurrentDriver, user: CurrentUser, se
 
 
 @router.post("/{alert_id}/open", response_model=NearbyAlertOut)
-async def open_alert(alert_id: uuid.UUID, payload: SpotIn, driver: CurrentDriver, session: DbSession, redis: RedisDep) -> NearbyAlertOut:
+async def open_alert(alert_id: uuid.UUID, payload: OpenIn, driver: CurrentDriver, session: DbSession, redis: RedisDep) -> NearbyAlertOut:
     """**الضغطُ على الإشعار** — يفحص موقعَه الحاليَّ ويعيد البطاقةَ الحقيقيّة. **ولا يقبل وحدَه.**"""
     from app.services import surcharges
 
@@ -71,11 +79,16 @@ async def open_alert(alert_id: uuid.UUID, payload: SpotIn, driver: CurrentDriver
     if state != "open" or ride is None:
         await session.commit()
         return NearbyAlertOut(state=state)
+    seconds = (await dispatch_settings.rules_for(session, ride.country_code)).offline_offer_timeout_seconds
+    left = await nearby_alerts.card_left(redis, ride.id, alert_id, seconds, start=payload.show)
+    await captain_sends.mark(ride.id, driver.id, "on_screen")
     out = NearbyAlertOut(
         state=state,
         ride=RideOut.from_ride(ride),
         distance_to_pickup_km=round(metres / 1000, 1) if metres is not None else None,
         seconds_left=await nearby_alerts.told(redis, ride.id),
+        card_seconds=left,
+        card_total=seconds,
         offer_net=await surcharges.offer_net(session, ride=ride, driver_user_id=driver.user_id),
     )
     await session.commit()
@@ -107,8 +120,10 @@ async def accept_alert(alert_id: uuid.UUID, payload: HereIn, driver: CurrentDriv
 
 
 @router.post("/{alert_id}/dismiss", status_code=status.HTTP_204_NO_CONTENT)
-async def dismiss_alert(alert_id: uuid.UUID, driver: CurrentDriver, session: DbSession) -> Response:
-    """«ليس الآن»."""
-    await nearby_alerts.dismiss(session, driver, alert_id)
+async def dismiss_alert(alert_id: uuid.UUID, driver: CurrentDriver, session: DbSession, redis: RedisDep) -> Response:
+    """«ليس الآن» — **ولا يعود إليه الطلبُ نفسُه** ولو صار متّصلاً وهو يدور."""
+    ride_id = await nearby_alerts.dismiss(session, driver, alert_id)
     await session.commit()
+    await dispatch.mark_refused(redis, ride_id, driver.id)
+    await captain_sends.mark(ride_id, driver.id, "declined")
     return Response(status_code=status.HTTP_204_NO_CONTENT)

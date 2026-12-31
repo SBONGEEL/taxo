@@ -530,6 +530,8 @@ class DispatchSettingOut(BaseModel):
     total_timeout_seconds: int
     cooldown_seconds: int
     broadcast_batch_size: int
+    #: بطاقةُ غير المتّصل — تبدأ حين يفتح الإشعار
+    offline_offer_timeout_seconds: int = 20
     destination_daily_uses: int
     destination_detour_percent: int
     serves_lower_mode: ServesLowerMode = ServesLowerMode.OFF
@@ -573,8 +575,10 @@ class DispatchSettingUpdate(BaseModel):
     mode: DispatchMode | None = None
     offer_timeout_seconds: int | None = Field(default=None, ge=3, le=120)
     max_attempts: int | None = Field(default=None, ge=1, le=50)
-    total_timeout_seconds: int | None = Field(default=None, ge=10, le=900)
-    #: **والصفرُ ممنوع**: تبريدُ صفرٍ يعرض على الرافض نفسِه فوراً
+    #: **ثلاثُ دقائقَ أقصاها** (أمرُ المالك ٣١/١٢ الثاني)
+    total_timeout_seconds: int | None = Field(default=None, ge=30, le=180)
+    offline_offer_timeout_seconds: int | None = Field(default=None, ge=5, le=120)
+    #: **لا يُقرأ منذ ٣١/١٢** (ولا `max_attempts`): من فاتته البطاقةُ لا يُبرَّد — ويُقبل من لوحةٍ أقدم ولا أثرَ له
     cooldown_seconds: int | None = Field(default=None, ge=1, le=600)
     broadcast_batch_size: int | None = Field(default=None, ge=1, le=20)
     #: **«وجهتي»** (البند ١٥) — `0` يطفئها في السوق

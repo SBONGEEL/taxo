@@ -29,7 +29,7 @@ import { useCountries } from "@/lib/countries";
 import { useCountryConfig } from "@/lib/config";
 import { useCountry } from "@/lib/country";
 import { barOf } from "@/lib/nav-bar";
-import { LIVE_MAP_VIEW, SECURITY_MANAGE, TRIP_CHATS_READ, useActsAsOwner, useMyPermissions } from "@/lib/permissions";
+import { CAPTAIN_SEND, LIVE_MAP_VIEW, SECURITY_MANAGE, TRIP_CHATS_READ, useActsAsOwner, useMyPermissions } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import { useBackLayer } from "@/lib/back-layers";
@@ -156,6 +156,7 @@ export const GROUPS: NavGroup[] = [
     items: [
       // **بالصلاحيّة لا بالدور** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٤): المالكُ ومن مُنح «الخريطة الحيّة»
       // **والخريطةُ الواحدة** (أمرُ المالك ١٩/١٢): الحيّةُ وخريطةُ الكباتن والطلب بندٌ واحد — بثٌّ لحاملها، وأعدادٌ مجمَّعةٌ للمشرف
+      { label: "ركّاب ينتظرون كابتناً", icon: "pending_actions", to: "/waiting-rides", permission: CAPTAIN_SEND },
       { label: "الخريطة", icon: "map", to: "/live-map", adminOrPermission: LIVE_MAP_VIEW },
       { label: "الإحصاءات", icon: "insights", to: "/demand-stats", adminOnly: true },
       // **حدودُ المدن للإحصاءات** (أمرُ المالك ١٩/١٢ «خريطة الأردن» §٣) — لا أثرَ لها في سعرٍ ولا توزيع

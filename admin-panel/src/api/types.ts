@@ -2821,6 +2821,8 @@ export interface DispatchSetting {
   country_code: CountryCode;
   mode: DispatchMode;
   offer_timeout_seconds: number;
+  /** بطاقةُ غير المتّصل — تبدأ حين يفتح الإشعار (أمرُ المالك ٣١/١٢ الثاني) */
+  offline_offer_timeout_seconds: number;
   max_attempts: number;
   total_timeout_seconds: number;
   /** **تبريدٌ لا استبعادٌ دائم** — والصفرُ ممنوعٌ في القاعدة. */
@@ -5961,4 +5963,65 @@ export interface FinanceWaiting {
   person: FinancePerson;
   plan?: string | null;
   method?: string;
+}
+
+/** **«أرسل لهذا الكابتن»** (أمرُ المالك ٣١/١٢/٢٠٢٦ الثاني) — حالُ الإرسال كما يقولها الخادم */
+export type CaptainSendState = "waiting_rider" | "sent" | "notified" | "on_screen" | "accepted" | "declined" | "expired" | "unfit" | "ended";
+
+export interface CaptainSendRow {
+  id: string;
+  driver_id: string;
+  driver_name: string;
+  state: CaptainSendState;
+  reason: string | null;
+  /** وصلت شاشةَ هاتفه فعلاً */
+  reached: boolean;
+  online: boolean;
+  sent_at: string;
+  sent_by: string | null;
+}
+
+export interface WaitingSpot {
+  lat: number;
+  lng: number;
+  address: string | null;
+}
+
+export interface WaitingRide {
+  id: string;
+  country_code: CountryCode;
+  rider_id: string;
+  rider_name: string;
+  rider_phone: string | null;
+  pickup: WaitingSpot;
+  dropoff: WaitingSpot;
+  vehicle_category: string;
+  fare: string;
+  currency: Currency;
+  gendered: boolean;
+  /** `searching` يدور الآن · `ended` انتهى بحثُه للتوّ · `taken` قَبِله من أرسله المشرف */
+  state: "searching" | "ended" | "taken";
+  created_at: string;
+  waiting_seconds: number;
+  seconds_left: number;
+  offered: number;
+  refused: number;
+  sends: CaptainSendRow[];
+}
+
+export interface CaptainCandidate {
+  driver_id: string;
+  name: string;
+  phone: string | null;
+  online: boolean;
+  distance_km: number | null;
+  minutes: number | null;
+  lat: number | null;
+  lng: number | null;
+  vehicle: string | null;
+  plate: string | null;
+  category: string | null;
+  /** `null` يصلح — وإلا السببُ كما يُقرأ */
+  reason: string | null;
+  missed: boolean;
 }

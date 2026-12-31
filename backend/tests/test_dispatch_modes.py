@@ -2,9 +2,7 @@
 
 **وثلاثةُ ما يُقاس هنا كلُّها أشياءُ كانت مستحيلةً أمسِ**:
 
-1. **لا استبعادَ دائم**: من رفض يعود مرشَّحاً **في الطلب نفسِه** بعد تبريده.
-   وكان `tried: set` في ذاكرة المهمّة يستبعده بقيّةَ الرحلة، **فرحلةٌ بكبتنٍ
-   واحدٍ تنتهي `no_driver_found` بعد رفضةٍ واحدة**.
+1. **الدورانُ** صار في `test_offer_rotation.py` (أمرُ المالك ٣١/١٢/٢٠٢٦ الثاني): من فاتته البطاقةُ يعود إليه الطلب، ومن رفض بيده لا يعود.
 2. **والبثُّ يعرض على دفعةٍ معاً** — والقبولُ من أيِّ عضوٍ فيها يمرّ.
 3. **وإلغاءُ الراكب يطوي البطاقة فوراً** لا حين تنقضي مهلتُها. **وموضعُ الطيّ
    `finally`**، لأن الإلغاء يُلغي مهمّةَ التوزيع من داخل انتظارها.
@@ -43,44 +41,6 @@ def _rules(monkeypatch: pytest.MonkeyPatch, **overrides) -> None:
         "DEFAULTS",
         replace(dispatch_settings.DEFAULTS, **overrides),
     )
-
-
-async def test_a_refusing_driver_is_offered_again_in_the_same_ride(
-    client: AsyncClient,
-    jordan_settings: None,
-    session_factory,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """**التبريدُ لا الاستبعاد** — والكبتنُ الوحيدُ يرى الطلبَ مرّتين.
-
-    وقبل اليوم كان يُستبعد بقيّةَ الرحلة، **فرحلةٌ في سوقٍ فيه كبتنٌ واحدٌ
-    تموت على أول رفضة** ولو كان راجعاً بعد ثانيتين.
-    """
-    _rules(
-        monkeypatch,
-        offer_timeout_seconds=3,
-        cooldown_seconds=1,
-        total_timeout_seconds=25,
-        max_attempts=3,
-    )
-    driver = await _driver(client, session_factory, plate_number="AMM-1")
-    ride = await request_ride(client, await _rider(client))
-
-    await wait_for_offer(ride["id"], driver["driver_id"])
-    declined = await client.post(
-        f"/rides/{ride['id']}/decline", headers=driver["headers"]
-    )
-    assert declined.status_code in {200, 204}, declined.text
-
-    redis = get_redis_client()
-
-    async def _gone() -> bool:
-        return await dispatch.current_offer(redis, uuid.UUID(ride["id"])) is None
-
-    await wait_until(_gone, message="البطاقةُ لم تُطوَ بعد الرفض")
-
-    # **وهنا الفرقُ كلُّه**: يعود إليه بعد تبريده، في الطلب نفسِه
-    await wait_for_offer(ride["id"], driver["driver_id"])
 
 
 async def test_broadcast_shows_the_card_to_the_whole_batch_at_once(

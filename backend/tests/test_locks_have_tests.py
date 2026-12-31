@@ -24,6 +24,8 @@ TESTS = pathlib.Path(__file__).resolve().parent
 
 #: خدماتٌ تأخذ قفلاً ويحرسها اختبارُ تزامنٍ **باسمٍ آخر** — بعلّته.
 COVERED_ELSEWHERE: dict[str, str] = {
+    "captain_sends": "«أرسل لهذا الكابتن» (أمرُ المالك ٣١/١٢ الثاني) — يحرسه `test_captain_sends.py::test_two_staff_at_once_send_one_captain`:"
+    " مشرفان معاً لكابتنين ⇐ `[201, 409]`، والقيدُ الجزئيُّ الفريدُ في القاعدة خلفه",
     "captain_range": "«نطاق الكباتن» (أمرُ المالك ٣٠/١٢) — يحرسه `test_captain_range.py::test_two_saves_at_once_queue_and_each_records_what_it_replaced`:"
     " حفظان معاً لدولةٍ بلا صفّ ⇐ `[200, 200]` و«ما كان» في الثاني ما كتبه الأوّل",
     "nearby_alerts": "«طلب قريب» (أمرُ المالك ٢٩/١٢ ليلاً) — يحرسه `test_nearby_alerts.py`: كابتنان يقبلان الطلبَ نفسَه معاً ⇐ واحدٌ وحدَه يأخذه"

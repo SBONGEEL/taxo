@@ -4203,10 +4203,9 @@ function DispatchForm({
   // **الغائبُ يُعرض بالافتراضيّ لا فارغاً**: سوقٌ بلا صفٍّ **يوزّع فعلاً**
   // بهذه القيم، فحقلٌ فارغٌ كان سيُقرأ «معطَّل» وهو يعمل.
   const [mode, setMode] = useState<DispatchMode>(row?.mode ?? "sequential");
-  const [offer, setOffer] = useState(row?.offer_timeout_seconds ?? 7);
-  const [attempts, setAttempts] = useState(String(row?.max_attempts ?? 5));
-  const [total, setTotal] = useState(row?.total_timeout_seconds ?? 120);
-  const [cooldown, setCooldown] = useState(row?.cooldown_seconds ?? 30);
+  const [offer, setOffer] = useState(row?.offer_timeout_seconds ?? 10);
+  const [offline, setOffline] = useState(row?.offline_offer_timeout_seconds ?? 20);
+  const [total, setTotal] = useState(row?.total_timeout_seconds ?? 180);
   const [batch, setBatch] = useState(String(row?.broadcast_batch_size ?? 4));
   const [destUses, setDestUses] = useState(String(row?.destination_daily_uses ?? 2));
   const [detour, setDetour] = useState(String(row?.destination_detour_percent ?? 30));
@@ -4235,17 +4234,17 @@ function DispatchForm({
         </Select>
         <DurationField
           name="offer_timeout_seconds"
-          label="مهلة قبول العرض"
+          label="بطاقة الكابتن المتصل"
           value={offer}
           disabled={disabled}
           onChange={setOffer}
         />
         <DurationField
-          name="cooldown_seconds"
-          label="تبريد من صمت أو رفض"
-          value={cooldown}
+          name="offline_offer_timeout_seconds"
+          label="بطاقة غير المتصل — من لحظة فتح الإشعار"
+          value={offline}
           disabled={disabled}
-          onChange={setCooldown}
+          onChange={setOffline}
         />
         <Field
           name="broadcast_batch_size"
@@ -4256,18 +4255,9 @@ function DispatchForm({
           disabled={disabled || mode !== "broadcast"}
           onChange={(event) => setBatch(digits(event.target.value))}
         />
-        <Field
-          name="max_attempts"
-          label="عدد المحاولات"
-          dir="ltr"
-          inputMode="numeric"
-          value={attempts}
-          disabled={disabled}
-          onChange={(event) => setAttempts(digits(event.target.value))}
-        />
         <DurationField
           name="total_timeout_seconds"
-          label="مهلة البحث كلّه"
+          label="مدة البحث كلّه — 3 دقائق أقصاها"
           value={total}
           disabled={disabled}
           onChange={setTotal}
@@ -4340,25 +4330,22 @@ function DispatchForm({
         من 5 إلى 100.
       </p>
       <p className="mt-6 text-11 leading-note text-muted">
-        التبريدُ ليس استبعاداً: من صمت أو رفض يعود مرشَّحاً في الطلب نفسه بعد
-        انقضائه. واجعله أقصرَ من مهلة البحث كلّها بوضوح — تبريدٌ يساويها يعني
-        أنه لن يعود أبداً، وهو الاستبعادُ الدائم بعينه.
+        الطلبُ يدور بين الكباتن حتى يُقبل أو يُلغى أو تنتهي مدّةُ البحث: من لم يُعرض عليه أوّلاً (الأقرب فالأقرب)، ثم من فاتتهم البطاقة،
+        الأقدم انتظاراً أوّلاً. ومن ضغط «رفض» بنفسه لا يعود إليه الطلب نفسه.
       </p>
       <Button
         className="mt-14"
         size="sm"
-        // `offer_timeout_seconds` ge=3 و`cooldown_seconds` ge=1 — والصفرُ
-        // مرفوضٌ في الطرفين (`schemas/settings.py`)
-        disabled={disabled || offer === 0 || cooldown === 0}
+        // `offer_timeout_seconds` ge=3 و`offline_…` ge=5 و`total_…` من 30 إلى 180 (`schemas/settings.py`)
+        disabled={disabled || offer < 3 || offline < 5 || total < 30 || total > 180}
         loading={busy}
         onClick={() => {
           setBusy(true);
           updateDispatchSettings(country, {
             mode,
             offer_timeout_seconds: offer,
-            max_attempts: Number(attempts),
+            offline_offer_timeout_seconds: offline,
             total_timeout_seconds: total,
-            cooldown_seconds: cooldown,
             broadcast_batch_size: Number(batch),
             destination_daily_uses: Number(destUses),
             destination_detour_percent: Number(detour),

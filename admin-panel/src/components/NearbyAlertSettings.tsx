@@ -17,14 +17,11 @@ const NUMBERS: { key: keyof NearbySetting; label: string }[] = [
   { key: "spot_max_age_hours", label: "عمر آخر مكان (ساعة)" },
   { key: "distance_fresh_minutes", label: "تُذكر المسافة إن كان المكان أحدث من (دقيقة)" },
   { key: "wait_seconds", label: "انتظار المتصلين قبل الإرسال (ثانية)" },
-  { key: "extra_search_seconds", label: "زيادة مدة البحث بعد الإرسال (ثانية)" },
   { key: "batch_size", label: "كم كابتناً للطلب الواحد" },
   { key: "daily_limit", label: "أقصى عدد في اليوم للكابتن" },
   { key: "gap_minutes", label: "الفاصل بين إشعارين (دقيقة)" },
   { key: "quiet_from", label: "الهدوء من الساعة" },
   { key: "quiet_to", label: "الهدوء حتى الساعة" },
-  { key: "ignored_streak", label: "بعد كم إشعاراً متجاهلاً" },
-  { key: "ignored_daily_limit", label: "يصله في اليوم" },
 ];
 
 const TEXTS: { key: keyof NearbySetting; label: string }[] = [

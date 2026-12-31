@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from redis.asyncio import Redis
-from sqlalchemy import ColumnElement, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import SessionLocal
@@ -96,7 +96,14 @@ _SIGNAL_DECLINED = "declined"
 _SIGNAL_STOP = "stop"
 #: **«سعرٌ آخر» من الكبتن** (§٩٢-أ/٣) — يمدّ الدورةَ بمهلة الراكب، فلا تُطوى بطاقتُه وجوابُ الراكب في الطريق
 _SIGNAL_COUNTERED = "countered"
+#: **«أرسل لهذا الكابتن» من اللوحة** (أمرُ المالك ٣١/١٢ الثاني، البند ٢) — يوقظ الحلقةَ فتصله بطاقتُه فوراً (`captain_sends`)
+_SIGNAL_PICKED = "picked"
 _SIGNAL_TTL_SECONDS = 60
+
+#: **هامشُ الشبكة**: البطاقةُ تعرض مدّتَها كما هي، والخادمُ ينتظر بعدها ثانيتين — فقبولٌ في آخر ثانيةٍ يصل ويُقبل
+GRACE_SECONDS = 2
+#: كم يُترك من وُجد معروضاً عليه طلبٌ آخر قبل أن يُسأل ثانيةً
+BUSY_RETRY_SECONDS = 3.0
 
 # حذف مشروط بالقيمة: مهمة قديمة يجب ألا تمحو عرضاً أحدث للكبتن نفسه
 _RELEASE_OFFER = """
@@ -132,14 +139,14 @@ def signal_key(ride_id: uuid.UUID | str) -> str:
     return f"dispatch:signal:{ride_id}"
 
 
-def cooldown_key(ride_id: uuid.UUID | str) -> str:
-    """**مجموعةٌ مرتَّبةٌ بلحظة انتهاء التبريد** — لا مفتاحٌ لكلِّ كبتن.
+def served_key(ride_id: uuid.UUID | str) -> str:
+    """**من عُرض عليه هذا الطلبُ وفاته** — مجموعةٌ مرتَّبةٌ بلحظة انتهاء بطاقته، فيعود إلى **الأقدم انتظاراً** أوّلاً."""
+    return f"dispatch:served:{ride_id}"
 
-    **ولمَ واحدةٌ لا مفاتيحُ متفرّقة**: الحلقةُ تسأل «من في تبريده الآن؟» قبل
-    كلِّ دورة — سؤالٌ واحدٌ عن مجموعةٍ أرخصُ من `n` سؤالاً عن مفاتيح، **ولا
-    يحتاج معرفةَ الأسماء مسبقاً** وهي المشكلةُ نفسُها التي تجعل `mget` لا يصلح.
-    """
-    return f"dispatch:cooled:{ride_id}"
+
+def refused_key(ride_id: uuid.UUID | str) -> str:
+    """**من ضغط «رفض» بنفسه** — ولا يعود إليه الطلبُ نفسُه."""
+    return f"dispatch:refused:{ride_id}"
 
 
 def broadcast_key(ride_id: uuid.UUID | str) -> str:
@@ -192,35 +199,54 @@ async def broadcast_members(redis: Redis, ride_id: uuid.UUID) -> set[uuid.UUID]:
     return members
 
 
-async def cool_down(
-    redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUID, rules: DispatchRules
-) -> None:
-    """**تبريدٌ لا استبعادٌ دائم** (قرارُ المالك 2026-08-30).
+#: عمرُ مفتاحَي الدوران — أطولُ من أطول بحثٍ بهامش، ثمّ يزولان وحدَهما
+ROTATION_TTL_SECONDS = 1800
 
-    كان الرافضُ يُستبعد **بقيّةَ الرحلة** (`tried: set` في ذاكرة المهمّة).
-    **و١٢٠ ثانيةً كانت ستُبقيه استبعاداً دائماً** لأنها مهلةُ الرحلة كلِّها —
-    ولذلك ٣٠: تعيده حوالي المحاولة الرابعة، **فيراه ثانيةً في الطلب نفسِه
-    ولا يعود إليه فور رفضه**.
-    """
-    seconds = rules.cooldown_seconds
-    expiry = time.time() + seconds
+
+async def _ids_of(raw) -> list[uuid.UUID]:
+    out: list[uuid.UUID] = []
+    for item in raw:
+        try:
+            out.append(uuid.UUID(item.decode() if isinstance(item, bytes) else str(item)))
+        except ValueError:  # pragma: no cover - قيمةٌ تالفة
+            continue
+    return out
+
+
+async def mark_served(redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUID) -> None:
+    """**فاتته البطاقةُ فلا يُجمَّد ولا يُستبعد** (أمرُ المالك ٣١/١٢ الثاني، يعدّل تبريدَ ٣٠/٨): يصير آخرَ الدور — يسبقه من لم يُعرض عليه،
+    ثمّ من فاتته قبله. **ولا أثرَ خارج هذا الطلب**: المفتاحُ بمعرّف الرحلة وحدَها."""
     pipe = redis.pipeline()
-    pipe.zadd(cooldown_key(ride_id), {str(driver_id): expiry})
-    # **عمرُ المفتاح أطولُ من أطول رحلةِ بحث** — فلا يبقى بعد انتهائها
-    pipe.expire(cooldown_key(ride_id), seconds + rules.total_timeout_seconds)
+    pipe.zadd(served_key(ride_id), {str(driver_id): time.time()})
+    pipe.expire(served_key(ride_id), ROTATION_TTL_SECONDS)
     await pipe.execute()
 
 
-async def cooled_drivers(redis: Redis, ride_id: uuid.UUID) -> set[uuid.UUID]:
-    """من هم في تبريدهم **الآن** — والمنتهيةُ تُكنس في السؤال نفسِه."""
-    await redis.zremrangebyscore(cooldown_key(ride_id), "-inf", time.time())
-    cooled: set[uuid.UUID] = set()
-    for item in await redis.zrange(cooldown_key(ride_id), 0, -1):
-        try:
-            cooled.add(uuid.UUID(item))
-        except ValueError:  # pragma: no cover
-            continue
-    return cooled
+async def served_drivers(redis: Redis, ride_id: uuid.UUID) -> list[uuid.UUID]:
+    """من فاتتهم — **الأقدمُ انتظاراً أوّلاً**."""
+    return await _ids_of(await redis.zrange(served_key(ride_id), 0, -1))
+
+
+async def mark_refused(redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUID) -> None:
+    """**ضغط «رفض»** — لهذا الطلب وحدَه؛ وطلبٌ جديدٌ من الراكب نفسِه يصله كغيره."""
+    pipe = redis.pipeline()
+    pipe.sadd(refused_key(ride_id), str(driver_id))
+    pipe.expire(refused_key(ride_id), ROTATION_TTL_SECONDS)
+    await pipe.execute()
+
+
+async def refused_drivers(redis: Redis, ride_id: uuid.UUID) -> set[uuid.UUID]:
+    return set(await _ids_of(await redis.smembers(refused_key(ride_id))))
+
+
+async def was_offered(redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUID) -> bool:
+    """أعُرض عليه هذا الطلبُ يوماً — رفضٌ يصل بعد انقضاء بطاقته بلحظةٍ رفضٌ لا خطأ."""
+    return await redis.zscore(served_key(ride_id), str(driver_id)) is not None
+
+
+async def forget_rotation(redis: Redis, ride_id: uuid.UUID) -> None:
+    """**سعرٌ جديدٌ من الراكب بحثٌ جديد** (§٩٢-أ/٥) — من رفض القديمَ يُعرض عليه الجديد."""
+    await redis.delete(served_key(ride_id), refused_key(ride_id))
 
 
 async def release_offer(
@@ -299,9 +325,14 @@ async def notify_accepted(redis: Redis, ride_id: uuid.UUID) -> None:
 async def notify_declined(
     redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUID
 ) -> None:
-    """رفض صريح — ينتقل التوزيع للتالي بلا انتظار."""
+    """تُطوى بطاقتُه الآن وينتقل التوزيعُ للتالي بلا انتظار. **و«رفض» بيده يسبقها `mark_refused`** — ورفضُ الراكب سعرَه لا يمنعه."""
     await release_offer(redis, ride_id, driver_id)
     await _signal(redis, ride_id, f"{_SIGNAL_DECLINED}:{driver_id}")
+
+
+async def notify_picked(redis: Redis, ride_id: uuid.UUID) -> None:
+    """اختاره مشرف — والاختيارُ نفسُه في القاعدة (`captain_sends`)، وهذه توقظ الحلقةَ وحدَها."""
+    await _signal(redis, ride_id, _SIGNAL_PICKED)
 
 
 async def notify_countered(redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUID) -> None:
@@ -437,7 +468,74 @@ async def _eligible_levels(
     """
     if not driver_ids:
         return {}
+    clauses = await _clauses(
+        session, vehicle_category, gender=gender, airport=airport, country=country, rider_user_id=rider_user_id, extra=extra
+    )
+    rows = await session.execute(
+        select(Driver.id, Driver.level)
+        .join(User, Driver.user_id == User.id)
+        .where(
+            Driver.id.in_(driver_ids),
+            # **عالمُ الطالب وحدَه** (§٦٥-ج) — انظر آخرَ الشرح فوق
+            User.is_test.is_(test),
+            # **و`online=False` لإشعار «طلب قريب» وحدَه** (`nearby_alerts.alert`): الشروطُ كلُّها هي هي، والفرقُ أنه غيرُ متّصل
+            Driver.is_online.is_(online),
+            *[clause for _, clause in clauses],
+        )
+    )
+    return {driver_id: level for driver_id, level in rows.all()}
 
+
+#: **لِمَ لا يصلح هذا الكابتن** — نصُّ كلِّ شرطٍ كما يقرؤه المشرف (صفحةُ «إرسال كابتن»)
+WHY_NOT = {
+    "status": "حسابه غير معتمد",
+    "ride": "في رحلة الآن",
+    "debt": "موقوف لدين لم يُسدَّد",
+    "unconfirmed": "موقوف حتى يؤكّد مدفوعات وصلته",
+    "break": "في استراحة الآن",
+    "vehicle": "سيارته ليست من هذه الفئة",
+    "subscription": "لا اشتراك سارياً له",
+    "self": "هو صاحب الطلب نفسه",
+    "airport": "لم يفعّل طلبات المطار",
+    "gender": "لا يطابق اختيار الخدمة النسائية",
+    "offer": "لا يتّسع رصيده لعرض هذه الرحلة",
+}
+
+
+async def why_not(
+    session: AsyncSession,
+    driver_ids: list[uuid.UUID],
+    vehicle_category: str,
+    *,
+    gender: GenderMatch | None,
+    airport: bool,
+    country: CountryCode,
+    rider_user_id: uuid.UUID,
+    extra: Sequence[ColumnElement[bool]] = (),
+) -> dict[uuid.UUID, str | None]:
+    """**أوّلُ شرطٍ لا يستوفيه كلٌّ منهم** — و`None` لمن يصلح. **الشروطُ شروطُ التوزيع نفسُها** (`_clauses`)، فلا يُعرض صالحاً من يرفضه الإسناد."""
+    if not driver_ids:
+        return {}
+    clauses = await _clauses(session, vehicle_category, gender=gender, airport=airport, country=country, rider_user_id=rider_user_id, extra=extra)
+    rows = await session.execute(
+        select(Driver.id, *[func.coalesce(clause, False).label(f"c{n}") for n, (_, clause) in enumerate(clauses)])
+        .join(User, Driver.user_id == User.id)
+        .where(Driver.id.in_(driver_ids))
+    )
+    return {row[0]: next((WHY_NOT[code] for (code, _), ok in zip(clauses, row[1:], strict=True) if not ok), None) for row in rows.all()}
+
+
+async def _clauses(
+    session: AsyncSession,
+    vehicle_category: str,
+    *,
+    gender: GenderMatch | None,
+    airport: bool,
+    country: CountryCode | None,
+    rider_user_id: uuid.UUID | None,
+    extra: Sequence[ColumnElement[bool]],
+) -> list[tuple[str, ColumnElement[bool]]]:
+    """**شروطُ الأهليّة، كلٌّ باسمه** — يقرؤها التوزيعُ كلَّها معاً، ويقرؤها المشرفُ واحداً واحداً (`why_not`). بيتٌ واحدٌ فلا يفترقان."""
     busy = (
         select(Ride.id)
         .where(Ride.driver_id == Driver.id, Ride.status.in_(ACTIVE_DRIVER_STATUSES))
@@ -448,75 +546,72 @@ async def _eligible_levels(
     has_vehicle = await categories.driver_clause(session, country, vehicle_category)
     subscribed = subscriptions.covered_driver_ids_subquery().exists()
 
-    conditions = [
-        Driver.id.in_(driver_ids),
-        # **عالمُ الطالب وحدَه** (§٦٥-ج) — انظر آخرَ الشرح فوق
-        User.is_test.is_(test),
-        Driver.status == DriverStatus.APPROVED,
-        # **و`online=False` لإشعار «طلب قريب» وحدَه** (`nearby_alerts.alert`): الشروطُ كلُّها هي هي، والفرقُ أنه غيرُ متّصل
-        Driver.is_online.is_(online),
-        Driver.current_ride_id.is_(None),
+    clauses: list[tuple[str, ColumnElement[bool]]] = [
+        ("status", Driver.status == DriverStatus.APPROVED),
+        ("ride", and_(Driver.current_ride_id.is_(None), ~busy)),
         # **موقوفٌ لدَينِ سلفةٍ تجاوز مهلته** (البند ١٥): عمودٌ محضَّرٌ تكتبه
         # المهمّةُ الدورية وتطفئه لحظةُ السداد — وجمعُ دفترٍ هنا يضع حساباً
         # ماليّاً في مسارٍ يمرّ به كلُّ طلبٍ وكلُّ خريطةِ راكب
-        Driver.advance_blocked.is_(False),
+        #
         # **وموقوفٌ لمالِ كبتنٍ آخر في يده** (`CANCELLATION-FEE.md` §6-أ):
         # قبض رسمَ إلغاءٍ نقداً ولم يحوّله حتى انقضت مهلتُه. عمودٌ محضَّرٌ
         # بالشكل نفسِه ولسببه نفسِه، **ومنفصلٌ عن سابقه**: دَينان لمُقرِضَين
         # مختلفَين، وعمودٌ واحدٌ يحملهما يجعل سدادَ أحدهما يفتح بابَ الآخر
-        Driver.cancellation_carry_blocked.is_(False),
+        #
         # **وموقوفٌ لعمولةٍ قبضها بيده ولم تصلنا** (الترحيلة `0061`): عمودٌ
         # محضَّرٌ ثالثٌ بالشكل نفسِه، **ويُشعل فوق سقف اللوحة وحدَه** — وسقفٌ
         # غيرُ مكتوبٍ (`NULL`) لا يحجب أحداً، فلا يتغيّر شيءٌ حتى يُكتب الرقم.
-        Driver.debt_blocked.is_(False),
+        (
+            "debt",
+            and_(Driver.advance_blocked.is_(False), Driver.cancellation_carry_blocked.is_(False), Driver.debt_blocked.is_(False)),
+        ),
         # **وموقوفٌ لمدفوعاتٍ تنتظر تأكيدَه** (`design/PAYMENTS-UNCONFIRMED.md` §٧، SPEC §٦٤-ج): ثلاثٌ أو أقدمُها فوق
         # يومٍ، بعتبات سوقه. **مشتقٌّ هنا لا عمودٌ محضَّر** خلافَ إخوته فوقه — «يُرفع فور الحسم»، وعمودٌ تكتبه دورةٌ يُرفع
         # بعدها. **ومطفأً لا يحجب أحداً**: المفتاحُ أوّلُ شروطه
-        ~unconfirmed_rules.driver_blocked_clause(),
+        ("unconfirmed", ~unconfirmed_rules.driver_blocked_clause()),
         # **وفي استراحةٍ مؤقّتة** (أمرُ المالك ٢٠/١١ الرابع، البند ٤٤): متّصلٌ ولا عروضَ حتى `break_until` — **بساعة القاعدة**، فيعود
         # وحدَه لحظةَ انتهائها بلا مهمّةٍ تُطفئها. وفارغٌ لكلِّ من لم يأخذ استراحة، فلا يتغيّر شيءٌ والمفتاحُ مطفأ
-        driver_break.available_clause(),
-        has_vehicle,
-        subscribed,
-        ~busy,
+        ("break", driver_break.available_clause()),
+        ("vehicle", has_vehicle),
+        ("subscription", subscribed),
         # **شروطُ طلبٍ بعينه** (`first_ride.captain_conditions`) — فارغةٌ لكلِّ طلبٍ سواه
-        *extra,
+        *[("offer", clause) for clause in extra],
     ]
     # **لا يُطابَق الشخصُ مع نفسه** (أمرُ المالك ٢٠٢٦-١٠-٢٩، SPEC §21.6): حسابٌ بالدورين لا يأخذ رحلتَه هو — **بالحساب، وبأيِّ
     # جهازٍ سجّله الحسابان معاً** (`device_tokens.device_id`). وحدُّه مكتوب: معرّفُ الجهاز عشوائيٌّ لكلِّ تثبيت، فتطبيقا الراكب
     # والكبتن على هاتفٍ واحدٍ بحسابين مختلفين لا يتطابقان به
     if rider_user_id is not None:
-        conditions.append(Driver.user_id != rider_user_id)
+        clauses.append(("self", Driver.user_id != rider_user_id))
         rider_devices = select(DeviceToken.device_id).where(DeviceToken.user_id == rider_user_id)
-        conditions.append(
-            ~select(DeviceToken.id)
-            .where(DeviceToken.user_id == Driver.user_id, DeviceToken.device_id.in_(rider_devices))
-            .exists()
+        clauses.append(
+            (
+                "self",
+                ~select(DeviceToken.id)
+                .where(DeviceToken.user_id == Driver.user_id, DeviceToken.device_id.in_(rider_devices))
+                .exists(),
+            )
         )
     # **«طلبات المطار» يُشعلها الكبتنُ بنفسه** (§٦٣-ج/٢): رحلةٌ تحمل مرفقاً لا تُعرض على من لم يُشعلها
     if airport:
-        conditions.append(Driver.accepts_airport.is_(True))
+        clauses.append(("airport", Driver.accepts_airport.is_(True)))
     if gender is not None:
         if gender.preference is not GenderPreference.ANY:
-            conditions.append(User.gender == Gender(gender.preference.value))
+            clauses.append(("gender", User.gender == Gender(gender.preference.value)))
             # الختمُ شرطٌ لا زينة: بغيره يصير الحقلُ ادّعاءً يكتبه صاحبه
-            conditions.append(User.gender_verified_at.is_not(None))
-        conditions.append(
-            Driver.gender_preference == GenderPreference.ANY
-            if gender.rider_gender is None
-            else or_(
-                Driver.gender_preference == GenderPreference.ANY,
-                Driver.gender_preference
-                == GenderPreference(gender.rider_gender.value),
+            clauses.append(("gender", User.gender_verified_at.is_not(None)))
+        clauses.append(
+            (
+                "gender",
+                Driver.gender_preference == GenderPreference.ANY
+                if gender.rider_gender is None
+                else or_(
+                    Driver.gender_preference == GenderPreference.ANY,
+                    Driver.gender_preference
+                    == GenderPreference(gender.rider_gender.value),
+                ),
             )
         )
-
-    rows = await session.execute(
-        select(Driver.id, Driver.level)
-        .join(User, Driver.user_id == User.id)
-        .where(*conditions)
-    )
-    return {driver_id: level for driver_id, level in rows.all()}
+    return clauses
 
 
 async def eligible_driver_ids(
@@ -556,6 +651,7 @@ async def _ranked_candidates(
     gender: GenderMatch | None = None,
     test: bool = False,
     rules: DispatchRules | None = None,
+    widest: bool = False,
 ) -> list[geo.DriverPresence]:
     """المؤهَّلون مرتَّبين من الأقرب — **قائمةٌ لا واحد**.
 
@@ -579,7 +675,8 @@ async def _ranked_candidates(
 
     rider = await session.get(User, ride.rider_id)
     premium = rider is not None and await rider_offers.priority_for(session, rider)
-    for radius in radii[-1:] if premium else radii:
+    # **و`widest` لمن فاتتهم البطاقة**: ترتيبُهم بالانتظار لا بالقرب، فتُسأل الدائرةُ كلُّها مرّةً واحدة
+    for radius in radii[-1:] if premium or widest else radii:
         presences = [
             presence
             for presence in await geo.nearby(
@@ -769,6 +866,33 @@ async def _freshened(
     return updated, unanswered
 
 
+async def _next_batch(
+    session: AsyncSession,
+    redis: Redis,
+    *,
+    ride: Ride,
+    wanted: int,
+    gender: GenderMatch | None,
+    test: bool,
+    rules: DispatchRules,
+    skip: set[uuid.UUID],
+    fresh_allowed: bool = True,
+) -> list[geo.DriverPresence]:
+    """**الدور** (أمرُ المالك ٣١/١٢ الثاني، البند ١): من لم يُعرض عليه أوّلاً — الأقربُ فالأقرب ولو اتّسعت الدائرة — ثمّ من فاتتهم، **الأقدمُ
+    انتظاراً أوّلاً**. ومن رفض بيده خارجَه. ولا غيرَه ⇐ يعود إليه مباشرةً."""
+    out = await refused_drivers(redis, ride.id) | skip
+    served = await served_drivers(redis, ride.id)
+    if fresh_allowed:
+        ranked = await _ranked_candidates(session, redis, ride=ride, tried=out | set(served), gender=gender, test=test, rules=rules)
+        if ranked:
+            return ranked[:wanted]
+    if not any(driver_id not in out for driver_id in served):
+        return []
+    ranked = await _ranked_candidates(session, redis, ride=ride, tried=out, gender=gender, test=test, rules=rules, widest=True)
+    waited = {driver_id: place for place, driver_id in enumerate(served)}
+    return sorted((p for p in ranked if p.driver_id in waited), key=lambda p: waited[p.driver_id])[:wanted]
+
+
 async def _next_candidate(
     session: AsyncSession,
     redis: Redis,
@@ -867,8 +991,9 @@ async def pending_offer_frame(
     raw = await redis.get(key)
     if raw is None:
         return None
-    remaining = await redis.ttl(key)
-    if remaining is None or remaining <= 0:
+    # **والهامشُ ليس وقتاً يُعرض** — البطاقةُ المستعادةُ تعدّ ما تعدّه الأولى
+    remaining = (await redis.ttl(key) or 0) - GRACE_SECONDS
+    if remaining <= 0:
         return None
 
     ride_id = raw.decode() if isinstance(raw, bytes) else str(raw)
@@ -907,14 +1032,16 @@ async def _offer_to(
     candidate: geo.DriverPresence,
     driver_user_id: uuid.UUID,
     timeout: int,
+    counted: bool = True,
 ) -> None:
     """يُظهر البطاقةَ على شاشةِ كبتنٍ بعينه — بابٌ واحدٌ للنمطين.
 
     **وجلسةٌ قصيرةٌ للإشعار وحدَه**: البثُّ لا يحتاجها، لكن Push يقرأ أجهزةَ
     الكبتن من القاعدة — ولا تُحجز جلسةٌ طوال انتظار المهلة من أجل ذلك.
     """
-    # **عرضٌ يُحصى** (البند ٣) — مقامُ نسبة القبول
-    await quality.record(redis, "offered", candidate.driver_id)
+    # **عرضٌ يُحصى** (البند ٣) — مقامُ نسبة القبول. **والطلبُ الواحدُ مرّةً مهما دار**: بطاقةٌ عادت إليه ليست طلباً آخرَ يُحسب عليه
+    if counted:
+        await quality.record(redis, "offered", candidate.driver_id)
     async with SessionLocal() as session:
         await notifications.publish_ride_offer(
             session,
@@ -930,11 +1057,10 @@ async def _fold(
     redis: Redis,
     ride_id: uuid.UUID,
     held: dict[uuid.UUID, uuid.UUID],
-    rules: DispatchRules,
     *,
     timed_out: bool = False,
 ) -> None:
-    """يطوي بطاقاتِ دورةٍ انتهت، ويضع أصحابَها في تبريدهم.
+    """يطوي بطاقاتٍ انتهت، ويضع أصحابَها آخرَ الدور.
 
     **و`timed_out` لانقضاء المهلة وحدَه** — لا لإلغاء الراكب ولا لمن سبقه غيرُه: عندها يُسأل أبلغته البطاقةُ أصلاً، وما لم يبلغه
     يُحفظ «فاتك طلب» (`missed_offers`). **ولا أثرَ له في غير البلاغ.**
@@ -944,9 +1070,10 @@ async def _fold(
     await redis.srem(broadcast_key(ride_id), *[str(d) for d in held])
     for driver_id, driver_user_id in held.items():
         await release_offer(redis, ride_id, driver_id)
-        await cool_down(redis, ride_id, driver_id, rules)
+        again = await was_offered(redis, ride_id, driver_id)
+        await mark_served(redis, ride_id, driver_id)
         missed = timed_out and await missed_offers.record_if_unseen(
-            redis, driver_id, ride_id, by_push=not await socket_presence.foreground_devices(redis, driver_user_id)
+            redis, driver_id, ride_id, by_push=not await socket_presence.foreground_devices(redis, driver_user_id), counted=not again
         )
         await events.publish_offer_expired(
             redis, driver_user_id=driver_user_id, ride_id=ride_id, missed=missed
@@ -977,7 +1104,6 @@ async def _run(ride_id: uuid.UUID) -> None:
     from app.services import rides as rides_service
 
     redis = get_redis_client()
-    attempts = 0
     # **ما تحمله الشاشاتُ الآن**: كبتن → مستخدمُه. **ويُطوى في `finally`**
     # لأن إلغاءَ الراكب يُلغي هذه المهمّة **من داخل الانتظار**، فالسطورُ التي
     # تليه لا تُنفَّذ أبداً — وكانت البطاقةُ تبقى على شاشة الكبتن حتى تنقضي
@@ -986,6 +1112,7 @@ async def _run(ride_id: uuid.UUID) -> None:
     rules: DispatchRules = _DEFAULTS
     # **«طلب قريب» لغير المتّصلين** (أمرُ المالك ٢٩/١٢ ليلاً): `alerted` جُرّب مرّةً لهذا الطلب، و`reached` كم أُبلغ فعلاً
     alerted, reached = False, 0
+    asked_again = 0.0
     began = time.monotonic()
 
     # `requested → searching`: من هنا فصاعداً الراكب يرى «نبحث عن كبتن»
@@ -1013,15 +1140,15 @@ async def _run(ride_id: uuid.UUID) -> None:
                 rules,
                 mode=DispatchMode.SEQUENTIAL,
                 offer_timeout_seconds=bargain.driver_timeout_seconds,
-                max_attempts=bargain.max_drivers or rules.max_attempts,
             )
         await session.commit()
 
     nearby_rules = await nearby_alerts.rules_for_dispatch(country)
-    # **«انتظري، نوسّع البحث»** (§٦٤-ج/٤-٣): دقائقُ أكثر بمحاولاتٍ أكثر — اختارت أن تنتظر
-    extra = WIDEN_EXTRA_SECONDS if widened else 0
-    max_attempts = rules.max_attempts * (2 if widened else 1)
-    deadline = time.monotonic() + rules.total_timeout_seconds + extra
+    # **والدورانُ توقفه مدّةُ البحث وحدَها لا عددُ محاولات** (أمرُ المالك ٣١/١٢ الثاني) — و«انتظري، نوسّع البحث» (§٦٤-ج/٤-٣) تزيدها كما كانت
+    longest = began + rules.total_timeout_seconds + (WIDEN_EXTRA_SECONDS if widened else 0)
+    deadline = longest
+    #: من وُجد معروضاً عليه طلبٌ آخر ⇐ متى يُسأل ثانيةً
+    busy: dict[uuid.UUID, float] = {}
 
     # **المشاركةُ تُجرَّب قبل أوّل عرض** (12-ي): المقعدُ الثاني في سيارةٍ سائرةٍ
     # أصلاً أسرعُ للراكب وأربحُ للكبتن من إيقاظ سيارةٍ أخرى — وإن لم يوجد، تمضي
@@ -1031,9 +1158,75 @@ async def _run(ride_id: uuid.UUID) -> None:
     if await _try_sharing(ride_id):
         return
 
+    #: متى تنتهي بطاقةُ كلٍّ — **مدّةُ كلِّ بطاقةٍ كاملةٌ دائماً**
+    ends: dict[uuid.UUID, float] = {}
+
+    async def show(candidate: geo.DriverPresence, driver_user_id: uuid.UUID) -> bool:
+        """يحجزه ويعرض عليه — و`False` إن كان معروضاً عليه طلبٌ آخرُ الآن."""
+        ttl = rules.offer_timeout_seconds + GRACE_SECONDS
+        if not await _reserve_offer(redis, ride_id, candidate.driver_id, ttl, distance_km=candidate.distance_km):
+            busy[candidate.driver_id] = time.monotonic() + BUSY_RETRY_SECONDS
+            return False
+        held[candidate.driver_id] = driver_user_id
+        ends[candidate.driver_id] = time.monotonic() + ttl
+        # **والعضويّةُ لكلِّ نمط**: مختارُ المشرف يُعرض عليه مع من بيده البطاقةُ الآن، والمفتاحُ المفردُ يحمل واحداً
+        pipe = redis.pipeline()
+        pipe.sadd(broadcast_key(ride_id), str(candidate.driver_id))
+        pipe.expire(broadcast_key(ride_id), max(ttl, int(max(ends.values()) - time.monotonic()) + 1))
+        await pipe.execute()
+        return True
+
+    async def tell(ride: Ride, candidate: geo.DriverPresence) -> None:
+        await _offer_to(
+            redis,
+            ride=ride,
+            candidate=candidate,
+            driver_user_id=held[candidate.driver_id],
+            timeout=rules.offer_timeout_seconds,
+            counted=not await was_offered(redis, ride_id, candidate.driver_id),
+        )
+
+    async def show_picked() -> None:
+        """**من اختاره المشرفُ تصله بطاقتُه الآن قبل غيره** — متّصلاً ببطاقته، وغيرَ متّصلٍ بإشعاره. ومعه من بيده بطاقةٌ حيّةٌ إلى نهايتها."""
+        nonlocal reached
+        from app.services import captain_sends
+
+        picked = await captain_sends.next_for(redis, ride_id, match=match, test=test, rules=rules)
+        if picked is None:
+            return
+        async with SessionLocal() as session:
+            ride = await _load_ride(session, ride_id)
+        if ride is None or ride.status != RideStatus.SEARCHING:
+            return
+        if picked.presence is None:
+            reached += 1
+            return
+        if picked.presence.driver_id in held:
+            await captain_sends.mark(ride_id, picked.presence.driver_id, "on_screen")
+        elif await show(picked.presence, picked.user_id):
+            await tell(ride, picked.presence)
+            await captain_sends.mark(ride_id, picked.presence.driver_id, "on_screen")
+
+    async def close(gone: dict[uuid.UUID, uuid.UUID], *, timed_out: bool = False, refused: bool = False) -> None:
+        from app.services import captain_sends
+
+        for driver_id in gone:
+            held.pop(driver_id, None)
+            ends.pop(driver_id, None)
+        await _fold(redis, ride_id, gone, timed_out=timed_out)
+        for driver_id in gone:
+            if refused:
+                await captain_sends.mark(ride_id, driver_id, "declined")
+            elif timed_out:
+                await captain_sends.mark(ride_id, driver_id, "expired")
+
+    async def pause(seconds: float) -> bool:
+        """انتظارٌ توقظه الإشارة (اختيارُ مشرف، قبولٌ من إشعار) — ويقول أجاءت «قِف»."""
+        return await _wait_for_signal(redis, ride_id, seconds) == _SIGNAL_STOP
+
+    match: GenderMatch | None = None
     try:
-        # **وبعد أن أُبلغ غيرُ المتّصلين ينتظرهم البحثُ إلى مهلته** ولو نفدت محاولاتُ المتّصلين
-        while (attempts < max_attempts or reached) and time.monotonic() < deadline:
+        while True:
             async with SessionLocal() as session:
                 ride = await _load_ride(session, ride_id)
                 # أُلغيت أو قُبلت من مسار آخر — لا شأن للتوزيع بها بعد الآن
@@ -1051,24 +1244,25 @@ async def _run(ride_id: uuid.UUID) -> None:
                     ride=ride,
                     gender=await rider_gender(session, ride.rider_id),
                 )
-                # **التبريدُ يُقرأ في كلِّ دورة**، وهو الفرقُ كلُّه عن `tried`:
-                # مجموعةٌ **تنقص** بمرور الوقت لا مجموعةٌ تكبر أبداً
-                ranked = await _ranked_candidates(
-                    session,
-                    redis,
-                    ride=ride,
-                    tried=await cooled_drivers(redis, ride_id),
-                    gender=match,
-                    test=test,
-                    rules=rules,
-                )
-                wanted = (
-                    rules.broadcast_batch_size
-                    if rules.mode is DispatchMode.BROADCAST
-                    else 1
-                )
-                chosen = ranked[:wanted]
+                now = time.monotonic()
+                # **لا تبدأ بطاقةٌ لا تكتمل**: ما بقي أقلُّ من مدّتها ينتهي البحثُ عنده — إلا أوّلَ عرضٍ في الطلب
+                room = deadline - now >= rules.offer_timeout_seconds or not (reached or await served_drivers(redis, ride_id))
+                chosen: list[geo.DriverPresence] = []
                 user_ids: dict[uuid.UUID, uuid.UUID] = {}
+                if room and now < deadline:
+                    served_count = len(await served_drivers(redis, ride_id))
+                    chosen = await _next_batch(
+                        session,
+                        redis,
+                        ride=ride,
+                        wanted=rules.broadcast_batch_size if rules.mode is DispatchMode.BROADCAST else 1,
+                        gender=match,
+                        test=test,
+                        rules=rules,
+                        skip={driver_id for driver_id, until in busy.items() if until > now},
+                        # **و«كم كابتناً» في التفاوض من إعداده** (§٩٢-أ/٣) — يدور الطلبُ بينهم ولا يزيدون عليه
+                        fresh_allowed=bargain is None or not bargain.max_drivers or served_count < bargain.max_drivers,
+                    )
                 if chosen:
                     user_ids = {
                         driver_id: user_id
@@ -1081,79 +1275,65 @@ async def _run(ride_id: uuid.UUID) -> None:
                         ).all()
                     }
 
-            # **المتّصلون أوّلاً**: لا متّصلَ قريباً ⇐ يُبلَّغ غيرُهم فوراً، وإلا بعد الثواني المضبوطة بلا قبول. مرّةً لكلِّ طلب
-            if nearby_rules.enabled and not alerted and (not chosen or time.monotonic() - began >= nearby_rules.wait_seconds):
+            # **المتّصلون أوّلاً**: لا متّصلَ قريباً ⇐ يُبلَّغ غيرُهم فوراً، وإلا بعد الثواني المضبوطة بلا قبول
+            if room and nearby_rules.enabled and not alerted and (not chosen or time.monotonic() - began >= nearby_rules.wait_seconds):
                 alerted = True
-                reached = await nearby_alerts.alert(redis, ride_id)
-                if reached:
-                    deadline = max(deadline, time.monotonic() + nearby_rules.extra_search_seconds)
-                    await nearby_alerts.tell_rider(redis, ride, count=reached, seconds_left=int(deadline - time.monotonic()))
+                told = await nearby_alerts.alert(redis, ride_id)
+                reached += told
+                if told:
+                    await nearby_alerts.tell_rider(redis, ride, count=told, seconds_left=int(deadline - time.monotonic()))
+            # **ومن فتح إشعارَه وفاتته بطاقتُه يعود إليه الطلبُ كغيره** — إشعارُه نفسُه من جديد
+            elif reached and time.monotonic() - asked_again >= nearby_alerts.AGAIN_SECONDS:
+                asked_again = time.monotonic()
+                await nearby_alerts.again(redis, ride_id)
 
-            if attempts >= max_attempts:
-                # المتّصلون استُنفدوا — وما بقي انتظارُ من أُبلغ
-                await asyncio.sleep(IDLE_POLL_SECONDS)
-                continue
-
-            # لا أحد قريب بعد — ننتظر ظهور كبتن، والانتظار خارج الجلسة حتى لا
-            # يُحجز اتصال بالقاعدة طوال المهلة. ولا تُحتسب محاولةٌ على غيابهم.
-            if not chosen:
-                await asyncio.sleep(IDLE_POLL_SECONDS)
-                continue
-
-            held = {}
-            for candidate in chosen:
-                driver_user_id = user_ids.get(candidate.driver_id)
-                if driver_user_id is None:  # pragma: no cover - صفٌّ اختفى
-                    continue
-                if not await _reserve_offer(
-                    redis,
-                    ride_id,
-                    candidate.driver_id,
-                    rules.offer_timeout_seconds,
-                    distance_km=candidate.distance_km,
-                ):
-                    # معروضٌ عليه طلبٌ آخر الآن — **يُبرَّد لا يُستبعد**، فقد
-                    # يفرغ قبل أن ينتهي بحثُنا
-                    await cool_down(redis, ride_id, candidate.driver_id, rules)
-                    continue
-                held[candidate.driver_id] = driver_user_id
-
-            if not held:
-                # كلُّ من وجدناه مشغولٌ الآن — ولا تُحتسب محاولة
-                await asyncio.sleep(IDLE_POLL_SECONDS)
-                continue
-
-            attempts += 1
-            if rules.mode is DispatchMode.BROADCAST:
-                pipe = redis.pipeline()
-                pipe.sadd(broadcast_key(ride_id), *[str(d) for d in held])
-                pipe.expire(broadcast_key(ride_id), rules.offer_timeout_seconds)
-                await pipe.execute()
-
-            # تُمسح إشاراتُ المحاولة السابقة حتى لا يُقرأ رفضٌ قديمٌ جواباً الآن — **إلا «قِف»**: إلغاءٌ وصل بين جولتين ينهي المهمّة
+            # تُمسح إشاراتُ الجولة السابقة حتى لا يُقرأ رفضٌ قديمٌ جواباً الآن — **إلا «قِف»**: إلغاءٌ وصل بين جولتين ينهي المهمّة
             if await _clear_signals(redis, ride_id):
                 return
-            for candidate in chosen:
-                if candidate.driver_id in held:
-                    await _offer_to(
-                        redis,
-                        ride=ride,
-                        candidate=candidate,
-                        driver_user_id=held[candidate.driver_id],
-                        timeout=rules.offer_timeout_seconds,
-                    )
+            # **المختارُ قبل الدور** — وإلا أخذ الدورُ مكانَه عشرَ ثوانٍ
+            await show_picked()
 
-            # **ورفضُ واحدٍ في البثِّ لا ينهي الدورة**: تُطوى بطاقتُه وحدَه
-            # ويبقى الباقون — وتنتهي الدورةُ بقبولٍ أو بخلوّ الدفعة أو بالمهلة.
-            round_end = time.monotonic() + rules.offer_timeout_seconds
+            if not held and not room or time.monotonic() >= deadline and not held:
+                # **انتهت المدّة** — إلا بطاقةً فتحها غيرُ متّصلٍ الآن: تكتمل مدّتُها له
+                left = await nearby_alerts.open_left(redis, ride_id)
+                if left <= 0:
+                    break
+                if await pause(min(left, 1)):
+                    return
+                continue
+
+            if not held and chosen:
+                # **قُبل أو أُلغي بين القراءة والعرض** — إبلاغُ غير المتّصلين أعلاه يأخذ ثوانيَ، والإشارةُ مُحيت
+                async with SessionLocal() as session:
+                    if await session.scalar(select(Ride.status).where(Ride.id == ride_id)) != RideStatus.SEARCHING:
+                        return
+                fresh = [p for p in chosen if user_ids.get(p.driver_id) is not None and await show(p, user_ids[p.driver_id])]
+                for candidate in fresh:
+                    await tell(ride, candidate)
+            if not held:
+                # لا أحد قريبٌ بعد، أو كلُّ من وجدناه مشغولٌ الآن — والانتظارُ خارج الجلسة حتى لا يُحجز اتصالٌ بالقاعدة
+                if await pause(min(IDLE_POLL_SECONDS, max(deadline - time.monotonic(), 0.1))):
+                    return
+                continue
+
+            # **ورفضُ واحدٍ لا ينهي الدورة**: تُطوى بطاقتُه وحدَه ويبقى الباقون — وتنتهي بقبولٍ أو بخلوّها، ولكلٍّ مهلتُه
             accepted = False
             #: **عرضٌ مقابلٌ لم يُجَب بعد** — يُقرأ لحظةَ إشارته، ويُمحى بأيِّ جوابٍ من الراكب (القبولُ يُنهي الجولة، والرفضُ إشارةُ رفض)
             countered: tuple[uuid.UUID, Decimal] | None = None
-            while held and time.monotonic() < round_end:
-                remaining = min(round_end, deadline) - time.monotonic()
-                if remaining <= 0:
-                    break
-                signal = await _wait_for_signal(redis, ride_id, remaining)
+            while held:
+                now = time.monotonic()
+                over = {driver_id: held[driver_id] for driver_id, end in ends.items() if end <= now}
+                if over:
+                    # **عرضٌ مقابلٌ لم يُجب عنه** ينقضي هنا — رفضٌ يمضي به الطلبُ إلى التالي بسعر الراكب (§٩٢-أ/٦)
+                    if countered is not None and countered[0] in over:
+                        await _expire_counter(redis, ride_id, countered)
+                        countered = None
+                        # **وانقضاؤه رفضٌ** بالوعد نفسِه: جولةٌ كاملةٌ للتالي ولو استنفد الانتظارُ مهلةَ البحث
+                        deadline = max(deadline, time.monotonic() + rules.offer_timeout_seconds + GRACE_SECONDS)
+                    # صمتوا: تُطوى بطاقاتُهم ويصيرون آخرَ الدور
+                    await close(over, timed_out=True)
+                    continue
+                signal = await _wait_for_signal(redis, ride_id, min(ends.values()) - now)
                 if signal == _SIGNAL_ACCEPTED:
                     accepted = True
                     break
@@ -1161,19 +1341,26 @@ async def _run(ride_id: uuid.UUID) -> None:
                     # **أُلغيت من عاملٍ آخر** (§٧٥-د/٢) — والبطاقاتُ يطويها بابُ الإلغاء (`withdraw_offer`)
                     return
                 if signal is None:
-                    break
+                    continue
+                if signal == _SIGNAL_PICKED:
+                    # **ورحلةُ التفاوض كابتنٌ واحدٌ في كلِّ مرّة** — يُعرض على المختار بعد من بيده البطاقة
+                    if bargain is None:
+                        await show_picked()
+                    continue
                 if signal.startswith(_SIGNAL_COUNTERED) and bargain is not None:
                     # **جوابُ الراكب له مهلتُه كاملة** — والثانيةُ الزائدةُ ليسبق انقضاءُ العرض المقابل طيَّ البطاقة
                     extended = time.monotonic() + bargain.rider_timeout_seconds + 1
-                    round_end = max(round_end, extended)
                     deadline = max(deadline, extended)
                     pending = await negotiation.pending_counter(redis, ride_id)
                     countered = pending[:2] if pending is not None else None
+                    # **أجاب الكابتنُ فمهلتُه انقضت** — وما يُنتظر الآن جوابُ الراكب وحدَه
+                    for driver_id in ends:
+                        ends[driver_id] = extended
                     continue
                 if signal.startswith(_SIGNAL_DECLINED):
                     if countered is not None:
                         # **رفضُ الراكب عرضاً مقابلاً يَعِد بالتالي** (§٩٢-أ/٤) — فلا تأكل مهلةُ جوابه جولةَ من بعده
-                        deadline = max(deadline, time.monotonic() + rules.offer_timeout_seconds)
+                        deadline = max(deadline, time.monotonic() + rules.offer_timeout_seconds + GRACE_SECONDS)
                     countered = None
                     _, _, raw = signal.partition(":")
                     try:
@@ -1181,9 +1368,7 @@ async def _run(ride_id: uuid.UUID) -> None:
                     except ValueError:  # pragma: no cover - قيمة تالفة
                         continue
                     if refuser in held:
-                        await cool_down(redis, ride_id, refuser, rules)
-                        await redis.srem(broadcast_key(ride_id), str(refuser))
-                        held.pop(refuser, None)
+                        await close({refuser: held[refuser]}, refused=True)
 
             if accepted:
                 # ## **من فاز تبقى بطاقتُه، ومن لم يفز تُطوى بطاقتُه فوراً**
@@ -1201,18 +1386,9 @@ async def _run(ride_id: uuid.UUID) -> None:
                         select(Ride.driver_id).where(Ride.id == ride_id)
                     )
                 held.pop(winner, None)
-                await _fold(redis, ride_id, held, rules)
+                await _fold(redis, ride_id, held)
                 held = {}
                 return
-
-            # **عرضٌ مقابلٌ لم يُجب عنه** ينقضي هنا — رفضٌ يمضي به الطلبُ إلى التالي بسعر الراكب (§٩٢-أ/٦)
-            if countered is not None:
-                await _expire_counter(redis, ride_id, countered)
-                # **وانقضاؤه رفضٌ** بالوعد نفسِه: جولةٌ كاملةٌ للتالي ولو استنفد الانتظارُ مهلةَ البحث
-                deadline = max(deadline, time.monotonic() + rules.offer_timeout_seconds)
-            # صمتوا أو رفضوا: تُطوى البطاقاتُ ويدخل أصحابُها التبريد — **ومن رفض خرج من `held`، فالباقي صمتَ أو لم تصله**
-            await _fold(redis, ride_id, held, rules, timed_out=True)
-            held = {}
 
         await _mark_no_driver_found(redis, ride_id)
     finally:
@@ -1221,7 +1397,10 @@ async def _run(ride_id: uuid.UUID) -> None:
         # على شاشة الكبتن حتى تنقضي مهلتُها، وقد يقبل رحلةً أُلغيت.
         if held:
             with contextlib.suppress(Exception):
-                await _fold(redis, ride_id, held, rules)
+                await _fold(redis, ride_id, held)
+        from app.services import captain_sends
+
+        await captain_sends.finish(ride_id)
         # **ويختفي الإشعارُ عند الباقين** بأيِّ نهاية: قُبل أو أُلغي أو انتهى البحث
         if reached:
             await nearby_alerts.withdraw(redis, ride_id)

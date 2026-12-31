@@ -96,6 +96,8 @@ SENSITIVE: frozenset[AdminPermission] = frozenset(
         AdminPermission.FOUNDERS_EXPORT,
         # **و«إعطاء هدايا التأثيرات والسيارات»** (أمرُ المالك ١٧/١٢ السابع) — «صلاحيّةٌ مستقلّة»: للمالك ومن يمنحه بالاسم
         AdminPermission.COSMETIC_GIFTS_GRANT,
+        # **و«إرسال كابتن لراكب»** (أمرُ المالك ٣١/١٢ الثاني) — أسماءُ المنتظرين ومواقعُ الكباتن حولهم: «صلاحيّةٌ خاصّةٌ بها»
+        AdminPermission.CAPTAIN_SEND,
     }
 )
 
