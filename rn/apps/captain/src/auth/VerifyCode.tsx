@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { fonts, space } from '@taxo/core';
-import { Button, LineIcon, Press, Txt, useUi } from '@taxo/ui';
+import { Button, Field, LineIcon, Press, Txt, useUi } from '@taxo/ui';
 
 import { ApiError } from '@/api/client';
 import type { ChallengeResponse, OtpChannel, VerificationMethod } from '@/api/types';
@@ -38,7 +38,8 @@ interface Props {
   phone: string;
   method: VerificationMethod;
   otpLength: number | null;
-  requestChallenge: (channel?: OtpChannel) => Promise<ChallengeResponse>;
+  /** `email` حين يتعذّر واتساب ويكتب صاحبُ الرقم بريدَه — الخلفيّةُ ترسل رمزَ الرقم نفسَه إليه */
+  requestChallenge: (channel?: OtpChannel, email?: string) => Promise<ChallengeResponse>;
   /** يسلّم **إثباتاً** جاهزاً للإرسال مع بقيّة الطلب */
   onProven: (verificationToken: string) => void;
   /** «تعديل الرقم» */
@@ -60,16 +61,20 @@ export function VerifyCode({ phone, method, otpLength, requestChallenge, onProve
   const [channel, setChannel] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [fallback, setFallback] = useState<OtpChannel | null>(null);
+  // **واتساب لا يعمل الآن ⇒ البريدُ مخرجٌ في الشاشة نفسِها** (أمرُ المالك ٣١/١٢) — الخلفيّةُ تقول أيَنفع قبل أن يُعرض
+  const [mailOffered, setMailOffered] = useState(false);
+  const [mail, setMail] = useState('');
   const length = otpLength ?? 6;
 
   const send = useCallback(
-    async (pick?: OtpChannel) => {
+    async (pick?: OtpChannel, address?: string) => {
       setSending(true);
       setError(null);
       setFallback(null);
       try {
         if (method === 'firebase') throw new Error(tr('التحقق من رقم هاتفك غير متاح حالياً. حاول بعد قليل.'));
-        const response = await requestChallenge(pick);
+        const response = await requestChallenge(pick, address);
+        setMailOffered(false);
         setChannel(response.channel);
         setSentTo(response.sent_to ?? null);
         setCooldown(response.resend_after ?? 60);
@@ -84,6 +89,7 @@ export function VerifyCode({ phone, method, otpLength, requestChallenge, onProve
         }
         // القناةُ التالية تأتي من الخلفيّة — وغيابُها يعني ألّا مخرجَ آخر، فلا يُرسم زرٌّ لا يعمل
         const next = caught instanceof ApiError ? caught.field('fallback_channel') : null;
+        if (caught instanceof ApiError && caught.field('email_possible') === 'yes') setMailOffered(true);
         setFallback(next === 'sms_otp' || next === 'whatsapp_otp' ? next : null);
       } finally {
         setSending(false);
@@ -162,6 +168,32 @@ export function VerifyCode({ phone, method, otpLength, requestChallenge, onProve
       <CodeBoxes length={length} value={code} invalid={Boolean(shown)} testID="verify-boxes" />
       {shown ? <Banner text={shown} testID="verify-error" /> : null}
 
+      {mailOffered ? (
+        <View style={styles.mail} testID="verify-mail">
+          <Txt v="label" color={ui.c.text} style={styles.center}>
+            {ui.pick('اكتب بريدك الإلكتروني ونرسل الرمز إليه الآن.', 'Saisissez votre e-mail, nous y envoyons le code maintenant.')}
+          </Txt>
+          <Field
+            testID="verify-mail-field"
+            label={ui.pick('البريد الإلكتروني', 'E-mail')}
+            value={mail}
+            onChangeText={(text) => setMail(text.trim())}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            maxLength={320}
+            textAlign="left"
+          />
+          <Button
+            testID="verify-mail-send"
+            label={ui.pick('أرسل الرمز إلى بريدي', 'Envoyer le code par e-mail')}
+            kind="primary"
+            disabled={sending || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)}
+            onPress={() => void send(undefined, mail)}
+          />
+        </View>
+      ) : null}
+
       <View style={styles.resend}>
         <LineIcon name="retry" size={16} color={ui.c.muted} />
         {sending ? (
@@ -209,5 +241,6 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   strong: { fontFamily: fonts.bold },
   link: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md },
+  mail: { gap: space.md },
   resend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: 44 },
 });

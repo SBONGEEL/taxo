@@ -75,7 +75,14 @@ export function Register({ onLogin }: { onLogin: () => void }) {
   // ولا رقمَ بلا مفتاحٍ منشور: الفراغُ يعطّل الإرسالَ ويُقال سببُه
   const e164 = dialCode === null ? '' : toE164(phone, dialCode);
 
-  const requestChallenge = useCallback((channel?: OtpChannel) => startChallenge(e164, country, channel, email), [e164, country, email]);
+  const requestChallenge = useCallback(
+    (channel?: OtpChannel, mail?: string) => {
+      // ما كتبه في خطوة الرمز هو بريدُه في الخطوة التالية — لا يُكتب مرّتين
+      if (mail) setEmail(mail);
+      return startChallenge(e164, country, channel, mail ?? email);
+    },
+    [e164, country, email],
+  );
 
   // الموافقةُ شرطٌ في الزرّ لا في الرسالة — والخلفيّةُ ترفض أيضاً: حارسان لا واحد
   const [policyIds, setPolicyIds] = useState<string[]>([]);
