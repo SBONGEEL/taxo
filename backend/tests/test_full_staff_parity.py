@@ -43,6 +43,8 @@ def test_the_full_core_is_every_permission_the_matrix_offered_but_countries() ->
     assert permissions.FULL_CORE == permissions.ALL - COUNTRIES - {
         AdminPermission.FOUNDERS_EXPORT,
         AdminPermission.COSMETIC_GIFTS_GRANT,
+        # «إرسال كابتن لراكب» (٣١/١٢) — بعد يوم الأمر، وتصل الكاملَ لأنه يُقرأ `ALL`
+        AdminPermission.CAPTAIN_SEND,
     }
 
 

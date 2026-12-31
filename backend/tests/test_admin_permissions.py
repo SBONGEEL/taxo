@@ -101,6 +101,8 @@ async def test_the_twelve_are_declared_and_admin_holds_them_all() -> None:
         "stats.view",
         # **الاعتمادُ الاستثنائيّ** (أمرُ المالك ٢٠٢٦-١١-١٠، البند ١) — خارجَ افتراض `admin`: «صلاحيةٌ منفصلة، مطفأةٌ افتراضاً لغيره»
         "drivers.exceptional",
+        # **إرسالُ كابتنٍ لراكب** (أمرُ المالك ٣١/١٢ الثاني، البند ٢، SPEC §١٧٧) — خارجَ افتراض `admin`: «صلاحيّةٌ خاصّةٌ بها»
+        "captain.send",
         # **نطاقُ الدولة** (تطبيقُ المشرف ٢٠٢٦-١٢-٠٧، الأمرُ الثاني/١، SPEC §١٣٩-أ) — **ليست حسّاسة**: المشرفُ بافتراضه يملك الثلاثَ فيرى
         # الكلّ كما كان، والحصرُ بمنحٍ صريح
         "country.jo",
@@ -132,6 +134,7 @@ async def test_the_twelve_are_declared_and_admin_holds_them_all() -> None:
         AdminPermission.FACEBOOK_MANAGE,
         AdminPermission.STATS_VIEW,
         AdminPermission.DRIVERS_EXCEPTIONAL,
+        AdminPermission.CAPTAIN_SEND,
         AdminPermission.LAUNCH_GIFT_GRANT,
         AdminPermission.LIVE_MAP_VIEW,
         AdminPermission.CAMPAIGNS_MONEY,

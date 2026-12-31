@@ -576,7 +576,7 @@ class DispatchSettingUpdate(BaseModel):
     offer_timeout_seconds: int | None = Field(default=None, ge=3, le=120)
     max_attempts: int | None = Field(default=None, ge=1, le=50)
     #: **ثلاثُ دقائقَ أقصاها** (أمرُ المالك ٣١/١٢ الثاني)
-    total_timeout_seconds: int | None = Field(default=None, ge=30, le=180)
+    total_timeout_seconds: int | None = Field(default=None, ge=10, le=180)
     offline_offer_timeout_seconds: int | None = Field(default=None, ge=5, le=120)
     #: **لا يُقرأ منذ ٣١/١٢** (ولا `max_attempts`): من فاتته البطاقةُ لا يُبرَّد — ويُقبل من لوحةٍ أقدم ولا أثرَ له
     cooldown_seconds: int | None = Field(default=None, ge=1, le=600)

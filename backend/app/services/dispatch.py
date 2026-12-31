@@ -260,6 +260,8 @@ async def release_offer(
         str(driver_id),
         str(ride_id),
     )
+    # **وعضويّتُه معه** — وإلا قرأ البابُ بطاقةً حيّةً لمن قبل أو رفض للتوّ
+    await redis.srem(broadcast_key(ride_id), str(driver_id))
 
 
 async def withdraw_offer(

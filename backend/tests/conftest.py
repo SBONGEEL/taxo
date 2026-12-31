@@ -483,6 +483,8 @@ def fast_dispatch(monkeypatch: pytest.MonkeyPatch) -> None:
         ),
     )
     monkeypatch.setattr(dispatch, "IDLE_POLL_SECONDS", 0.2)
+    # **وهامشُ الشبكة صفرٌ هنا** — مدّةُ البحث خمسُ ثوانٍ، وثانيتان فوق كلِّ بطاقةٍ تأكلانها؛ ويقيسه `test_offer_rotation.py` بقيمته
+    monkeypatch.setattr(dispatch, "GRACE_SECONDS", 0)
     # المراقبة تسأل أسرع؛ حكمُها (اختفاء الحضور) يبقى كما هو
     monkeypatch.setattr(tracking, "CHECK_INTERVAL_SECONDS", 0.2)
 

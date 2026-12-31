@@ -4336,8 +4336,8 @@ function DispatchForm({
       <Button
         className="mt-14"
         size="sm"
-        // `offer_timeout_seconds` ge=3 و`offline_…` ge=5 و`total_…` من 30 إلى 180 (`schemas/settings.py`)
-        disabled={disabled || offer < 3 || offline < 5 || total < 30 || total > 180}
+        // `offer_timeout_seconds` ge=3 و`offline_…` ge=5 و`total_…` من 10 إلى 180 (`schemas/settings.py`)
+        disabled={disabled || offer < 3 || offline < 5 || total < 10 || total > 180}
         loading={busy}
         onClick={() => {
           setBusy(true);
