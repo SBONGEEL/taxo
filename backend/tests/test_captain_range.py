@@ -6,6 +6,9 @@ import asyncio
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
+
+from app.models.audit import AdminAuditLog
 
 from tests.helpers import DRIVER, RIDER, SECOND_DRIVER, approved_driver, auth, bring_online, register, request_ride, wait_for_offer, wait_until
 
@@ -94,12 +97,16 @@ async def test_out_of_bounds_or_out_of_order_is_refused(client: AsyncClient, own
     assert refused.status_code == 422, refused.text
 
 
-async def test_two_saves_at_once_queue_and_each_records_what_it_replaced(client: AsyncClient, owner_headers: dict) -> None:
+async def test_two_saves_at_once_queue_and_each_records_what_it_replaced(client: AsyncClient, session_factory, owner_headers: dict) -> None:
     """**حفظان معاً لدولةٍ بلا صفّ** (ليبيا): لا يتصادمان على إنشائه، و«ما كان» في القيد الثاني هو ما كتبه الأوّل."""
     answers = await asyncio.gather(
         *(client.patch(f"{URL}/LY", json=RANGE | {"max_radius_km": wide}, headers=owner_headers) for wide in (40, 45))
     )
     assert [answer.status_code for answer in answers] == [200, 200], [answer.text for answer in answers]
     row = next(row for row in (await client.get(URL, headers=owner_headers)).json() if row["country_code"] == "LY")
-    change = row["last_change"]["changes"]["max_radius_km"]
-    assert change["after"] == row["max_radius_km"] and {change["before"], change["after"]} == {40, 45}
+    # **القيدان معاً لا «آخرُهما»**: وقتُ القيد بدءُ معاملته، والقفلُ قد يقدّم من بدأ بعد أخيه بأجزاءٍ من الألف (سقط به CI ٣١/١٢)
+    async with session_factory() as session:
+        details = (await session.scalars(select(AdminAuditLog.details))).all()
+    changes = [found for item in details if (found := ((item or {}).get("changes") or {}).get("max_radius_km"))]
+    [second] = [change for change in changes if change["before"] in (40, 45)]
+    assert len(changes) == 2 and second["after"] == row["max_radius_km"] and {second["before"], second["after"]} == {40, 45}
