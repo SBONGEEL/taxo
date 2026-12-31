@@ -63,7 +63,10 @@ async def test_the_owner_turns_it_on_and_the_next_cancel_pays(client: AsyncClien
     assert await _cancelled(client, session_factory) == (Decimal("0.400"), 1)
 
     zero = await client.patch(f"{DOOR}/JO", json={"amounts": {row["category"]: "0" for row in body["amounts"]}}, headers=owner_headers)
-    assert "مجاني" in zero.json()["state"]
+    assert zero.status_code == 422, "مشتعلٌ وكلُّه صفرٌ لا يُحفظ"
+    off = await client.patch(f"{DOOR}/JO", json={"enabled": False}, headers=owner_headers)
+    assert off.json()["state"] == "الإلغاء مجاني حالياً"
+    assert await _shown(client) is False, "يُرى في السؤال التالي بلا انتظار الحفظ المؤقّت"
 
 
 async def test_nobody_else_writes_it_and_no_second_place_does(client: AsyncClient, session_factory, admin_headers, jordan_settings) -> None:

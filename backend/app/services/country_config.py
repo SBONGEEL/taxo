@@ -45,7 +45,7 @@ async def effective_flags(session, country: CountryCode) -> dict[str, bool]:
     # **رسومُ الإلغاء** (أمرُ المالك ٣١/١٢): مشتقٌّ من قسمها في «التسعير» لا مفتاحٌ ثانٍ — ومتوقّفةٌ ⇐ لا كلمةَ عنها في التطبيقين
     from app.services import cancellation_fees
 
-    flags[cancellation_fees.FLAG] = await cancellation_fees.shown_to_apps(session, country)
+    flags[cancellation_fees.FLAG] = await cancellation_fees.active_for(session, country)
     return flags
 
 

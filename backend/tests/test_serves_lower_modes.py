@@ -27,6 +27,7 @@ from tests.helpers import (
     rider_session,
     wait_for_offer,
 )
+from tests.helpers import rider_can_answer_far
 
 pytestmark = pytest.mark.usefixtures("jordan_settings")
 
@@ -171,9 +172,10 @@ async def test_an_economy_request_reaches_comfort_only_when_no_economy_captain_t
 
 
 async def test_a_far_captain_of_the_same_category_does_not_jump_the_near_one(
-    client: AsyncClient, session_factory, admin_headers: dict
+    client: AsyncClient, session_factory, admin_headers: dict, monkeypatch
 ) -> None:
     """**«الأقرب يبقى أولاً دائماً»** (أمرُ المالك ٣٠/١٢): الدائرةُ الأولى صارت ١٥ كم، فاقتصاديٌّ على ١٠ كم لا يسبق مريحاً على ٧٠٠ م."""
+    rider_can_answer_far(monkeypatch)
     comfort = await approved_driver(client, session_factory, DRIVER, category="comfort")
     economy = await approved_driver(client, session_factory, SECOND_DRIVER, plate_number="AMM-4343")
     await _comfort_row(session_factory)

@@ -4,7 +4,7 @@
 **مفتاحٌ** (`cancellation_settings.enabled`)، **ومبلغٌ لكلِّ فئة** (`pricing_rules.cancellation_fee`، بيتُه كما كان)، **وسطرٌ يقول الحالَ الآن**، ومعها الاستثناءات.
 
 * **المالكُ وحدَه يكتب** (`OwnerUser`)، وكلُّ تعديلٍ يُسجَّل بصاحبه ووقته وقيمتيه.
-* **ومتوقّفةٌ ⇐ لا رسمَ ولا كلمةَ عنه**: `rides.cancel_ride` يقرأ `active_for` قبل أن يحسب، والتطبيقان يقرآن `cancellation_fee_enabled` من إعداد الدولة.
+* **ومتوقّفةٌ ⇐ لا رسمَ ولا كلمةَ عنه، ومشتعلةٌ ⇐ فيها مبلغٌ فوق الصفر**: `rides.cancel_ride` يقرأ `active_for` قبل أن يحسب، والتطبيقان يقرآن `cancellation_fee_enabled` من إعداد الدولة.
 * **ولا تعود وحدَها**: لا تاريخَ ولا مهمّةَ تشغّلها.
 """
 
@@ -41,28 +41,16 @@ async def _rules(session: AsyncSession, country: CountryCode) -> list[PricingRul
     return list(await session.scalars(select(PricingRule).where(PricingRule.country_code == country).order_by(PricingRule.vehicle_category)))
 
 
-async def shown_to_apps(session: AsyncSession, country: CountryCode) -> bool:
-    """أيُقال للراكب والكابتن شيءٌ عن الرسوم: المفتاحُ مشتعلٌ **وفيه مبلغٌ فوق الصفر**."""
-    if not await active_for(session, country):
-        return False
-    if any(rule.cancellation_fee > 0 for rule in await _rules(session, country)):
-        return True
-    service = await session.get(ServiceSetting, country)
-    return service is not None and service.hourly_cancel_minutes > 0
-
-
-def _state(enabled: bool, amounts: list[Decimal], minutes: int, country: CountryCode) -> str:
+def _state(enabled: bool, amounts: list[Decimal], country: CountryCode) -> str:
     currency = currency_for_country(country)
     paid = sorted(amount for amount in amounts if amount > 0)
     if not enabled:
         return "الإلغاء مجاني حالياً"
-    if not paid and minutes == 0:
-        return "الإلغاء مجاني حالياً، لأن كل المبالغ صفر"
     if not paid:
-        return "الرسوم تعمل الآن على الرحلة بالساعة وحدها"
+        return "الرسوم تعمل على الرحلة بالساعة وحدها"
     if paid[0] == paid[-1]:
-        return f"الرسوم تعمل الآن: {money_text(paid[0], currency)} لكل إلغاء بعد قبول الكابتن"
-    return f"الرسوم تعمل الآن: من {money_text(paid[0], currency)} إلى {money_text(paid[-1], currency)} حسب الفئة"
+        return f"الرسوم تعمل: {money_text(paid[0], currency)} لكل إلغاء بعد قبول الكابتن"
+    return f"الرسوم تعمل: من {money_text(paid[0], currency)} إلى {money_text(paid[-1], currency)} حسب الفئة"
 
 
 async def read(session: AsyncSession, country: CountryCode) -> CancellationFeesOut:
@@ -84,7 +72,7 @@ async def read(session: AsyncSession, country: CountryCode) -> CancellationFeesO
         country_code=country,
         currency=currency_for_country(country),
         enabled=policy.enabled,
-        state=_state(policy.enabled, [rule.cancellation_fee for rule in rules], minutes, country),
+        state=_state(policy.enabled, [rule.cancellation_fee for rule in rules], country),
         amounts=[
             CancellationFeeAmount(
                 category=str(rule.vehicle_category),
@@ -108,7 +96,7 @@ async def update(session: AsyncSession, country: CountryCode, payload: Cancellat
 
     policy_values = {name: sent[name] for name in ("enabled", *POLICY) if sent.get(name) is not None}
     if policy_values:
-        setting = await session.get(CancellationSetting, country, with_for_update=True)
+        setting = await session.get(CancellationSetting, country)
         if setting is None:
             setting = CancellationSetting(country_code=country)
             session.add(setting)
@@ -131,6 +119,12 @@ async def update(session: AsyncSession, country: CountryCode, payload: Cancellat
             session.add(service)
             await session.flush()
         changes.update(audit.apply_changes(service, {"hourly_cancel_minutes": payload.hourly_minutes}))
+
+    # **مشتعلٌ وكلُّه صفرٌ حالٌ ملتبسة** — التطبيقُ يقول «قد تُطبَّق رسوم» ولا رسم؛ فالمجّانيُّ مفتاحٌ مطفأٌ وحدَه
+    if (await cancellation.settings_for(session, country)).enabled and not any(rule.cancellation_fee > 0 for rule in rules.values()):
+        service = await session.get(ServiceSetting, country)
+        if service is None or service.hourly_cancel_minutes == 0:
+            raise InvalidInput("اكتب مبلغاً لفئة واحدة على الأقل، أو أوقف الرسوم", field="amounts")
 
     if changes:
         await audit.record(

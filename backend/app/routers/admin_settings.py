@@ -155,7 +155,8 @@ async def create_pricing_rule(
     await money_guards.require_pricing_writes(
         session, actor=admin, country_code=payload.country_code
     )
-    rule = PricingRule(**payload.model_dump())
+    # **تسعيرةٌ جديدةٌ تبدأ بلا رسم إلغاء** — يكتبه المالكُ من قسمه وحدَه (`cancellation_fees`، أمرُه ٣١/١٢)
+    rule = PricingRule(**payload.model_dump(), cancellation_fee=Decimal("0"))
     session.add(rule)
     await _flush(session, conflict_message="توجد تسعيرة لهذه الدولة والفئة مسبقاً")
     await audit.record(

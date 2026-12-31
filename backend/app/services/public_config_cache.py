@@ -53,6 +53,8 @@ WATCHED: frozenset[str] = frozenset(
         "payment_providers",
         # `search_seconds` (٢٩/١٢): مدّةُ البحث عن كابتن من إعداد التوزيع
         "dispatch_settings",
+        # `cancellation_fee_enabled` (٣١/١٢): مفتاحُ رسوم الإلغاء — إيقافُها يُرى في السؤال التالي
+        "cancellation_settings",
     }
 )
 

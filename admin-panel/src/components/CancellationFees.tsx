@@ -96,7 +96,7 @@ function Form({ row, onSaved, onError }: { row: Fees; onSaved: (next: Fees) => v
   return (
     <>
       <p className="mt-6 text-14 font-semibold text-ink" data-testid="cancellation-state">
-        الآن: {row.state}
+        {row.state}
       </p>
       <p className="mt-4 text-11.5 leading-note text-muted">
         {row.changed_at ? `آخر تعديل: ${row.changed_by ?? "—"}، ${moment(row.changed_at)}` : "لم تُعدَّل من هنا بعد."}
@@ -106,7 +106,7 @@ function Form({ row, onSaved, onError }: { row: Fees; onSaved: (next: Fees) => v
       <div className="mt-12">
         <SwitchRow
           label="تشغيل رسوم الإلغاء"
-          hint="متوقفة: الإلغاء مجاني لكل الركاب، ولا يظهر عنها شيء للراكب ولا للكابتن. ولا تعود وحدها."
+          hint="إن أوقفتها صار الإلغاء مجانياً لكل الركاب، ولم يظهر عنها شيء للراكب ولا للكابتن. ولا تعود إلا بيدك."
           checked={enabled}
           onChange={setEnabled}
           disabled={locked}

@@ -30,6 +30,7 @@ from tests.helpers import (
     wait_for_status,
     wait_until,
 )
+from tests.helpers import rider_can_answer_far
 
 
 async def _rider(client: AsyncClient) -> dict:
@@ -82,9 +83,10 @@ async def test_offer_goes_to_the_nearest_driver_first(
 
 
 async def test_search_expands_to_the_wider_radius(
-    client: AsyncClient, jordan_settings: None, session_factory
+    client: AsyncClient, jordan_settings: None, session_factory, monkeypatch
 ) -> None:
     """كبتن على ~32 كم خارج الدائرتين الأوليين — يُعرض عليه بعد التوسّع إلى الأقصى (35)."""
+    rider_can_answer_far(monkeypatch)
     far = await _driver(
         client, session_factory, plate_number="AMM-9", location={"lat": 32.2417, "lng": 35.9106}
     )

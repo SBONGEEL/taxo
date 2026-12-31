@@ -51,6 +51,7 @@ from tests.helpers import (
     wait_for_offer,
     wait_for_status,
 )
+from tests.helpers import rider_can_answer_far
 
 WOMEN = FeatureKey.WOMEN_SERVICE_ENABLED.value
 
@@ -729,10 +730,11 @@ THIRTY_EIGHT_KM = {"lat": 32.2956, "lng": 35.9106}  # ~٣٨ كم: لا تبلغ�
 
 
 async def test_waiting_widens_the_search_among_women_only(
-    client: AsyncClient, jordan_settings: None, session_factory
+    client: AsyncClient, jordan_settings: None, session_factory, monkeypatch
 ) -> None:
     """**«انتظري، نوسّع البحث» بين الكبتنات وحدهنّ** (§٦٤-ج/٤-٣): كبتنةٌ على ~٣٨ كم لا يصلها الطلبُ النسائيّ ويصلها الموسَّع —
     **وكبتنٌ رجلٌ بجانب الراكبة لا يُعرض عليه أيٌّ منهما**. والتوسيعُ على طلبٍ بلا تفضيلٍ يُردّ."""
+    rider_can_answer_far(monkeypatch)
     female = await _driver_with(client, session_factory, DRIVER, plate_number="AMM-1", gender=Gender.FEMALE)
     await bring_online(client, female, THIRTY_EIGHT_KM)
     male = await _driver_with(client, session_factory, SECOND_DRIVER, plate_number="AMM-2", gender=Gender.MALE)
@@ -780,12 +782,13 @@ async def test_a_rider_declares_her_gender_once_and_cannot_change_it_herself(
 
 
 async def test_a_gendered_request_stops_at_the_first_widening_and_the_plain_one_goes_on(
-    client: AsyncClient, jordan_settings: None, session_factory
+    client: AsyncClient, jordan_settings: None, session_factory, monkeypatch
 ) -> None:
     """كبتنةٌ على ~٣٠ كم: لا يصلها الطلبُ المجنَّس (١٥ ثمّ ٢٥) ويصلها العاديّ (إلى ٣٥) — أمرُ المالك ٣٠/١٢.
 
     والاختبارُ يفرّق الحالتين بنفس السائقة ونفس الموقع، فما يتغيّر هو التفضيل وحده.
     """
+    rider_can_answer_far(monkeypatch)
     driver = await _driver_with(
         client,
         session_factory,
