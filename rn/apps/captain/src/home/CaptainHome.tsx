@@ -1213,9 +1213,9 @@ function RequestCard({ offer, awaiting, route, busy, error, onAccept, onDecline,
       ) : null}
 
       <View style={styles.requestActions}>
-        <Press testID="request-decline" onPress={busy ? undefined : onDecline} disabled={busy} label={awaiting ? ui.pick('لا أريد الانتظار', 'Ne pas attendre') : offer.countered ? tr('اسحب عرضي') : tr('رفض')} outerStyle={offer.countered ? styles.grow : undefined} style={styles.decline}>
+        <Press testID="request-decline" onPress={busy ? undefined : onDecline} disabled={busy} label={awaiting ? ui.pick('تراجع', 'Annuler') : offer.countered ? tr('اسحب عرضي') : tr('رفض')} outerStyle={offer.countered ? styles.grow : undefined} style={styles.decline}>
           <Txt color="#FFFFFF" style={styles.declineText}>
-            {awaiting ? ui.pick('لا أريد الانتظار', 'Ne pas attendre') : offer.countered ? tr('اسحب عرضي') : ui.pick('ارفض', 'Refuser')}
+            {awaiting ? ui.pick('تراجع', 'Annuler') : offer.countered ? tr('اسحب عرضي') : ui.pick('ارفض', 'Refuser')}
           </Txt>
         </Press>
         {bargain && !offer.countered && counter === null ? (

@@ -60,7 +60,7 @@ export function FarCaptain({ rideId, ask, onSettled, onChanged }: { rideId: stri
   const who = shown ? [shown.driver.name, shown.driver.vehicle, shown.driver.rating ? `★ ${Number(shown.driver.rating).toFixed(1)}` : null].filter(Boolean).join(' · ') : '';
 
   return (
-    <Sheet open={open} onClose={() => undefined} title={ui.pick('وجدنا كابتناً، لكنه بعيد', 'Un capitaine trouvé, mais loin')} testID="far-captain" urgent>
+    <Sheet open={open} onClose={() => void answer(false)} title={ui.pick('وجدنا كابتناً، لكنه بعيد', 'Un capitaine trouvé, mais loin')} testID="far-captain" urgent>
       {shown ? (
         <View style={styles.gap}>
           <View style={[styles.time, { backgroundColor: ui.c.sunken }]}>
