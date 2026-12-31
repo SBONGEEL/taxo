@@ -11,12 +11,12 @@ const signal=(i,j,d,t)=>{const p=(t+((i+j)%2)*9)%18,v=d%2===0;return v?(p<7.6?2:
 /** كم ثانيةً بقيت على تبدّل الإشارة */
 const signalLeft=(i,j,d,t)=>{const p=(t+((i+j)%2)*9)%18;return d%2===0?(p<7.6?7.6-p:p<9?9-p:18-p):(p<9?9-p:p<16.6?16.6-p:18-p)};
 /** أقصى زاويةٍ للعجلتين عند هذه السرعة — قويّةٌ في الحيّ، وتهدأ مع السرعة ولا تضعف */
-const lock=v=>.68/(1+Math.max(0,Math.abs(v)-4)*.07);
+const lock=v=>.68/(1+Math.max(0,Math.abs(v)-5)*.095);
 const PEOPLE=[['سلمى','#E8763F'],['أبو أحمد','#3E6FA8'],['ليان','#B9524A'],['يوسف','#2E8F86'],['هناء','#8A5FA8']],PLACES=['المخبز','الحديقة','المدرسة','السوق','المكتبة','النادي','بيت الجدّة'];
 
 class Drive{
  constructor(seed=7,done=0){this.seed=seed;this.level=Math.min(8,done>>1);this.r=rng3(seed*13+5);this.city=buildCity(seed);this.t=0;this.wheel=0;this.gas=0;this.brake=0;this.gear=1;this.ev=[];this.total=0;this.reset()}
- reset(){const p=lane(1,2,1,24);this.car={x:p[0],z:p[1],a:Math.PI/2,v:0,st:0,pitch:0,roll:0,spin:0};this.cars=[];const n=9+this.level;for(let k=0;k<n;k++){let i,j,d,s,q;do{i=this.r()*(N+1)|0;j=this.r()*(N+1)|0;d=this.r()*4|0;s=EDGE+4+this.r()*(P-2*EDGE-8);q=lane(i,j,d,s)}while(!inside(i+DIR[d][0],j+DIR[d][1])||Math.hypot(q[0]-p[0],q[1]-p[1])<26||this.cars.some(c=>c.i===i&&c.j===j&&c.d===d&&Math.abs(c.s-s)<12));this.cars.push({i,j,d,s,turn:null,k:0,v:0,want:7+this.r()*3.5,x:q[0],z:q[1],a:Math.atan2(DIR[d][0],-DIR[d][1]),skin:k%6,hit:0})}
+ reset(){const p=lane(1,2,1,24);this.car={x:p[0],z:p[1],a:Math.PI/2,v:0,st:0,pitch:0,roll:0,spin:0};this.cars=[];const n=9+this.level;for(let k=0;k<n;k++){let i,j,d,s,q;do{i=this.r()*(N+1)|0;j=this.r()*(N+1)|0;d=this.r()*4|0;s=EDGE+4+this.r()*(P-2*EDGE-8);q=lane(i,j,d,s)}while(!inside(i+DIR[d][0],j+DIR[d][1])||Math.hypot(q[0]-p[0],q[1]-p[1])<26||this.cars.some(c=>c.i===i&&c.j===j&&c.d===d&&Math.abs(c.s-s)<12));this.cars.push({i,j,d,s,turn:null,k:0,v:0,want:8.5+this.r()*4,x:q[0],z:q[1],a:Math.atan2(DIR[d][0],-DIR[d][1]),skin:k%6,hit:0})}
   this.phase='roam';this.wait=2.4;this.route=[];this.ride=null;this.rate=5;this.notes=[];this.over=0;this.lastRed=0;this.bumpT=0;this.done=0}
  say(k,x){this.ev.push([k,x])}
  cut(n,why){if(this.phase!=='carry'&&this.phase!=='fetch')return;this.rate=Math.max(1,this.rate-n);this.notes.push(why);this.say('cut',why)}
@@ -31,13 +31,13 @@ class Drive{
  place(kind){const w=this.where();let g,q;const n=kind==='fetch'?[70,230]:[170,420];for(let k=0;k<400;k++){const i=this.r()*(N+1)|0,j=this.r()*(N+1)|0,d=this.r()*4|0;if(!inside(i+DIR[d][0],j+DIR[d][1]))continue;g={i,j,d,s:24+this.r()*(P-48)};q=lane(i,j,d,g.s);const l=Math.hypot(q[0]-this.car.x,q[1]-this.car.z);if(l>n[0]&&l<n[1]&&!(i===w.i&&j===w.j))break}g.at=lane(g.i,g.j,g.d,g.s,LO+1.1);g.man=lane(g.i,g.j,g.d,g.s,RW/2+1.3);return g}
  accept(){if(this.phase!=='ask')return;this.goal=this.place('fetch');this.phase='fetch';this.plan();this.say('go')}
  step(dt){this.t+=dt;const c=this.car;
-  /* المقودُ والدوّاستان */
+  /* المقودُ والدوّاستان — **أسرعُ منذ ٣١/١٢** (أمرُ المالك الرابع): من 44 كم/س إلى نحو 70، وانطلاقٌ أقوى، والفرملةُ والمقودُ أهدأُ مع السرعة فتبقى سهلة */
   const want=clamp(this.wheel,-1,1)*lock(c.v);c.st+=(want-c.st)*Math.min(1,dt*13);
-  const top=17.5,f=this.gear,pull=this.gas*(6.2*(1-Math.min(1,Math.abs(c.v)/top))+.4);let ac=pull*f-Math.sign(c.v)*(.55+.012*c.v*c.v)*(Math.abs(c.v)>.05?1:0);if(this.brake){const b=11*this.brake;ac-=Math.sign(c.v)*Math.min(b,Math.abs(c.v)/dt)}
+  const top=30,f=this.gear,pull=this.gas*(10.5*(1-Math.min(1,Math.abs(c.v)/top))+.4);let ac=pull*f-Math.sign(c.v)*(.55+.012*c.v*c.v)*(Math.abs(c.v)>.05?1:0);if(this.brake){const b=14*this.brake;ac-=Math.sign(c.v)*Math.min(b,Math.abs(c.v)/dt)}
   const v0=c.v;c.v+=ac*dt;if(!this.gas&&Math.abs(c.v)<.12)c.v=0;if(f>0&&c.v<0&&!this.gas)c.v=Math.min(0,c.v+4*dt);c.v=clamp(c.v,-4.5,top);const acc=(c.v-v0)/dt;c.pitch+=(clamp(acc*.0045,-.05,.04)-c.pitch)*Math.min(1,dt*8);const yaw=c.v/2.7*Math.tan(c.st);c.a=wrap(c.a+yaw*dt);c.roll+=(clamp(yaw*c.v*.0045,-.05,.05)-c.roll)*Math.min(1,dt*7);
   c.x+=Math.sin(c.a)*c.v*dt;c.z-=Math.cos(c.a)*c.v*dt;c.spin+=c.v*dt/.33;
-  this.brakeOn=this.brake>.1||acc<-3;if(this.phase==='carry'&&acc<-9.6&&v0>8&&this.t-this.bumpT>2){this.bumpT=this.t;this.cut(.25,'فرملة قوية')}
-  /* السرعة */if(c.v>15.6&&(this.phase==='carry'||this.phase==='fetch')){this.over+=dt;if(this.over>2.2){this.over=-4;this.cut(.5,'سرعة زائدة')}}else this.over=Math.min(this.over+0,Math.max(0,this.over-dt));
+  this.brakeOn=this.brake>.1||acc<-3;if(this.phase==='carry'&&acc<-12.5&&v0>9&&this.t-this.bumpT>2){this.bumpT=this.t;this.cut(.25,'فرملة قوية')}
+  /* السرعة */if(c.v>22&&(this.phase==='carry'||this.phase==='fetch')){this.over+=dt;if(this.over>2.2){this.over=-4;this.cut(.5,'سرعة زائدة')}}else this.over=Math.min(this.over+0,Math.max(0,this.over-dt));
   /* الأرصفةُ وحدودُ الحيّ */
   const fx=Math.sin(c.a),fz=-Math.cos(c.a);for(const o of[1.35,-1.35]){const x=c.x+fx*o,z=c.z+fz*o,R=.95;for(const[a,b,A,B]of this.near(x,z)){const nx=clamp(x,a+.9,A-.9),nz=clamp(z,b+.9,B-.9),dx=x-nx,dz=z-nz,l=Math.hypot(dx,dz);if(l<R){let ux,uz,p;if(l>1e-4){ux=dx/l;uz=dz/l;p=R-l}else{const m=[[x-a,-1,0],[A-x,1,0],[z-b,0,-1],[B-z,0,1]].sort((q,w)=>q[0]-w[0])[0];ux=m[1];uz=m[2];p=m[0]+R}c.x+=ux*p;c.z+=uz*p;const im=-(fx*ux+fz*uz)*Math.sign(c.v)*Math.abs(c.v);if(im>2.2&&this.t-this.bumpT>1){this.bumpT=this.t;this.say('bump',im);this.cut(.5,'لمست الرصيف')}c.v*=im>1?.35:.985}}}
   const lo=-RW/2+1.2,hi=WORLD+RW/2-1.2;if(c.x<lo||c.x>hi||c.z<lo||c.z>hi){c.x=clamp(c.x,lo,hi);c.z=clamp(c.z,lo,hi);c.v*=.96}
@@ -65,7 +65,7 @@ class Drive{
  next(){this.phase='roam';this.wait=1.6;this.ride=null}
  /** قائدٌ آليٌّ للتجربة: يتبع الخطَّ ويحترم الإشارةَ والسيّارات */
  auto(){const c=this.car;this.gear=1;if(!this.route.length||!['fetch','carry'].includes(this.phase)){this.gas=0;this.brake=1;this.wheel=0;return}let k=this.ri,d=0;const ahead=5+Math.abs(c.v)*.55;while(k<this.route.length-1&&d<ahead){d+=Math.hypot(this.route[k+1][0]-this.route[k][0],this.route[k+1][1]-this.route[k][1]);k++}const q=this.route[k],h=wrap(Math.atan2(q[0]-c.x,-(q[1]-c.z))-c.a),lim=lock(c.v);this.wheel=clamp(Math.atan(2*2.7*Math.sin(h)/Math.max(4,d))/lim,-1,1);
-  let v=11;const f=this.route[Math.min(this.route.length-1,this.ri+7)],e=Math.abs(wrap(Math.atan2(f[0]-c.x,-(f[1]-c.z))-c.a));if(e>.2)v=5.4;if(this.left<30)v=Math.min(v,Math.sqrt(Math.max(0,this.left-1.2)*5));const s=this.ahead;if(s&&s.c!==2&&s.far>-.5&&s.far<26&&!(s.c===1&&s.far<6))v=Math.min(v,Math.sqrt(Math.max(0,s.far-3.2)*6));const fx=Math.sin(c.a),fz=-Math.cos(c.a);for(const o of this.cars){const dx=o.x-c.x,dz=o.z-c.z,a=dx*fx+dz*fz,l=Math.abs(-dx*fz+dz*fx);if(a>0&&a<22&&l<2.2)v=Math.min(v,Math.sqrt(Math.max(0,a-6.2)*6))}
+  let v=14;const f=this.route[Math.min(this.route.length-1,this.ri+7)],e=Math.abs(wrap(Math.atan2(f[0]-c.x,-(f[1]-c.z))-c.a));if(e>.2)v=5.4;if(this.left<30)v=Math.min(v,Math.sqrt(Math.max(0,this.left-1.2)*5));const s=this.ahead;if(s&&s.c!==2&&s.far>-.5&&s.far<26&&!(s.c===1&&s.far<6))v=Math.min(v,Math.sqrt(Math.max(0,s.far-3.2)*6));const fx=Math.sin(c.a),fz=-Math.cos(c.a);for(const o of this.cars){const dx=o.x-c.x,dz=o.z-c.z,a=dx*fx+dz*fz,l=Math.abs(-dx*fz+dz*fx);if(a>0&&a<22&&l<2.2)v=Math.min(v,Math.sqrt(Math.max(0,a-6.2)*6))}
   if(this.left<2.6)v=0;this.gas=c.v<v?clamp((v-c.v)*.8,0,1):0;this.brake=c.v>v+.3?clamp((c.v-v)*.35,.05,.75):v===0?.5:0}
 }
 if(typeof module!=='undefined')module.exports={Drive};
