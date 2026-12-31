@@ -235,6 +235,9 @@ async def test_online_and_offline_share_the_same_request(
         return len(await _alerts("away")) >= 2
 
     await wait_until(told_again, timeout=15, message="لم يعد إليه الإشعار")
+    # **وتطبيقٌ مفتوحٌ يسأل عن الحال لا يبدؤها في الخفاء** (S21 ٣١/١٢: رأى ١٢ ثانيةً لا ٢٠)
+    assert (await _here(client, away, alert_id, "open"))["card_seconds"] == 0
+    await asyncio.sleep(0.8)
     assert (await _here(client, away, alert_id, "open", {**NEAREST, "show": True}))["card_seconds"] == 2
     assert len(shown) >= 2, "والمتّصلُ يدور عليه في الوقت نفسِه"
 

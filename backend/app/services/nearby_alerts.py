@@ -47,6 +47,8 @@ logger = logging.getLogger(__name__)
 
 #: كم بعد انتهاء بطاقةٍ فاتته يعود إليه إشعارُها — والطلبُ ما زال يدور
 AGAIN_SECONDS = 10
+#: بطاقةٌ انتهت وأُعيد إشعارُها — تنتظر فتحَه، ولا يُعاد إشعارُها ثالثةً قبله
+TOLD_AGAIN = -1
 #: هامشُ الشبكة بعد آخر ثانيةٍ في البطاقة — أخو `dispatch.GRACE_SECONDS`
 GRACE_SECONDS = 2
 
@@ -357,7 +359,8 @@ def _cards(ride_id: uuid.UUID | str) -> str:
 
 async def card_left(redis: Redis, ride_id: uuid.UUID, alert_id: uuid.UUID, seconds: int, *, start: bool) -> int:
     """**بطاقتُه تبدأ حين يفتح الإشعارَ وتظهر أمامه** (أمرُ المالك ٣١/١٢ الثاني) — ويعيد ما بقي منها. و`start` فتحٌ بيده: من انتهت بطاقتُه
-    والطلبُ ما زال يدور يأخذ بطاقةً جديدةً كاملة؛ وسؤالُ التطبيق عن حالها كلَّ ثوانٍ لا يمدّها."""
+    والطلبُ ما زال يدور يأخذ بطاقةً جديدةً كاملة؛ وسؤالُ التطبيق عن حالها كلَّ ثوانٍ لا يمدّها **ولا يبدأ غيرَها** (`TOLD_AGAIN`): كان يبدؤها في
+    الخفاء بعد الإشعار الثاني، فيضغط «أرني» ويرى ١٢ ثانيةً لا ٢٠ (قِيس على S21، ٣١/١٢)."""
     now = time.time()
     end = await redis.zscore(_cards(ride_id), str(alert_id))
     if end is None or (start and end <= now):
@@ -380,7 +383,7 @@ async def again(redis: Redis, ride_id: uuid.UUID) -> int:
     from app.services import maps, notifications
 
     try:
-        ended = await redis.zrangebyscore(_cards(ride_id), "-inf", time.time() - AGAIN_SECONDS)
+        ended = await redis.zrangebyscore(_cards(ride_id), "(0", time.time() - AGAIN_SECONDS)
         if not ended:
             return 0
         ids = [uuid.UUID(item.decode() if isinstance(item, bytes) else item) for item in ended]
@@ -395,7 +398,7 @@ async def again(redis: Redis, ride_id: uuid.UUID) -> int:
                     .where(NearbyAlert.id.in_(ids), NearbyAlert.outcome.is_(None), Driver.is_online.is_(False))
                 )
             ).all()
-            await redis.zrem(_cards(ride_id), *ended)
+            await redis.zadd(_cards(ride_id), {item: TOLD_AGAIN for item in ended})
             if not rows:
                 return 0
             around = await maps._open_nearby(ride.country_code, ride.pickup_lat, ride.pickup_lng)

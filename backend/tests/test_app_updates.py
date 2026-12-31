@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -154,6 +155,18 @@ async def test_the_owner_sees_who_has_it_and_stops_or_reverts(
     assert (await put(two, "reverted", owner_headers)).status_code == 200
     assert (await _ask(client, current=two)).text == second["undo_body"]
     assert (await put(two, "live", owner_headers)).status_code == 409
+
+
+async def test_stop_and_revert_together_never_bring_it_back(client: AsyncClient, tmp_path: Path, ours, owner_headers) -> None:
+    """**رجوعٌ وإيقافٌ وتشغيلٌ معاً** — القفلُ في `app_updates.switch`: متى أُرجع لا يعود، مهما كان ترتيبُها."""
+    pack = _pack(tmp_path / "one", ours, code=b"first", bundle=10)
+    await app_update_publish.publish(tmp_path / "one", check=False)
+    update = json.loads(pack["body"])["id"]
+    answers = await asyncio.gather(
+        *[client.post(f"/admin/app-updates/{update}/state", json={"state": state}, headers=owner_headers) for state in ("stopped", "reverted", "live", "live")]
+    )
+    assert {a.status_code for a in answers} <= {200, 409}
+    assert (await client.get("/admin/app-updates", headers=owner_headers)).json()[0]["state"] == "reverted"
 
 
 async def test_what_is_not_ours_is_never_published(tmp_path: Path, ours) -> None:

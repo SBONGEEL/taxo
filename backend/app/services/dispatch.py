@@ -1296,8 +1296,9 @@ async def _run(ride_id: uuid.UUID) -> None:
             await show_picked()
 
             if not held and not room or time.monotonic() >= deadline and not held:
-                # **انتهت المدّة** — إلا بطاقةً فتحها غيرُ متّصلٍ الآن: تكتمل مدّتُها له
-                left = await nearby_alerts.open_left(redis, ride_id)
+                # **انتهت المدّة** — إلا بطاقةً فتحها غيرُ متّصلٍ الآن: تكتمل مدّتُها له، **وواحدةٌ لا أكثر**: من يعيد فتحَها لا يطيل البحث
+                late = time.monotonic() - deadline
+                left = await nearby_alerts.open_left(redis, ride_id) if late < rules.offline_offer_timeout_seconds + GRACE_SECONDS else 0
                 if left <= 0:
                     break
                 if await pause(min(left, 1)):
