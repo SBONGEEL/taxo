@@ -229,7 +229,8 @@ function ensureLayers(instance: MapboxMap, host: HTMLElement, drivers: LiveDrive
       type: "symbol",
       source: DRIVERS,
       filter: ["has", "point_count"],
-      layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 13, "text-allow-overlap": true },
+      // **والخطُّ يُسمّى**: خطُّ المكتبة الافتراضيُّ ليس في خريطتنا، فيسقط مربّعُ الكباتن كلُّه حين يجتمع اثنان (٣١/١٢) — يحرسه `tests/map-fonts.test.ts`
+      layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-allow-overlap": true },
       paint: { "text-color": onAccent },
     });
   }
