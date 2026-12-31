@@ -47,6 +47,7 @@ const EXEMPT: Record<string, Record<string, string>> = {
     "lib/reconsent-gate.tsx": GATES,
     "lib/city-gate.tsx": GATES,
     "components/ride/DestinationChangeT2.tsx": "وجهةٌ جديدةٌ يقترحها الكابتن: قبولُها أو رفضُها فعلٌ يُقصد",
+    "components/IphoneGuide.tsx": "على الآيفون وحدَه — لا زرَّ رجوعٍ هناك، ولا يُرسم على أندرويد أصلاً (`lib/iphone.ts`)",
   },
 };
 
