@@ -558,7 +558,7 @@ async def open_payment(session: AsyncSession, ride: Ride) -> Payment | None:
 
 def was_free(ride=Ride) -> ColumnElement[bool]:
     """**رحلةٌ حملت العرض ليست «مشواراً مدفوعاً»** — شرطُ نقاط الدعوة وعدّاد «أوّل مشوار» عند الداعي."""
-    return exists().where(FirstRideUse.ride_id == ride.id, FirstRideUse.kind.in_((USE_FREE, USE_INVITE)))
+    return exists().where(FirstRideUse.ride_id == ride.id, FirstRideUse.kind.in_((USE_FREE, *INVITE_USES)))
 
 
 # ------------------------------------------------------------- أرقامُ اللوحة

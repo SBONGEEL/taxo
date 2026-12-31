@@ -24,12 +24,22 @@ export const COUNTRY_FRAME: Record<CountryCode, Box> = {
   DZ: [[-2.3, 31.4], [8.7, 37.05]],
 };
 
+/** نحوُ مئتَي كيلومتر — من خرج قريباً يتّسع له الإطارُ كما أمر المالك ٢٠/١٢، والأبعدُ لا يُبعد الخريطةَ عن الجميع */
+const FAR_DEGREES = 2;
+
 /** **أصغرُ مستطيلٍ يحوي الحدودَ والنقاط** — الكباتنُ والحرارةُ داخلها عادةً فيبقى هو هو؛ ومن خرج عنها يوسّعه.
- *  ونقطةٌ بلا إحداثيٍّ صالحٍ لا توسّع شيئاً (بثٌّ ناقصٌ لا يرمي الخريطةَ إلى خطّ الطول صفر). */
+ *  ونقطةٌ بلا إحداثيٍّ صالحٍ لا توسّع شيئاً (بثٌّ ناقصٌ لا يرمي الخريطةَ إلى خطّ الطول صفر).
+ *  **ولا نقطةٌ أبعدُ من `FAR_DEGREES` عن حدود الدولة** (قِيس على اللوحة المنشورة ٣١/١٢: كابتنٌ واحدٌ متّصلٌ من ليبيا فتح خريطةَ الأردنّ على المتوسّط كلِّه
+ *  فغاب كباتنُ عمّان) — وهو باقٍ في القائمة، ولمسُه يطير إليه. */
 export function frameOf(area: Box, points: ReadonlyArray<readonly [number, number]>): Box {
   let [[west, south], [east, north]] = area;
+  const country = Object.values(COUNTRY_BOUNDS).find((bounds) => contains(bounds, area));
   for (const [lng, lat] of points) {
     if (!Number.isFinite(lng) || !Number.isFinite(lat) || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
+    if (country) {
+      const [[w, so], [e, n]] = country;
+      if (lng < w - FAR_DEGREES || lng > e + FAR_DEGREES || lat < so - FAR_DEGREES || lat > n + FAR_DEGREES) continue;
+    }
     west = Math.min(west, lng);
     east = Math.max(east, lng);
     south = Math.min(south, lat);

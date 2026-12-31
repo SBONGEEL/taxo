@@ -59,6 +59,11 @@ test("من خرج عن الحدود يوسّع الإطارَ ليشمله — �
   assert.equal(wide[1][1], DAMASCUS[1]);
 });
 
+test("كابتنٌ أردنيٌّ متّصلٌ من طرابلس لا يُبعد خريطةَ الأردنّ عن عمّان", () => {
+  assert.deepEqual(frameOf(COUNTRY_FRAME.JO, [AMMAN, [13.19, 32.89]]), COUNTRY_FRAME.JO);
+  assert.ok(contains(frameOf(COUNTRY_FRAME.JO, [DAMASCUS, [13.19, 32.89]]), [DAMASCUS, DAMASCUS]), "والقريبُ من الحدود يبقى");
+});
+
 test("إحداثيٌّ ناقصٌ أو مستحيلٌ لا يوسّع شيئاً", () => {
   assert.deepEqual(frameOf(JO, [[Number.NaN, 31], [35, Number.POSITIVE_INFINITY], [0, 95], [200, 30]]), JO);
 });
