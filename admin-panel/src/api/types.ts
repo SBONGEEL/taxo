@@ -6055,3 +6055,40 @@ export interface AppUpdatePerson {
   build: number;
   seen_at: string;
 }
+
+// ------------------------------------------------- «ادعُ 100 صديق» — `routers/invite_goals.py`
+
+export interface InviteGoalSettings {
+  country_code: CountryCode;
+  enabled: boolean;
+  friends: number;
+  percent: string;
+  max_amount: string;
+  rides: number;
+  valid_days: number;
+  started_at: string | null;
+}
+
+export interface InviteGoalReview {
+  id: string;
+  user_id: string;
+  name: string;
+  counted: number;
+  unconfirmed: number;
+  same_phone: number;
+  old_phone: number;
+  rode: number;
+  busiest_hour: number;
+  /** ما يستحقّ نظرةً ثانية — يحكم به الخادم */
+  look_twice: boolean;
+  reached_at: string;
+}
+
+export interface InviteGoalPage {
+  settings: InviteGoalSettings;
+  currency: Currency;
+  stats: { started: number; completed: number; new_riders: number; cost: string };
+  waiting: InviteGoalReview[];
+}
+
+export type InviteGoalUpdate = Partial<Pick<InviteGoalSettings, "enabled" | "friends" | "percent" | "max_amount" | "rides" | "valid_days">>;

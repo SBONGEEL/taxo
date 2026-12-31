@@ -76,6 +76,7 @@ from app.routers import (
     admin_app_updates,
     admin_captain_sends,
     app_updates,
+    invite_goals,
     admin_nearby_alerts,
     admin_providers,
     admin_rides,
@@ -184,6 +185,7 @@ api_router.include_router(admin_nearby_alerts.router)
 api_router.include_router(admin_captain_sends.router)
 api_router.include_router(app_updates.router)
 api_router.include_router(admin_app_updates.router)
+api_router.include_router(invite_goals.router)
 api_router.include_router(admin_captain_range.router)
 api_router.include_router(drivers.router)
 api_router.include_router(bookings.router)

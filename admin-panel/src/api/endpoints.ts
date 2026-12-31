@@ -5,6 +5,8 @@
  */
 
 import type {
+  InviteGoalPage,
+  InviteGoalUpdate,
   AppUpdatePerson,
   AppUpdateRow,
   AppUpdateState,
@@ -4257,3 +4259,10 @@ export const sendCaptain = (rideId: string, driverId: string) =>
 export const listAppUpdates = () => api.get<AppUpdateRow[]>("/admin/app-updates");
 export const listAppUpdatePeople = (id: string) => api.get<AppUpdatePerson[]>(`/admin/app-updates/${id}/people`);
 export const setAppUpdateState = (id: string, state: AppUpdateState) => api.post<AppUpdateRow>(`/admin/app-updates/${id}/state`, { state });
+
+// ------------------------------------------------- «ادعُ 100 صديق» (أمرُ المالك ٣١/١٢/٢٠٢٦ الثالث) — للمالك ونظيره
+
+export const getInviteGoals = (country: CountryCode) => api.get<InviteGoalPage>(`/admin/invite-goals/${country}`);
+export const saveInviteGoals = (country: CountryCode, values: InviteGoalUpdate) => api.patch<InviteGoalPage>(`/admin/invite-goals/${country}`, values);
+export const decideInviteGoal = (id: string, approve: boolean, reason?: string) =>
+  api.post<InviteGoalPage>(`/admin/invite-goals/${id}/decision`, { approve, reason: reason ?? null });
