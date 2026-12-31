@@ -64,6 +64,10 @@ export const liveUpdateId = (): string | null => (Updates.isEnabled && !Updates.
 
 /** **قبل تحميل التطبيق**: ثالثُ إقلاعٍ لم يكتمل من التحديث نفسِه ⇒ يُطلب الرجوعُ ويُعاد التشغيل. ومن أغلقه بيده لا يُعدّ عليه */
 export async function guardLiveBoot(): Promise<void> {
+  // تجربةُ السقوط على خادم التجربة: حزمةٌ تُبنى بهذا المتغيّر تسقط بعد أن تُرسم
+  if (IS_TRIAL && process.env.EXPO_PUBLIC_TAXO_TRIAL_CRASH === '1') setTimeout(() => {
+    throw new Error('تجربةُ تحديثٍ معطوب');
+  }, 7000);
   const id = liveUpdateId();
   if (id === null) {
     store.set(BOOT, null);

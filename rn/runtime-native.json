@@ -40,7 +40,7 @@
     "modules/taxo-files/package.json": "d0e6a5e8b7556e0c",
     "modules/taxo-legacy/android/build.gradle": "ce41dcfdbe39db8b",
     "modules/taxo-legacy/android/src/main/AndroidManifest.xml": "21058c692532098e",
-    "modules/taxo-legacy/android/src/main/java/ly/tajora/legacy/TaxoLegacyModule.kt": "3b17bd0e06b2de6a",
+    "modules/taxo-legacy/android/src/main/java/ly/tajora/legacy/TaxoLegacyModule.kt": "110f98be44b9079b",
     "modules/taxo-legacy/expo-module.config.json": "aa15867a3c6feb6c",
     "modules/taxo-legacy/package.json": "b25152cdb7c247ad",
     "modules/taxo-push/android/build.gradle": "58ddb19ce73ff3cc",

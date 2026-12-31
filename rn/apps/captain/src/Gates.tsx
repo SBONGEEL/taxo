@@ -69,7 +69,7 @@ export function Gates({ children }: { children: ReactNode }) {
     user ? !isActive(await getActiveRide()) : tokens.refresh() === null,
   );
   // **التحديثُ المباشر** — لا يُسأل ولا يُركَّب حيث لا يظهر «حدّث» أيضاً: رحلةٌ أو طلبٌ أو تحصيل
-  useLiveUpdate({ hold: held, onRunning: user ? (update, bundle) => reportAppUpdate(APP, update, bundle) : undefined });
+  useLiveUpdate({ hold: held, onRunning: user ? (update, bundle) => reportAppUpdate('captain', update, bundle) : undefined });
   const haptics = useFeature(country, 'haptics');
   useEffect(() => setTapHaptics(haptics), [haptics]);
   const display = useFeature(country, 'display_accessibility');

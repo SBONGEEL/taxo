@@ -5,6 +5,7 @@
 // (`secure-refresh → adoptNewerLegacy`). **وكان من ثبّت الجديدَ أوّلاً يتخطّاها** فيقدّم رمزاً مستهلَكاً بعد التراجع والتحديث، والخادمُ يقرؤه
 // سرقةً ويُخرجه من حسابه (هواوي ٢٧/١٢، 2236 — ظهر بعد انتهاء رمز الوصول لا قبله).
 
+import { requireOptionalNativeModule } from 'expo';
 import { type ComponentType, createElement, useEffect, useState } from 'react';
 
 import { migrateLegacyOnce } from './legacy-migration';
@@ -12,8 +13,12 @@ import { guardLiveBoot } from './live-update';
 
 /** `loadApp`: `() => require('./App').default` — تحميلٌ مؤجَّل، لا `import` في رأس الملفّ. */
 export function gatedRoot(loadApp: () => ComponentType, legacyOrigin: string | undefined): ComponentType {
+  const native = requireOptionalNativeModule<{ rootWatch?: () => void; rootShown?: () => void }>('TaxoLegacy');
+  native?.rootWatch?.();
   return function Root() {
     const [App, setApp] = useState<ComponentType | null>(null);
+
+    useEffect(() => native?.rootShown?.(), []);
 
     useEffect(() => {
       if (App) return undefined;

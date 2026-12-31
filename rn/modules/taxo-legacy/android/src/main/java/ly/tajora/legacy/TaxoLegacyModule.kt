@@ -15,6 +15,7 @@
 package ly.tajora.legacy
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -51,6 +52,28 @@ private const val DUMP_SCRIPT =
     "return JSON.stringify(o);}catch(e){return null;}})()"
 
 class TaxoLegacyModule : Module() {
+  private companion object {
+    const val ROOT_MS = 5_000L
+
+    @Volatile var rootShown = false
+    @Volatile var reopened = false
+  }
+
+  private fun reopen() {
+    try {
+      val context = context
+      val state = ActivityManager.RunningAppProcessInfo().also { ActivityManager.getMyMemoryState(it) }
+      if (state.importance != ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return
+      val screen = Intent("ly.tajora.action.OPEN").setPackage(context.packageName).resolveActivity(context.packageManager) ?: return
+      val top = (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).appTasks.firstOrNull()?.taskInfo?.topActivity
+      if (top?.className != screen.className) return
+      reopened = true
+      context.startActivity(Intent().setComponent(screen).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+    } catch (failed: Exception) {
+      // يبقى ما كان: يعمل عند الفتح التالي
+    }
+  }
+
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
@@ -75,6 +98,16 @@ class TaxoLegacyModule : Module() {
         ""
       }
     }
+
+    // **الشيفرةُ عملت والشاشةُ لم تُرسم** — تحديثٌ مباشرٌ سقط قبل الرسم فأعادت المكتبةُ ما قبله، ونشاطُ التطبيق بقي بلا سطحٍ يرسم عليه: برتقاليٌّ
+    // حتى يُغلق ويُفتح (قِيس على S21 ٣١/١٢). فيُفتح النشاطُ من جديدٍ مرّةً. **ولا يُمسّ غيرُه**: نشاطُ التطبيق نفسُه هو الأعلى والناسُ أمامه —
+    // لا بطاقةُ طلبٍ فوق القفل ولا شيفرةٌ أيقظها إشعار
+    Function("rootWatch") {
+      rootShown = false
+      Handler(Looper.getMainLooper()).postDelayed({ if (!rootShown && !reopened) reopen() }, ROOT_MS)
+    }
+
+    Function("rootShown") { rootShown = true }
 
     // **صفحةُ التطبيق في Google Play بعينه** (`core/src/store-page.ts`) — `false` حيث لا Google Play
     Function("openPlay") { id: String ->
