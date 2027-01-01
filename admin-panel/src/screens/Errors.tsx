@@ -108,6 +108,16 @@ function stageOf(row: ErrorGroupRow): { text: string; tone: Tone } {
   return { text: "جديد", tone: "danger" };
 }
 
+/** **ما وقع لصاحبه بكلامٍ بسيط** — والاسمُ التقنيُّ تحته للمبرمج */
+function plainOf(row: ErrorGroupRow): string {
+  const words = `${row.name} ${row.title}`;
+  if (/NativeCrash|OutOfMemory|SIG(SEGV|ABRT|BUS)|com\.facebook\.react/.test(words)) return "إغلاق مفاجئ للتطبيق";
+  if (/ChunkLoad|dynamically imported|preload/i.test(words)) return "صفحة لم تُفتح";
+  if (/Network|Failed to fetch|timeout/i.test(words)) return "انقطاع في الاتصال";
+  if (/WebGL|map/i.test(words)) return "خلل في عرض الخريطة";
+  return "خطأ داخل شاشة";
+}
+
 /** `rn.2417+2402` ⇐ «2417» · `2.0+2010` ⇐ «2010» — رقمُ النسخة وحدَه */
 function versionOf(release: string): string {
   const live = /^rn\.(\d+)/.exec(release)?.[1];
@@ -128,9 +138,6 @@ const KIND_TONE: Record<string, Tone> = {
   boundary: "danger",
   user_report: "warn",
 };
-
-/** **«جديد» حتى أربعٍ وعشرين ساعة** — بقدر نافذة اللمحة، فلا رقمان لمعنًى. */
-const NEW_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const PAGE = 50;
 const TREND_HOURS = 24;
@@ -416,19 +423,16 @@ export function ErrorsScreen() {
               onClick={() => void open(row.id)}
               className="min-w-0 text-start"
             >
-              <span className="flex items-center gap-6">
+              <span className="block text-13 font-semibold text-ink">{plainOf(row)}</span>
+              <span className="mt-4 flex flex-wrap items-center gap-6">
                 <Badge tone={KIND_TONE[row.kind] ?? "muted"}>
                   {KIND_LABEL[row.kind] ?? row.kind}
                 </Badge>
                 <Badge tone={stageOf(row).tone}>{stageOf(row).text}</Badge>
                 {row.regressed_at ? <Badge tone="warn">ارتداد</Badge> : null}
-                {isNew(row) ? <Badge tone="muted">خلال 24 ساعة</Badge> : null}
-                <span className="truncate font-semibold text-ink">
-                  {row.name}
-                </span>
               </span>
               <span className="mt-4 block truncate text-11.5 text-muted" dir="ltr">
-                {row.culprit ?? row.title}
+                {row.name} · {row.culprit ?? row.title}
               </span>
               <span className="mt-4 block text-11.5 text-ink">
                 {today[row.id] ? `أصاب اليوم ${digits(today[row.id]!.people_today)}` : ""}
@@ -623,11 +627,6 @@ export function ErrorsScreen() {
       ) : null}
     </Shell>
   );
-}
-
-/** **جديدٌ** — أوّلُ ظهورٍ داخلَ نافذة اللمحة. */
-function isNew(row: ErrorGroupRow): boolean {
-  return Date.now() - new Date(row.first_seen_at).getTime() < NEW_WINDOW_MS;
 }
 
 /** عنوانُ الفراغ **بحسب المرشِّح** — لا نصٌّ واحدٌ لكلِّ حال. */
