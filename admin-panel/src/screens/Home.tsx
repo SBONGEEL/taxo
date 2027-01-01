@@ -16,7 +16,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 
 import { ApiError } from "@/api/client";
-import { getFinanceHome, getOtpChannels, getOverview, listEmergencies, listErrorGroups } from "@/api/endpoints";
+import { getErrorSummary, getFinanceHome, getOtpChannels, getOverview, listEmergencies, listErrorGroups } from "@/api/endpoints";
 import type { CountryCode, ErrorGroupRow, FinanceCountryBoard, FinanceHome, FinanceTally, LiveMap, OtpChannels, Overview } from "@/api/types";
 import { moment, money } from "@/lib/format";
 import { Shell, useNavAccess } from "@/components/Shell";
@@ -135,7 +135,7 @@ export function HomeScreen() {
     // **ما لا يملكه الداخلُ لا يُسأل عنه** — والخادمُ يردّه على كلِّ حال، فالخطأُ هنا صمتٌ لا سطرٌ أحمر
     if (can("/otp-channels")) getOtpChannels(country).then((value) => alive && setChannels(value)).catch(() => undefined);
     if (can("/emergencies")) listEmergencies("open").then((rows) => alive && setEmergencies(rows.length)).catch(() => undefined);
-    if (can("/errors")) listErrorGroups({ status: "open", sort: "users", hours: 24 * 7, limit: 100 }).then((rows) => alive && setErrors(rows.length)).catch(() => undefined);
+    if (can("/errors")) getErrorSummary().then((sum) => alive && setErrors(sum.open)).catch(() => undefined);
     return () => {
       alive = false;
       window.clearInterval(every);

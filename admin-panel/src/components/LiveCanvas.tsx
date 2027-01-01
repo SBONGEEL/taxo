@@ -52,6 +52,9 @@ import { declutter } from "@/taxo2/mapCars";
 import { bunches } from "@/lib/map-cluster";
 import { focusOf, shouldReframe, tallBox, type Box } from "@/lib/map-frame";
 
+/** الخريطةُ المصغّرة: شريطُ أعدادها فوق أسفلها — فلا يقع كابتنٌ تحته (١/١/٢٠٢٧) */
+const SMALL_PADDING = { top: 30, bottom: 84, left: 30, right: 30 };
+
 export type LiveSelection = { kind: "driver"; id: string } | { kind: "ride"; id: string };
 
 interface Props {
@@ -311,7 +314,7 @@ export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = 
       style: panelStyle(host, dark),
       interactive: !still,
       ...(country
-        ? { bounds: openOn(country, pointsOf(driversRef.current, ridesRef.current, heatRef.current), host), fitBoundsOptions: { padding: compact ? 26 : 44, maxZoom: 13 } }
+        ? { bounds: openOn(country, pointsOf(driversRef.current, ridesRef.current, heatRef.current), host), fitBoundsOptions: { padding: compact ? SMALL_PADDING : 44, maxZoom: 13 } }
         : { center: [center.lng, center.lat] as [number, number], zoom: compact ? 10 : 11 }),
       attributionControl: false, transformRequest: openTransformRequest,
     }));
@@ -328,7 +331,7 @@ export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = 
     // فما لم تلمسها يدُ المشرف يُعاد الإطارُ نفسُه على الحجم الجديد
     instance.on("resize", () => {
       const frame = framed.current;
-      const room = roomyPadding(instance, compact ? 26 : 44);
+      const room = roomyPadding(instance, compact ? SMALL_PADDING : 44);
       if (frame && !frame.touched && room) instance.fitBounds(frame.box, { padding: room, maxZoom: 13, duration: 0 });
     });
     // **لوحُ الرسم قد يسحبه الهاتفُ والتطبيقُ في الخلفيّة** — فتعود الصفحةُ بخريطةٍ بيضاء: تُبنى من جديدٍ حين تُرى
@@ -446,7 +449,7 @@ export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = 
     // **أوّلُ إطارٍ صنعه المُنشئ** — لا قفزةَ ثانيةَ إلى المكان نفسِه
     framed.current = { key, box: want, touched: prev !== null && prev.touched && prev.key.startsWith(country) };
     if (prev === null || framed.current.touched) return;
-    instance.fitBounds(want, { padding: compact ? 26 : 44, maxZoom: 13, duration: 400 });
+    instance.fitBounds(want, { padding: compact ? SMALL_PADDING : 44, maxZoom: 13, duration: 400 });
   }, [country, drivers, rides, heat, compact, state.attempt]);
 
   // التوسيطُ على ما اختاره المشرف يقع **مرةً عند الاختيار** لا عند كل استعلام:
