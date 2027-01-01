@@ -1681,6 +1681,10 @@ export interface AdminRideRow {
   created_at: string;
   completed_at: string | null;
   cancelled_at: string | null;
+  /** **لماذا لم يجد كابتناً** (أمرُ المالك ١/١/٢٠٢٧) — `null` لما وجد، ولما سبق هذا القياس */
+  search_reason?: "far" | "declined" | "no_answer" | "old_app" | null;
+  search_offered?: number | null;
+  search_nearest_km?: number | null;
 }
 
 export interface RidePayment {
@@ -3236,8 +3240,10 @@ export type CaptainVersionRow = {
   build: number | null;
   state: "update_screen" | "call";
   last_seen_at: string | null;
+  city: string | null;
+  online: boolean;
 };
-export type CaptainVersions = { minimum: number | null; updated: number; remaining: number; rows: CaptainVersionRow[] };
+export type CaptainVersions = { minimum: number | null; updated: number; remaining: number; rows: CaptainVersionRow[]; online_now: number; online_yesterday: number };
 
 export type ErrorEventRow = {
   id: string;

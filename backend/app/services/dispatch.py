@@ -980,6 +980,9 @@ async def _mark_no_driver_found(redis: Redis, ride_id: uuid.UUID) -> None:
         from app.services import captain_range
 
         await captain_range.note_outside(session, redis, ride)
+        from app.services import search_outcome
+
+        await search_outcome.note(redis, ride_id)
         await notifications.publish_ride_event(
             session, redis, ride, events.RideEvent.NO_DRIVER_FOUND
         )

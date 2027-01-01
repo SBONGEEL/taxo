@@ -114,6 +114,8 @@ class CaptainVersionOut(BaseModel):
     #: `update_screen`: تظهر له شاشةُ التحديث · `call`: لا تطبيقَ نشطاً عنده فلا تظهر — يتواصل معه المالك
     state: Literal["update_screen", "call"]
     last_seen_at: datetime | None
+    city: str | None = None
+    online: bool = False
 
 
 class CaptainVersionsOut(BaseModel):
@@ -123,3 +125,5 @@ class CaptainVersionsOut(BaseModel):
     updated: int
     remaining: int
     rows: list[CaptainVersionOut]
+    online_now: int = 0
+    online_yesterday: int = 0

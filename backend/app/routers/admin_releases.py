@@ -94,7 +94,7 @@ async def captain_versions_report(_staff: StaffUser, session: DbSession, country
     """**كم كابتناً حدّث وكم بقي، ومن بقي باسمه** (أمرُ المالك ١/١/٢٠٢٧)."""
     found = await captain_versions.report(session, country)
     return CaptainVersionsOut(
-        minimum=found.minimum, updated=found.updated, remaining=found.remaining,
+        minimum=found.minimum, updated=found.updated, remaining=found.remaining, online_now=found.online_now, online_yesterday=found.online_yesterday,
         rows=[CaptainVersionOut.model_validate(row) for row in found.rows],
     )
 

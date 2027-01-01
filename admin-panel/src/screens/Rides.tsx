@@ -69,6 +69,7 @@ import {
   PAYMENT_METHOD_LABEL,
   RIDE_STATUS_LABEL,
   RIDE_STATUS_TONE,
+  SEARCH_REASON_LABEL,
 } from "@/lib/labels";
 import { digits, cn } from "@/lib/utils";
 import { Icon } from "@/taxo2";
@@ -79,6 +80,15 @@ import { useOverlay } from "@/components/ui/useOverlay";
 // «خصم كوبون»)، ثم صار الملفُّ الشخصيُّ يعرض الرحلاتِ والدفعاتِ معاً في درج.
 const STATUS_LABEL = RIDE_STATUS_LABEL;
 const STATUS_TONE = RIDE_STATUS_TONE;
+
+/** السببُ بكلمة — ومع «لا كابتن قريب» بُعدُ أقرب متّصل، ومع «رفض» و«لم يرد» كم عُرض عليهم */
+function searchWord(row: Pick<AdminRideRow, "search_reason" | "search_offered" | "search_nearest_km">): string {
+  if (!row.search_reason) return "";
+  const word = SEARCH_REASON_LABEL[row.search_reason];
+  if (row.search_reason === "far") return row.search_nearest_km == null ? word : `${word} · أقربهم ${digits(row.search_nearest_km)} كم`;
+  if (row.search_reason === "old_app") return word;
+  return (row.search_offered ?? 0) > 1 ? `${word} · عُرض على ${digits(row.search_offered ?? 0)}` : word;
+}
 
 // وخصمُ المشاركة (12-ي) تتحمّله الشركة كالكوبون، وقناةٌ مستقلةٌ عنه
 const METHOD_LABEL = PAYMENT_METHOD_LABEL;
@@ -275,6 +285,7 @@ export function RidesScreen() {
                 <Badge tone={STATUS_TONE[row.status]}>
                   {STATUS_LABEL[row.status]}
                 </Badge>
+                {row.search_reason ? <Badge tone="warn">{searchWord(row)}</Badge> : null}
                 {row.has_open_dispute ? (
                   <Badge tone="danger">نزاع</Badge>
                 ) : null}
@@ -387,6 +398,7 @@ function RideBody({ ride }: { ride: AdminRideDetail }) {
     <>
       <div className="ad-sec-badges">
         <Badge tone={STATUS_TONE[ride.status]}>{STATUS_LABEL[ride.status]}</Badge>
+        {ride.search_reason ? <Badge tone="warn">{searchWord(ride)}</Badge> : null}
         {ride.gender_preference !== "any" ? (
           <Badge tone="ink">
             طلبٌ مجنَّس ·{" "}

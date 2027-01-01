@@ -1,6 +1,6 @@
 /** **تحديثُ الكباتن** (أمرُ المالك ١/١/٢٠٢٧) — كم حدّث وكم بقي، ومن بقي باسمه ورقمه ليتواصل معه المالك.
  *
- * **من لا تطبيقَ نشطاً عنده أوّلاً**: لا تظهر له شاشةُ التحديث، فلا يعلم إلا باتّصال. والعددُ من الخادم.
+ * **الأنشطُ أوّلاً** (أمرُه بعد الظهر) ولكلٍّ زرٌّ يفتح محادثةَ واتساب معه. ومن لا تطبيقَ نشطاً عنده لا تظهر له شاشةُ التحديث، فلا يعلم إلا باتّصال.
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -16,6 +16,9 @@ import { usePoll } from "@/lib/poll";
 import { digits } from "@/lib/utils";
 
 const FIRST = 12;
+
+const words = (name: string) =>
+  `مرحباً ${name}، معك TAXO. حتى تصلك الطلبات حدّث تطبيق الكابتن من هنا: https://play.google.com/store/apps/details?id=ly.tajora.driver\nإذا ما زبط معك التحديث احكيلي.`;
 
 export function CaptainVersionsCard() {
   const { country } = useCountry();
@@ -35,6 +38,7 @@ export function CaptainVersionsCard() {
       <div className="mt-12 flex flex-wrap gap-8">
         <Badge tone="ok">حدّث {n(data.updated)}</Badge>
         <Badge tone={data.remaining > 0 ? "warn" : "muted"}>بقي {n(data.remaining)}</Badge>
+        <Badge tone={data.online_now < data.online_yesterday ? "warn" : "ok"}>متصل الآن {n(data.online_now)} · أمس في الوقت نفسه {n(data.online_yesterday)}</Badge>
       </div>
       {rows.length > 0 ? (
         <ul className="mt-12 grid gap-8">
@@ -45,14 +49,24 @@ export function CaptainVersionsCard() {
                   {row.name}
                 </Link>
                 <span className="block text-11.5 text-muted">
-                  {row.build === null ? "نسخةٌ أقدم من 2401" : `النسخة ${n(row.build)}`}
-                  {row.last_seen_at ? ` · آخر فتحٍ ${sinceNow(row.last_seen_at)}` : ""}
+                  {row.city ?? "بلا مدينة"}
+                  {row.online ? " · متصل الآن" : row.last_seen_at ? ` · آخر ظهور ${sinceNow(row.last_seen_at)}` : " · لم يظهر"}
+                  {row.build === null ? " · نسخة قديمة" : ` · النسخة ${n(row.build)}`}
                 </span>
               </span>
               <span className="flex flex-wrap items-center gap-8">
                 <Badge tone={row.state === "call" ? "danger" : "muted"}>{row.state === "call" ? "لا تظهر له الشاشة — تواصل معه" : "تظهر له شاشة التحديث"}</Badge>
                 <a href={`tel:${row.phone}`} dir="ltr" className="text-12.5 font-semibold text-ink">
                   {row.phone}
+                </a>
+                {/* **يفتح المحادثةَ ولا يرسل** — المالكُ يقرأ النصَّ ويضغط الإرسالَ بيده، لكلِّ كابتنٍ على حدة */}
+                <a
+                  href={`https://wa.me/${row.phone.replace(/\D/g, "")}?text=${encodeURIComponent(words(row.name))}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-12 border border-line px-14 py-9 text-12.5 font-semibold text-ink"
+                >
+                  راسله على واتساب
                 </a>
               </span>
             </li>

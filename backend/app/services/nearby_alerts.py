@@ -26,7 +26,7 @@ import logging
 import time
 import uuid
 from typing import TYPE_CHECKING
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
 from redis.asyncio import Redis
@@ -173,6 +173,11 @@ async def _around(redis: Redis, country: CountryCode, lat: float, lng: float, ru
         for name, (_, distance), stamp in zip(names, found, stamps, strict=True)
         if stamp is not None
     ]
+
+
+async def spots_within(redis: Redis, country: CountryCode, lat: float, lng: float, radius_km: float) -> list[Spot]:
+    """من كان حول نقطةٍ ولو لم يكن متّصلاً الآن — للقياس (`search_outcome`)، بلا حدودِ الإبلاغ."""
+    return await _around(redis, country, lat, lng, replace(Rules(), radius_km=radius_km))
 
 
 # ------------------------------------------------------------ من يُبلَّغ

@@ -124,8 +124,14 @@ function EngineCard({
         </p>
       ) : null}
 
+      {row.enabled && row.state === "linked" ? (
+        <p role="status" className="mt-10 rounded-12 border border-line px-14 py-9 text-13 font-bold text-ok" data-testid={`linked-${row.id}`}>
+          ✓ تمّ الربط — الرموز تُرسل من هنا
+        </p>
+      ) : null}
       {waiting ? (
         <div className="mt-12 flex flex-col items-center gap-8">
+          <p className="text-13 font-bold text-ink">امسح رمز: {row.label}</p>
           {qr ? <QrCode payload={qr} size={200} className="h-auto max-w-full" /> : <p className="text-11 text-muted">يُجهَّز رمزُ الربط…</p>}
           <p className="text-center text-11 leading-note text-muted">
             من هاتف الرقم المخصّص: واتساب › الإعدادات › الأجهزة المرتبطة › ربط جهاز، ثمّ امسح الرمز. يتجدّد من نفسه؛
@@ -202,13 +208,14 @@ export function OtpChannelsScreen() {
   }, [country]);
 
   useEffect(load, [load]);
-  // **ثلاثون ثانيةً للحال** — مكتبةٌ تنفصل تُرى هنا بلا إعادة تحميل
+  // **ثلاثون ثانيةً للحال، وأربعٌ ما دام رمزٌ ينتظر المسح** — من مسح يرى «تمّ الربط» وهو واقف (أمرُ المالك ١/١/٢٠٢٧)
+  const waiting = data?.engines.some((row) => row.enabled && row.state !== "linked") ?? false;
   useEffect(() => {
     const timer = window.setInterval(() => {
       getOtpChannels(country).then((row) => setData(row)).catch(() => undefined);
-    }, 30_000);
+    }, waiting ? 4_000 : 30_000);
     return () => window.clearInterval(timer);
-  }, [country]);
+  }, [country, waiting]);
 
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(data?.channels ?? []), [draft, data]);
 

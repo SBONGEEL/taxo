@@ -21,6 +21,7 @@ from app.core.deps import DbSession, ListReader, RedisDep, StaffUser
 from app.core.exceptions import NotFound
 from app.models.enums import CountryCode, RideStatus
 from app.models.ride import Ride
+from app.models.ride_search_outcome import RideSearchOutcome
 from app.schemas.admin_ride import (
     CaptainAtAcceptOut,
     PlannedLineOut,
@@ -32,12 +33,12 @@ from app.schemas.admin_ride import (
 )
 from app.schemas.party import DriverPartyOut, PartyOut
 from app.schemas.ride import stops_of
-from app.services import pricing, ride_log, rides as rides_service, rounding, route_line
+from app.services import pricing, ride_log, rides as rides_service, rounding, route_line, search_outcome
 
 router = APIRouter(prefix="/admin/rides", tags=["admin"])
 
 
-def _row(ride: Ride, summary: ride_log.PaymentSummary) -> AdminRideRow:
+def _row(ride: Ride, summary: ride_log.PaymentSummary, outcome: RideSearchOutcome | None = None) -> AdminRideRow:
     return AdminRideRow(
         id=ride.id,
         status=ride.status,
@@ -69,6 +70,9 @@ def _row(ride: Ride, summary: ride_log.PaymentSummary) -> AdminRideRow:
         created_at=ride.created_at,
         completed_at=ride.completed_at,
         cancelled_at=ride.cancelled_at,
+        search_reason=outcome.reason if outcome is not None else None,
+        search_offered=outcome.offered if outcome is not None else None,
+        search_nearest_km=outcome.nearest_km if outcome is not None else None,
     )
 
 
@@ -104,8 +108,9 @@ async def list_rides(
         offset=offset,
     )
     summaries = await ride_log.payment_summaries(session, [ride.id for ride in rides])
+    outcomes = await search_outcome.of(session, [ride.id for ride in rides if ride.driver_id is None])
     return [
-        _row(ride, summaries.get(ride.id, ride_log.EMPTY_SUMMARY)) for ride in rides
+        _row(ride, summaries.get(ride.id, ride_log.EMPTY_SUMMARY), outcomes.get(ride.id)) for ride in rides
     ]
 
 
@@ -124,7 +129,7 @@ async def get_ride(
     route, truncated = await ride_log.route_of(session, ride.id)
 
     return AdminRideDetail(
-        **_row(ride, summaries.get(ride.id, ride_log.EMPTY_SUMMARY)).model_dump(),
+        **_row(ride, summaries.get(ride.id, ride_log.EMPTY_SUMMARY), (await search_outcome.of(session, [ride.id])).get(ride.id)).model_dump(),
         pickup_lat=ride.pickup_lat,
         pickup_lng=ride.pickup_lng,
         dropoff_lat=ride.dropoff_lat,

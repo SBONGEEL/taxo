@@ -20,6 +20,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -83,6 +84,10 @@ class AdminRideRow(BaseModel):
     created_at: datetime
     completed_at: datetime | None
     cancelled_at: datetime | None
+    #: **لماذا لم يجد كابتناً** (أمرُ المالك ١/١/٢٠٢٧): `far` لا كابتن قريب · `declined` رفض · `no_answer` لم يرد · `old_app` لم يحدّث تطبيقه
+    search_reason: Literal["far", "declined", "no_answer", "old_app"] | None = None
+    search_offered: int | None = None
+    search_nearest_km: float | None = None
 
 
 class RidePaymentOut(BaseModel):

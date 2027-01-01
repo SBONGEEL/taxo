@@ -575,7 +575,7 @@ async def _whatsapp_by_plan(
     raise VerificationSendFailed(
         channel=WHATSAPP_OTP,
         fallback=fallback,
-        detail="تعذّر إرسالُ الرمز عبر واتساب الآن — جرّب بعد قليل",
+        detail="إرسالُ الرموز متوقّفٌ الآن ونعمل على إعادته. جرّب بعد عشر دقائق.",
         reason="channel_down",
     )
 

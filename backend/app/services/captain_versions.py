@@ -15,13 +15,15 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import UpdateToGoOnline
 from app.models.app_update import AppUpdateDevice
+from app.models.catalog import City
 from app.models.device import DeviceToken
 from app.models.driver import Driver
+from app.models.driver_online_session import DriverOnlineSession
 from app.models.enums import ClientApp, CountryCode, DriverStatus, ReleasePlatform, ReleaseSource
 from app.models.user import User
 
@@ -75,6 +77,8 @@ class CaptainVersion:
     #: `updated` · `update_screen` (تظهر له شاشةُ التحديث) · `call` (لا تظهر له — يتواصل معه المالك)
     state: str
     last_seen_at: datetime | None
+    city: str | None = None
+    online: bool = False
 
 
 @dataclass(frozen=True)
@@ -83,6 +87,22 @@ class VersionReport:
     updated: int
     remaining: int
     rows: list[CaptainVersion]
+    #: متّصلون الآن، وفي الوقت نفسِه أمس — بمصدرٍ واحد (`driver_online_sessions`) فيصحّ القياسُ بينهما
+    online_now: int = 0
+    online_yesterday: int = 0
+
+
+async def _online_at(session: AsyncSession, country: CountryCode, hours_ago: int) -> int:
+    at = func.now() - text(f"interval '{int(hours_ago)} hours'")
+    return int(
+        await session.scalar(
+            select(func.count(func.distinct(DriverOnlineSession.driver_id))).where(
+                DriverOnlineSession.country_code == country, DriverOnlineSession.is_test.is_(False),
+                DriverOnlineSession.started_at <= at, func.coalesce(DriverOnlineSession.ended_at, func.now()) >= at,
+            )
+        )
+        or 0
+    )
 
 
 async def report(session: AsyncSession, country: CountryCode) -> VersionReport:
@@ -99,20 +119,26 @@ async def report(session: AsyncSession, country: CountryCode) -> VersionReport:
         .group_by(DeviceToken.user_id)
         .subquery()
     )
+    # **آخرُ ظهور** — أحدثُ ما يُعرف عنه: فتحُ تطبيقه أو بثُّه وهو متّصل
+    shift = select(DriverOnlineSession.driver_id, func.max(DriverOnlineSession.last_seen_at).label("seen")).group_by(DriverOnlineSession.driver_id).subquery()
     found = (
         await session.execute(
-            select(Driver.id, User.name, User.phone, newest.c.build, token.c.seen)
+            select(Driver.id, User.name, User.phone, newest.c.build, token.c.seen, shift.c.seen, City.name_ar, Driver.is_online)
             .join(User, User.id == Driver.user_id)
+            .outerjoin(shift, shift.c.driver_id == Driver.id)
+            .outerjoin(City, City.id == Driver.city_id)
             .outerjoin(newest, (newest.c.user_id == Driver.user_id) & (newest.c.n == 1))
             .outerjoin(token, token.c.user_id == Driver.user_id)
             .where(Driver.status == DriverStatus.APPROVED, User.country_code == country, User.is_test.is_(False))
         )
     ).all()
     rows, updated = [], 0
-    for driver_id, name, phone, build, seen in found:
+    for driver_id, name, phone, build, seen, worked, city, online in found:
         if minimum is not None and build is not None and build >= minimum:
             updated += 1
             continue
-        rows.append(CaptainVersion(driver_id, name, phone, build, "call" if seen is None else "update_screen", seen))
-    rows.sort(key=lambda row: (row.state != "call", -(row.last_seen_at.timestamp() if row.last_seen_at else 0)))
-    return VersionReport(minimum, updated, len(rows), rows)
+        last = max((at for at in (seen, worked) if at is not None), default=None)
+        rows.append(CaptainVersion(driver_id, name, phone, build, "call" if seen is None else "update_screen", last, city, online))
+    # **الأنشطُ أوّلاً** (أمرُ المالك ١/١/٢٠٢٧ بعد الظهر) — من يعمل الآن فمن ظهر أحدثَ
+    rows.sort(key=lambda row: (not row.online, -(row.last_seen_at.timestamp() if row.last_seen_at else 0)))
+    return VersionReport(minimum, updated, len(rows), rows, await _online_at(session, country, 0), await _online_at(session, country, 24))

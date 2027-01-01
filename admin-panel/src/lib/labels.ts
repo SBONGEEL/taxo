@@ -59,6 +59,14 @@ export const RIDE_STATUS_LABEL: Record<RideStatus, string> = {
 };
 
 /** نغماتُ الحالات من `DESIGN.md` §2.6 — لا اجتهادَ في اللون. */
+/** **لماذا لم يجد الطلبُ كابتناً** — بكلمة المالك (١/١/٢٠٢٧) */
+export const SEARCH_REASON_LABEL: Record<"far" | "declined" | "no_answer" | "old_app", string> = {
+  far: "لا كابتن قريب",
+  declined: "رفض",
+  no_answer: "لم يرد",
+  old_app: "لم يحدّث تطبيقه",
+};
+
 export const RIDE_STATUS_TONE: Record<RideStatus, Tone> = {
   requested: "warn",
   searching: "warn",

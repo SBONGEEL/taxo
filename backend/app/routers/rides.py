@@ -54,7 +54,7 @@ from app.schemas.ride import (
     DestinationQuoteIn,
 )
 from app.services import approach, avatar, cancellation, dispatch_settings, far_captain, nearby_alerts, rider_photo
-from app.services import destination_change
+from app.services import destination_change, search_outcome
 from app.services import eta, markets, negotiation, surcharges
 from app.services import (
     categories,
@@ -1379,6 +1379,7 @@ async def cancel_ride(
 
     ride = await rides_service.get_ride_for_user(session, ride_id, user)
     was_searching = ride.status == RideStatus.SEARCHING
+    unmatched = ride.driver_id is None and ride.status in (RideStatus.REQUESTED, RideStatus.SEARCHING)
 
     ride = await rides_service.cancel_ride(
         session,
@@ -1400,6 +1401,9 @@ async def cancel_ride(
     # وقبل الإيداع لأنه تعديلُ صفٍّ، والإشعارُ بعده كبقية الأحداث
     aftermath = await sharing.on_member_cancelled(session, ride)
     await session.commit()
+    # **ألغى وهو ينتظر كابتناً** ⇐ السببُ بكلمةٍ للوحة — قبل أن تُطوى البطاقاتُ ومعها من عُرض عليه
+    if unmatched:
+        await search_outcome.note(redis, ride.id)
 
     if aftermath is not None:
         await notifications.publish_share_partner_cancelled(
