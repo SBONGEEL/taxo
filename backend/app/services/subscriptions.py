@@ -260,6 +260,9 @@ async def list_all(
         stmt = stmt.where(DriverSubscription.status == status)
     if driver_id is not None:
         stmt = stmt.where(DriverSubscription.driver_id == driver_id)
+    else:
+        # **القائمةُ والأرقامُ للحقيقيّين** (أمرُ المالك ٢٠٢٧-٠١-٠٢) — وملفُّ الحساب المفتوح بمعرّفه يقرأ اشتراكَه
+        stmt = stmt.where(test_accounts.real_driver(DriverSubscription.driver_id))
     if country_code is not None:
         stmt = stmt.where(
             DriverSubscription.plan_id.in_(
@@ -1554,6 +1557,7 @@ async def list_gifts(
         .where(
             DriverSubscription.status == SubscriptionStatus.ACTIVE,
             DriverSubscription.expires_at > now,
+            User.is_test.is_(False),
             (DriverSubscription.is_permanent.is_(True))
             | (DriverSubscription.custom_days.is_not(None)),
         )

@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.enums import CountryCode
 from app.models.eta_sample import EtaSample
+from app.services import test_accounts
 
 logger = logging.getLogger(__name__)
 
@@ -146,7 +147,7 @@ async def summary(session: AsyncSession, *, country: CountryCode, days: int, now
     rows = (
         await session.execute(
             select(EtaSample.local_hour, EtaSample.shown_seconds, EtaSample.raw_seconds, EtaSample.actual_seconds).where(
-                EtaSample.country_code == country, EtaSample.created_at >= now - timedelta(days=days)
+                EtaSample.country_code == country, EtaSample.created_at >= now - timedelta(days=days), test_accounts.of_real_ride(EtaSample.ride_id)
             )
         )
     ).all()

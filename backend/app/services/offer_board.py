@@ -426,6 +426,7 @@ async def stats(session: AsyncSession, row: Offer) -> dict:
     from app.models.payment import Payment
     from app.models.ride import Ride
     from app.services.pricing import as_money
+    from app.services import test_accounts
     from app.services.promo import COUNTED_STATUSES
 
     out: dict = {"uses": 0, "riders": 0, "captain_carried": "0.000", "company_carried": "0.000", "grants": 0, "days": 0,
@@ -434,7 +435,7 @@ async def stats(session: AsyncSession, row: Offer) -> dict:
         rides = (
             await session.execute(
                 select(Ride.rider_id, Ride.discount_bearer, Ride.fare_lines, Ride.status).where(
-                    Ride.promo_code_id == row.promo_code_id
+                    Ride.promo_code_id == row.promo_code_id, test_accounts.real_ride()
                 )
             )
         ).all()
@@ -455,6 +456,7 @@ async def stats(session: AsyncSession, row: Offer) -> dict:
             .join(Ride, Payment.ride_id == Ride.id)
             .where(
                 Ride.promo_code_id == row.promo_code_id,
+                test_accounts.real_ride(),
                 Payment.method == PaymentMethod.PROMO,
                 Payment.status == PaymentStatus.CONFIRMED,
             )

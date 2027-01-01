@@ -1875,6 +1875,8 @@ async def list_driver_debts(
         stmt = stmt.where(DriverDebt.status == status)
     if driver_id is not None:
         stmt = stmt.where(DriverDebt.driver_id == driver_id)
+    else:
+        stmt = stmt.where(User.is_test.is_(False))
     # **مرشِّحٌ فقط**: `User` مضمومٌ في هذا الاستعلام أصلاً — **والضمُّ واحدٌ
     # لواحد** (كبتنٌ واحدٌ لكلِّ دَين) فلا يضاعف صفّاً ولا يمسّ حدَّ الصفحة
     term = admin_search.normalize(q)

@@ -59,7 +59,7 @@ from app.models.ride import ACTIVE_DRIVER_STATUSES, Ride
 from app.models.service_setting import ServiceSetting
 from app.models.trip_chat import MAX_BODY_CHARS, RideMessage, RideMessageReport
 from app.models.user import User
-from app.services import audit, chat_filter, policies, ride_log, settings_service
+from app.services import audit, chat_filter, policies, ride_log, settings_service, test_accounts
 from app.services import rides as rides_service
 
 #: **النافذةُ — حالاتُ «الكبتنُ مشغولٌ بهذه الرحلة» نفسُها** (انظر رأسَ الملف)
@@ -606,6 +606,7 @@ async def list_rooms(
         .join(rider, rider.id == Ride.rider_id)
         .outerjoin(Driver, Driver.id == Ride.driver_id)
         .outerjoin(driver_user, driver_user.id == Driver.user_id)
+        .where(test_accounts.real_ride())
         .order_by((open_count > 0).desc(), stats.c.last_at.desc(), Ride.id)
         .limit(limit)
         .offset(offset)
@@ -717,6 +718,7 @@ async def list_reports(
         select(RideMessageReport)
         .join(RideMessage, RideMessage.id == RideMessageReport.message_id)
         .join(Ride, Ride.id == RideMessage.ride_id)
+        .where(test_accounts.real_ride())
         # **المفتوحُ أوّلاً** — هو ما ينتظر أحداً
         .order_by(
             (RideMessageReport.status == RideMessageReportStatus.OPEN).desc(),

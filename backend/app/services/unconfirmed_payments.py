@@ -99,7 +99,7 @@ from app.models.payment_setting import (
 )
 from app.models.ride import Ride
 from app.models.user import User
-from app.services import audit, settings_service
+from app.services import audit, settings_service, test_accounts
 from app.services import payments as payments_service
 from app.services.unconfirmed_rules import (
     AWAITED_METHODS,
@@ -1357,7 +1357,7 @@ async def queue(
         await session.execute(
             select(Payment, Ride)
             .join(Ride, Ride.id == Payment.ride_id)
-            .where(scope)
+            .where(scope, test_accounts.real_ride())
             .order_by(Ride.completed_at.asc().nulls_last(), Payment.created_at)
             .limit(limit)
             .offset(offset)

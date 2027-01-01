@@ -37,7 +37,7 @@ from app.models.payment import OWING_PAYMENT_STATUSES
 from app.models.user import User
 from app.models.vehicle import Vehicle
 from app.core.currency import STORAGE_STEP
-from app.services import admin_search, settlement
+from app.services import admin_search, settlement, test_accounts
 from app.services.settlement import SettlementState
 
 # سقفُ نقاط المسار في شاشة التفاصيل. رحلةٌ بنقطةٍ كل عشرين ثانية تكتب مئةً
@@ -99,7 +99,7 @@ async def list_rides(
     query: str | None = None,
     limit: int = 50,
     offset: int = 0,
-    exclude_test: bool = False,
+    include_test: bool = False,
 ) -> list[Ride]:
     """صفحةٌ من السجل بفلاترها (القسم 13/4).
 
@@ -121,14 +121,10 @@ async def list_rides(
         stmt = stmt.where(Ride.created_at >= from_at)
     if to_at is not None:
         stmt = stmt.where(Ride.created_at <= to_at)
-    if exclude_test:
-        # **رحلاتُ حسابات التجربة خارج البحث العامّ** (أمرُ المالك ٢٠٢٦-١٢-١٦، ٣ب): قِيس على الإنتاج بعد الرفع ٦٠ أن البحثَ عن «حمل راكب»
-        # أخفى الحسابَ وأظهر رحلاتِه — فالحسابُ يُستدلّ عليه من رحلته. **طرفٌ تجريبيٌّ واحدٌ يكفي** لإخراجها
-        test_users = select(User.id).where(User.is_test.is_(True))
-        stmt = stmt.where(
-            Ride.rider_id.not_in(test_users),
-            or_(Ride.driver_id.is_(None), Ride.driver_id.not_in(select(Driver.id).where(Driver.user_id.in_(test_users)))),
-        )
+    if not include_test:
+        # **رحلاتُ التجربة لا تظهر في اللوحة** (أمرُ المالك ٢٠٢٧-٠١-٠٢، وقبلَه ٢٠٢٦-١٢-١٦ للبحث العامّ) — **بالشرط الذي تُحسب به الأرقامُ نفسُها**
+        # (`test_accounts.real_ride`) فلا يفترق عددُ السجلّ عن عدد الرئيسيّة. والافتراضُ الإخفاء: بابٌ نسي أن يسأل لا يُظهرها
+        stmt = stmt.where(test_accounts.real_ride())
 
     text = (query or "").strip()
     if text:

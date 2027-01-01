@@ -53,8 +53,9 @@ async def capacity(_staff: StaffUser, session: DbSession, redis: RedisDep) -> Ca
     """**المتّصلون الآن في كلِّ الدول، وعتبتا الإنذار** (SPEC §٧٦/٢) — الخادمُ واحدٌ، فالعددُ عددُه لا عددُ سوق."""
     snap = await capacity_service.snapshot(session, redis)
     return CapacityOut(
-        captains=snap.captains,
-        riders=snap.riders,
+        # **ما يُعرض بلا حسابات التجربة** — والإنذارُ يبقى على الحمل كلِّه
+        captains=max(0, snap.captains - snap.test_captains),
+        riders=max(0, snap.riders - snap.test_riders),
         alert_captains=snap.alert_captains,
         alert_riders=snap.alert_riders,
         alert_total=snap.alert_total,

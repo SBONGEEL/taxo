@@ -16,12 +16,14 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Query
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import DbSession, ListReader, RedisDep, StaffUser
 from app.core.exceptions import NotFound
 from app.models.enums import CountryCode, RideStatus
 from app.models.ride import Ride
 from app.models.ride_search_outcome import RideSearchOutcome
+from app.models.user import User
 from app.schemas.admin_ride import (
     CaptainAtAcceptOut,
     PlannedLineOut,
@@ -33,7 +35,7 @@ from app.schemas.admin_ride import (
 )
 from app.schemas.party import DriverPartyOut, PartyOut
 from app.schemas.ride import stops_of
-from app.services import pricing, ride_log, rides as rides_service, rounding, route_line, search_outcome
+from app.services import permissions, pricing, ride_log, rides as rides_service, rounding, route_line, search_outcome, test_accounts
 
 router = APIRouter(prefix="/admin/rides", tags=["admin"])
 
@@ -73,14 +75,23 @@ def _row(ride: Ride, summary: ride_log.PaymentSummary, outcome: RideSearchOutcom
         search_reason=outcome.reason if outcome is not None else None,
         search_offered=outcome.offered if outcome is not None else None,
         search_nearest_km=outcome.nearest_km if outcome is not None else None,
+        is_test=test_accounts.touches_test(ride),
     )
+
+
+async def _opened(session: AsyncSession, ride_id: uuid.UUID, staff: User) -> Ride:
+    """الرحلةُ لمن يفتحها بمعرّفها — **ورحلةُ التجربة لا يفتحها إلا المالك** (أمرُه ٢٠٢٧-٠١-٠٢): مخفيّةٌ في القائمة وتُفتح برابطها ليست مخفيّة."""
+    ride = await ride_log.get_ride(session, ride_id)
+    if ride is None or (test_accounts.touches_test(ride) and not await permissions.acts_as_owner(session, staff)):
+        raise NotFound("الرحلة غير موجودة")
+    return ride
 
 
 @router.get("", response_model=list[AdminRideRow])
 async def list_rides(
     # **`read.only`** (§٤٧٫١٠) — **والتفصيلُ تحتها يبقى `StaffUser`**: الدعمُ
     # يفصل نزاعاً، **ولا يُفصل نزاعٌ على رحلةٍ لا تُقرأ**
-    _reader: ListReader,
+    reader: ListReader,
     session: DbSession,
     country_code: CountryCode | None = None,
     ride_status: RideStatus | None = None,
@@ -91,6 +102,7 @@ async def list_rides(
     q: str | None = Query(
         default=None, max_length=120, description="اسمٌ أو رقمٌ أو معرّف رحلة"
     ),
+    include_test: bool = Query(default=False, description="«إظهار الرحلات التجريبية» — للمالك وحدَه، ومن سواه يُطلب منه فلا يتغيّر جوابُه"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> list[AdminRideRow]:
@@ -104,6 +116,7 @@ async def list_rides(
         from_at=from_at,
         to_at=to_at,
         query=q,
+        include_test=include_test and await permissions.acts_as_owner(session, reader),
         limit=limit,
         offset=offset,
     )
@@ -119,9 +132,7 @@ async def get_ride(
     ride_id: uuid.UUID, _staff: StaffUser, session: DbSession
 ) -> AdminRideDetail:
     """تفاصيلُ رحلةٍ ومعها **مسارها الفعلي** — دليلُ النزاع (القسم 5.7/13.4)."""
-    ride = await ride_log.get_ride(session, ride_id)
-    if ride is None:
-        raise NotFound("الرحلة غير موجودة")
+    ride = await _opened(session, ride_id, _staff)
 
     summaries = await ride_log.payment_summaries(session, [ride.id])
     payments = await ride_log.payments_of(session, ride.id)
@@ -199,7 +210,5 @@ async def get_ride(
 @router.get("/{ride_id}/planned-line", response_model=PlannedLineOut)
 async def planned_line(ride_id: uuid.UUID, _staff: StaffUser, session: DbSession, redis: RedisDep) -> PlannedLineOut:
     """**الطريقُ المقدَّر ولو لم يُسنَد كابتن** (أمرُ المالك ٣١/١٢، خرائطُ اللوحة) — المحفوظُ على الرحلة، وإلا نداءٌ واحدٌ يُحفظ بعده."""
-    ride = await ride_log.get_ride(session, ride_id)
-    if ride is None:
-        raise NotFound("الرحلة غير موجودة")
+    ride = await _opened(session, ride_id, _staff)
     return PlannedLineOut(points=await route_line.planned(session, redis, ride))

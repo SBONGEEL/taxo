@@ -1131,6 +1131,8 @@ export const listRides = (
     driver_id?: string;
     rider_id?: string;
     q?: string;
+    /** «إظهار الرحلات التجريبية» — للمالك، والخادمُ يتجاهلها ممّن سواه */
+    include_test?: boolean;
     limit?: number;
     offset?: number;
   } = {},

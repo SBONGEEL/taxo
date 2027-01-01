@@ -37,7 +37,7 @@ from app.models.nearby_alert import NearbyAlert
 from app.models.ride import Ride
 from app.models.user import User
 from app.models.vehicle import Vehicle
-from app.services import admin_search, approach, audit, dispatch, dispatch_settings, far_captain, first_ride, geo, missed_offers, nearby_alerts
+from app.services import admin_search, approach, audit, dispatch, dispatch_settings, far_captain, first_ride, geo, missed_offers, nearby_alerts, test_accounts
 
 logger = logging.getLogger(__name__)
 
@@ -301,11 +301,16 @@ def _just_taken():
     )
 
 
+def _world(tests: bool):
+    """**الحقيقيُّ وحدَه بالشرط الذي تُحسب به الأرقام** (`real_ride`)، أو التجربةُ وحدَها بمرشّح المالك."""
+    return or_(User.is_test.is_(True), Ride.is_test.is_(True)) if tests else test_accounts.real_ride()
+
+
 async def waiting(session: AsyncSession, redis: Redis, country: CountryCode, *, tests: bool = False) -> list[WaitingRide]:
     rows = (
         await session.execute(
             select(Ride, User).join(User, User.id == Ride.rider_id)
-            .where(Ride.country_code == country, or_(_still_waiting(), _just_taken()), User.is_test.is_(tests))
+            .where(Ride.country_code == country, or_(_still_waiting(), _just_taken()), _world(tests))
             .order_by(Ride.status == RideStatus.NO_DRIVER_FOUND, Ride.created_at)
             .limit(100)
         )
@@ -341,7 +346,7 @@ async def count(session: AsyncSession, country: CountryCode, *, tests: bool = Fa
 
     return int(
         await session.scalar(
-            select(func.count(Ride.id)).join(User, User.id == Ride.rider_id).where(Ride.country_code == country, _still_waiting(), User.is_test.is_(tests))
+            select(func.count(Ride.id)).join(User, User.id == Ride.rider_id).where(Ride.country_code == country, _still_waiting(), _world(tests))
         )
         or 0
     )

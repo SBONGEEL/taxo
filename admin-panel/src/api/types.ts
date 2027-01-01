@@ -1687,6 +1687,8 @@ export interface AdminRideRow {
   search_reason?: "far" | "declined" | "no_answer" | "old_app" | null;
   search_offered?: number | null;
   search_nearest_km?: number | null;
+  /** **رحلةُ تجربة** — لا تصل إلا بمفتاح المالك «إظهار الرحلات التجريبية» */
+  is_test?: boolean;
 }
 
 export interface RidePayment {

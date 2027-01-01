@@ -88,6 +88,8 @@ class AdminRideRow(BaseModel):
     search_reason: Literal["far", "declined", "no_answer", "old_app"] | None = None
     search_offered: int | None = None
     search_nearest_km: float | None = None
+    #: **رحلةُ تجربة** (أمرُ المالك ٢٠٢٧-٠١-٠٢) — لا تصل إلا بمفتاح المالك «إظهار الرحلات التجريبية»، فتُرسم بعلامة «تجربة»
+    is_test: bool = False
 
 
 class RidePaymentOut(BaseModel):

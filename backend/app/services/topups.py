@@ -101,6 +101,7 @@ async def list_all(
     if status is not None:
         stmt = stmt.where(WalletTopupRequest.status == status)
     # **مرشِّحٌ فقط**: الترتيبُ والحدودُ كما هي، و`q` الفارغةُ لا تضيف شرطاً
+    stmt = stmt.where(test_accounts.real_user(WalletTopupRequest.owner_id))
     term = admin_search.normalize(q)
     if term is not None:
         # **صاحبُها أو مرجعُها** — «بالرقم أو الاسم **أو المرجع**» (§39٫١٢٫٤).

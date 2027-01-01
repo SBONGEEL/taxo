@@ -3,7 +3,8 @@
 **العتبتان ٧٠٪ من السعة الآمنة المقيسة** (٣٥٠ كبتناً و٧٠٠ راكب، `STRESS-REPORT-PROD-2.md`): ٢٥٠ و٥٠٠ — **في صفِّ `broadcast_settings`**
 يحرّرهما المشرفُ حين يكبر الخادم، لا في الشيفرة.
 
-* **الكباتنُ** — مفاتيحُ حضورٍ حيّة في كلِّ الدول (`broadcast.count_online`)، **وكباتنُ التجربة معهم**: الحملُ حملٌ أيّاً كان صاحبُه.
+* **الكباتنُ** — مفاتيحُ حضورٍ حيّة في كلِّ الدول (`broadcast.count_online`)، **وكباتنُ التجربة معهم في الإنذار**: الحملُ حملٌ أيّاً كان صاحبُه —
+  **وما يُعرض على البطاقة بلاهم** (أمرُ المالك ٢٠٢٧-٠١-٠٢: لا يُحسبون في «كباتن متصلون»).
 * **الركّابُ** — من فتح التطبيقَ الآن: **مقبسُ الراكب مفتوح** (`ws/routes.rider_socket`) يكتب نفسَه في مجموعةٍ مرتّبةٍ بآخر ظهور ويُنعشها
   كلَّ ٣٠ ثانية، **ويُعدّ من ظهر في التسعين الأخيرة** — فمقبسٌ مات بلا إغلاقٍ يسقط من العدّ وحدَه.
 * **والإنذارُ مرّةً كلَّ نصف ساعة** ما دام العددُ فوق العتبة — إنذارٌ يتكرّر كلَّ دقيقةٍ يُتجاهل في الأولى. **والتنبيهُ في اللوحة حيٌّ**:
@@ -19,7 +20,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from redis.asyncio import Redis
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.user import User
 
 RIDERS_KEY = "online:riders"
 RIDER_REFRESH_SECONDS = 30
@@ -57,6 +61,9 @@ class Snapshot:
     last_alert_at: datetime | None
     #: **مجموعُ الطرفين** (أمرُ المالك ١٤/١٢، الترحيلة `0229`) — والافتراضُ هنا لمن يبني اللقطةَ بلا صفّ
     alert_total: int = 180
+    #: من هم منهم حساباتُ تجربة — تُطرح مما يُعرض ولا تُطرح من الإنذار
+    test_captains: int = 0
+    test_riders: int = 0
 
     @property
     def captains_alerting(self) -> bool:
@@ -80,6 +87,20 @@ class Snapshot:
         return self.captains_alerting or self.riders_alerting or self.total_alerting
 
 
+async def _tests(session: AsyncSession, redis: Redis) -> tuple[int, int]:
+    """كم كابتنَ تجربةٍ وراكبَ تجربةٍ حاضرون الآن."""
+    from app.models.enums import CountryCode
+    from app.services import geo, test_accounts
+
+    marked = await test_accounts.marked_driver_ids(session)
+    captains = 0
+    for country in CountryCode if marked else ():
+        captains += sum(1 for driver_id in await geo.online_now(redis, country) if driver_id in marked)
+    riders = {str(user_id) for user_id in await session.scalars(select(User.id).where(User.is_test.is_(True)))}
+    here = {value.decode() if isinstance(value, bytes) else str(value) for value in await redis.zrange(RIDERS_KEY, 0, -1)} if riders else set()
+    return captains, len(here & riders)
+
+
 async def snapshot(session: AsyncSession, redis: Redis) -> Snapshot:
     from app.services import broadcast
 
@@ -91,9 +112,13 @@ async def snapshot(session: AsyncSession, redis: Redis) -> Snapshot:
             last_at = datetime.fromisoformat(json.loads(last)["at"])
         except (ValueError, KeyError, TypeError):
             last_at = None
+    captains, riders = await captains_online(redis), await riders_online(redis)
+    test_captains, test_riders = await _tests(session, redis)
     return Snapshot(
-        captains=await captains_online(redis),
-        riders=await riders_online(redis),
+        captains=captains,
+        riders=riders,
+        test_captains=test_captains,
+        test_riders=test_riders,
         alert_captains=row.alert_captains,
         alert_riders=row.alert_riders,
         last_alert_at=last_at,

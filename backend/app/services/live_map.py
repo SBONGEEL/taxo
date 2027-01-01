@@ -33,7 +33,7 @@ from app.models.driver import Driver
 from app.models.enums import AuditAction, CountryCode, RideStatus, VehicleCategory
 from app.models.ride import Ride
 from app.models.user import User
-from app.services import audit, geo
+from app.services import audit, geo, test_accounts
 
 # نافذةُ خنق قيد التدقيق: جلسةُ مراقبةٍ واحدة تكتب قيداً واحداً
 AUDIT_WINDOW_SECONDS = 900
@@ -179,9 +179,8 @@ async def drivers_now(
             .where(
                 Driver.id.in_(live.keys()),
                 User.country_code == country,
-                # **كبتنُ التجربة يُرسم موسوماً** (SPEC §٧٦-ل، يحلّ محلَّ إخفائه في §٦٥-ج): كان يُخفى فرأى المالكُ «متّصلاً» في بطاقة
-                # السعة (تعدّه — «الحملُ حمل») ولا شيءَ على الخريطة، **فظنّ الخريطةَ معطوبة**. **والعدُّ لا يتغيّر**: `is_test`
-                # يُنشر، واللوحةُ تطرحه من «متصلون» فيبقى رقمُها = «متصلٌ الآن» في النظرة العامّة (`stats.online_driver_count`)
+                # **كباتنُ التجربة لا يُرسمون** (أمرُ المالك ٢٠٢٧-٠١-٠٢، يحلّ محلَّ رسمهم موسومين في §٧٦-ل) — والبطاقاتُ كلُّها تطرحهم معها
+                User.is_test.is_(False),
             )
         )
     ).all()
@@ -239,7 +238,7 @@ async def pending_rides(
             .where(
                 Ride.country_code == country,
                 Ride.status.in_(PENDING_STATUSES),
-                # **طلبُ راكبِ التجربة يُرسم موسوماً** (SPEC §٧٦-ل) — **ولا يُعدّ في «بانتظار سائق»**: اللوحةُ تطرحه بـ`is_test`
+                test_accounts.real_ride(),
             )
             .order_by(Ride.created_at)
         )
@@ -263,7 +262,7 @@ async def active_rides(session: AsyncSession, *, country: CountryCode) -> list[A
         await session.execute(
             select(Ride, User.is_test)
             .join(User, Ride.rider_id == User.id)
-            .where(Ride.country_code == country, Ride.status.in_(ACTIVE_STATUSES))
+            .where(Ride.country_code == country, Ride.status.in_(ACTIVE_STATUSES), test_accounts.real_ride())
             .order_by(Ride.created_at.desc())
             .limit(ACTIVE_LIMIT)
         )

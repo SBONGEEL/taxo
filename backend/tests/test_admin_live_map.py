@@ -211,50 +211,34 @@ async def _mark_test(session_factory, user_id) -> None:
         await session.commit()
 
 
-async def test_a_test_captain_is_drawn_marked_moves_and_is_not_counted(
+async def test_a_test_captain_is_neither_drawn_nor_counted(
     client: AsyncClient, jordan_settings: None, session_factory, admin_headers: dict
 ) -> None:
-    """**بلاغُ المالك ٢٠٢٦-١٠-١٥** (SPEC §٧٦-ل): كبتنُ تجربةٍ «متّصلٌ» في بطاقة السعة **ولا شيءَ على الخريطة** — كانت تُخفيه (§٦٥-ج)
-    فقُرئت معطوبة. **الآن يُرسم موسوماً ويتحرّك حين يتحرّك**، **والعدُّ كما كان**: «متصلون» في الخريطة بلا التجربة = «متصلٌ الآن»."""
+    """**أمرُ المالك ٢٠٢٧-٠١-٠٢** (يحلّ محلَّ §٧٦-ل): كبتنُ التجربة لا يُرسم على الخريطة ولا يُعدّ — **والبطاقاتُ كلُّها تطرحه معها**،
+    فلا يعود «متّصلٌ» في بطاقةٍ ولا شيءَ على الخريطة."""
     real = await approved_driver(client, session_factory, DRIVER)
     tester = await approved_driver(client, session_factory, SECOND_DRIVER, plate_number="AMM-1002")
     await _mark_test(session_factory, tester["user_id"])
     await bring_online(client, real, NEAR_PICKUP)
     await bring_online(client, tester, FAR_PICKUP)
 
-    rows = {row["driver_id"]: row for row in (await _map(client, admin_headers))["drivers"]}
-    assert set(rows) == {str(real["driver_id"]), str(tester["driver_id"])}
-    assert rows[str(tester["driver_id"])]["is_test"] is True
-    assert rows[str(real["driver_id"])]["is_test"] is False
-    assert abs(rows[str(tester["driver_id"])]["lat"] - FAR_PICKUP["lat"]) < 1e-4
-
-    # **ويتحرّك حين يتحرّك** — الموضعُ من البثّ نفسِه
-    moved = await client.post(
-        "/drivers/me/location", json={"lat": 32.0050, "lng": 35.9150, "heading": 45}, headers=tester["headers"]
-    )
-    assert moved.status_code == 204, moved.text
-    after = next(
-        row for row in (await _map(client, admin_headers))["drivers"] if row["driver_id"] == str(tester["driver_id"])
-    )
-    assert abs(after["lat"] - 32.0050) < 1e-4 and abs(after["lng"] - 35.9150) < 1e-4
-
-    # **والعدُّ لا يتغيّر**: النظرةُ العامّةُ تطرح التجربة، والخريطةُ تطرحها من «متصلون» بـ`is_test`
+    body = await _map(client, admin_headers)
+    assert {row["driver_id"] for row in body["drivers"]} == {str(real["driver_id"])}
     overview = await client.get("/admin/stats/overview", params={"country_code": "JO"}, headers=admin_headers)
-    assert overview.status_code == 200, overview.text
-    street = [row for row in (await _map(client, admin_headers))["drivers"] if not row["is_test"]]
-    assert overview.json()["online_drivers"] == len(street) == 1
+    capacity = await client.get("/admin/stats/capacity", headers=admin_headers)
+    assert overview.json()["online_drivers"] == capacity.json()["captains"] == body["counts"]["online_drivers"] == 1
 
 
-async def test_a_test_riders_request_is_drawn_marked(
+async def test_a_test_riders_request_is_not_drawn(
     client: AsyncClient, jordan_settings: None, session_factory, admin_headers: dict
 ) -> None:
-    """**وطلبُ راكبِ التجربة يُرسم موسوماً** — وكان يُخفى كالكبتن، فرحلةُ اختبارٍ تنتظر سائقاً لا تظهر لمن يراقبها."""
     rider = await rider_session(client)
     tester = await rider_session(client, OTHER_RIDER)
     await _mark_test(session_factory, tester["user"]["id"])
     real_ride = await request_ride(client, rider["headers"])
-    test_ride = await request_ride(client, tester["headers"])
+    await request_ride(client, tester["headers"])
 
-    pending = {row["ride_id"]: row for row in (await _map(client, admin_headers))["pending_rides"]}
-    assert pending[real_ride["id"]]["is_test"] is False
-    assert pending[test_ride["id"]]["is_test"] is True
+    body = await _map(client, admin_headers)
+    assert [row["ride_id"] for row in body["pending_rides"]] == [real_ride["id"]]
+    assert [row["ride_id"] for row in body["active_rides"]] == [real_ride["id"]]
+    assert body["counts"]["waiting_requests"] == 1

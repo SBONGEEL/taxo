@@ -87,6 +87,7 @@ from app.services import (
     cliq_qr,
     debts,
     settings_service,
+    test_accounts,
     wallet,
 )
 from app.services import rounding as rounding_service
@@ -227,6 +228,8 @@ async def list_all(
     # `rides.driver_id` عمودُ `drivers.id` لا `users.id`، **فالشرطُ الأولُ كان
     # لا يطابق كبتناً أبداً** — من بحث عن دفعاتِ كبتنٍ باسمه قرأ «لا نتائج»
     # وهو «لا يبحث»
+    # **دفعاتُ رحلات التجربة لا تظهر** (أمرُ المالك ٢٠٢٧-٠١-٠٢)
+    stmt = stmt.where(test_accounts.of_real_ride(Payment.ride_id))
     term = admin_search.normalize(q)
     if term is not None:
         stmt = stmt.where(

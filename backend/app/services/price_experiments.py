@@ -31,7 +31,7 @@ from app.models.pricing import PricingRule
 from app.models.ride import Ride
 from app.models.user import User
 from app.models.wallet import WalletTransaction
-from app.services import settings_service
+from app.services import settings_service, test_accounts
 from app.services.pickup_spots import meters
 
 #: **حدودُ النسبة** — تجربةٌ لا تعيد تسعيرَ السوق؛ وما فوقها قرارُ تسعيرٍ لا تجربة
@@ -243,7 +243,7 @@ async def compare(session: AsyncSession, experiment: PriceExperiment) -> list[Ar
                 func.count().filter(Ride.status.in_((RideStatus.CANCELLED_BY_RIDER, RideStatus.CANCELLED_BY_DRIVER))),
                 func.coalesce(func.sum(case((completed, Ride.final_fare), else_=0)), 0),
             )
-            .where(Ride.price_experiment_id == experiment.id)
+            .where(Ride.price_experiment_id == experiment.id, test_accounts.real_ride())
             .group_by(Ride.price_experiment_arm)
         )
     ).all()
@@ -253,6 +253,7 @@ async def compare(session: AsyncSession, experiment: PriceExperiment) -> list[Ar
             .join(WalletTransaction, WalletTransaction.ride_id == Ride.id)
             .where(
                 Ride.price_experiment_id == experiment.id,
+                test_accounts.real_ride(),
                 completed,
                 WalletTransaction.type == WalletTransactionType.COMMISSION,
             )

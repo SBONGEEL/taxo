@@ -167,7 +167,7 @@ async def reach(session: AsyncSession, row: AppUpdate) -> Reach:
 
 async def people(session: AsyncSession, update_id: uuid.UUID, *, limit: int, offset: int) -> list[tuple[AppUpdateDevice, User]]:
     query = (
-        select(AppUpdateDevice, User).join(User, User.id == AppUpdateDevice.user_id).where(AppUpdateDevice.update_id == update_id)
+        select(AppUpdateDevice, User).join(User, User.id == AppUpdateDevice.user_id).where(AppUpdateDevice.update_id == update_id, User.is_test.is_(False))
         .order_by(AppUpdateDevice.seen_at.desc()).limit(limit).offset(offset)
     )
     return [(row[0], row[1]) for row in (await session.execute(query)).all()]

@@ -85,6 +85,21 @@ def real_ride() -> ColumnElement[bool]:
     return and_(real_user(Ride.rider_id), real_driver(Ride.driver_id), Ride.is_test.is_(False))
 
 
+def of_real_ride(ride_id: ColumnElement) -> ColumnElement[bool]:
+    """**صفٌّ رحلتُه ليست تجربة** — لما يحمل معرّفَ رحلةٍ ولا يضمّها (دفعةٌ، عيّنةُ وصول). **وفارغٌ يبقى**: دفعةٌ بلا رحلةٍ ليست رحلةَ تجربة."""
+    ride = aliased(Ride)
+    return ~(
+        select(ride.id)
+        .where(ride.id == ride_id, ~and_(real_user(ride.rider_id), real_driver(ride.driver_id), ride.is_test.is_(False)))
+        .exists()
+    )
+
+
+def touches_test(ride: Ride) -> bool:
+    """**أرحلةُ تجربةٍ هذه؟** — `real_ride` بعينها لصفٍّ مقروءٍ بطرفيه (أمرُ المالك ٢٠٢٧-٠١-٠٢: شارةُ «تجربة» في سجلّ الرحلات)."""
+    return bool(ride.is_test or ride.rider.is_test or (ride.driver is not None and ride.driver.user.is_test))
+
+
 # --------------------------------------------------------------------- القراءات
 
 

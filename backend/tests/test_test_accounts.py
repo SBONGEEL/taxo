@@ -737,7 +737,9 @@ async def test_the_company_never_bears_a_charge_a_test_account_touches(
     injured_id = setup["injured"]["user_id"]
 
     async def _marks() -> tuple[bool, bool]:
-        rows = (await client.get("/admin/cancellation-charges", headers=admin_headers)).json()
+        # **بملفِّ صاحبه** — القائمةُ العامّةُ لا تُظهر رسمَ رحلة تجربة (أمرُ المالك ٢٠٢٧-٠١-٠٢)
+        asked = {"user_id": setup["rider"]["user"]["id"]}
+        rows = (await client.get("/admin/cancellation-charges", params=asked, headers=admin_headers)).json()
         assert [row["ride_id"] for row in rows] == [ride_id]
         return rows[0]["payer_is_test"], rows[0]["beneficiary_is_test"]
 
@@ -797,12 +799,12 @@ async def test_the_test_adjustment_settles_a_test_charge_and_never_crosses_world
     assert (await _entries(session_factory, rider_id))["cancellation_fee"] == -row.amount
 
 
-async def test_the_panel_rows_carry_the_test_mark_beside_each_party(
-    client: AsyncClient, admin_headers: dict, jordan_settings: None, jordan_wallet: None, session_factory
+async def test_the_panel_hides_test_rows_and_the_owner_switch_marks_them(
+    client: AsyncClient, admin_headers: dict, owner_headers: dict, jordan_settings: None, jordan_wallet: None, session_factory
 ) -> None:
-    """**«وشارةُ «تجربة» عليهما في قوائم اللوحة»** (SPEC §٦٥-ج) — الرحلاتُ والمدفوعاتُ والمستحقّاتُ تحمل الوسمَ لكلِّ طرف.
+    """**رحلاتُ التجربة ومالُها لا تظهر في اللوحة** (أمرُ المالك ٢٠٢٧-٠١-٠٢) — ومفتاحُ المالك في السجلّ يُظهرها بعلامة «تجربة».
 
-    رحلتا كاشٍ بعمولة، **واحدةٌ في كلِّ عالم** — فالوسمُ يُقرأ صادقاً في الاتجاهين، لا ثابتاً يُكتب `true` أو `false`.
+    رحلتا كاشٍ بعمولة، **واحدةٌ في كلِّ عالم** — فالإخفاءُ يُقاس على الاثنتين: التجربةُ غابت والحقيقيّةُ بقيت.
     """
     await set_commission(session_factory, "10")
     tester = await approved_driver(client, session_factory, SECOND_DRIVER, plate_number="AMM-1002")
@@ -823,19 +825,27 @@ async def test_the_panel_rows_carry_the_test_mark_beside_each_party(
         is_test = rider is test_rider
         marked[ride["id"]] = is_test
 
-    rides = (await client.get("/admin/rides", headers=admin_headers)).json()
-    assert {row["id"]: (row["rider"]["is_test"], row["driver"]["is_test"]) for row in rides} == {
-        ride_id: (flag, flag) for ride_id, flag in marked.items()
-    }
-    payments = (await client.get("/admin/payments", headers=admin_headers)).json()
-    assert {row["ride_id"]: (row["rider"]["is_test"], row["driver"]["is_test"]) for row in payments} == {
-        ride_id: (flag, flag) for ride_id, flag in marked.items()
-    }
-    debts = (await client.get("/admin/drivers/debts", headers=admin_headers)).json()
-    assert {row["driver_id"]: row["driver_is_test"] for row in debts} == {
-        str(tester["driver_id"]): True,
-        str(real["driver_id"]): False,
-    }
+    real_id = next(ride_id for ride_id, flag in marked.items() if not flag)
+    test_id = next(ride_id for ride_id, flag in marked.items() if flag)
+    for headers in (admin_headers, owner_headers):
+        assert [row["id"] for row in (await client.get("/admin/rides", headers=headers)).json()] == [real_id]
+        assert {row["ride_id"] for row in (await client.get("/admin/payments", headers=headers)).json()} == {real_id}
+        debts = (await client.get("/admin/drivers/debts", headers=headers)).json()
+        assert {row["driver_id"] for row in debts} == {str(real["driver_id"])}
+
+    # **المفتاحُ للمالك وحدَه** — ومن سواه يُطلب منه فلا يتغيّر جوابُه، ولا يفتحها برابطها
+    shown = (await client.get("/admin/rides", params={"include_test": True}, headers=owner_headers)).json()
+    assert {row["id"]: row["is_test"] for row in shown} == {real_id: False, test_id: True}
+    asked = (await client.get("/admin/rides", params={"include_test": True}, headers=admin_headers)).json()
+    assert [row["id"] for row in asked] == [real_id]
+    assert (await client.get(f"/admin/rides/{test_id}", headers=admin_headers)).status_code == 404
+    assert (await client.get(f"/admin/rides/{test_id}", headers=owner_headers)).status_code == 200
+    assert (await client.get(f"/admin/rides/{real_id}", headers=admin_headers)).status_code == 200
+
+    # **وعددُ السجلّ = عددُ الرئيسيّة**
+    overview = (await client.get("/admin/stats/overview", params={"country_code": "JO", "period": "today"}, headers=admin_headers)).json()
+    done = (await client.get("/admin/rides", params={"country_code": "JO", "ride_status": "completed"}, headers=admin_headers)).json()
+    assert overview["completed_rides"] == len(done) == 1
 
 
 async def test_the_test_adjustment_is_the_one_door_and_it_is_marked(

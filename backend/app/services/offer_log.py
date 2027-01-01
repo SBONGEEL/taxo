@@ -19,7 +19,7 @@ from app.models.driver import Driver
 from app.models.enums import CountryCode
 from app.models.ride import Ride
 from app.models.ride_offer import OFFER_REASONS, RideOffer
-from app.models.user import User
+from app.services import test_accounts
 
 logger = logging.getLogger(__name__)
 
@@ -108,10 +108,9 @@ async def why(session: AsyncSession, *, country: CountryCode, days: int, zone: s
             select(day, City.name_ar, RideOffer.result, RideOffer.reason, RideOffer.rang, RideOffer.heard, RideOffer.seen, func.count())
             .select_from(RideOffer)
             .join(Ride, Ride.id == RideOffer.ride_id)
-            .join(User, User.id == Ride.rider_id)
             .join(Driver, Driver.id == RideOffer.driver_id)
             .outerjoin(City, City.id == city)
-            .where(Ride.country_code == country, User.is_test.is_(False), RideOffer.offered_at >= since)
+            .where(Ride.country_code == country, test_accounts.real_ride(), RideOffer.offered_at >= since)
             .group_by(day, City.name_ar, RideOffer.result, RideOffer.reason, RideOffer.rang, RideOffer.heard, RideOffer.seen)
         )
     ).all()

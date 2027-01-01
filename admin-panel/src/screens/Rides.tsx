@@ -55,11 +55,12 @@ import { OfferWhyCard } from "@/components/OfferWhyCard";
 import { Shell } from "@/components/Shell";
 import { Pills, Table, TableSearch } from "@/components/Table";
 import { Badge } from "@/components/ui/Badge";
+import { Checkbox } from "@/components/ui/Field";
 import { ErrorNote, Spinner } from "@/components/ui/Feedback";
 import { Segmented } from "@/components/ui/Segmented";
 import { TestAccountBadge } from "@/components/ui/TestAccountBadge";
 import { useCountry } from "@/lib/country";
-import { TRIP_CHATS_READ, useMyPermissions } from "@/lib/permissions";
+import { TRIP_CHATS_READ, useActsAsOwner, useMyPermissions } from "@/lib/permissions";
 import { moment, money } from "@/lib/format";
 import { NO_RESULTS, useSearch } from "@/lib/search";
 
@@ -121,6 +122,9 @@ export function RidesScreen() {
   const search = useSearch();
   const [rows, setRows] = useState<AdminRideRow[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  // **«إظهار الرحلات التجريبية»** (أمرُ المالك ٢٠٢٧-٠١-٠٢) — للمالك، **ومطفأٌ عند كلِّ فتح**: لا يُحفظ في مكان
+  const owner = useActsAsOwner();
+  const [withTest, setWithTest] = useState(false);
 
   // **يفتح ما يقوله العنوان** — وجهةُ البحث العامّ (§39٫١٢٫٤). و`open` هنا
   // معرّفٌ نصّيٌّ لا صفّ، **فلا ينتظر وصولَ القائمة**.
@@ -155,10 +159,11 @@ export function RidesScreen() {
           country_code: country,
           ride_status: filter === "all" ? undefined : filter,
           q: search.term,
+          ...(owner && withTest ? { include_test: true } : {}),
         }),
       );
     },
-    [country, filter, search.term],
+    [country, filter, search.term, owner, withTest],
   );
 
   useEffect(() => {
@@ -193,6 +198,13 @@ export function RidesScreen() {
           { key: "no_driver_found", label: "بلا سائق" },
         ]}
       />
+      {owner ? (
+        <div className="mt-12" data-testid="rides-with-test">
+          <Checkbox checked={withTest} onChange={setWithTest}>
+            إظهار الرحلات التجريبية
+          </Checkbox>
+        </div>
+      ) : null}
 
       <ErrorNote message={error} />
 
@@ -284,6 +296,7 @@ export function RidesScreen() {
               </span>
 
               <span className="ad-chips">
+                {row.is_test ? <Badge tone="warn">تجربة</Badge> : null}
                 <Badge tone={STATUS_TONE[row.status]}>
                   {STATUS_LABEL[row.status]}
                 </Badge>

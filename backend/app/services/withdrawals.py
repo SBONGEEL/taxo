@@ -134,6 +134,7 @@ async def list_all(
     # `withdrawal_requests.driver_id` يشير إلى **`drivers.id` قصداً** كما ينصّ
     # القسم 4 و`ARCHITECTURE.md`، **فشرطُ `users.id = …` كان لا يطابق أبداً** —
     # فبحثُ صرفٍ باسم كبتنٍ يعيد فراغاً يُقرأ «لا نتائج» وهو «لا يبحث»
+    stmt = stmt.where(test_accounts.real_driver(WithdrawalRequest.driver_id))
     term = admin_search.normalize(q)
     if term is not None:
         stmt = stmt.where(

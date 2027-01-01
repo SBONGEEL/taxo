@@ -32,7 +32,7 @@ from app.models.enums import CancellationChargeStatus, CountryCode
 from app.models.ride import Ride
 from app.models.user import User
 from app.schemas.cancellation import CancellationChargeRow, ChargeReasonRequest
-from app.services import admin_search, cancellation
+from app.services import admin_search, cancellation, test_accounts
 
 router = APIRouter(prefix="/admin/cancellation-charges", tags=["admin"])
 
@@ -149,6 +149,9 @@ async def list_charges(
                 ),
             )
         )
+    else:
+        # **رسومُ رحلات التجربة لا تظهر** (أمرُ المالك ٢٠٢٧-٠١-٠٢) — وملفُّ الحساب المفتوح بمعرّفه يقرأ رسومَه
+        stmt = stmt.where(test_accounts.real_ride())
     # **مرشِّحٌ فقط** (`services/admin_search.py`) — الراكبُ أو الكبتن.
     #
     # **و`ride_parties_clause` لا `any_user_clause`** (عطبٌ قِيس 2026-09-02):
