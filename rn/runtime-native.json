@@ -1,11 +1,11 @@
 {
   "runtime": {
-    "rider": "1",
-    "captain": "1"
+    "rider": "2",
+    "captain": "2"
   },
   "files": {
-    "apps/captain/app.config.ts": "bf4ce20330bd0c7c",
-    "apps/rider/app.config.ts": "7c87810e43d2bcfb",
+    "apps/captain/app.config.ts": "1dc5ece5f8c3247a",
+    "apps/rider/app.config.ts": "0ace308f7c971f32",
     "certs/live-update.crt": "6dd27df1923875d0",
     "modules/taxo-captain-native/android/build.gradle": "097373430b0aab13",
     "modules/taxo-captain-native/android/consumer-rules.pro": "a3262634d89735f2",
@@ -38,8 +38,9 @@
     "modules/taxo-files/android/src/main/res/xml/taxo_files_paths.xml": "6eb6ef8d97fe6984",
     "modules/taxo-files/expo-module.config.json": "01a580b390523998",
     "modules/taxo-files/package.json": "d0e6a5e8b7556e0c",
-    "modules/taxo-legacy/android/build.gradle": "ce41dcfdbe39db8b",
+    "modules/taxo-legacy/android/build.gradle": "e410736ba7bf6c58",
     "modules/taxo-legacy/android/src/main/AndroidManifest.xml": "21058c692532098e",
+    "modules/taxo-legacy/android/src/main/java/ly/tajora/legacy/SafeViews.kt": "589a43221443aaed",
     "modules/taxo-legacy/android/src/main/java/ly/tajora/legacy/TaxoLegacyModule.kt": "110f98be44b9079b",
     "modules/taxo-legacy/expo-module.config.json": "aa15867a3c6feb6c",
     "modules/taxo-legacy/package.json": "b25152cdb7c247ad",
@@ -72,7 +73,8 @@
     "tools/with-app-id.js": "bb64d3d26889f9e2",
     "tools/with-calls.js": "05137359710d563b",
     "tools/with-launch-color.js": "c487c4499bc0c3e1",
-    "tools/with-lean-webview.js": "51102e7e238931aa"
+    "tools/with-lean-webview.js": "51102e7e238931aa",
+    "tools/with-safe-views.js": "991d9c46d4b22d87"
   },
   "packages": {
     "@maplibre/maplibre-react-native": "11.5.2",
