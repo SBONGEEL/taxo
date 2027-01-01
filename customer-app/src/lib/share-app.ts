@@ -16,7 +16,8 @@ import { tr } from "@/lib/i18n";
 type App = "rider" | "driver";
 
 const LINK: Record<App, string> = {
-  rider: "https://play.google.com/store/apps/details?id=ly.tajora.rider",
+  // أندرويد إلى المتجر والآيفونُ إلى نسخته — يقرّره الرابطُ نفسُه (`landing/nginx.conf`، SPEC §١٩٢)
+  rider: "https://taxo.tajora.ly/app",
   driver: "https://taxo.tajora.ly/download",
 };
 
