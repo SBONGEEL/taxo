@@ -24,6 +24,9 @@ import { Tour } from './Tour';
 import { useAppState } from './state';
 
 const APP = 'rider' as const;
+/** **الحكمُ «إجباريّ» يُتذكَّر لرقم هذه الحزمة** (١/١/٢٠٢٧): كان الفتحُ الثاني يعرض الرئيسيّةَ ثوانيَ حتى يجيب الخادم، فمن ضغط «رجوع» وعاد تخطّاها.
+ *  ورقمٌ جديدٌ بعد التحديث لا يطابقها فلا تظهر له أبداً، وجوابٌ غيرُ «إجباريّ» يمحوها */
+const FORCED_KEY = 'taxo.update.forced';
 /** حزمةُ هذا التطبيق على موقعنا — بتوقيع المتجر نفسِه، فتُثبَّت فوق القديمة ويبقى الحساب */
 const SITE_APK = 'https://taxo.tajora.ly/downloads/taxo-rider.apk';
 /** أسماءُ التخزين نفسُها — ما أسكته في التطبيق الحاليّ يبقى مُسكَتاً بعد الترقية */
@@ -32,12 +35,31 @@ const COUNTRY_KEY = 'taxo.update.country';
 
 const TITLE: Record<string, string> = { privacy_policy: tr('سياسة الخصوصية'), terms_of_use: tr('شروط الاستخدام') };
 
+async function ownBuild(): Promise<number | null> {
+  const build = Number((await App.getInfo()).build);
+  return Number.isFinite(build) && build > 0 ? build : null;
+}
+
+/** ما تذكّره الهاتفُ لهذه الحزمة — قبل أن يجيب الخادم */
+async function rememberedVersion(): Promise<AppVersion | null> {
+  try {
+    const kept = JSON.parse(localStorage.getItem(FORCED_KEY) ?? 'null') as { own: number; answer: AppVersion } | null;
+    return kept && kept.own === (await ownBuild()) ? kept.answer : null;
+  } catch {
+    return null;
+  }
+}
+
 async function askVersion(): Promise<AppVersion | null> {
   const platform = Capacitor.getPlatform();
   if (platform !== 'android' && platform !== 'ios') return null;
   try {
-    const build = Number((await App.getInfo()).build);
-    return await getAppVersion(APP, Number.isFinite(build) && build > 0 ? build : null, platform, null, localStorage.getItem(COUNTRY_KEY));
+    const own = await ownBuild();
+    const answer = await getAppVersion(APP, own, platform, null, localStorage.getItem(COUNTRY_KEY));
+    const told: AppVersion = answer;
+    if (told.state === 'forced' && own !== null) localStorage.setItem(FORCED_KEY, JSON.stringify({ own, answer: told }));
+    else localStorage.removeItem(FORCED_KEY);
+    return told;
   } catch {
     return null;
   }
@@ -78,6 +100,9 @@ export function Gates({ children }: { children: ReactNode }) {
   const [muted, setMuted] = useState(() => Date.now() < (Number(localStorage.getItem(SNOOZE_KEY) ?? '0') || 0));
   useOnShow(
     useCallback(() => {
+      void rememberedVersion().then((kept) => {
+        if (kept !== null) setVerdict((now) => now ?? kept);
+      });
       void askVersion().then((answer) => {
         if (answer !== null) setVerdict(answer);
       });
