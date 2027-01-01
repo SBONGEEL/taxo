@@ -8,7 +8,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, openStorePage, radius, setDisplayAllowed, setTapHaptics, space, useLiveUpdate, useUpdateHold } from '@taxo/core';
-import { Button, LineIcon, PageTexture, Press, Txt, useUi } from '@taxo/ui';
+import { Button, LineIcon, PageTexture, Press, Txt, useUi, Wordmark } from '@taxo/ui';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 
@@ -26,6 +26,8 @@ import { useAppState } from './state';
 const APP = 'driver' as const;
 /** صفحةُ التحميل — لمن لا يعمل عنده المتجر */
 const SITE = 'https://taxo.tajora.ly/download';
+/** حزمةُ هذا التطبيق على موقعنا — بتوقيع المتجر نفسِه، فتُثبَّت فوق القديمة ويبقى الحساب */
+const SITE_APK = 'https://taxo.tajora.ly/downloads/taxo-driver.apk';
 /** أسماءُ التخزين نفسُها — ما أسكته في التطبيق الحاليّ يبقى مُسكَتاً بعد الترقية */
 const SNOOZE_KEY = 'taxo.update.snoozed_until';
 const COUNTRY_KEY = 'taxo.update.country';
@@ -125,18 +127,7 @@ export function Gates({ children }: { children: ReactNode }) {
     openStorePage(url);
   };
   if (blocked && verdict) {
-    return (
-      <Page>
-        <View style={styles.middle} testID="update-forced" accessibilityRole="alert">
-          <LineIcon name="retry" size={44} />
-          <Txt style={styles.title}>{tr('تحديثٌ مطلوبٌ للمتابعة')}</Txt>
-          <Txt style={styles.notes}>{verdict.release_notes || tr('هذه النسخةُ لم تعد مدعومة، ولا يمكن استعمالُ التطبيق قبل تحديثها.')}</Txt>
-          <View style={styles.wide}>
-            <Button testID="update-now" label={tr('تحديث')} kind="primary" size="lg" onPress={update} />
-          </View>
-        </View>
-      </Page>
-    );
+    return <MustUpdate onUpdate={update} />;
   }
   return (
     <>
@@ -182,6 +173,29 @@ function UpdateToWork({ notes, onUpdate, onClose }: { notes: string | null; onUp
         </View>
       </Page>
     </Modal>
+  );
+}
+
+/** **«تحديثٌ إجباريٌّ للجميع»** (أمرُ المالك ١/١/٢٠٢٧ مساءً، بنصوصه): صفحةٌ كاملةٌ مكانَ التطبيق — زرٌّ واحد، ولا «لاحقاً» ولا إغلاق. والتطبيقُ تحتها غيرُ
+ *  مرسومٍ أصلاً، فزرُّ الرجوع يخرج إلى شاشة الهاتف ولا يتخطّاها. وتزول وحدَها: النسخةُ الجديدةُ جوابُها «سليم»، والجلسةُ كما هي. */
+function MustUpdate({ onUpdate }: { onUpdate: () => void }) {
+  const ui = useUi();
+  const site = ui.pick('ما فتح المتجر؟ نزّل من موقعنا', 'Le magasin ne s’ouvre pas ? Téléchargez depuis notre site');
+  return (
+    <Page>
+      <View style={styles.middle} testID="update-forced" accessibilityRole="alert">
+        <Wordmark size={34} color={ui.c.text} back={ui.c.text} front={ui.c.accent} />
+        <Txt style={styles.title}>{ui.pick('حدّث التطبيق لتستقبل الطلبات. حسابك ورصيدك كما هما 🧡', 'Mettez l’application à jour pour recevoir des courses. Votre compte et votre solde restent inchangés 🧡')}</Txt>
+        <View style={[styles.wide, { gap: space.sm }]}>
+          <Button testID="update-now" label={ui.pick('تحديث الآن', 'Mettre à jour')} kind="primary" size="lg" onPress={onUpdate} />
+          <Press testID="update-site" label={site} onPress={() => void Linking.openURL(SITE_APK).catch(() => undefined)} style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <Txt v="label" color={ui.c.muted} center>
+              {site}
+            </Txt>
+          </Press>
+        </View>
+      </View>
+    </Page>
   );
 }
 
