@@ -7,7 +7,7 @@
  *  * **التذكيرُ الجماعيّ**: واحدٌ أو المحدَّدون أو «كلُّ نتائج الترشيح».
  *
  *  **وما ليس قائمةً في لسانٍ ثانٍ** (طلباتُ الحسابات، السلفُ والديون، الوثائقُ والتذكير) — موضوعٌ واحدٌ لكلِّ لسان. */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
@@ -26,6 +26,7 @@ import {
 import type {
   AdminCity,
   AdminDriverRow,
+  CaptainPreset,
   CountryCode,
   DriverListFilter,
   DriverTabCounts,
@@ -47,6 +48,7 @@ import { PendingDeletions } from "@/components/PendingDeletions";
 import { CountryTotals } from "@/components/CountryTotals";
 import { Shell } from "@/components/Shell";
 import { BulkDaysCard } from "@/components/SubscriptionGrants";
+import { CaptainOperationsBar, OperationsLog } from "@/components/CaptainOperations";
 import { Pills, Table, TableSearch } from "@/components/Table";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -58,7 +60,7 @@ import { useCountry } from "@/lib/country";
 import { days, shortDay, sinceNow } from "@/lib/format";
 import { PAYMENT_METHOD_LABEL } from "@/lib/labels";
 import { NO_RESULTS, useSearch } from "@/lib/search";
-import { useActsAsOwner } from "@/lib/permissions";
+import { CAMPAIGNS_MONEY, useActsAsOwner, useMyPermissions } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { digits } from "@/lib/utils";
 import { DOC_LABEL, STATUS_LABEL, STATUS_TONE } from "@/screens/Drivers";
@@ -103,13 +105,23 @@ const COUNT_KEY: Record<CaptainTab, keyof DriverTabCounts> = {
   suspended: "suspended",
 };
 
-type View = "list" | "requests" | "money" | "documents";
+type View = "list" | "requests" | "money" | "documents" | "operations";
 
 const VIEWS: { key: View; label: string }[] = [
   { key: "list", label: "القائمة" },
   { key: "requests", label: "الطلبات" },
   { key: "money", label: "السلف والديون" },
   { key: "documents", label: "التذكير" },
+  { key: "operations", label: "سجل العمليات" },
+];
+
+/** **الفرزُ الجاهز** (أمرُ المالك ٢٠٢٧-٠١-٠٢، SPEC §١٩٥) */
+const PRESETS: { key: CaptainPreset; label: string }[] = [
+  { key: "founders", label: "المؤسسون" },
+  { key: "not_founders", label: "معتمدون غير مؤسسين" },
+  { key: "after_campaign", label: "اعتُمدوا بعد الحملة" },
+  { key: "free_ending", label: "اشتراكهم المجاني ينتهي خلال 7 أيام" },
+  { key: "expired", label: "انتهى اشتراكهم" },
 ];
 
 const COLUMNS = "1.6fr 1.2fr 0.8fr 1fr 1.2fr 0.9fr auto";
@@ -174,7 +186,14 @@ const SUB_STATUS: Record<SubscriptionStatus, { label: string; tone: "ok" | "mute
 /** **قسمُ «الاشتراك»** (أمرُ المالك ١٩/١٢، بطاقةُ الوثائق) — الخطّةُ والحال، والبدايةُ والانتهاء، والأيامُ الباقية، وطريقةُ آخر دفعة. **عرضٌ وحدَه** */
 function SubscriptionLine({ row }: { row: AdminDriverRow }) {
   const sub = row.subscription;
-  if (!sub) return <span className="ad-tone-muted">بلا اشتراك</span>;
+  // **متى ينتهي وكم يوماً مجّانيّاً أخذ** (SPEC §١٩٥) — النهايةُ نهايةُ التغطية كلِّها لا آخرِ صفٍّ اشتراه
+  const gift = (
+    <span className="ad-tone-muted">
+      {row.covered_until ? `ينتهي ${shortDay(new Date(new Date(row.covered_until).getTime() - 60_000).toISOString())}` : "لا اشتراكَ ساري"}
+      {` · أيام مجانية: ${digits(String(row.free_days_taken ?? 0))}`}
+    </span>
+  );
+  if (!sub) return <span className="ad-cap-sub">{gift}</span>;
   const state = SUB_STATUS[sub.status];
   return (
     <span className="ad-cap-sub">
@@ -187,6 +206,7 @@ function SubscriptionLine({ row }: { row: AdminDriverRow }) {
         {sub.days_left !== null ? ` · باقٍ ${days(sub.days_left)}` : ""}
       </span>
       <span className="ad-tone-muted">آخر دفعة: {PAYMENT_METHOD_LABEL[sub.payment_method] ?? sub.payment_method}</span>
+      {gift}
     </span>
   );
 }
@@ -269,6 +289,11 @@ export function CaptainsScreen() {
   const [cityId, setCityId] = useState("");
   const [category, setCategory] = useState("");
   const [from, setFrom] = useState("");
+  const [preset, setPreset] = useState<CaptainPreset | "">("");
+  const [approvedFrom, setApprovedFrom] = useState("");
+  const [approvedTo, setApprovedTo] = useState("");
+  const held = useMyPermissions();
+  const canGift = held?.has(CAMPAIGNS_MONEY) === true;
   const [to, setTo] = useState("");
   const [showTest, setShowTest] = useState(false);
   const [unverifiedGender, setUnverifiedGender] = useState(false);
@@ -295,8 +320,11 @@ export function CaptainsScreen() {
       include_test: owner && showTest ? true : undefined,
       gender_verified: unverifiedGender ? false : undefined,
       exceptional: exceptionalOnly ? true : undefined,
+      preset: preset || undefined,
+      approved_from: approvedFrom || undefined,
+      approved_to: approvedTo || undefined,
     }),
-    [country, cityId, category, from, to, search.term, owner, showTest, unverifiedGender, exceptionalOnly],
+    [country, cityId, category, from, to, search.term, owner, showTest, unverifiedGender, exceptionalOnly, preset, approvedFrom, approvedTo],
   );
   const filter = useMemo<DriverListFilter>(() => ({ ...base, ...tabFilter(tab) }), [base, tab]);
 
@@ -309,13 +337,18 @@ export function CaptainsScreen() {
   const [menu, setMenu] = useState<AdminDriverRow | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // **جوابُ فرزٍ سابقٍ لا يكتب فوق الحاليّ** — وصل متأخّراً فبقيت نتائجُه تحت الفرز الجديد (قِيس ٢/١/٢٠٢٧: ١٣ بدل ١١)، والمالكُ يختار منها
+  const turn = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++turn.current;
     setRows(null);
     try {
       const [list, tally] = await Promise.all([listDrivers(filter), driverTabCounts(base)]);
+      if (mine !== turn.current) return;
       setRows(list);
       setCounts(tally);
     } catch (caught) {
+      if (mine !== turn.current) return;
       setError(caught instanceof ApiError ? caught.message : "تعذّر قراءة القائمة");
       setRows([]);
     }
@@ -396,6 +429,14 @@ export function CaptainsScreen() {
           />
 
           <div className="ad-cap-filters">
+            <Select aria-label="فرز جاهز" value={preset} onChange={(event) => setPreset(event.target.value as CaptainPreset | "")}>
+              <option value="">فرز جاهز: بلا</option>
+              {PRESETS.map((option) => (
+                <option key={option.key} value={option.key}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
             <Select aria-label="المدينة" value={cityId} onChange={(event) => setCityId(event.target.value)}>
               <option value="">كلُّ المدن</option>
               {cities.map((city) => (
@@ -423,6 +464,8 @@ export function CaptainsScreen() {
             <div className="ad-cap-more">
               <DateInput label="سجّل من" value={from} onChange={setFrom} />
               <DateInput label="إلى" value={to} onChange={setTo} />
+              <DateInput label="اعتُمد من" value={approvedFrom} onChange={setApprovedFrom} />
+              <DateInput label="اعتُمد إلى" value={approvedTo} onChange={setApprovedTo} />
               <Checkbox checked={unverifiedGender} onChange={setUnverifiedGender}>
                 من لم يُثبَّت جنسُه بعد
               </Checkbox>
@@ -439,11 +482,38 @@ export function CaptainsScreen() {
             </div>
           ) : null}
 
+          {/* **التحديدُ والهدايا فوق القائمة** (SPEC §١٩٥) — على الهاتف تحتها خمسون بطاقة */}
+          {canGift && country && total ? (
+            <div className="mt-8 flex flex-wrap items-center gap-8" data-testid="select-all-results">
+              <Button size="sm" variant={allMatching ? undefined : "secondary"} onClick={() => setAllMatching((on) => !on)}>
+                {allMatching ? `حُدّدت كل النتائج (${digits(String(total))}) — إلغاء` : `تحديد كل نتائج الفرز (${digits(String(total))})`}
+              </Button>
+              {picked.size > 0 && !allMatching ? <span className="text-12.5 text-muted">المحدَّدون: {digits(String(picked.size))}</span> : null}
+            </div>
+          ) : null}
+          <div id="captain-operations">
+          {canGift && country && (picked.size > 0 || allMatching) ? (
+            <CaptainOperationsBar
+              country={country}
+              selected={[...picked]}
+              all={allMatching}
+              total={total ?? 0}
+              filter={filter}
+              onDone={(message) => {
+                setDone(message);
+                setPicked(new Set());
+                setAllMatching(false);
+                void load();
+              }}
+            />
+          ) : null}
+          </div>
+
           <Table
             toolbar={
               <TableSearch value={search.text} onChange={search.setText} placeholder="ابحث باسم الكابتن أو رقمه…" />
             }
-            searching={search.searching || Boolean(cityId || category || from || to)}
+            searching={search.searching || Boolean(cityId || category || from || to || preset || approvedFrom || approvedTo)}
             noResults={NO_RESULTS}
             columns={COLUMNS}
             headers={["الكابتن", "المدينة والمركبة", "الحال", "الوثائق", "الاشتراك", "آخر نشاط", ""]}
@@ -470,6 +540,11 @@ export function CaptainsScreen() {
                   >
                     <Icon name="forward_to_inbox" /> تذكير بالوثائق الناقصة
                   </Button>
+                  {canGift ? (
+                    <Button size="sm" onClick={() => document.getElementById("captain-operations")?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+                      أيام مجانية وشارات
+                    </Button>
+                  ) : null}
                 </span>
               ),
             }}
@@ -496,6 +571,7 @@ export function CaptainsScreen() {
                   <TestAccountBadge isTest={row.is_test} />
                   <ExceptionalBadge exceptional={row.exceptional} deadline={row.documents_deadline_at} />
                   {row.ambassador ? <Badge tone="ink">سفير TAXO</Badge> : null}
+                  {row.founder_number ? <Badge tone="ink">مؤسس رقم {digits(String(row.founder_number))}</Badge> : null}
                   <LiveBadge row={row} />
                 </span>
 
@@ -527,16 +603,24 @@ export function CaptainsScreen() {
             )}
           />
 
-          {isAdmin && picked.size > 0 ? (
-            <BulkDaysCard
-              country={country}
-              selected={[...picked]}
-              visibleIds={(rows ?? []).map((row) => row.driver_id)}
-              onSelectAll={() => setPicked(new Set((rows ?? []).map((row) => row.driver_id)))}
-              onClear={() => setPicked(new Set())}
-            />
-          ) : null}
         </>
+      ) : null}
+
+      {view === "operations" && country ? (
+        canGift ? (
+          <>
+            <OperationsLog country={country} />
+            {/* **دفعاتُ الطريقة السابقة** (§١٣٢) — تُقرأ ويُتراجع عنها هنا */}
+            {isAdmin ? (
+              <details className="mt-12">
+                <summary className="text-12.5 font-bold text-ink">دفعات أيام سابقة</summary>
+                <BulkDaysCard country={country} selected={[]} visibleIds={[]} onSelectAll={() => undefined} onClear={() => undefined} />
+              </details>
+            ) : null}
+          </>
+        ) : (
+          <p className="mt-12 text-12.5 text-muted">هذه الصفحة للمالك ومن يعطيه صلاحية «مال الحملات».</p>
+        )
       ) : null}
 
       {view === "requests" ? (

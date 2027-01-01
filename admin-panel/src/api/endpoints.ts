@@ -4292,3 +4292,29 @@ export const saveInviteGoals = (country: CountryCode, offer: InviteOffer, values
   api.patch<InviteGoalPage>(`/admin/invite-goals/${country}?offer=${offer}`, values);
 export const decideInviteGoal = (id: string, approve: boolean, reason?: string) =>
   api.post<InviteGoalPage>(`/admin/invite-goals/${id}/decision`, { approve, reason: reason ?? null });
+
+// ------------------------------------------------------------ عمليّاتُ المالك على الكباتن والحملات (SPEC §١٩٥)
+
+/** الملخّصُ قبل التأكيد — بلا كتابة */
+export const previewCaptainOperation = (payload: import("@/api/types").CaptainSelection) =>
+  api.post<import("@/api/types").CaptainOperationPlan>("/admin/captain-operations/preview", payload);
+/** `key` يولّده الزرّ مرّةً لكلِّ ملخّص — فالضغطةُ الثانيةُ تقرأ الأولى */
+export const runCaptainOperation = (
+  payload: import("@/api/types").CaptainSelection & import("@/api/types").OperationNotice & { key: string },
+) => api.post<import("@/api/types").CaptainOperation>("/admin/captain-operations", payload);
+export const listCaptainOperations = (country: CountryCode) =>
+  api.get<import("@/api/types").CaptainOperation[]>("/admin/captain-operations", { query: { country_code: country } });
+export const listOperationItems = (operationId: string) =>
+  api.get<import("@/api/types").CaptainOperationLine[]>(`/admin/captain-operations/${operationId}/items`);
+export const undoCaptainOperation = (operationId: string) =>
+  api.post<{ operation: import("@/api/types").CaptainOperation; restored: number; kept: { name: string; reason: string }[] }>(
+    `/admin/captain-operations/${operationId}/undo`,
+    {},
+  );
+export const listCampaignCards = (country: CountryCode) =>
+  api.get<import("@/api/types").CampaignCard[]>("/admin/captain-operations/campaigns", { query: { country_code: country } });
+export const previewCampaignStep = (payload: import("@/api/types").CampaignStep) =>
+  api.post<import("@/api/types").CaptainOperationPlan>("/admin/captain-operations/campaigns/preview", payload);
+export const runCampaignStep = (
+  payload: import("@/api/types").CampaignStep & import("@/api/types").OperationNotice & { key: string },
+) => api.post<import("@/api/types").CaptainOperation>("/admin/captain-operations/campaigns", payload);

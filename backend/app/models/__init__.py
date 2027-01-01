@@ -343,6 +343,7 @@ from app.models.commitment import (  # noqa: F401  — نقاطُ الالتزا
     SubscriptionCreditEntry,
 )
 from app.models.launch_campaign import LaunchCampaign, LaunchCampaignGrant  # noqa: F401  — حملةُ الإطلاق (§١١٤-ج)
+from app.models.captain_operation import CaptainOperation, CaptainOperationItem  # noqa: F401  — عمليّاتُ المالك على الكباتن (§١٩٥)
 from app.models.captain_campaign import CaptainCampaign, CaptainCampaignGrant  # noqa: F401  — مُنشئُ حملات الكباتن (§١٤٨)
 from app.models.founder import BrandAsset, Founder, FounderCertificate, FounderSettings  # noqa: F401  — «كابتن مؤسِّس» (§١٤٤)
 from app.models.surcharge import CityPricingRule, SurchargeEvent, SurchargeRule  # noqa: F401  — التسعيرُ الإضافيّ (§١٤٥)

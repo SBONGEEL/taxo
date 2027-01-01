@@ -107,6 +107,7 @@ from app.schemas.account import PendingDeletionRow
 from app.services import account_deletion, deactivation
 from app.services import vehicles as vehicles_service
 from app.services import permissions as permissions_service
+from app.services import captain_presets
 from app.services import (
     admin_search,
     advances as advances_service,
@@ -603,6 +604,10 @@ class DriverListFilter(BaseModel):
     exceptional: bool | None = Field(default=None, description="«معتمد دون وثائق» وحدَهم (البند ١)")
     #: **حساباتُ التجربة** (البند ٧) — مخفيّةٌ افتراضاً، **ولا يُظهرها إلا المالك**؛ وغيرُه يُتجاهَل طلبُه
     include_test: bool = False
+    #: **الفرزُ الجاهز** (أمرُ المالك ٢٠٢٧-٠١-٠٢، SPEC §١٩٥) — وتاريخُ الاعتماد بتوقيت الدولة
+    preset: captain_presets.Preset | None = None
+    approved_from: date | None = None
+    approved_to: date | None = None
 
 
 def _female_verified_clause():
@@ -640,6 +645,10 @@ def _filtered(stmt, f: DriverListFilter, viewer: User, *, with_tabs: bool = True
         stmt = stmt.where(
             Driver.created_at < datetime.combine(f.signed_up_to, datetime.min.time(), tzinfo=UTC) + timedelta(days=1)
         )
+    if f.preset is not None:
+        stmt = stmt.where(captain_presets.clause(f.preset))
+    for condition in captain_presets.approved_between(f.approved_from, f.approved_to):
+        stmt = stmt.where(condition)
     if f.exceptional is True:
         stmt = stmt.where(Driver.exceptional_approved_at.is_not(None))
     elif f.exceptional is False:
@@ -799,6 +808,7 @@ async def list_drivers(
                 vehicle_category=vehicle.category if vehicle is not None else None,
                 last_seen_at=last_seen.get(user.id),
                 created_at=driver.created_at,
+                approved_at=driver.first_approved_at,
             )
         )
     await _with_live_hours(session, redis, out)
@@ -861,8 +871,11 @@ async def _with_subscriptions(session, rows: list[AdminDriverRow]) -> None:
             days_left=-(-(sub.expires_at - now) // timedelta(days=1)) if live else None,
             payment_method=sub.payment_method.value,
         )
+    facts = await captain_presets.facts_of(session, [row.driver_id for row in rows])
     for row in rows:
         row.subscription = found.get(row.driver_id)
+        known = facts[row.driver_id]
+        row.founder_number, row.covered_until, row.free_days_taken = known.founder_number, known.covered_until, known.free_days_taken
 
 
 class _OwnerView:

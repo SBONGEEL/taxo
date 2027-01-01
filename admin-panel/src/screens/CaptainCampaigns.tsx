@@ -31,6 +31,7 @@ import type {
   CaptainCampaignResults,
   LaunchCampaignAdmin,
 } from "@/api/types";
+import { CampaignControl } from "@/components/CaptainOperations";
 import { Shell } from "@/components/Shell";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -538,11 +539,15 @@ export function CaptainCampaignsScreen() {
 
   return (
     <Shell
-      title="حملات الكباتن"
+      title="الحملات"
       subtitle="حملةُ الإطلاق وحملاتٌ جديدة: من يستحقّ، وما يُمنح، ومتى — كلُّ منحٍ اشتراكٌ بصفر مالٍ بقيد تدقيق، ولا يُقصَّر أحد"
     >
       <ErrorNote message={error} />
-      <LaunchEditor money={money} onError={setError} />
+      {/* **التمديدُ والتجديدُ والإيقافُ بضغطة** (أمرُ المالك ٢٠٢٧-٠١-٠٢، SPEC §١٩٥) — وما تحته لمن يفصّل */}
+      {money ? <CampaignControl country={country} /> : null}
+      <div className="mt-20">
+        <LaunchEditor money={money} onError={setError} />
+      </div>
       <div className="mt-20 flex items-center gap-8">
         <h2 className="text-15 font-bold text-ink">الحملات</h2>
         <Button size="sm" onClick={() => setEditing({ id: null, draft: { ...EMPTY } })}>إنشاء حملة جديدة</Button>

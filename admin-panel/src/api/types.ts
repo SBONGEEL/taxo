@@ -393,6 +393,11 @@ export type Gender = "male" | "female";
 export type GenderPreference = "male" | "female" | "any";
 
 export interface AdminDriverRow {
+  /** **بجانب كلِّ كابتن** (SPEC §١٩٥): رقمُ المؤسِّس، ونهايةُ اشتراكه، وكم يوماً مجّانيّاً أخذ، ومتى اعتُمد */
+  founder_number?: number | null;
+  covered_until?: string | null;
+  free_days_taken?: number;
+  approved_at?: string | null;
   driver_id: string;
   user_id: string;
   name: string;
@@ -498,6 +503,11 @@ export interface DriverTabCounts {
 
 /** مرشّحاتُ «الكباتن» — بيتٌ واحدٌ للقائمة والأعداد و«تذكير الكلّ» */
 export type DriverListFilter = {
+  /** **الفرزُ الجاهز** (أمرُ المالك ٢٠٢٧-٠١-٠٢، SPEC §١٩٥) */
+  preset?: CaptainPreset;
+  /** تاريخُ الاعتماد بتوقيت الدولة */
+  approved_from?: string;
+  approved_to?: string;
   status?: DriverStatus;
   docs?: "pending" | "missing";
   country_code?: CountryCode;
@@ -6193,4 +6203,78 @@ export interface OffersWhyRow {
 export interface OffersWhy {
   country_code: string;
   rows: OffersWhyRow[];
+}
+
+/** المؤسسون · معتمدون غير مؤسسين · اعتُمدوا بعد الحملة · ينتهي مجّانيُّهم خلال ٧ أيّام · انتهى اشتراكهم (SPEC §١٩٥) */
+export type CaptainPreset = "founders" | "not_founders" | "after_campaign" | "free_ending" | "expired";
+
+/** على من تقع العمليّة — المحدَّدون، أو `all_matching` بمرشّحات القائمة */
+export interface CaptainSelection {
+  country_code: CountryCode;
+  kind: "free_days" | "founder_add" | "founder_remove";
+  driver_ids?: string[];
+  all_matching?: boolean;
+  filter?: DriverListFilter;
+  mode?: "days" | "until";
+  days?: number;
+  until?: string;
+}
+
+export interface OperationNotice {
+  notify?: boolean;
+  notice_title?: string;
+  notice_body?: string;
+}
+
+export interface CaptainOperationLine {
+  driver_id: string;
+  name: string;
+  until_before: string | null;
+  until_after: string | null;
+  number_before: number | null;
+  number_after: number | null;
+}
+
+/** **الملخّصُ قبل التأكيد** — من الخادم، بلا كتابة */
+export interface CaptainOperationPlan {
+  title: string;
+  count: number;
+  lines: CaptainOperationLine[];
+  unchanged: CaptainOperationLine[];
+  excluded: { name: string; reason: string }[];
+  notes: string[];
+}
+
+export interface CaptainOperation {
+  id: string;
+  kind: string;
+  title: string;
+  count: number;
+  notified: number;
+  actor_name: string;
+  created_at: string;
+  undone_at: string | null;
+  fresh: boolean;
+}
+
+/** «لمن التمديد؟» — اختيارُ الشاشة (`captain_operations.AUDIENCES`) */
+export type ExtendFor = "beneficiaries" | "joiners" | "both";
+
+export interface CampaignStep {
+  country_code: CountryCode;
+  campaign: string;
+  action: "extend" | "renew" | "stop";
+  until?: string;
+  audience?: ExtendFor;
+}
+
+export interface CampaignCard {
+  key: string;
+  name: string;
+  country_code: CountryCode;
+  status: "active" | "ended" | "stopped" | "off" | "draft";
+  starts_on: string | null;
+  ends_on: string | null;
+  beneficiaries: number;
+  terms: string;
 }

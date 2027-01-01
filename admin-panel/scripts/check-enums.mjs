@@ -23,6 +23,9 @@ const SRC = join(process.cwd(), "src");
 /** اتحاداتُ واجهةٍ خالصة تشترك في أسماءٍ مع تعدادات الخلفية بالمصادفة.
  *  كلُّ إعفاءٍ هنا يذكر لماذا هو اتحادُ عرضٍ لا مرآةُ عقد. */
 const UI_UNIONS = new Set([
+  // **الفرزُ الجاهز و«لمن التمديد؟»** (أمرُ المالك ٢/١/٢٠٢٧، SPEC §١٩٥): `Literal` في `services/captain_presets.py` و`routers/admin_captain_operations.py` — لا enum
+  "CaptainPreset",
+  "ExtendFor",
   "PdfFailure", // لِمَ لم يُفتح ملفُّ PDF — حكمُ القارئ في المتصفّح لا الخادم
   // **حالُ التحديث المباشر** (أمرُ المالك ٣١/١٢ الرابع): `Literal` في `routers/admin_app_updates.py` وقيدٌ في الجدول — لا enum
   "AppUpdateState",

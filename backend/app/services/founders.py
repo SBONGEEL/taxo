@@ -60,6 +60,12 @@ def cutoff(setting: FounderSettings) -> datetime:
     return datetime.combine(setting.ends_on, time.min, tzinfo=COUNTRY_TZ.get(setting.country_code, TZ))
 
 
+async def next_number(session: AsyncSession, country: CountryCode) -> int:
+    """**الرقمُ التالي = أكبرُ رقمٍ + ١** لا العددُ + ١ — إزالةٌ من «عمليّات الكباتن» تترك رقمَها فارغاً (أمرُ المالك ٢٠٢٧-٠١-٠٢: أرقامُ المؤسّسين
+    الحاليّين لا تتغيّر). **ويُستدعى وصفُّ إعداد الدولة مقفول.**"""
+    return int(await session.scalar(select(func.max(Founder.number)).where(Founder.country_code == country)) or 0) + 1
+
+
 async def count(session: AsyncSession, country: CountryCode) -> int:
     return int(await session.scalar(select(func.count()).select_from(Founder).where(Founder.country_code == country)) or 0)
 
@@ -148,7 +154,7 @@ async def assign_on_approval(session: AsyncSession, *, driver: Driver, actor: Us
     taken = await count(session, country)
     if now >= cutoff(setting) or not _has_room(setting, taken):
         return None
-    row = Founder(driver_id=driver.id, country_code=country, number=taken + 1, founded_at=driver.first_approved_at or now)
+    row = Founder(driver_id=driver.id, country_code=country, number=await next_number(session, country), founded_at=driver.first_approved_at or now)
     session.add(row)
     await session.flush()
     await _audit(session, actor=actor, action=AuditAction.CREATE, driver_id=driver.id, country=country, source="approval", number=row.number)
@@ -270,8 +276,19 @@ async def add(session: AsyncSession, *, actor: User | None, driver_id: uuid.UUID
     await get_settings(session, country, for_update=True)
     if await session.scalar(select(Founder.driver_id).where(Founder.driver_id == driver_id)) is not None:
         raise Conflict("مؤسِّسٌ من قبل")
+    if position is None:
+        # **آخرَهم بلا إعادة ترقيم** — لا يتغيّر رقمُ أحد
+        row = Founder(
+            driver_id=driver_id, country_code=country, number=await next_number(session, country), founded_at=driver.first_approved_at or _now()
+        )
+        session.add(row)
+        await session.flush()
+        await _audit(
+            session, actor=actor, action=AuditAction.CREATE, driver_id=driver_id, country=country, source="manual", number=row.number, reason=reason
+        )
+        return row
     rows = await _ordered(session, country)
-    target = len(rows) + 1 if position is None else _position(position, len(rows) + 1)
+    target = _position(position, len(rows) + 1)
     row = Founder(driver_id=driver_id, country_code=country, number=-(len(rows) + 1), founded_at=driver.first_approved_at or _now())
     session.add(row)
     await session.flush()

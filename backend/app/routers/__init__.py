@@ -102,6 +102,7 @@ from app.routers import (
     admin_points_launch,
     admin_commission_launch,
     admin_captain_campaigns,
+    admin_captain_operations,
     points_launch,
     admin_loyalty,
     loyalty,
@@ -242,6 +243,7 @@ api_router.include_router(rider_plans.router)
 api_router.include_router(admin_points_launch.router)
 api_router.include_router(admin_commission_launch.router)
 api_router.include_router(admin_captain_campaigns.router)
+api_router.include_router(admin_captain_operations.router)
 api_router.include_router(points_launch.router)
 api_router.include_router(admin_loyalty.router)
 api_router.include_router(loyalty.router)

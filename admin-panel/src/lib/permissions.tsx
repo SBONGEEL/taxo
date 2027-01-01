@@ -18,6 +18,8 @@ import { listAdminPermissions } from "@/api/endpoints";
 import { useSession } from "@/lib/session";
 
 /** **قراءةُ محادثات الرحلات وبلاغاتها** — مرآةُ `AdminPermission.TRIP_CHATS_READ`. */
+/** «مال الحملات» — للمالك ومن يعطيه إيّاها */
+export const CAMPAIGNS_MONEY = "campaigns.money";
 export const TRIP_CHATS_READ = "trip_chats.read";
 /** **الأمان** — مرآةُ `AdminPermission.SECURITY_MANAGE`: سياسةُ الدخول، **وأجهزةُ الموظّفين** (تطبيقُ المشرف ٠٧/١٢، البند ٥). */
 export const SECURITY_MANAGE = "security.manage";

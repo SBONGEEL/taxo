@@ -57,6 +57,8 @@ class LaunchCampaign(UUIDMixin, TimestampMixin, Base):
     texts: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
     #: **أقصى حملاتٍ ساريةٍ معاً لكابتنٍ واحد** في هذه الدولة (البند ٨) — يضبطه المالك؛ وحملةُ الإطلاق تُحسب منها
     max_stacked: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default=text("1"))
+    #: **«المنضمّون الجدد»** (أمرُ المالك ٢٠٢٧-٠١-٠٢): من يُعتمد حتى هذا اليوم مجّانيٌّ إليه — **ولا أقلَّ من أيّام ما بعد الإطلاق**. فارغٌ ⇐ تلك الأيّامُ وحدَها
+    joiners_until: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class LaunchCampaignGrant(UUIDMixin, TimestampMixin, Base):

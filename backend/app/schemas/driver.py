@@ -492,6 +492,11 @@ class AdminDriverRow(BaseModel):
     online_seconds_month: int = 0
     # **قسمُ «الاشتراك» في البطاقة** (أمرُ المالك ١٩/١٢، بطاقةُ الوثائق) — **عرضٌ وحدَه**: آخرُ اشتراكٍ اشتراه، و`None` لمن لم يشترِ قطّ
     subscription: AdminDriverSubscription | None = None
+    #: **بجانب كلِّ كابتن** (أمرُ المالك ٢٠٢٧-٠١-٠٢، SPEC §١٩٥): أمؤسِّسٌ هو وبأيِّ رقم · متى ينتهي اشتراكُه · كم يوماً مجّانيّاً أخذ · متى اعتُمد
+    founder_number: int | None = None
+    covered_until: datetime | None = None
+    free_days_taken: int = 0
+    approved_at: datetime | None = None
 
 
 class AdminDriverSubscription(BaseModel):

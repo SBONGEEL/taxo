@@ -89,6 +89,17 @@ async def pre_ends_at(session: AsyncSession, campaign: LaunchCampaign) -> dateti
     return await launch_at(session, campaign) + timedelta(days=campaign.pre_launch_free_days)
 
 
+async def joiners_end(session: AsyncSession, campaign: LaunchCampaign, approved_at: datetime) -> datetime | None:
+    """**آخرُ دقيقةٍ من `joiners_until` بتوقيت الدولة** لمن اعتُمد قبلها — وإلا `None` (أيّامُ ما بعد الإطلاق وحدَها)."""
+    from app.services import stats
+
+    if campaign.joiners_until is None:
+        return None
+    zone: ZoneInfo = await stats._zone(session, campaign.country_code)
+    end = datetime.combine(campaign.joiners_until + timedelta(days=1), time(0, 0), zone).astimezone(UTC)
+    return end if approved_at < end and end > _now() else None
+
+
 def pre_days(campaign: LaunchCampaign) -> int:
     """**أيّامُ المنحة لمن سبق الإطلاق** — من يوم الإطلاق حتى نهاية الحملة إن ضُبطت."""
     if campaign.pre_launch_ends_on is not None:
@@ -206,7 +217,9 @@ async def _grant(
     kind: str,
     days: int,
     not_before: datetime,
+    until: datetime | None = None,
 ) -> LaunchCampaignGrant | None:
+    """`until`: «المنضمّون الجدد حتى تاريخ» — **يُمدّ إليه ولا يُقصَّر دون `days`**."""
     from app.services import audit, subscriptions
 
     plan = await _plan_for(session, campaign.country_code)
@@ -230,11 +243,15 @@ async def _grant(
                 commission_override=Decimal("0") if campaign.zero_commission else None,
                 starts_not_before=not_before,
             )
+            if until is not None and subscription.expires_at < until:
+                subscription.expires_at = until
+                subscription.custom_days = max(1, -(-(until - subscription.starts_at) // timedelta(days=1)))
+                await session.flush()
     except AppError:
         # **كبتنٌ «دائم» أو مانعٌ آخر** — تُكتب منحتُه بلا اشتراكٍ فلا يُعاد كلَّ دورة، ويراها المشرف
         subscription = None
     starts = subscription.starts_at if subscription is not None else not_before
-    ends = subscription.expires_at if subscription is not None else not_before + timedelta(days=days)
+    ends = subscription.expires_at if subscription is not None else max(not_before + timedelta(days=days), until or not_before)
     grant = LaunchCampaignGrant(
         driver_id=driver.id,
         country_code=campaign.country_code,
@@ -513,6 +530,7 @@ async def sweep(session: AsyncSession, now: datetime | None = None, *, batch: in
                 made = await _grant(
                     session, campaign=campaign, driver=driver, kind=GRANT_POST, days=campaign.post_launch_free_days,
                     not_before=driver.first_approved_at,
+                    until=await joiners_end(session, campaign, driver.first_approved_at),
                 )
             if made is not None:
                 count += 1
