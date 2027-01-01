@@ -6,7 +6,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { radius, space } from '@taxo/core';
 import { Button, Press, Sheet, Txt, useUi } from '@taxo/ui';
 
-import { type OfferQuestionData, type OfferWhy, answerOffer, listenWhy, readQuestion } from './log';
+import { type OfferQuestionData, type OfferWhy, alreadySaid, answerOffer, listenWhy, readQuestion } from './log';
 
 export function useWhyTexts(): { why: OfferWhy; text: string }[] {
   const ui = useUi();
@@ -39,7 +39,7 @@ export function OfferQuestion({ calm }: { calm: boolean }) {
     const read = () => {
       readQuestion()
         .then((next) => {
-          if (live && next && !done.current.has(next.rideId)) setQuestion((now) => now ?? next);
+          if (live && next && !done.current.has(next.rideId) && !alreadySaid(next.rideId)) setQuestion((now) => now ?? next);
         })
         .catch(() => undefined);
     };
