@@ -3,8 +3,8 @@
 //
 // المظهرُ يتبع الهاتفَ ما لم يختر المستخدمُ غيرَه (في التطبيق الحاليّ اختيارٌ ثلاثيّ: النظام · فاتح · داكن — بندٌ في الجرد).
 
-import { type ReactNode, createContext, useContext, useMemo } from 'react';
-import { useColorScheme } from 'react-native';
+import { type ReactNode, createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { Platform, useColorScheme } from 'react-native';
 import { useFonts } from 'expo-font';
 import { type Colors, type Direction, type Theme, textScaleOf, themeOf, useDisplayChoices, womenColors } from '@taxo/core';
 
@@ -54,7 +54,14 @@ const FONT_FILES = {
 /** `true` حين يُحمَّل الخطّان — **أو يفشل التحميل**: التطبيقُ يفتح بخطّ الهاتف ولا يقف على شاشةٍ فارغة */
 export function useTaxoFonts(): boolean {
   const [loaded, error] = useFonts(FONT_FILES);
-  return loaded || error !== null;
+  // **في المتصفّح يصل الخطُّ من الشبكة** — لا تنتظره الشاشةُ أكثرَ من ثانية، ويحلّ حين يصل
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return undefined;
+    const timer = setTimeout(() => setLate(true), 1000);
+    return () => clearTimeout(timer);
+  }, []);
+  return loaded || error !== null || late;
 }
 
 interface ProviderProps {

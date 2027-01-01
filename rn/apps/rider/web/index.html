@@ -23,7 +23,12 @@
       /* **حقلٌ أصغرُ من ١٦ يكبّر الصفحةَ في الآيفون** عند لمسه */
       input, textarea, select { font-size: 16px !important; outline: none; }
       input::-webkit-search-decoration, input::-webkit-search-cancel-button { display: none; }
-      #stuck { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; flex-direction: column; gap: 18px; background: #FF6A00; color: #14161A; font: 700 18px system-ui, sans-serif; text-align: center; }
+      /* **ما دامت تُحمَّل: أيقونةُ TAXO ودائرة** — لا شاشةَ لونٍ صامتة (قِيس على الرابط نفسِه ١/١/٢٠٢٧) */
+      #wait { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: #FF6A00; }
+      #wait img { width: 96px; height: 96px; border-radius: 24px; }
+      #wait i { width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgba(20, 22, 26, 0.25); border-top-color: #14161A; animation: wait 0.9s linear infinite; }
+      @keyframes wait { to { transform: rotate(360deg); } }
+      #stuck { z-index: 6; display: none; position: fixed; inset: 0; align-items: center; justify-content: center; flex-direction: column; gap: 18px; background: #FF6A00; color: #14161A; font: 700 18px system-ui, sans-serif; text-align: center; }
       #stuck button { border: 0; border-radius: 18px; padding: 14px 26px; font: inherit; background: #14161A; color: #fff; }
       .ig { position: fixed; inset: 0; z-index: 120; overflow-y: auto; background: #14161a; color: #f6f3ec; font-family: "Readex Pro", system-ui, sans-serif; }
       .ig-in {
@@ -57,6 +62,7 @@
   </head>
   <body>
     <div id="root"></div>
+    <div id="wait" role="status" aria-label="TAXO"><img src="/icons/apple-touch-icon.png" alt="" /><i></i></div>
     <div id="stuck"><span>تعذّر فتح التطبيق. تأكّد من الإنترنت.</span><button onclick="location.reload()">إعادة المحاولة</button></div>
     <script>
       // **رمزُ الدعوة من الرابط** (`/?ref=…` لمن فتح دعوةً من آيفون) — بمفتاح `lib/invite` نفسِه وبأبجديّته، فيُملأ حقلُه في «أنشئ حسابك»
@@ -67,8 +73,14 @@
     </script>
     <script src="__BASE__/guide.js?b=__BUILD__" defer></script>
     <script>
+      // تُرفع حين تُرسم أوّلُ شاشة
+      (function look() {
+        var root = document.getElementById("root"), wait = document.getElementById("wait");
+        if (root.querySelector("[data-testid]") || (root.innerText || "").trim()) { wait.remove(); document.getElementById("stuck").remove(); return; }
+        setTimeout(look, 60);
+      })();
       // لم تُرسم شاشةٌ بعد عشرين ثانية: زرٌّ يعيد، لا شاشةٌ صامتة
-      setTimeout(function () { if (!document.getElementById("root").firstChild) document.getElementById("stuck").style.display = "flex"; }, 20000);
+      setTimeout(function () { var stuck = document.getElementById("stuck"); if (stuck) stuck.style.display = "flex"; }, 20000);
       if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("__BASE__/sw.js", { scope: "__BASE__/", updateViaCache: "none" }).catch(function () {}); });
     </script>
     __SCRIPTS__
