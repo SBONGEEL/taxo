@@ -125,6 +125,8 @@ export function Sheet({ open, onClose, title, children, testID, scroll = true, v
   const at = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(open);
   useOwnKeyboard(mounted);
+  const wanted = useRef(open);
+  wanted.current = open;
   useEffect(() => {
     if (open) setMounted(true);
     Animated.timing(at, {
@@ -132,10 +134,18 @@ export function Sheet({ open, onClose, title, children, testID, scroll = true, v
       duration: open ? motion.base : motion.fast,
       easing: Easing.bezier(...motion.ease),
       useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (finished && !open) setMounted(false);
+    }).start(() => {
+      // **وإن قُطعت الحركةُ فالمقصودُ يحكم لا اكتمالُها** — من أُعيد فتحُه لا يُطوى
+      if (!wanted.current) setMounted(false);
     });
   }, [at, open]);
+  // **أُغلق وهو محجوبٌ بطلبٍ وارد ⇒ يُطوى في الحال** (S21، ٢/١/٢٠٢٧): الحجبُ يزيل رسمَه فتنقطع حركةُ إغلاقه، فكان يبقى «مفتوحاً» ويعود فوق الرحلة بعد قبولها
+  useEffect(() => {
+    if (open || !held) return;
+    at.stopAnimation();
+    at.setValue(0);
+    setMounted(false);
+  }, [at, open, held]);
   // **لا يظهر ولا يتبدّل ما فيه والتطبيقُ غائب** (`front.ts`): يُرسم أوّلَ مرّةٍ وهو ظاهر، ويبقى محتواه على آخر ما رُسم حتى يعود، فيتبدّل مرّةً واحدة
   const front = useAppFront();
   const appeared = useRef(false);
