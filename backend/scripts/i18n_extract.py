@@ -40,6 +40,8 @@ WHOLE_FILES = (
     "core/arabic_count.py",
     # **سببُ العرض الذي لا ينطبق** (أمرُ المالك ٢٩/١٢) — يصل الراكبَ في التقدير لا خطأً وحدَه
     "services/offer_choice.py",
+    # **نصُّ صفحة التحديث الإجباريّ** (أمرُ المالك ١/١/٢٠٢٧ مساءً) — يُكتب في صفِّ الإصدار وتعرضه الشاشاتُ بلغة الطلب
+    "services/update_force.py",
 )
 WHOLE_DIRS = ("services/push",)
 LOGGER = {"debug", "info", "warning", "error", "exception", "critical", "log"}

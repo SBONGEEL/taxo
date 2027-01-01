@@ -46,6 +46,7 @@ import { ErrorNote, SuccessNote } from "@/components/ui/Feedback";
 import { GuestModeCard } from "@/components/GuestModeCard";
 import { CaptainVersionsCard } from "@/components/CaptainVersionsCard";
 import { LiveUpdatesCard } from "@/components/LiveUpdatesCard";
+import { UpdateForceCard } from "@/components/UpdateForceCard";
 import { FormErrors, useFormError } from "@/lib/form-errors";
 import { moment } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -283,6 +284,7 @@ export function ReleasesScreen() {
         <SuccessNote message={done} />
 
         {/* **ما يصل بلا متجر** (أمرُ المالك ٣١/١٢ الرابع) */}
+        <UpdateForceCard />
         <CaptainVersionsCard />
         <LiveUpdatesCard />
 

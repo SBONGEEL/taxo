@@ -137,6 +137,7 @@ celery_app = Celery(
         "app.tasks.traffic",
         "app.tasks.live_heat",
         "app.tasks.captain_wake",
+        "app.tasks.update_force",
         "app.tasks.demand_stats",
         "app.tasks.trip_invoices",
         "app.tasks.document_reminders",
@@ -406,6 +407,8 @@ celery_app.conf.update(
         # **عيّنةُ الحضور للخريطة الحراريّة** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٢) — كلَّ خمس دقائق، من فهرس GEO لا من تيّار المواقع
         # **إيقاظُ هاتف الكابتن الصامت** (أمرُ المالك ١/١/٢٠٢٧)
         "captain-wake": {"task": "app.tasks.captain_wake.sweep", "schedule": 60.0},
+        # **تذكيرُ التحديث مرّةً في اليوم** (أمرُ المالك ١/١/٢٠٢٧ مساءً) — تسأل عن الساعة، ومفتاحُ اليوم يمنع الثانية
+        "update-remind": {"task": "app.tasks.update_force.remind", "schedule": 900.0},
         "sample-live-presence": {
             "task": "app.tasks.live_heat.sample_presence",
             "schedule": 300.0,

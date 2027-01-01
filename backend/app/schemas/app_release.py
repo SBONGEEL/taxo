@@ -16,7 +16,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 from app.models.app_release import MAX_REMINDER_HOURS
-from app.models.enums import ClientApp, ReleasePlatform, ReleaseSource
+from app.models.enums import ClientApp, CountryCode, ReleasePlatform, ReleaseSource
 
 
 class AppReleaseIn(BaseModel):
@@ -102,6 +102,39 @@ class AppVersionOut(BaseModel):
     open_map: bool = False
     #: **أدنى حزمةٍ يستقبل بها الكابتن** — دونها تُعرض شاشةُ التحديث بدل «ابدأ الاستقبال»، وحسابُه والدعمُ مفتوحان
     min_online_build: int | None = None
+
+
+class UpdateForceIn(BaseModel):
+    """مفتاحُ الإجبار — لتطبيقٍ في دولة."""
+
+    app: Literal[ClientApp.RIDER, ClientApp.DRIVER]
+    country: CountryCode
+    on: bool
+
+
+class UpdatePersonOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    user_id: uuid.UUID
+    name: str
+    phone: str
+    build: int | None
+    last_seen_at: datetime | None
+    sees: bool
+
+
+class UpdateForceOut(BaseModel):
+    """**حالُ الإجبار وتقدّمُه** لتطبيقٍ في دولة — `unseen`: من لا تبلغه صفحة فيصله إشعارٌ يوميّ."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    app: ClientApp
+    on: bool
+    minimum: int
+    updated: int
+    remaining: int
+    unseen: int
+    rows: list[UpdatePersonOut]
 
 
 class CaptainVersionOut(BaseModel):

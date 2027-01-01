@@ -3233,6 +3233,10 @@ export type ErrorGroupRow = {
 export type ErrorToday = { group_id: string; people_today: number; releases: string[]; passed: number | null };
 
 /** **من حدّث من الكباتن ومن بقي** (أمرُ المالك ١/١/٢٠٢٧) */
+/** **الإجبارُ لتطبيقٍ في دولة** (أمرُ المالك ١/١/٢٠٢٧ مساءً) — و`unseen`: من لا تبلغه صفحةٌ فيصله إشعارٌ كلَّ يوم */
+export type UpdatePerson = { user_id: string; name: string; phone: string; build: number | null; last_seen_at: string | null; sees: boolean };
+export type UpdateForce = { app: "rider" | "driver"; on: boolean; minimum: number; updated: number; remaining: number; unseen: number; rows: UpdatePerson[] };
+
 export type CaptainVersionRow = {
   driver_id: string;
   name: string;

@@ -36,6 +36,7 @@ from sqlalchemy import select
 from app.core.config import settings
 from app.core.currency import currency_for_country
 from app.core.deps import ClientIP, DbSession, RedisDep
+from app.core.i18n import translate
 from app.models.enums import (
     ClientApp,
     CountryCode,
@@ -205,7 +206,8 @@ async def app_version(
         latest_build=verdict.latest_build,
         min_supported_build=verdict.min_supported_build,
         download_url=verdict.download_url,
-        release_notes=verdict.release_notes,
+        # **بلغة الطلب** (أمرُ المالك ١/١/٢٠٢٧ مساءً) — الشاشاتُ القديمةُ تعرض هذا النصَّ كما يصلها
+        release_notes=translate(verdict.release_notes) if verdict.release_notes else verdict.release_notes,
         reminder_hours=verdict.reminder_hours,
         open_map=verdict.open_map,
         min_online_build=verdict.min_online_build,

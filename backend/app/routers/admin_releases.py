@@ -26,8 +26,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import DbSession, SettingsWriter, StaffUser
 from app.models.app_release import AppRelease
 from app.models.enums import AuditAction, ClientApp, CountryCode
-from app.schemas.app_release import AppReleaseIn, AppReleaseOut, CaptainVersionOut, CaptainVersionsOut
-from app.services import audit, captain_versions, releases as releases_service
+from app.schemas.app_release import AppReleaseIn, AppReleaseOut, CaptainVersionOut, CaptainVersionsOut, UpdateForceIn, UpdateForceOut
+from app.services import audit, captain_versions, releases as releases_service, update_force
 
 router = APIRouter(prefix="/admin/releases", tags=["admin"])
 
@@ -87,6 +87,25 @@ async def list_releases(
             current_ids.add(row.id)
 
     return [_out(row, is_current=row.id in current_ids) for row in rows]
+
+
+@router.get("/force", response_model=list[UpdateForceOut])
+async def update_force_state(_staff: StaffUser, session: DbSession, country: CountryCode) -> list[UpdateForceOut]:
+    """**الإجبارُ في هذه الدولة**: للراكب وللكابتن — مشتعلٌ أم لا، وكم حدّث وكم بقي (أمرُ المالك ١/١/٢٠٢٧ مساءً)."""
+    return [UpdateForceOut.model_validate(await update_force.progress(session, app, country)) for app in update_force.SIDE]
+
+
+@router.post("/force", response_model=UpdateForceOut)
+async def switch_update_force(payload: UpdateForceIn, admin: SettingsWriter, session: DbSession) -> UpdateForceOut:
+    """يشغّل الإجبارَ أو يوقفه — **ويسري في الفتح التالي**، ولا يقطع رحلةً ولا طلباً (التطبيقُ ينتظر فراغَه)."""
+    changes = await update_force.switch(session, payload.app, payload.country, payload.on)
+    if changes:
+        await audit.record(
+            session, actor=admin, action=AuditAction.UPDATE, entity_type="app_release_force", entity_id=None,
+            details={"app": payload.app.value, "country_code": payload.country.value, "on": payload.on}, changes=changes,
+        )
+    await session.commit()
+    return UpdateForceOut.model_validate(await update_force.progress(session, payload.app, payload.country))
 
 
 @router.get("/captains", response_model=CaptainVersionsOut)

@@ -183,7 +183,7 @@ async def spots_within(redis: Redis, country: CountryCode, lat: float, lng: floa
 # ------------------------------------------------------------ من يُبلَّغ
 
 
-async def _local_now(session: AsyncSession, country: CountryCode) -> datetime:
+async def local_now(session: AsyncSession, country: CountryCode) -> datetime:
     from zoneinfo import ZoneInfo
 
     from app.models.notification import NotificationSetting
@@ -307,7 +307,7 @@ async def alert(redis: Redis, ride_id: uuid.UUID) -> int:
             if ride is None or ride.status is not RideStatus.SEARCHING or ride.negotiation_offer is not None:
                 return 0
             rules = await rules_for(session, ride.country_code)
-            local = await _local_now(session, ride.country_code)
+            local = await local_now(session, ride.country_code)
             if not rules.enabled or quiet(rules, local.hour):
                 return 0
             spots = await _around(redis, ride.country_code, ride.pickup_lat, ride.pickup_lng, rules)
@@ -411,7 +411,7 @@ async def again(redis: Redis, ride_id: uuid.UUID) -> int:
             if not rows:
                 return 0
             around = await maps._open_nearby(ride.country_code, ride.pickup_lat, ride.pickup_lng)
-            local = await _local_now(session, ride.country_code)
+            local = await local_now(session, ride.country_code)
             sending = [
                 (user_id, await _message(session, ride, rules, row.id, (around or {}).get("area"), Spot(row.driver_id, row.distance_m or 0, 0), local))
                 for row, user_id in rows
@@ -441,7 +441,7 @@ async def alert_one(session: AsyncSession, redis: Redis, *, ride: Ride, driver: 
     )
     around = await maps._open_nearby(ride.country_code, ride.pickup_lat, ride.pickup_lng)
     fresh = Spot(driver.id, distance_m or 0, 0 if distance_m is not None else rules.distance_fresh_minutes * 60 + 1)
-    message = await _message(session, ride, rules, alert_id, (around or {}).get("area"), fresh, await _local_now(session, ride.country_code))
+    message = await _message(session, ride, rules, alert_id, (around or {}).get("area"), fresh, await local_now(session, ride.country_code))
     await session.commit()
     await notifications._safe_notify(session, redis, user_id=driver.user_id, message=message)
     return alert_id

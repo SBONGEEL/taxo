@@ -121,6 +121,7 @@ import type {
   CaptainVersions,
   ErrorSummary,
   ErrorToday,
+  UpdateForce,
   ErrorTrend,
   ErrorStatus,
   ErrorSort,
@@ -2584,6 +2585,12 @@ export const getErrorsToday = (ids: string[]) =>
 /** **«قيد الإصلاح» و«أُصلح وتحت المراقبة»** — ويبقى مفتوحاً يُعدّ */
 export const setErrorStage = (id: string, stage: "new" | "fixing" | "watching", note: string | null, build: number | null) =>
   api.post<ErrorGroupRow>(`/admin/errors/${id}/stage`, { stage, note, build });
+
+export const getUpdateForce = (country: CountryCode) => api.get<UpdateForce[]>("/admin/releases/force", { query: { country } });
+
+/** **يشغّل الإجبارَ أو يوقفه** لتطبيقٍ في دولة */
+export const switchUpdateForce = (app: "rider" | "driver", country: CountryCode, on: boolean) =>
+  api.post<UpdateForce>("/admin/releases/force", { app, country, on });
 
 /** **كم كابتناً حدّث وكم بقي** — ومن بقي باسمه */
 export const getCaptainVersions = (country: CountryCode) => api.get<CaptainVersions>("/admin/releases/captains", { query: { country } });
