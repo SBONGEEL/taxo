@@ -67,11 +67,14 @@ async def test_the_invite_link_counts_known_codes_and_still_goes_to_the_rider_st
         assert opened.status_code == 302
         assert opened.headers["location"] == captain_invites.PLAY_URL.format(code=code), "التحويلُ نفسُه الذي كان في نجينكس"
         assert opened.headers["cache-control"] == "no-store"
+    # **ومن آيفون إلى نسخته ورمزُه معه** (SPEC §١٩٢) — وتُعدّ فتحتُه كغيرها
+    iphone = await client.get(f"/public/invite/{code}", follow_redirects=False, headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) Safari/604.1"})
+    assert iphone.headers["location"] == f"https://app.tajora.ly/?ref={code}"
     unknown = await client.get("/public/invite/ZZZZ9999", follow_redirects=False)
     assert unknown.status_code == 302, "رمزٌ مجهولٌ يُحوَّل ولا يُعدّ"
     async with session_factory() as session:
         rows = (await session.execute(select(InviteOpenDaily.code, InviteOpenDaily.opens))).all()
-    assert rows == [(code, 2)]
+    assert rows == [(code, 3)]
 
 
 async def test_the_captain_sees_his_link_his_counters_and_the_points_value_from_the_settings(

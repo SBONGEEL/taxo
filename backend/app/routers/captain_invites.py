@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 
 from app.core import rate_limit
@@ -66,12 +66,12 @@ async def my_sticker(driver: CurrentDriver, session: DbSession, theme: Literal["
 
 
 @public.get("/{code}")
-async def open_invite(code: str, session: DbSession, redis: RedisDep) -> RedirectResponse:
+async def open_invite(code: str, request: Request, session: DbSession, redis: RedisDep) -> RedirectResponse:
     """**يعدّ ثمّ يحوّل** — والحدُّ يحمي العدّادَ لا الزائر: فوقه يُحوَّل بلا عدّ. ورمزٌ بغير الأبجدية يُحوَّل كما يُحوَّل ولا يُعدّ."""
     clean = referrals.normalize(code)
     valid = clean.isalnum() and 4 <= len(clean) <= 16
     if valid and (await rate_limit.hit(redis, f"invite-open:{clean}", limit=OPENS_PER_MINUTE, window_seconds=60)).allowed:
         if await captain_invites.count_open(session, clean):
             await session.commit()
-    target = captain_invites.PLAY_URL.format(code=clean if valid else "")
+    target = captain_invites.invite_target(clean if valid else "", request.headers.get("user-agent"))
     return RedirectResponse(target, status_code=302, headers={"Cache-Control": "no-store"})

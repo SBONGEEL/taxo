@@ -36,6 +36,15 @@ from app.services.gift_points import _paid
 INVITE_BASE = "https://taxo.tajora.ly/i/"
 #: وجهةُ الرابط لمن ليس عنده التطبيق — **نفسُ تحويل `landing/nginx.conf`** (والرمزُ في `referrer` يعيده مُحيلُ التثبيت)
 PLAY_URL = "https://play.google.com/store/apps/details?id=ly.tajora.rider&referrer=taxo_ref%3D{code}"
+#: **والآيفونُ إلى رابطه** (أمرُ المالك ٢٠٢٧-٠١-٠١، SPEC §١٩٢) — كان يُرسَل إلى متجرٍ لا يعمل عنده. والرمزُ في العنوان فيُملأ الحقلُ وحدَه
+IPHONE_URL = "https://app.tajora.ly/?ref={code}"
+
+
+def invite_target(code: str, agent: str | None) -> str:
+    """أين يذهب من فتح رابطَ دعوة: متجرُ أندرويد، أو نسخةُ الآيفون لمن يحمله."""
+    apple = any(word in (agent or "") for word in ("iPhone", "iPad", "iPod"))
+    return (IPHONE_URL if apple else PLAY_URL).format(code=code)
+
 
 LEADERBOARD_LIMIT = 500
 
@@ -281,4 +290,4 @@ async def sticker_captains(
     return [(name or "", code, city) for name, code, city in rows]
 
 
-__all__ = ["INVITE_BASE", "PLAY_URL", "CaptainInviteRow", "count_open", "invite_url", "leaderboard", "sticker_captains"]
+__all__ = ["INVITE_BASE", "IPHONE_URL", "PLAY_URL", "CaptainInviteRow", "count_open", "invite_target", "invite_url", "leaderboard", "sticker_captains"]
