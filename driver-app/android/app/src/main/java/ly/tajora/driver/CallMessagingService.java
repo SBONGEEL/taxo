@@ -40,6 +40,11 @@ public class CallMessagingService extends MessagingService {
             NearbyAlert.handle(this, data, remoteMessage.getMessageId());
             return;
         }
+        // **«أرسل موقعَك»** (أمرُ المالك ١/١/٢٠٢٧) — الهاتفُ صمت وصاحبُه متّصل: تعود خدمةُ الموقع وتبثّ الآن. صامتٌ لا يراه أحد
+        if (OnlineService.WAKE.equals(type)) {
+            OnlineService.wake(this);
+            return;
+        }
         if (CallAlert.STOP.equals(type)) {
             CallAlert.cancel(this, data.get(CallAlert.EXTRA_CALL_ID));
             return;

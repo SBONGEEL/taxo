@@ -5,7 +5,7 @@
 
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, openStorePage, radius, setDisplayAllowed, setTapHaptics, space, useLiveUpdate, useUpdateHold } from '@taxo/core';
 import { Button, LineIcon, PageTexture, Press, Txt, useUi } from '@taxo/ui';
@@ -24,6 +24,8 @@ import { Tour } from './Tour';
 import { useAppState } from './state';
 
 const APP = 'driver' as const;
+/** صفحةُ التحميل — لمن لا يعمل عنده المتجر */
+const SITE = 'https://taxo.tajora.ly/download';
 /** أسماءُ التخزين نفسُها — ما أسكته في التطبيق الحاليّ يبقى مُسكَتاً بعد الترقية */
 const SNOOZE_KEY = 'taxo.update.snoozed_until';
 const COUNTRY_KEY = 'taxo.update.country';
@@ -32,12 +34,16 @@ const INTENT_KEY = 'taxo.driver.online-intent';
 
 const TITLE: Record<string, string> = { privacy_policy: tr('سياسة الخصوصية'), terms_of_use: tr('شروط الاستخدام') };
 
-async function askVersion(): Promise<AppVersion | null> {
+/** **`min_online_build`** (أمرُ المالك ١/١/٢٠٢٧): دونها لا يستقبل الكابتن، **وحسابُه والدعمُ مفتوحان** — غيرُ `forced` الذي يقفل التطبيق */
+type Verdict = AppVersion & { min_online_build?: number | null; own: number | null };
+
+async function askVersion(): Promise<Verdict | null> {
   const platform = Capacitor.getPlatform();
   if (platform !== 'android' && platform !== 'ios') return null;
   try {
     const build = Number((await App.getInfo()).build);
-    return await getAppVersion(APP, Number.isFinite(build) && build > 0 ? build : null, platform, null, localStorage.getItem(COUNTRY_KEY));
+    const own = Number.isFinite(build) && build > 0 ? build : null;
+    return { ...(await getAppVersion(APP, own, platform, null, localStorage.getItem(COUNTRY_KEY))), own };
   } catch {
     return null;
   }
@@ -64,7 +70,7 @@ export function Gates({ children }: { children: ReactNode }) {
   const user = useAppState().user;
   const country = user?.country_code;
   // **الإجباريُّ لا يقطع رحلةً ولا طلباً ولا تحصيلاً** (الأمرُ العاشر) — يظهر لحظةَ يفرغ
-  const { ride, offer, online, goOnline, goOffline } = useRide();
+  const { ride, offer, online, connecting, goOnline, goOffline, clearError } = useRide();
   const held = useUpdateHold(isActive(ride) || offer !== null, async () =>
     user ? !isActive(await getActiveRide()) : tokens.refresh() === null,
   );
@@ -74,7 +80,7 @@ export function Gates({ children }: { children: ReactNode }) {
   useEffect(() => setTapHaptics(haptics), [haptics]);
   const display = useFeature(country, 'display_accessibility');
   useEffect(() => setDisplayAllowed(display), [display]);
-  const [verdict, setVerdict] = useState<AppVersion | null>(null);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [muted, setMuted] = useState(() => Date.now() < (Number(localStorage.getItem(SNOOZE_KEY) ?? '0') || 0));
   useOnShow(
     useCallback(() => {
@@ -102,6 +108,18 @@ export function Gates({ children }: { children: ReactNode }) {
       goOnline();
     }
   }, [blocked, online, goOnline, goOffline]);
+  // **نسخةٌ دون حدِّ الاستقبال لا تتّصل** — الشاشةُ تقول وتُغلق إلى حسابه والدعم، وتعود كلّما ضغط «ابدأ الاستقبال». والخادمُ يرفض كذلك
+  const minimum = verdict?.min_online_build ?? null;
+  const old = minimum !== null && verdict?.own != null && verdict.own < minimum && url !== null && !blocked && !held;
+  const [closed, setClosed] = useState(false);
+  useEffect(() => {
+    if (!old || !(online || connecting)) return;
+    goOffline();
+    clearError();
+    // **ونيّتُه تبقى** — يعود متّصلاً وحدَه بعد أن يحدّث
+    localStorage.setItem(INTENT_KEY, '1');
+    setClosed(false);
+  }, [old, online, connecting, goOffline, clearError]);
   const update = () => {
     if (!url) return;
     openStorePage(url);
@@ -123,7 +141,7 @@ export function Gates({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      {verdict?.state === 'optional' && url && !muted ? (
+      {verdict?.state === 'optional' && url && !muted && !old ? (
         <Offer
           notes={verdict.release_notes}
           onUpdate={update}
@@ -133,9 +151,30 @@ export function Gates({ children }: { children: ReactNode }) {
           }}
         />
       ) : null}
-      <Tour />
+      {old && !closed ? <UpdateToWork notes={verdict?.release_notes ?? null} onUpdate={update} onClose={() => setClosed(true)} /> : <Tour />}
       {country ? <Reconsent /> : null}
     </>
+  );
+}
+
+/** **«حدّث التطبيق لتستقبل الطلبات»** — زرُّ المتجر، وزرُّ الموقع لمن لا يعمل عنده، وبابٌ إلى حسابه والدعم */
+function UpdateToWork({ notes, onUpdate, onClose }: { notes: string | null; onUpdate: () => void; onClose: () => void }) {
+  const ui = useUi();
+  return (
+    <Modal visible animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      <Page>
+        <View style={styles.middle} testID="update-to-work" accessibilityRole="alert">
+          <LineIcon name="retry" size={44} />
+          <Txt style={styles.title}>{ui.pick('حدّث التطبيق لتستقبل الطلبات', 'Mettez à jour pour recevoir des courses')}</Txt>
+          <Txt style={styles.notes}>{notes || ui.pick('نسختك قديمة، ولا تصلك الطلبات حتى تحدّث.', 'Votre version est ancienne : aucune course avant la mise à jour.')}</Txt>
+          <View style={[styles.wide, { gap: space.md }]}>
+            <Button testID="update-to-work-store" label={ui.pick('تحديث من Google Play', 'Mettre à jour sur Google Play')} kind="primary" size="lg" onPress={onUpdate} />
+            <Button testID="update-to-work-site" label={ui.pick('المتجر لا يعمل؟ نزّله من الموقع', 'Le magasin ne marche pas ? Téléchargez du site')} kind="soft" size="lg" onPress={() => void Linking.openURL(SITE).catch(() => undefined)} />
+            <Button testID="update-to-work-close" label={ui.pick('حسابي والدعم', 'Mon compte et l’aide')} kind="ghost" size="lg" onPress={onClose} />
+          </View>
+        </View>
+      </Page>
+    </Modal>
   );
 }
 

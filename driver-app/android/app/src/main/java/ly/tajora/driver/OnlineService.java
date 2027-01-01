@@ -224,6 +224,47 @@ public class OnlineService extends Service {
         });
     }
 
+    /** نوعُ رسالة الإيقاظ كما يرسلها الخادم ({@code push.channels.WAKE_KIND}) */
+    static final String WAKE = "presence_wake";
+    private static final String NOW = "send_now";
+    private static final String START_URL = "online_start_url";
+    private static final String START_TOKEN = "online_start_token";
+    private static final String START_INTERVAL = "online_start_interval";
+    private static final String START_HEARTBEAT = "online_start_heartbeat";
+    private static final String START_MOVE = "online_start_move";
+
+    /** آخرُ نداءٍ كاملٍ يبقى بعد موت العمليّة — في تخزين التطبيق الخاصّ كرمز القبول ({@code OfferApi}) */
+    private void keepStart(Intent from) {
+        SharedPreferences prefs = getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE);
+        String url = from.getStringExtra("endpoint");
+        String bearer = from.getStringExtra("token");
+        if (url == null || bearer == null || (url.equals(prefs.getString(START_URL, null)) && bearer.equals(prefs.getString(START_TOKEN, null)))) return;
+        prefs.edit().putString(START_URL, url).putString(START_TOKEN, bearer)
+                .putLong(START_INTERVAL, from.getLongExtra("interval_ms", 0L))
+                .putLong(START_HEARTBEAT, from.getLongExtra("heartbeat_ms", 0L))
+                .putInt(START_MOVE, from.getIntExtra("move_meters", 30)).apply();
+    }
+
+    /**
+     * <b>إيقاظٌ برسالةٍ صامتة</b> (أمرُ المالك ١/١/٢٠٢٧: «أيقظ هاتفه بإشعارٍ صامتٍ ليعود متصلاً إن أمكن») — تعود الخدمةُ بآخر ندائها وتبثّ الآن.
+     * <b>ومن أوقف بيده لا يعود</b>: {@code online} تُطفأ مع الإيقاف. وإن رفض النظامُ بدءَها من الخلفيّة فلا شيء — ولا يسقط التطبيق.
+     */
+    static void wake(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE);
+        String url = prefs.getString(START_URL, null);
+        String bearer = prefs.getString(START_TOKEN, null);
+        if (!prefs.getBoolean("online", false) || url == null || bearer == null) return;
+        Intent start = new Intent(context, OnlineService.class).putExtra("endpoint", url).putExtra("token", bearer).putExtra(NOW, true);
+        if (prefs.getLong(START_INTERVAL, 0L) > 0) start.putExtra("interval_ms", prefs.getLong(START_INTERVAL, 0L));
+        if (prefs.getLong(START_HEARTBEAT, 0L) > 0) start.putExtra("heartbeat_ms", prefs.getLong(START_HEARTBEAT, 0L));
+        start.putExtra("move_meters", prefs.getInt(START_MOVE, 30));
+        try {
+            androidx.core.content.ContextCompat.startForegroundService(context, start);
+        } catch (RuntimeException refused) {
+            // أندرويد يمنع البدءَ من الخلفيّة أحياناً — يعود حين يفتح التطبيق
+        }
+    }
+
     private static void comeBack(Context app) {
         SharedPreferences prefs = app.getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE);
         long now = System.currentTimeMillis();
@@ -272,8 +313,11 @@ public class OnlineService extends Service {
         if (intent != null) {
             if (intent.hasExtra("endpoint")) {
                 lastStart = new Intent(intent).setClass(this, OnlineService.class);
+                lastStart.removeExtra(NOW);
+                keepStart(intent);
                 watchCrash(getApplicationContext());
             }
+            if (intent.getBooleanExtra(NOW, false)) beacon.postDelayed(this::sendNow, 800L);
             String url = intent.getStringExtra("endpoint");
             String bearer = intent.getStringExtra("token");
             if (url != null) endpoint = url;
