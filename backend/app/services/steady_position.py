@@ -50,6 +50,15 @@ def _key(driver_id: uuid.UUID) -> str:
     return f"geo:held:{driver_id}"
 
 
+def _anew_key(driver_id: uuid.UUID) -> str:
+    return f"geo:anew:{driver_id}"
+
+
+async def start_anew(redis: Redis, driver_id: uuid.UUID) -> None:
+    """**«ابدأ الاستقبال»** — أوّلُ موقعٍ بعدها يُؤخذ كما هو: بدايةُ عملٍ لا قفزةٌ وسطَه."""
+    await redis.set(_anew_key(driver_id), "1", ex=120)
+
+
 def _meters(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     rad = math.radians
     h = math.sin(rad(lat2 - lat1) / 2) ** 2 + math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.sin(rad(lng2 - lng1) / 2) ** 2
@@ -76,8 +85,9 @@ async def accept(redis: Redis, *, driver_id: uuid.UUID, country: CountryCode, la
     pipe.geopos(geo.geo_key(country), str(driver_id))
     pipe.hget(geo.presence_key(driver_id), "at")
     pipe.get(_key(driver_id))
-    position, at, raw = await pipe.execute()
-    if not position or position[0] is None or not at:
+    pipe.getdel(_anew_key(driver_id))
+    position, at, raw, anew = await pipe.execute()
+    if anew or not position or position[0] is None or not at:
         if raw is not None:
             await redis.delete(_key(driver_id))
         return True

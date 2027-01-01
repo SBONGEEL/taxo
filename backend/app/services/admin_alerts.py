@@ -179,6 +179,8 @@ _KINDS: tuple[AlertKind, ...] = (
     AlertKind("support_message", "support", "feedback", "رسالةُ دعمٍ تنتظر ردّاً", "رسائلُ دعمٍ تنتظر ردّاً", window=120),
     AlertKind("lost_item", "support", "problem", "بلاغُ مفقودات", "بلاغاتُ مفقودات", window=60),
     AlertKind("app_error", "support", "problem", "خطأُ تطبيقٍ جديد", "أخطاءُ تطبيقٍ جديدة", window=300),
+    # **تطبيقٌ يُغلق فجأةً عند أكثر من مستخدمٍ خلال ساعة** (أمرُ المالك ١/١/٢٠٢٧، `error_reports._watch_closings`)
+    AlertKind("app_closing", "support", "problem", "تطبيقٌ يُغلق فجأةً عند أكثر من مستخدم", "إغلاقاتٌ مفاجئة", window=0),
     AlertKind("ride_stuck", "rides", "problem", "رحلةٌ عالقة", "رحلاتٌ عالقة", window=600),
 )
 CATALOG: dict[str, AlertKind] = {item.kind: item for item in _KINDS}
@@ -214,6 +216,7 @@ WORK: dict[str, frozenset[AdminPermission] | None] = {
     "package_loss": frozenset({_P.FINANCE_MANAGE}),
     "transfer_duplicate": frozenset({_P.FINANCE_MANAGE}),
     "app_error": frozenset({_P.ERRORS_READ}),
+    "app_closing": frozenset({_P.ERRORS_READ}),
     "ride_stuck": frozenset({_P.USERS_MANAGE, _P.PAYMENTS_RESOLVE}),
     "otp_channel_switch": frozenset({_P.PROVIDERS_MANAGE, _P.SECURITY_MANAGE}),
     "whatsapp_engine_down": frozenset({_P.PROVIDERS_MANAGE, _P.SECURITY_MANAGE}),

@@ -22,17 +22,21 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
-from datetime import UTC, datetime
+import uuid
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import case, func, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import scrub
-from app.models.enums import ErrorStatus
+from app.models.enums import ClientApp, ErrorStatus
 from app.models.error_report import ErrorEvent, ErrorGroup, ErrorGroupDevice
 from app.schemas.error_report import ErrorReportIn
+
+logger = logging.getLogger(__name__)
 
 #: ما يُمحى قبل البصمة — **كلُّها أشياءُ تتغيّر والعطبُ واحد**
 _DIGITS = re.compile(r"\d+")
@@ -220,7 +224,45 @@ async def record(session: AsyncSession, payload: ErrorReportIn) -> ErrorEvent:
     )
     session.add(event)
     await session.commit()
+    if payload.name.startswith(CLOSING):
+        await _watch_closings(session, payload.app)
     return event
+
+
+#: **إغلاقٌ مفاجئ** — ما يحفظه الهاتفُ عند السقوط ويرسله في الفتح التالي (`reportNativeCrash`)
+CLOSING = "NativeCrash"
+CLOSING_WINDOW = timedelta(hours=1)
+CLOSING_DEVICES = 2
+
+
+async def _watch_closings(session: AsyncSession, app: ClientApp) -> bool:
+    """**تطبيقٌ أُغلق فجأةً عند أكثر من مستخدمٍ خلال ساعة ⇐ تنبيهٌ للمالك** (أمرُ المالك ١/١/٢٠٢٧) — مرّةً في الساعة لكلِّ تطبيق.
+
+    **ولو كان العطلُ قديماً أو مختلفاً بين الهاتفين**: تنبيهُ «خطأٌ جديد» يقول الأوّلَ وحدَه، وهذا يقول إنه صار يصيب الناس. ولا يُسقط تقريراً."""
+    from app.core.redis_client import get_redis_client
+    from app.services import alert_capture
+
+    try:
+        devices = int(
+            await session.scalar(
+                select(func.count(func.distinct(ErrorEvent.device_hash))).where(
+                    ErrorEvent.app == app, ErrorEvent.name.startswith(CLOSING), ErrorEvent.received_at >= datetime.now(UTC) - CLOSING_WINDOW
+                )
+            )
+            or 0
+        )
+        if devices < CLOSING_DEVICES:
+            return False
+        if not await get_redis_client().set(f"errors:closing:{app.value}", "1", nx=True, ex=int(CLOSING_WINDOW.total_seconds())):
+            return False
+        label = {"driver": "تطبيق الكابتن", "rider": "تطبيق الراكب"}.get(app.value, app.value)
+        alert_capture.ship_after_commit(
+            None, "app_closing", "signal", uuid.uuid4(), provider=f"{label}: أُغلق فجأةً عند {devices} مستخدمين خلال ساعة"
+        )
+        return True
+    except Exception:  # noqa: BLE001 - تنبيهٌ لا يُسقط بلاغاً وصل
+        logger.exception("closing alert failed")
+        return False
 
 
 # ------------------------------------------------------------- الاحتفاظ

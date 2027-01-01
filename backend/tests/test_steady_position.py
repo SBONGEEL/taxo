@@ -71,6 +71,15 @@ async def test_driving_fast_and_coming_back_after_silence_are_taken_at_once() ->
     assert await _tell(uuid.uuid4(), TOWER, now) is True
 
 
+async def test_pressing_start_trusts_the_first_place() -> None:
+    now = 1_800_000_000
+    driver = await _placed(now)
+    await steady_position.start_anew(get_redis_client(), driver)
+    assert await _tell(driver, TOWER, now + 2) is True
+    # ومرّةً واحدة
+    assert await _tell(driver, TOWER, now + 3) is False
+
+
 async def test_the_app_says_how_old_its_reading_is(client: AsyncClient, jordan_settings: None, session_factory) -> None:
     redis = get_redis_client()
     driver = await approved_driver(client, session_factory, plate_number="AMM-7")

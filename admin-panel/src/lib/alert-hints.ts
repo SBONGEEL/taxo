@@ -65,6 +65,7 @@ export const ALERT_HINTS: Record<string, string> = {
   support_message: "رسالةُ دعمٍ تنتظر ردّاً",
   lost_item: "مستخدمٌ أبلغ عن غرضٍ مفقود",
   app_error: "خطأٌ جديدٌ ظهر في أحد التطبيقات",
+  app_closing: "تطبيقٌ أُغلق فجأةً عند أكثر من مستخدمٍ خلال ساعة",
 };
 
 export function alertHint(kind: string): string | undefined {

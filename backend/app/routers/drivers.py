@@ -717,13 +717,16 @@ def document_response(document: DriverDocument, *, attachment_name: str | None =
 
 
 @router.post("/me/online", response_model=DriverOut)
-async def go_online(driver: CurrentDriver, session: DbSession) -> DriverOut:
+async def go_online(driver: CurrentDriver, session: DbSession, redis: RedisDep) -> DriverOut:
     """مفتاح Online في تطبيق الكبتن (SPEC القسم 12.2).
 
     يصير الكبتن مرئياً للتوزيع بعد أول بث موقع — لا بمجرد رفع المفتاح.
     """
     await drivers_service.go_online(session, driver)
     await session.commit()
+    from app.services import steady_position
+
+    await steady_position.start_anew(redis, driver.id)
     return DriverOut.model_validate(driver)
 
 

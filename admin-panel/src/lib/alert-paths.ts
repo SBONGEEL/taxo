@@ -62,6 +62,7 @@ const ALERT_KIND_PAGE: Record<string, string> = {
   support_message: "/support",
   lost_item: "/support",
   app_error: "/errors",
+  app_closing: "/errors",
   ride_stuck: "/rides",
   withdrawal_requested: "/finance",
   withdrawal_paid: "/finance",
