@@ -36,12 +36,15 @@ interface CallBridge {
 const bridge = registerPlugin<CallBridge>('CallBridge');
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 let wanted = false;
+/** مكالمةٌ قائمة، وهل أُخذ صوتُها من مكالمة النظام */
+let ongoing = false;
+let freed = false;
 
 /** «مكبّر الصوت» في شاشة المكالمة.
  *
  *  **مكالمةٌ يديرها أندرويد (`native_call_ui`) لا تسمع لـ`AudioManager`** — فكان الزرُّ يضيء والصوتُ في سمّاعة الأذن (قِيس على S21 ١/١/٢٠٢٧).
- *  فيُطلب الطريقُ من مكالمة النظام. **وحزمةٌ أقدمُ بلا هذا الباب**: تُنهى مكالمةُ النظام وحدَها (والحديثُ قائمٌ كما هو) فيعود الصوتُ إلى التطبيق،
- *  ويُضبط مرّتين لأن النظامَ يعيد وضعَه بعد لحظةٍ من الإنهاء. */
+ *  فيُطلب الطريقُ من مكالمة النظام. **وحزمةٌ أقدمُ بلا هذا الباب**: تُنهى مكالمةُ النظام وحدَها (والحديثُ قائمٌ كما هو) فيعود الصوتُ إلى التطبيق.
+ *  **ولا يعود إلا بتغيّر الوضع**: أندرويد يعدّ مكالمتَه صاحبةَ الصوت ما دام الوضعُ «مكالمة» لم يتبدّل — فيُرجَع لحظةً ثمّ يُطلب. */
 export function setCallSpeaker(on: boolean): void {
   wanted = on;
   void (async () => {
@@ -49,11 +52,15 @@ export function setCallSpeaker(on: boolean): void {
       try {
         if ((await bridge.speaker({ on })).routed) return;
       } catch {
-        await bridge.end({ reason: 'local' }).catch(() => undefined);
-        for (const ms of [300, 900]) {
-          await pause(ms);
-          if (wanted === on) route(true, on);
+        if (!freed) {
+          freed = true;
+          await bridge.end({ reason: 'local' }).catch(() => undefined);
+          await pause(700);
+          if (!ongoing) return;
+          route(false, false);
+          await pause(150);
         }
+        if (ongoing) route(true, wanted);
         return;
       }
     }
@@ -72,7 +79,9 @@ class CallAudioElement {
 
   set srcObject(next: unknown) {
     this.source = next;
-    route(next !== null && next !== undefined, false);
+    ongoing = next !== null && next !== undefined;
+    freed = wanted = false;
+    route(ongoing, false);
   }
 
   play(): Promise<void> {
