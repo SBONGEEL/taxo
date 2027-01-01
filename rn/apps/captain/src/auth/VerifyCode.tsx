@@ -86,6 +86,9 @@ export function VerifyCode({ phone, method, otpLength, requestChallenge, onProve
           setError(null);
         } else {
           setError(caught instanceof ApiError || caught instanceof Error ? caught.message : tr('تعذّر إرسال رمز التحقق'));
+          // **القناةُ لا ترسل الآن ⇒ مهلةٌ قبل المحاولة التالية** (١/١/٢٠٢٧، واتساب مقطوعٌ ٩٥ دقيقة): كان الزرُّ يبقى مفتوحاً فضُغط أربعين مرّةً بلا فائدة.
+          // والبريدُ — إن عُرض — مفتوحٌ فوراً لا ينتظر المهلة
+          if (caught instanceof ApiError && caught.status === 502) setCooldown(45);
         }
         // القناةُ التالية تأتي من الخلفيّة — وغيابُها يعني ألّا مخرجَ آخر، فلا يُرسم زرٌّ لا يعمل
         const next = caught instanceof ApiError ? caught.field('fallback_channel') : null;

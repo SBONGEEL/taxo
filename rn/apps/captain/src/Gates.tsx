@@ -169,8 +169,15 @@ function UpdateToWork({ notes, onUpdate, onClose }: { notes: string | null; onUp
           <Txt style={styles.notes}>{notes || ui.pick('نسختك قديمة، ولا تصلك الطلبات حتى تحدّث.', 'Votre version est ancienne : aucune course avant la mise à jour.')}</Txt>
           <View style={[styles.wide, { gap: space.md }]}>
             <Button testID="update-to-work-store" label={ui.pick('تحديث من Google Play', 'Mettre à jour sur Google Play')} kind="primary" size="lg" onPress={onUpdate} />
-            <Button testID="update-to-work-site" label={ui.pick('المتجر لا يعمل؟ نزّله من الموقع', 'Le magasin ne marche pas ? Téléchargez du site')} kind="soft" size="lg" onPress={() => void Linking.openURL(SITE).catch(() => undefined)} />
-            <Button testID="update-to-work-close" label={ui.pick('حسابي والدعم', 'Mon compte et l’aide')} kind="ghost" size="lg" onPress={onClose} />
+            {/* **زرٌّ واحد** (أمرُ المالك ١/١/٢٠٢٧ بعد الظهر) — وما سواه سطران صغيران تحته */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-around', gap: space.md }}>
+              <Press testID="update-to-work-site" label={ui.pick('نزّله من الموقع', 'Depuis le site')} onPress={() => void Linking.openURL(SITE).catch(() => undefined)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md }}>
+                <Txt v="label" color={ui.c.muted}>{ui.pick('نزّله من الموقع', 'Depuis le site')}</Txt>
+              </Press>
+              <Press testID="update-to-work-close" label={ui.pick('حسابي والدعم', 'Mon compte et l’aide')} onPress={onClose} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md }}>
+                <Txt v="label" color={ui.c.muted}>{ui.pick('حسابي والدعم', 'Mon compte et l’aide')}</Txt>
+              </Press>
+            </View>
           </View>
         </View>
       </Page>
