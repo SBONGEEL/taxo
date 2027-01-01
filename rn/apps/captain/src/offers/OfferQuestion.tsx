@@ -34,7 +34,11 @@ export function OfferQuestion({ calm }: { calm: boolean }) {
   );
   // **عند فتح التطبيق والعودة إليه** — ما رُفض من بطاقة أندرويد خارجَ التطبيق، وما فات وقتُه
   useEffect(() => {
-    if (!calm) return undefined;
+    if (!calm) {
+      // طلبٌ أو رحلةٌ أو صفحة ⇒ يُطوى السؤال، ويُقرأ من الخادم حين تهدأ — عن آخر عرضٍ وحدَه لا عمّا مضى
+      setQuestion(null);
+      return undefined;
+    }
     let live = true;
     const read = () => {
       readQuestion()
