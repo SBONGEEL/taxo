@@ -25,7 +25,13 @@ await context.route((url) => url.hostname !== 'localhost', (route) => route.abor
 await context.addInitScript(() => localStorage.setItem('taxo.iphone.guide', String(Date.now())));
 const page = await context.newPage();
 const errors = [];
-page.on('pageerror', (error) => errors.push(String(error.stack ?? error).slice(0, 600)));
+page.on('pageerror', (error) => {
+  const told = `${error.name}: ${error.message} ${error.stack ?? ''}`.slice(0, 600);
+  console.log(`· ${told}`);
+  // الشبكةُ مقطوعةٌ هنا عمداً — ما يقوله المتصفّحُ عنها ليس عطباً في الصفحة، وكلُّ ما سواه يُسقط
+  if (!/Load failed|access control checks|NetworkError|cancelled/i.test(told)) errors.push(told);
+});
+page.on('console', (line) => line.type() === 'error' && console.log(`· ${line.text().slice(0, 300)}`));
 await page.goto('http://localhost:4179/n/');
 await page.getByText('رقم الهاتف').first().waitFor({ timeout: 40_000 });
 if (image) await page.screenshot({ path: image });
