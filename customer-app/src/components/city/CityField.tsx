@@ -34,25 +34,36 @@ export function useCities(country: CountryCode | null | undefined): CitiesState 
   useEffect(() => {
     if (!country) return;
     let alive = true;
+    let again = 0;
     setCities(null);
     setFailed(null);
-    citiesOf(country)
-      .then((found) => {
-        if (!alive) return;
-        setCities(found);
-        if (found.length === 0) {
-          setFailed("empty");
-          reportCitiesProblem("empty", country);
-        }
-      })
-      .catch(() => {
-        if (!alive) return;
-        setCities([]);
-        setFailed("error");
-        reportCitiesProblem("error", country);
-      });
+    // **نداءٌ تعثّر على شبكةٍ ضعيفة يُعاد وحدَه مرّتين** قبل أن يُقال «تعذّر» ويُبلَّغ (أعطالُ ae9911c2، ١/١/٢٠٢٧)
+    const load = (waits: number[]): void => {
+      citiesOf(country)
+        .then((found) => {
+          if (!alive) return;
+          setCities(found);
+          if (found.length === 0) {
+            setFailed("empty");
+            reportCitiesProblem("empty", country);
+          }
+        })
+        .catch(() => {
+          if (!alive) return;
+          const [wait, ...rest] = waits;
+          if (wait !== undefined) {
+            again = window.setTimeout(() => load(rest), wait);
+            return;
+          }
+          setCities([]);
+          setFailed("error");
+          reportCitiesProblem("error", country);
+        });
+    };
+    load([1500, 5000]);
     return () => {
       alive = false;
+      window.clearTimeout(again);
     };
   }, [country, round]);
   const retry = useCallback(() => setRound((n) => n + 1), []);

@@ -35,7 +35,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 // **تشكيلُ العربية قبل إنشاء الخريطة** — للوحدة أثرٌ جانبيٌّ (تسجيلُ الملحق)
 // **يقع باستيراد الاسم كما يقع بالاستيراد المجرَّد**: الوحدةُ تُقيَّم مرّةً
 // عند أوّل استيرادٍ أياً كانت صيغتُه، فيسبق كلَّ `new mapboxgl.Map` هنا.
-import { hasRoom } from "@/lib/map-room";
+import { roomyPadding } from "@/lib/map-room";
 import { MAP_LANGUAGE } from "@/lib/map-rtl";
 import { engine, markOpenMapFailed, useOpenMap } from "@/lib/map-engine";
 import { buildOpenStyle, openMapColors, openTransformRequest } from "@/lib/open-map-style";
@@ -535,6 +535,18 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
   placeTap.current = onPlaceTap;
 
   // ------------------------------------------------------------ الإنشاء
+  // **هاتفٌ لا يفتح لوحَ الرسم** (أعطالُ c2baef2b وe8a0eb06: «Failed to initialize WebGL» و«Web page caused context loss») — كانت الشاشةُ كلُّها تسقط
+  // معه. فتسقط الخريطةُ وحدَها وتقول، وتُعاد بضغطةٍ أو حين يعود إلى التطبيق (المنعُ مؤقّتٌ عند المتصفّح غالباً)
+  const [dead, setDead] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!dead) return;
+    const back = () => {
+      if (document.visibilityState === "visible") setAttempt((n) => n + 1);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [dead]);
   useEffect(() => {
     // **ألوانُ النمط المفتوح من رموز الحاوية** — و`null` (رمزٌ غائب) يعني Mapbox كما كان: لا خريطةَ بألوانٍ مخترعة
     const openColors = openMap && container.current ? openMapColors(container.current) : null;
@@ -543,7 +555,9 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
     if (!openColors && token) mapboxgl.accessToken = token;
     // لوحةٌ جديدةٌ ستايلُها لم يُحمَّل بعد — **ولو بقيت الإشارةُ مرفوعةً من لوحةٍ سبقتها**
     styleReady.current = false;
-    const instance = new gl.Map({
+    let instance: InstanceType<typeof gl.Map>;
+    try {
+      instance = new gl.Map({
       container: container.current,
       // **النمطُ المفتوح كائنٌ يُبنى هنا** (بالأسماء أو بدونها كمفتاح الأسماء)، ونمطُ Mapbox عنوانُه كما كان
       style: (openColors ? buildOpenStyle(openColors, labelsRef.current) : dark ? STYLE_DARK : STYLE_LIGHT) as string,
@@ -567,6 +581,12 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
       // لغةُ الخريطة عربية حيث تتوفر التسميات
       locale: {},
     });
+    } catch {
+      container.current?.replaceChildren();
+      setDead(true);
+      return;
+    }
+    setDead(false);
 
     instance.on("style.load", () => {
       styleReady.current = true;
@@ -635,7 +655,7 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
     };
     // مرةً واحدة: التوكن لا يتبدل داخل الجلسة، وبقية التغييرات تُطبَّق أدناه
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [token, attempt]);
 
   // **الأسماءُ وأماكنُ المالك** — حين يتبدّل المفتاحُ أو تصل الأماكن، ومع كلِّ ستايلٍ يُحمَّل (`styleVersion`)
   useEffect(() => {
@@ -1188,14 +1208,17 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
           duration: 700,
           easing: (t) => 1 - (1 - t) ** 3,
         }),
-      fitBounds: (a, b, padding) =>
-        hasRoom(map.current) && map.current?.fitBounds(
+      fitBounds: (a, b, padding) => {
+        const room = roomyPadding(map.current, { ...FIT_PADDING, ...padding });
+        if (!room) return;
+        map.current?.fitBounds(
           [
             [Math.min(a.lng, b.lng), Math.min(a.lat, b.lat)],
             [Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)],
           ],
-          { padding: { ...FIT_PADDING, ...padding }, duration: 700 },
-        ),
+          { padding: room, duration: 700 },
+        );
+      },
       center: () => {
         const point = map.current?.getCenter();
         return point ? { lat: point.lat, lng: point.lng } : null;
@@ -1234,6 +1257,14 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
     // **`isolate`**: علاماتُ السيّارات بـ`z-index` داخل الخريطة وحدَها — بلاه كانت تُرسم فوق ورقةِ طلبٍ تغطّيها (قِيس ٢٣/١٢)
     <div className={cn("relative isolate h-full w-full", className)}>
       <div ref={container} className="t2 t2-map h-full w-full" style={inset} />
+      {dead ? (
+        <div role="alert" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-12 bg-bg px-24 text-center text-13 text-muted">
+          <span>{tr("الخريطة غير متاحة")}</span>
+          <button type="button" className="pressable rounded-full border border-line bg-surface px-16 py-8 text-13 font-bold text-ink" onClick={() => setAttempt((n) => n + 1)}>
+            {tr("أعد المحاولة")}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 });

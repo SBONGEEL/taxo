@@ -35,7 +35,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 // **تشكيلُ العربية قبل إنشاء الخريطة** — للوحدة أثرٌ جانبيٌّ (تسجيلُ الملحق)
 // **يقع باستيراد الاسم كما يقع بالاستيراد المجرَّد**: الوحدةُ تُقيَّم مرّةً
 // عند أوّل استيرادٍ أياً كانت صيغتُه، فيسبق كلَّ `new mapboxgl.Map` هنا.
-import { hasRoom } from "@/lib/map-room";
+import { roomyPadding } from "@/lib/map-room";
 import { MAP_LANGUAGE } from "@/lib/map-rtl";
 import { engine, markOpenMapFailed, useOpenMap } from "@/lib/map-engine";
 import { buildOpenStyle, openMapColors, openTransformRequest } from "@/lib/open-map-style";
@@ -354,12 +354,26 @@ function MapViewEngine({
   // ما يفعله إنسانٌ بيده لا ما تفعله الكاميرا بنفسها
 
 
+  // **هاتفٌ لا يفتح لوحَ الرسم** (أعطالُ c2baef2b وe8a0eb06: «Failed to initialize WebGL» و«Web page caused context loss») — كانت الشاشةُ كلُّها تسقط
+  // معه. فتسقط الخريطةُ وحدَها وتقول، وتُعاد بضغطةٍ أو حين يعود إلى التطبيق (المنعُ مؤقّتٌ عند المتصفّح غالباً)
+  const [dead, setDead] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!dead) return;
+    const back = () => {
+      if (document.visibilityState === "visible") setAttempt((n) => n + 1);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [dead]);
   useEffect(() => {
     // **ألوانُ النمط المفتوح من رموز الحاوية** — و`null` (رمزٌ غائب) يعني Mapbox كما كان: لا خريطةَ بألوانٍ مخترعة
     const openColors = openMap && host.current ? openMapColors(host.current) : null;
     if ((!token && !openColors) || !host.current || map.current) return;
     if (!openColors && token) mapboxgl.accessToken = token;
-    map.current = new gl.Map({
+    let made: InstanceType<typeof gl.Map>;
+    try {
+      made = new gl.Map({
       container: host.current,
       // **النمطُ المفتوح كائنٌ يُبنى هنا** بألوان الهوية، ونمطُ Mapbox عنوانُه كما كان
       style: (openColors ? buildOpenStyle(openColors, labelsRef.current) : dark ? STYLE_DARK : STYLE_LIGHT) as string,
@@ -387,6 +401,13 @@ function MapViewEngine({
       // يُترك للافتراض كي لا يصير الحدُّ قراراً في مكتبةٍ لا نملكها
       maxPitch: 60,
     });
+    } catch {
+      host.current?.replaceChildren();
+      setDead(true);
+      return;
+    }
+    setDead(false);
+    map.current = made;
     foldedAttribution(map.current, gl.AttributionControl);
     // **السحبُ بيده يُخرج إلى `free`** — وكاميرا تعيده قسراً بعد ثانيةٍ تجعل
     // النظرَ إلى ما بعد المنعطف مستحيلاً، وهي أشيعُ شكوى في تطبيقات الملاحة
@@ -465,7 +486,7 @@ function MapViewEngine({
     };
     // مرةً واحدة: تبديلُ الستايل يقع في تأثيرٍ آخر بلا إعادة بناء
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [token, attempt]);
 
   // **طبقةُ الزحام تتبع التفضيل** — وقبل تحميل الستايل يتولّاها `style.load` أعلاه
   // **و«الستايلُ لم يكتمل» ليس «لا زحام»**: `isStyleLoaded` يبقى كاذباً ما دامت مصادرُ تُحمَّل — ولو بعد `style.load` — فطبقةٌ
@@ -868,13 +889,14 @@ function MapViewEngine({
     const traced = fitRoute && routePoints && routePoints.length >= 2 ? routePoints : [];
     const lngs = [pickup.lng, dropoff.lng, ...traced.map((point) => point[0])];
     const lats = [pickup.lat, dropoff.lat, ...traced.map((point) => point[1])];
-    if (!hasRoom(instance)) return;
+    const room = roomyPadding(instance, fitPadding);
+    if (!room) return;
     instance.fitBounds(
       [
         [Math.min(...lngs), Math.min(...lats)],
         [Math.max(...lngs), Math.max(...lats)],
       ],
-      { padding: fitPadding, duration: 600, maxZoom: 15 },
+      { padding: room, duration: 600, maxZoom: 15 },
     );
     // **و`routePoints` في التبعيّات حين يُطلب وحدَه** — فلا يُعاد إطارُ الرئيسية مع كلِّ قصٍّ للمسار وراء الكبتن. **والحشوُ
     // قيمةٌ ثابتةٌ من مناديه** فلا يُتابَع (كائنٌ جديدٌ في كلِّ رسمٍ كان سيعيد الإطارَ مع كلِّ رسم)
@@ -909,6 +931,14 @@ function MapViewEngine({
   return (
     <div className={cn("relative h-full w-full", className)}>
       <div ref={host} className="h-full w-full" />
+      {dead ? (
+        <div role="alert" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-12 bg-bg px-24 text-center text-13 text-muted">
+          <span>{tr("الخريطة غير متاحة الآن — حاول بعد قليل")}</span>
+          <button type="button" className="pressable rounded-full border border-line bg-surface px-16 py-8 text-13 font-bold text-ink" onClick={() => setAttempt((n) => n + 1)}>
+            {tr("أعد المحاولة")}
+          </button>
+        </div>
+      ) : null}
 
       {/* **لا أيقوناتِ خلفيّةٍ فوق الخريطة** (أمرُ المالك ٢٠٢٦-١٢-١٠) — كانت هنا طبقةُ `t2-ico-layer`؛ أُزيلت وحدَها ومحتوى الخريطة كما هو،
           والأيقوناتُ خلفيّةُ الرئيسيّة خلف البطاقات (`ride.css` · `.t2.t2-hm.home`) */}

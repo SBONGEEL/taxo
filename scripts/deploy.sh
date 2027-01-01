@@ -933,7 +933,7 @@ _launch_ssh "cd $REMOTE && rm -rf /tmp/taxo-build && mkdir -p /tmp/taxo-build &&
   setsid nohup sh -c 'ok=0; for a in customer-app driver-app admin-panel site; do \
     if docker run --rm -v \"\$PWD\":/repo -w \"/repo/\$a\" -e VITE_API_BASE_URL=\"$FRONT_API\" \
          -e SKIP_TUNNEL=1 node:22-alpine \
-         sh -c \"apk add --no-cache git >/dev/null && git config --global --add safe.directory /repo && npm ci --silent && npm run build\" \
+         sh -c \"apk add --no-cache git >/dev/null && git config --global --add safe.directory /repo && npm ci --silent && npm run build && { [ ! -d dist ] || chown -R \$(id -u):\$(id -g) dist; }\" \
          > /tmp/taxo-build/\$a.log 2>&1; then ok=\$((ok+1)); else echo \"FAIL \$a\" >> /tmp/taxo-build/fails; fi; \
   done; echo \"BUILT=\$ok\" > $BUILD_STATE' > /dev/null 2>&1 < /dev/null &" \
   || say "  · انقطعت قناةُ الإطلاق — **ولا يُحكم بها**: تُقرأ الحالُ من الخادم أدناه."
@@ -1006,6 +1006,9 @@ for a in customer-app driver-app admin-panel site; do
   find "$attic" -mindepth 1 -maxdepth 1 -type d -mtime "+$KEEP_DAYS" -exec rm -rf {} + 2>/dev/null || true
   kept="$(ls -1d "$attic"/*/ 2>/dev/null | wc -l)"
   echo "    · $a: $fresh جديدة + $((total - fresh)) محفوظة = $total · صورٌ $kept · مُسح $gone"
+  # **كان النسخُ يسقط صامتاً في كلِّ رفع** (قِيس في ١١٨، ١/١/٢٠٢٧): البناءُ في حاويةٍ يكتب `dist/assets` باسم root فلا يكتب فيه من ينسخ —
+  # «+ 0 محفوظة» في كلِّ سجلّ، وصفحةٌ فُتحت قبل الرفع لا تجد ملفّاتِها (تسعةُ أعطال). فيُملَّك البناءُ لصاحب الشجرة، ويُقال إن عاد
+  [ -w "$d" ] || echo "    ⚠ $a: لا يُكتب في dist/assets — لم تُحفظ حزمُ البناء السابق"
 done
 echo "    · حجمُ العلّية: $(du -sh ./.attic 2>/dev/null | cut -f1)"
 ATTIC_EOF
