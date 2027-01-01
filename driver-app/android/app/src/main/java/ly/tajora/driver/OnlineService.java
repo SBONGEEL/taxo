@@ -228,7 +228,7 @@ public class OnlineService extends Service {
     static final String WAKE = "presence_wake";
     private static final String NOW = "send_now";
     private static final String START_URL = "online_start_url";
-    private static final String START_TOKEN = "online_start_token";
+    private static final String START_BEARER = "online_start_bearer";
     private static final String START_INTERVAL = "online_start_interval";
     private static final String START_HEARTBEAT = "online_start_heartbeat";
     private static final String START_MOVE = "online_start_move";
@@ -238,8 +238,8 @@ public class OnlineService extends Service {
         SharedPreferences prefs = getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE);
         String url = from.getStringExtra("endpoint");
         String bearer = from.getStringExtra("token");
-        if (url == null || bearer == null || (url.equals(prefs.getString(START_URL, null)) && bearer.equals(prefs.getString(START_TOKEN, null)))) return;
-        prefs.edit().putString(START_URL, url).putString(START_TOKEN, bearer)
+        if (url == null || bearer == null || (url.equals(prefs.getString(START_URL, null)) && bearer.equals(prefs.getString(START_BEARER, null)))) return;
+        prefs.edit().putString(START_URL, url).putString(START_BEARER, bearer)
                 .putLong(START_INTERVAL, from.getLongExtra("interval_ms", 0L))
                 .putLong(START_HEARTBEAT, from.getLongExtra("heartbeat_ms", 0L))
                 .putInt(START_MOVE, from.getIntExtra("move_meters", 30)).apply();
@@ -252,7 +252,7 @@ public class OnlineService extends Service {
     static void wake(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE);
         String url = prefs.getString(START_URL, null);
-        String bearer = prefs.getString(START_TOKEN, null);
+        String bearer = prefs.getString(START_BEARER, null);
         if (!prefs.getBoolean("online", false) || url == null || bearer == null) return;
         Intent start = new Intent(context, OnlineService.class).putExtra("endpoint", url).putExtra("token", bearer).putExtra(NOW, true);
         if (prefs.getLong(START_INTERVAL, 0L) > 0) start.putExtra("interval_ms", prefs.getLong(START_INTERVAL, 0L));
