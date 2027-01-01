@@ -61,24 +61,11 @@ async def online_cells(session: AsyncSession, redis: Redis, country: CountryCode
             )
         ).all()
     }
-    members = [
-        m.decode() if isinstance(m, bytes) else str(m) for m in await redis.zrange(geo.geo_key(country), 0, -1)
-    ]
-    members = [m for m in members if m not in test_ids]
-    if not members:
-        return Counter()
-    pipe = redis.pipeline()
-    for member in members:
-        pipe.exists(geo.presence_key(member))
-    alive = [m for m, ok in zip(members, await pipe.execute(), strict=True) if ok]
-    if not alive:
-        return Counter()
+    # **المتّصلون من الباب الواحد** (`geo.connected`) — فلا يقول هذا القسمُ رقماً غيرَ الخريطة فوقه
     found: Counter[tuple[float, float]] = Counter()
-    for position in await redis.geopos(geo.geo_key(country), *alive):
-        if position is None:
-            continue
-        lng, lat = float(position[0]), float(position[1])
-        found[(_cell(lat), _cell(lng))] += 1
+    for driver_id, spot in (await geo.connected(redis, country)).items():
+        if str(driver_id) not in test_ids:
+            found[(_cell(spot.lat), _cell(spot.lng))] += 1
     return found
 
 
@@ -184,19 +171,14 @@ async def areas(
         r[0], r[1], r[2] = int(n), int(a or 0), int(act or 0)
 
     # **المتّصلون الآن** من مفاتيح الحضور الحيّة — ثمّ مدينةُ كلٍّ من صفّه
-    members = [m.decode() if isinstance(m, bytes) else str(m) for m in await redis.zrange(geo.geo_key(country), 0, -1)]
-    if members:
-        pipe = redis.pipeline()
-        for member in members:
-            pipe.exists(geo.presence_key(member))
-        alive = [m for m, ok in zip(members, await pipe.execute(), strict=True) if ok]
-        if alive:
-            for city, n in (
-                await session.execute(
-                    select(found.c.city_id, func.count()).where(found.c.id.in_(alive)).group_by(found.c.city_id)
-                )
-            ).all():
-                row(city)[3] = int(n)
+    alive = list(await geo.connected(redis, country))
+    if alive:
+        for city, n in (
+            await session.execute(
+                select(found.c.city_id, func.count()).where(found.c.id.in_(alive)).group_by(found.c.city_id)
+            )
+        ).all():
+            row(city)[3] = int(n)
 
     trips = (
         select(found.c.city_id, func.count())

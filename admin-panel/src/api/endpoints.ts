@@ -35,7 +35,7 @@ import type {
   DriverGoal, FacebookPost, FacebookPostRequest, FacebookReport, SiteStatsReport } from "@/api/types";
 import type { CategoryBoard, CategoryChange, PendingGroup, RetireImpact, UndoImpact } from "@/api/types";
 import type { AcceptAllResult, DocumentSettings, DocumentSettingsInput, DriverExceptional, ExpiringDocumentRow } from "@/api/types";
-import type { EmergencyRow, SupportContacts } from "@/api/types";
+import type { EmergencyRow, SupportContacts, UnopenedEmergencies } from "@/api/types";
 import type { DriverQuality, QualitySetting } from "@/api/types";
 import type { NearbyReport, NearbySetting } from "@/api/types";
 import type { AdminTicketDetail, AdminTicketPage, TicketStats } from "@/api/types";
@@ -1097,8 +1097,8 @@ export const getEtaAccuracy = (country: CountryCode, days: number) =>
 export const getAdminHeatmap = (country: CountryCode) =>
   api.get<AdminHeatCell[]>("/admin/heatmap", { query: { country_code: country } });
 
-export const getLiveMap = (country: CountryCode) =>
-  api.get<LiveMap>("/admin/live/map", { query: { country_code: country } });
+export const getLiveMap = (country: CountryCode, signal?: AbortSignal) =>
+  api.get<LiveMap>("/admin/live/map", { query: { country_code: country }, signal });
 
 /** **الخريطةُ الحراريّة في الخريطة الحيّة** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٢) — طبقةٌ ومدّة، ومخبوءةٌ دقيقةً في الخادم */
 export const getLiveHeat = (country: CountryCode, layer: LiveHeatLayer, period: LiveHeatPeriod) =>
@@ -3286,6 +3286,11 @@ export const importPlayStats = () => api.post<{ rows: number }>("/admin/stats/im
 
 export const listEmergencies = (status: "open" | "handled" | "all" = "open", country?: CountryCode) =>
   api.get<EmergencyRow[]>("/admin/emergencies", { query: { status, country_code: country } });
+
+/** **ما لم يفتحه أحدٌ بعد** (أمرُ المالك ١/١/٢٠٢٧) — لتنبيه اللوحة وصوتِه */
+export const unopenedEmergencies = () => api.get<UnopenedEmergencies>("/admin/emergencies/unopened");
+
+export const markEmergenciesOpened = (ids: string[]) => api.post<void>("/admin/emergencies/opened", { ids });
 
 export const handleEmergency = (id: string, note: string) =>
   api.post<void>(`/admin/emergencies/${id}/handle`, { note });

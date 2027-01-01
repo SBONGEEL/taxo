@@ -5,9 +5,10 @@
  * * **«تشغيل/إيقاف الحرارة يُذكر لكلِّ مستخدم»** (الأمرُ الثالث/٢): المفتاحُ باسم صاحب الجلسة، **فمشرفان على جهازٍ واحدٍ لا يتقاسمانه**،
  *   ومعه الطبقةُ والمدّة. والتخزينُ محلّيٌّ على الجهاز — **وتعذّرُه افتراضٌ لا عطب** (مطفأة · الطلبات · آخرُ ساعة).
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { ApiError } from "@/api/client";
+import { emptyFeed, feedAnswered, feedFor, isLate } from "@/lib/live-feed";
 import { getLiveMap } from "@/api/endpoints";
 import type { CountryCode, LiveActiveRide, LiveCounts, LiveHeatLayer, LiveHeatPeriod, LiveMap } from "@/api/types";
 
@@ -93,41 +94,78 @@ export function countsOf(data: LiveMap | null): LiveCounts | null {
   };
 }
 
-/** **استطلاعُ الخريطة** — كلَّ `ms` والصفحةُ ظاهرة، ويتوقّف حين تُخفى */
-export function useLiveMapPoll(country: CountryCode, ms: number, enabled = true) {
-  const [data, setData] = useState<LiveMap | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [freshAt, setFreshAt] = useState<Date | null>(null);
-  const busy = useRef(false);
+/** **آخرُ ما عُرف لكلِّ دولة** — يبقى بين الصفحات: الرئيسيّةُ والخريطةُ تقرآن الشيءَ نفسَه، والعائدُ إلى الصفحة يرى الكباتنَ حالاً */
+const FEED = emptyFeed<LiveMap>();
 
-  const load = useCallback(async () => {
-    if (busy.current || document.visibilityState === "hidden") return;
-    busy.current = true;
-    try {
-      setData(await getLiveMap(country));
-      setFreshAt(new Date());
-      setError(null);
-    } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : "تعذّر تحديث الخريطة");
-    } finally {
-      busy.current = false;
-    }
-  }, [country]);
+/** **استطلاعُ الخريطة** — كلَّ `ms` والصفحةُ ظاهرة، ويتوقّف حين تُخفى.
+ *
+ *  **ولا يُمحى المعروضُ أبداً** (أمرُ المالك ١/١/٢٠٢٧): انقطاعٌ أو بطءٌ ⇐ `late` («جارٍ التحديث») وما ظهر باقٍ، ويعود وحدَه مع أوّل جواب.
+ *  والسؤالُ السابقُ يُقطع حين تُبدَّل الدولة — كان جوابُه المتأخّر يُرسم فوق الدولة الجديدة، **وسؤالٌ علِق كان يمنع كلَّ ما بعده** فتتجمّد الخريطة. */
+export function useLiveMapPoll(country: CountryCode, ms: number, enabled = true) {
+  const [, redraw] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      try {
+        const value = await getLiveMap(country, signal);
+        feedAnswered(FEED, country, value, Date.now());
+        if (!signal.aborted) setError(null);
+      } catch (caught) {
+        if (!signal.aborted) setError(caught instanceof ApiError ? caught.message : "تعذّر تحديث الخريطة");
+      }
+      if (!signal.aborted) redraw((n) => n + 1);
+    },
+    [country],
+  );
 
   useEffect(() => {
-    setData(null);
-    if (!enabled) return;
-    void load();
-    const every = window.setInterval(() => void load(), ms);
-    const onShow = () => {
-      if (document.visibilityState === "visible") void load();
+    setError(null);
+    if (!enabled) return undefined;
+    let asked: AbortController | null = null;
+    let since = 0;
+    const ask = () => {
+      if (document.visibilityState === "hidden") return;
+      // **سؤالٌ لم يُجب عشرَ ثوانٍ يُترك ويُسأل غيرُه** — نفقٌ أو هاتفٌ نام لا يجمّد الخريطة
+      if (asked && Date.now() - since < 10_000) return;
+      asked?.abort();
+      const mine = new AbortController();
+      asked = mine;
+      since = Date.now();
+      void load(mine.signal).finally(() => {
+        if (asked === mine) asked = null;
+      });
     };
-    document.addEventListener("visibilitychange", onShow);
+    ask();
+    const every = window.setInterval(() => {
+      ask();
+      // «منذ كم» و«جارٍ التحديث» يتغيّران بلا جواب
+      redraw((n) => n + 1);
+    }, ms);
+    const back = () => {
+      if (document.visibilityState !== "visible") return;
+      asked?.abort();
+      asked = null;
+      ask();
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("online", back);
+    window.addEventListener("pageshow", back);
     return () => {
+      asked?.abort();
       window.clearInterval(every);
-      document.removeEventListener("visibilitychange", onShow);
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("online", back);
+      window.removeEventListener("pageshow", back);
     };
   }, [load, ms, enabled]);
 
-  return { data, error, freshAt };
+  const kept = feedFor(FEED, country, Date.now());
+  return {
+    data: kept?.value ?? null,
+    /** يُعرض حين لا شيءَ معروضاً وحدَه — وإلا «جارٍ التحديث» */
+    error: kept === null ? error : null,
+    freshAt: kept === null ? null : new Date(kept.at),
+    late: enabled && isLate(kept, Date.now(), ms),
+  };
 }

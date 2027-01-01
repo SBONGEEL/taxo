@@ -121,7 +121,7 @@ async def go_offline(session: AsyncSession, redis: Redis, driver: Driver, *, dro
     )
     driver.is_online = False
     driver.break_until = None
-    await geo.go_offline(redis, driver_id=driver.id, country_code=country_code)
+    await geo.go_offline(redis, driver_id=driver.id, country_code=country_code, dropped=dropped)
     if dropped:
         await presence_token.hold(redis, user_id=driver.user_id)
     else:
@@ -161,6 +161,7 @@ async def report_location(
     lng: float,
     heading: float | None,
     shown_offers: list[uuid.UUID] | None = None,
+    age_seconds: int = 0,
 ) -> None:
     """بث موقع واحد: يحدّث Redis GEO ويصل راكبَه المُسنَد إن كان في رحلة.
 
@@ -176,6 +177,14 @@ async def report_location(
     policy = await broadcast.current_policy(redis)
     # **الازدحامُ المجهول** (أمرُ المالك ١٨/١١ السابع ٣-٢): الموقعُ السابقُ يُقرأ قبل أن يُكتب فوقه — ولا شيءَ والمفتاحُ مطفأ
     before = await traffic.previous(redis, driver_id=context.driver_id, country_code=context.country_code)
+    # **قفزةٌ لا تقطعها سيّارةٌ لا تُكتب حتى تثبت** (`steady_position`) — مسارُ الأجرة يأخذها كما كان، والتوزيعُ والخرائطُ تبقى على الموثوق
+    from app.services import steady_position
+
+    if not await steady_position.accept(redis, driver_id=context.driver_id, country=context.country_code, lat=lat, lng=lng):
+        await geo.touch(redis, driver_id=context.driver_id, ttl=policy.presence_ttl, country_code=context.country_code)
+        await route.capture(redis, driver_id=context.driver_id, lat=lat, lng=lng, heading=heading)
+        await missed_offers.heard(redis, context.driver_id, shown_offers)
+        return
     await geo.update_location(
         redis,
         driver_id=context.driver_id,
@@ -186,6 +195,7 @@ async def report_location(
         vehicle_category=context.vehicle_category,
         skin=context.skin,
         ttl=policy.presence_ttl,
+        age_seconds=age_seconds,
     )
     await traffic.sample(
         redis, driver_id=context.driver_id, country_code=context.country_code, previous=before, lat=lat, lng=lng, heading=heading
@@ -214,7 +224,18 @@ async def report_heartbeat(redis: Redis, context: PresenceContext) -> bool:
     """**نبضةُ «ما زلتُ متّصلاً»** (§٧٥-ج) — يجدّد الحضورَ بلا موقع. و`False`: الحضورُ انقضى فليرسلِ التطبيقُ موقعَه الآن."""
     await missed_offers.heard(redis, context.driver_id)
     policy = await broadcast.current_policy(redis)
-    return await geo.touch(redis, driver_id=context.driver_id, ttl=policy.presence_ttl)
+    alive = await geo.touch(redis, driver_id=context.driver_id, ttl=policy.presence_ttl, country_code=context.country_code)
+    if alive:
+        # **انتقل حقّاً ووقف** — النبضةُ تثبّت ما حُجز من موقعه (`steady_position`)
+        from app.services import steady_position
+
+        spot = await steady_position.settled(redis, driver_id=context.driver_id)
+        if spot is not None:
+            await geo.update_location(
+                redis, driver_id=context.driver_id, country_code=context.country_code, lat=spot[0], lng=spot[1], heading=None,
+                vehicle_category=context.vehicle_category, skin=context.skin, ttl=policy.presence_ttl,
+            )
+    return alive
 
 
 async def report_points(

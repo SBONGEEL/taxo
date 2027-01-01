@@ -1282,6 +1282,8 @@ export interface Overview {
   open_tickets: number;
   new_accounts: number;
   new_drivers: number;
+  /** رحلاتٌ مكتملةٌ منذ البداية (١/١/٢٠٢٧) */
+  completed_total: number;
 }
 
 // ------------------------------------------------------------ الخريطة الحيّة
@@ -4402,6 +4404,12 @@ export interface SiteStatsReport {
   since: { site: string | null; downloads: string | null; play: string | null };
 }
 
+/** `GET /admin/emergencies/unopened` */
+export interface UnopenedEmergencies {
+  count: number;
+  latest_at: string | null;
+}
+
 /** **الطوارئ** (البند ٧، ٢٠٢٦-١١-١٠) — `GET /admin/emergencies`. */
 export interface EmergencyParty {
   name: string;
@@ -4429,6 +4437,8 @@ export interface EmergencyRow {
   handled_at: string | null;
   handled_by_name: string | null;
   note: string | null;
+  /** `null` لم يفتحها أحدٌ بعد */
+  opened_at: string | null;
 }
 
 /** **أرقامُ التواصل لكلِّ دولة** (البندان ٧ و٨) — `GET/PUT /admin/support-settings/{country}`. */

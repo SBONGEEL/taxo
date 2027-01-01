@@ -69,6 +69,9 @@ class EmergencyAlert(UUIDMixin, TimestampMixin, Base):
         PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: **أوّلُ من فتحها** (أمرُ المالك ١/١/٢٠٢٧) — تنبيهُ اللوحة وصوتُه يبقيان حتى يفتحها أحد
+    opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    opened_by: Mapped[uuid.UUID | None] = mapped_column(PgUUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
 
 class QuickReplySetting(TimestampMixin, Base):

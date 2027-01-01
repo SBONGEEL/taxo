@@ -269,6 +269,8 @@ class DriverLocationIn(BaseModel):
     lng: float = Field(ge=-180, le=180)
     # اتجاه السير بالدرجات — تدور به أيقونة السيارة على خريطة الراكب
     heading: float | None = Field(default=None, ge=0, lt=360)
+    #: كم ثانيةً مضت على هذه القراءة في الهاتف — `0` لتطبيقٍ لا يقول
+    age: int = Field(default=0, ge=0, le=86_400)
 
 
 class DriverServiceLocationIn(DriverLocationIn):

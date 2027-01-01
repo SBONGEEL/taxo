@@ -14,6 +14,7 @@ import {
   getSupportSettings,
   handleEmergency,
   listEmergencies,
+  markEmergenciesOpened,
   saveQuickReplies,
   saveSupportSettings,
 } from "@/api/endpoints";
@@ -251,8 +252,12 @@ export function EmergenciesScreen() {
   const { country } = useCountry();
   const load = useCallback(async () => {
     try {
-      setRows(await listEmergencies(status, country));
+      const found = await listEmergencies(status, country);
+      setRows(found);
       setError(null);
+      // **رآها ⇐ فُتحت** (أمرُ المالك ١/١/٢٠٢٧) — فيسكت تنبيهُ اللوحة عند الجميع؛ وتبقى مفتوحةً حتى تُعالَج
+      const fresh = found.filter((row) => row.status === "open" && row.opened_at === null).map((row) => row.id);
+      if (fresh.length) void markEmergenciesOpened(fresh).then(() => window.dispatchEvent(new Event("taxo:emergency-opened"))).catch(() => undefined);
     } catch (cause) {
       setError((cause as Error).message);
     }

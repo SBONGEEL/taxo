@@ -13,7 +13,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.core.deps import CurrentUser, DbSession, RedisDep, SettingsWriter, StaffUser
@@ -86,6 +86,19 @@ class EmergencyRow(BaseModel):
     handled_at: datetime | None
     handled_by_name: str | None
     note: str | None
+    #: لم يفتحها أحدٌ بعد ⇐ `None`، وتنبيهُ اللوحة قائم
+    opened_at: datetime | None = None
+
+
+class OpenedIn(BaseModel):
+    ids: list[uuid.UUID] = Field(max_length=200)
+
+
+class UnopenedOut(BaseModel):
+    """ما وصل ولم يفتحه أحد — لتنبيه اللوحة وصوتِه."""
+
+    count: int
+    latest_at: datetime | None
 
 
 @router.post("/emergency", response_model=EmergencyOut)
@@ -178,9 +191,26 @@ async def list_emergencies(
                 handled_at=row.handled_at,
                 handled_by_name=handler.name if handler else None,
                 note=row.note,
+                opened_at=row.opened_at,
             )
         )
     return out
+
+
+@router.get("/admin/emergencies/unopened", response_model=UnopenedOut)
+async def unopened_emergencies(session: DbSession, _: StaffUser) -> UnopenedOut:
+    count, latest = (
+        await session.execute(
+            select(func.count(), func.max(EmergencyAlert.created_at)).where(EmergencyAlert.status == "open", EmergencyAlert.opened_at.is_(None))
+        )
+    ).one()
+    return UnopenedOut(count=int(count or 0), latest_at=latest)
+
+
+@router.post("/admin/emergencies/opened", status_code=204)
+async def opened_emergencies(body: OpenedIn, session: DbSession, actor: StaffUser) -> None:
+    await emergency.mark_opened(session, alert_ids=body.ids, actor=actor)
+    await session.commit()
 
 
 @router.post("/admin/emergencies/{alert_id}/handle", status_code=204)

@@ -94,10 +94,16 @@ function shortId(id: string) {
   return id.slice(0, 8);
 }
 
+const OPENABLE: RideStatus[] = ["in_progress", "at_stop", "completed", "cancelled_by_rider", "cancelled_by_driver", "no_driver_found"];
+
 export function RidesScreen() {
   const { country } = useCountry();
 
-  const [filter, setFilter] = useState<RideStatus | "all">("all");
+  // **ويفتح على حالٍ من العنوان** — صندوقُ «رحلات مكتملة» في الرئيسيّة (`?status=completed`)
+  const [filter, setFilter] = useState<RideStatus | "all">(() => {
+    const wantedStatus = new URLSearchParams(window.location.search).get("status");
+    return OPENABLE.includes(wantedStatus as RideStatus) ? (wantedStatus as RideStatus) : "all";
+  });
   // **نموذجُ البحث بزرِّ «ابحث» استُبدل بحقل الشريط** (2026-09-02): زرٌّ
   // يُضغط ليقع البحثُ يجعل من كتب ولم يضغط يقرأ الجدولَ القديمَ نتيجةً —
   // **والمرشِّحُ نفسُه لم يتغيّر**، هو `q` على الباب كما كان.

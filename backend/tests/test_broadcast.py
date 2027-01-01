@@ -400,7 +400,7 @@ async def test_dispatch_refreshes_stale_positions_and_offers_the_truly_nearest(
 async def test_dispatch_does_not_wait_on_a_parked_captain(
     client: AsyncClient, jordan_settings: None, session_factory
 ) -> None:
-    """**الساكنُ لا يُسأل** (§٧٥-هـ): نبضةٌ بعد آخر موقع تعني أنه لم يبتعد ٣٠ متراً — فموقعُه المخزَّنُ صحيح؛ **ومن آخرُ ما أرسله موقعٌ قديم يُسأل**."""
+    """**الساكنُ لا يُسأل** (§٧٥-هـ) **حتى ثلاث دقائق** (١/١/٢٠٢٧، بعدها يُسأل — test_steady_position): نبضةٌ بعد آخر موقع تعني أنه لم يبتعد ٣٠ متراً؛ **ومن آخرُ ما أرسله موقعٌ قديم يُسأل**."""
     from types import SimpleNamespace
 
     from app.services import dispatch
@@ -412,7 +412,7 @@ async def test_dispatch_does_not_wait_on_a_parked_captain(
         await bring_online(client, driver)
     now = int(time.time())
     await redis.hset(geo.presence_key(moving["driver_id"]), mapping={"at": str(now - 30), "seen": str(now - 30)})
-    await redis.hset(geo.presence_key(parked["driver_id"]), mapping={"at": str(now - 300), "seen": str(now - 20)})
+    await redis.hset(geo.presence_key(parked["driver_id"]), mapping={"at": str(now - 150), "seen": str(now - 20)})
     presences = await geo.nearby(redis, country_code=geo.CountryCode.JO, lat=PICKUP["lat"], lng=PICKUP["lng"], radius_km=7)
     ride = SimpleNamespace(id=uuid.uuid4(), pickup_lat=PICKUP["lat"], pickup_lng=PICKUP["lng"], country_code=geo.CountryCode.JO)
     async with Subscription(redis) as sub_moving, Subscription(redis) as sub_parked:

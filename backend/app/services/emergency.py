@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from redis.asyncio import Redis
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import InvalidInput, NotFound
@@ -153,6 +153,18 @@ async def raise_alert(
     await session.flush()
     alert_capture.ship_after_commit(session, "emergency", "emergency", alert.id)
     return alert, contacts
+
+
+async def mark_opened(session: AsyncSession, *, alert_ids: list[uuid.UUID], actor: User) -> int:
+    """**فتحها مشرف** — مرّةً واحدة: أوّلُ من فتح هو من يُكتب. ولا يغيّر حالَها: تبقى مفتوحةً حتى تُعالَج."""
+    if not alert_ids:
+        return 0
+    done = await session.execute(
+        update(EmergencyAlert)
+        .where(EmergencyAlert.id.in_(alert_ids[:200]), EmergencyAlert.opened_at.is_(None))
+        .values(opened_at=datetime.now(UTC), opened_by=actor.id)
+    )
+    return int(done.rowcount or 0)
 
 
 async def handle(session: AsyncSession, *, alert_id: uuid.UUID, actor: User, note: str) -> EmergencyAlert:

@@ -136,7 +136,7 @@ async def test_today_window_follows_the_country_timezone(
 async def test_online_count_reads_presence_not_the_column(
     client: AsyncClient, jordan_settings: None, session_factory, admin_headers: dict
 ) -> None:
-    """من ذهب مفتاحُ حضوره لا يُعدّ متصلاً ولو بقي عمودُه مرفوعاً.
+    """من ذهب مفتاحُ حضوره وصمت فوق ربع ساعةٍ لا يُعدّ متصلاً ولو بقي عمودُه مرفوعاً (ودونها يُعدّ كما تعرضه الخريطة — أمرُ المالك ١/١/٢٠٢٧).
 
     وبحذف هذه القاعدة يَعِد الرقمُ المشرفَ بسائقين على الطريق وليس منهم أحد،
     فيرى «طلبات بانتظار سائق» ولا يفهم لماذا لا يُقبل أحدها.
@@ -150,6 +150,8 @@ async def test_online_count_reads_presence_not_the_column(
     # يُحاكي صمتاً أطول من عمر المفتاح: العضو باقٍ في الفهرس والحضور ذهب
     redis = get_redis_client()
     await redis.delete(geo.presence_key(driver["driver_id"]))
+    assert (await _overview(client, admin_headers))["online_drivers"] == 1
+    await redis.zadd("geo:contact:JO", {str(driver["driver_id"]): 1_000})
 
     after = await _overview(client, admin_headers)
     assert after["online_drivers"] == 0

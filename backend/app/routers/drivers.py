@@ -782,7 +782,8 @@ async def report_location(
     await drivers_service.return_if_held(session, redis, driver)
     context = await drivers_service.presence_context(session, driver)
     await drivers_service.report_location(
-        redis, context, lat=payload.lat, lng=payload.lng, heading=payload.heading, shown_offers=payload.shown_offers
+        redis, context, lat=payload.lat, lng=payload.lng, heading=payload.heading, shown_offers=payload.shown_offers,
+        age_seconds=payload.age,
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

@@ -37,6 +37,8 @@ class OverviewOut(BaseModel):
     open_tickets: int = 0
     new_accounts: int = 0
     new_drivers: int = 0
+    #: رحلاتٌ مكتملةٌ منذ البداية
+    completed_total: int = 0
 
 
 class DayRevenueOut(BaseModel):

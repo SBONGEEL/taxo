@@ -27,8 +27,9 @@
  *
  * **والأمرُ الثالث** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً، `design/OWNER-2026-12-07-NIGHT-LIVE-MAP.md`) أضاف أربعة:
  * 1. **أربعُ حالاتٍ للكبتن**: متاحٌ بلون النصّ · **في الطريق إلى الراكب بلون الجمر** · في رحلةٍ بالنجاح · توقّف بثُّه بالتنبيه خافتاً.
- * 2. **تجميعُ العلامات عند التصغير**: مصدرٌ GeoJSON مجمَّعٌ (`cluster`) يرسم دوائرَ بعددها، **وسيّاراتُ DOM للنقاط المنفردة وحدَها** —
- *    يُسأل المصدرُ بعد كلِّ حركةٍ أيُّ النقاط منفردةٌ الآن (`querySourceFeatures`). ولمسُ دائرةٍ يقرّب إلى حيث تنفكّ.
+ * 2. **تجميعُ العلامات عند التصغير** — **من القائمة لا من مصدر الخريطة** (أمرُ المالك ١/١/٢٠٢٧، `lib/map-cluster.ts`): كان المصدرُ يُسأل أيُّ
+ *    النقاط منفردةٌ وهو يعيد بناءَ مربّعاته، فيجيب «لا أحد» فيختفي الكباتنُ كلُّهم مع التحديث. فصار كلُّ من في القائمة سيّارةً أو في دائرةٍ بعددها،
+ *    وعلاماتُها في الصفحة لا في لوح الرسم: لا يُسقطها خطٌّ ناقصٌ ولا تبديلُ مظهرٍ ولا بلاطةٌ لم تصل. ولمسُ دائرةٍ يقرّب إلى من فيها.
  * 3. **الرحلاتُ طبقاتُ GL لا عناصرُ DOM**: نقطةُ الالتقاط (تنتظر بالتنبيه، جاريةٌ بالنجاح) **وخطٌّ متقطّعٌ إلى الوجهة** —
  *    مئةُ رحلةٍ دائرةٌ وخطٌّ في طبقتين لا مئتا عنصرٍ في الصفحة. ولمسُ النقطة يختار الرحلة.
  * 4. **اللمسُ يختار ولا يفتح**: الاختيارُ يرفع بطاقةً فوق الخريطة (`LiveMapView`) بالاسم والسيّارة والحال وزرِّ الملفّ.
@@ -42,12 +43,13 @@ import { useEffect, useRef } from "react";
 
 
 
-import type { LiveActiveRide, LiveDriver } from "@/api/types";
+import type { CountryCode, LiveActiveRide, LiveDriver } from "@/api/types";
 import { openTransformRequest, panelStyle } from "@/lib/taxo-map";
 import { useTheme } from "@/lib/theme";
 import { drawHeat, type HeatPoint } from "@/lib/heat-layer";
 import { declutter } from "@/taxo2/mapCars";
-import { contains, frameOf, shouldReframe, type Box } from "@/lib/map-frame";
+import { bunches } from "@/lib/map-cluster";
+import { focusOf, shouldReframe, tallBox, type Box } from "@/lib/map-frame";
 
 export type LiveSelection = { kind: "driver"; id: string } | { kind: "ride"; id: string };
 
@@ -62,17 +64,18 @@ interface Props {
   heat?: HeatPoint[] | null;
   /** خريطةُ الرئيسيّة الصغيرة — تقريبٌ أبعد */
   compact?: boolean;
-  /** **حدودُ الدولة المختارة** `[[غرب، جنوب]، [شرق، شمال]]` (أمرُ المالك ٢٠/١٢ §ج٢) — تفتح الخريطةُ عليها، وتتّسع لمن خرج عنها */
-  area?: Box;
+  /** **الدولةُ المختارة** (أمرُ المالك ١/١/٢٠٢٧) — تفتح الخريطةُ على كباتنها ورحلاتها في الوسط، وبلا أحدٍ على مدنها */
+  country?: CountryCode;
+  /** نظرةٌ لا تُحرَّك (بطاقةُ الرئيسيّة): لا تأخذ اللمسَ من تمرير الصفحة */
+  still?: boolean;
 }
 
-const DRIVERS = "live-drivers";
-const CLUSTERS = "live-clusters";
-const CLUSTER_COUNT = "live-cluster-count";
 const RIDE_POINTS = "live-ride-points";
 const RIDE_LINES = "live-ride-lines";
 /** فوق هذا التقريب لا تجميع — كلُّ كبتنٍ سيّارتُه */
 const CLUSTER_MAX_ZOOM = 12;
+/** دون هذا البُعد على الشاشة دائرةٌ واحدة */
+const CLUSTER_PX = 44;
 /** **ما بين مركزَي سيّارتين** على الشاشة — أقلُّ منه تكدُّسٌ يُفرَّق (`taxo2/mapCars`) */
 const SPREAD_PX = 24;
 const WAITING = new Set(["requested", "searching"]);
@@ -87,6 +90,11 @@ function markerShell(): HTMLElement {
   const shell = document.createElement("div");
   shell.appendChild(document.createElement("span"));
   return shell;
+}
+
+/** «قبل 4 د» تحت من تأخّر موقعُه — يبقى ظاهراً باهتاً، والوقتُ يقول كم مضى */
+export function agoLabel(seconds: number): string {
+  return seconds < 60 ? `قبل ${seconds} ث` : `قبل ${Math.floor(seconds / 60)} د`;
 }
 
 const STATE_CLASS: Record<LiveDriver["state"], string> = {
@@ -113,6 +121,18 @@ function paintDriver(shell: HTMLElement, driver: LiveDriver, selected: boolean) 
   if (!face.firstElementChild) {
     face.innerHTML = '<i class="ad-map-car-front"></i><i class="ad-map-car-back"></i>';
   }
+  // **والوقتُ في ابنٍ لا يدور مع السيّارة**
+  const late = driver.state === "stale" && driver.seconds_since_update !== null ? agoLabel(driver.seconds_since_update) : null;
+  let ago = shell.querySelector<HTMLElement>(".ad-map-ago");
+  if (late && !ago) {
+    ago = document.createElement("small");
+    ago.className = "ad-map-ago";
+    shell.appendChild(ago);
+  }
+  if (ago) {
+    if (late) ago.textContent = late;
+    else ago.remove();
+  }
   const label = driver.is_test ? `تجربة — ${driver.name}` : driver.name;
   face.title =
     driver.state === "stale" && driver.seconds_since_update !== null
@@ -123,17 +143,6 @@ function paintDriver(shell: HTMLElement, driver: LiveDriver, selected: boolean) 
 /** لونٌ من رموز الهوية — طبقاتُ GL لا تقرأ متغيّراتِ CSS، فتُقرأ من العنصر وتُمرَّر قيمة */
 function token(host: HTMLElement, name: string, fallback: string): string {
   return getComputedStyle(host).getPropertyValue(name).trim() || fallback;
-}
-
-function driversData(drivers: LiveDriver[]): GeoJSON.FeatureCollection {
-  return {
-    type: "FeatureCollection",
-    features: drivers.map((driver) => ({
-      type: "Feature",
-      properties: { id: driver.driver_id },
-      geometry: { type: "Point", coordinates: [driver.lng, driver.lat] },
-    })),
-  };
 }
 
 function ridePoints(rides: LiveActiveRide[]): GeoJSON.FeatureCollection {
@@ -167,12 +176,10 @@ function rideLines(rides: LiveActiveRide[]): GeoJSON.FeatureCollection {
 }
 
 /** **المصادرُ والطبقاتُ مرّةً لكلِّ ستايل** — وتُملأ ببياناتها الحاليّة */
-function ensureLayers(instance: MapboxMap, host: HTMLElement, drivers: LiveDriver[], rides: LiveActiveRide[]) {
-  const accent = token(host, "--t2-accent", "#ff6a2b");
+function ensureLayers(instance: MapboxMap, host: HTMLElement, rides: LiveActiveRide[]) {
   const success = token(host, "--t2-success", "#1f9d55");
   const warning = token(host, "--t2-warning", "#e0a400");
   const surface = token(host, "--t2-surface", "#ffffff");
-  const onAccent = token(host, "--t2-on-accent", "#ffffff");
 
   if (!instance.getSource(RIDE_LINES)) {
     instance.addSource(RIDE_LINES, { type: "geojson", data: rideLines(rides) });
@@ -203,43 +210,32 @@ function ensureLayers(instance: MapboxMap, host: HTMLElement, drivers: LiveDrive
       },
     });
   }
-  if (!instance.getSource(DRIVERS)) {
-    instance.addSource(DRIVERS, {
-      type: "geojson",
-      data: driversData(drivers),
-      cluster: true,
-      clusterRadius: 46,
-      clusterMaxZoom: CLUSTER_MAX_ZOOM,
-    });
-    instance.addLayer({
-      id: CLUSTERS,
-      type: "circle",
-      source: DRIVERS,
-      filter: ["has", "point_count"],
-      paint: {
-        "circle-color": accent,
-        "circle-opacity": 0.92,
-        "circle-stroke-color": surface,
-        "circle-stroke-width": 3,
-        "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 50, 26],
-      },
-    });
-    instance.addLayer({
-      id: CLUSTER_COUNT,
-      type: "symbol",
-      source: DRIVERS,
-      filter: ["has", "point_count"],
-      // **والخطُّ يُسمّى**: خطُّ المكتبة الافتراضيُّ ليس في خريطتنا، فيسقط مربّعُ الكباتن كلُّه حين يجتمع اثنان (٣١/١٢) — يحرسه `tests/map-fonts.test.ts`
-      layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-allow-overlap": true },
-      paint: { "text-color": onAccent },
-    });
-  }
 }
 
-export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = null, compact = false, area }: Props) {
+function pointOf(instance: MapboxMap, marker: mapboxgl.Marker): { x: number; y: number } {
+  const { x, y } = instance.project(marker.getLngLat());
+  return { x, y };
+}
+
+/** نقاطُ من يُرى — عليها تُفتح الخريطة */
+function pointsOf(drivers: LiveDriver[], rides: LiveActiveRide[], heat: HeatPoint[] | null): Array<[number, number]> {
+  const people = [
+    ...drivers.map((row) => [row.lng, row.lat] as [number, number]),
+    ...rides.map((row) => [row.pickup_lng, row.pickup_lat] as [number, number]),
+  ];
+  return people.length ? people : (heat ?? []).map((point) => [point.lng, point.lat]);
+}
+
+function openOn(country: CountryCode, points: Array<[number, number]>, host: HTMLElement): Box {
+  const box = focusOf(country, points);
+  return points.length ? box : tallBox(box, host.clientWidth, host.clientHeight);
+}
+
+export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = null, compact = false, country, still = false }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const driverMarkers = useRef(new Map<string, { marker: mapboxgl.Marker; shown: boolean }>());
+  const groupMarkers = useRef<{ marker: mapboxgl.Marker; ids: string[] }[]>([]);
   const { dark } = useTheme();
   // **الستايلُ المعروضُ الآن** — يُقارَن به قبل التبديل (تحت)
   const shown = useRef<boolean | null>(null);
@@ -255,39 +251,66 @@ export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = 
   /** **آخرُ إطارٍ رُسم** — دولتُه ومستطيلُه، وهل حرّك المشرفُ الخريطةَ بعده */
   const framed = useRef<{ key: string; box: Box; touched: boolean } | null>(null);
 
-  /** **أيُّ الكباتن منفردٌ الآن** — سيّارتُه على الخريطة، والمجمَّعُ داخل دائرته */
+  /** **كلُّ كابتنٍ سيّارتُه أو في دائرةٍ بعددها** — يُحسب من القائمة ومواضعها على الشاشة الآن */
   const syncMarkers = useRef(() => {});
   syncMarkers.current = () => {
     const instance = map.current;
-    if (!instance || !instance.getSource(DRIVERS)) return;
-    const loose = new Set(
-      instance
-        .querySourceFeatures(DRIVERS, { filter: ["!", ["has", "point_count"]] })
-        .map((feature) => String(feature.properties?.id ?? "")),
-    );
-    for (const [id, entry] of driverMarkers.current) {
-      const want = loose.has(id);
+    if (!instance) return;
+    const entries = [...driverMarkers.current];
+    const { loose, groups } =
+      instance.getZoom() > CLUSTER_MAX_ZOOM
+        ? { loose: entries.map(([id]) => id), groups: [] }
+        : bunches(entries.map(([id, entry]) => ({ id, ...pointOf(instance, entry.marker) })), CLUSTER_PX);
+    const alone = new Set(loose);
+    for (const [id, entry] of entries) {
+      const want = alone.has(id);
       if (want && !entry.shown) entry.marker.addTo(instance);
       if (!want && entry.shown) entry.marker.remove();
       entry.shown = want;
     }
+    while (groupMarkers.current.length > groups.length) groupMarkers.current.pop()?.marker.remove();
+    groups.forEach((group, i) => {
+      const at = instance.unproject([group.x, group.y]);
+      let slot = groupMarkers.current[i];
+      if (!slot) {
+        const element = markerShell();
+        const made = { marker: new gl.Marker({ element }).setLngLat(at), ids: group.ids };
+        element.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const spots = made.ids.map((id) => driverMarkers.current.get(id)?.marker.getLngLat()).filter((spot) => spot !== undefined);
+          if (spots.length === 0) return;
+          const lngs = spots.map((spot) => spot.lng);
+          const lats = spots.map((spot) => spot.lat);
+          map.current?.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 70, maxZoom: CLUSTER_MAX_ZOOM + 2 });
+        });
+        made.marker.addTo(instance);
+        groupMarkers.current[i] = slot = made;
+      }
+      slot.ids = group.ids;
+      slot.marker.setLngLat(at);
+      const face = slot.marker.getElement().firstElementChild as HTMLElement;
+      const quiet = group.ids.every((id) => driversRef.current.find((row) => row.driver_id === id)?.state === "stale");
+      face.className = quiet ? "ad-map-bunch stale" : "ad-map-bunch";
+      face.textContent = String(group.ids.length);
+      face.title = `${group.ids.length} كباتن`;
+    });
     // **ولا تكدّسَ فوضويّاً بعد انفكاك التجميع** (أمرُ ١٦/١٢ الرابع، البند ٦): كباتنُ في موقفٍ واحدٍ يُفرَّقون على الشاشة بقدر
     // ما لا يتلامسون، ومواضعُهم الحقيقيّةُ كما هي — ولمسُ كلٍّ منهم يقع عليه لا على جاره
-    const visible = [...driverMarkers.current.values()].filter((entry) => entry.shown);
-    const offsets = declutter(visible.map((entry) => instance.project(entry.marker.getLngLat())), SPREAD_PX);
+    const visible = entries.filter(([, entry]) => entry.shown).map(([, entry]) => entry);
+    const offsets = declutter(visible.map((entry) => pointOf(instance, entry.marker)), SPREAD_PX);
     visible.forEach((entry, i) => entry.marker.setOffset(offsets[i]));
   };
 
   useEffect(() => {
     if (!holder.current || map.current) return;
     const host = holder.current;
-    // **تفتح على حدود الدولة لا على مدينةٍ ولا بعيدةً** (أمرُ المالك ٢٠/١٢ §ج٢: كانت تُظهر لبنانَ وسوريا والأردنُّ صغير) —
-    // والمركزُ والتقريبُ للدولة التي لا حدودَ لها هنا وحدَها
+    // **تفتح على الدولة وكباتنُها في وسطها** (أمرُ المالك ١/١/٢٠٢٧: كانت بعيدةً تُظهر الجيرانَ وعمّانُ عند حافتها)
     const instance = state.open(() => new gl.Map({
       container: host,
       style: panelStyle(host, dark),
-      ...(area
-        ? { bounds: area, fitBoundsOptions: { padding: compact ? 12 : 28 } }
+      interactive: !still,
+      ...(country
+        ? { bounds: openOn(country, pointsOf(driversRef.current, ridesRef.current, heatRef.current), host), fitBoundsOptions: { padding: compact ? 26 : 44, maxZoom: 13 } }
         : { center: [center.lng, center.lat] as [number, number], zoom: compact ? 10 : 11 }),
       attributionControl: false, transformRequest: openTransformRequest,
     }));
@@ -304,7 +327,17 @@ export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = 
     // فما لم تلمسها يدُ المشرف يُعاد الإطارُ نفسُه على الحجم الجديد
     instance.on("resize", () => {
       const frame = framed.current;
-      if (frame && !frame.touched) instance.fitBounds(frame.box, { padding: compact ? 12 : 28, maxZoom: 13, duration: 0 });
+      if (frame && !frame.touched) instance.fitBounds(frame.box, { padding: compact ? 26 : 44, maxZoom: 13, duration: 0 });
+    });
+    // **لوحُ الرسم قد يسحبه الهاتفُ والتطبيقُ في الخلفيّة** — فتعود الصفحةُ بخريطةٍ بيضاء: تُبنى من جديدٍ حين تُرى
+    instance.getCanvas().addEventListener("webglcontextlost", () => {
+      const again = () => {
+        if (document.visibilityState !== "visible") return;
+        document.removeEventListener("visibilitychange", again);
+        if (map.current === instance) window.setTimeout(() => map.current === instance && state.retry(), 400);
+      };
+      document.addEventListener("visibilitychange", again);
+      again();
     });
     foldedAttribution(instance, gl.AttributionControl);
     map.current = instance;
@@ -312,34 +345,22 @@ export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = 
     instance.on("style.load", () => {
       // **وخريطةُ الطلب تعود مع كلِّ ستايل** — تبديلُ السمة يمسحها كما يمسح الصبغ
       if (heatRef.current) drawHeat(instance, heatRef.current);
-      ensureLayers(instance, host, driversRef.current, ridesRef.current);
+      ensureLayers(instance, host, ridesRef.current);
     });
     instance.on("moveend", () => syncMarkers.current());
-    instance.on("sourcedata", (event) => {
-      if (event.sourceId === DRIVERS && event.isSourceLoaded) syncMarkers.current();
-    });
-    instance.on("click", CLUSTERS, (event) => {
-      const feature = event.features?.[0];
-      const clusterId = feature?.properties?.cluster_id;
-      if (!feature || clusterId === undefined) return;
-      const source = instance.getSource(DRIVERS) as GeoJSONSource | undefined;
-      // **وعدٌ لا مُستدعًى** في هذا المحرّك — والنوعُ نوعُ أخيه
-      void (source as unknown as { getClusterExpansionZoom(id: number): Promise<number> } | undefined)?.getClusterExpansionZoom(clusterId).then((zoom) => {
-        instance.easeTo({ center: (feature.geometry as GeoJSON.Point).coordinates as [number, number], zoom });
-      });
-    });
+    instance.on("zoom", () => syncMarkers.current());
     instance.on("click", RIDE_POINTS, (event) => {
       const id = event.features?.[0]?.properties?.id;
       if (id) selectRef.current({ kind: "ride", id: String(id) });
     });
-    for (const layer of [CLUSTERS, RIDE_POINTS]) {
-      instance.on("mouseenter", layer, () => (instance.getCanvas().style.cursor = "pointer"));
-      instance.on("mouseleave", layer, () => (instance.getCanvas().style.cursor = ""));
-    }
+    instance.on("mouseenter", RIDE_POINTS, () => (instance.getCanvas().style.cursor = "pointer"));
+    instance.on("mouseleave", RIDE_POINTS, () => (instance.getCanvas().style.cursor = ""));
     return () => {
       map.current?.remove();
       map.current = null;
       driverMarkers.current.clear();
+      groupMarkers.current = [];
+      framed.current = null;
     };
     // التوكن والمركز الأولّيان وحدهما ينشئان الخريطة — وإلا أُعيد بناؤها
     // كلما تحرّك المشرف
@@ -368,12 +389,9 @@ export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = 
     else instance.once("idle", apply);
   }, [heat]);
 
-  // **الكباتن**: المصدرُ المجمَّعُ يُملأ، والسيّارةُ تُحدَّث ولا تُعاد، **وتظهر حين تنفرد**
+  // **الكباتن**: السيّارةُ تُحدَّث ولا تُعاد، **وكلُّ من في القائمة يُرى** — سيّارةً أو في دائرة. وخريطةٌ أُعيد بناؤها تُملأ في الحال (`attempt`)
   useEffect(() => {
-    const instance = map.current;
-    if (!instance) return;
-    (instance.getSource(DRIVERS) as GeoJSONSource | undefined)?.setData(driversData(drivers));
-
+    if (!map.current) return;
     const seen = new Set<string>();
     for (const driver of drivers) {
       seen.add(driver.driver_id);
@@ -404,7 +422,7 @@ export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = 
       }
     }
     syncMarkers.current();
-  }, [drivers, selected]);
+  }, [drivers, selected, state.attempt]);
 
   useEffect(() => {
     const instance = map.current;
@@ -413,26 +431,21 @@ export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = 
     (instance.getSource(RIDE_LINES) as GeoJSONSource | undefined)?.setData(rideLines(rides));
   }, [rides]);
 
-  // **الإطار** (أمرُ المالك ٢٠/١٢ §ج٢): حدودُ الدولة عند الفتح وعند تبديل تبويبها، **ويتّسع تلقائيّاً** ليشمل الكباتنَ المتّصلين
-  // وحرارةَ الطلب إن خرج منهم أحدٌ عنها — **ولا يُعاد مع كلِّ استطلاع**: يُؤطَّر حين تتغيّر الدولة أو يكبر المستطيل وحدَهما،
-  // **ولا بعد أن يحرّك المشرفُ الخريطةَ بيده** (حتى يبدّل الدولة)
+  // **الإطار** (أمرُ المالك ١/١/٢٠٢٧، ومن ٢٠/١٢ §ج٢): الدولةُ وكباتنُها في الوسط، عند الفتح وعند تبديل الدولة **وحين يصل أوّلُ كباتنها**؛
+  // ثمّ حين يخرج أحدُهم عن المرئيّ — **ولا يُعاد مع كلِّ استطلاع، ولا بعد أن يحرّك المشرفُ الخريطةَ بيده** (حتى يبدّل الدولة)
   useEffect(() => {
     const instance = map.current;
-    if (!instance || !area) return;
-    const points: Array<[number, number]> = [
-      ...drivers.map((row) => [row.lng, row.lat] as [number, number]),
-      ...(heat ?? []).map((point) => [point.lng, point.lat] as [number, number]),
-    ];
-    const want = frameOf(area, points);
-    const key = area.flat().join(",");
+    if (!instance || !country) return;
+    const points = pointsOf(drivers, rides, heat);
+    const want = openOn(country, points, instance.getContainer());
+    const key = `${country}${points.length ? "" : ":empty"}`;
     const prev = framed.current;
     if (!shouldReframe(prev, key, want)) return;
-    const first = prev === null;
-    framed.current = { key, box: want, touched: false };
-    // **أوّلُ إطارٍ للدولة نفسِها صنعه المُنشئ** — لا قفزةَ ثانيةَ إلى المكان نفسِه
-    if (first && contains(area, want) && contains(want, area)) return;
-    instance.fitBounds(want, { padding: compact ? 12 : 28, maxZoom: 13, duration: first ? 0 : 400 });
-  }, [area, drivers, heat, compact, state.attempt]);
+    // **أوّلُ إطارٍ صنعه المُنشئ** — لا قفزةَ ثانيةَ إلى المكان نفسِه
+    framed.current = { key, box: want, touched: prev !== null && prev.touched && prev.key.startsWith(country) };
+    if (prev === null || framed.current.touched) return;
+    instance.fitBounds(want, { padding: compact ? 26 : 44, maxZoom: 13, duration: 400 });
+  }, [country, drivers, rides, heat, compact, state.attempt]);
 
   // التوسيطُ على ما اختاره المشرف يقع **مرةً عند الاختيار** لا عند كل استعلام:
   // خريطةٌ تعيد التوسيط كل خمس ثوانٍ تنتزع التحكم من يده وهو ينظر

@@ -92,6 +92,8 @@ class Overview:
     open_tickets: int = 0
     new_accounts: int = 0
     new_drivers: int = 0
+    #: **رحلاتٌ مكتملةٌ منذ البداية** (أمرُ المالك ١/١/٢٠٢٧) — وحساباتُ التجربة خارجها كأختها
+    completed_total: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -355,6 +357,14 @@ async def overview(
         open_tickets=int(open_tickets or 0),
         new_accounts=int(new_accounts or 0),
         new_drivers=int(new_drivers or 0),
+        completed_total=int(
+            await session.scalar(
+                select(func.count()).select_from(Ride).where(
+                    Ride.country_code == country, Ride.status == RideStatus.COMPLETED, test_accounts.real_ride()
+                )
+            )
+            or 0
+        ),
     )
 
 
@@ -617,7 +627,9 @@ async def online_driver_count(
     *,
     exclude: set[uuid.UUID] | frozenset[uuid.UUID] = frozenset(),
 ) -> int:
-    """عدّ من له مفتاح حضورٍ حيّ — لا من رفع `is_online` ثم اختفى.
+    """**«كباتن متصلون»** — كما ترسمهم الخريطةُ الحيّة (`geo.connected`): حضورٌ حيّ، ومن انقطع بثُّه منذ قليلٍ ولم يوقف بيده.
+
+    عدّ من له مفتاح حضورٍ حيّ — لا من رفع `is_online` ثم اختفى.
 
     الفهرس الجغرافي لا يملك عمراً لكل عضو (Redis لا يدعمه)، ومفتاحُ الحضور
     يملكه؛ فالعضو الذي ذهب مفتاحُه صامتٌ ولو بقي في الفهرس. وهذا نفس ما يفعله
@@ -626,19 +638,7 @@ async def online_driver_count(
     **و`exclude` كباتنُ التجربة** (SPEC §٦٥-ج): الفهرسُ لا يعرف الوسم، فيُطرحون
     بمعرّفاتهم — **ويُطرحون قبل السؤال عن حضورهم** فلا يُسأل عمّن لا يُعدّ.
     """
-    excluded = {str(driver_id) for driver_id in exclude}
-    members = [
-        member
-        for member in await redis.zrange(geo.geo_key(country), 0, -1)
-        if (member.decode() if isinstance(member, bytes) else str(member)) not in excluded
-    ]
-    if not members:
-        return 0
-
-    pipe = redis.pipeline()
-    for member in members:
-        pipe.exists(geo.presence_key(member))
-    return sum(1 for alive in await pipe.execute() if alive)
+    return sum(1 for driver_id in await geo.connected(redis, country) if driver_id not in exclude)
 
 
 def parse_driver_id(member: str) -> uuid.UUID | None:  # pragma: no cover - أداة

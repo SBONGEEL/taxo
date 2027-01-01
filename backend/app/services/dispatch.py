@@ -725,6 +725,8 @@ async def _ranked_candidates(
             continue
         # **والمواقعُ القديمةُ تُستحدث قبل الترتيب الأخير** (§٧٥-ج) — ومن لم يُجب يتأخّر
         ranked, silent = await _freshened(session, redis, ride=ride, ranked=ranked)
+        if not ranked:
+            continue  # كلُّهم موقعُهم قديمٌ ولم يجيبوا — والدائرةُ الأوسعُ تُسأل
 
         # **الأقربُ يبقى الأول، والمستوى يفصل بين المتقاربين** (البند ٥٣، §٥).
         #
@@ -790,6 +792,10 @@ FRESH_CANDIDATES = 5
 FRESH_AFTER_SECONDS = 8
 FRESH_WAIT_SECONDS = 2.0
 _FRESH_POLL_SECONDS = 0.2
+#: **موقعٌ أقدمُ من هذا لا يُعرض عليه طلبٌ حتى يجيب بموقعه الآن** (أمرُ المالك ١/١/٢٠٢٧) — والساكنُ كذلك: يجيب في لحظةٍ إن كان حيّاً
+OLD_POSITION_SECONDS = 180
+#: كم من الأقرب يُسأل حين يكون موقعُه قديماً — ومن بعدهم وموقعُه قديمٌ ينتظر دورَه
+OLD_ASKED = 20
 
 
 def _km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
@@ -807,20 +813,25 @@ async def _freshened(
     * لأقرب `FRESH_CANDIDATES` ممّن عمرُ موقعه فوق `FRESH_AFTER_SECONDS`: **«location_request»** على قناته فيرسل التطبيقُ موقعَه فوراً
       (متجاوزاً قاعدةَ السكون)، **وانتظارٌ حتى يجيب الجميعُ أو `FRESH_WAIT_SECONDS`**.
     * **ثمّ يُعاد الترتيبُ بالمواقع الجديدة** — بالمسافة الحقيقيّة، **ومن لم يُجب يتأخّر عمّن أجاب**: موقعٌ قديمٌ ومقبسٌ لا يردّ في
-      ثانيتين أضعفُ من موقعٍ قيس الآن، **ولا يُسقط**: قد يكون الأقربَ فعلاً على شبكةٍ بطيئة.
+      ثانيتين أضعفُ من موقعٍ قيس الآن، **ولا يُسقط** ما دام موقعُه دون : قد يكون الأقربَ فعلاً على شبكةٍ بطيئة.
     * **ولا انتظارَ حين لا قديم**: التطبيقُ الأقدمُ يبثّ كلَّ ثلاث ثوانٍ فمواقعُ كباتنه طازجةٌ دائماً — ولا يُسأل.
 
     **ولا يغيّر خصمَ المستوى**: يُعاد الترتيبُ بالمسافة المؤثِّرة نفسِها، والمستوى يُقرأ مرّةً قبل ذلك (`_ranked_candidates`).
     """
     now = int(time.time())
+
+    def outdated(p: geo.DriverPresence) -> bool:
+        return p.at is None or now - p.at > OLD_POSITION_SECONDS
+
     head = ranked[:FRESH_CANDIDATES]
+    beyond = [p for p in ranked[FRESH_CANDIDATES:OLD_ASKED] if outdated(p)]
     # **والساكنُ لا يُسأل** (§٧٥-هـ): نبضةٌ بعد آخر موقع (`seen > at`) لا تُرسل إلا ولم يبتعد صاحبُها `move_meters` عن ذلك الموقع
     # (قاعدةُ السكون في التطبيق) — فموقعُه المخزَّنُ صحيحٌ ولو قدُم، **وسؤالُه انتظارٌ بلا فائدة** (قِيس على التطوير: نصفُ المتاحين واقف)
     stale = [
         p
         for p in head
-        if (p.at is None or now - p.at > FRESH_AFTER_SECONDS) and not (p.seen and p.at and p.seen > p.at)
-    ]
+        if outdated(p) or (now - p.at > FRESH_AFTER_SECONDS and not (p.seen and p.seen > p.at))
+    ] + beyond
     if not stale:
         return ranked, set()
     owners = dict(
@@ -869,7 +880,10 @@ async def _freshened(
                 at=int(time.time()),
             )
     unanswered = {p.driver_id for p in stale} - answered
-    updated = [fresh.get(p.driver_id, p) for p in ranked]
+    # **وقديمٌ لم يُجب لا يُعرض عليه** — لا نعرف أين هو، والراكبُ ينتظر من لا يصل. ويعود حين يصل موقعُه
+    gone = {p.driver_id for p in ranked if outdated(p) and p.driver_id not in answered}
+    updated = [fresh.get(p.driver_id, p) for p in ranked if p.driver_id not in gone]
+    unanswered -= gone
     # **بالمسافة الجديدة، وغيرُ المجيب بعد المجيبين** — والمستوى يُطبَّق فوق هذا في `_ranked_candidates` بالمفتاح نفسِه
     updated.sort(key=lambda p: (p.driver_id in unanswered, p.distance_km))
     if fresh or unanswered:

@@ -274,6 +274,7 @@ async def _driver_reader(
             lat=location.lat,
             lng=location.lng,
             heading=location.heading,
+            age_seconds=location.age,
         )
 
 

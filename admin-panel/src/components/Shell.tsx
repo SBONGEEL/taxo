@@ -23,6 +23,7 @@ import { getMyTotp } from "@/api/endpoints";
 import { AlertBell } from "@/components/AlertBell";
 import { Topics } from "@/components/Topics";
 import { AppNotices } from "@/components/AppNotices";
+import { EmergencyAlarm } from "@/components/EmergencyAlarm";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { ACTIVITY_ALERTS } from "@/lib/alerts";
 import { useCountries } from "@/lib/countries";
@@ -800,6 +801,7 @@ export function Shell({
           </button>
         </header>
 
+        <EmergencyAlarm />
         <FactorReminder />
         <AppNotices />
 

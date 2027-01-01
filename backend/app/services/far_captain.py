@@ -141,6 +141,10 @@ async def guard(
     if driver.id in await dispatch.refused_drivers(redis, ride.id):
         raise RideOfferExpired("اختار الراكب انتظار كابتن أقرب")
     if not await can_answer(session, ride.rider_id):
+        # **وتطبيقُه لا يسأله**: من هو داخل النطاق يمضي (النطاقُ قرارُ المالك)، ومن خارجه لا — وكان من على ٨ كم يقبل فيُقال له «بعيد»
+        # لأن طريقَه فوق العشرة، فيبقى الراكبُ بلا أحد (١/١/٢٠٢٧، حين صار نطاقُ الأردن ١٠)
+        if reach.straight is not None and reach.straight <= min(rules.max_radius_km, rules.far_ask_km):
+            return reach
         await dispatch.mark_refused(redis, ride.id, driver.id)
         await dispatch.notify_declined(redis, ride.id, driver.id)
         raise CaptainTooFar()

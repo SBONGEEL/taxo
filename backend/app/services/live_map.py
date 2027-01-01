@@ -151,31 +151,17 @@ async def drivers_now(
     الشارع**، بمن فيهم من انقضى اشتراكه أو مَن في رحلة — وذلك بالضبط ما تخفيه
     خريطةُ الراكب لأنها تعرض «من يمكنه أن يأتيك».
     """
-    members = await redis.zrange(geo.geo_key(country), 0, -1, withscores=False)
-    if not members:
-        return []
-
-    positions = await redis.geopos(geo.geo_key(country), *members)
-    pipe = redis.pipeline()
-    for member in members:
-        pipe.hgetall(geo.presence_key(member))
-    presence_rows = await pipe.execute()
-
+    # **بابٌ واحدٌ للخريطة والعدد** (`geo.connected`، أمرُ المالك ١/١/٢٠٢٧) — ومن انقطع بثُّه منذ قليلٍ يبقى باهتاً بوقت آخر ما وصل منه
     live: dict[uuid.UUID, tuple[float, float, str | None, str | None, int | None, int | None]] = {}
-    for member, position, data in zip(members, positions, presence_rows, strict=True):
-        if not data or position is None:
-            continue  # صمتٌ أطول من عمر المفتاح — حاضرٌ في الفهرس لا في الواقع
-        try:
-            driver_id = uuid.UUID(member)
-        except ValueError:  # pragma: no cover - عضوٌ تالف
-            continue
+    for driver_id, spot in (await geo.connected(redis, country)).items():
+        data = spot.data
         live[driver_id] = (
-            float(position[1]),
-            float(position[0]),
+            spot.lat,
+            spot.lng,
             data.get("heading") or None,
             data.get("vehicle_category"),
-            int(data["at"]) if (data.get("at") or "").isdigit() else None,
-            _contact(data),
+            int(data["at"]) if (data.get("at") or "").isdigit() else spot.seen,
+            _contact(data) if data else spot.seen,
         )
 
     if not live:

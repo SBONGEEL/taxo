@@ -49,6 +49,20 @@ def presence_key(driver_id: uuid.UUID | str) -> str:
     return f"geo:presence:{driver_id}"
 
 
+# **من انقطع بثُّه ولم يوقف بيده يبقى على خريطة الإدارة باهتاً** (أمرُ المالك ١/١/٢٠٢٧: «الكابتن المتصل يبقى ظاهراً دائماً، وإن تأخر موقعه
+# يظهر باهتاً مع وقت آخر تحديث، ولا يختفي»). أندرويد يوقف التطبيقَ في الخلفيّة فيسكت دقيقتين ويعود — وكان في سكوته يُمحى من الخريطة والعدد.
+# **وهو للإدارة وحدَها**: التوزيعُ وخريطةُ الراكب يقرآن الحضورَ الحيَّ (`nearby`) كما كانا.
+KEPT_SECONDS = 15 * 60
+
+
+def _kept_key(country_code: CountryCode) -> str:
+    return f"geo:kept:{CountryCode(country_code).value}"
+
+
+def _contact_key(country_code: CountryCode) -> str:
+    return f"geo:contact:{CountryCode(country_code).value}"
+
+
 @dataclass(frozen=True, slots=True)
 class MapSkin:
     """ما يلزم لرسم مركبة الكبتن على خريطة — **لا أكثر** (2026-08-22).
@@ -109,10 +123,15 @@ async def update_location(
     vehicle_category: VehicleCategory,
     skin: MapSkin | None = None,
     ttl: int = PRESENCE_TTL_SECONDS,
+    age_seconds: int = 0,
 ) -> None:
-    """بث موقع واحد: يحدّث الفهرس الجغرافي ويجدّد عمر الحضور (`ttl` من سياسة البثّ، §٧٥-ج)."""
+    """بث موقع واحد: يحدّث الفهرس الجغرافي ويجدّد عمر الحضور (`ttl` من سياسة البثّ، §٧٥-ج).
+
+    **و`age_seconds` عمرُ القراءة في الهاتف نفسِه**: من توقّف GPS عنده يرسل آخرَ ما عرفه — فيُختم بعمره لا بلحظة وصوله، والتوزيعُ يعرفه قديماً.
+    """
     key = presence_key(driver_id)
     now = str(int(time.time()))
+    fixed_at = str(int(now) - max(age_seconds, 0))
     pipe = redis.pipeline()
     pipe.geoadd(geo_key(country_code), (lng, lat, str(driver_id)))
     pipe.hset(
@@ -130,17 +149,19 @@ async def update_location(
             # **ختمُ لحظةِ البثّ** — تقرؤه لوحةُ الإشراف لتقول «منذ كم».
             # ولا يُشتقّ من عمرِ المفتاح (`TTL`): العمرُ يُجدَّد بكلِّ كتابةٍ
             # فيقول «ستون» أبداً، **ويصير رقماً يبدو معلومةً وليس فيه شيء**
-            "at": now,
+            "at": fixed_at,
             # **وآخرُ اتّصالٍ غيرُ آخر موقع** (§٧٥-ج): الساكنُ لا يرسل موقعاً بل نبضة — فـ`at` يشيخ وهو حاضر، **و«شحوبُه»
             # يُقرأ من هذا** (`touch` يجدّده وحدَه)
             "seen": now,
         },
     )
     pipe.expire(key, ttl)
+    pipe.geoadd(_kept_key(country_code), (lng, lat, str(driver_id)))
+    pipe.zadd(_contact_key(country_code), {str(driver_id): int(now)})
     await pipe.execute()
 
 
-async def touch(redis: Redis, *, driver_id: uuid.UUID, ttl: int) -> bool:
+async def touch(redis: Redis, *, driver_id: uuid.UUID, ttl: int, country_code: CountryCode | None = None) -> bool:
     """**نبضةُ «ما زلتُ متّصلاً»** (§٧٥-ج) — تجدّد عمرَ الحضور و`seen` **ولا تمسّ الموقعَ ولا `at`**.
 
     **ولا تُحيي حضوراً انقضى**: مفتاحٌ ذهب أُسقط صاحبُه من الفهرس كسولاً، ونبضةٌ بلا موقعٍ لا تعيد إليه موضعاً — **فيُعاد بأوّل
@@ -152,18 +173,78 @@ async def touch(redis: Redis, *, driver_id: uuid.UUID, ttl: int) -> bool:
     pipe = redis.pipeline()
     pipe.hset(key, "seen", str(int(time.time())))
     pipe.expire(key, ttl)
+    if country_code is not None:
+        pipe.zadd(_contact_key(country_code), {str(driver_id): int(time.time())})
     await pipe.execute()
     return True
 
 
 async def go_offline(
-    redis: Redis, *, driver_id: uuid.UUID, country_code: CountryCode
+    redis: Redis, *, driver_id: uuid.UUID, country_code: CountryCode, dropped: bool = False
 ) -> None:
-    """خروج صريح — لا ننتظر انقضاء العمر."""
+    """خروج صريح — لا ننتظر انقضاء العمر. **و`dropped` انقطاعٌ لا إيقاف**: يبقى على خريطة الإدارة باهتاً (`connected`)."""
     pipe = redis.pipeline()
     pipe.zrem(geo_key(country_code), str(driver_id))
     pipe.delete(presence_key(driver_id))
+    if not dropped:
+        pipe.zrem(_kept_key(country_code), str(driver_id))
+        pipe.zrem(_contact_key(country_code), str(driver_id))
     await pipe.execute()
+
+
+@dataclass(frozen=True, slots=True)
+class Connected:
+    """متّصلٌ كما تعرضه الإدارة: حضورُه حيٌّ (`data`)، أو انقطع بثُّه منذ قليلٍ ولم يوقف بيده (`data` فارغ)."""
+
+    lat: float
+    lng: float
+    data: dict[str, str]
+    #: لحظةُ آخر ما وصل منه
+    seen: int | None
+
+
+async def connected(redis: Redis, country_code: CountryCode) -> dict[uuid.UUID, Connected]:
+    """**المتّصلون الآن للإدارة — بابٌ واحد** للخريطة والعدد في الرئيسيّة وبطاقة النطاق وأعداد المدن، فلا يقول موضعان رقمين."""
+    now = int(time.time())
+    found: dict[uuid.UUID, Connected] = {}
+    members = [_text(m) for m in await redis.zrange(geo_key(country_code), 0, -1)]
+    if members:
+        pipe = redis.pipeline()
+        for member in members:
+            pipe.hgetall(presence_key(member))
+        rows = await pipe.execute()
+        for member, position, data in zip(members, await redis.geopos(geo_key(country_code), *members), rows, strict=True):
+            driver_id = _uuid(member)
+            if not data or position is None or driver_id is None:
+                continue
+            raw = data.get("seen") or data.get("at") or ""
+            found[driver_id] = Connected(float(position[1]), float(position[0]), data, int(raw) if raw.isdigit() else None)
+
+    quiet = {_text(m): int(at) for m, at in await redis.zrangebyscore(_contact_key(country_code), now - KEPT_SECONDS, "+inf", withscores=True)}
+    waiting = [m for m in quiet if (one := _uuid(m)) is not None and one not in found]
+    if waiting:
+        for member, position in zip(waiting, await redis.geopos(_kept_key(country_code), *waiting), strict=True):
+            if position is not None:
+                found[uuid.UUID(member)] = Connected(float(position[1]), float(position[0]), {}, quiet[member])
+    # **ولا يبقى أثرُ أحدٍ بعد مدّته**
+    old = [_text(m) for m in await redis.zrangebyscore(_contact_key(country_code), 0, now - KEPT_SECONDS - 1)]
+    if old:
+        pipe = redis.pipeline()
+        pipe.zrem(_kept_key(country_code), *old)
+        pipe.zrem(_contact_key(country_code), *old)
+        await pipe.execute()
+    return found
+
+
+def _text(value: object) -> str:
+    return value.decode() if isinstance(value, bytes) else str(value)
+
+
+def _uuid(value: str) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(value)
+    except ValueError:
+        return None
 
 
 async def last_position(

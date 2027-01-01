@@ -10,7 +10,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { getLiveHeat } from "@/api/endpoints";
 import type { CountryCode, LiveDriver, LiveHeatCell, LiveHeatLayer, LiveHeatPeriod, LiveMap } from "@/api/types";
 import { LiveCanvas, type LiveSelection } from "@/components/LiveCanvas";
-import { COUNTRY_FRAME } from "@/lib/map-frame";
 import type { HeatPoint } from "@/lib/heat-layer";
 import { countsOf, ridesOf, useHeatPrefs, type HeatPrefs } from "@/lib/live-map";
 import { useSession } from "@/lib/session";
@@ -123,9 +122,12 @@ export function LiveMapView({
   heat,
   layers = ALL_LAYERS,
   overlay = null,
+  late = false,
 }: {
   country: CountryCode;
   data: LiveMap | null;
+  /** لا جوابَ جديداً منذ دورات — ما ظهر يبقى، ويُقال «جارٍ التحديث» */
+  late?: boolean;
   compact?: boolean;
   selected: LiveSelection | null;
   onSelect: (selection: LiveSelection | null) => void;
@@ -144,6 +146,9 @@ export function LiveMapView({
     [data, layers],
   );
   const counts = countsOf(data);
+  const real = (allDrivers ?? []).filter((row) => !row.is_test);
+  const quiet = real.filter((row) => row.state === "stale").length;
+  const hidden = (allDrivers?.length ?? 0) - drivers.length;
   const peak = heatCells && heatCells.length > 0 ? Math.max(...heatCells.map((cell) => cell.weight)) : 1;
   const heatPoints = useMemo(
     () =>
@@ -160,7 +165,8 @@ export function LiveMapView({
     <div className={cn("ad-lmv", compact && "compact")} data-testid={compact ? "home-live-map" : "live-map"}>
       <LiveCanvas
         center={CENTER[country]}
-        area={COUNTRY_FRAME[country]}
+        country={country}
+        still={compact}
         drivers={drivers}
         rides={rides}
         selected={selected}
@@ -172,11 +178,22 @@ export function LiveMapView({
       {/* **العدّادُ ثمّ الأدواتُ في عمودٍ واحد** (١٥/١٢، مقيسٌ على ٣٦٠ بخطٍّ ١٣٠٪): كانت الأدواتُ ثابتةً على ٥٢ من الأعلى، والعدّادُ يلتفّ سطرين
           بالخطّ الكبير فاختفى «تنتظر» تحت «الحرارة». في الشاشة المصغّرة تبقى الأدواتُ في الأسفل كما هي */}
       <div className="ad-lmv-top">
+        {late ? (
+          <span className="ad-lmv-late" role="status" data-testid="live-late">
+            <i aria-hidden="true" />
+            جارٍ التحديث…
+          </span>
+        ) : null}
         {counts ? (
           <div className="ad-lmv-counts" aria-label="العدّاد">
             <span className="ad-lmv-count">
               <b>{digits(String(counts.online_drivers))}</b> متّصلون
             </span>
+            {quiet > 0 ? (
+              <span className="ad-lmv-count" title="انقطع بثُّهم منذ قليل — يظهرون باهتين بوقت آخر تحديث">
+                منهم <b>{digits(String(quiet))}</b> تأخّر موقعُه
+              </span>
+            ) : null}
             <span className="ad-lmv-count">
               <b>{digits(String(counts.active_rides))}</b> رحلاتٌ جارية
             </span>
@@ -184,6 +201,11 @@ export function LiveMapView({
               <b>{digits(String(counts.waiting_requests))}</b> تنتظر
             </span>
           </div>
+        ) : null}
+        {hidden > 0 ? (
+          <span className="ad-lmv-count warn" data-testid="live-hidden">
+            <b>{digits(String(hidden))}</b> أخفتهم أزرارُ الطبقات
+          </span>
         ) : null}
         {!compact ? (
           <div className="ad-lmv-tools">

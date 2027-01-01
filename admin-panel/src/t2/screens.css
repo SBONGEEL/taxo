@@ -1074,7 +1074,9 @@ button.ad-tx:focus-visible { outline: 2px solid var(--t2-accent); outline-offset
 .ad-lmv-legend .dot.wait { background: var(--t2-warning); }
 .ad-lmv-legend .dot.stale { background: var(--t2-muted); opacity: .6; }
 /* **الخريطة الواحدة** (أمرُ المالك ١٩/١٢ §٢) — أصغرُ في الصفحة، وملءُ الشاشة يكبّر بطاقتَها وحدَها */
-.ad-onemap .ad-live { height: 520px; }
+/* **الارتفاعُ الثابتُ للحاسوب وحدَه** (أمرُ المالك ١/١/٢٠٢٧): كان على الهاتف كذلك، فالقوائمُ أطولُ من ٥٢٠ وما بعدها يُرسم فوقها — «صدّر المدن»
+   فوق «طلبات بانتظار كبتن»، وبطاقاتُ المدن فوق أسماء الكباتن */
+@media (min-width: 1280px) { .ad-onemap .ad-live { height: 560px; } }
 .ad-live-map:fullscreen { border-radius: 0; }
 /* **ملءُ الشاشة على الهاتف داخل الصفحة** (أمرُ المالك ٢٠/١٢ §ج١، `LiveMapView` → `inPage`): البطاقةُ تغطّي الشاشة **تحت ستر شريط
    الحالة** (`.t2-edge-top` أعلى منها طبقةً)، **وما فوق الخريطة يبدأ بعد حافّة الأمان** — العدّادُ وزرّا «الحرارة» و«رجوع» تحت الساعة لا
@@ -1127,7 +1129,43 @@ html.ad-map-full-open, html.ad-map-full-open body { overflow: hidden; }
 .ad-map-car.pickup .ad-map-car-back { background: var(--t2-surface); }
 /* **بطاقةُ الرئيسيّة** — خريطةٌ قصيرةٌ بعرض البطاقة */
 .ad-home-live-map { position: relative; height: 300px; overflow: hidden; border-radius: 16px; background: var(--t2-map-land); }
-.ad-home-live-map .ad-sec-loading { padding-top: 120px; }
+.ad-home-live-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* الرابطُ فوق الخريطة كلِّها: اللمسُ يفتحها، **والسحبُ يمرّر الصفحة** */
+.ad-home-live-open { position: absolute; inset: 0; z-index: 4; display: flex; align-items: flex-end; padding: 10px; color: var(--t2-text); text-decoration: none; touch-action: pan-y; }
+.ad-home-live-open:focus-visible { outline: 3px solid var(--t2-accent); outline-offset: -3px; border-radius: 16px; }
+.ad-home-live-foot { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 44px; padding: 6px 14px; border-radius: 14px; background: var(--t2-surface); box-shadow: var(--t2-map-car-shadow); font-size: 13px; line-height: 1.6; }
+.ad-home-live-foot b { font-family: var(--t2-font-num); font-size: 15px; }
+.ad-home-live-foot .warn b { color: var(--t2-warning); }
+.ad-home-live-foot .go { display: inline-flex; align-items: center; gap: 5px; margin-inline-start: auto; font-weight: 700; color: var(--t2-accent-text); }
+.ad-home-live-foot .go .t2-icon { font-size: 17px; }
+.ad-home-live .maplibregl-ctrl-bottom-left, .ad-home-live .maplibregl-ctrl-bottom-right { bottom: 58px; }
+/* **«جارٍ التحديث»** — ما ظهر يبقى، والنقطةُ تنبض (أمرُ المالك ١/١/٢٠٢٧) */
+.ad-lmv-late { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; background: var(--t2-warning-soft, var(--t2-surface)); color: var(--t2-text); font-size: 12.5px; font-weight: 700; line-height: 1.5; box-shadow: var(--t2-map-car-shadow); }
+.ad-lmv-late i { width: 8px; height: 8px; border-radius: 50%; background: var(--t2-warning); animation: ad-late 1.1s ease-in-out infinite alternate; }
+@keyframes ad-late { from { opacity: 0.25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ad-lmv-late i { animation: none; } }
+/* **دائرةُ من تقاربوا** — عنصرٌ في الصفحة لا في لوح الرسم، فلا يُسقطها خطٌّ ولا بلاطة */
+.ad-map-bunch { display: grid; place-items: center; box-sizing: border-box; min-width: 36px; height: 36px; padding: 0 8px; border: 3px solid var(--t2-surface); border-radius: 18px; background: var(--t2-accent); color: #14161a; font-family: var(--t2-font-num); font-size: 14px; font-weight: 700; line-height: 1; box-shadow: var(--t2-map-car-shadow); cursor: pointer; }
+.ad-map-bunch.stale { background: var(--t2-warning); opacity: 0.75; }
+.ad-map-ago { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); padding: 1px 6px; border-radius: 7px; background: #14161a; color: #fff; font-family: var(--t2-font, inherit); font-size: 10.5px; font-weight: 700; line-height: 1.6; white-space: nowrap; direction: rtl; pointer-events: none; }
+/* **طوارئُ لم يفتحها أحد** — فوق كلِّ صفحة */
+.ad-alarm { position: sticky; top: calc(var(--t2-safe-top, 0px) + 6px); z-index: 60; display: flex; align-items: center; gap: 10px; min-height: 60px; margin: 8px 16px 4px; padding: 8px 14px; border-radius: 18px; background: #c0291f; color: #fff; text-decoration: none; box-shadow: 0 6px 22px rgba(192, 41, 31, 0.45); }
+.ad-alarm .t2-icon { flex: none; font-size: 26px; }
+.ad-alarm b { flex: 1; min-width: 0; font-size: 15.5px; line-height: 1.55; }
+.ad-alarm span:last-child { flex: none; display: grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: 14px; background: #fff; color: #a11f16; font-size: 14px; font-weight: 700; }
+.ad-alarm:focus-visible { outline: 3px solid var(--t2-text); outline-offset: 2px; }
+/* **مدنُ الكباتن سطراً سطراً** (أمرُ المالك ١/١/٢٠٢٧) */
+.ad-cities { display: grid; margin: 0; padding: 0; list-style: none; }
+.ad-cities li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 8px 2px; border-top: 1px solid var(--t2-line); font-size: 13px; line-height: 1.6; }
+.ad-cities li:first-child { border-top: 0; }
+.ad-cities b { font-weight: 700; }
+.ad-cities span { color: var(--t2-muted); font-variant-numeric: tabular-nums; }
+.ad-now-tile small { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 500; line-height: 1.6; color: var(--t2-muted); }
+/* عددٌ فرديٌّ من البطاقات: الأخيرةُ بعرض الصفّ — لا فراغَ بجانبها */
+@media (max-width: 1023px) {
+  .ad-now > .ad-waitcard ~ .ad-now-tile:last-child:nth-child(even),
+  .ad-now:not(:has(> .ad-waitcard)) > .ad-now-tile:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 76px; }
+}
 .ad-lmv.compact .ad-lmv-tools { position: absolute; z-index: 2; top: auto; bottom: 10px; inset-inline-start: 10px; }
 @media (max-width: 639px) {
   /* **البطاقةُ ثابتةٌ فوق شريط التنقّل** — الخريطةُ أطولُ من الشاشة مع رأسها، فبطاقةٌ في أسفلها تقع تحت الطيّة ولا تُرى */
@@ -1718,9 +1756,9 @@ html.ad-map-full-open, html.ad-map-full-open body { overflow: hidden; }
 .ad-now-tile:focus-visible, .ad-work > *:focus-visible, .ad-more > a:focus-visible, .ad-sos:focus-visible, .ad-today > a:focus-visible { outline: 2px solid var(--t2-accent); outline-offset: 2px; }
 @media (min-width: 1024px) {
   .ad-home2 { gap: 16px; }
-  .ad-now { grid-template-columns: minmax(0, 2.5fr) repeat(4, minmax(0, 1fr)); }
+  .ad-now { grid-template-columns: minmax(0, 2.2fr) repeat(5, minmax(0, 1fr)); }
   .ad-now > .ad-waitcard { grid-column: auto; }
-  .ad-now:not(:has(> .ad-waitcard)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ad-now:not(:has(> .ad-waitcard)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .ad-home2-duo { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
   .ad-home2-duo.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ad-home2-duo.money { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }

@@ -136,7 +136,7 @@ function OneMap() {
     });
   // **الطبقاتُ المطفأةُ لا تجلب**: إن أُطفئت طبقاتُ البثّ كلُّها توقّف الاستطلاعُ نفسُه
   const liveOn = Object.values(layers).some(Boolean);
-  const { data, error, freshAt } = useLiveMapPoll(country, REFRESH_MS, liveOn);
+  const { data, error, freshAt, late } = useLiveMapPoll(country, REFRESH_MS, liveOn);
   const heat = useLiveHeatState(country);
   const [demandDays, setDemandDays] = useState<DemandDays>(0);
   const [demandUnserved, setDemandUnserved] = useState(false);
@@ -216,14 +216,8 @@ function OneMap() {
         ) : null}
       </div>
 
-      {data === null && liveOn ? (
-        error ? null : (
-          <div className="ad-sec-loading">
-            <Spinner />
-          </div>
-        )
-      ) : (
-        <div className="ad-live">
+      {/* **الخريطةُ لا تُزال وهي تنتظر جواباً** (أمرُ المالك ١/١/٢٠٢٧) — تبديلُ الدولة وانقطاعُ الشبكة يُبقيانها، وفوقها «جارٍ التحديث» */}
+      <div className="ad-live">
           <div className="ad-live-map">
             <LiveMapView
               country={country}
@@ -231,6 +225,7 @@ function OneMap() {
               selected={selected}
               onSelect={setSelected}
               heat={heat}
+              late={late && liveOn}
               layers={layers}
               overlay={overlay}
             />
@@ -256,7 +251,7 @@ function OneMap() {
 
             <Section title="طلبات بانتظار كبتن">
               {pending.length === 0 ? (
-                <Empty text="لا طلب معلّق الآن." />
+                <Empty text={data === null && liveOn ? "جارٍ التحديث…" : "لا طلب معلّق الآن."} />
               ) : (
                 pending.map((ride) => (
                   <PendingRow key={ride.ride_id} ride={ride} onPick={() => setSelected({ kind: "ride", id: ride.ride_id })} />
@@ -267,7 +262,7 @@ function OneMap() {
             {/* **يملأ العمودَ حين يحمل صفوفاً** فتُمرَّر داخله — وفارغاً بطاقةٌ بسطرها لا لوحٌ أجوف بطول الخريطة */}
             <Section title="الكباتن المتصلون" grow={drivers.length > 0}>
               {drivers.length === 0 ? (
-                <Empty text="لا أحد متصلٌ في هذه الدولة الآن." />
+                <Empty text={data === null && liveOn ? "جارٍ التحديث…" : "لا أحد متصلٌ في هذه الدولة الآن."} />
               ) : (
                 drivers.map((driver) => (
                   <DriverRow
@@ -281,7 +276,6 @@ function OneMap() {
             </Section>
           </aside>
         </div>
-      )}
 
       {/* **ما كان في «خريطة الكباتن والطلب»** — المدنُ والفجوات والمحافظاتُ وتصديرُها، تحت الخريطة الواحدة */}
       <CaptainsMapBody showMap={false} />
@@ -326,7 +320,9 @@ function DriverRow({ driver, selected, onPick }: { driver: LiveDriver; selected:
       <span className="ad-live-row-line">
         {driver.seconds_since_update === null
           ? "آخر بثّ: غير معلوم"
-          : `آخر بثّ منذ ${digits(String(driver.seconds_since_update))} ثانية`}
+          : driver.seconds_since_update < 120
+            ? `آخر بثّ منذ ${digits(String(driver.seconds_since_update))} ثانية`
+            : `آخر بثّ منذ ${digits(String(Math.floor(driver.seconds_since_update / 60)))} دقيقة`}
         {" · "}
         {CATEGORY_LABEL[driver.vehicle_category] ?? driver.vehicle_category}
         {driver.plate_number ? ` · ${driver.plate_number}` : ""}

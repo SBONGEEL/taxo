@@ -188,26 +188,18 @@ export function CaptainsMapBody({ showMap }: { showMap: boolean }) {
           <aside className={showMap ? "ad-live-side grid content-start gap-12" : "contents"} aria-label="المدن والفجوات">
             <div>
               <h3 className="mb-6 text-14 font-semibold">الكباتن في كلِّ مدينة</h3>
-              <table className="w-full text-13">
-                <thead>
-                  <tr>
-                    <th className="py-4 text-start">المدينة</th>
-                    <th className="py-4 text-start">مسجَّل</th>
-                    <th className="py-4 text-start">معتمد</th>
-                    <th className="py-4 text-start">قيد المراجعة</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(data?.cities ?? []).map((city) => (
-                    <tr key={city.city_id ?? "none"} className="border-t">
-                      <td className="py-4">{city.name}</td>
-                      <td className="py-4">{digits(String(city.registered))}</td>
-                      <td className="py-4">{digits(String(city.approved))}</td>
-                      <td className="py-4">{digits(String(city.pending))}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {/* **سطرٌ لكلِّ مدينة** (أمرُ المالك ١/١/٢٠٢٧: «اختصر بطاقات المدن») — كانت كلُّ مدينةٍ بطاقةً بأربع خانات */}
+              <ul className="ad-cities">
+                {(data?.cities ?? []).map((city) => (
+                  <li key={city.city_id ?? "none"}>
+                    <b>{city.name}</b>
+                    <span>
+                      مسجَّل {digits(String(city.registered))} · معتمد {digits(String(city.approved))}
+                      {city.pending > 0 ? ` · يُراجَع ${digits(String(city.pending))}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
             <div>
               <h3 className="mb-6 text-14 font-semibold">مناطقُ الطلب بلا تغطية</h3>

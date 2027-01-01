@@ -48,6 +48,36 @@ export function frameOf(area: Box, points: ReadonlyArray<readonly [number, numbe
   return [[west, south], [east, north]];
 }
 
+/** أصغرُ ما تُرى فيه مدينةٌ حول كابتنٍ واحد (نحوُ ٣٠ كم)، والهامشُ حول الجميع */
+const LEAST_DEGREES = 0.3;
+const MARGIN = 0.12;
+
+/** **ما تفتح عليه الخريطة: الكباتنُ والرحلاتُ في وسطها** (أمرُ المالك ١/١/٢٠٢٧: «تفتح بعيدةً وتُظهر دولاً مجاورة وعمّانُ عند حافتها») —
+ *  أصغرُ مستطيلٍ يحوي من هم **داخل الدولة المختارة**؛ وبلا أحدٍ مدنُها. ومن اتّصل من بلدٍ آخر باقٍ في القائمة ولا يُبعد الخريطةَ عن الجميع. */
+export function focusOf(country: CountryCode, points: ReadonlyArray<readonly [number, number]>): Box {
+  const area = COUNTRY_BOUNDS[country];
+  const here = points.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]) && contains(area, [[p[0], p[1]], [p[0], p[1]]]));
+  if (here.length === 0) return COUNTRY_FRAME[country];
+  const span = (values: number[]): [number, number] => {
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    const grow = Math.max((LEAST_DEGREES - (high - low)) / 2, (high - low) * MARGIN);
+    return [low - grow, high + grow];
+  };
+  const [west, east] = span(here.map((p) => p[0]));
+  const [south, north] = span(here.map((p) => p[1]));
+  return [[west, south], [east, north]];
+}
+
+/** **شاشةُ الهاتف أطولُ من الدولة** — فما زاد من الارتفاع ينزل جنوباً داخلها، لا شمالاً فتظهر إيطاليا فوق ليبيا وإسبانيا فوق الجزائر
+ *  ولبنانُ فوق الأردن. وللدولة بلا أحدٍ وحدَها: من فيها كباتنُ تُفتح عليهم في الوسط. */
+export function tallBox(box: Box, width: number, height: number): Box {
+  const [[west, south], [east, north]] = box;
+  if (!(width > 0) || !(height > 0)) return box;
+  const need = ((east - west) / width) * height * Math.cos((((south + north) / 2) * Math.PI) / 180);
+  return need > north - south ? [[west, north - need], [east, north]] : box;
+}
+
 /** **أيحوي الأوّلُ الثاني؟** — إطارٌ لم يكبر لا يُعاد رسمُه (لا تأطيرَ مع كلِّ استطلاع) */
 export function contains(outer: Box, inner: Box): boolean {
   return inner[0][0] >= outer[0][0] && inner[0][1] >= outer[0][1] && inner[1][0] <= outer[1][0] && inner[1][1] <= outer[1][1];

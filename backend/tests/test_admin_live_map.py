@@ -182,7 +182,7 @@ async def test_pending_rides_are_the_ones_nobody_took(
 async def test_silent_member_is_not_on_the_map(
     client: AsyncClient, jordan_settings: None, session_factory, admin_headers: dict
 ) -> None:
-    """من ذهب مفتاحُ حضوره اختفى من الخريطة ولو بقي في الفهرس الجغرافي."""
+    """من صمت فوق ربع ساعةٍ يختفي ولو بقي في الفهرس الجغرافي — **ودونها يبقى باهتاً** (أمرُ المالك ١/١/٢٠٢٧، `test_connected_captains`)."""
     from app.core.redis_client import get_redis_client
     from app.services import geo
 
@@ -190,7 +190,9 @@ async def test_silent_member_is_not_on_the_map(
     await bring_online(client, driver)
     assert len((await _map(client, admin_headers))["drivers"]) == 1
 
-    await get_redis_client().delete(geo.presence_key(driver["driver_id"]))
+    redis = get_redis_client()
+    await redis.delete(geo.presence_key(driver["driver_id"]))
+    await redis.zadd("geo:contact:JO", {str(driver["driver_id"]): 1_000})
 
     assert (await _map(client, admin_headers))["drivers"] == []
 
@@ -228,13 +230,13 @@ async def test_a_test_captain_is_drawn_marked_moves_and_is_not_counted(
 
     # **ويتحرّك حين يتحرّك** — الموضعُ من البثّ نفسِه
     moved = await client.post(
-        "/drivers/me/location", json={"lat": 32.0100, "lng": 35.9200, "heading": 45}, headers=tester["headers"]
+        "/drivers/me/location", json={"lat": 32.0050, "lng": 35.9150, "heading": 45}, headers=tester["headers"]
     )
     assert moved.status_code == 204, moved.text
     after = next(
         row for row in (await _map(client, admin_headers))["drivers"] if row["driver_id"] == str(tester["driver_id"])
     )
-    assert abs(after["lat"] - 32.0100) < 1e-4 and abs(after["lng"] - 35.9200) < 1e-4
+    assert abs(after["lat"] - 32.0050) < 1e-4 and abs(after["lng"] - 35.9150) < 1e-4
 
     # **والعدُّ لا يتغيّر**: النظرةُ العامّةُ تطرح التجربة، والخريطةُ تطرحها من «متصلون» بـ`is_test`
     overview = await client.get("/admin/stats/overview", params={"country_code": "JO"}, headers=admin_headers)
