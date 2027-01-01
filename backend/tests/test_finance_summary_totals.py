@@ -515,7 +515,8 @@ async def test_airport_and_parcel_fees_inside_completed_fares(
         client, from_airport["headers"], driver, {"pickup": AIRPORT, "dropoff": CITY, "vehicle_category": "economy"}
     )
 
-    await broadcast_location(client, driver, **NEAR_PICKUP)
+    # من المطار إلى وسط البلد في لحظةٍ قفزةٌ لا تُصدَّق (`steady_position`) — فيبدأ الاستقبالَ من هناك كما يفعل الكابتن
+    await bring_online(client, driver, NEAR_PICKUP)
     sender = await rider_session(client, OTHER_RIDER)
     await _drive(
         client,
