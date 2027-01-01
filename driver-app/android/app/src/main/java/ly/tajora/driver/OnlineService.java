@@ -197,6 +197,45 @@ public class OnlineService extends Service {
         }
     }
 
+    /** آخرُ نداءٍ كاملٍ من الواجهة — به تعود الخدمةُ إن سقط التطبيق */
+    private static volatile Intent lastStart;
+    private static boolean crashWatched;
+    private static final String RETURNED_AT = "crash_returned_at";
+    private static final long RETURN_AFTER_MS = 4_000L;
+    /** سقوطٌ ثانٍ بعد العودة بقليلٍ لا يُعاد بعده — لا حلقةَ سقوطٍ وعودة */
+    private static final long RETURN_AGAIN_MS = 5 * 60_000L;
+
+    /**
+     * <b>سقط التطبيقُ والكابتنُ متّصل ⇐ تعود الخدمةُ وحدَها</b> (أمرُ المالك ١/١/٢٠٢٧: «إن أُغلق التطبيق، يعود الكابتن متصلاً وحده») — قِيس على S21:
+     * {@code START_REDELIVER_INTENT} يعيدها إن قتلها النظامُ لا إن سقطت، فكان الكابتنُ يختفي حتى يفتح التطبيقَ بيده. والخدمةُ وحدَها تكفي: تبثّ موقعَه
+     * فيعيده الخادمُ متّصلاً ({@code return_if_held}، §١٧١) والطلبُ يصله إشعاراً. <b>ومن أوقف بيده لا يعود.</b>
+     */
+    private static synchronized void watchCrash(Context app) {
+        if (crashWatched) return;
+        crashWatched = true;
+        final Thread.UncaughtExceptionHandler before = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            try {
+                comeBack(app);
+            } catch (Throwable ignored) {
+                // العودةُ نفسُها لا تمنع ما كان سيقع
+            }
+            if (before != null) before.uncaughtException(thread, error);
+        });
+    }
+
+    private static void comeBack(Context app) {
+        SharedPreferences prefs = app.getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        if (Build.VERSION.SDK_INT < 26 || lastStart == null || !prefs.getBoolean("online", false)) return;
+        if (now - prefs.getLong(RETURNED_AT, 0L) < RETURN_AGAIN_MS) return;
+        prefs.edit().putLong(RETURNED_AT, now).commit();
+        android.app.AlarmManager alarms = app.getSystemService(android.app.AlarmManager.class);
+        PendingIntent start = PendingIntent.getForegroundService(app, 4203, lastStart,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (alarms != null) alarms.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + RETURN_AFTER_MS, start);
+    }
+
     private void stopTracking() {
         if (tracker != null && listener != null) {
             try {
@@ -231,6 +270,10 @@ public class OnlineService extends Service {
         // **«أُعيد تشغيلُ هاتفك وأنت متّصل» و«تحدّث تطبيق TAXO…» يُطويان وقد عاد متّصلاً** — كان الإشعارُ يبقى يدعوه إلى ما فعله (S21 ٢٨/١٢)
         androidx.core.app.NotificationManagerCompat.from(this).cancel(BootReceiver.NOTICE_ID);
         if (intent != null) {
+            if (intent.hasExtra("endpoint")) {
+                lastStart = new Intent(intent).setClass(this, OnlineService.class);
+                watchCrash(getApplicationContext());
+            }
             String url = intent.getStringExtra("endpoint");
             String bearer = intent.getStringExtra("token");
             if (url != null) endpoint = url;
