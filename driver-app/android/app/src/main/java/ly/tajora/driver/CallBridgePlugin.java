@@ -118,6 +118,15 @@ public class CallBridgePlugin extends Plugin {
         call.resolve();
     }
 
+    /** «مكبّر الصوت»: مكالمةٌ يديرها النظامُ <b>لا يسمع صوتُها لـ{@code AudioManager}</b> (قِيس على S21 ١/١/٢٠٢٧: الزرُّ يضيء والصوتُ في سمّاعة
+     *  الأذن) — فيُطلب الطريقُ منها. و{@code routed=false}: لا مكالمةَ عند النظام، فيضبطه التطبيقُ كما كان. */
+    @PluginMethod
+    public void speaker(PluginCall call) {
+        JSObject out = new JSObject();
+        out.put("routed", Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && TaxoConnectionService.speaker(Boolean.TRUE.equals(call.getBoolean("on", false))));
+        call.resolve(out);
+    }
+
     @PluginMethod
     public void end(PluginCall call) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

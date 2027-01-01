@@ -5,6 +5,7 @@ import android.content.Context;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.telecom.CallAudioState;
 import android.telecom.Connection;
 import android.telecom.ConnectionRequest;
 import android.telecom.ConnectionService;
@@ -79,6 +80,16 @@ public class TaxoConnectionService extends ConnectionService {
     public void onCreateIncomingConnectionFailed(PhoneAccountHandle account, ConnectionRequest request) {
         current = null;
         CallBridgePlugin.emit("failed");
+    }
+
+    /** المكبّرُ، وإطفاؤه يعيد الصوتَ إلى سمّاعة البلوتوث إن وُصلت وإلا فالسلكُ أو الأذن */
+    static boolean speaker(boolean on) {
+        RideConnection connection = current;
+        if (connection == null) return false;
+        CallAudioState state = connection.getCallAudioState();
+        boolean wireless = state != null && (state.getSupportedRouteMask() & CallAudioState.ROUTE_BLUETOOTH) != 0;
+        connection.setAudioRoute(on ? CallAudioState.ROUTE_SPEAKER : wireless ? CallAudioState.ROUTE_BLUETOOTH : CallAudioState.ROUTE_WIRED_OR_EARPIECE);
+        return true;
     }
 
     private static RideConnection build(ConnectionRequest request) {

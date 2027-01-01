@@ -12,6 +12,8 @@
 import { NativeModules } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 
+import { Capacitor, registerPlugin } from '../bridge/capacitor/core';
+
 interface CallAudio {
   callAudio?(active: boolean, speaker: boolean): void;
 }
@@ -26,9 +28,37 @@ function route(active: boolean, speaker: boolean): void {
   }
 }
 
-/** «مكبّر الصوت» في شاشة المكالمة */
+interface CallBridge {
+  speaker(options: { on: boolean }): Promise<{ routed: boolean }>;
+  end(options: { reason: string }): Promise<void>;
+}
+
+const bridge = registerPlugin<CallBridge>('CallBridge');
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+let wanted = false;
+
+/** «مكبّر الصوت» في شاشة المكالمة.
+ *
+ *  **مكالمةٌ يديرها أندرويد (`native_call_ui`) لا تسمع لـ`AudioManager`** — فكان الزرُّ يضيء والصوتُ في سمّاعة الأذن (قِيس على S21 ١/١/٢٠٢٧).
+ *  فيُطلب الطريقُ من مكالمة النظام. **وحزمةٌ أقدمُ بلا هذا الباب**: تُنهى مكالمةُ النظام وحدَها (والحديثُ قائمٌ كما هو) فيعود الصوتُ إلى التطبيق،
+ *  ويُضبط مرّتين لأن النظامَ يعيد وضعَه بعد لحظةٍ من الإنهاء. */
 export function setCallSpeaker(on: boolean): void {
-  route(true, on);
+  wanted = on;
+  void (async () => {
+    if (Capacitor.isPluginAvailable('CallBridge')) {
+      try {
+        if ((await bridge.speaker({ on })).routed) return;
+      } catch {
+        await bridge.end({ reason: 'local' }).catch(() => undefined);
+        for (const ms of [300, 900]) {
+          await pause(ms);
+          if (wanted === on) route(true, on);
+        }
+        return;
+      }
+    }
+    route(true, on);
+  })();
 }
 
 /** مقابلُ عنصر الصوت في الصفحة — يحمل مجرى الطرف الآخر ولا يعزفه (تعزفه المكتبة) */
