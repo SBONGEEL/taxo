@@ -301,6 +301,7 @@ const STATE_TONE: Record<LiveDriver["state"], Tone> = {
   on_ride: "ok",
   to_pickup: "warn",
   stale: "warn",
+  silent: "muted",
   available: "muted",
 };
 

@@ -86,6 +86,10 @@ class AppRelease(Base):
             "min_supported_build > 0", name="ck_app_releases_min_positive"
         ),
         CheckConstraint(
+            "min_online_build IS NULL OR (min_online_build > 0 AND min_online_build <= build)",
+            name="ck_app_releases_online_within",
+        ),
+        CheckConstraint(
             f"reminder_hours >= 0 AND reminder_hours <= {MAX_REMINDER_HOURS}",
             name="ck_app_releases_reminder_range",
         ),
@@ -122,6 +126,9 @@ class AppRelease(Base):
     open_map_min_build: Mapped[int | None] = mapped_column(Integer, nullable=True)
     #: أدنى حزمةٍ تُقبل. ما دونها **شاشةُ تحديثٍ لا تُغلق**.
     min_supported_build: Mapped[int] = mapped_column(Integer, nullable=False)
+    #: **أدنى حزمةٍ يستقبل بها الكابتنُ الطلبات** (أمرُ المالك ١/١/٢٠٢٧: «من لم يحدّث لا يصبح متصلاً… ولا تمنعه من فتح حسابه أو الدعم») —
+    #: غيرُ `min_supported_build` الذي يقفل التطبيقَ كلَّه. فارغاً: لا شرط.
+    min_online_build: Mapped[int | None] = mapped_column(Integer, nullable=True)
     #: من أين تُحمَّل — **ويُفحص قبل الحفظ**، فلا قفلَ بلا مخرج.
     download_url: Mapped[str] = mapped_column(String(500), nullable=False)
     #: «ما الجديد» بالعربية — يقرؤه صاحبُ الهاتف لا نحن.

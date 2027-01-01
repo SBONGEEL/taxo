@@ -35,7 +35,7 @@ class LiveDriverOut(BaseModel):
     # **حالةٌ محسوبةٌ في الخلفية لا في اللوحة** — قاعدةُ §14 مطبَّقةً على حكمٍ
     # لا على مبلغ: لوحةٌ تحسب «شاحب» بنفسها تفترق عن الخلفية أولَ ما يتغيّر
     # `PRESENCE_TTL_SECONDS`، ولا شيءَ يفشل
-    state: Literal["available", "to_pickup", "on_ride", "stale"]
+    state: Literal["available", "to_pickup", "on_ride", "stale", "silent"]
     seconds_since_update: int | None
     #: **حسابُ تجربة** (SPEC §٧٦-ل) — يُرسم موسوماً، **ولا يُعدّ** في «متصلون» و«متفرّغون»
     is_test: bool = False

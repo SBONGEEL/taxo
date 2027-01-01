@@ -117,6 +117,12 @@ class ErrorGroup(UUIDMixin, Base):
     )
     #: **سببُ الحسم أو الكتم** (أمرُ المالك ٢٠/١٢، ترحيلة 0258) — «أُصلح في الرفع N»، «قديمٌ لم يتكرّر»، «تجربة» — ويُمحى بإعادة الفتح
     status_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    #: **حالُ المفتوح بكلمة** (أمرُ المالك ١/١/٢٠٢٧، ترحيلة 0271): `null` جديد · `fixing` قيد الإصلاح · `watching` أُصلح وتحت المراقبة —
+    #: **ولا يُخفي شيئاً**: يبقى مفتوحاً يُعدّ. وحدثٌ من نسخةٍ فيها الإصلاحُ (`stage_build`) يعيده «جديد» وحدَه.
+    stage: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    stage_note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    stage_build: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    stage_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     def __repr__(self) -> str:  # pragma: no cover - تشخيصي
         return f"<ErrorGroup {self.app} {self.name} x{self.event_count}>"

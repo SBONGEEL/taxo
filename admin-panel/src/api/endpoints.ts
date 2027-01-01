@@ -118,7 +118,9 @@ import type {
   ErrorGroupRow,
   ErrorGroupDetail,
   ErrorEventRow,
+  CaptainVersions,
   ErrorSummary,
+  ErrorToday,
   ErrorTrend,
   ErrorStatus,
   ErrorSort,
@@ -2575,6 +2577,16 @@ export const listErrorEvents = (id: string, reportedOnly = false) =>
   api.get<ErrorEventRow[]>(`/admin/errors/${id}/events`, {
     query: { reported_only: reportedOnly },
   });
+
+export const getErrorsToday = (ids: string[]) =>
+  ids.length === 0 ? Promise.resolve([]) : api.get<ErrorToday[]>("/admin/errors/today", { query: { ids: ids.join(",") } });
+
+/** **«قيد الإصلاح» و«أُصلح وتحت المراقبة»** — ويبقى مفتوحاً يُعدّ */
+export const setErrorStage = (id: string, stage: "new" | "fixing" | "watching", note: string | null, build: number | null) =>
+  api.post<ErrorGroupRow>(`/admin/errors/${id}/stage`, { stage, note, build });
+
+/** **كم كابتناً حدّث وكم بقي** — ومن بقي باسمه */
+export const getCaptainVersions = (country: CountryCode) => api.get<CaptainVersions>("/admin/releases/captains", { query: { country } });
 
 export const resolveErrorGroup = (id: string) =>
   api.post<ErrorGroupRow>(`/admin/errors/${id}/resolve`);

@@ -25,9 +25,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import DbSession, SettingsWriter, StaffUser
 from app.models.app_release import AppRelease
-from app.models.enums import AuditAction, ClientApp
-from app.schemas.app_release import AppReleaseIn, AppReleaseOut
-from app.services import audit, releases as releases_service
+from app.models.enums import AuditAction, ClientApp, CountryCode
+from app.schemas.app_release import AppReleaseIn, AppReleaseOut, CaptainVersionOut, CaptainVersionsOut
+from app.services import audit, captain_versions, releases as releases_service
 
 router = APIRouter(prefix="/admin/releases", tags=["admin"])
 
@@ -46,6 +46,7 @@ def _out(release: AppRelease, *, is_current: bool) -> AppReleaseOut:
         reminder_hours=release.reminder_hours,
         open_map_min_build=release.open_map_min_build,
         country_min_builds=dict(release.country_min_builds or {}),
+        min_online_build=release.min_online_build,
         is_current=is_current,
         created_at=release.created_at,
         updated_at=release.updated_at,
@@ -88,6 +89,16 @@ async def list_releases(
     return [_out(row, is_current=row.id in current_ids) for row in rows]
 
 
+@router.get("/captains", response_model=CaptainVersionsOut)
+async def captain_versions_report(_staff: StaffUser, session: DbSession, country: CountryCode) -> CaptainVersionsOut:
+    """**كم كابتناً حدّث وكم بقي، ومن بقي باسمه** (أمرُ المالك ١/١/٢٠٢٧)."""
+    found = await captain_versions.report(session, country)
+    return CaptainVersionsOut(
+        minimum=found.minimum, updated=found.updated, remaining=found.remaining,
+        rows=[CaptainVersionOut.model_validate(row) for row in found.rows],
+    )
+
+
 @router.post("", response_model=AppReleaseOut, status_code=status.HTTP_201_CREATED)
 async def create_release(
     payload: AppReleaseIn, admin: SettingsWriter, session: DbSession
@@ -107,6 +118,7 @@ async def create_release(
         open_map_min_build=payload.open_map_min_build,
         country_min_builds=payload.country_min_builds,
         country_confirmation=payload.confirm_country_min_builds,
+        min_online_build=payload.min_online_build,
     )
     await audit.record(
         session,
@@ -151,6 +163,7 @@ async def update_release(
         open_map_min_build=payload.open_map_min_build,
         country_min_builds=payload.country_min_builds,
         country_confirmation=payload.confirm_country_min_builds,
+        min_online_build=payload.min_online_build,
     )
     await audit.record(
         session,

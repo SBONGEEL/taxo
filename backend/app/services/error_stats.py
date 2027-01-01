@@ -121,3 +121,46 @@ async def trend(
         if 0 <= index < hours and group_id in series:
             series[group_id][index] = int(hits or 0)
     return series
+
+
+async def today(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple[int, list[str], int | None]]:
+    """**كم جهازاً اليوم، وآخرُ النسخ التي ظهر عليها، وكم جديداً مرّ على نسخةٍ فيها الإصلاح** (أمرُ المالك ١/١/٢٠٢٧). واليومُ بتوقيت عمّان."""
+    from zoneinfo import ZoneInfo
+
+    from app.models.app_update import AppUpdateDevice
+    from app.models.user import User
+
+    if not ids:
+        return {}
+    start = datetime.now(ZoneInfo("Asia/Amman")).replace(hour=0, minute=0, second=0, microsecond=0)
+    people = dict(
+        (
+            await session.execute(
+                select(ErrorEvent.group_id, func.count(func.distinct(ErrorEvent.device_hash)))
+                .where(ErrorEvent.group_id.in_(ids), ErrorEvent.received_at >= start)
+                .group_by(ErrorEvent.group_id)
+            )
+        ).all()
+    )
+    seen: dict[uuid.UUID, list[str]] = {}
+    for group_id, release, _last in (
+        await session.execute(
+            select(ErrorEvent.group_id, ErrorEvent.release, func.max(ErrorEvent.received_at))
+            .where(ErrorEvent.group_id.in_(ids), ErrorEvent.release.is_not(None))
+            .group_by(ErrorEvent.group_id, ErrorEvent.release)
+            .order_by(func.max(ErrorEvent.received_at).desc())
+        )
+    ).all():
+        seen.setdefault(group_id, []).append(release)
+    out: dict[uuid.UUID, tuple[int, list[str], int | None]] = {}
+    for group in await session.scalars(select(ErrorGroup).where(ErrorGroup.id.in_(ids))):
+        passed = None
+        if group.stage == "watching" and group.stage_build and group.stage_at:
+            app = "captain" if group.app.value == "driver" else group.app.value
+            passed = await session.scalar(
+                select(func.count(func.distinct(User.id)))
+                .join(AppUpdateDevice, AppUpdateDevice.user_id == User.id)
+                .where(User.created_at >= group.stage_at, User.is_test.is_(False), AppUpdateDevice.app == app, AppUpdateDevice.bundle >= group.stage_build)
+            )
+        out[group.id] = (people.get(group.id, 0), seen.get(group.id, [])[:4], passed)
+    return out

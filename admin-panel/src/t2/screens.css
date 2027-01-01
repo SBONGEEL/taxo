@@ -1122,6 +1122,7 @@ html.ad-map-full-open, html.ad-map-full-open body { overflow: hidden; }
 .ad-lmv-state { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--t2-line); font-size: 11.5px; line-height: 1.6; }
 .ad-lmv-state.to_pickup { background: var(--t2-accent-soft); color: var(--t2-text); }
 .ad-lmv-state.on_ride { background: var(--t2-success); color: var(--t2-on-accent, #fff); }
+.ad-lmv-state.silent { background: var(--t2-muted); color: var(--t2-surface); }
 .ad-lmv-state.stale { background: var(--t2-warning); color: var(--t2-on-accent, #fff); }
 /* **في الطريق إلى الراكب** — جسمُ السيّارة بالجمر، وضوءاها بلون السطح كي لا يذوبا فيه */
 .ad-map-car.pickup { background: var(--t2-accent); }

@@ -117,6 +117,8 @@ NAMED_TONE = "tone"
 CHANNELS_V9 = 9
 NEARBY = "taxo.nearby"
 NEARBY_KINDS: frozenset[str] = frozenset({"nearby_request", "nearby_gone"})
+#: **«أرسل موقعَك»** لهاتفٍ صمت وصاحبُه متّصل — لا صوتَ ولا نصّ
+WAKE_KIND = "presence_wake"
 
 
 def level_of(push_channels: int | None) -> int:
@@ -165,6 +167,9 @@ def for_level(message: PushMessage, level: int, tone: str | None = None, rich: b
     النظامُ يرسمه**، ونصٌّ واحدٌ في الخادم لا نسخةٌ في كلِّ تطبيق — ومعه ما للجهاز الراسم وحدَه (`native_data`).
     """
     kind = message.data.get("type", "")
+    # **إيقاظُ خدمة الموقع** (أمرُ المالك ١/١/٢٠٢٧) — بياناتٌ صامتةٌ لا يراها أحد، ولا تُرسل إلا لحزمةٍ تفهمها (`captain_wake`)
+    if kind == WAKE_KIND:
+        return replace(message, data_only=True) if level >= CHANNELS_V9 else None
     if kind in NEARBY_KINDS:
         if level < CHANNELS_V9:
             return None

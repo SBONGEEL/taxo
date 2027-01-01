@@ -59,7 +59,9 @@ import {
   listErrorEvents,
   listErrorGroups,
   reopenErrorGroup,
+  getErrorsToday,
   resolveErrorGroup,
+  setErrorStage,
 } from "@/api/endpoints";
 import type {
   ClientApp,
@@ -69,6 +71,7 @@ import type {
   ErrorSort,
   ErrorStatus,
   ErrorSummary,
+  ErrorToday,
 } from "@/api/types";
 import { Shell } from "@/components/Shell";
 import { Pills, Table, TableSearch } from "@/components/Table";
@@ -96,6 +99,20 @@ const STATUS_TONE: Record<ErrorStatus, Tone> = {
   resolved: "ok",
   ignored: "muted",
 };
+
+/** **حالُ العطل بكلمةٍ يفهمها المالك** (أمرُه ١/١/٢٠٢٧) — والمفتوحُ يبقى مفتوحاً مهما كانت */
+function stageOf(row: ErrorGroupRow): { text: string; tone: Tone } {
+  if (row.status !== "open") return { text: STATUS_LABEL[row.status], tone: STATUS_TONE[row.status] };
+  if (row.stage === "fixing") return { text: "قيد الإصلاح", tone: "warn" };
+  if (row.stage === "watching") return { text: "أُصلح وتحت المراقبة", tone: "ok" };
+  return { text: "جديد", tone: "danger" };
+}
+
+/** `rn.2417+2402` ⇐ «2417» · `2.0+2010` ⇐ «2010» — رقمُ النسخة وحدَه */
+function versionOf(release: string): string {
+  const live = /^rn\.(\d+)/.exec(release)?.[1];
+  return digits(live ?? release.split("+").pop() ?? release);
+}
 
 /** **البابُ الذي دخل منه** — وأربعتُها تفشل أربعَ فشلاتٍ مختلفة. */
 const KIND_LABEL: Record<string, string> = {
@@ -130,6 +147,7 @@ export function ErrorsScreen() {
   const [rows, setRows] = useState<ErrorGroupRow[] | null>(null);
   const [summary, setSummary] = useState<ErrorSummary | null>(null);
   const [trend, setTrend] = useState<Record<string, number[]>>({});
+  const [today, setToday] = useState<Record<string, ErrorToday>>({});
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
   const [selected, setSelected] = useState<ErrorGroupDetail | null>(null);
@@ -152,6 +170,7 @@ export function ErrorsScreen() {
     });
     setRows(found);
     setPicked(new Set());
+    setToday(Object.fromEntries((await getErrorsToday(found.map((row) => row.id))).map((item) => [item.group_id, item])));
     // **المنحنى لما يُعرض وحدَه** — لا لكلِّ ما في القاعدة
     setTrend(
       Object.fromEntries(
@@ -401,8 +420,9 @@ export function ErrorsScreen() {
                 <Badge tone={KIND_TONE[row.kind] ?? "muted"}>
                   {KIND_LABEL[row.kind] ?? row.kind}
                 </Badge>
+                <Badge tone={stageOf(row).tone}>{stageOf(row).text}</Badge>
                 {row.regressed_at ? <Badge tone="warn">ارتداد</Badge> : null}
-                {isNew(row) ? <Badge tone="ok">جديد</Badge> : null}
+                {isNew(row) ? <Badge tone="muted">خلال 24 ساعة</Badge> : null}
                 <span className="truncate font-semibold text-ink">
                   {row.name}
                 </span>
@@ -410,6 +430,12 @@ export function ErrorsScreen() {
               <span className="mt-4 block truncate text-11.5 text-muted" dir="ltr">
                 {row.culprit ?? row.title}
               </span>
+              <span className="mt-4 block text-11.5 text-ink">
+                {today[row.id] ? `أصاب اليوم ${digits(today[row.id]!.people_today)}` : ""}
+                {today[row.id] && today[row.id]!.releases.length > 0 ? ` · ظهر على ${[...new Set(today[row.id]!.releases.map(versionOf))].join(" و")}` : ""}
+                {today[row.id]?.passed != null ? ` · مرّ ${digits(today[row.id]!.passed!)} جديداً بعد الإصلاح بلا تكرار` : ""}
+              </span>
+              {row.stage_note ? <span className="mt-4 block text-11.5 text-muted">{row.stage_note}</span> : null}
             </button>
 
             <span>
@@ -474,9 +500,7 @@ export function ErrorsScreen() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-8">
                 <h2 className="text-15 font-bold text-ink">{selected.name}</h2>
-                <Badge tone={STATUS_TONE[selected.status]}>
-                  {STATUS_LABEL[selected.status]}
-                </Badge>
+                <Badge tone={stageOf(selected).tone}>{stageOf(selected).text}</Badge>
                 {selected.regressed_at ? <Badge tone="warn">ارتداد</Badge> : null}
               </div>
               <p className="mt-4 text-12.5 leading-note text-muted">
@@ -509,6 +533,15 @@ export function ErrorsScreen() {
             </div>
 
             <div className="flex flex-wrap gap-8">
+              {selected.status === "open" && selected.stage !== "fixing" ? (
+                <button
+                  type="button"
+                  onClick={() => void act((id) => setErrorStage(id, "fixing", null, null), selected.id)}
+                  className="rounded-12 border border-line px-14 py-9 text-12.5 font-semibold text-ink"
+                >
+                  قيد الإصلاح
+                </button>
+              ) : null}
               {selected.status !== "resolved" ? (
                 <button
                   type="button"

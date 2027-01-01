@@ -41,6 +41,8 @@ class AppReleaseIn(BaseModel):
     confirm_country_min_builds: dict[str, int] | None = None
     #: **أدنى غلافٍ تُرسم فيه الخريطةُ المفتوحة** — فارغٌ = لا غلافَ (SPEC §١٠٥/٥)
     open_map_min_build: int | None = Field(default=None, ge=1)
+    #: **أدنى حزمةٍ يستقبل بها الكابتن** — فارغٌ = لا شرط. ومن دونها يفتح حسابَه والدعم
+    min_online_build: int | None = Field(default=None, ge=1)
     #: **الإذنُ الثاني، مبنيٌّ في العقد لا في الشاشة** (§39٫٨: «يستأذن
     #: مرّتين»): حين يرتفع الحدُّ عمّا هو قائم **يُطلب رقمُه مكتوباً ثانيةً**.
     #: وإخفاءُ ورقةٍ في الواجهة راحةٌ، **وحقلٌ يجب أن يساوي الرقمَ شرط**.
@@ -74,6 +76,7 @@ class AppReleaseOut(BaseModel):
     reminder_hours: int
     open_map_min_build: int | None = None
     country_min_builds: dict[str, int] = Field(default_factory=dict)
+    min_online_build: int | None = None
     #: **أهذا هو الصفُّ الحاكم؟** — أعلى رقمٍ للتطبيق. **ويُحسب في الخلفية**:
     #: لوحةٌ تحسبه بفرزها هي تخالف الخادمَ أوّلَ صفحةٍ مقصوصة
     is_current: bool
@@ -97,3 +100,26 @@ class AppVersionOut(BaseModel):
     #: **أيُرسم MapLibre في هذا الغلاف؟** — محسوبٌ هنا من رقم الحزمة وحدِّ الصفِّ الحاكم (SPEC §١٠٥/٥).
     #: **ولا يُشعل الخريطةَ وحدَه**: مفتاحُ `open_map_display` للسوق شرطٌ ثانٍ في التطبيق.
     open_map: bool = False
+    #: **أدنى حزمةٍ يستقبل بها الكابتن** — دونها تُعرض شاشةُ التحديث بدل «ابدأ الاستقبال»، وحسابُه والدعمُ مفتوحان
+    min_online_build: int | None = None
+
+
+class CaptainVersionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    driver_id: uuid.UUID
+    name: str
+    phone: str
+    build: int | None
+    #: `update_screen`: تظهر له شاشةُ التحديث · `call`: لا تطبيقَ نشطاً عنده فلا تظهر — يتواصل معه المالك
+    state: Literal["update_screen", "call"]
+    last_seen_at: datetime | None
+
+
+class CaptainVersionsOut(BaseModel):
+    """**تقدّمُ التحديث الإجباريّ** — المعتمدون وحدَهم وبلا حسابات التجربة."""
+
+    minimum: int | None
+    updated: int
+    remaining: int
+    rows: list[CaptainVersionOut]

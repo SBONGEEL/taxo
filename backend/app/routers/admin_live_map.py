@@ -83,7 +83,7 @@ async def live_map(
         active_rides=[ActiveRideOut.model_validate(row) for row in active],
         # **التجربةُ تُرسم ولا تُعدّ** (§٧٦-ل)
         counts=LiveCountsOut(
-            online_drivers=sum(1 for row in drivers if not row.is_test),
+            online_drivers=sum(1 for row in drivers if not row.is_test and row.state != "silent"),
             active_rides=sum(
                 1 for row in active if not row.is_test and row.status not in live_map_service.PENDING_STATUSES
             ),

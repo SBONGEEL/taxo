@@ -180,6 +180,9 @@ async def estimate_ride(
     # **الحارسُ نفسُه الذي يمنع عند الطلب** (`rides.reject_stop_at_dropoff`):
     # قبولٌ هنا ورفضٌ عند التأكيد يجعل الراكبَ يبني على رقمٍ ثم يُردّ
     rides_service.reject_stop_at_dropoff(payload.stops, _coords(payload.dropoff))
+    rides_service.reject_going_nowhere(
+        _coords(payload.pickup), _coords(payload.dropoff), payload.stops, hourly=payload.hourly_hours is not None
+    )
     # **وفئةٌ لا تُطلب لا تُقدَّر** (SPEC §٦٧) — الحارسُ نفسُه الذي يمنع عند الطلب
     await categories.require_requestable(session, rider.country_code, payload.vehicle_category)
     # **والسوقُ المغلقُ لا يُقدَّر فيه** (SPEC §٧٤-أ/٢) — حسابُ التجربة يمرّ، **ولا تدقيقَ هنا**: التقديرُ قراءةٌ خالصة

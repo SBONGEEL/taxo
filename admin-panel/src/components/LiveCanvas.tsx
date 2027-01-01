@@ -101,11 +101,14 @@ export function agoLabel(seconds: number): string {
   return seconds < 60 ? `قبل ${seconds} ث` : `قبل ${Math.floor(seconds / 60)} د`;
 }
 
+const FADED: ReadonlySet<string> = new Set(["stale", "silent"]);
+
 const STATE_CLASS: Record<LiveDriver["state"], string> = {
   available: "free",
   to_pickup: "pickup",
   on_ride: "ride",
   stale: "stale",
+  silent: "stale silent",
 };
 
 /** يضبط شكلَ علامةٍ قائمة بدل بنائها — انظر ملاحظة «تُحدَّث ولا تُعاد» أعلاه.
@@ -126,7 +129,7 @@ function paintDriver(shell: HTMLElement, driver: LiveDriver, selected: boolean) 
     face.innerHTML = '<i class="ad-map-car-front"></i><i class="ad-map-car-back"></i>';
   }
   // **والوقتُ في ابنٍ لا يدور مع السيّارة**
-  const late = driver.state === "stale" && driver.seconds_since_update !== null ? agoLabel(driver.seconds_since_update) : null;
+  const late = FADED.has(driver.state) && driver.seconds_since_update !== null ? agoLabel(driver.seconds_since_update) : null;
   let ago = shell.querySelector<HTMLElement>(".ad-map-ago");
   if (late && !ago) {
     ago = document.createElement("small");
@@ -139,8 +142,8 @@ function paintDriver(shell: HTMLElement, driver: LiveDriver, selected: boolean) 
   }
   const label = driver.is_test ? `تجربة — ${driver.name}` : driver.name;
   face.title =
-    driver.state === "stale" && driver.seconds_since_update !== null
-      ? `${label} — آخر بثّ منذ ${driver.seconds_since_update} ثانية`
+    FADED.has(driver.state) && driver.seconds_since_update !== null
+      ? `${label} — آخرُ ظهورٍ ${agoLabel(driver.seconds_since_update)}`
       : label;
 }
 
@@ -293,7 +296,7 @@ export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = 
       slot.ids = group.ids;
       slot.marker.setLngLat(at);
       const face = slot.marker.getElement().firstElementChild as HTMLElement;
-      const quiet = group.ids.every((id) => driversRef.current.find((row) => row.driver_id === id)?.state === "stale");
+      const quiet = group.ids.every((id) => FADED.has(driversRef.current.find((row) => row.driver_id === id)?.state ?? ""));
       face.className = quiet ? "ad-map-bunch stale" : "ad-map-bunch";
       face.textContent = String(group.ids.length);
       face.title = `${group.ids.length} كباتن`;

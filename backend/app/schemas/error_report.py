@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -108,6 +108,26 @@ class ErrorGroupOut(BaseModel):
     regressed_at: datetime | None
     #: **سببُ الحسم أو الكتم** (أمرُ المالك ٢٠/١٢) — وبلا افتراضٍ كإخوته: من الصفِّ كلِّه
     status_note: str | None
+    #: **حالُ المفتوح بكلمة** — `null` جديد · `fixing` قيد الإصلاح · `watching` أُصلح وتحت المراقبة
+    stage: Literal["fixing", "watching"] | None
+    stage_note: str | None
+    stage_build: int | None
+
+
+class ErrorTodayOut(BaseModel):
+    """**كم شخصاً أصاب اليوم، وعلى أيِّ نسخٍ ظهر** — لما تعرضه الصفحةُ وحدَه. و`passed`: كم مستخدماً جديداً مرّ على نسخةٍ فيها الإصلاحُ بلا تكرار."""
+
+    group_id: uuid.UUID
+    people_today: int
+    releases: list[str]
+    passed: int | None = None
+
+
+class ErrorStageIn(BaseModel):
+    stage: Literal["new", "fixing", "watching"]
+    note: str | None = Field(default=None, max_length=300)
+    #: أوّلُ نسخةٍ فيها الإصلاح — حدثٌ منها أو أحدثَ يعيده «جديد»
+    build: int | None = Field(default=None, ge=1)
 
 
 class ErrorCloseIn(BaseModel):

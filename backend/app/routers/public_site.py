@@ -208,6 +208,7 @@ async def app_version(
         release_notes=verdict.release_notes,
         reminder_hours=verdict.reminder_hours,
         open_map=verdict.open_map,
+        min_online_build=verdict.min_online_build,
     )
 
 

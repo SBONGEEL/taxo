@@ -485,6 +485,13 @@ class RidingAsRider(Conflict):
     message = "لديك رحلةٌ جاريةٌ راكباً — أنهِها أو ألغِها ثمّ ابدأ الاستقبال"
 
 
+class UpdateToGoOnline(Conflict):
+    """**نسخةٌ أقدمُ من حدِّ الاستقبال** (أمرُ المالك ١/١/٢٠٢٧) — ونصُّها يُقرأ في إغلاق المقبس كذلك: دون ١٢٣ بايتاً."""
+
+    code = "update_to_go_online"
+    message = "حدّث التطبيق من Google Play لتستقبل الطلبات"
+
+
 class WomenServiceUnavailable(Conflict):
     """طُلب تفضيلُ جنسٍ في دولةٍ خدمتُها النسائية مطفأة (المرحلة 10-ج)."""
 

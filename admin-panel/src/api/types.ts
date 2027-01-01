@@ -1513,7 +1513,8 @@ export interface LiveDriver {
   /** **ثلاثُ حالاتٍ لا اثنتان** — و«شاحبٌ» يعني بثّاً توقّف ولمّا ينقضِ
    * مفتاحُ حضوره. تُحسب في الخلفية لا هنا: لوحةٌ تحسبها بنفسها تفترق عن
    * الخلفية أولَ ما يتغيّر عمرُ الحضور، ولا شيءَ يفشل. */
-  state: "available" | "to_pickup" | "on_ride" | "stale";
+  /** `silent`: صمت هاتفُه ولم يوقف بيده — باهتٌ على الخريطة ساعةً، **ولا يُعدّ** في «متّصلون الآن» (أمرُ المالك ١/١/٢٠٢٧) */
+  state: "available" | "to_pickup" | "on_ride" | "stale" | "silent";
   /** ثوانٍ منذ آخر بثّ — و`null` تعني أن الختمَ غيرُ موجود (بثٌّ قديمٌ قبل
    * إضافة الختم)، فتُقرأ «غيرُ معلوم» لا «الآن». */
   seconds_since_update: number | null;
@@ -3034,6 +3035,8 @@ export interface AppRelease {
   open_map_min_build: number | null;
   /** **حدٌّ أدنى لكلِّ دولة** يحلّ محلَّ العامِّ فيها (SPEC §43، ٢٠٢٦-١١-٢٦) — `{"JO": 1573}`؛ فارغٌ = العامُّ في كلِّ الدول. */
   country_min_builds: Record<string, number>;
+  /** أدنى حزمةٍ يستقبل بها الكابتن — ودونها يفتح حسابَه والدعم ولا يتّصل */
+  min_online_build?: number | null;
   /** **أهذا هو الصفُّ الحاكم؟** — محسوبٌ في الخلفية لا بفرزِ صفحةٍ مقصوصة. */
   is_current: boolean;
   created_at: string;
@@ -3216,7 +3219,25 @@ export type ErrorGroupRow = {
   last_seen_release: string | null;
   /** **سببُ الحسم أو الكتم** (أمرُ المالك ٢٠/١٢) — ويُمحى بإعادة الفتح */
   status_note: string | null;
+  /** **حالُ المفتوح بكلمة** (أمرُ المالك ١/١/٢٠٢٧): `null` جديد · قيد الإصلاح · أُصلح وتحت المراقبة */
+  stage: "fixing" | "watching" | null;
+  stage_note: string | null;
+  stage_build: number | null;
 };
+
+/** كم شخصاً أصاب اليوم وعلى أيِّ نسخ — و`passed`: كم جديداً مرّ على نسخةٍ فيها الإصلاح بلا تكرار */
+export type ErrorToday = { group_id: string; people_today: number; releases: string[]; passed: number | null };
+
+/** **من حدّث من الكباتن ومن بقي** (أمرُ المالك ١/١/٢٠٢٧) */
+export type CaptainVersionRow = {
+  driver_id: string;
+  name: string;
+  phone: string;
+  build: number | null;
+  state: "update_screen" | "call";
+  last_seen_at: string | null;
+};
+export type CaptainVersions = { minimum: number | null; updated: number; remaining: number; rows: CaptainVersionRow[] };
 
 export type ErrorEventRow = {
   id: string;

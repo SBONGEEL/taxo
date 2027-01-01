@@ -627,7 +627,7 @@ async def online_driver_count(
     *,
     exclude: set[uuid.UUID] | frozenset[uuid.UUID] = frozenset(),
 ) -> int:
-    """**«كباتن متصلون»** — كما ترسمهم الخريطةُ الحيّة (`geo.connected`): حضورٌ حيّ، ومن انقطع بثُّه منذ قليلٍ ولم يوقف بيده.
+    """**«كباتن متصلون»** — حضورٌ حيٌّ وحدَه (`geo.online_now`)؛ والصامتُ على الخريطة باهتٌ ولا يُعدّ (أمرُ المالك ١/١/٢٠٢٧).
 
     عدّ من له مفتاح حضورٍ حيّ — لا من رفع `is_online` ثم اختفى.
 
@@ -638,7 +638,7 @@ async def online_driver_count(
     **و`exclude` كباتنُ التجربة** (SPEC §٦٥-ج): الفهرسُ لا يعرف الوسم، فيُطرحون
     بمعرّفاتهم — **ويُطرحون قبل السؤال عن حضورهم** فلا يُسأل عمّن لا يُعدّ.
     """
-    return sum(1 for driver_id in await geo.connected(redis, country) if driver_id not in exclude)
+    return sum(1 for driver_id in await geo.online_now(redis, country) if driver_id not in exclude)
 
 
 def parse_driver_id(member: str) -> uuid.UUID | None:  # pragma: no cover - أداة

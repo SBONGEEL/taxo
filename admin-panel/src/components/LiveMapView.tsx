@@ -9,7 +9,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { getLiveHeat } from "@/api/endpoints";
 import type { CountryCode, LiveDriver, LiveHeatCell, LiveHeatLayer, LiveHeatPeriod, LiveMap } from "@/api/types";
-import { LiveCanvas, type LiveSelection } from "@/components/LiveCanvas";
+import { agoLabel, LiveCanvas, type LiveSelection } from "@/components/LiveCanvas";
 import type { HeatPoint } from "@/lib/heat-layer";
 import { countsOf, ridesOf, useHeatPrefs, type HeatPrefs } from "@/lib/live-map";
 import { useSession } from "@/lib/session";
@@ -29,6 +29,7 @@ export const STATE_LABEL: Record<LiveDriver["state"], string> = {
   to_pickup: "في الطريق إلى الراكب",
   on_ride: "في رحلة",
   stale: "بثُّه توقّف",
+  silent: "هاتفُه صامت",
 };
 
 export const CATEGORY_LABEL: Record<string, string> = {
@@ -109,6 +110,7 @@ const DRIVER_LAYER: Record<LiveDriver["state"], keyof MapLayers> = {
   to_pickup: "busy",
   on_ride: "busy",
   stale: "stale",
+  silent: "stale",
 };
 
 const WAITING = new Set(["requested", "searching"]);
@@ -147,7 +149,8 @@ export function LiveMapView({
   );
   const counts = countsOf(data);
   const real = (allDrivers ?? []).filter((row) => !row.is_test);
-  const quiet = real.filter((row) => row.state === "stale").length;
+  // **الصامتُ يُرى ولا يُعدّ** (أمرُ المالك ١/١/٢٠٢٧) — «متّصلون الآن» من الخادم، وهو حضورٌ حيٌّ وحدَه
+  const quiet = real.filter((row) => row.state === "silent").length;
   const hidden = (allDrivers?.length ?? 0) - drivers.length;
   const peak = heatCells && heatCells.length > 0 ? Math.max(...heatCells.map((cell) => cell.weight)) : 1;
   const heatPoints = useMemo(
@@ -187,11 +190,11 @@ export function LiveMapView({
         {counts ? (
           <div className="ad-lmv-counts" aria-label="العدّاد">
             <span className="ad-lmv-count">
-              <b>{digits(String(counts.online_drivers))}</b> متّصلون
+              <b>{digits(String(counts.online_drivers))}</b> متّصلون الآن
             </span>
             {quiet > 0 ? (
-              <span className="ad-lmv-count" title="انقطع بثُّهم منذ قليل — يظهرون باهتين بوقت آخر تحديث">
-                منهم <b>{digits(String(quiet))}</b> تأخّر موقعُه
+              <span className="ad-lmv-count" title="هاتفُهم صامتٌ منذ أقلَّ من ساعة ولم يوقفوا بأيديهم — باهتون بوقت آخر ظهور، ولا يُحسبون متّصلين">
+                <b>{digits(String(quiet))}</b> هاتفُه صامت
               </span>
             ) : null}
             <span className="ad-lmv-count">
@@ -245,6 +248,7 @@ export function LiveMapView({
             </button>
           </div>
           <span className="ad-lmv-card-line">
+            {driver.state === "silent" && driver.seconds_since_update !== null ? `آخرُ ظهورٍ ${agoLabel(driver.seconds_since_update)} · ` : ""}
             {[driver.vehicle, CATEGORY_LABEL[driver.vehicle_category] ?? driver.vehicle_category, driver.plate_number]
               .filter(Boolean)
               .join(" · ")}

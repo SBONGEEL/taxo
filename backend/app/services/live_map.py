@@ -153,8 +153,12 @@ async def drivers_now(
     """
     # **بابٌ واحدٌ للخريطة والعدد** (`geo.connected`، أمرُ المالك ١/١/٢٠٢٧) — ومن انقطع بثُّه منذ قليلٍ يبقى باهتاً بوقت آخر ما وصل منه
     live: dict[uuid.UUID, tuple[float, float, str | None, str | None, int | None, int | None]] = {}
+    #: **صمت هاتفُه ولم يوقف بيده** — يُرسم باهتاً بوقت آخر ظهوره ولا يُعدّ في «متّصلون الآن»
+    quiet: set[uuid.UUID] = set()
     for driver_id, spot in (await geo.connected(redis, country)).items():
         data = spot.data
+        if not data:
+            quiet.add(driver_id)
         live[driver_id] = (
             spot.lat,
             spot.lng,
@@ -210,7 +214,7 @@ async def drivers_now(
                 plate_number=vehicle.plate_number if vehicle else None,
                 on_ride=driver.current_ride_id is not None,
                 ride_id=driver.current_ride_id,
-                state=_state_of(
+                state="silent" if driver.id in quiet and driver.current_ride_id is None else _state_of(
                     on_ride=driver.current_ride_id is not None,
                     age=silence,
                     limit=limit,

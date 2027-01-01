@@ -37,15 +37,16 @@ async def test_a_captain_whose_phone_went_quiet_stays_on_the_map_faded(client: A
     await redis.delete(geo.presence_key(driver_id))
     await redis.zadd("geo:contact:JO", {str(driver_id): int(time.time()) - 240})
     shown = await _map(client, headers)
-    assert [row["state"] for row in shown["drivers"]] == ["stale"]
+    assert [row["state"] for row in shown["drivers"]] == ["silent"]
     assert 239 <= shown["drivers"][0]["seconds_since_update"] <= 250
-    assert shown["drivers"][0]["lat"] and shown["counts"]["online_drivers"] == 1
+    # **باهتٌ على الخريطة ولا يُعدّ في «متّصلون الآن»** (أمرُ المالك ١/١/٢٠٢٧ الثالث)
+    assert shown["drivers"][0]["lat"] and shown["counts"]["online_drivers"] == 0
 
     # والتوزيعُ لا يراه: للإدارة وحدَها
     row = shown["drivers"][0]
     assert await geo.nearby(redis, country_code=JO, lat=row["lat"], lng=row["lng"], radius_km=5) == []
 
-    # وبعد ربع ساعةٍ يزول أثرُه
+    # وبعد ساعةٍ يزول أثرُه
     await redis.zadd("geo:contact:JO", {str(driver_id): int(time.time()) - geo.KEPT_SECONDS - 5})
     assert (await _map(client, headers))["drivers"] == []
     assert await redis.zscore("geo:contact:JO", str(driver_id)) is None
@@ -74,7 +75,7 @@ async def test_every_place_says_the_same_number(client: AsyncClient, jordan_sett
     map_says = (await _map(client, headers))["counts"]["online_drivers"]
     overview = (await client.get("/admin/stats/overview", params={"country_code": "JO", "period": "today"}, headers=headers)).json()
     cities = (await client.get("/admin/captains-map", params={"country_code": "JO", "days": 7}, headers=headers)).json()
-    assert map_says == overview["online_drivers"] == cities["online_total"] == await stats.online_driver_count(redis, JO) == 3
+    assert map_says == overview["online_drivers"] == cities["online_total"] == await stats.online_driver_count(redis, JO) == 2
     assert overview["completed_total"] == 0
 
 

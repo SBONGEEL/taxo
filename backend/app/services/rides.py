@@ -355,6 +355,19 @@ async def completed_rides_of_driver(session: AsyncSession, driver_id: uuid.UUID)
 # ------------------------------------------------------------------- الطلب
 
 
+def reject_going_nowhere(pickup: Coordinates, dropoff: Coordinates, stops: Sequence[StopRequest], *, hourly: bool) -> None:
+    """**وجهةٌ هي مكانُ الانطلاق نفسُه** (أربعةُ طلباتٍ في ١/١/٢٠٢٧ بصفر كم، راكبٌ واحد) — يُقال له قبل أن يبحث عن كابتن.
+    ذهابٌ وعودةٌ بمحطّةٍ مشروع، وبالساعة لا وجهةَ لها. والحدُّ نصفُ قطر الالتقاء نفسُه كما في المحطّات."""
+    from app.services import geo as geo_service, pauses as pauses_service
+    from app.services.cancellation import _metres_between
+
+    if stops or hourly:
+        return
+    near = _metres_between(geo_service.Position(lat=pickup.lat, lng=pickup.lng), dropoff.lat, dropoff.lng)
+    if near <= pauses_service.ARRIVAL_RADIUS_METERS:
+        raise InvalidInput("الوجهة هي مكان الانطلاق نفسه — اختر وجهةً أخرى", field="dropoff")
+
+
 def reject_stop_at_dropoff(
     stops: Sequence[StopRequest], dropoff: Coordinates
 ) -> None:
@@ -491,6 +504,7 @@ async def request_ride(
     # ويصحّح، ومن قُبلت محطتُه ثم اختفى رسمُها **لا يفهم لماذا** — والكبتنُ
     # يقف عندها فعلاً فيُقرأ الإسقاطُ ظلماً له.
     reject_stop_at_dropoff(stops, dropoff)
+    reject_going_nowhere(pickup, dropoff, stops, hourly=hourly is not None)
 
     # **نطاقُ الخدمة — حدٌّ بالبلد لا بالمسافة** (قرارُ المالك ٢٠٢٦-٠٩-١٠).
     # **ومكانُه هنا لا في الراوتر** لعلّة السطور فوقه نفسِها: الحجزُ

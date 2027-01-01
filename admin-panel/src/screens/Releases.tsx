@@ -44,6 +44,7 @@ import { ConfirmDelete } from "@/components/ui/ConfirmDelete";
 import { Field, Select } from "@/components/ui/Field";
 import { ErrorNote, SuccessNote } from "@/components/ui/Feedback";
 import { GuestModeCard } from "@/components/GuestModeCard";
+import { CaptainVersionsCard } from "@/components/CaptainVersionsCard";
 import { LiveUpdatesCard } from "@/components/LiveUpdatesCard";
 import { FormErrors, useFormError } from "@/lib/form-errors";
 import { moment } from "@/lib/format";
@@ -94,6 +95,8 @@ interface Draft {
   hours: string;
   /** أدنى غلافٍ للخريطة المفتوحة — فارغٌ = لا غلاف */
   openMap: string;
+  /** أدنى حزمةٍ يستقبل بها الكابتن */
+  online: string;
   /** **حدُّ كلِّ دولة** — فارغٌ = الحدُّ العامّ فيها (SPEC §43، ٢٠٢٦-١١-٢٦) */
   countries: Record<string, string>;
 }
@@ -116,6 +119,7 @@ const EMPTY: Draft = {
   notes: "",
   hours: "24",
   openMap: "",
+  online: "",
   countries: {},
 };
 
@@ -189,6 +193,7 @@ export function ReleasesScreen() {
       notes: row.release_notes,
       hours: String(row.reminder_hours),
       openMap: row.open_map_min_build === null ? "" : String(row.open_map_min_build),
+      online: row.min_online_build == null ? "" : String(row.min_online_build),
       countries: Object.fromEntries(
         Object.entries(row.country_min_builds ?? {}).map(([code, value]) => [code, String(value)]),
       ),
@@ -233,6 +238,7 @@ export function ReleasesScreen() {
       release_notes: draft.notes.trim(),
       reminder_hours: Number(draft.hours === "" ? "24" : draft.hours),
       open_map_min_build: draft.openMap ? Number(draft.openMap) : null,
+      min_online_build: draft.app === "driver" && draft.online ? Number(draft.online) : null,
       country_min_builds: Object.fromEntries(
         Object.entries(draft.countries)
           .filter(([, value]) => value.length > 0)
@@ -277,6 +283,7 @@ export function ReleasesScreen() {
         <SuccessNote message={done} />
 
         {/* **ما يصل بلا متجر** (أمرُ المالك ٣١/١٢ الرابع) */}
+        <CaptainVersionsCard />
         <LiveUpdatesCard />
 
         {/* **وضعُ الضيف لكلِّ تطبيق** (SPEC §٧٦-ن/٤) */}
@@ -416,6 +423,16 @@ export function ReleasesScreen() {
                   })
                 }
               />
+              {draft.app === "driver" ? (
+                <Field
+                  label="أدنى إصدارٍ يستقبل به الكابتن (فارغٌ = بلا شرط)"
+                  name="min_online_build"
+                  dir="ltr"
+                  inputMode="numeric"
+                  value={draft.online}
+                  onChange={(event) => setDraft({ ...draft, online: event.target.value.replace(/\D/g, "") })}
+                />
+              ) : null}
               <Field
                 label="كتمُ التنبيه الاختياريّ (ساعة) — 0: في كلِّ فتح"
                 name="reminder_hours"

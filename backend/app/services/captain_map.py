@@ -61,9 +61,9 @@ async def online_cells(session: AsyncSession, redis: Redis, country: CountryCode
             )
         ).all()
     }
-    # **المتّصلون من الباب الواحد** (`geo.connected`) — فلا يقول هذا القسمُ رقماً غيرَ الخريطة فوقه
+    # **المتّصلون من الباب الواحد** (`geo.online_now`) — فلا يقول هذا القسمُ رقماً غيرَ الخريطة فوقه
     found: Counter[tuple[float, float]] = Counter()
-    for driver_id, spot in (await geo.connected(redis, country)).items():
+    for driver_id, spot in (await geo.online_now(redis, country)).items():
         if str(driver_id) not in test_ids:
             found[(_cell(spot.lat), _cell(spot.lng))] += 1
     return found
@@ -171,7 +171,7 @@ async def areas(
         r[0], r[1], r[2] = int(n), int(a or 0), int(act or 0)
 
     # **المتّصلون الآن** من مفاتيح الحضور الحيّة — ثمّ مدينةُ كلٍّ من صفّه
-    alive = list(await geo.connected(redis, country))
+    alive = list(await geo.online_now(redis, country))
     if alive:
         for city, n in (
             await session.execute(

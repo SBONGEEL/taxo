@@ -794,8 +794,19 @@ FRESH_WAIT_SECONDS = 2.0
 _FRESH_POLL_SECONDS = 0.2
 #: **موقعٌ أقدمُ من هذا لا يُعرض عليه طلبٌ حتى يجيب بموقعه الآن** (أمرُ المالك ١/١/٢٠٢٧) — والساكنُ كذلك: يجيب في لحظةٍ إن كان حيّاً
 OLD_POSITION_SECONDS = 180
+#: **لم يصل من هاتفه شيءٌ منذ هذا ⇐ صامت** (أمرُ المالك ١/١/٢٠٢٧: «إن لم يرد هاتفه، فانتقل لغيره مباشرة») — نبضةُ الساكن كلَّ ٤٥ ثانية،
+#: ومن قُدُم موقعُه سُئل للتوّ ولم يُجب. **بطاقتُه تصله** إن عاد، **والتالي تصله معه** فلا تُنتظر ثوانيه
+MUTE_SECONDS = 60
+#: كم صامتاً يُتخطّى في الدور الواحد قبل أن يُكتفى
+MUTE_SKIPPED = 4
 #: كم من الأقرب يُسأل حين يكون موقعُه قديماً — ومن بعدهم وموقعُه قديمٌ ينتظر دورَه
 OLD_ASKED = 20
+
+
+def mute(presence: geo.DriverPresence, now: float | None = None) -> bool:
+    """أصمت هاتفُه؟ — من آخر اتّصالٍ (موقعٍ أو نبضة)."""
+    last = max(presence.at or 0, presence.seen or 0)
+    return (time.time() if now is None else now) - last > MUTE_SECONDS
 
 
 def _km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
@@ -1305,6 +1316,22 @@ async def _run(ride_id: uuid.UUID) -> None:
                         # **و«كم كابتناً» في التفاوض من إعداده** (§٩٢-أ/٣) — يدور الطلبُ بينهم ولا يزيدون عليه
                         fresh_allowed=bargain is None or not bargain.max_drivers or served_count < bargain.max_drivers,
                     )
+                    # **والأقربُ الصامتُ لا يأخذ دوراً وحدَه** — يُعرض على من بعده معه حتى يأتي من يردّ هاتفُه. والتفاوضُ كابتنٌ واحدٌ كما كان
+                    while bargain is None and rules.mode is not DispatchMode.BROADCAST and chosen and len(chosen) <= MUTE_SKIPPED and all(mute(p) for p in chosen):
+                        more = await _next_batch(
+                            session,
+                            redis,
+                            ride=ride,
+                            wanted=1,
+                            gender=match,
+                            test=test,
+                            rules=rules,
+                            skip={driver_id for driver_id, until in busy.items() if until > now} | {p.driver_id for p in chosen},
+                            fresh_allowed=True,
+                        )
+                        if not more:
+                            break
+                        chosen = [*chosen, *more]
                 if chosen:
                     user_ids = {
                         driver_id: user_id

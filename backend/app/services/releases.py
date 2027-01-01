@@ -41,6 +41,8 @@ class VersionVerdict:
     reminder_hours: int | None
     #: **أيُرسم MapLibre في هذا الغلاف؟** (SPEC §١٠٥/٥) — لا سجلَّ أو لا حدَّ أو لا رقمَ = لا
     open_map: bool = False
+    #: **أدنى حزمةٍ يستقبل بها** — ومن دونها يفتح تطبيقَه وحسابَه والدعم ولا يتّصل
+    min_online_build: int | None = None
 
 
 #: **لا سجلَّ = لا تدخّل.** والغيابُ هنا يعطّل الحجبَ لا التطبيق.
@@ -222,6 +224,7 @@ async def verdict_for(
         release_notes=release.release_notes,
         reminder_hours=release.reminder_hours,
         open_map=open_map_allowed(release, build),
+        min_online_build=release.min_online_build,
     )
     return spare_who_cannot_update(verdict, platform=platform, android=android, gms=gms)
 
@@ -356,6 +359,11 @@ async def _require_second_permission(
         )
 
 
+def _check_online(build: int, minimum: int | None) -> None:
+    if minimum is not None and minimum > build:
+        raise InvalidInput("حدُّ الاستقبال فوق رقم الإصدار — لا يتّصل أحدٌ ولا نسخةَ أحدثَ يحمّلها.", field="min_online_build")
+
+
 async def create(
     session: AsyncSession,
     *,
@@ -371,6 +379,7 @@ async def create(
     source: ReleaseSource = ReleaseSource.DEFAULT,
     country_min_builds: dict[str, int] | None = None,
     country_confirmation: dict[str, int] | None = None,
+    min_online_build: int | None = None,
 ) -> AppRelease:
     """يضيف إصداراً — **بعد أن يطرق رابطَه ويستأذن مرّتين**."""
     if min_supported_build > build:
@@ -379,6 +388,7 @@ async def create(
         )
     limits = dict(country_min_builds or {})
     _check_country_limits(build, limits)
+    _check_online(build, min_online_build)
     exists = await session.scalar(
         select(AppRelease).where(
             AppRelease.app == app,
@@ -416,6 +426,7 @@ async def create(
         reminder_hours=reminder_hours,
         open_map_min_build=open_map_min_build,
         country_min_builds=limits,
+        min_online_build=min_online_build,
     )
     session.add(release)
     await session.flush()
@@ -441,6 +452,7 @@ async def update(
     open_map_min_build: int | None = None,
     country_min_builds: dict[str, int] | None = None,
     country_confirmation: dict[str, int] | None = None,
+    min_online_build: int | None = None,
 ) -> dict[str, dict[str, object]]:
     """يعدّل صفّاً قائماً — **ولا يُعدَّل رقمُ الإصدار ولا تطبيقُه ولا نظامُه**.
 
@@ -456,6 +468,7 @@ async def update(
         )
     limits = dict(country_min_builds or {})
     _check_country_limits(release.build, limits)
+    _check_online(release.build, min_online_build)
     await _require_second_permission(
         session,
         app=release.app,
@@ -479,6 +492,7 @@ async def update(
         ("reminder_hours", reminder_hours),
         ("open_map_min_build", open_map_min_build),
         ("country_min_builds", limits),
+        ("min_online_build", min_online_build),
     ):
         before = getattr(release, field)
         if before != value:

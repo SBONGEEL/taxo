@@ -204,7 +204,7 @@ class Connected:
 
 
 async def connected(redis: Redis, country_code: CountryCode) -> dict[uuid.UUID, Connected]:
-    """**المتّصلون الآن للإدارة — بابٌ واحد** للخريطة والعدد في الرئيسيّة وبطاقة النطاق وأعداد المدن، فلا يقول موضعان رقمين."""
+    """**من يُرسم على خريطة الإدارة** — الحاضرون، ومعهم من صمت منذ أقلَّ من ساعةٍ ولم يوقف بيده (`data` فارغة). **والعددُ من `online_now`**."""
     now = int(time.time())
     found: dict[uuid.UUID, Connected] = {}
     members = [_text(m) for m in await redis.zrange(geo_key(country_code), 0, -1)]
@@ -234,6 +234,11 @@ async def connected(redis: Redis, country_code: CountryCode) -> dict[uuid.UUID, 
         pipe.zrem(_contact_key(country_code), *old)
         await pipe.execute()
     return found
+
+
+async def online_now(redis: Redis, country_code: CountryCode) -> dict[uuid.UUID, Connected]:
+    """**«متّصلون الآن»** — حضورٌ حيٌّ وحدَه (أمرُ المالك ١/١/٢٠٢٧): الصامتُ يبقى على الخريطة باهتاً ساعةً **ولا يُعدّ**."""
+    return {driver_id: spot for driver_id, spot in (await connected(redis, country_code)).items() if spot.data}
 
 
 def _text(value: object) -> str:

@@ -19,6 +19,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -35,6 +36,8 @@ from app.schemas.error_report import (
     ErrorGroupDetailOut,
     ErrorGroupOut,
     ErrorSummaryOut,
+    ErrorStageIn,
+    ErrorTodayOut,
     ErrorTrendOut,
 )
 from app.services import audit, error_stats
@@ -145,6 +148,19 @@ async def error_trend(
         ErrorTrendOut(group_id=gid, hours=hours, buckets=buckets)
         for gid, buckets in series.items()
     ]
+
+
+@router.get("/today", response_model=list[ErrorTodayOut])
+async def error_today(
+    _reader: ErrorsReader, session: DbSession, ids: str = Query(description="مُعرِّفاتٌ مفصولةٌ بفاصلة")
+) -> list[ErrorTodayOut]:
+    """كم شخصاً أصاب كلُّ عطلٍ اليوم وعلى أيِّ نسخ — **قبل `/{group_id}`** كأختيه."""
+    parsed: list[uuid.UUID] = []
+    for raw in ids.split(",")[:200]:
+        with contextlib.suppress(ValueError):
+            parsed.append(uuid.UUID(raw.strip()))
+    found = await error_stats.today(session, parsed)
+    return [ErrorTodayOut(group_id=i, people_today=n, releases=r, passed=p) for i, (n, r, p) in found.items()]
 
 
 @router.get("/{group_id}", response_model=ErrorGroupDetailOut)
@@ -273,6 +289,26 @@ async def ignore_error_group(
     حينها يبني على أنّ شيئاً عولج ولم يُعالَج.
     """
     return await _set_status(session, admin, group_id, ErrorStatus.IGNORED, "كُتم", payload.note if payload else None)
+
+
+@router.post("/{group_id}/stage", response_model=ErrorGroupOut)
+async def stage_error_group(group_id: uuid.UUID, payload: ErrorStageIn, admin: ErrorsReader, session: DbSession) -> ErrorGroupOut:
+    """**«قيد الإصلاح» و«أُصلح وتحت المراقبة»** (أمرُ المالك ١/١/٢٠٢٧) — **ويبقى مفتوحاً**: كلمةٌ تقول أين وصل لا بابُ إخفاء."""
+    group = await _locked_group(session, group_id)
+    if group.status is not ErrorStatus.OPEN:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="العطلُ مغلق — أعد فتحَه أوّلاً")
+    before = group.stage or "new"
+    group.stage = None if payload.stage == "new" else payload.stage
+    group.stage_note = (payload.note or "").strip() or None
+    group.stage_build = payload.build if payload.stage == "watching" else None
+    group.stage_at = func.now() if group.stage else None
+    await audit.record(
+        session, actor=admin, action=AuditAction.UPDATE, entity_type="error_group", entity_id=group.id,
+        details={"stage_from": before, "stage_to": payload.stage, "note": group.stage_note, "build": payload.build},
+    )
+    await session.commit()
+    await session.refresh(group)
+    return ErrorGroupOut.model_validate(group)
 
 
 @router.post("/{group_id}/reopen", response_model=ErrorGroupOut)

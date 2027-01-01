@@ -136,6 +136,7 @@ celery_app = Celery(
         "app.tasks.signup_countries",
         "app.tasks.traffic",
         "app.tasks.live_heat",
+        "app.tasks.captain_wake",
         "app.tasks.demand_stats",
         "app.tasks.trip_invoices",
         "app.tasks.document_reminders",
@@ -403,6 +404,8 @@ celery_app.conf.update(
         },
         # **ساعاتُ العمل** (§٦٢-ج/٣٧): دقيقةٌ كلَّ دقيقة — ومفتاحُ الدقيقة يمنع عدَّها مرّتين
         # **عيّنةُ الحضور للخريطة الحراريّة** (أمرُ المالك ٢٠٢٦-١٢-٠٧ ليلاً الثالث/٢) — كلَّ خمس دقائق، من فهرس GEO لا من تيّار المواقع
+        # **إيقاظُ هاتف الكابتن الصامت** (أمرُ المالك ١/١/٢٠٢٧)
+        "captain-wake": {"task": "app.tasks.captain_wake.sweep", "schedule": 60.0},
         "sample-live-presence": {
             "task": "app.tasks.live_heat.sample_presence",
             "schedule": 300.0,

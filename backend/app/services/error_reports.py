@@ -110,6 +110,12 @@ def fingerprint_of(payload: ErrorReportIn, *, message: str, stack: str | None) -
     return hashlib.sha256("\u0000".join(parts).encode("utf-8")).hexdigest()
 
 
+def release_build(release: str | None) -> int | None:
+    """رقمُ الشاشات التي وقع عليها — `rn.2417+2402` ⇐ 2417 (تحديثٌ مباشر) و`rn+2419` ⇐ 2419 (ما في الحزمة) و`2.0+2010` ⇐ 2010."""
+    found = re.match(r"^rn\.(\d+)|^[^+]*\+(\d+)", release or "")
+    return int(found.group(1) or found.group(2)) if found else None
+
+
 async def record(session: AsyncSession, payload: ErrorReportIn) -> ErrorEvent:
     """يُنظِّف ثمّ يُجمِّع ثمّ يُقيِّد — **بهذا الترتيب**.
 
@@ -123,6 +129,7 @@ async def record(session: AsyncSession, payload: ErrorReportIn) -> ErrorEvent:
     لا يجوز أن يُطيل قفلاً على مالِ أحد.
     """
     now = datetime.now(UTC)
+    at_build = release_build(payload.release)
 
     message = scrub.scrub_text(payload.message)
     stack = scrub.scrub_stack(payload.stack)
@@ -171,6 +178,11 @@ async def record(session: AsyncSession, payload: ErrorReportIn) -> ErrorEvent:
                 "regressed_at": case(
                     (ErrorGroup.status == ErrorStatus.RESOLVED, now),
                     else_=ErrorGroup.regressed_at,
+                ),
+                # **«أُصلح وتحت المراقبة» يكذّبه حدثٌ من نسخةٍ فيها الإصلاح** ⇐ «جديد» من جديد. ومن نسخةٍ أقدمَ لا يغيّر شيئاً
+                "stage": case(
+                    ((ErrorGroup.stage == "watching") & (ErrorGroup.stage_build.is_not(None)) & (ErrorGroup.stage_build <= (at_build or 0)), None),
+                    else_=ErrorGroup.stage,
                 ),
             },
         )

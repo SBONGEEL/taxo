@@ -99,6 +99,10 @@ async def go_online(
     )
     if riding is not None:
         raise RidingAsRider()
+    # **ونسخةٌ دون حدِّ الاستقبال لا تتّصل** (أمرُ المالك ١/١/٢٠٢٧) — هنا فيمرّ به المقبسُ والضغطةُ والعودةُ بعد الانقطاع معاً
+    from app.services import captain_versions
+
+    await captain_versions.require_fresh(session, driver)
     context = await presence_context(session, driver)
     driver.is_online = True
     # **اتّصالٌ جديدٌ بلا استراحةٍ قديمة** (البند ٤٤)
