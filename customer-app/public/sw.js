@@ -88,6 +88,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   // الخلفية والخرائط والخطوط: شبكةٌ دائماً، بلا وساطة
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  // **ونسخةُ الآيفون لها عاملُها** (`/n/sw.js`) — قشرةُ هذا لا تُعرض مكانَ صفحتها
+  if (url.pathname.startsWith("/n/")) return;
 
   // التنقّل: الشبكةُ أوّلاً **في مهلتها** (§٦٢-د/٦)، والقشرةُ المحفوظةُ بعدها أو عند الانقطاع
   if (request.mode === "navigate") {

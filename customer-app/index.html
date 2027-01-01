@@ -12,6 +12,16 @@
     <meta name="theme-color" content="#f4f1ea" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- **الآيفونُ على نسخة التطبيق الجديدة** (أمرُ المالك ١/١/٢٠٢٧، SPEC §١٩٢) — الرابطُ والأيقونةُ والجلسةُ كما هي، و`/n/go.js` (يُنشر مع كلِّ
+         نسخة) ينقله إليها. **غاب الملفُّ أو انقطعت الشبكة ⇒ هذه الصفحةُ كما كانت**. ولا أثرَ على غلاف أندرويد، ولا على صفحات الدفع والتتبّع والشحن -->
+    <script>
+      (function () {
+        var ua = navigator.userAgent;
+        var apple = /iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        var ours = /^\/($|index\.html$|login|register|rides|account|offers|wallet\/?$)/.test(location.pathname);
+        if (apple && ours && !window.Capacitor && !/[?&]old=1/.test(location.search)) document.write('<script src="/n/go.js?t=' + Date.now() + '"><\/script>');
+      })();
+    </script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icons/taxo.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
