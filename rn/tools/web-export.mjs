@@ -49,11 +49,21 @@ for (const kind of ['', 'cjs/']) {
 }
 
 const raw = `${out}.raw`;
-execFileSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', raw, ...(process.argv.includes('--debug') ? ['--no-minify'] : [])], {
-  cwd: app,
-  stdio: 'inherit',
-  env: { ...process.env, CI: '1', EXPO_PUBLIC_TAXO_WEB_BASE: BASE },
-});
+// **إعدادُ المتصفّح يُضاف لهذا التصدير وحدَه ثمّ يعود الملفُّ كما كان**: `app.config.ts` من بصمة الحزمة الأصليّة (`check-runtime`) ولا يمسّها المتصفّحُ في شيء
+const config = join(app, 'app.config.ts');
+const original = readFileSync(config, 'utf8');
+const anchor = '\n  ios: {\n';
+if (original.split(anchor).length !== 2) throw new Error('app.config.ts تغيّر: لا موضعَ لإعداد المتصفّح');
+try {
+  writeFileSync(config, original.replace(anchor, `\n  web: { bundler: 'metro', output: 'single' },\n  experiments: { baseUrl: '${BASE}' },${anchor}`));
+  execFileSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', raw, ...(process.argv.includes('--debug') ? ['--no-minify'] : [])], {
+    cwd: app,
+    stdio: 'inherit',
+    env: { ...process.env, CI: '1', EXPO_PUBLIC_TAXO_WEB_BASE: BASE },
+  });
+} finally {
+  writeFileSync(config, original);
+}
 mkdirSync(out, { recursive: true });
 cpSync(join(raw, '_expo'), join(out, '_expo'), { recursive: true });
 cpSync(join(raw, 'assets'), join(out, 'assets'), { recursive: true });
