@@ -82,7 +82,7 @@ class SafeViewsPackage : ReactPackage, ViewManagerOnDemandReactPackage {
     val stock = runCatching { ReactViewManager().addView(ReactViewGroup(context), ReactViewGroup(context), 3) }.exceptionOrNull()
     val parent = ReactViewGroup(context)
     val ours = runCatching { SafeViewManager().addView(parent, ReactViewGroup(context), 3) }.exceptionOrNull()
-    Log.i("TaxoSafeViews", "stock=${stock?.javaClass?.simpleName} safe=${ours?.javaClass?.simpleName} children=${parent.childCount}")
+    Log.i("TaxoSafeViews", "stock=${stock?.javaClass?.simpleName} safe=${ours?.javaClass?.simpleName} children=${parent.childCount} fast=${runCatching { Class.forName(SafeViewManager::class.java.name + "\$\$PropsSetter") }.isSuccess}")
     context.getSharedPreferences(CRASHES, Context.MODE_PRIVATE).let { if (it.getString("name", null) == "ViewMisplaced") it.edit().clear().apply() }
   }
 
