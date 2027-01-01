@@ -64,6 +64,7 @@ public class OnlinePlugin extends Plugin {
 
     @PluginMethod
     public void stop(PluginCall call) {
+        getContext().getSharedPreferences(LauncherPlugin.PREFS, android.content.Context.MODE_PRIVATE).edit().putBoolean(OnlineService.WANTED, false).apply();
         getContext().stopService(new Intent(getContext(), OnlineService.class));
         call.resolve();
     }

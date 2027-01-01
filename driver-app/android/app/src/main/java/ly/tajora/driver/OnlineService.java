@@ -227,6 +227,8 @@ public class OnlineService extends Service {
     /** نوعُ رسالة الإيقاظ كما يرسلها الخادم ({@code push.channels.WAKE_KIND}) */
     static final String WAKE = "presence_wake";
     private static final String NOW = "send_now";
+    /** <b>لم يوقف بيده</b> — غيرُ {@code online} التي تموت مع الخدمة: النظامُ قد يوقفها بهدوءٍ والكابتنُ يظنّ أنه متّصل */
+    static final String WANTED = "online_wanted";
     private static final String START_URL = "online_start_url";
     private static final String START_BEARER = "online_start_bearer";
     private static final String START_INTERVAL = "online_start_interval";
@@ -238,6 +240,7 @@ public class OnlineService extends Service {
         SharedPreferences prefs = getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE);
         String url = from.getStringExtra("endpoint");
         String bearer = from.getStringExtra("token");
+        if (!prefs.getBoolean(WANTED, false)) prefs.edit().putBoolean(WANTED, true).apply();
         if (url == null || bearer == null || (url.equals(prefs.getString(START_URL, null)) && bearer.equals(prefs.getString(START_BEARER, null)))) return;
         prefs.edit().putString(START_URL, url).putString(START_BEARER, bearer)
                 .putLong(START_INTERVAL, from.getLongExtra("interval_ms", 0L))
@@ -247,13 +250,13 @@ public class OnlineService extends Service {
 
     /**
      * <b>إيقاظٌ برسالةٍ صامتة</b> (أمرُ المالك ١/١/٢٠٢٧: «أيقظ هاتفه بإشعارٍ صامتٍ ليعود متصلاً إن أمكن») — تعود الخدمةُ بآخر ندائها وتبثّ الآن.
-     * <b>ومن أوقف بيده لا يعود</b>: {@code online} تُطفأ مع الإيقاف. وإن رفض النظامُ بدءَها من الخلفيّة فلا شيء — ولا يسقط التطبيق.
+     * <b>ومن أوقف بيده لا يعود</b>: {@link #WANTED} تُطفأ بيده وحدَها. وإن رفض النظامُ بدءَها من الخلفيّة فلا شيء — ولا يسقط التطبيق.
      */
     static void wake(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE);
         String url = prefs.getString(START_URL, null);
         String bearer = prefs.getString(START_BEARER, null);
-        if (!prefs.getBoolean("online", false) || url == null || bearer == null) return;
+        if (!prefs.getBoolean(WANTED, false) || url == null || bearer == null) return;
         Intent start = new Intent(context, OnlineService.class).putExtra("endpoint", url).putExtra("token", bearer).putExtra(NOW, true);
         if (prefs.getLong(START_INTERVAL, 0L) > 0) start.putExtra("interval_ms", prefs.getLong(START_INTERVAL, 0L));
         if (prefs.getLong(START_HEARTBEAT, 0L) > 0) start.putExtra("heartbeat_ms", prefs.getLong(START_HEARTBEAT, 0L));

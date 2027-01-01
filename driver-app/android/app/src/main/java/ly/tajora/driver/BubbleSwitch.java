@@ -117,7 +117,7 @@ final class BubbleSwitch {
 
     /** أُوقف — العلامةُ والخدمةُ والواجهة. */
     private static void stopped(Context c) {
-        prefs(c).edit().putBoolean("online", false).remove(LinkState.DOWN).remove(AFTER_RIDE).apply();
+        prefs(c).edit().putBoolean("online", false).putBoolean(OnlineService.WANTED, false).remove(LinkState.DOWN).remove(AFTER_RIDE).apply();
         if (!LauncherPlugin.tell("go_offline")) prefs(c).edit().putString(INTENT, "off").apply();
         c.stopService(new Intent(c, OnlineService.class));
         LauncherPlugin.wake(c);
