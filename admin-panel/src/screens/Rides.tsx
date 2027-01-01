@@ -285,7 +285,7 @@ export function RidesScreen() {
                 <Badge tone={STATUS_TONE[row.status]}>
                   {STATUS_LABEL[row.status]}
                 </Badge>
-                {row.search_reason ? <Badge tone="warn">{searchWord(row)}</Badge> : null}
+                {row.search_reason ? <Badge tone="warn">{SEARCH_REASON_LABEL[row.search_reason]}</Badge> : null}
                 {row.has_open_dispute ? (
                   <Badge tone="danger">نزاع</Badge>
                 ) : null}
