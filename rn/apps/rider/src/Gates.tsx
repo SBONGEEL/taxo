@@ -7,9 +7,8 @@ import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts, openStorePage, radius, setDisplayAllowed, setTapHaptics, space, useLiveUpdate, useUpdateHold } from '@taxo/core';
+import { fonts, installedBuild, openStorePage, radius, setDisplayAllowed, setTapHaptics, space, useLiveUpdate, useUpdateHold } from '@taxo/core';
 import { Button, PageTexture, Press, Txt, useUi, Wordmark } from '@taxo/ui';
-import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 
 import { ApiError, tokens } from '@/api/client';
@@ -35,16 +34,11 @@ const COUNTRY_KEY = 'taxo.update.country';
 
 const TITLE: Record<string, string> = { privacy_policy: tr('سياسة الخصوصية'), terms_of_use: tr('شروط الاستخدام') };
 
-async function ownBuild(): Promise<number | null> {
-  const build = Number((await App.getInfo()).build);
-  return Number.isFinite(build) && build > 0 ? build : null;
-}
-
-/** ما تذكّره الهاتفُ لهذه الحزمة — قبل أن يجيب الخادم */
-async function rememberedVersion(): Promise<AppVersion | null> {
+/** ما تذكّره الهاتفُ لهذه الحزمة — **يُقرأ قبل أوّل رسم** لا بعده */
+function rememberedVersion(): AppVersion | null {
   try {
     const kept = JSON.parse(localStorage.getItem(FORCED_KEY) ?? 'null') as { own: number; answer: AppVersion } | null;
-    return kept && kept.own === (await ownBuild()) ? kept.answer : null;
+    return kept && kept.own === installedBuild() ? kept.answer : null;
   } catch {
     return null;
   }
@@ -54,7 +48,7 @@ async function askVersion(): Promise<AppVersion | null> {
   const platform = Capacitor.getPlatform();
   if (platform !== 'android' && platform !== 'ios') return null;
   try {
-    const own = await ownBuild();
+    const own = installedBuild();
     const answer = await getAppVersion(APP, own, platform, null, localStorage.getItem(COUNTRY_KEY));
     const told: AppVersion = answer;
     if (told.state === 'forced' && own !== null) localStorage.setItem(FORCED_KEY, JSON.stringify({ own, answer: told }));
@@ -96,13 +90,10 @@ export function Gates({ children }: { children: ReactNode }) {
   useEffect(() => setTapHaptics(haptics), [haptics]);
   const display = useFeature(country, 'display_accessibility');
   useEffect(() => setDisplayAllowed(display), [display]);
-  const [verdict, setVerdict] = useState<AppVersion | null>(null);
+  const [verdict, setVerdict] = useState<AppVersion | null>(rememberedVersion);
   const [muted, setMuted] = useState(() => Date.now() < (Number(localStorage.getItem(SNOOZE_KEY) ?? '0') || 0));
   useOnShow(
     useCallback(() => {
-      void rememberedVersion().then((kept) => {
-        if (kept !== null) setVerdict((now) => now ?? kept);
-      });
       void askVersion().then((answer) => {
         if (answer !== null) setVerdict(answer);
       });

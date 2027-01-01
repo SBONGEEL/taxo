@@ -22,3 +22,10 @@ export function openStorePage(url: string): void {
   const store = id ? Linking.openURL(`market://details?id=${id}`) : Promise.reject(new Error('no store'));
   void store.catch(() => Linking.openURL(url)).catch(() => undefined);
 }
+
+/** **رقمُ الحزمة المثبَّتة — فوراً بلا انتظار** (نفسُ ما تقوله `App.getInfo().build` في الجسر)، لمن يحتاجه قبل أوّل رسم */
+export function installedBuild(): number | null {
+  const raw = requireOptionalNativeModule<{ build?: () => string }>('TaxoLegacy')?.build?.() || process.env.EXPO_PUBLIC_TAXO_VERSION_CODE || '0';
+  const build = Number(raw);
+  return Number.isFinite(build) && build > 0 ? build : null;
+}
