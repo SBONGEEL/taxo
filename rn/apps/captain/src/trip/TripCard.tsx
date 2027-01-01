@@ -25,6 +25,7 @@ import type { NextInstruction } from '@/lib/next-instruction';
 import { currencyLabel, digits, displayDecimals, formatAmount } from '@/lib/utils';
 
 import type { Approach } from '../home/useCaptainHome';
+import type { OfferWhy } from '../offers/log';
 import { useAppState } from '../state';
 import { StopStrip, TurnStrip } from './Guidance';
 import { Emergency, HourlyCash, HourlyStrip, PartyRow, PrefsRow, RefuseParcel, RiderRow } from './Extras';
@@ -34,6 +35,8 @@ export interface CancelReason {
   label: string;
   /** المصنَّفُ يُسقط الرسوم ويُدخل بلاغاً — فلا يُترك لنصٍّ حرّ */
   code?: 'gender_mismatch';
+  /** سببُه في أعداد اللوحة (SPEC §١٩٣) */
+  why?: OfferWhy;
 }
 
 const NO_SHOW: CancelReason = { label: tr('الراكب غير موجود') };
@@ -142,9 +145,13 @@ export function TripCard({ turn, position, ride, approach, car, busy, error, err
   // كابتنٌ بعيدٌ لم يجد سبباً يصف حالَه فاختارها بعد 80 ثانية ولم يصل
   const reasons: CancelReason[] = [
     ...CANCEL_REASONS.filter((option) => (option.code !== 'gender_mismatch' || genderPreference !== 'any') && (option !== NO_SHOW || ride.status === 'arrived')),
-    { label: ui.pick('الراكب بعيد عني', 'Client trop loin') },
+    { label: ui.pick('الراكب بعيد', 'Client trop loin'), why: 'far' },
+    { label: ui.pick('الأجرة قليلة', 'Tarif trop bas'), why: 'low_fare' },
+    { label: ui.pick('الوجهة لا تناسبني', 'Destination peu pratique'), why: 'destination' },
+    { label: ui.pick('مشغول الآن', 'Occupé pour le moment'), why: 'busy' },
     { label: ui.pick('الراكب طلب الإلغاء', 'Le client a demandé l’annulation') },
     { label: ui.pick('عطل في السيارة أو ظرف طارئ', 'Panne ou imprévu') },
+    { label: ui.pick('سبب آخر', 'Autre raison'), why: 'other' },
   ];
 
   // «حتى الآن» حين دخل العدّادَ انتظارٌ أو وقفة؛ و«سعر متفاوض عليه» لا يُكتب «تقديرياً» — كما في الأصل

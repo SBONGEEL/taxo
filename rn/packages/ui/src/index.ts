@@ -18,6 +18,7 @@ export { ErrorBoundary, QuietBoundary, type ErrorTexts } from './system/ErrorBou
 export { Landmark, type LandmarkName, isLandmark } from './system/Landmark';
 export { NASHMI_STICKERS, Nashmi, NashmiFarewell, type NashmiKind, type NashmiProps, NashmiRefreshing, NashmiSticker, type NashmiStickerText, NashmiToast, isNashmiSticker, nashmiHeight, useNashmiCheer } from './system/Nashmi';
 export { Dashes } from './system/Dashes';
+export { EmailCard, type EmailDoor } from './system/EmailCard';
 export { DriveGame } from './system/DriveGame';
 export { GameIntro, INTRO_TIMES, type IntroMemory, introStep, useGameIntro } from './system/GameIntro';
 export { Face } from './system/Face';

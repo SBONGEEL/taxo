@@ -275,17 +275,15 @@ jobs:
           mkdir -p "$RUNNER_TEMP/maps"; mv "$out"/_expo/static/js/android/*.map "$RUNNER_TEMP/maps/"
           echo "CODE=$code" >> "$GITHUB_ENV"; echo "CHANNEL=$channel" >> "$GITHUB_ENV"
           # **نسخةُ الآيفون من الإيداع نفسِه** (أمرُ المالك ١/١/٢٠٢٧) — وتُفتح بمحرّك Safari قبل أن تصير ناتجاً
-          if [ "${{ matrix.app }}" = rider ]; then
-            node ../../tools/web-export.mjs "$RUNNER_TEMP/web"
-            if grep -rqF "$not" "$RUNNER_TEMP/web/_expo"; then echo "✗ عنوانُ القناة الأخرى في نسخة الآيفون"; exit 1; fi
-            mkdir -p "$RUNNER_TEMP/pw"; cd "$RUNNER_TEMP/pw"; npm init -y >/dev/null; npm i --no-audit --no-fund playwright@1.56 >/dev/null
-            npx playwright install --with-deps webkit >/dev/null
-            node "$GITHUB_WORKSPACE/rn/tools/web-smoke.mjs" "$RUNNER_TEMP/web" "$RUNNER_TEMP/maps/web-login.png"
-          fi
+          node ../../tools/web-export.mjs "${{ matrix.app }}" "$RUNNER_TEMP/web"
+          if grep -rqF "$not" "$RUNNER_TEMP/web/_expo"; then echo "✗ عنوانُ القناة الأخرى في نسخة الآيفون"; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/pw"; cd "$RUNNER_TEMP/pw"; npm init -y >/dev/null; npm i --no-audit --no-fund playwright@1.56 >/dev/null
+          npx playwright install --with-deps webkit >/dev/null
+          node "$GITHUB_WORKSPACE/rn/tools/web-smoke.mjs" "$RUNNER_TEMP/web" "$RUNNER_TEMP/maps/web-login.png"
       - uses: actions/upload-artifact@v4
-        if: env.CODE != '' && matrix.app == 'rider'
+        if: env.CODE != ''
         with:
-          name: web-rider-${{ env.CHANNEL }}-${{ env.CODE }}
+          name: web-${{ matrix.app }}-${{ env.CHANNEL }}-${{ env.CODE }}
           path: ${{ runner.temp }}/web
           retention-days: 30
           if-no-files-found: error

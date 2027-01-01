@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, AppState, BackHandler, Image, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_TRIAL, elevation, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen, useKeepApp } from '@taxo/core';
-import { holdSheets, type BarTab, Button, ChatSheet, dismissOpening, DriveGame, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice, useGameIntro } from '@taxo/ui';
+import { holdSheets, type BarTab, Button, ChatSheet, dismissOpening, DriveGame, EmailCard, FloatBar, LineIcon, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Press, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice, useGameIntro } from '@taxo/ui';
 
 import type { Ride } from '@/api/types';
 import { dismissNotice, presentNotice, useNotices } from '@/components/PushNotices';
@@ -77,6 +77,9 @@ import { GiftPoints } from './wallet/GiftPoints';
 import { Debt } from './wallet/Debt';
 import { Ledger, Wallet, Withdrawals } from './wallet/Wallet';
 import { ReportRide, SupportList, SupportThread } from './support/Support';
+import { emailDoor } from './email-door';
+import { IphoneStart, useIphoneNearby } from './iphone';
+import { OfferQuestion } from './offers/OfferQuestion';
 import { useAppState } from './state';
 import { Collect } from './trip/Collect';
 import { EMERGENCY_EVENT } from './trip/Extras';
@@ -333,6 +336,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   // **إشعارُ النظام** (`App.tsx::PushRouter` في التطبيق الحاليّ): الواصلُ والتطبيقُ مفتوحٌ يُرسم بلاغاً من باب المقبس نفسِه — النظامُ لا
   // يرسم شيئاً حينها — والمنقورُ يفتح وجهتَه، **ومنه الذي فتح التطبيقَ من إغلاقه** (تحفظه الوحدةُ حتى نسمع)
   const [nearbyId, setNearbyId] = useState<string | null>(null);
+  useIphoneNearby(setNearbyId);
   /** خريطةُ الرئيسيّة كاملةَ الشاشة (`FullMap`) — بلا الشريط السفليّ */
   const [mapOpen, setMapOpen] = useState(false);
   // **اللعبةُ وهو متوقّفٌ وبلا طلبٍ ولا رحلة** — والطلبُ وإشعارُ الطلب القريب يغلقانها في الرسمة نفسِها
@@ -935,6 +939,10 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
           <Button testID="game-moving-ok" label={ui.pick('حسناً', 'D’accord')} kind="ink" size="md" onPress={game.unblock} />
         </View>
       </Sheet>
+
+      <IphoneStart />
+      <OfferQuestion calm={calm} />
+      <EmailCard calm={calm} door={emailDoor} />
 
       <Notices />
 

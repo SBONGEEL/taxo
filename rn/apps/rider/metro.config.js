@@ -9,6 +9,7 @@ config.cacheVersion = require('../../tools/metro-env-cache.js')();
 const WEB = {
   '@maplibre/maplibre-react-native': path.resolve(__dirname, '../../web/maplibre.tsx'),
   '@capacitor/core': path.resolve(__dirname, '../../packages/core/bridge/capacitor/core.web.ts'),
+  '@capacitor/geolocation': path.resolve(__dirname, '../../packages/core/bridge/capacitor/geolocation.web.ts'),
   'react-native-webview': path.resolve(__dirname, '../../web/webview.tsx'),
 };
 const inherited = config.resolver.resolveRequest;

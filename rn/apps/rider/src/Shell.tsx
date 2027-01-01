@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { IS_TRIAL, noteScreen, redeemCodeOf, space, toBackground, useLinks, useSecureScreen, useKeepApp } from '@taxo/core';
-import { type BarTab, Button, ChatSheet, dismissOpening, DriveGame, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice, useGameIntro } from '@taxo/ui';
+import { type BarTab, Button, ChatSheet, dismissOpening, DriveGame, EmailCard, FloatBar, type LineName, type NashmiStickerText, OrangeHeader, PageTexture, Sheet, StateView, Txt, useBarClearance, useUi, WomenNotice, useGameIntro } from '@taxo/ui';
 
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
@@ -80,6 +80,7 @@ import { womenTheme } from './women-theme';
 import { ReportRide, SupportList, SupportThread } from './support/Support';
 import { InviteGoalPage, InviteGoalSheet, useInviteGoals } from './offers/InviteGoal';
 import { Offers } from './offers/Offers';
+import { emailDoor } from './email-door';
 import { useAppState } from './state';
 import { Pay } from './trip/Pay';
 import { Rate } from './trip/Rate';
@@ -1225,6 +1226,7 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
       </Sheet>
 
       {/* **بطاقةٌ واحدةٌ عند الفتح** — لا فوق تعريف اللعبة ولا ورقةٍ أخرى، ولا أثناء طلبٍ أو رحلة (`calm`) */}
+      <EmailCard calm={calm && notice === null} door={emailDoor} />
       <InviteGoalSheet goal={inviteGoal} calm={calm && !intro.visible && notice === null} onOpen={() => setPage(inviteGoal?.offer === 'small' ? 'invite-goal-small' : 'invite-goal')} />
 
       <ChatSheet

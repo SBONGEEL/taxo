@@ -3,7 +3,7 @@
 // **والفشلُ صامت** (قرارُ المالك): التطبيقُ فُتح — ورمزٌ منتهٍ يتركه يتولّى نفسَه بشاشته. **ولا تُمسّ جلسةٌ قائمة.**
 
 import { useCallback } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { radius, space, useLinks } from '@taxo/core';
 import { InkSurface, LineIcon, Press, Txt, useUi } from '@taxo/ui';
 
@@ -53,7 +53,8 @@ export function useHandoff(onAddRole: () => void): void {
 export function BecomeButton() {
   const ui = useUi();
   const become = useBecomeRider();
-  if (!become.visible) return null;
+  // نسخةُ الآيفون: التبديلُ يفتح متجرَ أندرويد — ولكلِّ تطبيقٍ رابطُه (SPEC §١٩٣)
+  if (!become.visible || Platform.OS === 'web') return null;
   return (
     <View style={styles.wrap}>
       <Press testID="account-become" label={become.label} disabled={become.busy} onPress={become.press} style={[styles.row, { borderColor: ui.c.inkBorder }]}>
