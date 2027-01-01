@@ -23,6 +23,11 @@ export function answerOffer(rideId: string, answer: { reason?: OfferWhy; heard?:
   return api.post<void>(`/drivers/me/offers/${rideId}/answer`, answer).catch(() => undefined);
 }
 
+// ——— **من قال السببَ وهو يلغي لا يُسأل عنه ثانيةً**: خبرُ الإلغاء يصل من المقبس قبل جواب طلبه بثوانٍ، فيُقرأ السؤالُ والسببُ لم يُكتب بعد (S21، ١/١/٢٠٢٧)
+const said = new Set<string>();
+export const noteSaid = (rideId: string): void => void said.add(rideId);
+export const alreadySaid = (rideId: string): boolean => said.has(rideId);
+
 // ——— «لماذا رفضت؟» تُسأل لحظةَ الرفض — من حيث وقع إلى الورقة في الغلاف
 type Asked = (question: OfferQuestionData) => void;
 let ask: Asked | null = null;

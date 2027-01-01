@@ -47,7 +47,7 @@ import { useRide } from '@/lib/ride';
 import { untilSent } from '@/lib/until-sent';
 
 import { beforeStart, useAwake } from '../iphone';
-import { type OfferWhy, answerOffer, askWhy, useRingProof } from '../offers/log';
+import { type OfferWhy, answerOffer, askWhy, noteSaid, useRingProof } from '../offers/log';
 import { useAppState } from '../state';
 
 export interface Approach {
@@ -338,6 +338,7 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     (reason: { label: string; code?: 'gender_mismatch'; why?: OfferWhy }) =>
       run(async () => {
         if (!current) return;
+        noteSaid(current.id);
         setRide(await cancelRide(current.id, reason.label, reason.code));
         // **قال السببَ قبل الإلغاء** — فلا يُسأل عنه ثانيةً (SPEC §١٩٣)
         void answerOffer(current.id, reason.why ? { reason: reason.why } : {});
