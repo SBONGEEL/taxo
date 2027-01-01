@@ -53,7 +53,7 @@ from app.schemas.ride import (
     DestinationChangeOut,
     DestinationQuoteIn,
 )
-from app.services import approach, avatar, cancellation, dispatch_settings, far_captain, nearby_alerts, rider_photo
+from app.services import approach, avatar, cancellation, dispatch_settings, far_captain, nearby_alerts, offer_log, rider_photo
 from app.services import destination_change, search_outcome
 from app.services import eta, markets, negotiation, surcharges
 from app.services import (
@@ -603,6 +603,8 @@ class SearchStateOut(BaseModel):
     far_captain: FarCaptainOut | None = None
     #: انتهى بلا كابتن: عُرض على كباتن فلم يلحقوه؟ — و`None` ما لم ينتهِ كذلك (أمرُ المالك ٣١/١٢ الأخير)
     captains_were_busy: bool | None = None
+    #: **بطاقةُ الطلب أمام كابتنٍ هذه اللحظة** (SPEC §١٩٣) — ممّا هو قائمٌ في التوزيع، لا من وقتٍ مضى
+    with_captain: bool = False
 
 
 @router.get("/{ride_id}/search-state", response_model=SearchStateOut)
@@ -612,6 +614,8 @@ async def get_search_state(ride_id: uuid.UUID, user: CurrentUser, session: DbSes
     ride = await rides_service.get_ride_for_user(session, ride_id, user)
     left = await nearby_alerts.told(redis, ride.id)
     out = SearchStateOut(nearby_alerted=left is not None, seconds_left=left)
+    if ride.status is RideStatus.SEARCHING and ride.rider_id == user.id:
+        out.with_captain = await dispatch.current_offer(redis, ride.id) is not None or bool(await dispatch.broadcast_members(redis, ride.id))
     if ride.status is RideStatus.NO_DRIVER_FOUND:
         from app.services.notifications import was_offered
 
@@ -948,6 +952,7 @@ async def finish_accept(session, redis, *, ride: Ride, driver_id: uuid.UUID) -> 
 
     # **ومن أرسله مشرفٌ يرى المشرفُ قبولَه** — قبل إيقاظ التوزيع، فهو من يغلق ما بقي مفتوحاً
     await captain_sends.mark(ride_id, driver_id, "accepted")
+    await offer_log.ended(ride_id, driver_id, "accepted")
     # إيقاظ مهمة التوزيع لتتوقف، ثم إعلام الطرفين — كلاهما بعد الـ commit
     await dispatch.notify_accepted(redis, ride_id)
     await dispatch.release_offer(redis, ride_id, driver_id)
@@ -1005,8 +1010,10 @@ async def decline_ride(
         if not await dispatch.was_offered(redis, ride_id, driver.id):
             raise
         await dispatch.mark_refused(redis, ride_id, driver.id)
+        await offer_log.ended(ride_id, driver.id, "declined")
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     await dispatch.mark_refused(redis, ride_id, driver.id)
+    await offer_log.ended(ride_id, driver.id, "declined")
     # **ورفضُ عرضِ «تفاوض» يُسجَّل** (§٩٢-د) — سجلُّ اللوحة وما يُقاس عليه الإساءة
     offer = await session.scalar(select(Ride.negotiation_offer).where(Ride.id == ride_id))
     if offer is not None:
@@ -1388,6 +1395,8 @@ async def cancel_ride(
         reason=payload.reason,
         reason_code=payload.reason_code,
     )
+    if ride.status == RideStatus.CANCELLED_BY_DRIVER and ride.driver_id is not None:
+        await offer_log.ended(ride_id, ride.driver_id, "cancelled")
     # **ورسمُ الإلغاء يُحصَّل هنا لا يُعرض وحده** (`design/CANCELLATION-FEE.md`):
     # كان الرقمُ يُجمَّد على الرحلة ولا يُكتب له صفٌّ ولا قيد، فيقرأ الراكبُ
     # ديناً بلا بابٍ يدفع منه، ولا يصل من تحرّك شيء. **وفي معاملة الإلغاء

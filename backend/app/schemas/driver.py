@@ -468,6 +468,8 @@ class AdminDriverRow(BaseModel):
     # **الأذوناتُ الأساسيّةُ المطفأةُ على هاتفه** (SPEC §١٠٣/٢٨) — `null` لم يُبلَّغ، و`[]` كلُّها مشتعلة. قراءةٌ لا قرار
     permissions_off: list[str] | None = None
     permissions_reported_at: datetime | None = None
+    # **«آيفون»** (SPEC §١٩٣) — يعمل من رابط الآيفون: تصله الطلباتُ والصفحةُ أمامه وحدَها
+    client_kind: str | None = None
     # **إشاراتُ الجهاز** (SPEC §١٠٣ B/17 و25) — المقيسُ وحدَه، ومفتاحٌ غائبٌ «لم يُقس». بلاغٌ لا قرار
     device_signals: dict[str, bool] | None = None
     device_signals_at: datetime | None = None

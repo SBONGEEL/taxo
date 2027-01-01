@@ -776,6 +776,7 @@ async def list_drivers(
                 documents_deadline_at=driver.documents_deadline_at,
                 permissions_off=driver.permissions_off,
                 permissions_reported_at=driver.permissions_reported_at,
+                client_kind=driver.client_kind,
                 device_signals=driver.device_signals,
                 device_signals_at=driver.device_signals_at,
                 city_id=driver.city_id,

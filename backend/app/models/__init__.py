@@ -356,6 +356,7 @@ from app.models.tracking_link import TrackingLink  # noqa: E402,F401 — أمر�
 from app.models.social_link import SocialLink  # noqa: E402,F401 — «تابعنا» (§١٦٣، ١١/١٢)
 from app.models.cosmetic_gift import CosmeticGift, CosmeticGiftRecipient  # noqa: E402,F401 — هدايا التأثيرات والسيارات (١٧/١٢)
 from app.models.driver_online_session import DriverOnlineSession  # noqa: E402,F401 — فتراتُ الاتصال (١٩/١٢)
+from app.models.ride_offer import RideOffer
 from app.models.ride_search_outcome import RideSearchOutcome
 from app.models.demand_hourly import DemandHourly, SupplyHourly  # noqa: E402,F401 — ملخّصُ الطلب الساعيّ (١٩/١٢)
 from app.models.trip_invoice import TripInvoice, TripInvoiceSettings  # noqa: E402,F401 — فاتورةُ الرحلة المفصّلة (١٩/١٢)

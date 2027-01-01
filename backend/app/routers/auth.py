@@ -63,6 +63,9 @@ from app.schemas.auth import (
     DeviceSecretOut,
     ChallengeRequest,
     EmailChallengeRequest,
+    EmailDoorOut,
+    MyEmailConfirmIn,
+    MyEmailIn,
     EmailRegisterRequest,
     ChallengeResponse,
     LoginRequest,
@@ -1163,6 +1166,43 @@ async def clear_my_photo(user: CurrentUser, session: DbSession) -> UserOut:
     await session.commit()
     await session.refresh(user)
     return UserOut.model_validate(user)
+
+
+@router.get("/me/email", response_model=EmailDoorOut)
+async def email_door(user: CurrentUser, session: DbSession) -> EmailDoorOut:
+    """أيُعرض عليه «أضف بريدك وأكّده»؟ (أمرُ المالك ١/١/٢٠٢٧ ليلاً، ٤، SPEC §١٩٣)."""
+    verified = user.email is not None and user.email_verified_at is not None
+    available = not verified and await verification.email_signup_available(session, user.country_code)
+    return EmailDoorOut(available=available, verified=verified, email=user.email)
+
+
+@router.post("/me/email/challenge", response_model=ChallengeResponse)
+async def start_my_email(payload: MyEmailIn, user: CurrentUser, session: DbSession, redis: RedisDep, ip: ClientIP) -> ChallengeResponse:
+    """يرسل رمزاً إلى بريدٍ يضيفه صاحبُ الحساب وهو داخلَه — **ولا يُكتب في الحساب قبل إثباته**."""
+    await otp_limits.peek_cap(redis, f"my-email:{user.id}", 6)
+    await otp_limits.peek_cap(redis, f"email-challenge:{ip}", 20)
+    email = normalize_email(payload.email)
+    await verification.require_free_email(session, user, email)
+    challenge = await verification.challenge_email(session, redis, email, country_code=user.country_code, account_kind=user.account_kind)
+    await _bump_after_send(redis, challenge, (f"email-challenge:{ip}", 3600), (f"my-email:{user.id}", 3600))
+    return ChallengeResponse(
+        sent=challenge.sent,
+        expires_in=challenge.expires_in,
+        resend_after=challenge.resend_after,
+        channel=challenge.channel,
+        sent_to=challenge.sent_to,
+    )
+
+
+@router.post("/me/email/confirm", response_model=EmailDoorOut)
+async def confirm_my_email(payload: MyEmailConfirmIn, user: CurrentUser, session: DbSession, redis: RedisDep) -> EmailDoorOut:
+    """**الرمزُ يُثبت العنوان** — وبعده يصله رمزُ الدخول عليه إن سقط واتساب (`verification._fallback_email`، SPEC §١٥٦)."""
+    email = normalize_email(payload.email)
+    await verification.require_free_email(session, user, email)
+    await verification.verify_email(redis, email=email, code=payload.code, account_kind=user.account_kind)
+    verification.mark_email_verified(user, email=email)
+    await session.commit()
+    return EmailDoorOut(available=False, verified=True, email=email)
 
 
 @router.patch("/me", response_model=UserOut)

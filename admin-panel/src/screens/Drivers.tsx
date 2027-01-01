@@ -726,6 +726,7 @@ export function DriverDrawer({
             {account?.is_blocked ? <Badge tone="danger">محظور</Badge> : null}
             <Badge tone={row.is_online ? "ok" : "muted"}>{row.is_online ? "متّصل" : "غيرُ متّصل"}</Badge>
             <TestAccountBadge isTest={row.is_test} />
+            {row.client_kind === "iphone" ? <Badge tone="ink">آيفون</Badge> : null}
           </>
         }
         facts={[

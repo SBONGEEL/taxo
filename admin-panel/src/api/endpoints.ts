@@ -121,6 +121,7 @@ import type {
   CaptainVersions,
   ErrorSummary,
   ErrorToday,
+  OffersWhy,
   UpdateForce,
   ErrorTrend,
   ErrorStatus,
@@ -2585,6 +2586,9 @@ export const getErrorsToday = (ids: string[]) =>
 /** **«قيد الإصلاح» و«أُصلح وتحت المراقبة»** — ويبقى مفتوحاً يُعدّ */
 export const setErrorStage = (id: string, stage: "new" | "fixing" | "watching", note: string | null, build: number | null) =>
   api.post<ErrorGroupRow>(`/admin/errors/${id}/stage`, { stage, note, build });
+
+/** **لماذا رفض الكباتن** — لكلِّ يومٍ ومدينة (SPEC §١٩٣) */
+export const getOffersWhy = (country: CountryCode, days: number) => api.get<OffersWhy>("/admin/offers/why", { query: { country_code: country, days: String(days) } });
 
 export const getUpdateForce = (country: CountryCode) => api.get<UpdateForce[]>("/admin/releases/force", { query: { country } });
 

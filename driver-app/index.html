@@ -10,6 +10,18 @@
     <meta name="theme-color" content="#0e1013" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="TAXO Captain" />
+    <!-- **رابطُ الكابتن** (أمرُ المالك ١/١/٢٠٢٧ ليلاً، SPEC §١٩٣): الآيفونُ إلى نسخة التطبيق الجديدة (`/n/go.js` يُنشر معها — وغيابُه يُبقي هذه الصفحة)،
+         وأندرويد إلى Google Play. **ولا أثرَ على غلاف أندرويد**: يُعرف بالجسر وبـ`wv` في وصفه -->
+    <script>
+      (function () {
+        var ua = navigator.userAgent;
+        if (window.Capacitor || /; wv\)/.test(ua) || /[?&]old=1/.test(location.search)) return;
+        var apple = /iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        if (apple && /^\/($|index\.html$|login|register|rides|account|wallet\/?$|earnings|missions)/.test(location.pathname)) document.write('<script src="/n/go.js?t=' + Date.now() + '"><\/script>');
+        else if (/Android/.test(ua) && /^\/($|index\.html$)/.test(location.pathname)) location.replace("https://play.google.com/store/apps/details?id=ly.tajora.driver");
+      })();
+    </script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icons/taxo.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />

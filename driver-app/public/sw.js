@@ -33,6 +33,8 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (url.pathname.startsWith("/api/")) return;
   if (url.origin !== self.location.origin) return;
+  // **ونسخةُ الآيفون لها عاملُها** (`/n/sw.js`)
+  if (url.pathname.startsWith("/n/")) return;
 
   // **التنقّلُ في مهلته** (§٦٢-د/٦) — والفهرسُ الذي وصل يُحفظ قشرةً ولو عُرضت المحفوظةُ قبله
   if (event.request.mode === "navigate") {

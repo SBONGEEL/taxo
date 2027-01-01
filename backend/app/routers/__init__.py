@@ -80,6 +80,7 @@ from app.routers import (
     invite_goals,
     admin_nearby_alerts,
     admin_providers,
+    admin_offer_why,
     admin_rides,
     admin_search,
     admin_otp_templates,
@@ -118,6 +119,7 @@ from app.routers import (
     intercity_admin,
     intercity_driver,
     nearby_alerts,
+    offer_log,
     admin_activity,
     cashback,
     admin_stats,
@@ -202,6 +204,8 @@ api_router.include_router(referrals.router)
 # «ادعُ زبائنك» (أمرُ المالك ٢٢/١٢): رابطُ الكابتن وملصقُه، وفتحاتُ رابط الدعوة من نجينكس
 api_router.include_router(captain_invites.router)
 api_router.include_router(captain_invites.public)
+api_router.include_router(offer_log.router)
+api_router.include_router(admin_offer_why.router)
 api_router.include_router(rides.router)
 # **محادثةُ الرحلة ومكالمتُها** (SPEC §٦٦) — موجّهٌ لكلِّ بابٍ في ملفِّه: الطرفان، واللوحة
 api_router.include_router(trip_chat.router)

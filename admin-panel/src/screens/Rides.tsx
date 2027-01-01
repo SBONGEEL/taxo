@@ -51,6 +51,7 @@ import { OpenProfile } from "@/components/profile/OpenProfile";
 import { RideCallsSection, RideChatTab } from "@/components/RideComms";
 import { RouteCanvas } from "@/components/RouteCanvas";
 import { usePlannedLine } from "@/lib/planned-line";
+import { OfferWhyCard } from "@/components/OfferWhyCard";
 import { Shell } from "@/components/Shell";
 import { Pills, Table, TableSearch } from "@/components/Table";
 import { Badge } from "@/components/ui/Badge";
@@ -178,6 +179,7 @@ export function RidesScreen() {
       title="سجل الرحلات"
       subtitle="كلُّ رحلةٍ بحالها وأطرافها ودفعاتها — والمسارُ الفعلي داخل التفاصيل"
     >
+      <OfferWhyCard />
       <Pills
         value={filter}
         onPick={(key) => setFilter(key)}

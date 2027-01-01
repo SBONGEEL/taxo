@@ -46,6 +46,7 @@ from app.services import (
     drivers as drivers_service,
     geo as geo_service,
     missed_offers,
+    offer_log,
     notifications as notifications_service,
     presence as socket_presence,
     ride_calls,
@@ -112,6 +113,8 @@ class _Presence:
     user_id: uuid.UUID
     device_id: str | None
     background: bool = False
+    #: متى غاب عن صاحبه — `None` وهو أمامه
+    hidden_at: float | None = None
 
     async def report(self, message: dict[str, Any]) -> None:
         """يقرأ رسالةَ الظهور ويكتبها **فوراً** — لا ينتظر ضربةَ الإنعاش التالية.
@@ -124,6 +127,7 @@ class _Presence:
         background = not visible
         if background == self.background:
             return
+        self.hidden_at = time.monotonic() if background else None
         self.background = background
         await socket_presence.heartbeat(
             self.redis, self.user_id, self.device_id, background=background
@@ -243,6 +247,7 @@ async def _driver_reader(
         # **«وصلتني البطاقة» و«قلتُ له فاتك»** (`services/missed_offers.py`) — بلاغان لا يغيّران عرضاً ولا رحلة
         if isinstance(message, dict) and message.get("type") == "offer_seen":
             await missed_offers.mark_seen(redis, context.driver_id, message.get("ride_id"))
+            await offer_log.seen(message.get("ride_id"), context.driver_id)
             continue
         if isinstance(message, dict) and message.get("type") == "missed_shown":
             await missed_offers.told(redis, context.driver_id, message.get("ride_ids"))
@@ -278,6 +283,34 @@ async def _driver_reader(
         )
 
 
+#: **الآيفونُ يوقف الصفحةَ حين تُقفل شاشتُه أو يخرج منها** (أمرُ المالك ١/١/٢٠٢٧ ليلاً، SPEC §١٩٣) — فبعد هذه المهلة لا يُحسب متّصلاً، ولا يأخذ دورَ طلب
+IPHONE_HIDDEN_SECONDS = 30.0
+IPHONE_GRACE_SECONDS = 5.0
+
+
+def client_kind(websocket: WebSocket) -> str:
+    """من أين اتّصل — **بما يقوله المتصفّحُ عن نفسه**: تطبيقُ أندرويد لا يمرّ بمتصفّح آيفون."""
+    agent = websocket.headers.get("user-agent", "")
+    return "iphone" if "Mozilla" in agent and any(word in agent for word in ("iPhone", "iPad", "iPod", "Macintosh")) else "android"
+
+
+async def _iphone_watch(websocket: WebSocket, presence: _Presence, driver_id: uuid.UUID) -> None:
+    """يُغلق مقبسَ آيفونٍ غاب صاحبُه عنه أطولَ من المهلة — **إلا وفي يده رحلة**. وحين يعود يفتح التطبيقُ مقبساً جديداً وحدَه."""
+    while True:
+        await asyncio.sleep(2)
+        gone = presence.hidden_at
+        if gone is None or time.monotonic() - gone < IPHONE_HIDDEN_SECONDS:
+            continue
+        async with SessionLocal() as session:
+            if await session.scalar(select(Driver.current_ride_id).where(Driver.id == driver_id)) is not None:
+                presence.hidden_at = time.monotonic()
+                continue
+        # **١٠١٢ لا ٤٤٠٣**: انقطاعٌ يُعاد وصلُه، لا رفض
+        with contextlib.suppress(Exception):
+            await websocket.close(code=1012, reason="hidden")
+        return
+
+
 @ws_router.websocket("/driver")
 async def driver_socket(
     websocket: WebSocket,
@@ -307,6 +340,8 @@ async def driver_socket(
         except AppError as exc:  # غير معتمد أو بلا مركبة مسجّلة
             await websocket.close(code=WS_FORBIDDEN, reason=exc.message)
             return
+        kind = client_kind(websocket)
+        driver.client_kind = kind
         await session.commit()
         # **جيلُ المقبس** (البند ٢٠): مقبسٌ قديمٌ يُكتشف موتُه بعد أن فتح الكابتنُ مقبساً جديداً لا يُخرجه
         generation = await _next_generation(redis, driver.id)
@@ -351,6 +386,7 @@ async def driver_socket(
                 _pump(websocket, subscription),
                 _driver_reader(websocket, redis, context, presence),
                 *_presence_tasks(presence),
+                *((_iphone_watch(websocket, presence, context.driver_id),) if kind == "iphone" else ()),
             )
     except WebSocketDisconnect:
         pass
@@ -359,7 +395,7 @@ async def driver_socket(
         # **انقطاعُ المقبس ليس «غير متّصل»** (أمرُ المالك ٢٠٢٦-١٢-٠٧، البند ٢٠، SPEC §١٣٣): أندرويد يوقف الويبَ في الخلفية،
         # والشبكةُ تتبدّل — **وكان الإغلاقُ يُخرجه فوراً ويُلغي رمزَ الحضور** فتسقط بثّاتُ الخدمة الأصليّة كلُّها بـ401 وهو
         # يحسب نفسَه متّصلاً. الآن: مهلةٌ بعمر الحضور، ثمّ يخرج **فقط** إن لم يفتح مقبساً أحدث ولم يصل موقعُه في أثنائها
-        _schedule_offline_check(redis, driver.id, user.id, generation)
+        _schedule_offline_check(redis, context.driver_id, user.id, generation, iphone=kind == "iphone")
 
 
 # ------------------------------------------------------------- مقبس الراكب
@@ -570,24 +606,25 @@ async def _next_generation(redis: Redis, driver_id: uuid.UUID) -> int:
     return value
 
 
-def _schedule_offline_check(redis: Redis, driver_id: uuid.UUID, user_id: uuid.UUID, generation: int) -> None:
-    task = asyncio.create_task(_offline_unless_back(redis, driver_id, user_id, generation))
+def _schedule_offline_check(redis: Redis, driver_id: uuid.UUID, user_id: uuid.UUID, generation: int, *, iphone: bool = False) -> None:
+    task = asyncio.create_task(_offline_unless_back(redis, driver_id, user_id, generation, iphone=iphone))
     _PENDING.add(task)
     task.add_done_callback(_PENDING.discard)
 
 
-async def _offline_unless_back(redis: Redis, driver_id: uuid.UUID, user_id: uuid.UUID, generation: int) -> None:
+async def _offline_unless_back(redis: Redis, driver_id: uuid.UUID, user_id: uuid.UUID, generation: int, *, iphone: bool = False) -> None:
     """**يخرج الكابتنُ بعد المهلة إلا إن عاد** — مقبسٌ أحدث، أو موقعٌ من خدمته الأصليّة جدّد حضوره. وإن خرج أُشعر."""
     import logging
 
     try:
-        delay = DISCONNECT_GRACE_SECONDS
+        # **ولا خدمةَ خلفيّةٍ على الآيفون تبثّ عنه** — فلا ينتظر عمرَ الحضور
+        delay = IPHONE_GRACE_SECONDS if iphone else DISCONNECT_GRACE_SECONDS
         if delay is None:
             delay = (await broadcast_service.current_policy(redis)).presence_ttl + _GRACE_MARGIN
         await asyncio.sleep(delay)
         if int(await redis.get(_generation_key(driver_id)) or 0) != generation:
             return  # مقبسٌ أحدث يحمله
-        if await redis.exists(geo_service.presence_key(driver_id)):
+        if not iphone and await redis.exists(geo_service.presence_key(driver_id)):
             return  # موقعُه يصل — الخدمةُ في الخلفية تبثّ
         async with SessionLocal() as session:
             # **قفلُ الصفّ قبل فحص الحال** — كلُّ مسارٍ يغيّر حالَ صفٍّ يقفله أوّلاً

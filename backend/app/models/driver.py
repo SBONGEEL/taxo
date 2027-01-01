@@ -215,6 +215,8 @@ class Driver(UUIDMixin, TimestampMixin, Base):
     city_id: Mapped[uuid.UUID | None] = mapped_column(
         PgUUID(as_uuid=True), ForeignKey("cities.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    #: **من أيِّ هاتفٍ يعمل** (الترحيلة `0273`، SPEC §١٩٣): `iphone` من رابط الآيفون أو `android` — يُكتب عند الاتصال
+    client_kind: Mapped[str | None] = mapped_column(String(10), nullable=True)
     #: **التذكيرُ يُطفأ لكلِّ شخص** من اللوحة
     document_reminders_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")

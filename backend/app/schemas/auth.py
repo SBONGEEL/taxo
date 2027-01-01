@@ -496,3 +496,20 @@ class UserMessageIn(BaseModel):
 
     title: str = Field(min_length=2, max_length=80)
     body: str = Field(min_length=2, max_length=600)
+
+
+class EmailDoorOut(BaseModel):
+    """حالُ بريد صاحب الحساب — و`available`: يُعرض عليه أن يضيفه ويؤكّده."""
+
+    available: bool
+    verified: bool
+    email: str | None = None
+
+
+class MyEmailIn(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+
+
+class MyEmailConfirmIn(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    code: str = Field(min_length=4, max_length=8)

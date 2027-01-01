@@ -1088,6 +1088,10 @@ async def _offer_to(
     # **عرضٌ يُحصى** (البند ٣) — مقامُ نسبة القبول. **والطلبُ الواحدُ مرّةً مهما دار**: بطاقةٌ عادت إليه ليست طلباً آخرَ يُحسب عليه
     if counted:
         await quality.record(redis, "offered", candidate.driver_id)
+    # **وصفٌّ لكلِّ عرض** (SPEC §١٩٣) — **قبل البطاقة**: رفضٌ بعد ثانيةٍ كان يسبق صفَّه فيضيع
+    from app.services import offer_log
+
+    await offer_log.offered(ride.id, candidate.driver_id, candidate.distance_km)
     async with SessionLocal() as session:
         await notifications.publish_ride_offer(
             session,
@@ -1264,7 +1268,7 @@ async def _run(ride_id: uuid.UUID) -> None:
             await captain_sends.mark(ride_id, picked.presence.driver_id, "on_screen")
 
     async def close(gone: dict[uuid.UUID, uuid.UUID], *, timed_out: bool = False, refused: bool = False) -> None:
-        from app.services import captain_sends
+        from app.services import captain_sends, offer_log
 
         for driver_id in gone:
             held.pop(driver_id, None)
@@ -1275,6 +1279,7 @@ async def _run(ride_id: uuid.UUID) -> None:
                 await captain_sends.mark(ride_id, driver_id, "declined")
             elif timed_out:
                 await captain_sends.mark(ride_id, driver_id, "expired")
+                await offer_log.ended(ride_id, driver_id, "expired")
 
     async def pause(seconds: float) -> bool:
         """انتظارٌ توقظه الإشارة (اختيارُ مشرف، قبولٌ من إشعار) — ويقول أجاءت «قِف»."""

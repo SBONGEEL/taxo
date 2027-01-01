@@ -43,7 +43,7 @@ from typing import Literal
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AppError
+from app.core.exceptions import AppError, EmailAlreadyRegistered
 from app.core.phone import country_for_phone
 from app.models.enums import AccountKind, CountryCode, FeatureKey, ProviderKey
 from app.models.user import User
@@ -946,6 +946,17 @@ async def verify_email(
     وحرقُ الرمز واحدٌ للقناتين** — فلا ينشأ بابُ تحقّقٍ ثانٍ بسياسةٍ أضعف.
     """
     await otp.verify(redis, email, code, account_kind=account_kind)
+
+
+async def require_free_email(session: AsyncSession, user: User, email: str) -> None:
+    """**عنوانٌ أثبته حسابٌ آخر لا يُثبت لثانٍ** — الفهرسُ (`uq_users_email_verified`) يمنعه، وهذه رسالتُه."""
+    from sqlalchemy import select
+
+    taken = await session.scalar(
+        select(User.id).where(User.email == email, User.email_verified_at.is_not(None), User.id != user.id, User.account_kind == user.account_kind).limit(1)
+    )
+    if taken is not None:
+        raise EmailAlreadyRegistered()
 
 
 def mark_email_verified(user: User, *, email: str) -> User:

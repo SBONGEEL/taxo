@@ -425,6 +425,8 @@ export interface AdminDriverRow {
   // **الأذوناتُ الأساسيّةُ المطفأةُ على هاتفه** (SPEC §١٠٣/٢٨) — `null` لم يُبلَّغ، و`[]` كلُّها مشتعلة
   permissions_off?: string[] | null;
   permissions_reported_at?: string | null;
+  /** «آيفون» — يعمل من رابط الآيفون (SPEC §١٩٣) */
+  client_kind?: string | null;
   // **إشاراتُ الجهاز** (SPEC §١٠٣ B/17 و25) — المقيسُ وحدَه، ومفتاحٌ غائبٌ «لم يُقس»؛ بلاغٌ لا حجب
   device_signals?: { mock_location?: boolean; rooted?: boolean } | null;
   device_signals_at?: string | null;
@@ -6168,3 +6170,25 @@ export interface InviteGoalPage {
 }
 
 export type InviteGoalUpdate = Partial<Pick<InviteGoalSettings, "enabled" | "friends" | "percent" | "max_amount" | "rides" | "valid_days">>;
+
+/** صفٌّ من «لماذا رفض الكباتن» — يومٌ ومدينة (SPEC §١٩٣) */
+export interface OffersWhyRow {
+  day: string;
+  city: string | null;
+  offered: number;
+  accepted: number;
+  declined: number;
+  cancelled: number;
+  expired: number;
+  unseen: number;
+  rang: number;
+  silent: number;
+  heard: number;
+  unheard: number;
+  reasons: Record<string, number>;
+}
+
+export interface OffersWhy {
+  country_code: string;
+  rows: OffersWhyRow[];
+}
