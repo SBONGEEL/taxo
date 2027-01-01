@@ -35,6 +35,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 // **تشكيلُ العربية قبل إنشاء الخريطة** — للوحدة أثرٌ جانبيٌّ (تسجيلُ الملحق)
 // **يقع باستيراد الاسم كما يقع بالاستيراد المجرَّد**: الوحدةُ تُقيَّم مرّةً
 // عند أوّل استيرادٍ أياً كانت صيغتُه، فيسبق كلَّ `new mapboxgl.Map` هنا.
+import { hasRoom } from "@/lib/map-room";
 import { MAP_LANGUAGE } from "@/lib/map-rtl";
 import { engine, markOpenMapFailed, useOpenMap } from "@/lib/map-engine";
 import { buildOpenStyle, openMapColors, openTransformRequest } from "@/lib/open-map-style";
@@ -1188,7 +1189,7 @@ const MapViewEngine = forwardRef<MapHandle, MapViewProps & { openMap: boolean }>
           easing: (t) => 1 - (1 - t) ** 3,
         }),
       fitBounds: (a, b, padding) =>
-        map.current?.fitBounds(
+        hasRoom(map.current) && map.current?.fitBounds(
           [
             [Math.min(a.lng, b.lng), Math.min(a.lat, b.lat)],
             [Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)],

@@ -35,6 +35,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 // **تشكيلُ العربية قبل إنشاء الخريطة** — للوحدة أثرٌ جانبيٌّ (تسجيلُ الملحق)
 // **يقع باستيراد الاسم كما يقع بالاستيراد المجرَّد**: الوحدةُ تُقيَّم مرّةً
 // عند أوّل استيرادٍ أياً كانت صيغتُه، فيسبق كلَّ `new mapboxgl.Map` هنا.
+import { hasRoom } from "@/lib/map-room";
 import { MAP_LANGUAGE } from "@/lib/map-rtl";
 import { engine, markOpenMapFailed, useOpenMap } from "@/lib/map-engine";
 import { buildOpenStyle, openMapColors, openTransformRequest } from "@/lib/open-map-style";
@@ -867,6 +868,7 @@ function MapViewEngine({
     const traced = fitRoute && routePoints && routePoints.length >= 2 ? routePoints : [];
     const lngs = [pickup.lng, dropoff.lng, ...traced.map((point) => point[0])];
     const lats = [pickup.lat, dropoff.lat, ...traced.map((point) => point[1])];
+    if (!hasRoom(instance)) return;
     instance.fitBounds(
       [
         [Math.min(...lngs), Math.min(...lats)],

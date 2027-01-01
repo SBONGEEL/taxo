@@ -36,6 +36,7 @@
  * **وكلُّها تعود مع كلِّ ستايل** (`style.load`) كالحرارة — تبديلُ السمة يمسح المصادرَ والطبقات.
  */
 import { MapShell, useMapAttempt } from "@/components/MapShell";
+import { hasRoom } from "@/lib/map-room";
 import gl from "@/lib/gl";
 import type { GeoJSONSource, Map as MapboxMap } from "mapbox-gl";
 import { foldedAttribution } from "@/lib/map-attribution";
@@ -327,7 +328,7 @@ export function LiveCanvas({ center, drivers, rides, selected, onSelect, heat = 
     // فما لم تلمسها يدُ المشرف يُعاد الإطارُ نفسُه على الحجم الجديد
     instance.on("resize", () => {
       const frame = framed.current;
-      if (frame && !frame.touched) instance.fitBounds(frame.box, { padding: compact ? 26 : 44, maxZoom: 13, duration: 0 });
+      if (frame && !frame.touched && hasRoom(instance)) instance.fitBounds(frame.box, { padding: compact ? 26 : 44, maxZoom: 13, duration: 0 });
     });
     // **لوحُ الرسم قد يسحبه الهاتفُ والتطبيقُ في الخلفيّة** — فتعود الصفحةُ بخريطةٍ بيضاء: تُبنى من جديدٍ حين تُرى
     instance.getCanvas().addEventListener("webglcontextlost", () => {
