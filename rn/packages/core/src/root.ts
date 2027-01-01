@@ -50,7 +50,11 @@ export function gatedRoot(loadApp: () => ComponentType, legacyOrigin: string | u
   return function Root() {
     const [App, setApp] = useState<ComponentType | null>(null);
 
-    useEffect(() => native?.rootShown?.(), []);
+    // **بقوسين لا بسهمٍ يعيد**: البابُ الأصليُّ يعيد `null`، فكان React يحسبه «ما يُنظَّف به» وينادي `null()` حين يُبنى النشاطُ من جديد — غُيّر حجمُ الخطّ أو
+    // لغةُ الهاتف أو قُسمت الشاشة — فيُغلق التطبيق (راكبان ٣١/١٢، أُعيد إنتاجُه على S21 في ١/١). يحرسه `rn/tools/check-effects.mjs`
+    useEffect(() => {
+      native?.rootShown?.();
+    }, []);
 
     useEffect(() => {
       if (App) return undefined;
