@@ -112,7 +112,8 @@ async def test_an_email_is_kept_only_after_its_code(client: AsyncClient, jordan_
     assert (await client.get("/auth/me/email", headers=headers)).json()["email"] is None, "لا يُكتب قبل إثباته"
     assert (await client.post("/auth/me/email/confirm", json={"email": sent[0], "code": "000000"}, headers=headers)).status_code >= 400
     done = await client.post("/auth/me/email/confirm", json={"email": sent[0], "code": "123456"}, headers=headers)
-    assert done.json() == {"available": False, "verified": True, "email": sent[0]}
+    assert done.status_code == 204
+    assert (await client.get("/auth/me/email", headers=headers)).json() == {"available": False, "verified": True, "email": sent[0]}
     other = (await rider_session(client, {**RIDER, "phone": "+962790000779"}))["headers"]
     assert (await client.post("/auth/me/email/challenge", json={"email": sent[0]}, headers=other)).status_code == 409
     async with session_factory() as session:

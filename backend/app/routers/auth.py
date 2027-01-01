@@ -1194,15 +1194,14 @@ async def start_my_email(payload: MyEmailIn, user: CurrentUser, session: DbSessi
     )
 
 
-@router.post("/me/email/confirm", response_model=EmailDoorOut)
-async def confirm_my_email(payload: MyEmailConfirmIn, user: CurrentUser, session: DbSession, redis: RedisDep) -> EmailDoorOut:
+@router.post("/me/email/confirm", status_code=status.HTTP_204_NO_CONTENT)
+async def confirm_my_email(payload: MyEmailConfirmIn, user: CurrentUser, session: DbSession, redis: RedisDep) -> None:
     """**الرمزُ يُثبت العنوان** — وبعده يصله رمزُ الدخول عليه إن سقط واتساب (`verification._fallback_email`، SPEC §١٥٦)."""
     email = normalize_email(payload.email)
     await verification.require_free_email(session, user, email)
     await verification.verify_email(redis, email=email, code=payload.code, account_kind=user.account_kind)
     verification.mark_email_verified(user, email=email)
     await session.commit()
-    return EmailDoorOut(available=False, verified=True, email=email)
 
 
 @router.patch("/me", response_model=UserOut)
