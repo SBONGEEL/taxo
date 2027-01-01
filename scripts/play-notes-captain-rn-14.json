@@ -1,0 +1,5 @@
+{
+ "ar": "• إصلاح إغلاق التطبيق المفاجئ عند فتحه.\n• إن سكت هاتفك وأنت متصل، يعود التطبيق متصلاً وحده.\n• تبقى متصلاً وتصلك الطلبات حتى لو أزحت التطبيق من الشاشة.\n• زر مكبر الصوت يعمل أثناء المكالمة.",
+ "fr-FR": "• Correction d’une fermeture soudaine à l’ouverture.\n• Si votre téléphone se tait en ligne, l’application se reconnecte seule.\n• Vous restez connecté même si vous fermez l’écran.\n• Le haut-parleur fonctionne pendant l’appel.",
+ "en-US": "• Fixed a sudden close when opening the app.\n• If your phone goes quiet while online, the app reconnects by itself.\n• You stay online even if you swipe the app away.\n• The speaker button works during calls."
+}
