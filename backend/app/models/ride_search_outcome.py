@@ -1,6 +1,6 @@
 """**لماذا لم يجد الطلبُ كابتناً** (أمرُ المالك ١/١/٢٠٢٧، `design/OWNER-2027-01-01-WHATSAPP-AND-CAPTAINS.md`، ٣) — كلمةٌ واحدةٌ لكلِّ طلبٍ انتهى بلا كابتن.
 
-**وبلا قيدٍ إلى جدول الرحلات**: قياسٌ يُكتب بعد انتهاء البحث ولا يُمسك صفَّه.
+**ومفتاحُه الرحلة**: منها يُعرف سوقُ صفِّه، ومعها يزول. ويُكتب في جلسةٍ مستقلّةٍ بعد انتهاء البحث.
 """
 
 from __future__ import annotations
@@ -8,7 +8,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, Float, Integer, String, func, text
+from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Integer, String, func, text
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -22,7 +22,7 @@ class RideSearchOutcome(Base):
     __tablename__ = "ride_search_outcomes"
     __table_args__ = (CheckConstraint("reason IN ('far', 'declined', 'no_answer', 'old_app')", name="ck_ride_search_outcomes_reason"),)
 
-    ride_id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), primary_key=True)
+    ride_id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), ForeignKey("rides.id", ondelete="CASCADE"), primary_key=True)
     reason: Mapped[str] = mapped_column(String(12), nullable=False)
     offered: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     declined: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
