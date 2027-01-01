@@ -22,7 +22,7 @@ import { useDriver } from '@/lib/driver';
 import { destinationFor } from '@/lib/notification-route';
 import { listenToPush } from '@/lib/push';
 import { RATE_FLAG, googleReviewAvailable, rateNow } from '@/lib/rate-prompt';
-import { useRide } from '@/lib/ride';
+import { isActive, useRide } from '@/lib/ride';
 import { useComms } from '@/lib/comms';
 import { routeCommsPush } from '@/lib/trip-comms';
 
@@ -119,7 +119,10 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
 function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const ui = useUi();
   const app = useAppState();
-  const { online, offer, ride } = useRide();
+  const { online, offer, ride: latest } = useRide();
+  // **الرحلةُ المنتهيةُ أو الملغاةُ ليست رحلةً جارية** — المزوّدُ يُبقيها بحالتها الأخيرة (كما في الأصل، ورئيسيّتُه ترسمها بـ`isActive`)، فكان الغلافُ
+  // بعد كلِّ إلغاءٍ يحسبه «في رحلة»: لا سؤالَ عن السبب، ولا لعبةَ، ولا صفحةَ من «حسابي» تُفتح حتى يخرج من التطبيق ويعود (S21، ١/١/٢٠٢٧)
+  const ride = isActive(latest) ? latest : null;
   // **محادثةُ الرحلة وملصقاتُ نشمي** (الأمرُ الخامس ٢٥/١٢، البند ٨): اللوحُ يفتحه زرُّ «رسالة» وحدَه — **لا شيءَ يُفتح على شاشة
   // الكابتن من تلقاء نفسه**. وملصقاتُه ورسمُ نشمي **وهو متوقّفٌ عند الراكب فقط** (`arrived`)؛ وهو يقود تُقرأ العباراتُ نصّاً بلا رسم.
   const [chatOpen, setChatOpen] = useState(false);
