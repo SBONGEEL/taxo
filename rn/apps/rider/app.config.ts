@@ -78,6 +78,9 @@ const config: ExpoConfig = {
       'android.permission.ACCESS_WIFI_STATE',
     ],
   },
+  // **نسخةُ الآيفون من المتصفّح** (أمرُ المالك ١/١/٢٠٢٧) — الشاشاتُ نفسُها، صفحةً واحدة
+  web: { bundler: 'metro', output: 'single' },
+  ...(process.env.EXPO_PUBLIC_TAXO_WEB_BASE ? { experiments: { baseUrl: process.env.EXPO_PUBLIC_TAXO_WEB_BASE } } : {}),
   ios: {
     bundleIdentifier: 'ly.tajora.rider.rn',
     supportsTablet: false,

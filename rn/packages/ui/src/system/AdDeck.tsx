@@ -285,7 +285,10 @@ function DeckCard({ banner, loadImage, tone, place, front, under, index, count, 
                 resizeMode={fits ? 'cover' : 'contain'}
                 resizeMethod="resize"
                 onLoad={(event) => {
-                  const { width: wide, height: tall } = event.nativeEvent.source;
+                  // المتصفّحُ يسلّم الصورةَ نفسَها لا مقاسَها
+                  const native = event.nativeEvent as { source?: { width: number; height: number }; target?: { naturalWidth?: number; naturalHeight?: number } };
+                  const wide = native.source?.width ?? native.target?.naturalWidth ?? 0;
+                  const tall = native.source?.height ?? native.target?.naturalHeight ?? 0;
                   if (tall > 0) setFits(Math.abs(wide / tall / MEDIA_RATIO - 1) < 0.04);
                 }}
                 accessibilityIgnoresInvertColors

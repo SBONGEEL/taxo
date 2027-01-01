@@ -60,6 +60,8 @@ export interface AccountProps {
   onMeasure: () => void;
 }
 
+const BUILD = process.env.EXPO_PUBLIC_TAXO_VERSION_CODE ?? '';
+
 export function Account({ onPage, onNotifications, onMeasure }: AccountProps) {
   const ui = useUi();
   const clearance = useBarClearance();
@@ -228,6 +230,10 @@ export function Account({ onPage, onNotifications, onMeasure }: AccountProps) {
         <Button testID="account-signout" label={tr('تسجيل الخروج')} kind="soft" size="md" onPress={() => void signOut()} />
         <SignOutEverywhere />
         {/* شاشةُ القياس — لحزمة التجربة وحدَها */}
+        {/* **رقمُ النسخة** (أمرُ المالك ١/١/٢٠٢٧) — رقمُ الشاشات التي يراها الآن، في الهاتفين؛ به يتأكّد أنّ نسخةَ الآيفون هي الأحدث */}
+        <Txt v="caption" color={ui.c.muted} style={styles.note} testID="account-version">
+          {ui.pick(`النسخة ${BUILD}`, `Version ${BUILD}`)}
+        </Txt>
         {IS_TRIAL ? <Button testID="account-measure" label={ui.pick('شاشة القياس والتجارب', 'Écran de mesure')} kind="ghost" size="md" onPress={onMeasure} /> : null}
       </ScrollView>
     </View>

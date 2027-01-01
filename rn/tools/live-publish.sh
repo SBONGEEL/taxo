@@ -31,4 +31,6 @@ else
   ssh=(/mnt/c/Windows/System32/OpenSSH/ssh.exe -i "C:/Users/loly3/.ssh/taxo-contabo" -o BatchMode=yes taxo@169.58.207.123)
   tar -C "$work" -czf - pack | "${ssh[@]}" "set -e; d=\$(mktemp -d); tar -xzf - -C \$d; c=\$(docker ps --format '{{.Names}}' | grep -m1 backend); docker cp \$d/pack \$c:/tmp/$name >/dev/null; rm -rf \$d; docker exec -e PYTHONPATH=/app -w /app \$c python scripts/app_update_publish.py /tmp/$name $check; s=\$?; docker exec \$c rm -rf /tmp/$name; exit \$s"
 fi
+# **ونسخةُ الآيفون معها** (أمرُ المالك ١/١/٢٠٢٧): الشاشاتُ والإصلاحاتُ نفسُها من الإيداع نفسِه
+[ -n "$check" ] || [ "$channel-$app" != public-rider ] || bash "$root/rn/tools/web-publish.sh" "$run" "$number"
 [ -n "$check" ] || { [ -s "$last" ] && cp "$last" "$last.$(date +%s)"; cp "$work/pack/update.json" "$last"; echo "✓ $channel $app $number — $notes"; }
