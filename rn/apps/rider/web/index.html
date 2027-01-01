@@ -64,6 +64,13 @@
     <div id="root"></div>
     <div id="wait" role="status" aria-label="TAXO"><img src="/icons/apple-touch-icon.png" alt="" /><i></i></div>
     <div id="stuck"><span>تعذّر فتح التطبيق. تأكّد من الإنترنت.</span><button onclick="location.reload()">إعادة المحاولة</button></div>
+    <script>
+      // **رمزُ الدعوة من الرابط** (`/?ref=…` لمن فتح دعوةً من آيفون) — بمفتاح `lib/invite` نفسِه وبأبجديّته، فيُملأ حقلُه في «أنشئ حسابك»
+      try {
+        var invited = (new URLSearchParams(location.search).get("ref") || "").trim().toUpperCase();
+        if (/^[A-Z0-9]{4,16}$/.test(invited) && !localStorage.getItem("taxo.refresh_token")) localStorage.setItem("taxo.invite", invited);
+      } catch (e) { /* مخزنٌ مقفل */ }
+    </script>
     <script src="__BASE__/guide.js?b=__BUILD__" defer></script>
     <script>
       // تُرفع حين تُرسم أوّلُ شاشة
