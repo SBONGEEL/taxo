@@ -115,7 +115,7 @@ export function Gates({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      {verdict?.state === 'optional' && url && !muted ? (
+      {verdict?.state === 'optional' && url && !muted && !held ? (
         <Offer
           notes={verdict.release_notes}
           onUpdate={update}
