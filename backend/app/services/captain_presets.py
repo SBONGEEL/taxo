@@ -51,11 +51,15 @@ def clause(preset: Preset) -> ColumnElement[bool]:
     if preset == "expired":
         return and_(approved, ~exists().where(_covering(row)))
     later = aliased(DriverSubscription)
-    last = ~exists().where(_covering(later), later.expires_at > row.expires_at)
+    # **آخرُ ما يغطّيه** — فمن بعد مجّانيِّه اشتراكٌ دفع ثمنَه ليس «ينتهي»
+    last = select(func.max(later.expires_at)).where(_covering(later)).correlate(Driver).scalar_subquery()
     return and_(
         approved,
         exists().where(
-            _covering(row), last.correlate(row, Driver), row.amount_paid == 0, row.is_permanent.is_(False),
+            _covering(row),
+            row.expires_at == last,
+            row.amount_paid == 0,
+            row.is_permanent.is_(False),
             row.expires_at <= func.now() + timedelta(days=ENDING_DAYS),
         ),
     )
