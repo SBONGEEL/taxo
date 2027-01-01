@@ -348,17 +348,28 @@ export function useCities(country: CountryCode): CityState {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
+    let again: ReturnType<typeof setTimeout> | undefined;
     setCities(null);
     setFailed(false);
-    citiesOf(country)
-      .then((list) => alive && setCities(list))
-      .catch(() => {
-        if (!alive) return;
-        setFailed(true);
-        setCities([]);
-      });
+    // **نداءٌ تعثّر على شبكةٍ ضعيفة يُعاد وحدَه مرّتين** قبل أن يُقال «تعذّر» (أعطالُ ae9911c2، ١/١/٢٠٢٧)
+    const load = (waits: number[]): void => {
+      citiesOf(country)
+        .then((list) => alive && setCities(list))
+        .catch(() => {
+          if (!alive) return;
+          const [wait, ...rest] = waits;
+          if (wait !== undefined) {
+            again = setTimeout(() => load(rest), wait);
+            return;
+          }
+          setFailed(true);
+          setCities([]);
+        });
+    };
+    load([1500, 5000]);
     return () => {
       alive = false;
+      clearTimeout(again);
     };
   }, [country, attempt]);
   return { cities, failed, retry: () => setAttempt((n) => n + 1) };
