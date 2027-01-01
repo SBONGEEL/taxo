@@ -50,8 +50,10 @@ export function toBackground(): boolean {
 /** **السحبُ على هذا العنصر له لا لإيماءة «رجوع»** — المقبضُ قربَ حافّة الشاشة. **يُنادى من `onLayout`** لا من `ref`: ذاك يسبق وضعَ
  *  العنصر على الشاشة فيضيع الحجزُ كلّما أُعيد بناؤه (Note 20). بلا وحدةٍ أصليّة لا شيء. */
 export function ownEdges(bar: Parameters<typeof findNodeHandle>[0]): void {
+  // ولا مقبضَ أصليّاً في المتصفّح — `findNodeHandle` ترمي هناك
+  if (!native) return;
   const tag = findNodeHandle(bar);
-  if (tag) void native?.ownEdges?.(tag).catch(() => undefined);
+  if (tag) void native.ownEdges?.(tag).catch(() => undefined);
 }
 
 export interface ShellPluginListener {

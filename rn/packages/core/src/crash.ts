@@ -52,6 +52,12 @@ if (g.history === undefined && g.location) {
 
 /** **الشاشةُ التي هو فيها الآن** — تُكتب في تقرير العطل قالباً بلا معرّف (`maskPath`)، وفي فتات ما قبله. */
 export function noteScreen(path: string): void {
+  const base = process.env.EXPO_PUBLIC_TAXO_WEB_BASE;
+  if (base !== undefined) {
+    // في المتصفّح: يُبدَّل العنوانُ في مكانه — لا صفحةَ تُضاف إلى الرجوع، وإعادةُ التحميل تبقى على هذه النسخة
+    history.replaceState(null, '', base + path);
+    return;
+  }
   (g.history as { pushState?: (state: unknown, title: string, path: string) => void } | undefined)?.pushState?.(null, '', path);
 }
 
