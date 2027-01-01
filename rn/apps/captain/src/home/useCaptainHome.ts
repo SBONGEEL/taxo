@@ -338,10 +338,10 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     (reason: { label: string; code?: 'gender_mismatch'; why?: OfferWhy }) =>
       run(async () => {
         if (!current) return;
+        // **قال السببَ وهو يلغي** — فلا يُسأل عنه ثانيةً (SPEC §١٩٣). ويُرسل معه لا بعده: جوابُ الإلغاء ينتظر إشعارَ الراكب، ومن أغلق قبله ضاع سببُه
         noteSaid(current.id);
-        setRide(await cancelRide(current.id, reason.label, reason.code));
-        // **قال السببَ قبل الإلغاء** — فلا يُسأل عنه ثانيةً (SPEC §١٩٣)
         void answerOffer(current.id, reason.why ? { reason: reason.why } : {});
+        setRide(await cancelRide(current.id, reason.label, reason.code));
       }),
     [current, run, setRide],
   );
