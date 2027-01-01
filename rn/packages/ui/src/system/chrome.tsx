@@ -93,6 +93,10 @@ interface SheetProps {
 }
 
 /** لوحٌ يصعد من الأسفل — يُغلق بزرّ الرجوع، وبلمس الستار، وبزرّ الإغلاق؛ **ثلاثةُ مخارج** */
+/** كم لوحاً مفتوحاً الآن — بطاقةٌ تظهر وحدَها لا تأتي فوق غيرها (`EmailCard`) */
+let openSheets = 0;
+export const sheetsOpen = (): number => openSheets;
+
 export function Sheet({ open, onClose, title, children, testID, scroll = true, veilCloses = true, urgent = false }: SheetProps) {
   const waiting = useSyncExternalStore(onOpeningPlaying, openingPlaying, openingPlaying);
   const held = (useSyncExternalStore(subscribeHeld, readHeld, readHeld) || waiting) && !urgent;
@@ -111,6 +115,13 @@ export function Sheet({ open, onClose, title, children, testID, scroll = true, v
       hide.remove();
     };
   }, []);
+  useEffect(() => {
+    if (!open) return undefined;
+    openSheets += 1;
+    return () => {
+      openSheets -= 1;
+    };
+  }, [open]);
   const at = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(open);
   useOwnKeyboard(mounted);

@@ -57,6 +57,8 @@ export interface AccountProps {
 
 const MODES: readonly ThemeChoice[] = ['dark', 'light', 'auto'];
 
+const BUILD = process.env.EXPO_PUBLIC_TAXO_VERSION_CODE ?? '';
+
 export function Account({ onSupport, onDebt, onPage, onMissions, onMeasure, onSignOut }: AccountProps) {
   const ui = useUi();
   const insets = useSafeAreaInsets();
@@ -335,6 +337,10 @@ export function Account({ onSupport, onDebt, onPage, onMissions, onMeasure, onSi
 
         <Button testID="account-signout" label={tr('تسجيل الخروج')} kind="soft" size="md" onPress={() => void onSignOut()} />
         <SignOutEverywhere />
+        {/* **رقمُ النسخة** (أمرُ المالك ١/١/٢٠٢٧) — رقمُ الشاشات التي يراها الآن، في الهاتفين */}
+        <Txt v="caption" color={ui.c.muted} style={{ textAlign: 'center' }} testID="account-version">
+          {ui.pick(`النسخة ${BUILD}`, `Version ${BUILD}`)}
+        </Txt>
         {/* شاشةُ القياس — لحزمة التجربة وحدَها */}
         {IS_TRIAL ? <Button testID="account-measure" label={ui.pick('شاشة القياس والتجارب', 'Écran de mesure')} kind="ghost" size="md" onPress={onMeasure} /> : null}
       </ScrollView>

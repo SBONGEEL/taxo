@@ -10,6 +10,7 @@
 // من أوّل لحظة، والأصلُ يعيد صفراً حتى يُحمَّل. (٢) إسكاتُ نغمة الطلب إيقافٌ فوريّ لا خفوتٌ في ٣٠ ملّي ثانية.
 
 import { loopSoundAsset, playSoundAsset, soundPlayerAvailable, stopSound, vibratePattern } from '../../../src/sound';
+import { noteRing } from '../../../src/ring-proof';
 
 const KEY = 'taxo.driver.sound';
 const KEY_OTHER = 'taxo.driver.sound.notifications';
@@ -248,6 +249,7 @@ export function startOfferLoop(since?: number): void {
 function appOfferLoop(run: number): void {
   if (!unlocked || run !== loopRun) return;
   play('offer');
+  if (offerVoices.size > 0) noteRing(true);
   loopTimer = setInterval(() => play('offer'), durationOf('offer') * 1000 + 120);
 }
 

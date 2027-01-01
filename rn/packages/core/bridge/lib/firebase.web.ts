@@ -99,7 +99,7 @@ export async function requestPushToken(
   if (!("Notification" in window) || !("serviceWorker" in navigator)) return null;
   if (!vapidKey) return null;
 
-  // **الآيفونُ يرفض السؤالَ بلا لمسة** — يُنتظر زرُّ «فعّلها» (`apps/rider/web/guide.js`)
+  // **الآيفونُ يرفض السؤالَ بلا لمسة** — يُنتظر زرُّ «فعّلها» (`web/site/guide.js`)
   if (Notification.permission === "default" && /iPhone|iPod|iPad|Macintosh/.test(navigator.userAgent)) {
     await new Promise((resolve) => window.addEventListener("taxo:push-allowed", resolve, { once: true }));
   }

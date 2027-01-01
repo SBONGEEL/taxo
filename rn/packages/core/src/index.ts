@@ -24,6 +24,7 @@ export * from './store-page';
 export * from './tap-haptics';
 export * from './trial';
 export * from './update-hold';
+export { onRing } from './ring-proof';
 export { BAD_BOOTS, liveUpdateId, nextBoot, useKeepApp, useLiveUpdate } from './live-update';
 export * from './estimate-money';
 export * from './women-theme';

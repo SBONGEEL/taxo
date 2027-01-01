@@ -9,6 +9,8 @@
 import { requireOptionalNativeModule } from 'expo';
 import { findNodeHandle } from 'react-native';
 
+import { noteRing } from './ring-proof';
+
 interface Subscription {
   remove(): void;
 }
@@ -82,7 +84,9 @@ export function registerPlugin<T extends object>(name: string): T {
       }
       return async (args?: object): Promise<unknown> => {
         if (!native) throw new Error(`${name}.${key}: لا وحدةَ أصليّةً في هذا التطبيق`);
-        return parse(await native.call(name, key, JSON.stringify(args ?? {})));
+        const answer = parse(await native.call(name, key, JSON.stringify(args ?? {})));
+        if (name === 'OfferAlert' && (key === 'ring' || key === 'show') && (answer as { sounding?: boolean } | undefined)?.sounding === true) noteRing(true);
+        return answer;
       };
     },
   }) as T;

@@ -124,7 +124,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
   const base = searchSeconds(useAppState().country, ride.search_widened);
   const fees = useCancelFees();
   // **أُبلغ كباتنُ قريبون** ⇒ البحثُ امتدّ لهم، والعدّادُ يقول ما بقي فعلاً
-  const { toldUntil, far, settleFar } = useSearchState(ride.id, t.searching);
+  const { toldUntil, far, withCaptain, settleFar } = useSearchState(ride.id, t.searching);
   const wereBusy = useWereBusy(ride.id, ride.status === 'no_driver_found');
   const jordan = ride.country_code === 'JO';
   const [stretched, setStretched] = useState(0);
@@ -234,7 +234,7 @@ export function Tracking({ ride, ping, onChanged, onGrow, onClose, onRetry, onPa
           <Radar />
           <View style={styles.capsuleText}>
             <Txt color="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={styles.capsuleMain} testID="trip-search-line">
-              {toldUntil !== null ? ui.pick('نبلّغ كباتن قريبين منك الآن', 'Nous informons des capitaines proches') : searchLine(elapsed, isWomenRide(ride))}
+              {withCaptain ? ui.pick('طلبك أمام كابتن الآن. ننتظر ردّه', 'Un capitaine voit votre demande') : toldUntil !== null ? ui.pick('نبلّغ كباتن قريبين منك الآن', 'Nous informons des capitaines proches') : searchLine(elapsed, isWomenRide(ride))}
             </Txt>
             <Txt color="rgba(255,255,255,0.72)" numberOfLines={1} style={styles.capsuleSub} testID="trip-search-fare">
               {`${category} · ${fare}`}

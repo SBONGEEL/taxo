@@ -1,4 +1,4 @@
-// **نافذةُ اللعبة في المتصفّح** — مقابلُ `react-native-webview` بما يستعمله `DriveGame` وحدَه: صفحةٌ محزومة، ورسائلُها، وأمرٌ يُحقن فيها.
+// **نافذةٌ داخليّةٌ في المتصفّح** — مقابلُ `react-native-webview` بما تستعمله اللعبةُ وعرضُ الوثيقة: صفحةٌ محزومة، ورسائلُها، وأمرٌ يُحقن فيها.
 
 import { type Ref, createElement, useEffect, useImperativeHandle, useRef } from 'react';
 
@@ -25,12 +25,13 @@ export function WebView<P = object>({ ref, source, onMessage }: Props & { kind?:
   heard.current = onMessage;
   useImperativeHandle(ref, () => ({
     injectJavaScript(script: string) {
-      const view = frame.current?.contentWindow as unknown as { eval(code: string): unknown } | null;
-      try {
-        view?.eval(script);
-      } catch {
-        // الصفحةُ لم تكتمل
-      }
+      // **عنصرُ شيفرةٍ لا `eval`**: سياسةُ صفحة الوثيقة تمنع `eval` وتسمح بالمكتوب فيها
+      const page = frame.current?.contentDocument;
+      if (!page?.body) return;
+      const code = page.createElement('script');
+      code.textContent = `try{${script}}catch(e){}`;
+      page.body.appendChild(code);
+      code.remove();
     },
   }));
   useEffect(() => {

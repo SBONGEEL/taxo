@@ -46,6 +46,8 @@ import type { RouteStep } from '@/lib/next-instruction';
 import { useRide } from '@/lib/ride';
 import { untilSent } from '@/lib/until-sent';
 
+import { beforeStart, useAwake } from '../iphone';
+import { type OfferWhy, answerOffer, askWhy, useRingProof } from '../offers/log';
 import { useAppState } from '../state';
 
 export interface Approach {
@@ -162,6 +164,8 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
 
   // ——— طريقُ العرض: «الراكب على بُعد N دقائق» والخطُّ على الخريطة — يُطلب بعد وصول البطاقة فلا تنتظره
   const offerId = ride.offer?.ride.id ?? null;
+  useRingProof(offerId);
+  useAwake(ride.online || ride.reconnecting);
   const [offerRoute, setOfferRoute] = useState<Approach | null>(null);
   useEffect(() => {
     setOfferRoute(null);
@@ -331,10 +335,12 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
   );
 
   const cancel = useCallback(
-    (reason: { label: string; code?: 'gender_mismatch' }) =>
+    (reason: { label: string; code?: 'gender_mismatch'; why?: OfferWhy }) =>
       run(async () => {
         if (!current) return;
         setRide(await cancelRide(current.id, reason.label, reason.code));
+        // **قال السببَ قبل الإلغاء** — فلا يُسأل عنه ثانيةً (SPEC §١٩٣)
+        void answerOffer(current.id, reason.why ? { reason: reason.why } : {});
       }),
     [current, run, setRide],
   );
@@ -379,6 +385,7 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
     clearError();
     setActionError(null);
     if (!covered) return false;
+    if (!(await beforeStart())) return false;
     let status = await Geolocation.checkPermissions();
     if (status.location !== 'granted' && status.coarseLocation !== 'granted') status = await Geolocation.requestPermissions();
     if (status.location !== 'granted' && status.coarseLocation !== 'granted') {
@@ -462,6 +469,7 @@ export function useCaptainHome(onFinished: (ride: Ride) => void, active = true) 
           if (!(caught instanceof ApiError && caught.code === EXPIRED)) throw caught;
         }
         dismissOffer();
+        askWhy({ kind: 'reason', rideId: offer.ride.id, cancelled: false });
       }),
     [dismissOffer, offer, run],
   );
