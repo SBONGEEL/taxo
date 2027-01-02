@@ -231,6 +231,13 @@ export class DriverSocket {
     }
   };
 
+  /** **وصل الطلبُ إشعاراً والمقبسُ لم يحمله** (SPEC §١٩٨) — فهو ميتٌ ولو بدا مفتوحاً: يُعاد وصلُه الآن، والخادمُ يعيد البطاقةَ مع قبوله */
+  renew() {
+    if (this.closed) return;
+    if (this.socket) this.lost();
+    this.wake();
+  }
+
   open() {
     this.closed = false;
     if (demoActive()) {

@@ -267,7 +267,10 @@ public final class OfferAlert {
      * <p><b>ولا يرنّ والكبتنُ غيرُ متّصل</b>: «متّصل» يكتبه الويبُ عند الاتّصال ويمحوه موتُ خدمة الموقع ({@link OnlineService#onDestroy}).
      */
     public static void showFromPush(Context context, Map<String, String> data, long sentAt) {
-        if (!context.getSharedPreferences(LauncherPlugin.PREFS, Context.MODE_PRIVATE).getBoolean("online", false)) {
+        // **ولم يوقف بيده** ({@link OnlineService#WANTED}) يكفي (عطلٌ على الإنتاج ٢/١/٢٠٢٧، SPEC §١٩٨): خدمةٌ ماتت كتبت «غيرُ متّصل» ثمّ عادت
+        // تبثّ بإيقاظ الخادم، فحسبه الخادمُ متّصلاً وأهمل الهاتفُ كلَّ طلبٍ وصله صامتاً. والخادمُ لا يعرض إلا على متّصلٍ عنده
+        SharedPreferences state = context.getSharedPreferences(LauncherPlugin.PREFS, Context.MODE_PRIVATE);
+        if (!OnlineService.receives(state.getBoolean("online", false), state.getBoolean(OnlineService.WANTED, false))) {
             android.util.Log.i(OfferTone.TAG, "push skipped: offline");
             return;
         }

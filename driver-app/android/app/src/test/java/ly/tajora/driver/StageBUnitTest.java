@@ -70,4 +70,12 @@ public class StageBUnitTest {
         assertEquals("EUR", OfferSpeech.spokenCurrency(" EUR "));
         assertEquals("", OfferSpeech.spokenCurrency(null));
     }
+
+    /** <b>خدمةٌ ماتت وعادت تبثّ تستقبل</b> (SPEC §١٩٨) — ومن أوقف بيده لا يُرسم له شيء. */
+    @Test
+    public void aRevivedServiceStillDrawsTheOffer() {
+        assertEquals(true, OnlineService.receives(true, true));
+        assertEquals(true, OnlineService.receives(false, true));
+        assertEquals(false, OnlineService.receives(false, false));
+    }
 }

@@ -13,7 +13,7 @@
 // **ولا يُذكر للكابتن عرضُ الرحلة الأولى في أيِّ موضع** (أمرُ المالك)، ولا تُخترع طريقةُ دفعٍ لم يرسلها الخادم.
 
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Image, Linking, PanResponder, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, AppState, Easing, Image, Linking, PanResponder, Platform, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { elevation, fonts, motion, ownEdges, radius, space, perfMark } from '@taxo/core';
 import {
   AdDeck,
@@ -230,6 +230,8 @@ export function CaptainHome({
   const [asking, setAsking] = useState(false);
   /** «ابدأ» من خارج التطبيق قبل أن يصل اشتراكُه */
   const [startDue, setStartDue] = useState(false);
+  /** خطواتُ إذن الموقع على الآيفون — بعد أن رُفض */
+  const [steps, setSteps] = useState(false);
   /** الموقعُ مغلقٌ في الهاتف — من الزرّ العائم */
   const [gpsOff, setGpsOff] = useState(false);
   /** الخريطةُ كاملةَ الشاشة (أمرُ المالك ٣٠/١٢) — وطلبٌ يصل يغلقها فتظهر بطاقتُه */
@@ -595,7 +597,12 @@ export function CaptainHome({
           <View style={[styles.notice, { backgroundColor: ui.c.warningSoft }]} testID="home-location-off">
             <LineIcon name="locate" size={20} color={ui.c.warning} />
             <Txt v="label" color={ui.c.text} style={styles.noticeText}>
-              {tr('بغيره لا تصلك طلبات: التوزيع يبحث عن أقرب كابتن إلى نقطة الانطلاق.')}
+              {steps
+                ? ui.pick(
+                    'الموقع مرفوض في الآيفون. افتح «الإعدادات»، ثم «الخصوصية والأمن»، ثم «خدمات الموقع»، ثم «مواقع Safari»، واختر «أثناء الاستخدام». ثم ارجع واضغط «اسمح بالموقع».',
+                    'La position est refusée. Ouvrez Réglages, Confidentialité et sécurité, Service de localisation, Sites Safari, puis « Lorsque l’app est active ». Revenez ensuite ici.',
+                  )
+                : tr('بغيره لا تصلك طلبات: التوزيع يبحث عن أقرب كابتن إلى نقطة الانطلاق.')}
             </Txt>
             <Button
               testID="home-location-allow"
@@ -605,7 +612,10 @@ export function CaptainHome({
               onPress={async () => {
                 // يُسأل النظامُ ثانيةً؛ ومن أجاب «لا تسأل ثانية» يُفتح له إعدادُ التطبيق — لا طريقَ غيره
                 const started = await home.start();
-                if (!started && home.covered) await Linking.openSettings().catch(() => undefined);
+                if (started || !home.covered) return;
+                // **والآيفونُ لا يفتح إعداداتِه من صفحة** (عطلُ ٢/١ عند أوّل كابتنِ آيفون: كانت الضغطةُ تسقط ولا يرى شيئاً) — فيُقال له أين
+                if (Platform.OS === 'web') setSteps(true);
+                else await Linking.openSettings().catch(() => undefined);
               }}
             />
           </View>

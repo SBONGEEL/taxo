@@ -229,6 +229,12 @@ public class OnlineService extends Service {
     private static final String NOW = "send_now";
     /** <b>لم يوقف بيده</b> — غيرُ {@code online} التي تموت مع الخدمة: النظامُ قد يوقفها بهدوءٍ والكابتنُ يظنّ أنه متّصل */
     static final String WANTED = "online_wanted";
+
+    /** خالصٌ ومختبَر: أيُرسم ما يصله من طلب؟ — متّصلٌ كما تقول الواجهة، أو لم يوقف بيده والخادمُ يعرض عليه. */
+    static boolean receives(boolean online, boolean wanted) {
+        return online || wanted;
+    }
+
     private static final String START_URL = "online_start_url";
     private static final String START_BEARER = "online_start_bearer";
     private static final String START_INTERVAL = "online_start_interval";
@@ -318,6 +324,8 @@ public class OnlineService extends Service {
                 lastStart = new Intent(intent).setClass(this, OnlineService.class);
                 lastStart.removeExtra(NOW);
                 keepStart(intent);
+                // **وعادت الخدمةُ فهو متّصل** — الموتُ كتب «غيرُ متّصل» ({@link #onDestroy})، والعائدةُ بإيقاظٍ أو من النظام لا واجهةَ تكتب بعدها
+                if (!degraded) getSharedPreferences(LauncherPlugin.PREFS, MODE_PRIVATE).edit().putBoolean("online", true).apply();
                 watchCrash(getApplicationContext());
             }
             if (intent.getBooleanExtra(NOW, false)) beacon.postDelayed(this::sendNow, 800L);

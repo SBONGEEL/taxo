@@ -90,6 +90,8 @@ interface RideState {
   position: Coordinates | null;
   error: string | null;
   goOnline: () => void;
+  /** وصل طلبٌ إشعاراً والتطبيقُ أمامه — وإن لم تكن بطاقتُه على الشاشة يُعاد وصلُ المقبس فتعود */
+  offerPushed: (rideId: string | undefined) => void;
   goOffline: () => void;
   /** **آخرُ نقاط الرحلة تُرسل قبل إنهائها** (§٧٥-ج) — فلا تقصر مسافةُ الأجرة بآخر دفعة */
   flushTrip: () => Promise<void>;
@@ -118,6 +120,7 @@ const RideContext = createContext<RideState>({
   holdOffer: () => undefined,
   dismissTransfer: () => undefined,
   clearError: () => undefined,
+  offerPushed: () => undefined,
 });
 
 export function RideProvider({ children }: { children: ReactNode }) {
@@ -370,6 +373,13 @@ export function RideProvider({ children }: { children: ReactNode }) {
     else open();
   }, [handle, user]);
 
+  const onScreen = useRef<string | null>(null);
+  onScreen.current = offer?.ride.id ?? null;
+  const offerPushed = useCallback((rideId: string | undefined) => {
+    if (!rideId || document.hidden || onScreen.current === rideId) return;
+    socket.current?.renew();
+  }, []);
+
   const goOffline = useCallback(() => {
     // **خرج بيده** (أو خرج من حسابه) — فلا يُعاد وصلُه عند الفتح التالي (البند ٢٠)
     rememberOnline(false);
@@ -539,6 +549,7 @@ export function RideProvider({ children }: { children: ReactNode }) {
       position,
       error,
       goOnline,
+      offerPushed,
       goOffline,
       flushTrip: () => socket.current?.flushTrip() ?? Promise.resolve(),
       setRide,
@@ -567,6 +578,7 @@ export function RideProvider({ children }: { children: ReactNode }) {
       position,
       error,
       goOnline,
+      offerPushed,
       goOffline,
     ],
   );

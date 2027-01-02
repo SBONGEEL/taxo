@@ -34,3 +34,11 @@ fi
 # **ونسخةُ الآيفون معها** (أمرُ المالك ١/١/٢٠٢٧): الشاشاتُ والإصلاحاتُ نفسُها من الإيداع نفسِه
 [ -n "$check" ] || [ "$channel" != public ] || bash "$root/rn/tools/web-publish.sh" "$app" "$run" "$number"
 [ -n "$check" ] || { [ -s "$last" ] && cp "$last" "$last.$(date +%s)"; cp "$work/pack/update.json" "$last"; echo "✓ $channel $app $number — $notes"; }
+# **ولكلِّ حزمةٍ في المتجر تحديثُها** (SPEC §١٩٨): نسخةُ الكابتن 2426 حزمتُها 2، ونُشر لها صفرُ تحديثٍ من أمس — و28 كابتناً لا يصلهم شيء ولا أحدَ يعلم
+if [ -z "$check" ] && [ "$channel" = public ]; then
+  for other in $(node -p "require('$root/rn/store-runtimes.json')['$app'].join(' ')"); do
+    [ "$other" = "$runtime" ] && continue
+    there="$keep/public-$app-$other.json"
+    if [ ! -s "$there" ] || [ -n "$(find "$there" -mmin +720)" ]; then echo "⚠⚠ الحزمةُ $other من $app في المتجر لم تأخذ هذا التحديث — انشره من شجرتها (rn/runtime.json = $other)"; fi
+  done
+fi
