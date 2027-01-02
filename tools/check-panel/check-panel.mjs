@@ -119,7 +119,19 @@ const settle = async (page) => {
   });
   if (!drawn) throw new Error("خطُّ اللوحة لم يُحمَّل — القياسُ بغيره لا يقول شيئاً");
   await page.waitForTimeout(450);
+  await still(page);
 };
+
+/** **نافذةٌ تظهر بالتدريج ليست غطاءً** (CI ‏2/1/2027: سقط مرّتين وخضر مرّةً للإيداع نفسِه) — على جهازٍ بطيءٍ قيست وهي شفّافةٌ وستارُها فوق الصفحة.
+ *  فيُنتظر آخرُ حركةٍ لها نهاية */
+const still = (page) =>
+  page.evaluate(async () => {
+    for (let quiet = 0, n = 0; quiet < 2 && n < 30; n++) {
+      const moving = document.getAnimations().filter((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity));
+      quiet = moving.length ? 0 : quiet + 1;
+      await new Promise((done) => setTimeout(done, 80));
+    }
+  });
 
 /** **صفحةٌ تدور بلا نهاية لا تُعلّق الفحصَ** — تُقطع وتُعدّ سقوطاً */
 const PAGE_LIMIT_MS = 60_000;
@@ -169,6 +181,7 @@ async function look(page, run, route, again = false) {
       const label = (await tab.innerText().catch(() => "")).trim().slice(0, 24);
       await tab.click({ timeout: 2000 }).catch(() => undefined);
       await page.waitForTimeout(450);
+      await still(page);
       if (await page.locator(".ad-crash").count()) {
         add(route, run, [`[${label}] اللسانُ لم يُرسم`]);
         break;
