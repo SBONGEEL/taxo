@@ -4276,8 +4276,10 @@ export const countWaitingRides = (country_code: CountryCode) =>
   api.get<{ waiting: number }>("/admin/waiting-rides/count", { query: { country_code } });
 export const listRideCaptains = (rideId: string, q?: string) =>
   api.get<CaptainCandidate[]>(`/admin/waiting-rides/${rideId}/captains`, { query: { q: q || undefined } });
-export const sendCaptain = (rideId: string, driverId: string) =>
-  api.post<{ id: string; state: CaptainSendState }>(`/admin/waiting-rides/${rideId}/send`, { driver_id: driverId });
+/** `rider_agreed`: اتّصل المشرفُ بالراكب فوافق على البُعد · `again`: رفض الكابتنُ ثمّ وافق بالهاتف */
+export const sendCaptain = (rideId: string, driverId: string, extra?: { rider_agreed?: boolean; again?: boolean }) =>
+  api.post<{ id: string; state: CaptainSendState }>(`/admin/waiting-rides/${rideId}/send`, { driver_id: driverId, ...extra });
+export const withdrawSend = (rideId: string) => api.post<void>(`/admin/waiting-rides/${rideId}/withdraw`);
 
 // ------------------------------------------------- التحديثُ المباشرُ للتطبيقين (أمرُ المالك ٣١/١٢/٢٠٢٦ الرابع)
 

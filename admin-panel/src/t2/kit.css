@@ -196,6 +196,11 @@ button.ad-check::after { content: ""; position: absolute; inset: -12px; }
   width: fit-content;
   max-width: 100%;
   line-height: 16px;
+  /* **ونصٌّ طويلٌ يلتفّ داخلها ولا يخرج من البطاقة** (أمرُ المالك ٢/١/٢٠٢٧: خرج «تطبيق هذا الراكب…» عن الشاشة) — في بيت الشارة لا في كلِّ موضع */
+  height: auto;
+  min-height: 24px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .ad-chip.ink { color: var(--t2-text); }
 /* شارةٌ تفتح ملفّاً («كابتن معتمد» في صفِّ الراكب): زرٌّ بهيئة شارة، ومساحةُ لمسه أكبرُ من رسمه للهاتف */
@@ -1329,20 +1334,23 @@ html:not(.dark) .ad-drawer-avatar { background: var(--t2-surface); box-shadow: 0
 .ad-wait-ride { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; padding: 14px; border-radius: 18px; border: 1px solid var(--t2-line); background: var(--t2-surface); color: var(--t2-text); text-align: start; font: inherit; cursor: pointer; }
 .ad-wait-ride.on { border: 2px solid var(--t2-accent); padding: 13px; }
 .ad-wait-head { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; }
+.ad-wait-head b { min-width: 0; overflow-wrap: anywhere; }
 .ad-wait-clock { font-family: Unbounded, "Readex Pro", sans-serif; font-size: 14px; font-weight: 700; direction: ltr; }
 .ad-wait-route { font-size: 13px; line-height: 20px; color: var(--t2-muted); overflow-wrap: anywhere; }
 .ad-wait-send { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px; border-radius: 20px; background: var(--t2-surface); border: 1px solid var(--t2-line); }
 .ad-wait-now { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 14px; }
-.ad-wait-now b { font-size: 18px; }
-.ad-wait-now a { color: var(--t2-text); }
+.ad-wait-now b { font-size: 18px; min-width: 0; overflow-wrap: anywhere; }
 .ad-wait-hint { margin: 0; font-size: 13px; line-height: 20px; color: var(--t2-muted); }
 .ad-wait-results { display: flex; flex-wrap: wrap; gap: 6px; }
-.ad-wait-results .ad-chip, .ad-wait-ride .ad-chip { white-space: normal; height: auto; min-height: 24px; }
 .ad-wait-map { position: relative; height: 280px; border-radius: 16px; overflow: hidden; }
 .ad-wait-caps { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.ad-wait-cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--t2-line); }
+.ad-wait-cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--t2-line); }
+.ad-wait-why { color: var(--t2-warning); font-weight: 700; }
+.ad-wait-acts { display: flex; flex-wrap: wrap; gap: 8px; flex: none; max-width: 100%; }
+.ad-wait-acts > .ad-btn { text-decoration: none; min-height: 44px; padding-block: 8px; max-width: 100%; }
+.ad-wait-group { margin: 6px 0 0; font-size: 13px; font-weight: 700; color: var(--t2-muted); }
 .ad-wait-cap.on { border-color: var(--t2-accent); }
-.ad-wait-cap-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; line-height: 20px; color: var(--t2-muted); }
+.ad-wait-cap-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; line-height: 20px; color: var(--t2-muted); }
 .ad-wait-cap-main b { font-size: 15px; color: var(--t2-text); }
 .ad-wait-dot { display: inline-block; width: 9px; height: 9px; margin-inline-end: 7px; border-radius: 5px; background: #8A909C; }
 .ad-wait-dot.on { background: #1FA45B; }
@@ -1350,4 +1358,5 @@ html:not(.dark) .ad-drawer-avatar { background: var(--t2-surface); box-shadow: 0
   .ad-wait-send { margin-top: 10px; padding: 12px; }
   .ad-wait-map { height: 220px; }
   .ad-wait-cap { flex-direction: column; align-items: stretch; }
+  .ad-wait-acts > .ad-btn { flex: 1 1 130px; }
 }

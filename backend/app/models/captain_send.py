@@ -42,5 +42,8 @@ class CaptainSend(UUIDMixin, TimestampMixin, Base):
     state: Mapped[str] = mapped_column(String(16), nullable=False, server_default=text("'sent'"))
     #: لماذا لم تصله (`unfit`) — نصٌّ للمشرف
     reason: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    #: **وافق الراكبُ بالهاتف** — من أكّد ذلك ومتى (أمرُ المالك ٢/١/٢٠٢٧)؛ فلا يسأله التطبيق
+    rider_agreed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    rider_agreed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     shown_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

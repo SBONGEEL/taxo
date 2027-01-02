@@ -20,6 +20,10 @@ class ClientDevice:
     device_id: str | None = None
     app: str | None = None
     label: str | None = None
+    #: **رقما تطبيق الراكب** (أمرُ المالك ٢/١/٢٠٢٧): الحزمةُ من المتجر، والشاشاتُ التي تعمل فيها — يقرؤهما `rider_versions`
+    build: int | None = None
+    code: int | None = None
+    agent: str | None = None
 
 
 _EMPTY = ClientDevice()
@@ -35,6 +39,11 @@ def _clean(value: str | None, limit: int) -> str | None:
     return text[:limit] or None
 
 
+def _number(value: str | None) -> int | None:
+    text = _clean(value, 9)
+    return int(text) if text and text.isdigit() and int(text) > 0 else None
+
+
 def device_of_headers(headers: dict[bytes, bytes]) -> ClientDevice:
     def read(name: bytes) -> str | None:
         raw = headers.get(name)
@@ -45,6 +54,9 @@ def device_of_headers(headers: dict[bytes, bytes]) -> ClientDevice:
         device_id=_clean(read(b"x-device-id"), 64),
         app=app if app in _APPS else None,
         label=_clean(read(b"x-device-label"), 120),
+        build=_number(read(b"x-client-build")),
+        code=_number(read(b"x-client-code")),
+        agent=_clean(read(b"user-agent"), 300),
     )
 
 
@@ -53,7 +65,7 @@ def current_device() -> ClientDevice:
 
 
 class ClientDeviceMiddleware:
-    """وسيطٌ خامٌ (ASGI) كوسيط اللغة: يقرأ ثلاثةَ رؤوسٍ ويضبط متغيّراً، ولا يمسّ الجسم."""
+    """وسيطٌ خامٌ (ASGI) كوسيط اللغة: يقرأ رؤوسَ الجهاز ويضبط متغيّراً، ولا يمسّ الجسم."""
 
     def __init__(self, app) -> None:
         self.app = app
@@ -62,7 +74,7 @@ class ClientDeviceMiddleware:
         if scope["type"] not in ("http", "websocket"):
             await self.app(scope, receive, send)
             return
-        headers = {name: value for name, value in scope.get("headers") or () if name.startswith(b"x-")}
+        headers = {name: value for name, value in scope.get("headers") or () if name.startswith(b"x-") or name == b"user-agent"}
         token = _current.set(device_of_headers(headers))
         try:
             await self.app(scope, receive, send)

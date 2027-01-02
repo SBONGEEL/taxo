@@ -1724,7 +1724,6 @@ html.ad-map-full-open, html.ad-map-full-open body { overflow: hidden; }
 .ad-range-today { margin: 6px 0 0; font-size: 13px; line-height: 1.9; color: var(--t2-muted); }
 .ad-range-today b { color: var(--t2-text); }
 .ad-range-today .bad, .ad-range-today .bad b { color: var(--t2-danger); }
-.ad-wait-outside { color: var(--t2-warning); font-weight: 700; }
 
 /* ═══ الرئيسيّةُ الجديدة (لوحةُ المالك ٣١/١٢، https://claude.ai/artifact/8HPssR9vRBXqxSXzGBFN36) — نزولاً على الهاتف، وصفوفاً على الحاسوب */
 .ad-home2 { display: flex; flex-direction: column; gap: 14px; }

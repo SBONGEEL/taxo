@@ -43,6 +43,19 @@ def watch_stuck_rides() -> int:
     return run_async(_stuck())
 
 
+async def _unserved() -> int:
+    from app.services import captain_sends
+
+    async with SessionLocal() as session:
+        return await captain_sends.watch_unserved(session, get_redis_client())
+
+
+@celery_app.task(name="app.tasks.admin_alerts.watch_unserved_rides", ignore_result=True)
+def watch_unserved_rides() -> int:
+    """**راكبٌ ينتظر ولا كابتنَ يُرسل إليه** (أمرُ المالك ٢/١/٢٠٢٧) — كلَّ عشر ثوانٍ، وبلا منتظرٍ استعلامٌ واحد."""
+    return run_async(_unserved())
+
+
 async def _stale() -> int:
     async with SessionLocal() as session:
         return await admin_alerts.stale_finance(session, get_redis_client())

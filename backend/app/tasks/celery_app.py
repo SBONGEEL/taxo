@@ -356,6 +356,11 @@ celery_app.conf.update(
             "task": "app.tasks.admin_alerts.watch_stuck_rides",
             "schedule": 600.0,
         },
+        # **راكبٌ ينتظر ولا كابتنَ يُرسل إليه** (أمرُ المالك ٢/١/٢٠٢٧، §١٩٦) — إشعارٌ فوريٌّ بسببه
+        "watch-unserved-rides": {
+            "task": "app.tasks.admin_alerts.watch_unserved_rides",
+            "schedule": 10.0,
+        },
         # **الطلباتُ الماليّةُ المتروكة** (إضافةُ المالك ١٨/١٢) — مدّتُها من `payment_settings.finance_stale_hours` لكلِّ دولة
         "watch-stale-finance": {
             "task": "app.tasks.admin_alerts.watch_stale_finance",

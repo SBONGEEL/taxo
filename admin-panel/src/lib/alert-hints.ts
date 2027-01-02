@@ -49,6 +49,7 @@ export const ALERT_HINTS: Record<string, string> = {
   ride_completed: "رحلةٌ انتهت",
   ride_cancelled: "رحلةٌ أُلغيت",
   ride_stuck: "رحلةٌ لم تتقدّم منذ مدّة",
+  ride_unserved: "راكبٌ ينتظر ولا كابتنَ يمكن إرسالُه إليه — ومعه السبب",
   // الدعم والتشغيل
   complaint: "شكوى جديدة من راكبٍ أو كابتن",
   low_rating: "رحلةٌ قُيّمت تقييماً منخفضاً",

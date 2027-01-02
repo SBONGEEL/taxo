@@ -243,6 +243,11 @@ async def refused_drivers(redis: Redis, ride_id: uuid.UUID) -> set[uuid.UUID]:
     return set(await _ids_of(await redis.smembers(refused_key(ride_id))))
 
 
+async def forgive(redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUID) -> None:
+    """**رفض ثمّ وافق حين اتّصل به المشرف** — يُعرض عليه من جديد."""
+    await redis.srem(refused_key(ride_id), str(driver_id))
+
+
 async def was_offered(redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUID) -> bool:
     """أعُرض عليه هذا الطلبُ يوماً — رفضٌ يصل بعد انقضاء بطاقته بلحظةٍ رفضٌ لا خطأ."""
     return await redis.zscore(served_key(ride_id), str(driver_id)) is not None
@@ -498,6 +503,7 @@ async def _eligible_levels(
 
 
 #: **لِمَ لا يصلح هذا الكابتن** — نصُّ كلِّ شرطٍ كما يقرؤه المشرف (صفحةُ «إرسال كابتن»)
+#: **المفتاحُ يقرؤه المشرفُ ومعه حلُّه** (`captain_sends.WAYS`) — فسببٌ جديدٌ هنا بلا حلٍّ هناك يُسقط اختبارَه
 WHY_NOT = {
     "status": "حسابه غير معتمد",
     "ride": "في رحلة الآن",
@@ -524,6 +530,22 @@ async def why_not(
     rider_user_id: uuid.UUID,
     extra: Sequence[ColumnElement[bool]] = (),
 ) -> dict[uuid.UUID, str | None]:
+    """**لماذا لا يصلح كلٌّ منهم** — نصّاً، و`None` لمن يصلح."""
+    codes = await why_not_codes(session, driver_ids, vehicle_category, gender=gender, airport=airport, country=country, rider_user_id=rider_user_id, extra=extra)
+    return {driver_id: None if code is None else WHY_NOT[code] for driver_id, code in codes.items()}
+
+
+async def why_not_codes(
+    session: AsyncSession,
+    driver_ids: list[uuid.UUID],
+    vehicle_category: str,
+    *,
+    gender: GenderMatch | None,
+    airport: bool,
+    country: CountryCode,
+    rider_user_id: uuid.UUID,
+    extra: Sequence[ColumnElement[bool]] = (),
+) -> dict[uuid.UUID, str | None]:
     """**أوّلُ شرطٍ لا يستوفيه كلٌّ منهم** — و`None` لمن يصلح. **الشروطُ شروطُ التوزيع نفسُها** (`_clauses`)، فلا يُعرض صالحاً من يرفضه الإسناد."""
     if not driver_ids:
         return {}
@@ -533,7 +555,7 @@ async def why_not(
         .join(User, Driver.user_id == User.id)
         .where(Driver.id.in_(driver_ids))
     )
-    return {row[0]: next((WHY_NOT[code] for (code, _), ok in zip(clauses, row[1:], strict=True) if not ok), None) for row in rows.all()}
+    return {row[0]: next((code for (code, _), ok in zip(clauses, row[1:], strict=True) if not ok), None) for row in rows.all()}
 
 
 async def _clauses(

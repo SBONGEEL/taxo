@@ -2,12 +2,15 @@
  *
  * القائمةُ من ينتظر الآن (ومن انتهى بحثُه للتوّ)، وضغطةٌ تعرض الكباتنَ من الأقرب مع خريطةٍ وبحث. **والإرسالُ اقتراحٌ يصل الكابتنَ بطاقةً وهو
  * يقرّر** — والنتيجةُ تظهر في مكانها: وصلته، قَبِل، رفض، انتهى الوقت. والقواعدُ كلُّها في الخادم (`services/captain_sends.py`)، وما هنا عرضُها.
+ *
+ * **ولا «لا يمكن» وحدَها** (أمرُ المالك ٢/١/٢٠٢٧، SPEC §١٩٦): كلُّ سببٍ معه حلُّه بضغطة (`row.way`)، ومن خارج النطاق يُرسَل بموافقة الراكب بالهاتف
+ * ولو كان تطبيقُه لا يسأله.
  */
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { ApiError } from "@/api/client";
-import { listRideCaptains, listWaitingRides, sendCaptain } from "@/api/endpoints";
+import { listRideCaptains, listWaitingRides, sendCaptain, withdrawSend } from "@/api/endpoints";
 import type { CaptainCandidate, CaptainSendRow, LiveActiveRide, LiveDriver, VehicleCategory, WaitingRide } from "@/api/types";
 import { LiveCanvas, type LiveSelection } from "@/components/LiveCanvas";
 import { CATEGORY_LABEL } from "@/components/LiveMapView";
@@ -16,6 +19,7 @@ import { TableSearch } from "@/components/Table";
 import { Badge, type Tone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Spinner, SuccessNote } from "@/components/ui/Feedback";
+import { Modal } from "@/components/ui/Modal";
 import { useNarrow } from "@/components/ui/Sheet";
 import { useBackLayer } from "@/lib/back-layers";
 import { useCountry } from "@/lib/country";
@@ -52,7 +56,7 @@ export function sendLine(send: CaptainSendRow): { text: string; tone: Tone } {
     case "unfit":
       return { text: `لم تصل ${name}: ${send.reason ?? ""}`, tone: "danger" };
     default:
-      return { text: `انتهى الطلب قبل جواب ${name}`, tone: "muted" };
+      return { text: send.reason ? `أُلغي الإرسال إلى ${name}` : `انتهى الطلب قبل جواب ${name}`, tone: "muted" };
   }
 }
 
@@ -91,7 +95,7 @@ export function WaitingRidesScreen() {
   return (
     <Shell title="ركّاب ينتظرون كابتناً" subtitle="اختر طلباً ثم أرسله إلى كابتن قريب — والكابتن يقبل أو يرفض">
       <ErrorNote message={error} />
-      {actsAsOwner ? (
+      {actsAsOwner && !(narrow && ride) ? (
         <label className="ad-wait-tests">
           <input type="checkbox" checked={tests} onChange={(event) => setTests(event.target.checked)} /> حسابات التجربة وحدها
         </label>
@@ -157,32 +161,114 @@ function RideCard({ ride, on, onOpen }: { ride: WaitingRide; on: boolean; onOpen
   );
 }
 
+const km = (row: CaptainCandidate) => (row.distance_km === null ? null : `${n(row.distance_km)} كم`);
+
+/** **ما يُفعل بهذا الكابتن** — زرٌّ أو زرّان، ولا صفَّ بلا زرّ */
+function CaptainActions({
+  row,
+  ride,
+  locked,
+  busy,
+  onSend,
+  onAgreed,
+}: {
+  row: CaptainCandidate;
+  ride: WaitingRide;
+  locked: boolean;
+  busy: boolean;
+  onSend: (extra?: { again?: boolean }) => void;
+  onAgreed: () => void;
+}) {
+  const callCaptain = row.phone ? <Call phone={row.phone}>اتصل به</Call> : null;
+  const callRider = ride.rider_phone ? <Call phone={ride.rider_phone}>اتصل بالراكب</Call> : null;
+  const off = locked || busy;
+  if (row.reason) {
+    return (
+      <>
+        {row.way === "open_captain" ? (
+          <Link className="ad-btn ad-btn-sm ad-btn-secondary" to={`/drivers?open=${row.driver_id}`}>
+            افتح ملفه
+          </Link>
+        ) : null}
+        {row.way === "call_rider" ? callRider : callCaptain}
+        {row.way === "resend" ? (
+          <Button size="sm" loading={busy} disabled={off} onClick={() => onSend({ again: true })}>
+            وافق، أرسل من جديد
+          </Button>
+        ) : null}
+      </>
+    );
+  }
+  if (row.ask_by_phone) {
+    return (
+      <>
+        {callRider}
+        <Button size="sm" loading={busy} disabled={off} onClick={onAgreed}>
+          وافق الراكب، أرسل الكابتن
+        </Button>
+      </>
+    );
+  }
+  return (
+    <>
+      {row.online ? null : callCaptain}
+      <Button size="sm" loading={busy} disabled={off} onClick={() => onSend()}>
+        {row.online ? "أرسل لهذا الكابتن" : "أرسل له إشعاراً"}
+      </Button>
+      {row.outside ? (
+        <Button size="sm" variant="secondary" disabled={off} onClick={onAgreed}>
+          وافق الراكب بالهاتف
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+function Call({ phone, children }: { phone: string; children: string }) {
+  return (
+    <a className="ad-btn ad-btn-sm ad-btn-secondary" href={`tel:${phone.replace(/\s+/g, "")}`}>
+      {children}
+    </a>
+  );
+}
+
 function Send({ ride, onSent }: { ride: WaitingRide; onSent: () => void }) {
   const search = useSearch();
   const { data, error, refresh } = usePoll(() => listRideCaptains(ride.id, search.term), REFRESH_MS * 2, `${ride.id}:${search.term}`);
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  /** الكابتنُ الذي يؤكّد المشرفُ موافقةَ الراكب عليه */
+  const [agreeing, setAgreeing] = useState<CaptainCandidate | null>(null);
   useEffect(() => {
     setPicked(null);
     setFailed(null);
+    setAgreeing(null);
   }, [ride.id]);
   const waiting = ride.sends.find((send) => OPEN.has(send.state)) ?? null;
   const left = useTicking(ride.seconds_left, -1);
 
-  const send = async (captain: CaptainCandidate) => {
-    setBusy(captain.driver_id);
+  const run = async (key: string, work: () => Promise<unknown>, captain?: CaptainCandidate) => {
+    setBusy(key);
     setFailed(null);
     try {
-      await sendCaptain(ride.id, captain.driver_id);
+      await work();
+      setAgreeing(null);
     } catch (caught) {
-      setFailed(caught instanceof ApiError ? caught.message : "تعذّر الإرسال — أعد المحاولة");
+      // القائمةُ أقدمُ من جواب الخادم بلحظة ⇐ يُفتح التأكيدُ نفسُه لا رسالة
+      if (captain && caught instanceof ApiError && caught.code === "captain_needs_rider_ok") setAgreeing(captain);
+      else {
+        setAgreeing(null);
+        setFailed(caught instanceof ApiError ? caught.message : "تعذّر الإرسال — أعد المحاولة");
+      }
     } finally {
       setBusy(null);
       onSent();
       refresh();
     }
   };
+  const send = (captain: CaptainCandidate, extra?: { rider_agreed?: boolean; again?: boolean }) =>
+    void run(captain.driver_id, () => sendCaptain(ride.id, captain.driver_id, extra), captain);
 
   const shown = data ?? [];
   const onMap: LiveDriver[] = shown
@@ -223,22 +309,69 @@ function Send({ ride, onSent }: { ride: WaitingRide; onSent: () => void }) {
     document.getElementById(`captain-${selection.id}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
 
+  const captainRow = (row: CaptainCandidate) => (
+    <li key={row.driver_id} id={`captain-${row.driver_id}`} className={row.driver_id === picked ? "ad-wait-cap on" : "ad-wait-cap"}>
+      <span className="ad-wait-cap-main">
+        <b>
+          <i className={row.online ? "ad-wait-dot on" : "ad-wait-dot"} aria-hidden="true" />
+          {row.name}
+        </b>
+        <span>
+          {row.distance_km !== null ? `${km(row)} · نحو ${n(row.minutes ?? 1)} د` : "مكانه غير معروف"}
+          {row.missed ? " · فاته هذا الطلب" : ""}
+        </span>
+        {row.reason ? (
+          <span className="ad-wait-why">{row.reason}</span>
+        ) : row.outside ? (
+          <span className="ad-wait-why">{row.ask_by_phone ? "خارج النطاق — خذ موافقة الراكب بالهاتف" : "خارج النطاق — نسأل الراكب أولاً"}</span>
+        ) : null}
+        {row.vehicle ? (
+          <span>
+            {row.vehicle}
+            {row.plate ? ` · ${row.plate}` : ""}
+          </span>
+        ) : null}
+      </span>
+      <span className="ad-wait-acts">
+        <CaptainActions
+          row={row}
+          ride={ride}
+          locked={waiting !== null || busy !== null || ride.state === "taken"}
+          busy={busy === row.driver_id}
+          onSend={(extra) => send(row, extra)}
+          onAgreed={() => setAgreeing(row)}
+        />
+      </span>
+    </li>
+  );
+  const groups = [
+    { title: "متصلون الآن", rows: shown.filter((row) => row.online) },
+    { title: "غير متصلين", rows: shown.filter((row) => !row.online) },
+  ].filter((group) => group.rows.length > 0);
+
   return (
     <section className="ad-wait-send" aria-label={`كباتن طلب ${ride.rider_name}`} data-testid="waiting-send">
       <div className="ad-wait-now">
         <b>{ride.rider_name}</b>
-        {ride.rider_phone ? (
-          <a className="ad-ltr" dir="ltr" href={`tel:${ride.rider_phone}`}>
-            {ride.rider_phone}
-          </a>
-        ) : null}
         <span className="ad-tone-muted">
           {ride.state === "taken" ? "قُبل الطلب" : ride.state === "ended" ? `انتهى البحث — يبقى هنا ${clock(left)}` : `بقي من البحث ${clock(left)}`}
         </span>
       </div>
       {ride.state === "ended" && !waiting ? (
-        <p className="ad-wait-hint">انتهى بحثه. إن أرسلت كابتناً نسأل الراكب أولاً، ولا تبدأ رحلة إلا إذا طلبها من جديد.</p>
+        <p className="ad-wait-hint">
+          {ride.rider_reachable
+            ? "انتهى بحثه. أرسل كابتناً فنسأل الراكب، وتبدأ الرحلة حين يطلبها من جديد."
+            : "انتهى بحثه والإشعارات لا تصله. اتصل به ليطلب من جديد، وأرسل كابتناً يصله طلبه أولاً."}
+        </p>
       ) : null}
+      <div className="ad-wait-acts">
+        {ride.rider_phone ? <Call phone={ride.rider_phone}>اتصل بالراكب</Call> : null}
+        {waiting ? (
+          <Button size="sm" variant="secondary" disabled={busy !== null} onClick={() => void run("withdraw", () => withdrawSend(ride.id))}>
+            ألغِ الإرسال واختر غيره
+          </Button>
+        ) : null}
+      </div>
       <div aria-live="polite" className="ad-wait-results">
         {ride.sends.map((row) => {
           const line = sendLine(row);
@@ -263,45 +396,33 @@ function Send({ ride, onSent }: { ride: WaitingRide; onSent: () => void }) {
       {data === null ? (
         <Spinner />
       ) : shown.length === 0 ? (
-        <p className="ad-home-empty">{search.term ? "لا كابتن بهذا الاسم أو الرقم" : "لا كابتن معروف المكان قرب هذا الطلب"}</p>
+        <p className="ad-home-empty">
+          {search.term ? "لا كابتن بهذا الاسم أو الرقم" : "لا كابتن معروف المكان قرب هذا الطلب. ابحث عن كابتن باسمه أو رقمه فوق، أو اتصل بالراكب."}
+        </p>
       ) : (
-        <ul className="ad-wait-caps">
-          {shown.map((row) => (
-            <li key={row.driver_id} id={`captain-${row.driver_id}`} className={row.driver_id === picked ? "ad-wait-cap on" : "ad-wait-cap"}>
-              <span className="ad-wait-cap-main">
-                <b>
-                  <i className={row.online ? "ad-wait-dot on" : "ad-wait-dot"} aria-hidden="true" />
-                  {row.name}
-                </b>
-                <span>
-                  {row.online ? "متصل" : "غير متصل"}
-                  {row.distance_km !== null ? ` · ${n(row.distance_km)} كم · نحو ${n(row.minutes ?? 1)} د` : " · مكانه غير معروف"}
-                  {row.missed ? " · فاته هذا الطلب" : ""}
-                </span>
-                {row.outside && !row.reason ? <span className="ad-wait-outside">خارج النطاق — نسأل الراكب عن بُعده قبل أن تثبت الرحلة</span> : null}
-                {row.vehicle ? (
-                  <span>
-                    {row.vehicle}
-                    {row.plate ? ` · ${row.plate}` : ""}
-                  </span>
-                ) : null}
-              </span>
-              {row.reason ? (
-                <Badge tone="warn">{row.reason}</Badge>
-              ) : (
-                <Button
-                  size="sm"
-                  loading={busy === row.driver_id}
-                  disabled={waiting !== null || busy !== null || ride.state === "taken"}
-                  onClick={() => void send(row)}
-                >
-                  أرسل لهذا الكابتن
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
+        groups.map((group) => (
+          <div key={group.title}>
+            <p className="ad-wait-group">{group.title}</p>
+            <ul className="ad-wait-caps">{group.rows.map(captainRow)}</ul>
+          </div>
+        ))
       )}
+      {agreeing ? (
+        <Modal title="وافق الراكب على هذا الكابتن؟" onClose={() => setAgreeing(null)}>
+          <p className="ad-wait-hint" data-testid="rider-agreed-facts">
+            {agreeing.name} يبعد {km(agreeing) ?? "مسافة غير معروفة"}
+            {agreeing.minutes !== null ? ` ويصل بعد نحو ${n(agreeing.minutes)} دقيقة` : ""}. يُسجَّل اسمك ووقت التأكيد.
+          </p>
+          <div className="ad-modal-actions">
+            <Button variant="secondary" size="md" onClick={() => setAgreeing(null)}>
+              رجوع
+            </Button>
+            <Button size="md" loading={busy === agreeing.driver_id} onClick={() => send(agreeing, { rider_agreed: true })}>
+              نعم، أرسل الكابتن
+            </Button>
+          </div>
+        </Modal>
+      ) : null}
     </section>
   );
 }

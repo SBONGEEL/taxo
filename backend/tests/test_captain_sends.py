@@ -234,7 +234,7 @@ async def test_a_captain_outside_the_range_is_sent_and_the_rider_is_asked_first(
     client: AsyncClient, session_factory, jordan_settings, monkeypatch, shown, owner_headers  # noqa: F811
 ) -> None:
     """**خارج النطاق يُرسَل إليه ويُسأل الراكبُ قبل أن تثبت** (أمرُ المالك ٣١/١٢ الأخير، البند ٥) — سبعةُ كيلومتراتٍ دون حدِّ «البعيد» العامّ،
-    ونطاقُ الدولة خمسة. وتطبيقٌ لا يستطيع الموافقة لا يُرسَل له."""
+    ونطاقُ الدولة خمسة. وتطبيقٌ لا يستطيع الموافقة يتّصل المشرفُ بصاحبه (`test_rider_versions.py`)."""
     from app.services import far_captain
 
     _rules(monkeypatch, offer_timeout_seconds=6, total_timeout_seconds=60, search_radius_km=2, expanded_radius_km=3, max_radius_km=5)
@@ -253,7 +253,7 @@ async def test_a_captain_outside_the_range_is_sent_and_the_rider_is_asked_first(
 
     await wait_until(listed, timeout=5)
     [row] = (await client.get(f"/admin/waiting-rides/{ride['id']}/captains", headers=owner_headers)).json()
-    assert row["outside"] is True and 5.5 < row["distance_km"] < 6.5 and "قديم" in row["reason"]
+    assert row["outside"] is True and 5.5 < row["distance_km"] < 6.5 and row["reason"] is None and row["ask_by_phone"] is True
     assert (await _send(client, owner_headers, ride["id"], far)).status_code == 409
 
     able["yes"] = True

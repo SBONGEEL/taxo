@@ -16,6 +16,7 @@ import time
 from redis.asyncio import Redis
 from sqlalchemy import select
 
+from app.core import app_features
 from app.core.db import SessionLocal
 from app.models.driver import Driver
 from app.models.enums import CountryCode
@@ -24,7 +25,7 @@ from app.services.push.channels import WAKE_KIND
 
 logger = logging.getLogger(__name__)
 
-WAKE_BUILD = 2422
+WAKE_BUILD = app_features.since("captain_wake")
 AFTER_SECONDS = 120
 TRIES = 3
 GAP_SECONDS = 300

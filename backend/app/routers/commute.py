@@ -23,7 +23,7 @@ from app.schemas.commute import (
     CommuteQuoteOut,
     CommuteSuspendIn,
 )
-from app.services import commute, markets
+from app.services import commute, markets, rider_versions
 from app.services.directions import Coordinates
 
 router = APIRouter(prefix="/me/commutes", tags=["commutes"])
@@ -86,6 +86,7 @@ async def quote_commute(payload: CommutePlanIn, rider: RiderUser, session: DbSes
 @router.post("", response_model=CommuteOut, status_code=status.HTTP_201_CREATED)
 async def buy_commute(payload: CommutePlanIn, rider: RiderUser, session: DbSession) -> CommuteOut:
     await markets.require_open_for(session, rider, door="commute")  # **المغلقُ لا يُشترى فيه** (§٧٤-أ/٢)
+    await rider_versions.require_current(session, rider)  # **نسخةٌ أقدمُ من الحدّ لا تُنشئ طلباً** (§١٩٦)
     row = await commute.purchase(session, rider=rider, plan=_plan(payload))
     await session.commit()
     return await _out(session, row)

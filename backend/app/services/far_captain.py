@@ -5,14 +5,14 @@
 * **«أوافق»** تُسندها بالقبول نفسِه (`rides._take`)، **و«ابحث عن أقرب» أو الصمتُ** يمضي بهما البحث — ولا يعود إليه هذا الكابتن.
 * **والسؤالُ المعلَّقُ في Redis بمهلته** — كالعرض المقابل في «تفاوض» (`negotiation.counter`): لا يُكتب على الرحلة حتى يُوافَق عليه.
 
-**وتطبيقٌ أقدمُ لا زرَّ فيه للموافقة** (`can_answer`): لا يُعرض طلبُه على بعيدٍ أصلاً — سؤالٌ لا يُجاب انتظارٌ ضائع.
+**وتطبيقٌ أقدمُ لا زرَّ فيه للموافقة** (`can_answer`): لا يُعرض طلبُه على بعيدٍ وحدَه — سؤالٌ لا يُجاب انتظارٌ ضائع. **والمشرفُ يتّصل به ويؤكّد عنه**
+(`captain_sends.agreed_by_phone`) فلا يُمنع أحدٌ بسبب نسخته.
 """
 
 from __future__ import annotations
 
 import json
 import math
-import re
 import uuid
 from dataclasses import dataclass
 
@@ -20,8 +20,8 @@ from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import app_features
 from app.core.exceptions import AwaitingRider, CaptainTooFar, RideOfferExpired
-from app.models.device import DeviceToken
 from app.models.driver import Driver
 from app.models.enums import RideStatus
 from app.models.ride import Ride
@@ -29,7 +29,7 @@ from app.services import geo
 from app.services.dispatch_settings import DispatchRules, rules_for
 
 #: أوّلُ تحديثٍ لتطبيق الراكب فيه بطاقةُ الموافقة
-RIDER_BUILD = 2405
+RIDER_BUILD = app_features.since("far_answer")
 #: دون هذا البُعد المستقيم لا يُسأل مزوّدُ الخرائط: قريبٌ بأيِّ طريق
 NEAR_KM = 3.0
 #: بلا مسارٍ من الخرائط: الطريقُ أطولُ من الخطّ، والمدينةُ بهذه السرعة
@@ -82,15 +82,10 @@ async def reach_of(session: AsyncSession, redis: Redis, *, ride: Ride, driver_id
 
 
 async def can_answer(session: AsyncSession, rider_id: uuid.UUID) -> bool:
-    """أفي تطبيقه زرُّ الموافقة — من نسخة آخر جهازٍ استعمله (`rn.2405`)."""
-    version = await session.scalar(
-        select(DeviceToken.app_version)
-        .where(DeviceToken.user_id == rider_id, DeviceToken.is_active.is_(True))
-        .order_by(DeviceToken.last_seen_at.desc())
-        .limit(1)
-    )
-    found = re.search(r"(\d{4,})$", version or "")
-    return found is not None and int(found.group(1)) >= RIDER_BUILD
+    """أفي تطبيقه زرُّ الموافقة — **ومن لا نعرف نسختَه ليس قديماً** (`rider_versions`: كان من لم يأذن بالإشعارات يُعدّ قديماً وهو على أحدث نسخة)."""
+    from app.services import rider_versions
+
+    return rider_versions.supports(await rider_versions.of(session, rider_id), "far_answer")
 
 
 def _parse(raw) -> Question | None:
@@ -140,6 +135,9 @@ async def guard(
         return reach
     if driver.id in await dispatch.refused_drivers(redis, ride.id):
         raise RideOfferExpired("اختار الراكب انتظار كابتن أقرب")
+    # **وافق بالهاتف وأكّد المشرفُ عنه** (أمرُ المالك ٢/١/٢٠٢٧) — لا يُسأل مرّتين
+    if await captain_sends.agreed_by_phone(session, ride.id, driver.id):
+        return reach
     if not await can_answer(session, ride.rider_id):
         # **وتطبيقُه لا يسأله**: من هو داخل النطاق يمضي (النطاقُ قرارُ المالك)، ومن خارجه لا — وكان من على ٨ كم يقبل فيُقال له «بعيد»
         # لأن طريقَه فوق العشرة، فيبقى الراكبُ بلا أحد (١/١/٢٠٢٧، حين صار نطاقُ الأردن ١٠)

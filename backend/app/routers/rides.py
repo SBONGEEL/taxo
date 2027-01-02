@@ -55,7 +55,7 @@ from app.schemas.ride import (
 )
 from app.services import approach, avatar, cancellation, dispatch_settings, far_captain, nearby_alerts, offer_log, rider_photo
 from app.services import destination_change, search_outcome
-from app.services import eta, markets, negotiation, surcharges
+from app.services import eta, markets, negotiation, rider_versions, surcharges
 from app.services import (
     categories,
     dispatch,
@@ -400,6 +400,7 @@ async def request_ride(
     """
     # **السوقُ المغلقُ لا يُطلب فيه جديد** (SPEC §٧٤-أ/٢) — هنا لا في الخدمة: الحجزُ الذي سبق الإغلاقَ يُنشئ رحلتَه من الخدمة ويُنفَّذ
     await markets.require_open_for(session, rider, door="ride")
+    await rider_versions.require_current(session, rider)  # **نسخةٌ أقدمُ من الحدّ لا تُنشئ طلباً** (§١٩٦)
     # **لا يطلب راكباً وهو متّصلٌ كبتناً** (أمرُ المالك ٢٠/١١ الثالث §٤) — في بابِ الطلب الفوريّ هنا لا في الخدمة، **وعن قصد**:
     # الحجزُ المجدولُ يُنشئ رحلتَه من الخدمة في موعده، ورفضُه صامتاً لأن صاحبَه متّصلٌ ساعتَها يُسقط حجزاً دفع له — والوجهُ الآخر
     # (لا استقبالَ ورحلتُه راكباً جارية) في `drivers.go_online` فيحرس الحجزَ أيضاً

@@ -30,7 +30,7 @@ from app.schemas.intercity import (
     TripIn,
     TripOut,
 )
-from app.services import audit, intercity, markets
+from app.services import audit, intercity, markets, rider_versions
 
 from app.routers.intercity_common import booking_out, trip_out
 
@@ -66,6 +66,7 @@ async def open_trips(rider: RiderUser, session: DbSession) -> list[TripOut]:
 @router.post("/bookings", response_model=IntercityBookingOut, status_code=status.HTTP_201_CREATED)
 async def book(payload: BookingIn, rider: RiderUser, session: DbSession) -> IntercityBookingOut:
     await markets.require_open_for(session, rider, door="intercity")  # **المغلقُ لا يُحجز فيه** (§٧٤-أ/٢)
+    await rider_versions.require_current(session, rider)  # **نسخةٌ أقدمُ من الحدّ لا تُنشئ طلباً** (§١٩٦)
     row = await intercity.book(
         session, rider=rider, trip_id=payload.trip_id, seats=payload.seats, whole_car=payload.whole_car, use_first_ride=payload.first_ride
     )

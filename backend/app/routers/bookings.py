@@ -23,7 +23,7 @@ from app.models.ride import Ride
 from app.schemas.booking import BookingCreate, BookingOut
 from app.schemas.ride import FirstRideQuoteOut
 from app.services import bookings as bookings_service
-from app.services import markets, rounding, settings_service
+from app.services import markets, rider_versions, rounding, settings_service
 from app.services.directions import Coordinates
 
 router = APIRouter(prefix="/me/bookings", tags=["bookings"])
@@ -116,6 +116,7 @@ async def create_booking(
     """
     # **السوقُ المغلقُ لا يُحجز فيه** (SPEC §٧٤-أ/٢)
     await markets.require_open_for(session, rider, door="booking")
+    await rider_versions.require_current(session, rider)  # **نسخةٌ أقدمُ من الحدّ لا تُنشئ طلباً** (§١٩٦)
     booking = await bookings_service.create(
         session,
         rider=rider,

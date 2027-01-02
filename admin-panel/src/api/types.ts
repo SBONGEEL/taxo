@@ -6091,6 +6091,8 @@ export interface WaitingRide {
   offered: number;
   refused: number;
   sends: CaptainSendRow[];
+  /** تصله إشعاراتُ TAXO — وإلا يُتّصل به */
+  rider_reachable: boolean;
 }
 
 export interface CaptainCandidate {
@@ -6105,11 +6107,14 @@ export interface CaptainCandidate {
   vehicle: string | null;
   plate: string | null;
   category: string | null;
-  /** `null` يصلح — وإلا السببُ كما يُقرأ */
+  /** `null` يصلح — وإلا السببُ كما يُقرأ، **ومعه حلُّه بضغطة** */
   reason: string | null;
+  way: "call_captain" | "open_captain" | "call_rider" | "resend" | null;
   missed: boolean;
   /** أبعدُ من نطاق الدولة — يُسأل الراكبُ عن بُعده قبل أن تثبت الرحلة */
   outside: boolean;
+  /** تطبيقُ الراكب لا يسأله — يتّصل به المشرفُ ويؤكّد عنه */
+  ask_by_phone: boolean;
 }
 
 // ------------------------------------------------- التحديثُ المباشرُ للتطبيقين — `routers/admin_app_updates.py`

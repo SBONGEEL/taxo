@@ -64,6 +64,7 @@ const ALERT_KIND_PAGE = {
   app_error: "/errors",
   app_closing: "/errors",
   ride_stuck: "/rides",
+  ride_unserved: "/waiting-rides",
   withdrawal_requested: "/finance",
   withdrawal_paid: "/finance",
   withdrawal_rejected: "/finance",
@@ -113,6 +114,7 @@ function recordPath(alert) {
   if (id && alert.record_type === "driver" && ALERT_REVIEW_KINDS.includes(kind)) return `/drivers/${id}/review`;
   // **الشكوى سجلُّها رحلتُها** — والنزاعُ يُفتح بمعرّف رحلته (`Disputes → open`)
   if (id && alert.record_type === "ride" && kind === "complaint") return `/disputes?open=${id}`;
+  if (id && kind === "ride_unserved") return `/waiting-rides?ride=${id}`;
   if (id && alert.record_type && ALERT_RECORD_PAGE[alert.record_type]) return ALERT_RECORD_PAGE[alert.record_type] + id;
   if (ALERT_KIND_PAGE[kind]) return ALERT_KIND_PAGE[kind];
   return `/alerts?kind=${encodeURIComponent(kind)}`;

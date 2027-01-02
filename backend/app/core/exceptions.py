@@ -492,6 +492,13 @@ class UpdateToGoOnline(Conflict):
     message = "حدّث التطبيق من Google Play لتستقبل الطلبات"
 
 
+class UpdateToOrder(Conflict):
+    """**طلبٌ من نسخةٍ أقدمَ من الحدّ** (أمرُ المالك ٢/١/٢٠٢٧) — نصُّ المالك، وتعرضه التطبيقاتُ القديمةُ كأيِّ خطأ."""
+
+    code = "update_to_order"
+    message = "حدّث TAXO من Google Play لتطلب مشوارك"
+
+
 class WomenServiceUnavailable(Conflict):
     """طُلب تفضيلُ جنسٍ في دولةٍ خدمتُها النسائية مطفأة (المرحلة 10-ج)."""
 

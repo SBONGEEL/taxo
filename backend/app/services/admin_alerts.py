@@ -182,6 +182,8 @@ _KINDS: tuple[AlertKind, ...] = (
     # **تطبيقٌ يُغلق فجأةً عند أكثر من مستخدمٍ خلال ساعة** (أمرُ المالك ١/١/٢٠٢٧، `error_reports._watch_closings`)
     AlertKind("app_closing", "support", "problem", "تطبيقٌ يُغلق فجأةً عند أكثر من مستخدم", "إغلاقاتٌ مفاجئة", window=0),
     AlertKind("ride_stuck", "rides", "problem", "رحلةٌ عالقة", "رحلاتٌ عالقة", window=600),
+    # **راكبٌ ينتظر ولا كابتنَ يُرسل إليه** (أمرُ المالك ٢/١/٢٠٢٧، `captain_sends.watch_unserved`) — فورَه وبسببه، بلا نافذة جمع
+    AlertKind("ride_unserved", "rides", "problem", "راكبٌ ينتظر ولا كابتنَ يُرسل إليه", "ركّابٌ ينتظرون ولا كابتنَ لهم", window=0),
 )
 CATALOG: dict[str, AlertKind] = {item.kind: item for item in _KINDS}
 
@@ -218,6 +220,7 @@ WORK: dict[str, frozenset[AdminPermission] | None] = {
     "app_error": frozenset({_P.ERRORS_READ}),
     "app_closing": frozenset({_P.ERRORS_READ}),
     "ride_stuck": frozenset({_P.USERS_MANAGE, _P.PAYMENTS_RESOLVE}),
+    "ride_unserved": frozenset({_P.CAPTAIN_SEND}),
     "otp_channel_switch": frozenset({_P.PROVIDERS_MANAGE, _P.SECURITY_MANAGE}),
     "whatsapp_engine_down": frozenset({_P.PROVIDERS_MANAGE, _P.SECURITY_MANAGE}),
     "otp_locks_burst": frozenset({_P.SECURITY_MANAGE, _P.USERS_MANAGE}),
@@ -543,6 +546,10 @@ async def _resolve(session: AsyncSession, item: dict[str, Any]) -> Draft | None:
         data = {"category": ride.vehicle_category, "type": ride.ride_type, "test": bool(rider and rider.is_test)}
         if extra.get("by"):
             data["by"] = extra["by"]
+        if kind == "ride_unserved":
+            # **السببُ وحدَه** — المبلغُ لا يقول ما يُفعل
+            data["why"] = str(extra.get("why") or "")[:160]
+            return Draft(kind, ride.country_code, record_type="ride", record_id=str(ride.id), data=data)
         return Draft(
             kind, ride.country_code, amount=fare, currency=ride.currency, record_type="ride", record_id=str(ride.id), data=data,
         )
@@ -792,6 +799,8 @@ def tray_text(alert: AdminAlert) -> tuple[str, str]:
         parts.append("كابتن")
     if data.get("stale_what") in STALE_LABEL:
         parts.append(STALE_LABEL[data["stale_what"]])
+    if data.get("why"):
+        parts.append(str(data["why"]))
     if data.get("hours"):
         parts.append(f"منذ {data['hours']} ساعة")
     # **اسمٌ مختصرٌ في إشعار المال وحدَه** (إضافةُ المالك ١٨/١٢) — الاسمُ الأوّل، ولحدثٍ واحدٍ لا لمجموعة

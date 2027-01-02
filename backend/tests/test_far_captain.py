@@ -137,11 +137,12 @@ async def test_an_older_rider_app_is_never_offered_to_a_far_captain(client: Asyn
     captain = await approved_driver(client, session_factory, DRIVER, plate_number="AMM-1")
     await bring_online(client, captain, FAR)
     rider = await rider_session(client)
+    await client.put("/me/devices", json={"device_id": "device-1", "token": "fcm-token-1", "platform": "android", "app_version": "2.0"}, headers=rider["headers"])
     ride = await request_ride(client, rider["headers"])
     with pytest.raises(AssertionError):
         await wait_for_offer(ride["id"], captain["driver_id"])
 
-    for version, able in (("rn.2404", False), (f"rn.{far_captain.RIDER_BUILD}", True), ("2.0", False), ("rn", False)):
+    for version, able in (("rn.2404", False), (f"rn.{far_captain.RIDER_BUILD}", True), ("2.0", False), ("rn", True)):
         sent = await client.put(
             "/me/devices", json={"device_id": "device-1", "token": "fcm-token-1", "platform": "android", "app_version": version}, headers=rider["headers"]
         )

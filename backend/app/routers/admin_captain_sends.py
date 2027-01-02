@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, ConfigDict
@@ -54,6 +55,7 @@ class WaitingRideOut(BaseModel):
     offered: int
     refused: int
     sends: list[SendOut]
+    rider_reachable: bool
 
 
 class CountOut(BaseModel):
@@ -75,12 +77,19 @@ class CandidateOut(BaseModel):
     plate: str | None
     category: str | None
     reason: str | None
+    #: حلُّ السبب بضغطة
+    way: Literal["call_captain", "open_captain", "call_rider", "resend"] | None
     missed: bool
     outside: bool
+    ask_by_phone: bool
 
 
 class SendIn(BaseModel):
     driver_id: uuid.UUID
+    #: اتّصل المشرفُ بالراكب فوافق على بُعد هذا الكابتن
+    rider_agreed: bool = False
+    #: رفض ثمّ وافق حين اتّصل به المشرف
+    again: bool = False
 
 
 class SentOut(BaseModel):
@@ -117,6 +126,7 @@ async def list_waiting(
             offered=row.offered,
             refused=row.refused,
             sends=[SendOut.model_validate(send) for send in row.sends],
+            rider_reachable=row.rider_reachable,
         )
         for row in await captain_sends.waiting(session, redis, country_code, tests=await _tests(session, staff, test_only))
     ]
@@ -138,8 +148,15 @@ async def list_captains(
 @router.post("/{ride_id}/send", response_model=SentOut, status_code=status.HTTP_201_CREATED)
 async def send_captain(ride_id: uuid.UUID, payload: SendIn, staff: CaptainSender, session: DbSession, redis: RedisDep) -> SentOut:
     """**«أرسل لهذا الكابتن»** — تصله البطاقةُ فوراً وهو يقرّر. وقيدُ التدقيق يحمل من أرسل ولمن ومتى."""
-    row = await captain_sends.send(session, redis, ride_id=ride_id, driver_id=payload.driver_id, staff=staff)
+    row = await captain_sends.send(session, redis, ride_id=ride_id, driver_id=payload.driver_id, staff=staff, rider_agreed=payload.rider_agreed, again=payload.again)
     out = SentOut(id=row.id, state=row.state)
     await session.commit()
     await captain_sends.after_send(session, redis, ride_id=ride_id, state=out.state)
     return out
+
+
+@router.post("/{ride_id}/withdraw", status_code=status.HTTP_204_NO_CONTENT)
+async def withdraw_send(ride_id: uuid.UUID, staff: CaptainSender, session: DbSession) -> None:
+    """**«ألغِ واختر غيره»** — يُغلق ما يُنتظر جوابُه فيُرسل إلى غيره."""
+    await captain_sends.withdraw(session, ride_id=ride_id, staff=staff)
+    await session.commit()

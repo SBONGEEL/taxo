@@ -10,6 +10,11 @@
 يبقى الطلبُ ظاهراً `KEEP_MINUTES`. **ولا رحلةَ بلا موافقة الراكب**: الإرسالُ ينتظر (`waiting_rider`) والراكبُ يُسأل؛ فإن طلب من جديدٍ — المكانَ
 والفئةَ نفسَهما — ذهب طلبُه الجديدُ إلى المختار أوّلاً (`follow`). ولم يطلب ⇐ ينقضي الإرسالُ ولا شيءَ عليه.
 
+## المشرفُ لا يُمنع (أمرُ المالك ٢/١/٢٠٢٧، SPEC §١٩٦)
+
+كلُّ «لا يصلح» معه حلُّه بضغطة (`WAYS`): يتّصل به، أو يفتح ملفَّه، أو يتّصل بالراكب. **ومن خارج النطاق يُرسَل ولو لم يستطع تطبيقُ الراكب أن
+يسأله**: المشرفُ يتّصل بالراكب ويؤكّد عنه (`rider_agreed_*`). **وطلبٌ لا يُرسل له أحدٌ يصل به تنبيهٌ فوريٌّ بسببه** (`watch_unserved`).
+
 ## مشرفان معاً
 
 واحدٌ مفتوحٌ لكلِّ طلب: صفُّ الرحلة يُقفل، والقيدُ في القاعدة خلفه.
@@ -31,6 +36,7 @@ from sqlalchemy.orm import aliased
 from app.core.db import SessionLocal
 from app.core.exceptions import Conflict, NotFound
 from app.models.captain_send import OPEN, CaptainSend
+from app.models.device import DeviceToken
 from app.models.driver import Driver
 from app.models.enums import AuditAction, CountryCode, DriverStatus, RideStatus, VehicleCategory
 from app.models.nearby_alert import NearbyAlert
@@ -53,8 +59,30 @@ ENTITY = "captain_send"
 
 WAITING = (RideStatus.REQUESTED, RideStatus.SEARCHING)
 
-#: لا زرَّ موافقةٍ في تطبيقه — ولا يُثبَّت له كابتنٌ خارج النطاق بلا سؤاله
-OLD_RIDER_APP = "تطبيق هذا الراكب قديم ولا يستطيع أن يوافق على كابتن خارج النطاق"
+#: سببان ليسا من شروط التوزيع
+REFUSED, UNREACHABLE = "refused", "unreachable"
+WHY = {**dispatch.WHY_NOT, REFUSED: "رفض هذا الطلب", UNREACHABLE: "غير متصل والإشعارات لا تصله"}
+
+#: **كلُّ منعٍ ومعه حلُّه بضغطة** — سببٌ بلا حلٍّ يُسقط `tests/test_app_features.py`:
+#: `call_captain` اتّصل به · `open_captain` افتح ملفَّه · `call_rider` اتّصل بالراكب · `resend` اتّصل به، فإن وافق أُرسل إليه من جديد
+WAYS: dict[str, str] = {
+    "status": "open_captain",
+    "ride": "call_captain",
+    "debt": "open_captain",
+    "unconfirmed": "open_captain",
+    "break": "call_captain",
+    "vehicle": "open_captain",
+    "subscription": "open_captain",
+    "self": "call_rider",
+    "airport": "call_captain",
+    "gender": "call_rider",
+    "offer": "call_rider",
+    REFUSED: "resend",
+    UNREACHABLE: "call_captain",
+}
+#: بعد كم ثانيةً من الطلب يُسأل «أيستطيع المشرفُ أن يرسل له أحداً؟»
+UNSERVED_AFTER_SECONDS = 15
+_UNSERVED_KEY = "captain_sends:unserved:{}"
 
 
 class NotWaiting(Conflict):
@@ -69,6 +97,13 @@ class AlreadySent(Conflict):
 
 class NotFit(Conflict):
     code = "captain_not_fit"
+
+
+class NeedsRiderOk(Conflict):
+    """**خارجَ النطاق وتطبيقُ الراكب لا يسأله** — لا منع: المشرفُ يتّصل به ثمّ يؤكّد."""
+
+    code = "captain_needs_rider_ok"
+    message = "اتصل بالراكب، فإن وافق اضغط «وافق الراكب، أرسل الكابتن»"
 
 
 # ------------------------------------------------------------ ما يقرؤه التوزيع
@@ -87,16 +122,25 @@ async def is_sent(session: AsyncSession, ride_id: uuid.UUID, driver_id: uuid.UUI
     )
 
 
+async def agreed_by_phone(session: AsyncSession, ride_id: uuid.UUID, driver_id: uuid.UUID) -> bool:
+    """أكّد مشرفٌ أن الراكبَ وافق على هذا الكابتن بالهاتف (`far_captain.guard`)."""
+    return bool(
+        await session.scalar(
+            select(exists().where(CaptainSend.ride_id == ride_id, CaptainSend.driver_id == driver_id, CaptainSend.rider_agreed_at.is_not(None)))
+        )
+    )
+
+
 async def _reasons(session: AsyncSession, redis: Redis, ride: Ride, driver_ids: list[uuid.UUID]) -> dict[uuid.UUID, str | None]:
-    """لِمَ لا يصلح كلٌّ منهم لهذا الطلب — بشروط التوزيع نفسِها، **ومن رفضه بيده**."""
+    """لِمَ لا يصلح كلٌّ منهم لهذا الطلب (مفتاحٌ في `WHY`) — بشروط التوزيع نفسِها، **ومن رفضه بيده**."""
     match = await dispatch.gender_match_for(session, ride=ride, gender=await dispatch.rider_gender(session, ride.rider_id))
-    found = await dispatch.why_not(
+    found = await dispatch.why_not_codes(
         session, driver_ids, ride.vehicle_category, gender=match, airport=ride.facility_id is not None, country=ride.country_code,
         rider_user_id=ride.rider_id, extra=await first_ride.captain_conditions(session, ride),
     )
     for driver_id in await dispatch.refused_drivers(redis, ride.id):
         if driver_id in found and found[driver_id] is None:
-            found[driver_id] = "رفض هذا الطلب"
+            found[driver_id] = REFUSED
     return found
 
 
@@ -121,7 +165,7 @@ async def next_for(redis: Redis, ride_id: uuid.UUID, *, match, test: bool, rules
             driver = await session.get(Driver, row.driver_id)
             if ride is None or driver is None or ride.status is not RideStatus.SEARCHING:
                 return None
-            reason = (await _reasons(session, redis, ride, [driver.id])).get(driver.id, "لم نجد حسابه")
+            reason = (await _reasons(session, redis, ride, [driver.id])).get(driver.id, "status")
             user_id = driver.user_id
             if reason is None:
                 presence = await _presence(redis, ride, driver.id) if driver.is_online else None
@@ -133,8 +177,8 @@ async def next_for(redis: Redis, ride_id: uuid.UUID, *, match, test: bool, rules
                     # يلتزم قبل الإرسال
                     await nearby_alerts.alert_one(session, redis, ride=ride, driver=driver, distance_m=row.distance_m)
                     return Picked(user_id, None)
-                reason = "غير متصل ولا يصله الإشعار"
-            row.state, row.reason, row.answered_at = "unfit", reason, datetime.now(UTC)
+                reason = UNREACHABLE
+            row.state, row.reason, row.answered_at = "unfit", WHY[reason], datetime.now(UTC)
             await session.commit()
             return None
     except Exception:  # noqa: BLE001
@@ -148,7 +192,8 @@ async def mark(ride_id: uuid.UUID, driver_id: uuid.UUID, state: str) -> None:
         async with SessionLocal() as session:
             now = datetime.now(UTC)
             # **فاتته بطاقةُ المشرف ثمّ قبل حين عاد إليه الطلبُ في دورانه** — النتيجةُ التي يراها «قَبِل»
-            before = (*OPEN, "expired") if state == "accepted" else OPEN
+            # **وما سحبه المشرفُ والبطاقةُ أمامه** فقبلها: قبولُه قبول
+            before = (*OPEN, "expired", "ended") if state == "accepted" else OPEN
             values: dict = {"state": state, "updated_at": now}
             values["shown_at" if state == "on_screen" else "answered_at"] = now
             await session.execute(
@@ -236,6 +281,8 @@ class WaitingRide:
     offered: int
     refused: int
     sends: list[SendState]
+    #: تصله إشعاراتُ TAXO — وإلا يُتّصل به
+    rider_reachable: bool = True
 
 
 async def _close_lapsed(session: AsyncSession, redis: Redis, rows: list[CaptainSend]) -> None:
@@ -324,6 +371,9 @@ async def waiting(session: AsyncSession, redis: Redis, country: CountryCode, *, 
         select(NearbyAlert.ride_id, NearbyAlert.driver_id).where(NearbyAlert.ride_id.in_([ride.id for ride, _ in rows]), NearbyAlert.opened_at.is_not(None))
     ):
         opened.setdefault(ride_id, set()).add(driver_id)
+    told = set(
+        await session.scalars(select(DeviceToken.user_id).where(DeviceToken.user_id.in_([rider.id for _, rider in rows]), DeviceToken.is_active.is_(True)))
+    )
     out = []
     for ride, rider in rows:
         searching = ride.status in WAITING
@@ -335,6 +385,7 @@ async def waiting(session: AsyncSession, redis: Redis, country: CountryCode, *, 
                 ride=ride, rider_name=rider.name, rider_phone=rider.phone, state="searching" if searching else "taken" if ride.status is RideStatus.ACCEPTED else "ended",
                 waiting_seconds=max(0, int((now - ride.created_at).total_seconds())), seconds_left=max(0, int((ends - now).total_seconds())),
                 offered=len(offered), refused=len(await dispatch.refused_drivers(redis, ride.id)), sends=sends.get(ride.id, []),
+                rider_reachable=rider.id in told,
             )
         )
     return out
@@ -365,12 +416,15 @@ class Candidate:
     vehicle: str | None
     plate: str | None
     category: str | None
-    #: `None` يصلح — وإلا السببُ كما يُقرأ
+    #: `None` يصلح — وإلا السببُ كما يُقرأ، **ومعه حلُّه** (`WAYS`)
     reason: str | None
+    way: str | None
     #: عُرض عليه هذا الطلبُ وفاته
     missed: bool
     #: أبعدُ من نطاق الدولة — يُرسَل إليه ويُسأل الراكبُ عن بُعده قبل أن تثبت الرحلة
     outside: bool = False
+    #: خارجَ النطاق وتطبيقُ الراكب لا يسأله — يتّصل به المشرفُ ويؤكّد عنه
+    ask_by_phone: bool = False
 
 
 def _minutes(km: float) -> int:
@@ -390,7 +444,7 @@ async def _waiting_ride(session: AsyncSession, ride_id: uuid.UUID, *, lock: bool
 
 
 async def candidates(session: AsyncSession, redis: Redis, ride_id: uuid.UUID, *, q: str | None = None) -> list[Candidate]:
-    """**الأقربُ أوّلاً، ومن يصلح قبل من لا يصلح** — متّصلين بمواقعهم الآن، وغيرَ متّصلين بآخر مكانٍ سُجّل لهم وهم متّصلون (`nearby_alerts`)."""
+    """**المتّصلون أوّلاً من الأقرب، ثمّ غيرُ المتّصلين** (أمرُ المالك ٢/١/٢٠٢٧) — متّصلين بمواقعهم الآن، وغيرَ متّصلين بآخر مكانٍ سُجّل لهم وهم متّصلون (`nearby_alerts`)."""
     ride = await _waiting_ride(session, ride_id)
     test = await dispatch.rider_is_test(session, ride.rider_id)
     spots: dict[uuid.UUID, tuple[float, float | None, float | None]] = {}
@@ -428,25 +482,29 @@ async def candidates(session: AsyncSession, redis: Redis, ride_id: uuid.UUID, *,
         online = driver.is_online and driver.id in live
         reason = reasons.get(driver.id)
         if reason is None and not online and driver.id not in reachable:
-            reason = "غير متصل ولا يصله الإشعار"
+            reason = UNREACHABLE
         outside = km is not None and km > limit
-        if reason is None and outside and not asks:
-            reason = OLD_RIDER_APP
         car = cars.get(driver.id)
         out.append(
             Candidate(
                 driver_id=driver.id, name=user.name, phone=user.phone, online=online, distance_km=round(km, 1) if km is not None else None,
                 minutes=_minutes(km) if km is not None else None, lat=lat, lng=lng,
                 vehicle=" ".join(part for part in (car.make, car.model, car.color) if part) if car else None, plate=car.plate_number if car else None,
-                category=car.category if car else None, reason=reason, missed=driver.id in missed, outside=outside,
+                category=car.category if car else None, reason=WHY[reason] if reason else None, way=WAYS[reason] if reason else None,
+                missed=driver.id in missed, outside=outside, ask_by_phone=outside and not asks,
             )
         )
-    out.sort(key=lambda c: (c.reason is not None, c.distance_km is None, c.distance_km or 0, not c.online))
+    out.sort(key=lambda c: (not c.online, c.distance_km is None, c.distance_km or 0, c.reason is not None))
     return out[:80]
 
 
-async def send(session: AsyncSession, redis: Redis, *, ride_id: uuid.UUID, driver_id: uuid.UUID, staff: User) -> CaptainSend:
-    """**«أرسل لهذا الكابتن»** — تحت قفل صفِّ الرحلة. **والحفظُ على المستدعي، ثمّ `after_send`**."""
+async def send(
+    session: AsyncSession, redis: Redis, *, ride_id: uuid.UUID, driver_id: uuid.UUID, staff: User, rider_agreed: bool = False, again: bool = False
+) -> CaptainSend:
+    """**«أرسل لهذا الكابتن»** — تحت قفل صفِّ الرحلة. **والحفظُ على المستدعي، ثمّ `after_send`**.
+
+    `rider_agreed`: اتّصل المشرفُ بالراكب فوافق على البُعد — يُكتب من أكّد ومتى. و`again`: رفض الكابتنُ ثمّ وافق حين اتّصل به المشرف.
+    """
     ride = await _waiting_ride(session, ride_id, lock=True)
     held = list(await session.scalars(select(CaptainSend).where(CaptainSend.ride_id == ride_id, CaptainSend.state.in_(OPEN))))
     if held:
@@ -464,28 +522,86 @@ async def send(session: AsyncSession, redis: Redis, *, ride_id: uuid.UUID, drive
     reason = (await _reasons(session, redis, ride, [driver_id])).get(driver_id)
     presence = await _presence(redis, ride, driver_id) if driver.is_online else None
     if reason is None and presence is None and not await nearby_alerts._reachable(session, [driver_id]):
-        reason = "غير متصل ولا يصله الإشعار"
+        reason = UNREACHABLE
+    if reason == REFUSED and again:
+        await dispatch.forgive(redis, ride.id, driver_id)
+        reason = None
     if reason is not None:
-        raise NotFit(reason)
+        raise NotFit(WHY[reason], way=WAYS[reason])
     distance = int(presence.distance_km * 1000) if presence is not None else None
     if distance is None:
         spots = await redis.geopos(nearby_alerts._spots(ride.country_code), str(driver_id))
         if spots and spots[0] is not None:
             distance = int(approach.distance_m(ride.pickup_lat, ride.pickup_lng, float(spots[0][1]), float(spots[0][0])))
     limit = (await dispatch_settings.rules_for(session, ride.country_code)).max_radius_km
-    if distance is not None and distance > limit * 1000 and not await far_captain.can_answer(session, ride.rider_id):
-        raise NotFit(OLD_RIDER_APP)
+    if not rider_agreed and distance is not None and distance > limit * 1000 and not await far_captain.can_answer(session, ride.rider_id):
+        raise NeedsRiderOk()
     row = CaptainSend(
         ride_id=ride.id, driver_id=driver_id, country_code=ride.country_code, sent_by=staff.id, online=presence is not None, distance_m=distance,
         state="sent" if ride.status in WAITING else "waiting_rider",
+        rider_agreed_by=staff.id if rider_agreed else None, rider_agreed_at=datetime.now(UTC) if rider_agreed else None,
     )
     session.add(row)
     await session.flush()
     await audit.record(
         session, actor=staff, action=AuditAction.CREATE, entity_type=ENTITY, entity_id=row.id,
-        details={"ride_id": str(ride.id), "driver_id": str(driver_id), "country_code": ride.country_code.value, "online": row.online, "state": row.state},
+        details={"ride_id": str(ride.id), "driver_id": str(driver_id), "country_code": ride.country_code.value, "online": row.online, "state": row.state,
+                 **({"rider_agreed_by_phone": True, "distance_km": round(distance / 1000, 1) if distance is not None else None} if rider_agreed else {})},
     )
     return row
+
+
+async def withdraw(session: AsyncSession, *, ride_id: uuid.UUID, staff: User) -> None:
+    """**«ألغِ واختر غيره»** — كان المشرفُ ينتظر عشرَ دقائقَ راكباً لم يطلب من جديد ليرسل غيرَه. وما على شاشة الكابتن يبقى له إلى نهايته."""
+    await session.execute(select(Ride.id).where(Ride.id == ride_id).with_for_update())
+    row = await session.scalar(select(CaptainSend).where(CaptainSend.ride_id == ride_id, CaptainSend.state.in_(OPEN)))
+    if row is None:
+        return
+    row.state, row.reason, row.answered_at = "ended", "سحبه المشرف", datetime.now(UTC)
+    await audit.record(
+        session, actor=staff, action=AuditAction.UPDATE, entity_type=ENTITY, entity_id=row.id,
+        details={"ride_id": str(ride_id), "driver_id": str(row.driver_id), "country_code": row.country_code.value, "withdrawn": True},
+    )
+
+
+# ------------------------------------------------------------ طلبٌ لا يُرسل له أحد
+
+
+def why_nobody(found: list[Candidate]) -> str:
+    """**السببُ في سطر**: أكثرُ سببين بعدد أصحابهما — أو لا أحدَ قريبٌ أصلاً."""
+    from collections import Counter
+
+    if not found:
+        return f"لا كابتن معروف المكان ضمن {LOOK_KM} كم من الراكب"
+    counts = Counter(row.reason for row in found if row.reason)
+    return " · ".join(f"{count} {reason}" for reason, count in counts.most_common(2))
+
+
+async def watch_unserved(session: AsyncSession, redis: Redis) -> int:
+    """**راكبٌ ينتظر ولا يستطيع المالكُ إرسالَ أيِّ كابتنٍ له** (أمرُ المالك ٢/١/٢٠٢٧، ٤) ⇐ إشعارٌ فوريٌّ بالسبب، مرّةً لكلِّ طلب. يقرأ ولا يكتب."""
+    from app.services import alert_capture
+
+    rows = await session.scalars(
+        select(Ride.id).join(User, User.id == Ride.rider_id)
+        .where(Ride.status.in_(WAITING), Ride.created_at < datetime.now(UTC) - timedelta(seconds=UNSERVED_AFTER_SECONDS), test_accounts.real_ride())
+        .order_by(Ride.created_at).limit(20)
+    )
+    shipped = 0
+    for ride_id in rows.all():
+        if await redis.exists(_UNSERVED_KEY.format(ride_id)):
+            continue
+        try:
+            found = await candidates(session, redis, ride_id)
+        except Conflict:
+            continue  # أُخذ أو أُلغي بين القراءتين
+        if any(row.reason is None for row in found):
+            continue
+        why = why_nobody(found)
+        await redis.set(_UNSERVED_KEY.format(ride_id), why, ex=86400)
+        logger.warning("nobody can be sent to a waiting rider ride=%s why=%s", ride_id, why)
+        alert_capture.ship_after_commit(None, "ride_unserved", "ride", ride_id, why=why)
+        shipped += 1
+    return shipped
 
 
 async def after_send(session: AsyncSession, redis: Redis, *, ride_id: uuid.UUID, state: str) -> None:
