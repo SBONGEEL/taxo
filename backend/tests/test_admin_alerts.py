@@ -491,7 +491,8 @@ async def test_staff_read_the_work_their_permissions_cover_and_the_receiver_read
         return {item["kind"] for item in answer.json()["kinds"]}
 
     full = kinds(await client.get("/admin/alerts/catalog", headers=admin_headers))
-    assert full == set(admin_alerts.WORK)
+    # **و«راكبٌ ينتظر ولا كابتنَ له» لمن يملك «إرسال كابتن» بالاسم** (§١٩٦) — صفحتُه مقفلةٌ على غيره
+    assert full == set(admin_alerts.WORK) - {"ride_unserved"}
     support = kinds(await client.get("/admin/alerts/catalog", headers=support_headers))
     assert {"support_message", "lost_item", "complaint", "emergency", "payment_failed"} <= support
     assert not support & {"withdrawal_requested", "documents_completed", "app_error", "ride_requested"}

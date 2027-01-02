@@ -225,6 +225,15 @@ async def test_launch_campaign_extends_for_both_then_stops_renews_and_undoes(
         await launch_campaign.sweep(session)
         await session.commit()
     assert await _until(session_factory, joiner) == _end(until)
+    # **ومن تبدأ منحتُه بعد اشتراكٍ اشتراه**: بلا عمولةٍ حتى التاريخ كما يقول الإعلان — ولا بعده
+    async with session_factory() as session:
+        grant = await session.scalar(select(LaunchCampaignGrant).where(LaunchCampaignGrant.driver_id == joiner))
+        grant.starts_at, grant.ends_at = _end(until) + timedelta(days=1), _end(until) + timedelta(days=2)
+        await session.flush()
+        driver = await session.get(Driver, joiner)
+        assert await launch_campaign.commission_free(session, driver, _end(until) - timedelta(hours=1))
+        assert not await launch_campaign.commission_free(session, driver, _end(until) + timedelta(hours=1))
+        await session.rollback()
 
     stop = {"country_code": "JO", "campaign": "launch", "action": "stop"}
     stopped = await client.post("/admin/captain-operations/campaigns", json=stop | {"key": uuid.uuid4().hex}, headers=owner_headers)

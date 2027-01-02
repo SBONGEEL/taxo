@@ -193,7 +193,10 @@ async def commission_free(session: AsyncSession, driver: Driver, now: datetime |
         return False
     if driver.first_approved_at < start:
         return moment < await pre_ends_at(session, campaign)
-    return moment < driver.first_approved_at + timedelta(days=campaign.post_launch_free_days)
+    own = driver.first_approved_at + timedelta(days=campaign.post_launch_free_days)
+    # **و«المنضمّون الجدد حتى تاريخ»** (أمرُ المالك ٢/١/٢٠٢٧ الثاني): من اشترى اشتراكاً قبل منحته تبدأ منحتُه بعده — ووعدُ الإعلان «بلا عمولة» حتى التاريخ
+    until = await joiners_end(session, campaign, driver.first_approved_at)
+    return moment < max(own, until or own)
 
 
 async def _plan_for(session: AsyncSession, country: CountryCode) -> SubscriptionPlan | None:

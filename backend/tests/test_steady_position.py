@@ -118,6 +118,7 @@ async def test_no_offer_goes_to_an_old_position_that_does_not_answer(client: Asy
 async def test_an_older_rider_app_still_gets_a_captain_inside_the_range(monkeypatch) -> None:
     """تطبيقٌ بلا زرّ موافقة: من هو داخل النطاق يمضي ولو طالت طريقُه، ومن خارجه لا."""
     from app.models.enums import RideStatus
+    from app.services import captain_sends
 
     reach = {"now": far_captain.Reach(km=12.4, minutes=24, straight=8.8)}
 
@@ -138,6 +139,7 @@ async def test_an_older_rider_app_still_gets_a_captain_inside_the_range(monkeypa
 
     monkeypatch.setattr(far_captain, "reach_of", measured)
     monkeypatch.setattr(far_captain, "can_answer", no)
+    monkeypatch.setattr(captain_sends, "agreed_by_phone", no)
     monkeypatch.setattr(far_captain, "rules_for", rules)
     monkeypatch.setattr(dispatch, "refused_drivers", nobody)
     monkeypatch.setattr(dispatch, "mark_refused", nothing)

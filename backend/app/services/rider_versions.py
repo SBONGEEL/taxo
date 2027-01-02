@@ -59,14 +59,16 @@ class Version:
 
 def _of_request() -> Version | None:
     device = current_device()
+    agent = device.agent or ""
+    shell = "; wv)" in agent
+    # **المتصفّحُ والآيفون أوّلاً**: صفحةٌ بقيت مفتوحةً أيّاماً ليست نسخةً من المتجر، ولا Google Play على آيفون
+    if "Mozilla/" in agent and not shell:
+        return Version(served=True)
     if device.build is not None:
         return Version(build=device.build, code=max(device.code or 0, device.build))
-    agent = device.agent or ""
-    if "; wv)" in agent:
+    if shell:
         # **غلافُ أندرويد السابق** (شاشاتُه في WebView) — والتطبيقُ الحاليُّ لا يخاطبنا منه
         return Version(ancient=True)
-    if "Mozilla/" in agent:
-        return Version(served=True)
     return None
 
 
