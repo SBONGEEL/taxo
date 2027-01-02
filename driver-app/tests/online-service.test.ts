@@ -39,7 +39,15 @@ test("انقطاعٌ يُعاد وصلُه لا يقول للهاتف «غير �
   assert.match(call.slice(0, 900), /online: online \|\| reconnecting,/);
   // والطرفُ الأصليُّ هو من يرمي — إن زال هذا الشرطُ منه زال سببُ هذا الاختبار
   const alert = readFileSync(new URL("OfferAlert.java", dir), "utf8");
-  assert.match(alert, /getBoolean\("online", false\)\) \{\s*android\.util\.Log\.i\(OfferTone\.TAG, "push skipped: offline"\)/);
+  assert.match(alert, /OnlineService\.receives\([^;]*\)\) \{\s*android\.util\.Log\.i\(OfferTone\.TAG, "push skipped: offline"\)/);
+});
+
+// **عطلٌ على الإنتاج ٢/١/٢٠٢٧** (SPEC §١٩٨): خدمةٌ ماتت فكُتب «غيرُ متّصل» ثمّ أيقظها الخادمُ فعادت تبثّ — وأُهمل كلُّ طلبٍ وصلها
+test("خدمةٌ عادت من الموت تكتب «متّصل»، ومن لم يوقف بيده يُرسم له ما يصله", () => {
+  const service = readFileSync(new URL("OnlineService.java", dir), "utf8");
+  assert.match(service, /keepStart\(intent\);[\s\S]{0,400}if \(!degraded\)[^;]*putBoolean\("online", true\)\.apply\(\)/);
+  const alert = readFileSync(new URL("OfferAlert.java", dir), "utf8");
+  assert.match(alert, /receives\(state\.getBoolean\("online", false\), state\.getBoolean\(OnlineService\.WANTED, false\)\)/);
 });
 
 test("بدءُ الخدمة من الإضافة لا يرمي", () => {
