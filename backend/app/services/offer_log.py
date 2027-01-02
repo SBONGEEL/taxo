@@ -27,11 +27,12 @@ logger = logging.getLogger(__name__)
 ASK_WITHIN = timedelta(hours=12)
 
 
-async def offered(ride_id: uuid.UUID, driver_id: uuid.UUID, km: float | None) -> None:
+async def offered(ride_id: uuid.UUID, driver_id: uuid.UUID, km: float | None, app_state: str | None = None) -> None:
     try:
         async with SessionLocal() as session:
-            row = insert(RideOffer).values(ride_id=ride_id, driver_id=driver_id, km=None if km is None else round(km, 2))
-            await session.execute(row.on_conflict_do_update(index_elements=["ride_id", "driver_id"], set_={"times": RideOffer.times + 1}))
+            row = insert(RideOffer).values(ride_id=ride_id, driver_id=driver_id, km=None if km is None else round(km, 2), app_state=app_state)
+            again = {"times": RideOffer.times + 1, "app_state": app_state}
+            await session.execute(row.on_conflict_do_update(index_elements=["ride_id", "driver_id"], set_=again))
             await session.commit()
     except Exception:  # noqa: BLE001 - زيادةٌ لا شرط
         logger.exception("offer not logged ride=%s", ride_id)
@@ -48,6 +49,19 @@ async def ended(ride_id: uuid.UUID, driver_id: uuid.UUID, result: str) -> None:
             await session.commit()
     except Exception:  # noqa: BLE001
         logger.exception("offer result not logged ride=%s", ride_id)
+
+
+async def pushed(ride_id: uuid.UUID, driver_id: uuid.UUID, ok: bool) -> None:
+    """**خرج إشعارُه** — و«قَبِله المزوّد» لا تنقلب «لم يقبله»."""
+    try:
+        async with SessionLocal() as session:
+            where = [RideOffer.ride_id == ride_id, RideOffer.driver_id == driver_id]
+            if not ok:
+                where.append(RideOffer.pushed.is_(None))
+            await session.execute(update(RideOffer).where(*where).values(pushed=ok))
+            await session.commit()
+    except Exception:  # noqa: BLE001
+        logger.exception("offer push not logged ride=%s", ride_id)
 
 
 async def seen(ride_id: object, driver_id: uuid.UUID) -> None:

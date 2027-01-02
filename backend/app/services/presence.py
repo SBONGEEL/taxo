@@ -105,6 +105,14 @@ async def active_devices(redis: Redis, user_id: uuid.UUID) -> set[str]:
     return await _live(redis, _KEY.format(user_id=user_id))
 
 
+async def state_of(redis: Redis, user_id: uuid.UUID) -> str:
+    """حالُ تطبيقه الآن كما نعرفها: `front` أمامه · `back` في الخلفيّة ومقبسُه مفتوح · `closed` لا مقبسَ له (مغلقٌ أو نائم، والخدمةُ تبثّ)."""
+    opened = await active_devices(redis, user_id)
+    if not opened:
+        return "closed"
+    return "front" if opened - await _live(redis, _BACKGROUND_KEY.format(user_id=user_id)) else "back"
+
+
 async def foreground_devices(redis: Redis, user_id: uuid.UUID) -> set[str]:
     """المفتوحةُ **وأمامَ صاحبها** — كلُّ مفتوحٍ لم يبلّغ أنه في الخلفية."""
     opened = await active_devices(redis, user_id)

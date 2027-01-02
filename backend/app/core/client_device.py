@@ -24,6 +24,8 @@ class ClientDevice:
     build: int | None = None
     code: int | None = None
     agent: str | None = None
+    #: عنوانُ الشبكة كما يراه الوسيط — يُقرأ مختوماً وحدَه (`captain_versions.note_opened`)
+    address: str | None = None
 
 
 _EMPTY = ClientDevice()
@@ -57,6 +59,7 @@ def device_of_headers(headers: dict[bytes, bytes]) -> ClientDevice:
         build=_number(read(b"x-client-build")),
         code=_number(read(b"x-client-code")),
         agent=_clean(read(b"user-agent"), 300),
+        address=_clean((read(b"x-forwarded-for") or "").split(",")[0], 64),
     )
 
 

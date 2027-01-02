@@ -376,6 +376,7 @@ async def driver_socket(
             missed = [ride for ride in await missed_offers.pending(redis, driver.id) if ride != offered_now]
             if missed:
                 connected["missed_offers"] = missed
+            await missed_offers.draws_again(redis, driver.id)
             await websocket.send_json(money_wire.normalize(connected))
             if pending is not None:
                 await websocket.send_json(money_wire.normalize(pending))

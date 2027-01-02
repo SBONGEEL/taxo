@@ -73,6 +73,8 @@ class PushMessage:
     #: **صورةٌ كبيرةٌ في الإشعار** (أمرُ المالك ١٠/١٢ الثالث/ب/٦) — رابطٌ عامٌّ يجلبه النظامُ بلا جلسة (`notification_images.public_url`)؛
     #: أندرويد يرسمه BigPicture، وiOS يحتاج امتدادَ خدمة الإشعارات ليرسمه
     image_url: str | None = None
+    #: **إشعارٌ يحلّ محلَّ سابقه** على أندرويد — الطلبُ يدور فيعود إليه، ولا تتراكم عليه نسخُه
+    android_tag: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

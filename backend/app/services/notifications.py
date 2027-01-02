@@ -211,13 +211,17 @@ async def notify_user(
     *,
     user_id: uuid.UUID,
     message: PushMessage,
+    even_open: bool = False,
+    tray: bool = False,
 ) -> PushResult:
     """يرسل إشعاراً إلى أجهزة مستخدمٍ **ليست أمامَ صاحبها الآن**.
 
     **والمفتوحُ في الخلفية يُرسَل إليه** (SPEC §٦١-ل/٣): كان الحجبُ لكلِّ مقبسٍ
-    حيّ، فهاتفٌ في الجيب مقبسُه لم يُغلق لا يصله شيء. **إلا طلبَ الرحلة**: تنبيهُه
-    الأصليُّ يرنّ من المقبس والتطبيقُ في الخلفية (`OfferAlert`)، فإشعارٌ معه
-    بلاغان لطلبٍ واحد — فيبقى على قاعدة المقبس كما كان.
+    حيّ، فهاتفٌ في الجيب مقبسُه لم يُغلق لا يصله شيء. **وطلبُ الرحلة كذلك منذ ٢/١/٢٠٢٧**
+    (§١٩٨): المقبسُ يُعدّ مفتوحاً تسعين ثانيةً بعد أن ينام هاتفُه، **فكان الطلبُ لا يبلغه
+    من الطريقين معاً**. والحزمةُ السادسةُ فما فوقها ترسم الطلبَ الواحدَ مرّةً ولو وصل من
+    الاثنين (`OfferAlert.shownRide`)؛ وما دونها على قاعدة المقبس كما كان، وإلا فبلاغان.
+    **و`even_open`**: بطاقةٌ لم يُقرّ بها تطبيقٌ «أمامَ صاحبه» — يُرسل إليه أيضاً.
 
     **وأمرُ إسكات الرنين لا يُحجب عن أحد** (`channels.NATIVE_ONLY_KINDS`، §٦٦-ج/١٧): الويبُ لا يراه
     والخدمةُ الأصليّةُ تستهلكه، **فجهازٌ يحسبه الخادمُ أمامَ صاحبه قد يكون رنينُه الأصليُّ قائماً** —
@@ -243,6 +247,14 @@ async def notify_user(
     targets = await devices.active_targets_for(
         session, user_id, exclude_device_ids=open_devices
     )
+    if kind == RideEvent.RIDE_OFFER.value and open_devices:
+        shown = set() if even_open else await presence.foreground_devices(redis, user_id)
+        reached = {token for token, _ in targets}
+        targets += [
+            target
+            for target in await devices.active_targets_for(session, user_id, exclude_device_ids=shown)
+            if target[0] not in reached and (target[1] == channels.WEB_LEVEL or (target[1] or 0) >= channels.CHANNELS_V6)
+        ]
     if not targets:
         return PushResult()
 
@@ -265,6 +277,10 @@ async def notify_user(
         # **أمرٌ لخدمةٍ أصليّةٍ لا يحملها هذا الجهاز** (إسكاتُ الرنين، §٦٦-ج/١٧) — لا يُرسل إليه شيء
         if shaped is not None:
             sent.append(await provider.send(tokens, shaped))
+        # **هاتفٌ لم يرسم آخرَ طلبٍ وصله** (`missed_offers.needs_tray`) ⇐ يرسمه النظامُ **مع** بطاقته: إن كان الأوّلُ قد تأخّر في الطريق رسم الثانيةَ بنفسه فعاد
+        # إلى حاله، وإن كان لا يرسم سمع صاحبُه الطلب
+        if tray and level >= channels.CHANNELS_V6:
+            sent.append(await provider.send(tokens, channels.offer_tray(message)))
     result = PushResult(
         delivered=sum(part.delivered for part in sent),
         failed=sum(part.failed for part in sent),
@@ -350,7 +366,9 @@ async def _safe_notify(
     *,
     user_id: uuid.UUID,
     message: PushMessage,
-) -> None:
+    even_open: bool = False,
+    tray: bool = False,
+) -> PushResult | None:
     """صندوقُ الوارد ثم Push — ولا يُسقط أيُّهما ما استدعاه.
 
     **الترتيب مقصود**: صفُّ الصندوق أثرُ الحدث لا أثرُ المزوّد، فيُكتب ولو
@@ -396,9 +414,11 @@ async def _safe_notify(
             logger.exception("تعذّر بثّ بلاغٍ إلى %s", user_id)
 
     try:
-        await notify_user(session, redis, user_id=user_id, message=message)
+        extra = {name: True for name, on in (("even_open", even_open), ("tray", tray)) if on}
+        return await notify_user(session, redis, user_id=user_id, message=message, **extra)
     except Exception:  # pragma: no cover - يعتمد على عطل خارجي
         logger.exception("تعذّر إرسال إشعار إلى %s", user_id)
+    return None
 
 
 
@@ -560,8 +580,10 @@ async def publish_ride_offer(
     ride: Ride,
     distance_to_pickup_km: float,
     expires_in_seconds: int,
-) -> None:
-    """بطاقة الطلب الواردة — **بأولوية عالية** (SPEC القسم 10/12.3)."""
+    even_open: bool = False,
+    tray: bool = False,
+) -> PushResult | None:
+    """بطاقة الطلب الواردة — **بأولوية عالية** (SPEC القسم 10/12.3). ويعيد ما قاله المزوّدُ عن إشعاره (`None`: لم يُجرَّب)."""
     from app.services import rounding
 
     # **السعرُ على البطاقة مقرَّبٌ بقاعدة السوق** (SPEC §٧٠-ج/٤) — ما سيُحفظ لو انتهت الرحلةُ على تقديرها
@@ -578,10 +600,12 @@ async def publish_ride_offer(
         offer_net=await surcharges.offer_net(session, ride=ride, driver_user_id=driver_user_id),
     )
 
-    await _safe_notify(
+    return await _safe_notify(
         session,
         redis,
         user_id=driver_user_id,
+        even_open=even_open,
+        tray=tray,
         message=PushMessage(
             title="طلب رحلة جديد",
             body=(

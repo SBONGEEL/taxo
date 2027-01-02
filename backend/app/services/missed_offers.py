@@ -28,6 +28,10 @@ MISSED_TTL_SECONDS = 7200
 HEARD_WINDOW_SECONDS = 90
 #: كم يُذكر أن تطبيقَه يُقرّ — ورديةٌ
 KNOWS_TTL_SECONDS = 12 * 60 * 60
+#: كم بعد خروج الطلب إشعاراً يُصدَّق هاتفٌ يقول «لم أرسمه» — والأقصرُ رسالةٌ ما زالت في الطريق
+DRAW_GRACE_SECONDS = 4
+#: كم يُذكر أنه لا يرسم
+TRAY_TTL_SECONDS = 12 * 60 * 60
 #: سقفُ ما يُرسل ويُقبل في إطارٍ واحد
 MAX_IDS = 20
 
@@ -70,6 +74,26 @@ async def mark_seen(redis: Redis, driver_id: uuid.UUID, ride_id: object) -> None
         pipe.set(_seen_key(driver_id, ride), "1", ex=SEEN_TTL_SECONDS)
         pipe.srem(_missed_key(driver_id), ride)
         await pipe.execute()
+
+
+def _tray_key(driver_id: uuid.UUID | str) -> str:
+    return f"dispatch:tray:{driver_id}"
+
+
+async def needs_tray(redis: Redis, driver_id: uuid.UUID) -> bool:
+    """**هاتفٌ يبثّ موقعَه ولا يرسم ما يصله** (§١٩٨، قِيس على الإنتاج ٢/١/٢٠٢٧: ستّةُ طلباتٍ على كابتنَين لم تظهر ولا مرّة). خدمتُه ماتت فكُتب فيه «غيرُ
+    متّصل» ثمّ أيقظناها فعادت تبثّ والعلامةُ باقية — فيهمل الطلب. حتى تصله نسخةٌ تصلحه يُرسل إليه ما يرسمه النظامُ بنفسه."""
+    return bool(await redis.exists(_tray_key(driver_id)))
+
+
+async def draws_again(redis: Redis, driver_id: uuid.UUID) -> None:
+    """رسم بنفسه أو فُتح تطبيقُه — فتعود إليه بطاقتُه الكاملة."""
+    await redis.delete(_tray_key(driver_id))
+
+
+async def acknowledged(redis: Redis, driver_id: uuid.UUID, ride_id: uuid.UUID) -> bool:
+    """**أأقرّ تطبيقُه بهذه البطاقة؟** — ومن لا يعرف تطبيقُه الإقرارَ صمتُه ليس خبراً، فيُقال نعم."""
+    return bool(await redis.exists(_seen_key(driver_id, ride_id))) or not await redis.exists(_knows_key(driver_id))
 
 
 async def record_if_unseen(redis: Redis, driver_id: uuid.UUID, ride_id: uuid.UUID, *, by_push: bool = False, counted: bool = True) -> bool:
@@ -119,8 +143,14 @@ async def heard(redis: Redis, driver_id: uuid.UUID, shown: list[uuid.UUID] | Non
 
     if shown is not None:
         await redis.set(_names_key(driver_id), "1", ex=KNOWS_TTL_SECONDS)
+        if shown:
+            await draws_again(redis, driver_id)
         for ride in _ids(shown):
-            await redis.set(_seen_key(driver_id, ride), "1", ex=SEEN_TTL_SECONDS)
+            # **وما رسمه الهاتفُ بنفسه ظهر** — فيُكتب في سجلِّ العرض كما يُكتب إقرارُ الشاشة (§١٩٨): كان «لم يظهر» لكلِّ طلبٍ جاء إشعاراً
+            if await redis.set(_seen_key(driver_id, ride), "1", ex=SEEN_TTL_SECONDS, nx=True):
+                from app.services import offer_log
+
+                await offer_log.seen(ride, driver_id)
 
     since = time.time() - HEARD_WINDOW_SECONDS
     waiting = await redis.zrangebyscore(_pushed_key(driver_id), since, "+inf", withscores=True)
@@ -130,6 +160,8 @@ async def heard(redis: Redis, driver_id: uuid.UUID, shown: list[uuid.UUID] | Non
     for member, at in waiting:
         for ride in _ids([member]):
             if drawn is not None and ride not in drawn:
+                if not drawn and time.time() - float(at) >= DRAW_GRACE_SECONDS:
+                    await redis.set(_tray_key(driver_id), "1", ex=TRAY_TTL_SECONDS)
                 continue
             pipe = redis.pipeline()
             pipe.srem(_missed_key(driver_id), ride)

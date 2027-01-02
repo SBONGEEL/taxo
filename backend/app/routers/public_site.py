@@ -201,6 +201,11 @@ async def app_version(
         redis, ip=ip, secret=settings.jwt_secret,
         app=app, platform=platform, build=build,
     )
+    if app == ClientApp.DRIVER and platform == ReleasePlatform.ANDROID:
+        # **حدّث للتوّ وفتح** — فلا يُقال له «حدّث» حين يبدأ الاستقبال قبل أن يصل بلاغُ نسخته
+        from app.services import captain_versions
+
+        await captain_versions.note_opened(redis, build)
     return AppVersionOut(
         state=verdict.state,
         latest_build=verdict.latest_build,

@@ -43,6 +43,10 @@ class RideOffer(Base):
     seen: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     #: أرنّ الهاتفُ فعلاً؟ — يقوله التطبيقُ الذي شغّل النغمة؛ وفارغٌ: نسخةٌ لا تقول
     rang: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    #: حالُ تطبيقه لحظةَ آخر عرض: `front` أمامه · `back` في الخلفيّة · `closed` مغلقٌ أو نائم (`presence.state_of`)
+    app_state: Mapped[str | None] = mapped_column(String(6), nullable=True)
+    #: أقبِل المزوّدُ إشعارَه؟ — وفارغٌ: لم يُرسل إشعار (الشاشةُ أمامه وأقرّت)
+    pushed: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     #: «هل سمعت صوت الطلب؟»
     heard: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     #: سُئل وأجاب أو تخطّى — ولا يُسأل مرّتين

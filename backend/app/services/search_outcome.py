@@ -68,7 +68,8 @@ async def note(redis: Redis, ride_id: uuid.UUID) -> str | None:
                 reason = "old_app"
             else:
                 reason = "far"
-            values = {"reason": reason, "offered": len(offered), "declined": len(refused), "nearest_km": round(around[0].distance_km, 1) if around else None}
+            values = {"reason": reason, "offered": len(offered), "declined": len(refused), "nearest_km": round(around[0].distance_km, 1) if around else None,
+                      "road_only": len(await dispatch.beyond_drivers(redis, ride_id) - offered)}
             await session.execute(insert(RideSearchOutcome).values(ride_id=ride_id, **values).on_conflict_do_update(index_elements=["ride_id"], set_=values))
             await session.commit()
             return reason

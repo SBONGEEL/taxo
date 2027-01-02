@@ -128,6 +128,8 @@ def _android(message: PushMessage) -> dict[str, Any]:
     # يجعلها إشعاراً يرسمه النظامُ فلا تبلغ `onMessageReceived` — **والخدمةُ تعرف قناتَها بنفسها**
     if message.android_channel_id is not None and not message.data_only:
         android["notification"] = {"channel_id": message.android_channel_id}
+        if message.android_tag:
+            android["notification"]["tag"] = message.android_tag
     # **الصورةُ الكبيرة** (ب/٦) — أندرويد يرسمها BigPicture حين يرسم النظامُ الإشعار
     if message.image_url and not message.data_only:
         android.setdefault("notification", {})["image"] = message.image_url

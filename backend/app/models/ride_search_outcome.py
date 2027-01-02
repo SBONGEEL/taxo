@@ -28,4 +28,6 @@ class RideSearchOutcome(Base):
     declined: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     #: بُعدُ أقرب كابتنٍ متّصلٍ عن نقطة الانطلاق — وفارغٌ: لا متّصلَ في مئة كيلومتر
     nearest_km: Mapped[float | None] = mapped_column(Float, nullable=True)
+    #: كم كابتناً كان ضمن الحدِّ بالخطّ المستقيم واستبعده الطريقُ وحدَه (§١٩٧/٦) — و`offered = 0` معه: لم يجد كابتناً بسبب القياس وحدَه
+    road_only: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

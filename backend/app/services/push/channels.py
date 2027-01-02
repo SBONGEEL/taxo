@@ -126,6 +126,12 @@ WAKE_KIND = "presence_wake"
 WEB_LEVEL = -1
 
 
+def offer_tray(message: PushMessage) -> PushMessage:
+    """**الطلبُ يرسمه النظامُ لا الحزمة** (SPEC §١٩٨) — لهاتفٍ قال إنه لا يرسم ما يصله (`missed_offers.needs_tray`): كما يصل الخامسةَ، على قناة الطلب
+    ذاتِ المنبّه، وبوسمٍ واحدٍ فلا تتراكم. وضغطتُه تفتح التطبيقَ على بطاقته."""
+    return replace(message, android_channel_id=OFFER_V2, android_tag="taxo.offer")
+
+
 def level_of(push_channels: int | None) -> int:
     """المجموعةُ التي يُرسَل بها — **ما دون الثانية أقدمُ كلُّه**، فلا يُخترع لها وسط. **وما فوق الرابعة رابعةٌ**
     حتى تُعرَّف خامسة: حزمةٌ أحدثُ من هذا الخادم تحمل ما تحمله الرابعةُ على الأقلّ."""

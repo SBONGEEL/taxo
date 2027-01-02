@@ -109,6 +109,9 @@ GRACE_SECONDS = 2
 #: كم يُترك من وُجد معروضاً عليه طلبٌ آخر قبل أن يُسأل ثانيةً
 BUSY_RETRY_SECONDS = 3.0
 
+#: كم يُنتظر إقرارُ شاشةٍ أمامَ صاحبها قبل أن يخرج الإشعار (§١٩٨) — الإقرارُ يصل في أجزاءٍ من الثانية على مقبسٍ حيّ
+UNHEARD_SECONDS = 2.0
+
 # حذف مشروط بالقيمة: مهمة قديمة يجب ألا تمحو عرضاً أحدث للكبتن نفسه
 _RELEASE_OFFER = """
 if redis.call('get', KEYS[1]) == ARGV[1] then redis.call('del', KEYS[1]) end
@@ -275,6 +278,22 @@ async def _beyond_by_road(
         if packed is not None and float(packed["distance_km"]) > limit_km:
             out.add(presence.driver_id)
     return out
+
+
+def beyond_key(ride_id: uuid.UUID | str) -> str:
+    """من استبعده الطريقُ عن هذا الطلب — يُقرأ في `search_outcome` حين ينتهي."""
+    return f"dispatch:beyond:{ride_id}"
+
+
+async def _mark_beyond(redis: Redis, ride_id: uuid.UUID, drivers: set[uuid.UUID]) -> None:
+    pipe = redis.pipeline()
+    pipe.sadd(beyond_key(ride_id), *[str(d) for d in drivers])
+    pipe.expire(beyond_key(ride_id), ROTATION_TTL_SECONDS)
+    await pipe.execute()
+
+
+async def beyond_drivers(redis: Redis, ride_id: uuid.UUID) -> set[uuid.UUID]:
+    return set(await _ids_of(await redis.smembers(beyond_key(ride_id))))
 
 
 async def was_offered(redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUID) -> bool:
@@ -1130,11 +1149,13 @@ async def _offer_to(
     driver_user_id: uuid.UUID,
     timeout: int,
     counted: bool = True,
-) -> None:
+) -> bool:
     """يُظهر البطاقةَ على شاشةِ كبتنٍ بعينه — بابٌ واحدٌ للنمطين.
 
     **وجلسةٌ قصيرةٌ للإشعار وحدَه**: البثُّ لا يحتاجها، لكن Push يقرأ أجهزةَ
     الكبتن من القاعدة — ولا تُحجز جلسةٌ طوال انتظار المهلة من أجل ذلك.
+
+    **ويقول أيُنتظر إقرارُه**: تطبيقُه «أمامه» فلم يخرج إشعار — وإن لم يُقرّ بعد ثوانٍ فمقبسُه ميتٌ ويُرسل إليه الإشعار (`_push_again`).
     """
     # **عرضٌ يُحصى** (البند ٣) — مقامُ نسبة القبول. **والطلبُ الواحدُ مرّةً مهما دار**: بطاقةٌ عادت إليه ليست طلباً آخرَ يُحسب عليه
     if counted:
@@ -1142,16 +1163,48 @@ async def _offer_to(
     # **وصفٌّ لكلِّ عرض** (SPEC §١٩٣) — **قبل البطاقة**: رفضٌ بعد ثانيةٍ كان يسبق صفَّه فيضيع
     from app.services import offer_log
 
-    await offer_log.offered(ride.id, candidate.driver_id, candidate.distance_km)
+    state = await socket_presence.state_of(redis, driver_user_id)
+    await offer_log.offered(ride.id, candidate.driver_id, candidate.distance_km, state)
     async with SessionLocal() as session:
-        await notifications.publish_ride_offer(
+        sent = await notifications.publish_ride_offer(
             session,
             redis,
             driver_user_id=driver_user_id,
             ride=ride,
             distance_to_pickup_km=candidate.distance_km,
             expires_in_seconds=timeout,
+            **({"tray": True} if state == "closed" and await missed_offers.needs_tray(redis, candidate.driver_id) else {}),
         )
+    if state != "front" and sent is not None:
+        await offer_log.pushed(ride.id, candidate.driver_id, sent.delivered > 0)
+    return state == "front"
+
+
+async def _push_again(redis: Redis, *, ride_id: uuid.UUID, driver_id: uuid.UUID, driver_user_id: uuid.UUID, timeout: int) -> bool:
+    """**بطاقةٌ على شاشةٍ «أمامه» لم يُقرّ بها تطبيقُه** (§١٩٨) — المقبسُ مفتوحٌ عندنا وميتٌ عنده. يخرج إشعارُها وتبدأ مدّتُها من جديد.
+
+    ومرّةً لكلِّ بطاقة. ويقول أخرج الإشعار."""
+    from app.services import offer_log
+
+    if await missed_offers.acknowledged(redis, driver_id, ride_id):
+        return False
+    if await redis.get(driver_offer_key(driver_id)) is None:
+        return False
+    km = await redis.get(driver_offer_km_key(driver_id))
+    pipe = redis.pipeline()
+    for key in (driver_offer_key(driver_id), offer_key(ride_id), driver_offer_km_key(driver_id), broadcast_key(ride_id)):
+        pipe.expire(key, timeout + GRACE_SECONDS, gt=True)
+    await pipe.execute()
+    async with SessionLocal() as session:
+        ride = await _load_ride(session, ride_id)
+        if ride is None or ride.status != RideStatus.SEARCHING:
+            return False
+        sent = await notifications.publish_ride_offer(
+            session, redis, driver_user_id=driver_user_id, ride=ride, distance_to_pickup_km=float(km or 0),
+            expires_in_seconds=timeout, even_open=True,
+        )
+    await offer_log.pushed(ride_id, driver_id, sent is not None and sent.delivered > 0)
+    return True
 
 
 async def _fold(
@@ -1273,6 +1326,8 @@ async def _run(ride_id: uuid.UUID) -> None:
 
     #: متى تنتهي بطاقةُ كلٍّ — **مدّةُ كلِّ بطاقةٍ كاملةٌ دائماً**
     ends: dict[uuid.UUID, float] = {}
+    #: شاشاتٌ «أمامَ أصحابها» تنتظر إقرارَها ⇐ متى يُسأل عنها (`_push_again`)
+    unheard: dict[uuid.UUID, float] = {}
 
     async def show(candidate: geo.DriverPresence, driver_user_id: uuid.UUID) -> bool:
         """يحجزه ويعرض عليه — و`False` إن كان معروضاً عليه طلبٌ آخرُ الآن."""
@@ -1290,7 +1345,7 @@ async def _run(ride_id: uuid.UUID) -> None:
         return True
 
     async def tell(ride: Ride, candidate: geo.DriverPresence) -> None:
-        await _offer_to(
+        waits = await _offer_to(
             redis,
             ride=ride,
             candidate=candidate,
@@ -1298,6 +1353,8 @@ async def _run(ride_id: uuid.UUID) -> None:
             timeout=rules.offer_timeout_seconds,
             counted=not await was_offered(redis, ride_id, candidate.driver_id),
         )
+        if waits:
+            unheard[candidate.driver_id] = time.monotonic() + UNHEARD_SECONDS
 
     async def show_picked() -> None:
         """**من اختاره المشرفُ تصله بطاقتُه الآن قبل غيره** — متّصلاً ببطاقته، وغيرَ متّصلٍ بإشعاره. ومعه من بيده بطاقةٌ حيّةٌ إلى نهايتها."""
@@ -1326,6 +1383,7 @@ async def _run(ride_id: uuid.UUID) -> None:
         for driver_id in gone:
             held.pop(driver_id, None)
             ends.pop(driver_id, None)
+            unheard.pop(driver_id, None)
         await _fold(redis, ride_id, gone, timed_out=timed_out)
         for driver_id in gone:
             if refused:
@@ -1383,6 +1441,7 @@ async def _run(ride_id: uuid.UUID) -> None:
                         if not beyond:
                             break
                         by_road.update(dict.fromkeys(beyond, now + ROAD_AGAIN_SECONDS))
+                        await _mark_beyond(redis, ride_id, beyond)
                     # **والأقربُ الصامتُ لا يأخذ دوراً وحدَه** — يُعرض على من بعده معه حتى يأتي من يردّ هاتفُه. والتفاوضُ كابتنٌ واحدٌ كما كان
                     while bargain is None and rules.mode is not DispatchMode.BROADCAST and chosen and len(chosen) <= MUTE_SKIPPED and all(mute(p) for p in chosen):
                         more = await _next_batch(
@@ -1487,7 +1546,14 @@ async def _run(ride_id: uuid.UUID) -> None:
                     # صمتوا: تُطوى بطاقاتُهم ويصيرون آخرَ الدور
                     await close(over, timed_out=True)
                     continue
-                signal = await _wait_for_signal(redis, ride_id, min(ends.values()) - now)
+                # **شاشةٌ لم تُقرّ ببطاقتها** — مقبسُها ميتٌ ولا نعلم: يخرج الإشعارُ الذي يرنّ، ومدّتُها كاملةٌ من جديد
+                for driver_id in [d for d, at in unheard.items() if at <= now]:
+                    unheard.pop(driver_id)
+                    if driver_id in held and driver_id != asked and countered is None and await _push_again(
+                        redis, ride_id=ride_id, driver_id=driver_id, driver_user_id=held[driver_id], timeout=rules.offer_timeout_seconds
+                    ):
+                        ends[driver_id] = time.monotonic() + rules.offer_timeout_seconds + GRACE_SECONDS
+                signal = await _wait_for_signal(redis, ride_id, max(0.05, min([*ends.values(), *unheard.values()]) - time.monotonic()))
                 if signal == _SIGNAL_ACCEPTED:
                     accepted = True
                     break

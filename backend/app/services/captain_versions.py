@@ -5,12 +5,17 @@
 * **الحدُّ** `app_releases.min_online_build` في الصفِّ الحاكم للكابتن على أندرويد — من اللوحة، وفارغٌ = لا شرط.
 * **ونسخةُ الهاتف** ممّا يبلّغه التطبيقُ عند أوّل تشغيلٍ لها (`app_update_devices`، منذ 2401). **ومن لم يبلّغ لا يُمنع بالظنّ**: إمّا أقدمُ من 2401
   وشاشتُه الإجباريّةُ في تطبيقه (`min_supported_build`)، وإمّا متصفّح.
-* **وحدّث للتوّ ولم يصل بلاغُه بعد** ⇐ يُنتظر ثوانيَ قبل المنع، فلا يُردّ من فعل ما طُلب منه.
+* **وحدّث للتوّ ولم يصل بلاغُه بعد** ⇐ لا يُردّ من فعل ما طُلب منه: رقمُه من الطلب نفسِه (`X-Client-Build`)، أو من سؤال «أيُّ نسخةٍ
+  أحدث؟» الذي يسأله التطبيقُ لحظةَ فتحه. **والعلّةُ مقيسة** (٢/١/٢٠٢٧): البلاغُ يخرج بعد ٢٠ ثانيةً من الفتح والانتظارُ ثلاثٌ ونصف، فثلاثةُ
+  كباتن حدّثوا وضغطوا «ابدأ الاستقبال» فقيل لهم «حدّث تطبيقك» — واثنان منهم لم يبقيا متّصلين.
 """
 
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
@@ -18,6 +23,8 @@ from datetime import datetime
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.client_device import current_device
+from app.core.config import settings
 from app.core.exceptions import UpdateToGoOnline
 from app.models.app_update import AppUpdateDevice
 from app.models.catalog import City
@@ -27,8 +34,12 @@ from app.models.driver_online_session import DriverOnlineSession
 from app.models.enums import ClientApp, CountryCode, DriverStatus, ReleasePlatform, ReleaseSource
 from app.models.user import User
 
+logger = logging.getLogger(__name__)
+
 #: كم يُنتظر بلاغُ من حدّث للتوّ قبل أن يُردّ
 WAITS = (1.0, 1.0, 1.5)
+#: كم يُصدَّق سؤالُ الفتح — أطولُ من تأخّر البلاغ (٢٠ ث) بهامش، وأقصرُ من أن يمرّ به هاتفٌ آخرُ على الشبكة نفسِها
+OPENED_SECONDS = 180
 
 
 async def online_minimum(session: AsyncSession) -> int | None:
@@ -48,6 +59,39 @@ async def build_of(session: AsyncSession, user_id: uuid.UUID) -> int | None:
     )
 
 
+def _opened_key() -> str | None:
+    """هاتفٌ على هذه الشبكة — **بعنوانٍ مختومٍ لا يُقرأ**، كعدِّ المفتاح القديم (`releases`)."""
+    address = current_device().address
+    if not address:
+        return None
+    return "captain_opened:" + hmac.new(settings.jwt_secret.encode(), address.encode(), hashlib.sha256).hexdigest()[:24]
+
+
+async def note_opened(redis, build: int | None) -> None:
+    """تطبيقُ كابتنٍ فُتح وقال رقمَ حزمته — بابٌ بلا دخول (`/public/app-version`)، فلا يُسقط جوابَه شيء."""
+    key = _opened_key()
+    if key is None or build is None:
+        return
+    try:
+        await redis.set(key, str(build), ex=OPENED_SECONDS)
+    except Exception:  # noqa: BLE001 - زيادةٌ لا شرط
+        logger.warning("captain open not kept", exc_info=True)
+
+
+async def _just_opened() -> int | None:
+    from app.core.redis_client import get_redis_client
+
+    key = _opened_key()
+    if key is None:
+        return None
+    try:
+        raw = await get_redis_client().get(key)
+    except Exception:  # noqa: BLE001
+        logger.warning("captain open not read", exc_info=True)
+        return None
+    return int(raw) if raw else None
+
+
 async def require_fresh(session: AsyncSession, driver: Driver) -> None:
     """يُنادى في `drivers.go_online` — **ومن في رحلةٍ لا يُمنع**: عودةُ مقبسه ليست بدايةَ استقبال."""
     if driver.current_ride_id is not None:
@@ -55,12 +99,16 @@ async def require_fresh(session: AsyncSession, driver: Driver) -> None:
     minimum = await online_minimum(session)
     if minimum is None:
         return
+    # **ما يقوله الطلبُ نفسُه يسبق ما كُتب من قبل** — حدّث فصار رقمُه في رأسه قبل أن يصل بلاغُه
+    if (current_device().build or 0) >= minimum:
+        return
     for wait in (0.0, *WAITS):
         if wait:
             await asyncio.sleep(wait)
         build = await build_of(session, driver.user_id)
-        if build is None or build >= minimum:
+        if build is None or build >= minimum or (await _just_opened() or 0) >= minimum:
             return
+    logger.info("captain online refused: old app build=%s minimum=%s", build, minimum)
     raise UpdateToGoOnline()
 
 
