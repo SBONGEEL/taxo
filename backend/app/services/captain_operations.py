@@ -31,7 +31,7 @@ from app.models.founder import Founder
 from app.models.launch_campaign import LaunchCampaign, LaunchCampaignGrant
 from app.models.subscription import DriverSubscription
 from app.models.user import User
-from app.services import audit, captain_campaigns, founders, launch_campaign, stats, subscriptions
+from app.services import audit, captain_campaigns, founders, launch_campaign, stats, subscriptions, test_accounts
 
 MAX_DRIVERS = 2000
 MAX_AHEAD_DAYS = 365
@@ -438,6 +438,9 @@ async def _launch_card(session: AsyncSession, country: CountryCode) -> CampaignC
     joiners = f"اشتراكٌ مجّانيٌّ حتى {_said(open_until)}" if open_until else f"{row.post_launch_free_days} أيّامٍ مجّانيّة"
     span = f"حتى {_said(row.pre_launch_ends_on)}" if row.pre_launch_ends_on else f"{row.pre_launch_free_days} يوماً"
     terms = f"من اعتُمد قبل {_said(row.launch_date)}: اشتراكٌ مجّانيٌّ {span}. ومن يُعتمد الآن: {joiners}."
+    if not row.is_enabled:
+        # **وهي متوقّفةٌ لا تَعِد بشيء** — كانت تقول «7 أيّام» ولا أحدَ يأخذها
+        terms = f"لا تمنح أحداً الآن. وشروطُها حين تُشغَّل — {terms}"
     return CampaignCard(
         key=LAUNCH,
         name=LAUNCH_NAME,
@@ -490,14 +493,21 @@ async def campaigns(session: AsyncSession, country: CountryCode) -> list[Campaig
 async def _holders(session: AsyncSession, country: CountryCode, row: LaunchCampaign | CaptainCampaign) -> list[uuid.UUID]:
     """**من استفاد من الحملة** — وحملةُ الإطلاق: من مُنح، ومن اعتُمد قبل يومها ولم تبلغه منحتُه بعد."""
     if isinstance(row, CaptainCampaign):
-        return list(await session.scalars(select(CaptainCampaignGrant.driver_id).where(CaptainCampaignGrant.campaign_id == row.id)))
+        return list(
+            await session.scalars(
+                select(CaptainCampaignGrant.driver_id).where(
+                    CaptainCampaignGrant.campaign_id == row.id, test_accounts.real_driver(CaptainCampaignGrant.driver_id)
+                )
+            )
+        )
     start = await launch_campaign.launch_at(session, row)
     return list(
         await session.scalars(
             select(Driver.id)
             .join(User, User.id == Driver.user_id)
             .outerjoin(LaunchCampaignGrant, LaunchCampaignGrant.driver_id == Driver.id)
-            .where(User.country_code == country, or_(LaunchCampaignGrant.id.is_not(None), Driver.first_approved_at < start))
+            # **حساباتُ التجربة لا تُذكر في الملخّص أصلاً** — ثلاثُمئة اسمٍ «مستثنى» تخفي من يُستثنى لسببٍ يهمّ المالك
+            .where(User.country_code == country, User.is_test.is_(False), or_(LaunchCampaignGrant.id.is_not(None), Driver.first_approved_at < start))
         )
     )
 

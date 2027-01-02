@@ -203,8 +203,12 @@ async def test_launch_campaign_extends_for_both_then_stops_renews_and_undoes(
 
     until = today + timedelta(days=40)
     step = {"country_code": "JO", "campaign": "launch", "action": "extend", "until": until.isoformat(), "audience": "both"}
+    tester = await _driver(client, session_factory, approved_at=now - timedelta(days=9))
+    async with session_factory() as session:
+        await session.execute(update(User).where(User.id == select(Driver.user_id).where(Driver.id == tester).scalar_subquery()).values(is_test=True))
+        await session.commit()
     plan = (await client.post("/admin/captain-operations/campaigns/preview", json=step, headers=owner_headers)).json()
-    assert plan["count"] == 2 and plan["notes"]
+    assert plan["count"] == 2 and plan["notes"] and plan["excluded"] == []
     key = uuid.uuid4().hex
     answers = await asyncio.gather(
         *(client.post("/admin/captain-operations/campaigns", json=step | {"key": key}, headers=owner_headers) for _ in range(2))
