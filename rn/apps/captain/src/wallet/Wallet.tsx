@@ -505,7 +505,7 @@ function LedgerDays({ entries, currency }: { entries: WalletTransaction[]; curre
                     <View style={styles.grow}>
                       {/* «عمولة TAXO» باسمها */}
                       <Txt v="label" color={ui.c.text} style={styles.strong}>
-                        {entry.type === 'commission' ? tr('عمولة TAXO') : TRANSACTION_LABEL[entry.type]}
+                        {entry.type === 'commission' ? tr('عمولة TAXO') : entry.reference?.startsWith('arrival:') ? ui.pick('مكافأة وصول', 'Prime d’approche') : TRANSACTION_LABEL[entry.type]}
                       </Txt>
                       <Txt v="caption" color={ui.c.muted}>
                         {`${timeOf(entry.created_at)}${

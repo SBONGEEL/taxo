@@ -92,6 +92,21 @@ export async function startPhoneVerification(
  * المقبس ما دام مفتوحاً (SPEC القسم 15/أ: «قبلها — WebSocket أثناء فتح
  * التطبيق يكفي»).
  */
+/** **العاملُ يُنتظر حتى يعمل** (قِيس ٢/١/٢٠٢٧ بمتصفّحٍ حقيقيّ: `Subscription failed - no active Service Worker`) — في أوّل فتحٍ كان الرمزُ يُطلب قبل أن
+ *  يصحو عاملُ الرسائل فيعود فارغاً، **فلا يصل الآيفونَ إشعارٌ حتى يُغلق التطبيقَ ويفتحه ثانية**. */
+async function active(registration: ServiceWorkerRegistration): Promise<void> {
+  const worker = registration.active ? null : (registration.installing ?? registration.waiting);
+  if (!worker) return;
+  await new Promise<void>((resolve) => {
+    const late = setTimeout(resolve, 15_000);
+    worker.addEventListener("statechange", () => {
+      if (worker.state !== "activated") return;
+      clearTimeout(late);
+      resolve();
+    });
+  });
+}
+
 export async function requestPushToken(
   config: FirebaseWebConfig,
   vapidKey: string,
@@ -119,10 +134,13 @@ export async function requestPushToken(
     { scope: "/firebase-cloud-messaging-push-scope" },
   );
 
-  return await getToken(getMessaging(app), {
-    vapidKey,
-    serviceWorkerRegistration: registration,
-  }).catch(() => null);
+  await active(registration);
+  const ask = () => getToken(getMessaging(app), { vapidKey, serviceWorkerRegistration: registration });
+  // **وفشلٌ عابرٌ يُعاد مرّةً** بدل أن يبقى الهاتفُ بلا إشعاراتٍ حتى الفتح التالي
+  return await ask().catch(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    return await ask().catch(() => null);
+  });
 }
 
 /** ما يصل والتطبيق مفتوح — لا يعرضه المتصفح، فنعرضه نحن داخل الشاشة. */

@@ -16,7 +16,8 @@ import { useDriver } from '@/lib/driver';
 import { tr } from '@/lib/i18n';
 import { digits } from '@/lib/utils';
 
-const DOWNLOAD_URL = 'https://taxo.tajora.ly/download';
+// أندرويد إلى Google Play والآيفونُ إلى نسخته — يقرّره الرابطُ نفسُه
+const DOWNLOAD_URL = 'https://driver.tajora.ly';
 const VERIFY_BASE = 'https://taxo.tajora.ly/verify/';
 
 type FileKind = { template: string; ext: 'png' | 'pdf' };

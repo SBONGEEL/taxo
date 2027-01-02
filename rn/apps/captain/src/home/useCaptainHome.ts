@@ -56,6 +56,8 @@ export interface Approach {
   minutes: number;
   km: number;
   steps: RouteStep[];
+  /** مكافأةُ الوصول من TAXO بعملة الطلب — و`null` حين لا مكافأة */
+  bonus: string | null;
 }
 
 /** ما فوقه يُلوَّن وتُقال موافقةُ الراكب — والحكمُ في الخادم بحدَّي اللوحة */
@@ -73,7 +75,7 @@ const EXPIRED = 'ride_offer_expired';
 function approachOf(route: ApproachRoute): Approach | null {
   const points = (route.points ?? []).filter((point) => point.length >= 2).map((point) => [point[0], point[1]] as [number, number]);
   if (points.length < 2) return null;
-  return { points, minutes: Math.max(1, Math.ceil(route.duration_min)), km: route.distance_km, steps: route.steps ?? [] };
+  return { points, minutes: Math.max(1, Math.ceil(route.duration_min)), km: route.distance_km, steps: route.steps ?? [], bonus: route.arrival_bonus ?? null };
 }
 
 /** `onFinished`: رحلةٌ أُنهيت للتوّ — الغلافُ يعرض شاشةَ تحصيلها فوق كلِّ شيء (كما في الأصل: من أنهى رحلةً يُحصّل ثم يُقيّم قبل أن

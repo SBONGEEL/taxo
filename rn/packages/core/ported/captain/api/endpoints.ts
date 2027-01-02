@@ -673,6 +673,8 @@ export const getMyStickerPdf = (theme: "light" | "dark" = "light") => api.blob(`
 /** **مسارُ الكبتن إلى الراكب** (§٦٢-ج/١٠) — للعرض (C05) والاقتراب (C06): `[[lng, lat]…]` ومدّتُه ومسافتُه كما قالهما المزوّد،
  *  والخطواتُ للكبتن (فارغةٌ حيث شريطُ التعليمة مطفأ). **والوقتُ المتبقّي يُحسب في الجهاز** لا بسؤالٍ ثانٍ. */
 export interface ApproachRoute {
+  /** **مكافأةُ الوصول** (أمرُ المالك ٢/١/٢٠٢٧، SPEC §١٩٧) — ما تدفعه TAXO له إن قَبِل وأكمل؛ وغائبةٌ حين هي مطفأة */
+  arrival_bonus?: string | null;
   points: number[][];
   steps: RouteStep[];
   duration_min: number;
