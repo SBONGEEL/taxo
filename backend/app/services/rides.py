@@ -975,10 +975,6 @@ async def _take(
         ride.captain_km_at_accept, ride.captain_minutes_at_accept = Decimal(str(reach.km)), reach.minutes
         ride.captain_lat_at_accept, ride.captain_lng_at_accept = reach.lat, reach.lng
     driver.current_ride_id = ride.id
-    # **مكافأةُ الوصول تُحجز من سقف اليوم** (§١٩٧) — ومطفأةً لا تكتب حرفاً
-    from app.services import arrival_bonus
-
-    await arrival_bonus.reserve(session, ride=ride, driver=driver)
     # **«تفاوض»: السعرُ يُتّفق عليه تحت قفل الصفّ نفسِه** (§٩٢-ج) — قبولُ الكبتن بعرض الراكب كما هو الآن، أو قبولُ الراكب بعرضه المقابل
     if ride.negotiation_offer is not None:
         negotiation.agree(ride, agreed if agreed is not None else ride.negotiation_offer)
@@ -1025,11 +1021,17 @@ async def _take(
         ride.start_code = f"{secrets.randbelow(10_000):04d}"
 
     try:
-        return await _flush_and_reload(session, ride)
+        taken = await _flush_and_reload(session, ride)
     except IntegrityError as exc:
         # الفهرس الجزئي `uq_rides_active_driver` — قبولان متزامنان لنفس الكبتن
         await session.rollback()
         raise RideAlreadyActive("لديك رحلة جارية بالفعل") from exc
+    # **مكافأةُ الوصول تُحجز من سقف اليوم** (§١٩٧) — ومطفأةً لا تكتب حرفاً. **وبعد أن كُتب القبولُ كلُّه لا وسطَه**: نقطةُ الحفظ فيها تكتب
+    # الرحلةَ فتُحسب على رصيد كابتنها في «رحلتك الأولى» مرّتين (أمسكه CI ٢/١/٢٠٢٧)
+    from app.services import arrival_bonus
+
+    await arrival_bonus.reserve(session, ride=taken, driver=driver)
+    return taken
 
 
 async def mark_arrived(session: AsyncSession, ride: Ride) -> Ride:

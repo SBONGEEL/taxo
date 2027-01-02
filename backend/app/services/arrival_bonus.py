@@ -25,7 +25,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.currency import currency_for_country, is_precise
+from app.core.currency import STORAGE_STEP, currency_for_country, is_precise, step_of
 from app.core.exceptions import InvalidInput
 from app.core.redis_client import get_redis_client
 from app.models.arrival_bonus import ArrivalBonus, ArrivalBonusSetting
@@ -46,7 +46,6 @@ DEFAULTS: dict[CountryCode, dict[str, Any]] = {
 FIELDS = ("per_km", "free_km", "max_per_ride", "daily_cap", "days")
 REFERENCE = "arrival:"
 ENTITY = "arrival_bonus"
-_STEP = Decimal("0.001")
 #: عمرُ ما قيل في البطاقة — أطولُ من أيِّ عرضٍ ومن موافقة الراكب على البعيد
 _SAID_SECONDS = 900
 
@@ -73,9 +72,9 @@ def running(row: ArrivalBonusSetting | None, now: datetime | None = None) -> boo
 
 
 def worth(row: ArrivalBonusSetting, km: Decimal) -> Decimal:
-    """ما تستحقّه هذه المسافةُ قبل السقف اليوميّ."""
+    """ما تستحقّه هذه المسافةُ قبل السقف اليوميّ — **بأصغر وحدةٍ في عملة الدولة** (دينارٌ جزائريٌّ صحيح)، نزولاً."""
     paid_km = max(Decimal(0), km - row.free_km)
-    return min(paid_km * row.per_km, row.max_per_ride).quantize(_STEP, rounding=ROUND_DOWN)
+    return min(paid_km * row.per_km, row.max_per_ride).quantize(step_of(currency_for_country(row.country_code)), rounding=ROUND_DOWN).quantize(STORAGE_STEP)
 
 
 async def spent_since(session: AsyncSession, country: CountryCode, since: datetime | None = None, *, states: tuple[str, ...] = ("promised", "paid")) -> Decimal:
