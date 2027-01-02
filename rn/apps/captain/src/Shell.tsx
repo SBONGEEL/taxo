@@ -119,7 +119,7 @@ export function Shell({ onMeasure }: { onMeasure: () => void }) {
 function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const ui = useUi();
   const app = useAppState();
-  const { online, offer, ride: latest } = useRide();
+  const { online, offer, ride: latest, offerPushed } = useRide();
   // **الرحلةُ المنتهيةُ أو الملغاةُ ليست رحلةً جارية** — المزوّدُ يُبقيها بحالتها الأخيرة (كما في الأصل، ورئيسيّتُه ترسمها بـ`isActive`)، فكان الغلافُ
   // بعد كلِّ إلغاءٍ يحسبه «في رحلة»: لا سؤالَ عن السبب، ولا لعبةَ، ولا صفحةَ من «حسابي» تُفتح حتى يخرج من التطبيق ويعود (S21، ١/١/٢٠٢٧)
   const ride = isActive(latest) ? latest : null;
@@ -362,6 +362,8 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
   const { refresh: refreshDriver } = useDriver();
   const reread = useRef(refreshDriver);
   reread.current = refreshDriver;
+  const pushedOffer = useRef(offerPushed);
+  pushedOffer.current = offerPushed;
   useEffect(() => {
     let gone = false;
     let dispose: (() => void) | null = null;
@@ -370,6 +372,11 @@ function Tabs({ onMeasure }: { onMeasure: () => void }) {
         // **«طلب قريب» والتطبيقُ أمامه** — بطاقتُه مباشرةً، وتُغلق اللعبةُ في الرسمة نفسِها؛ ولا يُقبل شيءٌ بلا ضغطته
         if (data.type === 'nearby_request' && data.alert_id) {
           setNearbyId(data.alert_id);
+          return;
+        }
+        // **طلبٌ وصل إشعاراً والتطبيقُ أمامه** ⇐ المقبسُ لم يحمله: يُعاد وصلُه فتظهر البطاقةُ وترنّ
+        if (data.type === 'ride_offer') {
+          pushedOffer.current(data.ride_id);
           return;
         }
         presentNotice({ title, body, data });

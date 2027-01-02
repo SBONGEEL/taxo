@@ -15,6 +15,8 @@
  * المضيف في التطوير، وجلسةٌ تدهس جلسةً تُخرج أحدهما من حسابه بلا سبب ظاهر.
  */
 
+import { App } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import { demoPatchConfig, demoRequest } from "@/demo/engine";
 import { demoActive, guestToken } from "@/demo/mode";
 import { noteApi } from "@/lib/breadcrumbs";
@@ -45,6 +47,18 @@ export const BASE_URL = RAW_BASE.replace(/\/$/, "");
 export const API_PREFIX = "/api/v1";
 export const API_URL = `${BASE_URL}${API_PREFIX}`;
 export const WS_URL = `${API_URL.replace(/^http/, "ws")}/ws`;
+
+/** **نسخةُ التطبيق مع كلِّ نداء** (أمرُ المالك ٢/١/٢٠٢٧، SPEC §١٩٦ و§١٩٨) — كالراكب: من حدّث للتوّ يعرفه الخادمُ من أوّل طلب، فلا يُقال
+ *  له «حدّث تطبيقك» حين يبدأ الاستقبال. **والمتصفّحُ والآيفون يُخدمان من عندنا** فلا رقمَ لهما. */
+const clientVersion: Record<string, string> = {};
+if (Capacitor.isNativePlatform()) {
+  void App.getInfo()
+    .then(({ build, version }) => {
+      clientVersion["X-Client-Build"] = build;
+      clientVersion["X-Client-Code"] = /(\d{4,})$/.exec(version)?.[1] ?? build;
+    })
+    .catch(() => undefined);
+}
 
 const ACCESS_KEY = "taxo.driver.access_token";
 const REFRESH_KEY = "taxo.driver.refresh_token";
@@ -382,7 +396,7 @@ async function send<T>(
     if (answer.kind === "error") throw new ApiError(answer.status, answer.code, answer.message);
   }
 
-  const headers: Record<string, string> = { "Accept-Language": language };
+  const headers: Record<string, string> = { "Accept-Language": language, ...clientVersion };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
 
   const access = tokens.access();

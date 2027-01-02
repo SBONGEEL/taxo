@@ -150,7 +150,8 @@ export function useLiveUpdate({ hold, onRunning }: Options): void {
         .current?.(liveUpdateId(), bundle)
         .then(() => store.set(SEEN, mark))
         .catch(() => undefined);
-    }, HEALTHY_MS);
+      // **وما في الحزمة نفسِها يُبلَّغ فوراً** (SPEC §١٩٨): من حدّث من المتجر وضغط «ابدأ الاستقبال» قبل البلاغ قيل له «حدّث تطبيقك»
+    }, liveUpdateId() === null ? 500 : HEALTHY_MS);
     return () => clearTimeout(timer);
   }, [signedIn]);
 
