@@ -17,6 +17,20 @@ import { demoActive, guestToken } from "@/demo/mode";
 import { noteApi } from "@/lib/breadcrumbs";
 import { captureRequestId } from "@/lib/request-id"; import { language, tr } from "@/lib/i18n";
 import { isEdgeDown, setConnection } from "@/lib/connection";
+import { App } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
+
+/** **نسخةُ التطبيق مع كلِّ نداء** (أمرُ المالك ٢/١/٢٠٢٧، SPEC §١٩٦) — كان الخادمُ يستنتجها من رمز الإشعارات، فعدّ من لم يأذن بها «قديماً».
+ *  الحزمةُ من المتجر والشاشاتُ التي تعمل فيها. **والمتصفّحُ والآيفون يُعرفان من وكيلهما**: يُخدمان من عندنا فهما على الأحدث. */
+const clientVersion: Record<string, string> = {};
+if (Capacitor.isNativePlatform()) {
+  void App.getInfo()
+    .then(({ build, version }) => {
+      clientVersion["X-Client-Build"] = build;
+      clientVersion["X-Client-Code"] = /(\d{4,})$/.exec(version)?.[1] ?? build;
+    })
+    .catch(() => undefined);
+}
 
 // **ولا احتياطَ صامتٌ لعنوان** (أربعُ نسخ، 2026-08-26): كان هنا
 // `?? "http://127.0.0.1:8001"` — **فبناءٌ نُسي فيه المتغيّرُ ينجح ويُشحن**،
@@ -353,7 +367,7 @@ async function send<T>(path: string, options: RequestOptions, retry: boolean): P
     if (answer.kind === "error") throw new ApiError(answer.status, answer.code, answer.message);
   }
 
-  const headers: Record<string, string> = { "Accept-Language": language };
+  const headers: Record<string, string> = { "Accept-Language": language, ...clientVersion };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
 
   const access = tokens.access();
