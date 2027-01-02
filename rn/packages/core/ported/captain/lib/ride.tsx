@@ -373,11 +373,17 @@ export function RideProvider({ children }: { children: ReactNode }) {
     else open();
   }, [handle, user]);
 
-  const onScreen = useRef<string | null>(null);
-  onScreen.current = offer?.ride.id ?? null;
+  /** ما وصلت بطاقتُه إلى الشاشة — يبقى بعد قبولها أو رفضها، فلا يُعاد الوصلُ لطلبٍ رآه وأجابه */
+  const arrived = useRef<string[]>([]);
+  useEffect(() => {
+    if (offer) arrived.current = [offer.ride.id, ...arrived.current.filter((id) => id !== offer.ride.id)].slice(0, 10);
+  }, [offer]);
   const offerPushed = useCallback((rideId: string | undefined) => {
-    if (!rideId || document.hidden || onScreen.current === rideId) return;
-    socket.current?.renew();
+    // **والطريقان يخرجان معاً** — الإشعارُ قد يسبق المقبسَ بلحظة، فيُنتظر قبل أن يُحكم عليه بالموت (ظهر على الهاتف الافتراضيّ: قُطع مقبسٌ حيٌّ وسطَ القبول)
+    if (!rideId) return;
+    window.setTimeout(() => {
+      if (!document.hidden && !arrived.current.includes(rideId)) socket.current?.renew();
+    }, 1_500);
   }, []);
 
   const goOffline = useCallback(() => {
