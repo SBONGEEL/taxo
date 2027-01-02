@@ -1,7 +1,7 @@
 """**مكافأةُ الوصول** (أمرُ المالك ٢/١/٢٠٢٧ الثاني، البند ٤، SPEC §١٩٧) — TAXO تدفع للكابتن عن الطريق إلى راكبٍ بعيد.
 
-* **الحساب**: كلُّ كيلومترٍ بعد `free_km` بـ`per_km`، حتى `max_per_ride` — **بالبُعد بالطريق لحظةَ القبول** (`rides.captain_km_at_accept`) الذي
-  قرأه في بطاقته. **ولا يدفع الراكبُ شيئاً.**
+* **الحساب**: كلُّ كيلومترٍ بعد `free_km` بـ`per_km`، حتى `max_per_ride` — **بالبُعد بالطريق الذي قرأه في بطاقته، وبالمبلغ الذي قرأه**
+  (`_what_was_said`)؛ ومن قَبِل بلا بطاقةٍ فبالبُعد لحظةَ القبول (`rides.captain_km_at_accept`). **ولا يدفع الراكبُ شيئاً.**
 * **تُحجز عند القبول وتُدفع عند الاكتمال**: ما رآه الكابتنُ في بطاقته له ولو بلغ السقفُ نهايتَه وهو في الطريق. والملغاةُ تعود إلى السقف.
 * **السقفُ اليوميُّ لكلِّ الدولة** (يومُها لا يومُ الخادم): المحجوزُ والمدفوعُ معاً تحت قفل صفِّ الدولة؛ ما بقي أقلُّ من المكافأة ⇐ ما بقي، ثمّ صفرٌ حتى
   الغد. **ولا تُدفع مرّتين**: صفٌّ فريدٌ لكلِّ رحلة، وقيدٌ بمفتاح عدم تكرار.
@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency import currency_for_country, is_precise
 from app.core.exceptions import InvalidInput
+from app.core.redis_client import get_redis_client
 from app.models.arrival_bonus import ArrivalBonus, ArrivalBonusSetting
 from app.models.driver import Driver
 from app.models.enums import AuditAction, CountryCode, RideStatus, WalletOwnerType, WalletTransactionType
@@ -46,6 +47,8 @@ FIELDS = ("per_km", "free_km", "max_per_ride", "daily_cap", "days")
 REFERENCE = "arrival:"
 ENTITY = "arrival_bonus"
 _STEP = Decimal("0.001")
+#: عمرُ ما قيل في البطاقة — أطولُ من أيِّ عرضٍ ومن موافقة الراكب على البعيد
+_SAID_SECONDS = 900
 
 
 def _now() -> datetime:
@@ -92,18 +95,43 @@ async def _counts(session: AsyncSession, ride: Ride, driver_id: uuid.UUID) -> bo
     return not ride.is_test and not await test_accounts.is_test_user(session, ride.rider_id) and not await test_accounts.is_test_driver(session, driver_id)
 
 
+def _said_key(ride_id: uuid.UUID, driver_id: uuid.UUID) -> str:
+    return f"arrival_bonus:said:{ride_id}:{driver_id}"
+
+
+async def _what_was_said(ride_id: uuid.UUID, driver_id: uuid.UUID) -> tuple[Decimal, Decimal] | None:
+    """(المسافة، المبلغ) كما كُتبا في بطاقة هذا الكابتن — و`None` إن لم تُكتب له (قَبِل من نافذته العائمة أو تعذّر Redis)."""
+    try:
+        raw = await get_redis_client().get(_said_key(ride_id, driver_id))
+        if not raw:
+            return None
+        km, amount = (raw.decode() if isinstance(raw, bytes) else raw).split("|")
+        return Decimal(km), Decimal(amount)
+    except Exception:  # noqa: BLE001
+        logger.warning("arrival bonus: said amount unreadable ride=%s", ride_id)
+        return None
+
+
 async def offered(session: AsyncSession, *, ride: Ride, driver_id: uuid.UUID, km: float | Decimal) -> Decimal | None:
     """**ما يُكتب في بطاقة الطلب قبل القبول** — و`None` حين هي مطفأةٌ أو بلغت سقفَها أو لا بُعدَ يستحقّ. قراءةٌ وحدَها."""
     row = await session.scalar(select(ArrivalBonusSetting).where(ArrivalBonusSetting.country_code == ride.country_code))
     if row is None or not running(row) or not await _counts(session, ride, driver_id):
         return None
     amount = min(worth(row, Decimal(str(km))), await _left_today(session, row))
-    return amount if amount > 0 else None
+    if amount <= 0:
+        return None
+    # **ما قيل له هو ما يُحجز له** — القبولُ يقيس المسافةَ بطريقٍ ثانٍ، فوعدت البطاقةُ 0.315 وحُجز 0.400 (مقيسٌ على S21 ٢/١/٢٠٢٧)
+    try:
+        await get_redis_client().set(_said_key(ride.id, driver_id), f"{Decimal(str(km)):.3f}|{amount}", ex=_SAID_SECONDS)
+    except Exception:  # noqa: BLE001
+        logger.warning("arrival bonus: said amount not kept ride=%s", ride.id)
+    return amount
 
 
 async def reserve(session: AsyncSession, *, ride: Ride, driver: Driver) -> Decimal | None:
     """**عند القبول وتحت قفل الرحلة** — تُحجز من سقف اليوم. ولا ترفع: قبولٌ لا يسقط بسبب مكافأة."""
-    if ride.captain_km_at_accept is None:
+    said = await _what_was_said(ride.id, driver.id)
+    if said is None and ride.captain_km_at_accept is None:
         return None
     try:
         async with session.begin_nested():
@@ -120,10 +148,11 @@ async def reserve(session: AsyncSession, *, ride: Ride, driver: Driver) -> Decim
                 # **أُعيدت الرحلةُ إلى البحث فأخذها غيرُه** — حجزُ الأوّل يُرفع قبل أن يُحسب الباقي
                 held.state = "void"
                 await session.flush()
-            amount = min(worth(row, Decimal(ride.captain_km_at_accept)), await _left_today(session, row))
+            km, due = said if said is not None else (Decimal(ride.captain_km_at_accept), worth(row, Decimal(ride.captain_km_at_accept)))
+            amount = min(due, await _left_today(session, row))
             if amount <= 0:
                 return None
-            values = {"driver_id": driver.id, "country_code": ride.country_code, "km": ride.captain_km_at_accept, "amount": amount, "state": "promised", "promised_at": _now(), "settled_at": None}
+            values = {"driver_id": driver.id, "country_code": ride.country_code, "km": km, "amount": amount, "state": "promised", "promised_at": _now(), "settled_at": None}
             if held is None:
                 session.add(ArrivalBonus(ride_id=ride.id, **values))
             else:

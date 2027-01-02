@@ -71,7 +71,8 @@ async def test_promised_on_acceptance_paid_once_after_completion(
     client: AsyncClient, session_factory, jordan_settings, owner_headers, monkeypatch, shown  # noqa: F811
 ) -> None:
     _rules(monkeypatch, offer_timeout_seconds=6)
-    _reach(monkeypatch, 8.0)
+    # **القبولُ يقيس بطريقٍ ثانٍ** (٩٫٦ لا ٨): ما في البطاقة هو ما يُحجز — وعدت ٠٫٣١٥ وحُجز ٠٫٤٠٠ على S21 ٢/١
+    _reach(monkeypatch, 9.6)
     on = await _on(client, owner_headers)
     assert on["running"] and datetime.fromisoformat(on["ends_at"]) - datetime.fromisoformat(on["started_at"]) == timedelta(days=14)
     captain = await _captain(client, session_factory, DRIVER, NEAREST, "AMM-1")
