@@ -18,7 +18,7 @@ type App = "rider" | "driver";
 const LINK: Record<App, string> = {
   // أندرويد إلى المتجر والآيفونُ إلى نسخته — يقرّره الرابطُ نفسُه (`landing/nginx.conf`، SPEC §١٩٢)
   rider: "https://taxo.tajora.ly/app",
-  driver: "https://taxo.tajora.ly/download",
+  driver: "https://driver.tajora.ly",
 };
 
 function message(app: App): { title: string; text: string } {

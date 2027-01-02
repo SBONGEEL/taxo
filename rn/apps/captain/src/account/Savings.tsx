@@ -29,7 +29,8 @@ import { tr } from '@/lib/i18n';
 import { CURRENCY_LABEL } from '@/lib/rideFormat';
 import { DISPLAY_LOCALE, digits, formatAmount } from '@/lib/utils';
 
-const DOWNLOAD_URL = 'https://taxo.tajora.ly/download';
+// أندرويد إلى Google Play والآيفونُ إلى نسخته — يقرّره الرابطُ نفسُه
+const DOWNLOAD_URL = 'https://driver.tajora.ly';
 /** أيقوناتُ الهدف — الأسماءُ أسماءُ التطبيق الحاليّ (تُحفظ في الخادم بها)، ولكلٍّ خطُّه هنا */
 const GOAL_ICONS = ['flag', 'directions_car', 'home', 'school', 'smartphone', 'favorite', 'trophy', 'account_balance_wallet'] as const;
 const GOAL_LINE: Record<string, LineName> = {

@@ -1066,6 +1066,10 @@ function RequestCard({ offer, awaiting, route, busy, error, onAccept, onDecline,
   } else if (distant) {
     facts.push({ key: 'far', warn: true, text: ui.pick('بعيد عنك: يوافق الراكب على مدة وصولك قبل أن تثبت الرحلة', 'Loin de vous : le client doit accepter votre délai avant confirmation') });
   }
+  // **مكافأةُ الوصول** (أمرُ المالك ٢/١/٢٠٢٧) — تُقال قبل القبول، وتدفعها TAXO لا الراكب
+  if (route?.bonus) {
+    facts.push({ key: 'arrival', text: ui.pick(`مكافأة وصول من TAXO: ${money(route.bonus)} ${unit}، تصل محفظتك بعد إكمال الرحلة`, `Prime d’approche TAXO : ${money(route.bonus)} ${unit}, versée après la course`) });
+  }
   if (bargain) {
     facts.push({
       key: 'bargain',

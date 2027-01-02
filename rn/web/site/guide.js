@@ -13,10 +13,18 @@
   var installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
   var link = location.origin + "/";
 
+  var way = function (n, sign, text) { return '<li><span class="ig-sign">' + sign + "</span><p><b>" + n + "</b>" + text + "</p></li>"; };
+  var share = '<svg viewBox="0 0 48 48"><rect x="11" y="19" width="26" height="22" rx="4"/><path d="M24 30V7M16.5 14L24 6.5 31.5 14"/></svg>';
+  var plus = '<svg viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" rx="8"/><path d="M24 16v16M16 24h16"/></svg>';
+
   if (!installed && inApp) {
     var out = add("ig", '<div class="ig-in"><h1>' + say("افتح __NAME__ في Safari", "Ouvrez __NAME__ dans Safari") + '</h1><p class="ig-lead">' +
       say("هذه الصفحة مفتوحة داخل تطبيق آخر، ولا يعمل منها كل شيء.", "Cette page est ouverte dans une autre application, et tout n’y fonctionne pas.") +
-      '</p><a class="ig-main" href="x-safari-' + link + '">' + say("افتح في Safari", "Ouvrir dans Safari") + '</a><button type="button" class="ig-second">' + say("انسخ الرابط", "Copier le lien") +
+      '</p><a class="ig-main" href="x-safari-' + link + '">' + say("افتح في Safari", "Ouvrir dans Safari") + '</a><ol class="ig-steps">' +
+      way(1, "⋯", say("إن لم يفتح: اضغط النقاط الثلاث ثم «فتح في متصفح خارجي»", "Sinon : touchez les trois points puis « Ouvrir dans le navigateur »")) +
+      way(2, share, say("في Safari اضغط زر المشاركة", "Dans Safari, touchez le bouton de partage")) +
+      way(3, plus, say("اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة»", "Choisissez « Sur l’écran d’accueil » puis « Ajouter »")) +
+      '</ol><button type="button" class="ig-second">' + say("انسخ الرابط", "Copier le lien") +
       '</button><p class="ig-link" dir="ltr">' + link + "</p></div>");
     out.querySelector("button").onclick = function (event) {
       var button = event.currentTarget;
@@ -25,14 +33,11 @@
     return;
   }
   if (!installed && !recent("taxo.iphone.guide")) {
-    var step = function (n, sign, text) { return '<li><span class="ig-sign">' + sign + "</span><p><b>" + n + "</b>" + text + "</p></li>"; };
-    var share = '<svg viewBox="0 0 48 48"><rect x="11" y="19" width="26" height="22" rx="4"/><path d="M24 30V7M16.5 14L24 6.5 31.5 14"/></svg>';
-    var plus = '<svg viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" rx="8"/><path d="M24 16v16M16 24h16"/></svg>';
     var box = add("ig", '<div class="ig-in"><h1>' + say("ضع __NAME__ على شاشتك", "Ajoutez __NAME__ à votre écran") + '</h1><p class="ig-lead">' +
       say("__WHY_AR__", "__WHY_FR__") + '</p><ol class="ig-steps">' +
-      step(1, share, say("اضغط زر المشاركة في شريط Safari", "Touchez le bouton de partage de Safari")) +
-      step(2, plus, say("اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة»", "Choisissez « Sur l’écran d’accueil » puis « Ajouter »")) +
-      step(3, '<span class="ig-app"><img src="/icons/apple-touch-icon.png" alt="" width="44" height="44"></span>', say("افتح __NAME__ من أيقونته على شاشتك", "Ouvrez __NAME__ depuis son icône")) +
+      way(1, share, say("اضغط زر المشاركة في شريط Safari", "Touchez le bouton de partage de Safari")) +
+      way(2, plus, say("اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة»", "Choisissez « Sur l’écran d’accueil » puis « Ajouter »")) +
+      way(3, '<span class="ig-app"><img src="/icons/apple-touch-icon.png" alt="" width="44" height="44"></span>', say("افتح __NAME__ من أيقونته على شاشتك", "Ouvrez __NAME__ depuis son icône")) +
       '</ol><button type="button" class="ig-second">' + say("أكمل من المتصفح", "Continuer dans le navigateur") + "</button></div>");
     box.querySelector("button").onclick = function () { keep("taxo.iphone.guide"); box.remove(); };
     return;
