@@ -181,7 +181,7 @@ export function CampaignsScreen() {
           />
           <TotalLine list={page} />
         </div>
-        <div className="grid grid-cols-[2fr_1fr_1fr_1fr_0.8fr_auto] gap-10 bg-surface-2 px-18 py-10 text-11 font-semibold text-muted">
+        <div className="grid grid-cols-[2fr_1fr_1fr_1fr_0.8fr_auto] gap-10 bg-surface-2 px-18 py-10 text-11 font-semibold text-muted ad-rowgrid-head">
           <span>العنوان</span>
           <span>الجمهور</span>
           <span>الجدولة</span>
@@ -211,7 +211,7 @@ export function CampaignsScreen() {
         {(page.rows ?? []).map((campaign) => (
           <div
             key={campaign.id}
-            className="grid grid-cols-[2fr_1fr_1fr_1fr_0.8fr_auto] items-center gap-10 border-t border-line px-18 py-12 text-12.5"
+            className="grid grid-cols-[2fr_1fr_1fr_1fr_0.8fr_auto] items-center gap-10 border-t border-line px-18 py-12 text-12.5 ad-rowgrid"
           >
             <div className="min-w-0">
               <div className="truncate font-semibold text-ink">

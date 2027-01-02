@@ -975,6 +975,10 @@ async def _take(
         ride.captain_km_at_accept, ride.captain_minutes_at_accept = Decimal(str(reach.km)), reach.minutes
         ride.captain_lat_at_accept, ride.captain_lng_at_accept = reach.lat, reach.lng
     driver.current_ride_id = ride.id
+    # **مكافأةُ الوصول تُحجز من سقف اليوم** (§١٩٧) — ومطفأةً لا تكتب حرفاً
+    from app.services import arrival_bonus
+
+    await arrival_bonus.reserve(session, ride=ride, driver=driver)
     # **«تفاوض»: السعرُ يُتّفق عليه تحت قفل الصفّ نفسِه** (§٩٢-ج) — قبولُ الكبتن بعرض الراكب كما هو الآن، أو قبولُ الراكب بعرضه المقابل
     if ride.negotiation_offer is not None:
         negotiation.agree(ride, agreed if agreed is not None else ride.negotiation_offer)

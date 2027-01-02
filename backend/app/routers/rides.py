@@ -53,7 +53,7 @@ from app.schemas.ride import (
     DestinationChangeOut,
     DestinationQuoteIn,
 )
-from app.services import approach, avatar, cancellation, dispatch_settings, far_captain, nearby_alerts, offer_log, rider_photo
+from app.services import approach, arrival_bonus, avatar, cancellation, dispatch_settings, far_captain, nearby_alerts, offer_log, rider_photo
 from app.services import destination_change, search_outcome
 from app.services import eta, markets, negotiation, rider_versions, surcharges
 from app.services import (
@@ -718,7 +718,8 @@ async def get_offer_route(
         raise NotFound("لا مسارَ لهذا العرض")
     asking = await far_captain.pending(redis, ride_id)
     waits = asking is not None and asking[0].driver_id == driver.id
-    return ApproachOut(**packed, awaiting_seconds=asking[1] if waits else None)
+    bonus = await arrival_bonus.offered(session, ride=ride, driver_id=driver.id, km=packed["distance_km"])
+    return ApproachOut(**packed, awaiting_seconds=asking[1] if waits else None, arrival_bonus=bonus)
 
 
 @router.get("/{ride_id}/approach", response_model=ApproachOut)

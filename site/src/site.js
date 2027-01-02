@@ -29,8 +29,13 @@ const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const desktopMq = window.matchMedia("(min-width: 1024px)");
 
 // **زائرُ الآيفون** — بطاقتُه بعد أوّل قسمٍ مباشرةً، وأزرارُ «حمّل» كلُّها تقود إليها، وبطاقتا أندرويد تُخفيان له وحدَه (أمرُ المالك ٣١/١٢)
-if (iphoneCard($$("section")[1], $$(".dl-cards, .to-download, #download .lead"))) {
-  for (const link of $$('a[href="#download"], a[href^="/download"]')) link.setAttribute("href", "#iphone");
+const iphone = iphoneCard($$("section")[1], $$(".dl-cards, .to-download, #download .lead"));
+if (iphone) {
+  for (const link of $$('a[href="#download"], a[href^="/download"]')) {
+    const who = link.getAttribute("href").endsWith("#driver") ? "captain" : "rider";
+    link.setAttribute("href", "#iphone");
+    link.addEventListener("click", () => iphone.pick(who));
+  }
 }
 
 /* ═══════════════════ القيمُ من الباب ═══════════════════════════════════ */

@@ -35,7 +35,8 @@ async def test_the_panel_creates_a_passwordless_captain_who_signs_in_by_code(
     # **الدعوةُ وصلت رقمَه** — برابط التنزيل، **وبلا رمزٍ ولا سرّ**
     invite = await get_redis_client().get(LAST_MESSAGE_KEY.format(phone=e164))
     text = invite.decode() if isinstance(invite, bytes) else invite
-    assert "جاهز" in text and "taxo.tajora.ly" in text
+    # **رابطُ كلِّ تطبيقٍ الذي يعرف الهاتف** (أمرُ المالك ٢/١/٢٠٢٧)
+    assert "جاهز" in text and ("https://taxo.tajora.ly/app" in text or "https://driver.tajora.ly" in text)
 
     async with session_factory() as session:
         user = await session.scalar(select(User).where(User.phone == e164))

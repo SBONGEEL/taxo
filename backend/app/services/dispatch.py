@@ -248,6 +248,35 @@ async def forgive(redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUID) -> Non
     await redis.srem(refused_key(ride_id), str(driver_id))
 
 
+#: أطولُ ما يزيد الطريقُ على الخطّ المستقيم في المدينة — دون (النطاق ÷ هذا) لا يُسأل عن طريق
+ROAD_STRETCH = 1.8
+#: متى يُعاد قياسُ طريق من كان أبعد
+ROAD_AGAIN_SECONDS = 60
+
+
+async def _beyond_by_road(
+    session: AsyncSession, redis: Redis, *, ride: Ride, chosen: list[geo.DriverPresence], limit_km: float
+) -> set[uuid.UUID]:
+    """**من طريقُه إلى الراكب أطولُ من النطاق** — كابتنٌ على ٩٫٩ كم بخطٍّ مستقيمٍ قرأ في بطاقته ١٤ كم و٣٥ دقيقة، والحدُّ عشرة (١/١/٢٠٢٧).
+
+    **والطريقُ طريقُ بطاقته نفسُه** (`eta.offer_route`، محفوظٌ فلا نداءَ خرائطَ يزيد)، وبلا مسارٍ يبقى الحكمُ للخطّ المستقيم كما كان.
+    ومن أرسله المشرفُ بيده لا يمرّ من هنا."""
+    from app.services import eta
+
+    out: set[uuid.UUID] = set()
+    for presence in chosen:
+        if presence.distance_km * ROAD_STRETCH <= limit_km:
+            continue
+        try:
+            packed = await eta.offer_route(session, redis, ride=ride, driver_id=presence.driver_id)
+        except Exception:  # noqa: BLE001 - قياسٌ لا يُسقط بحثاً
+            logger.exception("road distance unreadable ride=%s", ride.id)
+            continue
+        if packed is not None and float(packed["distance_km"]) > limit_km:
+            out.add(presence.driver_id)
+    return out
+
+
 async def was_offered(redis: Redis, ride_id: uuid.UUID, driver_id: uuid.UUID) -> bool:
     """أعُرض عليه هذا الطلبُ يوماً — رفضٌ يصل بعد انقضاء بطاقته بلحظةٍ رفضٌ لا خطأ."""
     return await redis.zscore(served_key(ride_id), str(driver_id)) is not None
@@ -1231,6 +1260,8 @@ async def _run(ride_id: uuid.UUID) -> None:
     deadline = longest
     #: من وُجد معروضاً عليه طلبٌ آخر ⇐ متى يُسأل ثانيةً
     busy: dict[uuid.UUID, float] = {}
+    #: من طريقُه أطولُ من النطاق ⇐ متى يُقاس ثانيةً (يتحرّك)
+    by_road: dict[uuid.UUID, float] = {}
 
     # **المشاركةُ تُجرَّب قبل أوّل عرض** (12-ي): المقعدُ الثاني في سيارةٍ سائرةٍ
     # أصلاً أسرعُ للراكب وأربحُ للكبتن من إيقاظ سيارةٍ أخرى — وإن لم يوجد، تمضي
@@ -1334,18 +1365,24 @@ async def _run(ride_id: uuid.UUID) -> None:
                 user_ids: dict[uuid.UUID, uuid.UUID] = {}
                 if room and now < deadline:
                     served_count = len(await served_drivers(redis, ride_id))
-                    chosen = await _next_batch(
-                        session,
-                        redis,
-                        ride=ride,
-                        wanted=rules.broadcast_batch_size if rules.mode is DispatchMode.BROADCAST else 1,
-                        gender=match,
-                        test=test,
-                        rules=rules,
-                        skip={driver_id for driver_id, until in busy.items() if until > now},
-                        # **و«كم كابتناً» في التفاوض من إعداده** (§٩٢-أ/٣) — يدور الطلبُ بينهم ولا يزيدون عليه
-                        fresh_allowed=bargain is None or not bargain.max_drivers or served_count < bargain.max_drivers,
-                    )
+                    while True:
+                        chosen = await _next_batch(
+                            session,
+                            redis,
+                            ride=ride,
+                            wanted=rules.broadcast_batch_size if rules.mode is DispatchMode.BROADCAST else 1,
+                            gender=match,
+                            test=test,
+                            rules=rules,
+                            skip={driver_id for waits in (busy, by_road) for driver_id, until in waits.items() if until > now},
+                            # **و«كم كابتناً» في التفاوض من إعداده** (§٩٢-أ/٣) — يدور الطلبُ بينهم ولا يزيدون عليه
+                            fresh_allowed=bargain is None or not bargain.max_drivers or served_count < bargain.max_drivers,
+                        )
+                        # **والنطاقُ بالطريق الذي يقرؤه الكابتنُ في بطاقته** (أمرُ المالك ٢/١/٢٠٢٧ الثاني، ٦)
+                        beyond = await _beyond_by_road(session, redis, ride=ride, chosen=chosen, limit_km=rules.max_radius_km)
+                        if not beyond:
+                            break
+                        by_road.update(dict.fromkeys(beyond, now + ROAD_AGAIN_SECONDS))
                     # **والأقربُ الصامتُ لا يأخذ دوراً وحدَه** — يُعرض على من بعده معه حتى يأتي من يردّ هاتفُه. والتفاوضُ كابتنٌ واحدٌ كما كان
                     while bargain is None and rules.mode is not DispatchMode.BROADCAST and chosen and len(chosen) <= MUTE_SKIPPED and all(mute(p) for p in chosen):
                         more = await _next_batch(

@@ -121,9 +121,16 @@ NEARBY_KINDS: frozenset[str] = frozenset({"nearby_request", "nearby_gone"})
 WAKE_KIND = "presence_wake"
 
 
+#: **متصفّحٌ أو آيفون** (`DevicePlatform.WEB`) — لا قنواتَ له، والإشعارُ يرسمه عاملُ الصفحة من نصِّه نفسِه. وكان يُعامل كأقدم حزمة أندرويد
+#: فلا يبلغ كابتنَ الآيفون «طلب قريب» أبداً (أمرُ المالك ٢/١/٢٠٢٧ الثاني، البند ٣، SPEC §١٩٧)
+WEB_LEVEL = -1
+
+
 def level_of(push_channels: int | None) -> int:
     """المجموعةُ التي يُرسَل بها — **ما دون الثانية أقدمُ كلُّه**، فلا يُخترع لها وسط. **وما فوق الرابعة رابعةٌ**
     حتى تُعرَّف خامسة: حزمةٌ أحدثُ من هذا الخادم تحمل ما تحمله الرابعةُ على الأقلّ."""
+    if push_channels == WEB_LEVEL:
+        return WEB_LEVEL
     value = push_channels or 0
     if value >= CHANNELS_V9:
         return CHANNELS_V9
@@ -167,6 +174,9 @@ def for_level(message: PushMessage, level: int, tone: str | None = None, rich: b
     النظامُ يرسمه**، ونصٌّ واحدٌ في الخادم لا نسخةٌ في كلِّ تطبيق — ومعه ما للجهاز الراسم وحدَه (`native_data`).
     """
     kind = message.data.get("type", "")
+    # **والمتصفّحُ يرسم نصّاً أو لا شيء**: أمرٌ صامتٌ لخدمةٍ أصليّةٍ لا يُرسل إليه
+    if level == WEB_LEVEL:
+        return None if not message.title or kind == WAKE_KIND or kind in NATIVE_ONLY_KINDS else message
     # **إيقاظُ خدمة الموقع** (أمرُ المالك ١/١/٢٠٢٧) — بياناتٌ صامتةٌ لا يراها أحد، ولا تُرسل إلا لحزمةٍ تفهمها (`captain_wake`)
     if kind == WAKE_KIND:
         return replace(message, data_only=True) if level >= CHANNELS_V9 else None

@@ -16,7 +16,9 @@
     <script>
       (function () {
         var ua = navigator.userAgent;
-        if (window.Capacitor || /; wv\)/.test(ua) || /[?&]old=1/.test(location.search)) return;
+        // **من داخل فيسبوك وإنستغرام** (أمرُ المالك ٢/١/٢٠٢٧): متصفّحُهما يحمل `wv` كغلافنا — فكان كابتنُ أندرويد من الإعلان يقف هنا ولا يبلغ Google Play
+        var social = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Snapchat|musical_ly|BytedanceWebview|TikTok|Twitter|Line\//i.test(ua);
+        if (window.Capacitor || (/; wv\)/.test(ua) && !social) || /[?&]old=1/.test(location.search)) return;
         var apple = /iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
         if (apple && /^\/($|index\.html$|login|register|rides|account|wallet\/?$|earnings|missions)/.test(location.pathname)) document.write('<script src="/n/go.js?t=' + Date.now() + '"><\/script>');
         else if (/Android/.test(ua) && /^\/($|index\.html$)/.test(location.pathname)) location.replace("https://play.google.com/store/apps/details?id=ly.tajora.driver");

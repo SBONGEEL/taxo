@@ -821,6 +821,8 @@ class ApproachOut(BaseModel):
     distance_km: float
     #: **ينتظر الكابتنُ موافقةَ الراكب** (أمرُ المالك ٣١/١٢، `far_captain`) — ما بقي من مهلتها، ومنه تعرفها البطاقةُ ولو قَبِل من نافذته العائمة
     awaiting_seconds: int | None = None
+    #: **مكافأةُ الوصول** (أمرُ المالك ٢/١/٢٠٢٧، §١٩٧) — ما تدفعه TAXO له إن قَبِل وأكمل؛ وفارغةٌ حين هي مطفأة
+    arrival_bonus: Decimal | None = None
 
 
 class EtaCategoryOut(BaseModel):

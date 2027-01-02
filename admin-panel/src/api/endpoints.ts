@@ -4320,3 +4320,11 @@ export const previewCampaignStep = (payload: import("@/api/types").CampaignStep)
 export const runCampaignStep = (
   payload: import("@/api/types").CampaignStep & import("@/api/types").OperationNotice & { key: string },
 ) => api.post<import("@/api/types").CaptainOperation>("/admin/captain-operations/campaigns", payload);
+
+// ------------------------------------------------- مكافأةُ الوصول (أمرُ المالك ٢/١/٢٠٢٧ الثاني، البند ٤)
+
+export const getArrivalBonus = (country: CountryCode) => api.get<import("@/api/types").ArrivalBonus>(`/admin/arrival-bonus/${country}`);
+export const updateArrivalBonus = (country: CountryCode, payload: import("@/api/types").ArrivalBonusUpdate) =>
+  api.put<import("@/api/types").ArrivalBonus>(`/admin/arrival-bonus/${country}`, payload);
+export const switchArrivalBonus = (country: CountryCode, on: boolean) =>
+  api.post<import("@/api/types").ArrivalBonus>(`/admin/arrival-bonus/${country}/switch`, { on });

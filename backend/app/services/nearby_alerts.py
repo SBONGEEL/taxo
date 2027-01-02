@@ -30,7 +30,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
 from redis.asyncio import Redis
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,7 +39,7 @@ from app.core.db import SessionLocal
 from app.core.exceptions import AppError, Conflict, InvalidRideTransition, NotFound
 from app.models.device import DeviceToken
 from app.models.driver import Driver
-from app.models.enums import CountryCode, RideStatus
+from app.models.enums import CountryCode, DevicePlatform, RideStatus
 from app.models.nearby_alert import NearbyAlert, NearbyAlertPref, NearbyAlertSetting
 from app.models.ride import Ride
 from app.models.user import User
@@ -237,7 +237,7 @@ async def _within_limits(session: AsyncSession, driver_ids: list[uuid.UUID], rul
 
 
 async def _reachable(session: AsyncSession, driver_ids: list[uuid.UUID]) -> set[uuid.UUID]:
-    """**حزمتُه ترسم هذا الإشعارَ وتفتح بطاقتَه** — الأقدمُ يضغط فلا يجد شيئاً، فلا يُرسل إليه؛ ومن أطفأه لنفسه."""
+    """**حزمتُه ترسم هذا الإشعارَ وتفتح بطاقتَه** — الأقدمُ يضغط فلا يجد شيئاً، فلا يُرسل إليه؛ ومن أطفأه لنفسه. **وكابتنُ الآيفون منهم**: صفحتُه تفتحه (`?nearby=`)."""
     from app.services.push.channels import CHANNELS_V9
 
     off = select(NearbyAlertPref.driver_id).where(NearbyAlertPref.enabled.is_(False))
@@ -245,7 +245,7 @@ async def _reachable(session: AsyncSession, driver_ids: list[uuid.UUID]) -> set[
         await session.scalars(
             select(Driver.id)
             .join(DeviceToken, DeviceToken.user_id == Driver.user_id)
-            .where(Driver.id.in_(driver_ids), DeviceToken.is_active.is_(True), DeviceToken.push_channels >= CHANNELS_V9, Driver.id.not_in(off))
+            .where(Driver.id.in_(driver_ids), DeviceToken.is_active.is_(True), or_(DeviceToken.push_channels >= CHANNELS_V9, DeviceToken.platform == DevicePlatform.WEB), Driver.id.not_in(off))
         )
     )
 

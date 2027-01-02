@@ -18,7 +18,7 @@ import { digits } from "@/lib/utils";
 const FIRST = 12;
 
 const words = (name: string) =>
-  `مرحباً ${name}، معك TAXO. حتى تصلك الطلبات حدّث تطبيق الكابتن من هنا: https://play.google.com/store/apps/details?id=ly.tajora.driver\nإذا ما زبط معك التحديث احكيلي.`;
+  `مرحباً ${name}، معك TAXO. حتى تصلك الطلبات حدّث تطبيق الكابتن من هنا: https://driver.tajora.ly\nإذا ما زبط معك التحديث احكيلي.`;
 
 export function CaptainVersionsCard() {
   const { country } = useCountry();

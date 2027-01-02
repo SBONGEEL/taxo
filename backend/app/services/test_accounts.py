@@ -75,6 +75,15 @@ def real_driver(driver_id: ColumnElement) -> ColumnElement[bool]:
     )
 
 
+def _shown(rider_id: ColumnElement, driver_id: ColumnElement) -> ColumnElement[bool]:
+    """**ليس من طرفيها من أمر المالكُ بإخفاء رحلاته** (`users.rides_hidden`، ٢/١/٢٠٢٧) — الحسابُ يبقى حقيقيّاً في كلِّ ما عداها."""
+    one, other, driver = aliased(User), aliased(User), aliased(Driver)
+    return and_(
+        ~select(one.id).where(one.id == rider_id, one.rides_hidden.is_(True)).exists(),
+        ~select(driver.id).join(other, other.id == driver.user_id).where(driver.id == driver_id, other.rides_hidden.is_(True)).exists(),
+    )
+
+
 def real_ride() -> ColumnElement[bool]:
     """**رحلةٌ لا يمسّها حسابُ تجربةٍ من طرفيها** — والطرفان يُسألان معاً.
 
@@ -82,7 +91,7 @@ def real_ride() -> ColumnElement[bool]:
     قبل أن يُوسَم) يبقى في القاعدة، **وشرطٌ على أحد الطرفين وحدَه يُدخله رقمَ المالك**.
     """
     # **ورحلةٌ معلَّمةٌ تجربةً بنفسها** (§٦٥-ج/٧): حسابا المالك عاديّان ورحلتاه تجربة — فالحسابُ لا يكفي سؤالاً وحيداً
-    return and_(real_user(Ride.rider_id), real_driver(Ride.driver_id), Ride.is_test.is_(False))
+    return and_(real_user(Ride.rider_id), real_driver(Ride.driver_id), Ride.is_test.is_(False), _shown(Ride.rider_id, Ride.driver_id))
 
 
 def of_real_ride(ride_id: ColumnElement) -> ColumnElement[bool]:
@@ -90,14 +99,15 @@ def of_real_ride(ride_id: ColumnElement) -> ColumnElement[bool]:
     ride = aliased(Ride)
     return ~(
         select(ride.id)
-        .where(ride.id == ride_id, ~and_(real_user(ride.rider_id), real_driver(ride.driver_id), ride.is_test.is_(False)))
+        .where(ride.id == ride_id, ~and_(real_user(ride.rider_id), real_driver(ride.driver_id), ride.is_test.is_(False), _shown(ride.rider_id, ride.driver_id)))
         .exists()
     )
 
 
 def touches_test(ride: Ride) -> bool:
     """**أرحلةُ تجربةٍ هذه؟** — `real_ride` بعينها لصفٍّ مقروءٍ بطرفيه (أمرُ المالك ٢٠٢٧-٠١-٠٢: شارةُ «تجربة» في سجلّ الرحلات)."""
-    return bool(ride.is_test or ride.rider.is_test or (ride.driver is not None and ride.driver.user.is_test))
+    people = [ride.rider, *([ride.driver.user] if ride.driver is not None else [])]
+    return bool(ride.is_test or any(person.is_test or person.rides_hidden for person in people))
 
 
 # --------------------------------------------------------------------- القراءات

@@ -59,13 +59,15 @@ def temporary_password() -> str:
 
 
 #: صفحةُ التنزيل العامّة — زرّا Google Play والموقع (`landing/`)
-DOWNLOAD_URL = "https://taxo.tajora.ly/#download"
+#: **رابطان يعرفان الهاتف** (أمرُ المالك ٢/١/٢٠٢٧): أندرويد إلى Google Play والآيفونُ إلى نسخته — لكلٍّ تطبيقُه
+DOWNLOAD_URL = {"rider": "https://taxo.tajora.ly/app", "driver": "https://driver.tajora.ly"}
 
 
 def invite_text(role: UserRole) -> str:
     """نصُّ الدعوة — **بلا رمزٍ ولا سرّ**: الرمزُ يصله حين يُدخل رقمَه في التطبيق، لا في الدعوة."""
     app_name = "TAXO كبتن" if role is UserRole.DRIVER else "TAXO"
-    return f"حسابك في {app_name} جاهز. حمّل التطبيق وادخل برقمك: {DOWNLOAD_URL}"
+    link = DOWNLOAD_URL["driver" if role is UserRole.DRIVER else "rider"]
+    return f"حسابك في {app_name} جاهز. حمّل التطبيق وادخل برقمك: {link}"
 
 
 async def send_invite(session, user: User) -> bool:

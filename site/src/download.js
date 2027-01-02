@@ -42,7 +42,13 @@ track();
 const $ = (sel, root = document) => root.querySelector(sel);
 
 // **الآيفونُ لا يثبّت حزمةَ أندرويد** — رابطُه وخطواتُه مكانَها
-iphoneCard(document.querySelector(".apps"), document.querySelectorAll(".apps, .more, [data-apk-only]"));
+// **و`#driver` بابُ الكابتن** (أمرُ المالك ٢/١/٢٠٢٧) — رابطُ الإعلان كان يعرض للآيفون بابَ الراكب أوّلاً
+const wanted = () => (/^#driver\b/.test(location.hash) ? "captain" : "rider");
+const iphone = iphoneCard(document.querySelector(".apps"), document.querySelectorAll(".apps, .more, [data-apk-only]"), wanted());
+if (iphone) {
+  addEventListener("hashchange", () => iphone.pick(wanted()));
+  if (location.hash) iphone.scrollIntoView({ block: "start" });
+}
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 //: **الخاناتُ التي تُملأ من البيان** — و`check:site` يقرأ هذه القائمةَ نفسَها

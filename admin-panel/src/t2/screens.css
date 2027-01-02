@@ -14,7 +14,7 @@
   line-height: 1.2;
 }
 .ad-cur { font-size: 13px; color: var(--t2-muted); }
-.ad-amount { display: flex; align-items: baseline; gap: 6px; }
+.ad-amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; }
 
 /* نغماتُ النصّ — للحال في خليّةٍ لا للشارة */
 .ad-tone-ok { color: var(--t2-success); }
@@ -965,7 +965,7 @@ button.ad-tx:focus-visible { outline: 2px solid var(--t2-accent); outline-offset
 .ad-topic > section { margin-top: 0 !important; }
 .ad-topic-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .ad-topic-text { flex: 1 1 22rem; min-width: 0; }
-.ad-topic-tools { display: flex; flex: 0 1 auto; align-items: center; gap: 9px; }
+.ad-topic-tools { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 9px; max-width: 100%; }
 .ad-topic-search { width: 16rem; max-width: 100%; }
 
 .ad-row-line { display: flex; align-items: center; gap: 10px; }
@@ -1151,6 +1151,11 @@ html.ad-map-full-open, html.ad-map-full-open body { overflow: hidden; }
 .ad-map-ago { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); padding: 1px 6px; border-radius: 7px; background: #14161a; color: #fff; font-family: var(--t2-font, inherit); font-size: 10.5px; font-weight: 700; line-height: 1.6; white-space: nowrap; direction: rtl; pointer-events: none; }
 /* **طوارئُ لم يفتحها أحد** — فوق كلِّ صفحة */
 .ad-alarm { position: sticky; top: calc(var(--t2-safe-top, 0px) + 6px); z-index: 60; display: flex; align-items: center; gap: 10px; min-height: 60px; margin: 8px 16px 4px; padding: 8px 14px; border-radius: 18px; background: #c0291f; color: #fff; text-decoration: none; box-shadow: 0 6px 22px rgba(192, 41, 31, 0.45); }
+/* **وفوق ملفٍّ مفتوحٍ يقف في أعلاه** — كان يطفو في وسط الملفّ فوق أزراره وأرقامه (قِيس ٢/١/٢٠٢٧) */
+@media (max-width: 639px) {
+  body:has(.ad-drawer:not(.ad-drawer-page)) .ad-alarm { position: fixed; inset-inline: 0; }
+  body:has(.ad-alarm) .ad-drawer:not(.ad-drawer-page) .ad-drawer-panel { padding-top: 112px; }
+}
 .ad-alarm .t2-icon { flex: none; font-size: 26px; }
 .ad-alarm b { flex: 1; min-width: 0; font-size: 15.5px; line-height: 1.55; }
 .ad-alarm span:last-child { flex: none; display: grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: 14px; background: #fff; color: #a11f16; font-size: 14px; font-weight: 700; }
@@ -1343,7 +1348,7 @@ html.ad-map-full-open, html.ad-map-full-open body { overflow: hidden; }
 }
 
 /* **موعدُ دفع الخادم** (أمرُ المالك ١٥/١٢ الثاني، ٦ — لوحةُ KubDnocB7omqKhfhhWP6J2): للمالك وحدَه؛ الحالُ في الشارة والإطار */
-.ad-srv-card { display: grid; gap: 16px; }
+.ad-srv-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .ad-srv { display: flex; flex-direction: column; gap: 12px; }
 .ad-srv .ad-qn-head { flex-wrap: wrap; }
 .ad-srv .ad-qn-hint { margin: 0; }
@@ -1354,7 +1359,7 @@ html.ad-map-full-open, html.ad-map-full-open body { overflow: hidden; }
 .ad-srv-soon .ad-srv-date { border-color: var(--t2-warning-line, var(--t2-warning)); }
 .ad-srv-late .ad-srv-date { border-color: var(--t2-danger); }
 .ad-srv-label { font-size: 12.5px; font-weight: 600; color: var(--t2-muted); }
-.ad-srv-day { font-size: 24px; font-weight: 700; color: var(--t2-text); text-align: start; font-variant-numeric: tabular-nums; }
+.ad-srv-day { overflow-wrap: anywhere; font-size: 24px; font-weight: 700; color: var(--t2-text); text-align: start; font-variant-numeric: tabular-nums; }
 .ad-srv-note { font-size: 13px; line-height: 1.5; color: var(--t2-muted); }
 .ad-srv-soon .ad-srv-note { color: var(--t2-warning); }
 .ad-srv-late .ad-srv-note { color: var(--t2-danger); }

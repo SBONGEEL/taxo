@@ -100,6 +100,8 @@ class User(UUIDMixin, TimestampMixin, Base):
     is_test: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    #: **لا تُعرض رحلاتُه** (أمرُ المالك ٢/١/٢٠٢٧ الثاني، البند ٥) — حسابٌ حقيقيٌّ يعمل كغيره، ورحلاتُه وحدَها تغيب من اللوحة كرحلات التجربة
+    rides_hidden: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     #: **من أين جاء** (§١٤١، الترحيلة `0209`) — رمزُ رابط التتبّع الذي سجّل منه، **يُكتب مرّةً عند التسجيل ولا يتغيّر**.
     #: ورمزٌ لا رابطَ له لا يُكتب (لا يُسقط التسجيل)
     signup_source: Mapped[str | None] = mapped_column(String(16), nullable=True, index=True)

@@ -69,7 +69,9 @@ try {
     const messaging = firebase.messaging();
 
     messaging.onBackgroundMessage((payload) => {
-      const notification = payload.notification || {};
+      // **رسمته مكتبةُ Firebase قبل أن تنادينا** (حمولةٌ فيها `notification`) — ورسمُه هنا ثانيةً إشعاران (قِيس ٢/١/٢٠٢٧)
+      if (payload.notification) return;
+      const notification = payload.data || {};
       self.registration.showNotification(notification.title || "TAXO", {
         body: notification.body || "",
         icon: "/icons/icon-192.png",

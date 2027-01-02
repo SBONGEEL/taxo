@@ -137,18 +137,20 @@ async def active_targets_for(
     *,
     exclude_device_ids: Iterable[str] = (),
 ) -> list[tuple[str, int | None]]:
-    """**الرمزُ ومجموعةُ قنواته** — ما يحتاجه الإرسالُ ليختار القناةَ لكلِّ جهاز (§٦١-ل).
+    """**الرمزُ ومجموعةُ قنواته** — ما يحتاجه الإرسالُ ليختار القناةَ لكلِّ جهاز (§٦١-ل)، **والمتصفّحُ بمجموعته** (`WEB_LEVEL`).
 
     والاستثناءُ نفسُه: الأجهزةُ المفتوحةُ على WebSocket (القسم 10) لا يُرسَل إليها.
     """
+    from app.services.push.channels import WEB_LEVEL
+
     excluded = {device_id for device_id in exclude_device_ids if device_id}
     stmt = select(
-        DeviceToken.device_id, DeviceToken.token, DeviceToken.push_channels
+        DeviceToken.device_id, DeviceToken.token, DeviceToken.push_channels, DeviceToken.platform
     ).where(DeviceToken.user_id == user_id, DeviceToken.is_active.is_(True))
     rows = (await session.execute(stmt)).all()
     return [
-        (token, push_channels)
-        for device_id, token, push_channels in rows
+        (token, WEB_LEVEL if platform is DevicePlatform.WEB else push_channels)
+        for device_id, token, push_channels, platform in rows
         if device_id not in excluded
     ]
 

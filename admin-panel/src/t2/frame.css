@@ -437,7 +437,9 @@ html.dark .ad-side { border: 1px solid var(--t2-line); }
     border-radius: 14px;
     background: var(--t2-surface);
   }
-  .ad-page table td { display: block; min-width: 0; padding: 0 !important; overflow-wrap: anywhere; }
+  .ad-page table td { display: block; min-width: 0; padding: 0 !important; overflow-wrap: anywhere; white-space: normal !important; }
+  /* **رأسُ الصفّ** (`th scope=row`) عنوانُ بطاقته بعرضها — كان بلا قاعدةٍ فيخرج أو يركب ما بعده */
+  .ad-page table tbody th { display: block; grid-column: 1 / -1; min-width: 0; padding: 0 !important; overflow-wrap: anywhere; white-space: normal !important; }
   .ad-page table td::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 11px; color: var(--t2-muted); }
   .ad-page table td[data-label=""]::before { content: none; }
   /* خليّةُ الأفعال (بلا عنوان) بعرض البطاقة */
@@ -458,3 +460,15 @@ html.dark .ad-side { border: 1px solid var(--t2-line); }
   border: 1px solid var(--t2-line);
 }
 .ad-nb-preview .t2.t2-fb { --fb-bottom: 12px; height: 116px; }
+
+/* ── **لا شيءَ يخرج عن شاشة الهاتف** (أمرُ المالك ٢/١/٢٠٢٧، SPEC §١٩٦ — يحرسه `tools/check-panel`) ──────────────────────
+   قائمةُ اختيارٍ طولُها طولُ أطول خيارٍ فيها، وصفُّ أدواتٍ لا يلتفّ، وصفٌّ بأعمدة الحاسوب على ٣٦٠ */
+.ad-page select { max-width: 100%; min-width: 0; }
+.ad-page label:has(> select) { max-width: 100%; min-width: 0; }
+.t2-flag.blank { overflow: hidden; }
+@media (max-width: 639px) {
+  .ad-rowgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .ad-rowgrid > :first-child, .ad-rowgrid > :last-child { grid-column: 1 / -1; }
+  .ad-rowgrid > * { min-width: 0; overflow-wrap: anywhere; }
+  .ad-rowgrid-head { display: none !important; }
+}

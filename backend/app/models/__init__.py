@@ -303,6 +303,7 @@ from app.models.document_setting import DocumentSetting  # noqa: F401  — مت�
 from app.models.support import EmergencyAlert, QuickReplySetting, SupportSetting  # noqa: F401  — الطوارئُ وأرقامُ التواصل والردودُ السريعة
 from app.models.eta_sample import EtaSample
 from app.models.app_update import AppUpdate, AppUpdateDevice  # noqa: F401  — التحديثُ المباشر
+from app.models.arrival_bonus import ArrivalBonus, ArrivalBonusSetting  # noqa: F401  — مكافأةُ الوصول (§١٩٧)
 from app.models.captain_send import CaptainSend  # noqa: F401  — إرسالُ كابتنٍ من اللوحة
 from app.models.nearby_alert import NearbyAlert, NearbyAlertPref, NearbyAlertSetting  # noqa: F401  — الطلبُ القريبُ لغير المتّصلين
 from app.models.quality import DriverQualityScore, QualitySetting  # noqa: F401  — درجةُ الجودة (البند ٣)

@@ -485,6 +485,30 @@ jobs:
           for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:8787/ && break; sleep 1; done
           node tools/check-native/check-native.mjs ${{ matrix.app }} http://127.0.0.1:8787
 
+  # **كلُّ صفحةٍ في اللوحة وتطبيق المشرف بمقاس الهاتف** (أمرُ المالك ٢/١/٢٠٢٧، SPEC §١٩٦): خرج نصُّ «ركّاب ينتظرون» عن شاشته. الصفحاتُ من `App.tsx`
+  # والأجوبةُ تُولَّد من أنواعها بأسماءٍ ونصوصٍ طويلة — لا نصَّ خارج الشاشة أو بطاقته، ولا زرَّ مغطّى. **ومقيسٌ في الاتجاهين** (`--negate`). ولا خادمَ ولا سرّ
+  panel-layout:
+    name: اللوحةُ على الهاتف
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: admin-panel/package-lock.json
+      - run: npm ci
+        working-directory: admin-panel
+      - run: npm install --no-package-lock && npx playwright install --with-deps chromium
+        working-directory: tools/check-panel
+      - run: npx vite build
+        working-directory: admin-panel
+        env:
+          VITE_API_BASE_URL: http://api.panel.test
+      - run: node tools/check-panel/check-panel.mjs --negate
+      - run: node tools/check-panel/check-panel.mjs
+
   # ═══════════════════════════════════════════════════════════════════════
   # **الحزمُ تُبنى هنا وتُنشر أثراً — لا من جهاز أحد** (قرارُ المالك 2026-08-21)
   #

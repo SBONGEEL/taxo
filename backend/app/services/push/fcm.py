@@ -238,7 +238,13 @@ class FcmPushProvider:
                     **({"fcm_options": {"image": message.image_url}} if message.image_url else {}),
                 },
                 "webpush": {
-                    "headers": {"Urgency": "high" if message.high_priority else "normal"}
+                    "headers": {"Urgency": "high" if message.high_priority else "normal"},
+                    # **شكلُه من هنا لا من عامل الصفحة** (٢/١/٢٠٢٧): مكتبةُ Firebase ترسم النسخةَ بنفسها والعاملُ كان يرسم ثانيةً — فإشعاران لطلبٍ واحد.
+                    # والوسمُ يجعل الجديدَ يحلّ محلَّ القديم للرحلة نفسِها، وينبّه من جديد
+                    "notification": {
+                        "icon": "/icons/icon-192.png", "badge": "/icons/icon-192.png", "dir": "rtl", "lang": "ar",
+                        "tag": str(message.data.get("ride_id") or message.data.get("type") or "taxo"), "renotify": True,
+                    },
                 },
             }
         }

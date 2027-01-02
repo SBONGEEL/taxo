@@ -246,6 +246,8 @@ export const GROUPS: NavGroup[] = [
       { label: "حملات الكباتن", icon: "workspace_premium", to: "/marketing/captain-campaigns", permission: MARKETING, marketing: true, hub: "marketing" },
       { label: "المهامّ والمستويات", icon: "star", to: "/levels", adminOnly: true, hub: "loyalty" },
       { label: "أهداف الكباتن", icon: "trophy", to: "/driver-goals", adminOnly: true, hub: "loyalty" },
+      // **«مكافأة الوصول»** (أمرُ المالك ٢/١/٢٠٢٧) — مالٌ من TAXO: التشغيلُ والأرقامُ للمالك وحدَه
+      { label: "مكافأة الوصول", icon: "payments", to: "/arrival-bonus", roles: ["owner"], hub: "loyalty" },
       { label: "النقاط والولاء", icon: "card_membership", to: "/points", adminOnly: true, hub: "loyalty" },
       { label: "نقاط الهدايا", icon: "redeem", to: "/gift-points", adminOnly: true, hub: "loyalty" },
       { label: "حاسبة الهدايا", icon: "query_stats", to: "/gift-calculator", roles: ["owner"], hub: "loyalty" },

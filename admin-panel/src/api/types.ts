@@ -6283,3 +6283,40 @@ export interface CampaignCard {
   beneficiaries: number;
   terms: string;
 }
+
+// ------------------------------------------------- مكافأةُ الوصول — `routers/admin_arrival_bonus.py` (SPEC §١٩٧)
+
+export interface ArrivalBonusUpdate {
+  per_km: string;
+  free_km: string;
+  max_per_ride: string;
+  daily_cap: string;
+  days: number;
+}
+
+export interface ArrivalBonusRow {
+  ride_id: string;
+  captain_name: string;
+  km: string;
+  amount: string;
+  /** `promised` رحلتُها جارية · `paid` دُفعت · `void` لم تكتمل فعادت إلى السقف */
+  state: "promised" | "paid" | "void";
+  at: string;
+}
+
+export interface ArrivalBonus extends ArrivalBonusUpdate {
+  country_code: CountryCode;
+  currency: Currency;
+  enabled: boolean;
+  /** مشغّلةٌ ولم تنتهِ مدّتُها */
+  running: boolean;
+  started_at: string | null;
+  ends_at: string | null;
+  spent_today: string;
+  left_today: string;
+  total_paid: string;
+  rides_paid: number;
+  pending: string;
+  may_change: boolean;
+  rows: ArrivalBonusRow[];
+}

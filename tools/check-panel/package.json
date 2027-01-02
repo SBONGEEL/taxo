@@ -1,0 +1,7 @@
+{
+  "name": "taxo-check-panel",
+  "private": true,
+  "type": "module",
+  "description": "check:panel — كلُّ صفحةٍ في اللوحة وتطبيق المشرف بمقاس الهاتف وبنصوصٍ وأسماءٍ طويلة: لا نصَّ خارج الشاشة أو بطاقته، ولا زرَّ مغطّى (أمرُ المالك ٢/١/٢٠٢٧)",
+  "dependencies": { "playwright": "1.56.0" }
+}

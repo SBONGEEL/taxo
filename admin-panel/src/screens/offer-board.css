@@ -17,7 +17,7 @@
 .ob-row.ob-inv { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); }
 .ob-head { font-size: 11.5px; color: var(--mut); font-weight: 600; background: var(--sur2); }
 .ob-group { padding: 10px 14px 4px; font-size: 12px; font-weight: 700; color: var(--brand-ink); }
-.ob-name { font: inherit; font-weight: 600; color: var(--tx); background: none; border: 0; padding: 6px 0; text-align: start; cursor: pointer; min-height: 32px; }
+.ob-name { max-width: 100%; overflow-wrap: anywhere; font: inherit; font-weight: 600; color: var(--tx); background: none; border: 0; padding: 6px 0; text-align: start; cursor: pointer; min-height: 32px; }
 .ob-name:hover { text-decoration: underline; }
 .ob-code { margin-inline-start: 6px; font-size: 11px; color: var(--mut); direction: ltr; unicode-bidi: isolate; }
 .ob-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--sur2); color: var(--mut); }
@@ -55,7 +55,8 @@
 
 @media (max-width: 900px) {
   .ob-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ob-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .ob-row { grid-template-columns: minmax(0, 1fr) minmax(0, auto) auto; }
+  .ob-row > * { min-width: 0; overflow-wrap: anywhere; }
   .ob-row > :nth-child(2), .ob-row > :nth-child(4), .ob-row > :nth-child(6) { display: none; }
   .ob-row.ob-inv { grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); }
   .ob-row.ob-inv > * { display: block; }

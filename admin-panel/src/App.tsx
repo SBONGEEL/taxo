@@ -64,6 +64,9 @@ const CaptainInvitesScreen = lazy(() =>
 const LevelsScreen = lazy(() =>
   import("@/screens/Incentives").then((m) => ({ default: m.LevelsScreen })),
 );
+const ArrivalBonusScreen = lazy(() =>
+  import("@/screens/ArrivalBonus").then((m) => ({ default: m.ArrivalBonusScreen })),
+);
 const GoalsScreen = lazy(() =>
   import("@/screens/Incentives").then((m) => ({ default: m.GoalsScreen })),
 );
@@ -702,6 +705,14 @@ export default function App() {
                     element={
                       <Guarded>
                         <LevelsScreen />
+                      </Guarded>
+                    }
+                  />
+                  <Route
+                    path="/arrival-bonus"
+                    element={
+                      <Guarded>
+                        <ArrivalBonusScreen />
                       </Guarded>
                     }
                   />

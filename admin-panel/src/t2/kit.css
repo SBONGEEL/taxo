@@ -200,7 +200,10 @@ button.ad-check::after { content: ""; position: absolute; inset: -12px; }
   height: auto;
   min-height: 24px;
   white-space: normal;
-  overflow-wrap: anywhere;
+  /* `break-word` لا `anywhere`: الثانيةُ تجعل أضيقَ عرضٍ حرفاً واحداً فتصير «قراءة» عموداً في صفٍّ مرن */
+  overflow-wrap: break-word;
+  /* ولا تضيق عن كلمتها في خليّةٍ مزدحمة — تنزل إلى سطرٍ تحتها */
+  min-width: min-content;
 }
 .ad-chip.ink { color: var(--t2-text); }
 /* شارةٌ تفتح ملفّاً («كابتن معتمد» في صفِّ الراكب): زرٌّ بهيئة شارة، ومساحةُ لمسه أكبرُ من رسمه للهاتف */
@@ -1352,6 +1355,16 @@ html:not(.dark) .ad-drawer-avatar { background: var(--t2-surface); box-shadow: 0
 .ad-wait-cap.on { border-color: var(--t2-accent); }
 .ad-wait-cap-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; line-height: 20px; color: var(--t2-muted); }
 .ad-wait-cap-main b { font-size: 15px; color: var(--t2-text); }
+.ad-arrival { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 12px; padding: 16px; border-radius: 20px; background: var(--t2-surface); border: 1px solid var(--t2-line); }
+.ad-arrival > b, .ad-arrival-head b { font-size: 17px; }
+.ad-arrival-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ad-arrival > .ad-btn { width: auto; }
+.ad-arrival > .ad-wait-caps { width: 100%; }
+.ad-arrival-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; width: 100%; }
+.ad-arrival-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0 0; }
+.ad-arrival-nums > div { min-width: 0; padding: 14px; border-radius: 18px; background: var(--t2-surface); border: 1px solid var(--t2-line); }
+.ad-arrival-nums dt { font-size: 12.5px; line-height: 1.6; color: var(--t2-muted); }
+.ad-arrival-nums dd { margin: 4px 0 0; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
 .ad-wait-dot { display: inline-block; width: 9px; height: 9px; margin-inline-end: 7px; border-radius: 5px; background: #8A909C; }
 .ad-wait-dot.on { background: #1FA45B; }
 @media (max-width: 720px) {

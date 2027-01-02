@@ -98,6 +98,7 @@ celery_app = Celery(
         "app.tasks.rider_packages",
         "app.tasks.server_billing",
         "app.tasks.pickup_spots",
+        "app.tasks.arrival_bonus",
         "app.tasks.driver_goals",
         "app.tasks.points_launch",
         "app.tasks.loyalty",
@@ -249,6 +250,11 @@ celery_app.conf.update(
             "schedule": crontab(hour=2, minute=10),
         },
         # **أهدافُ الكبتن** (البند ١٦) — كلَّ عشر دقائق، ومطفأً لا يصرف شيئاً
+        # **مكافأةُ الوصول** (§١٩٧) — تُدفع بعد اكتمال الرحلة
+        "arrival-bonus-settle": {
+            "task": "app.tasks.arrival_bonus.settle",
+            "schedule": 60.0,
+        },
         "driver-goals-sweep": {
             "task": "app.tasks.driver_goals.sweep",
             "schedule": 600.0,
